@@ -75,13 +75,23 @@ export const TUNING = {
   skinSheen: 0.12,         // sheen the soft key leaves on skin
   skinFill: 0.3,           // share of the renderer's character key kept on skin
   skinRim: 0.6,            // and of its rim light
+  skinScatter: 1.0,        // how far light spreads under the skin past the edge of a shadow
+  skinBleed: 0.05,         // warmth along that edge
+  skinThrough: 1.1,        // light from behind shining through ears, nostrils and fingers
   hairFollow: 0.6,         // how far hair follows the exposure gain of the face
   eyeGlint: 1.0,           // brightness of the catchlight in the eyes
+  eyeLate: 0.6,            // share of light added by a scene's own relighting that reaches the eyes
   irisMute: 0.35,          // share of saturation taken out of iris colours
   // Sunglasses (cast/lens.js).
   lensDark: 0.07,          // share of the surroundings a dark lens mirrors
   lensMirror: 0.3,         // the same for a fully mirrored lens
   lensRoom: 0.6,           // 0..1 structure lent to reflections of featureless surroundings
+  // Finish of clothing and props (cast/surface.js).
+  clothDetail: 1.15,       // strength of the weave and grain in the normals
+  clothMarks: 1.0,         // everyday smudges, creases and uneven sheen
+  clothWear: 1.0,          // weathering and edge wear
+  propWear: 1.0,           // smudges, scratches and rubbed edges on hand props and glasses frames
+  propBevel: 0.0012,       // metres, the most a hard edge of a prop is rounded by
   clothCompress: 0.3,      // gentler compression for pale clothing
   lightKnee: 1.3,          // irradiance on a character where compression starts
   lightCeiling: 2.6,

@@ -3,6 +3,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import { unpack } from './pack.js';
 import { fixNormals } from './kit.js';
 import { rng } from './figure.js';
+import { marksLayer } from './textures.js';
+import { finishLevel } from './surface.js';
 
 const FR = 24; // frames per cycle
 const CLIPS = ['idle', 'walk', 'run', 'dance', 'dance2', 'talk', 'walk2', 'walk3', 'walk4', 'walk5'];
@@ -97,7 +99,7 @@ function bake(J, par) {
 
 const VERT = `
 uniform highp sampler2D tAnim; attribute vec4 aSkin; attribute float aShade; attribute vec4 iAnim; attribute vec3 iTop; attribute vec3 iLegs; attribute vec4 iLook;
-varying vec3 vCC; varying float vGl; varying vec3 vCP;
+varying vec3 vCC; varying vec4 vCM; varying vec3 vCP; uniform vec4 uCloth;
 uniform vec3 uSkin[6]; uniform vec3 uHair[8]; uniform vec3 uAcc[4]; uniform vec3 uTie[6]; uniform vec3 uBag[6]; uniform vec3 uSoft[8]; uniform vec2 uVary;
 mat4 cBone(float b, float row){ int x = int(b) * 3, y = int(row);
   return mat4(texelFetch(tAnim, ivec2(x, y), 0), texelFetch(tAnim, ivec2(x + 1, y), 0), texelFetch(tAnim, ivec2(x + 2, y), 0), vec4(0., 0., 0., 1.)); }
@@ -114,7 +116,78 @@ float sw = aSkin.z / 255.0;
 mat4 mS = mA * sw + mB * (1.0 - sw);
 `;
 
-function patch(mat, U, lit) {
+// What each kind of figure is usually made of: roughness of the top and of the legs, and the chance that
+// either is something smoother (leather, nylon, satin).
+const CLOTH = [[/^coat/, [0.88, 0.72, 0.12, 0.05]], [/^suit/, [0.68, 0.7, 0.08, 0.05]], [/^(shirt|blouse|vest)/, [0.74, 0.7, 0.25, 0.1]], [/^dress/, [0.6, 0.6, 0.45, 0.45]],
+  [/^knit/, [0.95, 0.8, 0, 0.1]], [/^(casual|pack|vendor|tank)/, [0.85, 0.88, 0.25, 0.08]]];
+export const clothOf = v => (CLOTH.find(([re]) => re.test(v)) || [0, [0.8, 0.8, 0.15, 0.1]])[1];
+
+// vCM: roughness, sheen of cloth, pattern, seed. Chosen per person from iLook.z, which every driver of the crowd keeps.
+const SURFACE = `
+float r1 = fract(float(hs) * 0.6180339), r2 = fract(float(hs) * 0.7548777 + 0.3), r3 = fract(float(lk) * 0.5698403 + 0.1);
+bool slickT = r1 < uCloth.z, slickL = uVary.y > 0.0 ? slickT : r2 < uCloth.w;
+bool tights = rg == 8 && uVary.x > 0.0 && (hs / 7) % 2 == 0;
+vec4 cm;
+if (rg == 0 || (rg == 8 && !tights)) cm = vec4(0.52 + 0.1 * r2, 0.15, 0.0, r3);
+else if (tights) cm = vec4(0.45, 0.4, 0.0, r3);
+else if (rg == 1) cm = vec4(slickT ? 0.44 + 0.12 * r3 : uCloth.x + (r3 - 0.5) * 0.16, slickT ? 0.2 : 1.0, slickT ? 0.0 : floor(r2 * 8.0), r3);
+else if (rg == 2) cm = vec4(slickL ? 0.46 + 0.1 * r3 : uCloth.y + (r1 - 0.5) * 0.14, slickL ? 0.2 : 0.8, 0.0, r1);
+else if (rg == 3) cm = vec4(0.42 + 0.2 * r1, 0.3, 9.0, r3);
+else if (rg == 4) cm = vec4(0.28 + 0.25 * r2, 0.0, 0.0, r3);
+else if (rg == 5 || rg == 9) cm = vec4(0.7 - 0.25 * step(0.7, r3), 0.6, 0.0, r3);
+else if (rg == 6) cm = vec4(position.y > 1.55 ? 0.85 : 0.4, 0.5, 0.0, r3);
+else cm = vec4(0.4 + 0.3 * r1, 0.1, 0.0, r3);
+if (rg == 1 || rg == 2) { cm.x = mix(cm.x, 0.3, iLook.w); cm.y *= 1.0 - iLook.w; }
+vCM = cm;`;
+
+const FRAG_PARS = `varying vec3 vCC; varying vec4 vCM; varying vec3 vCP;
+#if C_FIN > 0
+uniform highp sampler2DArray tMarks;
+#endif
+`;
+const FRAG_COL = `
+vec3 cAlb = vCC; float cRg = vCM.x, cHt = 0.0;
+#if C_FIN > 0
+{
+  vec2 cu = vec2(vCP.x + vCP.z * 0.7, vCP.y + vCP.z * 0.3) + vCM.w * 7.0;
+  vec4 mk = texture(tMarks, vec3(cu * 1.7, 0.0));
+  float near = 1.0 - smoothstep(0.003, 0.012, length(fwidth(vCP)));
+  float cloth = step(0.5, vCM.y);
+  cAlb *= 0.92 + 0.16 * mk.r;
+  cRg += (mk.r - 0.5) * 0.14 + mk.g * 0.15 * (1.0 - cloth) * near;
+  cHt = (mk.b * 0.6 + mk.r * 0.4) * (0.3 + 0.7 * cloth) * near;
+  // a few people wear pinstripes or a check
+  float pat = floor(vCM.z + 0.5);
+  if (pat > 8.5) { float s = sin((vCP.x + vCP.z) * 260.0 + mk.r * 6.0); cAlb *= 1.0 + 0.12 * s * near; cHt += s * 0.3 * near; }
+  else if (pat > 5.5) {
+    float a = sin(vCP.x * 150.0 + vCP.z * 60.0), b = sin(vCP.y * 150.0);
+    float p = pat > 6.5 ? smoothstep(0.1, 0.5, a) * 0.5 + smoothstep(0.1, 0.5, b) * 0.5 - 0.35 : smoothstep(0.8, 1.0, a) * 0.8;
+    cAlb *= 1.0 + p * 0.16 * near;
+  }
+  // dust toward the ground
+  cAlb = mix(cAlb, cAlb * vec3(0.85, 0.8, 0.74) + 0.01, cloth * mk.a * (1.0 - smoothstep(0.1, 0.6, vCP.y)) * 0.6);
+}
+#else
+cAlb *= 0.93 + 0.07 * sin(vCP.y * 38.0 + sin(vCP.x * 23.0 + vCP.z * 17.0) * 2.0);
+#endif
+diffuseColor.rgb = cAlb;`;
+const FRAG_NRM = `#include <normal_fragment_maps>
+#if C_FIN > 1
+{
+  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
+  vec3 g = sign(det) * (dFdx(cHt) * r1 + dFdy(cHt) * r2) / max(abs(det), 1e-10) * 0.004;
+  normal = normalize(normal - g / max(1.0, length(g) * 2.5));
+}
+#endif`;
+// cloth brightens softly toward its silhouette
+const FRAG_SHEEN = `#include <lights_fragment_end>
+{
+  float rim = 1.0 - saturate(dot(normal, normalize(vViewPosition)));
+  reflectedLight.indirectDiffuse *= 1.0 + vCM.y * rim * rim * rim * 0.8;
+}`;
+
+function patch(mat, U, lit, fin = 0) {
+  if (lit) { mat.defines = { ...(mat.defines || {}), C_FIN: fin }; mat.userData.finish = false; }
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     let v = VERT + sh.vertexShader;
@@ -137,11 +210,12 @@ if (uVary.y > 0.0) legC = topC;
 vec3 skinC = uSkin[int(iLook.x)];
 vCC = rg == 0 ? skinC : rg == 1 ? topC : rg == 2 ? legC : rg == 3 ? uHair[int(iLook.y)] : rg == 4 ? uBag[bag] * 0.5 : rg == 5 ? uAcc[lk % 4] : rg == 6 ? uTie[(lk / 4) % 6]
   : rg == 8 ? (uVary.x > 0.0 && (hs / 7) % 2 == 0 ? vec3(0.03, 0.028, 0.03) : skinC) : rg == 9 ? (uVary.x > 0.0 && (hs / 11) % 3 != 0 ? uSoft[(pick8 + 5) % 8] : uAcc[lk % 4]) : uBag[bag];
-vCC *= aShade * mix(0.72, 1.0, smoothstep(0.0, 1.3, position.y)); vGl = (rg == 1 || rg == 2 || rg == 4) ? iLook.w : rg == 0 ? 0.3 : 0.0;`);
+vCC *= aShade * mix(0.72, 1.0, smoothstep(0.0, 1.3, position.y));${lit ? SURFACE : 'vCM = vec4(0.0);'}`);
     sh.vertexShader = v;
-    if (lit) sh.fragmentShader = 'varying vec3 vCC; varying float vGl; varying vec3 vCP;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = vCC * (0.93 + 0.07 * sin(vCP.y * 38.0 + sin(vCP.x * 23.0 + vCP.z * 17.0) * 2.0));').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.3, vGl);');
+    if (lit) sh.fragmentShader = FRAG_PARS + sh.fragmentShader.replace('#include <color_fragment>', FRAG_COL).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(cRg, 0.2, 1.0);')
+      .replace('#include <normal_fragment_maps>', FRAG_NRM).replace('#include <lights_fragment_end>', FRAG_SHEEN);
   };
-  mat.customProgramCacheKey = () => 'cast-crowd' + (lit ? '' : 'd');
+  mat.customProgramCacheKey = () => 'cast-crowd' + (lit ? fin : 'd');
   return mat;
 }
 
@@ -187,6 +261,8 @@ export function makeCrowd(n, o = {}, C) {
     g.list.push(p); people.push(p);
   }
   const shared = { uSkin: { value: cols(SKINS, 6) }, uHair: { value: cols(st.hair || HAIRS, 8) }, uAcc: { value: cols(st.acc, 4) }, uTie: { value: cols(st.tie, 6) }, uBag: { value: cols(BAGS, 6) }, uSoft: { value: cols(SOFT, 8) } };
+  const fin = C.tex ? finishLevel(C.detail ?? 3, !!C.q?.handheld) : 0;
+  if (fin) shared.tMarks = marksLayer(C.tex, C.detail ?? 3);
   const c = new THREE.Color(), G = Object.values(groups), decks = new Map();
   const next = l => { if (!decks.has(l)) decks.set(l, dealer(r, l)); return decks.get(l)(); };
   for (const g of G) {
@@ -203,7 +279,8 @@ export function makeCrowd(n, o = {}, C) {
     geo.setAttribute('iAnim', g.anim); geo.setAttribute('iTop', new THREE.InstancedBufferAttribute(top, 3)); geo.setAttribute('iLegs', new THREE.InstancedBufferAttribute(legs, 3)); geo.setAttribute('iLook', new THREE.InstancedBufferAttribute(look, 4));
     d.users = (d.users || 0) + 1; const U = { ...shared, tAnim: { value: d.anim }, uVary: { value: new THREE.Vector2(st.vary && !o.exact && /_f/.test(g.v) ? (/^(dress|knit)/.test(g.v) ? 2 : 1) : 0, g.v.startsWith('dress') ? 1 : 0) } };
     if (g.v === 'vest_m') U.uAcc = { value: cols(['#23262b', '#2e3238', '#3a332c', '#222a3a'], 4) };
-    const mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }), U, true);
+    U.uCloth = { value: new THREE.Vector4(...clothOf(g.v)) };
+    const mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }), U, true, fin);
     const mesh = g.mesh = new THREE.InstancedMesh(geo, mat, m); mesh.frustumCulled = false;
     mesh.castShadow = o.shadow ?? (C.detail >= 2); mesh.receiveShadow = true;
     mesh.customDepthMaterial = patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), U, false);

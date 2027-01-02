@@ -175,9 +175,51 @@ def key_light(n=N):
         out = []
         for a in acc / tot[:, None]:
             f = np.zeros(len(V)); f[idx] = a / a[face].mean()
-            out.append(hb(smooth(f, A, 2), n).astype(np.float32))
+            out.append(hb(smooth(f, A, 4), n).astype(np.float32))
         return out
-    return cached(f'keylight1_{n}', make)
+    return cached(f'keylight2_{n}', make)
+
+
+def thickness(V, T, reach=0.05, n=200000):
+    """Distance through the solid behind each vertex, averaged over a cone around the inward normal."""
+    rng = np.random.default_rng(1)
+    A, B, C = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]
+    area = np.linalg.norm(np.cross(B - A, C - A), axis=1)
+    i = rng.choice(len(T), n, p=area / area.sum()); u = rng.random((n, 2)); f = u.sum(1) > 1; u[f] = 1 - u[f]
+    S = A[i] + (B[i] - A[i]) * u[:, :1] + (C[i] - A[i]) * u[:, 1:]; SN = fnormals(V, T)[i]
+    tree = cKDTree(S); N = vnormals(V, T); idx = np.unique(T)
+    P, D = V[idx], -N[idx]
+    a1 = norm(np.cross(D, np.where(np.abs(D[:, 1:2]) < 0.9, [0, 1, 0.], [1, 0, 0.]))); a2 = np.cross(D, a1)
+    acc = np.zeros(len(idx)); cone = ((0, 0), (0.5, 0), (-0.5, 0), (0, 0.5), (0, -0.5))
+    for o1, o2 in cone:
+        d = norm(D + o1 * a1 + o2 * a2); hit = np.full(len(idx), reach)
+        for t in np.geomspace(0.0015, reach, 24)[::-1]:
+            dist, j = tree.query(P + d * t, distance_upper_bound=max(0.002, t * 0.12))
+            ok = np.isfinite(dist); ok[ok] = (SN[j[ok]] * d[ok]).sum(1) > 0.2
+            hit[ok] = t
+        acc += hit
+    out = np.full(len(V), reach); out[idx] = acc / len(cone)
+    return out
+
+
+@functools.lru_cache(None)
+def thin_skin(n=N):
+    """Where light passes through flesh: the ears most of all, then the wings of the nose and the lids."""
+    def make():
+        H = gnm.head(); V = H.V; A = faces.head_adj()
+        T = H.T[H.faces(H.g('skin_exterior'))]
+        th = smooth(thickness(V, T), A, 3)
+        ear = smooth(H.g('ears').astype(float), A, 3)
+        x = np.abs(V[:, 0])
+        # the measured rim, and the rest of the ear that stands off the skull
+        e = ear * np.maximum(ss(0.035, 0.008, th), 0.75 * ss(0.070, 0.082, x))
+        e = np.maximum(e, ear * 0.35 * ss(0.068, 0.076, x))
+        return hb(smooth(e, A, 2), n).astype(np.float32)
+    F = fields(n); P = F['P'].astype(float)
+    ear = cached(f'thin1_{n}', make).astype(float)
+    wing = blob(P, [0.016, 0.261, 0.130], [0.008, 0.008, 0.012]) * 0.6 + blob(P, [0, 0.264, 0.145], [0.010, 0.009, 0.010]) * 0.3
+    lid = np.exp(-(F['dup'] / 0.006) ** 2) * 0.25
+    return np.clip(np.maximum.reduce([ear * 1.15, wing, lid]), 0, 1) * (1 - F['inside'])
 
 
 @functools.lru_cache(None)
@@ -448,6 +490,7 @@ def common(n=N):
     ext = 1 - F['inside'].astype(float)
     C['nostril'] = np.clip((1 - F['ao']) * 2.2 - 0.5, 0, 1) * ss(0.016, 0.010, x) * ss(0.25, 0.256, y) * ss(0.272, 0.264, y) * ss(0.11, 0.12, z)
     C['spots'] = m.img(snoise(pts, 700, 40, 1))
+    C['freck'] = ss(1.8, 2.7, m.img(snoise(pts, 600, 41, 1)))
     # zones of colour, drawn as soft shapes so that no region border shows
     front = ss(0.03, 0.09, z) * ext
     C['z_cheek'] = blob(P, [0.040, 0.270, 0.11], [0.026, 0.022, 0.05]) * front
@@ -475,7 +518,7 @@ def common(n=N):
     even = blur(ss(0.35, 0.6, du / ref) * ss(3.0, 1.8, du / ref), 4)
     # photos carry hair at the temples and sideburns
     th = np.arctan2(x, z - 0.02)
-    clear = ss(0.004, 0.018, -hairline(P)) * (1 - ss(0.95, 1.25, th) * ss(0.25, 0.28, y))
+    clear = ss(0.004, 0.018, -hairline(P) - 0.012 * ss(0.4, 0.8, th)) * (1 - ss(0.68, 0.95, th) * ss(0.27, 0.31, y)) * (1 - ss(0.95, 1.25, th) * ss(0.25, 0.28, y))
     base = np.clip(conf * 1.5, 0, 1) * ext * clear * (1 - nost) * (1 - np.clip(F['ears'] * 2, 0, 1)) * ss(0.12, 0.17, y)
     C['trust'] = np.clip(base * even * ss(0.006, 0.016, dedge) * (1 - browz) * (1 - lipz), 0, 1)
     C['trust_fine'] = np.clip(base * even * ss(0.003, 0.008, dedge) * (1 - 0.8 * browz) * (1 - lipz), 0, 1)
@@ -545,11 +588,12 @@ def albedo(name, n=N):
     bl = np.where(bl < 0, bl * 0.5, bl * 0.8)
     km = (0.25 + 0.5 * age) * (0.7 if fem else 1.0) * young
     own = src == GRAIN_SRC
+    if own: km *= 0.6  # this source is blotchier than the others
     dev = 0.5 * young * (soft_clip(bl, 0.1) + soft_clip(bc, 0.08))
     dev = dev + km * (soft_clip(ml, 0.1) + soft_clip(mc, 0.05) * 0.5)
     fk = 0.6
     if own:  # keep the grain of this skin, ease its stubble and the creases by the eyes
-        fk = (0.75 * (1 - 0.55 * np.clip(C['z_jaw'] * 1.5 + C['z_mouth'], 0, 1)) * (0.4 + 0.6 * ss(0.008, 0.02, np.minimum(F['dup'], F['dlo']))))[..., None]
+        fk = (0.6 * (1 - 0.55 * np.clip(C['z_jaw'] * 1.5 + C['z_mouth'], 0, 1)) * (0.4 + 0.6 * ss(0.008, 0.02, np.minimum(F['dup'], F['dlo']))))[..., None]
         dev = dev - 0.6 * km * (soft_clip(ml, 0.1)) * np.clip(C['z_jaw'] * 1.5 + C['z_mouth'], 0, 1)[..., None]
     dev = dev + fk * young * (soft_clip(fl, 0.1) + soft_clip(fc, 0.05) * 0.4)
     if not own:
@@ -577,6 +621,17 @@ def albedo(name, n=N):
     if not kid:  # a few faint spots
         sp = ss(2.6 - 0.4 * age, 3.2, C['spots'] * (1 if rng.random() < 0.5 else -1)) * C['face'] * (1 - lips) * ss(0.01, 0.02, np.minimum(F['dup'], F['dlo']))
         tint(sp, [-0.05, -0.09, -0.11], 0.6 + 0.8 * age)
+        # small imperfections: scattered freckles over nose and cheeks, a mole or two, faint redness
+        clearz = C['face'] * (1 - C['lipz']) * ss(0.012, 0.022, np.minimum(F['dup'], F['dlo']))
+        fr = C['freck'] if rng.random() < 0.5 else C['freck'][:, ::-1]
+        freck = fr * np.clip(C['z_nose'] + C['z_cheek'] * 1.2, 0, 1) * clearz * (0.3 + 0.7 * rng.random()) * (1 - deep)
+        tint(freck, [-0.03, -0.07, -0.09], 0.8)
+        for _ in range(int(rng.integers(1, 4))):
+            c = np.array([rng.uniform(-0.055, 0.055), rng.uniform(0.21, 0.35), 0.0])
+            r = rng.uniform(0.0007, 0.0014)
+            d2 = ((P[..., :2] - c[:2]) ** 2).sum(-1) / (r * r)
+            tint(np.exp(-d2) * clearz * ss(0.07, 0.09, z), [-0.10, -0.14, -0.15], rng.uniform(0.5, 1.0))
+        tint(ss(1.6, 2.6, n2) * clearz, RED, k * 0.25)
 
     # ---- around the eyes: thin skin, slightly warmer on the lid and cooler beneath
     e = (0.4 if kid else 1.0) * (1 - 0.4 * deep)
@@ -691,11 +746,11 @@ def wrinkle_canvas(seed=5):
     return res
 
 
-def save4(chans, path, q=88, size=None):
+def save4(chans, path, q=88, size=None, lossless=False):
     """Four channels as colour stacked over a grey mask, immune to premultiplied alpha."""
     a = np.stack([np.broadcast_to(c, np.shape(chans[0])) for c in chans], -1).astype(float)
     if size: a = cv2.resize(a.astype(np.float32), (size, size), interpolation=cv2.INTER_AREA)
-    save_img(np.concatenate([a[..., :3], np.repeat(a[..., 3:], 3, -1)], 0), path, q)
+    save_img(np.concatenate([a[..., :3], np.repeat(a[..., 3:], 3, -1)], 0), path, q, lossless=lossless)
 
 
 def shared_maps(n=N):
@@ -713,7 +768,9 @@ def shared_maps(n=N):
     crease = np.exp(-((F['dup'] - 0.0065) / 0.0012) ** 2) * (F['dup'] < F['dlo']) * ss(0.004, 0.012, F['dcorner']) * ss(0.0, 0.006, F['dout']) * ext
     calm = 1 - 0.7 * np.clip(C['z_socket'] * 1.5 + C['z_nose'] + C['z_mouth'], 0, 1)
     h = (np.clip(lum(fine), -0.1, 0.1) * 1.2 + np.clip(lum(mid), -0.08, 0.08) * 0.5) * calm + skin_grain(n) * 0.035 * (0.4 + 0.6 * C['porez'])
-    h = h * (1 - lips) * lidz + lipst * 0.3 - wr[2] * 0.2 - crease * 0.4 + C['sn'][4] * 0.06
+    # sparse shallow pits and fine crosshatching, the small flaws of real skin
+    pits = -ss(2.3, 3.2, grain(n, 31, 1.3)) * C['porez']
+    h = h * (1 - lips) * lidz + lipst * 0.3 - wr[2] * 0.2 - crease * 0.4 + C['sn'][4] * 0.025 + pits * 0.12
     h = h * ss(0.0, 0.03, F['dneck']) * ext
     nrm = height_to_normal(h, 1.0)
     # --- ao, roughness, subsurface, micro detail
@@ -724,13 +781,17 @@ def shared_maps(n=N):
     ao = lerp(0.85, ao, neck)
     water = np.exp(-(F['dlo'] / 0.0012) ** 2) * 0.7
     tzone = np.clip(0.9 * C['z_nose'] + 0.5 * blob(P, [0, 0.29, 0.13], [0.008, 0.02, 0.03]) + 0.6 * C['z_fore'] + 0.4 * C['z_chin'] + 0.3 * blob(P, [0.045, 0.285, 0.105], [0.015, 0.01, 0.04]), 0, 1)
-    rough = 0.58 - 0.10 * tzone - 0.14 * lips + 0.03 * C['z_under'] + 0.015 * C['sn'][3] + 0.02 * C['grain']
+    rough = 0.58 - 0.10 * tzone - 0.14 * lips + 0.03 * C['z_under'] + 0.012 * C['sn'][3] + 0.012 * C['sn'][5] + 0.015 * C['grain']
     rough = lerp(rough, 0.25, np.maximum(water, F['socket']))
-    sss = np.clip(0.5 + 0.5 * F['ears'] + 0.3 * F['nose'] + 0.2 * lips + 0.15 * C['z_cheek'], 0, 1) * ext
+    # scattering: 0 inside the head, 0.4..0.6 how freely light spreads under the skin, 0.6..1 how thin the flesh is
+    sss = np.clip(0.5 * F['ears'] + 0.6 * F['nose'] + 0.5 * lips + 0.4 * C['z_cheek'], 0, 1)
+    thin = thin_skin(n)
+    sss = np.where(thin > 0.02, 0.6 + 0.4 * thin, 0.4 + 0.2 * sss) * ext
     # baked keys, stored over 0..2.4; they fade to neutral toward the neck
     kl, kr, kt = [np.clip(lerp(1.0, k, ss(0.15, 0.2, y) * neck) * ext + (1 - ext) * 0.5, 0, 2.4) / 2.4 for k in key_light(n)]
-    save4([ao, np.clip(rough, 0.1, 1), sss, kt], 'skin/h0.webp')
-    save4([nrm[..., 0], nrm[..., 1], kl, kr], 'skin/h1.webp', 92)
+    # lossless: lossy coding mixes these unrelated channels and leaves blotches in the baked light
+    save4([ao, np.clip(rough, 0.1, 1), sss, kt], 'skin/h0.webp', 100, lossless=True)
+    save4([nrm[..., 0], nrm[..., 1], kl, kr], 'skin/h1.webp', 100, lossless=True)
     # --- grooming
     st = strand_noise(n, 3, 4, 0.5, 0.1); st2 = strand_noise(n, 4, 3, 0.6, -0.3)
     wob = C['nz'][4] * 0.012
@@ -833,7 +894,7 @@ def mouth_tex(n=512):
 
 def _one(name):
     col, tone = albedo(name)
-    save_img(col, f'skin/{name}.webp', 92)
+    save_img(col, f'skin/{name}.webp', 96)
     return name
 
 

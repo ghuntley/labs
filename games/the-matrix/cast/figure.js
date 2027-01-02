@@ -8,7 +8,7 @@ import { castMaterial, makeFx, setFxEnabled, FX_SLOTS } from './shaders.js';
 import { TUNING as T } from './tuning.js';
 import { seatProp } from './props.js';
 import { headLayers, poreLayer } from './textures.js';
-import { lodIndex, useLod } from './assemble.js';
+import { lodIndex, useLod, tuckAt } from './assemble.js';
 import { skinUniforms } from './skinlight.js';
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m4 = new THREE.Matrix4();
@@ -112,6 +112,13 @@ export class Figure {
     this.fxU.uFxT.value.w = C.R?.settings?.flash ?? 1;
     this.mats = []; this.meshes = []; this.own = []; this.lods = [];
 
+    if (A.tuck) { // the base of the neck goes in with the shoulders
+      const sh = body.jb[K.bi.upperArmL];
+      for (let i = 0; i < K.face.nskin * 3; i += 3) {
+        const d = A.tuck * tuckAt(FP[i], FP[i + 1], sh); if (d <= 0) continue;
+        FP[i] -= Math.sign(FP[i]) * d * 0.5; FP[i + 1] -= d * 0.8; FP[i + 2] = sh.z + (FP[i + 2] - sh.z) * (1 - d * 6);
+      }
+    }
     for (let i = 0; i < FP.length; i++) FP[i] *= k;
     this.face = new Face(K, FP, body.s * k, head, this.rand);
     this.faceN = new Float32Array(FP.length);
@@ -192,7 +199,8 @@ export class Figure {
     const L2 = this.headDef.lids || [[-0.73, 0.87, 0.22, -0.36], [-0.73, 0.87, 0.22, -0.36]];
     this.opening = [0, 1, 2, 3].map(i => (L2[0][i] + L2[1][i]) / 2);
     const iris = new THREE.Color(rec.eyes || '#4a2c18'), il = 0.2126 * iris.r + 0.7152 * iris.g + 0.0722 * iris.b;
-    iris.lerp(new THREE.Color(il, il, il), T.irisMute);
+    // cool irises read as glass under green and blue grades, so they are muted further
+    iris.lerp(new THREE.Color(il, il, il), iris.b > iris.r ? Math.min(1, T.irisMute * 1.5) : T.irisMute);
     // keep every iris inside the narrow range real ones span
     iris.multiplyScalar((0.03 + 0.06 * (1 - Math.exp(-il / 0.09))) / Math.max(il, 0.004));
     // the white of the eye sits near the brightness of the skin around it
