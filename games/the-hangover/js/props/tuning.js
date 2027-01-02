@@ -47,6 +47,7 @@ export const PT = {
 
   // models
   glintEverySec: 2.4,
+  linenGain: 1.5,              // white bedding on the covered cart stays bright in dim corridors
 
   // effects
   maxParticles: 2400,

@@ -43,7 +43,8 @@ export class Models {
     const kit = small ? M.kit({ wear: 0.35, dirt: 0.2, grime: 8, bump: 0.6, dust: 0 }) : M.kit({ wear: 0.5, dirt: 0.35, grime: 2.5 });
     const decal = tex ? M.decal('labels', tex, { dirt: 0.08 }) : kit;
     const glass = M.glass({ color: '#c8d8dc', opacity: 0.12 });
-    return g => (g === 'decal' ? decal : g === 'glass' ? glass : g === 'stone' ? M.kit({ wear: 0, dirt: 0.3, grime: 1.5, bump: 0.5, scatter: 0.3 }) : kit);
+    return g => (g === 'decal' ? decal : g === 'glass' ? glass : g === 'stone' ? M.kit({ wear: 0, dirt: 0.3, grime: 1.5, bump: 0.5, scatter: 0.3 })
+      : g === 'linen' ? M.kit({ wear: 0, dirt: 0, dust: 0, bump: 0.6, scatter: 0.5, double: true, gain: PT.linenGain }) : kit);
   }
 
   // Calls fn(node) once the file and labels are in.

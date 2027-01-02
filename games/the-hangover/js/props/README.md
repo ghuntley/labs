@@ -48,7 +48,7 @@ Every entry in `MODELS`, plus `snapshot`. Origin at the base centre, front towar
 - `open` swings lids (piano, pizza box, flat luggage) and pulls the slot machine lever. `state: 'open'` or `'closed'` overrides the default; the piano lid rests open.
 - An explicit `size` scales the model to that height (`data.stretch` scales each axis). `data.size` is a plain scale factor.
 - `luggage` given a flat size, or `state: 'flat'`, lies open for packing.
-- `balloon` takes `data.color`. Wheels on carts and the stroller turn as they move. The load on `covered_cart` breathes.
+- `balloon` takes `data.color`. Wheels on carts and the stroller turn as they move. The load on `covered_cart` breathes under a cloth-simulated sheet.
 - `blackjack_table` has its dealer at -Z and players at +Z. `craps_table` runs along Z. The piano keyboard faces +Z.
 - Seats for the baby, as mount offsets: `car_seat` `[0, 0.12, 0.02]`, `stroller` `[0, 0.45, 0]`, `high_chair` `[0, 0.55, 0]`. The car seat's harness shows while he is in it.
 

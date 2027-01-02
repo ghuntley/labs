@@ -150,13 +150,85 @@ def luggage_cart(m):
     with p.at(0, 1.79, .2, ry=PI / 2): I.garment_bag(p)
 
 
-def drape(H, cell, drop=.5, it=40):
-    """Let a height field fall away from its peaks like cloth."""
+def sleeper():
+    """The body under the sheet, deck at y = 0 and head toward +Z: haunches, a dipped waist, shoulder blades, neck and a head with ears."""
+    from sculpt import Sculpt
+    s = Sculpt()
+    s.ball((-.04, .3, -.46), (.25, .3, .25), .1)                      # haunches
+    s.ball((.12, .25, -.45), (.16, .23, .22), .1)
+    s.limb((-.06, .22, -.4), (-.05, .26, .1), .18, .22, .1)           # waist into the chest
+    s.ball((-.04, .33, .13), (.25, .29, .24), .1)
+    for x in (-.15, .07): s.ball((x, .55, .15), (.09, .12, .13), .06)  # shoulder blades
+    s.limb((-.02, .28, .25), (.03, .36, .48), .14, .13, .07)          # neck
+    s.ball((.04, .45, .56), (.19, .17, .16), .05)                     # head
+    s.ball((.07, .38, .71), (.1, .09, .1), .06)
+    for x in (-.08, .16): s.ball((x, .63, .53), (.06, .08, .055), .03)  # ears
+    s.limb((-.1, .1, .25), (.08, .06, .8), .09, .06, .05)             # forelegs
+    s.limb((.14, .12, .25), (.25, .06, .76), .09, .06, .05)
+    s.limb((.2, .15, -.45), (.27, .07, -.15), .12, .07, .06)          # hind leg
+    s.ball((-.03, .12, -.15), (.3, .2, .55), .1)                      # belly spread on the deck
+    s.box((0, -.03, 0), (.42, .03, .87), .025, .01)                   # the deck
+    return s
+
+
+def blanket(size=(1.95, 2.6), cell=.032, turn=.08, shift=(0., -.05), frames=70, grow=.08, cut=.34):
+    """Drop a sheet over the sleeper in Blender. Returns the settled grid and each point's distance from the hem."""
+    import bpy
+    sc = bpy.context.scene
+    v, t = sleeper().mesh(.025)
+    body = bl_obj('body', v, t); body.modifiers.new('c', 'COLLISION'); body.collision.thickness_outer = .012; body.collision.cloth_friction = 20
+    nx, nz = int(size[0] / cell) + 1, int(size[1] / cell) + 1
+    hu, hw = size[0] / 2, size[1] / 2
+    U, W_ = np.meshgrid(np.linspace(-hu, hu, nx), np.linspace(-hw, hw, nz), indexing='ij')
+    hem = np.minimum(hu - np.abs(U), hw - np.abs(W_))
+    # round the corners off so that they clear the floor
+    cu, cw = np.maximum(np.abs(U) - (hu - cut), 0) / cut, np.maximum(np.abs(W_) - (hw - cut), 0) / cut
+    U = U - np.sign(U) * cu * (1 - np.sqrt(1 - cw ** 2 / 2)) * cut; W_ = W_ - np.sign(W_) * cw * (1 - np.sqrt(1 - cu ** 2 / 2)) * cut
+    c, s_ = math.cos(turn), math.sin(turn)
+    P = np.stack([U * c + W_ * s_ + shift[0], np.full(U.shape, .78), -U * s_ + W_ * c + shift[1]], -1).reshape(-1, 3)
+    P[:, 1] += (fbm(P, 3, 2, 4) - .5) * .1
+    i = np.arange(nx * nz).reshape(nx, nz)
+    quads = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
+    me = bpy.data.meshes.new('sheet'); me.from_pydata(to_b(P).tolist(), [], quads.tolist()); me.update()
+    ob = bpy.data.objects.new('sheet', me); sc.collection.objects.link(ob)
+    cl = ob.modifiers.new('cloth', 'CLOTH'); st = cl.settings
+    st.quality = 6; st.mass = .3; st.tension_stiffness = 15; st.compression_stiffness = 15; st.shear_stiffness = 5; st.bending_stiffness = .12
+    st.air_damping = 2; st.shrink_min = -grow
+    cs = cl.collision_settings; cs.collision_quality = 3; cs.distance_min = .01; cs.use_self_collision = True; cs.self_distance_min = .008
+    cl.point_cache.frame_start = 1; cl.point_cache.frame_end = frames
+    for f in range(1, frames + 1): sc.frame_set(f)
+    ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    out = np.empty(nx * nz * 3, np.float32); ev.vertices.foreach_get('co', out)
+    sc.frame_set(1); bl_drop(ob); bl_drop(body)
+    return settle(to_g(out.reshape(nx, nz, 3)), v), hem
+
+
+def settle(G, v, k=.85, cell=.02):
+    """Press the stretches that bridged a dip down toward the body, keeping their folds, and add a few loose creases."""
     from scipy import ndimage
-    out = H.copy()
-    for _ in range(it):
-        nb = ndimage.maximum_filter(out, 3) - drop * cell
-        out = np.maximum(out, nb)
+    lo = np.array([-1., -1.4]); n = (101, 141)
+    def field(p):
+        H = np.full(n, -.5); ij = np.clip(np.round((p[:, [0, 2]] - lo) / cell).astype(int), 0, np.array(n) - 1)
+        np.maximum.at(H, (ij[:, 0], ij[:, 1]), p[:, 1]); return ndimage.maximum_filter(H, 3)
+    r = 15; i, j = np.mgrid[-r:r + 1, -r:r + 1]; dist = np.hypot(i, j) * cell
+    B = ndimage.gaussian_filter(ndimage.grey_dilation(field(v), footprint=dist <= r * cell, structure=-2.2 * dist), 2) + .025
+    C = ndimage.gaussian_filter(field(G.reshape(-1, 3)), 2)
+    gap = ndimage.gaussian_filter(np.clip(C - B, 0, .3) * ss(.1, .35, B), 2.5) * k
+    at = lambda F: ndimage.map_coordinates(F, [(G[..., 0] - lo[0]) / cell, (G[..., 2] - lo[1]) / cell], order=1, mode='nearest')
+    g, top = at(gap), at(C)
+    w = ss(.05, 1., np.clip(G[..., 1] / np.maximum(top, .1), 0, 1))
+    out = G.copy(); out[..., 1] -= ndimage.gaussian_filter(g * w, 1., mode='nearest')
+    N = gridnormals(out)
+    if N[..., 1].mean() < 0: N = -N
+    rng = np.random.default_rng(5); F = np.zeros(out.shape[:2])
+    for _ in range(14):
+        c = out[rng.integers(8, len(out) - 8), rng.integers(8, out.shape[1] - 8)]; d = nrm(rng.normal(size=3))
+        q = out - c; u = q @ d; e = np.linalg.norm(q - u[..., None] * d, axis=-1); wd = rng.uniform(.025, .04)
+        F += rng.uniform(.008, .016) * np.exp(-(u / rng.uniform(.15, .3)) ** 2) * (np.exp(-(e / wd) ** 2) - .5 * np.exp(-((e - wd * 2) / wd) ** 2))
+    out += N * (F * ss(.1, .3, out[..., 1]))[..., None]
+    # gather in whatever flares wide of the cart
+    for a, lim in ((0, .46), (2, .92)):
+        x = np.abs(out[..., a]); out[..., a] = np.sign(out[..., a]) * np.where(x > lim, lim + (x - lim) * .5, x)
     return out
 
 
@@ -165,52 +237,25 @@ def covered_cart(m):
     w, d, deck = .8, 1.7, .28
     p = birdcage(m, w, 1.5, d, deck, arch=False)
     br = M['brass'](r=.25)
-    # push handle at the back and a low rail at the front
-    for s, hh in ((-1, 1.08), (1, .8)):
-        z = s * (d / 2 - .03); x = w / 2 - .03
-        p.tube(fillet([(-x, deck, z), (-x, hh, z), (x, hh, z), (x, deck, z)], .1, 5, False), .016, 8, mat=br)
-        for sx in (1, -1): p.cyl((sx * x, deck, z), (sx * x, deck + .08, z), .03, .02, 10, mat=br)
-    # the shape of a sleeping tiger under a sheet
-    cell = .02; xs = np.arange(-.6, .6001, cell); zs = np.arange(-1.0, 1.0001, cell)
-    X, Z = np.meshgrid(xs, zs, indexing='ij')
-    H = np.full(X.shape, -1.)
-    def lump(cx, cz, rx, rz, top_, base=.0):
-        r2 = ((X - cx) / rx) ** 2 + ((Z - cz) / rz) ** 2
-        return np.where(r2 < 1, base + (top_ - base) * np.sqrt(np.clip(1 - r2, 0, 1)), -1)
-    # haunch, waist, shoulder, neck and a head resting on its paws; the spine runs down one side
-    for L in ((-.05, -.42, .28, .28, .6, .1), (-.08, -.1, .26, .4, .54, .1), (-.05, .2, .28, .26, .62, .1), (.0, .4, .2, .18, .5, .1),
-              (.08, .56, .19, .18, .5, .12), (.14, .7, .1, .09, .34, .1), (.0, .55, .045, .045, .55, .42), (.2, .52, .045, .045, .53, .42),
-              (.24, .45, .1, .28, .16, .05), (.22, -.2, .12, .2, .2, .05)):
-        H = np.maximum(H, lump(*L))
-    H = np.maximum(H, np.where((np.abs(X) < w / 2 - .02) & (np.abs(Z) < d / 2 - .02), .02, -1))
+    # push handle at the back, bowed out around the sheet
+    z, x, hh = -(d / 2 - .03), w / 2 - .06, 1.12
+    p.tube(fillet([(-x, deck - .03, z), (-x - .12, deck + .02, z - .12), (-x - .12, hh, z - .14), (x + .12, hh, z - .14), (x + .12, deck + .02, z - .12), (x, deck - .03, z)], .1, 5, False), .016, 8, mat=br)
+    # a sheet dropped over the shape of a sleeping tiger
     from scipy import ndimage
-    D = drape(H, cell, 2.2, 40); D = ndimage.gaussian_filter(D, 2.)
-    # cloth sheet mapped over the field: walk outward from the centre along each row and column
-    nx, nz = 36, 52
-    U, W_ = np.meshgrid(np.linspace(-1, 1, nx), np.linspace(-1, 1, nz), indexing='ij')
-    def at(x, z): return ndimage.map_coordinates(D, [(x - xs[0]) / cell, (z - zs[0]) / cell], order=1, mode='nearest')
-    # inner part lies on the load, outer part hangs
-    ex, ez = w / 2 - .03, d / 2 - .06
-    gx = np.clip(U / .7, -1, 1) * ex; gz = np.clip(W_ / .85, -1, 1) * ez
-    hang = np.maximum(np.clip((np.abs(U) - .7) / .3, 0, 1), np.clip((np.abs(W_) - .85) / .15, 0, 1))
-    y = at(gx, gz)
-    per = np.where(np.abs(U) / .7 > np.abs(W_) / .85, gz, gx + 3)
-    fold = np.sin(per * 22 + np.sin(per * 7) * 2) * .5 + np.sin(per * 41 + 1) * .25
-    ox = np.sign(U) * np.clip((np.abs(U) - .7) / .3, 0, 1); oz = np.sign(W_) * np.clip((np.abs(W_) - .85) / .15, 0, 1)
-    o = np.stack([ox, oz], -1); o = o / np.maximum(np.linalg.norm(o, axis=-1, keepdims=True), 1e-6)
-    fall = .2 + .06 * np.sin(per * 5) + .03 * fold
-    push = .045 * np.sqrt(hang) + .02 * fold * hang
-    G = np.stack([gx + o[..., 0] * push, deck + np.maximum(y, 0) * (1 - hang) + (.03 - fall) * hang + .01, gz + o[..., 1] * push], -1)
-    # creases over the top
-    P3 = G.reshape(-1, 3); cr = (fbm(P3 * [1, 1, .5], 7, 3, 5) - .5).reshape(U.shape)
-    G[..., 1] += cr * .05 * (1 - hang) * ss(.02, .2, y)
-    G[..., 1] = np.maximum(G[..., 1], .04)
-    q = m.part('load', (0, deck, 0), breathe=.012)
-    col = np.broadcast_to(rgb('#e9e6de'), G.shape).copy()
-    edge = (np.abs(U) > .93) | (np.abs(W_) > .965); col[edge] = rgb('#c9b48a')
-    q.grid(G, out=lambda c: c - [0, deck - .3, 0], c=col, both=True, mat=M['cloth']('#ffffff'))
+    G, hem = blanket()
+    G = G + [0, deck + .005, 0]
+    G[..., 1] = np.where(G[..., 1] < .1, .1 - .07 * (1 - np.exp((G[..., 1] - .1) / .07)), G[..., 1])
+    N = gridnormals(G)
+    if N[..., 1].mean() < 0: N = -N
+    S = np.stack([ndimage.gaussian_filter(G[..., i], 2.5, mode='nearest') for i in range(3)], -1)
+    cav = ((G - S) * N).sum(-1)
+    q = m.part('load', (0, deck, 0), breathe=.012, noao=1)
+    col = np.where(((hem > .05) & (hem < .1))[..., None], rgb('#c4d0e0'), rgb('#f6f8fc'))
+    k = q.grid(G, out=(0, 1, 0), c=col, mat=Mat('#ffffff', .85, 0, 'cloth', 0, 'linen'))
+    bake_ao(m, .35, 16, floor=0., strength=.55, least=.55, only=['load'], occluders=['load', 'body'])
+    k.ao = np.clip(k.ao * (1 + np.clip(cav.ravel() * 10, -.3, .1)), .5, 1)
     # a striped tail slips out at the back corner
-    pts = spline([(.15, deck + .08, -.6), (.3, deck + .04, -.72), (.42, deck - .02, -.84), (.48, .14, -.86), (.46, .05, -.98), (.38, .05, -1.08)], 6)
+    pts = spline([(.2, deck + .08, -.62), (.34, deck + .02, -.76), (.5, deck - .06, -.86), (.55, .14, -.88), (.52, .05, -1.0), (.42, .05, -1.1)], 6)
     t = m.part('tail', pts[0], sway=.05)
     rad = np.linspace(.045, .03, len(pts)); rad[-3:] *= [.95, .8, .4]
     a = np.linspace(0, 2 * PI, 10, endpoint=False)
