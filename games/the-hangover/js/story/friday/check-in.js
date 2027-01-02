@@ -40,17 +40,18 @@ export default {
       const valet = g.add('valet', [-3.0, 0, 0.2, 1.2]);
       K.open(g, 'The Villa', 'Las Vegas, Friday evening', 'arrival');
       await g.cut(async () => {
-        g.cam.shot({ from: [22, 9, 26], at: [-4, 4, -6], fov: 50, sec: 6, to: { from: [14, 4, 16], at: [0, 2, 0] } });
+        g.cam.shot({ from: [4, 11, 30], at: [-6, 4, -6], fov: 50, sec: 6, to: { from: [6, 4, 15], at: [0, 2, 0] } });
         await K.drive(g, car, 'car', { sec: 5 });
         K.unload(g, car); g.sound('car_door');
         K.stage(g, { phil: [-0.5, 0, 0.6, K.PI], doug: [0.8, 0, 0.8, K.PI], stu: [2, 0, 1.0, K.PI], alan: [-1.7, 0, 1.0, K.PI] });
         g.cam.shot({ from: [0.2, 1.4, -5], at: [0.2, 1.6, 1], fov: 45 });
         await g.talk('arrive', { cam: false }); valet.play('wave');
       });
+      K.stage(g, { phil: [-0.3, 0, -2.8, K.PI], doug: [1.0, 0, -2.0, K.PI], stu: [2.0, 0, -1.2, K.PI], alan: [-1.5, 0, -1.8, K.PI] });
       await g.reach('doors', 'Head inside the Palace', { r: 2.2 });
       await g.fadeOut(0.4);
       await g.go('lobby');
-      K.crew(g, FOUR, 'start', 'day', { swap: false }); desk(g);
+      K.crew(g, FOUR, [0, 0, 9.6, K.PI], 'day', { swap: false }); desk(g);
       await g.cut(() => K.establish(g, [-4.5, 5, 12], [0, 2, -6], [-2.5, 3, 8.5], { sec: 3 }));
       await g.reach('desk', 'Check in at the front desk', { r: 2.2 });
       await g.cut(async () => { atDesk(g); await g.talk('desk', D); });
@@ -140,12 +141,12 @@ export default {
     } },
 
     { id: 'cabin', title: 'A very rustic cabin', place: 'villa', with: EVE, script: [530, 547], film: [999, 1042], async run(g) {
-      const c = K.crew(g, ['stu', 'phil', 'doug'], [-5.0, 0, 1.6, K.PI / 2], 'night', { spots: [[-11.2, 0.75], [-11.0, 3.6]], swap: false });
+      const c = K.crew(g, ['stu', 'phil', 'doug'], [-4.6, 0, 2.9, 1.9], 'night', { spots: [[-11.2, 0.75], [-11.0, 3.6]], swap: false });
       c.phil.sit([-11.2, 0, 0.75, K.PI / 2], { seat: 0.62, pose: 'sit_slump' }); K.stay(c.doug);
       c.stu.hold('phone'); g.music('sneak', { energy: 0.2 }); g.sound('phone_ring');
-      K.shot(g, [-3.6, 1.65, 3.4], [-5.0, 1.45, 1.6], { fov: 42, sec: 12 });
+      K.shot(g, [-2.6, 1.65, 3.3], [-4.6, 1.45, 2.9], { fov: 42, sec: 12 });
       await g.use(null, 'Answer Melissa', { text: 'Melissa is calling' });
-      await K.over(g, 'cabin'); g.cam.chase({ yaw: K.PI / 2 });
+      await K.over(g, 'cabin'); g.cam.chase({ yaw: 2.1 });
       const fib = (line, from, look) => async () => { await g.cut(async () => { c.stu.hide(); K.shot(g, from, look, { fov: 50, sec: 4 }); await g.talk(line, { cam: false }); }); c.stu.show(); g.memo.cabin++; };
       await g.gather({
         tv: { at: 'tv', label: 'Describe the giant TV', solo: true, run: fib('tv', [2.2, 1.6, 2.4], [3.0, 1.6, 4.9]) },
@@ -183,14 +184,16 @@ export default {
     } },
 
     { id: 'satchel', title: 'Unleash the moose', place: 'villa', with: EVE, script: [587, 609], film: [1111, 1164], async run(g) {
-      const c = K.crew(g, ['doug', 'phil', 'stu'], [0.5, 0, 2.6, 0], 'night', { spots: [[-0.9, 0, 2.4, 0.2], [1.7, 0, 2.2, -0.3]], swap: false });
+      const c = K.crew(g, ['doug', 'phil', 'stu'], [0.2, 0, 1.75, 0], 'night', { spots: [[-1.5, 0, 1.9, 0.5], [1.8, 0, 1.9, -0.6]], swap: false });
       K.stay(c.all);
-      const alan = K.pal(g, 'alan', [0, 0, 9.3, K.PI], 'night');
+      const alan = K.pal(g, 'alan', [0, 0, 9.0, K.PI], 'night');
       g.sound('door_open'); g.thing('frontdoor').open = 1; g.music('swagger', { energy: 0.6 });
       await g.cut(async () => {
-        g.cam.shot({ from: [0.3, 1.5, 1.6], at: [0, 1.4, 7], fov: 45 });
+        // clear of the three waiting friends, looking straight down the foyer
+        g.cam.shot({ from: [0.5, 1.5, 2.9], at: [0, 1.35, 8], fov: 44, blur: 0.25, sec: 2.2, ease: 'out', to: { from: [0.6, 1.5, 2.6], at: [0, 1.35, 4.6] } });
         await alan.walk([0, 0, 4.6, K.PI], { speed: 2.2 });
-        await g.talk(['satchel.1', 'satchel.2']);
+        alan.place([0, 0, 4.3, K.PI]); K.stage(g, { doug: [0.1, 0, 2.1], phil: [-1.4, 0, 2.7], stu: [1.5, 0, 2.8] }, alan.pos);
+        await g.talk(['satchel.1', 'satchel.2'], { shots: ['medium', 'close'] });
       });
       await K.pickOne(g, 'Alan is waiting for an answer', [
         { text: 'Play along with Alan', need: 'doug', good: true },

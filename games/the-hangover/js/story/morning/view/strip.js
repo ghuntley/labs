@@ -208,7 +208,7 @@ export const build = place(async (k, { def, R }) => {
 
   // pedestrians on the pavements, kept around the camera
   for (const s of [-1, 1]) {
-    const c = k.crowd(36, { kind: 'street', area: [Math.min(s * 15.5, s * 20), -220, Math.max(s * 15.5, s * 20), 220], y: 0.12, seed: s + 5 });
+    const c = k.crowd(36, { kind: 'street', area: [Math.min(s * 15.5, s * 20), -220, Math.max(s * 15.5, s * 20), 220], y: 0.12, seed: s + 5, roam: true, far: true });
     if (c) k.tick(() => { const z = R.camera.position.z; if (Math.abs(z - c.root.position.z) > 160) c.root.position.z = Math.round(z / 100) * 100 - 60; });
   }
   return { env: night ? { fog: { density: 0.0007 }, ambient: 0.4, wet: 0.3, exposure: 0.3, mirror: false } : { sun: { az: 160, el: 52 }, fog: { density: 0.0008 }, mirror: false } };

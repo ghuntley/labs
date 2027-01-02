@@ -271,6 +271,17 @@ export function carProxy(k, x, z, ry, col, y = 0, kind = 'sedan') {
     }
   });
 }
+// A parked car near the action: the cheap shared traffic model where there is one, blocks otherwise.
+export function parkedCar(k, x, z, ry, col, y = 0, kind = 'sedan') {
+  const P = k.ctx.props || k.V?.props, n = k._parked || 0;
+  if (!k.lite && n < (k.lo ? 3 : 6) && P?.has?.(kind)) {
+    k._parked = n + 1;
+    const [wx, wy, wz] = k.world(x, y, z), e = k.M.elements;
+    const data = { traffic: true, seed: n * 13 + 5 }; if (col && kind !== 'taxi') data.color = col;
+    if (k.prop(kind, wx, wy, wz, ry + Math.atan2(e[8], e[10]), { data, still: true })) return;
+  }
+  carProxy(k, x, z, ry, col, y, kind === 'suv' || kind === 'van' || kind === 'bus' ? kind : 'sedan');
+}
 // Traffic signal on a mast arm reaching toward local +X.
 export function signal(k, x, z, ry, reach = 9) {
   const m = k.c('#5a5e62', 'metal'), d = k.c('#1c1c1c');

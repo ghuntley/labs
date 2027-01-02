@@ -14,7 +14,7 @@ function traffic(g, car, n = 5) {
   const kinds = ['sedan', 'suv', 'pickup', 'truck', 'van'];
   const list = Array.from({ length: n }, (_, i) => {
     const oncoming = i % 2 === 0, x = oncoming ? (i % 4 ? -7.2 : -3.6) : 3.6;
-    const t = g.car('tr' + i, kinds[i % kinds.length], [x, 0, car.pos[2] - 60 - i * 70, oncoming ? 0 : K.PI], { solid: false, data: { seed: i + 5 } });
+    const t = g.car('tr' + i, kinds[i % kinds.length], [x, 0, car.pos[2] - 60 - i * 70, oncoming ? 0 : K.PI], { solid: false, data: { seed: i + 5, traffic: true } });
     t.speed = oncoming ? 28 : 30; return t;
   });
   return g.every(dt => list.forEach((t, i) => {
@@ -79,7 +79,7 @@ export default {
     { id: 'gas', title: 'Guard duty', place: 'fri-gas', script: [348, 370], film: [661, 710], async run(g) {
       g.car('classic', 'classic', 'car', { state: 'topdown' });
       g.car('other', 'pickup', 'other');
-      const c = K.crew(g, ['alan', 'doug', 'phil'], 'guard', 'day', { spots: ['talk1', 'talk2'], swap: false });
+      const c = K.crew(g, ['alan', 'doug', 'phil'], [1.6, 0, -1.2, 0.2], 'day', { spots: ['talk1', 'talk2'], swap: false });
       K.stay([c.doug, c.phil]); c.phil.mark('shades');
       const old = K.extra(g, 'oldman', 'man:old', 'old_from', { name: 'Old timer' });
       g.music('desert', { energy: 0.3 });
@@ -104,7 +104,7 @@ export default {
 
     { id: 'store', title: 'One water', place: 'fri-gas', script: [371, 393], film: [710, 754], async run(g) {
       g.car('classic', 'classic', 'car', { state: 'topdown' });
-      const c = K.crew(g, ['stu', 'doug', 'phil'], 'inside', 'day', { spots: ['g1', 'g2'], swap: false });
+      const c = K.crew(g, ['stu', 'doug', 'phil'], [0.3, 0, -13.0, K.PI], 'day', { spots: ['g1', 'g2'], swap: false });
       K.stay([c.doug, c.phil]);
       const cashier = K.extra(g, 'cashier', 'man:clerk', 'cashier', { name: 'Cashier' });
       const bottle = K.item(g, 'water', 'water', [1, 1.1, -17.15], { lie: false, scale: 1.4 });
@@ -131,7 +131,7 @@ export default {
       g.music('roadtrip', { energy: 0.4 });
       const run = K.cruise(g, car, 26); traffic(g, car, 4);
       await g.cut(() => K.carTalk(g, car, K.seq(g, 'book', 'system')), { keepCam: true });
-      K.carCam(g, car, 'rear');
+      K.carCam(g, car, 'rear', (g.aspect || 1.78) < 1 ? K.seatCam(car, alan) : { rel: [0.05, 1.62, -0.3], relAt: [-0.1, 1.08, -1.05], fov: 58 });
       g.hint('Help Alan practise keeping count', 4);
       await g.play('deduce', { mode: 'ask', text: 'Practise counting with Alan', rounds: [
         { q: 'Low cards add one. A 5 and a 3 come out. The count is…', options: ['Zero', 'Plus two', 'Purple'], answer: 1 },
