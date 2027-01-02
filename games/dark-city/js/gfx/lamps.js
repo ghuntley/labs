@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.js';
 import { GOBOS, flicker, importance, flashK, Clusters, castLamp, isFaceFill } from './lights.js';
 import { ShadowAtlas, SH_STRIDE } from './shadows.js';
 import { v3, col, visible } from './extras.js';
+import { throwsBodies, chooseBodyLamps } from './bodies.js';
 
 const GCOUNT = { 1: 14, 2: 3, 3: 6, 4: 1, 5: 4, 6: 10, 7: 5 };
 const _v = new THREE.Vector3(), _s = new THREE.Sphere(), _m = new THREE.Matrix4();
@@ -50,7 +51,7 @@ export class Lamps {
       if (p.penumbra !== undefined) obj.penumbra = p.penumbra;
       if (p.target) { obj.target ||= new THREE.Object3D(); v3(p.target, obj.target.position); aim(); }
       if (p.dir) { L.target = null; v3(p.dir, L.dir).normalize(); }
-      for (const k of ['shadow', 'flicker', 'priority', 'haze', 'vol', 'bounce', 'on', 'near', 'dynamic', 'cast', 'keep', 'soft', 'name', 'rig']) if (p[k] !== undefined) L[k] = p[k];
+      for (const k of ['shadow', 'flicker', 'priority', 'haze', 'vol', 'bounce', 'on', 'near', 'dynamic', 'cast', 'keep', 'soft', 'name', 'rig', 'radius', 'bodyShadow']) if (p[k] !== undefined) L[k] = p[k];
       if (p.rig !== undefined) L.fill = !!p.rig;
       if (p.on !== undefined) obj.visible = !!p.on;
       const gb = p.gobo ?? p.cookie ?? p.pattern ?? p.mask;
@@ -72,6 +73,7 @@ export class Lamps {
     const i = this.list.indexOf(L); if (i >= 0) this.list.splice(i, 1);
     L.obj.removeFromParent(); L.dead = true;
     if (L.shade) this.atlas.release(L.shade);
+    if (L.cast) { L.cast.cur = null; L.cast.k = 0; L.cast.pick = null; L.cast = null; }
   }
   flash(pos, color = 0xffffff, intensity = 20, dur = 0.2, range) {
     const t = this.R.tune, s = this.R.settings.flash ?? 1;
@@ -163,6 +165,7 @@ export class Lamps {
       if (want.length > 1) want.sort((a, b) => b.score * (b.shade ? 1.5 : 1) - a.score * (a.shade ? 1.5 : 1));
       A.assign(want, step);
       for (const s of A.slots) if (s.cur) A.fit(s, s.cur, s.cur.spot ? this.coneCos(s.cur) : -1);
+      if (A.bodies.length) this.castBodies(cam, step);
       if (snap) A.force = true;
       // a full cell drops the last lamps put in it; shadowed ones go first
       if (this.live.some(L => L.shade)) this.live = this.live.filter(L => L.shade).concat(this.live.filter(L => !L.shade));
@@ -175,6 +178,7 @@ export class Lamps {
       D[X + o + 1] = L.bake > 0 && !L.flash ? L.bake : 0;
       D[X + o + 2] = L.flash || L.obj.userData.fxOwn || L.obj.userData.keep ? 1 : typeof L.keep === 'number' ? L.keep : L.keep ? 1 : 0;
       D[X + o + 3] = s ? s.k * (typeof L.shadow === 'number' ? Math.min(1, L.shadow) : 1) : 0;
+      if (!s && L.cast) { D[X + o] = L.cast.first + 1; D[X + o + 3] = L.cast.k * this.bodyK * (typeof L.bodyShadow === 'number' ? L.bodyShadow : 1); }
       D[o] = L.wp.x; D[o + 1] = L.wp.y; D[o + 2] = L.wp.z; D[o + 3] = L.range;
       D[W + o] = L.c[0]; D[W + o + 1] = L.c[1]; D[W + o + 2] = L.c[2];
       if (L.spot) {
@@ -192,6 +196,45 @@ export class Lamps {
     }
     for (; pi < this.proxies.length; pi++) this.proxies[pi].intensity = 0;
     this.G.uFall.value.set(tune.lightDecay, tune.lightNearM, this.live.length, reach);
+  }
+
+  // Lamps without a full shadow map still throw the shadows of the people near them.
+  castBodies(cam, step) {
+    const A = this.atlas, tune = this.R.tune, src = this.bodies?.() || [];
+    this.bodyK = tune.on.bodies && tune.on.shadows ? tune.bodyShadow * (this.bodyGain ?? 1) : 0;
+    if (!(this.bodyK > 0) || !src.length) { A.castBodies([], step); return; }
+    const bodies = [];
+    for (const c of src) {
+      const o = c.obj; if (!visible(o, this.R.scene)) continue;
+      let b = c.gq;
+      if (!b || b.n !== o.children.length) {
+        b = c.gq = { n: o.children.length, all: [], bone: null };
+        o.traverse(m => { if (m.isMesh && !m.userData.noShadow && m.userData.cast !== 'fringe') { b.all.push(m); if (!b.bone && m.isSkinnedMesh) b.bone = m.skeleton.bones[0]; } });
+      }
+      if (!b.bone && !c.body) continue;
+      const meshes = b.all.filter(m => m.castShadow && m.visible);
+      if (!meshes.length) continue;
+      const at = b.bone || o; at.updateWorldMatrix(true, false);
+      const h = c.height || (c.radius || 0.42) / 0.42 * 1.8, p = (b.p ||= new THREE.Vector3()).setFromMatrixPosition(at.matrixWorld);
+      if (!b.bone) p.y += h * 0.52;
+      const d = p.distanceTo(cam.position); if (d > tune.bodyReachM) continue;
+      _s.set(p, h * 1.5); if (!this.frustum.intersectsSphere(_s)) continue;
+      bodies.push({ p: p.toArray(), r: h * 0.62, w: 1 / (1 + d * d * 0.04), d, meshes });
+    }
+    bodies.sort((x, y) => x.d - y.d); bodies.length = Math.min(bodies.length, A.cfg.bodyCount || 6);
+    const baker = this.R.baker, lamps = [];
+    for (const L of this.live) {
+      if (!L.want || (!L.shade && !throwsBodies(L))) continue;
+      if (L.shade && L.flash) continue;
+      lamps.push({ L, c: L.c, p: L.wp.toArray(), held: !!L.cast, full: !!L.shade, at: q => {
+        _v.fromArray(q); const d = L.wp.distanceTo(_v);
+        if (d < tune.bodyNearM && !L.shade) return 0;
+        let k = this.at(L, _v); if (k <= 0) return 0;
+        if (L.bake && baker?.visible) { try { k *= Math.max(0, Math.min(1, +baker.visible(L, q) || 0)); } catch { /* unshaded */ } }
+        return k;
+      } });
+    }
+    A.castBodies(chooseBodyLamps(lamps, bodies, A.bodies.length, { perBody: A.cfg.perBody || 2 }), step);
   }
 
   // Applies a changed share for face fills to the table already written.

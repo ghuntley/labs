@@ -3,6 +3,7 @@
 // through the light. The lights that drive the atlas never enter the scene, so the number of
 // shadowed lamps has no bearing on shader programs.
 import * as THREE from '../vendor/three.js';
+import { fitBodyView, packer } from './bodies.js';
 
 export const SH_STRIDE = 8; // texels per shadow view in the light table
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _vp = new THREE.Vector4(), _s = new THREE.Sphere(), _up = new THREE.Vector3();
@@ -25,7 +26,7 @@ function view(i, rect, W, H) {
   const ext = new THREE.Vector2(W / rect[2], H / rect[2]), vp = new THREE.Vector4(rect[0] / rect[2], rect[1] / rect[2], 1, 1);
   const shadow = { camera, matrix, map: null, mapSize: new THREE.Vector2(rect[2], rect[2]), autoUpdate: false, needsUpdate: true,
     getFrameExtents: () => ext, getViewportCount: () => 1, getViewport: () => vp, getCamera: () => camera, getFrustum: () => frustum, updateMatrices() {} };
-  return { i, rect, camera, frustum, matrix, light: { shadow, isSpotLight: true, name: 'gfx:shadow' }, shadow, tan: 1, near: 0.1, far: 10, soft: 1, bias: 1 };
+  return { i, rect, camera, frustum, matrix, light: { shadow, isSpotLight: true, name: 'gfx:shadow' }, shadow, tan: 1, near: 0.1, far: 10, soft: 1, bias: 1, size: 0.05, known: 0, body: 0, most: 0.03 };
 }
 
 function aim(v, pos, dir, tan, near, far) {
@@ -53,15 +54,9 @@ export class ShadowAtlas {
     r.setRenderTarget(null);
     G.tShade.value = this.rt.depthTexture;
 
-    // lay out the tiles in rows, largest first
-    let x = 0, y = 0, rowH = 0, n = 0;
-    const k = this.W / cfg.w;
-    const take = px => {
-      px = Math.floor(px * k);
-      if (x + px > this.W) { x = 0; y += rowH; rowH = 0; }
-      if (y + px > this.H) return null;
-      const v = view(n++, [x, y, px], this.W, this.H); x += px; rowH = Math.max(rowH, px); return v;
-    };
+    const k = this.W / cfg.w, place = packer(this.W, this.H);
+    let n = 0;
+    const take = px => { px = Math.floor(px * k); const at = place(px); return at ? view(n++, [at[0], at[1], px], this.W, this.H) : null; };
     this.views = []; this.slots = [];
     const add = (kind, px, faces) => {
       const vs = []; for (let i = 0; i < faces; i++) { const v = take(px); if (!v) return null; vs.push(v); }
@@ -70,7 +65,8 @@ export class ShadowAtlas {
       return s;
     };
     this.face = cfg.face ? add('face', cfg.face, 1) : null;
-    for (const [kind, spec] of [['spot', cfg.big], ['spot', cfg.small], ['omni', cfg.omni]]) if (spec) for (let i = 0; i < spec[0]; i++) { const s = add(kind, spec[1], kind === 'omni' ? 6 : 1); if (s) { s.px = spec[1]; this.slots.push(s); } }
+    this.bodies = [];
+    for (const [kind, spec] of [['spot', cfg.big], ['spot', cfg.small], ['body', cfg.body], ['omni', cfg.omni], ['omni', cfg.omni2]]) if (spec) for (let i = 0; i < spec[0]; i++) { const s = add(kind, spec[1], kind === 'omni' ? 6 : 1); if (s) { s.px = spec[1]; (kind === 'body' ? this.bodies : this.slots).push(s); } }
     this.count = n;
 
     this.still = []; this.movers = []; this.frame = 0; this.force = true; this.draws = 0; this.gen = 0;
@@ -196,7 +192,35 @@ export class ShadowAtlas {
     s.at.copy(L.wp); s.dir.copy(L.wd); s.tan = tan; s.near = near; s.far = far; s.stale = true;
     if (L.spot) aim(s.views[0], L.wp, L.wd, tan, near, far);
     else s.views.forEach((v, i) => aim(v, L.wp, _up2.set(...FACES[i]), tan, near, far));
-    for (const v of s.views) { v.soft = L.soft ?? 1; v.bias = 1; }
+    const T = this.R.tune, size = L.radius ?? (L.gobo ? T.shadowSizeWindowM : L.spot ? T.shadowSizeSpotM : T.shadowSizeOmniM);
+    for (const v of s.views) { v.soft = L.soft ?? 1; v.bias = 1; v.size = size; v.most = L.spot ? T.shadowMostUv : Math.min(T.shadowMostUv, 0.035); }
+  }
+
+  // ---------------------------------------------------------------- shadows of people alone
+  // picks: [{ lamp: { L }, centre, r, bodies: [{ meshes }] }]
+  castBodies(picks, step) {
+    const keep = new Map(picks.map(p => [p.lamp.L, p]));
+    for (const s of this.bodies) {
+      if (!s.cur) continue;
+      const p = keep.get(s.cur);
+      if (p) { s.k = Math.min(1, s.k + step); s.pick = p; }
+      else { s.k -= step * 1.5; if (s.k <= 0 || s.cur.dead || !s.cur.want || s.cur.shade) { s.cur.cast = null; s.cur = null; s.k = 0; s.pick = null; } }
+    }
+    for (const [L, p] of keep) {
+      if (L.cast) continue;
+      const s = this.bodies.find(q => !q.cur); if (!s) break;
+      s.cur = L; L.cast = s; s.k = Math.min(1, step); s.pick = p;
+    }
+    const T = this.R.tune;
+    for (const s of this.bodies) {
+      if (!s.cur) continue;
+      const L = s.cur, p = s.pick, v = s.views[0];
+      _v.fromArray(p.centre); const d = Math.max(0.3, _v.distanceTo(L.wp));
+      const { tan, near } = fitBodyView(d, p.r);
+      aim(v, L.wp, _up2.fromArray(p.centre).sub(L.wp).normalize(), tan, near, Math.max(near + 1, L.range));
+      v.soft = L.soft ?? 1; v.bias = 2; v.size = L.radius ?? (L.gobo ? T.shadowSizeWindowM * 1.5 : T.shadowSizeBodyM); v.known = d + p.r * 0.25; v.body = 1; v.most = T.shadowMostBodyUv;
+      s.list = []; for (const b of p.bodies) for (const m of b.meshes) s.list.push(m);
+    }
   }
   // The light on a face: only `casters` throw shadow.
   setFace(pos, at, radius, casters, soft) {
@@ -239,6 +263,7 @@ export class ShadowAtlas {
           s.stale = false; s.drawn = true; s.age = any ? 0 : 1;
         }
       }
+      for (const s of this.bodies) if (s.cur) this.draw(s.views[0], this.rt, s.list, cam, 1);
       if (this.faceJob) this.drawFace(cam);
     } finally {
       sm.autoUpdate = auto; sm.enabled = en; this.force = false;
@@ -270,11 +295,13 @@ export class ShadowAtlas {
       // metres per texel at one metre, near, far, softness
       D[o + 20] = 2 * v.tan / p; D[o + 21] = v.near; D[o + 22] = v.far; D[o + 23] = v.soft;
       D[o + 24] = 1 / p; D[o + 25] = v.bias; D[o + 26] = k; D[o + 27] = 0;
+      D[o + 28] = v.size; D[o + 29] = v.known; D[o + 30] = v.body; D[o + 31] = v.most;
     };
+    for (const s of this.bodies) if (s.cur) put(s.views[0], s.k);
     for (const s of this.slots) if (s.cur) for (const v of s.views) put(v, s.k);
     if (this.face && this.faceJob) put(this.face.views[0], 1);
   }
-  clear() { for (const s of this.slots) { this.release(s); s.roams = 0; for (const v of s.views) { v.cached = v.had = false; } } this.faceJob = null; this.gen++; this.still.length = this.movers.length = 0; this.force = true; }
+  clear() { for (const s of this.bodies) { if (s.cur) s.cur.cast = null; s.cur = null; s.k = 0; s.pick = null; s.list = null; } for (const s of this.slots) { this.release(s); s.roams = 0; for (const v of s.views) { v.cached = v.had = false; } } this.faceJob = null; this.gen++; this.still.length = this.movers.length = 0; this.force = true; }
   dispose() { this.rt.depthTexture.dispose(); this.rt.dispose(); if (this.cache) { this.cache.depthTexture.dispose(); this.cache.dispose(); } }
 }
 const _up2 = new THREE.Vector3(), NONE = [];

@@ -48,6 +48,35 @@ UVs are in metres. Stock three primitives (`BoxGeometry`, `PlaneGeometry`, ...) 
 
 `R.glow(color, k, { map, opacity, additive, side, unique, fog })` is an unlit emissive material. Values above 1 bloom.
 
+## Surfaces of your own
+
+Maps kept in another package's `assets/` folder can join the library and take its relief, weathering, wear and rain.
+
+```js
+import { registerSurface, registerSurfaces } from '../../gfx/registry.js'; // no three.js; safe at module load
+registerSurface('act7/soot', { path: 'act7/tex/soot', avg: [0.056, 0.053, 0.051, 0.86], like: 'brickDark', m: 1.9 });
+registerSurfaces(AVG, { path: 'act7/tex', prefix: 'act7/', kind: 'stone' });
+R.material('act7/soot', { wet: 0.5 });
+```
+
+The same is on the renderer as `R.registerSurface(id, def)` or `R.registerSurface(table, shared)`, with `R.hasSurface(id)`.
+
+| Field | Meaning |
+| --- | --- |
+| `path` | Under `assets/`, without extension. Reads `<path>.webp`, `<path>_n.webp`, `<path>_h.webp`. `ext` changes the extension. |
+| `maps` | `{ color, normal, height }` names files one by one; `normal: false` or `height: false` leaves one out. |
+| `avg` | Mean linear colour and roughness `[r, g, b, rough]`. Measured on load when left out; give it so that `min` shows the right colour. |
+| `like` | A library surface to inherit `m kind depth clip pool sss trans sheen coat rust worn` from, and to stand in when the maps fail to load. Without `path` it makes a variant of that surface. |
+| `m`, `kind`, `depth`, `clip`, `bump`, `metalMap`, `metal`, `gain`, `hue`, `base`, `pool`, `seam`, ... | As in `surfaces.js`. `m` is metres per repeat. `metalMap: 1` reads metalness from the maps. |
+| `hero` | Keeps full resolution on `medium` and allows 2048 px from `high` up. `max` caps the size. |
+| `atlas` | Unique UVs: no repeat and no clipped silhouette. |
+
+The call returns the id to use, which is the stand-in if the description is unusable. Library names cannot be taken over. To swap surfaces for one set, including on geometry built through the kit, use `env.surfaces = { brick: 'act7/soot' }` and register at module load so that preloading finds them.
+
+Packing: `<path>.webp` is sRGB colour; `_n` holds OpenGL normal x, y and roughness; `_h` holds height (white is high), occlusion, and metalness or, without `metalMap`, a mask of crests. `python3 tests/dark-city/gfx/pack_surface.py <download dir> games/dark-city/assets/act7/tex/soot --meta games/dark-city/js/acts/act7/avg.js` packs Poly Haven or ambientCG downloads and collects the means.
+
+Entries written directly into `SURFACES` (`surfaces.js`) and `META.tex` (`meta.js`), with `tex` paths such as `../../act5/tex/<name>`, keep working.
+
 ## Geometry
 
 `R.box(w, h, d, mat, o)` → centred mesh. `o`: `bevel` (m or false), `pos`, `parent`, `base` (origin at the bottom), `color` (vertex multiplier), `ao`, `offset`, `skip` and `joined` (faces: `'top' 'bottom' 'left' 'right' 'front' 'back'`), `inside`, `cuts`, `shadow`.
@@ -95,7 +124,7 @@ Extended meshes are skipped by the bake unless `userData.bake` is set.
 
 ## Sets and looks
 
-`R.beginSet({ id, look, interior, bounds, env, lookOver })`. `env` is an environment name or `{ map, ground, wear, wet, ambient, exposure, bounce, haze, bake, probe, reflect, center, fogBase, shadowRange, autoFill, batch, shotLight, trim, graded, ownFaceLight }`.
+`R.beginSet({ id, look, interior, bounds, env, lookOver })`. `env` is an environment name or `{ map, ground, wear, wet, ambient, exposure, bounce, haze, bake, probe, reflect, center, fogBase, shadowRange, bodyShadows, surfaces, autoFill, batch, shotLight, trim, graded, ownFaceLight }`.
 `R.endSet()` bakes occlusion, bounce light and (indoors) a reflection probe. `R.rebake()` repeats it. Mark moving things `userData.dynamic = true`.
 
 `R.setLook(id, overrides, seconds)` returns a promise. Overrides are fields of `looks.js`, e.g. `fog fogCol fogH sun sunDir sunCol sunI amb gnd env envI exp exposure sat con bloom wet rain haze vol lamps rim fill sky`. `exposure` multiplies the look's own; `sunI` or `sunDir` also lets the key light into interiors. `sky: 'none'` hides the sky.
@@ -110,13 +139,15 @@ Intensity is in three.js units: about 10 for a room lamp, 60 for a street lamp. 
 `flicker`: 0..1 or `'fire' 'candle' 'neon' 'pulse'`.
 Extras: `gobo` (`blinds window bars arch leaves fan spiral`), `slats`, `size: [w, h]`, `through` (point or distance where `size` applies), `haze`, `vol`, `bounce`, `near`, `on`, `cast: false` (keep the exact colour whatever the look).
 The handle's `obj` is an Object3D; moving it or setting `obj.intensity`, `obj.color`, `obj.visible` works.
-Shadows of local lamps share one atlas. `high` holds eleven spots and two omni lamps, `ultra` fifteen and four, `medium` three and one (one and one on phones), `low` one spot. The most important lamps with `shadow` get a tile; the rest shine without shadows. What stands still is drawn once and kept. `shadow` may be a number 0..1 for strength, and `soft` scales the softness of the edge.
+Shadows of local lamps share one atlas. `high` holds eleven spots and eight omni lamps, `ultra` fifteen and four, `medium` four and three (one and one on phones), `low` one spot. The most important lamps with `shadow` get a tile; the rest shine without full shadows. What stands still is drawn once and kept. `shadow` may be a number 0..1 for strength, and `soft` scales the softness of the edge.
+On desktops from `medium` up, shadows are sharp where they touch what casts them and soften with distance. `radius` is the size of the source in metres (0.08 for a spot, 0.1 for an omni lamp, 0.15 through a window).
+There too, the lamps that light people most throw those people's shadows even without `shadow`: three such lamps at `medium`, eight at `high` and `ultra`. Only people cast into these, so a lamp inside a fitting or behind a wall lights the room as before. Lamps with `haze: 0` and `bounce: false`, fills and flashes are left out. `bodyShadow: false | true | 0..1` decides per lamp and `env.bodyShadows` for a whole set.
 `name` lets shot lighting refer to a lamp. `keep: true` (or 0..1) exempts a lamp from being turned down by shot lighting. `rig: true` marks a lamp as a stand-in for shot lighting, which fades out while the rig works; `rig: false` says it is not one.
 
 `R.flash(pos, color, intensity, dur, range)`.
 `R.shaft({ pos, dir | target, length, radius, radius0, size: [w, h], spread, color, intensity, shape, count, soft, parent })`. Shapes: `cone beam box` and the gobo names.
 `R.lightAt(pos)` → `{ color, dir, ambient }` for effects.
-`R.contact(obj, { radius, size, k, ground })`.
+`R.contact(obj, { radius, size, k, ground, body, height })`. With `body: true` (set for adopted actors) or a skinned mesh inside, the object also throws shadows from nearby lamps.
 
 ## Decals, mirrors, ripples
 
@@ -134,7 +165,7 @@ Shadows of local lamps share one atlas. `high` holds eleven spots and two omni l
 `R.shared` holds the shared uniforms (`uTime uWet uRain uNight uWind uSunDir uSunCol uAmbCol uFogCol uFog uExposure uNoise`).
 `R.glsl.lights` declares `gCell(viewPos)`, `gCellIds`, `gLight(i, P, L, d)`; assign `R.shared` into your uniforms to use it.
 `R.tune` holds live tuning values and `R.tune.on` switches effects off for comparison.
-`?gfx=nograde,norig,notaa,noblur,notrim,nobake,noshadows` (and `no` + any switch of `R.tune.on`) turns features off from the address bar. `handheld` and `desktop` force the device class, which `R.handheld` reports.
+`?gfx=nograde,norig,notaa,noblur,notrim,nobake,noshadows,nosoft,nobodies` (and `no` + any switch of `R.tune.on`) turns features off from the address bar. `handheld` and `desktop` force the device class, which `R.handheld` reports.
 
 ## Light on faces
 

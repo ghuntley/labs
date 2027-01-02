@@ -18,7 +18,7 @@ bool gCover(float a){ return gCover(a, 0.5); }
 
 // Gathers a lamp's light into a pool.
 export const POOL_PARS = `
-uniform vec4 uShape; // how soon spill dies at the edge of a lamp's reach
+uniform vec4 uShape; // how soon spill dies at the edge of a lamp's reach, soft shadows on
 float gqPool(int i, float d){
   if (uShape.x <= 0.0 || gL(i, 3).x > 0.5) return 1.0;
   float s = clamp(d / gL(i, 0).w, 0.0, 1.0), w = 1.0 - s * s;
@@ -32,7 +32,76 @@ vec4 gqX(int i){ return texelFetch(tLights, ivec2(i, ${C.ext}), 0); } // shadow 
 vec4 gqS(int v, int k){ int i = v * 8 + k; return texelFetch(tLights, ivec2(i & 255, ${C.ext + 1} + (i >> 8)), 0); }
 `;
 
-export const shadePars = (taps) => `
+const softPars = (taps, search) => `// Soft shadows that harden where they touch what casts them. The atlas answers only yes or no, so the
+// distance to the blocker is found by asking at several depths in front of the receiver.
+float gqZ(vec4 A, float w){ w = max(w, A.y); return A.z * (w - A.y) / (w * (A.z - A.y)); }
+float gqSoft(int v, vec3 P, vec3 N){
+  mat4 M = mat4(gqS(v, 0), gqS(v, 1), gqS(v, 2), gqS(v, 3));
+  vec4 R = gqS(v, 4), A = gqS(v, 5), B = gqS(v, 6), S = gqS(v, 7); // S: radius of the lamp in m, depth of the known blocker, bodies only, most penumbra in uv
+  float w = dot(vec4(M[0][3], M[1][3], M[2][3], M[3][3]), vec4(P, 1.0));
+  if (w <= A.y) return 1.0;
+  float tx = A.x * w;
+  vec3 Q = P + N * tx * 1.8 * B.y;
+  vec4 c = M * vec4(Q, 1.0); c.xyz /= c.w;
+  if (c.z >= 1.0 || c.x <= 0.0 || c.y <= 0.0 || c.x >= 1.0 || c.y >= 1.0) return 1.0;
+  // slope of the receiving plane across the tile, in 1/depth per uv
+  vec3 T1 = normalize(cross(N, abs(N.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), T2 = cross(N, T1);
+  float e = tx * 4.0;
+  vec4 c1 = M * vec4(Q + T1 * e, 1.0), c2 = M * vec4(Q + T2 * e, 1.0);
+  float iw = 1.0 / c.w;
+  vec3 d1 = vec3(c1.xy / max(c1.w, 1e-3) - c.xy, 1.0 / max(c1.w, 1e-3) - iw), d2 = vec3(c2.xy / max(c2.w, 1e-3) - c.xy, 1.0 / max(c2.w, 1e-3) - iw);
+  float det = d1.x * d2.y - d1.y * d2.x;
+  vec2 g = abs(det) > 1e-12 ? vec2(d2.y * d1.z - d1.y * d2.z, d1.x * d2.z - d2.x * d1.z) / det : vec2(0.0);
+  float gl = length(g), gm = 6.0 * (A.x / B.x) * iw; // A.x / B.x = 2 tan
+  if (gl > gm) g *= gm / gl;
+  float span = A.x / B.x;                       // metres across the tile at one metre
+  float k = S.x * A.w / span;                   // penumbra in uv = k * (1/zb - 1/w)
+  float rmin = B.x * 1.1, rmax = max(S.w, rmin * 2.0);
+  float zb = max(c.w - tx * 1.5 * B.y, A.y);
+  float phi = gDither(gl_FragCoord.xy) * 6.2831853;
+  vec2 dir = vec2(cos(phi), sin(phi));
+  const mat2 turn = mat2(-0.7373688, 0.6754903, -0.6754903, -0.6754903);
+  float edge = B.x;
+  float rad;
+  if (S.y > 0.0) {
+    rad = clamp(k * max(1.0 / S.y - iw, 0.0), rmin, rmax);
+  } else {
+    float rs = clamp(k * iw * 1.5, rmin * 2.0, rmax);
+    float qmax = rs / max(k * iw, 1e-6);
+    float hit0 = 1.0 - gqTap(R, c.xy, gqZ(A, zb), edge), hit = 0.0, deep = 0.0;
+    float jit = fract(phi * 0.37 + gDither(gl_FragCoord.yx + 17.0));
+    for (int i = 0; i < ${search}; i++) {
+      float f = (float(i) + 0.5) / float(${search});
+      vec2 o = dir * sqrt(f) * rs; dir = turn * dir;
+      float wi = 1.0 / max(iw + dot(g, o), iw * 0.5) - tx * 1.5 * B.y;
+      float h = 1.0 - gqTap(R, c.xy + o, gqZ(A, wi), edge);
+      hit += h;
+      if (h > 0.0) {
+        // one staggered question per blocked tap: is the blocker further off than q?
+        float u = fract(float(i) * 0.618034 + jit);
+        float q = qmax * u * u;
+        deep += (1.0 - gqTap(R, c.xy + o, gqZ(A, wi / (1.0 + q)), edge)) * 2.0 * u * qmax;
+      }
+    }
+    if (hit + hit0 <= 0.0) return 1.0;
+    float q = min(deep / max(hit, 1.0), qmax);
+    rad = clamp(k * iw * q, rmin, rmax);
+    if (hit + hit0 >= float(${search}) + 0.99 && rad < rs * 0.7) return 0.0;
+  }
+  float s = 0.0;
+  for (int i = 0; i < ${taps}; i++) {
+    float f = sqrt((float(i) + 0.5) / float(${taps}));
+    vec2 o = dir * f * rad; dir = turn * dir;
+    float wi = 1.0 / max(iw + dot(g, o), iw * 0.5);
+    s += gqTap(R, c.xy + o, gqZ(A, wi - tx * (1.5 + 0.1 * rad / B.x) * B.y), edge);
+  }
+  s /= float(${taps});
+  if (S.z > 0.5) { vec2 b = abs(c.xy - 0.5) * 2.0; s = mix(s, 1.0, smoothstep(0.8, 1.0, max(b.x, b.y))); }
+  return s;
+}
+`;
+
+export const shadePars = (taps, search = 0) => `
 uniform highp sampler2DShadow tShade;
 float gqTap(vec4 R, vec2 uv, float z, float edge){ return texture(tShade, vec3(R.xy + clamp(uv, edge, 1.0 - edge) * R.zw, z)); }
 // Visibility through view v of the atlas. N: world normal, or zero for a point in the air.
@@ -79,9 +148,11 @@ vec2 gqFaceShade(int v, vec3 P, vec3 N, float metres){
   s /= float(NT / 2);
   return vec2(s.x, (s.x + s.y) * 0.5);
 }
+${search ? softPars(taps + 4, search) : ''}
 // Shadow of a table light. L points toward the light.
 float gqLampShade(vec4 X, vec3 P, vec3 N, vec3 L){
   int v = X.x > 0.0 ? int(X.x) - 1 : int(-X.x) - 1 + gqFace(-L);
+  ${search ? 'if (uShape.y > 0.0 || gqS(v, 7).z > 0.5) return mix(1.0, gqSoft(v, P, N), X.w);' : ''}
   return mix(1.0, gqShade(v, P, N, 1.0), X.w);
 }
 `;
