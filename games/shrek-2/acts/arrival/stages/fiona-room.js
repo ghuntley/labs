@@ -24,7 +24,8 @@ export default { id: 'fiona-room',
     mantel: [-1, 0, 3.6, S], wardrobe: [-4.5, 0, -3.5, N], vanity: [4, 0, 3.6, S], chest: [2, 0, -4, N], a: [-1.5, 0, 0.5, E], b: [1, 0, 0.5, W], hover: [0, 1, -2, S],
     corridor: [-8, 0, 2, E], corridor_far: [-16, 0, 2, E], bookcase: [-4.8, 0, -0.6, W], dollhouse: [-4.6, 0, 3.6, S], rail: [0, 0, -7.4, N], sky: [0, 3, -13, S] },
   props: { door: { kind: 'door', pos: [-6.1, 0, 2], yaw: E, size: [1.8, 2.8, 0.1] }, balcony_doors: { kind: 'door', pos: [0, 0, -5.1], size: [2.6, 3.4, 0.1], state: 1 }, diary: { kind: 'book', pos: [2, 0.8, -4.6], size: [0.3, 0.06, 0.22] } },
+  emitters: [{ fx: 'fire', pos: [-1, 0.3, 4.65], size: 0.7 }],
   env: { interior: true, reverb: 'room', sun: { dir: [0.35, 0.6, -0.7] }, fog: { density: 0.002, max: 0.35 }, age: 0.6 },
   variants: { day: {}, evening: { lighting: 'palace_night', ambience: 'palace_night', env: { hdri: 'room', outside: 'dusk', sun: { dir: [0.5, 0.8, 0.3], color: '#ffb880', intensity: 1.7 }, ambient: { color: '#c09090', intensity: 0.42 }, rim: { color: '#ffb080', intensity: 0.7 }, fog: { color: '#3a2a40', density: 0.003, max: 0.4 }, sky: { moon: 1, moonDir: [-0.27, 0.25, -0.93], moonSize: 6 } } },
     night: { lighting: 'bedroom_night', ambience: 'palace_night', env: { sky: { moonDir: [-0.27, 0.25, -0.93], moonSize: 6 }, fog: { density: 0.004, max: 0.4 } } },
-    morning: { lighting: 'palace', env: { outside: 'morning', sun: { dir: [0.45, 0.45, -0.75], color: '#ffe0b8', intensity: 2.8 } } } } };
+    morning: { lighting: 'palace', emitters: [], env: { outside: 'morning', sun: { dir: [0.45, 0.45, -0.75], color: '#ffe0b8', intensity: 2.8 } } } } };

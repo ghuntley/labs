@@ -18,7 +18,9 @@ for (let z = 108; z > -116; z -= 16) for (const s of [-1, 1]) {
 }
 export const GATE_Z = 124;
 
-export default { id: 'city', lighting: 'city', ambience: 'city', floor: 0, surface: 'stone', bounds: [-60, -5, -140, 60, 80, 200],
+export default { id: 'city',
+  assets: ['assets/arrival/city.glb'], view: () => import('./city.view.js'),
+  lighting: 'city', ambience: 'city', floor: 0, surface: 'stone', bounds: [-60, -5, -140, 60, 80, 200],
   surfaceAt: (x, z) => (z > 128 && Math.abs(x) > 7 ? 'grass' : 'stone'),
   solids: [block(-22, -55, 20, 14, 130), block(22, -55, 20, 14, 130), block(-22, 75, 20, 14, 90), block(22, 75, 20, 14, 90),
     // close the cross street beyond the original blocks
@@ -32,5 +34,5 @@ export default { id: 'city', lighting: 'city', ambience: 'city', floor: 0, surfa
   marks: { start: [0, 0, 115, N], gate: [0, 0, 120, N], mid: [0, 0, 40, N], crossing: [0, 0, 20, N], side_e: [40, 0, 20, W], side_w: [-40, 0, 20, E], upper: [0, 0, -50, N], end: [0, 0, -115, N],
     walk_e: [9.5, 0, 0, W], walk_w: [-9.5, 0, 0, E], cafe: [10, 0, -30, W], shop: [-10, 0, 50, E], a: [-4, 0, -10, S], b: [4, 0, -10, S],
     approach: [0, 0, 185, N], welcome: [0, 0, 150, N], lower: [0, 0, 85, N], estates: [0, 0, -85, N], halt: [0, 0, 33, N], traffic: [6, 0, 27, W] },
-  env: { sun: { dir: [0.55, 0.6, 0.45] }, wind: [0.5, 0, -0.2], reverb: 'street' },
-  variants: { day: {}, evening: { lighting: 'sunset' }, night: { lighting: 'city_night', ambience: 'city_night' } } };
+  env: { sun: { dir: [0.5, 0.62, 0.55] }, wind: [0.5, 0, -0.2], reverb: 'street', shadowRange: 60, age: 0.5 },
+  variants: { day: {}, evening: { lighting: 'sunset' }, night: { lighting: 'city_night', ambience: 'city_night', env: { fog: { density: 0.0018, max: 0.8 }, sky: { moonDir: [-0.35, 0.4, -0.85], moonSize: 6 } } } } };

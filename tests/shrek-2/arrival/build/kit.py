@@ -24,7 +24,7 @@ TILE = {'ashlar': 3.0, 'rubble': 2.6, 'castle': 3.0, 'brick': 2.0, 'cobble': 3.0
         'sand': 3, 'snow': 4, 'rock': 4, 'cliff': 8, 'marble': 2.5, 'cloth': 0.8, 'leather': 0.6, 'metal': 1.0, 'paint': 2.0, 'gloss': 2.0,
         'glow': 1, 'glass': 1, 'gold': 1.0, 'leaf': 1.5, 'paper': 1, 'fabric': 0.5, 'icing': 1, 'cake': 1.0, 'damask': 1.2, 'check': 2.0, 'rug': 4, 'water': 4,
         'sandstone': 3, 'mossy': 2.2, 'tile': 2.4, 'daub': 2.5, 'shingle': 2.5, 'rough': 1.5, 'palebark': 1.6, 'wicker': 0.6, 'moss': 2, 'hay': 1.5, 'gravel': 2,
-        'scorched': 3, 'basalt': 4, 'mossrock': 4, 'ice': 3, 'brocade': 1, 'wool': 0.5, 'carpet': 1.2, 'rope': 0.3, 'rust': 1.2, 'candy': 0.5, 'wax': 0.5,
+        'scorched': 3, 'lime': 3, 'pave': 3, 'basalt': 4, 'mossrock': 4, 'ice': 3, 'brocade': 1, 'wool': 0.5, 'carpet': 1.2, 'rope': 0.3, 'rust': 1.2, 'candy': 0.5, 'wax': 0.5,
         'bone': 0.6, 'stained': 2, 'lava': 4}
 
 
@@ -525,7 +525,7 @@ class Kit:
     def stats(s):
         return sum(sum(len(i) for i in b.i) // 3 for o in s.objs.values() for b in o.values())
 
-    def bake_ao(s, rays=20, dist=2.5, strength=0.75, ground=None, only=None, skip=('glow', 'glass')):
+    def bake_ao(s, rays=20, dist=2.5, strength=0.75, ground=None, only=None, skip=('glow', 'glass', 'lamp')):
         """Per-vertex ambient occlusion from Blender's BVH, multiplied into vertex colours."""
         dirs = hemi(rays)
         groups = {}

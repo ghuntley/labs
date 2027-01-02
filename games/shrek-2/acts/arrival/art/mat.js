@@ -6,7 +6,7 @@ const DIR = 'assets/arrival/tex/';
 // family: [library id, metres per UV unit in the baked files, gain, params]
 // `gain` scales vertex colours to the albedo the colours were authored for.
 export const FAM = {
-  ashlar: ['stone_castle', 3, 0.72, { grime: 0.2 }], rubble: ['stone_wall', 2.6, 0.68], castle: ['stone_dark', 3, 0.68, { scale: 1.1 }],
+  ashlar: ['stone_castle', 3, 0.72, { grime: 0.2 }], lime: ['tile_floor', 3, 0.8, { rough: 0.75, pom: 0.008, grime: 0.15, wear: 0.2, scale: 1.6 }], pave: ['cobble', 3, 0.7, { scale: 0.8, macro: 0.4, grime: 0.2 }], rubble: ['stone_wall', 2.6, 0.68], castle: ['stone_dark', 3, 0.68, { scale: 1.1 }],
   sandstone: ['sandstone', 3, 0.72], mossy: ['stone_mossy', 2.2, 0.7],
   brick: ['brick', 2, 0.68], cobble: ['cobble', 3, 0.68, { scale: 1.2 }], flag: ['flagstone', 3, 0.68], tile: ['tile_floor', 2.4, 0.72],
   plaster: ['plaster', 3, 0.8, { grime: 0.2, wear: 0.25 }], stucco: ['stucco', 2.5, 0.76], daub: ['plaster_rough', 2.5, 0.72],
@@ -27,7 +27,7 @@ export const FAM = {
 };
 // Families painted for this act: [kind, pom, roughness]
 const OWN = { rug: ['cloth', 0.004, 1], check: ['stone', 0.004, 1] };
-const SPECIAL = new Set(['glow', 'glass', 'window', 'water', 'art', 'mirror']);
+const SPECIAL = new Set(['glow', 'glass', 'window', 'water', 'art', 'mirror', 'lamp']);
 
 let R_ = null;
 const cache = new Map(), texCache = new Map();
@@ -75,6 +75,14 @@ function glowMat() {
   return patch(m, 'arrglow', sh => { sh.uniforms.uGlow = shared.glow; sh.fragmentShader = 'uniform float uGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb * 2.2 * uGlow;'); });
 }
 
+// Window panes and lamp glass that light up after dark. k 0 = daylight glass, 1 = lit. Each stage makes its own.
+export function lampMat(k = 1, gain = 1.6) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, metalness: 0.3 });
+  const u = { value: new THREE.Vector2(k, gain) };
+  extend(m, { fpars: 'uniform vec2 uLamp;', color: 'vec3 lampC = diffuseColor.rgb; diffuseColor.rgb = mix(vec3(0.05, 0.07, 0.1) + lampC * 0.06, lampC * 0.3, uLamp.x);', emit: realGfx() ? '{ float ln = texture2D(s2Noise, vS2W.xy * 0.21 + vS2W.z * 0.13).r; totalEmissiveRadiance += lampC * uLamp.x * uLamp.y * (0.45 + 1.1 * ln); }' : 'totalEmissiveRadiance += lampC * uLamp.x * uLamp.y;' }, { uLamp: u });
+  m.userData.lamp = u; return m;
+}
+
 const hex = k => '#' + new THREE.Color(k, k, k).getHexString();
 
 function libMat(name) {
@@ -91,6 +99,7 @@ export function family(name) {
   const p = (async () => {
     const low = R_.q.level === 0;
     if (name === 'glow') return glowMat();
+    if (name === 'lamp') return lampMat(1);
     if (name === 'glass') return new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.25, roughness: 0.05, metalness: 0.3, depthWrite: false });
     if (name === 'window') return shade(new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(2, 2.2, 2.6), roughness: 0.12, metalness: 0.6 }), { lite: true });
     if (name === 'mirror') return new THREE.MeshStandardMaterial({ color: 0xe4e8ea, roughness: 0.04, metalness: 1 });

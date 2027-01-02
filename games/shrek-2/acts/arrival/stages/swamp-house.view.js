@@ -1,6 +1,6 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { setup, done, placeAll, bindProp, show, ambience } from '../art/stage.js';
-import { flame, halos, shaft, motes, Decals, hasFx } from '../art/dress.js';
+import { halos, shaft, standIn, Decals } from '../art/dress.js';
 import { plant } from '../art/flora.js';
 import { std } from '../art/mat.js';
 
@@ -41,10 +41,9 @@ export async function build(ctx) {
   S.light([3.6, 1.6, -0.3], '#ffb060', 4, 6, { flicker: 0.25 });
   S.light([0, 2.5, 6.5], night ? '#8098e0' : '#ffe0b0', night ? 10 : 25, 12, { haze: 0.2 });
   S.light([5, 2.2, 0.4], night ? '#8098e0' : '#ffd8a0', 8, 8);
-  await flame(S, [0, 0.12, -4.45], 1.2, 0.9);
+  await standIn(S);
   halos(S, [[1.95, 2.08, -4.3, 0.9], [3.55, 1.22, -0.35, 0.4], [-1.2, 2.7, -4.08, 0.4], [-5.75, 1.3, -0.9, 0.4]], { k: night ? 0.4 : 0.25 });
   if (!night) { shaft(S, [6, 2.3, 0.4], [2.5, 0, 1.2], 0.6, 1.1, '#ffd8a0', 0.1); shaft(S, [-6, 2.4, 2], [-3.5, 0, 1.5], 0.5, 0.9, '#ffd8a0', 0.07); }
-  if (!hasFx(S.V)) motes(S, { n: 90, center: [0, 2, 0], size: [10, 3.5, 8], px: 0.025, k: 0.5 });
   if (party) {
     const a = S.light([-2, 3, 1], '#ff60c0', 14, 10, { force: true }), b = S.light([2, 3, -1], '#60c0ff', 14, 10, { force: true });
     S.tick((dt, t) => { a.l?.color.setHSL((t * 0.1) % 1, 0.8, 0.6); b.l?.color.setHSL((t * 0.1 + 0.5) % 1, 0.8, 0.6); });

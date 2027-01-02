@@ -143,7 +143,7 @@ export function motes(S, o = {}) {
     uniforms: { map: { value: softTex() }, uT: shared.time, box: { value: new THREE.Vector3(w, h, d) }, org: { value: new THREE.Vector3(cx - w / 2, cy - h / 2, cz - d / 2) }, vel: { value: new THREE.Vector3(...(o.vel || [0.1, 0.05, 0.05])) }, c: { value: new THREE.Color(o.color || '#ffe8b0') }, sz: { value: o.px || 0.06 }, k: { value: o.k ?? 0.8 }, tw: { value: o.twinkle ?? 0.5 }, wob: { value: o.wobble ?? 0.3 }, stretch: { value: o.stretch || 1 } },
     vertexShader: `attribute float seed; uniform float uT,sz,tw,wob,k; uniform vec3 box,org,vel; varying float vA;
     void main(){ vec3 p=position+vel*uT*(0.6+0.8*seed)+wob*vec3(sin(uT*0.7+seed*40.),sin(uT*0.9+seed*17.),cos(uT*0.6+seed*29.)); p=org+mod(p-org,box);
-      vec4 mv=viewMatrix*vec4(p,1.); vA=k*mix(1.,0.5+0.5*sin(uT*(1.+seed*2.)+seed*50.),tw)*smoothstep(60.,20.,-mv.z)*smoothstep(0.2,1.,-mv.z); gl_PointSize=clamp(sz*(0.5+seed)*600./max(-mv.z,0.1),1.,64.); gl_Position=projectionMatrix*mv; }`,
+      vec4 mv=viewMatrix*vec4(p,1.); vA=k*mix(1.,0.5+0.5*sin(uT*(1.+seed*2.)+seed*50.),tw)*smoothstep(60.,20.,-mv.z)*smoothstep(0.2,1.,-mv.z); gl_PointSize=clamp(sz*(0.5+seed)*600./max(-mv.z,0.1),1.,160.); gl_Position=projectionMatrix*mv; }`,
     fragmentShader: `uniform sampler2D map; uniform vec3 c; uniform float stretch; varying float vA; void main(){ vec2 q=gl_PointCoord; q.x=(q.x-.5)*stretch+.5; if(q.x<0.||q.x>1.)discard; float a=texture2D(map,q).a*vA; gl_FragColor=vec4(c,a); }` });
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 6; pts.userData.own = true;
   if (o.follow) pts.onBeforeRender = (rr, s, cam) => m.uniforms.org.value.set(cam.position.x - w / 2, cam.position.y - h / 2 + (o.lift || 0), cam.position.z - d / 2);
@@ -155,4 +155,68 @@ let fxReal = null;
 export function hasFx(V) {
   if (fxReal === null) { const src = String(V.fx?.model || ''); fxReal = !!V.fx && !(src.includes('BoxGeometry') && src.includes('onion_carriage')); }
   return fxReal;
+}
+
+// Stand-in ambience for the stage's own emitters until the shared effects module arrives.
+export async function standIn(S) {
+  if (hasFx(S.V)) return;
+  for (const e of S.def.emitters || []) {
+    const p = e.pos || [0, 0, 0], sz = Array.isArray(e.size) ? e.size : [20, 6, 20], k = typeof e.size === 'number' ? e.size : e.scale || 1;
+    const box = sz.map((v, i) => Math.min(v, i === 1 ? 30 : 60)), follow = !e.pos || sz[0] > 60 || sz[2] > 60;
+    const M = o => motes(S, { center: p, size: box, follow, ...o });
+    switch (e.fx) {
+      case 'fire': await flame(S, [p[0], p[1] - 0.2 * k, p[2]], 1.3 * k, 1.1 * k); break;
+      case 'torch': await flame(S, [p[0], p[1] - 0.1, p[2]], 0.35, 0.55); break;
+      case 'rain': M({ n: 1500, size: [40, 24, 40], follow: true, vel: [2, -22, 0], wobble: 0, twinkle: 0, color: '#a8b8d0', px: 0.5, stretch: 14, k: 0.5, solid: true }); break;
+      case 'snow': M({ n: 900, size: [40, 24, 40], follow: true, vel: [1.5, -1.6, 0.4], wobble: 0.6, twinkle: 0, color: '#ffffff', px: 0.09, k: 0.9, solid: true }); break;
+      case 'blizzard': M({ n: 1600, size: [36, 20, 36], follow: true, vel: [12, -4, 3], wobble: 0.8, twinkle: 0, color: '#e8f0ff', px: 0.1, k: 0.85, solid: true }); break;
+      case 'fireflies': case 'fairies': M({ n: 140, color: e.color || '#d8ff70', px: 0.12, twinkle: 1, wobble: 0.8, k: 1.2 }); break;
+      case 'dust_motes': case 'pollen': M({ n: 120, px: 0.035, k: 0.55 }); break;
+      case 'embers': case 'sparks': M({ n: 160, color: '#ff8a30', px: 0.08, vel: [0.3, 1.6, 0.1], wobble: 0.7, twinkle: 0.8, k: 1.4 }); break;
+      case 'ash': M({ n: 160, color: '#8a8088', px: 0.06, vel: [0.4, -0.6, 0.2], twinkle: 0, k: 0.6, solid: true }); break;
+      case 'sparkles': M({ n: 200, color: e.color || '#ffb0f0', px: 0.1, twinkle: 1, k: 1.3, wobble: 0.5 }); break;
+      case 'sand_blow': M({ n: 300, color: '#e0b080', px: 0.08, vel: [8, 0.2, 1], twinkle: 0, k: 0.4, solid: true }); break;
+      case 'chimney': case 'smoke': case 'steam': M({ n: 24, center: [p[0], p[1] + 4, p[2]], size: [2.5, 8, 2.5], follow: false, color: e.fx === 'steam' ? '#e8e8e8' : '#8a8480', px: 2.2, vel: [0.2, 1.2, 0], wobble: 0.5, twinkle: 0, k: 0.18, solid: true }); break;
+      case 'fireworks': fireworks(S, p, sz); break;
+      case 'fog': S.volume({ kind: 'fog', pos: [p[0], p[1] - sz[1] / 2, p[2]], size: sz.map((v, i) => Math.min(v, i === 1 ? 12 : 120)), density: 0.8 }); break;
+    }
+  }
+}
+
+// Arcing fountain jets around a centre: [{ r0, y0, r1, y1, h, n }]
+export async function jets(S, x, z, rings, o = {}) {
+  const noise = await tex('noise'), P = [], U = [], I = [];
+  for (const { r0, y0, r1, y1, h = 1, n = 8, w = 0.08, a0 = 0 } of rings) for (let i = 0; i < n; i++) {
+    const a = a0 + (i / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), seg = 10;
+    for (const side of [0, 1]) {
+      const b = P.length / 3;
+      for (let j = 0; j <= seg; j++) {
+        const t = j / seg, r = r0 + (r1 - r0) * t, y = y0 + (y1 - y0) * t + 4 * h * t * (1 - t), ww = w * (0.6 + t);
+        const ox = side ? -s * ww : c * ww * 0.7, oz = side ? c * ww : s * ww * 0.7, oy = side ? 0 : ww * 0.7;
+        P.push(x + c * r - ox, y - oy, z + s * r - oz, x + c * r + ox, y + oy, z + s * r + oz); U.push(i * 0.37, t, i * 0.37 + 0.1, t);
+        if (j) { const q = b + j * 2; I.push(q - 2, q - 1, q, q - 1, q + 1, q); }
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+  const G = S.R.uniforms;
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tN: { value: noise }, uT: shared.time, c: { value: new THREE.Color(o.color || '#e8f4ff') }, amb: G?.s2Ambient || { value: new THREE.Color(0.6, 0.6, 0.6) }, sun: G?.s2SunColor || { value: new THREE.Color(2, 2, 2) } },
+    vertexShader: 'varying vec2 vU; void main(){vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'uniform sampler2D tN; uniform float uT; uniform vec3 c,amb,sun; varying vec2 vU; void main(){ float n=texture2D(tN,vec2(vU.x*3.,vU.y*1.5-uT*1.6)).g; gl_FragColor=vec4(c*(amb*1.4+sun*0.25), (0.25+0.6*n)*(1.-vU.y*0.4));\n#include <colorspace_fragment>\n}' });
+  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 3; mesh.userData.own = true; S.onDispose(() => m.dispose()); return S.add(mesh);
+}
+
+// Occasional firework bursts in a box.
+export function fireworks(S, center, size) {
+  const B = 5, N = 90, P = new Float32Array(B * N * 3), D = new Float32Array(B * N * 4), r = rng(77);
+  for (let i = 0; i < B * N; i++) { const u = r() * 2 - 1, a = r() * 6.283, q = Math.sqrt(1 - u * u), s = 0.7 + r() * 0.3; D.set([q * Math.cos(a) * s, u * s, q * Math.sin(a) * s, Math.floor(i / N)], i * 4); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('dir', new THREE.BufferAttribute(D, 4));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { map: { value: softTex() }, uT: shared.time, C: { value: new THREE.Vector3(...center) }, Z: { value: new THREE.Vector3(...size) } },
+    vertexShader: `attribute vec4 dir; uniform float uT; uniform vec3 C,Z; varying vec3 vC;
+    float h(float n){return fract(sin(n*91.7)*43758.5);}
+    void main(){ float t=uT*0.4+dir.w*0.37; float k=floor(t)+dir.w*13.; float f=fract(t); vec3 o=C+(vec3(h(k),h(k+1.),h(k+2.))-.5)*Z;
+      float e=1.-exp(-f*5.); vec3 p=o+dir.xyz*e*14.-vec3(0.,f*f*8.,0.);
+      vC=(0.5+0.5*cos(6.283*(h(k+3.)+vec3(0.,.33,.67))))*(1.-f)*3.; vec4 mv=viewMatrix*vec4(p,1.); gl_PointSize=clamp(1400./-mv.z,1.,24.); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: 'uniform sampler2D map; varying vec3 vC; void main(){ gl_FragColor=vec4(vC*texture2D(map,gl_PointCoord).a,1.); }' });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.userData.own = true; S.onDispose(() => m.dispose()); return S.add(pts);
 }

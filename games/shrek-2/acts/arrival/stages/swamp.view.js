@@ -2,7 +2,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { setup, done, placeAll, bindProp, part, ambience } from '../art/stage.js';
 import { terrain, water, sky, treeline } from '../art/land.js';
 import { plant, scatter, leaves } from '../art/flora.js';
-import { canvasTex, fitText, halos, shaft, motes, Decals, hasFx } from '../art/dress.js';
+import { canvasTex, fitText, halos, shaft, standIn, Decals } from '../art/dress.js';
 import { terrain as H, trackDist, TREES, WATER, BATH, POND } from './swamp.js';
 import { fbm, smooth, clamp } from '../../../core/math.js';
 
@@ -73,13 +73,11 @@ export async function build(ctx) {
   if (night) {
     S.light([-3.2, 2, -9], '#ffa850', 14, 12, { flicker: 0.2 }); S.light([0, 2.5, -6.5], '#ffb060', 8, 10);
     halos(S, [[-3.6, 1.9, -9.6, 1.8]], { k: 0.4 });
-    S.volume({ kind: 'fog', pos: [24, -0.3, -8], size: [30, 2.5, 30], density: 1.2 });
-    if (!hasFx(S.V)) motes(S, { n: 160, center: [6, 1.8, 2], size: [40, 3.5, 40], color: '#d8ff70', px: 0.12, twinkle: 1, wobble: 0.8, k: 1.2 });
   } else {
     glowW.visible = false;
     for (const [x, z] of [[-8, 4], [6, 10], [12, -4], [-4, 20], [2, -2]]) shaft(S, [x - 24, 18, z + 14], [x, 0, z], 1.2, 3, '#ffe0a0', 0.05);
-    if (!hasFx(S.V)) motes(S, { n: 150, center: [0, 3, 6], size: [30, 6, 30], px: 0.04, k: 0.6 });
   }
+  await standIn(S);
   const party = halos(S, [[-3.6, 1.9, -9.6, 2.5, '#ff80c0'], [0, 1.8, -8.3, 3, '#ffc060']], { k: 0.6, flicker: 0.4 }); party.visible = false;
   S.hooks.party = on => { party.visible = on; glowW.visible = on || night; };
   return done(S, { cache: true, doors: { door: { swing: 1 } } });

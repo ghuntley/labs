@@ -178,8 +178,8 @@ const SPECIES = {
     const grow = (p, d, len, rad, depth) => {
       const pts = [p.clone()]; let q = p.clone(), dd = d.clone();
       for (let i = 0; i < 4; i++) { dd.add(V3(r.range(-0.5, 0.5), r.range(-0.2, 0.3), r.range(-0.5, 0.5))).normalize(); q = q.clone().addScaledVector(dd, len / 4); pts.push(q); }
-      W.limb(pts, rad, rad * 0.45, depth ? (lo ? 3 : 5) : (lo ? 5 : 8), bark);
-      if (depth < (lo ? 1 : 2)) for (let i = 0; i < (depth ? 2 : 4); i++) { const a = r() * 6.28; grow(pts[2 + (i % 3)], dd.clone().add(V3(Math.cos(a), 0.3, Math.sin(a))).normalize(), len * 0.6, rad * 0.5, depth + 1); }
+      W.limb(pts, rad, rad * 0.45, depth ? (lo || depth > 1 ? 3 : 5) : (lo ? 5 : 8), bark);
+      if (depth < 2) for (let i = 0; i < (depth ? 2 : lo ? 3 : 4); i++) { const a = r() * 6.28; grow(pts[2 + (i % 3)], dd.clone().add(V3(Math.cos(a), 0.3, Math.sin(a))).normalize(), len * 0.6, rad * 0.5, depth + 1); }
     };
     grow(V3(0, -0.5, 0), V3(0.1, 1, 0).normalize(), 5, 0.5, 0);
     return { W, L, H: 8 };

@@ -1,6 +1,6 @@
 // Scaffold shared by every stage view of the act.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { bind, shared, realGfx } from './mat.js';
+import { bind, shared, realGfx, lampMat } from './mat.js';
 import { loadKit, part, placeAll, disposeOwn, Batch, Geo, xf, instances, mesh } from './geo.js';
 import { rng, damp, clamp } from '../../../core/math.js';
 
@@ -21,6 +21,8 @@ export async function setup(ctx, kits = []) {
       S.lights.push(h); return h;
     },
     volume(d) { if (S.level === 0) return null; try { return R.addVolume?.(d) || null; } catch { return null; } },
+    // Per-stage material for `lamp` panes.
+    lamps(k = S.night ? 1 : 0, gain = 1.6) { const m = lampMat(k, gain); S.lampMat = m; S.onDispose(() => m.dispose()); return m; },
     cover(kind, area, o = {}) { return S.add(R.scatter({ kind, area, max: [300, 900, 1800, 2800, 4000][S.level] ?? 2000, ...o })); },
     decals(list) { return list.length ? S.add(R.decal(list)) : null; },
     n(count, min = 1) { return Math.max(min, Math.round(count * (q.density ?? 1))); },
@@ -32,6 +34,7 @@ export async function setup(ctx, kits = []) {
 
 // Finish: returns the object app/view.js expects.
 export function done(S, o = {}) {
+  if (S.lampMat) { swap(S.root, 'lamp', S.lampMat); for (const p of Object.values(S.props)) swap(p, 'lamp', S.lampMat); }
   const doors = [];
   for (const [id, d] of Object.entries(o.doors || {})) { const p = makeDoor(S, id, d); if (p) { S.props[id] = p; doors.push(p); } }
   let t = 0;

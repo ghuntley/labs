@@ -4,7 +4,7 @@ import { mergeGeometries } from '../../../vendor/addons/utils/BufferGeometryUtil
 import { family, renderer, isLib, tileOf } from './mat.js';
 
 const loaded = new Map();
-const NOSHADOW = new Set(['glow', 'glass', 'water', 'lava']);
+const NOSHADOW = new Set(['glow', 'glass', 'water', 'lava', 'lamp']);
 
 function toFloat(attr, n = attr.itemSize) {
   const out = new Float32Array(attr.count * n);

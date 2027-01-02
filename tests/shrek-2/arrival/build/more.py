@@ -27,10 +27,10 @@ def plank_wall(k, x0, x1, h, z=0.0, c='#7a6a58', pw=0.3, t=0.06, top=None, skip=
         with k.use('rough', k.vary(c, 0.14)): k.box(cx, 0, z + k.r.uniform(-0.01, 0.01), w - 0.012, hh, t, b=0.012)
 
 
-def flagstones(k, pts, c='#8a8070', r=0.4):
+def flagstones(k, pts, c='#8a8070', r=0.4, top=0.03):
     for x, z in pts:
         n = 7; o = [(x + math.cos(b) * r * k.r.uniform(0.8, 1.15), z + math.sin(b) * r * k.r.uniform(0.7, 1.0)) for b in np.linspace(0, TAU, n + 1)[:-1]]
-        with k.use('rock', k.vary(c, 0.12), uv=0.4): k.slab(o, -0.03, 0.03, b=0.02)
+        with k.use('rock', k.vary(c, 0.12), uv=0.4): k.slab(o, -0.03, top, b=min(0.02, top))
 
 
 def stone_pile(k, x, y, z, w, h, d, c='#7a7064', s=0.4):
@@ -91,7 +91,10 @@ def crockery(k, w, y, z=0.15, kind='rustic'):
     while x < w / 2 - 0.15:
         q = k.r.random()
         if kind == 'bar':
-            bottle(k, x, y, z + k.r.uniform(-0.04, 0.04), k.r.choice(['#2a5a30', '#6a3a18', '#5a1a20', '#3a4a5a', '#8a6a20', '#4a2a5a']), k.r.uniform(1.0, 1.4), k.r.randrange(3)); x += k.r.uniform(0.14, 0.22); continue
+            s = k.r.uniform(1.0, 1.4); r = 0.045 * s * (1.5 if q < 0.3 else 1); h = (0.2 if q < 0.3 else 0.28) * s
+            with k.use('gloss', k.r.choice(['#2a5a30', '#6a3a18', '#5a1a20', '#3a4a5a', '#8a6a20', '#4a2a5a'])):
+                k.lathe([(r, 0), (r, h * 0.55), (r * 0.35, h * 0.78), (r * 0.35, h), (0, h)], x, y, z + k.r.uniform(-0.04, 0.04), 6, hard=70)
+            x += k.r.uniform(0.16, 0.26); continue
         if q < 0.25: jug(k, x + 0.05, y, z, k.r.choice(['#8a6040', '#6a7050', '#a08060', '#7a5040']), k.r.uniform(0.8, 1.15)); x += 0.4
         elif q < 0.45: bottle(k, x, y, z, k.r.choice(['#3a5a2a', '#6a4a20', '#4a5a6a']), 1.1, k.r.randrange(3)); x += 0.2
         elif q < 0.65: jar(k, x, y, z, k.r.choice(['#c8b080', '#a8a060', '#b08060', '#90a070']), k.r.uniform(0.9, 1.4)); x += 0.24

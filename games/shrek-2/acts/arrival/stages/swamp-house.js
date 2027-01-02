@@ -6,6 +6,7 @@ import { box } from '../lib/geo.js';
 // Inside Shrek's house, x -6..6, z -5..5, ceiling 4. Door in the south wall at x=0 opens onto a short porch (z 5..7).
 // Fireplace north (hearth front z=-4.2), armchair, table east (top 0.9), bed west (top 0.6).
 // The armchair and couch props have no collision because their marks sit on them (seat height 0.5).
+// The floor over x -2.8..1.6, z 1..3.2 in front of the couch is clear (couch armrest top 0.8).
 // A mail stool stands at (5.4,3), top 0.6. Shelves run along the east wall at z -4..-2.
 export default { id: 'swamp-house',
   assets: ['assets/arrival/swamp-house.glb'], view: () => import('./swamp-house.view.js'),

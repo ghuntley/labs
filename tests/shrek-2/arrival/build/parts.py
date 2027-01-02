@@ -62,7 +62,8 @@ def opening(cx, y0, w, h, kind='round', n=10):
 
 def window(k, cx, y0, w, h, kind='round', frame=('#e8dcc0', 'plaster'), glass=('#2a3440', 'window'), depth=0.15, bars=(2, 3), sill=True, fw=0.12, shutters=None, curtain=None, glow=False):
     o = opening(cx, y0, w, h, kind)
-    with k.use('glow' if glow else glass[1], glass[0]): k.shape(o, -depth)
+    if glass: 
+        with k.use('lamp' if glow == 'lamp' else 'glow' if glow else glass[1], glass[0]): k.shape(o, -depth)
     with k.use(frame[1], frame[0]):
         k.frame(o, fw, -0.02, 0.06, b=0.015, closed=False)
         if sill: k.box(cx, y0 - 0.1, 0.04, w + fw * 2 + 0.16, 0.1, 0.24, b=0.02)
@@ -212,7 +213,8 @@ def tower(k, x, z, r, h, y=0, roof=('#a04a30', 'roof'), rh=None, n=20, wins=3, b
             with k.at(x + math.sin(a) * r * 0.97, yy, z + math.cos(a) * r * 0.97, yaw=a):
                 ww = min(1.2, r * 0.35); o = arch_pts(ww, ww * 2.2, 'round', 6)
                 k.frame(o, ww * 0.18, -0.1, 0.12, b=0, closed=False)
-                with k.use('glow' if lit and k.r.random() < 0.7 else 'window', '#ffb860' if lit else '#30384a'): k.shape(o, 0.06)
+                on = lit and k.r.random() < 0.7
+                with k.use(('lamp' if lit == 'lamp' else 'glow') if on else 'window', '#e0a050' if on else '#30384a'): k.shape(o, 0.06)
     if roof:
         with k.use(roof[1], roof[0]): spire(k, x, y + h, z, r * 1.05, rh or r * 3.2, n)
 
@@ -803,5 +805,5 @@ def far_window(k, cx, y0, w, h, kind='round', lit=False, frame=None, c=None):
     o = opening(cx, y0, w, h, kind, 6)
     if frame:
         with k.use(frame[1], frame[0]): k.shape(offset2(o, w * 0.14), 0.03)
-    with k.use('glow' if lit else 'window', c or ('#d89040' if lit else '#2c3444')): k.shape(o, 0.06)
+    with k.use('lamp' if lit == 'lamp' else 'glow' if lit else 'window', c or ('#e0a050' if lit else '#2c3444')): k.shape(o, 0.06)
     with k.use('paint', frame[0] if frame else '#cfc4b0'): k.box(cx, y0, 0.08, w * 0.06, h * 0.95, 0.04, b=0, skip='nbt'); k.box(cx, y0 + h * 0.5, 0.08, w, w * 0.06, 0.04, b=0, skip='n')
