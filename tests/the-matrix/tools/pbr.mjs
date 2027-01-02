@@ -2,6 +2,7 @@
 //   node tests/the-matrix/tools/pbr.mjs [act|set,...] [--q medium] [--json out.json]
 // Casts rays from a set's anchors and sorts what they hit:
 //   lib      shared PBR library material
+//   pom      standard material marked userData.pom (height in the normal map's blue channel)
 //   full     standard material with normal and roughness maps
 //   normal   standard material with a normal map only
 //   rough    standard material with a roughness or metalness map only
@@ -41,6 +42,7 @@ async function survey([id, variant]) {
     if (m.userData?.mx) return 'lib';
     if (m.isMeshStandardMaterial) {
       if (m.emissiveIntensity > 0.5 && m.emissive.r + m.emissive.g + m.emissive.b > 0.5) return 'emissive';
+      if (m.userData.pom && m.normalMap) return 'pom';
       const nm = m.normalMap || m.bumpMap, rm = m.roughnessMap || m.metalnessMap;
       if (nm && rm) return 'full'; if (nm) return 'normal'; if (rm) return 'rough';
       if (hook(m) && !/^onBeforeCompile/.test(hook(m))) return 'hooked';
@@ -65,7 +67,7 @@ async function survey([id, variant]) {
     if (!h) continue;
     const o = h.object, m = Array.isArray(o.material) ? o.material[h.face.materialIndex] : o.material, c = kind(m);
     by[c] = (by[c] || 0) + 1; hits++;
-    if (c === 'lib' || c === 'full' || c === 'emissive') continue;
+    if (c === 'lib' || c === 'pom' || c === 'full' || c === 'emissive') continue;
     const key = `${c}:${m.name || o.name || o.parent?.name || '?'}${c === 'hooked' ? `[${hook(m).slice(0, 30)}]` : ''}`;
     ex[key] = (ex[key] || 0) + 1;
   }
