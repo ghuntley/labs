@@ -4,7 +4,7 @@ import { TRACKS } from './tracks.js';
 import { VOICES } from './voices.js';
 import { T } from './tuning.js';
 
-const REV = '17b700e1'; // content hash written by tests/three-body-problem/stamp.mjs
+const REV = '934b76e8'; // content hash written by tests/three-body-problem/stamp.mjs
 const url = p => new URL(`../assets/${p}?v=${REV}`, import.meta.url).href;
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16];
