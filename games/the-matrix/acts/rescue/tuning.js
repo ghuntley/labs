@@ -21,13 +21,6 @@ export const TUNE = {
   lensNearK: 0.2,                // someone this close to the authored plane (as a fraction) holds it
   lensFollowK: 8,
 
-  // depth of field in scripted shots (framing.js). Blur is the circle of confusion at infinity, in pixels of a 1080p frame.
-  lensBlurMinPx: 3, lensBlurPx: 8,   // floor for the faintest authored aperture, and what aperture 1 asks for
-  lensHoldPx: 2,                 // most blur allowed on the other people a shot holds
-  lensReachM: 24,                // beyond this the lens stays as authored
-  lensNearK: 0.2,                // someone this close to the authored plane (as a fraction) holds it
-  lensFollowK: 8,
-
   // touch
   swipePx: 28, dragStickPx: 60, touchDragGain: 1.3, touchEase: 1.25,
   gunTouchSnapPx: 64, gunTouchSeekK: 5, gunTouchDragGain: 1.2, gunTouchTapSec: 0.7, gunTouchHitMul: 1.35, gunTouchEdge: 0.16,

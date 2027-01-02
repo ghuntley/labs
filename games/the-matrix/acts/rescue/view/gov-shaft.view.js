@@ -120,19 +120,19 @@ export async function build({ R, root, q, g, V }) {
 
   // counterweight and its ropes
   const weight = props.weight = take(M, 'cweight');
-  const ropeMat = await surface(R, 'rope', { color: 0x6a6c6c, roughK: 0.9 });
-  const liveMat = await surface(R, 'rope', { color: 0x7a7c7e, roughK: 0.85 }); liveMat.side = THREE.DoubleSide;
+  const ropeMat = await surface(R, 'rope', { color: 0x55585a });
+  const liveMat = await surface(R, 'rope', { color: 0x606365 }); liveMat.side = THREE.DoubleSide;
   // Ropes are stretched to length, so their lay is laid out for a typical run.
   const bundle = (n, gap, len) => mergeGeometries(Array.from({ length: n }, (_, i) => {
     const c = new THREE.CylinderGeometry(0.011, 0.011, 1, 6, 1, true).translate((i - (n - 1) / 2) * gap, 0.5, 0), uv = c.attributes.uv;
-    for (let k = 0; k < uv.count; k++) uv.setY(k, uv.getY(k) * len / 0.12); return c;
+    for (let k = 0; k < uv.count; k++) uv.setY(k, uv.getY(k) * len / 0.07); return c;
   }));
   const wropes = new THREE.Mesh(bundle(5, 0.06, 40), ropeMat); wropes.position.y = 3.6; weight.add(wropes);
 
   // hoist ropes: intact bundle, or a bundle that follows the clamp once cut
   const cab = props.cable = new THREE.Group(); cab.userData.fixed = true;
   const intact = new THREE.Mesh(bundle(5, 0.06, H.y1 - C.roof), ropeMat); intact.position.set(cx, C.roof + 0.4, cz); intact.scale.y = H.y1 - C.roof - 0.9; cab.add(intact);
-  const live = [0, 1, 2].map(i => { const c = cable(30, i ? 0.011 : 0.016, 0x55585a, 6, liveMat, 0.12); cab.add(c); return c; });
+  const live = [0, 1, 2].map(i => { const c = cable(30, i ? 0.011 : 0.016, 0x55585a, 6, liveMat, 0.07); cab.add(c); return c; });
   props.clamp = take(M, 'grip');
 
   // falling junk

@@ -32,7 +32,7 @@ export const BEAMS = {
   'gov-shaft': {
     landing: { type: 'shaft', pos: [0, H.landingY + 1.2, H.z1 - 0.1], target: [0, H.landingY + 0.6, H.z1 - 3.4], size: [1.1, 2.1], spread: 1.8, color: '#e0f4ec', intensity: 1.5, density: 0.5, soft: 0.5, falloff: 1.0, aniso: 0.3, when: 'landing' },
     head: { type: 'shaft', pos: [0, H.y1 - 0.1, 0.9], target: [0, H.y1 - 22, 0.4], size: [1.4, 0.8], spread: 3, color: '#d8ecf0', intensity: 1.2, density: 0.2, soft: 0.7, falloff: 1.2 },
-    hatch: { type: 'shaft', pos: [H.hatch[0], H.car.roof, H.hatch[1]], target: [H.hatch[0], H.car.roof + 2.6, H.hatch[1]], size: [0.55, 0.55], spread: 2.2, color: '#d0ece4', intensity: 2.5, density: 3, soft: 0.7, falloff: 1.2, aniso: 0.2, when: 'hatch', tier: 2 },
+    hatch: { type: 'shaft', pos: [H.hatch[0], H.car.roof, H.hatch[1]], target: [H.hatch[0], H.car.roof + 2.6, H.hatch[1]], size: [0.55, 0.55], spread: 2.2, color: '#d0ece4', intensity: 1.5, density: 2.5, soft: 0.7, falloff: 1.4, aniso: 0.2, when: 'hatch', tier: 2 },
   },
   'gov-roof': {
     // Sun through the smoke rolling out of the hut.

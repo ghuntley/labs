@@ -3,7 +3,7 @@ import math, random
 from kit import *
 
 CON = T('concrete', 3, '#e4e8dc'); COND = T('concrete', 3, '#a8aca4')
-GALV = T('galv', 2, '#b4bab8'); PAINTG = T('grime', 2, '#8c948e'); DARKP = T('grime', 2, '#4a5052')
+GALV = T('galv', 2, '#a4aaa8'); PAINTG = T('grime', 2, '#8c948e'); DARKP = T('grime', 2, '#4a5052')
 LOUV = T('louvre', 0.8, '#b0b6b2'); STEEL = P('#9aa09e', 'metal'); DARK = P('#2a2e30', 'rough'); BLACK = P('#121414', 'matte')
 WEAR = T('decals', 1, '#ffffff', tag='wear', ao=False, noocc=1, opacity=0.4)
 YEL = P('#b89a30', 'satin'); RED = P('#8a2018', 'satin')

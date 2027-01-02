@@ -19,12 +19,12 @@ export const SURFACES = {
   brushed: S(0.32, 'metal', { metal: 1, bump: 0.6 }),
   tread: S(0.56, 'metal', { metal: 0.9, pom: { depth: 0.005, shadow: 0.7 } }),
   grime: S(0.56, 'painted'),
-  galv: S(0.56, 'metal', { metal: 1 }),
+  galv: S(0.52, 'metal'),   // weathered, oxidised zinc
   skin: S(0.32, 'painted', { metal: 0.2, bump: 0.8, pom: { depth: 0.004, shadow: 0.5, silhouette: false } }),
   quilt: S(0.85, 'fabric', { pom: { depth: 0.012, shadow: 0.6 }, finish: { sss: 0.15 } }),
   louvre: S(0.54, 'painted', { pom: { depth: 0.03, shadow: 0.9, silhouette: false } }),
   fabric: S(0.92, 'fabric', { finish: { sss: 0.25 } }),
-  rope: S(0.5, 'metal', { metal: 1 }),
+  rope: S(0.5, 'metal', { metal: 1, bump: 0.5 }),
   clad: S(0.5, 'concrete'),   // detail read by the facade shaders
   decals: S(0.9, null, { decal: true }),
   marks: S(0.8, null, { decal: true }),

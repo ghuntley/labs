@@ -460,16 +460,16 @@ def grime():
 
 @tex
 def galv():
-    """Galvanised sheet: zinc spangle, white bloom and streaks."""
+    """Weathered galvanised sheet: zinc spangle, white bloom and streaks."""
     n = 512
     d1, d2, _, r1 = cells(n, 5000, 47); _, _, _, r2 = cells(n, 9000, 48)
     a = noise(n, 4, 49, 6); s = np.clip(spec(n, 2.0, 50, (1, 6)) - 0.8, 0, 3)
     bloom = ss(0.6, 0.85, noise(n, 6, 51, 5))
     t = np.clip(0.86 + (r1 - 0.5) * 0.04 + (r2 - 0.5) * 0.03 + (a - 0.5) * 0.07 - s * 0.03 + bloom * 0.02, 0, 1)
     h = blur(a, 3) * 0.4 + (r1 - 0.5) * 0.05 + bloom * 0.05
-    r = np.clip(0.55 + (r1 - 0.5) * 0.06 + (a - 0.5) * 0.06 + bloom * 0.06 + s * 0.02, 0, 1)
-    # weathered zinc stays metal; bloom only dulls it
-    m = np.clip(1 - bloom * 0.15 - s * 0.04, 0, 1)
+    r = np.clip(0.5 + (r1 - 0.5) * 0.08 + (a - 0.5) * 0.1 + bloom * 0.08 + s * 0.03, 0, 1)
+    # Years outdoors leave a dull oxide skin, which shades as a dielectric.
+    m = 0.0
     surface('galv', grey(t), normal(blur(h, 0.8), 1.5), np.ones_like(r), r, m, res=(512, 512, 256), q=(82, 82, 80))
 
 
