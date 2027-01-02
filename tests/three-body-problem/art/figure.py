@@ -47,12 +47,15 @@ class Src:
         s = super().__new__(cls); cls.cache[name] = s
         d = np.load(f'{SRC}/dump/{name}.npz'); s.name = name
         s.J, _ = rb_joints(d)
+        # children's bodies are dressed at adult size and brought back down on export
+        s.grow = 1.22 if '_Child_' in name else 1.0
+        s.J = {k: v * s.grow for k, v in s.J.items()}
         mp = np.array([rb_map(str(b)) for b in d['bones']])
         W = np.zeros((len(d['V']), NB))
         for k in range(4): np.add.at(W, (np.arange(len(W)), mp[d['WI'][:, k]]), d['WW'][:, k])
         W[W.sum(1) == 0, 0] = 1; W /= W.sum(1, keepdims=True)
-        s.V, s.N, s.UV, s.W = d['V'], d['N'], d['UV'][:, :2], W
-        s.parts = {str(m).split('_', 1)[1]: d['T'][d['M'] == i] for i, m in enumerate(d['mats'])}
+        s.V, s.N, s.UV, s.W = d['V'] * s.grow, d['N'], d['UV'][:, :2], W
+        s.parts = {str(m).split('_', 1)[1].replace('A_', ''): d['T'][d['M'] == i] for i, m in enumerate(d['mats'])}
         return s
 
 
@@ -401,7 +404,7 @@ class Fig:
         return dict(x=Q[..., 0], ax=np.abs(Q[..., 0]), y=Q[..., 1], z=Q[..., 2], front=(N[..., 2] > .1) & (vv < .75), Q=Q, ok=(vv < .75) & (R >= 0),
                     lip=(self.J['lip'][1] - o[1]) / k, nose=(self.J['nose'][1] - o[1]) / k)
 
-    def mustache(self, col='#15110e', droop=0.0, curl=0.0, thick=.008, width=.03):
+    def mustache(self, col='#15110e', droop=0.0, curl=0.0, thick=.008, width=.03, amt=.92):
         F = self.face(); y0 = F['lip'] + .012
         t = np.clip(F['ax'] / width, 0, 1.5)
         cy = y0 - t * .006 + curl * ss(.6, 1.2, t) * .02
@@ -409,14 +412,15 @@ class Fig:
         if droop:
             m = np.maximum(m, ss(.006, .003, np.abs(F['ax'] - width * .95 - np.clip(y0 - F['y'], 0, 1) * .08)) * (F['y'] < y0) * ss(y0 - droop, y0 - droop + .02, F['y']))
         m = m * F['front'] * (.75 + .25 * noise(F['Q'], 900))
-        self.paint(np.clip(m, 0, 1) * .92, col, self.head, .2)
+        self.paint(np.clip(m, 0, 1) * amt, col, self.head, .2)
 
-    def beard(self, col='#15110e', amt=.85):
+    def beard(self, col='#15110e', amt=.85, chin=None):
         F = self.face()
         line = F['lip'] + .02 + ss(.02, .07, F['ax']) * .04
-        m = ss(line + .005, line - .01, F['y']) * ss(F['lip'] - .075, F['lip'] - .05, F['y']) * (F['z'] > -.09) * F['ok']
-        lips = (F['ax'] < .024) & (np.abs(F['y'] - F['lip'] + .004) < .008)
-        m = m * ~lips * (.7 + .3 * noise(F['Q'], 700))
+        m = ss(line + .008, line - .012, F['y']) * ss(F['lip'] - .075, F['lip'] - .05, F['y']) * (F['z'] > -.09) * F['ok']
+        if chin: m = m * ss(chin * 1.3, chin * .6, F['ax']) * ss(F['lip'] - .014, F['lip'] - .024, F['y'])
+        lips = ss(1.3, .9, np.hypot(F['ax'] / .025, (F['y'] - F['lip'] + .005) / .009))
+        m = m * (1 - lips) * (.7 + .3 * noise(F['Q'], 700))
         self.paint(np.clip(m, 0, 1) * amt, col, self.head, .3)
 
     def tattoo(self, txt, col='#1c2230', w=.075, h=.022, y=.045):
@@ -817,7 +821,7 @@ class Fig:
         o = 0; Vs, Ns, Us, Ws, Ts = [], [], [], [], []
         for V, N, U, W, T in parts: Vs.append(V); Ns.append(N); Us.append(U); Ws.append(W); Ts.append(T + o); o += len(V)
         V, N, U, W, T = map(np.concatenate, (Vs, Ns, Us, Ws, Ts))
-        sc = self.scale
+        sc = self.scale / self.b.grow
         J = {k: v * sc for k, v in self.J.items()}; V = V * sc
         A = canon(J)
         C = np.zeros((NB, 3))
@@ -833,6 +837,7 @@ class Fig:
         N2 = norm(N2)
         eye = (J['eyeL'] + J['eyeR']) / 2
         if getattr(self, 'stretch', None): V2, C, eye = stretch(V2, C, eye, idx, w, self.stretch)
+        if getattr(self, 'grown', None): V2, C, eye = stretch(V2, C, eye, idx, w, self.grown)
         lo, hi = V2.min(0), V2.max(0)
         # reorder by first use and store delta-coded planes
         _, first = np.unique(T.ravel(), return_index=True); order = T.ravel()[np.sort(first)]
@@ -869,7 +874,8 @@ def stretch(V, C, eye, idx, w, k):
         elif b in ('hips', 'spine', 'chest', 'upper'): S[i] = (thin, trunk, thin)
         elif b == 'neck': S[i] = (thin, 1.3, thin)
         elif b.startswith('clav'): S[i] = (thin, 1, thin)
-        elif b.startswith(('hand', 'fing')): S[i] = (1.25, 1, 1)
+        elif b.startswith(('hand', 'fing')): S[i] = (k.get('hand', 1.25), 1, 1)
+        if b == 'neck' and 'neck' in k: S[i] = (thin, k['neck'], thin)
     C2 = C.copy()
     for i, p in enumerate(PAR):
         if p >= 0: C2[i] = C2[p] + (C[i] - C[p]) * S[p]

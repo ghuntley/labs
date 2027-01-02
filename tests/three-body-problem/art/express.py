@@ -52,10 +52,10 @@ def shapes(f, parts):
     if getattr(f, 'stretch', None) or getattr(f, 'still', False): return None
     src = source(f.h.name)
     if src is None: return None
-    tree, S = src; K = len(SHAPES)
+    tree, S = src; K = len(SHAPES); g = f.h.grow
 
     def of(part):
-        dist, i = tree.query(part.V0); out = S[i].copy(); out[dist > 2e-4] = 0; return out
+        dist, i = tree.query(part.V0 / g); out = S[i].copy(); out[dist > 2e-4] = 0; return out
     head = of(f.head)
     # beards follow the chin they hang from
     o = (f.J['eyeL'] + f.J['eyeR']) / 2; V = f.head.V

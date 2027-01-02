@@ -104,15 +104,25 @@ def main_island(f):
     return f._isl
 
 
-def rb_face(name):
+def largest(V, T):
+    """The biggest connected piece of a mesh: a head without the cap it wears."""
+    key = np.round(V * 5000).astype(np.int64); _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel()
+    t = inv[T]; e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]]]); m = inv.max() + 1
+    _, lab = sparse.csgraph.connected_components(sparse.coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(m, m)), directed=False)
+    l = lab[t[:, 0]]; return T[l == np.bincount(l).argmax()]
+
+
+def rb_face(name, bare=False):
     def make():
         s = Src(name); o, m = rb_frame(s.J)
-        uv, Z = unroll(s.V, rb_outer(s.UV, s.parts['head']), s.UV, o, m)
+        T = rb_outer(s.UV, s.parts['head'])
+        if bare: T = largest(s.V, T)
+        uv, Z = unroll(s.V, T, s.UV, o, m)
         col = sample(load_tex(name, 'head', 'color', 1024)[..., :3], uv)
         n = load_tex(name, 'head', 'normal', 1024)
         nrm = sample(n[..., :3], uv) if n is not None else np.tile(np.float32([.5, .5, 1]), (H, W, 1))
         return col, nrm, Z
-    return cached('rb-' + name, make)
+    return cached(('rbb-' if bare else 'rb-') + name, make)
 
 
 _base = None
@@ -389,3 +399,90 @@ def shape(f, spec=None, years=0.0, race='asian', **kw):
 
 def F_u(F, inv, n):
     U = np.zeros((n, 3)); U[inv] = F; return U
+
+
+def move(f, F):
+    """Shift the head's vertices by F, carrying the normals along."""
+    h = f.head; inv, A = adjacency(h.V0, h.T); n = A.shape[0]; t = inv[h.T]
+    U = F_u(h.V, inv, n); D = F_u(F, inv, n)
+    def wn(P):
+        fn = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]); N = np.zeros((n, 3))
+        for j in range(3): np.add.at(N, t[:, j], fn)
+        return norm(N)
+    h.N = norm(h.N + (wn(U + D) - wn(U))[inv]); h.V = h.V + F
+
+
+def graft(f, other, amt=1.0, flip=False, top=.04, brows=None):
+    """Take on another head's face, in shape as well as in skin, keeping this head's hair.
+    Lets faces that came under a cap be worn bareheaded."""
+    mine, mn, Z0 = rb_face(f.h.name); col, nrm, Z1 = rb_face(other, True)
+    if flip: col, nrm, Z1 = col[:, ::-1].copy(), nrm[:, ::-1].copy(), Z1[:, ::-1].copy(); nrm[..., 0] = 1 - nrm[..., 0]
+    z = (ss(.95, .7, np.abs(FA)) * ss(top + .012, top - .008, FY) * ss(-.125, -.105, FY) * (Z0 > 0) * (Z1 > 0)).astype(np.float32)
+    sel = (z > .9) & (np.abs(FA) < .5) & (FY < -.02) & (FY > -.05)
+    m0, m1 = np.median(mine[sel], 0), np.median(col[sel], 0)
+    # the rest of this head takes the borrowed tone
+    gain = 1 + (m1 / m0 - 1) * amt
+    S = f.head.tex.shape[0]; vv, uu = np.mgrid[0:S, 0:S] / S
+    keep = ((~inner(uu, vv)) * (1 - hairmask(f)))[..., None]
+    f.head.tex[..., :3] = np.clip(f.head.tex[..., :3] * (1 + (gain - 1) * keep), 0, 1)
+    bm = f.skinmask()[..., None]; f.body.tex[..., :3] = np.clip(f.body.tex[..., :3] * (1 + (gain - 1) * bm), 0, 1)
+    f.skin0 = f.skin0 * gain
+    L0 = lum(m0); feat = (np.hypot((np.abs(FX) - .034) / .03, (FY - .008) / .025) < 1) | (np.hypot(FX / .035, (FY + .055) / .03) < 1)
+    hairm = cv2.dilate((((lum(mine) < L0 * .6) | (lum(col) < lum(m1) * .55)) & ~feat).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+    w = z * blur((~hairm).astype(np.float32), 5) * amt
+    # heavy brows borrowed from under a cap's shadow are thinned
+    brows = (.55 if other == 'Pilot_Male_01' else 0.) if brows is None else brows
+    if brows:
+        bz = ss(1.3, .8, np.hypot((np.abs(FX) - .036) / .03, (FY - .02) / .012))
+        thin = cv2.dilate(col, np.ones((5, 3), np.uint8))
+        thin = thin + (m1 - thin) * .3
+        col = col * (1 - (bz * brows)[..., None]) + thin * (bz * brows)[..., None]
+    c, ok = lay(f, col); n, _ = lay(f, nrm); ww, _ = lay(f, w); ww = (ww * ok)[..., None]
+    f.head.tex[..., :3] = np.clip(f.head.tex[..., :3] * (1 - ww) + c * ww, 0, 1)
+    f.head.nrm = f.head.nrm * (1 - ww) + n * ww
+    # shape: push the surface out or in to meet the other face, gently around the eyes
+    ok2 = ((Z0 > 0) & (Z1 > 0)).astype(np.float32)
+    d = np.clip(Z1 - Z0, -.012, .012) * ok2
+    d = blur(d, 5) / (blur(ok2, 5) + 1e-3)
+    eye = ss(.7, 1.6, np.hypot((np.abs(FX) - .034) / .022, FY / .013))
+    d = (d * blur(z, 6) * (.35 + .65 * eye) * amt).astype(np.float32)
+    o, m = rb_frame(f.J); h = f.head
+    u, v, r = frame(h.V0, o, m)
+    at = lambda img: cv2.remap(img, u.astype(np.float32)[None], v.astype(np.float32)[None], cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)[0]
+    Q = h.V0 - o; rad = np.stack([Q[:, 0], 0 * Q[:, 0], Q[:, 2] + AXIS], 1); rad = norm(rad)
+    F = rad * (at(d) * ss(.03, .012, at(Z0) - r))[:, None]
+    inv, A = adjacency(h.V0, h.T); D = F_u(F, inv, A.shape[0])
+    for _ in range(4): D = .5 * D + .5 * (A @ D)
+    move(f, D[inv])
+
+
+def lineage(f, frm='caucasian', to='asian', amt=1.0, age_='child'):
+    """Move a face from one ancestry's average shape toward another's, and take on its colouring."""
+    sex = 'female' if f.female else 'male'; b = base()
+    v0, v1 = mh_shape(sex, frm, age_), mh_shape(sex, to, age_)
+    V, T, UV, vi, (o, k, m) = mh_mesh(v0)
+    d = v1 - v0; mid = (d[b.groups['joint-l-eye']].mean(0) + d[b.groups['joint-r-eye']].mean(0)) / 2
+    D = (d[vi] - mid) * k * amt
+    ro, rm = rb_frame(f.J)
+    y = V[:, 1]; fy = np.where(y < 0, np.where(y > m, y * MOUTH / m, MOUTH + (y - m)), y)
+    V = V.copy(); V[:, 1] = unframe(fy, rm)
+    tree = cKDTree(V); h = f.head; inv, A = adjacency(h.V0, h.T); U = F_u(h.V0, inv, A.shape[0])
+    Q = U - ro; dist, i = tree.query(Q, 12); w = 1 / (dist + .004) ** 2; w /= w.sum(1, keepdims=True)
+    F = (D[i] * w[..., None]).sum(1) * (ss(-.2, -.13, Q[:, 1]) * ss(.08, .03, dist[:, 0]))[:, None]
+    for _ in range(3): F = .5 * F + .5 * (A @ F)
+    move(f, F[inv])
+    a, c = mh_skin(f'young_{frm}_{sex}', sex), mh_skin(f'young_{to}_{sex}', sex)
+    z = skin_zone(False, True) * ss(.06, .04, FY) * ss(1.0, .7, np.abs(FA))
+    sel = z > .9
+    # the broad colouring of the other skin, and its brows
+    gain = np.median(c[sel], 0) / np.median(a[sel], 0)
+    rel = blur(c, 3) / (blur(a, 3) + .03) / gain
+    rel = 1 + (np.clip(rel, .7, 1.3) - 1) * (z * amt)[..., None]
+    out, ok = lay(f, rel.astype(np.float32)); out = 1 + (out - 1) * ok[..., None]
+    h.tex[..., :3] = np.clip(h.tex[..., :3] * out, 0, 1)
+    g = 1 + (gain - 1) * amt
+    S = h.tex.shape[0]; vv, uu = np.mgrid[0:S, 0:S] / S
+    keep = ((~inner(uu, vv)) * (1 - hairmask(f)))[..., None]
+    h.tex[..., :3] = np.clip(h.tex[..., :3] * (1 + (g - 1) * keep), 0, 1)
+    bm = f.skinmask()[..., None]; f.body.tex[..., :3] = np.clip(f.body.tex[..., :3] * (1 + (g - 1) * bm), 0, 1)
+    f.skin0 = f.skin0 * g

@@ -475,13 +475,19 @@ def strawhat(f, col='#b89a60', r=.24):
     both(f, V, T, UV, col, .9, tx)
 
 
-def topknot(f, col='#15120f', pin='#8a7a50', cap=None):
-    c, rx, rz, up = skull(f); p = c + [0, up - .005, -.02]
-    V, T, UV = blob(p + [0, .02, 0], np.array([.032, .035, .032]), 12, 8); f.gear.add(V, T, UV, col, 'head', .55, strands(col, 4))
+def topknot(f, col='#15120f', pin='#8a7a50', cap=None, tie='#3a2c22'):
+    """Hair gathered into a knot on the crown."""
+    import groom
+    sc = groom.Scalp(f, .13); p = sc.at(np.pi, 1.25, -.012)
+    tex = groom.mass_tex(col, 4, 64, .25)
+    V, T, UV = blob(p + [0, .022, 0], np.array([.03, .03, .03]), 14, 10); f.gear.add(V, T, UV, col, 'head', .55, tex)
+    V, T, UV = tube([p + [0, -.005, 0], p + [0, .012, 0]], [.034, .026], 14); f.gear.add(V, T, UV, col, 'head', .55, tex)
+    if tie and not cap:
+        V, T, UV = tube([p + [0, .006, 0], p + [0, .014, 0]], .028, 14); f.gear.add(V, T, UV, tie, 'head', .7)
     if cap:
-        f.box(p + [0, .03, 0], (.06, .06, .08), cap, 'head', .012, .5)
+        V, T, UV = tube([p + [0, .005, 0], p + [0, .03, 0], p + [0, .05, -.005]], [.036, .034, .022], 12, 1.3); f.gear.add(V, T, UV, cap, 'head', .5)
     if pin:
-        V, T, UV = tube([p + [-.055, .02, 0], p + [.055, .02, 0]], .0035, 5); f.gear.add(V, T, UV, pin, 'head', .4)
+        V, T, UV = tube([p + [-.055, .022, 0], p + [.055, .022, 0]], .0035, 5); f.gear.add(V, T, UV, pin, 'head', .4)
 
 
 def mian(f, col='#141210', bead='#c8b890'):
@@ -531,104 +537,6 @@ def beret(f, col='#3a1a1a'):
     V, T, UV = blob(np.zeros(3), np.array([rx * 1.3, .045, rz * 1.2]), 20, 8)
     V = V @ rot((0, 0, 1), -.2).T + c + [.015, up * .75, -.01]
     f.gear.add(V, T, UV, col, 'head', .9, cloth(col, 3, 64, .06))
-
-
-def cards(col, seed=4, S=256, wave=0.):
-    """Four cut-out locks side by side, roots at the top."""
-    rng = np.random.default_rng(seed); tex = np.zeros((S, S, 4), np.float32); base = hexc(col)
-    yy = np.linspace(0, 1, S)[:, None]; w = S // 4
-    for q in range(4):
-        def nz(s):
-            n = cv2.GaussianBlur(rng.standard_normal((1, w * 3)).astype(np.float32), (0, 0), s)[0, w:2 * w]; return n / (n.std() + 1e-6)
-        fine, clump = nz(.8), nz(5)
-        x = np.linspace(-1, 1, w)[None] + wave * np.sin(yy * 14 + q) * yy
-        end = np.clip(.95 - .35 * np.abs(x) ** 1.5 + .1 * clump[None] + .07 * fine[None], .5, .99)
-        edge = .9 - .3 * yy ** 2 + .06 * fine[None]
-        a = ((yy < end) & (np.abs(x) < edge)).astype(np.float32)
-        sheen = np.exp(-((yy - .3 - .05 * clump[None]) / .15) ** 2)
-        t = (1 + .16 * fine[None] + .12 * clump[None]) * (.85 + .25 * sheen) * (1 - .3 * np.abs(x) ** 2) * (1 - .15 * yy)
-        tex[:, q * w:(q + 1) * w, :3] = np.clip(base * t[..., None], 0, 1); tex[:, q * w:(q + 1) * w, 3] = a
-    return tex
-
-
-def lock(f, path, side, out, wd, col, tex, q=0, W=None, bone='head'):
-    path = np.asarray(path); wd = np.broadcast_to(wd, (len(path),))
-    G3 = np.array([[p - side * w - o * .006, p + o * .006, p + side * w - o * .006] for p, w, o in zip(path, wd, out)])
-    V, T, UV = grid(G3)
-    N = norm(np.repeat(out, 3, 0) + np.tile(np.array([-.5, 0, .5]), len(path))[:, None] * side)
-    fn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
-    if (fn * N[T[:, 0]]).sum() < 0: T = T[:, ::-1]
-    UV = np.stack([(q + .03 + UV[:, 0] * .94) / 4, UV[:, 1]], 1)
-    f.gear.add(V, T, UV, col, bone, .7, tex, W, N, True)
-    f.gear.add(V - N * .002, T[:, ::-1], UV, col, bone, .7, tex, W, N, True)
-
-
-def chin(f):
-    o = (f.J['eyeL'] + f.J['eyeR']) / 2
-    V = f.head.V; low = V[(np.abs(V[:, 0]) < .015) & (V[:, 2] > o[2] - .03) & (V[:, 1] < f.J['lip'][1] - .02)]
-    return low[np.argmax(low[:, 2] - low[:, 1] * .5)]
-
-
-def longbeard(f, col='#b8b4ac', length=.2, width=.05, n=26):
-    """A beard hanging from the chin, in overlapping locks."""
-    tex = cards(col, 6); tip = chin(f); r = np.random.default_rng(2)
-    f.beard(shade(col, .8), .6); f.mustache(shade(col, .9), .03, thick=.009, width=.032)
-    o = (f.J['eyeL'] + f.J['eyeR']) / 2
-    for i in range(n):
-        u = (i / (n - 1)) * 2 - 1; lay = i % 3
-        ang = u * 1.25
-        out = np.array([np.sin(ang), 0, np.cos(ang)]); side = np.array([np.cos(ang), 0, -np.sin(ang)])
-        b = np.array([np.sin(ang) * width, tip[1] + .015 + abs(u) ** 1.6 * .045, tip[2] - .07 + np.cos(ang) * .068 + .004]) + out * lay * .004
-        L = length * (1 - .5 * abs(u)) * r.uniform(.85, 1.1)
-        ts = np.linspace(0, 1, 8)
-        path = np.array([b + [-b[0] * .55 * t + .003 * np.sin(t * 6 + i), -L * t, (.02 + .04 * t) * (1 - .3 * abs(u)) * min(1, t * 4)] for t in ts])
-        wd = (.016 + .006 * r.random()) * (.6 + .4 * np.minimum(1, ts * 3))
-        V = np.repeat(path, 3, 0)
-        w = ss(tip[1] - .05, tip[1] - .25, V[:, 1]) * .6
-        W = np.zeros((len(V), NB)); W[:, BI['jaw']] = (1 - w) * .6; W[:, BI['head']] = (1 - w) * .4; W[:, BI['upper']] = w
-        lock(f, path, side, np.tile(out, (len(ts), 1)), wd, col, tex, i % 4, W)
-
-
-def goatee(f, col='#8a8884', length=.12):
-    tip = chin(f)
-    f.mustache(col, .035, thick=.006, width=.028)
-    tex = cards(col, 6)
-    for i, u in enumerate(np.linspace(-1, 1, 7)):
-        ts = np.linspace(0, 1, 6); L = length * (1 - .35 * abs(u))
-        path = np.array([tip + [u * .016 * (1 - t * .6), .012 - L * t, .008 + .02 * t + (i % 2) * .004] for t in ts])
-        lock(f, path, np.array([1., 0, 0]), np.tile([0, 0, 1.], (6, 1)), .012 * (1 - .5 * ts), col, tex, i % 4, bone='jaw')
-
-
-def curls(f, col, n=60, r=.03, drop=.0, seed=5, spread=1.0, front=.5, wave=.15, wild=0.):
-    """A full head of hair in layered locks: a wig, or Einstein's cloud."""
-    rng = np.random.default_rng(seed); c, rx, rz, up = skull(f)
-    tex = cards(col, seed, 256, wave)
-    ctr = c + [0, -.02, -.01]; R3 = np.array([rx, up + .02, rz])
-    for i in range(n):
-        lay = i % 3; u = rng.uniform(-1, 1)
-        a = np.pi + u * (np.pi - .15)
-        d = np.array([np.sin(a), 0, np.cos(a)]); side = np.array([np.cos(a), 0, -np.sin(a)])
-        fr = ss(front - .3, front + .4, d[2])
-        g = r * (.3 + .45 * lay) * rng.uniform(.8, 1.2)
-        e0 = rng.uniform(1.0, 1.5) if not wild else rng.uniform(.5, 1.1)
-        e1 = -.35 + fr * 1.0 + rng.uniform(-.1, .1)
-        ph = rng.uniform(0, 6); path, outs = [], []
-        for e in np.linspace(e0, e1, 7):
-            v = np.array([d[0] * np.cos(e), np.sin(e), d[2] * np.cos(e)])
-            k = (e0 - e) / (e0 - e1)
-            path.append(ctr + v * (R3 + g * (.4 + .8 * k) * spread) + side * .006 * np.sin(k * 8 + ph)); outs.append(v)
-        L = drop * (1 - fr) * rng.uniform(.8, 1.1)
-        if L > .01:
-            p0 = path[-1]
-            for t in np.linspace(.15, 1, 7):
-                path.append(p0 + [d[0] * .03 * t, -L * t, d[2] * .01 * t] + side * .01 * np.sin(t * 12 + ph)); outs.append(d)
-        elif wild:
-            p0 = path[-1]; path.append(p0 + d * wild * rng.uniform(.5, 1.2) + [0, rng.uniform(-.02, .03), 0]); outs.append(d)
-        path = np.array(path); outs = norm(np.array(outs))
-        ts = np.linspace(0, 1, len(path))
-        V = np.repeat(path, 3, 0); w = ss(c[1] - .1, c[1] - .25, V[:, 1]) * .5
-        W = np.zeros((len(V), NB)); W[:, BI['head']] = 1 - w; W[:, BI['upper']] = w
-        lock(f, path, side, outs, (.02 + .01 * rng.random()) * (.6 + .4 * np.minimum(1, ts * 3)), col, tex, i % 4, W)
 
 
 def braids(f, col='#15120f', length=.3, tie='#8a1c1c'):
