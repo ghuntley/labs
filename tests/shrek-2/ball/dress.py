@@ -470,3 +470,50 @@ def candle_rail(m, a, b, h=0.8, gap=0.9):
     L = math.dist(a, b); k = int(L / gap)
     for i in range(k):
         t = (i + 0.5) / k; votive(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + h + 0.01, a[2] + (b[2] - a[2]) * t, 1.3)
+
+
+# ------------------------------------------------------------------ distance
+def palace(x, y, z, s=1.0, yaw=0, wall='#8a8494', roof='#3a4064', lit=0.8, seed=3, glow=3.0):
+    """A many-spired palace for distant views, about 70 m wide and 80 m tall at s=1, its front toward local +Z."""
+    import random
+    rr = random.Random(seed)
+    wm = K.M('stone_castle', wall, tag='far', noEdges=True, scale=5); rm = K.M('roof_slate', roof, tag='far', noEdges=True, scale=5)
+    L = K.lamp('farwin', glow)
+    wins = ('#ffb050', '#ffc870', '#ffa040', '#ffd890')
+
+    def spire(tx, ty, tz, r, h, n=10):
+        cyl(wm, tx, ty, tz, r, h, r * 0.94, n, cap=False)
+        lathe(wm, [(r * 0.94, h - r * 0.6), (r * 1.25, h - r * 0.2), (r * 1.25, h + r * 0.3), (r, h + r * 0.3)], tx, ty, tz, n)
+        rh = r * rr.uniform(3.2, 4.6)
+        lathe(rm, [(r * 1.35, h + r * 0.2), (r * 0.9, h + rh * 0.25), (r * 0.45, h + rh * 0.55), (r * 0.12, h + rh * 0.85), (0, h + rh)], tx, ty, tz, n)
+        rod(P.gold(), (tx, ty + h + rh * 0.95, tz), (tx, ty + h + rh + r * 0.8, tz), r * 0.06, 3, cap=False)
+        for k in range(int(h / (r * 1.3))):
+            wy = ty + 3 + k * r * 1.3
+            if wy > ty + h - 3: break
+            for j in range(3):
+                if rr.random() > lit: continue
+                a = (j - 1) * 0.8 + rr.uniform(-.2, .2)
+                with at(tx + math.sin(a) * r, wy, tz + math.cos(a) * r, a):
+                    prism(L, K.arch(r * 0.22, r * 0.6, 3), 0.1, 0.1, rr.choice(wins))
+
+    def hall(tx, ty, tz, w, d, h, rh):
+        box(wm, tx, ty + h / 2, tz, w, h, d, 0, skip='b')
+        P.hip_roof(rm, w, d, rh, ty + h, 0.6, tx, tz)
+        rows = max(1, int(h / 6)); cols = max(1, int(w / 3.6))
+        for i in range(rows):
+            for j in range(cols):
+                if rr.random() > lit: continue
+                wx = tx - w / 2 + (j + 0.5) * w / cols; wy = ty + 2 + i * (h - 2) / rows
+                prism(L, K.arch(1.0, min(3.0, (h - 2) / rows * 0.55), 3, wy, wx), tz + d / 2 + 0.1, tz + d / 2 + 0.1, rr.choice(wins))
+    with at(x, y, z, yaw, s):
+        hall(0, 0, 8, 64, 12, 14, 6); hall(0, 0, -4, 40, 16, 26, 9); hall(0, 0, -10, 22, 14, 38, 10)
+        for q in (-1, 1):
+            hall(q * 26, 0, -2, 14, 14, 20, 7)
+            spire(q * 33, 0, 12, 4.5, 26); spire(q * 20, 0, 6, 4, 36); spire(q * 11, 10, 2, 3.2, 38); spire(q * 16, 0, 15, 2.6, 22)
+            spire(q * 6, 30, -4, 2.4, 22, 8); spire(q * 27, 10, -8, 3, 30); spire(q * 40, 0, 4, 3, 18, 8); spire(q * 8, 0, 15, 2.2, 20, 8)
+        spire(0, 30, -10, 5.5, 26, 12); spire(0, 20, 4, 3.5, 24)
+        prism(L, K.arch(5, 9, 6), 14.2, 14.2, '#ffc060')
+        prism(L, K.circle(2.4, 12, 0, 20), 4.2, 4.2, '#ffd890')
+        # warm light washing the foot of the walls
+        for i in range(16):
+            wx = -30 + i * 4; K.bulb(L, wx, 1.5, 16, 0.5, '#ffa040')

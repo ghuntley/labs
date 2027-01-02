@@ -218,7 +218,7 @@ export const STAMPS = {
 "assets/audio/voice/teardrop.ogg":"0453f7f5",
 "assets/ball/CREDITS.md":"16e42192",
 "assets/ball/bakery.glb":"a4daffff",
-"assets/ball/cell.glb":"96b2b555",
+"assets/ball/cell.glb":"81c4a688",
 "assets/ball/court.glb":"3649934f",
 "assets/ball/isle.glb":"8a4c4434",
 "assets/ball/moat.glb":"b136ccda",
