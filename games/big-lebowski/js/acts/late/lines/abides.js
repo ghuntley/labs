@@ -1,9 +1,7 @@
 // 23. The Dude Abides: spoken lines.
 export default `
 #greet
-donnelly [solemn | hushed, practised condolence]: Good afternoon, gentlemen. You'll be the bereaved.
-dude [sad | subdued]: Yeah. That's us, man.
-donnelly [warm | oily courtesy]: Francis Donnelly. An honour.
+donnelly [solemn | hushed, practised condolence]: Good afternoon, gentlemen. Francis Donnelly. You'll be the bereaved.
 dude [weary | awkwardly formal, then mumbling a correction]: Jeff Lebowski. Or, uh, the Dude, really...
 donnelly [confused | delicately]: I beg your pardon?
 dude [flat | letting it drop]: Forget it.
@@ -11,18 +9,13 @@ dude [flat | letting it drop]: Forget it.
 #urn
 donnelly [solemn | gliding into business]: I'm told you wish to collect the remains yourselves. The urn is prepared. Will that be on a card?
 walter [confused | [clears throat] squinting at the bill, then tapping it]: And this charge here?
-donnelly [calm | gently]: For the urn, sir.
-walter [firm | reasonable, for now]: Won't be needing that. We're scattering him.
+walter [firm | reasonable, for now]: An urn? Won't be needing that. We're scattering him.
 donnelly [calm | patient condescension]: So we understood. Naturally, the remains must leave our care inside some vessel.
 walter [incredulous | voice rising in the marble hush]: A hundred and eighty bucks?
 donnelly [solemn | with delicate regret]: Our humblest vessel. Others climb as high as three thousand.
 
-#rent
-dude [hopeful | sincerely trying to help]: Couldn't we, like, borrow it? Bring it right back?
+*dude [hopeful | sincerely trying to help]: Couldn't we, like, borrow it? Bring it right back?
 donnelly [cold | offended in a whisper]: This is a house of rest, sir. We do not lend.
-
-#haggle
-dude [mellow | haggling softly]: What if we just take the lid?
 
 #blow
 walter [furious | slamming the desk, echoing off the marble]: He's going into the wind! Grieving doesn't make us suckers!
@@ -52,14 +45,13 @@ walter [flustered | turning to find the Dude coated grey]: Oh no. Dude, I'm sorr
 #burst
 *dude [furious | finally erupting, grief and rage together]: Damn it, Walter! Why does everything you touch turn into a circus?
 walter [pleading | backing off, hands up]: It was the wind, Dude! An accident!
-dude [outraged | shoving him, voice breaking]: And Vietnam? What was that? What does Donny have to do with Vietnam? What does anything?
+*dude [outraged | shoving him, voice breaking]: And Vietnam? What was that? What does Donny have to do with Vietnam? What does anything?
 walter [guilty | lost, all the bluster drained out of him]: I'm sorry, Dude.
 
 #hug
 dude [grief | muffled against Walter's shoulder, spent]: ...Hell, Walter.
 ~ 1.5
-walter [tender | gruff and gentle, holding on]: Come on, now. To hell with it, man.
-walter [warm | quietly, the only comfort he knows]: Let's go roll a few.
+walter [tender | gruff and gentle, holding on, offering the only comfort he knows]: Come on, now. To hell with it, man. Let's go roll a few.
 
 #find1
 dude [wistful | looking at Donny's name on the league board]: Still got Donny down for the semis. Nobody's had the heart.
@@ -69,9 +61,6 @@ dude [tender | resting a hand on an empty seat]: Saved you a spot, buddy.
 
 #good
 walter [proud | gruff affection from the seats]: That one's for Donny!
-
-#meh
-walter [warm | unusually gentle]: He'd have laughed at that. In a nice way.
 
 #bar
 dude [mellow | ambling up to the bar]: Couple of cold ones, Gary.
@@ -86,10 +75,7 @@ dude [curious | easy and glad]: Wasn't sure you'd turn up again.
 stranger [amused | settling on his stool]: And skip the semifinals? How's the trail treatin' you?
 
 #strikes
-dude [mellow | a loose shrug]: Oh, you know. A few strikes, a few gutters. Same as ever.
-
-#shrug
-dude [wry | half a smile]: Still here, man. That's something.
+*dude [mellow | a loose shrug]: Oh, you know. A few strikes, a few gutters. Same as ever.
 
 #bye
 stranger [warm | a knowing nod]: I hear that.
