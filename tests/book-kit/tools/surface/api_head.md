@@ -106,8 +106,8 @@ Every material carries `userData.avg` (mean linear albedo after tint), `userData
 | `maskB` | auto | What `mask.b` drives: `'wet' 'moss' 'snow' 'layer' 'dust'`. Auto: `layer` if `layer.by` is `'mask'`, else `moss` if `moss > 0`, else `wet`. |
 | `emissive` | – | Colour or number. Multiplies the emission map, or makes the whole surface glow by its albedo. `emissiveIntensity` scales it. |
 | `macro` | per kind | Strength of broad colour and roughness variation. |
-| `tiling` | from info | `'hex'` (rotated stochastic), `'shift'` (offset only, keeps direction), `'bays'` (reshuffles interchangeable panels of `scifi_wall`), `'none'`. Recompiles. |
-| `seed` | 0 | Shifts stochastic cells, bays, macro noise and puddles. |
+| `tiling` | from info | `'hex'` (rotated stochastic), `'shift'` (offset only, keeps direction), `'bays'` (reshuffles interchangeable panels of `scifi_wall`), `'courses'` (deals the bricks or courses of relaid masonry afresh, so walls never repeat), `'none'`. Recompiles. |
+| `seed` | 0 | Shifts stochastic cells, bays, courses, macro noise and puddles. |
 | `layer` | – | Second surface blended by height: `'grass'` or `{ id, amount, by: 'noise'|'mask'|'up'|'cavity'|'slope', sharp, ...overrides }`. Recompiles. |
 | `groundY` | `env.groundY` ?? 0 | Floor height for rising dirt when geometry carries none. |
 | `side` | `'front'` | `'front' 'back' 'double'`. |
@@ -154,7 +154,7 @@ Standard size 1024, hero 2048. Runtime caps follow the tier table in section 10.
 ### `info` fields
 `id group kind impact sizeM` (metres per repeat; all tiles are square) `avg` (mean linear albedo) `rough metal` (means) `depthM tags tile aux`
 `hq` (heights at the 10th, 35th, 65th, 95th percentile) `hMean` `res` `maps` (`'anh'` or `'anhe'`)
-optional `sub` ([r,g,b,rough,metal] substrate), `cut` (alpha tested), `emit` (mean emission), `bays` (interchangeable panels), `strips` (trim sheets).
+optional `sub` ([r,g,b,rough,metal] substrate), `cut` (alpha tested), `emit` (mean emission), `bays` (interchangeable panels), `courses` (grid of relaid masonry: bands per tile, blocks per band, stagger, tone variation), `strips` (trim sheets).
 
 Kinds: `brick stone concrete plaster marble tile wood fabric leather asphalt ground sand grass snow ice rock bark metal painted rust panel rubber plastic ceramic paper organic`.
 
@@ -227,7 +227,7 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 | self-shadow | – | – | sun | sun + 1 | sun + 2 |
 | silhouettes | – | 4 m, relief ≥ 18 mm | 8 m, ≥ 12 mm | 16 m, ≥ 8 mm | 24 m, ≥ 6 mm |
 | depth offset | – | – | – | 8 m, with silhouettes | 16 m |
-| anti-tiling | – | macro | stochastic | stochastic | stochastic |
+| anti-tiling | – | macro, courses, bays | + stochastic | + stochastic | + stochastic |
 | rain ripples, streaks, bevels | – | – | yes | yes | yes |
 
 ## 11. Seams

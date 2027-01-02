@@ -5,7 +5,8 @@ Surfaces marked "Authored for book-kit" and the shared detail textures are origi
 
 | Surface | Source | Author | Licence |
 | --- | --- | --- | --- |
-| brick_red | [Poly Haven: Red Brick 03](https://polyhaven.com/a/red_brick_03) | Rob Tuytel | CC0 1.0 |
+| brick_red | [ambientCG: Bricks 022](https://ambientcg.com/a/Bricks022) | Lennart Demes (ambientCG) | CC0 1.0 |
+| brick_red | [Poly Haven: White Plaster Rough 01](https://polyhaven.com/a/white_plaster_rough_01) | Rob Tuytel | CC0 1.0 |
 | stone_grey | [Poly Haven: Stone Brick Wall 001](https://polyhaven.com/a/stone_brick_wall_001) | Dimitrios Savva, Rico Cilliers | CC0 1.0 |
 | concrete_wall | [Poly Haven: Concrete Wall 008](https://polyhaven.com/a/concrete_wall_008) | Dario Barresi, Charlotte Baglioni | CC0 1.0 |
 | concrete_worn | [Poly Haven: Concrete Wall 006](https://polyhaven.com/a/concrete_wall_006) | Dario Barresi, Charlotte Baglioni | CC0 1.0 |
@@ -15,7 +16,8 @@ Surfaces marked "Authored for book-kit" and the shared detail textures are origi
 | wood_oak | [Poly Haven: Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01) | Jenelle van Heerden | CC0 1.0 |
 | planks_floor | [Poly Haven: Wood Floor](https://polyhaven.com/a/wood_floor) | Dimitrios Savva | CC0 1.0 |
 | planks_weathered | [Poly Haven: Weathered Planks](https://polyhaven.com/a/weathered_planks) | Dario Barresi, Dimitrios Savva | CC0 1.0 |
-| cobble_grey | [ambientCG: Paving Stones 070](https://ambientcg.com/a/PavingStones070) | Lennart Demes (ambientCG) | CC0 1.0 |
+| cobble_grey | [ambientCG: Paving Stones 033](https://ambientcg.com/a/PavingStones033) | Lennart Demes (ambientCG) | CC0 1.0 |
+| cobble_grey | [Poly Haven: Gravel Floor](https://polyhaven.com/a/gravel_floor) | Jenelle van Heerden, Matterfield | CC0 1.0 |
 | paving_slabs | [Poly Haven: Large Grey Tiles](https://polyhaven.com/a/large_grey_tiles) | Rob Tuytel | CC0 1.0 |
 | asphalt | [Poly Haven: Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | CC0 1.0 |
 | soil | [Poly Haven: Forest Ground 04](https://polyhaven.com/a/forest_ground_04) | Rob Tuytel, Rico Cilliers | CC0 1.0 |

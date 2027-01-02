@@ -27,6 +27,7 @@ export function create(ctx) {
     o.local = p.anchor === 'object' || p.triplanar === 'object';
     o.pom = reachOf(p.depth, T) > 0;
     o.stoch = T.stochastic > 0 && (p.tiling === 'hex' || p.tiling === 'shift') && !(o.tri && T.level < 3);
+    o.courses = p.tiling === 'courses' && !!p.courses && !o.stoch;
     o.alpha = p.cut;
     o.emit = rec.custom ? !!e?.e : !!(rec.info.maps || '').includes('e');
     o.layer = !!p.layer;
@@ -70,7 +71,8 @@ export function create(ctx) {
     const hard = !['ground', 'sand', 'grass', 'snow', 'fabric', 'bark', 'organic', 'rock'].includes(p.kind);
     put(20, rec.info.rough, T.offsetM || 0, T.cutM || 0, hard ? (rec.o.bevel ?? 1) : 0);
     put(21, p.nominal, p.rust, p.depth >= 0.008 ? p.flank : 0, p.tiling === 'hex' ? 1 : 0);
-    if (p.bays && p.tiling === 'bays') put(22, p.bays[0], p.bays[1] ?? 2, p.bays[2] ?? 2, p.bays[3] ?? 2); else put(22, 0, 2, 2, 2);
+    if (p.courses && p.tiling === 'courses') put(22, ...p.courses);
+    else if (p.bays && p.tiling === 'bays') put(22, p.bays[0], p.bays[1] ?? 2, p.bays[2] ?? 2, p.bays[3] ?? 2); else put(22, 0, 2, 2, 2);
     U.sfA.value = e?.a || blank.a; U.sfT.value = e?.n || blank.n; U.sfH.value = e?.h || blank.h; U.sfE.value = e?.e || blank.e;
   }
 

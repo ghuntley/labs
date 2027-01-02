@@ -22,6 +22,7 @@
 //     20 mean roughness, depth offset reach, cut reach, bevel
 //     21 nominal depth (kept when relief is off), rustiness of exposed metal, flank unrolling, cells rotate
 //     22 bays per tile (0 = plain tiling), three cuts across v (2 = unused)
+//        or, for courses: bands per tile, blocks per band (0 = slide freely), stagger of odd bands, tone variation
 //     21.w 1 when stochastic cells rotate
 //     18 holds layer uv per base uv
 
@@ -174,6 +175,23 @@ float sfRawH(vec2 uv, float lod){
   ${T.stochastic > 1 ? 'if (sfWb > 0.02) { float b = textureLod(sfH, sfRb * uv + sfOb, lod).r; return mix(a, b, sfHexMix(a, b)); }' : ''}
   return a;
 }
+` : o.courses ? `// Masonry laid on an exact grid. Every block, or every band of blocks, is dealt afresh from the tile,
+// cut along the middle of its joints, so no repeat shows.
+// -> offset to add to uv, and a random pair for the block
+vec4 sfDeal(vec2 uv){
+  vec4 L = sfM[22];
+  float row = floor(uv.y * L.x);
+  if (L.y < 0.5) {
+    vec2 h = sfHash2(vec2(row, 17.0) + sfM[11].y * 57.0);
+    return vec4(h.x, (floor(h.y * L.x) - mod(row, L.x)) / L.x, 0.5, 0.5);
+  }
+  float st = mod(row, 2.0) * L.z, col = floor(uv.x * L.y - st);
+  vec2 h = sfHash2(vec2(col, row) + sfM[11].y * 57.0);
+  vec2 g = sfHash2(vec2(col, row) * 1.31 + 41.7 + sfM[11].y * 13.0);
+  float r2 = floor(h.x * L.x), c2 = floor(h.y * L.y);
+  return vec4((c2 + mod(r2, 2.0) * L.z - col - st) / L.y, (r2 - mod(row, L.x)) / L.x, g);
+}
+float sfRawH(vec2 uv, float lod){ return textureLod(sfH, uv + sfDeal(uv).xy, lod).r; }
 ` : `// Interchangeable bays of a panelled wall, reshuffled cell by cell. Cells meet on structural seams.
 vec2 sfBay(vec2 uv){
   float n = sfM[22].x, b = floor(uv.x * n), v = fract(uv.y);
@@ -198,7 +216,14 @@ ${stoch ? `  vec2 ua = sfRa * uv + sfOa, ax = sfRa * dx, ay = sfRa * dy;
     float w = sfHexMix(H.r, G.r);
     A = mix(A, B, w); N.zw = mix(N.zw, M.zw, w); H = mix(H, G, w); n = normalize(mix(n, m, w));
   }
-  N.xy = n.xy;` : `  vec2 by = sfM[22].x > 0.5 ? sfBay(uv) : vec2(0.0, 0.5); uv.x += by.x;
+  N.xy = n.xy;` : o.courses ? `  vec4 dl = sfDeal(uv); uv += dl.xy;
+  A = textureGrad(sfA, uv, dx, dy); N = textureGrad(sfT, uv, dx, dy); H = textureGrad(sfH, uv, dx, dy).rgb;
+  N.xy = N.xy * 2.0 - 1.0;
+  // each dealt block takes its own firing, fading out before blocks shrink below a few pixels
+  float vk = sfM[22].w * smoothstep(0.35, 0.6, H.r) * (1.0 - smoothstep(0.15, 0.5, max(length(dx), length(dy)) * sfM[22].x));
+  vec2 gv = (dl.zw - 0.5) * 2.0 * vk;
+  A.rgb *= (1.0 + gv.x) * (1.0 + gv.y * vec3(0.2, 0.08, -0.35));
+  N.z += gv.y * 0.3;` : `  vec2 by = sfM[22].x > 0.5 ? sfBay(uv) : vec2(0.0, 0.5); uv.x += by.x;
   A = textureGrad(sfA, uv, dx, dy); N = textureGrad(sfT, uv, dx, dy); H = textureGrad(sfH, uv, dx, dy).rgb;
   N.xy = N.xy * 2.0 - 1.0;
   if (sfM[22].x > 0.5) { A.rgb *= 0.94 + 0.12 * by.y; N.z += (fract(by.y * 7.3) - 0.5) * 0.08; }`}
@@ -291,18 +316,20 @@ void sfEval(vec3 V, float face){
     const float PS = ${f(1 / K.puddleM)};
     // the same on every tier, so puddles stay where they are when quality changes
     vec2 warp = textureGrad(sfNoise, wq * 0.13 + 0.5, g0.xz * 0.13, g1.xz * 0.13).gr - 0.5;
-    float basin = textureGrad(sfNoise, RM * (wq + warp * 0.7) * PS, RM * g0.xz * PS + vec2(0.012, 0.0), RM * g1.xz * PS + vec2(0.0, 0.012)).r;
-    // smaller dips break the outline into lobes and leave islands
-    const float LS = PS * 2.6;
-    vec3 lb = textureGrad(sfNoise, (wq + warp * 0.5) * LS + 0.71, g0.xz * LS + vec2(0.012, 0.0), g1.xz * LS + vec2(0.0, 0.012)).rgb;
-    float fineL = textureGrad(sfNoise, wq * PS * 1.3 + 0.23, g0.xz * PS * 1.3 + vec2(0.01, 0.0), g1.xz * PS * 1.3 + vec2(0.0, 0.01)).g;
-    lobes = mix(lb.r, fineL, 0.4);
+    // slabs fall one way, so standing water tends to lie in long, gently curving pools
+    const mat2 RP = mat2(0.62, 0.9, -0.46, 1.2);
+    float basin = textureGrad(sfNoise, RP * (wq + warp * 0.35) * PS, RP * g0.xz * PS + vec2(0.02, 0.0), RP * g1.xz * PS + vec2(0.0, 0.02)).r;
+    // smaller dips bend the outline into lobes
+    const float LS = PS * 2.2;
+    vec3 lb = textureGrad(sfNoise, (wq + warp * 0.3) * LS + 0.71, g0.xz * LS + vec2(0.02, 0.0), g1.xz * LS + vec2(0.0, 0.02)).rgb;
+    float fineL = textureGrad(sfNoise, wq * PS * 0.8 + 0.23, g0.xz * PS * 0.8 + vec2(0.015, 0.0), g1.xz * PS * 0.8 + vec2(0.0, 0.015)).g;
+    lobes = mix(lb.r, fineL, 0.3);
     hollow = basin;
-    basin += (lb.r - 0.5) * 0.18 + (fineL - 0.5) * 0.1;
+    basin += (lb.r - 0.5) * 0.14 + (fineL - 0.5) * 0.035;
     float gate = smoothstep(0.93, 0.99, up) * sfSat(sfM[8].y);
     flatK = gate;
     float fillK = smoothstep(0.15, 1.0, wet) * sfM[8].y;
-    shore = ((basin - mix(0.98, 0.6, sfSat(fillK))) * 1.6) * gate - (1.0 - gate);   // > 0 inside a puddle
+    shore = ((basin - mix(0.98, 0.68, sfSat(fillK))) * 1.6) * gate - (1.0 - gate);   // > 0 inside a puddle
     if (mb == 0 && mB > 0.0) shore = max(shore, (mB - 0.6) * gate);
     // deep relief holds water in its joints well before puddles form
     float joints = deepK * 0.3 * smoothstep(0.2, 0.8, wet) * smoothstep(0.2, 0.7, zd.g + (basin - 0.5)) * gate;
@@ -354,7 +381,7 @@ void sfEval(vec3 V, float face){
   ${o.flank ? `if (sfFlankK > 0.01) {
     float iso = min(length(sfDx), length(sfDy));
     vec2 fx = vec2(iso, 0.0), fy = vec2(0.0, iso);
-    ${stoch ? 'vec2 cu = sfRa * sfCuv + sfOa, cv = sfRa * sfCuv2 + sfOa, ci = sfRa * sfTin + sfOa;' : 'vec2 cu = sfCuv, cv = sfCuv2, ci = sfTin;'}
+    ${stoch ? 'vec2 cu = sfRa * sfCuv + sfOa, cv = sfRa * sfCuv2 + sfOa, ci = sfRa * sfTin + sfOa;' : o.courses ? 'vec2 dof = sfDeal(sfUv).xy, cu = sfCuv + dof, cv = sfCuv2 + dof, ci = sfTin + dof;' : 'vec2 cu = sfCuv, cv = sfCuv2, ci = sfTin;'}
     float tl = max(sfLod + 2.0, 2.5);
     vec3 c1 = vec3(0.0), n1 = vec3(0.0); float r1f = 0.0;
     if (sfCw < 0.97) {
@@ -371,7 +398,8 @@ void sfEval(vec3 V, float face){
     c1 /= tw; n1.xy /= tw; r1f /= tw;
     // tone from just inside the face above, grain from the sheared lookups
     float foot = 1.0 - smoothstep(sfM[10].x, mix(sfM[10].x, sfM[10].z, 0.45), sfHit);
-    vec3 tone = mix(textureLod(sfA, ${stoch ? 'sfRa * sfUv + sfOa' : 'sfUv'}, tl + 0.5).rgb, textureLod(sfA, ci, tl).rgb, mix(0.85, 0.35, foot));
+    vec3 tone = mix(textureLod(sfA, ${stoch ? 'sfRa * sfUv + sfOa' : o.courses ? 'sfUv + dof' : 'sfUv'}, tl + 0.5).rgb, textureLod(sfA, ci, tl).rgb, mix(0.85, 0.35, foot));
+    ${o.courses ? 'tone *= 1.0 + (sfDeal(sfUv).z - 0.5) * 2.0 * sfM[22].w * (1.0 - foot);' : ''}
     vec2 fine = n1.xy;
     ${stoch ? 'fine = vec2(fine.x, -fine.y) * sfRa; fine.y = -fine.y;' : ''}
     vec3 gw = -(sfX * sfFlank.x + sfY * sfFlank.y);
@@ -610,15 +638,15 @@ void sfEval(vec3 V, float face){
 
   // ---- water
   if (wet > 0.001) {
-    // Ground dries from its high spots down. Below full wetness the raised parts are dry and a broad
-    // soaked halo, with a fairly sharp front, holds on around every hollow.
-    float patchy = (hollow - 0.5) * 0.9 + (lobes - 0.5) * 0.25 + (zd.b - 0.5) * 0.03 - rel * 0.05 + cav * 0.04;
+    // Ground dries from its high spots down. Below full wetness the raised parts lighten gradually and a
+    // soaked halo holds on around every hollow.
+    float patchy = (hollow - 0.5) * 0.7 + (lobes - 0.5) * 0.12 + (zd.b - 0.5) * 0.04 - rel * 0.04 + cav * 0.03;
     float front = (wet - 0.55) * 1.7 + patchy;
-    float dry = smoothstep(-0.12, 0.18, front);
+    float dry = smoothstep(-0.3, 0.3, front);
     float even = sfSat(wet * 1.3 - 0.1 + (zd.g - 0.5) * 0.3 + cav * 0.25);
-    float w = mix(even, max(dry * 0.95, 0.45 * smoothstep(0.2, 0.8, wet)), flatK * (1.0 - deepK * 0.6));
+    float w = mix(even, max(dry * 0.92, 0.6 * smoothstep(0.2, 0.8, wet)), flatK * (1.0 - deepK * 0.6));
     w = max(w, smoothstep(0.85, 1.0, wet));
-    w = max(w, smoothstep(-0.3, -0.1, shore + (lobes - 0.5) * 0.12));
+    w = max(w, smoothstep(-0.28, -0.06, shore + (lobes - 0.5) * 0.08));
     w *= smoothstep(0.0, 0.15, wet);
     w *= mix(0.7, 1.0, smoothstep(-0.2, 0.6, up));
     // soaked pores darken and saturate (Lagarde)
@@ -632,21 +660,21 @@ void sfEval(vec3 V, float face){
     rough = mix(rough, min(rough, soakedR), film * mix(0.55, 1.0, smoothstep(0.0, 0.8, up)));
     sfSpec = mix(1.0, 0.6, film * por);
     // glossy margin of saturated ground around each puddle
-    float margin = smoothstep(-0.12, 0.0, shore + (zd.g - 0.5) * 0.06);
-    rough = mix(rough, min(rough, 0.2), margin * 0.8);
+    float margin = smoothstep(-0.07, 0.0, shore + (zd.g - 0.5) * 0.03);
+    rough = mix(rough, min(rough, 0.24), margin * 0.7);
     sfSpec = mix(sfSpec, 0.8, margin);
     N = normalize(mix(N, sfNg, margin * 0.5 * (1.0 - deepK)));
     if (cover > 0.0 || shore > -0.1) {
       float band = 0.015 + (sfM[10].w - sfM[10].x) * 0.06;
       float inDeep = max(smoothstep(-band, band, sfLevel - H.r), smoothstep(0.93, 1.0, cover)) * smoothstep(0.0, 0.05, cover);
       // on shallow ground the outline follows the basin, nibbled by the grain of the surface
-      float edgeN = shore + (sfM[11].x - H.r) * 0.06 + (zd.b - 0.5) * 0.025;
-      float inFlat = smoothstep(0.0, 0.012 + px * 0.4, edgeN);
+      float edgeN = shore + (sfM[11].x - H.r) * 0.025 + (zd.b - 0.5) * 0.012;
+      float inFlat = smoothstep(0.0, 0.02 + px * 0.4, edgeN);
       float pool = mix(inFlat, inDeep, deepK);
       float rim = smoothstep(-0.25, 0.0, sfLevel - H.r) * smoothstep(0.0, 0.1, cover) * deepK;
       rough = mix(rough, min(rough, 0.14), rim * 0.7);
       float deep = mix(sfSat(shore * 6.0), sfSat((sfLevel - H.r) * 3.0 + cover * 0.5), deepK);
-      col *= mix(1.0, 0.7, pool * (0.4 + 0.6 * deep));
+      col *= mix(1.0, 0.82, pool * (0.3 + 0.7 * deep));
       rough = mix(rough, ${f(K.waterRough)}, pool);
       metal *= 1.0 - pool;
       vec3 wn = vec3(0.0, 1.0, 0.0);
@@ -691,7 +719,7 @@ void sfEval(vec3 V, float face){
   sfAlb = col; sfRough = clamp(rough, 0.03, 1.0); sfMetal = sfSat(metal); sfN = N;
   sfAO = ao * vSfMask.a;
   sfP = P + D * sfTravel;
-  ${o.emit ? `sfEmit = textureGrad(sfE, sfUv${stoch ? '' : ' + vec2(sfM[22].x > 0.5 ? sfBay(sfUv).x : 0.0, 0.0)'}, sfDx, sfDy).rgb * sfM[12].rgb;` : 'sfEmit = A.rgb * sfM[12].rgb;'}
+  ${o.emit ? `sfEmit = textureGrad(sfE, sfUv${stoch ? '' : o.courses ? ' + sfDeal(sfUv).xy' : ' + vec2(sfM[22].x > 0.5 ? sfBay(sfUv).x : 0.0, 0.0)'}, sfDx, sfDy).rgb * sfM[12].rgb;` : 'sfEmit = A.rgb * sfM[12].rgb;'}
 }
 `;
 }

@@ -47,6 +47,12 @@ const need = new Set();
 if (!fs.existsSync(path.join(LIB, 'shared'))) need.add('shared.tar');
 for (const i of want) {
   if (!cat[i]?.ready) continue;
+  // textures unpacked before the surface was rebuilt would not match its catalogue entry
+  const was = path.join(LIB, i, 'info.json');
+  if (fs.existsSync(was) && fs.existsSync(path.join(STORE, cat[i].archive))) {
+    const o = JSON.parse(fs.readFileSync(was, 'utf8'));
+    if (o.bytes !== cat[i].bytes || o.bytes2k !== cat[i].bytes2k) fs.rmSync(path.join(LIB, i), { recursive: true });
+  }
   if (!fs.existsSync(path.join(LIB, i, `${i}_a.webp`))) need.add(cat[i].archive);
   if ((opt['2k'] || hero.includes(i)) && !fs.existsSync(path.join(LIB, i, `${i}_a_2k.webp`))) need.add(cat[i].archive2k);
 }

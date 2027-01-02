@@ -134,6 +134,12 @@ def fetch(want=None, hero=False):
     if not os.path.isdir(os.path.join(LIB, 'shared')):
         need.add('shared.tar')
     for i in want:
+        # textures unpacked before the surface was rebuilt would not match its catalogue entry
+        was = os.path.join(LIB, i, 'info.json')
+        if os.path.exists(was) and os.path.exists(os.path.join(STORE, C[i]['archive'])):
+            o = json.load(open(was))
+            if (o.get('bytes'), o.get('bytes2k')) != (C[i].get('bytes'), C[i].get('bytes2k')):
+                shutil.rmtree(os.path.join(LIB, i))
         if not os.path.exists(os.path.join(LIB, i, f'{i}_a.webp')):
             need.add(C[i]['archive'])
         if hero and not os.path.exists(os.path.join(LIB, i, f'{i}_a_2k.webp')):

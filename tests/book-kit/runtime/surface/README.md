@@ -65,6 +65,7 @@ await surface.settle();
 | No UVs | `triplanar: true` |
 | Moving object | `anchor: 'object'`, so dirt and wear travel with it |
 | Plain normal mapping | `relief: 0` |
+| Keep the exact tile layout | `tiling: 'none'` (relaid masonry deals its bricks afresh by default) |
 | Live changes | `unique: true`, then `material.userData.kit.set('wet', 0.5)` |
 
 Defaults are deliberately restrained. Most scenes look best with `wear` and `dirt` between 0.2 and 0.6.

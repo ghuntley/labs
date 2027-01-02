@@ -15,9 +15,10 @@ Options
   h       height shaping: dict(hp, keep, lo, hi, gamma, soft, mix, level, stones, dome, slope, fit)
           stones = typical stone size as a share of the tile; seats and tones each stone on its own
           crisp / dress = shoulder width for rebuilt brickwork / setts; hull traces tight setts one by one
+          relay = dict(...) lifts sound faces out of the scan and lays them afresh in true courses (relay.py)
   tone, spread, hue   even out and re-scatter the colour of individual stones
   joint   brightness of what lies in the joints of rebuilt masonry
-  tile    'hex' (rotated stochastic), 'shift' (offset stochastic), 'none'
+  tile    'hex' (rotated stochastic), 'shift' (offset stochastic), 'bays', 'courses' (relaid masonry), 'none'
   sub     substrate exposed by wear: (hex, rough, metal)
 """
 
@@ -78,7 +79,14 @@ def S(id, src, size, depth=0.0, tags='', kind=None, **o):
 
 # ------------------------------------------------------------------ masonry
 group('brick', 'brick', 'wall masonry')
-S('brick_red', 'ph:red_brick_03', 1.5, 0.012, 'red victorian georgian city period modern', alb=0.12, sat=1.15, warm=0.06, con=1.1, knee=1.6, even=0.4, tone=0.7, spread=0.1, hue=0.045, joint=0.85, h=dict(stones=0.08, crisp=0.075, grow=0.005, nick=0.04, keep=0.3, fit=0.8, slope=2.2))
+# 225 x 75 mm courses, 12 mm joints raked about 9 mm
+S('brick_red', 'acg:Bricks022', 1.35, 0.014, 'red victorian georgian city period modern', tile='courses', alb=0.11, sat=1.05, warm=0.03, con=1.1, knee=1.7, even=0.55,
+  h=dict(slope=2.5, relay=dict(
+        stones=0.055, rows=18, cols=6, aspect=4.1, bond='running', inset=0.09, trim=0.92, gap=0.012, gapVary=0.08,
+        shoulder=0.006, out=0.5, round=0.5, corner=0.002, cut=0.004, skew=0.0008, rot=0.004, shift=0.0008,
+        wobble=0.0008, chips=1.2, chipSize=0.012, chipTone=1.1, tilt=0.0008, jit=0.0012, scan=0.0006, edge=0.3,
+        edgeW=0.006, bed=0.1, bedVary=0.15, bank=0.08, top=0.86, tone=0.5, spread=0.08, hue=0.03, deal=0.1,
+        fillSrc='ph:white_plaster_rough_01', fillReps=2, fill='#8f867a', fillCon=1.3, bedGrain=0.03, grain=1.1)))
 S('brick_old', 'ph:medieval_red_brick', 2.0, 0.025, 'red old worn medieval period')
 S('brick_dark', 'ph:brick_wall_10', 1.9, 0.02, 'dark brown industrial soot city')
 S('brick_yellow', 'acg:Bricks105', 2.4, 0.018, 'yellow london victorian period')
@@ -172,7 +180,15 @@ S('leather_tufted', 'acg:Leather034C', 0.8, 0.02, 'leather tufted chesterfield',
 
 # ------------------------------------------------------------------ streets
 group('paving', 'stone', 'floor street exterior')
-S('cobble_grey', 'acg:PavingStones070', 1.3, 0.014, 'cobble cobblestone setts grey european period', alb=0.16, sat=0.85, r=(0.5, 0.92), tone=0.3, spread=0.06, joint=0.75, h=dict(level=0.1, stones=0.085, dress=0.11, hull=0.7, shape=0.25, scan=0.8, crown=0.08, keep=0.3, fit=0.5))
+# hand-cut granite setts of about 11 cm in loose courses
+S('cobble_grey', 'acg:PavingStones033', 1.6, 0.015, 'cobble cobblestone setts grey european period', tile='courses', col='#6c6964', keep=0.5, sat=0.8, con=1.15, r=(0.55, 0.92),
+  h=dict(slope=2.5, relay=dict(
+        stones=0.06, rows=15, cols=14, band=3, rowVary=0.08, bond='random', vary=0.15, lean=0.006, gap=0.009,
+        gapVary=0.2, shoulder=0.008, out=0.5, round=0.6, corner=0.004, cut=0.01, skew=0.003, rot=0.025, shift=0.0015,
+        shrink=0.001, wobble=0.0012, own=0.004, chips=0.8, chipSize=0.014, tilt=0.0015, jit=0.0012, crown=0.0012,
+        scan=0.0007, turn=True, sweep=True, clean=0.8, fillSrc='ph:gravel_floor', fillReps=4, fill='#4c453c',
+        fillSat=0.7, bed=0.15, bedVary=0.2, bedGrain=0.05, bank=0.12, top=0.82, tone=0.4, spread=0.1, hue=0.02,
+        polish=0.1, edge=0.3, edgeW=0.008)))
 S('cobble_old', 'ph:cobblestone_floor_07', 2.0, 0.045, 'cobble cobblestone old worn medieval')
 S('cobble_mossy', 'ph:mossy_cobblestone', 2.0, 0.04, 'cobble moss grass')
 S('paving_slabs', 'ph:large_grey_tiles', 3.0, 0.012, 'slabs pavement sidewalk city', alb=0.22)

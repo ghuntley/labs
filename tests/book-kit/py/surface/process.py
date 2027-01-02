@@ -227,7 +227,8 @@ def build(id, n=2048):
         from . import gen
         M = gen.make(name, n)
     else:
-        M = source_maps(e['src'], n)
+        # faces lifted out of a scan are enlarged when relaid, so harvest them from the full-size scan
+        M = source_maps(e['src'], max(n, 2048) if e['h'].get('relay') else n)
     full = lambda v: np.full((n, n), v, np.float32)
     if M.get('n') is None:
         M['n'] = normal_from_height(M['h'], max(e['depth'], 0.005) / e['size'] * n) if M.get('h') is not None else np.dstack([full(0), full(0), full(1)])
@@ -241,7 +242,13 @@ def build(id, n=2048):
 
     c = M['c'] if kind == 'gen' else grade(M['c'], e, m.mean() > 0.5)
     seg = None
-    if e['h'].get('stones') and usable(M.get('h')):
+    relaid = e['h'].get('relay')
+    if relaid:
+        from . import relay
+        B = relay.relay(M, c, n, e['size'], e['depth'], relaid)
+        c, nrm = B['c'], B['n']
+        M = dict(r=B['r'], h=B['h'], ao=None)
+    elif e['h'].get('stones') and usable(M.get('h')):
         from . import masonry as lay
         seg = lay.segment(M['h'], nrm, M.get('r'), M.get('ao'), e['h']['stones'])
 
@@ -260,7 +267,9 @@ def build(id, n=2048):
 
     traced = []
     o = e['h']
-    if o.get('dress') and usable(M.get('h')):
+    if relaid:
+        h = M['h']
+    elif o.get('dress') and usable(M.get('h')):
         from . import masonry as lay
         h = lay.dress(M['h'], nrm, seg, o['stones'], M.get('r'), M.get('ao'), o['dress'], o.get('keep', 0.25), o.get('scan', 0.5), o.get('crown', 0.08),
                       grow=o.get('grow', 0.0), hull=o.get('hull', 0.0), c=M['c'], shape=o.get('shape', 0.0), out_seg=traced)
@@ -283,7 +292,7 @@ def build(id, n=2048):
             c = lay.bleed(c, h, depth_px * 1.2)
             if e.get('joint'):
                 c = lay.joints(c, h, e['joint'])
-        fit = e['h'].get('fit', 0.6 if e['h'].get('level') else 0.0)
+        fit = 0 if relaid else e['h'].get('fit', 0.6 if e['h'].get('level') else 0.0)
         if fit:
             nrm = fit_normal(nrm, h, depth_px, fit)
     ao = M.get('ao')
@@ -323,6 +332,9 @@ def summary(id, M):
              hq=[round(float(v), 3) for v in np.percentile(h, [10, 35, 65, 95])], hMean=round(float(h.mean()), 3))
     if e.get('bays'):
         s['bays'] = e['bays']
+    if e.get('tile') == 'courses':
+        from . import relay
+        s['courses'] = relay.layout(e['h']['relay'])
     if e.get('sub'):
         col, sr, sm = e['sub']
         s['sub'] = [round(float(v), 3) for v in to_lin(hexc(col))] + [sr, sm]
@@ -370,7 +382,7 @@ def write(id, M, folder, n, suffix=''):
     total = 0
     for k, a in P.items():
         size = n
-        if k == 'h' and e['depth'] < 0.015 and n >= 1024 and not (e['h'].get('crisp') or e['h'].get('dress')):
+        if k == 'h' and e['depth'] < 0.015 and n >= 1024 and not (e['h'].get('crisp') or e['h'].get('dress') or e['h'].get('relay')):
             size = n // 2
         if k == 'e':
             size = min(n, 512)

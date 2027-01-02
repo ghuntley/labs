@@ -6,7 +6,7 @@ import { setup, box, cyl, merge, prism, rect, ibeam, light, mirror, look } from 
 
 export const SHOTS = {
   wide:    [[3.6, 1.6, 5.4], [0.0, 1.0, -0.8], 55],
-  corner:  [[-2.1, 1.3, 0.62], [-0.1, 1.12, -0.12], 50],
+  corner:  [[-1.6, 1.3, 0.48], [-0.1, 1.16, -0.1], 50],
   cobbles: [[-2.2, 0.45, 3.8], [-2.9, 0.05, 1.0], 50],
   pillar:  [[2.45, 1.3, 2.25], [1.6, 0.95, 1.3], 45],
   wet:     [[4.4, 0.7, 3.8], [2.8, 0.2, -1.4], 50],
@@ -19,7 +19,7 @@ export default async (engine, P) => {
   const mode = P.get('mode') || 'full';
   const ids = ['brick_red', 'cobble_grey', 'metal_painted', 'concrete_floor', 'scifi_wall', 'concrete_worn', 'metal_steel', 'hull_panel', 'concrete_wall'];
   await S.load(ids);
-  const mod = mode === 'plain' ? { relief: 0, age: 0, macro: 0, tiling: 'none', bevel: 0 } : mode === 'nopom' ? { relief: 0 } : {};
+  const mod = mode === 'plain' ? { relief: 0, wear: 0, dirt: 0, dust: 0, streak: 0, imperfect: 0, macro: 0, tiling: 'none', bevel: 0 } : mode === 'nopom' ? { relief: 0 } : {};
   const root = new THREE.Group(); engine.scene.add(root);
   const extra = P.has('o') ? JSON.parse(P.get('o')) : {};
   const add = (g, id, o = {}, po) => { const m = S.mesh(g, id, { ...o, ...mod, ...extra }, po); root.add(m); return m; };
@@ -34,12 +34,12 @@ export default async (engine, P) => {
   // brick building corner with a low wall running off it under a stone coping
   const brick = { wear: 0.45, dirt: 0.5 };
   const trim = { recolor: [0.3, 0.28, 0.24], wear: 0.6, dirt: 0.5, macro: 0.8 };
-  add(prism(rect(-8, -7, 0, 0), -0.6, 5.4, { u0: 0.37 }), 'brick_red', brick);
+  add(prism(rect(-8, -7, 0, 0), -0.6, 5.4, { u0: 0.06 }), 'brick_red', brick);
   add(prism(rect(-8.05, -7.05, 0.05, 0.05), 3.3, 3.45), 'concrete_wall', trim);
   add(prism(rect(-5.6, 2.4, -5.1, 4.6), -0.6, 1.05, { u0: 1.1 }), 'brick_red', brick);
   add(prism(rect(-5.64, 2.36, -5.06, 4.64), 1.05, 1.12), 'concrete_wall', trim);
   // round brick pier, for curved silhouettes
-  add(cyl(0.4, 2.0, -3.3, -0.6, 1.5, 64, 2.5), 'brick_red', { ...brick, scale: [1.25 / 1.5, 0.9] });
+  add(cyl(0.4, 2.0, -3.3, -0.6, 1.5, 64, 2.7), 'brick_red', brick);   // two repeats round the pier
   add(cyl(0.44, 0.08, -3.3, 1.4, 1.5, 64), 'concrete_wall', trim);
 
   // worn painted steel: an I-beam on a base plate with collars, and a pipe beside it

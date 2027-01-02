@@ -51,12 +51,13 @@ test('catalogue entries are complete and plausible', () => {
     assert.ok(s.depthM >= 0 && s.depthM <= TUNE.maxDepthM, id);
     assert.ok(s.avg.length === 3 && s.avg.every(v => v >= 0 && v <= 1), id);
     assert.ok(s.rough >= 0 && s.rough <= 1 && s.metal >= 0 && s.metal <= 1, id);
-    assert.ok(['none', 'hex', 'shift', 'bays'].includes(s.tile), `${id} tile ${s.tile}`);
+    assert.ok(['none', 'hex', 'shift', 'bays', 'courses'].includes(s.tile), `${id} tile ${s.tile}`);
     if (!s.ready) continue;
     assert.ok(s.hq.every((v, i) => v >= 0 && v <= 1 && (!i || v >= s.hq[i - 1])), id);
     assert.ok(['metal', 'cavity'].includes(s.aux), id);
     if (s.metal < 0.5) { const l = 0.2126 * s.avg[0] + 0.7152 * s.avg[1] + 0.0722 * s.avg[2]; assert.ok(l > 0.02 && l < 0.92, `${id} albedo ${l}`); }
     if (s.tile === 'bays') assert.ok(s.bays[0] >= 2);
+    if (s.tile === 'courses') assert.ok(s.courses.length === 4 && s.courses[0] >= 2);
   }
 });
 
@@ -109,6 +110,8 @@ test('overrides resolve', () => {
   assert.equal(resolveParams(b, { layer: { id: 'soil', by: 'mask' } }).maskB, 3);
   assert.equal(resolveParams(b, { moss: 0.5 }).maskB, 1);
   assert.equal(resolveParams(b, { tiling: false }).tiling, 'none');
+  assert.equal(p.tiling, 'courses'); assert.equal(resolveParams(b, { tiling: true }).tiling, 'courses');
+  assert.equal(p.courses[0] % 2, 0, 'running bond needs an even number of courses');
   assert.equal(resolveParams(b, { triplanar: true }).triplanar, 'world');
   assert.deepEqual(rgb('#ffffff'), [1, 1, 1]); assert.deepEqual(rgb(0.5), [0.5, 0.5, 0.5]);
 });
@@ -129,7 +132,7 @@ test('every shader variant generates with balanced braces and in-range uniforms'
   for (const [name, T] of Object.entries(TIERS)) for (let bits = 0; bits < 256; bits++) {
     const on = i => !!(bits & (1 << i));
     const o = { lite: !T.steps, vcol: on(0), tri: on(1), kit: on(2) };
-    if (!o.lite) Object.assign(o, { local: on(3), pom: on(4), stoch: on(5) && T.stochastic > 0, alpha: on(6) && on(7), emit: on(6), layer: on(7), cut: on(4) && on(3), flank: on(4) && T.level >= 3 });
+    if (!o.lite) Object.assign(o, { local: on(3), pom: on(4), stoch: on(5) && T.stochastic > 0, courses: !on(5) && on(1), alpha: on(6) && on(7), emit: on(6), layer: on(7), cut: on(4) && on(3), flank: on(4) && T.level >= 3 });
     else if (bits > 7) break;
     const f = o.lite ? litePars(o) : fullPars(T, TUNE, o), v = vertexPars(o) + vertexMain(o);
     for (const s of [f, v]) { assert.ok(bal(s, '{', '}') && bal(s, '(', ')'), `${name} ${bits}`); assert.ok(!/undefined|NaN|\$\{/.test(s), `${name} ${bits}`); }
@@ -288,6 +291,7 @@ test('the kit lighting adapter and the fallback backend build', async () => {
   const { S } = await setup({ impl });
   const m = S.material('brick_red', { bake: { map: null } });
   assert.ok(m[STATE].hooks.bake && m[STATE].hooks.pars.includes('sfKitSurface'));
+  assert.ok(m[STATE].hooks.pars.includes('sfDeal'));
   m.userData.kit.setLight(makeSample()); m.userData.kit.set('somethingOfRender', 1); m.userData.kit.set('tiling', 'hex');
   assert.deepEqual(calls.slice(0, 2), ['light', 'somethingOfRender']); assert.ok(m[STATE].hooks.pars.includes('sfHex'));
   S.dispose();
