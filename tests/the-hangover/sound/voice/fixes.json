@@ -1,0 +1,7 @@
+{
+  "cruiser/crane.1": {"voice": "m2"},
+  "cruiser/ask.2": {"voice": "m2"},
+  "cruiser/salute.1": {"voice": "m2"},
+  "jade/back.6": {"note": "playful growl of approval", "emo": "joke"},
+  "tiger/song.5": {"dir": "turning bleak and wistful"}
+}

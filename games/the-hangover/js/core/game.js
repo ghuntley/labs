@@ -249,11 +249,12 @@ export class Game {
   }
   join(a) { a = this.find(a); if (!this.party.includes(a)) this.party.push(a); this.regroup(); return a; }
   leave(a) { a = this.find(a); this.party = this.party.filter(p => p !== a); a.trail(null); return a; }
-  regroup() { let i = 0; for (const p of this.party) if (p !== this.me && !p.fixed && !p.stay && !p.trip) { p.trail(this.me, { side: i % 2 ? -0.9 : 0.9, gap: TUNE.followGapM + (i >> 1) * 0.8 }); i++; } }
+  regroup() { let i = 0; for (const p of this.party) if (p !== this.me && !p.fixed && !p.stay && !p.trip && !p.guest) { p.trail(this.me, { side: i % 2 ? -0.9 : 0.9, gap: TUNE.followGapM + (i >> 1) * 0.8 }); i++; } }
   become(a, cam = { blend: 0.35 }) {
     a = this.find(a); if (!a) return null;
     const old = this.me;
     if (old && old !== a) { old.drive = null; old.speed = 0; }
+    a.guest = null;
     a.stop(); this.me = a; a.drive = (b, dt) => this.steer(b, dt);
     this.control = true; this.regroup(); this.cam.chase(cam);
     if (old && old !== a) this.emit('swap', { actor: a, from: old });
@@ -362,7 +363,7 @@ export class Game {
     if (this.skipping) { this.spy?.({ type: 'skipped', line: l }); return this.now(true); }
     if (this.line) this.hush();
     const a = this.speaker(l, o), full = this.length(l), sec = this.quick ? Math.min(0.1, full) : full;
-    const L = this.line = { ...l, name: l.name ?? nameOf(l.who), t: 0, sec, body: a, phone: !!(o.phone ?? l.phone) };
+    const L = this.line = { ...l, chapter: this.chapter?.id, name: l.name ?? nameOf(l.who), t: 0, sec, body: a, phone: !!(o.phone ?? l.phone) };
     this.ui.sub = { who: L.who, name: L.name, text: l.text, phone: L.phone || !!l.radio };
     if (a) {
       a.line = L; a.was = [a.face, a.faceW];
@@ -526,13 +527,13 @@ export class Game {
   // o: { text, count, onEach }
   async gather(items, o = {}) {
     const left = { ...items }, need = o.count ?? Object.values(items).filter(i => !i.extra).length; let n = 0;
-    const shared = this.shared; // keys friends online have already done
     while (n < need && Object.keys(left).length) {
-      const theirs = k => o.share !== false && n < need && shared?.has(this.shareKey(k)) && !left[k].extra && !left[k].solo;
+      // keys friends online have already done; the pack may connect after this starts
+      const theirs = k => o.share !== false && n < need && (this.shared || this.sharedHas) && (this.shared?.has(this.shareKey(k)) || this.sharedHas?.(this.shareKey(k))) && !left[k].extra && !left[k].solo;
       for (const k of Object.keys(left)) if (theirs(k)) { const it = left[k]; delete left[k]; n++; this.stats.helped++; if (it.clue) this.clue(it.clue); await (it.shared || o.onShared)?.(k, this); }
       if (n >= need || !Object.keys(left).some(k => !left[k].extra)) break;
       const label = o.text ? (need > 1 ? `${o.text} (${n}/${need})` : o.text) : undefined;
-      const k = await this.pick(left, { ...o, text: label, keep: true, interrupt: shared ? () => Object.keys(left).some(theirs) : null });
+      const k = await this.pick(left, { ...o, text: label, keep: true, interrupt: () => !!(this.shared || this.sharedHas) && Object.keys(left).some(theirs) });
       if (k === null) continue;
       const it = left[k]; delete left[k];
       if (it.extra) this.points(TUNE.pointsExtra, 'extra'); else { n++; this.emit('shared', { key: this.shareKey(k) }); }
@@ -667,7 +668,7 @@ export class Game {
     for (const j of [...this.jobs]) {
       if (gen !== this.gen) break;
       if (!this.jobs.includes(j)) continue;
-      j.t += j.real && !this.skipping ? rdt : dt;
+      j.t += j.kind === 'line' && !this.skipping ? rdt / (this.opts.rate || 1) : j.real && !this.skipping ? rdt : dt;
       if (spoke && j.kind === 'until') continue;
       let r; try { r = j.fn(j.real && !this.skipping ? rdt : dt, j); } catch (e) { return this.crash(e); }
       if (r) { if (j.kind === 'line') spoke = true; this.close(j, r === true ? true : r.value); }

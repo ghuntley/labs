@@ -240,7 +240,7 @@ export class Thing extends Placed {
     this.sync(); a.stand([...this.g.world.free(this.at(side * (this.size[0] / 2 + 0.5), 0, f)), this.heading]); return a;
   }
   // Drive along points at a steady pace. Scripted; the play module handles player driving.
-  roll(points, o = {}) {
+  driveAlong(points, o = {}) {
     const pts = [[...this.pos], ...[].concat(Array.isArray(points[0]) || typeof points[0] === 'string' ? points : [points]).map(p => [...this.g.where(p).pos])];
     const seg = []; let total = 0;
     for (let i = 1; i < pts.length; i++) { const l = flat(pts[i - 1], pts[i]); seg.push(l); total += l; }
