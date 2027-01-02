@@ -73,6 +73,17 @@ export const SHOTS = [
   { id: 'm-sky-rocks', tags: ['marks'], ...sky, until: 'g.task.rocks?.some(r => r.foe && !(r.wait > 0) && r.t < 5.6)', at: 0.1, input: () => ({}) },
   { id: 'm-rock-close', tags: ['marks'], ...duel, until: 'g.task.rocks?.some(r => r.foe && r.wait > 0)', at: 0.4, input: () => ({}),
     cam: (g, A, C) => { const r = g.task.rocks.find(r => r.foe), p = r.p.slice(); return { pos: add(mid(p, C.p, 0.25), [0.6, 0.8, 0]), at: add(p, [0, 0.3, 0]), fov: 45, ap: 0 }; } },
+  { id: 'm-rock-kinds', tags: ['marks'], ...duel, pre: 0.5, input: () => ({}), at: 0.6, stage: C => {
+    calm(C); const t = C.g.task;
+    for (let i = 0; i < 6; i++) t.rocks.push({ p: C.at(6, 1.2 + (i > 2 ? 1.8 : 0), ((i % 3) - 1) * 2.2), v: [0, 0, 0], foe: i !== 4, held: i === 4, wait: 99, t: 6, size: 0.6, dmg: 0, id: i + 1 });
+    C.look(C.at(0.5, 2.4), C.at(6, 2.3), 55);
+  } },
+  { id: 'm-rock-fly', tags: ['marks'], ...duel, pre: 0.5, input: () => ({}), at: 0.35, strip: [0.2, 0.35, 0.5], stage: C => {
+    calm(C); const t = C.g.task;
+    t.rocks.push({ p: C.at(10, 1.6, 1.5), v: C.fwd.map(v => -v * 12), foe: true, wait: 0, t: 6, size: 0.6, dmg: 0, id: 3 });
+    C.look(C.at(6, 2.2, 6), C.at(6.5, 1.5, 1.5), 50);
+  } },
+  { id: 'm-mote', tags: ['marks'], ...street, origin: [0, 0, 8, Math.PI], idle: true, hold: true, at: 1, stage: C => { C.g.task.motes = [{ p: C.at(4, 1.2) }]; C.look(C.at(0, 1.7), C.at(4, 1.2), 50); } },
   { id: 'm-ring-warn', tags: ['marks'], ...duel, pre: 1, stage: ring, at: 0.6, input: () => ({}) },
   { id: 'm-ring', tags: ['marks'], ...duel, pre: 1, stage: ring, at: 1.45, input: () => ({}), strip: [1.2, 1.45, 1.7] },
   { id: 'm-sky-ring', tags: ['marks'], ...sky, pre: 1, stage: ring, at: 1.5, input: () => ({}) },
