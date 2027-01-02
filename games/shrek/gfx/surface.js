@@ -189,6 +189,9 @@ if (sNear > .01 && sHasUv && gPom.x > 0.) {
 }
 #endif
 
+#ifdef GFX_TIER_TAA
+{ float gb = exp2(GFX_LODBIAS); sGx *= gb; sGy *= gb; }
+#endif
 vec3 sAlb; vec2 sNm = vec2(0.); float sRough = roughness;
 #ifdef S_LIB
 {

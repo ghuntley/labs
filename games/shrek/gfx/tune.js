@@ -1,6 +1,6 @@
 // Feel and budget tuning for the renderer. Switches in `on` turn single features off for comparison.
 export const TUNE = {
-  on: { pom: true, silhouette: true, ao: true, contact: true, bounce: true, gi: true, shafts: true, volumetrics: true, bloom: true, dof: true, autoExposure: true, rim: true, finish: true, dapple: true, dynamicRes: true, reflections: true, refraction: true, flicker: true, dappleClouds: true, shotLight: true, shotShadow: true },
+  on: { pom: true, silhouette: true, ao: true, contact: true, bounce: true, gi: true, shafts: true, volumetrics: true, bloom: true, dof: true, autoExposure: true, rim: true, finish: true, dapple: true, dynamicRes: true, reflections: true, refraction: true, flicker: true, dappleClouds: true, shotLight: true, shotShadow: true, taa: true, reactive: true, motionBlur: true },
 
   // exposure
   exposureAdaptUpPerSec: 2.2, exposureAdaptDownPerSec: 1.4, exposureKey: 0.16,
@@ -17,6 +17,12 @@ export const TUNE = {
   frameBudgetMs: 24, dynMinScale: 0.6, dynStepDown: 0.08, dynStepUp: 0.04, dynHoldSec: 2.5,
   cloudDriftRadPerSec: 0.0012,
   glowMax: 1.6, volMax: 0.5,
+  // temporal antialiasing
+  taaFrames: 12, taaFramesMoving: 5, taaClip: 1.25, taaReactive: 1, taaSharpen: 0.45, taaSharpenMoving: 0.3, taaLodBias: -0.25,
+  taaSettleFrames: 6, taaJumpM: 6, taaJumpCos: 0.8, taaMinScale: 0.5,
+  velocityDraws: 300, velocityInstances: 4096, velocityJumpM: 4,
+  // motion blur: exposure time, longest streak in pixels at 1080p, share kept for camera motion in play
+  motionBlurSec: 1 / 160, motionBlurMaxPx: 22, motionBlurPlayCam: 0.4,
   // character light
   charFill: 0.8, charRim: 0.9, charFillTie: 0.6, charFillMax: 0.45, rigKnee: 0.75,
   // shot light

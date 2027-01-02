@@ -47,7 +47,7 @@ const waveGeo = () => (geos.w ||= build(o => { grid(o, 0, 0, 96, 10); grid(o, 1,
 
 function mesh(geo, uni, vertexShader, fragmentShader) {
   const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ ...blend, uniforms: uni, vertexShader: HEAD + vertexShader, fragmentShader: HEAD + fragmentShader }));
-  m.frustumCulled = false; m.renderOrder = 9; m.userData.noGi = true; return m;
+  m.frustumCulled = false; m.renderOrder = 9; m.userData.noGi = true; m.userData.reactive = true; return m;
 }
 const colours = pal => ({ uA: { value: new THREE.Vector3(...pal.mid) }, uB: { value: new THREE.Vector3(...pal.hot) }, uC: { value: new THREE.Vector3(...(pal.alt ? rgb(pal.alt).map(x => x * 1.6) : pal.hot)) } });
 

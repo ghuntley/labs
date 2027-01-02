@@ -35,7 +35,7 @@ for (const s of shots) {
       if (s.cam) T.camera(s.cam.slice(0, 3), s.cam.slice(3, 6), s.cam[6] || 50, { blur: s.blur ?? 0 });
       ${s.setup ? `await (${s.setup})(g, V, T);` : ''}
       if (s.wait) await T.skip(s.wait, s.warm ?? s.wait);
-      await T.settle(); V.cuts = -1; await T.step(1 / 60, s.frames || 1);
+      await T.settle(); V.cuts = -1; await T.step(1 / 60, s.frames || 1); if (!s.live) await T.converge?.();
       return { ...T.state(), url: V.R.canvas.toDataURL('image/jpeg', .92), info: ${A.info ? `(${A.info})` : 'null'} };
     })()`);
     cur = key;

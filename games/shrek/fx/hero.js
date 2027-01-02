@@ -54,7 +54,7 @@ function jetMesh(R, P) {
         gl_FragColor = vec4(c * al * (1. - f.a), al * .35);${TAIL}
       }`,
   });
-  const mesh = new THREE.Mesh(tube(), m); mesh.frustumCulled = false; mesh.renderOrder = 9; mesh.userData.noGi = true; mesh.visible = false;
+  const mesh = new THREE.Mesh(tube(), m); mesh.frustumCulled = false; mesh.renderOrder = 9; mesh.userData.noGi = true; mesh.userData.reactive = true; mesh.visible = false;
   return mesh;
 }
 

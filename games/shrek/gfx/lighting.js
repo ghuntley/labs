@@ -18,7 +18,7 @@ float gShadowTap(sampler2D m, vec2 size, vec2 uv, float z){
 float gShadow(sampler2D m, vec2 size, float bias, float radius, vec3 c){
   c.z += bias;
   #if GFX_Q >= 2
-  float ang = 6.2831 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+  float ang = 6.2831 * gDither(gl_FragCoord.xy);
   mat2 rot = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
   vec2 t = radius / size; float s = 0.;
   #if GFX_Q >= 3
@@ -380,6 +380,21 @@ export function installLighting() {
   C.lights_fragment_maps += `\n#ifdef GFX\n${INDIRECT}\n#endif\n`;
   C.lights_fragment_end += `\n#ifdef GFX\n${AFTER}\n#endif\n`;
 
+  // Cut-outs spread their edge over frames under temporal antialiasing.
+  C.alphatest_fragment = `#if defined(GFX_DITHER) && defined(USE_ALPHATEST) && !defined(ALPHA_TO_COVERAGE)
+if (!gSoftCut(diffuseColor.a, alphaTest, GFX_DITHER, gl_FragCoord.xy)) discard;
+#else
+${C.alphatest_fragment}
+#endif`;
+  C.alphahash_fragment = `#if defined(USE_ALPHAHASH) && defined(GFX)
+if (GFX_TAA) { if (diffuseColor.a < fract(getAlphaHashThreshold(vPosition) + gTaa.y)) discard; }
+else
+#endif
+${C.alphahash_fragment}`;
+  // Textures are read a little finer; the resolve makes up for the shimmer.
+  for (const c of ['map_fragment', 'normal_fragment_maps', 'roughnessmap_fragment', 'metalnessmap_fragment', 'emissivemap_fragment'])
+    C[c] = `#ifdef GFX_TIER_TAA\n${C[c].replace(/texture2D\( (\w+), (\w+) \)/g, 'texture( $1, $2, GFX_LODBIAS )')}\n#else\n${C[c]}\n#endif`;
+
   C.fog_pars_vertex += '\n#ifdef GFX\nvarying vec3 gFogW;\n#endif\n';
   C.fog_vertex += '\n#ifdef GFX\ngFogW = transpose(mat3(viewMatrix)) * (mvPosition.xyz - viewMatrix[3].xyz);\n#endif\n';
   C.fog_pars_fragment += `\n#ifdef GFX\nvarying vec3 gFogW;\n#ifndef GFX_COMMON\n#define GFX_COMMON\n${NOISE_GLSL}${UNIFORMS_GLSL}${FOG_GLSL}\n#endif\n#endif\n`;
@@ -401,7 +416,22 @@ export const COMMON_GLSL = `#ifndef GFX_COMMON\n#define GFX_COMMON\n${NOISE_GLSL
 // Per-material state lives off userData so cloning and JSON stay clean.
 export const STATE = new WeakMap();
 const HOOKS = new WeakMap();
-export const cfg = { level: 3, version: 0 };
+export const cfg = { level: 3, version: 0, taa: false };
+
+// Fixed dither and hard hair cut-outs written before temporal antialiasing existed now vary per frame.
+const IGN = /fract\(\s*52\.9829189\s*\*\s*fract\(\s*dot\(\s*gl_FragCoord\.xy\s*,\s*vec2\(\s*0?\.06711056\s*,\s*0?\.00583715\s*\)\s*\)\s*\)\s*\)/g;
+export function bridgeTemporal(fs) {
+  if (fs.includes('52.9829189')) fs = fs.replace(IGN, 'gDither(gl_FragCoord.xy)');
+  if (fs.includes('if (cAlpha < 0.4) discard;')) fs = fs.replace('if (cAlpha < 0.4) discard;', 'if (!gSoftCut(cAlpha, .4, .45, gl_FragCoord.xy)) discard;');
+  if (fs.includes('texture2D(uAtlas')) fs = fs.replace(/texture2D\((uAtlasN?), vUv1\)/g, 'texture($1, vUv1, GFX_LODBIAS)');
+  return fs;
+}
+// Width of the soft edge of an alpha-tested material, or 0 for a hard cut.
+export function ditherOf(m, char) {
+  const d = m.userData?.dither ?? m.userData?.coverage;
+  if (!(m.alphaTest > 0) || m.transparent || d === false || d === 0) return 0;
+  return typeof d === 'number' ? d : char ? .5 : .35;
+}
 
 export function stateOf(m) { let s = STATE.get(m); if (!s) STATE.set(m, s = { defs: {}, uniforms: {}, patch: null, key: '' }); return s; }
 
@@ -431,6 +461,7 @@ export function hook(m) {
     if (m.blending === THREE.AdditiveBlending) defs += '#define GFX_ADDITIVE\n';
     for (const k in s.defs) if (s.defs[k]) defs += `#define ${k} ${s.defs[k] === true ? '' : s.defs[k]}\n`;
     if (std) {
+      if (cfg.taa) { defs += '#define GFX_TIER_TAA\n'; const w = ditherOf(m, s.defs.GFX_CHAR || m.userData?.cast); if (w > 0) defs += `#define GFX_DITHER ${w.toFixed(3)}\n`; if (own) sh.fragmentShader = bridgeTemporal(sh.fragmentShader); }
       sh.fragmentShader = defs + sh.fragmentShader
         .replace('#include <common>', '#include <common>\n' + COMMON_GLSL)
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\ngWP = cameraPosition + transpose(mat3(viewMatrix)) * (-vViewPosition);');
@@ -441,7 +472,7 @@ export function hook(m) {
     s.patch?.(sh, r);
   };
   m.onBeforeCompile = s.fn; HOOKS.set(s.fn, s);
-  m.customProgramCacheKey = s.cacheKey = () => `g${cfg.level}|${ownKey}|${s.key}|${Object.keys(s.defs).filter(k => s.defs[k]).join()}|${m.blending === THREE.AdditiveBlending ? 1 : 0}`;
+  m.customProgramCacheKey = s.cacheKey = () => `g${cfg.level}|${cfg.taa ? 't' + ditherOf(m, s.defs.GFX_CHAR || m.userData?.cast) : ''}${ownKey}|${s.key}|${Object.keys(s.defs).filter(k => s.defs[k]).join()}|${m.blending === THREE.AdditiveBlending ? 1 : 0}`;
   m.needsUpdate = true;
   return s;
 }

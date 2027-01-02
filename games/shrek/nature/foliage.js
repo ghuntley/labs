@@ -95,7 +95,8 @@ export function createFoliage(R) {
     const m = new THREE.MeshStandardMaterial({ map: solid ? null : atlas, vertexColors: true, roughness: solid ? .55 : .8, metalness: 0, side: solid ? THREE.FrontSide : THREE.DoubleSide, alphaTest: solid ? 0 : .42 });
     if (o.tint && !mode) m.color.set(o.tint);
     m.shadowSide = THREE.DoubleSide; m.userData.albedo = 0x4a6a26;
-    if (!solid && lvl >= 3) m.alphaToCoverage = true;
+    if (!solid && lvl >= 3 && !R.q.taa) m.alphaToCoverage = true;
+    m.userData.dither = .4;
     const fK = { value: new THREE.Vector4(...k) };
     const see = TUNE.on.seeThrough && lvl >= 1 && !solid, wind = windOn() && !solid;
     const pre = mode && !solid ? 'varying float vTree;\n' : '';
@@ -104,7 +105,7 @@ export function createFoliage(R) {
       if (pre) sh.vertexShader = sh.vertexShader.replace('vWind = aWind;', 'vWind = aWind; vTree = step(1., fK.x);');
       let f = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vWind; varying vec3 vFW; uniform sampler2D fN; uniform vec4 fSee; uniform vec3 fTint;' + (pre ? 'varying float vTree;' : `const float vTree = ${kind === 'tree' ? '1.' : '0.'};`));
       if (!solid) f = f.replace('#include <map_fragment>', `
-        vec4 sampledDiffuseColor = texture2D(map, vMapUv);
+        vec4 sampledDiffuseColor = texture(map, vMapUv, GFX_LODBIAS);
         // keep coverage in the distance as mips average alpha away
         vec2 tdx = dFdx(vMapUv * vec2(4096., 2560.)), tdy = dFdy(vMapUv * vec2(4096., 2560.));
         float lod = max(0., .5 * log2(max(dot(tdx, tdx), dot(tdy, tdy))));
@@ -116,14 +117,14 @@ export function createFoliage(R) {
           float fade = smoothstep(mix(.25, .6, vTree), mix(.7, 1.8, vTree), cd);
           if (fSee.w > 0.) { vec3 pa = fSee.xyz - cameraPosition; float L = length(pa); pa /= L; float t = dot(vFW - cameraPosition, pa);
             if (t > 0. && t < L - .6) { float r = length(vFW - cameraPosition - pa * t); fade *= mix(.15, 1., smoothstep(fSee.w * .5, fSee.w * 1.3, r)); } }
-          if (fade < 1.) { if (fade <= gIgn(gl_FragCoord.xy)) discard; }
+          if (fade < 1.) { if (fade <= gDither(gl_FragCoord.xy)) discard; }
         }` : ''}
         #include <alphatest_fragment>
         diffuseColor.rgb *= fTint;`);
       f = f.replace('#include <normal_fragment_maps>', `
         normal = normalize(vNormal);
         float fTr = .5;
-        ${!solid && lvl >= 2 ? `{ vec3 fn = texture2D(fN, vMapUv).xyz; fTr = fn.z; vec3 nn = vec3(fn.xy * 2. - 1., 0.); normal = normalize(normal + (viewMatrix * vec4(nn.x, -nn.y, nn.x * .5, 0.)).xyz * .45); }` : ''}
+        ${!solid && lvl >= 2 ? `{ vec3 fn = texture(fN, vMapUv, GFX_LODBIAS).xyz; fTr = fn.z; vec3 nn = vec3(fn.xy * 2. - 1., 0.); normal = normalize(normal + (viewMatrix * vec4(nn.x, -nn.y, nn.x * .5, 0.)).xyz * .45); }` : ''}
         gSss = ${solid ? '.25' : '(.3 + fTr * .6)'}; gSssCol = vec3(1.05, 1.15, .5); gTrans = ${solid ? '.1' : 'mix(.35, .45, vTree)'}; gWrap = ${solid ? '.3' : '.35'}; gOcc = mix(.3, 1., vWind.w); gSelf = mix(.4, 1., vWind.w);`);
       sh.fragmentShader = f;
     }, { fK, fN: { value: atlasN }, fSee: F.fSee, fWindK: F.fWindK, fBend: F.fBend, fTint: F.fTint }, { F_WIND: wind, ...modeDef(mode) });
