@@ -14,7 +14,7 @@ import direct as D, record as Rec
 from say import parts, seconds
 
 GAME = os.path.normpath(os.path.join(D.HERE, '../../../games/trainspotting'))
-OUT = f'{GAME}/assets/voice'
+OUT = os.environ.get('VOICE_OUT', f'{GAME}/assets/voice')
 SR, HOP = 24000, 240
 BUDGET = 25e6
 

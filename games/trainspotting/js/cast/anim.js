@@ -1,11 +1,15 @@
 // Skinned characters: clip blending, head tracking, reach and cloth sway.
 import * as THREE from '../gfx/three.js';
-import { pack, bytes } from '../gfx/assets.js';
+import { pack, bytes, forget } from '../gfx/assets.js';
 import { T as TUNE } from '../core/tuning.js';
 import { ALIAS2, MORE_POSES, GRIP } from './moves.js';
 import { Grip } from './grip.js';
 import { dress, afterPose, undress, setFar, showFace } from './skin.js';
 import { Face } from './face.js';
+import { bindRig } from './move/ik.js';
+import { addPack, dropPack, hasPack, packNames } from './move/track.js';
+import { TRACKED } from './move/tracked.js';
+import * as contact from './move/contact.js';
 
 let RIG = null, ANIM = null;
 const B = {};
@@ -15,7 +19,7 @@ export async function loadRig() {
   if (ANIM) return;
   const [rig, an] = await Promise.all([bytes('cast/rig.json').then(b => JSON.parse(new TextDecoder().decode(b))), pack('anims.bin')]);
   RIG = rig; NB = rig.bones.length; NT = an.tracks.length;
-  rig.bones.forEach((b, i) => { B[b] = i; });
+  rig.bones.forEach((b, i) => { B[b] = i; }); bindRig(rig);
   const rot = new Float32Array(an.v.rot.length); for (let i = 0; i < rot.length; i++) rot[i] = an.v.rot[i] / 32767;
   const root = new Float32Array(an.v.root.length); for (let i = 0; i < root.length; i++) root[i] = an.v.root[i] / 8000;
   ANIM = { clips: an.clips, rot, root };
@@ -24,7 +28,11 @@ export async function loadRig() {
 }
 let LEG0 = 0, tmp = null;
 // Fetches whatever this chapter's performances need (lip tracks and the like) before it plays.
-export async function loadChapter(id) {}
+export async function loadChapter(id) {
+  if (!TRACKED.includes(id) || hasPack(id)) return;
+  try { addPack(id, await pack(`move/${id}.bin`)); } catch (e) { console.warn(e); return; }
+  for (const k of packNames()) if (packNames().length > 3 && k !== id) { dropPack(k); forget(`move/${k}.bin`); }
+}
 
 // Clip flags from tests/trainspotting/art/moves.py: floor, still, gaze, seat, up.
 const find = (sex, name) => { const C = ANIM.clips; return C[name] || C[`${sex}_${name}`] || C[`m_${name}`] || C[`f_${name}`]; };
@@ -227,7 +235,16 @@ export class Actor {
     }
     (this.seen ||= new THREE.Vector3()).copy(rp);
     let clip = this.cur;
-    if (this.loco) {
+    // people on stage perform; figures baked for crowds only play their clips
+    const live = !!this.person;
+    const acts = live ? this.talking || !this.extra || this.person.reactN > 0 || !this.far && (this.farAt ?? 0) < 8 : this.talking;
+    if (acts) this.perform(dt); else if (this.headAdd) this.headAdd[0] = this.headAdd[1] = this.headAdd[2] = 0;
+    const forced = live ? contact.prepare(this, dt) : null, fc = forced && !this.def?.full ? clipFor(this.sex, forced) : null;
+    if (fc !== (this.forced || null)) { this.snapshot(this.touching?.fresh ? 0 : 0.4); this.forced = fc; }
+    if (fc) {
+      this.forcedT = (this.forcedT || 0) + dt * (fc.speed ? Math.max(0.15, Math.min(1.6, this.speed / (fc.speed * this.hip))) : 1);
+      sample(fc, this.forcedT, P, R, 1); clip = fc; this.t += dt;
+    } else if (this.loco) {
       const sp = this.speed, s = this.sex, gait = this.gait;
       const idle = clipFor(s, this.idleClip || (gait === 'carry' ? 'carry' : this.own || 'idle'));
       const walk = gaitFor(s, gait === 'prance' ? 'jog' : gait === 'walk' && this.ownGait ? this.ownGait : gait);
@@ -309,6 +326,7 @@ export class Actor {
     const h = this.bones[0];
     h.position.set(R[0] * this.hip, R[1] * this.hip, R[2] * this.hip);
 
+    if (live) contact.trunk(this, dt);
     const down = !!clip?.floor;
     if (this.stoop && !down) { qa.setFromEuler(e3.set(this.stoop, 0, 0)); this.bones[B.chest].quaternion.multiply(qa); qa.setFromEuler(e3.set(-this.stoop * 0.7, 0, 0)); this.bones[B.neck].quaternion.multiply(qa); }
     if (this.lean) { qa.setFromEuler(e3.set(Math.abs(this.lean) * 0.2 + (this.pitchLean || 0), 0, -this.lean)); this.bones[B.spine].quaternion.premultiply(qa); }
@@ -317,9 +335,9 @@ export class Actor {
     // head tracking
     let yaw = 0, pitch = 0, on = 0;
     this.gazeTo[0] = this.gazeTo[1] = 0;
-    const gaze = down || clip?.still ? 0 : clip?.gaze ?? 1;
+    const gaze = (down || clip?.still ? 0 : clip?.gaze ?? 1) * (live && this.touching.plan ? this.touching.plan.look : 1);
     if (this.look && gaze > 0) {
-      v3.copy(this.look); this.root.worldToLocal(v3); v3.y -= this.hip + 0.7 * (this.hip / 0.9) - (1 - R[1]) * this.hip;
+      v3.copy(this.look); if (this.touching?.moved) this.body.worldToLocal(v3); else this.root.worldToLocal(v3); v3.y -= this.hip + 0.7 * (this.hip / 0.9) - (1 - R[1]) * this.hip;
       yaw = Math.atan2(v3.x, v3.z); pitch = -Math.atan2(v3.y, Math.hypot(v3.x, v3.z));
       if (Math.abs(yaw) < 2.1) {
         on = gaze; const y0 = yaw, p0 = pitch; yaw = Math.max(-1.2, Math.min(1.2, yaw)); pitch = Math.max(-0.5, Math.min(0.5, pitch));
@@ -338,20 +356,24 @@ export class Actor {
       qa.copy(this.bones[B.neck].quaternion).invert().multiply(qg);
       this.bones[B.head].quaternion.slerp(qa, this.lookW * 0.85);
     }
-    // the head beats time with stressed syllables
-    const beat = this.talking ? (this.lips ? this.lips.stress : Math.max(0, Math.sin(this.time * 4.3) * Math.sin(this.time * 1.7))) : 0;
-    this.stress = damp(this.stress, beat, 9, dt); this.nod = damp(this.nod, this.stress, 7, dt);
-    if (this.talk > 0.01 || this.nod > 0.01) {
-      const t = this.time, A = TUNE.nodRad;
-      qa.setFromEuler(e3.set((this.nod - 0.25 * this.talk) * A + Math.sin(t * 1.9) * 0.015 * this.talk, Math.sin(t * 1.3) * 0.05 * this.talk + Math.sin(t * 3.1) * A * 0.5 * this.nod, Math.sin(t * 0.9 + 1) * 0.035 * this.talk));
-      this.bones[B.head].quaternion.multiply(qa);
+    // the head beats time with stressed syllables and carries the mood
+    const H = this.headAdd;
+    if (H && (live || this.talking) && !this.eyesShut) {
+      const k = (down || this.def?.lie ? 0.35 : clip?.still ? 0.4 : 1) * (0.5 + 0.5 * (this.stage?.opts?.motion ?? 1));
+      qa.setFromEuler(e3.set(H[0] * k * 0.35, H[1] * k * 0.35, H[2] * k * 0.35, 'YXZ')); this.bones[B.neck].quaternion.multiply(qa);
+      qa.setFromEuler(e3.set(H[0] * k * 0.65, H[1] * k * 0.65, H[2] * k * 0.65, 'YXZ')); this.bones[B.head].quaternion.multiply(qa);
     }
+    if (live) contact.limbs(this, dt);
 
     if (this.grip) this.grip.place(this, dt);
     if (this.hasCloth) this.cloth(dt);
     if (this.tether) this.drag(dt, clip);
     if (this.far) { this.farMesh.castShadow = this.meshes[0].castShadow; afterPose(this, dt); return; }
-    this.faceUpdate(dt);
+    if (!acts) {
+      // bystanders further off move their faces less often
+      this.faceAcc = (this.faceAcc || 0) + dt;
+      if (this.faceAcc >= (live ? 0.1 : 0)) { this.perform(this.faceAcc); this.faceUpdate(this.faceAcc); this.faceAcc = 0; }
+    } else this.faceUpdate(dt);
     afterPose(this, dt);
   }
 
