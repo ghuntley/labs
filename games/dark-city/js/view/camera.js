@@ -165,9 +165,9 @@ export class Rig {
       if (v) { const u = Math.min(0.12, (this.covT = key === this.key ? this.covT + dt : 0) * 0.012); v = { ...v, pos: V(v.pos, v.at, u) }; }
     }
     // A shot outlasts its beat: through the fade that ends a scene, and through a pause before the next shot.
-    if (v) { this.last = { v, key, mode, n: c.n }; this.held = 0; }
+    if (v) { this.last = { v, key, mode, n: c.freed }; this.held = 0; }
     else if (this.last && this.key === this.last.key) {
-      const T = g.task, wait = T && (!T.free || g.locked) && !T.moves && c.n === this.last.n && (g.choice || (this.held += dt) < F.camHoldSec);
+      const T = g.task, wait = T && (!T.free || g.locked) && !T.moves && c.freed === this.last.n && (g.choice || (this.held += dt) < F.camHoldSec);
       if (g.leaving || wait) ({ v, key, mode } = this.last);
     }
     if (!v) this.last = null;
