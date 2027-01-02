@@ -12,6 +12,8 @@ export const M = {
   stareSec: 5, stareDriftPerSec: 1.1, starePushPerSec: 3.2, stareZone: 0.38, stareGraceSec: 6,
   // holding Begbie back
   holdSec: 6, holdGainPerSec: 0.32, holdSlipPerSec: 0.16, holdSurgeEverySec: 1.8, holdSurgeSec: 0.7, holdSurgeMul: 2.6, holdWarnSec: 0.5, holdRangeM: 1.2,
+  // making yourself heard over the music
+  heardN: 3, heardFillPerSec: 0.75, heardZone: 0.24, heardMisses: 4, heardCoolSec: 0.6,
   // brawling in the background
   scuffleEverySec: 0.9,
 };
@@ -80,6 +82,42 @@ export class Restrain extends Play {
     else if (this.v <= 0) this.lose(this.o.why || 'He got loose');
   }
   auto() { return { held: true }; }
+}
+
+// Make yourself heard over loud music: hold to draw breath, let go inside the band. The band shifts with the music.
+export class Heard extends Play {
+  static id = 'heard';
+  start() {
+    const g = this.g, o = this.o, me = this.mine();
+    this.controls = { move: false, act: o.verb || 'Shout' }; this.help = o.hint || 'Hold to draw breath. Let go in the band: loud enough, not too loud.';
+    this.n = o.n || M.heardN; this.got = 0; this.miss = 0; this.v = 0; this.cool = 0; this.q = 0; this.charging = false;
+    this.own({ remove: () => { me.form = null; } });
+    if (o.cam) g.cam(o.cam); else g.frame(me, 'mid');
+    this.roll(); g.count(0, this.n, 'heard');
+  }
+  roll() { this.mid = this.r(0.5, 0.75); this.v = 0; this.charging = false; }
+  get zone() { const w = this.easier(M.heardZone) / 2, c = this.mid + Math.sin(this.t * 1.6) * 0.06; return [c - w, c + w]; }
+  tick(dt, inp) {
+    const g = this.g, me = this.me, [lo, hi] = this.zone;
+    if (this.cool > 0) { this.cool -= dt; if (this.cool <= 0) me.form = null; }
+    else if (inp.held) { this.charging = true; this.v = Math.min(1, this.v + dt * this.harder(M.heardFillPerSec, 0.6)); }
+    if (this.charging && (!inp.held || this.v >= 1)) {
+      this.charging = false; this.cool = M.heardCoolSec; me.form = 'shout';
+      if (this.v >= lo && this.v <= hi) {
+        this.got++; this.q += 1 - Math.abs(this.v - (lo + hi) / 2) / (hi - lo); g.sfx('good', 0.8, 1 + this.got * 0.08); g.count(this.got, this.n, 'heard'); g.toast('Heard!', 'good');
+        this.o.onHeard?.(this.got, this);
+        if (this.got >= this.n) this.finish(clamp(this.q / this.n - this.miss * 0.1, 0.4, 1), {}, 0.5);
+      } else {
+        this.miss++; g.sfx('bad', 0.7); const loud = this.v > hi; if (loud) g.shake(0.25);
+        g.toast(loud ? 'Too loud. Half the room turned round.' : 'Too quiet. Nobody caught a word.', 'bad'); this.o.onFluff?.(loud, this);
+        if (this.miss > M.heardMisses + Math.round(this.ease * 6)) this.lose(this.o.why || 'Nobody heard a word');
+      }
+      this.roll();
+    }
+    this.prompt = this.charging || this.cool > 0 ? '' : 'Hold';
+    g.show({ k: 'power', v: this.v, lo, hi, label: 'Volume' });
+  }
+  auto() { const [lo, hi] = this.zone; return { held: this.cool <= 0 && this.v < (lo + hi) / 2 }; }
 }
 
 // Pairs of extras throwing punches at each other in the background.
