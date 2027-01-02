@@ -17,7 +17,7 @@ test('hero models have sound triangles, LODs and textures', async () => {
     let tris = [0, 0, 0];
     for (const p of m.parts) {
       for (let i = 0; i < 3; i++) tris[i] += p.lods[Math.min(i, p.lods.length - 1)][1] / 3;
-      if (p.kind === 'cards' || p.kind === 'soft' || p.double) continue;
+      if (p.kind === 'cards' || p.kind === 'soft' || p.kind === 'hair' || p.double) continue;
       winding(p).forEach((w, i) => assert.ok(w > (i ? 0.7 : 0.9), `${f} ${p.name} lod ${i}: ${w.toFixed(2)}`));
     }
     assert.ok(tris[0] < 75000, `${f}: ${tris[0]} triangles`);

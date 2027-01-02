@@ -188,7 +188,10 @@ class Model:
             at['JOINTS_0'] = G.acc(jq.astype(np.uint8), 'VEC4'); at['WEIGHTS_0'] = G.acc(wq.astype(np.uint8), 'VEC4', norm=True)
         idx = m.f.astype(np.uint32 if nv > 65535 else np.uint16).ravel()
         G.j['meshes'].append({'name': p['name'], 'primitives': [{'attributes': at, 'indices': G.acc(idx, 'SCALAR', index=True)}]})
-        d = {k: v for k, v in p.items() if k not in ('mesh',)}
+        d = {k: v for k, v in p.items() if k not in ('mesh', 'levels')}
+        if p.get('levels'):
+            # hand-made lower levels over the same vertices
+            d['levels'] = [G.acc(np.asarray(l).astype(idx.dtype).ravel(), 'SCALAR', index=True) for l in p['levels']]
         d['nv'] = nv
         if keys:
             mx = max(np.abs(m.k[k]).max() for k in keys); shapes = []; I = []; D = []

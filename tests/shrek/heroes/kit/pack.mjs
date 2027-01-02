@@ -23,6 +23,11 @@ cast.parts.forEach((p, i) => {
   const att = new Float32Array(p.nv * NA);
   for (let k = 0; k < p.nv; k++) { for (let c = 0; c < 3; c++) { att[k * NA + c] = col[k * 4 + c] / 255; att[k * NA + 3 + c] = nq[k * 4 + c] / 127; } if (uv1) { att[k * NA + 6] = uv1[k * 2] / 65535; att[k * NA + 7] = uv1[k * 2 + 1] / 65535; } }
   const levels = [idx], ranges = [[0, idx.length]]; let total = idx.length;
+  for (const a of p.levels || []) {
+    const b = raw[J.accessors[a].bufferView].buffer, s = Uint32Array.from(big ? new Uint32Array(b) : new Uint16Array(b));
+    levels.push(s); ranges.push([total, s.length]); total += s.length;
+  }
+  if (p.levels) { p.lods = []; delete p.levels; }
   (p.lods || []).forEach((r, l) => {
     const target = Math.max(36, Math.floor(idx.length * r / 3) * 3);
     let [s] = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, att, NA, uv1 ? [0.6, 0.6, 0.6, 0.3, 0.3, 0.3, 4, 4] : [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, target, l ? 0.08 : 0.03, p.lock ? ['LockBorder', 'Prune'] : uv1 && !l ? ['Prune'] : ['Prune', 'Permissive']);
@@ -52,6 +57,20 @@ cast.parts.forEach((p, i) => {
   p.lods = ranges; report.push(ranges.map(r => r[1] / 3).join('/'));
 });
 
+// drop the accessors that carried hand-made levels
+{
+  const used = new Set(); for (const m of J.meshes) for (const p of m.primitives) { used.add(p.indices); Object.values(p.attributes).forEach(a => used.add(a)); }
+  for (const s of J.skins || []) used.add(s.inverseBindMatrices);
+  if (used.size < J.accessors.length) {
+    const amap = new Map(), vmap = new Map(), acc = [], views = [], bufs = [];
+    const view = v => { if (!vmap.has(v)) { vmap.set(v, views.length); views.push(J.bufferViews[v]); bufs.push(raw[v]); } return vmap.get(v); };
+    J.accessors.forEach((a, i) => { if (used.has(i)) { amap.set(i, acc.length); acc.push({ ...a, bufferView: view(a.bufferView) }); } });
+    for (const m of J.meshes) for (const p of m.primitives) { p.indices = amap.get(p.indices); for (const k in p.attributes) p.attributes[k] = amap.get(p.attributes[k]); }
+    for (const s of J.skins || []) s.inverseBindMatrices = amap.get(s.inverseBindMatrices);
+    for (const p of cast.parts) if (p.morph !== undefined) p.morph = view(p.morph);
+    J.accessors = acc; J.bufferViews = views; raw.splice(0, raw.length, ...bufs);
+  }
+}
 const chunks = []; let off = 0, foff = 0;
 J.bufferViews.forEach((v, i) => {
   const { mode, stride, exp } = v.extras; delete v.extras;

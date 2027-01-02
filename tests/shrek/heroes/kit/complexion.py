@@ -150,7 +150,7 @@ def paint_skin(T, face, S):
         T.spec = T.spec * (1 - 0.4 * pore * np.minimum(pm, 1))
     for f in face.paints: f(T)
     # nostrils
-    if 'nos' in H.lm: T.tint(S['nostril'], sstep(1.5, 0.6, np.linalg.norm((T.Q - H.lm['nos']) / (A([1, 0.8, 1.3]) * S['nosr']), axis=1)) * 0.9)
+    if 'nos' in H.lm: T.tint(S['nostril'], sstep(1.5, 0.6, np.linalg.norm((T.Q - H.lm['nos']) / (A([1, 0.8, 1.3]) * S['nosr']), axis=1)) * S.get('nosw', 0.9) * (sstep(0.3, -0.3, T.N[:, 1]) if S.get('nosdown') else 1))
     # lips
     isM = T['isM']; lf = T['lf']; am = np.abs(T['ms'])
     lip = isM * sstep(S['lipsoft'][0], S['lipsoft'][1], lf + 0.04 * n3) * (1 - sstep(S.get('lipend', 0.7), 0.98, am))
@@ -170,10 +170,11 @@ def paint_skin(T, face, S):
         sel = np.where((np.abs(T.y - C[:, 1].mean()) < w * 8 + 0.01 * k) & (T.x < C[:, 0].max() + w * 4) & (T.z > C[:, 2].min() - 0.02 * k))[0]
         if len(sel):
             d, s = near_line(T.Q[sel, :2], C[:, :2]); hw = w * np.interp(s, [0, 0.3, 1], b['taper'])
-            body = np.zeros(T.n); body[sel] = sstep(hw * 1.25, hw * 0.35, d) * (0.35 + 0.65 * sstep(0, 0.18, s))
+            nt = b.get('neat', 0.0)
+            body = np.zeros(T.n); body[sel] = sstep(hw * mix(1.25, 1.1, nt), hw * mix(0.35, 0.6, nt), d) * (mix(0.35, 0.5, nt) + mix(0.65, 0.5, nt) * sstep(0, 0.18, s))
             st = np.zeros(T.n); st[sel] = strokes(T.Q[sel, :2], b['hairs'], max(w * b.get('hw', 0.1), T.texel * 0.8))
             T.tint(b['col'], body * S['broww'] * b.get('fill', 0.6)); T.tint(b['col'], st * min(1, S['broww'] * 1.3))
-            T.h += st * 0.0003 * k; T.rough = mix(T.rough, 0.7, np.maximum(body, st)); T.spec *= 1 - 0.7 * np.maximum(body, st); T.sss *= 1 - 0.6 * body
+            T.h += st * 0.0003 * k * (1 - 0.6 * nt); T.rough = mix(T.rough, 0.7, np.maximum(body, st)); T.spec *= 1 - 0.7 * np.maximum(body, st); T.sss *= 1 - 0.6 * body
     for f in face.over: f(T)
     # lid margins
     arc = np.sin(np.pi * np.clip(et, 0, 1))

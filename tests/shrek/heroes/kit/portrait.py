@@ -184,6 +184,40 @@ class Portrait:
                 self.hair.append(R.ride(m, np.array(II), np.array(WW)))
         return self
 
+    def lashline(self, length=0.5, col='#1a100c', lower=0.0, curl=0.5, flare=0.5, line=1.0, reps=2, n=40, th=0.02, wing=0.0, seed=2, droop=0.0):
+        """Full lashes: a dark line along the margin, a soft fan of fine hairs and a few single ones over it."""
+        H, R = self.H, self.R; r = H.E['r']
+        for side in (1, -1):
+            c, F = H.frame(side); X, Y, Z = F[:, 0], F[:, 1], F[:, 2]
+            for upper, ln in ((True, length), (False, lower)):
+                if ln <= 0: continue
+                sg = 1 if upper else -1; k = 20
+                Q, u, I, W = self.margin(side, upper, 2, k, (0.06, 0.99) if upper else (0.25, 0.95))
+                rad = unit(Q - c); root = Q - rad * r * 0.02
+                L = r * ln * (0.3 + 0.7 * np.sin(np.pi * np.clip(u * 0.75 + 0.05, 0, 1)) ** 0.8) * (1 - flare * 0.5 + flare * u)
+                fan = np.outer((u - 0.35) * 1.1, X)
+                d1 = unit(Z + Y * sg * (0.05 - droop) + fan + rad * 0.15); d2 = unit(Z * 0.6 + Y * sg * (0.3 + curl * 1.2 - droop) + fan * 1.4)
+                G = np.stack([root, root + d1 * L[:, None] * 0.5, root + d1 * L[:, None] * 0.5 + d2 * L[:, None] * 0.6])
+                cuts = np.linspace(0, k - 1, reps + 1).round().astype(int)
+                for q in range(reps):
+                    sl = slice(cuts[q], cuts[q + 1] + 1); g = G[:, sl]; m_ = g.shape[1]
+                    uu, vv = np.meshgrid(np.linspace(0, 1, m_), [0.03, 0.5, 1])
+                    m = grid(g); m.a['uv1'] = tile_uv('lash', uu, vv).reshape(-1, 2); m.a['n'] = unit(np.tile(rad[sl], (3, 1)) + Y * 0.3 + Z * 0.5)
+                    m.paint(col, 'plain'); m.a['ao'] = np.full(len(m), 0.8)
+                    self.soft.append(R.ride(m, np.tile(I[sl], (3, 1)), np.tile(W[sl], (3, 1))))
+                if line and upper:
+                    Q2, u2, I2, W2 = self.margin(side, True, 2, k, (0.03, 1.0))
+                    rad2 = unit(Q2 - c); t2 = r * 0.035 * line * (0.3 + 0.9 * np.sin(np.pi * np.clip(u2 * 0.7 + 0.05, 0, 1)))
+                    P2 = Q2 - rad2 * r * 0.012
+                    if wing:
+                        e = unit(P2[-1] - P2[-4] + Y * 0.25)
+                        P2 = np.vstack([P2, P2[-1] + e * r * wing * 0.5, P2[-1] + e * r * wing]); t2 = np.append(t2, [t2[-1] * 0.6, t2[-1] * 0.1])
+                        I2 = np.vstack([I2, I2[-1:], I2[-1:]]); W2 = np.vstack([W2, W2[-1:], W2[-1:]])
+                    m = sweep(P2, t2, 4, caps=False).paint(col, 'plain'); m['ao'] = 0.7
+                    self.inner.append(R.ride(m, np.repeat(I2, 4, 0), np.repeat(W2, 4, 0)))
+        if n: self.lashes(length * 0.95, col, 0.0, curl, flare, n=n, clumps=max(6, n // 4), th=th, droop=droop, seed=seed)
+        return self
+
     def tearline(self, col='#b08070', car='#a86058'):
         H, R = self.H, self.R; r = H.E['r']
         for side in (1, -1):
@@ -227,7 +261,7 @@ class Portrait:
         return d
 
     # ------------------------------------------------------------ brows
-    def brows(self, pts, w, col='#3a2618', taper=(0.8, 1.0, 0.3), hairs=400, length=2.2, angle=0.5, wild=0.15, body=0.0, tufts=0, tuftw=0.5, rise=0.5, fill=0.6, hw=0.1, seed=0, col2=None, sink=0.4, strands=0, sw=0.07):
+    def brows(self, pts, w, col='#3a2618', taper=(0.8, 1.0, 0.3), hairs=400, length=2.2, angle=0.5, wild=0.15, body=0.0, tufts=0, tuftw=0.5, rise=0.5, fill=0.6, hw=0.1, seed=0, col2=None, sink=0.4, strands=0, sw=0.07, neat=0.0):
         """pts: (x, y) from the inner to the outer end. w: half height. body: thickness of a raised core."""
         H, R = self.H, self.R; rng = np.random.default_rng(seed)
         C2 = curve(pts, 40); C, N, I, W = H.on(C2[:, 0], C2[:, 1]); t = np.linspace(0, 1, 40)
@@ -235,12 +269,13 @@ class Portrait:
         wid = lambda u: w * np.interp(u, [0, 0.3, 1], taper)
         def hair(u, off, L=1.0):
             j = min(int(u * 39), 39); p = C2[j] + S2[j] * off * wid(u)
-            ang = (mix(1.3, 0.25, sstep(0.0, 0.35, u)) * angle * 2 - off * 0.45) + rng.normal(0, wild)
+            ang = (mix(1.3, 0.25, sstep(0.0, 0.35, u)) * angle * 2 - off * mix(0.45, 0.25, neat)) + rng.normal(0, wild)
             d = unit(T2[j] * math.cos(ang) + S2[j] * math.sin(ang)); l = w * length * L * rng.uniform(0.7, 1.3) * (0.55 + 0.45 * wid(u) / w)
             bend = -S2[j] * l * 0.15
             return np.array([p - d * l * 0.4 + (d * l + bend * q) * q for q in np.linspace(0, 1, 5)])
-        hs = np.array([hair(rng.uniform(0, 1) ** 1.1, np.clip(rng.normal(0, 0.5), -1.1, 1.1)) for _ in range(hairs)])
-        self.brow = dict(C=C, w=w, taper=taper, hairs=hs, col=col, fill=fill, hw=hw)
+        lim = mix(1.1, 0.8, neat)
+        hs = np.array([hair(rng.uniform(0, 1 - 0.06 * neat) ** 1.1, np.clip(rng.normal(0, mix(0.5, 0.42, neat)), -lim, lim)) for _ in range(hairs)])
+        self.brow = dict(C=C, w=w, taper=taper, hairs=hs, col=col, fill=fill, hw=hw, neat=neat)
         only = ('brow', 'sneer', 'cheek', 'squint', 'wide', 'look', 'blink')
         if body:
             idx = np.arange(0, 40, 3); idx = np.append(idx, 39); ww = wid(t[idx]); th = body * (0.35 + 0.65 * ww / w)

@@ -4,6 +4,7 @@ import { readGlb } from './glb.js';
 import { bodyMaterial, CLASS_NAMES, figureUniforms, loadDetail, loadCards, sharedUniforms } from './material.js';
 import { eyeMaterial, driveEyes } from './eye.js';
 import { skinMaterial, bodySkin, loadSkin, driveWrinkles } from './skin.js';
+import { hairMaterial, hairHull, loadHair } from './hair.js';
 import { FaceDriver, Morpher } from './face.js';
 import { Secondary } from './motion.js';
 import { BodyFx } from './effects.js';
@@ -85,6 +86,7 @@ export function loadModel(R, path) {
       }
       if (m.meta.skin) m.skin = await loadSkin(R, m.meta.skin.maps);
       if (m.parts.some(p => p.kind === 'cards' || p.kind === 'soft')) await loadCards(R);
+      if (m.parts.some(p => p.kind === 'hair')) await loadHair(R);
       e.model = m; return m;
     });
     e.ready.catch(err => { console.error('cast model', path, err); models.delete(path); });
@@ -174,7 +176,7 @@ export class Figure {
     const bskin = M.skin && M.graft ? bodySkin({ ...M.skin, ...def.skin }) : null;
     const body = bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, skin: bskin }); this.mats.push(body); this.material = body;
     let two = null, atl = null; const cardMats = {};
-    let parts = m.parts.filter(p => !(p.tag && (hide.has(p.tag) || (p.opt && !show?.has(p.tag)))) && !(p.min !== undefined && lvl < p.min) && !(lvl === 0 && (p.kind === 'cards' || p.kind === 'soft')));
+    let parts = m.parts.filter(p => !(p.tag && (hide.has(p.tag) || (p.opt && !show?.has(p.tag)))) && !(p.min !== undefined && lvl < p.min) && !(lvl === 0 && (p.kind === 'cards' || p.kind === 'soft')) && !(lvl < 2 && p.kind === 'hull'));
     if (M.merge) {
       const plain = p => p.kind === 'body' && !p.nmov && !p.double && !p.atlas && !p.uv1 && !p.near && !p.keep && !p.noshadow && !def.materials?.[p.kind];
       const group = parts.filter(plain);
@@ -187,6 +189,9 @@ export class Figure {
       if (p.kind === 'eye') { mat = this.eyeMat ||= eyeMaterial(R, this.U, { ...M.eye, ...def.eye, map: m.skin?.eye }); if (!this.mats.includes(mat)) this.mats.push(mat); }
       else if (p.kind === 'skin' && p.double) { mat = skinMaterial(R, this.U, null, { ...M.skin, ...def.skin, double: true }); this.mats.push(mat); }
       else if (p.kind === 'skin') { mat = this.skinMat ||= skinMaterial(R, this.U, m.skin, { ...M.skin, ...def.skin }); if (!this.mats.includes(mat)) this.mats.push(mat); }
+      else if (p.kind === 'hull') { mat = this.hullMat ||= hairHull(); if (!this.mats.includes(mat)) this.mats.push(mat); }
+      else if (p.kind === 'hair' && p.fine) { mat = this.fringeMat ||= hairMaterial(R, this.U, { ...M.hair, ...def.hair }, true); if (!this.mats.includes(mat)) this.mats.push(mat); }
+      else if (p.kind === 'hair') { mat = this.hairMat ||= hairMaterial(R, this.U, { ...M.hair, ...def.hair }); if (!this.mats.includes(mat)) this.mats.push(mat); }
       else if (p.kind === 'custom' || def.materials?.[p.kind] || customKinds[p.kind]) { mat = (def.materials?.[p.kind] || customKinds[p.kind])(R, this.U, p, this); this.mats.push(mat); }
       else if (p.kind === 'cards' || p.kind === 'soft') { mat = cardMats[p.kind] ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, cards: p.kind }); if (!this.mats.includes(mat)) this.mats.push(mat); }
       else if (p.kind === 'sheer') { mat = cardMats.sheer ||= bodyMaterial(R, this.U, { classes: { ...M.classes, ...def.classes }, sheer: true }); if (!this.mats.includes(mat)) this.mats.push(mat); }
@@ -195,6 +200,8 @@ export class Figure {
       const mesh = p.joints ? new THREE.SkinnedMesh(g, mat) : new THREE.Mesh(g, mat);
       mesh.name = p.name; mesh.userData.part = p;
       mesh.castShadow = p.kind !== 'eye' && p.kind !== 'soft' && p.kind !== 'cards' && p.kind !== 'sheer' && !p.noshadow && lvl > 0; mesh.receiveShadow = lvl > 1 && !p.noreceive;
+      if (p.kind === 'hull') { mesh.renderOrder = 3; mesh.receiveShadow = false; }
+      if (p.kind === 'hair' && p.fine) mesh.renderOrder = 1;
       this.inner.add(mesh);
       if (p.joints) {
         mesh.bind(this.skeleton, new THREE.Matrix4());
@@ -280,7 +287,7 @@ export class Figure {
     for (const m of this.meshes) {
       const p = m.userData.part, L = p.lods, r = L[Math.min(n, L.length - 1)];
       if (m.userData.own) m.geometry.setDrawRange(r[0], r[1]); else m.geometry = lodGeometry(p, n);
-      if (p.near) m.visible = n === 0;
+      if (p.near || p.kind === 'hull') m.visible = n === 0 && !(p.kind === 'hull' && this.U.uFx2.value.w > 0.01);
     }
     if (this.shells) for (const s of this.shells) s.visible = n === 0;
   }
@@ -303,6 +310,7 @@ export class Figure {
       if (this.eyeMat) { const u = this.eyeMat.userData.eye; u.uEye.value.x = (this.pupil0 ??= u.uEye.value.x) * (1 + 0.35 * clamp(F.ch.pupil, -1, 1)); u.uLid.value.set(Math.max(W.blinkL || 0, W.blinkR || 0) * 0.8, F.pitch); }
     }
     this.fx.update(dt, F.ch);
+    if (this.hullMat) for (const m of this.meshes) if (m.userData.part.kind === 'hull') m.visible = this.detail === 0 && this.U.uFx2.value.w < 0.01;
     this.moveEars(dt);
     if (this.meta.visor) {
       // actor.data.visor: 0 shut .. 1 raised
