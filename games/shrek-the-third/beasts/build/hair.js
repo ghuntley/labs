@@ -402,7 +402,7 @@ export function beard(A, st = {}) {
   // top edge height by azimuth: under the lower lip in front, rising to the sideburn
   const lipY = my - (Mo?.lipD ?? 0.06) - (st.gap ?? 0.05);
   const topY = a => { const x = Math.abs(a); return full ? lerp(lipY, st.cheekY ?? (my + 0.4), ss(mw * 1.4, 1.4, x) ** 1.5) : lipY - 0.02 - x * 0.1; };
-  const thick = st.thick ?? (style === 'short' ? 0.045 : 0.09);
+  const thick = st.thick ?? (style === 'short' ? 0.045 : full ? 0.09 : 0.05);
   const nu = M.seg(full ? 24 : 8, 6), nv = M.seg(9, 5);
   const sAt = (a, b, off) => { const d = dirAB(a, b); return madd(C, d, Math.min(1.4, A.sc.cast(C, d, 2)) + off); };
   const bFor = (a, y) => { let b = 0; for (let i = 0; i < 4; i++) { const p = sAt(a, b, 0), r = Math.hypot(p[0] - C[0], p[2] - C[2]); b = Math.atan2(y - C[1], r); } return b; };
@@ -436,13 +436,13 @@ export function beard(A, st = {}) {
     if (L > 0.6) { const W = pts.map(A.W), ids = springChain(M, 'beard', 'jaw', W, { k: 50, d: 6, g: 0.6, lim: 0.5 }); w8 = alongW(ids, W, jaw, 0.5);
       // very long beards rest on the chest instead of swinging with the jaw
       if (st.rest && M.has('chest')) { const f = w8, ch = M.w('chest'), y0 = W[0][1]; w8 = p => wmix(f(p), ch, st.rest * ss(0.3, 1.6, (y0 - p[1]) / A.S)); } }
-    const wid = (st.width ?? (full ? 0.42 : 0.16)), cnt = full ? M.seg(st.n ?? 11, 5) : 3;
+    const wid = (st.width ?? (full ? 0.42 : 0.12)), cnt = full ? M.seg(st.n ?? 11, 5) : 3;
     // core
     const tp = st.taper ?? 0.8;
-    M.tube(t => A.W(spline(pts, t)), t => [wid * A.S * (1 - t ** (st.tp ?? 1) * tp) * (0.85 + 0.15 * ss(0, 0.15, t)), (0.12 + thick * 0.8) * (st.deep ?? 1) * A.S * (1 - t * 0.7)], { nu: M.seg(12, 6), nv: M.seg(L > 2 ? 14 : 8, 4), up: [0, 0, 1], w: (t, a, p) => w8(p), c: t => shade(c, 0.85 + 0.15 * t), round1: 0.5, round0: 0.6, shape: (a, t) => 1 + 0.08 * Math.sin(a * 9 + t * 3) });
+    M.tube(t => A.W(spline(pts, t)), t => [wid * A.S * (1 - t ** (st.tp ?? 1) * tp) * (0.85 + 0.15 * ss(0, 0.15, t)), (full ? 0.12 + thick * 0.8 : 0.08) * (st.deep ?? 1) * A.S * (1 - t * 0.7)], { nu: M.seg(12, 6), nv: M.seg(L > 2 ? 14 : 8, 4), up: [0, 0, 1], w: (t, a, p) => w8(p), c: t => shade(c, 0.85 + 0.15 * t), round1: 0.5, round0: 0.6, shape: (a, t) => 1 + 0.08 * Math.sin(a * 9 + t * 3) });
     for (let i = 0; i < cnt; i++) {
       const s = cnt === 1 ? 0 : i / (cnt - 1) * 2 - 1, a = s * span * 0.8, p0 = sAt(a, lerp(bFor(a, topY(a)), -1.3, 0.55), thick * 0.9), ln = L * (1 - Math.abs(s) * (st.square ?? 0.45)) * (0.85 + 0.3 * R());
-      const q = [1, 2, 3].map(j => { const t = j / 3, cp = spline(pts, Math.min(1, t * ln / L)); return [lerp(p0[0], s * wid * (st.spread ?? 0.5) + (st.fork ? Math.sign(s) * st.fork * t : 0), t), lerp(p0[1], root[1] - ln, t), lerp(p0[2], cp[2] + (0.12 + thick * 0.6) * (st.deep ?? 1) - Math.abs(s) * 0.12, Math.min(1, t * 1.5))]; });
+      const q = [1, 2, 3].map(j => { const t = j / 3, cp = spline(pts, Math.min(1, t * ln / L)); return [lerp(p0[0], s * wid * (st.spread ?? 0.5) + (st.fork ? Math.sign(s) * st.fork * t : 0), t), lerp(p0[1], root[1] - ln, t), lerp(p0[2], cp[2] + (full ? 0.12 + thick * 0.6 : 0.07) * (st.deep ?? 1) - Math.abs(s) * (full ? 0.12 : 0.03), Math.min(1, t * 1.5))]; });
       lock(A, [p0, ...q], { w: full ? 0.19 : 0.1, th: 0.08, out: [s * 0.6, 0, 1], ctr: [0, root[1] - L * 0.4, root[2] - 0.3], soft: 0.5, wf: p => (p[1] > root[1] - 0.05 ? bw(p) : w8(A.W(p))), ...lc(0.9 + 0.2 * R()), hold: 0.5, wave: st.wave ?? 0.1, n: L > 2 ? M.seg(14, 6) : undefined });
     }
   }

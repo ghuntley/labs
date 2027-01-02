@@ -428,6 +428,14 @@ export const HATS = {
       const aa = Math.atan2(d[0], d[2]), bb = Math.asin(clamp(d[1], -1, 1)); return { p: A.W(K.at(aa, bb, puff)), c: s ? shade(m.c, 0.6) : m.c }; }, { flip: !s }); },
   jester(X) { const { lathe, M, T, R, use, o } = X; lathe([[1.05, -0.1], [1.05, 0.3], [0.7, 0.7], [0, 0.8]], { smooth: true, nv: 6 }); const cs = o.cols || ['#b02030', '#e0b020', '#303090']; for (let i = 0; i < 3; i++) { const k = i - 1; use(G(cs[i])); const pts = [[k * 0.4, 0.4, 0], [k * 1.0, 1.2, 0], [k * 1.7, 1.2 - (k ? 0 : -0.6), k ? 0 : -0.6], [k * 2.0, 0.6 + (k ? 0 : 0.6), k ? 0 : -1.2]]; M.with(T, () => M.tube(pts, t => 0.4 * (1 - t) + 0.03, { nu: 8, nv: 8 })); use(G('#e0b040', 'metal')); M.ball(T(pts[3]), 0.13 * X.S, { nu: 6, nv: 4 }); } },
   headband(X) { const { lathe, o, M, T, R } = X; lathe([[1.0, -0.1], [1.05, -0.08], [1.05, 0.14], [1.0, 0.16]].map(([r, y]) => [r * (o.r ?? 1), y * (o.h ?? 1)])); if (o.tails) M.with(T, () => { for (const k of [1, -1]) M.tube([[0, 0, -R * X.sz], [k * 0.25, -0.3, -R * X.sz - 0.5], [k * 0.4, -0.7, -R * X.sz - 0.8]], t => [0.1, 0.02], { nu: 4, nv: 5, up: [1, 0, 0] }); }); },
+  // broad pirate hat with a turned-up front
+  buccaneer(X) { const { o, lathe, brim, use, M, T, R, sz } = X, br = o.brim ?? 2.2, up = o.up ?? 0.8;
+    lathe([[1.03, -0.05], [1.02, 0.4], [0.8, 0.75], [0, 0.85]], { smooth: true, nv: 7 });
+    const warp = (q, a) => { const r = Math.hypot(q[0], q[2] / sz) / R, k = Math.max(0, r - 1) / (br - 1), f = Math.max(0, Math.cos(a - (o.rotA || 0))) ** 1.5, lift = up * f * k * k * 0.75; const sh = 1 - 0.2 * f * k * up; return [q[0] * sh, q[1] + lift - 0.12 * k * (1 - f) + 0.05 * Math.sin(a * 3) * k, q[2] * sh]; };
+    brim(br, -0.05, { warp, nu: M.seg(32, 14) });
+    if (o.trim) { use(G(o.trim, 'metal')); M.with(T, () => M.tube(t => { const a = t * TAU; return warp([Math.sin(a) * br * R, -0.03, Math.cos(a) * br * R * sz], a); }, 0.04, { nu: 4, nv: M.seg(36, 16) })); }
+    use(G(o.band || '#2a2020', 'leather')); lathe([[1.05, 0.03], [1.05, 0.22], [1.02, 0.24]]);
+    if (o.plume) for (let i = 0; i < 2; i++) feather(X, [R * 0.9, 0.3, -0.1 - i * 0.2], norm([0.3, 0.8, -0.5 - i * 0.3]), 2.0 - i * 0.4, o.plume, { bend: [0.1, -0.5, -0.4], w: 0.35, spring: i === 0 }); },
   custom(X) { X.o.fn(X); },
 };
 // Glasses, eye patches, earrings.

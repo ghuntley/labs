@@ -118,9 +118,9 @@ export function coif(k, m = M.mail()) {
 // Tabard over armour.
 export function tabard(k, m, o = {}) {
   const { B, H } = k, off = o.off ?? 0.034;
-  for (const a of [0, PI]) k.panel(m, { a, u0: 0.05, u1: 1.02, w: u => lerp(0.75, 0.6, ss(0.5, 1, u)), off, edge: o.trim });
-  const S = k.skirt(m, { u0: 0.15, hem: o.hem ?? 0.3, flare: 0.04, off: off + 0.004, folds: 8, foldA: 0.005, trim: o.trim, trimH: 0.05 });
-  k.belt(o.belt || M.leather('#3a2a20'), { u: 0.15, off: off + 0.012, w: 0.07 });
+  for (const a of [0, PI]) k.panel(m, { a, u0: 0.05, u1: 1.02, w: u => lerp(0.95, 0.65, ss(0.5, 1, u)), off, edge: o.trim });
+  const S = k.skirt(m, { u0: 0.15, hem: o.hem ?? 0.3, flare: 0.035, off: off - 0.006, folds: 8, foldA: 0.006, trim: o.trim, trimH: 0.05, open: 0.06 });
+  k.belt(o.belt || M.leather('#3a2a20'), { u: 0.15, off: off + 0.008, w: 0.07 });
   return S;
 }
 // Face paint helpers.
@@ -162,11 +162,11 @@ export function bracers(k, m, o = {}) { k.B.both(s => { if (o.only && o.only !==
 export const strap = (k, m, o = {}) => W.sash(k.B, K.G(m, 'leather'), { w: 0.04, off: 0.018, ...o });
 // Capelet / short shoulder cape covering the shoulders all round.
 export function capelet(k, m, o = {}) {
-  const { B, M: Mo, H } = k, mm = K.G(m), gap = o.gap ?? 0.15, drop = (o.drop ?? 0.16) * H, shx = B.shX + B.armR(0.2) * 1.5 + 0.01 * H;
+  const { B, M: Mo, H } = k, mm = K.G(m), gap = o.gap ?? 0.15, drop = (o.drop ?? 0.16) * H, shx = B.shX + B.armR(0.2) * 1.9 + 0.01 * H;
   const zc = B.spineZ(B.shY), [, f, b] = B.radii(0.7);
   const P = (u, v, ins = 0) => { const a = lerp(gap, TAU - gap, u), n0 = B.torso(1.1, a, 0.012 * H), sa = Math.sin(a), ca = Math.cos(a);
-    const rx = shx + (o.flare ?? 0.02) * H - ins, rz = (ca > 0 ? f : b) + 0.035 * H - ins, e = ss(0, 0.7, v), fold = 0.006 * H * Math.sin(a * 9) * v;
-    const y = n0[1] - drop * v ** 1.3 * (o.frontK ? lerp(o.frontK, 1, ss(0.2, 1.6, ang(a))) : 1) + (o.scallop ? o.scallop * H * Math.abs(Math.sin(a * 6)) * v : 0);
+    const rx = shx + (o.flare ?? 0.02) * H - ins, rz = (ca > 0 ? f : b) + 0.04 * H - ins, e = Math.sin(Math.min(1, v * 1.25) * PI / 2), fold = 0.006 * H * Math.sin(a * 9) * v;
+    const y = n0[1] - drop * v ** 1.6 * (o.frontK ? lerp(o.frontK, 1, ss(0.2, 1.6, ang(a))) : 1) + (o.scallop ? o.scallop * H * Math.abs(Math.sin(a * 6)) * v : 0);
     return [lerp(n0[0], sa * (rx + fold), e), y, lerp(n0[2], zc + ca * (rz + fold), e)]; };
   const wf = (p, v) => wmix(wmix(Mo.w('chest'), Mo.w('shoulder' + (p[0] > 0 ? 'L' : 'R')), 0.5 * ss(0.3, 1, Math.abs(p[0]) / B.shX)), Mo.w('upperArm' + (p[0] > 0 ? 'L' : 'R')), 0.45 * v * ss(0.6, 1.2, Math.abs(p[0]) / B.shX));
   Mo.use(mm, 'chest');
@@ -184,3 +184,61 @@ export function shortHem(k, legs = '#d8d0c0', t0 = 0.3) { hose(k, legs, t0); }
 // Generic variation helpers for extras.
 export const vary = (c, base, amt = 0.1) => { const o = { ...base }; for (const key of ['jw', 'jr', 'chw', 'chr', 'np', 'ntip', 'nw', 'mw', 'er', 'apple', 'ckw']) { const v = o[key] ?? K.HUMAN[key]; o[key] = v * (1 + (c.rnd() - 0.5) * 2 * amt); } o.chy = (o.chy ?? K.HUMAN.chy) + (c.rnd() - 0.5) * amt * 0.5; return o; };
 export const EYE_KEYS = ['brown', 'blue', 'green', 'grey', 'hazel', 'dark'];
+// Open-fronted coat: fitted body with lapels, sleeves and hanging tails.
+export function frock(k, m, o = {}) {
+  const { B, H } = k, off = o.off ?? 0.012, gap = o.gap ?? 0.18, open = o.open ?? 0.3, tr = o.trim;
+  k.vest(m, { u0: 0.15, gap, open, vbot: o.vbot ?? 0.45, vtop: 1.12, off, trim: tr, trimR: 0.006, arm: 0.95, strap: 1.3, thick: 0.008 });
+  k.sleeves(o.sm || m, { len: o.sleeve ?? 1.9, off: 0.01, loose: 0.2, cuff: o.cuff || tr, cuffL: o.cuffL ?? 0.3, cuffF: o.cuffF ?? 0.012, ...(o.sl || {}) });
+  const S = k.skirt(o.skirtM || m, { u0: 0.25, hem: o.hem ?? 0.24, flare: o.flare ?? 0.07, off: off + 0.004, open: t => gap + 0.05 + t * (o.spread ?? 0.35), folds: 8, foldA: 0.008, trim: tr, trimH: 0.04, edge: tr, name: 'coat', hideLegs: false, ...(o.sk || {}) });
+  if (o.buttons) W.buttons(B, o.buttons, { as: [gap + 0.14, -gap - 0.14], u0: 0.3, u1: 0.75, n: 4, off: off + 0.004 });
+  if (o.collar) W.collar(B, o.collar, { h: 0.04, flare: 0.015, gap: 0.7, off: off + 0.004 });
+  return S;
+}
+// Ruffled shirt front.
+export function jabot(k, m = WHITE, o = {}) {
+  const { B, M: Mo, H } = k, mm = K.G(m, 'linen'), u1 = o.u1 ?? 1.08, u0 = o.u0 ?? 0.72;
+  Mo.use(mm, 'chest');
+  Mo.grid(Mo.seg(12, 6), Mo.seg(8, 4), (u, v) => { const uu = lerp(u0, u1, v), w = lerp(0.12, o.w ?? 0.3, Math.sin(v * PI * 0.8 + 0.3)), a = (u * 2 - 1) * w, r = 0.006 * H * Math.sin(u * 25 + v * 8) + 0.004 * H * Math.sin(v * 20);
+    const p = B.torso(uu, a, (o.off ?? 0.012) * H + r * (1 - Math.abs(u * 2 - 1) * 0.6)); return { p, w: B.torsoW(p, uu), c: shade(mm.c, 0.85 + 0.15 * Math.sin(u * 25 + v * 8)) }; });
+}
+// Simple animated face for costume heads and masks. surf(x, y) -> model point. Units in metres.
+export function maskFace(C, surf, o = {}) {
+  const Mo = C.M, S = o.S || C.B.S, info = Mo.info.face = { S, eyes: [], k: { jaw: 0, mouth: 1, brow: 1.2, big: 0.3 } };
+  const ex = o.ex ?? 0.35 * S, ey = o.ey ?? 0.1 * S, er = o.er ?? 0.18 * S;
+  if (o.eyes !== false) for (const [s, q] of [['L', 1], ['R', -1]]) {
+    const p = surf(q * ex, ey, -er * 0.3);
+    K.addEye(Mo, info, { c: p, r: er, dir: [q * (o.out ?? 0.1), 0, 1], side: s, skin: o.skin, iris: o.iris || '#3a2010', iris2: o.iris2 || '#a08040', au: o.au ?? 0.8, al: o.al ?? 0.6, tilt: o.tilt ?? 0, lashK: 0.5 });
+    if (o.brow) { const bi = surf(q * (ex - er), ey + er * 1.5, 0.02 * S), bo = surf(q * (ex + er * 1.2), ey + er * 1.5, 0.02 * S), bI = Mo.bone('browI' + s, 'head', bi), bO = Mo.bone('browO' + s, 'head', bo);
+      Mo.use(K.G(o.brow), [bI, 1]); Mo.tube(t => surf(q * lerp(ex - er * 1.1, ex + er * 1.3, t), ey + er * (1.45 + 0.3 * Math.sin(t * PI)), 0.03 * S), t => er * 0.28 * (1 - t * 0.5), { nu: 6, nv: 6, round0: 1, round1: 1, w: t => wmix([bI, 1], [bO, 1], t) }); }
+  }
+  const my = o.my ?? -0.45 * S, mw = o.mw ?? 0.4 * S, mh = o.mh ?? 0.05 * S, mc = surf(0, my, 0), jp = o.hinge || mc;
+  const jb = Mo.bone('jaw', 'head', jp); info.jaw = jp; info.mouth = { c: mc, w: mw, open: o.open ?? 0.3 };
+  if (o.hinge) { info.k.jaw = 1; return { info, jb }; }
+  const mL = Mo.bone('mouthL', 'head', surf(mw, my, 0)), mR = Mo.bone('mouthR', 'head', surf(-mw, my, 0));
+  const ring = (a, g = 1) => { const x = Math.cos(a) * mw * g; return [x, my + Math.sin(a) * mh * g + (o.smile ?? 0.1) * S * (x / mw) ** 2]; };
+  const w8 = a => { const x = Math.cos(a), y = Math.sin(a); const w = y < 0 ? wmix(Mo.w('head'), [jb, 1], ss(0.1, -0.5, y)) : Mo.w('head'); return wmix(w, [x > 0 ? mL : mR, 1], ss(0.5, 1, Math.abs(x)) * 0.8); };
+  Mo.use(mat('mouth', o.inner || '#2a0e0c', { rough: 0.7 }));
+  Mo.grid(20, 2, (u, v) => { const a = u * TAU, [x, y] = ring(a, v); return { p: surf(x, y, 0.02 * S + (1 - v) * 0.01 * S), w: v ? w8(a) : wmix(Mo.w('head'), [jb, 1], 0.5), ao: 0.6 }; }, { wrap: true, flip: true });
+  if (o.lip) { Mo.use(K.G(o.lip)); Mo.tube(t => { const [x, y] = ring(t * TAU); return surf(x, y, 0.03 * S); }, (o.lipR ?? 0.04) * S, { nu: 5, nv: 20, w: t => w8(t * TAU) }); }
+  if (o.teeth) { Mo.use(mat('gloss', '#ece4d0', { rough: 0.4 })); for (let i = 0; i < o.teeth; i++) { const x = lerp(-0.7, 0.7, i / (o.teeth - 1)) * mw, y = my + mh + (o.smile ?? 0.1) * S * (x / mw) ** 2, p = surf(x, y, 0.04 * S); Mo.curW = w8(Math.acos(x / mw)); Mo.tube([p, add(p, [0, -(o.toothL ?? 0.12) * S, 0])], t => 0.05 * S * (1 - t) + 1e-4, { nu: 5, nv: 1 }); } }
+  const drop = (o.drop ?? 0.3) * S;
+  (C.D.info ||= {}).extra = [...(C.D.info.extra || []), (rig, Sk, P, fig) => { Sk.p[jb].y -= drop * (fig.face?.jawNow || 0); }];
+  return { info, jb };
+}
+// Stand-in head handle around an ellipsoid, with a surface probe.
+export function blobHead(C, at, r, k = 1) {
+  const A = K.fakeHead(C.M, at.O, at.S * k, r);
+  A.probe = (x, y, off = 0) => { const q = A.L([at.O[0] + x, at.O[1] + y, at.O[2]]); const t = A.sc.cast([q[0], q[1], 0], [0, 0, 1], 4); return A.W([q[0], q[1], t + off / A.S]); };
+  return A;
+}
+// Feathered wings on the back.
+export function backWings(k, m, o = {}) {
+  const { B, M: Mo, H } = k, s = (o.s ?? 0.2) * H, mm = K.G(m, 'feather');
+  for (const q of [1, -1]) {
+    const root = B.torso(0.75, PI - q * 0.4, 0), tip = add(root, [q * s, s * 0.6, -s * 0.5]);
+    const ids = K.springChain(Mo, 'wing' + (q > 0 ? 'L' : 'R'), 'chest', [root, tip], { k: 90, d: 6, g: 0, lim: 0.4 }), w = [ids[0], 1];
+    Mo.use(mm, w); const n = o.n ?? 6;
+    for (let i = 0; i < n; i++) { const t = i / (n - 1), d = norm([q * lerp(1, 0.5, t), lerp(0.8, -0.9, t), -0.45]), L = s * lerp(1.1, 0.6, t), b = mix(root, tip, 0.5 * (1 - t));
+      Mo.tube([root, b, madd(b, d, L * 0.6)], u => [s * 0.16 * Math.sin(Math.min(1, u * 0.9 + 0.1) * PI) + 0.002, s * 0.03], { nu: 6, nv: 6, up: [0, 0, 1], c: u => shade(mm.c, 0.8 + 0.25 * u), w: u => wmix(Mo.w('chest'), w, ss(0, 0.3, u)) }); }
+  }
+}

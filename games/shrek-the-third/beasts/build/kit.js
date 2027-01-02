@@ -4,14 +4,14 @@ import * as geo from './geo.js';
 import { clamp, lerp, ss, gauss, add, sub, mul, madd, mix, norm, cross, dot, len, dist, col, shade, tint, mat, wmix, wsum, curve, spline, rot, ap, frame, inF, PI, TAU, fbm, noise, rng } from './geo.js';
 import * as W from './garb.js';
 import { G, ang } from './garb.js';
-import { skull, springChain, alongW, lock, cap, hairline, LIB as HAIR } from './hair.js';
+import { skull, springChain, alongW, lock, cap, hairline, beard, LIB as HAIR } from './hair.js';
 import { ear, tail, tuft } from './quad.js';
 import { Sculpt } from './sdf.js';
 import { HUMAN, humanHead, humanSculpt, nose, brows, ogreEars, humanEars } from './faces.js';
 import { addEye } from './eyes.js';
 
 export * from './geo.js';
-export { W, G, ang, skull, springChain, alongW, lock, cap, hairline, HAIR, ear, tail, tuft, Sculpt, HUMAN, humanHead, humanSculpt, nose, brows, ogreEars, humanEars, addEye };
+export { W, G, ang, beard, skull, springChain, alongW, lock, cap, hairline, HAIR, ear, tail, tuft, Sculpt, HUMAN, humanHead, humanSculpt, nose, brows, ogreEars, humanEars, addEye };
 
 // ------------------------------------------------------------------ materials
 export const GOLD = '#d8a840', SILVER = '#b8bcc4', STEEL = '#9aa0aa', IRON = '#55585e', CREAM = '#e6dcc4', LEATHER = '#5a3a22', DARK = '#2e2420';
