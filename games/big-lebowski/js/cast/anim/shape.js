@@ -39,7 +39,7 @@ export const handOf = (c, i, flip) => measure(c).hand[flip ? 1 - i : i];
 // Regions gestures are drawn into. at: centre of the wrist from the shoulder [out, up, ahead]. pull: how strongly.
 // size: scale of the motion about its centre. wide, high, low: soft limits.
 export const SPACES = {
-  open: { at: [0.02, -0.24, 0.3], pull: 0.25, size: 1, wide: 0.24, high: 0.08, low: -0.46 },
+  open: { at: [0.0, -0.26, 0.3], pull: 0.3, size: 1, wide: 0.24, high: 0.06, low: -0.46 },
   seat: { at: [-0.02, -0.24, 0.3], pull: 0.6, size: 0.9, wide: 0.16, high: 0.02, low: -0.4 },
   table: { at: [-0.06, -0.2, 0.32], pull: 0.75, size: 0.8, wide: 0.1, high: 0.0, low: -0.32 },
   car: { at: [-0.06, -0.2, 0.28], pull: 0.75, size: 0.75, wide: 0.08, high: 0.02, low: -0.34 },
@@ -47,13 +47,41 @@ export const SPACES = {
   loose: { at: [-0.02, -0.3, 0.27], pull: 0.8, size: 0.65, wide: 0.1, high: -0.12, low: -0.42 },
   lap: { at: [-0.03, -0.25, 0.29], pull: 0.8, size: 0.7, wide: 0.1, high: -0.08, low: -0.34 },
   // emphatic: out in front, toward whoever is addressed
-  forth: { at: [-0.08, -0.16, 0.36], pull: 0.7, size: 0.95, wide: 0.1, high: 0.08, low: -0.34 },
+  forth: { at: [-0.06, -0.17, 0.36], pull: 0.7, size: 0.9, wide: 0.12, high: 0.02, low: -0.34 },
 };
 
 const soft = (v, max, k = 0.08) => (v < max - k ? v : max - k + k * Math.tanh((v - max + k) / k));
 
 /** Heading of the chest on the ground: [sx, sz] of its left axis. */
 function side(S) { qrot(_v, 0, S.wq, B.upperChest * 4, 1, 0, 0); const l = Math.hypot(_v[0], _v[2]) || 1; return [_v[0] / l, _v[2] / l]; }
+
+/** Keeps a wrist placed [out, up, ahead] of its shoulder inside `sp`, short of the far side of the body and below the chin. */
+function bound(o, sp, across = 0.17) {
+  o[0] = -soft(-soft(o[0], sp.wide), across);
+  // the nearer the middle of the body, the lower the hand stays, clear of the face
+  const high = sp.high - 0.1 * smooth(clamp(-o[0] / 0.16, 0, 1));
+  o[1] = -soft(-soft(o[1], high), -sp.low);
+  o[2] = -soft(-o[2], -0.12);
+  return o;
+}
+/** Turns an offset [out, up, ahead] about the vertical toward a listener. Turning across the body goes less far. */
+function aimed(o, aim, s) {
+  if (!aim) return o;
+  const a = aim * s * (aim * s < 0 ? 0.45 : 1), c = Math.cos(a), n = Math.sin(a), x = o[0];
+  o[0] = x * c + o[2] * n; o[2] = o[2] * c - x * n;
+  return o;
+}
+
+/** Lets a raised elbow settle down and out, as elbows do in talk. */
+function lower(P, i, w, k) {
+  const S = P.S, L = S.limbs[i], wp = S.wp, [sx, sz] = side(S);
+  const ox = wp[L.u * 3], oy = wp[L.u * 3 + 1], oz = wp[L.u * 3 + 2];
+  let ex = wp[L.l * 3] - ox, ey = wp[L.l * 3 + 1] - oy, ez = wp[L.l * 3 + 2] - oz;
+  const l = Math.hypot(ex, ey, ez) || 1; ex /= l; ey /= l; ez /= l;
+  const t = w * k * smooth(clamp((ey + 0.75) / 0.5, 0, 1)); if (t < 0.01) return;
+  const o = 0.45 * L.s;
+  S.ik(P.pose, i, wp[L.e * 3], wp[L.e * 3 + 1], wp[L.e * 3 + 2], lerp(ex, o * sx + 0.1 * sz, t), lerp(ey, -1, t), lerp(ez, o * sz - 0.1 * sx, t), true, 1, 0);
+}
 
 /**
  * Redraws the gesture arm i is making into `sp`. mean: the phrase's centre for this hand. aim: radians to turn it
@@ -64,35 +92,53 @@ export function reshape(P, i, sp, mean, w, aim = 0, size = 1, push = null) {
   const S = P.fk(), L = S.limbs[i], wp = S.wp, r = P.reach;
   const [sx, sz] = side(S), ox = wp[L.u * 3], oy = wp[L.u * 3 + 1], oz = wp[L.u * 3 + 2];
   const dx = wp[L.e * 3] - ox, dy = wp[L.e * 3 + 1] - oy, dz = wp[L.e * 3 + 2] - oz;
-  let x = (dx * sx + dz * sz) * L.s / r, y = dy / r, z = (dz * sx - dx * sz) / r;
+  const x = (dx * sx + dz * sz) * L.s / r, y = dy / r, z = (dz * sx - dx * sz) / r;
   const m = mean || sp.at, k = sp.size * size;
   const cx = lerp(m[0], sp.at[0], sp.pull), cy = lerp(m[1], sp.at[1], sp.pull), cz = lerp(m[2], sp.at[2], sp.pull);
-  let X = cx + (x - m[0]) * k, Y = cy + (y - m[1]) * k, Z = cz + (z - m[2]) * k;
-  X = soft(X, sp.wide); Y = -soft(-soft(Y, sp.high), -sp.low);
-  X = -soft(-X, 0.2); Z = -soft(-Z, -0.12);
-  if (push) { X += push[0]; Y += push[1]; Z += push[2]; }
-  x = lerp(x, X, w); y = lerp(y, Y, w); z = lerp(z, Z, w);
+  const o = [cx + (x - m[0]) * k, cy + (y - m[1]) * k, cz + (z - m[2]) * k];
+  if (push) { o[0] += push[0]; o[1] += push[1]; o[2] += push[2]; }
+  bound(aimed(bound(o, sp), aim, L.s), sp, 0.2);
+  const X = lerp(x, o[0], w), Y = lerp(y, o[1], w), Z = lerp(z, o[2], w);
   // clear of a deep belly
-  let mx = x * r * L.s, my = y * r, mz = z * r + P.deep * 0.7 * w * smooth(clamp(-x / 0.15 + 0.4, 0, 1));
-  let tx = mx * sx - mz * sz, tz = mx * sz + mz * sx;
-  // turning across the body goes less far than turning out
-  aim *= aim * L.s < 0 ? 0.5 : 1;
-  if (aim) { const c = Math.cos(aim * w), s = Math.sin(aim * w), a = tx * c + tz * s; tz = tz * c - tx * s; tx = a; }
-  // keep the elbow down and in as the hand comes in
-  S.ikSwing(P.pose, i, ox + tx, oy + my, oz + tz, true);
-  if (aim) { qaxis(_q, 0, 0, 1, 0, aim * w); qmul(_q2, 0, _q, 0, S.wq, L.e * 4); S.setWorld(P.pose, L.e, _q2); S.fkLimb(P.pose, L); }
+  const mx = X * r * L.s, my = Y * r, mz = Z * r + P.deep * 0.7 * w * smooth(clamp(-X / 0.15 + 0.4, 0, 1));
+  S.ikSwing(P.pose, i, ox + mx * sx - mz * sz, oy + my, oz + mx * sz + mz * sx, true);
+  lower(P, i, w, sp.elbow ?? 0.6);
+  const turn = aim ? aim * (aim * L.s < 0 ? 0.45 : 1) * w : 0;
+  if (turn) { qaxis(_q, 0, 0, 1, 0, turn); qmul(_q2, 0, _q, 0, S.wq, L.e * 4); S.setWorld(P.pose, L.e, _q2); S.fkLimb(P.pose, L); }
+}
+
+/**
+ * A gesture made from a forearm that rests on a knee or a table: the elbow stays near where it lay and the hand
+ * swings up about it. rest: [x, y, z] of the resting elbow. The arm in P holds the gesture to follow.
+ */
+export function pivot(P, i, rest, mean, w, aim = 0, size = 1, s = 0) {
+  if (w <= 0.01) return;
+  const S = P.fk(), L = S.limbs[i], wp = S.wp, r = P.reach;
+  let [sx, sz] = side(S);
+  const ox = wp[L.u * 3], oy = wp[L.u * 3 + 1], oz = wp[L.u * 3 + 2];
+  const dx = wp[L.e * 3] - ox, dy = wp[L.e * 3 + 1] - oy, dz = wp[L.e * 3 + 2] - oz;
+  const m = mean || SPACES.seat.at, k = size * 4;
+  const vx = clamp(((dx * sx + dz * sz) * L.s / r - m[0]) * k, -0.6, 0.6), vy = clamp((dy / r - m[1]) * k, -0.5, 0.6), vz = clamp(((dz * sx - dx * sz) / r - m[2]) * k, -0.5, 0.5);
+  const a = aim * (aim * L.s < 0 ? 0.4 : 0.8), c = Math.cos(a), n = Math.sin(a), t = sx * c + sz * n; sz = sz * c - sx * n; sx = t;
+  const D = (x, y, z) => [x * L.s * sx - z * sz, y, x * L.s * sz + z * sx];
+  let d = D(-0.15 + vx, 0.55 + vy - s * 0.35, 1 + vz), l = Math.hypot(d[0], d[1], d[2]); d = d.map(v => v / l);
+  // the elbow lifts a little off its rest
+  let e = [rest[0] - ox, rest[1] - oy + 0.02, rest[2] - oz]; l = Math.hypot(e[0], e[1], e[2]) || 1; e = e.map(v => v / l * L.la);
+  const to = [ox + e[0] + d[0] * L.lb * 0.99, oy + e[1] + d[1] * L.lb * 0.99, oz + e[2] + d[2] * L.lb * 0.99];
+  P.hand(i, to, { f: [d[0], d[1] + 0.25, d[2]], p: D(-0.8, 0.6, 0), e, g: [0.2, 0.15, 0.2, 0.26, 0.32, 0.4, 0.2], wrist: true, w, soft: 0.01 });
 }
 
 // ------------------------------------------------------------ strokes
 // Each stroke: where the wrist is held [out, up, ahead], the way it travels into the beat, fingers, palm, shape.
 // Directions are [out, up, ahead].
+const POINT = [0.85, 0.04, 0.95, 1, 1, 0, 1];
 export const STROKES = {
-  jab: { at: [-0.1, -0.1, 0.36], go: [0, -0.02, 0.1], f: [-0.15, 0.1, 1], p: [-1, -0.5, 0], g: 'point' },
-  finger: { at: [-0.06, -0.1, 0.3], go: [0, -0.07, 0.05], f: [-0.1, 1, 0.35], p: [-0.6, 0, 1], g: 'point' },
+  jab: { at: [-0.08, -0.12, 0.36], go: [0, -0.02, 0.1], f: [-0.15, 0.1, 1], p: [-1, -0.5, 0], g: POINT },
+  finger: { at: [-0.02, -0.2, 0.34], go: [0, -0.06, 0.05], f: [-0.1, 1, 0.45], p: [-0.7, 0, 1], g: POINT },
   chop: { at: [-0.1, -0.18, 0.32], go: [0, -0.12, 0.03], f: [-0.2, 0.15, 1], p: [-1, 0, 0], g: 'knife' },
   pound: { at: [-0.08, -0.2, 0.3], go: [0, -0.11, 0.02], f: [-0.3, 0.1, 1], p: [-1, -0.3, 0], g: 'fist' },
   press: { at: [-0.06, -0.24, 0.32], go: [0, -0.08, 0.02], f: [-0.2, 0, 1], p: [0, -1, 0], g: 'flat' },
-  halt: { at: [-0.04, -0.12, 0.34], go: [0, 0, 0.07], f: [0, 1, 0.2], p: [0, 0, 1], g: 'open' },
+  halt: { at: [-0.02, -0.18, 0.34], go: [0, 0, 0.07], f: [0, 1, 0.2], p: [0, 0, 1], g: 'open' },
   offer: { at: [-0.04, -0.26, 0.32], go: [0.02, -0.04, 0.07], f: [0, 0.1, 1], p: [-0.4, 1, 0], g: [0.15, 0.12, 0.15, 0.2, 0.25, 0.4, 0.2] },
   pinch: { at: [-0.1, -0.16, 0.3], go: [0, -0.06, 0.05], f: [-0.2, 0.6, 1], p: [-1, 0, 0.3], g: 'pinch' },
   // a lazy turn of the wrist
@@ -127,17 +173,17 @@ export function pickBeats(beats, from, to, gap = STROKE.gapSec) {
 export function stroke(P, i, K, s, w, aim = 0, mean = null, keep = 0.35, lift = 0) {
   if (w <= 0.01) return;
   const S = P.fk(), L = S.limbs[i], wp = S.wp, r = P.reach;
-  let [sx, sz] = side(S);
-  aim *= aim * L.s < 0 ? 0.5 : 1;
-  if (aim) { const c = Math.cos(aim), n = Math.sin(aim), a = sx * c + sz * n; sz = sz * c - sx * n; sx = a; }
+  const [cx, cz] = side(S);
+  const a = aim * (aim * L.s < 0 ? 0.45 : 1), c = Math.cos(a), n = Math.sin(a), sx = cx * c + cz * n, sz = cz * c - cx * n;
   const D = (x, y, z) => [x * L.s * sx - z * sz, y, x * L.s * sz + z * sx];
   const ox = wp[L.u * 3], oy = wp[L.u * 3 + 1], oz = wp[L.u * 3 + 2];
   const dx = wp[L.e * 3] - ox, dy = wp[L.e * 3 + 1] - oy, dz = wp[L.e * 3 + 2] - oz;
-  const cur = [(dx * sx + dz * sz) * L.s / r, dy / r, (dz * sx - dx * sz) / r];
-  const o = [0, 1, 2].map(j => K.at[j] + K.go[j] * s + (mean ? clamp(cur[j] - mean[j], -0.15, 0.15) * keep : 0));
-  o[1] += lift;
-  const t = D(o[0] * r, o[1] * r, o[2] * r + P.deep * 0.6);
-  const to = [lerp(ox + dx, ox + t[0], w), lerp(oy + dy, oy + t[1], w), lerp(oz + dz, oz + t[2], w)];
+  const cur = [(dx * cx + dz * cz) * L.s / r, dy / r, (dz * cx - dx * cz) / r];
+  const o = aimed([K.at[0] + K.go[0] * s, K.at[1] + K.go[1] * s + lift, K.at[2] + K.go[2] * s], aim, L.s);
+  if (mean) { const mm = aimed(mean.slice(), aim, L.s); for (let j = 0; j < 3; j++) o[j] += clamp(cur[j] - mm[j], -0.15, 0.15) * keep; }
+  o[0] = -soft(-o[0], 0.2); o[1] = soft(o[1], 0.04 - 0.1 * smooth(clamp(-o[0] / 0.16, 0, 1)));
+  const mx = o[0] * r * L.s, mz = o[2] * r + P.deep * 0.6;
+  const t = [mx * cx - mz * cz, o[1] * r, mx * cz + mz * cx];
   const tilt = K.go[1] * s * 2;
-  P.hand(i, to, { f: D(K.f[0], K.f[1] + tilt, K.f[2]), p: D(...K.p), e: D(0.5, -1, -0.2), g: K.g, wrist: true, w, soft: 0.03 });
+  P.hand(i, [ox + t[0], oy + t[1], oz + t[2]], { f: D(K.f[0], K.f[1] + tilt, K.f[2]), p: D(...K.p), e: D(0.5, -1, -0.2), g: K.g, wrist: true, w, soft: 0.03 });
 }

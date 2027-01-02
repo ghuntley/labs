@@ -194,18 +194,15 @@ export class Seat {
     for (let i = 0; i < 2; i++) {
       const a = free(i), o = free(1 - i);
       this.room.arms[i] = a === 'drape' || (a[0] === 'w' && o[0] !== 'w') ? 0 : base[i];
-      // the hand a posture leans on is the last to leave
-      this.room.busy[i] = /hang$|ankle|rest/.test(a) && this.way.prop === 'thigh1' ? 1 : 0;
+      // a forearm propped on a knee gestures from the elbow
+      this.room.busy[i] = /^hang/.test(a) ? 1 : 0;
     }
-    // a change of posture in mid-line hands the talking to the free arm
-    const bz = this.room.busy;
-    if (bz[0] !== bz[1] && act.lead !== undefined && bz[act.lead] && act.arm[act.lead] < 0.05) act.pass(1 - act.lead);
     this.on = true;
   }
 
   roomFor(name) {
     const base = ROOMS[name], S = this;
-    const r = { ...base, table: !!this.table, fidget: base.fidget ? (this.table ? 'table' : 'sit') : null, busy: [0, 0] };
+    const r = { ...base, table: !!this.table, fidget: base.fidget ? (this.table ? 'table' : 'sit') : null, busy: [0, 0], pal: this.env.pal * 0.8 };
     if (this.table) { r.one = true; r.level = 0.8; }
     if (this.kind === 'car') r.wide = 0.42;
     r.after = (P, i, w) => S.clear(P, i, w);

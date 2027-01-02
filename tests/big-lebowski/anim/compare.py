@@ -1,6 +1,6 @@
 """Before and after strips from reel.mjs --dir, each pair beside a film frame. Keep the output out of the repo.
 
-  compare.py OUT.jpg BEFORE_DIR AFTER_DIR name[=filmshot] ... [--n 6] [--w 180] [--crop 0.1]
+  compare.py OUT.jpg BEFORE_DIR AFTER_DIR name[=filmshot|filmsecond] ... [--n 6] [--w 180] [--crop 0.1]
 """
 import os, sys, glob, json, argparse
 from PIL import Image, ImageDraw
@@ -29,7 +29,7 @@ def strip(d, n):
 rows = []
 for spec in A.names:
     n, _, r = spec.partition('=')
-    rows.append((n, refs.get(r), strip(A.before, n), strip(A.after, n)))
+    rows.append((n, float(r) if r.replace('.', '').isdigit() else refs.get(r), strip(A.before, n), strip(A.after, n)))
 H = rows[0][3][0].height; FW = int(H * 1.25 * 16 / 9) if any(r[1] for r in rows) else 0
 sheet = Image.new('RGB', (FW + A.w * A.n, H * 2 * len(rows) + 6 * len(rows)), (16, 16, 16)); d = ImageDraw.Draw(sheet)
 F = font(15)
