@@ -147,3 +147,8 @@ test('flight keeps hazards off the merch', async () => {
   const P = r.s.prize; assert.ok(P);
   for (const it of r.s.items) if (it.kind === 'rock' && Math.abs(it.d - P.d) < r.s.speed * 0.8) assert.ok(Math.hypot(it.x - P.x, it.y - P.y) > it.r + 7);
 });
+
+test('borrowed balance styles dress for the occasion', async () => {
+  assert.equal((await manual('balance', { style: 'march' }, { set: 'rv', at: [0, 0] })).s.style, 'strut');
+  assert.equal((await manual('balance', { style: 'tray', load: null, label: 'Coffee' })).s.L.icon, 'cup');
+});

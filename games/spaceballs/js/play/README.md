@@ -132,7 +132,7 @@ await g.play('balance', { style: 'luggage', path: ['hatch', 'aisle'], barks: { d
 await g.play('balance', { style: 'march', path: ['trek1', 'trek2'], crew: ['barf', 'vespa'], rider: 'dot' });
 ```
 - `dur` (10) or `path` with `speed`, `tip`, `drops` (fail after that many), `label`, `goalLabel`, `sfx`, `fx`, `button`, `steady: false`.
-- `style`: `luggage trunk tray grip march carry`. A named style poses the carrier, adds a load and, on a path, films from the front quarter (`keepCam` or `cam: false` to prevent, `cam: {...}` for a follow camera).
+- `style`: `luggage trunk tray cup grip march strut carry`. Indoors `march` becomes `strut`. `quips` replaces the lines on a drop. A named style poses the carrier, adds a load and, on a path, films from the front quarter (`keepCam` or `cam: false` to prevent, `cam: {...}` for a follow camera).
 - `who`, `pose`, `load` (`'stack' 'tray'`, a model, a prop spec or an existing thing), `loadAt` [r,u,f], `keepLoad`, `rider` (actor carried), `crew`, `crewPose`.
 - `onLean(g, s, v)`, `onDrop`, `onLeg(g, s, i)`, `onK`, `onGust(g, s, dir)`. Events: `drop gust wobble save steady`.
 
