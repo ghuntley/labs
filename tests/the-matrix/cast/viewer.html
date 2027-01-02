@@ -1,0 +1,178 @@
+<!doctype html><html><head><meta charset="utf-8"><title>cast viewer</title>
+<style>html,body{margin:0;background:#222;overflow:hidden}canvas{display:block}</style></head><body><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from '/games/the-matrix/vendor/three.module.min.js';
+import { RoomEnvironment } from '/games/the-matrix/vendor/addons/environments/RoomEnvironment.js';
+import { createCast } from '/games/the-matrix/cast/index.js';
+import { assets } from '/games/the-matrix/app/assets.js';
+import { ROSTER } from '/games/the-matrix/cast/roster.js';
+import { resolve } from '/games/the-matrix/cast/roster.js';
+import { CAST } from '/games/the-matrix/core/vocab.js';
+import { Figure, rng } from '/games/the-matrix/cast/figure.js';
+
+const qs = new URLSearchParams(location.search);
+const canvas = document.getElementById('c');
+const tier = qs.get('q') || 'high', detail = { min: 0, low: 1, medium: 2, high: 3, ultra: 4 }[tier];
+let renderer, scene, camera, R, key, rim, fill, stage = null, origin = [0, 0, 0, 0];
+if (qs.get('gfx')) {
+  // Real game renderer, in one of gfx's look-dev sets when present or a plain studio otherwise.
+  const { createRenderer } = await import('/games/the-matrix/gfx/index.js');
+  R = await createRenderer(canvas, { tier, capture: true, assets, settings: { shake: 1, flash: 1, motion: 0 } });
+  R.resize(innerWidth, innerHeight); ({ renderer, scene, camera } = R); camera.fov = 30; camera.updateProjectionMatrix();
+  stage = { name: qs.get('gfx') };
+  const root = new THREE.Group(); root.name = 'set:stage'; scene.add(root);
+  let def = null, ld = null;
+  try { ld = await import('/tests/the-matrix/gfx/lookdev/scenes.js'); } catch {}
+  let nm = stage.name; if (ld && !ld.SCENES[nm] && ld.LOOK_SCENE[nm]) nm = ld.LOOK_SCENE[nm];
+  if (ld?.SCENES[nm]) { def = ld.makeDef(nm, { env: { motionBlur: 0, dof: 0 } }); const c = ld.SCENES[nm].cast?.[0]; if (c) origin = [c[1], c[2], c[3], c[4]]; }
+  else def = { id: 'stage', look: nm === '1' ? 'neutral' : nm, bounds: [-10, -1, -10, 10, 10, 10], floor: 0, colliders: [], anchors: {}, env: { motionBlur: 0, dof: 0 } };
+  if (qs.get('at')) origin = qs.get('at').split(',').map(Number);
+  R.beginSet(def, ''); R.setLook(def.look, {}, 0);
+  if (def.view) await (await def.view()).build({ R, THREE, root, def, q: R.q });
+  else { const fl = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), R.material('concrete')); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; root.add(fl); }
+  await R.endSet(def, root); camera.near = 0.03; camera.updateProjectionMatrix();
+} else {
+renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight, false); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.02, 100);
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.45;
+scene.background = new THREE.Color(0x3a3f40);
+key = new THREE.DirectionalLight(0xfff1e4, 2.6); key.position.set(2.5, 4, 3.5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 15 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.01; key.shadow.radius = 3;
+rim = new THREE.DirectionalLight(0xcfe4ff, 1.6); rim.position.set(-3, 3, -3);
+fill = new THREE.DirectionalLight(0xdfe8ff, 0.5); fill.position.set(-3, 1.5, 2);
+scene.add(key, rim, fill);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshStandardMaterial({ color: 0x55585a, roughness: 0.8 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+R = { THREE, renderer, scene, camera, assets, tier, q: { detail, cloth: detail > 1 ? 1 : 0, crowd: 1, texSize: 1024, shadows: 2048, msaa: 4 }, settings: { flash: 1 } };
+}
+const resize = (w, h) => { if (stage) R.resize(w, h); else renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+const cast = await createCast(R);
+let figs = [], anim = null, tickers = [];
+async function drive(f, o) { // pose through the real animator when it is available
+  anim ||= await (await import('/games/the-matrix/anim/index.js')).createAnim(R);
+  const a = { id: 'v' + figs.length, pos: f.root.position.toArray(), vel: [0, 0, 0], yaw: f.root.rotation.y, pitch: 0, roll: 0, base: o.clip || 'idle', act: null, speed: o.speed || 0, moveDir: [Math.sin(f.root.rotation.y), 0, Math.cos(f.root.rotation.y)], mode: o.mode || (/^(sit|lie)/.test(o.clip || '') ? 'fixed' : 'ground'), grounded: true, held: o.hold ? { handR: o.hold } : {}, hands: o.hands || {}, fx: {}, ik: {}, data: { gestures: false }, face: 'neutral', faceW: 0, talk: 0, cast: f.id, costume: f.costume, height: f.height, lookAt: null, aim: null, timeScale: 1, visible: true, alive: true, hp: 100, maxHp: 100, seed: f.seed };
+  if (o.data) Object.assign(a.data, o.data); f.actor = a;
+  const an = anim.bind(f, a); let t = 0;
+  f.driver = dt => {
+    t += dt; a.pos[0] += a.moveDir[0] * a.speed * dt; a.pos[2] += a.moveDir[2] * a.speed * dt; a.vel = [a.moveDir[0] * a.speed, 0, a.moveDir[2] * a.speed]; f.root.position.fromArray(a.pos);
+    if (o.act && t >= (o.delay || 0)) { const at = Math.min(o.at ?? 0.3, t - (o.delay || 0)); a.act = { clip: o.act, t: at, seq: 1, speed: 1, fade: 0.05 }; }
+    an.update(dt, a, { ground: () => origin[1], camera, held: {}, dist: 1 });
+    if (!o.live) { f.setFace({ ...(o.face || {}), blink: 0 }); }
+  };
+}
+
+const E = (b, x = 0, y = 0, z = 0) => b && b.quaternion.setFromEuler(new THREE.Euler(x, y, z, 'XYZ'));
+function fingers(f, s, c, th = c) {
+  const g = s === 'L' ? -1 : 1;
+  for (const n of ['index', 'middle', 'ring', 'pinky']) for (let i = 1; i <= 3; i++) E(f.bones[n + i + s], 0, 0, g * c * (i === 1 ? 1.3 : 1.5));
+  E(f.bones['thumb1' + s], 0.3 * th, -g * 0.5 * th, g * 0.3 * th); E(f.bones['thumb2' + s], 0, -g * 0.6 * th, 0); E(f.bones['thumb3' + s], 0, -g * 0.7 * th, 0);
+}
+const POSES = {
+  t() {},
+  stand(f) { const B = f.bones; E(B.upperArmL, 0, 0, -1.32); E(B.upperArmR, 0, 0, 1.32); E(B.foreArmL, 0, -0.18, 0); E(B.foreArmR, 0, 0.18, 0); E(B.shoulderL, 0, 0, -0.05); E(B.shoulderR, 0, 0, 0.05); fingers(f, 'L', 0.25); fingers(f, 'R', 0.25); },
+  walk(f, p = 1) { POSES.stand(f); const B = f.bones, s = Math.sin(p * Math.PI * 2 + 1.2);
+    E(B.thighL, -0.5 * s, 0, 0); E(B.thighR, 0.5 * s, 0, 0); E(B.shinL, 0.15 + 0.6 * Math.max(0, Math.sin(p * 6.283 + 2.6)), 0, 0); E(B.shinR, 0.15 + 0.6 * Math.max(0, -Math.sin(p * 6.283 + 2.6)), 0, 0);
+    B.upperArmL.quaternion.setFromEuler(new THREE.Euler(0, -0.4 * s, -1.3)); B.upperArmR.quaternion.setFromEuler(new THREE.Euler(0, -0.4 * s, 1.3)); },
+  run(f, p = 1) { POSES.stand(f); const B = f.bones, s = Math.sin(p * Math.PI * 2 + 1.2);
+    E(B.spine, 0.15, 0, 0); E(B.thighL, -0.9 * s - 0.2, 0, 0); E(B.thighR, 0.9 * s - 0.2, 0, 0); E(B.shinL, 0.4 + 1.2 * Math.max(0, Math.sin(p * 6.283 + 2.6)), 0, 0); E(B.shinR, 0.4 + 1.2 * Math.max(0, -Math.sin(p * 6.283 + 2.6)), 0, 0);
+    B.upperArmL.quaternion.setFromEuler(new THREE.Euler(0, -0.8 * s, -1.25)); B.upperArmR.quaternion.setFromEuler(new THREE.Euler(0, -0.8 * s, 1.25)); E(B.foreArmL, 0, -1.5, 0); E(B.foreArmR, 0, 1.5, 0); fingers(f, 'L', 0.9); fingers(f, 'R', 0.9); },
+  fight(f) { const B = f.bones; B.hips.position.y = f.rest.hips.y * 0.93; E(B.spine, 0.1, -0.3, 0); E(B.chest, 0.05, -0.1, 0); E(B.head, 0, 0.4, 0);
+    B.upperArmL.quaternion.setFromEuler(new THREE.Euler(0.3, -1.1, -0.7, 'YZX')); B.upperArmR.quaternion.setFromEuler(new THREE.Euler(0.3, 0.9, 0.9, 'YZX'));
+    E(B.foreArmL, 0, -1.7, 0); E(B.foreArmR, 0, 2.0, 0); fingers(f, 'L', 1); fingers(f, 'R', 1);
+    E(B.thighL, -0.6, 0, 0.15); E(B.shinL, 0.6, 0, 0); E(B.thighR, 0.3, 0, -0.2); E(B.shinR, 0.4, 0, 0); },
+  kick(f) { POSES.fight(f); const B = f.bones; B.hips.position.y = f.rest.hips.y; E(B.thighR, -1.9, 0, -0.3); E(B.shinR, 0.1, 0, 0); E(B.thighL, 0, 0, 0); E(B.shinL, 0.1, 0, 0); E(B.spine, -0.25, 0, 0.1); },
+  reach(f) { POSES.stand(f); const B = f.bones; E(B.upperArmL, 0, 0, 1.2); E(B.shoulderL, 0, 0, 0.3); B.upperArmR.quaternion.setFromEuler(new THREE.Euler(1.4, 1.5, 0, 'YXZ')); E(B.foreArmR, 1.2, 0.3, 0); fingers(f, 'R', 0); },
+  sit(f) { POSES.stand(f); const B = f.bones; B.hips.position.y = 0.55; for (const s of 'LR') { E(B['thigh' + s], -1.5, 0, s === 'L' ? 0.1 : -0.1); E(B['shin' + s], 1.5, 0, 0); } E(B.foreArmL, 0, -1.0, 0); E(B.foreArmR, 0, 1.0, 0); },
+  hands(f) { POSES.stand(f); const B = f.bones; B.upperArmL.quaternion.setFromEuler(new THREE.Euler(0, -0.5, -1.2, 'YZX')); B.upperArmR.quaternion.setFromEuler(new THREE.Euler(0, 0.5, 1.2, 'YZX')); E(B.foreArmL, 0, -1.5, 0); E(B.foreArmR, 0, 1.5, 0); fingers(f, 'L', 1); fingers(f, 'R', 0.1); },
+};
+
+const V = window.V = {
+  THREE, cast, ROSTER, scene, camera, renderer, R, POSES, get figs() { return figs; },
+  clear() { tickers = []; for (const f of figs) f.dispose(); figs = []; for (const o of [...scene.children]) if (o.userData.tmp) { o.removeFromParent(); o.userData.dispose?.(); } },
+  async show(ids, o = {}) {
+    V.clear(); await cast.preload(ids);
+    const gap = o.gap ?? 0.9;
+    for (const [i, id] of ids.entries()) {
+      const opt = { seed: (o.seed ?? 1) + i, hero: o.hero ?? true, lod: o.lod };
+      let f;
+      if (o.over) {
+        const [b, c0] = id.split(':'), def = CAST[b], c = c0 || def[3][0], r = resolve(b, c, def, opt.seed, rng(opt.seed * 31 + 17));
+        Object.assign(r, o.over, { key: r.key + JSON.stringify(o.over) });
+        if (o.over.wear) r.wear = o.over.wear.map(p => (typeof p === 'string' ? { g: p } : Array.isArray(p) ? { g: p[0], m: p.slice(1) } : p));
+        f = new Figure(cast.ctx, r, opt);
+      } else f = cast.create(id, opt);
+      const ox = (i - (ids.length - 1) / 2) * gap, oy = origin[3] || 0; f.root.position.set(origin[0] + Math.cos(oy) * ox, origin[1], origin[2] - Math.sin(oy) * ox); f.root.rotation.y = (o.yaw || 0) + oy;
+      scene.add(f.root); figs.push(f);
+      if (o.clip || o.act || o.speed) await drive(f, o); else (POSES[o.pose || 'stand'])(f, o.phase);
+      if (o.face) f.setFace({ ...o.face, blink: o.face.blink ?? 0 }); else f.setFace({ blink: 0 });
+      if (o.mouth) f.setMouth(...o.mouth);
+      for (const k in o.fx || {}) f.setEffect(k, o.fx[k]);
+      if (o.glasses !== undefined) f.setGlasses(o.glasses);
+      if (o.wind) f.setWind(o.wind);
+      if (o.hold) { const p = cast.prop(o.hold); if (p) f.attach('handR', p); }
+      f.face.nextDart = 1e9;
+    }
+    V.step(o.settle ?? 1.0, o);
+    await cast.ready(); return figs.length;
+  },
+  step(sec, o = {}) {
+    const n = Math.max(1, Math.round(sec * 60));
+    for (let i = 0; i < n; i++) for (const f of figs) {
+      if (o.move) { f.root.translateZ(o.move / 60); POSES[o.pose || 'run'](f, (i / 60) * (o.rate || 1.4)); }
+      f.driver?.(1 / 60);
+      f.update(1 / 60, { camera, dist: o.dist ?? 1, ground: () => origin[1] });
+    }
+    for (let i = 0; i < n; i++) for (const t of tickers) t(1 / 60);
+  },
+  crowd(n, o = {}) { const c = cast.crowd(n, o); c.object.userData.tmp = true; c.object.userData.dispose = () => c.dispose(); scene.add(c.object); tickers.push(dt => c.update(dt)); return c; },
+  props(ids) {
+    const g = new THREE.Group(); g.userData.tmp = true; scene.add(g);
+    ids.forEach((id, i) => { const p = cast.prop(id); const b = new THREE.Box3().setFromObject(p), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()); const k = 0.4 / Math.max(sz.x, sz.y, sz.z);
+      const h = new THREE.Group(); p.position.sub(c); h.add(p); h.scale.setScalar(k); h.position.set(((i % 7) - 3) * 0.5, 2.2 - Math.floor(i / 7) * 0.5, 0); h.rotation.y = 0.9; g.add(h); });
+    camera.position.set(0, 1.45, 4.6); camera.lookAt(0, 1.45, 0); camera.updateMatrixWorld();
+  },
+  look(p, t) { camera.position.fromArray(p); camera.lookAt(...t); camera.updateMatrixWorld(); },
+  cam(kind = 'full', yaw = 0, i = -1, zoom = 1, pitch = 0.04) {
+    const f = figs[Math.max(i, 0)]; let c = new THREE.Vector3(), d, h = f ? f.height : 1.8;
+    const span = i < 0 && figs.length > 1 ? figs[figs.length - 1].root.position.distanceTo(figs[0].root.position) + 1 : 1;
+    if (f) { f.root.updateMatrixWorld(true); }
+    const at = b => f.bones[b].getWorldPosition(new THREE.Vector3());
+    if (kind === 'face') { c = at('eyeL').lerp(at('eyeR'), 0.5).add(new THREE.Vector3(0, -0.01, -0.06).applyQuaternion(f.bones.head.getWorldQuaternion(new THREE.Quaternion()))); d = 0.75 * Math.max(0.8, h / 1.8); }
+    else if (kind === 'eyes') { c = at('eyeL').lerp(at('eyeR'), 0.5); d = 0.32; }
+    else if (kind === 'bust') { c = at('neck').add(new THREE.Vector3(0, 0.02, 0)); d = 1.7; }
+    else if (kind === 'hand') { c = at('handR').lerp(at('middle1R'), 0.8); d = 0.6; }
+    else if (kind === 'handL') { c = at('handL').lerp(at('middle1L'), 0.8); d = 0.6; }
+    else if (kind === 'mid') { c = at('chest'); d = 2.6; }
+    else { c.set(origin[0], origin[1] + 0.95, origin[2]); if (f && (i >= 0 || figs.length === 1)) { c.set(f.root.position.x, f.root.position.y + h * 0.52, f.root.position.z); } d = Math.max((i >= 0 || figs.length === 1 ? h : 1.9) * 2.15, span / camera.aspect * 1.95); }
+    d /= zoom; const a = yaw + (f && kind !== 'full' ? f.root.rotation.y : origin[3] || 0);
+    camera.position.set(c.x + Math.sin(a) * d * Math.cos(pitch), c.y + d * Math.sin(pitch), c.z + Math.cos(a) * d * Math.cos(pitch)); camera.lookAt(c); camera.updateMatrixWorld();
+  },
+  async sheet(s) {
+    const cols = s.cols || 6, rows = Math.ceil(s.sheet.length / cols), W = innerWidth, H = innerHeight, w = Math.floor(W / cols), h = Math.floor(H / rows);
+    document.getElementById('sheet')?.remove();
+    const out = document.createElement('canvas'); out.id = 'sheet'; out.width = W; out.height = H; out.style.cssText = 'position:fixed;left:0;top:0'; const g = out.getContext('2d');
+    resize(w, h);
+    const info = {};
+    for (const [i, c0] of s.sheet.entries()) {
+      const c = { settle: 0.6, ...s.each, ...(typeof c0 === 'string' ? { id: c0 } : c0) };
+      await V.show([c.id], c); if (c.js) await new Function('V', `return (async()=>{${c.js}})()`)(V);
+      V.cam(...(c.cam || s.cam || ['full', 0.4])); await cast.ready();
+      const r = V.render(); info[c.label || c.id] = r.tris;
+      const x = (i % cols) * w, y = Math.floor(i / cols) * h; g.drawImage(canvas, x, y, w, h);
+      g.font = '13px sans-serif'; g.fillStyle = '#000'; g.fillText(c.label || c.id, x + 5, y + 16); g.fillStyle = '#ff0'; g.fillText(c.label || c.id, x + 4, y + 15);
+    }
+    document.body.append(out); resize(W, H);
+    return info;
+  },
+  render(n = 3) { if (stage) { for (let i = 0; i < n; i++) R.render({ dt: 1 / 30, rdt: 1 / 30, time: 1 + i / 30, post: {}, cut: i === 0, aperture: 0 }); const st = R.stats?.() || {}; return { calls: st.calls, tris: st.tris }; }
+    renderer.render(scene, camera); return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
+  light(mode) {
+    if (stage) return;
+    if (mode === 'dark') { scene.environmentIntensity = 0.15; key.intensity = 2.2; key.color.set(0xd8ffe8); rim.intensity = 3; scene.background.set(0x0c100e); }
+    if (mode === 'noenv') { scene.environment = null; scene.add(new THREE.HemisphereLight(0xffffff, 0x303030, 1.2)); }
+  },
+};
+V.ready = true;
+</script></body></html>

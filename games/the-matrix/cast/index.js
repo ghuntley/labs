@@ -1,9 +1,18 @@
-// Characters. PLACEHOLDER implementation of the contract; the cast owner replaces it.
+// Characters: bodies, faces, costumes, cloth, hand props and crowds. See README.md.
 import * as THREE from '../vendor/three.module.min.js';
 import { BONES, PARENT, REST, SOCKETS, REF_HEIGHT } from '../core/rig.js';
 import { CAST, HAND_PROPS } from '../core/vocab.js';
+import { loadKit } from './kit.js';
+import { Figure, rng } from './figure.js';
+import { Textures, headLayers, poreLayer } from './textures.js';
+import { resolve, ROSTER } from './roster.js';
+import { Wardrobe } from './wardrobe.js';
+import { makeProp } from './props.js';
+import { makeCrowd, loadCrowd } from './crowd.js';
+import { TUNING } from './tuning.js';
+import { followExposure } from './exposure.js';
 
-const TINT = { neo: 0x15171a, trinity: 0x0c0c0e, morpheus: 0x1d2a22, smith: 0x2c3530, brown: 0x2c3530, jones: 0x2c3530, switch: 0xdddddd, reddress: 0xb01018, cop: 0x1c2a48, bigcop: 0x1c2a48, soldier: 0x4a5238, oracle: 0x6a7a50 };
+export { TUNING };
 
 export function makeSkeleton(scale = 1) {
   const bones = {};
@@ -20,44 +29,44 @@ export function socketFrame(name, scale = 1) {
 }
 
 export async function createCast(R) {
-  const geo = new THREE.BoxGeometry(1, 1, 1), skin = new THREE.MeshStandardMaterial({ color: 0xb08a70, roughness: 0.6 });
-  const part = (bone, mat, sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; bone.add(m); return m; };
-  return {
-    async preload(ids) {},
-    // id 'neo' or 'neo:coat'. o: {seed, lod}
-    create(id, o = {}) {
-      const [base, costume] = id.split(':'), def = CAST[base] || CAST.civilian, k = def[1] / REF_HEIGHT;
-      const root = new THREE.Group(), bones = makeSkeleton(k); root.add(bones.hips);
-      const cloth = new THREE.MeshStandardMaterial({ color: costume === 'dojo' && base === 'neo' ? 0xd8d0c0 : TINT[base] ?? new THREE.Color().setHSL(((o.seed || 1) * 0.37) % 1, 0.2, 0.3), roughness: 0.6 });
-      const P = (b, m, ...a) => part(bones[b], m, ...a.map(v => v * k));
-      P('hips', cloth, 0.34, 0.18, 0.2, 0, 0, 0); P('spine', cloth, 0.32, 0.16, 0.19, 0, 0.07, 0); P('chest', cloth, 0.36, 0.16, 0.21, 0, 0.07, 0); P('upperChest', cloth, 0.4, 0.16, 0.22, 0, 0.06, 0);
-      P('neck', skin, 0.1, 0.1, 0.1, 0, 0.05, 0); P('head', skin, 0.17, 0.23, 0.2, 0, 0.08, 0.02); P('head', cloth, 0.15, 0.03, 0.02, 0, 0.09, 0.125);
-      for (const [s, d] of [['L', 1], ['R', -1]]) {
-        P('upperArm' + s, cloth, 0.28, 0.1, 0.1, 0.14 * d, 0, 0); P('foreArm' + s, cloth, 0.26, 0.08, 0.08, 0.13 * d, 0, 0); P('hand' + s, skin, 0.16, 0.03, 0.08, 0.08 * d, 0, 0);
-        P('thigh' + s, cloth, 0.15, 0.43, 0.16, 0, -0.21, 0); P('shin' + s, cloth, 0.11, 0.42, 0.12, 0, -0.21, 0); P('foot' + s, cloth, 0.1, 0.08, 0.26, 0, -0.05, 0.06);
-      }
-      const sockets = {}, fx = {};
-      const fig = {
-        id: base, costume: costume || def[3][0], root, bones, height: def[1], hipHeight: REST.hips[1] * k, scale: k,
-        rest: Object.fromEntries(BONES.map(n => [n, bones[n].position.clone()])),
-        socket(name) { if (!sockets[name]) { sockets[name] = socketFrame(name, k); bones[(SOCKETS[name] || SOCKETS.handR).bone].add(sockets[name]); } return sockets[name]; },
-        attach(name, obj) { fig.socket(name).add(obj); return obj; },
-        setFace(weights) {},            // {smile: 0.5, ...} plus 'blink'
-        setMouth(open, shape) {},       // 0..1 and optional viseme
-        setEffect(name, v) { fx[name] = v; cloth.emissive?.setRGB(name === 'flash' ? v : 0, (fx.code || 0) * 0.5 + (name === 'flash' ? v : 0), name === 'flash' ? v : 0); root.visible = !((fx.dissolve || 0) > 0.98); },
-        setGlasses(on) {},
-        setWind(v) {},
-        update(dt, ctx) {},             // after the animator posed the bones: cloth, hair, face, twist bones
-        teleport() {},                  // reset cloth
-        setLod(n) {},
-        dispose() { root.removeFromParent(); cloth.dispose(); },
-      };
-      return fig;
-    },
-    // Small hand props (HAND_PROPS). Origin at the grip, +Z forward, +Y up.
-    prop(id) { if (!HAND_PROPS.includes(id)) return null; const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: id === 'pill_red' ? 0xff0000 : id === 'pill_blue' ? 0x0044ff : 0x333333 })); m.scale.set(0.04, 0.04, id.startsWith('pill') ? 0.03 : 0.14); if (id.startsWith('pill')) m.scale.set(0.012, 0.012, 0.025); const g = new THREE.Group(); g.add(m); return g; },
-    // Cheap instanced background people. Returns {object, set(i, pos, yaw, phase), update(dt), dispose()}.
-    crowd(n, o = {}) { const mesh = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.25, 1.2), new THREE.MeshStandardMaterial({ color: 0x333a38 }), n), m4 = new THREE.Matrix4(); return { object: mesh, count: n, set(i, p, yaw = 0) { m4.makeRotationY(yaw).setPosition(p[0], p[1] + 0.85, p[2]); mesh.setMatrixAt(i, m4); mesh.instanceMatrix.needsUpdate = true; }, update() {}, dispose() { mesh.removeFromParent(); } }; },
-    dispose() {},
+  const assets = R.assets || (await import('../app/assets.js')).assets;
+  const q = R.q || {}, detail = q.detail ?? 3;
+  const tex = new Textures(assets, q);
+  const opt = p => assets.buffer(p).catch(e => { console.warn('cast: missing', p); return null; });
+  const [kitBuf, wearBuf, crowdBuf] = await Promise.all([assets.buffer('assets/cast/kit.bin'), opt('assets/cast/wear.bin'), opt('assets/cast/crowd.bin')]);
+  const K = await loadKit(kitBuf);
+  const unfollow = followExposure(R);
+  const W = await Wardrobe.load(wearBuf, K, tex, detail, q);
+  const C = {
+    R, K, tex, W, detail, q, assets, crowdData: await loadCrowd(crowdBuf),
+    assemble: (rec, body, head, FP, k) => W.assemble(rec, body, head, FP, k),
+    dress: (fig, rec) => W.dress(fig, rec),
+    release: a => W.release(a),
   };
+  const recipe = (id, o = {}) => {
+    let [base, costume] = String(id || 'civilian').split(':');
+    if (!CAST[base] && !ROSTER[base]) base = 'civilian';
+    const def = CAST[base] || [base, ROSTER[base].height || 1.78, 'm', Object.keys(ROSTER[base].wear || { default: 1 })];
+    if (!costume || !(def[3].includes(costume) || ROSTER[base]?.wear?.[costume])) costume = def[3][0];
+    return resolve(base, costume, def, o.seed ?? 1, rng((o.seed ?? 1) * 31 + 17));
+  };
+  const cast = {
+    K, W, ctx: C,
+    async preload(ids = []) {
+      for (const id of ids) { const r = recipe(id); W.warm(r); tex.slot(`skin/${r.skin?.tex || 'm_fair'}.webp`, { srgb: true, fill: 'grey' }); }
+      headLayers(tex, detail); poreLayer(tex, detail);
+      for (const [p, o] of [['skin/eye.webp', { fill: 'grey' }], ['skin/body.webp', { fill: 'grey' }]]) tex.slot(p, o);
+      await tex.ready();
+    },
+    ready: () => tex.ready(),
+    // id 'neo' or 'neo:coat'. o: {seed, hero, lod}
+    create(id, o = {}) { return new Figure(C, recipe(id, o), o); },
+    // Small hand props (HAND_PROPS). Origin at the grip, +Z forward, +Y up.
+    prop(id) { return makeProp(id, C); },
+    // Cheap instanced background people. Returns {object, set(i, pos, yaw, phase), update(dt), dispose()}.
+    crowd(n, o = {}) { return makeCrowd(n, o, C); },
+    list: () => Object.fromEntries(Object.entries(CAST).map(([k, v]) => [k, v[3].slice()])),
+    dispose() { unfollow(); W.dispose(); tex.dispose(); },
+  };
+  return cast;
 }
