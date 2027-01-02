@@ -20,7 +20,8 @@ import { TUNE } from './tuning.js';
 
 export { vehicle, VEHICLES } from './vehicles.js';
 export { streetProp, STREET_PROPS } from './props.js';
-export { createVista } from './vista.js';
+export { createVista, VISTAS, ORBIT_RADIUS } from './vista.js';
+export { FORMS } from './forms.js';
 export { TUNE };
 export { CROWNS } from './arch.js';
 

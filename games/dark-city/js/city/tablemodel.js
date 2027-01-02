@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.js';
 import { rng, clamp, damp, smooth } from '../core/util.js';
 import { Massing } from './massing.js';
 import { Models } from './models.js';
-import { NOISE, OUT, ownNoise, U, C, V4 } from './vistakit.js';
+import { NOISE, OUT, ownNoise, pinBounds, U, C, V4 } from './vistakit.js';
 
 export const MODEL_RADIUS = 2;
 const FACE = 1.9, TOP = 0.12, PITCH = 0.3; // metres between turns of the spiral
@@ -54,6 +54,8 @@ export async function createTableModel(R, o = {}) {
   const radius = o.radius ?? MODEL_RADIUS; body.scale.setScalar(radius / MODEL_RADIUS);
   const col = new THREE.Color(o.color ?? 0x58c8e8);
 
+  const proxy = new THREE.Mesh(keep(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Array(9).fill(0), 3))), keep(new THREE.MeshBasicMaterial({ visible: false })));
+  proxy.name = 'bounds'; root.add(proxy);
   const tname = level >= 2 ? 'table' : 'table_lo';
   if (P?.models[tname]) { const ob = lib.object(P, tname, { still: true }); body.add(ob.root); }
 
@@ -95,6 +97,7 @@ export async function createTableModel(R, o = {}) {
 
   let light = null;
   if (o.light !== false && level >= 1) try { light = R.light({ type: 'point', pos: [0, 0.7, 0], color: col.getHex(), intensity: 4, range: 5, parent: body, bounce: false }); } catch {}
+  pinBounds(root, radius, 0, radius * 0.4);
   (o.parent || R.world).add(root);
 
   const S0 = { on: 1, gap: o.gap ?? 1, chaos: 0.15, grow: 1, mark: 0, t: 0, pulse: -1 };
@@ -107,10 +110,10 @@ export async function createTableModel(R, o = {}) {
     set(p = {}) {
       for (const k of ['on', 'gap', 'chaos', 'grow', 'mark']) if (p[k] !== undefined) S0[k] = clamp(+p[k] || 0, 0, 1);
       if (p.breach !== undefined && p.gap === undefined) S0.gap = clamp(+p.breach || 0, 0, 1);
-          if (p.markAt) { markAt.set(p.markAt[0], 0, p.markAt[p.markAt.length - 1]); if (p.mark === undefined) S0.mark = 1; }
+      if (p.markAt) { markAt.set(p.markAt[0], 0, p.markAt[p.markAt.length - 1]); if (p.mark === undefined) S0.mark = 1; }
       if (p.markX !== undefined) markAt.x = +p.markX; if (p.markZ !== undefined) markAt.z = +p.markZ;
       if (p.size !== undefined) markR = +p.size;
-      if (p.pulse && S0.pulse < 0) S0.pulse = 0;
+      if (p.pulse !== undefined) { const on = +p.pulse > 0.5; if (on && !S0.armed) S0.pulse = 0; S0.armed = on; }
       return api;
     },
     // Sends a ring of light and a swell of towers outward.

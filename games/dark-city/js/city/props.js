@@ -49,7 +49,7 @@ export const propKind = k => (STREET_PROPS.includes(k) ? k : ALIAS[k] || null);
 
 // streetProp(R, kind, { variant, color, color2, seed, text, on, light, state, open, length, well, ad, title, sub, image, lod, dynamic })
 export async function streetProp(R, kind = 'lamp', o = {}) {
-  const lib = await Models.use(R), P = await lib.load('streetprops');
+  const [lib, P] = await Models.open(R, 'streetprops');
   let k = propKind(kind);
   if (!k && P.models[kind]) { o = { ...o, variant: kind }; k = Object.keys(PAINT).find(q => PAINT[q].v?.includes(kind)) || kind; }
   k ||= 'bollard';
@@ -80,7 +80,7 @@ export async function streetProp(R, kind = 'lamp', o = {}) {
     }
   }
   let card = null;
-  if (M.face && o.image !== false && o.ad !== false) {
+  if (M.face && o.image !== false && o.ad !== false && (typeof document !== 'undefined' || o.image?.isTexture)) {
     card = posterCard(lib, M.face, o.ad ?? Math.floor(pt.r() * (POSTERS - 1)), { title: o.title ?? o.text, sub: o.sub, image: o.image, lit: on });
     root.add(card);
   }
@@ -113,7 +113,8 @@ export async function streetProp(R, kind = 'lamp', o = {}) {
   };
   // set({ on, open, state }) — the same call the shared props answer to.
   ud.set = (s = {}) => {
-    const v = s.on ?? s.lit ?? s.lights, was = on, wasS = state;
+    // { open, t } from a driven thing means whatever this piece can do
+    const v = s.on ?? s.lit ?? s.lights ?? (s.t !== undefined && !moving ? s.t : undefined), was = on, wasS = state;
     if (v !== undefined) on = clamp(+v, 0, 4);
     if (s.open !== undefined) open = clamp(+s.open, 0, 1);
     if ((s.state ?? s.signal) !== undefined && k === 'signal') state = signalState(s.state ?? s.signal);

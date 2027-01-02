@@ -53,6 +53,43 @@ export default {
     const c0 = cams[kind === 'model' ? 'table' : 'main'];
     return { view, show, cam: c0[0], at: c0[1], fov: 50 };
   },
+  // One of each transformation, side by side. go(name) starts it; run(seconds) plays it on to that moment and draws.
+  async transform({ R, C, City, P, look }) {
+    let fx = null;
+    if (!P.has('nofx')) try { fx = await (await import('/games/dark-city/js/fx/index.js')).createFx(R); fx.setGround?.(() => 0); await fx.preload?.(['dust', 'riseDust', 'dustFall', 'sparks', 'crumble', 'debris']); } catch (e) { console.warn(e); }
+    const T = {
+      rise: { b: [{ style: 'deco', w: 20, d: 20, h: 0, max: 70, crown: 'deco', seed: 21 }], to: [{ h: 50 }], dur: 6, cam: [40, 16, 70], at: [0, 30, 0] },
+      twist: { b: [{ style: 'deco', w: 18, d: 18, h: 36, crown: 'spire', seed: 8 }], to: [{ h: 54, twist: 1.3 }], dur: 6, cam: [42, 20, 76], at: [0, 34, 0] },
+      morph: { b: [{ style: 'tenement', w: 22, d: 18, h: 26, style2: 'gothic', morphMode: 0, seed: 14 }], to: [{ morph: 1, h: 34 }], dur: 6, cam: [30, 14, 54], at: [0, 23, 0] },
+      grind: { b: [{ style: 'warehouse', x: -16, w: 16, d: 16, h: 24, seed: 4, crown: 'clutter' }, { style: 'office', x: 16, z: 6, w: 16, d: 16, h: 30, seed: 9, crown: 'clutter' }], to: [{ x: -7.2 }, { x: 7.2, z: -3, h: 36 }], dur: 5, cam: [10, 22, 54], at: [0, 18, 0] },
+      sprout: { b: [{ style: 'gothic', w: 18, d: 18, h: 3, fixed: true, max: 60, crown: 'gothic', seed: 6 }], to: [{ h: 34 }], dur: 4, cam: [34, 22, 60], at: [0, 27, 0] },
+      lift: { b: [{ style: 'industrial', w: 8, d: 8, h: 1, walk: true, max: 24 }], to: [{ h: 14 }], dur: 4, cam: [14, 12, 22], at: [0, 8, 0] },
+    };
+    R.setLook(look, { exposure: +(P.get('exposure') || 1.5) }, 0);
+    const B = []; let i = 0;
+    for (const [name, t] of Object.entries(T)) {
+      t.x = i++ * 500;
+      t.b.forEach((b, j) => B.push({ id: name + j, lit: 0.5, lod: 0, ...b, x: t.x + (b.x || 0), z: b.z || 0 }));
+      for (let j = 0; j < 9; j++) B.push({ x: t.x - 160 + j * 40, z: -150 - (j % 3) * 30, w: 26, d: 26, h: 30 + ((j * 37 + i * 11) % 60), style: ['deco', 'office', 'gothic', 'hotel'][j % 4], seed: 100 + j + i * 9, solid: false, lit: 0.3 });
+      R.light({ pos: [t.x + 35, 45, 55], intensity: 9000, range: 180, color: 0xffd0a0, haze: 0, vol: 0 });
+      R.light({ pos: [t.x - 45, 55, 15], intensity: 6000, range: 180, color: 0x90b0e0, haze: 0, vol: 0 });
+    }
+    const city = new City({ buildings: B });
+    const view = await C.createCityView(R, city, { fx, skyline: false, traffic: false, streets: false });
+    if (look === 'day') view.set({ daylight: 1 });
+    let cur = null, clock = 0;
+    const tick = dt => { clock += dt; fx?.update(dt, R.camera); };
+    const go = name => {
+      cur = T[name]; fx?.clear?.();
+      for (let j = 0; j < cur.b.length; j++) { const b = city.get(name + j); city.stop(b); Object.assign(b, b.home); }
+      cam([cur.x + cur.cam[0], cur.cam[1], cur.cam[2]], [cur.x + cur.at[0], cur.at[1], cur.at[2]], 50);
+      step(2, 0.05); for (let k = 0; k < 60; k++) window.tick(0.1);
+      cur.b.forEach((_, j) => city.to(name + j, { ...cur.to[j], ...(cur.to[j].x !== undefined ? { x: cur.x + cur.to[j].x } : {}) }, cur.dur));
+      clock = 0; return step(1);
+    };
+    const run = s => { while (clock < s - 1e-6) window.tick(1 / 30); return step(2); };
+    return { city, view, tick, go, run, names: Object.keys(T), key: c => { const n = Object.keys(T)[+c.slice(-1) - 1]; if (n) go(n); }, help: '1-6 start a transformation', cam: [46, 22, 78], at: [0, 30, 0] };
+  },
   async grid({ R, C, City, look, P }) {
     const city = new City({ seed: +(P.get('seed') || 3), grid: { cols: 6, rows: 6, high: 70 } });
     const view = await C.createCityView(R, city, {});

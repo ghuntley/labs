@@ -56,8 +56,9 @@ export class Motion {
 
     // sway from acceleration, in the building's frame
     const vx = dx / dt, vz = dz / dt, vy = (dh + dy) / dt, vtw = dtw / dt;
-    const ax = clamp(vx - this.vel.x, -6, 6), az = clamp(vz - this.vel.z, -6, 6), ay = clamp(vy - this.vel.y, -6, 6);
-    this.vel.x = damp(this.vel.x, vx, 20, dt); this.vel.z = damp(this.vel.z, vz, 20, dt); this.vel.y = damp(this.vel.y, vy, 20, dt); this.vel.tw = damp(this.vel.tw, vtw, 10, dt);
+    // the change in smoothed velocity this step, so that the push does not depend on the frame rate
+    const push = (k, v) => { const was = this.vel[k]; this.vel[k] = damp(was, clamp(v, -30, 30), 20, dt); return this.vel[k] - was; };
+    const ax = push('x', vx), az = push('z', vz), ay = push('y', vy); this.vel.tw = damp(this.vel.tw, vtw, 10, dt);
     if (TUNE.on.wobble) {
       const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), lx = ax * cs - az * sn, lz = ax * sn + az * cs;
       const gain = TUNE.wobblePerAccel * 12 * clamp(c.h / 30, 0.3, 1.5), ph = this.phase;

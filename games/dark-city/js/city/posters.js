@@ -5,9 +5,9 @@ import { hostMaterial } from './host.js';
 
 const ADS = [
   { t: 'COLA', s: 'ICE COLD  5 CENTS', bg: ['#8a1c18', '#5a0e0c'], fg: '#f0e2c0', ac: '#e8b040', art: 'bottle' },
-  { t: 'SMOKE', s: 'THEY SATISFY', bg: ['#1e3a5a', '#10203a'], fg: '#f0e6d0', ac: '#d84a30', art: 'pack' },
-  { t: 'SOAP', s: '99% PURE', bg: ['#d8ccb0', '#b8a888'], fg: '#1e3a6a', ac: '#c83a2a', art: 'bubbles' },
-  { t: 'COFFEE', s: 'GOOD TO THE LAST DROP', bg: ['#3a2416', '#1e120a'], fg: '#f0d8a0', ac: '#e07a2a', art: 'cup' },
+  { t: 'SMOKE', s: 'MILD AND MELLOW', bg: ['#1e3a5a', '#10203a'], fg: '#f0e6d0', ac: '#d84a30', art: 'pack' },
+  { t: 'SOAP', s: 'WASHES WHITER', bg: ['#d8ccb0', '#b8a888'], fg: '#1e3a6a', ac: '#c83a2a', art: 'bubbles' },
+  { t: 'COFFEE', s: 'FRESHLY ROASTED', bg: ['#3a2416', '#1e120a'], fg: '#f0d8a0', ac: '#e07a2a', art: 'cup' },
   { t: 'FLY', s: 'OVERNIGHT TO ANYWHERE', bg: ['#2a6a8a', '#c8a060'], fg: '#fff4e0', ac: '#f0c040', art: 'sun' },
   { t: 'DREAMS', s: 'COMING SOON', bg: ['#1a1424', '#3a1a3a'], fg: '#e8d8f0', ac: '#e8b860', art: 'spiral' },
   { t: 'RADIO', s: 'THE VOICE OF THE CITY', bg: ['#c89a30', '#8a5a18'], fg: '#1a1410', ac: '#7a1a14', art: 'waves' },

@@ -309,6 +309,11 @@ export class Models {
     const s = stores.get(R); if (!s || --s.n > 0) return;
     stores.delete(R); s.p.then(m => m.dispose());
   }
+  // A store and one of its libraries, or nothing held when the library cannot be had.
+  static async open(R, name) {
+    const lib = await Models.use(R);
+    try { return [lib, await lib.load(name)]; } catch (e) { Models.release(R); throw e; }
+  }
   static async create(R) {
     const m = new Models(); m.R = R; m.level = R.q?.level ?? 2;
     m.T = await useTextures(R); m.signs = signAtlas(m.T, m.level);

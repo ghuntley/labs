@@ -213,9 +213,10 @@ def('vault', m => { m.push([0, 2, 0, -1, 0, 0, 0, 0, 1, 0.5, 0, 0]); m.lathe([[0
 def('disc', m => { m.push([1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.5, 0]); m.lathe([[0.5, 0], [0.5, 1], [0, 1]], 20); m.pop(); }); // faces +Z, stands on y=0
 
 // ---------------------------------------------------------------- mouldings around a mass (unit height, fixed projection scaled per template)
-const cornice = (k, rich) => m => ring(m, rich
+// The top runs back to the wall and tucks under it; a full cap would fight the roof it rings.
+const cornice = (k, rich) => m => ring(m, [...(rich
   ? [[0, 0], [0.08 * k, 0.05], [0.1 * k, 0.25], [0.22 * k, 0.3], [0.24 * k, 0.5], [0.6 * k, 0.62], [0.62 * k, 0.8], [0.75 * k, 0.9], [0.75 * k, 1]]
-  : [[0, 0], [0.15 * k, 0.2], [0.5 * k, 0.55], [0.55 * k, 1]], { caps: true });
+  : [[0, 0], [0.15 * k, 0.2], [0.5 * k, 0.55], [0.55 * k, 1]]), [0, 1], [-0.4, 1, undefined, -0.04]], { caps: false });
 def('cornice', cornice(1, true));
 def('corniceS', cornice(0.5, true));
 def('corniceL', cornice(1.8, true));
@@ -364,7 +365,7 @@ def('hut', m => { m.ref = [3, 3, 3.4]; // stair bulkhead
   m.set(SL_B); m.at(0, 2.8, 0, 0, Math.atan2(0.4, 3.4)); m.box(-1.65, 0, -1.9, 1.65, 0.12, 1.9); m.pop();
   m.set(SL_IRON); m.box(-0.5, 0, 1.7, 0.5, 2.1, 1.75, 'zy'); m.set(SL_GLOW); m.box(-0.1, 2.25, 1.7, 0.1, 2.4, 1.85, 'z'); });
 def('skylight', m => { m.ref = [3, 1.2, 2]; m.cbox(0, 0, 0, 3, 0.4, 2, 'y');
-  m.set(SL_GLOW); m.quad([-1.5, 0.4, 1], [1.5, 0.4, 1], [1.5, 1.2, 0], [-1.5, 1.2, 0]); m.quad([1.5, 0.4, -1], [-1.5, 0.4, -1], [-1.5, 1.2, 0], [1.5, 1.2, 0]);
+  m.set(SL_GLOW, 1, 0, 5); m.quad([-1.5, 0.4, 1], [1.5, 0.4, 1], [1.5, 1.2, 0], [-1.5, 1.2, 0]); m.quad([1.5, 0.4, -1], [-1.5, 0.4, -1], [-1.5, 1.2, 0], [1.5, 1.2, 0]);
   m.face([1.5, 0.4, 1], [1.5, 0.4, -1], [1.5, 1.2, 0]); m.face([-1.5, 0.4, -1], [-1.5, 0.4, 1], [-1.5, 1.2, 0]);
   m.set(SL_IRON); for (let i = 0; i <= 5; i++) { const x = -1.5 + i * 0.6; m.beam([x, 0.4, 1.01], [x, 1.21, 0], 0.05); m.beam([x, 0.4, -1.01], [x, 1.21, 0], 0.05); } m.beam([-1.5, 1.21, 0], [1.5, 1.21, 0], 0.07); });
 def('sawtooth', m => { // one north light; glazing faces +z in slot glow

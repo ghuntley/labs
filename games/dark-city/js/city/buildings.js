@@ -15,6 +15,12 @@ function freeKit() { if (--kitUsers <= 0 && kit) { for (const k in kit) kit[k].g
 
 const toLocal = (b, x, z) => { const c = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0), dx = x - b.x, dz = z - b.z; return [dx * c - dz * s, dx * s + dz * c]; };
 export const toWorld = (b, lx, lz) => { const c = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0); return [b.x + lx * c + lz * s, b.z - lx * s + lz * c]; };
+// How far two buildings overlapped where they were first placed.
+function restOverlap(a, b) {
+  const A = a.home, B = b.home; if (!A || !B || A.x === undefined) return 0;
+  const [lx, lz] = toLocal(A, B.x, B.z), rel = (B.yaw || 0) - (A.yaw || 0), c = Math.abs(Math.cos(rel)), s = Math.abs(Math.sin(rel));
+  return Math.min(A.w / 2 + (B.w * c + B.d * s) / 2 - Math.abs(lx), A.d / 2 + (B.w * s + B.d * c) / 2 - Math.abs(lz));
+}
 const inside = (b, x, z, pad = 0) => { const [lx, lz] = toLocal(b, x, z); return Math.abs(lx) <= b.w / 2 + pad && Math.abs(lz) <= b.d / 2 + pad; };
 
 export class Buildings {
@@ -122,7 +128,7 @@ export class Buildings {
         else { this.change(it, s1, 0, TUNE.restyleS); return; }
       }
     }
-    const want = s2 && s2 !== it.A.style && mo > 0.0005;
+    const want = s2 && s2 !== (it.doneFor ? it.keepA : it.A).style && mo > 0.0005;
     if (want) {
       if (mo >= 0.9995) { // fully consumed: show the second style alone
         if (it.doneFor !== s2) { if (it.doneFor) { it.A = it.keepA; it.B = null; } it.keepA = it.A; it.A = it.B && it.B.style === s2 ? it.B : this.layer(it, s2, 1); it.B = null; it.doneFor = s2; it.morph = 0; this.dirty = true; }
@@ -248,6 +254,13 @@ export class Buildings {
         // contact normal along the axis of least overlap
         const alongX = ox < oz, nx = alongX ? Math.sign(lx) || 1 : 0, nz = alongX ? 0 : Math.sign(lz) || 1;
         const pen = Math.max(0, alongX ? ox : oz), half = alongX ? a.w / 2 : a.d / 2;
+        // Neighbours sharing a party wall, or set into one another from the start, do not grind
+        // merely by rising. It takes fresh pressure between them, or a sideways scrape while touching.
+        const rest = restOverlap(a, b), over = Math.min(ox, oz);
+        const v = it.m.vel, w = jt.m.vel, rvx = v.x - w.x, rvz = v.z - w.z;
+        const [wx0, wz0] = toWorld({ x: 0, z: 0, yaw: a.yaw }, nx, nz);
+        const scrape = Math.abs(rvx * wz0 - rvz * wx0);
+        if (over - Math.max(rest, 0) < TUNE.grindBiteM && !(over > -0.1 && scrape > 0.4)) continue;
         const k = clamp(0.4 + pen, 0, 1) * clamp(it.m.energy * 2 + 0.3, 0, 1);
         const dist = half - Math.min(pen * 0.5, 1.5);
         if (k >= it.grindT) { it.grindT = k; it.grind[0] = nx; it.grind[1] = nz; it.grind[2] = pen > 0.05 ? dist : half + 0.3; }
@@ -290,6 +303,10 @@ export class Buildings {
     put(13, m.lead.x * mo, m.ripple, m.phase, it.B ? 1 : 0);
     put(14, (P.seed % 89) + 1, P.twistStep, Q.grime, 0.6 + 0.8 * clamp((b.lit ?? 0.35) * 2, 0, 1));
     put(15, it.blackout, clamp(h * 0.35, 8, 30), it.live ? m.works : 0, 0);
+    // setbacks, so that the outline of a held tower follows its true shape
+    const Ly = it.B && it.morph > 0.5 ? it.B : it.A, kx = b.w / Q.W, kz = b.d / Q.D, ky = Ly.C.S / Q.S0;
+    const steps = Q.steps || (Q.steps = Q.special === 'spire' ? [{ w: Q.W * 0.62, d: Q.D * 0.62, z: 0, k1: 3 }, { w: Q.W * 0.8, d: Q.D * 0.8, z: 0, k1: 8 }] : Q.tiers.slice(0, -1).slice(0, 2));
+    for (let i = 0; i < 2; i++) { const t = steps[i]; if (t) put(16 + i, t.w / 2 * kx, t.d / 2 * kz, t.z * kz, (Q.top + t.k1 * Q.S0) * ky); else put(16 + i, 0, 0, 0, 0); }
     this.tables.b.dirty = true;
   }
 

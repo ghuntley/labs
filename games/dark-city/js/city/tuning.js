@@ -32,7 +32,7 @@ export const TUNE = {
   twistLeadRad: 0.05,
   wobbleHz: 1.1,
   wobbleDamp: 0.28,
-  wobblePerAccel: 0.012,
+  wobblePerAccel: 0.03,
   wobbleMaxM: 0.9,
   tremorM: 0.035,
   tremorHz: 17,
@@ -43,6 +43,7 @@ export const TUNE = {
   morphSwellM: 0.35,
   restyleS: 3,
   grindGapM: 0.6,
+  grindBiteM: 0.15, // fresh overlap at which two masses begin to grind
   grindEveryS: 0.22,
 
   // dust
@@ -60,6 +61,7 @@ export const TUNE = {
   glowColor: [1.0, 0.68, 0.30],
   strainColor: [1.0, 0.48, 0.18],
   glowPulseHz: 0.45,
+  flickerMaxHz: 3, // no light in the city flashes faster
   streetGlowK: 0.5, // warm light thrown up the walls from the street
   streetGlowM: 9,
   skyFillK: 0.12,

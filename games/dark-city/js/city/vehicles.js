@@ -38,7 +38,7 @@ export function livery(kind, o = {}) {
 export async function vehicle(R, kind = 'sedan', o = {}) {
   if (/^fire/i.test(kind) && o.variant === undefined) o = { ...o, variant: 'fireTruck' };
   kind = ALIAS[kind] || (LIVERY[kind] ? kind : 'sedan');
-  const lib = await Models.use(R), P = await lib.load('vehicles');
+  const [lib, P] = await Models.open(R, 'vehicles');
   // placed by a set without a seed: let the place choose
   const seed = o.seed ?? (o.x !== undefined ? hash(`${kind}${o.x},${o.z}`) % 9973 : 1);
   const lv = livery(kind, { ...o, seed });
@@ -84,7 +84,7 @@ export async function vehicle(R, kind = 'sedan', o = {}) {
   ud.seatMap = {};
   ['drive', 'pass', 'back', 'back2'].forEach((n, i) => { if (ud.seats[i]) { ud.seatMap[n] = ud.seats[i]; attach({ userData: ud.seats }, n, ud.seats[i]); } });
   ud.seat = (n, drop = 0) => { const i = typeof n === 'number' ? n : ['drive', 'pass', 'back', 'back2'].indexOf(n), s = ud.seats[i] || ud.seats[0]; return s ? [s[0], s[1] - drop, s[2]] : null; };
-  ud.size = meta.size; attach(root, 'parts', parts); ud.exits = full.exits; ud.smoke = full.smoke;
+  ud.size = meta.size; attach(root, 'parts', parts); ud.exits = full.exits; ud.smoke = full.smoke; ud.floor = full.floor ?? full.deck;
   const e = new THREE.Euler();
   ud.update = (dt = 0, s = {}) => {
     st.t += dt;
@@ -134,10 +134,10 @@ export async function vehicle(R, kind = 'sedan', o = {}) {
     }
     const fl = R.settings?.flash ?? 1;
     u.kE.value.set(st.lights, st.lights * (0.6 + st.brake * 1.2), st.lights * st.cabin, st.lights);
-    u.kB.value.w = kind === 'police' || fire ? (st.beacon ? (fl < 0.3 || (st.t * 2.2) % 1 < 0.55 ? 1 : 0) : 0) : 7;
+    u.kB.value.w = kind === 'police' || fire ? (st.beacon ? (fl < 0.3 || (st.t * Math.min(2.2, TUNE.flickerMaxHz)) % 1 < 0.55 ? 1 : 0) : 0) : 7;
     for (const { h, k, what } of handles) { const v = k * st.lights * (what === 'cabin' ? st.cabin : 1); if (h._v !== v) { h._v = v; h.set({ intensity: v }); } }
   };
-  ud.set = s => ud.update(0, { ...s, snap: true });
+  ud.set = (s = {}) => ud.update(0, { ...s, ...(s.door === undefined && s.open !== undefined ? { door: s.open } : {}), ...(s.lights === undefined && s.on !== undefined ? { lights: s.on } : {}), snap: true });
   let gone = false; const forget = Models.track(R, root);
   ud.dispose = () => { if (gone) return; gone = true; forget?.(); for (const { h } of handles) h.remove(); root.removeFromParent(); ob.dispose(); Models.release(R); };
   ud.update(0, { door: o.door || 0, snap: true });

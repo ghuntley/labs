@@ -160,7 +160,7 @@ function shaft(B, P) {
     } else {
       // storey by storey
       B.mode(V_SHAFT);
-      if (ti === 0 && P.top > 0.01) B.put('box', t.x, -P.top, t.z, t.w, P.top, t.d, { fit: true, f: F_CORE });
+      if (ti === 0 && P.top > 0.01) B.put('box', t.x, -P.top, t.z, t.w, P.top, t.d, { fit: true, f: F_CORE, m: L.M_ROOFED });
       for (let k = t.k0; k < k1; k++) {
         const y = yOf(P, k), f = fd, cap = k === t.k0;
         const near = lod === 0;
@@ -374,7 +374,7 @@ function base(B, P) {
     // real depth at arm's length
     const rec = kind === 'shops' ? 0.35 : 0.6;
     B.put('box', 0, 0, 0, W - rec * 2 - 0.1, G, D - rec * 2 - 0.1, { ...bc, fit: true, f: F_CORE });
-    B.put('box', 0, G - capH, 0, W, capH, D, { ...bc, fit: true, f: F_CORE });
+    B.put('box', 0, G - capH, 0, W, capH, D, { ...bc, fit: true, f: F_CORE, m: L.M_ROOFED });
     for (let i = 0; i < 4; i++) {
       const F = B.face(m, i), n = i % 2 ? colz : cols, span = F.width - 2 * mg, cw = span / n, ch = G - capH;
       if ((blank >> i) & 1) { F.put('wbox', 0, 0, -rec - 0.06, F.width, ch, rec + 0.06, { ...bc, f: F_SX }); continue; }
@@ -393,7 +393,8 @@ function base(B, P) {
   // masonry that fills whatever a whole number of storeys leaves over
   B.put('walls', 0, G - 0.05, 0, W - 0.04, 0.02, D - 0.04, { ...bc, vm: L.V_FILL, fit: true, f: F_BIG, ...(lod < 2 ? { k: L.K_PANEL, q: [2.4, 0.6, 0, 0] } : {}) });
   // the course that caps the street storey hides the joint where storeys come through
-  B.put(lod === 2 ? 'band' : stone || kind !== 'shops' ? 'corniceS' : 'bandW', 0, G - 0.45, 0, W, 0.6, D, { fit: true, ...trim });
+  const course = lod === 2 ? 'band' : stone || kind !== 'shops' ? 'corniceS' : 'bandW';
+  B.put(course, 0, G - (course === 'corniceS' ? 0.6 : 0.45), 0, W, 0.6, D, { fit: true, ...trim });
   if (lod === 2) { if (kind === 'marquee' || kind === 'lobby') marquee(B, P, B.face(m, P.front), r, kind); return; }
   if ((kind === 'grand' || kind === 'stoop' || kind === 'entry') && lod === 0) B.put('plinth', 0, 0, 0, W, 0.5, D, { fit: true, s: 'granite', c: 0x4a4846 });
 
@@ -551,20 +552,21 @@ function crown(B, P) {
     const spot = (rad, edgeK = 0) => { for (let i = 0; i < 8; i++) { const lim = [w / 2 - rad - 0.8, d / 2 - rad - 0.8]; if (lim[0] < 0 || lim[1] < 0) return null;
       let x = r.range(-1, 1) * lim[0], z = r.range(-1, 1) * lim[1];
       if (edgeK > 0.9) { if (r() < 0.5) x = Math.sign(x || 1) * lim[0]; else z = Math.sign(z || 1) * lim[1]; }
+      if (edgeK > 1.5) { x = Math.sign(x || 1) * lim[0]; z = Math.sign(z || 1) * lim[1]; } // corners only: the middles of the edges are crossings
       if (avoid && Math.hypot(x, z) < avoid + rad) continue;
       if (spots.some(s => Math.hypot(s[0] - x, s[1] - z) < s[2] + rad)) continue; spots.push([x, z, rad]); return [t.x + x, t.z + z]; } return null; };
     return { spot };
   };
   const scatter = (n, o = {}) => {
     const C = clutter(n, o.avoid || 0); if (!C) return;
-    const ek = o.edge ? 1 : 0; let s;
+    const ek = o.corners ? 2 : o.edge ? 1 : 0; let s;
     const yaw4 = () => r.int(0, 3) * PI / 2;
     if (!o.edge && (s = C.spot(2.2))) sp(0.1).prop('hut', s[0], 0, s[1], { yaw: yaw4(), c: shadec(P.col, 0.85), s2: 'tar', c2: 0xffb060, r: [0, 0, 0, 1.5] });
     if (o.tank && (s = C.spot(2.4))) { const k = r.range(0.9, 1.35); sp(0.3).prop(lod === 0 ? 'wtank' : 'wtankLo', s[0], 0, s[1], { sc: k, yaw: r() * 6, s: 'wood', c: r.pick([0x6a5444, 0x5a4a40, 0x74604c]), s2: 'tar', c2: 0x3a3634, f: F_LOOSE }); }
     for (let i = 0; i < n; i++) {
       const pick = r(); B.order = r();
       if (pick < 0.25) { if ((s = C.spot(1, ek))) B.prop(lod === 0 ? 'chimney' : 'chimneyLo', s[0], 0, s[1], { yaw: yaw4(), s: 'brick', c: shadec(P.col, 0.9), sc: r.range(0.8, 1.3), f: F_LOOSE }); }
-      else if (pick < 0.45) { if ((s = C.spot(1.8, ek))) B.prop('skylight', s[0], 0, s[1], { yaw: yaw4(), s: 'concrete', c: 0x555350, c2: r() < 0.5 ? 0xffb868 : 0x403830, r: [0, 0, 0, 0.5], sc: r.range(0.8, 1.3) }); }
+      else if (pick < 0.45) { if ((s = C.spot(1.8, ek))) B.prop('skylight', s[0], 0, s[1], { yaw: yaw4(), s: 'concrete', c: 0x555350, c2: r() < 0.5 ? 0xffb868 : 0x403830, r: [0, 0, 0, ek > 1 ? 0.22 : 0.4], sc: r.range(0.8, ek > 1 ? 1 : 1.3) }); }
       else if (lod > 0) { if (pick < 0.6 && (s = C.spot(1, ek))) B.put('shell', s[0], 0, s[1], 1.6, 1.1, 1.2, { s: 'metal', c: 0x5a5c5c }); }
       else if (pick < 0.6) { if ((s = C.spot(1.1, ek))) B.prop('ventbox', s[0], 0, s[1], { yaw: yaw4(), s: 'metal', c: 0x6a6c6a, s2: 'iron', c2: 0x333333 }); }
       else if (pick < 0.72) { if ((s = C.spot(0.5, ek))) for (let j = 0; j < 3; j++) B.prop(j ? 'vent' : 'turbine', s[0] + j * 0.7 - 0.7, 0, s[1], { s: 'steel', c: 0x77777a, sc: r.range(0.7, 1.2) }); }
@@ -577,7 +579,7 @@ function crown(B, P) {
   const tank = r() < (P.st.tank || 0.15);
 
   switch (c) {
-    case 'flat': if (m >= 12) scatter(Math.min(4, area), { edge: true }); break;
+    case 'flat': if (m >= 12) scatter(Math.min(P.walk ? 3 : 4, area), { edge: true, corners: P.walk }); break;
     case 'clutter': scatter(area, { tank }); if (lod === 2 && tank) farTank(B, at(0.3, -0.3)); break;
     case 'tank': scatter(area, { tank: true }); if (lod === 2) farTank(B, at(-0.3, 0.2)); break;
     case 'chimneys': {
@@ -676,7 +678,7 @@ function crown(B, P) {
       break;
     }
     case 'clock': {
-      const s = clamp(m * 0.4, 4, 9); sp(0.2); B.put('shell', t.x, 0, t.z, s, s * 1.5, s, { ...trim });
+      const s = clamp(m * 0.4, 4, 9); sp(0.2); B.put('shell', t.x, 0, t.z, s, s * 1.5 + 0.2, s, { ...trim });
       for (let f = 0; f < 4; f++) B.face({ x: t.x, z: t.z, w: s, d: s }, f).put('quad', 0, s * 0.45, 0.03, s * 0.8, s * 0.8, 0.1, { k: L.K_CLOCK, c: 0xe8dcc0, c2: P.trim, q: [1.2] });
       B.put('cornice', t.x, s * 1.5 - 0.6, t.z, s, 0.8, s, trim); B.put('pyr', t.x, s * 1.5 + 0.2, t.z, s, s, s, { s: 'copper', c: 0x4e7a68 }); break;
     }
@@ -819,7 +821,7 @@ function spire(B, P) {
     else { B.mode(V_SPANB); B.mass(B.ctx.bent ? 'tower' : 'shell', 0, -k1 * S0, 0, w, -k0 * S0, d, fd, { ...o, f: F_BIG }); }
     B.mode(V_SHAFT);
     const y = -k0 * S0;
-    if (lod < 2) { B.put('corniceS', 0, y - 0.6, 0, w, 0.7, d, { ...trim, fit: true });
+    if (lod < 2) { B.put('corniceS', 0, y - 0.7, 0, w, 0.7, d, { ...trim, fit: true });
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * (w / 2 - 0.3), z = sz * (d / 2 - 0.3);
         if (v === 1) B.prop('pinnacle', x, y, z, { sc: [1, 1 + i * 0.2, 1], ...trim }); else { B.put('obelisk', x, y, z, 0.9, 3 + i, 0.9, { s: 'brass', c: 0x8a7040 }); } } }
   });
@@ -828,7 +830,7 @@ function spire(B, P) {
   if (v === 0) B.prop('spireDeco', 0, 0, 0, { sc: [s / 9.5, clamp(P.H / 60, 0.5, 1.6) * s / 9, s / 9.5], s2: 'steel', c2: 0xd8c8a0, r: [0, 0, 0, 1.0] });
   else if (v === 1) B.prop('spireGoth', 0, 0, 0, { sc: [s / 8, s / 8 * 1.1, s / 8], s: P.r % 2 ? 'copper' : P.surf, c: P.r % 2 ? 0x4e7a68 : P.col, s2: P.trimS, c2: P.trim });
   else {
-    const cwid = Math.max(s, 4); B.put('box', 0, 0, 0, cwid, cwid * 1.2, cwid, trim);
+    const cwid = Math.max(s, 4); B.put('box', 0, 0, 0, cwid, cwid * 1.2 + 0.3, cwid, trim);
     for (let f = 0; f < 4; f++) B.face({ x: 0, z: 0, w: cwid, d: cwid }, f).put('quad', 0, cwid * 0.2, 0.03, cwid * 0.84, cwid * 0.84, 0.1, { k: L.K_CLOCK, c: 0xe8dcc0, c2: P.trim, q: [1.4] });
     B.put('cornice', 0, cwid * 1.2 - 0.5, 0, cwid, 0.8, cwid, trim);
     B.prop('lantern', 0, cwid * 1.2 + 0.3, 0, { sc: cwid / 6, ...trim, s2: 'copper', c2: 0xffc070, r: [0, 0, 0, 1.5] });
@@ -858,11 +860,11 @@ function chimney(B, P) {
   const w0 = lod === 2 && !B.live ? m * (square ? 1 : 0.72) : rad(0);
   B.mode(V_TOP);
   B.put(square ? 'corniceS' : 'cyl', 0, -1.2, 0, square ? w0 * ax : w0 * 1.18, 1.0, square ? w0 * az : w0 * 1.18, { fit: true, c: shadec(P.col, 0.6) });
-  B.put(square ? 'box' : 'cyl', 0, -0.2, 0, w0 * ax * (P.walk ? 1.02 : 1.08), 0.2, w0 * az * (P.walk ? 1.02 : 1.08), { fit: true, c: 0x1c1a18 });
+  B.put(square ? 'box' : 'cyl', 0, -0.2, 0, w0 * ax * (P.walk ? 1.02 : 1.08), 0.2, w0 * az * (P.walk ? 1.02 : 1.08), P.walk ? { fit: true, c: 0x3a3634, m: L.M_ROOFED } : { fit: true, c: 0x1c1a18 });
   if (!P.walk) B.put(square ? 'box' : 'cyl', 0, 0.0, 0, w0 * 0.8, 0.03, w0 * 0.8, { fit: true, k: L.K_GLOW, c: 0xff5a20, q: [r() < 0.5 ? 0.25 : 0.02, 3, 1.3, r() * 6] });
   // square foot
   B.mode(V_BASE);
-  if (P.H > 12) { B.put('box', 0, 0, 0, P.W, Math.min(6, P.H * 0.2), P.D, { fit: true, f: F_BIG }); if (lod < 2) B.put('corniceS', 0, Math.min(6, P.H * 0.2) - 0.5, 0, P.W, 0.6, P.D, { fit: true, s: P.trimS, c: shadec(P.trim, 0.7) }); }
+  if (P.H > 12) { B.put('box', 0, 0, 0, P.W, Math.min(6, P.H * 0.2), P.D, { fit: true, f: F_BIG }); if (lod < 2) B.put('corniceS', 0, Math.min(6, P.H * 0.2) - 0.6, 0, P.W, 0.6, P.D, { fit: true, s: P.trimS, c: shadec(P.trim, 0.7) }); }
   if (P.sign && lod < 2) { B.mode(V_SHAFT); const word = P.sign.slice(0, 7), g = B.sign(word, { vertical: true, font: 'slab' }); if (g) { const h = Math.min(word.length * m * 0.5, 16); B.text('decal', 0, -S0 * 1.5 - h, rad(3) / 2 + 0.08, h * g.aspect, h, 0.1, word, { vertical: true, font: 'slab', style: 4, c: 0xc8c0b0, gain: 0.2 }); } }
 }
 

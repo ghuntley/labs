@@ -3,7 +3,7 @@ python fetch.py [SRC=/tmp/src]"""
 import json, os, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-# layer name -> Poly Haven id. Order is the layer order in js/city/surfaces.js.
+# layer name -> Poly Haven id. Order is the layer order in js/city/surfdata.js.
 SURFACES = [
     ('brick', 'red_brick_03'),
     ('brickDark', 'factory_brick'),
