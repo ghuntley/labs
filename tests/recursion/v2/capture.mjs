@@ -4,7 +4,7 @@
 //        [--size 1280x720] [--only a,b] [--gfx webgl|webgpu] [--jobs N] [--format jpg|png] [--force]
 //        [--motion] [--frames N] [--scale 0.5] [--query k=v]
 //   node tests/recursion/v2/capture.mjs <outdir> --survey [--every N] [--size 480x270] [--tier medium]
-// --only takes shot ids or tags.
+// --only takes shot ids, tags or areas.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { HERE, REPO, arg, flag, isMain } from './lib.mjs';
 import { serve, launch } from './browser.mjs';
 
-const DEVICES = { phone: '390x844', 'phone-landscape': '844x390', tablet: '1024x768', desktop: '1280x720' };
+const DEVICES = { phone: '390x844', 'phone-landscape': '844x390', tablet: '820x1180', 'tablet-landscape': '1180x820', desktop: '1280x720' };
 export const defaultJobs = () => Math.max(1, Math.min(6, Math.ceil(os.availableParallelism() * 0.75)));
 
 const git = (root, ...a) => { try { return execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
@@ -37,24 +37,32 @@ async function install() {
   const A = (await import('/__studio/game/adapter.mjs')).default(ctx);
   await A.init(ctx);
   const rig = c => (!c || c === 'game' ? A.camera(null) : A.nativeCamera(c.native || c)) || null;
+  // Advances `n` frames and draws the last, then holds still for as many more as the renderer needs.
+  const still = (o, n, frames) => {
+    const want = Math.max(1, frames || A.local.frames()), own = A.local.settles();
+    for (let i = 0; i < n - 1; i++) A.step(1 / 60, { speed: 1, draw: false }, ctx);
+    A.step(1 / 60, { speed: 1, draw: true }, ctx);
+    const stats = A.local.stats();
+    if (!own) for (let i = 1; i < want; i++) A.step(0, { speed: 1, draw: true }, ctx);
+    return { stats, data: A.local.grab({ ...o, settle: own ? want - 1 : 0 }) };
+  };
   window.__CAP__ = {
     scenes: () => A.scenes(),
     scale: k => A.local.scale(k),
     async shoot(s, type, frames) {
       const t0 = performance.now(), o = { type, quality: 0.92 };
+      // The same order and timing as studio, so both tools give the same frame.
       await A.load(s, ctx); await A.settle?.(ctx);
-      const pose = rig(s.cam);
+      A.step(1 / 60, { speed: 1, draw: false }, ctx);
       if (s.at) A.skip(s.at, ctx);
       await A.settle?.(ctx);
-      // advance the same time as `settle` frames, drawing only as many as the renderer needs
-      const t1 = performance.now(), n = Math.max(1, s.settle ?? 2), drawn = Math.max(1, frames || A.local.frames());
-      for (let i = 0; i < n - drawn; i++) A.step(1 / 60, { speed: 1, draw: false }, ctx);
-      for (let i = 0; i < drawn; i++) A.step(i < n ? 1 / 60 : 0, { speed: 1, draw: true }, ctx);
-      const stats = A.local.stats(), data = await A.local.grab(o);
-      const r = { data, stats, state: A.state(ctx), cam: pose || null, ms: Math.round(performance.now() - t0), loadMs: Math.round(t1 - t0), frameMs: Math.round((performance.now() - t1) / drawn) };
+      const pose = rig(s.cam);
+      await A.local.prepare();
+      const t1 = performance.now(), f = still(o, 2, frames), data = await f.data;
+      const r = { data, stats: f.stats, state: A.state(ctx), cam: pose || null, ms: Math.round(performance.now() - t0), loadMs: Math.round(t1 - t0), frameMs: Math.round(performance.now() - t1) };
       if (s.clip) {
         const { dur = 2, frames: k = 6 } = s.clip; r.clip = [];
-        for (let i = 0; i < k; i++) { A.skip(Math.max(0, dur / k - 1 / 60), ctx); A.step(1 / 60, { speed: 1, draw: true }, ctx); r.clip.push(await A.local.grab(o)); }
+        for (let i = 0; i < k; i++) { A.skip(Math.max(0, dur / k - 1 / 60), ctx); r.clip.push(await still(o, 1, Math.min(4, frames || A.local.frames())).data); }
       }
       return r;
     },
@@ -108,7 +116,7 @@ export class Capturer {
     const out = path.resolve(o.out), root = path.resolve(o.root || REPO), survey = !!o.survey;
     const tier = o.tier || (survey ? 'medium' : 'high'), size = o.size || (survey ? '480x270' : '1280x720'), format = o.format || 'jpg', log = o.log || console.log;
     const env = { root, gfx: o.gfx || '', query: o.query || '', print: fingerprint(root) };
-    const list = survey ? { defaults: { at: 0.5, settle: 1, seed: 7 }, shots: [] } : typeof o.shots === 'object' ? o.shots : JSON.parse(fs.readFileSync(o.shots || path.join(HERE, 'shots.json'), 'utf8'));
+    const list = survey ? { defaults: { at: 0.5, seed: 7 }, shots: [] } : typeof o.shots === 'object' ? o.shots : JSON.parse(fs.readFileSync(o.shots || path.join(HERE, 'shots.json'), 'utf8'));
     fs.mkdirSync(out, { recursive: true });
     const commit = git(root, 'rev-parse', 'HEAD'), dirty = !!git(root, 'status', '--porcelain', '--', 'games/recursion');
     const mfile = path.join(out, 'manifest.json');
@@ -119,14 +127,15 @@ export class Capturer {
     if (survey) { const p = await this.page(await this.worker(0, env.gfx || 'webgl'), env, size, tier); shots = (await p.evaluate(() => window.__CAP__.scenes())).filter((_, i) => i % (o.every || 1) === 0); }
     const only = o.only ? [o.only].flat().flatMap(s => String(s).split(',')).filter(Boolean) : null;
     const all = shots.map(s => ({ ...list.defaults, ...s }));
-    const want = s => !only || only.includes(s.id) || (s.tags || []).some(t => only.includes(t));
+    const want = s => !only || only.includes(s.id) || only.includes(s.area) || only.includes(s.group) || (s.tags || []).some(t => only.includes(t));
     if (only && !all.some(want)) throw new Error(`no shot matches ${only}. Shots: ${all.map(s => s.id).join(' ')}`);
     const scale = +o.scale || 1;
     const keyOf = s => JSON.stringify([s, env.print, tier, size, scale, env.gfx, env.query, format, !!o.motion, o.frames || 0]);
     const fresh = s => { const d = done.get(s.id); return d?.key === keyOf(s) && !d.errors?.length && fs.existsSync(path.join(out, d.file)); };
     // costly shots first, so no worker is left with the longest one at the end
     const todo = all.filter(s => want(s) && !fresh(s)).sort((a, b) => (o.cost?.[b.id] || 0) - (o.cost?.[a.id] || 0));
-    const save = () => fs.writeFileSync(mfile, JSON.stringify({ game: 'recursion', title: 'Recursion', root, commit, dirty, tier, gfx: env.gfx || 'webgl', size, created: new Date().toISOString(), shots: all.map(s => done.get(s.id)).filter(Boolean) }, null, 1));
+    const meta = s => ({ id: s.id, label: s.label || s.id, tags: s.tags || [], group: s.group, area: s.area, pick: s.pick, ref: s.ref, expect: s.expect, weight: s.weight, hud: !!s.hud, device: s.device });
+    const save = () => fs.writeFileSync(mfile, JSON.stringify({ game: 'recursion', title: 'Recursion', root, commit, dirty, tier, gfx: env.gfx || 'webgl', size, scale, print: env.print, created: new Date().toISOString(), shots: all.map(s => done.get(s.id)).filter(Boolean) }, null, 1));
     let failed = 0; const t0 = Date.now(), count = todo.length;
 
     const jobs = Math.min(count, +o.jobs || defaultJobs());
@@ -147,12 +156,12 @@ export class Capturer {
           if (s.hud) await p.screenshot({ path: path.join(out, file), ...(format === 'png' ? {} : { quality: 92 }) });
           else fs.writeFileSync(path.join(out, file), bytes(r.data));
           delete r.data;
-          if (r.clip) { r.motion = r.clip.map((d, k) => { const f = `${s.id}.m${k}.${format}`; fs.writeFileSync(path.join(out, f), bytes(d)); return f; }); delete r.clip; }
-          done.set(s.id, { id: s.id, label: s.label || s.id, tags: s.tags || [], expect: s.expect, file, width, height, ...r, errors: p.log.errors, warnings: p.log.warnings, key: keyOf(s) });
+          if (r.clip) { r.motion = { dur: clip.dur, frames: r.clip.length, files: r.clip.map((d, k) => { const f = `${s.id}.m${k}.${format}`; fs.writeFileSync(path.join(out, f), bytes(d)); return f; }) }; delete r.clip; }
+          done.set(s.id, { ...meta(s), file, width, height, tier: tr, ...r, errors: p.log.errors, warnings: p.log.warnings, key: keyOf(s) });
           if (p.log.errors.length) failed++;
           log(`${s.id} ${(r.ms / 1000).toFixed(1)}s calls=${r.stats.calls} tris=${r.stats.tris} ${r.state.shot || ''} ${p.log.errors.join(' | ')}`);
         } catch (e) {
-          failed++; log(`${s.id} FAILED ${e.message}`); done.set(s.id, { id: s.id, label: s.label || s.id, tags: s.tags || [], file: '', errors: [e.message] });
+          failed++; log(`${s.id} FAILED ${e.message}`); done.set(s.id, { ...meta(s), file: '', failed: e.message.slice(0, 1000), errors: [e.message] });
           await w.page?.close().catch(() => {}); w.page = null;
         }
         save();

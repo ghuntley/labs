@@ -65,7 +65,7 @@ export function voiceLines() {
         direction: l.dir.note ? `${l.m}: ${l.dir.note}` : l.m,
         byteOffset, byteLength, group: `ch${ch.n}`,
         tag: l.m, note: l.dir.note, name: SPEAKERS[l.w] || 'Narrator', voice: SHARED_VOICE[l.w] || l.w,
-        ...(l.fx ? { fx: l.fx } : {}), shown, ...(shown !== 'voice' ? { look: on } : {}), kind, scene, set: `${sc.set}:${sc.look}`,
+        ...(l.fx ? { fx: l.fx } : {}), shown, ...(shown === 'thought' ? { silent: true } : {}), ...(shown !== 'voice' ? { look: on } : {}), kind, scene, set: `${sc.set}:${sc.look}`,
       };
       seen.set(l.v, o); out.push(o);
     }

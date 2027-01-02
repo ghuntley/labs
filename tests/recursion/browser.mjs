@@ -1,6 +1,6 @@
 // Real keyboard, mouse and multi-touch input, saved progress, voices, two live profiles,
 // leaderboard, offline play and deterministic capture.
-// Needs an empty serve-realtime, CHROME and playwright-core on NODE_PATH.
+// Needs an empty serve-realtime, CHROME and playwright-core on NODE_PATH. RC_GFX picks a backend.
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright-core');
@@ -19,7 +19,7 @@ async function open(opts = desk, { offline = false, query = '?debug&q=min&voice=
   p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/Failed to load resource|WebSocket|GPU stall|GL Driver|Automatic fallback|AudioContext/.test(m.text())) errors.push(m.text()); });
   if (offline) await p.route(/\/(sdk|realtime)\//, r => r.abort());
   if (route) await route(p);
-  await p.goto(url + query);
+  await p.goto(url + query + (process.env.RC_GFX ? `&gfx=${process.env.RC_GFX}` : ''));
   if (!query.includes('trailer')) { await screen(p, 'title'); await wait(p, () => window.RC); }
   return p;
 }

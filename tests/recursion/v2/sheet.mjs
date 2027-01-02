@@ -1,7 +1,9 @@
-// Measures captures and lays them out in comparison sheets, using a browser canvas so nothing else is needed.
+// Measures captures and lays them out in comparison sheets. Numbers come from the kit's studio metrics
+// when those are installed; otherwise, and for layout, a browser canvas does the work.
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch } from './browser.mjs';
+import { studio, references } from './studio.mjs';
 
 const url = f => `data:image/${f.endsWith('.png') ? 'png' : 'jpeg'};base64,${fs.readFileSync(f).toString('base64')}`;
 const read = d => (d && fs.existsSync(path.join(d, 'manifest.json')) ? JSON.parse(fs.readFileSync(path.join(d, 'manifest.json'), 'utf8')) : { shots: [] });
@@ -58,7 +60,7 @@ function tools() {
   };
 }
 
-const SAME = { mono: ['desaturated'], dark: ['dark', 'crushed'], night: ['dark', 'crushed'], fog: ['washed-out', 'flat'], snow: ['washed-out', 'bright'], space: ['dark', 'crushed', 'flat'] };
+const SAME = { stylised: ['oversaturated', 'desaturated'], mono: ['desaturated'], dark: ['dark', 'crushed'], night: ['dark', 'crushed'], fog: ['washed-out', 'flat'], snow: ['washed-out', 'bright'], space: ['dark', 'crushed', 'flat'] };
 export function flags(m, expect = [], tags = []) {
   const f = [], ok = new Set([...expect, ...tags].flatMap(e => [e, ...(SAME[e] || [])]));
   if (m.luma < 6) f.push('black'); else if (m.luma < 28) f.push('dark');
@@ -73,6 +75,38 @@ export function flags(m, expect = [], tags = []) {
   return f.filter(k => !ok.has(k));
 }
 
+const SEVERE = ['black', 'blown', 'empty', 'errors', 'failed'];
+const r2 = v => Math.round(v * 100) / 100;
+
+async function measureStudio(S, dir, shots, others, names, find, refs) {
+  const set = S.survey.readSet(dir), keep = new Set(shots.map(s => s.id));
+  set.shots = set.shots.filter(s => keep.has(s.id));
+  const base = names.includes('baseline') ? S.survey.readSet(others.baseline) : null;
+  const R = await S.survey.analyse(set, { baseline: base, compare: false });
+  S.survey.saveReport(R, dir);
+  const rows = new Map(R.shots.map(r => [r.id, r])), metrics = {};
+  await Promise.all(shots.map(async s => {
+    const r = rows.get(s.id), f = (r.flags || []).filter(f => f.level !== 'info');
+    const q = { flags: f.map(f => f.flag), why: f.map(f => `${f.flag}: ${f.why}`), severity: S.metrics.severity({ flags: f }) };
+    if (!r.failed) {
+      const g = S.metrics.gap(r, { expect: s.expect, tags: s.tags || [] });
+      Object.assign(q, { luma: r.luma.p50, contrast: r.contrast, detail: r.detail, sharp: r.sharpness, gap: r2(g.score), gaps: Object.entries(g.parts).sort((a, b) => b[1] - a[1]).map(([k]) => k), calls: s.stats?.calls, tris: s.stats?.tris, ms: s.ms });
+      for (const k of names) { const o = find(k, s.id); if (o) { const d = k === 'baseline' && r.diff ? r.diff : await S.survey.diffFiles(o, path.join(dir, s.file)); q[k] = { mae: r2(d.mae), ssim: d.ssim, changed: d.changed }; } }
+    }
+    metrics[s.id] = q;
+  }));
+  const ref = {};
+  if (names.length && refs.length) {
+    const dirs = await references(S, refs), pool = S.refs.refPool(dirs);
+    if (pool.length) {
+      const pairs = shots.filter(s => s.file).map(s => ({ id: s.id, m: rows.get(s.id), ref: S.refs.resolveRef(s.ref) }));
+      await S.sheet.assignRefs(pairs, pool);
+      for (const p of pairs) if (p.ref) ref[p.id] = { file: p.ref, label: S.refs.refLabel(p.ref) };
+    }
+  }
+  return { metrics: Object.fromEntries(shots.map(s => [s.id, metrics[s.id]])), notes: R.summary.notes, ref };
+}
+
 export class Sheets {
   async open() { if (!this.page) { this.browser = await launch(); this.page = await this.browser.newPage(); await this.page.evaluate(tools); } return this.page; }
   async close() { await this.browser?.close().catch(() => {}); this.page = null; }
@@ -82,30 +116,46 @@ export class Sheets {
   }
   // Measures every shot in `dir`, compares it with the same shot in each of `others` ({ name: dir }),
   // and writes metrics.json, sheet-N.jpg and, when there is something to compare, compare-N.jpg.
-  async review(dir, { others = {}, ids = null, title = '', per = 6 } = {}) {
-    const p = await this.open(), m = read(dir), shots = m.shots.filter(s => !ids || ids.includes(s.id));
-    const find = (d, id) => { const s = read(d).shots.find(q => q.id === id); return s?.file && fs.existsSync(path.join(d, s.file)) ? path.join(d, s.file) : null; };
-    const names = Object.keys(others).filter(k => others[k] && shots.some(s => find(others[k], s.id)));
-    const metrics = {}, files = [];
-    for (const s of shots) {
-      if (!s.file) { metrics[s.id] = { flags: ['errors'], errors: s.errors }; continue; }
-      const r = await p.evaluate(o => window.S.measure(o), { now: url(path.join(dir, s.file)), others: Object.fromEntries(names.map(k => { const f = find(others[k], s.id); return [k, f && url(f)]; })) });
-      metrics[s.id] = { ...r, flags: [...flags(r, s.expect, s.tags), ...(s.errors?.length ? ['errors'] : [])], calls: s.stats?.calls, tris: s.stats?.tris, ms: s.ms };
-    }
-    fs.writeFileSync(path.join(dir, 'metrics.json'), JSON.stringify(metrics, null, 1));
-    for (const f of fs.readdirSync(dir)) if (/^(sheet|compare)-\d+\.jpg$/.test(f)) fs.rmSync(path.join(dir, f));
-    const cell = (s, text, src = s.file && path.join(dir, s.file), warn = metrics[s.id].flags.join(' ')) => ({ src, text, warn });
-    const chunk = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
-    for (const [i, part] of chunk(shots, 24).entries()) files.push(await this.sheet(path.join(dir, `sheet-${i + 1}.jpg`), part.map(s => cell(s, s.id)), { cols: Math.min(4, part.length), w: part.length <= 4 ? 800 : 560, title }));
-    if (names.length) {
-      // the most changed shots lead
-      const last = names[names.length - 1], order = [...shots].sort((a, b) => (metrics[b.id][last]?.mae ?? 0) - (metrics[a.id][last]?.mae ?? 0));
-      for (const [i, part] of chunk(order, per).entries()) {
-        const cells = part.flatMap(s => [...names.map(k => cell(s, `${s.id} · ${k}`, find(others[k], s.id), '')), cell(s, `${s.id} · now${metrics[s.id][last] ? ` · Δ${metrics[s.id][last].mae}` : ''}`)]);
-        files.push(await this.sheet(path.join(dir, `compare-${i + 1}.jpg`), cells, { cols: names.length + 1, w: names.length > 1 ? 640 : 800, title }));
+  // o.refs names games whose frames sit beside each comparison. o.worstFirst orders the sheets by severity.
+  async review(dir, { others = {}, ids = null, title = '', per = 6, refs = [], worstFirst = false } = {}) {
+    const m = read(dir), shots = m.shots.filter(s => !ids || ids.includes(s.id));
+    const sets = Object.fromEntries(Object.entries(others).map(([k, d]) => [k, new Map(read(d).shots.filter(s => s.file && fs.existsSync(path.join(d, s.file))).map(s => [s.id, path.join(d, s.file)]))]));
+    const find = (k, id) => sets[k].get(id) || null;
+    const names = Object.keys(others).filter(k => shots.some(s => find(k, s.id)));
+    let metrics = {}, notes = [], ref = {};
+    const S = await studio();
+    if (S) try { ({ metrics, notes, ref } = await measureStudio(S, dir, shots, others, names, find, refs)); } catch (e) { console.error(`studio metrics failed: ${e.message}`); metrics = {}; }
+    if (!Object.keys(metrics).length) {
+      const p = await this.open();
+      for (const s of shots) {
+        if (!s.file) { metrics[s.id] = { flags: ['failed'], severity: 10, errors: s.errors }; continue; }
+        const r = await p.evaluate(o => window.S.measure(o), { now: url(path.join(dir, s.file)), others: Object.fromEntries(names.map(k => { const f = find(k, s.id); return [k, f && url(f)]; })) });
+        const f = [...flags(r, s.expect, s.tags), ...(s.errors?.length ? ['errors'] : [])];
+        metrics[s.id] = { ...r, flags: f, severity: f.reduce((a, k) => a + (SEVERE.includes(k) ? 10 : 3), 0), calls: s.stats?.calls, tris: s.stats?.tris, ms: s.ms };
       }
     }
-    for (const s of shots) if (s.motion) files.push(await this.sheet(path.join(dir, `${s.id}.strip.jpg`), s.motion.map((f, k) => ({ src: path.join(dir, f), text: `${s.id} ${k + 1}` })), { cols: 3, w: 640 }));
-    return { metrics, files };
+    fs.writeFileSync(path.join(dir, 'review.json'), JSON.stringify({ notes, shots: metrics }, null, 1));
+    for (const f of fs.readdirSync(dir)) if (/^(sheet|compare)-\d+\.jpg$/.test(f)) fs.rmSync(path.join(dir, f));
+    const files = [];
+    const cell = (s, text, src = s.file && path.join(dir, s.file), warn = metrics[s.id].flags.join(' ')) => ({ src, text, warn });
+    const chunk = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+    const order = worstFirst ? [...shots].sort((a, b) => metrics[b.id].severity - metrics[a.id].severity) : shots;
+    for (const [i, part] of chunk(order, 24).entries()) files.push(await this.sheet(path.join(dir, `sheet-${i + 1}.jpg`), part.map(s => cell(s, s.id)), { cols: Math.min(4, part.length), w: part.length <= 4 ? 800 : 560, title }));
+    if (names.length) {
+      // the most changed shots lead
+      const last = names[names.length - 1], ranked = [...shots].sort((a, b) => (metrics[b.id][last]?.mae ?? 0) - (metrics[a.id][last]?.mae ?? 0));
+      const withRef = Object.keys(ref).length > 0, cols = names.length + 1 + (withRef ? 1 : 0);
+      for (const [i, part] of chunk(ranked, per).entries()) {
+        const cells = part.flatMap(s => [...names.map(k => cell(s, `${s.id} · ${k}`, find(k, s.id), '')), cell(s, `${s.id} · now${metrics[s.id][last] ? ` · Δ${metrics[s.id][last].mae}` : ''}`),
+          ...(withRef ? [{ src: ref[s.id]?.file, text: ref[s.id] ? `reference · ${ref[s.id].label}` : '' }] : [])]);
+        files.push(await this.sheet(path.join(dir, `compare-${i + 1}.jpg`), cells, { cols, w: cols > 3 ? 560 : cols > 2 ? 640 : 800, title }));
+      }
+    }
+    for (const s of shots) if (s.motion?.files) {
+      s.motion.strip = `${s.id}.strip.jpg`;
+      files.push(await this.sheet(path.join(dir, s.motion.strip), s.motion.files.map((f, k) => ({ src: path.join(dir, f), text: `${s.id} ${k + 1}` })), { cols: 3, w: 640 }));
+    }
+    if (shots.some(s => s.motion?.files)) fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(m, null, 1));
+    return { metrics, files, notes, studio: !!S && Object.values(metrics).some(q => q.gap !== undefined) };
   }
 }

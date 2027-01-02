@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { HERE, REPO, arg } from './lib.mjs';
 import { serve, launch } from './browser.mjs';
 
-const cmd = process.argv[2], file = path.resolve(arg('file', path.join(HERE, 'baseline-save.json'))), root = path.resolve(arg('root', REPO)), gfx = arg('gfx');
+const cmd = process.argv[2]?.startsWith('--') || !process.argv[2] ? 'check' : process.argv[2], file = path.resolve(arg('file', path.join(HERE, 'baseline-save.json'))), root = path.resolve(arg('root', REPO)), gfx = arg('gfx');
 if (!['record', 'check'].includes(cmd)) { console.error('usage: save.mjs record|check [--root dir]'); process.exit(1); }
 const srv = await serve(root), browser = await launch(gfx || 'webgl'), errors = [];
 const url = `${srv.url}/games/recursion/?debug&voice=0&q=${arg('tier', 'min')}${gfx ? '&gfx=' + gfx : ''}`;

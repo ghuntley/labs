@@ -1,0 +1,14 @@
+{
+ "title": "recursion",
+ "gates": [
+  { "name": "unit", "run": "tests/recursion/v2/gates.sh quick", "quick": true },
+  { "name": "save", "run": "node tests/recursion/v2/save.mjs check" },
+  { "name": "browser", "run": "node tests/recursion/browser.mjs", "server": true, "timeout": 2400 },
+  { "name": "bombadil:explore", "run": "tests/recursion/v2/gates.sh bombadil spec.ts 2m '?q=min'" },
+  { "name": "bombadil:flow", "run": "tests/recursion/v2/gates.sh bombadil flow.spec.ts 2m '?quick=1&keep=1&q=min'" },
+  { "name": "bombadil:voice", "run": "tests/recursion/v2/gates.sh bombadil voice.spec.ts 70s '?q=min'", "full": true },
+  { "name": "devices", "run": "node tests/recursion/devices.mjs", "server": true, "full": true, "timeout": 1800 },
+  { "name": "sweep", "run": "node tests/recursion/v2/loop.mjs --sweep --cold --strict", "full": true, "timeout": 2400 }
+ ],
+ "smoke": { "live": "echo-v1", "tier": "low", "steps": ["click:#play", "wait:#hud[data-mode=say]", "wait:4000"] }
+}

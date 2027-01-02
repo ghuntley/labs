@@ -108,6 +108,7 @@ export default ctx => {
       if (spec.from) return T.camera(spec);
       const v = V();
       let pose = spec;
+      if (!spec.vista && !spec.face && !spec.pos) throw new Error('capture.mjs reads only fixed and native cameras; use studio for ' + JSON.stringify(spec));
       if (spec.vista) pose = { pos: v.K.vista.pos, look: v.K.vista.at, fov: spec.fov || 55, dof: 0 };
       if (spec.face) {
         const all = api.actors(), a = all.find(q => q.id === spec.face || q.look === spec.face || (spec.face === 'speaker' && q.speaking) || (spec.face === 'hero' && q.hero));
@@ -162,9 +163,13 @@ export default ctx => {
       const out = [];
       for (const c of chapters) for (const s of c.scenes) {
         const scene = `${c.n}.${s.id}`, tags = [s.set, `${s.set}:${s.look}`];
+        const expect = s.set === 'void' && s.look === 'dark' ? ['black', 'empty'] : undefined; // darkness inside the pod is the scene
+        if (/night|dark|moon|frozen/.test(s.look)) tags.push('night');
+        if (/snow|mist/.test(s.look)) tags.push(s.look === 'mist' ? 'fog' : 'snow');
+        if (s.set === 'void') tags.push('space');
         s.steps.forEach((st, k) => {
           if (k && st.k === 'talk') return;
-          out.push({ id: `${c.n}-${s.id}-${k}`, label: `${s.title}${st.title ? ': ' + st.title : ''}`, group: s.set, scene, opts: { step: k, ...(st.k === 'game' && !st.asks.length ? { at: 4 } : {}) }, tags: [...tags, st.engine || st.k] });
+          out.push({ id: `${c.n}-${s.id}-${k}`, label: `${s.title}${st.title ? ': ' + st.title : ''}`, group: s.set, scene, opts: { step: k, ...(st.k === 'game' && !st.asks.length ? { at: 4 } : {}) }, tags: [...tags, st.engine || st.k], ...(expect && st.k !== 'game' ? { expect } : {}) });
         });
       }
       return out;
@@ -187,16 +192,22 @@ export default ctx => {
 
     // Used only by ./capture.mjs. Studio measures and reads back by itself.
     local: {
-      // Frames that must be drawn before a still. One is enough until the renderer accumulates over time.
+      // Frames drawn in place before a still. One is enough until the renderer accumulates over time.
       frames: () => (V().R.engine ? 16 : 1),
+      // Lets assets arrive and temporal history reset before the still.
+      async prepare() { const e = V().R.engine; await e?.impl?.prepare?.(); e?.impl?.cut?.(); },
       // Renders fewer pixels without changing the layout the camera frames for.
       scale(k) { const v = V(); if (v.fixScale) v.fixScale(k, innerWidth, innerHeight); else { v.R.fixed = k; v.R.resize(innerWidth, innerHeight, 1); } },
       stats() {
         const R = V().R; if (R.stats) return R.stats();
         const i = R.r.info; return { calls: i.render.calls, tris: i.render.triangles, textures: i.memory.textures, geometries: i.memory.geometries, programs: i.programs?.length };
       },
-      // The frame just drawn.
-      grab: ({ type = 'image/jpeg', quality = 0.92 } = {}) => (V().R.grab ? V().R.grab(type, quality) : V().R.canvas.toDataURL(type, quality)),
+      // The frame just drawn, after `settle` more frames in place where the renderer can draw those itself.
+      grab: ({ type = 'image/jpeg', quality = 0.92, settle = 0 } = {}) => {
+        const R = V().R, im = R.engine?.impl;
+        return im?.capture ? im.capture(type, { quality, settle }) : R.canvas.toDataURL(type, quality);
+      },
+      settles: () => !!V().R.engine?.impl?.capture,
     },
   };
   return api;

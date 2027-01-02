@@ -34,7 +34,7 @@ async function run(name, opts) {
   p.setDefaultTimeout(90000);
   p.on('pageerror', e => errors.push(`${name}: ${e.message}`));
   p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/Failed to load resource|WebSocket|GPU stall|GL Driver|Automatic fallback|AudioContext|styleMedia/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
-  await p.goto(`${url}?debug&q=${q}&voice=0`);
+  await p.goto(`${url}?debug&q=${q}&voice=0${(process.env.RC_GFX ? `&gfx=${process.env.RC_GFX}` : '')}`);
   const screen = s => p.waitForSelector(`body[data-screen=${s}]`, { state: 'attached' });
   await screen('title'); await wait(p, () => window.RC);
   const tap = sel => touch ? p.tap(sel) : p.click(sel);

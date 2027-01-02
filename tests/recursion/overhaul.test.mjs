@@ -1,8 +1,11 @@
 // Guards the seams between game and renderer, and the inputs the overhaul is built from.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chapters, voiceIndex, read } from './v2/lib.mjs';
+import { Book, AREAS, verdict, nextArea } from './v2/book.mjs';
 import { CAST } from '../../games/recursion/core/cast.js';
 import { LAYOUTS } from '../../games/recursion/core/layouts.js';
 import { validSave } from '../../games/recursion/core/net.js';
@@ -33,6 +36,7 @@ test('every voiced line is in the lip sync manifest', () => {
     const n = +l.group.slice(2), e = voiceIndex(n)[l.id];
     assert.ok(e, l.id); assert.deepEqual([l.byteOffset, l.byteLength], [e[0], e[1]], l.id);
     assert.ok(l.text && l.speaker && l.direction && l.duration > 0, l.id);
+    assert.equal(!!l.silent, l.shown === 'thought', l.id);
     assert.ok(l.byteOffset + l.byteLength <= statSync(new URL('../../' + l.file, import.meta.url)).size);
   }
   const total = new Set(); for (let n = 0; n <= 23; n++) for (const id of Object.keys(voiceIndex(n))) total.add(id);
@@ -70,6 +74,7 @@ test('fixed shots point at real scenes', async () => {
       assert.match(s.id, /^[\w.-]+$/); assert.ok(!ids.has(s.id), s.id); ids.add(s.id);
       const [n, id] = s.scene.split('.'), sc = all[n - 1]?.scenes.find(q => q.id === id);
       assert.ok(sc, s.scene);
+      if (f === 'shots.json') assert.ok(AREAS.includes(s.area), s.id);
       if (s.opts.line) assert.ok(JSON.stringify(sc).includes(s.opts.line), s.opts.line);
       if (typeof s.opts.step === 'string') assert.ok(sc.steps.some(t => t.k === s.opts.step || t.engine === s.opts.step || t.id === s.opts.step), s.id);
     }
@@ -80,4 +85,26 @@ test('baseline saves are valid', () => {
   const { cases } = json('baseline-save.json');
   assert.ok(cases.length >= 5);
   for (const c of cases) { assert.ok(validSave(JSON.parse(c.storage['labs.recursion.auto-v1']).data), c.name); assert.deepEqual(JSON.parse(c.storage['recursion.mark-v1']), c.save, c.name); }
+});
+
+test('improvement loops are logged, counted and stopped by the rule', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rc-loops-')), front = '---\ncursor:\n  subagentId: "x"\n---\n\n';
+  try {
+    writeFileSync(join(dir, 'loops.md'), front + '# old\n'); writeFileSync(join(dir, 'status.md'), '# s\n\n- Loops: 0\n');
+    const b = new Book(dir), l = { problem: 'flat walls', fix: 'rebuilt the lab', gain: 'medium', areas: ['places'] };
+    assert.throws(() => b.add({ ...l, gain: 'huge' }));
+    b.add(l); b.add({ ...l, gain: 'small' }); b.revert();
+    assert.equal(b.add({ ...l, areas: ['characters'] }).n, 3);
+    assert.equal(b.deploy('abc123').length, 2);
+    const md = readFileSync(join(dir, 'loops.md'), 'utf8');
+    assert.ok(md.startsWith(front)); assert.match(md, /## Loop 2 \(reverted, not counted\)/); assert.equal(md.match(/`abc123`/g).length, 3);
+    assert.match(readFileSync(join(dir, 'status.md'), 'utf8'), /- Loops: 2\n/);
+    assert.equal(new Book(dir).count, 2);
+    assert.equal(nextArea(b.loops, ['places', 'characters', 'motion']), 'motion');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const many = (n, gain) => Array.from({ length: n }, () => ({ gain }));
+  assert.equal(verdict(many(19, 'small')).state, 'continue');
+  assert.equal(verdict(many(20, 'small')).state, 'diminishing');
+  assert.equal(verdict([...many(30, 'medium'), ...many(3, 'small')]).state, 'continue');
+  assert.equal(verdict(many(100, 'large')).state, 'done');
 });
