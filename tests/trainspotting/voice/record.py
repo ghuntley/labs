@@ -62,7 +62,7 @@ def queued(q):
     return {os.path.basename(f)[:-5]: json.load(open(f)) for f in sorted(glob.glob(f'{q}/batch/*.json'))}
 
 
-def same(j): return (j.get('key'), j.get('part'), j['voice'], j.get('mood'), j.get('vo', 0), j['want'][0])
+def same(j): return (j.get('key'), j.get('part'), j['voice'], j.get('mood'), j.get('vo', 0), j['want'][0], ''.join(D.FIXED_SINCE.findall(j['want'][-1])))
 
 
 def heirs(q, B):
@@ -108,13 +108,21 @@ def audio(k):
     with tarfile.open(k['src'][0]) as t: return t.extractfile(k['src'][1]).read()
 
 
-_plan = {}
+_plan, _old = {}, {}
+
+
+def renamed(j):
+    """Gives a job a new id when the same id was once queued with other words to say."""
+    old = _old.get(j['id'])
+    if old is not None and old != j['want'][0]: j['id'] = f"{j['id']}r{zlib.crc32(j['want'][0].encode()) % 4096:x}"
+    return j
 
 
 def plan(q, only=()):
     if q not in _plan:
         R, N = refs(q), D.notes()
-        _plan[q] = {ch: [(l, D.jobs(l, R, N.get(l['key'], ''))) for l in D.couplets(L) if D.voice_of(l) in R] for ch, L in script().items()}
+        _old.clear(); _old.update({j['id']: j['want'][0] for n, b in queued(q).items() if not n.startswith('x') for j in b['lines']})
+        _plan[q] = {ch: [(l, [renamed(j) for j in D.jobs(l, R, N.get(l['key'], ''))]) for l in D.couplets(L) if D.voice_of(l) in R] for ch, L in script().items()}
     return {ch: L for ch, L in _plan[q].items() if not only or ch in only}
 
 
@@ -139,22 +147,26 @@ def write(q, phase, jobs, size=360, **extra):
 def order(ch): return f'{CHAPTERS.index(ch) + 1:02d}' if ch in CHAPTERS else '99'
 
 
-def queue(q, only=()):
+def queue(q, only=(), phase='b'):
     B = queued(q)
     seen = {j['id'] for n, b in B.items() if not n.startswith('x') for j in b['lines']} | {j['id'] for j in heirs(q, B).values()}
-    total = 0
+    total, late = 0, []
     for ch, L in plan(q, only).items():
         new = []
         for l, J in L:
             for j in J:
                 if j['id'] not in seen: seen.add(j['id']); new.append(j)
-        if new: write(q, f'b{order(ch)}{ch}', new); total += len(new)
+        total += len(new)
+        if phase != 'b': late += new
+        elif new: write(q, f'b{order(ch)}{ch}', new)
+    if late: write(q, phase, late)
     return total
 
 
 def weak(k, j):
     if j.get('soft') or j.get('sing'): return not k['ok'] and 'words' in k.get('why', '')
     if not k['ok']: return k.get('why') != 'length' or k['speech'] < 1.0
+    if j.get('rush'): return k['aro'] < 0.68 or k['speech'] > j['exp'] * 1.2
     if k['speech'] < 1.6: return False
     loose = j.get('hot') or j.get('extra', 0) >= 1.2
     if k['mos'] < (2.6 if loose else 3.2) or (k['speech'] >= 2.2 and k['sim'] < (0.25 if loose else 0.38)): return True
@@ -176,7 +188,7 @@ def again(q, only=(), phase='b00again', quiet=False):
                 k = K.get(j['id'])
                 if j['id'] in tried or j['id'] in wait: continue
                 if k is None or weak(k, j):
-                    tried.add(j['id']); new.append(D.again(l, i, R, k or {'ok': False, 'why': 'empty'}, N.get(l['key'], ''), 1 + zlib.crc32(phase.encode()) % 997))
+                    tried.add(j['id']); new.append(renamed(D.again(l, i, R, k or {'ok': False, 'why': 'empty'}, N.get(l['key'], ''), 1 + zlib.crc32(phase.encode()) % 997)))
     if new: write(q, phase, new)
     elif not quiet: print('nothing to retake')
 
@@ -213,9 +225,10 @@ def report(q, only=()):
 def refresh(q):
     """Rewrites queued batches nobody has started, after a change of direction."""
     J = {j['id']: j for L in plan(q).values() for _, js in L for j in js}; n = 0
+    moved = {i.rsplit('r', 1)[0]: j for i, j in J.items() if re.search(r'-\dr[0-9a-f]+$', i)}
     for name, b in queued(q).items():
         if not name.startswith('b') or 'again' in name or glob.glob(f'{q}/done/{name}.*'): continue
-        b['lines'] = [J.get(j['id'], j) for j in b['lines']]; n += 1
+        b['lines'] = [J.get(j['id']) or moved.get(j['id'], j) for j in b['lines']]; n += 1
         json.dump(b, open(f'{q}/batch/{name}.json', 'w'))
     print(n, 'batches refreshed')
 
