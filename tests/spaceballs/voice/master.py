@@ -176,6 +176,7 @@ def render(arg):
             o = tempo(o, len(o) / len(a)); parts.append((o, int(r.uniform(.01, .05) * SR), .75 if len(others) < 3 else .6))
         if l['who'] == 'crowd': parts += [(shift(a, s), int(r.uniform(.03, .09) * SR), .4) for s in (-2, 1.5)]
         a = mix(parts)
+    if l['voice'] == 'dink': kind = 'room'
     y = master(a, g, kind, seed)
     return l, (encode(y), round(len(y) / SR, 2))
 
