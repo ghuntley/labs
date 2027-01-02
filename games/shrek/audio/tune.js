@@ -1,18 +1,18 @@
 // Mix and feel values for sound. Units are in the names; `on` switches each behaviour.
 export const TUNE = {
-  on: { footsteps: true, ducking: true, reverb: true, emitters: true, variation: true, streaks: true, slowPitch: true, autoMusic: true, layers: true, inKey: true, sprinkle: true },
+  on: { footsteps: true, ducking: true, reverb: true, emitters: true, variation: true, streaks: true, slowPitch: true, autoMusic: false, layers: true, inKey: true, sprinkle: true, syncSongs: true },
 
   // bus levels before the player's sliders
   masterGain: 1, voiceGain: 1.0, musicGain: 0.62, sfxGain: 0.8, ambGain: 0.55, uiGain: 0.7, barkGain: 0.8,
   volumeFadeSec: 0.05,
 
   // ducking under dialogue and big sounds
-  duckMusicDb: -7, duckSungDb: -16, duckBarkDb: -3, duckAmbDb: -4, duckSfxDb: -3, duckImpactDb: -4,
-  duckAttackSec: 0.12, duckReleaseSec: 0.7, duckHoldSec: 0.45, impactHoldSec: 0.5,
+  duckMusicDb: -7, duckSungDb: -22, duckBarkDb: -3, duckAmbDb: -4, duckSfxDb: -3, duckImpactDb: -4,
+  duckAttackSec: 0.12, duckReleaseSec: 0.7, duckHoldSec: 0.45, sungHoldSec: 0.8, impactHoldSec: 0.5,
 
   // music
   musicFadeSec: 1.6, layerFadeSec: 1.2, layerFrom: 0.3, layerFull: 0.85,
-  calmBelow: 0.35, calmCutoffHz: 1400, calmDb: -4, energyFollowSec: 0.8,
+  calmBelow: 0.3, calmCutoffHz: 1400, calmDb: -4, energyFollowSec: 0.8,
   autoMusicAfterSec: 2.5, rhythmLeadSec: 1.5, resumeWithinSec: 20,
 
   // ambience
@@ -27,7 +27,7 @@ export const TUNE = {
   pitchJitter: 0.06, gainJitterDb: 1.5, streakResetSec: 1.2, slowPitch: 0.18,
 
   // speech
-  hushFadeSec: 0.06, tailSec: 1.4, lipLeadSec: 0.03, driftSec: 0.35, preloadLines: 3,
+  hushFadeSec: 0.06, tailSec: 1.4, lipLeadSec: 0.03, driftSec: 1.2, preloadLines: 3,
 
   // footsteps
   strideM: 0.78, runStrideM: 1.35, minStepMps: 0.35, stepGain: 0.5, otherStepGain: 0.32, sneakStepGain: 0.45, stepRangeM: 18, maxSteppers: 5, manualStepHoldSec: 1.0,

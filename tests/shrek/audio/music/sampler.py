@@ -45,14 +45,28 @@ def parse(path):
     return out
 
 
-_wav = {}
+_wav = {}; _held = [0]
+LIMIT = float(os.environ.get('SND_CACHE_MB', 600)) * 2 ** 20
+
+
+def hold(n):
+    """Keeps decoded samples within LIMIT bytes."""
+    _held[0] += n
+    if _held[0] > LIMIT:
+        _wav.clear(); _held[0] = 0
+        for m in _memos: m.clear()
+
+
+_memos = []
+
+
 def load(f, most=12.0):
     if f in _wav: return _wav[f]
     info = sf.info(f); x, sr = sf.read(f, dtype='float32', always_2d=True, frames=int(most * info.samplerate))
     if x.shape[1] == 1: x = np.repeat(x, 2, 1)
     x = x[:, :2]
     if sr != SR: x = soxr.resample(x, sr, SR).astype(np.float32)
-    _wav[f] = (x, SR / sr); return _wav[f]
+    hold(x.nbytes); _wav[f] = (x, SR / sr); return _wav[f]
 
 
 def rms(x):
@@ -115,7 +129,7 @@ class Inst:
             r['g'] = 0.1 / allm * norm * 10 ** (r['vol'] / 20)
             r['g'] *= (ref / r['lvl']) ** (0.5 if kind != 'hit' else 0.3)
             s.by.setdefault(r['c'] + s.shift, []).append(r)
-        s.keys = np.array(sorted(s.by)); s.n = 0; s.memo = {}
+        s.keys = np.array(sorted(s.by)); s.n = 0; s.memo = {}; _memos.append(s.memo)
 
     def pick(s, p, v):
         c = int(s.keys[np.abs(s.keys - p).argmin()]); R = s.by[c]
@@ -146,7 +160,7 @@ class Inst:
         ratio = 2 ** ((semis + r['tune'] / 100) / 12)
         if abs(ratio - 1) > 1e-4: x = soxr.resample(x, SR * ratio, SR, quality='MQ').astype(np.float32)
         x = x[:int(s.most * SR)]
-        if len(s.memo) > 400: s.memo.clear()
+        x = np.ascontiguousarray(x); hold(x.nbytes)
         s.memo[k] = x; return x
 
     def note(s, p, v, dur, legato=False, swell=0.0):

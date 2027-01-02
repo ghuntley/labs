@@ -128,6 +128,12 @@ class Cue:
             while p % 12 not in sc: p += d
         return p
 
+    def below(s, p, n, t):
+        """A harmony note n steps from p that belongs to the chord sounding at t."""
+        c = s.chord(t); d = -1 if n < 0 else 1; want = 3.5 * abs(n) / 2
+        opts = [p + d * k for k in range(3, 10) if (p + d * k) % 12 in c.pcs]
+        return min(opts, key=lambda q: abs(abs(q - p) - want)) if opts else s.step(p, n)
+
     # ------------------------------------------------------------ writing
     def mel(s, part, bar, text, v=.75, tr=0, leg=.95, unit=1.0, harm=0, shape=True, off=0.0):
         d = '1'
@@ -142,7 +148,7 @@ class Cue:
         prev = None
         for t, d, p, acc in M:
             p += tr
-            if harm: p = s.step(p, harm)
+            if harm: p = s.below(p, harm, t0 + t)
             arc = (0.9 + 0.15 * np.sin(np.pi * ((t % (s.m * 4)) / (s.m * 4)))) if shape else 1
             lg = prev is not None and abs(prev - t) < 1e-6 and d >= .5
             part.n(t0 + t, d * leg, p, min(1, v * acc * arc), legato=lg); prev = t + d
@@ -336,6 +342,16 @@ def master(stems, level=-17.0, loop=True):
     def eq(x):
         x = signal.sosfilt(sos, wrap(x), axis=0); x = x + .25 * signal.sosfilt(air, x, axis=0) - .2 * signal.sosfilt(mud, x, axis=0); return cut(x)
     stems = {k: eq(stems[k]) for k in ks}; full = sum(stems.values())
+    # keep the low end in proportion
+    fr, P = signal.welch(full.mean(1), SR, nperseg=4096); low = 10 * np.log10(P[fr < 120].sum() / P.sum() + 1e-9)
+    if low > -8:
+        cutdb = min(6, -8 - low); shelf = signal.butter(2, 130, 'low', fs=SR, output='sos'); k_ = 1 - 10 ** (cutdb / 20)
+        stems = {k: v - k_ * cut(signal.sosfilt(shelf, wrap(v), axis=0)) for k, v in stems.items()}
+    # an intensity layer should be heard: bring it to about 5 dB under the base
+    if 0 in stems and 1 in stems:
+        rel = 10 * np.log10((stems[1] ** 2).mean() / ((stems[0] ** 2).mean() + 1e-12) + 1e-12)
+        stems[1] = stems[1] * 10 ** (np.clip(-5 - rel, -4, 6) / 20)
+    full = sum(stems.values())
     meter = pyloudnorm.Meter(SR); g0 = 10 ** ((level - meter.integrated_loudness(full)) / 20)
     # gentle bus compression, one gain curve for all stems
     x = wrap(full * g0); h = SR // 200; m = len(x) // h

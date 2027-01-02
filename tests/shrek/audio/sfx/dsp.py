@@ -97,21 +97,23 @@ def whole(a, most):
 
 def slices(a, most, n=6):
     """Separate hits found in a longer recording, strongest and cleanest first."""
-    e = uniform_filter1d(env(a), 3); top = np.percentile(e, 99.5); floor = np.percentile(e, 20)
+    e = uniform_filter1d(env(a), 3)
     if len(e) < 10: return [whole(a, most)]
-    pk, _ = signal.find_peaks(e, height=max(top - 18, floor + 8), distance=max(8, int(most * 60)), prominence=8)
+    top = np.percentile(e, 99.5); floor = np.percentile(e, 20)
+    pk, _ = signal.find_peaks(e, height=max(top - 15, floor + 10), distance=max(10, int(most * 70)), prominence=10)
     if not len(pk): return [whole(a, most)]
     out = []
     for q, k in enumerate(pk):
+        edge = max(e[k] - 28, floor + 5)
         lo = pk[q - 1] + 5 if q else 0; j = k
-        while j > lo and e[j - 1] > e[k] - 25 and k - j < 25: j -= 1
-        hi = min(len(e), j + int(most * 100), (pk[q + 1] - 3) if q + 1 < len(pk) else len(e))
+        while j > lo and e[max(lo, j - 4):j].max() > edge and k - j < min(20, most * 30): j -= 1
+        hi = min(len(e), j + int(most * 100), (pk[q + 1] - 4) if q + 1 < len(pk) else len(e))
         m = k
-        while m < hi and e[m] > e[k] - 35: m += 1
+        while m < hi and e[m:m + 5].max() > edge: m += 1
         if m - j < 6: continue
-        seg = a[max(0, j * HOP - 96):m * HOP + HOP]
+        seg = a[max(0, j * HOP - 120):m * HOP + HOP]
         clean = e[k] - max(e[max(0, j - 3)], e[min(len(e) - 1, m)])
-        out.append((clean + .5 * (e[k] - top) + min(m - j, 40) * .1, fade(seg, .002, min(.1, len(seg) / SR / 3))))
+        out.append((clean + .7 * (e[k] - top) + min(m - j, 30) * .15, fade(seg, .002, min(.12, len(seg) / SR / 3))))
     out.sort(key=lambda x: -x[0])
     return [s for _, s in out[:n]] or [whole(a, most)]
 

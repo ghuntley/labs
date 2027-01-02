@@ -173,7 +173,7 @@ J = dict(bpm=104, meter=2, pulse=1, feel='lilt', hold=2, final=2, key='G', style
 MEN = [('merryman', 0, 1), ('man2', 2, .6), ('villager', -12, .6)]
 JA, JB = 'g3/G b3/Em d4/G | c4/C a3/Am f#3/D', 'b3/Em d4/G | '
 # The wedding party: soul-pop in B flat.
-E = dict(bpm=120, meter=4, pulse=1, feel='even', hold=1, final=3, key='Bb', style='party')
+E = dict(bpm=120, meter=4, pulse=1, feel='even', hold=1, final=1, key='Bb', style='party', flow=True)
 
 SONGS = {
     'duloc/song.1': song(W, 'the BELL in the TOW-er goes DING-a-ling-DONG / we WIND up our KEYS and go MAR-ching a-LONG', WA),
@@ -192,8 +192,8 @@ SONGS = {
     'merrymen/song.8': song(J, 'with a LUNGE and a TWIRL / i will DAZ-zle ze GIRL / and my GLO-ri-ous LE-gend WILL', 'b3/Em d4/G | c4/Am e4/C | d4/G e4/C g4/D7sus4:1.5', bpm=118, cut=True),
     'everafter/song.1': song(E, "GRAB a PART-ner SHAKE the FLOOR / NO-bo-dy's LONE-some A-ny MORE", 'd4/Bb f4 eb4/F7 c4 | d4/Gm7 f4 eb4/Eb d4/Bb'),
     'everafter/song.2': song(E, "O-gres DON-keys DRA-gons TOO / this odd FAM-ily's HERE for YOU", 'f4/Bb g4/Gm7 g4/Eb d4/Bb | eb4/Eb:2 f4/F7 f4/Bb'),
-    'everafter/song.3': song(E, 'HERE for YOU / HERE for YOU', 'g4/Eb f4/Bb:3 | eb4/F7 d4/Bb:2', voices=[('villager', -12, .9), ('villagerf', 0, .8), ('man2', -12, .7), ('cinderella', 0, .6)]),
-    'everafter/song.4': song(E, 'KICK up MUD and SHAKE the GROUND / HAP-pi-est SWAMP for MI-les a-ROUND', 'eb4/Eb g4 f4/Bb d4 | f4/Gm7 g4/Eb f4/F7 f4/Bb:5'),
+    'everafter/song.3': song(E, 'HERE for YOU / HERE for YOU', 'g4/Eb f4/Bb:3 | eb4/F7 d4/Bb:3', voices=[('villager', -12, .9), ('villagerf', 0, .8), ('man2', -12, .7), ('cinderella', 0, .6)]),
+    'everafter/song.4': song(E, 'KICK up MUD and SHAKE the GROUND / HAP-pi-est SWAMP for MI-les a-ROUND', 'eb4/Eb g4 f4/Bb d4 | f4/Gm7 g4/Eb f4/F7:2 f4/Bb:4', flow=False),
     'objection/pep.5': song(dict(bpm=84, meter=4, pulse=1, feel='swing', hold=2, final=4, key='Eb', style='soul'),
                             'then GIVE her a LIT-tle SU-gar / GIVE her a LIT-tle SOUL / oh YEAH', 'bb3/Eb g3 c4/Ab | c4/Cm bb3/Bb g3/Eb | eb4+f4+g4+f4+eb4/Eb'),
     'squatters/road.1': song(dict(bpm=126, meter=4, pulse=1, feel='swing', hold=1, final=3, key='G', style='travel'),

@@ -189,3 +189,26 @@ AMB = {
     'party': A('party crowd|celebration crowd|festival crowd', 'a lively outdoor party crowd', 0, tag='Crowd|Cheering|Laughter', no='music|dj'),
     'interior': A('room tone|quiet room ambience', 'a quiet indoor room', -10, mix=[('air', .3)]),
 }
+
+# More AudioSet labels that confirm a recording.
+TAGS = {
+    'page_turn': 'Rustle|Crumpling, crinkling|Shuffling cards', 'page': 'Rustle|Crumpling, crinkling', 'armor': 'Keys jangling|Jingle, tinkle|Clatter|Rattle',
+    'step_heavy': 'Thump, thud|Walk, footsteps|Thunk', 'land': 'Thump, thud|Thunk|Walk, footsteps', 'land_heavy': 'Thump, thud|Boom|Thunk', 'cloth': 'Rustle|Flap|Rub',
+    'bonk': 'Thunk|Clang|Boing|Wood block|Whack, thwack', 'crash_body': 'Smash, crash|Thump, thud|Bang', 'slip': 'Squeak|Squeal|Skidding|Scrape',
+    'gulp': 'Gargling|Hiccup|Plop', 'slurp': 'Gargling|Gush|Liquid', 'spit': 'Throat clearing|Cough|Plop', 'kiss': 'Plop|Burst, pop', 'aww': 'Crowd|Wail, moan|Sigh',
+    'wings': 'Flap|Bird flight, flapping wings|Whoosh, swoosh, swish', 'dragon_roar': 'Roar|Roaring cats (lions, tigers)|Growling', 'roar': 'Roar|Growling|Roaring cats (lions, tigers)|Bellow',
+    'dragon_whimper': 'Whimper (dog)|Whimper|Wail, moan|Howl', 'fire_whoosh': 'Whoosh, swoosh, swish|Fire', 'ignite': 'Fire|Crackle|Whoosh, swoosh, swish', 'snuff': 'Hiss|Steam|Sizzle',
+    'plop': 'Plop|Drip|Splash, splatter', 'bubble': 'Gurgling|Boiling|Plop', 'door_burst': 'Slam|Breaking|Smash, crash|Bang', 'lock_break': 'Breaking|Clang|Smash, crash|Chink, clink',
+    'lever': 'Mechanisms|Ratchet, pawl|Thunk|Creak', 'chain': 'Keys jangling|Rattle|Clatter|Jingle, tinkle', 'chain_rattle': 'Keys jangling|Rattle|Clatter|Jingle, tinkle',
+    'gate': 'Creak|Door|Squeak|Clang|Slam', 'crank': 'Ratchet, pawl|Mechanisms|Gears|Pulleys', 'stone_break': 'Breaking|Crushing|Smash, crash|Crunch', 'crumble': 'Crunch|Crushing|Rumble|Clatter',
+    'boulder_roll': 'Rumble|Roll|Scrape', 'sword_draw': 'Scrape|Zing|Clang|Whoosh, swoosh, swish', 'arrow_hit': 'Thunk|Thump, thud|Arrow', 'cork': 'Burst, pop|Plop',
+    'scrub': 'Rub|Scratch|Scrape|Sanding', 'poof': 'Burst, pop|Whoosh, swoosh, swish|Explosion', 'chop': 'Chop|Chopping (food)', 'coins': 'Coin (dropping)|Jingle, tinkle|Chink, clink',
+    'step.mud': 'Squish|Walk, footsteps|Slosh', 'step.water': 'Splash, splatter|Slosh|Water|Walk, footsteps', 'step.leaves': 'Rustling leaves|Crunch|Walk, footsteps|Rustle',
+    'step.straw': 'Rustle|Crunch|Walk, footsteps|Rustling leaves', 'step.grass': 'Walk, footsteps|Rustle|Rustling leaves',
+    'loop_fountain': 'Water|Trickle, dribble|Pour|Stream', 'loop_roarfire': 'Fire|Rumble|Wind',
+    'village': 'Chatter|Crowd|Outside, rural or natural|Livestock, farm animals, working animals|Hubbub, speech noise, speech babble', 'dungeon': 'Drip|Reverberation|Rumble|Hum',
+    'castle_hall': 'Inside, large room or hall|Reverberation|Inside, public space', 'cathedral': 'Inside, large room or hall|Reverberation|Inside, public space',
+    'keep': 'Wind|Howl|Reverberation|Rumble', 'windmill': 'Creak|Mechanisms|Wind|Gears', 'interior': 'Inside, small room|Silence', 'wind': 'Wind|Rustling leaves',
+    'forest_night': 'Cricket|Owl|Insect|Hoot', 'meadow': 'Bird|Outside, rural or natural|Insect',
+}
+for _n, _t in TAGS.items(): {**SOUNDS, **LOOPS, **AMB}[_n]['tag'] = _t

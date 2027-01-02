@@ -159,11 +159,20 @@ export function createAudio(o = {}) {
     const i = pk.ids.indexOf(id); if (i < 0) return;
     for (const k of pk.ids.slice(i, i + n)) voiceBuf(pk, k);
   }
-  function startLine(v, from) {
+  function startLine(v, from, wait = 0) {
     const s = ctx.createBufferSource(); s.buffer = v.buf;
-    s.connect(v.out); v.src = s; v.t0 = ctx.currentTime - from;
+    s.connect(v.out); v.src = s; v.t0 = ctx.currentTime + wait - from;
     s.onended = () => { if (v.src === s) { v.src = null; v.done = true; } };
-    s.start(0, clamp(from, 0, Math.max(0, v.buf.duration - 0.01)));
+    s.start(wait ? ctx.currentTime + wait : 0, clamp(from, 0, Math.max(0, v.buf.duration - 0.01)));
+  }
+  // A song that shares the score's tempo comes in on the score's beat.
+  function onBeat(c) {
+    const B = c[9]; if (!B || !T.on.syncSongs || Math.abs((TEMPO[want.id] || 0) - B[0]) > 1) return 0;
+    const beat = 60 / B[0]; let at;
+    if (cur?.id === want.id) at = (ctx.currentTime - cur.t0) * cur.rate + B[1];
+    else if (want.o.sync) at = clock() - want.at - (typeof want.o.sync === 'number' ? want.o.sync : T.rhythmLeadSec) + B[1];
+    else return 0;
+    const w = nextBar(at, beat); return w > beat - 0.02 ? 0 : w;
   }
   function placeLine(v, now) {
     const a = v.line.by; let gn = v.bark ? T.barkGain : 1, pan = 0;
@@ -197,7 +206,8 @@ export function createAudio(o = {}) {
       v.buf = buf; const late = ctx.currentTime - v.asked;
       if (late > f.c[2]) return endLine(v, true);
       if (paused) { v.held = 0; return; }
-      startLine(v, late > T.voiceLateSec ? Math.max(0, line.t || 0) : 0); stats.said++;
+      v.lag = v.sung ? onBeat(f.c) : 0;
+      startLine(v, late > T.voiceLateSec ? Math.max(0, line.t || 0) : 0, v.lag); stats.said++;
     };
     if (e.buf) go(e.buf); else e.p.then(go, () => endLine(v, true));
     if (!bark) { const i = f.pk.ids.indexOf(line.id); warm(f.pk, f.pk.ids[i + 1], T.preloadLines); }
@@ -205,8 +215,8 @@ export function createAudio(o = {}) {
   function endLine(v, cut) {
     if (v.ended && !cut) return;
     const now = ctx.currentTime, at = v.src ? now - v.t0 : v.held ?? 0;
-    v.ended = true; v.holdUntil = now + (cut ? 0.15 : T.duckHoldSec);
-    if (v.src && (cut || v.c[2] - at > 0.25)) {
+    v.ended = true; v.holdUntil = now + (cut ? 0.15 : v.sung ? T.sungHoldSec : T.duckHoldSec);
+    if (v.src && (cut || v.c[2] - at > 0.25 + (v.lag || 0))) {
       const s = v.src; v.src = null; ramp(v.out.gain, 0, T.hushFadeSec); try { s.stop(now + T.hushFadeSec + 0.02); } catch {}
     } else if (v.src) { const s = v.src; try { s.stop(now + T.tailSec + 1); } catch {} }
     duck();
@@ -288,7 +298,7 @@ export function createAudio(o = {}) {
     if (paused && !H.ui && !o.loop) return;
     const st = (memo[R.id] ||= { at: -9, n: 0 });
     if (!o.loop && now - st.at < Math.max(T.minGapSec, H.gap || 0)) { stats.dropped++; return; }
-    const pos = o.pos || o.actor?.pos;
+    const pos = o.pos || (o.auto && o.actor === g?.player ? null : o.actor?.pos);
     const range = o.range || H.far || H.near || 1;
     const P = pos && !H.ui ? place(ear, pos, T, range) : { gain: 1, pan: o.pan || 0, cut: 0 };
     if (P.gain < 0.01 && !o.loop) return;
@@ -343,7 +353,7 @@ export function createAudio(o = {}) {
 
   // ------------------------------------------------------------ music
   const cueData = new Map(), cueBufs = new Map(), left = {};
-  let want = { id: 'none', o: {} }, cur = null, energy = 0.5, asked = false;
+  let want = { id: 'none', o: {} }, cur = null, energy = 0.5, given = 0.5, asked = false;
   const cueFile = (id, layer) => `music/${id}${layer ? '.hi' : ''}.mp3`;
   function cueBytes(id) {
     if (!cueData.has(id)) {
@@ -368,7 +378,8 @@ export function createAudio(o = {}) {
   function music(id, o = {}) {
     o = o || {}; id = id || 'none';
     if (!o.auto) asked = true;
-    if (o.energy !== undefined) energy = clamp(o.energy);
+    // The engine repeats the last energy with every cue; heat left over from a fight should not follow into the next scene.
+    if (o.energy !== undefined) { const e = clamp(o.energy); energy = e === given && id !== want.id && e > 0.5 ? 0.5 : e; given = e; }
     if (id === want.id && !o.restart && !o.sync) { want.o = o; if (cur) { if (o.vol !== undefined) glide(cur.out.gain, o.vol * (cur.g || 1), 0.5); shape(cur, false); } return; }
     want = { id, o, at: clock() };
     startMusic();
@@ -491,7 +502,7 @@ export function createAudio(o = {}) {
       if (v.ended) continue;
       placeLine(v, false);
       // After a stall the picture falls behind the sound; bring the sound back to it.
-      if (v.src && v.line.t > 0.5) { const d = ctx.currentTime - v.t0 - v.line.t; if (Math.abs(d) > T.driftSec * 2 && v.line.t < v.c[2] - 0.3) { const s = v.src; v.src = null; try { s.stop(); } catch {} startLine(v, v.line.t); } }
+      if (v.src && v.line.t > 0.5 && !v.lag) { const d = ctx.currentTime - v.t0 - v.line.t; if (Math.abs(d) > T.driftSec && v.line.t < v.c[2] - 0.3) { const s = v.src; v.src = null; try { s.stop(); } catch {} startLine(v, v.line.t); } }
     }
   }
 
@@ -505,7 +516,7 @@ export function createAudio(o = {}) {
   function pause(on) {
     on = !!on; if (on === paused) return; paused = on; if (!ctx) return;
     for (const v of talking.values()) {
-      if (on) { if (v.ended) { if (v.src) { const s = v.src; v.src = null; try { s.stop(); } catch {} } continue; } if (v.src) { v.held = ctx.currentTime - v.t0; const s = v.src; v.src = null; try { s.stop(); } catch {} } }
+      if (on) { if (v.ended) { if (v.src) { const s = v.src; v.src = null; try { s.stop(); } catch {} } continue; } if (v.src) { v.held = Math.max(0, ctx.currentTime - v.t0); const s = v.src; v.src = null; try { s.stop(); } catch {} } }
       else if (v.buf && !v.ended && !v.src && !v.done) startLine(v, v.held || 0);
     }
     if (on) for (const v of [...live]) kill(v, 0.08);
@@ -513,7 +524,7 @@ export function createAudio(o = {}) {
     duck();
   }
   function stopAll() {
-    want = { id: 'none', o: {} }; ambWant = 'none'; asked = false; energy = 0.5; g = null; gen = -1; update.g = null; steps.clear();
+    want = { id: 'none', o: {} }; ambWant = 'none'; asked = false; energy = given = 0.5; g = null; gen = -1; update.g = null; steps.clear();
     for (const k in left) delete left[k];
     if (!ctx) return;
     for (const v of talking.values()) endLine(v, true);
@@ -530,7 +541,7 @@ export function createAudio(o = {}) {
     }
     if (kind === 'music') { const C = M.cues[id]; return C ? { url: url(cueFile(id)), start: C.pad, dur: C.len, loop: true, bpm: TEMPO[id], layer: C.layer ? url(cueFile(id, 1)) : undefined } : null; }
     if (kind === 'ambience' || kind === 'amb') { const c = banks.amb?.index.clips[id]; return c ? { url: url('amb.mp3'), start: c[3] + c[4], dur: c[2], loop: true, offset: c[0], bytes: c[1] } : null; }
-    const R = resolve(id, { surface: ch }); const c = R && banks.sfx.index.clips[R.id]?.[0];
+    const R = resolve(id, { surface: typeof ch === 'string' ? ch : undefined }); const c = R && banks.sfx.index.clips[R.id]?.[0];
     return c ? { url: url('sfx.mp3'), start: c[3], dur: c[2], offset: c[0], bytes: c[1] } : null;
   }
 
@@ -547,7 +558,7 @@ export function createAudio(o = {}) {
     load, unload,
     length(ch, id) { const f = find(ch, id); if (!f) return 0; const G = g || (typeof window !== 'undefined' ? window.__SHREK__?.g : null), l = G?.chapter?.id === ch ? G.lines?.[id] : null; return l && !fresh(f.c, l.text) ? 0 : f.c[2]; },
     mouth, say, hush, sound, music,
-    energy(v) { energy = clamp(+v || 0); if (cur) shape(cur, false); },
+    energy(v) { energy = given = clamp(+v || 0); if (cur) shape(cur, false); },
     ambience, update, pause, stopAll, locate,
     tune: T,
     // For tests and debugging.

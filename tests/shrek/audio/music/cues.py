@@ -218,7 +218,7 @@ def courtship():
     c.mel(c.part('cl', db=-5), 8, B, .6, tr=-12, harm=-2)
     c.pad(c.part('vln', db=-10), 8, 16, 65, 79, 2, .5)
     c.drums(c.part('perc', layer=1, db=-5, rev=.12), 0, 16, {'clap': '..x...x.', 'tamb': 'xoxoxoxo'}, .75)
-    c.mel(c.part('glock', layer=1), 0, A + '|' + B, .6)
+    c.mel(c.part('glock', layer=1), 0, A + '|' + B, .6, tr=12)
     c.comp(c.part('piano', layer=1, db=-4), 0, 16, 'x..x..x.', 60, 74, 3, .65)
     return c
 
@@ -269,7 +269,7 @@ def swamp():
     c.set('E7 | E7 | A7 | E7 | E7 | G A | E7 | B7 | A7 | C D | E7 | B7')
     c.bassline(c.part('cb_p', db=3), 0, 12, 'R.5.8.7W|R..R5.6W', 28, .85)
     c.comp(c.part('gtr', db=-1), 0, 12, '..x...x.|..x..x.x', 52, 66, 3, .65, leg=.6, strum=.015)
-    c.drums(c.part('perc', db=-5, rev=.12), 0, 12, {'cajon': 'x..x....', 'cajon2': '..x...x.', 'shaker': 'xoxoxoxo'}, .75)
+    c.drums(c.part('perc', db=-5, rev=.12, lp=7000), 0, 12, {'cajon': 'x..x....', 'cajon2': '..x...x.', 'shaker': 'o.o.o.o.'}, .75)
     c.hits(c.part('perc', db=-10, rev=.1), 'jaw', [1, 5, 9], .7, off=3)
     A = 'r:.5 b3 d4 e4 g4:1 e4:1 | r:.5 g4 f#4 e4 d4:1 b3:1 | c#4:.5 e4 g4:1.5 e4:.5 c#4:1 | e4:2.5 r:1.5'
     B = 'r:.5 e4 g4 a4 bb4:.5 a4 g4 e4 | g4:1.5 b4:.5 a4:2 | g4:.5 e4 d4 b3 e4:2 | d#4:1 f#4:1 a4:1 r:1'

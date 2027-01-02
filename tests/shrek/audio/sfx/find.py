@@ -3,67 +3,48 @@
 
   find.py [name ...]     writes sources.json: for each sound, the recordings and the cuts taken from them
 
-Two listeners judge each cut: CLAP (does it match the description?) and an AudioSet tagger
-(is it that kind of sound, and is it free of music, traffic and chatter?). Neither ships with the game.
+A CED audio tagger (Apache-2.0, run through audio.cpp) says whether each cut is the right kind of sound
+and whether it is free of music, traffic and chatter. The tagger does not ship with the game.
 """
-import json, math, os, pickle, re, sys, warnings
-warnings.filterwarnings('ignore')
-import numpy as np, soxr
+import json, math, os, pickle, re, shutil, subprocess, sys, tempfile
+import numpy as np, soundfile as sf, soxr
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dsp
 from dsp import SR
-from fetch import ALL, D, HERE, path
+from fetch import ALL, D, HERE, path, curl
 from catalog import LOOPS, AMB
 
 OUT = os.path.join(HERE, 'sources.json')
+CLI = os.path.join(os.environ.get('HV_HOME', '/tmp/hv'), 'acpp/audiocpp_cli')
 CROWD = {'gasp_crowd', 'laugh_crowd', 'cheer', 'boo', 'aww', 'applause', 'village', 'crowd_small', 'crowd_arena', 'crowd_hush', 'party', 'cathedral'}
-MODERN = ['Vehicle', 'Car', 'Traffic noise, roadway noise', 'Aircraft', 'Siren', 'Vehicle horn, car horn, honking', 'Train', 'Motorcycle', 'Telephone', 'Television', 'Gunshot, gunfire']
-_m = {}
+VOCAL = {'roar', 'roar_small', 'growl', 'burp', 'gulp', 'sniff', 'kiss', 'whistle', 'snore', 'slurp', 'spit', 'dragon_roar', 'dragon_growl', 'dragon_whimper', 'bray'}
+HEAVY = {'rumble', 'volcano', 'lava', 'thunder', 'explosion_small', 'fire_breath', 'loop_roarfire', 'boulder_roll', 'sky', 'wind', 'dungeon', 'keep', 'loop_lava',
+         'dragon_roar', 'dragon_growl', 'dragon_purr', 'roar', 'step_heavy', 'land_heavy'}
+MODERN = ['Vehicle', 'Car', 'Traffic noise, roadway noise', 'Aircraft', 'Siren', 'Vehicle horn, car horn, honking', 'Train', 'Motorcycle', 'Telephone', 'Television',
+          'Gunshot, gunfire', 'Chainsaw', 'Lawn mower', 'Power tool', 'Beep, bleep', 'Alarm']
+SKIP = set()   # recording ids ruled out by hand
 
 
-def models():
-    if not _m:
-        import torch
-        from transformers import ClapModel, ClapProcessor, ASTFeatureExtractor, ASTForAudioClassification
-        torch.set_num_threads(int(os.environ.get('THREADS', os.cpu_count())))
-        for d, repo in (('clap', 'laion/larger_clap_general'), ('ast', 'MIT/ast-finetuned-audioset-10-10-0.4593')):
-            if not os.path.exists(f'{D}/{d}/config.json'):
-                from huggingface_hub import snapshot_download; snapshot_download(repo, local_dir=f'{D}/{d}')
-        _m.update(t=torch, clap=ClapModel.from_pretrained(D + '/clap').eval(), cp=ClapProcessor.from_pretrained(D + '/clap'),
-                  ast=ASTForAudioClassification.from_pretrained(D + '/ast').eval(), ap=ASTFeatureExtractor.from_pretrained(D + '/ast'))
-        _m['L'] = {v: int(k) for k, v in _m['ast'].config.id2label.items()}
-    return _m
+def tag(clips):
+    """{key: audio} -> {key: {label: probability}}"""
+    model = D + '/ced.gguf'
+    if not os.path.exists(model): curl('https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/CED-GGUF/ced-small-f32.gguf', model)
+    d = tempfile.mkdtemp(dir=D); os.mkdir(d + '/in'); keys = list(clips)
+    for i, k in enumerate(keys):
+        a = dsp.norm(clips[k][:SR * 20], .7)
+        if len(a) < SR: a = np.pad(a, (0, SR - len(a)))
+        sf.write(f'{d}/in/{i}.wav', soxr.resample(a, SR, 16000), 16000)
+    subprocess.run([CLI, '--family', 'ced', '--task', 'cls', '--model', model, '--backend', 'cpu', '--threads', os.environ.get('THREADS', '4'), '--batch-audio-dir', d + '/in',
+                    '--out-dir', d + '/o', '--batch-manifest-out', d + '/m.json', '--request-option', 'top_k=40'], check=True, capture_output=True)
+    res = {keys[int(r['id'])]: {s['label']: s['score'] for s in r['custom_schema_output']['data']['scores']} for r in json.load(open(d + '/m.json'))['requests']}
+    shutil.rmtree(d); return res
 
 
-def _vec(o):
-    o = o if hasattr(o, 'norm') else o.pooler_output
-    o = o.float().numpy(); return o / (np.linalg.norm(o, axis=-1, keepdims=True) + 1e-9)
-
-
-def describe(texts):
-    m = models()
-    with m['t'].inference_mode(): return _vec(m['clap'].get_text_features(**m['cp'](text=list(texts), return_tensors='pt', padding=True)))
-
-
-def listen(a):
-    """-> (CLAP embedding, AudioSet probabilities)"""
-    m = models(); a = dsp.norm(a[:SR * 10], .7)
-    if len(a) < SR: a = np.pad(a, (0, SR - len(a)))
-    with m['t'].inference_mode():
-        x = soxr.resample(a, SR, 48000).astype(np.float32)
-        e = _vec(m['clap'].get_audio_features(**m['cp'](audio=[x], sampling_rate=48000, return_tensors='pt')))[0]
-        y = soxr.resample(a, SR, 16000).astype(np.float32)
-        p = m['t'].sigmoid(m['ast'](**m['ap'](y, sampling_rate=16000, return_tensors='pt')).logits)[0].numpy()
-    return e, p
-
-
-def tags(p, n=4):
-    L = models()['ast'].config.id2label
-    return ', '.join(f'{L[int(i)]} {p[i]:.2f}' for i in np.argsort(-p)[:n])
+def show(p, n=3): return ', '.join(f'{k} {v:.2f}' for k, v in sorted(p.items(), key=lambda x: -x[1])[:n])
 
 
 def cuts(name, S, a):
-    """-> [(start, length, audio)] worth considering from one recording."""
+    """-> [(start or index, length, audio)] worth considering from one recording."""
     if name in LOOPS or name in AMB or S.get('cut') == 'bed':
         x = 1.5 if name in AMB else .6; need = S['len'] + x
         if len(a) < SR * min(need, S['len'] * .6): return []
@@ -72,54 +53,76 @@ def cuts(name, S, a):
     return [(i, len(p) / SR, p) for i, p in enumerate(parts) if len(p) > SR * .05]
 
 
+def prepare(name, r):
+    S = ALL[name]; long = name in LOOPS or name in AMB
+    try: a = dsp.load(path(r['id']), 90 if long else 40)
+    except Exception: return None, None
+    cs = cuts(name, S, a) if len(a) > SR * .05 else []
+    if not cs: return None, None
+    if S.get('cut') == 'many':
+        heard = np.concatenate([np.concatenate([c[2], np.zeros(SR // 4, np.float32)]) for c in cs[:5]])
+        if len(heard) < SR * 2: heard = np.tile(heard, 3)
+    else: heard = cs[0][2]
+    e = dsp.env(a); h = dsp.env(heard)
+    return dict(cuts=[(c[0], c[1]) for c in cs], snr=float(np.percentile(e, 98) - np.percentile(e, 5)), clip=float((np.abs(a) > .99).mean()), wobble=float(h.std()),
+                onset=float(np.argmax(h > h.max() - 12)) / 100, len=float(np.mean([c[1] for c in cs]))), heard
+
+
+def rate(name, r, c):
+    S = ALL[name]; p = c['p']; g = lambda k: p.get(k, 0); long = name in LOOPS or name in AMB
+    hit = max([g(t) for t in S.get('tag', '').split('|') if t] or [0])
+    bad = g('Music') * (1.5 if long else .8) + g('Singing') + max(g(t) for t in MODERN) * (2 if long else .6) + g('Distortion') + g('Static')
+    if name not in CROWD: bad += max(g('Speech'), g('Conversation'), g('Narration, monologue')) * (1.5 if long else .3 if name in VOCAL else .8)
+    if name not in HEAVY: bad += g('Engine') * (1 if long else .3)
+    if long:
+        if name not in ('wind', 'sky', 'keep', 'volcano'): bad += g('Wind noise (microphone)') * .6
+        bad += g('Mains hum') + g('Hum') * .3 + (0 if name == 'village' else g('Dog') * .5) + max(0, c['wobble'] - 7) * .04
+    else:
+        bad += max(0, 25 - c['snr']) * .01
+        if S.get('cut') != 'bed':
+            bad += max(0, c['onset'] - .3) * .5
+            if c['len'] < S['len'] * .3: bad += .3
+    bad += min(.4, c['clip'] * 30)
+    words = set(re.findall(r'[a-z]{3,}', S['q'].lower())); text = (r['title'] + ' ' + ' '.join(r['tags'])).lower()
+    prior = .06 * math.log10(r['dl'] + 10) + (.08 * (r['rate'] - 4) if r['votes'] > 3 else 0) + .06 * min(3, sum(w in text for w in words))
+    if S.get('cut') == 'many': prior += .05 * min(len(c['cuts']), S['n'])
+    return math.sqrt(hit) - bad + prior, hit, bad
+
+
 def choose(name, C, cache):
-    S = ALL[name]; L = models()['L']; want = describe([f"The sound of {S['like']}."])[0]
-    long = name in LOOPS or name in AMB; rows = []
+    S = ALL[name]; rows = []
     for r in C:
-        k = (name, r['id'], S['len'], S.get('cut'))
-        if k not in cache:
-            try: a = dsp.load(path(r['id']), 90 if long else 40)
-            except Exception: a = np.zeros(0, np.float32)
-            cs = cuts(name, S, a) if len(a) > SR * .05 else []
-            if not cs: cache[k] = None; continue
-            if S.get('cut') == 'many': heard = np.concatenate([np.concatenate([c[2], np.zeros(SR // 5, np.float32)]) for c in cs[:4]])
-            else: heard = cs[0][2]
-            e = dsp.env(a); e1, p = listen(heard)
-            if long and len(heard) > SR * 14:
-                e2, p2 = listen(heard[-SR * 10:]); e1 = (e1 + e2) / np.linalg.norm(e1 + e2); p = np.maximum(p, p2)
-            cache[k] = dict(e=e1, p=p, cuts=[(c[0], c[1]) for c in cs], snr=float(np.percentile(e, 98) - np.percentile(e, 5)), clip=float((np.abs(a) > .99).mean()), wobble=float(dsp.env(heard).std()))
-        c = cache[k]
-        if not c: continue
-        p = c['p']; sim = float(c['e'] @ want)
-        tag = max([p[L[t]] for t in S.get('tag', '').split('|') if t in L] or [0])
-        bad = p[L['Music']] * (1.5 if long else 1) + max(p[L[t]] for t in MODERN) * (2 if long else .5)
-        if name not in CROWD: bad += p[L['Speech']] * (1.5 if long else .8)
-        if long: bad += p[L['Wind noise (microphone)']] * .5 + p[L['Static']] + p[L['Hum']] * .5 + max(0, c['wobble'] - 8) * .03
-        else: bad += max(0, 25 - c['snr']) * .01
-        bad += min(.3, c['clip'] * 30)
-        prior = .02 * math.log10(r['dl'] + 10) + (.03 * (r['rate'] - 4) if r['votes'] > 3 else 0)
-        if S.get('cut') == 'many': prior += .02 * min(len(c['cuts']), S['n'])
-        sc = sim + .25 * math.sqrt(tag) - .5 * bad + prior
-        rows.append((sc, r, c, sim, tag, bad))
+        c = cache.get((name, r['id'], S['len'], S.get('cut')))
+        if c and r['id'] not in SKIP: sc, hit, bad = rate(name, r, c); rows.append((sc, r, c, hit, bad))
     rows.sort(key=lambda x: -x[0])
     if not rows: print(f'{name:14} NOTHING'); return []
-    picked, left = [], S['n']
-    for i, (sc, r, c, *_ ) in enumerate(rows):
-        if left <= 0 or (i and sc < rows[0][0] - .15): break
-        take = c['cuts'][:left if S.get('cut') == 'many' and (i or len(rows) == 1 or S['len'] < .6) else min(left, 2 if S.get('cut') == 'many' else 1)]
+    picked, left = [], S['n']; many = S.get('cut') == 'many'
+    for i, (sc, r, c, *_) in enumerate(rows):
+        if left <= 0 or (i and sc < rows[0][0] - .35): break
+        take = c['cuts'][:left if many and (S['len'] < .6 or i or len(rows) == 1) else min(left, 2 if many else 1)]
         left -= len(take)
         picked.append({'id': r['id'], 'user': r['user'], 'title': r['title'], 'mp3': r['mp3'], **({'dur': round(r['dur'])} if r['dur'] > 100 else {}), 'cuts': [[round(s, 2), round(d, 2)] for s, d in take]})
-    sc, r, c, sim, tag, bad = rows[0]
-    print(f"{name:14} {sim:.2f} tag{tag:.2f} bad{bad:.2f} [{len(picked)}/{len(rows)}] {r['title'][:40]!r} -> {tags(c['p'], 3)}", flush=True)
+    sc, r, c, hit, bad = rows[0]
+    print(f"{name:14} {sc:5.2f} tag{hit:.2f} bad{bad:.2f} [{sum(len(p['cuts']) for p in picked)}/{S['n']}] {r['title'][:38]!r} -> {show(c['p'])}", flush=True)
     return picked
 
 
 if __name__ == '__main__':
     C = json.load(open(D + '/cands.json')); src = json.load(open(OUT)) if os.path.exists(OUT) else {}
-    cf = D + '/heard.pkl'; cache = pickle.load(open(cf, 'rb')) if os.path.exists(cf) else {}
-    for i, n in enumerate(sys.argv[1:] or [n for n in ALL if n in C]):
-        got = choose(n, C[n], cache)
-        if got: src[n] = got
-        if i % 10 == 9: pickle.dump(cache, open(cf, 'wb'))
-    pickle.dump(cache, open(cf, 'wb'))
+    cf = D + '/tagged.pkl'; cache = pickle.load(open(cf, 'rb')) if os.path.exists(cf) else {}
+    names = sys.argv[1:] or [n for n in ALL if n in C]
+    for b in range(0, len(names), 12):
+        todo = {}
+        for n in names[b:b + 12]:
+            for r in C[n]:
+                k = (n, r['id'], ALL[n]['len'], ALL[n].get('cut'))
+                if k in cache: continue
+                cache[k], heard = prepare(n, r)
+                if heard is not None: todo[k] = heard
+        if todo:
+            for k, p in tag(todo).items(): cache[k]['p'] = p
+            pickle.dump(cache, open(cf, 'wb'))
+        for n in names[b:b + 12]:
+            got = choose(n, C[n], cache)
+            if got: src[n] = got
     with open(OUT, 'w') as f: f.write('{\n' + ',\n'.join(f'{json.dumps(k)}: {json.dumps(src[k], ensure_ascii=False)}' for k in ALL if k in src) + '\n}\n')

@@ -187,8 +187,11 @@ def voice_part(v, refs, R, notes, total, text, seed, tries):
 
 
 def backing(S):
-    c = songs.accompany(S); st = S['S'].get('style', 'air')
-    if st in ('waltz', 'jig', 'party', 'soul', 'travel', 'ballad') and not S['S'].get('cut'):
+    st = S['S'].get('style', 'air')
+    if S['S'].get('flow'): S = dict(S, beats=S['beats'] + 4, prog=S['prog'] + [score.Chord(S['prog'][-1].name, S['beats'], 4)])   # runs on under the next line
+    c = songs.accompany(S)
+    if S['S'].get('flow'): pass
+    elif st in ('waltz', 'jig', 'party', 'soul', 'travel', 'ballad') and not S['S'].get('cut'):
         # land on the last stressed note with one ringing chord
         P = S['S'].get('pulse', 1); on = lambda t: abs((t - S['lead']) / P - round((t - S['lead']) / P)) < 1e-3
         end = max(t for t, d, p, k, s in S['grid'] if k == 2 and on(t)) - S['lead']
@@ -216,7 +219,7 @@ def sing(ch, l, refs, R, out, again=False):
     t0 = time.time()
     # room before the first note for the model; trimmed away afterwards
     shift = PAD + .1; notes = [(t + shift, *rest) for t, *rest in S['notes']]
-    end = notes[-1][0] + notes[-1][1]; total = end + 1.5
+    end = notes[-1][0] + notes[-1][1]; total = end + 2.5
     text = '' if st == 'air' and o.get('notes') else l['text']
     seed = zlib.crc32(name.encode()) % 10000; mix = np.zeros(int(total * SR) + SR, np.float32); lead = None; facts = []
     for n, (v, steps, g) in enumerate(voices):
@@ -234,7 +237,12 @@ def sing(ch, l, refs, R, out, again=False):
     b = backing(S); i = int(round((S['lead'] * spb + shift) * SR)); b = master.level(b, master.TARGET - UNDER.get(st, 10))
     full = vox.copy(); m = min(len(b), len(full) - i); full[i:i + m] += b[:m]
     start = int((notes[0][0] - .08) * SR)
+    beat = S['lead'] * spb + shift - start / SR
+    dur = (end - start / SR) + (0 if o.get('cut') else .1)
+    if st == 'party':   # sung over a rhythm game: fill whole bars so that the next line follows in time
+        bars = -(-(end - start / SR - beat - .3) // (4 * spb)); dur = beat + bars * 4 * spb - (.3 if o.get('flow') else 0)
     if o.get('cut'): stop = int(end * SR); fade = int(.012 * SR)
+    elif o.get('flow'): stop = min(len(full), start + int((dur + .3 + .5) * SR)); fade = int(.5 * SR)
     else: stop = min(len(full), int((end + (.9 if st in ('ballad', 'air', 'soul', 'lonely') else .6)) * SR)); fade = int(.4 * SR)
     full = master.limit(master.level(full[start:stop], master.TARGET + 1 + o.get('db', 0)))
     full[-fade:] *= np.linspace(1, 0, fade); full[:120] *= np.linspace(0, 1, 120)
@@ -242,9 +250,8 @@ def sing(ch, l, refs, R, out, again=False):
     spans = {}
     for t, d, p, ph, k, w, wi in notes:
         s = spans.setdefault(wi, [t - start / SR, 0]); s[1] = t + d - start / SR
-    dur = (end - start / SR) + (0 if o.get('cut') else .1)
     sf.write(f'{out}/{key}.wav', full, SR, subtype='PCM_16'); sf.write(f'{out}/{key}.dry.wav', dry, SR, subtype='PCM_16')
-    json.dump({'line': name, 'stamp': stamp, 'dur': round(dur, 2), 'spans': [[round(a, 3), round(b, 3)] for _, (a, b) in sorted(spans.items())], 'parts': facts}, open(f'{out}/{key}.json', 'w'))
+    json.dump({'line': name, 'stamp': stamp, 'dur': round(dur, 2), 'spans': [[round(a, 3), round(b, 3)] for _, (a, b) in sorted(spans.items())], 'parts': facts, **({'bpm': o['bpm'], 'beat': round(beat, 3)} if st == 'party' else {})}, open(f'{out}/{key}.json', 'w'))
     f = facts[0]; print(f"{name:20} {dur:4.1f}s hit {f['hit']:.2f} cer {f['cer']:.2f} ({time.time() - t0:.0f}s) {f['heard']}", flush=True)
 
 

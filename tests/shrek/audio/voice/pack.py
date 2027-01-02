@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Masters the chosen take of every line and writes one pack per chapter.
 
-  pack.py QUEUE LINES [--only ch,ch] [--kbps 40] [--songs DIR]
+  pack.py QUEUE LINES [--only ch,ch] [--kbps 32] [--songs DIR]
 
 Writes games/shrek/assets/audio/voice/<chapter>.mp3 and refreshes games/shrek/audio/manifest.js.
-Clip entry: [offset, bytes, seconds spoken, start in the stream, envelope, visemes, word onsets (centiseconds apart), flags, text hash]
+Clip entry: [offset, bytes, seconds spoken, start in the stream, envelope, visemes, word onsets (centiseconds apart), flags, text hash, (bpm, first downbeat)]
 flags: 1 sung. Sung lines come from sing.py as DIR/<key>.wav (mix), <key>.dry.wav and <key>.json.
 """
 import argparse, hashlib, json, os, pickle, sys, zlib
@@ -69,12 +69,12 @@ def song(task):
     if not os.path.exists(f'{d}/{k}.json'): return None
     m = json.load(open(f'{d}/{k}.json'))
     a, _ = sf.read(f'{d}/{k}.wav', dtype='float32'); dry, _ = sf.read(f'{d}/{k}.dry.wav', dtype='float32')
-    env, vis, words = lips.track(dry, l['text'], spans=[tuple(s) for s in m['spans']])
-    return packfile.mp3(a, master.SR, max(kbps, 48)), round(m['dur'], 2), env, lips.rle(vis), onsets(words), 1
+    env, vis, words = lips.track(master.fit(dry, int(m['dur'] * master.SR)), l['text'], spans=[tuple(s) for s in m['spans']])
+    return packfile.mp3(a, master.SR, max(kbps, 48)), round(m['dur'], 2), env, lips.rle(vis), onsets(words), 1, *([[m['bpm'], m['beat']]] if m.get('bpm') else [])
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('q'); ap.add_argument('src'); ap.add_argument('--only'); ap.add_argument('--kbps', type=int, default=40)
+    ap = argparse.ArgumentParser(); ap.add_argument('q'); ap.add_argument('src'); ap.add_argument('--only'); ap.add_argument('--kbps', type=int, default=32)
     ap.add_argument('--songs', default='/tmp/w/songs'); ap.add_argument('--jobs', type=int, default=4); ap.add_argument('--out', default=os.path.join(packfile.OUT, 'voice'))
     a = ap.parse_args(); os.makedirs(CACHE, exist_ok=True)
     G, _ = produce.gather(a.q, a.src, a.only); P = produce.picks()
@@ -100,9 +100,9 @@ def main():
             pk, idx = packfile.Pack(), {}
             for l in L:
                 if l['id'] not in res: continue
-                data, dur, env, vis, words, flags = res[l['id']]
+                data, dur, *rest = res[l['id']]
                 off, size, start = pk.add(data)
-                idx[l['id']] = [off, size, dur, start, env, vis, words, flags, text_hash(l['text'])]
+                idx[l['id']] = [off, size, dur, start, *rest[:4], text_hash(l['text']), *rest[4:]]
                 secs += dur; n += 1
                 if (ch, l['id']) in chosen: report[f"{ch}/{l['id']}"] = dict(chosen[(ch, l['id'])][0][3], voice=chosen[(ch, l['id'])][0][0]['voice'], len=dur)
                 else: report[f"{ch}/{l['id']}"] = {'sung': True, 'len': dur}

@@ -4,7 +4,7 @@
   fetch.py [name ...]      search for candidates of each catalogued sound
   fetch.py --chosen        fetch just the recordings listed in sources.json
 """
-import hashlib, html, json, math, os, re, subprocess, sys, time, urllib.parse
+import hashlib, html, json, math, os, re, subprocess, sys, threading, time, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from catalog import SOUNDS, LOOPS, AMB
@@ -17,10 +17,11 @@ BAN = r'shrek|disney|pixar|dreamworks|nintendo|mario|zelda|minecraft|roblox|fort
 
 
 def curl(url, path=None, upto=0):
+    tmp = f'{path}.{threading.get_ident()}.part'
     for i in range(5):
-        r = subprocess.run(['curl', '-fsSL', '--max-time', '120', *(['-r', f'0-{upto}'] if upto else []), '-A', 'Mozilla/5.0 (X11; Linux x86_64) shrek-audio-build', *(['-o', path + '.part'] if path else []), url], capture_output=True)
+        r = subprocess.run(['curl', '-fsSL', '--max-time', '120', *(['-r', f'0-{upto}'] if upto else []), '-A', 'Mozilla/5.0 (X11; Linux x86_64) shrek-audio-build', *(['-o', tmp] if path else []), url], capture_output=True)
         if r.returncode == 0:
-            if path: os.replace(path + '.part', path); return path
+            if path: os.replace(tmp, path); return path
             return r.stdout.decode('utf8', 'replace')
         time.sleep(3 * (i + 1) ** 2)
     raise RuntimeError(f'could not fetch {url}')
@@ -83,8 +84,8 @@ if __name__ == '__main__':
         sys.exit()
     f = D + '/cands.json'; C = json.load(open(f)) if os.path.exists(f) else {}
     with ThreadPoolExecutor(3) as ex, ThreadPoolExecutor(16) as dl:
-        jobs = []
-        for n, c in ex.map(one, sys.argv[1:] or list(ALL)): jobs.append((n, c, [dl.submit(get, r) for r in c]))
+        jobs, F = [], {}
+        for n, c in ex.map(one, sys.argv[1:] or list(ALL)): jobs.append((n, c, [F.get(r['id']) or F.setdefault(r['id'], dl.submit(get, r)) for r in c]))
         for n, c, fs in jobs:
             C[n] = [r for r, q in zip(c, fs) if q.result()]; print(f'{n}: {len(C[n])}', flush=True)
             json.dump(C, open(f + '.tmp', 'w')); os.replace(f + '.tmp', f)
