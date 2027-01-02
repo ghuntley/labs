@@ -37,7 +37,7 @@ export default async ctx => {
 
   return {
     slug: 'red-rising', title: 'Red Rising',
-    // The hook's own scene options: until ('play'|'choice'|'explore'|line text), n, play, skip, pos, idle, mood, d, hide.
+    // The hook's own scene options: until ('play'|'choice'|'explore'|line text), n, play, skip, pos, idle, mood, d, hide, gap.
     async load(shot) {
       const T = ctx.T, v = T.view; speaking = null; v.voice = null;
       if (!C.sceneById(shot.scene) && shot.scene !== 'cross') throw new Error(`unknown scene ${shot.scene}`);
@@ -45,11 +45,15 @@ export default async ctx => {
       v.time = 10; v.keyK = 0.5; v.dof = 0;
       // The original renderer captures an empty environment when the previous scene hid the sky.
       if (v.R?.sky?.mesh) v.R.sky.mesh.visible = true;
-      return T.scene(shot.scene, { seed: shot.seed, ...shot.opts, hud: shot.hud });
+      const { gap, ...opts } = shot.opts || {};
+      const r = await T.scene(shot.scene, { seed: shot.seed, ...opts, hud: shot.hud });
+      // opts.gap holds a pursuer at a fixed distance so it stays in frame.
+      if (gap !== undefined && T.game.mode) { T.game.mode.gap = gap; T.each = g => { if (g.mode) g.mode.gap = gap; }; }
+      return r;
     },
     step(dt, { speed, draw }) {
       const T = ctx.T;
-      if (speaking) speaking.t += dt * speed;
+      if (speaking) { speaking.t += dt * speed; for (const q of speaking.list) if (!q.on && speaking.t >= q.t0) { q.on = true; q.start(); } }
       return draw ? T.step(dt, speed) : ctx.generic.dry(() => T.step(dt, speed));
     },
     async skip(sec) { if (speaking) speaking.t += sec; ctx.T.skip(sec); },
@@ -58,6 +62,8 @@ export default async ctx => {
       if (!fn) { T.camera(null); return; }
       T.camera((view, g, dt) => {
         const p = fn(dt), c = ctx.nativePose(p);
+        // The view eases its lens; ours must land on the frame.
+        if (view.fov !== undefined) { view.fov = p.fov; view.camPos.copy(c.pos); view.camAt.copy(c.look); }
         // Shadows and pooled lights follow this point.
         if (v.focus?.copy && c.pos.distanceTo(c.look) < 60) v.focus.copy(c.look);
         return c;
@@ -71,8 +77,8 @@ export default async ctx => {
         const f = v.figs.get(a.id); if (!f?.root) continue;
         const fig = f.figure || (f.stages ? f : null); // kit Figure after adoption
         out.push({ id: a === g.p ? a.who || 'hero' : a.who, root: f.root, figure: fig, headBone: !f.isBeast && !fig && f.bone ? f.bone('head') : undefined,
-          height: f.height, yaw: a.yaw, hero: a === g.p, speaking: g.speaker === a, foe: a.role === 'foe' && a.act !== 'down',
-          ...(f.isBeast ? { pos: [a.x, a.y, a.z] } : {}) });
+          height: f.height, yaw: a.yaw, hero: a === g.p, speaking: g.speaker === a, foe: (a.role === 'foe' || a.role === 'chaser') && a.act !== 'down',
+          ...(f.isBeast || a.horse || a.mount ? { pos: [a.x, a.y, a.z], mounted: !f.isBeast } : {}) });
       }
       return out;
     },
@@ -90,19 +96,32 @@ export default async ctx => {
       idle(on = true) { ctx.T.idle = on !== false && on?.on !== false; },
       hideHero(on = true) { ctx.view.hideHero = !!on; },
       advance() { ctx.g.advance(); },
+      fury() { if (ctx.g.mode) ctx.g.mode.fury = 100; },
       place({ who = 'hero', x, z, yaw }) { const g = ctx.g, a = who === 'hero' ? g.p : g.who(who); g.put(a, { x, z, yaw }); },
     },
     // Lip sync: the speaker's mouth follows the loudness envelope of the line.
-    async say(line, { delay = 0, env } = {}) {
+    async say(line, { delay = 0, env, who } = {}) {
       const l = await findLine(line), g = ctx.g, v = ctx.view;
-      const raw = { ...l.raw }; delete raw.n;
-      if (!g.mode || g.mode === g.idle) { g.say(raw); g.talk.dur = 1e9; g.events.length = 0; if (ctx.shot.hud) ctx.T.hud?.line(g, raw, false); }
-      else { g.bark = raw; }
-      speaking = { t: -delay, env: env || [] };
-      v.voice = () => (speaking.t < 0 ? 0 : speaking.env[Math.floor(speaking.t * 50)] || 0);
+      const raw = { ...l.raw, ...(who ? { w: who } : {}) }; delete raw.n;
+      const start = () => {
+        if (!g.mode || g.mode === g.idle) { g.say(raw); g.talk.dur = 1e9; g.events.length = 0; if (ctx.shot.hud) ctx.T.hud?.line(g, raw, false); }
+        else { g.bark = raw; g.barkT = 1e9; }
+      };
+      speaking ||= { t: 0, list: [] };
+      const k = { t0: speaking.t + delay, env: env || [], start, on: false };
+      speaking.list.push(k);
+      if (!delay) { k.on = true; start(); }
+      else if (speaking.list.length === 1) { k.on = true; start(); }
+      v.voice = () => { for (const q of speaking.list) { const i = Math.floor((speaking.t - q.t0) * 50); if (i >= 0 && i < q.env.length) return q.env[i]; } return 0; };
       return l.duration;
     },
     cues() { return ctx.T.cues().filter(c => c.n); },
+    // Offline render savings for the original renderer (see `studio trailer bench`).
+    savings: {
+      'fxaa-only': { about: 'rely on the FXAA pass and drop 4x MSAA', apply() { const t = ctx.view.R?.post?.scene; if (ctx.engine || !t?.samples || ctx.view.R.q?.fxaa === false) return false; t.samples = 0; t.dispose(); } },
+      'lean-relief': { about: 'fewer parallax steps', async apply() { if (ctx.engine) return false; const { settings } = await ctx.import('js/gfx/materials.js'); if (!settings?.pom) return false; settings.pom = Math.min(settings.pom, 12); } },
+      'baked-sky': { about: 'bake the sky into a cube map', apply() { const R = ctx.view.R; if (ctx.engine || !R?.bakeSky) return false; R.q.skyBake = 2048; } },
+    },
     audio: {
       async lines() { return (await allLines()).map(strip); },
       async voice(q) { return strip(await findLine(q)); },

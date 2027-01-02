@@ -96,7 +96,7 @@ A manifest at `tests/<slug>/v2/inventory/voices.jsonl` (also `voice.jsonl`, `lin
 | `label group tags note` | Shown on sheets; `group` and `tags` drive `--tag` and summaries. |
 | `scene opts` | Passed to `load`. Generic loader also takes `call` and `args`. |
 | `at` | Seconds simulated after loading. |
-| `until` | `{event, count, max, soft}`, `{expr: "g.mode === 'play'"}`, or a function in `.mjs`. |
+| `until` | `{event, count, max, soft, after, before}`, `{expr: "g.mode === 'play'"}`, or a function in `.mjs`. |
 | `pre` | Seconds simulated with the shot camera already bound. |
 | `hud seed size dpr tier query css hide` | Per-shot overrides. |
 | `device` | `phone`, `phone-landscape`, `tablet`, `tablet-landscape`, `desktop`. |
@@ -119,7 +119,7 @@ Angles are degrees, distances metres. Any number may be `[from, to]` or `{ keys:
 - `{ face: actor, angle: 20, pitch: 0, frame: "eyes|face|close|bust|waist|body", dist, fov: 30, shift }`
 - `{ orbit: actor | [x,y,z], angle, dist, height, lookHeight, side, lead, spin, abs, follow, track }`
 - `{ two: [a, b], side, angle, dist, height }`, `{ over: [a, b], side, dist }`
-- `{ game: true, push, zoom, offset, pan, tilt }`
+- `{ game: true, push, dolly, zoom, offset, pan, tilt, follow }` (`follow: true` rides the live game camera)
 - `{ path: [{ t, pos, look, fov }], ease, curve }`, `{ native: ... }`, or `(t, ctx, u) => pose`
 - Common: `ease` (`smooth linear in out inout glide`), `dur`, `shake`, `free` (skip clamping), `damping`, `dof` (0..1; 0.5 is the kit engine's default strength), `aperture` (f-number).
 
@@ -214,3 +214,42 @@ Gate fields: `name run | bombadil+query+time | studio`, `server env timeout retr
 `$S smoke <slug> [--rev sha | --any] [--wait 1500] [--out shot.jpg] [--tier low] [--gfx webgpu] [--query k=v] [--step "click:#play;wait:body[data-screen=play];key:Enter"] [--ready "<js expr>"] [--live] [--phone] [--test "<cmd>"] [--ignore <regex>]`
 
 Waits until the live site serves the files changed in `--rev` (default `HEAD`), loads the game, waits for `body[data-screen]` to leave loading, checks for page errors, failed requests and a blank frame, checks realtime health and saves a screenshot with a JSON report. `--live` seats two guests in the game's public room to confirm matchmaking.
+
+## Trailers (early)
+
+`studio trailer help` lists every command. Work files go to `/tmp/studio/trailer/<slug>/`.
+
+```sh
+$S trailer init red-rising                          # drafts tests/red-rising/v2/trailer.json from shots.json
+T=tests/red-rising/v2/trailer.json
+$S trailer tracks $T ; $S trailer lines $T --max 4  # music and short voice lines
+$S trailer plan $T                                  # timeline, voice placement, frames left
+$S trailer preview $T                               # strips of stills per shot
+$S trailer animatic $T                              # 480x270 at 12 fps with sound
+$S trailer make $T /tmp/red-rising-v2-trailer.mp4   # render 1080p60, edit, mix, check
+```
+
+```json
+{ "game": "red-rising", "title": "Red Rising", "tagline": "...", "bpm": 120,
+  "style": { "theme": "cinematic", "accent": "#d8452f" },
+  "shots": {
+    "open": { "scene": "1.2", "opts": { "until": "play" }, "at": 3, "cam": { "game": true, "follow": true, "push": [0, 0.2] } },
+    "eo":   { "scene": "4.3", "cam": { "face": "eo", "angle": [8, 20] }, "say": { "id": "0cad093bac", "t": 0.3 } },
+    "duel": { "scene": "31.1", "until": { "event": "hit", "after": 1, "before": 0.5 }, "speed": [[0, 1], [0.5, 0.4]],
+              "actions": [{ "on": "hit", "delay": 0.1, "do": "fury" }], "cam": { "two": ["hero", "foe"] } } },
+  "edit": [ { "shot": "open", "beats": 8, "fadeIn": 0.4 }, { "shot": "eo", "beats": 6, "transition": "dissolve" },
+            { "card": "text", "text": "Break the chains", "beats": 4 }, ["duel", 8, 0, { "transition": "dip" }],
+            { "card": "end", "len": "fill", "transition": "flash" } ],
+  "music": [{ "track": "war", "from": 0, "fadeOut": 1 }],
+  "voice": [{ "line": "content with peace", "t": 0.3, "to": 2.6 }, { "id": "29e6a93cf0", "t": "duel+1b" }],
+  "sfx": [{ "t": "end", "sound": "synth:impact" }], "accents": true }
+```
+
+- Times: seconds, `"4b"` beats, `"2bar"`, `"cut+0.5"`, `"cut.end-1b"`. The edit must total 30 s; `len: "fill"` or `fit: "last"|"scale"`.
+- Cuts: `shot in beats|bars|len|until rate transition grade vf zoom flash fadeIn fadeOut text hold sfxGain mute`, or `card`, `file`, `image`, `color`.
+- Transitions: `cut dissolve dip dipwhite flash whip wipe zoom blur`, as `"dissolve:0.4"`.
+- Shots take every capture field plus `speed`, `say` (voice with lip sync), `from` (inherit), `blur` (sub-frames). `until.before` starts ahead of an event; actions accept `on`/`when`/`delay`.
+- Cards: `title end text` with `title subtitle kicker url cta footer logo bg html draw`. Themes `cinematic modern tech literary bold minimal`; the game's fonts are borrowed.
+- Mix: `music ambience voice sfx gameSfx mix:{duck,margin,levels,bus,mute}`. Built-in accents `synth:impact|hit|boom|riser|whoosh|swell|braam|tick|drone|heartbeat`. Mastered to -14 LUFS under -1 dBTP.
+- Rendering is chunked and resumable. `submit --farm <dir>`, `work <dir>`, `pull --wait` share it across machines. `bench` measures savings; `render.savings` or adapter `savings` apply them.
+- `check` covers container, streams, loudness, black, frozen and jumping frames, and speech recognition (installs faster-whisper into `/tmp/kit/asr`; `--no-asr` skips).

@@ -55,3 +55,13 @@ export function findLine(lines, q) {
   const n = norm(k);
   return lines.find(l => String(l.id) === k) || lines.find(l => ok(l) && norm(l.text) === n) || lines.find(l => ok(l) && norm(l.text).includes(n)) || null;
 }
+
+// The part of a line's text likely spoken between `from` and `to` seconds of a `len`-second clip.
+export function spokenPart(text, from, to, len) {
+  if (!text || (from <= 0.05 && to >= len - 0.05)) return text;
+  const parts = String(text).match(/[^.!?;,…—]+(?:[.!?;,…—]+["'”’)]*\s*|$)/g) || [text];
+  const weight = p => p.replace(/[^\p{L}\p{N}]/gu, '').length + (/[.!?…]/.test(p) ? 6 : 3);
+  const total = parts.reduce((a, p) => a + weight(p), 0) || 1; let at = 0; const keep = [];
+  for (const p of parts) { const a = (at / total) * len; at += weight(p); const b = (at / total) * len; if (Math.min(b, to) - Math.max(a, from) > (b - a) * 0.5) keep.push(p); }
+  return keep.length ? keep.join('').trim() : text;
+}

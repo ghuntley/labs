@@ -75,21 +75,22 @@ export function encoder(file, { fps = 60, crf = 16, preset = 'veryfast', width, 
 }
 
 // Renders frames [from, to) of the begun clip into an encoder.
-export async function recordFrames(s, enc, { from = 0, to, mode, lead = 0, format = 'raw', blur = 0, batch = 30, onBatch, stepFps }) {
+export async function recordFrames(s, enc, { from = 0, to, mode, lead = 0, format = 'raw', blur = 0, shutter, batch = 30, onBatch, stepFps, every = 1 }) {
   let renderMs = 0, sendMs = 0;
   if (mode === 'page') {
-    for (let i = from; i < to; i++) {
+    for (let i = from; i < to; i += every) {
       const t0 = Date.now(); await s.call('frameAt', i, { lead, stepFps }); const img = await s.screenshot({ quality: 0.95 }); renderMs += Date.now() - t0;
       await enc.write(img, { 'x-jpeg': '1' });
-      if ((i - from + 1) % batch === 0) onBatch?.(i + 1 - from);
+      if (((i - from) / every + 1) % batch === 0) onBatch?.(i + every - from);
     }
     return { renderMs, sendMs };
   }
   const sink = s.stage.server.sink((b, h) => enc.write(b, h));
   try {
-    for (let i = from; i < to; i += batch) {
-      const r = await s.callT(Math.max(s.stage.timeout, batch * 60000), 'clipRun', { from: i, to: Math.min(to, i + batch), sink: sink.url, lead, format, blur, stepFps });
-      renderMs += r.renderMs; sendMs += r.sendMs; onBatch?.(Math.min(to, i + batch) - from);
+    const span = batch * every;
+    for (let i = from; i < to; i += span) {
+      const r = await s.callT(Math.max(s.stage.timeout, batch * 60000), 'clipRun', { from: i, to: Math.min(to, i + span), sink: sink.url, lead, format, blur, shutter, stepFps, every });
+      renderMs += r.renderMs; sendMs += r.sendMs; onBatch?.(Math.min(to, i + span) - from);
     }
   } finally { sink.close(); }
   return { renderMs, sendMs };

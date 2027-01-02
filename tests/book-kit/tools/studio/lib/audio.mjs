@@ -122,7 +122,7 @@ export class AudioBank {
     this.where = { root, slug, dirs: [...dirs, ...(this.manifest ? [this.manifest.dir] : [])] };
     this.gameWhere = { root, slug, dirs: [] };
   }
-  async has() { if (!this.getSession) return { generic: [] }; return (this._has ||= await (await this.getSession()).call('hasAudio')); }
+  async has() { if (!this.getSession) return {}; return (this._has ||= await (await this.getSession()).call('hasAudio')); }
   memo(key, fn) { if (!this.cache.has(key)) { const p = fn(); p.catch(() => this.cache.delete(key)); this.cache.set(key, p); } return this.cache.get(key); }
   async fromPage(kind, ...args) { return this.getSession ? pageAudio(await this.getSession(), kind, args, this.gameWhere) : null; }
 
@@ -146,7 +146,7 @@ export class AudioBank {
         try { return { pcm: await decodeAudio(m, this.where), meta: m }; } catch (e) { if (!(await this.has()).voice) throw e; }
       }
       const h = await this.has();
-      if (h.voice || h.generic?.includes('voice')) {
+      if (h.voice) {
         const arg = m ? (m.id ?? want) : typeof want === 'object' ? (want.id ?? want.line ?? (want.speaker ? want : want.text)) : want;
         const r = await this.fromPage('voice', arg);
         if (r?.pcm) return { pcm: r.pcm, meta: { ...(m || {}), ...r.meta } };
@@ -167,7 +167,7 @@ export class AudioBank {
       if (ref) return { pcm: await decodeAudio(ref, this.where), meta: ref };
       const id = typeof q === 'object' ? q.track ?? q.id ?? q.name : q;
       const h = await this.has();
-      if (h.music || h.generic?.includes('music')) { const r = await this.fromPage('music', id, sec); if (r?.pcm) return r; }
+      if (h.music) { const r = await this.fromPage('music', id, sec); if (r?.pcm) return r; }
       const t = guessTracks(this.root, this.slug).find(t => t.id === id);
       if (t) return { pcm: await decodeAudio(t.file, this.where), meta: t };
       return { pcm: await decodeAudio(id, this.where), meta: { file: id } };
@@ -177,7 +177,7 @@ export class AudioBank {
   async sfx(cues, sec) {
     if (!cues.length) return null;
     const h = await this.has();
-    if (!h.sfx && !h.generic?.some(g => ['mix', 'audio', 'sfx'].includes(g))) return null;
+    if (!h.sfx) return null;
     const r = await this.fromPage('sfx', cues, sec);
     if (!r) return null;
     if (!r.each) return r.pcm;

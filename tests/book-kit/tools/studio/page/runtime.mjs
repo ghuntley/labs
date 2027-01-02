@@ -159,10 +159,16 @@ function b64(bytes) {
 }
 const unb64 = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 
+const isEncoded = b => { const s = String.fromCharCode(...b.subarray(0, 4)); return /^(RIFF|OggS|fLaC|ID3)/.test(s); };
+
 // Normalises the many shapes game hooks return audio in.
 export function toAudio(a, def = {}) {
   if (a == null) return null;
-  if (typeof a === 'string') return isAudioPath(a) ? { file: a } : { pcm: unb64(a), format: 's16', channels: def.channels || 2, rate: def.rate || 48000 };
+  if (typeof a === 'string') {
+    if (isAudioPath(a)) return { file: a };
+    const b = unb64(a.replace(/^data:[^,]*,/, ''));
+    return isEncoded(b) ? { bytes: b } : { pcm: b, format: 's16', channels: def.channels || 2, rate: def.rate || 48000 };
+  }
   if (typeof AudioBuffer !== 'undefined' && a instanceof AudioBuffer) {
     const ch = Math.min(2, a.numberOfChannels), f = new Float32Array(a.length * ch);
     for (let c = 0; c < ch; c++) { const d = a.getChannelData(c); for (let i = 0; i < a.length; i++) f[i * ch + c] = d[i]; }
@@ -171,13 +177,16 @@ export function toAudio(a, def = {}) {
   if (a instanceof ArrayBuffer) return { bytes: new Uint8Array(a) };
   if (a instanceof Uint8Array) return { bytes: a };
   if (ArrayBuffer.isView(a) || Array.isArray(a)) a = { pcm: a };
-  const { pcm, data, bytes, samples, ...meta } = a;
+  let { pcm, data, bytes, samples, ...meta } = a;
+  for (const k of ['mp3', 'ogg', 'wav', 'opus', 'b64', 'base64', 'clip']) if (typeof a[k] === 'string' && a[k].length > 200) { bytes = a[k]; delete meta[k]; }
+  if (meta.duration === undefined && (a.dur ?? a.sec) !== undefined) meta.duration = a.dur ?? a.sec;
+  if (meta.speaker === undefined && typeof a.who === 'string') meta.speaker = a.who;
   const ref = audioRef(a);
   if (ref) { delete ref.pcm; delete ref.data; delete ref.samples; if (ref.bytes !== undefined) delete ref.bytes; return ref; }
   if (bytes) return { ...meta, bytes: typeof bytes === 'string' ? unb64(bytes) : bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes.buffer || bytes, bytes.byteOffset || 0, bytes.byteLength) };
   let p = pcm ?? data ?? samples; const rate = a.rate || a.sr || a.sampleRate || def.rate || 48000;
   if (Array.isArray(p)) p = Float32Array.from(p);
-  if (typeof p === 'string') return { ...meta, pcm: unb64(p), format: a.format || 's16', channels: a.channels || def.channels || 1, rate };
+  if (typeof p === 'string') { const b = unb64(p); return isEncoded(b) ? { ...meta, bytes: b } : { ...meta, pcm: b, format: a.format || 's16', channels: a.channels || def.channels || 1, rate }; }
   if (p instanceof Float32Array) return { ...meta, pcm: new Uint8Array(p.buffer, p.byteOffset, p.byteLength), format: 'f32', channels: a.channels || def.channels || 1, rate };
   if (p instanceof ArrayBuffer) return { ...meta, bytes: new Uint8Array(p) };
   if (p instanceof Uint8Array) return { ...meta, bytes: p };
@@ -227,7 +236,13 @@ function generic(ctx) {
       if (typeof t.dry === 'function' && t.dry.length >= 1) return t.dry(fn);
       const g = ctx.gfx3d, e = ctx.engine;
       const host = g.host && typeof g.host.render === 'function' && !(e && !e.embedded && A.dry !== 'host') ? g.host : null;
-      if (host) { const r = host.render, own = Object.hasOwn(host, 'render'); host.render = function (dt) { g.camera?.updateMatrixWorld?.(); if (e && typeof e.update === 'function') { if (e.time === S.dryT) e.update(typeof dt === 'number' && dt < 1 ? dt : S.dryDt || 0); S.dryT = e.time; } }; S.dryT = e?.time; try { return settleAfter(fn(), () => { if (own) host.render = r; else delete host.render; }); } catch (err) { if (own) host.render = r; else delete host.render; throw err; } }
+      if (host) { const r = host.render, own = Object.hasOwn(host, 'render'); host.render = function (dt) {
+        const d = typeof dt === 'number' && dt >= 0 && dt < 1 ? dt : S.dryDt || 0;
+        g.camera?.updateMatrixWorld?.();
+        if (e && typeof e.update === 'function') { if (e.time === S.dryT) e.update(d); S.dryT = e.time; }
+        // Clocks kept inside render must keep running, or a chunk that starts mid-shot drifts.
+        else if (!e && typeof host.time === 'number' && /this\.time\s*\+=/.test(String(r))) host.time += d;
+      }; S.dryT = e?.time; try { return settleAfter(fn(), () => { if (own) host.render = r; else delete host.render; }); } catch (err) { if (own) host.render = r; else delete host.render; throw err; } }
       if (e?.impl?.render && !e.embedded) { const r = e.impl.render; e.impl.render = function () { for (const s of e.systems) if (s.__studio) s.beforeRender(e); e.camera?.updateMatrixWorld(); }; const back = () => { e.impl.render = r; }; try { return settleAfter(fn(), back); } catch (err) { back(); throw err; } }
       S.mute = true; const back = () => { S.mute = false; };
       try { return settleAfter(fn(), back); } catch (err) { back(); throw err; }
@@ -368,8 +383,8 @@ export async function start(cfg) {
     const cam = ctx.gfx3d.camera; if (!cam) return null;
     cam.updateMatrixWorld();
     const pos = wpos(cam), f = wdir(cam, 0, 0, -1), v = ctx.view;
-    let d = 8; const at = v?.camAt || v?.camLook || v?.focus || v?.target;
-    if (at?.isVector3) { const k = C.dot(C.sub(C.toArr(at), pos), f); if (k > 0.3 && k < 500) d = k; }
+    let d = 8; const at = v?.camAt || v?.camLook || v?.camTarget || v?.focus || v?.target;
+    if (at?.isVector3) { const k = C.dot(C.sub(C.toArr(at), pos), f); if (k > 0.3 && k < 5000) d = k; }
     return { pos, look: C.add(pos, C.mul(f, d)), fov: cam.fov || 50, roll: 0, focus: d, dof: 0 };
   };
 
@@ -395,12 +410,13 @@ export async function start(cfg) {
       if (ctx.log.length < 5000) ctx.log.push({ t: +ctx.gt.toFixed(4), e: k });
     }
   };
+  let restoreCam = null;
   let camFn = null, camMode = null, lastPose = null, camErr = null, undo = [];
   const evalCam = dt => { try { actorCache = null; lastPose = camFn(ctx.t, dt); } catch (e) { camErr ||= e; } return lastPose; };
   ctx.step = async (dt, { speed = 1, draw = true } = {}) => {
     if (S.vt !== undefined) S.vt += dt * 1000;
     actorCache = null;
-    S.dryDt = dt * speed;
+    S.dryDt = dt * speed; restoreCam?.();
     const r = await call('step', dt, { speed, draw });
     if (talkers.length) talk(dt * speed);
     ctx.gt += dt * speed; note(r); actorCache = null;
@@ -439,17 +455,30 @@ export async function start(cfg) {
     if (C.isGameCam(spec)) return;
     if (spec.native !== undefined) { await call('nativeCamera', spec.native); camMode = 'native'; return; }
     const gamePose = ctx.pose();
-    const env = { dur, aspect: innerWidth / innerHeight, ctx, actor: ctx.actor, names: () => ctx.actors().map(a => a.id), game: () => gamePose,
+    // { game: true, follow: true } rides along with the live game camera.
+    const live = isObj(spec) && spec.game && spec.follow;
+    const env = { dur, aspect: innerWidth / innerHeight, ctx, actor: ctx.actor, names: () => ctx.actors().map(a => a.id), game: () => (live ? (A.gamePose ? A.gamePose(ctx) : ctx.pose()) || gamePose : gamePose),
       clamp: A.clampCamera ? (a, b) => { const r = A.clampCamera(a, b, ctx); return r && C.toArr(r); } : null };
     const f = C.makeCamera(spec, env);
     camFn = t => f(t);
     lastPose = camFn(ctx.t); // surfaces unknown actors now
     const e = ctx.engine;
     let ok = false;
-    if (A.camera || (!spec.force && A.camStyle !== 'force')) {
+    if (live && !A.gamePose) {
+      // Let the game place its camera, then adjust it just before drawing.
+      const { host, camera: cam } = ctx.gfx3d;
+      if (!cam) throw new Error('no camera found to follow');
+      // The game gets its own camera back before each step, so offsets never accumulate.
+      const adjust = () => { if (!camFn || restoreCam) return; const p = evalCam(1 / 60); if (!p) return; const s = [cam.position.clone(), cam.quaternion.clone(), cam.fov]; restoreCam = () => { cam.position.copy(s[0]); cam.quaternion.copy(s[1]); if (cam.isPerspectiveCamera) { cam.fov = s[2]; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(true); restoreCam = null; }; ctx.applyPose(cam, p); };
+      undo.push(() => restoreCam?.());
+      if (e && ownsFrame()) { const sys = e.add({ __studio: true, beforeRender: adjust }); undo.push(() => e.remove?.(sys)); camMode = 'engine'; }
+      else if (host && typeof host.render === 'function') { const r = host.render, own = Object.hasOwn(host, 'render'); host.render = function (...a) { adjust(); return r.apply(this, a); }; undo.push(() => { if (own) host.render = r; else delete host.render; }); camMode = 'host'; }
+      else { S.onRender = (r, scene, c) => { if (c === cam) adjust(); }; undo.push(() => { S.onRender = null; }); camMode = 'render'; }
+      ok = true;
+    } else if (A.camera || (!spec.force && A.camStyle !== 'force')) {
       try { ok = (await call('camera', dt => evalCam(dt) || lastPose)) !== false; } catch (err) { if (A.camera) throw err; ok = false; }
     }
-    if (ok) {
+    if (ok && !camMode) {
       camMode = 'native';
       if (!A.camera) {
         // Trust but verify: did the game take our pose?
@@ -639,7 +668,27 @@ export async function start(cfg) {
     for (const k of talkers) { k.t += dt; try { if (k.t > k.dur) k.p.sync(null); else if (k.t >= 0) k.p.sync(k.id, k.t, k.opts); } catch (e) { ctx.warn('say: ' + e.message); k.t = Infinity; } }
     talkers = talkers.filter(k => k.t <= k.dur);
   }
-  const fire = async t => { for (let i = 0; i < actions.length; i++) if (!fired.has(i) && (actions[i].t || 0) <= t + 1e-6) { fired.add(i); await act(actions[i]); } };
+  let armed = new Map(), evBase = {};
+  const fire = async t => {
+    for (let i = 0; i < actions.length; i++) {
+      if (fired.has(i)) continue;
+      const a = actions[i];
+      let at = a.t || 0;
+      if (a.on !== undefined || a.when !== undefined) {
+        // Event trigger: { on: 'hit' | ['hit', 'parry'], count, after, delay } or { when: 'g.hp < 50' }.
+        if (!armed.has(i)) {
+          if (t < (a.after || 0) - 1e-6) continue;
+          let hit = false;
+          if (a.on !== undefined) hit = [].concat(a.on).reduce((s, k) => s + (ctx.events[k] || 0) - (evBase[k] || 0), 0) >= (a.count || 1);
+          else { try { a._w ||= untilFn(a.when); hit = !!a._w.test(); } catch {} }
+          if (!hit) continue;
+          armed.set(i, t + (a.delay || 0));
+        }
+        at = armed.get(i);
+      }
+      if (at <= t + 1e-6) { fired.add(i); await act(a); }
+    }
+  };
   // Some hooks return the whole log each time, others empty it.
   const drainCues = () => {
     let all; try { all = call('cues') || []; } catch { all = []; }
@@ -654,7 +703,7 @@ export async function start(cfg) {
     const shot = unpack(packed);
     releaseCam();
     Object.assign(ctx, { shot, attempt: o.attempt || 0, t: 0, gt: 0, events: {}, log: [], mem: {}, warnings: [], width: innerWidth, height: innerHeight });
-    actorCache = null; fired = new Set(); cueList = []; clip = null; cueBase = 0;
+    actorCache = null; fired = new Set(); armed = new Map(); evBase = {}; cueList = []; clip = null; cueBase = 0;
     for (const k of talkers) try { k.p.sync(null); } catch {}
     talkers = [];
     const css = (shot.css || '') + [].concat(shot.hide || []).map(s => `${s}{display:none!important}`).join('');
@@ -662,6 +711,7 @@ export async function start(cfg) {
     const seed = typeof shot.seed === 'number' ? shot.seed : [...String(shot.seed ?? 7)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
     S.seed(seed);
     const t0 = S.realNow();
+    if (o.savings?.length && ctx.saved === undefined) ctx.saved = await savings(o.savings);
     S.sites = A.stableRandom !== false;
     let loaded;
     try { loaded = await call('load', shot); } finally { S.sites = false; }
@@ -680,16 +730,22 @@ export async function start(cfg) {
     ctx.events = {}; ctx.log = [];
     let advanced = 0;
     const U = untilFn(shot.until);
-    if (U) {
-      const h = U.events || shot.untilStep ? shot.untilStep || 1 / 30 : 0.1; let hit = false;
-      while (advanced < U.max) {
-        try { hit = !!U.test(); } catch { hit = false; }
+    const before = isObj(shot.until) ? +(shot.until.before ?? shot.until.lead ?? 0) : 0;
+    if (U && o.advance !== undefined) { for (let i = 0, n = Math.round(o.advance * 60); i < n; i++) await ctx.step(1 / 60, { draw: false }); advanced = o.advance; }
+    else if (U) {
+      const h = before ? 1 / 60 : U.events || shot.untilStep ? shot.untilStep || 1 / 30 : 0.1; let hit = false;
+      const after = isObj(shot.until) ? +shot.until.after || 0 : 0; let opened = !after;
+      while (advanced < U.max + after) {
+        if (!opened && advanced >= after) { opened = true; ctx.events = {}; }
+        if (opened) try { hit = !!U.test(); } catch { hit = false; }
         if (hit) break;
-        if (U.events || shot.untilStep) await ctx.step(h, { draw: false }); else await ctx.skip(h);
+        if (before || U.events || shot.untilStep) await ctx.step(h, { draw: false }); else await ctx.skip(h);
         advanced += h;
         if (Math.round(advanced / h) % 200 === 0) await sleep(0);
       }
       if (!hit) { if (U.soft) ctx.warn(`until not met in ${U.max}s`); else throw Object.assign(new Error(`until condition not met within ${U.max}s; events seen: ${Object.keys(ctx.events).join(', ') || 'none'}`), { fatal: true }); }
+      // Start ahead of the moment: find it, then load again and stop short.
+      if (hit && before > 0) return open(packed, { ...o, advance: Math.max(0, advanced - before) });
     }
     if (shot.setup) await shot.setup(ctx, ctx.g, ctx.T);
     actions = [...(shot.actions || []), ...(o.actions || []).map(unpack)];
@@ -712,9 +768,12 @@ export async function start(cfg) {
     const dur = o.dur || shot.dur || shot.motion?.dur || 3;
     speedFn = C.makeSpeed(shot.speed, dur);
     ctx.t = -pre;
+    // Whoever is about to speak takes the floor before the camera picks its subject.
+    if (!pre) for (let i = 0; i < actions.length; i++) if (actions[i].do === 'say' && !(actions[i].t > 0) && actions[i].on === undefined) { fired.add(i); await act(actions[i]); }
+    if (fired.size) await ctx.step(1 / 60, { draw: false });
     await bindCam(shot.cam, dur);
     if (pre) for (let i = 0; i < Math.round(pre * 60); i++) { await tick(1 / 60, false); }
-    ctx.t = 0;
+    ctx.t = 0; evBase = { ...ctx.events };
     await fire(0);
     if (eachFn) await eachFn(ctx, 0, 0);
     if (eng?.impl?.cut) {
@@ -795,58 +854,73 @@ export async function start(cfg) {
   // Frames are produced in order; `from` fast-forwards deterministically.
   async function beginClip(o) {
     const fps = o.fps || 60, n = o.frames;
-    clip = { fps, n, i: 0, o, map: [0], cues: [], warm: o.warm ?? (temporal() ? 8 : 0) };
+    clip = { fps, n, i: 0, o, cues: [], warm: o.warm ?? (temporal() ? 8 : 0) };
     clip.mode = grabMode(o.grab);
     // Let temporal effects converge on the first framing.
-    const im = engineCap();
-    if (im && clip.warm) { ctx.engine.render(0); await hold(clip.warm); }
-    else for (let i = 0; i < clip.warm; i++) { if (A.redraw) await A.redraw(ctx); else await drawFrame(1 / 60, 1e-4); }
+    if (!(o.from > 0)) await warmUp(clip.warm);
     ctx.t = 0;
-    return { mode: clip.mode };
+    return { mode: clip.mode, temporal: temporal() };
+  }
+  async function warmUp(n) {
+    if (!n) return;
+    const im = engineCap();
+    if (im) { im.cut?.(); ctx.engine.render(0); await hold(n); }
+    else for (let i = 0; i < n; i++) { if (A.redraw) await A.redraw(ctx); else { const keep = ctx.t; await drawFrame(1 / 60, 1e-4); ctx.t = keep; } }
   }
   const collect = () => {
     for (const c of drainCues()) {
-      const name = c.name ?? c.n ?? c.id ?? c.sfx ?? c.cue ?? c.k ?? c.type;
+      if (!c || typeof c !== 'object') continue;
+      const voice = c.voice ?? c.say ?? (c.clip !== undefined && c.dur !== undefined ? c.clip : undefined);
+      const str = [c.name, c.n, c.sfx, c.cue, c.sound, c.s, c.id, c.k, c.type].find(v => typeof v === 'string');
+      const gain = [c.gain, c.v, c.vol, c.volume, c.g].find(v => typeof v === 'number');
       const { t, ...rest } = c;
-      cueList.push({ ...plain(rest), name: name ?? (c.voice || c.say ? 'voice' : 'cue'), gain: c.gain ?? c.v ?? c.vol ?? c.volume ?? 1, t: +(Math.max(0, clip ? clip.i : 0) / (clip?.fps || 60)).toFixed(4) });
+      cueList.push({ ...plain(rest), name: str ?? (voice !== undefined ? 'voice' : 'cue'), gain: gain ?? 1, ...(voice !== undefined && c.voice === undefined ? { voice } : {}), t: +(Math.max(0, clip ? clip.i : 0) / (clip?.fps || 60)).toFixed(4) });
     }
   };
   // Advance to frame i and draw it. Frames in between are stepped without drawing,
   // except `lead` frames before i so history-dependent effects are warm.
-  async function frameAt(i, { lead = 0, stepFps } = {}) {
+  async function skipTo(i, lead = 0, stepFps) {
     const dt = 1 / clip.fps;
     const sub = stepFps && stepFps < clip.fps ? Math.max(1, Math.round(clip.fps / stepFps)) : 1;
     while (clip.i < i) {
       const left = i - clip.i, k = left > lead ? Math.min(sub, left - lead) : 1;
+      if (left === lead && clip.warm && clip.o.from > 0 && !clip.warmed) { clip.warmed = true; await warmUp(clip.warm); }
       await tick(dt * k, left <= lead);
-      for (let j = 0; j < k; j++) { clip.i++; clip.map.push(ctx.gt - ctx.gt0); }
-      collect();
+      collect(); clip.i += k;
     }
-    const ms = await tick(dt, true);
-    collect(); clip.i++; clip.map.push(ctx.gt - ctx.gt0);
+    if (clip.o.from > 0 && !clip.warmed) { clip.warmed = true; if (clip.i > 0) await warmUp(clip.warm); }
+  }
+  async function frameAt(i, { lead = 0, stepFps } = {}) {
+    await skipTo(i, lead, stepFps);
+    const ms = await tick(1 / clip.fps, true);
+    collect(); clip.i++;
     if (lost()) throw new Error('graphics context lost');
     return ms;
   }
-  async function clipStill(i, o = {}) { const ms = await frameAt(i, o); return { ms, data: clip.mode === 'canvas' ? await grab(o) : null }; }
+  // Runs the clip without drawing, to learn its cues and events.
+  async function clipDry(to) { await skipTo(to, 0); return endClip(); }
+  async function clipStill(i, o = {}) { const ms = await frameAt(i, o); if (o.converge && engineCap() && !A.capture) await hold(o.converge); return { ms, data: clip.mode === 'canvas' ? await grab({ ...o, converge: 0 }) : null }; }
   // Streams frames [from, to) to a sink on the node side.
-  async function clipRun({ from, to, sink, lead = 0, format = 'raw', quality = 0.95, blur = 0, stepFps }) {
-    let renderMs = 0, sendMs = 0, inflight = null, acc = null;
+  async function clipRun({ from, to, sink, lead = 0, format = 'raw', quality = 0.95, blur = 0, shutter = 0.5, stepFps, every = 1 }) {
+    let renderMs = 0, sendMs = 0, inflight = null, acc = null, out = null;
     const send = async (body, headers) => { if (inflight) await inflight; inflight = S.realFetch(sink, { method: 'POST', body, headers }).then(r => { if (!r.ok) return r.text().then(t => { throw new Error('sink: ' + t); }); }); inflight.catch(() => {}); };
-    for (let i = from; i < to; i++) {
+    await skipTo(from, lead, stepFps);
+    const dt = 1 / clip.fps;
+    for (let i = from; i < to; i += every) {
       const s0 = S.realNow();
       if (blur > 1) {
-        // Accumulate sub-frames for motion blur.
-        const dt = 1 / clip.fps / blur; let fr;
-        if (clip.i < i) { while (clip.i < i) { await tick(1 / clip.fps, i - clip.i <= lead); clip.i++; clip.map.push(ctx.gt - ctx.gt0); collect(); } }
+        // Accumulate sub-frames over the open part of the shutter.
+        const open = dt * shutter, h = open / blur; let fr;
         for (let b = 0; b < blur; b++) {
-          await tick(dt, true); fr = await grabRaw();
-          if (!acc) acc = new Uint16Array(fr.data.length); if (!b) acc.fill(0);
+          await tick(h, true); fr = await grabRaw();
+          if (!acc) { acc = new Uint16Array(fr.data.length); out = new Uint8Array(fr.data.length); } if (!b) acc.fill(0);
           for (let j = 0; j < acc.length; j++) acc[j] += fr.data[j];
         }
-        collect(); clip.i++; clip.map.push(ctx.gt - ctx.gt0);
-        const out = new Uint8Array(acc.length); for (let j = 0; j < acc.length; j++) out[j] = acc[j] / blur;
+        if (dt - open > 1e-6) await tick(dt - open, false);
+        collect(); clip.i++;
+        const o2 = out.slice(); for (let j = 0; j < acc.length; j++) o2[j] = (acc[j] / blur + 0.5) | 0;
         const s1 = S.realNow(); renderMs += s1 - s0;
-        await send(out, { 'x-w': fr.width, 'x-h': fr.height, 'x-flip': fr.flip ? '1' : '0', 'x-i': i }); sendMs += S.realNow() - s1;
+        await send(o2, { 'x-w': fr.width, 'x-h': fr.height, 'x-flip': fr.flip ? '1' : '0', 'x-i': i }); sendMs += S.realNow() - s1;
         continue;
       }
       await frameAt(i, { lead, stepFps });
@@ -864,53 +938,126 @@ export async function start(cfg) {
     if (inflight) await inflight;
     return { renderMs, sendMs };
   }
-  const endClip = () => ({ cues: cueList, events: ctx.log.filter(e => e.t >= ctx.gt0).map(e => ({ e: e.e, g: +(e.t - ctx.gt0).toFixed(4) })), ...report() });
+  const endClip = () => ({ cues: cueList, events: ctx.log.filter(e => e.t >= ctx.gt0).map(e => ({ e: e.e, g: +(e.t - ctx.gt0).toFixed(4) })), saved: ctx.saved, ...report() });
 
   // ---------------------------------------------------------------- audio
+  // What the hook offers when the adapter says nothing.
+  const hookAudio = () => {
+    const t = ctx.T || {}, f = k => (typeof t[k] === 'function' ? t[k] : null), src = k => String(f(k) || ''), names = k => (f(k) ? argNames(f(k)).map(s => s.split('=')[0].trim()) : []);
+    const o = {};
+    if (f('mix') && names('mix').length >= 2) o.sfx = (cues, sec) => { const third = argNames(t.mix)[2] || ''; return third.startsWith('{') ? t.mix(cues, sec, { music: 0, voice: 0 }) : t.mix(cues, sec); };
+    else if (f('audio')) {
+      const first = names('audio')[0] || '';
+      if (/^(sec|dur|len)/.test(first)) o.sfx = (cues, sec) => t.audio(sec, cues);
+      else {
+        const arrMusic = /music\s*[:=]\s*\[/.test(src('audio'));
+        o.sfx = (cues, sec) => t.audio({ sec, seconds: sec, dur: sec, rate: 48000, cues, music: arrMusic ? [] : 0, score: arrMusic ? 0 : null, voices: [], voice: 0 });
+        if (/moods/.test(src('audio'))) {
+          o.music = (id, sec = 32) => t.audio({ sec, moods: [[0, id]], cues: [], music: 0.8, sfx: 0, voices: [], voice: 0 });
+          if (isObj(t.MOODS)) o.tracks = () => Object.entries(t.MOODS).map(([id, m]) => ({ id, bpm: m?.bpm }));
+          o.musicDef = { channels: 2, rate: 48000 };
+        }
+      }
+    } else if (f('sfx')) {
+      if (/^(list|cues|events|items)/.test(names('sfx')[0] || '')) o.sfx = (cues, sec) => t.sfx(cues, sec);
+      else { o.one = name => t.sfx(name); o.oneDef = { channels: /OfflineAudioContext\(2/.test(src('sfx')) ? 2 : 1, rate: 44100 }; }
+    }
+    if (f('music')) {
+      const first = names('music')[0] || '';
+      if (/^(parts|list|cues)/.test(first)) { o.music = (id, sec = 32) => t.music([[sec, id, 1]]); o.musicDef = { channels: 2, rate: 44100 }; }
+      else if (names('music').length <= 1 || !/desc/.test(first)) { o.music = (id, sec) => (names('music').length > 1 ? t.music(id, sec) : t.music(id)); o.musicDef = { channels: 1, rate: 44100 }; }
+    }
+    if (f('voice') && names('voice').length === 1) o.voice = q => t.voice(isObj(q) ? q.id ?? q.line ?? q.text : q);
+    return o;
+  };
   async function audio(kind, args, sink) {
-    const au = A.audio || {}, t = ctx.T; let r, def = {};
+    const au = A.audio || {}, H = hookAudio(); let r, def = { channels: kind === 'sfx' ? 2 : 1, rate: 48000 };
     if (au[kind]) r = await au[kind](...args, ctx);
     else if (kind === 'sfx') {
-      const [cues, sec] = args, raw = cues.map(c => ({ ...c, n: c.n ?? c.name, v: c.v ?? c.gain }));
-      if (typeof t.mix === 'function') { r = await t.mix(raw, sec); def = { channels: 2, rate: 48000 }; }
-      else if (typeof t.audio === 'function') { r = await t.audio({ sec, cues: raw, music: 0 }); def = { channels: 2, rate: 48000 }; }
-      else if (typeof t.sfx === 'function') return { each: true };
-      else return null;
-    } else if (kind === 'one' && typeof t.sfx === 'function') { r = await t.sfx(args[0]); def = { channels: 1, rate: 44100 }; }
-    else if (kind === 'voice' && typeof t?.voice === 'function' && t.voice.length >= 1) r = await t.voice(args[0]);
-    else if (kind === 'music' && typeof t.music === 'function') { r = await t.music(args[0]); def = { channels: 1, rate: 44100 }; }
+      const [cues, sec] = args, raw = cues.map(c => ({ ...c, n: c.n ?? c.name, v: c.v ?? c.gain, g: c.g ?? c.gain }));
+      if (H.sfx) r = await H.sfx(raw, sec);
+      else return H.one ? { each: true } : null;
+    } else if (kind === 'one' && H.one) { r = await H.one(args[0]); def = H.oneDef; }
+    else if (kind === 'music' && H.music) { r = await H.music(args[0], args[1]); def = H.musicDef; }
+    else if ((kind === 'tracks' || kind === 'voice') && H[kind]) { try { r = await H[kind](args[0]); } catch { return null; } }
     else return null;
     if (kind === 'lines' || kind === 'tracks') return plain(r);
-    if (kind === 'sfx' && !au.sfx) def = { channels: 2, rate: 48000 };
     if (typeof Blob !== 'undefined' && r instanceof Blob) r = await r.arrayBuffer();
-    const a = toAudio(r, { channels: kind === 'sfx' ? 2 : 1, rate: 48000, ...def });
+    let a;
+    try { a = toAudio(r, def); } catch (e) { if (au[kind]) throw e; return null; }
     if (!a) return null;
     const { pcm, bytes, ...meta } = a;
     if (pcm || bytes) await S.realFetch(sink, { method: 'POST', body: pcm || bytes });
     return { ...plain(meta), kind: pcm ? 'pcm' : bytes ? 'bytes' : 'file' };
   }
+  const hasAudio = () => { const H = hookAudio(), o = Object.fromEntries(Object.keys(A.audio || {}).map(k => [k, true])); for (const k of ['sfx', 'music', 'tracks', 'voice']) if (H[k] || (k === 'sfx' && H.one)) o[k] = true; o.own = Object.keys(A.audio || {}); o.say = !!A.say || !!ctx.engine?.services?.face; return o; };
 
   // ---------------------------------------------------------------- savings for offline frames
   const applied = [];
   async function savings(names) {
     const table = { ...builtinSavings(), ...(A.savings || {}) }, done = [];
-    for (const n of names) { const s = table[n]; if (!s) { ctx.warn(`unknown saving ${n}`); continue; } const u = await s.apply(ctx); if (u === false) continue; applied.push(u); done.push(n); }
+    const want = names.includes('auto') ? [...Object.keys(table).filter(k => table[k].default), ...names.filter(n => n !== 'auto')] : names;
+    for (const n of want) {
+      const s = table[n] || (n.startsWith('off:') ? featureSaving({ [n.slice(4)]: false }) : n.includes('=') && n.startsWith('f:') ? featureSaving({ [n.slice(2).split('=')[0]]: +n.split('=')[1] }) : null);
+      if (!s) { ctx.warn(`unknown saving ${n}`); continue; }
+      const u = await s.apply(ctx); if (u === false) continue; applied.push(u); done.push(n);
+    }
     return done;
   }
+  // Scales or disables kit engine features.
+  function featureSaving(f, about = '') {
+    return { about, apply() {
+      const im = engineCap(); if (!im?.setFeatures || !im.features) return false;
+      const F = im.features, next = {}, back = {};
+      for (let [k, v] of Object.entries(typeof f === 'function' ? f(F) : f)) {
+        if (k in F && (v === F[k] || (!F[k] && v !== true))) continue;
+        next[k] = v; if (k in F) back[k] = F[k];
+      }
+      if (!Object.keys(next).length) return false;
+      im.setFeatures(next);
+      return () => im.setFeatures(back);
+    } };
+  }
   function builtinSavings() {
-    const r = () => ctx.gfx3d.renderer;
-    return {
-      'shadow-half-rate': { about: 'redraw shadow maps every other frame', apply() { const sm = r()?.shadowMap; if (!sm?.enabled) return false; const was = sm.autoUpdate; let i = 0; sm.autoUpdate = false; const prev = S.onRender; let lastF = -1; S.onRender = (...a) => { prev?.(...a); if (lastF !== ctx.gt) { lastF = ctx.gt; if (i++ % 2 === 0) sm.needsUpdate = true; } }; sm.needsUpdate = true; return () => { sm.autoUpdate = was; S.onRender = prev; }; } },
-      'no-shader-checks': { about: 'skip shader error checks', apply() { const d = r()?.debug; if (!d) return false; d.checkShaderErrors = false; } },
+    const r = () => ctx.gfx3d.renderer, half = (v, lo) => Math.max(lo, Math.round(v / 2));
+    if (engineCap()?.setFeatures) return {
+      'fewer-taps': featureSaving(F => ({ taps: half(F.taps, 4) }), 'half the shadow filter taps'),
+      'lean-ao': featureSaving(F => ({ ao: half(F.ao, 6), contact: half(F.contact, 8) }), 'half the ambient occlusion and contact shadow samples'),
+      'lean-vol': featureSaving(F => ({ vol: half(F.vol, 12) }), 'half the volumetric steps'),
+      'lean-ssr': featureSaving(F => ({ ssr: half(F.ssr, 8) }), 'half the screen-space reflection steps'),
+      'lean-dof': featureSaving(F => ({ dof: half(F.dof, 16) }), 'half the depth of field samples'),
+      'no-mblur': featureSaving({ mblur: 0 }, 'no post motion blur'),
     };
+    return {
+      'shadow-half-rate': { about: 'redraw shadow maps every other frame', apply() {
+        const sm = r()?.shadowMap; if (!sm?.enabled) return false;
+        const was = sm.autoUpdate, prev = S.onRender; let lastF = -1, i = 0; sm.autoUpdate = false; sm.needsUpdate = true;
+        S.onRender = (...a) => { prev?.(...a); if (lastF !== ctx.gt) { lastF = ctx.gt; if (i++ % 2 === 0) sm.needsUpdate = true; } };
+        return () => { sm.autoUpdate = was; S.onRender = prev; };
+      } },
+      'msaa-2x': { about: 'two samples instead of four in multisampled targets', apply() { return capSamples(2); } },
+      'no-msaa': { about: 'no multisampling in render targets; keep only if the game also runs FXAA', apply() { return capSamples(0); } },
+      'aniso-4': { about: 'cap anisotropic filtering at 4x', apply() { return capAniso(4); } },
+    };
+  }
+  function capAniso(n) {
+    const R = r(); if (!R?.capabilities || R.capabilities.getMaxAnisotropy() <= n) return false;
+    const was = R.capabilities.getMaxAnisotropy; R.capabilities.getMaxAnisotropy = () => n;
+    for (const c of S.contexts) { const gl = c.gl, f = gl.texParameterf; gl.texParameterf = function (t, p, v) { return f.call(this, t, p, p === 0x84fe ? Math.min(v, n) : v); }; }
+    return () => { R.capabilities.getMaxAnisotropy = was; };
+  }
+  function capSamples(n) {
+    const R = r(); if (!R?.setRenderTarget) return false;
+    const set = R.setRenderTarget, seen = new Map();
+    R.setRenderTarget = function (t, ...a) { if (t?.samples > n && !seen.has(t)) { seen.set(t, t.samples); t.samples = n; t.dispose(); } return set.call(this, t, ...a); };
+    return () => { R.setRenderTarget = set; for (const [t, s] of seen) { t.samples = s; t.dispose(); } };
   }
 
   if (A.init) await A.init(ctx);
   await document.fonts?.ready;
 
   const api = {
-    open, still, beginClip, clipStill, clipRun, frameAt, endClip, audio, savings, report, grab, stats,
-    hasAudio: () => ({ ...Object.fromEntries(Object.keys(A.audio || {}).map(k => [k, true])), say: !!A.say || !!ctx.engine?.services?.face, generic: ['mix', 'audio', 'sfx', 'music', 'voice'].filter(k => typeof ctx.T?.[k] === 'function') }),
+    open, still, beginClip, clipStill, clipRun, clipDry, frameAt, endClip, audio, savings, report, grab, stats, hasAudio,
     listSavings: () => Object.fromEntries(Object.entries({ ...builtinSavings(), ...(A.savings || {}) }).map(([k, v]) => [k, { about: v.about || '', default: !!v.default }])),
     async scenes() { return A.scenes ? (await A.scenes(ctx)) : null; },
     info() {

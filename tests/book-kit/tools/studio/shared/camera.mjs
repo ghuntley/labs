@@ -114,10 +114,21 @@ export function makeCamera(spec, env = {}) {
     if (!a) { if (mem['last:' + who]) return mem['last:' + who]; throw new Error(`camera: no actor "${who}"${env.names ? ` (have ${env.names().join(', ') || 'none'})` : ''}`); }
     return (mem['last:' + who] = complete(a));
   };
-  const follow = (key, v, t, rate) => {
+  // Smooths jitter without trailing behind a moving subject: the filter carries the subject's
+  // velocity forward, so a galloping horse stays where it was framed.
+  const follow = (key, v, t, rate, carry = true) => {
     const o = mem[key];
-    if (!o || !rate || dist(o.v, v) > 8) { mem[key] = { v, t }; return v; }
-    const dt = Math.max(0, t - o.t); o.v = mix(o.v, v, 1 - Math.exp(-rate * dt)); o.t = t; return o.v;
+    if (!rate) return v;
+    if (!o || dist(o.raw, v) > 8) { mem[key] = { v, raw: v, vel: [0, 0, 0], t, n: 0 }; return v; }
+    const dt = t - o.t; if (dt <= 0) return o.v;
+    if (carry) {
+      const inst = mul(sub(v, o.raw), 1 / dt);
+      o.vel = o.n++ ? mix(o.vel, inst, 1 - Math.exp(-10 * dt)) : inst;
+      // Only sustained travel is carried; sway and steps stay smoothed.
+      const sp = len(o.vel), k = clamp((sp - 0.8) / 2.5);
+      if (o.n === 1 && k > 0) o.v = v; else o.v = add(o.v, mul(o.vel, dt * k));
+    }
+    o.v = mix(o.v, v, 1 - Math.exp(-rate * dt)); o.raw = v; o.t = t; return o.v;
   };
   const hold = (key, v) => (key in mem ? mem[key] : (mem[key] = v));
 
@@ -172,9 +183,12 @@ export function makeCamera(spec, env = {}) {
       if (s.track && !s.abs) { const prev = mem.ty ?? base; let dd = base - prev; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); const dt = Math.max(0, t - (mem.tt ?? t)); base = mem.ty = prev + dd * (1 - Math.exp(-(s.turn ?? 2) * dt)); mem.tt = t; }
       const yaw = base + rad(A('angle', 30) + (s.spin || 0) * t), d = A('dist', 4);
       const dir = dirOf(yaw), right = [Math.cos(yaw), 0, -Math.sin(yaw)];
-      look = add(c, [0, A('lookHeight', a.point ? 0 : a.height * 0.72), 0]);
+      // Heights are measured from the ground under a standing figure. When the root sits elsewhere
+      // (in a saddle, at the hips) or the subject rides, shift them with the head.
+      const lift = a.point ? 0 : hold('lift', (() => { const off = a.head[1] - a.pos[1] - a.height * 0.93; return a.mounted || Math.abs(off) > a.height * 0.3 ? off : 0; })());
+      look = add(c, [0, A('lookHeight', a.point ? 0 : a.height * 0.72) + (s.raw ? 0 : lift), 0]);
       if (s.lead) look = add(look, mul(dirOf(a.yaw), A('lead', 0)));
-      pos = add(add(c, mul(dir, d)), [0, A('height', a.point ? 1 : 1.6), 0]);
+      pos = add(add(c, mul(dir, d)), [0, A('height', a.point ? 1 : 1.6) + (s.raw ? 0 : lift), 0]);
       const side = mul(right, A('side', 0)); pos = add(pos, side); look = add(look, side);
       pos = safe(look, pos);
     } else if (s.two) {
@@ -187,10 +201,12 @@ export function makeCamera(spec, env = {}) {
       mem.tt = t; ax = mem.ax;
       fov = A('fov', 40);
       const hf = Math.atan(Math.tan(rad(fov) / 2) * aspect);
-      const d = A('dist', Math.max(2.6, (sep / 2 + 1.1) / Math.tan(hf), 1.25 / Math.tan(rad(fov) / 2)));
+      const tall = Math.max(a.height, b.height), wide = s.frame === 'close' ? 0.75 : s.frame === 'wide' ? 1.35 : 1;
+      const want = Math.max(3, (sep / 2 + 1.2) / Math.tan(hf), (tall * 0.68) / Math.tan(rad(fov) / 2)) * wide;
+      const d = A('dist', follow('d', [want, 0, 0], t, 2.5, false)[0]);
       const at = side => { const y = ax + side * (Math.PI / 2 - rad(A('angle', 0))); return add(add(c, mul(dirOf(y), d)), [0, A('height', -0.1), 0]); };
       if (mem.side === undefined) mem.side = s.side || (dist(c, safe(c, at(1))) >= dist(c, safe(c, at(-1))) - 0.05 ? 1 : -1);
-      look = add(c, [0, -A('drop', 0.4), 0]);
+      look = add(c, [0, -A('drop', tall * (s.frame === 'close' ? 0.25 : 0.36)), 0]);
       pos = safe(look, at(mem.side));
     } else if (s.over) {
       // Over the shoulder of a, looking at b.
@@ -205,7 +221,9 @@ export function makeCamera(spec, env = {}) {
       if (!g) throw new Error('camera: the game camera is unknown');
       const f = norm(sub(g.look, g.pos)), r = norm(cross(f, [0, 1, 0])), up = cross(r, f);
       const o = V('offset', [0, 0, 0]), w = add(add(mul(r, o[0]), mul(up, o[1])), mul(f, o[2]));
-      pos = add(mix(g.pos, g.look, A('push', 0)), w); look = add(g.look, V('lookOffset', [0, 0, 0]));
+      // `push` is a share of the distance to the subject, never more than `reach` metres in all.
+      const reach = Math.min(dist(g.pos, g.look), s.reach ?? 12);
+      pos = add(add(g.pos, mul(f, A('push', 0) * reach + A('dolly', 0))), w); look = add(g.look, V('lookOffset', [0, 0, 0]));
       if (s.pan || s.tilt) {
         const L = dist(pos, look), y = yawOf(sub(look, pos)) - rad(A('pan', 0)), p = Math.asin(clamp(norm(sub(look, pos))[1], -1, 1)) + rad(A('tilt', 0));
         look = add(pos, mul([Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)], L));
