@@ -8,7 +8,7 @@ import numpy as np
 
 FAR = 1000.
 NONE = (FAR, FAR, FAR, FAR)
-SKIP = {'leaf', 'clear', 'glow', 'lamp', 'pane', 'glass', 'window', 'headlamp', 'paintings', 'posters', 'labels', 'decal', 'decal2', 'scan', 'rug'}
+SKIP = {'leaf', 'clear', 'glow', 'lamp', 'pane', 'glass', 'window', 'headlamp', 'paintings', 'posters', 'labels', 'lit', 'beacon', 'decal', 'decal2', 'scan', 'rug'}
 
 
 def _probe(rc, Vec, p, o, n, reach):

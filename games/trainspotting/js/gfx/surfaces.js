@@ -38,6 +38,7 @@ export const SURF = {
   rust: S('rust', 1.5, 'metal', { depth: 0.006, metalMap: 1 }), iron: S('iron', 2, 'metal', { depth: 0.03, metalMap: 1, clip: 1 }),
   books: S('books', 1.4, 'leather', { depth: 0.03, metalMap: 1 }), scan: S('scan', 0, 'scan', { depth: 0.004, metalMap: 1 }),
   paintings: S('paintings', 0, 'paper', { depth: 0.001, bump: 0.6, atlas: 1 }), posters: S('posters', 0, 'paper', { depth: 0.001, bump: 0.6, atlas: 1 }),
+  labels: S('labels', 0, 'label', { depth: 0.001, bump: 0.8, atlas: 1, metalMap: 1 }),
   // Edinburgh and London around 1990 (tests/trainspotting/art/build_period.py)
   sandstone: S('sandstone', 3.2, 'stone', { depth: 0.025, clip: 1 }), sootstone: S('sootstone', 3.2, 'stone', { depth: 0.025, clip: 1 }),
   tenement: S('tenement', 3, 'stone', { depth: 0.05, clip: 1 }), stockbrick: S('stockbrick', 2, 'stone', { depth: 0.022, clip: 1 }),
@@ -73,6 +74,7 @@ export const SURF = {
   // light sources and glazing
   glass: { tex: 'glass', tile: 0, emit: 1.4, pane: 1 },
   glow: { emit: 3, unlit: 1 }, lamp: { emit: 1, lamp: 1 }, headlamp: { emit: 0.12, unlit: 1 }, pane: { emit: 1, pane: 1 },
+  lit: { tex: 'labels', tile: 0, emit: 1.5, lit: 1 }, beacon: { emit: 5, beacon: 1 },
   clear: { clear: 1 }, decal: S('decals', 0, 'decal', { metalMap: 1 }), decal2: S('decals2', 0, 'decal', { metalMap: 1 }),
 };
 
@@ -81,8 +83,8 @@ export const SURF = {
 export const KINDS = {
   ground: [0.2, 0.4, 0, 0], tar: [0.5, 0.6, 0.3, 0], stone: [0.3, 0.8, 0.6, 0], floor: [0.6, 0.4, 0.5, 0], plaster: [0.4, 0.6, 0.5, 0],
   roof: [0.3, 0.8, 0.4, 0], thatch: [0.1, 0.6, 0, 0], bark: [0.1, 0.5, 0, 0], wood: [0.5, 0.6, 0.6, 1], polish: [0.6, 0.3, 0.5, 1],
-  paint: [0.6, 0.6, 0.6, 1], metal: [0.7, 0.7, 0.7, 2], gilt: [0.6, 0.3, 0.6, 3], glaze: [0.5, 0.3, 0.4, 0], car: [0.25, 0.3, 0.2, 2],
+  paint: [0.6, 0.6, 0.6, 1], metal: [0.7, 0.7, 0.7, 2], gilt: [0.6, 0.3, 0.6, 3], glaze: [0.5, 0.3, 0.4, 0], car: [0.15, 0.2, 0.2, 2],
   chalk: [0.4, 0.6, 0.4, 0], leather: [0.6, 0.3, 0.6, 0], cloth: [0.3, 0.3, 0.4, 4], soft: [0.3, 0.1, 0, 0], glass: [0.15, 0.2, 0, 0],
-  scan: [0.4, 0.4, 0, 0], decal: [0, 0, 0, 0],
+  scan: [0.4, 0.4, 0, 0], label: [0.3, 0.25, 0, 0], decal: [0, 0, 0, 0],
   paper: [0.3, 0.5, 0.3, 0], tile: [0.6, 0.5, 0.4, 0], laminate: [0.6, 0.3, 0.5, 1], turf: [0.2, 0.3, 0, 0],
 };
