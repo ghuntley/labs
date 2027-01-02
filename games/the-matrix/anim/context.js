@@ -170,6 +170,10 @@ export const context = {
       const d = a.f?.state === 'dive' ? this.diveFor(a, a.f.ddir) : null;
       if (d) c = d; else { this.diveWait = true; this.diveFrom = [this.rp[0], this.rp[2]]; } // scripts start moving on the next step
     }
+    // a cartwheel a script carries through a gunfight leaves the floor
+    if (name === 'cartwheel' && T.aerial && act?.root === false && a.mode === 'fixed' && !(a.f && act.seq === a.f.seq) && this.clip('cartwheel_air')) {
+      c = this.clip('cartwheel_air'); this.actFlip = this.aerialSide(a) < 0;
+    }
     // a body already rising has no time to gather
     if (name === 'takeoff' && (a.mode === 'fly' || a.grounded === false) && act?.root === false) c = this.pick('takeoff_air', name);
     if (ONEHAND[name] && (this.baseName === 'guard_one' || (a.f && this.ctx.g?.combat?.can?.(a, 'onehand')))) c = this.pick(ONEHAND[name], name);
@@ -178,10 +182,12 @@ export const context = {
     if (a.f && !pref) { const r = this.reactFor(name, c, a); if (r !== c || this.jolt) return r; } else this.jolt = false;
     if (name === 'struggle' && /^choked/.test(this.baseName)) return this.pick(this.baseName === 'choked_rear' ? 'struggle_rear' : 'struggle_choked', name);
     // posture
-    const p = this.postureNow(a);
-    if ((name === 'stand_up' || name === 'get_up') && FROM[p]) c = this.pick(p === 'down' && /front/.test(this.lastLowC || '') ? 'get_up_front' : FROM[p], name);
+    const was = this.postureNow(a);
+    if ((name === 'stand_up' || name === 'get_up') && FROM[was]) c = this.pick(was === 'down' && /front/.test(this.lastLowC || '') ? 'get_up_front' : FROM[was], name);
     if (c.m.alt) {
       let alt = null;
+      // a body moved off its seat or bed no longer belongs in it
+      const p = isLow(was) && !isLow(postureOf(this.base)) && Math.hypot(this.rp[0] - this.lastLowAt[0], this.rp[2] - this.lastLowAt[1]) > T.postureMemoryM ? postureOf(this.base) : was;
       if (c.m.alt.over) { const o = this.findPartner(a, 2.2, true); if (o) { alt = c.m.alt.over; this.partner = o; } }
       else if (p === 'fight') alt = c.m.alt.fight;
       else if (p !== 'stand' && !(p === 'floor' && !c.m.alt.floor && /spasm|struggle|electro/.test(name))) alt = altFor(c.m.alt, p);
@@ -196,6 +202,22 @@ export const context = {
     if (name === 'phone_answer') this.phoneT = T.phoneHoldSec + 2;
     if (name === 'phone_hangup') this.phoneT = -1;
     return c;
+  },
+
+  // Which way the chest faces through an aerial cartwheel: +1 the actor's left, -1 the right.
+  // The player, who fires throughout, faces whoever is being shot at. Others turn away from a wall close by.
+  aerialSide(a) {
+    const g = this.ctx.g, w = this.ctx.world || g?.world; if (!a.pos) return 1;
+    const yaw = a.yaw || 0, lx = Math.cos(yaw), lz = -Math.sin(yaw);
+    const o = g?.combat?.nearest?.(a, 30), s = o?.pos ? (o.pos[0] - a.pos[0]) * lx + (o.pos[2] - a.pos[2]) * lz : 0;
+    const foe = Math.abs(s) > 0.5 ? Math.sign(s) : 0;
+    if (foe && a === g.player) return foe;
+    if (w?.raycast) {
+      const room = s => { let r = 0; for (const f of [0.5, 2.5]) { const o = [a.pos[0] + Math.sin(yaw) * f, a.pos[1] + 1.2, a.pos[2] + Math.cos(yaw) * f]; r += w.raycast(o, [lx * s, 0, lz * s], 3, 'walk')?.t ?? 3; } return r / 2; };
+      const l = room(1), r = room(-1);
+      if (Math.min(l, r) < T.aerialWallM && Math.abs(l - r) > 0.5) return l > r ? 1 : -1;
+    }
+    return foe || 1;
   },
 
   // The airborne shooting pose that matches the direction of travel.
@@ -265,7 +287,7 @@ export const context = {
     if (side < 0 || !T.autoPhone || a.data?.phone === false) { this.phoneT = 0; return -1; }
     if (a.data?.phone === true) return side;
     const L = this.ctx.g?.line;
-    if (this.phoneT < 0) { if (!L) this.phoneT = 0; return -1; }
+    if (this.phoneT < 0) { if (!L && a.act?.clip !== 'phone_hangup') this.phoneT = 0; return -1; }
     if (a.held[side ? 'handR' : 'handL'] === 'handset') return side;
     const remote = L && !L.actorRef && (L.radio || L.vo) && (a === this.ctx.g.player || this.phoneT > 0);
     if (L && (a.speaking || remote || (this.phoneT > 0 && L.radio))) this.phoneT = Math.max(this.phoneT, T.phoneHoldSec);
