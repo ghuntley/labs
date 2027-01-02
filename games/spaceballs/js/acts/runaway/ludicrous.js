@@ -46,7 +46,7 @@ const go = scene('go', 'Ludicrous speed! Punch it!', 28, [1700, 1752], 'bridge',
   await g.stage('bridge', { cut: true });
   const B = bridge(g, { visor: 1 });
   B.sandurz.place('seat'); B.sandurz.pose('sit'); B.sandurz.solid = false;
-  const h = B.helmet; h.place(g.at('console', 0, -0.6)); h.pose('strain');
+  const h = B.helmet; h.place(g.at('console', 0, -0.6)); h.pose('ludicrous');
   const own = setFx(g, 'warp', 1); let w = own ? { stop: () => { setFx(g, 'warp', 0); setFx(g, 'plaid', 0); } } : g.emitter('warp', [0, 2, 0]); g.post({ warp: 1 }, 0.5); const tr = g.tremor(0.35);
   const sp2 = g.props.get('speedo'), S = g.screen({ kind: 'speed', level: 0 });
   g.possess(h, { control: 'none' });
@@ -56,7 +56,7 @@ const go = scene('go', 'Ludicrous speed! Punch it!', 28, [1700, 1752], 'bridge',
   await g.play('balance', { text: 'Hang on! You really should have worn a seat belt.', style: 'grip', dur: 10, tip: 1.3, label: 'Grip', goalLabel: 'Ludicrous speed',
     onLean: (g, s, v) => {
       const lv = Math.min(3, 1 + Math.floor(s.t / 2.5)); if (lv !== S.level) { S.level = lv; sp2?.set('level', lv); g.sfx('beep', { rate: 1 + lv * 0.3 }); if (lv === 3) { if (own) setFx(g, 'plaid', 1); else { w.stop(); w = g.emitter('plaid', [0, 2, 0]); } } }
-      h.roll = -v * 0.3; h.pitch = -0.25 - Math.abs(v) * 0.2; const q = h.rel(0, 0, -Math.abs(v) * 0.8); h.x = home.x + (q.x - h.x); h.z = home.z + (q.z - h.z);
+      h.roll = -v * 0.3; h.pitch = -0.1 - Math.abs(v) * 0.15; const q = h.rel(0, 0, -Math.abs(v) * 0.8); h.x = home.x + (q.x - h.x); h.z = home.z + (q.z - h.z);
     } });
   tr(); w.stop(); g.screen(null); g.post({ warp: 0 }, 0);
   // Meanwhile, in Eagle 5.
@@ -72,7 +72,7 @@ const go = scene('go', 'Ludicrous speed! Punch it!', 28, [1700, 1752], 'bridge',
 const brake = scene('brake', 'Everybody take five', 30, [1752, 1814], 'bridge', async g => {
   g.music('action');
   const { crew, helmet, sandurz } = bridge(g, { visor: 1, helmet: g.at('console', 0, -0.6) });
-  sandurz.place('seat'); sandurz.pose('sit'); sandurz.solid = false; helmet.pose('strain');
+  sandurz.place('seat'); sandurz.pose('sit'); sandurz.solid = false; helmet.pose('ludicrous');
   g.props.get('speedo')?.set('level', 4);
   const w = setFx(g, 'plaid', 1) ? { stop: () => { setFx(g, 'plaid', 0); g.props.get('speedo')?.set('level', 0); } } : g.emitter('plaid', [0, 2, 0]), tr = g.tremor(0.35); g.post({ warp: 1 }, 0);
   await g.chat('brake', { upto: 3, turn: false });

@@ -97,11 +97,13 @@ export const MOODS = ['calm', 'dry', 'wry', 'jokey', 'warm', 'tender', 'joy', 'e
 export const LOOPS = ['idle', 'sit', 'drive', 'lie', 'sleep', 'faint', 'kneel', 'crouch', 'cower', 'guard', 'aim', 'cover', 'salute', 'attention', 'crossed', 'hips',
   'carry', 'carryHeavy', 'carryPerson', 'carried', 'push', 'pull', 'dance', 'jig', 'cheer', 'clap', 'panic', 'strain', 'float', 'dangle', 'climb', 'sneak', 'work',
   'type', 'think', 'fret', 'mourn', 'seethe', 'look', 'shiver', 'exhausted', 'tied', 'handsUp', 'beg', 'laughLoop', 'cry', 'ride', 'binoculars', 'phone', 'comb',
-  'hold', 'castHold', 'shield', 'wounded', 'limp', 'stagger', 'crawl', 'hug', 'kiss', 'play', 'drums', 'organ', 'read', 'eat', 'choke', 'hop', 'flail', 'brace', 'tumble', 'swagger'];
+  'hold', 'castHold', 'shield', 'wounded', 'limp', 'stagger', 'crawl', 'hug', 'kiss', 'play', 'drums', 'organ', 'read', 'eat', 'choke', 'hop', 'flail', 'brace', 'tumble', 'swagger',
+  'behind', 'pockets', 'clasp', 'lounge', 'march', 'sulk', 'ludicrous', 'sitGround', 'dogBeg'];
 export const ACTS = ['nod', 'shake', 'shrug', 'wave', 'point', 'facepalm', 'doubletake', 'gasp', 'recoil', 'bow', 'saluteOnce', 'laugh', 'slap', 'punch', 'kick', 'shove',
   'hit', 'knock', 'fall', 'getup', 'jump', 'roll', 'dive', 'dodge', 'throw', 'catch', 'grab', 'reach', 'press', 'pullLever', 'pickup', 'give', 'drink', 'spit', 'yawn',
   'visor', 'groin', 'stomp', 'tantrum', 'spin', 'trip', 'bonk', 'highfive', 'handshake', 'cast', 'slash', 'slash2', 'slash3', 'thrust', 'parry', 'shoot', 'cheerOnce',
-  'flex', 'curtsy', 'sniff', 'howl', 'scratch', 'pinch', 'spray', 'land', 'wake', 'smooch', 'toss', 'wipe', 'taunt', 'twirl', 'bump', 'startle'];
+  'flex', 'curtsy', 'sniff', 'howl', 'scratch', 'pinch', 'spray', 'land', 'wake', 'smooch', 'toss', 'wipe', 'taunt', 'twirl', 'bump', 'startle',
+  'beckon', 'present', 'dismiss', 'fistpump', 'shush', 'lick', 'dizzy', 'holdNose'];
 
 // Things held in a hand.
 export const HELD = ['blaster', 'rifle', 'saber', 'saberGold', 'mug', 'phone', 'mic', 'binoculars', 'bullhorn', 'remote', 'clipboard', 'book', 'photo', 'suitcase',
