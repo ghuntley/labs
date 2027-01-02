@@ -14,7 +14,7 @@ import direct as D, record as Rec
 from say import parts, seconds
 
 GAME = os.path.normpath(os.path.join(D.HERE, '../../../games/trainspotting'))
-OUT = f'{GAME}/assets/voice'
+OUT = os.environ.get('VOICE_OUT', f'{GAME}/assets/voice')
 SR, HOP = 24000, 240
 BUDGET = 25e6
 
@@ -84,6 +84,7 @@ def tempo(k, j):
     """Drawn-out takes are hurried a little; this model tends to dawdle."""
     if j.get('sing') or j['mood'] in ('dazed', 'drunk', 'grief', 'solemn', 'whisper') or j['voice'] == 'tommyill' or k['speech'] < 2: return 1.0
     r = (k['speech'] - k['idle'] - min(j.get('extra', 0), k.get('lead', 0))) / j['exp']
+    if j.get('rush'): return round(min(1.2, max(1.06, r)), 3)
     return round(min(1.12, 1 + max(0, r - 1.15) * 0.6), 3)
 
 
@@ -94,7 +95,7 @@ def master(l, J, K):
     for j in J:
         k = K[j['id']]; w, sr = sf.read(io.BytesIO(Rec.audio(k)), dtype='float32'); assert sr == SR
         w = trim(filt(w, 'high', 70), bool(j.get('extra') or j.get('soft')))
-        if kind != 'sing': w = squeeze(w, 1.3 if m.pace > 1.05 else 0.9)
+        if kind != 'sing': w = squeeze(w, 0.3 if j.get('rush') else 1.3 if m.pace > 1.05 else 0.9)
         s = tempo(k, j)
         if s > 1.01: w = np.frombuffer(ff(w, f'atempo={s}', ['-f', 'f32le']), np.float32).copy()
         seq += [fade(level(w, -20)), gap]
