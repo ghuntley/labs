@@ -16,6 +16,16 @@ bool gCover(float a){ return gCover(a, 0.5); }
 #endif
 `;
 
+// Gathers a lamp's light into a pool.
+export const POOL_PARS = `
+uniform vec4 uShape; // how soon spill dies at the edge of a lamp's reach
+float gqPool(int i, float d){
+  if (uShape.x <= 0.0 || gL(i, 3).x > 0.5) return 1.0;
+  float s = clamp(d / gL(i, 0).w, 0.0, 1.0), w = 1.0 - s * s;
+  return mix(1.0, w * w, uShape.x);
+}
+`;
+
 // Extra facts about each light of the table, and the views of the shadow atlas.
 export const extPars = (C) => `
 vec4 gqX(int i){ return texelFetch(tLights, ivec2(i, ${C.ext}), 0); } // shadow view + 1 (negative: six faces), bake tag, untouched by the rig, shadow strength

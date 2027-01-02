@@ -57,6 +57,7 @@ function lightsBegin(C, o) {
         if (c.r + c.g + c.b <= 1e-5) continue;
         ${o.rshadow ? 'if (id == gShadowId) c *= gShadow;' : ''}
         ${o.ext ? `vec4 X = gqX(id);
+        c *= mix(gqPool(id, d), 1.0, X.z);
         ${o.rig ? 'if (gRigW > 0.0) c *= mix(gRigKeep(uRig[8].x), 1.0, X.z);' : ''}
         float vis = 1.0;
         ${o.bake ? 'if (X.y > 0.0) vis = bkVis(X.y);' : ''}
@@ -116,7 +117,7 @@ export class Materials {
     this.maxUnits = R.renderer.capabilities.maxTextures;
     this.reflect = T.reflect ? (this.level >= 3 ? 2 : 1) : 0;
     this.ext = !this.simple;
-    this.lp = L.lightPars(C) + (this.ext ? L2.extPars(C) + L2.RIG_PARS : '');
+    this.lp = L.lightPars(C) + (this.ext ? L2.extPars(C) + L2.POOL_PARS + L2.RIG_PARS : '');
     this.seam = null;
   }
   // Takes on the code through which light traced ahead of time reaches every surface.
