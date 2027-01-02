@@ -61,11 +61,12 @@ function smashFx(E, W, o) {
   }
   K.ring(up(g, 0.2), mix(dust, [1, 1, 1], 0.5), Z * 0.4, Z * 2.4, 0.45, { n: UP, cell: C.shock, a: 0.5, gain: 1.4, add: 0.7 });
   // a crunch on either flank
+  const B = Math.min(Z, K.room(g) * 0.22);
   for (let i = 0; i < 2; i++) {
     const p = add(up(g, Z * 0.4), side, (i ? 1 : -1) * Z * 1.1);
-    K.shape(C.burst2, p, [0, 0, 0], GOLD, Z * 0.4, 0.25, { lit: 0, gain: 1.6, add: 0.3, k: 0.8, fin: 0, fout: 0.6, rot: r() * 6, to: Z * 0.55, grow: 3, pop: 0.06, push: Z * 0.5 });
+    K.shape(C.burst2, p, [0, 0, 0], GOLD, B * 0.4, 0.25, { lit: 0, gain: 1.6, add: 0.3, k: 0.8, fin: 0, fout: 0.6, rot: r() * 6, to: B * 0.55, grow: 3, pop: 0.06, push: Z * 0.5 });
     K.sparks(p, [1, 0.85, 0.55], 8, 22, { dir: out(i, 0.8), spread: 0.7, size: Z * 0.025, life: 0.5, grav: 15, drag: 2, str: 0.06 });
-    for (let j = 0, n = K.n(2); j < n; j++) K.shape(C.star, p, mul(out(i, 1.2), r.range(12, 18)), GOLD, Z * 0.12, 0.8, { lit: 0.2, gain: 1.6, drag: 1.5, grav: 10, spin: r.sym(10), pop: 0.1, push: Z * 0.5 });
+    for (let j = 0, n = K.n(2); j < n; j++) K.shape(C.star, p, mul(out(i, 1.2), r.range(12, 18)), GOLD, B * 0.12, 0.8, { lit: 0.2, gain: 1.6, drag: 1.5, grav: 10, spin: r.sym(10), pop: 0.1, push: Z * 0.5 });
   }
   K.light(up(g, Z), [1, 0.8, 0.5], 80, 0.3, Z * 5);
   // bright scraps from stalls and parade floats

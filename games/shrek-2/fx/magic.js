@@ -67,7 +67,7 @@ export function beam(K, a, b, tn, w, t, k, o = {}) {
   // the main channel wanders slowly and crackles quickly
   const slow = K.jag(a, b, N, amp * 1.3, seed + 3.3, 0.1), fast = K.jag(a, b, N, amp * 0.55, step * 1.37 + seed, 0.45);
   const main = slow.map((p, i) => add(p, sub(fast[i], mix(a, b, i / N))));
-  B.strip(main, q => w * 9 * prof(q), 0.5 * k, { color: tn[0], gain: 1.8, style: BEAM, k: 0 });
+  if (!K.low) B.strip(main, q => w * 9 * prof(q), 0.5 * k, { color: tn[0], gain: 1.8, style: BEAM, k: 0 });
   B.strip(main, q => w * 4.5 * prof(q), 0.6 * k, { color: tn[0], gain: 2.4, style: BEAM, k: 0.2 });
   if (!K.low) B.strip(main, q => w * 3.4 * prof(q), 0.5 * k, { color: tn[1], gain: 2, style: WISP, k: 4, tile: 0.4 / (w * 6), seed: 0.3 });
   B.strip(main, q => w * 3 * prof(q), k, { color: tn[0], gain: 3.6, style: BOLT });

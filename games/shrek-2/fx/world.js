@@ -1,5 +1,5 @@
 // Fire, smoke, weather and the loose things of the world.
-import { C, UP, GOLD, WHITE, PARTY, UPRIGHT, SMOKE, FIRE, SOLID, TONGUE, DUST, BEAM, BOLT, T, TAU, clamp, lerp, smooth, outCubic, outQuad, env, add, sub, mul, mix, dist, norm, up, basis, color, pale, vivid, hue, palette } from './kit.js';
+import { C, UP, GOLD, WHITE, PARTY, UPRIGHT, SMOKE, FIRE, SOLID, TONGUE, DUST, BEAM, WISP, BOLT, T, TAU, clamp, lerp, smooth, outCubic, outQuad, env, add, sub, mul, mix, dist, norm, up, basis, color, pale, vivid, hue, palette } from './kit.js';
 
 const sp = s => (s > 1 ? s ** 0.7 : s ** 0.8);
 const tm = s => (s > 1 ? s ** 0.3 : Math.max(0.6, s ** 0.25));
@@ -171,10 +171,14 @@ export const WORLD_FX = {
       if (b && !b.shown) return false;
       const p = src(), d = e.to ? norm(sub(e.to, p)) : e.dir || aim(), k = env(u, 0.1, 0.25);
       const life = 0.55, v = reach / life * 1.5;
-      K.now(C.glow, add(p, d, 0.1 * s), F.hot, 0.6 * s, 0.8 * k, { gain: 2.5, push: 0.1 * s });
-      for (let i = 0, n = K.rate(st, 90 * k + 10, dt); i < n; i++) {
-        const vel = mul(r.cone(d, 0.16), v * r.range(0.8, 1.1));
-        ride(K.flame(add(p, vel, r() * dt), vel, F.hot, reach * r.range(0.13, 0.2), life * r.range(0.8, 1.2), { from: 0.12, to: F.cool, drag: 1.5, grav: -reach * 0.4, gain: 2.5, add: 0.55 }));
+      K.now(C.glow, add(p, d, 0.1 * s), F.hot, 0.5 * s, 0.8 * k, { gain: 2.5, push: 0.1 * s });
+      // an unbroken jet out of the mouth
+      const L = reach * 0.75 * outCubic(t / 0.3), jet = [0, 0.25, 0.5, 0.75, 1].map(q => add(p, d, L * q));
+      K.B.strip(jet, q => reach * (0.02 + 0.13 * q) * k, q => k * (1 - q * q) * 0.9, { color: F.hot, colorAt: q => mix(F.hot, F.cool, q), gain: 2.6, style: WISP, k: -6, tile: 2 / reach, add: 0.7 });
+      K.B.strip(jet, q => reach * (0.015 + 0.05 * q) * k, q => k * (1 - q), { color: pale(F.hot, 0.3), gain: 2.6, style: BEAM });
+      for (let i = 0, n = K.rate(st, 130 * k + 10, dt); i < n; i++) {
+        const vel = mul(r.cone(d, 0.14), v * r.range(0.8, 1.1));
+        ride(K.flame(add(p, vel, r() * dt), vel, F.hot, reach * r.range(0.09, 0.16), life * r.range(0.8, 1.2), { from: 0.15, to: F.cool, drag: 1.5, grav: -reach * 0.4, gain: 2.5, add: 0.55, a: 0.75 }));
       }
       for (let i = 0, n = K.rate(st, 30, dt, 's'); i < n; i++) ride(K.spark(p, mul(r.cone(d, 0.3), v), F.spark, 0.02 * Math.max(s, 0.5), 0.7, { grav: -1, drag: 1.5, to: F.cool }));
       if (K.rate(st, 12, dt, 'm')) ride(K.puff(add(p, d, reach * 0.8), mul(d, v * 0.2), F.smoke, reach * 0.22, 1.2, { a: 0.4, grav: -1.5 * s, fin: 0.3 }));
