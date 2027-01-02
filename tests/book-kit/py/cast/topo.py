@@ -112,6 +112,14 @@ def body():
     def make():
         b = model(); B = b.B; T, U = body_layout()
         lock = b.ishead.copy()
-        imp = [(B.J[B.jnames.index(f'{s}_hand_middle_1')], 0.07, 1.6) for s in ('left', 'right')]
-        return _make(B.V, T, U, BODY_LODS, lock, imp)
-    return cached('topo_body2', make)
+        from .skel import wsum, HAND
+        # hands are seen up close and the trunk rarely: give each its own share, with the border between them fixed
+        hand = (wsum(b.W, HAND['L'] + HAND['R'])[T] > 0.5).all(1)
+        src, uv, TT = split_uv(T, U); P = B.V[src]
+        border = np.zeros(b.n, bool); border[np.intersect1d(T[hand], T[~hand])] = True
+        lock = (lock | border)[src]; L = []
+        for n, share in zip(BODY_LODS, (0.45, 0.55, 0.45, 0.3)):
+            k = int(n * share)
+            L.append(np.concatenate([simplify(P, TT[hand], k, uv, [0.3, 0.3], lock), simplify(P, TT[~hand], n - k, uv, [0.3, 0.3], lock)]))
+        return Topo(src, uv, L)
+    return cached('topo_body3', make)

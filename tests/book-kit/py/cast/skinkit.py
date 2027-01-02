@@ -36,13 +36,17 @@ def info(): return json.load(open(f'{DIR}/kit.json')) if available() else {}
 def get(name, n=1024):
     """light, dark: linear albedo (dark scaled up by info()['darkGain']). height, age: signed relief. rough, conf: 0..1."""
     if not available(): return _fallback(name, n)
-    if name in ('height', 'age', 'pores'): return _resize(_r16(f'{DIR}/{name}.png'), n) * (2 if name == 'age' else 1)
+    if name in ('height', 'age', 'pores', 'limbs_h'): return _resize(_r16(f'{DIR}/{name}.png'), n) * (2 if name == 'age' else 1)
+    if name == 'limbs': return _resize(load_img(f'{DIR}/limbs.webp'), n) * 2
     if name in ('light', 'dark'): return _lin(_resize(load_img(f'{DIR}/{name}.webp'), n)).astype(np.float32)
     return _resize(load_img(f'{DIR}/{name}.png', 'L'), n)
 
 
 @functools.lru_cache(None)
 def image(name): return load_img(f'{DIR}/{name}.webp') if available() else None
+
+
+def has(name): return available() and any(os.path.exists(f'{DIR}/{name}.{x}') for x in ('png', 'webp'))
 
 
 def _fallback(name, n):
@@ -81,4 +85,15 @@ def build(out=DIR, n=2048):
     _w16(f'{out}/pores.png', _tileable(p) * 0.006)
     save_img(_srgb(v.tex('Iris_Color.1007', 1024) * 4), f'{out}/iris.webp', 95)
     save_img(_srgb(v.tex('Sclera_Color.1005', 1024)), f'{out}/sclera.webp', 95)
-    json.dump(dict(v=1, n=n, darkGain=6.0, source='CharMorph Vitruvian (CC0)'), open(f'{out}/kit.json', 'w'))
+    build_limbs(out)
+    json.dump(dict(v=2, n=n, darkGain=6.0, source='CharMorph Vitruvian (CC0)'), open(f'{out}/kit.json', 'w'))
+
+
+def build_limbs(out=DIR, n=2048):
+    """Colour (relative, stored halved) and relief of the limbs in the body layout."""
+    from . import vitbody
+    c, h, k = vitbody.transfer(n)
+    ref = np.median(c[k > 0.9], 0)
+    rel = np.clip(c / ref, 0.4, 1.6); rel = 1 + (rel - 1) * k[..., None]
+    save_img(rel / 2, f'{out}/limbs.webp', 94); _w16(f'{out}/limbs_h.png', _resize((h * k).astype(np.float32), n))
+    save_img(_resize(k.astype(np.float32), 1024), f'{out}/limbs_c.png')

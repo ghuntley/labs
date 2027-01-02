@@ -10,6 +10,7 @@ import { safeCover, STATES } from '../runtime/cast/figure.js';
 import { scatterTable, STATE_SLOTS, LUT_W, LUT_H } from '../runtime/cast/shade.js';
 import { resolveFace, wrinkles } from '../runtime/cast/face.js';
 import { relaxedPose } from '../runtime/cast/rig.js';
+import { faceRelief } from '../runtime/cast/relief.js';
 
 registerMaterial('gl', 'standard', p => new THREE.MeshStandardMaterial({ map: p.map || null }));
 const dir = new URL('../assets/cast/', import.meta.url);
@@ -148,4 +149,18 @@ test('a five-year-old has a child\'s proportions', async () => {
 test('skin scattering lets red pass the terminator', () => {
   const t = scatterTable(1.5), i = ((LUT_H - 4) * LUT_W + LUT_W / 2 - 2) * 4;
   assert.ok(t[i] > t[i + 1] && t[i + 1] >= t[i + 2]);
+  assert.ok(t[i] > 12, `red past the terminator: ${t[i]}`);
+});
+
+test('heads publish their calibration', async () => {
+  const m = (await decode('adult.bin')).meta.face;
+  assert.ok(m.calRev >= 3); assert.equal(m.strength.mouthSmileL, 1.33); assert.ok(m.calibrate && m.boost.mouthPucker > 1);
+});
+
+test('face relief records the depth of the head', async () => {
+  const f = await decode('adult.bin'), eye = f.meta.joints[BONE.eyeL];
+  const r = faceRelief(f.parts.filter(p => p.name === 'head' || p.name === 'eyes'), eye);
+  const at = (x, y) => r.data[2 * (Math.floor((y - r.box[1]) * r.box[2] * r.n) * r.n + Math.floor((x - r.box[0]) * r.box[2] * r.n))];
+  assert.ok(at(0, eye[1] - 0.035) > at(eye[0], eye[1]) + 0.01, 'the nose stands out from the eyes');
+  assert.equal(faceRelief([], eye), null);
 });

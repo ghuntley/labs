@@ -67,7 +67,7 @@ def attire_view(body):
 
 def build_one(job):
     r, o = job
-    from cast import assemble, export, look
+    from cast import assemble, export, look, base
     try:
         t0 = time.time()
         ctx = Ctx(id=r['id'], costume=r.get('costume', ''), tier='extra' if r['tier'] == 'talk' else r['tier'], castTier=r['tier'], out_dir=o['out'], shared_dir=os.path.join(o['out'], 'shared'),
@@ -91,6 +91,7 @@ def build_one(job):
                 if res.get('hide') is not None: body.hide(np.asarray(res['hide'], bool), margin=0)
                 if res.get('scalp') is not None: body.paint('scalp', np.asarray(res['scalp'], float), res.get('scalp_color'))
                 extra['sockets'] = res.get('sockets') or {}
+                if res.get('stubble') is not None: body.paint('stubble', np.asarray(res['stubble'], float), res.get('scalp_color'))
                 if res.get('cover'): body.cover = dict(res['cover'])
         elif H:
             if hasattr(H, 'dress'): H.dress(body, r['attire'], ctx)
@@ -98,6 +99,8 @@ def build_one(job):
         dressed = bool(extra.get('fitted')) or any(pt.slot not in ('hair', 'beard', 'brows', 'head', 'face') for pt in body.parts)
         if minor: r['minor'] = True; recipe.guard(r)
         lk = look.make(p, body, ctx); lk.update(extra); lk['base'] = not minor and not dressed
+        # attire dresses at runtime when it is installed, so the cover goes under that too
+        lk['worn'] = bool(H) and base.wears(r.get('attire'))
         rel = fname(r['id']) + '.bin'
         n, meta = export.write(p, body, lk, os.path.join(o['out'], rel), o.get('rig'))
         size = n + sum(os.path.getsize(os.path.join(o['out'], f)) for f in set(ctx['files']) if os.path.exists(os.path.join(o['out'], f)))

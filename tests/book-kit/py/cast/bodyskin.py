@@ -3,9 +3,12 @@ import functools
 import numpy as np, cv2
 from scipy import ndimage
 from .geo import *
-from . import topo, anatomy, texfields as tf
+from . import topo, anatomy, texfields as tf, skinkit
 from .model import model
 from .skel import *
+
+
+COLOR_GAIN = 1.5   # stored colour = 0.5 + (ratio - 1) * this
 
 
 def _g(d, r): return np.exp(-(d / r) ** 2)
@@ -31,7 +34,7 @@ def vertex_fields():
 
 @functools.lru_cache(None)
 def maps(n=1024):
-    """Returns (shade, red, nail), (normal x, normal y, palm)."""
+    """Returns (shade, red, nail), (normal x, normal y, palm), colour ratio / 2."""
     def make():
         b = model(); V = b.B.V; N = vnormals(V, b.skinT); T, U = topo.body_layout()
         left = V[T].mean(1)[:, 0] > 0
@@ -43,23 +46,36 @@ def maps(n=1024):
         W = lambda *names: m.get(wsum(b.W, list(names)), T)
         shade = np.ones(len(P)); red = np.zeros(len(P)); nail = np.zeros(len(P)); palm = np.zeros(len(P)); h = np.zeros(len(P))
         nz = tf.snoise(P, 18, 3); nz2 = tf.snoise(P, 70, 4)
-        shade *= 1 + 0.035 * nz + 0.02 * nz2; red += 0.12 + 0.08 * nz2
+        shade *= 1 + 0.03 * nz + 0.015 * nz2; red += 0.12 + 0.05 * nz2
+        real = skinkit.has('limbs')
+        if real:
+            px = m.cov; u = n / 1024
+            C0 = skinkit.get('limbs', n).astype(np.float32); H0 = skinkit.get('limbs_h', n).astype(np.float32) * 100
+            # keep the creases and blotches, drop the broad drift and the coarsest lumps
+            G = lambda a, s: cv2.GaussianBlur(a, (0, 0), s * u)
+            lo = G(C0, 16); C0 = (C0 - lo) + (lo - 1) * 0.25
+            H0 = np.clip(H0, -1.2, 1.2); H0 = G(H0, 0.7) - G(H0, 7) * 0.8
+            rel = C0[px].astype(float); rh = H0[px].astype(float)
+            rc = skinkit.get('limbs_c', n)[px].astype(float)
+        else: rel, rh, rc = np.ones((len(P), 3)), np.zeros(len(P)), np.zeros(len(P))
+        proc = 1 - 0.2 * rc   # drawn detail gives way a little to the transferred skin
+        edge_ = np.zeros(len(P))
 
         # ---- hand, in T-pose coordinates relative to the wrist: x along the fingers, y up, z toward the thumb
         s = 'L'; R = A['handL']; o = J['handL']
         L = lambda p: (p - o) @ R.T
-        hw = W(*HAND[s], 'faL'); hand = W(*HAND[s])
+        armw = W(*HAND[s], 'faL'); hand = W(*HAND[s])
         k = np.where(hand > 0.3)[0]
         # each finger in its own straightened frame
         for f in FINGERS:
             bs = [fb(f, i, s) for i in (1, 2, 3)]; pts = [J[q] for q in bs] + [tips[f + s]]
-            fw = W(*bs); kk = np.where(fw > 0.35)[0]
+            fw = W(*bs); kk = np.where(fw > 0.15)[0]
             if not len(kk): continue
             lens = np.cumsum([0] + [np.linalg.norm(pts[i + 1] - pts[i]) for i in range(3)])
             best = np.full(len(kk), 1e9); along = np.zeros(len(kk)); up = np.zeros(len(kk)); side = np.zeros(len(kk)); nup = np.zeros(len(kk))
             for i in range(3):
                 ax = norm(pts[i + 1] - pts[i])
-                dorsal = A[bs[i]].T @ (np.array([0, 1, 0.]) if f != 'thumb' else norm([0.25, 0.55, 0.8]))
+                dorsal = A[bs[i]].T @ (np.array([0, 1, 0.]) if f != 'thumb' else norm([-0.48, 0.35, 0.8]))
                 dorsal = norm(dorsal - ax * (dorsal @ ax)); lat = np.cross(ax, dorsal)
                 d = P[kk] - pts[i]; t = d @ ax; L_ = lens[i + 1] - lens[i]
                 tc = np.clip(t, -0.02 if i == 0 else 0, L_ + (0.02 if i == 2 else 0))
@@ -67,26 +83,36 @@ def maps(n=1024):
                 best[c] = dist[c]; along[c] = lens[i] + t[c]; up[c] = (d @ dorsal)[c]; side[c] = (d @ lat)[c]; nup[c] = (Q[kk] @ dorsal)[c]
             top, bot = ss(0.1, 0.6, nup), ss(-0.1, -0.6, nup)
             rad = np.percentile(np.abs(side), 90)
-            w = ss(0.35, 0.7, fw[kk])
-            # nail
-            L3 = np.percentile(along, 99.5) - lens[2]; t3 = (along - lens[2]) / L3
-            e = np.sqrt((np.maximum(np.abs(t3 - 0.62) - 0.10, 0) / 0.2) ** 2 + (side / (rad * 0.68)) ** 2)
-            nl = ss(1.05, 0.9, e) * ss(0.2, 0.5, nup) * (along > lens[2])
+            w = ss(0.15, 0.7, fw[kk]); jit = nz2[kk]
+            # nail: a rounded plate on the back of the last segment
+            L3 = np.percentile(along, 99.7) - lens[2]; t3 = (along - lens[2]) / L3
+            tip = t3 > 0.2; side3 = side - np.median(side[tip]); r3 = np.percentile(np.abs(side3[tip & (t3 < 0.7)]), 92)
+            hw = r3 * (0.74 if f != 'thumb' else 0.8); a0, a1 = 0.40 * L3, 0.95 * L3
+            qa = (along - lens[2] - (a0 + a1) / 2); hl = (a1 - a0) / 2; rr = hw * 0.85
+            qx, qy = np.abs(side3) - (hw - rr), np.abs(qa) - (hl - rr)
+            sd = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - rr   # metres, < 0 inside
+            face_ = ss(0.05, 0.4, nup) * ss(-0.001, 0.001, up)
+            nl = ss(0.0004, -0.0004, sd) * face_
             nail[kk] = np.maximum(nail[kk], nl)
-            h[kk] += (nl * 0.5 - _g(e - 1.08, 0.12) * ss(0.2, 0.5, nup) * (along > lens[2]) * 0.8) * w
-            red[kk] += 0.35 * _g(e - 1.15, 0.25) * (along > lens[2]) * top
+            edge_[kk] = np.maximum(edge_[kk], nl * ss(a1 - 0.0026, a1 - 0.0014, along - lens[2] + side3 ** 2 * 40))
+            fold = _g(sd - 0.0005, 0.0006) * face_ * (qa < hl * 0.6)
+            h[kk] += (nl * 0.8 - fold * 1.4) * w; shade[kk] *= 1 - 0.22 * fold * w
+            red[kk] += 0.4 * _g(sd - 0.0015, 0.0015) * face_
+            rc[kk] *= 1 - ss(0.0, 0.4, t3) * (1 - 0.5 * bot)   # the source's own nails sit elsewhere
             palm[kk] = np.maximum(palm[kk], bot * w)
-            red[kk] += 0.4 * ss(0.3, 1.0, t3) * w
+            red[kk] += 0.45 * ss(0.2, 1.0, t3) * w
             for j in (0, 1, 2):
                 if f == 'thumb' and j == 0: continue
                 dj = along - lens[j]
-                kn = _g(dj, 0.008 if j == 0 else 0.006) * top
-                red[kk] += (0.55 if j < 2 else 0.4) * kn * w; shade[kk] *= 1 - 0.06 * kn * w
-                # wrinkles over the knuckle, a crease beneath
-                wr = np.sin((dj + side ** 2 * 25) / 0.0013 * 1.6) * _g(dj, 0.004) * _g(side, rad * 0.8) * top * (0.3 if j == 0 else 1.0)
-                h[kk] += (wr * 0.3 + kn * 0.6) * w
-                cr = (_g(dj - (0.012 if j == 0 else 0.0), 0.0009) + 0.6 * _g(dj - (0.012 if j == 0 else 0.0) - 0.003, 0.0008) * (j == 1)) * bot
-                h[kk] -= cr * 1.2 * w; shade[kk] *= 1 - 0.18 * cr * w
+                kn = _g(dj, 0.006) * top * (j > 0)
+                red[kk] += (0.8 if j < 2 else 0.6) * kn * w; shade[kk] *= 1 - 0.12 * kn * w
+                # fine curved wrinkles over the knuckle, creases beneath
+                q = dj + side ** 2 * 40 * np.sign(dj + 1e-6) * 0.6 + jit * 0.0004
+                wr = (np.maximum(np.sin(q / 0.0016 * np.pi), 0) ** 3) * _g(dj, 0.0045) * _g(side, rad * 0.75) * top * (0.25, 1.0, 0.6)[j]
+                h[kk] += (-wr * 1.1 * (0.4 + 0.6 * proc[kk]) + kn * 1.2) * w; shade[kk] *= 1 - 0.14 * wr * w
+                oc = ((0.014, 0.001, 0.0) if f != 'thumb' else (0, 0.002, 0.0))[j]
+                cr = (_g(dj - oc - side ** 2 * 15, 0.0007) + 0.6 * _g(dj - oc - 0.0025 - side ** 2 * 10, 0.0006) * (j < 2)) * bot * ss(rad, rad * 0.5, np.abs(side))
+                h[kk] -= cr * 1.4 * w; shade[kk] *= 1 - 0.22 * cr * w
         # palm and back of the hand
         pw = W('handL', 'thumbL'); kk = np.where(pw > 0.3)[0]
         X = L(P[kk]); XN = Q[kk] @ R.T; w = ss(0.3, 0.7, pw[kk])
@@ -106,18 +132,21 @@ def maps(n=1024):
         headl = line([(ln * 0.74, zi + 0.01), (ln * 0.66, zi * 0.3), (ln * 0.58, zp * 0.5), (ln * 0.52, zp)])
         life = line([(ln * 0.74, zi + 0.01), (ln * 0.6, zi * 0.35), (ln * 0.4, zi * 0.15), (ln * 0.15, zi * 0.3)])
         cr = np.maximum.reduce([heart, headl, life]) * bot * w
-        h[kk] -= cr * 1.3; shade[kk] *= 1 - 0.16 * cr
+        h[kk] -= cr * 1.5; shade[kk] *= 1 - 0.2 * cr
         red[kk] += 0.25 * bot * w * _g(np.linalg.norm(q - [ln * 0.85, 0], axis=1), 0.03)
         # tendons and a vein on the back
         for f in FINGERS[1:]:
-            d, t = _seg(q, [ln * 0.15, kn[f][2] * 0.4], kn[f][[0, 2]]); h[kk] += _g(d, 0.004) * 0.9 * top * w * ss(0.1, 0.5, t)
-            red[kk] += 0.5 * _g(np.linalg.norm(q - kn[f][[0, 2]], axis=1), 0.011) * top
-        vein = line([(0.0, -0.005), (ln * 0.3, 0.004), (ln * 0.5, -0.004), (ln * 0.75, 0.012)], 0.0022) + line([(ln * 0.3, 0.004), (ln * 0.55, 0.016), (ln * 0.8, 0.02)], 0.0018)
-        h[kk] += np.clip(vein, 0, 1) * 0.7 * top * w; red[kk] -= 0.15 * np.clip(vein, 0, 1) * top * w
+            d, t = _seg(q, [ln * 0.15, kn[f][2] * 0.4], kn[f][[0, 2]]); tn = _g(d, 0.0045) * top * w * ss(0.1, 0.5, t) * ss(1.0, 0.85, t)
+            h[kk] += tn * 2.4
+            g_ = _g(np.linalg.norm(q - kn[f][[0, 2]], axis=1), 0.010) * top
+            red[kk] += 0.75 * g_; h[kk] += 2.2 * g_; shade[kk] *= 1 - 0.08 * g_
+        vein = line([(0.0, -0.005), (ln * 0.3, 0.004), (ln * 0.5, -0.004), (ln * 0.75, 0.012)], 0.003) + line([(ln * 0.3, 0.004), (ln * 0.55, 0.016), (ln * 0.8, 0.02)], 0.0025)
+        vein = np.clip(vein, 0, 1) * top * w; vn = np.zeros(len(P)); vn[kk] = vein
+        h[kk] += vein * 0.6 * proc[kk]; red[kk] -= 0.12 * vein
         # wrist creases
-        kk = np.where((hw > 0.5) & (np.linalg.norm(P - o, axis=1) < 0.04))[0]; X = L(P[kk]); XN = Q[kk] @ R.T
+        kk = np.where((armw > 0.5) & (np.linalg.norm(P - o, axis=1) < 0.04))[0]; X = L(P[kk]); XN = Q[kk] @ R.T
         cr = (_g(X[:, 0] - 0.004, 0.0012) + 0.7 * _g(X[:, 0] + 0.006, 0.0012)) * ss(-0.2, -0.7, XN[:, 1])
-        h[kk] -= cr; shade[kk] *= 1 - 0.1 * cr
+        cr = cr * ss(0.03, 0.015, np.abs(X[:, 2])); h[kk] -= cr * 0.6; shade[kk] *= 1 - 0.06 * cr
 
         # ---- elbows, knees, feet
         ids = anatomy.landmark_ids()
@@ -131,18 +160,54 @@ def maps(n=1024):
             a, c = V[ids['suprasternal'][0]] * 1, V[ids['acromionL'][0]] * [sg, 1, 1]
             d, t = _seg(P[:, :2], a[:2] + [0.02 * sg, 0], c[:2]); fr = ss(0.0, 0.05, P[:, 2])
             h += _g(d, 0.008) * 2.0 * fr * ss(1.0, 0.7, t)
-        h += nz2 * 0.12
+        # the source is coarse on the back of the hand and the heel of the palm; its creases at the joints are the useful part
+        jd = np.min([np.linalg.norm(P - J[fb(f, i, s)], axis=1) for f in FINGERS for i in (2, 3)], 0)
+        h += nz2 * 0.08 * proc + np.tanh(rh / 0.6) * 0.5 * rc * (0.15 + 0.6 * _g(jd, 0.008))
+        rel = 1 + (np.clip(rel, 0.75, 1.2) - 1) * rc[:, None] * 0.8
+        # veins read faintly blue-green
+        rel = rel * (1 + vn[:, None] * np.array([-0.06, -0.01, 0.02]))
+        # the free edge of each nail is pale
+        rel = lerp(rel, np.array([1.15, 1.3, 1.35]), edge_[:, None] * 0.4)
 
         # fade to neutral at the neck seam
         seam = np.unique(b.skinT[b.ishead[b.skinT].any(1) & ~b.ishead[b.skinT].all(1)])
         from scipy.spatial import cKDTree
         fade = ss(0.0, 0.05, cKDTree(V[seam]).query(P)[0])
-        shade = 1 + (shade - 1) * fade; red = red * fade; h = h * fade
+        shade = 1 + (shade - 1) * fade; red = red * fade; h = h * fade; rel = 1 + (rel - 1) * fade[:, None]
         I = lambda a: m.img(a)
         edge = ndimage.gaussian_filter(ndimage.binary_erosion(m.cov, iterations=2).astype(float), 1.5)
-        H_ = ndimage.gaussian_filter(I(h), 0.7 * n / 1024) * edge
-        nr = height_to_normal(H_, 1.3 * n / 1024)
+        H_ = ndimage.gaussian_filter(I(h), 0.6 * n / 1024) * edge
+        nr = height_to_normal(H_, 2.6 * n / 1024)
         A_ = np.dstack([I(shade) / 1.25, np.clip(I(red), 0, 1), I(nail)])
         B_ = np.dstack([nr[..., 0], nr[..., 1], I(np.clip(palm, 0, 1))])
-        return A_.astype(np.float32), B_.astype(np.float32)
-    return cached(f'bodymaps2_{n}', make)
+        C_ = np.clip(0.5 + (I(rel) - 1) * COLOR_GAIN, 0, 1)
+        return A_.astype(np.float32), B_.astype(np.float32), C_.astype(np.float32)
+    return cached(f'bodymaps9_{n}_{int(skinkit.has("limbs"))}', make)
+
+
+@functools.lru_cache(None)
+def hand_relief():
+    """Displacement in metres along the normal that gives the smooth template fingers their knuckles and slimmer shafts."""
+    def make():
+        b = model(); V = b.B.V; N = vnormals(V, b.skinT); J, tips = b.joints(b.B.J); A = tpose_rotations(J, tips)
+        d = np.zeros(b.n)
+        for s, g in (('L', 1), ('R', -1)):
+            hand = wsum(b.W, HAND[s])
+            for f in FINGERS:
+                bs = [fb(f, i, s) for i in (1, 2, 3)]; pts = [J[q] for q in bs] + [tips[f + s]]
+                fw = wsum(b.W, bs)
+                up0 = np.array([0, 1, 0.]) if f != 'thumb' else norm([-0.48 * g, 0.35, 0.8])
+                for i in range(3):
+                    ax = norm(pts[i + 1] - pts[i]); L_ = np.linalg.norm(pts[i + 1] - pts[i])
+                    up = A[bs[i]].T @ up0; up = norm(up - ax * (up @ ax)); lat = np.cross(ax, up)
+                    r = V - pts[i]; t = r @ ax; near = (np.linalg.norm(r - np.clip(t, 0, L_)[:, None] * ax, axis=1) < 0.02)
+                    own = (np.clip(fw * 1.5, 0, 1) if i else np.clip(hand, 0, 1)) * near
+                    top, side, bot = ss(0.0, 0.7, N @ up), np.abs(N @ lat), ss(0.0, 0.7, -(N @ up))
+                    if f == 'thumb' and i == 0: continue
+                    if i == 0: d += 0.0016 * _g(t + 0.002, 0.008) * _g(r @ lat, 0.007) * top * own
+                    else: d += (0.0009 if i == 1 else 0.0006) * _g(t, 0.005) * (top + 0.8 * side) * own
+                    mid = _g(t - L_ * (0.6 if i == 0 else 0.5), L_ * 0.25) * np.clip(fw * 1.5, 0, 1) * near
+                    if i < 2: d -= 0.0006 * mid * (side + 0.5 * top); d += 0.0005 * mid * bot
+                    else: d -= 0.0005 * _g(t - L_ * 0.68, L_ * 0.22) * ss(0.5, 0.9, N @ up) * own   # flat nail bed
+        return smooth(d, b.A, 1) * b.skin
+    return cached('handrelief1', make)

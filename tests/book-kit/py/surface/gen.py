@@ -14,7 +14,12 @@ def gen(name, uses=('acg:Metal032',)):
     return deco
 
 
+def load_all():
+    from . import soft  # noqa: registers more generators
+
+
 def make(name, n):
+    load_all()
     return G[name](n)
 
 
@@ -193,3 +198,6 @@ def hull(n, seed=5, base='#8d9092', wear=0.3, grime=0.4):
             x += w
         y += rh
     return S.finish(wear=wear, grime=grime, streak=0.2, micro=0.8, grain=scan_grain(n, Z, tile=2.0))
+
+
+load_all()

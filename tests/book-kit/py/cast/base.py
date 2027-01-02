@@ -354,13 +354,23 @@ LOWER = ('trouser', 'jean', 'pant', 'short', 'skirt', 'legging', 'kilt', 'chino'
 SKIP = ('shoe', 'boot', 'sneaker', 'sandal', 'belt', 'glove', 'hat', 'cap', 'glass', 'sock', 'bag', 'satchel', 'pack', 'scarf', 'tie', 'bandana', 'sash', 'bracer', 'watch', 'mask')
 
 
+def wears(spec):
+    """Whether an attire recipe puts clothing on the body."""
+    if isinstance(spec, list): spec = {'items': spec}
+    if isinstance(spec, str): return bool(spec)
+    if not isinstance(spec, dict): return False
+    ids = [str(i.get('id', '') if isinstance(i, dict) else i) for i in spec.get('items') or []]
+    return bool(spec.get('outfit')) or any(not any(s in i for s in SKIP) for i in ids)
+
+
 def spec_colors(spec):
     """Colours named in an attire recipe, for when the garments themselves carry none."""
     out = {}
+    if isinstance(spec, list): spec = {'items': spec}
     if not isinstance(spec, dict): return out
     for it in spec.get('items') or []:
         if not isinstance(it, dict): continue
-        i = str(it.get('id', '')); c = it.get('hex') or it.get('color')
+        i = str(it.get('id', '')); c = it.get('hex') or it.get('color') or (it.get('colors') or {}).get('main')
         if c is None or any(s in i for s in SKIP): continue
         k = 'bottom' if any(s in i for s in LOWER) else 'top'
         out.setdefault(k, c)

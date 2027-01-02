@@ -107,6 +107,9 @@ def assemble(r, hd=None, morph_names=None):
         hd = head.make_head(r['sexK'], r['ancestry'], r['seed'], r['age'], r['face'], fat=r['build'].get('weight', 0.0))
     p = Person(); p.r = r; p.hd = hd
     V = shape.to_t(bd)
+    from .bodyskin import hand_relief
+    kid, old = head.age_k(r['age'])
+    V = V + vnormals(V, b.skinT) * (hand_relief() * (1 - 0.7 * min(kid, 1)) * (0.8 + 0.3 * r['sexK'] + 0.4 * min(old, 1)) * r['height'] / 1.75)[:, None]
     off, s = head_frame(V, r, hd['V'])
     w = neck_blend()[:, None]
     ek = hd.get('eye', 1.0); mag = lambda P: head.enlarge_eyes(P, hd['J'], ek)
@@ -136,6 +139,7 @@ def assemble(r, hd=None, morph_names=None):
     tips = {f + sd: J[fb(f, 3, sd)] + bd['A'][fb(f, 3, sd)] @ (bd['tips'][f + sd] - bd['J'][fb(f, 3, sd)]) * k for f in FINGERS for sd in 'LR'}
     p.desc = anatomy.describe(V, J, tips, anatomy.HC * s + off)
     p.lids = [lids.opening(hd['V'], hd['J'][2], 1), lids.opening(hd['V'], hd['J'][3], -1)]
+    p.lidc = np.mean([lids.contour(hd['V'], hd['J'][j], sg, 8) for j, sg in ((2, 1), (3, -1))], 0)
     return p
 
 

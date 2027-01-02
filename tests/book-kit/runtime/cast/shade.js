@@ -8,18 +8,23 @@ import { T } from './tuning.js';
 export const LUT_W = 64, LUT_H = 32;
 export function scatterTable(strength = 1) {
   // six-gaussian fit of measured skin diffusion (d'Eon and Luebke), variances in mm^2
-  const G = [[0.0064, 0.233, 0.455, 0.649], [0.0484, 0.1, 0.336, 0.344], [0.187, 0.118, 0.198, 0], [0.567, 0.113, 0.007, 0.007], [1.99, 0.358, 0.004, 0.004], [7.41, 0.078, 0, 0]];
-  const prof = (r, c) => { let s = 0; for (const g of G) { const v = g[0] * strength * strength; s += g[c + 1] * Math.exp(-r * r / (2 * v)) / (2 * Math.PI * v); } return s; };
+  // widened, with a share of the broad lobes lent to green and blue, as real-time skin usually needs to read at all
+  const G = [[0.0064, 0.233, 0.455, 0.649], [0.0484, 0.1, 0.336, 0.344], [0.187, 0.118, 0.198, 0], [0.567, 0.113, 0.007, 0.007], [1.99, 0.358, 0.004, 0.004], [7.41, 0.078, 0, 0]]
+    .map(([v, r, g, b]) => [v * 4, r, g * 0.65 + r * 0.35, b * 0.8 + r * 0.2]);
+  // the profile integrated across the ring, so each gaussian keeps its share
+  const prof = (r, c) => { let s = 0; for (const g of G) { const v = g[0] * strength * strength; s += g[c + 1] * Math.exp(-r * r / (2 * v)) / Math.sqrt(2 * Math.PI * v); } return s; };
   const out = new Uint8Array(LUT_W * LUT_H * 4), N = 48;
   for (let j = 0; j < LUT_H; j++) {
-    const curv = (j + 0.5) / LUT_H, R = 1 / (0.02 + curv * 0.3);   // radius in mm
+    const curv = (j + 0.5) / LUT_H, R = 1 / (0.03 + curv * 0.15);   // radius in mm, 33 down to 5.5
     const w = [];
     for (let i = -N; i <= N; i++) { const a = i / N * Math.PI, d = 2 * R * Math.sin(Math.abs(a) / 2); w.push([a, prof(d, 0), prof(d, 1), prof(d, 2)]); }
+    // keep most of the level where light falls straight on, or lit skin turns green
+    const peak = [0, 1, 2].map(c => { let s = 0, t = 0; for (const e of w) { s += Math.max(0, Math.cos(e[0])) * e[c + 1]; t += e[c + 1]; } return 1 + (s / t - 1) * 0.8; });
     for (let i = 0; i < LUT_W; i++) {
       const th = Math.acos(clamp((i + 0.5) / LUT_W * 2 - 1, -1, 1));
       for (let c = 0; c < 3; c++) {
         let s = 0, t = 0; for (const e of w) { s += Math.max(0, Math.cos(th + e[0])) * e[c + 1]; t += e[c + 1]; }
-        out[(j * LUT_W + i) * 4 + c] = Math.round(clamp(s / t) * 255);
+        out[(j * LUT_W + i) * 4 + c] = Math.round(clamp(s / t / peak[c]) * 255);
       }
       out[(j * LUT_W + i) * 4 + 3] = 255;
     }
@@ -27,7 +32,7 @@ export function scatterTable(strength = 1) {
   return out;
 }
 
-export const STATE_SLOTS = { wet: [0, 0], sweat: [0, 1], dirt: [0, 2], frost: [0, 3], pallor: [1, 0], flush: [1, 1], hologram: [1, 2], dissolve: [1, 3], flash: [2, 0], fade: [2, 1], glow: [3, 0], shimmer: [3, 1], tint: [3, 2], eyeTint: [3, 3], eyeGlow: [4, 0], pupil: [4, 1], bruise: [4, 2] };
+export const STATE_SLOTS = { wet: [0, 0], sweat: [0, 1], dirt: [0, 2], frost: [0, 3], pallor: [1, 0], flush: [1, 1], hologram: [1, 2], dissolve: [1, 3], flash: [2, 0], fade: [2, 1], glow: [3, 0], shimmer: [3, 1], tint: [3, 2], eyeTint: [3, 3], eyeGlow: [4, 0], pupil: [4, 1], bruise: [4, 2], mono: [4, 3], glitch: [5, 0] };
 
 const _f = new THREE.Vector3(), _c = new THREE.Vector3(), _k = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = [0, 0, 0];
 

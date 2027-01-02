@@ -8,10 +8,12 @@ JAW = 1.05 # share of the model's jaw drop that counts as jawOpen = 1
 
 # Calibration of the table below. Drivers such as `face` tune against it.
 # CALIBRATE: per-channel gains a driver should apply (meta.face.calibrate). Put unintended rescales here.
-# STRENGTH: deliberate changes against revision 1 (commit 4c13ac7f), for information.
-CAL_REV = 2
+# STRENGTH: changes against revision 1 (commit 4c13ac7f) that a driver tuned to another revision compensates for.
+# BOOST: extra travel added on purpose since revision 2, which drivers should keep rather than compensate.
+CAL_REV = 3
 CALIBRATE = {}
 STRENGTH = {'mouthSmileL': 1.33, 'mouthSmileR': 1.33, 'mouthStretchL': 1.25, 'mouthStretchR': 1.25}
+BOOST = {'mouthPucker': 1.45, 'mouthFunnel': 1.3, 'eyeSquintL': 1.14, 'eyeSquintR': 1.14}
 
 
 def _sided(table):
@@ -26,7 +28,7 @@ def _sided(table):
 SHAPES = {
     **_sided({
         'eyeWide': {'upper_lid_raiser_#': 1.0},
-        'eyeSquint': {'lid_tightener_#': 1.1},
+        'eyeSquint': {'lid_tightener_#': 1.25},
         'browDown': {'brow_lowerer_#': 1.0},
         'browOuterUp': {'outer_brow_raiser_#': 1.2},
         'browInnerUp': {'inner_brow_raiser_#': 1.1},
@@ -128,11 +130,13 @@ def morphs():
     def make():
         H = gnm.head(); out = {}
         for k, v in {**SHAPES, **VISEMES}.items(): out[k] = mix(v)
+        # rounded lips: draw the corners further in without pushing the lips further out
+        for k in ('mouthPucker', 'mouthFunnel'): out[k][:, 0] *= BOOST[k]
         for k, (_, v) in CORRECTIVES.items(): out[k] = mix(v)
         out['nostrilDilate'] = flare()
         out.update(blink(H.V, H.J))
         return {k: v.astype(np.float32) for k, v in out.items()}
-    return {k: v.astype(float) for k, v in cached('morphs3', make).items()}
+    return {k: v.astype(float) for k, v in cached('morphs6', make).items()}
 
 
 def jaw_share():

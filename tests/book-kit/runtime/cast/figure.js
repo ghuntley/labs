@@ -9,7 +9,7 @@ import { makeDrivers, TWISTS } from './rig.js';
 import { T } from './tuning.js';
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
-export const STATES = ['wet', 'sweat', 'dirt', 'frost', 'pallor', 'flush', 'hologram', 'dissolve', 'flash', 'fade', 'glow', 'shimmer', 'tint', 'eyeTint', 'eyeGlow', 'pupil', 'bruise'];
+export const STATES = ['wet', 'sweat', 'dirt', 'frost', 'pallor', 'flush', 'hologram', 'dissolve', 'flash', 'fade', 'glow', 'shimmer', 'tint', 'eyeTint', 'eyeGlow', 'pupil', 'bruise', 'mono', 'glitch'];
 export const COLORS = ['flashColor', 'hologramColor', 'dissolveColor', 'glowColor', 'shimmerColor', 'tintColor', 'eyeColor', 'eyeGlowColor'];
 const ALIAS = { aura: 'glow', auraColor: 'glowColor', iris: 'eyeColor', irisColor: 'eyeColor' };
 const _col = new THREE.Color();
@@ -62,7 +62,7 @@ class Morpher {
 }
 
 const _zero = {};
-const WHOLE = new Set(['wet', 'dirt', 'frost', 'hologram', 'dissolve', 'flash', 'fade', 'flashColor', 'hologramColor', 'dissolveColor', 'glow', 'glowColor', 'shimmer', 'shimmerColor', 'tint', 'tintColor']);
+const WHOLE = new Set(['wet', 'dirt', 'frost', 'hologram', 'dissolve', 'flash', 'fade', 'flashColor', 'hologramColor', 'dissolveColor', 'glow', 'glowColor', 'shimmer', 'shimmerColor', 'tint', 'tintColor', 'mono', 'glitch']);
 const IS_COLOR = new Set(COLORS);
 // Whether a linear colour is acceptable for a minor's fixed clothing: nothing that could pass for skin.
 export function safeCover(c) {
@@ -176,7 +176,8 @@ export class CastFigure extends Figure {
     for (const k in this.parts) if (this.parts[k].src?.skin) this._range(this.parts[k]);
     return this;
   }
-  setScalp(o) { for (const k in this.parts) if (this.parts[k].src?.skin) this.parts[k].material.userData.kit?.set?.('scalp', o); return this; }
+  // Tints the scalp under runtime hair: { color, amount }.
+  setScalp(o) { this.parts.head?.material.userData.kit?.setScalp?.(o ? { color: toRGB(o.color), amount: o.amount ?? 1 } : null); return this; }
   showPart(name, on = true) {
     const p = this.parts[name]; if (!p || p.locked || !p.off === on) return this;
     p.off = !on; if (p.hide) this.hide(p.hide, on);
@@ -222,6 +223,8 @@ export class CastFigure extends Figure {
   }
   set(name, value) {
     name = ALIAS[name] || name;
+    if ((name === 'glow' || name === 'tint') && (typeof value === 'string' || (value && typeof value === 'object'))) { this._set(name + 'Color', toRGB(value)); value = 1; }
+    if (name === 'hologramSoft') { name = 'hologramStyle'; value = value ? 'soft' : 'tech'; }
     if (name === 'hologramStyle') {
       const was = this._soft; this.state.hologramStyle = value; this._soft = value === 'shimmer' || value === 'soft';
       if (was && !this._soft) this._set('shimmer', 0);
@@ -239,16 +242,24 @@ export class CastFigure extends Figure {
   get(name) { name = ALIAS[name] || name; return name === 'hologram' ? this._holo ?? 0 : this.state[name] ?? 0; }
   _set(name, value) {
     this.state[name] = value;
-    if (name === 'flash') value *= this.cast.engine.comfort?.flash ?? 1;
+    if (name === 'flash' || name === 'glitch') value *= this.cast.engine.comfort?.flash ?? 1;
     for (const k in this.parts) {
       const p = this.parts[k];
       // fixed clothing only takes whole-figure effects, which act on the skin alike
       if (p.locked && !WHOLE.has(name)) continue;
       this._each(p, kit => kit.set?.(name, value));
     }
-    this.attire?.set?.(name === 'frost' ? 'snow' : name, value);
+    if (this.attire) this._forward(name, value, this.attire);
     if (name === 'fade') this.root.visible = value < 0.999;
     return this;
+  }
+  // attire knows the soft look as a style of its hologram
+  _forward(name, value, to) {
+    if (!to.set) return;
+    if (name === 'shimmer') { if (value > 0 || this._fwdSoft) { this._fwdSoft = value > 0; to.set('hologramSoft', value > 0 ? 1 : 0); to.set('hologramColor', this.state.shimmerColor || [0.75, 0.8, 1]); to.set('hologram', value); } return; }
+    if (name === 'shimmerColor') { if (value) to.set('hologramColor', value); return; }
+    if (name === 'hologram' && this._fwdSoft && !value) return;
+    to.set(name === 'frost' ? 'snow' : name, value);
   }
   // Recolours a minor's fixed clothing to sit under runtime garments: { top, bottom }. null restores it.
   coverColor(o) {

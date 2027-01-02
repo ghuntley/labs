@@ -57,8 +57,8 @@ def plain(p, body, ctx):
 
 # ------------------------------------------------------------------ full appearance
 # working resolution, albedo, normal, mask. Tiers without their own normal and mask use shared ones.
-RES = {'hero': (2048, 2048, 1024, 512), 'support': (1024, 1024, 512, 512), 'talk': (512, 512, 0, 0), 'extra': (512, 256, 0, 0), 'crowd': (512, 128, 0, 0)}
-BAKE = 5   # raise when the skin baker changes, so reused textures are remade
+RES = {'hero': (2048, 2048, 1024, 1024), 'support': (1024, 1024, 512, 512), 'talk': (512, 512, 0, 0), 'extra': (512, 256, 0, 0), 'crowd': (512, 128, 0, 0)}
+BAKE = 11   # raise when the skin baker changes, so reused textures are remade
 QUALITY = {'hero': 86, 'support': 82, 'talk': 80, 'extra': 75, 'crowd': 70}
 
 
@@ -109,7 +109,7 @@ def _generic(kind):
     age = {'kid': 10, 'adult': 32, 'old': 68}[kind]
     r = recipe.resolve('generic', dict(seed=1, sex=0.5, age=age, ancestry='european', skin=dict(stubble=0, moles=0, freckles=0), hair=dict(scalp=0)))
     def make():
-        o = skin.compose(r, None, 512); nm, k = skin.pack_normal(o['normal'], 512); return dict(normal=nm, normalK=k, mask=o['mask'])
+        o = skin.compose(r, None, 512); nm, k = skin.pack_normal(o['normal'], 512, o['pores']); return dict(normal=nm, normalK=k, mask=o['mask'])
     return cached(f'generic{BAKE}_{kind}', make)
 
 
@@ -130,8 +130,11 @@ def make(p, body, ctx):
         full = np.zeros(b.n); full[ids] = pt['mask']
         if minor and pt['layer'] == 'stubble': continue
         paint.append((pt['layer'], skin.rs(tf.hb(full[b.hm], 1024), n), None if pt.get('color') is None else linc(pt['color'])))
-    groom = None
-    if r['hair'].get('style', 'auto') != 'none' and not any(l == 'scalp' for l, _, _ in paint) and not any(q.slot == 'hair' for q in body.parts):
+    groom = None; at = r.get('attire')
+    # hair that attire supplies tints the scalp at runtime
+    outer = isinstance(at, dict) and bool(at.get('hair')) and r['hair'].get('style', 'auto') == 'auto'
+    if outer: r = {**r, 'hair': {'scalp': 0.0, **r['hair']}}
+    if not outer and r['hair'].get('style', 'auto') != 'none' and not any(l == 'scalp' for l, _, _ in paint) and not any(q.slot == 'hair' for q in body.parts):
         from . import groom as G
         groom = G.plan(r)
         if groom: paint.append(('scalp', G.scalp_mask(groom, n), hc * 0.8))
@@ -143,20 +146,21 @@ def make(p, body, ctx):
         o = skin.compose(r, portrait.load(idn, n) if idn else None, n, hc, paint)
         out = dict(avg=r4(o['avg'], 4), map=tex('c', srgb(skin.rs(o['albedo'], nc)), q=q))
         if nn:
-            nmap, out['normalK'] = skin.pack_normal(o['normal'], nn)
-            out['normalMap'] = tex('n', nmap, q=q - 4); out['maskMap'] = tex('m', skin.rs(o['mask'], nm), q=85)
+            nmap, out['normalK'] = skin.pack_normal(o['normal'], nn, o['pores']); out['normalPack'] = 2
+            out['normalMap'] = tex('n', nmap, q=q); out['maskMap'] = tex('m', skin.rs(o['mask'], nm), q=85)
         return out
     o = ctx.reuse(key, bake); avg = o['avg']
     params = dict(kind='head', color=[1, 1, 1], roughness=0.5, **o)
     if tier != 'crowd':
         if not nn:
             g = 'kid' if kid > 0.4 else 'old' if old > 0.5 else 'adult'
-            params['normalMap'] = ctx.shared(f'skin_{g}_n', lambda: _generic(g)['normal'], q=80); params['normalK'] = _generic(g)['normalK']
-            params['maskMap'] = ctx.shared('skin_m', lambda: skin.rs(_generic('adult')['mask'], 256), q=85)
-        params['detailMap'] = ctx.shared('pores', skin.detail_map, q=92)
+            params['normalMap'] = ctx.shared(f'skin_{g}_n2', lambda: _generic(g)['normal'], q=80); params['normalK'] = _generic(g)['normalK']; params['normalPack'] = 2
+            params['maskMap'] = ctx.shared('skin_m2', lambda: skin.rs(_generic('adult')['mask'], 256), q=85)
+        params['detailMap'] = ctx.shared('pores2', skin.detail_map, q=92)
+        params['scalpMap'] = ctx.shared('scalp', skin.scalp_map, q=85)
         params['detail'] = round(float((1 - 0.5 * min(kid, 1)) * lerp(0.8, 1.1, r['sexK'])), 2)
         if tier in ('hero', 'support', 'talk'):
-            params['wrinkleMap'] = ctx.shared('wrinkle', skin.wrinkle_map, q=92)
+            params['wrinkleMap'] = ctx.shared('wrinkle2', skin.wrinkle_map, q=92); params['wrinkleK'] = 0.5
             params['wrinkle'] = round(float(0.5 + 0.3 * old - 0.3 * min(kid, 1)), 2)
     aux = np.zeros((b.n, 4)); aux[b.hm] = head_aux()
     from . import base
@@ -169,13 +173,15 @@ def make(p, body, ctx):
     # body
     bp = dict(kind='body', color=avg, roughness=0.52, avg=avg)
     if tier != 'crowd':
-        bp['bodyMap'] = ctx.shared('body', lambda: bodyskin.maps(1024)[0], q=90)
-        bp['bodyNormalMap'] = ctx.shared('body_n', lambda: bodyskin.maps(1024)[1], q=90)
+        bp['bodyMap'] = ctx.shared('body2', lambda: bodyskin.maps(1024)[0], q=90)
+        bp['bodyNormalMap'] = ctx.shared('body_n2', lambda: bodyskin.maps(1024)[1], q=90)
+        bp['bodyColorMap'] = ctx.shared('body_c2', lambda: bodyskin.maps(1024)[2], q=90); bp['bodyColorK'] = round(1 / bodyskin.COLOR_GAIN, 4)
         bp['detailMap'] = params['detailMap']
+        bp['relief'] = round(float((1 - 0.55 * min(kid, 1)) * (0.85 + 0.4 * min(old, 1)) * lerp(0.85, 1.1, r['sexK'])), 2)
     look['body'] = dict(family='skin', params=bp, attrs={'aux': body_aux()})
 
     # mouth
-    look['mouth'] = dict(family='skin', params=dict(kind='mouth', color=[1, 1, 1], roughness=0.35, map=ctx.shared('mouth_braces', lambda: mouth.texture(512, True), q=90) if (r.get('teeth') or {}).get('braces') else ctx.shared('mouth', mouth.texture, q=90), avg=[0.3, 0.2, 0.17]),
+    look['mouth'] = dict(family='skin', params=dict(kind='mouth', color=[1, 1, 1], roughness=0.35, map=ctx.shared('mouth_braces2', lambda: mouth.texture(512, True), q=90) if (r.get('teeth') or {}).get('braces') else ctx.shared('mouth2', mouth.texture, q=90), avg=[0.3, 0.2, 0.17]),
                          N=vnormals(p.V, b.B.T))
 
     # eyes
@@ -183,8 +189,8 @@ def make(p, body, ctx):
     key = ec if isinstance(ec, str) and ec in eyes.COLORS else 'c' + ''.join(f'{int(v * 255):02x}' for v in srgb(c0))
     lid = np.mean(p.lids, 0)
     look['eyes'] = dict(family='eye', scale=p.eye, params=dict(color=[1, 1, 1], roughness=0.1, map=ctx.shared(f'eye_{key}', lambda: eyes.fallback(c0)),
-                        eyeMap=ctx.shared('eye', eyes.texture, q=92), iris=r4(c0, 4), iris2=r4(c1, 4), lids=r4(lid, 3), radius=round(lids.EYE_R * p.s * p.eye, 5),
-                        white=round(float(1 - 0.12 * old - 0.08 * float(ss(0.5, 1, r['skin']['tone']))), 3), age=round(float(old), 2)))
+                        eyeMap=ctx.shared('eye2', eyes.texture, q=92), iris=r4(c0, 4), iris2=r4(c1, 4), lids=r4(lid, 3), lidCurve=r4(p.lidc, 3), irisSize=eyes.IRIS, radius=round(lids.EYE_R * p.s * p.eye, 5),
+                        white=round(float(1 - 0.12 * old - 0.25 * float(ss(0.45, 1, r['skin']['tone']))), 3), age=round(float(old), 2)))
 
     # lashes and tear line
     if tier in ('hero', 'support') and p.morphs:
@@ -197,7 +203,7 @@ def make(p, body, ctx):
         _, _, luv, LT, kind = lashes.build(); LV0 = lashes.place(HV, HJ, sc); LV = p.mag(LV0)
         lc = np.minimum(hc * 0.6, 0.03) + 0.004
         look['extras'].append(dict(name='lashes', V=to(LV), N=np.tile([0, 0.3, 0.95], (len(LV), 1)), uv=gl(luv), T_lods=[LT], W=W(len(LV)), family='skin',
-                                   params=dict(kind='lash', color=r4(lc, 4), roughness=0.8, lashMap=ctx.shared('lash', lashes.texture, q=90), transparent=True, doubleSide=True, depth=round(float(lerp(1.0, 0.75, r['sexK'])), 2)),
+                                   params=dict(kind='lash', color=r4(lc, 4), roughness=0.8, lashMap=ctx.shared('lash2', lashes.texture, q=90), transparent=True, doubleSide=True, depth=round(float(lerp(1.0, 0.8, r['sexK']) * (1 - 0.25 * min(old, 1))), 2)),
                                    attrs={'aux': np.c_[kind, np.zeros((len(LV), 3))]}, morphs={k: ((p.mag(LV0 + d) - LV) * p.s, None) for k, d in lashes.morphs(HV, HJ, M, sc).items()},
                                    slot='lashes', shadow=False, maxLod=1, order=2))
         if tier == 'hero':

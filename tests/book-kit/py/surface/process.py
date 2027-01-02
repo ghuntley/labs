@@ -6,10 +6,22 @@ from .recipes import R, IMPACT
 from .texlib import *
 
 VERSION = 3
+_load = load
 
 
 def source_maps(src, n):
     f = sources.fetch(src, '2k' if n > 1024 else '1k')
+    from PIL import Image
+    w, h = Image.open(f['c']).size
+    rx, ry = max(1, round(h / w)), max(1, round(w / h))
+
+    def load(p, n, grey=False):
+        # oblong scans are repeated along their short side to fill a square
+        if rx == ry == 1:
+            return _load(p, n, grey)
+        a = _load(p, None, grey)
+        a = cv2.resize(a, (n // rx, n // ry), interpolation=cv2.INTER_AREA)
+        return np.tile(a, (ry, rx) + ((1,) if a.ndim == 3 else ()))
     M = {'c': load(f['c'], n)}
     M['n'] = unit(load(f['n'], n) * 2 - 1) if 'n' in f else None
     if 'arm' in f:
@@ -241,6 +253,10 @@ def build(id, n=2048):
     m = np.clip(m, 0, 1).astype(np.float32)
 
     c = M['c'] if kind == 'gen' else grade(M['c'], e, m.mean() > 0.5)
+    if e.get('crust') and M.get('e') is not None:
+        # molten ground: cooled rock between the glowing seams
+        hot = sstep(0.15, 0.7, luma(M['e']))[..., None]
+        c = c * (1 - hot) + to_lin(M['e']) * 0.25 * hot
     seg = None
     relaid = e['h'].get('relay')
     if relaid:
@@ -330,6 +346,8 @@ def summary(id, M):
              avg=[round(float(v), 4) for v in avg], rough=round(float(M['r'].mean()), 3), metal=round(float(M['m'].mean()), 3),
              tags=e['tags'], impact=IMPACT[e['kind']], tile=e.get('tile', 'none'), aux=M['aux'],
              hq=[round(float(v), 3) for v in np.percentile(h, [10, 35, 65, 95])], hMean=round(float(h.mean()), 3))
+    if e.get('coat'):
+        s['coat'] = e['coat']
     if e.get('bays'):
         s['bays'] = e['bays']
     if e.get('tile') == 'courses':

@@ -129,6 +129,120 @@ def fit_opening(V, J, top, bottom, most=0.003, shape=1.1):
     return V
 
 
+@functools.lru_cache(None)
+def rim(sg):
+    """(upper, lower) polylines on the template along the edge of each lid as seen from the front."""
+    H = gnm.head(); V = H.V; c = H.J[eye_of(sg)]; T = skin_tris(); n, ext = 320, 0.04
+    T = T[(np.abs(V[T] - c) < ext).all(2).any(1)]
+    P = np.stack([((V[:, 0] - c[0]) / ext + 0.5) * n, (0.5 - (V[:, 1] - c[1]) / ext) * n, -(V[:, 2] - c[2])], 1)
+    _, _, zb = raster(P, T, n, n)
+    g = ((np.arange(n) + 0.5) / n - 0.5) * ext; x, y = np.meshgrid(g, -g)
+    rr = np.hypot(x, y); vis = (rr < EYE_R) & (-zb < np.sqrt(np.maximum(EYE_R ** 2 - rr ** 2, 0)))
+    cols = np.where(vis.sum(0) > 2)[0]
+    if sg < 0: cols = cols[::-1]
+    up, lo = [], []
+    for j in cols[::3]:
+        i = np.where(vis[:, j])[0]; a, b = max(i[0] - 2, 0), min(i[-1] + 2, n - 1)
+        up.append([g[j], -g[a], -zb[a, j]]); lo.append([g[j], -g[b], -zb[b, j]])
+    f = lambda q: gaussian_filter1d(np.array(q), 2, axis=0, mode='nearest') + c
+    return f(up), f(lo)
+
+
+def contour(V, c, sg, k=9, n=160, ext=0.04):
+    """Height of the upper and lower edge of the visible opening at k places across it, in eyeball radii."""
+    T = skin_tris(); T = T[(np.abs(V[T] - c) < ext).all(2).any(1)]
+    P = np.stack([((V[:, 0] - c[0]) / ext + 0.5) * n, (0.5 - (V[:, 1] - c[1]) / ext) * n, -(V[:, 2] - c[2])], 1)
+    _, _, zb = raster(P, T, n, n)
+    g = ((np.arange(n) + 0.5) / n - 0.5) * ext; x, y = np.meshgrid(g, -g)
+    rr = np.hypot(x, y); vis = (rr < EYE_R) & (-zb < np.sqrt(np.maximum(EYE_R ** 2 - rr ** 2, 0)))
+    cols = np.where(vis.any(0))[0]
+    if sg < 0: cols = cols[::-1]
+    top, bot = [], []
+    for f in np.linspace(0, 1, k + 2)[1:-1]:
+        j = cols[int(round(f * (len(cols) - 1)))]; i = np.where(vis[:, j])[0]
+        top.append(-g[i[0]] / EYE_R); bot.append(-g[i[-1]] / EYE_R)
+    return np.array(top), np.array(bot)
+
+
+def widen(V, J, inner=0.0018, outer=0.0016, drop=0.0004):
+    """Draw the corners of each eye apart. The statistical mean has a short fissure with no room for the caruncle."""
+    H = gnm.head(); D = np.zeros_like(V); skin = H.g('skin')
+    for sg in (1, -1):
+        c = J[eye_of(sg)]; u, _ = margins(sg); a, b = V[u[0]], V[u[-1]]
+        side = (sg * (V[:, 0]) > 0.004) & skin
+        for p, d, rad in ((a, np.array([-sg * inner, -drop, 0]), (0.0075, 0.006, 0.012)), (b, np.array([sg * outer, 0.0002, 0]), (0.008, 0.0065, 0.012))):
+            w = np.exp(-(((V - p) / rad) ** 2).sum(1)) * side
+            q = w[:, None] * d
+            rel = V - c; r0 = np.linalg.norm(rel, axis=1); r1 = np.linalg.norm(rel + q, axis=1)
+            near = ss(0.021, 0.0155, r0)
+            q = q - norm(rel + q) * ((r1 - r0) * near)[:, None]
+            D += q
+    return V + D
+
+
+def shape(V, J, top, bot, k=0.7, most=0.002):
+    """Bend each lid toward a target profile. top, bot: heights in eyeball radii at evenly spaced places across the opening."""
+    H = gnm.head(); skin = H.g('skin'); D = np.zeros_like(V); t = np.linspace(0, 1, 100)
+    m = len(top); fs = np.r_[0, np.linspace(0, 1, m + 2)[1:-1], 1]
+    for sg in (1, -1):
+        c = J[eye_of(sg)]; u, l = margins(sg)
+        o = opening(V, c, sg); ct, cb = contour(V, c, sg, m)
+        dt = np.r_[0, np.clip((np.asarray(top) - ct) * k * EYE_R, -most, most), 0]
+        db = np.r_[0, np.clip((np.asarray(bot) - cb) * k * EYE_R, -most, most), 0]
+        U, L = curve(V[u], t), curve(V[l], t)
+        du, _ = cKDTree(U).query(V); dl, _ = cKDTree(L).query(V)
+        near = skin & (np.minimum(du, dl) < 0.02)
+        rel = V - c; f = (sg * rel[:, 0] / EYE_R - o[0]) / (o[1] - o[0])
+        mid = (height_at(U)(V[:, 0]) + height_at(L)(V[:, 0])) / 2
+        upper = smooth(np.where(np.minimum(du, dl) < 0.004, du < dl, V[:, 1] > mid).astype(float), adj(), 2)
+        wu = np.exp(-(du / 0.008) ** 2); wl = np.exp(-(dl / 0.007) ** 2)
+        dy = (upper * wu * np.interp(f, fs, dt) + (1 - upper) * wl * np.interp(f, fs, db)) * near * 1.15
+        ang = dy / np.maximum(np.hypot(rel[:, 1], rel[:, 2]), 0.006); cs, sn = np.cos(ang), np.sin(ang)
+        Q = rel.copy(); Q[:, 1] = rel[:, 1] * cs + rel[:, 2] * sn; Q[:, 2] = -rel[:, 1] * sn + rel[:, 2] * cs
+        D += Q - rel
+    return V + D
+
+
+def profile(top, bot, m=9, peak=0.42, trough=0.55, full=0.7):
+    """A natural fissure: the upper lid peaks inside the middle, the lower lid dips outside it."""
+    f = np.linspace(0, 1, m + 2)[1:-1]
+    arc = lambda p, e: np.sin(np.pi * np.where(f < p, 0.5 * f / p, 0.5 + 0.5 * (f - p) / (1 - p))) ** e
+    a, b = lerp(bot, top, 0.2), lerp(bot, top, 0.4)       # inner and outer corner heights
+    base = lerp(a, b, f)
+    return base + (top - base) * arc(peak, full), base + (bot - base) * arc(trough, full * 0.9)
+
+
+@functools.lru_cache(None)
+def _shelf_w():
+    H = gnm.head(); A = adj(); ext = H.g('skin_exterior'); t = np.linspace(0, 1, 100); w = np.zeros(len(H.V))
+    for sg in (1, -1):
+        u, l = margins(sg)
+        du, _ = cKDTree(curve(H.V[u], t)).query(H.V); dl, il = cKDTree(curve(H.V[l], t)).query(H.V)
+        low = smooth((dl < du).astype(float), A, 2)
+        w += ss(0.0, 0.0010, dl) * np.exp(-(np.maximum(dl - 0.0018, 0) / 0.004) ** 2) * low * np.sin(np.pi * t[il]) ** 0.7 * ext
+    return w
+
+
+def shelf(V, k=1.0):
+    """Give the lower lid its thickness, so that it meets the globe with a ledge instead of a knife edge."""
+    V = V.copy(); V[:, 2] += 0.0011 * k * _shelf_w(); return V
+
+
+def seat(V, J, shift):
+    """Move both eyeballs by `shift` (x outward) and carry the lids with them, keeping their distance from the globe."""
+    H = gnm.head(); V = V.copy(); J = J.copy()
+    for sg in (1, -1):
+        j = eye_of(sg); d = np.array(shift, float) * [sg, 1, 1]; c = J[j].copy()
+        w = ss(0.014, 0.002, edge_dist(sg)) * H.g('skin')
+        rel = V - c; r0 = np.linalg.norm(rel, axis=1)
+        Q = V + d * w[:, None]
+        rel1 = Q - (c + d); r1 = np.linalg.norm(rel1, axis=1)
+        hold = ss(0.02, 0.016, r0) * H.g('skin')
+        V = Q + norm(rel1) * ((r0 - r1) * hold)[:, None]
+        J[j] = c + d; V[H.g('left_eye' if sg > 0 else 'right_eye')] += d
+    return V, J
+
+
 def close(V, J, D):
     """A closure for the face V, starting from the model's own closure D: the lids meet along one clean line,
     the lower lid rises to meet the upper, and the closed lid lies smoothly over the eyeball."""
