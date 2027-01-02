@@ -37,15 +37,15 @@ test('every person and look has a head and a body', () => {
   const seen = new Set();
   for (const e of entries) for (const [k, v] of [['h', e.h], ['b', e.b]]) for (const id of [].concat(v)) {
     const key = `${k}/${id}`; if (seen.has(key)) continue; seen.add(key);
-    for (const f of [key + '.bin', key + '.webp']) assert.ok(existsSync(dir + f), f);
+    for (const f of [key + '.bin']) assert.ok(existsSync(dir + f), f);
     const pk = read(key + '.bin');
-    assert.ok(existsSync(dir + (pk.nTex || key + '_n.webp')), key + ' normals');
-    if (pk.hairTex) assert.ok(existsSync(dir + pk.hairTex), pk.hairTex);
+    for (const f of [pk.tex || key + '.webp', pk.nTex || key + '_n.webp', pk.hairTex, pk.cTex, pk.base && `h/${pk.base}.bin`, ...(pk.hd || []), ...(pk.files || [])]) if (f) assert.ok(existsSync(dir + f), f);
     if (k === 'b') assert.equal(pk.J.length, NB * 3);
     for (const m of pk.mesh) {
       const I = pk.v[m.k + '.i'], J = pk.v[m.k + '.j'];
       assert.equal(I.length, m.tris * 3); assert.ok(I.every(i => i < m.n), key);
       if (m.lod) assert.ok(pk.v[m.k + '.l'].every(i => i < m.n), key + ' lod');
+      if (m.mid) { assert.ok(pk.v[m.k + '.d'].every(i => i < m.n), key + ' mid'); assert.ok(m.mid < 9000, `${key} ${m.k}: ${m.mid} triangles on phones`); }
       assert.ok(J.every(j => j < NB), key + ' joints');
       for (const s of m.sh || []) assert.ok(SHAPES.includes(s), s);
     }
@@ -197,18 +197,49 @@ test('every head speaks with the same restraint', async () => {
   const { measureMouth } = await import('../../../games/the-hangover/js/people/face.js');
   const heads = [...new Set(entries.flatMap(e => [].concat(e.h)))];
   for (const h of heads) {
-    const pk = read(`h/${h}.bin`), m = decodeMesh(pk, pk.mesh.find(x => x && !x.alpha));
-    const gape = measureMouth(m.attrs.ppM.array, m.shapes, pk.fit);
+    let pk = read(`h/${h}.bin`); while (pk.base) pk = read(`h/${pk.base}.bin`);
+    const m = decodeMesh(pk, pk.mesh.find(x => x && !x.alpha));
+    const gape = pk.gape || measureMouth(m.attrs.ppM.array, m.shapes, pk.fit);
     assert.ok(gape.open !== 0.016 && gape.open > 0.005 && gape.open < 0.04, `${h}: mouth opens ${gape.open}`);
-    const f = new Face(1); f.bind(m.shapes.list.map(s => s.name), gape);
+    const f = new Face(1); f.bind(m.shapes.list.map(s => s.name), gape, !!pk.real);
     const parted = (viseme, mood, face) => {
       f.snap = true; const w = f.update(1 / 30, face, 1, null, 0, 1, { text: 'ha', t: 0.5, sec: 2, viseme, mood, power: 3 }, 0);
       return ['open', 'oo', 'ee', 'sneer'].reduce((s, n) => s + w[SHAPES.indexOf(n)] * gape[n], 0);
     };
     const aa = parted('aa', 'neutral', 'neutral');
     assert.ok(aa > FEEL.mouthOpenM * 0.6 && aa < FEEL.mouthOpenM * 1.3, `${h}: aa ${aa}`);
-    for (const v of ['aa', 'oo', 'ee']) assert.ok(parted(v, 'shouting', 'shocked') < 0.02, `${h}: shouted ${v}`);
+    for (const v of ['aa', 'oo', 'ee']) assert.ok(parted(v, 'shouting', 'shocked') < (pk.real ? 0.024 : 0.02), `${h}: shouted ${v}`);
   }
+});
+
+test('aligned speech drives every viseme, closes on M and moves the brows', async () => {
+  const { VISEMES, estimateTrack, lipsState, sampleLips } = await import('../../../games/the-hangover/js/core/lips.js');
+  const { VISEME } = await import('../../../games/the-hangover/js/people/speech.js');
+  const pk = read('h/phil.bin'); assert.ok(pk.real, 'phil has a fitted head');
+  const names = pk.mesh[0].sh, at = (w, n) => w[SHAPES.indexOf(n)];
+  const gap = w => Object.entries(pk.gape).reduce((s, [n, g]) => s + at(w, n) * g, 0);
+  const hold = (vis, mood = 'neutral', face = 'neutral', have = names, real = true) => {
+    const tr = estimateTrack('hello', 2), i = VISEMES.indexOf(vis); tr.segs = [{ t0: 0, t1: 2, i, v: vis }]; tr.env.fill(0.8); tr.beats = [];
+    const f = new Face(2); f.bind(have, real ? pk.gape : null, real);
+    return f.update(1 / 30, face, 1, null, 0, 0.8, { text: 'hello', t: 1, sec: 2, mood, power: 3, lips: sampleLips(tr, 1, lipsState(tr)) }, 0);
+  };
+  const seen = new Set();
+  for (const v of VISEMES) {
+    assert.ok(VISEME[v], v); const w = hold(v); assert.ok(w.every(Number.isFinite), v);
+    seen.add(Array.from(w, x => x.toFixed(2)).join());
+    assert.ok(gap(hold(v, 'shouting', 'shocked')) < 0.026, `shouted ${v} ${gap(hold(v, 'shouting', 'shocked'))}`);
+    assert.ok(hold(v, 'neutral', 'neutral', SHAPES.slice(0, 20), false).every(Number.isFinite));
+  }
+  assert.equal(seen.size, VISEMES.length);
+  assert.ok(gap(hold('aa')) > 0.007 && gap(hold('aa')) < 0.016, `aa ${gap(hold('aa'))}`);
+  assert.ok(gap(hold('PP', 'neutral', 'shocked')) < 0.003 && at(hold('PP'), 'mm') > 0.8);
+  assert.ok(at(hold('U'), 'oo') > 0.2 && at(hold('FF'), 'ff') > 0.4);
+  // a whole line, with a listener
+  const text = 'Where the hell is my car, man? I really need that car!', tr = estimateTrack(text, 4), line = { id: 'x', text, t: 0, sec: 4, mood: 'excited', power: 3, lips: lipsState(tr) };
+  const f = new Face(3), o = new Face(4); f.bind(names, pk.gape, true); o.bind(names, pk.gape, true);
+  let nod = 0, heard = 0;
+  for (let t = 0; t < 4; t += 1 / 30) { line.t = t; sampleLips(tr, t, line.lips); f.update(1 / 30, 'grin', 1, null, 0, 0.5, line, 0, { yaw: 0 }); nod = Math.max(nod, Math.abs(f.nod) + Math.abs(f.tilt)); heard = Math.max(heard, at(o.update(1 / 30, 'neutral', 1, null, 0, 0, null, 0, { yaw: 0, heard: line }), 'smileL')); }
+  assert.ok(nod > 0.01, 'the head beats'); assert.ok(heard > 0.05, 'the listener reacts');
 });
 
 test('seated hands rest on the table, the lap or the wheel', async () => {

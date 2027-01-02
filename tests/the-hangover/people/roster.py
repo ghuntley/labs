@@ -13,6 +13,7 @@ import build
 JOBS = {}
 CAST = {}
 PEOPLE = {}
+REAL = {}   # people whose heads are built from portraits (leads.py)
 
 
 def manifest():
@@ -39,6 +40,7 @@ def person(name, sex, height, spec, src, hero=False, frame=None, bulk=0., tier=0
 
 def make(name, variant='', quick=False):
     P = PEOPLE[name]; kw = dict(P['kw'])
+    if name in REAL: return REAL[name](name, variant, quick)
     if quick: kw['res'] = 256
     h = Head(body(name), name + ('_' + variant if variant else ''), P['src'], P['hero'] and not quick, P['sex'], P['seed'], **kw)
     h.quick = quick; P['fn'](h, variant); return h
@@ -247,5 +249,6 @@ def _(o):
 
 
 import others  # noqa: E402  the supporting cast and generic people
+import leads  # noqa: E402  fitted heads for the leads
 import crowd  # noqa: E402
 JOBS['crowd'] = crowd.build

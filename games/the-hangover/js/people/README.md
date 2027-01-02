@@ -17,7 +17,12 @@ Every clip in `CLIPS` is defined in `acting.js`. Captured motion (`anims.bin`) i
 - Held items follow `userData.grip` (`upright flat point swing hang tray palm wear`). `holds.js` keeps a copy of the props table so hands are ready at once. Broad items and bouquets take both hands.
 - `hug`, `kiss`, `handshake` and `high_five` close the gap to whoever stands in front.
 - `clips.js` restates the lengths and contact times of the strike clips.
-- Faces follow `actor.face`, blink, glance about and lip-sync from `actor.mouth` with `actor.line.viseme` or the line's text. Each head's mouth shapes are measured so that every face opens about `mouthOpenM`.
+- Faces follow `actor.face`, blink and glance about. Speech comes from `actor.line.lips`: all fifteen visemes, full closures on m, b and p, and a restrained jaw. Without a track, faces fall back to `actor.mouth` with `actor.line.viseme` or the line's text. Each head's mouth shapes are measured so that every face opens about `mouthOpenM`.
+- `speech.js` maps visemes to movements and gives each `line.mood` its own colouring, scaled by `line.power` and nudged by words in `line.dir`. Stressed beats move brows, lids and head. Speakers glance away while gathering a thought, the eyes lead the head, and people nearby react to `ctx.line`. `feel.on.perform` turns this off.
+
+## Fitted heads
+
+Phil, Stu, Alan and Doug wear heads fitted to generated portraits of invented adults (`leads.py`, `portrait.py`). Each has its own colour, normal, roughness and occlusion maps, 35 facial shapes, eyes with a refracted iris and lid shade, lashes, separate teeth and tongue, and hair grown as strands and carried on layered cards. `skin.js` shades them: scattering that follows curvature, light through ears, two specular lobes, pores, and wrinkles that deepen with the expression.
 
 ## Marks
 
@@ -31,18 +36,21 @@ Every entry in `MARKS` shows. `sweat dirt sunburn bruise tooth flash` are drawn 
 
 `detail.js` shares a budget among the figures on screen. The nearest and most important keep full detail, shadows and blended hair; extras drop to the cheaper level sooner. Shadows are cast by the cheaper level, and only near the camera.
 
+Fitted heads have three levels of detail. `low` and `medium` use the middle one and 1K maps; `high` and `ultra` load the 2K maps from `assets/people/hd/` and show the finest mesh within `fineM`.
+
 ## Tuning
 
 `tuning.js` (`people.feel`) holds blend times, gaze limits, detail distances and switches for breathing, weight shifts, fidgets and the like.
 
 ## Rebuilding
 
-Scripts live in `tests/the-hangover/people/`. They need Python 3 with numpy, scipy and Pillow, a C compiler, Blender and `npm i --prefix /tmp/pw meshoptimizer playwright-core`.
+Scripts live in `tests/the-hangover/people/`. They need Python 3 with numpy, scipy, OpenCV and Pillow, a C compiler, Blender and `npm i --prefix /tmp/pw meshoptimizer playwright-core`.
 
 ```
 python3 fetch.py                                  # sources into $CAST_SRC (/tmp/cast)
 blender -b --python mocap.py -- /tmp/cast
 python3 anims.py
+python3 fetch.py gnm && PYTHONPATH=/tmp/cast/gnm python3 fitface.py [names]   # only to refit portraits; needs GNM's predict extra
 python3 build.py [names or prefixes*] [-j 4]
 node --test tests/the-hangover/people/people.test.mjs
 node tests/the-hangover/people/shoot.mjs tests/the-hangover/people/sheets.mjs --only leads

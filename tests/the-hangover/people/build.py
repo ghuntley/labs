@@ -28,6 +28,7 @@ def shared_hair(img, q=72):
 
 
 def save_head(h, **kw):
+    if hasattr(h, 'save'): return h.save()
     parts = h.build(); A = h.N
     extra = any(p.col is not None and p.name != 'skin' for p in parts)
     if extra:   # make room beside the face for whatever was added
@@ -145,6 +146,8 @@ if __name__ == '__main__':
     os.remove(tmp)
     names = [n for n in roster.JOBS if not a or any(n == x or (x.endswith('*') and n.startswith(x[:-1])) for x in a)]
     lib(); hair_atlas()
+    if getattr(roster, 'REAL', None) and any(n.startswith('h_') for n in names):
+        import strands, complexion; strands.save_sheet(); complexion.save_common()
     bad = 0
     def report(r):
         global bad; print(r, flush=True); bad += ' FAILED' in r

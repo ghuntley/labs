@@ -125,6 +125,19 @@ def heads(*names):
     subprocess.run(['blender', '-b', '--python', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'donor.py'), '--', SRC], stdout=subprocess.DEVNULL, check=True)
 
 
+def gnm(predict=True):
+    """Google GNM v4 (Apache-2.0). The prediction models (3.5 GB) are only needed to refit portraits."""
+    if not os.path.isdir(f'{SRC}/gnm'): subprocess.run(['git', 'clone', '-q', '--depth', '1', 'https://github.com/google/GNM', f'{SRC}/gnm'], check=True)
+    hf = 'https://huggingface.co/google'; jobs = [(f'{hf}/gnm-v4/resolve/main/v4_0/{n}.npz', f'{SRC}/gnmdata/{n}.npz') for n in ('gnm_head', 'gnm_openxr_head')]
+    if predict:
+        for repo, n in (('glr-v4', 'glr_head_large'), ('glr-v4', 'glr_head_small'), ('gmr-v4', 'gmr_head')):
+            jobs += [(f'{hf}/{repo}/resolve/main/v4_0/tflite/{n}/{f}', f'{SRC}/gnmdata/{n}/{f}') for f in ('metadata.json', 'model.tflite')]
+    with ThreadPoolExecutor(4) as ex: list(ex.map(lambda j: get(*j), jobs))
+
+
+def gnmshape(): gnm(False)
+
+
 if __name__ == '__main__':
-    for w in sys.argv[1:] or ['motion', 'human', 'cloth', 'heads']: globals()[w]()
+    for w in sys.argv[1:] or ['motion', 'human', 'cloth', 'heads', 'gnmshape']: globals()[w]()
     print('fetched')
