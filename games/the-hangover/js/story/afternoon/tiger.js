@@ -163,7 +163,7 @@ export default {
       const t = g.add('tiger', f.car.pos); f.car.seat(t, 3); t.mount(f.car, [0.35, 0.4, -1.0], k.E);
       k.open(g, 'lounge');
       const ride = k.cruise(g, f.car, 14);
-      await g.cut(async () => { await k.carTalk(g, f.car, ['comet.1', 'comet.2', 'comet.3'], { n: 1, by: { 'comet.2': { rel: [0.15, 1.25, 0.62], relAt: [-0.36, 1.38, -0.25], fov: 50 }, 'comet.3': { rel: [0.0, 1.28, -0.25], relAt: [0, 1.05, -1.0], fov: 72 } } }); });
+      await g.cut(async () => { await k.carTalk(g, f.car, ['comet.1', 'comet.2', 'comet.3'], { n: 1, by: { 'comet.3': { rel: [0.0, 1.28, -0.25], relAt: [0, 1.05, -1.0], fov: 72 } } }); });
       ride.stop(); f.car.solid = true; f.car.sync();
       await g.play('drive', { car: f.car, to: [5.5, 0, -690], careful: true, bumps: 3, traffic: 0.25, hazards: 0, maxSpeed: 22, lines: ['comet.4', 'comet.5', 'comet.6'], text: 'Drive gently. Don’t wake the tiger',
         onBump: () => { g.sound('tiger_growl'); g.effect('sparks', { pos: f.car.at(0, 0.5, 2.3), scale: 0.6 }); }, stop: true });

@@ -63,7 +63,8 @@ export default {
         east: { at: [12.4, 0, 0], label: 'Look behind the air handler', run: () => { g.me.play('yell'); g.effect('feathers', { pos: g.me.at(0, 1.5, 1) }); g.note('Only pigeons up here.'); return k.wait(g, 1); } },
       } });
       if (g.me !== f.alan) { k.lead(g, f.alan); g.note('Alan takes over'); }
-      k.roam(g, { yaw: -2.3, dist: 6.5, up: 2.4, fov: 48, lead: 0.3 });
+      k.put(g, { alan: [5, 0, -2.5, -1.3], phil: [6.4, 0, -1.4, -1.3], stu: [6.2, 0, -3.8, -1.3] });
+      k.roam(g, { yaw: 1.05, dist: 6.5, up: 1.4, fov: 48, free: true });
       await g.reach([-11.5, 0, 2.6], { text: 'Check the far side of the big vent', r: 2 });
       await g.cut(async () => {
         k.hold(f.all); f.alan.place([-11.2, 0, 3.2, 2.4]);

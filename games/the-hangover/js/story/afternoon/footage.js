@@ -36,7 +36,7 @@ function onTape(g, which, track) {
   g.tapeLight?.stop(); g.tapeLight = k.lamp(g, { name: 'tape', pos: [b[0], 5, b[2]], color: '#e0f0ff', power: 60, range: 18 });
 }
 // Push in on whoever is talking on the tape.
-function zoomOn(g, which, a, fov = 24) { const [p] = CAMS[which]; g.cam.shot({ from: p, at: [a.pos[0], a.pos[1] + 1.3, a.pos[2]], fov: fov * 0.8, blur: 0 }); }
+function zoomOn(g, which, a, fov = 24) { const [p, b] = CAMS[which]; if (which === 'lawn') return g.cam.shot({ from: p, at: [b[0], 1.0, b[2]], fov: 32, blur: 0 }); g.cam.shot({ from: p, at: [a.pos[0], a.pos[1] + 1.3, a.pos[2]], fov: fov * 0.8, blur: 0 }); }
 function offTape(g) { g.tapeLight?.stop(); g.tapeLight = null; g.look('mansion_night'); g.grade({ cctv: 0, mono: 0 }, true); g.sound('switch'); k.cam(g, ...DEN, { fov: 50 }); }
 // Voice from the tape, mouthed by the double.
 const tv = (g, id, which) => async () => { const who = 't_' + g.lineOf(id).who; if (which) zoomOn(g, which, g.find(who)); await g.say(id, { actor: who, gap: 0.2 }); };
@@ -71,12 +71,12 @@ export default {
       }, { text: 'Ring the Champ’s doorbell', hint: 'The front doors are straight ahead' });
       for (const a of f.all) a.gait = '';
       await g.cut(async () => {
-        k.hold(f.all); k.put(g, { phil: [0.3, 0, 2.3, k.N], stu: [-1.1, 0, 2.7, 2.7], alan: [1.5, 0, 2.9, -2.6] });
-        const le = g.add('leonard', 'leo_door'); k.cam(g, [2.6, 2.0, 5.2], [0, 1.5, 0.8], { fov: 45 });
-        await k.wait(g, 0.6); await k.door(g, 'frontdoor', 1, 1); await le.walk([0, 0, 0.5, k.S], { limit: 2 });
+        k.hold(f.all); k.put(g, { phil: [0.4, 0, 3.9, k.N], stu: [-1.1, 0, 4.4, 2.8], alan: [1.7, 0, 4.5, -2.7] });
+        const le = g.add('leonard', 'leo_door'); k.cam(g, [2.8, 2.1, 7.0], [0, 1.5, 1.0], { fov: 45 });
+        await k.wait(g, 0.6); await k.door(g, 'frontdoor', 1, 1); await le.walk([0, 0, 1.4, k.S], { limit: 3, direct: true });
         await k.talk(g, ['door.1', 'door.2', 'door.3'], { shots: ['medium', 'medium', 'close'] });
         g.sound('tiger_growl', { at: c }); await k.talk(g, 'door.4');
-        le.go([[2, 0, -3], 'den_door']); await k.wait(g, 1); await g.fadeOut(0.5);
+        le.go([[0, 0, -1.2], [2, 0, -3], 'den_door'], { direct: true }); await k.wait(g, 1); await g.fadeOut(0.5);
       });
     } },
 
@@ -189,7 +189,7 @@ export default {
         k.pal(g, 'alan', [1.8, 0, 2.6, -0.8], 'hurt');
         g.fadeIn(0.4);
         k.put(g, { phil: [-1.6, 0, 4.6], stu: [-0.5, 0, 5.0], alan: [0.7, 0, 4.7] });
-        k.go(g, { phil: [-3.4, 0, 9.5], stu: [-2.3, 0, 9.9], alan: [-1.1, 0, 9.6] }, { speed: 0.6 });
+        k.go(g, { phil: [-3.4, 0, 9.5], stu: [-2.3, 0, 9.9], alan: [-1.1, 0, 9.6] }, { speed: 0.6, limit: 12 });
         k.cam(g, [-3.0, 1.6, 11.5], [-0.8, 1.4, 5.5], { fov: 34, sec: 8, to: [-4.0, 1.6, 14.5], at2: [-2.0, 1.4, 9.0] });
         await k.talk(g, 'out', { cam: false });
         await g.fadeOut(0.6);

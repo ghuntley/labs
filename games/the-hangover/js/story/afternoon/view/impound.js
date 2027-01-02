@@ -172,8 +172,8 @@ export async function build(ctx) {
   k.decal('manhole', [-1, 0.016, -6], [0, 1, 0], { size: 1 }); k.decal('drain', [6, 0.016, 5], [0, 1, 0], { size: 1 });
   k.clutter('garage', [-19, -25, -1, 15], { count: 50, exclude: ['tyre'], avoid: [[-17, 10, 1.5], [-8.5, -8, -1, 8], [-8, -14, -1, -8]] });
   k.clutter('garage', [8, -25, 25, 15], { count: 40, exclude: ['tyre'], avoid: [[19, -1.5, 1.5]] });
-  k.clutter('litter', [-8, -8, -5, 6], { count: 14, y: 0.03 });
-  k.clutter('litter', [-5, -20, 9, 12], { count: 30, y: 0.015, only: ['wrapper', 'butts', 'can', 'rag', 'newspaper'] });
+  k.clutter('litter', [-8, -8, -5, 6], { count: 10, y: 0.03, only: ['butts', 'can', 'rag'] });
+  k.clutter('litter', [-5, -20, 9, 12], { count: 24, y: 0.015, only: ['butts', 'can', 'rag', 'bricks', 'hubcap'] });
   k.clutter('weeds', [-20, 14.5, 26, 16], { count: 20 });
   return k.done();
 }

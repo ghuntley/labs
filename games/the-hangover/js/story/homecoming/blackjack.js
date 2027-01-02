@@ -104,8 +104,8 @@ export default {
         k.cam(g, [2.2, 1.5, 2.6], [4.6, 0.9, 1.4], { fov: 48 }); await j.play('faint'); g.sound('body_fall');
         k.scuff(g, 'chips_scatter', [4.0, 0.01, 0.6], { size: 1.6 });
         // She props herself up to sell it.
-        j.rest(); k.sit(j, [4.6, 0, 1.4, -2.3], 'sit_floor', 0);
-        boss.setPose('idle'); await k.go(g, { pitboss: [4.1, 0, 0.4] }, { speed: 4, limit: 3 }); boss.stop(); boss.place([4.1, 0, 0.4]); boss.turn(j, true); boss.setPose('kneel');
+        j.rest(); k.sit(j, [4.6, 0, 1.4, -1.75], 'sit_floor', 0); k.axis(g, k.W);
+        boss.setPose('idle'); await k.go(g, { pitboss: [4.5, 0, 0.3] }, { speed: 4, limit: 3 }); boss.stop(); boss.place([4.5, 0, 0.3]); boss.turn(j, true); boss.setPose('kneel');
         fans.react(null, j.pos);
         await k.talk(g, 'fuss', { with: { jade: boss } });
       }, { keepCam: true });
@@ -113,7 +113,7 @@ export default {
         { q: 'Sell the injury', options: [{ line: 'act.a', heat: -0.2, reply: 'act.ar' }, { line: 'act.b', heat: 0.3, reply: 'act.br' }] },
       ] });
       await g.cut(async () => {
-        await stu.run([3.4, 0, 1.6], { limit: 2 }); stu.place([3.4, 0, 1.6]); stu.turn(boss, true); await k.talk(g, 'act.c');
+        await stu.run([3.9, 0, 2.5], { limit: 2 }); stu.place([3.9, 0, 2.5]); stu.turn(boss, true); await k.talk(g, 'act.c');
         stu.turn(j, true); stu.setPose('kneel'); await k.talk(g, ['act.d', 'act.dr'], { with: { jade: stu } });
       });
       // Alan slips away while everyone looks at Jade.
@@ -124,7 +124,7 @@ export default {
         watchers: [{ actor: g1, path: [[-5.5, 0, -6], [-1, 0, -5.5]], range: 6, pause: 2 }, { actor: g2, path: [[6.5, 0, -10], [1.5, 0, -9.5]], range: 6, pause: 2 }] });
       alan.hold(null); g.sound('register'); g.effect('cash', { pos: [0, 1.4, -13.2], scale: 1.3 });
       await g.cut(async () => {
-        await k.talk(g, 'leave.1', { with: boss, by: { 'leave.1': [[5.2, 1.3, 2.9], [3.6, 1.0, 1.6], 40] } }); stu.setPose('idle'); boss.setPose('idle'); k.stand(g, j, [4.8, 0, 1.8, -1.8]);
+        await k.talk(g, 'leave.1', { with: boss, by: { 'leave.1': [[2.6, 1.4, 0.6], [4.0, 1.0, 2.3], 40] } }); stu.setPose('idle'); boss.setPose('idle'); k.stand(g, j, [4.8, 0, 1.8, -1.8]);
         boss.place([3.9, 0, 0.5]); await k.give(g, stu, boss, 'chip'); await k.talk(g, 'leave.2');
         await g.fadeOut(0.5);
       });

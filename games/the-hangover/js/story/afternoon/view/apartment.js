@@ -20,7 +20,7 @@ export async function build(ctx) {
   k.box('steel', 0.6, 0.925, -6.85, 0.7, 0.01, 0.42); k.tube('chrome', [[0.6, 0.92, -7.1], [0.6, 1.2, -7.1], [0.6, 1.15, -6.95]], 0.015);
   k.clutter('home', [1.2, -7.05, 2.9, -6.7], { y: 0.92, count: 7, only: ['mug', 'bowl', 'plate', 'bottle', 'succulent'] });
   k.clutter('table', [0.2, -5.3, 1.8, -4.9], { y: 0.92, count: 4, only: ['bowl', 'mug', 'flowers'] });
-  k.clutter('home', [-3.1, -2.8, -2.7, -1.8], { y: 0.42, count: 5, only: ['magazine', 'remote', 'mug', 'candle'] });
+  k.clutter('home', [-3.1, -2.8, -2.7, -1.8], { y: 0.42, count: 5, only: ['magazine', 'remote', 'mug'] });
   const toy = ['#e85a4a', '#f0c040', '#4aa0d8', '#60c080'];
   k.cyl(k.m('fabric', '#e8d8b0'), 0.7, 0, -3.3, 0.7, 0.015, { seg: 24 });
   for (let i = 0; i < 10; i++) k.box(k.vc('plastic', toy[i % 4]), 0.7 + k.rand.range(-0.5, 0.5), 0.015, -3.3 + k.rand.range(-0.4, 0.4), 0.09, 0.09, 0.09, { ry: k.rand() * 3 });

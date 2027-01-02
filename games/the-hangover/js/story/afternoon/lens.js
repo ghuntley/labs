@@ -542,7 +542,7 @@ function startRoam(g, blend = K.roamBlendSec) {
   if (!K.on.roam || me.ride || D.roam === false) { D.mode = null; return D.raw.chase({ blend }); }
   const st = { zone: undefined, piv: null, ahead: [0, 0], turn: 0, ctl: null, yaw: 0, swing: 0, want: 0, probe: 0 };
   const enter = (z, a) => {
-    st.zone = z; st.turn = 0; st.dx = 0; st.swing = st.want = st.probe = st.side = st.around = 0;
+    st.zone = z; st.turn = 0; st.swing = st.want = st.probe = st.side = st.around = 0;
     const Z = z || {}, goal = Z.to !== undefined ? g.where(Z.to).pos : goalOf(g);
     const way = goal && flat(goal, a.pos) > 1.5 ? headingTo(a.pos, goal) : a.heading;
     if (Z.yaw !== undefined) st.yaw = Z.yaw;
@@ -613,14 +613,6 @@ function startRoam(g, blend = K.roamBlendSec) {
       const D0 = (Z.dist ?? 5.5) * (tall ? 1.15 : 1), up = (Z.up ?? 1.0) + st.swing;
       const from = [st.piv[0], st.piv[1] + 0.2, st.piv[2]];
       let want2 = offset(from, yaw, Z.shift || 0, up, -D0);
-      // Slide sideways to keep pillars out from in front of the player.
-      if (Z.posts) {
-        const clear = dx => Z.posts.every(([x, z]) => { const t = (z - from[2]) / (want2[2] - from[2]); return t <= 0 || t >= 1 || Math.abs(from[0] + (want2[0] + dx - from[0]) * t - x) > 0.75; });
-        let dx = st.dx || 0;
-        if (!clear(dx)) dx = [0, 1, -1, 2, -2, 3, -3, 4, -4].sort((p, q) => Math.abs(p - dx) + Math.abs(p) * 0.5 - Math.abs(q - dx) - Math.abs(q) * 0.5).find(clear) ?? 0;
-        else if (dx && clear(0) && clear(dx * 0.5)) dx = 0;
-        st.dx = dx; want2[0] += dx;
-      }
       if (Z.box) {
         // Slide along the walls of the room before giving up distance.
         const [x0, z0, x1, z1] = Z.box; let t = 1;

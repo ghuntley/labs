@@ -133,3 +133,15 @@ test('tall screens keep the subject in hand-placed and taped shots', async () =>
   assert.equal(seen, 1);
   assert.ok(n > 0 && off2 < n * 0.2, `tape subject off screen for ${off2} of ${n} steps`);
 });
+
+test('scripted walks arrive, and the walkway camera stays inside the railing', async () => {
+  const bad = new Set(); let leo = null, walk = 0;
+  for (const id of OWN) await autoplay(id, { dt: 1 / 15, each(g) {
+    for (const a of g.actors.values()) if (a.trip && !a.trip.soft && a.trip.t > a.trip.limit - 0.1 && a.path && flat(a.pos, a.path[a.path.length - 1]) > 0.8) bad.add(`${id}/${g.scene.id}: ${a.id}`);
+    if (id === 'footage' && g.line?.id === 'door.1') leo = g.find('leonard').pos[2];
+    if (id === 'jade' && g.scene.id === 'walkway' && g.director.mode === 'roam') { walk++; if (g.cam.pos[2] > 2.6) bad.add('walkway camera outside the railing'); }
+  } });
+  assert.deepEqual([...bad], []);
+  assert.ok(leo > 1, 'Leonard stayed behind the door');
+  assert.ok(walk > 0);
+});

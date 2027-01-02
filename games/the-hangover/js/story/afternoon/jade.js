@@ -6,7 +6,7 @@ import { photo } from './photos.js';
 const seatAll = f => { k.sit(f.alan, 'seat1'); k.sit(f.phil, 'seat2'); k.sit(f.stu, 'seat3'); };
 const jade = (g, at, o = {}) => g.add('jade', 'jade:day', at, { marks: ['ring'], ...o });
 const ROOM = [[0.4, 1.6, -0.9], [-3.4, 1.0, -2.6]];
-const HALL = { stu: [-9.9, 0, 1.0, -1.1], phil: [-11.9, 0, 1.0, 1.1], alan: [-10.9, 0, 0.7, 0] };
+const HALL = { stu: [-10.0, 0, 0.7, -0.5], phil: [-11.9, 0, 1.7, 1.2], alan: [-11.0, 0, 1.0, 0.9] };
 // Jade carries Tyler in her arms.
 const cradle = (g, j) => { const b = k.baby(g, j); j.mark('carrier', 0); j.setPose('hold_baby'); return b; };
 const blocks = g => k.loose(g, { name: 'toys', what: ['dice', 'teddy', 'bottle_baby', 'dice'], at: [[1.0, 0.02, -3.6], [0.3, 0.02, -3.0], [1.1, 0.02, -3.1], [0.5, 0.02, -3.8]], rest: true, scale: 1.6 });
@@ -30,7 +30,8 @@ export default {
         k.go(g, HALL, { speed: 1.3 });
         await k.establish(g, [0, 2.6, 10], [-12, 1.3, 1], [-6.5, 1.9, 4.5], { at2: [-11.2, 1.3, 1.4], sec: 3.5 });
         k.put(g, HALL);
-        await k.talk(g, 'hall', { shots: ['medium', 'close', 'medium', 'two'], by: { 'hall.4': 'medium' } });
+        const three = [[-7.6, 1.6, 2.45], [-11.0, 1.35, 1.2], 34];
+        await k.talk(g, 'hall', { shots: ['medium', 'close', 'medium', 'two'], by: { 'hall.1': three, 'hall.4': three } });
       });
       g.photo('veil', 'photo');
       g.hint('Check the door numbers. {use} to knock', 5);
@@ -136,7 +137,7 @@ export default {
       await g.cut(async () => {
         k.cam(g, [-3.4, 1.6, -0.7], [1.5, 1.2, -4.2], { fov: 46, track: j });
         await j.walk([-1.9, 0, -2.4], { speed: 2.4, limit: 4 }); k.sit(j, 'chair');
-        await k.talk(g, ['back.1', 'back.2', 'back.3'], { with: { jade: f.phil } });
+        await k.talk(g, ['back.1', 'back.2', 'back.3'], { with: { jade: f.phil }, by: { 'back.2': [[-1.3, 1.35, -3.9], [-4.3, 0.95, -2.3], 48] } });
       }, { keepCam: true });
       // Keep track of her story as she tells it.
       k.frame(g, j, 'medium', { with: f.phil, lift: k.K.playLift });

@@ -70,7 +70,7 @@ export default {
         g.sound('body_fall'); g.effect('dust', { at: f.alan, scale: 1.4 });
         await f.alan.play('fall_front');
         await k.talk(g, 'trip'); chow.play('laugh');
-        await k.getUp(g, f.alan); await f.alan.walk(NEAR.alan, { limit: 2 });
+        await k.getUp(g, f.alan); await f.alan.walk(NEAR.alan, { limit: 3.5 });
       });
     } },
 
