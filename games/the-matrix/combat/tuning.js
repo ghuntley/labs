@@ -197,7 +197,7 @@ export const TUNE = {
 
   // Presentation only (combat/view.js and combat/cues.js).
   view: {
-    weaponLift: 2.2, weaponLiftLit: 2, weaponMetalMul: 0.7, lodM: 16, lodHystM: 2, kickModelMul: 0.6, kickPitchRad: 2.2, kickRecoverK: 22, slideSec: 0.09,
+    weaponLift: 1.4, weaponLiftLit: 1.35, weaponMetalMul: 0.6, weaponAO: 1, lodM: 16, lodHystM: 2, kickModelMul: 0.6, kickPitchRad: 2.2, kickRecoverK: 22, slideSec: 0.09,
     pumpDelaySec: 0.22, pumpSec: 0.32, magDropM: 0.16, spinRadPerSec: 38, glowIdle: 2.2, glowFlash: 9, glowPulseHz: 1.6,
     muzzleSnapM: 1.3, pickupHoverM: 0.9, pickupSpinRadPerSec: 1.4, pickupScale: 1.5, 
     cueAboveM: 0.12, cuePx: 20, barShowSec: 3.5, barLagSec: 0.4, barDrainPerSec: 0.9, barWidthPx: 64,

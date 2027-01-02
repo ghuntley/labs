@@ -184,7 +184,8 @@ Before ending, both set `g.vars.result = {won, title, text, stats: [[label, valu
 
 ## Weapon models
 `V.combat.weapon(id)` returns a model with its origin at the grip, +Z along the barrel and +Y up. `userData.muzzle`, `eject` and `gripL` are Object3Ds; `userData.fire()` plays the recoil. `V.combat.muzzle(actor, hand)` gives the world position of a held muzzle. Slides, magazines, pumps and barrels move on their own.
-Rebuild `assets/combat/weapons.glb` with `tests/the-matrix/combat/build_weapons.py` and `arena.glb` with `build_arena.py`.
+Rebuild `assets/combat/weapons.glb` with `tests/the-matrix/combat/build_weapons.py` and `arena.glb` with `build_arena.py`. `node tests/the-matrix/combat/capture.mjs closeups,closearena --q high` shows them up close.
+All weapons share one 2048 px atlas with colour, occlusion, roughness, metalness and normals; the shell halves it on phones. `gunsurf.py` paints edge wear, grime, scratches and smudges into it, along with the seams, grooves, vents and screws each gun lists in `guns_def.py`. Arena pieces use library materials with `wear`, `grime` and `finish` set, and rounded bevel normals so that edge wear finds their edges.
 
 ## Multiplayer
 `siege.js` is the pure, deterministic helper for co-op Siege. Waves are 0-based. Pass the module as `new SiegeSession(hooks, {help})`.
