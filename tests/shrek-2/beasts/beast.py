@@ -510,3 +510,86 @@ def weld_neck(b, fp, nw, gap=0.04, rows=3, blend=0.15, axis=(0, 1, 0), reach=Non
     out.meta['joined'] = True; b.seam_y = float(P[:, 1].min())
     return out
 
+
+
+def snout_chart(c, core, mouth, corner, neck, ndir=(0, -1, 0), crown=None, R=0.1, nose=None, brow=None, back=None, nr=None, reach=0.6):
+    """Chart for heads with a muzzle. core: point inside the skull. mouth: front of the lips. corner: left mouth corner.
+    neck: centre of the opening; ndir points down the neck. Rows fan from the throat, around the muzzle, over the crown."""
+    C, Mo, K_, N0 = A(core), A(mouth), A(corner), A(neck); nd = norm(ndir); X = A(1, 0, 0)
+    def out(o, d):
+        d = norm(d); t = c.cast(A(o)[None], d[None], reach, mode=2)[0]
+        return A(o) + d * (t if t > 0 else R)
+    def outin(o, d):
+        d = norm(d); t = c.cast(A(o)[None], d[None], reach, mode=1)[0]
+        return A(o) + d * (t if t > 0 else R)
+    Cr = A(crown) if crown is not None else out(C, (0, 1, 0))
+    Bk = A(back) if back is not None else out(C, (0, 0, -1))
+    nf = norm(np.cross(X, -nd))            # throat side of the neck
+    L = Mo[2] - C[2]; Hh = Cr[1] - Mo[1]
+    inner = A(0, Mo[1] + Hh * 0.12, lerp(C[2], Mo[2], 0.55))
+    if c.d(inner[None])[0] > -0.002: inner = A(0, Mo[1] + Hh * 0.2, lerp(C[2], Mo[2], 0.4))
+    No = A(nose) if nose is not None else out(inner, (0, 0.5, 1))
+    Br = A(brow) if brow is not None else out(C, (0, 0.45, 1))
+    Ch = out(inner, (0, -1, 0.5)); Th = out(lerp(C, N0, 0.5), nf + A(0, -0.3, 0.3))
+    Np = outin(lerp(C, N0, 0.7), -nf)
+    nr = nr or np.linalg.norm(outin(N0, X) - N0)
+    # back path from nape over the occiput to the crown
+    BP = curve([Np, lerp(Np, Bk, 0.5) + A(0, 0, -R * 0.1), Bk, lerp(Bk, Cr, 0.5) + norm(lerp(Bk, Cr, 0.5) - C) * R * 0.3, Cr], 50)
+    BP = np.array([out(lerp(lerp(C, N0, 0.6), C, min(1, i / 20)), p - lerp(lerp(C, N0, 0.6), C, min(1, i / 20))) for i, p in enumerate(BP)])
+    B = lambda t: BP[int(np.clip(t, 0, 1) * 49)]
+    CB = lambda t: lerp(lerp(C, N0, 0.6), lerp(C, Cr, 0.4), t)
+    rows = []
+    for s, f in ((0.0, 0.0), (0.07, 0.35)):
+        o = lerp(N0, lerp(C, N0, 0.7), f); rows.append((s, o + nf * nr, o + X * nr, o - nf * nr, o + nf * nr * 0.2, o - nf * nr * 0.2))
+    def side(f, b, x=None, toward=None):
+        m = lerp(f, b, 0.4) if toward is None else toward
+        return out(A(0, m[1], m[2]), (1, 0, 0))
+    def row(s, f, sd, t, cf):
+        rows.append((s, f, sd, B(t), cf, CB(t)))
+    row(0.16, Th, side(Th, B(0.1)), 0.1, lerp(Th, C, 0.6))
+    row(0.25, Ch, side(Ch, B(0.2), toward=lerp(A(0, Ch[1], K_[2]), C, 0.3) + A(0, -Hh * 0.2, 0)), 0.2, lerp(inner, C, 0.4) - A(0, Hh * 0.05, 0))
+    f = lerp(Ch, Mo, 0.55); f = out(inner, f - inner)
+    row(0.32, f, lerp(K_, C, 0.25) + A(K_[0] * 0.2, -Hh * 0.15, 0), 0.3, inner)
+    row(0.39, Mo, K_, 0.4, inner)
+    f = out(inner, lerp(Mo, No, 0.5) - inner); row(0.46, f, K_ + A(0, Hh * 0.12, -L * 0.05), 0.48, inner)
+    row(0.54, No, K_ + A(0, Hh * 0.25, -L * 0.15), 0.56, inner + A(0, Hh * 0.05, 0))
+    f = out(lerp(inner, C, 0.5), lerp(No, Br, 0.5) - lerp(inner, C, 0.5)); row(0.63, f, side(f, B(0.65), toward=lerp(f, C, 0.6)), 0.65, lerp(inner, C, 0.6))
+    row(0.74, Br, side(Br, B(0.76), toward=lerp(Br, C, 0.8)), 0.76, C)
+    f = out(C, norm(Br - C) + norm(Cr - C)); row(0.85, f, out(C, (1, 0.8, 0)), 0.88, lerp(C, Cr, 0.3))
+    f = out(lerp(C, Cr, 0.4), norm(Cr - C) + norm(Br - C) * 0.3); row(0.93, f, out(lerp(C, Cr, 0.4), (0.4, 1, 0)), 0.95, lerp(C, Cr, 0.4))
+    ct = lerp(C, Cr, 0.4); e = R * 0.01
+    rows.append((1.0, Cr + A(0, R, e), Cr + A(e, R, 0), Cr + A(0, R, -e), ct, ct - A(0, 0, e * 0.1)))
+    return loft_chart(c, rows, R, tmax=reach)
+
+
+def snout_face(c, I, sk, o, k, skin, *, core, mouth, corner, neck, ndir=(0, -1, 0), crown, chin, W, u, hinge, mw=None, lift=0.0, sag=0.0, mctr=None, chart=None, **kw):
+    """critter() for a muzzled head. mouth, corner: front and left end of the lips."""
+    Mo, K_, C = A(mouth), A(corner), A(core)
+    path = lip_path(c, Mo, K_, ctr=mctr if mctr is not None else (0, Mo[1], K_[2] - (Mo[2] - K_[2]) * 0.25), lift=lift, sag=sag, n=7)
+    ck = kw.pop('ck', {})
+    ch = chart or snout_chart(c, C, path[0], path[-1], neck, ndir, (0, crown, C[2]), W * 1.1, **ck)
+    dep = Mo[2] - K_[2]
+    ms = D(dict(path=path, w=mw or K_[0], u=u, reach=(1.25, u * 0.45, u * 0.45), depth=max(dep * 1.3, u * 1.6), open_h=u * 0.6, bagw=0.75, taper_u=0.5, taper_l=0.5), kw.pop('mspec', {}))
+    N0 = A(neck); nd = norm(ndir)
+    js = D(dict(hinge=tuple(hinge), open=22, neck=(tuple(lerp(N0, C, 0.25)), tuple(-nd + A(0, 0, 0.5))), neck_w=W * 0.3, corner=0.25, band=0.4), kw.pop('jaw', {}))
+    tp = D(dict(r_mid=14, r_ch=6, r_nk=4, c_ew=12, c_side=14, c_m=14, r_top=10, r_m=8, level=True, even=10, col_u=0.5, c_ei=4), kw.pop('topo', {}))
+    rg = D(dict(fs=W * 1.1, U=u, pucker=0.6, smile=0.8, sneerA=0.6), kw.pop('rig', {}))
+    pre0 = kw.pop('pre', None)
+    def pre(h, r):
+        muzzle_smile(r, u * 0.35, u * 0.3, u * 0.12, u * 1.3)
+        if pre0: pre0(h, r)
+    kw.setdefault('chin_at', tuple(lerp(A(path[0]), N0, 0.3) + A(0, -W * 0.3, 0)))
+    skin = D(dict(mag=1.8, sigma=W * 1.4), skin)
+    return critter(c, I, sk, o, k, skin, chin=chin, crown=crown, W=W, zc=float(C[2]), mouth=ms, chart=ch, jaw=js, topo=tp, rig=rg, pre=pre, **kw)
+
+
+def ruff(fp, pts, d, L, w, mat, n=3, seed=1, up=(0, 0, 1), jit=0.3, flat=0.5):
+    """Tufts of fur sprouting from the face at left-side points, mirrored."""
+    rng = np.random.default_rng(seed); ms = []
+    for p in pts:
+        for i in range(n):
+            q, nn = fp.onto((A(p) + rng.normal(0, w * 0.6, 3))[None]); q, nn = q[0], nn[0]
+            dd = norm(A(d) + nn * 0.3 + rng.normal(0, jit, 3)); l = L * rng.uniform(0.7, 1.2)
+            P = bez(q - nn * w * 0.4, q + dd * l * 0.5 + nn * l * 0.1, q + dd * l, n=5)
+            ms.append(lock(P, w, w * flat, up=nn, taper=(0.8, 1, 0.1), seed=rng.random(), seg=5))
+    face_pair(fp, merge(ms), mat, follow=0.5, only=[s for s in fp.names if s.startswith(('jaw', 'cheek', 'smile'))])

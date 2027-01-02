@@ -34,6 +34,7 @@ def trumpet(p):
         e = np.minimum(np.minimum(t.z - 0.12, 0.40 - t.z), -t.y - 0.01); t.mix('#e0b040', sstep(0.016, 0.012, e))
     p(m, cloth_('#a01c24', 'velvet', [ban]))
     for z in (0.13, 0.39): p(path([(0, -0.01, z), (0.004, -0.12, z), (0, -0.26, z)], [0.004, 0.004, 0.004], 6, 4), gold()); p(ball((0, -0.27, z), (0.012, 0.022, 0.012), 8, 5), gold())
+    p.shift((0, 0.03, 0.10))
 
 
 def _sword(p, guard, grip, L=0.78, w=0.042, fancy=False):
