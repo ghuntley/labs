@@ -5,6 +5,7 @@ import { Soup, Voxels, traceVolume, lampAt, reachOf } from '../gfx/light-bake.js
 import { Rig, RIG } from '../gfx/light-rig.js';
 import { ALBEDO } from '../gfx/albedo.js';
 import { domeMean } from '../gfx/hdri.js';
+import { Shafts } from '../gfx/shafts.js';
 import { clamp } from '../util.js';
 
 const lum = c => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
@@ -13,7 +14,7 @@ const SKIP = new Set(['rug', 'wheat', 'papers', 'folder', 'mug', 'notebook', 'bo
 // What each preset spends on interior light.
 export const ROOM_TIERS = {
   low: { lamps: 4, bodies: 0, taps: 1, full: false, tile: 128, vox: 250e3, probes: 500, rays: 24, beams: 1 },
-  medium: { lamps: 6, bodies: 2, taps: 4, full: true, tile: 192, vox: 700e3, probes: 1200, rays: 32, beams: 2 },
+  medium: { key: 512, lamps: 6, bodies: 2, taps: 4, full: true, tile: 192, vox: 700e3, probes: 1200, rays: 32, beams: 2 },
   high: { key: 1024, lamps: 8, bodies: 3, taps: 4, full: true, tile: 256, vox: 1.6e6, probes: 2400, rays: 48, beams: 4 },
   ultra: { key: 1024, lamps: 12, bodies: 6, taps: 8, full: true, tile: 384, vox: 2.4e6, probes: 3600, rays: 64, beams: 5 },
 };
@@ -91,10 +92,26 @@ function fall(S, w, nx, nz) {
   return new THREE.Vector3(dx / h * run, -drop, dz / h * run).normalize();
 }
 
+// Lays the shafts of a sunlit room along the direction its light now comes from.
+function aimShafts(S, R, gain = 1) {
+  const old = S.group.children.find(o => o.userData.shafts); if (!old || old.userData.aimed) return;
+  const V = new Shafts(), L = R.lightDir;
+  for (const sh of old.userData.shafts) {
+    const s = { ...sh };
+    if (S.windows.some(w => !w.fake && Math.hypot(w.x - (sh.o[0] + sh.a[0] / 2), w.z - (sh.o[2] + sh.a[2] / 2)) < 0.3)) {
+      const k = Math.min(-sh.d[1] / L.y, 14); s.d = [-L.x * k, -L.y * k, -L.z * k]; s.col = sh.col.clone().multiplyScalar(gain);
+    }
+    V.list.push(s);
+  }
+  const m = V.build(R.q.look >= 3 ? 10 : 6); m.userData.aimed = true;
+  S.group.remove(old); old.geometry.dispose(); old.material.dispose(); S.group.add(m);
+}
+
 function lamp(o) {
   const L = { dx: 0, dy: -1, dz: 0, cone: -2, edge: 0.5, spill: 0, soft: 0.35, tan: -1, skip: 0.3, ...o };
   L.peak = Math.max(L.r, L.g, L.b); return L;
 }
+const chromaOf = c => { const m = Math.max(c.r, c.g, c.b); return (m - Math.min(c.r, c.g, c.b)) / Math.max(m, 1e-3); };
 const tame = (c, k) => { const l = lum(c); return c.clone().lerp(new THREE.Color(l, l, l), k); };
 
 export function lightRoom(S, R, look) {
@@ -114,6 +131,7 @@ export function lightRoom(S, R, look) {
   const cell = Math.max(0.07, Math.cbrt(volume * 1.3 / T.vox)), pad = cell * 3;
   // offset the grid so that floors and walls do not sit on cell boundaries
   const glo = [lo[0] - pad - cell * 0.37, lo[1] - pad - cell * 0.41, lo[2] - pad - cell * 0.29], ghi = hi.map(v => v + pad);
+  if (S.sunlit && look.sunAt) aimShafts(S, R, look.shaft ?? 1);
   const { soup, glows, views } = gather(S, glo, ghi);
   if (soup.n < 8) return null;
   const vox = new Voxels(glo, ghi, cell); vox.fill(soup);
@@ -151,7 +169,7 @@ export function lightRoom(S, R, look) {
       for (const q of glows) if (Math.abs((q.x - w.x) * nx + (q.z - w.z) * nz) < 0.1 && Math.abs((q.x - w.x) * nz - (q.z - w.z) * nx) < w.w / 2 && Math.abs(q.y - cy) < w.h / 2) { g += q.gain * q.area; a += q.area; }
       const gain = vw ? 0.45 + 0.3 * Math.min(vw.gain, 1.6) : a > 0 ? g / a : 0.7;
       const rad = gain * 2.2 * look.pane * (src ? 0.7 + 0.5 * Math.min(1.5, src.k) : 0.8);
-      const c = tame(col, look.paneTame ?? 0.3);
+      const c = tame(col, look.paneTame ?? 0.3 + 0.2 * clamp((chromaOf(col) - 0.6) / 0.3, 0, 1));
       panes.push({ x: w.x, y: cy, z: w.z, nx, nz, inset, hw: w.w / 2, hh: w.h / 2, r: c.r * rad, g: c.g * rad, b: c.b * rad });
       // the beam carries what the lamp in front of the pane used to give, lifted for dim colours
       const l = Math.max(lum(c), 0.02), E = 1.6 * (0.5 + 0.11 * power + (src ? 0 : 0.25)) * look.beam * clamp(Math.sqrt(4 / area), 0.6, 1.6) * (0.6 + 0.5 * Math.min(gain, 1.2));
@@ -162,8 +180,14 @@ export function lightRoom(S, R, look) {
       const c = up.clone().lerp(new THREE.Color(M.hor), 0.4), k = look.sky * (M.env || 1);
       if (src) c.lerp(src.c.clone().multiplyScalar(lum(c) / Math.max(lum(src.c), 0.05)), 0.4);
       panes.push({ x: w.x, y: cy, z: w.z, nx, nz, inset, hw: w.w / 2, hh: w.h / 2, r: c.r * k, g: c.g * k, b: c.b * k, });
-      if (!S.sunlit) {
-        const sc = tame(new THREE.Color(M.sun), 0.15), E = M.sunK * 0.9 * look.beam;
+      if (S.sunlit && (look.portal ?? 1) > 0) {
+        // the broad, soft light of the sky seen through the opening, so that daylight has a direction
+        const sc = tame(c.clone().lerp(new THREE.Color(M.sun).multiplyScalar(lum(c) / Math.max(lum(new THREE.Color(M.sun)), 0.05)), 0.35), 0.1);
+        const E = 1.1 * (look.portal ?? 1) * clamp(Math.sqrt(area / 4), 0.7, 1.5);
+        const d = new THREE.Vector3(nx, -0.3, nz).normalize();
+        beams.push({ w, nx, nz, cy, inset, d, soft: true, c: sc.multiplyScalar(E / Math.max(lum(sc), 0.05)), weight: 10 + area, bars: false });
+      } else if (!S.sunlit) {
+        const sc = tame(new THREE.Color(M.sun), 0.15 + 0.2 * clamp((chromaOf(new THREE.Color(M.sun)) - 0.6) / 0.3, 0, 1)), E = M.sunK * 0.9 * look.beam;
         beams.push({ w, nx, nz, cy, inset, c: sc.multiplyScalar(E), weight: 10, bars: true });
       }
     }
@@ -183,7 +207,7 @@ export function lightRoom(S, R, look) {
   }
   beams.sort((a, b) => b.weight - a.weight);
   const beamL = beams.slice(0, T.beams).map(B => {
-    const d = B.d || fall(S, B.w, B.nx, B.nz), back = clamp(Math.max(B.w.w, B.w.h) * 2.2, 4, 14);
+    const d = B.d || fall(S, B.w, B.nx, B.nz), back = B.soft ? clamp(Math.max(B.w.w, B.w.h) * 0.8, 2, 5) : clamp(Math.max(B.w.w, B.w.h) * 2.2, 4, 14);
     const x = B.w.x - d.x * back, y = B.cy - d.y * back, z = B.w.z - d.z * back;
     // aim through the middle of the opening and cover its corners
     const F = d.clone(), Rt = new THREE.Vector3().crossVectors(F, new THREE.Vector3(0, 1, 0)).normalize(), Up = new THREE.Vector3().crossVectors(Rt, F);
@@ -192,9 +216,9 @@ export function lightRoom(S, R, look) {
       const v = new THREE.Vector3(B.w.x + B.nz * i * B.w.w / 2 - x, B.cy + j * B.w.h / 2 - y, B.w.z - B.nx * i * B.w.w / 2 - z), zz = v.dot(F);
       tan = Math.max(tan, Math.abs(v.dot(Rt)) / zz, Math.abs(v.dot(Up)) / zz);
     }
-    const soft = back * 1.2, k = back * back + soft * soft;
-    return lamp({ x, y, z, r: B.c.r * k, g: B.c.g * k, b: B.c.b * k, range: back + 30, soft, dx: d.x, dy: d.y, dz: d.z, tan: Math.min(3, tan * 1.15), skip: 0, beam: true, weight: B.weight * 20,
-      ap: { x: B.w.x, y: B.cy, z: B.w.z, nx: B.nx, nz: B.nz, inset: B.inset, hw: B.w.w / 2, hh: B.w.h / 2, blur: 0.025, bars: B.bars } });
+    const soft = back * (B.soft ? 1.6 : 1.2), k = (back + (B.soft ? 2 : 0)) ** 2 + soft * soft;
+    return lamp({ x, y, z, r: B.c.r * k, g: B.c.g * k, b: B.c.b * k, range: back + 30, soft, dx: d.x, dy: d.y, dz: d.z, tan: Math.min(3, tan * (B.soft ? 2.2 : 1.15)), skip: 0, beam: true, weight: B.weight * 20,
+      ap: { x: B.w.x, y: B.cy, z: B.w.z, nx: B.nx, nz: B.nz, inset: B.inset, hw: B.w.w / 2 * (B.soft ? 1.3 : 1), hh: B.w.h / 2 * (B.soft ? 1.5 : 1), blur: B.soft ? 0.5 : 0.025, bars: B.bars } });
   });
 
   // ---- lamps
@@ -239,7 +263,7 @@ export function lightRoom(S, R, look) {
   const fc = new THREE.Color(look.tint || M.sun).lerp(new THREE.Color(M.sun), look.tint ? look.fillMix ?? 0.45 : 0); fc.multiplyScalar(look.fill / Math.max(lum(fc), 0.05));
   const spacing = Math.max(0.4, Math.cbrt(volume / T.probes));
   const skyC = outside && !panes.length ? [up.r * M.env, up.g * M.env, up.b * M.env] : outside ? [up.r * 0.3, up.g * 0.3, up.b * 0.3] : [fc.r, fc.g, fc.b];
-  const vol = traceVolume({ vox, lo, hi, spacing, rays: T.rays, lamps: all.filter(L => L.k0 !== 0), spare, panes, sun, sky: skyC, ground: skyC.map(v => v * 0.4),
+  const vol = traceVolume({ vox, lo, hi, spacing, rays: T.rays, lamps: all.filter(L => L.k0 !== 0 && !(L.ap && L.ap.blur > 0.2)), spare, panes, sun, sky: skyC, ground: skyC.map(v => v * 0.4),
     fill: [fc.r, fc.g, fc.b], bounce: look.bounce, sat: look.sat, rooms, aoRange: 1.0 * Math.min(scale, 2.5), emit: look.emit ?? 0.25 });
 
   // bring every room to a common working level, so that exposure has little left to do
@@ -258,14 +282,17 @@ export function lightRoom(S, R, look) {
       sum += Math.log(e + 0.02); n++;
     }
     // in sunlit rooms the sun keeps its strength and only the fill around it is levelled
-    if (n) level = S.sunlit ? clamp((look.target * 14 / M.exp / Math.exp(sum / n)) ** 0.8, 0.8, 3) : clamp((look.target * 22 / M.exp / Math.exp(sum / n)) ** 0.8, 0.5, 3);
+    if (n) level = S.sunlit ? clamp((look.target * (look.level ?? 11) / M.exp / Math.exp(sum / n)) ** 0.8, 0.8, 2.5) : clamp((look.target * (look.level ?? 22) / M.exp / Math.exp(sum / n)) ** 0.8, 0.4, 3);
     for (const L of lit) { L.r *= level; L.g *= level; L.b *= level; if (L.pow) L.pow *= level; }
     for (let i = 0; i < vol.sh.length; i++) vol.sh[i] *= level;
     vol.mean *= level; vol.avg = vol.avg.map(v => v * level);
   }
   Object.assign(RIG, { lamps: T.lamps, bodies: T.bodies, taps: T.taps, full: T.full, key: !!T.key });
   const outK = (M.env || 1) * 1.1;
-  const rig = new Rig(R, { reveal: Math.min(reveal, 1.8), vol, lamps: lit, soup, tile: T.tile, sun, sunIn: !!S.sunlit, look, outA: [up.r * outK, up.g * outK, up.b * outK], outB: [dn.r * outK + 0.05, dn.g * outK + 0.05, dn.b * outK + 0.05] });
+  // people in the wider shot keep a little shape even in the dark parts of a room
+  const bodyFill = (look.bodyFill ?? 0.04) * look.target / 0.1 / M.exp * 1.4;
+  const knee = (look.knee ?? 1) * Math.max(look.target, 0.09) * 50 / M.exp;
+  const rig = new Rig(R, { bodyFill, knee, reveal: Math.min(reveal, 1.8), vol, lamps: lit, soup, tile: T.tile, sun, sunIn: !!S.sunlit, look, outA: [up.r * outK, up.g * outK, up.b * outK], outB: [dn.r * outK + 0.05, dn.g * outK + 0.05, dn.b * outK + 0.05] });
   // one reflection probe per room
   const main = S.rooms.filter(q => !S.alcoves?.includes(q)).map(({ r }) => [r.x0, r.y, r.z0, r.x1, r.y + r.h, r.z1]);
   const spots = rooms.length && main.length ? main : [[...lo, ...hi]];

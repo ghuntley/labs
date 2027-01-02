@@ -126,7 +126,7 @@ export class Post {
 
     const NA = q.ao > 1 ? 10 : 6, NC = q.contact || 0, NG = q.gi || 0;
     this.ao = pass(DEPTH + `
-      uniform vec2 uPx; uniform sampler2D tSrc; uniform vec4 uKeyV; uniform float uGi;
+      uniform vec2 uPx; uniform sampler2D tSrc; uniform vec4 uKeyV; uniform float uGi, uPh;
       vec2 toUv(vec3 p){ return p.xy/(-p.z*uTan)*.5+.5; }
       void main(){
         float d=texture2D(tDepth,vUv).x;
@@ -137,7 +137,7 @@ export class Post {
         vec3 n=normalize(cross(dx,dy));
         float z=-p.z; float rad=clamp(z*.08,.25,6.);
         vec2 sr=rad/(z*uTan)*.5;
-        float j=ign(gl_FragCoord.xy); float rot=j*6.283; float occ=0.; vec3 gi=vec3(0.);
+        float j=ign(gl_FragCoord.xy+uPh*5.588); float rot=j*6.283; float occ=0.; vec3 gi=vec3(0.);
         for(int i=0;i<${NA};i++){
           float t=(float(i)+.5)/${NA}.; float a=rot+float(i)*2.4;
           vec2 o=vec2(cos(a),sin(a))*sr*t;
@@ -167,7 +167,7 @@ export class Post {
         }
         gi*=uGi/${NG}.;` : ''}
         gl_FragColor=vec4(gi,vis);
-      }`, { ...this.common, uPx: U(new THREE.Vector2()), tSrc: U(this.scene.texture), uKeyV: U(new THREE.Vector4()), uGi: U(0) });
+      }`, { ...this.common, uPx: U(new THREE.Vector2()), tSrc: U(this.scene.texture), uKeyV: U(new THREE.Vector4()), uGi: U(0), uPh: U(0) });
     const BR = q.ao > 1 ? 2 : 1;
     this.aoBlur = pass(DEPTH + `
       uniform sampler2D tSrc; uniform vec2 uPx;
@@ -183,14 +183,14 @@ export class Post {
     const NV = q.rays > 1 ? 16 : 8, NL = 6;
     this.vol = { tShadow: U(null), uShadowM: U(new THREE.Matrix4()), uCamW: U(new THREE.Matrix4()), uVolSun: U(new THREE.Vector4()), uVolDir: U(new THREE.Vector3()), uVolP: U(new THREE.Vector4(40, 0, 0, 0)),
       uLP: U(Array.from({ length: NL }, () => new THREE.Vector4())), uLC: U(Array.from({ length: NL }, () => new THREE.Vector3())),
-      uTP: U(new THREE.Vector4()), uTD: U(new THREE.Vector4()), uTC: U(new THREE.Vector3()), tNoise: U(null), uTime: U(0) };
+      uTP: U(new THREE.Vector4()), uTD: U(new THREE.Vector4()), uTC: U(new THREE.Vector3()), tNoise: U(null), uTime: U(0), uPh: U(0) };
     this.rays = pass(DEPTH + `
-      uniform sampler2D tSrc, tNoise; uniform highp sampler2DShadow tShadow; uniform vec3 uSun; uniform float uAsp, uTime;
+      uniform sampler2D tSrc, tNoise; uniform highp sampler2DShadow tShadow; uniform vec3 uSun; uniform float uAsp, uTime, uPh;
       uniform mat4 uShadowM, uCamW; uniform vec4 uVolSun, uVolP, uTP, uTD; uniform vec3 uVolDir, uTC;
       uniform vec4 uLP[${NL}]; uniform vec3 uLC[${NL}];
       float phase(float c, float g){ float g2=g*g; return (1.-g2)/pow(1.+g2-2.*g*c,1.5); }
       void main(){
-        float j=ign(gl_FragCoord.xy); vec3 acc=vec3(0.);
+        float j=ign(gl_FragCoord.xy+uPh*5.588); vec3 acc=vec3(0.);
         if (uSun.z>0.){
           vec2 dl=(uSun.xy-vUv)/20.*.9; vec2 uv=vUv+dl*j; float w=1.; vec3 r=vec3(0.);
           for(int i=0;i<20;i++){
@@ -486,6 +486,8 @@ export class Post {
       this.ei ^= 1; this.draw(this.adapt, this.expRT[this.ei]); g.tExp.value = this.expRT[this.ei].texture;
     }
     this.cut = false;
+    // dithered passes shift their pattern each frame, for the temporal resolve to average
+    this.ao.uniforms.uPh.value = this.vol.uPh.value = this.hist && this.frames ? this.frames % 8 : 0;
     if (this.aoRT) {
       this.ao.uniforms.uPx.value.set(1 / this.w, 1 / this.h); this.draw(this.ao, this.aoRT[0]);
       this.aoBlur.uniforms.tSrc.value = this.aoRT[0].texture; const bs = this.q.ao > 1 ? 2 : 3; this.aoBlur.uniforms.uPx.value.set(bs / this.w, bs / this.h); this.draw(this.aoBlur, this.aoRT[1]);

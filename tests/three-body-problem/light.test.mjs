@@ -81,3 +81,21 @@ test('the first frame after a cut is drawn without jitter or history', async () 
   P.cut = true; assert.deepEqual(frame(), [0, 0]);
   P.dispose();
 });
+
+test('two-shots keep more of the room light on the people in them', async () => {
+  const { balance } = await import('../../games/three-body-problem/js/gfx/light-rig.js');
+  const lit = [6, 0, 3], shade = [5, 0, 3];
+  assert.equal(balance(lit, shade, 2.4, 3.8).amb, 0.22);
+  const B = balance(lit, shade, 2.4, 3, {}, 0.6);
+  assert.ok(B.amb >= 0.6 && B.lamps >= 0.6 && B.key > 0);
+});
+
+test('dithered passes hold still on a cut and vary afterwards', async () => {
+  const THREE = await import('../../games/three-body-problem/js/gfx/three.js'), { Post } = await import('../../games/three-body-problem/js/gfx/post.js'), { QUALITY } = await import('../../games/three-body-problem/js/gfx/renderer.js');
+  const r = { setRenderTarget() {}, render() {}, setClearColor() {}, clear() {} }, P = new Post(r, QUALITY.medium), cam = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 100);
+  P.setSize(320, 180); cam.updateMatrixWorld();
+  const frame = () => { P.begin(cam); P.end(cam); P.render(cam); return P.ao.uniforms.uPh.value; };
+  assert.equal(frame(), 0); const a = frame(), b = frame(); assert.ok(a !== b && b !== 0);
+  P.cut = true; assert.equal(frame(), 0);
+  P.dispose();
+});

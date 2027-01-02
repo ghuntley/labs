@@ -181,7 +181,9 @@ export class Renderer {
     U.uSunDir.value.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
     setSky(this.sky, M);
     // light from a low sun is lifted a little so shadows stay usable
-    this.lightDir = (this.lightDir || new THREE.Vector3()).copy(U.uSunDir.value); if (this.lightDir.y < 0.3) { this.lightDir.y = 0.3; this.lightDir.normalize(); }
+    this.lightDir = (this.lightDir || new THREE.Vector3()).copy(U.uSunDir.value);
+    // a lower sun reaches past deep reveals into the room
+    if (K.sunAt && this.set?.sunlit) { const [a2, e2] = K.sunAt.map(THREE.MathUtils.degToRad); this.lightDir.set(Math.cos(e2) * Math.sin(a2), Math.sin(e2), Math.cos(e2) * Math.cos(a2)); } if (this.lightDir.y < 0.3) { this.lightDir.y = 0.3; this.lightDir.normalize(); }
     this.sun.color.set(M.sun); this.sun.intensity = M.sunK * K.sun; U.uKey.value.copy(this.lightDir);
     U.uRimW.value.set(M.rim[0], M.rim[1], M.rim[2], M.inside || M.sunK < 2 ? 1.2 : 0.6);
     const fog = new THREE.Color(M.hor).add(new THREE.Color(M.glow).multiplyScalar(M.glowK * 0.5));

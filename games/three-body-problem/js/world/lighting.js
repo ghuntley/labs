@@ -110,7 +110,11 @@ export function faceKey(V, g, S, R) {
     for (const a of V.actors.values()) if (a.root.visible) mv.push(a.root);
     if (mv.length > 4) mv.sort((a, b) => a.position.distanceToSquared(V.camPos) - b.position.distanceToSquared(V.camPos));
   }
-  if (G) { G.people = V.root; bodies(V, G, R.focus); }
+  if (G) {
+    G.people = V.root; bodies(V, G, R.focus);
+    // people in the wider shot catch a little light from over the camera's shoulder
+    KC.subVectors(V.camPos, V.camLook); const a = Math.atan2(KC.x, KC.z) + 0.6; LU.uBodyD.value.set(Math.sin(a) * 0.8, 0.6, Math.cos(a) * 0.8);
+  }
   LU.uFaceC.value.w = 0; LU.uKick.value.w = 0; LU.uFillC.value.w = 0; LU.uEye.value.w = 0; LU.uFaceK.value.set(1, 1, 0, 0);
   R.post.meter.uniforms.uSubj.value.set(0, 0, 1, 0);
   const dark = S.inside || (M.night ?? 0) > 0.6 || M.sunK < 2;
@@ -139,9 +143,9 @@ export function faceKey(V, g, S, R) {
   let want, dirA, dirK;
   if (G) {
     // irradiance that puts skin a little above middle grey at this room's exposure
-    want = clamp(look.target, 0.085, 0.15) * (look.face ?? 26) / Math.max(0.5, M.exp) * (look.key ?? 1);
+    want = clamp(look.target, 0.085, 0.15) * (look.face ?? 32) / Math.max(0.5, M.exp) * (look.key ?? 1);
     const l = Math.max(lum(PR.r, PR.g, PR.b), 1e-4);
-    col.set(PR.r / l, PR.g / l, PR.b / l).lerp(KD.set(1.06, 0.99, 0.9), 0.6);
+    col.set(PR.r / l, PR.g / l, PR.b / l).lerp(KD.set(1.08, 0.99, 0.88), 0.65);
     dirA = Math.atan2(PR.dx, PR.dz); dirK = Math.hypot(PR.dx, PR.dz) / Math.max(PR.amb + PR.dir * 0.6, 1e-3);
   } else {
     const night = (M.night ?? 0) > 0.6;
@@ -163,8 +167,8 @@ export function faceKey(V, g, S, R) {
 
   // about 60 degrees off the nose, on the side away from the lens, so that the near cheek falls into shade
   let a = camA + side * clamp(Math.abs(rel), 1.0, 1.3);
-  if (subj && !other) { a = faceA + side * clamp(wrap(a - faceA) * side, 0.85, 1.1); if (Math.abs(wrap(a - camA)) > 2.1) a = camA + side * 2.1; }
-  const el = 0.5;
+  if (subj && !other) { a = faceA + side * clamp(wrap(a - faceA) * side, 0.8, 1.0); if (Math.abs(wrap(a - camA)) > 1.75) a = camA + side * 1.75; }
+  const el = 0.45;
   KD.set(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el));
   const fa = camA - side * 0.7; LU.uFillD.value.set(Math.sin(fa), 0.15, Math.cos(fa)).normalize();
 
@@ -174,8 +178,8 @@ export function faceKey(V, g, S, R) {
     // the two cheeks as the lens sees them
     const c1 = faceA + side * 0.6, c2 = faceA - side * 0.7; facing(PR, Math.sin(c1), 0.1, Math.cos(c1), LIT); facing(PR, Math.sin(c2), 0.1, Math.cos(c2), SHADE);
     LIT[2] *= body; SHADE[2] *= body;
-    if (subj) { balance(LIT, SHADE, want, look.ratio ?? 4, BAL); k = BAL.key; fill = BAL.fill; gl = BAL.lamps; ga = BAL.amb; }
-    else k = clamp(want * 0.8 - (LIT[0] + LIT[1] + LIT[2]) * 0.7, want * 0.2, want * 0.7);
+    if (subj) { balance(LIT, SHADE, want, other ? 3 : look.ratio ?? 3.8, BAL, other ? 0.6 : 0.22); k = BAL.key; fill = BAL.fill; gl = BAL.lamps; ga = BAL.amb; }
+    else k = clamp(want * 0.6 - (LIT[0] + LIT[1] + LIT[2]) * 0.7, want * 0.12, want * 0.4);
   } else if (!subj) k *= 0.55;
   const e = fresh ? 1 : 0.08;
   st.k += (k - st.k) * e; st.fill += (fill - st.fill) * e; st.gl += (gl - st.gl) * e; st.ga += (ga - st.ga) * e;
@@ -191,7 +195,7 @@ export function faceKey(V, g, S, R) {
   LU.uFaceK.value.set(st.gl, st.ga, 0, 0);
   LU.uFillC.value.set(col.x * 0.5 + 0.47, col.y * 0.5 + 0.5, col.z * 0.5 + 0.54, st.fill);
   if (!subj) return;
-  const ea = camA + side * 0.45; LU.uEye.value.set(Math.sin(ea) * 0.94, 0.34, Math.cos(ea) * 0.94, Math.max(want, 0.8) * 2.2);
+  const ea = camA + side * 0.6; LU.uEye.value.set(Math.sin(ea) * 0.94, 0.34, Math.cos(ea) * 0.94, Math.max(want, 1) * 0.9);
   // a kicker from behind the far shoulder separates hair and shoulders from the wall
   if (dark) {
     const b = camA - side * 2.35;
