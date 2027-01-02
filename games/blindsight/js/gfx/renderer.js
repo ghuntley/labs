@@ -221,15 +221,12 @@ export class Renderer {
     this.pool.forEach((p, i) => {
       const a = act[i];
       if (!a) { p.intensity = 0; return; }
-      p.position.copy(a.pos); p.color.set(a.color); p.intensity = a.i * a.k * (a.max || a.pin ? 1 : this.dim); p.distance = a.range; p.userData.fill = !!a.fill;
+      p.position.copy(a.pos); p.color.set(a.color); p.intensity = a.i * a.k * (a.max || a.pin ? 1 : this.dim); p.distance = a.range; p.decay = a.decay || 1.5; p.userData.fill = !!a.fill;
     });
   }
 
-  render(dt, focus) {
-    const { r, cam, sun } = this;
-    this.time += dt; U.uTime.value = this.time; this.sky.u.uTime.value = this.time;
-    cam.updateMatrixWorld();
-    focus ||= cam.position;
+  aimSun(focus) {
+    const { cam, sun } = this;
     if (this.q.shadow) {
       const R = this.shadowR, sc = sun.shadow.camera;
       if (sc.right !== R) { sc.left = sc.bottom = -R; sc.right = sc.top = R; sc.near = 1; sc.far = R * 6; sc.updateProjectionMatrix(); sun.shadow.bias = -0.0004; sun.shadow.normalBias = R / 900; }
@@ -241,6 +238,14 @@ export class Renderer {
       sun.target.position.copy(tmp); sun.position.copy(tmp).addScaledVector(this.sunDir, R * 3);
     } else { sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(this.sunDir, 100); }
     sun.target.updateMatrixWorld();
+  }
+
+  render(dt, focus) {
+    const { r, cam, sun } = this;
+    this.time += dt; U.uTime.value = this.time; this.sky.u.uTime.value = this.time;
+    cam.updateMatrixWorld();
+    focus ||= cam.position;
+    this.aimSun(focus);
     this.updateLights(dt, focus);
     if (this.torch.visible) {
       cam.getWorldDirection(fwd);
