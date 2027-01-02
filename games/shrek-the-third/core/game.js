@@ -4,6 +4,7 @@ import { T } from './tuning.js';
 import { Collide } from './collide.js';
 import { Actor, clipMeta } from './actor.js';
 import { Camera } from './camera.js';
+import { moveFor } from './coverage.js';
 import { Input } from './input.js';
 import { EMOTION_FACE, speakerName } from './vocab.js';
 import { clamp, damp, dist, dist2, lerp, rng, hash, mix3, smooth, easeInOut, linear } from './math.js';
@@ -374,10 +375,15 @@ export class Game {
       const other = (l.to && this.actor(l.to)) || (prev && prev !== a ? prev : cast.find(c => c !== a)) || (a !== this.player ? this.player : null);
       if (a && other && other !== a && o.look !== false) { a.look(other); other.look(a); if (o.turn) a.turn(other); }
       if (camOn && a && !this.skipping) {
-        const kinds = o.kinds || ['medium', 'close', 'ots', 'medium', 'two', 'close'];
-        let kind = l.cam || kinds[n % kinds.length];
-        if (kind === 'ots' || kind === 'two') { if (!other || other === a || dist(a.pos, other.pos) > 6 || Math.max(a.frame, other.frame) / Math.min(a.frame, other.frame) > 2.2) kind = 'medium'; }
-        if (kind !== 'keep') this.cam.frame(a, kind, { from: other, side: o.side ?? 1, dur: this.lineDur(l) + 0.5, push: 0.06 });
+        const kind = l.cam || this.cam.pick(l, a, other, { kinds: o.kinds, n }), dur = this.lineDur(l);
+        if (kind !== 'keep') {
+          const side = o.side && other && other !== a ? this.cam.axis(a, other, o.side) : o.side, opt = { from: other, side, dur: dur + 0.5, light: o.light, ...moveFor(l, kind, dur) };
+          this.cam.cover(a, kind, opt);
+          // On a long line, glance at the listener.
+          if (o.react !== false && !l.cam && !o.kinds && other && other !== a && dur > T.coverReactMinSec && kind !== 'two' && !this.quick) {
+            const s = this.cam.s; this.after(dur * T.coverReactAtFrac, () => { if (this.cam.s === s && this.line?.id === id && !this.skipping) this.cam.cover(other, 'mcu', { from: a, side: side && -side, dur: dur * (1 - T.coverReactAtFrac) + 0.5, move: 'push', push: 0.03, light: o.light }); });
+          }
+        }
       }
       n++;
       await this.say(id, { gap: o.gap ?? (this.quick ? 0 : T.lineGapSec) });

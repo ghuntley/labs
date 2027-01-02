@@ -3,8 +3,9 @@
 
   pack.py script.json PARTS_DIR
 
-A pack is independent MP3 clips laid end to end. Index entry: [offset, bytes, seconds, mouth, visemes].
+A pack is independent MP3 clips laid end to end. Index entry: [offset, bytes, seconds, mouth, visemes, lips?].
 mouth: one base-36 digit per 1/25 s. visemes: one letter per 1/25 s (A E I O U M F).
+lips: the phoneme-aligned track from align.py, when PARTS_DIR holds one.
 """
 import json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -54,7 +55,13 @@ def clip(line, src):
         for i, (o, x) in enumerate(zip(offs, xs)): a[o:o + len(x)] += x * (1 if i == 0 else 0.6)
         a *= 0.89 / max(0.89, np.abs(a).max())
     else: a = xs[0]
-    return (encode(a), round(len(a) / RATE, 2), *lips(a))
+    c = (encode(a), round(len(a) / RATE, 2), *lips(a))
+    f = os.path.join(src, f"{line['id']}_0.lips.json")
+    if os.path.exists(f):
+        tr = json.load(open(f)); n = len(c[2])
+        fit = lambda s, pad: (s + pad * n)[:n]
+        c += ({'v': fit(tr['v'], '0'), 's': fit(tr['s'], '0'), 'p': fit(tr['p'], 'i'), 'w': tr['w'], 'b': tr['b']},)
+    return c
 
 
 def main(script, src):
