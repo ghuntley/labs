@@ -216,3 +216,12 @@ test('lead faces carry eyes, extra shapes and drive the shader', async () => {
   assert.ok(f.u.uGaze.value.w > 0.2 && f.u.uExpr.value.y > 0.2);
   f.dispose();
 });
+
+test('tailored garments are mapped, bounded and fit the atlas', () => {
+  for (const b of ['case', 'case2', 'maelcum', 'ratz', 'jane', 'ashpool', 'cath']) {
+    const d = decodeBody(pack(`cast/${b}.bin`)); let worn = 0;
+    for (let i = 0; i < d.n; i++) { if (d.A[i * 4 + 3] === 200) worn++; assert.ok(d.A[i * 4] <= 19, `${b}: class`); }
+    assert.ok(worn > 1000, `${b} wears a modelled garment`);
+    assert.ok(d.n < 40000, `${b}: ${d.n} vertices`);
+  }
+});
