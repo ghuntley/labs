@@ -51,7 +51,7 @@ export function cabin(g, wide = 'cab') {
     const lens = (span, d) => clamp(2 * Math.atan(span / 2 / d) * 180 / Math.PI / (g.cam.shown(40) / 40), 18, 64);
     const take = (pos, at, fov, kind, push = 0.04) => { g.cam.shot({ pos, at, fov, dof: 0.6, hand: 0.25, to: { pos: vmix(pos, at, push) }, dur: Math.max(5, dur), ease: 'out' }); Object.assign(g.cam.s, { auto: true, kind, on: a, with: mate }); };
     if (!beat && S?.auto && S.on === a && S.kind !== 'two' && S.t < 5 && g.cam.mode === 'shot') return true;
-    if (!beat && (n % 4 === 1 || (dur < 1.3 && S?.kind === 'two' && S.t < 8))) {
+    if (!beat && (front || g.setId !== 'rv') && (n % 4 === 1 || (dur < 1.3 && S?.kind === 'two' && S.t < 8))) {
       if (S?.kind === 'two' && S.auto && (S.on === a || S.with === a)) return true;
       if (!front || !mate || g.aspect < 1) { if (g.cam.s?.name !== wide) { g.cam.shot(wide); Object.assign(g.cam.s, { auto: true, kind: 'two', on: a, with: mate }); } return true; }
       // favour the speaker a little from the far side of the dash
@@ -60,20 +60,38 @@ export function cabin(g, wide = 'cab') {
       take(pos, r.at, lens(2 * r.t, 1), 'two', 0.03);
       return true;
     }
-    const k = (a.def?.wide > 1.2 ? 1.15 : 1), span = (beat ? 0.62 : n % 3 === 0 ? 0.95 : 0.78) * k * (g.aspect < 1 ? 1.2 : 1);
-    let pos;
+    const k = (a.def?.wide > 1.2 ? 1.15 : 1), span = (beat ? 0.62 : n % 3 === 0 && front ? 0.95 : 0.78) * k * (g.aspect < 1 ? 1.2 : 1);
+    // passengers standing behind the seats
+    const aft = []; if (g.setId === 'rv') for (const b of g.actors.values()) if (b !== a && b.visible && !b.feed && !seated(b) && b.z > 0.8 && b.z < 2.9) aft.push(b);
+    const sx = mate ? Math.sign(mate.x - a.x) || 1 : -Math.sign(a.x) || 1;
+    const compose = (pos, sp, lean) => {
+      const d = Math.hypot(pos.x - e.x, pos.z - e.z), dx = (e.x - pos.x) / d, dz = (e.z - pos.z) / d;
+      // leave room on the side they look toward
+      const toward = mate ? Math.sign((mate.x - a.x) * -dz + (mate.z - a.z) * dx) : 0, sh = g.aspect < 1 ? 0 : (toward * 0.05 + lean) * sp * g.aspect;
+      const at = v3(e.x - dz * sh, e.y - sp * 0.12, e.z + dx * sh);
+      // nobody half cut by the edge of the frame, nobody hidden behind the speaker
+      let cost = 0; const fx = at.x - pos.x, fz = at.z - pos.z, fl = Math.hypot(fx, fz), th = sp / 2 / d * g.aspect;
+      for (const b of aft) {
+        const qx = b.x - pos.x, qz = b.z - pos.z, z = (qx * fx + qz * fz) / fl; if (z < 0.3) continue;
+        const x = (qx * -fz + qz * fx) / fl / (z * th), hw = 0.3 / (z * th), me = -sh / (sp / 2 * g.aspect);
+        if (z < d - 0.2) { if (Math.abs(x) < 1 + hw) cost += 3; }
+        else if (Math.abs(Math.abs(x) - 1) < hw * 0.9) cost += 1;
+        else if (Math.abs(x - me) < hw + 0.15 / (d * th)) cost += 0.4;
+      }
+      return { pos, at, d, sp, cost };
+    };
+    let best;
     if (front) {
-      const sx = mate ? Math.sign(mate.x - a.x) || 1 : -Math.sign(a.x) || 1;
-      pos = inside(v3(a.x + sx * (n % 2 ? 0.6 : 0.45), e.y + 0.02, Math.min(w.z, a.z + 1.5)));
+      const P = o => inside(v3(a.x + sx * o, e.y + 0.02, Math.min(w.z, a.z + 1.5)));
+      best = compose(P(n % 2 ? 0.6 : 0.45), span, 0);
+      if (best.cost) for (const o of [0.45, 0.6, 0.3, 0.75, 0.2]) for (const [s, l] of [[1, 0], [1, 0.06], [1, -0.06], [0.88, 0], [1.12, 0]]) { const c = compose(P(o), span * s, l); c.cost += Math.abs(o - 0.5) * 0.3 + Math.abs(l) * 2 + Math.abs(s - 1); if (c.cost < best.cost) best = c; }
     } else {
-      // standing behind the seats: look back between them
-      pos = inside(v3(a.x * 0.3, e.y - 0.02, Math.min(w.z, a.z + 1.9)));
+      // standing behind the seats: look back over and between them
+      const P = x => inside(v3(x, e.y + 0.12, Math.min(w.z, Math.max(a.z + 1.5, g.setId === 'rv' ? 3.5 : 0))));
+      best = compose(P(a.x * -0.2), span, 0);
+      if (best.cost) for (const x of [a.x * -0.2, 0.15, -0.15, 0.25, -0.25]) for (const [s, l] of [[1, 0], [1, 0.08], [1, -0.08], [0.85, 0], [0.85, 0.08], [0.85, -0.08]]) { const c = compose(P(x), span * s, l); c.cost += Math.abs(x) * 0.4 + Math.abs(l) * 1.5 + Math.abs(s - 1); if (c.cost < best.cost) best = c; }
     }
-    const d = Math.hypot(pos.x - e.x, pos.z - e.z), dx = (e.x - pos.x) / d, dz = (e.z - pos.z) / d;
-    // leave room on the side they look toward
-    const toward = mate ? Math.sign((mate.x - a.x) * -dz + (mate.z - a.z) * dx) : 0, sh = g.aspect < 1 ? 0 : toward * span * g.aspect * 0.05;
-    const at = v3(e.x - dz * sh, e.y - span * 0.12, e.z + dx * sh);
-    take(pos, at, lens(span, d), beat ? 'close' : 'mcu', beat ? 0.08 : 0.04);
+    take(best.pos, best.at, lens(best.sp, best.d), beat ? 'close' : 'mcu', beat ? 0.08 : 0.04);
     g.cam.s.fit = { a, ea: e, k: 1 };
     return true;
   };

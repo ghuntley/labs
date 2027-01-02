@@ -2,7 +2,7 @@
 // A value is a frame kind ('close'), a set shot name, 'hold', or { kind, on, from, angle, side, fov, dist, lift, x, y, push, light, shot, pos, at, ... }.
 // { to: 'starr' } alone only says whom the line is spoken to.
 // Names people are called by in the middle of a line.
-const CALLED = { starr: 'Lone Starr|Starr|boss', barf: 'Barf', vespa: 'Vespa|Princess|Your Highness', dot: 'Dot|Dot Matrix', helmet: 'Lord Helmet|my lord', sandurz: 'Sandurz|Colonel', skroob: 'Mister President|Mr\\. President', yogurt: 'Yogurt', roland: 'Daddy|Dad|Majesty|Your Majesty', valium: 'Valium', schlotkin: 'Doctor' };
+const CALLED = { starr: 'Lone Starr|Starr|boss', barf: 'Barf', vespa: 'Vespa|Princess|Your Highness', dot: 'Dot|Dot Matrix', helmet: 'Lord Helmet|Helmet|my lord', sandurz: 'Sandurz|Colonel', skroob: 'Mister President|Mr\\. President', yogurt: 'Yogurt', roland: 'Daddy|Dad|Majesty|Your Majesty', valium: 'Valium', schlotkin: 'Doctor' };
 const CALLS = Object.entries(CALLED).map(([id, n]) => [id, new RegExp(`(?:^|[.!?,]\\s)(?:(?:oh|hey|ah|well|now|yes|no|please|listen|look),?\\s)?(?:${n})(?=[,.!?])`, 'i')]);
 // Who a line calls by name, if anyone.
 export const called = (text, self) => { for (const [id, re] of CALLS) if (id !== self && re.test(text)) return id; return null; };
@@ -19,5 +19,9 @@ export const DIRECTION = {
   disguise: { 'suited.3': 'hold', 'freed.1': { to: 'starr' }, 'freed.2': { to: 'starr' }, 'freed.4': { to: 'vespa' }, 'freed.7': { to: 'vespa' } },
   rampage: { 'locked.8': { to: 'vespa' }, 'hair.1': { to: 'vespa' }, 'after.3': { to: 'vespa' }, 'after.4': { to: 'starr' } },
   breakout: { 'ambush.4': { to: 'barf' }, 'pinned.1': { to: 'starr' }, 'empty.5': { to: 'barf' }, 'doubles.2': { to: 'starr' }, 'doubles.4': { to: 'guard' } },
+  metamorphosis: { 'jog.6': { to: 'helmet' }, 'jog.10': { to: 'window', kind: 'close', angle: 0.4 }, 'jog.11': { to: 'sandurz' }, 'jog.15': { to: 'window', kind: 'close', angle: 0.3 }, 'maid.1': { to: 'skroob' }, 'maid.2': { to: 'window', kind: 'mcu', angle: 0.35 }, 'maid.3': { to: 'window', kind: 'close', angle: 0.35 }, 'maid.4': { to: 'window', kind: 'mcu', angle: 0.35 } },
+  reverse: { 'flipped.6': { to: 'mid', kind: 'mcu', angle: 0.4 } },
+  infiltrate: { 'pinch.4': { kind: 'two', from: 'guard', yaw: -1.45, size: 1.15 }, 'pinch.5': { kind: 'close', from: null, angle: 0.5, side: -1 } },
+  countdown: { 'red.6': { to: 'mid', kind: 'mcu', angle: 0.5 }, 'pods.5': { kind: 'two', from: 'lady', yaw: 1.35, size: 1.4 }, 'pods.6': { to: 'pod3' }, 'ten.2': { to: 'cam', kind: 'mcu', angle: 0.2, side: -1, size: 1.15 }, 'aboard.1': { to: 'barf' }, 'cancel.2': { to: 'helmet', kind: 'mcu' } },
   campfire: { 'alarm.2': { to: 'starr' }, 'alarm.3': { to: 'vespa' }, 'alarm.5': { to: 'dot' }, 'alarm.7': { to: 'vespa' } },
 };

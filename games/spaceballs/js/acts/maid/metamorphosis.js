@@ -1,22 +1,24 @@
 // 23. Ready, Kafka?
 import { scene, pass, bridge } from '../../core/blocking.js';
-import { orbit, wide, command, MAID, crew, bigSwitch, woods, study } from './common.js';
+import { orbit, wide, command, huddle, MAID, crew, bigSwitch, woods, study } from './common.js';
 
 const jog = scene('jog', 'President on deck', 61, [3833, 3883], 'space', async g => {
   g.music('villain');
   await g.cut(() => pass(g, 'spaceball1', { cut: true, dur: 2.5, speed: 50, sfx: 'rumble', planet: 'druidia', shot: { a: 0.6, a2: 0.8, d: 0.6, d2: 0.5, h: 0.15 } }));
   await g.stage('bridge');
-  const { crew: men, helmet, sandurz, skroob } = bridge(g, { skroob: 'entry', cap: true });
+  const B = bridge(g, { skroob: 'entry', cap: true, crew: 12 }), { crew: men, helmet, sandurz, skroob } = B;
   g.outside('world', 'druidia', 2600, { y: -0.1 });
   g.possess(skroob, { control: 'none' });
   await g.play('run', { text: 'Jog the length of this absurdly long ship', path: ['entry', 'mid', g.at('front', 0, -5)], style: 'base', speed: 4.5, width: 1.2, obstacles: 3, pickups: 4, label: 'To the bridge' });
   await g.cut(async () => {
-    skroob.place('skroob'); skroob.face(helmet, true); helmet.face(skroob, true); sandurz.face(skroob, true);
-    await g.talk('jog', { upto: 12,
+    huddle(g, B); helmet.face(skroob, true); sandurz.face(skroob, true);
+    await g.talk('jog', { upto: 12, host: skroob, house: 0,
       each: L => {
-        if (L.who === 'crowd') { g.cam.shot('est'); g.react(men, 'saluteOnce', { face: skroob }); }
+        if (L.who === 'crowd') { g.cam.shot('crewL', { subject: men[5], light: { wide: true } }); g.react(men, 'saluteOnce', { pose: 'attention', face: skroob }); }
+        if (L.id === 'jog.3') for (const c of men) { c.pose('sit'); c.place(c.id); }
+        if (L.id === 'jog.10') skroob.face('window', true);
         if (L.id === 'jog.9') { for (const a of [skroob, helmet, sandurz]) a.face('window'); g.cam.shot('window'); }
-        if (L.id === 'jog.11') helmet.face(sandurz);
+        if (L.id === 'jog.11') helmet.face(sandurz, true);
       }, cams: { 9: 'hold' },
       tongue: async () => { g.cam.frame(helmet, 'close'); helmet.set('tongue', 1); g.sfx('boing', { vol: 0.4 }); await g.wait(0.9); },
       untongue: async () => { helmet.set('tongue', 0); },
@@ -25,7 +27,7 @@ const jog = scene('jog', 'President on deck', 61, [3833, 3883], 'space', async g
   g.take(skroob);
   g.merch('m', g.free(g.at('mid', -4, -6)), 'Spaceballs: the presidential jogging suit');
   await g.use(g.free('console'), 'Give the order', { text: 'Take your place at the window', r: 2.5 });
-  await g.chat('jog', { from: 13 });
+  huddle(g, B, 10); await g.chat('jog', { from: 13, host: skroob, house: 0 });
 });
 
 const transform = scene('transform', 'Metamorphosis', 62, [3883, 3968], 'rv', async g => {
@@ -66,11 +68,11 @@ const sweep = scene('sweep', 'Operation Clean Sweep', 66, [3968, 4033], 'bridge'
   g.music('maid');
   command(g, { visor: 1 });
   const drummer = g.spawn('drummer', 'drummer', 'drums', { pose: 'drums', solid: false });
-  await g.chat('maid', { upto: 1 });
+  await g.chat('maid', { upto: 1, house: 0 });
   g.possess(drummer, { control: 'none' }); g.cam.frame(drummer, 'medium', { angle: 0.5 });
   await g.play('rhythm', { text: 'Roll the timpani for the big reveal', bpm: 120, pattern: 'a.a.b.b.aaaab', names: ['Boom', 'Bam'], sfx: ['timpani', 'timpani'], onBeat: (g, s, i, r) => { if (r !== 'miss') g.shake(0.1); } });
   await g.cut(async () => {
-    await g.talk('maid', { after: 1, drums: async () => { g.sfx('drumroll'); g.cam.frame(drummer, 'medium'); await g.wait(1.2); } });
+    await g.talk('maid', { after: 1, house: 0, drums: async () => { g.sfx('drumroll'); g.cam.frame(drummer, 'medium'); await g.wait(1.2); } });
     await g.stage('space');
     const O = orbit(g, { st: { bag: 0.1, vacuum: 0 }, flow: false }), sw = bigSwitch(O.maid, g, 0.12); sw.view({ dur: 3, dx: -12 }); await g.wait(0.8); g.sfx('switch', { rate: 0.5 }); g.sfx('clang', { rate: 0.5 }); await sw.tween({ sw: 0 }, 0.3, 'in'); g.shake(0.4); g.sfx('vacuum'); await g.wait(0.8);
     O.suck(); wide(g, O.maid); O.maid.tween({ bag: 0.5 }, 3); await g.wait(3);
@@ -79,7 +81,7 @@ const sweep = scene('sweep', 'Operation Clean Sweep', 66, [3968, 4033], 'bridge'
   });
   const B = command(g, { visor: 1 }), trio = [B.skroob, B.helmet, B.sandurz];
   trio.forEach((a, i) => a.place(g.at('front', (i - 1) * 1.3, -2, Math.PI)));
-  g.possess(B.skroob, { control: 'none' }); g.group(trio, { yaw: Math.PI, d: 5 });
+  g.possess(B.skroob, { control: 'none' }); g.group(trio, { yaw: Math.PI, span: 2.2, up: 0.1 });
   g.bark('chant.1', { force: true });
   await g.play('rhythm', { text: 'Lead the chant', style: 'chant', crew: [B.helmet, B.sandurz], labels: ['Suck!'], onBeat: (g, s, i) => { if (i === 6) g.bark('chant.1'); } });
   await g.cut(async () => {
@@ -87,7 +89,7 @@ const sweep = scene('sweep', 'Operation Clean Sweep', 66, [3968, 4033], 'bridge'
     const roland = await study(g); roland.pose('choke'); g.prop('fx').set('gale', 1);
     g.emitter('sandBlow', roland, { off: [0, 1.5, 0], scale: 1 }); g.fx('papers', { at: roland });
     await g.talk('roland');
-    roland.pose('idle'); await g.flatten(roland, { act: 'fall', wait: 1 });
+    roland.pose('idle'); g.cam.frame(roland, 'full'); await g.flatten(roland, { act: 'fall', wait: 1 });
   });
 }, MAID);
 

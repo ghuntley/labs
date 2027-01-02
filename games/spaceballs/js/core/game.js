@@ -409,8 +409,8 @@ export class Game {
     let best = null, bd = 7; for (const b of this.actors.values()) { if (b === a || !b.visible || b.o.extra || b.feed) continue; const d = b.dist(a); if (d < bd) { bd = d; best = b; } }
     return best;
   }
-  // A fixed point someone can speak to.
-  point(t) { const p = this.pos(t); return { id: typeof t === 'string' ? t : 'point', x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0 }; }
+  // A fixed point someone can speak to. A mark on the floor is addressed at eye height.
+  point(t) { const p = this.pos(t), floor = typeof t === 'string' && this.set.floor !== null && Math.abs(p.y - this.world.ground(p.x, p.z, p.y + 0.5)) < 0.3; return { id: typeof t === 'string' ? t : 'point', x: p.x, y: p.y + (floor ? 1.6 : 0), z: p.z, yaw: p.yaw || 0 }; }
   // Choose coverage for a line.
   // Coverage written for one line in direction.js. Returns true when it took the camera.
   direct(a, L, o, pre) {
@@ -442,7 +442,9 @@ export class Game {
     if (!C.fn && a && !L.cam && !o.cam && (a.loop === 'sit' || a.loop === 'drive') && ((this.setId === 'rv' && a.z > 2.4) || this.setId === 'car') && (C.cab ||= cabin(this, this.setId === 'rv' ? 'cab' : 'est'))(a, L, pre)) return;
     if (!a) { if (C.away) C.away(L); return; }
     if (a.feed) { const F = a.feed; if (F.o.cam === false) return; const sh = F.o.shot || this.set.shots?.[F.screen] || this.set.shots?.feed; if (sh && this.cam.s?.feed !== F) { this.cam.shot(sh); this.cam.s.auto = true; this.cam.s.feed = F; this.cam.s.on = a; } return; }
-    let to = this.listener(L, a, o); if (to?.feed) to = null; if (to === 'cam') { this.cam.frame(a, o.cam || L.cam || 'close', { angle: 0, side: 1 }); a.lookAt = 'cam'; a.autoLook = true; return; }
+    let to = this.listener(L, a, o); if (to?.feed) to = null;
+    // someone out cold is no partner for coverage
+    if (to?.isActor && (to.loop === 'faint' || to.loop === 'sleep') && !L.to && !o.to) to = null; if (to === 'cam') { this.cam.frame(a, o.cam || L.cam || 'close', { angle: 0, side: 1 }); a.lookAt = 'cam'; a.autoLook = true; return; }
     const kind = o.cam || L.cam;
     if (kind === 'hold') return;
     if (kind && this.set.shots?.[kind]) { if (this.cam.s?.name !== kind) { this.cam.shot(kind); Object.assign(this.cam.s, { auto: true, kind, on: a, name: kind }); } return; }
@@ -451,9 +453,9 @@ export class Game {
     const together = pair && sep < 2.6 && Math.abs(pair.eye.y - a.eye.y) < 1.0 && !a.path && !pair.path;
     // is the speaker still well placed in the shot we hold?
     const seen = (lim = 0.7, back = 1.8) => { const q = this.cam.project(a.eye), off = Math.abs(wrap(Math.atan2(this.cam.pos.x - a.x, this.cam.pos.z - a.z) - (a.faceTo ?? a.yaw) - (a.st?.backwards ? Math.PI : 0))); return q.z > 0 && Math.abs(q.x) < lim && q.y < 0.75 && q.y > -0.5 && off < back; };
-    if (!kind && !pre && S?.on === a && held < 6 && S.kind !== 'two' && (!a.isActor || S.name || S.group || (seen(0.8, 1.9) && (S.kind || 2 * this.cam.project(a.eye).z * Math.tan(this.cam.fov * Math.PI / 360) < T.heldMaxM)))) return;
+    if (!kind && !pre && S?.on === a && held < 6 && S.kind !== 'two' && (!a.isActor || S.name || (S.group && (held < 0.3 || seen(0.85, 1.4))) || (!S.group && seen(0.8, 1.9) && (S.kind || 2 * this.cam.project(a.eye).z * Math.tan(this.cam.fov * Math.PI / 360) < T.heldMaxM)))) return;
     // quick exchanges and short replies stay in the two-shot
-    if (!kind && !pre && S?.auto && S.kind === 'two' && (S.on === a || S.with === a) && (held < T.shotMinS || dur < 1.3) && held < 7 && seen(0.8, 1.6) && !(S.with?.isActor && S.on?.isActor && Math.abs(S.with.eye.y - S.on.eye.y) > 0.5 && a.eye.y < (S.on === a ? S.with : S.on).eye.y)) return;
+    if (!kind && !pre && S?.auto && S.kind === 'two' && (S.on === a || S.with === a) && (held < T.shotMinS || dur < 1.3) && held < 7 && seen(0.8, 1.6) && (S.on === a ? S.with : S.on)?.loop !== 'faint' && !(S.with?.isActor && S.on?.isActor && Math.abs(S.with.eye.y - S.on.eye.y) > 0.5 && a.eye.y < (S.on === a ? S.with : S.on).eye.y)) return;
     if (!kind && !pre && S?.auto && held < 0.8 && dur < 1 && S.with === a && S.kind === 'ots') return;
     this.covN = (this.covN || 0) + 1;
     const n = this.covN, hot = L.k >= 3 || HOT.has(L.mood), soft = SOFT.has(L.mood);
