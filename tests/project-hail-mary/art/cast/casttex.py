@@ -7,6 +7,7 @@ from PIL import Image
 from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from roster import CAST
+import face as FACE
 
 def rd(f, mode='RGB'): return np.asarray(Image.open(f).convert(mode), np.float32) / 255
 def rs(a, s): return cv2.resize(a, (s, s), interpolation=cv2.INTER_AREA)
@@ -42,7 +43,7 @@ def dilate(a, cov, n=6):
 
 def recolor(rgb, target, mask, ref):
     l = lum(rgb); t = np.array(target, np.float32)
-    col = t * np.clip(l / ref, 0, 2.2)[..., None]
+    col = t * (np.clip(l / ref, 0, 2.2) ** 0.8)[..., None]
     return rgb * (1 - mask[..., None]) + col * mask[..., None]
 
 def lower_lid(Q, T):
@@ -84,35 +85,12 @@ def soften_lashes(col, nrm, g, k):
         col[b0:b0 + N, a0:a0 + N] = c * (1 - m) + fill * m
         nrm[b0:b0 + N, a0:a0 + N] = n * (1 - m) + cv2.GaussianBlur(n, (0, 0), ppm * 0.08) * m
 
-def suit(info, P, T, UV, W, f, out, sex):
-    """A flight suit the game recolours: R shading, G cloth mask, B trim mask."""
-    path = f'{out}/suit_{sex}_b.webp'
-    if os.path.exists(path): return
-    B = 1024
-    bc = rs(rd(f('body_color')), B); bn = rs(rd(f('body_normal')), 768)
-    attrs = np.c_[P, W[:, [9, 13]].sum(1)].astype(np.float32)
-    bp, cov = raster(P, T, UV, 512, attrs); bp = cv2.resize(dilate(bp, cov, 8), (B, B))
-    hsv = cv2.cvtColor((bc * 255).astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32) / 255
-    hand = ss(0.3, 0.6, bp[..., 3]); feet = ss(0.13, 0.10, bp[..., 2])
-    blue = ss(0.02, 0.12, bc[..., 2] - bc[..., 0])
-    l = lum(bc)
-    cloth = (1 - hand) * (1 - feet)
-    ref = float(np.median(l[(blue > 0.8) & (cloth > 0.5)]))
-    refl = float(np.median(l[(blue < 0.2) & (cloth > 0.5)])) if ((blue < 0.2) & (cloth > 0.5)).any() else 0.7
-    shade = np.where(blue > 0.5, l / ref, l / refl * 1.05)
-    shade = cv2.GaussianBlur(np.clip(shade, 0.45, 1.5).astype(np.float32), (0, 0), 0.9)
-    shade = 1 + (shade - cv2.GaussianBlur(shade, (0, 0), 40)) * 0.8 + (cv2.GaussianBlur(shade, (0, 0), 40) - 1) * 0.4
-    x, y, z = bp[..., 0], bp[..., 1], bp[..., 2]
-    top = P[:, 2].max()
-    # trim: a zip down the front, a belt, cuffs and a mission patch on the chest
-    front = (y < np.median(P[:, 1])).astype(np.float32)
-    zip_ = ss(0.008, 0.004, np.abs(x)) * front * ss(top * 0.62, top * 0.66, z)
-    belt = ss(0.022, 0.016, np.abs(z - top * 0.70)) * ss(0.24, 0.2, np.abs(x))
-    patch_ = ss(0.034, 0.03, np.hypot(x - 0.09, z - top * 0.88)) * front
-    trim = np.maximum(np.maximum(zip_, belt), patch_) * cloth
-    save(np.stack([shade / 1.6, cloth, trim], -1), path, 88)
-    save(bc, f'{out}/suit_{sex}_c.webp', 75)
-    save(np.stack([bn[..., 0], bn[..., 1], np.full(bn.shape[:2], 0.78, np.float32)], -1), f'{out}/suit_{sex}_bn.webp', 80)
+def suit(name, work, body, f, out):
+    import pickle
+    from suit import suit as make
+    if os.path.exists(f'{out}/{name}_b.webp') and not os.environ.get('RESUIT'): return
+    g = np.load(f'{work}/{body}.npz'); rest = pickle.load(open(f'{work}/{body}.pkl', 'rb'))['meta']['rest']
+    make(name, g['P'], g['body'], g['bodyuv'], g['W'], rest, f, out, globals())
 
 def one(job):
     cid, work, out = job; spec = CAST.get(cid, {})
@@ -135,8 +113,8 @@ def one(job):
     _, inner = raster(P, g['head'][innerT], g['headuv'][innerT], S, P[:, :1].astype(np.float32))
     inner = cv2.dilate(inner, np.ones((5, 5), np.uint8))
     face = front * ss(0.075, 0.06, x) * ss(mouth[2] - 0.06, mouth[2] - 0.04, z) * ss(brow[2] + 0.06, brow[2] + 0.035, z) * (1 - inner)
-    hero = spec.get('hero'); S2 = 1536 if hero else 1024; K = S2 / 1024
-    if spec.get('suit'): suit(info, bP, bT, bUV, bW, f, out, 'f' if 'Female' in spec['body'] else 'm')
+    hero = spec.get('hero'); S2 = 2048 if hero else 1024; K = S2 / 1024
+    if spec.get('suit'): suit('suit_' + ('f' if 'Female' in spec['body'] else 'm'), work, spec['body'], f, out)
     if spec.get('share'): return cid
     col = rs(rd(f('head_color')), S2); nrm = rs(rd(f('head_normal')), S2); spc = lum(rs(rd(f('head_specular')), S2))
     if spec.get('clean'):
@@ -183,7 +161,7 @@ def one(job):
         col = recolor(col, spec['hair'], m, max(float(lum(hc)), 0.05))
         if hairimg is not None:
             mm = hairimg[..., 3] > 0.5; r2 = np.median(lum(hairimg[..., :3])[mm])
-            hairimg[..., :3] = recolor(hairimg[..., :3], spec['hair'], np.ones(mm.shape, np.float32), max(r2, 0.05))
+            hairimg[..., :3] = recolor(hairimg[..., :3], spec['hair'], np.ones(mm.shape, np.float32), max(r2, 0.05) * 1.15)
     if 'beard' in spec:
         # vandyke: a moustache over the lip and a pointed chin beard, drawn hair by hair
         mz = mouth[2] + 0.005
@@ -191,7 +169,7 @@ def one(job):
         mous = ss(0.0075, 0.002, np.abs(z - zc)) * ss(0.034, 0.02, x)
         wch = 0.017 - np.clip((mz - z - 0.024) * 0.45, 0, 0.012)
         chin = ss(wch + 0.006, wch - 0.008, x) * ss(mz - 0.007, mz - 0.02, z) * ss(mz - 0.066, mz - 0.048, z) * ss(mouth[1] + 0.05, mouth[1] + 0.03, y)
-        jaw = ss(mz + 0.004 + x * 0.35, mz - 0.012 + x * 0.35, z) * ss(mz - 0.085, mz - 0.06, z) * np.maximum(ss(0.018, 0.03, x), ss(mz - 0.008, mz - 0.02, z))
+        jaw = ss(mz + 0.0 + x * 0.5, mz - 0.03 + x * 0.5, z) * ss(mz - 0.07, mz - 0.045, z) * np.maximum(ss(0.018, 0.03, x), ss(mz - 0.008, mz - 0.02, z)) * 0.8
         b = up(np.maximum(mous, np.maximum(chin, jaw)) * ss(eye[1] + 0.09, eye[1] + 0.06, y) * (1 - inner) * cov)
         b = cv2.GaussianBlur(b, (0, 0), 2.5 * K)
         rng = np.random.default_rng(3)
@@ -208,13 +186,18 @@ def one(job):
         H = np.zeros((S2, S2), np.float32); Tn = np.zeros((S2, S2), np.float32)
         H[y0:y1, x0:x1] = dn(hairs); Tn[y0:y1, x0:x1] = dn(tone)
         under = cv2.GaussianBlur(b, (0, 0), 3 * K)
-        alpha = np.clip(H * 0.65 + under * 0.4, 0, 0.82) * spec['beard']
+        alpha = np.clip(H * 0.8 * b + under * 0.3, 0, 0.8) * spec['beard']
         shade = np.clip(lum(cv2.GaussianBlur(col, (0, 0), 8 * K)) / 0.55, 0.6, 1.2)
         bc = np.array(spec.get('beardc', (0.17, 0.12, 0.09)), np.float32) * ((0.7 + 0.7 * Tn) * shade)[..., None]
         col = col * (1 - alpha[..., None]) + bc * alpha[..., None]
         spc = spc * (1 - alpha)
     # roughness from the specular map; pack into a half-res map: R rough, G skin mask
     rough = np.clip(0.66 - spc * 0.9, 0.46, 0.72)
+    lm = dict(ex=abs(eye[0]), my=mouth[2] - eye[2], ny=g['nose'][2] - eye[2], cx=abs(g['corner'][0]))
+    FX, FY, FF = up(x), up(z - eye[2]), up(front * (1 - inner) * cov)
+    if hero: col = FACE.sharpen(col, 0.45)
+    col, nrm = FACE.age(col, nrm, FX, FY, FF, lm, spec.get('age', 0))
+    rough = FACE.roughness(rough, FX, FY, FF, lm)
     rough = rough * (1 - innerU) + 0.3 * innerU
     skin = np.clip(faceU + 0.0, 0, 1)
     # broader skin mask for subsurface: anything skin coloured outside the atlas islands
@@ -222,7 +205,7 @@ def one(job):
     skinc = ((hsv[..., 0] < 0.12) | (hsv[..., 0] > 0.95)) & (hsv[..., 1] > 0.15) & (hsv[..., 2] > 0.2)
     skin = np.maximum(skin, cv2.GaussianBlur(skinc.astype(np.float32), (0, 0), 3 * K) * (1 - innerU))
     orm = np.stack([rough, skin, innerU], -1)
-    save(col, f'{out}/{cid}_h.webp', 84 if hero else 80); save(rs(nrm, 1024 if hero else 512), f'{out}/{cid}_hn.webp', 82); save(rs(orm, 512 if hero else 256), f'{out}/{cid}_hm.webp', 80)
+    save(col, f'{out}/{cid}_h.webp', 86 if hero else 82); save(rs(nrm, 1536 if hero else 768), f'{out}/{cid}_hn.webp', 84); save(rs(orm, 512 if hero else 256), f'{out}/{cid}_hm.webp', 80)
     B = 1024 if spec.get('hero') else 512
     bc = rs(rd(f('body_color')), B); BN = 768 if hero else 512; bn = rs(rd(f('body_normal')), BN)
     bs = lum(rs(rd(f('body_specular')), 256)) if os.path.exists(f('body_specular')) else np.full((256, 256), 0.1, np.float32)
@@ -259,6 +242,14 @@ def one(job):
                 band = (np.floor((bp[..., 0] + bp[..., 1] * 0.5) * 28).astype(int)) % len(cols)
                 colr = cols[band] * (np.clip(l0 / ref, 0.3, 1.8) ** 0.5)[..., None]
             bc = bc * (1 - m[..., None]) + colr * m[..., None]
+    if spec.get('hands'):
+        # bring a borrowed body's hands toward the tone of the face
+        chk = (np.abs(x - 0.035) < 0.01) & (np.abs(z - (eye[2] - 0.03)) < 0.01) & (front > 0.5)
+        sc = np.median(rs(col, S)[chk], 0)
+        hm, hc = raster(bP, bT, bUV, 256, bW[:, [9, 13]].sum(1)[:, None].astype(np.float32)); hm = cv2.resize(dilate(hm, hc, 8), (B, B))
+        hm = ss(0.3, 0.6, hm)
+        gain = (sc * 0.95 / np.maximum(np.median(bc[hm > 0.9], 0), 0.03)) ** spec['hands']
+        bc = bc * (1 + (gain - 1) * hm[..., None])
     if spec.get('even'): bn = bn * 0.25 + np.array([0.5, 0.5, 1], np.float32) * 0.75
     if not spec.get('suit'):
         save(bc, f'{out}/{cid}_b.webp', 80)

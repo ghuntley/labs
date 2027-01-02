@@ -25,7 +25,7 @@ export const SHOTS = [
   ['tunnel', 'tunnel+lock+laptops', 'grace@near rocky@far', { poses: { grace: 'float' }, say: 'rocky' }],
   ['tunnel-big', 'tunnel+big', 'grace@wall rocky=scarred@wall2', { poses: { grace: 'float' }, say: 'grace' }],
   ['dorm-rocky', 'dorm+rocky', 'grace=hurt@left rocky@right', { say: 'grace' }],
-  ['wardroom', 'wardroom', 'stratt@head grace=yellow@side leclerc@t1 dimitri@t2', { say: 'stratt' }],
+  ['wardroom', 'wardroom', 'grace=yellow@head stratt@side voigt@t1 xi@t2 dimitri@t3', { say: 'stratt' }],
   ['earthlab', 'earthlab', 'grace=teacher@left stratt@right', { say: 'stratt' }],
   ['office', 'office+baikonur+dusk', 'grace=teacher@left stratt@right guard@door', { poses: { stratt: 'sit' }, say: 'stratt' }],
   ['classroom', 'classroom', 'grace=teacher@front abby@d1 larry@d2 jeff@d3', { say: 'grace' }],
@@ -83,8 +83,9 @@ for (const [name, a, cast, x = {}] of list) {
       if (x.speak) { await X.speak(x.speak, x.say); await X.skip(x.at ?? 0.6); }
     }
     const info = st.renderer.info; info.autoReset = false; info.reset();
-    const t0 = performance.now(); await X.step(); const url = X.shot(0.9); const ms = performance.now() - t0;
+    const t0 = performance.now(); await X.step(); st.renderer.getContext().finish(); let url = X.shot(0.9); const ms = performance.now() - t0;
     const calls = info.render.calls, tris = info.render.triangles; info.autoReset = true;
+    if (st.post?.taa) { X.settle(+(new URLSearchParams(location.search).get('settle') || 5)); url = X.shot(0.9); }
     const c = document.createElement('canvas'); c.width = 64; c.height = 36; const g = c.getContext('2d'); g.drawImage(st.canvas, 0, 0, 64, 36);
     const px = g.getImageData(0, 0, 64, 36).data, L = []; for (let i = 0; i < px.length; i += 4) L.push((px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11) / 255);
     L.sort((m, n) => m - n);

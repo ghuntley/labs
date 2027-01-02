@@ -15,9 +15,9 @@ import { T } from '../../core/tuning.js';
 export const QUALITY = {
   min: { label: 'Minimal', pr: 0.5, maxPx: 0.4e6, shadow: 0, post: false, particles: 0.25, fxLights: 0, lights: 0, crowd: 0.3, detail: 0, clutter: 0 },
   low: { label: 'Low', pr: 1.25, maxPx: 1.0e6, shadow: 1024, post: false, particles: 0.5, fxLights: 0, lights: 2, crowd: 0.5, detail: 0, clutter: 0.4 },
-  medium: { label: 'Medium', pr: 1.25, maxPx: 2.1e6, shadow: 2048, post: true, bloom: 5, ao: 6, aoDiv: 3, contact: 6, vol: 8, volDiv: 4, dof: 8, msaa: 0, particles: 0.75, fxLights: 1, lights: 4, crowd: 0.75, detail: 1, clutter: 0.7 },
-  high: { label: 'High', pr: 1.5, maxPx: 3.7e6, shadow: 2048, post: true, bloom: 6, ao: 10, contact: 10, gi: 1, vol: 16, volDiv: 3, dof: 16, msaa: 4, particles: 1, fxLights: 2, lights: 6, crowd: 1, detail: 1, clutter: 1 },
-  ultra: { label: 'Ultra', pr: 2, maxPx: 8.3e6, shadow: 4096, post: true, bloom: 6, ao: 16, contact: 14, gi: 1, vol: 28, volDiv: 2, dof: 24, msaa: 4, particles: 1.3, fxLights: 3, lights: 8, crowd: 1.2, detail: 1, clutter: 1.3 },
+  medium: { label: 'Medium', pr: 1.25, maxPx: 2.1e6, shadow: 2048, post: true, bloom: 5, ao: 6, aoDiv: 3, contact: 6, vol: 8, volDiv: 4, dof: 12, msaa: 0, taa: 1, particles: 0.75, fxLights: 1, lights: 4, crowd: 0.75, detail: 1, clutter: 0.7 },
+  high: { label: 'High', pr: 1.5, maxPx: 3.7e6, shadow: 2048, post: true, bloom: 6, ao: 10, contact: 10, gi: 1, vol: 16, volDiv: 3, dof: 28, msaa: 0, taa: 1, blur: 1, particles: 1, fxLights: 2, lights: 6, crowd: 1, detail: 1, clutter: 1 },
+  ultra: { label: 'Ultra', pr: 2, maxPx: 8.3e6, shadow: 4096, post: true, bloom: 6, ao: 16, contact: 14, gi: 1, vol: 28, volDiv: 2, dof: 40, msaa: 4, taa: 1, blur: 1, particles: 1.3, fxLights: 3, lights: 8, crowd: 1.2, detail: 1, clutter: 1.3 },
 };
 
 export function guessQuality(renderer) {
@@ -61,6 +61,23 @@ export const MOODS = {
   water: M('surgery', { sun: [40, 70], sunC: '#a0e0ff', sunI: 2.4, envI: 0.7, sky: '#60b0d0', gnd: '#103848', fill: 0.7, bg: ['#2a80a8', '#06243a'], fog: '#14587a', rim: [0.4, 0.8, 1.0], tint: [0.9, 1.02, 1.08], air: 1.6 }),
   erid: M('machine', { sun: [40, 50], sunC: '#ffd8b0', sunI: 2.3, envI: 0.7, sky: '#c0a088', gnd: '#3a2a20', fill: 0.5, bg: ['#3a2418', '#0e0806'], fog: '#3a2418', clouds: 0.6, glow: '#c06030', glowK: 0.15, rim: [0.8, 0.55, 0.35], bloom: 0.6, air: 1.1, key: 0.2 }),
 };
+
+// The grade of each mood: [shadow tint, highlight tint, contrast, metered brightness, how far metering may pull]
+const GRADES = {
+  cabin: [[0.94, 1.0, 1.07], [1.02, 1.0, 0.98], 1.1, 0.2, 0.5], lab: [[0.93, 1.0, 1.08], [1.03, 1.0, 0.97], 1.1, 0.2, 0.5],
+  cockpit: [[0.9, 0.98, 1.12], [1.04, 1.0, 0.96], 1.12, 0.16, 0.5], alert: [[1.0, 0.94, 1.0], [1.04, 1.0, 0.95], 1.12, 0.09, 0.4],
+  dark: [[0.9, 0.98, 1.14], [1.0, 1.0, 1.02], 1.08, 0.04, 0.4], dim: [[0.94, 0.98, 1.08], [1.05, 1.0, 0.93], 1.1, 0.09, 0.5],
+  tunnel: [[1.0, 0.97, 1.0], [1.05, 1.0, 0.93], 1.14, 0.16, 0.5], erid: [[1.0, 0.96, 1.0], [1.05, 1.0, 0.94], 1.12, 0.13, 0.5],
+  office: [[0.95, 1.0, 1.05], [1.03, 1.0, 0.96], 1.1, 0.17, 0.5], cafe: [[0.98, 0.99, 1.03], [1.05, 1.0, 0.94], 1.08, 0.2, 0.5],
+  room: [[0.97, 0.98, 1.05], [1.05, 1.0, 0.93], 1.1, 0.13, 0.5], bar: [[1.0, 0.96, 1.02], [1.06, 1.0, 0.92], 1.1, 0.09, 0.5],
+  hangar: [[0.94, 1.0, 1.07], [1.03, 1.0, 0.97], 1.1, 0.18, 0.5], cell: [[0.92, 1.02, 1.06], [1.0, 1.01, 0.98], 1.12, 0.13, 0.5],
+  water: [[0.92, 1.02, 1.08], [1.0, 1.02, 1.0], 1.08, 0.18, 0.4],
+  day: [[0.95, 1.0, 1.06], [1.03, 1.0, 0.96], 1.08, 0.25, 0.3], desert: [[0.97, 0.99, 1.05], [1.04, 1.0, 0.95], 1.08, 0.28, 0.3],
+  gold: [[0.96, 0.97, 1.08], [1.06, 1.0, 0.92], 1.1, 0.16, 0.3], grey: [[0.96, 1.0, 1.05], [1.01, 1.0, 0.99], 1.1, 0.2, 0.3],
+  night: [[0.92, 0.98, 1.12], [1.04, 1.0, 0.96], 1.1, 0.06, 0.3], winter: [[0.92, 1.0, 1.1], [1.02, 1.0, 0.98], 1.1, 0.08, 0.3],
+};
+const LENS = { focusPerS: 4 };
+const PLAIN = [[0.95, 0.99, 1.06], [1.03, 1.0, 0.96], 1.08, 0.16, 0];
 
 const _v = new THREE.Vector3(), _r = new THREE.Raycaster(), _pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
@@ -144,7 +161,7 @@ export class Stage {
     this.mood = m;
     const e = m.baked ? m.baked.env(this.pmrem) : await this.env(m.env);
     if (this.mood !== m) return;
-    this.scene.environment = e; this.applyMood(m);
+    this.scene.environment = e; this.applyMood(m); this.post?.cut();
   }
   applyMood(m) {
     const rig = m.baked && !m.baked.dead ? m.rig : null, sunI = m.sunI * (rig ? rig.key : 1);
@@ -180,6 +197,8 @@ export class Stage {
       const sc = new THREE.Color(m.sunC), fc = atmos.uFogCol2.value;
       P.volSun.set(sc.r, sc.g, sc.b).multiplyScalar(sunI * 0.22); P.volAmb.set(fc.r, fc.g, fc.b).multiplyScalar(0.08);
       P.contact = sunI > 1.4 ? 0.45 : 0.3;
+      const [shade, glow, con, key, pull] = m.grade || GRADES[m.name] || PLAIN;
+      P.shade.set(...shade); P.glow.set(...glow); P.contrast = con; P.meterKey = key; this.pull = pull;
     }
     else this.renderer.toneMappingExposure = m.exp * 1.15;
     const amb = new THREE.Color(open ? m.dome[1] : m.fog).lerp(new THREE.Color(0.6, 0.55, 0.5), 0.5).multiplyScalar(0.4 + m.sunI * 0.2);
@@ -215,6 +234,7 @@ export class Stage {
     this.follow = o.follow || T.camFollowPerS; this.reach = o.reach || 80; this.drift.yaw = this.drift.size = 0; this.shadowAt = o.shadowAt || null; this.dofK = o.dofK || 1.6; this.roll = 0; this.shadowY = o.shadowY || 0; this.limit = o.limit || null; this.sun.shadow.normalBias = clamp(this.shadowExt * 0.004, 0.008, 0.2);
     this.camera.fov = this.fov || o.fov || T.camFovDeg;
     this.haze = o.haze ?? 1; this.airK = o.airK ?? 1; this.indoors = !!o.indoors;
+    this.lens = o.lens || 0; this.focusOn = null; this.focusOff = 0;
     if (!o.place) this.setPlace({}); else this.setPlace(o.place);
   }
   /** Point lights for the set: [{x,y,z,c,i,d,flicker}] */
@@ -234,7 +254,7 @@ export class Stage {
   /** Half-height needed to fit a ground disc of radius r. */
   fit(r) { const a = this.w / this.h; return Math.max(r * Math.sin(this.goal.pitch) + r * 0.25, r / a) ; }
 
-  look(o, snap = false) { Object.assign(this.goal, o); if (snap) Object.assign(this.cam, this.goal); }
+  look(o, snap = false) { Object.assign(this.goal, o); if (snap) { Object.assign(this.cam, this.goal); this.snapped = true; } }
   pan(dx, dy) { // screen pixels
     const k = this.cam.size * 2 / this.h, c = Math.cos(this.goal.yaw), s = Math.sin(this.goal.yaw), f = dy * k / Math.sin(this.cam.pitch);
     this.goal.x -= dx * k * c + f * s; this.goal.z -= -dx * k * s + f * c; this.clampGoal();
@@ -253,7 +273,7 @@ export class Stage {
   project(v, out = {}) { _v.copy(v).project(this.camera); out.x = (_v.x + 1) / 2 * this.w; out.y = (1 - _v.y) / 2 * this.h; out.vis = _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1; return out; }
 
   update(dt) {
-    this.time += dt; atmos.uTime.value = this.time;
+    this.time += dt; atmos.uTime.value = this.time; this.dt = dt;
     const c = this.cam, g = this.goal, k = this.follow;
     for (const key of ['x', 'y', 'z', 'yaw', 'pitch', 'size']) c[key] = damp(c[key], g[key], k, dt);
     this.shiftNow[0] = damp(this.shiftNow[0], this.shift[0], k, dt); this.shiftNow[1] = damp(this.shiftNow[1], this.shift[1], k, dt);
@@ -268,6 +288,10 @@ export class Stage {
     if (this.shiftNow[0] || this.shiftNow[1]) cam.setViewOffset(this.w, this.h, -this.shiftNow[0] * this.w, -this.shiftNow[1] * this.h, this.w, this.h); else cam.clearViewOffset();
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     this.dist = dist;
+    // pull focus onto whoever is speaking
+    let off = 0;
+    if (this.focusOn) { const f = this.focusOn(); if (f) off = clamp(-_v.copy(f).applyMatrix4(cam.matrixWorldInverse).z - dist, -c.size * 2, c.size * 2); }
+    this.focusOff = this.snapped ? off : damp(this.focusOff || 0, off, LENS.focusPerS, dt); this.snapped = false;
     const ext = this.extent || 12;
     // depth fog begins just behind the subject
     atmos.uHaze.value.set(dist + c.size * 1.2, 0.012 * (this.haze ?? 1) * Math.min(2, 10 / Math.max(ext, 4)) * (0.5 + (this.air ?? 0.7) * 0.7), 0.3, this.mood?.open ? 0.04 : 0);
@@ -293,7 +317,9 @@ export class Stage {
     if (s.right !== e) { Object.assign(s, { left: -e, right: e, top: e, bottom: -e, near: 0.5, far: e * 4 + 20 }); s.updateProjectionMatrix(); }
     const sy = this.shadowY || 0; this.sun.target.position.set(cx, sy, cz); this.sun.position.set(cx, sy, cz).addScaledVector(this.sunDir, e * 2 + 10); this.sun.target.updateMatrixWorld();
     if (this.post) {
-      const P = this.post.params; P.focus = this.dist; P.range = this.cam.size * (this.dofK || 1.6); P.aoR = clamp(this.cam.size * 0.16, 0.15, 4); P.fade = this.fade;
+      const P = this.post.params; P.focus = this.dist + (this.focusOff || 0); P.range = this.cam.size * (this.dofK || 1.6);
+      P.lens = this.lens ? this.lens * clamp(1.6 / this.cam.size, 0.6, 2.2) : 0; P.meter = this.lens ? this.pull || 0 : 0; P.dt = this.dt || 0;
+      P.blur = this.q.blur && this.opts.motion > 0.3 && !this.fixed ? 0.5 : 0; P.aoR = clamp(this.cam.size * 0.16, 0.15, 4); P.fade = this.fade;
       P.flash.copy(this.flash).multiplyScalar(this.opts.flash);
       const air = (this.air || 0) * (this.airK ?? 1), ext = this.extent || 12, y0 = this.place?.y || 0, u = this.place?.unit || 1;
       P.shadow = this.sun.castShadow ? this.sun.shadow : null; P.noise = this.noise;

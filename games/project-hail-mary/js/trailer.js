@@ -138,8 +138,8 @@ export async function installTrailer(app, step) {
       if (buf) { const ctx = new OfflineAudioContext(1, 24000, 24000), pcm = await ctx.decodeAudioData(buf.slice(l.off, l.off + l.len)); env = envelope(pcm.getChannelData(0), pcm.sampleRate, 30); dur = pcm.duration; raw = { data: pcm.getChannelData(0), rate: pcm.sampleRate }; }
       const id = actor || l.who, act = app.game ? app.game.view.who(id) : app.view?.get(id);
       if (act) {
-        if (!app.game) { app.view.line = { who: l.who, text: l.text, mood: l.mood || '' }; app.view.speak(id); }
         act.mood(l.mood); act.autoQuiet = true;
+        if (!app.game) { app.view.line = { who: l.who, text: l.text, mood: l.mood || '' }; app.view.speak(id); }
         const t0 = clock, time = () => clock - t0;
         act.say(l.text, dur, env ? { dur, key: l.key, pack: l.id, mood: l.mood, env: () => env, pcm: () => raw, time, level: () => env[Math.floor(time() * 30)] || 0, done: () => time() > dur } : null);
       }
@@ -150,6 +150,8 @@ export async function installTrailer(app, step) {
     at(t, fn) { cues.push({ t, fn }); cues.sort((p, q) => p.t - q.t); },
     async skip(sec, dt = 1 / 30) { for (let i = 0; i < Math.round(sec / dt); i++) await tick(dt); },
     async step(dt = 1 / 60, speed = 1) { await tick(dt, speed); st.render(); return clock; },
+    /** Draw the same instant several times so that temporal antialiasing settles. */
+    settle(n = 8) { if (!st.post?.taa) return; st.post.cut(); for (let i = 0; i < n; i++) st.render(); },
     shot(q = 0.95) { return st.canvas.toDataURL('image/jpeg', q); },
     cues() { return app.sound.log.splice(0); },
     sfx(name) { const f = SFX[name] || AMB[name] || (name.startsWith('tone') ? () => eridianTone(+name[4], 0.7) : null); return f ? { sr: SR, pcm: Array.from(f()) } : null; },

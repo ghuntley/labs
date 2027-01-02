@@ -265,7 +265,7 @@ function office(k, o) {
   pair(k, 1.0, 0.5); spot(k, 'door', 3.3, -2.0, -0.8); spot(k, 'grab', -1.5, 0.3, 1.2);
   if (bk) {
     spot(k, 'head', 1.0, -0.3, -0.5); spot(k, 'r1', -0.1, -0.6, 0.2); spot(k, 'r2', 2.1, 0.2, -1.0); spot(k, 'r3', 2.6, 1.0, -1.2); spot(k, 'left', -1.2, 0.5, 1.0);
-    if (dusk) { k.spots.right = { x: 0.8, y: 0, z: -2.0, ry: -0.2, lock: true, clip: 'table' }; k.pitch = 0.25; k.spots.left.x = -0.6; k.spots.left.z = -0.2; k.spots.grab.x = -1.1; k.spots.grab.z = -0.4; k.over = { sunC: '#ff9a50', sunI: 2.2, envI: 0.5, sky: '#a08070', rim: [0.9, 0.5, 0.3] }; k.rig = { level: 1.2, fillC: '#ffb888', cast: 0.25 }; }
+    if (dusk) { k.spots.right = { x: 0.8, y: 0, z: -2.0, ry: -0.2, lock: true, clip: 'table' }; k.pitch = 0.25; k.spots.left.x = -0.6; k.spots.left.z = -0.2; k.spots.grab.x = -1.1; k.spots.grab.z = -0.4; k.over = { sunC: '#ff9a50', sunI: 2.2, envI: 0.5, sky: '#a08070', rim: [0.9, 0.5, 0.3], grade: [[0.96, 0.97, 1.08], [1.05, 1.0, 0.93], 1.1, 0.11, 0.5] }; k.rig = { level: 1.2, fillC: '#ffb888', cast: 0.25 }; }
   }
   beams(k, dusk ? '#ffa060' : '#fff0e0', dusk ? 0.12 : 0.05, 7, 1.0); std(k);
 }

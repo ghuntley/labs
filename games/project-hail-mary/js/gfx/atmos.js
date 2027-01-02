@@ -104,7 +104,14 @@ float hash12(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx +
 `;
 
 const LOOK_LIGHT = `
+#ifdef LOOK_CUSTOM
+void lookDirect(const in IncidentLight l, const in vec3 N, const in vec3 V, const in PhysicalMaterial m, inout ReflectedLight r);
+void lookIndirect(const in vec3 E, const in vec3 N, const in vec3 V, const in PhysicalMaterial m, inout ReflectedLight r);
+#endif
 void RE_Direct_Look(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
+#ifdef LOOK_CUSTOM
+  lookDirect(directLight, geometryNormal, geometryViewDir, material, reflectedLight); return;
+#endif
   RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
 #ifdef LOOK_SSS
   float nl = dot(geometryNormal, directLight.direction);
@@ -173,6 +180,9 @@ const LOOK_INDIRECT = `
   }
 }`;
 const LOOK_AO = `
+#ifdef LOOK_CUSTOM
+lookIndirect(irradiance, geometryNormal, geometryViewDir, material, reflectedLight);
+#endif
 reflectedLight.indirectDiffuse *= gOcc;
 #if defined( USE_ENVMAP ) && defined( STANDARD )
 reflectedLight.indirectSpecular *= computeSpecularOcclusion(saturate(dot(geometryNormal, geometryViewDir)), gOcc, material.roughness);
@@ -188,7 +198,8 @@ reflectedLight.indirectSpecular *= computeSpecularOcclusion(saturate(dot(geometr
 
 /**
  * Give a built-in material the shared atmosphere and light, plus optional extra patching.
- * o: { sss, rim } switch on scattering and rim light; { plain } leaves the lighting alone.
+ * o: { sss, rim } switch on scattering and rim light; { custom } hands lighting to lookDirect and lookIndirect
+ * declared through pars(); { plain } leaves the lighting alone.
  */
 export function patch(mat, key = '', fn = null, o = {}) {
   const lit = mat.isMeshStandardMaterial && !o.plain;
@@ -196,7 +207,7 @@ export function patch(mat, key = '', fn = null, o = {}) {
     Object.assign(sh.uniforms, atmos);
     if (lit) live.add(mat);
     if (lit) {
-      const defs = `#define LOOK_TIER ${look.tier}\n${o.sss ? '#define LOOK_SSS\n' : ''}${o.rim ? '#define LOOK_RIM\n' : ''}`;
+      const defs = `#define LOOK_TIER ${look.tier}\n${o.sss ? '#define LOOK_SSS\n' : ''}${o.rim ? '#define LOOK_RIM\n' : ''}${o.custom ? '#define LOOK_CUSTOM\n' : ''}`;
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + defs + LOOK_PARS + LOOK_LIGHT + '//LOOK_PARS\n')
         .replace('#include <lights_fragment_begin>', LIGHTS)
@@ -205,7 +216,7 @@ export function patch(mat, key = '', fn = null, o = {}) {
     }
     if (fn) fn(sh, r, look.tier);
   };
-  mat.customProgramCacheKey = () => 'atmos|' + key + (lit ? `|${look.tier}${o.sss ? 's' : ''}${o.rim ? 'r' : ''}` : '');
+  mat.customProgramCacheKey = () => 'atmos|' + key + (lit ? `|${look.tier}${o.sss ? 's' : ''}${o.rim ? 'r' : ''}${o.custom ? 'c' : ''}` : '');
   if (lit) { live.add(mat); mat.addEventListener('dispose', () => live.delete(mat)); }
   return mat;
 }

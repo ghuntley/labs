@@ -58,7 +58,8 @@ export class Diorama {
     if (this.dead) return;
     const r = d.r || 6, f = k.fog || (d.open ? [r * 2.5, 220] : [r * 1.6, r * 5]);
     st.setExtent(r, { shadow: k.shadow || (d.vista ? r : Math.min(r * 1.1, 9)), shadowAt: k.shadowAt || [cx, cz - 0.5], fog0: f[0], fog1: f[1], depth: k.deep ?? -8, dens: k.dens ?? (d.open ? 0.015 : 0.04), bounds: r * 0.8, center: [cx, cz],
-      fov: k.fov || T.storyFovDeg, reach: k.reachOut || 400, follow: T.storyFollowPerS, dofK: k.dofK || 3, place: this.place, indoors: !d.open, haze: k.haze ?? 0.8, limit: k.limit, airK: k.airK });
+      fov: k.fov || T.storyFovDeg, reach: k.reachOut || 400, follow: T.storyFollowPerS, dofK: k.dofK || 3, place: this.place, indoors: !d.open, haze: k.haze ?? 0.8, limit: k.limit, airK: k.airK, lens: d.vista ? 0 : 1 });
+    st.focusOn = () => { const a = this.actors.get(this.talker) || this.framed || this.actors.values().next().value; return a && !this.held ? a.head(_h) : null; };
     if (k.roll) st.roll = k.roll;
     const lamps = k.lamps.slice();
     if (k.key !== false && !d.vista) lamps.unshift({ x: cx + 1.4, y: 2.6, z: cz + 2.4, c: k.key || (this.mood === 'alert' ? '#ffc0b0' : this.mood === 'dark' ? '#90a8e0' : '#fff0e0'), i: k.keyI ?? (k.dark ? 5 : 3), d: 9, pin: true });
@@ -260,3 +261,4 @@ export class Diorama {
   }
   dispose() { this.dead = true; this.ready = false; this.clearCast(); for (const a of this.extras) a.dispose(); this.extras = []; this.kit?.dispose(); this.baked?.dispose(); }
 }
+const _h = new THREE.Vector3();

@@ -1,22 +1,24 @@
 // Everyone who appears on stage, behind one interface: people, Rocky and his class.
 import * as THREE from 'three';
 import { Person, B, loadPeople, loadCast, trimCast, setCastDetail } from './people.js';
+import { lipInfo } from './lips.js';
 import { Rocky, Kid } from './rocky.js';
 import { model } from './models.js';
 import { angDiff, hash, rng } from '../util.js';
 import { T } from '../../core/tuning.js';
 
-const BLUE = { cast: 'gracesuit', suit: '#6f9fd6', trim: '#27406a', iris: '#4a6a80' };
-const crew = (cast, skin, iris) => ({ cast, suit: '#6f9fd6', trim: '#27406a', skin, iris });
+const SUIT = { suit: '#7f9cc0', trim: '#2a3c5c' };
+const BLUE = { cast: 'gracesuit', ...SUIT, iris: '#4a6a80', tag: { name: 'GRACE', flag: 'us' } };
+const crew = (cast, skin, iris, name, flag) => ({ cast, ...SUIT, skin, iris, tag: { name, flag } });
 export const LOOKS = {
   grace: BLUE,
-  yaosuit: { ...BLUE, suit: '#5f8fc8', trim: '#8a2a24' },
-  hurt: { ...BLUE, suit: '#6288b4', bandage: 1, face: [0.5, 0.3, 0.4] },
-  toga: { cast: 'gracesuit', suit: '#d8d4c8', bare: 1, iris: '#4a6a80', wear: ['toga'] },
+  yaosuit: { ...BLUE, tag: { name: '姚', flag: 'cn' } },
+  hurt: { ...BLUE, suit: '#748aa6', bandage: 1, grime: 0.6, limp: 1, face: [0.5, 0.3, 0.4] },
+  toga: { cast: 'gracetoga', iris: '#4a6a80' },
   teacher: { cast: 'grace', iris: '#4a6a80' },
   casual: { cast: 'grace', iris: '#4a6a80', tint: [1.25, 0.95, 0.8] },
   hazmat: { cast: 'gracesuit', suit: '#d8b020', trim: '#30343a', gloves: 1, iris: '#4a6a80', wear: ['hood'], noHair: 1 },
-  yellow: { cast: 'gracesuit', suit: '#c8a030', trim: '#3a3a40', iris: '#4a6a80' },
+  yellow: { cast: 'gracesuit', suit: '#d0a428', trim: '#a8821c', stripe: 1, iris: '#4a6a80' },
   eva: { cast: 'gracesuit', suit: '#cfcbc2', trim: '#c8602a', gloves: 1, iris: '#4a6a80', wear: ['helmet', 'evashell'], noHair: 1 },
   parka: { cast: 'gracesuit', suit: '#b8482a', trim: '#2a2a30', gloves: 1, iris: '#4a6a80', wear: ['parka'], hood: '#b8482a', noHair: 1 },
   prisoner: { cast: 'gracesuit', suit: '#8a8a80', iris: '#4a6a80' },
@@ -25,7 +27,7 @@ export const LOOKS = {
   strattparka: { cast: 'stratt', iris: '#5a6a50', rest: 'cold', wear: ['parka'], hood: '#2a3448', noHair: 1 },
   robe: { cast: 'stratt', iris: '#5a6a50', rest: 'cold', tint: [5, 4.2, 4.6, 0.5] },
   leclercparka: { cast: 'leclerc', wear: ['parka'], hood: '#3a5a40', noHair: 1 },
-  yao: crew('yao', '#c49a78'), ilyukhina: crew('ilyukhina', '#d0a088', '#4a6a70'), dubois: crew('dubois', '#6a4630'), shapiro: crew('shapiro', '#d0a088'),
+  yao: crew('yao', '#c49a78', undefined, '姚', 'cn'), ilyukhina: crew('ilyukhina', '#d0a088', '#4a6a70', 'ИЛЮХИНА', 'ru'), dubois: crew('dubois', '#6a4630', undefined, 'DUBOIS', 'us'), shapiro: crew('shapiro', '#d0a088', undefined, 'SHAPIRO', 'us'),
   dimitri: { cast: 'dimitri', suit: '#5a6a48', trim: '#8a2a24', iris: '#5a7080', rest: 'warm' },
   redell: { cast: 'redell', suit: '#d06a20', skin: '#c49a78' },
   lokken: { cast: 'lokken', iris: '#4a6a90', rest: 'cold' },
@@ -62,7 +64,27 @@ const SOFT = new Set(['realize', 'curious', 'firm', 'grave', 'wistful', 'dry', '
  * Called whenever the speaker in a scene changes. d: the Diorama (d.actors, d.line = { who, text, mood }).
  * s: the speaking actor, or null for narration. quiet: only restating who has the floor.
  */
-export function attend(d, s, quiet) {}
+export function attend(d, s, quiet) {
+  if (quiet) return;
+  const L = d.line || {}, feel = L.mood || s?.feeling || '';
+  for (const a of d.actors.values()) {
+    if (a === s) { a.hearing = null; continue; }
+    if (s) a.hear(feel, L.text || '', s);
+    else a.overhear(feel, L.who);
+  }
+}
+
+// What a listener shows on hearing each kind of line: [expression, strength, clip, head movement]
+const ECHO = {
+  grin: ['warm', 0.7, 'listen2', 'nod'], warm: ['warm', 0.55, 'listen2', 'nod'], smug: ['doubt', 0.4, 'listen', ''], calm: ['calm', 0.6, 'listen2', 'nod'],
+  angry: ['wary', 0.7, 'listenwary', ''], stern: ['cold', 0.5, 'listen', 'nod'], cold: ['wary', 0.4, 'listen', ''], wary: ['wary', 0.5, 'listenwary', ''],
+  sad: ['sad', 0.5, 'listen', ''], grief: ['sad', 0.7, 'listen', ''], tired: ['sad', 0.3, 'listen', 'nod'], pain: ['nervous', 0.6, 'listenwary', ''],
+  fear: ['nervous', 0.7, 'listenwary', ''], nervous: ['nervous', 0.45, 'listenwary', ''], shock: ['shock', 0.5, 'listen', ''], awe: ['awe', 0.45, 'listen', ''],
+  doubt: ['doubt', 0.45, 'listen', ''], disgust: ['disgust', 0.4, 'listen', 'shake'],
+};
+const TALKS = { talk: ['talk', 'talk3', 'talk2'], talk2: ['talk2', 'talk3', 'talk'], relaxed: ['relaxed', 'talk4'] };
+const IDLES = ['idle', 'idle2', 'idle3', 'idle4'];
+const ACTING = { reactS: 0.35, holdS: 5, fidgetS: 14, fidgetVarS: 12 };
 
 let blobMat;
 function blob(r) {
@@ -72,19 +94,6 @@ function blob(r) {
     blobMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
   }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2), blobMat); m.position.y = 0.02; m.renderOrder = 2; m.userData.ownGeo = true; return m;
-}
-
-/** The hanging part of a bedsheet toga. */
-function skirt(col) {
-  const g = new THREE.CylinderGeometry(1, 1.25, 0.56, 48, 8, true).translate(0, -0.28, 0), P = g.attributes.position, C = [];
-  for (let i = 0; i < P.count; i++) {
-    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(z, x), t = -y / 0.56, f = Math.sin(a * 11 + t * 1.5) * 0.5 + Math.sin(a * 17 - t) * 0.3, k = 1 + f * 0.09 * (0.3 + t);
-    P.setXYZ(i, x * 0.2 * k, y - Math.max(0, Math.sin(a + 1)) * 0.08 * t, z * 0.16 * k);
-    const v = 0.8 + f * 0.2; C.push(v, v, v);
-  }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: new THREE.Color(col).multiplyScalar(0.85), roughness: 0.95, vertexColors: true, side: THREE.DoubleSide }));
-  m.castShadow = m.receiveShadow = true; return m;
 }
 
 export class Actor {
@@ -108,7 +117,8 @@ export class Actor {
         this.root.add(this.p.root); this.height = this.p.height * (o.scale || 1);
         if (L.face) this.p.u.uFace.value.set(...L.face, 0);
         if (o.far) this.p.far = true;
-        this.idle = seed > 0.5 ? 'idle2' : 'idle'; this.p.play(this.idle, 0);
+        this.idle = L.rest === 'cold' || L.rest === 'stern' ? 'idle2' : IDLES[Math.floor(seed * 4) % 4]; this.p.play(this.idle, 0);
+        this.fidget = ACTING.fidgetS * (0.5 + seed); this.turns = 0;
         if (L.rest) this.p.emote(L.rest, 0.6);
         for (const w of L.wear || []) this.wear(w);
       } else this.height = 1.75;
@@ -124,7 +134,6 @@ export class Actor {
     else if (w === 'hood') on(B.head, model('hood'), hx, hy - 0.01, hz + 0.02);
     else if (w === 'parka') on(B.head, model('parka', { tint: this.L.hood }), hx, hy, hz);
     else if (w === 'evashell') on(B.chest, model('evashell'), 0, -0.06, 0.02);
-    else if (w === 'toga') this.skirt = on(B.pelvis, skirt(this.L.suit), 0, 1.04 - p.d.restP[B.pelvis].y, 0.01);
     else if (w === 'cane') { this.cane = model('cane'); this.root.add(this.cane); p.gesture('cane'); }
   }
 
@@ -137,8 +146,8 @@ export class Actor {
     if (Math.hypot(x - this.pos.x, z - this.pos.z) < 0.05 && Math.abs(y - this.pos.y) < 0.05) return Promise.resolve();
     const slow = this.L.slow;
     return new Promise(res => {
-      this.to = { v: new THREE.Vector3(x, y, z), res, speed: speed || (this.poseName === 'float' ? T.floatMps : this.r ? 1.6 : slow ? 0.85 : T.walkMps) };
-      if (this.p && this.poseName !== 'float' && this.poseName !== 'climb') { this.p.setPose(null); const c = slow ? 'walkslow' : 'walk'; this.p.play(c, 0.25); this.p.rate = this.to.speed / ((this.p.info(c).speed || 1.4) * this.p.k); }
+      this.to = { v: new THREE.Vector3(x, y, z), res, speed: speed || (this.poseName === 'float' ? T.floatMps : this.r ? 1.6 : slow || this.L.limp ? 0.85 : T.walkMps) };
+      if (this.p && this.poseName !== 'float' && this.poseName !== 'climb') { this.p.setPose(null); const c = slow ? 'walkslow' : this.L.limp ? 'walkhurt' : 'walk'; this.p.play(c, 0.25); this.p.rate = this.to.speed / ((this.p.info(c).speed || 1.4) * this.p.k); }
     });
   }
   stop() { const t = this.to; if (!t) return; this.to = null; if (this.p) { this.p.rate = 1; this.applyPose(false); } t.res(); }
@@ -151,12 +160,36 @@ export class Actor {
     if (this.r) { this.r.setPose(n === 'stand' && this.airborne ? 'float' : n, snap); return; }
     if (!p) return;
     p.closed = false;
-    if (n === 'sit') { p.setPose(null, snap); p.play(this.spot?.clip || 'sit', snap ? 0 : 0.5); }
+    if (n === 'sit') { p.setPose(null, snap); p.play(this.seated(), snap ? 0 : 0.5); }
     else if (n === 'stand' || n === 'idle') { p.setPose(null, snap); p.play(this.resting(), snap ? 0 : 0.5); }
     else p.setPose(n, snap);
     if (this.blob) this.blob.visible = n !== 'float' && n !== 'lie' && !this.airborne;
   }
-  resting() { return this.talking ? this.talkClip || 'talk' : this.spot?.idle || this.idle; }
+  resting() { return this.talking ? this.talkClip || 'talk' : this.spot?.idle || this.hearing?.clip || this.idle; }
+  seated() {
+    const c = this.spot?.clip || 'sit';
+    if (c === 'table') return this.pondering ? 'tablethink' : c;
+    if (c !== 'sit') return c;
+    return this.pondering ? 'sitthink' : this.idle === 'idle3' || this.idle === 'idle4' ? 'sit2' : 'sit';
+  }
+  /** Take in what someone else is saying. */
+  hear(feel, text, from) {
+    const e = ECHO[MOODS[feel]?.[0]];
+    if (this.r) { if (e && this.r.hear) this.r.hear(feel); return; }
+    if (!this.p) return;
+    const p = this.p, cold = this.L.rest === 'cold' || this.L.rest === 'stern';
+    const [ex, k, clip, mv] = e || [this.L.rest || 'calm', 0.4, 'listen', 'nod'];
+    this.hearing = { clip: cold ? 'listen' : clip, wait: ACTING.reactS + p.rand() * 0.5, ex: cold && (ex === 'warm' || ex === 'shock') ? 'doubt' : ex, k: cold ? k * 0.6 : k,
+      mv: mv && p.rand() < (cold ? 0.25 : 0.5) ? mv : /^(no|nope)\b/i.test(text) && p.rand() < 0.3 ? 'shake' : '', left: ACTING.holdS + text.length / 16 };
+  }
+  /** Narration is Grace remembering, so his face follows it. */
+  overhear(feel, who) {
+    this.hearing = null;
+    if (!this.p || this.talking) return;
+    const m = MOODS[feel];
+    if (this.id === 'grace' && m && who === 'narr') { this.p.emote(m[0], SOFT.has(feel) ? 0.3 : 0.45); this.musing = ACTING.holdS * 1.5; }
+    if (!this.to && this.poseName === 'stand') this.p.play(this.resting(), 0.8);
+  }
   get fixed() { return this.poseName !== 'stand' && this.poseName !== 'float' || !!this.spot?.lock; }
 
   act(g, hold) {
@@ -169,7 +202,12 @@ export class Actor {
     if (this.r) return this.r.emote(m);
     if (!this.p) return;
     const [e, c] = MOODS[m] || [this.L.rest || 'calm', 'talk'];
-    this.p.emote(e, SOFT.has(m) ? 0.55 : 0.85); this.talkClip = this.L.rest === 'cold' && c === 'talk' ? 'talk2' : c;
+    this.hearing = null; this.musing = 0;
+    this.p.emote(e, SOFT.has(m) ? 0.55 : 0.85);
+    const set = TALKS[c], pick = set ? set[(this.turns++ + Math.floor(this.p.rand() * 2)) % set.length] : c;
+    this.talkClip = this.L.rest === 'cold' && set ? (this.turns % 2 ? 'talk2' : 'idle2') : pick;
+    this.pondering = c === 'think';
+    if (this.poseName === 'sit' && !this.to) this.p.play(this.seated(), 0.6);
   }
   calm() { if (this.r) this.r.emote(''); else if (this.p) this.p.emote(this.L.rest || 'neutral', 0.6); }
   /** voice: { dur, key, pack, mood, time(), level(), done(), env(), pcm() } */
@@ -177,7 +215,16 @@ export class Actor {
     this.talking = !!text; this.line = text ? { text, key: voice?.key || null, time: () => (voice ? voice.time() : this.p?.speech?.t || 0) } : null;
     if (this.r) this.r.say(text, dur, voice);
     else if (this.kids) { this.raiseT = 1.5; this.kids.forEach((k, i) => { k.want = i % 3 === 0 ? 1 : 0; }); }
-    else if (this.p) { this.p.say(text, dur, voice); if (!this.to && this.poseName === 'stand') this.p.play(this.resting(), 0.5); }
+    else if (this.p) {
+      this.p.say(text, dur, voice);
+      const hint = text ? lipInfo(voice?.key)?.hint : '';
+      if (hint === 'laugh') this.talkClip = 'laugh'; else if (hint === 'shout') this.talkClip = 'angry'; else if (hint === 'silent' || hint === 'whisper') this.talkClip = hint === 'silent' ? 'think' : this.idle;
+      if (hint === 'gasp') this.p.react('shock', 0.7);
+      if (text && /^(yes|yeah|yep|right|okay|exactly|sure)\b/i.test(text)) this.p.nod('nod', 0.8); else if (text && /^(no|nope)\b/i.test(text)) this.p.nod('shake', 0.8);
+      if (!text) { this.pondering = false; this.musing = ACTING.holdS; if (this.poseName === 'sit') this.p.play(this.seated(), 0.8); }
+      if (!this.to && this.poseName === 'stand') this.p.play(this.resting(), 0.5);
+      else if (this.poseName === 'float') { this.p.restClip = 'idle'; this.p.play(text ? this.talkClip || 'talk' : 'idle', 0.5); }
+    }
   }
   sing(dur) { if (this.r) this.r.sing(dur); else if (this.kids) { this.raiseT = Math.max(this.raiseT, dur + 0.5); this.kids.forEach((k, i) => { if (i % 3 === 0) k.want = 1; }); } }
   lookAt(v) { if (this.p) this.p.gaze = v ? v.clone() : null; if (this.r) this.r.target = v ? v.clone() : null; }
@@ -198,8 +245,18 @@ export class Actor {
     this.root.rotation.y = this.yaw;
     if (this.p) {
       if (this.talking && !this.p.speech && this.autoQuiet) this.say(null);
+      const H = this.hearing, free = !this.to && !this.talking && this.poseName === 'stand';
+      if (H) {
+        if (H.wait > 0 && (H.wait -= dt) <= 0) { this.p.emote(H.ex, H.k); if (H.mv) this.p.nod(H.mv, 0.7); if (free) this.p.play(this.resting(), 0.7); }
+        if ((H.left -= dt) <= 0) { this.hearing = null; this.calm(); if (free) this.p.play(this.resting(), 0.8); }
+      } else if (this.musing > 0 && (this.musing -= dt) <= 0 && !this.talking) this.calm();
+      // left alone, people shift their weight and look about
+      if (free && !H && !this.spot?.idle && !this.cane && (this.fidget -= dt) <= 0) {
+        this.fidget = ACTING.fidgetS + this.p.rand() * ACTING.fidgetVarS;
+        this.idle = this.p.rand() < 0.25 && this.idle !== 'look' ? 'look' : IDLES[Math.floor(this.p.rand() * 4)];
+        this.p.play(this.idle, 1.0);
+      }
       this.p.update(dt);
-      if (this.skirt) this.skirt.visible = this.poseName === 'stand';
       if (this.cane) {
         const on = this.poseName === 'stand';
         this.cane.visible = on;
@@ -212,6 +269,6 @@ export class Actor {
     } else if (this.r) this.r.update(dt);
     else if (this.kids) { if (this.raiseT > 0 && (this.raiseT -= dt) <= 0) for (const k of this.kids) k.want = 0; for (const k of this.kids) k.update(dt); }
   }
-  dispose() { this.stop(); if (this.skirt) { this.skirt.geometry.dispose(); this.skirt.material.dispose(); } this.p?.dispose(); this.r?.dispose(); this.blob?.geometry.dispose(); this.root.removeFromParent(); }
+  dispose() { this.stop(); this.p?.dispose(); this.r?.dispose(); this.blob?.geometry.dispose(); this.root.removeFromParent(); }
 }
 const _v = new THREE.Vector3();

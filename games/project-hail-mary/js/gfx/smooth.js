@@ -2,7 +2,7 @@
 // Rounds off the silhouettes of the cast. Each edge of the head and body is split once and the
 // new point is pushed out along the curve the normals imply. Done at load, so nothing extra is downloaded.
 
-export function smooth(d, kinds = ['head', 'body']) {
+export function smooth(d, kinds = ['head', 'body', 'chest']) {
   const { m, nv, pos, nrm, uv } = d;
   // weld vertices that share a position across uv seams
   const weld = new Int32Array(nv), seen = new Map();
