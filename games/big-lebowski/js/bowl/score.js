@@ -44,3 +44,41 @@ export function quickTotal(rolls, count = 10) {
   }
   return s;
 }
+
+// A score sheet for `count` frames: [{ marks: ['X', '', ''], total }]. Shortened games use quickTotal's flat bonuses.
+export function sheet(rolls, count = 10) {
+  const sym = n => (n === 0 ? '–' : String(n));
+  const mark = r => {
+    const out = []; let fresh = true, prev = 0;
+    r.forEach(n => {
+      if (fresh && n === 10) { out.push('X'); return; }
+      if (!fresh && prev + n === 10) { out.push('/'); fresh = true; return; }
+      out.push(sym(n)); if (fresh) { fresh = false; prev = n; } else fresh = true;
+    });
+    return out;
+  };
+  if (count === 10) return frames(rolls).map(f => ({ marks: mark(f.rolls), total: f.total, rolls: f.rolls }));
+  const out = []; let i = 0, sum = 0;
+  for (let f = 0; f < count; f++) {
+    const r = rolls.slice(i, i + 2); if (!r.length) { out.push({ marks: [], total: null, rolls: [] }); continue; }
+    const use = r[0] === 10 ? [10] : r; i += use.length;
+    const done = use[0] === 10 || use.length === 2;
+    if (done) sum += use[0] === 10 ? 20 : use[0] + use[1] + (use[0] + use[1] === 10 ? 5 : 0);
+    out.push({ marks: mark(use), total: done ? sum : null, rolls: use });
+  }
+  return out;
+}
+// Running score including frames still waiting on a bonus, for live scoreboards.
+export function liveTotal(rolls, count = 10) {
+  if (count !== 10) return quickTotal(rolls, count);
+  let s = 0, i = 0;
+  for (let f = 0; f < 10 && i < rolls.length; f++) {
+    const a = rolls[i], b = rolls[i + 1] ?? 0, c = rolls[i + 2] ?? 0;
+    if (f === 9) { s += a + b + c; break; }
+    if (a === 10) { s += 10 + b + c; i++; } else { s += a + b + (a + b === 10 ? c : 0); i += 2; }
+  }
+  return s;
+}
+// Names for well-known leaves.
+const NAMES = { '7-10': 'Bedposts', '4-6': 'Double pinochle', '4-6-7-10': 'Big four', '2-7': 'Baby split', '3-10': 'Baby split', '5-7': 'Dime store', '5-10': 'Woolworth', '4-6-7-9-10': 'Greek church', '4-6-7-8-10': 'Greek church', '2-4-5-8': 'Bucket', '3-5-6-9': 'Bucket', '1-2-4-7': 'Picket fence', '1-3-6-10': 'Picket fence', '1-2-10': 'Washout', '1-2-4-10': 'Washout', '6-7-10': 'Christmas tree', '4-7-10': 'Christmas tree' };
+export const leaveName = left => NAMES[left.join('-')] || '';
