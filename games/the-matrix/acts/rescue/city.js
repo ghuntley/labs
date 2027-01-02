@@ -27,31 +27,59 @@ export function routeY(z) {
   return z > ROUTE[0][2] ? ROUTE[0][1] : ROUTE[ROUTE.length - 1][1];
 }
 
-// Hand-placed landmarks matching the view from the office.
+// Hand-placed landmarks matching the view from the office and framing the flight.
 const HERO = [
   // dark slab with pale fins, opposite the bay
-  { id: 'fins', x: -14, z: -128, w: 36, d: 30, top: 52, style: 'fins' },
+  { id: 'fins', x: -16, z: -128, w: 34, d: 30, top: 52, style: 'fins', form: 'slab' },
   // stone office block to the east
-  { id: 'stone', x: 96, z: -140, w: 36, d: 34, top: 12, style: 'stone' },
-  { id: 'mid', x: -110, z: -215, w: 40, d: 36, top: -30, style: 'dark', sign: 1 },
+  { id: 'stone', x: 96, z: -140, w: 36, d: 34, top: 12, style: 'stone', form: 'deco' },
+  { id: 'mid', x: -110, z: -215, w: 40, d: 36, top: -30, style: 'dark', sign: 1, form: 'slab' },
   { id: 'cyl', x: -190, z: -420, w: 34, d: 34, top: 30, style: 'round' },
   { id: 'spire', x: -90, z: -600, w: 36, d: 36, top: 60, style: 'spire' },
   { id: 'dome', x: 190, z: -560, w: 50, d: 50, top: 30, style: 'dome' },
-  { id: 'sign', x: 150, z: -470, w: 40, d: 30, top: -5, style: 'dark', sign: 0 },
-  { id: 'teal', x: 95, z: 60, w: 40, d: 40, top: 75, style: 'teal' },
-  { id: 'teal2', x: -60, z: 120, w: 44, d: 36, top: 60, style: 'teal', sign: 3 },
-  { id: 'canyon1', x: -22, z: -212, w: 32, d: 40, top: 30, style: 'bands' },
-  { id: 'canyon2', x: 92, z: -225, w: 34, d: 40, top: 30, style: 'stone' },
-  { id: 'canyon3', x: -26, z: -290, w: 30, d: 34, top: 10, style: 'grid' },
-  { id: 'canyon4', x: 96, z: -310, w: 34, d: 40, top: 25, style: 'stone' },
-  { id: 'old', x: -30, z: -375, w: 40, d: 40, top: -95, style: 'stone' },
-  { id: 'east', x: 105, z: -400, w: 36, d: 40, top: -20, style: 'grid', sign: 2 },
-  { id: 'gate1', x: -190, z: -128, w: 36, d: 34, top: 90, style: 'dark' },
-  { id: 'gate2', x: -150, z: -8, w: 36, d: 36, top: 80, style: 'bronze' },
+  { id: 'sign', x: 150, z: -470, w: 40, d: 30, top: -5, style: 'dark', sign: 0, form: 'slab' },
+  { id: 'teal', x: 95, z: 60, w: 40, d: 40, top: 75, style: 'teal', form: 'wedge' },
+  { id: 'teal2', x: -60, z: 120, w: 44, d: 36, top: 60, style: 'teal', sign: 3, form: 'slab' },
+  // the canyon on the way down
+  { id: 'canyon1', x: -20, z: -212, w: 32, d: 40, top: 30, style: 'bands', form: 'step' },
+  { id: 'canyon2', x: 90, z: -225, w: 34, d: 40, top: 30, style: 'brick', form: 'deco' },
+  { id: 'canyon3', x: -24, z: -290, w: 30, d: 34, top: 10, style: 'aqua', form: 'octagon' },
+  { id: 'canyon4', x: 94, z: -310, w: 34, d: 40, top: 25, style: 'sand', form: 'core' },
+  { id: 'canyon5', x: -78, z: -150, w: 30, d: 34, top: 70, style: 'dark', form: 'step' },
+  { id: 'canyon6', x: 92, z: -60, w: 34, d: 36, top: 45, style: 'bronze', form: 'wedge' },
+  // around the landing roof
+  { id: 'old', x: -34, z: -372, w: 40, d: 40, top: -100, style: 'brick', form: 'deco' },
+  { id: 'west1', x: -92, z: -350, w: 34, d: 36, top: -10, style: 'sand', form: 'deco' },
+  { id: 'west2', x: -100, z: -430, w: 36, d: 34, top: 20, style: 'grid', form: 'core' },
+  { id: 'west3', x: -44, z: -470, w: 36, d: 30, top: -50, style: 'brick', form: 'step' },
+  { id: 'west4', x: -150, z: -300, w: 40, d: 40, top: 40, style: 'teal', form: 'octagon' },
+  { id: 'east', x: 118, z: -396, w: 36, d: 40, top: -20, style: 'grid', sign: 2, form: 'slab' },
+  { id: 'east2', x: 118, z: -486, w: 34, d: 34, top: -55, style: 'white', form: 'step' },
+  { id: 'south', x: -20, z: -560, w: 36, d: 36, top: 0, style: 'white', form: 'core' },
+  { id: 'gate1', x: -190, z: -128, w: 36, d: 34, top: 90, style: 'dark', form: 'wedge' },
+  { id: 'gate2', x: -150, z: -8, w: 36, d: 36, top: 80, style: 'bronze', form: 'step' },
+  { id: 'gate3', x: -270, z: -10, w: 40, d: 40, top: 110, style: 'aqua', form: 'octagon' },
+  { id: 'gate4', x: -280, z: -140, w: 36, d: 36, top: 85, style: 'white', form: 'core' },
+  { id: 'gate5', x: -80, z: -6, w: 34, d: 34, top: 40, style: 'bands', form: 'step' },
+  { id: 'below', x: -70, z: -70, w: 30, d: 26, top: -60, style: 'white', form: 'slab' },
 ];
 
 // Shoreline: land lies south of this line (greater z). A bay bites in to the north-west.
 export const shore = x => -760 + 330 * Math.exp(-(((x + 330) / 170) ** 2)) + 40 * Math.sin(x / 130);
+
+// Highest a roof may reach without crowding the flight paths.
+export function ceiling(x, z, w, d) {
+  let top = 1e9; const L = AIR.land;
+  if (z < 0 && z > L.z0 - 60) {
+    const rx = routeX(z), gap = Math.abs(x - rx) - w / 2;
+    if (gap < 26) top = Math.min(top, Math.min(routeY(z - d / 2), routeY(z + d / 2)) - 42);
+  }
+  if (x < 0 && x > -380) for (let i = 0; i < APPROACH.length - 1; i++) for (let t = 0; t <= 1; t += 0.2) {
+    const A = APPROACH[i], B = APPROACH[i + 1], px = A[0] + (B[0] - A[0]) * t, py = A[1] + (B[1] - A[1]) * t, pz = A[2] + (B[2] - A[2]) * t;
+    if (Math.abs(x - px) - w / 2 < 26 && Math.abs(z - pz) - d / 2 < 26) top = Math.min(top, py - 40);
+  }
+  return top;
+}
 
 let cache = null;
 export function city() {
@@ -60,39 +88,40 @@ export function city() {
   const reserved = [
     [GX - 4, GZ - 4, GX + BLOCK + 4, GZ + BLOCK + 4],
     [L.x0 - 14, L.z0 - 8, AIR.plant.x1 + 10, L.z1 + 14],
+    [-10, G.z - 90, G.x, G.z + 50],      // open avenue past the glass tower
     [G.x - G.w / 2 - 10, G.z - G.d - 10, G.x + G.w / 2 + 10, G.z + 50],
-    ...HERO.map(h => [h.x - h.w / 2 - 8, h.z - h.d / 2 - 8, h.x + h.w / 2 + 8, h.z + h.d / 2 + 8]),
+    ...HERO.map(h => [h.x - h.w / 2 - 6, h.z - h.d / 2 - 6, h.x + h.w / 2 + 6, h.z + h.d / 2 + 6]),
   ];
+  const hit = (x, z, w, d) => reserved.some(q => x + w / 2 > q[0] && x - w / 2 < q[2] && z + d / 2 > q[1] && z - d / 2 < q[3]);
   for (const h of HERO) out.push({ ...h, seed: r(), hero: true });
-  const styles = ['grid', 'grid', 'bands', 'stone', 'stone', 'dark', 'bronze', 'teal', 'fins', 'round'];
-  const R = 9;
+  const tall = ['grid', 'bands', 'stone', 'dark', 'dark', 'bronze', 'teal', 'aqua', 'fins', 'round', 'white', 'grid', 'sand', 'spire'];
+  const mid = ['stone', 'brick', 'brick', 'grid', 'sand', 'bands', 'white', 'low', 'bronze'];
+  const R = 11;
   for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
     const bx = GX + i * PITCH, bz = GZ + j * PITCH, cx = bx + BLOCK / 2, cz = bz + BLOCK / 2;
-    const dist = Math.hypot(cx, cz + 150);
-    if (cz - 20 < shore(cx) || dist > 950) continue;
-    const split = r() < 0.45 ? 2 : 1;
-    for (let k = 0; k < split; k++) {
-      const cell = BLOCK / split, w = cell * r.range(0.62, 0.92), d = BLOCK * r.range(split === 2 ? 0.55 : 0.5, 0.85);
-      const x = bx + cell * (k + 0.5), z = cz + r.range(-4, 4);
-      const fall = Math.max(0, 1 - dist / 800);
-      let top = AIR.street + 22 + (40 + r() * 150) * (0.2 + fall * fall * 1.3);
+    if (cz - 20 < shore(cx) || Math.hypot(cx, cz + 150) > 1050) continue;
+    // two business districts with lower quarters between
+    const d1 = Math.hypot(cx + 40, cz + 60), d2 = Math.hypot(cx - 260, cz + 520), d3 = Math.hypot(cx + 420, cz - 200);
+    const fall = Math.max(Math.max(0, 1 - d1 / 620), 0.8 * Math.max(0, 1 - d2 / 320), 0.7 * Math.max(0, 1 - d3 / 300));
+    const split = r() < 0.3 + (1 - fall) * 0.5 ? 2 : 1, rows = split === 2 && r() < 0.6 ? 2 : 1;
+    for (let k = 0; k < split; k++) for (let m = 0; m < rows; m++) {
+      const cell = BLOCK / split, row = BLOCK / rows;
+      const w = cell * r.range(split === 2 ? 0.78 : 0.6, split === 2 ? 0.94 : 0.85), d = row * r.range(rows === 2 ? 0.8 : 0.6, 0.92);
+      const x = bx + cell * (k + 0.5), z = bz + row * (m + 0.5) + (rows === 2 ? 0 : r.range(-2, 2));
+      let h = 24 + (50 + r() * 170) * (0.18 + fall * fall * 1.35) * (rows === 2 ? 0.6 : 1);
+      if (r() < 0.08) h += 60 * fall + 20;
+      let top = AIR.street + h;
       // lower ground toward the harbour so the water shows from the office
-      if (cx < -60 && cz < -150) top = Math.min(top, AIR.street + 20 + r() * 45 + Math.max(0, 200 + cx) * 0.3);
-      const style = styles[Math.floor(r() * styles.length)], seed = r();
-      if (reserved.some(q => x + w / 2 > q[0] && x - w / 2 < q[2] && z + d / 2 > q[1] && z - d / 2 < q[3])) continue;
-      // keep the flight canyon open
-      if (z < 0 && z > L.z0 - 60) {
-        const rx = routeX(z), gap = Math.abs(x - rx) - w / 2;
-        if (gap < 26) top = Math.min(top, routeY(z) - 45);
-      }
-      // and the approach from the west
-      if (x < 0 && x > -360) for (let i = 0; i < APPROACH.length - 1; i++) for (let t = 0; t <= 1; t += 0.25) {
-        const A = APPROACH[i], B = APPROACH[i + 1], px = A[0] + (B[0] - A[0]) * t, py = A[1] + (B[1] - A[1]) * t, pz = A[2] + (B[2] - A[2]) * t;
-        if (Math.abs(x - px) - w / 2 < 26 && Math.abs(z - pz) - d / 2 < 26) top = Math.min(top, py - 40);
-      }
+      if (cx < -120 && cz < -170) top = Math.min(top, AIR.street + 25 + r() * 60 + Math.max(0, 260 + cx) * 0.3);
+      const seed = r(), pick = r(), jit = r();
       // keep the sightline from the office reasonably open
-      if (z < -40 && z > -420 && Math.abs(x) < 160 && Math.abs(x) - w / 2 < 60) top = Math.min(top, -30 - r() * 40);
-      out.push({ id: `b${i}_${j}_${k}`, x, z, w, d, top, style: style === 'round' && w < 26 ? 'grid' : style, seed });
+      if (z < -40 && z > -420 && Math.abs(x) < 160 && Math.abs(x) - w / 2 < 60) top = Math.min(top, -40 - jit * 40);
+      top = Math.min(top, ceiling(x, z, w, d) - jit * 12);
+      const list = top - AIR.street > 110 ? tall : mid;
+      let style = list[Math.floor(pick * list.length)];
+      if ((style === 'round' || style === 'spire') && w < 30) style = 'grid';
+      if (hit(x, z, w, d)) continue;
+      out.push({ id: `b${i}_${j}_${k}${m}`, x, z, w, d, top, style, seed });
     }
   }
   return (cache = out);

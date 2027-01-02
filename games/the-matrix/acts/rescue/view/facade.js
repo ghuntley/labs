@@ -25,30 +25,33 @@ export function crashFacade(U, w, h, detail, ext) {
       void main(){
         vec2 cell = vec2(2.0, 3.6); vec2 q = (vP+vec2(0.,1.))/cell; vec2 id = floor(q), f = fract(q);
         float rnd = h1(id+3.3); vec2 cc = (id+.5)*cell-vec2(0.,1.);
-        float hr = length(cc*vec2(0.85,1.15)) + (rnd-.5)*5.;
-        float hole = uHole*13.;
+        float hr = length(cc*vec2(0.85,1.15)) + (rnd-.5)*4. + (vn(cc*0.25)-.5)*7.;
+        float hole = uHole*12.;
         if (uHole > 0. && hr < hole) discard;
         vec3 V = normalize(cameraPosition-vW);
-        vec3 N = normalize(vN + (vec3(h1(id+1.),h1(id+2.),h1(id+5.))-.5)*0.05);
+        vec3 N = normalize(vN + (vec3(h1(id+1.),h1(id+2.),h1(id+5.))-.5)*0.04);
         vec3 Rf = reflect(-V, N);
-        float fres = 0.35+0.65*pow(1.-max(dot(N,V),0.),3.);
-        vec3 refl = skyCol(Rf);
+        float fres = 0.3+0.7*pow(1.-max(dot(N,V),0.),3.);
+        vec3 refl = skyRefl(Rf);
         // mirrored skyline
-        float az = atan(Rf.x, Rf.z); float col_i = floor(az*14.);
-        float sky = 0.02+0.3*h1(vec2(col_i,1.)) + (vP.y)*-0.004;
-        float blk = smoothstep(sky+0.01, sky-0.01, Rf.y);
-        vec3 bc = mix(vec3(0.05,0.07,0.07), uHaze*0.5, h1(vec2(col_i,7.))) * (0.7+0.5*step(0.5,fract(Rf.y*70.)));
-        refl = mix(refl, bc, blk*0.8);
-        refl += uSunC*pow(max(dot(Rf,uSun),0.),200.)*5.;
-        vec3 inside = vec3(0.02,0.04,0.045) + vec3(0.10,0.13,0.12)*step(0.8,h1(vec2(floor(id.x/3.),id.y)))*f.y;
-        vec3 glassC = mix(inside, refl*vec3(0.62,0.85,0.85), fres);
+        float az = atan(Rf.x, Rf.z); float col_i = floor(az*9.);
+        float sky = 0.05+0.45*h1(vec2(col_i,1.));
+        float blk = smoothstep(sky+0.01, sky-0.01, Rf.y + vP.y*0.004);
+        float sideL = step(0.55, fract(az*9.));
+        vec3 bc = mix(uAmbC*0.12, uSunC*0.2, sideL*step(0.3,h1(vec2(col_i,7.)))) * (0.7+0.5*step(0.5,fract(Rf.y*70.)));
+        refl = mix(refl, bc, blk*0.85);
+        refl += uSunC*pow(max(dot(Rf,uSun),0.),200.)*6.;
+        vec3 inside = vec3(0.015,0.03,0.035) + vec3(0.16,0.2,0.18)*step(0.78,h1(vec2(floor(id.x/3.),id.y)))*smoothstep(0.3,1.,f.y);
+        vec3 glassC = mix(inside, refl*vec3(0.55,0.85,0.88), fres);
         float ndl = max(dot(N,uSun),0.);
-        vec3 lit = mix(uTop,uHor,.5)*0.45 + uSunC*1.3*ndl;
+        vec3 lit = uAmbC*1.3 + uSunC*(0.25+ndl*0.9);
         vec2 aa = fwidth(q);
-        float band = 1.-smoothstep(0.26-aa.y, 0.26+aa.y, f.y);
+        float band = 1.-smoothstep(0.3-aa.y, 0.3+aa.y, f.y);
         float mull = 1.-smoothstep(0.02, 0.03+aa.x, min(f.x,1.-f.x));
-        vec3 col = mix(glassC, vec3(0.62,0.72,0.70)*lit, band);
-        col = mix(col, vec3(0.3,0.36,0.36)*lit, mull*(1.-band)*0.8);
+        // shadow the spandrel throws on the glass below it
+        glassC *= 1.-0.45*smoothstep(0.86,1.,f.y);
+        vec3 col = mix(glassC, vec3(0.7,0.76,0.74)*lit*(0.85+0.25*smoothstep(0.,0.3,f.y)), band);
+        col = mix(col, vec3(0.25,0.3,0.3)*lit, mull*(1.-band)*0.8);
         // cracks racing out from the impact
         float r = length(vP);
         float cr = uRip > 0. ? smoothstep(uRip*16., 0., r) : 0.;
@@ -58,27 +61,27 @@ export function crashFacade(U, w, h, detail, ext) {
         // soot climbing above the breach and firelight on the rim
         if (uHole > 0.) {
           float up = max(vP.y,0.); float plume = (1.-smoothstep(4., 13.+up*0.2, abs(vP.x)))*(1.-smoothstep(5., 45., up))*step(0.,vP.y);
-          float soot = max(1.-smoothstep(hole, hole+7., hr), plume*0.8) * (0.5+0.7*fbm(vP*vec2(0.35,0.15)));
-          col *= 1.-clamp(soot,0.,0.9)*uHole;
-          col += vec3(0.5,0.16,0.03)*uBurn*(1.-smoothstep(hole-2., hole+5., r))*(0.6+0.4*vn(vec2(uTime*6., 1.)));
+          float soot = max(1.-smoothstep(hole, hole+8., hr), plume*0.85) * (0.6+0.7*fbm(vP*vec2(0.35,0.15)));
+          col *= 1.-clamp(soot,0.,0.92)*uHole;
+          col += vec3(0.6,0.18,0.03)*uBurn*(1.-smoothstep(hole-1., hole+5., hr))*(0.6+0.4*vn(vec2(uTime*6., 1.)));
         }
         col = fogged(col, vW);
         ${GLSL.OUT}
       }`,
   });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false;
-  // fire glow filling the breach
+  // fire and smoke filling the breach
   const glowM = new THREE.ShaderMaterial({
     uniforms: { t: U.uTime, k: u.uBurn },
     vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `${GLSL.NOISE} uniform float t,k; varying vec2 vU; void main(){ vec2 p=(vU-.5)*2.; float r=length(p*vec2(0.9,1.1));
-      float f=fbm(vec2(p.x*4., p.y*3.-t*1.6)); float fl = step(0.12, fract((p.y*16.+1.)/3.6));
-      float e=clamp((1.-r)*1.3*(0.4+f*1.3),0.,1.5)*fl;
-      vec3 c=mix(vec3(0.02,0.01,0.01), vec3(1.6,0.4,0.05), smoothstep(0.1,0.6,e)); c=mix(c, vec3(3.5,1.8,0.5), smoothstep(0.6,1.2,e));
-      gl_FragColor=vec4(c*k, smoothstep(1.1,0.7,r)); }`,
-    transparent: true, depthWrite: false,
+    fragmentShader: `${GLSL.NOISE} uniform float t,k; varying vec2 vU; void main(){ vec2 p=(vU-.5)*2.; float r=length(p*vec2(0.95,1.1));
+      vec2 q=vec2(p.x*3., p.y*2.4-t*0.9); float w=fbm(q+vec2(0.,t*0.3)); float f=fbm(q*1.8+w*2.2-vec2(0.,t*0.8));
+      float e=clamp((1.1-r*1.3)*1.3*(f*1.8-0.55) - p.y*0.6,0.,1.4);
+      vec3 smoke=vec3(0.03,0.025,0.022)*(0.5+w*1.5);
+      vec3 c=mix(smoke, vec3(1.6,0.38,0.05), smoothstep(0.2,0.6,e)); c=mix(c, vec3(3.6,1.7,0.45), smoothstep(0.65,1.2,e));
+      gl_FragColor=vec4(mix(smoke,c,min(k,1.2)), 1.); }`,
   });
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(40, 32), glowM); back.position.z = -9; back.visible = false;
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glowM); back.position.z = -7; back.visible = false;
 
   // panes flung outward
   const n = Math.round(320 * [0.2, 0.4, 0.7, 1, 1.2][detail]), r = rng(8);
@@ -95,7 +98,7 @@ export function crashFacade(U, w, h, detail, ext) {
         mat3 m=rot(normalize(vec3(sin(a.w),cos(a.w*1.3),0.7)), a.w+t*(3.+a.w));
         vec3 p=vec3(a.xy,0.)+b.xyz*(1.-exp(-t*0.8))/0.8+vec3(0.,-4.9*t*t,0.)+m*position*a.z; vN=m*vec3(0,0,1);
         vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `${GLSL.SKYFN} uniform float uAge; varying vec3 vW; varying vec3 vN; void main(){ vec3 V=normalize(cameraPosition-vW); vec3 R=reflect(-V,normalize(vN));
+    fragmentShader: `${GLSL.NOISE}${GLSL.SKYFN} uniform float uAge; varying vec3 vW; varying vec3 vN; void main(){ vec3 V=normalize(cameraPosition-vW); vec3 R=reflect(-V,normalize(vN));
       vec3 col=skyCol(R)*vec3(0.7,0.9,0.9)+uSunC*pow(abs(dot(R,uSun)),40.)*6.+vec3(0.6,0.25,0.06)*max(0.,1.-uAge/1.5)*abs(vN.z); ${GLSL.OUT} }`,
   });
   const shards = new THREE.Mesh(ig, sm); shards.frustumCulled = false; shards.visible = false;

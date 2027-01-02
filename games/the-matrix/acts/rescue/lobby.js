@@ -2,7 +2,7 @@
 import lines from './lines/lobby.js';
 import { TUNE, q, pause, scene, cut, cam, push, seat, captive, face, fall, corpse, shoot, burst, arm, chatter, ride, glide, hurt, slow, stop, squad, fresh,
   LOADOUTS, EDGES, setLoadout, hasLoadout, loadout, remember, seatPilot, heliPoint, clamp, lerp, easeOut } from './common.js';
-import { timing, cableRide } from './mech.js';
+import { timing, cableRide, strain } from './mech.js';
 import { assault, preWreck, wear, allyCartwheel } from './assault.js';
 import { LOBBY as L, SHAFT as H, B212, N, S, E, W } from './layout.js';
 import { sprinklers } from './sets/gov-office.js';
@@ -12,16 +12,25 @@ const CARCAM = { dist: 1.6, shoulder: 0.3, height: 1.6, fov: 65 };
 
 function pair(g, a, b, o = {}) {
   const k = loadout(g);
-  const neo = g.hero('neo:coat', a, { kit: 'hero', hp: k.hp, speed: k.speed, cam: HALLCAM, ...(o.armed === false ? {} : { weapon: k.weapon, ammo: k.ammo, weapons: ['dual_pistol'] }) });
+  const neo = g.hero('neo:coat', a, { kit: 'hero', hp: k.hp, speed: k.speed, cam: HALLCAM, ...(o.armed === false ? {} : { weapon: k.weapon, ammo: k.ammo, weapons: ['dual_pistol'], perks: k.perks }) });
   const trinity = g.spawn('trinity', 'trinity:coat', b, { team: 'hero' });
   if (o.armed !== false) arm(trinity, 'dual_pistol');
   return { neo, trinity, k };
 }
-const ally = { type: 'ally_gunner', actor: 'trinity', weapon: 'dual_pistol', canKill: true };
-const fight = (g, k, spec, o) => assault(g, { allies: [ally], foeHp: 1.5, waveDelay: 1.5, maxCorpses: 14, focusDrain: k.stunt < 1 ? 0.7 : 1, focus: k.stunt < 1 ? 1 : undefined, ...spec }, { stunt: k.stunt, ...o });
+const ally = { type: 'ally_gunner', actor: 'trinity', weapon: 'dual_pistol', canKill: true, cover: 0, range: [3, 30] };
+const fight = (g, k, spec, o) => assault(g, { allies: [ally], waveDelay: 1.5, focusDrain: k.stunt < 1 ? 0.7 : 1, focus: k.stunt < 1 ? 1 : undefined, ...spec }, { stunt: k.stunt, ...o });
 const say = (g, id, o) => g.say(id, { wait: false, ...o });
 const bodies = (g, list) => list.forEach((p, i) => corpse(g, 'body' + i, 'soldier', p, { front: i % 2, seed: 40 + i, data: { lod: 1 } }));
 const BODIES = [[-2, 0, 1, 0.4], [2.5, 0, -2, 2], [-6.5, 0, -3, 1], [1, 0, -8, 4], [6.4, 0, -9, 0.3], [-1.5, 0, -12, 2.6], [2.4, 0, -16, 1.2], [-6.6, 0, -15, 5]];
+
+// Both riders clipped to the cable.
+function hang(clampP, neo, trinity, x, y, z) {
+  const [cx, cz] = H.cable;
+  clampP.pos = [cx + x, y + 2.0, cz + z];
+  neo.pos = [cx + x + 0.32, y, cz + z]; neo.yaw = W;
+  trinity.pos = [cx + x - 0.32, y - 0.25, cz + z]; trinity.yaw = E;
+  for (const a of [neo, trinity]) a.ik = { handR: [cx + x, y + 1.95, cz + z], handL: [cx + x, y + 1.8, cz + z] };
+}
 
 // The office, just after the interruption.
 function officeCast(g, o = {}) {
@@ -96,14 +105,14 @@ export default {
       await g.interact(null, 'Open your coat', { sfx: 'cloth' });
 
       await scene(g, async () => {
-        neo.anim('coat_open', { hold: true }); neo.hold('rig', 'chest');
+        neo.anim('coat_open', { hold: true }); neo.hold('rig', 'chest'); g.tween(q(g, 0.8), u => neo.effect('coatOpen', u));
         g.sfx('boom_low');
-        await g.cam.shot({ pos: neo.at(0.15, 0.95, 0.9), look: neo.at(0, 1.0, 0.1), fov: 36, dur: q(g, 1.6), to: { pos: neo.at(0.15, 1.35, 0.9), look: neo.at(0, 1.4, 0.1) }, aperture: 0.7 });
+        await g.cam.shot({ pos: neo.at(0.3, 1.0, 1.5), look: neo.at(0, 1.05, 0.1), fov: 36, dur: q(g, 1.8), to: { pos: neo.at(0.3, 1.4, 1.5), look: neo.at(0, 1.4, 0.1) }, aperture: 0.5 });
         g.cam.frame(g1, 'ots', { from: neo, dur: 2 }); g1.emote('fear', 1);
         await g.say('guard.2');
       }, { keepCamera: true });
-      neo.stopAnim(); neo.hold(null, 'chest'); g1.hold(null); g1.look(null);
-      g.arm(neo, k.weapon, k.ammo); g.combat.give?.(neo, 'dual_pistol', undefined, { equip: false });
+      neo.stopAnim(); neo.hold(null, 'chest'); neo.effect('coatOpen', 0); g1.hold(null); g1.look(null);
+      g.arm(neo, k.weapon, k.ammo); if (neo.f && k.perks) neo.f.perks = k.perks; g.combat.give?.(neo, 'dual_pistol', undefined, { equip: false });
       g.combat.walkOnly = false; if (neo.f) neo.f.walkOnly = false;
       g.control('walk'); g.cam.follow({ ...HALLCAM, yaw: N + 0.3, snap: true });
       g.sfx('cock'); g.music('lobby', { level: 0.8 }); slow(g, 0.35, 1.2);
@@ -144,24 +153,28 @@ export default {
 
     // ------------------------------------------------------------------ 2
     { id: 'assault', title: 'Freeze', film: [6121, 6163], set: 'gov-lobby', async run(g) {
-      const { neo, trinity, k } = pair(g, [0.9, 0, 4, N], [-0.9, 0, 4.3, N]);
+      const { neo, trinity, k } = pair(g, [1.2, 0, 4, N], [-1.2, 0, 3.8, N]);
       g.music('lobby', { level: 0.8 });
       const spots = ['cw1', 'ce1', 'cw2', 'ce2', 'ow1', 'oe2'];
       const foes = spots.map((a, i) => { const p = g.anchor(a); const f = g.spawn('sol' + i, 'soldier', [p[0] * 0.5, 0, -26 - i, S], { seed: 20 + i }); arm(f, 'rifle'); return f; });
+      const deploy = () => foes.forEach((f, i) => { const p = g.anchor(spots[i]); f.place([p[0] - Math.sign(p[0]) * 1.1, 0, p[2] + 0.4, S]); });
       await scene(g, async () => {
         foes.forEach((f, i) => f.run(spots[i], { speed: 7 }));
         push(g, [0.4, 0.35, -1], [0, 1.2, -24], { fov: 24, dur: 3, k: 0.05, aperture: 0.4 });
         await pause(g, 2.2);
-        foes.forEach((f, i) => { const p = g.anchor(spots[i]); f.place([p[0] - Math.sign(p[0]) * 1.1, 0, p[2] + 0.4, S]); f.pose('rifle_aim'); });
-        face(g, foes[1], { d: 1.3, ang: 0.3, dy: -0.1 });
-        await g.say('freeze.1');
-        push(g, [0, 1.5, 0.8], [0, 1.4, 4.2], { fov: 42, dur: 1.2 });
+        deploy(); foes.forEach(f => f.pose('rifle_aim'));
+        // The squad leader shouts over his rifle, the rest of the line behind him.
+        const lead = foes[1], lp = lead.pos;
+        push(g, [lp[0] - 1.5, 1.25, lp[2] + 2.6], [lp[0] - 0.35, 1.4, lp[2]], { fov: 34, dur: 2.5, k: 0.1 });
+        await g.say('freeze.1', { actor: lead });
+        // Low three-quarter on the pair as they open up.
+        push(g, [-1.9, 0.75, 0.6], [0.1, 1.3, 4.2], { fov: 44, dur: 1.2, k: 0.08 });
         neo.pose(k.weapon === 'dual_smg' ? 'dual_aim' : 'rifle_aim'); trinity.pose('dual_aim');
         burst(g, trinity, foes[0], 6, 0.12);
         await burst(g, neo, foes[1], 6, 0.1);
-      });
+      }, { blend: 0 });
       neo.pose('idle'); trinity.pose('idle');
-      foes.forEach((f, i) => { const p = g.anchor(spots[i]); f.place([p[0] - Math.sign(p[0]) * 1.1, 0, p[2] + 0.4, S]); });
+      deploy();
       g.hint('Fight from pillar to pillar. {dodge} while firing to dive.', 5);
       await fight(g, k, {
         text: 'Break through the first squad',
@@ -171,34 +184,41 @@ export default {
             start: () => { say(g, 'wave.1'); g.sfx('door_kick', { at: 'dw0' }); } },
           { text: 'Hold the colonnade', foes: [...squad('soldier', ['n4', 'n5', 'cw4', 'ce4']), ...squad('cop_melee', ['dw0', 'de0'], { cast: 'soldier', prop: null })], stagger: 0.6, maxAlive: 4 },
         ],
-      }, { lo: 0, hi: 0.35 });
+      }, { lo: 0, hi: 0.35, heat: 0.9 });
     } },
 
     // ------------------------------------------------------------------ 3
     { id: 'push', title: 'Storm of Stone', film: [6163, 6221], set: 'gov-lobby', async run(g) {
       preWreck(g, 0.35, ['pw0', 'pe1']);
-      const { neo, trinity, k } = pair(g, 'se1', 'sw1');
+      const { neo, trinity, k } = pair(g, [3.3, 0, 0.4, N - 0.35], [-3.3, 0, 0.4, N + 0.35]);
       bodies(g, BODIES.slice(0, 3));
       g.music('lobby', { level: 1 });
       await scene(g, async () => {
         trinity.anim('reload'); g.sfx('reload', { pos: trinity.pos });
-        face(g, trinity, { d: 1.5, ang: 0.6, dy: -0.25, fov: 36 });
-        g.fx('debris', { pos: [-L.pillarX + 0.7, 1.8, -1.4], dir: [1, 0, 0.5], surface: 'stone' }); g.sfx('impact_concrete');
+        const chips = (s, n) => { for (let i = 0; i < n; i++) g.after(i * 0.22, () => { const p = [s * (L.pillarX - 0.66), 1.2 + (i % 3) * 0.45, -1.2 + (i % 2) * 0.5]; g.fx('debris', { pos: p, normal: [-s, 0, 0], dir: [-s, 0, 0.3], surface: 'stone', scale: 0.3 }); g.fx('impact', { pos: p, normal: [-s, 0, 0], surface: 'stone', scale: 1.5 }); g.sfx('impact_concrete', { pos: p, vol: 0.6 }); }); };
+        // From mid-hall, each of them tucked against a pillar that is coming apart.
+        push(g, [-0.9, 1.35, -0.9], [-3.5, 1.3, 0.2], { fov: 38, dur: 2, k: 0.1 });
+        chips(-1, 3);
         await pause(g, 1.5);
         neo.crouch = true;
-        face(g, neo, { d: 1.4, ang: -0.5, dy: -0.1 });
+        push(g, [0.7, 1.05, -0.8], [3.4, 1.15, 0.3], { fov: 38, dur: 3, k: 0.12 });
+        chips(1, 2);
         await g.say('wave.3');
-      });
+        // Over his shoulder, down the length of the hall.
+        neo.crouch = false; neo.turn(N, true);
+        push(g, [1.9, 1.75, 3.2], [0.6, 1.4, -16], { fov: 46, dur: 1.2, k: 0.05, aperture: 0.2 });
+        await pause(g, 0.9);
+      }, { cam: { yaw: N }, blend: 0.5 });
       neo.crouch = false;
       await fight(g, k, {
         text: 'Push down the hall',
         waves: [
-          { foes: [...squad('swat', ['dw1', 'ow3', 'cw3']), ...squad('soldier', ['ce3', 'oe3', 'de1'])], stagger: 0.6, maxAlive: 5, start: () => say(g, 'wave.2') },
-          { text: 'Reinforcements from the elevators', foes: squad('soldier', ['n1', 'n2', 'n3', 'n4', 'n5', 'ow3', 'oe3']), stagger: 0.7, maxAlive: 5 },
-          { text: 'An armoured squad is advancing', foes: [{ type: 'heavy', at: [0, 0, -22, S], cast: 'soldier' }, ...squad('soldier', ['cw4', 'ce4', 'dw1', 'de1', 'ow4', 'oe4'])], stagger: 0.7, maxAlive: 5,
+          { foes: [...squad('swat', ['dw1', 'ow3', 'cw3']), ...squad('soldier', ['ce3', 'oe3', 'de1'])], stagger: 0.6, maxAlive: 4, start: () => say(g, 'wave.2') },
+          { text: 'Reinforcements from the elevators', foes: squad('soldier', ['n1', 'n2', 'n3', 'n4', 'n5', 'ow3', 'oe3']), stagger: 0.7, maxAlive: 4 },
+          { text: 'An armoured squad is advancing', foes: [{ type: 'heavy', at: [0, 0, -22, S], cast: 'soldier' }, ...squad('soldier', ['cw4', 'ce4', 'dw1', 'de1', 'ow4', 'oe4'])], stagger: 0.7, maxAlive: 4,
             start: () => { g.intensity(1); for (const id of ['pw2', 'pe2']) { wear(g, id, 1); const p = g.prop(id).pos; g.fx('debris', { pos: [p[0], 2, p[2] + 0.7], dir: [0, 0, 1], surface: 'stone', scale: 1.6 }); } g.sfx('wall_break'); g.shake(0.4); } },
         ],
-      }, { lo: 0.35, hi: 0.75, seed: 1 });
+      }, { lo: 0.35, hi: 0.75, seed: 1, heat: 0.7 });
     } },
 
     // ------------------------------------------------------------------ 4
@@ -211,10 +231,10 @@ export default {
       await fight(g, k, {
         text: 'Clear the way to the elevators',
         waves: [
-          { foes: [...squad('soldier', ['n1', 'n2', 'cw4', 'ce4']), ...squad('swat', ['dw1', 'de1', 'ow3', 'oe3'])], stagger: 0.6, maxAlive: 5 },
+          { foes: [...squad('soldier', ['n1', 'n2', 'cw4', 'ce4']), ...squad('swat', ['dw1', 'de1']), ...squad('soldier', ['ow3', 'oe3'])], stagger: 0.7, maxAlive: 5 },
           { text: 'Finish the last squad', foes: [{ type: 'heavy', at: 'n3', cast: 'soldier' }, ...squad('soldier', ['n4', 'n5', 'ow4', 'oe4', 'n1', 'n2'])], stagger: 0.6, maxAlive: 5 },
         ],
-      }, { lo: 0.75, hi: 1, seed: 2 });
+      }, { lo: 0.75, hi: 1, seed: 2, heat: 0.85 });
 
       // One last soldier for the finishing kick.
       const last = g.spawn('last', 'soldier', [0.5, 0, -25, S], { seed: 99 }); arm(last, 'rifle'); last.pose('rifle_aim');
@@ -279,7 +299,7 @@ export default {
       g.prop('mood').set({ state: 0.6 });
       g.music('tension', { level: 0.5 });
       await scene(g, async () => {
-        c.smith.ik = { handL: c.m.at(0.12, 1.28, 0.02), handR: c.m.at(-0.12, 1.28, 0.02) };
+        c.smith.ik = { handL: c.m.at(0.13, 1.3, 0.12), handR: c.m.at(-0.13, 1.3, 0.12) };
         g.prop('door').to({ state: 1 }, 0.25); g.sfx('door_kick', { pos: c.brown.pos });
         cam(g, [1.2, 1.6, 0.2], [4.6, 1.5, 1.2], { fov: 40 });
         c.brown.walk([2.6, 0, 0.8, -1.9], { speed: 3 }); c.jones.walk([3.3, 0, 1.9, -2.0], { speed: 3 });
@@ -322,7 +342,7 @@ export default {
       push(g, [-0.45, 1.25, -0.5], [charge.pos[0], 0.1, charge.pos[2] + 0.04], { fov: 46, dur: 10, aperture: 0.3, k: 0.05 });
       await timing(g, ['PRIME DETONATOR', 'LEVEL MERCURY SWITCH', 'ARM IMPACT FUSE'], { onStep: i => { charge.set({ state: 0.4 + i * 0.3 }); g.sfx('click', { pos: charge.pos }); } });
       charge.set({ state: 1 }); g.sfx('beep', { rate: 0.7 });
-      neo.crouch = false; g.control('walk'); g.cam.follow({ ...CARCAM, blend: 0.4 });
+      neo.crouch = false; g.control('walk'); g.cam.follow({ ...CARCAM, snap: true });
       say(g, 'lift.2');
       await g.interact('hatch', 'Open the hatch', { text: 'Open the ceiling hatch', r: 1.4 });
       await scene(g, async () => {
@@ -361,13 +381,7 @@ export default {
         await g.say('cable.1', { to: neo });
       });
       await g.interact([cx, y0, cz], 'Clip onto the cable', { text: 'Clip onto the cable', r: 1.5, sfx: 'lock' });
-      const clampP = g.prop('clamp');
-      const rig = (x, y, z) => {
-        clampP.pos = [cx + x, y + 2.0, cz + z];
-        neo.pos = [cx + x + 0.32, y, cz + z]; neo.yaw = W;
-        trinity.pos = [cx + x - 0.32, y - 0.25, cz + z]; trinity.yaw = E;
-        for (const a of [neo, trinity]) a.ik = { handR: [cx + x, y + 1.95, cz + z], handL: [cx + x, y + 1.8, cz + z] };
-      };
+      const clampP = g.prop('clamp'), rig = (x, y, z) => hang(clampP, neo, trinity, x, y, z);
       await scene(g, async () => {
         neo.place('clip'); trinity.place('clip2'); clampP.show(true);
         cam(g, [cx + 0.5, y0 + 1.7, cz + 0.6], clampP.pos, { fov: 34, aperture: 0.8 });
@@ -432,19 +446,69 @@ export default {
     { id: 'blast', title: 'Detonation', film: [6331, 6355], set: 'gov-shaft', async run(g) {
       g.world.enable('car', false);
       const car = g.prop('car').set({ pos: [0, 10, 0] });
-      g.prop('hatch').show(false); g.prop('cable').set({ state: 1 });
+      g.prop('hatch').show(false); g.prop('cable').set({ state: 1 }); g.prop('weight').set({ pos: [H.weight[0], H.y0, H.weight[1]] });
       g.music('action', { level: 0.8 });
+      const Y = H.landingY, clampP = g.prop('clamp').show(true), fire = fresh(g, 'fire'), door = g.prop('landing').show(true);
+      const neo = g.hero('neo:coat', 'top', { control: 'none', mode: 'fixed' });
+      const trinity = g.spawn('trinity', 'trinity:leather', 'top2', { mode: 'fixed' });
+      for (const a of [neo, trinity]) { a.mode = 'fixed'; a.pose('hang'); }
+      hang(clampP, neo, trinity, 0, Y, 0);
       await scene(g, async () => {
         cam(g, [0.8, 40, 0.8], [0, 0, -0.2], { fov: 60, aperture: 0 });
         g.sfx('riser');
         await car.to({ pos: [0, H.y0, 0] }, q(g, 1.6), t => t * t);
         g.fx('explosion', { pos: [0, H.y0 + 3, 0], scale: 3, kind: 'default' }); g.sfx('explosion_big'); g.shake(TUNE.shakeBlast); g.flash(0.5);
         car.show(false);
-        await g.prop('fire').to({ state: 1 }, q(g, 1.6), t => t * t * 0.6 + t * 0.4);
-        g.flash(0.8);
+        await fire.to({ state: 1 }, q(g, 1.4), t => t * t * 0.6 + t * 0.4);
+        g.flash(0.7);
       }, { keepCamera: true });
+      car.show(false);
+
+      // The shockwave reaches the top of the shaft.
+      fire.data.y = Y - 30; fire.data.k = 0.8; fire.set({ state: 1 });
+      g.sfx('rumble'); g.sfx('whoosh_cine'); g.shake(0.6); g.cam.handheld = 2;
+      const smoke = g.emit('embers', { pos: [0, Y - 2, 0], size: [3, 8, 3] });
+      let sway = 0;
+      ride(g, () => ({ pos: [1.3, Y + 2.6, 1.3], look: [-0.3, Y + 1.1, -0.5], fov: 70, roll: sway * 0.15 }), { aperture: 0 });
+      await strain(g, { dur: TUNE.blastHoldSec, lean: true, drain: 0.3, label: 'Ride out the shockwave', side: 0.72,
+        update: (s, dt) => {
+          const k = Math.sin(Math.min(1, s.prog) * Math.PI);
+          sway += ((s.pull * 0.35) - sway) * Math.min(1, dt * 4);
+          hang(clampP, neo, trinity, sway + Math.sin(s.t * 9) * 0.05 * k, Y + k * 0.5 + (s.grip - 0.8) * 0.6, Math.sin(s.t * 5) * 0.12 * k);
+          neo.roll = -sway * 0.5; trinity.roll = sway * 0.5;
+          fire.data.y = lerp(Y - 30, Y - 12, k); fire.data.k = 0.35 + k * 0.35;
+          g.cam.trauma = Math.max(g.cam.trauma || 0, 0.15 + k * 0.25);
+        } });
+      g.cam.handheld = 0; neo.roll = trinity.roll = 0;
+      fire.data.y = Y - 24; fire.data.k = 0.4;
+
+      // Swing across to the landing and force the doors.
+      const pry = (gap) => { neo.ik = { handL: [0.04 + gap, Y + 1.3, H.z1 - 0.14], handR: [-0.04 - gap, Y + 1.3, H.z1 - 0.14] }; };
+      const atDoor = () => { neo.pose('idle'); neo.pos = [0, Y - 0.05, H.z1 - 0.62]; neo.yaw = S; trinity.pos = [-0.9, Y - 0.2, -0.9]; trinity.yaw = 1.3; trinity.ik = { handR: [clampP.pos[0], Y + 1.95, clampP.pos[2]], handL: [clampP.pos[0], Y + 1.8, clampP.pos[2]] }; pry(0); };
+      await scene(g, async () => {
+        cam(g, [1.4, Y + 1.2, -1.2], [0, Y + 1.2, 0.8], { fov: 58, aperture: 0.2 });
+        g.sfx('whoosh');
+        const p0 = [...neo.pos]; neo.ik = {}; neo.anim('leap', { dur: 0.6, root: false });
+        await g.tween(q(g, 0.6), u => { neo.pos = [lerp(p0[0], 0, u), lerp(p0[1], Y - 0.05, u) + Math.sin(u * Math.PI) * 0.3, lerp(p0[2], H.z1 - 0.62, u)]; neo.yaw = lerp(W, 0, u); });
+        g.sfx('impact_metal', { vol: 0.6 });
+      }, { keepCamera: true });
+      neo.stopAnim(); clampP.pos = [-0.6, Y + 2, -1.0]; atDoor();
+      ride(g, () => ({ pos: [1.4, Y + 1.5, 0.15], look: [-0.1, Y + 1.25, H.z1 - 0.35], fov: 60 - door.state * 6 }), { aperture: 0.3 });
+      await strain(g, { fill: true, presses: TUNE.pryPresses, drain: 0.15, limit: TUNE.pryLimitSec, label: 'Force the doors', gripLabel: 'DOORS', side: 0.3,
+        onPull: s => { if (s.n % 2) g.sfx('skid', { pos: door.pos, vol: 0.35, rate: 0.6 + s.grip * 0.3 }); },
+        update: s => { door.state = Math.max(door.state, s.grip * 0.45); pry(door.state * 0.55); } });
+      await scene(g, async () => {
+        g.sfx('door_kick'); g.sfx('impact_metal');
+        const d0 = door.state;
+        await g.tween(q(g, 0.4), u => { door.state = lerp(d0, 1, u); pry(Math.min(0.4, door.state * 0.55)); }, easeOut);
+        neo.ik = {}; neo.anim('climb_up', { root: false });
+        g.tween(q(g, 0.7), u => { neo.pos = [0, Y - 0.05 + u * 0.1, lerp(H.z1 - 0.62, H.z1 - 0.1, u)]; });
+        await g.fadeOut(q(g, 0.7), [1, 0.95, 0.85]);
+      }, { keepCamera: true });
+      smoke.stop();
 
       await cut(g, 'gov-lobby', { variant: 'wrecked' });
+      g.post.fadeColor = [0, 0, 0];
       preWreck(g, 1, ['pw4', 'pe4']);
       await scene(g, async () => {
         cam(g, [0, 3.6, L.z0 + 3], [0, 1.2, L.bank.z0], { fov: 48, aperture: 0 });

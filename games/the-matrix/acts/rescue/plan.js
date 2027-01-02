@@ -1,7 +1,7 @@
 // Chapter 21: Smith's interrogation, Neo's decision and the armoury.
 import lines from './lines/plan.js';
-import { TUNE, q, pause, scene, cut, cam, push, cover, seat, captive, face, headOf, ship, beside, SHIPCAM, TANK, examine, LOADOUTS, EDGES, setLoadout, remember, forget, arm, local, easeOut, yawTo } from './common.js';
-import { resist } from './mech.js';
+import { TUNE, q, pause, scene, cut, cam, push, cover, seat, captive, face, headOf, reclined, ship, ride, beside, SHIPCAM, TANK, examine, LOADOUTS, EDGES, setLoadout, remember, forget, arm, local, easeOut, yawTo } from './common.js';
+import { resist, strain } from './mech.js';
 import { drawVitals, drawCard } from './hud.js';
 import { AIR, N, S, E, W } from './layout.js';
 
@@ -11,7 +11,9 @@ const mood = (g, v, d = 2) => g.prop('mood').to({ state: v }, q(g, d));
 // Over Morpheus's shoulder toward the bay, the film's master shot.
 const master = (g, o = {}) => push(g, o.pos || [0.55, 1.45, 1.5], o.look || [-0.2, 1.5, -7], { fov: 46, k: 0.1, dur: o.dur || 6, aperture: 0.3 });
 const overShip = (g, a, o = {}) => face(g, a, { d: 1.15, ang: 0.3, ...o });
-const lying = (g, m, o = {}) => { const h = headOf(m); push(g, local(h, m.yaw, o.r ?? 0.55, o.up ?? 0.55, o.f ?? 0.6), h, { fov: 34, k: 0.1, dur: 4 }); };
+const lying = (g, m, o = {}) => reclined(g, m, { side: -1, d: 1.1, ...o });
+// A choice spoken on camera: frame the speaker off to the left, clear of the menu.
+const ask = (g, a, o = {}) => { g.control('none'); face(g, a, { d: 1.5, ang: 0.35, dy: -0.12, fov: 34, shift: 0.32, k: 0.05, dur: 8, ...o }); };
 
 function crewAround(g, o = {}) {
   const c = ship(g);
@@ -100,7 +102,7 @@ export default {
         delete stops[k]; n++;
         await scene(g, async () => {
           if (k === 'cuffs') {
-            push(g, [0.5, 0.45, 1.0], [0, 0.55, 0.25], { fov: 34, dur: 3, aperture: 0.8 });
+            push(g, [0.45, 0.62, 1.15], [0, 0.66, 0.3], { fov: 34, dur: 3, aperture: 0.8 });
             g.sfx('lock', { pos: m.pos }); m.anim('struggle', { dur: 1.2 });
             await pause(g, 1.6);
             face(g, smith, { yaw: yawTo(smith.pos, m.pos), d: 1.4, fov: 34 }); smith.turn(m, true); smith.look(m);
@@ -190,7 +192,8 @@ export default {
         await g.talk(['codes.2'], { kinds: ['ots'] });
         cam(g, [-1.6, 2.0, -3.9], [-3.8, 0.2, -6.4], { fov: 44 });
         await pause(g, 1.6);
-      });
+      }, { keepCamera: true });
+      neo.place(beside(g, 'chair1', -0.9, -0.9)); neo.turn(tank, true); ask(g, neo);
       await g.choose([{ line: 'plug.1' }], { prompt: 'There has to be a way.' });
       await scene(g, async () => {
         await g.talk(['plug.2', 'plug.3', 'plug.4'], { kinds: ['close', 'close', 'medium'] });
@@ -199,46 +202,75 @@ export default {
 
     // ------------------------------------------------------------------ 4
     { id: 'sentinels', title: 'Deploy the Sentinels', film: [5668, 5703], set: 'gov-office', async run(g) {
-      const m = captive(g);
+      const m = g.hero('morpheus:captive', 'chair', { control: 'none', mode: 'fixed', base: 'sit_bound' });
+      m.mode = 'fixed'; m.pose('sit_bound'); m.effect('sweat', 1); m.emote('pain', 0.8);
       g.music('tension', { level: 0.5 });
       const smith = g.spawn('smith', 'smith', 'trio_c'), brown = g.spawn('brown', 'brown', 'trio_l'), jones = g.spawn('jones', 'jones', 'trio_r');
+      brown.look(smith); jones.look(smith);
+      // The first taste of holding out, before the long interrogations.
+      let st = null;
+      ride(g, () => { const k = st ? st.grip : 0; return { pos: [0.75 - k * 0.25, 1.05 + k * 0.2, -1.9 + k * 0.5], look: [0, 1.12, 0], fov: 36, roll: (1 - k) * 0.08 }; }, { aperture: 0.6 });
+      g.sfx('heartbeat'); g.grade({ desat: 0.5, vignette: 0.6 }, true);
+      await strain(g, { fill: true, presses: 9, drain: 0.12, label: 'Fight off the serum', gripLabel: 'WILL',
+        onPull: s => { if (s.n % 3 === 1) { m.anim('struggle', { dur: 0.8 }); g.sfx(s.n % 2 ? 'heartbeat' : 'lock', { pos: m.pos, vol: 0.6 }); } },
+        update: s => { st = s; g.grade({ desat: 0.5 * (1 - s.grip), vignette: 0.6 * (1 - s.grip) }); } });
+      g.grade({ desat: 0, vignette: 0 }); m.emote('focus', 0.8); g.score(100, 'will');
+      const tri = () => push(g, [2.0, 1.62, -1.6], [2.0, 1.6, 1.8], { fov: 36, k: 0.06, dur: 12, aperture: 0.4 });
       await scene(g, async () => {
-        face(g, m, { d: 0.9, up: -0.35, ang: 0.2 }); m.anim('struggle', { dur: 1.5 }); g.sfx('heartbeat');
-        await pause(g, 1.5);
-        const tri = () => push(g, [2.0, 1.62, -1.6], [2.0, 1.6, 1.8], { fov: 36, k: 0.06, dur: 12, aperture: 0.4 });
-        tri(); brown.look(smith); jones.look(smith);
-        await cover(g, ['agents.1', 'agents.2', 'agents.3', ['agents.4', () => { g.sfx('boom_low'); smith.look(jones); }]]);
+        tri();
+        await cover(g, ['agents.1', ['agents.2', () => face(g, brown, { d: 1.3, ang: 0.5, dy: -0.1 })], ['agents.3', () => face(g, jones, { d: 1.3, ang: -0.5, dy: -0.1 })]]);
       }, { keepCamera: true });
+      // Hand the order to the player.
+      smith.look(null); brown.place([0.9, 0, 1.2, E - 0.5]); ask(g, smith, { ang: 0.2, d: 1.6 });
+      await g.choose([{ line: 'agents.4' }], { prompt: 'Give the order.', quickPick: true });
+      await scene(g, async () => {
+        g.sfx('boom_low'); smith.look(jones); tri();
+        smith.anim('earpiece'); g.sfx('click'); g.sfx('sentinel', { vol: 0.5 });
+        await pause(g, 1.3);
+      }, { keepCamera: true });
+
       await cut(g, 'neb-core');
       g.music('sorrow', { level: 0.6 });
-      const c = crewAround(g);
-      c.trinity.pose('idle');
+      const c = crewAround(g, { neo: [5.6, 0, 4.2, -2.6] });
+      c.trinity.pose('idle'); c.tank.pose('kneel'); c.tank.look(headOf(c.morpheus));
+      await g.reach(beside(g, 'chair1', 1.5, 1.6), { text: 'Join Tank at Morpheus\'s side', r: 1.8 });
       await scene(g, async () => {
+        c.neo.place(beside(g, 'chair1', -0.9, -0.9));
         const ch = g.anchor('chair1');
-        push(g, local(ch, ch[3], 0.3, 1.6, 2.4), local(ch, ch[3], 0, 1.3, -0.5), { fov: 40, dur: 6 });
-        c.tank.anim('reach', { dur: 2 });
+        push(g, local(ch, ch[3], 0.3, 1.6, 2.4), local(ch, ch[3], 0, 1.1, -0.5), { fov: 40, dur: 6 });
+        c.tank.ik = { handR: c.morpheus.at(0.3, 0.75, -0.25) };
         await g.say('farewell.1');
-        overShip(g, c.tank, { ang: -0.4 });
+        overShip(g, c.tank, { ang: -0.4, up: 0.1 });
         await g.say('farewell.2');
-        c.trinity.emote('grief', 1); overShip(g, c.trinity, { d: 0.9 });
+        c.trinity.emote('grief', 1); overShip(g, c.trinity, { d: 1.1 });
         await pause(g, 1.5);
-      });
+      }, { keepCamera: true });
+      c.tank.ik = {}; c.neo.place(beside(g, 'chair1', -0.9, -0.9));
+      ask(g, c.neo, { ang: 0.3 });
+      const said = await g.choose([{ text: 'Stay with him a moment longer', value: 1 }, { text: 'Step back and let Tank do it', value: 0 }], { prompt: 'Tank reaches for the plug.' });
+      if (said) await scene(g, async () => { c.neo.place(beside(g, 'chair1', -1.6, -1.4)); lying(g, c.morpheus, { d: 1.5, dur: 3 }); g.sfx('monitor_beep'); await pause(g, 2.2); }, { keepCamera: true });
     } },
 
     // ------------------------------------------------------------------ 5
     { id: 'choice', title: 'The Choice', film: [5703, 5806], set: 'neb-core', async run(g) {
       const { morpheus: m, tank, trinity, neo } = crewAround(g);
       g.music('sorrow', { level: 0.5 }); g.control('none');
-      const h = headOf(m), ch = g.anchor('chair1');
-      tank.anim('pull_plug', { dur: 4, hold: true });
-      g.cam.orbit([...h, ch[3]], { from: 0.6, to: 1.6, radius: 0.8, height: 0.25, up: 0, dur: 4, fov: 34 });
+      const h = headOf(m), ch = g.anchor('chair1'), at = (r, u, f) => local(ch, ch[3], r, u, f);
+      // Tank stands at the head of the chair, hand on the jack.
+      const plug = local(h, ch[3], 0, -0.12, -0.14);
+      tank.place(beside(g, 'chair1', 0.75, -0.85)); tank.turn(plug, true);
+      tank.ik = { handR: plug }; tank.look(h);
+      neo.place(beside(g, 'chair1', -1.0, -0.7)); trinity.place(beside(g, 'chair1', -1.05, 0.35));
+      // From the foot of the chair: Morpheus in the foreground, the three of them around him.
+      push(g, at(0.9, 1.75, 2.3), at(0, 1.2, -0.5), { to: at(0.6, 1.65, 1.7), fov: 40, dur: 5, aperture: 0.35 });
       g.sfx('heartbeat'); g.slowmo(0.4);
-      await pause(g, 1.2);
+      await pause(g, 1.4);
+      push(g, at(1.3, 2.0, 1.5), at(-0.1, 1.05, -0.6), { fov: 44, dur: 4, k: 0.1, aperture: 0.4 });
       await g.qte({ action: 'interact', label: 'Stop him', window: 2.5 });
       g.slowmo(1); g.sfx('sting');
-      tank.stopAnim();
+      tank.ik = {}; tank.look(null);
       await scene(g, async () => {
-        overShip(g, neo, { d: 0.9, k: 0.15 }); await g.say('stop.1');
+        overShip(g, neo, { d: 1.1, k: 0.15 }); await g.say('stop.1');
         tank.turn(neo); trinity.turn(neo);
         await g.talk(['stop.3', 'oracle.1', 'oracle.2'], { kinds: ['close', 'close', 'ots'] });
         neo.look(null);
@@ -253,7 +285,8 @@ export default {
         await g.say('going.1');
         neo.turn(trinity);
         await g.talk(['going.2', 'going.3', 'going.4'], { kinds: ['close', 'ots', 'close'] });
-      });
+      }, { keepCamera: true });
+      neo.turn(trinity, true); ask(g, neo);
       await g.choose([{ line: 'notone.1' }], { prompt: 'Tell her what the Oracle said.' });
       await scene(g, async () => {
         await g.talk(['notone.2'], { kinds: ['close'] });
@@ -262,10 +295,11 @@ export default {
         neo.turn(tank, true);
         face(g, neo, { d: 1.3, k: 0.3, dur: 7 });
         await g.say('believe.1');
-      });
+      }, { keepCamera: true });
       g.intensity(0.7);
+      neo.turn(tank, true); ask(g, neo, { d: 1.3 });
       remember(g, 'belief', await g.choose([{ line: 'believe_a.1', value: 'home' }, { line: 'believe_b.1', value: 'faith' }], { prompt: 'Why go back?', key: 'belief' }));
-      await scene(g, async () => { overShip(g, trinity, { d: 0.9, k: 0.15 }); trinity.emote('awe', 0.6); await pause(g, 1.6); });
+      await scene(g, async () => { overShip(g, trinity, { d: 1.1, k: 0.15 }); trinity.emote('awe', 0.6); await pause(g, 1.6); });
     } },
 
     // ------------------------------------------------------------------ 6
@@ -286,7 +320,9 @@ export default {
         neo.place(beside(g, 'chair0', -0.9, 0.3)); trinity.place(beside(g, 'chair0', 1.0, 0.3));
         neo.turn(trinity, true); trinity.turn(neo, true);
         await g.talk(['join.1', 'join.2'], { kinds: ['close', 'close'] });
-      });
+      }, { keepCamera: true });
+      neo.place(beside(g, 'chair0', -0.9, 0.3)); trinity.place(beside(g, 'chair0', 1.0, 0.3)); neo.turn(trinity, true); trinity.turn(neo, true);
+      ask(g, neo);
       await g.choose([{ line: 'join_a.1' }, { text: 'Say nothing', value: 'silent' }], { prompt: 'Trinity is coming.' });
       await scene(g, async () => {
         await g.talk(['rank.1', 'rank.2'], { kinds: ['close', 'ecu'] });
@@ -318,7 +354,7 @@ export default {
       }, { keepCamera: true });
       chair.set({ pos: [0, 0, -1.35], yaw: S }); smith.mode = 'fixed'; smith.place('smith_chair'); smith.pose('sit_talk');
       g.banner('Hold On', 'You are Morpheus. Keep the codes buried.');
-      g.cam.orbit([0, 0, -0.7, 0], { abs: true, from: 0.5, to: 1.3, radius: 2.1, height: 1.35, up: 1.15, dur: 24, fov: 40, ease: t => t });
+      g.cam.orbit([0, 0, -0.7, 0], { abs: true, from: 0.6, to: 1.4, radius: 2.4, height: 1.35, up: 1.0, dur: 24, fov: 40, ease: t => t });
       let done = false;
       g.bg(async () => { await g.talk(['virus.1', 'virus.2', 'virus.4', 'virus.5'], { cam: false, gap: g.quick ? 0 : 0.5 }); done = true; });
       const r = await resist(g, { dur: 16, label: 'Shut out his voice', until: () => done, onSurge: () => { m.anim('struggle', { dur: 1 }); } });
@@ -346,7 +382,7 @@ export default {
       const racks = g.addProp('armoury', { kind: 'racks', model: 'rescue-kit', pos: [0, 0, TUNE.rackRushM], size: [6, 2.4, 200] });
       await scene(g, async () => {
         neo.hold(null); neo.pose('idle');
-        cam(g, [0, 1.1, -7.5], [0, 1.1, 0], { fov: 40, aperture: 0.1 });
+        cam(g, [0, 1.3, -6.5], [0, 1.2, 0], { fov: 46, aperture: 0.1 });
         g.sfx('riser'); g.sfx('whoosh_cine'); g.intensity(1);
         const rush = racks.to({ pos: [0, 0, 0] }, q(g, TUNE.rackRushSec), easeOut);
         await pause(g, 1.0);
@@ -357,26 +393,30 @@ export default {
       });
       racks.set({ pos: [0, 0, 0], state: 1 }); neo.hold(null); neo.pose('idle');
       // Keep the player inside the aisle.
-      for (const s of [-1, 1]) g.addProp('aisle' + s, { kind: 'marker', hidden3d: true, pos: [s * 2.3, 0, 0], size: [0.6, 3, 40], solid: true });
+      for (const s of [-1, 1]) g.addProp('aisle' + s, { kind: 'marker', hidden3d: true, pos: [s * 2.0, 0, 0], size: [0.6, 3, 40], solid: true });
       for (const s of [-1, 1]) g.addProp('end' + s, { kind: 'marker', hidden3d: true, pos: [0, 0, s * 14], size: [6, 3, 0.5], solid: true });
       g.control('walk'); g.cam.follow({ dist: 2.8, shoulder: 0.4, yaw: 0, snap: true });
 
-      const keys = Object.keys(LOADOUTS), spots = [[-1.5, 0, 4], [1.5, 0, 7], [-1.5, 0, 10]];
+      const keys = Object.keys(LOADOUTS), spots = [[-1.5, 0, 3], [1.5, 0, 5.5], [-1.5, 0, 8.5]];
       const map = {};
       keys.forEach((k, i) => {
         const p = spots[i];
-        g.addProp('pick_' + k, { kind: 'display', model: 'rescue-kit', pos: [p[0] * 1.15, 0, p[2]], yaw: p[0] < 0 ? E : W, size: [0.8, 1.6, 0.4], data: { weapon: k } });
-        map[k] = { at: [p[0] * 0.7, 0, p[2]], label: `Take: ${LOADOUTS[k].label}`, r: 1.6 };
+        g.addProp('pick_' + k, { kind: 'display', model: 'rescue-kit', pos: [p[0] * 1.35, 0, p[2]], yaw: p[0] < 0 ? E : W, size: [1.3, 2, 0.5], data: { weapon: k } });
+        map[k] = { at: [p[0] * 0.7, 0, p[2]], label: LOADOUTS[k].label, r: 1.6 };
       });
       let pick = null;
       while (!pick) {
         const k = await g.interactAny(map, { text: 'Choose your weapon from the racks' });
         const L = LOADOUTS[k];
+        const stand = g.prop('pick_' + k); stand.set({ state: 1 });
         arm(neo, L.weapon); g.sfx('cock'); neo.anim('draw');
+        neo.turn(stand.pos, true); neo.yaw += Math.PI * 0.75;
+        face(g, neo, { d: 2.6, ang: 0.3, dy: -0.4, fov: 40, shift: 0.2, noclip: true });
         g.screen({ kind: 'loadout', paint: drawCard, title: L.label, sub: L.blurb });
-        const ok = await g.choose([{ text: `Carry the ${L.label.toLowerCase()}`, value: 1 }, { text: 'Keep looking', value: 0 }], { prompt: L.blurb });
+        const ok = await g.choose([{ text: `Carry the ${L.label.toLowerCase()}`, value: 1 }, { text: 'Keep looking', value: 0 }], { prompt: 'Your primary weapon.' });
         g.screen(null);
-        if (ok) pick = k; else arm(neo, null);
+        if (ok) pick = k; else { arm(neo, null); stand.set({ state: 0 }); }
+        g.cam.follow({ dist: 2.8, shoulder: 0.4, yaw: 0, snap: true });
       }
       setLoadout(g, pick);
       await g.say('kit.1');
@@ -389,8 +429,9 @@ export default {
       await scene(g, async () => {
         neo.place([-0.7, 0, 2, E]); trinity.place([0.7, 0, 2, W]);
         await g.talk(['doubt.1'], { kinds: ['close'] });
-      });
-      face(g, neo, { d: 1.1, ang: 0.4 });
+      }, { keepCamera: true });
+      neo.place([-0.7, 0, 2, E]); trinity.place([0.7, 0, 2, W]);
+      ask(g, neo, { ang: 0.6 });
       await g.choose([{ line: 'doubt_a.1' }], { prompt: 'Answer her.' });
       await scene(g, async () => {
         g.sfx('cock');
@@ -411,7 +452,7 @@ export default {
       g.music('dread', { level: 0.6 }); g.prop('mood').set({ state: 0.6 });
       await scene(g, async () => {
         const t = g.prop('tray').pos;
-        push(g, [t[0] + 0.9, t[1] + 0.45, t[2] + 0.3], [t[0] - 0.1, t[1] + 0.3, t[2] + 0.3], { fov: 36, dur: 2 });
+        push(g, [t[0] + 1.1, t[1] + 0.7, t[2] - 0.5], [t[0], t[1] + 0.1, t[2]], { fov: 38, dur: 2 });
         g.sfx('monitor_beep'); await pause(g, 1.4);
         master(g, { pos: [0.3, 1.2, 1.3], look: [0.4, 1.7, -5] });
         await g.say('serum.1');
@@ -445,17 +486,17 @@ export default {
         smith.hold(null, 'handL');
       }, { keepCamera: true });
       smith.wear('noglasses'); smith.hold(null, 'handL');
-      smith.mode = 'fixed'; smith.place([0.15, 0, -0.75, S - 0.2]); smith.pose('sit_talk');
-      g.prop('chair2').set({ pos: [0.15, 0, -0.75], yaw: S - 0.2 });
+      smith.mode = 'fixed'; smith.place([0.1, 0, -0.95, S - 0.1]); smith.pose('sit_talk');
+      g.prop('chair2').set({ pos: [0.1, 0, -0.95], yaw: S - 0.1 });
       g.intensity(0.9);
       let done = false, i = 0;
-      const shots = [() => cam(g, [0.42, 1.32, 0.55], [0.12, 1.22, -0.75], { fov: 32, aperture: 0.7 }), () => cam(g, [-0.4, 1.35, -1.35], [0, 1.22, 0], { fov: 32, aperture: 0.7 }),
-        () => push(g, [0.5, 1.3, 0.4], [0.12, 1.24, -0.75], { fov: 26, dur: 6, aperture: 0.8 }), () => push(g, [1.3, 1.3, -0.4], [0.05, 1.25, -0.4], { fov: 30, dur: 6, aperture: 0.7 })];
+      const shots = [() => cam(g, [0.6, 1.35, 0.6], [0.1, 1.1, -0.95], { fov: 34, aperture: 0.7 }), () => cam(g, [-0.55, 1.38, -1.6], [0, 1.12, -0.05], { fov: 34, aperture: 0.7 }),
+        () => push(g, [0.75, 1.3, 0.2], [0.1, 1.12, -0.95], { fov: 30, dur: 6, aperture: 0.8 }), () => push(g, [2.0, 1.3, -0.5], [0.05, 1.05, -0.5], { fov: 34, dur: 6, aperture: 0.7 })];
       shots[0]();
       g.bg(async () => {
         for (const id of ['hate.2', 'hate.3', 'hate.4', 'hate.5']) {
           shots[i++ % 4]();
-          if (id === 'hate.4') { smith.ik = { handL: m.at(0.12, 1.28, 0.02), handR: m.at(-0.12, 1.28, 0.02) }; g.sfx('boom_low'); }
+          if (id === 'hate.4') { smith.ik = { handL: m.at(0.13, 1.3, 0.12), handR: m.at(-0.13, 1.3, 0.12) }; g.sfx('boom_low'); }
           await g.say(id, { gap: g.quick ? 0 : 0.4 });
         }
         done = true;

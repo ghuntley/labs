@@ -1,9 +1,10 @@
 // City airspace for the helicopter rescue. The office sits at the same coordinates as in gov-office.
 import { AIR, OFFICE as O, N, E, W } from '../layout.js';
 import { city } from '../city.js';
+import { AIR_ENV } from '../looks.js';
 import { officeColliders, officeAnchors, officeProps, sprinklers } from './gov-office.js';
 
-const L = AIR.land, P = AIR.plant, G = AIR.glass, y = L.y, cx = (L.x0 + L.x1) / 2;
+const L = AIR.land, P = AIR.plant, G = AIR.glass, y = L.y, cx = (L.x0 + L.x1) / 2, cz = (L.z0 + L.z1) / 2;
 const c = (min, max, o = {}) => ({ min, max, mat: 'concrete', ...o });
 
 const colliders = [
@@ -12,6 +13,9 @@ const colliders = [
   // landing roof
   c([L.x0, AIR.street, L.z0], [P.x1, y, L.z1], { tag: 'floor' }),
   c([P.x0, y, P.z0], [P.x1, y + P.h, P.z1], { mat: 'metal' }),
+  // clutter on the flanks (art/air.py)
+  ...[[L.x0 + 2.6, 3.5, 2.2, 0.8, 3.2], [L.x0 + 2.6, 10.5, 2.2, 0.8, 3.2], [L.x0 + 1.8, -2.65, 0.6, 1, 2.3], [L.x1 - 2.2, 12.5, 2.6, 1.3, 1.8], [L.x1 - 0.45, 6.5, 0.6, 1.7, 1.5], [L.x1 - 0.45, 1.5, 0.6, 1.5, 1.1],
+    [L.x1 - 1.5, -12.5, 0.9, 1.6, 0.9], [L.x1 - 1.6, -15, 1, 1.6, 0.8], [L.x0 + 2.2, 14.6, 1.1, 0.4, 1.1]].map(([x, z, w, h, d]) => c([x - w / 2, y, cz + z - d / 2], [x + w / 2, y + h, cz + z + d / 2], { mat: 'metal' })),
   c([L.x0, y, L.z0], [L.x1, y + 0.35, L.z0 + 0.6]),
   c([L.x0, y, L.z0], [L.x0 + 0.6, y + 0.35, L.z1]),
   c([L.x0, y, L.z1 - 0.6], [L.x1, y + 0.35, L.z1]),
@@ -37,7 +41,7 @@ export default {
     ...Object.fromEntries(Object.entries(officeAnchors).filter(([k]) => k !== 'start')),
     office: officeAnchors.start,
     land: [cx - 1, y, L.z1 - 9, N], land2: [cx + 2, y, L.z1 - 7, N],
-    edge: [cx, y, L.z0 + 1.0, N],
+    edge: [AIR.edgeX, y, L.z0 + 1.0, N],
     embrace: [cx, y, L.z0 + 3.2, E], embrace2: [cx + 0.7, y, L.z0 + 3.2, W],
     sage: [cx - 1.5, y, L.z0 + 6.5, 2.64],
     plantdoor: [P.x0 - 0.8, y, door, W],
@@ -49,12 +53,12 @@ export default {
     heli: { kind: 'heli', model: 'b212', pos: AIR.hover.slice(0, 3), yaw: AIR.hover[3], size: [3, 4, 13], mat: 'metal', state: 1 },
     rope: { kind: 'marker', pos: [0, 0, 0], hidden3d: true },
     facade: { kind: 'marker', pos: AIR.impact, hidden3d: true },
-    crack: { kind: 'marker', pos: [cx, y - 10, L.z0], hidden3d: true },
+    crack: { kind: 'marker', pos: [AIR.edgeX, y - 10, L.z0], hidden3d: true },
     plantdoor: { kind: 'door', pos: [P.x0, y, door], yaw: W, size: [1.4, 2.4, 0.1], mat: 'metal' },
     harness: { kind: 'harness', pos: [cx + 0.4, y, door + 1.2], size: [0.6, 0.1, 0.6], mat: 'fabric', visible: false },
   },
   emitters: sprinklers().slice(0, 4),
-  env: { interior: false, sky: 'overcast', sun: { dir: [-0.55, 0.62, -0.56], color: '#f4f6dc', intensity: 3 }, fog: { color: '#c4d2bc', density: 0.0011 }, wind: [4, 0, 2], reverb: 'outdoor', far: 2400 },
+  env: AIR_ENV,
   variants: {
     after: { ambience: 'wind_high', emitters: [{ fx: 'embers', pos: [G.x, AIR.impact[1], G.z + 6], size: [24, 20, 10] }],
       props: { facade: { kind: 'marker', pos: AIR.impact, hidden3d: true, state: 1 }, heli: { kind: 'heli', model: 'b212', pos: [G.x, AIR.street, G.z + 10], size: [3, 4, 13], visible: false } } },

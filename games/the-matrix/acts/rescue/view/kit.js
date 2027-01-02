@@ -60,7 +60,7 @@ function material(R, src) {
       const id = name.slice(4).split(/__|\./)[0];
       await R.loadMaterials?.([id]);
       m = R.material(id, { ...ex });
-      if (vc && !m.vertexColors) { m = m.clone(); m.vertexColors = true; }
+      if (vc && !m.vertexColors) { m = R.cloneMaterial ? R.cloneMaterial(m) : m.clone(); m.vertexColors = true; }
     } else m = src;
     if (ex.double) m.side = THREE.DoubleSide;
     if (m !== src) { m.name = name; m.userData.rescue = name; }
@@ -97,7 +97,7 @@ export async function load(R, file) {
     return g.scene;
   })());
   const root = (await prepared.get(file)).clone(true), parts = {};
-  for (const o of root.children) {
+  for (const o of [...root.children]) {
     parts[o.name] = o;
     if (o.userData.noshadow) o.traverse(c => { c.castShadow = false; });
     if (o.userData.detail && R.q.detail < o.userData.detail) o.removeFromParent();
@@ -216,13 +216,13 @@ export class Puffs {
 // Instanced rigid chips (rubble, glass, brass) with simple ballistic motion.
 export class Chips {
   constructor(geo, mat, max = 300, o = {}) {
-    this.mesh = new THREE.InstancedMesh(geo, mat, max); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.receiveShadow = true;
+    this.mesh = new THREE.InstancedMesh(geo, mat, max); this.mesh.count = 0; this.mesh.visible = false; this.mesh.frustumCulled = false; this.mesh.receiveShadow = true;
     this.max = max; this.list = []; this.i = 0; this.r = rng(o.seed || 9); this.o = new THREE.Object3D(); this.floor = o.floor ?? 0; this.bounce = o.bounce ?? 0.3; this.live = 0;
   }
   add(p, v, s, o = {}) {
     const r = this.r, c = { p: [...p], v: [...v], s: Array.isArray(s) ? s : [s, s, s], e: [r() * 6, r() * 6, r() * 6], w: [(r() - 0.5) * 20, (r() - 0.5) * 20, (r() - 0.5) * 20], rest: !!o.rest, floor: o.floor ?? this.floor, flat: o.flat };
     if (o.rest) c.e = o.e || [0, r() * 6, 0];
-    const i = this.i; this.i = (i + 1) % this.max; this.list[i] = c; this.mesh.count = Math.max(this.mesh.count, i + 1);
+    const i = this.i; this.i = (i + 1) % this.max; this.list[i] = c; this.mesh.count = Math.max(this.mesh.count, i + 1); this.mesh.visible = true;
     this.put(i); this.live = 1;
   }
   put(i) { const c = this.list[i], o = this.o; o.position.set(c.p[0], c.p[1], c.p[2]); o.rotation.set(c.e[0], c.e[1], c.e[2]); o.scale.set(c.s[0], c.s[1], c.s[2]); o.updateMatrix(); this.mesh.setMatrixAt(i, o.matrix); this.mesh.instanceMatrix.needsUpdate = true; }
@@ -245,7 +245,7 @@ export class Chips {
     }
     this.live = any;
   }
-  clear() { this.list = []; this.i = 0; this.mesh.count = 0; }
+  clear() { this.list = []; this.i = 0; this.mesh.count = 0; this.mesh.visible = false; }
 }
 
 export function rockGeo(seed = 1, detail = 0) {
@@ -305,8 +305,21 @@ export function light(R, root, d) {
     if (d.shadow && R.q.shadows) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0005; l.shadow.normalBias = 0.03; l.shadow.camera.near = 0.3; }
   } else l = R.addLight({ parent: root, ...d });
   const obj = l?.isObject3D ? l : l?.light || l?.object || l;
-  return { obj, base: obj?.intensity ?? d.intensity, set(k) { if (obj && 'intensity' in obj) obj.intensity = this.base * k; }, color(c) { obj?.color?.set?.(c); } };
+  return { obj, base: obj?.intensity ?? d.intensity, set(k) { if (obj && 'intensity' in obj) obj.intensity = this.base * k; }, color(c) { obj?.color?.set?.(c); },
+    move(p, t) { obj.position.fromArray(p); if (t && obj.target) obj.target.position.fromArray(t); } };
 }
+// Lights that only the full renderer can afford. Returns inert handles elsewhere.
+export function rig(R, root, list) {
+  return list.map(d => (bare(R) ? { obj: null, base: 0, set() {}, color() {}, move() {} } : light(R, root, d)));
+}
+// Invisible boxes that keep sunlight out of an interior. boxes: [[x0,y0,z0,x1,y1,z1]]
+export function occluder(boxes) {
+  const gs = boxes.map(([x0, y0, z0, x1, y1, z1]) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
+  const m = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  m.castShadow = true; m.userData.noAO = true; m.userData.noGI = true; m.renderOrder = -5; return m;
+}
+// Scale for unlit effect colours so they sit in the renderer's exposure.
+export const fxGain = R => (R.fxLight?.exposure ?? 1);
 
 // Image-based light captured from a simple emissive room description.
 const envs = new Map();
@@ -420,3 +433,53 @@ export function disposeTree(o) {
 }
 export const owned = o => { o.userData.owned = true; return o; };
 export const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+
+// Keeps crowds of extras affordable on lower tiers: coarser bodies sooner, no shadows from the fallen,
+// and only the nearest few bodies drawn. Call once per frame from a set view.
+export function extras(V, o = {}) {
+  const seen = new WeakMap(); let dead = [], hidden = [], t = 0, cuts = -1, dropped = null;
+  return (dt, g) => {
+    const d = V.R.q.detail; if (d > 2 || !V.figs) return;
+    for (const f of hidden) f.root.visible = false;
+    if ((t -= dt) > 0 && cuts === g.cam.cuts) return; t = 0.25; cuts = g.cam.cuts;
+    const cam = V.camera.position, near = d > 1 ? 5 : 3.5, far = d > 1 ? 14 : 8, cap = Math.round((d > 1 ? 8 : d > 0 ? 4 : 2) * (o.bodies ?? 1));
+    dead = []; hidden = [];
+    for (const [a, f] of V.figs) {
+      const fig = f.fig; if (!fig?.setLod || a === g.player || a.team === 'hero' || a.data.keep || o.keep?.includes(a.id)) continue;
+      const dist = fig.root.position.distanceTo(cam);
+      let s = seen.get(fig); if (!s) seen.set(fig, s = { lod: -1, shadow: true, floor: fig.fixedLod ?? fig.minLod ?? 0 });
+      const lod = Math.max(s.floor, !a.alive ? (dist < near ? 1 : 2) : dist < near ? 0 : dist < far ? 1 : 2);
+      if (lod !== s.lod) { s.lod = lod; fig.setLod(lod); }
+      const shadow = d > 1 || (a.alive && dist < far);
+      if (shadow !== s.shadow) {
+        s.shadow = shadow;
+        if (!s.casters) { s.casters = []; fig.root.traverse(m => { if (m.isMesh && m.castShadow) s.casters.push(m); }); }
+        for (const m of s.casters) m.castShadow = shadow;
+      }
+      if (!a.alive && a.visible) dead.push([dist, fig]);
+    }
+    dead.sort((x, y) => x[0] - y[0]);
+    hidden = dead.slice(cap).map(x => x[1]);
+    for (const f of hidden) f.root.visible = false;
+    // Dropped weapons need no shadows either.
+    if (d < 2) { dropped ||= V.scene?.getObjectByName('combat'); dropped?.traverse(m => { if (m.isMesh) m.castShadow = false; }); }
+  };
+}
+
+// Many copies of a few interchangeable parts (damage stages), one instanced draw per part.
+// slots: [{pos, yaw, spin, dz}]. set(i, name|null, layer) picks what slot i shows on that layer.
+export function batch(parts, slots, o = {}) {
+  const g = new THREE.Group(), sets = {}, cur = slots.map(() => ({}));
+  const M = slots.map(s => { const m = mat4(s.pos[0], s.pos[1], s.pos[2], s.yaw || 0); if (s.spin) m.multiply(mat4(0, 0, 0, s.spin)); if (s.dz) m.multiply(mat4(0, 0, s.dz)); return m; });
+  for (const [name, part] of Object.entries(parts)) {
+    const im = instances(part, M, o), full = im.children.map(c => Float32Array.from(c.instanceMatrix.array));
+    for (const c of im.children) { c.count = 0; c.visible = false; }
+    sets[name] = { im, full, on: [] }; g.add(im);
+  }
+  const sync = S => S.im.children.forEach((c, k) => { S.on.forEach((i, j) => c.instanceMatrix.array.set(S.full[k].subarray(i * 16, i * 16 + 16), j * 16)); c.count = S.on.length; c.visible = S.on.length > 0; c.instanceMatrix.needsUpdate = true; });
+  return { group: g, set(i, name, layer = 0) {
+    const was = cur[i][layer]; if (was === name) return; cur[i][layer] = name;
+    if (was) { const S = sets[was]; S.on.splice(S.on.indexOf(i), 1); sync(S); }
+    if (name) { sets[name].on.push(i); sync(sets[name]); }
+  } };
+}

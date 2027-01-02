@@ -53,7 +53,7 @@ export const SHAFT = {
   car: { x: 1.25, z0: -1.1, z1: 1.25, h: 2.5, roof: 2.85 },
   cable: [0, -0.1],
   weight: [0, -1.8],
-  exitY: 138,
+  exitY: 138, landingY: 140,        // sill of the landing Neo and Trinity force open
   lightStep: 4,
   hatch: [0.62, -0.66, 0.62],        // x, z, size
   door: 0.62,                        // half width of the car doors
@@ -67,8 +67,11 @@ export const ROOF = {
   steps2: { x: 5, w: 4, len: 2.4 },
   hut: { x: -6, z: 12.5, sx: 4, sz: 4, h: 3.2 },
   heli: [0, 1.0, -21, E],
-  duel: [1, 0, 2],
+  duel: [-3.5, 0, -1.5],            // Neo stands here facing east; the helicopter lies to his left
+  bodies: [[-1, 0, 6.5, 0.5], [-9, 0, 3, 2.2], [5, 0, 7, 1], [1.5, 0, 10.5, 3], [9.5, 0, -7, 4]],
 };
+// Point in the duel's frame: r to Neo's right (south), u up, f toward the Agent (east).
+export const duelAt = (r, u, f) => [ROOF.duel[0] + f, u, ROOF.duel[2] + r];
 
 // ---------------------------------------------------------------- helicopter
 // Local frame: origin on the ground under the mast, nose +Z, starboard -X.
@@ -94,6 +97,7 @@ export const AIR = {
   hover: [0.35, -0.2, -17.5, E],
   land: { x0: 30, x1: 44, z0: -392, z1: -358, y: -72 },
   plant: { x0: 44, x1: 54, z0: -384, z1: -366, h: 5 },
-  glass: { x: 37, z: -436, w: 44, d: 36, top: 40 },
-  impact: [37, -86, -436],
+  edgeX: 33.5,                       // where the rope crosses the north kerb, near the open west corner
+  glass: { x: 50, z: -432, w: 44, d: 36, top: 40 },
+  impact: [50, -94, -432],
 };

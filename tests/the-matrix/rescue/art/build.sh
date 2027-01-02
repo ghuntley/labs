@@ -1,7 +1,7 @@
 #!/bin/sh
 # Rebuild rescue assets. Needs Blender 5.x, node, python3 with numpy/scipy/pillow, and meshoptimizer:
 #   npm i --prefix /tmp/gt meshoptimizer
-#   sh tests/the-matrix/rescue/art/build.sh [tex] [office lobby shaft roof air heli kit]
+#   sh tests/the-matrix/rescue/art/build.sh [tex] [office lobby shaft roof air heli props]
 cd "$(dirname "$0")"
 [ $# -eq 0 ] && set -- tex office lobby shaft roof air heli props
 for t in "$@"; do

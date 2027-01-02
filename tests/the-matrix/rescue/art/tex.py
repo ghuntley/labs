@@ -143,10 +143,11 @@ def marble():
     n = 1024
     c = acg('Marble009', 'Color', n); l = norm01(lum(c), 2, 99.5)
     v = norm01(lum(acg('Marble016', 'Color', n)), 5, 99.7)
-    t = np.clip(l * 0.75 + v * 0.5, 0, 1)
-    c = ramp(t ** 0.9, '#18221e', '#2a3832', '#44564c', '#74867a', '#b4c0b6')
+    # calm grey-green body with fine pale veins
+    t = np.clip(blur(l, 6) * 0.35 + l * 0.2 + v * 0.45 + (noise(n, 3, 21, 5) - 0.5) * 0.3 + 0.1, 0, 1)
+    c = ramp(t, '#3a4640', '#4a5850', '#5c6a61', '#74827a', '#a4aea6')
     save('marble_c', c, 85)
-    r = 0.16 + 0.12 * noise(n, 5, 4, 5) + 0.06 * t
+    r = 0.1 + 0.1 * noise(n, 5, 4, 5) + 0.05 * t
     save('marble_o', small(orm(1.0, r), 512), 80)
 
 
@@ -203,7 +204,6 @@ def wood():
 # ---------------------------------------------------------------- concrete and metal
 @tex
 def concrete():
-    n = 1024
     n = 512
     c = ph('concrete_floor_02', 'Diffuse', n); l = lum(c); l = (l - l.mean()) / l.std()
     t = np.clip(0.66 + l * 0.06, 0, 1)
@@ -225,13 +225,14 @@ def shaft():
 def pavers():
     """Speckled square roof pavers, 4x4 per tile."""
     n = 1024
-    j, r, d = joints(n, 4, 4, 3.0)
+    j, r, d = joints(n, 4, 4, 2.2)
     base = lum(ph('concrete_floor_02', 'Diffuse', n)); base = (base - base.mean()) / base.std()
     R = np.random.default_rng(8); g = R.random((n, n)).astype(np.float32)
     _, _, _, sp = cells(n, 30000, 9)
-    t = 0.55 + base * 0.05 + (r - 0.5) * 0.1 + (g - 0.5) * 0.12 + (sp > 0.9) * 0.14 - (sp < 0.12) * 0.12
+    stain = noise(n, 3, 10, 5)
+    t = 0.55 + base * 0.06 + (r - 0.5) * 0.07 + (g - 0.5) * 0.1 + (sp > 0.92) * 0.1 - (sp < 0.1) * 0.1 - ss(0.55, 0.85, stain) * 0.08
     edge = ss(0, 10, d)
-    t = t * (0.8 + 0.2 * edge); t = t * (1 - j) + 0.16 * j
+    t = t * (0.88 + 0.12 * edge); t = t * (1 - j) + 0.27 * j
     save('pavers_c', np.stack([t * 0.98, t, t * 0.98], -1), 75)
     h = edge * 1.0 + g * 0.08 + (r - 0.5) * 0.15
     save('pavers_n', small(normal(blur(h, 0.8), 3), 512), 80)

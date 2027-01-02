@@ -50,7 +50,7 @@ export function pilot(g, h, o) {
   }, { aperture: 0 });
   return act(g, {
     kind: 'flight', control: 'none', touch: o.drift ? [] : ['attack'], draw: H.drawFlight,
-    state: { label: o.label, sub: o.sub || (o.drift ? `${H.key(g, 'move')} to fight the spin` : `${H.key(g, 'move')} to steer through the gates, hold ${H.key(g, 'attack')} to push on`),
+    state: { label: o.label, sub: o.sub || (o.drift ? '{move} fight the spin' : '{move} steer through the gates · hold {attack} to push on'),
       gates: gates.map(q => q.p), gi: 0, gateR: R, s: 0, ox: 0, oy: 0, vx: 0, vy: 0, speed: speed * 0.7, bank: 0, pitch: 0, alt: 0, prog: 0, progLabel: o.progLabel, hits: 0, hurt: 0, warn: '', gust: 0, gustT: 1.5, gustWarn: 0, yawOff: 0 },
     update(s, dt, g, inp) {
       st = s;
@@ -61,7 +61,7 @@ export function pilot(g, h, o) {
       let ax = stick(inp.mx) * T.flyStrafe, ay = stick(inp.my) * T.flyClimb;
       if (o.drift) {
         s.gustT -= dt;
-        if (s.gustT < 0.7 && !s.gustWarn) { s.gustWarn = g.rand() < 0.5 ? -1 : 1; s.warn = s.gustWarn > 0 ? '◀  COUNTER THE GUST' : 'COUNTER THE GUST  ▶'; g.sfx('alarm', { vol: 0.25, rate: 1.5 }); }
+        if (s.gustT < 0.7 && !s.gustWarn) { s.gustWarn = g.rand() < 0.5 ? -1 : 1; s.warn = 'COUNTER THE GUST'; s.gustDir = s.gustWarn; g.sfx('alarm', { vol: 0.25, rate: 1.5 }); }
         if (s.gustT <= 0) { s.gust = s.gustWarn * T.flyStrafe * 0.75 / Math.sqrt(f); s.gustWarn = 0; s.gustT = T.descentGustEverySec * 1.3; g.shake(0.3); g.sfx('whoosh_heavy'); }
         if (s.gustT < T.descentGustEverySec * 0.8 && !s.gustWarn) s.warn = '';
         s.gust = damp(s.gust, 0, 0.9, dt);
@@ -106,7 +106,7 @@ export function settle(g, h, target, o = {}) {
   const f = forgive(g), p0 = [...h.pos];
   return act(g, {
     kind: 'hover', control: 'none', touch: [], draw: H.drawFlight,
-    state: { label: o.label || 'Hold position', sub: `${H.key(g, 'move')} to line up with the window`, target: o.mark || [0, 1.5, O.bay.z], ox: 5, oy: 4, vx: 0, vy: 0, hold: 0, locked: false, alt: 0, speed: 0, bank: 0, pitch: 0, k: 0 },
+    state: { label: o.label || 'Hold position', sub: '{move} line up with the window', target: o.mark || [0, 1.5, O.bay.z], ox: 5, oy: 4, vx: 0, vy: 0, hold: 0, locked: false, alt: 0, speed: 0, bank: 0, pitch: 0, k: 0 },
     update(s, dt, g, inp) {
       s.k = Math.min(1, s.k + dt / (g.quick ? 0.1 : 2.5));
       s.vx = damp(s.vx, stick(inp.mx) * 6, 4, dt); s.vy = damp(s.vy, stick(inp.my) * 6, 4, dt);
@@ -127,7 +127,11 @@ export function settle(g, h, target, o = {}) {
 
 // ------------------------------------------------------------ door gun
 const PANES = bayPanes();
-export const shatterAll = (g, dir = [0, 0, 1]) => PANES.forEach((p, i) => { const pr = g.props.get('pane' + i); if (pr && !pr.broken) pr.destroy({ dir, force: 6 }); });
+// Break out every pane. `quiet` marks glass that was already gone when the beat began.
+export const shatterAll = (g, dir = [0, 0, 1], quiet = false) => PANES.forEach((p, i) => {
+  const pr = g.props.get('pane' + i); if (!pr || pr.broken) return;
+  if (quiet) { pr.broken = true; pr.sync(); } else pr.destroy({ dir, force: 6 });
+});
 
 // Where a ray from outside crosses the bay. Returns the pane index or -1.
 function paneAt(o, d) {
@@ -159,17 +163,17 @@ export function minigun(g, h, neo, o) {
   const mk = (t, i) => ({ ...t, hp: (t.hp || T.agentHp) * (g.difficulty === 2 ? 1.2 : 1), max: (t.hp || T.agentHp) * (g.difficulty === 2 ? 1.2 : 1), dodge: 0, dodgeCd: 0.6 + i * 0.5, fire: 2.5 + i * 1.3, tele: 0, move: 2 + i, spot: 0, shots: 0 });
   const waves = o.waves.map(w => w);
   let wi = 0, st = null;
-  // Just outside the door, over the barrels, so the gun frames the lower corner and the office fills the view.
+  // Just outside the door and above the barrels: the gun sits in the lower corner and the office fills the frame.
   ride(g, () => {
-    const y = (st?.y || 0) * 0.3, p = (st?.p || 0) * 0.3, d = dirOf(y, p);
-    const pos = heliPoint(h, [B212.gun[0] + 0.15, B212.gun[1] + 0.36, B212.gun[2] + 0.42]);
-    const look = madd(heliPoint(h, B212.gun), d, 13);
-    return { pos, look: [look[0] - 0.3, look[1] - 0.5, look[2]], fov: 40 };
-  }, { aperture: 0.05 });
+    const y = (st?.cy || 0), p = (st?.cp || 0), d = dirOf(y, p);
+    const pos = heliPoint(h, [B212.gun[0] - 0.05, B212.gun[1] + 0.24, B212.gun[2] + 0.26]);
+    const look = madd(heliPoint(h, B212.gun), d, 14);
+    return { pos, look: [look[0], look[1] - 0.15, look[2]], fov: T.gunFov };
+  }, { aperture: 0 });
   const spawnWave = s => { for (const [i, t] of waves[wi](g).entries()) s.targets.push(mk(t, i)); wi++; };
   return act(g, {
     kind: 'minigun', control: 'none', touch: ['attack'], draw: H.drawGun,
-    state: { y: 0, p: 0.05, spin: 0, rot: 0, heat: 0, over: 0, hull: 1, on: false, hitT: 0, hurt: 0, targets: [], aim: [0, 1, 0], friend: o.friend?.chest, danger: false, acc: 0, n: 0, warnT: 0, firing: false, pause: 0, kills: 0, ff: 0 },
+    state: { y: 0, p: 0.05, cy: 0, cp: 0, view: null, pointed: false, spin: 0, rot: 0, heat: 0, over: 0, hull: 1, on: false, hitT: 0, hurt: 0, targets: [], aim: [0, 1, 0], friend: o.friend?.chest, danger: false, acc: 0, n: 0, warnT: 0, firing: false, pause: 0, kills: 0, ff: 0 },
     init(s) { st = s; spawnWave(s); },
     update(s, dt, g, inp) {
       const piv = gunPivot(h);
@@ -179,8 +183,19 @@ export function minigun(g, h, neo, o) {
       for (const t of s.targets) if (t.a.alive) { const a = angOf(t.a.chest), d = Math.hypot(a[0] - s.y, a[1] - s.p); if (d < nd) { nd = d; near = t; na = a; } }
       const cone = T.gunAssistRad * assist, slowK = nd < cone ? 0.65 : 1;
       const kx = stick(inp.mx), ky = stick(inp.my);
-      s.y = clamp(s.y - kx * T.gunAimPerSec * 0.6 * slowK * dt - inp.lookX * 0.8, -T.gunYawRad, T.gunYawRad);
-      s.p = clamp(s.p + ky * T.gunAimPerSec * 0.45 * slowK * dt - inp.lookY * 0.8, -T.gunPitchRad, T.gunPitchRad);
+      // With a free mouse the reticle sits under the pointer; otherwise look input nudges it.
+      if (kx || ky || !s.view?.free) s.pointed = false; else if (inp.lookX || inp.lookY) s.pointed = true;
+      if (s.pointed) {
+        const ray = H.unproject(g, inp.ax, inp.ay, s.view.w, s.view.h), C = g.cam.pos;
+        let far = g.world.raycast(C, ray, 60, 'shot')?.t ?? 40;
+        for (const t of s.targets) if (t.a.alive) { const r = rayDist(C, ray, t.a.chest); if (r.r < T.gunHitRadiusM) far = Math.min(far, r.t); }
+        const [ay, ap] = angOf(madd(C, ray, far));
+        s.y = clamp(damp(s.y, ay, 30, dt), -T.gunYawRad, T.gunYawRad); s.p = clamp(damp(s.p, ap, 30, dt), -T.gunPitchRad, T.gunPitchRad);
+      } else {
+        s.y = clamp(s.y - kx * T.gunAimPerSec * 0.5 * slowK * dt - inp.lookX * 0.6, -T.gunYawRad, T.gunYawRad);
+        s.p = clamp(s.p + ky * T.gunAimPerSec * 0.4 * slowK * dt - inp.lookY * 0.6, -T.gunPitchRad, T.gunPitchRad);
+      }
+      const follow = s.pointed ? 0.15 : 0.45; s.cy = damp(s.cy, s.y * follow, 5, dt); s.cp = damp(s.cp, s.p * follow, 5, dt);
       if (near && nd < cone && (kx || ky || assist > 1)) { s.y = damp(s.y, na[0], T.gunAssistK * assist * 0.6, dt); s.p = damp(s.p, na[1], T.gunAssistK * assist * 0.6, dt); }
       const d = dirOf(s.y, s.p);
       aimGun(h, d);
@@ -204,7 +219,7 @@ export function minigun(g, h, neo, o) {
       const wh = g.world.raycast(piv, d, 60, 'shot');
       let hitT = null, far = wh ? wh.t : 40;
       for (const t of s.targets) if (t.a.alive) { const r = rayDist(piv, d, t.a.chest); const r2 = rayDist(piv, d, [t.a.pos[0], t.a.pos[1] + 0.8, t.a.pos[2]]); const m = Math.min(r.r, r2.r); if (m < T.gunHitRadiusM && r.t < far + 0.5) { far = Math.min(far, r.t); hitT = t; } }
-      s.on = !!hitT;
+      s.on = !!hitT; s.over_t = hitT;
       s.friend = o.friend?.chest;
       const fr = o.friend ? rayDist(piv, d, o.friend.chest) : { r: 9, t: 99 };
       s.danger = fr.r < 0.6 && (!hitT || fr.t < far);
@@ -218,7 +233,7 @@ export function minigun(g, h, neo, o) {
           s.acc -= 1; s.n++;
           const sd = norm([d[0] + g.rand.range(-0.012, 0.012), d[1] + g.rand.range(-0.012, 0.012), d[2] + g.rand.range(-0.012, 0.012)]);
           const mz = madd(piv, d, B212.muzzle + 0.1);
-          if (s.n % 3 === 0) { g.fx('muzzle_big', { pos: mz, dir: d, weapon: 'minigun', scale: 0.45 }); g.fx('tracer', { pos: mz, to: madd(piv, sd, far), dir: sd, weapon: 'minigun' }); }
+          if (s.n % 3 === 0) { g.fx('tracer', { pos: madd(mz, sd, 1.5), to: madd(piv, sd, far), dir: sd, weapon: 'minigun', scale: 0.7, wake: false }); }
           if (s.n % 4 === 0) g.sfx('minigun', { pos: piv, vol: 0.9, rate: 0.95 + g.rand() * 0.1 });
           if (s.n % 5 === 0) g.fx('shell', { pos: piv, dir: [0, -1, 0], weapon: 'minigun' });
           if (s.n % 20 === 0) g.fx('brass_rain', { pos: heliPoint(h, [-1.6, 0.6, 0.3]), scale: 1 });
@@ -262,7 +277,7 @@ export function minigun(g, h, neo, o) {
           if (wh && s.n % 2 === 0) {
             const pt = madd(piv, sd, wh.t);
             g.fx('impact', { pos: pt, normal: wh.normal, dir: sd, surface: wh.mat, scale: 1.3 });
-            if (s.n % 6 === 0) { g.fx(wh.mat === 'plaster' ? 'debris' : 'sparks', { pos: pt, normal: wh.normal, dir: wh.normal, surface: wh.mat, scale: 0.5 }); g.fx('bullet_hole', { pos: pt, normal: wh.normal, surface: wh.mat }); }
+            if (s.n % 10 === 0) { g.fx(wh.mat === 'plaster' ? 'debris' : 'sparks', { pos: pt, normal: wh.normal, dir: wh.normal, surface: wh.mat, scale: 0.5 }); g.fx('bullet_hole', { pos: pt, normal: wh.normal, surface: wh.mat }); }
             if (s.n % 10 === 0) g.sfx(wh.mat === 'metal' ? 'impact_metal' : 'impact_concrete', { pos: pt, vol: 0.4 });
             if (s.n % 40 === 0) g.fx('paper_burst', { pos: [O.desk.x, 1, O.desk.z] });
           }
@@ -361,7 +376,7 @@ export function drag(g, o = {}) {
   const f = forgive(g), dur = g.quick ? 0.5 : T.dragSec;
   return act(g, {
     kind: 'drag', control: 'none', touch: ['interact'], draw: H.drawRope, real: true,
-    state: { label: 'Dig in your heels', sub: `Hold ${H.key(g, 'interact')} to brake`, grip: 0.6, gripLabel: 'FOOTING', prog: 0, pull: 0, braced: 0 },
+    state: { side: 0.8, label: 'Dig in your heels', sub: 'Hold {interact} to brake', grip: 0.6, gripLabel: 'FOOTING', prog: 0, pull: 0, braced: 0 },
     update(s, dt, g, inp) {
       const on = held(inp) || inp.my < -0.4;
       if (on) s.braced += dt;

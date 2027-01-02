@@ -1,10 +1,10 @@
-import { THREE, load, take, group, rng, Puffs, Decals, cable, glow, light, bareFx, mergeGeometries, sprite } from './kit.js';
+import { THREE, extras, load, take, own, group, rng, Puffs, Decals, cable, glow, light, bareFx, mergeGeometries, sprite } from './kit.js';
 import { makeCity, daylight, towers, TOWER } from './city.js';
 import { buildOffice } from './office.js';
 import { crashFacade } from './facade.js';
 import { AIR, OFFICE as O } from '../layout.js';
+import { AIR_ENV, GUN_LOOK } from '../looks.js';
 
-const AIR_SUN = [-0.55, 0.62, -0.56];
 
 // A column of smoke that is always full, so it survives cuts and cold starts.
 function plume(n, o) {
@@ -31,13 +31,19 @@ function plume(n, o) {
 export async function build(ctx) {
   const { R, root, q, V } = ctx, r = rng(61), real = !bareFx(V);
   const L = AIR.land, PL = AIR.plant, G = AIR.glass, I = AIR.impact, CX = (L.x0 + L.x1) / 2, CZ = (L.z0 + L.z1) / 2;
-  const city = makeCity(R, { tower: 'hole', sun: AIR_SUN, expo: 1.1 }); root.add(city);
+  const city = makeCity(R, { tower: 'hole', env: AIR_ENV, casters: [[G.x - G.w / 2, G.z - G.d, G.x + G.w / 2, G.z, G.top], [L.x0, L.z0, PL.x1, L.z1, L.y]] }); root.add(city);
   const S = daylight(R, root, city, { key: 'air', at: [0, 0, -10], ext: 22 });
   const [M, off] = await Promise.all([load(R, 'air'), buildOffice(ctx, { outside: true, env: S.on ? R.scene.environment : null })]);
 
   // ---- towers that belong to this set
   const FH = 44, fy0 = I[1] - FH / 2, fy1 = I[1] + FH / 2, st = AIR.street;
-  root.add(towers(city, A => {
+  root.add(towers(city, (A, K) => {
+    // street life in the gap below the drop: a low annex, trees, traffic
+    A.style('brick', 0.33, 16); A.box(-2, st, -470, 22, 16, 40); A.style('stone', 0.7, 12); A.box(0, st, -430, 18, 11, 22);
+    A.solid(0x5c605c); A.box(-2, st + 16, -470, 8, 3, 8); A.box(2, st + 11, -432, 5, 2.5, 5);
+    const rr = rng(12);
+    for (let i = 0; i < 26; i++) { const x = -10 + rr() * 30, z = -500 + rr() * 150; if (x < 12 && z < -416 && z > -492) continue; if (x > L.x0 - 9 && z > L.z0 - 8) continue; const s = 2.5 + rr() * 2.5; A.solid(rr() < 0.5 ? 0x3c5a30 : 0x4c6a38); A.prism(K.ngon(x, z, s, 7), st + 2, st + 3 + s * 1.6); A.prism(K.ngon(x, z, s * 0.6, 7), st + 3 + s * 1.6, st + 4 + s * 2); }
+    for (let i = 0; i < 40; i++) { const along = i < 24, x = along ? -10 + rr() * 80 : 16 + (i % 2) * 5, z = along ? -404 - (i % 3) * 6 : -420 - rr() * 90; A.solid(rr.pick([0x8a2a20, 0xc8c8c0, 0x202428, 0xc8a030, 0x40586a])); const big = rr() < 0.15; A.box(x, st, z, along ? (big ? 10 : 4.4) : 2, big ? 3 : 1.4, along ? 2 : (big ? 10 : 4.4)); }
     // landing building
     const bw = PL.x1 - L.x0, bx = (L.x0 + PL.x1) / 2, bd = L.z1 - L.z0;
     A.style('sand', 0.21, 1e4); A.box(bx, st, CZ, bw, L.y - 0.05 - st - 29, bd);
@@ -72,7 +78,13 @@ export async function build(ctx) {
     const m = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshStandardMaterial({ color: 0x4a5054, roughness: 0.5, metalness: 0.4 })); m.receiveShadow = true; root.add(m);
     // stacked bays above and below, echoing the office window
     const b = O.bay, fp = [[-b.x, TOWER.z0 + 0.2], [-b.fx, b.z], [b.fx, b.z], [b.x, TOWER.z0 + 0.2]];
-    root.add(towers(city, A => {
+    root.add(towers(city, (A, K) => {
+    // street life in the gap below the drop: a low annex, trees, traffic
+    A.style('brick', 0.33, 16); A.box(-2, st, -470, 22, 16, 40); A.style('stone', 0.7, 12); A.box(0, st, -430, 18, 11, 22);
+    A.solid(0x5c605c); A.box(-2, st + 16, -470, 8, 3, 8); A.box(2, st + 11, -432, 5, 2.5, 5);
+    const rr = rng(12);
+    for (let i = 0; i < 26; i++) { const x = -10 + rr() * 30, z = -500 + rr() * 150; if (x < 12 && z < -416 && z > -492) continue; if (x > L.x0 - 9 && z > L.z0 - 8) continue; const s = 2.5 + rr() * 2.5; A.solid(rr() < 0.5 ? 0x3c5a30 : 0x4c6a38); A.prism(K.ngon(x, z, s, 7), st + 2, st + 3 + s * 1.6); A.prism(K.ngon(x, z, s * 0.6, 7), st + 3 + s * 1.6, st + 4 + s * 2); }
+    for (let i = 0; i < 40; i++) { const along = i < 24, x = along ? -10 + rr() * 80 : 16 + (i % 2) * 5, z = along ? -404 - (i % 3) * 6 : -420 - rr() * 90; A.solid(rr.pick([0x8a2a20, 0xc8c8c0, 0x202428, 0xc8a030, 0x40586a])); const big = rr() < 0.15; A.box(x, st, z, along ? (big ? 10 : 4.4) : 2, big ? 3 : 1.4, along ? 2 : (big ? 10 : 4.4)); }
       for (const [y0, y1] of [[st + 14, -1.2], [b.top + 1, TOWER.top - 1]]) { A.style('gov', 0.4, 1e4); A.prism(fp, y0, y1, { v0: 0 }); }
       A.solid(0x262b2e); for (let y = -1.2 - 3.8; y > -60; y -= 3.8) A.prism(fp.map(([x, z]) => [x * 1.03, z - 0.12]), y, y + 0.9);
       for (let y = b.top + 1 + 3.8; y < TOWER.top - 2; y += 3.8) A.prism(fp.map(([x, z]) => [x * 1.03, z - 0.12]), y - 0.9, y);
@@ -81,35 +93,41 @@ export async function build(ctx) {
 
   // ---- landing roof
   const deck = group(M.parts.static, M.parts.floor, M.parts.face); deck.position.set(CX, L.y, CZ); root.add(deck);
-  const props = { ...off.props };
+  const props = { ...off.props }, crowd = extras(V, { keep: ['smith', 'brown', 'jones', 'morpheus', 'trinity', 'neo'] });
+  if (q.detail < 2) {
+    // The office sits in the tower's shade, so its contents need not cast sun shadows.
+    for (const o of [off.group, ...Object.values(off.props)]) o.traverse(c => { c.castShadow = false; });
+    deck.traverse(c => { if (c.isMesh && !/concrete|grime/.test(c.material.name)) c.castShadow = false; });
+  }
   const hinge = group(take(M, 'plantleaf')); hinge.position.x = -0.7; hinge.position.z = -0.15; props.plantdoor = group(hinge);
   props.harness = take(M, 'straps');
   const crack = await Decals.make(R, 4, { emissive: 0x404848 }); root.add(crack.mesh);
-  crack.add(11, [CX, L.y - 9.4, L.z0 + 0.03], [0, 0, -1], 2.4); crack.add(11, [CX + 0.3, L.y - 9.2, L.z0 + 0.02], [0, 0, -1], 1.8, 2);
+  crack.add(11, [AIR.edgeX, L.y - 9.4, L.z0 + 0.03], [0, 0, -1], 2.4); crack.add(11, [AIR.edgeX + 0.3, L.y - 9.2, L.z0 + 0.02], [0, 0, -1], 1.8, 2);
 
   // ---- the glass tower
   const fac = crashFacade(city.userData.U, G.w, FH, q.detail, { below: fy0 - st, above: G.top - fy1, depth: G.d }); fac.group.position.fromArray(I); root.add(fac.group);
-  const guts = take(M, 'guts'); guts.position.fromArray(I); guts.visible = false; root.add(guts);
+  const guts = take(M, 'guts'); guts.position.set(I[0], I[1], I[2] - 1.5); guts.visible = false; root.add(guts);
+  for (const m of own(guts)) { m.color.multiplyScalar(0.25); m.roughness = 1; }
   const P = Math.max(0.35, q.particles);
-  const smokeCol = plume(Math.round(90 * P), { rise: [25, 90, 18], spread: 16, size: [12, 40], c0: [0.5, 0.2, 0.06], c1: [0.05, 0.05, 0.05], life: 16 });
-  smokeCol.position.set(I[0], I[1] - 2, I[2] + 3);
-  const flames = plume(Math.round(50 * P), { rise: [2, 14, 5], spread: 14, size: [8, 4], c0: [1.6, 0.6, 0.12], c1: [0.6, 0.12, 0.02], life: 1.6, add: true, seed: 5 });
-  flames.position.set(I[0], I[1] - 4, I[2] - 5);
+  const smokeCol = plume(Math.round(90 * P), { rise: [34, 100, 14], spread: 14, size: [10, 42], c0: [0.3, 0.12, 0.04], c1: [0.06, 0.06, 0.06], life: 16 });
+  smokeCol.position.set(I[0], I[1] + 3, I[2] + 3);
+  const flames = plume(Math.round(50 * P), { rise: [2, 12, 6], spread: 12, size: [6, 3], c0: [1.5, 0.55, 0.1], c1: [0.5, 0.1, 0.02], life: 1.4, add: true, seed: 5 });
+  flames.position.set(I[0], I[1] - 5, I[2] - 3);
   smokeCol.visible = flames.visible = false; root.add(smokeCol, flames);
   const blast = new Puffs(140, { add: true, drag: 1.4, grav: -3, gain: 1.6 }), soot = new Puffs(100, { drag: 1.2, grav: -3, gain: 2 });
   root.add(blast.mesh, soot.mesh);
   const core = glow(0xff8030, 60, 0.8); core.position.set(I[0], I[1], I[2] + 8); core.visible = false; root.add(core);
-  const fireLight = q.lights > 3 ? light(R, root, { pos: [I[0], I[1] + 6, I[2] + 14], color: 0xff8030, intensity: 900, range: 80 }) : null; fireLight?.set(0);
+  const fireLight = q.lights > 3 ? light(R, root, { pos: [I[0], I[1] + 6, I[2] + 14], color: 0xff8030, intensity: 500, range: 70 }) : null; fireLight?.set(0);
   const hot = new THREE.Color(1.8, 0.8, 0.2), warm = new THREE.Color(1.1, 0.3, 0.06);
 
   // ---- rope
   const rope = cable(48, 0.022, 0x1c1c1a, 6); rope.visible = false; root.add(rope);
 
-  let live = false, t = 0, since = 99;
+  let live = false, t = 0, since = 99, gunning = false;
   const api = {
     cache: true, noPlaceholders: true, props,
     held: id => (id === 'harness' ? take(M, 'strapsheld') : null),
-    resume() { S.apply(); live = false; },
+    resume() { S.apply(); live = false; gunning = false; },
     onProp: off.onProp, onBreak: off.onBreak, onRestore: off.onRestore,
     onFx(name, o) {
       if (name === 'impact' || name === 'debris') off.impact(o);
@@ -118,8 +136,12 @@ export async function build(ctx) {
     update(dt, rdt, g) {
       t += dt;
       const cam = R.camera.position, nearOffice = cam.z > -150;
+      crowd(dt, g);
+      if (q.detail < 2) deck.visible = cam.z < -120;
       off.group.visible = nearOffice;
       if (off.group.visible) off.update(dt, rdt, g);
+      const gun = g.ui.activity?.kind === 'minigun';
+      if (gun !== gunning && !S.on && R.setEnv) { gunning = gun; R.setEnv(gun ? GUN_LOOK : { key: AIR_ENV.key, ev: AIR_ENV.ev, fill: AIR_ENV.fill }, 0.6); }
       city.userData.update(dt);
       if (S.sun) { const h = g.props.get('heli'); S.sun.userData.follow(cam.z < -300 ? [CX, L.y, CZ] : cam.z > -60 ? [0, 0, -10] : h?.visible ? h.pos : cam.toArray()); }
 

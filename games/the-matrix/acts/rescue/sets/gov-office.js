@@ -1,6 +1,7 @@
 // Executive office where Morpheus is held. Morpheus sits at the origin facing the bay (-Z).
 import { room, block, pillar } from '../../../core/kit.js';
-import { OFFICE as O, AIR, bayPanes, N, S, E, W } from '../layout.js';
+import { OFFICE as O, bayPanes, N, S, E, W } from '../layout.js';
+import { OFFICE_ENV, OFFICE_WET } from '../looks.js';
 
 const wall = (min, max, o = {}) => ({ min, max, mat: 'plaster', ...o });
 
@@ -84,7 +85,7 @@ export function officeProps(o = {}) {
   return props;
 }
 
-export const sprinklers = () => O.sprinklers.map(([x, z]) => ({ fx: 'sprinkler', pos: [x, (x > O.x1 ? O.corr.h : O.h) - 0.05, z], size: [3.5, 3, 3.5], radius: 2.2, rate: 0.5 }));
+export const sprinklers = () => O.sprinklers.map(([x, z]) => ({ fx: 'sprinkler', pos: [x, (x > O.x1 ? O.corr.h : O.h) - 0.05, z], size: [3.5, 3, 3.5], radius: 2.2, rate: 0.35 }));
 
 export default {
   id: 'gov-office', look: 'office', assets: ['assets/rescue/office.glb'], view: () => import('../view/gov-office.view.js'), ambience: 'office', floor: 0, floorMat: 'carpet',
@@ -92,10 +93,10 @@ export default {
   colliders: officeColliders(),
   anchors: officeAnchors,
   props: officeProps(),
-  emitters: [{ fx: 'dust_motes', pos: [0, 1.6, -3], size: [7, 3, 6] }],
-  env: { interior: true, sky: 'overcast', sun: { dir: [-0.35, 0.55, -0.75], color: '#e4f0e0', intensity: 2.2 }, fog: { color: '#b9c8bc', density: 0.0012 }, reverb: 'room', ground: AIR.street },
+  emitters: [{ fx: 'dust_motes', pos: [0, 1.6, -4.5], size: [5, 2.5, 3] }],
+  env: OFFICE_ENV,
   variants: {
     seated: { props: { chair2: { ...officeProps({ chair2: true }).chair2 } } },
-    wet: { ambience: 'sprinklers', floorMat: 'water', emitters: sprinklers(), props: { chair2: officeProps({ chair2: true }).chair2, wet: officeProps({ wet: 1 }).wet }, env: { wet: 1 } },
+    wet: { ambience: 'sprinklers', floorMat: 'water', emitters: sprinklers(), props: { chair2: officeProps({ chair2: true }).chair2, wet: officeProps({ wet: 1 }).wet }, env: OFFICE_WET },
   },
 };

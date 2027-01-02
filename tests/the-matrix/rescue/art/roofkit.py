@@ -5,7 +5,7 @@ from kit import *
 CON = T('concrete', 3, '#e4e8dc'); COND = T('concrete', 3, '#a8aca4')
 GALV = T('grime', 2, '#a4aaa8', tag='galv', roughK=0.8); PAINTG = T('grime', 2, '#8c948e'); DARKP = T('grime', 2, '#4a5052')
 LOUV = T('louvre', 0.8, '#b0b6b2'); STEEL = P('#9aa09e', 'metal'); DARK = P('#2a2e30', 'rough'); BLACK = P('#121414', 'matte')
-WEAR = T('decals', 1, '#ffffff', tag='wear', ao=False, noocc=1, opacity=0.3)
+WEAR = T('decals', 1, '#ffffff', tag='wear', ao=False, noocc=1, opacity=0.4)
 YEL = P('#b89a30', 'satin'); RED = P('#8a2018', 'satin')
 
 
@@ -154,3 +154,122 @@ def weather(b, x0, z0, x1, z1, y, n, seed=1):
         c = r.choice([9, 12, 7, 10, 12, 7]); s = r.uniform(1.5, 5) if c != 10 else r.uniform(1, 2.5)
         m = WEAR
         b.fdecal(c, r.uniform(x0, x1), y + 0.006 + i * 0.0002, r.uniform(z0, z1), s, s * r.uniform(0.6, 1.2), r.random() * 6.28, m)
+
+
+def mottle(seed=0, k=0.22, f=0.25):
+    """Low-frequency staining for large floors, as a shade function."""
+    def fn(v, n):
+        x, z = v[0] * f + seed, v[2] * f - seed
+        a = math.sin(x * 1.3 + math.sin(z * 0.7) * 2) * math.sin(z * 1.1 + math.sin(x * 0.9) * 1.5)
+        c = math.sin(x * 3.1 + z * 2.3 + seed) * 0.5
+        return 1 - k * (0.5 + 0.35 * a + 0.15 * c)
+    return fn
+
+
+def skylight(b, x, z, w, d, y=0, h=0.5):
+    """Glazed pyramid rooflight on a kerb."""
+    b.blk(x, y, z, w, 0.35, d, COND, bev=0.02); b.blk(x, y + 0.35, z, w + 0.08, 0.06, d + 0.08, DARK)
+    G = P('#3c5458', 'gloss'); t = y + 0.41; r = min(w, d) / 2
+    ax, az = w / 2 - 0.05, d / 2 - 0.05; rx = max(0.01, ax - r)
+    c = [(x - ax, t, z + az), (x + ax, t, z + az), (x + ax, t, z - az), (x - ax, t, z - az)]
+    p, q = (x - rx, t + h, z), (x + rx, t + h, z)
+    b.emit([*c, p, q], [(0, 1, 5, 4), (1, 2, 5), (2, 3, 4, 5), (3, 0, 4)], G)
+    for a, e in ((c[0], p), (c[3], p), (c[1], q), (c[2], q), (p, q)): b.rod(a, e, 0.025, DARK, 4, False)
+    n = int(rx * 2 / 0.8)
+    for i in range(1, n + 1):
+        u = x - rx + 2 * rx * i / (n + 1)
+        for s in (-1, 1): b.rod((u, t, z + s * az), (u, t + h, z), 0.02, DARK, 4, False)
+
+
+def cabinet(b, x, z, y=0, ry=0, w=1.0, h=1.4):
+    """Electrical cabinet with conduit."""
+    with b.at(x, y, z, ry=ry):
+        b.blk(0, 0, 0, w + 0.1, 0.15, 0.6, COND); b.blk(0, 0.15, 0, w, h, 0.45, PAINTG, bev=0.02)
+        b.box(0, 0.15 + h / 2, 0.228, 0.01, h - 0.1, 0.01, BLACK); b.box(0.08, 0.15 + h / 2, 0.24, 0.03, 0.14, 0.03, STEEL)
+        b.box(-w / 4, 0.15 + h * 0.75, 0.228, 0.16, 0.14, 0.005, YEL); b.box(w / 4, 0.4, 0.228, w * 0.3, 0.25, 0.006, LOUV)
+        for i in range(3): b.tube(bend([(w / 2, 0.5 + i * 0.15, 0), (w / 2 + 0.2 + i * 0.1, 0.5 + i * 0.15, 0), (w / 2 + 0.2 + i * 0.1, 0, 0)], 0.1), 0.025, STEEL, 6)
+
+
+def tray(b, pts, y=0.25, w=0.4):
+    """Cable tray on sleepers along (x,z) points."""
+    for (ax, az), (cx, cz) in zip(pts, pts[1:]):
+        L = math.dist((ax, az), (cx, cz)); ang = math.atan2(-(cz - az), cx - ax)
+        with b.at(ax, 0, az, ry=ang):
+            b.box(L / 2, y, 0, L, 0.02, w, GALV)
+            for s in (-1, 1): b.box(L / 2, y + 0.04, s * w / 2, L, 0.08, 0.015, GALV)
+            for i in range(4): b.rod((0, y + 0.04, -w / 2 + 0.07 + i * 0.085), (L, y + 0.04, -w / 2 + 0.07 + i * 0.085), 0.025, BLACK if i % 3 else P('#6a3020', 'matte'), 5, False)
+            for i in range(int(L // 2) + 1): b.blk(0.3 + i * (L - 0.6) / max(1, int(L // 2)), 0, 0, 0.15, y, w + 0.2, COND)
+
+
+def sandbags(b, x, z, n=5, rows=3, ry=0, y=0):
+    r = random.Random(int(x * 7 + z)); M = T('fabric', 0.5, '#8a8068')
+    with b.at(x, y, z, ry=ry):
+        for j in range(rows):
+            for i in range(n - j):
+                with b.at((i - (n - j - 1) / 2) * 0.52, 0.08 + j * 0.14, r.uniform(-0.03, 0.03), ry=r.uniform(-0.12, 0.12)):
+                    b.rbox(0, 0, 0, 0.56, 0.17, 0.34, 0.07, M.k(r.uniform(0.8, 1.1)), n=1, bulge=0.02)
+
+
+def floodlight(b, x, z, y=0, ry=0, h=3.2):
+    with b.at(x, y, z, ry=ry):
+        b.blk(0, 0, 0, 0.4, 0.2, 0.4, COND); b.cyl(0, 0.2, 0, 0.05, h, STEEL, 8)
+        b.box(0, h + 0.2, 0, 0.9, 0.05, 0.05, STEEL)
+        for s in (-0.3, 0.3):
+            with b.at(s, h + 0.35, 0.05, rx=0.5): b.box(0, 0, 0, 0.4, 0.3, 0.15, DARK, bev=0.02); b.box(0, 0, 0.078, 0.34, 0.24, 0.01, P('#c8ccc8', 'gloss'))
+
+
+def turbine(b, x, z, y=0, r=0.25):
+    """Whirlybird roof ventilator."""
+    b.blk(x, y, z, r * 2.4, 0.15, r * 2.4, COND); b.cyl(x, y + 0.15, z, r * 0.8, 0.5, GALV, 12, caps=False)
+    b.lathe([(r * 0.8, 0), (r * 1.15, r * 0.5), (r * 1.1, r * 1.1), (r * 0.5, r * 1.5), (0, r * 1.55)], STEEL, 14, x, y + 0.65, z)
+    for i in range(12):
+        with b.at(x, y + 0.65, z, ry=i * PI / 6): b.beam((r * 0.85, 0.02, 0), (r * 0.9, r * 1.3, r * 0.5), 0.01, 0.06, DARK)
+
+
+def tank(b, x, z, y=0, r=1.6, h=3.5):
+    """Water tank on a steel stand."""
+    for i in range(4):
+        a = i * PI / 2 + PI / 4; b.beam((x + math.cos(a) * r * 0.9, y, z + math.sin(a) * r * 0.9), (x + math.cos(a) * r * 0.8, y + 2, z + math.sin(a) * r * 0.8), 0.15, 0.15, DARKP)
+        c = a + PI / 2; b.rod((x + math.cos(a) * r * 0.9, y + 0.2, z + math.sin(a) * r * 0.9), (x + math.cos(c) * r * 0.8, y + 1.9, z + math.sin(c) * r * 0.8), 0.03, DARK, 4, False)
+    b.cyl(x, y + 2, z, r * 1.05, 0.15, DARKP, 20)
+    b.cyl(x, y + 2.15, z, r, h, PAINTG, 24, caps=False)
+    for k in range(4): b.cyl(x, y + 2.4 + k * h / 4, z, r + 0.03, 0.08, DARK, 24, caps=False)
+    b.lathe([(r + 0.1, 0), (0.2, r * 0.6), (0, r * 0.62)], GALV, 24, x, y + 2.15 + h, z)
+    for s in (-0.2, 0.2): b.rod((x + s, y, z + r + 0.25), (x + s, y + 2.2 + h, z + r + 0.25), 0.02, STEEL, 4, False)
+    for k in range(int((h + 2) / 0.35)): b.rod((x - 0.2, y + 0.3 + k * 0.35, z + r + 0.25), (x + 0.2, y + 0.3 + k * 0.35, z + r + 0.25), 0.015, STEEL, 4, False)
+
+
+def gantry(b, x, z, y=0, ry=0):
+    """Window-cleaning cradle parked on its rails."""
+    with b.at(x, y, z, ry=ry):
+        for s in (-0.8, 0.8): b.box(0, 0.05, s, 8, 0.1, 0.08, DARK, skip='y')
+        b.blk(0, 0.1, 0, 2.4, 1.0, 2.0, PAINTG, bev=0.04); b.blk(0, 1.1, 0, 1.0, 1.6, 1.0, GALV)
+        b.beam((0, 2.5, 0.5), (0, 3.4, -3.5), 0.4, 0.4, GALV); b.box(0, 3.4, -3.5, 3.2, 0.2, 0.2, GALV)
+        b.blk(0, 1.1, 0.7, 1.6, 0.8, 0.6, COND)
+        for s in (-1.4, 1.4): b.rod((s, 3.4, -3.5), (s, 1.2, -3.5), 0.012, DARK, 4, False)
+        b.box(0, 0.3, -3.5, 3.2, 0.08, 0.7, GALV)
+        for s in (-0.35, 0.35): b.rod((-1.6, 1.3, -3.5 + s), (1.6, 1.3, -3.5 + s), 0.025, STEEL, 5); b.rod((-1.6, 0.8, -3.5 + s), (1.6, 0.8, -3.5 + s), 0.02, STEEL, 5)
+        for u in (-1.6, 0, 1.6):
+            for s in (-0.35, 0.35): b.rod((u, 0.3, -3.5 + s), (u, 1.3, -3.5 + s), 0.02, STEEL, 4, False)
+
+
+def cooler(b, x, z, y=0, s=4.0):
+    """Cooling tower with a flared fan stack."""
+    b.blk(x, y, z, s, 0.4, s, COND); b.blk(x, y + 0.4, z, s - 0.2, 1.6, s - 0.2, LOUV); b.blk(x, y + 2.0, z, s, 1.8, s, PAINTG, bev=0.05)
+    r = s * 0.4
+    b.lathe([(r, 0), (r * 0.85, 0.8), (r * 0.95, 1.8), (r * 0.9, 1.8), (r * 0.8, 0.8), (r * 0.9, 0.1)], GALV, 20, x, y + 3.8, z)
+    b.lathe([(r * 0.9, 0.2), (0, 0.2)], BLACK, 20, x, y + 3.8, z)
+    pipes(b, [(x + s / 2, y + 1.2, z), (x + s / 2 + 1, y + 1.2, z), (x + s / 2 + 1, y, z)], 2, 0.15, 0.5, GALV, axis=(0, 0, 1))
+
+
+def hatch(b, x, z, y=0):
+    b.blk(x, y, z, 1.1, 0.3, 1.1, COND); b.blk(x, y + 0.3, z, 1.2, 0.1, 1.2, GALV, bev=0.03); b.box(x, y + 0.42, z + 0.45, 0.2, 0.04, 0.04, DARK)
+
+
+def patches(b, x0, z0, x1, z1, y, n, tile, seed=1, m=None):
+    """Replacement pavers of a different tone, snapped to the grid."""
+    r = random.Random(seed); c = tile / 4; m = m or T('pavers', tile, '#8c908a')
+    for _ in range(n):
+        i, j = r.randint(math.ceil(x0 / c), math.floor(x1 / c) - 2), r.randint(math.ceil(z0 / c), math.floor(z1 / c) - 2)
+        w, d = r.choice([(1, 1), (1, 1), (2, 1), (1, 2), (2, 2)])
+        b.floor(i * c + 0.01, j * c + 0.01, (i + w) * c - 0.01, (j + d) * c - 0.01, y + 0.003, m.k(r.uniform(0.85, 1.15)))

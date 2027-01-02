@@ -41,6 +41,7 @@ export default {
     weight: { kind: 'weight', pos: [H.weight[0], 120, H.weight[1]], size: [1.6, 3.5, 0.35], mat: 'metal' },
     debris: { kind: 'marker', pos: [0, 0, 0], hidden3d: true },
     fire: { kind: 'marker', pos: [0, H.y0, 0], hidden3d: true },
+    landing: { kind: 'marker', pos: [0, H.landingY, H.z1], hidden3d: true, visible: false },
   },
   emitters: [{ fx: 'dust_motes', pos: [0, 6, 0], size: [3, 8, 3] }],
   env: { interior: true, fog: { color: '#1a2422', density: 0.01 }, reverb: 'tunnel' },

@@ -8,8 +8,8 @@ export { clamp, damp, dist, dist2, lerp, mix3, local, yawTo, norm, sub, add, mad
 // ------------------------------------------------------------ loadout
 export const LOADOUTS = {
   dual_smg: { weapon: 'dual_smg', ammo: 640, label: 'Twin machine pistols', blurb: 'A storm of fire. Shreds stone and crowds.' },
-  rifle: { weapon: 'rifle', ammo: 360, label: 'Assault rifle', blurb: 'Reach and punch down the length of the hall.' },
-  shotgun: { weapon: 'shotgun', ammo: 96, label: 'Combat shotgun', blurb: 'Brutal up close. Fight from pillar to pillar.' },
+  rifle: { weapon: 'rifle', ammo: 360, perks: { gun: 1.1, reload: 0.85 }, label: 'Assault rifle', blurb: 'Reach and punch down the length of the hall.' },
+  shotgun: { weapon: 'shotgun', ammo: 96, perks: { gun: 2.0, reload: 0.65 }, label: 'Combat shotgun', blurb: 'Brutal up close. Fight from pillar to pillar.' },
 };
 export const EDGES = {
   vest: { label: 'Layered vest', blurb: '+40% health', hp: 140 },
@@ -47,7 +47,15 @@ export async function scene(g, fn, o = {}) {
   await g.scene(fn, { keepCamera: true });
   g.cam.handheld = 0;
   if (o.keepCamera) return;
-  if (g.player) g.cam.follow({ ...(g.cam.followOpts || {}), target: undefined, ...(o.cam || {}), blend: o.blend ?? TUNE.camBlendSec });
+  if (!g.player) return;
+  handBack(g, { ...(g.cam.followOpts || {}), target: undefined, ...(o.cam || {}) }, o.blend ?? TUNE.camBlendSec);
+}
+// Return to the follow camera. Blending across the subject sweeps the lens through their head, so cut instead.
+export function handBack(g, fo, blend = TUNE.camBlendSec) {
+  const a = g.player, yaw = fo.yaw ?? a.yaw, to = local(a.pos, yaw, fo.shoulder ?? 0.4, fo.height ?? 1.6, -(fo.dist ?? 3.2));
+  const from = g.cam.pos, seg = sub(to, from), l2 = seg[0] ** 2 + seg[1] ** 2 + seg[2] ** 2 || 1, c = sub(a.chest, from);
+  const u = clamp((c[0] * seg[0] + c[1] * seg[1] + c[2] * seg[2]) / l2, 0, 1), near = Math.hypot(c[0] - seg[0] * u, c[2] - seg[2] * u);
+  g.cam.follow({ ...fo, blend: near < 1.1 || l2 > 64 ? 0 : blend });
 }
 
 // Hard cut to another set, as the film intercuts.
@@ -87,27 +95,38 @@ export const captive = (g, o = {}) => {
   m.effect('sweat', 0.8); m.emote('pain', 0.5); return m;
 };
 
-// Head position for an actor in any pose.
+// Head position for an actor in any pose, measured from the animation library.
+const HEADS = { sit_brace: [0.86, -0.18], sit_floor: [0.85, 0.03], kneel: [1.3, 0.12], kneel_both: [1.19, 0.13], sit_bound: [1.3, 0.12], sit: [1.3, -0.03], sit_drive: [1.3, 0.02],
+  operate: [1.68, 0.16], crouch_idle: [1.24, 0.3], down: [0.24, -0.74], dead_back: [0.24, -0.74], dead_front: [0.22, 0.72], hang: [1.72, 0] };
 export function headOf(a) {
   if (a.act?.hold && a.act.t > a.act.dur * 0.6 && /death|knockdown|collapse|launched/.test(a.act.clip)) return a.at(0, 0.25, a.act.clip === 'death_front' ? 0.7 : -0.7);
   const k = a.height / 1.8;
-  if (a.base === 'sit_brace') return a.at(0, 0.82 * k, -0.22 * k);
-  if (a.base === 'kneel' || a.base === 'kneel_both') return a.at(0, (a.base === 'kneel' ? 1.26 : 1.16) * k, 0.1);
-  if (a.base === 'lie_chair') return a.at(0, (a.data.seat ?? 0.6) + 0.46 * k, -0.66 * k);
-  const e = a.eye;
-  return a.base.startsWith('sit') ? [e[0], e[1] + 0.04, e[2]] : e;
+  if (a.base === 'lie_chair') return a.at(0, (a.data.seat ?? 0.6) + 0.48 * k, -0.66 * k);
+  const h = HEADS[a.base] || (a.crouch ? HEADS.crouch_idle : a.base.startsWith('sit') ? HEADS.sit : null);
+  if (h) return a.at(0, h[0] * k + (a.base.startsWith('sit') && a.data.seat ? a.data.seat - 0.45 : 0), h[1] * k);
+  return a.eye;
 }
 // Close framing that respects seated and lying poses. ang is relative to the actor's facing.
+// When a wall crowds the lens the camera swings to the nearest clear angle.
 export function face(g, a, o = {}) {
-  const h = headOf(a), d = o.d ?? 1.1, yaw = (o.yaw ?? a.yaw) + (o.ang ?? 0.35);
-  let pos = [h[0] + Math.sin(yaw) * d, h[1] + (o.up ?? 0.03), h[2] + Math.cos(yaw) * d];
+  const h = headOf(a), d = o.d ?? 1.1, base = o.yaw ?? a.yaw, ang = o.ang ?? 0.35, up = o.up ?? 0.03;
   const look = [h[0], h[1] + (o.dy ?? -0.05), h[2]];
-  if (o.shift) { const r = local(look, yaw, o.shift, 0, 0); look[0] = r[0]; look[2] = r[2]; }
-  if (!o.noclip) {
-    const dir = sub(pos, look), l = Math.hypot(...dir), hit = g.world.raycast(look, norm(dir), l, 'cam');
-    if (hit) pos = madd(look, norm(dir), Math.max(0.35, hit.t - 0.12));
+  const at = yaw => [h[0] + Math.sin(yaw) * d, h[1] + up, h[2] + Math.cos(yaw) * d];
+  const room = yaw => { const dir = sub(at(yaw), look), l = Math.hypot(...dir), hit = g.world.raycast(look, norm(dir), l + 0.1, 'cam'); return hit ? Math.max(0, hit.t - 0.15) / l : 1; };
+  let yaw = base + ang, k = 1;
+  if (!o.noclip && (k = room(yaw)) < 0.85) {
+    for (const t of [-ang, ang * 0.4, -ang * 0.4, ang + 0.5, -ang - 0.5, ang + 1, -ang - 1, 1.6, -1.6, 2.2, -2.2]) {
+      const r = room(base + t); if (r > k + 0.05) { k = r; yaw = base + t; } if (r >= 0.95) break;
+    }
   }
-  push(g, pos, look, { fov: o.fov ?? 32, k: o.k ?? 0.08, dur: o.dur ?? 5, aperture: o.aperture ?? 0.6, roll: o.roll });
+  const pos = k < 1 ? mix3(look, at(yaw), Math.max(k, 0.5 / d)) : at(yaw);
+  if (o.shift) { const r = local(look, yaw, o.shift, 0, 0); look[0] = r[0]; look[2] = r[2]; }
+  push(g, pos, look, { fov: (o.fov ?? 32) / Math.max(0.75, Math.min(1, k * 1.1)), k: o.k ?? 0.08, dur: o.dur ?? 5, aperture: o.aperture ?? 0.6, roll: o.roll });
+}
+// Three-quarter view of someone lying in a jack chair, from the foot side so the face reads upright.
+export function reclined(g, a, o = {}) {
+  const h = headOf(a), s = o.side ?? 1, d = o.d ?? 1;
+  push(g, local(h, a.yaw, s * 0.55 * d, 0.62 * d, 0.85 * d), local(h, a.yaw, 0, -0.06, 0.08 * d), { fov: o.fov ?? 32, k: o.k ?? 0.08, dur: o.dur ?? 4, aperture: 0.6 });
 }
 
 export function fall(g, a, clip = 'death_back') {

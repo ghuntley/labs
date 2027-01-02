@@ -70,7 +70,7 @@ export function dodge(g, o = {}) {
   const win = (o.window ?? T.dodgeWindowSec) * f, tele = o.tele ?? T.dodgeTelegraphSec;
   return act(g, {
     kind: 'dodge', control: 'none', touch: ['dodge'], draw: H.drawDodge, real: true,
-    state: { label: o.label || 'Dodge', sub: o.sub || `Lean with ${H.key(g, 'move')} as each shot comes`, cue: null, cueT: 0, i: 0, rounds: cues.length, res: [], hurt: 0, gap: 0.5, ct: 0 },
+    state: { label: o.label || 'Dodge', sub: o.sub || '{move} lean away as each shot comes', cue: null, cueT: 0, i: 0, rounds: cues.length, res: [], hurt: 0, gap: 0.5, ct: 0 },
     update(s, dt, g, inp) {
       s.hurt = Math.max(0, s.hurt - dt * 2);
       if (!s.cue) {
@@ -113,6 +113,12 @@ export function search(g, o = {}) {
         const c = (s.i % cols + dx + cols) % cols, r = (Math.floor(s.i / cols) + dy + rows) % rows; s.i = r * cols + c; g.sfx('ui_move');
       }
       s.lastDir = d;
+      // A free mouse picks cells directly.
+      if (s.view?.free && (inp.lookX || inp.lookY || inp.hit.interact)) {
+        const { w, h } = s.view, L = H.searchLayout(w, h, s), px = (inp.ax + 1) / 2 * w - L.x0 - 8, py = (1 - inp.ay) / 2 * h - L.y0 - 8;
+        const c = Math.floor(px / L.cw), r = Math.floor(py / L.ch);
+        if (c >= 0 && c < cols && r >= 0 && r < rows && r * cols + c !== s.i) { s.i = r * cols + c; g.sfx('ui_move'); }
+      }
       if (pressed(inp)) {
         if (s.i === target) { s.found = true; s.load = 0.01; g.sfx('download'); g.score(100); o.onFound?.(); }
         else { s.bad = 0.6; g.sfx('ui_error'); }
@@ -136,7 +142,10 @@ export function track(g, o = {}) {
       s.prog = Math.min(1, s.prog + dt / dur);
       s.tx = Math.sin(s.t * 1.1) * 0.45; s.ty = Math.sin(s.t * 1.7 + 1) * 0.35;
       const sp = T.catchSteerPerSec * dt;
-      s.x = clamp(s.x + stick(inp.mx) * sp + inp.lookX * 2, -1, 1); s.y = clamp(s.y + stick(inp.my) * sp - inp.lookY * 2, -1, 1);
+      if (s.view?.free && !inp.mx && !inp.my) {
+        if (inp.lookX || inp.lookY) s.pointed = true;
+        if (s.pointed) { const k = Math.min(s.view.w, s.view.h) * 0.3; s.x = damp(s.x, clamp(inp.ax * s.view.w / 2 / k, -1, 1), 14, dt); s.y = damp(s.y, clamp(inp.ay * s.view.h / 2 / k, -1, 1), 14, dt); }
+      } else { s.pointed = false; s.x = clamp(s.x + stick(inp.mx) * sp + inp.lookX * 2, -1, 1); s.y = clamp(s.y + stick(inp.my) * sp - inp.lookY * 2, -1, 1); }
       s.inside = Math.hypot(s.x - s.tx, s.y - s.ty) < s.r;
       s.hold = clamp(s.hold + (s.inside ? dt / (g.quick ? 0.1 : T.catchHoldSec) : -dt * 0.5), 0, 1);
       o.update?.(s, dt);
@@ -155,10 +164,11 @@ export function strain(g, o = {}) {
   const f = forgive(g), fill = !!o.fill, dur = g.quick ? 0.5 : o.dur ?? T.holdSec;
   return act(g, {
     kind: 'strain', control: 'none', touch: ['interact'], draw: H.drawRope, real: true,
-    state: { label: o.label, sub: o.sub || `Tap ${H.key(g, 'interact')} rapidly`, grip: fill ? 0.05 : 0.8, gripLabel: o.gripLabel, prog: fill ? undefined : 0, pull: 0, pullT: 1.5, n: 0 },
+    state: { label: o.label, sub: o.sub || (o.lean ? 'Tap {interact} rapidly · {move} lean against the pull' : 'Tap {interact} rapidly'), fill, side: o.side, grip: fill ? 0.05 : 0.8, gripLabel: o.gripLabel, prog: fill ? undefined : 0, pull: 0, pullT: 1.5, n: 0 },
     update(s, dt, g, inp) {
       const per = (fill ? 1 / (o.presses || T.haulPresses) : T.holdPullPerPress) * f * (g.quick ? 4 : 1);
-      if (pressed(inp)) { s.grip += per; s.n++; if (s.n % 3 === 0) g.sfx('grunt', { vol: 0.5, rate: 0.9 + g.rand() * 0.2 }); o.onPull?.(s); }
+      s.pulse = Math.max(0, (s.pulse || 0) - dt * 6);
+      if (pressed(inp)) { s.grip += per; s.n++; s.pulse = 1; if (s.n % 3 === 0) g.sfx('grunt', { vol: 0.5, rate: 0.9 + g.rand() * 0.2 }); o.onPull?.(s); }
       else if (held(inp) && (g.opts.autoMash || g.difficulty === 0)) s.grip += per * 6 * dt;
       let drain = (o.drain ?? T.holdDrainPerSec) / f;
       if (o.lean) {
@@ -169,7 +179,7 @@ export function strain(g, o = {}) {
       s.grip = clamp(s.grip - drain * dt, 0, 1);
       if (!fill) s.prog = Math.min(1, s.t / dur);
       o.update?.(s, dt);
-      if (fill) { if (s.grip >= 1) return true; }
+      if (fill) { if (s.grip >= 1 || (o.limit && s.t > o.limit)) return true; }
       else { if (s.grip <= 0) { if (o.fail) { g.fail(o.fail); return; } } if (s.prog >= 1) return true; }
     },
     bot(s, inp) { botTap(s, inp, 'interact', g.quick ? 30 : 9); if (s.pull) inp.mx = -s.pull; },
@@ -225,7 +235,7 @@ export function volley(g, o = {}) {
   const dur = g.quick ? 0.5 : o.dur ?? T.volleySec;
   return act(g, {
     kind: 'volley', control: 'none', touch: ['attack'], draw: H.drawDodge, real: true,
-    state: { mode: 'fire', label: o.label || 'Open fire', sub: `Hold ${H.key(g, 'attack')} to fire`, ammo: 1, gap: 0, n: 0, idle: 0 },
+    state: { mode: 'fire', label: o.label || 'Open fire', sub: 'Hold {attack} to fire', ammo: 1, gap: 0, n: 0, idle: 0 },
     update(s, dt, g, inp) {
       s.gap -= dt;
       const on = held(inp) || pressed(inp);

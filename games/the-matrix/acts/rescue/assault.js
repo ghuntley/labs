@@ -2,7 +2,7 @@
 import { TUNE as T } from './tuning.js';
 import { LOBBY as L } from './layout.js';
 import { clamp, lerp, mix3, dist2, yawTo, sub, norm, madd, smooth, easeOut } from '../../core/util.js';
-import { shoot, slay, safeCam, release, stop } from './common.js';
+import { shoot, slay, safeCam, release, stop, handBack } from './common.js';
 import { drawStunt } from './hud.js';
 
 const PILLARS = L.pillarZ.flatMap((z, i) => ['pw' + i, 'pe' + i]);
@@ -107,7 +107,7 @@ export async function stunt(g, a, target, plan, o = {}) {
     let pos = [look[0] + perp[0] * side * r + fwd[0] * along, plan.kind === 'wallrun' ? 0.5 : plan.kind === 'slide' ? 0.45 : 0.9, look[2] + perp[2] * side * r + fwd[2] * along];
     if (plan.kind === 'wallrun') pos = [to[0] - plan.wall * 1.2, 0.4, to[2] + fwd[2] * 3.5];
     c.pos = safeCam(g, look, pos); c.look = look; c.fov = 52; c.roll = plan.kind === 'cartwheel' ? 0.12 * side * Math.sin(u * Math.PI) : 0;
-  }, { blend: 0.1 });
+  }, { blend: 0 });
   g.cam.aperture = 0.3;
   // A burst of stone around the take-off.
   const near = PILLARS.map(id => g.props.get(id)).filter(Boolean).sort((x, y) => dist2(x.pos, from) - dist2(y.pos, from))[0];
@@ -140,7 +140,7 @@ export async function stunt(g, a, target, plan, o = {}) {
         g.fx(plan.kind === 'kick' ? 'hit_heavy' : 'blood_mist', { pos: t.chest, dir: norm(sub(t.chest, a.chest)) });
         if (plan.kind === 'kick') { g.sfx('kick_heavy', { pos: t.pos }); stop(g, T.hitStopHeavyMs); g.shake(T.shakeHeavy); }
         else { stop(g, T.hitStopLightMs); g.shake(T.shakeLight); }
-        if (t.maxHp > 150 && t.hp > T.stuntDamage) g.combat.damage(t, T.stuntDamage, a, { kind: 'bullet', execute: true });
+        if (t.maxHp > 150 * T.foeHpMul && t.hp > T.stuntDamage * T.foeHpMul) g.combat.damage(t, T.stuntDamage * T.foeHpMul, a, { kind: 'bullet', execute: true });
         else slay(g, t, a, plan.kind === 'kick' ? 'launched' : killed % 2 ? 'death_spin' : 'death_back');
       }
     }
@@ -154,7 +154,7 @@ export async function stunt(g, a, target, plan, o = {}) {
   g.slowmo(1); g.sfx('slow_out', { vol: 0.5 });
   g.score(200 + killed * 50, 'stunt');
   g.control('walk');
-  g.cam.follow({ ...camSave, target: undefined, yaw: a.yaw, pitch: -0.12, blend: 0.35 });
+  handBack(g, { ...camSave, target: undefined, yaw: a.yaw, pitch: -0.12 }, 0.35);
   return killed;
 }
 
@@ -172,8 +172,25 @@ export async function allyCartwheel(g, t) {
     if (u > fired * 0.25) { fired++; const pt = [s * L.x, 1 + fired * 0.3, t.pos[2] + 1.2]; g.fx('debris', { pos: pt, normal: [-s, 0, 0], dir: [-s, 0, 0], surface: 'stone', scale: 0.6 }); g.fx('impact', { pos: pt, normal: [-s, 0, 0], surface: 'stone' }); }
   }, x => x);
   t.mode = 'ground';
-  if (foe?.alive) { t.turn(foe, true); for (let i = 0; i < 4; i++) { shoot(g, t, foe.chest); await g.wait(0.1); } if (foe.alive && foe.maxHp < 150) slay(g, foe, t, 'death_spin'); }
+  if (foe?.alive) { t.turn(foe, true); for (let i = 0; i < 4; i++) { shoot(g, t, foe.chest); await g.wait(0.1); } if (foe.alive && foe.maxHp < 150 * T.foeHpMul) slay(g, foe, t, 'death_spin'); }
   t.turn(null); if (t.f) t.f.passive = false;
+}
+
+// Keep the partner on a flank, level with or ahead of the hero, so she stays out of the camera lane.
+function flank(g, a, t, st, dt) {
+  const f = t?.f; if (!f || f.passive || !t.alive || !inHall(a.pos)) return;
+  f.cover = null; f.coverT = 1;
+  const yaw = g.cam.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
+  const dx = t.pos[0] - a.pos[0], dz = t.pos[2] - a.pos[2], ahead = dx * fx + dz * fz, side = dx * rx + dz * rz;
+  const crowded = Math.hypot(dx, dz) < 1.8 || (ahead < 0.5 && ahead > -6 && Math.abs(side) < 2) || Math.hypot(dx, dz) > 12;
+  if ((st.t -= dt) > 0 && !(crowded && st.t < 1.5)) return;
+  st.t = 2.5;
+  if (!crowded && f.spot !== undefined && st.ok) { f.spot = null; return; }
+  const s0 = side < 0 ? -1 : 1;
+  for (const [s, w, d] of [[s0, 3.5, 1.5], [-s0, 3.5, 1.5], [s0, 2.5, 3], [-s0, 2.5, 3], [s0, 5, 0], [-s0, 5, 0]]) {
+    const p = [a.pos[0] + rx * s * w + fx * d, 0, a.pos[2] + rz * s * w + fz * d];
+    if (clearAt(g, p) && g.world.clear([t.pos[0], 1, t.pos[2]], [p[0], 1, p[2]], 'walk')) { f.spot = p; st.ok = true; return; }
+  }
 }
 
 // Run a lobby fight with destruction and stunts.
@@ -183,18 +200,23 @@ export async function assault(g, spec, o = {}) {
   const hud = g.screen({ kind: 'stunt', paint: drawStunt, ready: false, flash: 0, flashText: '', at: null, label: '', charge: 0 });
   const cool = T.stuntCooldownSec * (o.stunt ?? 1);
   let kills = 0, chipT = 0.5, cd = g.quick ? 0 : 2.5, busy = null, plan = null, target = null, n = o.seed || 0, scan = 0, taught = !!g.vars.stunts, prompt = null;
+  const lane = { t: 0, ok: false };
   const offHit = g.on('propHit', e => { if (e.prop && (e.prop.kind === 'pillar' || e.prop.kind === 'panel')) { wear(g, e.prop.id, e.prop.state + (e.dmg || 10) / 900); if (g.rand() < 0.3 && e.point) g.fx('debris', { pos: e.point, dir: (e.dir || [0, 0, 1]).map(v => -v), surface: 'stone', scale: 0.4 }); } });
   const offKill = g.on('kill', e => {
     if (e.target === a || e.target.team !== 'foe') return;
-    kills++; wreck.set({ state: Math.max(wreck.state, lerp(lo, hi, kills / total)) });
+    kills++;
+    if (e.target.f?.def?.actor) e.target.f.def = { ...e.target.f.def, actor: undefined };   // let combat cull scripted extras too
+    if (g.combat.pickups?.length > T.maxDrops) g.combat.pickups.splice(0, g.combat.pickups.length - T.maxDrops).forEach(p => { p.gone = true; });
+    wreck.set({ state: Math.max(wreck.state, lerp(lo, hi, kills / total)) });
     g.fx('brass_rain', { pos: [a.pos[0], 0.4, a.pos[2]], scale: 0.4 });
-    cd -= 0.6;
+    cd -= T.stuntKillRefundSec;
   });
   const clear = () => { hud.ready = false; plan = target = null; if (prompt && g.ui.prompt === prompt) g.ui.prompt = null; prompt = null; };
   const tick = g.every((dt, rdt) => {
     hud.flash = Math.max(0, hud.flash - rdt);
     if (!g.combat.enc || busy) return;
     const foes = g.combat.enemies;
+    for (const al of spec.allies || []) flank(g, a, g.actor(al.actor), lane, dt);
     // Stray fire chews the stone around the fighters.
     chipT -= dt;
     if (chipT <= 0 && foes.length) {
@@ -225,7 +247,12 @@ export async function assault(g, spec, o = {}) {
       busy = stunt(g, a, tg, pl).then(() => { busy = null; cd = cool; });
     }
   });
-  await g.fight({ checkpoint: true, healOnWave: 0.35, alliesKill: true, ...spec });
+  const harden = f => {
+    const acc = T.foeAccuracy[f.type];
+    return acc ? { acc, gap: T.foeBurstGapSec, cover: T.foeCover, wait: T.foeFirstShotSec, ...(f.type === 'heavy' ? { dmgMul: T.heavyDamageMul } : {}), ...f } : { dmgMul: 1.4, ...f };
+  };
+  const waves = spec.waves.map(w => ({ ...w, foes: w.foes.map(harden) }));
+  await g.fight({ checkpoint: true, healOnWave: T.healPerWave, alliesKill: true, foeHp: T.foeHpMul, damageTaken: (T.foeDamageMul[g.difficulty] ?? 1.5) * (o.heat ?? 1), rangedTokens: T.foeShooters[g.difficulty] ?? 3, maxCorpses: 8, ...spec, waves });
   tick(); offHit(); offKill(); clear();
   if (busy) await busy;
   g.screen(null); wreck.set({ state: hi });

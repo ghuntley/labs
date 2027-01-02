@@ -1,20 +1,32 @@
 import { load, take, group, haze, Puffs, rng, bareFx } from './kit.js';
-import { makeCity, daylight, towers, TOWER } from './city.js';
+import { makeCity, daylight, TOWER } from './city.js';
+import { ROOF_ENV } from '../looks.js';
 import { ROOF as F } from '../layout.js';
 
-const ROOF_SUN = [0.25, 0.62, -0.74];
+// The deck sits 12 m above the tower's crown in city space.
+const OFF = [0, -TOWER.top - 12, -22];
+// Composed neighbours: [x, z, w, d, top, style, form] in deck space. A teal glass wall closes the
+// east side behind the Agent; the north stays open behind the helicopter.
+const NEAR = [[95, -4, 40, 56, 80, 'aqua', 'core'], [120, 70, 40, 40, 95, 'teal', 'wedge'], [130, -85, 36, 40, 50, 'dark', 'step'],
+  [-85, -30, 34, 34, 40, 'grid', 'deco'], [-95, 55, 36, 36, 75, 'bands', 'step'], [-150, 0, 40, 40, 110, 'white', 'core'],
+  [20, 100, 40, 34, 55, 'stone', 'deco'], [-40, 130, 40, 40, 90, 'teal', 'octagon'], [70, 150, 44, 40, 120, 'dark', 'wedge'],
+  [-110, -150, 40, 40, 45, 'grid', 'core'], [120, -190, 40, 40, 60, 'white', 'step'], [-230, -260, 44, 44, 90, 'bronze', 'wedge'], [240, -280, 44, 44, 100, 'teal', 'octagon'],
+  [220, 20, 44, 44, 130, 'fins', 'slab'], [-260, 120, 44, 44, 100, 'aqua', 'wedge'], [0, 260, 50, 50, 140, 'round'], [200, 200, 40, 40, 110, 'spire']];
+const EXTRA = {
+  key: 'roof',
+  list: NEAR.map(([x, z, w, d, top, style, form], i) => ({ id: 'r' + i, x, z: z - OFF[2], w, d, top: top - OFF[1], style, form, seed: (i * 0.137) % 1, hero: true })),
+  skip: b => {
+    const x = b.x, z = b.z + OFF[2];
+    if (NEAR.some(n => Math.abs(n[0] - x) < (n[2] + b.w) / 2 + 6 && Math.abs(n[1] - z) < (n[3] + b.d) / 2 + 6)) return true;
+    return Math.hypot(x, z) < 70 || (z < -60 && z > -420 && Math.abs(x) < 60 + -z * 0.35 && b.top + OFF[1] > -10);
+  },
+};
 
 export async function build({ R, root, q, g, V, variant }) {
   const M = await load(R, 'roof'), r = rng(17);
   for (const n of ['static', 'floor', 'crown']) root.add(M.parts[n]);
   M.parts.crown.traverse(o => { o.castShadow = false; });
-  const off = [0, -TOWER.top - 12, -22];
-  const city = makeCity(R, { tower: 'full', offset: off, sun: ROOF_SUN, expo: 1.15, fog: 0.0011 });
-  // Extra neighbours so every side of the deck has skyline, leaving open sky behind the helipad.
-  const extra = [[-75, -40, 34, 30, 45, 'sand'], [-95, 60, 36, 36, 70, 'bands'], [70, -95, 36, 30, 40, 'grid'], [110, 110, 40, 40, 80, 'dark'], [30, 150, 40, 30, 55, 'sand'],
-    [-150, 150, 40, 40, 90, 'teal'], [150, -30, 36, 40, 60, 'bands'], [-60, 230, 44, 40, 100, 'grid'], [120, 220, 40, 40, 110, 'spire'], [-190, -20, 40, 40, 70, 'bronze'],
-    [200, -200, 44, 40, 90, 'grid'], [-230, -230, 40, 40, 80, 'dark'], [60, 300, 50, 40, 120, 'round'], [260, 60, 40, 40, 100, 'teal']];
-  city.userData.inner.add(towers(city, (A, k) => { const s = rng(4); for (const [x, z, w, d, top, style] of extra) k.building({ x, z: z - off[2], w, d, top: top - off[1], style, seed: s() }, q.detail > 1 && Math.hypot(x, z) < 180, s); }));
+  const city = makeCity(R, { tower: 'full', offset: OFF, env: ROOF_ENV, extra: EXTRA });
   root.add(city);
   const S = daylight(R, root, city, { key: 'roof', at: [0, 0, -6], ext: 28, k: 3.2, envK: 0.75 });
 

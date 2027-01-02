@@ -1,5 +1,5 @@
 // The interrogation office, shared by gov-office and gov-air.
-import { THREE, load, take, group, glass, canvasTex, rng, light, Puffs, Chips, Decals, shardGeo, rockGeo, cable, texture } from './kit.js';
+import { THREE, load, take, group, glass, canvasTex, rng, light, Puffs, Chips, Decals, shardGeo, rockGeo, cable, texture, bare, rig } from './kit.js';
 import { OFFICE as O, bayPanes } from '../layout.js';
 
 let screenTex = null;
@@ -57,18 +57,46 @@ export async function buildOffice(ctx, o = {}) {
   props.chair = part('chair'); props.chair2 = part('chair'); props.tray = part('tray');
   const hinge = group(part('door')); hinge.position.set(0, 0, -O.door.w / 2); props.door = group(hinge);
 
-  // electrode leads from the trolley to the prisoner
+  // electrode leads from the trolley to the prisoner, and the cuffs on his wrists; both follow his bones
   const leads = new THREE.Group(); props.leads = leads; leads.userData.fixed = true;
-  const cuffs = part('cuffs'); cuffs.position.set(0, 0.55, 0.3); leads.add(cuffs);
-  for (let i = 0; i < 4; i++) {
-    const c = cable(24, 0.004, i === 3 ? 0x6a2420 : 0x9a9c90, 4), s = i % 2 ? 1 : -1;
-    const a = new THREE.Vector3(O.cart.x + 0.25, 0.45 + i * 0.02, O.cart.z + i * 0.04), b = new THREE.Vector3(s * 0.09, 1.2 - (i >> 1) * 0.1, -0.13);
-    const cur = new THREE.CatmullRomCurve3([a, new THREE.Vector3(-1.3, 0.15, 0.45 + i * 0.04), new THREE.Vector3(-1.0, 0.02, 0.1 + i * 0.04), new THREE.Vector3(-0.5, 0.02, -0.3 - i * 0.03), new THREE.Vector3(s * 0.1 - 0.1, 0.45, -0.45), b], false, 'centripetal');
-    c.userData.points.forEach((p, k) => { p.copy(cur.getPoint(k / 24)); p.y = Math.max(0.01, p.y); }); c.userData.commit(); leads.add(c);
+  const steel = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, metalness: 1, roughness: 0.25 });
+  const cuffGeo = new THREE.TorusGeometry(0.04, 0.008, 6, 18);
+  const cuffs = [0, 1].map(() => { const c = new THREE.Mesh(cuffGeo, steel); leads.add(c); return c; });
+  const link = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 1, 5), steel); leads.add(link);
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), Zax = V3(0, 0, 1), Yax = V3(0, 1, 0), ta = V3(), tb = V3(), td = V3();
+  // [bone, offset in world space]: temples and the sides of the neck
+  const PADS = [['head', [0.085, 0.1, -0.04]], ['head', [-0.085, 0.1, -0.04]], ['neck', [0.07, 0.0, 0.0]], ['neck', [-0.07, 0.0, 0.0]]];
+  const wires = PADS.map((_, i) => { const c = cable(28, 0.0035, [0x8a8c84, 0x2a2c2c, 0x6a2420, 0x2a2c2c][i], 4); leads.add(c); return c; });
+  const padGeo = new THREE.SphereGeometry(0.012, 8, 6), padMat = new THREE.MeshStandardMaterial({ color: 0xd8d8d0, roughness: 0.5 });
+  const pads = PADS.map(() => { const p = new THREE.Mesh(padGeo, padMat); leads.add(p); return p; });
+  const rest = { head: V3(0, 1.26, -0.07), neck: V3(0, 1.12, -0.01), handL: V3(-0.07, 0.63, 0.3), handR: V3(0.08, 0.63, 0.31), foreArmL: V3(-0.15, 0.86, 0.18), foreArmR: V3(0.15, 0.86, 0.18) };
+  const bone = (f, n, out) => (f?.bones?.[n] ? f.bones[n].getWorldPosition(out) : out.copy(rest[n]));
+  let wired = 0;
+  function bind(g, force) {
+    const a = g.actors.get('morpheus'), f = a && ctx.V?.figure?.(a);
+    const on = !a || (a.base === 'sit_bound' && Math.hypot(a.pos[0], a.pos[2]) < 0.3);
+    leads.children.forEach(c => { c.visible = on; });
+    if (!on) return;
+    f?.root.updateMatrixWorld(true);
+    ['L', 'R'].forEach((s, i) => {
+      bone(f, 'hand' + s, ta); bone(f, 'foreArm' + s, tb); td.subVectors(tb, ta).normalize();
+      cuffs[i].position.copy(ta).addScaledVector(td, 0.025); cuffs[i].quaternion.setFromUnitVectors(Zax, td);
+    });
+    td.subVectors(cuffs[1].position, cuffs[0].position); const l = td.length() || 0.01;
+    link.position.copy(cuffs[0].position).addScaledVector(td, 0.5); link.scale.y = l; link.quaternion.setFromUnitVectors(Yax, td.normalize());
+    if (!force && wired++ % 3) return;
+    PADS.forEach(([n, off], i) => {
+      const e = bone(f, n, V3()).add(ta.fromArray(off)), s = Math.sign(off[0]), o = i * 0.035;
+      pads[i].position.copy(e);
+      const cur = new THREE.CatmullRomCurve3([V3(O.cart.x + 0.25, 0.5 + i * 0.02, O.cart.z + o), V3(-1.3, 0.12, 0.5 + o), V3(-0.95, 0.01, 0.45 + o), V3(-0.45, 0.01, 0.5 + o),
+        V3(s * 0.12, 0.3, 0.42 + o * 0.3), V3(s * 0.13, 0.75, 0.3), V3(s * 0.12, e.y - 0.16, e.z + 0.14), e], false, 'centripetal');
+      wires[i].userData.points.forEach((p, k) => { p.copy(cur.getPoint(k / 28)); p.y = Math.max(0.01, p.y); }); wires[i].userData.commit();
+    });
   }
+  bind(G, true);
 
   // glazing
-  const gm = glass({ opacity: o.outside ? 0.3 : 0.16, color: 0x88a8a0 });
+  const gm = glass({ opacity: o.outside ? 0.08 : 0.12, color: 0x88a8a0 });
   const panes = bayPanes(), B = O.bay, ph = B.top - B.sill;
   const shardMat = new THREE.MeshStandardMaterial({ color: 0x90b8b0, roughness: 0.05, metalness: 0.9, transparent: true, opacity: 0.35, side: 2, depthWrite: false });
   const r = rng(21);
@@ -92,9 +120,10 @@ export async function buildOffice(ctx, o = {}) {
     g.userData = { pane, rem, i }; props['pane' + i] = g;
   });
   const shards = new Chips(shardGeo(), new THREE.MeshStandardMaterial({ color: 0x60807a, roughness: 0.15, metalness: 0.6, side: 2, transparent: true, opacity: 0.6 }), Math.round(500 * Math.max(0.3, q.debris)), { floor: 0.005 });
-  const bits = new Chips(rockGeo(3), new THREE.MeshStandardMaterial({ color: 0x8a948c, roughness: 0.9, flatShading: true }), 200, { floor: 0 });
+  const bits = new Chips(rockGeo(3), new THREE.MeshStandardMaterial({ color: 0x6a746e, roughness: 0.9, flatShading: true }), 200, { floor: 0 });
   const dust = new Puffs(160, { drag: 1.5, grav: -0.05 }), sparks = new Puffs(120, { kind: 'glow', add: true, grav: 9, drag: 0.5, stretch: 0.08 });
   grp.add(shards.mesh, bits.mesh, dust.mesh, sparks.mesh);
+  if (!bare(R)) dust.mat.uniforms.tint.value.setScalar(0.35);
   const decals = await Decals.make(R, 260); grp.add(decals.mesh);
   const holes = await Decals.make(R, 40, { color: 0x909890 }); grp.add(holes.mesh);
 
@@ -113,7 +142,7 @@ export async function buildOffice(ctx, o = {}) {
   const setDamage = v => {
     const n = Math.floor(v * order.length);
     if (n < shown) { decals.clear(); bits.clear(); shown = 0; }
-    for (; shown < n; shown++) { const d = order[shown]; decals.add(d[0], d[1], d[2], d[0] === 14 ? d[3] * 2.5 : d[3], shown); if (shown % 3 === 0) bits.add([d[1][0] + d[2][0] * (0.2 + r() * 1.2), 0.02, d[1][2] + d[2][2] * (0.2 + r() * 1.2)], [0, 0, 0], 0.02 + r() * 0.05, { rest: true }); }
+    for (; shown < n; shown++) { const d = order[shown]; decals.add(d[0], d[1], d[2], d[0] === 14 ? d[3] * 2.5 : d[3], shown); if (shown % 3 === 0) bits.add([d[1][0] + d[2][0] * (0.1 + r() * 0.9), 0.015, d[1][2] + d[2][2] * (0.1 + r() * 0.9)], [0, 0, 0], 0.012 + r() * 0.03, { rest: true }); }
   };
   const setHoles = v => {
     const n = Math.floor(v * 24); if (n < holesShown) { holes.clear(); holesShown = 0; }
@@ -130,11 +159,32 @@ export async function buildOffice(ctx, o = {}) {
   if (o.env) water.material.envMap = o.env;
   water.position.y = 0.012; water.visible = false; water.renderOrder = 1; grp.add(water);
   const heads = O.sprinklers.map(([x, z]) => [x, (x > O.x1 ? O.corr.h : O.h + 0.12) - 0.06, z]);
-  const rain = sprinklerRain(o.outside ? heads.slice(0, 4) : heads, Math.round((o.outside ? 2200 : 4000) * Math.max(0.25, q.particles))); rain.visible = false; grp.add(rain);
+  const rain = sprinklerRain(o.outside ? heads.slice(0, 4) : heads, Math.round((o.outside ? 1600 : 3000) * Math.max(0.25, q.particles))); rain.visible = false; grp.add(rain);
 
   // lights
-  const L = {};
-  if (o.lights !== false) {
+  const L = {}, full = !bare(R);
+  let pools = [], corr = [];
+  if (o.lights !== false && full) {
+    // Seen from outside in daylight the room has to compete with the sun.
+    const K = o.outside ? 4.5 : 1.15, day = 0xdcecf0, lamp = 0xfff0dc;
+    L.win = light(R, grp, { type: 'area', pos: [0, 2.3, -7.0], target: [0, 0.8, 0], color: day, intensity: 55 * K, range: 12, angle: 1.15, radius: 1.5, volumetric: 0.2, specular: 0.5, priority: 3 });
+    L.win2 = light(R, grp, { type: 'spot', pos: [-1.8, 2.7, -6.6], target: [0.5, 0.6, -0.5], color: day, intensity: 40 * K, range: 12, angle: 0.75, penumbra: 0.9, radius: 0.8, shadow: !o.outside, volumetric: 0.3, priority: 2 });
+    L.cove = light(R, grp, { pos: [0, 3.0, -1.4], color: 0xe0f0e8, intensity: 3.5 * K, range: 8, radius: 1.5, volumetric: 0.1, specular: 0.4 });
+    L.key = light(R, grp, { type: 'spot', pos: [2.6, 3.1, -2.4], target: [0, 1.0, -0.5], color: 0xf0f4ec, intensity: 16 * K, range: 8, angle: 0.55, penumbra: 0.8, radius: 0.3, shadow: !o.outside, volumetric: 0, priority: 3 });
+    L.top = light(R, grp, { type: 'spot', pos: [0.2, 3.25, 0.3], target: [0, 0, -0.2], color: 0xe8f4f0, intensity: 10 * K, range: 6, angle: 0.7, penumbra: 0.9, radius: 0.4, volumetric: 0.2, priority: 2 });
+    L.bar = light(R, grp, { pos: [O.credenza.x, 1.4, 2.5], color: 0xffe4c0, intensity: 3 * K, range: 4, radius: 0.4, volumetric: 0 });
+    L.l1 = light(R, grp, { pos: [-3.8, 1.5, -5.2], color: 0xffe0b8, intensity: 2.5 * K, range: 3.5, volumetric: 0 });
+    L.l2 = light(R, grp, { pos: [3.8, 1.5, -5.2], color: 0xffe0b8, intensity: 2.5 * K, range: 3.5, volumetric: 0 });
+    L.scr = light(R, grp, { pos: [O.cart.x + 0.5, 1.3, O.cart.z], color: 0x50f0a0, intensity: 1.2 * K, range: 2.5, volumetric: 0, bounce: 0 });
+    const spots = o.outside ? [[-2.2, 2.3], [2.2, 2.3], [-3.9, -1.4], [3.9, -1.4]] : [[-2.2, 2.55], [2.2, 2.55], [-3.95, -1.4], [3.95, -1.4], [-3.95, 1.4]];
+    pools = rig(R, grp, spots.map(([x, z]) => ({ type: 'spot', pos: [x, 3.1, z], target: [x * 1.08, 0, z * 1.1], color: lamp, intensity: 8 * K, range: 5.5, angle: 0.9, penumbra: 0.9, radius: 0.2, volumetric: 0 })));
+    const ck = q.detail > 1 ? 0.6 : 1;
+    if (o.outside) pools.push(...rig(R, grp, [{ type: 'area', pos: [0, 2.8, 1.5], target: [0, 1.2, -4], color: 0x90e8e8, intensity: 30 * ck, range: 10, angle: 1.2, radius: 1.5, volumetric: 0, only: 'chars', priority: 3 },
+      { type: 'area', pos: [0, 2.4, -6.8], target: [0, 1.2, 0], color: 0xe8f4ec, intensity: 40 * ck, range: 13, angle: 1.1, radius: 1.5, volumetric: 0, only: 'chars', priority: 3 },
+      // wash the back wall so dark suits read against it
+      { type: 'area', pos: [0, 2.6, -1.5], target: [0, 1.6, 3.2], color: 0xc8e4dc, intensity: 55, range: 8, angle: 1.2, radius: 1.5, volumetric: 0, only: 'world', priority: 3 }]));
+    corr = rig(R, grp, [-4, 2, 8].map(z => ({ type: 'spot', pos: [6, 2.8, z], target: [6, 0, z], color: 0xd8ecf4, intensity: 12 * K, range: 6, angle: 1.0, penumbra: 0.9, radius: 0.4, volumetric: 0 })));
+  } else if (o.lights !== false) {
     L.win = light(R, grp, { type: 'spot', pos: [0, 2.6, -6.8], target: [0, 0.6, 1], color: 0xd0e8e8, intensity: 30, range: 16, angle: 1.0, shadow: q.detail > 1 });
     L.cove = light(R, grp, { pos: [0, 2.6, -1.4], color: 0xd0f0e0, intensity: 6, range: 10 });
     L.key = light(R, grp, { type: 'spot', pos: [3.2, 2.9, -2.2], target: [0, 1.1, -0.5], color: 0xe8f4e8, intensity: 14, range: 9, angle: 0.5 });
@@ -150,21 +200,25 @@ export async function buildOffice(ctx, o = {}) {
   coveGlow.rotation.x = Math.PI / 2; coveGlow.position.set(0, O.cove - 0.01, -1.4); grp.add(coveGlow);
 
   let wetNow = -1, moodNow = -1;
-  const dry = new THREE.Color(0xd0f0e0), teal = new THREE.Color(0x50d8d0), tmp = new THREE.Color();
+  const dry = new THREE.Color(full ? 0xe8f2ec : 0xd0f0e0), teal = new THREE.Color(o.outside ? 0x88d8d0 : 0x50d8d0), tmp = new THREE.Color();
   function apply(wet, mood) {
     if (wet === wetNow && mood === moodNow) return; wetNow = wet; moodNow = mood;
     for (const m of mats.values()) {
       if (!m.isMeshStandardMaterial) continue;
-      const b = m.userData.base; m.roughness = b.r + (Math.min(b.r, 0.3) - b.r) * wet; m.color.copy(b.c).multiplyScalar(1 - 0.35 * wet);
-      if (wet > 0) m.color.lerp(tmp.setRGB(0.5, 0.9, 0.9).multiply(b.c), 0.5 * wet);
+      const b = m.userData.base; m.roughness = b.r + (Math.min(b.r, 0.3) - b.r) * wet; m.color.copy(b.c).multiplyScalar(1 - (o.outside && full ? 0.1 : 0.3) * wet);
+      if (wet > 0) m.color.lerp(tmp.setRGB(0.6, 0.92, 0.95).multiply(b.c), (o.outside ? 0.3 : 0.5) * wet);
     }
-    water.visible = rain.visible = wet > 0.01; water.material.opacity = 0.65 * wet; rain.material.uniforms.k.value = wet;
+    water.visible = rain.visible = wet > 0.01; water.material.opacity = 0.65 * wet; rain.material.uniforms.k.value = wet * (full ? (o.outside ? 0.55 : 0.7) : 1);
     tmp.copy(dry).lerp(teal, wet);
-    L.win?.set(1 - mood * 0.55); L.cove?.set((1 - mood * 0.7) * (1 + wet * 0.5)); L.cove?.color(tmp); L.key?.set(1 + mood * 1.2); L.key?.color(tmp.clone().lerp(new THREE.Color(0xffffff), 0.4));
-    L.win?.color(new THREE.Color(0xd8ecf0).lerp(teal, wet * 0.7));
+    L.win?.set(1 - mood * 0.6); L.win2?.set(1 - mood * 0.6); L.cove?.set((1 - mood * 0.7) * (1 + wet * 0.5)); L.cove?.color(tmp); L.key?.set(1 + mood * 1.0); L.key?.color(tmp.clone().lerp(new THREE.Color(0xffffff), 0.4));
+    L.top?.set((1 + mood * 0.6) * (1 + wet * 0.8)); L.top?.color(tmp);
+    L.win?.color(new THREE.Color(0xd8ecf0).lerp(teal, wet * 0.6)); L.win2?.color(new THREE.Color(0xd8ecf0).lerp(teal, wet * 0.6));
     for (const k of ['bar', 'l1', 'l2']) L[k]?.set(1 - mood * 0.6);
-    if (cv) cv.color.setScalar(2.2 * (1 - mood * 0.7)).lerp(new THREE.Color(0.6, 2.2, 2.2), wet);
-    coveGlow.material.color.setRGB(0.35, 0.45, 0.4).multiplyScalar(1 - mood * 0.7).lerp(new THREE.Color(0.15, 0.6, 0.6), wet);
+    for (const l of pools) { l.set(1 - mood * 0.65); if (wet > 0 || l.wet) { l.color(tmp); l.wet = wet > 0; } }
+    for (const l of corr) l.color(tmp);
+    const ck = full ? (o.outside ? 2.2 : 2.2) : 2.2;
+    if (cv) cv.color.setScalar(ck * (1 - mood * 0.7)).lerp(new THREE.Color(0.3, 1, 1).multiplyScalar(ck), wet);
+    coveGlow.material.color.setRGB(0.35, 0.45, 0.4).multiplyScalar((1 - mood * 0.7) * (full ? 0.6 : 1)).lerp(new THREE.Color(0.15, 0.6, 0.6), wet);
     o.onMood?.(mood, wet);
   }
 
@@ -180,13 +234,14 @@ export async function buildOffice(ctx, o = {}) {
         for (let k = 0; k < n; k++) { const u = (r() - 0.5) * p.w; shards.add([p.x + Math.cos(p.yaw) * u, B.sill + r() * ph, p.z - Math.sin(p.yaw) * u], [(r() - 0.5) * 3, r() * 2, 1 + r() * 6], 0.02 + r() * 0.07, { flat: true }); }
         dust.burst([p.x, 1.5, p.z + 0.5], 6, { dir: [0, 0, 1], speed: 2, size: 1, color: 0x9ab8b0, alpha: 0.25, life: 2 });
         sparks.burst([p.x, 1.5, p.z], 14, { dir: [0, 0.2, 1], speed: 5, size: 0.03, grow: 1, color: new THREE.Color(1.5, 2, 2), life: 0.8, radius: 1.5 });
-      } else for (let k = 0; k < n; k++) shards.add([p.x * 0.9 + (r() - 0.5) * 1.5, 0.02, p.z + 0.2 + r() * r() * 4], [0, 0, 0], 0.02 + r() * 0.06, { rest: true });
+      } else for (let k = 0; k < n * 0.6; k++) shards.add([p.x * 0.9 + (r() - 0.5) * 1.5, 0.02, p.z + 0.2 + r() * r() * 4], [0, 0, 0], 0.015 + r() * 0.04, { rest: true });
       return true;
     },
-    onRestore(pr, obj) { if (pr.kind === 'pane') { obj.userData.pane.visible = true; obj.userData.rem.visible = false; shards.clear(); } },
+    onRestore(pr, obj) { if (pr.kind === 'pane') {  obj.userData.pane.visible = true; obj.userData.rem.visible = false; shards.clear(); } },
     update(dt, rdt, g) {
       G = g;
       hinge.rotation.y = -st('door') * 1.6;
+      if (leads.visible) bind(g);
       apply(Math.round(st('wet') * 20) / 20, Math.round(st('mood') * 20) / 20);
       setDamage(st('damage')); setHoles(st('holes'));
       rain.material.uniforms.t.value += dt; wn.offset.x += dt * 0.05; wn.offset.y += dt * 0.08;
@@ -196,7 +251,7 @@ export async function buildOffice(ctx, o = {}) {
       if (!p.pos || Math.abs(p.pos[0]) > 5 || p.pos[2] < -8 || p.pos[2] > 4) return;
       const n = p.normal || [0, 0, -1];
       if (p.surface === 'metal') sparks.burst(p.pos, 6, { dir: n, speed: 4, size: 0.025, grow: 1, color: new THREE.Color(3, 2, 1), life: 0.5 });
-      else { dust.burst(p.pos, 1, { dir: n, speed: 1.2, size: 0.35, color: 0x8aa098, alpha: 0.35, life: 1.4 }); if (r() < 0.5) bits.burst(p.pos, 2, { dir: n, speed: 2.5, size: 0.03 }); }
+      else { if (r() < 0.5) dust.burst(p.pos, 1, { dir: n, speed: 1.2, size: 0.3, color: 0x8aa098, alpha: 0.25, life: 1.2 }); if (r() < 0.5) bits.burst(p.pos, 2, { dir: n, speed: 2.5, size: 0.03 }); }
     },
     dispose() { dust.dispose(); sparks.dispose(); for (const m of mats.values()) m.dispose(); },
   };

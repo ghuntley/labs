@@ -10,7 +10,7 @@ PX, PS = L['pillarX'], L['pillarS']
 
 GR = T('granite', 1.1); GRD = T('granite', 1.1, '#a0a6a2'); MB = T('marble', 3.2, '#ffffff'); MBD = T('marble', 3.2, '#5a625e'); MBW = T('marble', 4.0, '#d0d8d2')
 GAP = P('#15181a', 'matte'); CEIL = T('panel', 3, '#9aa49c'); STEEL = T('brushed', 1.2, '#8a908e'); DARK = P('#25292b', 'metal'); BLACK = P('#121414', 'satin')
-BRONZE = P('#2c2a24', 'metal'); GLOW = P('#cfe8dc', 'glow'); GLASS = P('#a8c0b8', 'glass'); GREY = P('#4e5452', 'satin'); LGREY = P('#737a76', 'satin')
+BRONZE = P('#2c2a24', 'metal'); GLOW = P('#cfe8dc', 'glow'); GLASS = P('#a8c0b8', 'glass'); GREY = P('#2e3232', 'satin'); LGREY = P('#454a48', 'satin')
 RUB = T('rubble', 1.0); CORE = T('concrete', 2, '#8a8c86'); SCREEN = T('screens', 1, ao=False); SIGN = T('signs', 1, ao=False)
 
 
@@ -283,11 +283,16 @@ for z in L['pillarZ']:
         x = s * PX
         b.blk(x, 0, z, PS - 0.36, H - 0.7, PS - 0.36, CORE, bev=0.03)
         # exposed rebar
+        b.part('rebar', detail=2, noshadow=1)
         for i in range(4):
             with b.at(x, 0, z, ry=i * PI / 2):
                 for k in (-0.3, 0, 0.3): b.rod((k, 0.3, PS / 2 - 0.16), (k, 3.2, PS / 2 - 0.16), 0.012, P('#4a3020', 'rough'), 5, False)
                 for y in (0.8, 1.4, 2.0, 2.6): b.rod((-0.45, y, PS / 2 - 0.15), (0.45, y, PS / 2 - 0.15), 0.01, P('#4a3020', 'rough'), 5, False)
+        b.part('static')
         b.blk(x, 3.3, z, PS, H - 0.7 - 3.3, PS, GR, bev=0.01, skip='Y')
+
+
+LOD = 1.0
 
 
 def chunk(u0, u1, v0, v1, bites, depth=0.16, seed=0):
@@ -303,12 +308,12 @@ def chunk(u0, u1, v0, v1, bites, depth=0.16, seed=0):
         return f
     pts = []
     def edge(ax, ay, bx, by):
-        n = max(2, int(math.hypot(bx - ax, by - ay) / 0.05))
+        n = max(1, int(math.hypot(bx - ax, by - ay) / (0.05 * LOD)))
         for i in range(n): pts.append(Vector((ax + (bx - ax) * i / n, ay + (by - ay) * i / n)))
     edge(u0, v0, u1, v0); edge(u1, v0, u1, v1); edge(u1, v1, u0, v1); edge(u0, v1, u0, v0)
     nb = len(pts)
     for (cx, cy, rad), (p1, p2, k) in zip(bites, ph):
-        n = int(10 + rad * 50)
+        n = max(6, int((10 + rad * 50) / LOD))
         for i in range(n):
             a = 2 * PI * i / n; q = rad * (1 + 0.22 * math.sin(a * k + p1) + 0.12 * math.sin(a * 11 + p2)) * rr.uniform(0.93, 1.07)
             x, y = cx + math.cos(a) * q, cy + math.sin(a) * q
@@ -352,31 +357,36 @@ def pillar_skin(stage, seed):
                         bites = [bt for bt in allb if u0 - bt[2] * 1.3 < bt[0] < u1 + bt[2] * 1.3 and v0 - bt[2] * 1.3 < bt[1] < v1 + bt[2] * 1.3]
                         b.jit()
                         if bites: chunk(u0 + 0.004, u1 - 0.004, v0 + 0.004, v1 - 0.004, bites, seed=rr.random())
-                        else: b.mm(u0 + 0.004, v0 + 0.004, -0.16, u1 - 0.004, v1 - 0.004, 0, GR.k(rr.uniform(0.92, 1.04)), bev=0.008, skip='z')
+                        else: b.mm(u0 + 0.004, v0 + 0.004, -0.16, u1 - 0.004, v1 - 0.004, 0, GR.k(rr.uniform(0.92, 1.04)), bev=0.008 if LOD == 1 else 0, skip='z')
     b.uvoff = (0, 0)
 
 for k in range(3):
     b.part(f'skin{k}', solo=1, noao=1); pillar_skin(k, 5)
+LOD = 2.6
+for k in range(3):
+    b.part(f'skin{k}lo', solo=1, noao=1); pillar_skin(k, 5)
+LOD = 1.0
 
 # rubble skirts
-for k in range(2):
-    b.part(f'rubble{k}', solo=1, noao=1)
-    for i in range(70 if k else 30):
+for k, lo in ((0, 0), (1, 0), (0, 1), (1, 1)):
+    b.part(f'rubble{k}' + ('lo' if lo else ''), solo=1, noao=1, noshadow=1)
+    for i in range((70 if k else 30) // (3 if lo else 1)):
         a = R.uniform(0, 2 * PI); d = PS / 2 + 0.05 + abs(R.gauss(0, 0.5 if k else 0.3))
         ca, sa = math.cos(a), math.sin(a); m = max(abs(ca), abs(sa))
         s = R.uniform(0.02, 0.09) * (1.3 if d < 1 else 0.8)
-        b.rock(ca / m * d * 0.95 + ca * 0.1, s * 0.3, sa / m * d * 0.95 + sa * 0.1, s, RUB if R.random() < 0.6 else GR)
+        b.rock(ca / m * d * 0.95 + ca * 0.1, s * 0.3, sa / m * d * 0.95 + sa * 0.1, s * (1.3 if lo else 1), RUB if lo or R.random() < 0.6 else GR)
 
 # wall panel skins (3 x 2.4, facing +Z)
-for k in range(3):
-    b.part(f'panel{k}', solo=1, noao=1); rr = random.Random(9)
+for k, lo in ((0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (2, 1)):
+    LOD = 2.6 if lo else 1.0
+    b.part(f'panel{k}' + ('lo' if lo else ''), solo=1, noao=1, noshadow=1); rr = random.Random(9)
     for i in range(3):
         for j in range(2):
             u0, v0 = -1.5 + i, j * 1.2
             bites = [(rr.uniform(u0, u0 + 1), rr.uniform(v0, v0 + 1.2), rr.uniform(0.12, 0.25) * k) for _ in range(k * 2)] if k else []
             b.jit()
             if bites: chunk(u0 + 0.005, u0 + 0.995, v0 + 0.005, v0 + 1.195, bites, 0.06, rr.random())
-            else: b.mm(u0 + 0.005, v0 + 0.005, -0.06, u0 + 0.995, v0 + 1.195, 0, GR, bev=0.008, skip='z')
+            else: b.mm(u0 + 0.005, v0 + 0.005, -0.06, u0 + 0.995, v0 + 1.195, 0, GR, bev=0 if lo else 0.008, skip='z')
     b.uvoff = (0, 0)
     if k: b.quad((-1.5, 0, -0.055), (1.5, 0, -0.055), (1.5, 2.4, -0.055), (-1.5, 2.4, -0.055), RUB.k(0.7))
 

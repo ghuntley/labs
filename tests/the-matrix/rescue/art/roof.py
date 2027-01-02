@@ -17,7 +17,17 @@ b.part('static')
 # expansion strips and drains
 for x in (-8, 8): b.box(x, 0.004, (Z0 + Z1) / 2, 0.12, 0.008, Z1 - Z0, COND.k(0.7), skip='y')
 for (x, z) in ((-10, 0), (10, -4), (4, 12), (-3, -6)): drain(b, x, z)
-weather(b, -14, -10, 14, 14, 0, 26, 3)
+weather(b, -14, -10, 14, 14, 0, 40, 3)
+patches(b, -15, -9, 15, 15, 0, 26, 3.6, 4)
+b.shade('floor', mottle(3, 0.25, 0.3))
+# border course and a painted walkway from the hut to the stairs
+BRD = T('concrete', 2, '#9a9e96')
+b.floor(-X, Z0, -X + 0.5, Z1, 0.004, BRD); b.floor(X - 0.5, Z0, X, Z1, 0.004, BRD); b.floor(-X + 0.5, Z1 - 0.5, X - 0.5, Z1, 0.004, BRD); b.floor(-X + 0.5, Z0, X - 0.5, Z0 + 0.4, 0.004, BRD)
+LINE = T('grime', 2, '#a89048')
+for s in (-1, 1):
+    b.floor(-7 + s * 1.2 - 0.05, Z0 + 2.6, -7 + s * 1.2 + 0.05, 9.5, 0.006, LINE)
+    b.floor(5 + s * 1.7 - 0.05, Z0 + 2.6, 5 + s * 1.7 + 0.05, Z0 + 6, 0.006, LINE)
+with b.at(-7, 0.006, 0, rx=-PI / 2): b.text('HELIPAD', 0, 0, 0, 0.5, LINE, 0.004)
 
 # parapets: west, south and the short north returns; railing on the east
 parapet(b, (-X, Z1), (-X, Z0)); parapet(b, (X, Z1), (-X, Z1)); parapet(b, (-X, Z0), (-PX, Z0)); parapet(b, (PX, Z0), (X, Z0))
@@ -125,8 +135,20 @@ duct(b, [(-13.9, 0.6, -3), (-15.2, 0.6, -3), (-15.2, 0.6, 3), (-15.2, -0.2, 3)],
 # concrete plinth with crates
 b.blk(-12.5, 0, 6, 2.4, 0.5, 1.4, COND, bev=0.03)
 crate(b, -13.05, 6, 0.5, 0.05); crate(b, -11.95, 6.05, 0.5, -0.08, (1.0, 0.45, 0.7))
+# more cover and clutter around the edges (colliders in sets/gov-roof.js)
+sandbags(b, -3.5, -7.5, 5, 4, 0.15); sandbags(b, 10.5, 1.5, 5, 4, PI / 2 + 0.2); sandbags(b, -10, -8, 4, 3, -0.5)
+skylight(b, -11.5, 10.5, 3.0, 2.0); skylight(b, 6.5, 11, 3.0, 2.0)
+cabinet(b, -3.2, 13.5, 0, PI / 2); cabinet(b, 14.8, -4, 0, -PI / 2, 1.4, 1.6)
+tray(b, [(-3.0, 14.2), (-3.0, 15.4), (0.6, 15.4)], 0.2); tray(b, [(14.8, -3), (14.8, 2.5)], 0.2)
+turbine(b, 14.8, -6.5); turbine(b, -14.8, -6.5); turbine(b, 4, 13.6)
+floodlight(b, -15.5, 15.5, 0, 2.4); floodlight(b, 15.5, 15.5, 0, -2.4); floodlight(b, -15.5, -11.5, 0, 0.8); floodlight(b, 15.5, -11.5, 0, -0.8)
+hatch(b, 10.5, 6.5)
+crate(b, -14.3, 13.6, 0, 0.3); crate(b, -13.2, 14.3, 0, -0.2, (0.8, 0.5, 0.5)); crate(b, -14.3, 13.6, 0.5, 0.5, (0.8, 0.4, 0.5))
+for i, (x, z) in enumerate(((14.8, 13.8), (15.3, 13.0), (-1.5, 14.3))):
+    b.cyl(x, 0, z, 0.29, 0.88, P('#3c4a50' if i % 2 else '#5a3a2c', 'satin'), 14, bev=0.02)
+    for k in (0.3, 0.6): b.cyl(x, k, z, 0.3, 0.03, DARK, 14, caps=False)
 # dressing outside the play area
-vent(b, 15.2, -9, 0, 0.3, 1.2); gooseneck(b, -15.2, -9.5, 0, PI / 2); gooseneck(b, 1.5, 15.3, 0, PI); vent(b, -11, 15.2, 0, 0.35, 1.0)
+vent(b, 15.2, -9, 0, 0.3, 1.2); gooseneck(b, -15.2, -9.5, 0, PI / 2); gooseneck(b, 2.2, 15.3, 0, PI); vent(b, -11, 15.2, 0, 0.35, 1.0)
 crate(b, 9.5, 15.3, 0, 0.1); crate(b, 9.6, 15.3, 0.5, -0.1, (0.9, 0.4, 0.5))
 pipes(b, [(-15.6, 0.3, 8), (-15.6, 0.3, 15.6), (-9, 0.3, 15.6)], 2, 0.06, 0.18, axis=(0, 1, 0))
 
@@ -148,10 +170,18 @@ hvac(b, 19, -20, 3, 2.2, 6, LOW, fans=1); hvac(b, -19, -18, 3, 2.2, 5, LOW, fans
 b.blk(-10, LOW, 19, 8, 5, 4, PAINTG); b.box(-10, LOW + 2.5, 16.98, 7, 3.5, 0.05, LOUV)
 mast(b, 19, 19, 16, LOW); dish(b, -19, 4, LOW, 2.5, 1.4); dish(b, 19, -6, LOW, -2.2, 1.2)
 duct(b, [(19, LOW + 0.8, -17), (19, LOW + 0.8, -10), (16.5, LOW + 0.8, -10)], 1, 0.8, y=LOW)
+# taller plant on the lower roof breaks the skyline
+cooler(b, -18.5, -28, LOW, 4.5); cooler(b, 18, -30, LOW, 4.5); tank(b, -19, 12, LOW, 1.8, 4)
+mast(b, -19.5, -6, 12, LOW); gantry(b, 18.5, 6, LOW, -PI / 2)
+b.blk(11, LOW, 19, 5, 6.5, 4, PAINTG); b.box(11, LOW + 4.5, 16.98, 4, 2.5, 0.05, LOUV); b.blk(11, LOW + 6.5, 19, 5.3, 0.3, 4.3, COND)
+for i in range(3): vent(b, -19 + (i % 2), -1 + i * 1.5 - 14, LOW, 0.4, 3 + i)
+hvac(b, 18.5, -1, 3, 2.5, 4, LOW, fans=1)
+pipes(b, [(-21, LOW + 0.5, -24), (-21, LOW + 0.5, 8)], 3, 0.12, 0.35, GALV, axis=(0, 1, 0))
 
 # fallen rifles and brass for later beats
 b.part('litter', solo=1, noao=1)
-for i, (x, z) in enumerate(((-2.2, 6.6), (-7.3, 3.2), (5.2, 7.2), (-0.2, 9.6), (6.8, -0.4))):
+for i, (x, _, z, _) in enumerate(F['bodies']):
+    x += 0.8; z += 0.6
     with b.at(x, 0.03, z, ry=i * 1.7, rz=PI / 2):
         b.box(0, 0, 0, 0.05, 0.08, 0.45, BLACK); b.box(0, 0.01, 0.4, 0.025, 0.025, 0.4, DARK); b.box(0, -0.02, -0.35, 0.04, 0.1, 0.28, BLACK)
         with b.at(0, -0.12, 0.08, rx=0.25): b.box(0, 0, 0, 0.03, 0.18, 0.06, DARK)
@@ -159,6 +189,6 @@ for i, (x, z) in enumerate(((-2.2, 6.6), (-7.3, 3.2), (5.2, 7.2), (-0.2, 9.6), (
     for k in range(14):
         with b.at(x + R.gauss(0, 0.8), 0.008, z + R.gauss(0, 0.8), ry=R.random() * 6, rz=PI / 2): b.cyl(0, 0, 0, 0.007, 0.04, P('#c09a40', 'metal'), 5)
 for k in range(40):
-    with b.at(F['duel'][0] + 0.8 + R.gauss(0, 0.5), 0.008, F['duel'][2] + R.gauss(0, 0.5), ry=R.random() * 6, rz=PI / 2): b.cyl(0, 0, 0, 0.007, 0.03, P('#c09a40', 'metal'), 5)
+    with b.at(F['duel'][0] + 0.2 + R.gauss(0, 0.5), 0.008, F['duel'][2] + 0.8 + R.gauss(0, 0.5), ry=R.random() * 6, rz=PI / 2): b.cyl(0, 0, 0, 0.007, 0.03, P('#c09a40', 'metal'), 5)
 
 b.finish(ao=dict(dist=2.5, rays=14, k=0.6))

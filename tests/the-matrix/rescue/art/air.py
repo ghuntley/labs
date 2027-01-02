@@ -12,14 +12,27 @@ x0, x1, z0, z1 = L['x0'] - CX, L['x1'] - CX, L['z0'] - CZ, L['z1'] - CZ
 px1, pz0, pz1, ph = PL['x1'] - CX, PL['z0'] - CZ, PL['z1'] - CZ, PL['h']
 DZ = (pz0 + pz1) / 2 - 4
 
-PAV = T('pavers', 3.2, '#f4f4ec'); WHITE = T('concrete', 3, '#ffffff'); ALU = T('grime', 2, '#a8b0ac', tag='galv', roughK=0.8)
+PAV = T('pavers', 3.2, '#e8e8e0'); WHITE = T('concrete', 3, '#f0f0e8'); ALU = T('grime', 2, '#a8b0ac', tag='galv', roughK=0.8)
 LV = T('louvre', 1.0, '#d0d6d2')
 
 b.part('floor', noshadow=1)
 b.floor(x0, z0, px1, z1, 0, PAV, cell=1.0)
 b.part('static')
-weather(b, x0 + 1, z0 + 1, x1 - 1, z1 - 1, 0, 18, 9)
-for z in (-8, 6): drain(b, x0 + 1.5, z)
+weather(b, x0 + 1, z0 + 1, x1 - 1, z1 - 1, 0, 34, 9)
+patches(b, x0 + 1.2, z0 + 1.2, x1 - 0.6, z1 - 1.2, 0, 18, 3.2, 6, T('pavers', 3.2, '#b4b6ae'))
+b.shade('floor', mottle(7, 0.22, 0.35))
+# clutter kept to the flanks so the drag lane down the middle stays open
+skylight(b, x0 + 2.6, 3.5, 2.2, 3.2); skylight(b, x0 + 2.6, 10.5, 2.2, 3.2)
+turbine(b, x0 + 1.8, -3.5); turbine(b, x0 + 1.8, -1.8)
+hvac(b, x1 - 2.2, 12.5, 2.6, 1.3, 1.8)
+duct(b, [(x1 - 0.9, 0.7, 12.5), (x1 + 2, 0.7, 12.5)], 0.7, 0.6)
+cabinet(b, x1 - 0.45, 6.5, 0, -PI / 2, 1.4, 1.6); cabinet(b, x1 - 0.45, 1.5, 0, -PI / 2)
+tray(b, [(x1 - 0.5, 7.6), (x1 - 0.5, 11.4)], 0.2)
+vent(b, x1 - 1.5, -12.5, 0, 0.35, 1.3); gooseneck(b, x1 - 1.6, -15, 0, -PI / 2)
+hatch(b, x0 + 2.2, 14.6)
+pipes(b, [(x1 - 0.25, 0.35, -8.5), (x1 - 0.25, 0.35, -11.5), (x1 - 1.2, 0.35, -11.5), (x1 - 1.2, 0, -11.5)], 2, 0.06, 0.18, axis=(0, 1, 0))
+floodlight(b, x0 + 1.0, z1 - 1.0, 0, 2.4, 3.0)
+for z in (-8, 7): drain(b, x0 + 1.5, z)
 # low kerbs
 def kerb(a, c):
     b.sweep([(0, -0.5), (0, 0.33), (0.04, 0.37), (0.56, 0.37), (0.6, 0.33), (0.6, 0)], [(a[0], 0, a[1]), (c[0], 0, c[1])], WHITE)
@@ -87,6 +100,10 @@ duct(b, [(x1 + 6, 1.2, pz0), (x1 + 6, 1.2, -13), (x1 + 2, 1.2, -13), (x1 + 2, -0
 pipes(b, [(x1 + 8, 0.6, pz0), (x1 + 8, 0.6, -15), (x1 + 8, -0.2, -15)], 3, 0.08, 0.22)
 hvac(b, x1 + 2.5, -11, 2.5, 1.4, 1.6, 0, fans=1)
 gooseneck(b, x1 + 8.5, 15.5, 0, PI)
+cooler(b, x1 + 6.5, -1.5, ph + 0.25, 3.2); dish(b, x1 + 2, 7, ph + 0.25, -1.2, 1.0)
+for i in range(3): turbine(b, x1 + 8.5, -15 + i * 1.6)
+# warning plate on the door
+b.box(x1 - 0.12, 1.6, DZ + 2.6, 0.02, 0.4, 0.6, P('#20262a', 'satin'))
 
 b.part('plantleaf', solo=1); steeldoor(b, dw - 0.02, dh - 0.02, ALU.k(0.8), mesh=True)
 

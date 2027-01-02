@@ -323,10 +323,5 @@ with b.at(ry=PI / 2):
     b.tube(spline([(0.18, 0.015, 0.16), (0.3, 0.015, 0.18), (0.42, 0.015, 0.15)], 6), 0.006, STEEL, 8, True, 0.002)
     for k in range(8): b.ball(0.24 + k * 0.02, 0.022, 0.172 - abs(k - 3) * 0.002, 0.006, STEEL, 6)
 
-b.part('cuffs', solo=1)
-for s in (-1, 1):
-    b.tube(arc((s * 0.09, 0, 0), 0.035, 0, 2 * PI, 16, 'xz')[:-1], 0.006, CHROME, 6, closed=True)
-    b.box(s * 0.055, 0, 0, 0.02, 0.02, 0.025, CHROME)
-b.rod((-0.05, 0, 0), (0.05, 0, 0), 0.004, CHROME, 6)
 
 b.finish(ao=dict(dist=1.2, rays=20, k=0.7))

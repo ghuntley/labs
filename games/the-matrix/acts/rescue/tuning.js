@@ -16,15 +16,21 @@ export const TUNE = {
   resistSurgeEverySec: 4.5, resistSurgeWarnSec: 0.8, resistSurgeKick: 0.9,
 
   // Construct racks
-  rackRushSec: 2.6, rackRushM: 160,
+  rackRushSec: 2.6, rackRushM: 90,
 
   // lobby
-  stuntCooldownSec: 7, stuntRangeM: 16, stuntSlow: 0.3, stuntSlowSec: 1.1,
-  stuntDamage: 90, stuntKills: 2,
+  stuntCooldownSec: 10, stuntKillRefundSec: 0.4, stuntRangeM: 16, stuntSlow: 0.3, stuntSlowSec: 1.1,
+  stuntDamage: 120, stuntKills: 2,
+  // lobby opposition: per difficulty [story, normal, hard]
+  foeHpMul: 1.8, foeDamageMul: [2.6, 1.6, 0.85], foeAccuracy: { soldier: 0.46, swat: 0.44, heavy: 0.4 }, heavyDamageMul: 0.6, foeBurstGapSec: 1.2, foeCover: 0.6,
+  foeShooters: [2, 3, 3], foeFirstShotSec: 0.4, healPerWave: 0.3, maxDrops: 5,
   chipEverySec: 0.35, chipDamage: 14, brassPerKill: 0.03,
 
   // cable ride
   rideSec: 9, rideTopSpeed: 26, rideSteerPerSec: 2.6, rideHitPenalty: 0.25, rideObstacleGapM: 26, rideDodgeRadiusM: 0.55,
+
+  // blast
+  blastHoldSec: 3.5, pryPresses: 10, pryLimitSec: 12,
 
   // rooftop
   volleySec: 3.2, dodgeLeanPerSec: 3.2, dodgeTelegraphSec: 0.9, dodgeWindowSec: 1.1, dodgeRounds: 4,
@@ -39,7 +45,7 @@ export const TUNE = {
 
   // minigun
   gunSpinUpSec: 0.35, gunSpinDownSec: 1.2, gunRoundsPerSec: 30, gunDamage: 9,
-  gunAimPerSec: 1.5, gunYawRad: 0.5, gunPitchRad: 0.2, gunAssistRad: 0.07, gunAssistK: 3.5, gunHitRadiusM: 0.75,
+  gunFov: 27, gunAimPerSec: 1.5, gunYawRad: 0.36, gunPitchRad: 0.16, gunAssistRad: 0.07, gunAssistK: 3.5, gunHitRadiusM: 0.75,
   gunHeatPerSec: 0.16, gunCoolPerSec: 0.3, gunOverheatSec: 1.6,
   agentHp: 520, soldierHp: 160, agentDodgeEverySec: 2.6, agentDodgeSec: 0.7, agentFireEverySec: 2.4, agentTelegraphSec: 0.7, agentDamage: 0.05,
   hullRegenPerSec: 0.02,

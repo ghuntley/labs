@@ -146,6 +146,21 @@ export async function build({ R, root, q, g, V }) {
   const col = fireColumn(); col.visible = false; root.add(col);
   const core = glow(0xff6020, 6, 0.5); core.visible = false; root.add(core);
 
+  // The one landing that opens, laid over the module's fixed doors.
+  const landing = new THREE.Group(); landing.position.set(0, H.landingY, H.z1); landing.visible = false; root.add(landing);
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x5c6466, roughness: 0.5, metalness: 0.6 }), ribMat = new THREE.MeshStandardMaterial({ color: 0x2c3033, roughness: 0.6, metalness: 0.6 });
+  const DW = H.door, leafGeo = new THREE.BoxGeometry(DW, 2.3, 0.04);
+  const ribGeo = mergeGeometries([...[0.5, 1.2, 1.9].map(y => new THREE.BoxGeometry(DW - 0.08, 0.05, 0.02).translate(0, y, -0.03)), new THREE.BoxGeometry(0.04, 2.3, 0.03).translate(0, 1.15, -0.03)]);
+  const leaves = [-1, 1].map(s => { const l = group(new THREE.Mesh(leafGeo, leafMat), new THREE.Mesh(ribGeo, ribMat)); l.children[0].position.y = 1.15; l.position.set(s * DW / 2, 0, -0.13); landing.add(l); return l; });
+  const beyond = canvasTex(128, 256, (x, w, h) => {
+    const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f4fff8'); gr.addColorStop(0.55, '#b8d0c4'); gr.addColorStop(0.72, '#6c8478'); gr.addColorStop(1, '#3a4a44'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+    x.fillStyle = 'rgba(40,60,50,0.35)'; x.fillRect(18, 70, 10, 120); x.fillRect(w - 28, 70, 10, 120); x.fillStyle = '#fff'; x.fillRect(44, 20, 40, 10); x.fillRect(52, 60, 24, 5);
+  });
+  const gap = new THREE.Mesh(new THREE.PlaneGeometry(DW * 2, 2.3), new THREE.MeshBasicMaterial({ map: beyond, color: new THREE.Color(2.2, 2.2, 2.2) }));
+  gap.position.set(0, 1.15, -0.105); gap.rotation.y = Math.PI; landing.add(gap);
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 0.4), ribMat); sill.position.set(0, -0.1, -0.2); landing.add(sill);
+  const spill = light(R, landing, { pos: [0, 1.6, -0.7], color: 0xe0f4ec, intensity: 8, range: 6 }); spill.set(0);
+
   let G = g, t = 0, lastY = 0, spT = 0;
   const P = id => G.props.get(id);
   return {
@@ -215,12 +230,15 @@ export async function build({ R, root, q, g, V }) {
       });
 
       // fire climbing from the pit
-      const f = P('fire')?.state || 0;
-      col.visible = core.visible = f > 0; halos.visible = f <= 0;
+      const lp = P('landing'); landing.visible = !!lp?.visible;
+      if (landing.visible) { const o = lp.state || 0; leaves.forEach((l, i) => { l.position.x = (i ? 1 : -1) * (DW / 2 + o * DW * 0.95); }); spill.set(o); } else spill.set(0);
+
+      const fp = P('fire'), f = fp?.state || 0, fk = fp?.data.k ?? 1, fixed = fp?.data.y;
+      col.visible = core.visible = f > 0; halos.visible = f <= 0 || fixed !== undefined;
       if (f > 0) {
-        const top = camY - 45 + f * 50;
-        col.position.set(0, top, -0.3); col.material.uniforms.t.value = t; core.position.set(0, top + 2.5, -0.3);
-        fireLight.obj?.position?.set(0, top + 3, -0.3); fireLight.set(1);
+        const top = fixed ?? camY - 45 + f * 50;
+        col.position.set(0, top, -0.3); col.material.uniforms.t.value = t; col.material.uniforms.k.value = fk; core.position.set(0, top + 2.5, -0.3); core.material.opacity = fk;
+        fireLight.obj?.position?.set(0, top + 3, -0.3); fireLight.set(fk);
         if (dt > 0) for (let i = 0; i < 4; i++) fire.add([(r() - 0.5) * 2.6, top + r() * 3, -0.3 + (r() - 0.5) * 2.6], [(r() - 0.5) * 2, 30 + r() * 20, (r() - 0.5) * 2], 0.5, 1.2, 3, flame, 0.5);
       } else fireLight.set(0);
       sparks.update(dt); fire.update(dt);

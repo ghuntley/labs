@@ -12,6 +12,8 @@ import * as M from '../../../games/the-matrix/acts/rescue/mech.js';
 import * as F from '../../../games/the-matrix/acts/rescue/flight.js';
 import { TUNE } from '../../../games/the-matrix/acts/rescue/tuning.js';
 import { city, path, ROUTE, APPROACH } from '../../../games/the-matrix/acts/rescue/city.js';
+import * as H from '../../../games/the-matrix/acts/rescue/hud.js';
+import { ACTIONS } from '../../../games/the-matrix/core/input.js';
 import { sets } from '../../../games/the-matrix/acts/rescue/index.js';
 
 const mine = CHAPTERS.filter(c => c.act === 'rescue');
@@ -46,7 +48,7 @@ test('every line is reachable and every id used is in the vocabulary', async () 
   check(/g\.music\('(\w+)'/g, V.MUSIC, 'music');
   check(/g\.ambience\('(\w+)'/g, V.AMBIENCE, 'ambience');
   check(/\.emote\('(\w+)'/g, V.FACES, 'face');
-  check(/\.effect\('(\w+)'/g, V.BODY_FX, 'body fx');
+  check(/\.effect\('(\w+)'/g, [...V.BODY_FX, 'coatOpen'], 'body fx');   // coatOpen is a cast extra
   check(/\.(?:anim|pose)\('(\w+)'/g, Object.keys(V.CLIPS), 'clip');
   for (const c of mine) { const ch = await loadChapter(c.id); for (const k of ch.clips || []) assert.ok(V.CLIPS[k], k); for (const k of ch.fx || []) assert.ok(V.FX.includes(k), k); }
 });
@@ -191,4 +193,69 @@ test('helicopter frame matches the view transform', () => {
   const h = { pos: [10, 0, 0], rot: [0, Math.PI / 2, 0] };
   const p = C.heliPoint(h, [0, 0, 1]); assert.ok(Math.abs(p[0] - 11) < 1e-9 && Math.abs(p[2]) < 1e-9);
   const q = C.heliPoint(h, [-1, 0, 0]); assert.ok(Math.abs(q[2] - 1) < 1e-9, 'starboard faces +Z when heading east');
+});
+
+test('every beat asks something of the player', async () => {
+  for (const c of mine) {
+    const ch = await loadChapter(c.id), seen = new Set();
+    await autoplay(c.id, { quick: true, each(g) { if (!g.cine && g.tasks.some(t => /activity|qte|choose|reach|interact|fight/.test(t.kind || '') || g.combat?.enc)) seen.add(g.beat); } });
+    assert.deepEqual(ch.beats.filter((b, i) => !seen.has(i)).map(b => b.id), [], c.id);
+  }
+});
+
+test('lobby openings keep the camera clear of heads', async () => {
+  for (const beat of [1, 2]) {
+    let worst = 9;
+    await autoplay('lobby', { beat, single: true, limit: 8, each(g) {
+      if (g.realTime < 0.2 || g.cam.mode === 'custom') return;
+      for (const a of g.actors.values()) if (a.visible && a.alive && (g.cine || a === g.player)) worst = Math.min(worst, C.dist(g.cam.pos, C.headOf(a)));
+    } });
+    assert.ok(worst > 1.2, `beat ${beat}: camera came within ${worst.toFixed(2)} m of a head`);
+  }
+});
+
+// A canvas stand-in that records the text drawn.
+function fakeCanvas() {
+  const text = [], grad = { addColorStop() {} };
+  const c = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? s => text.push(String(s)) : k === 'measureText' ? s => ({ width: String(s).length * 7 }) : /Gradient/.test(k) ? () => grad : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+  return { c, text };
+}
+
+test('HUD hints name the control bound on the current device', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const f of ['flight.js', 'mech.js', 'hud.js', 'plan.js', 'lobby.js', 'helicopter.js', 'bullet-time.js']) {
+    const src = readFileSync(new URL(`../../../games/the-matrix/acts/rescue/${f}`, import.meta.url), 'utf8');
+    for (const m of src.matchAll(/(?:sub|title)\b[^\n]*/g)) for (const t of m[0].matchAll(/['`][^'`]*\{(\w+)\}[^'`]*['`]/g)) for (const k of t[0].matchAll(/(?<!\$)\{(\w+)\}/g)) assert.ok(k[1] === 'move' || ACTIONS.includes(k[1]), `${f}: {${k[1]}}`);
+  }
+  const r = await rig(g => M.volley(g, {}));
+  r.g.input.device = 'touch'; r.g.input.namer = a => ({ attack: 'Act', special: 'Power', move: 'left stick' })[a];
+  assert.equal(H.key(r.g, 'special'), 'Power'); assert.equal(H.key(r.g, 'move'), 'Stick');
+  const { c, text } = fakeCanvas(); r.g.ui.activity.draw(c, 1280, 720, r.g.ui.activity, r.g);
+  assert.ok(text.includes('Act')); assert.ok(!text.some(t => /\{|Fire\b/.test(t)), text.join('|'));
+});
+
+test('every HUD painter runs through a playthrough', async () => {
+  const kinds = new Set(); let n = 0;
+  for (const c of mine) await autoplay(c.id, { quick: true, each(g) {
+    if (n++ % 4) return;
+    const s = g.ui.activity, sc = g.ui.screen;
+    for (const [w, h] of [[1280, 720], [390, 780]]) {
+      if (s?.draw) { kinds.add(s.kind); s.draw(fakeCanvas().c, w, h, s, g); }
+      if (sc?.paint) { kinds.add(sc.kind); sc.paint(fakeCanvas().c, w, h, sc, g); }
+    }
+  } });
+  for (const k of ['resist', 'timing', 'dodge', 'volley', 'search', 'track', 'strain', 'ride', 'flight', 'hover', 'minigun', 'sprint', 'drag']) assert.ok(kinds.has(k), k);
+});
+
+test('a free mouse aims the door gun under the pointer', async () => {
+  const r = await rig(g => {
+    const h = C.fresh(g, 'heli', { rotor: 1 }); const { neo } = C.crew(g, h);
+    const a = g.spawn('x', 'soldier', [3, 0, 2]);
+    return F.minigun(g, h, neo, { waves: [() => [{ a, hp: 1e9, spots: [[3, 0, 2]] }]] });
+  }, { set: 'gov-air' });
+  const s = r.g.ui.activity; s.view = { w: 1280, h: 720, free: true };
+  r.g.input.ax = 0.3; r.g.input.ay = 0.1; r.g.input.lookX = 0.01;
+  await r.run(1.5);
+  const p = H.project(r.g, s.aim, 1280, 720);
+  assert.ok(Math.abs(p[0] - 640 * 1.3) < 20 && Math.abs(p[1] - 360 * 0.9) < 20, `reticle at ${p}`);
 });
