@@ -53,7 +53,7 @@ for (const c of CHAPTERS.filter(c => sel === 'all' || c.realm === sel || sel.spl
       g.post.fade = 0; g.post.flash = 0;
       if (S.cam) T.camera(S.cam.slice(0, 3), S.cam.slice(3, 6), S.cam[6] || 45, { blur: 0.2 });
       if (S.frame) { g.cam.frame(S.frame[0], S.frame[1], S.frame[2] || {}); g.cam.cuts++; }
-      await T.settle(); T.V.cuts = -1; await T.step(1 / 60, 3);
+      await T.settle(); T.V.cuts = -1; await T.step(1 / 60, 3); await T.converge();
       const cv = document.createElement('canvas'); cv.width = w; cv.height = w * 9 / 16; const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high';
       x.drawImage(T.V.R.renderer.domElement, 0, 0, cv.width, cv.height);
       return cv.toDataURL(w > 400 ? 'image/webp' : 'image/jpeg', 0.8);
@@ -67,7 +67,7 @@ if ((sel === 'all' || sel === 'menu') && !A.try && backdropChapter()) for (const
   const data = await page.evaluate(async () => {
     const T = window.__TRAILER__, { backdropChapter } = await import('/games/shrek/app/backdrop.js');
     await T.load(backdropChapter(), 0, { auto: false, bars: false }); await T.skip(2, 1.5);
-    await T.settle(); T.V.cuts = -1; await T.step(1 / 60, 6);
+    await T.settle(); T.V.cuts = -1; await T.step(1 / 60, 6); await T.converge();
     return T.V.R.renderer.domElement.toDataURL('image/webp', 0.82);
   });
   writeFileSync(`${out}/${name}.webp`, Buffer.from(data.split(',')[1], 'base64')); console.log(name);

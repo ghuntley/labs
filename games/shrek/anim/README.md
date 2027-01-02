@@ -25,5 +25,6 @@ Every clip in `CLIPS` (`engine/vocab.js`) has a definition in `clips.js`: motion
 
 - `fig.bones` follows `PARENT` in `engine/rig.js` with identity bind rotations. Nodes above `hips` must be unrotated. `fig.rest[name]` is each bone's bind position. Bones may arrive after `create`.
 - Optional: `fig.girth` 0..1; `fig.body = { belly: [halfWidth, halfDepth], head: radius, mouth: [x, y, z] }` in metres, `mouth` relative to the head bone; `fig.style` = `'m' | 'f' | 'ogre' | 'short' | 'stiff'`.
-- The animator writes bone rotations and `hips.position`, then calls `setFace({ [face]: w, blink })`, `setMouth(open, viseme)` and `setGaze(point | null)`. It leaves `jaw` and the eyes to the figure. `fig.motion = { speed, phase, air, clip, talk, lean, bank }` is there for secondary motion.
+- The animator writes bone rotations and `hips.position`, then calls `setFace({ [face]: w, blink })`, `setMouth(open, viseme, lips)` and `setGaze(point | null)`. `lips` is `actor.line.lips` from `engine/speech.js`, or null. It leaves `jaw` and the eyes to the figure. `fig.motion = { speed, phase, air, clip, talk, lean, bank }` is there for secondary motion.
+- `fig.spots = { cheekL: { bone: 'head', at: [x, y, z], n: [x, y, z] }, back: {...} }` optionally marks where hands land for `actor.touch`, in that bone's space with an outward normal. Sided parts end in `L` or `R`.
 - Hand props may set `userData.grip`: `upright weapon pole bow gun hang two shield read small`.

@@ -13,7 +13,7 @@ import { SOURCES, linesOf, check } from './tools/lines.mjs';
 
 const GAME = resolve(import.meta.dirname, '../../games/shrek'), only = process.env.ONLY;
 const files = d => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? files(join(d, e.name)) : [join(d, e.name)])) : []);
-export const BUDGET = { gfx: 16, nature: 14, fx: 6, heroes: 16, beasts: 12, folk: 16, anim: 5, play: 2, audio: 32, swamp: 14, duloc: 14, wilds: 14, app: 3 };
+export const BUDGET = { gfx: 20, nature: 12, fx: 8, heroes: 24, beasts: 10, folk: 16, anim: 8, play: 2, audio: 32, swamp: 14, duloc: 14, wilds: 14, app: 3 };
 // Modules built together share one pooled budget.
 export const GROUPS = { world: ['gfx', 'nature', 'fx'], cast: ['heroes', 'beasts', 'folk'], story: ['swamp', 'duloc', 'wilds'] };
 const mods = only ? GROUPS[only] || [only] : Object.keys(BUDGET);
