@@ -59,3 +59,9 @@ test('the foot of a tall wall sees less sky than open ground', async () => {
   assert.ok(S.at(-20, 0) < S.at(-20, 18));
   assert.ok(S.lo.every(Number.isFinite) && S.usual > 0.3);
 });
+
+test('scenes can still ask how much light falls on a point', async () => {
+  const { FX } = await import('../../games/trainspotting/js/gfx/fx.js');
+  const L = FX.prototype.lightAt.call({ v: { indoor: false, look: { env: 1, sunI: 2, sunCol: [1, 1, 1] }, pool: [] } }, 0, 1, 0);
+  assert.ok(L.length === 3 && L.every(c => c > 0));
+});
