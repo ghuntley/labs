@@ -1,6 +1,7 @@
 // Staging helpers shared by the quest chapters. Pure simulation code.
 import { clamp, lerp, mix3, dist, dist2, local, yawTo, damp, damp3, spline, linear } from '../../../core/math.js';
 import { TUNE } from './tune.js';
+import { KNOWN } from '../../../core/known.js';
 export * from '../../../core/math.js';
 export const N = Math.PI, S = 0, E = Math.PI / 2, W = -Math.PI / 2;
 
@@ -301,3 +302,8 @@ export const moveAll = (g, map, o = {}) => g.all(Object.entries(map).map(([id, t
 // Run fn once when the player comes near.
 export function when(g, at, r, fn) { const stop = g.every(() => { if (g.near(at, r)) { stop(); g.bg(fn); } }); return stop; }
 export const burst = (g, fx, at, sfx, o = {}) => { g.fx(fx, { pos: Array.isArray(at) && at.length === 3 ? at : pos(g, at), ...o }); if (sfx) g.sfx(sfx, { at, vol: o.vol }); };
+// Richer effects where the effects library has them, a plain stand-in otherwise.
+const SPARE = { high_note: 'music_notes', teleport: 'magic_burst', fizzle: 'smoke_puff', spell_cast: 'magic_bolt', alert: 'idea' };
+export const flourish = (g, name, o = {}) => g.fx(KNOWN.FX.has(name) ? name : SPARE[name] || 'sparkle', o);
+// Fireworks that keep going until the beat ends.
+export function display(g, c = [0, 18, 0], every = 1.1) { if (KNOWN.EMITTERS.has('fireworks')) return g.emit('fireworks', { pos: [c[0], 0, c[2]] }).stop; let t = 0; return g.every(dt => { if ((t -= dt) <= 0) { t = every; g.fx('fireworks', { pos: [c[0] + g.rand.range(-14, 14), c[1] + g.rand.range(-3, 4), c[2]] }); } }); }

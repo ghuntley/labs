@@ -1,6 +1,6 @@
 // Staging shared by the finale chapters: shackles, gates, the theatre's machinery and the two crowds on stage.
 import * as Q from './lib.js';
-import { TRAP, TOWER, HOUSE, BIG } from '../sets/theatre.js';
+import { TRAP, TOWER, HOUSE, BIG, TK, FALL, CLAM, GROUND, CATWALK } from '../sets/theatre.js';
 
 export const at = (x, z, yaw = 0, y = 0) => [x, y, z, yaw];
 
@@ -9,8 +9,14 @@ export function shackle(g, a, o = {}) {
   a.pose(o.base || 'idle'); a.effect('chained', 1); a.leader = null;
   const R = o.r || 1.5, links = [];
   for (const s of [-1, 1]) {
+    if (o.posts) {
+      const foot = a.at(s * R, 0, o.f ?? -0.3), yaw = Q.yawTo(foot, a.pos);
+      links.push(Q.thing(g, 'stake', [...foot, yaw]));
+      links.push(Q.rope(g, Q.local(foot, yaw, 0, 2.3, 0.3), a.id, { chain: true, bs: s > 0 ? 'handR' : 'handL', bo: [s * 0.9, a.height * 0.8, 0], sag: 0.25, w: 0.06 }));
+      continue;
+    }
     const foot = a.at(s * R, 0, o.f ?? 0.2);
-    links.push(Q.rope(g, Q.up(foot, 0.1), a.id, { chain: true, bs: s > 0 ? 'handR' : 'handL', bo: [s * 0.5, a.height * 0.5, 0.3], sag: 0.5, w: 0.03 }));
+    links.push(Q.rope(g, Q.up(foot, 0.1), a.id, { chain: true, bs: s > 0 ? 'handR' : 'handL', bo: [s * 0.5, a.height * 0.5, 0.3], sag: 0.5, w: o.w || 0.045 }));
     links.push(Q.thing(g, 'anchor', foot));
   }
   return () => { for (const l of links) l.remove(); a.effect('chained', 0); a.pose('idle'); g.sfx('chain'); g.fx('sparks', { pos: a.chest, scale: 1.5 }); g.fx('clang', { pos: a.chest }); };
@@ -26,7 +32,15 @@ export const crowd = (g, mood, sfx, vol = 0.6) => { Q.ctl(g, { crowd: mood }); i
 export const spot = (g, t, col) => Q.ctl(g, { spot: t?.id || t || null, spotCol: col });
 export const spot2 = (g, t, col) => Q.ctl(g, { spot2: t?.id || t || null, spot2Col: col });
 export const curtain = (g, v, dur = 2.5) => { g.sfx('curtain'); return g.prop('curtain').to({ state: v }, dur); };
-export const flat = (g, kind, x, z, yaw = 0, s = 1, o = {}) => g.addProp(o.id || `flat${kind}${++g.seq}`, { kind: 'flat', model: 'q', pos: [x, o.y || 0, z], yaw, size: [3 * s, 2.5 * s, 0.3], data: { make: 'flat_' + kind, s }, ...o });
+export const gallery = (g, t, col) => Q.ctl(g, { gallery: t?.id || t || null, galleryCol: col });
+export const FLATS = { waves: [9, 3], tree: [4, 6], dunes: [8, 4], deer: [2, 2], hills: [12, 4], rocks: [8, 8], griffin: [2.6, 2.6], cactus: [1.4, 1.75], sun: [5, 5], wave: [2.2, 1.75] };
+export const flat = (g, kind, x, z, yaw = 0, s = 1, o = {}) => { const { y = 0, flip, ...rest } = o, [w, h] = FLATS[kind]; return g.addProp(o.id || `flat${kind}${++g.seq}`, { kind: 'flat', model: 'q', pos: [x, y, z], yaw, size: [w * s, h * s, 0.3], data: { make: 'flat_' + kind, s, flip }, ...rest }); };
+// House lights down (0..1) for a darker stage.
+export function dim(g, v, dur = 1) { Q.ctl(g, { dim: v }); g.look('stage-night', v ? { sun: { intensity: Q.lerp(1.3, 0.2, v) }, ambient: Q.lerp(0.9, 0.35, v) } : {}, dur); g.grade({ exposure: -1.1 * v, vignette: 0.4 * v }, !dur); }
+export const arena = (g, on = true) => g.world.enable('arena', on);
+export const horde = (g, mood) => Q.ctl(g, { horde: mood || null });
+// Cheer, laugh or gasp from the house, settling back afterwards.
+export function house(g, mood, sfx, sec = 2.5, vol = 0.6) { crowd(g, mood, sfx, vol); const c = Q.ctl(g), n = c.moodN = (c.moodN || 0) + 1; g.after(sec, () => { if (c.moodN === n) c.crowd = 'sit'; }); }
 // Raise an actor through the trapdoor.
 export async function rise(g, a, o = {}) {
   const t = g.prop('trap'); g.sfx('trapdoor'); t.to({ state: 1 }, 0.4);
@@ -37,9 +51,43 @@ export async function rise(g, a, o = {}) {
 }
 export const towerAt = (f, y = 0, r = 0) => Q.local([TOWER[0], 0, TOWER[1]], TOWER[2], r, y, f);
 export const houseAt = (f, y = 0, r = 0) => Q.local([HOUSE[0], 0, HOUSE[1]], HOUSE[2], r, y, f);
-export const SILL = 5.2 * BIG;
+export const SILL = 5.23 * TK;
 // Put Rapunzel in her window.
-export function inTower(g, cast = 'rapunzel') { const a = Q.hold(g.spawn('rapunzel', cast, 'window')); return a; }
+export function inTower(g, cast = 'rapunzel:queen') { return Q.hold(g.spawn('rapunzel', cast, 'window')); }
+// Shot on whoever stands in the tower window.
+export const windowShot = (d = 4.5, side = 0.6, fov = 38) => [towerAt(1.6 + d, SILL + 0.6, side), towerAt(1.6, SILL + 0.6), { fov, aperture: 0.4 }];
+export const BRAID = towerAt(2.05, SILL + 0.1, 0.55);
+export const braid = g => Q.thing(g, 'braid', BRAID, { yaw: TOWER[2], v: { len: SILL - 0.1 }, id: 'braid' });
+export const GAL = (z, yaw = Q.E, dx = 0) => [CATWALK.x + dx, CATWALK.y, z, yaw];
+export const floor = (x, z, yaw = 0) => [x, GROUND, z, yaw];
+// Shrek chained beside the trapdoor.
+export const MARK = at(1.5, 0.5, -0.5);
+export function prisoner(g, p = MARK, o = {}) {
+  const a = o.npc ? g.spawn('shrek', 'shrek:chained', p) : g.hero('shrek:chained', p, { control: 'none' });
+  a.unchain = shackle(g, a, { r: 2.1, f: -0.4, posts: true, base: 'chained', ...o }); return a;
+}
+// Cherubs dangling on ropes. Returns {all, set(y)}.
+export function cherubs(g, y = 7, spots = [[-3, -3], [3.5, -4], [-0.5, -6.5]]) {
+  const st = { y };
+  const all = spots.map(([x, z], i) => { const c = Q.hold(g.spawn('cherub' + i, 'dwarf:cherub', [x, y, z], { solid: false }), null, i % 2 ? 'hang' : 'struggle'); c.rope = Q.rope(g, [x, 20, z], c.id, { bo: [0, 1.1, 0], sag: 0 }); return c; });
+  const tick = () => all.forEach((c, i) => { if (c.removed || c.data.free) return; const t = g.time * 1.3 + i * 2.1; c.pos = [spots[i][0] + Math.sin(t) * 1.1, st.y + i * 0.7 + Math.abs(Math.cos(t)) * 0.6, spots[i][1]]; c.yaw = Math.sin(t * 0.7) * 0.6; });
+  tick(); g.every(tick);
+  return { all, st, to: (v, d = 2) => { const a = st.y; return g.tween(d, u => { st.y = Q.lerp(a, v, u); }); } };
+}
+// Dronkeys circling overhead.
+export function dronkeys(g, c = [0, 9, 0], r = 7, n = 3) {
+  const l = Array.from({ length: n }, (_, i) => g.spawn('dk' + i, 'dronkey:' + ['coco', 'peanut', 'bananas'][i % 3], c, { mode: 'fixed', base: 'fly', solid: false, scale: 1.4 }));
+  const tick = () => l.forEach((d, i) => { const t = g.time * 0.6 + i * 2.1; d.pos = [c[0] + Math.sin(t) * r, c[1] + Math.sin(t * 2.3) * 0.8 + i * 0.5, c[2] + Math.cos(t) * r * 0.6]; d.yaw = Math.atan2(Math.cos(t), -Math.sin(t) * 0.6); });
+  tick(); g.every(tick); return l;
+}
+export const dragon = (g, p, o = {}) => Q.hold(g.spawn('dragon', p, { scale: 0.75, solid: false, ...o }));
+// Wide view of the stage from the house.
+export const wide = (o = {}) => [[o.x || 0, o.y || 4.5, o.z || 20], o.look || [0, 3.5, -1], { fov: o.fov || 50, aperture: 0, ...o.o }];
+export const audience = (x = 4) => [[x * 0.4, 1.6, 6.5], [x, -0.3, 20], { fov: 45, aperture: 0.1 }];
+// Where the fallen tower's window ends up.
+export const fallenAt = (d, side = 0, y = 0) => Q.local([TOWER[0], 0, TOWER[1]], FALL, side, y, d);
+export function fallen(g) { g.prop('tower').state = 1; g.world.enable('tower', false); g.world.enable('fallen', true); }
+export { CLAM, TRAP, TOWER, HOUSE, GROUND, CATWALK, BIG, TK, FALL };
 
 // A loose arc of actors around a point, facing it.
 export function arc(g, prefix, cast, c, r, n, from, to, o = {}) {

@@ -1,9 +1,9 @@
 // Review renders for the quest sets and chapters, several per browser session.
-//   node review.mjs set <id> [--variant v] [--look l] [--cams "x,y,z,lx,ly,lz;..."] [--cast shrek,donkey] [--at mark]
+//   node review.mjs set <id> [--variant v] [--look l] [--cams "x,y,z,lx,ly,lz;..."] [--cast shrek,donkey] [--at mark] [--setup file.js]
 //   node review.mjs ch <chapter> [--beats 0,2] [--at 3,10] [--play] [--lines n] [--hud full]
 //   node review.mjs model <file> [names]
 // Common: --q medium --size 960x540 --out /tmp/rev --sheet
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { args, serve, browser, page } from '../tools/lib.mjs';
@@ -25,16 +25,20 @@ try {
     const cams = await p.evaluate(async a => {
       const C = window.capture, cast = a.cast ? String(a.cast).split(',') : [];
       const t0 = performance.now();
+      const base0 = '/games/shrek-the-third/story/quest/play/', Q = await import(base0 + 'lib.js'), T = await import(base0 + 'stage.js');
+      const setup = a.setup ? new Function('g', 'Q', 'T', 'return (async () => {' + a.setup + '})()') : null;
       await C.stage({ set: a.id, stage: { variant: a.variant, look: a.look }, cast, run(g) {
         const M = g.setDef.marks, m = g.mark(a.mark || (M.center ? 'center' : 'start'));
         cast.forEach((c, i) => g.spawn('c' + i, c, [m[0] + (i - (cast.length - 1) / 2) * 1.8, m[1], m[2], m[3]]));
         if (a.ctl) g.addProp('ctl', { invisible: true, data: JSON.parse(a.ctl) });
+        if (setup) g.bg(async () => { window.__cams = await setup(g, Q, T); });
       } });
+      if (setup) { await C.seek(0.2, 0); if (window.__cams) return window.__cams; }
       console.log('load ms', Math.round(performance.now() - t0));
       const d = C.g.setDef, base = C.V && (await import('/games/shrek-the-third/core/registry.js')).SETS[a.id];
       if (a.cams) return String(a.cams).split(';').map(s => s.split(',').map(Number));
       return d.shots || base.shots || Object.values(d.marks).slice(0, 6).map(m => { const f = [Math.sin(m[3] || 0), Math.cos(m[3] || 0)]; return [m[0] - f[0] * 4, m[1] + 2.5, m[2] - f[1] * 4, m[0] + f[0] * 5, m[1] + 1.2, m[2] + f[1] * 5]; });
-    }, { ...a, id });
+    }, { ...a, id, setup: a.setup ? readFileSync(a.setup, 'utf8') : undefined });
     await p.evaluate(t => window.capture.seek(t, 0.2), +a.seek || 0.5);
     for (const [i, c] of cams.entries()) { await p.evaluate(c => window.capture.g.cam.shot({ pos: c.slice(0, 3), look: c.slice(3, 6), fov: c[6] || 55, aperture: 0 }), c); await snap(`${a.name || id}${a.variant ? '-' + a.variant : ''}-${i}`); }
   } else if (mode === 'model') {

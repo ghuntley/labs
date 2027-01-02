@@ -48,8 +48,34 @@ Object.assign(SHARED, {
   // generic bits reused later
   anchor(g) { g.use('iron').cyl(0.22, 0.06, 0, 0, 0, { seg: 10 }); g.push(0, 0.12, 0, 0, 1, PI / 2); g.torus(0.1, 0.025, 0, 0, 0, { seg: 10, tube: 4 }); g.pop(); },
   slipper(g) { g.with({ mat: 'gloss', col: '#bfe8ff', glow: 0.5 }, () => { g.ball(0.12, 0, 0.08, 0.05, { sx: 0.7, sy: 0.5, sz: 1.6 }); g.cone(0.03, 0.14, 0, 0, -0.1, { seg: 6 }); g.box(0.12, 0.03, 0.3, 0, 0.12, -0.02, { rx: 0.3 }); }); },
-  braid(g, v = {}) { const L = v.len || 6; g.use('rope', '#e8c060').with({ uvK: 3 }, () => g.tube([[0, 0, 0], [0.1, -L * 0.3, 0.3], [-0.1, -L * 0.7, 0.4], [0, -L, 0.6]], t => 0.13 - t * 0.05, { seg: 8, n: 16 })); g.use('cloth1', '#c04a8a').torus(0.1, 0.03, 0, -L + 0.4, 0.57, { tube: 4 }); },
-  hairpile(g) { g.use('rope', '#e8c060').with({ uvK: 3 }, () => g.tube(Array.from({ length: 30 }, (_, i) => [Math.sin(i * 0.7) * (1.2 - i * 0.035), 0.1 + i * 0.012, Math.cos(i * 0.7) * (1 - i * 0.03)]), 0.12, { seg: 6, n: 60 })); },
+  braid(g, v = {}) { // plaited hair hanging from a sill
+    const L = v.len || 6, n = Math.round(L / 0.16), P0 = t => [Math.sin(t * 5) * 0.08, -L * t, 0.15 + t * 0.75];
+    g.use('soft', '#d8a840').tube([[0, 0, -0.5], [0, 0.05, 0], P0(0.03)], 0.09, { seg: 6 });
+    for (let i = 0; i < n; i++) { const t = i / n, [x, y, z] = P0(t), s = i % 2 ? 1 : -1, r = 0.11 - t * 0.04; g.use('soft', i % 2 ? '#e0b048' : '#c89838').at(x + s * r * 0.45, y, z, () => g.rot(0, 0, s * 0.6, () => g.ball(r, 0, 0, 0, { sy: 1.5, sx: 0.8, sz: 0.8, rows: 4 }))); }
+    const [x, y, z] = P0(0.93); g.use('cloth1', '#c04a8a').torus(0.08, 0.03, x, y, z, { tube: 4 });
+  },
+  hairpile(g) {
+    const pts = Array.from({ length: 40 }, (_, i) => { const a = i * 0.55, r = 0.95 - i * 0.02 + Math.sin(i * 1.7) * 0.12; return [Math.sin(a) * r, 0.08 + i * 0.011, Math.cos(a) * r * 0.8]; });
+    pts.forEach(([x, y, z], i) => { const [x2, , z2] = pts[Math.min(39, i + 1)] ; for (let k = 0; k < 2; k++) g.use('soft', k ? '#e0b048' : '#c89838').at(x + (x2 - x) * k * 0.5, y, z + (z2 - z) * k * 0.5, Math.atan2(x2 - x, z2 - z) + (k ? 0.5 : -0.5), () => g.ball(0.1, 0, 0, 0, { sz: 1.5, sy: 0.8, rows: 4 })); });
+    g.use('soft', '#d0a040').tube(pts, 0.07, { seg: 5, n: 40 });
+  },
+  // A hanging cloud sturdy enough to stand on. Origin at the standing surface.
+  cloudpad(g) {
+    g.use('soft', '#f0ecf8'); g.blob(1.3, 0, -0.45, 0, { sy: 0.4, det: 2, amp: 0.15, seed: 2 });
+    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; g.use('soft', i % 2 ? '#e4def4' : '#f4f0fa').blob(0.55 + (i % 3) * 0.12, Math.sin(a) * 1.25, -0.45 + (i % 2) * 0.1, Math.cos(a) * 1.05, { sy: 0.75, det: 1, amp: 0.15, seed: i }); }
+    g.use('rope'); for (const s of [-1, 1]) g.tube([[s * 1.1, -0.3, 0], [s * 1.1, 14, 0]], 0.02, { seg: 3 });
+  },
+  // A post for chaining an ogre to.
+  stake(g) { g.use('wood', '#5a3a26').box(0.4, 3.4, 0.4); g.use('iron'); for (const y of [0.4, 2.2, 3.1]) g.box(0.46, 0.14, 0.46, 0, y, 0); g.push(0, 2.3, 0.28, 0, 1, PI / 2); g.torus(0.14, 0.035, 0, 0, 0, { seg: 10, tube: 4 }); g.pop(); g.use('wood', '#5a3a26').box(0.9, 0.2, 0.9); },
+  // A wooden sword bent by dragon fire, and a sword tucked under an arm.
+  bent(g) { g.use('iron', '#40383a').tube([[0, 0.2, 0], [0, 0.6, 0], [0.1, 0.85, 0], [0.35, 0.85, 0], [0.45, 0.6, 0]], 0.03, { seg: 5 }); g.use('gold').box(0.3, 0.04, 0.05, 0, 0.2, 0); g.use('leather').cyl(0.025, 0.2, 0, 0, 0, { seg: 6 }); },
+  // Tiny knitted jumper worn by a cat.
+  knit(g, v = {}) { g.use('cloth1', v.col || '#e88aa8').ball(0.13, 0, 0, 0, { sy: 0.95, sz: 1.5, rows: 6 }); g.use('cloth1', '#fff4e0'); for (const z of [-0.08, 0.06]) { g.push(0, 0, z, 0, 1, PI / 2); g.torus(0.122, 0.018, 0, 0, 0, { seg: 12, tube: 4 }); g.pop(); } },
+  yarn(g, v = {}) { g.use('cloth1', v.col || '#e88aa8').ball(0.14, 0, 0.13, 0, { rows: 6 }); g.use('wood'); for (const s of [-1, 1]) g.tube([[s * -0.15, 0.02, 0], [s * 0.18, 0.36, 0.03]], 0.012, { seg: 4 }); },
+  oven(g) { g.use('brick', '#a85a40').box(1.6, 0.9, 1.2); g.use('brick', '#b86a48').ball(0.75, 0, 0.9, 0, { half: true, sy: 0.9, sz: 0.8 }); g.use('dark').box(0.6, 0.4, 0.1, 0, 0.95, 0.56, { bev: 0 }); g.use('glow', '#ff8a30').box(0.45, 0.12, 0.05, 0, 0.97, 0.6, { bev: 0 }); g.use('brick', '#8a4a38').box(0.35, 1.2, 0.35, 0, 1.3, -0.3); },
+  stall(g, v = {}) { P.table(g, { w: 1.8, d: 0.8, h: 0.9 }); g.use('cloth1', v.col || '#f0e0e8').box(1.9, 0.04, 0.9, 0, 0.9, 0, { bev: 0 }); g.box(1.9, 0.35, 0.03, 0, 0.58, 0.45, { bev: 0 }); },
+  // A confetti cannon.
+  popper(g) { g.use('wood').box(0.7, 0.3, 0.7); g.along([0, 0.3, 0], [0, 1.2, 0.4], l => { g.use('paint', '#c02a4a').cyl(0.22, l, 0, 0, 0, { r2: 0.3, seg: 12 }); g.use('gold').cyl(0.31, 0.08, 0, l - 0.1, 0, { seg: 12 }); g.cyl(0.26, 0.08, 0, l * 0.4, 0, { seg: 12 }); }); },
   display(g) { g.use('fine', '#7a4a2a').box(1.6, 0.9, 0.9); g.use('gold').box(1.7, 0.06, 1, 0, 0.9, 0); for (const x of [-0.5, 0.5]) { g.use('gloss').cyl(0.22, 0.03, x, 0.96, 0, { seg: 14 }); g.use('soft', x < 0 ? '#f0a0b0' : '#f8f0e0').cyl(0.14, 0.16, x, 0.99, 0, { seg: 12 }); } },
   glasscase(g) { g.use('clear').box(1.6, 0.8, 0.9, 0, 0.96, 0); g.use('brass'); for (const x of [-0.8, 0.8]) for (const z of [-0.45, 0.45]) g.box(0.04, 0.8, 0.04, x, 0.96, z, { bev: 0 }); g.box(1.64, 0.04, 0.94, 0, 1.76, 0, { bev: 0 }); },
   booth(g) { g.use('paint', '#8a2a3a').box(2, 1.1, 1); g.use('gold').box(2.1, 0.08, 1.1, 0, 1.1, 0); for (const s of [-1, 1]) { g.use('paint', '#2a4a8a').box(0.15, 1.6, 1, s * 0.95, 1.1, 0); g.at(s * 0.65, 1.15, 0.4, () => P.curtain(g, 0.5, 1.5, { col: '#a01a2a' })); } g.use('dark').box(1.8, 1.6, 0.05, 0, 1.1, -0.48, { bev: 0 }); g.use('paint', '#8a2a3a').extrude([[-1.2, 0], [1.2, 0], [0, 0.7]], 1.1, 0, 2.7, 0); g.use('gold').extrude(star(0.2, 0.09), 0.05, 0, 2.98, 0.57, { bev: 0 }); },

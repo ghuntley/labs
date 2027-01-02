@@ -85,6 +85,44 @@ export const DRAW = {
     meter(c, x, y, W, 14, s.v, s.inside ? C.green : s.v > s.c ? C.red : C.gold); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(x + W * cl(s.c - s.half), y - 4, W * s.half * 2, 22);
     meter(c, x, y + 22, W, 5, s.fill, C.pale); word(c, L, s, b);
   },
+  spot(c, w, h, s, g) {
+    const X = v => (v * 0.5 + 0.5) * w, Y = v => (0.5 - v * 0.5) * h, r = s.r * h, x = X(s.x), y = Y(s.y);
+    for (const t of s.live()) { const [px, py, z] = project(g, t.P(), w, h); if (z <= 0) continue; c.globalAlpha = 0.55 + 0.3 * Math.sin(s.t * 6); for (let k = 0; k < 4; k++) ring(c, px, py, r * 0.7, C.pale, 3, s.t + k * 1.5708, s.t + k * 1.5708 + 0.9); c.globalAlpha = 1; }
+    glow(c, x, y, r * 1.5, s.col || 'rgba(255,240,200,0.45)');
+    ring(c, x, y, r, 'rgba(0,0,0,0.4)', 6); ring(c, x, y, r, s.cur ? C.green : '#fff', 3);
+    if (s.cur) ring(c, x, y, r + 8, C.gold, 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * cl(s.cur.v));
+    const L = layout(w, h, g), b = panel(c, L, 46, 380); txt(c, s.label || 'Spotlight', b.cx, b.y + 14, L.px * 0.85); meter(c, b.x + 16, b.y + 28, b.w - 32, 9, s.v); word(c, L, s, b);
+  },
+  parade(c, w, h, s, g) {
+    for (const q of s.items) {
+      if (q.state !== 'wait' || q.ahead > 18) continue; const hop = q.kind === 'hop', [x, y, z] = project(g, [q.pos[0], q.pos[1] + (q.up || (hop ? 1.8 : 3.6)), q.pos[2]], w, h); if (z <= 0) continue;
+      const near = q.ahead < s.reach + 1.5, r = near ? 20 : 14;
+      dot(c, x, y, r, hop ? C.blue : C.gold); ring(c, x, y, r, '#2a1808', 3); c.strokeStyle = '#2a1808'; c.lineWidth = 4; c.beginPath();
+      if (hop) { c.moveTo(x - r * 0.5, y + r * 0.25); c.lineTo(x, y - r * 0.35); c.lineTo(x + r * 0.5, y + r * 0.25); } else { c.moveTo(x - r * 0.45, y + r * 0.45); c.lineTo(x + r * 0.45, y - r * 0.45); c.moveTo(x - r * 0.45, y - r * 0.05); c.lineTo(x + r * 0.05, y + r * 0.45); }
+      c.stroke();
+    }
+    const L = layout(w, h, g), b = panel(c, L, 44, 460), x0 = b.x + 40, W = b.w - 60, k = W / 20;
+    plate(c, x0 - 10, b.cy - 3, W + 20, 6, 3, 'rgba(255,255,255,0.2)'); plate(c, x0, b.cy - 12, (s.reach + 1) * k, 24, 8, 'rgba(140,210,70,0.5)'); diamond(c, x0, b.cy, 9, '#fff');
+    for (const q of s.items) if (q.state === 'wait' && q.ahead < 20) { const x = x0 + q.ahead * k; if (q.kind === 'hop') { c.fillStyle = C.blue; c.beginPath(); c.moveTo(x, b.cy - 11); c.lineTo(x + 10, b.cy + 8); c.lineTo(x - 10, b.cy + 8); c.fill(); } else dot(c, x, b.cy, 9, C.gold); }
+    word(c, L, s, b);
+  },
+  hops(c, w, h, s, g) {
+    const q = s.pads[s.k]; if (q) { const [x, y, z] = project(g, q.base, w, h); if (z > 0) { c.strokeStyle = s.ready ? C.green : C.pale; c.lineWidth = 4; c.beginPath(); c.ellipse(x, y, h * 0.07, h * 0.025, 0, 0, 7); c.stroke(); } }
+    const L = layout(w, h, g), b = panel(c, L, 58, 400), x = b.x + 20, W = b.w - 40, y = b.y + 32; head(c, L, b, s, 'Leap'); pips(c, b, s.pads.length, s.k);
+    plate(c, x, y, W, 14, 7, 'rgba(0,0,0,0.55)'); const half = Math.min(0.5, s.win / 2); plate(c, x + W * (0.5 - half), y - 2, W * half * 2, 18, 6, C.green);
+    diamond(c, x + W * cl(0.5 + s.off / 2), y + 7, 9, s.ready ? '#fff' : C.gold); word(c, L, s, b);
+  },
+  sway(c, w, h, s, g) {
+    const L = layout(w, h, g), b = panel(c, L, 70, 160 * s.G.length + 30), cw = (b.w - 20) / s.G.length;
+    s.G.forEach((q, i) => {
+      const x = b.x + 10 + cw * (i + 0.5), col = q.low ? C.red : q.v < 0.5 ? C.gold : C.green;
+      txt(c, g.input.device === 'touch' ? q.name : `${g.input.label(s.acts[i])}  ${q.name}`, x, b.y + 16, L.px * 0.85, q.low ? '#ff9a80' : C.cream);
+      meter(c, x - cw / 2 + 10, b.y + 32, cw - 20, 10, q.v, col);
+      const [px, py, z] = project(g, [q.who.pos[0], q.who.top[1] + 0.4, q.who.pos[2]], w, h);
+      if (z > 0) { ring(c, px, py, 16, 'rgba(0,0,0,0.5)', 8); ring(c, px, py, 16, col, 5, -Math.PI / 2, -Math.PI / 2 + 6.283 * cl(q.v)); if (q.low) { c.fillStyle = '#fff'; c.fillRect(px - 2.5, py - 9, 5, 11); c.fillRect(px - 2.5, py + 5, 5, 5); } else dot(c, px, py, 5, col); }
+    });
+    meter(c, b.x + 20, b.y + 54, b.w - 40, 6, s.fill, C.pale); word(c, L, s, b);
+  },
   swing(c, w, h, s, g) {
     const L = layout(w, h, g), b = panel(c, L, 70, 300), cx = b.cx, cy = b.y + 8, r = 50;
     ring(c, cx, cy, r, 'rgba(255,255,255,0.2)', 6, Math.PI / 2 - 1.2, Math.PI / 2 + 1.2); ring(c, cx, cy, r, C.green, 6, Math.PI / 2 - 1.2, Math.PI / 2 - s.need * 0.6);

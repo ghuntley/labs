@@ -137,7 +137,7 @@ export default {
       opened(g, 'gate');
       const { me: cin, ...c } = ladies(g, at(0, 6, Q.N), 'cinderella:battle', ['fiona:battle', 'lillian:battle', 'snow:battle', 'beauty:battle', 'doris:battle']);
       g.banner('Cinderella', 'Fetch!', 2); g.music('heist', { level: 0.8 });
-      const targets = g.extras('t', 'knight:evil', [at(-5, -6, 0.3), at(5, -6, -0.3), at(-7, -1, 0.8), at(7, -1, -0.8)], { held: 'halberd' });
+      const targets = g.extras('t', 'knight:evil', [at(-5, -6, 0.3), at(5, -6, -0.3), at(-3.5, -2, 0.5), at(3.5, -2, -0.5)], { held: 'halberd' });
       chat(g, 'fight.1');
       await g.game('aim', { text: 'Bowl over the guards with your slipper', kind: 'slipper', label: 'Throw', targets: targets.map((t, i) => ({ at: t, move: i > 1 ? [1.5, 0, 0] : undefined })), count: 'Guards', react: false,
         onStep: (g, i, ok) => { if (ok) { const t = targets[i]; Q.fling(g, t, t.at(0, 0, -3), { arc: 1 }).then(() => { g.fx('smoke_puff', { pos: t.chest }); t.remove(); }); } } });
@@ -214,7 +214,7 @@ export default {
       await Q.mustQte(g, 'Show him how it is done', { action: 'heavy' });
       puss.anim('kick'); await Q.pause(g, 0.2); glass.destroy({ dir: [-1, 0, 0] }); g.fx('shatter', { pos: [kx, 1.4, B[2]] });
       await scene(g, async () => {
-        await talk(g, span(g, 'town', 2), { 2: { cam: 'close', to: donkey, anim: 'tantrum' }, 3: { cam: 'medium', to: donkey, anim: 'hair_flip' } });
+        await talk(g, span(g, 'town', 2), { 2: { cam: 'close', to: donkey, anim: 'tantrum' }, 3: { shot: [[kx + 4.8, 1.3, B[2] - 0.5], [kx + 2, 1, B[2] + 1], { fov: 42 }], to: donkey, anim: 'hair_flip' } });
       });
     } },
 
@@ -222,7 +222,7 @@ export default {
       opened(g, 'gate', 'gate2');
       const { me: fiona, ...c } = ladies(g, 'roof');
       g.banner('Fiona', 'Across the rooftops', 2); g.music('sneak', { level: 0.7 });
-      Q.trail(g, [R(-24, -55), R(-12, -53), R(-4, -58), R(4, -54), R(9, -59)], 4);
+      Q.trail(g, [R(-24, -55), R(-12, -53.5), R(-4, -58), R(4, -54), R(9, -59)], 4);
       Q.smashables(g, [R(-20, -60), R(-8, -60.5), R(0, -52)], ['crate', 'urn', 'barrel']);
       // Witches strafe the roof.
       const witch = g.spawn('flier', 'witch:hag', R(-10, -44), { mode: 'fixed', base: 'broom_ride', held: 'broom' });
@@ -265,15 +265,15 @@ export default {
       g.music('sneak', { level: 0.5 });
       Q.trail(g, [at(AVE + 20, -20), at(AVE + 14, -12), at(AVE + 13, 0)], 4);
       await g.reach('bushes', { text: 'Lead the team to the castle road', r: 3.5 });
-      const artie = g.spawn('artie', at(AVE, 8, Q.N));
+      const artie = g.spawn('artie', at(AVE, 4, Q.N));
       await scene(g, async () => {
-        Q.arrange(g, { donkey: at(AVE + 12, 1, Q.E), puss: at(AVE + 12, 3, Q.W) });
-        cluster([AVE + 14.5, 0, 2], 6, Q.W, 1.3, 3).forEach((p, i) => { crew.all[i].follow(null); crew.all[i].place(p); });
+        Q.arrange(g, { donkey: at(AVE + 15, 1, 1.2), puss: at(AVE + 15, -1.2, 1.9) });
+        crew.all.forEach((a, i) => { const k = -0.2 + i * 0.6; a.follow(null); a.place(Q.facing(g, at(AVE + 15 + Math.sin(k) * 2.8, Math.cos(k) * 2.8), at(AVE + 15, 0))); });
         await talk(g, 'team', {
-          1: { cam: 'medium', front: true, look: false }, 2: { cam: 'medium', to: crew.wolf, anim: 'fist_pump' }, 3: { cam: 'close', to: donkey }, 4: { cam: 'close', to: donkey, anim: 'stomp' },
+          1: { shot: [[AVE + 13.2, 1.5, 2.2], [AVE + 15, 1, -1.2], { fov: 45 }], look: false }, 2: { cam: 'medium', to: crew.wolf, anim: 'fist_pump' }, 3: { cam: 'close', to: donkey }, 4: { cam: 'close', to: donkey, anim: 'stomp' },
           5: { cam: 'close', to: donkey, anim: 'shrug' }, 6: { cam: 'medium', to: crew.pinocchio, anim: 'tantrum' }, 7: { cam: 'medium', to: donkey, anim: 'point' },
         });
-        shot(g, [AVE + 11, 1.5, 0], artie, { fov: 30 }); await Q.pause(g, 1);
+        shot(g, [AVE + 8, 2.2, -3], artie, { fov: 30 }); await Q.pause(g, 1);
         await talk(g, 'artie.1', { 1: { cam: 'close', front: true, anim: 'gasp' } });
         artie.turn(0); artie.walk(at(AVE, 60), { speed: 3 });
       });
@@ -283,7 +283,7 @@ export default {
       await scene(g, async () => {
         Q.arrange(g, { artie: at(AVE, z, Q.N), donkey: at(AVE - 0.6, z - 1.8, 0.2), puss: at(AVE + 1.2, z - 2.6, -0.4) });
         g.music('sorrow', { level: 0.5 });
-        await talk(g, span(g, 'artie', 3, 5), { 3: { cam: 'high', to: donkey }, 4: { cam: 'low', to: artie, anim: 'plead' }, 5: { cam: 'close', to: donkey, post: () => { artie.walk(at(AVE, z + 8), { speed: 1.5 }); } } });
+        await talk(g, span(g, 'artie', 3, 5), { 3: { cam: 'high', to: donkey }, 4: { cam: 'medium', to: artie, anim: 'plead' }, 5: { cam: 'close', to: donkey, post: () => { artie.walk(at(AVE, z + 8), { speed: 1.5 }); } } });
       });
       // One last try to make him listen.
       await g.use(artie, 'Tell him the truth', { text: "Don't let Artie walk away", r: 4 });
