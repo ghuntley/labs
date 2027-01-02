@@ -90,15 +90,15 @@ const ITEMS = {
   },
   bin(k, R, x, y, z) { k.cyl('satin', R.pick([0x3a3e44, 0x55585c, 0x2c3a4a]), x, y, z, 0.13, 0.34, { r2: 0.16, n: 12, open: true }); k.cyl('matte', 0x111111, x, y + 0.28, z, 0.15, 0.01, { n: 12 }); k.ball('matte', 0xd0ccc0, x + 0.04, y + 0.3, z, 0.05); },
   extinguisher(k, R, x, y, z, a) { k.at(x, y, z, a, () => { k.cyl('gloss', 0xa01810, 0, 0, 0, 0.08, 0.45, { n: 12 }); k.ball('gloss', 0xa01810, 0, 0.45, 0, 0.08, { half: true, sy: 0.6 }); k.cyl('metal', 0x888888, 0, 0.49, 0, 0.02, 0.06); k.box('satin', 0x151515, 0.02, 0.55, 0, 0.12, 0.02, 0.03, { skip: '' }); k.rod('matte', 0x111111, [0.03, 0.53, 0], [0.11, 0.2, 0.02], 0.012, 5); k.box('matte', 0xdddddd, 0, 0.2, 0.08, 0.07, 0.12, 0.004, { skip: 'k' }); }); },
-  bucket(k, R, x, y, z) { k.cyl('satin', R.pick([0xb89a20, 0x6a7078, 0x8a3020]), x, y, z, 0.12, 0.3, { r2: 0.16, n: 12, open: true }); k.cyl('gloss', 0x1a1c1a, x, y + 0.22, z, 0.145, 0.01, { n: 12 }); },
+  bucket(k, R, x, y, z) { k.cyl('satin', R.pick([0x8a7a40, 0x5e646a, 0x6a3a30]), x, y, z, 0.12, 0.3, { r2: 0.16, n: 12, open: true }); k.cyl('gloss', 0x1a1c1a, x, y + 0.22, z, 0.145, 0.01, { n: 12 }); },
   cans(k, R, x, y, z) { for (let i = 0, n = R.int(2, 4); i < n; i++) { const cx = x + R.range(-0.2, 0.2), cz = z + R.range(-0.15, 0.15), c = R.pick([0x8a8c8e, 0x7a6a5a, 0x5a6a7a]); k.cyl('metal', c, cx, y, cz, 0.09, 0.2, { n: 10 }); k.cyl('satin', R.pick(BOOK), cx, y + 0.04, cz, 0.092, 0.11, { n: 10, open: true }); } },
   pallet(k, R, x, y, z, a) { k.at(x, y, z, a, () => { for (let i = 0; i < 3; i++) k.box('matte', 0x6a5236, -0.4 + i * 0.4, 0, 0, 0.08, 0.1, 0.8); for (let i = 0; i < 5; i++) k.box('matte', R.pick([0x8a6c48, 0x7a5e40, 0x94764f]), 0, 0.1, -0.34 + i * 0.17, 0.95, 0.025, 0.12, { skip: '' }); }); if (R() < 0.7) ITEMS.cartons(k, R, x, y + 0.125, z, a); },
-  drum(k, R, x, y, z) { const c = R.pick([0x2a4a6a, 0x6a2a20, 0x4a5a3a, 0x8a7020]); k.cyl('satin', c, x, y, z, 0.28, 0.88, { n: 16 }); for (const h of [0.01, 0.3, 0.58, 0.86]) k.cyl('satin', c, x, y + h, z, 0.292, 0.025, { n: 16, open: true }); k.cyl('metal', 0x777777, x + 0.15, y + 0.88, z, 0.03, 0.015); },
+  drum(k, R, x, y, z) { const c = R.pick([0x3a4650, 0x5a3a30, 0x444c40, 0x6a5c38]); k.cyl('satin', c, x, y, z, 0.28, 0.88, { n: 16 }); for (const h of [0.01, 0.3, 0.58, 0.86]) k.cyl('satin', c, x, y + h, z, 0.292, 0.025, { n: 16, open: true }); k.cyl('metal', 0x777777, x + 0.15, y + 0.88, z, 0.03, 0.015); },
   debris(k, R, x, y, z) { for (let i = 0, n = R.int(5, 10); i < n; i++) { const s = R.range(0.03, 0.11), g = R.int(90, 150); k.geo('matte', (g << 16) | ((g - 4) << 8) | (g - 10), rockGeo(0, 1), x + R.range(-0.4, 0.4), y + s * 0.3, z + R.range(-0.3, 0.3), { s, ry: R() * 6 }); } },
   planks(k, R, x, y, z, a) { for (let i = 0; i < 3; i++) k.box('matte', R.pick([0x6a5236, 0x5a4630, 0x7a6244]), x + R.range(-0.1, 0.1), y + i * 0.03, z + R.range(-0.1, 0.1), R.range(0.7, 1.1), 0.03, 0.12, { ry: a + R.range(-0.3, 0.3), skip: '' }); },
   basket(k, R, x, y, z) { k.cyl('matte', 0x8a7048, x, y, z, 0.17, 0.36, { r2: 0.21, n: 14, open: true }); k.ball('matte', R.pick([0x8a8478, 0x6a5a6a, 0x5a6a70]), x, y + 0.33, z, 0.19, { sy: 0.5 }); },
   shoes(k, R, x, y, z, a) { const c = R.pick([0x2a1e18, 0x1a1a1a, 0x5a3a24]); k.at(x, y, z, a + R.range(-0.4, 0.4), () => { for (const s of [-0.07, 0.07]) { k.box('satin', c, s, 0, 0, 0.09, 0.06, 0.26, { ry: s * 2 }); k.box('satin', c, s, 0.05, -0.07, 0.085, 0.05, 0.11, { ry: s * 2 }); } }); },
-  case(k, R, x, y, z, a) { k.at(x, y, z, a, () => { k.box('satin', R.pick([0x2a2c2e, 0x3c4430, 0x8a6a20]), 0, 0, 0, 0.6, 0.24, 0.4); k.box('satin', 0x1a1a1a, 0, 0.15, 0, 0.61, 0.02, 0.41, { skip: 'tb' }); for (const s of [-0.18, 0.18]) k.box('metal', 0x999999, s, 0.12, 0.205, 0.05, 0.07, 0.015, { skip: 'k' }); }); },
+  case(k, R, x, y, z, a) { k.at(x, y, z, a, () => { k.box('satin', R.pick([0x2a2c2e, 0x3c4430, 0x6e5c34]), 0, 0, 0, 0.6, 0.24, 0.4); k.box('satin', 0x1a1a1a, 0, 0.15, 0, 0.61, 0.02, 0.41, { skip: 'tb' }); for (const s of [-0.18, 0.18]) k.box('metal', 0x999999, s, 0.12, 0.205, 0.05, 0.07, 0.015, { skip: 'k' }); }); },
   reel(k, R, x, y, z, a) { k.at(x, y + 0.25, z, a, () => { for (const s of [-0.14, 0.14]) k.cyl('matte', 0x7a5e40, s + 0.015, 0, 0, 0.25, 0.03, { rz: PI / 2, n: 14 }); k.rod('matte', 0x1a1a1a, [-0.13, 0, 0], [0.13, 0, 0], 0.17, 12); }); },
 };
 // footprint radius of each
@@ -225,7 +225,7 @@ function dressRoom(S, R, sp, style, age, room) {
   if (stock && W.length) {
     const narrow = Math.min(r.w, r.d) < 4.5, n = Math.round(clamp(per / (style === 'ruin' ? 4 : style === 'works' ? 5 : 8), 1, 18) * (0.4 + S.dens * 0.6));
     fit(n, n * 8, (w, t) => {
-      const kind = R.pick(stock), s = SIZE[kind]; if (narrow && s > 0.33) return false; if (s > 0.5 && r.w * r.d < 60) return false;
+      const kind = R.pick(stock), s = SIZE[kind]; if (narrow && s > 0.3) return false; if (s > 0.5 && r.w * r.d < 60) return false;
       if (R() < 0.35) t = R() < 0.5 ? s + 0.08 : w.len - s - 0.08;
       const off = s + 0.04, [x, z] = w.at(t, off);
       if (!w.solid(t - s, t + s, 0, 1.2, 0.5) || !sp.clear(x, z, s * 0.5) || !sp.free([x - s, r.y + 0.02, z - s], [x + s, r.y + 1.1, z + s])) return false;

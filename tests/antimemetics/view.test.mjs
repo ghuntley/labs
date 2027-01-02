@@ -60,3 +60,15 @@ test('resuming partway restores what the set had revealed', async () => {
   g.step(1 / 60); for (const e of g.events.splice(0)) view.handle(e); view.render(0.1);
   assert.ok(S.layers.reveal.on && S.layers.reveal.group.visible);
 });
+
+test('resuming at a choice keeps the whole head in frame', async () => {
+  const { view } = await world; view.resize(1280, 720, 1);
+  for (const s of SCENES) {
+    const beat = s.beats.findIndex(b => b.k === 'choice'); if (beat < 0) continue;
+    const S = await view.enter(s), g = new Game(s, S.L, { beat }); g.noIntro = true; view.bind(g);
+    for (let n = 0; n < 20; n++) { g.step(0.05); for (const e of g.events.splice(0)) view.handle(e); view.render(0.05); }
+    if (!view.shot?.subj) continue;
+    const top = view.head(view.shot.subj); top.y += 0.14; view.R.cam.updateMatrixWorld(); top.project(view.R.cam);
+    assert.ok(top.y < 1 && Math.abs(top.x) < 1, `${s.key}: head at ${top.x.toFixed(2)}, ${top.y.toFixed(2)}`);
+  }
+});

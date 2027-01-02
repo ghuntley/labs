@@ -214,10 +214,11 @@ export const POSES = {
   // Held up like a marionette.
   puppet(P, a) {
     rest(P); const t = a.t || 0, w = Math.sin(t * 2.1), v = Math.sin(t * 3.3 + 1);
-    setRot(P, 'hips', -0.1, w * 0.1, v * 0.05); setRot(P, 'spine', -0.12); setRot(P, 'chest', -0.1, 0, w * 0.06);
-    setRot(P, 'neck', 0.25); setRot(P, 'head', 0.2 + v * 0.1, w * 0.2, w * 0.2);
-    arm(P, 'L', 0.3 + w * 0.25, 0.2, 0.5 + v * 0.3); arm(P, 'R', 0.1 - v * 0.25, 0.3, 0.7 + w * 0.3);
-    leg(P, 'L', 0.25 + w * 0.15, 0.5, 0.08, 0.5); leg(P, 'R', 0.1 - v * 0.15, 0.35, 0.08, 0.5);
+    setRot(P, 'hips', -0.12, w * 0.12, 0.08 + v * 0.05); setRot(P, 'spine', -0.16); setRot(P, 'chest', -0.14, 0, w * 0.08);
+    setRot(P, 'neck', 0.3); setRot(P, 'head', 0.25 + v * 0.1, w * 0.2, 0.25 + w * 0.15);
+    // limbs hang loose and sway
+    arm(P, 'L', 0.85 + w * 0.2, 0.35, 0.45 + v * 0.2); arm(P, 'R', 0.6 - v * 0.2, 0.45, 0.6 + w * 0.2);
+    leg(P, 'L', 0.4 + w * 0.15, 0.75, 0.1, 0.7); leg(P, 'R', 0.05 - v * 0.15, 0.4, 0.1, 0.7);
   },
   swim(P, a) {
     rest(P); const ph = a.ph ?? (a.t || 0) * 4;

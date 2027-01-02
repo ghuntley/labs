@@ -166,7 +166,7 @@ export class View {
     if ((a.wielding || null) !== (c.hold || null)) wield(a, c.hold || null);
     let y = c.y;
     if (this.S.L.boat && !(c.me && g.form === 'swim')) y += this.S.carry || 0;
-    if (c.pose === 'puppet') { c.liftY = damp(c.liftY || 0, 0.7, 1.5, dt); y += c.liftY; }
+    if (c.pose === 'puppet') { c.liftY = damp(c.liftY || 0, 0.9, 1.5, dt); y += c.liftY; }
     a.root.position.set(c.x, y, c.z);
     a.root.rotation.y = a.posed && !this.snap ? dampAngle(a.root.rotation.y, c.a, c.me ? 20 : 10, dt) : c.a;
     a.speed = c.speed;
@@ -539,6 +539,8 @@ export class View {
   }
   aimPoint(B, x, y, out = V3()) { const F = this.aimFrame(B); if (!F) return out.copy(this.camLook); return out.copy(F.c).addScaledVector(F.r, x * F.w).addScaledVector(F.u, y * F.h); }
   beatShot(B) {
+    // resuming straight into a moment: stand everyone up before framing them
+    if (B.mode !== 'aim' && this.g.form === 'foot') for (const a of this.actors.values()) if (!a.posed) this.updateActor(a, 0.016);
     const g = this.g, S = this.S, H = this.head(g.p);
     switch (B.mode) {
       case 'walk': case 'run': case 'fight': case 'drive': case 'fly': return null;
@@ -556,7 +558,7 @@ export class View {
         if (g.form !== 'foot') return { ...this.formShot(1), t: 0 };
         const mark = !o && S.L.spots[this.lastVoice]; this.turnTo(o || mark);
         const s = this.coverage(g.p, o, { e: B.k === 'choice' ? 'determined' : 'calm' }, 1, mark);
-        const drop = B.mode === 'code' ? 0 : 0.08; s.l.y -= drop; if (s.off) s.off.y -= drop; s.push = 0.15; s.t = 0; return s;
+        const drop = B.mode === 'code' ? 0 : 0.05; s.l.y -= drop; if (s.off) s.off.y -= drop; s.fov *= 1.1; s.push = 0.12; s.t = 0; return s;
       }
       case 'act': case 'hold': {
         if (g.form !== 'foot') return { ...this.formShot(B.kind === 'call' ? 0 : 2), t: 0 };
