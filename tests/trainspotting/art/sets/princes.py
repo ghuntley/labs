@@ -66,7 +66,7 @@ def store(s, L, door_x):
     def g(m, L):
         c = '#16382c'
         m.m('paint', c); bx(m, 0, 3.3, 0, L, 4.5, .3); m.m('gold', '#b09050'); bx(m, 0, 3.25, 0, L, 3.32, .34); bx(m, 0, 4.45, 0, L, 4.52, .34)
-        sign(m, 'MACALLAN & ROSS', door_x, 3.9, .32, 0, 9, .9, c, '#e8c878')
+        sign(m, 'MACALLAN & ROSS', door_x, 3.9, .32, 0, 8, 1.0, c, '#e8c878')
         for x in np.arange(0, L + .1, L / 6):
             if abs(x - door_x) > 1.6: m.m('paint', c); bx(m, x - .25, 0, 0, x + .25, 3.3, .25, 'bd')
         # entrance

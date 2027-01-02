@@ -1112,7 +1112,7 @@ def owin(m, x, y, w=1.1, h=1.9, lit=0, frame='#d8d4c8', trim=('stone', '#a89c88'
 
 def fascia(m, text, x, y, w, h, bg, fg, z=.2, real=False, glow=False):
     """Lettering on a shop fascia: a real sign for the places that matter, strokes for the rest."""
-    if real: sign(m, text, x, y, z + .012, 0, w, h, bg, fg); return
+    if real: sign(m, text, x, y, z + .012, 0, min(w, max(h * 4, len(text) * h * .62 + h)), h, bg, fg); return
     th = min(h * .55, w * .9 / (max(1, len(text)) * .95))
     if glow: m.m('glow', col(fg) * .45)
     else: m.m('matte', fg)
@@ -1291,7 +1291,8 @@ def kerb(s, x0, z0, x1, z1, mat='slab', tint=.8, y=.12):
     s.m(mat, tint); s.box(x0, -.1, z0, x1, y, z1, skip='d', bev=-1); s.floor(x0, z0, x1, z1, y)
 
 
-def marking(s, x0, z0, x1, z1, c='#d8d8d0', y=.012): s.m('matte', c); ground(s, min(x0, x1), min(z0, z1), max(x0, x1), max(z0, z1), y)
+def marking(s, x0, z0, x1, z1, c='#d8d8d0', y=.012):
+    s.m('matte', {'#c8a020': '#9a7c28', '#d8d8d0': '#a8a8a0'}.get(c, c)); ground(s, min(x0, x1), min(z0, z1), max(x0, x1), max(z0, z1), y)
 
 
 def dashes(s, x, z0, z1, c='#d8d8d0', on=3, off=6, w=.12):
