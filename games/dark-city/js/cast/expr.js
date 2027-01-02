@@ -11,20 +11,25 @@ const PARTS = ['lipUpL', 'lipUpR', 'lipDownL', 'lipDownR', 'stretch', 'stretchL'
 export const CREASES = [
   [['browUpL', 1], ['browOuterL', 0.8], ['browIn', 0.5], ['browInL', 0.5], ['wide', 0.3], ['wideL', 0.3]],          // forehead, left
   [['browUpR', 1], ['browOuterR', 0.8], ['browIn', 0.5], ['browInR', 0.5], ['wide', 0.3], ['wideR', 0.3]],          // forehead, right
-  [['browDown', 1], ['browDownL', 0.6], ['browDownR', 0.6], ['sneer', 0.6], ['sneerL', 0.4], ['sneerR', 0.4], ['squint', 0.3]], // between the brows and over the nose
+  [['browDown', 1], ['browDownL', 0.5], ['browDownR', 0.5], ['sneer', 0.6], ['sneerL', 0.3], ['sneerR', 0.3], ['squint', 0.3], ['squintL', 0.15], ['squintR', 0.15]], // between the brows and over the nose
   [['smileL', 1], ['cheekL', 0.8], ['squint', 0.6], ['squintL', 0.6], ['sneer', 0.4], ['sneerL', 0.5]],             // cheek and eye corner, left
   [['smileR', 1], ['cheekR', 0.8], ['squint', 0.6], ['squintR', 0.6], ['sneer', 0.4], ['sneerR', 0.5]],             // cheek and eye corner, right
-  [['pucker', 1], ['oo', 0.8], ['U', 0.8], ['O', 0.4], ['oh', 0.4], ['funnel', 0.5], ['press', 0.5], ['chin', 0.8], ['frown', 0.5], ['frownL', 0.3], ['frownR', 0.3], ['PP', 0.4]], // lips and chin
+  [['pucker', 1], ['oo', 0.8], ['U', 0.8], ['O', 0.4], ['oh', 0.4], ['funnel', 0.5], ['press', 0.5], ['chin', 0.8], ['frown', 0.5], ['frownL', 0.25], ['frownR', 0.25], ['pressL', 0.25], ['pressR', 0.25], ['PP', 0.4]], // lips and chin
 ];
 
+// Shapes that bare the teeth. Stacked, as in anger over speech, they would strip the mouth; together they are held to a limit.
+const BARES = ['sneer', 'sneerL', 'sneerR', 'lipUpL', 'lipUpR', 'lipDownL', 'lipDownR', 'stretch', 'stretchL', 'stretchR', 'neckTense'];
+
 export class Expr {
-  constructor(names, fix = []) {
+  constructor(names, fix = [], limits = null) {
+    this.limits = limits;
     const S = (this.S = Object.fromEntries(names.map((n, i) => [n, i])));
     this.n = names.length;
     const list = (o) => Object.entries(o).filter(([k]) => S[k] != null).map(([k, g]) => [S[k], g]);
     this.opens = list(OPENS); this.parts = PARTS.filter((k) => S[k] != null).map((k) => S[k]);
     this.fix = fix.filter(([, a, b]) => S[a] != null && S[b] != null).map(([, a, b]) => [S[a], S[b]]);
     this.crease = CREASES.map((c) => c.filter(([k]) => S[k] != null).map(([k, g]) => [S[k], g]));
+    this.bares = BARES.filter((k) => S[k] != null).map((k) => [S[k], /[LR]$/.test(k) ? 0.5 : k === 'neckTense' ? 0.3 : 1]);
     this.out = new Float32Array(this.n + fix.length);
     this.pp = S.PP; this.close = S.mouthClose; this.jaw = S.jaw; this.blink = S.blink;
     this.lids = [[S.blinkL, [S.wideL, S.squintL]], [S.blinkR, [S.wideR, S.squintR]]].filter(([b]) => b != null);
@@ -45,9 +50,17 @@ export class Expr {
       for (const [j] of this.opens) o[j] *= k;
       for (const j of this.parts) o[j] *= 1 - 0.8 * pp;
     }
+    if (this.limits) {
+      let open = 0, bare = 0;
+      for (const [j, g] of this.opens) open += o[j] * g;
+      if (open > this.limits.open) for (const [j] of this.opens) o[j] *= this.limits.open / open;
+      for (const [j, g] of this.bares) bare += o[j] * g;
+      const most = this.limits.bare * (1 - 0.5 * Math.min(1, open));
+      if (bare > most) for (const [j] of this.bares) o[j] *= most / bare;
+    }
     if (this.close != null) o[this.close] = Math.min(o[this.close], o[this.jaw] + 0.05);
     for (const [b, others] of this.lids) { const c = Math.min(1, o[b]); if (c > 0) for (const j of others) if (j != null) o[j] *= 1 - c; }
-    for (let i = 0; i < this.fix.length; i++) { const [a, b] = this.fix[i]; o[this.n + i] = Math.min(1, Math.max(0, this.val(o, a)) * Math.max(0, this.val(o, b)) * 1.5); }
+    for (let i = 0; i < this.fix.length; i++) { const [a, b] = this.fix[i]; o[this.n + i] = Math.min(1, Math.max(0, this.val(o, a)) * Math.max(0, this.val(o, b)) * 1.5) * (this.limits?.fix ?? 1); }
     return o;
   }
   creases(w, out) {
