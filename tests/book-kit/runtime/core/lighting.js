@@ -27,3 +27,16 @@ export function blendSample(a, b, t) {
   a.keys = b.keys; a.rim = b.rim;
   return a;
 }
+
+export function copySample(a, out = makeSample()) {
+  out.sh.set(a.sh); out.keys = (a.keys || []).map(k => ({ dir: [...k.dir], col: [...k.col] }));
+  out.sun = a.sun ?? 1; out.spec = a.spec ?? 1; out.rim = a.rim ? [...a.rim] : null; out.live = !!a.live;
+  return out;
+}
+// Mean irradiance level of a sample, keys included.
+export const sampleLevel = s => luminance(s.sh[0], s.sh[1], s.sh[2]) + (s.keys || []).reduce((t, k) => t + luminance(k.col[0], k.col[1], k.col[2]) * 0.25, 0);
+// Adds a distant light of irradiance `col` arriving from `dir` to L1 coefficients.
+export function addLobe(sh, dir, col, k = 1) {
+  for (let c = 0; c < 3; c++) { const e = col[c] * k * 0.25; sh[c] += e; sh[3 + c] += 2 * e * dir[0]; sh[6 + c] += 2 * e * dir[1]; sh[9 + c] += 2 * e * dir[2]; }
+  return sh;
+}

@@ -352,6 +352,8 @@ export class CourseView {
       else if (c.furyT > 0) ku.uFlashD.value.set(1, 0.4, 0.1, 0.25 + 0.1 * Math.sin(t * 12));
       else { _c.set(this.bitC); ku.uFlashD.value.set(_c.r, _c.g, _c.b, this.got * 0.25); }
       ku.uTint.value.w = 1 + this.boostK * 0.6;
+      // wheels roll with the road, slowed enough that their spokes still read as turning forward
+      for (const w of this.model.userData.wheels || []) w.rotation.x = (w.rotation.x - Math.min(c.speed / (w.userData.r * S.s), T.wheelSpinRadPerSec * (1 + this.boostK * 0.3)) * dt) % (Math.PI * 2);
       if (S.swim) { this.swim += dt * (4 + this.boostK * 4); ku.uSwim.value.y = this.swim; ku.uSwim.value.x = S.swim[0] * (1 - this.boostK * 0.4); }
       this.craft.updateMatrixWorld(true);
       for (const pl of this.plumes) {
@@ -369,6 +371,7 @@ export class CourseView {
     if (this.chaser) { this.chaser.position.set(Math.sin(t * 0.4) * 40, 20 + Math.cos(t * 0.3) * 10, -c.s - lerp(400, 60, c.chase)); this.chaser.rotation.y = t * 0.2; }
     for (const v of this.peers.values()) {
       const p = v.userData.p, ox = v.position.x; v.position.x = damp(v.position.x, p.x, 8, dt); v.position.y = damp(v.position.y, p.y, 8, dt); v.position.z = -p.s; v.visible = !p.down;
+      for (const w of v.children[0].userData.wheels || []) w.rotation.x = (w.rotation.x - T.wheelSpinRadPerSec * dt) % (Math.PI * 2);
       if (dt > 0 && !g) v.rotation.z = damp(v.rotation.z, clamp(-(v.position.x - ox) / dt * 0.04, -0.7, 0.7), 6, dt);
       if (p.fire && this.er() < dt * 18) fx.tracer(v.position.x, v.position.y, v.position.z, v.position.x * 0.3, v.position.y * 0.3, v.position.z - 90, p.color, 0.12, 0.08, 5);
     }

@@ -396,16 +396,18 @@ try {
       const l = await A.line(1, A.game.line.text), face = V.people.get('ratz').f.face; let open = 0;
       for (let i = 0; i < Math.min(90, l.sec * 60); i++) { A.step(1 / 60, 1, false); open = Math.max(open, face.open); }
       const W = V.K.W, set = { ...look(), open, probes: !!W.captured, vol: !!V.R.post.env?.vol, pom: [...W.mats.values()].some(m => m.defines.POM) };
+      await A.scene({ id: '7.9', until: (g, k) => k === 'say' && g.line.text.includes('Hello, Case'), warm: 0.6 });
+      const cord = V.people.get('me').f.cord, call = { ...look(), held: !!cord?.mesh.visible && !V.K.W.phone.handset.visible };
       await A.run({ id: 'mainline', at: 4, warm: 0.2 }); const matrix = look();
       await A.run({ id: 'cart', at: 2, warm: 0.2 }); const drive = look();
-      return { set, matrix, drive };
+      return { set, call, matrix, drive };
     });
     for (const [k, s] of Object.entries(out)) assert.ok(s.sane && s.mean > 8 && s.mean < 235 && s.spread > 5, `${k} is drawn: ${JSON.stringify(s)}`);
     assert.equal(out.set.world, 'chat'); assert.ok(out.set.probes && out.set.vol && out.set.pom, JSON.stringify(out.set));
-    assert.ok(out.set.open > 0.15, 'the speaker\'s mouth moves');
+    assert.ok(out.set.open > 0.15, 'the speaker\'s mouth moves'); assert.ok(out.call.held, 'the receiver is lifted on its lead');
     assert.equal(out.matrix.world, 'run:mainline'); assert.ok(out.drive.tex > 0); assert.equal(out.drive.track, 1); assert.equal(out.matrix.track, 0);
     await r.context().close();
-    console.log('render: set, face, matrix and drive OK');
+    console.log('render: set, face, call, matrix and drive OK');
   }
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }

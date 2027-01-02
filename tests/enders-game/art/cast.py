@@ -210,6 +210,34 @@ def reduce(p, budget, protect=None):
     return p
 
 
+def opaque_points(p, n=80000, seed=4):
+    """Points scattered over the visible part of an alpha-tested mesh."""
+    rng = np.random.default_rng(seed); A = p.v[p.t]
+    area = np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1)
+    i = rng.choice(len(A), n, p=area / area.sum()); r = rng.random((n, 2)); r[r.sum(1) > 1] = 1 - r[r.sum(1) > 1]
+    w = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1)[..., None]
+    uv = (p.uv[p.t[i]] * w).sum(1); H = p.tex.shape[0]
+    a = p.tex[np.clip(((1 - uv[:, 1]) * H).astype(int), 0, H - 1), np.clip((uv[:, 0] * H).astype(int), 0, H - 1), 3]
+    return (A[i] * w).sum(1)[a > 0.4]
+
+
+def around(c, q):
+    """Elevation and azimuth cells around a point, and the distance from it."""
+    d = q - c; r = np.linalg.norm(d, axis=-1) + 1e-9
+    az = (np.arctan2(d[..., 0], d[..., 2]) / (2 * np.pi) + 0.5) * 256
+    el = (np.arcsin(np.clip(d[..., 1] / r, -1, 1)) / np.pi + 0.5) * 128
+    return np.clip(el.astype(int), 0, 127), az.astype(int) % 256, r
+
+
+def cover(c, hairs):
+    """Where hair really covers a head centred at c: coverage per cell and the nearest hair's distance."""
+    el, az, r = around(c, np.concatenate([opaque_points(p) for p in hairs]))
+    cnt = np.zeros((128, 256)); np.add.at(cnt, (el, az), 1)
+    near = np.full((128, 256), 9.0); np.minimum.at(near, (el, az), r)
+    near = ndimage.minimum_filter(near, 5, mode=('nearest', 'wrap'))
+    return ndimage.gaussian_filter((cnt > 0).astype(float), 1.5, mode=('nearest', 'wrap')), near
+
+
 # ------------------------------------------------------------------ fabric swatches
 def swatch(kind, col, col2=None, size=256, seed=0):
     rng = np.random.default_rng(seed); y, x = np.mgrid[0:size, 0:size] / size
@@ -524,7 +552,7 @@ class Person:
         return s.shell('boots', lambda c, T: c[:, 1] < ytop, col, off=0.014, kind=kind, loose=10)
 
     # ---- face and skin
-    def finish_skin(s, brow='eyebrow001', browcol='#3a2a20', eye='brown', scalp=None, eyetint=None, lash=True):
+    def finish_skin(s, brow='eyebrow001', browcol='#3a2a20', eye='brown', scalp=None, eyetint=None, lash=True, fitted=False):
         R = 1024
         img = load(glob.glob(f'{SYS}/skins/{s.skin}/*.png')[0], R); img[..., 3] = 1
         hv = gw('head', 'neck')[:NB]
@@ -539,8 +567,13 @@ class Person:
             sc = json.load(gzip.open(f'{DATA}/uv_layers/scalp_solid.json.gz'))
             im = Image.new('L', (R, R)); d = ImageDraw.Draw(im)
             for fi in sc: d.polygon([(B.b.vt[j][0] * R, (1 - B.b.vt[j][1]) * R) for _, j in B.b.faces[int(fi)]], fill=255)
-            hv_ = np.concatenate([p.v for p in hairs]); dist, _ = cKDTree(hv_).query(pmd[cov])
-            near = np.zeros(cov.shape); near[cov] = sstep(0.03 * s.hs, 0.012 * s.hs, dist)
+            near = np.zeros(cov.shape)
+            if fitted:  # only under the visible hair, so pale hair leaves no band across the forehead
+                hc, hn = cover(s.headc, hairs); el, az, r = around(s.headc, pmd[cov])
+                near[cov] = sstep(0.2, 0.8, hc[el, az]) * sstep(0.06 * s.hs, 0.035 * s.hs, hn[el, az] - r)
+            else:
+                hv_ = np.concatenate([p.v for p in hairs]); dist, _ = cKDTree(hv_).query(pmd[cov])
+                near[cov] = sstep(0.03 * s.hs, 0.012 * s.hs, dist)
             m = ndimage.gaussian_filter((np.asarray(im, float) / 255) * near, 4)[..., None] * 0.85
             img[..., :3] = img[..., :3] * (1 - m) + hexc(scalp) * m
         # brows painted into the skin so they follow expressions

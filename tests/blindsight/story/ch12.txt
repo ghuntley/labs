@@ -1,0 +1,112 @@
+# 12 | Are You Listening? | Sarasti summons Siri to his quarters and tears him out of his Chinese Room.
+
+== summons | The summons
+set tent sarasti
+music dread
+play me
+cast sarasti sarasti him
+opt {"holo":"pens"}
+file 294-296 | Stockpiling | A relay climbs to meet the Icarus stream. Theseus is gathering antimatter for weapons.
+file 296-298 | Sarasti's quarters | Bare walls, two jumpsuits, a loose fiber-optic tether. Sarasti's face is flushed as a hunting vampire's. He replays old trials for the captives while flooding their pens with oxygen.
+talk
+295 sarasti:cold/soft, very close | Siri. My quarters, please.
+296 n:dread/bleak | We weren't running. Theseus was stockpiling weapons.
+296 sarasti:cold/quiet | Come. You're here as official observer.
+! sfx alarm
+298 siri:fear/alarmed | That's oxygen. You're poisoning them. Is this an execution?
+298 sarasti:menace/smiling | No.
+! fx hurt
+! sfx stab
+298 siri:panic/a cry of pain | {gasp} My hand!
+299 sarasti:menace/advancing, softly | Do you see the problem? So aware, and so blind. An automaton would do better.
+end
+
+== hunted | Hunted
+set theseus alarm
+music hunt
+play spineF
+cast sarasti sarasti spineM
+cast susan susan deck5
+cast bates bates deck6
+opt {"hurt":1}
+explore Run
+go axis | Flee into the drum
+! put sarasti deck4
+! move sarasti over2 run
+300 susan:angry/outraged | This wasn't the plan, Jukka!
+300 bates:angry/roaring | Stand down! Right now!
+! fx jolt
+300 sarasti:menace/intense, close | Are you in there, Keeton? Are you listening? Can you see?
+! fx meat
+300 n:hollow/dissociated | And suddenly there were no people. Only things made of meat, moving on their own.
+301 sarasti:angry/hissing with terrible force | Get out of your room, Keeton. For once in your life, understand something. Your life depends on it.
+done
+end
+
+== lesson | What I heard
+set void
+music void
+play me
+file 301-304 | The case against consciousness | The body acts before the self "decides." Skill and insight arise unconsciously. Awareness is a set of training wheels that narrows reality to one view, and then a parasite that serves only itself. Scramblers, free of it, outthink us.
+talk
+301 n:hollow/distant | I can't tell you what it said. Only what I heard.
+301 sarasti:scorn/vast, contemptuous | You prize it so highly, this consciousness. Do you even know what it's for?
+end
+game blind will | Decide to move
+pages 301
+cfg {"n":3,"mode":"will"}
+tip Choose when to act.
+cue 0.3 301 sarasti:scorn/mocking | Too late. Your body moved half a second before you chose.
+end
+talk
+302 sarasti:cold/relentless | The surest way to ruin a performance is to watch your own fingers. You are all sleepwalkers.
+end
+game room cube2 | See both sides at once
+pages 302-303
+cfg {"n":5,"mode":"cube","hard":1}
+tip Try to hold both views of the cube.
+end
+talk
+302-303 sarasti:scorn/disdainful | Training wheels. That's all it is. And now it fights to survive.
+303 sarasti:eerie/slow and terrible | Loops upon loops bloom like a cancer, wake up, and call themselves I.
+304 sarasti:cold/final | Scramblers have no need of it. When the processes beneath say I do not exist, they are only saying they are free.
+end
+
+== hiding | Hiding
+set tent dark
+music grief
+play me
+opt {"holo":"feeds"}
+file 304-309 | After the attack | Siri hides in his tent for days. Sarasti now speaks fluently. The shuttles haul mass from the belt while antimatter flows in.
+file 309-312 | Philosophical zombies | Cunningham suggests self-awareness is a sensor turned on its own circuitry. A clever automaton would imitate people well enough to pass.
+file 313-314 | Theories of mind | Centuries of answers: an executive summary, quantum effects, a fraud, a field. None of them says who is looking out.
+talk
+304-305 n:bitter/raw and shaking | You monster. You broke the only tools I had.
+306 n:bitter/disbelieving | And down in the drum, they were debating biology.
+end
+explore Listen through the feeds
+need w1 | The Commons feed
+306 susan:cross/arguing | If it were so harmful, evolution would have removed it.
+307 sarasti:scorn/fluent and cool | You're flightless birds on a lonely island. You've never met real competition.
+307 bates:angry/controlled fury | You assaulted a crew member. That was unforgivable.
+307 sarasti:cold/flat | This isn't a warship, Major. You aren't in charge.
+308 n:dread/low | For Bates, mutiny was now only a matter of when.
+done
+need w2 | The galley feed
+309 sascha:cross/uneasy | Doesn't it bother you? That your mind's just a parasite?
+310 robert:dry/dry | Turn a sensor on its own insides and it misreads everything. Maybe that's all we are.
+311-312 robert:sly/pointed | A smart automaton would copy everyone around it. Imperfectly. Sound like anyone we know?
+done
+then w3 | The library
+312-313 n:think/dawning | He hadn't locked me out. He still wanted me listening.
+done
+end
+game synth theories | What is consciousness for?
+pages 313-314
+words Free will | Insight | Learning
+ask ? | In Sarasti's argument, what is the one thing consciousness does? | Narrows the world to a single view | Makes every decision | Stores all memory
+ask ? | Why would scramblers outthink humans? | They waste nothing on a self | They have larger central brains | They feel more deeply
+end
+talk
+314 n:grief/lost | Who am I? I could have answered in a second, before he made me understand the question.
+end
