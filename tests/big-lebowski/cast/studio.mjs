@@ -2,7 +2,7 @@
 //
 //   node tests/big-lebowski/cast/studio.mjs line dude,walter,donny out.jpg [--yaw 0.4] [--gap 0.9]
 //   node tests/big-lebowski/cast/studio.mjs turn dude out.jpg
-//   node tests/big-lebowski/cast/studio.mjs face dude,walter out.jpg [--moods calm,joy,angry]
+//   node tests/big-lebowski/cast/studio.mjs face dude,walter out.jpg [--moods calm,joy,angry] [--yaws 0,1.5,3.1]
 //   node tests/big-lebowski/cast/studio.mjs grid dude,walter,... out.jpg [--cols 6]
 //   node tests/big-lebowski/cast/studio.mjs poses dude sit,sitStool,drink out.jpg [--hold drink] [--at 0.5]
 //   node tests/big-lebowski/cast/studio.mjs strip dude bowl out.jpg [--n 8] [--yaw 1.2] [--over sit]
@@ -20,7 +20,7 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1]; };
 const o = { q: opt('q', 'high'), set: opt('set', 'lot'), look: opt('look', 'day'), inside: opt('inside', undefined), yaw: +opt('yaw', 0.5), gap: +opt('gap', 0.95), cols: +opt('cols', 0),
   n: +opt('n', 8), at: +opt('at', 0.5), hold: opt('hold', null), over: opt('over', null), moods: opt('moods', ''), size: opt('size', ''), params: JSON.parse(opt('params', '{}')),
-  speed: +opt('speed', 1.5), zoom: +opt('zoom', 1), spot: opt('spot', 'start'), talk: !!opt('talk', ''), eval: opt('eval', '') };
+  speed: +opt('speed', 1.5), zoom: +opt('zoom', 1), spot: opt('spot', 'start'), talk: !!opt('talk', ''), yaws: opt('yaws', ''), eval: opt('eval', '') };
 const [mode, who, a3, a4] = args;
 const out = ['line', 'turn', 'face', 'grid'].includes(mode) ? a3 : a4;
 const list = who.split(','), moves = a3.split(',');
@@ -122,13 +122,15 @@ if (mode === 'line') {
   cols ||= Math.min(6, list.length);
 } else if (mode === 'face') {
   const moods = o.moods ? o.moods.split(',') : ['calm'];
-  for (const id of list) for (const m of moods) await shot(moods.length > 1 ? `${id} ${m}` : id, async (S, [id, m, o]) => {
-    S.clear(); const f = await S.add(id); S.pose(f, 'idle', 0.3); S.close(f, o.yaw * 0.6, o.zoom);
-    f.setMood(m, 1); f.look = window.__TRAILER__.view.cam.position.clone();
+  const yaws = o.yaws ? o.yaws.split(',').map(Number) : [null];
+  for (const id of list) for (const m of moods) for (const y of yaws) await shot(moods.length > 1 ? `${id} ${m}` : id, async (S, [id, m, o, y]) => {
+    S.clear(); const f = await S.add(id, 0, y ?? 0); if (y !== null) o = { ...o, yaw: 0 };
+    S.pose(f, 'idle', 0.3); S.close(f, o.yaw * 0.6, o.zoom);
+    f.setMood(m, 1); if (y === null) f.look = window.__TRAILER__.view.cam.position.clone();
     if (o.talk) { f.talking = true; f.lips = { open: 0.8, round: 0.2, wide: 0.2, stress: 0.5 }; }
     for (let i = 0; i < 30; i++) f.update(0.05); f.settleFace(); f.update(0.02); S.close(f, o.yaw * 0.6, o.zoom);
-  }, [id, m, o]);
-  cols ||= Math.min(6, moods.length > 1 ? moods.length : list.length);
+  }, [id, m, o, y]);
+  cols ||= o.yaws ? yaws.length : moods.length > 1 ? moods.length : Math.min(6, list.length);
 } else if (mode === 'poses') {
   for (const m of moves) await shot(m, async (S, [id, m, o]) => {
     S.clear(); const f = await S.add(id, 0, o.yaw); S.frame(f, 0, o.zoom); S.pose(f, m, o.at); S.frame(f, 0, o.zoom); f.update(0.02);

@@ -144,7 +144,6 @@ def crop(seed, H=0.006, side=0.003, L=0.025, line=None, sweep=0.2, fwd=0.8, **k)
 
 style(lambda: crop(6), 'crop')
 style(lambda: crop(7, 0.003, 0.002, 0.008, hairline(recede=0.01, nape=0.008, burn=0.008), cards=0, edge_cards=0, fade=0.01, solid=0.02, scalp=0.8, jitter=0.3), 'buzz')
-style(lambda: crop(8, 0.012, 0.006, 0.04, hairline(front=-0.004, nape=0.0), 0.6, 0.7, over=lambda P: 0.004 + 0.017 * front(P, 0.03, 0.10), wisp=1.0, wave=0.15, jitter=0.15, clump=0.6), 'shaggy')
 style(lambda: parted(9, 0.03, 0.010, 0.06, 0.004, 0.4, hairline(recede=0.004, nape=0.002), 0.003, **lo()), 'parted')
 style(lambda: parted(10, 0.04, 0.008, 0.07, 0.005, 0.8, hairline(front=0.012, recede=0.03, nape=0.004, burn=0.006), 0.004, **lo(fade=0.012)), 'receding')
 style(lambda: slick(11, 0.009, 0.005, 0.09, hairline(front=0.008, recede=0.02, nape=0.004, burn=0.004), 0.006, **lo()), 'slickback')
@@ -287,8 +286,17 @@ imp('feathered', 'culturalibre_hair_05', tris=3000, n=768, edit=lift_fringe)
 imp('bob', 'toigo_blunt_bob')
 imp('long', 'long01', move=dict(y0=0.26, maxD=0.10), tris=4000)
 imp('pony', 'ponytail01', move=dict(y0=0.30, single=True, maxD=0.12, stiff=0.05))
-imp('bun', 'elvs_reverse_french_braid_bun', tris=3000)
-imp('updo', 'elvs_50s_updo', tris=3500)
+
+
+def snug(k=0.5, c=(0, 0.31, 0.02), r=(0.078, 0.105, 0.1)):
+    """Draw whatever stands off the skull part of the way back toward it."""
+    def e(V):
+        d = (V - c) / r; l = np.linalg.norm(d, axis=1, keepdims=True)
+        return c + d / l * np.where(l > 1, 1 + (l - 1) * k, l) * r
+    return e
+
+
+imp('bun', 'elvs_braid_bun', tris=3000, edit=snug(0.45))
 imp('wavybob', 'cortu_strawberry_cloud_hair', tris=3500)
 imp('eighties', 'elvs_daisy_hair', tris=3500, move=dict(y0=0.26, maxD=0.08))
 
@@ -326,10 +334,23 @@ def swept_back(fn, k=1.0):
         return V
     return e
 
-imp('dude', 'elvs_short_daisy_hair', edit=swept_back(cut_to(0.27, 1.4, 1.02, 0.01, 0.95), 0.9), cut=lambda V: V[:, 1] - 0.2, tris=4500, n=768, move=dict(y0=0.27, maxD=0.05))
+
+
+def shaggy(name, src, move=None, **kw):
+    def f():
+        import shag
+        hm, meta = shag.shag(name, src, **kw)
+        if move is not None:
+            c = swing(hm.shells[0][0], **move)
+            if c: meta['cloth'] = c
+        return hm, meta
+    STYLES[name] = f
+
+
+shaggy('dude', 'elvs_short_daisy_hair', edit=swept_back(cut_to(0.27, 1.5, 0.98, 0.0, 0.92), 0.9), cut=lambda V: V[:, 1] - 0.2, count=110, width=0.042, hem=(0.16, 0.13), drop=(0.0, 0.035), lift=0.014, wave=0.016, lump=0.01, ragged=0.03, vary=0.06, trim=0.02, inset=0.08, K=13, move=dict(y0=0.27, maxD=0.06))
 imp('maude', 'toigo_curled_under_bob_with_bangs', tris=4000, n=768)
 imp('bunny', 'culturalibre_hair_17', tris=4500, n=768, move=dict(y0=0.26, maxD=0.07))
-imp('uli', 'cortu_shaggy_green_hair', tris=4000, n=768, move=dict(y0=0.26, maxD=0.05))
+shaggy('uli', 'long01', edit=swept_back(cut_to(0.25, 0.55, 1.02, 0.0, 0.95), 0.8), count=70, width=0.045, drop=(0.0, 0.04), lift=0.006, wave=0.004, seed=8, trim=0.04, inset=0.08, K=13, move=dict(y0=0.26, maxD=0.05))
 imp('smokey', 'long01', edit=swept_back(cut_to(0.25, 0.75, 1.08), 0.6), tris=3500, move=dict(y0=0.26, maxD=0.07))
 imp('lank', 'culturalibre_hair_13', tris=3000)
 imp('shoulder', 'elvs_short_daisy_hair', tris=3000, move=dict(y0=0.27, maxD=0.05))

@@ -232,6 +232,11 @@ export class Cloth {
         let dx = x[k] - qx, dy = x[k + 1] - qy, dz = x[k + 2] - qz; const d2 = dx * dx + dy * dy + dz * dz;
         if (d2 >= R * R) continue;
         let l = Math.sqrt(d2);
+        if (d.hair) { // hair modelled close to the body keeps that closeness
+          const gx = g[k] - qx, gy = g[k + 1] - qy, gz = g[k + 2] - qz, rr = Math.min(R, Math.sqrt(gx * gx + gy * gy + gz * gz));
+          if (l < rr && l > 1e-5) { const s = (rr - l) / l; x[k] += dx * s; x[k + 1] += dy * s; x[k + 2] += dz * s; }
+          continue;
+        }
         if (sided) { // leave on the side the guide is on
           const gx = g[k] - qx, gy = g[k + 1] - qy, gz = g[k + 2] - qz, gl = Math.sqrt(gx * gx + gy * gy + gz * gz);
           if (gl > 1e-4 && (l < 1e-4 || (gx * dx + gy * dy + gz * dz) / (gl * l) < 0.5)) {

@@ -14,14 +14,14 @@ def inb(t, a, b, s=0.002): return ss(a - s, a + s, t) * ss(b + s, b - s, t)
 # ------------------------------------------------------------------ knitwear
 def p_cowichan(F, hem=0.84):
     """Bands of bold geometric knitting on a cream ground: zigzags, a broad band of diamonds and stepped hooks."""
-    dark, mid, light, cream = '#3a2a22', '#6e5440', '#9a8064', '#cdbfa4'
+    dark, mid, light, cream = '#241812', '#5c4030', '#8c7054', '#dccfb4'
     def p(B):
         C = B.C; x, y, z = B.P.T
         arm = C['arm'] > 0.5
         # around the body and around each sleeve, in metres; v runs up the body and down the arm
         u = np.where(arm, C['aa'] * 0.4 / (2 * np.pi), C['th'] * 1.2 / (2 * np.pi))
         v = np.where(arm, 0.60 - C['ta'] * 0.28, y - F.y(hem))
-        st = 0.006; u = (np.floor(u / st) + 0.5) * st; v = (np.floor(v / st) + 0.5) * st
+        st = 0.008; u = (np.floor(u / st) + 0.5) * st; v = (np.floor(v / st) + 0.5) * st
         k = B.slot == 0
         B.paint(cream, k * 1.0)
         def lay(c, m): B.paint(c, (m & k) * 1.0)
@@ -31,10 +31,10 @@ def p_cowichan(F, hem=0.84):
             lay(c, (t > 0) & (t < 1) & (np.abs(t - (0.2 + 0.6 * zz)) < th / 2))
         def diamonds(v0, h, per, c, c2):
             t = (v - v0) / h - 0.5; q = (u / per) % 1 - 0.5; d = np.abs(t) + np.abs(q)
-            lay(c, d < 0.5); lay(cream, d < 0.36); lay(c2, d < 0.24); lay(cream, d < 0.09)
-            # small teeth in the gaps
+            lay(c, d < 0.5); lay(cream, d < 0.33); lay(c2, d < 0.22); lay(cream, d < 0.08)
+            # teeth in the gaps
             g = (0.5 - np.abs(q)) + (0.5 - np.abs(t))
-            lay(mid, (g < 0.28) & (np.abs(t) < 0.5))
+            lay(mid, (g < 0.3) & (np.abs(t) < 0.5))
         def hooks(v0, h, per, c):
             # a stepped meander
             t = np.floor((v - v0) / h * 6); q = np.floor(((u / per) % 1) * 12)
@@ -43,17 +43,16 @@ def p_cowichan(F, hem=0.84):
             lay(c, ok & (pat[np.clip(t, 0, 5).astype(int), np.clip(q, 0, 11).astype(int)] > 0))
         def checks(v0, h, c):
             t = (v - v0) / h; lay(c, (t > 0) & (t < 1) & (((np.floor(u / h) + np.floor(t * 2)) % 2) == 0))
-        rule(-0.05, 0.10, mid)
-        checks(0.062, 0.018, dark); rule(0.092, 0.012, light)
-        zig(0.115, 0.05, 0.1, dark, 0.42)
-        rule(0.178, 0.012, mid)
-        diamonds(0.20, 0.15, 0.15, dark, mid)
-        rule(0.36, 0.012, mid)
-        hooks(0.385, 0.06, 0.12, dark)
-        rule(0.458, 0.012, light)
-        zig(0.48, 0.045, 0.1, mid, 0.45)
-        checks(0.54, 0.018, dark)
-        diamonds(0.575, 0.1, 0.1, mid, dark)
+        rule(-0.05, 0.095, dark)
+        checks(0.058, 0.024, dark)
+        zig(0.09, 0.06, 0.12, dark, 0.5)
+        rule(0.16, 0.016, mid)
+        diamonds(0.185, 0.17, 0.2, dark, mid)
+        rule(0.365, 0.016, mid)
+        hooks(0.392, 0.072, 0.15, dark)
+        rule(0.475, 0.016, light)
+        zig(0.50, 0.06, 0.12, dark, 0.5)
+        diamonds(0.575, 0.12, 0.15, dark, mid)
         # the grain of heavy hand knitting
         B.h += k * 0.0012 * np.sin((x + z) * 2 * np.pi / 0.014) * np.sin(y * 2 * np.pi / 0.012)
         B.shade *= 1 - 0.10 * k * fbm3(B.P, 60, 2, 5)
@@ -62,7 +61,7 @@ def p_cowichan(F, hem=0.84):
 
 def cardigan(F, n, hem=0.84, ease=0.028, w0=0.05, w1=0.08, seed=20, paint=None, n_=1024, tris=4000, shawl=0.07):
     """Heavy open cardigan with a shawl collar. slots: 0 knit, 1 collar and ribbing."""
-    s = F.s; fit = shoulder_fit(F, ease * 0.4)
+    s = F.s; fit = shoulder_fit(F, ease * 0.2)
     ez = ease_fn(ease, ease * 0.75, extra=lambda C: fit(C) + 0.008 * ss(0.6, 1.6, C['ta']) * ss(0.3, 0.7, C['arm']) - 0.012 * ss(1.7, 1.85, C['ta']) * ss(0.3, 0.7, C['arm']))
     g = top(F, hem, 1.93, ez, 1.0, 0.9, 0.8, seed, tris, field=gapf(F, w0 * s, w1 * s, 1.45, hem), fall=0.06, front=0.0)
     nk = F.nk['c'][1]

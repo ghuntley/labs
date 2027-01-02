@@ -26,6 +26,8 @@ def shi(name, src, body='m_avg', **kw):
 no_skirt = lambda F, P: P[:, 1] > F.y(0.95)
 # open outer layers hide only the arms inside their sleeves
 arms_only = lambda F, P: np.abs(P[:, 0]) > F.J['upperArmL'][0] + 0.06
+# ...or everything but the strip that shows down the open front
+backed = lambda F, P: (np.abs(P[:, 0]) > F.J['upperArmL'][0] + 0.06) | ((P[:, 1] > F.y(1.0)) & (P[:, 1] < F.y(1.5)) & ((P[:, 2] < zc(F)) | (np.abs(P[:, 0]) > 0.13 * F.s)))
 light = lambda c: ss(0.35, 0.5, lum(c))
 
 def add(name, body, fn, **opt): ITEMS[name] = ('wear', body, fn, opt)
@@ -116,7 +118,7 @@ def belted(F, y=1.03, h=0.038, ease=0.022, pouches=()):
 # ================================================================== the Dude
 D = 'm_dude'
 add('d_inner', D, lambda F, n: tee(F, n, 0.88, 0.0, 0.010, v=0.08, seed=102, tris=1800, paint=p_grime(0.12, 3)))
-add('d_hoodie', D, lambda F, n: hoodie(F, n, 0.85, 0.024, 0.055, 0.085, 103), hide=arms_only)
+add('d_hoodie', D, lambda F, n: hoodie(F, n, 0.85, 0.024, 0.055, 0.085, 103), hide=backed)
 add('d_shorts', D, lambda F, n: shorts(F, n, 0.82, 0.98, 0.012, 104))
 add('sandals', D, lambda F, n: sandals(F, n), hide=False, keep=True, nomap=True)
 
@@ -135,11 +137,11 @@ add('n_slacks', Dn, lambda F, n: slacks(F, n, 1.04, 1.97, 0.016, 122))
 # ================================================================== the Dude's other clothes
 OPEN = dict(hide=arms_only)
 add('d_tank', D, lambda F, n: tank(F, n, 0.86, 0.012, 131, 2200))
-add('d_robe', D, lambda F, n: robe(F, n, 0.42, 0.034, 0.05, 0.07, 132, 1.75, tris=3500), hide=arms_only)
+add('d_robe', D, lambda F, n: robe(F, n, 0.42, 0.034, 0.05, 0.07, 132, 1.75, tris=3500), hide=backed)
 add('d_raglan', D, lambda F, n: tee(F, n, 0.88, 0.7, 0.013, seed=133, trim=1, paint=p_raglan(F)))
-add('d_field', D, lambda F, n: field_jacket(F, n, 0.82, 0.028, 0.065, 134), **OPEN)
-add('d_yellow', D, lambda F, n: blouson(F, n, 0.93, 0.028, 0.06, 135), **OPEN)
-add('d_cardigan', D, lambda F, n: cardigan(F, n, 0.84, 0.03, 0.055, 0.085, 136, p_cowichan(F, 0.84)), **OPEN)
+add('d_field', D, lambda F, n: field_jacket(F, n, 0.82, 0.028, 0.065, 134), hide=backed)
+add('d_yellow', D, lambda F, n: blouson(F, n, 0.93, 0.028, 0.06, 135), hide=backed)
+add('d_cardigan', D, lambda F, n: cardigan(F, n, 0.84, 0.03, 0.055, 0.085, 136, p_cowichan(F, 0.84)), hide=backed)
 add('d_onesie', D, lambda F, n: onesie(F, n, -0.01, 1.95, 0.012, 137, 5000, p_pockets(F, [(0.1, 1.32, 0.1, 0.11)], 0), col=False, v=0.08, front=0.03, loose=0.6, baggy=0.012))
 add('d_shirt', D, lambda F, n: shirt(F, n, 0.88, 0.65, 0.016, 138, v=0.1, pockets=1, flap=0))
 add('d_bowl', D, lambda F, n: shirt(F, n, 0.88, 0.65, 0.016, 139, v=0.09, cslot=2, pockets=0, paint=p_bowl(F, 0.13, 0.16, 1.40)))

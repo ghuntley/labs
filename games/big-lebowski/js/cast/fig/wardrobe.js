@@ -65,7 +65,11 @@ export class Wardrobe {
   }
   binding(it, P, soft) {
     const head = it.space === 'head', g = this.grid(head ? '#head' : it.ref).cage;
-    return head ? bindTo(g, P, 0.015, 0.7) : bindTo(g, P, soft || 0.01, 0.5);
+    if (!head) return bindTo(g, P, soft || 0.01, 0.5);
+    if (it.kind !== 'hair' || it.face) return bindTo(g, P, 0.015, 0.7);
+    // hair hanging below the skull moves with the part of the head it falls from
+    const Q = Float32Array.from(P); for (let i = 1; i < Q.length; i += 3) Q[i] = Math.max(Q[i], 0.27);
+    return bindTo(g, Q, 0.015, 0.7);
   }
   item(name) {
     const it = this.items[name]; if (!it) { if (!this.warned?.has(name)) { (this.warned ||= new Set()).add(name); console.warn('cast: missing item', name); } return null; }
@@ -279,9 +283,12 @@ export class Wardrobe {
     const J = new (bones > 256 ? Uint16Array : Uint8Array)(nv * 4), W = new Uint8Array(nv * 4), idx = ni.map(n => new (nv > 65535 ? Uint32Array : Uint16Array)(n)), io = [0, 0, 0]; let o = 0;
     for (const it of list) {
       pos.set(this.place(it, it, body, FP, k, A), o * 3);
+      const over = it.cloth && it.cloth.cols > 1 && A.wear ? (A.collar ||= collarOf(A.wear.geo.attributes.position.array, body, k)) : null;
+      if (over) overHair(over, pos, o * 3, it.pos);
       if (A.hat && !it.face) underHat(pos, o * 3, it.pos, body.s * k); nor.set(it.nor, o * 3); tan.set(it.tan, o * 3); uv.set(it.uv, o * 2); hr.set(it.att, o * 4);
       let cl = null;
-      if (it.cloth) { const c = it.cloth; cl = { ...c, P: this.place(it, c, body, FP, k, A), base: nb + A.nDyn, hair: true }; A.nDyn += c.rows * c.cols; A.cloth.push(cl); }
+      if (it.cloth) { const c = it.cloth; cl = { ...c, ...restOnBack(c, K), P: this.place(it, c, body, FP, k, A), base: nb + A.nDyn, hair: true };
+        if (over) overHair(over, cl.P, 0, c.P); A.nDyn += c.rows * c.cols; A.cloth.push(cl); }
       for (let v = 0; v < it.n; v++) {
         const d = (o + v) * 4; J[d] = K.bi.head; W[d] = 255;
         if (cl && it.cw[v] > 0) clothBind(cl, it.cuv[v * 2], it.cuv[v * 2 + 1], it.cw[v], J, W, d);
@@ -417,6 +424,57 @@ function underHat(P, o, T, k) {
     const f = (1 - 1 / e) * t * k;
     P[o + i] -= x * f; P[o + i + 1] -= y * f; P[o + i + 2] -= z * f;
   }
+}
+
+// How far the clothes stand out around the neck and shoulders, by bearing and height.
+const CA = 32, CY = 24, CH = 0.02;
+function collarOf(W, body, k) {
+  const s = body.s * k, cz = (body.off[2] + 0.01 * body.s) * k, y0 = (body.off[1] - 0.15 * body.s) * k, R = new Float32Array(CA * CY);
+  for (let i = 0; i < W.length; i += 3) {
+    const x = W[i], z = W[i + 2] - cz, r = Math.hypot(x, z), iy = Math.floor((W[i + 1] - y0) / (CH * k));
+    if (iy < 0 || iy >= CY || r > 0.2 * s) continue;
+    const ia = Math.floor((Math.atan2(x, z) / (2 * Math.PI) + 1) * CA) % CA, c = iy * CA + ia;
+    if (r > R[c]) R[c] = r;
+  }
+  // fill gaps between vertices and ease the steps
+  const O = new Float32Array(R.length);
+  for (let y = 0; y < CY; y++) for (let a = 0; a < CA; a++) {
+    let m = 0; for (let dy = -1; dy <= 1; dy++) for (let da = -1; da <= 1; da++) { const yy = y + dy; if (yy >= 0 && yy < CY) m = Math.max(m, R[yy * CA + (a + da + CA) % CA]); }
+    O[y * CA + a] = m;
+  }
+  for (let y = 0; y < CY; y++) for (let a = 0; a < CA; a++) {
+    let m = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let da = -1; da <= 1; da++) { const yy = y + dy; if (yy >= 0 && yy < CY) { m += O[yy * CA + (a + da + CA) % CA]; n++; } }
+    R[y * CA + a] = Math.max(m / n, O[y * CA + a] * 0.97);
+  }
+  return { R, cz, y0, h: CH * k, s };
+}
+// Hanging hair lies over hoods and collars.
+function overHair(C, P, o, T) {
+  for (let i = 0; i < T.length; i += 3) {
+    const t = Math.min(1, Math.max(0, (0.3 - T[i + 1]) / 0.08)); if (t <= 0) continue;
+    const x = P[o + i], z = P[o + i + 2] - C.cz, r = Math.hypot(x, z) || 1e-6;
+    const fy = Math.min(CY - 1.001, Math.max(0, (P[o + i + 1] - C.y0) / C.h - 0.5)), fa = ((Math.atan2(x, z) / (2 * Math.PI) + 1) * CA - 0.5 + CA) % CA;
+    const iy = fy | 0, ia = fa | 0, ib = (ia + 1) % CA, u = fa - ia, v = fy - iy, R = C.R;
+    const at = (y) => R[y * CA + ia] * (1 - u) + R[y * CA + ib] * u;
+    const need = (at(iy) * (1 - v) + at(iy + 1) * v) + 0.016 * C.s;
+    // a soft push that keeps the layers in order
+    const soft = 0.02 * C.s, d = r - need; if (d > soft * 3) continue;
+    const out = need + soft * Math.log1p(Math.exp(Math.max(-8, d / soft)));
+    // over the shoulders hair comes to rest; only behind and in front does it ride far out
+    const side = Math.abs(x) / r, most = (0.08 - 0.055 * side ** 4) * C.s;
+    const g = 1 + Math.min(most, Math.max(0, out - r)) * t / r;
+    P[o + i] = x * g; P[o + i + 2] = C.cz + z * g;
+  }
+}
+
+// The lower ends of long hair lie on the shoulders and go with the chest as much as with the head.
+function restOnBack(c, K) {
+  const n = c.rows * c.cols, j = new Uint8Array(n * 4), w = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const t = c.cols > 1 ? Math.min(1, Math.max(0, (0.25 - c.P[i * 3 + 1]) / 0.14)) * 0.6 : 0, b = Math.round(t * 255);
+    j[i * 4] = K.bi.head; w[i * 4] = 255 - b; j[i * 4 + 1] = K.bi.upperChest; w[i * 4 + 1] = b;
+  }
+  return { j, w };
 }
 
 // Tie hair vertices to the nearest point of their cloth grid. c.y0: height where hair starts to swing.
