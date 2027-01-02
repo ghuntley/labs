@@ -1,6 +1,6 @@
 // The fabric of an interior: shells with real openings, windows, doors, arcades, vaults, columns and floors.
 import * as THREE from './three.js';
-import { Kit, Batch, Glass, PROF, RUN, archPts, archY, opening, rect, spandrel, shade, mix, col, matOf, ART, crop } from './in-kit.js';
+import { Kit, Batch, Glass, PROF, RUN, archPts, archY, opening, rect, shade, mix, col, matOf, ART } from './in-kit.js';
 
 const FLIP = [-1, 1, -1, 1];
 
@@ -83,6 +83,12 @@ export function cut(room, side, x, y, w, h, rise, kind, depth, m, c, { splay = 0
  */
 export function windowBay(room, side, a, y, w, h, color, o = {}) {
   const st = { ...(room.o.win || {}), ...o }, x = room.lx(side, a), f = room.wall(side), s = room.wall(side, true);
+  if (st.inset) { // a slit in the back wall of a cell
+    const g = f.at(0, 0, -st.inset), out = opening(x, y, w, h - w / 2, w / 2, 'round', 8);
+    room.glass.add(g, out, 0.02, st.view ?? room.view, mix('#ffffff', color, 0.5), { lead: 0 }); g.sweep(st.mat, out, PROF.plain(0.15, 0.12), st.col);
+    for (let i = 1; i < 4; i++) g.box('iron', 0.035, h - 0.1, 0.035, x - w / 2 + (i * w) / 4, y, 0.08, '#ffffff', { bevel: 0 });
+    return;
+  }
   const kind = st.kind || (o.arch ? 'round' : 'flat'), m = st.mat || 'marble', c = st.col || '#d8d0c0', depth = st.depth ?? 0.45, splay = st.splay ?? 0.12;
   const rise = kind === 'flat' ? 0 : Math.min(h * 0.45, st.rise ?? (kind === 'point' ? w * 0.75 : w / 2)), hs = h - rise, n = f.seg(w > 3 ? 20 : 14);
   const { inner, head } = cut(room, side, x, y, w, hs, rise, kind, depth, st.reveal || m, st.rc || c, { splay, n });
@@ -274,7 +280,7 @@ export function passage(s, x, w, hs, rise, kind, d0, { len = 8, m = 'strata', c 
     s.grid(m, head.length - 1, 1, (p, j) => [head[p][0] + (j ? ob : oa), head[p][1], j ? zb : za, (j ? zb : za), -head[p][1] - (head[p][0] - x) * 0.5, j ? kb : ka, j ? kb : ka], c, { flip: true, lim: -10 });
     s.grid(floor, 1, 1, (p, j) => [x + (p ? w / 2 : -w / 2) + (j ? ob : oa), 0, j ? zb : za, p * w, j ? zb : za, j ? kb : ka, j ? kb : ka], c);
   }
-  s.slab('glow', head.map(p => [p[0] + bend, p[1]]), -d0 - len, -d0 - len, glow, { flat: true });
+  s.slab(m, head.map(p => [p[0] + bend, p[1]]), -d0 - len, -d0 - len, mix(glow, '#000000', 0.3), { flat: true, ao: 0.5 });
 }
 
 /** A shallow blind niche on a wall, built forward of it. */

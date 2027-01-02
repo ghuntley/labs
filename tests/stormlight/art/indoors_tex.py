@@ -3,7 +3,7 @@
   python indoors_tex.py SRC_DIR [OUT_DIR]
 
 SRC_DIR holds the generated artwork sheets (paint_land, paint_port, tapestry, rugs, views, books,
-medallion, misc, misc2 .jpg). Timber, floors, plaster and blockwork come from Poly Haven (CC0); marble, inlay and strata are made here.
+medallion, misc, misc2, misc3, paint2, rugs2, banners .jpg). Timber, floors, plaster and blockwork come from Poly Haven (CC0); marble, inlay and strata are made here.
 Each <name>.webp is colour, <name>_n.webp normal xy + roughness, <name>_h.webp height.
 """
 import os, sys
@@ -93,6 +93,24 @@ def artwork():
     emit('medallion', m * 0.9, norm01(h), 0.3 + 0.2 * (1 - l), 1.5, height=False)
 
 
+def artwork2():
+    """A second sheet: eight square cells above, four rugs and four banners below."""
+    top = quads('misc3', ys=[(4, 504), (514, 1012)], pad=6) + [lift(q, 0.85) for q in quads('paint2', pad=8)]
+    top[2] = lift(top[2], 1.1, 0.8)
+    rugs = quads('rugs2', [(4, 428), (438, 860)], [(4, 566), (576, 1148)])
+    b = src('banners'); ban = [lift(b.crop((x0 + 4, 2, x1 - 4, 718)), 1.05, 0.8) for x0, x1 in ((0, 318), (326, 636), (646, 954), (962, 1276))]
+    A = np.zeros((2048, 2048, 3)); N = np.zeros_like(A)
+    def put(im, x, y, w, h, k, r, weave):
+        a = arr(im.resize((w, h), Image.LANCZOS)); l = lum(a); hh = l - ndimage.gaussian_filter(l, 6); yy, xx = np.mgrid[0:h, 0:w]
+        if weave: hh = hh * 0.5 + weave * np.sin(xx * 1.9) * np.sin(yy * 1.9) * 0.5
+        n = nrm(hh, k, False); A[y:y + h, x:x + w] = a; N[y:y + h, x:x + w] = np.stack([n[..., 0], n[..., 1], np.full_like(l, r)], -1)
+    for i, c in enumerate(top): put(c, (i % 4) * 512, (i // 4) * 512, 512, 512, 3, [0.8, 0.85, 0.4, 0.45][i] if i < 4 else 0.45, 0)
+    for i, c in enumerate(rugs): put(c, i * 512, 1024, 512, 640, 4, 0.95, 0.06)
+    # banners lie on their side to fit
+    for i, c in enumerate(ban): put(c.transpose(Image.ROTATE_90).resize((1024, 192)), (i % 2) * 1024, 1664 + (i // 2) * 192, 1024, 192, 3, 0.8, 0.04)
+    save(A, 'art2', 78); img(N).resize((1024, 1024), Image.LANCZOS).save(f'{OUT}/art2_n.webp', quality=80, method=5)
+
+
 SCANS = {'timber': 'oak_veneer_01', 'parquet': 'herringbone_parquet', 'boards': 'wood_floor_worn', 'plaster': 'white_plaster_02',
          'flags': 'mixed_stone_tiles', 'blocks': 'sandstone_blocks_05'}
 
@@ -174,4 +192,4 @@ def strata():
 
 
 if __name__ == '__main__':
-    for f in (artwork, scans, marble, inlay, strata): f(); print(f.__name__)
+    for f in (artwork, artwork2, scans, marble, inlay, strata): f(); print(f.__name__)

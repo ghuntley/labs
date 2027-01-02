@@ -1,7 +1,7 @@
 // Surfaces, artwork and modelled shapes for interiors: swept mouldings, arches, vaults, turned columns and draped cloth.
 import * as THREE from './three.js';
 import { image, pack } from './assets.js';
-import { Batch, lib, surface, variant, model, loadTex } from './models.js';
+import { Batch, lib, surface, variant, model } from './models.js';
 import { FAR } from '../core/relief.js';
 
 // ------------------------------------------------------------------ surfaces
@@ -28,6 +28,7 @@ const SURF = {
   strata: [9, 0.01, { ...STONE, wear: 0.3, age: 0.3, cav: 0.2, rough: 1.5, matte: 0.5 }],
   art: [8, 0, { wear: 0, age: 0.1, imp: 0.3, grow: 0, rough: 1.1, clamp: 1, side: 2 }],
   weave: [10, 0, { wear: 0, age: 0.15, imp: 0.2, grow: 0, matte: 0.3, clamp: 1, side: 2, sss: [0.3, 0.27, 0.25], through: 0.3 }],
+  art2: [8, 0, { wear: 0, age: 0.1, imp: 0.3, grow: 0, rough: 1.1, matte: 0.5, clamp: 1, side: 2 }],
   books: [2, 0.03, { wear: 0, age: 0.2, imp: 0.3, grow: 0, cav: 0.5, cut: false }],
   medallion: [8, 0, { wear: 0, age: 0.1, imp: 0.7, grow: 0, base: -50, rough: 1.3, matte: 0.6, clamp: 1 }],
 };
@@ -73,11 +74,15 @@ export const matOf = m => (typeof m === 'string' ? mats[m] || lib.mats[m] : m);
 
 /** Cells of the artwork sheets: [material, u0, v0, u1, v1, aspect]. */
 const cell = (m, i, cols, rows, aspect, pad = 0.004) => { const u = (i % cols) / cols, v = Math.floor(i / cols) / rows; return { m, u0: u + pad, v0: v + pad, u1: u + 1 / cols - pad, v1: v + 1 / rows - pad, aspect }; };
+const px = (x, y, w, h, aspect) => ({ m: 'art2', u0: (x + 6) / 2048, v0: (y + 6) / 2048, u1: (x + w - 6) / 2048, v1: (y + h - 6) / 2048, aspect });
 export const ART = {
   land: [0, 1, 2, 3].map(i => cell('art', i, 4, 4, 4 / 3)), port: [4, 5, 6, 7].map(i => cell('art', i, 4, 4, 3 / 4)),
   map: cell('art', 8, 4, 4, 1), fresco: cell('art', 9, 4, 4, 1), rose: cell('art', 10, 4, 4, 1), relief: cell('art', 11, 4, 4, 1),
   sketch: cell('art', 12, 4, 4, 1), damask: cell('art', 13, 4, 4, 1), kilim: cell('art', 14, 4, 4, 1), drawers: cell('art', 15, 4, 4, 1),
   rug: [0, 1, 2, 3].map(i => cell('weave', i, 4, 2, 0.73)), tap: [4, 5, 6, 7].map(i => cell('weave', i, 4, 2, 0.73)),
+  ...Object.fromEntries(['radiants', 'plains', 'mosaic', 'void', 'king', 'scholar', 'battle', 'garden'].map((n, i) => [n, cell('art2', i, 4, 4, 1)])),
+  rug2: [0, 1, 2, 3].map(i => px(i * 512, 1024, 512, 640, 0.75)),
+  flag: [0, 2, 1, 3].map(i => ({ ...px((i % 2) * 1024, 1664 + (i >> 1) * 192, 1024, 192, 0.44), turned: true })),
   medallion: { m: 'medallion', u0: 0, v0: 0, u1: 1, v1: 1, aspect: 1 },
 };
 /** A part of a cell, in 0..1. */
@@ -285,14 +290,6 @@ export const rect = (x, y, w, h) => [[x - w / 2, y], [x - w / 2, y + h], [x + w 
 /** Height of an arch head above its springing at offset x. */
 export function archY(pts, x) { for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, b] = [pts[i - 1], pts[i]]; return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0] || 1); } return 0; }
 
-/** The spandrel wall filling the space between an arch head and a level top. */
-export function spandrel(K, m, x, y, w, rise, top, z0, z1, c, kind = 'round', o = {}) {
-  const head = archPts(w, rise, kind, o.n || K.seg(16)), n = head.length - 1;
-  for (const [z, fl] of o.back ? [[z1, false], [z0, true]] : [[z1, false]]) K.grid(m, n, 1, (i, j) => { const px = x + head[i][0], py = j ? top : y + head[i][1]; return [px, py, z, px, -py, 1]; }, c, { flip: fl, lim: o.lim });
-  if (z1 > z0) K.grid(m, n, 1, (i, j) => [x + head[i][0], y + head[i][1], j ? z0 : z1, head[i][0] * 1.3, j ? z0 : z1, 0.8], c, { lim: -0.02 });
-  return head;
-}
-
 // ------------------------------------------------------------------ windows
 /** Glass that shows a distant view, shifted with the eye so that it seems to lie far outside. */
 export class Glass {
@@ -342,4 +339,4 @@ export class Glass {
 const SKY = { day: [1.5, 0, [1, 1, 1]], dawn: [1.2, 0.1, [1.1, 0.85, 0.75]], dusk: [1.0, 0.2, [1.2, 0.8, 0.6]], night: [0.16, 1, [0.8, 0.9, 1.2]], festive: [0.2, 1, [0.9, 0.9, 1.2]], overcast: [1.1, 0.4, [0.95, 0.97, 1]], rain: [0.8, 0.5, [0.85, 0.9, 1]],
   highstorm: [0.5, 0.6, [0.8, 0.9, 1.1]], everstorm: [0.6, 0.6, [1.4, 0.6, 0.5]], fire: [0.8, 0.5, [1.5, 0.7, 0.4]], gloom: [0.6, 0.6, [0.85, 0.9, 1]], radiant: [1.8, 0, [1.1, 1, 0.9]] };
 
-export { Batch, model, variant, loadTex, lib };
+export { Batch };

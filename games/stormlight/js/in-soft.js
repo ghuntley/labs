@@ -1,5 +1,5 @@
 // Hangings and floor coverings: woven rugs, framed paintings, tapestries, banners and curtains.
-import { ART, PROF, RUN, rect, shade, mix, col, colourway, crop } from './in-kit.js';
+import { ART, PROF, rect, shade, crop } from './in-kit.js';
 
 /** A woven rug with thickness, a slight ripple and fringed ends. Its long side runs along local z. */
 export function rug(room, x, z, w, d, { way = 0, ry = 0, cell, c = '#b8b0a8', y, fringe = true } = {}) {
@@ -44,9 +44,9 @@ export function tapestry(f, x, y, w, cl, { h = w / cl.aspect, z = 0.12, c = '#d8
 
 /** A swallow-tailed banner bearing a woven device. */
 export function banner(f, x, top, w, h, way, c, { z = 0.3, rod = 'bronze' } = {}) {
-  const cl = ART.tap[way], nx = f.fine ? 12 : 6, ny = f.fine ? 10 : 4, tail = w * 0.35;
+  const cl = ART.flag[way]; w = Math.min(w, h * 0.5); const nx = f.fine ? 12 : 6, ny = f.fine ? 10 : 4, tail = w * 0.35;
   f.grid(cl.m, nx, ny, (i, j) => { const u = i / nx, v = j / ny, g = Math.sin(u * 12.5 + v * 1.5), cutY = tail * (1 - Math.abs(u * 2 - 1)) * (1 - v) ** 3;
-    return [x + (u - 0.5) * w, top - h + v * h + cutY, z + g * 0.05 * (1.2 - v) * Math.min(2, w), cl.u0 + (cl.u1 - cl.u0) * u, cl.v1 + (cl.v0 - cl.v1) * v, 0.85 + 0.15 * g]; }, c || '#e0d8d0', { raw: true });
+    return [x + (u - 0.5) * w, top - h + v * h + cutY, z + g * 0.04 * (1.2 - v) * Math.min(2, w), cl.u0 + (cl.u1 - cl.u0) * (1 - v), cl.v0 + (cl.v1 - cl.v0) * (1 - u), 0.85 + 0.15 * g]; }, c || '#d0c8c0', { raw: true });
   f.tube(rod, [[x - w / 2 - 0.25, top + 0.03, z], [x + w / 2 + 0.25, top + 0.03, z]], 0.03 + w * 0.01, '#ffffff', { n: 6 });
   for (const s of [-1, 1]) f.box(rod, 0.04, 0.04, z, x + s * w * 0.4, top, z / 2, '#ffffff', { bevel: 0 });
 }
