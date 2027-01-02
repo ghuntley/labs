@@ -258,7 +258,8 @@ export function brawl(g, text, centre, waves, o = {}) {
 // Sing or dance along while lines play. Notes follow the tempo of `o.music` or the cue already playing.
 export async function perform(g, spec, o = {}) {
   const list = S.ids(g, spec), len = list.reduce((a, id) => a + g.lengthOf(g.lines[id]) + 0.3, 0), beat_ = onBeat(g, { bpm: 120, ...o }), sung = o.song ?? SONG[g.chapter?.id];
-  if (sung) beat_.bpm = sung;
+  // A song in another tempo carries its own accompaniment; the cue underneath keeps its own speed.
+  if (sung && sung !== beat_.bpm) { if (beat_.music) g.music(beat_.music, { energy: 0.8 }); beat_.music = undefined; beat_.bpm = sung; }
   const bpm = beat_.bpm;
   const every = bpm < 90 ? 2 : 4, b = S.banter(g, list, { gap: 0.25, on: o.on });
   const who = g.actor(o.actor) || g.player, moves = o.moves || ['clap', 'hop', 'fist_pump', 'spin'];

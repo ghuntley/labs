@@ -1,11 +1,19 @@
 import lines from './lines/objection.js';
-import { P, approach, award, banter, beat, chapter, chat, clamp, during, face, film, gag, gasp, go, heading, heard, here, hop, impact, mix, mix3, mount, open, perform, pluck, press, prop, quip, reveal, scene, stepTo, talk, toy, walkTalk } from '../swamp/kit/index.js';
+import { P, approach, award, banter, beat, chapter, chat, clamp, during, face, film, follow, gag, gasp, go, heading, heard, here, hop, impact, mix, mix3, mount, open, perform, pluck, press, prop, quip, reveal, scene, stepTo, talk, toy, walkTalk } from '../swamp/kit/index.js';
 import { DULOC, at, cam, cardShot, cue, dragon, fly, mood, wedding } from './common.js';
 
 const PI = Math.PI;
 // The window east of the cathedral doors. Shrek stands side-on to it so the camera sees both.
-const WIN = [6.5, 5, -61.8], UNDER = at(8.8, -58.6, -PI / 2), HELD = [7.2, 0.7, -58.6];
+const WIN = [6.5, 5, -61.8], UNDER = at(8.8, -58.6, -PI / 2), HELD = [7.4, 0.7, -58.6];
 const riders = (g, D) => { const s = g.hero('shrek', D.pos, { control: 'none' }), d = g.add('donkey', D.pos); mount(s, D); mount(d, D, { socket: 'seat2' }); return { s, d }; };
+// Side-on to the wall, rising with Donkey, so he shows against the stone beside the window.
+function tossCam(g, d) {
+  let y = d.pos[1];
+  return g.cam.drive((c, dt) => {
+    y = follow(y, d.pos[1], 5, dt); const u = clamp((y - HELD[1]) / (DULOC.tossHeightM - HELD[1]));
+    c.pos = [3.6, 1.8 + u * 1.4, -54.6]; c.look = [mix(7.9, 7.2, u), mix(1.7, 3.3, u), -59.2]; c.fov = 48; c.roll = 0;
+  }, { blur: 0.2 });
+}
 const rideCam = (g, D) => g.cam.drive(c => { c.pos = D.at(3.5, 7.4, 3.5); c.look = D.at(0, 6, -0.2); c.fov = 45; c.roll = 0; }, { blur: 0.2 });
 
 // Keep tossing Donkey up to the window. He reports only while he is high enough to see in.
@@ -40,7 +48,7 @@ function juggle(g, s, d, spec) {
       }
       const u = clamp((st.y - HELD[1]) / (top - HELD[1]));
       d.pos = [mix(HELD[0], WIN[0], u), st.y + (st.air ? 0 : st.v * -0.3), mix(HELD[2], WIN[2] + 2.2, u)];
-      d.yaw = mix(1.0, PI * 0.6, u); d.pitch = st.air ? -st.vy * 0.03 : 0;
+      d.yaw = mix(1.0, -1.9, u); d.pitch = st.air ? -st.vy * 0.03 : 0;
       s.reach = st.air ? {} : { handL: d.at(0.3, 0.5, 0.2), handR: d.at(-0.3, 0.5, 0.2) };
       st.p = b.p;
       st.bars = [{ label: 'Toss', v: st.air ? u : st.v, lo: 0.6, hi: 1 }, { label: 'Peeking', v: b.p }];
@@ -153,7 +161,7 @@ export default chapter('objection', lines, 'shrek donkey dragon fiona:bride farq
     await g.use(UNDER, 'Lift Donkey', { text: 'Find a window to peek through', r: 3 });
     await Promise.all([stepTo(g, UNDER), go(g, d, at(7.2, -58.6), { max: 2, run: true })]);
     d.mode = 'fixed'; d.turn(null); d.pos = [...HELD]; s.pose('carry');
-    await here(g, async () => { await juggle(g, s, d, 'toss:2-6'); }, { face: at(0, -58.6), cam: () => cam(g, [7.4, 2.6, -52.4], [7.5, 2.7, -59], 50, { focus: 6.5, blur: 0.2 }) });
+    await here(g, async () => { await juggle(g, s, d, 'toss:2-6'); }, { face: at(0, -58.6), cam: () => tossCam(g, d) });
     s.pose(null); d.mode = 'walk'; d.place(at(6.8, -58)); d.turn(s, true);
     await chat(g, 'toss.7', { shots: ['close'] });
     await g.reach('church', { text: 'Storm the cathedral!', r: 3 });

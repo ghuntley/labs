@@ -5,6 +5,7 @@ import { autoplay } from '../../../games/shrek/engine/autoplay.js';
 import { SETS } from '../../../games/shrek/engine/registry.js';
 import * as K from '../../../games/shrek/realms/swamp/kit/index.js';
 import { screen, span, set } from '../../../games/shrek/realms/swamp/kit/build.js';
+import { SONG } from '../../../games/shrek/realms/swamp/kit/tune.js';
 
 const lines = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`t.${i + 1}`, { who: i % 2 ? 'shrek' : 'donkey', to: i % 2 ? 'donkey' : 'shrek', mood: 'excited', power: 0.8, text: 'This is a line of ordinary length for testing.' }]));
 const room = set('t-room', { floor: 0, bounds: [-30, -5, -30, 30, 20, 30], colliders: [screen(2, 0, 1.6, 1.4, 4, 1.4)], marks: { a: [0, 0, 0, 0], b: [0, 0, 12, 0], c: [0, 0, -12, 0] }, shots: { c: { from: [3, 2, -9], at: [0, 1, -12] } } });
@@ -116,6 +117,24 @@ test('mashing stays short and rhythm follows the music', async () => {
     await K.perform(g, 't.1', { music: 'romp', bpm: 90 });
   });
   assert.equal(bpm, 124);
+  let cue;
+  await play(async g => {
+    g.hero('shrek', 'a'); g.add('donkey', [0, 0, 4, 0]); g.on('music', e => { cue = e; });
+    const r = g.games.rhythm; g.games.rhythm = o => { bpm = o.bpm; return r(o); };
+    await K.perform(g, 't.1', { music: 'duloc', song: SONG.duloc });
+  });
+  assert.equal(bpm, SONG.duloc); assert.equal(cue.id, 'duloc'); assert.equal(cue.bpm, undefined);
+});
+
+test('clearShot swings round obstructions and leaves clear shots alone', async () => {
+  await play(async g => {
+    const s = g.hero('shrek', [0, 0, 0, 0]), from = [4, 1.6, 3.2], look = [0, 1.6, 0];
+    assert.ok(!g.world.clear(s.eye, from, true));
+    K.clearShot(g, from, look, 45, { on: s }); await g.wait(0.3);
+    assert.ok(g.world.clear(s.eye, g.cam.pos, true));
+    K.clearShot(g, [-3, 1.6, 3], look); await g.wait(0.3);
+    assert.ok(K.dist(g.cam.pos, [-3, 1.6, 3]) < 0.2, 'a clear shot stays put');
+  });
 });
 
 test('haul finishes for slow tappers and even when left alone', async () => {

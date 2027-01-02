@@ -68,7 +68,7 @@ Show the action in the world:
 | `duet(g, caller, o)` | call and response with rising notes |
 | `wind(g, prop|at)`, `wipe(g, at)` | turning and scrubbing |
 | `dodgeRun(g, path, { kind: 'block'|'fall'|'fire'|'roll', model })` | real obstacles in three lanes |
-| `sneakUp`, `balanceOn`, `catchHere`, `throwAt`, `perform`, `brawl` | staged set pieces. `perform` keeps time with `music` or the current cue. `brawl` brings foes in out of view, from `from` points, or dropping in with `drop` |
+| `sneakUp`, `balanceOn`, `catchHere`, `throwAt`, `perform`, `brawl` | staged set pieces. `perform` keeps time with `music` or the current cue, or with the chapter's song in `SONG`. `brawl` brings foes in out of view, from `from` points, or dropping in with `drop` |
 | `bounce(g, path, other)`, `swingOn(g, pivot, to, { kind })`, `haul(g, who, path)` | rhythmic bouncing, pendulum swinging, dragging someone along |
 | `coax(g, who, path)`, `roundUp(g, actors)`, `tagAlong(g, who, loop)` | leading a nervous companion, catching fleeing critters, tagging a runner |
 | `steadyOn`, `combo` | holding steady with a visible reaction; chains of physical prompts |
