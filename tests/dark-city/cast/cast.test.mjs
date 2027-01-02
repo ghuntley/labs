@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from '../../../games/dark-city/js/vendor/three.js';
 import { CAST, POSES, ACTS, GAITS, MOODS as MOOD_IDS, HELD } from '../../../games/dark-city/js/core/vocab.js';
 import { tier } from '../../../games/dark-city/js/core/quality.js';
-import { createCast } from '../../../games/dark-city/js/cast/index.js';
+import { createCast, TUNE } from '../../../games/dark-city/js/cast/index.js';
+import { lensScale } from '../../../games/dark-city/js/cast/figure.js';
 import { MOODS, CARRIAGE } from '../../../games/dark-city/js/perform/moods.js';
 import { GRIPS, IMPLIED } from '../../../games/dark-city/js/perform/held.js';
 
@@ -33,9 +34,9 @@ test('every character in the vocabulary is built, with all its parts', () => {
   need('CREDITS.md');
 });
 
-test('assets stay within 28 MB', () => {
+test('assets stay within 40 MB', () => {
   const size = (d) => readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(new URL(e.name + '/', d)) : statSync(new URL(e.name, d)).size), 0);
-  assert.ok(size(A) < 28e6, `${(size(A) / 1e6).toFixed(1)} MB`);
+  assert.ok(size(A) < 40e6, `${(size(A) / 1e6).toFixed(1)} MB`);
 });
 
 test('every pose, act, gait, mood and held thing is known', async () => {
@@ -197,5 +198,35 @@ test('the body proxy follows the dressed body', async () => {
   const q = P.push(mid.clone().add(v(0, 0, 0.05)), 0.02, 'torso'); assert.ok(P.distance(q, 'torso') > 0.015);
   run(f, { pose: 'sit' }, 2); const low = P.lowest('torso').point.y; assert.ok(low > 0.38 && low < 0.52, `seat at ${low}`);
   f.root.position.set(5, 0, 5); assert.ok(P.at('crown').x > 4.5); P.space = 'body'; assert.ok(Math.abs(P.at('crown').x) < 0.3);
+  f.dispose();
+});
+
+test('a long lens keeps detail and moving faces on every tier', async () => {
+  const f = await make('man'), inner = f.cast, was = { thrifty: inner.thrifty, lodBudget: inner.lodBudget, lodK: inner.lodK }, cam = R.camera, keep = [cam.fov, cam.aspect];
+  cam.position.set(0, 1.6, 0); cam.aspect = 16 / 9; cam.updateMatrixWorld();
+  TUNE.lodScale.forEach((k, l) => {
+    Object.assign(inner, { thrifty: l === 1, lodBudget: TUNE.lodBudget[l], lodK: k });
+    f.root.position.set(0, 0, -TUNE.lodM * k * 2);
+    cam.fov = 55; run(f, {}, 0.2); assert.equal(f.lod, 1, `tier ${l}`); assert.equal(f.dist, f.range);
+    cam.fov = 16; f.wLast.fill(-1); run(f, { mood: 'angry' }, 0.5);
+    assert.equal(f.lod, 0, `tier ${l} through a long lens`); assert.ok(f.dist < TUNE.faceM && f.dist < f.range * 0.4); assert.ok(f.wLast[0] >= 0, 'the face moves');
+  });
+  assert.ok(Math.abs(lensScale({ fov: 20 * (1 + 0.8 * 0.75), aspect: 0.5 }) - lensScale({ fov: 20, aspect: 1.78 })) < 1e-6);
+  f.dispose(); Object.assign(inner, was); [cam.fov, cam.aspect] = keep; cam.position.set(0, 0, 0); cam.updateMatrixWorld();
+});
+
+test('scanned heads carry their maps and fit their topology', async () => {
+  const ids = Object.keys(kit.faces).filter((n) => kit.faces[n].g);
+  for (const n of ['john', 'schreber']) assert.ok(ids.includes(n), n);
+  for (const p of ['head_g.bin', 'gparts.webp', 'gpores.webp', 'gcrease.webp']) assert.ok(existsSync(new URL(p, A)), p);
+  for (const n of ids) {
+    const m = kit.faces[n]; assert.ok(existsSync(new URL(`f/${n}_m.webp`, A)), n); assert.equal(m.open.length, 4); assert.ok(m.open[2] > m.open[3], n);
+    assert.ok(!['johnny', 'johnny2', 'girl', 'jane', 'matthew', 'sleep'].includes(n), `${n} stays parametric`);
+  }
+  const f = await make('john'), face = f.asset.face, h = face.head;
+  assert.ok(h.g && face.pos.length === h.n * 3);
+  let worst = 0; const P = face.pos;
+  for (let t = 0; t < h.idx.length; t += 3) { const a = h.idx[t] * 3, b = h.idx[t + 1] * 3; worst = Math.max(worst, Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2])); }
+  assert.ok(worst < 0.08, `edge of ${worst} m`);
   f.dispose();
 });

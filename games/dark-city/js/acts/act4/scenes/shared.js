@@ -1,7 +1,7 @@
 // Scenes of act 4 that play on sets kept by others. Everything here hangs off marks and people.
 import { inspect } from '../../../story/kit.js';
 import { restage, cmds, over, move, place, face, look, pose, act, hold, show, cam, sfx, music, clue, note, fadeOut, heard, post,
-  shot, ots, look2, mood, actor, quiet, off, before, put, go2, appear, view, cu, ms, pair, seated } from '../stage.js';
+  shot, ots, look2, mood, actor, quiet, off, before, put, sitOn, rise, go2, appear, view, cu, ms, pair, seated } from '../stage.js';
 
 // ---------------------------------------------------------------- in the car
 // Bumstead drives (+x), John sits beside him, Schreber behind the driver. The cameras ride inside the cabin.
@@ -52,18 +52,18 @@ export default {
   }),
 
   'syringe/baths': s => restage(s, {
-    set: { init: [mood('schreber', 'anxious'), mood('me', 'cold')], post: { exposure: 1.25 } },
+    set: { init: [sitOn('schreber', 'benchS'), mood('schreber', 'anxious'), mood('me', 'cold')] },
     beats: {
       0: cmds(cam('wide'), 2.5, cam(view('benchS', [-1.4, 1.2, 3.8], { at: [0, 0.95, 0], to: [-1.1, 1.2, 3.0], dur: 4, fov: 40 })), 2.2),
       2: cmds(put('me', deck(-0.6, 1.9, Math.PI + 0.3)), look('schreber', 'me'), 'bath:1-3', look('schreber', null),
-        place('me', 'benchS2', { pose: 'sit' }), look('me', 'schreber'), look('schreber', 'me'), 'bath:4-8', look('me', null), look('schreber', null)),
-      3: cmds(put('schreber', DOC, { pose: 'aim' }), hold('schreber', 'revolver'), show('dose'), sfx('click'), music('tension'),
-        put('me', JOHN, { pose: null }), look2('me', 'schreber'), act('me', 'recoil'), 'gun:1-4'),
+        sitOn('me', 'benchS2'), look('me', 'schreber'), look('schreber', 'me'), 'bath:4-8', look('me', null), look('schreber', null)),
+      3: cmds(rise('schreber', DOC, { pose: 'aim' }), hold('schreber', 'revolver'), show('dose'), sfx('click'), music('tension'),
+        rise('me', JOHN, { pose: null }), look2('me', 'schreber'), act('me', 'recoil'), 'gun:1-4'),
       4: cmds(appear('bumstead', INSP), face('bumstead', 'schreber'), 'gun:5', face('schreber', 'bumstead'), pose('schreber', 'handsUp'), hold('schreber'),
         go2('bumstead', before('schreber', 'bumstead', 1.25), { speed: 1.8, pose: 'aim' }), 'gun:6-8'),
-      5: b => ({ ...b, items: [{ ...b.items[0], cmds: [hold('me', 'syringe'), pose('schreber'), put('me', deck(-1.1, 1.5, 1.5)), look2('me', 'schreber'), 'keep:1-3', hold('me'),
+      5: b => ({ ...b, items: [{ ...b.items[0], act: null, cmds: [hold('me', 'syringe'), pose('schreber'), put('me', deck(-1.1, 1.5, 1.5)), look2('me', 'schreber'), 'keep:1-3', hold('me'),
         clue('The syringe', 'Every answer, the doctor swears, in a single dose. You keep it for now.')] }] }),
-      6: cmds('keep:4-6', cam(pair('bumstead', 'schreber', { dist: 4.5, up: 0.3 })), pose('bumstead'), act('bumstead', 'push'), 0.4, go2('schreber', deck(2.6, 1.2), { speed: 1.3 }), 1.2),
+      6: cmds(face('schreber', 'bumstead'), 'keep:4-6', cam(pair('bumstead', 'schreber', { dist: 4.5, up: 0.3 })), pose('bumstead'), act('bumstead', 'push'), 0.4, go2('schreber', deck(2.6, 1.2), { speed: 1.3 }), 1.2),
     },
     say: {
       bath: {
@@ -104,7 +104,7 @@ export default {
     beats: { 0: b => ({ ...b, points: [
       { ...b.points[0], cam: entry, cmds: [sfx('door'), move('emma', 'mid', { speed: 1.2 }), sfx('doorClose'),
         cam(cu('emma', null, { ang: 0.4, dist: 1.4, push: 0.12, dur: 4 })), mood('emma', 'confused'), act('emma', 'lookAround', { dur: 2.4 })] },
-      { ...b.points[1], cam: corner, cmds: [show(['s1', 'wall']), face('s1', 'emma'), face('wall', 'emma'), sfx('sting'), cam(cornered), act('emma', 'gasp'), face('emma', 's1'), mood('emma', 'fear'), 1.2, 'anna:1-4'] },
+      { ...b.points[1], cam: corner, cmds: [show(['s1', 'wall']), face('s1', 'emma'), face('wall', 'emma'), sfx('sting'), cam(cornered), act('emma', 'gasp'), face('emma', 's1'), look('emma', 's1'), mood('emma', 'fear'), 1.2, 'anna:1-4', look('emma', null)] },
       { ...b.points[2], cam: cu('emma', null, { ang: 0.5, dist: 1.6 }), cmds: [appear('hand', off('bathOut', 0, 0, -1.2)), cam(view('emma', [-0.6, 1.6, -0.9], { toward: 'bathOut', look: 'hand', fov: 40, ap: 0.4, track: false })), sfx('creak'),
         face('emma', 'hand'), move('hand', 'near', { speed: 1.3 }), face('hand', 'emma'), 'anna:5', cam(cu('emma', 'hand', { ang: 0.45, dist: 1.0, push: 0.2, dur: 2 })), mood('emma', 'panic'), 0.8, fadeOut(1.2)] },
     ] }) },
@@ -112,7 +112,7 @@ export default {
       1: cu('emma', 's1', { ang: 0.4, dist: 1.2, push: 0.12 }),
       2: ms('s1', 'emma', { ang: -0.4, up: -0.3, dist: 2.0 }),
       3: cu('emma', 's1', { ang: 0.3, dist: 1.0 }),
-      4: [cu('wall', 'emma', { ang: 0.45, dist: 1.4, up: -0.2, roll: -0.08 }), face('emma', 'wall')],
+      4: [cu('wall', 'emma', { ang: 0.45, dist: 1.4, up: -0.2, roll: -0.08 }), face('emma', 'wall'), look('emma', 'wall')],
       5: cu('hand', 'emma', { ang: 0.5, dist: 1.3, up: -0.2, push: 0.2, roll: 0.06 }),
     } },
   }),

@@ -71,3 +71,19 @@ test('staging keeps every kind of play and every line', async () => {
     assert.deepEqual([...spoken({ ...s, ch: ch.id })].filter(l => !heard.has(l)), [], where);
   });
 });
+
+test('people sit on the bench in the baths even when it has a solid body', () => {
+  const b = baseSets.baths;
+  const solid = { ...b, build: (k, o) => { b.build(k, o); for (const n of ['benchS', 'benchS2']) { const [x, y, z] = k.marks[n].p; k.block(x, y, z, 0.8, 0.45, 0.5); } } };
+  const scene = story.syringe.scenes.findIndex(s => s.id === 'baths');
+  for (const baths of [sets.baths, b, solid]) {
+    const g = new Game({ sets: { ...plain, baths }, lines, voice: { dur: () => 0.6, say() {}, stop() {} } });
+    g.start(story.syringe, { scene, beat: 2 });
+    const doc = g.actor('schreber'), y = n => g.where(n).p[1];
+    for (let i = 0; i < 400 && g.me.pose !== 'sit'; i++) g.update(0.05, botInput(g));
+    assert.equal(g.me.pose, 'sit');
+    assert.ok(Math.abs(doc.p[1] - y('benchS')) < 0.2 && Math.abs(g.me.p[1] - y('benchS2')) < 0.2, `seated at ${doc.p[1]}, ${g.me.p[1]}`);
+    g.skip(); g.update(0.05, botInput(g));
+    assert.ok(!doc.fixed && !g.me.fixed, 'free to move once they stand');
+  }
+});
