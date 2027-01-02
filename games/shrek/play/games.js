@@ -232,7 +232,7 @@ export function makeGames(g, sys) {
       const made = list.filter(c => /^chaser\d/.test(c.id));
       if (!g.can('run')) g.kit.add('run'); const walked = sys.walkOnly; sys.walkOnly = false;
       let caught = 0; const sp = (o.speed || 4.6) * soft();
-      const trail = [[...p.pos]];
+      const trail = [[...p.pos]]; let goal = g.pos(o.via?.[0] ?? o.to);
       const stop = g.every(dt => { if (flat(trail.at(-1), p.pos) > 1.5) { trail.push([...p.pos]); if (trail.length > 60) trail.shift(); }
         for (const c of list) { const d = flat(c.pos, p.pos); c.mode = 'walk';
         const v = sp * (d > 16 ? 1.5 : d < 5 ? 0.85 : 1) * (caught > 0 ? 0.3 : 1);
@@ -241,15 +241,19 @@ export function makeGames(g, sys) {
           let to = p.pos; const F = c.chase;
           if ((F.t -= dt) <= 0) { F.t = 0.4; F.direct = g.world.walkable(c.pos, p.pos, Math.min(c.r, 0.5)); if (!F.direct) { let bi = 0, bd = Infinity; trail.forEach((q, k) => { const e = flat(q, c.pos); if (e < bd) { bd = e; bi = k; } }); F.k = Math.min(trail.length - 1, bi + 1); F.at = trail[F.k]; } }
           if (!F.direct && F.at) { if (flat(F.at, c.pos) < 1.2) F.at = trail[Math.min(trail.length - 1, trail.indexOf(F.at) + 1)]; to = F.at; }
-          c.yaw = turn(c.yaw, heading(c.pos, to), 6 * dt); c.speed = v; c.dir = ahead(c.yaw); c.pos = along(c.pos, c.dir, v * dt); g.world.push(c.pos, Math.min(c.r, 0.8)); c.settle(dt);
+          let want = heading(c.pos, to), pace = v;
+          // A chaser caught in the runner's way steps aside and lets them pass.
+          const way = heading(p.pos, goal), off = angle(heading(p.pos, c.pos) - way);
+          if (d < 14 && Math.abs(off) < 1.1 && flat(p.pos, goal) > d) { want = way + (off >= 0 ? 1 : -1) * 1.9; pace = sp; }
+          c.yaw = turn(c.yaw, want, 6 * dt); c.speed = pace; c.dir = ahead(c.yaw); c.pos = along(c.pos, c.dir, pace * dt); g.world.push(c.pos, Math.min(c.r, 0.8)); c.settle(dt);
         }
         if (d < c.r + p.r + 0.3 && caught <= 0) { if (o.gentle) { caught = 2; g.shake(0.4); g.sound('bonk'); o.onCatch?.(g, c); } else if (!g.auto) g.fail(o.failText || 'Caught!'); } } caught -= dt; });
-      for (const c of list) { c.stop(); c.leader = null; c.chase = { t: 0, direct: true }; c.brain = () => true; }
+      for (const c of list) { c.stop(); c.leader = null; c.chase = { t: 0, direct: true, solid: c.solid }; c.solid = false; c.brain = () => true; }
       const t = o.time ? g.timer(o.time, null, o.timeLabel) : null;
       if (o.music !== false) g.music(o.music || 'chase', { energy: 0.9 });
-      for (const w of o.via || []) await g.reach(w, { text: o.text, r: o.r || 3, keep: true });
-      await g.reach(o.to, { text: o.text || 'Run!', r: o.r || 2.5 });
-      stop(); t?.(); sys.walkOnly = walked; if (o.music !== false) g.energy(0.5); for (const c of list) { c.brain = null; c.speed = 0; c.chase = null; } if (!o.keep) for (const c of made) c.remove();
+      for (const w of o.via || []) { goal = g.pos(w); await g.reach(w, { text: o.text, r: o.r || 3, keep: true }); }
+      goal = g.pos(o.to); await g.reach(o.to, { text: o.text || 'Run!', r: o.r || 2.5 });
+      stop(); t?.(); sys.walkOnly = walked; if (o.music !== false) g.energy(0.5); for (const c of list) { c.brain = null; c.speed = 0; c.solid = c.chase.solid; c.chase = null; } if (!o.keep) for (const c of made) c.remove();
       return { q: award(1) };
     },
 

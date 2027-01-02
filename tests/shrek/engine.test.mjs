@@ -219,3 +219,9 @@ test('an idle hero turns when asked and lets go when steered', async () => {
   const a = g.player; a.yaw = 0; a.turn(2); await g.advance(60); assert.ok(Math.abs(a.yaw - 2) < 0.01); assert.equal(a.facing, null);
   const b = g.add('donkey', [3, 0, 0]); a.turn(b); await g.advance(10); g.input.y = 1; await g.advance(5); assert.equal(a.facing, null);
 });
+test('chasers in the way step aside and orbits work round a point', async () => {
+  const g = await manual(async g => { g.hero('shrek', [0, 0, -10, 0]); const c = g.add('guard', [0.5, 0, -2, Math.PI]); g.cam.orbit([0, 0, 0], { dur: 1 }); await g.wait(0.2); g.cam.follow({ snap: true, yaw: 0 }); await g.games.flee({ to: [0, 12], chasers: [c] }); g.vars.free = true; return forever(g); }, 'meadow');
+  await g.advance(30); assert.ok(Number.isFinite(g.cam.focus));
+  g.input.y = 1; g.input.press('run'); await g.advance(360);
+  assert.equal(g.state, 'play'); assert.ok(g.vars.free); assert.ok(g.actor('guard').solid);
+});

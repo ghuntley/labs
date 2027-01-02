@@ -299,7 +299,7 @@ export class Camera {
   // Depth along the view axis of whoever the shot is about.
   subject(s, pos, look, fov) {
     const f = unit(sub(look, pos)), depth = p => (p[0] - pos[0]) * f[0] + (p[1] - pos[1]) * f[1] + (p[2] - pos[2]) * f[2];
-    if (s.on) { const L = [].concat(s.on).filter(a => !a.gone); if (!L.length) return 0; const d = L.reduce((n, a) => n + depth(a.eye), 0) / L.length; return d > 0.05 ? d : 0; }
+    if (s.on) { const L = [].concat(s.on).filter(a => !a.gone); if (!L.length) return 0; const d = L.reduce((n, a) => n + depth(a.eye || a.pos || a), 0) / L.length; return d > 0.05 ? d : 0; }
     const g = this.g, reach = Math.tan(fov / 114.6) * 0.9, far = dist(pos, look); let best = 0, bs = Infinity;
     for (const a of g.actors.values()) {
       if (!a.visible) continue;

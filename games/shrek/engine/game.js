@@ -432,7 +432,7 @@ export class Game {
       if (ok) { this.ui.use = { action: act, label }; j.on = true; if (j.t > 0.15 && this.input.take(act)) { this.sound(o.sound || 'ui_ok'); if (o.anim) this.player?.play(o.anim); if (at != null && o.turn !== false) this.player?.turn(this.pos(at)); return true; } }
       else if (j.on) { this.ui.use = null; j.on = false; }
       return false;
-    }, { kind: 'use', bot: (i, j) => { if (at != null && !this.near(at, r * 0.7)) this.botGo(at, j); else if (j.t > 0.2) i.tap(act); }, end: () => { this.ui.use = null; this.ui.mark = null; if (o.text) this.ui.goal = ''; } });
+    }, { kind: 'use', bot: (i, j) => { if (at != null && !this.near(at, r * 0.7) && !(j.on && this.cam.stroll.arrived())) this.botGo(at, j); else if (j.t > 0.2) i.tap(act); }, end: () => { this.ui.use = null; this.ui.mark = null; if (o.text) this.ui.goal = ''; } });
   }
   // Several things to use in any order. items: { key: { at, label, r, anim, do: async g => {} } }. { text, need }
   async tasks(items, o = {}) {
