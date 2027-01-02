@@ -71,7 +71,7 @@ def rate(j, r, e, ref):
     if r['sim'] < floor: why.append('voice')
     s += (0.8 if whis else 1.5 if raw else 2.5) * min(r['sim'], 0.7) - 6 * max(0, floor + 0.08 - r['sim'])
     # quality
-    mf = j.get('mosmin', min(ref.get('mos', 4.4) - 1.2, 1.0 if whis else 1.8 if tiny else 2.3 if raw else 2.7 if short else 3.0))
+    mf = j.get('mosmin', min(ref.get('mos', 4.4) - 1.2, 1.0 if whis else 1.8 if tiny else 2.3 if raw or j.get('event') else 2.5 if short else 3.0))
     if r['mos'] < mf: why.append('quality')
     s += (0.2 if whis else 0.4 if raw else 0.7) * min(r['mos'], 4.4) - 2 * max(0, mf + 0.3 - r['mos'])
     s += 0.3 * max(-1, min(a['genuine'], 3)) + 1.0 * (a['Authenticity'] - 3)
