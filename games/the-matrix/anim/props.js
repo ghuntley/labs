@@ -1,6 +1,6 @@
 // Precise contact between held props and the face: cups meet the lips, receivers span ear to mouth.
 // Mixed into Animator. Runs after look-at, so contact holds in any posture and wherever the gaze goes.
-import { clamp, lerp, smooth, qmul, qinvmul, qmulinv, qrot, qaxis, qslerp, qalign, qnorm, qbasis } from './math.js';
+import { clamp, lerp, smooth, qmul, qinvmul, qmulinv, qrot, qirot, qaxis, qslerp, qalign, qnorm, qbasis } from './math.js';
 import { UCHEST, HEAD } from './skeleton.js';
 import { TUNE as T } from './tuning.js';
 
@@ -18,6 +18,7 @@ export const VESSELS = {
 // Telephone receiver: the cups sit `half` either side of the grip and `out` in front of it.
 export const RECEIVER = { half: 0.087, out: 0.052 };
 
+const GLASSES_MID = [0.06, 0, 0.02], IDENT = [0, 0, 0, 1];
 const _q = new Float64Array(4), _q2 = new Float64Array(4), _q3 = new Float64Array(4), _h = new Float64Array(4);
 const V3 = () => new Float64Array(3);
 const _a = V3(), _b = V3(), _c = V3(), _u = V3(), _f = V3(), _g = V3(), _p = V3(), _e = V3();
@@ -128,6 +129,26 @@ export const props = {
     this.holdAt(P, i, _g, _q, w, _p);
   },
 
+  // Glasses carried to or from the face sit square between the hands.
+  seatGlasses(st, obj, i) {
+    const w = this.glassW || 0;
+    if (w <= 0) { if (st.w > 0) { obj.position.set(0, 0, 0); obj.quaternion.set(0, 0, 0, 1); st.w = 0; } return; }
+    st.w = w;
+    const sk = this.sk, e = sk.limbs[i].e, sq = obj.parent.quaternion, sp = obj.parent.position, ip = obj.userData.inner.position, iq = obj.userData.inner.quaternion;
+    // wanted frame of the model in the socket's frame
+    _q[0] = sq.x; _q[1] = sq.y; _q[2] = sq.z; _q[3] = sq.w; qmul(_q2, 0, sk.wq, e * 4, _q, 0);
+    qinvmul(_q3, 0, _q2, 0, sk.wq, HEAD * 4);
+    sk.point(_a, 0, e, sp.x, sp.y, sp.z);
+    const g = this.glassAt; qirot(_b, 0, _q2, 0, g[0] - _a[0], g[1] - _a[1], g[2] - _a[2]);
+    // the model's bridge lies off its origin, mirrored in the left hand
+    qrot(_c, 0, _q3, 0, GLASSES_MID[0] * (i ? 1 : -1), 0, GLASSES_MID[2]);
+    _q[0] = iq.x; _q[1] = iq.y; _q[2] = iq.z; _q[3] = iq.w; qmulinv(_h, 0, _q3, 0, _q, 0);
+    qrot(_f, 0, _h, 0, ip.x, ip.y, ip.z);
+    qslerp(_q, 0, IDENT, 0, _h, 0, w);
+    obj.quaternion.set(_q[0], _q[1], _q[2], _q[3]);
+    obj.position.set((_b[0] - _c[0] - _f[0]) * w, (_b[1] - _c[1] - _f[1]) * w, (_b[2] - _c[2] - _f[2]) * w);
+  },
+
   // Turn held models to suit these grips.
   seatProps() {
     const H = this.ctx.held; if (!H || !T.fitProps) return;
@@ -144,6 +165,7 @@ export const props = {
           obj.quaternion.set(_q[0], _q[1], _q[2], _q[3]);
         } else if (ud.hold === 'upright' && VESSELS[e.id]) st.hooked = this.hookVessel(obj, st);
       }
+      if (e.id === 'glasses' && ud.hold === 'pinch') { this.seatGlasses(st, obj, i); continue; }
       if (!st.hooked) continue;
       st.w = this.sipSide === i && this.sipSeat ? this.sipW || 0 : 0;
       if (st.w > 0) { _q3[0] = sq.x; _q3[1] = sq.y; _q3[2] = sq.z; _q3[3] = sq.w; qinvmul(st.q, 0, _q3, 0, this.sipSeat, 0); }

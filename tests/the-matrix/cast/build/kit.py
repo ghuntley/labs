@@ -4,7 +4,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 from scipy.spatial import cKDTree
 from geo import *
-import gnm, faces, lashes, topo, shape
+import gnm, faces, lashes, topo, shape, lids
 from body import body
 from rig import *
 
@@ -47,15 +47,15 @@ def sparse_morph(pk, D, eps=0.00025):
 def build(bodies, heads):
     b = body(); H = gnm.head(); B = b.B
     ht, mt, bt = topo.head_topo(), topo.mouth_topo(), topo.body_topo()
-    anc, loff, luv, lT, lkind = lashes.build()
+    anc, lpos, luv, lT, lkind = lashes.build()
     pk = Pack(bones=BONES, parents=[BI[PARENT[n]] if PARENT[n] else -1 for n in BONES], ncanon=NCANON, qs=QS, ms=1 / 400000,
               helpers=[[BI[h], BI[p], k, BI[d], f] for h, p, k, d, f in HELPERS])
 
     # ---------------- face vertex space: skin + mouth + lashes
     fv = np.concatenate([ht.vid, mt.vid]); nf = len(fv) + len(anc)
-    base = np.concatenate([H.V[fv], H.V[anc] + loff])
-    def fdelta(D, lash=True):
-        return np.concatenate([D[fv], lashes.morph(D, anc, loff, lkind) if lash else D[anc]])
+    base = np.concatenate([H.V[fv], lpos])
+    def fdelta(D, shut=0.0):
+        return np.concatenate([D[fv], lashes.morph(D, shut)])
     nb = neck_blend()
     blend = np.concatenate([nb[fv], np.ones(len(anc))])
     pk.meta['face'] = dict(n=nf, nskin=ht.nv, nmouth=mt.nv, nlash=len(anc), pos=qpos(pk, base, 1 / 60000), ps=1 / 60000,
@@ -68,7 +68,21 @@ def build(bodies, heads):
     j, w = top4(b.Wh[b.hm[ht.vid]]); pk.meta['head'].update(j=pk.add(j, 'u1'), w=pk.add(w, 'u1'))
     # per-vertex extras for the head: jaw influence is in morphs; store a 'front' mask for fx
     M = faces.morphs()
-    pk.meta['morphs'] = {k: sparse_morph(pk, fdelta(D) * blend[:, None]) for k, D in M.items()}
+    pk.meta['morphs'] = {k: sparse_morph(pk, fdelta(D, 1.0 if k == 'blink' else 0.0) * blend[:, None]) for k, D in M.items()}
+    # per morph: how far it closes the lids, and how far it moves the top and bottom of the opening (eyeball radii)
+    o0 = lids.opening(H.V, H.J[2], 1); pk.meta['lidmove'] = {}
+    for k, D in M.items():
+        if k in ('blink', 'seal'): continue
+        o = lids.opening(H.V + D, H.J[2], 1) - o0
+        if faces.closure(k) or np.abs(o[2:]).max() > 0.01: pk.meta['lidmove'][k] = r4([faces.closure(k), o[2], o[3]], 3)
+    # normals of the full-resolution head, as a correction to those of the reduced one
+    FT = lids.skin_tris(); CT = ht.vid[ht.wtris(0)]
+    drawn = np.zeros(ht.nv, bool); drawn[ht.wtris(0).ravel()] = True; drawn &= H.g('skin_exterior')[ht.vid]
+    def nfix(V, N):
+        corr = (N - vnormals(V, CT))[ht.vid] * (blend[:ht.nv] * drawn)[:, None]
+        corr[np.linalg.norm(corr, axis=1) > 0.8] = 0
+        return pk.add(np.round(np.clip(corr, -0.8, 0.8) * 150), 'i1', 3)
+    pk.meta['head']['nfix'] = nfix(H.V, vnormals(H.V, FT)); pk.meta['nfs'] = 1 / 150
 
     # ---------------- body
     pk.meta['body'] = part(bt); pk.meta['body']['n'] = bt.nv
@@ -101,12 +115,16 @@ def build(bodies, heads):
     pk.meta['heads'] = {}
     for name, hd in heads.items():
         V, Jh = hd['V'], hd['J']
-        D = np.concatenate([V[fv], V[anc] + loff * hd.get('lash', 1.0)]) - base
+        D = np.concatenate([V[fv], lashes.place(V, Jh, hd.get('lash', 1.0))]) - base
         e = dict(d=qpos(pk, D, 1 / 12000), eyes=r4(Jh[2:4], 5), lm=r4(gnm.landmarks(V)[[8, 27, 30, 36, 39, 42, 45, 48, 54, 0, 16]], 4))
         e.update(hd.get('meta', {}))
+        if 'N' in hd: e['nfix'] = nfix(V, hd['N'])
         # fit points for glasses and hats
         e['fit'] = fit_points(V)
-        if 'blink' in hd: e['blink'] = sparse_morph(pk, fdelta(hd['blink']), 0.0002)
+        if 'blink' in hd:
+            full = M['blink'] + hd['blink']; s = hd.get('lash', 1.0)
+            lb = lashes.place(V + full, Jh, s, 1.0) - lashes.place(V, Jh, s) - lashes.morph(M['blink'], 1.0)
+            e['blink'] = sparse_morph(pk, np.concatenate([hd['blink'][fv], lb]), 0.0003)
         pk.meta['heads'][name] = e
     pk.meta['hs'] = 1 / 12000
     pk.meta['eyes0'] = r4(H.J[2:4], 5)
