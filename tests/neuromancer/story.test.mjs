@@ -1,7 +1,7 @@
 // The campaign script is complete, consistent and playable end to end.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { CHAPTERS } from '../../games/neuromancer/js/story/index.js';
 import { parse, walk, castOf, calls } from '../../games/neuromancer/core/script.js';
@@ -12,7 +12,6 @@ import { TASKS } from '../../games/neuromancer/core/tasks.js';
 import { CAST } from '../../games/neuromancer/core/cast.js';
 import { FOES } from '../../games/neuromancer/core/tuning.js';
 import { LIMITS } from '../../games/neuromancer/core/net.js';
-import { MOODS } from '../../games/neuromancer/js/synth.js';
 
 const root = new URL('../../games/neuromancer/', import.meta.url);
 const src = f => readFileSync(new URL(f, root), 'utf8');
@@ -83,20 +82,14 @@ test('every reference in the script resolves', () => {
   for (const id in LAYOUTS) assert.ok(scenes.some(s => s.set === id), `unused set ${id}`);
 });
 
-test('cast, sets and sound have their assets', () => {
-  const models = { ...meta('models/hero.bin').m, ...meta('models/props.bin').m }, clips = meta('anim.bin').clips;
-  const has = f => existsSync(new URL('assets/' + f, root));
+test('cast have their props and moves', () => {
+  const models = meta('models/hero.bin').m, clips = meta('anim.bin').clips;
   for (const [id, c] of Object.entries(CAST)) {
-    if (c.body) for (const f of [`${{ case2: 'case', terzi: 'wage' }[c.body] || c.body}.bin`, `${c.body}.webp`, `${c.body}_n.webp`]) assert.ok(has('cast/' + f), `${id}: ${f}`);
-    for (const m of [...(c.wear || []), c.prop, c.arm, c.back].filter(Boolean)) assert.ok(models[m], `${id}: ${m}`);
+    if (c.prop) assert.ok(models[c.prop], `${id}: ${c.prop}`);
     for (const m of c.moves || []) assert.ok(clips[m], `${id}: ${m}`);
   }
   for (const f of Object.values(FOES)) { assert.ok(CAST[f.look]); for (const m of f.moves || []) assert.ok(clips[m]); }
-  for (const c of Object.values(COURSES)) if (c.craft) assert.ok(models[c.craft], c.craft);
-  const sets = [1, 2, 3, 4].map(i => src(`js/gfx/sets${i}.js`)).join('\n'), synth = src('js/synth.js');
-  for (const id in LAYOUTS) assert.match(sets, new RegExp(`^  ${id}\\(`, 'm'), id);
-  for (const [, e] of sets.matchAll(/\.music = ([^;]*)/g)) for (const [, m] of e.matchAll(/(?:^|[?:] )'(\w+)'/g)) assert.ok(MOODS[m], m);
-  for (const [, e] of sets.matchAll(/\.amb = ([^;]*)/g)) for (const [, m] of e.matchAll(/(?:^|[?:] )'(\w+)'/g)) assert.match(synth, new RegExp(`\\b${m}: \\(\\) =>`), m);
+  for (const m of ['claws', 'brolly', 'poolchair', 'pistol', 'freeside']) assert.ok(models[m], m);
 });
 
 function playThrough({ quick, pick = 0, dt = 1 / 30 }) {

@@ -39,14 +39,15 @@ export const T = {
   voiceGapSec: 0.45, voiceMinSec: 1.1, voiceLeadSec: 0.5, voiceWaitSec: 4, voiceFadeSec: 0.06, voiceCueSec: 0.7, voiceDuckHoldSec: 0.9,
   voiceRunGapSec: 0.5, voiceRunLeadSec: 1.2, voiceRunStretch: 2, voiceRunMaxM: 2400, voiceGain: 1.15,
   voiceDuckMusic: 0.5, voiceDuckAmb: 0.6, voiceDuckSfx: 0.7, voiceDuckInSec: 0.12, voiceDuckOutSec: 0.7,
-  voiceRunDuckMusic: 0.32, voiceRunDuckSfx: 0.4, voiceRunHoldSec: 8, voiceRunHoldPace: 0.35, jawOpenRad: 0.11, phoneLiftSec: 0.35,
+  voiceRunDuckMusic: 0.32, voiceRunDuckSfx: 0.4, voiceRunHoldSec: 8, voiceRunHoldPace: 0.35, phoneLiftSec: 0.35,
+  lipLeadSec: 0.05, blinkSec: 0.16, blinkGapSec: 2, moodHoldSec: 2.5, fidgetGapSec: 10, gazeRangeM: 6, turnLeanRad: 0.12,
 
   // net
   surgeScore: 1.5, sendHz: 8, interpDelayMs: 120, retryMs: 1000, retryMaxMs: 15000,
 };
 
 // Switches for individual feel patterns.
-export const FEEL = { buffer: true, hitStop: true, magnet: true, slowMo: true, tokens: true, adapt: true, mercy: true, firstMiss: true, lastSliver: true, regen: true, counter: true, fightCam: true };
+export const FEEL = { buffer: true, hitStop: true, magnet: true, slowMo: true, tokens: true, adapt: true, mercy: true, firstMiss: true, lastSliver: true, regen: true, counter: true, fightCam: true, fidgets: true, hairSway: true };
 
 export const FOES = {
   thug: { hp: 70, dmg: 10, wind: 0.6, reach: 1.9, speed: 3.6, cool: 1.2, look: 'graftee', moves: ['cross', 'hook'] },

@@ -1,5 +1,5 @@
 // Real keyboard, mouse and multi-touch input, saved progress, two live profiles,
-// leaderboard, offline play and deterministic capture.
+// leaderboard, offline play, deterministic capture and the fuller renderer.
 // Needs an empty serve-realtime, CHROME and playwright-core on NODE_PATH.
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
@@ -132,7 +132,7 @@ try {
     await a.click('#pause'); await a.click('#quit'); await screen(a, 'title');
     await a.click('#chapters'); assert.equal(await a.locator('#chlist button').count(), 24);
     await a.click('#chlist [data-ch="12"]'); await wait(a, () => NM.game?.ci === 12 && !NM.busy);
-    await finish(a); await a.click('#go'); await wait(a, () => NM.game.ci === 13 && !NM.busy);
+    await finish(a); await a.click('#go'); await wait(a, () => NM.game.ci === 13 && !NM.busy && NM.view.cv); // chapter 14 opens on a flight
     await a.click('#pause'); await a.click('#quit'); await screen(a, 'title');
     await a.click('#labs-open'); await a.waitForSelector('#labs-rows li[data-mine=true]'); await a.click('#labs-close');
     await a.reload(); await screen(a, 'title');
@@ -378,6 +378,34 @@ try {
       return l.sec > 0.5 && l.who === 'case' && loud > 100;
     }), 'trailer mixes voices');
     console.log('capture: deterministic and offline OK');
+  }
+  if (want('render')) {
+    // the fuller renderer: a baked set, a speaking face, the matrix and a drive
+    const r = await open({ viewport: { width: 480, height: 270 } }, { query: `?trailer=1&q=${process.env.RENDER_Q || 'medium'}` });
+    await wait(r, () => window.__TRAILER__);
+    const out = await r.evaluate(async () => {
+      const A = window.__TRAILER__, V = A.view, c = document.createElement('canvas'); c.width = 32; c.height = 18;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      const look = () => {
+        A.step(1 / 60); x.drawImage(document.getElementById('scene'), 0, 0, 32, 18);
+        const d = x.getImageData(0, 0, 32, 18).data, v = []; for (let i = 0; i < d.length; i += 4) v.push((d[i] + d[i + 1] + d[i + 2]) / 3);
+        const mean = v.reduce((a, b) => a + b, 0) / v.length;
+        return { ...V.report(), mean, spread: Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / v.length) };
+      };
+      await A.scene({ id: '1.2', until: (g, k) => k === 'say' && g.line.who === 'ratz', warm: 0.3 });
+      const l = await A.line(1, A.game.line.text), face = V.people.get('ratz').f.face; let open = 0;
+      for (let i = 0; i < Math.min(90, l.sec * 60); i++) { A.step(1 / 60, 1, false); open = Math.max(open, face.open); }
+      const W = V.K.W, set = { ...look(), open, probes: !!W.captured, vol: !!V.R.post.env?.vol, pom: [...W.mats.values()].some(m => m.defines.POM) };
+      await A.run({ id: 'mainline', at: 4, warm: 0.2 }); const matrix = look();
+      await A.run({ id: 'cart', at: 2, warm: 0.2 }); const drive = look();
+      return { set, matrix, drive };
+    });
+    for (const [k, s] of Object.entries(out)) assert.ok(s.sane && s.mean > 8 && s.mean < 235 && s.spread > 5, `${k} is drawn: ${JSON.stringify(s)}`);
+    assert.equal(out.set.world, 'chat'); assert.ok(out.set.probes && out.set.vol && out.set.pom, JSON.stringify(out.set));
+    assert.ok(out.set.open > 0.15, 'the speaker\'s mouth moves');
+    assert.equal(out.matrix.world, 'run:mainline'); assert.ok(out.drive.tex > 0);
+    await r.context().close();
+    console.log('render: set, face, matrix and drive OK');
   }
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }

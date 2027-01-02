@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="style.css?v=02212f97">
 <link rel="stylesheet" href="../touch-lock.css">
 <script data-cfasync="false" type="importmap">{"imports":{
-"./core/cast.js":"./core/cast.js?v=e213c629",
+"./core/cast.js":"./core/cast.js?v=c9a5a468",
 "./core/course.js":"./core/course.js?v=b122da1d",
 "./core/game.js":"./core/game.js?v=1df7eb3c",
 "./core/layouts.js":"./core/layouts.js?v=af715178",
@@ -19,47 +19,65 @@
 "./core/raid.js":"./core/raid.js?v=7576c5e0",
 "./core/script.js":"./core/script.js?v=ff26871f",
 "./core/tasks.js":"./core/tasks.js?v=30b7c57a",
-"./core/tuning.js":"./core/tuning.js?v=ba8708ea",
+"./core/tuning.js":"./core/tuning.js?v=83a865ee",
 "./core/util.js":"./core/util.js?v=e6d9bb04",
 "./core/voice.js":"./core/voice.js?v=9222fbdd",
 "./js/audio.js":"./js/audio.js?v=eecbfcc0",
-"./js/gfx/actors.js":"./js/gfx/actors.js?v=629dbadb",
-"./js/gfx/assets.js":"./js/gfx/assets.js?v=1980b2d8",
-"./js/gfx/course.js":"./js/gfx/course.js?v=441211de",
-"./js/gfx/fx.js":"./js/gfx/fx.js?v=11c00f4f",
-"./js/gfx/geo.js":"./js/gfx/geo.js?v=1a3c1484",
-"./js/gfx/kit.js":"./js/gfx/kit.js?v=8b8287cf",
-"./js/gfx/materials.js":"./js/gfx/materials.js?v=e8685270",
-"./js/gfx/models.js":"./js/gfx/models.js?v=8674a0a0",
-"./js/gfx/people.js":"./js/gfx/people.js?v=af62e88a",
-"./js/gfx/post.js":"./js/gfx/post.js?v=be30327f",
-"./js/gfx/quality.js":"./js/gfx/quality.js?v=a20a5074",
-"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=25cfacdd",
-"./js/gfx/sets.js":"./js/gfx/sets.js?v=085fb758",
-"./js/gfx/sets1.js":"./js/gfx/sets1.js?v=7763d05f",
-"./js/gfx/sets2.js":"./js/gfx/sets2.js?v=ee801925",
-"./js/gfx/sets3.js":"./js/gfx/sets3.js?v=08f1e133",
-"./js/gfx/sets4.js":"./js/gfx/sets4.js?v=8cffafe5",
-"./js/gfx/signs.js":"./js/gfx/signs.js?v=cea3ed07",
-"./js/gfx/sky.js":"./js/gfx/sky.js?v=24bf5ed3",
-"./js/gfx/stage.js":"./js/gfx/stage.js?v=06ccb8ce",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=05b3f407",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=31f41be6",
+"./js/gfx/cast/body.js":"./js/gfx/cast/body.js?v=cfd12424",
+"./js/gfx/cast/face.js":"./js/gfx/cast/face.js?v=7b3ceb22",
+"./js/gfx/cast/light.js":"./js/gfx/cast/light.js?v=43a57339",
+"./js/gfx/cast/shade.js":"./js/gfx/cast/shade.js?v=637f7905",
+"./js/gfx/course.js":"./js/gfx/course.js?v=3ba772f9",
+"./js/gfx/course/common.js":"./js/gfx/course/common.js?v=cf679701",
+"./js/gfx/course/constructs.js":"./js/gfx/course/constructs.js?v=df358c68",
+"./js/gfx/course/cybershade.js":"./js/gfx/course/cybershade.js?v=0cdbfff8",
+"./js/gfx/course/field.js":"./js/gfx/course/field.js?v=b6b123ae",
+"./js/gfx/course/fx.js":"./js/gfx/course/fx.js?v=759c4b05",
+"./js/gfx/course/kit.js":"./js/gfx/course/kit.js?v=b43fdfbc",
+"./js/gfx/course/matrix.js":"./js/gfx/course/matrix.js?v=e4accefb",
+"./js/gfx/course/places.js":"./js/gfx/course/places.js?v=9b4eccb2",
+"./js/gfx/course/solid.js":"./js/gfx/course/solid.js?v=a75b80c8",
+"./js/gfx/course/track.js":"./js/gfx/course/track.js?v=744caf3f",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=60f97a1b",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=e848e8de",
+"./js/gfx/models.js":"./js/gfx/models.js?v=23bbc9cb",
+"./js/gfx/people.js":"./js/gfx/people.js?v=bc7f360f",
+"./js/gfx/post.js":"./js/gfx/post.js?v=58c8e25b",
+"./js/gfx/quality.js":"./js/gfx/quality.js?v=ff92fda8",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=fc1f2a7f",
+"./js/gfx/sets.js":"./js/gfx/sets.js?v=113ce11d",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=c189cb38",
+"./js/gfx/stage.js":"./js/gfx/stage.js?v=7000edd0",
 "./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
-"./js/gfx/view.js":"./js/gfx/view.js?v=f63a8cc9",
+"./js/gfx/view.js":"./js/gfx/view.js?v=5fb0b9cb",
+"./js/gfx/world/batch.js":"./js/gfx/world/batch.js?v=b4de655f",
+"./js/gfx/world/codec.js":"./js/gfx/world/codec.js?v=2aa69feb",
+"./js/gfx/world/dress.js":"./js/gfx/world/dress.js?v=10e2e4b5",
+"./js/gfx/world/index.js":"./js/gfx/world/index.js?v=1ee36154",
+"./js/gfx/world/light.js":"./js/gfx/world/light.js?v=c293f6dd",
+"./js/gfx/world/probes.js":"./js/gfx/world/probes.js?v=a593ed84",
+"./js/gfx/world/set.js":"./js/gfx/world/set.js?v=5b3ffedf",
+"./js/gfx/world/shader.js":"./js/gfx/world/shader.js?v=734d8418",
+"./js/gfx/world/skydome.js":"./js/gfx/world/skydome.js?v=d67b1035",
+"./js/gfx/world/textures.js":"./js/gfx/world/textures.js?v=ef44503c",
+"./js/gfx/world/world.js":"./js/gfx/world/world.js?v=40e615dc",
 "./js/hud.js":"./js/hud.js?v=26af5f51",
 "./js/input.js":"./js/input.js?v=02085b8c",
 "./js/live.js":"./js/live.js?v=e6113dec",
-"./js/main.js":"./js/main.js?v=f8ac00d4",
+"./js/main.js":"./js/main.js?v=0903d84b",
 "./js/story/index.js":"./js/story/index.js?v=6025d4dc",
 "./js/story/part1.js":"./js/story/part1.js?v=2c7e43c0",
 "./js/story/part2.js":"./js/story/part2.js?v=7ed3a946",
 "./js/story/part3.js":"./js/story/part3.js?v=533bcb67",
 "./js/story/part4.js":"./js/story/part4.js?v=057d2c10",
 "./js/synth.js":"./js/synth.js?v=3ce98eba",
-"./js/trailer.js":"./js/trailer.js?v=e284a194",
-"./js/voice.js":"./js/voice.js?v=a3b59da3"
+"./js/trailer.js":"./js/trailer.js?v=a7182c5b",
+"./js/voice.js":"./js/voice.js?v=83c07ee8"
 }}</script>
 <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
-<script data-cfasync="false" type="module" src="js/main.js?v=f8ac00d4"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=0903d84b"></script>
 </head>
 <body data-screen="loading">
 <div id="game">
@@ -179,7 +197,7 @@
       </ul>
       <h3>Credits</h3>
       <p>An unofficial fan adaptation of <i>Neuromancer</i> by William Gibson (1984), not affiliated with the author or publisher. Contains stylised violence and mature themes.</p>
-      <p>Hero models built in Blender for this game. Characters from the Microsoft Rocketbox library (MIT). Animation by Quaternius (CC0) and from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, created with funding from NSF EIA-0196217). Textures, props and lighting from Poly Haven (CC0). Fonts Michroma and Saira (SIL OFL).</p>
+      <p>Worlds, craft and most props modelled for this game. Characters and motion capture from the Microsoft Rocketbox library (MIT). Further animation by Quaternius (CC0) and from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, created with funding from NSF EIA-0196217). Textures, props and skies from Poly Haven and ambientCG (CC0). Earth imagery from NASA (public domain). Fonts Michroma and Saira (SIL OFL); signage lettered with Google Fonts.</p>
       <p>Voices: Built with Fish Audio. Original synthetic voices, designed with Qwen3-TTS (Apache 2.0) and performed with a compressed Fish Audio Drama 3 model. No real person's voice was cloned. <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits and licences</a></p>
     </div>
   </dialog>
