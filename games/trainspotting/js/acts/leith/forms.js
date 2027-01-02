@@ -1,0 +1,120 @@
+// Hand-made body shapes for moments the shared animation does not cover yet.
+// Set `person.form = 'name'` (and optionally `person.formK`, 0..1) after calling forms(g) once in the scene.
+// Keep `person.anim` on the nearest shared name so that the director and cameras treat the pose sensibly.
+
+const mir = o => { const r = { ...o }; for (const k in o) if (k.endsWith('L')) { const [x, y, z] = o[k]; r[k.slice(0, -1) + 'R'] = [x, -y, -z]; } return r; };
+const flip = ([w, e, f, p, c]) => { const m = v => [-v[0], v[1], v[2]]; return [m(w), m(e), m(f), m(p), c]; };
+const both = r => ({ L: r, R: flip(r) });
+const lerp = (a, b, u) => a + (b - a) * u;
+const S = Math.sin, H = Math.PI / 2;
+const DOWN = { upperArmL: [0, -0.1, -1.3], foreArmL: [0, -0.25, 0] };
+
+// Each returns { full, reach, y, lie, roll, over, off: [x, y, z] } from time t and k.
+export const FORMS = {
+  // ---- down the pan. k: 0 kneeling over the bowl, 1 head and shoulders inside.
+  plunge(t, k) {
+    const kick = Math.max(0, (k - 0.45) / 0.55), a = S(t * 13) * kick, b = S(t * 13 + 2.6) * kick;
+    return { y: 1, full: { spine: [lerp(0.35, 0.05, k), 0, 0], chest: [lerp(0.25, 0.05, k), 0, 0], head: [lerp(-0.3, -0.1, k), 0, 0],
+      thighL: [lerp(-1.2, -0.15, k) + a * 0.35, 0, 0.1 + kick * 0.1], shinL: [lerp(1.7, 0.5, k) + a * 0.4, 0, 0], footL: [0.5, 0, 0],
+      thighR: [lerp(-1.2, -0.15, k) + b * 0.35, 0, -0.1 - kick * 0.1], shinR: [lerp(1.7, 0.5, k) + b * 0.4, 0, 0], footR: [0.5, 0, 0] },
+      reach: { R: [[-0.06, lerp(0.15, 0.62, k), lerp(0.42, 0.12, k)], [-1, -0.3, 0], [0.1, 0.8, 0.5], [1, 0, 0], 0.4], L: [[lerp(0.2, 0.08, k), lerp(0.0, 0.6, k), lerp(0.4, 0.14, k)], [1, -0.3, 0], [-0.1, 0.8, 0.5], [-1, 0, 0], 0.4] } };
+  },
+  // ---- rising out of the pan, one arm first
+  emerge(t, k) {
+    return { y: 1, full: mir({ thighL: [-0.1, 0, 0.06], shinL: [0.3, 0, 0], head: [-0.3, 0, 0] }),
+      reach: { R: [[-0.1, 0.66, 0.1], [-1, 0, 0.2], [0, 1, 0.1], [0, 0, 1], 0.2 + 0.3 * Math.abs(S(t * 6))], L: [[lerp(0.12, 0.2, k), lerp(-0.2, 0.2, k), lerp(0.12, 0.4, k)], [0.5, -1, 0], [0, lerp(-1, 0.3, k), lerp(0.1, 1, k)], [0, -1, 0.2], 0.5] } };
+  },
+  // ---- front crawl, upright in the body frame (the body is tipped by the caller)
+  stroke(t) {
+    const p = t * 4.2, arm = (s, ph) => { const c = Math.cos(ph), u = S(ph); return [[s * (0.16 + 0.08 * Math.max(0, -u)), 0.28 + c * 0.36, 0.12 + Math.max(0, u) * 0.3 - Math.max(0, -u) * 0.2], [s, 0, -0.6], [0, c, 0.4], [-s * 0.3, -0.5, 1], 0.2]; };
+    return { y: 1, full: { head: [-0.45, 0, 0], thighL: [S(t * 9) * 0.25, 0, 0.04], shinL: [0.25 + S(t * 9 - 1) * 0.2, 0, 0], footL: [0.7, 0, 0], thighR: [-S(t * 9) * 0.25, 0, -0.04], shinR: [0.25 - S(t * 9 - 1) * 0.2, 0, 0], footR: [0.7, 0, 0] }, reach: { L: arm(1, p), R: arm(-1, p + Math.PI) } };
+  },
+  // ---- face down on the grass, propped on the elbows. In this frame +Y runs forward and +Z runs into the ground.
+  prone(t, k, p) {
+    const talk = p.talk ? S(t * 5) : 0;
+    return { y: 0.15, lie: H, full: { spine: [-0.22, 0, 0], chest: [-0.28, 0, 0], neck: [-0.4, 0, 0], head: [-0.35, p.turn || 0, 0],
+      thighL: [0.05, 0, 0.12], shinL: [0.5 + S(t * 1.3) * 0.25 + 0.5, 0, 0], footL: [0.6, 0, 0], thighR: [0.05, 0, -0.12], shinR: [0.9 - S(t * 1.1) * 0.3, 0, 0], footR: [0.6, 0, 0] },
+      reach: { L: [[0.06, 0.22, 0.36], [0.8, -0.4, 1], [-0.7, 0.6, 0], [-0.5, 0, 1], 0.5], R: [[-0.06 - (p.talk ? 0.1 : 0), 0.24 + (p.talk ? 0.08 : 0), 0.36 - (p.talk ? 0.14 + talk * 0.03 : 0)], [-0.8, -0.4, 1], [p.talk ? 0.1 : 0.7, 0.8, p.talk ? -0.5 : 0], [0.5, 0, p.talk ? 0.3 : 1], 0.4] } };
+  },
+  proneAim(t) {
+    return { y: 0.15, lie: H, full: { spine: [-0.18, 0, 0], chest: [-0.22, 0, 0], neck: [-0.4, 0, 0], head: [-0.45, 0.1, 0.15],
+      thighL: [0.05, 0, 0.25], shinL: [0.15, 0, 0], footL: [0.6, 0, 0], thighR: [0.05, 0, -0.25], shinR: [0.3 + S(t) * 0.05, 0, 0], footR: [0.6, 0, 0] },
+      reach: { R: [[-0.08, 0.14, 0.26], [-1, -0.3, 0.8], [0.3, 0.9, -0.2], [1, 0, 0], 1.2], L: [[-0.05, 0.42, 0.2], [0.8, -0.2, 1], [-0.5, 0.8, 0], [-0.3, 0, -1], 0.8] } };
+  },
+  // ---- dragged along the ground behind something, head first
+  dragged(t) {
+    return { y: 0.22, lie: H - 0.12, roll: S(t * 7) * 0.2, full: { spine: [-0.15, 0, S(t * 9) * 0.08], chest: [-0.2, 0, 0], neck: [-0.4, 0, 0], head: [-0.4, S(t * 6) * 0.3, 0],
+      thighL: [S(t * 11) * 0.2, 0, 0.2], shinL: [0.4 + S(t * 11) * 0.3, 0, 0], footL: [0.6, 0, 0], thighR: [-S(t * 11) * 0.2, 0, -0.2], shinR: [0.4 - S(t * 11) * 0.3, 0, 0], footR: [0.6, 0, 0] },
+      reach: both([[0.1, 0.66, 0.12], [1, 0, 0.3], [-0.1, 1, 0], [-1, 0, 0], 1.2]) };
+  },
+  // ---- a receiver held to the right ear
+  phone(t) { return { over: { head: [0.05, 0, 0.08] }, reach: { R: [[-0.12, 0.17, 0.1], [-0.5, -1, 0.3], [0.1, 1, -0.2], [1, 0, 0], 1.0] } }; },
+  // ---- doubled over with cramp
+  cramp(t) { return { over: { spine: [0.45, 0, S(t * 3) * 0.04], chest: [0.3, 0, 0], head: [-0.35, 0, 0] }, reach: { L: [[0.08, -0.3, 0.2], [1, -0.4, -0.3], [-1, 0, 0.2], [0, 0, -1], 0.6], R: [[-0.06, -0.24, 0.22], [-1, -0.4, -0.3], [1, 0.1, 0.2], [0, 0, -1], 0.6] } }; },
+  // ---- on the back on a weights bench, pressing. +Z is up.
+  press(t, k) {
+    const u = 0.5 - 0.5 * Math.cos(t * 2.4);
+    return { y: 0.13, lie: -H, full: mir({ thighL: [-0.35, 0, 0.55], shinL: [1.3, 0, 0], footL: [0.1, 0, 0] }), reach: both([[0.3, 0.06, lerp(0.24, 0.56, u)], [1, -0.4, -0.5], [0, 0.2, 1], [0, 1, 0], 1.3]) };
+  },
+  // ---- hauling on something held in both hands
+  haul(t, k) { return { over: { spine: [-0.25 - k * 0.15, 0, S(t * 8) * 0.03], chest: [-0.1, 0, 0], head: [0.2, 0, 0] }, reach: both([[0.1, -0.12, 0.42 - k * 0.1], [1, -0.8, -0.3], [-0.2, 0, 1], [-1, 0, 0], 1.3]) }; },
+  // ---- arms thrown wide
+  wide(t, k) { return { over: { chest: [-0.1, 0, 0], head: [-0.15, 0, 0] }, reach: both([[0.62, 0.2 + S(t * 6) * 0.05, 0.12], [0.3, -1, -0.3], [1, 0.4, 0.1], [0, 0, 1], 0.15]) }; },
+  // ---- both hands up in surrender or triumph
+  up(t) { return { reach: both([[0.3, 0.6 + S(t * 8) * 0.04, 0.1], [1, -0.3, 0], [0.1, 1, 0], [0, 0, 1], 0.3]) }; },
+  // ---- hands on head
+  despair(t) { return { over: { head: [0.15, S(t * 3) * 0.1, 0] }, reach: both([[0.13, 0.36, 0.06], [1, 0.2, 0.6], [-0.5, 0.6, -0.5], [-1, -0.3, 0], 0.5]) }; },
+  // ---- pointing ahead
+  point(t) { return { reach: { R: [[-0.14, 0.08 + S(t * 7) * 0.015, 0.55], [-1, -1, 0], [0.1, 0.05, 1], [1, 0, 0], 0.5] } }; },
+  // ---- a hand cupped to the ear or mouth
+  shout(t) { return { over: { head: [-0.15, 0, 0] }, reach: both([[0.08, 0.2, 0.2], [1, -1, 0], [-0.2, 0.3, 1], [-1, 0, 0], 0.3]) }; },
+  // ---- rummaging low with both hands
+  rummage(t) { return { over: { spine: [0.4, 0, 0], chest: [0.25, 0, 0] }, reach: { L: [[0.15, -0.2 + S(t * 9) * 0.08, 0.4], [1, -0.5, 0], [-0.2, -0.5, 1], [0, -1, 0], 0.6], R: [[-0.15, -0.2 - S(t * 9) * 0.08, 0.4], [-1, -0.5, 0], [0.2, -0.5, 1], [0, -1, 0], 0.6] } }; },
+  // ---- arms folded against the cold
+  cold(t) { return { over: { spine: [0.12, 0, S(t * 30) * 0.01], head: [0.2, 0, 0] }, reach: { L: [[-0.08, -0.1, 0.2], [1, -1, 0.2], [-1, 0.3, -0.2], [0, 0, -1], 0.6], R: [[0.08, -0.05, 0.22], [-1, -1, 0.2], [1, 0.3, -0.2], [0, 0, -1], 0.6] } }; },
+  // ---- holding something up in front of the face with both hands
+  inspect(t) { return { over: { head: [0.2, 0, 0] }, reach: both([[0.1, 0.02, 0.34], [1, -1, 0], [-0.3, 0.6, 0.7], [-1, 0.2, -0.3], 0.6]) }; },
+  // ---- sprawled on the back, limbs flung out
+  sprawl() { return { y: 0.13, lie: -H, full: { thighL: [-0.1, 0, 0.25], shinL: [0.3, 0, 0], thighR: [-0.5, 0, -0.2], shinR: [0.9, 0, 0], head: [0.1, 0.4, 0] }, reach: { L: [[0.6, 0.25, 0], [0.3, -1, 0], [1, 0.4, 0], [0, 0, 1], 0.4], R: [[-0.55, -0.15, 0.02], [-0.3, -1, 0], [-1, -0.3, 0], [0, 0, 1], 0.4] } }; },
+  // ---- lying back with hands behind the head
+  lounge(t, k, p) { return { y: 0.13, lie: -H, full: { thighL: [-0.6, 0, 0.1], shinL: [1.1, 0, 0], thighR: [-0.05, 0, -0.08], shinR: [0.1, 0, 0], head: [0.2, p.turn || 0, 0], chest: [0.08, 0, 0] }, reach: both([[0.1, 0.36, -0.08], [1, 0.3, 0.2], [-1, 0.2, -0.2], [0, 0, 1], 0.4]) }; },
+};
+
+// Lets everyone in the scene use `form`.
+export function forms(g) {
+  return g.gfx(kit => {
+    const hooked = new Map();
+    const hook = (f, id) => {
+      const base = f.update.bind(f), st = { name: null, def: null };
+      f.update = dt => {
+        const p = g.cast[id], name = p?.form || null, F = name && FORMS[name];
+        if (F) {
+          const sp = g.speaking, talk = !!sp && sp.by === p;
+          let turn = p.formTurn || 0;
+          if (f.look && p.formTurn === undefined) { const v = f.root.worldToLocal(f.look.clone()); turn = Math.max(-0.9, Math.min(0.9, Math.atan2(v.x, Math.max(0.2, v.z)))); }
+          st.turn = (st.turn ?? turn) + (turn - (st.turn ?? turn)) * Math.min(1, dt * 5);
+          const d = F(f.time, p.formK || 0, { talk, turn: st.turn });
+          if (d.full) {
+            if (st.name !== name || f.def !== st.def) { f.snapshot(st.name === null && f.fade >= 1 && f.time > 0 && !st.fresh ? 0.25 : 0); st.def = { base: 'idle' }; }
+            Object.assign(st.def, { full: d.full, reach: d.reach, y: d.y, lie: d.lie || 0, roll: d.roll || 0 });
+            f.def = st.def; f.loco = false; st.name = name; f.overOn = false;
+          } else {
+            if (st.def) release(f, st);
+            f.overlay = d.over || null; f.reachOver = d.reach || null; f.overOn = true; f.overName = 'form'; st.name = name;
+          }
+        } else if (st.name) release(f, st, p);
+        base(dt);
+      };
+      hooked.set(f, st);
+    };
+    const release = (f, st, p) => {
+      if (st.def) { if (f.def === st.def) { const n = f.name; f.name = ''; if (n === 'move') f.move(0.25); else f.play(n, 0.25); } st.def = null; }
+      else if (f.overName === 'form') f.setOverlay(p?.overlay || null);
+      st.name = null;
+    };
+    return {
+      update() { for (const id in g.cast) { const p = g.cast[id]; if (!p.form || p.animal) continue; const f = kit.figure(id); if (f && f.bones && !hooked.has(f)) { hook(f, id); hooked.get(f).fresh = true; f.update(0.016); hooked.get(f).fresh = false; f.root.updateMatrixWorld(true); } } },
+      dispose() { hooked.clear(); },
+    };
+  });
+}

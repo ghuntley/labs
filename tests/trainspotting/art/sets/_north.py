@@ -1557,3 +1557,19 @@ def archway(m, span, depth, H, rise=None, width=40, mat=('sootstone', None), spr
             for sx in (-1, 1): bx(m, sx * R - (.9 if sx < 0 else 0) - .1, spring - .5, 0, sx * R + (.9 if sx > 0 else 0) + .1, spring, .3); bx(m, min(sx * R, sx * (R + .9)), 0, 0, max(sx * R, sx * (R + .9)), spring - .5, .15)
             bx(m, -width / 2, H - .6, 0, width / 2, H, .4)
             m.m(*mat); m.box(-width / 2, H, -.5, width / 2, H + 1.2, 0, bev=-1)
+
+
+# ------------------------------------------------------------ rock and water
+def boulder(m, x, y, z, rx, ry, rz, seed=0, mat=('oldstone', '#6a6a66'), n=12, rough=.35, top=None, turn=0):
+    """A lumpy rock centred at x, y, z. `top` tints the upward faces."""
+    a, b = np.meshgrid(np.linspace(0, 2 * PI, n + 1), np.linspace(-PI / 2, PI / 2, n // 2 + 2))
+    cx, cy, cz = np.cos(b) * np.cos(a), np.sin(b), np.cos(b) * np.sin(a)
+    f = fbm(cx * 1.3 + cy * .7 + seed * 3.1, cz * 1.3 - cy * .9, 1.0, 3, seed)
+    g = fbm(cx * 4 + seed, cz * 4 + cy * 3, 1.0, 2, seed + 5)
+    k = 1 + (f - .5) * 2 * rough + (g - .5) * rough * .4
+    X, Z = cx * rx * k, cz * rz * k; c, s_ = math.cos(turn), math.sin(turn)
+    G = np.stack([x + X * c + Z * s_, y + cy * ry * k, z - X * s_ + Z * c], -1)
+    m.m(*mat); C = m.tint * np.clip(.6 + .9 * g, .5, 1.3)[..., None]
+    if top: C = C * (1 - sstep(.3, .8, cy))[..., None] + tintfor(mat[0], top) * sstep(.3, .8, cy)[..., None] * (.7 + .6 * g)[..., None]
+    uv = np.stack([a * max(rx, rz) / 3, b * ry / 3], -1)
+    m.sheet(G, lambda q: q - [x, y, z], uv, C)

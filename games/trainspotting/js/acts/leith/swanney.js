@@ -236,15 +236,16 @@ export default chapter({ id: 'swanney', lines, games: { worries: Worries, parley
       g.music('dread'); g.intensity = 0.3;
       yield cover(g, 'tempt', cv, { at: { 0: two, 2: camOn(g, swan, { a: -0.2, d: 1.2, fov: 34, push: 0.25 }) }, keep: true });
       // Mother Superior, in red
-      const red = g.light([-1.6, 1.8, -2.4], '#ff2010', 2.5, 4);
+      const red = g.light([-1.5, 2.1, -3.3], '#ff2010', 0.9, 3);
       g.cam(camOn(g, swan, { a: 0.25, d: 1.4, h: -0.35, fov: 42 })); swan.mood('smug'); yield 0.2;
       yield g.freeze('SWANNEY', 'The Mother Superior.', { say: 'mother' });
+      red.remove();
       yield over(g, 'mother2', camOn(g, me, { a: 0.3, d: 1.2, fov: 34, push: 0.2 }), { keep: true });
       g.cam(camOn(g, swan, { a: -0.2, d: 1.0, fov: 32 }));
       // Giving in earns nothing: a plain choice, every road leading to the same place.
       yield ask(g, 'One last time?', 'tempt', 'ABC', { cover: cv, hold: camOn(g, swan, { a: -0.2, d: 1.0, fov: 32 }), keep: true });
       yield over(g, 'gave.0', camOn(g, swan, { a: 0.2, d: 1.2, fov: 36 }), { keep: true });
-      g.fade(1, 0); g.music(null); g.amb('drone'); red.remove();
+      g.fade(1, 0); g.music(null); g.amb('drone');
       yield 1.2;
       me.place([0.2, 1.3, 0], 'lie'); me.eyes = true; swan.place('host', 'arms');
       g.grade({ haze: 0.6, drain: 0.4 }, 0); g.music('numb');
