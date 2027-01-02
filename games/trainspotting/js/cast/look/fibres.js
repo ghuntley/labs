@@ -70,6 +70,6 @@ export function faceGuides(H, positions, opt = {}) {
   const [K, n] = grp, k = 'fuzz' + K, A = v[k + '.a'], N = new Float32Array(n * 6), kind = new Uint8Array(n);
   for (let i = 0; i < n * 6; i++) N[i] = v[k + '.n'][i] / 127;
   const dens = new Float32Array(n);
-  for (let i = 0; i < n; i++) { kind[i] = A[i * 9 + 8]; dens[i] = kind[i] === 1 ? 0.3 : 1; }
+  for (let i = 0; i < n; i++) { kind[i] = A[i * 9 + 8]; dens[i] = kind[i] === 1 ? 0.3 : 0.7; }
   return { n, K, P: positions(v[k + '.p'], d.o, rig.q), N, dens, src: v[k + '.s'], kind, per: 8, spread: 0.0018, clump: 0.45, width: 0.0002, frizz: 0.0003, ...opt };
 }

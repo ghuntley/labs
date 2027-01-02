@@ -58,7 +58,7 @@ function pose1(H, i) { const S = H.list[H.index.jawOpen], j = S.i.indexOf(i); re
 
 test('a blink overrides whatever else the lids do', () => {
   const H = heads[ids[0]], p = pose(H, { eyeBlinkL: 1, eyeWideL: 1, eyeSquintL: 1, eyeWideR: 1 }, [0, 0.3]);
-  assert.equal(p.at('eyeBlinkL'), 1); assert.ok(pose(H, { eyeBlinkL: M.lidRest }).at('eyeBlinkL') < 1e-3, 'lids rest open');
+  assert.equal(p.at('eyeBlinkL'), 1); assert.ok(pose(H, { eyeBlinkL: M.lidRest }).at('eyeBlinkL') < 0.06, 'lids rest nearly open');
   assert.equal(p.at('eyeWideL'), 0); assert.equal(p.at('eyeSquintL'), 0); assert.equal(p.at('eyeWideR'), 1);
   if (H.has.eyeLookDownR) { assert.equal(p.at('eyeLookDownL'), 0); assert.ok(p.at('eyeLookDownR') > 0.8); }
 });

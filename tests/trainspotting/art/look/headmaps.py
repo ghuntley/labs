@@ -390,7 +390,7 @@ def mouth_tex(n=512):
     ao = np.ones(len(V)); ao[idx] = ao_points(V[idx], Nn[idx], V, T, 32, 0.01, 512, 0.0004)
     ao = smooth(ao, A, 2)
     # per tooth: position across its width (-1..1) and along its crown (0 at the gum, 1 at the biting edge)
-    across, crown, tone = np.zeros(len(V)), np.full(len(V), 0.5), np.ones(len(V))
+    across, crown, tone, stain = np.zeros(len(V)), np.full(len(V), 0.5), np.ones(len(V)), np.zeros(len(V))
     rng = np.random.default_rng(7)
     import teeth as T_
     for i, o, out, tan, up in T_.each_tooth():
@@ -398,21 +398,23 @@ def mouth_tex(n=512):
         a = (P - o) @ tan; across[i] = a / max(np.abs(a).max(), 1e-4)
         h = (P[:, 1] - P[:, 1].min()) / max(np.ptp(P[:, 1]), 1e-4)
         crown[i] = 1 - h if up else h
-        tone[i] = rng.uniform(0.97, 1.03)
+        canine = np.exp(-((abs(o[0]) - 0.017) / 0.004) ** 2)
+        tone[i] = rng.uniform(0.86, 1.06) - 0.08 * canine; stain[i] = np.clip(rng.uniform(0, 0.6) + 0.6 * canine, 0, 1)
     P = m.get(V, T); t = ss(0.25, 0.75, m.get(teeth, T)); oc = m.get(ao, T)
-    ac, cr, tn = m.get(across, T), m.get(crown, T), m.get(tone, T)
+    ac, cr, tn, stn = m.get(across, T), m.get(crown, T), m.get(tone, T), m.get(stain, T)
     low = m.get(H.g('lower_teeth_and_gums').astype(float), T) > 0.5; tongue = m.get(H.g('tongue').astype(float), T) > 0.5
-    enamel = lerp(np.array([0.62, 0.53, 0.43]), np.array([0.66, 0.60, 0.52]), ss(0.1, 0.6, cr)[:, None])
-    enamel = lerp(enamel, np.array([0.59, 0.56, 0.52]), (ss(0.75, 1.0, cr) * 0.6)[:, None])
-    enamel = enamel * (tn * (1 - 0.14 * np.abs(ac) ** 2.5))[:, None]
+    enamel = lerp(np.array([0.5, 0.41, 0.32]), np.array([0.56, 0.5, 0.43]), ss(0.1, 0.7, cr)[:, None])
+    enamel = lerp(enamel, np.array([0.44, 0.42, 0.40]), (ss(0.8, 1.0, cr) * 0.6)[:, None])
+    enamel = enamel * lerp(np.ones(3), np.array([1.0, 0.92, 0.8]), stn[:, None])
+    enamel = enamel * (tn * (1 - 0.4 * np.abs(ac) ** 3))[:, None]
     col = lerp(np.array([0.36, 0.15, 0.14]), enamel, t[:, None])
     col[tongue] = [0.42, 0.17, 0.16]
     # the lips shade the teeth toward the corners, under the upper lip and over the lower row
-    depth = ss(0.085, 0.122, P[:, 2])
-    side = 1 - 0.55 * ss(0.008, 0.026, np.abs(P[:, 0]))
-    lip = np.where(low, 0.6 * (0.7 + 0.3 * ss(0.0, 0.7, cr)), 0.75 + 0.25 * ss(0.1, 0.8, cr))
-    lip = np.where(tongue, 0.8, lip)
-    col = col * ((0.75 + 0.25 * oc) * (0.3 + 0.7 * depth) * side * lip)[:, None]
+    depth = ss(0.09, 0.124, P[:, 2])
+    side = 1 - 0.7 * ss(0.005, 0.024, np.abs(P[:, 0]))
+    lip = np.where(low, 0.5 * (0.6 + 0.4 * ss(0.0, 0.8, cr)), 0.6 + 0.4 * ss(0.2, 0.9, cr))
+    lip = np.where(tongue, 0.65, lip)
+    col = col * ((0.7 + 0.3 * oc) * (0.18 + 0.82 * depth) * side * lip)[:, None]
     return m.img(col), m.img(t)
 
 

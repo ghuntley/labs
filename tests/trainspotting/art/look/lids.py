@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter1d
 from geo import *
 import headmodel as gnm
 
-EYE_R = 0.0146  # eyeball radius in template metres; cast/figure.js uses the same
+EYE_R = 0.0146  # eyeball radius in template metres; the runtime reads it from each head
 
 
 @functools.lru_cache(None)

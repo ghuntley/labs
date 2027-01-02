@@ -9,7 +9,7 @@ JAW = 1.6  # jaw_drop at full jawOpen: incisors about 34 mm apart
 
 # One-sided channels, written for the left side. A trailing '_' takes the side.
 SIDED = {
-    'eyeWide': {'upper_lid_raiser_': 0.85},
+    'eyeWide': {'upper_lid_raiser_': 0.7},
     'eyeSquint': {'lid_tightener_': 1.0, 'eyes_closed_': 0.12},
     'browDown': {'brow_lowerer_': 1.15},
     'browOuterUp': {'outer_brow_raiser_': 1.2},
@@ -131,7 +131,7 @@ def shared():
     for n in ('jawOpen', 'jawForward', 'jawLeft', 'jawRight'):
         out[n] = out[n].copy(); out[n][tg] = out[n][lo].mean(0)
     # lips part from the teeth as soon as the jaw stirs
-    part = X.xr({'upper_lip_raiser': 0.42, 'lip_stretcher': 0.12}); part[H.g('eyes')] = 0
+    part = X.xr({'upper_lip_raiser': 0.38, 'lip_stretcher': 0.1}); part[H.g('eyes')] = 0
     out['part'] = smooth(part, A, 2, 0.5, mask=soft)
     # the lips meet exactly when the open jaw is sealed
     out['mouthClose'] = out['mouthClose'] + seal_lips(H.V + out['jawOpen'] + out['mouthClose'])

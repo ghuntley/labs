@@ -137,8 +137,8 @@ export async function loadHead(id, body, Q) {
   ir.lerp(new THREE.Color(il, il, il), LOOK.irisMute).multiplyScalar((0.03 + 0.06 * (1 - Math.exp(-il / 0.09))) / Math.max(il, 0.004));
   const sl = 0.2126 * d.tone[0] + 0.7152 * d.tone[1] + 0.0722 * d.tone[2];
   u.uEyeK = v4(clamp(0.5 + sl * 1.4, 0.6, 1) * LOOK.white, E.red);
-  // the iris rests on the lower lid with its top under the upper
-  L.drop = clamp(0.6 * (E.open[3] + LOOK.irisR - 0.03) + 0.4 * (E.open[2] - 0.25), -0.12, 0.04);
+  // the upper lid covers the top of the iris, whose foot rests on the lower
+  L.drop = clamp(Math.min(E.open[2] - LOOK.irisR + LOOK.lidCover, E.open[3] + LOOK.irisR - 0.02), -0.12, 0.08);
   // how far each movement carries the middle of the lids
   L.lid = ['L', 'R'].map((s, k) => lidTravel(H, k));
   L.make = {
@@ -225,7 +225,7 @@ function fuzz(H, share) {
   P.set(H.lash.P); P.set(c.P, nl * 3); N.set(c.N, nl * 3); T.set(c.T, nl * 3); uv.set(lash.uv); uv.set(c.uv, nl * 2); A.set(c.A, nl * 4); src.set(lash.src); src.set(c.src, nl);
   for (let i = 0; i < nl; i++) {
     const k = lash.k[i];
-    N.set([0, 0.3, 0.95], i * 3); T.set([0, k < 2 ? 0.5 : -0.5, 0.86], i * 3); A.set([128, 128, 128, k < 2 ? 230 : 150], i * 4);
+    N.set([0, 0.3, 0.95], i * 3); T.set([0, k < 2 ? 0.5 : -0.5, 0.86], i * 3); A.set([128, 128, 128, k < 2 ? 210 : 90], i * 4);
     K.set([...C[0], k < 2 ? 1 : 2 + (k & 1)], i * 4);
   }
   for (let i = 0; i < c.n; i++) K.set([...C[c.kind[i]], 0], (nl + i) * 4);

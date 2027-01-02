@@ -43,6 +43,22 @@ def tidy(k=1.0):
     return D
 
 
+def uneven(k=1.0, seed=3):
+    """Displacement that sets each front tooth a little out of true: longer or shorter, turned, tipped."""
+    H = gnm.head(); V = H.V; D = np.zeros_like(V); rng = np.random.default_rng(seed)
+    for i, o, out, tan, up in each_tooth():
+        r = rng.normal(0, 1, 4)
+        if o[2] < 0.1: continue
+        P = V[i] - o; sg = -1 if up else 1
+        h = P[:, 1] * sg; t = (h - h.min()) / max(np.ptp(h), 1e-4)
+        a = np.radians(7) * r[0] * k; b = np.radians(3) * r[1] * k
+        Q = P @ rot([0, 1, 0], a).T
+        Q = Q @ rot(out, b).T
+        Q = Q + np.array([0, sg, 0.]) * (0.0006 * r[2] * k) * t[:, None] + out * (0.0004 * r[3] * k) * t[:, None]
+        D[i] = Q - P
+    return D
+
+
 def seat(V, show=0.002, back=0.004):
     """Displacement that sets the teeth of head V behind its lips: the upper incisors reach a little below the line
     where the lips meet, the lower row tucks behind them and the tongue lies low."""

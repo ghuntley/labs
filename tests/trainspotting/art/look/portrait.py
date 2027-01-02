@@ -5,7 +5,7 @@ import numpy as np, cv2
 from scipy import ndimage
 from scipy.interpolate import RBFInterpolator
 from geo import *
-import headmodel as gnm, lids, facerig
+import headmodel as gnm, lids, facerig, complexion
 from headmaps import hmap, hb, fields, thin_skin, blur, mblur, lum, blob, grain, snoise, hairline, lip_mask, beard_fields, soft_clip, strand_noise
 
 lin = lambda c: np.where(c <= 0.04045, c / 12.92, ((np.maximum(c, 0) + 0.055) / 1.055) ** 2.4)
@@ -341,18 +341,26 @@ def compose(f, o, n=1024, under=None):
     fz = np.clip(blur(full, 6 * s) * 1.3, 0, 1)
     beard = ss(0.92, 0.55, blur(lum(col), 3 * s) / lum(base)) * fz * seen2 * (1 - lips)
     beard = beard * o.get('beard', 1.0)
-    tache = np.zeros((n, n))
+    tache = np.zeros((n, n)); shaved = tache
     if o.get('tache'):
         tz = ss(0.042, 0.034, x) * ss(0.222, 0.228, y) * ss(0.255, 0.251, y + 0.004 * (x / 0.03) ** 2) * ss(0.09, 0.1, z) * ext * (1 - np.clip(F['nose'] * 2 - 0.6, 0, 1) * ss(0.248, 0.252, y))
         tache = ss(0.6, 0.3, blur(lum(col), 1.5 * s) / lum(base)) * tz
         tache = np.clip(blur(tache, 1.5 * s) * 1.4, 0, 1)
         # one even growth: close the gaps the light left in it
         tache = np.maximum(tache, ss(0.25, 0.6, blur(tache, 6 * s))) * tz
-        tache *= 1 - ss(0.5, 0.9, lips) * ss(0.03, 0.022, x)
+        grown = tache.copy()
+        # trimmed: held to a tidy band above the lip that tapers to the corners
+        trim = o.get('trim', 0.0)
+        u_ = np.clip(x / 0.031, 0, 1.2)
+        top_ = 0.2515 - 0.001 * np.exp(-(x / 0.004) ** 2) - 0.011 * u_ ** 1.8; bot_ = 0.2385 - 0.008 * u_ ** 2.2
+        band = ss(-0.003, 0.005, top_ - y) * ss(-0.002, 0.002, y - bot_) * ss(0.035, 0.022, x)
+        tache = lerp(tache, tache * band, trim)
+        tache *= 1 - ss(0.4, 0.9, lips) * ss(0.03, 0.022, x)
         tache *= ss(0.226, 0.232, y + 0.012 * ss(0.02, 0.03, x))
+        shaved = np.clip(blur(ndimage.maximum_filter(np.maximum(grown, ss(0.75, 0.5, lum(col) / lum(base)) * tz), int(7 * s)), 3 * s) * 1.5, 0, 1) * (trim > 0)
 
     # ---- fill what was not seen
-    good = (sk > 0.5) * (1 - lips) * (1 - brow) * ss(0.004, 0.01, dedge) * (scalp < 0.2) * (tache < 0.2) * (stray < 0.2)
+    good = (sk > 0.5) * (1 - lips) * (1 - brow) * ss(0.004, 0.01, dedge) * (scalp < 0.2) * (tache < 0.2) * (stray < 0.2) * (shaved < 0.1)
     good = good * ss(0.3, 0.8, seen2)
     fillw = good * (1 - 0.8 * beard)
     lowf = pullpush(mblur(col, fillw + 1e-4, 4 * s), np.clip(fillw, 0, 1))
@@ -387,17 +395,21 @@ def compose(f, o, n=1024, under=None):
     k = (seen2 * (1 - stray) * (1 - 0.85 * ss(0.2, 0.165, y)))[..., None]
     # keep the photograph's own broad tone at the seam
     alb = lerp(filled, col, k)
+    if o.get('trim'):  # skin where the photographed moustache spread too far
+        alb = lerp(alb, lowf * np.exp(g * 1.3) * np.array([0.95, 0.93, 0.93]), (shaved * (1 - lips))[..., None])
+
+    alb = complexion.ease_sockets(alb, base, F, dedge, brow, o.get('ease', 0.6))
 
     # ---- lids: the lash line and whatever of the eyeball strayed onto them
     lidz = ss(0.004, 0.0015, dedge) * ext
     lidc = pullpush(mblur(alb, ((dedge > 0.004) & (dedge < 0.012) & (seen > 0.5)) * 1.0, 3 * s), ((dedge > 0.004) & (dedge < 0.012) & (seen > 0.5)) * 1.0)
     upper = (F['dup'] < F['dlo']) * 1.0
-    lashline = ss(0.0042, 0.0022, F['dup']) * upper * ss(0.002, 0.008, F['dcorner'])
-    water = ss(0.0026, 0.0012, F['dlo']) * (1 - upper)
-    lowline = np.exp(-((F['dlo'] - 0.003) / 0.0008) ** 2) * (1 - upper) * ss(0.006, 0.014, F['dcorner'])
-    lidfill = lerp(lidc * 0.85, lidc * np.array([0.8, 0.58, 0.56]), water[..., None])
-    lidfill = lerp(lidfill, browc * 0.6, (lowline * 0.3)[..., None])
-    lidfill = lerp(lidfill, browc * 0.35, (lashline * 0.85)[..., None])
+    lashline = ss(0.0036, 0.002, F['dup']) * upper * ss(0.002, 0.008, F['dcorner'])
+    water = ss(0.002, 0.001, F['dlo']) * (1 - upper)
+    lowline = np.exp(-((F['dlo'] - 0.0028) / 0.0008) ** 2) * (1 - upper) * ss(0.006, 0.014, F['dcorner'])
+    lidfill = lerp(lidc * 0.95, lidc * np.array([0.88, 0.72, 0.7]), water[..., None])
+    lidfill = lerp(lidfill, browc * 0.6, (lowline * 0.15)[..., None])
+    lidfill = lerp(lidfill, browc * 0.4, (lashline * 0.75)[..., None])
     alb = lerp(alb, lidfill, (lidz * 0.9)[..., None])
     caruncle = ss(0.003, 0.001, F['dcorner'])
     sock_c = lerp(np.broadcast_to(base * np.array([0.36, 0.22, 0.2]), alb.shape), browc * 0.3, (upper * 0.85)[..., None])
@@ -410,6 +422,8 @@ def compose(f, o, n=1024, under=None):
     lipf = pullpush(mblur(alb, lg * 1.0 + 1e-4, 2 * s), lg * 1.0)
     inner = np.maximum(lips * ss(0.7, 0.2, seen), seam * 0.8)
     alb = lerp(alb, lipf * 0.9, inner[..., None])
+    if o.get('trim'):  # lips that were half hidden take a plainer colour
+        alb = lerp(alb, lerp(alb, base * np.array([0.85, 0.62, 0.62]), 0.6), (blur(lips, 1.5 * s) * o['trim'])[..., None])
     alb = lerp(alb, np.array([0.16, 0.045, 0.04]) * np.ones(3), F['sock'][..., None])
 
     # ---- scalp under the hair
@@ -432,6 +446,10 @@ def compose(f, o, n=1024, under=None):
         # and the pitting that goes with it
         sm = blur(alb, 5 * s); zone2 = np.clip(np.maximum(blur(ex[..., 0] * 6, 8 * s), F['cheek'] * 1.3), 0, 1)[..., None] * kk
         alb = np.maximum(lerp(alb, sm + (alb - sm) * 0.45, zone2), 0)
+    bare = ext * (1 - lips) * (1 - scalp) * (1 - tache) * (1 - 0.7 * brow)
+    bz_ = np.maximum(blur(full, 4 * s), beard) * ss(0.15, 0.19, y)
+    alb = complexion.enliven(alb, base, F, o, bare, bz_)
+    beard = np.maximum(beard, np.clip(bz_ * o.get('shadow', 0) * 0.8, 0, 1) * (1 - lips))
     if o.get('sat') is not None:
         L_ = lum(alb)[..., None]; alb = np.maximum(L_ + (alb - L_) * o['sat'], 0)
 
@@ -444,20 +462,26 @@ def compose(f, o, n=1024, under=None):
     chroma = np.linalg.norm((alb / np.maximum(lum(alb), 1e-3)[..., None]) - blur(alb / np.maximum(lum(alb), 1e-3)[..., None], 4 * s), axis=-1)
     pig = 1 - 0.6 * ss(0.05, 0.2, chroma)
     h = (soft_clip(fine, 0.1) * 1.2 * pig + soft_clip(mid, 0.1) * 1.6 * pig) * calm * o.get('relief', 1.0)
+    Z = complexion.zones(n)
+    pz = np.clip(0.25 * F['face'] + Z['nose'] + Z['cheek'] * 0.9 + Z['fore'] * 0.5 + Z['chin'], 0, 1.2) * bare
+    pit = complexion.pores(n) * pz * o.get('pores', 1.0)
+    h = h - pit * 0.22
+    alb = alb * (1 - 0.06 * np.clip(pit, 0, 1))[..., None]
     h += soft_clip(fine, 0.3) * 1.2 * hairm * ext
     crease = np.exp(-((F['dup'] - 0.0065) / 0.0012) ** 2) * upper * ss(0.004, 0.012, F['dcorner']) * ss(0.0, 0.006, F['dout']) * ext
     h = h - crease * 0.3
     h = h * ss(0.0, 0.03, F['dneck'])
     nrm = height_to_normal(h * s, 1.0)
-    cav = np.clip(0.5 + soft_clip(fine, 0.12) * 2.0 * calm - np.clip(F['cav'] * 1500, -0.3, 0.3) * 0.5, 0, 1)
+    cav = np.clip(0.5 + soft_clip(fine, 0.12) * 2.0 * calm - np.clip(F['cav'] * 1500, -0.3, 0.3) * 0.5 - pit * 0.3, 0, 1)
 
     # ---- roughness, occlusion
     tz = np.clip(0.9 * blob(P, [0, 0.275, 0.135], [0.016, 0.022, 0.03]) + 0.6 * blob(P, [0, 0.338, 0.12], [0.035, 0.014, 0.04]) + 0.4 * blob(P, [0, 0.195, 0.125], [0.018, 0.012, 0.03])
                  + 0.3 * blob(P, [0.045, 0.285, 0.105], [0.015, 0.01, 0.04]), 0, 1)
-    rough = o.get('rough', 0.55) - 0.1 * tz - 0.08 * lips + 0.03 * nz(80, 9) + 0.02 * soft_clip(mid * 8, 1.5)
+    rough = o.get('rough', 0.52) - 0.12 * tz - 0.1 * lips + 0.04 * nz(70, 9) + 0.025 * nz(260, 10, 2) + 0.025 * soft_clip(mid * 8, 1.5) + 0.05 * (1 - F['face']) + 0.06 * np.clip(pit, 0, 1)
     rough = lerp(rough, 0.75, hairm * 0.8)
     rough = lerp(rough, 0.3, np.maximum(water, F['socket']))
-    ao = np.clip(1 - (1 - F['wide']) * 1.8, 0.3, 1) * np.clip(F['ao'], 0, 1) ** 0.6
+    ao = np.clip(1 - (1 - F['wide']) * 1.5, 0.35, 1) * np.clip(F['ao'], 0, 1) ** 0.5
+    ao = lerp(ao, 1 - (1 - ao) * 0.5, np.clip(np.maximum(ss(0.02, 0.006, dedge), F['orbit']), 0, 1) * ext)
     ao = np.maximum(ao, 0.35 * lips)
     ao = lerp(0.85, ao, ss(0.0, 0.04, F['dneck']))
     ao = lerp(ao, 0.2, F['sock'])

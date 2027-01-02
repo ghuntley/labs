@@ -160,16 +160,17 @@ def grow(F, C, kind, o):
     if kind == 'brow':
         w = ss(0.2, 0.8, F.mask('brow')); flow = brow_flow; L = o.get('len', 0.0065); cnt = o.get('strands', 1600); nc = o.get('n', 120); lift_ = o.get('lift', 0.0006); cw = 0.003; tiles = ['brow', 'brow2']; kid = 1; al = o.get('alpha', 0.45); wd = 0.3; ba = o.get('ink', 0.5)
     elif kind == 'tache':
-        w = ss(0.3, 1.0, F.mask('tache')) ** 1.5; flow = tache_flow; L = o.get('len', 0.006); cnt = o.get('strands', 3600); nc = o.get('n', 320); lift_ = o.get('lift', 0.0014); cw = 0.004; tiles = ['tache', 'tache2']; kid = 2; al = o.get('alpha', 0.6); wd = 0.32; ba = o.get('ink', 0.55)
+        w = ss(0.1, 1.0, F.mask('tache')) ** 1.5; flow = tache_flow; L = o.get('len', 0.006); cnt = o.get('strands', 2800); nc = o.get('n', 240); lift_ = o.get('lift', 0.001); cw = 0.0035; tiles = ['tache2', 'tache2', 'tache']; kid = 2; al = o.get('alpha', 0.5); wd = 0.3; ba = o.get('ink', 0.55)
     else:
         w = ss(0.0, 0.8, F.mask('beard')) ** 1.3; flow = stubble_flow; L = o.get('len', 0.0016); cnt = o.get('strands', 16000); nc = o.get('n', 0); lift_ = 0.001; cw = 0.004; tiles = ['brow']; kid = 2; al = 0.4; wd = 0.25; ba = o.get('ink', 0.25)
     if w.sum() < 5: return np.zeros((n, n)), np.full((n, n), 0.5)
     i = F.roots(cnt, w)
-    _, lens, TI, BW = F.trace(F.Q[i], L * rng.uniform(0.6, 1.3, cnt), flow, 5 if kind != 'beard' else 3, o.get('jitter', 0.15 if kind != 'beard' else 0.4))
+    short = (0.55 + 0.45 * w[i]) if kind == 'tache' else 1.0
+    _, lens, TI, BW = F.trace(F.Q[i], L * short * rng.uniform(0.6, 1.3, cnt), flow, 5 if kind != 'beard' else 3, o.get('jitter', 0.15 if kind != 'beard' else 0.4))
     cov, val = F.bake(TI, BW, lens, n, wd, ba, 0.25 if kind == 'tache' else 0.12)
     if nc:
-        i = F.roots(nc, w ** (2.5 if kind == 'tache' else 2))
-        _, _, TI, BW = F.trace(F.Q[i], L * o.get('reach', 1.1) * rng.uniform(0.7, 1.3, nc), flow, 3, 0.18)
+        i = F.roots(nc, w ** 2)
+        _, _, TI, BW = F.trace(F.Q[i], L * o.get('reach', 1.1) * (0.6 + 0.4 * w[i]) * rng.uniform(0.7, 1.3, nc), flow, 3, 0.18)
         P, N = lift(F, TI, BW, lift_)
         C.add(P, cw, N, tiles, rng, alpha=al, kind=kid)
     return cov, val
