@@ -1,0 +1,280 @@
+// Marks on things: what can be tuned, what is held, a shield, the presence inside a Stranger.
+import * as THREE from '../vendor/three.js';
+import { S, M, D, tint, vel } from './recipes.js';
+import { PALETTE } from './tuning.js';
+import { col, num, clamp, damp, objOf, attached, shown, wob, NONE, mixc } from './util.js';
+
+const KINDS = { tunable: 0, held: 1, shield: 2, alien: 3 };
+const COLORS = { tunable: PALETTE.tune, held: [1.0, 0.9, 0.72], shield: [0.7, 0.85, 1.0], alien: PALETTE.alien };
+
+const SHELL_VS = /* glsl */`
+#include <skinning_pars_vertex>
+uniform float aPush; uniform vec3 aC; uniform float aR;
+varying vec3 vN, vV, vL, vW;
+void main() {
+  #include <beginnormal_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  vec4 w = modelMatrix * vec4(transformed, 1.0);
+  vec3 n = normalize(mat3(modelMatrix) * objectNormal);
+  w.xyz += n * aPush;
+  vW = w.xyz; vL = (w.xyz - aC) / aR; vN = n; vV = cameraPosition - w.xyz;
+  vec4 mvPosition = viewMatrix * w;
+  gl_Position = projectionMatrix * mvPosition;
+  /*FOG*/
+}`;
+const SHELL_FS = /* glsl */`
+uniform vec3 aCol; uniform vec4 aS; // kind, strength, time, seed
+uniform vec4 aHit; uniform float aHitT, aR;
+varying vec3 vN, vV, vL, vW;
+void main() {
+  vec3 N = normalize(vN), V = normalize(vV);
+  float nv = abs(dot(N, V)), fr = 1.0 - nv;
+  float kind = aS.x, t = aS.z;
+  vec2 q = vec2(vL.x + vL.z * 0.7, vL.y);
+  float n = texture2D(fxNoise, q * 0.35 + vec2(aS.w, -t * 0.08)).r;
+  float n2 = texture2D(fxNoise, vec2(vL.z - vL.x * 0.5, vL.y) * 0.8 + vec2(t * 0.05, -t * 0.15)).g;
+  float g;
+  if (kind < 0.5) {
+    // a breath of light at the silhouette and one slow band climbing the surface
+    float band = fract(t * 0.28 + aS.w) * 3.0 - 1.5;
+    float b = exp(-pow(abs(vL.y - band + (n - 0.5) * 0.5) * 5.0, 2.0));
+    float lines = 0.5 + 0.5 * sin((vL.y + n * 0.3) * 40.0 - t * 3.0);
+    g = pow(fr, 2.5) * 0.9 + 0.05 + b * (0.18 + 0.3 * lines * fr + 0.12 * lines);
+  } else if (kind < 1.5) {
+    float an = atan(vL.z, vL.x);
+    float sp = sin(an * 2.0 + vL.y * 9.0 - t * 7.0 + n * 3.0);
+    float rings = pow(max(sp, 0.0), 6.0);
+    g = pow(fr, 1.8) * 1.3 + 0.08 + rings * 0.45 * (0.4 + n2) ;
+  } else if (kind < 2.5) {
+    // shield: a skin of moving interference, nearly clear face on
+    vec3 s = normalize(vL);
+    float an = atan(s.z, s.x);
+    float w1 = sin(s.y * 14.0 + an * 3.0 - t * 2.5 + n * 6.0), w2 = sin(length(s.xy) * 18.0 - t * 3.0 + n2 * 4.0);
+    float web = pow(1.0 - abs(w1 * w2), 8.0);
+    float cells = smoothstep(0.35, 0.0, texture2D(fxNoise, vec2(an * 0.32, s.y * 0.5) + t * 0.02).b);
+    g = pow(fr, 3.0) * 1.1 + web * 0.10 * (0.3 + fr) + cells * 0.12 * fr + 0.015;
+    if (!gl_FrontFacing) g *= 0.45;
+  } else {
+    float crawl = smoothstep(0.5, 0.8, n * 0.7 + n2 * 0.5 + 0.1 * sin(t * 3.0 + vL.y * 8.0));
+    float veins = pow(1.0 - abs(n2 * 2.0 - 1.0), 10.0);
+    g = pow(fr, 2.2) * 1.0 + crawl * 0.25 + veins * 0.35 * crawl;
+  }
+  if (aHit.w > 0.0) {
+    float d = length(vW - aHit.xyz) / aR, x = d - aHitT * 2.2;
+    g += aHit.w * (exp(-x * x * 30.0) * 1.5 + exp(-d * 5.0) * max(0.0, 1.0 - aHitT * 3.0) * 2.0) * max(0.0, 1.0 - aHitT);
+  }
+  gl_FragColor = vec4(aCol * g * aS.y * fxGlow, 1.0);
+  /*OUT*/
+}`;
+
+const _b = new THREE.Box3(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
+
+export class Auras {
+  constructor(fx) { this.fx = fx; this.list = []; this.sphere = null; this.mats = []; }
+
+  mat() {
+    const m = this.mats.pop(); if (m) return m;
+    const u = { aPush: { value: 0 }, aC: { value: new THREE.Vector3() }, aR: { value: 1 }, aCol: { value: new THREE.Vector3() }, aS: { value: new THREE.Vector4() }, aHit: { value: new THREE.Vector4() }, aHitT: { value: 1 } };
+    const mat = this.fx.env.material({ vs: SHELL_VS, fs: SHELL_FS, u, blend: 'add', name: 'fxAura' });
+    mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -2;
+    return mat;
+  }
+
+  add(target, o = {}) {
+    const fx = this.fx, obj = objOf(target);
+    const isB = !obj && target && typeof target.w === 'number' && typeof target.h === 'number';
+    const isBox = !obj && !isB && (target?.isBox3 || o.box);
+    if (!obj && !isB && !isBox && !o.pos) return NONE;
+    const A = { obj, bld: isB ? target : null, fig: target?.bone ? target : null, kind: KINDS[o.kind] !== undefined ? o.kind : 'tunable', power: num(o.power, 1), on: true, k: 0, t: 0, seed: fx.rand(),
+      c: [0, 0, 0], half: [0.5, 0.5, 0.5], r: 0.5, shells: [], acc: 0, hitT: 9, hit: 0, hp: [0, 0, 0], color: col(o.color), local: new THREE.Box3(), fixed: null, o };
+    A.pw = A.power;
+    if (isBox) A.fixed = (target?.isBox3 ? target : o.box.isBox3 ? o.box : new THREE.Box3(new THREE.Vector3(...o.box.slice(0, 3)), new THREE.Vector3(...o.box.slice(3)))).clone();
+    else if (!obj && !isB) { const r = num(o.radius, 0.5); A.fixed = new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...o.pos), new THREE.Vector3(r * 2, r * 2, r * 2)); }
+    if (obj) this.measure(A);
+    this.locate(A);
+    A.mat = this.mat();
+    this.build(A);
+    const self = this;
+    const h = { obj: A.shells[0]?.m || null, get alive() { return A.on; }, get kind() { return A.kind; },
+      set(p = {}) {
+        if (p.power !== undefined) A.power = clamp(num(p.power, 1), 0, 3);
+        if ('color' in p) A.color = col(p.color);
+        if (p.kind && p.kind in KINDS && p.kind !== A.kind) { A.kind = p.kind; self.unbuild(A); self.build(A); h.obj = A.shells[0]?.m || null; }
+        if (p.hit) self.strike(A, p.hit, 1.2);
+        return h;
+      },
+      hit(p, k = 1) { self.strike(A, p, k); return h; },
+      stop() { A.on = false; }, remove() { A.on = false; A.k = 0; } };
+    this.list.push(A);
+    return h;
+  }
+
+  // Bounds in the target's own frame, so that turning it does not pump the size.
+  measure(A) {
+    const o = A.obj; o.updateWorldMatrix(true, true);
+    _m.copy(o.matrixWorld).invert(); A.local.makeEmpty(); A.meshes = []; let tris = 0; A.skinned = false;
+    o.traverse(c => {
+      if (!c.isMesh || c.userData.fx || !c.geometry?.attributes?.position || !c.visible) return;
+      const g = c.geometry;
+      if (c.isInstancedMesh) { A.instanced = true; if (!c.boundingBox) c.computeBoundingBox(); _b.copy(c.boundingBox); }
+      else if (c.isSkinnedMesh) { A.skinned = true; c.computeBoundingBox?.(); _b.copy(c.boundingBox || (g.computeBoundingBox(), g.boundingBox)); }
+      else { if (!g.boundingBox) g.computeBoundingBox(); _b.copy(g.boundingBox); }
+      if (_b.isEmpty()) return;
+      _b.applyMatrix4(new THREE.Matrix4().multiplyMatrices(_m, c.matrixWorld));
+      A.local.union(_b);
+      const n = (g.index ? g.index.count : g.attributes.position.count) / 3; tris += n;
+      A.meshes.push({ c, n });
+    });
+    A.tris = tris;
+    if (A.local.isEmpty()) { const h = A.fig?.height || 1; A.local.set(new THREE.Vector3(-0.3, 0, -0.3), new THREE.Vector3(0.3, h, 0.3)); }
+  }
+  locate(A) {
+    if (A.bld) { const b = A.bld; A.c[0] = b.x; A.c[1] = (b.y || 0) + b.h / 2; A.c[2] = b.z; A.half[0] = b.w / 2; A.half[1] = b.h / 2; A.half[2] = (b.d || b.w) / 2; }
+    else {
+      if (A.obj) { A.obj.updateWorldMatrix(true, false); _b.copy(A.local).applyMatrix4(A.obj.matrixWorld); } else _b.copy(A.fixed);
+      _b.getCenter(_v); _b.getSize(_s);
+      A.c[0] = _v.x; A.c[1] = _v.y; A.c[2] = _v.z; A.half[0] = _s.x / 2; A.half[1] = _s.y / 2; A.half[2] = _s.z / 2;
+    }
+    A.r = Math.max(0.05, Math.hypot(...A.half));
+  }
+
+  build(A) {
+    const fx = this.fx, u = A.mat.uniforms;
+    const bubble = A.kind === 'shield' || A.o.shell === false;
+    const budget = [3000, 12000, 30000, 60000, 100000][fx.level] ?? 30000;
+    A.mat.side = THREE.FrontSide;
+    if (!bubble && A.meshes?.length && !A.instanced && A.r < 40) {
+      let used = 0;
+      for (const { c, n } of A.meshes.slice().sort((a, b) => b.n - a.n)) {
+        if (A.shells.length >= 16 || (used + n > budget && A.shells.length)) break;
+        const sm = [].concat(c.material)[0];
+        if (!c.geometry.attributes.normal || !sm || sm.isShaderMaterial || sm.visible === false || (sm.transparent && sm.opacity < 0.5) || c.isBatchedMesh) continue;
+        let m;
+        if (c.isSkinnedMesh) { m = new THREE.SkinnedMesh(c.geometry, A.mat); m.bindMode = c.bindMode; m.bind(c.skeleton, c.bindMatrix); if (c.morphTargetInfluences) { m.morphTargetInfluences = c.morphTargetInfluences; m.morphTargetDictionary = c.morphTargetDictionary; } }
+        else m = new THREE.Mesh(c.geometry, A.mat);
+        used += n; this.attach(A, m, c);
+      }
+    }
+    A.bubble = !A.shells.length;
+    if (A.bubble) {
+      if (A.kind === 'shield' || A.r < 6) {
+        this.sphere ||= new THREE.SphereGeometry(1, fx.level ? 40 : 16, fx.level ? 28 : 12);
+        const m = new THREE.Mesh(this.sphere, A.mat); this.attach(A, m, null);
+        if (A.kind === 'shield') A.mat.side = THREE.DoubleSide;
+      } else { this.boxG ||= new THREE.BoxGeometry(2, 2, 2); this.attach(A, new THREE.Mesh(this.boxG, A.mat), null); A.boxy = true; }
+    }
+    u.aPush.value = A.bubble ? 0 : clamp(A.r * 0.01, 0.002, 0.05);
+    if (A.kind !== 'tunable' && !A.lamp && fx.level > 0) A.lamp = fx.lamp(A.c, COLORS[A.kind], 5);
+  }
+  attach(A, m, src) { m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; m.renderOrder = 15; m.userData.fx = true; m.raycast = () => {}; m.name = 'fxAura'; this.fx.root.add(m); A.shells.push({ m, src }); }
+  unbuild(A) { for (const s of A.shells) s.m.removeFromParent(); A.shells.length = 0; A.boxy = false; }
+
+  strike(A, p, k) {
+    const q = Array.isArray(p) ? p : [p.x, p.y, p.z];
+    A.hp = q.slice(0, 3); A.hit = Math.max(k, A.hitT < 0.3 ? A.hit : 0); A.hitT = 0;
+  }
+  hitAt(p, k) {
+    for (const A of this.list) {
+      if (!A.on || A.kind === 'tunable' && k < 1) continue;
+      if (Math.hypot(p[0] - A.c[0], p[1] - A.c[1], p[2] - A.c[2]) < A.r * 1.3 + 0.3) { if (k >= 0.5 || A.hitT > 0.6) this.strike(A, p, k); }
+    }
+  }
+
+  update(dt) {
+    const fx = this.fx, { T, K, rand: R, P } = fx;
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const A = this.list[i];
+      if (A.obj) { if (attached(A.obj, fx.R.scene)) A.seen = true; else if (A.seen) { A.on = false; A.k = 0; } }
+      A.t += dt; A.hitT += dt * 1.4;
+      A.k = clamp(A.k + (A.on ? dt / T.auraInS : -dt / T.auraOutS), 0, 1);
+      if (!A.on && A.k <= 0) { this.release(i); continue; }
+      A.pw = damp(A.pw, A.power, 8, dt);
+      this.locate(A);
+      const vis = (!A.obj || shown(A.obj)) && A.k > 0;
+      const c = A.color || COLORS[A.kind], kind = KINDS[A.kind];
+      const breath = 0.72 + 0.28 * Math.sin((A.t / T.auraBreatheS + A.seed) * 6.283);
+      const I = A.k * A.pw * (vis ? 1 : 0);
+      const [x, y, z] = A.c, [hx, hy, hz] = A.half, r = A.r;
+      const dist = Math.hypot(x - fx.camPos[0], y - fx.camPos[1], z - fx.camPos[2]);
+
+      const u = A.mat.uniforms;
+      const gain = [0.55 * breath, 0.75, 0.7, 0.8][kind] * (r > 8 ? 0.6 : 1) * (T.on.shimmer ? 1 : 0);
+      u.aC.value.set(x, y, z); u.aR.value = r; u.aCol.value.set(c[0], c[1], c[2]);
+      u.aS.value.set(kind, I * gain, A.t, A.seed); u.aHit.value.set(A.hp[0], A.hp[1], A.hp[2], A.hitT < 1 ? A.hit : 0); u.aHitT.value = A.hitT;
+      for (const s of A.shells) {
+        s.m.visible = vis && I > 0.001 && (!s.src || s.src.visible);
+        if (!s.m.visible) continue;
+        if (s.src) { s.src.updateWorldMatrix(true, false); s.m.matrixWorld.copy(s.src.matrixWorld); }
+        else {
+          const pad = A.kind === 'shield' ? 1.25 : A.boxy ? 1.0 : 1.15, add = A.kind === 'shield' ? 0.25 : 0.03 + r * 0.01;
+          let sx = hx * pad + add, sy = hy * (A.kind === 'shield' ? 1.12 : pad) + add, sz = hz * pad + add;
+          if (A.kind === 'shield') { sx = sz = Math.max(sx, sz, sy * 0.6); if (A.o.radius) sx = sy = sz = A.o.radius; }
+          if (A.boxy && A.bld) { _m.makeRotationY(A.bld.yaw || 0); s.m.matrixWorld.makeScale(hx + 0.15, hy + 0.15, hz + 0.15).premultiply(_m).setPosition(x, y, z); }
+          else s.m.matrixWorld.makeScale(sx, sy, sz).setPosition(x, y, z);
+        }
+      }
+      A.lamp?.set(x, y + hy * 0.3, z, I * [0, 5, 6, 6][kind] * clamp(r, 0.5, 3), c, 3 + r * 3);
+      if (!vis || I < 0.01 || dist > 160 + r * 4) continue;
+
+      // never smaller on screen than a thumbnail, so that it reads on a phone
+      const minR = (T.auraMinPx / 720) * dist * fx.tanFov; // radius in metres of a mark auraMinPx across at 720p
+      const rr = Math.max(r, Math.min(minR, r * 4 + 0.3));
+      const big = clamp(r, 0.15, 12);
+
+      if (kind === 0) {
+        let s = P.sprite(S.HALO, x, y, z, rr * 3.2); tint(s, c, 0.10 * I * breath);
+        if (r < 3) { // a slow ring now and then draws the eye without shouting
+          const ph = ((A.t + A.seed * 7) % (T.auraBreatheS * 1.5)) / 1.4;
+          if (ph < 1) fx.Dz.sprite(D.RIPPLE, A.c, rr * 1.7, { c, k: 0.35, a: I * Math.sin(ph * Math.PI) * 0.8, bend: 0.025, phase: ph, seed: A.seed, pull: 0.6 });
+        }
+        A.acc += dt * 2.5 * Math.max(0.5, fx.pk) * I;
+        while (A.acc >= 1) {
+          A.acc--;
+          const b = R.ball(), g = R() < 0.35 ? K.glint(x + b[0] * hx, y + b[1] * hy, z + b[2] * hz, clamp(rr * 0.35, 0.06, 1.5), 0.7, c, 1.6 * I) : K.mote(x + b[0] * hx, y + b[1] * hy, z + b[2] * hz, clamp(r * 0.05, 0.015, 0.4), 1.8, c, 1.5 * I);
+          if (g.shape === S.GLOW) vel(g, 0, 0.15 + r * 0.15, 0);
+        }
+      } else if (kind === 1) {
+        const s = P.sprite(S.HALO, x, y, z, rr * 3.4); tint(s, c, 0.16 * I);
+        if (T.on.distortion) {
+          fx.Dz.sprite(D.LENS, A.c, Math.min(rr * 1.5, 30), { c, k: 0.4, a: Math.min(1, I), bend: 0.04, age: A.t * 1.5, seed: A.seed, aspect: clamp(Math.max(hx, hz) / Math.max(hy, 0.01), 0.6, 1.8), pull: 0.7 });
+          const ph = (A.t * 0.9) % 1;
+          fx.Dz.sprite(D.RIPPLE, A.c, Math.min(rr * 1.9, 36), { c, k: 0.3, a: Math.min(1, I) * Math.sin(ph * Math.PI), bend: 0.035, phase: ph, seed: A.seed, pull: 0.7 });
+        }
+        A.acc += dt * 16 * fx.pk * Math.min(1.5, I);
+        const g0 = fx.groundAt(x, z, y - hy + 0.1);
+        while (A.acc >= 1) {
+          A.acc--;
+          if (R() < 0.5 && y - hy - g0 < 3 + r) K.grit(x, g0, z, Math.max(hx, hz) * 1.1 + 0.2, 1 / Math.max(fx.pk, 0.15), { rise: 0.4 + big * 0.5, hang: 1.2, size: clamp(0.02 * (1 + big), 0.02, 0.15) });
+          else {
+            const m = K.mote(x, y, z, clamp(r * 0.04, 0.015, 0.35), R.range(0.8, 1.5), c, 2);
+            m.motion = M.ORBIT; m.cx = x; m.cy = y + R.s(hy); m.cz = z; m.m0 = R() * 6.283; m.m1 = 2.5; m.m2 = Math.max(hx, hz) * 1.15 + 0.05; m.m3 = 0; m.vy = 0.3 * big;
+            m.x = x + Math.cos(m.m0) * m.m2; m.y = m.cy; m.z = z + Math.sin(m.m0) * m.m2;
+          }
+        }
+      } else if (kind === 2) {
+        const sr = Math.max(hx, hz) * 1.25 + 0.25;
+        if (T.on.distortion) fx.Dz.sprite(D.LENS, A.c, Math.max(sr, hy * 1.1), { c, k: 0.15, a: Math.min(1, I) * 0.8, bend: 0.03, age: A.t, seed: A.seed, aspect: clamp(sr / (hy * 1.12 + 0.25), 0.6, 1.5), pull: 0.8 });
+        A.acc += dt * 8 * fx.pk * I;
+        while (A.acc >= 1) { A.acc--; const b = R.ball(); const m = K.mote(x + b[0] * sr, y + b[1] * hy * 1.1, z + b[2] * sr, 0.03, 0.8, c, 2); vel(m, -b[2] * 0.5, 0.2, b[0] * 0.5); }
+      } else {
+        const s = P.sprite(S.HALO, x, y + hy * 0.4, z, rr * 2.6); tint(s, c, 0.14 * I * (0.7 + 0.3 * wob(A.t * 5, A.seed)));
+        A.acc += dt * 10 * fx.pk * I;
+        while (A.acc >= 1) {
+          A.acc--;
+          const b = R.ball(), p = K.energy(x + b[0] * hx, y + R.s(hy), z + b[2] * hz, clamp(r * 0.5, 0.15, 3), R.range(0.6, 1.2), mixc(c, PALETTE.glimpse, 0.5), 0.35 * I);
+          vel(p, b[0] * 0.2, 0.5, b[2] * 0.2); p.drag = 1;
+        }
+        if (T.on.arcs && A.pw > 0.8 && R() < dt * 3 * fx.flashSetting()) {
+          const b = R.ball(), e = R.ball();
+          fx.Rb.arc(R, [x + b[0] * hx, y + b[1] * hy, z + b[2] * hz], [x + e[0] * hx * 1.8, y + e[1] * hy, z + e[2] * hz * 1.8], { c, k: 2.5, w: 0.035, life: 0.1 });
+        }
+      }
+    }
+  }
+  release(i) { const A = this.list[i]; this.unbuild(A); A.on = false; A.lamp?.remove(); this.mats.push(A.mat); this.list.splice(i, 1); }
+  clear() { while (this.list.length) this.release(this.list.length - 1); }
+  dispose() { this.clear(); this.sphere?.dispose(); this.boxG?.dispose(); }
+}

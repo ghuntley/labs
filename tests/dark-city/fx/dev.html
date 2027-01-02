@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><title>Dark City fx</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#ccc;font:12px system-ui}
+canvas{width:100%;height:100%;display:block}
+#ui{position:fixed;left:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;background:#000a;padding:6px;border-radius:4px}
+body.shot #ui{display:none}
+</style>
+<canvas></canvas>
+<div id="ui"><select id="scene"></select><select id="q"></select><label><input type="checkbox" id="hdr">hdr</label>
+<button id="again">replay</button><label>speed <input id="speed" type="range" min="0.05" max="1" step="0.05" value="1"></label><span id="info"></span></div>
+<script type="module">
+// ?scene=clash&q=high&hdr=1&msaa=4&t=0.5&shot=1
+import { makeStage } from './stage.js';
+import { SCENES } from './scenes.js';
+const P = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+const shot = P.has('shot'); if (shot) document.body.classList.add('shot');
+const q = P.get('q') || 'high', hdr = P.get('hdr') === '1';
+const S = await makeStage(document.querySelector('canvas'), { q, hdr, msaa: +(P.get('msaa') || 0), capture: shot });
+Object.assign(window, { S, R: S.R, fx: S.fx, SCENES });
+window.show = async (name, t) => {
+  const at = SCENES[name][0](S); await S.R.endSet?.();
+  const n = Math.max(1, Math.round((t ?? at) * 30));
+  return S.step(n);
+};
+let cur = P.get('scene') || 'clash';
+if (shot) { if (P.get('scene') !== 'none') await show(cur, P.has('t') ? +P.get('t') : undefined); window.ready = true; }
+else {
+  for (const k in SCENES) $('scene').add(new Option(k, k, false, k === cur));
+  for (const k of ['min', 'low', 'medium', 'high', 'ultra']) $('q').add(new Option(k, k, false, k === q));
+  $('hdr').checked = hdr;
+  const go = () => { location.search = `?scene=${$('scene').value}&q=${$('q').value}&hdr=${$('hdr').checked ? 1 : 0}`; };
+  $('q').onchange = $('hdr').onchange = go;
+  let age = 0, len = 3;
+  const play = () => { cur = $('scene').value; len = Math.max(2.5, SCENES[cur][0](S) + 2); S.R.endSet?.(); age = 0; };
+  $('scene').onchange = $('again').onclick = play; play();
+  let last = performance.now();
+  const loop = now => { const dt = Math.min(0.05, (now - last) / 1000) * $('speed').value; last = now; age += dt; if (age > len + 3) play();
+    const s = S.step(1, dt); $('info').textContent = `${s.particles} particles, ${s.debris} debris`; requestAnimationFrame(loop); };
+  requestAnimationFrame(loop); window.ready = true;
+}
+</script>
