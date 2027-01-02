@@ -1,10 +1,11 @@
 // The world seen in flight: broken plains, farmed valleys, coasts, the peaks around Urithiru and the top of the clouds.
 import * as THREE from './three.js';
 import { lib } from './models.js';
-import { fb, gn, ss, clamp, lerp, tint, rng, template, terrace, curve } from './out-kit.js';
+import { fb, gn, ss, clamp, lerp, tint, template, terrace, curve } from './out-kit.js';
 import { landMat, upland, crag, sheet, boulder } from './out-land.js';
-import { moodU, hideMat } from './out-mats.js';
+import { moodU } from './out-mats.js';
 import * as P from './out-props.js';
+import * as A from './out-air.js';
 import * as F from './out-flora.js';
 import * as M from './out-marks.js';
 import { STYLES } from './out-build.js';
@@ -75,39 +76,18 @@ export function clouds(O, list, { op = 0.8, per = 9 } = {}) {
 const cloudRing = (R, n, r0, r1, y0, y1, s0, s1) => Array.from({ length: n }, () => { const [x, z] = polar(R() * TAU, R.range(r0, r1)); return [x, R.range(y0, y1), z, R.range(s0, s1)]; });
 
 // ------------------------------------------------------------------ things seen from above
-/** A clump of canopy for woods seen from the air: a dark core under a broken shell of leaves. */
-const canopyT = k => template('canopy' + k, g => {
-  const R = rng(k + 1200), lc = [[0.6, 0.64, 0.5], [0.68, 0.66, 0.5], [0.55, 0.6, 0.5]][k];
-  for (let i = 0; i < 4; i++) {
-    const [x, z] = i ? polar(i * 2.1 + k, 3.4) : [0, 0], r = R.range(2.4, 3.6), y = R.range(3, 5.5);
-    g.ball('canopy', r * 0.62, x, y - 0.4, z, '#2c3420', [1, 0.75, 1], 6);
-    for (let q = 0; q < 9; q++) {
-      const a = q * 2.4 + i, e = 0.15 + (q / 9) * 1.3, n = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], o = [x + n[0] * r * 0.7, y + n[1] * r * 0.6, z + n[2] * r * 0.7];
-      const t = [-Math.sin(a), 0, Math.cos(a)], w = r * 0.75, up = [-Math.cos(a) * Math.sin(e), Math.cos(e), -Math.sin(a) * Math.sin(e)];
-      const ul = Math.hypot(...up) || 1, U = up.map(v => (v / ul) * w * 2);
-      F.card(g, 'flora', F.LEAF, o, [t[0] * w, 0, t[2] * w], U, tint(lc, R.range(0.8, 1.15)), { mid: true, n: [n[0], n[1] + 0.4, n[2]], ao: 0.5 + e * 0.35, ao1: 0.55 + e * 0.35, sw: 0, sw1: 0 });
-    }
-  }
-});
 const cragT = k => template('aircrag' + k, g => { crag(g, { r: 10, h: 12 + k * 5, sx: 1.8, sz: 0.8, top: 0.6 + k * 0.1, seed: k * 13 + 1, seg: 14, rings: 7, beds: 6, ledge: 0.04, rough: 0.4, sink: 8, skirt: 0.4, crown: 2 }); });
-const knobT = k => template('knob' + k, g => boulder(g, k + 300, { detail: 1, s: [1.4, 0.8, 1], cuts: 7 }));
+const knobT = k => template('knob' + k, g => { for (let i = 0; i < 4; i++) g.in(i * 1.3 - 2, 0, (i % 2) * 0.8, i, g => boulder(g, k * 7 + i + 300, { detail: 1, s: [1.3 - i * 0.2, 0.45, 0.9], cuts: 9, strata: 0.08 })); });
 
 async function airMats(O, rock = {}) {
-  await Promise.all([ready(O, { cr: '#85705c', rtile: 24, big: true, top: [0.08, 0.1, 0.04], topK: 0.6, fog: 0.9, ...rock }), M.markMats(O), F.floraMat(O, 'flora', { near: 0, sway: 0, lift: 0.02 }), hideMat(O, 'canopy', { tex: 'moss', grain: 0.9, rough: 0.9, tile: 5, side: THREE.FrontSide })]);
+  A.canopyMat(O);
+  await Promise.all([ready(O, { cr: '#85705c', rtile: 24, big: true, top: [0.08, 0.1, 0.04], topK: 0.6, fog: 0.9, ...rock }), M.markMats(O), F.floraMat(O, 'flora', { near: 0, sway: 0, lift: 0.02 })]);
 }
-function forest(O, H, n, reach, where, { s = [1.2, 2.2], c = [1, 1, 1] } = {}) {
-  const { R } = O; let left = Math.round(n * Math.max(0.45, O.k));
-  for (let t = 0; t < n * 6 && left > 0; t++) {
-    const [x, z] = polar(R() * TAU, reach * Math.sqrt(R())); if (R() > where(x, z)) continue; left--;
-    const k = Math.floor(R() * 3), sc = R.range(...s) * (1 + Math.hypot(x, z) / 900);
-    O.put('canopy' + k, canopyT(k), x, H(x, z) - 1, z, R() * TAU, sc, tint(c, R.range(0.75, 1.15)), { receive: false, keep: true });
-  }
-}
+const woodland = () => ({ woods: A.crowns(), woodsGlsl: A.CROWN_GLSL });
 /** A road laid over the ground. */
-function road(g, H, pts, w = 5, c = '#8a7860') {
-  const path = curve(pts.map(([x, z]) => [x, 0, z]), Math.max(8, pts.length * 12)), rows = [];
-  path.forEach((p, i) => { const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, nx = (-(b[2] - a[2]) / l) * w / 2, nz = ((b[0] - a[0]) / l) * w / 2; rows.push([[p[0] + nx, H(p[0] + nx, p[2] + nz) + 0.7, p[2] + nz], [p[0] - nx, H(p[0] - nx, p[2] - nz) + 0.7, p[2] - nz]]); });
-  g.grid('facade', rows, c, { flip: true, uv: () => M.BLANK, n: () => [0, 1, 0] });
+function road(g, H, pts, w = 4.5, c = '#7c6e5a') {
+  const path = curve(pts.map(([x, z]) => [x, 0, z]), Math.max(8, pts.length * 16));
+  A.track(g, H, path.map(p => [p[0], p[2]]), w, c, 0.6);
   return path;
 }
 /** A stone bridge on arches between two points. */
@@ -119,27 +99,6 @@ function span(g, a, b, y, w = 8, drop = 20) {
     for (let i = 0; i < n; i++) for (const s of [-1, 1]) M.block(g, 'facade', w * 0.95, 4, 4, 0, -6, lerp(-l / 2, l / 2, (i + 0.5) / n) + s * (l / n / 2 - 3), tint(c, 0.9), { win: false });
   });
 }
-/** A town of houses packed along streets, walled when large. */
-function town(O, H, cx, cz, r, { S = STYLES.alethi, wall = true, roofs = ['slope', 'gable', 'flat', 'dome', 'slope'], ok = () => true, keep = true, ry = 0.4 } = {}) {
-  const { R } = O, g = O.far.at(0, 0, 0), pitch = O.hi ? 15 : 20, c = Math.cos(ry), s = Math.sin(ry);
-  for (let u = -r; u <= r; u += pitch) for (let v = -r; v <= r; v += pitch * 0.85) {
-    const d = Math.hypot(u, v) / r + gn(u * 0.02 + cx, v * 0.02) * 0.15; if (d > 1 || Math.abs(u) < 6 || Math.abs(v) < 6 || R() < 0.1 + d * 0.25) continue;
-    if (keep && d < 0.22) continue;
-    const x = cx + u * c + v * s + R.range(-2, 2), z = cz - u * s + v * c + R.range(-2, 2); if (!ok(x, z)) continue;
-    const w = R.range(8, pitch - 2);
-    M.farHouse(g, R, x, H(x, z), z, ry + (R() < 0.5 ? 0 : Math.PI / 2) + R.range(-0.08, 0.08), { w, d: R.range(7, 11), h: R.range(5, 10) * (1.5 - d * 0.6), c: tint(R.pick(S.wall), R.range(0.65, 0.85)), roof: tint(R.pick(S.roof), R.range(0.7, 1.0)), kind: R() < 0.04 ? 'tower' : R.pick(roofs) });
-  }
-  if (keep) M.temple(O.far.at(cx, H(cx, cz), cz, ry, clamp(r / 400, 0.25, 0.6)), { kind: 'hall', c: '#b0a490', roof: tint(S.roof[0], 0.9), lo: true });
-  if (wall) {
-    const n = 18, pts = Array.from({ length: n }, (_, i) => { const [dx, dz] = polar((i / n) * TAU, r * (1.08 + 0.06 * gn(i, cx))); return [cx + dx, cz + dz]; });
-    pts.forEach((p, i) => { const q = pts[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]), mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; if (!ok(mx, mz)) return;
-      const y0 = Math.min(H(...p), H(...q)) - 6, y1 = Math.max(H(...p), H(...q)) + 10;
-      if (i % 5) M.block(O.far.at(mx, y0, mz, Math.atan2(q[0] - p[0], q[1] - p[1])), 'facade', 4, y1 - y0, l, 0, 0, 0, '#8e8474', { win: false });
-      O.far.at(p[0], H(...p) - 4, p[1]); M.drum(O.far, 'facade', 0, 0, 0, 6, 5.5, 20, '#948a7a', { seg: 8 }); M.turn(O.far, 'facade', [[6.5, 20], [0, 28]], 0, 0, 0, tint(S.roof[0], 0.8), 8); });
-  }
-  O.far.at(0, 0, 0);
-}
-
 // ------------------------------------------------------------------ kinds of country
 async function land(O, y) {
   const { W, R } = O, s0 = O.seed + 3.3, city = !!W.site.city;
@@ -161,15 +120,17 @@ async function land(O, y) {
     return ceiling(x, z, v, -28);
   };
   const farm = (x, z, v) => { let k = 0; for (const [a, b, r] of towns) { const d = Math.hypot(x - a, z - b); k = Math.max(k, ss(r * 0.9, r * 1.2, d) * (1 - ss(r + 150, r + 320, d))); } return Math.max(k, (1 - ss(120, 260, Math.abs(x - river(z)))) * ss(-0.1, 0.1, fb(x * 0.006 + 40, z * 0.006, 2))) * (1 - ss(wy + 30, wy + 50, v)) * (1 - flatAt(x, z)); };
-  const wood = (x, z) => ss(0.0, 0.25, fb(x * 0.005 + 17 + s0, z * 0.005, 3));
-  const lm = await landMat({ a: 'ground', b: 'grass', ca: [0.9, 0.86, 0.84], cb: [0.78, 0.8, 0.85], cr: '#85705c', tile: 16, rtile: 36, big: true, air: 7, fields: 1, fog: 0.9, haze: [wy, 160, 0.3], snow: [y + 330, 0.9], slope: [0.72, 0.86] });
+  const wood = (x, z) => ss(-0.08, 0.18, fb(x * 0.005 + 17 + s0, z * 0.005, 3));
+  const woodAt = (x, z, v) => (v < wy + 4 ? 0 : wood(x, z) * (1 - ss(0.1, 0.4, farm(x, z, v))) * (1 - ss(0, 0.3, flatAt(x, z))) * (1 - ss(y + 140, y + 220, v)));
+  const lm = await landMat({ ...woodland(), a: 'trail', b: 'sward', ca: [1.0, 0.98, 0.98], cb: [0.85, 0.92, 0.85], cr: '#85705c', tile: 16, rtile: 36, big: true, air: 7, fields: 1, fog: 0.9, haze: [wy, 160, 0.3], snow: [y + 330, 0.9], slope: [0.72, 0.86] });
   const m = sheet(O, lm, h, { size: 4400, seg: 260, warp: 1.5,
     cover: (x, z, v) => (v < wy + 3 ? 0 : farm(x, z, v) > 0.5 ? 1 : clamp(0.45 + fb(x * 0.01, z * 0.01, 2) * 0.5 - ss(y + 80, y + 220, v) * 0.6, 0, 0.54) * (1 - flatAt(x, z) * 0.6)),
-    tint: (c, x, z, v) => { const w = wood(x, z) * (1 - farm(x, z, v)) * (1 - flatAt(x, z)); c.setRGB(1 - w * 0.45, 1 - w * 0.35, 1 - w * 0.5); if (v < wy + 2) c.multiplyScalar(0.7); } });
+    rock: (x, z, v) => -woodAt(x, z, v),
+    tint: (c, x, z, v) => { c.multiplyScalar(1 - flatAt(x, z) * 0.25); if (v < wy + 2) c.multiplyScalar(0.7); } });
   const H = m.userData.h;
   sea(O, wy, { deep: [0.025, 0.06, 0.065], shallow: [0.09, 0.14, 0.12], chop: 0.6, foam: 0.03, flow: 3, clarity: 3, bed: H, span: 1800, geo: false, size: 4400 });
   const dry = (x, z) => Math.abs(x - river(z)) > 50 * wide(z) + 5;
-  towns.forEach(([a, b, r], i) => town(O, H, a, b, r, { wall: i === 0, keep: i % 2 === 0, ok: dry, ry: 0.3 + i }));
+  towns.forEach(([a, b, r], i) => A.settlement(O, H, a, b, r, { wall: i === 0, keep: i % 2 === 0, ok: dry, ry: 0.3 + i }));
   // roads and bridges
   const g = O.far.at(0, 0, 0), bz = -290, bx = river(bz);
   span(g, [bx - 75, bz], [bx + 75, bz], wy + 11, 9, 22);
@@ -178,11 +139,13 @@ async function land(O, y) {
   road(g, H, [[tx - tr, tz], [tx - 400, tz + 100], [tx - 800, tz + 50]]);
   const bz2 = -690; span(g, [river(bz2) - 55, bz2], [river(bz2) + 55, bz2], wy + 11, 8, 22); road(g, H, [[river(bz2) + 55, bz2], [towns[2][0], towns[2][1]]]);
   // farmsteads among the fields
-  for (let i = 0; i < 40 * O.k; i++) { const [x, z] = polar(R() * TAU, R.range(60, 700)); if (!dry(x, z) || farm(x, z, H(x, z)) < 0.6) continue; for (let k = 0; k < 3; k++) M.farHouse(g, R, x + k * 11, H(x + k * 11, z), z + R.range(-4, 4), -Math.PI / 2, { w: 7, d: 9, h: 4, c: '#8a8070', roof: '#6a5a48', kind: 'slope' }); }
-  if (city) { town(O, H, kx, kz, 270, { S: STYLES.kholinar, keep: false, ok: (x, z) => dry(x, z) && Math.hypot(x - kx, z - kz) > 90 }); M.kholinar(O.far.at(kx, H(kx, kz) - 4, kz, 0.3, 1.3), { lo: !O.hi }); }
-  forest(O, H, 1800, 900, (x, z) => { const v = H(x, z); return dry(x, z) && flatAt(x, z) < 0.1 && farm(x, z, v) < 0.3 && v < y + 160 ? wood(x, z) + 0.03 : 0; });
+  for (let i = 0; i < 60 * O.k; i++) { const [x, z] = polar(R() * TAU, R.range(60, 700)); if (!dry(x, z) || !dry(x + 20, z) || !dry(x - 20, z) || Math.abs(H(x + 12, z) - H(x - 12, z)) + Math.abs(H(x, z + 12) - H(x, z - 12)) > 5 || farm(x, z, H(x, z)) < 0.6 || !O.claim(x, z, 40)) continue; A.farmstead(O, H, x, z, 0.35 + (R() < 0.5 ? 0 : 1.57) + R.range(-0.1, 0.1)); }
+  if (city) { A.settlement(O, H, kx, kz, 270, { S: STYLES.kholinar, roofs: ['dome', 'slope', 'hip', 'flat', 'gable'], trees: false, keep: false, ok: (x, z) => dry(x, z) && Math.hypot(x - kx, z - kz) > 90 }); M.kholinar(O.far.at(kx, H(kx, kz) - 4, kz, 0.3, 1.3), { lo: !O.hi }); }
+  A.woods(O, H, 1300, 800, (x, z) => (dry(x, z) ? woodAt(x, z, H(x, z)) : 0), { s: [1.1, 1.8], floor: wy });
+  // copses and riverside trees
+  for (let i = 0; i < 70 * O.k; i++) { let [x, z] = polar(R() * TAU, R.range(40, 600)); if (i % 2) x = river(z) + (R() < 0.5 ? -1 : 1) * (58 * wide(z) + R() * 15); const v = H(x, z); if (!dry(x, z) || flatAt(x, z) > 0.2 || v > y + 150 || (i % 2 === 0 && farm(x, z, v) > 0.5)) continue; const m = R.int(2, 6); for (let k = 0; k < m; k++) { const [dx, dz] = polar(R() * TAU, R() * 12); A.lone(O, H, x + dx, z + dz, R.range(0.6, 1.2)); } }
   for (let i = 0; i < 60 * Math.max(0.5, O.k); i++) { const [x, z] = polar(R() * TAU, R.range(80, 900)); const v = H(x, z); if (!dry(x, z) || flatAt(x, z) > 0.05 || farm(x, z, v) > 0.3) continue; const k = i % 3, s = R.range(0.8, 2.2) * (Math.hypot(x, z) < 200 ? 0.6 : 1); O.put('aircrag' + k, cragT(k), x, v - 2, z, R.range(-0.4, 0.4) + Math.PI / 2, s, grey(R), { receive: false }); }
-  for (let i = 0; i < 80 * O.k; i++) { const [x, z] = polar(R() * TAU, R.range(0, 400)); if (flatAt(x, z) > 0.2 || farm(x, z, H(x, z)) > 0.5) continue; strew(O, 'knob', knobT, 3, x, z, R.range(1.5, 4.5), { y: H(x, z), sink: 0.2, c: grey(R) }); }
+  for (let i = 0; i < 80 * O.k; i++) { const [x, z] = polar(R() * TAU, R.range(0, 400)); if (flatAt(x, z) > 0.2 || farm(x, z, H(x, z)) > 0.5) continue; strew(O, 'knob', knobT, 3, x, z, R.range(1.5, 3.5), { y: H(x, z), sink: 0.15, c: grey(R) }); }
   clouds(O, cloudRing(R, 16, 500, 1500, y + 120, y + 260, 70, 150), { op: 0.75 });
 }
 
@@ -197,16 +160,17 @@ async function coast(O, y) {
     for (const [ix, iz, r, hh] of isles) { const dx = x - ix, dz = z - iz, ca = Math.cos(ix), sa = Math.sin(ix), q = Math.hypot((dx * ca + dz * sa) * 0.7, (dz * ca - dx * sa) * 1.5) / r + fb(x * 0.012, z * 0.012, 4) * 0.6; if (q < 1.8) v = Math.max(v, y - 30 * ss(1, 1.8, q) + (q < 1 ? 2.5 * ss(1, 0.9, q) + hh * ss(0.95, 0.4, q) * (0.15 + 1.3 * upland(x * 0.011, z * 0.011, 4, 4)) : 0)); }
     return ceiling(x, z, v, -25);
   };
-  const lm = await landMat({ a: 'sand', b: 'grass', ca: [0.95, 0.92, 0.9], cb: [0.78, 0.82, 0.85], cr: '#7c746c', tile: 16, rtile: 36, big: true, air: 6, fog: 0.9, haze: [y, 150, 0.3], snow: [y + 360, 0.8], slope: [0.6, 0.78] });
-  const m = sheet(O, lm, h, { size: 4400, seg: 240, warp: 1.4, cover: (x, z, v) => ss(y + 3, y + 9, v) * (1 - ss(y + 200, y + 350, v) * 0.6), tint: (c, x, z, v) => { c.multiplyScalar(0.7 + 0.3 * ss(y - 2, y + 3, v)); const w = ss(-0.1, 0.2, fb(x * 0.006, z * 0.006, 3)) * ss(y + 8, y + 14, v) * ss(130, 170, Math.hypot(x + 80, z - shoreZ(-80) + 90)); c.r *= 1 - w * 0.5; c.g *= 1 - w * 0.4; c.b *= 1 - w * 0.55; } });
+  const woodAt = (x, z, v) => ss(-0.1, 0.2, fb(x * 0.006, z * 0.006, 3)) * ss(y + 8, y + 14, v) * (1 - ss(y + 180, y + 230, v)) * ss(130, 170, Math.hypot(x + 80, z - shoreZ(-80) + 90));
+  const lm = await landMat({ ...woodland(), a: 'beach', b: 'sward', ca: [0.8, 0.8, 0.8], cb: [0.85, 0.92, 0.85], cr: '#7c746c', tile: 16, rtile: 36, big: true, air: 6, fog: 0.9, haze: [y, 150, 0.3], snow: [y + 360, 0.8], slope: [0.6, 0.78] });
+  const m = sheet(O, lm, h, { size: 4400, seg: 240, warp: 1.4, cover: (x, z, v) => ss(y + 3, y + 9, v) * (1 - ss(y + 200, y + 350, v) * 0.6), rock: (x, z, v) => -woodAt(x, z, v), tint: (c, x, z, v) => { c.multiplyScalar(0.7 + 0.3 * ss(y - 2, y + 3, v)); } });
   const H = m.userData.h;
   sea(O, y, { deep: [0.008, 0.05, 0.08], shallow: [0.06, 0.24, 0.25], chop: 0.9, foam: 0.2, clarity: 7, bed: H, span: 2000, geo: false });
   // a harbour town
   const hx = -80, hz = shoreZ(hx) - 90;
-  town(O, H, hx, hz, 130, { S: STYLES.thaylen, roofs: ['gable', 'gable', 'dome', 'slope'], ok: (x, z) => H(x, z) > y + 3, wall: false });
+  A.settlement(O, H, hx, hz, 130, { S: STYLES.thaylen, roofs: ['gable', 'gable', 'hip', 'dome', 'slope'], ok: (x, z) => H(x, z) > y + 3, wall: false });
   for (let i = -2; i <= 2; i++) { const x = hx + i * 40, z = shoreZ(x); O.far.at(x, y, z); M.block(O.far, 'facade', 6, 6, 70, 0, -3.5, 20, '#6a5a48', { win: false }); if (i % 2) S.vessel(O.far.at(x + 14, y - 0.2, z + 40, 0.1, 1.1), R, { furl: true, lo: true }); }
   for (let i = 0; i < 10; i++) { const a = i * 0.13, x = hx + 160 - (1 - Math.cos(a)) * 110, z = shoreZ(hx + 160) - 15 + Math.sin(a) * 110; M.block(O.far.at(x, y - 5, z, -a), 'facade', 10, 8, 17, 0, 0, 0, '#7a746a', { win: false, taper: 1.5 }); if (i === 9) M.drum(O.far, 'facade', 0, 0, 6, 4.5, 3.2, 26, '#a89c88', { seg: 10 }); }
-  forest(O, H, 2200, 900, (x, z) => { const v = H(x, z); return v > y + 8 && v < y + 200 && Math.hypot(x - hx, z - hz) > 150 ? ss(-0.1, 0.2, fb(x * 0.006, z * 0.006, 3)) : 0; }, { c: [0.85, 0.9, 0.85], s: [0.9, 1.5] });
+  A.woods(O, H, 1200, 750, (x, z) => woodAt(x, z, H(x, z)), { c: [0.9, 0.95, 0.95], floor: y + 2 });
   for (let i = 0; i < 9; i++) { const [x, z] = polar(R() * TAU, R.range(60, 600)); if (H(x, z) > y - 12) continue; S.vessel(O.far.at(x, y - 0.3, z, R() * 6, R.range(1.1, 1.6)), R, { lo: !O.hi || i > 3, masts: R.int(2, 3), band: R() < 0.4 ? '#8a4a3a' : null, flag: R.pick(['#2e6a66', '#7a2e28', '#2c4c9a']) }); }
   for (let i = 0; i < 10; i++) { const [ix, iz, r] = isles[i % isles.length], [dx, dz] = polar(R() * TAU, r * R.range(1.2, 1.6)), x = ix + dx, z = iz + dz, k = i % 3; O.put('aircrag' + k, cragT(k), x, y - 4, z, R() * 6, [R.range(0.7, 1.3), R.range(0.5, 0.9), R.range(0.7, 1.3)], grey(R), { receive: false }); }
   clouds(O, cloudRing(R, 14, 600, 1500, y + 150, y + 280, 80, 160), { op: 0.75 });

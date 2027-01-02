@@ -9,9 +9,12 @@ import { hideMat } from './out-mats.js';
 const TAU = Math.PI * 2;
 export const LEAF = 0, BROAD = 1, GRASS = 2, TALL = 3, FERN = 4, VINE = 5, BLOOM = 6, CREEP = 7;
 
-let atlas = null;
-function loadAtlas() {
-  return (atlas ||= image('tex/flora').then(img => {
+// cells of the ground cover atlas
+export const SWARD = 0, SEED = 1, TUSSOCK = 2, STRAW = 3, HERB = 4, POSY = 5, CLOVER = 6, MAT = 7;
+
+const atlas = {};
+function loadAtlas(name) {
+  return (atlas[name] ||= image(name).then(img => {
     let src = img; const max = (lib.maxTex || 1024) * 2;
     if (img.width > max) { const c = document.createElement('canvas'); c.width = max; c.height = max / 2; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); src = c; }
     const t = new THREE.Texture(src); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = lib.aniso || 4; t.needsUpdate = true; return t;
@@ -22,9 +25,9 @@ function loadAtlas() {
  * Card foliage. Sway rides in the whole part of u. `near` clears leaves from in front of the lens;
  * `far` shrinks ground cover away with distance.
  */
-export async function floraMat(O, key = 'flora', { near = 3.5, far = 0, sway = 0.08, through = 0.6, lift = 0.04, sat = 0.8 } = {}) {
+export async function floraMat(O, key = 'flora', { near = 3.5, far = 0, sway = 0.08, through = 0.6, lift = 0.02, sat = 0.72, map: name = 'tex/flora', gain = 1 } = {}) {
   if (O.mats[key]) return O.mats[key];
-  const map = await loadAtlas();
+  const map = await loadAtlas(name);
   const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, alphaTest: 0.42 });
   m.alphaToCoverage = O.q.msaa > 0; m.userData.raw = true; m.userData.leafy = true; m.userData.albedo = [0.09, 0.12, 0.04]; if (far) m.userData.noBake = true; m.shadowSide = THREE.DoubleSide;
   const f = v => v.toFixed(3);
@@ -49,10 +52,10 @@ export async function floraMat(O, key = 'flora', { near = 3.5, far = 0, sway = 0
       vec4 tx = texture2D(map, vMapUv);
       // keep thin blades from dissolving in the smaller mip levels
       vec2 tq = vMapUv*vec2(2048.0, 1024.0); float mip = max(0.0, 0.5*log2(max(dot(dFdx(tq), dFdx(tq)), dot(dFdy(tq), dFdy(tq)))));
-      float al = tx.a*(1.0 + mip*0.22);
+      float al = tx.a*(1.0 + mip*${far ? '0.12' : '0.22'});
       ${near ? `float clr = max(uClear, ${f(near)}); float keep = smoothstep(clr*0.55, clr, vViewPosition.z);
       if (keep < 1.0 && fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > keep) discard;` : ''}
-      diffuseColor = vec4(mix(vec3(dot(tx.rgb, vec3(0.3, 0.6, 0.1))), tx.rgb, ${f(sat)})*(1.0 - uWet*0.3), al);`)
+      diffuseColor = vec4(mix(vec3(dot(tx.rgb, vec3(0.3, 0.6, 0.1))), tx.rgb, ${f(sat)})*(1.0 - uWet*0.3)*${f(gain)}, al);`)
       .replace('#include <alphatest_fragment>', `#ifdef ALPHA_TO_COVERAGE
       diffuseColor.a = clamp((diffuseColor.a - 0.42)/max(fwidth(diffuseColor.a), 0.0001) + 0.5, 0.0, 1.0); if (diffuseColor.a < 0.02) discard;
       #else
@@ -61,12 +64,13 @@ export async function floraMat(O, key = 'flora', { near = 3.5, far = 0, sway = 0
       .replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.rgb;')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); nonPerturbedNormal = normal;')
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb*${f(lift)}*vColor.a; gScatter = vec3(0.45, 0.55, 0.2); gThrough = ${f(through)};`);
+    fs = fs.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = 0.2; material.specularColor *= 0.5; material.specularColorBlended = material.specularColor;');
     fs = litShader(fs, true).replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       vec3 wP = vFW, wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); ${BOUNCE}`)
       .replace('#include <aomap_fragment>', '{ float ao = vColor.a*(1.0 - fld.a*0.6); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao*0.4*(1.0 - uShut); reflectedLight.directDiffuse *= mix(1.0, ao, 0.6); reflectedLight.directSpecular *= ao*0.3; }');
     sh.fragmentShader = fs;
   };
-  m.customProgramCacheKey = () => ['flora', near, far, sway, through, lift, sat].join();
+  m.customProgramCacheKey = () => ['flora', near, far, sway, through, lift, sat, gain].join();
   // shadows need the sway bits stripped from u as well
   const d = new THREE.MeshDepthMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide });
   d.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vec2(uv.x - floor(uv.x/2.0)*2.0, uv.y);'); };
@@ -84,7 +88,7 @@ function trunkMat(O) {
 
 export async function grow(O, o = {}) {
   trunkMat(O);
-  await Promise.all([floraMat(O, 'flora', o.tree), floraMat(O, 'turf', { near: 0, far: o.far || 75, sway: 0.07, through: 0.35, lift: 0.03, sat: 0.85 }),
+  await Promise.all([floraMat(O, 'flora', o.tree), floraMat(O, 'turf', { map: 'outdoors/cover', near: 0, far: o.far || 60, sway: 0.04, through: 0.25, lift: 0.0, sat: 0.8, gain: 0.85 }),
     hideMat(O, 'flesh', { tex: 'moss', grain: 0.25, rough: 0.5, sway: 0.04, sss: [0.6, 0.6, 0.3], through: 0.8, tile: 0.5 })]);
 }
 
@@ -181,17 +185,21 @@ export const bushT = (k, lod = 0, cell = LEAF) => template(`bush${k}-${lod}-${ce
   if (!lod) for (let i = 0; i < 4; i++) { const a = R() * TAU; g.rod('bark', [0, -0.1, 0], [Math.cos(a) * 0.5, 0.8, Math.sin(a) * 0.5], 0.04, '#8a7a6a', 3, 0.01); }
   for (let i = 0; i < 4; i++) { const a = i * 1.7 + k; puff(g, R, [Math.cos(a) * 0.45 * (i ? 1 : 0), 0.65 + (i ? 0 : 0.3), Math.sin(a) * 0.45 * (i ? 1 : 0)], [0, 0.2, 0], 0.65, lod ? 5 : 11, lod ? 1.3 : 0.85, cell, [1, 1, 1], { flat: 0.75 }); }
 });
-/** A patch of grass about a metre and a half across. */
-export const turfT = (k, cell = GRASS, n = 7, hgt = 0.5) => template(`turf${k}-${cell}-${n}-${hgt}`, g => {
-  const R = rng(k + 70 + cell);
+const COVER = { [GRASS]: SWARD, [TALL]: SEED, [BLOOM]: POSY };
+/** A patch of grass about a metre across. Takes a cell of the cover atlas, or one of the older names. */
+export const turfT = (k, cell = GRASS, n = 7, hgt = 0.5) => coverT(k, COVER[cell] ?? SWARD, n, Math.min(hgt, 0.6) * 0.75);
+export const coverT = (k, cell = SWARD, n = 7, hgt = 0.22, spread = 0.7) => template(`cover${k}-${cell}-${n}-${hgt}-${spread}`, g => {
+  const R = rng(k + 70 + cell * 13);
   for (let i = 0; i < n; i++) {
-    const a = R() * TAU, d = Math.sqrt(R()) * 0.9, b = (i / n) * Math.PI + R() * 0.5, w = R.range(0.4, 0.55) * (hgt / 0.5) ** 0.5, h = hgt * R.range(0.65, 1.3), lean = R.range(-0.1, 0.5);
-    const rx = Math.cos(b) * w, rz = Math.sin(b) * w;
-    card(g, 'turf', cell, [Math.cos(a) * d, -0.04, Math.sin(a) * d], [rx, 0, rz], [-Math.sin(b) * h * lean, h, Math.cos(b) * h * lean], [0.62, 0.62, 0.58], { c1: [1.0, 1.0, 0.95], n: [0, 1, 0], n1: [-Math.sin(b) * 0.3, 1, Math.cos(b) * 0.3], ao: 0.7, ao1: 1 });
+    const a = R() * TAU, d = Math.sqrt(R()) * spread, b = (i / n) * Math.PI + R() * 0.6, h = hgt * R.range(0.65, 1.35), w = h * R.range(0.55, 0.75), lean = R.range(-0.25, 0.25);
+    const rx = Math.cos(b) * w, rz = Math.sin(b) * w, v = R.range(0.85, 1.1);
+    card(g, 'turf', cell, [Math.cos(a) * d, -0.02, Math.sin(a) * d], [rx, 0, rz], [-Math.sin(b) * h * lean, h, Math.cos(b) * h * lean], [0.6 * v, 0.6 * v, 0.58 * v], { c1: [v, v, v * 0.97], n: [0, 1, 0], n1: [-Math.sin(b) * 0.25, 1, Math.cos(b) * 0.25], ao: 0.75, ao1: 1 });
   }
 });
-export const fernT = (k, lod = 0) => template(`fern${k}-${lod}`, g => { const R = rng(k + 90), n = lod ? 5 : 9; for (let i = 0; i < n; i++) frond(g, [0, 0, 0], (i / n) * TAU + R() * 0.5, R.range(0.7, 1.2), R.range(0.5, 1.0), [1, 1, 1], lod ? 2 : 4, 'flora', 0.55); });
-export const creepT = k => template(`creep${k}`, g => { const R = rng(k + 20); for (let i = 0; i < 3; i++) { const a = R() * TAU, s = R.range(0.5, 0.8), c = Math.cos(a) * s, n = Math.sin(a) * s; card(g, 'turf', CREEP, [R.range(-0.4, 0.4), 0.05 + i * 0.03, R.range(-0.4, 0.4)], [c, 0.03, n], [-n * 2, 0.06, c * 2], [0.6, 0.62, 0.55], { mid: true, ao: 0.75, ao1: 0.75, sw: 0, sw1: 0.1 }); } });
+/** Cover lying flat on the ground. */
+export const matT = (k, cell = MAT) => template(`mat${k}-${cell}`, g => { const R = rng(k + 20 + cell); for (let i = 0; i < 3; i++) { const a = R() * TAU, s = R.range(0.35, 0.6), c = Math.cos(a) * s, n = Math.sin(a) * s; card(g, 'turf', cell, [R.range(-0.4, 0.4), 0.07 + i * 0.015, R.range(-0.4, 0.4)], [c, 0.02, n], [-n * 2, 0.03, c * 2], [0.72, 0.72, 0.7], { mid: true, ao: 0.85, ao1: 0.85, sw: 0, sw1: 0.1 }); } });
+export const fernT = (k, lod = 0) => template(`fern${k}-${lod}`, g => { const R = rng(k + 90), n = lod ? 5 : 9; for (let i = 0; i < n; i++) frond(g, [0, 0, 0], (i / n) * TAU + R() * 0.5, R.range(0.55, 0.95), R.range(0.5, 1.0), [0.8, 0.82, 0.78], lod ? 2 : 4, 'flora', 0.5); });
+export const creepT = k => matT(k, k % 2 ? CLOVER : MAT);
 
 /** A fleshy leaf from `o` heading `a`. */
 export function fleshy(g, o, a, L, w, rise, droop, c, c1 = c, n = 5) {

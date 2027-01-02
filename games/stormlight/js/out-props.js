@@ -42,7 +42,7 @@ export function rope(g, a, b, drop = 0.2, r = 0.015) { g.tube('plain', sag(a, b,
 // ------------------------------------------------------------------ camp works
 /** Soulcast barrack: a seamless loaf of grown stone, door at +z. */
 export function barrack(g, R, { w = 6.4, l = 13, h = 3.7, c = '#b8aa96', flag, lod = 0, lit = 0.5 } = {}) {
-  const seg = lod ? 7 : 14, rows = lod ? 5 : 12, C = col(c), seed = R() * 50;
+  const seg = lod > 1 ? 5 : lod ? 7 : 12, rows = lod > 1 ? 3 : lod ? 5 : 10, C = col(c), seed = R() * 50;
   const sec = (t, e = 1) => { const a = t * Math.PI, ca = Math.cos(a), sa = Math.max(0, Math.sin(a)); return [Math.sign(ca) * Math.abs(ca) ** 0.75 * w / 2 * e, sa ** 0.62 * h * e]; };
   const P = [];
   for (let j = 0; j <= rows; j++) {
@@ -54,6 +54,7 @@ export function barrack(g, R, { w = 6.4, l = 13, h = 3.7, c = '#b8aa96', flag, l
   // end walls
   for (const [j, s] of [[rows, 1], [0, -1]]) { const row = P[j], z = row[0][2], mid = [0, -0.25, z]; for (let i = 0; i < seg; i++) s > 0 ? g.tri('crem', mid, row[i], row[i + 1], tint(C, 0.92), 0.85) : g.tri('crem', mid, row[i + 1], row[i], tint(C, 0.85), 0.7); }
   const fz = l / 2, D = tint(C, 0.82);
+  if (lod > 1) { g.quad('plain', [-0.7, 0, fz + 0.03], [0.7, 0, fz + 0.03], [0.7, 2.1, fz + 0.03], [-0.7, 2.1, fz + 0.03], '#2a2018'); g.box('crem', 0.7, 1.6, 0.7, 0.8, h - 0.6, -l * 0.15, D, { bev: 0, skip: 'b' }); return; }
   // moulded ribs
   if (!lod) for (let k = 1; k < 5; k++) { const z = lerp(-l / 2 + 3, l / 2 - 0.6, k / 5); const rib = []; for (const [dz, e] of [[-0.22, 0.99], [-0.12, 1.035], [0.12, 1.035], [0.22, 0.99]]) rib.push(Array.from({ length: seg + 1 }, (_, i) => { const [x, y] = sec(i / seg, e); return [x, y - 0.25, z + dz]; })); g.grid('crem', rib, D, { ao: (i, j, p) => 0.6 + 0.4 * ss(0, 1.5, p[1]) }); }
   // doorway with a heavy grown surround

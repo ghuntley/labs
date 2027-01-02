@@ -33,5 +33,14 @@
 ["v-tower", "sky/urithiru", "day", "view", {"d": 14, "h": 20, "ly": 21, "a": 2.25}],
 ["v-valley", "sky/land", "day", "view", {"d": 14, "h": 20, "ly": 13, "a": 2.7}],
 ["v-sea", "sky/sea", "day", "view", {"d": 14, "h": 20, "ly": 14, "a": 2.5}],
-["v-lake", "shore/lake", "day", "view", {"d": 14, "h": 4, "ly": 2, "a": 2.94}]
+["v-lake", "shore/lake", "day", "view", {"d": 14, "h": 4, "ly": 2, "a": 2.94}],
+["duel", "wor-057", 1, "play", 2.5],
+["shadesmar", "row-032", 0, "play", 1.5],
+["depths", "ob-029", 3, "play", 1],
+["vision", "wok-075", 1, "play", 1.5],
+["v-shade", "shadesmar", "night", "view", {"d": 14, "h": 5, "ly": 2}],
+["v-vision", "vision", "day", "view", {"d": 14, "h": 5, "ly": 3}],
+["v-depths", "depths", "day", "view", {"d": 10, "h": 3, "ly": 2}],
+["v-meadow", "wilds/meadow", "day", "view", {"d": 10, "h": 3, "ly": 1}],
+["v-village", "village", "day", "view", {"d": 12, "h": 4, "ly": 1}]
 ]

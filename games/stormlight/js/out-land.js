@@ -3,10 +3,11 @@ import * as THREE from './three.js';
 import { lib, loadTex, groundMat } from './models.js';
 import { LIGHT, LIGHT_PARS, litShader, BOUNCE } from './light.js';
 import { SURF_STATE } from './surface.js';
+import { tex as own, groundOpts } from './out-ground.js';
 import { vn, gn, fb, fb3, n3, ss, clamp, lerp, col, hash1, rng } from './out-kit.js';
 
 const f = v => (+v).toFixed(4);
-const lin = name => new THREE.Color().setRGB(...(lib.avg[name] || [0.5, 0.45, 0.4]), THREE.SRGBColorSpace);
+const lin = name => new THREE.Color().setRGB(...(lib.avg[own(name)] || [0.5, 0.45, 0.4]), THREE.SRGBColorSpace);
 /** Multiplier that turns a texture's average into the wanted colour. */
 export const toward = (name, c) => { if (!c) return new THREE.Color(1, 1, 1); if (Array.isArray(c)) return new THREE.Color(...c); const a = lin(name), b = col(c); return new THREE.Color(b.r / a.r, b.g / a.g, b.b / a.b); };
 
@@ -46,7 +47,7 @@ export class Paint {
  * o: tile, ca, cb (colours), stain (colour), glow (ember colour), rough.
  */
 export async function floorMat(a, b, P, o = {}) {
-  const sc = toward(b, o.cb), m = await groundMat(a, b, { rough: o.rough ?? 1.2, tile: o.tile || 5, splatC: [sc.r, sc.g, sc.b], ...(o.mat || {}) });
+  const sc = toward(b, o.cb), m = await groundMat(own(a), own(b), { rough: o.rough ?? 1.2, tile: o.tile || 5, splatC: [sc.r, sc.g, sc.b], ...groundOpts(a), ...(o.mat || {}) });
   m.color.copy(toward(a, o.ca));
   const t = P.tex(), u = { tPaint: { value: t }, uPaintS: { value: 1 / P.size }, uStain: { value: col(o.stain || [0.6, 0.55, 0.5]).clone() }, uEmber: { value: col(o.glow || [0, 0, 0]).clone() } };
   P.ember = u.uEmber.value;
@@ -60,19 +61,31 @@ export async function floorMat(a, b, P, o = {}) {
     fs = fs.replace(/gSpl = smoothstep\(([^;]*)vSplat([^;]*);/, 'gSpl = smoothstep($1pnt.r$2;');
     fs = fs.replace(/(float pool = [^;]*;)/, `$1
       float pN = texture2D(uMacro, vW.xz*0.23).b - 0.5;
+      ${o.lush ? `{ // drifts of fresher and drier growth
+        vec3 dr = texture2D(uMacro, vW.xz*0.031 + 0.4).rgb, dr2 = texture2D(uMacro, vW.xz*0.13).rgb;
+        float gk = ${o.lush === 2 ? 'spl' : '1.0 - spl'};
+        vec3 hue = mix(vec3(0.86, 1.02, 0.9), vec3(1.22, 1.04, 0.86), smoothstep(0.38, 0.62, dr.r))*(0.82 + 0.36*dr2.g);
+        diffuseColor.rgb *= mix(vec3(1.0), hue, gk); }` : ''}
       float stain = smoothstep(0.1, 0.9, pnt.g + pN*0.5*(pnt.g*4.0 > 1.0 ? 1.0 : pnt.g*4.0) + (dep - 0.4)*0.25*step(0.02, pnt.g));
       diffuseColor.rgb *= mix(vec3(1.0), uStain, stain);
       float pud = pnt.b + pN*0.25 + (dep - 0.5)*0.12;
       float damp_ = smoothstep(0.15, 0.45, pud)*step(0.03, pnt.b), stand = smoothstep(0.5, 0.56, pud)*step(0.03, pnt.b);
       diffuseColor.rgb *= 1.0 - damp_*0.3 - stand*0.25; wet = max(wet, damp_*0.5); pool = max(pool, stand*0.8);`);
     fs = fs.replace('reflectedLight.indirectSpecular *= 1.0 - uShut*0.6;', 'reflectedLight.indirectSpecular *= (1.0 - uShut*0.6)*mix(1.0, 0.45, stand);');
-    if (glow) fs = fs.replace('pool = max(pool, stand*0.8);', `pool = max(pool, stand*0.8);
+    if (glow && o.seam) fs = fs.replace('pool = max(pool, stand*0.8);', `pool = max(pool, stand*0.8);
+      // light seeping up through fissures
+      vec2 jag = (texture2D(uMacro, vW.xz*0.21).rg - 0.5)*0.012 + (texture2D(uMacro, vW.xz*0.9).gb - 0.5)*0.004;
+      vec2 sq = vW.xz*0.035 + jag;
+      float fis = 1.0 - abs(texture2D(uMacro, sq).r*2.0 - 1.0), fis2 = 1.0 - abs(texture2D(uMacro, sq*1.9 + 0.5).g*2.0 - 1.0);
+      float gap = smoothstep(0.42, 0.58, texture2D(uMacro, vW.xz*0.07 + 0.3).b);
+      float emberK = pnt.a*gap*(smoothstep(0.988, 1.0, fis) + smoothstep(0.992, 1.0, fis2)*0.6 + smoothstep(0.93, 1.0, fis)*0.06 + smoothstep(0.6, 0.9, dep)*0.03)*(0.75 + 0.25*sin(uTime*0.8 + vW.x*0.4));`).replace('#include <lights_physical_fragment>', 'totalEmissiveRadiance += uEmber*emberK;\n#include <lights_physical_fragment>');
+    else if (glow) fs = fs.replace('pool = max(pool, stand*0.8);', `pool = max(pool, stand*0.8);
       float emb = pnt.a*smoothstep(0.62, 0.8, texture2D(uMacro, vW.xz*1.7).g*0.6 + texture2D(uMacro, vW.xz*0.43 + 0.2).r*0.5 + dep*0.15)*(0.7 + 0.3*sin(uTime*2.0 + pN*30.0));
       float emberK = emb;`).replace('#include <lights_physical_fragment>', 'totalEmissiveRadiance += uEmber*emberK;\n#include <lights_physical_fragment>');
     else fs = fs.replace('float ao = vao', 'float ao = (1.0 - pnt.a*0.6)*vao');
     sh.fragmentShader = fs;
   };
-  m.customProgramCacheKey = () => key.call(m) + '|paint' + glow;
+  m.customProgramCacheKey = () => key.call(m) + '|paint' + glow + (o.lush || 0) + (o.seam ? 's' : '');
   m.addEventListener('dispose', () => t.dispose());
   return m;
 }
@@ -84,7 +97,7 @@ export async function floorMat(a, b, P, o = {}) {
  * o: a, b, rock (textures), ca, cb, cr (colours), tile, rtile, slope [lo, hi], strata, snow [y, k], top (cover colour on ledges), fog, deep [top, depth].
  */
 export async function landMat(o = {}) {
-  const a = o.a || 'ground', b = o.b || a, r = o.rock || 'cliff';
+  const a = own(o.a || 'ground'), b = own(o.b || o.a || 'ground'), r = own(o.rock || 'cliff');
   const [ta, na, tb, nb, tr, nr] = await Promise.all([loadTex(a, true), loadTex(a + '_n'), loadTex(b, true), loadTex(b + '_n'), loadTex(r, true), loadTex(r + '_n')]);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: o.side ?? THREE.FrontSide });
   const avg = lin(r), lum = avg.r * 0.3 + avg.g * 0.6 + avg.b * 0.1, grey = new THREE.Color(lum, lum, lum).lerp(avg, 0.55);
@@ -99,7 +112,7 @@ export async function landMat(o = {}) {
     uQ: { value: new THREE.Vector4(o.strata ?? 1, o.fog ?? 1, o.snow ? o.snow[0] : 1e5, o.snow ? o.snow[1] : 0) },
     uD: { value: new THREE.Vector4(o.deep ? o.deep[0] : 0, o.deep ? o.deep[1] : 0, o.deep ? o.deep[2] ?? 12 : 0, o.bump ?? 1) },
     uHaze: { value: new THREE.Vector4(o.haze?.[0] ?? 0, o.haze?.[1] ?? 60, o.haze?.[2] ?? 0, o.sat ?? 1) },
-    uFields: { value: o.fields || 0 },
+    uFields: { value: o.fields || 0 }, tCr: { value: o.woods || lib.noise },
   };
   m.userData.raw = true; m.userData.u = u; m.userData.tile = 1;
   m.userData.albedo = (o.solid ? grey.clone().multiply(cr) : lin(a).multiply(u.uCA.value)).toArray().map(v => clamp(v, 0.03, 0.8));
@@ -115,7 +128,7 @@ export async function landMat(o = {}) {
       vLW = (mm*vec4(transformed, 1.0)).xyz; vLN = normalize(mat3(mm)*objectNormal); vLM = uv; }`);
     let fs = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vLW; varying vec3 vLN; varying vec2 vLM;
-      uniform sampler2D tA, tAN, tB, tBN, tR, tRN, tNz; uniform float uWet, uTopK, uFields; uniform vec3 uCA, uCB, uCR, uRA, uS1, uS2, uTop; uniform vec4 uP, uQ, uD, uHaze;
+      uniform sampler2D tA, tAN, tB, tBN, tR, tRN, tNz, tCr; ${o.woods ? o.woodsGlsl : ''} uniform float uWet, uTopK, uFields; uniform vec3 uCA, uCB, uCR, uRA, uS1, uS2, uTop; uniform vec4 uP, uQ, uD, uHaze;
       ${LIGHT_PARS}
       vec3 lnz(vec2 p){ return texture2D(tNz, p).rgb; }
       float lh(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }`);
@@ -125,7 +138,7 @@ export async function landMat(o = {}) {
       vec3 n1 = lnz(wP.xz*0.0021 + wP.y*0.0013), n2 = lnz(wP.xz*0.017 + wP.y*0.011), n3_ = lnz(wP.xz*0.11 + wP.y*0.07);
       // bare rock on steep faces
       float steep = 1.0 - smoothstep(uP.z, uP.w, gW.y + (n2.r - 0.5)*0.25 + (n3_.g - 0.5)*0.12);
-      float rk = ${solid ? 'max(steep, vLM.y)' : 'max(steep, smoothstep(0.3, 0.7, vLM.y + (n2.g - 0.5)*0.5))'};
+      float rk = ${solid ? 'max(steep, vLM.y)' : 'max(steep, smoothstep(0.3, 0.7, max(vLM.y, 0.0) + (n2.g - 0.5)*0.5))'};
       vec3 bw = pow(abs(gW), vec3(5.0)); bw /= (bw.x + bw.y + bw.z);
       vec3 rc = vec3(0.0), rn = vec3(0.0); float rr = 0.9;
       if (rk > 0.01) {
@@ -160,20 +173,32 @@ export async function landMat(o = {}) {
         gc = mix(ca*uCA, cb*uCB, sp)*(0.76 + 0.48*lnz(wP.xz*0.013).r);
         gc *= mix(vec3(1.0), mix(vec3(0.8, 0.78, 0.8), vec3(1.15, 1.1, 1.04), smoothstep(0.3, 0.7, n1.g)), 0.4 + 0.6*fk);
         vec3 nn = mix(na_, nb_, sp); gr = nn.b; vec2 an = nn.xy*2.0 - 1.0; gnm = vec3(an.x, 0.0, -an.y);
-        ${fields ? `// strips of worked land, each with its own crop and furrows
-        vec2 fq = mat2(0.94, 0.34, -0.34, 0.94)*wP.xz + (n1.rg - 0.5)*12.0; vec2 big = floor(fq/vec2(90.0, 70.0)); float hb = lh(big);
-        vec2 cs = hb < 0.5 ? vec2(30.0, 14.0) : vec2(15.0, 35.0); vec2 cell = floor(fq/cs) + hb*17.0; float hsh = lh(cell);
-        vec2 in_ = fract(fq/cs); float edge = min(min(in_.x, 1.0 - in_.x)*cs.x, min(in_.y, 1.0 - in_.y)*cs.y);
-        float rows = 0.5 + 0.5*sin((hb < 0.5 ? fq.y : fq.x)*2.4); rows = mix(rows, 0.5, smoothstep(100.0, 260.0, camD));
-        hsh = mix(hsh, hb, 0.35); vec3 crop = mix(vec3(0.1, 0.11, 0.055), vec3(0.21, 0.16, 0.1), smoothstep(0.2, 0.8, hsh)); crop = mix(crop, gc, 0.25);
-        float fm = smoothstep(0.6, 0.8, vLM.x)*uFields*step(0.3, hb*0.5 + lh(cell + 7.0)*0.6);
-        gc = mix(gc, crop*(0.92 + 0.16*rows)*(0.8 + 0.4*n3_.r)*(0.85 + 0.3*n2.r)*mix(0.6, 1.0, smoothstep(0.4, 2.0, edge)), fm*0.8);` : ''}
+        ${fields ? `// strips of worked land, each with its own crop and furrows, hedged in
+        vec2 fq = mat2(0.94, 0.34, -0.34, 0.94)*wP.xz + (n1.rg - 0.5)*18.0 + (n2.rg - 0.5)*2.0; vec2 big = floor(fq/vec2(110.0, 80.0)); float hb = lh(big);
+        vec2 cs = hb < 0.5 ? vec2(22.0 + hb*30.0, 40.0) : vec2(40.0, 16.0 + (hb - 0.5)*30.0); vec2 cell = floor(fq/cs) + hb*17.0; float hsh = lh(cell);
+        vec2 in_ = fract(fq/cs); vec2 ed2 = min(in_, 1.0 - in_)*cs; float edge = min(ed2.x, ed2.y);
+        float along = hb < 0.5 ? fq.x : fq.y, rows = 0.5 + 0.5*sin(along*3.0); rows = mix(rows, 0.5, smoothstep(60.0, 200.0, camD));
+        hsh = mix(hsh, hb, 0.3);
+        vec3 crop = hsh < 0.25 ? vec3(0.08, 0.10, 0.04) : hsh < 0.45 ? vec3(0.14, 0.13, 0.06) : hsh < 0.65 ? vec3(0.22, 0.17, 0.09) : hsh < 0.85 ? vec3(0.15, 0.105, 0.07) : vec3(0.065, 0.085, 0.04);
+        crop = mix(crop, gc, 0.2);
+        float fm = smoothstep(0.6, 0.8, vLM.x)*uFields*step(0.25, hb*0.6 + lh(cell + 7.0)*0.4);
+        float streak = lnz(vec2(along*0.08, (hb < 0.5 ? fq.y : fq.x)*0.01)).g;
+        vec3 fc = crop*(0.9 + 0.2*rows)*(0.85 + 0.3*streak)*(0.85 + 0.3*n3_.r)*(0.85 + 0.3*n2.r);
+        float hedge = (1.0 - smoothstep(0.5, 1.6 + camD*0.004, edge + (n3_.g - 0.5)*1.5))*step(0.5, lh(cell + 3.0));
+        fc = mix(fc*mix(0.8, 1.0, smoothstep(0.0, 2.5, edge)), vec3(0.035, 0.045, 0.02)*(0.6 + 0.8*n3_.b), hedge*0.7);
+        gc = mix(gc, fc, fm*0.85); gnm *= 1.0 - fm*0.6;` : ''}
       }
       ${air ? `// seen from the air: mottling at every scale, and relief too fine for the mesh
       { vec3 m1 = lnz(wP.xz*0.0061 + 0.3), m2 = lnz(wP.xz*0.043 + 0.7);
         gc *= (0.72 + 0.56*m1.r)*(0.85 + 0.3*m2.g); gc *= mix(vec3(1.08, 1.0, 0.9), vec3(0.9, 1.0, 1.0), smoothstep(0.35, 0.65, m1.g));
         vec2 e = vec2(0.004, 0.0), q = wP.xz*0.011; float h0 = lnz(q).r; gnm += vec3(h0 - lnz(q + e.xy).r, 0.0, h0 - lnz(q + e.yx).r)*${f(o.air)}; }` : ''}
-      vec3 alb = mix(gc, rc, rk)*vColor.rgb; vec3 pert = mix(gnm, rn, rk)*uD.w; float rgh = clamp(mix(gr, rr, rk)*1.15, 0.5, 1.0);
+      ${o.woods ? `// woodland: packed crowns, carried in negative uv.y
+      { float wk = -vLM.y; if (wk > 0.02) {
+        vec4 c1 = texture2D(tCr, wP.xz/70.0), c2 = texture2D(tCr, mat2(0.8, 0.6, -0.6, 0.8)*wP.xz/23.0);
+        float hh = c1.b*0.7 + c2.b*0.3, cov = smoothstep(0.35, 0.6, wk + (c1.b - 0.5)*0.5 + (n2.r - 0.5)*0.4)*(1.0 - rk);
+        vec3 wc = crownC(c1.a, hh, smoothstep(0.35, 0.65, lnz(wP.xz*0.004).r));
+        gc = mix(gc, wc, cov); gnm = mix(gnm, vec3(c1.r - 0.5 + (c2.r - 0.5)*0.5, 0.0, c1.g - 0.5 + (c2.g - 0.5)*0.5)*1.8, cov); } }` : ''}
+      vec3 alb = mix(gc, rc, rk)*vColor.rgb; vec3 pert = mix(gnm, rn, rk)*uD.w; float rgh = ${o.gloss ? `clamp(mix(gr, rr, rk)*${f(o.gloss)}, 0.12, 1.0)` : 'clamp(mix(gr, rr, rk)*1.15, 0.5, 1.0)'};
       // growth or dust settled on ledges
       float ledge = smoothstep(0.55, 0.85, gW.y + pert.y*0.3 + (n2.b - 0.5)*0.5 + (n3_.g - 0.5)*0.3)*uTopK;
       alb = mix(alb, uTop*(0.6 + 0.8*n3_.r)*(0.7 + 0.6*n2.r), ledge);
@@ -190,7 +215,7 @@ export async function landMat(o = {}) {
       .replace('#include <color_fragment>', '')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rgh;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(wN, 0.0)).xyz);')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = mix(0.35, 1.0, wetK); material.specularColor *= 0.7; material.specularColorBlended = material.specularColor;');
+      .replace('#include <lights_physical_fragment>', (o.gloss ? '#include <lights_physical_fragment>' : '#include <lights_physical_fragment>\nmaterial.specularF90 = mix(0.35, 1.0, wetK); material.specularColor *= 0.7; material.specularColorBlended = material.specularColor;'));
     fs = litShader(fs, false).replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${BOUNCE}`)
       .replace('#include <aomap_fragment>', `{ float ao = lao*(1.0 - fld.a*0.7); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao*(1.0 - uShut*0.6)*0.7; reflectedLight.directDiffuse *= mix(1.0, ao, 0.5); reflectedLight.directSpecular *= ao; }`)
       .replace('#include <fog_fragment>', `#ifdef USE_FOG
@@ -203,7 +228,7 @@ export async function landMat(o = {}) {
       #endif`);
     sh.fragmentShader = fs;
   };
-  m.customProgramCacheKey = () => ['land', solid, fields, hi, !!o.big, !!o.side, o.air || 0, o.snow?.[2] || 0].join();
+  m.customProgramCacheKey = () => ['land', solid, fields, hi, !!o.big, !!o.side, o.air || 0, o.snow?.[2] || 0, o.gloss || 0, !!o.woods].join();
   return m;
 }
 
@@ -229,9 +254,9 @@ export function upland(x, z, seed = 0, o = 5) {
 export async function layLand(O, o) {
   const { W } = O, hi = O.hi, inner = o.inner || 56, reach = o.reach || 1900;
   const [fm, lm] = await Promise.all([floorMat(o.floor.a, o.floor.b, o.paint, o.floor), landMat({ a: o.floor.a, b: o.floor.b, ca: o.floor.ca, cb: o.floor.cb, tile: o.floor.tile || 5, big: true, ...o.land })]);
-  W.groundTex = o.floor.a; W.h = o.h; O.land = lm; O.paint = o.paint;
+  W.groundTex = own(o.floor.a); W.h = o.h; O.land = lm; O.paint = o.paint;
   // axis samples: even inside, widening outside
-  const nIn = hi ? 72 : 44, nOut = hi ? 84 : 52, ax = [];
+  const nIn = hi ? 72 : 44, nOut = hi ? 72 : 44, ax = [];
   const step = (inner * 2) / nIn; let g = 1.05;
   for (let it = 0; it < 40; it++) { let s = 0, d = step; for (let i = 0; i < nOut; i++) { d *= g; s += d; } g += (inner + s < reach ? 1 : -1) * 0.02 / (1 + it * 0.3); }
   const outs = []; { let s = inner, d = step; for (let i = 0; i < nOut; i++) { d *= g; s += d; outs.push(s); } }
@@ -271,7 +296,7 @@ export async function layLand(O, o) {
     if (!four) G.setAttribute('splat', new THREE.BufferAttribute(S, 1)); G.setIndex(new THREE.BufferAttribute(idx, 1)); return G;
   };
   const A = new THREE.Mesh(cut(inI, false), fm); A.receiveShadow = true; W.add(A);
-  const Bm = new THREE.Mesh(cut(outI, true), lm); Bm.receiveShadow = true; Bm.castShadow = o.cast ?? (O.q.cascades?.length > 2); W.add(Bm);
+  const Bm = new THREE.Mesh(cut(outI, true), lm); Bm.receiveShadow = true; Bm.castShadow = !!o.cast; W.add(Bm);
   // what is drawn, so that things sit on the mesh rather than the function behind it
   const find = v => { if (Math.abs(v) <= inner) return nOut + (v + inner) / step; let a = 0, b = nOut - 1; const q = Math.abs(v); while (a < b) { const m = (a + b) >> 1; if (outs[m] < q) a = m + 1; else b = m; } const p = a ? outs[a - 1] : inner, t = a + clamp((q - p) / (outs[a] - p), 0, 1); return v > 0 ? hiI + t : lo - t; };
   O.surf = (x, z) => { const fi = find(x), fj = find(z), i = Math.min(N - 2, Math.floor(fi)), j = Math.min(N - 2, Math.floor(fj)), u = fi - i, v = fj - j; return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), v); };

@@ -356,15 +356,28 @@ export class Out {
   done() {
     for (const f of this.after) f();
     this.paint?.flush();
+    const M = this.mats, wide = this.q.cascades?.length > 2 && !this.L.def.sky;
+    // instances of one material that are cheap to copy are merged, saving a draw for each family
+    const fold = (dst, src) => { const d = dst.get(src[0]), b = src[1], o = d.n; for (const k of ['pos', 'nor', 'col', 'uv', 'edge', 'form']) { const A = b[k], D = d[k]; for (let i = 0; i < A.length; i++) D.push(A[i]); } for (let i = 0; i < b.idx.length; i++) d.idx.push(b.idx[i] + o); d.n += b.n; };
+    const live = [];
+    let budget = this.hi ? 90000 : 40000;
+    for (const [key, e] of this.inst) {
+      const tris = e.T.reduce((t, q) => t + q.idx.length / 3, 0) * e.list.length, leafy = e.T.some(q => q.mat === 'turf' || q.mat === 'flora');
+      if (!leafy && !e.o.inst && tris < (this.hi ? 30000 : 12000) && tris < budget) {
+        budget -= tris; const g = e.o.shadow ? this.g : this.low;
+        for (const o of e.list) g.at(o.x, o.y, o.z, o.ry, Array.isArray(o.s) ? o.s : [o.s, o.s * (o.sy || 1), o.s], o.tilt ? o.tilt[0] : 0, o.tilt ? o.tilt[1] : 0).stamp(e.T, o.c);
+      } else live.push([key, e]);
+    }
+    // small batches ride along with the main one
+    for (const B of [this.far.B, this.low.B]) for (const en of [...B.b]) if (!en[0].userData.flat && (en[1].idx.length < 3 * 6000 || (!this.hi && en[1].idx.length < 3 * 15000) || (wide && B === this.far.B && en[1].idx.length < 3 * 20000))) { fold(this.B, en); B.b.delete(en[0]); }
     // shapes that need a shadow pass of their own leave the shared batch
     const own = new Batch(); own.still = true;
     for (const [m, b] of this.B.b) if (m.userData.depth) { own.b.set(m, b); this.B.b.delete(m); }
     const mine = own.build(true); mine.traverse(o => { if (o.isMesh) o.customDepthMaterial = o.material.userData.depth; }); this.W.add(mine);
-    // with cascades reaching across the land, the middle distance casts and takes shadows too
-    const wide = this.q.cascades?.length > 2 && !this.L.def.sky;
-    const far = this.far.B.build(wide); far.traverse(o => { if (o.isMesh) { o.receiveShadow = wide; if (wide) { o.geometry.computeBoundingSphere(); const n = o.geometry.index ? o.geometry.index.count : 0; o.castShadow = o.material === this.mats.crag || o.material === this.mats.facade || (n > 3000 && !o.material.transparent && o.material.side !== THREE.DoubleSide && o.material !== this.mats.pane); } } }); this.W.add(far);
+    // with cascades reaching across the land, the bulkier middle distance casts shadows too
+    const far = this.far.B.build(wide); far.traverse(o => { if (o.isMesh) { o.receiveShadow = wide; if (wide) o.castShadow = o.material === M.crag || o.material === M.facade || o.material === M.crem || (o.material.side !== THREE.DoubleSide && o.material !== M.pane); } }); this.W.add(far);
     const low = this.low.B.build(false); low.traverse(o => { o.userData.noBake = true; }); this.W.add(low);
-    for (const [key, e] of this.inst) this.W.add(instances(key, e, this.mats, wide));
+    for (const [key, e] of live) this.W.add(instances(key, e, M, wide));
     this.g.at(0, 0, 0);
   }
 }

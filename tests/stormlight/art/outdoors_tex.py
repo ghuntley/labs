@@ -4,6 +4,7 @@
 
 Cells, left to right then down: 0 small dense leaves, 1 broad leaves, 2 fine grass, 3 tall seeding grass,
 4 fern frond, 5 hanging vine, 6 flowering sprigs, 7 creeping ground cover.
+And assets/outdoors/cover.webp: 0 short sward, 1 seeding grass, 2 tussock, 3 dry grass, 4 herbs, 5 small flowers, 6 clover, 7 grass from above.
 """
 import os, sys, math
 import numpy as np
@@ -98,7 +99,7 @@ def fern():
     for i in range(24):
         t = 0.08 + i / 24 * 0.9; x, y, a = along(p, t); L = 270 * math.sin(min(1, t * 1.05 + .12) * math.pi) ** 0.8 + 20
         for s in (-1, 1):
-            c = np.array([82, 118, 48]) * r.uniform(.85, 1.1) * (0.7 + 0.4 * t); q = path(x, y, a + s * 1.15, L, -s * 0.35, 10)
+            c = np.array([80, 104, 52]) * r.uniform(.85, 1.1) * (0.7 + 0.4 * t); q = path(x, y, a + s * 1.15, L, -s * 0.35, 10)
             for k in range(12):
                 u = k / 12; qx, qy, qa = along(q, u)
                 for s2 in (-1, 1): leaf(d, qx, qy, qa + s2 * 0.9, (34 * (1 - u * .7)) * min(1, L / 200) + 8, 9, c * r.uniform(.9, 1.1), n=5, vein=False)
@@ -140,15 +141,104 @@ def creeper():
 
 
 def flora():
-    cells = [cluster((88, 112, 52), 66, 19, 2200, 16), cluster((80, 110, 50), 120, 36, 520, 10), grass(520, 350, 950, (112, 128, 62), 0, 11), grass(320, 450, 980, (120, 128, 66), 9, 12), fern(), vine(), flowers(), creeper()]
+    cells = [cluster((84, 102, 54), 66, 19, 2200, 16), cluster((78, 100, 52), 120, 36, 520, 10), grass(520, 350, 950, (100, 112, 64), 0, 11), grass(320, 450, 980, (108, 112, 68), 9, 12), fern(), vine(), flowers(), creeper()]
+    pack(cells, f'{OUT}/tex/flora.webp')
+
+
+# ---------------------------------------------------------------- ground cover, assets/outdoors/cover.webp
+def fine(d, x0, h, bend, w, c, dry=0.0, y0=S - 2):
+    prev = None; straw = np.array([150, 132, 96])
+    for t in np.linspace(0, 1, 10):
+        x = np.clip(x0 + bend * t ** 1.7, 6, S - 6); y = y0 - h * (t - 0.25 * t * t * min(1, abs(bend) / 400)); ww = w * (1 - t ** 2) + .6
+        cur = ((x - ww, y), (x + ww, y)); k = min(1, max(0, (t - (1 - dry)) * 2.5)) if dry else 0
+        if prev: d.polygon([prev[0], prev[1], cur[1], cur[0]], fill=C((c * (1 - k) + straw * k * (c.mean() / 110)) * (0.55 + 0.5 * t)))
+        prev = cur
+    return x, y
+
+
+def sward(n, hmin, hmax, base, dry, w=(3, 7), bend=120, spread=230, seeds=0):
+    im, d = cell()
+    for i in range(n):
+        x0 = np.clip(r.normal(512, spread), 90, 934); edge = 1 - 0.55 * (abs(x0 - 512) / 430) ** 2
+        c = np.array(base) * (0.7 + 0.4 * i / n) * r.uniform(.8, 1.2) * r.uniform(.92, 1.08, 3)
+        fine(d, x0, r.uniform(hmin, hmax) * edge, r.normal() * bend + (x0 - 512) * .3, r.uniform(*w), c, dry * r.uniform(0.2, 1.8) if r.random() < 0.3 + dry else 0)
+    for i in range(seeds):
+        x0 = r.uniform(280, 740); tx, ty = fine(d, x0, r.uniform(750, 980), r.normal() * 110, 3, np.array([120, 116, 80]))
+        for k in range(18):
+            ox = tx + r.normal() * 9; oy = ty + k * 6; d.ellipse([ox - 4, oy, ox + 4, oy + 12], fill=C((150, 134, 100), r.uniform(.7, 1.1)))
+    return im
+
+
+def tussock():
+    im, d = cell()
+    for i in range(420):
+        x0 = 512 + r.normal() * 60; s = r.normal() * 1.0; h = r.uniform(350, 900)
+        c = np.array([104, 108, 70]) * (0.65 + 0.45 * i / 420) * r.uniform(.85, 1.15)
+        fine(d, x0, h * (1 - min(.5, abs(s) * .3)), s * 330, r.uniform(3, 6), c, r.uniform(0.2, 1.0))
+    return im
+
+
+def herbs():
+    im, d = cell()
+    for i in range(160):
+        x0 = np.clip(r.normal(512, 200), 150, 874); fine(d, x0, r.uniform(150, 450), r.normal() * 100, 4, np.array([88, 100, 58]) * r.uniform(.7, 1.1))
+    for i in range(70):
+        x0 = np.clip(r.normal(512, 190), 160, 864); a = -math.pi / 2 + (x0 - 512) / 500 + r.normal() * .5; L = r.uniform(150, 420)
+        p = path(x0, S - 4, a, L, r.normal() * .6, 6); stem(d, p, 5, (80, 90, 52)); c = np.array([90, 100, 60]) * r.uniform(.65, 1.2)
+        for k in range(3):
+            x, y, b = along(p, .5 + k * .25)
+            for s in (-1, 1): leaf(d, x, y, b + s * .8, r.uniform(50, 90), r.uniform(16, 28), c, r.normal() * .1, n=6)
+    return im
+
+
+def blooms():
+    im, d = cell()
+    for i in range(200):
+        x0 = np.clip(r.normal(512, 180), 160, 864); fine(d, x0, r.uniform(200, 600), r.normal() * 100, 4, np.array([92, 104, 60]) * r.uniform(.7, 1.1))
+    for i in range(22):
+        x0 = r.uniform(220, 800); tx, ty = fine(d, x0, r.uniform(500, 900), r.normal() * 90, 3, np.array([90, 104, 60])); R = r.uniform(14, 24)
+        for k in range(7): leaf(d, tx, ty, k / 7 * 6.283, R, R * .35, np.array([225, 222, 215]) * r.uniform(.85, 1.05), n=5, vein=False)
+        d.ellipse([tx - 6, ty - 6, tx + 6, ty + 6], fill=C((200, 160, 70)))
+    return im
+
+
+def clover():
+    im, d = cell()
+    for layer in range(3):
+        for _ in range(260):
+            a = r.uniform(0, 6.3); q = 400 * math.sqrt(r.random()) * (0.8 + 0.2 * math.sin(a * 5)); x, y = 512 + math.cos(a) * q, 512 + math.sin(a) * q
+            c = np.array([92, 100, 62]) * (0.65 + 0.2 * layer) * r.uniform(.85, 1.15); L = r.uniform(18, 32); b = r.uniform(0, 6.3)
+            for k in range(3): leaf(d, x, y, b + k * 2.1, L, L * .45, c, n=6, vein=False)
+    return im
+
+
+def mat():
+    """Grass seen from above, for lying flat over the ground."""
+    im, d = cell()
+    for i in range(2600):
+        a = r.uniform(0, 6.3); q = 430 * r.random() ** 0.7 * (0.85 + 0.15 * math.sin(a * 4 + 1)); x, y = 512 + math.cos(a) * q, 512 + math.sin(a) * q
+        b = a + r.normal() * .9; L = r.uniform(40, 110); c = np.array([94, 104, 60]) * (0.6 + 0.5 * i / 2600) * r.uniform(.85, 1.15)
+        if r.random() < .2: c = np.array([130, 118, 84]) * r.uniform(.7, 1.1)
+        pts = path(x, y, b, L, r.normal() * .5, 4)
+        if all(inside(px, py, 10) for px, py in pts): stem(d, pts, 7, tuple(c))
+    return im
+
+
+def cover():
+    cells = [sward(900, 300, 800, (96, 108, 62), 0.15), sward(600, 400, 980, (98, 106, 62), 0.3, seeds=7, bend=160), tussock(), sward(600, 300, 850, (128, 118, 84), 0.7),
+             herbs(), blooms(), clover(), mat()]
+    pack(cells, f'{OUT}/outdoors/cover.webp')
+
+
+def pack(cells, dst):
     A = np.zeros((1024, 2048, 4), np.uint8)
     for i, im in enumerate(cells):
         a = np.asarray(im.resize((512, 512), Image.LANCZOS)).astype(float)
         m = a[..., 3] > 60; idx = ndimage.distance_transform_edt(~m, return_distances=False, return_indices=True)
         rgb = a[idx[0], idx[1], :3]; al = a[..., 3].copy(); al[:3] = al[-3:] = 0; al[:, :3] = al[:, -3:] = 0
         y, x = (i // 4) * 512, (i % 4) * 512; A[y:y + 512, x:x + 512, :3] = rgb; A[y:y + 512, x:x + 512, 3] = al
-    os.makedirs(f'{OUT}/tex', exist_ok=True)
-    Image.fromarray(A, 'RGBA').save(f'{OUT}/tex/flora.webp', quality=88, method=5, exact=True)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    Image.fromarray(A, 'RGBA').save(dst, quality=86, method=5, exact=True)
 
 
-if __name__ == '__main__': flora()
+if __name__ == '__main__': flora(); cover()
