@@ -26,7 +26,7 @@ def bin_(G, r, h, lid=True):
         with G.at(s * r, h * .8, 0, ry=pi / 2 * s): G.torus('galv', 0, 0, 0, 0.06, 0.01, n=8, k=4, a0=0, a1=pi)
     if lid: G.lathe('galv', 0, h, 0, [(r * 1.07, -0.02), (r * 1.07, 0.01), (r * .7, 0.05), (r * .3, 0.07), (0, 0.075)], n=20); G.tube('galv', [(-.06, h + .07, 0), (-.05, h + .11, 0), (.05, h + .11, 0), (.06, h + .07, 0)], 0.01)
     else:
-        G.lathe('galv', 0, 0, 0, [(r * .97, h), (r * .9, h * .6)], 0.5, n=20, cap=False); G.cyl('paint', 0, h * .68, 0, r * .92, 0.01, '#3a342c', n=16); trash(G, r * .85, h * .7, 14)
+        G.lathe('dull', 0, 0, 0, [(r * .97, h), (r * .95, h * .8), (r * .9, h * .5), (r * .83, 0.05)], '#8a8e8c', n=24, cap=False); G.cyl('paint', 0, h * .3, 0, r * .88, 0.01, '#3a342c', n=16); trash(G, r * .8, h * .32, 16)
 
 
 @item('bin')
@@ -109,9 +109,12 @@ def _(G, w, h, d, o):
 def _(G, w, h, d, o):
     for i in range(o.get('n', 5)):
         x, z, r = G.r(-w / 2, w / 2), G.r(-d / 2, d / 2), G.r(0.5, 1.4)
-        pts = [(x + math.cos(a) * r * G.r(.7, 1.3) * 1.4, z + math.sin(a) * r * G.r(.7, 1.2)) for a in np.linspace(0, math.tau, 13)[:-1]]
-        V = [(x, 0.008, z)] + [(px, 0.008, pz) for px, pz in pts]; F = [(0, 1 + (k + 1) % 12, 1 + k) for k in range(12)]
-        G.add('water', V, [(0, 1, 0)] * 13, [(0, 0)] * 13, F)
+        p1, p2, p3 = G.r(0, 6), G.r(0, 6), G.r(0, 6); n = 28
+        kk = lambda a: 1 + 0.22 * math.sin(2 * a + p1) + 0.14 * math.sin(3 * a + p2) + 0.07 * math.sin(7 * a + p3)
+        pts = [(x + math.cos(a) * r * kk(a) * 1.4, z + math.sin(a) * r * kk(a)) for a in np.linspace(0, math.tau, n + 1)[:-1]]
+        V = [(x, 0.008, z)] + [(px, 0.008, pz) for px, pz in pts]; F = [(0, 1 + (k + 1) % n, 1 + k) for k in range(n)]
+        UV = [(0.5, 0.5)] + [(0.5 + 0.5 * math.cos(a), 0.5 + 0.5 * math.sin(a)) for a in np.linspace(0, math.tau, n + 1)[:-1]]
+        G.add('puddle', V, [(0, 1, 0)] * (n + 1), UV, F)
 
 
 @item('debrisfield')
@@ -252,6 +255,8 @@ def _(G, w, h, d, o):
 
 @item('scaffold')
 def _(G, w, h, d, o):
+    if o.get('shed'):
+        import props3; return props3.shed(G, w, h, d)
     for sx in (-1, 1):
         for sz in (-1, 1): G.rod('galv', (sx * w / 2, 0, sz * d / 2), (sx * w / 2, h, sz * d / 2), 0.022, n=6)
         G.rod('galv', (sx * w / 2, 0.1, -d / 2), (sx * w / 2, h - .1, d / 2), 0.015, n=5)
@@ -312,7 +317,7 @@ def _(G, w, h, d, o): pass
 def _(G, w, h, d, o):
     x = -w / 2 + 0.1
     while x < w / 2 - 0.1:
-        r = G.pick([0.03, 0.04, 0.06, 0.09, 0.12, 0.05]); x += r; z = G.r(-0.1, 0.08); m = G.pick(['rust', 'rust', 'iron', 'copper', 'dull'])
+        r = G.pick([0.03, 0.04, 0.06, 0.09, 0.12, 0.05]); x += r; z = G.r(-0.1, 0.08); m = G.pick(['rust', 'rust', 'iron', 'iron', 'dull'])
         c = '#6a7068' if m == 'dull' else None
         G.cyl(m, x, 0, z, r, h, c, n=10 if r > .05 else 7, cap=False)
         y = G.r(0.5, 2)
@@ -413,7 +418,16 @@ def _(G, w, h, d, o):
 
 def van(G, w, h, L, col, burnt=False):
     m = 'rust' if burnt else 'satin'
-    G.box(m, 0, 0.4, -0.5, w, h - 0.4, L - 1.0, col, bev=0.08); G.box(m, 0, 0.4, L / 2 - 0.55, w, 0.8, 1.1, col, bev=0.1)
+    if burnt:  # gutted shell so flames show through
+        z0, z1 = -L / 2, L / 2 - 1.0
+        G.box(m, 0, 0.4, -0.5, w, 0.75, L - 1.0, col, bev=0.06); G.ext('ember', -w / 2 + .2, 1.15, z0 + .3, w / 2 - .2, 1.17, z1 - .3)
+        G.ext(m, -w / 2, h - 0.12, z0 + 0.6, w / 2, h, z1 - 0.4, col, bev=0.04)
+        for s in (-1, 1):
+            for z in np.linspace(z0 + 0.06, z1 - 0.06, 5): G.box(m, s * (w / 2 - .06), 1.1, z, 0.1, h - 1.15, 0.12, col)
+            G.box(m, s * (w / 2 - .06), h - 0.25, -0.5, 0.1, 0.15, L - 1.0, col)
+        G.box(m, 0, 1.1, z0 + 1.2, w, 0.5, 0.08, col)
+    else: G.box(m, 0, 0.4, -0.5, w, h - 0.4, L - 1.0, col, bev=0.08)
+    G.box(m, 0, 0.4, L / 2 - 0.55, w, 0.8, 1.1, col, bev=0.1)
     G.side2d('void' if burnt else 'glassd', [(L / 2 - 1.05, 1.2), (L / 2 - 0.5, 1.2), (L / 2 - 1.0, h - 0.2)], -w / 2 + 0.08, w / 2 - 0.08)
     for s in (-1, 1):
         for sz in (-1, 1): wheel(G, s * (w / 2 - 0.1), sz * L * .32, 0.38, s=s)
@@ -492,7 +506,7 @@ def _(G, w, h, d, o):
             if r < 0.15: radio(G, x + 0.25, y + 0.04, 0.05); radio(G, x + 0.25, y + 0.28, 0.0); x += 0.55; continue
             if r < 0.22: G.box('card', x + 0.22, y + 0.04, 0, 0.42, 0.4, 0.45); x += 0.48; continue
             th = min(0.62, tw * G.r(.75, .9)); c = G.pick(TVC)
-            crt(G, x + tw / 2, y + 0.04, G.r(-.03, .05), tw, th, 0.5, c, 'satin', 'screen' if G.r() < 0.12 else 'glassd', G.r(-.08, .08), simple=j == 3 or G.r() < 0.4)
+            crt(G, x + tw / 2, y + 0.04, G.r(-.03, .05), tw, th, 0.5, c, 'satin', 'screen' if G.r() < 0.04 else 'glassd', G.r(-.08, .08), simple=j == 3 or G.r() < 0.4)
             x += tw + G.r(0.03, 0.12)
 
 
@@ -512,7 +526,7 @@ def _(G, w, h, d, o):
     y = 0.9
     for row, n in enumerate((6, 5, 4, 2, 1)):
         tw = 0.72 - row * 0.06; th = tw * 0.74
-        for i in range(n): crt(G, (i - (n - 1) / 2) * (tw + 0.02), y, G.r(-.05, .05), tw, th, 0.6, G.pick(TVC), 'satin', 'screen' if (i + row) % 4 == 1 else 'glassd', G.r(-.06, .06))
+        for i in range(n): crt(G, (i - (n - 1) / 2) * (tw + 0.02), y, G.r(-.05, .05), tw, th, 0.6, G.pick(TVC), 'satin', 'screen' if (i + row * 3) % 7 == 1 else 'glassd', G.r(-.06, .06))
         y += th
 
 

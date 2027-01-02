@@ -4,7 +4,7 @@ import { RoomEnvironment } from '../../../vendor/addons/environments/RoomEnviron
 import { canvasTex, once, decalMat } from './decals.js';
 export { THREE, canvasTex, once };
 
-const NORMALS = new Set('asphalt brick2 brick brickold cinder concrete floorc grime mosaic oldboards parquet peeling planks rust shutter tileold tin'.split(' '));
+const NORMALS = new Set('asphalt brick2 brick brickold cinder concrete floorc grime mosaic oldboards parquet peeling planks rust shutter tileold tin plaster pave corrugated lath'.split(' '));
 const DIR = 'assets/betrayal/';
 
 /** True while gfx/ is the engine skeleton's stand-in. */
@@ -22,6 +22,8 @@ export { glowTex, puffTex, beamTex };
 const mats = new Map();
 async function material(V, src, hasColor) {
   const u = src.userData || {}, key = src.name + (hasColor ? '' : '!'), q = V.q;
+  // The full renderer supplies reflections from probes of the set itself.
+  const fb = isFallback(V.R), env = k => (fb ? { envMap: envMap(V.R), envMapIntensity: k } : {});
   if (mats.has(key)) return mats.get(key);
   const p = (async () => {
     let m;
@@ -33,15 +35,22 @@ async function material(V, src, hasColor) {
           m.map = await V.assets.texture(`${DIR}tex/${u.tex}.webp`, { srgb: true, repeat: rep, flipY: false });
           if (NORMALS.has(u.tex) && q.detail > 0) { m.normalMap = await V.assets.texture(`${DIR}tex/${u.tex}_n.webp`, { repeat: true, flipY: false }); m.normalScale.set(0.8, -0.8); }
         }
-        if (u.metal > 0.3 || u.rough < 0.3) { m.envMap = envMap(V.R); m.envMapIntensity = u.metal > 0.3 ? 0.9 : 0.5; }
+        if (u.metal > 0.3 || u.rough < 0.3) Object.assign(m, env(u.metal > 0.3 ? 0.9 : 0.5));
+        if (!fb) m.shadowSide = THREE.DoubleSide;   // single-sided shells must still block the sun
         break;
       }
       case 'e': m = new THREE.MeshBasicMaterial({ color: new THREE.Color(u.col).multiplyScalar(u.k) }); m.userData.glow = true; break;
       case 'd': m = decalMat(src.name.slice(2)); if (!hasColor && m.vertexColors) { m = m.clone(); m.vertexColors = false; } break;
-      case 'glass': m = new THREE.MeshStandardMaterial({ color: 0x889999, roughness: 0.05, metalness: 0.9, transparent: true, opacity: 0.18, depthWrite: false, envMap: envMap(V.R) }); break;
-      case 'glassd': m = new THREE.MeshStandardMaterial({ color: 0x1a2022, roughness: 0.12, metalness: 0.6, envMap: envMap(V.R), envMapIntensity: 0.8 }); break;
-      case 'mirror': m = new THREE.MeshStandardMaterial({ color: 0x9a9a90, roughness: 0.08, metalness: 1, envMap: envMap(V.R) }); break;
-      case 'water': m = new THREE.MeshStandardMaterial({ color: 0x15191a, roughness: 0.04, metalness: 0.8, transparent: true, opacity: 0.6, depthWrite: false, envMap: envMap(V.R), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); break;
+      case 'glass': m = new THREE.MeshStandardMaterial({ color: 0x889999, roughness: 0.05, metalness: 0.9, transparent: true, opacity: 0.18, depthWrite: false, ...env(1) }); break;
+      case 'glassd': m = new THREE.MeshStandardMaterial({ color: 0x1a2022, roughness: 0.12, metalness: 0.6, ...env(0.8) }); break;
+      case 'mirror': m = new THREE.MeshStandardMaterial({ color: 0x9a9a90, roughness: 0.08, metalness: 1, ...env(1) }); break;
+      case 'water': m = fb ? new THREE.MeshStandardMaterial({ color: 0x15191a, roughness: 0.04, metalness: 0.8, transparent: true, opacity: 0.6, depthWrite: false, ...env(1), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+        : new THREE.MeshStandardMaterial({ color: 0x0a0c0c, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); break;
+      case 'puddle': {
+        const alphaMap = canvasTex(128, 128, (c, w) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(0.55, '#ddd'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, w, w); });
+        alphaMap.colorSpace = THREE.NoColorSpace;
+        m = new THREE.MeshStandardMaterial({ color: 0x0a0c0c, roughness: 0.06, metalness: fb ? 0.8 : 0, transparent: true, opacity: 0.7, alphaMap, depthWrite: false, ...env(1), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); break;
+      }
       case 'void': m = new THREE.MeshBasicMaterial({ color: 0x030303, side: THREE.DoubleSide }); break;
       default: m = src;
     }
@@ -60,6 +69,7 @@ export async function load(V, name) {
       jobs.push(material(V, o.material, !!o.geometry.attributes.color).then(m => {
         o.material = m; const k = m.userData.kind; let ns = false; for (let p = o; p; p = p.parent) if (p.userData.noshadow) ns = true;
         o.castShadow = !ns && k === 'std'; o.receiveShadow = k === 'std' || k === 'd';
+        if (ns) o.userData.noGI = true;
       }));
     });
     await Promise.all(jobs); return g.scene;

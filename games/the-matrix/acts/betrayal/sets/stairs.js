@@ -39,37 +39,42 @@ P.item('cables', 1.25, -5.2, [0.9, 0.25, 0.8], 0.3, { solid: false });
 P.item('scaffold', 1.7, -5.3, [1.0, 2.2, 0.5], S, { mat: 'metal' });
 P.item('rubble', 1.2, -9.6, [1.4, 0.6, 1.0], 0.5);
 P.item('sheeted', -1.8, -9.8, [1.0, 1.0, 0.9], 0.3);
-P.light([0, 4.8, -8], '#f0e6c8', 8, 8);
+P.light([0, 4.6, -8.4], '#f4ead0', 12, 8, { volumetric: 0.2 });
+P.light([0.6, 3.4, -6.3], '#f0e6c8', 3, 5, { volumetric: 0 });
 
 // Eighth-floor vestibule.
 P.room('vest8', 0, 5.9, 3, 9, 3.2, { y: 4, wall: 'panel_old', floor: 'carpet_dirty', ceil: 'plaster_dirty', skip: 'n', style: 'grand' });
 P.base = 0;
 P.light([1.5, 6.6, 7.5], '#c8d8b8', 3, 6);
-P.light([0, 13, 0], '#f4f0d8', 60, 40, { target: [0, -10, 0], angle: 0.5, shadow: true });
-P.light([0, 3.5, 4.3], '#e8dcc0', 5, 8);
-P.light([0, 5.5, -4.3], '#e8dcc0', 6, 8);
-P.light([0, 7.5, 4.3], '#e8dcc0', 5, 8);
+P.light([0, 13, 0], '#f4f0d8', 140, 40, { target: [0, -10, 0], angle: 0.5, shadow: true, volumetric: 0.25 });
+P.light([0, 3.0, 4.3], '#e8dcc0', 9, 9);
+P.light([0, 5.0, -4.3], '#e8dcc0', 10, 9);
+P.light([0, 7.0, 4.3], '#e8dcc0', 9, 9);
+P.light([-2.9, 3.2, 0], '#e8dcc0', 6, 8);
+P.light([2.9, 5.2, 0], '#e8dcc0', 6, 8);
+P.light([0, -3, 0], '#c8d0b8', 14, 14, { volumetric: 0.2 });
+P.light([0, 9, -4.3], '#e8dcc0', 8, 9);
 
 export default P.done({
   id: 'btr-stairs', look: 'matrix-interior', ambience: 'hotel', floor: null, floorMat: 'stone', killY: -20,
   bounds: [-6, -18, -12, 6, 16, 11],
-  env: { interior: true, reverb: 'hall', fog: { color: '#3a4034', density: 0.02 } },
+  env: { interior: true, reverb: 'hall', fog: { color: '#3a4034', density: 0.004 }, vol: { density: 0.006 }, grade: { contrast: 1.14, teal: 0.7 }, giBox: [-4.5, -13, -11, 4.5, 14, 9.5] },
   anchors: {
     start: [-1.5, 0, 4.8, N],
     s0: [-2.9, 0, 3.6, N], s1: [-2.4, 0, 4.3, N], s2: [-3.3, 0, 4.6, N], s3: [0, 0, 4.4, W], s4: [1, 0, 4.6, W],
     foot: [-2.9, 0, 2.8, N], top: [-2.9, 2, -3.4, N],
     cat_watch: [-1.2, 2, -3.7, 2.8],
-    cat_a: [-2.2, 2, -7.2, E], cat_b: [2.2, 2, -7.2, E],
+    cat_a: [-1.6, 2, -6.9, E], cat_b: [1.6, 2, -6.9, E],
     c_neo: [-0.6, 2, -3.7, 1.9], c_trin: [0.9, 2, -4.1, -1.8], c_morph: [1.9, 2, -3.5, -1.7], c_cyph: [-2.6, 1.8, -2.4, 2.6],
     c_apoc: [2.5, 2.2, -2.4, -2.6], c_switch: [3.3, 2.4, -1.8, -2.6],
     up_foot: [2.9, 2, -3.3, S], up_top: [2.9, 4, 3.4, S],
-    l4: [0, 4, 3.6, N], l4b: [-0.9, 4, 3.7, N], l4c: [1.0, 4, 3.8, N], l4d: [2.4, 4, 4.4, W], l4e: [-1.8, 4, 4.6, E], l4f: [3.2, 4, 4.8, W],
+    l4: [0, 4, 3.45, N], l4b: [-0.9, 4, 3.5, N], l4c: [0.9, 4, 3.5, N], l4d: [2.4, 4, 4.4, W], l4e: [-1.8, 4, 4.6, E], l4f: [3.2, 4, 4.8, W],
     exit8: [1.5, 4, 7.2, S], exit8b: [1.0, 4, 8.2, S],
     l6: [0, 6, -4.3, S],
   },
   props: {
-    cat: { kind: 'cat', pos: [-2.2, 2, -7.2], yaw: E, size: [0.15, 0.3, 0.6], visible: false, state: 0 },
+    cat: { kind: 'cat', pos: [-1.6, 2, -6.9], yaw: E, size: [0.15, 0.3, 0.6], visible: false, state: 0 },
   },
   emitters: [{ fx: 'dust_motes', pos: [0, 4, 0], size: [6, 8, 8] }],
-  variants: { dark: { look: 'matrix-noir', env: { dim: 0.45 } } },
+  variants: { dark: { look: 'matrix-noir', env: { dim: 0.6, key: 0.08, vol: { density: 0.02 } } } },
 });

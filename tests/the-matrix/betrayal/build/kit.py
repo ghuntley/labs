@@ -24,7 +24,7 @@ def build(G):
             for z in (-3, -1.9, 3): wheel(G, s * 1.05, z, 0.5, 0.35, s)
     for i, c in enumerate(['#6a2a24', '#c8c4b8', '#2a3a50', '#c8a020']):
         with N(f'k_traffic{i}'): car(G, 1.85, 1.45, 4.5, c, 'car', simple=True)
-    with N('k_openbin'): bin_(G, 0.31, 0.85, False)
+    with N('k_openbin'): bin_(G, 0.36, 0.9, False)
     with N('k_cellphone'):
         G.box('blackp', 0, 0, 0, 0.05, 0.022, 0.13, bev=0.008); G.box('lcd', 0, 0.022, -0.03, 0.036, 0.002, 0.04); G.rod('blackp', (0.015, 0.01, -0.06), (0.015, 0.01, -0.1), 0.005)
     with N('k_door'): doorleaf(G, 'satin', 1.0, 2.15, '#3e5a48', 'chrome', panels=(1, 2))
@@ -49,7 +49,7 @@ def build(G):
         for i in range(7):
             a = i / 6 * math.tau; r = 0.075 if i < 6 else 0; cookie(G, math.cos(a) * r, 0.012 + (0.02 if i == 6 else 0), math.sin(a) * r)
     with N('k_drape'):  # one half, hanging from its outer edge at x=0 toward +x
-        curtain(G, 0.75, 0, 3.3, 1.5, 0, '#6a3a30', 8, 0.06)
+        curtain(G, 0.75, 0, 3.3, 1.5, 0, '#6e5a48', 8, 0.06)
     with N('k_coats'):
         for i in range(4):
             ph = i * 1.7
@@ -108,7 +108,7 @@ def build(G):
         with G.at(0, 0.3, 0, ry=pi / 2): G.box('iron', 0, 0, 0, 0.08, 0.1, 0.9)
     with N('k_tarp'):
         G.sheet('cloth2', lambda u, v: ((u - .5) * 1.5, max(0.01, 0.48 - max(0, abs(u - .5) - .36) * 3.5 - max(0, abs(v - .5) - .3) * 2.5) + 0.02 * math.sin(u * 20 + v * 8), (v - .5) * 1.0), 16, 12, '#4a4e44')
-    with N('k_cane'):
+    with N('k_cane'):  # upright, tip on the floor
         G.rod('porcelain', (0, 0, -0.1), (0, 0, 1.1), 0.011); G.rod('gloss', (0, 0, 0.9), (0, 0, 1.1), 0.012, '#c02020'); G.rod('rubber', (0, 0, -0.1), (0, 0, 0.1), 0.016)
 
 

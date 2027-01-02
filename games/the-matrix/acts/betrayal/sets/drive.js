@@ -9,18 +9,19 @@ P.item('cabin', 0, 0, [2.0, 1.45, 5.4], 0, { solid: false });
 // the view builds the city in 60 m chunks with the landmark in the middle.
 export const LANDMARKS = [
   { id: 'noodles', at: 90, label: 'Noodle shop', h: 3.4, x: -11.3 },
-  { id: 'club', at: 150, label: 'Club alley', line: 'mem_club.1', h: 2.6, x: -13 },
+  { id: 'club', at: 150, label: 'Club alley', line: 'mem_club.1', h: 2.8, x: -14 },
   { id: 'office', at: 210, label: 'Office tower', line: 'mem_office.1', h: 9, x: -11.1 },
 ];
 export const landmarkPos = (L, d) => [L.x, L.h, L.at - d];
 
-P.light([-2.2, 1.8, -0.4], '#cfe8e0', 3, 5);
-P.light([2.2, 1.8, -0.4], '#cfe8e0', 2, 5);
+P.light([-1.8, 1.7, -0.5], '#cfe8e0', 5, 5, { radius: 0.6, volumetric: 0 });
+P.light([1.8, 1.7, -0.5], '#cfe8e0', 3.5, 5, { radius: 0.6, volumetric: 0 });
+P.light([0, 1.3, 1.6], '#d8e8e0', 2.5, 4, { radius: 0.6, volumetric: 0 });
 
 export default P.done({
   id: 'btr-drive', look: 'matrix-day', ambience: 'car', floorMat: 'concrete',
   bounds: [-60, -2, -200, 60, 120, 400],
-  env: { sky: 'overcast', sun: { dir: [0.5, -0.8, -0.3], color: '#eef5ee', intensity: 2.0 }, fog: { color: '#9fb3ad', density: 0.008 }, reverb: 'car' },
+  env: { sky: 'overcast', sun: { dir: [-0.5, 0.8, 0.3], color: '#eef5ee', intensity: 2.6 }, fog: { density: 0.002 }, reverb: 'small', gi: false, probes: false, fill: 1.6, motionBlur: 0.8, key: 0.15, grade: { teal: 1, sat: 1.0, strength: 0.7, contrast: 1.15 } },
   anchors: {
     start: [-0.42, 0.02, -0.75, S],
     seat_neo: [-0.42, 0.02, -0.75, S], seat_trinity: [0.42, 0.02, -0.75, S],

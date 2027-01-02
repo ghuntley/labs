@@ -35,13 +35,11 @@ P.item('rubble', 1.6, 2.9, [1.2, 0.3, 1.0], 0.4, { solid: false });
 P.item('rubble', 5.0, 3.4, [1.4, 0.25, 0.6], 0, { solid: false });
 P.item('debrisfield', 4.5, 0, [7, 0.05, 7], 0, { solid: false, n: 60 });
 P.item('frame', 8.37, -2.0, [0.6, 0.8, 0.04], W, { y: BATH_Y + 1.5, art: 6 });
-P.light([4.6, BATH_Y + 2.8, -3.3], '#f4f2dc', 22, 12, { target: [4, BATH_Y, 1.5], angle: 1.0, shadow: true });
-P.light([5, BATH_Y + 3.2, 1.5], '#d8e0c8', 5, 9);
-P.light([12, BATH_Y + 3, 0], '#a8b8a8', 3, 8);
-P.light([0, 26, 0], '#cfe0d8', 14, 30, { target: [0, 5, 0], angle: 0.3 });
-P.light([0.2, 16, -1.5], '#d8c8a0', 2.5, 6);
-P.light([0.2, 22, 1.2], '#c8d8c0', 2.5, 8);
-P.light([0.2, 9, 0], '#c8d8c0', 2.5, 8);
+P.light([4.6, BATH_Y + 2.8, -3.3], '#f4f2dc', 30, 12, { target: [4, BATH_Y, 1.5], angle: 1.0, shadow: true, volumetric: 0.1 });
+P.light([5, BATH_Y + 3.2, 1.0], '#d8e0c8', 8, 10, { volumetric: 0 });
+P.light([12, BATH_Y + 3, 0], '#a8b8a8', 6, 8, { volumetric: 0 });
+P.light([0, 26, 0], '#cfe0d8', 22, 30, { target: [0, 5, 0], angle: 0.5, volumetric: 0 });
+for (const [y, z, c] of [[16, -1.2, '#d8c8a0'], [19.5, 1.0, '#c8d8c0'], [23, -0.8, '#c8d8c0'], [12, 0.8, '#c8d8c0'], [8, -0.6, '#c8d8c0']]) P.light([0.3, y, z], c, 1.6, 6, { volumetric: 0, radius: 0.5 });
 
 // Basement.
 P.base = 0;
@@ -53,26 +51,29 @@ for (const [x, z] of [[4, -3], [4, 3], [-4, -4.5], [-4, 4.5], [8, 0]]) P.slab('b
 P.item('boiler', -6.8, 0, [3.0, 3.4, 3.0], E, { mat: 'metal', tag: 'cover' });
 P.item('boiler', 1.5, -6.4, [2.6, 3.2, 2.6], S, { mat: 'metal', tag: 'cover' });
 P.item('boiler', 6.5, 6.5, [2.4, 3.0, 2.4], N, { mat: 'metal', tag: 'cover' });
-P.item('crates', 2.2, 0.8, [1.4, 1.1, 1.0], 0.3, { tag: 'cover' });
+P.item('crates', 3.0, 0.6, [1.4, 1.1, 1.0], 0.3, { tag: 'cover' });
 P.item('crates', 6.2, -1.6, [1.4, 1.1, 1.0], -0.2, { tag: 'cover' });
 P.item('drum', 1.6, 3.6, [0.6, 0.9, 0.6], 0, { mat: 'metal' });
 P.item('drum', 2.3, 3.9, [0.6, 0.9, 0.6], 1, { mat: 'metal' });
 P.item('puddles', 1, 0, [18, 0.01, 14], 0, { n: 10 });
-P.light([0, 4, 0], '#c8d8d0', 8, 12);
-P.light([6, 3.8, 0], '#e0c8a0', 6, 12);
-P.light([-5, 3.8, 5], '#c8d0c0', 5, 10);
-P.light([14, 2.4, -4], '#e8f0ff', 8, 12);
-P.light([14, 2.4, 4.5], '#e8f0ff', 8, 12);
+P.light([0, 3.8, 0], '#b8d0c8', 30, 16, { volumetric: 0 });
+P.light([6, 3.6, 0], '#e0c8a0', 28, 16, { volumetric: 0.2 });
+P.light([-5, 3.6, 5], '#b0d0c8', 26, 14, { volumetric: 0.2 });
+P.light([-3, 3.6, -5], '#b0d0c8', 22, 14, { volumetric: 0.2 });
+P.light([14, 2.2, -4], '#e8f0ff', 30, 16, { target: [6, 0.5, -3], angle: 0.5, volumetric: 0.3 });
+P.light([14, 2.2, 4.5], '#e8f0ff', 30, 16, { target: [6, 0.5, 3.5], angle: 0.5, volumetric: 0.3 });
 
 const B = BATH_Y;
 export default P.done({
   id: 'btr-walls', look: 'matrix-interior', ambience: 'sewer', floor: 0, floorMat: 'concrete',
   bounds: [-12, -2, -10, 18, 30, 10],
-  env: { interior: true, reverb: 'tunnel', wet: 0.5, fog: { color: '#262a22', density: 0.03 } },
+  env: { interior: true, reverb: 'tunnel', wet: 0.4, fog: { color: '#262a22', density: 0.004 }, vol: { density: 0.005, lights: 0.6 }, key: 0.11, ev: [-1.5, 3], grade: { contrast: 1.14 }, reflectors: [{ pos: [4.6, B, 0], size: [8, 8], strength: 0.5 }, { pos: [1, 0, 0], size: [20, 16], strength: 0.8 }], giBox: [-9.5, -0.5, -8.5, 16.5, 27.5, 8.5], probes: [{ pos: [4.5, B + 1.6, 0], box: [0.85, B, -3.8, 8.4, B + 3.6, 3.8] }, { pos: [1, 1.8, 0], box: [-9, 0, -8, 11, 4.5, 8] }, { pos: [0.1, 20, 0], box: [-0.7, 4.5, -2, 0.7, 27, 2] }] },
+  // Keep scripted cameras on the same side of the plaster as their subject, and out of the pipe bank.
+  camBlock: ([x, y, z]) => y > 4.6 && x < 0.95 && (x > 0.62 || x < -0.3 || Math.abs(z) > 1.9),
   anchors: {
     start: [0, 22, 0, W],
     sh_mid: [0.1, B + 0.1, 0, E],
-    sh_a: [0, B - 0.4, -1.3, W], sh_b: [0, B - 2.2, 0.9, W], sh_c: [0, B + 0.3, 1.3, W], sh_d: [0, B + 2.6, -0.9, W], sh_e: [0, B + 4.6, 0.6, W],
+    sh_a: [-0.05, B - 0.4, -1.3, W], sh_b: [-0.05, B - 2.2, 0.9, W], sh_c: [-0.05, B + 0.3, 1.3, W], sh_d: [-0.05, B + 2.6, -0.9, W], sh_e: [-0.05, B + 4.6, 0.6, W],
     // bathroom
     b_hole: [1.6, B, 0, E], b_morph: [3.2, B, 0.3, E], b_smith: [5.6, B, -0.3, W], b_mid: [4.5, B, 0, E],
     b_door: [7.8, B, 0, W], b_out: [11, B, 0, W], b_out2: [12, B, 0.8, W], b_out3: [12.2, B, -0.8, W], b_out4: [13, B, 0.2, W],
@@ -94,5 +95,5 @@ export default P.done({
     tiles2: { kind: 'tilepanel', pos: [2.5, B + 0.6, -3.18], yaw: S, size: [1.0, 1.6, 0.04], mat: 'tile', breakable: true, hp: 30 },
     grate: { kind: 'grate', pos: [-6.5, 0, 5.5], size: [1.4, 0.06, 1.4], mat: 'metal', state: 0 },
   },
-  emitters: [{ fx: 'drip', pos: [0, 20, 0], size: [1.2, 10, 3.6], floorY: 0 }, { fx: 'dust_motes', pos: [4.5, B + 1.8, 0], size: [7, 3, 7] }, { fx: 'steam', pos: [-6.8, 3.2, 0], scale: 0.7 }],
+  emitters: [{ fx: 'drip', pos: [0, 20, 0], size: [1.2, 10, 3.6], floorY: 0 }, { fx: 'dust_motes', pos: [4.5, B + 1.8, 0], size: [7, 3, 7], intensity: 0.4 }, { fx: 'steam', pos: [-6.8, 3.2, 0], scale: 0.7 }],
 });

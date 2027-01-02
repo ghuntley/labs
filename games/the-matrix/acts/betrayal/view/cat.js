@@ -1,30 +1,61 @@
 // The black cat: a jointed procedural model. state 0 idle, 1 walk, 2 shiver.
-import { THREE, mesh, std } from './core.js';
+import { THREE, mesh } from './core.js';
+
+let shared = null;
+/** Lofted body along Z: rings of [z, y, halfWidth, halfHeight]. */
+function loft(rings, n = 16) {
+  const pos = [], idx = [], curve = new THREE.CatmullRomCurve3(rings.map(r => new THREE.Vector3(r[0], r[1], 0))), size = new THREE.CatmullRomCurve3(rings.map(r => new THREE.Vector3(r[2], r[3], 0)));
+  const R = rings.length * 4;
+  for (let i = 0; i <= R; i++) {
+    const c = curve.getPoint(i / R), s = size.getPoint(i / R);
+    for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2; pos.push(Math.cos(a) * Math.max(0.001, s.x), c.y + Math.sin(a) * Math.max(0.001, s.y), c.x); }
+  }
+  for (let i = 0; i < R; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n, c = a + n, d = b + n; idx.push(a, b, d, a, d, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+/** Tapered limb hanging down from the origin. */
+const limb = (len, r0, r1) => new THREE.LatheGeometry([[0, r0 * 0.8], [r0 * 0.8, r0 * 0.5], [r0, 0], [(r0 + r1) / 2, -len * 0.5], [r1, -len], [r1 * 0.7, -len - r1 * 0.7], [0, -len - r1]].reverse().map(p => new THREE.Vector2(p[0], p[1])), 10);
+
+function parts() {
+  if (shared) return shared;
+  const fur = new THREE.MeshPhysicalMaterial({ color: 0x0c0c0d, roughness: 0.62, sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(0x4a5058) });
+  shared = {
+    fur, eye: new THREE.MeshBasicMaterial({ color: 0xb8c850 }), dark: new THREE.MeshBasicMaterial({ color: 0 }),
+    sph: new THREE.SphereGeometry(1, 16, 12),
+    torso: loft([[-0.21, 0.01, 0.005, 0.005], [-0.19, 0.012, 0.04, 0.045], [-0.13, 0.012, 0.058, 0.066], [-0.04, 0.012, 0.05, 0.056], [0.05, 0.004, 0.054, 0.066], [0.12, 0.004, 0.056, 0.068], [0.17, 0.02, 0.042, 0.052], [0.2, 0.04, 0.01, 0.01]]),
+    neck: loft([[-0.05, -0.03, 0.04, 0.045], [0.0, 0.0, 0.04, 0.046], [0.05, 0.035, 0.036, 0.04], [0.07, 0.05, 0.02, 0.02]]),
+    skull: loft([[-0.05, 0, 0.01, 0.01], [-0.03, 0.004, 0.04, 0.038], [0.0, 0.004, 0.05, 0.043], [0.025, 0, 0.044, 0.036], [0.04, -0.01, 0.026, 0.024], [0.056, -0.014, 0.016, 0.014], [0.062, -0.014, 0.003, 0.003]]),
+    ear: new THREE.ConeGeometry(0.021, 0.042, 4).rotateY(Math.PI / 4).scale(1, 1, 0.45),
+    upF: limb(0.09, 0.024, 0.016), upB: limb(0.09, 0.032, 0.017).scale(0.8, 1, 1.3), low: limb(0.085, 0.015, 0.012),
+    tail: Array.from({ length: 12 }, (_, i) => limb(0.026, 0.016 - i * 0.0007, 0.0153 - i * 0.0007).rotateX(Math.PI / 2)),
+  };
+  return shared;
+}
 
 export function cat() {
-  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const fur = std(0x0b0b0c, 0.55), eye = new THREE.MeshBasicMaterial({ color: 0xc8d860 });
-  const sph = new THREE.SphereGeometry(1, 16, 12);
-  const blob = (p, x, y, z, sx, sy, sz, m = fur) => { const o = mesh(sph, m, x, y, z, p); o.scale.set(sx, sy, sz); o.castShadow = true; return o; };
+  const P = parts(), root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const part = (p, geo, x = 0, y = 0, z = 0, m = P.fur) => { const o = mesh(geo, m, x, y, z, p); o.castShadow = m === P.fur; o.receiveShadow = true; return o; };
+  const blob = (p, x, y, z, sx, sy, sz, m) => { const o = part(p, P.sph, x, y, z, m); o.scale.set(sx, sy, sz); return o; };
   const joint = (p, x, y, z) => { const j = new THREE.Group(); j.position.set(x, y, z); p.add(j); return j; };
   body.position.y = 0.2;
-  blob(body, 0, 0, 0, 0.062, 0.068, 0.17); blob(body, 0, 0.005, 0.11, 0.064, 0.075, 0.085); blob(body, 0, 0.008, -0.12, 0.066, 0.074, 0.085);
-  const neck = joint(body, 0, 0.04, 0.16); blob(neck, 0, 0.02, 0.02, 0.042, 0.05, 0.05);
-  const head = joint(neck, 0, 0.06, 0.06);
-  blob(head, 0, 0, 0, 0.052, 0.046, 0.05); blob(head, 0, -0.016, 0.04, 0.026, 0.02, 0.024);
+  part(body, P.torso);
+  const neck = joint(body, 0, 0.03, 0.16); part(neck, P.neck);
+  const head = joint(neck, 0, 0.055, 0.07); part(head, P.skull);
   for (const s of [-1, 1]) {
-    const ear = mesh(new THREE.ConeGeometry(0.02, 0.045, 4), fur, s * 0.03, 0.05, -0.005, head); ear.rotation.z = -s * 0.3; ear.rotation.y = 0.78;
-    blob(head, s * 0.021, 0.008, 0.043, 0.009, 0.007, 0.005, eye);
+    const ear = part(head, P.ear, s * 0.028, 0.046, -0.004); ear.rotation.set(-0.1, s * 0.3, -s * 0.35);
+    blob(head, s * 0.019, 0.006, 0.037, 0.0085, 0.0065, 0.005, P.eye).rotation.y = s * 0.4;
+    blob(head, s * 0.0205, 0.006, 0.0415, 0.0018, 0.0058, 0.002, P.dark);
+    blob(head, s * 0.009, -0.018, 0.052, 0.011, 0.009, 0.01);
   }
   const legs = [];
-  for (const [x, z, ph] of [[0.035, 0.12, 0], [-0.035, 0.12, Math.PI], [0.038, -0.13, Math.PI * 0.5], [-0.038, -0.13, Math.PI * 1.5]]) {
-    const hip = joint(body, x, -0.02, z), back = z < 0;
-    blob(hip, 0, -0.04, 0, 0.022, 0.06, back ? 0.036 : 0.026);
-    const knee = joint(hip, 0, -0.09, 0); blob(knee, 0, -0.045, 0, 0.014, 0.055, 0.016); blob(knee, 0, -0.085, 0.008, 0.017, 0.012, 0.024);
+  for (const [x, z, ph] of [[0.032, 0.12, 0], [-0.032, 0.12, Math.PI], [0.036, -0.13, Math.PI * 0.5], [-0.036, -0.13, Math.PI * 1.5]]) {
+    const hip = joint(body, x, -0.015, z), back = z < 0;
+    part(hip, back ? P.upB : P.upF);
+    const knee = joint(hip, 0, -0.09, 0); part(knee, P.low); blob(knee, 0, -0.086, 0.008, 0.016, 0.011, 0.022);
     legs.push({ hip, knee, ph, back });
   }
-  const tail = []; let t = joint(body, 0, 0.03, -0.19);
-  for (let i = 0; i < 8; i++) { const r = 0.017 - i * 0.0012; blob(t, 0, 0, -0.02, r, r, 0.03); tail.push(t); t = joint(t, 0, 0, -0.038); }
+  const tail = []; let t = joint(body, 0, 0.025, -0.195);
+  for (const geo of P.tail) { part(t, geo); tail.push(t); t = joint(t, 0, 0, -0.026); }
   let time = 0, walk = 0, shake = 0, last = -1;
   root.userData.update = (dt, data, pr) => {
     const st = pr?.state ?? data?.state ?? 0;
@@ -32,11 +63,11 @@ export function cat() {
     last = st; time += dt;
     const k = Math.min(1, dt * 10); walk += ((st === 1 ? 1 : 0) - walk) * k; shake += ((st === 2 ? 1 : 0) - shake) * k;
     const ph = time * 11;
-    for (const l of legs) { const s = Math.sin(ph + l.ph); l.hip.rotation.x = s * 0.5 * walk; l.knee.rotation.x = (l.back ? -1 : 1) * Math.max(0, Math.cos(ph + l.ph)) * 0.6 * walk; }
-    body.position.y = 0.2 + Math.abs(Math.sin(ph)) * 0.008 * walk;
+    for (const l of legs) { const s = Math.sin(ph + l.ph), lift = Math.max(0, Math.cos(ph + l.ph)); l.hip.rotation.x = -s * 0.45 * walk + (l.back ? -0.25 : 0); l.knee.rotation.x = (l.back ? 0.45 : 0.05) + lift * 0.6 * walk; }
+    body.position.y = 0.198 + Math.abs(Math.sin(ph)) * 0.006 * walk;
     body.rotation.z = Math.sin(time * 55) * 0.22 * shake; head.rotation.z = Math.sin(time * 55 + 1) * 0.5 * shake;
-    neck.rotation.x = 0.1 * walk + Math.sin(ph * 2) * 0.04 * walk - 0.15 * shake; head.rotation.y = Math.sin(time * 0.8) * 0.3 * (1 - walk) * (1 - shake);
-    tail.forEach((j, i) => { j.rotation.x = (i < 3 ? 0.25 : 0.12) + (i > 5 ? -0.25 : 0); j.rotation.y = Math.sin(time * 3 - i * 0.6) * 0.12 + Math.sin(time * 40 - i) * 0.15 * shake; });
+    neck.rotation.x = 0.15 * walk + Math.sin(ph * 2) * 0.04 * walk - 0.15 * shake; head.rotation.x = -0.1 * walk; head.rotation.y = Math.sin(time * 0.8) * 0.3 * (1 - walk) * (1 - shake);
+    tail.forEach((j, i) => { j.rotation.x = (i < 4 ? 0.2 : 0.1) + (i > 8 ? -0.22 : 0); j.rotation.y = Math.sin(time * 3 - i * 0.45) * 0.08 + Math.sin(time * 40 - i) * 0.1 * shake; });
   };
   root.userData.update(0, {}, null);
   return root;

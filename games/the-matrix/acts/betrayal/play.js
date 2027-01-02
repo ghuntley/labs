@@ -1,6 +1,6 @@
 // Bespoke mechanics for act 3, built on g.activity. Each works with keys, mouse, pad and touch.
 import { TUNE as K } from './tuning.js';
-import { D, project } from './draw.js';
+import { D, project, fromPointer, fromPointerScan, visibleX } from './draw.js';
 import { ease, sfx, impact, slow, fail, caption } from './lib.js';
 import { approach, clamp, damp, dist2, lerp, sub, wrap, yawTo } from '../../core/util.js';
 
@@ -14,17 +14,39 @@ export function activity(g, kind, def) {
   return g.activity({
     control: 'none', touch: ['attack'], ...def, kind,
     state: { draw: D[kind], ...def.state },
-    init(s, g) { s.k = ease(g); if (def.hint) g.hint(def.hint, 7); def.init?.(s, g); },
-    update(s, dt, g, i) { if (K.on.lateHints && def.hint && s.t > K.lateHintSec && !s.hinted) { s.hinted = true; g.hint(def.hint, 7); } return def.update(s, dt, g, i); },
+    init(s, g) { s.k = ease(g); if (g.ui.banner) g.ui.banner.dur = Math.min(g.ui.banner.dur, g.ui.banner.t + 0.2); if (def.hint && !def.quiet && g.opts.hints !== false) g.hint(def.hint, 5); def.init?.(s, g); },
+    update(s, dt, g, i) { if (K.on.lateHints && def.hint && g.opts.hints !== false && s.t > K.lateHintSec && !s.hinted) { s.hinted = true; g.hint(def.hint, 7); } return def.update(s, dt, g, i); },
     end(s, g) { for (const a of ACT) if (g.auto) g.input.release(a); g.hint(''); def.end?.(s, g); },
   });
 }
+/**
+ * True when an unlocked mouse moved. The shell then parks ax/ay under the pointer and also feeds look;
+ * a locked mouse, pad or touch drag only moves ax/ay by the look delta.
+ */
+export function moved(s, i) {
+  const lx = s.lax ?? 0, ly = s.lay ?? 0;
+  if (i.mx || i.my) { s.abs = false; return false; }
+  if (i.ax === lx && i.ay === ly) return false;
+  const c = v => clamp(v, -1, 1);
+  if (Math.abs(i.ax - c(lx + i.lookX * 2)) > 1e-4 || Math.abs(i.ay - c(ly - i.lookY * 2)) > 1e-4) s.abs = true;
+  else if (i.device !== 'keys' || (globalThis.document?.pointerLockElement)) s.abs = false;
+  return !!s.abs;
+}
 /** Cursor in -1..1 driven by stick, mouse look or an unlocked pointer. */
-function cursor(s, i, dt, rate, lim = 0.95) {
-  if (s.lax !== undefined && !i.mx && !i.my && !i.lookX && !i.lookY && (i.ax !== s.lax || i.ay !== s.lay)) { s.x = i.ax; s.y = i.ay; }
+function cursor(s, i, dt, rate, lim = 0.95, g, map = fromPointer) {
+  if (moved(s, i)) {
+    const [x, y] = g ? map(g, i.ax, i.ay) : [i.ax, i.ay];
+    s.px = x; s.py = y; s.x = clamp(x + (s.ox || 0), -lim, lim); s.y = clamp(y + (s.oy || 0), -lim, lim); s.lax = i.ax; s.lay = i.ay; return;
+  }
+  if (!s.abs) s.ox = s.oy = 0;
   const k = s.hot && i.assist ? 0.6 : 1;
   s.x = clamp(s.x + (i.mx * rate * dt + i.lookX * 2.2) * k, -lim, lim); s.y = clamp(s.y + (i.my * rate * dt - i.lookY * 2.2) * k, -lim, lim);
   s.lax = i.ax; s.lay = i.ay;
+}
+/** Sway the cursor. Under an absolute pointer the sway is a bounded offset. */
+function sway(s, dx, dy, ox, oy) {
+  if (s.abs && s.px !== undefined) { s.ox = ox; s.oy = oy; s.x = clamp(s.px + ox, -0.95, 0.95); s.y = clamp(s.py + oy, -0.95, 0.95); }
+  else { s.x = clamp(s.x + dx, -0.95, 0.95); s.y = clamp(s.y + dy, -0.95, 0.95); }
 }
 function seek(s, x, y, dt = 1 / 30, rate = 3) { s.x = approach(s.x, x, rate * dt); s.y = approach(s.y, y, rate * dt); }
 /** World point to cursor space for a 16:9 view. Painters project the stored world point, so any aspect works. */
@@ -35,7 +57,7 @@ export function phoneDrop(g, watchers, me) {
   const look = on => watchers.forEach(a => { if (on) { a.turn(me); a.look(me); } else { a.turn(a.data.home); a.look(null); } });
   watchers.forEach(a => { a.data.home = a.yaw; });
   return activity(g, 'drop', {
-    touch: ['interact'], hint: 'Hold {interact} while nobody is looking',
+    touch: ['interact'], quiet: true, hint: 'Hold {interact} while nobody is looking',
     state: { phase: 'safe', left: K.dropSafeSec * 0.6, hold: 0, caught: 0 },
     update(s, dt, g, i) {
       s.left -= dt;
@@ -92,16 +114,17 @@ export function lookAround(g, eye, o) {
 export const swayAt = t => Math.sin(t * K.spoonSwayHz * Math.PI * 2) * 0.62;
 export function bendSpoon(g, o = {}) {
   return activity(g, 'spoon', {
-    touch: [], hint: 'Sway gently with {move}. Forcing it does nothing.',
+    touch: [], quiet: true, hint: 'Sway gently with {move}. Forcing it does nothing.',
     state: { x: 0, tx: 0, v: 0, force: 0, calm: 0, band: K.spoonBand, grace: 0, forced: 0, cool: 0, in: false },
     update(s, dt, g, i) {
       const q = quick(g);
       s.tx = swayAt(s.t);
       s.band = K.spoonBand * s.k * (1 + clamp((s.t - K.spoonAssistAfterSec) / 30, 0, 0.8));
       // An unlocked mouse may also lead the sway.
-      if (s.lax !== undefined && !i.mx && !i.lookX && i.ax !== s.lax) s.goal = clamp(i.ax * 1.4, -1, 1);
-      s.lax = i.ax;
-      if (i.mx || i.lookX) { s.goal = undefined; s.x = clamp(s.x + i.mx * K.spoonFollowRate * dt + i.lookX * 2, -1, 1); }
+      const abs = moved(s, i);
+      if (abs) s.goal = clamp(i.ax * 1.4, -1, 1);
+      s.lax = i.ax; s.lay = i.ay;
+      if (i.mx || (i.lookX && !abs)) { s.goal = undefined; s.x = clamp(s.x + i.mx * K.spoonFollowRate * dt + i.lookX * 2, -1, 1); }
       else if (s.goal !== undefined) s.x = approach(s.x, s.goal, K.spoonFollowRate * 1.5 * dt);
       const push = held(i);
       s.force = clamp(s.force + (push ? K.spoonForceRise : -K.spoonForceFall) * dt, 0, 1);
@@ -128,8 +151,10 @@ export function weighLives(g, o = {}) {
     state: { tilt: 0, l: 0, r: 0, need: 1.2 },
     update(s, dt, g, i) {
       const drift = Math.sin(s.t * 1.3) * K.handsDrift * 0.4;
-      let m = i.mx || clamp(i.lookX * 20, -1, 1);
-      if (s.lax !== undefined && !m && Math.abs(i.ax - s.lax) > 0.001) s.goal = clamp(i.ax * 1.5, -1, 1); s.lax = i.ax;
+      const m = i.mx;
+      const abs = moved(s, i);
+      if (abs) s.goal = clamp(i.ax * 1.5, -1, 1); s.lax = i.ax; s.lay = i.ay;
+      if (i.lookX && !abs) { s.goal = undefined; s.tilt = clamp(s.tilt + i.lookX * 2.5, -1, 1); }
       if (m) { s.goal = undefined; s.tilt = clamp(s.tilt + (m * 1.6 + drift) * dt, -1, 1); } else if (s.goal !== undefined) s.tilt = approach(s.tilt, s.goal, 2 * dt); else s.tilt = clamp(s.tilt + drift * dt, -1, 1);
       const q = quick(g) * dt;
       if (s.tilt < -0.5) { if (s.l < s.need && s.l + q >= s.need) g.sfx('heartbeat'); s.l += q; }
@@ -153,7 +178,7 @@ export function scan(g, theme, text, targets, o = {}) {
     state: { theme, text, ...PLANS[theme], targets: targets.map(t => ({ ...t })), n: 0, x: 0, y: 0, lock: 0, near: 0, reveal: 0, since: 0, tick: 0 },
     init(s) { s.cur = s.targets[0]; g.sfx('typing'); },
     update(s, dt, g, i) {
-      cursor(s, i, dt, K.scanRate, 1); s.since += dt;
+      cursor(s, i, dt, K.scanRate, 1, g, fromPointerScan); s.since += dt;
       const t = s.cur, d = Math.hypot(s.x - t.x, (s.y - t.y) * 0.64), r = K.scanRadius * s.k;
       s.near = clamp(1 - (d - r) / 0.9, 0, 1);
       s.reveal = clamp((s.since - K.scanHintAfterSec / s.k) / 3, 0, 1);
@@ -217,6 +242,7 @@ export function patrols(g, guards, o = {}) {
 /** Sneak through waypoints; the autopilot waits in cover while a guard watches the way ahead. */
 export async function sneak(g, S, route, text, o = {}) {
   g.objective(text, route[route.length - 1], { hint: o.hint });
+  if (o.tip && g.opts.hints !== false) g.hint(o.tip, 7);
   g.ui.touch = ['crouch'];
   let wi = 0, waited = 0;
   await g.task(dt => {
@@ -237,7 +263,7 @@ export async function sneak(g, S, route, text, o = {}) {
 export function descend(g, me, o) {
   const y0 = me.pos[1], len = o.len || K.descendM;
   return activity(g, 'climb', {
-    touch: ['attack'], hint: '{move} down to climb. Hold {attack} to hurry, but that is loud.',
+    touch: ['attack'], quiet: true, hint: '{move} down to climb. Hold {attack} to hurry, but that is loud.',
     state: { phase: 'go', left: len, next: K.patrolGapSec, noise: 0, p: 0, sub: 'Move down. Hurrying makes noise.', n: 0, stepT: 0, v: 0 },
     update(s, dt, g, i) {
       s.next -= dt * (g.quick ? 3 : 1);
@@ -246,7 +272,7 @@ export function descend(g, me, o) {
         else if (s.phase === 'warn') { s.phase = 'hold'; s.next = K.patrolSec; s.held = 0; o.onPhase?.('hold', s); }
         else { s.phase = 'go'; s.next = K.patrolGapSec * g.rand.range(0.8, 1.2); s.n++; g.score(K.scoreStep, 'still'); o.onPhase?.('go', s); }
       }
-      const mv = held(i) ? 1 : clamp(-i.my, 0, 1), rush = held(i) || i.down.sprint;
+      const mv = held(i) ? 1 : clamp(-i.my, 0, 1), rush = held(i) || (i.down.sprint && i.device !== 'touch');
       s.v = damp(s.v, mv * (rush ? K.climbRushMps : K.climbSpeedMps), 10, dt);
       const moving = mv > 0.1;
       s.left = Math.max(0, s.left - s.v * dt * (g.quick ? 5 : 1)); s.p = 1 - s.left / len;
@@ -270,8 +296,8 @@ export function descend(g, me, o) {
 
 export function stifle(g, o = {}) {
   return activity(g, 'breath', {
-    touch: ['interact'], hint: 'Hold {interact} to push the cough down. Release before you run out of air.',
-    state: { v: 0.5, p: 0, lo: K.breathLo, hi: K.breathHi, spike: 2.2, out: 0, over: 0 },
+    touch: ['interact'], quiet: true, hint: 'Hold {interact} to push the cough down. Release before you run out of air.',
+    state: { who: o.title, v: 0.5, p: 0, lo: K.breathLo, hi: K.breathHi, spike: 2.2, out: 0, over: 0 },
     init(s) { const m = (s.lo + s.hi) / 2, w = (s.hi - s.lo) / 2 * s.k; s.lo = m - w; s.hi = m + w; },
     update(s, dt, g, i) {
       s.v += (held(i) ? -K.breathCalmPerSec : K.breathRisePerSec * (1 + s.p * 0.5)) * dt;
@@ -298,15 +324,16 @@ export function stifle(g, o = {}) {
 export function wallFire(g, o) {
   const total = g.quick ? 2 : K.wallFoes;
   return activity(g, 'wall', {
-    touch: ['attack', 'reload'], hint: 'Aim with {move}, fire with {attack}. Shoot the ones about to fire.',
-    state: { x: 0, y: 0, foes: [], left: total, spawned: 0, hp: 1, lag: 1, ammo: K.wallMag, reload: 0, cool: 0, buf: 0, mercy: 0, hitT: 0, spawnT: 0.5, r: K.wallHitRadius, shots: 0, hits: 0, incoming: 0, streak: 0 },
-    init(s) { s.r = K.wallHitRadius * Math.min(1.3, s.k); },
+    touch: ['attack', 'reload'], quiet: true, hint: 'Aim with {move}, fire with {attack}. Shoot the ones about to fire.',
+    state: { x: 0, y: 0, foes: [], left: total, spawned: 0, hp: 1, lag: 1, ammo: K.wallMag, reload: 0, cool: 0, buf: 0, mercy: 0, hitT: 0, spawnT: 0.5, r: K.wallHitRadius, max: K.wallFoeHp, shots: 0, hits: 0, incoming: 0, streak: 0 },
+    init(s) { s.r = K.wallHitRadius * Math.min(1.3, s.k); s.span = 0.8; },
     update(s, dt, g, i) {
-      cursor(s, i, dt, K.wallAimRate);
+      cursor(s, i, dt, K.wallAimRate, 0.95, g);
+      if (!g.auto) s.span = clamp(visibleX(g) * 0.85, 0.25, 0.8);
       s.cool -= dt; s.buf -= dt; s.mercy -= dt; s.hitT -= dt; s.lag = approach(s.lag, s.hp, dt * 0.3);
       const live = s.foes.filter(f => f.alive);
       if ((s.spawnT -= dt) <= 0 && s.spawned < total && live.length < 2) {
-        const side = s.spawned % 2 ? 1 : -1, f = { id: s.spawned, x: side * g.rand.range(0.2, 0.7), y: g.rand.range(-0.1, 0.35), hp: K.wallFoeHp, alive: true, tele: 0, next: K.wallFoeGapSec * g.rand.range(0.7, 1.2) * s.k, vx: -side * 0.12, t: 0 };
+        const side = s.spawned % 2 ? 1 : -1, f = { id: s.spawned, x: side * g.rand.range(0.25, 0.87) * s.span, y: g.rand.range(-0.25, 0.3), hp: K.wallFoeHp, alive: true, tele: 0, next: K.wallFoeGapSec * g.rand.range(0.7, 1.2) * s.k, vx: -side * 0.12, t: 0 };
         s.spawned++; s.foes.push(f); live.push(f); s.spawnT = 1.8; o.onSpawn?.(f); sfx(g, 'step_run', { pos: o.toWorld(f.x, f.y) });
       }
       let busy = live.some(f => f.tele > 0);
@@ -321,7 +348,7 @@ export function wallFire(g, o) {
             o.onIncoming?.(f, hit);
           }
         } else {
-          f.x += f.vx * dt; if (Math.abs(f.x) > 0.8) f.vx = -Math.sign(f.x) * Math.abs(f.vx);
+          f.x = clamp(f.x + f.vx * dt, -s.span, s.span); if (Math.abs(f.x) >= s.span) f.vx = -Math.sign(f.x) * Math.abs(f.vx);
           f.next -= dt;
           if (f.next <= 0 && !busy) { busy = true; f.tele = 0.001; g.sfx('cock', { pos: o.toWorld(f.x, f.y) }); }
         }
@@ -359,7 +386,7 @@ export function wallFire(g, o) {
 export function slideDown(g, me, o) {
   const y0 = me.pos[1], len = y0 - o.floor;
   return activity(g, 'slide', {
-    touch: [], hint: 'Steer left and right with {move}',
+    touch: [], quiet: true, hint: 'Steer left and right with {move}',
     state: { hp: 1, left: len, v: 2, warn: 0, hits: 0, mercy: 0, bars: o.bars.map(b => ({ ...b })) },
     update(s, dt, g, i) {
       s.v = approach(s.v, K.slideSpeedMps * (g.quick ? 3 : 1) * (i.my < -0.3 ? 1.25 : i.my > 0.3 ? 0.7 : 1), 8 * dt);
@@ -387,13 +414,13 @@ export function slideDown(g, me, o) {
 export function arcRifle(g, target, o = {}) {
   const aim = () => (typeof target === 'function' ? target() : target.chest);
   return activity(g, 'rifle', {
-    touch: ['attack'], hint: 'Aim with {move}. Hold {attack} to charge, release to fire.',
+    touch: ['attack'], quiet: true, hint: 'Aim with {move}. Hold {attack} to charge, release to fire.',
     state: { x: o.x ?? -0.5, y: o.y ?? -0.3, charge: 0, r: K.rifleRadius, text: o.text || 'Fire the lightning rifle', aim: aim(), misses: 0 },
     init(s) { s.r = K.rifleRadius * s.k; },
     update(s, dt, g, i) {
-      cursor(s, i, dt, K.rifleAimRate);
+      cursor(s, i, dt, K.rifleAimRate, 0.95, g);
       s.aim = aim(); const [tx, ty] = toCur(g, s.aim); s.tx = tx; s.ty = ty;
-      const sw = (o.sway ?? 0) * K.rifleSway; if (sw) { s.x += Math.sin(s.t * 2.1) * sw * dt * 3; s.y += Math.cos(s.t * 1.7) * sw * dt * 2; }
+      const sw = (o.sway ?? 0) * K.rifleSway; if (sw) sway(s, Math.sin(s.t * 2.1) * sw * dt * 3, Math.cos(s.t * 1.7) * sw * dt * 2, -Math.cos(s.t * 2.1) * sw * 1.4, Math.sin(s.t * 1.7) * sw * 1.2);
       s.hot = Math.hypot((s.x - tx) * 1.78, s.y - ty) < s.r * 1.2;
       if (s.hot && (i.assist || g.auto)) { s.x = damp(s.x, tx, 4, dt); s.y = damp(s.y, ty, 4, dt); }
       const h = held(i), tap = tapped(i);
@@ -438,8 +465,8 @@ export function holdGaze(g, target, o = {}) {
     state: { x: 0.4, y: -0.3, v: 0, r: K.gazeRadius, text: o.text || 'Look into his eyes', aim: target.eye, beat: 0 },
     init(s) { s.r *= s.k; },
     update(s, dt, g, i) {
-      cursor(s, i, dt, 1.2); s.aim = target.eye; const [tx, ty] = toCur(g, s.aim); s.tx = tx; s.ty = ty;
-      if (!g.auto) { s.x = clamp(s.x + Math.sin(s.t * 1.1 + 1) * K.gazeDrift * dt, -0.95, 0.95); s.y = clamp(s.y + Math.cos(s.t * 0.8) * K.gazeDrift * 0.7 * dt, -0.95, 0.95); }
+      cursor(s, i, dt, 1.2, 0.95, g); s.aim = target.eye; const [tx, ty] = toCur(g, s.aim); s.tx = tx; s.ty = ty;
+      if (!g.auto) sway(s, Math.sin(s.t * 1.1 + 1) * K.gazeDrift * dt, Math.cos(s.t * 0.8) * K.gazeDrift * 0.7 * dt, -Math.cos(s.t * 1.1 + 1) * K.gazeDrift * 0.6, Math.sin(s.t * 0.8) * K.gazeDrift * 0.6);
       s.hot = Math.hypot((s.x - tx) * 1.78, s.y - ty) < s.r;
       s.v = clamp(s.v + (s.hot ? dt * quick(g) / K.gazeSec : -dt * 0.08), 0, 1);
       if ((s.beat -= dt) <= 0) { s.beat = lerp(1.1, 0.6, s.v); g.sfx('heartbeat', { vol: 0.5 + s.v * 0.5 }); }

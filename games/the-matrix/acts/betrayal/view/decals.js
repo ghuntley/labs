@@ -79,6 +79,10 @@ const DEF = {
   noparking: board('#e8e8e0', '#b01a14', 'NO PARKING', { w: 192, h: 256, sub: 'TOW AWAY' }),
   freight: board('#c8c4b4', '#2a3a4a', 'MIDTOWN FREIGHT CO.', { w: 768, h: 128 }),
   tvrepair: board('#7a1a14', '#f8e0a0', 'TV & RADIO REPAIR', { w: 768, h: 112, glow: 0.8 }),
+  storage: board('#6a2a20', '#e8dcc0', 'COLD STORAGE & ICE', { w: 768, h: 128 }),
+  st_franklin: board('#1e5a3a', '#f0f0e8', 'FRANKLIN AVE', { w: 512, h: 110 }),
+  st_erie: board('#1e5a3a', '#f0f0e8', 'ERIE ST', { w: 512, h: 110 }),
+  tvblade: { glow: 1.2, tex: () => canvasTex(128, 320, (c, w, h) => { c.fillStyle = '#1a0a08'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ff5030'; c.lineWidth = 6; c.strokeRect(8, 8, w - 16, h - 16); c.fillStyle = '#ffb080'; c.shadowColor = '#ff4020'; c.shadowBlur = 14; ['T', 'V'].forEach((t, i) => fit(c, t, w / 2, 95 + i * 130, 100, 120)); }) },
   onsale: board('#a81a14', '#fff0d0', 'SALE', { w: 256, h: 100 }),
   repairs: board('#d8d0b0', '#2a3a30', 'SERVICE DEPT', { w: 384, h: 118 }),
   noodles: board('#f0b020', '#a81a10', 'GOLDEN NOODLE', { w: 640, h: 128, glow: 1.3, sub: 'OPEN LATE' }),
@@ -93,11 +97,28 @@ const DEF = {
   calendar: { tex: r => canvasTex(160, 192, (c, w, h) => { c.fillStyle = '#ece8dc'; c.fillRect(0, 0, w, h); c.fillStyle = '#333'; fit(c, 'APRIL', w / 2, 22, 120, 22, SERIF); c.strokeStyle = '#777'; for (let i = 0; i < 35; i++) { const x = 10 + (i % 7) * 20, y = 44 + (i / 7 | 0) * 26; c.strokeRect(x, y, 20, 26); if (r() < 0.2) { c.fillStyle = '#b22'; c.beginPath(); c.arc(x + 10, y + 13, 6, 0, 7); c.fill(); } } }) },
   notice: { tex: r => canvasTex(192, 256, (c, w, h) => { c.fillStyle = '#8a6a48'; c.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) { c.save(); c.translate(50 + (i % 2) * 90, 50 + (i / 2 | 0) * 78); c.rotate((r() - .5) * .3); c.fillStyle = ['#eee', '#e8e0a0', '#c8d8e8', '#e8c0c0'][i % 4]; c.fillRect(-36, -34, 72, 68); c.fillStyle = '#555'; for (let k = 0; k < 7; k++) c.fillRect(-28, -24 + k * 8, 30 + r() * 26, 3); c.restore(); } }) },
   playbill: { tex: r => canvasTex(192, 280, (c, w, h) => { c.fillStyle = '#c8b890'; c.fillRect(0, 0, w, h); c.fillStyle = '#4a1a14'; fit(c, 'HOTEL', w / 2, 40, 150, 30, SERIF); fit(c, 'LAFAYETTE', w / 2, 80, 170, 34, SERIF); fit(c, 'Grand Ballroom', w / 2, 130, 160, 22, SERIF, 'italic 400'); fit(c, 'DANCING NIGHTLY', w / 2, 180, 160, 18); fit(c, '1971', w / 2, 230, 100, 30, SERIF); grime(c, w, h, r, 900, 0.3); }) },
-  pinup: { tex: r => canvasTex(256, 360, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#e8d8c0'); g.addColorStop(1, '#a89880'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#d8b060'; c.beginPath(); c.ellipse(128, 80, 34, 44, 0, 0, 7); c.fill(); c.fillStyle = '#e0b898'; c.beginPath(); c.ellipse(128, 84, 20, 26, 0, 0, 7); c.fill(); c.fillRect(120, 104, 16, 20);
-    c.fillStyle = '#b8141c'; c.beginPath(); c.moveTo(100, 124); c.lineTo(156, 124); c.lineTo(146, 190); c.lineTo(180, 330); c.lineTo(76, 330); c.lineTo(110, 190); c.fill();
-    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, h); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke(); grime(c, w, h, r, 200);
+  pinup: { tex: r => canvasTex(384, 540, (c, w, h) => {
+    // A glossy centre spread: the woman in the red dress against a blurred street.
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#c8d0c4'); g.addColorStop(0.6, '#8c968a'); g.addColorStop(1, '#4a5048'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.filter = 'blur(7px)';
+    for (let i = 0; i < 16; i++) { const x = r() * w, y = 150 + r() * 120, k = 0.6 + r() * 0.8; c.fillStyle = `rgba(${30 + r() * 60 | 0},${36 + r() * 50 | 0},${34 + r() * 40 | 0},.7)`; c.beginPath(); c.arc(x, y, 16 * k, 0, 7); c.fill(); c.fillRect(x - 26 * k, y + 16 * k, 52 * k, 260); }
+    c.filter = 'none';
+    const cx = w / 2, path = (pts, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(cx + pts[0][0], pts[0][1]); for (let i = 1; i < pts.length - 1; i += 2) c.quadraticCurveTo(cx + pts[i][0], pts[i][1], cx + pts[i + 1][0], pts[i + 1][1]); c.closePath(); c.fill(); };
+    const both = (pts, col) => { path(pts, col); path(pts.map(([x, y]) => [-x, y]), col); };
+    path([[-46, 250], [-70, 110], [0, 92], [70, 110], [46, 250], [0, 262], [-46, 250]], '#c89a48');
+    both([[40, 232], [66, 236], [70, 270], [84, 330], [78, 400], [70, 404], [64, 396], [60, 330], [44, 290], [40, 260], [40, 232]], '#d8a888');
+    path([[-14, 180], [-14, 215], [-50, 228], [-56, 250], [-30, 262], [0, 270], [30, 262], [56, 250], [50, 228], [14, 215], [14, 180], [0, 176], [-14, 180]], '#d8a888');
+    c.fillStyle = '#e2b494'; c.beginPath(); c.ellipse(cx, 158, 30, 40, 0, 0, 7); c.fill();
+    path([[-40, 170], [-44, 100], [4, 104], [46, 104], [40, 176], [30, 140], [8, 128], [-20, 130], [-40, 170]], '#d8aa58');
+    c.fillStyle = '#3a2a20'; c.fillRect(cx - 18, 156, 10, 3); c.fillRect(cx + 8, 156, 10, 3);
+    c.fillStyle = '#a01018'; c.beginPath(); c.ellipse(cx, 180, 9, 4, 0, 0, 7); c.fill();
+    const red = c.createLinearGradient(cx - 60, 0, cx + 60, 0); red.addColorStop(0, '#6a080e'); red.addColorStop(0.45, '#d01c24'); red.addColorStop(1, '#5a060c');
+    path([[-44, 250], [-20, 262], [0, 290], [20, 262], [44, 250], [50, 290], [32, 350], [70, 420], [84, 540], [0, 540], [-84, 540], [-70, 420], [-32, 350], [-50, 290], [-44, 250]], red);
+    both([[30, 256], [34, 236], [36, 224], [40, 224], [42, 226], [40, 240], [40, 254], [35, 256], [30, 256]], '#b0141c');
+    c.fillStyle = '#fff4e0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'italic 700 64px Georgia, serif'; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 8; c.fillText('Siren', cx, 50); c.shadowBlur = 0;
+    c.font = '700 18px Arial, sans-serif'; c.textAlign = 'left'; c.fillText('THE ONE', 18, 440); c.fillText('IN RED', 18, 462);
+    c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 2; c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, h); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke();
+    c.strokeStyle = '#e8e0d0'; c.lineWidth = 14; c.strokeRect(0, 0, w, h); grime(c, w, h, r, 120, 0.06);
   }) },
 };
 function def(name) {

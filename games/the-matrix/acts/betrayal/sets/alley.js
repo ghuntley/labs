@@ -22,9 +22,9 @@ P.clip(0.45, 1.1, -4.5, 0.55, 2.2, -4.05); P.clip(0.45, 1.1, -2.75, 0.55, 2.2, -
 P.slab('recess', -1.6, 1.1, -5.6, -0.4, 3.4, -4.5, { solid: false });
 
 // Dressing.
-P.item('bin', 9.2, -3.6, [0.62, 0.85, 0.62], 0, { mat: 'metal', lid: 1 });
-P.item('bin', 10.7, -3.7, [0.62, 0.85, 0.62], 0.7, { mat: 'metal', lid: 1 });
-P.item('bin', 11.4, -3.3, [0.62, 0.85, 0.62], 1.9, { mat: 'metal', lid: 1 });
+P.item('bin', 9.1, -3.6, [0.62, 0.85, 0.62], 0, { mat: 'metal', lid: 1 });
+P.item('bin', 10.8, -3.7, [0.62, 0.85, 0.62], 0.7, { mat: 'metal', lid: 1 });
+P.item('bin', 11.5, -3.3, [0.62, 0.85, 0.62], 1.9, { mat: 'metal', lid: 1 });
 P.item('bin', -8.0, -3.8, [0.62, 0.85, 0.62], 0.3, { mat: 'metal', lid: 1 });
 P.item('drum', -8.8, -3.9, [0.6, 0.9, 0.6], 0, { mat: 'metal' });
 P.item('drum', -9.5, -3.7, [0.6, 0.9, 0.6], 1, { mat: 'metal' });
@@ -44,21 +44,21 @@ P.light([-1, 3.8, -3.8], '#ffd9a0', 4, 6);
 export default P.done({
   id: 'btr-alley', look: 'matrix-day', ambience: 'city_day', floorMat: 'concrete',
   bounds: [-24, -2, -8, 24, 30, 8],
-  env: { sky: 'overcast', sun: { dir: [-0.4, -1, 0.5], color: '#f2f4e6', intensity: 2.2 }, fog: { color: '#a9b5aa', density: 0.012 }, wet: 0.25, reverb: 'alley' },
+  env: { sky: 'overcast', sun: { dir: [0.35, 1, 0.6], color: '#fff4e4', intensity: 3.4, soft: 2.5 }, ambient: { sky: '#d0d4c8', ground: '#6a5c50', intensity: 1.3, fill: 0.3 }, fog: { density: 0.0012 }, key: 0.2, ev: [-1, 2], wet: 0.15, reflectors: [{ y: 0, strength: 0.5 }], reverb: 'outdoor', grade: { sat: 1.05, strength: 0.35, teal: 0.25, warm: 0.1, contrast: 1.08 }, giBox: [-20, -0.5, -6, 20, 12, 6] },
   anchors: {
     start: [-1, 1.1, -4.0, S],
     door: [-1, 1.1, -4.1, S], dock: [-0.4, 1.1, -3.3, E], dock2: [-2.2, 1.1, -3.4, E], dock3: [-3.4, 1.1, -3.6, E], dock4: [-4.6, 1.1, -3.3, E],
     stair_top: [0.2, 1.1, -3.4, E], stair_foot: [3.4, 0, -3.4, E],
     guard1: [-2.0, 1.1, -3.9, S], guard2: [0.0, 1.1, -4.1, S],
     meet: [4.2, 0, -1.6, N], meet2: [3.0, 0, -1.2, 2.2], meet3: [5.4, 0, -2.2, -1.2],
-    car_rear: [5.5, 0, -0.3, S], car_driver: [6.7, 0, -0.3, S], car_front: [6.7, 0, 2.9, N], car_rear2: [5.5, 0, 2.9, N],
-    bin_at: [9.95, 0, -2.75, N], cypher_start: [8.6, 0, -1.2, 2.4],
+    car_rear: [5.5, 0, -0.3, S], car_driver: [6.7, 0, -0.3, S], car_front: [6.7, 0, 2.9, N], car_rear2: [5.5, 0, 2.9, N], car_nose: [9.6, 0, 2.2, -2.2],
+    bin_at: [9.95, 0, -2.85, N], cypher_start: [8.6, 0, -1.2, 2.4],
     poster: [-13.6, 0, -3.8, N], far: [14, 0, 0.5, W],
   },
   props: {
     car: { kind: 'car', pos: [6.2, 0, 1.3], yaw: E, size: [2.0, 1.45, 5.4], solid: true, mat: 'metal' },
-    dropbin: { kind: 'openbin', pos: [9.95, 0, -3.6], size: [0.62, 0.85, 0.62], solid: true, mat: 'metal' },
-    phone: { kind: 'cellphone', pos: [9.95, 0.62, -3.6], yaw: 0.6, size: [0.05, 0.03, 0.14], visible: false },
+    dropbin: { kind: 'openbin', pos: [9.95, 0, -3.6], size: [0.72, 0.9, 0.72], solid: true, mat: 'metal' },
+    phone: { kind: 'cellphone', pos: [9.95, 0.36, -3.6], yaw: 0.6, size: [0.05, 0.03, 0.14], visible: false },
     servicedoor: { kind: 'door', pos: [-1.55, 1.1, -4.52], yaw: 0, size: [1.1, 2.25, 0.06], state: 1, swing: 1.6 },
   },
   emitters: [{ fx: 'steam', pos: [-10, 0.2, 3.5], scale: 0.8 }],

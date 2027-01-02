@@ -10,7 +10,7 @@ P.room('entry', -8.5, -5.6, -1.9, -3.2, 2.8, { wall: 'cream', floor: 'wood_floor
 P.room('waiting', -4, -3, 4, 3, 2.9, { wall: 'cream_old', floor: 'parquet', ceil: 'coffer', style: 'waiting', trim: 'wood_dark',
   gaps: [{ side: 'n', at: -2.8, w: 1.2, h: 2.2, kind: 'door' }, { side: 'n', at: 2.8, w: 1.2, h: 2.2, kind: 'door' },
     { side: 'e', at: -1.3, w: 1.5, h: 2.5, sill: 0.8, kind: 'window', curtain: 'olive' }, { side: 'e', at: 1.3, w: 1.5, h: 2.5, sill: 0.8, kind: 'window', curtain: 'olive' }] });
-P.slab('cream', -8.7, 0, -3.2, -4.2, 2.8, -3.0);
+P.slab('cream', -8.7, 0, -3.2, -4.2, 2.8, -3.0, { solid: false });
 // Short passage to the kitchen.
 P.room('passage', 2.1, -4.6, 3.5, -3.2, 2.6, { wall: 'cream_old', floor: 'parquet', ceil: 'cream', skip: 'ns' });
 // Kitchen. Stove wall north, sink east, bead doorway south.
@@ -76,19 +76,20 @@ P.item('dinette', 5.55, -5.35, [0.45, 0.9, 0.45], face(5.55, -5.35, 5.0, -6.0), 
 P.item('dinette', 5.75, -6.0, [0.45, 0.9, 0.45], W, { solid: false });
 P.item('stool', 2.55, -8.55, [0.38, 0.5, 0.38], N, { solid: false });
 
-P.light([-5, 2.5, -4.4], '#ffdcb0', 6, 7);
+P.light([-5, 2.5, -4.4], '#ffe8cc', 6, 7);
 P.light([3.2, 2.0, 0], '#fff0d8', 16, 10, { target: [-1, 0.5, 0], angle: 1.1, shadow: true });
-P.light([-1.5, 2.4, 0.5], '#ffe0b8', 5, 8);
-P.light([1.4, 0.8, 2.0], '#5aa8ff', 2.5, 3.5);
+P.light([-1.5, 2.4, 0.5], '#fff0dc', 3, 8);
+P.light([-1.6, 2.0, 0.6], '#fff0dc', 3, 5);
+P.light([1.4, 0.8, 2.0], '#5aa8ff', 2.5, 3.5, { flicker: 'tv' });
 P.light([3.4, 1.2, 2.3], '#ffc890', 3, 4);
-P.light([5.6, 2.0, -7.6], '#ffe6c0', 14, 9, { target: [2.5, 0.6, -7.0], angle: 1.1, shadow: true });
-P.light([3.0, 2.5, -6.8], '#ffdcb0', 5, 7);
+P.light([5.6, 2.0, -7.6], '#fff0dc', 16, 9, { target: [2.5, 0.6, -7.0], angle: 1.1, shadow: true });
+P.light([3.0, 2.5, -6.8], '#ffe8cc', 4, 7);
 P.light([2.55, 1.2, -8.8], '#ff9a40', 1.5, 2);
 
 export default P.done({
   id: 'btr-oracle', look: 'oracle', ambience: 'apartment', floorMat: 'wood',
   bounds: [-10, -2, -11, 10, 6, 5],
-  env: { interior: true, sun: { dir: [-1, -0.45, 0.2], color: '#ffe8c8', intensity: 2.5 }, reverb: 'room' },
+  env: { interior: true, sun: { dir: [1, 0.5, -0.25], color: '#fff4e4', intensity: 3.2 }, ambient: { sky: '#d8d8c4', ground: '#5a4c3c', intensity: 0.45, fill: 0.3 }, fog: { density: 0.003 }, vol: { density: 0.006, lights: 0.6 }, key: 0.13, bounce: 0.8, bloom: 0.06, reverb: 'room', grade: { sat: 0.95, contrast: 1.12, strength: 0.45, balance: [0.98, 1.02, 0.95] }, probes: [{ pos: [0, 1.5, 0], box: [-4, 0, -3, 4, 2.9, 3] }, { pos: [3.5, 1.5, -7], box: [1, 0, -9.6, 6.2, 2.75, -4.8] }, { pos: [-5, 1.5, -4.4], box: [-8.5, 0, -5.6, -1.9, 2.8, -3.2] }] },
   anchors: {
     start: [-7.7, 0, -4.3, E], start2: [-8.0, 0, -3.9, E],
     greet: [-6.3, 0, -4.4, W], bench: [-5.6, 0, -5.25, S], bench_at: [-5.3, 0, -4.1, N],
@@ -102,9 +103,9 @@ export default P.done({
     chess_at: [-2.6, 0, -1.2, W],
     boy: [-2.75, 0, 1.75, face(-2.75, 1.75, -1.9, 1.0)], boy_at: [-1.9, 0, 1.0, face(-1.9, 1.0, -2.75, 1.75)],
     k_door: [2.8, 0, -2.3, N], passage: [2.8, 0, -3.9, N],
-    k_in: [2.75, 0, -5.9, N], k_mid: [3.0, 0, -6.9, N],
+    k_in: [2.75, 0, -5.9, N], k_mid: [3.0, 0, -6.8, N],
     stool: [2.55, 0, -8.55, N], o_range: [3.3, 0, -8.45, S], o_sink: [5.15, 0, -7.7, E], o_sink2: [5.0, 0, -7.6, -1.9],
-    o_near: [3.05, 0, -7.75, S], o_seat: [5.55, 0, -5.35, face(5.55, -5.35, 5.0, -6.0)], k_seat_at: [4.0, 0, -7.1, face(4.0, -7.1, 5.55, -5.35)],
+    o_near: [3.1, 0, -7.9, S], o_seat: [5.55, 0, -5.35, face(5.55, -5.35, 5.0, -6.0)], k_seat_at: [4.0, 0, -7.1, face(4.0, -7.1, 5.55, -5.35)],
     vase_at: [2.3, 0, -5.6, face(2.3, -5.6, 1.75, -5.15)],
   },
   props: {
@@ -116,6 +117,6 @@ export default P.done({
     cookies: { kind: 'cookies', pos: [4.9, 0.75, -6.05], size: [0.3, 0.06, 0.3] },
     tvscreen: { kind: 'tvscreen', pos: [1.4, 0.42, 2.33], yaw: N, size: [0.72, 0.54, 0.01], state: 1 },
   },
-  emitters: [{ fx: 'dust_motes', pos: [1.5, 1.5, 0], size: [4, 2.5, 5] }, { fx: 'steam', pos: [3.3, 1.15, -9.3], scale: 0.3 }],
-  variants: { dim: { look: 'matrix-interior', env: { dim: 0.5 } } },
+  emitters: [{ fx: 'dust_motes', pos: [1.5, 1.5, 0], size: [4, 2.5, 5] }, { fx: 'steam', pos: [3.49, 1.08, -9.4], scale: 0.2, opacity: 0.18, speed: 1.2, life: 1.6, perSec: 8 }],
+  variants: { dim: { look: 'matrix-interior', env: { dim: 0.6, grade: { sat: 0.85, strength: 0.5, balance: [0.95, 1.02, 0.97] } } } },
 });

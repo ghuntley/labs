@@ -69,11 +69,28 @@ export function plan() {
       L.stairs.push({ k, p: [x, y, z], s: [w, rise, len], r: r3(yaw), ...o });
       colliders.push({ ramp: [x, y, z, w, rise, len], yaw, mat: surf(k) });
     },
+    // Skipped walls are drawn by the builder but have no collider. Give the camera one, leaving the neighbours' openings.
+    seal(id, s) {
+      const R = L.rooms.find(r => r.id === id), [x0, z0, x1, z1] = R.b, t = R.t, alongX = s === 'n' || s === 's';
+      const fixed = { n: z0 - t / 2, s: z1 + t / 2, w: x0 - t / 2, e: x1 + t / 2 }[s], opp = { n: 's', s: 'n', w: 'e', e: 'w' }[s];
+      const gaps = [];
+      for (const O of L.rooms) {
+        if (O === R) continue;
+        const f = { n: O.b[1] - O.t / 2, s: O.b[3] + O.t / 2, w: O.b[0] - O.t / 2, e: O.b[2] + O.t / 2 }[opp];
+        if (Math.abs(f - fixed) < 0.1) for (const g of O.gaps) if (g.side === opp && Math.abs(O.y + g.sill - R.y) < 0.5) gaps.push([g.at - g.w / 2, g.at + g.w / 2]);
+      }
+      const [a0, a1] = alongX ? [x0, x1] : [z0, z1];
+      let a = a0;
+      for (const [g0, g1] of [...gaps.sort((p, q) => p[0] - q[0]), [a1, a1]]) {
+        if (Math.min(g0, a1) - a > 0.05) { const b = Math.min(g0, a1); colliders.push(alongX ? { min: [a, R.y, z0 + (s === 'n' ? -t : z1 - z0)], max: [b, R.y + R.h, (s === 'n' ? z0 : z1 + t)], mat: 'plaster' } : { min: [s === 'w' ? x0 - t : x1, R.y, a], max: [s === 'w' ? x0 : x1 + t, R.y + R.h, b], mat: 'plaster' }); }
+        a = Math.max(a, g1);
+      }
+    },
     // Invisible barrier.
     clip(x0, y0, z0, x1, y1, z1, o = {}) { colliders.push({ min: [x0, y0, z0], max: [x1, y1, z1], clip: true, ...o }); },
     col(c) { colliders.push(c); },
     light(pos, color = '#ffe2b8', intensity = 8, range = 8, o = {}) { L.lights.push({ type: o.target ? 'spot' : 'point', pos, color, intensity, range, ...o }); },
-    done(def) { return { floor: 0, ...def, colliders: [...colliders, ...(def.colliders || [])], layout: L, assets: [`assets/betrayal/${def.id.replace('btr-', '')}.glb`], view: () => import('../view/set.js') }; },
+    done(def) { for (const R of L.rooms) if (!R.nocol && !R.open) for (const s of R.skip) P.seal(R.id, s); return { floor: 0, ...def, colliders: [...colliders, ...(def.colliders || [])], layout: L, assets: [`assets/betrayal/${def.id.replace('btr-', '')}.glb`, 'assets/betrayal/kit.glb'], view: () => import('../view/set.js') }; },
   };
   return P;
 }

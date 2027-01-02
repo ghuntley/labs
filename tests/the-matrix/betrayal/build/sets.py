@@ -148,12 +148,12 @@ def drive(G, L, D):
     G.ext('carpet', -hw, -0.05, -1.7, hw, 0.05, 1.3, '#2a2a2a')
     for s in (-1, 1):
         G.ext('hide', s * hw, 0, -1.7, s * (hw + .08), 0.92, 1.3, W); G.ext('wood_dark', s * (hw - .01), 0.7, -1.6, s * (hw + .01), 0.82, 1.1)
-        G.ext('chrome', s * (hw - .02), 0.91, -1.7, s * (hw + .06), 0.94, 1.3)
+        G.ext('rubber', s * (hw - .03), 0.9, -1.7, s * (hw + .1), 0.95, 1.3)
         G.box('hide', s * (hw - .05), 0.6, -0.7, 0.1, 0.06, 0.5, '#2a2626', bev=0.02); G.box('hide', s * (hw - .05), 0.6, 0.3, 0.1, 0.06, 0.5, '#2a2626', bev=0.02)
-        for z0, z1 in ((-1.75, -1.25), (1.3, 0.75)): G.tube('hide', [(s * hw, 0.9, z0), (s * (hw - .12), 1.42, z1)], 0.05, '#3a3836')
-        G.tube('chrome', [(s * hw, 0.92, -0.2), (s * (hw - .12), 1.42, -0.2)], 0.03, n=6)
-        G.tube('chrome', [(s * (hw - .12), 1.41, -1.25), (s * (hw - .12), 1.41, 0.75)], 0.02, n=6)
-    G.ext('cloth', -hw + .1, 1.42, -1.3, hw - .1, 1.47, 0.8, '#6a6862', sub=0.5)
+        for z0, z1 in ((-1.75, -1.25), (1.3, 0.75)): G.tube('rubber', [(s * hw, 0.9, z0), (s * (hw - .12), 1.42, z1)], 0.05)
+        G.tube('rubber', [(s * hw, 0.92, -0.2), (s * (hw - .12), 1.42, -0.2)], 0.035, n=6)
+        G.tube('rubber', [(s * (hw - .12), 1.41, -1.25), (s * (hw - .12), 1.41, 0.75)], 0.035, n=6)
+    G.ext('cloth', -hw + .1, 1.42, -1.3, hw - .1, 1.47, 0.8, '#4a4844', sub=0.5)
     G.ext('hide', -hw, 0, -1.8, hw, 0.95, -1.6, W); G.ext('hide', -hw, 0.9, -1.75, hw, 0.95, -1.2, W)
     # seats
     for z in (-0.75, 0.25):
@@ -162,9 +162,8 @@ def drive(G, L, D):
         with G.at(0, 0.4, z - 0.3, rx=-0.18):
             G.soft('hide', 0, 0, 0, 1.8, 0.68, 0.16, '#2c2424', 0.07)
             for i in range(8): G.soft('hide', -0.77 + i * 0.22, 0.04, 0.08, 0.21, 0.6, 0.05, '#332a2a', 0.025, n=1)
-            if z > 0:
-                for s in (-1, 1): G.soft('hide', s * 0.42, 0.72, 0, 0.28, 0.16, 0.1, '#2c2424', 0.04)
-    G.soft('hide', 0, 0.6, 1.15, 1.96, 0.38, 0.45, '#1e1c1c', 0.08); G.box('chrome', 0, 0.78, 0.92, 1.8, 0.03, 0.02)
+            G.box('chrome', 0, 0.66, -0.07, 1.7, 0.02, 0.02)   # a sixties bench seat, no headrests
+    G.soft('hide', 0, 0.6, 1.15, 1.96, 0.38, 0.45, '#1e1c1c', 0.08); G.box('steel', 0, 0.78, 0.92, 1.8, 0.03, 0.02, '#505050')
     for i in range(3):
         with G.at(0.28 + i * 0.14, 0.86, 0.925, rx=-pi / 2): G.cyl('chrome', 0, 0, 0, 0.055, 0.01); G.cyl('lcd' if i == 1 else 'blackp', 0, 0.01, 0, 0.045, 0.003)
     with G.at(0.42, 0.9, 0.72, rx=-1.15): G.torus('blackp', 0, 0, 0, 0.19, 0.016, n=24); G.rod('chrome', (-.19, 0, 0), (.19, 0, 0), 0.012); G.rod('blackp', (0, 0, 0), (0, -0.35, 0), 0.03)
@@ -192,7 +191,7 @@ def drive(G, L, D):
                 with G.at(s * 7.6, 0.15, 22): P['hydrant'](G, .4, .8, .4, {})
                 with G.at(s * 7.8, 0.15, 50): G.cyl('dull', 0, 0, 0, 0.3, 0.9, '#2e4a3a', n=10)
                 for z in (15, 27, 45):
-                    if G.r() < 0.6 and not (special and s < 0):
+                    if G.r() < 0.35 and not (special and s < 0):
                         with G.at(s * 5.9, 0, z, ry=0 if s < 0 else pi): car(G, 1.85, 1.45, 4.5, G.pick(['#5a1e1a', '#2a3a4a', '#8a8474', '#c8a020', '#303030']), 'car', simple=True)
     for i in range(3): chunk(f'chunk{i}', i + 1)
     for i, sp in enumerate(('noodles', 'club', 'office')): chunk('chunk_' + sp, 10 + i, sp)
@@ -247,14 +246,14 @@ def tenement(G, L, D):
                         if S.side != 's':
                             G.rod('wood_mid', (a + .15, 0.92, 0.09), (c - .15, 0.92, 0.09), 0.025)
                             for t in (.3, c - .3): G.rod('brass', (t, 0.92, 0.03), (t, 0.92, 0.09), 0.012)
-            G.box('steel', 0, y - 0.04, 0, 1.3, 0.04, 1.3); G.box('tube', 0, y - 0.05, 0, 1.1, 0.02, 1.1)
-            with G.at(0.78, b, 0.97, ry=pi):
+            G.box('steel', 0, y - 0.04, -0.3, 1.3, 0.04, 1.5); G.box('tube', 0, y - 0.05, -0.3, 1.1, 0.02, 1.3)
+            with G.at(0.86, b, 0.97, ry=pi):
                 G.box('steel', 0, 0.8, 0, 0.26, 1.1, 0.03, bev=0.005)
                 for i in range(2):
                     for j in range(12):
                         with G.at((i - .5) * 0.1, 0.95 + j * 0.07, 0.015, rx=pi / 2): G.cyl('amber' if (i, j) == (1, 5) else 'porcelain', 0, 0, 0, 0.018, 0.012, n=8)
             G.box('frost', 0, b + 2.3, 0.99, 1.0, 0.14, 0.02)
-            tag(G, 'tag3', 0.1, b + 1.6, 0.7, 0.5, -0.965)
+            tag(G, 'tag3', 0.1, b + 1.6, 0.7, 0.5, z0 + 0.035)
     lob = R_(L, 'lobby')
     fluoro(G, 0, 3.0, 3.4, 1.4); fluoro(G, -7, 2.8, 3.4, 1.4); fluoro(G, -1.8, 3.0, 3.4); fluoro(G, 1.8, 3.0, 3.4)
     with onwall(G, lob, 's', 0.3):
@@ -414,7 +413,7 @@ def eighth(G, L, D):
     for (x, z, r) in ((8.6, -3, -1.57), (-9.3, -5.2, 1.57), (4, 0.3, 0)):
         with G.at(x, 0, z, ry=r): P['radiator'](G, 1.2, 0.8, 0.22, {})
     for (x, z) in ((-5.6, 8), (-5.6, -1.5), (-5.6, -11.5), (5.3, 4.5), (5.3, -6)):
-        with G.at(x, 0.004, z, ry=G.r(-.1, .1), sc=(1.1, 1, 1.1)): P['rug'](G, 4, 0, 3.2, {})
+        with G.at(x, 0.004, z, ry=G.r(-.1, .1), sc=(1.1, 1, 1.1)): P['rug'](G, 4, 0, 3.2, {'old': 1})
     for i in range(26):  # fallen planks and plaster
         x, z = G.r(-9.3, 8.7), G.r(-15.5, 11.5)
         if abs(x) < 1.8 or (x > 0 and (z > 8.8 or z < -11.8)): continue
@@ -428,33 +427,97 @@ def P_mirror(G): G.box('chrome', 0, 0, 0.02, 0.6, 0.8, 0.03); G.panel('mirror', 
 
 
 # ================================================================ walls
-def lath(G, x, y0, y1, z0, z1, face=-1):
-    """Back of a lath-and-plaster wall in the plane x, studs toward `face`."""
-    q = [(x, y0, z0), (x, y0, z1), (x, y1, z1), (x, y1, z0)]
-    G.quad('lathback', *(q if face < 0 else q[::-1]), sub=1.0)
-    for z in np.arange(z0 + 0.2, z1, 0.45): G.ext('timber', x, y0, z - 0.025, x + face * 0.09, y1, z + 0.025, skip='tb')
-    for y in np.arange(y0, y1, 2.4): G.ext('timber', x, y, z0, x + face * 0.09, y + 0.05, z1)
+def crust(G, x, y, z, rz, ry, depth=0.03, col=0.5):
+    """Cluster of plaster keys squeezed between laths, bulging toward -X."""
+    for i in range(int(ry / 0.05) + 1):
+        yy = y + (i * 0.05) - ry / 2; k = 1 - abs((yy - y) / (ry / 2 + 0.05))
+        L = rz * (0.4 + 0.8 * k) * G.r(.6, 1.2); zz = z + G.r(-.3, .3) * rz; d = depth * G.r(.5, 1.2) * (0.5 + k)
+        n = 5; ph = G.r(0, 6)
+        f = lambda u, v: (x + 0.004 - d * math.sin(pi * u) ** 0.7 * math.sin(pi * v) * (0.75 + 0.25 * math.sin(u * 11 + ph)), yy + (v - 0.5) * 0.055 * (0.5 + math.sin(pi * u) * 0.6), zz + (u - 0.5) * 2 * L)
+        G.sheet('rubble', f, n, 2, col * G.r(.85, 1.1), uv=(L * 2, 0.06))
+
+
+def lath(G, x, y0, y1, z0, z1, back=True, keep=None, pitch=0.45):
+    """Back of a lath-and-plaster wall in the plane x, studs toward -X. `keep(y, z)` limits clutter."""
+    if back: G.quad('lath', (x, y0, z0), (x, y0, z1), (x, y1, z1), (x, y1, z0), sub=1.0)
+    ok = keep or (lambda y, z: True)
+    zs = np.arange(z0 + 0.2, z1, pitch) if not keep else [z for z in (-1.75, -1.2, -0.62, 0.62, 1.2, 1.75)]
+    for z in zs: G.ext('timber', x, y0, z - 0.025, x - 0.09, y1, z + 0.025, G.pick([0.6, 0.75, 0.9]), skip='tbe')
+    for y in np.arange(y0 + 0.7, y1 - 0.2, 1.3):
+        for z, z2 in zip(zs, zs[1:]):
+            if G.r() < 0.6 and ok(y, (z + z2) / 2): yy = y + G.r(-.2, .2); G.ext('timber', x, yy, z, x - 0.08, yy + 0.05, z2, 0.7, skip='nse')
+    cavity(G, x, y0, y1, z0, z1, ok)
+
+
+def cavity(G, x, y0, y1, z0, z1, ok):
+    """Encrusted plaster, loose laths, conduit and wiring on the shaft side of a wall."""
+    H = y1 - y0; Wd = z1 - z0
+    for i in range(int(H * Wd * 0.9)):
+        y, z = G.r(y0 + .2, y1 - .2), G.r(z0 + .2, z1 - .2)
+        if ok(y, z): crust(G, x, y, z, G.r(.1, .22), G.r(.1, .3), G.r(.02, .04), G.pick([0.35, 0.45, 0.55]))
+    for i in range(int(H * Wd * 0.6)):
+        y, z = G.r(y0, y1), G.r(z0 + .3, z1 - .3)
+        if ok(y, z):
+            with G.at(x - 0.1, y, z, rx=G.r(-.5, .5), ry=G.r(-.15, .15)): G.cbox('timber', 0, 0, 0, 0.012, 0.035, G.r(.4, 1.0), 0.7)
+    for z in np.arange(z0 + 0.45, z1 - 0.2, 1.05):
+        if not ok((y0 + y1) / 2, z): continue
+        G.cyl(G.pick(['iron', 'rust', 'rust', 'galv']), x - 0.13, y0, z + G.r(-.05, .05), G.r(.015, .03), H, n=6, cap=False)
+    for k in range(int(Wd)):
+        z = G.r(z0 + .2, z1 - .2)
+        if not ok((y0 + y1) / 2, z): continue
+        pts = [(x - 0.12 - 0.03 * math.sin(t * 3 + k), t, z + 0.12 * math.sin(t * 1.3 + k * 2)) for t in np.arange(y0, y1 + 0.01, 0.4)]
+        G.tube('rubber', pts, 0.008, n=3, cap=False)
+    for y in np.arange(y0 + 1, y1, 2.7):
+        z = G.r(z0 + .4, z1 - .4)
+        if ok(y, z): G.box('iron', x - 0.12, y, z, 0.08, 0.14, 0.14)
+
+
+def shaft_end(G, z, s):
+    """Framing, lath and pipework closing one end of the shaft; s points into the shaft."""
+    with G.at(0, 0, z, ry=s * pi / 2):   # local -X now points into the shaft
+        lath(G, 0, 4.5, 27, -1.0, 1.0)
+        for zz, r, m in ((0.1, 0.055, 'rust'), (0.5, 0.035, 'iron'), (-0.45, 0.045, 'rust')):
+            G.cyl(m, -0.12, 4.5, zz, r, 22.5, n=10, cap=False)
+            for y in np.arange(6 + zz, 27, 2.5): G.cyl('iron', -0.12, y, zz, r * 1.3, 0.08, n=10)
+        for y in np.arange(5 + (0.5 if s > 0 else 0), 27, 1.8):
+            G.ext('timber', -0.14, y, -0.8, -0.06, y + 0.1, 0.8, 0.6)
 
 
 @setdef('walls', dist=1.6, gain=0.08, amb=(0.45, 0.46, 0.42), grime=0.18, rays=10)
 def walls(G, L, D):
     common(G, L)
     B = 14
-    G.quad('brick_dark', (-0.7, 4.5, 2.3), (-0.7, 4.5, -2.3), (-0.7, 27, -2.3), (-0.7, 27, 2.3), sub=1.0)
-    G.quad('timber', (1, 4.5, 2), (-1, 4.5, 2), (-1, 27, 2), (1, 27, 2), sub=1.5)
-    for y in np.arange(5, 27, 1.2): G.ext('timber', -0.7, y, 1.9, 0.7, y + 0.1, 2.0)
+    G.quad('brickold', (-0.7, 4.5, 2.3), (-0.7, 4.5, -2.3), (-0.7, 27, -2.3), (-0.7, 27, 2.3), 0.7, sub=1.0)
+    shaft_end(G, 2.0, -1)
+    for y in np.arange(5.5, 27, 2.2):  # brackets and branch pipes on the service wall
+        G.ext('iron', -0.7, y, -2, -0.42, y + 0.05, 2)
+        z = G.r(-1.6, 1.0); G.tube('rust', [(-0.5, y + 0.6, z), (-0.42, y + 0.6, z + 0.1), (-0.42, y + 0.6, z + 0.7), (-0.5, y + 0.6, z + 0.8)], 0.035, n=6)
     G.flat('concrete_d', -1, -2.3, 1, 2.3, 27, down=True); G.box('frost', 0, 26.9, 0, 0.5, 0.1, 1.0)
     lath(G, 0.78, 4.5, B, -2, 2); lath(G, 0.78, B + 3.6, 27, -2, 2)
+    # Framing over the breakable stretch; the lath itself is drawn by the plaster prop.
+    with G.node('lathmid', noshadow=1):
+        lath(G, 0.78, B, B + 3.6, -2, 2, back=False, keep=lambda y, z: abs(z) > 1.0 or y < B + 0.7 or y > B + 2.5)
     for y in np.arange(6, 27, 3.6):
         if abs(y - B) > 1 and not (B < y < B + 3.6): G.ext('timber', 0.55, y, -2, 0.78, y + 0.25, 2)
     with G.node('cutaway'):
-        G.quad('timber', (-1, 4.5, -2), (1, 4.5, -2), (1, 27, -2), (-1, 27, -2), sub=1.5)
-        for y in np.arange(5.5, 27, 1.2): G.ext('timber', -0.7, y, -2.0, 0.7, y + 0.1, -1.9)
+        shaft_end(G, -2.0, 1)
     with G.node('section', noshadow=1):
-        G.quad('void', (30, -10, -2.4), (-30, -10, -2.4), (-30, 40, -2.4), (30, 40, -2.4))
-        G.ext('brick', -1.3, 4.5, -2.45, -0.7, 27, -2.4, '#6a5a50'); G.ext('plaster_dirty', 0.7, 4.5, -2.45, 0.9, 27, -2.4, '#807868')
+        # The building in cross-section around an open slot into the shaft. It sits in front of the bathroom.
+        Z = -4.3
+        back = lambda x0, y0, x1, y1: G.quad('void', (x1, y0, Z), (x0, y0, Z), (x0, y1, Z), (x1, y1, Z))
+        back(-30, -10, -0.7, 40); back(0.7, -10, 30, 40); back(-0.7, -10, 0.7, 4.5); back(-0.7, 27, 0.7, 40)
+        G.ext('brick', -1.1, 4.5, Z - 0.06, -0.7, 27, -2.0, '#b09a90'); G.ext('plaster_dirty', 0.7, 4.5, Z - 0.06, 0.9, 27, -2.0, '#8a8478')
+        G.quad('brickold', (-0.69, 4.5, -2.0), (-0.69, 4.5, Z), (-0.69, 27, Z), (-0.69, 27, -2.0), 0.5)
+        lath(G, 0.69, 4.5, 27, Z, -2.0)
+        for zz, r, m in ((-2.3, 0.07, 'rust'), (-2.7, 0.04, 'iron'), (-3.1, 0.09, 'rust'), (-3.5, 0.05, 'iron'), (-3.9, 0.06, 'rust')):
+            G.cyl(m, -0.5, 4.5, zz, r, 22.5, n=8, cap=False)
+            for y in np.arange(6 + zz % 1, 27, 2.4): G.cyl('iron', -0.5, y, zz, r * 1.3, 0.07, n=8)
+        G.ext('concrete_d', -1.1, 27, Z - 0.06, 0.9, 27.3, -2.0); G.ext('concrete_d', -1.1, 4.2, Z - 0.06, 0.9, 4.5, -2.0)
         for y in np.arange(6.8, 27, 3.6):
-            G.ext('timber', -6, y, -2.45, -1.3, y + 0.3, -2.4, '#504840'); G.ext('timber', 0.9, y, -2.45, 6, y + 0.3, -2.4, '#504840')
+            G.ext('timber', -9, y, Z - 0.06, -1.1, y + 0.28, Z, '#8a7c6c'); G.ext('timber', 0.9, y, Z - 0.06, 9, y + 0.28, Z, '#8a7c6c')
+            for x0, x1 in ((-9, -1.1), (0.9, 9)):
+                G.quad('plaster_dirty', (x1, y + 0.28, Z - 0.01), (x0, y + 0.28, Z - 0.01), (x0, y + 3.6, Z - 0.01), (x1, y + 3.6, Z - 0.01), '#3a3630')
+                for x in np.arange(x0 + 0.3, x1 - 0.1, 0.6): G.ext('timber', x, y + 0.28, Z - 0.04, x + 0.05, y + 3.6, Z - 0.01, '#4a4038')
     for s in L['slabs']:
         if s['k'] == 'brickpier':
             x0, y0, z0, x1, y1, z1 = s['b']; G.ext('brick' if y0 > 1 else 'brick_dark', x0, y0, z0, x1, y1, z1, sub=0.8, skip='tb')
@@ -466,13 +529,56 @@ def walls(G, L, D):
     with onwall(G, Bt, 'e', 1.3, 1.2): G.box('porcelain', 0, 0, 0.01, 0.08, 0.12, 0.02)
     with onwall(G, Bt, 'e', 2.4, 0): G.tube('rust', [(0, 0, .08), (0, 3.6, .08)], 0.04)
     G.tube('rust', [(1, B + 3.4, 3.6), (8.3, B + 3.4, 3.6)], 0.05); fluoro(G, 5, B + 3.6, 1.0)
-    # ragged edge of the breach
-    for i in range(40):
-        t = i / 40; z = -2 + 4 * t
-        G.rock('rubble', 0.85, B + 3.6 - G.r(0.1, 0.5), z, G.r(.1, .25))
-    for s in (-1, 1):
-        for i in range(14): G.rock('rubble', 0.85, B + i * 0.26, s * (2 - G.r(0, .25)), G.r(.12, .25))
-    for i in range(50): G.rock('rubble', G.r(0.9, 2.6), B, G.r(-2, 2), G.r(.04, .14))
+    # ragged edge of the breach, shown once the wall is down
+    with G.node('breach'):
+        # Torn plaster: a thin jagged edge on each face of the wall, snapped laths between them.
+        def edge(n, length, ph, base, amp):
+            out = []
+            for i in range(n + 1):
+                t = i / n * length
+                out.append((t, base + amp * (0.5 + 0.5 * math.sin(t * 2.7 + ph)) * (0.7 + 0.3 * math.sin(t * 7.1 + ph * 2)) + G.r(0, 0.07)))
+            return out
+        for x, m, col, ph, amp in ((0.775, 'lathback', 0.6, 1.0, 0.2), (0.85, 'tile_dirty', 0.85, 2.5, 0.3)):
+            for s in (-1, 1):
+                pts = [(s * (2.0 - d - 0.35 * max(0, (t - 2.9) / 0.7) ** 2 - 0.2 * max(0, 1 - t / 0.4)), B + t) for t, d in edge(36, 3.6, ph + s, 0.04, amp)]
+                for (z0, y0), (z1, y1) in zip(pts, pts[1:]):
+                    G.side2d(m, [(s * 2.04, y0), (z0, y0), (z1, y1), (s * 2.04, y1)], x, x + 0.02, col)
+            pts = [(t - 2.0, B + 3.6 - d - 0.3 * max(0, abs(t - 2.0) - 1.3) / 0.7) for t, d in edge(40, 4.0, ph * 3, 0.05, amp)]
+            for (z0, y0), (z1, y1) in zip(pts, pts[1:]):
+                G.side2d(m, [(z0, B + 3.64), (z0, y0), (z1, y1), (z1, B + 3.64)], x, x + 0.02, col)
+        for s in (-1, 1):
+            for y in np.arange(B + 0.1, B + 3.5, 0.05):
+                if G.r() < 0.45: continue
+                d = G.r(0.15, 0.55)
+                with G.at(0.81, y, s * 2.0, rx=G.r(-.12, .12), ry=G.r(-.25, .25)): G.cbox('timber', 0, 0, -s * d / 2, 0.01, 0.034, d, G.r(.5, .8))
+            # snapped studs
+            for z, h0, h1 in ((1.75, 3.6, 0.5), (1.2, 0.7, 0.45), (0.62, 0.25, 0.3)):
+                G.ext('timber', 0.69, B, s * z - 0.025, 0.78, B + h0, s * z + 0.025, 0.7, skip='b')
+                if h0 < 3: G.ext('timber', 0.69, B + 3.6 - h1, s * z - 0.025, 0.78, B + 3.6, s * z + 0.025, 0.7, skip='t')
+        for i in range(70):
+            x, z, r = 1.0 + 1.8 * G.r() ** 1.6, G.r(-2, 2), G.r(.03, .11)
+            G.prism('rubble', [(x + math.cos(a) * r * G.r(.6, 1.3), z + math.sin(a) * r * G.r(.6, 1.3)) for a in np.arange(5) * 1.2566], B, B + G.r(.012, .03), G.r(.6, .9))
+        for i in range(14):
+            with G.at(G.r(1.1, 2.6), B + 0.01, G.r(-1.9, 1.9), ry=G.r(0, 3)): G.box('timber', 0, 0, 0, 0.035, 0.012, G.r(.2, .6), 0.7)
+    # Loose dressing the view slides in beside the lens for close-ups, narrowing the cavity as in the film.
+    # Each piece is centred on the origin; its inner face looks toward +X.
+    with G.node('fg_pipes', noshadow=1):
+        for z, x, r, m, c in ((0.0, 0.0, 0.085, 'rust', 0.8), (0.2, -0.05, 0.05, 'iron', 1.0), (0.34, 0.02, 0.065, 'rust', 0.65), (0.52, -0.04, 0.09, 'dull', '#4a5048')):
+            G.cyl(m, x, -3, z, r, 6, c, n=16, cap=False)
+            for y in (-0.9 + z, 0.25 - z * 0.8, 1.4):
+                G.cyl(m, x, y, z, r * 1.3, 0.05, c, n=16); G.cyl('iron', x, y + 0.05, z, r * 1.12, 0.06, n=16)
+                for i in range(8): a = i * pi / 4; G.cyl('iron', x + math.cos(a) * r * 1.18, y - 0.015, z + math.sin(a) * r * 1.18, 0.008, 0.08, n=5)
+        G.ext('iron', -0.2, -0.45, -0.15, 0.12, -0.41, 0.7)
+    with G.node('fg_wall', noshadow=1):
+        G.quad('lath', (-0.06, -3, 1.2), (-0.06, -3, -0.6), (-0.06, 3, -0.6), (-0.06, 3, 1.2), 0.6)
+        for z in (-0.3, 0.15, 0.6, 1.05): G.ext('timber', -0.06, -3, z - 0.025, 0.03, 3, z + 0.025, 0.55)
+        for y in np.arange(-1.5, 1.5, 0.05):   # individual laths with plaster squeezed through
+            if G.r() < 0.8: G.ext('timber', -0.06, y, -0.6, -0.05, y + 0.036, 1.2, G.r(.4, .6), skip='w')
+        with G.at(ry=pi):
+            for i in range(22): crust(G, 0.05, G.r(-1.2, 1.2), G.r(-1.0, 0.5), G.r(.1, .2), G.r(.1, .25), G.r(.03, .05), G.pick([0.4, 0.5, 0.6]))
+    with G.node('fg_riser', noshadow=1):
+        G.cyl('rust', 0, -11.25, 0, 0.028, 22.5, 0.8, n=10, cap=False)
+        for y in np.arange(-10.5, 11, 1.6): G.cyl('iron', 0, y, 0, 0.038, 0.07, n=10)
     # basement vaults and services
     for x in (-4, 4, 8):
         G.ext('brick_dark', x - .3, 4.0, -8, x + .3, 4.5, 8, skip='t')
@@ -491,38 +597,116 @@ def walls(G, L, D):
 
 
 # ================================================================ streets
-@setdef('streets', dist=4, rays=8, floor=0.45, grime=0.15)
+@setdef('streets', dist=4, rays=8, floor=0.45, grime=0.18)
 def streets(G, L, D):
-    common(G, L)
+    import props3  # noqa: F401
+    common(G, dict(L, items=[i for i in L['items'] if not i.get('chase')]))
+    with G.node('chase'):  # roadblocks that only appear for the chase
+        for it in L['items']:
+            if it.get('chase'):
+                with G.at(*it['p'], ry=it['r']): P[it['k']](G, *it['s'], it)
     for s in L['slabs']:
         x0, y0, z0, x1, y1, z1 = s['b']; k = s['k']
         if k == 'asphalt':
-            G.flat('asphalt', x0 - (60 if s.get('road') else 0), z0, x1 + (60 if s.get('road') else 0), z1, 0, sub=3 if not s.get('road') else 0)
             if s.get('road'):
-                for x in range(-60, 90, 6): G.flat('paint', x, -0.08, x + 3, 0.08, 0.01, '#b8a050')
-        elif k == 'sidewalk': G.ext('pave', x0 - 60, 0, z0, x1 + 60, 0.15, z1, skip='b')
+                G.flat('asphalt', -130, z0, 140, z1, 0)
+                for x in range(-120, 130, 6): G.flat('paint', x, -0.08, x + 3, 0.08, 0.01, '#b8a050')
+                for z in (-4.4, 4.4): G.flat('concrete_d', -70, z - 0.2, 70, z + 0.2, 0.006)
+                for x in (-27, 16):  # crosswalks
+                    for i in range(8): G.flat('paint', x - 1.5, -4 + i * 1.05, x + 1.5, -3.5 + i * 1.05, 0.012, '#b8b8b0')
+                for x in range(-50, 60, 17): G.flat('grate', x, -4.45, x + 0.9, -4.05, 0.012); G.flat('grate', x + 7, 4.05, x + 7.9, 4.45, 0.012)
+                for i in range(14):  # tar patches
+                    x, z = G.r(-50, 50), G.r(-4, 3); G.flat('asphalt', x, z, x + G.r(1, 4), z + G.r(.6, 1.6), 0.004, 0.6)
+            else:
+                G.flat('asphalt', x0, z0, x1, z1, 0, sub=3)
+                cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+                if x1 - x0 > z1 - z0: G.flat('concrete_d', x0, cz - .25, x1, cz + .25, 0.005)
+                else: G.flat('concrete_d', cx - .25, z0, cx + .25, z1, 0.005)
+                G.flat('grate', cx - .4, cz - .4, cx + .4, cz + .4, 0.01)
+        elif k == 'sidewalk':
+            e = s.get('ext', 0); a, b = x0 - (70 if e in (-1, 2) else 0), x1 + (80 if e in (1, 2) else 0)
+            G.ext('pave', a, 0, z0, b, 0.15, z1, skip='b')
+            kz = z1 if z1 < 0 else z0; G.ext('concrete', a, 0, kz - 0.1, b, 0.16, kz + 0.1, skip='b')
         elif k == 'farblock': G.ext('fac2', x0, 0, z0, x1, y1, z1, skip='b')
         elif k == 'warehouse': warehouse(G, s)
-    for (x0, x1) in ((-100, -40), (50, 110)):
+    for (x0, x1) in ((-130, -70), (70, 140)):
         G.ext('fac1', x0, 0, -40, x1, 22, -7, skip='b'); G.ext('fac4', x0, 0, 7, x1, 26, 30, skip='b')
-    # crash debris
-    for i in range(30): G.rock('rust', G.r(-14, -3), 0, G.r(-4, -1.5), G.r(.05, .2), sy=0.4)
-    with G.at(-1.5, 0, -5.5, ry=0.4): G.soft('cloth', 0, 0.15, 0, 1.8, 0.3, 0.7, '#2a2e30', 0.12, puff=0.05)
-    with G.node('far', noshadow=1): skyline(G, 10, -20, 110, 200, 36, 30, 120, 8)
+    # crash debris and scorch
+    for i in range(40): G.rock('rust', G.r(-15, -2), 0, G.r(-4, -1.2), G.r(.04, .16), sy=0.4)
+    for i in range(5):
+        with G.at(G.r(-11, -3), 0.02, G.r(-3.2, -2), ry=G.r(0, 3)): G.box('rust', 0, 0, 0, G.r(.3, .8), 0.03, G.r(.2, .5))
+    G.cyl('paint', -7, 0, -4.4, 4.2, 0.007, '#1a1816', n=18)
+    with G.at(-3.2, 0, -2.6, ry=0.4): G.soft('cloth', 0, 0, 0, 1.8, 0.3, 0.7, '#2a2e30', 0.12, puff=0.05)
+    # overhead cables and a covered walkway across the alleys
+    for (a, b, y) in [((17, -12), (23, -13), 6), ((17, -18), (23, -17), 7), ((17, -25), (23, -26), 5.5), ((-36, -15), (-30, -16), 6), ((-36, -23), (-30, -22), 7),
+                      ((33, -37), (34, -31), 6), ((44, -37), (43, -31), 7), ((56, -45), (62, -46), 6), ((56, -52), (62, -51), 7), ((48, -66), (49, -60), 6)]:
+        for k in range(2):
+            G.tube('rubber', [(a[0] + (b[0] - a[0]) * t + k * .3 * (a[1] != b[1]), y - 0.8 * math.sin(pi * t) - k * .3, a[1] + (b[1] - a[1]) * t + k * .3) for t in np.linspace(0, 1, 8)], 0.015, n=3, cap=False)
+    G.ext('corrugated', 17, 6.5, -24, 23, 9.5, -21, '#8a7a6a'); G.ext('iron', 17, 6.3, -24.1, 23, 6.5, -20.9)
+    for i in range(3):
+        for z, s in ((-20.98, 1), (-24.02, -1)):
+            with G.at(18 + i * 2, 8, z, ry=0 if s > 0 else pi): G.panel('glassd', 0, 0, 0, 1.4, 1.2)
+    for x in (39, 50): G.tube('rust', [(x, 5.2, -37), (x, 5.2, -31)], 0.18, n=10, cap=False); G.tube('iron', [(x + .5, 5.0, -37), (x + .5, 5.0, -31)], 0.08, n=6, cap=False)
+    G.tube('rust', [(56, 4.8, -56), (62, 4.8, -56)], 0.15, n=10, cap=False)
+    # street name signs
+    for (x, z, n) in ((16.5, -4.8, 'st_franklin'), (28.5, -60.5, 'st_erie')):
+        G.cyl('galv', x, 0, z, 0.04, 3.4, n=6)
+        for s in (0, pi):
+            with G.at(x, 3.2, z, ry=s + pi / 2): G.panel(decal(n), 0, 0, 0.02, 1.3, 0.28)
+    with G.node('far', noshadow=1): skyline(G, 10, -30, 130, 220, 40, 30, 120, 8)
+
+
+def shutter(G, x, w=3.0, h=3.2):
+    G.quad('shutter', (x - w / 2, 0, .08), (x + w / 2, 0, .08), (x + w / 2, h, .08), (x - w / 2, h, .08))
+    G.box('iron', x, h, 0.18, w + 0.3, 0.4, 0.36, skip='n')
+    for s in (-1, 1): G.box('iron', x + s * (w / 2 + 0.06), 0, 0.08, 0.12, h, 0.16, skip='nb')
+
+
+def backdoor(G, x):
+    c = G.pick(['#4a5a5a', '#5a3a30', '#3a4a3a', '#6a6a60'])
+    G.box('concrete_d', x, 0, 0.04, 1.4, 2.4, 0.08, skip='nb'); G.box('dull', x, 0, 0.08, 1.1, 2.2, 0.06, c, skip='nb')
+    G.box('iron', x, 1.0, 0.14, 0.8, 0.05, 0.06); G.box('concrete', x, 0, 0.3, 1.6, 0.12, 0.5, skip='nb')
+    G.box('iron', x, 2.6, 0.15, 0.3, 0.08, 0.3); G.box('lamp', x, 2.55, 0.18, 0.2, 0.05, 0.18)
+    if G.r() < 0.5:
+        with G.at(x, 2.9, 0.5, rx=0.25): G.box('corrugated', 0, 0, 0, 2.0, 0.04, 1.1)
+
+
+def wallkit(G, x):
+    """Meters, vents and conduit on an alley wall."""
+    r = G.r()
+    if r < 0.3:
+        G.box('dull', x, 1.2, 0.12, 0.6, 0.8, 0.24, '#6a706c', bev=0.02); G.rod('iron', (x, 2, 0.08), (x, 4.4, 0.08), 0.03, n=5)
+        G.box('dull', x + 0.6, 1.3, 0.1, 0.35, 0.5, 0.2, '#7a7a70')
+    elif r < 0.55:
+        G.box('iron', x, 2.6, 0.06, 1.0, 0.8, 0.12, skip='n')
+        for i in range(6): G.box('dull', x, 2.68 + i * 0.12, 0.13, 0.9, 0.05, 0.04, '#5a5a58', skip='n')
+    elif r < 0.8:
+        G.box('dull', x, 3.0, 0.4, 1.2, 0.8, 0.8, '#8a8e8a', bev=0.03); G.panel('grate', x, 3.4, 0.81, 0.9, 0.6)
+        for s in (-1, 1): G.rod('iron', (x + s * .5, 3.0, 0.7), (x + s * .5, 2.5, 0), 0.02, n=4)
+    else:
+        G.panel('glassd', x, 2.2, 0.02, 1.2, 1.0)
+        for i in range(7): G.box('iron', x - 0.54 + i * 0.18, 1.7, 0.08, 0.025, 1.0, 0.025, skip='tb')
+        G.box('concrete', x, 1.62, 0.08, 1.4, 0.08, 0.16, skip='n')
 
 
 def warehouse(G, s):
-    x0, y0, z0, x1, y1, z1 = s['b']; m = 'brick2' if s.get('brick') else 'concrete'
-    if s.get('brick') and x0 >= 50: m = 'brick'
+    x0, y0, z0, x1, y1, z1 = s['b']; m = {1: 'brick2', 2: 'brick', 3: 'brickw'}.get(s.get('brick'), 'concrete')
     G.ext(m, x0, 0, z0, x1, y1, z1, skip='bt', sub=4); G.ext('concrete_d', x0 - .1, y1, z0 - .1, x1 + .1, y1 + 0.5, z1 + .1, skip='b')
+    if x1 - x0 > 25 and G.r() < 0.7:  # rooftop water tank
+        tx, tz = G.r(x0 + 6, x1 - 6), G.r(z0 + 6, z1 - 6)
+        for a in range(4): G.rod('iron', (tx + 1.5 * math.cos(a * 1.57 + .7), y1, tz + 1.5 * math.sin(a * 1.57 + .7)), (tx + 1.5 * math.cos(a * 1.57 + .7), y1 + 3, tz + 1.5 * math.sin(a * 1.57 + .7)), 0.1, n=4)
+        G.lathe('planks', tx, y1 + 3, tz, [(2.2, 0), (2.0, 4), (0, 5.2)], '#8a7a6a', n=12)
     F = {'s': ((x0 + x1) / 2, z1, 0, x1 - x0), 'n': ((x0 + x1) / 2, z0, pi, x1 - x0), 'e': (x1, (z0 + z1) / 2, pi / 2, z1 - z0), 'w': (x0, (z0 + z1) / 2, -pi / 2, z1 - z0)}
     for f in s.get('faces', ''):
         cx, cz, ry, w = F[f]
         with G.at(cx, 0, cz, ry=ry):
             loc = lambda a: (a - cx) if f == 's' else (cx - a) if f == 'n' else (cz - a) if f == 'e' else (a - cz)
             lo, hi = -w / 2, w / 2
-            if f == 's' and z1 == -37: lo = max(lo, loc(17))
+            sp = s.get('span', {}).get(f)
+            if sp: lo, hi = sorted((loc(sp[0]), loc(sp[1])))
             G.ext('concrete_d', lo, 0, 0, hi, 0.6, 0.06, skip='nb')
+            if s.get('shops'):
+                shops(G, lo, hi, y1); continue
             facade_windows(G, lo + 1, hi - 1, 5.5, y1 - 1, 4.5, 4, 2.6, 2.0, dark=0.9)
             for x in np.arange(lo + 0.3, hi, 9): G.box(m, x, 0, 0.12, 0.6, y1, 0.24, skip='nb')
             if 'bay' in s and f == 's':
@@ -530,21 +714,64 @@ def warehouse(G, s):
                 G.panel('void', b, 2.2, 0.07, 6, 4.4); G.quad('shutter', (b - 3, 3.2, .1), (b + 3, 3.2, .1), (b + 3, 4.4, .1), (b - 3, 4.4, .1))
                 for q in (-1, 1): G.box('concrete', b + q * 3.2, 0, 0.2, 0.4, 4.8, 0.4)
                 G.box('concrete', b, 4.4, 0.2, 6.8, 0.5, 0.4); sign(G, 'freight', b + 9, 4.6, 0.3, 6, 1.0)
-                for q in (14, 20, -14): G.quad('shutter', (b + q - 1.6, 0, .08), (b + q + 1.6, 0, .08), (b + q + 1.6, 3.4, .08), (b + q - 1.6, 3.4, .08))
-            elif 'shop' in s and f == 's':
-                b = loc(s['shop'])
-                G.box('satin', b, 0, 0.1, 7, 3.6, 0.2, '#2e4a3e'); G.panel('glassd', b, 1.25, 0.21, 1.3, 2.5)
-                for q in (-1, 1):
-                    G.panel(decal('win3'), b + q * 2.1, 1.7, 0.21, 2.2, 2.0)
-                    for i in range(9): G.box('iron', b + q * 2.1 - 1 + i * .25, 0.7, 0.25, 0.03, 2, 0.03)
-                sign(G, 'tvrepair', b, 3.2, 0.3, 5.5, 0.8); G.box('red', b, 2.6, 0.25, 1.4, 0.08, 0.08)
+                for q in (14, 20, -14): shutter(G, b + q, 3.2, 3.4)
+                backdoor(G, b - 8); wallkit(G, b + 5); wallkit(G, b - 19)
+                G.tube('rust', [(lo, 4.95, 0.3), (hi, 4.95, 0.3)], 0.06, n=6, cap=False)
+                tag(G, 'tag3', b - 11, 1.7, 2.6, 1.5, 0.02)
+            elif f in s.get('alley', ''):
+                shop = loc(s['shop']) if 'shop' in s and f == 's' else None
+                if shop is not None:
+                    b = shop
+                    G.box('satin', b, 0, 0.1, 7, 3.6, 0.2, '#2e4a3e'); G.panel('glassd', b, 1.25, 0.21, 1.3, 2.5)
+                    for q in (-1, 1):
+                        G.panel(decal('win3'), b + q * 2.1, 1.7, 0.21, 2.2, 2.0)
+                        for i in range(9): G.box('iron', b + q * 2.1 - 1 + i * .25, 0.7, 0.25, 0.03, 2, 0.03)
+                    sign(G, 'tvrepair', b, 3.2, 0.3, 5.5, 0.8); G.box('red', b, 2.6, 0.25, 1.4, 0.08, 0.08)
+                    with G.at(b + 3.8, 4.6, 0.8, ry=pi / 2):
+                        G.box('iron', 0, -1.2, 0, 1.0, 2.4, 0.16)
+                        for q in (0, pi):
+                            with G.at(ry=q): G.panel(decal('tvblade'), 0, 0, 0.09, 0.9, 2.3)
+                x = lo + G.r(2.5, 5); i = 0
+                while x < hi - 2:
+                    if shop is None or abs(x - shop) > 6.5:
+                        k = (i + int(abs(cx + cz))) % 4
+                        if k == 0: shutter(G, x)
+                        elif k == 1: backdoor(G, x)
+                        elif k == 2: tag(G, G.pick(['tag1', 'tag2', 'tag3']), x, 1.7, 3, 1.6, 0.02)
+                        else: wallkit(G, x)
+                        if k < 2 and x + 3.5 < hi - 1 and (shop is None or abs(x + 3.5 - shop) > 5): wallkit(G, x + 3.5)
+                    x += G.r(7, 10); i += 1
+                if hi - lo > 8:
+                    G.tube('iron', [(lo, 4.4, 0.3), (hi, 4.4, 0.3)], 0.05, n=5, cap=False)
+                    G.tube('rust', [(lo, 4.6, 0.32), (hi, 4.6, 0.32)], 0.08, n=6, cap=False)
+                if hi - lo > 20: fire_escape(G, (lo + hi) / 2 + 3, 5.2, 2, 4)
             else:
-                for x in np.arange(lo + 5, hi - 3, 13):
-                    if G.r() < 0.5: G.quad('shutter', (x - 1.5, 0, .08), (x + 1.5, 0, .08), (x + 1.5, 3.2, .08), (x - 1.5, 3.2, .08)); G.box('iron', x, 3.2, 0.15, 3.3, 0.35, 0.3)
-                    else: G.box('dull', x, 0, 0.05, 1.1, 2.2, 0.1, '#4a5a5a'); G.box('lamp', x, 2.6, 0.15, 0.25, 0.1, 0.2)
-                    tag(G, G.pick(['tag1', 'tag2', 'tag3']), x + 4, 1.7, 3, 1.6, 0.02)
-                if w > 20: fire_escape(G, (lo + hi) / 2 + 3, 5.2, 2, 4)
-            G.cyl('rust', lo + 2, 0, 0.15, 0.08, y1, n=6, cap=False)
+                for x in np.arange(lo + 5, hi - 3, 11):
+                    if G.r() < 0.6: shutter(G, x)
+                    else: backdoor(G, x)
+                    if x + 6 < hi: tag(G, G.pick(['tag1', 'tag2', 'tag3']), x + 4.5, 1.7, 3, 1.6, 0.02)
+                if hi - lo > 20: fire_escape(G, (lo + hi) / 2 + 3, 5.2, 2, 4)
+                if hi - lo > 30: sign(G, 'storage', lo + 20, 4.6, 0.3, 6, 1.0)
+            G.cyl('rust', lo + 2, 0, 0.3, 0.08, y1, n=6, cap=False)
+
+
+def shops(G, lo, hi, top):
+    """A run of tired storefronts opposite the warehouses."""
+    x = lo + 12; i = 0
+    facade_windows(G, lo + 1, hi - 1, 6, top - 1, 3.6, 3.8, 1.6, 2.0, dark=0.9)
+    G.ext('concrete_d', lo, 4.6, 0, hi, 5.0, 0.3, skip='n')
+    while x < hi - 12:
+        w = 9.0; c = x + w / 2
+        G.box('concrete_d', x, 0, 0.15, 0.6, 4.6, 0.3, skip='nb')
+        if i % 3 == 2: shutter(G, c, 6, 3.2)
+        else:
+            G.box('iron', c, 0, 0.1, w - 1.2, 0.6, 0.2, skip='nb'); G.panel(decal(f'win{1 + i % 3}') if i % 2 else 'glassd', c, 1.8, 0.08, w - 1.4, 2.4)
+            for k in range(4): G.box('iron', c - (w - 1.4) / 2 + k * (w - 1.4) / 3, 0.6, 0.12, 0.08, 2.4, 0.1, skip='ntb')
+            if i % 2:
+                with G.at(c, 3.15, 0.8, rx=0.3): G.box('cloth', 0, 0, 0, w - 1.6, 0.05, 1.7, G.pick(['#2e5a4a', '#7a2a2a', '#2a3a5a', '#8a7a4a']))
+        sign(G, f'shop{(i * 3 + 1) % 8}', c, 3.95, 0.25, w - 2, 0.9)
+        x += w; i += 1
+    for x in (lo + 40, hi - 45): fire_escape(G, x, 5.8, 3, 3.8)
 
 
 # ================================================================ tvshop
@@ -560,7 +787,7 @@ def tvshop(G, L, D):
     with onwall(G, S, 'w', -0.0, 3.25): sign(G, 'repairs', 0, 0, 0.08, 1.3, 0.4)
     for (x, z, r) in ((-2.3, -6.2, .3), (2.4, 6.3, 0), (-2.5, 6.6, 1)):
         with G.at(x, 0, z, ry=r): P['tvstack'](G, .8, 1.3, .6, {})
-    with G.at(1.2, 0, 3.2): P['stool'](G, .38, .6, .38, {})
+    with G.at(-1.9, 0, 5.3): P['stool'](G, .38, .6, .38, {})
     for i in range(6):
         sx = 1 if i % 2 else -1; z = -5 + i * 1.8; G.tube('rubber', [(sx * 2.9, .015, z), (sx * 2.5, .015, z + .3), (sx * 2.3, .015, z + .9), (sx * 2.6, .015, z + 1.3)], 0.012, n=4)
     G.tube('rubber', [(-3.5, 3.3, -6.9), (-3.5, 3.1, 0), (-3.5, 3.3, 6.9)], 0.02, n=4)

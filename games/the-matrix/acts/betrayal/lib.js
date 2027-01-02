@@ -1,8 +1,9 @@
 // Staging helpers shared by the act 3 chapters.
 import { TUNE } from './tuning.js';
-import { dist, local, madd, mix3, norm, sub, wrap, yawTo } from '../../core/util.js';
+import { dampAngle, dist, dist2, local, madd, mix3, norm, sub, wrap, yawTo } from '../../core/util.js';
+import { frame, settle, eyeOf, talk, arc } from './director.js';
 
-export { TUNE };
+export { TUNE, frame, talk, eyeOf, arc };
 export const CREW = ['neo', 'morpheus', 'trinity', 'cypher', 'apoc', 'switch', 'mouse'];
 // Costumes inside the Matrix before and after the coats are shed, and aboard the ship.
 export const COAT = { neo: 'neo:black', morpheus: 'morpheus:coat', trinity: 'trinity:leather', cypher: 'cypher:coat', apoc: 'apoc:coat', switch: 'switch:white', mouse: 'mouse:coat' };
@@ -11,7 +12,6 @@ export const SHIP = Object.fromEntries([...CREW, 'tank', 'dozer'].map(c => [c, c
 export const castOf = (table, ids = Object.keys(table)) => ids.map(i => table[i]);
 
 export const CAM_IN = { dist: TUNE.interiorCamDistM, shoulder: TUNE.interiorCamShoulderM };
-export const CAM_TIGHT = { dist: TUNE.tightCamDistM, shoulder: 0.3 };
 const dress = (cast, o) => (cast.startsWith('neo') && o.glasses === undefined ? { ...o, glasses: false } : o);
 
 /** Seconds, shortened under test. */
@@ -33,15 +33,25 @@ export function hero(g, cast, at, o = {}) {
 }
 export function npc(g, id, cast, at, o = {}) { return g.spawn(id, cast, at, dress(cast, o)); }
 /** Spawn several crew members from a costume table: {id: anchor}. */
-export function crew(g, table, spots, o = {}) { const out = {}; for (const id in spots) out[id] = npc(g, id, table[id], spots[id], { team: 'hero', ...o }); return out; }
+export function crew(g, table, spots, o = {}) { const out = {}; for (const id in spots) out[id] = npc(g, id, table[id], spots[id], { team: 'hero', ...o, data: { ...(o.data || {}) } }); return out; }
 
 /** Put an actor in a seated or lying pose. */
 export function seat(a, at, pose = 'sit', h) {
   a.place(at); a.mode = 'fixed'; a.solid = false; a.stopAnim(); a.pose(pose);
   if (h !== undefined) a.data.seat = h; else delete a.data.seat;
+  unbend(a);
   return a;
 }
-export function stand(a, at, pose = 'idle') { a.stopAnim(); a.pose(pose); delete a.data.seat; a.mode = 'ground'; a.solid = true; if (at) a.place(at); return a; }
+/** Bend the torso forward by `rad` (the animator has no lean, so an unarmed aim does it). */
+export function bend(a, rad) {
+  const k = a.height / 1.8, kneel = a.base === 'kneel', ride = a.base === 'ride', th = rad * 0.6;
+  const hip = kneel ? 0.66 * k : ride ? (a.data.seat ?? 0.8) + 0.15 : 1.0 * k, len = (kneel ? 0.62 : 0.66) * k, f0 = kneel ? 0.1 : ride ? 0.2 : 0.05;
+  a.aim = { yaw: 0, pitch: -rad, w: 1, rel: true }; a.data.bend = [hip + len * Math.cos(th + 0.1), f0 + len * Math.sin(th + 0.1) * 0.8]; a.data.gestures = false;
+  return a;
+}
+export function unbend(a) { if (a.data.bend) { delete a.data.bend; delete a.data.gestures; a.aim = null; } return a; }
+export const hasClip = (g, c, alt) => (g.env.clips?.[c] ? c : alt);
+export function stand(a, at, pose = 'idle') { unbend(a); a.stopAnim(); a.pose(pose); delete a.data.seat; a.mode = 'ground'; a.solid = true; if (at) a.place(at); return a; }
 export async function sitDown(g, a, at, pose = 'sit', h) {
   const w = g.where(at); await walk(g, a, local(w.pos, w.yaw ?? a.yaw, 0, 0, 0.6)); a.turn(w.yaw ?? a.yaw);
   a.mode = 'fixed'; a.anim(pose === 'kneel' ? 'kneel_down' : 'sit_down', { hold: true });
@@ -84,18 +94,15 @@ export function drift(g, pos, look, o = {}) {
   const to = o.to || { pos: mix3(pos, L, o.push ?? 0.12) };
   return g.cam.shot({ pos, look, fov: 40, linear: true, ...o, to, dur: o.dur || 6 });
 }
-export const frame = (g, a, kind = 'medium', o = {}) => g.cam.frame(a, kind, { dur: 6, push: 0.08, ...o });
-/** Keep a camera point inside the room around `from`. */
-export function safe(g, from, pos) {
-  const d = sub(pos, from), l = Math.hypot(...d); if (l < 0.01) return pos;
-  const n = norm(d), h = g.world.raycast(from, n, l, 'cam');
-  return h ? madd(from, n, Math.max(0.3, h.t - 0.15)) : pos;
-}
+/** Pull focus to another distance within the current shot. */
+export function rack(g, to, s = 0.8) { const f0 = g.cam.focus; return g.tween(sec(g, s), u => { g.cam.focusOverride = f0 + (to - f0) * u; }); }
+/** Hand-placed shot that steps aside when a wall or bystander is in the way. */
+export function aim(g, pos, look, o = {}) { const { skip, spread, ...rest } = o; const s = settle(g, pos, look, { skip, spread, fov: o.fov }); return drift(g, s.pos, s.look, { ...rest, fov: s.fov }); }
 /** Shot placed in an actor's frame, aimed at the eyes. */
 export function around(g, a, r, u, f, o = {}) {
-  const e = a.eye, yaw = o.yaw ?? a.yaw;
-  const pos = safe(g, e, local(e, yaw, r, u, f));
-  return drift(g, pos, up(e, o.dy ?? -0.12), { fov: 36, ...o });
+  const e = eyeOf(a), yaw = o.yaw ?? a.yaw;
+  const { yaw: _y, dy = -0.1, ...rest } = o;
+  return aim(g, local(e, yaw, r, u, f), up(e, dy), { fov: 36, skip: [a], ...rest });
 }
 /** Choice offered inside a cutscene: ends any skip so the answer is heard. */
 export async function ask(g, opts, o = {}) {
@@ -135,11 +142,14 @@ export async function cut(g, set, o = {}) {
   await g.stage(set, { fadeIn: o.fade ? sec(g, o.fadeIn ?? 0.4) : 0.01, ...o });
   fresh(g);
 }
+// Shared sets, graded toward the act 3 footage: less haze, deeper shadows.
+const MOOD = { 'neb-core': { fill: { key: 0.25, rim: 0.7 }, vol: { density: 0.012 }, grade: { contrast: 1.18, balance: [0.86, 1.02, 1.1] } }, lafayette: { vol: { density: 0.004, lights: 0.5 }, fog: { density: 0.003 }, key: 0.09, grade: { contrast: 1.15, teal: 0.8 } } };
 /** Reset per-beat prop data, which survives beat boundaries on the same set. */
 export function fresh(g) {
   for (const p of g.props.values()) if (!p.temp) p.data = { ...(g.setDef.props[p.id]?.data || {}) };
   g.btr = {};
-  if (!g.setId.startsWith('btr-')) kit(g, 'btr_guest', 'guest', [0, 0, 0, 0]);
+  if (!g.setId.startsWith('btr-')) { kit(g, 'btr_guest', 'guest', [0, 0, 0, 0]); const m = MOOD[g.setId]; if (m && g.setDef.view) g.look(g.lookId, m); }
+  else if (g.lookOver && Object.keys(g.lookOver).length) g.look(g.setDef.look);
   return g.btr;
 }
 /** Define a chapter, resetting shared state at the start of every beat. */
@@ -156,6 +166,8 @@ export function impact(g, heavy = false, pos) {
 }
 export function slow(g, s = TUNE.slowmoSec, k = TUNE.slowmoScale) { if (TUNE.on.slowmo && !g.quick && !g.skipping) { g.slowmo(k, s, { now: true }); g.sfx('slow_in'); } }
 export function glitch(g, k = 0.8, kind) { g.grade({ glitch: k, aberration: k * 0.6 }, true); g.grade({ glitch: 0, aberration: 0 }); g.fx('glitch', { intensity: k, dur: 0.4, kind }); g.sfx('glitch'); }
+/** A short tip shown now, unless hints are off. Call after the objective is set. */
+export function tip(g, text, s = 6) { if (g.opts.hints !== false) g.hint(text, s); }
 export function caption(g, text, s = 2.5) { g.ui.caption = text; g.after(s, () => { if (g.ui.caption === text) g.ui.caption = ''; }); }
 export function award(g, n, text) { g.score(n, text); if (text) g.toast(`${text}  +${n}`); g.sfx('objective', { vol: 0.6 }); }
 export function secret(g, key, text) { const k = 'btr_' + key; if (!g.carry[k]) { g.carry[k] = true; } g.stats.secrets++; award(g, TUNE.scoreSecret, text); }
@@ -238,6 +250,26 @@ export async function lead(g, a, route, text, o = {}) {
   await g.reach(a, { text, r: o.r || 2.6 });
 }
 
+/**
+ * Chase camera: swings in behind the runner toward the current marker whenever the player leaves the
+ * camera alone. Layers over whatever assist combat installed.
+ */
+export function chaseCam(g) {
+  const prev = g.cam.assist; let idle = 9;
+  g.cam.assist = (cam, a, rdt) => {
+    prev?.(cam, a, rdt);
+    if (!rdt || !g.free) return;
+    const i = g.input; idle = Math.abs(i.lookX) + Math.abs(i.lookY) > 1e-4 ? 0 : idle + rdt;
+    if (idle < TUNE.chaseCamIdleSec || a.speed < 2) return;
+    const m = g.ui.marker?.target, to = m != null ? g.where(m).pos : null;
+    let want = a.yaw;
+    if (to && dist2(a.pos, to) > 3) { const y = yawTo(a.pos, to); if (Math.abs(wrap(y - a.yaw)) < 1.2) want = a.yaw + wrap(y - a.yaw) * 0.6; }
+    if (Math.abs(wrap(want - cam.yaw)) > 2.4 && !g.auto) return;   // running back toward the lens
+    cam.yaw = dampAngle(cam.yaw, want, g.auto ? TUNE.chaseCamRate * 1.8 : TUNE.chaseCamRate, rdt);
+  };
+  return () => { g.cam.assist = prev; };
+}
+
 // ---------------------------------------------------------------- the ship's main deck
 const CH = [[1.8, 3.12, 0.524], [3.6, 0, 1.571], [1.8, -3.12, 2.618], [-1.8, -3.12, 3.665], [-3.6, 0, 4.712], [-1.8, 3.12, 5.76], [0, 4.1, 0]];
 const SIDE = [1, -1, 1, -1, 1, -1, 1];
@@ -267,11 +299,40 @@ export function deck(g, o = {}) {
   if (o.tank !== false) A.tank = npc(g, 'tank', 'tank:ship', 'operator', { base: 'type', team: 'hero' });
   return A;
 }
-export function tankShot(g, A, o = {}) { return drift(g, [0.75, 1.5, -6.55], A.tank ? up(A.tank.eye, -0.08) : [0, 1.6, -5.6], { fov: 36, ...o }); }
+/** Tank seen from the monitors, nearly frontal as in the film. */
+export function tankShot(g, A, o = {}) {
+  const e = A.tank ? eyeOf(A.tank) : [0, 1.62, -5.75], { side = 1, fov = 34, ...rest } = o;
+  const pos = [e[0] + side * 0.45, e[1] + 0.08, Math.max(-6.6, e[2] - 0.9)];
+  return drift(g, pos, up(e, -0.1), { push: 0.08, ...rest, fov: Math.min(60, Math.max(36, fov * 1.3)) });
+}
+/** Over Tank's back onto the monitors. */
+export const consoleShot = (g, o = {}) => drift(g, [0.5, 1.95, -3.7], [0, 1.6, -6.8], { fov: 50, aperture: 0.2, ...o });
 /** Close on a body in chair i. */
-export function bodyShot(g, i, o = {}) { const s = -headSide(g, i); return drift(g, inChair(g, i, s * (o.r ?? 0.75), o.u ?? 1.45, o.f ?? 0.35), inChair(g, i, 0, 1.0, -0.5), { fov: 36, ...o }); }
+export function bodyShot(g, i, o = {}) { const s = -headSide(g, i); return aim(g, inChair(g, i, s * (o.r ?? 0.8), o.u ?? 1.6, o.f ?? 0.4), inChair(g, i, 0, 1.02, -0.62), { fov: 38, ...o }); }
 /** Profile two-shot of someone leaning over chair i. */
-export function leanShot(g, i, o = {}) { const s = -headSide(g, i); return drift(g, inChair(g, i, s * 1.25, 1.25, -0.25), inChair(g, i, -s * 0.35, 1.2, -0.55), { fov: 38, ...o }); }
+export function leanShot(g, i, o = {}) { const s = -headSide(g, i); return aim(g, inChair(g, i, s * 1.25, 1.35, 0.6), inChair(g, i, -s * 0.4, 1.25, -0.6), { fov: 44, skip: [...g.actors.values()], ...o }); }
+/** Stand beside the head of chair i, close enough to reach the jack. */
+export function atJack(g, a, i) {
+  const s = headSide(g, i), p = inChair(g, i, s * 0.62, 0, -0.72), jack = inChair(g, i, 0, 0.95, -0.8);
+  unbend(a); a.place(p, yawTo(p, jack)); a.ik = { handR: jack }; return jack;
+}
+/** Kneel at the head of chair i with one's face beside the occupant's. */
+export function whisper(g, a, i, o = {}) {
+  const s = headSide(g, i), p = inChair(g, i, s * (o.r ?? 0.5), 0, o.f ?? -0.5), to = inChair(g, i, 0, 1.05, -0.68);
+  seat(a, [...p, yawTo(p, to)], 'kneel'); bend(a, o.rad ?? 0.5); a.ik = {};
+  return a;
+}
+/** Profile two-shot of a whisperer and the occupant, from the far side of the chair. */
+export function whisperShot(g, a, i, o = {}) {
+  const s = -headSide(g, i), m = mix3(inChair(g, i, 0, 1.04, -0.66), eyeOf(a), 0.5);
+  const { r = 1.15, u = 1.16, f = -0.5, ...rest } = o;
+  return aim(g, inChair(g, i, s * r, u, f), m, { fov: 30, skip: [...g.actors.values()], spread: 0.5, ...rest });
+}
+/** Low shot past the occupant's head up at whoever stands over chair i. */
+export function overShot(g, a, i, o = {}) {
+  const s = -headSide(g, i), e = eyeOf(a), { r = 0.55, u = 1.12, f = -0.15, ...rest } = o;
+  return aim(g, inChair(g, i, s * r, u, f), up(e, -0.12), { fov: 38, skip: [...g.actors.values()], spread: 0.5, ...rest });
+}
 
 // ---------------------------------------------------------------- Lafayette 1313
 /** A standing spot near `p` that is clear of the shared set's furniture. */
@@ -287,7 +348,10 @@ export const spots = (g, list) => list.map(p => clearSpot(g, p));
 /** The hard line in room 1313, set out in the open so the crew can gather behind it. */
 export function hardline(g) {
   g.props.get('phone')?.show(false);
-  const p = clearSpot(g, [-1.2, 0, 2.0, 0], 0.5);
+  // Clear the middle of the room so the crew can line up against the windows, as in the film.
+  for (const id of ['chair_a', 'chair_b', 'table1313', 'water']) g.props.get(id)?.show(false);
+  g.props.get('curtains')?.set({ state: 0.85 }); g.btr.bare = true;
+  const p = clearSpot(g, [0, 0, 0.2, 0], 0.5);
   kit(g, 'btr_table', 'phonetable', [p[0], 0, p[2], 0], { size: [0.9, 0.78, 0.6], solid: true });
   return kit(g, 'btr_phone', 'rotary', [p[0], 0.78, p[2], 0], { size: [0.25, 0.15, 0.22] });
 }
@@ -301,12 +365,12 @@ export function revive(g, a) { if (!a.alive) { if (g.combat?.revive) g.combat.re
 export async function lastStand(g, o) {
   const p = g.player, total = g.quick ? 2 : o.sec;
   let n = 0, next = 0, down = false;
-  const spawn = enc => { const at = o.spots[n % o.spots.length]; const f = g.combat.spawnFoe({ ...o.foe(n), at, id: (o.prefix || 'foe') + n }, 20 + n); n++; if (enc && !enc.list.includes(f)) enc.list.push(f); return f; };
+  const spawn = enc => { const def = { ...o.foe(n), at: o.spots[n % o.spots.length], id: (o.prefix || 'foe') + n }; n++; const f = enc.spawn ? enc.spawn(def) : g.combat.spawnFoe(def, 20 + n); if (!enc.list.includes(f)) enc.list.push(f); o.onSpawn?.(f); return f; };
   const off = g.on('kill', e => { if (e.target === p) down = true; });
   const first = Array.from({ length: o.first || 2 }, (_, i) => ({ ...o.foe(i), at: o.spots[i % o.spots.length], id: i === 0 && o.firstId ? o.firstId : `${o.prefix || 'foe'}s${i}` }));
   n = first.length;
   await g.fight({
-    text: o.text, music: o.music, weapon: o.weapon, ammo: 999, infiniteAmmo: true, hp: o.hp, noFail: true, foes: first, drops: false, allies: o.allies,
+    text: o.text, music: o.music, weapon: o.weapon, ammo: 999, infiniteAmmo: true, hp: o.hp, noFail: true, foes: first, drops: false, allies: o.allies, ...(o.spec || {}),
     until: (g, enc) => down || !p.alive || enc.t >= total,
     update: (g, enc, dt) => {
       g.meter(o.meter || 'Holding on', 1 - enc.t / total);

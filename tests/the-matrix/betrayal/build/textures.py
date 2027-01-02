@@ -26,7 +26,7 @@ def scan(t, m):
 
 def arr(im, n=512): return np.asarray(im.resize((n, n), Image.LANCZOS)).astype(np.float32) / 255
 def img(a): return Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
-def save(a, name, q=72): (a if isinstance(a, Image.Image) else img(a)).save(f'{OUT}/{name}.webp', quality=q, method=6)
+def save(a, name, q=75): (a if isinstance(a, Image.Image) else img(a)).save(f'{OUT}/{name}.webp', quality=q, method=6)
 def C(h): h = h.lstrip('#'); return np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)], np.float32)
 
 
@@ -60,32 +60,40 @@ def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t
 # name: (source, size, treatment, normal size)
 SCANS = {
     'brick': ('red_brick_03', 1024, None, 512),
-    'brick2': ('factory_brick', 512, None, 256),
-    'brickold': ('dark_brick_wall', 512, lambda a: a * 1.25, 256),
-    'plaster': ('painted_plaster_wall', 512, lambda a: neutral(a, 0.8, 2.2), 0),
-    'grime': ('worn_plaster_wall', 512, lambda a: neutral(a, 0.72, 0.7, 0.35), 256),
-    'peeling': ('damaged_plaster', 512, lambda a: neutral(a, 0.7, 0.85, 0.6), 256),
-    'concrete': ('concrete_wall_008', 512, lambda a: neutral(a, 0.7, 2.0, 0.2), 256),
-    'floorc': ('concrete_floor_worn_001', 512, lambda a: neutral(a, 0.62, 2.0, 0.2), 256),
-    'pave': ('concrete_pavement', 512, lambda a: neutral(a, 0.65, 1.6, 0.3), 0),
-    'asphalt': ('asphalt_02', 512, lambda a: neutral(a, 0.42, 1.5, 0.4), 256),
-    'parquet': ('herringbone_parquet', 512, lambda a: a * [0.85, 0.8, 0.75], 256),
+    'brick2': ('factory_brick', 1024, None, 512),
+    'brickold': ('dark_brick_wall', 512, lambda a: a * 1.25, 512),
+    'plaster': ('painted_plaster_wall', 512, lambda a: neutral(a, 0.8, 2.2), 256),
+    'grime': ('worn_plaster_wall', 1024, lambda a: neutral(a, 0.72, 0.7, 0.35), 512),
+    'peeling': ('damaged_plaster', 1024, lambda a: neutral(a, 0.7, 0.85, 0.6), 512),
+    'concrete': ('concrete_wall_008', 1024, lambda a: neutral(a, 0.7, 2.0, 0.2), 512),
+    'floorc': ('concrete_floor_worn_001', 512, lambda a: neutral(a, 0.62, 2.0, 0.2), 512),
+    'pave': ('concrete_pavement', 512, lambda a: neutral(a, 0.65, 1.6, 0.3), 256),
+    'asphalt': ('asphalt_02', 1024, lambda a: neutral(a, 0.42, 1.5, 0.4), 512),
+    'parquet': ('herringbone_parquet', 1024, lambda a: a * [0.85, 0.8, 0.75], 512),
     'boards': ('wood_floor', 512, lambda a: neutral(a, 0.62, 1.6, 0.5), 0),
-    'oldboards': ('old_wood_floor', 512, lambda a: a * 1.5, 256),
+    'oldboards': ('old_wood_floor', 1024, lambda a: a * 1.5, 512),
     'wood': ('oak_veneer_01', 512, lambda a: neutral(a, 0.7, 1.8, 0.4), 0),
-    'planks': ('weathered_planks', 512, lambda a: neutral(a, 0.6, 1.3, 0.6), 256),
+    'planks': ('weathered_planks', 512, lambda a: neutral(a, 0.6, 1.3, 0.6), 512),
     'carpet': ('dirty_carpet', 256, lambda a: neutral(a, 0.6, 2.5, 0.3), 0),
     'rust': ('rusty_metal_02', 512, lambda a: a * [0.62, 0.5, 0.42], 256),
-    'paintmetal': ('green_metal_rust', 256, lambda a: neutral(a, 0.7, 2.5, 0.2), 0),
-    'shutter': ('painted_metal_shutter', 256, lambda a: neutral(a, 0.65, 1.8, 0.3), 256),
-    'corrugated': ('corrugated_iron_02', 256, lambda a: neutral(a, 0.65, 1.6, 0.3), 0),
+    'paintmetal': ('green_metal_rust', 512, lambda a: neutral(a, 0.7, 2.5, 0.2), 0),
+    'shutter': ('painted_metal_shutter', 512, lambda a: neutral(a, 0.65, 1.8, 0.3), 256),
+    'corrugated': ('corrugated_iron_02', 512, lambda a: neutral(a, 0.65, 1.6, 0.3), 256),
     'brocade': ('quatrefoil_jacquard_fabric', 256, lambda a: neutral(a, 0.7, 3.0), 0),
     'leather': ('brown_leather', 256, lambda a: neutral(a, 0.7, 2.5), 0),
 }
+
+
+def boost(n, target=0.09):
+    """Scanned normals are often too faint to survive compression; scale them to a useful strength."""
+    xy = n[..., :2] * 2 - 1; k = min(8.0, max(1.0, target / max(xy.std(), 1e-4))); xy = xy * k
+    v = np.concatenate([xy, np.ones_like(xy[..., :1])], -1); v /= np.linalg.norm(v, axis=-1, keepdims=True); return v * 0.5 + 0.5
+
+
 for name, (src, n, fn, nn) in SCANS.items():
     a = arr(scan(src, 'diff'), n)
-    save(fn(a) if fn else a, name)
-    if nn: save(arr(scan(src, 'nor'), nn), name + '_n', 60)
+    save(fn(a) if fn else a, name, 70 if n > 512 else 75)
+    if nn: save(boost(arr(scan(src, 'nor'), nn)), name + '_n', 70)
 
 N = 512
 yy, xx = np.mgrid[0:N, 0:N].astype(np.float32) / N
@@ -129,7 +137,7 @@ a, h = tiles(4, 8, ['#b4b8b0'], '#a0a49c', 0.025, off=0.5, seed=9, var=0.02, dir
 pits = noise(N, 64, 3, 2); save(a * (0.9 + 0.15 * pits[..., None]), 'cinder'); save(img(normal(h + pits * 0.25, 3)).resize((256, 256)), 'cinder_n', 60)
 # mottled red linoleum
 m1, m2, m3 = noise(N, 16, 31, 4), noise(N, 48, 32, 2), noise(N, 3, 33, 3)
-a = C('#6a3a2c') * (0.85 + 0.3 * m1[..., None]) + C('#a0603c') * ss(0.55, 0.8, m2)[..., None] * 0.15
+a = C('#5e3e32') * (0.85 + 0.3 * m1[..., None]) + C('#8a6048') * ss(0.55, 0.8, m2)[..., None] * 0.15
 seam = ss(0.004, 0.0, np.minimum(np.minimum((xx * 2) % 1, 1 - (xx * 2) % 1), np.minimum((yy * 2) % 1, 1 - (yy * 2) % 1)))
 save(a * (1 - 0.4 * seam[..., None]) * (0.85 + 0.3 * m3[..., None]), 'lino')
 # floral wallpaper
@@ -154,6 +162,21 @@ gx, gy = (xx * 16) % 1, (yy * 4) % 1; bar = ((gx < 0.3) | (gy < 0.06)).astype(np
 save(img(C('#5a5048') * bar[..., None] * (0.6 + 0.6 * noise(N, 8, 1)[..., None]) + 0.02).resize((256, 256)), 'grate')
 # generic detail noise for vertex-coloured surfaces
 save(img(np.repeat((0.78 + 0.3 * (noise(N, 6, 77, 6) - 0.5))[..., None], 3, 2)).resize((256, 256)), 'noise')
+
+# back of a lath wall: timber strips with plaster keys squeezed through
+r = np.random.default_rng(90); rows = 32; row = (yy * rows).astype(int); v = (yy * rows) % 1
+smear = lambda n, f, s: np.asarray(img(noise(n, f, s, 3)).resize((max(8, n // 12), n), Image.BILINEAR).resize((n, n), Image.BILINEAR)).astype(np.float32) / 255
+grain = smear(N, 64, 91); tone = (0.7 + 0.5 * r.random(rows))[row]
+strip = ss(0.0, 0.1, v) * ss(0.8, 0.7, v)
+wood = C('#5e4c3a') * (tone * (0.65 + 0.7 * grain))[..., None]
+shift = r.integers(0, N, rows); kn = smear(N, 48, 92); kn = np.take_along_axis(kn, (np.arange(N)[None] + shift[row]) % N, 1)
+lump = noise(N, 48, 95, 3)
+gap = np.minimum(v, 1 - v + 0.2) ; near = np.exp(-((v - 0.88) / 0.16) ** 2) + np.exp(-((v + 0.12) / 0.16) ** 2)
+keys = np.clip(ss(0.5, 0.62, kn) * near * 1.6 + ss(0.7, 0.78, noise(N, 6, 94, 5)) * 0.9, 0, 1)
+pl = C('#7c7466') * (0.55 + 0.7 * lump[..., None])
+a = (C('#16120e') * (1 - strip[..., None]) + wood * strip[..., None]) * (1 - keys[..., None]) + pl * keys[..., None]
+a *= (0.55 + 0.7 * noise(N, 4, 96, 4))[..., None]
+save(a, 'lath'); save(normal(strip * 0.5 + keys * (0.6 + lump * 0.5), 4), 'lath_n', 70)
 
 # ---------------------------------------------------------------- rug
 W, H = 640, 512

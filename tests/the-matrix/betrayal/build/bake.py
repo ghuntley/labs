@@ -7,7 +7,7 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../tools'))
 import mxb, mats
 
-SKIP = ('glass', 'glassd', 'water', 'void', 'mirror')
+SKIP = ('glass', 'glassd', 'water', 'puddle', 'void', 'mirror')
 def lit(k): return k not in SKIP and not (k in mats.T and mats.T[k]['k'] == 'e')
 
 
@@ -36,6 +36,9 @@ def bake(G, S, lights=(), dist=1.6, rays=14, floor=0.35, amb=1.0, gain=0.0, grim
     H = hemi(rays); cache = {}
     L = [(Vector(l['pos']), np.array(mxb._hex(l['color'])), l['intensity'], l['range'] * 1.3) for l in lights]
     amb = np.array(amb if isinstance(amb, (tuple, list)) else (amb,) * 3, float) * np.array(tint)
+    if gain:
+        # The renderer lights these sets live; the bake only deepens corners and shapes pools of light.
+        amb = 0.62 + 0.3 * amb / max(amb.max(), 1e-3) * min(1, amb.max() / 0.6 + 0.3); gain *= 0.6
     rc = tree.ray_cast
     for g in groups:
         for m, b in S.get(g, {}).items():

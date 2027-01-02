@@ -163,7 +163,7 @@ def _(G, w, h, d, o):
 
 
 @item('rug')
-def _(G, w, h, d, o): G.flat('rug', -w / 2, -d / 2, w / 2, d / 2, 0.012, uv=[(0, 0), (1, 0), (1, 1), (0, 1)], sub=0.5)
+def _(G, w, h, d, o): G.flat('rug_old' if o.get('old') else 'rug', -w / 2, -d / 2, w / 2, d / 2, 0.012, uv=[(0, 0), (1, 0), (1, 1), (0, 1)], sub=0.5)
 
 
 @item('chesstable')
@@ -278,7 +278,7 @@ def _(G, w, h, d, o):
 
 
 # ---------------------------------------------------------------- kitchen
-CAB = '#b8705a'; TOP = '#a8b89a'
+CAB = '#a8705e'; TOP = '#a8b89a'
 
 
 @item('counter')

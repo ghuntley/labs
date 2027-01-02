@@ -2,7 +2,7 @@
 Entries that share texture and surface class are merged; the tint goes into vertex colours."""
 
 # class -> (rough, metal)
-CLASS = {'m': (0.85, 0), 's': (0.5, 0), 'g': (0.22, 0), 'x': (0.38, 0.85), 'c': (0.12, 1.0), 'r': (0.6, 0.5)}
+CLASS = {'m': (0.85, 0), 's': (0.5, 0), 'g': (0.22, 0), 'x': (0.38, 0.85), 'c': (0.12, 1.0), 'r': (0.6, 0.5), 'p': (0.32, 0)}
 
 T = {}
 def M(name, tex, size=1.0, tint='#ffffff', k='m', **f): T[name] = dict(tex=tex, size=size, tint=tint, k=k, **f)
@@ -18,26 +18,26 @@ M('paper', 'noise', 1, '#d8d2c0'); M('card', 'noise', 0.7, '#9a7a54'); M('beige'
 # architecture
 M('brick', 'brick', 2.0); M('brick2', 'brick2', 3.0); M('brick_dark', 'brick', 2.0, '#8a7a70'); M('brickw', 'brick', 2.0, '#b0a090')
 M('plaster', 'plaster', 2.5, '#d8d4c8'); M('cream', 'plaster', 2.5, '#e6d8bc'); M('cream_old', 'plaster', 2.5, '#d6c8a4'); M('sage', 'plaster', 2.5, '#b4bc9c')
-M('plaster_dirty', 'grime', 3, '#b8b09a'); M('peeling', 'peeling', 3.2, '#d0c4a4'); M('paint_green', 'grime', 3, '#9aa894'); M('shopgreen', 'grime', 3, '#4e6a5c')
-M('concrete', 'concrete', 3, '#b0aea6'); M('concrete_d', 'concrete', 3, '#7a7a74'); M('concrete_worn', 'floorc', 3, '#a09c90', 's'); M('concrete_gloss', 'floorc', 3, '#7c8078', 's')
-M('concrete_wet', 'floorc', 3, '#6a6a62', 's'); M('cinder', 'cinder', 1.6, '#b4bcb0'); M('cinder_tag', 'cinder', 1.6, '#b4bcb0')
+M('plaster_dirty', 'grime', 3, '#b8b09a'); M('peeling', 'peeling', 3.2, '#d0c4a4'); M('paint_green', 'grime', 3, '#9aa894'); M('shopgreen', 'grime', 3, '#3c6a58')
+M('concrete', 'concrete', 3, '#b0aea6'); M('concrete_d', 'concrete', 3, '#7a7a74'); M('concrete_worn', 'floorc', 3, '#a09c90', 's'); M('concrete_gloss', 'floorc', 3, '#7c8078', 'p')
+M('concrete_wet', 'floorc', 3, '#5c5c54', 'g'); M('cinder', 'cinder', 1.6, '#b4bcb0'); M('cinder_tag', 'cinder', 1.6, '#b4bcb0')
 M('asphalt', 'asphalt', 4, '#8a8a8a', 's'); M('pave', 'pave', 3, '#b8b4aa')
-M('parquet', 'parquet', 2.2, k='s'); M('wood_floor', 'boards', 2, '#a07850', 's'); M('wood_worn', 'oldboards', 2.4, '#c8c0b0', 's')
+M('parquet', 'parquet', 2.2, k='s'); M('wood_floor', 'boards', 2, '#a07850', 's'); M('wood_worn', 'oldboards', 2.4, '#a8a090', 's')
 M('wood_dark', 'wood', 1.2, '#5a3a26', 's'); M('wood_mid', 'wood', 1.2, '#8a5c3a', 's'); M('wood_light', 'wood', 1.2, '#c8a070', 's'); M('wood', 'wood', 1.2, k='s')
-M('panel_old', 'wood', 1.6, '#7a6450', 's'); M('slats', 'wood', 1.0, '#6a4030', 's'); M('planks', 'planks', 2, '#c0b0a0'); M('timber', 'planks', 1.5, '#8a7868')
+M('panel_old', 'wood', 1.6, '#8e7660', 's'); M('slats', 'wood', 1.0, '#6a4030', 's'); M('planks', 'planks', 2, '#c0b0a0'); M('timber', 'planks', 1.5, '#8a7868')
 M('carpet_dirty', 'carpet', 1.5, '#6a5a48'); M('carpet_red', 'carpet', 1.5, '#7a3a34'); M('carpet', 'carpet', 1.5)
-M('checker', 'checker', 0.8, '#d8d4c8', 's'); M('checker_dim', 'checker', 0.8, '#a8a898', 's'); M('tile_dirty', 'tileold', 1.5, '#e0dcc8', 's'); M('tilegreen', 'tilegreen', 0.8, k='g')
+M('checker', 'checker', 0.8, '#a8a494', 'p'); M('checker_dim', 'checker', 0.8, '#a8a898', 's'); M('tile_dirty', 'tileold', 1.5, '#e0dcc8', 's'); M('tilegreen', 'tilegreen', 0.8, k='g')
 M('mosaic', 'mosaic', 1.8, k='s'); M('lino_red', 'lino', 1.6, k='s'); M('lino_dark', 'lino', 1.6, '#707070', 's'); M('floral', 'floral', 0.7)
 M('tin', 'tin', 1.2, '#a0a8a0', 'r'); M('rust', 'rust', 1.2, k='r'); M('shutter', 'shutter', 2, '#8a908c', 'r'); M('corrugated', 'corrugated', 2, '#9a9a94', 'r')
-M('brocade', 'brocade', 0.5); M('rubble', 'peeling', 0.8, '#b0a898'); M('lathback', 'grime', 1.5, '#8a8070'); M('grate', 'grate', 1, k='r'); M('marble', 'plaster', 1.5, '#d8d0bc', 'g')
-M('rug', 'rug', 0, '#c8b8a8', uv=1); M('relief', 'relief', 0, k='x', uv=1)
+M('brocade', 'brocade', 0.5); M('rubble', 'peeling', 0.8, '#b0a898'); M('lathback', 'grime', 1.5, '#8a8070'); M('lath', 'lath', 1.6, '#b0a898'); M('brickold', 'brickold', 2.2); M('grate', 'grate', 1, k='r'); M('marble', 'plaster', 1.5, '#d8d0bc', 'g')
+M('rug', 'rug', 0, '#c8b8a8', uv=1); M('rug_old', 'rug', 0, '#6a6258', uv=1); M('relief', 'relief', 0, k='x', uv=1)
 for i in range(1, 5): M(f'fac{i}', f'fac{i}', 12 if i in (1, 4) else 18)
 
 # runtime-drawn and special
-M('glass', None, k='glass'); M('glassd', None, k='glassd'); M('mirror', None, k='mirror'); M('water', None, k='water'); M('void', None, k='void')
+M('glass', None, k='glass'); M('glassd', None, k='glassd'); M('mirror', None, k='mirror'); M('water', None, k='water'); M('puddle', None, 0, k='puddle'); M('void', None, k='void')
 def E(name, col, k=2.0): T[name] = dict(tex=None, size=1, tint=col, k='e', emit=k)
-E('lamp', '#ffd9a0', 3); E('tube', '#e8f4e8', 3); E('sky', '#e8f0e8', 2.2); E('skyw', '#fff0d8', 2.4); E('dimlamp', '#ffc080', 1.2); E('oven', '#ff8a30', 2.5)
-E('glow', '#ffffff', 2.0); E('red', '#ff3020', 3); E('amber', '#ffb040', 2.5); E('neon', '#40ffb0', 3); E('screen', '#6aa0c0', 1.2); E('shade', '#ffcf90', 1.3); E('frost', '#e8ecd8', 1.6)
+E('lamp', '#ffd9a0', 3); E('tube', '#e8f4e8', 3); E('sky', '#e8f0e8', 2.2); E('skyw', '#fff0d8', 2.4); E('dimlamp', '#ffc080', 1.2); E('oven', '#ff8a30', 1.1)
+E('glow', '#ffffff', 2.0); E('red', '#ff3020', 3); E('amber', '#ffb040', 2.5); E('neon', '#40ffb0', 3); E('screen', '#6a8a90', 0.5); E('shade', '#ffcf90', 1.3); E('frost', '#e8ecd8', 1.6)
 E('ember', '#ff6010', 3)
 
 def decal(name):
@@ -48,7 +48,7 @@ def decal(name):
 
 def key(name):
     t = T[name]
-    if t['k'] in ('e', 'd', 'glass', 'glassd', 'mirror', 'water', 'void'): return name
+    if t['k'] in ('e', 'd', 'glass', 'glassd', 'mirror', 'water', 'puddle', 'void'): return name
     return f"{t['tex'] or 'none'}.{t['k']}" + ('.2' if t.get('double') else '')
 M('shell', None, tint='#9cc4d0', k='g', double=1)
 E('blue', '#3080ff', 3); E('lcd', '#a8d890', 1.5)

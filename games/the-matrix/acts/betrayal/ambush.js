@@ -1,6 +1,6 @@
 // Chapter 18: Déjà Vu (4666–4878 s).
 import lines from './lines/ambush.js';
-import { TUNE, COAT, SHIP, castOf, chapter, hero, npc, crew, seat, walk, run, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, radio, cut, sfx, impact, slow, glitch, caption, award, secret, ring, fire, optional, deck, tankShot, bodyShot, kit, clearSpot, spots, lastStand, revive, ease } from './lib.js';
+import { TUNE, talk, COAT, SHIP, castOf, chapter, hero, npc, crew, seat, walk, run, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, radio, cut, sfx, impact, slow, glitch, caption, award, secret, ring, fire, optional, deck, tankShot, bodyShot, kit, clearSpot, spots, lastStand, revive, ease, aim, consoleShot } from './lib.js';
 import { lookAround, scan, patrols, sneak } from './play.js';
 import { D } from './draw.js';
 import { yawTo } from '../../core/util.js';
@@ -25,18 +25,24 @@ export default chapter({
   clips: ['dual_aim', 'dual_fire', 'rifle_aim', 'phone_talk', 'earpiece', 'spasm'], fx: ['muzzle', 'debris', 'glitch', 'sparks'],
   beats: [
     { id: 'watch', title: 'On watch', film: [4666, 4684], set: 'lafayette', stage: { variant: 'day' }, async run(g) {
-      const M = seat(hero(g, COAT.mouse, 'chair_a', { control: 'none' }), 'chair_a', 'sit_slump');
-      kit(g, 'btr_poster', 'poster', [-4.95, 1.2, -2.7, Math.PI / 2], { size: [0.7, 1.0, 0.02] });
+      const M = seat(hero(g, COAT.mouse, 'chair_a', { control: 'none' }), 'chair_a', 'sit');
+      // A creased fold-out held open in front of him.
+      // Point on the sheet: `x` across, `v` up from its lower edge.
+      const on = (x, v) => M.at(x, 0.74 + v * Math.cos(0.5), 0.4 + v * Math.sin(0.5));
+      const fold = kit(g, 'btr_poster', 'poster', [...on(0, 0), M.yaw + Math.PI], { size: [0.35, 0.5, 0.02], rot: [-0.5, M.yaw + Math.PI, 0], data: { scale: 0.5 } });
+      M.ik = { handL: on(-0.18, 0.22), handR: on(0.18, 0.22) }; M.hands = { L: 'pinch', R: 'pinch' }; M.look(on(0, 0.3));
       g.music('noir', { level: 0.25 });
       await scene(g, async () => {
-        await shot(g, [-3.9, 1.5, -2.5], [-4.95, 1.45, -2.7], { fov: 40, to: { pos: [-4.0, 1.9, -2.6], look: [-4.95, 1.95, -2.7] }, dur: 2 });
-        drift(g, M.at(0.5, 0.7, 2.0), up(M.eye, -0.2), { fov: 42 });
-        await pause(g, 1.2);
+        M.show(false);
+        await shot(g, M.at(0.04, 1.2, 0.0), on(0, 0.2), { fov: 44, to: { pos: M.at(0.02, 1.34, 0.08), look: on(0, 0.34) }, dur: 2.4, aperture: 0.2 });
+        M.show(true);
+        drift(g, M.at(0.9, 0.75, 1.9), up(M.eye, -0.3), { fov: 40 });
+        await pause(g, 1.4);
       }, { keepCamera: true });
       g.banner('Mouse', 'Room 1313, Hotel Lafayette', 2.5);
       const stop = ring(g, M.pos, 2, 'cell_ring');
       await g.interact(null, 'Answer the phone');
-      stop(); g.sfx('phone_pickup'); M.hold('cellphone');
+      stop(); g.sfx('phone_pickup'); M.ik = {}; M.hands = { L: null, R: null }; M.look(null); fold.set({ pos: M.at(0.75, 0.01, 0.5), rot: [-Math.PI / 2, 0.4, 0] }); sfx(g, 'cloth', { vol: 0.5 }); M.hold('cellphone');
       await scene(g, async () => {
         M.anim('phone_answer', { upper: true }); frame(g, M, 'close', { angle: 0.6 });
         await say(g, 'watch.1'); await say(g, 'watch.2');
@@ -52,7 +58,7 @@ export default chapter({
       g.music('tension', { level: 0.2 });
       await scene(g, async () => {
         car.set({ pos: [22, 0, home[2]], yaw: -Math.PI / 2 }); g.sfx('engine', { pos: home });
-        shot(g, [-6, 2.9, -2.8], [6, 1, 1.3], { fov: 45, aperture: 0.2 });
+        shot(g, [0.5, 1.0, -1.6], [8, 1, 1.3], { fov: 45, aperture: 0.2 });
         await car.to({ pos: home }, sec(g, 3), t => 1 - (1 - t) ** 3);
         g.sfx('car_door', { pos: home });
         neo.show(true); neo.place('meet2'); A.morpheus.show(true).place('meet'); A.cypher.show(true).place('meet3'); A.trinity.show(true).place([2.2, 0, -2.2, 2.4]);
@@ -69,7 +75,7 @@ export default chapter({
       const B = deck(g); hero(g, SHIP.tank, null, { control: 'none' });
       await scene(g, async () => {
         B.cypher.emote('smirk'); bodyShot(g, 3); await pause(g, 1.3);
-        drift(g, [3, 4.2, -2.5], [0, 1.4, -6], { fov: 50 }); await pause(g, 0.8);
+        consoleShot(g); await pause(g, 0.8);
         glitch(g, 0.6); g.music('tension', { level: 0.5 });
       }, { keepCamera: true });
       await scan(g, 'code', 'Something changed in the code', [{ x: 0.55, y: -0.35, label: 'ANOMALY', ask: 'Isolate the anomaly' }]);
@@ -87,7 +93,7 @@ export default chapter({
       g.control('none');
       for (const id in STAIR_CREW) A[id].follow(null).place(STAIR_CREW[id]);
       neo.place('cat_watch');
-      const pov = () => shot(g, [-0.5, 2.55, -3.6], [0, 2.35, -7.2], { fov: 38, aperture: 0.4 });
+      const pov = () => shot(g, [-0.35, 2.6, -4.3], [0.05, 2.3, -6.9], { fov: 30, aperture: 0.3 });
       await scene(g, async () => { pov(); await catPass(g, cat); });
       // Look away, then back.
       g.control('none');
@@ -101,22 +107,22 @@ export default chapter({
         until: s => back.done || s.t > TUNE.catTimeoutSec });
       await scene(g, async () => {
         pov(); g.grade({ aberration: 0.5 }, true); g.grade({ aberration: 0 });
-        g.after(sec(g, 1.9), () => glitch(g, 0.35, 'dejavu'));
+        g.after(sec(g, 1.5), () => glitch(g, 0.35, 'dejavu'));
         await catPass(g, cat);
         neo.show(true).place('c_neo');
         frame(g, neo, 'close'); await say(g, 'cat.1');
         g.sfx('sting'); g.music('dread', { level: 0.5 });
         for (const id in A) { A[id].turn(neo); A[id].look(neo); }
-        await g.talk(['deja.1', 'deja.2', 'deja.4'], { kinds: ['close', 'ots', 'close'] });
+        await talk(g, ['deja.1', 'deja.2', 'deja.4'], { kinds: ['close', 'ots', 'close'] });
       }, { keepCamera: true });
       g.control('none'); frame(g, A.trinity, 'ots', { from: neo });
       await ask(g, ['saw_cat.1', 'saw_odd.1'], { prompt: 'What did you see?', limit: TUNE.choiceLimitSec, cover: () => frame(g, neo, 'close', { from: A.trinity }) });
       await scene(g, async () => {
-        shot(g, [2.5, 6.5, 1.5], [0, 2.5, -4], { fov: 45, to: { pos: [2.2, 6.2, 1.0] }, dur: 5, aperture: 0.2 });
+        shot(g, [1.2, 5.2, 1.5], [0.3, 3.0, -4], { fov: 45, to: { pos: [0.8, 5.0, 0.8] }, dur: 5, aperture: 0.2 });
         await say(g, 'deja.5', { to: neo });
         frame(g, A.morpheus, 'low', { from: neo }); await say(g, 'deja.7');
         run(g, A.apoc, ['up_top', [-2.9, 4, 3.5], [-2.9, 6, -3.5]]); g.after(0.4, () => run(g, A.switch, ['up_top', [-2.9, 4, 3.5], [-2.9, 6, -3.5]]));
-        await g.talk(['deja.8', 'deja.9'], { kinds: ['close', 'close'] });
+        await talk(g, ['deja.8', 'deja.9'], { kinds: ['close', 'close'] });
         glitch(g, 0.7); g.sfx('boom_low');
         await radio(g, 'trap.1');
         g.music('action', { level: 0.8 });
@@ -144,11 +150,12 @@ export default chapter({
       await g.interact('window', 'Tear open the curtains', { text: 'Get to the window', r: 1.8 });
       g.control('none');
       await scene(g, async () => {
-        M.place(clearSpot(g, [0, 0, -3.0, Math.PI])); brick?.show(true);
-        shot(g, [1.2, 1.7, -0.6], [0, 1.8, -4], { fov: 50 });
+        M.place(clearSpot(g, [0.2, 0, -3.1, Math.PI])); brick?.show(true);
+        shot(g, [-0.9, 1.75, -1.6], [0, 1.7, -4], { fov: 48 });
         M.anim('shove'); sfx(g, 'cloth'); await (cur ? cur.to({ state: 0 }, sec(g, 0.5)) : drape ? drape.to({ state: 1 }, sec(g, 0.4)) : pause(g, 0.4));
         g.sfx('sting'); g.grade({ exposure: -0.25 });
-        shot(g, [0.6, 1.6, -3.55], up(M.eye, -0.05), { fov: 50 });
+        M.place([0.2, 0, -2.7, Math.PI + 0.5]);
+        shot(g, [-0.5, 1.6, -3.6], up(M.eye, -0.08), { fov: 40 });
         await say(g, 'cut.2');
       });
       g.control('walk');
@@ -166,13 +173,14 @@ export default chapter({
       const doors = spots(g, [[-3, 0, 3.4, Math.PI], [-2.2, 0, 3.3, Math.PI], [4.3, 0, 1, -1.57], [-3.8, 0, 3.2, Math.PI]]);
       g.props.get('door')?.to({ state: 1 }, 0.2); g.props.get('sidedoor')?.to({ state: 1 }, 0.3);
       g.sfx('door_kick', { at: 'door' }); g.fx('splinters', { pos: up(doors[0], 1.2), dir: [0, 0, -1] }); impact(g, true);
-      g.emit('smoke', { pos: up(doors[0], 1), scale: 1.2 });
+      g.emit('smoke', { pos: up(doors[0], 1), scale: 0.8, opacity: 0.25, color: '#b8c0b8', life: 3 });
       let taunted = false; const k0 = g.stats.kills;
       g.after(0.3, () => g.say('stand.2', { wait: false }));
       const res = await lastStand(g, {
         sec: TUNE.mouseSurviveSec, hp: TUNE.mouseHp * (g.difficulty === 0 ? 1.5 : 1), weapon: 'dual_smg', text: 'Hold them off', music: 'action_big', meter: 'Last stand',
         spots: doors, firstId: 'swat0', prefix: 'swat', max: 4, every: 2.2,
         foe: i => ({ type: i % 4 === 3 ? 'cop' : 'swat', cast: 'cop:tactical', hp: 60, dmgMul: 0.7, range: [3, 8], drop: false }),
+        onSpawn: f => { f.data.torch = 1; }, spec: { barks: false, rangedTokens: 2 },
         update: (enc, dt, u) => { if (!taunted && u > 0.4) { taunted = true; g.say('stand.3', { wait: false }); } },
       });
       g.vars.mouseKills = g.stats.kills - k0;
@@ -206,8 +214,8 @@ export default chapter({
       });
       await scene(g, async () => {
         for (const a of [neo, A.trinity, A.morpheus]) a.look([0, -6, 0]);
-        shot(g, [0.3, 1.2, 1.2], [0, 5.4, 3.6], { fov: 50 }); await pause(g, 1.2);
-        drift(g, [0.2, 6.0, 3.2], [-1.5, -6, -0.5], { fov: 50, aperture: 0.1 });
+        shot(g, [1.3, 3.6, 0.6], [0, 5.3, 3.5], { fov: 46 }); await pause(g, 1.4);
+        drift(g, [0.3, 5.6, 2.3], [-2.2, -6, -0.6], { fov: 50, aperture: 0.1 });
         await say(g, 'down.1');
         frame(g, A.morpheus, 'close'); await say(g, 'down.2');
         for (const a of [neo, A.trinity, A.morpheus]) a.look(null);
@@ -221,15 +229,16 @@ export default chapter({
       A = crew(g, COAT, { cypher: 'a_win', morpheus: 'a1', trinity: 'a2', apoc: 'a3', switch: 'a5' });
       g.music('tension', { level: 0.6 });
       await scene(g, async () => {
-        drift(g, [-6.5, 1.6, 9.2], [-9.5, 1.7, 8], { fov: 48 });
+        A.cypher.place([-8.7, 0, 8.6, -1.57]);
+        drift(g, [-7.3, 1.7, 6.6], [-9.4, 1.7, 8.2], { fov: 50 });
         A.cypher.anim('shove'); sfx(g, 'cloth'); await g.prop('drape').to({ state: 1 }, sec(g, 0.5));
         g.sfx('boom_low'); await pause(g, 0.6);
         A.cypher.turn(A.morpheus);
-        drift(g, [-8.8, 1.7, 10.2], [-6.4, 1.4, 7.6], { fov: 50 });
+        drift(g, [-8.9, 1.9, 10.0], [-6.3, 1.3, 7.8], { fov: 50 });
         await say(g, 'bricked.1');
         for (const id of ['apoc', 'switch', 'trinity']) { A[id].hold('pistol'); A[id].anim('draw'); }
         g.sfx('cock');
-        await g.talk(['bricked.2', 'bricked.3'], { kinds: ['medium', 'ots'] });
+        await talk(g, ['bricked.2', 'bricked.3'], { kinds: ['medium', 'ots'] });
       });
       g.control('walk');
       await g.interact(A.morpheus, 'Listen in', { text: 'Stay close to Morpheus', r: 2.5 });
@@ -239,8 +248,7 @@ export default chapter({
     { id: 'plans', title: 'Operator', film: [4830, 4851], set: 'neb-core', async run(g) {
       const B = deck(g, { dead: ['mouse'] }); const T = hero(g, SHIP.tank, null, { control: 'none' }); T.pose('type');
       g.music('tension', { level: 0.7 });
-      await scene(g, async () => { tankShot(g, B); await say(g, 'plans.1'); await say(g, 'plans.2'); }, { keepCamera: true });
-      g.banner('Tank', 'Operator', 1.8);
+      await scene(g, async () => { consoleShot(g); g.banner('Tank', 'Operator', 1.8); await say(g, 'plans.1'); tankShot(g, B); await say(g, 'plans.2'); }, { keepCamera: true });
       const stopT = g.countdown(g.quick ? 10 : 45 * ease(g), () => g.fail('The call was traced before you found a way out.'), 'Trace');
       g.sfx('typing');
       const r = await scan(g, 'blueprint', 'Structural blueprints', [
@@ -268,7 +276,7 @@ export default chapter({
       g.music('stealth', { level: 0.4 });
       await scene(g, async () => {
         frame(g, A.morpheus, 'medium'); await say(g, 'guide.1');
-        A.switch.pose('pistol_aim'); drift(g, [-5, 1.5, 6.8], up(A.switch.eye, -0.3), { fov: 45 });
+        A.switch.pose('pistol_aim'); drift(g, [-4.6, 1.6, 6.4], [-6, 1.3, 4.2], { fov: 45 });
         walk(g, A.switch, 'b1'); await pause(g, 1.2);
         face(neo, A.apoc); neo.turn(A.apoc, true); A.apoc.turn(neo, true);
         frame(g, A.apoc, 'ots', { from: neo }); A.apoc.anim('give', { hold: true });
@@ -277,7 +285,7 @@ export default chapter({
       g.control('none');
       await g.interact(null, 'Take the pistol');
       A.apoc.stopAnim(); neo.anim('take'); neo.hold('pistol'); g.sfx('cock');
-      await scene(g, async () => { await g.talk(['gun.2'], { kinds: ['close'] }); }, { keepCamera: true });
+      await scene(g, async () => { await talk(g, ['gun.2'], { kinds: ['close'] }); }, { keepCamera: true });
       frame(g, neo, 'close', { from: A.apoc });
       await ask(g, [{ line: 'gun_a.1', value: 1 }, { text: 'Say nothing', value: 0 }], { limit: 6 });
       neo.turn(null); neo.look(null); A.apoc.turn(null); A.apoc.look(null);
@@ -296,10 +304,9 @@ export default chapter({
       ], { why: 'A trooper caught you in his flashlight.' });
       g.say('sweep.1', { wait: false });
       g.after(sec(g, 2.5), () => g.say('sweep.3', { wait: false }));
-      g.hint('Stay out of the flashlight beams. {crouch} to crouch. Wait behind cover.', 7);
       advance(1);
       const opt = optional(g, [-8.4, 0, -0.2], 'Check the old register', async () => secret(g, 'register', 'Room 815, guest departed 1962'));
-      await sneak(g, S, route, 'Slip through to the wet wall', { onLeg: advance, hint: 'Wait for the beams to sweep away, then cross.' });
+      await sneak(g, S, route, 'Slip through to the wet wall', { onLeg: advance, tip: 'Stay out of the flashlight beams. {crouch} to crouch. Wait behind cover.', hint: 'Wait for the beams to sweep away, then cross.' });
       opt(); S.stop(); neo.crouch = false;
       if (S.peak < 0.3) award(g, TUNE.scoreClean, 'Ghost');
       for (const t of [g1, g2, g3]) t.remove();
@@ -309,12 +316,14 @@ export default chapter({
       g.control('none');
       await scene(g, async () => {
         neo.place('w5'); neo.turn(g.prop('hole').pos, true);
-        drift(g, [-9.9, 1.7, -12.2], [-14, 1.2, -12], { fov: 55 });
+        A.apoc.place([-11.0, 0, -10.6, -1.57]); A.switch.place([-11.6, 0, -13.2, -1.57]); A.cypher.place([-10.4, 0, -13.2, -1.57]);
+        drift(g, [-10.0, 2.0, -12.0], [-14, 1.0, -12], { fov: 55 });
         await g.until(() => !g.line, 4);
         await say(g, 'guide.3');
         walk(g, A.morpheus, [-12.6, 0, -11.0]); await walk(g, neo, 'wall_at');
       }, { keepCamera: true });
-      shot(g, [-11.6, 1.5, -13.2], [-14, 0.8, -12], { fov: 50 });
+      A.switch.place([-11.0, 0, -13.0, -1.57]); A.morpheus.place([-12.2, 0, -10.4, -1.9]);
+      shot(g, [-11.6, 1.9, -13.3], [-13.6, 0.9, -12], { fov: 55 });
       const hole = g.prop('hole');
       await g.qte({ kind: 'mash', action: 'attack', label: 'Break through the wall', count: 8, window: 2.5 });
       await scene(g, async () => {

@@ -1,5 +1,5 @@
 // A bendable spoon whose bowl carries a live reflection of the scene.
-import { THREE, envMap } from './core.js';
+import { THREE, envMap, isFallback } from './core.js';
 
 const L = 0.2, BOWL = 0.125;
 export function spoon(V) {
@@ -18,9 +18,11 @@ export function spoon(V) {
   const live = q.detail > 0;
   const rt = live ? new THREE.WebGLCubeRenderTarget(q.detail > 2 ? 256 : 128, { type: THREE.HalfFloatType, generateMipmaps: false }) : null;
   const cam = live ? new THREE.CubeCamera(0.03, 30, rt) : null;
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.06, envMap: rt ? rt.texture : envMap(V.R), envMapIntensity: 1.3 });
-  const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; root.add(m);
-  let lastB = -1, lastS = 0, t = 0, n = 0;
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.06, envMap: rt ? rt.texture : isFallback(V.R) ? envMap(V.R) : null, envMapIntensity: 1.3 });
+  if (!isFallback(V.R)) mat.envMapIntensity = 2.2;
+  const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.userData.noGI = true; root.add(m);
+  const pm = live ? new THREE.PMREMGenerator(V.R.renderer) : null; let filtered = null;
+  let lastB = -1, lastS = 0, t = 0, n = 0, due = true;
   const deform = (b, sway, jit) => {
     const P = geo.attributes.position.array, N = geo.attributes.normal.array;
     // Integrate the centreline: bending is concentrated in the neck.
@@ -33,15 +35,26 @@ export function spoon(V) {
     }
     geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = true;
   };
+  const grip = new THREE.Vector3();
   root.userData.update = (dt, d, pr) => {
+    // Seat the handle in the holder's fingers.
+    const who = d.by && V.g?.actors.get(d.by), sock = who && V.figure(who)?.socket?.('handR');
+    if (sock) { sock.getWorldPosition(grip); root.worldToLocal(grip); if (grip.length() < 0.2) m.position.set(grip.x, grip.y - 0.03, grip.z); } else m.position.set(0, 0, 0);
     t += dt; const b = pr.state, sw = d.sway || 0, jit = d.shake ? Math.sin(t * 70) * 0.004 : 0;
     if (b !== lastB || sw !== lastS || jit) { deform(b, sw, jit); lastB = b; lastS = sw; }
-    if (cam && root.visible && (n++ % (q.detail > 2 ? 2 : 4) === 0 || !dt)) {
-      root.updateMatrixWorld(); cam.position.setFromMatrixPosition(root.matrixWorld); cam.position.y += 0.16; cam.updateMatrixWorld();
-      m.visible = false; const R = V.R.renderer, tm = R.toneMapping, sh = R.shadowMap.autoUpdate; R.toneMapping = THREE.NoToneMapping; R.shadowMap.autoUpdate = false;
-      cam.update(R, V.scene); R.toneMapping = tm; R.shadowMap.autoUpdate = sh; m.visible = true;
-    }
+    if (!root.visible) { due = true; return; }
+    if (cam && !hooked && (due || n++ % every === 0)) capture();
   };
-  root.userData.dispose = () => { geo.dispose(); mat.dispose(); rt?.dispose(); };
+  const every = q.detail > 2 ? 3 : 8;
+  const capture = () => {
+    root.updateMatrixWorld(); cam.position.setFromMatrixPosition(m.matrixWorld); cam.position.y += 0.16; cam.updateMatrixWorld();
+    m.visible = false; const R = V.R.renderer, tm = R.toneMapping, sh = R.shadowMap.autoUpdate, prev = R.getRenderTarget(); R.toneMapping = THREE.NoToneMapping; R.shadowMap.autoUpdate = false;
+    cam.update(R, V.scene); due = false;
+    filtered = pm.fromCubemap(rt.texture, filtered); if (mat.envMap !== filtered.texture) { mat.envMap = filtered.texture; mat.needsUpdate = true; }
+    R.setRenderTarget(prev); R.toneMapping = tm; R.shadowMap.autoUpdate = sh; m.visible = true;
+  };
+  // Capture just before drawing, so characters are included and skipped frames cost nothing.
+  const hooked = cam && !isFallback(V.R) ? V.R.onBeforeRender(() => { if (root.visible && root.parent && (due || ++n % every === 0)) capture(); }, { set: true }) : null;
+  root.userData.dispose = () => { hooked?.(); geo.dispose(); mat.dispose(); rt?.dispose(); filtered?.dispose(); pm?.dispose(); };
   return root;
 }

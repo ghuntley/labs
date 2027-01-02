@@ -3,7 +3,7 @@ export const TUNE = {
   on: { hitStop: true, slowmo: true, adaptive: true, lateHints: true, idleLife: true, mercy: true },
 
   // direction
-  interiorCamDistM: 2.3, interiorCamShoulderM: 0.4, tightCamDistM: 1.7,
+  interiorCamDistM: 2.3, interiorCamShoulderM: 0.4,
   revealSec: 2.4, cutFadeSec: 0.18, sceneBlendSec: 0.6, choiceLimitSec: 12,
   idleGlanceSec: 7, noticeRadiusM: 5, lateHintSec: 14,
 
@@ -56,7 +56,7 @@ export const TUNE = {
   slideSpeedMps: 3.6, slideSteerMps: 3.2, slideHitCost: 0.2,
 
   // run
-  runLimitSec: 45, runParSec: 14,
+  runLimitSec: 80, runParSec: 34, runChaseMps: 5.6, chaseCamRate: 1.8, chaseCamIdleSec: 1.2,
 
   // lightning rifle
   rifleChargeSec: 0.9, rifleAimRate: 1.4, rifleRadius: 0.14, rifleSway: 0.05,

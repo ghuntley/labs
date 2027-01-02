@@ -1,6 +1,6 @@
 // Chapter 16: Back Inside (4028–4248 s).
 import lines from './lines/back-in.js';
-import { TUNE, CREW, COAT, SHIP, castOf, chapter, hero, npc, crew, seat, walk, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, sfx, glitch, award, secret, ring, notice, explore, optional, lead, deck, chair, beside, tankShot, hardline, clearSpot, caption } from './lib.js';
+import { TUNE, talk, CREW, COAT, SHIP, castOf, chapter, hero, npc, crew, seat, walk, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, sfx, glitch, award, secret, ring, notice, explore, optional, lead, deck, chair, beside, tankShot, hardline, clearSpot, caption, aim } from './lib.js';
 import { phoneDrop, lookAround } from './play.js';
 import { D } from './draw.js';
 import { LANDMARKS, landmarkPos } from './sets/drive.js';
@@ -26,7 +26,7 @@ export default chapter({
       g.music('ship', { level: 0.3 });
       await scene(g, async () => {
         g.grade({ code: 1 }, true); g.grade({ code: 0 }); g.sfx('code');
-        await shot(g, [0.3, 1.9, -6.2], [0, 1.9, -7.2], { fov: 50, to: { pos: [1.6, 2.3, -3.6], look: [0, 1.5, -6] }, dur: TUNE.revealSec });
+        await shot(g, [0.7, 1.95, -6.0], [0.3, 1.9, -7.2], { fov: 50, to: { pos: [1.0, 2.15, -3.4], look: [0, 1.6, -6.6] }, dur: TUNE.revealSec });
         M.turn(neo, true); frame(g, M, 'medium', { from: neo });
         await say(g, 'deck.1', { to: neo });
       });
@@ -43,7 +43,7 @@ export default chapter({
         tankShot(g, A, { fov: 30 });
         await g.talk('flight', { cam: false });
         A.tank.anim('press'); g.sfx('jack_in');
-        g.cam.orbit([0, 0, 0], { abs: true, from: 2.4, to: 0.6, radius: 6.2, height: 4.8, up: 0.4, dur: sec(g, 3), fov: 60 });
+        g.cam.orbit([0, 0, 0], { abs: true, from: 2.3, to: 1.2, radius: 6.0, height: 2.9, up: 0.6, dur: sec(g, 3), fov: 60 });
         for (const id of CREW) { const a = A[id]; a.anim('spasm'); g.fx('jack_in', { actor: a }); a.effect('code', 0.6); }
         g.shake(0.3); await pause(g, 2.2);
         g.fx('jack_in', { screen: true, dur: 1 }); g.grade({ code: 1, whiteout: 0.4 }); await pause(g, 0.8);
@@ -52,21 +52,21 @@ export default chapter({
 
     { id: 'arrive', title: 'We are inside', film: [4042, 4067], set: 'lafayette', stage: { variant: 'day' }, async run(g) {
       const ph = hardline(g), [x, y, z] = ph.pos;
-      const row = LINE.map((id, i) => clearSpot(g, [x + (i - 3) * 0.68 + 0.6, 0, z - 1.25 - (i % 2) * 0.3, 0], 0.25));
+      const row = LINE.map((id, i) => clearSpot(g, [x + (i - 3) * 0.72, 0, z - 2.0 - (i % 2) * 0.35, (3 - i) * 0.08], 0.25));
       const A = crew(g, COAT, Object.fromEntries(LINE.map((id, i) => [id, row[i]])), { visible: false });
       hero(g, COAT.neo, null, { control: 'none' });
       g.music('mystery', { level: 0.35 });
       await scene(g, async () => {
         g.grade({ code: 0.8 }, true); g.grade({ code: 0 });
         const stop = ring(g, ph.pos);
-        await g.cam.orbit(ph.pos, { abs: true, from: 2.2, to: 0.5, radius: 0.9, radiusTo: 1.4, height: 0.15, heightTo: 0.3, up: 0.1, dur: sec(g, 3.2), fov: 45 });
+        await g.cam.orbit(ph.pos, { abs: true, from: -1.6, to: 0.1, radius: 0.8, radiusTo: 1.2, height: 0.12, heightTo: 0.2, up: 0.1, dur: sec(g, 3.2), fov: 45 });
         for (const id of LINE) { A[id].show(true); g.fx('jack_in', { actor: A[id], dur: 1.2 }); }
         glitch(g, 0.5);
-        drift(g, [x + 0.3, y + 0.15, z + 1.7], [x + 0.5, 1.2, z - 1.3], { fov: 62, aperture: 0.3 });
+        drift(g, [x + 0.15, y + 0.22, z + 1.5], [x, 1.15, z - 2], { fov: 52, aperture: 0.25 });
         await pause(g, 1.6);
-        await walk(g, A.morpheus, clearSpot(g, [x + 0.2, 0, z - 0.75, 0]));
+        await walk(g, A.morpheus, [x + 0.1, 0, z - 0.7, 0]);
         A.morpheus.turn(ph.pos, true);
-        drift(g, [x - 0.6, y + 0.05, z + 1.0], up(A.morpheus.eye, -0.25), { fov: 42 });
+        drift(g, [x - 0.5, y + 0.12, z + 1.1], up(A.morpheus.eye, -0.35), { fov: 46 });
         stop(); g.sfx('phone_pickup', { pos: ph.pos }); ph.set({ state: 1 });
         A.morpheus.hold('handset'); A.morpheus.anim('phone_answer'); await pause(g, 0.6); A.morpheus.pose('phone_talk');
         await say(g, 'arrive.1');
@@ -80,16 +80,17 @@ export default chapter({
 
     { id: 'daylight', title: 'Daylight', film: [4067, 4084], set: 'btr-alley', stage: { fadeIn: 1.2 }, async run(g) {
       const neo = hero(g, COAT.neo, 'start');
-      const A = crew(g, COAT, { trinity: 'stair_foot', cypher: 'car_driver', mouse: 'car_rear2', morpheus: 'meet', apoc: 'guard1', switch: 'dock4' });
+      const A = crew(g, COAT, { trinity: 'stair_foot', cypher: 'car_driver', mouse: 'car_nose', morpheus: 'meet', apoc: 'guard1', switch: 'dock4' });
       A.morpheus.turn(A.apoc, true); A.apoc.turn(A.morpheus, true); A.switch.turn(A.morpheus, true);
       g.music('wonder', { level: 0.3 });
       await scene(g, async () => {
         g.grade({ exposure: 1.2, whiteout: 0.5 }, true); g.grade({ exposure: 0, whiteout: 0 });
         walk(g, A.trinity, 'car_rear');
         walk(g, neo, 'dock');
-        await shot(g, [6, 0.7, 3.8], [-1, 2.2, -3.6], { fov: 45, to: { pos: [5, 0.9, 3.4] }, dur: 2.2, aperture: 0.2 });
-        neo.look(neo.at(0.5, 8, 3)); neo.emote('awe', 0.7);
-        g.cam.handheld = 0.6; around(g, neo, 0.5, -0.35, 1.3, { fov: 38, dy: 0 });
+        await shot(g, [3.0, 0.8, 2.4], [-1.8, 2.3, -3.8], { fov: 46, to: { pos: [2.4, 0.95, 1.6] }, dur: 2.4, aperture: 0.2 });
+        neo.place([-0.6, 1.1, -3.2, 0.7]); A.switch.place([-2.4, 1.1, -3.9, 0.6]);
+        neo.look(neo.at(0.6, 3.2, 3)); neo.emote('awe', 0.7);
+        g.cam.handheld = 0.6; around(g, neo, 0.1, -0.25, 1.4, { fov: 36, dy: -0.06 });
         await say(g, 'day.1');
         neo.look(null); neo.emote('neutral');
         A.trinity.stop(); A.trinity.turn(neo); frame(g, A.trinity, 'medium', { from: neo });
@@ -112,9 +113,10 @@ export default chapter({
       A.apoc.turn(A.switch, true); A.switch.turn(A.apoc, true);
       g.music('noir', { level: 0.4 });
       await scene(g, async () => {
-        await shot(g, [3.2, 0.5, -0.4], up(cy.pos, 1.2), { fov: 40, to: { pos: [3.8, 0.6, -0.6] }, dur: 1.6 });
-        cy.anim('look_around'); frame(g, cy, 'close');
-        await say(g, 'drop.1');
+        cy.place([9.3, 0, -1.6, -1.9]);
+        await shot(g, [5.6, 0.75, -0.25], up(cy.pos, 1.0), { fov: 38, to: { pos: [6.2, 0.8, -0.3] }, dur: 1.8 });
+        cy.look(cy.at(1.5, 1.6, 2)); frame(g, cy, 'close', { angle: 0.35 }); g.after(sec(g, 0.5), () => cy.look(cy.at(-0.6, 1.6, 2)));
+        await say(g, 'drop.1'); cy.look(null);
       });
       g.banner('Cypher', 'Nobody can see this', 2.2);
       await g.interact('bin_at', 'Lean over the bin', { text: 'Get rid of the phone', r: 1.4 });
@@ -124,12 +126,15 @@ export default chapter({
       if (!r.caught) award(g, TUNE.scoreClean, 'Unseen');
       const ph = g.prop('phone');
       await scene(g, async () => {
-        shot(g, [9.95, 0.66, -3.75], [9.95, 1.75, -2.85], { fov: 70, aperture: 0.2 });
-        cy.anim('give'); await pause(g, 0.7);
-        cy.hold(null); ph.set({ pos: [9.95, 1.3, -3.5], visible: true });
-        await ph.to({ pos: [9.95, 0.62, -3.6], rot: [0, 2.2, 0] }, 0.35, t => t * t);
+        // From inside the bin, looking up past the rim.
+        cy.mode = 'fixed'; cy.place([9.95, 0, -2.98, Math.PI]); cy.look([9.95, 0.3, -3.6]);
+        shot(g, [9.95, 0.55, -3.78], [9.95, 1.75, -3.05], { fov: 62, aperture: 0.1 });
+        cy.ik = { handR: [9.85, 1.2, -3.45] }; await pause(g, 0.8);
+        cy.hold(null); ph.set({ pos: [9.85, 1.15, -3.45], visible: true });
+        await ph.to({ pos: [9.95, 0.36, -3.6], rot: [0, 2.2, 0] }, 0.35, t => t * t);
+        cy.ik = {}; cy.look(null);
         sfx(g, 'impact_metal', { vol: 0.4, pos: ph.pos });
-        drift(g, [10.05, 1.25, -3.5], [9.95, 0.62, -3.6], { fov: 40 });
+        drift(g, [10.0, 0.85, -3.52], [9.95, 0.36, -3.6], { fov: 40, aperture: 0.3 });
         g.sfx('dial'); g.screen({ kind: 'btr-dial', paint: D.dial });
         await say(g, 'drop.2', { vo: true });
         g.screen(null);
@@ -149,16 +154,18 @@ export default chapter({
         v = approach(v, tgt, (tgt < v ? 6 : 3) * dt); road.state += v * dt * (g.quick ? 4 : 1); road.data.v = v;
       });
       g.music('mystery', { level: 0.3 }); g.sfx('engine');
-      const eye = neo.eye;
-      const onNeo = () => drift(g, [0.25, 1.12, -0.2], up(neo.eye, -0.05), { fov: 34, push: 0.05 });
-      const onT = () => drift(g, [-0.2, 1.12, -0.22], up(T.eye, -0.05), { fov: 34, push: 0.05 });
-      const onM = () => drift(g, [0.05, 1.15, -0.55], up(M.eye, -0.05), { fov: 36, push: 0.05 });
+      const eye = [neo.eye[0] - 0.12, neo.eye[1] + 0.04, neo.eye[2] + 0.05];
+      // Singles from across the cabin, the face to one side and the passing city behind it.
+      const single = (a, pos, off, fov = 36) => { const e = a.eye; return drift(g, pos, [e[0], e[1] - 0.05, e[2] + off], { fov, push: 0.04, aperture: 0.6 }); };
+      const onNeo = () => single(neo, [0.3, 1.16, -0.3], 0.1);
+      const onT = () => single(T, [-0.3, 1.13, -0.3], 0.1);
+      const onM = () => single(M, [0.2, 1.2, 0.95], -0.04, 38);
       const cover = id => ({ neo: onNeo, trinity: onT, morpheus: onM })[g.lineDef(id).who]();
       const talk = async (...ids) => { for (const id of ids) { cover(id); const w = g.lineDef(id).who; await say(g, id, { to: w === 'neo' ? T : neo }); } };
       g.cam.handheld = 0.25;
       await scene(g, async () => {
         neo.look([-8, 1.5, -0.5]);
-        await shot(g, [-0.5, 1.15, -0.7], [-8, 1.6, 0.5], { fov: 55, to: { look: [-8, 1.8, -1.5] }, dur: 2.2, aperture: 0.1 });
+        await shot(g, [0.25, 1.16, -0.95], [-6, 1.3, -0.2], { fov: 40, to: { pos: [0.3, 1.16, -0.5], look: [-6, 1.4, -1.6] }, dur: 2.4, aperture: 0.5, focus: 0.8 });
         g.sfx('car_pass');
         onM(); await say(g, 'drive.1', { to: neo });
       }, { keepCamera: true });
@@ -202,11 +209,11 @@ export default chapter({
     { id: 'lobby', title: 'The tenement', film: [4159, 4168], set: 'btr-tenement', async run(g) {
       const neo = hero(g, COAT.neo, 'start', { walkOnly: true });
       const M = npc(g, 'morpheus', COAT.morpheus, 'start2', { team: 'hero' });
-      const old = seat(npc(g, 'oldman', 'civilian:old', 'blind', { name: 'Old Man', glasses: true, held: { handR: 'btr-cane' } }), 'blind');
+      const old = seat(npc(g, 'oldman', 'civilian:old', 'blind', { name: 'Old Man', glasses: true }), 'blind'); old.ik = { handR: [0.3, 1.0, 4.47] };
       g.music('mystery', { level: 0.25 });
       await scene(g, async () => {
         walk(g, M, 'lobby', { speed: 1.5 }); walk(g, neo, [-6.5, 0, 3.1], { speed: 1.4 });
-        await shot(g, [0.9, 1.2, 3.4], [0.3, 1.1, 5.1], { fov: 40, to: { pos: [2.7, 1.5, 1.7], look: [-3, 1.3, 3.8] }, dur: 3 });
+        await shot(g, [1.6, 1.25, 2.6], [0.2, 1.0, 5.1], { fov: 42, to: { pos: [2.8, 1.45, 1.6], look: [-3, 1.25, 3.9] }, dur: 3.2, aperture: 0.25 });
       });
       walk(g, M, 'lift_out', { speed: 1.5 });
       await explore(g, { at: [0.75, 0, 1.3], label: 'Call the elevator', text: 'Follow Morpheus to the elevator', r: 1.8 },
@@ -220,13 +227,13 @@ export default chapter({
       const L0 = g.prop('lift0'), L1 = g.prop('lift1'); L0.set({ state: 1 });
       const neo = hero(g, COAT.neo, 'lift_out2', { walkOnly: true, cam: { dist: 1.6, shoulder: 0.3 } });
       const M = npc(g, 'morpheus', COAT.morpheus, 'lift_out', { team: 'hero' });
-      seat(npc(g, 'oldman', 'civilian:old', 'blind', { glasses: true, held: { handR: 'btr-cane' } }), 'blind');
-      walk(g, M, 'lift_a');
-      await g.reach('lift_b', { text: 'Step inside', r: 0.7 });
+      seat(npc(g, 'oldman', 'civilian:old', 'blind', { glasses: true }), 'blind').ik = { handR: [0.3, 1.0, 4.47] };
       g.control('none');
       await scene(g, async () => {
-        M.place([-0.62, 0, -0.1, 0]); neo.place([0.62, 0, -0.1, 0]);
-        shot(g, [0, 1.75, -0.95], [0, 1.3, 3], { fov: 62, aperture: 0.2 });
+        shot(g, [0, 1.6, -1.7], [0, 1.35, 3], { fov: 52, aperture: 0.2 });
+        walk(g, M, [[0, 0, 1.2], 'lift_a']); await pause(g, 0.5); await walk(g, neo, [[0, 0, 1.2], 'lift_b']);
+        M.place([-0.45, 0, 0.1, 0]); neo.place([0.45, 0, 0.15, 0]);
+        shot(g, [0, 1.6, -1.7], [0, 1.35, 3], { fov: 52, aperture: 0.2 });
         g.sfx('door_close'); await L0.to({ state: 0 }, sec(g, 1.4));
         g.sfx('rumble', { vol: 0.4 }); g.shake(0.12);
         neo.pose('arms_crossed');
@@ -234,9 +241,9 @@ export default chapter({
       // Move to the upper car while the doors are shut.
       neo.place('up_a'); M.place('up_b');
       const hum = g.every(() => { L1.data.ride = 1; });
-      const two = () => drift(g, [0, UP + 1.55, 0.92], [0, UP + 1.5, -0.4], { fov: 58, push: 0.06 });
-      const cN = () => drift(g, [0.35, UP + 1.68, 0.55], up(neo.eye, -0.04), { fov: 34, push: 0.05 });
-      const cM = () => drift(g, [-0.4, UP + 1.7, 0.6], up(M.eye, -0.04), { fov: 34, push: 0.05 });
+      const two = () => drift(g, [0, UP + 1.55, 0.92], [0, UP + 1.45, -0.5], { fov: 54, push: 0.06 });
+      const cN = () => drift(g, [0.4, UP + 1.68, 0.7], up(neo.eye, -0.08), { fov: 30, push: 0.05 });
+      const cM = () => drift(g, [-0.4, UP + 1.7, 0.7], up(M.eye, -0.08), { fov: 30, push: 0.05 });
       const cover = id => (g.lineDef(id).who === 'neo' ? cN() : cM());
       const talk = async (...ids) => { for (const id of ids) { cover(id); await say(g, id, { to: g.lineDef(id).who === 'neo' ? M : neo }); } };
       await scene(g, async () => { two(); await say(g, 'lift.1', { to: M }); await talk('lift.2'); }, { keepCamera: true });
@@ -251,12 +258,12 @@ export default chapter({
       }
       await scene(g, async () => {
         await talk('q_you.3');
-        drift(g, [-0.75, UP + 1.6, 0.3], up(M.eye, -0.05), { fov: 34, to: { pos: [0.1, UP + 1.68, 0.8] }, dur: 5 });
+        drift(g, [-0.85, UP + 1.6, 0.2], up(M.eye, -0.08), { fov: 32, to: { pos: [0.1, UP + 1.68, 0.8] }, dur: 5 });
         await say(g, 'q_you.4', { to: neo });
         hum(); L1.data.ride = 0; neo.pose('idle'); neo.look(null); M.look(null);
         g.sfx('elevator_ding');
-        neo.place([-0.62, UP, -0.1, 0]); M.place([0.62, UP, -0.1, 0]);
-        shot(g, [0, UP + 1.75, -0.95], [0, UP + 1.3, 6], { fov: 62, aperture: 0.2 });
+        neo.place([-0.45, UP, 0.1, 0]); M.place([0.45, UP, 0.15, 0]);
+        shot(g, [0, UP + 1.6, -1.7], [0, UP + 1.35, 6], { fov: 52, aperture: 0.2 });
         await L1.to({ state: 1 }, sec(g, 1.3));
         walk(g, M, 'up_out'); await pause(g, 1.2);
       });
@@ -278,13 +285,13 @@ export default chapter({
       opt();
       await scene(g, async () => {
         await walk(g, neo, 'door_n'); face(neo, M); await pause(g, 0.4);
-        await g.talk(['door.1'], { kinds: ['ots'] });
+        await talk(g, ['door.1'], { kinds: ['ots'] });
       }, { keepCamera: true });
       g.control('none');
       const c = await ask(g, [{ line: 'door_doubt.1', value: 'doubt' }, { text: 'Reach for the door', value: 'go' }], { cover: () => frame(g, neo, 'close', { from: M }) });
-      if (c === 'doubt') await scene(g, async () => { await g.talk(['door_doubt.2'], { kinds: ['close'] }); }, { keepCamera: true });
+      if (c === 'doubt') await scene(g, async () => { await talk(g, ['door_doubt.2'], { kinds: ['close'] }); }, { keepCamera: true });
       neo.turn('door_at'); neo.look(null); M.look(null);
-      drift(g, [0.6, UP + 1.7, 27.6], [-0.5, UP + 1.2, 30], { fov: 45 });
+      aim(g, [1.2, UP + 1.75, 27.6], [-0.5, UP + 1.3, 29.8], { fov: 45, skip: [neo] });
       await g.interact(null, 'Reach for the knob');
       await scene(g, async () => {
         neo.place('door_at'); neo.anim('reach');
