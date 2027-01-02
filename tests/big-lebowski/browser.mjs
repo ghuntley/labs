@@ -25,7 +25,7 @@ const CH = 1;
 async function sandbox(CH) {
   const real = await BL.loadChapter(CH);
   const all = Object.values(real.blocks).flat().filter(l => l.k === 'say');
-  const long = all.filter(l => l.text.length > 40 && !l.fx), pool = long.length >= 4 ? long : all;
+  const long = all.filter(l => l.text.length > 40 && l.text.length < 70 && !l.fx && /^(dude|walter)$/.test(l.who)), pool = long.length >= 4 ? long : all;
   const L = (i, how) => ({ ...pool[i % pool.length], how });
   const lines = { a: [L(0), L(1), L(2, 'cue')], b: [L(3), L(0, 'cut')], c: [L(1), L(2)], d: [L(3)] };
   const far = g => g.rel('start', 0, 9), near = (g, dx) => g.w.free(g.rel('start', dx, 5));
@@ -124,6 +124,8 @@ try {
     await go(a, 'talk'); await a.waitForSelector('#subs:not([hidden])');
     await wait(a, () => BL.voices.cur?.sp === BL.game.dlg && BL.sound.duck);
     assert.ok(await ev(a, () => Math.abs(BL.game.dlg.dur - BL.voices.cur.c.b.duration) < 0.2));
+    await wait(a, () => { const f = BL.game.dlg?.who && BL.stage.fig(BL.game.dlg.who.id); return f?.perf.state === 'speak' && f.perf.line.real && f.lips?.open > 0.2; });
+    assert.ok(await ev(a, () => BL.view.shot.on && !!BL.view.shot.subject), 'the renderer knows who is in shot');
     await wait(a, () => BL.sound.bedCur && BL.sound.syn.samples.step);
     await ready(a); await ev(a, () => { window.first = BL.game.dlg; }); await a.keyboard.press('Space'); await wait(a, () => BL.game.dlg !== window.first);
     await ready(a); await a.mouse.click(640, 300);

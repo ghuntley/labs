@@ -13,6 +13,7 @@ import { TRACKS, SAMPLES, BEDS, LOOPED } from '../../games/big-lebowski/js/sound
 import { Synth } from '../../games/big-lebowski/js/sound/synth.js';
 import { CAPTIONS } from '../../games/big-lebowski/js/sound/index.js';
 import { parsePack } from '../../games/big-lebowski/js/app/voice.js';
+import { decodeTrack } from '../../games/big-lebowski/js/core/speech.js';
 import { rhythm } from '../../games/big-lebowski/js/core/games.js';
 import { league } from '../../games/big-lebowski/js/bowl/league.js';
 
@@ -35,6 +36,9 @@ test('every line of every chapter has its recording', () => {
       assert.ok(cs > 15 && cs < 6000, `odd length ${cs}: ${l.text}`);
       const perChar = cs / Math.max(14, l.text.length); assert.ok(perChar > 2.5 && perChar < 40, `odd pace ${perChar.toFixed(1)}: ${l.text}`);
       assert.ok(MOODS[mood], `unknown mood: ${l.text}`);
+      const tr = e[5] && decodeTrack(new Uint8Array(pk.buf, pk.base + e[4], e[5]));
+      assert.ok(tr && tr.t.length > 1, `no lip sync: ${l.text}`);
+      assert.ok(tr.t[tr.t.length - 1] < cs / 100 + 0.3 && tr.t.every((t, i) => !i || t >= tr.t[i - 1]), `lip sync out of step: ${l.text}`);
     }
   }
   assert.equal(readdirSync(new URL('voice/', A)).length, voiced.length);

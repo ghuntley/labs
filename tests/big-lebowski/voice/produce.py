@@ -404,10 +404,18 @@ def status():
 
 
 def pack(only=''):
-    import master, studio
-    G = gather(); out = os.path.join(GAME, 'assets/voice'); os.makedirs(out, exist_ok=True)
+    import master, studio, numpy as np, soxr
+    G = gather(); out = os.environ.get('VOICE_OUT') or os.path.join(GAME, 'assets/voice'); os.makedirs(out, exist_ok=True)
     cache = os.environ.get('VOICE_CACHE', '/tmp/bl/voicecache'); os.makedirs(cache, exist_ok=True)
     want = set(only.split(',')) if only else None
+    sync = not os.environ.get('NOLIPS')
+
+    # how lively each take sounds beside the same voice's other takes
+    aro = collections.defaultdict(list)
+    for key, (l, j, takes) in G.items():
+        t = choose(key, takes)
+        if t and 'attr' in t[2]: aro[l['voice']].append(t[2]['attr']['Arousal'])
+    aro = {v: (float(np.mean(x)), float(np.std(x)) + 1e-3) for v, x in aro.items() if len(x) >= 6}
 
     def one(l):
         t = choose(l['key'], G[l['key']][2]) if l['key'] in G else None
@@ -416,22 +424,43 @@ def pack(only=''):
         fx = l.get('fx') or {'tv': 'tv', 'salnicker': 'tape', 'rolvaag': 'tape', 'stranger': 'narr'}.get(l['voice'], '')
         db = MOODS[l['mood']]['db'] * (0.6 if l['voice'] == 'stranger' else 1) + FX_DB.get(fx, 0)
         c = f"{cache}/{zlib.crc32(f'{ph}|{k}|{fx}|{db}|{cut}'.encode()):08x}-{l['key']}"
-        if os.path.exists(c + '.mp3'): return l, open(c + '.mp3', 'rb').read(), int(open(c + '.cs').read())
-        meta, takes, _ = studio.read(f"{Q}/out/{ph}/{l['key']}.zip")
-        y = master.master(master.tidy(takes[k], meta['sr'], cut, 1.4 if l['voice'] in ('dude', 'stranger') else 1.1), fx, ['cut'] if cut else [], db)
-        data, cs = master.mp3(y), round(len(y) / master.SR * 100)
-        open(c + '.cs', 'w').write(str(cs)); open(c + '.mp3', 'wb').write(data)
-        return l, data, cs
+        def dry():
+            meta, takes, _ = studio.read(f"{Q}/out/{ph}/{l['key']}.zip")
+            return master.tidy(takes[k], meta['sr'], cut, 1.4 if l['voice'] in ('dude', 'stranger') else 1.1)
+        x = None
+        if not os.path.exists(c + '.mp3'):
+            x = dry(); y = master.master(x, fx, ['cut'] if cut else [], db)
+            open(c + '.cs', 'w').write(str(round(len(y) / master.SR * 100))); open(c + '.mp3', 'wb').write(master.mp3(y))
+        if sync and not os.path.exists(c + '.lips') and not os.path.exists(c + '.npy'):
+            # lips follow the clean take, delayed as the mastered and encoded clip is
+            x = dry() if x is None else x
+            np.save(c + '.npy', np.concatenate([np.zeros(int(0.065 * 16000), np.float32), soxr.resample(x, master.SR, 16000).astype(np.float32)]))
+        return l, open(c + '.mp3', 'rb').read(), int(open(c + '.cs').read()), c, r
     L = [l for l in plan(False) if not want or l['ch'] in want]
     with ThreadPoolExecutor(4) as ex: done = [r for r in ex.map(one, L) if r]
+    if sync:
+        import lips
+        todo = [d for d in done if not os.path.exists(d[3] + '.lips')]
+        for n, (l, _, _, c, r) in enumerate(todo):
+            if os.path.exists(c + '.lips'): continue
+            lift = 0.0
+            if l['voice'] in aro and 'attr' in r: m, sd = aro[l['voice']]; lift = float(np.clip((r['attr']['Arousal'] - m) / sd, -2, 2)) * 0.06
+            said = re.sub(r'\[[^\]]*\]|<[^>]*>', ' ', r.get('said') or l['say'])
+            tr, conf = lips.track(np.load(c + '.npy'), said, l['mood'], l['dir'], l['text'], (l['ev'] or [None])[0], lift)
+            if conf < 0.3: print(f"weak alignment {conf:.2f} {l['id']}: {l['text'][:60]}", flush=True)
+            open(c + '.lips', 'wb').write(tr); os.remove(c + '.npy')
+            if n % 50 == 49: print('aligned', n + 1, 'of', len(todo), flush=True)
     packs = {}
     for r in done: packs.setdefault(r[0]['ch'], []).append(r)
     for ch, items in packs.items():
         off, idx, blob = 0, {}, []
-        for l, data, cs in items: idx[l['key']] = [off, len(data), cs, l['mood']]; blob.append(data); off += len(data)
+        for l, data, cs, c, _ in items:
+            idx[l['key']] = e = [off, len(data), cs, l['mood']]; blob.append(data); off += len(data)
+            if sync:
+                tr = open(c + '.lips', 'rb').read(); e += [off, len(tr)]; blob.append(tr); off += len(tr)
         head = json.dumps(idx, separators=(',', ':')).encode()
         open(f'{out}/{ch}.bin', 'wb').write(b'VOX1' + struct.pack('<I', len(head)) + head + b''.join(blob))
-    print(len(done), 'of', len(L), 'lines,', round(sum(len(d) for _, d, _ in done) / 1e6, 1), 'MB,', round(sum(cs for *_, cs in done) / 6000, 1), 'min')
+    print(len(done), 'of', len(L), 'lines,', round(sum(len(d[1]) for d in done) / 1e6, 1), 'MB,', round(sum(d[2] for d in done) / 6000, 1), 'min')
 
 
 if __name__ == '__main__':

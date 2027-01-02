@@ -1,6 +1,6 @@
 # Shared foundations
 
-CHARACTERS AND ANIMALS
+MOTION CAPTURE
 Microsoft Rocketbox Avatar Library
 https://github.com/microsoft/Microsoft-Rocketbox
 Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
@@ -73,4 +73,4 @@ FONTS
 Fraunces, Figtree and Courier Prime, SIL Open Font License 1.1. See fonts/*-OFL.txt.
 
 ENGINE
-three.js, MIT License, Copyright 2010-2024 three.js authors.
+three.js, MIT License, Copyright 2010-2026 three.js authors.

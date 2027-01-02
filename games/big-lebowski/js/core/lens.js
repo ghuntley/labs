@@ -80,7 +80,11 @@ function mark(f, o) {
 }
 // The way a person is looking for the purpose of filming them.
 function facing(g, S, a, H, from) {
-  if (!from) return a ? a.ry : 0;
+  if (!from) {
+    // without a named partner, go by where the head is turned
+    const L = a && S?.figs?.[a.id]?.f?.look;
+    return L && Math.hypot(L.x - H[0], L.z - H[2]) > 0.3 ? a.ry + clamp(wrap(Math.atan2(L.x - H[0], L.z - H[2]) - a.ry), -1.2, 1.2) : a ? a.ry : 0;
+  }
   const to = bearing(H, headAt(g, from, S));
   return a && (a.seated || a.fixed) ? a.ry + clamp(wrap(to - a.ry), -1.1, 1.1) : to;
 }
@@ -137,7 +141,19 @@ export function single(who, size = 'mcu', o = {}) {
       const bear = o.yaw ?? base + ang, m = Z.size * (a?.scale || 1);
       const d = o.d || clamp(distFor(m, fovOf(o.mm || Z.mm)), 0.7, o.maxD || 6);
       const lift = o.h ?? (lying(a) ? d * 0.6 : 0);
-      const eye = o.eye ? inside(g, S, H, o.eye.slice(), o) : place(g, S, H, bear, d, lift, [a], { ...o, face: o.yaw === undefined ? base : undefined }, [0, 0.25, -0.2, 0.5, -0.4, 0.8, -2 * Math.abs(ang), 1.2].map(v => v * sg));
+      let eye;
+      if (o.eye) eye = inside(g, S, H, o.eye.slice(), o);
+      else {
+        const P = { ...o, face: o.yaw === undefined ? base : undefined }, offs = [0, 0.25, -0.2, 0.5, -0.4, 0.8, -2 * Math.abs(ang), 1.2].map(v => v * sg);
+        eye = place(g, S, H, bear, d, lift, [a], P, offs);
+        // rather than swing round to a profile, step in front of whoever is in the way and widen the lens
+        const off = e => Math.abs(wrap(bearing(H, e) - bear));
+        for (const k of [0.7, 0.5]) {
+          if (off(eye) < 0.6 || d * k < 0.8) break;
+          const e2 = place(g, S, H, bear, d * k, lift * k, [a], P, offs.slice(0, 5));
+          if (off(e2) < off(eye) - 0.3) eye = e2;
+        }
+      }
       // leave room on the side the face looks toward
       const look = wrap(base - bearing(H, eye)), room = clamp(Math.sin(look) * 0.3, -T.lensLeadRoom, T.lensLeadRoom);
       st = { real: !!S, t: 0, c: H.slice(), c0: H, eye, bear: bearing(H, eye), d0: Math.hypot(eye[0] - H[0], eye[1] - H[1], eye[2] - H[2]), size: m, x: -room, y: lying(a) ? 0.5 : Z.eye, dof: Z.dof, subject: a, ax: a?.x, az: a?.z };

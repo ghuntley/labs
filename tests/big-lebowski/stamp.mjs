@@ -24,7 +24,10 @@ export function stamped() {
   const v = f => `${f}?v=${hash(next[f] ?? read(f))}`;
   const mods = list('js/').filter(f => f.endsWith('.js'));
   const map = `<script data-cfasync="false" type="importmap">{"imports":{\n${mods.map(f => `"./${f}":"./${v(f)}"`).join(',\n')}\n}}</script>\n`;
-  next['index.html'] = String(read('index.html')).replace(/<script data-cfasync="false" type="importmap">[\s\S]*?<\/script>\n/, '')
+  // preload whichever three.js build the renderer imports
+  const lib = /from '([^']+)'/.exec(String(read('js/gfx/three.js')))?.[1], pre = lib && new URL(lib, 'http://x/games/big-lebowski/js/gfx/').pathname;
+  const preload = !pre ? '' : pre.startsWith('/games/big-lebowski/js/') ? v(pre.slice(20)) : '..' + pre.slice(6);
+  next['index.html'] = String(read('index.html')).replace(/<link rel="modulepreload" href="[^"]*">/, m => (preload ? `<link rel="modulepreload" href="${preload}">` : m)).replace(/<script data-cfasync="false" type="importmap">[\s\S]*?<\/script>\n/, '')
     .replace('<script data-cfasync="false" type="module" src="../touch-lock.js">', m => map + m)
     .replace(/href="style\.css[^"]*"/, `href="${v('style.css')}"`)
     .replace(/src="js\/main\.js[^"]*"/, `src="${v('js/main.js')}"`);
