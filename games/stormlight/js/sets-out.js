@@ -11,5 +11,8 @@ export const SETS = {};
 export const BUILD = {
   warcamp: lazy(camp, 'warcamp'),
   plains: lazy(() => import('./out-plains.js'), 'plains', (W, L) => L.seed === 99),
+  wilds: lazy(() => import('./out-wild.js'), 'wilds'),
+  chasm: lazy(() => import('./out-wild.js'), 'chasm'),
+  village: lazy(() => import('./out-wild.js'), 'village'),
   battlefield: lazy(() => import('./out-war.js'), 'battlefield'),
 };

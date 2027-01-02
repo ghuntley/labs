@@ -490,6 +490,11 @@ def foliage():
     Image.fromarray(a.astype(np.uint8), 'RGBA').save(f'{OUT}/tex/foliage.webp', quality=85, method=5)
 
 
+def flora():
+    """The wider atlas used by the outdoor builders."""
+    import outdoors_tex; outdoors_tex.OUT = OUT; outdoors_tex.flora()
+
+
 if __name__ == '__main__':
-    what = sys.argv[2:] or ['world', 'heights', 'wear', 'decals', 'neutral', 'detail', 'skies', 'foliage']
+    what = sys.argv[2:] or ['world', 'heights', 'wear', 'decals', 'neutral', 'detail', 'skies', 'foliage', 'flora']
     for w in what: globals()[w]()

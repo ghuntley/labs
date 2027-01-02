@@ -356,6 +356,10 @@ export class Out {
   done() {
     for (const f of this.after) f();
     this.paint?.flush();
+    // shapes that need a shadow pass of their own leave the shared batch
+    const own = new Batch(); own.still = true;
+    for (const [m, b] of this.B.b) if (m.userData.depth) { own.b.set(m, b); this.B.b.delete(m); }
+    const mine = own.build(true); mine.traverse(o => { if (o.isMesh) o.customDepthMaterial = o.material.userData.depth; }); this.W.add(mine);
     const far = this.far.B.build(false); far.traverse(o => { if (o.isMesh) o.receiveShadow = false; }); this.W.add(far);
     this.W.add(this.low.B.build(false));
     for (const [key, e] of this.inst) this.W.add(instances(key, e, this.mats));
@@ -382,7 +386,7 @@ function instances(key, e, mats) {
       if (Array.isArray(o.s)) s.set(...o.s); else s.set(o.s, o.s * (o.sy || 1), o.s);
       im.setMatrixAt(j, m4.compose(p.set(o.x, o.y, o.z), q, s)); if (coloured) im.setColorAt(j, col(o.c));
     });
-    im.castShadow = !!e.o.shadow; im.receiveShadow = e.o.receive ?? true; im.computeBoundingSphere(); im.userData.shared = true; grp.add(im);
+    im.castShadow = !!e.o.shadow; if (mat.userData.depth) im.customDepthMaterial = mat.userData.depth; im.receiveShadow = e.o.receive ?? true; im.computeBoundingSphere(); im.userData.shared = true; grp.add(im);
   });
   return grp;
 }

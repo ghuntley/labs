@@ -143,3 +143,18 @@ export async function hideMat(O, key = 'hide', o = {}) {
   m.customProgramCacheKey = () => ['hide', sc, k, L, sway, o.clear || 0, o.through || 0, o.rim || 0, String(o.sss)].join();
   return (O.mats[key] = m);
 }
+
+/** Plain painted and glazed stuff for small wares, leaves in boxes and dark window glass. */
+export function wareMats(O) {
+  if (O.mats.leafy) return;
+  const mk = (key, rough, metal, vc = true) => {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: vc, roughness: rough, metalness: metal }); m.userData.raw = true;
+    m.onBeforeCompile = sh => { Object.assign(sh.uniforms, LIGHT);
+      sh.fragmentShader = litShader(sh.fragmentShader.replace('#include <common>', '#include <common>' + LIGHT_PARS), false)
+        .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+        vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); ${BOUNCE}`)
+        .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= 0.5 + vColor.a*0.5; reflectedLight.indirectSpecular *= 1.0 - uShut*0.6;'); };
+    m.customProgramCacheKey = () => 'out-ware'; return (O.mats[key] = m);
+  };
+  mk('leafy', 0.7, 0); mk('glass', 0.12, 0.5);
+}

@@ -140,12 +140,12 @@ export async function landMat(o = {}) {
         rc = mix(rc, c2, (0.3 + 0.5*farK)*(1.0 - bw.y)); vec2 a2x = texture2D(tRN, ux2).xy*2.0 - 1.0, a2z = texture2D(tRN, uz2).xy*2.0 - 1.0;
         rn += (vec3(0.0, a2x.y, a2x.x)*bw.x + vec3(a2z.x, a2z.y, 0.0)*bw.z)*(0.8 + farK);` : ''}
         // strata run level through the whole country
-        float along = wP.x*0.6 + wP.z*0.8, wy = wP.y + (n1.r - 0.5)*14.0 + (n2.g - 0.5)*1.5;
+        float along = wP.x*0.6 + wP.z*0.8, wy = wP.y + wP.x*0.06 + (n1.r - 0.5)*30.0 + (n2.g - 0.5)*3.0;
         float s1 = lnz(vec2(along*0.0004, wy*0.009)).g, s2 = lnz(vec2(along*0.0013 + 0.3, wy*0.05)).r, s3 = lnz(vec2(along*0.004, wy*0.21)).b;
         vec3 band = mix(uS2, uS1, smoothstep(0.38, 0.62, s1))*(0.82 + 0.36*s2)*(0.9 + 0.2*s3);
         float lum = dot(rc, vec3(0.3, 0.6, 0.1))/max(dot(uRA, vec3(0.3, 0.6, 0.1)), 0.01);
         rc = mix(vec3(dot(uRA, vec3(0.3, 0.6, 0.1)))*lum, rc, 0.55)*uCR;
-        rc *= mix(vec3(1.0), band, uQ.x);
+        rc *= mix(vec3(1.0), band, uQ.x*(1.0 - 0.6*farK)*(0.5 + n1.b));
         float drip = lnz(vec2(along*0.045, wP.y*0.004)).b; rc *= 0.84 + 0.32*drip;
       }
       vec3 gc = vec3(0.0), gnm = vec3(0.0); float gr = 0.95;

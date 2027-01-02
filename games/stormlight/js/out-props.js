@@ -43,7 +43,7 @@ export function rope(g, a, b, drop = 0.2, r = 0.015) { g.tube('plain', sag(a, b,
 /** Soulcast barrack: a seamless loaf of grown stone, door at +z. */
 export function barrack(g, R, { w = 6.4, l = 13, h = 3.7, c = '#b8aa96', flag, lod = 0, lit = 0.5 } = {}) {
   const seg = lod ? 7 : 14, rows = lod ? 5 : 12, C = col(c), seed = R() * 50;
-  const sec = (t, e = 1) => { const a = t * Math.PI, ca = Math.cos(a), sa = Math.sin(a); return [Math.sign(ca) * Math.abs(ca) ** 0.75 * w / 2 * e, sa ** 0.62 * h * e]; };
+  const sec = (t, e = 1) => { const a = t * Math.PI, ca = Math.cos(a), sa = Math.max(0, Math.sin(a)); return [Math.sign(ca) * Math.abs(ca) ** 0.75 * w / 2 * e, sa ** 0.62 * h * e]; };
   const P = [];
   for (let j = 0; j <= rows; j++) {
     const t = j / rows, z = lerp(-l / 2, l / 2, t), back = ss(0, 0.22, t), e = lerp(0.55, 1, Math.sqrt(back)) * (t > 0.97 ? 0.97 : 1), row = [];
@@ -308,7 +308,7 @@ export function stormwagon(g, R, { c = '#8a7a60', caged = false, l = 5 } = {}) {
   const w = 2.3;
   g.box('planks', w, 0.25, l, 0, 0.85, 0, WOOD[1], { bev: 0.02 });
   for (const s of [-1, 1]) for (const z of [-l * 0.36, 0, l * 0.36]) g.in(s * (w / 2 + 0.12), 0.6, z, 0, g => { g.lathe('wood', [[0.5, -0.07], [0.6, -0.07], [0.6, 0.07], [0.5, 0.07], [0.5, -0.07]], 0, 0, 0, WOOD[3], 14); g.lathe('iron', [[0.61, -0.05], [0.61, 0.05]], 0, 0, 0, '#ffffff', 14); g.cyl('wood', 0.12, 0.12, 0.3, 0, -0.15, 0, WOOD[3], 6); for (let k = 0; k < 4; k++) g.box('wood', 1.05, 0.05, 0.06, 0, -0.025, 0, WOOD[1], { ry: (k * Math.PI) / 4, bev: 0 }); }, 1, 0, Math.PI / 2);
-  const roofP = G(8, 6, (u, v) => { const a = u * Math.PI; return [Math.cos(a) * (w / 2 + 0.1), 2.3 + Math.sin(a) ** 0.8 * 1.0 - (caged ? 0 : Math.abs(Math.sin(v * Math.PI * 5)) * 0.04), (v - 0.5) * (l + 0.2)]; });
+  const roofP = G(8, 6, (u, v) => { const a = u * Math.PI; return [Math.cos(a) * (w / 2 + 0.1), 2.3 + Math.max(0, Math.sin(a)) ** 0.8 * 1.0 - (caged ? 0 : Math.abs(Math.sin(v * Math.PI * 5)) * 0.04), (v - 0.5) * (l + 0.2)]; });
   if (caged) {
     g.grid('planks', roofP, '#7a6450');
     for (const s of [-1, 1]) { for (let z = -l / 2; z <= l / 2 + 0.01; z += 0.28) g.box('iron', 0.04, 1.25, 0.04, s * w / 2, 1.1, z, '#a09890', { bev: 0 }); g.box('wood', 0.1, 0.1, l, s * w / 2, 2.25, 0, WOOD[3], { bev: 0 }); }

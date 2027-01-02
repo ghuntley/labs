@@ -1,9 +1,10 @@
 // The Shattered Plains: weathered tableland split by chasms, crusted with rockbuds and the worn stubs of old ruins.
 import * as THREE from './three.js';
 import { fracture, weather, edgeOf } from '../core/fracture.js';
-import { fb, gn, vn, ss, clamp, lerp, hash1 } from './out-kit.js';
+import { fb, gn, vn, ss, clamp, lerp, hash1, mixc } from './out-kit.js';
 import { floorMat, landMat, ringLand, upland, crag } from './out-land.js';
 import * as P from './out-props.js';
+import * as Fl from './out-flora.js';
 import { TAU, polar, ready, paintFor, gravel, buds, boulders, looseStones, strew, grey, clusters } from './out-field.js';
 
 const ROCK = { cr: '#8a705c', s1: [1.18, 1.0, 0.86], s2: [0.8, 0.78, 0.84] };
@@ -150,7 +151,7 @@ export function margin(O, F, { war } = {}) {
 
 export async function plains(O) {
   const { W, L, R } = O; W.style = { fog: 0.8 };
-  await ready(O, { ...ROCK, top: [0.2, 0.15, 0.11], topK: 0.3 });
+  await Promise.all([ready(O, { ...ROCK, top: [0.2, 0.15, 0.11], topK: 0.3 }), Fl.grow(O)]);
   const paint = paintFor(O, (x, z, o) => {
     const d = Math.hypot(x, z), n = fb(x * 0.05 + O.seed, z * 0.05, 4);
     // wind-scoured streaks run east to west
@@ -169,7 +170,13 @@ export async function plains(O) {
   const on = (x, z) => Math.hypot(x, z) < W.edge(Math.atan2(z, x)) - 1.2;
   buds(O, { n: 30, per: 5, r0: 8, r1: 40, inner: 0.85, mask: (x, z) => (on(x, z) ? 0.45 + ss(12, 32, Math.hypot(x, z)) * 0.55 : 0) });
   for (const d of O.decor('rockbud', 'grass')) if (O.open(d.x, d.z, 0.5)) strew(O, `budtrue${!O.hi}`, q => P.budT(q, true, !O.hi), 4, d.x, d.z, d.s * (d.model === 'grass' ? 0.6 : 0.9), { sink: 0.05, sy: 0.8, keep: true });
-  gravel(O, { n: 1100, r: 40, slabs: 0.08, mask: (x, z) => (Math.hypot(x, z) > W.edge(Math.atan2(z, x)) - 1 ? 0 : 0.5 + 0.5 * (1 - paint.at(0, x, z))) });
+  // grass in the cracks around each colony
+  const tufts = (x, z, n, s) => { for (let i = 0; i < n; i++) { const [dx, dz] = polar(R() * TAU, R.range(0.3, 2.2) * s), px = x + dx, pz = z + dz; if (!on(px, pz) || !O.open(px, pz, 0)) continue;
+    strew(O, 'pturf', q => Fl.turfT(q, Fl.GRASS, 5, 0.3), 2, px, pz, R.range(0.7, 1.3), { sink: 0, c: mixc([0.95, 0.95, 0.75], [1.25, 1.05, 0.7], R()) }); } };
+  for (const s of L.solids) tufts(s.x - s.r, s.z, 14 * O.q.grass + 4, 1.5);
+  for (const d of O.decor('rockbud', 'grass')) tufts(d.x, d.z, 6 * O.q.grass + 2, 1);
+  for (let i = 0; i < 40; i++) { const [x, z] = polar(R() * TAU, R.range(8, 38)); tufts(x, z, 8 * O.q.grass + 2, 1.3); }
+  gravel(O, { n: 1000, r: 40, slabs: 0.08, mask: (x, z) => (Math.hypot(x, z) > W.edge(Math.atan2(z, x)) - 1 ? 0 : 0.5 + 0.5 * (1 - paint.at(0, x, z))) });
   // spent arrows from the last assault
   clusters(O, 2, 3, 2, () => polar(R() * TAU, R.range(24, 30)), (x, z) => { if (O.open(x, z)) strew(O, 'arrow', P.arrowT, 2, x, z, 1, { sink: 0 }); });
 }
