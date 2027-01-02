@@ -42,13 +42,13 @@ const browAt = (x, y, z) => g => { const h = headOf(g.me); return [h[0] + x, h[1
 function arena(a, b, o = {}) {
   let base = null, last = -1;
   return { fn(g, t, rig) {
-    const h = g.actor(a).head(), k = g.actor(b).head(), d = Math.max(2, dist2(h, k)), yaw = yawTo(h, k), dist = d * (o.k ?? 0.9) + 2;
+    const h = g.actor(a).head(), k = g.actor(b).head(), d = Math.max(2, dist2(h, k)), yaw = yawTo(h, k), dist = d * (o.k ?? 0.75) + 2;
     const v = lerp(0.4, 0.6, g.task?.v ?? 0.5), c = h.map((x, i) => lerp(x, k[i], v) - (i === 1 ? 0.3 : 0));
-    const P = (ang, r = dist) => [c[0] + Math.sin(ang) * r, c[1] + (o.up ?? 0.6), c[2] + Math.cos(ang) * r];
+    const P = (ang, r = dist) => [c[0] + Math.sin(ang) * r, c[1] + (o.up ?? 0.2), c[2] + Math.cos(ang) * r];
     if (base === null || t < last) {
       let bs = -1;
-      for (const s of [2.5, -2.5, 2.3, -2.3, 2.7, -2.7, 1.9, -1.9]) {
-        const p = P(yaw + s), q = rig.fit(g, c, p, 0.4), sc = dist2(q, c) / dist + (g.world.clear(q, h, 'cam') ? 1 : 0) + (g.world.clear(q, k, 'cam') ? 1 : 0) - Math.abs(Math.abs(s) - 2.5) * 0.2;
+      for (const s of [2.1, -2.1, 2.3, -2.3, 1.9, -1.9, 2.6, -2.6]) {
+        const p = P(yaw + s), q = rig.fit(g, c, p, 0.4), sc = dist2(q, c) / dist + (g.world.clear(q, h, 'cam') ? 1 : 0) + (g.world.clear(q, k, 'cam') ? 1 : 0) - Math.abs(Math.abs(s) - 2.1) * 0.2;
         if (sc > bs) { bs = sc; base = yaw + s; }
       }
     }

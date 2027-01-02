@@ -258,7 +258,6 @@ export const before = (a, b, d = 1.5, side = 0) => g => { const p = ref(g, a), q
 export const stand = (g, p) => { const q = [p[0], p[1], p[2]]; const f = g.world.floor(q[0], q[2], q[1], 0.6); if (f > -1e5 && Math.abs(f - q[1]) < 1.5) q[1] = f; g.world.collide(q, 0.3, 1.6, 0.45); return [q[0], q[1], q[2], p[3] ?? 0]; };
 export const put = (id, where, o) => g => g.exec({ place: [id, stand(g, where(g))], ...o });
 export const go2 = (id, where, o = {}) => g => g.exec({ move: [id, stand(g, where(g))], bg: true, ...o });
-export const walk2 = (id, where, o = {}) => g => g.exec({ move: [id, stand(g, where(g))], ...o });
 export const appear = (id, where) => g => g.exec({ show: id, at: stand(g, where(g)) });
 export const fly2 = (id, where, dur = 1.5, o = {}) => g => g.exec({ glide: [id, where(g).slice(0, 3)], dur, ...o });
 export const fx2 = (name, where, scale = 1, o = {}) => g => (g.fast ? null : g.exec({ fx: [name, where(g).slice(0, 3)], scale, ...o }));

@@ -43,8 +43,8 @@ const byFire = along2('truck', 'home', 4.5, 0);
 const blaze = (lift = 4) => base('home', lift);
 const steady = { fn(g, t) {
   const T = g.task, v = T?.v || 0, x = T?.x || 0, h = g.me.head(), f = blaze(0)(g), yaw = Math.atan2(f[0] - h[0], f[2] - h[2]);
-  const ang = yaw - 0.5 + v * 0.2, r = 1.4 - v * 0.45;
-  return { pos: [h[0] + Math.sin(ang) * r, h[1] - 0.05, h[2] + Math.cos(ang) * r], at: [h[0], h[1] - 0.08, h[2]], fov: 42, ap: 0.5, roll: x * 0.12 + Math.sin(t * 1.3) * 0.02 * (1 - v) };
+  const ang = yaw - 0.75 + v * 0.3, r = 1.15 - v * 0.35;
+  return { pos: [h[0] + Math.sin(ang) * r, h[1] - 0.05, h[2] + Math.cos(ang) * r], at: [h[0], h[1] - 0.06, h[2]], fov: 38, ap: 0.5, roll: x * 0.12 + Math.sin(t * 1.3) * 0.02 * (1 - v) };
 } };
 
 // ---------------------------------------------------------------- lesson four
@@ -94,7 +94,7 @@ export default {
   }),
 
   'remember/fire': s => restage(s, {
-    set: { init: [put('me', byFire), face('me', 'home'), put('schreber', before(byFire, blaze(0), 1.5, 3.5)), face('schreber', 'me'), mood('me', 'fear'), mood('schreber', 'tender')] },
+    set: { post: { memory: 0.3, exposure: 0.8 }, init: [put('me', byFire), face('me', 'home'), put('schreber', before(byFire, blaze(0), 1.5, 3.5)), face('schreber', 'me'), mood('me', 'fear'), mood('schreber', 'tender')] },
     beats: {
       0: cmds(arrive, sfx('fireIgnite'), cam(anyShot('home', view('truck', [0, 2.5, 6], { world: true, at: [0, 2, 0], look: 'home', lift: 2, fov: 55, fit: false }))), 2.6,
         cam(over2(blaze(2), { ang: -0.35, back: 2.2, up: 0.9, k: 0.4, fov: 52, fit: false })), go2('schreber', before(byFire, blaze(0), 0.6, 1.0), { speed: 2 }), 1.4,

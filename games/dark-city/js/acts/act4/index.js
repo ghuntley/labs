@@ -33,13 +33,10 @@ export default {
     school: rebuild(school),
     supper: rebuild(supper),
   },
-  dress: {
-  },
   scenes,
   images: {
     a4mural: pic('mural'), a4guide: [1, 2, 3, 4].map(i => pic('guide' + i)),
     a4guide1: pic('guide1'), a4guide2: pic('guide2'), a4guide3: pic('guide3'), a4guide4: pic('guide4'),
     a4poster1: pic('poster1'), a4poster2: pic('poster2'), a4map: pic('citymap'), a4chalk: pic('chalk'),
   },
-  extra: [],
 };

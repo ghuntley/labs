@@ -48,6 +48,7 @@ export function material(c, spec) {
   return m;
 }
 export const glow = (col, k = 3) => ({ glow: col, k });
+const FLAT_GLOW = { glow: 0xffffff, k: 1, o: { vertexColors: true } };
 // A glow that can be dimmed: mat.dim(0..1).
 export function dimmer(c, col, k = 3, o = {}) {
   const m = own(c, c.R.glow(col, k, { unique: true, ...o })), full = m.color.clone(); m.userData.a4glow = true;
@@ -81,14 +82,20 @@ export class Model {
   world(x, y, z) { return new THREE.Vector3(x, y, z).applyMatrix4(this.M).toArray(); }
 
   add(spec, g, M, col) {
-    const m = material(this.c, spec);
+    let m = material(this.c, spec);
     const W = M ? new THREE.Matrix4().multiplyMatrices(this.M, M) : this.M.clone();
+    let cc = col ?? this.col;
+    const mul = c => { const t = cc === null || cc === undefined ? [1, 1, 1] : Array.isArray(cc) ? cc : new THREE.Color(cc).toArray(); cc = [c.r * t[0], c.g * t[1], c.b * t[2]]; };
+    if (typeof spec === 'number') mul(_c.set(spec));
+    // On the lowest tier surfaces are flat colour, so they all share one material.
+    if (this.level === 0 && this.R.geo && !spec?.isMaterial && !m.transparent && !m.map) {
+      if (m.isMeshLambertMaterial && !m.emissive.getHex()) { mul(m.color); m = material(this.c, m.side === THREE.FrontSide ? 0xffffff : ['matte', { color: 0xffffff, side: 'double' }]); }
+      else if (m.isMeshBasicMaterial && !spec.o) { cc = [m.color.r, m.color.g, m.color.b]; m = material(this.c, FLAT_GLOW); }
+    }
     let k = m.uuid;
     if (this.cell) k += `|${Math.floor(W.elements[12] / this.cell)},${Math.floor(W.elements[14] / this.cell)}`;
-    if (!this.shadow) k += '|n';
+    if (!this.shadow && this.level > 0) k += '|n';
     let e = this.parts.get(k); if (!e) this.parts.set(k, (e = { m, list: [], shadow: this.shadow }));
-    let cc = col ?? this.col;
-    if (typeof spec === 'number') { _c.set(spec); const t = cc === null || cc === undefined ? [1, 1, 1] : Array.isArray(cc) ? cc : new THREE.Color(cc).toArray(); cc = [_c.r * t[0], _c.g * t[1], _c.b * t[2]]; }
     if (this.occ) { g = g.clone(); const s = g.attributes.surf; if (s) for (let i = 0; i < s.count; i++) s.setZ(i, this.occ); }
     e.list.push([g, W, cc ?? undefined]); this.n++;
     return this;
