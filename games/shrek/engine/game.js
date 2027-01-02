@@ -25,23 +25,40 @@ export class Prop {
   set yaw(v) { if (this.rot) this.rot[1] = v; }
   sync() {
     this.g.world.remove(this.col); this.col = null; this.rev++;
-    if (this.solid && this.visible && !this.broken) { const [x, y, z] = this.size.map(v => v * this.scale); this.col = this.g.world.add({ box: [this.pos[0], this.pos[1] + y / 2, this.pos[2], x, y, z], yaw: this.rot[1], surface: this.surface, id: 'prop:' + this.id, tag: this.tag }); }
+    if (this.solid && this.visible && !this.broken && !this.carrier) { const [x, y, z] = this.size.map(v => v * this.scale); this.col = this.g.world.add({ box: [this.pos[0], this.pos[1] + y / 2, this.pos[2], x, y, z], yaw: this.rot[1], surface: this.surface, id: 'prop:' + this.id, tag: this.tag }); }
   }
   set(o) { const { yaw, pos, ...rest } = o; Object.assign(this, rest); if (pos) this.pos = [...pos]; if (yaw !== undefined) this.rot[1] = yaw; this.sync(); return this; }
   show(v = true) { return this.set({ visible: v }); }
+  // Ride in someone's hands. how: 'both' | 'over' | 'handR' | 'handL' | 'mouth' | 'head' | 'back'. { at: [right, up, fwd], yaw, tilt }
+  // carry(null) lets go where it is.
+  carry(who, how = 'both', o = {}) {
+    if (typeof how === 'object') { o = how; how = o.how || 'both'; }
+    const was = this.carrier; if (was) { was.on.carried = was.on.carried.filter(p => p !== this); this.carrier = null; }
+    const a = who && this.g.actor(who); if (!a) { this.sync(); return this; }
+    if (a.info.rig !== 'biped' && /both|over|hand/.test(how)) how = 'mouth';
+    this.carrier = { on: a, how, at: o.at || [0, 0, 0], yaw: o.yaw || 0, tilt: o.tilt || 0 };
+    (a.carried ||= []).push(this); this.follow(); this.sync(); return this;
+  }
+  follow() {
+    const { on: a, how, at, yaw, tilt } = this.carrier, h = a.h * a.size, [w, , d] = this.size.map(v => v * this.scale);
+    const [r, u, f] = how === 'over' ? [0, h * 1.02, 0.05 * h] : how === 'head' ? [0, h, 0] : how === 'back' ? [0, h * 0.6, -a.r] : how === 'mouth' ? [0, a.eye[1] - a.pos[1] - a.headSize * 0.5, a.info.eye[1] * a.k + a.headSize * 0.4]
+      : how === 'both' ? [0, h * 0.55, a.r + Math.min(d, w) * 0.4] : [(how === 'handL' ? -1 : 1) * a.r * 0.8, h * 0.55, a.r + 0.1 * h];
+    this.pos = a.at(r + at[0], u + at[1], f + at[2]); this.rot = [tilt, a.yaw + yaw, 0];
+  }
   // Glide to { pos, rot, yaw, state, scale }.
   to(o, dur = 1, e = 'inOut') {
+    if (o.pos && this.carrier) this.carry(null);
     const p = [...this.pos], r = [...this.rot], s = this.state, k = this.scale, r1 = o.rot || (o.yaw !== undefined ? [r[0], o.yaw, r[2]] : r);
     return this.g.tween(dur, u => { if (o.pos) this.pos = mix3(p, o.pos, u); this.rot = mix3(r, r1, u); if (o.state !== undefined) this.state = mix(s, o.state, u); if (o.scale !== undefined) this.scale = mix(k, o.scale, u); }, e).then(v => { this.sync(); return v; });
   }
   smash(o = {}) {
-    if (this.broken) return; this.broken = true; this.how = o; this.sync();
+    if (this.broken) return; if (this.carrier) this.carry(null); this.broken = true; this.how = o; this.sync();
     const pos = [this.pos[0], this.pos[1] + this.size[1] / 2, this.pos[2]];
     this.g.emitEvent('smash', { prop: this, ...o });
     this.g.fx(this.smashFx || (this.surface === 'wood' ? 'splinters' : 'debris'), { pos, surface: this.surface, size: this.size, dir: o.dir });
     this.g.sound(this.smashSound || (this.surface === 'wood' ? 'wood_break' : 'stone_break'), { pos });
   }
-  restore() { Object.assign(this, JSON.parse(this.home), { broken: false, how: null }); this.sync(); }
+  restore() { if (this.carrier) this.carry(null); Object.assign(this, JSON.parse(this.home), { broken: false, how: null }); this.sync(); }
 }
 
 export class Game {
@@ -188,7 +205,7 @@ export class Game {
   mark(n) { const m = this.set?.marks?.[n]; if (!m) { this.warn(`unknown mark ${n} in ${this.setId}`); return [0, 0, 0, 0]; } const s = this.spot(m); return [...s.pos, s.yaw || 0]; }
   prop(id) { let p = this.props.get(id); if (!p) { this.warn(`unknown prop ${id} in ${this.setId}`); this.props.set(id, p = new Prop(this, id, { temp: true, visible: false })); } return p; }
   addProp(id, d) { const old = this.props.get(id); if (old) this.world.remove(old.col); const s = this.spot(d.at ?? d.pos ?? [0, 0]); const p = new Prop(this, id, { yaw: s.yaw || 0, ...d, pos: s.pos, temp: true }); this.props.set(id, p); return p; }
-  removeProp(id) { const p = this.props.get(id?.id || id); if (p) { this.world.remove(p.col); this.props.delete(p.id); } }
+  removeProp(id) { const p = this.props.get(id?.id || id); if (p) { if (p.carrier) p.carry(null); this.world.remove(p.col); this.props.delete(p.id); } }
 
   // ---------------------------------------------------------------- actors
   // add('donkey', at, { id, name, pose, held, fx, mode, data, seed, size })
@@ -221,6 +238,7 @@ export class Game {
   // Scripted arc for an actor or prop.
   arc(who, to, dur = 1, o = {}) {
     const a = who instanceof Prop ? who : this.actor(who), p0 = [...a.pos], p1 = this.pos(to), isA = a instanceof Actor, mode = a.mode;
+    if (!isA && a.carrier) a.carry(null);
     if (isA) { a.stop(); a.attach(null); a.mode = 'fixed'; if (o.turn !== false && flat(p0, p1) > 0.1) a.yaw = heading(p0, p1); }
     const h = o.height ?? Math.min(3, flat(p0, p1) * 0.25);
     return this.tween(dur, u => { a.pos = mix3(p0, p1, u); a.pos[1] += h * 4 * u * (1 - u); if (o.spin && isA) a.pitch = o.spin * u * Math.PI * 2; }, o.ease || 'linear')
@@ -555,6 +573,7 @@ export class Game {
       this.sys?.update(dt, rdt);
       for (const a of this.actors.values()) if (!a.mount) a.update(dt);
       for (const a of this.actors.values()) if (a.mount) a.update(dt);
+      for (const a of this.actors.values()) if (a.carried?.length) for (const p of a.carried) p.follow();
       for (const a of this.guests.values()) a.update(rdt);
       const gen = this.gen;
       for (const j of [...this.jobs]) {

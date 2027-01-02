@@ -225,3 +225,10 @@ test('chasers in the way step aside and orbits work round a point', async () => 
   g.input.y = 1; g.input.press('run'); await g.advance(360);
   assert.equal(g.state, 'play'); assert.ok(g.vars.free); assert.ok(g.actor('guard').solid);
 });
+test('carried props follow their bearer until released', async () => {
+  const g = await manual(async g => { const s = g.add('shrek', [0, 0, 0, 0]); const p = g.addProp('box', { at: [3, 3], size: [0.5, 0.5, 0.5], solid: true }); p.carry(s); await s.closeIn(g.add('donkey', [0, 0, 6, Math.PI])); g.vars.there = true; return forever(g); }, 'meadow');
+  await g.advance(400); const s = g.actor('shrek'), p = g.props.get('box');
+  assert.ok(g.vars.there && !p.col && p.pos[2] > s.pos[2] && Math.abs(s.distTo('donkey') - s.reachGap('donkey')) < 0.3);
+  await Promise.all([p.to({ pos: [0, 0, 0] }, 0.2), g.advance(30)]); assert.equal(p.carrier, null); assert.ok(p.col);
+  const d = g.actor('donkey').attach(s, { hold: 'under' }); assert.ok(s.reach.handR); d.attach(null); assert.deepEqual(s.reach, {});
+});

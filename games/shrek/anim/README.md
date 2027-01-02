@@ -14,7 +14,11 @@ Every clip in `CLIPS` (`engine/vocab.js`) has a definition in `clips.js`: motion
 - A held clip (`sit_down`, `lie_down`, `knockdown`, `propose`, or `play(c, { hold: true })`) stays until the next clip, a change of stance, or walking away.
 - `actor.attach(carrier)` rides a creature's seat. `actor.attach(shrek, { socket: 'shoulder' })` slings someone over a shoulder, face forward; give the carrier `pose('carry_shoulder')`.
 - Two actors who both `play('kiss')` while facing each other within about 2 m meet mouth to mouth, the taller stooping and the other rising. A lone `kiss` puckers at the air. `laugh_loop` rocks and jeers; `hover` drifts as if borne up by magic.
-- `actor.reach = { handR: [x, y, z] }` pulls a hand to a world point. `point` aims at whatever the actor is looking at.
+- `actor.reach = { handR: [x, y, z] }` pulls a hand to a world point.
+- `await a.closeIn(b); a.touch('handR', b, 'shoulder')` walks within reach and keeps a hand on someone. Hands: `handR handL both near`. Parts: `head brow cheek chin neck shoulder arm elbow hand chest belly waist back hip`; on creatures `head muzzle cheek chin neck back side chest belly tail`; on props `top`. Options `{ w, grip, at, side, lean }`. The body leans and stoops to reach. `a.touch('both', null)` lets go. `a.reachGap(b)` gives the distance.
+- `a.clasp(b, { both, w })` joins hands; set `.w` on `a.reach.handR` (or `handL`) to ease in. `a.clasp(null)` lets go.
+- `prop.carry(a, 'both' | 'over' | 'handR' | 'handL' | 'head' | 'back' | 'mouth', { at, yaw, tilt })` puts a world prop in someone's hands; `prop.carry(null)`, `to({ pos })` or `g.arc` releases it.
+- `donkey.attach(shrek, { hold: 'under' | 'arms' })` tucks a creature under one arm or cradles it. `point` aims at whatever the actor is looking at.
 - Extra clips: `flourish` (Fiona tidying her hair in mid-air), `carry_shoulder`, `hoisted`, `stargaze`, `sad`, `angry`, `nervous`, `wait`, `read`, `work`, `squat`, `eavesdrop`, `chop_wood`, `cast`, `cough`, `brush_off`, `dash`, `uppercut`, `axe_kick`.
 
 ## For figure authors
