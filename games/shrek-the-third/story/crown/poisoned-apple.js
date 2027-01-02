@@ -52,19 +52,20 @@ export default chapter({
     { id: 'enter', title: 'The Poisoned Apple', film: [877, 913], set: 'c-tavern', async run(g) {
       const ch = g.hero('charming:cloak', 'start', { cam: { dist: 4.5 } });
       const P = patrons(g), bull = g.prop('bull');
-      P.cyc.attach(bull, [0, 0.45, 0], { base: 'ride' }); P.d1.pose('cheer'); P.d2.pose('cheer');
+      P.cyc.data.seat = 0.3; P.cyc.attach(bull, [0, 0.5, -0.05], { base: 'ride' }); P.d1.pose('cheer'); P.d2.pose('cheer');
       let buck = 1; const stop = g.every(() => { bull.rot[0] = Math.sin(g.time * 7) * 0.3 * buck; bull.rot[2] = Math.sin(g.time * 5) * 0.25 * buck; });
       g.music('tavern', { level: 0.5 });
       await g.scene(async () => {
         move(g, [8.6, 2.3, -3.6], [7, 2.3, -3.2], [10.8, 1.5, -8.4], 5, { look2: [9, 1.7, -7.2], fov: 45 });
         await g.say('enter.1');
+        move(g, [4.6, 2.2, 3.8], [5.0, 2.2, 3.3], [8.5, 1.8, 1], 2.5, { fov: 58, keep: [P.cyc] }); P.cyc.anim('cheer_once', { upper: true }); g.sfx('cheer', { vol: 0.4 }); await beat(g, 1.8);
         g.sfx('door_open'); shot(g, [-1.5, 1.8, 4], ch, { fov: 45 });
         ch.walk([0.5, 0, 7, 2.6], { speed: 1.5 });
         await g.tween(0.6, u => { buck = 1 - u; }); g.sfx('record_scratch'); g.music('none');
         turnAll([P.d1, P.d2, P.p1, P.p2, P.strom, P.rumple, P.red], ch); react([P.d1, P.d2, P.strom, P.rumple], null, 'angry'); P.d1.pose('idle_angry'); P.d2.pose('idle_angry');
         await beat(g, 1.2);
       });
-      stop(); bull.set({ rot: [0, W, 0] }); drop(g, P.cyc, [6.2, 0, 2.2]);
+      stop(); bull.set({ rot: [0, W, 0] }); delete P.cyc.data.seat; drop(g, P.cyc, [6.2, 0, 2.2]);
       await act(g, [1.5, 0, 7.5], 'Hang up cloak', 'Hang your cloak on that convenient branch', { r: 2.5 });
       await g.scene(async () => {
         ch.place([1.2, 0, 7.6, 1.3]); ch.anim('give'); await beat(g, 0.5); ch.wear('doublet'); g.sfx('cloth');
@@ -225,7 +226,7 @@ export default chapter({
       let t = 0; const noise = g.every(dt => { if ((t -= dt) <= 0) { t = 0.7; g.sfx(g.rand.pick(['punch', 'bonk', 'glass_break', 'wood_break', 'crash']), { vol: 0.35 }); } });
       fix(g, [0, 3.0, 3.2], [0, 1.6, -4.6], { fov: 58, tall: 1 });
       P.mob.forEach((a, i) => { const s = i % 2 ? 1 : -1, k = (i >> 1) % 3, j = i >> 1 > 2 ? 1 : 0; a.place([s * (5.2 + k * 0.4) + (j ? s * 1.1 : 0), 0, -5 + k * 2.2 + (i > 9 ? 1 : 0), j ? -s * E : s * E]); }); P.cyc.place([-7.5, 0, 0.5, E]);
-      await lanes(g, { mode: 'dodge', text: 'Dodge the flying furniture', at: [0, 0, -4.6, N], width: 3.5, count: 12, kinds: ['c-chair', 'c-mug', 'c-bottle', 'c-stool'], dropScale: 1.4, height: 4.6, every: 0.9, hitSfx: 'bonk', hitFx: 'bonk', landSfx: 'crash', landFx: 'splinters' });
+      await lanes(g, { mode: 'dodge', text: 'Dodge the flying furniture', at: [0, 0, -4.6, N], width: 3.5, count: 12, kinds: ['c-chair', 'c-mug', 'c-bottle', 'c-stool'], dropScale: 1.2, scales: { 'c-mug': 2.2, 'c-bottle': 2.2 }, height: 4.6, every: 0.9, hitSfx: 'bonk', hitFx: 'bonk', landSfx: 'crash', landFx: 'splinters' });
       await g.scene(async () => {
         ch.place([0, 0, -5.2, S]); ch.hold('cocktail');
         await toss(g, 'c-bottle', [4, 2, 0], [-0.8, 1.8, -7], 0.5, { arc: 0.5, scale: 1.5 }); ch.anim('dodge'); g.sfx('glass_break');

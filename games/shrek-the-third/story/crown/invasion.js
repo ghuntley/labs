@@ -150,28 +150,34 @@ export default chapter({
     { id: 'dragon', title: 'Dragon in Trouble', film: [2155, 2168], set: 'c-library', stage: SIEGE, async run(g) {
       const fi = g.hero('fiona:flowers', [2, 0, 2, W], CAM), qu = g.spawn('lillian', [-6, 0, 4, W]);
       const L = ladies(g, [[-4, 0, -2, W], [-5, 0, 1.5, W], [-3.5, 0, 0, W], [-7, 0, -1.5, W], [-3, 0, 3, W]]);
-      const dr = pin(g.spawn('dragon', [-20, 6, 0, E], { base: 'hover' }));
-      const ws = [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const w = prop(g, 'w' + i, 'c-flywitch', [-20, 12, 0], { scale: 1.4, data: { i }, size: [1.5, 1.5, 1.5] }); return w; });
-      let ang = 0; const orbit = g.every(dt => { ang += dt * 0.5; ws.forEach((w, i) => { const a = ang + i * 0.785; w.pos = [-36 + Math.sin(a) * 4, 7 + (i % 3) * 3.2 + Math.sin(ang * 3 + i), Math.cos(a) * 10]; w.rot[1] = w.yaw = a + 1.57; }); });
+      const dr = pin(g.spawn('dragon', [-21, 0, 0, W - 0.5], { base: 'idle' }));
+      const ws = [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const w = g.spawn('w' + i, i % 2 ? 'witch:crone' : 'witch:hag', [-36, 10, 0], { held: 'broom', base: 'broom_ride', mode: 'fixed', scale: 1.5, seed: i + 3 }); return w; });
+      // Each witch weaves around her own patch of sky.
+      const spots = [[-3, 9], [3, 8], [9, 10], [14, 8.5], [0, 14], [6, 14.5], [12, 14.5], [16, 13]];
+      let ang = 0; const weave = () => ws.forEach((w, i) => { if (w.data.out) return; const a = ang + i * 1.7, [z, y] = spots[i]; w.pos = [-33 - (i % 3) * 2 + Math.cos(a) * 1.2, y + Math.sin(a * 1.3) * 0.7, z + Math.sin(a) * 1.8]; w.yaw = Math.cos(a) > 0 ? 0.3 : Math.PI - 0.3; w.roll = Math.cos(a) * 0.25; });
+      weave(); const orbit = g.every(dt => { ang += dt * 0.9; weave(); });
+      const outside = { interior: false, sun: { dir: [-0.45, 0.75, 0.55], color: '#ffeed2', intensity: 3.2 }, sky: { zenith: '#2f66c4', horizon: '#a8c8ec', clouds: 0.42 }, fog: { color: '#a8c4e4', density: 0.0015 }, ambient: 1.1, exposure: 1.0 };
       g.music('invasion', { level: 0.7 });
       await g.scene(async () => { await tell(g, 'window.1', 'medium', { to: fi }); g.sfx('dragon_roar'); react(L.all, 'gasp', 'fear'); });
       await go(g, 'window', 'Run to the window');
       // A moment as Dragon.
       await g.scene(async () => {
-        fi.place('window'); shot(g, [-36, 8, 12], [-22, 9, 0], { fov: 60, aperture: 0 });
-        dr.anim('breathe_fire'); g.fx('fire_breath', { actor: dr, to: ws[0].pos }); g.sfx('fire_breath'); await beat(g, 1.2);
+        fi.place('window'); g.look('day', outside); move(g, [-33, 3, 10], [-31, 4, 8.5], [-23, 6, 0], 2.5, { fov: 60, aperture: 0, keep: [dr] });
+        dr.anim('breathe_fire'); g.fx('fire_breath', { actor: dr, to: [-36, 11, 12], dur: 1.4 }); g.sfx('fire_breath'); await beat(g, 1.6);
       });
-      dr.place([-22, 0, -4, W]); dr.pose('idle');
-      fix(g, [-12.5, 9.5, 5], [-34, 8.5, 0], { fov: 62, keep: [[-36, 7, -10], [-36, 13, 10], [-36, 7, 10], [-36, 13, -10]], swing: false });
-      await fling(g, { text: 'Help Dragon scorch the circling witches', hint: 'Aim and press {attack} to breathe fire', targets: ws, need: 6, from: [-26, 6, -4], kind: 'c-ember', scale: 2, anim: null, arc: 0.2, flight: 0.4, fx: 'explosion', sfx: 'fire_whoosh', button: 'Fire', count: 'Scorched', radius: 0.12,
-        onHit(g, i) { dr.anim('breathe_fire', { speed: 2 }); ws[i].show(false); } });
+      dr.place([-23, 0, -2.5, W + 0.6]); dr.pose('idle');
+      fix(g, [-12.6, 7.5, 10], [-34, 10, 2.5], { fov: 64, blend: 0, keep: spots.map(([z, y]) => [-34, y, z]), pad: 1.5, swing: false });
+      await fling(g, { text: 'Help Dragon scorch the circling witches', hint: 'Aim and press {attack} to breathe fire', targets: ws, need: 6, from: [-26, 7.4, -0.5], anim: null, flight: 0.35, fx: 'smoke_puff', sfx: 'explosion', button: 'Fire', count: 'Scorched', radius: 0.12,
+        onFire(g, to, w, fl) { dr.turn(yawTo(dr.pos, to)); dr.anim('breathe_fire', { speed: 2 }); const m = dr.at(0, 7.4, 3.8); g.fx('fire_breath', { actor: dr, to, dur: 0.45, scale: 0.6 }); g.fx('fireball', { pos: m, to, scale: 1.1, speed: Math.hypot(to[0] - m[0], to[1] - m[1], to[2] - m[2]) / fl }); g.sfx('fire_whoosh'); },
+        onHit(g, i, w) { w.data.out = true; w.anim('hit'); const p0 = [...w.pos], p1 = [p0[0] - 30, p0[1] + 18, p0[2] * 3]; g.tween(1, u => { w.pos = mix3(p0, p1, u); w.roll = u * 12; }, linear).then(() => w.show(false)); } });
       orbit();
       await g.scene(async () => {
-        ws.forEach((w, i) => { w.show(true); const a = i * 1.05; w.set({ pos: [-20 + Math.sin(a) * 6, 16, Math.cos(a) * 6] }); });
-        dr.place([-20, 0, 0, E]); dr.pose('idle');
-        const net = prop(g, 'net', 'c-net', [-20, 16, 0], { scale: 1.1 });
-        shot(g, [-34, 6, 14], [-20, 6, 0], { fov: 60, aperture: 0 });
-        await net.to({ pos: [-20, 0, 0] }, 1.2); net.remove(); g.sfx('chain'); g.shake(0.5); dr.wear('netted'); dr.pose('struggle'); g.sfx('dragon_roar'); await beat(g, 1.2);
+        ws.forEach((w, i) => { w.show(true); w.roll = 0; const a = i * 0.785; w.place([-20 + Math.sin(a) * 7, 17, Math.cos(a) * 7, a + Math.PI]); });
+        dr.place([-20, 0, 0, W - 0.6]); dr.turn(null); dr.pose('idle');
+        const net = prop(g, 'net', 'c-net', [-20, 15, 0], { scale: 1.3 });
+        shot(g, [-35, 4.5, 12], [-20, 7, 0], { fov: 60, aperture: 0, keep: [dr] });
+        await net.to({ pos: [-20, 0, 0] }, 1.2); net.remove(); g.sfx('chain'); g.shake(0.5); dr.wear('netted'); dr.pose('struggle'); g.sfx('dragon_roar'); await beat(g, 1.4);
+        g.look('palace');
         await tell(g, 'window.2', 'close', { angle: 0.5 });
         await tell(g, 'window.3', 'medium', { to: fi, anim: 'beckon' });
       });

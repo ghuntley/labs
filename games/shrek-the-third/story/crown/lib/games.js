@@ -196,17 +196,23 @@ export function lanes(g, o = {}) {
         if (!dodge && s.last !== undefined) x = clamp(x, s.last - W * 1.1, s.last + W * 1.1); s.last = x;
         const kind = bad && !dodge ? o.bad : Array.isArray(o.kinds) ? o.kinds[s.made % o.kinds.length] : o.kind || 'c-tomato';
         const d = { x, y: H, bad, i: s.made, t: 0, warn: dodge ? (o.warn || TUNE.dodgeWarnSec) * ease(g) : 0 };
-        d.th = o.make ? o.make(g, s.made, bad, posOf(x, H)) : g.addProp('drop' + ++g.seq, { ...K(kind), pos: posOf(x, H), size: [0.5, 0.5, 0.5], scale: o.dropScale || 1 });
+        d.th = o.make ? o.make(g, s.made, bad, posOf(x, H)) : g.addProp('drop' + ++g.seq, { ...K(kind), pos: posOf(x, H), size: [0.5, 0.5, 0.5], scale: o.scales?.[kind] || o.dropScale || 1 });
         if (dodge || o.shadow !== false) d.mark = g.addProp('mark' + ++g.seq, { ...K(bad ? 'c-warn' : 'c-spot'), pos: posOf(x, 0.03), size: [1, 0.05, 1], scale: reach });
         if (!bad || dodge) s.total++;
         s.drops.push(d); s.made++;
       }
       for (const d of s.drops) {
         d.t += dt;
-        if (d.warn > 0) { d.warn -= dt; if (d.th) d.th.pos = posOf(d.x, H, o.from ? -o.from : 0); continue; }
-        d.y -= fall * (dodge ? 2.2 : 1) * dt * (g.quick ? 2 : 1);
-        const u = 1 - d.y / H;
-        if (d.th) { d.th.pos = posOf(d.x, Math.max(0, d.y), o.from ? -o.from * (1 - u) : 0); if (d.th.rot) d.th.rot[0] += dt * 4; }
+        if (o.from) {
+          // Lobbed in from behind the camera: one arc that spans the warning and the fall.
+          const T = (d.T ||= d.warn + H / (fall * 2.2)), u = Math.min(1, d.t / T);
+          d.y = H * (1 - u);
+          if (d.th) { d.th.pos = posOf(d.x, 0.3 * (1 - u) + H * 4 * u * (1 - u) * 0.8 + (u < 1 ? 0.4 * Math.sin(u * Math.PI) : 0), -o.from * (1 - u)); if (d.th.rot) d.th.rot[0] += dt * 7; }
+        } else {
+          if (d.warn > 0) { d.warn -= dt; continue; }
+          d.y -= fall * (dodge ? 2.2 : 1) * dt * (g.quick ? 2 : 1);
+          if (d.th) { d.th.pos = posOf(d.x, Math.max(0, d.y)); if (d.th.rot) d.th.rot[0] += dt * 4; }
+        }
         if (d.y <= top && !d.checked) {
           d.checked = true;
           if (Math.abs(d.x - s.x) < reach && !(d.bad && s.inv > 0)) {
@@ -249,11 +255,12 @@ export function fling(g, o) {
         s.cool = TUNE.tossCoolSec; s.shots++;
         const from = o.from ? [...g.where(o.from).pos] : pl.at(0.2, pl.height * 0.75, 0.5), tgt = s.lock;
         if (pl && o.anim !== null) { if (tgt) pl.turn(posOf(tgt)); pl.anim(o.anim || 'throw', { speed: 1.5 }); }
-        g.sfx('throw');
+        if (!o.onFire) g.sfx('throw');
         let to; if (tgt) { to = posOf(tgt); tgt.hit = true; s.flying++; } else { const any = m ? posOf(m) : g.cam.look; to = [any[0] + g.rand.range(-2, 2), Math.max(0, any[1] - 1.5), any[2] + g.rand.range(-1, 1)]; }
-        const p = g.addProp('fl' + ++g.seq, { ...K(o.kind || 'c-tomato'), pos: from, size: [0.3, 0.3, 0.3], scale: o.scale || 1 });
-        g.leap(p, to, o.flight || TUNE.tossFlightSec, { arc: o.arc ?? 1, spin: 2 }).then(() => {
-          p.remove();
+        const fl = o.flight || TUNE.tossFlightSec; let land;
+        if (o.onFire) { o.onFire(g, to, tgt?.t, fl); land = g.wait(fl); }
+        else { const p = g.addProp('fl' + ++g.seq, { ...K(o.kind || 'c-tomato'), pos: from, size: [0.3, 0.3, 0.3], scale: o.scale || 1 }); land = g.leap(p, to, fl, { arc: o.arc ?? 1, spin: 2 }).then(() => p.remove()); }
+        land.then(() => {
           if (tgt) { s.flying--; s.got++; const q = posOf(tgt); g.fx(o.fx || 'hit', { pos: q }); g.sfx(o.sfx || 'bonk', { pos: q }); g.score(25, 'fling'); const w = g.where(tgt.t); if (w.prop?.breakable) w.prop.destroy(); o.onHit?.(g, tgt.i, tgt.t); if (o.respawn) tgt.hit = false; }
           else { g.fx('dust', { pos: to }); g.sfx('thud', { pos: to, vol: 0.5 }); o.onMiss?.(g); }
         });

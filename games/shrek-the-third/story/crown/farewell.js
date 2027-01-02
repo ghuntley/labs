@@ -128,11 +128,11 @@ export default chapter({
       await g.scene(async () => {
         cap.pose('play_horn'); g.sfx('foghorn');
         move(g, [22, 6, 24], [26, 10, 10], [0, 6, 0], 4, { fov: 50 });
-        const sky = prop(g, 'sky', 'c-skywriting', [30, 26, -40, -0.6], { scale: 1.5 });
+        const sky = prop(g, 'sky', 'c-skywriting', [30, 26, -40, -0.5], { scale: 1.3, visible: false });
         const kids = dronkeys(g, [0, 1, 2, 3, 4].map(i => [10 + i * 3, 20, -30]));
         kids.forEach((d, i) => { d.base = 'fly'; d.go([40 + i * 3, 32, -50], { speed: 10 }); g.emit('trail', { actor: d, color: '#fff0e0' }); });
         await beat(g, 1.5);
-        shot(g, [5, 12, 5], [30, 30, -40], { fov: 55 }); pop(g, sky, 1.5); g.sfx('aww'); await beat(g, 2.5);
+        shot(g, [5, 12, 5], [30, 30, -40], { fov: 50, fit: 38, aperture: 0 }); pop(g, sky, 1.5); g.sfx('aww'); await beat(g, 2.5);
       });
     } },
 

@@ -5,18 +5,68 @@ import * as Pt from '../view/paint.js';
 import { STAGE_Y as Y, TABLES, TOWER } from './theatre.js';
 const PI = Math.PI;
 
+// Hand-painted stormy forest for the scrolling backdrop. Tiles horizontally.
 const forest = (x, w, h, r) => {
-  Pt.grad(x, w, h, ['#1e2c34', '#3a5048', '#4a5a38', '#2e3a24']);
-  for (let k = 0; k < 3; k++) for (let i = 0; i < 9; i++) {
-    const tx = (i + r() * 0.8) / 9 * w, tw = w * (0.012 + k * 0.012), base = h * (0.72 + k * 0.1);
-    for (const o of [-w, 0, w]) {
-      x.fillStyle = ['#2c3a38', '#2a3028', '#1e2018'][k]; x.fillRect(tx + o - tw / 2, h * 0.2, tw, base - h * 0.2);
-      for (let j = 0; j < 7; j++) Pt.circ(x, tx + o + (r() - 0.5) * w * 0.12, h * (0.1 + r() * 0.4), w * (0.04 + r() * 0.04), ['#34483e', '#2c4430', '#22381f'][k]);
-      for (let j = 0; j < 4; j++) Pt.circ(x, tx + o + (r() - 0.5) * w * 0.1, h * (0.12 + r() * 0.3), w * 0.02, 'rgba(120,150,90,0.18)');
+  const u = h / 1000;
+  // draw f(dx) wherever it may touch the canvas
+  const wrapX = (cx, rad, f) => { for (const o of [-w, 0, w]) if (cx + o + rad > 0 && cx + o - rad < w) f(cx + o); };
+  const soft = (cx, cy, rx, ry, rgb, a) => wrapX(cx, rx, X => { x.save(); x.translate(X, cy); x.scale(1, ry / rx); const g = x.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.55, `rgba(${rgb},${a * 0.5})`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.fillRect(-rx, -rx, rx * 2, rx * 2); x.restore(); });
+  // a clump of brush dabs, lit from the upper left
+  const clump = (cx, cy, rad, cols, n = 60, flat = 0.75) => {
+    const dabs = cols.map(() => []);
+    for (let i = 0; i < n; i++) {
+      const a = r() * 6.283, d = Math.sqrt(r()), px = Math.cos(a) * d, py = Math.sin(a) * d;
+      const lit = Math.max(0, Math.min(0.999, 0.5 - py * 0.45 - px * 0.2 + (r() - 0.5) * 0.45));
+      dabs[Math.floor(lit * cols.length)].push([px * rad, py * rad * flat, rad * (0.1 + r() * 0.16), r() * 3]);
     }
-  }
-  for (let i = 0; i < 60; i++) Pt.ell(x, r() * w, h * (0.8 + r() * 0.2), w * 0.03, h * 0.02, r() < 0.5 ? 'rgba(90,110,50,0.5)' : 'rgba(30,40,20,0.5)');
-  Pt.grime(x, w, h, r, 40, 0.2);
+    wrapX(cx, rad * 1.3, X => dabs.forEach((L, k) => { x.fillStyle = cols[k]; x.beginPath(); for (const [px, py, s, t] of L) { x.moveTo(X + px + s, cy + py); x.ellipse(X + px, cy + py, s * 1.3, s * 0.75, t, 0, 6.3); } x.fill(); }));
+  };
+  const trunk = (cx, top, base, tw, body, light, dark) => {
+    const N = 10, ph = r() * 6, lean = (r() - 0.5) * 60 * u, L = [], R = [];
+    for (let i = 0; i <= N; i++) {
+      const v = i / N, y = top + (base - top) * v, c = lean * (1 - v) + Math.sin(v * 5 + ph) * tw * 0.35, hw = tw * (0.35 + v * 0.25 + Math.pow(v, 6) * 0.9) + (r() - 0.5) * tw * 0.08;
+      L.push([c - hw, y]); R.push([c + hw, y]);
+    }
+    const strip = (X, a, b, col) => { x.fillStyle = col; x.beginPath(); for (let i = 0; i <= N; i++) x.lineTo(X + L[i][0] + (R[i][0] - L[i][0]) * a, L[i][1]); for (let i = N; i >= 0; i--) x.lineTo(X + L[i][0] + (R[i][0] - L[i][0]) * b, L[i][1]); x.fill(); };
+    const bark = Array.from({ length: 14 }, () => [0.15 + r() * 0.7, r() * 0.9, 0.05 + r() * 0.12]);
+    const limbs = [-1, 1, -1].map((s, i) => [s, 0.05 + i * 0.08 + r() * 0.06, tw * (1.2 + r() * 1.5)]);
+    wrapX(cx, tw * 6 + 80 * u, X => {
+      x.strokeStyle = body; x.lineCap = 'round';
+      for (const [s, v, len] of limbs) { const i = Math.round(v * N), sx = X + (L[i][0] + R[i][0]) / 2, sy = L[i][1]; x.lineWidth = tw * 0.22; x.beginPath(); x.moveTo(sx, sy); x.quadraticCurveTo(sx + s * len * 0.6, sy - len * 0.1, sx + s * len, sy - len * 0.8); x.stroke(); }
+      strip(X, 0, 1, body); strip(X, 0, 0.22, light); strip(X, 0.68, 1, dark);
+      x.strokeStyle = dark; x.lineWidth = Math.max(1, tw * 0.06);
+      for (const [k, v, len] of bark) { const i = Math.floor(v * N), sx = X + L[i][0] + (R[i][0] - L[i][0]) * k; x.beginPath(); x.moveTo(sx, L[i][1]); x.lineTo(sx + tw * 0.05, L[i][1] + (base - top) * len); x.stroke(); }
+    });
+  };
+  // storm sky
+  Pt.grad(x, w, h, ['#1c2436', '#34425a', '#4a5a66', '#3e5448', '#26361f', '#1a2414']);
+  for (let i = 0; i < 70; i++) soft(r() * w, r() * h * 0.4, (80 + r() * 160) * u, (30 + r() * 50) * u, r() < 0.5 ? '120,140,170' : '14,18,30', 0.45);
+  for (let i = 0; i < 26; i++) clump(r() * w, h * (0.05 + r() * 0.3), (60 + r() * 70) * u, ['rgba(30,36,54,0.5)', 'rgba(70,84,110,0.4)', 'rgba(130,146,170,0.3)'], 30, 0.4);
+  // far hills and misty pines
+  const hill = (y, amp, col, ph) => { x.fillStyle = col; x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= 64; i++) { const t = i / 64 * 6.2832; x.lineTo(i / 64 * w, y + (Math.sin(t * 2 + ph) + Math.sin(t * 5 + ph * 2) * 0.4) * amp); } x.lineTo(w, h); x.fill(); };
+  hill(h * 0.5, 40 * u, '#3c4c5c', 1); hill(h * 0.58, 30 * u, '#34483e', 3);
+  for (let i = 0; i < 60; i++) { const cx = r() * w, b = h * (0.6 + r() * 0.06), th = (90 + r() * 120) * u, tw = th * 0.22; wrapX(cx, tw, X => Pt.poly(x, [[X, b - th], [X + tw, b], [X - tw, b]], '#2f4240')); }
+  for (let i = 0; i < 12; i++) soft(i / 12 * w, h * 0.6, 260 * u, 70 * u, '120,150,150', 0.3);
+  const far = ['#24382e', '#2e4636', '#3c5640'], mid = ['#16261a', '#223a22', '#33502a', '#4a6a34'], near = ['#0e1a10', '#182a16', '#27421e', '#3e5e28'];
+  for (let i = 0; i < 16; i++) trunk((i + r()) / 16 * w, h * 0.3, h * 0.74, (14 + r() * 10) * u, '#2c3a36', '#3e5048', '#24302c');
+  for (let i = 0; i < 40; i++) clump(r() * w, h * (0.28 + r() * 0.2), (70 + r() * 60) * u, far, 50);
+  for (let i = 0; i < 10; i++) soft(i / 10 * w + 50, h * 0.68, 300 * u, 60 * u, '110,140,120', 0.28);
+  hill(h * 0.74, 12 * u, '#2a3c22', 2);
+  for (let i = 0; i < 9; i++) trunk((i + r() * 0.7) / 9 * w, h * 0.22, h * 0.84, (30 + r() * 16) * u, '#2e2a20', '#4a4a34', '#1c1a14');
+  for (let i = 0; i < 34; i++) clump(r() * w, h * (0.2 + r() * 0.22), (80 + r() * 70) * u, mid, 70);
+  for (let i = 0; i < 30; i++) clump(r() * w, h * (0.76 + r() * 0.08), (40 + r() * 50) * u, mid, 40, 0.6);
+  hill(h * 0.88, 10 * u, '#1e2c18', 4);
+  for (let i = 0; i < 5; i++) trunk((i + 0.2 + r() * 0.5) / 5 * w, h * 0.12, h * 0.96, (60 + r() * 25) * u, '#241e16', '#4a4030', '#14100c');
+  for (let i = 0; i < 26; i++) clump(i / 26 * w + r() * 60 * u, h * (0.16 + r() * 0.16), (90 + r() * 70) * u, near, 80);
+  for (let i = 0; i < 36; i++) clump(r() * w, h * (0.9 + r() * 0.1), (50 + r() * 60) * u, near, 50, 0.55);
+  // grass strokes and a few toadstools
+  x.lineWidth = 3 * u; x.strokeStyle = 'rgba(90,120,50,0.5)'; x.beginPath();
+  for (let i = 0; i < 500; i++) { const gx = r() * w, gy = h * (0.8 + r() * 0.2); x.moveTo(gx, gy); x.lineTo(gx + (r() - 0.5) * 14 * u, gy - (8 + r() * 16) * u); } x.stroke();
+  for (let i = 0; i < 9; i++) { const mx = (0.05 + r() * 0.9) * w, my = h * (0.86 + r() * 0.08), s = (8 + r() * 8) * u; x.fillStyle = '#a89a80'; x.fillRect(mx - s * 0.25, my - s, s * 0.5, s); Pt.ell(x, mx, my - s, s, s * 0.55, '#8a2a20'); Pt.circ(x, mx - s * 0.3, my - s * 1.15, s * 0.15, '#d8d0c0'); }
+  // canvas weave, seams and grime
+  x.fillStyle = 'rgba(0,0,0,0.05)'; for (let i = 0; i < h; i += 4) x.fillRect(0, i, w, 1.5);
+  x.fillStyle = 'rgba(0,0,0,0.18)'; for (let i = 0; i < 4; i++) x.fillRect(i / 4 * w + w / 8, 0, 2 * u, h);
+  Pt.grime(x, w, h, r, 40, 0.18);
 };
 
 export const build = stage(async S => {
@@ -109,12 +159,12 @@ export const build = stage(async S => {
   G.box('m#8a8c94', -12, Y + 1, -2, 0.03, 2.2, 1.2);
 
   // scrolling painted backdrop
-  const bdTex = S.tex(1024, 512, grad ? (x, w, h, r) => { Pt.grad(x, w, h, ['#16303a', '#2a4a50']); Pt.grime(x, w, h, r, 30, 0.2); } : forest, { repeat: true });
-  const bd = S.make(g => g.card(S.texMat(bdTex, { rough: 0.95, glow: 0.12 }), 0, 0.2, 0, 15, 6.5, [0, 0, 1.2, 1]));
+  const bdTex = S.tex(grad ? 1024 : 2048, grad ? 512 : 1024, grad ? (x, w, h, r) => { Pt.grad(x, w, h, ['#16303a', '#2a4a50']); Pt.grime(x, w, h, r, 30, 0.2); } : forest, { repeat: true });
+  const bd = S.make(g => g.card(S.texMat(bdTex, { rough: 0.95, glow: 0.14 }), 0, 0, 0, 15, 7.2, [0, 0, grad ? 1.2 : 1, 1]));
   S.prop('backdrop', bd);
   bd.userData.set = v => { bdTex.offset.x = v; };
-  for (const s of [-1, 1]) G.cyl('w#5a3a24', s * 7.6, Y, -8.6, 0.25, 7, { seg: 10 });
-  G.box('w#3a2618', 0, Y + 6.7, -8.6, 15.6, 0.3, 0.4);
+  for (const s of [-1, 1]) G.cyl('w#5a3a24', s * 7.6, Y, -8.6, 0.25, 7.6, { seg: 10 });
+  G.box('w#3a2618', 0, Y + 7.2, -8.6, 15.6, 0.3, 0.4);
 
   if (grad) {
     const m = S.painted(1024, 160, (x, w, h, r) => { x.fillStyle = '#e8d8b0'; x.fillRect(0, 0, w, h); Pt.grime(x, w, h, r, 20, 0.2); Pt.fit(x, 'Congratulations, Class of Whenever', w / 2, h / 2, w * 0.92, h * 0.6, { color: '#7a1a1a' }); });
@@ -182,7 +232,7 @@ export const build = stage(async S => {
   S.light([-11, 9, -40], '#7090ff', 90, 30);
   S.light([0, 3, -1], '#ffb070', 20, 10);
   S.light([-11, 4, -15], '#ffa860', 25, 12);
-  for (const s of [-1, 1]) { G.cyl('m#2a2a2e', s * 5, 8.3, 8, 0.3, 0.6, { seg: 10 }); G.ball('E#ffe0b0', s * 5, 8.4, 7.8, 0.22); S.glow([s * 5, 8.4, 7.8], 3, '#ffd090', 0.6); S.shaft([s * 5, 8.4, 7.8], [s * -0.5, Y, -3.5], 0.25, 2.6, '#ffd8a0', 0.12); }
+  for (const s of [-1, 1]) { G.cyl('m#2a2a2e', s * 5, 8.3, 8, 0.3, 0.6, { seg: 10 }); G.ball('E#ffe0b0', s * 5, 8.4, 7.8, 0.22); S.glow([s * 5, 8.4, 7.8], 3, '#ffd090', 0.6); S.shaft([s * 5, 8.4, 7.8], [s * 1.5, Y, -3.5], 0.25, 2.4, '#ffd8a0', 0.05); }
   S.hooks.spots = on => { for (const k of ['spotA', 'spotB']) { const l = S.state[k]; if (l) { l.userData ||= {}; l.userData.base ??= l.intensity; l.intensity = on ? l.userData.base : l.userData.base * 0.15; } } };
   S.onReset(() => S.hooks.spots(true));
 });

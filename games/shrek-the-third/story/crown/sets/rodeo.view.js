@@ -184,6 +184,7 @@ export const build = stage(async S => {
     // coin slot on the puppet booth
     S.bake('c-coinslot', 8.22, 0.45, -40.42, -PI / 2, 0.9);
     S.light([7.6, 2.6, -40], '#ffc890', 8, 6);
+    S.light([3.5, 3.6, -34.5], '#ffd8b0', 22, 10);
     // more wreckage along the pavements
     for (let i = 0; i < 18; i++) { const s = i % 2 ? 1 : -1, z = -32 + i * 4.8 + R() * 2; if (z > 12 && z < 28) continue; const x = s * R.range(9.0, 9.5); if (i % 3 === 0) G.rot(x, 0.3, z, 1.4, R() * 3, 0, () => A.chair(G)); else if (i % 3 === 1) A.crate(G, x, 0, z, 0.7, R()); else G.ball('c#8a7a60', x, 0.3, z, 0.35, 0.35, 0.3, { lump: 0.15, seed: i }); }
     for (let i = 0; i < 12; i++) { const s = i % 2 ? 1 : -1, z = -45 + i * 8.3; if (z > 12 && z < 28) continue; if (s < 0 && z < -36 && z > -44) continue; G.at(s * 9.75, 0, z, -s * PI / 2, () => G.card(S.atlasMat, 0, 4.9 + 1.2, 0.05, 1.3, 1.8, uv)); }

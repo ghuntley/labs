@@ -214,9 +214,18 @@ export const build = stage(async S => {
       icing(G, [-4, 5.8, 3.1], [4, 5.8, 3.1], 0.2, 0.12);
       G.at(0, 0.4, 3.1, 0, () => A.door(G, 0, 1.8, 3, { wood: 'w#5a2a18', trim: ICE }));
       for (const d of [-2.6, 2.6]) { G.box('e#ffd890', d, 2.2, 3.02, 1.4, 1.4, 0.05, { b: 0 }); G.box(ICE, d, 2.2, 3.06, 0.12, 1.4, 0.08); G.box(ICE, d, 2.85, 3.06, 1.4, 0.12, 0.08); cane(G, [[d * 1.55, 0, 3.1], [d * 1.55, 3, 3.1], [d * 1.55, 6, 3.1]], 0.2); }
+      // windows and icing on the other three sides too
+      for (const [ry2, hw, hd] of [[PI, 4, 3], [PI / 2, 3, 4], [-PI / 2, 3, 4]]) G.at(0, 0, 0, ry2, () => {
+        icing(G, [-hw, 5.8, hd + 0.1], [hw, 5.8, hd + 0.1], 0.2, 0.12);
+        for (const d of [-hw * 0.5, hw * 0.5]) { G.box(ICE, d, 2.05, hd, 1.7, 1.7, 0.08, { b: 0 }); G.box('e#ffd890', d, 2.2, hd + 0.03, 1.4, 1.4, 0.05, { b: 0 }); G.box(ICE, d, 2.2, hd + 0.07, 0.12, 1.4, 0.08, { b: 0 }); G.box(ICE, d, 2.85, hd + 0.07, 1.4, 0.12, 0.08, { b: 0 }); }
+        for (let i = 0; i < 6; i++) G.ball('g' + SPRINKLES[i % 5], -hw + 0.7 + i * (hw * 2 - 1.4) / 5, 1.3, hd, 0.25, 0.25, 0.15, { seg: 8 });
+      });
       if (sign) { S.pic(0, 3.8, 3.08, 5, 1.2, Pt.sign(sign, { bg: '#f4e4f0', fg: '#8a3a6a', wood: false }), { px: 384 }); G.box(GB, 0, 9, 0, 2, 3.5, 2); G.cone('k#e86a9a', 0, 12.5, 0, 1.6, 3, { seg: 8 }); }
     }, s);
-    house(roadX(40) - 16, 44, 0.5, 1.2, 'Class of Crumbs');
+    house(roadX(40) - 16, 44, 2.4, 1.2, 'Class of Crumbs');
+    // candy-cane arches over the road and a kerb of gumdrops
+    for (const z of [-20, -75, -125, -175]) { const x = roadX(z), y = roadY(z); G.at(x, y, z, Math.atan2(roadX(z - 1) - roadX(z), -1), () => cane(G, [[-6.5, -1, 0], [-6.5, 4, 0], [-4.5, 7.5, 0], [0, 8.8, 0], [4.5, 7.5, 0], [6.5, 4, 0], [6.5, -1, 0]], 0.4)); }
+    for (let z = 40, i = 0; z > -230; z -= S.lo ? 8 : 4, i++) for (const s of [-1, 1]) gum(G, roadX(z) + s * 5.8, roadY(z) - 0.1, z, 0.4, SPRINKLES[(i + (s > 0 ? 2 : 0)) % 5]);
     for (const [z, s] of [[-40, 1], [-90, -1], [-150, 1], [-200, -1]]) house(roadX(z) + s * 24, z, -s * 1.2, 1);
     Nt.hills(S, { z: -100, r: 260, h: 70, y: -10, color: '#6a9a50' });
   });

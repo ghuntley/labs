@@ -273,9 +273,9 @@ export default chapter({
         { text: '"Who, me? Never heard of Shrek."' }]);
       await g.scene(async () => {
         art.place([6.4, 0, -34.6, -0.3]);
-        const pst = prop(g, 'pst', 'c-showposter', art.at(0.5, 0.85, 0.35), { scale: 0.42, yaw: art.yaw }); g.sfx('rip');
+        const pst = prop(g, 'pst', 'c-showposter', art.at(0.42, 0.95, 0.35), { scale: 0.42, yaw: art.yaw }); art.ik.handR = art.at(0.24, 1.25, 0.33); g.sfx('rip');
         shot(g, art.at(0.2, 1.5, 2.6), art.at(0.25, 1.35, 0), { fov: 45, keep: [art, art.at(0.5, 1.15, 0.35)], swing: false }); await line(g, 'bluff.3', null, { to: gd[0] });
-        pst.remove();
+        pst.remove(); art.ik = {};
       });
       // Diva tantrum, part one.
       fix(g, sh.at(-1, 2.2, 3.6), sh.at(0, 1.6, 0), { fov: 48, tall: 1 });

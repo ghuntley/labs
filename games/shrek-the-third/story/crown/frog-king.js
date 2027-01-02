@@ -268,7 +268,7 @@ export default chapter({
         sh.place('shore'); sh.hold(null);
         shot(g, [3, 1.2, -10], [0, 1.2, -3.8], { fov: 45 });
         qu.anim('give'); await beat(g, 1);
-        fi.turn(-2.3, true); await line(g, 'funeral.3', 'medium', { side: 1 });
+        fi.turn(2.7, true); fi.pose('idle'); shot(g, [2.0, 1.7, -6.6], [1.6, 1.6, -3.6], { fov: 34, to: { pos: [1.95, 1.7, -6.2] }, dur: 4, aperture: 0.6, single: true }); fi.look([1.4, 1.3, -8]); await line(g, 'funeral.3'); fi.look(null); fi.pose('idle_sad'); fi.turn(N, true);
       });
       sh.place('shore');
       fix(g, [2.5, 2.2, -1], [0, 0, -9], { fov: 50 });

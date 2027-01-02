@@ -239,7 +239,7 @@ export default chapter({
       // Link two: Fiona scrambles under the falling crockery.
       take(g, fi); sh.place([-4.5, D, -17.5, 0.6]); fw.place([-3.4, D, -18.2, 0.3]);
       fix(g, [1, D + 3, -8.5], [1, D + (g.aspect < 1 ? 1.4 : 2.2), -16.5], { fov: 55 });
-      await lanes(g, { text: 'Catch the flying crockery as Fiona', at: [1, D, -16.5, N], width: 2.8, count: 8, kinds: ['c-vase', 'c-teapot', 'c-cake'], dropScale: 1.6, height: 6, every: 0.9, anim: 'catch', sfx: 'clink', landSfx: 'pottery_break', landFx: 'shatter' });
+      await lanes(g, { text: 'Catch the flying crockery as Fiona', at: [1, D, -16.5, N], width: 2.8, count: 8, kinds: ['c-vase', 'c-teapot', 'c-cake'], dropScale: 1.6, scales: { 'c-vase': 1.1 }, height: 6, every: 0.9, anim: 'catch', sfx: 'clink', landSfx: 'pottery_break', landFx: 'shatter' });
       await g.scene(async () => {
         fi.place([1.8, D, -16.5, S]); sh.place([-1, D, -16.5, 1.2]); fw.place([-3.8, D, -16.8, E]);
         g.fx('splash', { pos: fi.pos }); g.sfx('splash'); prop(g, 'puddle', 'c-puddle', [1.8, D, -16.5]);
@@ -275,7 +275,7 @@ export default chapter({
         g.emit('smoke', { pos: [0, 12, -17], scale: 4 });
         for (const a of [...G, ...side]) { a.emote('fear'); a.run([a.pos[0] * 0.3, 0, 23], { speed: 6, gait: 'panic_run' }); }
         g.sfx('scream');
-        const sk = prop(g, 'sk', 'c-skewer', dk.at(0.45, 0.7, 0.9), { rot: [0.5, dk.yaw, 0], scale: 1.2 });
+        const sk = prop(g, 'sk', 'c-skewer', dk.at(0.4, 1.05, 0.75), { rot: [0, dk.yaw, 1.45], scale: 1.1 });
         shot(g, dk.at(-0.8, 1.6, 3.4), dk, { fov: 42 });
         await line(g, 'chaos.5', null, { anim: 'eat' }); g.sfx('chomp'); sk.remove();
       });

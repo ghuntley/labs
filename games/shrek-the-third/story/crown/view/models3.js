@@ -19,7 +19,11 @@ def('babies', 1, (G, d) => { const n = d.n || 9, r = d.r || 1.2; for (let i = 0;
   o => { let t = 0; o.userData.update = dt => { t += dt; for (const c of o.children) c.position.y = Math.abs(Math.sin(t * 7)) * 0.08; }; });
 def('babyone', 0.6, (G, d) => babyBlob(G, d.i || 0));
 // A big sheet covering the pram.
-def('sheet', 1.4, G => G.lathe('c#c8c4d0', 0, 0.2, 0, [[0.62, 0], [0.55, 0.4], [0.5, 0.8], [0.35, 1.1], [0, 1.25]], { seg: 16, sz: 1.25 }));
+def('sheet', 1.4, G => G.surf('c#c8c4d0', 48, 14, (u, v) => {
+  const a = u * PI * 2, t = 1 - v, dome = Math.min(1, t / 0.45), r = 0.5 * Math.sin(dome * PI / 2) + Math.max(0, t - 0.45) * 0.35, fold = 1 + Math.sin(a * 9) * 0.09 * t + Math.sin(a * 5 + 1) * 0.05 * t;
+  const y = 1.4 - (t < 0.45 ? (1 - Math.cos(dome * PI / 2)) * 0.45 : 0.45 + (t - 0.45) / 0.55 * 0.9) + (t > 0.9 ? Math.sin(a * 9) * 0.03 : 0);
+  return [Math.sin(a) * r * fold, y + 0.12 * Math.max(0, -Math.cos(a)) * (1 - t), Math.cos(a) * r * fold * 1.5 - 0.1];
+}, { su: 3, sv: 1.5, k: (u, v) => 0.85 + 0.15 * Math.sin(u * PI * 18) }));
 def('match', 0.3, G => { G.cyl('w#d8b080', 0, 0, 0, 0.012, 0.25, { seg: 4 }); G.ball('E#ff9020', 0, 0.29, 0, 0.04, 0.07, 0.04, { seg: 6 }); });
 def('jar', 0.3, (G, d) => { G.lathe('g' + (d.color || '#8a9a50'), 0, 0, 0, [[0.08, 0], [0.12, 0.1], [0.08, 0.24], [0.09, 0.28], [0, 0.28]], { seg: 10 }); });
 def('medal', 0.3, G => { G.rot(0, 0.1, 0, PI / 2, 0, 0, () => G.cyl('m#e0b040', 0, 0, 0, 0.08, 0.02, { seg: 12, bottom: true })); for (const s of [-1, 1]) G.beam('c#a02030', [0, 0.15, 0], [s * 0.15, 0.45, -0.05], 0.04, 0.01); });

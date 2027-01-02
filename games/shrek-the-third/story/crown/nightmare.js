@@ -9,7 +9,7 @@ const DREAM = { variant: 'dream' }, CAM = { cam: { dist: 4.4 } };
 const KIDS = ['baby:fergus', 'baby:farkle', 'baby:felicia'];
 const kid = (g, id, at, o = {}) => g.spawn(id, KIDS[(g.seq++) % 3], at, { scale: 1.25, face: 'grin', ...o });
 // Babies pile up in Shrek's arms and on his shoulders.
-const SLOTS = [[0, 1.05, 0.65], [0.4, 1.1, 0.55], [-0.4, 1.1, 0.55], [0.5, 1.75, 0], [-0.5, 1.75, 0], [0, 2.1, -0.05], [0.2, 1.5, 0.6], [-0.2, 1.5, 0.6]];
+const SLOTS = [[0, 1.05, 0.65], [0.4, 1.1, 0.55], [-0.4, 1.1, 0.55], [0.5, 1.75, 0], [-0.5, 1.75, 0], [0.25, 1.45, -0.5], [-0.25, 1.45, -0.5], [0, 1.85, -0.45]];
 const scoop = (b, sh, i = 0) => { b.stop(); delete b.data.seat; b.attach(sh, SLOTS[i % SLOTS.length], { base: 'carried', socket: i === 0 ? 'carry' : null }); };
 const inPram = (g, at) => { const pram = prop(g, 'pram', 'c-pram', at, { scale: 1.4, size: [1, 1.6, 1.4] }); const b = kid(g, 'b1', at, { mode: 'fixed' }); b.wear('fergus'); b.data.seat = 0; b.attach(pram, [0, 1.0, 0.2], { base: 'sit_floor' }); return { pram, b }; };
 

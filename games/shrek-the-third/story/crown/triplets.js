@@ -193,7 +193,7 @@ export default chapter({
         hold(b3, fi); put(b1, [2.5, 0, 1.5, -2]); put(b2, [-2.5, 0, 1.5, 2]);
         pu.wear('diaper'); hold(pu, sh); pu.emote('angry');
         shot(g, [0, 2, -3.3], [0, 1.5, 0.7], { fov: 50, keep: [sh, fi] }); await beat(g, 1);
-        shot(g, [1.5, 1.75, -1.4], [0.95, 1.55, 0], { fov: 40, single: true }); await g.say('evening.2');
+        shot(g, [1.7, 1.8, -2.3], [0.95, 1.65, 0.3], { fov: 40, single: true }); await g.say('evening.2');
         fi.anim('laugh'); sh.anim('laugh'); await beat(g, 1);
       });
       g.prop('bench').remove(); put(pu, [3, 0, 2, W]); pu.pose('arms_crossed');
