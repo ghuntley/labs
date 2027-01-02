@@ -3,6 +3,7 @@
 import { clamp, lerp, smooth, approach, wrap } from '../../../core/util.js';
 import { T } from './tuning.js';
 import { compose, lens, carry } from './stage.js';
+import { shared, speaks } from './grade.js';
 
 const who = (g, id) => (id === 'me' ? g.me : g.actors.get(id));
 export const toWorld = (c, p) => { const co = Math.cos(c.yaw), s = Math.sin(c.yaw); return [c.pos[0] + p[0] * co + p[2] * s, c.pos[1] + p[1], c.pos[2] - p[0] * s + p[2] * co]; };
@@ -31,6 +32,11 @@ function frame(g, c, t, pos, at, o, u, who) {
   const fov = o.lens || lerp(o.fov || 40, o.fov2 || o.fov || 40, u), D = Math.hypot(A[0] - P[0], A[1] - P[1], A[2] - P[2]);
   const aim = o.x || o.y ? compose(P, A, o.x || 0, o.y || 0, fov, g.aspect) : A;
   if (o.tag) { c.view = o.tag; c.viewAt = g.time; c.viewFrom = P; c.viewTo = aim; }
+  if (o.cue && o.shared === undefined && speaks()) {
+    // the bearing in the car, as an angle off the lens
+    const { from, k, ...rest } = o.cue, az = from !== undefined ? wrap(from - Math.atan2(P[0] - A[0], P[2] - A[2])) : rest.az;
+    o = { ...o, shared: shared({ ...rest, az, k: k === undefined ? undefined : clamp(k, 0.8, 1.3) }, { lock: 'camera' }) };
+  }
   return carry({ pos: toWorld(c, P), at: toWorld(c, aim), fov, ap: o.ap ?? 0.4,
     roll: (lerp(o.roll || 0, o.roll2 ?? o.roll ?? 0, u)) * (0.3 + 0.7 * (c.motion ?? 1)) + Math.sin(t * 1.1) * k * 0.6, focus: o.focus ?? (o.x || o.y || o.lens ? D : undefined) }, o, who);
 }

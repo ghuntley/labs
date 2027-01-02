@@ -17,14 +17,14 @@ export function haze({ low, high, glow = [0, 0, 0], density = 0.01, start = 0, m
   return { uHzA: U(v3(low)), uHzB: U(v3(high)), uHzG: U(v3(glow)), uHz: U(new THREE.Vector4(density, start, max, glowY)) };
 }
 
-// o: { haze, key: { dir, color }, amb, gnd, low: { color, y0, y1 }, lamps: [{ at, color, range, wrap }], slots, gain }
+// o: { haze, key: { dir, color }, amb, gnd, low: { color, y0, y1 }, lamps: [{ at, color, range, wrap }], slots, gain, glowK, sheen, rooms }
 export async function masses(P, o) {
   const D = P.D, name = 'mass6' + P.id;
   D.massKit ||= Promise.all([pieces('masses', D.lo), map(D, 'grime', { srgb: false, repeat: true, max: 512 })]);
   const [K, tex] = await D.massKit;
   const lamps = (o.lamps || []).slice(0, MAXL), nl = Math.max(1, lamps.length);
   const u = {
-    ...o.haze, tG: U(tex), uOff: U(v3(P.w([0, 0, 0]))), uGain: U(o.gain ?? 1), uGlow: U(o.glow ?? 1),
+    ...o.haze, tG: U(tex), uOff: U(v3(P.w([0, 0, 0]))), uGain: U(o.gain ?? 1), uGlow: U(o.glow ?? 1), uSheen: U(new THREE.Vector2(...(o.sheen || [0.5, 0]))),
     uKeyD: U(v3(o.key?.dir || [0, 1, 0]).normalize()), uKeyC: U(v3(o.key?.color || [0, 0, 0])), uAmb: U(v3(o.amb || [0.02, 0.02, 0.02])), uGnd: U(v3(o.gnd || [0.01, 0.01, 0.01])),
     uLowC: U(v3(o.low?.color || [0, 0, 0])), uLowY: U(new THREE.Vector2(o.low?.y0 ?? 0, o.low?.y1 ?? 30)),
     uLP: U(Array.from({ length: nl }, (_, i) => (lamps[i] ? new THREE.Vector4(...lamps[i].at, lamps[i].range) : new THREE.Vector4(0, 0, 0, 1)))),
@@ -35,7 +35,7 @@ export async function masses(P, o) {
     vertexShader: `attribute vec4 aux; varying vec3 vW, vN, vC; varying vec4 vA;
       void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = mat3(modelMatrix) * normal; vC = color; vA = aux; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `${HAZE}
-      uniform sampler2D tG; uniform vec3 uOff, uKeyD, uKeyC, uAmb, uGnd, uLowC; uniform vec2 uLowY; uniform float uGain, uGlow; uniform vec4 uLP[${nl}], uLC[${nl}];
+      uniform sampler2D tG; uniform vec3 uOff, uKeyD, uKeyC, uAmb, uGnd, uLowC; uniform vec2 uLowY, uSheen; uniform float uGain, uGlow; uniform vec4 uLP[${nl}], uLC[${nl}];
       varying vec3 vW, vN, vC; varying vec4 vA;
       void main(){
         vec3 p = vW - uOff, n = normalize(vN), V = vW - cameraPosition; float dist = length(V); V /= dist;
@@ -43,6 +43,9 @@ export async function masses(P, o) {
         vec3 col;
         if (kind > 3.5) {
           col = vC * uGlow * (0.75 + 0.5 * texture2D(tG, p.xy * 0.21 + p.z * 0.1).r);
+          ${o.rooms ? `// rooms behind the glass: lamplight pooling unevenly, curtains at the sides
+          vec2 w = vec2(p.x + p.z, p.y); float pool = texture2D(tG, w * vec2(0.09, 0.07)).r;
+          col *= (0.25 + 1.6 * smoothstep(0.3, 0.65, pool)) * (0.7 + 0.3 * sin(w.x * 9.0 + pool * 20.0));` : ''}
         } else {
           // laid on from the side the face looks toward
           vec3 an = abs(n); vec2 q; vec3 T, B;
@@ -69,7 +72,7 @@ export async function masses(P, o) {
           col = alb * L * vA.w;
           if (kind > 1.5) { // a sheen of the sky on metal and glass
             float fr = pow(1.0 - max(dot(n, -V), 0.0), 4.0);
-            col += hazeAt(reflect(V, n)) * (kind > 2.5 ? 0.25 + fr * 0.6 : fr * 0.5) * ao * min(vA.w, 1.0);
+            col += hazeAt(reflect(V, n)) * (kind > 2.5 ? 0.25 + fr * 0.6 : fr * uSheen.x + uSheen.y) * ao * min(vA.w, 1.0);
           }
         }
         float hz = min(1.0 - exp(-uHz.x * vA.z * max(dist - uHz.y, 0.0)), uHz.z);

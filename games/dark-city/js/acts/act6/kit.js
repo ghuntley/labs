@@ -118,10 +118,10 @@ export function blocks(seed) {
   };
 }
 
-// A piece of street furniture or a vehicle from the city's models.
+// A piece of street furniture from the city's models.
 export async function furn(P, kind, at, yaw = 0, o = {}) {
   try {
-    const m = await (o.vehicle ? P.D.ctx.vehicle(kind, o) : P.D.ctx.streetProp(kind, { light: false, ...o }));
+    const m = await P.D.ctx.streetProp(kind, { light: false, ...o });
     if (!m) return null;
     m.position.set(...at); m.rotation.y = yaw; if (o.s) m.scale.setScalar(o.s);
     (o.parent || P.root).add(m); P.D.end(() => m.userData.dispose?.());

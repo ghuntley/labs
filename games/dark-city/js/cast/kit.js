@@ -32,6 +32,22 @@ function sparse(v, key, s) {
 
 const load = (p) => assets.bytes('cast/' + p).then(assets.unpack);
 
+// A displacement in bytes over welded vertices, spread to the render vertices that share them.
+function sparse8(v, key, s, copies) {
+  const I = v[key + '.i']; if (!I || !s) return null;
+  const D = v[key + '.d'], n = I.length, idx = [], d = []; let o = 0, x = 0, y = 0, z = 0;
+  for (let i = 0; i < n; i++) {
+    o += I[i]; x = ((x + D[i]) << 24) >> 24; y = ((y + D[n + i]) << 24) >> 24; z = ((z + D[2 * n + i]) << 24) >> 24;
+    for (let c = copies.at[o]; c < copies.at[o + 1]; c++) { idx.push(copies.to[c]); d.push(x * s, y * s, z * s); }
+  }
+  return { idx: Uint16Array.from(idx), d: Float32Array.from(d) };
+}
+function join(a, b) {
+  if (!a || !b) return a || b;
+  const idx = new Uint16Array(a.idx.length + b.idx.length), d = new Float32Array(a.d.length + b.d.length); idx.set(a.idx); idx.set(b.idx, a.idx.length); d.set(a.d); d.set(b.d, a.d.length);
+  return { idx, d };
+}
+
 export class Kit {
   constructor(R) { this.R = R; this.cache = new Map(); this.level = R.q?.level ?? 2; }
   async init() {
@@ -54,9 +70,46 @@ export class Kit {
       return g;
     });
   }
+  // The scanned head: one topology and one set of shapes, seated on each frame.
+  scanned(fr) {
+    return this.get('head:g' + fr, async () => {
+      const d = await this.get('ghead', () => load('head_g.bin')), v = d.v, n = d.nv, F = d.frames[fr];
+      const g = { g: true, headBone: this.B.head, n, r: F.r, k: F.k, eyes: F.eyes, lash: d.lash, eye: d.eye, pos: undelta(v[fr + '.p'], n, 3, 1 / 12000), ref: undelta(v[fr + '.ref'], n, 3, 1 / 12000), nor: inter(v[fr + '.rn'], n, 3, Float32Array, 1 / 127),
+        uv: undelta(v.uv, n, 2, 1 / 32000), j: inter(v[fr + '.j'], n, 4), w: inter(v[fr + '.w'], n, 4), kind: v.k, x: inter(v.x, n, 4), cr: inter(v.cr, n, 4),
+        idx: unindex(this.level >= 3 ? v.i : v.mid), lo: unindex(v.lo) };
+      const mw = undelta(v.mw, n, 1, 1), at = new Uint32Array(d.nw + 1); for (let i = 0; i < n; i++) if (mw[i] > 0) at[mw[i]]++;
+      for (let i = 0; i < d.nw; i++) at[i + 1] += at[i];
+      const to = new Uint16Array(at[d.nw]), fill = at.slice(0, d.nw); for (let i = 0; i < n; i++) if (mw[i] > 0) to[fill[mw[i] - 1]++] = i;
+      g.copies = { at, to };
+      const fix = d.fix || [], all = [...d.shapes, ...fix.map((f) => f[0])];
+      g.expr = new Expr(d.shapes, fix, { open: 1, bare: 0.7, fix: 0.6 }); g.shapes = all.map((s) => sparse8(v, 's.' + s, d.sc[s][0] * F.k, g.copies)); g.nshapes = all.map((s) => sparse8(v, 'sn.' + s, d.sc[s][1], g.copies));
+      return g;
+    });
+  }
+  parts() {
+    return this.get('gparts', async () => {
+      const l = this.level, [parts, pores, crease] = await Promise.all([assets.texture('cast/gparts.webp', { flip: false, srgb: false, max: l < 2 ? 512 : 1024 }),
+        l >= 2 ? assets.texture('cast/gpores.webp', { flip: false, srgb: false, repeat: true }) : null, l >= 2 ? assets.texture('cast/gcrease.webp', { flip: false, srgb: false, max: l < 3 ? 512 : 1024 }) : null]);
+      return { parts, pores, crease };
+    });
+  }
   face(id, hero) {
     return this.get('face:' + id, async () => {
       const meta = this.faces[id], max = this.texMax(hero);
+      if (meta.g) {
+        const big = [0, 512, hero ? 1024 : 512, hero ? 2048 : 1024, 2048][this.level], t = (s, o) => (big ? assets.texture(`cast/f/${id}${s}.webp`, { flip: false, ...o }) : null);
+        const [h, d, map, nrm, msk, parts] = await Promise.all([this.scanned(meta.fr), load(`f/${id}.bin`), t('', { max: big }), t('_n', { srgb: false, max: this.level >= 3 ? big : big / 2 }),
+          this.level >= 2 ? t('_m', { srgb: false, max: big / 2 }) : null, big ? this.parts() : null]);
+        const dl = undelta(d.v.d, h.n, 3, 1 / 20000), pos = new Float32Array(h.n * 3);
+        for (let i = 0; i < pos.length; i++) pos[i] = h.pos[i] + dl[i];
+        // this face closes its own lids
+        const shapes = h.shapes.slice(), b = sparse8(d.v, 'b', d.blink * h.k, h.copies), S = h.expr.S;
+        if (b) {
+          shapes[S.blink] = join(shapes[S.blink], b);
+          for (const [s, sg] of [['blinkL', 1], ['blinkR', -1]]) { const idx = [], dd = []; for (let i = 0; i < b.idx.length; i++) if (pos[b.idx[i] * 3] * sg > 0) { idx.push(b.idx[i]); dd.push(b.d[i * 3], b.d[i * 3 + 1], b.d[i * 3 + 2]); } shapes[S[s]] = join(shapes[S[s]], { idx: Uint16Array.from(idx), d: Float32Array.from(dd) }); }
+        }
+        return { id, meta, head: h, pos, nor: inter(d.v.n, h.n, 3, Float32Array, 1 / 127), map, nrm, msk, parts, shapes };
+      }
       const [h, d, map, nrm] = await Promise.all([this.head(meta.fr), load(`f/${id}.bin`),
         max ? assets.texture(`cast/f/${id}.webp`, { flip: false, max }) : null, max ? assets.texture(`cast/f/${id}_n.webp`, { flip: false, srgb: false, max: max / 2 }) : null]);
       const dl = undelta(d.v.d, h.n, 3, 1 / 20000), pos = new Float32Array(h.n * 3);
@@ -75,7 +128,7 @@ export class Kit {
 
   drop(key) {
     const p = this.cache.get(key); if (!p) return; this.cache.delete(key);
-    p.then((v) => { if (v?.isTexture) assets.release(v); else { assets.release(v?.map); assets.release(v?.nrm); } }).catch(() => {});
+    p.then((v) => { if (v?.isTexture) assets.release(v); else for (const k of ['map', 'nrm', 'msk', 'parts', 'pores', 'crease']) if (v?.[k]?.isTexture) assets.release(v[k]); }).catch(() => {});
   }
   dispose() { for (const k of [...this.cache.keys()]) this.drop(k); }
 }
