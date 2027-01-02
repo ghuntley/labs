@@ -1,0 +1,84 @@
+# 1 | Spring Break on the Moon | Moon
+@about Six bored friends fly to the moon for spring break and find out the moon is mostly craters.
+
+## The shuttle up | set=cabin mood=space music=gloss src=1,f1
+//= Friday of spring break, boredom at home, Marty's tip about the Ricochet Lounge, feed ads for moon hotels and metal wings, junk-filled craters, the emptiness of space, Link slamming his seat into Marty, the floating toy bird, the argument over whether a face is an organ, Calista and Loga complaining, the attendant and Link's duty-free cologne. The epigraph's image of children among ruined words opens the notebook.
+@cast titus a seated
+@cast link b seated
+@cast marty c seated
+@cast calista d seated
+@cast loga e seated
+@cast quendy f seated
+N bored/dry, unimpressed teenage storytelling: So we flew to the moon for spring break, looking for fun. Turns out the moon is a total letdown.
+= Among ruined languages | The novel opens with a line from W. H. Auden about children at play among the ruins of languages. Titus's slang is what's left of one.
+= Unit | What Titus and his friends call each other. Other words in circulation: null (boring), meg (very), brag (impressive), skip (happy), fugue (losing it).
+N chill/casual, rambling: It was Friday. Back home we'd spent an hour daring each other to touch a sparking wire. Then Marty remembered this low-gravity place up here. The Ricochet Lounge.
+^adf perky: Heading moonward? Our lunar resorts have dancing, dining, and metal wings for rent!
+>play swarm skin=ads n=8 goal="Grab the deals the feed is throwing at you"
+@0.1 ^adm hype: Rental wings! Glow gills! The moon is where it happens!
+@0.6 N chill/mildly excited: For a while there I honestly thought this trip was going to be huge.
+<
+@do cam wide
+N bored/deflating: Then we came in low over the craters. Same old rocks. Same busted domes and trash drifting around down there.
+N sad/quieter, uneasy: Space gets to me. You can feel how ancient and empty it is. I think the others felt it too, because they all started yelling.
+= Noise in space | Titus can't stand travelling alone. A loud group of friends makes the emptiness bearable, like an ad for sneakers.
+@do sfx thud
+marty cross/yelping, half laughing: Unit! Quit slamming your seat! You're wrecking my knees!
+link cocky/lazy taunting: Keep your tray table upright, Marty.
+marty cross: My bird floated off! Let me grab it!
+>play rite kind=tune skin=bird n=2 goal="Help Marty catch his floating toy bird"
+@0.3 link joke: Go on, reach for it. I dare you.
+@0.7 N dry: Everybody had one of those metal birds that spring. Nobody could tell you why.
+<
+@do sfx thud
+marty joke/groaning theatrically: Just warn me which organ you're crushing next.
+link scorn: Your face doesn't count as an organ.
+marty cross/indignant: It does too! It's alive, isn't it?
+calista scorn/icy drawl: Is the oxygen on in here? Because you two are clearly losing brain cells.
+loga weary/yawning: Some of us are trying to sleep.
+N dry: The flight attendant drifted past, and Link flashed her his nicest smile. He'd just bought about a gallon of duty-free cologne.
+= Coming home alone | On solo flights home Titus keeps a playlist running. Through the windows of passing vans he sometimes glimpses tired mothers lit green by their dashboards.
+
+## Arrivals | set=terminal mood=neon music=gloss src=2
+//= Stepping off the shuttle into a storm of banners for hotels, casinos, mud slides and rented extra arms; Titus can't hear Link; glittering ads against soot-streaked vents.
+@cast link b
+@cast marty c
+N confused/overwhelmed: The second we stepped off the shuttle, every hotel on the moon jumped into my head at once.
+link cross: Titus! Hey! Are you even listening?
+>play roam skin=banners n=4 goal="Push through the banners to baggage claim"
+@0.1 ^adm hype: Lunar mud slides! Half price before noon!
+@0.4 ^adf perky: Need a hand? Rent two extra arms today!
+@0.75 N weary: In the ads everything sparkled gold. In real life the air vents were caked with black grime.
+<
+= Bannered | Being hit by so many ads at once that you can't hear the person beside you.
+
+## The cheap hotel | set=hotel mood=dim music=gloss src=2
+//= Crummy low-gravity hotel, crystal staff, locked cabinet, football on the feed, girls chatting privately, nutrient drips that cause headaches, the closed snack place, the chain restaurant identical to home, being turned away from an older crowd's party, introductions to the six friends and their lesions.
+@cast link b seated
+@cast marty c seated
+@cast calista d
+@cast loga e
+@cast quendy f
+titus bored: This hotel is kind of a dump, unit.
+marty cocky: It's cheap! And the whole staff is grown out of crystal.
+>explore goal="Settle in with the crew"
+*Check on Link and Marty | b | who=link
+link joy/shouting: Titus! Did you catch that? Hemmacher just flattened three guys!
+N dry: That's Link Arwaker. Freakishly tall, seriously rich, and not exactly a model. Money comes off him like static.
+N chill: Marty's the one who's good at every game ever invented. My job is standing nearby looking cool.
+*See what the girls are laughing at | d | who=calista
+N curious: Calista, Loga and Quendy were chatting each other privately, cracking up at jokes we couldn't hear.
+calista dry: Private channel, Titus. Move along.
+N chill: Calista does this ice-queen voice that makes grown-ups step aside. Quendy mostly follows her lead.
+*The locked cabinet | s1 | opt
+N bored: They'd locked up the good snacks. Apparently nobody trusts spring breakers.
+*Order room service | s2 | opt
+^adf perky: One deluxe nutrient drip, delivered to your door!
+N weary: The fancy nutrient drip gave all six of us a headache.
+*Head out for dinner | end | last
+N dry: Marty's favorite snack joint had closed a year ago. So we ate potato skins at a chain restaurant exactly like the one back home.
+<
+N chill: Later we tried crashing a college party down the hall.
+clerk.bouncer scorn: And who are you supposed to be?
+N awkward/rueful: Under the hallway lights we looked awful. Greasy hair, and those red sores everybody's been getting. Link had one on his jaw. Quendy had one right on her forehead.
+= Lesions | Sore red patches of skin that people everywhere have started getting. Nobody in Titus's circle talks about the cause.

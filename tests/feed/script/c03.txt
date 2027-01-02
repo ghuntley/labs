@@ -1,0 +1,136 @@
+# 3 | A Time of Calamity | Moon
+@about Violet joins the group for one more stop on the moon, and an old man in a bow tie ends the night.
+
+## Interlude | set=void mood=feed music=club src=f3
+//= Second interlude: a clone courtroom drama, citrus-and-butter cola, a slouching ad, and the feverish pitch for the Rumble Spot.
+>play sift skin=surf n=6 goal="Surf the feed"
+% -|Nature Against Nurture: a clone fights for her liver
+% +|New cola, now with citrus and butter
+% -|Slouching, reimagined
+% +|Calculon. New solutions
+% +|The Rumble Spot
+% -|Judge Spandex presides
+@0.1 ^adf.actor plead/hammy soap-opera anguish: I'm not a spare, Your Honor! I'm a person!
+@0.55 ^adm hype/breathless rave promoter: Feel the beat! The Rumble Spot! Zero calm in the Sea of Tranquility!
+<
+
+## The domes at night | set=strip mood=neon music=club src=5
+//= Violet came alone to observe; crowds, spray hoses, foam pools, the prize beetle; the invitation; a demolished hangout replaced by a mall; infrared knee bands; Quendy regrets her shoes; Marty buys a deliberately dull shirt.
+@cast violet b
+@cast link c
+@cast marty d
+@cast calista e
+@cast quendy f
+@cast loga g
+N think: Her name was Violet. She'd come all the way to the moon by herself, just to watch people.
+violet curious: You notice so much more when you walk through a crowd alone.
+marty chill: We're hitting the Rumble Spot. You should come.
+titus warm: Yeah. You could, you know. Observe.
+violet tease: Well, with an invitation like that.
+>explore goal="Wander the moon strip with Violet" follow=violet
+*The prize beetle | s1
+^toon.beetle hype: Free prizes! Everybody wins with Beetle Bob!
+violet dry: Look closely. Half the prizes are missing pieces.
+*The foam pools | s2 | opt
+N chill: College kids were spraying sports drink out of hoses into pools full of foam.
+*Where the old hangout was | s3
+marty confused: It was right here. Now it's a mall?
+= Turnover | The moon strip rebuilds itself between visits. Last year's hangout is this year's stucco shopping plaza.
+quendy joy: Ooh, let's shop for outfits!
+*The shop window | s4 | last
+N bored: The feed kept pricing things for me. All I wanted was infrared knee bands, and those were cheaper online.
+quendy cross: I bought these shoes thirty seconds ago and I already hate them.
+marty cocky: I ordered the dullest shirt in existence. It's like buying nothing.
+<
+
+## Through the tubes | set=car mood=moon music=tense src=5
+//= A cab through the tube streets passes protesters angry about the moon and the feed.
+@cast titus a seated
+@cast violet b seated
+@cast loga c seated
+^man.protester angry/chanting in a crowd: Get the chip out of my brain! Hands off the moon!
+N confused: Protesters filled the square, blasting slogans straight into our heads. Some of them were even against the feed.
+loga scorn: Oh my god. Get a hobby.
+= The annexed moon | America has claimed the moon. Much of the world objects, loudly.
+
+## Back at the hotel | set=hotel mood=dim music=tense src=5
+//= Toy birds that neither fly nor sing; attacking the locked cabinet; the word "caster"; Link pushes a scrambling site; Titus refuses for Violet's sake.
+@cast violet b seated
+@cast link c
+@cast marty d
+@cast calista e
+N dry: Back at the hotel, kids ran around clutching toy birds that couldn't fly or sing. Link decided to break into the snack locker.
+>play rite kind=beat skin=kick n=3 goal="Help Link force the locker"
+@0.5 marty surprise: You snapped off the little wheel thing!
+@0.9 titus chill: The caster.
+<
+link joke: Caster! Listen to the professor.
+N dry: You know a vacation's going badly when your big moment is remembering the word caster.
+link sly: Forget snacks. I found a site that scrambles your feed for ninety minutes. Eighty-five bucks.
+marty joy: We are so in!
+>chat with=link goal="Violet looks miserable. Handle Link"
+? link cocky: Come on, Titus. One click and we won't know up from down.
++ own | firm: Drop it, Link. Nobody's scrambling tonight. | link hurt: Am I nobody?
+- crew | awkward: I mean... maybe just a little? | ~calista cross: Don't encourage him. Look at her face.
+<
+~calista firm: Ease off, Link. She's totally not into it.
+= In mal | Short for malfunction: paying a shady site to scramble your feed for a thrill.
+
+## The Rumble Spot | set=club mood=club music=club src=5
+//= Youth night; a band suspended from the ceiling; floating platforms; prices flooding in; chatting over the noise; the old man in tweed and a bow tie; gravity switching off; the argument about Mars.
+@cast violet b
+@cast link c dance
+@cast marty d dance
+@cast hacker far dance
+N joy/shouting over the music in his memory: It was youth night, so they let us in. The band hung from the ceiling by their wrists and ankles, and the bass shook the whole moon.
+^adf hype: Spotted! Tachyon shorts, seven eighty-nine. On sale now for six ninety-nine!
+= Fugue-joy | The rush of being flooded with prices and offers in a crowd. For Titus it's half the reason to go out.
+>play dance skin=club n=4 goal="Ride the beat and keep up with the prices"
+@0.2 N joy: Everywhere I looked, price tags poured in. It was like my brain was throwing a party.
+@0.6 ~violet confused: Is this what a scene looks like?
+<
+~titus curious: Don't you dance?
+~violet awkward: Not really. Who's that ancient man over there?
+~titus confused: The one with the little bat on his neck?
+~violet dry: Bow tie.
+N curious: He had to be a hundred. Grubby tweed jacket, long yellow-white hair, both thumbs stuck in the air.
+@do sfx drop
+@do float on
+N surprise: Then they cut the gravity and the whole crowd went drifting.
+~titus kind: Relax. We'll float back down.
+@do float off
+~violet curious: Are you having fun, at least?
+~titus bored: Honestly? The moon's a bust.
+~violet tease: Try Mars next time.
+~titus bored: Been there. Mars is dumb.
+~violet surprise/laughing in disbelief: {laugh} Mars is an entire planet!
+~titus cross: And the entire planet is dumb.
+~violet tease: The whole world?
+~titus cross: Dumb.
+N cross: She folded her arms. I folded mine. The music kept climbing.
+
+## Calamity | set=club mood=alarm music=dread src=5
+//= The old man shouts his warning, touches people with a metal rod and forces them to broadcast it; his apocalyptic images; police beat him down and shut the victims off.
+@cast violet b
+@cast link c
+@cast marty d
+@cast hacker e
+@cast cop far hide=1
+@cast cop2 g hide=1
+hacker doom: A time of calamity is upon us!
+link fear: This guy's completely fuguing!
+>play roam skin=evade n=3 fail=1 goal="Get away from the old man"
+@0.2 hacker doom: Calamity! It's coming for all of you!
+@0.6 ~violet fear: Titus, what's happening?
+<
+@do sfx zap
+N fear: He pressed something metal against my neck, and suddenly I was broadcasting it too. I couldn't stop.
+^hacker doom/chanting through static: Calamity is upon us. Smoke over the runways. Statues toppling in the squares. The harvest rotting on the shelves.
+N fear: Link, Marty, Violet, strangers across the floor. All of us chanting the same words, stuck in place.
+@do show cop
+@do show cop2
+@do sfx thud
+N dread: The police waded in and clubbed the old man down. Violet looked as terrified as I felt.
+cop whisper/cold and close: We're shutting you off now. Hold still.
+@do sfx off
+@do fade

@@ -1,0 +1,81 @@
+# 7 | Resisting the Feed | Utopia
+@about Violet has a plan to build a customer profile no one can sell to.
+
+## Interlude | set=void mood=memory music=tender src=f5
+//= A documentary in which an old man remembers hawks in the cities after the last forests fell.
+^old sad/wistful reminiscence: When the last forests came down, the hawks moved into the cities. They perched on our streetlights like kings.
+^old sad: Deer bedded down in dumpsters. For a little while, the cities were full of wonders.
+= After the forests | When the last woods were cut, wildlife crowded into towns for a season. Old people still talk about it.
+
+## Above the rain | set=sky mood=rain music=fly src=22
+//= Flying through hard rain to the sunshine above the clouds.
+>play fly course=rain len=1200 goal="Climb above the storm to meet Violet"
+@0.1 ~violet joy: I have a new project. Meet me at the mall?
+@0.6 N chill: Below the clouds it was pouring. Above them, everybody cruised along in the sunshine like nothing was wrong.
+<
+
+## The project | set=mall mood=mall music=mall src=22
+//= Absurd mall goods; lesions becoming fashionable; a giant bun in a wheelbarrow; Violet explains how marketing simplifies people and her plan to become unclassifiable.
+@cast violet b
+N chill: The mall was packed with people buying dog massagers and those fake teeth that turn your smile into one long tooth.
+violet tease: Before you judge anyone, explain the wheelbarrow.
+titus cocky: Giant cinnamon bun. It's a whole experience.
+violet think: Look around. Everything we glance at goes into a calculation.
+violet firm: They sort us into a few types, then make everything simpler to fit those types. And we get simpler to match. Round and round.
+titus bored: Sure. That's the feed. So?
+violet sly/excited whisper: So I'm building a customer profile so scrambled nobody can sell to it. I'm going to be unreadable.
+= The spiral | Violet's theory: marketing flattens culture to fit a few customer types, and customers flatten themselves in turn.
+
+## Complicating | set=mall mood=mall music=play src=22
+//= Browsing without buying: searchlights and the salesman's story of cockroaches on the domes, a belly-mounted lamp, wearable coils, antiques, action-figure lore, songs as jingles, an absurd outfit for Titus, home medical kits, and Violet's list of odd interests.
+@cast violet b
+@cast clerk s1
+@cast clerkf s2
+>play resist n=6 with=violet goal="Browse wildly different things. Never buy"
+@0.05 violet whisper: Complicate. Resist.
+@0.2 clerk chill/rambling: This searchlight? I shined it on the suburb domes one night. Miles of cockroaches, crawling all over the roofs.
+@0.35 violet sly: Could you mount one on my stomach? For spelunking.
+@0.5 violet think: Hear that music? They test which chords sell. Every song is its own commercial now.
+@0.7 clerkf perky/forced politeness: The sequined ball gown is... for him? Bold choice!
+@0.85 violet joy: I've bookmarked bagpipes, industrial lard, and roof repair for Antarctic homeowners.
+<
+violet firm: Well? Honestly. What do you make of my little rebellion?
+titus joke: I think I'm keeping the gown.
+violet joke: {laugh} It was very you.
+= Earmarks | Interests Violet bookmarks on purpose to confuse her profile: bagpipes, lard, searchlights, gravel polishers.
+
+## The food court | set=mall mood=mall music=tender src=22
+//= Over dinner Violet explains her father couldn't afford the trip to the moon; she declines a ride home and waits anxiously at a technician's office.
+@cast violet b table
+@cast titus a table
+titus curious: Why do we always meet here? And why didn't your dad come to the moon?
+violet sad: A ticket costs a month of his pay. He saved for a whole year to send me.
+titus surprise: A whole year? For the moon?
+violet chill: Could you drop me at my technician's instead?
+N sad: When I pulled away she was standing by the door, pinching the skin on her elbow, over and over.
+
+## Butterflies | set=bedroom mood=night music=dream src=23
+//= A late chat in which Violet is crying; Nina the shopping assistant; ads swarming like butterflies.
+~titus warm: Today was great. Violet? Are you crying?
+~violet hurt/forcing a laugh: Just practicing.
+~violet hope: Look what the feed's doing with my searches, though.
+^nina perky: Hi, Violet Durn! I'm Nina, your personal shopping helper! What a busy day you had!
+= Nina | FeedTech's automated assistant. She answers every question with something to buy.
+>play swarm skin=butterfly n=10 goal="Let the ads come swarming in"
+@0.3 N wonder: The ads came fluttering in like butterflies, hundreds of them, landing everywhere.
+@0.8 ~violet joy: {laugh} It has no idea what to do with me!
+<
+
+## A new place | set=mall mood=mall music=play src=24
+//= Violet grew up without most things; air slides and underwater shops; inventing stories about passing shoppers.
+@cast violet b
+N warm: Hanging out with Violet was the best. Her dad had said no to most things growing up, so even the air slides thrilled her.
+>chat with=violet goal="Invent a story about a stranger"
+? violet sly: That man muttering by the fountain. What's his secret?
++ own | joke: He keeps a sea monster in his attic. He's ordering it lunch. | violet joy: {laugh} Obviously. Extra kelp.
+- feed | bored: He's probably checking prices on socks. | violet dry: Riveting.
+? violet curious: And the lady with six shopping bags?
++ own | sly: Smuggling a family of penguins to the food court. | violet warm: See? This is why I like coming here with you.
+- quiet | (Shrug.) | violet tease: You're no help at all.
+<
+N warm: The same old mall felt brand new with her in it.

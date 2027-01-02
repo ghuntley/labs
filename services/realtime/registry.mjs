@@ -16,6 +16,7 @@ import { rtsRevival } from './rts-revival.mjs';
 import { afterburner } from './afterburner.mjs';
 import { foreverWar } from './forever-war.mjs';
 import { xwing } from './xwing.mjs';
+import { feed } from './feed.mjs';
 import { electricSheep } from './electric-sheep.mjs';
 import { snowCrash } from './snow-crash.mjs';
 import { hyperion } from './hyperion.mjs';
@@ -724,6 +725,7 @@ export const registry = new Map([
   ['afterburner', afterburner(exact, integer)],
   ['forever-war', foreverWar(exact, integer)],
   ['xwing', xwing(exact, integer)],
+  ['feed', feed(exact, integer)],
   ['electric-sheep', electricSheep(exact, integer)],
   ['snow-crash', snowCrash(exact, integer)],
   ['hyperion', hyperion(exact, integer)],
