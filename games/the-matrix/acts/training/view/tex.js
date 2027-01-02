@@ -153,9 +153,9 @@ const LIB = [
   [/paper/, 'plaster', '#e8dcc0', .9, 0, 1], [/leather_red/, 'leather', '#6a1a14', .45, 0, 1], [/leather/, 'leather', '#2a2624', .5, 0, 1],
   [/fabric_dark/, 'fabric', '#3a3a3c', .95, 0, 1], [/fabric|curtain|carpet/, 'fabric', '#8a8478', .95, 0, 1],
   [/facade_glass/, 'glassf', '#8a9a98', .3, .3, 12], [/facade_brick/, 'facade', '#8a6a58', .8, 0, 12], [/facade/, 'facade', '#9a9c94', .7, 0, 12],
-  [/brick/, 'brick', '#8a5a48', .85, 0, 1.5], [/asphalt|roof/, 'concrete', '#4a4c4c', .9, 0, 3], [/concrete_dark/, 'concrete', '#55585a', .85, 0, 3], [/concrete|pavement|stone/, 'concrete', '#8c8c88', .85, 0, 3],
+  [/brick/, 'brick', '#8a5a48', .85, 0, 1.5], [/asphalt|roof/, 'concrete', '#4a4c4c', .9, 0, 3], [/concrete_dark/, 'concrete', '#55585a', .85, 0, 3], [/concrete|pavement/, 'concrete', '#8c8c88', .85, 0, 3],
   [/scorched/, 'rock', '#4a403a', .9, 0, 6], [/rock|dirt/, 'rock', '#6a625a', .9, 0, 5], [/organic|flesh/, 'organic', '#7a4a50', .4, 0, 2],
-  [/tile|marble|terrazzo/, 'tile', '#b0aca4', .3, 0, 2], [/rubber/, 'plaster', '#222', .7, 0, 1], [/plastic|linoleum/, 'plaster', '#999', .4, 0, 1], [/foliage/, 'rock', '#3a5a30', .8, 0, 1],
+  [/stone_tile/, 'tile', '#8a8480', .6, 0, 3], [/granite/, 'concrete', '#6a6460', .5, 0, 2], [/tile|marble|terrazzo/, 'tile', '#b0aca4', .3, 0, 2], [/rubber/, 'plaster', '#222', .7, 0, 1], [/plastic|linoleum/, 'plaster', '#999', .4, 0, 1], [/foliage/, 'rock', '#3a5a30', .8, 0, 1],
   [/./, 'plaster', '#a8a498', .85, 0, 2],
 ];
 export function fallbackMaterial(id, u = {}) {

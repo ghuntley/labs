@@ -26,6 +26,9 @@ def tower(k, m, x, z, w, d, h, y0=0, mat=None, detail=1):
             k.blk(m['conc'], x, top, z + s * (d / 2 - 0.2), w, 1, 0.4); k.blk(m['conc'], x + s * (w / 2 - 0.2), top, z, 0.4, 1, d)
         k.blk(m['dconc'], x + k.rand(-w, w) * .2, top, z + k.rand(-d, d) * .2, w * .3, k.rand(3, 6), d * .3)
         for i in range(3): k.blk(m['metal'], x + k.rand(-.35, .35) * w, top, z + k.rand(-.35, .35) * d, 2.5, 1.5, 2)
+        if k.r.random() < 0.5:
+            for q in (-1, 1):
+                for j in range(4): k.blk(m['conc'], x + (j - 1.5) * w / 4, y0, z + q * d / 2, 0.8, h, 0.8)
         if k.r.random() < 0.4:
             k.blk(mat, x, top, z, w * .6, h * .15, d * .6)
             if k.r.random() < 0.5: k.rod(m['metal'], (x, top + h * .15, z), (x, top + h * .15 + 25, z), 0.5, 5, 0.1)
@@ -64,4 +67,6 @@ def car(k, m, body):
 
 def tree(k, m, x, y, z, s=1):
     k.cyl(m['bark'], x, y, z, 0.18 * s, 3.5 * s, 7, 0.12 * s)
-    for i in range(6): k.rock(m['leaf'], x + k.rand(-1, 1) * s, y + (4 + k.rand(0, 1.5)) * s, z + k.rand(-1, 1) * s, 1.4 * s, (1, .8, 1), 2, 0.2, True)
+    for i in range(4):
+        a = i * 1.6; k.rod(m['bark'], (x, y + 2.6 * s, z), (x + math.cos(a) * 1.2 * s, y + 4 * s, z + math.sin(a) * 1.2 * s), 0.08 * s, 5, 0.04 * s)
+    for i in range(11): k.rock(m['leaf'], x + k.rand(-1.4, 1.4) * s, y + (3.8 + k.rand(0, 2)) * s, z + k.rand(-1.4, 1.4) * s, k.rand(.7, 1.2) * s, (1, .8, 1), 1, 0.3, True)

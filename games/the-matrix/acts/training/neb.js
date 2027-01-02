@@ -1,5 +1,5 @@
 import lines from './lines/neb.js';
-import { reply, ch, A, W, D, TUNE, npc, hero, posed, seat, stand, sit, shot, rshot, cut, talk, topics, chatter, finish, explore, go, use, to, black, jackIn, face, crew } from './lib.js';
+import { cover, reply, ch, A, W, D, TUNE, npc, hero, posed, seat, stand, sit, shot, rshot, cut, talk, topics, chatter, finish, explore, go, use, to, black, jackIn, face, crew } from './lib.js';
 import { steady } from './play.js';
 
 const NEO = 'neo:ship', MOR = 'morpheus:ship';
@@ -17,14 +17,14 @@ export default {
       await cut(g, async () => {
         await talk(g, ['found.1', 'found.2'], { cam: false });
         g.grade({ blur: 0.8, exposure: 0.6 }, true); g.fadeIn(1.5);
-        shot(g, neo.eye, trin.eye, 4, null, 55, { roll: 0.3 }); trin.look(neo);
+        shot(g, [0, 1.35, -0.7], trin.eye, 4, null, 55, { roll: 0.3 }); trin.look(neo);
         await g.say('found.3');
       }, { keepCamera: true });
       await g.qte({ kind: 'hold', label: 'Force your eyes open', holdSec: 0.8 });
       neo.emote('fear'); g.grade({ blur: 0.2, exposure: 0.1 });
       await cut(g, async () => {
         shot(g, [0, 2.5, -0.2], neo.eye, 3, [0, 2.2, -0.4], 45); await g.say('dead.1');
-        shot(g, neo.eye, mor.eye, 3, null, 50, { roll: -0.2 }); mor.look(neo); await g.say('dead.2');
+        shot(g, [0, 1.35, -0.7], mor.eye, 3, null, 50, { roll: -0.2 }); mor.look(neo); await g.say('dead.2');
         await g.fadeOut(0.6);
         trin.remove(); ch(g, { needles: 1 });
         const doz = npc(g, 'dozer:ship', 'doc2', { base: 'operate' });
@@ -38,7 +38,7 @@ export default {
       shot(g, [1.8, 2.6, 1.2], [0, 1.1, 0], 0, null, 45);
       await topics(g, [{ line: 'ask.1', then: ['ask.2'] }, { line: 'eyes.1', then: ['eyes.2'] }], { prompt: 'Ask', keepCamera: true, kinds: ['low', 'close'] });
       // Muscle rebuild: ride the current through the needles.
-      shot(g, [-1.4, 2.3, 1.4], [0, 1.1, 0], 0, null, 45);
+      shot(g, [-1.3, 2.2, 2.2], [0, 1.0, -0.1], 0, null, 45);
       await steady(g, { title: 'Breathe through the current', label: 'Breath', goal: 'Muscles responding', sec: 5,
         update: s => { ch(g, { charge: s.in ? 1 : 0.2, healed: s.p }); neo.emote(s.in ? 'focus' : 'pain'); } });
       ch(g, { charge: 0 });
@@ -60,9 +60,9 @@ export default {
       await g.say('wake.1');
       await g.interact(null, 'Pull the line from your arm');
       neo.anim('pull_plug'); g.sfx('cable_snap', { vol: 0.5 });
-      await cut(g, async () => { rshot(g, neo, [0.3, 1.1, 0.8], [0, 0.85, 0.3], 3, [0.2, 1.05, 0.65], 35); await g.say('jack.1'); }, { keepCamera: true });
+      await cut(g, async () => { rshot(g, neo, [0.7, 1.3, 1.5], [0, 1.0, 0.2], 3, [0.6, 1.25, 1.3], 40); await g.say('jack.1'); }, { keepCamera: true });
       await g.interact(null, 'Touch the back of your neck');
-      await cut(g, async () => { neo.anim('reach'); rshot(g, neo, [0.5, 1.4, -0.5], [0, 1.25, -0.05], 3, [0.35, 1.35, -0.4], 35); await g.say('neck.1'); });
+      await cut(g, async () => { neo.anim('reach'); rshot(g, neo, [1.1, 1.6, -0.3], [0, 1.2, 0], 3, [0.95, 1.55, -0.25], 40); await g.say('neck.1'); });
       stand(neo, [-0.2, 0, -0.4, Math.PI / 2]); g.control('walk'); g.combat.walkOnly = true; g.cam.follow({ ...TUNE.tightCam, snap: true });
       await explore(g, {
         shelf: { at: 'shelf', label: 'Examine the shelf', r: 1.2, fn: () => g.toast('Hand-mended clothes. Nothing here was made this century.', 3.5) },
@@ -145,7 +145,7 @@ export default {
         rshot(g, neo, [0.6, 0.9, 1.8], [0, 0.45, 0.8], 2, [0.5, 0.8, 1.5], 40); await W(g, 1.2);
         await talk(g, 'seat', { kinds: ['low', 'close'], with: 'neo' });
       }, { keepCamera: true });
-      rshot(g, neo, [1.6, 1.6, 1.2], [0, 1.0, -0.5], 0, null, 40);
+      cover(g, neo, null, 'medium', { side: 1, dur: 6 });
       await steady(g, { title: 'Relax as the probe slides in', label: 'Calm', goal: 'Link', sec: 3.5, band: 0.32, update: s => neo.emote(s.in ? 'focus' : 'pain', 0.7) });
       await cut(g, async () => { rshot(g, neo, [0.4, 1.3, 0.4], [0, 1.02, -0.55], 1.5, [0.25, 1.2, 0.1], 35); await jackIn(g, neo); }, { keepCamera: true });
     } },

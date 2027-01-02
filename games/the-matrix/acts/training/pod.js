@@ -16,7 +16,7 @@ export default {
       g.fadeIn(2); g.sfx('heartbeat');
       await W(g, 1.5);
       neo.emote('fear'); g.cam.handheld = 1.5;
-      shot(g, [0.9, 1.5, 1.3], [0, 0.55, -0.2], 0, null, 50);
+      shot(g, [0.55, 1.7, 1.9], [0, 0.6, -0.2], 0, null, 50);
       await struggle(g, { title: 'Break through the membrane', ease: 0.8,
         onPress: () => { shake(g, 0.12); if (g.rand() < 0.3) g.sfx('goo'); },
         update: s => { ch(g, { strain: s.p }); neo.pos[1] = -0.25 + s.p * 0.15; g.intensity(0.3 + s.p * 0.5); } });
@@ -34,10 +34,10 @@ export default {
     { id: 'look', title: 'Cables', film: [1972, 2007], set: 'tr-pods', async run(g) {
       const neo = neoIn(g); neo.emote('fear'); g.music('dread', { level: 0.4 });
       await cut(g, async () => {
-        rshot(g, neo, [1.0, 1.4, 1.5], [0, 0.95, 0.1], 3, [0.8, 1.3, 1.2], 40); neo.anim('look_hands');
+        rshot(g, neo, [0.9, 1.5, 2.0], [0, 1.0, 0.1], 3, [0.7, 1.4, 1.7], 40); neo.anim('look_hands');
         await talk(g, 'arm.1', { cam: false });
       }, { keepCamera: true });
-      rshot(g, neo, [-0.7, 1.5, -0.9], [0, 1.2, -0.1], 0, null, 38);
+      rshot(g, neo, [-0.8, 1.7, -1.1], [0, 1.1, 0.1], 0, null, 45);
       await g.qte({ kind: 'press', label: 'Feel the back of your head', window: 2.5 });
       neo.anim('reach'); await talk(g, 'skull.1', { cam: false });
       await g.qte({ kind: 'mash', label: 'Tug at the cable', count: 6, window: 1.5, retry: false });
@@ -80,19 +80,19 @@ export default {
         shot(g, [-3, 2.5, 6], bot, 0, null, 50, { track: bot });
         await g.leap(bot, [0, 1.6, 3.6], D(g, 2.6), { arc: 4, ease: t => 1 - (1 - t) ** 3 });
         bot.set({ yaw: Math.PI });
-        shot(g, [1.3, 1.5, 2.2], neo.eye, 2, [1.1, 1.5, 2.0], 38); await g.say('bot.1');
+        shot(g, [1.6, 1.6, 2.0], neo.eye, 2, [1.4, 1.55, 1.9], 40); await g.say('bot.1');
       }, { keepCamera: true });
       shot(g, [5, 1.8, 2.2], [0, 1.4, 2], 0, null, 45);
       bot.to({ state: 1, pos: [0, 1.5, 2.9] }, 1.2); g.sfx('servo');
       const r = await g.qte({ kind: 'press', action: 'dodge', label: 'Pull away', window: 1.2, slow: 0.3, retry: false });
       neo.anim('recoil'); if (r !== 'miss') g.toast('Too slow. It has you.');
       neo.pose('choked'); neo.pos = [0, -0.2, 1.0]; ch(g, { grab: 1 }); g.sfx('lock'); shake(g, 0.5);
-      shot(g, [2.2, 1.6, 1.6], [0, 1.4, 1.2], 0, null, 40);
+      shot(g, [3.2, 1.9, 0.9], [0, 1.4, 1.6], 0, null, 45);
       g.say('bot.2', { wait: false });
       await struggle(g, { title: 'Fight the grip', ease: 1.2, onPress: () => shake(g, 0.08), update: s => { ch(g, { strain: s.p }); } });
       await cut(g, async () => {
-        await shot(g, [0.3, 1.7, 1.6], [0, 1.7, 2.9], D(g, 1.8), [0.1, 1.7, 2.0], 40);
-        shot(g, [0.6, 1.6, 0.3], [0, 1.45, 0.85], 2, [0.45, 1.55, 0.45], 35);
+        await shot(g, [0.5, 1.9, 1.2], [0, 1.6, 3.3], D(g, 1.8), [0.35, 1.8, 1.6], 45);
+        shot(g, [1.0, 1.8, -0.2], [0, 1.4, 0.8], 2, [0.8, 1.7, 0.0], 40);
         g.sfx('servo'); await ramp(g, 'unscrew', 0, 1, D(g, 1.6));
         g.sfx('cable_snap'); g.fx('sparks', { pos: [0, 1.45, 0.85] }); ch(g, { grab: 0, unplugged: 1 });
       }, { keepCamera: true });
@@ -118,7 +118,7 @@ export default {
         update: (s, dt) => {
           neo.pos = [s.pos[0], s.pos[1] - 0.8, s.pos[2]]; neo.roll = damp(neo.roll, -s.x * 0.6, 6, dt);
           const b = pipePath(Math.max(0, s.u - 0.03)); cam = mix3(b, s.pos, 0.3); cam = [cam[0], cam[1] + 0.6, cam[2] - 1.5];
-          if (g.rand() < dt * 3) g.fx('splash', { pos: s.pos, scale: 1.5 });
+          if (g.rand() < dt * 2) g.fx('splash', { pos: [s.pos[0], s.pos[1] - 1, s.pos[2] + 2], y: s.pos[1] - 1, scale: 0.8 });
         } });
       g.cam.handheld = 0; await g.fadeOut(0.3);
     } },
@@ -131,8 +131,8 @@ export default {
         g.fx('splash', { pos: [0, 0, 194], scale: 4 }); g.sfx('splash'); shake(g, 0.4);
         neo.place([0, -4, 198, 0]); neo.pose('tread');
       }, { keepCamera: true });
-      ch(g, { under: 1 });
-      g.cam.drive((c, dt) => { c.pos = [2.2, neo.pos[1] + 1.8, neo.pos[2] + 3]; c.look = neo.chest; c.fov = 55; });
+      ch(g, { under: 1 }); const bub = g.emit('bubbles', { pos: [0, -4, 199], size: [6, 7, 6], count: 400, speed: 1.2 });
+      g.cam.drive(c => { c.pos = [2.2, Math.min(-0.4, neo.pos[1] + 1.0), neo.pos[2] + 3]; c.look = neo.chest; c.fov = 60; });
       // Swim up: each stroke lifts, the current drags down.
       await act(g, { kind: 'swim', max: 40, state: { y: -TUNE.swimDepthM, air: 1, title: 'Swim for the surface', sub: g => `Stroke with ${keyName(g)}`, gauges: [{ label: 'Surface', v: 0 }, { label: 'Breath', v: 1, color: '#8cf' }], vy: 0 },
         update(s, dt, g, inp) {
@@ -144,7 +144,7 @@ export default {
           if (s.y >= 0) return 'up';
         },
         bot(s, inp) { const k = Math.floor(s.t * 6); if (k !== s.k) { s.k = k; inp.tap('attack'); } } });
-      ch(g, { under: 0 }); g.grade({ vignette: 0.2 }); neo.pos = [0, -1.4, 200];
+      ch(g, { under: 0 }); bub.stop(); g.grade({ vignette: 0.2 }); neo.pos = [0, -1.4, 200];
       g.fx('splash', { pos: [0, 0, 200], scale: 2 }); g.sfx('breath');
       shot(g, [1.5, 0.5, 202.5], neo.eye, 0, null, 45);
       await g.say('swim.1');
@@ -157,7 +157,7 @@ export default {
         g.fx('splash', { pos: [0, 0, 200], scale: 4 }); g.sfx('splash');
       }, { keepCamera: true });
       await g.tween(D(g, 1), u => { neo.pos[1] = -1.4 - u * 2; claw.pos[1] = -1 - u * 1.5; });
-      ch(g, { under: 1 }); shot(g, [3, -2.5, 203], [0, -2.5, 200], 0, null, 50);
+      ch(g, { under: 1 }); g.emit('bubbles', { pos: [0, -3, 200], size: [4, 5, 4], count: 300, speed: 1.2 }); shot(g, [3, -2.5, 203], [0, -2.5, 200], 0, null, 50);
       await timing(g, { n: 1, title: 'Grab the harness', label: 'Reach', sweep: 1.6, window: 0.3 });
       claw.to({ state: 0 }, 0.4); g.sfx('lock'); g.say('catch.1', { wait: false, vo: true });
       await cut(g, async () => {
@@ -187,7 +187,7 @@ export default {
       await cut(g, async () => {
         await talk(g, 'catch.2', { kind: 'close' });
         g.grade({ blur: 0.25, vignette: 0.6 });
-        mor.walk([10, 0, 1.0, Math.PI]); await W(g, 0.6); mor.pose('kneel'); mor.mode = 'fixed';
+        mor.walk([10, 0, 1.1, Math.PI]); await W(g, 0.6); mor.stop(); mor.turn(neo, true); mor.pose('kneel'); mor.mode = 'fixed';
         cover(g, neo, mor, 'close', { dur: 2 }); await W(g, 1.2);
         await talk(g, 'welcome', { kind: 'close', with: 'neo' });
         g.grade({ blur: 1 }); await g.fadeOut(1.5);

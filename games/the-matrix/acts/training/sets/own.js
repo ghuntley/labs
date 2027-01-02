@@ -2,15 +2,13 @@
 import { room, block, pillar, N, S, E, W } from '../../../core/kit.js';
 
 const clip = (x, z, sx, sz, y = 0, h = 4) => block(x, z, sx, h, sz, { y, clip: true });
-// Sets whose Blender build has landed.
-const BUILT = ['neb-mess','tr-desert','tr-drain','tr-fields','tr-infirmary','tr-jump','tr-pods','tr-restaurant','tr-street'];
-const art = id => (BUILT.includes(id) ? { assets: [`assets/training/${id}.glb`], view: () => import(`../view/${id}.js`) } : {});
+const art = id => ({ assets: [`assets/training/${id}.glb`], view: () => import(`../view/${id}.js`) });
 const def = (id, d) => ({ id, floor: 0, colliders: [], props: {}, ...d, ...art(id) });
 
 // Centre line of the waste pipe, u in 0..1.
 export const pipePath = u => [Math.sin(u * 7) * 6, 60 - u * 60, u * 130 + Math.cos(u * 5) * 3];
 // Flight line over the fields.
-export const fieldPath = u => [Math.sin(u * 4) * 25, 9 - Math.sin(u * Math.PI) * 5, -120 + u * 240];
+export const fieldPath = u => [Math.sin(u * 4) * 25, 7 - Math.sin(u * Math.PI) * 2.5, -120 + u * 240];
 
 export const own = [
   // Power plant. Neo's pod opens toward +Z; the tower core is behind (-Z). Gel surface at y = 0.55.
@@ -18,14 +16,14 @@ export const own = [
     colliders: [block(0, 0, 1.4, 0.4, 2.6)],
     anchors: { start: [0, 0.1, 0, S], pod: [0, 0.1, -0.1, S], lip: [0, 0.3, 0.9, S], bot: [0, 1.6, 3.4, N], bot_far: [30, 14, 40, N] },
     props: { docbot: { kind: 'docbot', pos: [30, 14, 40], yaw: N, size: [2, 2, 2], visible: false } },
-    env: { sky: 'black', fog: 0.012 } }),
+    env: { sky: '#0b2a2e', fog: { color: '#0e363a', density: 0.009, falloff: 0 }, lightning: 0.3, giBox: [-14, -8, -6, 14, 10, 14] } }),
 
   // Waste pipe high above, then the sump basin (water at y = 0) around z = 200.
   def('tr-drain', { look: 'pod', ambience: 'sewer', floor: -8, floorMat: 'water', killY: -50, bounds: [-60, -20, -20, 60, 100, 260],
     anchors: { start: [0, -1.4, 200, S], mouth: [0, 9, 186, S], sump: [0, -1.4, 200, S], hatch: [0, 16, 200, S] },
     props: { claw: { kind: 'claw', pos: [0, 16, 200], size: [1.5, 1.5, 1.5], visible: false } },
-    emitters: [{ fx: 'drip', pos: [0, 12, 200], size: [20, 1, 20], floorY: 0 }],
-    env: { interior: true, fog: 0.03 } }),
+    emitters: [{ fx: 'drip', pos: [0, 12, 200], size: [20, 1, 20], floorY: 0 }, { fx: 'waterfall', pos: [0, 6.6, 186.8], width: 4, dir: [0, 0, 1], speed: 3.5, floorY: 0, color: '#7aa8b8' }],
+    env: { interior: true, fog: { color: '#0a2028', density: 0.025 }, sun: false, giBox: [-17, -8, 183, 17, 18, 217] } }),
 
   // Infirmary (x -4..4) with the winch bay to the east (x 6..14).
   def('tr-infirmary', { look: 'real-world', ambience: 'ship', floorMat: 'metal', bounds: [-6, -4, -6, 16, 8, 6],
@@ -38,15 +36,15 @@ export const own = [
   def('tr-desert', { look: 'wasteland', ambience: 'wasteland', floorMat: 'dirt', bounds: [-600, -50, -600, 600, 400, 600],
     colliders: [clip(0, 12.5, 40, 1), clip(0, -12.5, 40, 1), clip(16, 0, 1, 30), clip(-16, 0, 1, 30)],
     anchors: { start: [-1.1, 0, 0, 0.5], chair_a: [-1.1, 0, 0, 0.5], chair_b: [1.1, 0, 0, -0.5], edge: [0, 0, 10, S], edge_l: [5, 0, 9.5, 0.3], edge_r: [-6, 0, 9, -0.4], relic: [-10, 0, 2, -1.2], morpheus_edge: [1.6, 0, 9.6, -0.2] },
-    props: { chair_a: { kind: 'armchair', pos: [-1.1, 0, 0], yaw: 0.5, size: [1, 1.1, 1] }, chair_b: { kind: 'armchair', pos: [1.1, 0, 0], yaw: -0.5, size: [1, 1.1, 1] } },
+    props: { chair_a: { kind: 'armchair', pos: [-1.1, 0, 0], yaw: 0.5, size: [1, 1.1, 1] }, chair_b: { kind: 'armchair', pos: [1.1, 0, 0], yaw: -0.5, size: [1, 1.1, 1] }, tv: { kind: 'tv', pos: [0, 0, 3], yaw: N, size: [1.1, 1.3, 0.8], solid: true } },
     emitters: [{ fx: 'ash' }, { fx: 'wind_debris', kind: 'grit' }],
-    env: { sky: 'storm', fog: 0.004 } }),
+    env: { sky: 'storm', fog: { color: '#2c3c40', density: 0.0035, falloff: 0.004, height: -40 }, sun: { dir: [0.2, 0.45, 0.9], color: '#90c0c8', intensity: 1.2 }, lightning: 0.3, wind: [3, 0, 1] } }),
 
   def('tr-fields', { look: 'wasteland', ambience: 'pod_field', floorMat: 'dirt', bounds: [-400, -10, -400, 400, 300, 400],
-    anchors: { start: [0, 9, -120, S], close: [2, 0, 0, S] },
-    props: { harv0: { kind: 'harvester', pos: [18, 6, -40], yaw: N, size: [8, 6, 12] }, harv1: { kind: 'harvester', pos: [-30, 8, 40], yaw: 0.4, size: [8, 6, 12] }, harv2: { kind: 'harvester', pos: [40, 10, 110], yaw: -1, size: [8, 6, 12] } },
-    emitters: [{ fx: 'ash' }],
-    env: { sky: 'storm', fog: 0.008 } }),
+    anchors: { start: [0, 7, -120, S], close: [2, 0, 0, S] },
+    props: { harv0: { kind: 'harvester', pos: [40, 8, -50], yaw: -2.2, size: [8, 6, 12] }, harv1: { kind: 'harvester', pos: [-12, 9, 30], yaw: 2.4, size: [8, 6, 12] }, harv2: { kind: 'harvester', pos: [-5, 12, 130], yaw: N, size: [8, 6, 12] } },
+    emitters: [{ fx: 'ash' }, { fx: 'fog', pos: [0, 2, 0], size: [200, 8, 300], density: 0.5 }],
+    env: { sky: 'storm', fog: { color: '#4a5c60', density: 0.016, falloff: 0.02 }, sun: { dir: [-0.3, 0.7, 0.6], intensity: 1, shadow: false }, lightning: 0.3, gi: false } }),
 
   // Jump program. Near roof at y = 0 (z -30..0), far roof from z = 40, street at y = -120.
   def('tr-jump', { look: 'matrix-day', ambience: 'wind_high', floor: -120, floorMat: 'concrete', killY: -200, bounds: [-500, -130, -500, 500, 300, 500],
@@ -54,25 +52,26 @@ export const own = [
       clip(0, -30, 30, 0.5), clip(15, -15, 0.5, 30), clip(-15, -15, 0.5, 30), clip(0, 0.2, 30, 0.4),
       block(-9, -20, 4, 3, 5), block(10, -8, 3, 1.6, 3)],
     anchors: { start: [-1, 0, -6, S], neo: [-1, 0, -5, 0.6], morpheus: [0.8, 0, -4, -2.4], edge: [0, 0, -1, S], runup: [0, 0, -24, S], far: [0, 0, 44, N], street: [0, -120, 16, S] },
-    env: { sky: 'overcast', fog: 0.002 } }),
+    env: { sky: 'overcast', fog: { density: 0.0018, height: -120, falloff: 0.004 }, giBox: [-20, -2, -32, 20, 12, 72], shadowRange: 80 } }),
 
   // Training street. Sidewalk x -7..7 running along Z; the crowd walks toward -Z.
   def('tr-street', { look: 'matrix-day', ambience: 'crowd', floorMat: 'stone', bounds: [-100, -5, -150, 100, 150, 150],
     colliders: [block(8, 0, 1, 20, 300), block(-8, 0, 1, 20, 300, { clip: true }), clip(0, 80, 16, 1), clip(0, -80, 16, 1), pillar(-6.5, -20, 0.3, 3), pillar(-6.5, 20, 0.3, 3)],
     anchors: { start: [0, 0, -50, S], guide: [0.8, 0, -47, S], meet: [0, 0, 20, S], meet_m: [1, 0, 22.5, N] },
-    env: { sky: 'overcast' } }),
+    env: { sky: 'overcast', fog: 0.006, giBox: [-20, -1, -60, 14, 15, 40] } }),
 
   def('tr-restaurant', { look: 'warm-interior', ambience: 'restaurant', floorMat: 'carpet', bounds: [-14, -2, -14, 14, 8, 14],
     colliders: [...room(-10, -9, 10, 9, 5, { mat: 'wood' }), pillar(0, 0, 0.65, 0.76)],
     anchors: { start: [0, 0, -1.05, S], cypher: [0, 0, -1.05, S], smith: [0, 0, 1.05, N], harp: [-6.75, 0, 5.95, 0.75], d1: [4.5, 0, 3, -1.2], d2: [4.5, 0, -4, -2], d3: [-4.5, 0, -3.5, 1.8], d4: [-5, 0, 0.5, 1.5], d5: [5.5, 0, 6.5, -0.6] },
-    env: { interior: true } }),
+    env: { interior: true, ambient: { sky: '#6a8a78', ground: '#3a2a1c', intensity: 0.3 }, grade: { balance: [0.96, 1.04, 0.96], teal: 0.4 } } }),
 
   // Mess hall. Table runs along X at the origin, top at 0.75.
   def('neb-mess', { look: 'real-world', ambience: 'ship', floorMat: 'metal', bounds: [-8, -2, -7, 8, 5, 7],
-    colliders: [...room(-6, -4.5, 6, 4.5, 3.2, { mat: 'metal' }), block(0, 0, 4.4, 0.76, 1.2, { mat: 'metal', cam: false }), block(0, -4.1, 6, 1, 0.8, { mat: 'metal' })],
+    colliders: [...room(-6, -4.5, 6, 4.5, 3.2, { mat: 'metal' }), block(0, 0, 4.4, 0.76, 1.2, { mat: 'metal', cam: false }), block(0, -4.1, 6, 1, 0.8, { mat: 'metal' }), pillar(-5.0, -3.5, 0.8, 2.5, { mat: 'metal' }), block(-5.5, 2, 0.8, 1.2, 4, { mat: 'metal' }), block(5.65, -2, 0.5, 2, 3, { mat: 'metal' })],
     anchors: { start: [4.5, 0, 3, -2.2], door: [5.3, 0, 3, W], serve: [-1.5, 0, -3.2, N], order: [3.6, 0, 1.6, -2.0],
       s0: [-1.5, 0, 0.95, N], s1: [-0.5, 0, 0.95, N], s2: [0.5, 0, 0.95, N], s3: [1.5, 0, 0.95, N],
       s4: [-1.5, 0, -0.95, S], s5: [-0.5, 0, -0.95, S], s6: [0.5, 0, -0.95, S], s7: [1.5, 0, -0.95, S], s8: [2.55, 0, 0, W], s9: [-2.55, 0, 0, E] },
     props: { bowl: { kind: 'bowl', pos: [-0.5, 0.76, 0.38], size: [0.2, 0.08, 0.2] } },
+    emitters: [{ fx: 'steam', pos: [-1.6, 1.45, -4.1], scale: 0.5, opacity: 0.4 }],
     env: { interior: true } }),
 ];

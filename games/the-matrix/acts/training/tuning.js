@@ -27,11 +27,11 @@ export const TUNE = {
   // swim
   swimStrokeM: 0.55, swimSinkMps: 0.5, swimDepthM: 4,
   // dojo lessons
-  lessonMaxSec: 80, lessonMinSec: 10, lessonHits: 14, lessonBlocks: 5, lessonCounters: 3, lessonHeavy: 4, lessonPressure: 24,
+  lessonMaxSec: 80, lessonMinSec: 12, lessonHits: 18, lessonBlocks: 6, lessonCounters: 4, lessonHeavy: 5, lessonPressure: 30, lessonBreaks: 2, grabEverySec: 3,
   // jump
   runAccelMps2: 5, runMaxMps: 11, jumpCoyoteSec: 0.12, jumpBufferSec: 0.15, jumpWindowM: 4, fallGravity: 14, hangScale: 0.25,
   // crowd
-  crowdCount: 120, crowdSpeedMps: 1.5, crowdBumpM: 0.5, crowdLagM: 9, guideMps: 1.35, bumpCooldownSec: 2.5,
+  crowdCount: 150, crowdSpeedMps: 1.5, crowdBumpM: 0.5, crowdSpanM: 26, crowdLagM: 9, guideMps: 1.35, bumpCooldownSec: 2.5,
   // landing
   landDriftMps2: 2.5, landThrustMps2: 7, landDescendMps: 2.6, landRadiusM: 6,
   // silence

@@ -1,6 +1,6 @@
 import lines from './lines/jump.js';
 import { ch, A, W, D, TUNE, WHITE, npc, hero, posed, stand, sit, shot, rshot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, clamp, damp, lerp } from './lib.js';
-import { act, hit, held, keyName, say, balance, steady, AMBER, RED } from './play.js';
+import { act, keyName, say, balance, steady, AMBER, RED } from './play.js';
 
 const NEO = 'neo:dojo', MOR = 'morpheus:coat';
 const WATCHERS = ['tank', 'mouse', 'apoc', 'switch', 'trinity'];
@@ -46,7 +46,7 @@ export default {
       await use(g, 'edge', 'Look over the edge', 'Walk to the edge', { r: 2.5 });
       await cut(g, async () => {
         neo.place([0, 0, -0.8, 0]);
-        shot(g, [0.5, 2.2, -1.5], [0, -120, 14], 3, [0.5, 2.4, -0.5], 60); await g.say('edge.1');
+        shot(g, [0.5, 2.0, 0.6], [0, -120, 16], 3, [0.5, 2.2, 1.4], 60); await g.say('edge.1');
         shot(g, [0, 1.7, -1], mor.chest, 2, null, 12); await W(g, 1.2);
         rshot(g, neo, [0.4, 0.6, 1.8], [0, 1.6, 0], 3, [0.3, 0.7, 1.5], 40); await g.say('edge.2');
       });
@@ -65,7 +65,7 @@ export default {
       const r = await act(g, { kind: 'runup', max: 30, touch: ['jump'], timeout: { q: 0.3 },
         state: { v: 0, air: -1, title: 'Run for the edge', sub: g => `Hold forward, then ${keyName(g, 'jump')} at the edge`, gauges: [{ label: 'Speed', v: 0 }, { label: 'Take-off', v: 0, lo: 0.8, hi: 1 }] },
         update(s, dt, g, inp) {
-          const push = inp.my > 0.2 || held(inp) || s.t > 6;
+          const push = inp.my > 0.2 || inp.down.sprint || s.t > 4 || (g.input.device === 'touch' && s.t > 1);
           s.v = clamp(s.v + (push ? TUNE.runAccelMps2 : -3) * dt * (g.quick ? 4 : 1), 0, TUNE.runMaxMps);
           neo.speed = s.v; neo.moveDir = [0, 0, 1]; neo.pos[2] += s.v * dt;
           const left = -0.6 - neo.pos[2];
@@ -109,7 +109,7 @@ export default {
         ch(g, { dentAt: [x, z] }); neo.pose('lie_front'); neo.data.seat = 0;
         shot(g, [x + 9, -116, z + 9], [x, -121, z], 4, [x + 7, -117, z + 7], 55);
         // Damped spring: the street gives like rubber.
-        await g.tween(D(g, 3), (e, u) => { const d = 5 * Math.exp(-u * 4) * Math.cos(u * 16) * Math.min(1, u * 12); ch(g, { dent: Math.max(-1, d) }); neo.pos[1] = -120 - d + (d < 0 ? -d * 1.5 : 0); }, t => t);
+        await g.tween(D(g, 3), (e, u = e) => { const d = 5 * Math.exp(-u * 4) * Math.cos(u * 16) * Math.min(1, u * 12); ch(g, { dent: Math.max(-1, d) }); neo.pos[1] = -120 - d + (d < 0 ? -d * 1.5 : 0); }, t => t);
         ch(g, { dent: 0 }); neo.pos[1] = -120;
         g.music('none'); shot(g, [x + 1.2, -119.3, z + 1.6], [x, -119.8, z + 0.5], 2, [x + 1, -119.4, z + 1.3], 40);
         g.sfx('grunt'); await W(g, 1.5);
@@ -132,7 +132,7 @@ export default {
       await W(g, 0.8);
       await g.interact(null, 'Wipe your mouth');
       neo.effect('blood', 0.3);
-      await cut(g, async () => { rshot(g, neo, [0.5, 1.5, 0.6], [0.1, 1.1, 0], 2, [0.4, 1.4, 0.45], 35); await W(g, 0.8); await talk(g, 'blood', { kinds: ['close', 'low'] }); }, { keepCamera: true });
+      await cut(g, async () => { rshot(g, neo, [0.6, 1.6, 0.8], [0, 1.0, -0.5], 2, [0.5, 1.5, 0.6], 35); await W(g, 0.8); await talk(g, 'blood', { kinds: ['close', 'low'] }); }, { keepCamera: true });
       await reply(g, [['die.1', ['die.2']]], { keepCamera: true, kinds: ['close', 'low'] });
       await g.fadeOut(0.8);
     } },

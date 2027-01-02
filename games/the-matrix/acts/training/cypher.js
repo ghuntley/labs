@@ -12,7 +12,7 @@ function readCode(g) {
   return act(g, { kind: 'readcode', max: 60, timeout: { miss: 3 },
     state: { sel: 7, k: 0, title: 'Read the code', sub: g => `Find the column that glows differently. ${keyName(g)} to choose`, pips: [0, rounds],
       paint(c, w, h, s, g, px) {
-        const pw = Math.min(w * 0.8, 640), ph = h * 0.46, x0 = w / 2 - pw / 2, y0 = h * 0.24, cw = pw / cols, fs = Math.min(cw * 0.8, 22);
+        const pw = Math.min(w * 0.8, 640), ph = h * 0.4, x0 = w / 2 - pw / 2, y0 = h * 0.27, cw = pw / cols, fs = Math.min(cw * 0.8, 22);
         c.fillStyle = 'rgba(0,8,2,.92)'; c.fillRect(x0 - 8, y0 - 8, pw + 16, ph + 16); c.strokeStyle = '#3a6'; c.strokeRect(x0 - 8, y0 - 8, pw + 16, ph + 16);
         c.save(); c.beginPath(); c.rect(x0, y0, pw, ph); c.clip(); c.font = `${fs}px monospace`; c.shadowBlur = 0;
         const rows = Math.ceil(ph / fs), strength = clamp(0.35 + s.k * -0.08 + (s.idle || 0) * 0.05, 0.2, 1) * diff(g);
@@ -116,7 +116,7 @@ export default {
       const [cy, sm] = dinner(g); g.music('betrayal', { level: 0.4 });
       g.banner('Cypher', 'Elsewhere, inside the Matrix');
       await cut(g, async () => { shot(g, [0.3, 1.15, -0.05], [0, 0.78, -0.4], 4, [0.2, 1.05, -0.15], 35); await talk(g, 'deal.1', { cam: false }); }, { keepCamera: true });
-      const tbl = () => shot(g, [1.5, 1.6, 0.2], [0, 1.0, -0.7], 0, null, 42); tbl();
+      const tbl = () => shot(g, [2.3, 1.5, 0.1], [0, 1.0, -0.6], 0, null, 42); tbl();
       const lines3 = ['steak.1', 'steak.2', 'steak.3'];
       for (let i = 0; i < 3; i++) {
         await timing(g, { n: 1, title: ['Cut into the steak', 'Savour the bite', 'Raise your glass'][i], label: 'Indulgence', sweep: 1.5, window: 0.3 });
@@ -129,7 +129,7 @@ export default {
 
     { id: 'deal', title: 'The deal', film: [3860, 3917], set: 'tr-restaurant', async run(g) {
       const [cy, sm] = dinner(g); cy.pose('sit_talk'); g.music('betrayal', { level: 0.6 });
-      await cut(g, async () => { await shot(g, [2.5, 2.2, -4], [-5, 1.0, 4.5], D(g, 2.5), [2, 2.1, -3.4], 45); await talk(g, 'deal.2', { kind: 'close', with: 'cypher' }); }, { keepCamera: true });
+      await cut(g, async () => { await shot(g, [2.6, 2.0, -3.6], [-4, 1.0, 3.5], D(g, 2.5), [2.2, 1.9, -3.0], 50); await talk(g, 'deal.2', { kind: 'close', with: 'cypher' }); }, { keepCamera: true });
       await reply(g, [['terms.1', ['terms.2']]], { keepCamera: true, kinds: ['close', 'ots'] });
       await reply(g, [['rich.1', ['terms.3'], 'actor'], ['rich.2', ['terms.3'], 'senator']], { keepCamera: true, kind: 'close', prompt: 'Name your price', key: 'price' });
       cy.hold('cigarette');
@@ -146,7 +146,7 @@ export default {
       const tank = C.tank = npc(g, 'tank:ship', [-0.6, 0, -3.0, 0.8]);
       g.prop('bowl').show(false); g.music('ship', { level: 0.4 });
       await explore(g, {
-        vat: { at: [-4.5, 0, -2.5], label: 'Peer into the protein vat', fn: () => g.toast('Something pale turns slowly under the lid.', 3) },
+        vat: { at: [-4.0, 0, -2.3], label: 'Peer into the protein vat', fn: () => g.toast('Something pale turns slowly under the lid.', 3) },
         cy: { at: [1.8, 0, -2.0], label: 'Glance at Cypher', fn: () => { C.cypher.look(neo); g.toast('Cypher does not meet your eye for long.', 3); g.after(1, () => C.cypher.look(null)); } },
         seat: { at: [-0.5, 0, 1.9], label: 'Sit down for breakfast', exit: true },
       }, { text: 'Join the crew for breakfast', bot: 1 });
@@ -168,7 +168,7 @@ export default {
       const c = chatter(g, ['wheat.4', 'wheat.5', 'protein']);
       let bites = 0;
       await act(g, { kind: 'table', max: 60, state: { i: 0, title: '', sub: g => `Look around the table with left and right. ${keyName(g)} to eat`, gauges: [] },
-        init(s) { neo.show(false); s.who = ['mouse', 'apoc', 'switch', 'trinity', 'tank', 'dozer', 'cypher']; g.cam.drive((cm, dt) => { const t = (s.manual > 0 ? C[s.who[s.i]] : g.line?.actorRef && g.line.actorRef !== neo ? g.line.actorRef : C[s.who[s.i]]).eye; cm.pos = [-0.5, 1.25, 1.0]; s.l = s.l && dt ? s.l.map((v, k) => v + (t[k] - v) * Math.min(1, dt * 4)) : [...t]; cm.look = s.l; cm.fov = 55; }); },
+        init(s) { neo.show(false); s.who = ['tank', 'trinity', 'switch', 'apoc', 'cypher', 'dozer', 'mouse']; g.cam.drive((cm, dt) => { const t = (s.manual > 0 ? C[s.who[s.i]] : g.line?.actorRef && g.line.actorRef !== neo ? g.line.actorRef : C[s.who[s.i]]).eye; cm.pos = [-0.5, 1.3, 1.15]; s.l = s.l && dt ? s.l.map((v, k) => v + (t[k] - v) * Math.min(1, dt * 4)) : [...t]; cm.look = s.l; cm.fov = 60; }); },
         end() { neo.show(true); },
         update(s, dt, g, inp) {
           s.manual = (s.manual || 0) - dt; s.cd = (s.cd || 0) - dt;

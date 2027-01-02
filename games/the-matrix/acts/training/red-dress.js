@@ -6,13 +6,14 @@ const NEO = 'neo:black', MOR = 'morpheus:coat';
 const EXTRAS = ['civilian:suit', 'civilianf:suit', 'civilian:old', 'civilianf:casual', 'civilian:casual', 'civilianf:old'];
 
 function flow(g, avoid) {
-  const C = makeCrowd(TUNE.crowdCount, 7, -80, -16); ch(g, { crowd: C });
+  const z = g.player.pos[2], C = makeCrowd(TUNE.crowdCount, 7, z - TUNE.crowdSpanM, z + TUNE.crowdSpanM); ch(g, { crowd: C });
+  clearAround(C, g.player.pos[0], z, 2.5);
   g.every(dt => stepCrowd(C, dt, avoid(), g.player ? g.player.pos[2] : 0));
   return C;
 }
 // The frozen tableau around z = 20.
 function tableau(g) {
-  const C = makeCrowd(Math.round(TUNE.crowdCount * 1.3), 11, -5, 45); C.frozen = true; clearAround(C, 0.5, 20.5, 4); ch(g, { crowd: C, frozen: 1 });
+  const C = makeCrowd(Math.round(TUNE.crowdCount * 1.3), 11, -5, 45); C.frozen = true; clearAround(C, 0.5, 20.5, 4.5); clearAround(C, 0.5, 23.5, 3); ch(g, { crowd: C, frozen: 1 });
   const neo = hero(g, NEO, [0, 0, 20, Math.PI], { walkOnly: true });
   const mor = npc(g, MOR, [1.6, 0, 21.2, -2.2]);
   const smith = npc(g, 'smith', [0, 0, 18.2, 0], { base: 'pistol_aim', mode: 'fixed' }); g.arm(smith, 'deagle'); smith.pose('pistol_aim');
@@ -30,10 +31,11 @@ export default {
     { id: 'crowd', title: 'Against the current', film: [3392, 3427], set: 'tr-street', async run(g) {
       const neo = hero(g, NEO, 'start', { walkOnly: true, cam: { dist: 3.2, shoulder: 0.5 } });
       const mor = npc(g, MOR, 'guide', { solid: false });
-      const C = flow(g, () => [mor.pos]);
+      // Walkers give the player a little room, but not enough to walk straight through.
+      const C = flow(g, () => [mor.pos, [neo.pos[0], 0, neo.pos[2], 0.45]]);
       g.music('noir', { level: 0.5 });
       g.grade({ code: 1 }, true); g.grade({ code: 0 });
-      await cut(g, async () => { mor.walk([0.8, 0, -40], { speed: 1.3, direct: true }); await shot(g, [0, 1.7, -30], [0, 1.6, -50], D(g, 3.5), [0, 1.7, -31], 30); });
+      await cut(g, async () => { mor.walk([0.8, 0, -40], { speed: 1.3, direct: true }); await shot(g, [0.3, 2.1, -33], [0, 1.5, -50], D(g, 3.5), [0.3, 2.0, -34], 30); });
       const c = chatter(g, ['sys.1', 1.6, 'sys.2', 1.6, 'sys.3', 1.6, 'sys.4']);
       let bumps = 0, cool = 0, lagT = 0, nag = 0;
       g.objective('Keep up with Morpheus through the crowd', mor, { hint: 'Weave through the gaps. Bumping into people slows you down.' });
@@ -98,7 +100,7 @@ export default {
       red.remove();
       const smith = npc(g, 'smith', [0, 0, 18.2, 0], { base: 'pistol_aim', mode: 'fixed' }); g.arm(smith, 'deagle'); smith.pose('pistol_aim');
       neo.turn(Math.PI, true); g.fx('agent_morph', { actor: smith, pos: smith.chest }); g.sfx('sting'); g.sfx('cock');
-      shot(g, [0.5, 1.65, 20.8], smith.eye, 0.3, [0.4, 1.65, 20.3], 40);
+      shot(g, [0.7, 1.7, 20.6], smith.eye, 0.3, [0.6, 1.7, 20.2], 40);
       await g.qte({ kind: 'press', action: 'dodge', label: 'React', window: 1.0, slow: 0.2, retry: false });
       await g.say('red.4');
       C.frozen = true; ch(g, { frozen: 1 }); g.sfx('freeze'); g.flash(0.3); g.ambience('hum');
@@ -108,7 +110,7 @@ export default {
     { id: 'agents', title: 'Everyone and no one', film: [3440, 3479], set: 'tr-street', async run(g) {
       const { neo, mor, smith, ex } = tableau(g);
       g.music('tension', { level: 0.4 });
-      await cut(g, async () => { mor.walk([-1.5, 0, 19.5]); await shot(g, [6, 7, 27], [0, 1, 19.5], D(g, 3.5), [5, 6, 26], 50); });
+      await cut(g, async () => { mor.walk([-1.5, 0, 19.5]); await shot(g, [6, 6, 28], [-1, 1, 19.5], D(g, 3.5), [5, 5, 27], 50); });
       await reply(g, [['prog.1', ['prog.2', 'prog.3']]], { kinds: ['close', 'medium', 'close'] });
       const notes = ['A banker. His coffee hangs in mid-air.', 'A lawyer, frozen mid-stride.', 'An old man reading a headline that never changes.', 'The same face you passed a minute ago. A copy.'];
       const spots = { smith: { at: [0.9, 0, 18.6], label: 'Study the Agent', need: true, fn: () => reply(g, [['what.1', ['what.2']]], { kinds: ['close', 'ots'] }) } };

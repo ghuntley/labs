@@ -47,7 +47,7 @@ export default {
     { id: 'land', title: 'Set her down', film: [3579, 3609], set: 'sewer', async run(g) {
       ghost(g); const s = ship(g); s.pos = [14, 14, -20]; s.data.power = 1; s.data.hover = 1;
       g.music('tension', { level: 0.6 });
-      g.cam.drive((c, dt) => { const want = [s.pos[0] * 0.7, s.pos[1] + 20, s.pos[2] - 40]; c.pos = want; c.look = [s.pos[0] * 0.6, -12, s.pos[2] * 0.6 + 5]; c.fov = 55; });
+      g.cam.drive((c, dt) => { const want = [s.pos[0] * 0.7 + 14, Math.min(40, s.pos[1] + 18), s.pos[2] - 42]; c.pos = want; c.look = [s.pos[0] * 0.6, -12, s.pos[2] * 0.6 + 5]; c.fov = 55; });
       const R = TUNE.landRadiusM * diff(g);
       g.addProp('pad', { kind: 'pad', model: 'tr_pad', pos: [0, -18, 0], size: [R * 2, 1, R * 2], data: { r: R } });
       // Bring the ship down onto the marked shelf against a cross-current.
@@ -67,7 +67,7 @@ export default {
         },
         bot(st, inp) { inp.mx = clamp(s.pos[0] * 0.3 + st.vx * 0.3, -1, 1); inp.my = clamp(-s.pos[2] * 0.3 - st.vz * 0.3, -1, 1); if (Math.hypot(s.pos[0], s.pos[2]) < R) inp.press('attack'); else inp.release('attack'); },
         end: () => g.input.release('attack') });
-      s.pos[1] = -12; s.rot = [0, 0, 0]; s.data.hover = 0;
+      g.prop('pad').show(false); s.pos[1] = -12; s.rot = [0, 0, 0]; s.data.hover = 0;
       g.sfx('land_hard'); shake(g, 0.5); g.fx('splash', { pos: [s.pos[0], -19, s.pos[2]], scale: 8 });
       g.score(r.off < R / 2 ? 250 : 100, 'landing'); g.toast(r.off < R / 2 ? 'Soft landing' : 'Down in one piece');
       await cut(g, async () => {
@@ -90,25 +90,31 @@ export default {
 
     { id: 'pass', title: 'Search and destroy', film: [3642, 3668], set: 'neb-cockpit', stage: { variant: 'dark', ambience: 'hum' }, async run(g) {
       let C = cockpit(g); ch(g, { emp: 1 }); g.music('dread', { level: 0.6 });
+      // It comes down the tunnel toward the glass, hangs in front of it, then slides away overhead.
+      const path = u => { const a = Math.min(1, u / 0.6), b = Math.max(0, (u - 0.6) / 0.4), e = 1 - (1 - a) ** 2; return [lerp(-10, 1.5, e) + Math.sin(u * 7) * 1.5 + b * 9, 3.2 + Math.sin(u * 5) * 0.6 + b * b * 8, lerp(42, 9, e) - b * 3]; };
+      let sq = squid(g, path(0), Math.PI); sq.show(false);
       await cut(g, () => talk(g, 'still.1', { kind: 'close', with: 'neo' }), { keepCamera: true });
-      let sq = squid(g, [-40, 12, 90], 2);
-      const path = u => [lerp(-22, 16, u), 5 + Math.sin(u * 5) * 1 - u * 2, lerp(45, 11, u)];
-      g.cam.drive(c => { c.pos = [-0.3, 1.65, 0.2]; c.look = mix3([0, 3, 30], sq.pos, 0.7); c.fov = 50; ch(g, { track: sq.pos }); });
+      sq.show(true);
+      g.cam.drive(c => { c.pos = [0.25, 1.6, 0.9]; c.look = mix3([0, 2.5, 20], sq.pos, 0.6); c.fov = 55; ch(g, { track: sq.pos }); });
       g.sfx('sentinel'); g.sfx('heartbeat');
-      let beat = 0;
-      const hold = (sec, title, f) => balance(g, { title, label: 'It passes', noiseLabel: 'Noise', sec, drift: 0.75, missText: 'It heard something', fail: 3, failText: 'The Sentinel found the ship.',
+      let beat = 0, scan = g.emit('searchlight', { pos: [...sq.pos], to: [0, 0, 4], color: '#ff2a20', length: 50, angle: 0.07, intensity: 0.8, lag: 3 });
+      const hold = (sec, title, f, aimAt) => balance(g, { title, label: 'It passes', noiseLabel: 'Noise', sec, drift: 0.75, missText: 'It heard something', fail: 3, failText: 'The Sentinel found the ship.',
         intensity: s => 0.7 + s.p * 0.8,
         onMiss: () => { g.sfx('sentinel_attack', { vol: 0.6 }); shake(g, 0.3); sq.data.mode = 'open'; g.after(1.5, () => { sq.data.mode = 'swim'; }); },
-        update: (s, dt) => { const p = f(clamp(s.p, 0, 1)); sq.pos = p; aim(sq, f(clamp(s.p, 0, 1) + 0.02)); beat -= dt; if (beat < 0) { beat = 1.1 - s.noise * 0.5; g.sfx('heartbeat', { vol: 0.5 }); } g.grade({ vignette: 0.4 + s.noise * 0.5 }); } });
-      await hold(8, 'Do not move', path);
+        update: (s, dt) => {
+          const u = clamp(s.p, 0, 1); sq.pos = f(u); aim(sq, aimAt(u));
+          scan.set({ pos: [...sq.pos], to: sq.data.mode === 'open' ? aimAt(u, true) : aimAt(u, true, s.t) });
+          beat -= dt; if (beat < 0) { beat = 1.1 - s.noise * 0.5; g.sfx('heartbeat', { vol: 0.5 }); } g.grade({ vignette: 0.4 + s.noise * 0.5 });
+        } });
+      await hold(9, 'Do not move', path, (u, scanAt, t) => (scanAt ? (t === undefined ? [0, 1.6, 2.5] : [Math.sin(t * 0.9) * 6, -1 + Math.sin(t * 1.3) * 2, 5]) : u < 0.6 ? [0, 2, 0] : path(u + 0.03)));
       // Exterior: the Sentinel sweeps over the hull.
       let s;
-      await to(g, 'sewer', { variant: 'landed', fade: 0, in: 0.2, setup: () => { ghost(g); s = ship(g); s.data.power = 0.05; sq = squid(g, [-30, 0, 60]); } });
-      const sweep = u => [lerp(-14, 8, u) + Math.sin(u * 6) * 3, lerp(2, -3, Math.sin(u * Math.PI)), lerp(40, -40, u)];
-      sq.pos = sweep(0);
-      g.cam.drive(c => { c.pos = [sq.pos[0] + 12, sq.pos[1] + 1, sq.pos[2] - 12]; c.look = mix3([0, -10, 0], sq.pos, 0.75); c.fov = 55; });
+      const sweep = u => [lerp(-12, 6, u) + Math.sin(u * 6) * 3, lerp(4, 0, Math.sin(u * Math.PI)), lerp(34, -30, u)];
+      await to(g, 'sewer', { variant: 'landed', fade: 0, in: 0.2, setup: () => { ghost(g); s = ship(g); s.data.power = 0.05; s.data.lights = 0; sq = squid(g, sweep(0), Math.PI); } });
+      scan = g.emit('searchlight', { pos: [...sq.pos], to: [0, -8, 0], color: '#ff2a20', length: 40, angle: 0.1, intensity: 1, lag: 4 });
+      g.cam.drive(c => { c.pos = [sq.pos[0] + 13, sq.pos[1] + 2, sq.pos[2] - 11]; c.look = mix3([0, -10, 0], sq.pos, 0.7); c.fov = 55; });
       g.sfx('sentinel');
-      await hold(8, 'Hold your breath', sweep);
+      await hold(8, 'Hold your breath', sweep, (u, scanAt, t) => (scanAt ? [t === undefined ? 0 : Math.sin(t) * 6, -8, clamp(sq.pos[2] - 6, -18, 18)] : sweep(u + 0.02)));
       await to(g, 'neb-cockpit', { variant: 'dark', ambience: 'hum', fade: 0, in: 0.2, setup: () => { C = cockpit(g); ch(g, { emp: 1 }); } });
       g.grade({ vignette: 0 });
       await cut(g, async () => {

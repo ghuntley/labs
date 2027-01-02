@@ -5,10 +5,9 @@ k = Kit('dojo', 5)
 wood = L('wood_dark', 'dojo', tint='#4a3222')
 wood2 = L('wood_worn', 'dojo', tint='#6e4c32')
 floor = L('wood_floor', 'dojo', tint='#6a4a30', rough=0.4)
-tat = L('tatami', 'dojo', tint='#b5ab78')
-edge = M('tatami_edge', '#2a2620', 0.8)
-paper = L('paper_screen', 'dojo', tint='#e6dcc4', emit='#ffe8c0', emit_k=0.55)
-paper2 = L('paper_screen', 'dim', tint='#cfc4ac', emit='#ffe8c0', emit_k=0.25)
+tat = T('mats')
+paper = L('paper_screen', 'dojo', tint='#e6dcc4', emit='#ffe8c0', emit_k=0.45)
+paper2 = L('paper_screen', 'dim', tint='#cfc4ac', emit='#ffe8c0', emit_k=0.15)
 plaster = L('plaster', 'dojo', tint='#b8a888')
 gold = L('brass', 'dojo', tint='#b08a40')
 black = M('lacquer', '#1a1410', 0.35)
@@ -16,22 +15,27 @@ white = M('ceramic', '#d8d4c8', 0.3)
 flame = E('candle', '#ffb060', 4)
 X0, X1, Z0, Z1, H, G = -11, 9.5, -7, 7, 7, 3.3
 
-# floor and tatami
+# Floor: boards around a field of tatami laid in long rows running toward the shrine, as in the film.
 k.span(floor, X0, -0.1, Z0, X1 + 1, 0, Z1)
-for i in range(15):
-    for j in range(5):
-        x, z = -7 + 0.45 + i * 0.9, -4.5 + 0.9 + j * 1.8
-        k.box(tat, x, 0.02, z, 0.8, 0.04, 1.79)
-        for s in (-1, 1): k.box(edge, x + s * 0.425, 0.021, z, 0.05, 0.042, 1.8)
-for z in (-4.55, 4.55): k.box(wood, -0.25, 0.02, z, 13.7, 0.045, 0.1)
+# One slab; the view paints nine rows with a single soft seam between each (see view/dojo.js).
+MX0, MX1, ROWS, RW, TOP = -7.0, 6.5, 9, 1.0, 0.03
+MZ0 = -ROWS * RW / 2
+k.quad(tat, (MX0, TOP, -MZ0), (MX1, TOP, -MZ0), (MX1, TOP, MZ0), (MX0, TOP, MZ0), uv=[(0, 0), ((MX1 - MX0) / 3, 0), ((MX1 - MX0) / 3, ROWS / 3), (0, ROWS / 3)])
+for z in (MZ0 - 0.04, -MZ0 + 0.04): k.box(wood, (MX0 + MX1) / 2, 0.016, z, MX1 - MX0 + 0.16, 0.032, 0.08)
+for x in (MX0 - 0.04, MX1 + 0.04): k.box(wood, x, 0.016, 0, 0.08, 0.032, ROWS * RW)
 
 
-def shoji(w, h, nx=4, ny=8, mat=paper, kick=0.3):
+def shoji(w, h, nx=4, ny=8, mat=paper, kick=0.3, grp='static'):
     """Shoji panel in local XY, standing on y=0, centred on x."""
     k.box(mat, 0, kick + (h - kick) / 2, 0, w - 0.04, h - kick - 0.04, 0.01)
     if kick: k.box(wood2, 0, kick / 2, 0, w - 0.04, kick, 0.03)
     for s in (-1, 1): k.box(wood, s * (w / 2 - 0.025), h / 2, 0, 0.05, h, 0.05)
     for y in (0.025, kick, h - 0.025): k.box(wood, 0, y, 0, w, 0.05, 0.05)
+    y0, y1 = kick, h
+    with k.group(grp, **({'noshadow': 1, 'nogi': 1} if grp != 'static' else {})): lattice(w, h, nx, ny, kick)
+
+
+def lattice(w, h, nx, ny, kick):
     y0, y1 = kick, h
     for zz, f in ((0.012, 1), (-0.012, -1)):
         def strip(a, b, c, d):
@@ -69,7 +73,7 @@ def upper(length, bays, mat):
         with k.at(-length / 2 + (b + .5) * bw, 0, 0):
             slats(bw - .2, 1.0, G + 0.2)
             for r in range(2):
-                with k.at(0, G + 1.35 + r * 1.15, 0): shoji(bw - .2, 1.0, int(bw * 4), 4, mat, 0)
+                with k.at(0, G + 1.35 + r * 1.15, 0): shoji(bw - .2, 1.0, int(bw * 4), 4, mat, 0, 'lattice')
         k.box(wood, -length / 2 + b * bw, (G + H) / 2, 0, 0.24, H - G, 0.24, 0.01)
     for y in (G + 0.1, G + 1.28, G + 2.42, H - 0.1): k.box(wood, 0, y, 0, length, 0.16, 0.2)
 

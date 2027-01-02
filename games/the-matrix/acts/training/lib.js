@@ -26,7 +26,7 @@ export function npc(g, c, at, o = {}) { const id = o.id || c.split(':')[0]; retu
 export function hero(g, c, at, o = {}) { return g.hero(c, typeof at === 'string' ? A(g, at) : at, o); }
 // A player character that is posed and not walking.
 export function posed(g, c, at, pose, o = {}) { const a = hero(g, c, at, { ...o, control: 'none' }); seat(a, typeof at === 'string' ? A(g, at) : at, pose, o.seat); return a; }
-export function seat(a, at, pose = 'sit', h) { a.place(at); a.mode = 'fixed'; a.solid = false; a.pose(pose); if (h !== undefined) a.data.seat = h; return a; }
+export function seat(a, at, pose = 'sit', h) { a.stopAnim(); a.place(at); a.mode = 'fixed'; a.solid = false; a.pose(pose); if (h !== undefined) a.data.seat = h; return a; }
 export const sit = (g, c, at, pose = 'sit', o = {}) => seat(npc(g, c, at, o), typeof at === 'string' ? A(g, at) : at, pose, o.seat);
 export const jacked = (g, c, n, o = {}) => sit(g, c, 'chair' + n, 'lie_chair', o);
 export function stand(a, at) { a.stopAnim(); a.mode = 'ground'; a.solid = true; a.pose(null); delete a.data.seat; if (at) a.place(typeof at === 'string' ? A(a.g, at) : at); return a; }
@@ -39,27 +39,64 @@ export const shot = (g, pos, look, dur = 0, to, fov = 40, o = {}) => g.cam.shot(
 export const rshot = (g, a, p, l, dur = 0, to, fov = 40, o = {}) => shot(g, a.at(...p), Array.isArray(l) ? a.at(...l) : l, dur, to && a.at(...to), fov, o);
 export const cut = (g, fn, o) => g.scene(fn, o);
 
-// Conversation coverage that respects seated and lying actors and cramped rooms.
-export function cover(g, a, other, kind = 'close', o = {}) {
-  const eye = a.eye, lying = /^(lie|dead|down)/.test(a.base);
-  let yaw = other ? yawTo(a.pos, other.pos) : a.yaw;
-  if (lying || (a.mode === 'fixed' && Math.abs(wrap(yaw - a.yaw)) > 1.3)) yaw = lying ? a.yaw + 0.9 * (o.side ?? 1) : a.yaw + clamp(wrap(yaw - a.yaw), -0.9, 0.9);
-  const side = o.side ?? 1, K = { ecu: [0.7, 30, 0], close: [1.25, 32, -0.08], medium: [2.2, 38, -0.35], low: [1.8, 38, -0.15], high: [2.0, 38, -0.25], full: [3.8, 42, -0.7] };
-  let pos, look, fov;
-  if (kind === 'ots' && other && !lying && !/^(lie|dead|down)/.test(other.base)) {
-    const y2 = yawTo(other.eye, eye); pos = local(other.eye, y2, 0.5 * side, 0.08, -0.9); look = [eye[0], eye[1] - 0.08, eye[2]]; fov = 34;
-  } else if (kind === 'two' && other) {
-    const mid = mix3(eye, other.eye, 0.5), d = clamp(dist2(eye, other.eye) * 1.5, 2.2, 4.5);
-    pos = local(mid, yawTo(eye, other.eye) + Math.PI / 2 * side, 0, 0, d); look = [mid[0], mid[1] - 0.2, mid[2]]; fov = 42;
-  } else {
-    const [d, f, dy] = K[kind] || K.close;
-    look = [eye[0], eye[1] + dy, eye[2]]; fov = f;
-    pos = local(look, yaw + (o.angle ?? 0.4 * side), 0, lying ? 0.55 : kind === 'low' ? -0.5 : kind === 'high' ? 0.6 : 0.02, d);
+const isLying = a => /^(lie|dead|down)/.test(a.base);
+// How much of the view from `pos` to `look` is blocked by bystanders (0 = clear).
+export function blocked(g, pos, look, skip = []) {
+  const dx = look[0] - pos[0], dz = look[2] - pos[2], L2 = dx * dx + dz * dz || 1;
+  let cost = 0;
+  for (const b of g.actors.values()) {
+    if (!b.visible || skip.includes(b)) continue;
+    const e = b.eye, u = ((e[0] - pos[0]) * dx + (e[2] - pos[2]) * dz) / L2;
+    if (u > 0.95) continue;
+    const t = Math.max(0, u), d = Math.hypot(e[0] - pos[0] - dx * t, e[2] - pos[2] - dz * t), y = lerp(pos[1], look[1], t);
+    if (u < 0 && d > 0.4) continue;
+    if (y > e[1] + 0.2 || y < (isLying(b) ? e[1] - 0.5 : b.pos[1])) continue;
+    const r = 0.3 + (1 - t) * 0.25;
+    if (d < r) cost += 1 + (r - d) * 4;
   }
+  return cost;
+}
+// Pull a camera in front of walls and widen the lens to keep the framing.
+function fit(g, pos, look, fov) {
   const dir = sub(pos, look), l = Math.hypot(...dir), hit = g.world.raycast(look, norm(dir), l, 'cam');
-  if (hit) { const t = Math.max(0.35, hit.t - 0.15); pos = madd(look, norm(dir), t); fov = Math.min(70, fov * Math.sqrt(l / t)); }
-  if (o.roll === undefined && o.cant) o = { ...o, roll: o.cant * side };
-  return g.cam.shot({ pos, look, fov, roll: o.roll || 0, dur: o.dur || 4, linear: true, aperture: 0.6, to: { pos: mix3(pos, look, o.push ?? 0.07) } });
+  if (!hit) return { pos, look, fov, cost: 0 };
+  const t = Math.max(0.35, hit.t - 0.15);
+  return { pos: madd(look, norm(dir), t), look, fov: Math.min(70, fov * Math.sqrt(l / t)), cost: (1 - t / l) * 3 };
+}
+const KINDS = { ecu: [0.7, 30, 0], close: [1.25, 32, -0.08], medium: [2.2, 38, -0.35], low: [1.8, 38, -0.15], high: [2.0, 38, -0.25], full: [3.8, 42, -0.7] };
+
+// Choose a camera for a conversation shot, avoiding walls and bystanders.
+export function frameFor(g, a, other, kind = 'close', o = {}) {
+  const eye = a.eye, lying = isLying(a), side = o.side ?? 1;
+  let yaw = other ? yawTo(a.pos, other.pos) : a.yaw;
+  if (lying || (a.mode === 'fixed' && Math.abs(wrap(yaw - a.yaw)) > 1.3)) yaw = lying ? a.yaw + 0.9 * side : a.yaw + clamp(wrap(yaw - a.yaw), -0.9, 0.9);
+  let best = null;
+  const offer = (pos, look, fov, bias, skip = [a]) => {
+    const f = fit(g, pos, look, fov); f.cost += bias + blocked(g, f.pos, look, skip);
+    if (!best || f.cost < best.cost) best = f;
+  };
+  if (kind === 'ots' && other && !lying && !isLying(other) && dist2(a.pos, other.pos) < 4) {
+    const y2 = yawTo(other.eye, eye), look = [eye[0], eye[1] - 0.08, eye[2]];
+    for (const s of [side, -side]) offer(local(other.eye, y2, 0.55 * s, 0.1, -0.9), look, 34, s === side ? 0 : 0.3, [a, other]);
+  } else if (kind === 'two' && other) {
+    const mid = mix3(eye, other.eye, 0.5), d = clamp(dist2(eye, other.eye) * 1.5, 2.2, 4.5), look = [mid[0], mid[1] - 0.2, mid[2]];
+    for (const s of [side, -side]) for (const k of [0, 0.4, -0.4]) offer(local(mid, yawTo(eye, other.eye) + Math.PI / 2 * s + k, 0, 0, d), look, 42, Math.abs(k) + (s === side ? 0 : 0.3), [a, other]);
+  }
+  if (!best || best.cost > 1.5) {
+    const [d, f, dy] = KINDS[kind] || KINDS.close, look = [eye[0], eye[1] + dy, eye[2]];
+    const up = lying ? 0.55 : kind === 'low' ? -0.5 : kind === 'high' ? 0.6 : 0.02, a0 = o.angle ?? 0.4 * side, extra = best ? 0.5 : 0;
+    for (const k of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1]) for (const m of [1, 0.7]) {
+      const ang = a0 + k * side; if (Math.abs(ang) > 1.5) continue;
+      offer(local(look, yaw + ang, 0, up * m, d * m), look, m < 1 ? Math.min(70, f / m * 0.9) : f, extra + Math.abs(k) * 0.5 + (1 - m));
+      if (best.cost < 0.2) break;
+    }
+  }
+  return best;
+}
+export function cover(g, a, other, kind = 'close', o = {}) {
+  const { pos, look, fov } = frameFor(g, a, other, kind, o), side = o.side ?? 1;
+  const roll = o.roll ?? (o.cant ? o.cant * side : 0);
+  return g.cam.shot({ pos, look, fov, roll, dur: o.dur || 4, linear: true, aperture: 0.6, to: { pos: mix3(pos, look, o.push ?? 0.07) } });
 }
 export const ids = (g, x) => (typeof x === 'string' ? (g.lines[x] ? [x] : Object.keys(g.lines).filter(k => k.startsWith(x + '.'))) : x);
 // Speak lines with coverage. Items: ids, group names, functions or pauses.
@@ -100,7 +137,7 @@ export async function topics(g, list, o = {}) {
   while (left.length && n < (o.need ?? list.length)) {
     const opts = left.map((t, i) => ({ text: t.text || g.lines[t.line].text, value: i }));
     if (o.leave && n >= (o.min ?? 1)) opts.push({ text: o.leave, value: -1 });
-    const i = await g.choose(opts, { prompt: o.prompt, auto: o.autoLeave && n >= (o.min ?? 1) && o.leave ? opts.length - 1 : 0 });
+    const i = await g.choose(opts, { prompt: o.prompt, quickPick: opts.length === 1, auto: o.autoLeave && n >= (o.min ?? 1) && o.leave ? opts.length - 1 : 0 });
     if (i < 0) break;
     const t = left.splice(i, 1)[0]; n++; got.push(t.value ?? t.line);
     const seq = [...(t.line ? [t.line] : []), ...(t.then || [])];
@@ -111,7 +148,7 @@ export async function topics(g, list, o = {}) {
 }
 // One choice among spoken replies. opts: [[line, [reply ids], value]]
 export async function reply(g, opts, o = {}) {
-  const i = await g.choose(opts.map((c, i) => ({ text: c[3] || g.lines[c[0]].text, value: i })), { prompt: o.prompt, limit: o.limit });
+  const i = await g.choose(opts.map((c, i) => ({ text: c[3] || g.lines[c[0]].text, value: i })), { prompt: o.prompt, limit: o.limit, quickPick: opts.length === 1 });
   const [line, then = [], value = i] = opts[i];
   if (o.key) g.vars[o.key] = value;
   await g.scene(() => talk(g, [...(line ? [line] : []), ...then], o), { keepCamera: o.keepCamera });

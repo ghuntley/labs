@@ -7,7 +7,7 @@ G = -120
 
 
 def hero_tower(cz, face):
-    k.blk(m['f1'], 0, G, cz, 30, 119.7, 30)
+    k.blk(m['f2'] if face < 0 else m['f1'], 0, G, cz, 30, 119.7, 30)
     k.blk(m['roof'], 0, -0.3, cz, 30, 0.3, 30)
     # slab seams
     for i in range(-2, 3):
@@ -17,9 +17,18 @@ def hero_tower(cz, face):
         k.box(m['conc'], 0, -0.6, cz + s * 15.1, 30.6, 1.2, 0.4); k.box(m['conc'], s * 15.1, -0.6, cz, 0.4, 1.2, 30.6)
         k.blk(m['conc'], s * 14.8, 0, cz, 0.4, 1.0, 30, bev=0.03)
         k.blk(m['conc'], 0, 0, cz + s * 14.8, 30, 0.12 if s == face else 1.0, 0.4, bev=0.02)
-    # mullions on the canyon face
-    for i in range(16): k.blk(m['conc'], -15 + i * 2, G, cz + face * 15.1, 0.35, 119, 0.4)
-    for y in range(0, 120, 12): k.box(m['conc'], 0, G + y, cz + face * 15.15, 30.4, 0.6, 0.5)
+    # mullions and spandrels on every face
+    for q in range(4):
+        with k.at(0, 0, cz, q * PI / 2):
+            for i in range(11): k.blk(m['conc'], -15 + i * 3, G, 15.1, 0.4, 119, 0.5)
+            for y in range(0, 120, 8): k.box(m['dconc'], 0, G + y, 15.1, 30.4, 0.8, 0.4)
+    # roof clutter along the edges
+    for i in range(10):
+        x = k.pick([-1, 1]) * k.rand(12.5, 14); z = cz + k.rand(-13, 13)
+        k.blk(k.pick([m['metal'], m['dconc'], m['dmetal']]), x, 0, z, k.rand(.5, 1.2), k.rand(.3, 1.0), k.rand(.5, 1.5), bev=0.02)
+    for s in (-1, 1):
+        k.pipe(m['metal'], [(s * 13.8, 0.25, cz - 13), (s * 13.8, 0.25, cz + 13)], 0.1, 6)
+        k.pipe(m['dmetal'], [(s * 13.5, 0.15, cz - 13), (s * 13.5, 0.15, cz + 13)], 0.06, 6)
 
 
 hero_tower(-15, 1); hero_tower(55, -1)
@@ -49,7 +58,15 @@ k.blk(m['dconc'], 0, G - 12, 20, 60, 4, 24)
 for i in range(-6, 7):
     if i == 0: continue
     for cz in (-15, 55):
-        tower(k, m, i * 42, cz, 30, 30, k.rand(50, 150), G)
-skyline(k, m, G, 90, 620, 230, 30, 170, 20, skip=lambda x, z: -40 < z < 80)
+        tower(k, m, i * 42, cz, 30, 30, k.rand(40, 105) if abs(i) < 3 else k.rand(50, 160), G)
+skyline(k, m, G, 90, 700, 260, 25, 130, 20, skip=lambda x, z: -40 < z < 80 or math.hypot(x - 60, z - 260) < 40)
+# landmark spire behind the far roof
+with k.at(60, G, 260):
+    for i, (w, h0, h1) in enumerate(((40, 0, 90), (32, 90, 150), (24, 150, 190), (14, 190, 215))):
+        k.blk(m['f3'], 0, h0, 0, w, h1 - h0, w); k.blk(m['conc'], 0, h1, 0, w + 1.5, 2, w + 1.5)
+        for q in range(4):
+            with k.at(0, 0, 0, q * PI / 2):
+                for j in range(5): k.blk(m['conc'], (j - 2) * w / 5, h0, w / 2, 1, h1 - h0, 1)
+    k.cyl(m['metal'], 0, 215, 0, 7, 20, 8, 2); k.cyl(m['metal'], 0, 235, 0, 1.5, 45, 6, 0.2)
 with k.group('car'): car(k, m, M('carpaint', '#5a6064', 0.3, 0.5))
 k.export()

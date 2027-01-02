@@ -1,11 +1,11 @@
 // Bespoke mechanics for the training act, built on g.activity.
 // Every one accepts attack, interact or jump, works on touch, widens after misses and has an autopilot.
-import { TUNE, clamp, damp, diff, wrap, D } from './lib.js';
+import { TUNE, clamp, damp, diff, wrap, D, shake } from './lib.js';
 
 const ACTS = ['attack', 'interact', 'jump'];
 export const hit = inp => { let h = false; for (const a of ACTS) if (inp.consume(a)) h = true; return h; };
 export const held = inp => ACTS.some(a => inp.down[a]);
-export const keyName = (g, a = 'attack') => (g.input.device === 'touch' ? 'tap Act' : g.input.device === 'pad' ? 'X' : a === 'jump' ? 'Space' : 'Click / E');
+export const keyName = (g, a = 'attack') => (g.input.device === 'touch' ? (a === 'jump' ? 'Jump' : 'Act') : g.input.device === 'pad' ? (a === 'jump' ? 'A' : 'X') : a === 'jump' ? 'Space' : 'E');
 const moveName = g => (g.input.device === 'keys' ? 'WASD' : 'the stick');
 export const assist = n => 1 + (TUNE.on.assist ? Math.min(TUNE.assistMax, n * TUNE.assistPerMiss) : 0);
 
@@ -18,30 +18,52 @@ export function buffered(s, inp, ready = true) {
 
 // ---------------------------------------------------------------- HUD
 const GREEN = '#7dffa8', AMBER = '#ffc46b', RED = '#ff6a5a';
+const FONT = '"MX Cond", system-ui, sans-serif';
+// Text on a dark plate so it reads over the white Construct as well as a blackout.
+function plate(c, text, x, y, size, color, weight = 600) {
+  c.font = `${weight} ${size}px ${FONT}`;
+  const tw = c.measureText(text).width + size * 1.4;
+  c.fillStyle = 'rgba(0,10,6,.62)'; c.fillRect(x - tw / 2, y - size * 0.75, tw, size * 1.5);
+  c.fillStyle = color; c.fillText(text, x, y + 1);
+}
+// Where the gauges sit: low on desktop, above the thumbs on touch screens.
+export function layout(w, h, g) {
+  const px = clamp(Math.round(Math.min(h, w * 1.3) / 34), 13, 22), touch = g?.input?.device === 'touch', tall = h > w;
+  return { px, top: Math.max(h * 0.09, 44), bottom: tall ? h * 0.58 : touch ? h * 0.8 : h * 0.8, side: !tall, bw: Math.min(360, w * (tall ? 0.7 : 0.5)) };
+}
 export function hud(c, w, h, s, g) {
-  const px = clamp(Math.round(h / 34), 13, 22), n = s.gauges?.length || 0, y0 = h * (s.hudY ?? 0.8) - n * px * 2.6;
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#000'; c.shadowBlur = 6;
-  if (s.title) { c.font = `600 ${px * 1.25}px system-ui, sans-serif`; c.fillStyle = '#f2fff6'; c.fillText(s.title, w / 2, h * 0.13); }
-  if (s.sub) { c.font = `${px}px system-ui, sans-serif`; c.fillStyle = '#cfe'; c.fillText(typeof s.sub === 'function' ? s.sub(g) : s.sub, w / 2, h * 0.13 + px * 1.6); }
-  if (s.flashT > 0 && s.flash) { c.globalAlpha = Math.min(1, s.flashT * 2); c.font = `700 ${px * 1.5}px system-ui, sans-serif`; c.fillStyle = s.flashC || GREEN; c.fillText(s.flash, w / 2, y0 - px * 2.6); c.globalAlpha = 1; }
-  const bw = Math.min(360, w * 0.56), x = w / 2 - bw / 2;
+  const L = layout(w, h, g), { px, bw } = L, n = s.gauges?.length || 0, row = px * 2.5, y0 = (s.hudY ? h * s.hudY : L.bottom) - n * row + px;
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowBlur = 0;
+  let ty = L.top;
+  if (s.title) { plate(c, s.title, w / 2, ty, px * 1.25, '#f2fff6'); ty += px * 1.8; }
+  const sub = typeof s.sub === 'function' ? s.sub(g) : s.sub;
+  if (sub) { plate(c, sub, w / 2, ty, px * 0.95, '#cfe8dc', 400); ty += px * 1.6; }
+  if (s.pips) { const [k, m] = s.pips; for (let i = 0; i < m; i++) { c.beginPath(); c.arc(w / 2 + (i - (m - 1) / 2) * px * 1.3, ty, px * 0.32, 0, 7); c.fillStyle = i < k ? GREEN : 'rgba(0,10,6,.6)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1.5; c.stroke(); } }
+  s.paint?.(c, w, h, s, g, px, L);
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  if (s.flashT > 0 && s.flash) { c.globalAlpha = Math.min(1, s.flashT * 2); plate(c, s.flash, w / 2, s.ring ? h * (s.ring.y ?? 0.5) - px * 4.5 : y0 - px * 3, px * 1.4, s.flashC || GREEN, 700); c.globalAlpha = 1; }
+  const x = w / 2 - bw / 2;
+  if (n) { c.fillStyle = 'rgba(0,10,6,.6)'; c.fillRect(x - px, y0 - px * 1.8, bw + px * 2, n * row + px * 0.6); c.fillStyle = 'rgba(125,255,168,.5)'; c.fillRect(x - px, y0 - px * 2.4 + n * row + px * 1.2, bw + px * 2, 1.5); }
   (s.gauges || []).forEach((b, i) => {
-    const y = y0 + i * px * 2.6, bh = Math.max(8, px * 0.6);
-    c.shadowBlur = 4; c.font = `600 ${px * 0.85}px system-ui, sans-serif`; c.fillStyle = '#e8f5ec'; c.fillText(b.label || '', w / 2, y - px * 0.8);
-    c.shadowBlur = 0; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(x - 3, y - 3, bw + 6, bh + 6);
-    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1; c.strokeRect(x - 3.5, y - 3.5, bw + 7, bh + 7);
+    const y = y0 + i * row, bh = Math.max(8, px * 0.6);
+    c.font = `600 ${px * 0.9}px ${FONT}`; c.fillStyle = '#e8f5ec'; c.fillText(b.label || '', w / 2, y - px * 0.85);
+    c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x, y, bw, bh);
     const v = clamp(b.v, 0, 1);
     if (b.lo !== undefined) {
-      const inb = v >= b.lo && v <= b.hi;
-      c.fillStyle = inb ? 'rgba(125,255,168,.55)' : 'rgba(125,255,168,.28)'; c.fillRect(x + bw * clamp(b.lo, 0, 1), y, bw * (clamp(b.hi, 0, 1) - clamp(b.lo, 0, 1)), bh);
+      const inb = v >= b.lo && v <= b.hi, lo = clamp(b.lo, 0, 1), hi = clamp(b.hi, 0, 1);
+      c.fillStyle = inb ? 'rgba(125,255,168,.7)' : 'rgba(125,255,168,.35)'; c.fillRect(x + bw * lo, y, bw * (hi - lo), bh);
       if (b.core) { c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x + bw * b.core[0], y, bw * (b.core[1] - b.core[0]), bh); }
-      c.fillStyle = inb ? '#fff' : AMBER; c.fillRect(x + bw * v - 3, y - 6, 6, bh + 12);
+      c.fillStyle = inb ? '#fff' : AMBER; c.fillRect(x + bw * v - 3, y - 5, 6, bh + 10);
     } else { c.fillStyle = b.color || GREEN; c.fillRect(x, y, bw * v, bh); }
   });
-  if (s.pips) { const [n, m] = s.pips; for (let i = 0; i < m; i++) { c.beginPath(); c.arc(w / 2 + (i - (m - 1) / 2) * px * 1.3, h * 0.13 + px * 3, px * 0.32, 0, 7); c.fillStyle = i < n ? GREEN : 'rgba(255,255,255,.25)'; c.fill(); } }
-  if (s.ring) { const r = s.ring, R = px * 2.4, cx = w / 2, cy = h * (r.y ?? 0.5); c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); c.strokeStyle = r.color || GREEN; c.beginPath(); c.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(r.v, 0, 1)); c.stroke(); if (r.pulse) { c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, R * (1 + r.pulse), 0, 7); c.stroke(); } }
-  if (s.reticle) { c.strokeStyle = s.reticle === 2 ? GREEN : 'rgba(255,255,255,.7)'; c.lineWidth = 2; c.beginPath(); c.arc(w / 2, h / 2, s.reticle === 2 ? 14 : 8, 0, 7); c.stroke(); }
-  s.paint?.(c, w, h, s, g, px);
+  if (s.ring) {
+    const r = s.ring, R = px * 2.2, cx = w / 2, cy = r.y === undefined ? h / 2 : L.side ? h * r.y : L.bottom - R;
+    c.fillStyle = 'rgba(0,10,6,.5)'; c.beginPath(); c.arc(cx, cy, R + 6, 0, 7); c.fill();
+    c.lineWidth = 5; c.strokeStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke();
+    c.strokeStyle = r.color || GREEN; c.beginPath(); c.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(r.v, 0, 1)); c.stroke();
+    if (r.pulse) { c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, R * (1 + r.pulse), 0, 7); c.stroke(); }
+  }
+  if (s.reticle) { c.strokeStyle = s.reticle === 2 ? GREEN : 'rgba(255,255,255,.8)'; c.shadowColor = '#000'; c.shadowBlur = 4; c.lineWidth = 2; c.beginPath(); c.arc(w / 2, h / 2, s.reticle === 2 ? 14 : 8, 0, 7); c.stroke(); c.shadowBlur = 0; }
 }
 export const say = (s, text, color) => { s.flash = text; s.flashC = color; s.flashT = 1.1; };
 export { GREEN, AMBER, RED };
@@ -137,9 +159,9 @@ export function lookAround(g, o) {
   const T = o.targets.map(t => ({ ...t, ang: dirTo(t.at), seen: false }));
   const y0 = o.yaw ?? T[0].ang[0], lim = o.yawLimit ?? 2.2;
   return act(g, {
-    kind: 'look', max: o.max ?? 75, touch: ['attack'],
-    state: { yaw: y0, pitch: o.pitch || 0, dwell: 0, n: 0, title: o.title, sub: g => `Look with ${g.input.device === 'keys' ? 'the mouse or WASD' : 'the stick'}`, pips: [0, T.length], reticle: 1, ring: null },
-    init(s) { g.cam.drive(c => { const e = typeof o.eyeFn === 'function' ? o.eyeFn() : eye; c.pos = e; c.look = [e[0] + Math.sin(s.yaw) * Math.cos(s.pitch) * 10, e[1] + Math.sin(s.pitch) * 10, e[2] + Math.cos(s.yaw) * Math.cos(s.pitch) * 10]; c.fov = damp(c.fov, s.focus ? (o.fov || 55) * 0.8 : o.fov || 55, 4, 1 / 60); c.roll = 0; }, { blend: o.blend ?? 0.5 }); },
+    kind: 'look', max: o.max ?? 75, touch: [],
+    state: { yaw: y0, pitch: o.pitch || 0, dwell: 0, n: 0, title: o.title, sub: g => `Look with ${g.input.device === 'keys' ? 'the mouse or WASD' : g.input.device === 'touch' ? 'the stick or a drag' : 'the stick'}`, pips: [0, T.length], reticle: 1, ring: null },
+    init(s) { g.cam.drive((c, dt) => { const e = typeof o.eyeFn === 'function' ? o.eyeFn() : eye; c.pos = e; c.look = [e[0] + Math.sin(s.yaw) * Math.cos(s.pitch) * 10, e[1] + Math.sin(s.pitch) * 10, e[2] + Math.cos(s.yaw) * Math.cos(s.pitch) * 10]; c.fov = damp(c.fov, s.focus ? (o.fov || 55) * 0.8 : o.fov || 55, 4, dt); c.roll = 0; }, { blend: o.blend ?? 0.5 }); },
     update(s, dt, g, inp) {
       const r = TUNE.lookRateRadPerSec * dt;
       s.yaw = y0 + clamp(wrap(s.yaw - y0 - inp.lookX - inp.mx * r), -lim, lim);
@@ -169,9 +191,9 @@ export function lookAround(g, o) {
 export function balance(g, o = {}) {
   const dur = D(g, o.sec || 8);
   return act(g, {
-    kind: 'balance', max: o.max ?? 60, real: o.real, touch: ['attack'],
+    kind: 'balance', max: o.max ?? 60, real: o.real, touch: [],
     state: { x: 0, y: 0, p: 0, noise: 0, title: o.title, sub: g => `Keep centred with ${moveName(g)}`, gauges: [{ label: o.label || 'Time', v: 0 }, { label: o.noiseLabel || 'Strain', v: 0, color: RED }],
-      paint(c, w, h, s, g, px) { const R = px * 3.2, cx = w < 700 ? w / 2 : w * 0.84, cy = w < 700 ? h * 0.55 : h * 0.6; c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); c.strokeStyle = GREEN; c.beginPath(); c.arc(cx, cy, R * 0.45, 0, 7); c.stroke(); const out = Math.hypot(s.x, s.y) > 0.45; c.fillStyle = out ? RED : '#fff'; c.beginPath(); c.arc(cx + s.x * R, cy - s.y * R, px * 0.45, 0, 7); c.fill(); } },
+      paint(c, w, h, s, g, px, L) { const R = px * 3.2, cx = L.side ? w * 0.82 : w / 2, cy = L.side ? h * 0.4 : L.bottom - px * 11; c.fillStyle = 'rgba(0,10,6,.5)'; c.beginPath(); c.arc(cx, cy, R + px * 0.6, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); c.strokeStyle = GREEN; c.beginPath(); c.arc(cx, cy, R * 0.45, 0, 7); c.stroke(); const out = Math.hypot(s.x, s.y) > 0.45; c.fillStyle = out ? RED : '#fff'; c.beginPath(); c.arc(cx + s.x * R, cy - s.y * R, px * 0.45, 0, 7); c.fill(); } },
     update(s, dt, g, inp) {
       const k = (o.drift || TUNE.stillDriftPerSec) / diff(g) / assist(s.miss) * (o.intensity?.(s) ?? 1);
       s.x += (Math.sin(s.t * 0.9 + 1) * 0.8 + Math.sin(s.t * 2.3) * 0.4 + s.x * 0.5) * k * dt + inp.mx * TUNE.stillFixPerSec * dt;
@@ -198,7 +220,7 @@ export function glide(g, o) {
   const at = (u, x, y) => { const f = frame(u); return [f.p[0] + f.r[0] * x * span[0], f.p[1] + y * span[1], f.p[2] + f.r[1] * x * span[0]]; };
   gates.forEach(q => { q.pos = at(q.u, q.x, q.y); });
   return act(g, {
-    kind: 'glide', max: dur + 20, touch: ['attack'],
+    kind: 'glide', max: dur + 20, touch: o.boost ? ['attack'] : [],
     state: { x: 0, y: 0, u: 0, got: 0, gates, title: o.title, sub: g => `Steer with ${moveName(g)}${o.boost ? `, hold ${keyName(g)} to surge` : ''}`, pips: [0, n], gauges: [{ label: o.label || '', v: 0 }] },
     init: s => o.init?.(s),
     update(s, dt, g, inp) {
@@ -208,7 +230,7 @@ export function glide(g, o) {
       for (const q of gates) if (!q.done && s.u >= q.u) {
         q.done = true; const inside = Math.hypot(q.x - s.x, q.y - s.y) < 0.45 * diff(g);
         if (inside !== !!o.avoid) { s.got++; g.score(50, 'gate'); g.sfx('qte_hit'); say(s, o.hitText || 'Through'); o.onGate?.(q, true, s); }
-        else { s.miss++; if (o.avoid) { s.slow = TUNE.pipeHitSlow; g.shake(0.5); g.sfx('impact_flesh'); say(s, o.missText || 'Clipped', RED); } o.onGate?.(q, false, s); }
+        else { s.miss++; if (o.avoid) { s.slow = TUNE.pipeHitSlow; shake(g, 0.5); g.sfx('impact_flesh'); say(s, o.missText || 'Clipped', RED); } o.onGate?.(q, false, s); }
         s.pips[0] = s.got;
       }
       s.gauges[0].v = s.u; s.pos = at(s.u, s.x, s.y); s.ahead = at(Math.min(1, s.u + 0.04), s.x * 0.6, s.y * 0.6);

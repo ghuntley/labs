@@ -5,7 +5,7 @@ k = Kit('construct', 3)
 lea = L('leather_red', 'chester', tint='#5e1a12', rough=0.42)
 lea2 = L('leather_red', 'tuft', tint='#3e100c', rough=0.5)
 wood = L('wood_dark', 'con', tint='#3a2214', rough=0.35)
-wood2 = L('wood_worn', 'tv', tint='#7a5430', rough=0.4)
+wood2 = L('wood_dark', 'tv', tint='#6a4024', rough=0.35)
 brass = L('brass', 'con', tint='#b09050')
 cloth = L('fabric', 'tv', tint='#8a7a5a')
 black = M('bakelite', '#151312', 0.3)
@@ -61,6 +61,10 @@ with k.group('tv'):
     for i in range(6): k.box(wood, -0.15, 0.365 + i * 0.026, 0.32, 0.6, 0.01, 0.01)
     for i in range(2): k.rod(brass, (0.26 + i * 0.13, 0.43, 0.31), (0.26 + i * 0.13, 0.43, 0.35), 0.035, 12)
     k.box(black, 0, 0.8, -0.36, 0.6, 0.5, 0.15, 0.05)
+    for i in range(10): k.box(black, -0.4 + i * 0.09, 1.14, -0.312, 0.05, 0.1, 0.01)
+    k.rod(black, (0, 0.8, -0.43), (0, 0.8, -0.5), 0.12, 14, 0.08); k.rod(brass, (0, 0.8, -0.5), (0, 0.8, -0.52), 0.05, 12)
+    for s in (-1, 1): k.beam(brass, (s * 0.45, 1.05, -0.315), (s * 0.1, 0.4, -0.315), 0.02, 0.02)
+    k.box(wood, 0, 0.75, -0.312, 0.95, 0.02, 0.01)
 
 # gun racks: one bay prototype, instanced by the view
 with k.group('rack'):

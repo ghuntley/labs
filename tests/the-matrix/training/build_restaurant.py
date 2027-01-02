@@ -3,18 +3,18 @@ from kit import *
 
 k = Kit('tr-restaurant', 91)
 wood = L('wood_dark', 'rest', tint='#3e2418', rough=0.35)
-carpet = L('carpet', 'rest', tint='#3a3a34')
-wall = L('wallpaper', 'rest', tint='#4a5a4c')
-cloth = L('fabric', 'linen', tint='#e4e0d4')
+carpet = L('carpet', 'rest', tint='#2e2a26')
+wall = L('wallpaper', 'rest', tint='#34443a')
+cloth = L('fabric', 'linen', tint='#d8d2c4')
 uph = L('fabric', 'uph', tint='#8a7458')
 china = M('china', '#eeece6', 0.15)
 silver = M('silver', '#c0c0c0', 0.25, 1)
 gold = L('brass', 'rest', tint='#b08c48')
 glass = M('wineglass', '#c8d0d0', 0.05, 0.3, alpha=0.25)
 wine = M('wine', '#4a0810', 0.1)
-meat = M('steak', '#4a2414', 0.5); rare = M('rare', '#a83a34', 0.35); green = M('parsley', '#3a6a24', 0.6)
+meat = M('steak', '#3a1c10', 0.45); rare = M('rare', '#9a3030', 0.3); green = M('parsley', '#2e5a1c', 0.6)
 bottle = M('bottle', '#1e3018', 0.1, 0.3)
-shade = E('shade', '#ffd8a0', 2.2); flame = E('flame', '#ffb050', 5)
+shade = E('shade', '#ffd8a0', 1.6); flame = E('flame', '#ffb050', 5)
 H = 5
 k.span(carpet, -10, -0.1, -9, 10, 0, 9); k.span(wall, -10, H, -9, 10, H + .1, 9)
 for x in range(-8, 9, 4): k.box(wood, x, H - 0.2, 0, 0.4, 0.4, 18)
@@ -61,8 +61,15 @@ def plate(x, z):
 
 
 def table(hero=False):
-    k.lathe(cloth, [(0.78, 0.25), (0.74, 0.5), (0.7, 0.74), (0.68, 0.76), (0.001, 0.76)], n=32 if hero else 18)
-    k.cyl(gold, 0, 0.76, 0, 0.05, 0.02, 10); k.cyl(gold, 0, 0.78, 0, 0.008, 0.25, 6); k.cyl(shade, 0, 0.98, 0, 0.1, 0.14, 14, 0.06)
+    # draped cloth with folds
+    def drape(u, v):
+        a = u * TAU; f = math.sin(a * 14) * 0.025 * (1 - v)
+        r = 0.7 + 0.08 * (1 - v) + f
+        return (math.sin(a) * r, 0.22 + v * 0.53, math.cos(a) * r)
+    k.grid(cloth, drape, 56 if hero else 28, 4 if hero else 2)
+    k.lathe(cloth, [(0.7, 0.75), (0.68, 0.76), (0.001, 0.76)], n=32 if hero else 18)
+    k.lathe(gold, [(0.05, 0), (0.05, 0.01), (0.012, 0.04), (0.008, 0.2)], 0, 0.76, 0.12 if hero else 0, 10)
+    k.lathe(shade, [(0.075, 0), (0.07, 0.05), (0.045, 0.11)], 0, 0.93, 0.12 if hero else 0, 14)
     for s in (-1, 1):
         plate(0, s * 0.42); wglass(s * 0.2, s * 0.3); wglass(-s * 0.22, s * 0.25, False)
         for q in (-1, 1): k.box(silver, q * 0.18, 0.765, s * 0.45, 0.015, 0.005, 0.18)
@@ -72,17 +79,26 @@ with k.group('table'): table()
 table(True)
 # steak dinner on Cypher's side (-Z)
 with k.at(0, 0.772, -0.42):
-    k.lathe(M('jus', '#3a1a0c', 0.1), [(0.08, 0), (0.001, 0.002)], n=16)
-    k.rbox(meat, -0.02, 0.02, 0, 0.09, 0.04, 0.07, 0.012, 2, yaw=0.3)
+    k.lathe(M('jus', '#2e140a', 0.08), [(0.085, 0), (0.06, 0.002), (0.001, 0.003)], n=20)
+    def steak(u, v):
+        a = u * TAU; t = v
+        r = (0.05 + 0.008 * math.sin(a * 3)) * (1 - max(0, t - .7) * 3.3)
+        return (-0.02 + math.cos(a) * r * 1.2, 0.045 * min(1, t * 1.4) + 0.003 * math.sin(a * 9 + t * 7), -math.sin(a) * r * 0.8)
+    k.grid(meat, steak, 24, 6)
+    for i in range(4): k.box(M('char', '#140a06', 0.7), -0.045 + i * 0.016, 0.047, 0, 0.004, 0.003, 0.05, yaw=0.5)
     for i in range(3):
-        with k.at(0.045 + i * 0.012, 0.012, 0.01 * i, 0.3 + i * 0.2, 0, 1.1): k.box(meat, 0, 0, 0, 0.012, 0.04, 0.065); k.box(rare, 0, 0, 0, 0.013, 0.03, 0.052)
-    for i in range(9): k.rock(green, k.rand(-.07, .07), 0.01, k.rand(-.07, .07), 0.012, (1, .6, 1), 1)
+        with k.at(0.05 + i * 0.014, 0.014, -0.02 + 0.015 * i, 0.3 + i * 0.25, 0, 1.2):
+            k.sphere(meat, 0, 0, 0, 0.03, 10, 6, (0.25, 0.7, 1)); k.sphere(rare, 0, 0, 0, 0.026, 10, 6, (0.3, 0.6, 0.95))
+    for i in range(16):
+        a = 2 + i * 0.2; k.rock(green, math.cos(a) * 0.07, 0.008, math.sin(a) * 0.07, 0.008, (1.3, .5, 1), 1)
+    for i in range(3): k.sphere(M('potato', '#b08040', 0.5), -0.06 + i * 0.02, 0.012, -0.06 + (i % 2) * 0.01, 0.014, 8, 5)
 k.lathe(bottle, [(0.035, 0), (0.037, 0.2), (0.014, 0.26), (0.014, 0.32), (0.001, 0.32)], -0.3, 0.76, 0.0, 12)
 for s in (-1, 1): k.cyl(silver, 0.3, 0.76, s * 0.05, 0.015, 0.07, 8, 0.012)
 
 with k.group('chair'):
     k.rbox(uph, 0, 0.41, 0, 0.5, 0.1, 0.5, 0.03, 2)
-    k.rbox(uph, 0, 0.75, -0.24, 0.5, 0.7, 0.08, 0.035, 2, pitch=-0.1)
+    k.rbox(uph, 0, 0.72, -0.24, 0.48, 0.62, 0.08, 0.035, 2, pitch=-0.1)
+    k.box(wood, 0, 0.35, 0, 0.48, 0.04, 0.48)
     for sx in (-1, 1):
         for sz in (-1, 1): k.rod(wood, (sx * .21, 0, sz * .21), (sx * .21, 0.38, sz * .21), 0.018, 6, 0.025)
 # harp
@@ -102,4 +118,14 @@ with k.at(8.8, 0, 0, -PI / 2):
     for y in (1.5, 2.0, 2.5):
         k.box(wood, 0, y, -1.0, 6, 0.04, 0.3); k.box(shade, 0, y - 0.03, -1.0, 5.8, 0.01, 0.05)
         for i in range(24): k.lathe(k.pick([bottle, wine, gold]), [(0.04, 0), (0.04, 0.2), (0.015, 0.26), (0.015, 0.32)], -2.8 + i * 0.24, y + 0.02, -1.0, 6)
+# chandeliers and greenery
+for x, z in ((-5, 0), (5, 0), (0, 5), (0, -5)):
+    k.rod(gold, (x, H, z), (x, 3.9, z), 0.015, 5); k.torus(gold, x, 3.8, z, 0.5, 0.02, 20, 4); k.torus(gold, x, 4.05, z, 0.28, 0.015, 14, 4)
+    for i, cx, cz, a in k.ring_of(8, 0.5, cx=x, cz=z):
+        k.cyl(china, cx, 3.8, cz, 0.015, 0.1, 5); k.sphere(flame, cx, 3.93, cz, 0.02, 6, 4, (1, 1.5, 1)); k.rod(gold, (x, 3.9, z), (cx, 3.8, cz), 0.008, 3)
+leaf = L('foliage', 'rest', tint='#2a4a2a')
+for x, z in ((-9.2, -8.2), (9.2, -8.2), (9.2, 8.2), (-9.2, 8.2), (3.5, 8.3), (-3.5, -8.3)):
+    k.lathe(wood, [(0.2, 0), (0.3, 0.5), (0.32, 0.55), (0.28, 0.55)], x, 0, z, 12)
+    for i in range(9):
+        a = i * 2.4; k.spline(leaf, [(x, 0.5, z), (x + math.cos(a) * .3, 1.4 + (i % 3) * .2, z + math.sin(a) * .3), (x + math.cos(a) * .8, 1.2 + (i % 3) * .3, z + math.sin(a) * .8)], lambda u: 0.02 + 0.08 * math.sin(u * PI), 4, 4)
 k.export()
