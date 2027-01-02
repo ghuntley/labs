@@ -201,11 +201,58 @@ export async function load(R, file) {
   }
   // Fine detail rides along with the part it belongs to.
   for (const n in parts) {
-    if (!n.endsWith('_fine')) continue;
+    if (!n.endsWith('_fine') && !n.endsWith('_hero')) continue;
     const o = parts[n], host = parts[n.slice(0, -5)];
     if (host && o.parent) { o.position.sub(host.position); host.add(o); } else o.removeFromParent();
   }
+  // Desktop tiers swap in the richer twin of a part.
+  for (const n in parts) {
+    const o = parts[n]; if (!o.userData.hi) continue;
+    const base = n.slice(0, -3);
+    if (R.q.detail >= o.userData.hi && !R.q.handheld) { parts[base]?.removeFromParent(); parts[base] = o; o.name = base; } else o.removeFromParent();
+    delete parts[n];
+  }
   return { root, parts };
+}
+// Whether this tier can afford desktop-only extras.
+export const rich = R => R.q.detail >= 3 && !R.q.handheld;
+
+// Plain float copies of a geometry's attributes, so that packed and generated geometry merge.
+export function plain(geo, m) {
+  const g = new THREE.BufferGeometry();
+  for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) {
+    const a = geo.attributes[k], f = new Float32Array(geo.attributes.position.count * n);
+    if (a) for (let i = 0; i < a.count; i++) { f[i * n] = a.getX(i); f[i * n + 1] = a.getY(i); if (n > 2) f[i * n + 2] = a.getZ(i); }
+    else if (k === 'color') f.fill(1);
+    g.setAttribute(k, new THREE.BufferAttribute(f, n));
+  }
+  const c = geo.attributes.position.count;
+  g.setIndex(geo.index ? Array.from({ length: geo.index.count }, (_, i) => geo.index.getX(i)) : Array.from({ length: c }, (_, i) => i));
+  if (m) g.applyMatrix4(m);
+  return g;
+}
+// Merge the meshes under several objects into one mesh per material, in the space of their common parent.
+export function merge(list, o = {}) {
+  const by = new Map(), out = new THREE.Group();
+  for (const obj of list) {
+    if (!obj) continue;
+    const was = obj.parent; if (was) was.remove(obj);
+    obj.updateMatrixWorld(true);
+    obj.traverse(c => {
+      if (!c.isMesh) return;
+      const k = c.material.uuid + (c.castShadow ? 's' : '');
+      if (!by.has(k)) by.set(k, { c, geos: [] });
+      by.get(k).geos.push(plain(c.geometry, c.matrixWorld));
+    });
+    if (was && o.keep) was.add(obj);
+  }
+  for (const { c, geos } of by.values()) {
+    const mesh = new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], c.material);
+    mesh.castShadow = c.castShadow; mesh.receiveShadow = c.receiveShadow; mesh.renderOrder = c.renderOrder;
+    if (o.pom === false) mesh.userData.pom = false;
+    out.add(mesh);
+  }
+  return out;
 }
 // A named part, detached and reset to the origin.
 export function take(model, name) {

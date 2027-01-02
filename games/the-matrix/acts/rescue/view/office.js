@@ -1,27 +1,13 @@
 // The interrogation office, shared by gov-office and gov-air.
-import { THREE, load, take, group, glass, canvasTex, cached, alphaTex, ours, rng, light, Puffs, Chips, Decals, shardGeo, rockGeo, cable, texture, bare, rig, roughOf, setRough, beams } from './kit.js';
+import { THREE, load, take, group, glass, alphaTex, ours, rng, light, Puffs, Chips, Decals, shardGeo, rockGeo, texture, bare, rig, roughOf, setRough, beams, merge } from './kit.js';
+import { screens } from './screens.js';
+import { restraints } from './restraints.js';
 import { dress } from './dress.js';
 import { OFFICE as O, bayPanes } from '../layout.js';
 import { AIR_OFFICE, rigLevels } from '../rigs.js';
 
-const screens = () => cached('office-screens', () => {
-  let screenTex;
-  const r = rng(12);
-  screenTex = canvasTex(1024, 1024, (x) => {
-    for (let i = 0; i < 4; i++) {
-      x.save(); x.translate((i % 2) * 512, (i >> 1) * 512);
-      x.fillStyle = '#021a14'; x.fillRect(0, 0, 512, 512); x.strokeStyle = x.fillStyle = i === 1 ? '#50e0e0' : '#40f090'; x.lineWidth = 2;
-      x.strokeRect(20, 20, 472, 472); x.font = '16px monospace';
-      x.fillText(['NEURAL ACTIVITY', 'CORTEX SCAN', 'SERUM UPTAKE', 'ACCESS'][i], 36, 50);
-      if (i === 0 || i === 3) for (let k = 0; k < 7; k++) { x.beginPath(); for (let t = 0; t <= 300; t += 4) x.lineTo(170 + t, 100 + k * 52 + Math.sin(t * 0.1 + k) * 8 * r() + (r() - 0.5) * 14); x.stroke(); x.fillRect(36, 94 + k * 52, 60 + r() * 60, 8); }
-      if (i === 1) for (const cx of [140, 370]) { for (let k = 0; k < 500; k++) { const a = r() * 6.28, d = Math.sqrt(r()); x.globalAlpha = 0.3 + r() * 0.6; x.fillRect(cx + Math.cos(a) * d * 95, 220 + Math.sin(a) * d * 120, 5, 5); } x.globalAlpha = 1; }
-      if (i === 1) for (let k = 0; k < 40; k++) { const h = r() * 80; x.fillRect(40 + k * 11, 470 - h, 7, h); }
-      if (i === 2) { for (let k = 0; k < 12; k++) { x.globalAlpha = 0.25; x.fillRect(40, 80 + k * 32, 430, 1); } x.globalAlpha = 1; x.lineWidth = 4; x.beginPath(); for (let t = 0; t <= 420; t += 10) x.lineTo(45 + t, 420 - 300 / (1 + Math.exp(-(t - 200) / 50)) + r() * 10); x.stroke(); x.font = 'bold 54px monospace'; x.fillText('87%', 50, 140); }
-      x.restore();
-    }
-  });
-  screenTex.flipY = false; return screenTex;
-});
+// Furniture that the door gun tears apart, and how far gone the room is when each piece gives way.
+const PIECES = [['lamps', 0.12], ['desk', 0.25], ['sofa', 0.4], ['cart', 0.55], ['credenza', 0.7]];
 
 // Falling sprinkler water: streaks spawned in cones under each head.
 function sprinklerRain(heads, n) {
@@ -47,52 +33,29 @@ function sprinklerRain(heads, n) {
 
 export async function buildOffice(ctx, o = {}) {
   const { R, root, q } = ctx; let G = ctx.g;
-  const M = await load(R, 'office'), grp = new THREE.Group(); root.add(grp);
+  const [M, X] = await Promise.all([load(R, 'office'), o.outside ? load(R, 'wreck') : null]), grp = new THREE.Group(); root.add(grp);
   // private materials so wetness and mood can change them
   const mats = new Map();
-  const clone = ob => ob.traverse(c => { if (!c.isMesh) return; let m = mats.get(c.material); if (!m) { m = c.material.clone(); m.userData.base = { r: roughOf(m), c: m.color.clone() }; mats.set(c.material, m); if (m.name === 'tx_screens') m.map = screens(); } c.material = m; });
-  for (const n of ['static', 'floor', 'cove']) { const p = M.parts[n]; clone(p); grp.add(p); }
+  const clone = ob => ob.traverse(c => { if (!c.isMesh) return; let m = mats.get(c.material); if (!m) { m = c.material.clone(); m.userData.base = { r: roughOf(m), c: m.color.clone() }; mats.set(c.material, m); if (m.name === 'tx_screens') { m.map = screens(); m.color.setScalar(2.2); } } c.material = m; });
+  const pieces = [];
+  if (X) {
+    for (const [n, at] of PIECES) { const whole = M.parts[n], torn = X.parts[n + '_x']; if (!whole || !torn) continue; torn.visible = false; clone(whole); clone(torn); grp.add(whole, torn); pieces.push({ n, at, whole, torn }); }
+    const scars = X.parts.scars; if (scars) { scars.visible = false; clone(scars); grp.add(scars); pieces.push({ n: 'scars', at: 0.5, whole: new THREE.Group(), torn: scars }); }
+    for (const n of ['static', 'floor', 'cove']) { const p = M.parts[n]; clone(p); grp.add(p); }
+  } else {
+    // Nothing here will break, so the furniture joins the shell.
+    const shell = merge([M.parts.static, ...PIECES.map(([n]) => M.parts[n])]);
+    for (const p of [shell, M.parts.floor, M.parts.cove]) { clone(p); grp.add(p); }
+  }
   const clutter = await dress(R, 'gov-office', G.setDef); clone(clutter); grp.add(clutter);
   let cv = null; M.parts.cove?.traverse(c => { if (c.isMesh) cv = c.material = c.material.clone(); });
   const part = n => { const p = take(M, n); clone(p); return p; };
   const props = {};
-  props.chair = part('chair'); props.chair2 = part('chair'); props.tray = part('tray');
+  props.chair = part('chair'); props.chair2 = part('chair'); props.tray = group(part('tray'));
   const hinge = group(part('door')); hinge.position.set(0, 0, -O.door.w / 2); props.door = group(hinge);
 
-  // electrode leads from the trolley to the prisoner, and the cuffs on his wrists; both follow his bones
-  const leads = new THREE.Group(); props.leads = leads; leads.userData.fixed = true; leads.userData.contact = false;
-  const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 1, roughness: 0.28 });
-  const cuffGeo = new THREE.TorusGeometry(0.041, 0.0065, 6, 20).scale(1, 1, 1.5);
-  const cuffs = [0, 1].map(() => { const c = new THREE.Mesh(cuffGeo, steel); leads.add(c); return c; });
-  const link = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 1, 5), steel); leads.add(link);
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), Zax = V3(0, 0, 1), Yax = V3(0, 1, 0), ta = V3(), tb = V3(), td = V3();
-  // [bone, offset in world space]. The leads run low to the electrodes on his flank, clear of the cuffs.
-  const PADS = [['chest', [-0.15, 0.1, -0.06]], ['chest', [-0.16, 0.16, -0.04]], ['chest', [-0.15, 0.06, -0.1]]];
-  const wires = PADS.map((_, i) => { const c = cable(28, 0.003, [0x55574f, 0x1c1e1e, 0x4a1c1a][i], 4); leads.add(c); return c; });
-  const rest = { chest: V3(0, 0.79, 0), head: V3(0, 1.26, -0.07), neck: V3(0, 1.12, -0.01), handL: V3(-0.07, 0.63, 0.3), handR: V3(0.08, 0.63, 0.31), foreArmL: V3(-0.15, 0.86, 0.18), foreArmR: V3(0.15, 0.86, 0.18) };
-  const bone = (f, n, out) => (f?.bones?.[n] ? f.bones[n].getWorldPosition(out) : out.copy(rest[n]));
-  let wired = 0;
-  function bind(g, force) {
-    const a = g.actors.get('morpheus'), f = a && ctx.V?.figure?.(a);
-    const on = !a || (a.base === 'sit_bound' && Math.hypot(a.pos[0], a.pos[2]) < 0.3);
-    leads.children.forEach(c => { c.visible = on; });
-    if (!on) return;
-    f?.root.updateMatrixWorld(true);
-    ['L', 'R'].forEach((s, i) => {
-      bone(f, 'hand' + s, ta); bone(f, 'foreArm' + s, tb); td.subVectors(tb, ta).normalize();
-      cuffs[i].position.copy(ta).addScaledVector(td, -0.005); cuffs[i].quaternion.setFromUnitVectors(Zax, td);
-    });
-    td.subVectors(cuffs[1].position, cuffs[0].position); const l = td.length() || 0.01;
-    link.position.copy(cuffs[0].position).addScaledVector(td, 0.5); link.scale.y = l; link.quaternion.setFromUnitVectors(Yax, td.normalize());
-    if (!force && wired++ % 3) return;
-    PADS.forEach(([n, off], i) => {
-      const e = bone(f, n, V3()).add(ta.fromArray(off)), o = i * 0.04;
-      const cur = new THREE.CatmullRomCurve3([V3(O.cart.x + 0.25, 0.5 + i * 0.02, O.cart.z + o), V3(-1.3, 0.12, 0.5 + o), V3(-1.0, 0.01, 0.3 + o), V3(-0.6, 0.01, 0.05 + o),
-        V3(-0.36 - o * 0.5, 0.2, -0.02 + o), V3(-0.27 - o * 0.3, 0.55, -0.05), V3(-0.22, e.y - 0.12, e.z), e], false, 'centripetal');
-      wires[i].userData.points.forEach((p, k) => { p.copy(cur.getPoint(k / 28)); p.y = Math.max(0.01, p.y); }); wires[i].userData.commit();
-    });
-  }
-  bind(G, true);
+  // Cuffs on the prisoner's wrists and the leads from his temples; both follow his bones.
+  const held = restraints(ctx, M), leads = props.leads = held.group;
 
   // glazing
   const gm = glass({ opacity: o.outside ? 0.06 : 0.1, color: 0x88a8a0 });
@@ -139,6 +102,11 @@ export async function buildOffice(ctx, o = {}) {
   const order = dmg.map((d, i) => [Math.sin(d[1][0] * 0.9 + d[1][2]) + r() * 0.8, i]).sort((a, b) => a[0] - b[0]).map(a => dmg[a[1]]);
   let shown = 0, holesShown = 0;
   const setDamage = v => {
+    for (const p of pieces) {
+      const on = v >= p.at; if (p.torn.visible === on) continue;
+      p.torn.visible = on; p.whole.visible = !on;
+      if (p.n === 'cart') props.tray.children.forEach(c => { c.visible = !on; });
+    }
     const n = Math.floor(v * order.length);
     if (n < shown) { decals.clear(); bits.clear(); shown = 0; }
     for (; shown < n; shown++) { const d = order[shown]; decals.add(d[0], d[1], d[2], d[0] === 14 ? d[3] * 2.5 : d[3], shown); if (shown % 3 === 0) bits.add([d[1][0] + d[2][0] * (0.1 + r() * 0.9), 0.015, d[1][2] + d[2][2] * (0.1 + r() * 0.9)], [0, 0, 0], 0.012 + r() * 0.03, { rest: true }); }
@@ -169,19 +137,24 @@ export async function buildOffice(ctx, o = {}) {
     // Seen from outside in daylight the room has to compete with the sun.
     staged = Object.entries(AIR_OFFICE).map(([name, [d]]) => ({ name, l: light(R, grp, { name, ...d }) }));
   } else if (o.lights !== false && full) {
-    const K = 1.15, day = 0xdcecf0, lamp = 0xfff0dc;
-    L.win = light(R, grp, { type: 'area', pos: [0, 2.3, -7.0], target: [0, 0.8, 0], color: day, intensity: 55 * K, range: 12, angle: 1.15, radius: 1.5, volumetric: 0.2, specular: 0.5, priority: 3 });
-    L.win2 = light(R, grp, { type: 'spot', pos: [-1.8, 2.7, -6.6], target: [0.5, 0.6, -0.5], color: day, intensity: 40 * K, range: 12, angle: 0.75, penumbra: 0.9, radius: 0.8, shadow: true, volumetric: 0.3, priority: 2 });
-    L.cove = light(R, grp, { pos: [0, 3.0, -1.4], color: 0xe0f0e8, intensity: 3.5 * K, range: 8, radius: 1.5, volumetric: 0.1, specular: 0.4 });
-    L.key = light(R, grp, { type: 'spot', pos: [2.6, 3.1, -2.4], target: [0, 1.0, -0.5], color: 0xf0f4ec, intensity: 16 * K, range: 8, angle: 0.55, penumbra: 0.8, radius: 0.3, shadow: true, volumetric: 0, priority: 3 });
-    L.top = light(R, grp, { type: 'spot', pos: [0.2, 3.25, 0.3], target: [0, 0, -0.2], color: 0xe8f4f0, intensity: 10 * K, range: 6, angle: 0.7, penumbra: 0.9, radius: 0.4, volumetric: 0.2, priority: 2 });
-    L.bar = light(R, grp, { pos: [O.credenza.x, 1.4, 2.5], color: 0xffe4c0, intensity: 3 * K, range: 4, radius: 0.4, volumetric: 0 });
-    L.l1 = light(R, grp, { pos: [-3.8, 1.5, -5.2], color: 0xffe0b8, intensity: 2.5 * K, range: 3.5, volumetric: 0 });
-    L.l2 = light(R, grp, { pos: [3.8, 1.5, -5.2], color: 0xffe0b8, intensity: 2.5 * K, range: 3.5, volumetric: 0 });
-    L.scr = light(R, grp, { pos: [O.cart.x + 0.5, 1.3, O.cart.z], color: 0x50f0a0, intensity: 1.2 * K, range: 2.5, volumetric: 0, bounce: 0 });
-    const spots = [[-2.2, 2.55], [2.2, 2.55], [-3.95, -1.4], [3.95, -1.4], [-3.95, 1.4]];
-    pools = rig(R, grp, spots.map(([x, z]) => ({ type: 'spot', pos: [x, 3.1, z], target: [x * 1.08, 0, z * 1.1], color: lamp, intensity: 8 * K, range: 5.5, angle: 0.9, penumbra: 0.9, radius: 0.2, volumetric: 0 })));
-    corr = rig(R, grp, [-4, 2, 8].map(z => ({ type: 'spot', pos: [6, 2.8, z], target: [6, 0, z], color: 0xd8ecf4, intensity: 12 * K, range: 6, angle: 1.0, penumbra: 0.9, radius: 0.4, volumetric: 0 })));
+    // Cold daylight rakes in from the bay and dies toward the back of the room. One hard key from the
+    // window side models the faces; the monitors answer it in teal from the other side.
+    const K = 1, day = 0xcfe6ea, lamp = 0xe8ece0;
+    L.win = light(R, grp, { type: 'area', pos: [0, 2.2, -7.0], target: [0, 0.6, -1], color: day, intensity: 30 * K, range: 10, angle: 1.0, radius: 1.5, volumetric: 0.1, specular: 0.6, priority: 3 });
+    L.win2 = light(R, grp, { type: 'spot', pos: [-2.2, 2.8, -6.8], target: [0.3, 0.8, -0.3], color: day, intensity: 60 * K, range: 12, angle: 0.5, penumbra: 0.8, radius: 0.6, shadow: true, volumetric: 0.2, priority: 2 });
+    L.cove = light(R, grp, { pos: [0, 3.0, -1.4], color: 0xd0e8e0, intensity: 1.3 * K, range: 7, radius: 1.5, volumetric: 0, specular: 0.4 });
+    L.key = light(R, grp, { type: 'spot', pos: [2.4, 2.5, -1.6], target: [0, 1.2, -0.5], color: 0xe0f0ee, intensity: 14 * K, range: 6, angle: 0.5, penumbra: 0.7, radius: 0.25, shadow: true, volumetric: 0, priority: 4 });
+    L.top = light(R, grp, { type: 'spot', pos: [0.2, 3.25, 0.1], target: [0, 0, -0.3], color: 0xd8ecec, intensity: 7 * K, range: 5, angle: 0.5, penumbra: 0.8, radius: 0.3, volumetric: 0.1, priority: 2 });
+    L.bar = light(R, grp, { pos: [O.credenza.x, 1.35, 2.6], color: 0xffe0b8, intensity: 1.0 * K, range: 3, radius: 0.4, volumetric: 0 });
+    L.l1 = light(R, grp, { pos: [-3.8, 1.5, -5.2], color: 0xffdcb0, intensity: 1.0 * K, range: 3, volumetric: 0 });
+    L.l2 = light(R, grp, { pos: [3.8, 1.5, -5.2], color: 0xffdcb0, intensity: 1.0 * K, range: 3, volumetric: 0 });
+    // Monitor glow on the prisoner, and the laptops' glow on whoever sits at the desk.
+    L.scr = light(R, grp, { type: 'spot', pos: [O.cart.x + 0.15, 1.45, O.cart.z - 0.35], target: [0, 1.25, -0.2], color: 0x40d8d0, intensity: 5 * K, range: 4, angle: 0.6, penumbra: 0.9, radius: 0.2, volumetric: 0, bounce: 0, priority: 3, flicker: 'tv' });
+    L.lap = light(R, grp, { type: 'spot', pos: [O.desk.x - 0.05, 1.05, O.desk.z], target: [O.desk.x - 1, 1.3, O.desk.z], color: 0x40d8d0, intensity: 3 * K, range: 2.5, angle: 0.9, penumbra: 0.9, radius: 0.2, volumetric: 0, bounce: 0, priority: 2 });
+    L.tray = light(R, grp, { type: 'spot', pos: [O.cart.x + 0.5, 2.4, O.cart.z - 0.6], target: [O.cart.x, 0.9, O.cart.z], color: 0xd8ecec, intensity: 9 * K, range: 3.5, angle: 0.45, penumbra: 0.8, radius: 0.3, volumetric: 0, priority: 1 });
+    const spots = [[-1.2, 2.55], [2.0, 2.3], [3.95, -1.4]];
+    pools = rig(R, grp, spots.map(([x, z]) => ({ type: 'spot', pos: [x, 3.1, z], target: [x, 0, z > 2 ? 3.0 : z], color: lamp, intensity: 7 * K, range: 5, angle: 0.65, penumbra: 0.9, radius: 0.2, volumetric: 0 })));
+    corr = rig(R, grp, [-4, 2, 8].map(z => ({ type: 'spot', pos: [6, 2.8, z], target: [6, 0, z], color: 0xd8ecf4, intensity: 10 * K, range: 6, angle: 1.0, penumbra: 0.9, radius: 0.4, volumetric: 0 })));
   } else if (o.lights !== false) {
     L.win = light(R, grp, { type: 'spot', pos: [0, 2.6, -6.8], target: [0, 0.6, 1], color: 0xd0e8e8, intensity: 30, range: 16, angle: 1.0, shadow: q.detail > 1 });
     L.cove = light(R, grp, { pos: [0, 2.6, -1.4], color: 0xd0f0e0, intensity: 6, range: 10 });
@@ -199,7 +172,7 @@ export async function buildOffice(ctx, o = {}) {
 
   const rays = beams(R, o.outside ? 'air-office' : 'gov-office');
   let wetNow = -1, moodNow = -1;
-  const dry = new THREE.Color(full ? 0xf0f2ee : 0xd0f0e0), teal = new THREE.Color(o.outside ? 0xb0e0e8 : 0x90d8e0), tmp = new THREE.Color();
+  const dry = new THREE.Color(full ? 0xd8ecec : 0xd0f0e0), teal = new THREE.Color(o.outside ? 0xb0e0e8 : 0x90d8e0), tmp = new THREE.Color();
   function apply(wet, mood) {
     // The light that lets the room compete with daylight is too much once the camera steps inside.
     if (place !== placeNow) { placeNow = place; rays.set('inside', place === 'in' ? 1 : 0); rays.set('holes', place === 'in' ? holesShown / 24 : 0); const k = rigLevels(AIR_OFFICE, place, q.perCell > 2 ? q.perCell : Infinity); for (const { name, l } of staged) l.set(k[name]); }
@@ -212,15 +185,15 @@ export async function buildOffice(ctx, o = {}) {
     rays.set('day', (1 - mood * 0.7) * (1 + wet * 0.6)); rays.set('mood', mood);
     water.visible = rain.visible = wet > 0.01; water.material.opacity = 0.65 * wet; rain.material.uniforms.k.value = wet * (full ? (o.outside ? 0.3 : 0.6) : 1);
     tmp.copy(dry).lerp(teal, wet);
-    L.win?.set(1 - mood * 0.6); L.win2?.set(1 - mood * 0.6); L.cove?.set((1 - mood * 0.7) * (1 + wet * 0.5)); L.cove?.color(tmp); L.key?.set(1 + mood * 1.0); L.key?.color(tmp.clone().lerp(new THREE.Color(0xfff4e8), 0.6));
-    L.top?.set((1 + mood * 0.6) * (1 + wet * 0.8)); L.top?.color(tmp);
-    L.win?.color(new THREE.Color(0xd8ecf0).lerp(teal, wet * 0.5)); L.win2?.color(new THREE.Color(0xd8ecf0).lerp(teal, wet * 0.5));
+    L.win?.set(1 - mood * 0.6); L.win2?.set(1 - mood * 0.5); L.cove?.set((1 - mood * 0.8) * (1 + wet * 1.5)); L.cove?.color(tmp); L.key?.set(1 + mood * 0.2); L.key?.color(tmp.clone().lerp(new THREE.Color(0xf4f4ec), 0.5)); L.scr?.set(1 + mood * 0.4);
+    L.top?.set((1 + mood * 0.3) * (1 + wet * 1.2)); L.top?.color(tmp);
+    L.win?.color(new THREE.Color(0xcfe6ea).lerp(teal, wet * 0.5)); L.win2?.color(new THREE.Color(0xcfe6ea).lerp(teal, wet * 0.5));
     for (const k of ['bar', 'l1', 'l2']) L[k]?.set(1 - mood * 0.6);
     for (const l of pools) { l.set(1 - mood * 0.65); if (wet > 0 || l.wet) { l.color(tmp); l.wet = wet > 0; } }
     for (const l of corr) l.color(tmp);
-    const ck = 2.2;
+    const ck = full && !o.outside ? 1.1 + wet * 1.1 : 2.2;
     if (cv) cv.color.setScalar(ck * (1 - mood * 0.7)).lerp(new THREE.Color(0.55, 0.95, 1).multiplyScalar(ck), wet);
-    coveGlow.material.color.setRGB(0.35, 0.45, 0.4).multiplyScalar((1 - mood * 0.7) * (full ? 0.6 : 1)).lerp(new THREE.Color(0.3, 0.55, 0.6), wet);
+    coveGlow.material.color.setRGB(0.35, 0.45, 0.4).multiplyScalar((1 - mood * 0.8) * (full ? (o.outside ? 0.6 : 0.25) : 1)).lerp(new THREE.Color(0.3, 0.55, 0.6), wet);
     o.onMood?.(mood, wet);
   }
 
@@ -244,7 +217,7 @@ export async function buildOffice(ctx, o = {}) {
     update(dt, rdt, g) {
       G = g;
       hinge.rotation.y = -st('door') * 1.6;
-      if (leads.visible) bind(g);
+      if (leads.visible) held.update(dt, g);
       apply(Math.round(st('wet') * 20) / 20, Math.round(st('mood') * 20) / 20);
       setDamage(st('damage')); setHoles(st('holes'));
       rain.material.uniforms.t.value += dt; wn.offset.x += dt * 0.05; wn.offset.y += dt * 0.08;
