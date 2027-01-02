@@ -26,6 +26,12 @@ export class Kit {
   }
 
   op(o) { this.into.push(o); return o; }
+  // Changes set-level fields (look, lookOpts, env, post, ...) for this build only.
+  vary(o) { this.def = { ...this.def, ...o }; if (o.interior !== undefined) this.interior = o.interior; if (o.surface) this.surface = o.surface; return this.def; }
+  // Removes drawn entries that match, leaving collision alone. Used when redressing a set.
+  strip(pred, list = this.into) { let n = 0; for (const o of list) if (!pred(o)) list[n++] = o; const gone = list.length - n; list.length = n; return gone; }
+  // Runs fn with everything it draws going into an existing thing.
+  within(name, fn) { const th = this.things[name], prev = this.into, py = this.y; this.into = th.ops; this.y = 0; try { fn(this, th); } finally { this.into = prev; this.y = py; } return th; }
 
   // ---------------------------------------------------------------- shapes
   // A box standing on y. o: yaw, rx, rz, solid, cam, color, round, mat options in m.

@@ -37,7 +37,7 @@ function credit(w, n, now) { if (w.until > now) return; w.will = Math.min(R.will
 function settle(w, now, held) { w.tremor = { n: w.tremor.n, live: false, end: 0, need: 0, by: [], held }; if (held) credit(w, 8, now); w.next = now + R.tremorEvery; }
 export const echo = {
   initial: () => ({ seats: [], will: 0, surges: 0, until: 0, aids: 0, aidBy: 0, next: 0, tremor: { n: 0, live: false, end: 0, need: 0, by: [], held: false } }),
-  presence(w, seats, now) { seatAll(w, seats, () => ({ aid: 0 })); if (!w.next) w.next = now + R.tremorEvery / 2; },
+  presence(w, seats, now) { seatAll(w, seats, () => ({ aid: 0, dT: 0, cT: 0 })); if (!w.next) w.next = now + R.tremorEvery / 2; },
   tick(w, now) {
     let ch = false;
     if (w.until && now >= w.until) { w.until = 0; w.will = 0; ch = true; }
@@ -51,8 +51,8 @@ export const echo = {
   reduce(w, s, p, { seatId, now }) {
     const me = w.seats.find(q => q.id === seatId); if (!me) return w;
     if (p) {
-      if (s.d > p.d) credit(w, Math.min(3, s.d - p.d), now);
-      if (s.c > p.c) credit(w, 8, now);
+      if (s.d > p.d && now >= me.dT) { me.dT = now + 1000; credit(w, Math.min(3, s.d - p.d), now); }
+      if (s.c > p.c && now >= me.cT) { me.cT = now + 10000; credit(w, 8, now); }
       if (s.k > p.k && now >= me.aid) { me.aid = now + R.aidMs; w.aids = bump(w.aids); w.aidBy = seatId; credit(w, 2, now); }
     }
     const t = w.tremor;
