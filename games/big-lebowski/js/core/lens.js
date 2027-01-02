@@ -11,17 +11,18 @@
 // Every shot is a camera function that the talk() helpers of all three acts accept.
 import { clamp, wrap } from './world.js';
 import { T } from './tuning.js';
+import { VOCAB } from './vocab.js';
 
 const PI = Math.PI, ease = t => t * t * (3 - 2 * t);
 // size: metres of height in frame at the subject; eye: where the eyes sit, 0 top .. 1 bottom; mm: lens; dof.
 export const SIZES = {
-  ecu: { size: 0.22, eye: 0.47, mm: 85, dof: 1 },    // eyes and mouth
-  bcu: { size: 0.34, eye: 0.46, mm: 85, dof: 0.95 }, // forehead to chin
-  cu: { size: 0.48, eye: 0.44, mm: 75, dof: 0.85 },  // head and a little neck
-  mcu: { size: 0.68, eye: 0.38, mm: 65, dof: 0.75 }, // chest up
-  ms: { size: 1.0, eye: 0.32, mm: 50, dof: 0.6 },    // waist up
-  mws: { size: 1.45, eye: 0.27, mm: 40, dof: 0.45 }, // knees up
-  ws: { size: 2.4, eye: 0.24, mm: 32, dof: 0.3 },    // full figure
+  ecu: { size: 0.22, eye: 0.45, mm: 85, dof: 1 },    // eyes and mouth
+  bcu: { size: 0.34, eye: 0.41, mm: 85, dof: 0.95 }, // forehead to chin
+  cu: { size: 0.48, eye: 0.37, mm: 75, dof: 0.85 },  // head and a little neck
+  mcu: { size: 0.68, eye: 0.33, mm: 65, dof: 0.75 }, // chest up
+  ms: { size: 1.0, eye: 0.3, mm: 50, dof: 0.6 },    // waist up
+  mws: { size: 1.45, eye: 0.28, mm: 40, dof: 0.45 }, // knees up
+  ws: { size: 2.4, eye: 0.27, mm: 32, dof: 0.3 },    // full figure
   vws: { size: 4, eye: 0.4, mm: 28, dof: 0.15 },     // figure in its place
 };
 // Vertical field of view in degrees of a lens on a 16:9 frame cut from Super 35 (24.9 mm wide).
@@ -33,6 +34,7 @@ function nearestSize(m) { let b = SIZES.mcu; for (const k in SIZES) if (Math.abs
 
 const HEAD = [[/^(lie|fall)/, 0.3], [/^(fly|glide|swim|sling)/, 0.6], [/^bath/, 0.8], [/^(recline|float)/, 0.9], [/^lounge/, 1.1], [/^(sitGround|sitBed)/, 0.9], [/^kneel/, 1.15], [/^crouch/, 1.0], [/^sitStool/, 1.6], [/^(sit|slump|drive)/, 1.28], [/^dangle/, 2.0]];
 const lying = a => !!a && /^(lie|fall)/.test(a.anim);
+const guess = n => { const k = VOCAB.moves[n]; return (k && HEAD.find(([r]) => r.test(k))) || HEAD.find(([r]) => r.test(n)); };
 // Where someone's eyes are.
 export function headAt(g, who, S) {
   if (Array.isArray(who) && who.length === 3) return who.slice();
@@ -41,7 +43,7 @@ export function headAt(g, who, S) {
   if (a.animal) return [a.x, a.y + a.dy + 0.25 * a.scale, a.z];
   const F = S?.figs?.[a.id];
   if (F?.posed && !a.hidden && !a.jumped) return [F.head.x, F.head.y, F.head.z];
-  return [a.x, a.y + a.dy + (HEAD.find(([r]) => r.test(a.anim))?.[1] ?? 1.65) * (a.scale || 1), a.z];
+  return [a.x, a.y + a.dy + (guess(a.anim)?.[1] ?? 1.65) * (a.scale || 1), a.z];
 }
 const person = (g, w) => (w && !Array.isArray(w) ? g.who(typeof w === 'string' ? w.replace('$', '') : w) : null);
 const aspect = (g, S) => S?.v?.cam?.aspect || g.aspect || 16 / 9;

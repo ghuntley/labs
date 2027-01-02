@@ -9,6 +9,7 @@ import bowlView from '../bowl/view.js';
 import crowdView from '../cast/crowd/index.js';
 import { manner, textTrack, perform, mouthAt, nextBeat, blankPerf, ENERGY } from '../core/speech.js';
 import * as Lens from '../core/lens.js';
+import { Operator } from '../core/operator.js';
 import { T } from '../core/tuning.js';
 import { MOODS, faceOf } from '../core/moods.js';
 import { clamp, damp, dampAngle, wrap, dist2 } from '../core/world.js';
@@ -30,7 +31,7 @@ export class Stage {
     this.figs = {}; this.props = {}; this.fx = {}; this.peers = new Map(); this.assets = {}; this.mods = [];
     this.yaw = 0; this.pitch = 0.16; this.zoom = 1; this.dist = 3; this.trauma = 0; this.flashV = 0; this.fadeIn = 0;
     this.pos = V(); this.at = V(); this.pivot = V(); this.fov = T.fovDeg; this.shot = null; this.n = 0; this.cine = null; this.idleLook = 9; this.g = null; this.voices = null; this.tail = null;
-    this.scene = this.surroundings(); this.lit = { on: false, mode: 'play', subject: null, head: V(), facing: 0, others: [], size: 0, dist: 0, fov: 45, cut: false, light: null, legacy: null, n: 0 };
+    this.scene = this.surroundings(); this.operator = new Operator(); this.lit = { on: false, mode: 'play', subject: null, head: V(), facing: 0, others: [], size: 0, dist: 0, fov: 45, cut: false, light: null, legacy: null, n: 0 };
   }
 
   // ------------------------------------------------------------ building
@@ -65,7 +66,7 @@ export class Stage {
     for (const m of this.mods) m.dispose?.(this, this.g);
     for (const id in this.figs) this.figs[id].f.dispose(); for (const p of this.peers.values()) p.f?.dispose();
     this.mods = []; this.mod = null; this.dressing = null; this.crowd = null; this.tail = null; this.g = null; this.v.shot = null; this.v.clear();
-    this.figs = {}; this.props = {}; this.fx = {}; this.peers = new Map(); this.shot = null; this.cutFor = null; this.partner = this.last = this.cur = this.askFor = null; this.keepSpot = false; this.glide = 0; this.axis = null; this.camNow = null; this.fill = null; this.cine = null;
+    this.figs = {}; this.props = {}; this.fx = {}; this.peers = new Map(); this.shot = null; this.cutFor = null; this.partner = this.partnerFor = this.last = this.cur = this.askFor = null; this.keepSpot = false; this.glide = 0; this.axis = null; this.operator.reset(); this.camNow = null; this.fill = null; this.cine = null;
   }
   // Adds an object to the scene; it goes when the scene does.
   add(o) { this.v.dyn.add(o); return o; }
@@ -491,16 +492,29 @@ export class Stage {
     if (this.g.x.drive) sh.fov = 36;
     sh.off = sh.at.clone().sub(this.headOf(b)); return sh;
   }
+  // Remembers who is talking to whom, whoever holds the camera.
+  attend(s) {
+    const g = this.g, who = s.who && !s.who.hidden && this.figs[s.who.id] ? s.who : null;
+    if (!who) return;
+    if (!who.isMe) this.partner = who;
+    else if (g.talking) {
+      const here = o => o && !o.isMe && !o.hidden && g.cast[o.id] === o && this.figs[o.id] && dist2(o.b, who.b) < 12;
+      if (!here(this.partner) || this.partnerFor !== g.talking) {
+        const r = g.talking.reply, o = r && !/phone|tv|radio|tape/.test(r.fx || '') ? g.who(r.who) || g.who(r.role) : null;
+        this.partner = here(o) ? o : here(this.partner) ? this.partner : this.nearest();
+      }
+    }
+    if (g.talking) this.partnerFor = g.talking;
+    if (!s.ask && !s.pre) { if (this.cur && this.cur !== who) this.last = this.cur; this.cur = who; }
+  }
   cut(s) {
-    const g = this.g; if ((g.cam && !g.cam.cut) || g.holdShot) return;
+    const g = this.g; this.attend(s); if ((g.cam && !g.cam.cut) || g.holdShot) return;
     const who = s.who && !s.who.hidden && this.figs[s.who.id] ? s.who : null;
     if (this.shot?.fixed && !this.shot.used) { this.shot.used = true; if (!s.pre) g.shot = null; else this.shot.used = false; return; }
     for (const a of [g.me, who]) if (a && a.faceTo !== undefined && !a.walker) this.turn(a, a.faceTo);
-    if (who && !who.isMe) this.partner = who;
     if (who) {
       const o = this.other(who);
       if (o && !who.seated && !who.fixed && !who.walker && CALM.test(who.anim) && dist2(o.b, who.b) > 0.5) { const to = Math.atan2(o.x - who.x, o.z - who.z); if (Math.abs(wrap(to - who.ry)) > 0.9) this.turn(who, to); }
-      if (!s.ask && !s.pre) { if (this.cur && this.cur !== who) this.last = this.cur; this.cur = who; }
       const intense = /angry|furious|outraged|shout|menace|whisper|incredulous|deadpan|grief|scheming/.test(s.line?.mood || '');
       if (this.shot?.who === who && this.shot.kind === 'close' && !this.shot.fixed && (!intense || this.shot.close)) return;
       if (!this.shot && !s.ask && o && !g.sc.noWide) return this.set({ ...this.two(who, o, true), opener: true });
@@ -559,7 +573,13 @@ export class Stage {
     if (C) {
       this.camT += dt; ({ pos, at, fov, roll = 0, dof: this.dofNow = 0, k = 0 } = this.scripted(C, dt));
       if (this.glide > 0) { this.glide -= dt; k = 3; }
+      const fov0 = fov;
       if (portrait && !C.keepFov) fov = Math.min(90, fov * 1.3);
+      if (!this.cine && !this.exact) {
+        const bars = g.grade.bars || (cam.aspect > 1.3 && !this.noBars ? 0.06 : 0);
+        const r = this.operator.apply(g, this, C, { pos: [pos.x, pos.y, pos.z], at: [at.x, at.y, at.z], fov, fov0, roll, dof: this.dofNow, subject: this.subNow }, dt, { aspect: cam.aspect, bars });
+        if (r) { at.set(r.at[0], r.at[1], r.at[2]); fov = r.fov; this.dofNow = r.dof; this.focusNow ||= r.focus; if (r.subject) this.subNow = r.subject; if (this.operator.cut) this.snap = true; }
+      }
     } else if (this.shot) {
       const s = this.shot; s.t += dt;
       const own = s.composed && s.drift !== 0; // a scene module that reframes a shot zeroes its drift

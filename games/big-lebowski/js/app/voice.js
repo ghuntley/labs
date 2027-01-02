@@ -40,7 +40,10 @@ export class Voices {
   clock(s) {
     if (!this.sound.c || this.sound.c.state !== 'running') return null;
     const c = this.cur?.sp === s ? this.cur : this.tails.find(x => x.sp === s);
-    return c ? this.sound.c.currentTime - c.at : null;
+    if (!c) return null;
+    // what is heard now left the mixer a little while ago
+    const A = this.sound.c, lag = Math.min(0.25, Math.max(0, (A.outputLatency || 0) + (A.baseLatency || 0)));
+    return A.currentTime - c.at - lag;
   }
   clip(key, ctx = this.sound.c) {
     const pk = this.pack, e = pk?.index[key]; if (!e || !ctx) return Promise.resolve(null);

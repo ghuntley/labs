@@ -32,10 +32,18 @@ PH = {
     'NG': ('ŋ n', 'kk'), 'HH': ('h', None), 'S': ('s z', 'ss'), 'Z': ('z s', 'ss'), 'SH': ('ʃ', 'ch'), 'ZH': ('ʒ ʃ', 'ch'),
     'CH': ('tʃ', 'ch'), 'JH': ('dʒ', 'ch'), 'R': ('ɹ r ɚ ɑːɹ ɔːɹ oːɹ ɛɹ ɪɹ ʊɹ', 'rr'), 'W': ('w', 'oo'), 'Y': ('j', 'ee'),
 }
+# Lax vowels are made with a smaller movement than their tense neighbours.
+LAX = {'AH': 0.75, 'IH': 0.75, 'UH': 0.8, 'AE': 0.9, 'EH': 0.9, 'ER': 0.8}
 VOWELS = set('AA AE AH AX AO AW AY EH ER EY IH IY OW OY UH UW'.split())
 OWN = {'lebowski': 'L AH0 B AW1 S K IY0', "lebowski's": 'L AH0 B AW1 S K IY0 Z', 'keentana': 'K IY0 N T AA1 N AH0', 'soos': 'S UW1 S',
        'duderino': 'D UW2 D ER0 IY1 N OW0', 'el': 'EH1 L', 'duder': 'D UW1 D ER0', 'autobahn': 'AW1 T OW0 B AA2 N', 'nihilist': 'N AY1 AH0 L IH0 S T',
        'nihilists': 'N AY1 AH0 L IH0 S T S', 'hmm': 'HH M', 'hm': 'HH M', 'mm': 'M', 'mmm': 'M', 'shh': 'SH', 'psst': 'P S T', 'mhm': 'M HH M',
+       'treehorn': 'T R IY1 HH AO2 R N', 'oolie': 'UW1 L IY0', 'shabbis': 'SH AA1 B IH0 S', 'creedence': 'K R IY1 D AH0 N S', 'feeno': 'F IY1 N OW0',
+       'lingonberry': 'L IH1 NG G AH0 N B EH2 R IY0', 'sobchak': 'S AA1 B CH AE2 K', 'marmot': 'M AA1 R M AH0 T', 'hungus': 'HH AH1 NG G AH0 S',
+       'ehrev': 'EH1 R EH0 V', 'shaymus': 'SH EY1 M AH0 S', 'kanootsen': 'K AH0 N UW1 T S AH0 N', 'kanootsens': 'K AH0 N UW1 T S AH0 N Z', 'pyjamas': 'P AH0 JH AA1 M AH0 Z',
+       'dooderino': 'D UW2 D ER0 IY1 N OW0', 'dudeness': 'D UW1 D N AH0 S', 'showmer': 'SH OW1 M ER0', 'kalooah': 'K AH0 L UW1 AH0', 'rollvog': 'R OW1 L V AO2 G',
+       'nize': 'N AY1 Z', 'seeda': 'S IY1 D AH0', 'sarsaparilla': 'S AE2 S P AH0 R IH1 L AH0', 'eeah': 'IY1 AH0', "s'pose": 'S P OW1 Z', 'woohoo': 'W UW1 HH UW1',
+       'evenin': 'IY1 V N IH0 N', 'oof': 'UH1 F', 'fied': 'F AY1 D', 'tais': 'T AY1 S', 'ruffians': 'R AH1 F IY0 AH0 N Z', 'toady': 'T OW1 D IY0', 'toadies': 'T OW1 D IY0 Z',
        'ugh': 'AH1 G', 'ooh': 'UW1', 'whoa': 'W OW1', 'pfft': 'P F', 'tsk': 'T S', 'brr': 'B ER1', 'grr': 'G ER1'}
 SMALL = set("a an the of to in on at and or but is it i you he she we they be my me your his her for as so do am are was that with from by if".split())
 G2P = [('tion', 'SH AH0 N'), ('sch', 'SH'), ('tch', 'CH'), ('igh', 'AY1'), ('th', 'TH'), ('sh', 'SH'), ('ch', 'CH'), ('ph', 'F'), ('ck', 'K'), ('ng', 'NG'),
@@ -89,6 +97,15 @@ def pronounce(w):
     k2 = re.sub(r'(.)\1{2,}', r'\1', k)
     if k2 in d: return d[k2].split()
     if k.endswith("'s") and k[:-2] in d: return d[k[:-2]].split() + ['Z']
+    k3 = re.sub(r'(.)\1+', r'\1', k)
+    if k3 in d: return d[k3].split()
+    us = k.replace('our', 'or').replace('ence', 'ense').replace('tred', 'tered')
+    if us in d: return d[us].split()
+    for a, b, tail in (('s', '', 'Z'), ('ed', '', 'D'), ('ed', 'e', 'D'), ('ing', '', 'IH0 NG'), ('ing', 'e', 'IH0 NG'), ('est', 'e', 'AH0 S T')):
+        if k.endswith(a) and k[:-len(a)] + b in d: return (d[k[:-len(a)] + b] + ' ' + tail).split()
+    # compounds: handoff, dirtbag, freeloading
+    for i in range(len(k) - 3, 2, -1):
+        if k[:i] in d and k[i:] in d and len(k) >= 6: return d[k[:i]].split() + d[k[i:]].replace('1', '2').split()
     return guess(k)
 
 
@@ -239,7 +256,8 @@ def shapes(a, text, lead=None):
             if sh is None:  # h takes the shape of what follows
                 nx = al[i + 1][2] if i + 1 < len(al) and al[i + 1][4] == wi else 'AX'; sh = (PH[nx][1] or 'uh').split()[0]
             sh = sh.split(); k = min(1, loud(a0, b0)); k = 0.35 + 0.65 * k if p in VOWELS else 0.6
-            if p in VOWELS and s == 0: k *= 0.85
+            if p in VOWELS and s == 0: k *= 0.8
+            k *= LAX.get(p, 1)
             fl = (1 if not ev or ev[-1][1] == 'rest' else 0) | (2 if i in beats else 0)
             if ev and ev[-1][1] == sh[0] and not fl & 1:
                 t_, s_, k_, f_ = ev[-1]; ev[-1] = (t_, s_, max(k, k_), f_ | fl)
