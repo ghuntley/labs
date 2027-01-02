@@ -70,7 +70,7 @@ float lkBlob(vec3 p, vec3 c, vec3 r){ vec3 q = (vec3(abs(p.x), p.yz) - c) / r; r
 // Occlusion in skin lets red through.
 vec3 lkAO3(float a){ return pow(vec3(max(a, 0.02)), vec3(0.75, 1.05, 1.15)); }
 // Pre-integrated scattering: light falling on a curved patch of skin, gathered over the reach of each colour.
-vec3 lkScatter(vec3 x, float curv){ vec3 w = vec3(0.62, 0.17, 0.11) * curv + 0.01; vec3 q = clamp(x + w, vec3(0.0), 2.0 * w); return max(x, vec3(0.0)) * step(w, x) + q * q / (4.0 * w) * (1.0 - step(w, x)); }
+vec3 lkScatter(vec3 x, float curv){ vec3 w = vec3(0.7, 0.24, 0.15) * curv + 0.01; vec3 q = clamp(x + w, vec3(0.0), 2.0 * w); return max(x, vec3(0.0)) * step(w, x) + q * q / (4.0 * w) * (1.0 - step(w, x)); }
 mat3 lkFrame(vec3 p, vec3 N, vec2 uv){ vec3 q0 = dFdx(p), q1 = dFdy(p); vec2 s0 = dFdx(uv), s1 = dFdy(uv);
   vec3 a = cross(q1, N), b = cross(N, q0), T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y; float d = max(dot(T, T), dot(B, B)), k = d == 0.0 ? 0.0 : inversesqrt(d); return mat3(T * k, B * k, N); }
 float lkGGX(float nh, float a){ float a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (PI * d * d); }`,
@@ -89,7 +89,7 @@ float lipZ = lkBlob(vT, vec3(0.0, 0.231, 0.128), vec3(0.03, 0.008, 0.012)) * (1.
 float parted = saturate(uFace.z * 6.0) * saturate(lipZ * 2.0);
 lkAO = mix(lkAO, max(lkAO, 0.8), parted);
 // a shut lid is one even stretch of skin
-alb = mix(alb, uTone * vec3(0.78, 0.72, 0.72), shut * 0.35);
+alb = mix(alb, uTone * vec3(0.85, 0.78, 0.78), shut * 0.35);
 float nearK = 1.0 - smoothstep(0.8, 3.0, length(vViewPosition));
 float front = smoothstep(0.05, 0.09, vT.z);
 float oily = clamp(lkBlob(vT, vec3(0.0, 0.272, 0.14), vec3(0.02, 0.022, 0.04)) + lkBlob(vT, vec3(0.0, 0.34, 0.12), vec3(0.04, 0.016, 0.05)) + 0.7 * lkBlob(vT, vec3(0.042, 0.275, 0.11), vec3(0.018, 0.016, 0.05)), 0.0, 1.0) * front;
@@ -97,7 +97,7 @@ ${mid ? `
 vec3 pr = PORE(uv * ${f(LOOK.poreTile / 2)}).rgb, pr2 = PORE(uv * ${f(LOOK.poreTile * 0.37 / 2)} + 0.31).rgb;
 float poreK = ${f(LOOK.poreK)} * (0.45 + 0.75 * oily) * (1.0 - hairM) * (1.0 - vReg.z * 0.7) * (1.0 - lkIn);
 lkN += (pr.xy * 2.0 - 1.0) * poreK * nearK;
-lkRough += (pr2.b - 0.5) * 0.08 + (pr.r - 0.5) * 0.06 * nearK;
+lkRough += (pr2.b - 0.5) * 0.12 + (pr.r - 0.5) * 0.08 * nearK - 0.02 * oily;
 // wrinkles come and go with the muscles under them
 vec3 wr = WR(uv), wk = mix(uWrR, uWrL, sideL) * ${f(LOOK.wrinkle)} + uFace.w * 0.25;
 // the third set holds the knit between the brows above and the fold by the mouth below
@@ -129,6 +129,8 @@ lkSpec = clamp(0.75 + cav * 0.5, 0.6, 1.2) * (1.0 - 0.6 * hairM) * smoothstep(0.
 // the inside of the mouth darkens toward the throat
 float deep = smoothstep(0.07, 0.125, vT.z);
 alb = mix(alb, mix(vec3(0.09, 0.025, 0.022), vec3(0.25, 0.08, 0.07), deep), lkIn);
+// blood under the surface keeps skin warm in any light
+alb *= mix(vec3(1.0), vec3(1.03, 0.95, 0.95), ${f(LOOK.blood)} * (1.0 - hairM) * (1.0 - lkIn));
 diffuseColor.rgb = alb;`,
     norm: `{ vec3 mapN = vec3(lkN, sqrt(max(0.1, 1.0 - dot(lkN, lkN)))); normal = normalize(lkFrame(-vViewPosition, normal, uv) * mapN); } lkNg = nonPerturbedNormal;`,
     mat: `material.specularColor = vec3(${f(LOOK.skinF0)}) * lkSpec * (1.0 + 0.5 * lkWet); material.specularF90 = mix(0.8, 0.3, hairM) * (1.0 - lkIn);`,
@@ -137,16 +139,16 @@ diffuseColor.rgb = alb;`,
   float ng = dot(lkNg, L);
   ${mid ? `// light that entered nearby leaves here: red travels furthest and ignores the finest relief
   vec3 nn = vec3(mix(nl, ng, 0.7), mix(nl, ng, 0.35), mix(nl, ng, 0.15));
-  vec3 sc = lkScatter(nn, 0.45 + lkCurv * 0.6);
+  vec3 sc = lkScatter(nn, 0.55 + lkCurv * 0.6);
   // the edge of a cast shadow warms in the same way
   float sh = clamp(lkLum(C) / max(lkLum(lkRaw), 1e-5), 0.0, 1.0);
   vec3 lit = mix(C, lkRaw * pow(vec3(sh), vec3(0.7, 1.0, 1.1)), step(0.001, lkLum(lkRaw)));
   o.directDiffuse += mix(C * saturate(nl), lit * sc, lkSSS) * material.diffuseContribution * RECIPROCAL_PI * mix(vec3(1.0), lkAO3(lkAO), ${f(LOOK.aoDirect)});
   if (lkThin > 0.02) {
     vec3 H = normalize(L + lkNg * 0.4);
-    float tr = (pow(saturate(dot(V, -H)), 3.0) + 0.25 * saturate(-ng)) * lkThin;
-    vec3 src = mix(lkRaw, C, lkKey > 0.5 ? 0.4 : max(uWear.y, 0.3));
-    lkThru += src * tr * vec3(1.0, 0.28, 0.14) * RECIPROCAL_PI * ${f(LOOK.through)};
+    float tr = (pow(saturate(dot(V, -H)), 4.0) + 0.12 * saturate(-ng)) * lkThin;
+    vec3 src = mix(lkRaw, C, lkKey > 0.5 ? 0.6 : max(uWear.y, 0.5));
+    lkThru += src * tr * vec3(1.0, 0.36, 0.26) * RECIPROCAL_PI * ${f(LOOK.through)};
   }` : `vec3 w = vec3(0.45, 0.2, 0.12) * lkSSS;
   o.directDiffuse += C * max((vec3(nl) + w) / (1.0 + w), 0.0) / (1.0 + 0.5 * w) * material.diffuseContribution * RECIPROCAL_PI;`}
   float d = saturate(nl);
@@ -175,11 +177,11 @@ diffuseColor.rgb = alb;`,
     reflectedLight.indirectDiffuse *= mix(vec3(1.0), 0.72 + 0.6 * md, k);
     vec3 H = normalize(Ld + geometryViewDir); float nh = saturate(dot(normal, H));
     reflectedLight.indirectSpecular += gE * RECIPROCAL_PI * pow(nh, mix(90.0, 12.0, material.roughness)) * mix(0.5, 0.12, material.roughness) * k * lkSpec * (1.0 + 2.0 * lkWet);
-    lkThru += gE * RECIPROCAL_PI * lkThin * saturate(-dot(lkNg, Ld) + 0.2) * vec3(1.0, 0.3, 0.15) * 0.5 * k;
+    lkThru += gE * RECIPROCAL_PI * lkThin * saturate(-dot(lkNg, Ld) + 0.2) * vec3(1.0, 0.36, 0.26) * 0.5 * k * ${f(LOOK.through)};
   }
-  lkThru += (uRim + uRim2) * lkThin * vec3(1.0, 0.3, 0.16) * 0.6 * (1.0 - shotK);
-  if (shotK > 0.0) lkThru += uShotRim * figKeyK * shotK * RECIPROCAL_PI * lkThin * saturate(0.6 - dot(fN, normalize(vec3(uShotK.z, 0.45, uShotK.w)))) * vec3(1.0, 0.3, 0.16) * 1.5;
-  reflectedLight.directDiffuse += lkCap(lkThru, 1.0) * mix(diffuseColor.rgb, vec3(0.6, 0.3, 0.25), 0.5);
+  lkThru += (uRim + uRim2) * lkThin * vec3(1.0, 0.36, 0.26) * 0.5 * (1.0 - shotK) * ${f(LOOK.through)};
+  if (shotK > 0.0) lkThru += uShotRim * figKeyK * shotK * RECIPROCAL_PI * lkThin * saturate(0.6 - dot(fN, normalize(vec3(uShotK.z, 0.45, uShotK.w)))) * vec3(1.0, 0.36, 0.26) * 1.2 * ${f(LOOK.through)};
+  reflectedLight.directDiffuse += lkCap(lkThru, 0.6) * mix(diffuseColor.rgb, vec3(0.6, 0.35, 0.3), 0.4);
   if (lkIn > 0.0) {
     float k = mix(1.0, (0.5 + 0.5 * uFace.z) * ${f(LOOK.mouthLight)}, lkIn);
     reflectedLight.directDiffuse *= k; reflectedLight.indirectDiffuse *= k; reflectedLight.directSpecular *= k; reflectedLight.indirectSpecular *= k;
@@ -234,10 +236,10 @@ float arc = pow(max(u < uc ? sin(1.5708 * u / uc) : sin(1.5708 * (1.0 - u) / (1.
 float mid = mix(uLids.w, uLids.z, 0.25);
 float top = mix(mid, uLids.z + lk.x, arc), bot = mix(mid, uLids.w + lk.y, arc);
 float dTop = top - h.y, dBot = h.y - bot, edge = min(u, 1.0 - u);
-lkOcc = mix(0.3, 1.0, smoothstep(-0.03, 0.3, dTop)) * mix(0.7, 1.0, smoothstep(-0.02, 0.1, dBot)) * mix(0.45, 1.0, smoothstep(0.0, 0.3, edge));
+lkOcc = mix(0.3, 1.0, smoothstep(-0.03, 0.32, dTop)) * mix(0.65, 1.0, smoothstep(-0.02, 0.12, dBot)) * mix(0.4, 1.0, smoothstep(0.0, 0.36, edge));
 
 float vn = texture2D(tEye, 0.5 + vec2(e.x * vEye.w, e.y) * 0.5).b;
-vec3 scl = vec3(0.5, 0.45, 0.41) * uEyeK.x;
+vec3 scl = vec3(0.5, 0.44, 0.4) * uEyeK.x;
 scl = mix(scl * vec3(0.85, 0.88, 0.95), scl, smoothstep(IR, IR * 1.4, r0));
 float corner = 1.0 - smoothstep(0.0, 0.4, edge);
 scl = mix(scl, vec3(0.42, 0.2, 0.17) * uEyeK.x, clamp(corner * 0.45 + vn * (0.2 + 0.8 * uEyeK.y) + 0.12 * uEyeK.y + smoothstep(0.6, 0.95, r0) * 0.2, 0.0, 0.75));
@@ -254,7 +256,7 @@ float lkRough = 0.35;`,
     mat: 'material.specularColor = vec3(0.025); material.roughness = 0.06;',
     pre: 'figRim = 0.0;',
     dir: `
-  lkE += C * saturate(nl * 0.5 + 0.5) * 0.85 * RECIPROCAL_PI; o.directDiffuse += C * saturate(nl * 0.5 + 0.5) * 0.85 * material.diffuseContribution * RECIPROCAL_PI;
+  lkE += C * saturate(nl * 0.5 + 0.5) * 0.85 * RECIPROCAL_PI; o.directDiffuse += C * saturate(nl * 0.6 + 0.4) * 0.85 * material.diffuseContribution * RECIPROCAL_PI;
   float nh = saturate(dot(lkNc, normalize(L + V)));
   lkGlint += C * (pow(nh, 700.0) * 5.0 + pow(nh, 90.0) * 0.06) * step(-0.1, nl);`,
     after: `{
@@ -269,7 +271,7 @@ float lkRough = 0.35;`,
   reflectedLight.directSpecular = (lkCap(lkGlint, 1.5) + amb * (win * 2.5 * (0.4 + 0.6 * lkIris) + exp(-dd * dd * 6.0) * 0.05 + fr * smoothstep(-0.3, 0.8, R.y))) * open * ${f(LOOK.glint)};
   reflectedLight.directSpecular += amb * tear * 0.05 * (0.5 + 0.5 * sin(u * 23.0 + vEye.w));
   reflectedLight.indirectSpecular = lkCap(reflectedLight.indirectSpecular, 0.6) * open * 0.5;
-  reflectedLight.indirectDiffuse *= 1.1;
+  reflectedLight.indirectDiffuse *= 0.95;
 }`,
   });
 }
@@ -281,13 +283,13 @@ export function mouthMaterial(u) {
     vp: 'attribute vec3 aT; varying vec3 vT;', vm: 'vT = aT;',
     fp: 'uniform sampler2D tMouth; uniform vec3 uTeeth; uniform vec4 uFace; varying vec3 vT; float lkK = 1.0;',
     surf: `vec3 c = texture2D(tMouth, vLUv).rgb;
-float tooth = smoothstep(0.55, 0.75, c.g / max(c.r, 1e-3));
+float tooth = smoothstep(0.55, 0.7, c.g / max(c.r, 1e-3));
 diffuseColor.rgb = c * mix(vec3(1.0), uTeeth, tooth);
-lkK = ${f(LOOK.mouthLight)} * mix(0.7, 1.0, saturate(uFace.z * 2.0)) * mix(0.35, 1.0, smoothstep(0.085, 0.118, vT.z));
-float lkRough = mix(0.4, 0.25, tooth);`,
+lkK = ${f(LOOK.mouthLight)} * mix(0.65, 1.0, saturate(uFace.z * 2.0)) * mix(0.25, 1.0, smoothstep(0.088, 0.12, vT.z));
+float lkRough = mix(0.4, 0.3, tooth);`,
     mat: 'material.specularColor = vec3(0.03); material.specularF90 = 0.3;',
     pre: 'figRim = 0.0;',
-    dir: `o.directDiffuse += C * saturate(nl * 0.5 + 0.5) * material.diffuseContribution * RECIPROCAL_PI * ${f(LOOK.mouthDirect)};
+    dir: `o.directDiffuse += C * saturate(nl * 0.6 + 0.4) * material.diffuseContribution * RECIPROCAL_PI * ${f(LOOK.mouthDirect)};
   o.directSpecular += lkCap(C * saturate(nl) * BRDF_GGX(L, V, N, material), 0.4) * 0.5;`,
     after: `reflectedLight.directDiffuse *= lkK; reflectedLight.indirectDiffuse *= lkK; reflectedLight.directSpecular *= lkK; reflectedLight.indirectSpecular *= lkK * 0.4;`,
   });
@@ -304,8 +306,8 @@ vec3 lkT = vec3(0.0, 1.0, 0.0); float lkShift = 0.0, lkAO = 1.0, lkShine = 1.0;
 float lkMip(vec2 uv){ vec2 s = vec2(textureSize(LK_TEX, 0)); vec2 a = dFdx(uv * s), b = dFdy(uv * s); return max(0.0, 0.5 * log2(max(max(dot(a, a), dot(b, b)), 1e-8))); }`;
 const HAIR_D = `
   vec3 T = lkT, H = lkSafe(L + V, N);
-  float wd = saturate(nl * 0.6 + 0.4);
-  o.directDiffuse += C * wd * wd * 1.2 * material.diffuseContribution * RECIPROCAL_PI * mix(1.0, lkAO, 0.5);
+  float wd = saturate(nl * 0.7 + 0.3);
+  o.directDiffuse += C * (wd * wd * 1.25 + 0.04) * material.diffuseContribution * RECIPROCAL_PI * mix(1.0, lkAO, 0.5);
   // two highlights run across the strands: a white one off the surface and a coloured one from within
   vec3 T1 = normalize(T + N * (lkShift - 0.1)), T2 = normalize(T + N * (lkShift + 0.12));
   float d1 = dot(T1, H), d2 = dot(T2, H), rg = material.roughness;
@@ -344,7 +346,7 @@ ${mode === 'dither' ? `if (a < mix(0.45, lkDither(), ${f(LOOK.hairDither)})) dis
     : 'if (a < uCut + (uCut > 0.6 ? 0.0 : (lkDither() - 0.5) * 0.3)) discard; diffuseColor.a = 1.0;'}
 float wet = max(max(uCond.x, uCond.y * 0.6), uWet * (1.0 - uWear.y) * 0.7);
 vec3 hc = uHairC + vec3(0.008, 0.007, 0.006); // even black hair returns some light
-hc *= (0.35 + 1.3 * hi) * mix(0.6, 1.2, vH.x) * (0.92 + 0.16 * vH.z);
+hc *= (0.25 + 1.5 * hi) * mix(0.6, 1.2, vH.x) * (0.92 + 0.16 * vH.z);
 diffuseColor.rgb = hc * (1.0 - 0.35 * wet) * mix(vec3(1.0), vec3(0.8, 0.75, 0.7), uCond.z);
 lkAO = mix(0.45, 1.0, vH.x) * (0.7 + 0.5 * hi) * mix(0.6, 1.1, vH.y); lkAO = min(lkAO, 1.0);
 lkShift = (hi - 0.5) * 0.35 + (vH.z - 0.5) * 0.05;
@@ -353,7 +355,7 @@ float lkRough = mix(uHairP.x, 0.2, wet);`,
     norm: `normal = normalize(vNormal); lkT = lkSafe(vTan - normal * dot(vTan, normal) * 0.5, vec3(0.0, 1.0, 0.0));
 { // relief from the strands themselves
   vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
-  vec3 b = sign(det) * (dFdx(hi) * r1 + dFdy(hi) * r2) / max(abs(det), 1e-10) * 0.00015;
+  vec3 b = sign(det) * (dFdx(hi) * r1 + dFdy(hi) * r2) / max(abs(det), 1e-10) * 0.0003;
   normal = lkSafe(normal - b / max(1.0, length(b) * 2.0), normal); }`,
     mat: 'material.specularColor = vec3(0.01); material.specularF90 = 0.15;',
     pre: 'figRim = 0.45 * lkAO;',
@@ -401,7 +403,7 @@ vec3 lkT = vec3(0.0, 1.0, 0.0); float lkShift = 0.0, lkAO = 1.0, lkShine = 1.0;`
 if (a < lkDither()) discard;
 float wet = max(max(uCond.x, uCond.y * 0.6), uWet * (1.0 - uWear.y) * 0.7);
 vec3 hc = ${tinted ? 'vC' : 'uHairC'} + vec3(0.008, 0.007, 0.006);
-hc *= ${tinted ? '(0.45 + 1.3 * vH.z * vH.z + 0.1) * mix(0.75, 1.25, vH.x)' : '(0.6 + 0.8 * vH.z) * mix(0.7, 1.2, vH.x)'};
+hc *= ${tinted ? '(0.45 + 1.3 * vH.z * vH.z + 0.1) * mix(0.75, 1.25, vH.x)' : '(0.5 + 1.1 * vH.z) * mix(0.6, 1.35, vH.x)'};
 diffuseColor = vec4(hc * (1.0 - 0.35 * wet), 1.0);
 lkAO = min(1.0, mix(0.5, 1.0, vH.x) * mix(0.6, 1.15, vH.y));
 lkShift = (vH.z - 0.5) * 0.2;

@@ -51,14 +51,16 @@ def tapered(P, e):
     return lerp(1.0, 0.1 + 0.9 * ss(-0.005, 0.045, e), ss(0.34, 0.29, P[..., 1]))
 
 
-def buzz(seed=1, H=0.0025, side=0.0012, L=0.006, thin=0.85, ln=None, **k):
-    """Clipped close all over, the scalp showing through a little."""
+def buzz(seed=1, H=0.003, side=0.0015, L=0.007, thin=0.95, ln=None, **k):
+    """Clipped close all over, the scalp showing through between uneven tufts."""
     ln = ln or line(recede=0.008, nape=0.006, burn=0.006)
-    thick = lambda P, N, e: (side + (H - side) * top(P)) * ramp(e, 0.015)
+    nz = lambda P, f, i: fbm3(P.reshape(-1, 3), f, 3, seed + i).reshape(P.shape[:-1]) - 0.5
+    thick = lambda P, N, e: (side + (H - side) * top(P)) * ramp(e, 0.02) * (1 + 2.0 * nz(P, 90, 1))
     flow = comb(lambda x, y, z: V3(x * 4 + 0.1, 0.1 + 0 * x, 0.8 + 0 * x), (-1.0, 0.1))
-    dens = lambda P, e: thin * (0.75 + 0.25 * top(P, 0.28, 0.37)) * (0.94 + 0.12 * fbm3(P.reshape(-1, 3), 40, 2, seed).reshape(np.shape(e)))
-    return make(ln, thick, flow, lambda P, e: L * (0.7 + 0.5 * top(P)), seed, **{**dict(cards=0, jitter=0.35, clump=0.1, strands=60000, width=0.5, fade=0.01, solid=0.018,
-                                                                                      density=dens, scalp=0.55, stand=0.5, guides=1400, guide_k=3, relief=0.12, clump_var=0.03, var=0.12, along=0.55), **k})
+    dens = lambda P, e: np.clip(thin * (0.85 + 0.15 * top(P, 0.28, 0.37)) * (1 + 0.4 * nz(P, 60, 2) + 0.5 * nz(P, 220, 3)) * lerp(1.0, 0.4 + 0.6 * ss(0, 0.03, e), ss(0.32, 0.27, P[..., 1])), 0, 1)
+    return make(ln, thick, flow, lambda P, e: L * (0.7 + 0.5 * top(P)) * (1 + 1.0 * nz(P, 90, 1)), seed, **{**dict(cards=0, jitter=0.18, clump=0.25, clumps=2500, strands=70000, width=0.5, fade=0.015, solid=0.024,
+                                                                                      wobble=0.009, feather=0.005, broken=0.6, density=dens, scalp=0.7, stand=0.55, guides=1600, guide_k=3, guide_lo=-0.004, guide_ramp=0.025,
+                                                                                      relief=0.3, clump_var=0.07, var=0.13, along=0.6, smooth=2.0), **k})
 
 
 def back(seed=1, H=0.010, side=0.002, L=0.06, sweep=0.3, quiff=0.006, mess=0.1, ln=None, **k):

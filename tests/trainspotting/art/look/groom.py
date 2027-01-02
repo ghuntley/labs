@@ -341,6 +341,16 @@ class Groom:
             cov = np.maximum(cov, np.clip(hang_, 0, 1))
         soft = ndimage.gaussian_filter(cov, 1.2 * S * k)
         cov = lerp(cov, soft, 0.5 * (1 - solid))
+        if o.get('broken'):  # clipped hair: the scalp shows between tufts, and the edge is a scatter of single hairs
+            bk = o['broken']
+            tuft = ndimage.gaussian_filter(img[..., 1], 1.5 * S * k)
+            tuft = np.tanh((tuft - ndimage.gaussian_filter(tuft, 14 * S * k)) * 5)
+            gaps = np.clip(1 - ndimage.gaussian_filter(acc, 0.8 * S * k), 0, 1)
+            cov = cov * np.clip(1 - bk * (0.25 * (0.5 - 0.5 * tuft) + 0.6 * gaps), 0, 1)
+            edge_z = ss(hi_ * 1.3, 0.0, E)
+            scatter = np.clip(ndimage.gaussian_filter(acc, 0.5 * S * k) * 1.4, 0, 1) * ss(lo_ - 0.004, hi_ * 0.5, E)
+            cov = lerp(cov, np.maximum(cov * 0.55, scatter * 0.8), edge_z * bk)
+            img[..., 0] = img[..., 0] * (1 + 0.3 * bk * tuft)
         if o.get('density'): cov = cov * o['density'](C0.reshape(1, 1, 3) + from_sph(A, B) * grid_lookup(self.R, A, B)[..., None], E)
         d = img[..., 1]
         rel = ndimage.gaussian_filter(d, 4 * S * k) - ndimage.gaussian_filter(d, 18 * S * k)
@@ -474,11 +484,11 @@ class Groom:
     def guides(self, n=900, K=6):
         """Guide strands for hair drawn strand by strand: paths [n,K,3], outward normals, and how dense the hair is at each root."""
         o = self.o; rng = self.rng
-        P = self.roots(n, lo=0.002, fade=0.01, weight=(lambda P, e: self.at(self.DENS, P)) if o.get('density') else None)
+        P = self.roots(n, lo=o.get('guide_lo', 0.002), fade=0.01, weight=(lambda P, e: self.at(self.DENS, P)) if o.get('density') else None)
         n = len(P); e = self.at(self.E, P)
         L = self.at(self.L, P) * rng.uniform(0.8, 1.2, n) * o.get('guide_len', 1.0)
         L = L * lerp(1.0, 0.2 + 0.8 * ss(0.0, 0.05, e), ss(0.33, 0.28, P[:, 1]))
-        L = np.minimum(L, np.where(P[:, 1] < 0.32, np.maximum(e, 0.002) * 0.8, 1.0))
+        if not o.get('stand'): L = np.minimum(L, np.where(P[:, 1] < 0.32, np.maximum(e, 0.002) * 0.8, 1.0))
         SP, ln = self.trace(P, L, 12, o['jitter'], phase=rng.random(n) * 6.283, bias=rng.normal(0, o['jitter'], (n, 3)))
         out = np.zeros((n, K, 3)); t = np.linspace(0, 1, K)
         stand = o.get('stand', 0.0)
@@ -491,9 +501,10 @@ class Groom:
             out[i] = self.surf(q, h, self.R)
             if stand:  # clipped hair stands off the scalp
                 N0 = norm(self.at(self.N0, q[:1])); root = self.surf(q[:1], 0.0003, self.R)
-                out[i] = root + (q - q[:1]) * (1 - 0.5 * stand) + N0 * (L[i] * stand * t)[:, None]
+                st_ = stand * rng.uniform(0.5, 1.4) * (0.5 + 0.5 * ss(0.0, 0.02, e[i]))
+                out[i] = root + (q - q[:1]) * (1 - 0.5 * st_) * (0.6 + 0.6 * t)[:, None] + N0 * (L[i] * st_ * t ** 0.8)[:, None]
         N = norm(self.at(self.NV, out.reshape(-1, 3))).reshape(out.shape)
-        dens = ss(-0.002, 0.02, e) * (self.at(self.DENS, P) if o.get('density') else 1.0)
+        dens = ss(-0.004, o.get('guide_ramp', 0.02), e) * (self.at(self.DENS, P) if o.get('density') else 1.0)
         return out, N, dens
 
     def build(self):

@@ -65,7 +65,7 @@ def build_rig():
     pk.add('t.wr', store.webp(wr, 85))
     pk.add('t.pore', store.webp(headmaps.pore_tile(512), 88))
     pk.add('t.eye', store.webp(cached('eye1', lambda: headmaps.eye_tex(512)), 90))
-    mc, mt = cached('mouth4', lambda: headmaps.mouth_tex(512))
+    mc, mt = cached('mouth6', lambda: headmaps.mouth_tex(512))
     pk.add('t.mouth', store.webp(srgb(mc), 88))
     pk.add('t.strands', store.webp(cached('strands3', strands.atlas), 88))
     pk.save(f'{OUT}/look/rig.bin')
@@ -106,7 +106,7 @@ def face_of(cid, o):
     if o.get('socket'): V = lids.socket(V, J, o['socket'])
     if o.get('lids'): V = lids.fit_opening(V, J, *o['lids'])
     V = V + facerig.seal_lips(V)
-    V = V + teeth.tidy(o.get('tidy', 0.6))
+    V = V + teeth.tidy(o.get('tidy', 0.3)) + teeth.uneven(o.get('uneven', 1.0), o.get('maps', {}).get('seed', 1))
     V = V + teeth.seat(V, o.get('show', 0.002))
     return V, J
 
@@ -190,11 +190,11 @@ def build(cid):
     C = strands.Cards(); relief = np.zeros(hairm.shape)
     for kind, opt, c_ in (('beard', 'stubble', hairc), ('brow', 'brows', browc * 0.7), ('tache', 'tache', tachec)):
         if o.get(opt) is None: continue
-        if kind == 'tache':  # thin the painted mass, most at its edges, so that the grown strands carry it
-            tm = R['tache'].astype(float); core = ss(0.4, 1.0, headmaps.blur(tm, 6)); wide = np.clip(headmaps.blur(tm, 2) * 1.3, 0, 1)
-            under_ = lin(lerp(srgb(base * 0.75), srgb(c_ * 1.4), (0.5 + 0.4 * core)[..., None]))
-            alb = lerp(alb, under_, (wide * 0.85 * (1 - R['lips']))[..., None])
-            hairm = hairm * (1 - wide * (1 - core) * 0.6)
+        if kind == 'tache':  # a light shadow under the growth, so that the strands carry it and skin shows at its edges
+            tm = R['tache'].astype(float); core = ss(0.3, 1.0, headmaps.blur(tm, 6)); wide = np.clip(headmaps.blur(tm, 3) * 1.3, 0, 1)
+            under_ = lin(lerp(srgb(base * 0.8), srgb(c_ * 1.3), (0.2 + 0.5 * core)[..., None]))
+            alb = lerp(alb, under_, (wide * 0.9 * (1 - R['lips']))[..., None])
+            hairm = hairm * (1 - wide * (1 - core * 0.6))
         cov, val = strands.grow(F, C, kind, o[opt])
         ink = np.clip(cov * o[opt].get('k', 0.8), 0, 1)[..., None]
         alb = lerp(alb, c_ * ((0.3 + 1.6 * val) if kind == 'tache' else (0.5 + val))[..., None], ink)
@@ -210,7 +210,7 @@ def build(cid):
         anc = np.where(np.abs(jaw[anc] - jaw[anc[:, :1]]) < 0.004, anc, anc[:, :1])
         for cd in C.L: cd['p'] = to(cd['p'])
         cards_out(pk, 'fuzz', C, org, anc)
-    pk.meta['fuzzc'] = [r4(browc * 0.15), r4(browc * 0.6), r4(tachec * 1.5)]
+    pk.meta['fuzzc'] = [r4(browc * 0.15), r4(browc * 0.6), r4(tachec * 1.3)]
 
     # hair of the head
     hd = o.get('hd', 1024)
