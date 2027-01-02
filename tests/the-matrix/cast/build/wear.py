@@ -1,0 +1,84 @@
+"""The wardrobe: every garment, accessory and hairstyle, packed into wear.bin.
+   python wear.py [name ...]   rebuild only the named items (others come from the cache)."""
+import sys, os, pickle, json, inspect, traceback, time
+import numpy as np
+from geo import *
+import wearpack, wardrobe, hairstyles
+from wearpack import WearPack, hidden_body, vertex_ao, pack_hair, pack_rigid
+from garment import form
+
+
+def build_item(name):
+    kind, body, fn, opt = wardrobe.ITEMS[name]
+    if kind == 'wear':
+        F = form(body); r = fn(F, name)
+        g, mp = r[0], r[1]; cloth = r[2] if len(r) > 2 else None
+        g.va['ao'] = vertex_ao(g, F)
+        hide = opt.get('hide', True)
+        if hide == 'feet': hide = wearpack.hidden_feet(F, g)
+        elif hide is True: hide = hidden_body(F, g, **opt.get('hideopt', {}))
+        elif callable(hide): hide = hidden_body(F, g, extra=lambda P: hide(F, P), **opt.get('hideopt', {}))
+        return dict(kind=kind, body=body, g=g, map=mp, cloth=cloth, hide=hide)
+    g, mp = fn(name)
+    return dict(kind=kind, g=g, map=mp)
+
+
+def build_hair(name):
+    r = hairstyles.STYLES[name]()
+    if isinstance(r, tuple): hm, extra = r
+    else: hm, extra = r, {}
+    return dict(kind='hair', hm=hm.done(), extra=extra)
+
+
+def job(a):
+    kind, name = a; t = time.time()
+    try:
+        r = build_item(name) if kind == 'i' else build_hair(name)
+        data = pickle.dumps(r); open(f'{CACHE}/{kind}_{name}.pkl', 'wb').write(data)
+        return f'{name} {time.time() - t:.1f}s'
+    except Exception:
+        return f'FAILED {name}\n' + traceback.format_exc()
+
+
+def main(only=None):
+    only = only if only is not None else sys.argv[1:]
+    jobs = [('i', n) for n in wardrobe.ITEMS] + [('h', n) for n in hairstyles.STYLES]
+    def want(j):
+        if not os.path.exists(f'{CACHE}/{j[0]}_{j[1]}.pkl'): return True
+        if j[0] == 'i' and not os.path.exists(f'{OUT}/wear/{j[1]}.webp') and not wardrobe.ITEMS[j[1]][3].get('nomap'): return True
+        return 'all' in only or j[1] in only or any(o.endswith('*') and j[1].startswith(o[:-1]) for o in only) or (j[0] == 'h' and 'hair' in only)
+    todo = [j for j in jobs if want(j)]
+    if not os.path.exists(f'{OUT}/hair/strands.webp') or 'atlas' in only:
+        import hair; hair.atlas()
+    if not os.path.exists(f'{OUT}/fabric/cotton.webp'):
+        import fabric; fabric.main()
+    # warm shared caches before forking
+    import people
+    for b in sorted({wardrobe.ITEMS[n][1] for k, n in todo if k == 'i' and wardrobe.ITEMS[n][1]}):
+        form(b).mhv()
+    wearpack.cage(); wearpack.head_cage()
+    nj = int(os.environ.get('JOBS', 4))
+    if len(todo) > 2 and nj > 1:
+        import subprocess
+        env = {**os.environ, 'NUMBA_NUM_THREADS': '1', 'OMP_NUM_THREADS': '1', 'OPENBLAS_NUM_THREADS': '1'}
+        ps = [subprocess.Popen([sys.executable, os.path.abspath(__file__), '--jobs'] + [f'{k}:{n}' for k, n in todo[i::nj]], env=env) for i in range(nj)]
+        for p in ps: p.wait()
+    else:
+        for j in todo: print(job(j), flush=True)
+    wp = WearPack()
+    for k, n in jobs:
+        p = f'{CACHE}/{k}_{n}.pkl'
+        if not os.path.exists(p): continue
+        r = pickle.load(open(p, 'rb'))
+        if k == 'h': pack_hair(wp, 'h_' + n, r['hm'], **r['extra']); continue
+        opt = {a: b for a, b in wardrobe.ITEMS[n][3].items() if a not in ('hide', 'hideopt', 'nomap')}
+        if r['kind'] == 'wear': wp.wear(n, r['g'], form(r['body']), r['map'], r['hide'], r['cloth'], **opt)
+        else: pack_rigid(wp, n, r['g'], map=r['map'], **opt)
+    wp.save()
+    json.dump(sorted(wp.credits.values()), open(os.path.join(HERE, 'credits.json'), 'w'), indent=0)
+
+
+if __name__ == '__main__':
+    if sys.argv[1:2] == ['--jobs']:
+        for a in sys.argv[2:]: print(job(a.split(':')), flush=True)
+    else: main()

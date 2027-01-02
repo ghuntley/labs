@@ -1,0 +1,205 @@
+// Cheap instanced crowds: low-poly people skinned on the GPU from baked motion cycles.
+import * as THREE from '../vendor/three.module.min.js';
+import { unpack } from './pack.js';
+import { rng } from './figure.js';
+
+const FR = 24; // frames per cycle
+const CLIPS = ['idle', 'walk', 'run', 'dance', 'dance2', 'talk'];
+const RATE = { idle: 0.25, walk: 0.95, run: 1.5, dance: 1.0, dance2: 0.55, talk: 0.3 };
+
+const SKINS = ['#c9a08a', '#b88a6c', '#8a5c44', '#d4ae98', '#5e3c2a', '#c09878'];
+const HAIRS = ['#15110e', '#2a1c12', '#4a3420', '#8a7048', '#77736e', '#0e0c0c', '#6a3a20'];
+const STYLES = {
+  business: { v: ['suit_m', 'suit_m', 'suit_bag', 'suit_f', 'coat_m', 'coat_f'], top: ['#1c1f22', '#262a2e', '#2e2c2a', '#3a3e40', '#1a1e28', '#4a4a46', '#5a5044'], legs: 'same', acc: ['#c8ccc8', '#b8c4cc', '#d8d4c8'], anim: 'walk' },
+  city: { v: ['suit_m', 'suit_f', 'coat_m', 'coat_f', 'casual_m', 'casual_f', 'suit_bag'], top: ['#2c3034', '#4a4038', '#5a5e58', '#6a2e2a', '#2e3e52', '#8a7c64', '#3c4a3a', '#1e1e22'], legs: ['#1c1e22', '#2a3444', '#3a3630', '#4a4a48'], acc: ['#c8ccc8', '#8a8070'], anim: 'walk' },
+  market: { v: ['casual_m', 'casual_f', 'tank_m', 'coat_m', 'coat_f', 'dress_f'], top: ['#7a4a3a', '#5a6a4a', '#8a7a5a', '#3a4a5a', '#a09a88', '#6a3a4a', '#4a5a5a', '#9a6a3a'], legs: ['#2a3444', '#3a3630', '#5a5040', '#22242a'], acc: ['#d8d4c8', '#8a2a2a', '#3a5a7a'], anim: 'walk' },
+  club: { v: ['dress_f', 'tank_m', 'casual_m', 'casual_f', 'dress_f', 'tank_m'], top: ['#0e0e10', '#16161a', '#2a0c10', '#101418', '#3a3a40', '#1a1024'], legs: ['#0c0c0e', '#141416', '#1c1a1a'], acc: ['#0e0e10', '#5a0a10'], hair: ['#0e0c0c', '#15110e', '#b8b0a0', '#5a1018', '#2a1c12'], anim: 'dance', gloss: 1 },
+};
+const ALIAS = { street: 'city', office: 'business', suit: 'business', dance: 'club', nightclub: 'club', casual: 'market', pedestrians: 'city' };
+
+export async function loadCrowd(buf) {
+  if (!buf) return null;
+  const pk = await unpack(buf), out = { bones: pk.meta.bones, parents: pk.meta.parents, v: {} };
+  for (const [n, d] of Object.entries(pk.meta.variants)) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pk.f32(d.pos, 1 / 8000), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(pk.view(d.nrm), 3, true));
+    g.setAttribute('aSkin', new THREE.BufferAttribute(pk.view(d.skin), 4));
+    g.setAttribute('aShade', new THREE.BufferAttribute(pk.view(d.shade), 1, true));
+    g.setIndex(new THREE.BufferAttribute(pk.view(d.tri), 1));
+    out.v[n] = { g, j: d.j, h: d.h, anim: bake(d.j, pk.meta.parents) };
+  }
+  return out;
+}
+
+// ---- procedural cycles. Rotations are Euler XYZ in the T-pose frame.
+const TAU = Math.PI * 2;
+function pose(clip, u) {
+  const p = u * TAU, s = Math.sin(p), c = Math.cos(p), R = {}, o = [0, 0, 0];
+  const arms = (down, swL, swR, bL, bR, tw = 0) => {
+    R[3] = [tw, -swL, -down, 'YZX']; R[5] = [tw, swR, down, 'YZX']; R[4] = [0, -bL, 0]; R[6] = [0, bR, 0];
+  };
+  const leg = (i, ph, amp, knee, lift = 0) => {
+    const a = Math.sin(ph), k = Math.max(0, Math.sin(ph + 1.9));
+    R[i] = [-a * amp - lift, 0, 0]; R[i + 1] = [0.08 + k * knee + lift * 1.2, 0, 0]; R[i + 2] = [a * amp * 0.4 - k * knee * 0.3, 0, 0];
+  };
+  if (clip === 'walk') { leg(7, p, 0.42, 0.75); leg(10, p + Math.PI, 0.42, 0.75); arms(1.35, -0.35 * s, 0.35 * s, 0.25 + 0.15 * Math.max(0, -s), 0.25 + 0.15 * Math.max(0, s)); R[0] = [0.03, 0.08 * s, 0.03 * c]; R[1] = [0.03, -0.16 * s, 0]; R[2] = [0, 0.08 * s, 0]; o[1] = -0.02 + 0.025 * Math.cos(2 * p); }
+  else if (clip === 'run') { leg(7, p, 0.8, 1.6, 0.25); leg(10, p + Math.PI, 0.8, 1.6, 0.25); arms(1.3, -0.8 * s, 0.8 * s, 1.5, 1.5); R[0] = [0.15, 0.12 * s, 0]; R[1] = [0.1, -0.3 * s, 0]; R[2] = [-0.2, 0.15 * s, 0]; o[1] = -0.06 + 0.05 * Math.abs(c); }
+  else if (clip === 'dance') { const b = 0.5 + 0.5 * Math.sin(2 * p); leg(7, 0, 0, 0, 0.15 + 0.3 * b); leg(10, 0, 0, 0, 0.15 + 0.3 * b); R[9] = [-0.2 * b, 0, 0]; R[12] = [-0.2 * b, 0, 0];
+    arms(0.9 + 0.3 * s, 0.6 + 0.5 * s, 0.6 - 0.5 * s, 1.4 + 0.4 * b, 1.4 + 0.4 * b); R[0] = [0.05, 0.25 * s, 0.06 * s]; R[1] = [0.1 * b, -0.3 * s, -0.08 * s]; R[2] = [0.2 * b - 0.05, 0.2 * s, 0]; o[0] = 0.05 * s; o[1] = -0.04 - 0.06 * b; }
+  else if (clip === 'dance2') { const b = 0.5 + 0.5 * Math.sin(4 * p); leg(7, 0, 0, 0, 0.1 + 0.2 * b); leg(10, 0, 0, 0, 0.1 + 0.2 * b);
+    arms(-0.9 + 0.25 * s, 0.3, 0.3, 0.5 + 0.4 * b, 0.5 + 0.4 * (1 - b)); R[0] = [0, 0.2 * s, 0.08 * s]; R[1] = [-0.05, -0.15 * s, -0.15 * s]; R[2] = [-0.15 + 0.1 * b, 0.3 * c, 0]; o[0] = 0.08 * s; o[1] = -0.03 - 0.04 * b; }
+  else if (clip === 'talk') { leg(7, 0, 0, 0, 0.03); leg(10, 0, 0, 0, 0.08); arms(1.3, 0.1, 0.45 + 0.2 * s, 0.3, 1.3 + 0.3 * Math.sin(3 * p)); R[2] = [0.06 * Math.sin(4 * p), 0.2 * s, 0]; R[1] = [0, 0.08 * s, 0]; o[0] = 0.015 * s; }
+  else { leg(7, 0, 0, 0, 0.02); leg(10, 0, 0, 0, 0.05); arms(1.36, 0.03 * s, 0.02, 0.18, 0.2); R[1] = [0.015 * s, 0, 0]; R[2] = [0, 0.35 * Math.sin(p) * Math.max(0, c), 0]; o[0] = 0.012 * s; }
+  return { R, o };
+}
+
+function bake(J, par) {
+  const nb = J.length, data = new Float32Array(nb * 3 * 4 * FR * CLIPS.length);
+  const W = J.map(() => new THREE.Matrix4()), L = new THREE.Matrix4(), S = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), t = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  CLIPS.forEach((clip, ci) => {
+    for (let f = 0; f < FR; f++) {
+      const { R, o } = pose(clip, f / FR);
+      for (let b = 0; b < nb; b++) {
+        const r = R[b] || [0, 0, 0]; q.setFromEuler(e.set(r[0], r[1], r[2], r[3] || 'XYZ'));
+        const p = par[b];
+        if (p < 0) { t.set(J[b][0] + o[0], J[b][1] + o[1], J[b][2] + o[2]); W[b].compose(t, q, one); }
+        else { t.set(J[b][0] - J[p][0], J[b][1] - J[p][1], J[b][2] - J[p][2]); W[b].multiplyMatrices(W[p], L.compose(t, q, one)); }
+        const m = S.multiplyMatrices(W[b], L.makeTranslation(-J[b][0], -J[b][1], -J[b][2])).elements, at = ((ci * FR + f) * nb + b) * 12;
+        for (let i = 0; i < 3; i++) { data[at + i * 4] = m[i]; data[at + i * 4 + 1] = m[4 + i]; data[at + i * 4 + 2] = m[8 + i]; data[at + i * 4 + 3] = m[12 + i]; }
+      }
+    }
+  });
+  const tex = new THREE.DataTexture(data, nb * 3, FR * CLIPS.length, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true; return tex;
+}
+
+const VERT = `
+uniform highp sampler2D tAnim; attribute vec4 aSkin; attribute float aShade; attribute vec4 iAnim; attribute vec3 iTop; attribute vec3 iLegs; attribute vec4 iLook;
+varying vec3 vCC; varying float vGl;
+uniform vec3 uSkin[6]; uniform vec3 uHair[8]; uniform vec3 uAcc[4];
+mat4 cBone(float b, float row){ int x = int(b) * 3, y = int(row);
+  return mat4(texelFetch(tAnim, ivec2(x, y), 0), texelFetch(tAnim, ivec2(x + 1, y), 0), texelFetch(tAnim, ivec2(x + 2, y), 0), vec4(0., 0., 0., 1.)); }
+vec3 cXf(mat4 m, vec4 p){ return vec3(dot(m[0], p), dot(m[1], p), dot(m[2], p)); }
+`;
+const SKINNING = `
+float cf = fract(iAnim.x) * ${FR}.0; float c0 = floor(cf), c1 = mod(c0 + 1.0, ${FR}.0), cw = cf - c0; float cr = iAnim.y * ${FR}.0;
+mat4 mA = cBone(aSkin.x, cr + c0) * (1.0 - cw) + cBone(aSkin.x, cr + c1) * cw;
+mat4 mB = cBone(aSkin.y, cr + c0) * (1.0 - cw) + cBone(aSkin.y, cr + c1) * cw;
+float sw = aSkin.z / 255.0;
+mat4 mS = mA * sw + mB * (1.0 - sw);
+`;
+
+function patch(mat, U, lit) {
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    let v = VERT + sh.vertexShader;
+    if (lit) v = v.replace('#include <beginnormal_vertex>', `${SKINNING}\nvec3 objectNormal = normalize(cXf(mS, vec4(normal, 0.0)));\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(tangent.xyz);\n#endif`);
+    v = v.replace('#include <begin_vertex>', `${lit ? '' : SKINNING}\nvec3 transformed = cXf(mS, vec4(position, 1.0));
+int rg = int(aSkin.w + 0.5); vGl = 0.0;
+vCC = rg == 0 ? uSkin[int(iLook.x)] : rg == 1 ? iTop : rg == 2 ? iLegs : rg == 3 ? uHair[int(iLook.y)] : rg == 4 ? vec3(0.015) : rg == 5 ? uAcc[int(iLook.z)] : vec3(0.03, 0.02, 0.02);
+vCC *= aShade; vGl = (rg == 1 || rg == 2 || rg == 4) ? iLook.w : 0.0;`);
+    sh.vertexShader = v;
+    if (lit) sh.fragmentShader = 'varying vec3 vCC; varying float vGl;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = vCC;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.3, vGl);');
+  };
+  mat.customProgramCacheKey = () => 'cast-crowd' + (lit ? '' : 'd');
+  return mat;
+}
+
+const cols = (l, n) => Array.from({ length: n }, (_, i) => new THREE.Color(l[i % l.length]));
+
+/**
+ * o: {kind|style: 'city'|'business'|'market'|'club', anim: 'walk'|'idle'|'run'|'dance'|'dance2'|'talk', seed, colors, shadow, variants}
+ * Or let the crowd move itself: lanes: [{a:[x,y,z], b:[x,y,z], w}] or area: [x0,z0,x1,z1] (with y).
+ */
+export function makeCrowd(n, o = {}, C) {
+  const D = C.crowdData; n = Math.max(0, n | 0);
+  const root = new THREE.Group(); root.name = 'crowd';
+  if (!D || !n) return { object: root, count: n, set() {}, update() {}, dispose() { root.removeFromParent(); } };
+  const key = [o.style, o.kind, o.type].find(k => STYLES[k] || ALIAS[k]) || 'city', st = STYLES[key] || STYLES[ALIAS[key]];
+  const r = rng((o.seed ?? 7) + n), pick = l => l[Math.floor(r() * l.length)];
+  const vars = (o.variants || st.v).filter(v => D.v[v]);
+  const base = CLIPS.includes(o.anim) ? o.anim : st.anim;
+  const people = [], groups = {};
+  for (let i = 0; i < n; i++) {
+    const v = pick(vars), g = groups[v] ||= { v, list: [] };
+    let clip = base; if (clip === 'dance' && r() < 0.35) clip = 'dance2';
+    const p = { i, g, k: g.list.length, x: 0, y: -1000, z: 0, yaw: 0, s: 0.93 + r() * 0.12, ph: r(), clip: CLIPS.indexOf(clip), rate: 0.85 + r() * 0.3, fixed: false, moved: 0, vis: true, auto: !o.anim && base === 'walk' };
+    g.list.push(p); people.push(p);
+  }
+  const shared = { uSkin: { value: cols(SKINS, 6) }, uHair: { value: cols(st.hair || HAIRS, 8) }, uAcc: { value: cols(st.acc, 4) } };
+  const c = new THREE.Color(), G = Object.values(groups);
+  for (const g of G) {
+    const d = D.v[g.v], m = g.list.length, geo = new THREE.BufferGeometry();
+    for (const a in d.g.attributes) geo.setAttribute(a, d.g.attributes[a]); geo.setIndex(d.g.index);
+    g.anim = new THREE.InstancedBufferAttribute(new Float32Array(m * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    const top = new Float32Array(m * 3), legs = new Float32Array(m * 3), look = new Float32Array(m * 4);
+    for (let i = 0; i < m; i++) {
+      const t = pick(o.colors || st.top); c.set(t).multiplyScalar(0.85 + r() * 0.3).toArray(top, i * 3);
+      if (g.v === 'dress_f') c.toArray(legs, i * 3); else if (st.legs === 'same') c.multiplyScalar(0.9).toArray(legs, i * 3); else c.set(pick(st.legs)).toArray(legs, i * 3);
+      const sk = Math.floor(r() * 6); look.set([sk, sk === 4 || sk === 2 ? 0 : Math.floor(r() * 8), Math.floor(r() * 4), st.gloss ? (r() < 0.6 ? 1 : 0.3) : 0], i * 4);
+    }
+    geo.setAttribute('iAnim', g.anim); geo.setAttribute('iTop', new THREE.InstancedBufferAttribute(top, 3)); geo.setAttribute('iLegs', new THREE.InstancedBufferAttribute(legs, 3)); geo.setAttribute('iLook', new THREE.InstancedBufferAttribute(look, 4));
+    const U = { ...shared, tAnim: { value: d.anim } };
+    const mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }), U, true);
+    const mesh = g.mesh = new THREE.InstancedMesh(geo, mat, m); mesh.frustumCulled = false;
+    mesh.castShadow = o.shadow ?? (C.detail >= 2); mesh.receiveShadow = true;
+    mesh.customDepthMaterial = patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), U, false);
+    mesh.userData.noAO = true; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    root.add(mesh);
+  }
+  // optional self-driven placement
+  const lanes = o.lanes, area = o.area;
+  if (lanes?.length || area) for (const p of people) {
+    p.y = o.y ?? 0;
+    if (lanes?.length) {
+      const L = lanes[p.i % lanes.length], dx = L.b[0] - L.a[0], dz = L.b[2] - L.a[2], len = Math.hypot(dx, dz) || 1;
+      p.L = { L, len, ux: dx / len, uz: dz / len, s: r() * len, off: (r() - 0.5) * (L.w || 2), dir: r() < 0.5 ? 1 : -1, v: L.still ? 0 : (o.speed || 1.3) * (0.8 + r() * 0.4) };
+      p.yaw = L.still ? (L.yaw ?? r() * TAU) : 0; place(p);
+    } else { p.x = area[0] + r() * (area[2] - area[0]); p.z = area[1] + r() * (area[3] - area[1]); p.yaw = o.face ? Math.atan2(o.face[0] - p.x, o.face[o.face.length - 1] - p.z) + (r() - 0.5) : r() * TAU; }
+  }
+  function place(p) { const l = p.L, A = l.L.a, B = l.L.b, u = l.s / l.len; p.x = A[0] + l.ux * l.s - l.uz * l.off; p.z = A[2] + l.uz * l.s + l.ux * l.off; p.y = A[1] + (B[1] - A[1]) * u; if (l.v) p.yaw = Math.atan2(l.ux * l.dir, l.uz * l.dir); }
+
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+  const write = p => {
+    const s = p.vis ? p.s : 0; m4.compose(v3.set(p.x, p.y, p.z), q.setFromAxisAngle(Y, p.yaw), s3.set(s, s, s));
+    p.g.mesh.setMatrixAt(p.k, m4); p.g.anim.setXY(p.k, p.ph - Math.floor(p.ph), p.clip);
+  };
+  const flush = () => { for (const p of people) write(p); for (const g of G) { g.mesh.instanceMatrix.needsUpdate = true; g.anim.needsUpdate = true; } };
+  flush();
+  const api = {
+    object: root, count: n, speed: 1, frozen: false,
+    /** Place person i. phase (radians, one stride cycle per 2π) is optional; without it the cycle follows distance moved. */
+    set(i, pos, yaw = 0, phase) {
+      const p = people[i]; if (!p) return;
+      const x = pos.x ?? pos[0], y = pos.y ?? pos[1], z = pos.z ?? pos[2];
+      if (p.y > -999) { const d = Math.hypot(x - p.x, z - p.z); if (d < 2) p.moved += d; }
+      p.x = x; p.y = y; p.z = z; p.yaw = yaw; p.L = null;
+      if (phase !== undefined && phase !== null) { p.ph = phase / TAU; p.fixed = true; }
+      if (!api.ticked) { write(p); p.g.mesh.instanceMatrix.needsUpdate = true; p.g.anim.needsUpdate = true; }
+    },
+    /** Change one person's (or everyone's, i < 0) cycle. */
+    anim(i, clip) { const c = CLIPS.indexOf(clip); if (c < 0) return; for (const p of i < 0 ? people : [people[i]]) if (p) { p.clip = c; p.auto = false; p.forced = true; } },
+    show(i, on = true) { const p = people[i]; if (p) { p.vis = on; write(p); p.g.mesh.instanceMatrix.needsUpdate = true; } },
+    get(i) { const p = people[i]; return p && [p.x, p.y, p.z, p.yaw]; },
+    update(dt = 0) {
+      api.ticked = true;
+      if (api.frozen) dt = 0;
+      for (const p of people) {
+        if (p.L && p.L.v && dt > 0) { const l = p.L, d = l.v * api.speed * dt; l.s += d * l.dir; if (l.s > l.len) l.s -= l.len; if (l.s < 0) l.s += l.len; place(p); p.moved += d; }
+        if (dt > 0) {
+          p.vel = (p.vel || 0) + (p.moved / dt - (p.vel || 0)) * Math.min(1, dt * 6);
+          if (p.auto) p.clip = p.fixed ? 1 : p.vel > 3 ? 2 : p.vel > 0.25 ? 1 : 0;
+          if (!p.fixed) {
+            const name = CLIPS[p.clip];
+            if ((name === 'walk' || name === 'run') && p.vel > 0.25) p.ph += p.moved / ((name === 'run' ? 2.6 : 1.45) * p.s);
+            else p.ph += dt * RATE[name] * p.rate;
+          }
+          p.moved = 0;
+        }
+      }
+      flush();
+    },
+    dispose() { root.removeFromParent(); for (const g of G) { g.mesh.material.dispose(); g.mesh.customDepthMaterial.dispose(); g.mesh.dispose(); g.mesh.geometry.dispose(); } },
+  };
+  return api;
+}
