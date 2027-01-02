@@ -391,7 +391,7 @@ try {
     await toSite(p1); await p1.waitForSelector('#p-recall:not([hidden])');
     await p1.keyboard.down('KeyR'); await wait(p1, () => JUMPER.game.mine === 1); await p1.keyboard.up('KeyR');
     await wait(p2, i => JUMPER.game.w.who[i] === -1 && (JUMPER.game.w.sites & 14), i);
-    await p2.click('#give'); await p1.waitForSelector('#feed :text("over here")');
+    await p2.click('#give'); await wait(p1, () => [...document.querySelectorAll('#feed div, #word')].some(e => e.textContent.includes('over here') && e.checkVisibility()));
     await p2.keyboard.press('Escape'); await screen(p2, 'paused');
     assert.equal(await ev(p2, () => JUMPER.game.linked), false);
     await p2.click('#resume'); await wait(p2, () => JUMPER.game.linked);
