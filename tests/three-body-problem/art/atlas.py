@@ -23,7 +23,9 @@ def font(px):
 
 
 class Tile:
-    def __init__(s, w, h, bg=(128, 128, 128), rough=.6, seed=0):
+    def __init__(s, w, h, bg=(128, 128, 128), rough=.6, seed=0, design=None):
+        s.out = (w, h)
+        if design: w, h = design
         s.w, s.h = w, h; s.W, s.H = w * SS, h * SS
         s.c = Image.new('RGB', (s.W, s.H), bg); s.z = Image.new('L', (s.W, s.H), 128); s.r = Image.new('L', (s.W, s.H), int(rough * 255))
         s.dc, s.dz, s.dr = ImageDraw.Draw(s.c), ImageDraw.Draw(s.z), ImageDraw.Draw(s.r)
@@ -90,9 +92,9 @@ class Tile:
         s.put(a)
 
     def done(s):
-        c = cv2.resize(s.arr(), (s.w, s.h), interpolation=cv2.INTER_AREA)
-        z = cv2.GaussianBlur(cv2.resize(s.zarr(), (s.w, s.h), interpolation=cv2.INTER_AREA), (0, 0), .9) / 255
-        r = cv2.resize(s.rarr(), (s.w, s.h), interpolation=cv2.INTER_AREA)
+        c = cv2.resize(s.arr(), s.out, interpolation=cv2.INTER_AREA)
+        z = cv2.GaussianBlur(cv2.resize(s.zarr(), s.out, interpolation=cv2.INTER_AREA), (0, 0), .9) / 255
+        r = cv2.resize(s.rarr(), s.out, interpolation=cv2.INTER_AREA)
         gx = cv2.Sobel(z, cv2.CV_32F, 1, 0, ksize=3) * s.k; gy = cv2.Sobel(z, cv2.CV_32F, 0, 1, ksize=3) * s.k
         n = np.dstack([-gx, gy, np.ones_like(z)]); n /= np.linalg.norm(n, axis=-1, keepdims=True)
         return c, np.dstack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, r])
@@ -613,9 +615,22 @@ def _(t):  # lamplight through a pleated shade
     v = v * np.where((y < .06) | (y > .94), .4, 1); t.put(np.dstack([v, v * .72, v * .4]))
 
 
+LATE = []
+
+
+def late(name, w, h, mode=2, **k):
+    def deco(f): LATE.append((name, w, h, mode, f, k)); return f
+    return deco
+
+
+import sys, atlas_hand
+atlas_hand.add(sys.modules[__name__])
+
+
 def pack():
     occ = np.zeros((NH // U, N // U), bool); place = {}
-    for name, w, h, *_ in sorted(TILES, key=lambda q: (-q[2] * q[1], -q[2])):
+    big = lambda q: (-q[2] * q[1], -q[2])
+    for name, w, h, *_ in sorted(TILES, key=big) + sorted(LATE, key=lambda q: (-q[2], -q[1])):
         for y in range(NH // U - h + 1):
             for x in range(N // U - w + 1):
                 if not occ[y:y + h, x:x + w].any(): occ[y:y + h, x:x + w] = True; place[name] = (x, y); break
@@ -628,7 +643,7 @@ def main():
     os.makedirs(OUT, exist_ok=True); place = pack()
     C = np.full((NH, N, 3), .5, np.float32); Nn = np.zeros((NH, N, 3), np.float32); Nn[...] = (.5, .5, .6); meta = {}
     P = 4
-    for name, w, h, mode, f, k in TILES:
+    for name, w, h, mode, f, k in TILES + LATE:
         W, H = w * U, h * U; t = Tile(W, H, **k); f(t); c, n = t.done()
         x, y = place[name][0] * U, place[name][1] * U
         for dst, src in ((C, c), (Nn, n)):

@@ -64,3 +64,12 @@ test('small fittings drop out on the cheapest settings', async () => {
     LOOK.tier = 1; const lo = new Fleet('desk', 1); assert.ok(lo.mesh.geometry.drawRange.count < MODELS.desk.g.index.count && lo.mesh.geometry.drawRange.count > 0);
   } finally { LOOK.tier = was; }
 });
+
+test('small props seen close up carry painted surfaces', async () => {
+  const { MODELS } = await ready;
+  for (const n of ['mug', 'teapot', 'thermos', 'papers', 'folder', 'book', 'birchbook', 'scroll', 'rotary', 'camera', 'oilamp']) {
+    const F = MODELS[n].g.attributes.aFin.array; let painted = 0;
+    for (let i = 0; i < F.length; i += 4) if (F[i] >= 128) painted++;
+    assert.ok(painted > 0, `${n} has no painted surface`);
+  }
+});
