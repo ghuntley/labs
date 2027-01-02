@@ -37,7 +37,7 @@ function blank() {
 export class FX {
   constructor(R, V) {
     this.R = R; this.V = V; this.k = R.q.fx ?? 1;
-    this.root = new THREE.Group(); this.root.name = 'fx'; R.scene.add(this.root);
+    this.root = new THREE.Group(); this.root.name = 'fx'; this.root.userData.reactiveRoot = true; R.scene.add(this.root);
     this.U = shared(noiseTexture());
     this.time = 0; this.parts = { glow: [], soft: [], icon: [] }; this.free = [];
     this.seqs = []; this.temp = []; this.emitters = []; this.decals = new Map();

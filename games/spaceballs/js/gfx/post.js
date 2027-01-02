@@ -3,6 +3,8 @@
 import * as THREE from './three.js';
 import { COMMON, FSQ_VERT } from './glsl.js';
 import { noiseTexture } from './materials.js';
+import { Meter } from './meter.js';
+import { TAA } from './taa.js';
 
 export function fullscreen() {
   const g = new THREE.BufferGeometry();
@@ -13,7 +15,7 @@ export function fullscreen() {
 }
 
 const HEAD = `precision highp float; varying vec2 vUv; ${COMMON}\n`;
-const pass = (frag, uniforms, extra = {}) => new THREE.ShaderMaterial({ vertexShader: FSQ_VERT, fragmentShader: HEAD + frag, uniforms, depthTest: false, depthWrite: false, ...extra });
+export const pass = (frag, uniforms, extra = {}) => new THREE.ShaderMaterial({ vertexShader: FSQ_VERT, fragmentShader: HEAD + frag, uniforms, depthTest: false, depthWrite: false, ...extra });
 
 const DEPTH = `
 uniform sampler2D tDepth; uniform vec2 uNF; uniform vec2 uTan; uniform vec2 uOff;
@@ -255,9 +257,14 @@ export class Post {
       uWashFx: U(new THREE.Vector4()), // coloured light from effects over every surface; w on
       uVeil: U(new THREE.Vector2()), // distance of the effects drawn this frame, 1 when the scene's alpha records what they cover
       tNoise: this.air.tNoise,
+      tMeter: U(null), uMeterOn: U(0),
+      uTrim: U(new THREE.Vector4(1, 1, 1, 0)), uTrim2: U(new THREE.Vector4(1, 1, 1, 1)), // gain and black point; contrast, saturation, vignette, bloom
+      uTone: U(new THREE.Vector4(0, 0, 0, 0)), uPivot: U(0.5), // toe, shoulder, vibrance, shadow desaturation
     };
+    this.meter = q.meter ? new Meter(this, pass) : null; this.metering = null;
+    this.taa = q.taa ? new TAA(this, pass) : null;
     const defs = {};
-    if (q.bloom) defs.BLOOM = 1; if (q.ao) defs.AO = 1; if (q.rays || q.vol) defs.RAYS = 1; if (this.giRT) defs.GI = 1; if (!q.vol && q.lights) defs.HAZE = 1; defs.DOFN = q.dof > 1 ? 14 : q.dof ? 8 : 5; if (q.flare) defs.FLARE = 1; defs.BLURN = q.blur ? 8 : 5; if (q.bloom) defs.FILM = 1; if (q.dof || q.lights) defs.DOF = 1;
+    if (q.bloom) defs.BLOOM = 1; if (q.ao) defs.AO = 1; if (q.rays || q.vol) defs.RAYS = 1; if (this.giRT) defs.GI = 1; if (!q.vol && q.lights) defs.HAZE = 1; defs.DOFN = q.dof > 1 ? 14 : q.dof ? 8 : 5; if (q.flare) defs.FLARE = 1; defs.BLURN = q.blur ? 8 : 5; if (q.bloom) defs.FILM = 1; if (q.dof || q.lights) defs.DOF = 1; if (this.meter) defs.METER = 1;
     this.comp = pass(DEPTH + (!q.vol && q.lights ? LAMPS(NL) : '') + `
       uniform sampler2D tSrc, tBloom, tAO, tRays, tStreak, tGI; uniform vec3 uGI;
       uniform float uExp,uBloom,uTime,uAsp; uniform vec2 uPx;
@@ -265,6 +272,7 @@ export class Post {
       uniform mat4 uCamW; uniform vec3 uCamP,uSunD; uniform vec4 uFog,uFogSun,uFogP; uniform vec3 uDof; uniform float uShift; uniform vec4 uFx3;
       uniform vec4 uFilm,uFx4,uFx5,uTintFx,uRoomLo,uRoomHi; uniform vec4 uShock[3]; uniform sampler2D tNoise;
       uniform vec2 uVeil; uniform vec4 uWashFx, uMurk; float veil=0.;
+      uniform sampler2D tMeter; uniform float uMeterOn; uniform vec4 uTrim, uTrim2, uTone; uniform float uPivot;
       vec3 fogged(vec3 c, vec2 uv){
         if (uFog.a<=0.) return c;
         float d=texture2D(tDepth,uv).x;
@@ -380,7 +388,7 @@ export class Post {
         if (uShift>0.){ float l=luma(c); c=mix(c, vec3(l)*vec3(1.15,.95,.7)+vec3(.02,.01,0.), uShift*.75); }
         #ifdef BLOOM
         vec3 bloom=texture2D(tBloom,uv).rgb;
-        c+=bloom*(uBloom+uFx5.z);
+        c+=bloom*(uBloom*uTrim2.w+uFx5.z);
         // halation: the warm fringe film stock throws around hard highlights
         c+=max(luma(texture2D(tStreak,uv).rgb)-.15,0.)*vec3(1.,.32,.12)*uFilm.x*.05;
         #ifdef FLARE
@@ -418,6 +426,10 @@ export class Post {
           c+=vec3(.8,.9,1.)*line*smoothstep(.3,.8,l)*uFx5.w*.5;
         }
         c*=uExp;
+        #ifdef METER
+        if(uMeterOn>0.) c*=exp2(texture2D(tMeter,vec2(.5)).x);
+        #endif
+        c*=uTrim.rgb;
         // a flash mostly lifts exposure, so black space doesn't turn grey
         float fl=uFx.z+uFx5.y;
         c=c*(1.+uFlashCol*fl*5.)+uFlashCol*vec3(1.,.8,.6)*fl*.08;
@@ -427,15 +439,24 @@ export class Post {
         c*=mix(uShadowTint,uHighTint,smoothstep(.02,1.2,L));
         c*=uGain;
         float hdrL=luma(c);
-        c=mix(vec3(hdrL),c,uLook.x); c=max(c,0.);
+        float chroma=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
+        float satK=uLook.x*uTrim2.y*(1.+uTone.z*(1.-sat(chroma/max(hdrL,.02)*.6)))*mix(1.-uTone.w,1.,smoothstep(0.,.08,hdrL));
+        c=mix(vec3(hdrL),c,satK); c=max(c,0.);
+        // a soft shoulder ahead of the curve keeps bright walls and cloth from clipping
+        if(uTone.y>0.){ float m=max(c.r,max(c.g,c.b)); if(m>1.){ float e=m-1.; c*=(1.+e/(1.+e*uTone.y))/m; } }
         c=aces(c);
         // vignette
         float vg=smoothstep(.85,.15,length(cc*vec2(1.,.85))*1.1);
-        c*=mix(1.,vg,uLook.z);
+        c*=mix(1.,vg,sat(uLook.z*uTrim2.z));
         // damage pulse at the edges
         if(uFx.y>0.){ float edge=smoothstep(.06,.45,r2); c=mix(c,vec3(luma(c)),sat(uFx.y)*.35); c=mix(c,vec3(.55,.03,.015),sat(uFx.y*edge*1.1)); }
         c=toSRGB(c);
-        c=sat3((c-.5)*uLook.y+.5);
+        float con=uLook.y*uTrim2.x;
+        // contrast around the middle grey of the place
+        float piv=uPivot;
+        c=sat3((c-piv)*con+piv);
+        float toe=uTone.x+uTrim.w;
+        if(toe!=0.) c=toe>0.?max(c-toe,0.)/(1.-toe):c*(1.+toe)-toe;
         c=uLift+c*(1.-uLift);
         // film grain: clumped a little, strongest in the mid tones, renewed 24 times a second
         float fr=floor(uTime*24.);
@@ -542,17 +563,19 @@ export class Post {
       }`, { tSrc: U(this.ldr.texture), uPx: U(new THREE.Vector2()), uSharp: U(0.25), uOn: U(1) });
   }
 
-  setSize(w, h) {
-    this.w = w; this.h = h;
-    this.scene.setSize(w, h); this.ldr.setSize(w, h);
+  // W, H: the size of the finished picture when the scene is drawn smaller and upscaled.
+  setSize(w, h, W = w, H = h) {
+    this.w = w; this.h = h; this.W = W; this.H = H;
+    this.scene.setSize(w, h); this.ldr.setSize(W, H);
+    this.taa?.setSize(w, h, W, H);
     let mw = w, mh = h;
     for (const m of this.mips) { mw = Math.max(2, mw >> 1); mh = Math.max(2, mh >> 1); m.setSize(mw, mh); }
     if (this.aoRT) for (const t of this.aoRT) t.setSize(w >> 1, h >> 1);
     if (this.rayRT) this.rayRT.setSize(w >> 2, h >> 2);
     if (this.giRT) for (const t of this.giRT) t.setSize(Math.max(2, w >> 2), Math.max(2, h >> 2));
     if (this.volRT) { const k = this.q.vol > 20 ? 1 : 2; for (const t of this.volRT) t.setSize(Math.max(2, w >> k), Math.max(2, h >> k)); }
-    this.grade.uAsp.value = w / h; this.grade.uPx.value.set(1 / w, 1 / h);
-    this.fxaa.uniforms.uPx.value.set(1 / w, 1 / h);
+    this.grade.uAsp.value = w / h; this.grade.uPx.value.set(1 / W, 1 / H);
+    this.fxaa.uniforms.uPx.value.set(1 / W, 1 / H);
   }
 
   draw(mat, target) {
@@ -566,6 +589,14 @@ export class Post {
     const t = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
     this.common.uTan.value.set(t * cam.aspect, t);
     const e = cam.projectionMatrix.elements; this.common.uOff.value.set(e[8] / e[0], e[9] / e[5]);
+    let src = this.scene;
+    if (this.taa) {
+      if (this.taa.pending) { this.taa.pending = false; this.taa.run(cam, g.uExp.value, this.taa.shutter, g.uVeil.value.y > 0); }
+      if (this.taa.quiet) return;
+      if (this.taa.out) src = this.taa.out;
+      g.tSrc.value = src.texture; this.gi.uniforms.tSrc.value = src.texture;
+      this.fxaa.uniforms.uOn.value = 0;
+    }
     if (this.aoRT) {
       this.ao.uniforms.uPx.value.set(1 / this.w, 1 / this.h); this.draw(this.ao, this.aoRT[0]);
       this.aoBlur.uniforms.tSrc.value = this.aoRT[0].texture; this.aoBlur.uniforms.uPx.value.set(2 / this.w, 2 / this.h); this.draw(this.aoBlur, this.aoRT[1]);
@@ -578,7 +609,6 @@ export class Post {
       g.tGI.value = this.giRT[1].texture;
     }
     if (this.mips.length) {
-      let src = this.scene;
       this.mips.forEach((m, i) => {
         const u = this.down.uniforms; u.tSrc.value = src.texture; u.uPx.value.set(1 / src.width, 1 / src.height); u.uFirst.value = i ? 0 : 1;
         this.draw(this.down, m); src = m;
@@ -591,7 +621,7 @@ export class Post {
     }
     let rays = false;
     if (this.rayRT) {
-      const u = this.rays.uniforms; u.tSrc.value = this.scene.texture; u.uAsp.value = this.w / this.h;
+      const u = this.rays.uniforms; u.tSrc.value = (this.taa?.out || this.scene).texture; u.uAsp.value = this.w / this.h;
       u.uSun.value.set(g.uSun.value.x, g.uSun.value.y, g.uSun.value.z * g.uSun.value.w);
       rays = u.uSun.value.z > 0.001;
       if (rays) this.draw(this.rays, this.rayRT);
@@ -604,6 +634,9 @@ export class Post {
       this.softBlur.uniforms.tSrc.value = this.volRT[0].texture; this.softBlur.uniforms.uPx.value.set(1.2 / this.volRT[0].width, 1.2 / this.volRT[0].height); this.draw(this.softBlur, this.volRT[1]);
       g.tRays.value = this.volRT[1].texture;
     }
+    const M = this.metering;
+    if (this.meter && M?.m) { g.tMeter.value = this.meter.run(this.scene.texture, M.exp || g.uExp.value, M.m, M.dt, M); g.uMeterOn.value = 1; M.dt = 0; M.cut = false; }
+    else g.uMeterOn.value = 0;
     const dof = g.uDof.value.y; if (this.eased && g.uDof.value.z > 0.5) g.uDof.value.y = 0;
     const tape = g.uFx3.value.x;
     if (this.q.fxaa === false && tape <= 0) { this.draw(this.comp, null); g.uDof.value.y = dof; return; }
@@ -613,6 +646,7 @@ export class Post {
   }
 
   dispose() {
+    this.meter?.dispose(); this.taa?.dispose();
     for (const t of [this.scene, this.ldr, ...this.mips, ...(this.aoRT || []), ...(this.giRT || []), ...(this.volRT || []), this.rayRT]) t?.dispose();
     for (const m of [this.down, this.up, this.ao, this.aoBlur, this.softBlur, this.gi, this.vol, this.rays, this.comp, this.fxaa, this.tape]) m.dispose();
   }

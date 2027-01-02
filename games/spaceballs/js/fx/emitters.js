@@ -34,7 +34,7 @@ E.fire = {
     L.tongues = Array.from({ length: L.s < 0.5 ? 2 : F.k < 0.6 ? 3 : 5 }, (_, i) => ({ a: i * 2.4, r: i ? rr(0.12, 0.26) : 0, h: i ? rr(0.4, 0.6) : 0.75, seed: rand() }));
     // set torches usually have a light of their own nearby
     const lit = L.o.light === false || (L.o.light === undefined && (L.o.set || L.o.own) && F.litNear(L.p, 3.5));
-    if (!lit) L.lamp(L.c, 0, FXT.fireLightRangeM * Math.sqrt(Math.max(0.3, L.s)));
+    if (!lit && L.lamp(L.c, 0, FXT.fireLightRangeM * Math.sqrt(Math.max(0.3, L.s)))) L.light.fire = !L.tinted;
   },
   step(F, L) {
     const { p, s, k } = L, g = s * (0.35 + 0.65 * k), fl = flick(L.t, L.ph), mode = L.tinted ? 2 : 0, c = L.tinted ? L.c : WHITE;
@@ -537,12 +537,12 @@ function beacon(siren) {
       for (let i = 0; i < 2; i++) {
         const an = a + i * Math.PI, c = i ? L.c2 : L.c, len = (siren ? 1.5 : 6) * s;
         B.set(p.x + Math.cos(an) * len, p.y - len * 0.15, p.z + Math.sin(an) * len);
-        if (L.vols[i]) { span(L.vols[i], p, B, 0.08 * s, len * 0.3); L.vols[i].u.uA.value = 0.9 * k * (0.4 + 0.6 * calm); }
+        if (L.vols[i]) { span(L.vols[i], p, B, 0.08 * s, len * 0.3); L.vols[i].u.uA.value = 0.9 * k * (0.4 + 0.6 * calm) * (1 - 0.6 * (F.R.calm || 0)); }
         else { const P = L.P ||= new Float32Array(6); put(P, 0, p); put(P, 1, B); F.rib.strip(P, 2, u => (0.04 + u * 0.25) * s, c, u => (1 - u) * 0.5 * k, RB.soft); }
       }
       if (siren && (L.ping = (L.ping ?? 0) - L.dt) <= 0) { L.ping = 0.45; F.ring(p, L.c, 0.6 * s, 0.5, { i: 1, w: 0.05, fill: 0 }); }
-      if (L.light) { L.light.pos.set(p.x + Math.cos(a) * 1.2 * L.s + (siren ? D.x : 0), p.y + (siren ? 0.1 : -0.3), p.z + Math.sin(a) * 1.2 * L.s + (siren ? D.z : 0)); L.light.i = (siren ? 4 : 10) * L.s * k * strobe(F, 0.5 + 0.5 * Math.sin(a), 0.7); if (L.o.police) L.light.color.copy(Math.sin(a) > 0 ? L.c : L.c2); }
-      if (L.o.wash !== false) F.wash(L.c, (siren ? 0.025 * sat(1 - dist / 8) : 0.03) * k * strobe(F, 0.5 + 0.5 * Math.sin(a), 0.5));
+      if (L.light) { L.light.pos.set(p.x + Math.cos(a) * 1.2 * L.s + (siren ? D.x : 0), p.y + (siren ? 0.1 : -0.3), p.z + Math.sin(a) * 1.2 * L.s + (siren ? D.z : 0)); L.light.i = (siren ? 4 : 10) * L.s * k * (siren ? 1 : 1 - 0.7 * (F.R.calm || 0)) * strobe(F, 0.5 + 0.5 * Math.sin(a), 0.7); if (L.o.police) L.light.color.copy(Math.sin(a) > 0 ? L.c : L.c2); }
+      if (L.o.wash !== false) F.wash(L.c, (siren ? 0.025 * sat(1 - dist / 8) : 0.03 * (1 - (F.R.calm || 0))) * k * strobe(F, 0.5 + 0.5 * Math.sin(a), 0.5));
     },
   };
 }
