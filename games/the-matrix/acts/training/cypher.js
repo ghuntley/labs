@@ -64,6 +64,18 @@ function dinner(g) {
   return [cy, sm];
 }
 
+// Coverage across the dinner table, all from its east side: tight singles off centre on a long
+// lens, and over-the-shoulder shots past the glassware.
+function dine(g, a, other, kind = 'close', o = {}) {
+  const s = Math.sign(a.pos[2]) || 1, cy = s < 0, dur = o.dur || 4;
+  const base = { world: true, dur, aperture: 0.75, light: o.light };
+  if (kind === 'ots' || kind === 'two') return single(g, a, [0.75, 1.2, -s * 1.8], 0.8, { ...base, eyes: 0.2, x: cy ? 0.25 : -0.25, aperture: 0.7 });
+  if (kind === 'medium') return single(g, a, [0.95, 1.25, -s * 0.9], 0.62, { ...base, eyes: 0.16, x: cy ? 0.3 : -0.3 });
+  const tight = kind === 'ecu';
+  return single(g, a, [tight ? 0.6 : 0.72, 1.3, s * (tight ? 0.55 : 0.75) * -1], tight ? 0.29 : 0.36, { ...base, eyes: 0.1, x: cy ? 0.38 : -0.32 });
+}
+const DINE = { frame: dine, keepCamera: true };
+
 const TABLE = { neo: 's1', mouse: 's2', switch: 's5', apoc: 's6', tank: 's0', dozer: 's8', cypher: 's7', trinity: 's4' };
 function breakfast(g, skip = []) {
   const C = {};
@@ -136,29 +148,30 @@ export default {
     { id: 'steak', title: 'Mr. Reagan', film: [3823, 3860], set: 'tr-restaurant', async run(g) {
       const [cy, sm] = dinner(g); g.music('betrayal', { level: 0.4 });
       g.banner('Cypher', 'Elsewhere, inside the Matrix');
-      await cut(g, async () => { shot(g, [0.3, 1.15, -0.05], [0, 0.78, -0.4], 4, [0.2, 1.05, -0.15], 35, { tall: false }); await talk(g, 'deal.1', { cam: false }); }, { keepCamera: true });
-      const tbl = () => shot(g, [2.3, 1.5, 0.1], [0, 1.0, -0.6], 0, null, 42, { tall: { pos: [0.9, 1.5, 0.5], look: [0, 1.0, -1.0], fov: 46 } }); tbl();
+      await cut(g, async () => { shot(g, [0.5, 1.0, -0.66], [-0.03, 0.825, -0.44], 4, [0.46, 0.99, -0.64], 19, { tall: false, aperture: 0.5, light: false }); await talk(g, 'deal.1', { cam: false }); }, { keepCamera: true });
+      const tbl = () => single(g, cy, [1.9, 1.35, 0.35], 0.85, { world: true, dur: 0, to: [1.9, 1.35, 0.35], eyes: 0.22, x: 0.1, aperture: 0.7 }); tbl();
       const lines3 = ['steak.1', 'steak.2', 'steak.3'];
       for (let i = 0; i < 3; i++) {
         await timing(g, { n: 1, title: ['Cut into the steak', 'Savour the bite', 'Raise your glass'][i], label: 'Indulgence', sweep: 1.5, window: 0.3 });
         cy.anim(i === 2 ? 'drink' : 'eat', { upper: true }); g.sfx(i === 2 ? 'glass_clink' : 'gulp', { vol: 0.5 });
         // He finishes the mouthful before he speaks.
-        await cut(g, async () => { cover(g, cy, sm, 'medium'); await W(g, i === 2 ? TUNE.sipSec : TUNE.biteSec); await talk(g, lines3[i], { kind: i === 1 ? 'ecu' : 'close', with: 'smith' }); }, { keepCamera: true });
+        await cut(g, async () => { dine(g, cy, sm, 'medium'); await W(g, i === 2 ? TUNE.sipSec : TUNE.biteSec); await talk(g, lines3[i], { ...DINE, kind: i === 1 ? 'ecu' : 'close', with: 'smith' }); }, { keepCamera: true });
         tbl();
       }
-      await reply(g, [['bliss.1', []]], { keepCamera: true, kind: 'close' });
+      await reply(g, [['bliss.1', []]], { ...DINE, kind: 'close' });
     } },
 
     { id: 'deal', title: 'The deal', film: [3860, 3917], set: 'tr-restaurant', async run(g) {
       const [cy, sm] = dinner(g); cy.pose('sit_talk'); g.music('betrayal', { level: 0.6 });
-      await cut(g, async () => { await shot(g, [2.6, 2.0, -3.6], [-4, 1.0, 3.5], D(g, 2.5), [2.2, 1.9, -3.0], 50, { tall: { keep: [cy, sm], swing: 0.8, pull: 2 } }); await talk(g, 'deal.2', { kind: 'close', with: 'cypher' }); }, { keepCamera: true });
-      await reply(g, [['terms.1', ['terms.2']]], { keepCamera: true, kinds: ['close', 'ots'] });
-      await reply(g, [['rich.1', ['terms.3'], 'actor'], ['rich.2', ['terms.3'], 'senator']], { keepCamera: true, kind: 'close', prompt: 'Name your price', key: 'price' });
+      // Past Cypher's shoulder, across the room to the harp.
+      await cut(g, async () => { await shot(g, [2.6, 1.45, -1.75], [-4.6, 1.2, -1.85], D(g, 2.5), [2.4, 1.44, -1.7], 28, { aperture: 0.5, tall: { keep: [cy, sm], swing: 0.8, pull: 2 } }); await talk(g, 'deal.2', { ...DINE, kind: 'close', with: 'cypher' }); }, { keepCamera: true });
+      await reply(g, [['terms.1', ['terms.2']]], { ...DINE, kinds: ['close', 'ots'] });
+      await reply(g, [['rich.1', ['terms.3'], 'actor'], ['rich.2', ['terms.3'], 'senator']], { ...DINE, kind: 'close', prompt: 'Name your price', key: 'price' });
       cy.hold('cigarette');
-      cover(g, sm, cy, 'close');
+      dine(g, sm, cy, 'close');
       await steady(g, { title: "Hold the Agent's gaze", label: 'Nerve', goal: 'Leverage', sec: 3.5, band: 0.3 });
-      await reply(g, [['trade.1', ['trade.2', 'trade.3']]], { keepCamera: true, kinds: ['ots', 'close', 'close'] });
-      await reply(g, [['trade.4', [0.8, 'trade.5']]], { keepCamera: true, kind: 'close' });
+      await reply(g, [['trade.1', ['trade.2', 'trade.3']]], { ...DINE, kinds: ['ots', 'close', 'ots'] });
+      await reply(g, [['trade.4', [0.8, 'trade.5']]], { ...DINE, kinds: ['close', 'ecu'] });
       g.sfx('boom_low'); await g.fadeOut(1);
     } },
 

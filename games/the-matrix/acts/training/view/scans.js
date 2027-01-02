@@ -96,3 +96,22 @@ export function scanMat(id, maps, o = {}, q = {}) {
   if (fin?.sss > 0) return scatter(m, fin.sss, { kind: K.kind, ...fin, hook, detail: tier });
   return hook.key ? extend(m, hook) : m;
 }
+
+// Scanned props (CC0, packed by tests/the-matrix/training/scanprops.py): every prop of a set shares
+// one atlas, named `sp_<set>` in the model.
+export const propFiles = id => ['c', 'n', 'o'].map(s => `assets/training/props_${id}_${s}.webp`);
+export const propId = name => (name?.startsWith('sp_') ? name.slice(3).split('.')[0] : null);
+export async function propMat(A, id, q = {}, o = {}) {
+  const [cc, dc] = scanCaps(q), an = Math.min(8, q.aniso || 4), [c, n, r] = propFiles(id);
+  const get = (p, srgb, cap) => { const key = p + '|' + cap; if (!held.has(key)) { const t = A.texture(p, { srgb, flipY: false, aniso: an }).then(t => shrink(t, cap)); t.catch(() => held.delete(key)); held.set(key, t); } return held.get(key); };
+  const m = new THREE.MeshStandardMaterial({ name: 'props_' + id, vertexColors: true, roughness: 0.6, side: THREE.DoubleSide });
+  m.userData.finish = false; m.userData.pom = false;
+  try {
+    // Atlases hold many props, so they keep twice what one tiled surface would.
+    const [C, N, O] = await Promise.all([get(c, true, cc * 2), dc ? get(n, false, dc * 2) : null, dc ? get(r, false, dc * 2) : null]);
+    m.map = C;
+    if (N) { m.normalMap = N; m.normalScale.set(1, -1); m.roughnessMap = m.metalnessMap = m.aoMap = O; m.roughness = o.rough ?? 1; m.metalness = o.metal ?? 1; }
+  } catch (e) { console.warn('props', id, e); m.color.set(0x555555); }
+  if (o.color !== undefined) m.color.set(o.color);
+  return o.hook ? extend(m, o.hook) : m;
+}
