@@ -1,6 +1,6 @@
 // Recurring blocking on the shared sets.
 import { fitHeads, headOf } from './camera.js';
-import { v3, vadd, vsub, vnorm, vmix, lerp, clamp, spline } from './util.js';
+import { v3, vadd, vsub, vnorm, vmix, lerp, clamp, wrap, spline } from './util.js';
 
 export const scene = (id, title, src, film, set, run, o = {}) => ({ id, title, src, film, set, run, ...o });
 
@@ -105,6 +105,42 @@ export function wedding(g, o = {}) {
   out.valium = g.spawn('valium', 'valium', 'groom', { mood: 'sleepy', face: 'minister' });
   out.organist = g.spawn('organist', 'organist', 'organ', { pose: 'organ', extra: true, solid: false });
   return out;
+}
+
+// Coverage at the altar: the minister from between the couple, the couple from beside him, as the film has it.
+export function pulpit(g) {
+  let n = 0;
+  return (a, L, pre) => {
+    const M = g.actor('minister'); if (!a || a.feed || !M || a.path || a.z < 8 || a.loop !== 'idle') return false;
+    const to = g.listener(L, a, {}), S = g.cam.s, beat = pre || L.beat;
+    if (!beat && S?.auto && S.on === a && S.pulpit && S.t < 5) return true;
+    n++;
+    let kind = beat ? 'close' : n % 4 === 1 && a !== M ? 'medium' : n % 3 === 0 ? 'close' : 'mcu';
+    const toward = to?.isActor ? Math.atan2(to.x - a.x, to.z - a.z) : a.yaw;
+    let yaw, dist, x;
+    if (a === M) {
+      // stand in front of the couple, so neither crowds the frame
+      a.face(Math.PI + clamp(wrap(toward - Math.PI), -0.35, 0.35), true);
+      yaw = Math.PI + (to?.isActor && to.x > 0.2 ? -0.3 : 0.3) * (n % 2 ? 1 : 0.6); dist = 1.45;
+    } else if (a.z > 11.5) {
+      // from beside the altar, on the speaker's own side, with the nave behind them
+      const out = a.x > 0 ? 1 : -1, wing = Math.abs(a.x) > 1.5, home = -out * (wing ? 0.25 : 0.45);
+      a.face(home + clamp(wrap(toward - home), -0.6, 0.6) * 0.5, true);
+      yaw = out * 0.12; x = out * 0.12;
+      if (wing) { a.face(toward, true); yaw = toward + out * 0.75; x = undefined; dist = 1.5; }
+      if (kind === 'medium') {
+        let mate = null; for (const b of g.actors.values()) if (b !== a && b !== M && b.visible && !b.o.extra && b.loop === 'idle' && Math.abs(b.x) < 1.2 && Math.abs(a.x) < 1.2 && Math.abs(b.z - a.z) < 0.5) mate = b;
+        if (mate) { mate.face(out * 0.45, true); g.cam.frame(a, 'two', { from: mate, yaw: out * 0.5, size: 1.05 }); g.cam.s.pulpit = true; return true; }
+        kind = 'mcu';
+      }
+    } else {
+      a.face(toward, true);
+      yaw = toward - 0.4;
+    }
+    g.cam.frame(a, kind, { from: to?.isActor ? to : undefined, yaw, dist, x, push: beat ? 0.1 : 0.05 });
+    g.cam.s.pulpit = true;
+    return true;
+  };
 }
 
 // A planet hanging in the distance.

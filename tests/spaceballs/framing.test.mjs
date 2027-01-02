@@ -146,3 +146,13 @@ test('marks on the floor are addressed at eye height and passengers stay in the 
   assert.ok(rows.length);
   for (const r of rows) assert.ok(Math.abs(r.x) < 0.5 && r.span < 1.2, `${r.id} ${r.x} ${r.span}`);
 });
+
+test('tall hats keep their headroom and the altar is covered from the front', async () => {
+  const g = await game(g => { g.spawn('minister', 'minister', 'a'); });
+  const a = g.actor('minister');
+  g.cam.frame(a, 'close', { push: 0 });
+  assert.ok(g.cam.project({ x: a.x, y: a.eye.y + 0.44, z: a.z }).y < 1);
+  const rows = (await survey('finale')).rows.filter(r => r.cut && r.who === 'minister' && r.span !== undefined);
+  assert.ok(rows.length > 10);
+  for (const r of rows) assert.ok(r.off < 1.1 && r.span < 1.8, `${r.id} ${r.off} ${r.span}`);
+});

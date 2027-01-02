@@ -426,6 +426,7 @@ export class Game {
     if (named && this.set.shots?.[named]) { if (this.cam.s?.name !== named) { this.cam.shot(named, q.light !== undefined ? { light: q.light } : undefined); Object.assign(this.cam.s, { auto: true, kind: named, on: who, name: named }); } return true; }
     if (!who || who.feed) return false;
     let to = q.from === null ? null : q.from ? this.thing(q.from, true) : a && this.listener(L, a, o);
+    if (to === 'cam' && who === a) { a.lookAt = 'cam'; a.autoLook = true; }
     if (to === who) to = a; if (to === 'cam' || to?.feed) to = null;
     if (!D[L.id] && !pre && this.cam.s?.on === who && this.cam.s.dir === L.id.split('.')[0]) return true;
     const side = q.side ?? this.sideFor(who, to);
@@ -481,6 +482,11 @@ export class Game {
   }
   // Open a standing body toward the person it talks with, leaving the rest to the head. `now` hides the turn in a cut.
   cheat(a, to, now, gentle) {
+    // people on stools swivel part of the way round
+    if (a.isActor && a.o.swivel && !a.fixed && (a.loop === 'sit' || a.loop === 'eat')) {
+      const home = a.home ??= a.yaw, d = wrap(Math.atan2(to.x - a.x, to.z - a.z) - home);
+      a.face(home + clamp(d * 0.75, -a.o.swivel, a.o.swivel), now); return;
+    }
     if (!a.isActor || a.path || a.fixed || a.attach || a.driven || !(a.loop === 'idle' || TURNS.has(a.loop))) return;
     const want = Math.atan2(to.x - a.x, to.z - a.z), cur = a.faceTo ?? a.yaw, d = wrap(want - cur), m = Math.abs(d);
     if (m < T.cheatRad + 0.25) return;

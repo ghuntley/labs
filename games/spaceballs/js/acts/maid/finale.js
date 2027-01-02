@@ -1,5 +1,5 @@
 // 30. The Short Short Version.
-import { scene, wedding, setFx } from '../../core/blocking.js';
+import { scene, wedding, pulpit, setFx } from '../../core/blocking.js';
 
 const AGAIN = { stage: { variant: 'again' } };
 function altar(g) {
@@ -11,32 +11,32 @@ function altar(g) {
 
 const ceremony = scene('ceremony', 'Once more assembled', 102, [5285, 5350], 'chapel', async g => {
   g.music('wedding');
-  const first = altar(g).vespa;
-  await g.cut(async () => { await g.push('altar', 2); await g.talk('ceremony', { upto: 8, turn: false }); });
+  const A = altar(g), first = A.vespa, cover = pulpit(g);
+  await g.cut(async () => { await g.push('altar', 2); await g.talk('ceremony', { upto: 8, turn: false, cover }); });
   g.possess(first, { control: 'none' }); g.cam.frame(first, 'close');
   await g.act('Blurt it out');
-  await g.chat('ceremony', { after: 8, turn: false, each: L => { if (L.who === 'pair') g.cam.shot('altar'); }, cams: { 15: 'hold' } });
-  await g.chat('flyover', { upto: 1, turn: false });
+  await g.chat('ceremony', { after: 8, turn: false, cover, each: L => { if (L.who === 'pair') { A.vespa.face(-0.3, true); A.valium.face(0.3, true); g.cam.frame(A.vespa, 'two', { from: A.valium, yaw: 0.45, size: 1.15 }); } }, cams: { 15: 'hold' } });
+  await g.chat('flyover', { upto: 1, turn: false, cover });
   // Race the last stretch to the chapel.
   await g.stage('grounds', { variant: 'again' });
   await g.play('fly', { text: 'Race back to the chapel before she says yes', theme: 'sky', path: [[300, 160, -1300], [150, 120, -900], [-100, 90, -500], [0, 60, -150], [0, 55, 150]], speed: 80, rings: 10, hazards: 6, soft: true, st: { hyper: 1 } });
   await g.stage('chapel', { variant: 'again', cut: true });
-  const { guests, minister, vespa, roland, valium } = altar(g);
+  const { guests, minister, vespa, roland, valium } = altar(g), again = pulpit(g);
   await g.cut(async () => {
-    await g.talk('flyover', { after: 1, turn: false, roar: async () => {
+    await g.talk('flyover', { after: 1, turn: false, cover: again, roar: async () => {
       g.cam.shot('est'); g.sfx('flyby'); g.rumble(1.8, 0.6, 'engine'); g.fx('dust', { at: g.by('aisle', 0, 0, 0, 8), scale: 3 });
       g.react(guests, 'gasp', { look: g.by('aisle', 0, 0, 0, 12) }); for (const a of [minister, vespa, roland, valium]) a.look(g.by('aisle', 0, 0, 0, 12));
       await g.wait(1.2); for (const a of [minister, roland, valium, ...guests]) a.look(null);
     } });
     vespa.look(null);
-    await g.talk('short');
+    await g.talk('short', { cover: again });
   });
 }, AGAIN);
 
 const entrance = scene('entrance', 'She declines!', 102, [5350, 5400], 'chapel', async g => {
   g.music('none');
   const { guests, minister, vespa, roland, valium, dot } = altar(g);
-  const starr = g.spawn('starr', 'starr:prince', 'door', { visible: false }), barf = g.spawn('barf', 'barf:tux', g.at('door', 1, -0.3), { visible: false });
+  const starr = g.spawn('starr', 'starr:prince', 'door', { visible: false }), barf = g.spawn('barf', 'barf:tux', g.at('door', 1.1, -0.6), { visible: false });
   g.possess(starr, { control: 'none' }); g.cam.shot('back');
   await g.act('Object!');
   await g.chat('entrance', { upto: 2, doors: async () => { g.cam.shot('back'); g.sfx('doorSlam'); await g.door('door', 1, 0.3); starr.show(); barf.show(); g.music('heroic'); g.sfx('gasp'); g.react(guests, 'gasp', { look: starr }); for (const a of [vespa, roland, valium, dot]) a.face(starr); await g.wait(0.4); } });
@@ -45,11 +45,11 @@ const entrance = scene('entrance', 'She declines!', 102, [5350, 5400], 'chapel',
   await g.play('balance', { text: 'Stride down the aisle like royalty', hint: 'You have been a prince for ten minutes. Keep your composure.', style: 'march', pose: 'swagger', crew: [barf], path: ['aisle', 'halfway'], speed: 2.2, tip: 0.8, label: 'Composure', goalLabel: 'Aisle', sfx: 'gasp', fx: 'sweat', loops: false });
   await g.cut(async () => {
     barf.follow(null);
-    await g.talk('entrance', { after: 2, stride: async () => { g.cam.frame(starr, 'medium', { track: true }); await starr.go(g.at('bride', 0, -5), { speed: 2.5 }); },
+    await g.talk('entrance', { after: 2, stride: async () => { g.cam.frame(starr, 'medium', { track: true }); await starr.go([0.2, 0, 9.6], { speed: 2.5 }); barf.place([-1.0, 0, 8.6]); barf.face(minister, true); starr.face(vespa, true); },
       each: L => { if (L.id === 'entrance.6') { starr.hold('medallion'); starr.do('give'); } },
       shove: async () => { starr.hold(null); g.cam.shot('altar'); vespa.face(valium, true); await g.wait(0.3); await g.smack(vespa, valium, 'shove', { down: true, sfx: 'boing', push: 2 }); g.sfx('laugh'); } });
     g.cam.shot('altar'); barf.hurry(g.at('groom', 0.8, -1.5)); await starr.hurry('groom'); g.pair(starr, vespa, true);
-    await g.talk('best', { each: L => { if (L.id === 'best.2') { barf.place(g.at('groom', 0.6, -0.8)); barf.face(minister, true); } if (L.id === 'best.10') minister.do('point'); } });
+    await g.talk('best', { cover: pulpit(g), each: L => { if (L.id === 'best.2') { barf.place([-2.0, 0.6, 12.7]); barf.face(minister, true); } if (L.id === 'best.10') minister.do('point'); } });
     await barf.go('best');
   });
 }, AGAIN);
@@ -61,14 +61,15 @@ const vows = scene('vows', 'The extremely abridged edition', 102, [5400, 5455], 
   const starr = g.spawn('starr', 'starr:prince', 'groom'), barf = g.spawn('barf', 'barf:tux', 'best');
   g.pair(starr, vespa, true);
   g.possess(starr, { control: 'none' });
-  await g.chat('vows', { upto: 1, turn: false });
+  const cover = pulpit(g);
+  await g.chat('vows', { upto: 1, turn: false, cover });
   await g.act('Willing!');
-  await g.chat('vows', { after: 1, upto: 3, turn: false });
+  await g.chat('vows', { after: 1, upto: 3, turn: false, cover });
   g.possess(vespa, { control: 'none' });
   await g.act('Willing!');
   await g.cut(async () => {
-    await g.talk('vows', { after: 3, turn: false,
-      kiss: async () => { g.cam.frame(vespa, 'two', { from: starr }); await starr.go(vespa, { near: 0.45, face: vespa }); starr.pose('kiss'); vespa.pose('kiss'); g.fx('hearts', { at: vespa.head }); g.sfx('kiss'); g.sfx('aww'); await g.wait(2); },
+    await g.talk('vows', { after: 3, turn: false, cover: (a, L, pre) => (L.id < 'vows.6' ? cover(a, L, pre) : false),
+      kiss: async () => { g.pair(starr, vespa, true); g.cam.frame(vespa, 'two', { from: starr, yaw: 0.5, size: 1.1 }); await starr.go(vespa, { near: 0.45, face: vespa }); starr.pose('kiss'); vespa.pose('kiss'); g.fx('hearts', { at: vespa.head }); g.sfx('kiss'); g.sfx('aww'); await g.wait(2); },
       applause: async () => { g.cam.shot('back'); g.music('triumph'); g.sfx('applause'); g.sfx('cheer'); setFx(g, 'petals', 1); g.emitter('confettiFall', g.by('bride', 0, 0, 0, 6), { scale: 2 }); g.react(guests, 'cheerOnce', { pose: 'clap' }); roland.pose('clap'); barf.pose('cry'); g.fx('tears', { at: barf.eye }); await g.wait(2); } });
     await g.stage('space');
     g.prop('world', { model: 'druidia', at: [0, -1500, -2500] });

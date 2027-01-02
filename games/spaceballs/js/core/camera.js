@@ -21,6 +21,9 @@ const LYING = new Set(['lie', 'sleep', 'faint', 'carried']);
 // Heads that need more room than the body suggests.
 const BULK = { helmet: 1.5, yogurt: 1.5, dink: 1.3, barf: 1.22, roland: 1.2, minister: 1.3, alien: 1.5, pizza: 1.3, bear: 1.15, vespa: 1.1, trooper: 1.1 };
 const bulk = a => (a.isActor ? clamp(a.h / 1.8, 0.45, 1.3) * (BULK[a.kind] || (a.def?.wide > 1.2 ? 1.12 : 1)) : 1);
+// Tall hats: metres from the eyes to the top.
+const HATS = { minister: 0.44, valium: 0.3, 'skroob:cap': 0.3, lady: 0.32, roland: 0.27 };
+const hat = a => (a.isActor ? HATS[a.kind + ':' + a.costume] || HATS[a.kind] || 0 : 0);
 // Corrections to the nominal eye height in some poses, in metres.
 const RISE = { kneel: 0.12, crouch: 0.2, guard: -0.12, cover: -0.07, stagger: -0.09, cower: -0.06 };
 // Parts of craft and large props that hide people from the lens: [x, z, width, depth, y0, y1] in model space.
@@ -30,7 +33,7 @@ const HULLS = {
   fighter: [[0, 0, 2.4, 8, -1.2, 1.2]], comb: [[0, 0, 6, 0.6, 0, 2.7]], cart: [[0, 0, 0.9, 1.2, 0, 1.6]],
 };
 // Where the eyes of the drawn body tend to be.
-export const headOf = a => ({ e: a.isActor ? eyeAt(a) : a, k: bulk(a) });
+export const headOf = a => ({ e: a.isActor ? eyeAt(a) : a, k: bulk(a), top: hat(a) });
 function eyeAt(a) {
   const e = a.eye, s = a.h / 1.8, f = a.loop === 'lie' ? 0.7 : LYING.has(a.loop) && a.loop !== 'carried' ? -0.65 : a.loop === 'ludicrous' ? -0.3 : 0.1;
   const y = a.yaw + (a.st?.backwards ? Math.PI : 0);
@@ -48,9 +51,9 @@ export function fitHeads(pos, heads, asp, o = {}) {
     const cp = Math.cos(pitch), F = V(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp), R = V(-Math.cos(yaw), 0, Math.sin(yaw));
     const U = V(R.y * F.z - R.z * F.y, R.z * F.x - R.x * F.z, R.x * F.y - R.y * F.x);
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    for (const { e, k } of heads) {
+    for (const { e, k, top } of heads) {
       const q = sub(e, pos), z = Math.max(0.3, q.x * F.x + q.y * F.y + q.z * F.z), x = (q.x * R.x + q.z * R.z) / z, y = (q.x * U.x + q.y * U.y + q.z * U.z) / z;
-      x0 = Math.min(x0, x - sx * k / z); x1 = Math.max(x1, x + sx * k / z); y0 = Math.min(y0, y - dn * k / z); y1 = Math.max(y1, y + up * k / z);
+      x0 = Math.min(x0, x - sx * k / z); x1 = Math.max(x1, x + sx * k / z); y0 = Math.min(y0, y - dn * k / z); y1 = Math.max(y1, y + Math.max(up * k, top ? top + 0.12 : 0) / z);
     }
     t = Math.max((x1 - x0) / 2 / asp, (y1 - y0) / 2, o.min ? o.min / 2 / d : 0);
     if (it === 3) break;
@@ -155,7 +158,7 @@ export class Camera {
         o = { ...o, angle: 0 };
       }
     }
-    if (kind === 'ots' && (sep < 1.25 || sep > 2.8 || portrait || !other.isActor || LYING.has(other.loop) || down || Math.abs(other.eye.y - a.eye.y) > 0.22 || other.path || other.kind === 'helmet' || other.st?.backwards || a.st?.backwards)) kind = 'mcu';
+    if (kind === 'ots' && (sep < 1.25 || sep > 2.8 || portrait || !other.isActor || LYING.has(other.loop) || down || Math.abs(other.eye.y - a.eye.y) > 0.22 || other.path || other.kind === 'helmet' || hat(other) > 0.28 || hat(a) > 0.4 || other.st?.backwards || a.st?.backwards)) kind = 'mcu';
     if (down && (kind === 'ots' || kind === 'two')) kind = 'medium';
     if (kind === 'two' && other?.isActor && LYING.has(other.loop) && !o.keep) kind = 'medium';
     const side = o.side ?? this.side;
@@ -173,7 +176,7 @@ export class Camera {
     const look = askew ? gaze : other ? Math.atan2(other.x - a.x, other.z - a.z) : facing;
 
     if (kind === 'two') {
-      const e2 = eyeOf(other), k2 = bulk(other), kk = lerp(1, Math.max(k, k2), 0.7), mid = mix(eye, e2, 0.5), H = [{ e: eye, k: lerp(1, k, 0.6) }, { e: e2, k: lerp(1, k2, 0.6) }];
+      const e2 = eyeOf(other), k2 = bulk(other), kk = lerp(1, Math.max(k, k2), 0.7), mid = mix(eye, e2, 0.5), H = [{ e: eye, k: lerp(1, k, 0.6), top: hat(a) }, { e: e2, k: lerp(1, k2, 0.6), top: hat(other) }];
       fov = o.fov || 32;
       const y2 = other.faceTo ?? other.yaw ?? 0, fx = Math.sin(facing) + Math.sin(y2), fz = Math.cos(facing) + Math.cos(y2), abreast = a.isActor && other.isActor && Math.hypot(fx, fz) > 1.4;
       // face to face, favour the speaker a little: stand off the listener's shoulder so the pair has some depth
@@ -215,6 +218,7 @@ export class Camera {
         if (Math.abs(wrap(q - ang)) > 0.01) { const w2 = solve(q); if (w2.d < got || got > want.d * 0.98) { pos = this.pull(c, w2.p); if (this.g.world.base !== null) pos.y = Math.max(pos.y, this.g.world.ground(pos.x, pos.z, c.y) + 0.25); } }
       }
       const r = fitHeads(pos, H, asp, opts);
+      if (o.tried && (Math.abs(wrap(Math.atan2(pos.x - a.x, pos.z - a.z) - gaze)) > 1.9 || this.crowd(eye, pos, [a, other]))) return this.frame(a, 'medium', { ...o, angle: undefined, soft: true, solo: true });
       at = r.at; fov = clamp(2 * Math.atan(r.t) / RAD / (this.shown(40) / 40), o.fov ? o.fov * 0.7 : 20, 64);
       if (o.soft && (this.intrude(eye, pos, [a, other], r.t * asp * 0.7) > 0.6 || this.crowd(eye, pos, [a, other]) || this.crowd(e2, pos, [a, other]) || Math.abs(wrap(Math.atan2(pos.x - a.x, pos.z - a.z) - facing)) > (uneven ? 2.5 : 1.9) || (!uneven && !abreast && other.isActor && Math.abs(wrap(Math.atan2(pos.x - other.x, pos.z - other.z) - y2)) > 2.3) || ((sep > 1.6 || uneven) && 2 * r.t * Math.hypot(pos.x - eye.x, pos.z - eye.z) > (uneven ? 2.3 : 2.1 * kk) || (!uneven && !abreast && sep > T.twoMaxM)) || (uneven && (sep > 1.9 || this.intrude(eye, pos, [a, other], r.t * asp * 0.8) > 0.2)))) return this.frame(a, 'medium', { ...o, angle: undefined });
       // open both bodies a little toward the lens, as actors do on a set, so neither shows only a back
@@ -245,9 +249,12 @@ export class Camera {
       at = place(eye, pos, span, o.x ?? sx * Math.sign(across(eye, pos, look) || 1), o.y ?? 0.24);
       fit = { a, ea: eye, k: 1, d: sub(eye, a.eye) };
     } else {
-      const [h0, f0, up, rise, room] = FRAMES[kind] || FRAMES.medium;
+      let [h0, f0, up, rise, room] = FRAMES[kind] || FRAMES.medium;
       fov = o.fov || f0;
       let span = h0 * (k > 1 && h0 > 1 ? lerp(1, k, 0.6) : k) * (o.size || 1);
+      // make room overhead for a tall hat, keeping the lower edge where it was
+      const crown = down ? 0 : hat(a), over = (1 - up) * span / 2;
+      if (crown && over < crown + 0.06) { span += crown + 0.06 - over; up = 1 - 2 * (crown + 0.06) / span; }
       if (down) span = Math.max(span, 0.9 * k);
       if (portrait) span *= 1.15;
       // close pairs need a wider angle to keep the listener out of the foreground
@@ -265,7 +272,7 @@ export class Camera {
         const axis = other && !askew ? base : null;
         const r = this.single({ a, eye, gaze, look, want, axis, span, fov, up, lift, room: snug ? room * 0.5 : room, o, asp, reach, lens, place, across, free: o.soft || o.angle === undefined || askew, shrink: o.soft && h0 > 0.7 ? 0.78 : 1 });
         // no clean single to be had this close: hold them both
-        if (r.fg > 0.12 && o.soft && other?.isActor && other.h > 0.6 && sep < 1.6 && !o.tried && Math.abs(other.eye.y - a.eye.y) < 0.4) return this.frame(a, 'two', { ...o, angle: 0.2, soft: false, tried: true });
+        if (r.fg > 0.12 && o.soft && other?.isActor && other.h > 0.6 && sep < 1.6 && !o.tried && !o.solo && Math.abs(other.eye.y - a.eye.y) < 0.4) return this.frame(a, 'two', { ...o, angle: 0.2, soft: false, tried: true });
         pos = r.pos; at = r.at; fov = r.fov;
       } else {
         pos = this.free(c, ang, d, up2, side, a.isActor && !down && o.yaw === undefined ? gaze : undefined, [a], undefined, th);

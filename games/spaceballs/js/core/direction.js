@@ -23,5 +23,10 @@ export const DIRECTION = {
   reverse: { 'flipped.6': { to: 'mid', kind: 'mcu', angle: 0.4 } },
   infiltrate: { 'pinch.4': { kind: 'two', from: 'guard', yaw: -1.45, size: 1.15 }, 'pinch.5': { kind: 'close', from: null, angle: 0.5, side: -1 } },
   countdown: { 'red.6': { to: 'mid', kind: 'mcu', angle: 0.5 }, 'pods.5': { kind: 'two', from: 'lady', yaw: 1.35, size: 1.4 }, 'pods.6': { to: 'pod3' }, 'ten.2': { to: 'cam', kind: 'mcu', angle: 0.2, side: -1, size: 1.15 }, 'aboard.1': { to: 'barf' }, 'cancel.2': { to: 'helmet', kind: 'mcu' } },
+  special: { 'order.1': { to: 'barf' }, 'order.2': { to: 'starr' }, 'sick.5': { to: 'waitress' }, 'alien.6': { to: 'cam' } },
+  runaway: { 'vestry.1': { to: 'vespa' }, 'vestry.3': { to: 'roland' }, 'vestry.5': { to: 'vespa' }, 'vestry.7': { to: 'vespa' }, 'altar.1': { to: 'vespa' } },
+  fortune: { 'again.2': { to: 'vespa' }, 'fortune.10': { pos: [0.1, 1.4, 3.0], at: [0, 1.2, 1.25], fov: 28, kind: 'medium' }, 'apes.1': { kind: 'medium', from: null, angle: 0.5, side: -1 }, 'apes.4': { kind: 'mcu', from: null, angle: 0.45, side: -1 }, 'apes.5': { kind: 'close', from: null, angle: 0.4, side: -1, size: 1.2 } },
+  finale: { 'ceremony.1': { to: 'vespa' }, 'ceremony.3': { to: 'roland' }, 'ceremony.5': { to: 'vespa' }, 'ceremony.6': { to: 'vespa' }, 'ceremony.7': { to: 'valium' }, 'ceremony.9': { to: 'roland' }, 'ceremony.13': { to: 'minister' }, 'ceremony.14': { to: 'vespa' }, 'flyover.3': { to: 'vespa' }, 'short.1': { to: 'vespa' }, 'short.2': { to: 'valium' }, 'short.4': { to: 'vespa' },
+    'entrance.1': { to: 'minister', kind: 'medium', angle: 0.25, side: 1 }, 'entrance.8': { to: 'starr' }, 'best.1': { to: 'starr' }, 'best.2': { to: 'barf' }, 'vows.3': { to: 'vespa' } },
   campfire: { 'alarm.2': { to: 'starr' }, 'alarm.3': { to: 'vespa' }, 'alarm.5': { to: 'dot' }, 'alarm.7': { to: 'vespa' } },
 };
