@@ -18,6 +18,20 @@ export function arrays(pk, name) {
   return { n, pos, nor, uv, col, ao, idx };
 }
 
+// Normals of a turned solid: each ring of vertices shares one slope, pointing straight out from the axis.
+function round({ n, pos, nor }) {
+  const out = new Float32Array(n * 3), rings = new Map(), key = i => Math.round(pos[i * 3 + 1] * 2e4) + ':' + Math.round(Math.hypot(pos[i * 3], pos[i * 3 + 2]) * 2e4) + ':' + (nor[i * 3 + 1] < -0.5 ? 1 : 0);
+  for (let i = 0; i < n; i++) {
+    const x = pos[i * 3], z = pos[i * 3 + 2], r = Math.hypot(x, z) || 1, k = key(i), q = rings.get(k) || [0, 0];
+    q[0] += (nor[i * 3] * x + nor[i * 3 + 2] * z) / r; q[1] += nor[i * 3 + 1]; rings.set(k, q);
+  }
+  for (let i = 0; i < n; i++) {
+    const x = pos[i * 3], z = pos[i * 3 + 2], r = Math.hypot(x, z) || 1, [h, y] = rings.get(key(i));
+    out[i * 3] = h * x / r; out[i * 3 + 1] = y; out[i * 3 + 2] = h * z / r;
+  }
+  return out;
+}
+
 const NONE = { has: () => false, size: () => [1, 1, 1], slots: () => [], stamp: () => false, put: () => false };
 
 // Wraps an unpacked bundle. Full detail is kept for `high` and up; below that only pieces marked `hero` get it.
@@ -34,7 +48,8 @@ export function wrap(pk, level = 3) {
     size: p => pk.size?.[p] || [1, 1, 1],
     slots: p => Object.keys(by[p] || {}),
     // slots: { slot: 'material' | [material, tint, k, uv] | { pic: [material, uv], k } | null }. Unnamed slots keep the current finish.
-    // o: dark (how far occlusion darkens), hero, light (force the lighter twin), uvk (scale of UVs in metres), off ([u, v] shift).
+    // o: dark (how far occlusion darkens), hero, light (force the lighter twin), uvk (scale of UVs in metres), off ([u, v] shift),
+    // turned (a slot turned about Y, whose normals are made exact for close views).
     stamp(m, p, slots = {}, o = {}) {
       const parts = by[p]; if (!parts) return false;
       const dark = o.dark ?? 0.4, prev = m.cur?.name, col0 = m.col, occ0 = m.occ;
@@ -48,7 +63,7 @@ export function wrap(pk, level = 3) {
         else if (typeof f === 'string') m.use(f);
         else if (f.pic) { m.m(f.pic[0], f.tint, f.k ?? 1); R = f.pic[1]; }
         else m.m(f[0], f[1], f[2] ?? 1);
-        const e = parts[s], a = get((light && e.lo) || e.hi || e.lo), { pos, nor, uv, col, idx } = a, ao = R ? null : a.ao;
+        const e = parts[s], a = get((light && e.lo) || e.hi || e.lo), { pos, uv, col, idx } = a, turned = s === o.turned, ao = R || turned ? null : a.ao, nor = turned ? (a.round ||= round(a)) : a.nor;
         const glow = !!m.cur.info.glow, s0 = m.cur.n, base = m.col; m.cellUV = R;
         for (let i = 0; i < a.n; i++) {
           const j = i * 3, v = ao ? ao[i] : 1;

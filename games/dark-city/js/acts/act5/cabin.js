@@ -147,9 +147,9 @@ export function cabin(S, o = {}) {
       });
       if (art) {
         paper(m, 'ticket', -0.045, 0.6, 0.12, 0.06, PI + 0.75, DASH + 0.003);
-        paper(m, 'ticket2', 0.0, 0.67, 0.12, 0.06, PI + 0.2);
+        paper(m, 'ticket2', 0.0, 0.67, 0.12, 0.06, PI + 0.2, DASH + 0.008);
         paper(m, 'note', -0.29, 0.61, 0.08, 0.1, PI - 0.2);
-        paper(m, 'ticket2', -0.3, 0.69, 0.11, 0.055, PI + 0.1, DASH + 0.004);
+        paper(m, 'ticket2', -0.3, 0.69, 0.11, 0.055, PI + 0.1, DASH + 0.007);
       } else {
         paper(m, 'ticket', -0.31, 0.62, 0.13, 0.065, PI + 0.3);
         paper(m, 'note', 0.02, 0.66, 0.08, 0.1, PI - 0.4);
@@ -198,21 +198,18 @@ function globe(S, A, art) {
     const made = has(m, 'globe');
     if (made) {
       // one soft light from above left is carried in the finish, so that the keepsake reads in the dark cab
-      const fin = S.ext(S.paint(null, { rough: 0.35, color: 0x808080 }), 'keepsake', {
+      const fin = S.ext(S.paint(null, { rough: 0.4, color: 0x303030 }), 'keepsake', {
         vp: 'varying vec3 vKeep; varying vec3 vKeepN;', v: 'vKeep = position; vKeepN = normal;',
         fp: 'varying vec3 vKeep; varying vec3 vKeepN; float keepH(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }',
         emit: `{
-          vec3 n = normalize(vKeepN);
+          vec3 n = normalize(vKeepN); float key = 0.35 + 0.65 * max(dot(n, normalize(vec3(-0.5, 0.8, 0.45))), 0.0);
           float inside = step(0.0204, vKeep.y) * step(length(vKeep.xz), 0.0499);
-          // the turned foot is rounder than its packed normals
-          vec2 rd = normalize(vKeep.xz + 1e-6) * length(n.xz); n = normalize(mix(vec3(rd.x, n.y, rd.y), n, inside));
-          float key = 0.35 + 0.65 * max(dot(n, normalize(vec3(-0.5, 0.8, 0.45))), 0.0);
           float grain = mix(1.0, 0.88 + 0.24 * keepH(floor(vKeep * 1400.0)), inside * step(0.75, vColor.r / max(vColor.b, 0.001)));
-          totalEmissiveRadiance += vColor.rgb * key * grain * mix(vec3(0.24, 0.24, 0.23), vec3(0.30, 0.34, 0.50) * mix(1.0, 0.7, smoothstep(0.03, -0.03, vKeep.z)), inside);
+          totalEmissiveRadiance += vColor.rgb * key * grain * mix(vec3(0.30, 0.30, 0.29), vec3(0.30, 0.34, 0.50) * mix(1.0, 0.7, smoothstep(0.03, -0.03, vKeep.z)), inside);
         }`,
       });
       S.def('keepsake', fin);
-      put(m, 'globe', 0, 0, 0, 0, { main: ['keepsake', 0xd8d4c8], wood: ['keepsake', 0xb8b8c0], trim: ['keepsake', 0x5a6cb0], glass: art ? pic(['cabBeach', A.uv('beach')]) : null }, { hero: true, dark: 0.6 });
+      put(m, 'globe', 0, 0, 0, 0, { main: ['keepsake', 0xd8d4c8], wood: ['keepsake', 0xb8b8c0], trim: ['keepsake', 0x5a6cb0], glass: art ? pic(['cabBeach', A.uv('beach')]) : null }, { hero: true, dark: 0.6, turned: 'main' });
     } else {
     m.m('glaze', 0xd8d4c8).lathe(0, 0, 0, [[0, 0], [R * 1.12, 0], [R * 1.14, 0.006], [R * 1.08, 0.018], [R * 0.95, 0.022], [0, 0.022]], { n: 32 });
     m.m('matte', 0xd8c890).ball(0, 0.02, 0, R * 0.9, { from: 0, sy: 0.25, rows: 4 });
