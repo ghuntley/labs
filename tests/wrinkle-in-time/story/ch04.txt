@@ -115,6 +115,7 @@ play meg start
 cast cw charles a
 cast cal calvin b
 cast uriel centaur mount
+follow cw cal
 talk
 ! cam gold
 62 meg:wonder/breathless delight | Oh, it's beautiful!
@@ -123,6 +124,8 @@ talk
 end
 explore Walk to the edge and look out
 go edge | Look out over the clouds
+! put cw edge2
+! put cal edge3
 ! look night
 ! cam view
 62-63 n:dread/awe turning slowly into dread | The gold drained from the sky. Stars beyond counting came out. And among them hung a shadow where no stars shone.

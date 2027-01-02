@@ -13,6 +13,8 @@ import { TRACKS } from '../../games/wrinkle-in-time/js/tracks.js';
 import { LOOKS } from '../../games/wrinkle-in-time/js/looks.js';
 import { buildLayout } from '../../games/wrinkle-in-time/js/places.js';
 import { decode } from '../../games/wrinkle-in-time/js/pack.js';
+import { AnimLib, Pose, TI } from '../../games/wrinkle-in-time/js/anim.js';
+import { qrot, add, madd } from '../../games/wrinkle-in-time/js/math.js';
 import { rng } from '../../games/wrinkle-in-time/js/util.js';
 import { cuesFor } from '../../games/wrinkle-in-time/js/audio.js';
 
@@ -249,5 +251,22 @@ test('play resumes from a bookmark anywhere in the story', () => {
     }
     const last = [...marks.values()].pop();
     if (last) { const r = make(s.id, { quick: 4 }); r.resume(last.m); assert.ok(play(r).done, `${s.id} finishes after resuming`); }
+  }
+});
+
+test('people stand upright with their feet planted', () => {
+  const b = gunzipSync(readFileSync(asset('anims.bin'))), lib = new AnimLib(decode(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))), P = new Pose();
+  const dir = (n, v) => qrot(P.world(TI[n]), v);
+  const foot = (S, sg) => madd(madd(add(P.root, dir('hips', [0.118 * sg, -0.005, -0.012])), dir('thigh' + S, [0, -1, 0]), 0.46), dir('shin' + S, [0, -1, 0]), 0.46);
+  for (const c of ['idle', 'talk', 'fold', 'hold']) {
+    lib.sample(c, 0, P); const first = foot('L', 1);
+    for (let t = 0; t < lib.clips[c].dur; t += 0.37) {
+      lib.sample(c, t, P);
+      const l = foot('L', 1), r = foot('R', -1), up = dir('upperChest', [0, 1, 0]), face = dir('upperChest', [0, 0, 1]);
+      assert.ok(Math.hypot(l[0] - r[0], l[2] - r[2]) < 0.4, `${c}: feet too far apart`);
+      for (const f of [l, r]) assert.ok(Math.abs(f[1] - 0.077) < 0.01, `${c}: foot off the floor`);
+      assert.ok(Math.hypot(l[0] - first[0], l[2] - first[2]) < 0.01, `${c}: foot slides`);
+      assert.ok(up[1] > 0.98 && Math.abs(face[0]) < 0.2, `${c}: stooped or turned away`);
+    }
   }
 });

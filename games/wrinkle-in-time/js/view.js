@@ -171,7 +171,7 @@ export class View {
       case 'beat': if (G.off && !e.lead) { this.hurtV = Math.max(this.hurtV, 0.25); if (g.L.core) fx.wave(V3(g.L.core.x, 2.6, g.L.core.z), 0xff2040, 7, 0.6, 1); } break;
       case 'right': fx.burst(at(p, 1.5), { color: GOLD, n: 16, speed: 2.5, grav: 0 }); break;
       case 'wrong': this.hurtV = 0.4; break;
-      case 'gate': fx.wave(at(e.q), GOLD, e.q.r * 1.5, 0.5, 1.5); fx.burst(at(e.q), { color: GOLD, n: 24, speed: e.q.r * 2, size: 0.3, grav: 0, life: 0.7 }); break;
+      case 'gate': fx.wave(at(e.q), GOLD, e.q.r * 1.2, 0.22, 1.2); fx.burst(at(e.q), { color: GOLD, n: 24, speed: e.q.r * 2, size: 0.3, grav: 0, life: 0.7 }); break;
       case 'pick': { const c = THEME[G.theme].pick; fx.burst(V3(e.k.x, p.y + 1, e.k.z), { color: c, n: 20, speed: 3, grav: -1.5, life: 0.8 }); fx.wave(V3(e.k.x, p.y + 1, e.k.z), c, 2, 0.4); break; }
       case 'hurt': this.hurtV = 0.9; this.shake(0.5); this.figs.get('meg')?.act('hit'); break;
       case 'dash': fx.burst(at(p, 0.8), { color: 0xc0d8ff, n: 10, speed: 2, grav: 0, life: 0.4 }); break;

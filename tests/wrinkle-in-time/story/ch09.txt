@@ -155,7 +155,7 @@ done
 end
 game rhythm pulse | Breathe against IT
 pages 147-148
-cfg {"bpm":72,"beats":22,"mode":"off","label":"Defy"}
+cfg {"stage":{"meg":"d","cw":"d2","cal":"d5","dad":"d6"},"bpm":72,"beats":22,"mode":"off","label":"Defy"}
 tip Breathe against IT's pulse. Tap off the beat.
 cue 0.1 148 meg:angry/defiant chanting, then@No, frustrated | Georgie Porgie, pudding and pie! No, that's too easy. It falls right into the rhythm.
 cue 0.5 148 meg:brave/defiant, ringing declaration | We hold these truths to be self-evident, that all men are created equal!
@@ -170,7 +170,7 @@ talk
 end
 game quiz elements | Keep your mind your own
 pages 150
-cfg {"time":10,"theme":"it"}
+cfg {"stage":{"meg":"d","cw":"d2","cal":"d5","dad":"d6"},"time":10,"theme":"it"}
 tip Answer quickly before IT clouds your mind.
 ask 150 dad:urgent/urgent, rapid-fire | The periodic table, Meg! Hydrogen, helium, and then? | Lithium | Oxygen | Iron
 ask 150 dad:urgent/urgent encouragement | Keep going! Boron, carbon, nitrogen... | Oxygen | Neon | Gold
