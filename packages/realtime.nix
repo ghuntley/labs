@@ -209,6 +209,9 @@ buildNpmPackage {
     # Snow Crash's shared uplink and race referee run identically offline and on the hub.
     mkdir -p $out/games/snow-crash/core
     cp ${../games/snow-crash/core/net.js} $out/games/snow-crash/core/net.js
+    # The Matrix referees its broadcast, sparring and siege with the browser's rules.
+    mkdir -p $out/games/the-matrix/core
+    cp ${../games/the-matrix/core/net.js} $out/games/the-matrix/core/net.js
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"
