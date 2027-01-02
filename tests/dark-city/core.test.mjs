@@ -206,6 +206,11 @@ test('lens shots fill the frame as asked and carry their subject and light', asy
   const r = new Rig(); g.update(dt, blankInput()); r.update(g, dt, null, 16 / 9);
   const h = g.me.face(), d = Math.hypot(...h.map((v, i) => v - r.pos[i]));
   assert.ok(Math.abs(2 * d * Math.tan(r.fov * Math.PI / 360) * (1 - F.lensBars) - SIZES.cu[0] * g.me.h / 1.78) < 0.02);
-  assert.equal(r.who, g.me); assert.equal(r.light, 'side'); assert.equal(g.me.touch.seat, 0.5);
+  assert.ok(r.who === g.me); assert.equal(r.light, 'side'); assert.equal(g.me.touch.seat, 0.5);
   for (const s of [over('me', 'b'), pair('me', 'b')]) { const v = r.authored(g, s, 0); assert.ok([...v.pos, ...v.at, v.fov].every(Number.isFinite)); }
+});
+
+test('a loose single in conversation is drawn in, unless kept', () => {
+  const run = o => { const g = game([D.cut(D.cam({ pos: [0.3, 1.6, 2], at: [0, 1.4, 0], fov: 40, ...o }), 'hi', 1)]); const r = new Rig(); for (let i = 0; i < 10; i++) { g.update(dt, blankInput()); r.update(g, dt, null, 16 / 9); } return r; };
+  const a = run({}); assert.ok(a.fov < 32 && a.who); assert.equal(run({ keep: true }).fov, 40);
 });

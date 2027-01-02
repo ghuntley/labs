@@ -193,3 +193,81 @@ export function planted(pos, who, o = {}) {
     return { pos: p, at: aimFor(p, h, fov, val(o.x, u, 0), val(o.y, u, o.size ? sizeOf(o.size)[2] : 0.25), asp, vis), fov, ap: o.ap ?? 0.4, on: h };
   });
 }
+
+// ---------------------------------------------------------------- closer coverage
+// Many staged conversations play in loose medium shots. This draws the lens in on a single face,
+// leaving the camera where it was put, so that nothing new can come between.
+const NEAR = /^(grief|tender|fear|menace|pleading|whisper|sad|guilty|wistful|pain|weary|cold|solemn|eerie|bitter|defiant)$/;
+const BUSY = /^(lie|recline|float|hover|hang|swim|tread|carry|carried|embrace|kiss|grapple|hostage|play|sing|row|climb|aim|sitDrive|handsUp|command|tune|work|sweep|write|read|examine|holdUp|caged|sitBath|dance)/;
+
+const CARRIED = /^(phone|cane|suitcase|doctorBag|cigarette|umbrella|briefcase)$/;
+const HATS = /^(bumstead|hand|wall|quick|stranger\d?|cop\d?|cabbie|newsvendor)$/;
+
+function project(pos, at, fov, asp, p) {
+  const f = norm([at[0] - pos[0], at[1] - pos[1], at[2] - pos[2]]);
+  let r = cross(f, [0, 1, 0]); if (Math.hypot(...r) < 1e-4) return null; r = norm(r);
+  const u = cross(r, f), d = [p[0] - pos[0], p[1] - pos[1], p[2] - pos[2]], z = d[0] * f[0] + d[1] * f[1] + d[2] * f[2];
+  if (z < 0.1) return null;
+  const t = tanOf(fov);
+  return { x: (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / (z * t * asp), y: (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (z * t), z };
+}
+
+export class Closer {
+  constructor() { this.key = null; this.plan = null; this.n = 0; }
+
+  decide(g, v, rig, asp) {
+    const T = g.cam.talk, ln = g.line;
+    if (!T || !ln || ln.over || g.vision || g.choice || v.keep || g.scene.keepFrames) return null;
+    const vis = asp > 1 ? 1 - F.lensBars : 1;
+    // the face nearest the middle of the frame, favouring whoever speaks
+    let best = null; const seen = [];
+    for (const a of g.actors.values()) {
+      if (!a.show || a.ghost) continue;
+      const h = eyesOf(a, rig), q = project(v.pos, v.at, v.fov, asp, h);
+      if (!q || Math.abs(q.x) > 1.05 || Math.abs(q.y) > 1.05) continue;
+      const rel = wrap(yawTo(h, v.pos) - (a.faceTo ?? a.yaw)), back = Math.abs(rel) > 1.7;
+      const e = { a, h, q, rel, back, s: Math.hypot(q.x, q.y * 0.7) - (a === ln.a ? 0.5 : 0) }; seen.push(e);
+      if (!back && (!best || e.s < best.s)) best = e;
+    }
+    if (!best || Math.abs(best.q.x) > 0.6 || Math.abs(best.q.y) > 0.75) return null;
+    const { a, h, q, rel } = best;
+    if (a.speed > 0.3 || a.route || a.asleep || a.fly || a.tuning || a.ride || BUSY.test(a.pose || '') || BUSY.test(a.overlay || '')) return null;
+    if (Math.abs(rel) > 1.25 || /cage/.test(a.model)) return null;
+    if (a.held && !CARRIED.test(a.held)) return null; // what is held up belongs in the frame
+    if (v.focus && Math.abs(v.focus - q.z) > Math.max(0.8, q.z * 0.4)) return null;
+    const k = clamp(a.h / 1.78, 0.7, 1.1), span = 2 * q.z * tanOf(v.fov) * vis / k;
+    if (span < F.closeFromM || span > F.closeToM) return null;
+    // anyone else sharing the frame at a like distance makes this a two-shot; a face in front of the subject rules it out
+    for (const e of seen) if (e !== best && Math.abs(e.q.x) < 0.95 && (e.q.z > q.z * 0.75 ? e.q.z < q.z * 1.6 : !e.back)) return null;
+    const mood = ln.l.mood, near = NEAR.test(mood), n = this.n++;
+    if (!near && n % 3 === 2) return null; // now and then keep the wider view
+    const hat = HATS.test(a.model) ? 1.15 : 1;
+    const want = Math.max((near ? F.closeNearM : F.closeMidM) * hat, span * (near ? F.closeNearK : F.closeMidK));
+    if (want > span * 0.92) return null;
+    const zoom = want / span;
+    const lead = clamp(Math.sin(rel) * 0.45, -0.28, 0.28);
+    return { a, zoom, x: clamp(lerp(q.x, lead, 0.6), -0.32, 0.32), y: (want < 0.5 ? 0.24 : 0.32) - (hat > 1 ? 0.12 : 0), h: h.slice(), p0: a.p.slice(), w: 1 };
+  }
+
+  apply(g, v, key, rig, dt, asp) {
+    if (!F.closeOn || asp < 1.3) return v;
+    // a cut inside one scripted shot shows as a jump of the camera
+    const L = this.last, jump = L && (dist3(L.pos, v.pos) > 0.6 || Math.abs(L.fov - v.fov) > 6 || dist3(L.at, v.at) > 1.2);
+    this.last = { pos: v.pos, at: v.at, fov: v.fov };
+    if (key !== this.key || jump) { this.key = key; this.age = 0; this.plan = this.decide(g, v, rig, asp); this.open = !this.plan && !g.line; this.cut = !!jump; }
+    else {
+      this.cut = false; this.age += dt;
+      // speech often begins a moment after the cut
+      if (this.open && g.line) { this.open = false; if (this.age < 0.25) { this.plan = this.decide(g, v, rig, asp); this.cut = !!this.plan; } }
+    }
+    const P = this.plan; if (!P) return v;
+    // when the subject walks off or the body takes over, ease back out to the staged frame
+    if (dist3(P.a.p, P.p0) > 0.5 || BUSY.test(P.a.pose || '') || BUSY.test(P.a.overlay || '') || g.vision) P.out = true;
+    if (P.out) { P.w = Math.max(0, P.w - dt / F.closeOutSec); if (!P.w) { this.plan = null; return v; } }
+    const now = eyesOf(P.a, rig), w = smooth(P.w);
+    for (let i = 0; i < 3; i++) P.h[i] = damp(P.h[i], now[i], F.lensFollow, dt);
+    const vis = 1 - F.lensBars, fov = 2 * Math.atan(tanOf(v.fov) * lerp(1, P.zoom, w)) * 180 / Math.PI;
+    const at = aimFor(v.pos, P.h, fov, P.x, P.y, asp, vis);
+    return { ...v, at: w < 1 ? mix(v.at, at, w) : at, fov, focus: dist3(v.pos, P.h), ap: Math.max(v.ap || 0, 0.6 * w), who: P.a };
+  }
+}

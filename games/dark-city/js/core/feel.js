@@ -58,6 +58,8 @@ export const F = {
   camDistM: 3.8, camDistInM: 2.9, camHeightM: 1.5, camShoulderM: 0.4, camFollow: 11, camIn: 30, camOut: 4,
   camAuto: 0.7, lookRadPerPx: 0.004, touchLookRadPerPx: 0.0065, pitchMin: -0.45, pitchMax: 1.0,
   fovDeg: 55, fovInDeg: 62, fovRunAdd: 6, fovTuneAdd: -6, camBlendSec: 0.7, camHoldSec: 2,
+  // closer coverage of staged conversations (js/view/lens.js)
+  closeOn: true, closeFromM: 0.5, closeToM: 1.7, closeNearM: 0.42, closeMidM: 0.55, closeNearK: 0.55, closeMidK: 0.68, closeOutSec: 1.2,
   lensBars: 0.15, lensFollow: 2.5, lensDriftM: 0.006,
   shakeDecay: 1.5, shakeMaxM: 0.12, shakeMaxRad: 0.025,
 
