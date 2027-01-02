@@ -36,12 +36,12 @@ export function artie(c) {
 export function charming(c) {
   const cloak = c.is('cloak'), king = c.is('king'), stage = c.is('stage');
   return {
-    skin: '#cc9474',
+    skin: '#c48c6a',
     build: K.build('hero', { heads: 6.3, sh: 0.14, chestW: 0.11, chestD: 0.075, waistW: 0.074, pec: 0.015, armR: 0.033, neck: 0.036, neckLen: 0.04 }),
-    head: { ...eyes('blue'), cw: 0.72, fw: 0.6, jw: 0.46, jy: -0.62, jr: 0.2, chw: 0.24, chr: 0.18, chd: 0.2, chy: -0.92, chz: 0.66, cleft: 1, ckw: 0.42, cky: -0.16, ckr: 0.21, apple: 0.03,
-      np: 0.2, ny: -0.33, ntip: 0.1, nw: 0.075, nbridge: 0.075, brow: 0.085, er: 0.14, au: 0.44, al: 0.32, my: -0.6, muy: -0.54, mw: 0.25, lipU: 0.05, lipD: 0.065, full: 0.032, neck: 0.4, k: 0.2, smile: 0.025,
-      brows: { col: '#7a5a2a', th: 0.32, arch: 0.3, y: 1.4 }, mouth: { toothCol: '#fbf8f0' } },
-    hair: { style: 'mane', col: '#8e6a34', col2: '#b08c4c', len: 0.95, vol: 0.14, part: 0.0, swoop: 0.2, a0: 1.25, flick: 0.12, wave: 0.06, ripple: 0.06, front: 0.58, side: 0.0, sideLen: 0.8, flare: 0.1, w: 0.28, n: 10 },
+    head: { ...eyes('blue'), cw: 0.72, fw: 0.6, jw: 0.47, jy: -0.65, jr: 0.19, chw: 0.29, chr: 0.19, chd: 0.19, chy: -0.95, chz: 0.67, cleft: 1, ckw: 0.43, cky: -0.16, ckr: 0.2, apple: 0, blushK: 0.07,
+      np: 0.21, ny: -0.33, ntip: 0.1, nw: 0.075, nbridge: 0.08, brow: 0.095, er: 0.14, au: 0.41, al: 0.31, my: -0.6, muy: -0.54, mw: 0.26, lipU: 0.05, lipD: 0.065, full: 0.032, neck: 0.4, k: 0.17, smile: 0.025,
+      brows: { col: '#6e5026', th: 0.32, arch: 0.3, y: 1.4 }, mouth: { toothCol: '#fbf8f0' } },
+    hair: { style: 'charming', col: '#82602e', col2: '#a6844a', ...(cloak ? { roll: 0.04, vol: 0.5, flick: 0, len: 0.75, a0: 1.5 } : king || stage ? { roll: 0.1, vol: 0.9 } : {}) },
     hat: stage ? { k: 'crown', b: 0.95, s: 0.95, pad: 0.22, h: 0.3, spike: 0.6, n: 7, tx: -0.1 } : king ? { k: 'crown', b: 0.9, s: 1.05, pad: 0.22, h: 0.45, spike: 0.5, n: 8, alt: 1, velvet: '#7a1424' } : null,
     style: { stance: 'preen', fight: 'fence', special: 'flourish', flourish: 1, gesture: 1.3 },
     info: { rest: { smL: 0.5, smR: 0.15, biL: 0.35, boL: 0.4, lid: 0.1 }, fidgets: ['hair_flip', 'hair_flip', '_look', 'blow_kiss', '_shift'] },
@@ -77,7 +77,7 @@ export function charming(c) {
       if (cloak) {
         const cl = M.wool('#2a2c34', { wear: 0.4 });
         k.cape(cl, { hem: 0.1, wide: 0.22, wrap: 0.16, span: 1.9, neckSpan: 2.4, clasp: '#b8bcc4' });
-        W.hood(B, k.A, cl, { up: true, vol: 0.42, open: 1.05, peak: 0.2, brow: 0.95 });
+        W.hood(B, k.A, cl, { up: true, vol: 0.45, open: 1.05, peak: 0.2, brow: 0.95 });
       }
     }),
   };

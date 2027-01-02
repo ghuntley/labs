@@ -34,7 +34,7 @@ export default {
     let tris = 0, fur = 0, meshes = 0; const lods = [0, 0, 0];
     for (const [, f] of figs) { const s = f.fig.stats?.() || {}; tris += s.tris || 0; fur += s.fur || 0; lods[s.lod || 0]++; f.fig.root.traverseVisible(m => { if (m.isMesh) meshes++; }); }
     const { buildModel } = await import('/games/shrek-the-third/beasts/build/index.js');
-    const b0 = performance.now(); for (const c of CAST) buildModel(c); const build = (performance.now() - b0) / CAST.length;
+    const b0 = performance.now(); for (const c of CAST) buildModel(c, undefined, { detail: V.cast.beasts.sys?.detailFor?.(c) ?? 1 }); const build = (performance.now() - b0) / CAST.length;
     const r = { figures: figs.length, animMsPerFrame: +ms.toFixed(2), tris, furTris: fur, meshes, lods, buildMsEach: Math.round(build), crowd: window.__crowd && { drawn: window.__crowd.drawn, tris: window.__crowd.tris } };
     const stats = V.R.stats?.bind(V.R); V.R.stats = () => ({ ...(stats ? stats() : {}), bench: r }); // shows up in shot.mjs output
   } }, { t: 2.5, name: 'close', run: g => { g.cam.frame(g.actor('c2'), 'medium', { angle: 0.5, push: 0, blend: 0 }); } }],
