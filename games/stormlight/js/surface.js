@@ -88,7 +88,7 @@ float relief(vec2 uv){
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); nonPerturbedNormal = normal;')
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb*0.05; gScatter = uSss; gThrough = uRel.w;');
       fs = litShader(fs, true).replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-        vec3 wP = vW, wN = inverseTransformDirection(normal, viewMatrix); vec4 fld = fieldAt(wP); ${BOUNCE}`);
+        vec3 wP = vW, wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); ${BOUNCE}`);
       sh.vertexShader = vs; sh.fragmentShader = fs; return;
     }
 
@@ -150,7 +150,7 @@ float relief(vec2 uv){
     #ifdef DOUBLE_SIDED
     gN *= gl_FrontFacing ? 1.0 : -1.0;
     #endif
-    vec3 wN = inverseTransformDirection(gN, viewMatrix);
+    vec3 wN = transformDirectionByInverseViewMatrix(gN, viewMatrix);
     vec2 uv0 = vMapUv, suv = vMapUv; vec2 gx = dFdx(uv0), gy = dFdy(uv0);
     vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
     vec3 fnrm = cross(px, py); float fl = length(fnrm); fnrm = fl > 1e-12 ? fnrm/fl : gN;
@@ -277,11 +277,11 @@ float relief(vec2 uv){
       .replace('#include <roughnessmap_fragment>', rough).replace('#include <metalnessmap_fragment>', metalness).replace('#include <normal_fragment_maps>', normal);
     // dry earth and rough stone throw back little light at a glance
     if (o.matte) fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-      { float dry = 1.0 - max(wet, pool); material.specularF90 = mix(1.0, ${f(o.matte)}, dry); material.specularColor *= mix(1.0, 0.7, dry); }`);
+      { float dry = 1.0 - max(wet, pool); material.specularF90 = mix(1.0, ${f(o.matte)}, dry); material.specularColor *= mix(1.0, 0.7, dry); material.specularColorBlended = mix(material.specularColor, diffuseColor.rgb, metalnessFactor); }`);
     fs = fs.replace('#include <emissivemap_fragment>', `${o.glow ? 'totalEmissiveRadiance += diffuseColor.rgb*uGlow;' : ''} ${scatter ? 'gScatter = uSss; gThrough = uRel.w;' : ''}`);
     fs = litShader(fs, scatter);
     fs = fs.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-      wN = inverseTransformDirection(normal, viewMatrix); ${BOUNCE}`);
+      wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); ${BOUNCE}`);
     fs = fs.replace('#include <aomap_fragment>', `{
       float ao = vao*(1.0 - uRel.y*smoothstep(0.15, 1.0, dep));
       ${o.ground ? 'ao *= 1.0 - fld.a;' : 'ao *= 1.0 - fld.a*0.6*(1.0 - smoothstep(0.0, 0.8, wP.y));'}

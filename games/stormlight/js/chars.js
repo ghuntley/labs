@@ -221,7 +221,8 @@ if (isSkin > 0.5) {
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 if (isSkin > 0.5) { material.specularColor = vec3(0.028); material.specularF90 = 0.6; }
 if (isEye) material.specularColor = vec3(0.03);
-if (isCloth) { material.specularColor = vec3(0.02); material.specularF90 = 0.4; }`)
+if (isCloth) { material.specularColor = vec3(0.02); material.specularF90 = 0.4; }
+material.specularColorBlended = mix(material.specularColor, diffuseColor.rgb, metalnessFactor);`)
       .replace('#include <emissivemap_fragment>', `
 float fr = pow(1.0 - clamp(dot(nonPerturbedNormal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
 // Stormlight gathers at the edges and drifts upward in fine threads, sparing the face; a blow lights the outline.
@@ -235,7 +236,7 @@ if (uGlow.r + uGlow.g + uGlow.b > 0.0 && !isEye) {
   if (uWeave > 0.0) totalEmissiveRadiance += uGlow * uWeave * (0.25 + 0.5 * smoothstep(0.4, 0.8, th)) * (0.4 + dot(base, vec3(0.33)) * 2.0);
 }
 totalEmissiveRadiance += uFlash * (0.12 + fr2 * 2.4) * (0.6 + min(base, vec3(0.5)) * 1.5);
-if (lay > 4.5 && lay < 5.5) totalEmissiveRadiance += vColor * 4.0;
+if (lay > 4.5 && lay < 5.5) totalEmissiveRadiance += vColor.rgb * 4.0;
 if (isEye) {
   // a catchlight keeps eyes alive in any light
   vec3 rv = reflect(-normalize(vViewPosition), normal);
@@ -244,12 +245,12 @@ if (isEye) {
 }`);
     sh.fragmentShader = softShadow(litShader(sh.fragmentShader, true))
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = inverseTransformDirection(normal, viewMatrix); vec4 fld = fieldAt(wP); vec3 irr0 = irradiance; ${BOUNCE} irradiance = mix(irr0, irradiance, 0.3);`)
+vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); vec3 irr0 = irradiance; ${BOUNCE} irradiance = mix(irr0, irradiance, 0.3);`)
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vFin.x; reflectedLight.indirectSpecular *= isEye ? vFin.x * vFin.x : vFin.x;
 if (isEye) { reflectedLight.directSpecular *= vFin.x; reflectedLight.directDiffuse *= 0.75; }
 if (isSkin > 0.5) reflectedLight.indirectSpecular *= 0.7;
 // the soft sheen of fibres seen edge on
-if (isCloth) { float sh = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.5); vec3 tint = 0.6 + 0.8 * material.diffuseColor / max(max(material.diffuseColor.r, max(material.diffuseColor.g, material.diffuseColor.b)), 0.02); reflectedLight.directDiffuse += (reflectedLight.directDiffuse * 0.5 + reflectedLight.indirectDiffuse * 0.3) * sh * tint; }
+if (isCloth) { float sh = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.5); vec3 tint = 0.6 + 0.8 * material.diffuseContribution / max(max(material.diffuseContribution.r, max(material.diffuseContribution.g, material.diffuseContribution.b)), 0.02); reflectedLight.directDiffuse += (reflectedLight.directDiffuse * 0.5 + reflectedLight.indirectDiffuse * 0.3) * sh * tint; }
 if (!isEye) { ${KEY} ${rim(0.5)} }`);
   };
   mat.customProgramCacheKey = () => 'body' + kit.low + kit.coarse;
@@ -263,10 +264,10 @@ float strand(vec3 T, vec3 H, float e) { float th = dot(T, H); return pow(sqrt(ma
 void RE_Direct_Hair(const in IncidentLight L, const in vec3 P, const in vec3 N, const in vec3 V, const in vec3 CN, const in PhysicalMaterial m, inout ReflectedLight out_) {
   float nl = dot(N, L.direction), d = clamp(nl * 0.7 + 0.3, 0.0, 1.0);
   vec3 c = L.color * RECIPROCAL_PI;
-  out_.directDiffuse += c * m.diffuseColor * d * d * (3.0 - 2.0 * d) * gOcc;
+  out_.directDiffuse += c * m.diffuseContribution * d * d * (3.0 - 2.0 * d) * gOcc;
   vec3 H = normalize(L.direction + V); float vis = smoothstep(-0.1, 0.5, nl) * gOcc * gGlint;
-  out_.directSpecular += c * vis * (strand(normalize(gT + N * (gShift - 0.1)), H, 160.0) * 0.045 + strand(normalize(gT + N * (gShift + 0.12)), H, 30.0) * (min(m.diffuseColor, vec3(0.25)) * 0.6 + 0.003));
-  out_.directDiffuse += c * m.diffuseColor * pow(clamp(dot(V, -L.direction), 0.0, 1.0), 3.0) * 0.6 * gOcc;
+  out_.directSpecular += c * vis * (strand(normalize(gT + N * (gShift - 0.1)), H, 160.0) * 0.045 + strand(normalize(gT + N * (gShift + 0.12)), H, 30.0) * (min(m.diffuseContribution, vec3(0.25)) * 0.6 + 0.003));
+  out_.directDiffuse += c * m.diffuseContribution * pow(clamp(dot(V, -L.direction), 0.0, 1.0), 3.0) * 0.6 * gOcc;
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Hair
@@ -292,7 +293,7 @@ diffuseColor.rgb *= (0.45 + 1.1 * hx.r) * vFin.y;`)
       .replace('#include <alphatest_fragment>', fringe ? 'if (diffuseColor.a < alphaTest || diffuseColor.a >= 0.6) discard; diffuseColor.a = min(diffuseColor.a / 0.6, 1.0) * 0.9;' : '#include <alphatest_fragment>')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); nonPerturbedNormal = normal; gT = normalize(vTan); gShift = (hx.g - 0.5) * 0.5; gGlint = 0.3 + 1.4 * hx.r * hx.r; gOcc = vFin.x;')
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = inverseTransformDirection(normal, viewMatrix); vec4 fld = fieldAt(wP); vec3 irr0 = irradiance; ${BOUNCE} irradiance = mix(irr0, irradiance, 0.3);`)
+vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); vec3 irr0 = irradiance; ${BOUNCE} irradiance = mix(irr0, irradiance, 0.3);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 reflectedLight.indirectDiffuse *= vFin.x * 0.85; reflectedLight.indirectSpecular *= 0.08 * vFin.x;
 { float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0); totalEmissiveRadiance += uGlow * (0.03 + fr * 1.2); }

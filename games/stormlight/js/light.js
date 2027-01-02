@@ -39,7 +39,7 @@ void RE_Direct_Scatter(const in IncidentLight L, const in vec3 P, const in vec3 
   vec3 bleed = max(wrap - clamp(nl, 0.0, 1.0), 0.0);
   vec3 H = normalize(L.direction + N*0.4);
   float back = pow(clamp(dot(V, -H), 0.0, 1.0), 4.0)*gThrough + clamp(-nl, 0.0, 1.0)*gThrough*0.35;
-  out_.directDiffuse += L.color*m.diffuseColor*RECIPROCAL_PI*(bleed + back*min(gScatter*2.0, vec3(1.0)));
+  out_.directDiffuse += L.color*m.diffuseContribution*RECIPROCAL_PI*(bleed + back*min(gScatter*2.0, vec3(1.0)));
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Scatter
@@ -64,7 +64,7 @@ export const BOUNCE = `
 /** Fill for faces near the camera, from above and to one side of the lens. */
 export const KEY = `
 if (uKeyC.r > 0.0) { float kd = clamp(dot(normal, normalize(vec3(-0.55, 0.45, 0.7)))*0.7 + 0.3, 0.0, 1.0);
-  reflectedLight.directDiffuse += uKeyC*material.diffuseColor*kd*kd*(1.0 - smoothstep(4.0, 9.0, vViewPosition.z)); }
+  reflectedLight.directDiffuse += uKeyC*material.diffuseContribution*kd*kd*(1.0 - smoothstep(4.0, 9.0, vViewPosition.z)); }
 `;
 
 /** Rim light from behind the subject, opposite the camera and off to one side. */
@@ -72,5 +72,5 @@ export const rim = k => `
 { vec3 rv = normalize(vViewPosition); float fr = 1.0 - clamp(dot(normal, rv), 0.0, 1.0);
   vec3 rd = normalize(vec3(0.55, 0.6, -0.6)); float side = 0.35 + 0.65*clamp(dot(nonPerturbedNormal, rd) + 0.3, 0.0, 1.0) + 0.3*clamp(-nonPerturbedNormal.x, 0.0, 1.0);
   float rr = smoothstep(0.5, 1.0, fr)*side;
-  reflectedLight.directDiffuse += uRimC*rr*${k.toFixed(2)}*(0.25 + material.diffuseColor*1.5); }
+  reflectedLight.directDiffuse += uRimC*rr*${k.toFixed(2)}*(0.25 + material.diffuseContribution*1.5); }
 `;

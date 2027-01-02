@@ -94,7 +94,7 @@ export class Gfx {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: /trailer|shot/.test(location.search) });
     this.canvas = canvas; this.tier = QUALITY[tier] ? tier : autoTier(r.getContext()); this.q = QUALITY[this.tier];
     this.shaderErrors = 0; r.debug.onShaderError = (gl, prog, vs, fs) => { this.shaderErrors++; console.error('Shader failed:', gl.getProgramInfoLog(prog), gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs)); };
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(55, 1, 0.15, 2400);
     this.pmrem = new THREE.PMREMGenerator(r);
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; this.scene.add(this.sun, this.sun.target);
@@ -137,7 +137,7 @@ export class Gfx {
   applyTier() {
     if (!this.hdr && this.q.post) this.q = { ...this.q, post: false };
     const q = this.q; this.sun.castShadow = q.shadow > 0;
-    if (q.shadow) { this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
+    if (q.shadow) { this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.map?.depthTexture?.dispose(); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
     const c = this.sun.shadow.camera, e = this.tier === 'low' ? 16 : 24; Object.assign(c, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 140 }); c.updateProjectionMatrix();
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04; this.sun.shadow.radius = 2;
     this.lights.forEach((l, i) => { if (i < q.lights) this.scene.add(l); else l.removeFromParent(); });
@@ -196,12 +196,11 @@ export class Gfx {
         gl_FragColor = vec4(acc/float(GI), 1.0); }`, { ...DU(), tSrc: U(null), uRes: U(new THREE.Vector2()), uAspect: U(1) });
     // volumetric light: sunlight through the shadow map, window shafts and the glow around lamps
     this.mVol = mk(`${DEPTH}
-      #include <packing>
-      uniform sampler2D tShadow, tNoise; uniform mat4 uCamW, uShadowM; uniform vec3 uSunW, uSunC; uniform vec4 uVol; uniform float uTime, uHasShadow, uIndoor, uShade;
+      uniform highp sampler2DShadow tShadow; uniform sampler2D tNoise; uniform mat4 uCamW, uShadowM; uniform vec3 uSunW, uSunC; uniform vec4 uVol; uniform float uTime, uHasShadow, uIndoor, uShade;
       uniform vec4 uLP[8]; uniform vec3 uLC[8]; uniform vec4 uSA[6]; uniform vec4 uSB[6]; uniform vec3 uSC[6];
       float lit(vec3 w){ if (uHasShadow < 0.5) return 1.0; vec4 s = uShadowM*vec4(w, 1.0); vec3 c = s.xyz/s.w;
         if (c.x < 0.0 || c.y < 0.0 || c.x > 1.0 || c.y > 1.0 || c.z > 1.0) return 1.0 - uIndoor;
-        float l = step(c.z - 0.001, unpackRGBAToDepth(texture2D(tShadow, c.xy)));
+        float l = texture(tShadow, vec3(c.xy, c.z - 0.001));
         if (uIndoor > 0.5) return l;
         // Outdoors the sky fills in shadowed air, and shadows melt away before the edge of the map.
         vec2 e = min(c.xy, 1.0 - c.xy);
@@ -289,7 +288,8 @@ export class Gfx {
         c += uFlash; c += (h21(gl_FragCoord.xy+fract(uTime)*100.0)-0.5)/128.0;
         gl_FragColor = vec4(max(c,0.0)*(1.0-uFade), 1.0); }`,
     { tSrc: U(null), tBloom: U(null), tAO: U(null), tGI: U(null), tVol: U(null), tDof: U(null), tDepth: U(null), uPost: U(new THREE.Vector4()), uF: U(new THREE.Vector4()), uNF: U(new THREE.Vector2()), uExp: U(1), uBloom: U(0.5), uSat: U(1), uCon: U(1), uVig: U(0.3), uTime: U(0), uFade: U(0), uHurt: U(0), uFlash: U(0), uAO: U(0), uFxaa: U(0), uGlow: U(0), uTint: U(new THREE.Color()), uLift: U(new THREE.Color()), uPx: U(new THREE.Vector2()) });
-    this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true;
+    // a comparison sampler must always be bound to a depth texture that compares
+    this.noShadow = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); this.noShadow.compareFunction = THREE.LessEqualCompare;
   }
   ensurePost() {
     if (this.rt) return; const { W, H, q } = this;
@@ -329,8 +329,8 @@ export class Gfx {
       this.pass(this.mGI, this.rtGI); F.tGI.value = this.blur(this.rtGI, this.rtGI2, 1.5); post.y = g.gi;
     }
     if (q.vol && g.vol > 0) {
-      const u = this.depthU(this.mVol), sm = this.sun.castShadow && this.sun.shadow.map;
-      u.tShadow.value = sm ? sm.texture : this.black; u.uHasShadow.value = sm ? 1 : 0; u.uShadowM.value.copy(this.sun.shadow.matrix); u.uCamW.value.copy(this.cam.matrixWorld);
+      const u = this.depthU(this.mVol), sm = this.sun.castShadow && this.sun.shadow.map?.depthTexture;
+      u.tShadow.value = sm || this.noShadow; u.uHasShadow.value = sm ? 1 : 0; u.uShadowM.value.copy(this.sun.shadow.matrix); u.uCamW.value.copy(this.cam.matrixWorld);
       u.tNoise.value = this.noise; u.uSunW.value.copy(L); u.uSunC.value.copy(this.sun.color).multiplyScalar((g.volBase || this.sun.intensity) * g.volSun); u.uShade.value = g.volShade; u.uVol.value.set(g.vol, g.volFar, g.volH, g.volLamp); u.uTime.value = this.time; u.uIndoor.value = g.indoor ? 1 : 0;
       for (let i = 0; i < 8; i++) { const l = this.lights[i], on = i < q.lights && l.intensity > 0; u.uLP.value[i].set(l.position.x, l.position.y, l.position.z, on ? l.distance : 0); if (on) u.uLC.value[i].copy(l.color).multiplyScalar(l.intensity); }
       const sh = (this.shafts || []).map(s => [Math.hypot(s.a.x - this.cam.position.x, s.a.z - this.cam.position.z), s]).sort((x, y) => x[0] - y[0]);

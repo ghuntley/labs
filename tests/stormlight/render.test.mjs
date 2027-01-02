@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import * as THREE from '../../games/skyspine/vendor/three.module.min.js';
+import * as THREE from '../../games/stormlight/js/three.js';
 import { measure, FAR } from '../../games/stormlight/core/relief.js';
 import { DRESS, DECAL, DECAL_LOOK, CLUTTER_H, dressPlan, bakeField } from '../../games/stormlight/core/dress.js';
 import { makeLayout, ENVS, ENV_IDS } from '../../games/stormlight/core/layout.js';

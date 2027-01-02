@@ -59,7 +59,7 @@ From [Poly Haven](https://polyhaven.com), CC0.
 
 ## Software, type and sound
 
-- [three.js](https://threejs.org) r170, MIT licence.
+- [three.js](https://threejs.org) r188, MIT licence. The licence text is in `js/vendor/`.
 - Cinzel and Alegreya Sans under the SIL Open Font License 1.1. The licence texts are in `fonts/`.
 - The score was rendered with FluidSynth and the FluidR3 GM soundfont by Frank Wen (MIT).
 

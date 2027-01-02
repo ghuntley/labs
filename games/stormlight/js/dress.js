@@ -24,7 +24,7 @@ export async function loadDecals() {
         normal = normalize(normal - (T*hx + B*hy)*k*2.5); }`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb*vDec.y;')
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-        vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = inverseTransformDirection(normal, viewMatrix); vec4 fld = fieldAt(wP); ${BOUNCE}`)
+        vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); ${BOUNCE}`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= 1.0 - fld.a*0.8; reflectedLight.directDiffuse *= 1.0 - fld.a*0.35; reflectedLight.indirectSpecular *= 1.0 - uShut;');
   };
   m.customProgramCacheKey = () => 'decals';
