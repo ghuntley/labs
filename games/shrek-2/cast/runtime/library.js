@@ -27,7 +27,7 @@ export function createLibrary(R, o = {}) {
       e = { used: epoch };
       e.p = track((async () => {
         const [pack] = await Promise.all([A.buffer(base + name + '.glb').then(readPack), loadCommon()]);
-        if (pack.tex) [pack.map, pack.surfMap] = await Promise.all([tex(pack.tex + '_c.webp', true), tex(pack.tex + '_s.webp', false)]);
+        if (pack.tex) [pack.map, pack.surfMap, pack.maskMap] = await Promise.all([tex(pack.tex + '_c.webp', true), tex(pack.tex + '_s.webp', false), pack.mask ? tex(pack.tex + '_m.webp', false) : null]);
         if (pack.card) pack.cardMap = await tex(pack.card + '.webp', true);
         for (const k in pack.parts) if (pack.parts[k].ex.tex) { const t = pack.parts[k].ex.tex; pack.parts[k].map = await tex(t + '.webp', true); }
         return (e.pack = pack);
@@ -44,7 +44,8 @@ export function createLibrary(R, o = {}) {
     material(g, U, def, fur) {
       let m;
       if (g.kind === 'body' || g.kind === 'face') {
-        m = castMaterial({ map: g.pack.map, surf: g.pack.surfMap, mask: g.pack.mask, U, low: level === 0, fur, side: g.ex.double ? THREE.DoubleSide : THREE.FrontSide });
+        const card = g.ex.group === 'cards';
+        m = castMaterial({ map: g.pack.map, surf: g.pack.surfMap, mask: g.pack.maskMap, U, low: level === 0, fur, card, side: g.ex.double || card ? THREE.DoubleSide : THREE.FrontSide });
       } else m = extraMaterial(g, U, def, lib);
       return lib.hook ? lib.hook(m, g, def) : m;
     },
@@ -72,7 +73,7 @@ export function createLibrary(R, o = {}) {
       for (const [k, L] of looks) if (!L.live && L.groups && epoch - L.used > keep) { for (const g of L.groups) g.geo.dispose(); looks.delete(k); }
       const need = new Set(); for (const L of looks.values()) for (const s of L.def.parts) need.add(split(s)[0]);
       // GPU copies only; three re-uploads if the texture is used again
-      for (const [k, e] of packs) if (!need.has(k) && e.pack && epoch - e.used > keep) { e.pack.map?.dispose(); e.pack.surfMap?.dispose(); }
+      for (const [k, e] of packs) if (!need.has(k) && e.pack && epoch - e.used > keep) { e.pack.map?.dispose(); e.pack.surfMap?.dispose(); e.pack.maskMap?.dispose(); }
     },
     stats() { const r = {}; for (const [k, L] of looks) if (L.groups) r[k] = { draws: L.groups.length, tris: [0, 1, 2].map(i => L.groups.reduce((s, g) => s + g.tris[i], 0)) }; return r; },
   };

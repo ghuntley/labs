@@ -19,13 +19,15 @@ class Chart:
         from scipy.interpolate import PchipInterpolator
         self.tab = PchipInterpolator(k[:, 0], k[:, 1:], axis=0)(self.bs)
         self.amax = math.pi * R
-        self._tree = None
+        self._tree = None; self.front_tilt = None
 
     def ray(self, a, b):
         a = np.asarray(a, float); b = np.clip(np.asarray(b, float), self.b0, self.b1)
         oy, oz, pt = [np.interp(b, self.bs, self.tab[:, i]) for i in range(3)]
         th = a / self.R; pt = np.radians(pt)
-        # pitch fades toward the sides? keep it uniform so the pole closes
+        if self.front_tilt is not None:
+            # downward tilt only under the chin; elsewhere rays stay level so they never cross
+            w = np.clip(np.cos(th), 0, 1) ** 1.5; pt = np.where(pt < 0, pt * lerp(self.front_tilt, 1, w) + 0 * th, pt)
         cp = np.cos(pt)
         d = np.stack([np.sin(th) * cp, np.sin(pt) * np.ones_like(th), np.cos(th) * cp], -1)
         ox = self.spread * self.R * np.sin(th) * cp
@@ -168,6 +170,7 @@ class Head:
         mside = self.clay.project((mline[-1] + tdir * ext)[None], it=12)[0]
         mtop = self.clay.project((mline[0] + upv * mu)[None], it=12)[0]
         mbot = self.clay.project((mline[0] - upv * md)[None], it=12)[0]
+        if kw.get('level') and hasattr(ch, 'level'): ch.level(mline, kw['level'] if kw['level'] is not True else 0.25)
         ab = ch.inv(np.vstack([lm3, mc, [mside, mtop, mbot]]))
         e_c, e_i, e_o, e_t, e_b, m_c, m_k, m_s, m_t, m_b = ab
         self.lm = ab
@@ -195,6 +198,7 @@ class Head:
         col_m = colmap([(0, 0), (c_m, m_s[0])])
         col_u = colmap([(0, 0), (c_eo, max(e_o[0], min(a_side, e_o[0] * 1.1)))])
         GA = np.zeros((nr + 1, nc + 1)); GB = np.repeat(brow[:, None], nc + 1, 1)
+        if 'col_u' in kw: col_u = colmap([(0, 0), (c_eo, kw['col_u'] * ch.amax)])
         for j in range(nr + 1):
             if j > j_m1: GA[j] = lerp(lerp(col_m, col_e, float(sstep(j_m1, j_e0, j))), col_u, float(sstep(j_e1, nr, j)))
             else: GA[j] = lerp(col_u, col_m, float(sstep(0, j_m0, j)))
@@ -319,7 +323,7 @@ class Head:
             bulge = np.interp(f, [0, 0.18, 0.42, 0.7, 1.0], [0.0, 0.75, 1.0, 0.7, 0.12])
             nn = self.clay.n(base, 0.002)
             p = base + nn * (full * bulge)[:, None]
-            if f == 0: p = C - Nn * (M['roll'] * 0.55) + outdir * M['gap'] - cdir * 0 + Nn * 0
+            if f == 0: p = C - Nn * (M['roll'] * 0.45) + outdir * M['gap']
             lip_rings.append(p)
         # outer rings from lip edge to boundary, interpolated in chart space
         out_rings = []
@@ -411,13 +415,14 @@ class Head:
         rings = []; info = []
         # margin: inner edge sits on the ball, slightly tucked
         tuck = np.radians(4)
+        th = th * np.where(upper, 1.0, E.get('low_th', 0.6)) * (1 - 0.5 * cw ** 4)
         rings.append(W(self.sph(az, el - sg * tuck, r * 0.985))); info.append((-1, 1.0))
         rings.append(W(self.sph(az, el, r + th * 0.25))); info.append((0, 1.0))
         a2, e2 = lid_pt(0.06); rings.append(W(self.sph(a2, e2 + sg * np.radians(1.5), r + th * 0.85))); info.append((0.06, 1.0))
         ks = [0.3, 0.6, 1.0] if self.res > 0.7 else [0.5, 1.0]
         for k in ks:
             a2, e2 = lid_pt(k)
-            rad = r + th * (1.0 + 0.5 * E['bulge'] * math.sin(math.pi * k) ) - th * E['crease'] * (k ** 3) * 1.0
+            rad = r + th * (1.0 + 0.5 * E['bulge'] * math.sin(math.pi * k) ) - th * E['crease'] * (k ** 3) * np.where(upper, 1.0, 0.0)
             rad = rad * np.ones_like(az) if np.ndim(rad) == 0 else rad
             rings.append(W(self.sph(a2, e2, rad))); info.append((k, 1.0))
         outer_lid = rings[-1]
@@ -480,6 +485,13 @@ class Head:
             c, _ = self.eye_frame(sd); r = self.E['r']; sel = free & (np.linalg.norm(m.v - c, axis=1) < r * 2.5)
             d = m.v[sel] - c; l = np.linalg.norm(d, axis=1); mn = r * (1 + self.E['thick'])
             m.v[sel] = c + d * (np.maximum(l, mn) / l)[:, None]
+        if self.kw.get('even'):
+            # spread base quads evenly away from the features
+            w2 = ((~isM) & (~isE)) * 1.0 * (1 - near * 0.7); w2[self.bottom] = 0; w2[self.top] = 0
+            for L_ in (self.mouth_L, self.eyeL_loop, self.eyeR_loop): w2[L_] = 0
+            fr2 = w2 > 0.02
+            for it in range(self.kw['even']):
+                S = m.smoothed(2, 0.5, 0, w2); S[fr2] = self.clay.project(S[fr2], it=3); m.v = S
         if 'post' in self.kw: self.kw['post'](self, m)
         m.normals(); self.m = m
         return m
@@ -502,10 +514,10 @@ class FaceRig:
         self.o = o
         g = lambda k, d=1.0: o.get(k, d)
         self.g = g
-        self.U = U = M['w']                      # mouth unit
+        self.U = U = o.get('U') or M['w']        # mouth unit
         ec = A(E['c']); self.ec = ec; self.er = E['r']
         self.mc = mc = h.mouth_c
-        self.fs = fs = np.linalg.norm(ec - mc)   # face scale
+        self.fs = fs = o.get('fs') or np.linalg.norm(ec - mc)   # face scale
         isM = a['feat'] == 1; bag = a['bag'] > 0
         side = a['mside']
         # ---------------- jaw weights
@@ -591,6 +603,12 @@ class FaceRig:
         def S(d, it=2):
             return self.m.smoothed(it, 0.5, 0, None, d) if it else d
         amp = g('amp', 1.0)
+        # oriented falloff and brow frame for muzzles that do not point along +Z
+        MF = np.stack([X, up, fw], 1)
+        def fo(P, c, r):
+            if 'mframe' not in self.o or np.ndim(r) == 0: return falloff(P, c, r)
+            return falloff((P - np.asarray(c)) @ MF, np.zeros(3), r)
+        bup, bfw = (norm(self.o['bup']), norm(self.o.get('bfw', (0, 0, 1)))) if 'bup' in self.o else (up, fw)
 
         # ---- jaw open
         ang = math.radians(J.get('open', 16))
@@ -598,9 +616,9 @@ class FaceRig:
         d = P - V
         # corners draw inward a little, upper lip lifts slightly
         for s in (1, -1):
-            c = self.mir(self.corner, s); w = falloff(V, c, U * 0.9)
+            c = self.mir(self.corner, s); w = fo(V, c, U * 0.9)
             d -= np.outer(w * deep, X * s * U * 0.10)
-        wu = falloff(V, mc + up * U * 0.2, A(U * 1.2, U * 0.6, U * 1.2)) * upperlip * deep
+        wu = fo(V, mc + up * U * 0.2, A(U * 1.2, U * 0.6, U * 1.2)) * upperlip * deep
         d += np.outer(wu, up * U * g('open_lift', 0.12))
         self.add('jawOpen', d)
 
@@ -621,21 +639,21 @@ class FaceRig:
             w = np.minimum(along_, 1.15) * vert * dep_ * deep * lidmask
             w = w * sstep(0.15 * fs, 0.55 * fs, np.linalg.norm(V - ec, axis=1))
             d = np.outer(w, (up * 0.28 + sx * 0.22 - fw * 0.16) * U * k)
-            wc = falloff(V, cheek, fs * 0.62 * g('cheek_r', 1.0)) * sm * lidmask * sstep(0.1 * fs, 0.4 * fs, V[:, 0] * s)
-            d += np.outer(wc, (up * 0.05 + fw * 0.03 + sx * 0.02) * fs * k)
+            wc = fo(V, cheek, fs * 0.62 * g('cheek_r', 1.0)) * sm * lidmask * sstep(0.1 * fs, 0.4 * fs, V[:, 0] * s)
+            d += np.outer(wc, (bup * 0.05 + bfw * 0.03 + sx * 0.02) * fs * k)
             # stretch the lips thinner toward the corner
             self.add('smile' + sf, d)
             # frown
             k = g('frown', 1.0) * amp
-            w = falloff(V, c, A(U * 1.15, U * 1.0, U * 1.6)) * deep
+            w = fo(V, c, A(U * 1.15, U * 1.0, U * 1.6)) * deep
             self.add('frown' + sf, np.outer(w, (-up * 0.32 + sx * 0.06 - fw * 0.05) * U * k))
             # cheek raise
-            wc = falloff(V, cheek + up * fs * 0.08, fs * 0.6 * g('cheek_r', 1.0)) * sm * lidmask
+            wc = fo(V, cheek + bup * fs * 0.08, fs * 0.6 * g('cheek_r', 1.0)) * sm * lidmask
             wc = wc * sstep(0.1 * fs, 0.4 * fs, V[:, 0] * s)
-            self.add('cheek' + sf, np.outer(wc, (up * 0.09 + fw * 0.05) * fs * g('cheekA', 1.0)))
+            self.add('cheek' + sf, np.outer(wc, (bup * 0.09 + bfw * 0.05) * fs * g('cheekA', 1.0)))
             # upper lip raise (sneer-ish when one sided)
             lc = h.mouth_line(np.array([0.45 * s]))[0]
-            w = falloff(V, lc + up * U * 0.1, A(U * 0.95, U * 0.75, U * 1.3)) * upperlip * deep
+            w = fo(V, lc + up * U * 0.1, A(U * 0.95, U * 0.75, U * 1.3)) * upperlip * deep
             w = w * sstep(-0.5 * U, 0.1 * U, V[:, 0] * s)
             self.add('lipUp' + sf, np.outer(w, (up * 0.26 + fw * 0.05) * U * g('lipup', 1.0)))
             # brows
@@ -652,15 +670,15 @@ class FaceRig:
             # plateau-shaped influence so the whole brow travels instead of kinking
             axb = pout - pin; Lb = np.linalg.norm(axb); axb = axb / Lb
             tb = ((V - pin) @ axb) / Lb; near_ = pin + np.outer(np.clip(tb, 0, 1) * Lb, axb)
-            q_ = V - near_; qy = q_ @ up; qz = q_ @ fw
+            q_ = V - near_; qy = q_ @ bup; qz = q_ @ bfw
             wb = np.exp(-((np.where(qy > 0, qy / (bh * 1.1), qy / (bh * 0.75))) ** 2) - (qz / (bh * 1.6)) ** 2 - (np.abs((q_ @ axb)) / (bw * 0.6)) ** 2) * bm
             tc = np.clip(tb, -0.3, 1.3)
-            self.add('browUp' + sf, np.outer(wb * (0.85 + 0.25 * np.sin(np.pi * np.clip(tb, 0, 1))), up * 0.62 * ka + fw * 0.04 * ka))
-            self.add('browIn' + sf, np.outer(wb, up * ka) * lerp(0.62, -0.22, np.clip(tc, 0, 1))[:, None] - np.outer(wb * (1 - np.clip(tc, 0, 1)), sx * 0.12 * ka))
-            self.add('browDn' + sf, np.outer(wb, up * ka) * lerp(-0.62, -0.22, np.clip(tc, 0, 1))[:, None] + np.outer(wb, fw * 0.14 * ka) - np.outer(wb * (1 - np.clip(tc, 0, 1)), sx * 0.3 * ka))
+            self.add('browUp' + sf, np.outer(wb * (0.85 + 0.25 * np.sin(np.pi * np.clip(tb, 0, 1))), bup * 0.62 * ka + bfw * 0.04 * ka))
+            self.add('browIn' + sf, np.outer(wb, bup * ka) * lerp(0.62, -0.22, np.clip(tc, 0, 1))[:, None] - np.outer(wb * (1 - np.clip(tc, 0, 1)), sx * 0.12 * ka))
+            self.add('browDn' + sf, np.outer(wb, bup * ka) * lerp(-0.62, -0.22, np.clip(tc, 0, 1))[:, None] + np.outer(wb, bfw * 0.14 * ka) - np.outer(wb * (1 - np.clip(tc, 0, 1)), sx * 0.3 * ka))
 
         # ---- symmetric mouth shapes
-        mw = falloff(V, mc, A(U * 1.9, U * 1.15, U * 1.8)) * deep
+        mw = fo(V, mc, A(U * 1.9, U * 1.15, U * 1.8)) * deep
         rel = V - mc; rx = rel @ X; ry = rel @ up
         # wide (E / I)
         k = g('wide', 1.0)
@@ -670,7 +688,7 @@ class FaceRig:
         self.add('wide', d)
         # pucker (U) and funnel (O)
         k = g('pucker', 1.0)
-        pw = falloff(V, mc, A(U * 1.8, U * 1.2, U * 1.8)) * deep
+        pw = fo(V, mc, A(U * 1.8, U * 1.2, U * 1.8)) * deep
         cen = np.exp(-(rx / (U * 0.9)) ** 2)
         d = -np.outer(pw * rx, X * 0.45 * k) + np.outer(pw * (0.4 + 0.6 * cen), fw * U * 0.30 * k)
         d -= np.outer(tight * (upperlip - lowerlip) * cen, up * U * 0.01)
@@ -683,28 +701,28 @@ class FaceRig:
         # press (M)
         tl = (np.clip(a['mring'] * 1.6 - 0.6, 0, 1) * isM) * deep
         d = -np.outer(tl, fw * U * 0.10) - np.outer(tl * (upperlip - lowerlip), up * U * 0.035)
-        d += np.outer(falloff(V, mc - up * U * 0.7, U * 0.9) * deep, up * U * 0.06)
+        d += np.outer(fo(V, mc - up * U * 0.7, U * 0.9) * deep, up * U * 0.06)
         self.add('press', d)
         # lower lip down
-        w = falloff(V, mc - up * U * 0.25, A(U * 1.15, U * 0.8, U * 1.4)) * lowerlip * deep
+        w = fo(V, mc - up * U * 0.25, A(U * 1.15, U * 0.8, U * 1.4)) * lowerlip * deep
         self.add('lipDown', np.outer(w, (-up * 0.26 + fw * 0.06) * U))
         # bite (F/V): lower lip rolls up and back, upper lip lifts
-        w = falloff(V, mc - up * U * 0.15, A(U * 1.2, U * 0.6, U * 1.4)) * lowerlip * deep
-        w_u = falloff(V, mc + up * U * 0.15, A(U * 1.1, U * 0.6, U * 1.4)) * upperlip * deep
+        w = fo(V, mc - up * U * 0.15, A(U * 1.2, U * 0.6, U * 1.4)) * lowerlip * deep
+        w_u = fo(V, mc + up * U * 0.15, A(U * 1.1, U * 0.6, U * 1.4)) * upperlip * deep
         self.add('bite', np.outer(w, (up * 0.10 - fw * 0.24) * U) + np.outer(w_u, (up * 0.12 + fw * 0.03) * U))
         # shift sideways (signed)
-        w = falloff(V, mc, A(U * 2.0, U * 1.3, U * 2.0)) * (0.3 + 0.7 * deep)
+        w = fo(V, mc, A(U * 2.0, U * 1.3, U * 2.0)) * (0.3 + 0.7 * deep)
         self.add('shift', np.outer(w, X * U * 0.35) - np.outer(w * rx / U, fw * U * 0.12))
         # sneer: nose wrinkle and both sides of upper lip
         nose = A(self.o['nose']) if 'nose' in self.o else self.surf(0, lerp(mc[1], self.ec[1], 0.5))
         self.nose = nose
-        w = falloff(V, nose - up * fs * 0.05, A(fs * 0.55, fs * 0.5, fs * 0.7)) * lidmask * deep * (1 - jw)
+        w = fo(V, nose - up * fs * 0.05, A(fs * 0.55, fs * 0.5, fs * 0.7)) * lidmask * deep * (1 - jw)
         self.add('sneer', np.outer(w, (up * 0.09 + fw * 0.01) * fs * g('sneerA', 1.0)))
         # puff cheeks
         d = np.zeros_like(V)
         for s in (1, -1):
             c = self.mir(self.cheek, s) * 1.0; c = lerp(c, self.mir(self.corner, s), 0.5) + X * s * U * 0.3
-            w = falloff(V, c, fs * 0.6) * self.front * lidmask
+            w = fo(V, c, fs * 0.6) * self.front * lidmask
             d += N * (w * fs * 0.16)[:, None]
         self.add('puff', S(d, 2))
         self.lids()
@@ -822,3 +840,17 @@ def head_uv(h, mag=2.2, sigma=None):
     o = m.take(src, np.vstack([Fo, Fb])); used = np.unique(o.f); rm = -np.ones(len(src), int); rm[used] = np.arange(len(used))
     o = o.take(used, rm[o.f]); o.a['kuv'] = (Q[used] - Q[used].min(0)) * 0.6
     return o, src[used]
+
+
+def neck_chart(clay, chin, crown, R, zc=0.0, neck=None, zn=None, tilt=30, spread=0.25, eye_y=0.0, reach=None):
+    """Chart for heads ending in a neck of any length: rays tilt down only toward the chin and never cross."""
+    hh = crown - chin; neck = chin - hh * 0.3 if neck is None else neck; zn = zc if zn is None else zn
+    piv = lerp(eye_y, crown, 0.25); reach = reach or R * 0.9
+    drop = reach * math.tan(math.radians(tilt))
+    y1 = max(chin + drop * 0.9, neck + drop * 1.15)          # origin height whose front ray meets the chin underside
+    y1 = min(y1, lerp(chin, eye_y, 0.45)); tl = min(tilt, math.degrees(math.atan((y1 - neck) / reach * 0.85)))
+    y2 = max(lerp(chin, eye_y, 0.6), y1 + hh * 0.08)
+    keys = [(neck - hh * 0.1, neck, zn, 0), (y1 - hh * 0.08, y1, lerp(zn, zc, 0.6), -tl), (y2, y2, zc, -tl * 0.15), (eye_y, eye_y, zc, 0),
+            (piv + hh * 0.1, piv, zc, 22), (piv + (crown - piv) * 1.9, piv, zc, 90)]
+    ch = Chart(clay, keys, R, spread=spread, tmax=R * 4); ch.front_tilt = 0.0
+    return ch

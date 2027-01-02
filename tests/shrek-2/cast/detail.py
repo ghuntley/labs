@@ -156,6 +156,7 @@ if __name__ == '__main__':
     img = np.concatenate(L, 0)
     os.makedirs(OUT, exist_ok=True)
     Image.fromarray((img * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, 'detail.webp'), quality=90, method=6)
+    if not os.path.isdir('/tmp/s'): sys.exit()
     sheet = np.concatenate([np.concatenate([np.repeat(l[..., :1], 3, 2) for l in L[i:i + 8]], 1) for i in (0, 8)], 0)
     Image.fromarray((sheet * 255).astype(np.uint8)).save('/tmp/s/detail.jpg')
     print(os.path.getsize(os.path.join(OUT, 'detail.webp')))

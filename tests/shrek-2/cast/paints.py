@@ -142,3 +142,39 @@ def metal(col='#d8a848', rough=0.3, extra=(), **kw):
 
 
 GOLD = '#e0b04a'; SILVER = '#c8ccd4'; BRASS = '#b08a48'; IRON = '#6a6c70'
+
+
+class EdgeField:
+    """Exact distance to a set of edge polylines, evaluated per texel."""
+    def __init__(self, lines, closed=True):
+        from scipy.spatial import cKDTree
+        pts, us = [], []
+        for L in lines:
+            L = np.asarray(L, float)
+            if closed: L = np.vstack([L, L[:1]])
+            d = np.linalg.norm(np.diff(L, axis=0), axis=1).sum()
+            if d < 1e-4: continue
+            n = max(4, int(d / 0.002)); Q = resample(L, n); pts.append(Q); us.append(np.linspace(0, d, n))
+        self.tree = cKDTree(np.vstack(pts)) if pts else None; self.u = np.concatenate(us) if us else None
+
+    def __call__(self, P):
+        if self.tree is None: return np.full(len(P), 9.0), np.zeros(len(P))
+        return self.tree.query(P, distance_upper_bound=0.5)
+
+
+def edged(mat, raw, skip=None, pick=None):
+    """Material whose 'edge' and 'u' come from the true boundary of mesh `raw`."""
+    w = raw.weld(1e-5) if 'uv' in raw.a else raw; lines = []
+    for L in loops(w):
+        P = w.v[L]
+        if len(L) < 6: continue
+        if skip is not None and skip(P): continue
+        if pick is not None and not pick(P): continue
+        lines.append(P)
+    F = EdgeField(lines)
+    def pre(t):
+        d, i = F(t.P)
+        if F.tree is not None:
+            ok = np.isfinite(d); t.a = dict(t.a); t.a['edge'] = np.where(ok, d, 0.5); t.a['u'] = np.where(ok, F.u[np.minimum(i, len(F.u) - 1)], 0)
+    ps = mat.paint if isinstance(mat.paint, (list, tuple)) else ([mat.paint] if mat.paint else [])
+    return mat.but(paint=[pre] + list(ps))

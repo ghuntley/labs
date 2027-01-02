@@ -694,15 +694,19 @@ def neck_yoke(b, ring, ring_n, low, rows=7, tailor=None, ring_w=None, sink=0.0):
     lowf = _f(low); v1 = np.minimum(lowf(a), v0 - 0.02)
     G = [ring]
     for i in range(1, rows + 1):
-        t = i / rows; v = lerp(v0, v1, t ** 1.2); P = T.at(a, v, -sink * t)
-        G.append(P if i > 2 else lerp(ring, P, 0.45 + 0.25 * i))
+        t = i / rows; v = lerp(v0, v1, t ** 1.3); P = T.at(a, v, -sink * t)
+        P0 = T.at(a, v0, 0)
+        G.append(P + (ring - P0) * (1 - sstep(0, 0.5, t)))
     G = np.array(G)
-    for _ in range(4):
+    for _ in range(6):
         Gs = ring_fix(G, 1); Gs[1:-1] = push_out(T.clay, Gs[1:-1].reshape(-1, 3), -sink, 2).reshape(Gs[1:-1].shape); G[1:-1] = Gs[1:-1]
     # orientation
     ccw = np.sum((np.roll(a, -1) - a + np.pi) % (2 * np.pi) - np.pi) > 0
     m = grid(G, close_u=True, flip=ccw)
-    n = m.n.copy(); n[:k] = ring_n; n[len(G) * k] = ring_n[0]; m.n = n
+    n = m.n.copy(); R_ = len(G)
+    for i in range(min(4, R_)):
+        f = 1 - i / 4; n[i * k:(i + 1) * k] = norm(lerp(n[i * k:(i + 1) * k], ring_n, f)); n[R_ * k + i] = n[i * k]
+    m.n = n
     b.bind(m, 4)
     if ring_w is not None:
         W = b.sk.fit(m.w).astype(float); RW = b.sk.fit(np.vstack([ring_w, ring_w[:1]]))

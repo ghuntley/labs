@@ -56,7 +56,13 @@ export function assemble(def, parts) {
     geo.setIndex(new THREE.BufferAttribute(index, 1));
     const ranges = [[0, nl[0]], [nl[0], nl[1]], [nl[0] + nl[1], nl[2]]];
     geo.setDrawRange(0, nl[0]);
-    let fur = false; for (let i = 0; i < n; i++) if (surf[i * 4] === 7 && surf[i * 4 + 2] > 10) { fur = true; break; }
+    let fur = null; for (let i = 0; i < n; i++) if (surf[i * 4] === 7 && surf[i * 4 + 2] > 10) { fur = []; break; }
+    if (fur) {
+      // shells cover only furred triangles, on the middle level of detail
+      const r = ranges[1], F = (i) => surf[i * 4] === 7 && surf[i * 4 + 2] > 10;
+      for (let i = r[0]; i < r[0] + r[1]; i += 3) if (F(index[i]) || F(index[i + 1]) || F(index[i + 2])) fur.push(index[i], index[i + 1], index[i + 2]);
+      fur = new THREE.BufferAttribute(new index.constructor(fur), 1);
+    }
     out.push({ kind: g.kind, pack: g.pack, ex: g.ex, geo, ranges, pos, nrm, index: index.subarray(0, nl[0]), morphs: g.kind === 'face' ? M : null, eyes, fur, tris: nl.map(x => x / 3) });
   }
   return out;
@@ -150,7 +156,7 @@ export function createFigure(def, lib, o = {}) {
   function setLod(l) {
     const min = lib.minLod || 0; l = Math.max(forced ?? l, forced === null ? min : 0); if (l > 2) l = 2;
     lod = l;
-    for (const m of meshes) { const r = m.userData.ranges[m.userData.fur ? Math.max(l, 1) : l]; m.geometry.setDrawRange(r[0], r[1]); }
+    for (const m of meshes) { if (m.userData.fur) continue; const r = m.userData.ranges[l]; m.geometry.setDrawRange(r[0], r[1]); }
   }
 
   fig._build = groups => {
@@ -165,16 +171,17 @@ export function createFigure(def, lib, o = {}) {
       } else geo = shareGeo(g.geo);
       geo.boundingSphere = sphere;
       const mesh = new THREE.SkinnedMesh(geo, lib.material(g, U, def));
-      mesh.name = g.kind; mesh.userData.ranges = g.ranges; mesh.userData.own = !!g.morphs; mesh.userData.piece = g.ex.group; mesh.userData.noShadow = !!g.ex.noshadow || g.kind === 'glass';
+      mesh.name = g.kind; mesh.userData.ranges = g.ranges; mesh.userData.own = !!g.morphs; mesh.userData.piece = g.ex.group; mesh.userData.noShadow = !!g.ex.noshadow || g.kind === 'glass' || g.ex.group === 'cards';
       mesh.castShadow = !mesh.userData.noShadow; mesh.receiveShadow = true; mesh.boundingSphere = sphere;
       if (g.ex.order) mesh.renderOrder = g.ex.order;
       if (hidden[g.ex.group]) mesh.visible = false;
       root.add(mesh); mesh.bind(skeleton, new THREE.Matrix4()); meshes.push(mesh);
       const shells = TUNE.furShells[lib.level] || 0;
       if (g.fur && shells && def.fur) {
-        const fg = new THREE.InstancedBufferGeometry(); for (const k in geo.attributes) fg.setAttribute(k, geo.attributes[k]); fg.setIndex(geo.index); fg.instanceCount = shells; fg.boundingSphere = sphere;
+        const fg = new THREE.InstancedBufferGeometry(); for (const k in geo.attributes) fg.setAttribute(k, geo.attributes[k]); fg.setIndex(g.fur); fg.instanceCount = shells; fg.boundingSphere = sphere;
         const fm = new THREE.SkinnedMesh(fg, lib.material(g, U, def, [def.fur.len, shells, def.fur.density || 12, def.fur.droop ?? 1]));
         fm.userData.ranges = g.ranges; fm.userData.fur = true; fm.userData.noShadow = true; fm.castShadow = false; fm.receiveShadow = true; fm.boundingSphere = sphere; fm.name = 'fur';
+        fm.userData.shells = shells; fm.userData.piece = g.ex.group; U.uBody.value.z = 1;
         root.add(fm); fm.bind(skeleton, new THREE.Matrix4()); meshes.push(fm); furs.push(fm);
       }
     }
@@ -183,6 +190,7 @@ export function createFigure(def, lib, o = {}) {
       const pivot = new THREE.Group(), aim = new THREE.Group(); b.add(pivot); pivot.add(aim);
       if (E.q) pivot.quaternion.fromArray(s === 'l' ? E.q : [E.q[0], -E.q[1], -E.q[2], E.q[3]]);
       const mesh = new THREE.Mesh(eyeGeometry(lib.level === 0), eyeMaterial({ ...E, seed: s === 'l' ? 3 : 8 }, U));
+      if (lib.hook) mesh.material = lib.hook(mesh.material, null, def); mesh.userData.noreceive = true;
       mesh.scale.setScalar(E.r); if (E.squash) mesh.scale.multiply(_v.fromArray(E.squash)); aim.add(mesh); mesh.receiveShadow = false;
       if (E.fwd) aim.rotation.y = (s === 'l' ? -1 : 1) * E.fwd;
       eyes.push({ s, b, pivot, aim, mesh, base: mesh.scale.clone(), side: s === 'l' ? 1 : -1 });
@@ -204,7 +212,10 @@ export function createFigure(def, lib, o = {}) {
       frac = h / (d * 2 * Math.tan(((cam.fov || 50) * Math.PI) / 360));
       if (forced === null) { const k = (lib.lodBias || 1) * (o.hero ? 1.3 : 1), f = frac * k, hy = 1.12; let l = lod; const t1 = TUNE.lod1 * (lod >= 1 ? hy : 1), t2 = TUNE.lod2 * (lod >= 2 ? hy : 1); l = f < t2 ? 2 : f < t1 ? 1 : 0; if (l !== lod) setLod(l); }
     }
-    for (const f of furs) f.visible = frac > TUNE.furCullFrac && !((cur.dissolve || 0) > 0.3);
+    for (const f of furs) {
+      f.visible = fig.fur !== false && frac > TUNE.furCullFrac && !((cur.dissolve || 0) > 0.3) && !hidden[f.userData.piece];
+      const n = Math.max(3, Math.round(f.userData.shells * Math.min(1, 0.2 + frac * 0.8))); f.geometry.instanceCount = n; f.material.userData.cast.uFur.value.y = n;
+    }
     // gaze
     const big = Math.max(cur.bigeyes || 0, 0), dz = cur.dizzy || 0;
     face.extra = {};

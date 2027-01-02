@@ -5,14 +5,14 @@ import * as THREE from '../../vendor/three.module.min.js';
 // class: [detail layer, tiles per metre, normal strength, tone strength,  wrap, sheen, metal, spec,  sss, aniso, fuzz, 0]
 // Order matches CLS in tests/shrek-2/cast/surf.py.
 export const CLASSES = [
-  /* skin    */[0, 9, 0.35, 0.10, 0.30, 0.06, 0, 0.7, 1.0, 0, 0.2],
+  /* skin    */[0, 9, 0.25, 0.07, 0.30, 0.06, 0, 0.7, 1.0, 0, 0.2],
   /* cloth   */[1, 14, 0.55, 0.22, 0.25, 0.35, 0, 0.35, 0.1, 0, 0.3],
-  /* velvet  */[14, 10, 0.25, 0.12, 0.30, 1.00, 0, 0.15, 0.1, 0, 1.0],
+  /* velvet  */[14, 10, 0.25, 0.12, 0.30, 0.7, 0, 0.15, 0.1, 0, 0.8],
   /* silk    */[11, 12, 0.25, 0.08, 0.25, 0.55, 0, 0.9, 0.15, 0.6, 0.2],
   /* leather */[2, 7, 0.6, 0.25, 0.15, 0.10, 0, 0.9, 0, 0, 0],
   /* metal   */[5, 5, 0.35, 0.15, 0.0, 0.0, 1, 1.0, 0, 0, 0],
-  /* hair    */[3, 9, 0.8, 0.45, 0.40, 0.25, 0, 0.5, 0.2, 1.0, 0.3],
-  /* fur     */[4, 9, 0.8, 0.35, 0.50, 0.55, 0, 0.2, 0.3, 0.3, 0.8],
+  /* hair    */[3, 7, 0.5, 0.40, 0.40, 0.08, 0, 0.35, 0.25, 0.6, 0.1],
+  /* fur     */[4, 11, 0.45, 0.22, 0.45, 0.30, 0, 0.15, 0.3, 0.15, 0.6],
   /* gloss   */[9, 4, 0.05, 0.03, 0.15, 0.0, 0, 1.2, 0.1, 0, 0],
   /* mouth   */[0, 12, 0.2, 0.05, 0.50, 0.0, 0, 1.0, 0.8, 0, 0],
   /* felt    */[14, 9, 0.5, 0.2, 0.35, 0.45, 0, 0.25, 0.1, 0, 0.5],
@@ -29,6 +29,9 @@ export const CLASSES = [
   /* brocade */[8, 5, 0.6, 0.15, 0.25, 0.6, 0, 0.8, 0.1, 0.3, 0.2],
   /* straw   */[12, 6, 0.8, 0.3, 0.25, 0.35, 0, 0.35, 0.1, 0, 0.3],
   /* lip     */[0, 16, 0.3, 0.08, 0.5, 0.05, 0, 1.0, 1.0, 0, 0],
+  /* card    */[3, 1, 0.3, 0.35, 0.40, 0.08, 0, 0.35, 0.25, 0.6, 0.1],
+  /* plume   */[15, 1, 0.3, 0.2, 0.6, 0.5, 0, 0.3, 0.6, 0.3, 0.5],
+  /* lace    */[1, 1, 0.2, 0.1, 0.4, 0.4, 0, 0.3, 0.2, 0, 0.3],
 ];
 const NCLS = CLASSES.length;
 
@@ -113,7 +116,7 @@ const VERT_POS = /* glsl */`
 #ifdef CAST_FUR
   vShell = (float(gl_InstanceID) + 1.0) / uFur.y;
   float fl = aSurf.z * uFur.x;
-  transformed += normal * fl * vShell + vec3(0.0, -0.45, -0.25) * fl * vShell * vShell * uFur.w;
+  transformed += normal * fl * vShell + vec3(0.0, -0.5, -0.3) * fl * vShell * vShell * uFur.w;
 #endif
 if (uFxA.z > 0.0) { float w = sin(position.y * 18.0 / uBody.x - uTime * 9.0) * 0.5 + 0.5; transformed += normal * uFxA.z * uFxA.z * 0.012 * uBody.x * w; }
 if (uFxD.y > 0.0) transformed += normal * uFxD.y * 0.02 * uBody.x * sin(dot(position, vec3(31.0, 23.0, 17.0)) / uBody.x + uTime * 5.0);
@@ -121,7 +124,7 @@ if (uFxD.y > 0.0) transformed += normal * uFxD.y * 0.02 * uBody.x * sin(dot(posi
 
 const FRAG_PARS = /* glsl */`
 precision highp sampler2DArray;
-uniform sampler2D uSurfMap; uniform sampler2D uClass; uniform sampler2DArray uDetail;
+uniform sampler2D uSurfMap; uniform sampler2D uMaskMap; uniform sampler2D uClass; uniform sampler2DArray uDetail;
 uniform vec4 uFxA, uFxB, uFxC, uFxD, uBody; uniform vec3 uGlow, uMorph, uSkin, uRim, uFill, uTint; uniform float uSss, uTime, uExposure, uHasMask, uNrm;
 varying vec4 vSurf; varying vec2 vCUv; varying vec2 vDuv; varying vec3 vRest; varying vec3 vRestN; varying vec4 vTan; flat varying float vCls;
 #ifdef CAST_FUR
@@ -159,7 +162,7 @@ void RE_Direct_Cast(const in IncidentLight directLight, const in vec3 geometryPo
     float a1 = dot(T1, H), a2 = dot(T2, H);
     float s1 = pow(sqrt(max(0.0, 1.0 - a1 * a1)), 90.0), s2 = pow(sqrt(max(0.0, 1.0 - a2 * a2)), 22.0);
     float vis = smoothstep(-0.1, 0.4, nl);
-    reflectedLight.directSpecular += lc * vis * cAniso * (s1 * 0.10 * cSpec + s2 * 0.22 * material.diffuseColor * 2.0 + s2 * 0.01);
+    reflectedLight.directSpecular += lc * vis * cAniso * (s1 * 0.08 * cSpec + s2 * 0.30 * material.diffuseColor + s2 * 0.005);
     reflectedLight.directSpecular += irr * (1.0 - cAniso * 0.8) * BRDF_GGX(directLight.direction, geometryViewDir, geometryNormal, material);
   } else {
     reflectedLight.directSpecular += irr * BRDF_GGX(directLight.direction, geometryViewDir, geometryNormal, material);
@@ -178,8 +181,41 @@ const FRAG_SURF = /* glsl */`
 int ci = int(vCls + 0.5); cCls = vCls;
 vec4 cA = texelFetch(uClass, ivec2(ci, 0), 0), cB = texelFetch(uClass, ivec2(ci, 1), 0), cC = texelFetch(uClass, ivec2(ci, 2), 0);
 vec4 sm = texture2D(uSurfMap, vCUv);
-float cMask = uHasMask > 0.5 ? sm.a : 0.0;
+float cMask = uHasMask > 0.5 ? texture2D(uMaskMap, vCUv).r : 0.0;
 vec2 duv = vDuv * cA.y;
+float cCut = 1.0;
+#ifdef CAST_CARD
+{
+  // procedural cut-outs: vDuv runs 0..1 across and along each card; vSurf.z varies the pattern
+  vec2 l = vDuv; float id = floor(vSurf.z * 255.0 + 0.5); float sd = cHash(vec3(id, 3.0, 7.0));
+  if (ci == 24) { // hair or fur clump
+    float n = 40.0; float x = l.x * n + sin(l.y * 5.0 + sd * 6.0) * 0.8; float i = floor(x); float h = cHash(vec3(i, id, 1.0)), h2 = cHash(vec3(floor(x / 5.0), id, 5.0));
+    float edge = abs(l.x - 0.5) * 2.0; float len = (0.5 + 0.3 * h + 0.2 * h2) * (1.0 - edge * edge * 0.6);
+    float st = h * 0.25 + edge * 0.2;
+    float wdt = mix(0.95, 0.25, smoothstep(0.2, 1.0, l.y / len)) * (0.6 + 0.6 * h2);
+    float f = abs(fract(x) - 0.5) * 2.0;
+    float fw = fwidth(x);
+    cCut = step(f, wdt) * step(l.y, len) * step(st, l.y + 0.08);
+    // far away, fall back to a dithered coverage so cards do not shimmer
+    if (fw > 0.7) { float g5 = cHash(vec3(floor(x / 6.0), id, 9.0)); cCut = step(l.y, (0.45 + 0.4 * g5) * (1.0 - edge * edge * 0.7)) * step(st * 0.5, l.y + 0.05) * step(abs(fract(x / 6.0) - 0.5) * 2.0, 1.1 - l.y); }
+    duv = vec2(l.x * 0.5 + sd, l.y * 2.0);
+  } else if (ci == 25) { // feather
+    float x = abs(l.x - 0.5) * 2.0; float env = sin(3.14159 * pow(clamp(l.y, 0.0, 1.0), 0.7)) ;
+    float b = (l.y * 46.0 - x * 9.0); float i = floor(b); float h = cHash(vec3(i, id, sign(l.x - 0.5)));
+    float len = env * (0.7 + 0.3 * h) * (0.85 + 0.15 * sin(l.y * 23.0 + sd * 9.0));
+    float f = abs(fract(b) - 0.5) * 2.0; float wdt = mix(1.3, 0.45, smoothstep(0.2, 1.0, x / max(len, 0.01)));
+    cCut = max(step(x, len) * step(f, wdt), step(x, 0.035) * step(l.y, 0.97));
+    duv = l * 2.0;
+  } else if (ci == 26) { // lace trim: vDuv in repeats
+    vec2 r = vec2(fract(vDuv.x), vDuv.y); vec2 c = vec2(r.x - 0.5, r.y - 0.45);
+    float sc = length(vec2(c.x, max(c.y, 0.0) * 0.9)); float a = atan(c.y, c.x); float rr = length(c);
+    float holes = step(0.5, fract(rr * 7.0)) * step(0.35, abs(sin(a * 6.0)));
+    cCut = step(sc, 0.5) * (1.0 - holes * step(0.12, rr) * step(rr, 0.4) * 0.9) ;
+    cCut = max(cCut, step(r.y, 0.12)); duv = vDuv;
+  }
+  if (cCut < 0.5) discard;
+}
+#endif
 #ifdef CAST_LOW
   vec4 dt = vec4(0.5, 0.5, 0.5, 0.5);
 #else
@@ -187,9 +223,9 @@ vec2 duv = vDuv * cA.y;
 #endif
 cWrap = cB.x; cSheen = cB.y; float cMetal = cB.z; cSpec = cB.w; cSss = cC.x * uSss; cAniso = cC.y; cFuzz = cC.z;
 bool isSkin = ci == 0 || ci == 23 || ci == 9;
-cTrans = isSkin ? vSurf.z : (ci == 11 || ci == 17 ? 0.5 : (ci == 1 || ci == 3 ? 0.12 : 0.0));
+cTrans = isSkin ? vSurf.z : (ci == 11 || ci == 17 || ci == 25 ? 0.5 : (ci == 1 || ci == 3 ? 0.12 : 0.0));
 cTrans *= uSss;
-cScatter = isSkin ? uSkin : (ci == 7 || ci == 6 ? vec3(1.0, 0.6, 0.4) : vec3(0.9, 0.8, 0.7));
+cScatter = isSkin ? uSkin : (ci == 7 || ci == 6 || ci == 24 ? vec3(1.0, 0.6, 0.4) : vec3(0.9, 0.8, 0.7));
 vec3 alb = diffuseColor.rgb * uTint;
 alb *= 1.0 + (dt.b - 0.5) * 2.0 * cA.w;
 float rgh = sm.b;
@@ -197,12 +233,15 @@ float cH = dt.a;
 if (ci == 21) { // brocade: woven motif catches light; mask channel carries metallic thread
   alb = mix(alb, alb * 1.35 + 0.02, cH * 0.8); rgh = mix(rgh, rgh * 0.6, cH); cMetal = cMask * cH; cSheen *= 1.0 - cH * 0.5;
 } else if (ci == 5 || ci == 16) { rgh += (cH - 0.2) * 0.12; if (ci == 5) cMetal = 1.0 - cMask * 0.8; }
-else if (ci == 6 || ci == 13) { }
+else if (ci == 6 || ci == 7 || ci == 13 || ci == 20 || ci == 24) { }
 else if (isSkin) { alb = mix(alb, alb * vec3(1.12, 0.72, 0.68), uFxD.z * cMask); }
 else { cMetal = max(cMetal, cMask); }
 if (ci == 14) rgh = mix(0.85, rgh, cH);
 rgh = clamp(rgh + (dt.b - 0.5) * 0.25 * (1.0 - cSss * 0.5), 0.06, 1.0);
 float cAo = vSurf.y;
+#if !defined(CAST_FUR) && !defined(CAST_LOW)
+if (ci == 7 && uBody.z > 0.0) alb *= 1.0 - 0.15 * vSurf.z * uBody.z;
+#endif
 `;
 
 const FRAG_FX = /* glsl */`
@@ -241,6 +280,9 @@ const FRAG_NORMAL = /* glsl */`
   #ifdef DOUBLE_SIDED
   nxy *= faceDirection;
   #endif
+  #ifdef CAST_CARD
+  normal *= faceDirection;   // cards carry authored volume normals on both sides
+  #endif
   vec3 n0 = normal;
   normal = normalize(T * nxy.x + B * nxy.y + n0 * sqrt(max(0.05, 1.0 - dot(nxy, nxy))));
   // frame of the detail coordinates from derivatives
@@ -270,12 +312,17 @@ const FRAG_AO = /* glsl */`
   reflectedLight.directDiffuse *= mix(1.0, cAo, 0.45);
   reflectedLight.directSpecular *= mix(1.0, cAo, 0.6);
   reflectedLight.indirectSpecular *= computeSpecularOcclusion(nv, cAo, material.roughness);
+  #ifndef CAST_HOST
   float rim = pow(1.0 - nv, 3.5) * (0.35 + 0.65 * saturate(dot(geometryNormal, normalize(vec3(0.3, 0.8, -0.2))) * 0.5 + 0.6));
-  reflectedLight.indirectDiffuse += uRim * rim * (0.25 + material.diffuseColor) * cAo * (1.0 + cFuzz);
+  reflectedLight.indirectDiffuse += uRim * rim * (0.25 + material.diffuseColor) * cAo * (1.0 + cFuzz * 0.5);
   reflectedLight.indirectDiffuse += uFill * material.diffuseColor * (0.4 + 0.6 * nv) * cAo;
+  #endif
   if (ci == 9) { reflectedLight.directDiffuse *= 0.6; reflectedLight.directSpecular *= 0.5; }
 }
 totalEmissiveRadiance += cEmis;
+`;
+// Runs after every light, including the host renderer's rim and fill.
+const FRAG_POST = /* glsl */`
 #ifdef CAST_FX
 {
   float nv = saturate(dot(normal, normalize(vViewPosition))); float fr = pow(1.0 - nv, 2.0);
@@ -301,10 +348,11 @@ const FRAG_FUR = /* glsl */`
 {
   if (vSurf.z < 0.04) discard;
   vec4 fn = texture(uDetail, vec3(vDuv * uFur.z, 13.0));
-  float hgt = fn.r * (0.55 + 0.6 * fn.b);
-  float a = hgt - vShell * 0.85;
+  float hgt = fn.r * (0.6 + 0.7 * fn.b);
+  float a = hgt - vShell * 0.8;
   if (a < 0.0) discard;
-  diffuseColor.rgb *= mix(0.62, 1.12, vShell) * (0.9 + 0.2 * fn.g);
+  alb *= mix(0.80, 1.10, vShell) * (0.92 + 0.16 * fn.g);
+  cAniso = 0.0;
 }
 #endif
 `;
@@ -324,12 +372,12 @@ const flatSurf = () => flat || (flat = Object.assign(new THREE.DataTexture(new U
 export function castMaterial(o) {
   const m = new THREE.MeshStandardMaterial({ map: o.map || null, roughness: 1, metalness: 0, side: o.side ?? THREE.FrontSide });
   m.name = 'cast';
-  const U = { ...LIGHT, ...o.U, uSurfMap: { value: o.surf || flatSurf() }, uClass: { value: classTexture() }, uDetail: { value: detail() }, uHasMask: { value: o.mask ? 1 : 0 }, uNrm: { value: o.nrm ?? 1 } };
+  const U = { ...LIGHT, ...o.U, uSurfMap: { value: o.surf || flatSurf() }, uClass: { value: classTexture() }, uDetail: { value: detail() }, uHasMask: { value: o.mask ? 1 : 0 }, uMaskMap: { value: o.mask || flatSurf() }, uNrm: { value: o.nrm ?? 1 } };
   if (o.fur) U.uFur = { value: new THREE.Vector4(...o.fur) };
   m.defines = { ...(m.defines || {}) };
-  if (o.fx) m.defines.CAST_FX = ''; if (o.low) m.defines.CAST_LOW = ''; if (o.fur) m.defines.CAST_FUR = '';
-  m.userData.cast = U; m.userData.kind = 'cloth'; m.userData.sss = 0.5; m.userData.character = true;
-  const key = `cast1|${o.fx ? 1 : 0}${o.low ? 1 : 0}${o.fur ? 1 : 0}`;
+  if (o.fx) m.defines.CAST_FX = ''; if (o.low) m.defines.CAST_LOW = ''; if (o.fur) m.defines.CAST_FUR = ''; if (o.card) m.defines.CAST_CARD = '';
+  m.userData.cast = U; m.userData.kind = 'character'; m.userData.character = true; m.userData.castPost = FRAG_POST; m.userData.castPre = 's2Occ = mix(1.0, cAo, 0.6);';
+  const key = `cast1|${o.fx ? 1 : 0}${o.low ? 1 : 0}${o.fur ? 1 : 0}${o.card ? 1 : 0}`;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS)
@@ -344,9 +392,9 @@ export function castMaterial(o) {
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + FRAG_MAT)
       .replace('#include <lights_fragment_begin>', 'cRaw = vec3(0.0); cShadow = 1.0;\n' + patchLights(THREE.ShaderChunk.lights_fragment_begin))
-      .replace('#include <aomap_fragment>', FRAG_AO);
+      .replace('#include <aomap_fragment>', FRAG_AO + (m.userData.hosted ? '#include <aomap_fragment>\n' : FRAG_POST));
     sh.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => key + (m.userData.baseKey || '');
+  m.customProgramCacheKey = () => key + (m.userData.hosted ? 'h' : '');
   return m;
 }

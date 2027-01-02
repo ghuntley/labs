@@ -4,7 +4,7 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { TUNE } from './tuning.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _e = new THREE.Euler();
-const I = new THREE.Quaternion();
+const I = new THREE.Quaternion(), _q2b = new THREE.Quaternion();
 
 function closest(p, a, b, out) { _d.subVectors(b, a); const l = _d.lengthSq(); const t = l > 1e-10 ? Math.max(0, Math.min(1, _c.subVectors(p, a).dot(_d) / l)) : 0; return out.copy(a).addScaledVector(_d, t); }
 
@@ -30,7 +30,7 @@ export class Motion {
           inChain.add(name); const hh = helpers[name];
           const child = cur.children.find(c => c.isBone && helpers[c.name] && (helpers[c.name].k || 'spring') === 'spring');
           const tip = child ? child.position.clone() : new THREE.Vector3(...(hh.tip || [0, -0.1, 0]));
-          links.push({ bone: cur, tip, len: tip.length(), dir: tip.clone().normalize(), p: new THREE.Vector3(), v: new THREE.Vector3(), goal: new THREE.Vector3(), prev: new THREE.Vector3() });
+          links.push({ bone: cur, tip, own: links.length && hh.track ? hh.track.map(f => ({ bone: B[f[0]], w: f[1] })).filter(f => f.bone) : null, len: tip.length(), dir: tip.clone().normalize(), p: new THREE.Vector3(), v: new THREE.Vector3(), goal: new THREE.Vector3(), prev: new THREE.Vector3() });
           cur = child; name = child?.name;
         }
         const sp = h.sp || TUNE.springs[h.s || 'hair'] || TUNE.springs.hair;
@@ -56,7 +56,7 @@ export class Motion {
     const root = this.fig.root; this.t += dt;
     for (const it of this.items) if (it.k === 'wing') this.wing(it, dt, ctx);
     if (!this.chains.length && !this.items.some(i => i.k === 'jiggle')) return;
-    if (!live) return;
+    if (!live) { for (const c of this.chains) if (c.follow.length) { const f = c.follow[0]; c.links[0].bone.quaternion.slerpQuaternions(I, f.bone.quaternion, Math.min(1, f.w)); for (const l of c.links) if (l.own?.length) l.bone.quaternion.copy(l.own[0].bone.quaternion); } return; }
     root.updateMatrixWorld(true);
     const wp = _s.setFromMatrixPosition(root.matrixWorld), sc = root.matrixWorld.getMaxScaleOnAxis() || 1;
     const jump = wp.distanceTo(this.last); this.last.copy(wp);
@@ -75,19 +75,24 @@ export class Motion {
     for (const c of this.chains) {
       const [K, Z, G, drag, maxA] = c.sp, k = K * c.stiff, damp = 2 * Z * Math.sqrt(k);
       // kinematic goal offsets (legs pushing skirts, idle sway, expression)
-      const L0 = c.links[0].bone; _q2.identity();
+      const L0 = c.links[0].bone; _q2.identity(); (c.pq ||= new THREE.Quaternion()); L0.parent.matrixWorld.decompose(this._p, c.pq, this._sc);
       if (c.follow.length) { let x = 0, y = 0, z = 0, ww = 1; for (const f of c.follow) { const q = f.bone.quaternion, s = q.w < 0 ? -f.w : f.w; x += q.x * s; y += q.y * s; z += q.z * s; ww += (Math.abs(q.w) - 1) * f.w; } _q2.set(x, y, z, ww).normalize(); }
       const pose = c.pose; // optional additive euler target [x,y,z]
       for (let i = 0; i < c.links.length; i++) {
         const l = c.links[i], b = l.bone, par = b.parent;
         b.quaternion.copy(i === 0 ? _q2 : I);
+        if (l.own) { let x = 0, y = 0, z = 0, ww = 1; for (const f of l.own) { const q = f.bone.quaternion, s = q.w < 0 ? -f.w : f.w; x += q.x * s; y += q.y * s; z += q.z * s; ww += (Math.abs(q.w) - 1) * f.w; } b.quaternion.set(x, y, z, ww).normalize(); }
         if (pose) { _e.set(pose[0] * (i ? 0.6 : 1), pose[1] * (i ? 0.6 : 1), pose[2] * (i ? 0.6 : 1)); b.quaternion.multiply(_q.setFromEuler(_e)); }
         if (c.h.sway) { const s = c.h.sway * Math.sin(this.t * (c.h.hz || 1.5) * 6.283 - i * 0.7 + c.phase * (c.h.sync ? 0 : 1)); _q.setFromAxisAngle(_a.fromArray(c.h.axis || [0, 1, 0]), s); b.quaternion.multiply(_q); }
         b.updateMatrix(); b.matrixWorld.multiplyMatrices(par.matrixWorld, b.matrix);
         const head = _a.setFromMatrixPosition(b.matrixWorld), goal = l.goal.copy(l.tip).applyMatrix4(b.matrixWorld), len = l.len * sc;
         if (len < 1e-6) continue;
         const gdir = _b.subVectors(goal, head).normalize();
-        if (G > 0) { _c.set(0, -1, 0); _d.copy(gdir).lerp(_c, G * (i ? 0.25 : 0.5)); if (_d.lengthSq() > 1e-4) { gdir.copy(_d).normalize(); goal.copy(head).addScaledVector(gdir, len); } }
+        if (G > 0) {
+          // gravity restores the authored hang: rotate the goal by the tilt of the chain's parent away from upright
+          _c.set(0, 1, 0).applyQuaternion(c.pq); _q.setFromUnitVectors(_c, _d.set(0, 1, 0)); _q2b.identity().slerp(_q, Math.min(1, G * (i ? 0.5 : 1)));
+          gdir.applyQuaternion(_q2b); goal.copy(head).addScaledVector(gdir, len);
+        }
         if (!this.init) { l.p.copy(goal); l.prev.copy(goal); l.v.set(0, 0, 0); }
         {
           const gv = this._gv.subVectors(goal, l.prev).multiplyScalar(dt > 1e-5 ? 1 / dt : 0); l.prev.copy(goal);

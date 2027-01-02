@@ -27,6 +27,6 @@ export const TUNE = {
   // effects
   fxRate: 10, flashDecay: 0,
   // level of detail: switch when the figure covers less than this fraction of the screen height
-  lod1: 0.28, lod2: 0.10, faceCullFrac: 0.06, simCullFrac: 0.08, furCullFrac: 0.22,
-  furShells: [0, 5, 8, 12, 16],
+  lod1: 0.28, lod2: 0.10, faceCullFrac: 0.06, simCullFrac: 0.08, furCullFrac: 0.25,
+  furShells: [0, 4, 6, 10, 14],
 };

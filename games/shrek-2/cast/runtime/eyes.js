@@ -93,14 +93,14 @@ export function eyeMaterial(spec, U) {
     uHeadInv: { value: new THREE.Matrix3() }, uRim: LIGHT.uRim, uFill: LIGHT.uFill, uTime: LIGHT.uTime,
     uFxA: U.uFxA, uFxC: U.uFxC, uFxD: U.uFxD, uGlow: U.uGlow, uMorph: U.uMorph,
   };
-  m.userData.cast = u; m.userData.character = true;
+  m.userData.cast = u; m.userData.character = true; m.userData.castPost = POST; m.userData.eye = true;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vEye; varying vec3 vEyeV;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEye = position; vEyeV = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz - position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS)
-      .replace('#include <color_fragment>', MAIN).replace('#include <aomap_fragment>', POST);
+      .replace('#include <color_fragment>', MAIN).replace('#include <aomap_fragment>', m.userData.hosted ? '#include <aomap_fragment>\n' : POST);
   };
-  m.customProgramCacheKey = () => 'casteye1' + (m.userData.baseKey || '');
+  m.customProgramCacheKey = () => 'casteye1' + (m.userData.hosted ? 'h' : '');
   return m;
 }

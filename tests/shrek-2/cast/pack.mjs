@@ -59,15 +59,15 @@ for (const p of man.parts) {
     let r;
     if (p.lock) r = S.simplifyWithAttributes(idx, A.POSITION.d, 3, new Float32Array(nv), 1, [0], get(p.lock), target, l.err || 0.05, l.flags || []);
     else r = S.simplify(idx, A.POSITION.d, 3, target, l.err || 0.05, l.flags || []);
-    lods.push(r[0]);
+    lods.push(Uint32Array.from(r[0]));
   }
   // reorder for locality (only when nothing else indexes vertices)
-  const [remap, nu] = E.reorderMesh(idx, true, true);
+  const [remap, nu] = E.reorderMesh(idx, true, false);
   if (!p.keepOrder) {
     // vertices unused by lod0 but used by others: keep them all if any dropped
     if (nu === nv) {
       for (const k in A) { const { d, c } = A[k], o = new d.constructor(d.length); for (let i = 0; i < nv; i++) for (let j = 0; j < c; j++) o[remap[i] * c + j] = d[i * c + j]; A[k].d = o; }
-      for (const l of lods) for (let i = 0; i < l.length; i++) l[i] = remap[i];
+      for (const l of lods) for (let i = 0; i < l.length; i++) l[i] = remap[l[i]];
       p.remap = remap;
     } else idx = get(p.idx);
   } else idx = get(p.idx);

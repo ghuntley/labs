@@ -7,8 +7,8 @@ from kit import *
 
 # Surface classes understood by cast/runtime/shade.js (keep in sync).
 # name: (id, default roughness)
-CLS = dict(skin=0, cloth=1, velvet=2, silk=3, leather=4, metal=5, hair=6, fur=7, gloss=8, mouth=9, felt=10, foliage=11, gem=12, brow=13, croc=14, knit=15, mail=16, feather=17, glow=18, horn=19, lash=20, brocade=21, straw=22, lip=23)
-ROUGH = dict(skin=0.5, cloth=0.85, velvet=0.8, silk=0.38, leather=0.5, metal=0.3, hair=0.45, fur=0.8, gloss=0.2, mouth=0.3, felt=0.9, foliage=0.6, gem=0.1, brow=0.7, croc=0.55, knit=0.9, mail=0.4, feather=0.7, glow=0.4, horn=0.4, lash=0.6, brocade=0.6, straw=0.8, lip=0.38)
+CLS = dict(skin=0, cloth=1, velvet=2, silk=3, leather=4, metal=5, hair=6, fur=7, gloss=8, mouth=9, felt=10, foliage=11, gem=12, brow=13, croc=14, knit=15, mail=16, feather=17, glow=18, horn=19, lash=20, brocade=21, straw=22, lip=23, card=24, plume=25, lace=26)
+ROUGH = dict(skin=0.5, cloth=0.85, velvet=0.8, silk=0.38, leather=0.5, metal=0.3, hair=0.45, fur=0.8, gloss=0.2, mouth=0.3, felt=0.9, foliage=0.6, gem=0.1, brow=0.7, croc=0.55, knit=0.9, mail=0.4, feather=0.7, glow=0.4, horn=0.4, lash=0.6, brocade=0.6, straw=0.8, lip=0.38, card=0.45, plume=0.7, lace=0.8)
 
 
 class Mat:

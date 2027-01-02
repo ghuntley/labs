@@ -8,9 +8,10 @@ from head import *
 
 
 class FaceParts:
-    def __init__(self, head, rig, skel, origin, skin, scale=1.0):
+    def __init__(self, head, rig, skel, origin, skin, scale=1.0, rot=None):
         """origin: world position of the head's local origin. skin: dict of colours."""
         self.h, self.r, self.sk, self.o, self.k = head, rig, skel, A(origin), scale
+        self.R = np.eye(3) if rot is None else np.asarray(rot, float)
         self.S = D(dict(col='#d8a888', lip='#b06a60', blush='#d86a58', blushA=0.35, shadow='#7a5048', cavity='#3a0c0c', gum='#a84848', teeth='#ece4d0', tongue='#b85058',
                         lid='#a87060', lidA=0.3, brow=None, browA=0.5, mottle=0.05, rough=0.5, lipA=0.8, liner=None, linerA=0.0, stubble=None, socketA=0.25), skin)
         self.parts = []   # (mesh in local coords, morphs, bone|'skin')
@@ -22,7 +23,8 @@ class FaceParts:
         self.stack = np.stack([rig.shapes[k] for k in names], 1)  # nv, ns, 3
         self.obvh = self.outer.bvh()
 
-    def W(self, p): return np.asarray(p, float) * self.k + self.o
+    def W(self, p): return (np.asarray(p, float) * self.k) @ self.R.T + self.o
+    def L(self, p): return ((np.asarray(p, float) - self.o) @ self.R) / self.k
 
     def place(self):
         """Put eye, jaw joints on the skeleton."""
@@ -69,7 +71,8 @@ class FaceParts:
         m.a['lidu'] = np.where(a['feat'] == 2, (a['eup'] > 0) * 1.0, 0)
         m.a['marg'] = np.where(a['feat'] == 2, 1 - sstep(0.0, 0.3, a['ek']), 0)
         m.a['seam'] = np.where((a['feat'] == 1), sstep(0.93, 1.0, a['mring']), 0)
-        extra = ([paint] if paint else []) + self.extra_paint
+        if paint: self.extra_paint.insert(0, paint)
+        extra = self.extra_paint
         cheek, nose, ec = r.cheek, r.nose, r.ec
 
         def P(t):
@@ -78,7 +81,7 @@ class FaceParts:
             t.mul(1 + S['mottle'] * n1 + S['mottle'] * 0.5 * n2)
             if 'col2' in S: t.mix(S['col2'], np.clip(0.5 + n1, 0, 1) * S.get('col2A', 0.3))
             bl = falloff(Q, cheek, fs * S.get('blushR', 0.42)) + falloff(Q, nose, fs * 0.25) * S.get('noseA', 0.8)
-            t.mix(S['blush'], bl * S['blushA']); t.mask = np.clip(bl * 1.2, 0, 1)
+            t.mix(S['blush'], bl * S['blushA']); t.mask = np.clip(bl * 1.2, 0, 1) * (S.get('cls', 'skin') == 'skin')
             so = falloff(Q, ec + A(0, er * 0.2, er * 0.5), A(er * 2.0, er * 1.6, er * 2.5))
             t.mix(S['shadow'], so * S['socketA'])
             t.mix(S['lid'], t['lidm'] * (0.4 + 0.6 * t['lidu']) * S['lidA'])
@@ -100,13 +103,14 @@ class FaceParts:
             t.rough = lerp(t.rough, 0.4, sstep(0.2, 0.5, cav))
         if 'p1' not in a: m.a['p1'] = np.full(len(V), S.get('trans', 0.12))
         self.skinmesh = m
-        o, src = head_uv(h, S.get('mag', 2.2))
-        o.a['duv'] = o.a['kuv'] * 1.2
-        self.add(o, M('skin', S['col'], S['rough'], P, dens=dens), {k: d[src] for k, d in r.shapes.items()}, bone='skin')
+        o, src = head_uv(h, S.get('mag', 2.2), S.get('sigma'))
+        o.a['duv'] = o.a['kuv'] * 1.2 * self.k; o.meta['keepuv'] = True
+        if 'uvk' in S: o.a['kuv'] = o.a['kuv'] * S['uvk']
+        self.add(o, M(S.get('cls', 'skin'), S['col'], S['rough'], P, dens=dens), {k: d[src] for k, d in r.shapes.items()}, bone='skin')
         return m
 
     # ---- mouth furniture
-    def teeth(self, w=None, h=None, n=10, depth=None, gap=0.0, lower=True, upper=True, over=0.30, size=1.0, fangs=0, arch=0.75, y=0.0, gums=True, col=None, buck=0.0, skip=(), uneven=0.0, lw=1.0):
+    def teeth(self, w=None, h=None, n=10, depth=None, gap=0.0, lower=True, upper=True, over=0.30, size=1.0, fangs=0, arch=0.75, y=0.0, gums=True, col=None, buck=0.0, skip=(), uneven=0.0, lw=1.0, block=False, lh=1.0):
         hd, M_ = self.h, self.h.M; r = self.r
         w = w or M_['w'] * 0.72; th = h or M_['w'] * 0.26 * size
         c = hd.mouth_c + hd.mouth_up * y; inw, up = hd.mouth_in, hd.mouth_up; X = A(1, 0, 0)
@@ -133,11 +137,14 @@ class FaceParts:
                 ln = th * (0.75 + 0.35 * front) * (1 + uneven * rng.uniform(-1, 1)) * (1 + buck * (abs(s) < 0.25))
                 if fangs and abs(abs(s) - 0.5) < 1.01 / n: ln *= 1 + fangs
                 wd = pitch * (0.5 - gap) * (1.08 if front > 0.6 else 1.0)
+                if jawside < 0: ln *= lh
                 R3 = np.stack([tg, up * jawside, np.cross(tg, up * jawside)], 1)
                 # tooth: rounded slab from tip (y=0) to root
                 prof = [(0.05, 0.0), (0.8, 0.06), (1.0, 0.35), (0.8, 1.15)]
+                if block: prof = [(0.05, 0.0), (0.7, 0.01), (0.95, 0.08), (1.0, 0.3), (0.9, 1.15)]
                 if fangs and ln > th * 1.3: prof = [(0.05, -0.1), (0.5, 0.3), (1.0, 0.8), (0.8, 1.15)]
-                g = lathe([(q, z) for q, z in prof], 6)
+                g = lathe([(q, z) for q, z in prof], 8 if block else 6)
+                if block: g.v[:, [0, 2]] = np.sign(g.v[:, [0, 2]]) * np.abs(g.v[:, [0, 2]]) ** 0.6
                 g.v = g.v * A(wd, ln, wd * 0.62); g.a['root'] = np.clip(g.v[:, 1] / ln, 0, 1)
                 tipoff = -over * th if jawside > 0 else th * 0.30
                 g.xform(t=p + up * jawside * tipoff, rot=R3); g.normals(); pieces.append(g)
@@ -196,7 +203,7 @@ class FaceParts:
         return G
 
     # ---- lashes
-    def lashes(self, length=0.5, col='#1a100c', n=14, th=0.06, lower=0.0, curl=0.5, flare=0.3, clump=7):
+    def lashes(self, length=0.4, col='#1a100c', n=30, th=0.06, lower=0.0, curl=0.5, flare=0.4, clump=7):
         h, E = self.h, self.h.E; r = E['r']; a = self.m.a
         for s, ids in ((1, h.eyeL), (-1, h.eyeR)):
             ring = ids[2]; c, R = h.eye_frame(s)
@@ -204,20 +211,19 @@ class FaceParts:
                 if L <= 0: continue
                 sel = ring[(a['eup'][ring] == upper)]; sel = sel[np.argsort(a['et'][sel])]
                 P = self.m.v[sel]; tt = a['et'][sel]
-                k = np.linspace(0.08, 0.99, n); Q = np.stack([np.interp(k, tt, P[:, i]) for i in range(3)], 1)
-                out = norm(Q - c); upv = R[:, 1] * upper; fwv = R[:, 2]
-                ln = r * L * (0.35 + 0.65 * np.sin(np.pi * np.clip(k * 0.85 + 0.1, 0, 1)) ** 0.7) * (1 + flare * (k - 0.5))
-                d1 = norm(out * 0.5 + fwv * 0.8 + upv * 0.1); d2 = norm(out * 0.4 + fwv * 0.5 + upv * (0.4 + curl))
-                rows = [Q - out * r * 0.03, Q + d1 * ln[:, None] * 0.5, Q + (d1 * 0.5 + d2 * 0.6) * ln[:, None]]
-                # serrated strip: pull every other tip back to suggest clumps
-                tipk = np.where(np.arange(n) % 2 == 0, 1.0, 0.45 if clump else 1.0)
+                k = np.linspace(0.06, 0.99, n); Q = np.stack([np.interp(k, tt, P[:, i]) for i in range(3)], 1)
+                out = norm(Q - c); upv = R[:, 1] * upper; fwv = R[:, 2]; side = R[:, 0]
+                ln = r * L * (0.25 + 0.75 * sstep(0.0, 0.6, k)) * (1 - 0.5 * sstep(0.85, 1.0, k)) * (1 + flare * (k - 0.5))
+                d1 = norm(out * 0.3 + fwv * 1.0 - upv * 0.05 + side * 0.15); d2 = norm(out * 0.25 + fwv * 0.9 + upv * (0.1 + curl * 0.6) + side * 0.35)
+                rows = [Q - out * r * 0.03, Q + d1 * ln[:, None] * 0.45, Q + (d1 * 0.45 + d2 * 0.6) * ln[:, None]]
+                tipk = np.where(np.arange(n) % 2 == 0, 1.0, 0.75 if clump else 1.0)
                 rows[2] = Q + (rows[2] - Q) * tipk[:, None]
                 G = np.array(rows)
                 src = np.concatenate([np.tile(np.arange(n), 3)] * 2)
                 near = sel[np.abs(tt[None] - k[:, None]).argmin(1)][src]
                 mo = {nm: self.stack[near, j] for j, nm in enumerate(self.names) if np.abs(self.stack[near, j]).max() > 1e-6}
-                # two windings so the single-sided face material shows both sides
                 mm = merge([grid(G), grid(G, flip=True)])
+                mm.n = np.tile(norm(fwv + upv * 0.5), (len(mm.v), 1))
                 self.add(mm, M('lash', col, 0.6, dens=0.3), mo)
 
     def ears(self, m, base, tip, mat, spring='ear', **kw):
@@ -226,7 +232,7 @@ class FaceParts:
         for s, sf in ((1, '_l'), (-1, '_r')):
             g = m if s > 0 else m.mirrored(); X = A(s, 1, 1)
             if spring:
-                nm = self.sk.add('earx' + sf, 'ear' + sf, self.W(base * X), k='spring', s=spring, ear=s, col=0, tip=[round(float(v), 4) for v in (tip - base) * X * self.k], **kw)
+                nm = self.sk.add('earx' + sf, 'ear' + sf, self.W(base * X), k='spring', s=spring, ear=s, col=0, tip=[round(float(v), 4) for v in ((tip - base) * X * self.k) @ self.R.T], **kw)
                 w = sstep(0.05, 0.45, g.a['t']); self.add(g, mat, bone={'head': 1 - w, nm: w})
             else: self.add(g, mat, bone='ear' + sf)
 
@@ -237,13 +243,14 @@ class FaceParts:
         tmp = Mesh(P, np.zeros((0, 3)))
         if neck_w: self.sk.blend(tmp, neck_w(P, L))
         else: self.sk.rigid(tmp, 'head')
-        return P, self.h.m.n[ids], tmp.w
+        return P, self.h.m.n[ids] @ self.R.T, tmp.w
 
     def finish(self, neck_w=None):
         """neck_w(P_world, V_local) -> {bone: w} for the skin; default rigid on head."""
         out = []
         for m, mo, bone in self.parts:
-            L = m.v.copy(); m.v = self.W(L); mo = {k: d * self.k for k, d in mo.items()}
+            L = m.v.copy(); m.v = self.W(L); mo = {k: (d * self.k) @ self.R.T for k, d in mo.items()}
+            if m.n is not None: m.n = m.n @ self.R.T
             if 'lp' not in m.a: m.a['lp'] = L
             if m.w is None:
                 if bone == 'skin' or (callable(bone)):
@@ -262,7 +269,7 @@ class FaceParts:
 
     def eye_def(self, **kw):
         from scipy.spatial.transform import Rotation
-        E = self.h.E; c, R = self.h.eye_frame(1)
+        E = self.h.E; c, R = self.h.eye_frame(1); R = self.R @ R
         q = Rotation.from_matrix(R).as_quat()
         d = dict(r=round(E['r'] * self.k, 5), q=[round(float(x), 5) for x in q], lidTop=round(math.sin(math.radians(E['up'])) + 0.12, 3), lidBot=round(math.sin(math.radians(E['lo'])) + 0.2, 3))
         d.update(kw); return d

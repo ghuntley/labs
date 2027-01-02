@@ -146,10 +146,16 @@ class Pack:
             mode = m.meta.get('uvmode', mat.kw.get('uvmode'))
             if mode == 'auto': m.a.pop('kuv', None)
             elif 'kuv' not in m.a and m.meta.get('grid') and 'uv' in m.a: m.a['kuv'] = m.a['uv'] - m.a['uv'].min(0)
-            if 'kuv' in m.a and mode != 'auto':
-                # islands that collapsed would be dropped by the charter
+            if 'kuv' in m.a and mode != 'auto' and not m.meta.get('notex'):
+                # islands that collapsed would be dropped by the charter; others are rescaled to true size
                 e1 = m.a['kuv'][m.f[:, 1]] - m.a['kuv'][m.f[:, 0]]; e2 = m.a['kuv'][m.f[:, 2]] - m.a['kuv'][m.f[:, 0]]
-                if np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]).sum() < 1e-10: m.a.pop('kuv')
+                a2 = np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]).sum(); a3 = np.linalg.norm(m.fnormals(), axis=1).sum()
+                if a2 < 1e-12: m.a.pop('kuv')
+                elif not m.meta.get('keepuv'):
+                    r = math.sqrt(a3 / a2)
+                    if abs(r - 1) > 0.05:
+                        m.a['kuv'] = m.a['kuv'] * r
+                        if 'duv' in m.a and mat.cls not in ('card', 'plume', 'lace') and (r > 1.6 or r < 0.6): m.a['duv'] = m.a['duv'] * r
             ms.append((m, (morphs[i] if morphs else None) or {}))
         p = dict(name=name, ms=ms, skel=skel, kind=kind, lods=lods, extras=extras); self.parts.append(p); return p
 
@@ -162,7 +168,11 @@ class Pack:
             os.makedirs(OUT, exist_ok=True)
             save_img(os.path.join(OUT, self.name + '_c.webp'), C, quality)
             has_mask = S[..., 3].max() > 0.01
-            save_img(os.path.join(OUT, self.name + '_s.webp'), S if has_mask else S[..., :3], quality - 6, self.ssize)
+            # the mask lives in its own image: browsers premultiply alpha and would wreck the normals
+            save_img(os.path.join(OUT, self.name + '_s.webp'), S[..., :3], quality - 6, self.ssize)
+            mp = os.path.join(OUT, self.name + '_m.webp')
+            if has_mask: save_img(mp, S[..., 3], quality - 10, max(64, self.size // 2))
+            elif os.path.exists(mp): os.remove(mp)
             if debug: save_img(f'/tmp/s/{self.name}_c.png', C); save_img(f'/tmp/s/{self.name}_s.png', S[..., :3])
             self.extras['tex'] = self.name; self.extras['mask'] = bool(has_mask)
             # metres per uv unit, for detail tiling
