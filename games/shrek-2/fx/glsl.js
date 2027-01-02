@@ -1,0 +1,74 @@
+// Shader pieces and the material setup shared by every effect batch.
+import * as THREE from '../vendor/three.module.min.js';
+
+const u = value => ({ value });
+
+// Uniforms owned by fx. Light and fog come from the renderer when it offers them.
+export function shared(R) {
+  const G = R.fx?.uniforms || R.uniforms || {};
+  const own = {
+    tAtlas: u(null), tNoise: u(null),
+    uTime: u(0),
+    uGain: u(new THREE.Vector4(1, 0.2, 1, 1)), // glow gain, floor for lit particles, flash, 1 when drawn without post
+    uCam: u(new THREE.Vector4(0, 0, 0, 1)),    // camera position, tan(fov/2)
+  };
+  const fallback = {
+    s2Time: u(0), s2SunDir: u(new THREE.Vector3(0.4, 0.8, 0.3).normalize()), s2SunColor: u(new THREE.Color(3, 3, 3)), s2Ambient: u(new THREE.Color(0.4, 0.45, 0.5)),
+    s2Bounce: u(new THREE.Color(0.1, 0.08, 0.05)), s2Wind: u(new THREE.Vector4(0.8, 0.6, 1, 0)), s2Fill: u(new THREE.Color(0.1, 0.1, 0.1)), s2Air: u(new THREE.Vector4()),
+  };
+  return { ...fallback, ...G, ...own };
+}
+
+const PLAIN = `
+uniform vec3 s2SunDir, s2SunColor, s2Ambient, s2Bounce, s2Fill; uniform vec4 s2Wind, s2Air;
+float s2ShadowAt(vec3 w){ return 1.; }
+vec3 s2LightAt(vec3 w, vec3 n){ return s2Ambient + s2SunColor * .16; }
+vec4 s2FogAt(vec3 w){ return vec4(0.); }
+float s2SceneDepth(){ return 1e5; }
+float s2Soft(float d, float s){ return 1.; }
+`;
+
+export const head = R => (R.fx?.glsl || R.glsl?.fx ? R.glsl.fx : PLAIN) + `
+uniform sampler2D tAtlas, tNoise; uniform float uTime; uniform vec4 uGain, uCam;
+// Light on a particle: the scene's, lifted a little so effects stay readable in the dark.
+vec3 fxLight(vec3 w){
+#ifdef FX_LIT
+  vec3 l = s2LightAt(w, vec3(0.));
+#else
+  vec3 l = s2Ambient + s2SunColor * .16;
+#endif
+  float y = dot(l, vec3(.2126, .7152, .0722));
+  return l + (s2Fill * .5 + vec3(.5, .5, .55) * .5) * max(uGain.y - y, 0.) * 1.6;
+}
+`;
+export const fragHead = R => (R.fx?.glsl ? R.fx.glsl : PLAIN) + `
+uniform sampler2D tAtlas, tNoise; uniform float uTime; uniform vec4 uGain, uCam;
+vec3 fxRainbow(float h){ return .5 + .5 * cos(6.2832 * (h + vec3(0., .33, .67))); }
+`;
+
+// Premultiplied output. `add` 1 is pure light, 0 covers what is behind.
+export const OUT = `
+vec4 fxOut(vec3 c, float a, float add, vec4 fog){
+  a = clamp(a, 0., 1.);
+  c = mix(c, fog.rgb, fog.a * (1. - add)) * (1. - fog.a * add);
+#ifndef FX_LAYER
+  c = pow(max(c * 1.6 / (1. + c * 1.3), 0.), vec3(.4545));
+#endif
+  return vec4(c * a, a * (1. - add));
+}
+`;
+
+export function material(R, U, tier, { vert, frag, defines = {}, side = THREE.DoubleSide }) {
+  const d = { ...defines };
+  if (tier.lit) d.FX_LIT = 1;
+  if (tier.soft) d.FX_SOFT = 1;
+  if (tier.layer) d.FX_LAYER = 1;
+  const m = new THREE.ShaderMaterial({
+    uniforms: U, defines: d, vertexShader: head(R) + vert, fragmentShader: fragHead(R) + OUT + frag,
+    transparent: true, depthWrite: false, depthTest: !tier.layer, side, forceSinglePass: true,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, fog: false, toneMapped: false,
+  });
+  m.userData.noshade = true;
+  return m;
+}

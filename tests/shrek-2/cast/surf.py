@@ -92,10 +92,15 @@ def unwrap(meshes, size, pad=4):
     """Give every mesh atlas coords in a['st']. Meshes with meta['keepuv'] reuse a['kuv'] (0..1 islands, pre-scaled in metres)."""
     import xatlas
     at = xatlas.Atlas()
+    tot = sum(np.linalg.norm(m.fnormals(), axis=1).sum() * 0.5 * (m.meta['mat'].dens * m.meta.get('dens', 1.0)) ** 2 for m in meshes)
+    texel = math.sqrt(tot / 0.6) / size
     for m in meshes:
         d = m.meta['mat'].dens * m.meta.get('dens', 1.0)
         if 'kuv' in m.a:   # pre-laid islands go in as flat sheets
-            q = np.hstack([m.a['kuv'] * d, np.zeros((len(m.v), 1))]); at.add_mesh(f32(q), np.ascontiguousarray(m.f, np.uint32))
+            q2 = m.a['kuv'] * d; ext = np.ptp(q2, 0)
+            # slivers narrower than a few texels would catch no colour at all
+            if not m.meta.get('keepuv') and ext.min() > 0 and ext.min() < texel * 5: q2 = (q2 - q2.min(0)) * np.maximum(1, texel * 5 / ext)
+            q = np.hstack([q2, np.zeros((len(m.v), 1))]); at.add_mesh(f32(q), np.ascontiguousarray(m.f, np.uint32))
         else: at.add_mesh(f32(m.v * d), np.ascontiguousarray(m.f, np.uint32), f32(m.n))
     co = xatlas.ChartOptions(); co.max_iterations = 2
     po = xatlas.PackOptions(); po.resolution = size; po.padding = pad; po.bilinear = True; po.blockAlign = True
@@ -110,6 +115,11 @@ def unwrap(meshes, size, pad=4):
     for i, m in enumerate(meshes):
         vm, f, uv = at[i]
         o = m.take(vm.astype(np.int64), f.astype(np.int64)); o.a['st'] = uv.astype(float); o.a['src'] = vm.astype(float)
+        lost = (uv == 0).all(1)
+        if lost.any() and not lost.all():
+            # the charter drops slivers; let them borrow the nearest texels
+            from scipy.spatial import cKDTree
+            o.a['st'][lost] = o.a['st'][~lost][cKDTree(o.v[~lost]).query(o.v[lost])[1]]
         out.append(o)
     return out
 

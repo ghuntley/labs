@@ -86,7 +86,7 @@ export async function build(ctx) {
     B.put(K, 'lib_side', xf(f * 18.4, 0, 30, Math.PI)); B.put(K, 'lib_side', xf(f * 18.4, 0, 10, 0));
     // flat roofs carry a billboard in the east and, later in the story, a giant's distraction in the west
     for (let i = 0; i < 6; i++) shop(f * 12.4, 4 - i * 12, yaw, (f > 0 && i === 4) || (f < 0 && i === 3) ? 5 : (f > 0 && i === 1) ? 4 : [1, 3, 2, 0, 4, 0, 2, 1, 0, 3, 1, 2][i + (f > 0 ? 6 : 0)], 1, i % 2 === 1);
-    for (let i = 0; i < 4; i++) { shop(f * (30.4 + i * 12), 30.4, Math.PI); shop(f * (30.4 + i * 12), 9.6, 0); }
+    for (let i = 0; i < 3; i++) { shop(f * (30.4 + i * 12), 30.4, Math.PI); shop(f * (30.4 + i * 12), 9.6, 0); }
     for (let i = 0; i < 2; i++) {
       const z = -80 - i * 32; B.put(K, 'lib_gatewall', xf(f * 13, 0, z, yaw)); B.put(K, 'lib_mansion' + ((i + (f > 0 ? 1 : 0)) % 2), xf(f * 32, 0, z, yaw));
       G.m('gravel', '#d8ccb0').box(f * 22, -0.2, z, 18, 0.22, 5);
@@ -111,7 +111,7 @@ export async function build(ctx) {
     const px = x + r.range(-4, 4), pz = z + r.range(-4, 4), ax = Math.abs(px);
     if (ax < 34 && pz > -66) continue; if (ax < 62 && pz <= -66 && pz > -140) continue; if (Math.abs(pz - 20) < 30 && ax < 82) continue; if (Math.abs(pz - 20) < 14) continue;
     if (ax < 26 || (pz < -240 && ax < 110)) continue;
-    if (r() < (ax > 160 || pz < -160 ? 0.55 : 0.2) * (S.level < 2 ? 1.3 : 1)) continue;
+    if (r() < (ax > 120 || pz < -160 ? 0.7 : 0.25) * (S.level < 2 ? 1.3 : 1)) continue;
     far[r.int(0, 2)].push([px, H(px, pz) - 0.5, pz, r.int(0, 3) * Math.PI / 2 + r.range(-0.1, 0.1), r.range(0.9, 1.35), r.pick(['#ffffff', '#f4e4d4', '#e4e4f0', '#f0f0e0'])]);
   }
   far.forEach((l, i) => many(S, 'lib_far' + i, l, { shadow: false }));
@@ -149,7 +149,7 @@ export async function build(ctx) {
     for (let i = 2; i < up.length - 2; i += 3) { const [x, z] = up[i]; cyp.push([x + f * 11, H(x + f * 11, z) - 0.3, z, 1.5]); }
     for (let x = 24; x < 100; x += 7) cyp.push([f * x, 0, 131, 1.1 + r() * 0.4]);
   }
-  const oaks = scatter(S, 320, [-520, -620, 520, 520], (x, z) => (z > 135 ? Math.abs(x) > 40 : Math.abs(x) > 170 || (z < -150 && Math.abs(x) > 24)) && rectOut(x, z, -90, PAL[2] - 90, 90, PAL[2] + 30) > 5 && Math.hypot((x - SIGN[0]) * 0.6, z - SIGN[1] - 30) > 60, { height: H, s: [1.6, 3.4], sink: 1 });
+  const oaks = scatter(S, 220, [-520, -620, 520, 520], (x, z) => (z > 135 ? Math.abs(x) > 40 : Math.abs(x) > 170 || (z < -150 && Math.abs(x) > 24)) && rectOut(x, z, -90, PAL[2] - 90, 90, PAL[2] + 30) > 5 && Math.hypot((x - SIGN[0]) * 0.6, z - SIGN[1] - 30) > 60, { height: H, s: [1.6, 3.4], sink: 1 });
   for (const f of [-1, 1]) for (const [x, z] of [[24, -68], [26, -96], [24, -126], [50, -96], [36, -134]]) oaks.push([f * x, 0, z, 1.1 + r() * 0.3]);
   await plant(S, 'cypress', cyp, { variants: 2, lo: S.level < 3 });
   await plant(S, 'oak', oaks, { lo: true, shadow: false });

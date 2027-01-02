@@ -18,7 +18,8 @@ const folk = (g, z0, z1, n = 60, mood = 'walk') => [crowd(g, 'e', n, { kind: 'to
 // Traffic coming the other way, purely scenic on the far lane.
 function traffic(g, v, n = 3) {
   const cars = Array.from({ length: n }, (_, i) => prop(g, 'car' + i, 'coach', [-5.5, 0, v.pos[2] - 40 - i * 45, S], { size: [2, 2.6, 3.6], data: { v: i } }));
-  return g.every(dt => { for (const c of cars) { c.pos = [c.pos[0], 0, c.pos[2] + 6 * dt]; c.speed = 6; if (c.pos[2] > v.pos[2] + 30) c.pos = [-5.5, 0, v.pos[2] - 110]; } });
+  const team = cars.map((c, i) => g.spawn('carh' + i, i % 2 ? 'horse:brown' : 'horse:white', c.at(0, 0, 3.4), { mode: 'fixed', solid: false }));
+  return g.every(dt => { cars.forEach((c, i) => { c.pos = [c.pos[0], 0, c.pos[2] + 6 * dt]; c.speed = 6; if (c.pos[2] > v.pos[2] + 30) c.pos = [-5.5, 0, v.pos[2] - 110]; team[i].pos = c.at(0, 0, 3.4); team[i].yaw = c.yaw; team[i].speed = 6; }); });
 }
 
 function square(g, mood = 'cheer') {
@@ -26,7 +27,7 @@ function square(g, mood = 'cheer') {
   npc(g, 'g1', 'guard', 'guard1', { held: { hand_r: 'halberd' } }); npc(g, 'g2', 'guard', 'guard2', { held: { hand_r: 'halberd' } });
   const keeper = npc(g, 'keeper', 'servant', [6, 0, 14, W], { name: 'Dove Keeper' });
   prop(g, 'cage', 'dovecage', [6.8, 0, 15.5], { size: [1, 1.4, 1] });
-  const cr = [crowd(g, 'e', 160, { kind: 'town', area: [4, -14, 22, 22], mood, face: [0, 0, 4] }), crowd(g, 'w', 160, { kind: 'town', area: [-22, -14, -4, 22], mood, face: [0, 0, 4] })];
+  const cr = [crowd(g, 'e', 160, { kind: 'town', area: [4.5, -14, 16, 22], mood, face: [0, 0, 4] }), crowd(g, 'w', 160, { kind: 'town', area: [-16, -14, -4.5, 22], mood, face: [0, 0, 4] })];
   return { k, q, h, keeper, mood: m => cr.forEach(c => { c.data.mood = m; }) };
 }
 
@@ -64,7 +65,7 @@ async function stroll(g, lead, mate, z0, z1, list, o = {}) {
     end: () => { lead.speed = mate.speed = 0; mate.mode = 'ground'; } });
 }
 
-export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'], cast: ['shrek', 'fiona', 'donkey', 'harold', 'lillian', 'herald:announcer', 'guard', 'guard:traffic', 'servant', 'townswoman', 'dove', 'horse:white', 'dwarf:driver'], fx: ['doves', 'feathers'],
+export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'], cast: ['shrek', 'fiona', 'donkey', 'harold', 'lillian', 'herald:announcer', 'guard', 'guard:traffic', 'servant', 'townswoman', 'dove', 'horse:white', 'horse:brown', 'dwarf:driver'], fx: ['doves', 'feathers'],
   scenes: [
     { id: 'gate', title: 'The Kingdom Ahead', film: [672, 683], stage: 'city', variant: 'day', async run(g) {
       const { v, d } = party(g, [0, 0, 195, N]); g.music('kingdom'); golden(g);
@@ -92,6 +93,8 @@ export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'],
       await B.done(4);
       const cop = npc(g, 'guard', 'guard:traffic', [1, 0, 24, S]);
       const limo = prop(g, 'limo', 'limo', [40, 0, 18, W], { size: [2.2, 2.6, 12] });
+      const pull = [-0.6, 0.6].map((s, i) => g.spawn('limoh' + i, 'horse:white', limo.at(s, 0, 7.4), { mode: 'fixed', solid: false }));
+      g.every(() => pull.forEach((h, i) => { h.pos = limo.at(i ? 0.6 : -0.6, 0, 7.4); h.yaw = limo.yaw; h.speed = limo.speed; }));
       await g.cinema(async () => {
         g.cam.frame(cop, 'medium', { angle: 0.3 }); g.sound('whistle'); cop.play('point'); await say(g, 'halt.1'); g.sound('carriage_stop');
       });
@@ -111,7 +114,7 @@ export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'],
         g.sound('crowd_cheer');
       });
       const cr = folk(g, -115, 10, 70, 'cheer');
-      const tail = crowd(g, 'tail', 40, { kind: 'town', area: [-5, 0, 5, 14], mood: 'cheer', follow: 'cart', back: 8 });
+      const tail = crowd(g, 'tail', 40, { kind: 'town', area: [-5, 0, 5, 14], mood: 'cheer', follow: 'cart', back: 15 });
       fans.forEach(f => f.remove());
       const R = road(30, -112), B = banter(g);
       g.coins([R.side(70, -3.5)], { kind: 'star', value: 5, lift: 1.3, onGet: () => { g.secret('Fashion police'); B('secret.2'); } }); g.pickups.at(-1).hidden = true;
@@ -203,7 +206,7 @@ export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'],
       await g.reach([0.8, 0, 0.5], { text: 'Meet your in-laws', r: 1 });
       await g.cinema(async () => {
         sh.place([1, 0, 0.6, N]);
-        g.cam.shot({ pos: [7, 2.2, -0.8], look: [0, 1.5, -0.8], fov: 45 });
+        g.cam.shot({ pos: [3.8, 2.6, 3.6], look: [0, 1.4, -1], fov: 50 });
         await fi.walk([0.4, 0, -1.5, N]); fi.play('hug'); Q.q.play('hug'); await g.wait(1.6);
         fi.place([-0.6, 0, 0.2, N]);
         await line(g, 'meet.1', 'medium', { from: Q.k });
@@ -214,7 +217,7 @@ export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'],
       await g.cinema(async () => {
         sh.play('present'); await line(g, 'meet.2', 'medium', { from: Q.q });
         g.sound('sting_comic'); Q.k.emote('disgust'); Q.q.emote('surprise');
-        g.cam.shot({ pos: [0.6, 1.9, 0.8], look: [0, 1.6, -2.5], fov: 45, dur: 2.5, to: { pos: [0.4, 1.8, 0.2] } }); await g.wait(2.5);
+        g.cam.shot({ pos: [0.15, 1.8, 0.3], look: [0, 1.6, -2.5], fov: 45, dur: 2.5, to: { pos: [0.1, 1.75, -0.3] } }); await g.wait(2.5);
         await g.fadeOut(0.6);
       });
     } },

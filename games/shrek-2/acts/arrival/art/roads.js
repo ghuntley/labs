@@ -90,7 +90,7 @@ export async function desertRoad(S, r, o) {
   D.cover('drygrass', { density: 0.08, max: 600, mask: (x, z) => x > r.X(z) + r.half });
   range(S, { r: 700, depth: 300, h: 120, y: -10, center: [0, -130], color: '#a06a50', base: '#c08a58', sharp: 1.2, a0: -2.4, a1: 2.4 });
   // A huge sun on the horizon that gives way to the moon.
-  const sun = await moon(S, [0, 0, 0], 110, { sun: true, color: '#fff4d0', halo: 'rgba(255,200,110,0.7)' }), mn = await moon(S, [0, 0, 0], 90, { color: '#e0e8ff' });
+  const sun = await moon(S, [0, 0, 0], 95, { sun: true, color: '#ffe0a0', halo: 'rgba(255,190,100,0.8)' }), mn = await moon(S, [0, 0, 0], 90, { color: '#e0e8ff' });
   let t = 0; mn.material.opacity = 0;
   for (const d of [sun, mn]) d.onBeforeRender = (rr, sc, cam) => { d.position.set(cam.position.x - 600, cam.position.y + (d === sun ? 60 - t * 160 : -80 + t * 160), cam.position.z); d.updateMatrixWorld(); };
   S.tick((dt, _, g) => { t = g.lighting === 'night' ? Math.min(1, t + dt / 5) : 0; sun.material.opacity = 1 - t; mn.material.opacity = t; sun.visible = t < 1; mn.visible = t > 0; });

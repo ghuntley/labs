@@ -85,7 +85,7 @@ export async function build(ctx) {
     if (glows) glows.visible = dark < 0.5;
   });
 
-  const out = done(S, { cache: true, resume: () => { want = 0; }, doors: { frontdoor: { leaves: [{ obj: leaf, hinge: -1, dir: 1 }], swing: -1 }, backdoor: { swing: 1 } } });
+  const out = done(S, { cache: true, reset: () => { want = 0; }, doors: { frontdoor: { leaves: [{ obj: leaf, hinge: -1, dir: 1 }], swing: -1 }, backdoor: { swing: 1 } } });
   const fd = S.props.frontdoor, set = fd.userData.set;
   fd.userData.set = (s, p) => { set(s, p); const open = !!p.data.hatch; hatch.position.x = open ? 0.6 : 0; hatch.position.z = open ? -0.12 : 0; eye.visible = open && s < 0.1; };
   return out;

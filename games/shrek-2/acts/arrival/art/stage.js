@@ -38,11 +38,12 @@ export function done(S, o = {}) {
   const doors = [];
   for (const [id, d] of Object.entries(o.doors || {})) { const p = makeDoor(S, id, d); if (p) { S.props[id] = p; doors.push(p); } }
   let t = 0;
+  if (o.reset) S.hooks.reset = () => o.reset();
   return {
     props: S.props, noBlocks: true, cache: o.cache ?? false, hooks: S.hooks, ...o.extra,
     prop: o.prop, held: o.held, onProp: o.onProp,
     update(dt, rdt, g) { t += dt; S.g = g; shared.time.value = g.time; for (const f of S.ticks) f(dt, t, g); for (const d of doors) d.userData.tick(dt, g); },
-    resume(g) { S.g = g; o.resume?.(g); },
+    resume(g) { S.g = g; (o.resume || o.reset)?.(g); },
     dispose() { for (const f of S.cleanups) try { f(); } catch {} disposeOwn(S.root); },
   };
 }

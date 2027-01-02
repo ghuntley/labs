@@ -171,7 +171,7 @@ export function createFigure(def, lib, o = {}) {
       } else geo = shareGeo(g.geo);
       geo.boundingSphere = sphere;
       const mesh = new THREE.SkinnedMesh(geo, lib.material(g, U, def));
-      mesh.name = g.kind; mesh.userData.ranges = g.ranges; mesh.userData.own = !!g.morphs; mesh.userData.piece = g.ex.group; mesh.userData.noShadow = !!g.ex.noshadow || g.kind === 'glass' || /cards$/.test(g.ex.group || '');
+      mesh.name = g.kind; mesh.userData.ranges = g.ranges; mesh.userData.own = !!g.morphs; mesh.userData.piece = g.ex.group; mesh.userData.noShadow = !!g.ex.noshadow || g.kind === 'glass' || g.kind === 'wing' || /cards$/.test(g.ex.group || '');
       mesh.castShadow = !mesh.userData.noShadow; mesh.receiveShadow = true; mesh.boundingSphere = sphere;
       if (g.ex.order) mesh.renderOrder = g.ex.order;
       if (hidden[g.ex.group]) mesh.visible = false;

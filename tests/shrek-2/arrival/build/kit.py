@@ -25,7 +25,7 @@ TILE = {'ashlar': 3.0, 'rubble': 2.6, 'castle': 3.0, 'brick': 2.0, 'cobble': 3.0
         'glow': 1, 'glass': 1, 'gold': 1.0, 'leaf': 1.5, 'paper': 1, 'fabric': 0.5, 'icing': 1, 'cake': 1.0, 'damask': 1.2, 'check': 2.0, 'rug': 4, 'water': 4,
         'sandstone': 3, 'mossy': 2.2, 'tile': 2.4, 'daub': 2.5, 'shingle': 2.5, 'rough': 1.5, 'palebark': 1.6, 'wicker': 0.6, 'moss': 2, 'hay': 1.5, 'gravel': 2,
         'scorched': 3, 'lime': 3, 'pave': 3, 'basalt': 4, 'mossrock': 4, 'ice': 3, 'brocade': 1, 'wool': 0.5, 'carpet': 1.2, 'rope': 0.3, 'rust': 1.2, 'candy': 0.5, 'wax': 0.5,
-        'bone': 0.6, 'stained': 2, 'lava': 4}
+        'bone': 0.6, 'stained': 2, 'petal': 2, 'lava': 4}
 
 
 def col(c):

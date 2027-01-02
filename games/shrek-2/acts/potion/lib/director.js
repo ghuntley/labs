@@ -12,11 +12,11 @@ export function build(a) {
   const h = a.height, c = a.char, human = a.look.startsWith('human') || a.look === 'ball', b = CHARACTERS[c]?.build;
   if (a.rig === 'quad') {
     const stallion = a.look === 'stallion' || c === 'horse';
-    return { eye: h * 0.93, fwd: h * (stallion ? 0.5 : 0.5), face: h * (stallion ? 0.36 : 0.46), half: h * 0.2, len: h * 0.42, quad: true, drop: 0.28 };
+    return { eye: h * 0.93, fwd: h * 0.46, face: h * (stallion ? 0.36 : 0.46), half: h * 0.2, len: h * 0.42, quad: true, drop: 0.28 };
   }
   if (a.rig === 'custom') return { eye: h * (a.data.eye ?? 0.75), fwd: h * (a.data.eyeFwd ?? 0.2), face: h * 0.7, half: h * 0.4, drop: 0.2 };
-  if (c === 'shrek' && !human) return { eye: h * 0.9, fwd: h * 0.12, face: h * 0.27, half: h * 0.26, drop: 0.14 };
-  if (c === 'fiona' && !human) return { eye: h * 0.89, fwd: h * 0.07, face: h * 0.22, half: h * 0.17, drop: 0.12 };
+  if (c === 'shrek' && !human) return { eye: h * 0.9, fwd: h * 0.13, face: h * 0.28, half: h * 0.26, drop: 0.14 };
+  if (c === 'fiona' && !human) return { eye: h * 0.89, fwd: h * 0.07, face: h * 0.23, half: h * 0.17, drop: 0.04 };
   if (c === 'puss') return { eye: h * 0.85, fwd: h * 0.09, face: h * 0.46, half: h * 0.22, drop: 0 };
   if (c === 'godmother') return { eye: h * 0.84, fwd: h * 0.07, face: h * 0.3, half: h * 0.24, drop: 0.05 };
   if (b === 'heavy') return { eye: h * 0.89, fwd: h * 0.09, face: h * 0.23, half: h * 0.23, drop: 0.12 };
@@ -125,13 +125,28 @@ function sideOf(g, a, b, o) {
   return D.first === a.uid ? D.s : -D.s;
 }
 
-function finish(g, best, o, kind, subject, anchor) {
+// Remember where the shot expects each face, so the view can fit it to the drawn body.
+function fitting(g, s, list) {
+  if (!g.record) return;
+  s.fit = list.map(a => {
+    const B = build(a), e = sub(eyes(a, B), a.pos), y0 = heading(a), loose = isDown(a) || isSeated(a) || !!a.mount || !!a.crouch;
+    return { a, face: B.face, loose, at: () => { const t = heading(a) - y0, c = Math.cos(t), n = Math.sin(t); return [a.pos[0] + e[0] * c + e[2] * n, a.pos[1] + e[1], a.pos[2] - e[0] * n + e[2] * c]; } };
+  });
+  const D = (g.cam.director ||= {});
+  if (D.fitGen !== g.gen || D.fitWorld !== g.world) {
+    D.fitGen = g.gen; D.fitWorld = g.world;
+    g.view((V, g) => import('../view/fit.js').then(m => m.fit(V, g)));
+  }
+}
+
+function finish(g, best, o, kind, subject, anchor, other) {
   const push = o.push ?? (o.dur ? 0.06 : 0);
   const blur = o.blur ?? (kind === 'wide' || kind === 'full' ? 0.2 : kind === 'two' ? 0.35 : 0.55);
   const r = g.cam.shot({ pos: best.pos, look: best.look, fov: best.fov, dur: o.dur, blend: o.blend, blur, to: push ? { pos: mix(best.pos, best.look, push) } : undefined, ease: 'linear' });
   const s = g.cam.shotState;
   if (s && subject) {
     s.subject = subject; s.kind = kind;
+    if (kind !== 'wide') fitting(g, s, other ? [subject, other] : [subject]);
     // Drift along with a subject that moves during the shot.
     const a0 = anchor(); let cur = [0, 0, 0]; const A = { pos: [...s.A.pos], look: [...s.A.look] }, Bp = { pos: [...s.B.pos], look: [...s.B.look] };
     const stop = g.every((dt, rdt) => {
@@ -251,7 +266,7 @@ export function frame(g, subject, kind = 'medium', o = {}) {
   if (kind === 'two') {
     if (b && flatDist(a.pos, b.pos) < 8) {
       best = pair(g, a, b, { ...o, side: sideOf(g, a, b, o) }, list);
-      return finish(g, best, o, 'two', a, () => mix(a.pos, b.pos, 0.5));
+      return finish(g, best, o, 'two', a, () => mix(a.pos, b.pos, 0.5), b);
     }
     k = 'medium';
   }
@@ -260,7 +275,7 @@ export function frame(g, subject, kind = 'medium', o = {}) {
 }
 
 export function twoShot(g, a, b, o = {}) {
-  return finish(g, pair(g, a, b, o), o, 'two', a, () => mix(a.pos, b.pos, 0.5));
+  return finish(g, pair(g, a, b, o), o, 'two', a, () => mix(a.pos, b.pos, 0.5), b);
 }
 
 // A clear view of a point, starting from a preferred camera position and swinging round if needed.

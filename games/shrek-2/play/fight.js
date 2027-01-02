@@ -80,7 +80,7 @@ export const fighter = {
     if (f) { const need = clamp(gap(a, f) - def.reach * 0.45 * k, 0, (def.dash ? 7 : P.lungeMaxM) * k); lunge = need / Math.max(0.05, hitAt); }
     if (def.hang && this.m.air < 2) { this.m.hang = 0.3; a.vel[1] = Math.max(a.vel[1], 1); }
     if (def.ring && !a.grounded) a.vel[1] = -14 * Math.max(1, a.k);
-    const body = a; body.play(def.move, { dur: def.dur * 1.15, fade: 0.05 });
+    const body = a; body.play(def.move, { dur: def.dur * 1.15, fade: 0.05, hitAt: def.hit / 1.15 });
     g.sound(def.heavy ? 'whoosh_heavy' : BLADES.test(g.player.held.hand_r || '') ? 'sword_swing' : 'whoosh', { vol: 0.5, at: a, rate: 0.92 + g.rand() * 0.16 });
     this.strike = { def, t: 0, dur: def.dur, hitAt, done: false, cancel: Math.min(0.85, def.hit + 0.35), f,
       vel: s => (s.t < hitAt ? [d[0] * lunge, d[2] * lunge] : [0, 0]),
@@ -514,7 +514,7 @@ export const fighter = {
   unleash(a, t, tb, A) {
     const g = this.g, F = a.f, T = F.zone, k = reachK(a); F.tele = null;
     const mv = F.style?.move || A.move; if (A.aim) a.idle('fight_idle');
-    a.play(mv, { dur: A.heavy ? 0.6 : 0.4, from: 0.1 });
+    a.play(mv, { dur: A.heavy ? 0.6 : 0.4, from: 0.1, hitAt: A.dash ? undefined : 0.1 / (g.moveInfo(mv).dur || 0.5) + 0.12 });
     const dmg = (F.def.dmg || F.style?.dmg || A.dmg) * (F.def.dmgMul || 1);
     if (A.shape === 'shot') {
       const n = (A.n || 1) + (A.n && F.phase > 1 ? 2 : 0), from = a.at(0, a.height * 0.65, a.radius + 0.2);

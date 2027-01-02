@@ -232,7 +232,7 @@ float rgh = sm.b;
 float cH = dt.a;
 if (ci == 21) { // brocade: woven motif catches light; mask channel carries metallic thread
   alb = mix(alb, alb * 1.35 + 0.02, cH * 0.8); rgh = mix(rgh, rgh * 0.6, cH); cMetal = cMask * cH; cSheen *= 1.0 - cH * 0.5;
-} else if (ci == 5 || ci == 16) { rgh += (cH - 0.2) * 0.12; if (ci == 5) cMetal = 1.0 - cMask * 0.8; }
+} else if (ci == 5 || ci == 16) { float pol = ci == 5 ? 1.0 - vSurf.z : 1.0; rgh += (cH - 0.2) * 0.12 * pol; cA.z *= pol; if (ci == 5) cMetal = 1.0 - cMask * 0.8; }
 else if (ci == 6 || ci == 7 || ci == 13 || ci == 20 || ci == 24) { }
 else if (isSkin) { alb = mix(alb, alb * vec3(1.12, 0.72, 0.68), uFxD.z * cMask); }
 else { cMetal = max(cMetal, cMask); }
@@ -247,6 +247,16 @@ if (ci == 7 && uBody.z > 0.0) alb *= 1.0 - 0.15 * vSurf.z * uBody.z;
 const FRAG_FX = /* glsl */`
 vec3 cEmis = alb * vSurf.w * 4.0;
 float hN = vRest.y / uBody.x;
+if (vSurf.z > 0.0 && (ci == 1 || ci == 2 || ci == 3 || ci == 21 || ci == 8)) {
+  // sequins and glitter: tiny facets that flash as the view moves
+  vec3 q = vRest * 260.0; vec3 ce = floor(q); float hh = cHash(ce); vec3 vv = normalize(vViewPosition);
+  float tw = pow(max(0.0, sin(hh * 400.0 + dot(vv, vec3(9.0, 7.0, 5.0)) * 3.0 + uTime * (1.0 + hh * 2.0))), 10.0);
+  float s = smoothstep(0.55, 0.1, length(fract(q) - 0.5)) * step(0.45, hh);
+  float far = clamp(length(fwidth(q)) * 0.8, 0.0, 1.0);
+  float gl = mix(tw * s, 0.04, far) * vSurf.z;
+  alb *= 1.0 + (hh - 0.5) * 0.35 * vSurf.z * (1.0 - far);
+  cEmis += (alb * 1.5 + 0.15) * gl * 3.0 * vSurf.y; rgh = mix(rgh, 0.25, vSurf.z * 0.6 * (1.0 - far));
+}
 #ifdef CAST_FX
 {
   vec3 g = cTri(vRest + uBody.y, vRestN, 2.2 / max(uBody.x, 0.6));

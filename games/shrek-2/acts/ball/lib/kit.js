@@ -109,7 +109,7 @@ export const shot = (g, pos, look, o = {}) => g.cam.shot({ pos, look, fov: 42, .
 export const push = (g, pos, look, dur = 3, k = 0.15, o = {}) => g.cam.shot({ pos, look, fov: 42, dur, ease: 'linear', to: { pos: mix(pos, g.cam.point(look), k) }, ...o });
 export const glide = (g, a, b, la, lb, dur = 3, o = {}) => g.cam.shot({ pos: a, look: la, fov: 45, dur, to: { pos: b, look: lb }, ...o });
 // A fixed angle from (x, z) onto an actor's face, whatever their height. `drop` lowers the aim in body heights.
-export const onto = (a, [x, z], fov = 36, drop = 0.06, lift = 0.03) => { const e = a.eye; return { pos: [x, e[1] + lift, z], look: [e[0], e[1] - drop * a.height, e[2]], fov }; };
+export const onto = (a, [x, z], fov = 36, drop = 0.06, lift = 0.03) => { const e = a.eye; return { pos: [x, e[1] + lift, z], look: [e[0], e[1] - drop * a.height, e[2]], fov, faces: [a], kind: 'close' }; };
 // Shot placed in an actor's frame.
 export const rel = (g, a, r, u, f, o = {}) => g.cam.shot({ pos: a.at(r, u, f), look: a, fov: 40, ...o });
 // Camera riding along with a mover.
@@ -121,7 +121,7 @@ export function two(g, a, b, o = {}) {
   let p = offset(look, yaw, 0, o.up ?? 0.1 * tall, d);
   const dir = [p[0] - look[0], p[1] - look[1], p[2] - look[2]], l = Math.hypot(...dir), n = dir.map(v => v / l), hit = g.world.ray(look, n, l, 'cam');
   if (hit) p = look.map((v, i) => v + n[i] * Math.max(0.5, hit.t - 0.2));
-  return g.cam.shot({ pos: p, look, fov: o.fov || 42, dur: o.dur, ease: 'linear', to: o.dur ? { pos: mix(p, look, o.push ?? 0.08) } : undefined, blend: o.blend });
+  return g.cam.shot({ pos: p, look, fov: o.fov || 42, dur: o.dur, ease: 'linear', to: o.dur ? { pos: mix(p, look, o.push ?? 0.08) } : undefined, blend: o.blend, faces: [a, b], kind: 'two' });
 }
 // Slow drift around a point during a minigame.
 export function sway(g, c, r, h, a0, o = {}) {

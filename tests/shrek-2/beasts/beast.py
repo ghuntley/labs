@@ -1,0 +1,295 @@
+"""Shared helpers for the creatures: imports, paints, small parts and rigging shortcuts."""
+import sys, os, math, copy
+import numpy as np
+from people import *
+from quad import *
+from hair import *
+from styles import *
+from wardrobe import *
+from scipy.spatial import cKDTree
+
+
+def hexc(c): return '#%02x%02x%02x' % tuple(int(x * 255 + 0.5) for x in np.clip(rgb(c), 0, 1))
+def tone(c, k): return hexc(rgb(c) * np.asarray(k))
+def mixc(a, b, t): return hexc(lerp(rgb(a), rgb(b), t))
+
+
+# ------------------------------------------------------------------ paints
+def grain(axis=(0, 1, 0), f=60, amt=0.12, h=0.0006, dark=None, seed=3):
+    """Wood grain running along `axis`."""
+    d = norm(axis)
+    def fn(t):
+        a = t.P @ d; Q = t.P - np.outer(a, d) * 0.93
+        w = fbm(t.P, f * 0.08, 2, seed)
+        n = fbm(Q + w[:, None] * 0.02, f, 3, seed + 1); r = np.sin((Q.sum(1) + w * 0.03) * f * 4) * 0.5
+        v = n * 0.8 + r * 0.5
+        t.mul(1 + amt * v); t.h = t.h + v * h; t.rough = t.rough + 0.06 * v
+        if dark is not None: t.mix(dark, sstep(0.2, 0.7, v) * 0.5)
+    return fn
+
+
+def crumb(dark, light, f=40, amt=1.0, h=0.004, seed=5):
+    """Baked dough: mottling, pores and hairline cracks."""
+    def fn(t):
+        P = t.P; n1 = fbm(P, f * 0.15, 3, seed); n2 = fbm(P, f, 3, seed + 1); n3 = fbm(P, f * 3, 2, seed + 2)
+        t.mix(light, sstep(0.0, 0.6, n1) * 0.35 * amt); t.mix(dark, sstep(0.0, -0.6, n1) * 0.35 * amt)
+        w = worley(P, f * 1.6, seed + 3); pore = sstep(0.28, 0.08, w[:, 0]) * (w[:, 2] > 0.45)
+        c = worley(P + fbm(P, f * 0.5, 2, seed + 4)[:, None] * 0.6 / f, f * 0.22, seed + 6)
+        crack = sstep(0.04, 0.0, c[:, 1] - c[:, 0]) * sstep(0.25, 0.5, fbm(P, f * 0.12, 2, seed + 7)) * 0.7
+        t.mul(1 + 0.10 * n2 * amt + 0.06 * n3 * amt - 0.18 * pore * amt - 0.22 * crack * amt)
+        t.h = t.h + (n2 * 0.6 + n3 * 0.3 - pore * 0.8 - crack * 1.2) * h * amt
+        t.rough = t.rough + 0.08 * n2
+    return fn
+
+
+def speckle(col, f=80, cover=0.3, amt=0.6, seed=9, r=0.3, where=None):
+    def fn(t):
+        w = worley(t.P, f, seed); m = sstep(r, r * 0.5, w[:, 0]) * (w[:, 2] < cover)
+        if where is not None: m = m * where(t)
+        t.mix(col, m * amt)
+    return fn
+
+
+def soft(col, cls='skin', rough=0.5, v=0.04, f=12, extra=(), **kw):
+    kw.setdefault('p1', 0.12 if cls == 'skin' else 0.0)
+    return M(cls, col, rough, [vary(v, f, seed=sum(map(ord, str(col))) % 89)] + list(extra), **kw)
+
+
+def bark(col, dark, f=10, axis=(0, 1, 0), h=0.02, moss=None, extra=()):
+    d = norm(axis)
+    def fn(t):
+        a = t.P @ d; Q = t.P - np.outer(a, d) * 0.8
+        Q = Q + fbm(t.P, f * 0.5, 2, 4)[:, None] * 0.3 / f
+        w = worley(Q, f, 3); e = sstep(0.0, 0.25, w[:, 1] - w[:, 0])
+        n = fbm(Q, f * 4, 3, 8)
+        t.mix(dark, (1 - e) * 0.8); t.mul(0.85 + 0.3 * w[:, 2] + 0.15 * n); t.h = t.h + (e + n * 0.3) * h
+        if moss is not None:
+            m = sstep(0.1, 0.4, fbm(t.P, f * 0.3, 4, 12) + t.N[:, 1] * 0.35); t.mix(moss, m * 0.8); t.mul(1 + m * n * 0.3)
+    return M('bark', col, 0.9, [fn] + list(extra))
+
+
+def scales(col, dark, f=20, amt=0.5, h=0.006, stretch=(1, 1, 1), extra=(), cls='scale', rough=0.42, **kw):
+    """Painted scale pattern for baked maps."""
+    def fn(t):
+        w = worley(t.P * A(stretch), f, 17); e = sstep(0.0, 0.18, w[:, 1] - w[:, 0])
+        t.mix(dark, (1 - e) * amt); t.mul(0.9 + 0.2 * w[:, 2]); t.h = t.h + np.sqrt(e) * h
+    return M(cls, col, rough, [vary(0.08, f * 0.2)] + list(extra) + [fn], **kw)
+
+
+# ------------------------------------------------------------------ small parts
+def blob(c, r, seg=12, rings=8, rot=None): return sphere(c, r, seg, rings, rot)
+
+
+def tube(pts, r, n=10, seg=8, **kw):
+    P = curve(pts, n) if len(pts) > 2 else np.linspace(A(pts[0]), A(pts[1]), n)
+    r = np.asarray(r, float)
+    if r.ndim == 1 and len(r) != n: r = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(r)), r)
+    if r.ndim == 2 and len(r) != n: r = np.stack([np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(r)), r[:, i]) for i in range(2)], 1)
+    kw.setdefault('capn', 2)
+    return sweep(P, r, seg, **kw)
+
+
+def spike(a, b, r, bend=(0, 0, 0), seg=6, n=6, flat=1.0, up=(0, 1, 0)):
+    a, b = A(a), A(b); P = bez(a, (a + b) / 2 + A(bend), b, n=n); t = np.linspace(0, 1, n)
+    return sweep(P, r * (1 - t) ** 0.8 + r * 0.03, seg, up=up, flat=flat, cap=(True, False), capn=1)
+
+
+def ring(c, R, r, rot=None, seg=20, sides=6, s=1.0):
+    a = np.linspace(0, 2 * np.pi, seg, endpoint=False)
+    m = sweep(np.stack([np.cos(a) * R, 0 * a, np.sin(a) * R], 1), r, sides, closed=True)
+    return m.xform(t=c, rot=rot, s=s)
+
+
+def turned(prof, seg=16, c=(0, 0, 0), rot=None, s=1.0, smooth=0):
+    """Lathe through (r, y) points, optionally smoothed."""
+    prof = np.asarray(prof, float)
+    if smooth: prof = spline(prof, smooth); prof[:, 0] = np.maximum(prof[:, 0], 1e-4)
+    return lathe(prof, seg, c, rot, s)
+
+
+def along(prof, a, b, seg=12, smooth=0, s=1.0):
+    """Lathe from a to b; profile y runs 0..1 along the span."""
+    a, b = A(a), A(b); L = np.linalg.norm(b - a)
+    return turned([(r, y * L) for r, y in prof], seg, a, frame_y(b - a), s, smooth)
+
+
+def dome(p, n, r, h=0.6, seg=12, rings=5):
+    a = np.linspace(-0.25, np.pi / 2, rings + 1)
+    return lathe(np.stack([np.maximum(np.cos(a), 0.02) * r, np.sin(a) * r * h], 1), seg, p, frame_y(n))
+
+
+def sheet(G, thick=0.0, closed=False):
+    """Double-sided sheet from a grid."""
+    m = grid(G, close_u=closed)
+    if thick: return solidify(m, thick)
+    return merge([m, m.copy().flip()])
+
+
+def leaf(a, b, w, up=(0, 1, 0), bend=0.15, n=5, seed=0.0):
+    """Leaf card from a to b (goes in a cards group with class 'leaf')."""
+    a, b = A(a), A(b); d = b - a; L = np.linalg.norm(d); u = norm(up)
+    P = bez(a, a + d * 0.5 + u * L * bend, b, n=n)
+    return card(P, w, up=u, seed=seed, taper=(1, 1, 1), cols=3, bend=0.2)
+
+
+def claws(tips, L, r, down=(0, -0.3, 0), seg=5):
+    return merge([spike(e - d * r, e + d * L + A(down) * L, r, bend=(0, L * 0.15, 0), seg=seg, n=5) for e, d, _ in tips])
+
+
+def whiskers(fp, root, n=5, L=0.08, r=0.0008, spread=0.5, droop=0.2, seed=4):
+    rng = np.random.default_rng(seed); ms = []
+    for i in range(n):
+        f = i / max(n - 1, 1); p = A(root) + A(L * 0.05 * (i % 2) + L * 0.08 * f, -L * 0.14 * f, -L * 0.04 * f)
+        p = fp.onto(p[None], -r)[0][0]
+        d = norm(A(1, lerp(spread * 0.5, -spread, f) + rng.normal(0, 0.05), lerp(0.4, 0.0, (i * 0.618) % 1)))
+        l = L * (0.75 + 0.3 * math.sin(f * 2.6 + 0.3))
+        P = bez(p, p + d * l * 0.5 + A(0, l * 0.06, l * 0.05), p + d * l + A(0, -l * droop, -l * 0.15), n=6)
+        ms.append(sweep(P, np.linspace(r, r * 0.3, 6), 3, cap=(False, False)))
+    return merge(ms)
+
+
+def add_whiskers(fp, wk, col='#f2ece0'):
+    wm = M('gloss', col, 0.4, dens=0.2)
+    for g in (wk, wk.mirrored()):
+        g.fill('ao', 1.0); fp.add(g, wm, follow=0.8, only=[s for s in fp.names if s.startswith(('smile', 'frown', 'sneer', 'cheek', 'lipUp', 'puff', 'wide'))])
+
+
+def face_pair(fp, m, mat, **kw):
+    """Attach a left-side mesh and its mirror to the face."""
+    fp.add(m, mat, **kw); fp.add(m.mirrored(), mat, **kw)
+
+
+# ------------------------------------------------------------------ heads
+def eye_socket(c, eye, er, edir=(0.2, 0, 1), brow=1.0, cheek=1.0, depth=1.0, orbit=1.0):
+    """Mould an orbit, brow and cheek around an eyeball and carve the socket. Returns info."""
+    eye = A(eye); edir = norm(edir); eR = frame(edir); E = lambda x, y, z: eye + eR @ (A(x, y, z) * er)
+    with c.mirror():
+        if orbit: c.ell(E(0, 0, -0.45), (er * 1.5 * orbit, er * 1.4 * orbit, er * 1.2), eR, k=er * 0.9)
+        if brow: c.tube([E(-0.85, 1.2, 0.35), E(0.2, 1.4, 0.45), E(1.2, 1.0, -0.1)], [er * 0.45 * brow, er * 0.55 * brow, er * 0.42 * brow], k=er * 0.8)
+        if cheek: c.ell(E(0.45, -1.4, -0.1), (er * 1.2 * cheek, er * 0.75 * cheek, er * 1.0), eR, k=er * 0.8)
+    with c.mirror():
+        c.ell(E(0, 0, 1.55 + (1 - depth) * 0.3), (er * 1.28, er * 1.12, er * 1.0), eR, k=er * 0.55, mode='sub')
+    return dict(eye=eye, er=er, edir=edir, eR=eR, E=E, yaw=math.degrees(math.atan2(edir[0], edir[2])), pitch=math.degrees(math.asin(edir[1])))
+
+
+def eye_spec(I, **kw):
+    return D(dict(c=tuple(I['eye']), r=I['er'], yaw=I['yaw'], pitch=I['pitch'], up=24, lo=22, w_in=60, w_out=64, tilt=4, thick=0.14, lid_up=38, lid_lo=24,
+                  crease=0.4, bulge=0.6, up_pk=0.45, lo_pk=0.55, up_pw=0.75, lo_pw=0.8, reach=(1.6, 1.6, 1.35)), kw)
+
+
+def fur_mask(h, extra=None, k=1.0):
+    m = h.m; a = m.a
+    p1 = np.where(a['bag'] > 0, 0, 1.0) * np.where(a['feat'] == 2, sstep(1.0, 1.9, a['ek']), 1) * np.where(a['feat'] == 1, 1 - sstep(0.2, 0.6, a['mring']), 1)
+    if extra is not None: p1 = p1 * extra(m.v)
+    m.a['p1'] = p1 * k; return m.a['p1']
+
+
+def coat_uv(fp, k=1.0):
+    sp = skin_part(fp)[0]; sp.a['duv'] = fur_uv(fp.W(sp.v)) * k; return sp
+
+
+def muzzle_chart(c, neck, mouth, corner, chin, nose, brow, crown, back, W, R=None, nape=None, throat=None):
+    """Chart for a head with a protruding muzzle. All points (y, z) in the mid plane except corner (x, y, z).
+    neck: centre of the neck opening; back: rearmost point of the skull."""
+    P = lambda q: A(0, q[0], q[1])
+    nk, mo, ch, no, br, cr, bk = map(P, (neck, mouth, chin, nose, brow, crown, back)); co = A(corner)
+    L = mo[2] - nk[2]; Hh = cr[1] - ch[1]
+    th = P(throat) if throat is not None else lerp(nk, ch, 0.45) + A(0, -Hh * 0.25, 0)
+    np_ = P(nape) if nape is not None else A(0, lerp(nk[1], bk[1], 0.4), bk[2] + L * 0.05)
+    ctr = A(0, lerp(mo[1], br[1], 0.6), lerp(nk[2], bk[2], 0.1))
+    core = lerp(ctr, cr, 0.35)
+    B = lambda t: lerp(np_, cr + A(0, 0, -L * 0.2), t) + (bk - lerp(np_, cr, 0.5)) * A(0, 0, 1) * math.sin(math.pi * t) * 1.1
+    C = lambda t: lerp(lerp(nk, np_, 0.3), core, t)
+    S = lambda f, b, x=W, dz=0.0: A(x, lerp(f[1], b[1], 0.35), lerp(f[2], b[2], 0.5) + dz)
+    yz = lambda p: (float(p[1]), float(p[2]))
+    rows = []
+    def row(s, f, sd, t, cf=None, ins=0.25):
+        b = B(t); cf = lerp(f, ctr, 0.45) if cf is None else cf
+        rows.append((s, yz(f), tuple(sd), yz(b), ins, tuple(cf), tuple(C(t))))
+    n0 = nk + A(0, -Hh * 0.12, 0)
+    rows.append((0.0, yz(n0 + A(0, 0, L * 0.5)), (W, n0[1], n0[2]), yz(n0 - A(0, 0, L * 0.5)), 0.3, tuple(n0 + A(0, 0, L * 0.05)), tuple(n0 - A(0, 0, L * 0.05))))
+    rows.append((0.08, yz(nk + A(0, 0, L * 0.5)), (W, nk[1], nk[2]), yz(nk - A(0, 0, L * 0.5)), 0.3, tuple(nk + A(0, 0, L * 0.05)), tuple(nk - A(0, 0, L * 0.05))))
+    row(0.17, th, S(th, B(0.12)), 0.12, lerp(th, ctr, 0.6))
+    row(0.25, ch, A(W, lerp(ch[1], co[1], 0.3), lerp(co[2], nk[2], 0.6)), 0.24, lerp(ch, ctr, 0.5))
+    f = lerp(ch, mo, 0.55); row(0.31, f, A(W, lerp(ch[1], co[1], 0.7), lerp(co[2], nk[2], 0.35)), 0.34, lerp(f, ctr, 0.4))
+    row(0.38, mo, co, 0.44, A(0, mo[1], lerp(mo[2], co[2], 0.6)))
+    f = lerp(mo, no, 0.5); row(0.46, f, co + A(0, Hh * 0.08, -L * 0.03), 0.52, A(0, lerp(mo[1], no[1], 0.3), lerp(mo[2], co[2], 0.6)))
+    row(0.54, no, co + A(0, Hh * 0.16, -L * 0.1), 0.60, A(0, lerp(mo[1], no[1], 0.5), lerp(mo[2], co[2], 0.8)))
+    f = lerp(no, br, 0.5); row(0.62, f, A(W, lerp(co[1], br[1], 0.6), lerp(co[2], nk[2], 0.5)), 0.68, lerp(f, ctr, 0.6))
+    f = lerp(no, br, 0.8); row(0.70, f, A(W, lerp(co[1], br[1], 0.85), lerp(co[2], nk[2], 0.8)), 0.76, lerp(f, ctr, 0.7))
+    row(0.78, br, A(W, br[1], lerp(br[2], bk[2], 0.45)), 0.84, lerp(br, ctr, 0.75))
+    f = lerp(br, cr, 0.45) + A(0, Hh * 0.06, L * 0.06); row(0.86, f, A(W * 0.9, f[1], lerp(f[2], bk[2], 0.5)), 0.92, lerp(f, core, 0.7))
+    row(0.93, cr + A(0, 0, L * 0.15), cr + A(W * 0.5, -Hh * 0.03, 0), 1.0, core)
+    rows.append((1.0, yz(cr + A(0, Hh * 0.3, 0.001)), (0.001, cr[1] + Hh * 0.3, cr[2]), yz(cr + A(0, Hh * 0.3, -0.001)), 0.3, tuple(core), tuple(core - A(0, 0, 0.0001))))
+    return ring_chart(c, rows, R or W * 1.2)
+
+
+def preview_face(fp, name, extra=()):
+    show_head(fp, f'{SHOTS}/{name}_head.jpg', extra=extra); show_expr(fp, f'{SHOTS}/{name}_expr.jpg')
+
+
+# ------------------------------------------------------------------ bodies
+def biped(H, hip, sh, shx, arm, head, hipx, ank, neck=None, toe=None, stance=None, z=0.0, hz=0.0):
+    """Skeleton for a stocky or odd biped. hip, sh: heights; arm: length from shoulder to wrist."""
+    Y = lambda f: lerp(hip, sh, f); st = stance or hipx; nk = neck if neck is not None else lerp(sh, head, 0.4)
+    J = dict(hips=(0, Y(0.06), z), spine=(0, Y(0.28), z), chest=(0, Y(0.55), z), upperchest=(0, Y(0.80), z), neck=(0, nk, lerp(z, hz, 0.5)), head=(0, head, hz),
+             clavicle=(shx * 0.2, sh, z), upperarm=(shx, sh, z), forearm=(shx + arm * 0.52, sh, z), hand=(shx + arm, sh, z),
+             thigh=(hipx, hip, z), shin=(lerp(hipx, st, 0.6), lerp(ank, hip, 0.5), z + H * 0.008), foot=(st, ank, z - H * 0.005), toe=(st, ank * 0.3, z + (toe or H * 0.07)))
+    return Body(H, J)
+
+
+def stub_fingers(b, L=0.08, W=0.06, T=0.04):
+    """Place finger joints for mitten hands and hooves; returns the grip point."""
+    sk = b.sk; o = sk['hand_l']
+    sk.set('index1_l', o + A(L * 0.5, 0, W * 0.25)); sk.set('index2_l', o + A(L * 0.75, 0, W * 0.25))
+    sk.set('fingers1_l', o + A(L * 0.5, 0, -W * 0.2)); sk.set('fingers2_l', o + A(L * 0.75, 0, -W * 0.2))
+    sk.set('thumb1_l', o + A(L * 0.15, -T * 0.2, W * 0.35)); sk.set('thumb2_l', o + A(L * 0.35, -T * 0.3, W * 0.55))
+    return o + A(L * 0.45, -T * 0.6, 0)
+
+
+def foot_w(b, m, k=1.0):
+    """Weights for a left foot or shoe."""
+    ft, to = b['foot'], b['toe']; H = b.H * k
+    tz = sstep(to[2] - 0.03 * H, to[2] + 0.02 * H, m.v[:, 2]) * sstep(ft[1] * 1.4, ft[1] * 0.8, m.v[:, 1]); sz = sstep(ft[1] * 0.9, ft[1] * 1.7, m.v[:, 1])
+    b.sk.blend(m, {'toe_l': tz * (1 - sz), 'foot_l': (1 - tz) * (1 - sz), 'shin_l': sz}); return m
+
+
+def hand_w(b, m, k=0.02):
+    o = b['hand']; f = sstep(k * 0.5, -k, m.v[:, 0] - o[0]) * 0.7
+    b.sk.blend(m, {'hand_l': 1 - f, 'forearm_l': f}); return m
+
+
+def neck_blend(y0, y1, tilt=0.3, chest=0.4):
+    def nw(P, L):
+        w = sstep(y0, y1, L[:, 1] + tilt * np.clip(L[:, 2], -0.15, 0.15)); return {'head': w, 'neck': (1 - w) * (1 - chest), 'upperchest': (1 - w) * chest}
+    return nw
+
+
+def graft(b, fp, k=0.03):
+    for c in (b.clay, b.torso): c.ref(fp.h.clay, 0, k=k, c=tuple(fp.o), scale=fp.k)
+
+
+def body_dims(b, **kw):
+    d = measure(b); d.update(kw); return d
+
+
+def face_meta(fp, eyes, **kw):
+    d = dict(eyes=fp.eye_def(**eyes), jawRad=round(math.radians(fp.h.J.get('open', 16)), 3)); d.update(kw); return d
+
+
+def gain(**kw):
+    """gain(smile=1.2) expands to both sides."""
+    out = {}
+    for k, v in kw.items():
+        if k in ('smile', 'frown', 'browUp', 'browDn', 'browIn', 'lipUp', 'cheek', 'squint'): out[k + 'L'] = out[k + 'R'] = v
+        else: out[k] = v
+    return out
+
+
+def rest(**kw): return gain(**kw)
+
+
+def check(fp, name):
+    """With BEAST_HEAD=1, render the head and stop."""
+    if os.environ.get('BEAST_HEAD'):
+        preview_face(fp, name); print('head preview', name); sys.exit(0)
