@@ -396,7 +396,7 @@ def usher():
 
 
 def build(n):
-    f = CAST[n](); f.save(n, 80 if f.size > 768 else 72, detail=f.size > 512)
+    f = CAST[n](); f.save(n, 80 if f.size > 768 else 72, detail=True)
 
 
 if __name__ == '__main__':

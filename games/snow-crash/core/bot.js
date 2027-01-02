@@ -69,6 +69,10 @@ export class Bot {
     I.x = (dx * c - dz * s) * k; I.y = (-dx * s - dz * c) * k;
   }
   walk(g, I, dt) {
+    if (g.roam) { // amble about while listening
+      if (!this.amble || g.dist(this.amble) < 1.5 || (this.ambleT -= dt) < 0) { this.amble = g.L.spot(0.3 + ((this.t * 0.37) % 0.6), this.amble && this.amble.x > 0 ? -1 : 1); this.ambleT = 8; }
+      this.toward(g, I, this.amble.x, this.amble.z, dt, 0.5); return;
+    }
     const t = g.target(); if (!t) return;
     const d = g.dist(t);
     if (g.hound) { this.toward(g, I, t.x, t.z, dt); if (d < 16 && g.heat < 0.75) this.tap('a', 0.5); return; }
@@ -119,7 +123,7 @@ export class Bot {
       if (g.kind === 'earth') { const t = g.choices[0], dl = wrap((t.lon - g.lon) * Math.PI / 180) * 57.3; I.x = clamp(dl / 10, -1, 1); I.y = clamp((t.lat - g.lat) / 8, -1, 1); if (g.quick) I.pick = 0; else if (g.near) this.tap('a', 0.5); return; }
       if (this.cool <= 0 && g.age > Math.min(gap, 0.6)) { I.pick = 0; this.cool = gap; } return;
     }
-    if (g.age >= gap) this.tap('a', 0.05);
+    if (g.narr && g.cur ? g.age > 0.3 && g.narr.cur === g.cur && g.narr.ready : g.age >= gap) this.tap('a', 0.05);
   }
 
   puzzle(g, I) {

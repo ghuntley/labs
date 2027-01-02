@@ -1,7 +1,9 @@
-// Open water with rolling swell, sky and planar reflections.
+// Open water with rolling swell, sky and planar reflections, shaded with a
+// GGX microfacet lobe and Fresnel for a refractive index of 1.33.
 import * as THREE from './three.js';
 import { TEX, U, FOG_GLSL } from './mats.js';
 import { NOREFL } from './renderer.js';
+import { BRDF } from './glsl.js';
 
 // Same swell on CPU so hulls ride it.
 const W = [[0.8, 0.6, 0.09, 0.55, 1.1], [-0.5, 0.86, 0.14, 0.35, 1.4], [0.96, -0.28, 0.23, 0.2, 1.9], [0.2, 0.98, 0.37, 0.1, 2.4]];
@@ -25,7 +27,7 @@ export function makeWater(R, { amp = 1, deep = 0x06202a, shallow = 0x0e4a50, y =
       float sw(vec2 p){ float h = 0.; ${G} return h; }
       void main(){ vec4 w = modelMatrix * vec4(position, 1.); float d = length(w.xz - cameraPosition.xz);
         vH = sw(w.xz) * uAmp * (1. - smoothstep(150., 500., d)); w.y += vH; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: FOG_GLSL + `uniform float uTime, uAmp, uLit; uniform sampler2D tW, tN, tRefl, tField; uniform mat4 uReflM; uniform vec4 uFieldP, uField;
+    fragmentShader: FOG_GLSL + BRDF + `uniform float uTime, uAmp, uLit; uniform sampler2D tW, tN, tRefl, tField; uniform mat4 uReflM; uniform vec4 uFieldP, uField;
       uniform vec3 uSunDir, uDeep, uShal, uTop, uHor, uGlow, uSun, uFogC; uniform vec2 uFog; varying vec3 vW; varying float vH;
       void main(){
         vec3 V = cameraPosition - vW; float d = length(V); V /= d; vec2 p = vW.xz;
@@ -38,10 +40,15 @@ export function makeWater(R, { amp = 1, deep = 0x06202a, shallow = 0x0e4a50, y =
         vec3 sky = mix(uHor, uTop, pow(Rf.y, .45)) + uGlow * exp(-Rf.y * 7.) * .7;
         if (uFieldP.w > 0.) { vec4 rc = uReflM * vec4(vW, 1.); vec2 uv = rc.xy / rc.w + s * .06; sky = mix(sky, min(texture2D(tRefl, clamp(uv, .001, .999)).rgb, vec3(30.)), .85); }
         vec3 body = mix(uDeep, uShal, clamp(vH * .6 + .3 + (c.z - .5), 0., 1.)) * uLit;
+        // sunlight scattered through the crests
+        float crest = clamp(vH / max(uAmp, .01) * .8 + .2 + (a.x - .5), 0., 1.5);
+        body += uShal * uSun * crest * (.15 + 1.6 * pow(max(dot(-V, normalize(vec3(uSunDir.x, uSunDir.y * .3, uSunDir.z))), 0.), 3.)) * .5;
         vec3 fl = texture2D(tField, (p - uField.xy) * uField.zw).rgb; body += fl * fl * uFieldP.x * .08;
         vec3 col = mix(body, sky, fr);
-        float sp = max(dot(Rf, uSunDir), 0.); col += uSun * (pow(sp, 400.) * 12. + pow(sp, 40.) * .25);
         float foam = smoothstep(.75, 1.15, vH / max(uAmp, .01) + (a.z - .5) * 1.2) * step(.3, uAmp);
+        // ripples too small to resolve widen the lobe with distance
+        float rough = mix(mix(.16, .3, smoothstep(20., 500., d)), .7, foam * .5);
+        col += uSun * min(ggx(N, V, uSunDir, rough, vec3(.02)) * 6., vec3(14.));
         col = mix(col, vec3(.8, .85, .9) * uLit, foam * .5);
         col = mix(col, uFogC, min(.985, fogAmt(vW - cameraPosition, uFog.x, uFog.y)));
         gl_FragColor = vec4(col, 1.);

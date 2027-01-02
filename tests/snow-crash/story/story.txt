@@ -1,5 +1,5 @@
 = 1 | The Deliverator | hiro | strip
-> drive strip car=pizza len=900 clock=none goal=chute | Run the Deliverator's car up CSV-5 to CosaNostra Pizza #3569
+> drive strip car=pizza len=900 clock=none goal=chute room=150 | Run the Deliverator's car up CSV-5 to CosaNostra Pizza #3569
 1 ~ Epigraph: Snow is the white speckle on a weak TV signal. To crash is to fail suddenly. A virus can be venom, disease, or a poison of the mind.
 1 Hiro: Third run of the night. The Deliverator belongs to an elite order.
 1 ~ Deliverator's uniform: Charcoal-black arachnofiber weave that turns bullets, with sintered armorgel padding over every joint.
@@ -18,7 +18,7 @@
 5 ~ Family: The assistant vice-capo of the Valley handled the loan and later recommended Hiro for the Deliverator job.
 5 Hiro: Fairlanes CSV-5 for throughput. Cruiseways Cal-12 has nicer pavement, for Type B drivers.
 5 ~ The loglo: Twin contrails of franchise light over CSV-5. The black lozenge of the Deliverator's car churns orange fire across its grille so traffic pulls aside.
-5 ~ The billboard: Uncle Enzo in pinstripes, hair cut by Art the Barber. "The Mafia: you've got a friend in The Family!" Paid for by the Our Thing Foundation.
+5 ~ The billboard: Uncle Enzo in pinstripes, hair cut by Art the Barber. "With the Mafia, The Family is your friend!" Sponsored by the Our Thing Foundation.
 > talk chute cast=manager | Pick up the next order in the chute
 6 Hiro: Past the Pearly Gates arches and the Buy 'n' Fly. Empty chute. Good.
 6 ~ The chute: The hatch folds back like a beetle's wing. By the binder, the dispatcher's window should never open.
@@ -53,11 +53,11 @@
 10 Hiro: White Columns. 5 Oglethorpe Circle.
 10 Y.T.: I can do that. Open the hatch.
 11 Hiro: Hey. Take this.
-11 ~ Business card: HIRO PROTAGONIST. Last of the freelance hackers. Greatest swordfighter in the world. Stringer, Central Intelligence Corporation. Specializing in software-related intel (music, movies & microcode).
+11 ~ Business card: HIRO PROTAGONIST. The last freelance hacker left. The world's finest swordfighter. Stringer for the Central Intelligence Corporation. Software intel a specialty: music, movies and microcode.
 11 Y.T.: Stupid name.
 11 Hiro: But you'll never forget it.
 11 Y.T.: If you're a hacker...
-11 Hiro: How come I'm delivering pizzas? Because I'm a freelance hacker. Look, whatever your name is, I owe you one.
+11 Hiro: Why am I hauling pizza? I hack for a living, freelance. Listen, whoever you are, I owe you one.
 11 Y.T.: Name's Y.T.
 > explore burbclave goal=escape foes=cops | Grab your swords and slip out of TMAWH toward Oakwood Estates
 11 Hiro: Thirty seconds ago I was the Deliverator. Swords out of the trunk. Oakwood Estates border is minutes away.
@@ -215,7 +215,7 @@
 40 Hiro: I thought you didn't talk to people in the Metaverse.
 40 Juanita: You and I are the only two who can have an honest conversation here.
 40 Hiro: Same mystical crank you always were.
-41 Juanita: I have an associate I'd like you to meet. A gentleman and a scholar named Lagos.
+41 Juanita: There's someone I work with you ought to meet. A scholar and a gentleman. His name is Lagos.
 41 ~ Missionary: Juanita funds her own branch of the Catholic church, aimed at the intelligent atheists of the world.
 41 Juanita: Religion is not for simpletons.
 41 Hiro: I sang in the choir in high school.
@@ -445,7 +445,7 @@
 82 Narrator: A plain handshake. Raven hands over a metal briefcase and putts away.
 > talk overpass cast=sushik | Greet Sushi K in his limo
 83 ~ Eye Spy: CIC's reality show. A gargoyle spy on the Raft is infiltrating the Bruce Lee pirate band.
-83 Handler: Bruce Lee's men have trapped the spy in an old Korean factory ship in the Core.
+83 Handler: The spy is pinned down by Bruce Lee's crew aboard an aging Korean factory ship inside the Core.
 84 Hiro: I'm Hiro Protagonist. You got my message.
 84 Sushi K: Fabul! Hiro-san, I am deeply indebted for this once-in-a-lifetime chance.
 84 Hiro: I'm embarrassed to say these aren't exactly ghetto homeboys. They're thrashers. But there are Crips here.
@@ -453,8 +453,8 @@
 > explore overpass goal=climb follow=squeaky | Follow Squeaky up the embankment
 84 Squeaky: Yo! Dude with the swords. Squeaky.
 85 Squeaky: Your friend Y.T. called. There's a situation with that bug you were talking to. Easier to show than tell.
-85 Sushi K: I'm Sushi K and I'm here to say, I like to rap in a different way. My hair is big as a galaxy, 'cause I attain greater technology!
-86 Sushi K: Start investing now, Sushi K stock! It on Nikkei stock exchange. Waxes; other rappers wane!
+85 Sushi K: Sushi K on the mic today, I do my rapping another way. My hair spreads out like a galaxy, powered by superior technology!
+86 Sushi K: Buy in today, Sushi K shares! Listed on the Nikkei. I rise while other rappers fade!
 86 ~ The track: One deep wide rut and a narrow one beside it, climbing the embankment.
 86 Narrator: Lagos lies dead across the track. His gear lies in the dust.
 87 Sushi K: Speed of Sushi K growth stock put U.S. rappers into shock!
@@ -612,7 +612,7 @@
 115 Y.T.: Can't get that Happy Wanderer song out of my head.
 115 Y.T.: Jason again, pointing at his bumper. Fine. Wait, a ghost mall? Wrong way.
 > talk truck cast=fisheye,techie | Board the Salducci Bros. truck
-115 Fisheye: It's fine if you don't like Jason. But your pal Uncle Enzo needs your help.
+115 Fisheye: Nobody's asking you to like Jason. Your buddy Uncle Enzo could use a hand, though.
 115 Fisheye: I need you, your board and that suitcase in this truck.
 115 ~ Odds: Double-crossing God might be forgivable. The Mafia definitely exists.
 116 Y.T.: Ever think of introducing yourself?
@@ -663,7 +663,7 @@
 123 Y.T.: Little vials all over the asphalt behind the dumpster. Same as Raven's.
 > talk church cast=usher,thorpe | Deliver the case to Reverend Dale T. Thorpe
 124 ~ Waiting room: Vinyl chairs, take-a-number, a toy corner, and Reverend Wayne's bestseller: How America Was Saved from Communism: ELVIS SHOT JFK.
-124 ~ The envelope: Snapshots of Uncle Enzo wobbling on a skateboard. "I tried to train for this assignment, but it's going to take some practice. Your friend, Uncle Enzo."
+124 ~ The envelope: Snapshots of Uncle Enzo wobbling on a skateboard. "I did my best to prepare for this job, but I clearly need more practice. With friendship, Uncle Enzo."
 124 ~ The sacrament: A Visa on the fake-wood altar, a signature and daytime phone, then heavenly chimes.
 125 Usher: Thankyouforyourdonation.
 125 ~ The trinity: A light-box window of Jesus, Elvis and Reverend Wayne. Jesus gets top billing.
@@ -754,7 +754,7 @@
 140 Librarian: He was sure. Afterward, languages tend to diverge, a tendency coiled like a serpent around the brainstem.
 141 Hiro: Like a virus damaging every computer the same way.
 141 Librarian: Lagos called it a neurolinguistic virus.
-141 ~ Sin-samuh the Scribe: A complaint letter to Enki. "I, a writer who knows many things, am made a fool. My hand has stopped writing. There is no talk in my mouth."
+141 ~ Sin-samuh the Scribe: A letter complaining to Enki. "I was a learned writer, and now I look like a fool. My hand won't write anymore. My mouth has no words left."
 = 29 | Ng | yt | delta
 > explore delta goal=walk | Walk from Port 2 to Ng's villa
 141 ~ Mom's Truck Stop: Y.T. would never be caught dead here. Coffee and cherry pie a la mode at the public terminal.
@@ -1404,7 +1404,7 @@
 274 Y.T.: A crane cage. Down there, an empty zodiac bouncing between the hulls.
 > talk carrier cast=rife | Face L. Bob Rife
 275 Y.T.: Best skating territory I've ever seen. Imagine riding a steam catapult.
-275 Rife: Well, don't you look like a forlorn lil' thang. Like a drowned rat dried out again.
+275 Rife: Well, look at you. Like a drowned rat that dried out again.
 275 Y.T.: Thanks. You look like chiseled Spam.
 275 Rife: I grew up and got old specifically to avoid this banter. You know who I am?
 275 Y.T.: You know who I am? Personal buddy of Uncle Enzo.
@@ -1539,7 +1539,7 @@
 > puzzle arena kind=snowscan | Fall into the egg and run SnowScan
 297 Hiro: SnowScan.
 297 ~ The light show: A mile high. Dogfights, Michelangelo, a thousand films, false climax after false climax, narrowing to four figures unrolling scrolls.
-298 Narrator: IF THIS WERE A VIRUS YOU WOULD BE DEAD NOW. FORTUNATELY IT'S NOT. THE METAVERSE IS A DANGEROUS PLACE; HOW'S YOUR SECURITY? CALL HIRO PROTAGONIST SECURITY ASSOCIATES FOR A FREE INITIAL CONSULTATION.
+298 Narrator: HAD THIS BEEN A REAL VIRUS, YOU'D ALREADY BE DEAD. LUCKILY FOR YOU, IT WASN'T. THE METAVERSE CAN BE HAZARDOUS. IS YOUR SECURITY UP TO IT? RING HIRO PROTAGONIST SECURITY ASSOCIATES. YOUR FIRST CONSULTATION IS FREE.
 = 69 | LAX | enzo | lax
 > talk lax cast=lieutenant | Wait for Rife at LAX
 298 Enzo: Exactly the high-tech nonsense that never worked in Vietnam.

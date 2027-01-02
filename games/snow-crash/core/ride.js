@@ -31,7 +31,12 @@ export class Ride extends Sim {
     // Scale routes so each lasts a sensible time and fits its dialogue.
     const talk = this.lines.reduce((a, l) => a + Math.min(5, 1.4 + l.text.length * 0.035), 0);
     const cruise = m === 'skate' ? (p.traffic === 0 ? T.skateCoastMps : p.jam ? 13 : 21) : this.top;
-    const secs = clamp(Math.max(len / 26, talk * 0.7), 26, 70);
+    let secs = clamp(Math.max(len / 26, talk * 0.7), 26, 70);
+    // room for the recorded lines, the same for every player in the scene
+    const plain = secs;
+    if (o.speech) secs = Math.max(secs, p.room ? Math.min(o.speech + 4, p.room) : Math.min(o.speech + 4, T.voiceRideMaxS, secs * T.voiceRideStretch));
+    this.stretch = secs / plain;
+    this.span = secs * 0.95;
     this.len = this.quick ? cruise * 5 : o.len || Math.round(cruise * secs);
     const def = ROUTES[this.set] || ROUTES.strip;
     const wide = this.craft === 'kowloon' ? { lanes: 5, w: 12 } : this.craft === 'yacht' ? { lanes: 5, w: 9 } : {};
@@ -99,7 +104,7 @@ export class Ride extends Sim {
       this.cars = kept;
     }
     // obstacles in rhythmic groups, always leaving a lane open
-    const spacing = this.free ? 26 : dens > 0 ? (p.hazards ? 90 : 170) : m === 'boat' ? 60 : this.craft === 'fido' ? 55 : 48;
+    const spacing = (this.free ? 26 : dens > 0 ? (p.hazards ? 90 : 170) : m === 'boat' ? 60 : this.craft === 'fido' ? 55 : 48) * (this.free ? 1 : Math.sqrt(this.stretch || 1));
     let s = this.quick ? 120 : 130, n = 0;
     while (def.obs.length && s < end) {
       const open = R.int(0, tr.lanes - 1), count = this.free || !dens ? R.int(1, Math.max(1, tr.lanes - 2)) : 1;
@@ -453,6 +458,8 @@ export class Ride extends Sim {
     r.cd = T.joustCooldownS; this.emit('swing');
     if (Math.abs(r.s - me.s) < 7 && Math.abs(r.x - me.x) < T.joustReachM + 1.5) {
       r.hp -= T.joustDamage * (this.quick ? 4 : 1) / this.D.hp; r.flee = 7; this.freeze(T.hitStopHeavyMs);
+      // Raven stays up until the story has been told
+      if (this.narr?.telling && me.s < this.len * 0.95) r.hp = Math.max(r.hp, Math.max(5, 100 * (1 - this.narr.i / this.narr.limit) - 15));
       this.add(300, 'Clean cut'); this.emit('clash', { r });
       if (r.hp <= 0) { r.hp = 0; this.emit('rivalDown'); this.add(1000); this.win(); }
     }

@@ -2,6 +2,7 @@
 import * as THREE from '../gfx/three.js';
 import { model, Fleet, hasModel } from '../gfx/models.js';
 import { Kit } from '../gfx/kit.js';
+import { lit } from '../gfx/mats.js';
 import { rockGeo, cactus, bush, NEON } from '../gfx/scenery.js';
 import { swell } from '../gfx/water.js';
 import { Skater, Rider, Hound, person, wield, arm } from '../world/cast.js';
@@ -18,7 +19,7 @@ const paintOf = c => FIXED_PAINT[c.kind] ?? (c.kind === 'metabike' ? NEON[Math.f
 function custom(kind) {
   const k = new Kit({ chunk: 1e9 }), R = rng(kind.length * 7);
   switch (kind) {
-    case 'rock': k.geo('rock', 0xaaaaaa, rockGeo(), 0, 0.3, 0, { sx: 0.95, sy: 1, sz: 0.9 }); break;
+    case 'rock': k.geo('rock', 0xaaaaaa, rockGeo(), 0, 0.3, 0, { sx: 0.95, sy: 1, sz: 0.9, uvk: 2, bend: [0.9, 0.9] }); break;
     case 'log': k.cyl('bark', 0xbbbbbb, -1.5, 0.3, 0, 0.3, 3, { rz: -Math.PI / 2 }); break;
     case 'cactus': cactus(k, 0, 0, 1); break;
     case 'hedge': k.box('matte', 0x1e3018, 0, 0, 0, 2.4, 1, 0.9); for (let i = -1; i <= 1; i++) bush(k, R, i * 0.8, 0, 1, 0.2); break;
@@ -88,11 +89,11 @@ export class RideView {
     // pickups
     const pg = g.kind === 'boat' || g.craft === 'fido' ? new THREE.OctahedronGeometry(0.45) : new THREE.BoxGeometry(0.7, 0.45, 0.06);
     this.pickCol = g.craft === 'fido' ? 0xff5030 : g.set === 'void' || g.set === 'street' ? 0x40ffb0 : 0x30c8ff;
-    this.picks = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ color: new THREE.Color(this.pickCol).multiplyScalar(3) }), 80);
+    this.picks = new THREE.InstancedMesh(pg, lit({ color: this.pickCol }, { gain: 2.8, body: 0.6, rough: 0.2, metal: 0.5, key: 'gem' }), 80);
     this.picks.frustumCulled = false; this.root.add(this.picks);
     if (g.kind === 'fly') {
       const rg = new THREE.TorusGeometry(T.ringRadiusM, 0.5, 8, 48);
-      this.rings = g.rings.map(r => { const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 2.5, 4), transparent: true })); this.place(m, r.s, r.x, r.y); this.root.add(m); return m; });
+      this.rings = g.rings.map(r => { const m = new THREE.Mesh(rg, lit({ color: new THREE.Color(0.4, 2.5, 4), transparent: true }, { key: 'ring' })); this.place(m, r.s, r.x, r.y); this.root.add(m); return m; });
     }
     this.camX = g.me.x; this.camY = g.me.y; this.fov = T.fovDeg; this.snap = true; this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler();
     this.head = { x: 0, y: 0, z: 0, c: new THREE.Color(g.craft === 'pizza' ? 0xffa060 : g.craft === 'metabike' ? 0x40c0ff : g.craft === 'fido' ? 0xff5020 : 0xfff0e0), r: 22, k: 1, p: 60 };
@@ -167,7 +168,12 @@ export class RideView {
 
     // traffic and obstacles
     for (const m in this.fleets) this.fleets[m].begin();
-    const put = (kind, s, x, y, yaw, col, brake = 1, rx = 0, rz = 0) => { const f = this.fleets[modelFor(kind)]; if (!f) return; tr.at(s, x, P); f.add(P.x, y + this.sea(P.x, P.z), P.z, Math.PI - P.h + yaw, col, 1, rx, rz, brake); };
+    const feet = this.feet ||= []; feet.length = 0;
+    const grounded = !this.S.water && g.kind !== 'fly';
+    const put = (kind, s, x, y, yaw, col, brake = 1, rx = 0, rz = 0) => {
+      const f = this.fleets[modelFor(kind)]; if (!f) return; tr.at(s, x, P); f.add(P.x, y + this.sea(P.x, P.z), P.z, Math.PI - P.h + yaw, col, 1, rx, rz, brake);
+      if (grounded && s - me.s < 110) feet.push(P.x, P.z, f.def.size[0] * 0.45, f.def.size[2] * 0.46, Math.PI - P.h + yaw);
+    };
     let lights = 0;
     for (const c of g.cars) {
       const d = c.s - me.s; if (d < -40 || d > far) continue;
@@ -254,6 +260,22 @@ export class RideView {
     }
     this.drawPeers(dt);
     this.camera(dt);
+  }
+  contacts(C) {
+    if (this.S.water || this.g.kind === 'fly') return;
+    const one = (root, hw, hd) => {
+      if (!root.visible) return; const p = root.position, up = Math.max(0, p.y), k = Math.max(0, 1 - up / 4);
+      if (k > 0) C.add(p.x, 0.01, p.z, hw, hd, root.rotation.y, 0.3 + hw * 0.4 + up * 0.3, 0.75 * k);
+    };
+    const craft = o => { if (!o) return; const d = o.def; if (o.kind === 'plank') one(o.root, 0.18, 0.5); else if (o.kind === 'fido') one(o.root, 0.35, 1); else if (o.rig) one(o.root, 0.3, d.size[2] * 0.45); else if (o.kind === 'jet') one(o.root, 2, 6); else one(o.root, d.size[0] * 0.44, d.size[2] * 0.46); };
+    craft(this.me); craft(this.rival);
+    for (const v of this.peerV.values()) craft(v);
+    if (this.hanger) one(this.hanger.root, 0.18, 0.5);
+    for (const s of this.swarm || []) one(s.root, 0.18, 0.5);
+    for (const h of this.pack || []) one(h.root, 0.3, 0.8);
+    const F = this.feet || [];
+    for (let i = 0; i < F.length; i += 5) C.add(F[i], 0.01, F[i + 1], F[i + 2], F[i + 3], F[i + 4], 0.3 + F[i + 2] * 0.4, 0.75);
+    for (const [o, m] of this.objs) if (m.visible && o.kind !== 'wire' && o.kind !== 'debris' && !o.gone && o.s - this.g.me.s < 100) one(m, Math.min(3, (o.hw || 1) * 0.9), Math.min(3, (o.hl || 1) * 0.9));
   }
   obj(o, t) {
     let m = this.objs.get(o);

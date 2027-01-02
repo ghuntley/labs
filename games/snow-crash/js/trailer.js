@@ -9,6 +9,7 @@ import { rng } from '../core/util.js';
 import { Cues, beds, scoreFor } from './cues.js';
 import { SFX, SR, music } from './synth.js';
 import { shot } from './director.js';
+import { beatClips } from '../core/voice.js';
 
 const b64 = a => { const o = new Int16Array(a.length); for (let i = 0; i < a.length; i++) o[i] = Math.max(-1, Math.min(1, a[i])) * 32767; const u = new Uint8Array(o.buffer); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return { rate: SR, pcm: btoa(s) }; };
 
@@ -27,7 +28,7 @@ export async function installTrailer({ view, hud, input }) {
     // ch is 1-based, b is 0-based.
     async setup({ ch = 1, b = 0, seed, skip = 0, warm = 1, hud: h = false, cam = null, prep = null, before = null, script = null, lines = false, gap = 1.5 } = {}) {
       Math.random = rng((seed ?? ch * 31 + b) + 5);
-      g = C.startBeat(ch, b, { god: true, ...(seed !== undefined ? { seed } : {}) }); g.camAssist = true; g.endDelay = 1e9;
+      g = C.startBeat(ch, b, { god: true, speech: 0, ...(seed !== undefined ? { seed } : {}) }); g.camAssist = true; g.endDelay = 1e9;
       if (!lines && !g.manualLines) g.lines = [];
       bot = new Bot(); bot.gap = gap; cues = new Cues(); log = []; acc = 0; api.script = api.each = null;
       prep?.(g, api);
@@ -50,12 +51,24 @@ export async function installTrailer({ view, hud, input }) {
       const sdt = dt * speed, h = Math.min(1 / 60, sdt); acc += sdt;
       while (h > 0 && acc >= h - 1e-9) { let I = bot.read(g, h); if (api.script) I = api.script(g, I, clock) || I; g.update(h, I); acc -= h; api.each?.(g, h, clock); }
       const ev = g.events.splice(0);
+      if (g.narr) { g.narr.t += dt; g.mouth = g.narr.env ? g.narr.env[Math.floor(g.narr.t * 50)] || 0 : 0.5 + 0.5 * Math.sin(g.narr.t * 14); }
       for (const e of ev) { view.handle(e); if (showHud) hud.handle(e); }
       for (const c of cues.frame(g, ev, dt)) log.push({ t: clock, ...c });
       view.slow = 0; view.render(sdt);
       if (showHud) { hud.update(g, dt); for (const f of [...document.getElementById('feed').children]) { f._t -= dt; if (f._t <= 0) f.remove(); else f.style.opacity = Math.min(1, f._t * 2.5); } }
       clock += dt;
       return ev.map(e => e.type);
+    },
+    // Shows line i of the scene and moves the speaker's mouth along `env` (50 values a second).
+    say(i, env = null, caption = true) {
+      const l = g.lines[i] || { who: '', title: '', text: '' }, clip = beatClips(g.ch, g.bi)?.[i];
+      const dur = env ? env.length / 50 : clip?.dur || 2;
+      g.narr = { cur: l, t: 0, dur, env, get speaking() { return this.t < this.dur; } };
+      if (g.manualLines) { g.cur = l; g.age = 0; g.dur = dur + 1; }
+      const e = { type: 'line', line: l, dur, talk: !!g.manualLines, voiced: true };
+      view.handle(e);
+      if (showHud && caption) { if (g.manualLines) hud.handle(e); else hud.voiced({ type: 'speak', line: l, dur }); }
+      return { who: l.who, text: l.text, dur, clip };
     },
     cues: () => log, beds: () => beds(g), score: () => scoreFor(g),
     sfx: name => b64(SFX[name]()), music: name => b64(music(name)),

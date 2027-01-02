@@ -59,7 +59,7 @@ export class Walk extends Sim {
     }
     if (hound) {
       this.me.x = 0; this.me.z = -L.hl + 8; this.me.a = 0; this.camYaw = Math.PI;
-      this.pack = this.quick ? 3 : (p.foes || 4) * 3; this.wave = 0; this.sendPack();
+      this.pack = this.quick ? 3 : (p.foes || 4) * (o.speech > 20 ? T.voiceHoundWaves : 3); this.wave = 0; this.sendPack();
     }
     this.total = this.items.length + this.marks.length;
     this.sneaky = this.goal === 'infiltrate' || this.goal === 'stalk';
@@ -87,6 +87,7 @@ export class Walk extends Sim {
     return pts;
   }
   verbs() {
+    if (this.roam) return ['Next line', '', 'Hold to move on'];
     if (this.hound) return ['Pounce', 'Dash', 'Bark'];
     const near = this.nearItem();
     const a = near ? (near.person ? 'Listen' : 'Inspect') : this.cargo && !this.cargo.held && this.dist(this.cargo) < T.reachM ? 'Drag' : this.foes.length ? VERB[this.pov] || 'Strike' : 'Use';
@@ -97,6 +98,7 @@ export class Walk extends Sim {
   nearItem() { return this.items.find(i => !i.got && this.dist(i) < T.reachM); }
   // The next place to go.
   target() {
+    if (this.roam) return null;
     if (this.hound) return this.foes.filter(f => f.st !== 'down').sort((a, b) => this.dist(a) - this.dist(b))[0] || null;
     if (this.cargo && !this.cargo.held) return this.cargo;
     const it = this.items.filter(i => !i.got).sort((a, b) => this.dist(a) - this.dist(b))[0];
@@ -115,6 +117,7 @@ export class Walk extends Sim {
     let mx = I.x * cy - I.y * sy, mz = -I.x * sy - I.y * cy; const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
     let top = this.hound ? T.houndMps : this.cargo?.held ? T.runMps * 0.6 : this.goal === 'stalk' ? T.runMps * 0.75 : T.runMps;
     if (this.surge > 0) top *= 1.25;
+    if (this.roam) top = T.roamMps;
     if (this.grabbed > 0) { top *= 0.45; this.grabbed -= dt; }
     if (me.atk > 0) top *= 0.3;
     const tvx = mx * top, tvz = mz * top, turning = tvx * me.vx + tvz * me.vz < 0;
@@ -123,9 +126,20 @@ export class Walk extends Sim {
     else { me.vx = approach(me.vx, tvx, rate * dt); me.vz = approach(me.vz, tvz, rate * dt); }
     if (ml > 0.1 && me.atk <= 0) me.a = dampAngle(me.a, Math.atan2(mx, mz), 16, dt);
 
-    if (this.buf === 'b' && me.dashCd <= 0) { this.take('b'); this.dashTo(ml > 0.1 ? mx : Math.sin(me.a), ml > 0.1 ? mz : Math.cos(me.a)); }
-    if (this.buf === 'a') { if (this.act()) this.take('a'); }
-    if (this.take('c')) this.useSpecial();
+    if (this.roam) {
+      this.roamT += dt;
+      if (this.roamT > T.codaGraceS) {
+        // held, so that a stray right click or Shift does not end the story
+        this.leaveT = I.c ? (this.leaveT || 0) + dt : 0;
+        if (this.leaveT > T.skipHoldS) { this.narr?.drop(); return this.finish(); }
+        if (this.take('a') || this.take('b')) this.narr?.skipLine();
+      }
+      this.buf = null;
+    } else {
+      if (this.buf === 'b' && me.dashCd <= 0) { this.take('b'); this.dashTo(ml > 0.1 ? mx : Math.sin(me.a), ml > 0.1 ? mz : Math.cos(me.a)); }
+      if (this.buf === 'a') { if (this.act()) this.take('a'); }
+      if (this.take('c')) this.useSpecial();
+    }
 
     me.x += (me.vx + me.kx) * dt; me.z += (me.vz + me.kz) * dt; me.kx = damp(me.kx, 0, 10, dt); me.kz = damp(me.kz, 0, 10, dt);
     collide(this.L, me, me.r);
@@ -261,6 +275,11 @@ export class Walk extends Sim {
 
   advance(dt) {
     const me = this.me;
+    if (this.roam) {
+      const g = this.guide; if (g) { g.v = 0; g.vx = g.vz = 0; g.a = dampAngle(g.a, Math.atan2(me.x - g.x, me.z - g.z), 4, dt); }
+      if (!this.narr || this.narr.told) this.finish();
+      return;
+    }
     if (this.hound) {
       const n = this.foes.filter(f => f.st === 'down').length; this.progress = n / this.pack * 0.99;
       if (n === this.pack) { this.add(500); this.win(); } else if (n === this.foes.length && (this.packT = (this.packT ?? 1.5) - dt) <= 0) { this.packT = 1.5; this.sendPack(); } return;
@@ -279,7 +298,9 @@ export class Walk extends Sim {
         if (this.alert >= 1) { this.alert = 0.3; this.hurt(25, 'Raven noticed you'); }
       }
       if (wp && !g.wait) {
-        const sp = (this.quick ? 9 : tail ? 3.2 : d < 4 ? 4.6 : 3.4);
+        let sp = (this.quick ? 9 : tail ? 3.2 : d < 4 ? 4.6 : 3.4);
+        // stroll while there is still a lot to say
+        const N = this.narr; if (N && N.total && g.k / this.route.length > N.i / Math.max(1, N.limit) + 0.1) sp *= T.voiceGuideMin;
         const left = this.moveFoe(g, wp.x, wp.z, sp, dt);
         g.x += g.vx * dt; g.z += g.vz * dt; collide(this.L, g, 0.35);
         g.stuck = (g.stuck || 0) + dt;
@@ -295,11 +316,18 @@ export class Walk extends Sim {
     if (this.exitOpen() && this.dist(this.exit) < (this.L.A.fixed ? 1.8 : 3.5)) this.finish();
   }
   exitOpen() { return !this.guide && !this.hound && this.items.every(i => i.got) && (!this.cargo || this.cargo.held) && (this.marks.every(m => m.got) || this.goal === 'escape'); }
-  finish() { this.add(300 + Math.round(this.hp) * 3); this.win(); }
+  finish() {
+    // With the goal reached and much left to hear, the place stays open to wander.
+    if (!this.roam && !this.foes.length && !['tail', 'stalk', 'escape'].includes(this.goal) && this.narr?.wantsRoom) {
+      this.roam = true; this.roamT = 0; this.progress = 1; this.buf = null; this.narr.open(); this.emit('roam'); return;
+    }
+    this.add(300 + Math.round(this.hp) * 3); this.win();
+  }
   idle(dt) { const me = this.me; me.vx = damp(me.vx, 0, 8, dt); me.vz = damp(me.vz, 0, 8, dt); me.v = Math.hypot(me.vx, me.vz); for (const f of this.foes) { f.vx = f.vz = 0; if (f.st === 'down') f.t += dt; } }
 
   hud() {
     const meters = [];
+    if (this.roam) return { meters, info: `${Math.min(this.lines.length, (this.narr?.i || 0) || 1)}/${this.lines.length}`, prompt: this.leaveT > 0 ? 'c:Keep holding to move on' : '' };
     if (this.foes.length || this.goal === 'tail') meters.push({ id: 'hp', label: this.hound ? 'Integrity' : 'Health', v: this.hp / 100 });
     if (this.hound) meters.push({ id: 'heat', label: 'Heat', v: this.heat });
     else if (this.foes.length) meters.push({ id: 'boost', label: this.verbs()[2], v: this.cloak > 0 ? this.cloak / T.cloakS : this.special });

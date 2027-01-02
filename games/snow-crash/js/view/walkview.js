@@ -1,8 +1,9 @@
 // Draws exploration, escapes and Fido's yard.
 import * as THREE from '../gfx/three.js';
 import { model } from '../gfx/models.js';
+import { lit } from '../gfx/mats.js';
 import { FootView, bodyOf, peerBody, gait, place } from './common.js';
-import { wield, Hound, META_SETS } from '../world/cast.js';
+import { wield, Hound, META_SETS, extra } from '../world/cast.js';
 import { T } from '../../core/tuning.js';
 import { clamp, damp, dampAngle, wrap, lerp } from '../../core/util.js';
 
@@ -47,7 +48,7 @@ export class WalkView extends FootView {
       const P = PROP[g.set]?.[i];
       let m;
       if (P) { m = model(P[0]); m.position.y = P[1]; if (P[0] === 'vial' || P[0] === 'poon') m.scale.setScalar(2.5); if (P[0] === 'crate') m.scale.setScalar(0.7); if (P[0] === 'computer') { const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 1, 12), new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.5 })); ped.position.y = 0.5; o.add(ped); } }
-      else { m = new THREE.Mesh(new THREE.OctahedronGeometry(0.14), new THREE.MeshBasicMaterial({ color: new THREE.Color(this.col).multiplyScalar(2) })); m.position.y = 1.2; m.scale.y = 1.5; }
+      else { m = new THREE.Mesh(new THREE.OctahedronGeometry(0.14), lit({ color: this.col }, { gain: 1.8, body: 0.6, rough: 0.2, metal: 0.5, key: 'gem' })); m.position.y = 1.2; m.scale.y = 1.5; }
       o.add(m); return { it, o, m, spin: !P || P[1] > 0 };
     });
     if (WAITING[g.goal]) { this.wait = this.add(WAITING[g.goal], { idle: 'crossed' }); this.wait.root.position.set(g.exit.x, 0, g.exit.z); }
@@ -65,7 +66,7 @@ export class WalkView extends FootView {
     let a = this.foes.get(f);
     if (!a) {
       const daemon = this.g.p.foes === 'daemons';
-      a = this.add(f.who, daemon ? { tint: [0.2, 0.3, 1.6], glitch: 0.15 } : { seed: f.id });
+      a = this.add(extra(f.who), daemon ? { tint: [0.2, 0.3, 1.6], glitch: 0.15 } : { seed: f.id });
       if (f.gun) wield(a, 'pistol'); else if (f.who === 'enforcer' || f.who === 'cop' || f.who === 'guard') wield(a, 'bat');
       if (f.who === 'wirehead') { a.gait = 'shamble'; a.set('dazed', 0); }
       place(a, f, 0, 0, true); this.foes.set(f, a);
@@ -189,6 +190,9 @@ export class WalkView extends FootView {
       const want = Math.atan2(-me.vx, -me.vz), off = wrap(want - this.yaw);
       if (Math.abs(off) < 2.2) this.yaw += off * (1 - Math.exp(-(g.hound ? 1.6 : 0.9) * dt)) * Math.min(1, Math.abs(off) * 2);
     }
+    // drift around a listener who stands still
+    this.still = g.roam && me.v < 0.5 && this.manual <= 0 ? (this.still || 0) + dt : 0;
+    if (this.still > T.roamDriftAfterS) this.yaw += T.roamDriftRadS * Math.min(1, this.still - T.roamDriftAfterS) * V.opts.motion * dt;
     if (this.manual <= 0 && g.camAssist) { const t = g.target(); if (t && g.dist(t) > 3) this.yaw = dampAngle(this.yaw, Math.atan2(me.x - t.x, me.z - t.z), 1.5, dt); }
     g.camYaw = this.yaw;
     const tall = V.R.cam.aspect < 1;

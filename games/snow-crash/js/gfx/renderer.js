@@ -1,17 +1,19 @@
 // WebGL context, quality presets, lighting rig, reflections and post.
 import * as THREE from './three.js';
 import { Post } from './post.js';
-import { U, FACADE } from './mats.js';
+import { U, FACADE, LOOK } from './mats.js';
 import { MOODS, makeSky, setSky } from './sky.js';
 import { texOpts } from './assets.js';
 import { actorLook } from './actors.js';
 
+// ao, contact, vol, dof: sample counts. lamps: lights that glow in the air. dofPlay: depth of field during play.
+// look: parallax steps, parallax range (m), relief shadow steps, bevelled boxes, shading tier, dressing density
 export const QUALITY = {
-  min: { name: 'Minimal', scale: 0.5, maxPx: 0.3e6, msaa: 0, bloom: 0, ao: 0, rays: 0, flare: 0, blur: 0, shadow: 0, refl: 0, fx: 0.3, detail: 0, aniso: 1, fxaa: false, lights: 1, crowd: 0.3, tex: 256, dens: 0.4 },
-  low: { name: 'Low', scale: 0.75, maxPx: 0.9e6, msaa: 0, bloom: 4, ao: 0, rays: 0, flare: 0, blur: 0, shadow: 1024, refl: 0, fx: 0.5, detail: 0, aniso: 2, lights: 2, crowd: 0.5, tex: 512, dens: 0.6 },
-  medium: { name: 'Medium', scale: 1, maxPx: 1.5e6, msaa: 0, bloom: 5, ao: 0, rays: 0, flare: 1, blur: 1, shadow: 2048, refl: 0.35, fx: 0.8, detail: 1, aniso: 4, lights: 4, crowd: 0.8, tex: 1024, dens: 0.85 },
-  high: { name: 'High', scale: 1, maxPx: 2.3e6, msaa: 4, bloom: 6, ao: 1, rays: 1, flare: 1, blur: 1, shadow: 2048, refl: 0.5, fx: 1, detail: 1, aniso: 8, lights: 6, crowd: 1, tex: 1024, dens: 1 },
-  ultra: { name: 'Ultra', scale: 1.25, maxPx: 4.2e6, msaa: 4, bloom: 6, ao: 1, rays: 1, flare: 1, blur: 1, shadow: 4096, refl: 0.7, fx: 1.3, detail: 1, aniso: 16, lights: 8, crowd: 1.3, tex: 1024, dens: 1.2 },
+  min: { name: 'Minimal', scale: 0.5, maxPx: 0.3e6, msaa: 0, bloom: 0, ao: 0, rays: 0, vol: 0, lamps: 0, dof: 0, flare: 0, blur: 0, shadow: 0, refl: 0, fx: 0.3, detail: 0, maps: 0, aniso: 1, fxaa: false, lights: 1, crowd: 0.3, tex: 256, dens: 0.4, look: [0, 0, 0, 0, 0, 0.25] },
+  low: { name: 'Low', scale: 0.75, maxPx: 0.9e6, msaa: 0, bloom: 4, ao: 6, aoDiv: 3, contact: 0, gi: 0, rays: 0, vol: 0, lamps: 4, dof: 8, dofPlay: 0, flare: 0, blur: 0, shadow: 1024, refl: 0, fx: 0.5, detail: 0, maps: 256, aniso: 2, lights: 2, crowd: 0.5, tex: 512, dens: 0.6, look: [6, 10, 0, 300, 1, 0.5] },
+  medium: { name: 'Medium', scale: 1, maxPx: 1.5e6, msaa: 0, bloom: 5, ao: 8, contact: 6, gi: 0, rays: 0, vol: 10, lamps: 8, dof: 12, dofPlay: 0, flare: 1, blur: 1, shadow: 2048, refl: 0.35, fx: 0.8, detail: 1, maps: 512, aniso: 4, lights: 4, crowd: 0.8, tex: 1024, dens: 0.85, look: [12, 18, 3, 1200, 2, 0.8] },
+  high: { name: 'High', scale: 1, maxPx: 2.3e6, msaa: 4, bloom: 6, ao: 10, contact: 10, gi: 1, rays: 1, vol: 16, lamps: 12, dof: 20, dofPlay: 1, flare: 1, blur: 1, shadow: 2048, refl: 0.5, fx: 1, detail: 1, maps: 512, aniso: 8, lights: 6, crowd: 1, tex: 1024, dens: 1, look: [24, 35, 6, 4000, 3, 1] },
+  ultra: { name: 'Ultra', scale: 1.25, maxPx: 4.2e6, msaa: 4, bloom: 6, ao: 14, contact: 14, gi: 1, rays: 1, vol: 24, lamps: 16, dof: 28, dofPlay: 1, flare: 1, blur: 1, shadow: 4096, refl: 0.7, fx: 1.3, detail: 1, maps: 512, aniso: 16, lights: 8, crowd: 1.3, tex: 1024, dens: 1.2, look: [32, 50, 10, 8000, 3, 1.3] },
 };
 export const LEVELS = Object.keys(QUALITY);
 export const NOREFL = 1; // layer hidden from reflections
@@ -45,7 +47,7 @@ export class Renderer {
     this.scene.fog = new THREE.Fog(0, 0.002, 0.01);
     this.pmrem = new THREE.PMREMGenerator(r);
     this.lights = []; this.sources = []; this.dyn = 1; this.time = 0;
-    this.focus = new THREE.Vector3(); this.shadowR = 30; this.reflY = null;
+    this.focus = new THREE.Vector3(); this.lens = { dist: 10, depth: 2, aperture: 0, play: false }; this.haze = []; this.shadowR = 30; this.reflY = null;
     this.rcam = new THREE.PerspectiveCamera();
     this.fx = { blur: 0, hurt: 0, flash: 0, fade: 0, glitch: 0, snow: 0, mono: 0, thermal: 0, warp: 0 };
     this.setQuality(level && QUALITY[level] ? level : this.auto);
@@ -53,10 +55,13 @@ export class Renderer {
 
   setQuality(level) {
     this.level = level; const q = this.q = { ...QUALITY[level] };
-    texOpts.max = q.tex; texOpts.aniso = Math.min(q.aniso, this.r.capabilities.getMaxAnisotropy()); texOpts.detail = !!q.detail;
+    texOpts.max = q.tex; texOpts.aniso = Math.min(q.aniso, this.r.capabilities.getMaxAnisotropy()); texOpts.maps = q.maps;
+    const [pom, range, shadow, bevels, tier, dress] = q.look;
+    Object.assign(LOOK, { pom, range, shadow, bevels, tier, dress, level });
+    U.uPom.value.set(pom, range, shadow, 1);
     this.post?.dispose(); this.reflRT?.dispose(); this.reflRT = null;
     this.post = new Post(this.r, q);
-    if (!this.floatOK) for (const t of [this.post.scene, ...this.post.mips, this.post.rayRT]) if (t) t.texture.type = THREE.UnsignedByteType;
+    if (!this.floatOK) for (const t of this.post.targets) t.texture.type = THREE.UnsignedByteType;
     if (q.refl) this.reflRT = new THREE.WebGLRenderTarget(4, 4, { type: this.floatOK ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: true });
     U.tRefl.value = this.reflRT?.texture || U.tRefl.value;
     this.r.shadowMap.enabled = !!q.shadow; this.sun.castShadow = !!q.shadow;
@@ -99,6 +104,9 @@ export class Renderer {
     this.hemi.groundColor.set(M.gnd).lerp(new THREE.Color(0x404040), 0.5); this.hemi.intensity = M.amb;
     U.uFieldP.value.set(M.field, M.fieldH || 7, M.wet, 0);
     FACADE.uNight.value = M.night ?? 1;
+    U.uRimC.value.set(...M.rim);
+    // sunlight and skylight returned by the ground
+    this.setBounce(M.ground);
     actorLook.uRim.value.setRGB(...M.rim); actorLook.uFill.value = M.inside || M.sunK < 1.5 ? 0.06 : 0.02;
     // capture reflections
     const holder = new THREE.Scene(); holder.add(this.sky);
@@ -109,9 +117,17 @@ export class Renderer {
     this.scene.environment = this.envRT.texture; this.scene.environmentIntensity = M.env;
     this.applyGrade();
   }
+  // Light thrown back up by the ground, tinted by what the ground is made of.
+  setBounce(albedo) {
+    const M = this.mood, a = new THREE.Color(albedo ?? M.gnd), l = a.r * 0.3 + a.g * 0.6 + a.b * 0.1;
+    // keep the hue, and hold reflectance in a range that reads on screen
+    a.multiplyScalar(1 / Math.max(l, 0.01)).lerp(new THREE.Color(1, 1, 1), 0.4).multiplyScalar(THREE.MathUtils.clamp(l * 1.5, 0.12, 0.4) * (l < 0.01 ? 0.3 : 1));
+    const b = new THREE.Color(M.sun).multiplyScalar(M.sunK * Math.max(0.35, this.lightDir.y)).add(this.hemi.color.clone().multiplyScalar(M.amb)).multiply(a);
+    U.uBounce.value.set(b.r, b.g, b.b);
+  }
   applyGrade() {
     const M = this.mood, g = this.post.grade;
-    g.uExp.value = M.exp; g.uBloom.value = M.bloom;
+    g.uExp.value = M.exp; g.uBloom.value = M.bloom * 0.7;
     g.uShadowTint.value.set(...M.tint[0]); g.uHighTint.value.set(...M.tint[1]);
     g.uLook.value.set(M.sat, M.contrast ?? 1.04, M.vig ?? 0.4, 0.025);
     g.uLift.value.set(0.012, 0.014, 0.02);
@@ -174,9 +190,9 @@ export class Renderer {
     e[2] = _c.x; e[6] = _c.y; e[10] = _c.z + 1; e[14] = _c.w;
     rc.projectionMatrixInverse.copy(rc.projectionMatrix).invert();
     const keep = U.tRefl.value; U.tRefl.value = this.fieldTex || null; U.uFieldP.value.w = 0;
-    this.r.shadowMap.autoUpdate = false;
+    this.r.shadowMap.autoUpdate = false; U.uPom.value.w = 0;
     this.r.setRenderTarget(this.reflRT); this.r.clear(); this.r.render(this.scene, rc);
-    this.r.shadowMap.autoUpdate = true;
+    this.r.shadowMap.autoUpdate = true; U.uPom.value.w = 1;
     U.tRefl.value = keep;
     return true;
   }
@@ -198,14 +214,56 @@ export class Renderer {
     this.placeLights();
     r.autoClear = true;
     const refl = this.reflRT && this.reflY !== null && (M.wet > 0.05 || this.water) && this.renderRefl();
+    // relief is the first thing given up when the frame rate sags
+    U.uPom.value.w = this.dyn < 0.75 ? 0 : 1;
     U.uFieldP.value.w = refl ? 1 : 0;
     r.setRenderTarget(this.post.scene); r.render(this.scene, cam);
     const s = _v.copy(U.uSunDir.value).multiplyScalar(1000).add(cam.position), fwd = cam.getWorldDirection(_w).dot(U.uSunDir.value);
     s.project(cam);
     g.uSun.value.set(s.x * 0.5 + 0.5, s.y * 0.5 + 0.5, M.rays && fwd > 0 ? 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(s.x), Math.abs(s.y)), 0.9, 1.5) : 0, M.rays || 0);
+    this.feedPost();
     g.uTime.value = this.time;
     g.uFx.value.set(fx.blur, fx.hurt, fx.flash, fx.fade); g.uFx2.value.y = fx.warp;
     g.uFx3.value.set(fx.glitch, fx.snow, Math.max(fx.mono, M.mono || 0), fx.thermal);
     this.post.render(cam);
   }
+
+  // Hand the camera, sun, lamps and lens to the screen-space passes.
+  feedPost() {
+    const P = this.post, M = this.mood, cam = this.cam, q = this.q, map = q.shadow && this.sun.shadow.map;
+    P.sunU.uCamW.value.copy(cam.matrixWorld);
+    P.sunU.uHasShadow.value = map ? 1 : 0; P.sunU.tShadow.value = map ? map.texture : null;
+    if (map) P.sunU.uShadowM.value.copy(this.sun.shadow.matrix);
+    P.ao.uniforms.uL.value.copy(this.lightDir).transformDirection(cam.matrixWorldInverse);
+    P.ao.uniforms.uK.value.set(map ? Math.min(0.7, 0.3 + M.sunK * 0.13) : 0, M.inside ? 0.7 : 1.1);
+
+    const u = P.rays.uniforms, dark = M.inside ? 1 : 1 - THREE.MathUtils.smoothstep(M.sunK, 1.2, 2.6);
+    u.tNoise.value = U.tNoise.value; u.uSunD.value.copy(this.lightDir);
+    u.uSunL.value.copy(this.sun.color).multiplyScalar(M.sunK);
+    const vol = map && !M.inside ? (M.vol ?? (M.rays ? 0.0006 + M.rays * 0.004 : M.sunK < 1.5 && (M.disc ?? 1) > 0 ? 0.0015 : 0.0006)) : 0;
+    u.uVol.value.set(vol, Math.min(70, this.shadowR * 2), (M.haze ?? (0.012 + Math.min(M.fog, 0.02) * 0.8)) * (0.1 + 0.9 * dark) * (M.inside ? 0.2 : 1), this.time);
+    let n = 0;
+    if (q.lamps && u.uVol.value.z > 0.002) {
+      const max = u.uLP.value.length, put = (x, y, z, r, c, k) => { u.uLP.value[n].set(x, y, z, r); u.uLC.value[n++].set(c.r * k, c.g * k, c.b * k); };
+      for (const s of this.extra || []) if (s.life && n < 3) put(s.x, s.y, s.z, Math.min(s.r, 20), s.c, Math.min(6, s.p * 0.02));
+      const cp = cam.position, fwd = cam.getWorldDirection(_w);
+      _near.length = 0;
+      for (const s of this.haze) {
+        const dx = s.x - cp.x, dy = s.y - cp.y, dz = s.z - cp.z, d = dx * dx + dy * dy + dz * dz;
+        if (d > 120 * 120 || dx * fwd.x + dy * fwd.y + dz * fwd.z < -s.r) continue;
+        s.hd = d; _near.push(s);
+      }
+      _near.sort((a, b) => a.hd - b.hd);
+      for (const s of _near) {
+        if (n >= max) break;
+        const fl = s.fl ? 0.8 + 0.2 * Math.sin(this.time * 13 + s.x) * Math.sin(this.time * 7.1) : 1;
+        put(s.x, s.y, s.z, s.r, s.c, s.k * fl * (1 - THREE.MathUtils.smoothstep(Math.sqrt(s.hd), 80, 120)));
+      }
+    }
+    u.uNL.value = n;
+
+    const L = this.lens, on = q.dof && L.aperture > 0.01 && (!L.play || q.dofPlay);
+    P.uDof.value.set(Math.max(0.3, L.dist), L.depth, on ? this.h * (L.play ? 0.004 : 0.007) * Math.min(1, L.aperture * 2) : 0, L.aperture);
+  }
 }
+const _near = [];

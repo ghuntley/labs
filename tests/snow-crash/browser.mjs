@@ -3,7 +3,7 @@
 // Needs an empty serve-realtime, CHROME and playwright-core on NODE_PATH.
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-const { chromium } = createRequire(import.meta.url)('playwright-core');
+const { chromium, webkit } = createRequire(import.meta.url)('playwright-core');
 const url = process.env.SNOW_CRASH_URL ?? 'http://localhost:8766/games/snow-crash/';
 const only = process.env.ONLY, live = !!process.env.LIVE_SMOKE;
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -26,7 +26,8 @@ const wait = (p, fn, arg, timeout) => p.waitForFunction(fn, arg, { timeout });
 const ev = (p, fn, arg) => p.evaluate(fn, arg);
 const inBeat = (p, ch, b) => wait(p, ([ch, b]) => SC.game && SC.game.ch === ch && SC.game.bi === b && !SC.loading && SC.game.t > 0.2, [ch, b]);
 const go = async (p, ch, b = 0) => { await ev(p, ([ch, b]) => SC.play(ch, b), [ch, b]); await inBeat(p, ch, b); };
-const win = p => ev(p, () => { SC.game.add(600); SC.game.win(); });
+const win = p => ev(p, () => { if (SC.game.narr) SC.game.narr.over = true; SC.game.add(600); SC.game.win(); });
+const speaking = p => wait(p, () => SC.game?.narr?.speaking && SC.voices.now?.src);
 const want = k => !only || only.split(',').includes(k);
 
 try {
@@ -88,6 +89,125 @@ try {
     console.log('desktop: audio, settings, remap, driving, dialogue, retry, persistence, library, walking, duel, skating, research, puzzles, shooting OK');
   }
 
+  if (want('save')) {
+    const s = await open(small, { offline: true });
+    assert.equal(await s.textContent('#playlbl'), 'Start story');
+    await s.click('#play'); await inBeat(s, 1, 0); await win(s); await inBeat(s, 1, 1);
+    for (let i = 1; i <= 3; i++) { await s.waitForTimeout(250); await s.keyboard.press('Space'); await wait(s, i => SC.game.i === i, i); }
+    const score = await ev(s, () => SC.run.score); assert.ok(score > 0);
+    await s.reload(); await screen(s, 'title'); assert.equal(await s.textContent('#playlbl'), 'Continue');
+    await s.click('#play'); await inBeat(s, 1, 1);
+    assert.equal(await ev(s, () => SC.game.i), 3, 'resumes on the same line'); assert.equal(await ev(s, () => SC.run.score), score);
+    assert.equal(await s.textContent('#text'), await ev(s, () => SC.game.lines[3].text));
+    await speaking(s);
+    await s.click('#skip'); await s.waitForSelector('#debrief:not([hidden])'); await s.click('#dgo'); await inBeat(s, 2, 0);
+    await ev(s, () => SC.game.lose('Wrecked')); await s.waitForSelector('#debrief.lost:not([hidden])');
+    await s.click('#dquit'); await screen(s, 'title'); await s.click('#play'); await inBeat(s, 2, 0);
+    assert.equal(await ev(s, () => SC.run.fails), 1, 'the chapter tally is kept');
+    // leaving while the last lines of a won chapter play still counts the chapter
+    const last = await ev(s, () => SC.C.chapter(2).beats.length - 1);
+    await go(s, 2, last); await speaking(s); await ev(s, () => { SC.game.add(600); SC.game.win(); });
+    await wait(s, () => SC.data.ch === 3); await s.reload(); await screen(s, 'title');
+    assert.match(await s.textContent('#playsub'), /Chapter 3/);
+    await s.context().close();
+    console.log('save: reloading resumes the same line with the chapter tally OK');
+  }
+
+  if (want('voice')) {
+    const v = await open(small, { offline: true });
+    await v.click('#play'); await inBeat(v, 1, 0); await ev(v, () => { SC.game.god = true; SC.game.cars = []; });
+    await speaking(v);
+    await wait(v, () => SC.voices.has(2));
+    const packs = await ev(v, () => performance.getEntriesByType('resource').map(r => /assets\/voice\/(\d+)\.bin/.exec(r.name)?.[1]).filter(Boolean));
+    assert.deepEqual(packs, ['01', '02'], 'only this chapter and the next are loaded');
+    await v.waitForSelector('#card.on'); assert.equal(await v.textContent('#card h3'), await ev(v, () => SC.game.lines[0].title));
+    assert.ok(await ev(v, () => SC.sound.under), 'music ducks under speech');
+    await wait(v, () => SC.game.mouth > 0.1);
+    // pausing holds the line where it was
+    await v.keyboard.press('Escape'); await screen(v, 'paused');
+    const at = await ev(v, () => SC.voices.now.off); assert.ok(at > 0 && await ev(v, () => !SC.voices.now.src));
+    await v.click('#settings2'); await v.fill('#o-voice', '0.5');
+    assert.equal(await ev(v, () => SC.sound.vol.voice), 0.5);
+    await v.click('#dlg-settings [data-close]'); await v.click('#resume');
+    await wait(v, at => SC.voices.now?.src && SC.sound.ctx.currentTime - SC.voices.now.t0 >= at, at);
+    // lines left over when the action ends are spoken before moving on
+    await ev(v, () => { SC.game.add(600); SC.game.win(); });
+    await v.waitForSelector('#hud[data-coda] #talk:not([hidden])');
+    const i0 = await ev(v, () => SC.game.narr.cur.i);
+    await wait(v, () => SC.game.narr.codaT > 1); await v.keyboard.press('Space');
+    await wait(v, i => SC.game.narr.cur?.i === i + 1 && SC.voices.now?.src, i0);
+    assert.equal(await v.textContent('#text'), await ev(v, () => SC.game.narr.cur.text));
+    await v.click('#skip'); await inBeat(v, 1, 1);
+    // conversations run on by themselves
+    await speaking(v); assert.equal(await v.getAttribute('#auto', 'aria-pressed'), 'true');
+    await ev(v, () => { SC.voices.stop(); SC.game.narr.t = SC.game.narr.dur; });
+    await wait(v, () => SC.game.i === 1); await speaking(v);
+    await v.keyboard.press('Space'); await wait(v, () => SC.game.i === 2);
+    await v.click('#auto'); assert.equal(await ev(v, () => SC.game.auto), false);
+    // turning voices off falls back to text
+    await v.keyboard.press('Escape'); await v.click('#settings2'); await v.fill('#o-voice', '0'); await v.click('#dlg-settings [data-close]'); await v.click('#resume');
+    assert.ok(await ev(v, () => !SC.game.narr && !SC.voices.now && !SC.sound.under));
+    await go(v, 3, 0); await v.waitForTimeout(1500); assert.ok(await ev(v, () => !SC.game.narr));
+    await v.keyboard.press('Escape'); await v.click('#settings2'); await v.fill('#o-voice', '1'); await v.click('#dlg-settings [data-close]'); await v.click('#resume');
+    await speaking(v);
+    // a cleared place stays open while its lines play
+    await go(v, 5, 0); await speaking(v);
+    await ev(v, () => { const g = SC.game; g.marks.forEach(m => { m.got = true; }); g.me.x = g.exit.x; g.me.z = g.exit.z; });
+    await v.waitForSelector('#hud[data-roam]'); await wait(v, () => SC.game.roamT > 1 && SC.game.narr.speaking && SC.game.narr.t > 0.3);
+    const r0 = await ev(v, () => SC.game.narr.cur.i); await v.keyboard.press('KeyE'); await wait(v, i => SC.game.narr.cur?.i === i + 1, r0);
+    await v.keyboard.down('KeyS'); await wait(v, () => SC.game.me.v > 1); await v.keyboard.up('KeyS');
+    await v.keyboard.down('KeyF'); await wait(v, () => SC.game?.state === 'won' || SC.game?.bi !== 0); await v.keyboard.up('KeyF'); await inBeat(v, 5, 1); assert.ok(await ev(v, () => SC.run.score > 0 && !SC.run.skips));
+    await v.click('#pause'); await v.click('#quit'); await screen(v, 'title'); assert.ok(await ev(v, () => !SC.voices.now));
+    await v.context().close();
+    // a missing pack leaves the scene playable
+    const w = await open(small, { offline: true }); await w.route(/assets\/voice\//, r => r.abort());
+    await w.reload(); await screen(w, 'title'); await w.click('#play'); await inBeat(w, 1, 0);
+    assert.ok(await ev(w, () => !SC.game.narr)); await w.waitForSelector('#card.on');
+    await w.context().close();
+    console.log('voice: per-chapter loading, ducking, pause and resume, volume, leftover lines, wandering, auto-advance, fallback OK');
+  }
+
+  if (want('layout')) {
+    // Words stay along the edges and on screen, on every shape of device.
+    const stray = p => ev(p, () => {
+      const W = innerWidth, H = innerHeight, out = [];
+      const R = [...document.querySelectorAll('.dock > *, #talk > *, #roster')].filter(e => e.getClientRects().length).map(e => [e.id, e.getBoundingClientRect()]).filter(([, r]) => r.height > 0);
+      for (const [id, r] of R) {
+        if (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1) out.push(`${id} off screen`);
+        const near = Math.min(r.left, W - r.right) < W * 0.12 || Math.min(r.top, H - r.bottom) < H * 0.3;
+        const cx = (r.left + r.right) / 2 / W, cy = (r.top + r.bottom) / 2 / H;
+        if (!near || (id !== 'puzzle' && cx > 0.35 && cx < 0.65 && cy > 0.35 && cy < 0.65)) out.push(`${id} mid screen`);
+      }
+      const pads = [...document.querySelectorAll('#touch:not([hidden]) [data-act]:not([hidden]), #touch:not([hidden]) #stick')].map(e => e.getBoundingClientRect()).filter(r => r.width);
+      for (const [id, a] of R) for (const b of pads) if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 6 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 6) out.push(`${id} under a control`);
+      if (document.getElementById('marks').textContent) out.push('words on a marker');
+      return out;
+    });
+    const engines = [['chromium', browser, [[1280, 720, false], [390, 844, true], [844, 390, true], [820, 1180, true]]]];
+    let wk = null;
+    if (process.env.WEBKIT) { wk = await webkit.launch(); engines.push(['webkit', wk, [[390, 844, true], [1180, 820, true]]]); }
+    try {
+      for (const [name, eng, sizes] of engines) for (const [width, height, touch] of sizes) {
+        const ctx = await eng.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch }), p = await ctx.newPage();
+        p.setDefaultTimeout(60000); p.on('pageerror', e => errors.push(`${name}: ${e.message}`));
+        await p.route(/\/(sdk|realtime)\//, r => r.abort());
+        await p.goto(url + '?debug&q=min'); await screen(p, 'title');
+        const press = s => (touch ? p.tap(s) : p.click(s));
+        await press('#play'); await inBeat(p, 1, 0); await speaking(p);
+        for (const [ch, b] of [[2, 0], [3, 0], [11, 1], [20, 0], [13, 3], [42, 1], [37, 1], [38, 0]]) {
+          await go(p, ch, b); await speaking(p);
+          await ev(p, () => { const g = SC.game; g.god = true; SC.hud.banner('Chapter', 'Thirty Minutes', '', 30); SC.hud.banT = 0; SC.hud.hint('Steer and push for speed. Hold to boost.', 30); SC.hud.banT = 30; if (g.topics) { g.k = g.open.lines.length - 1; g.age = 1; g.buf = 'a'; g.bufT = 1; } });
+          await p.waitForTimeout(400);
+          assert.deepEqual(await stray(p), [], `${name} ${width}x${height} ${ch}.${b}`);
+        }
+        await press('#pbody .go'); await press('#pause'); await screen(p, 'paused'); await press('#quit'); await screen(p, 'title');
+        assert.equal(await p.textContent('#playlbl'), 'Continue');
+        await ctx.close();
+      }
+    } finally { await wk?.close(); }
+    console.log('layout: text keeps to the edges on desktop, phone and tablet OK');
+  }
+
   if (want('touch')) {
     const m = await open(phone, { offline: true });
     const cdp = await m.context().newCDPSession(m);
@@ -111,7 +231,11 @@ try {
     await wait(m, () => SC.input.touch.x === 0 && !document.getElementById('stick').classList.contains('on'));
     assert.equal(await ev(m, () => visualViewport.scale), 1);
     // dialogue by tapping
-    await win(m); await inBeat(m, 1, 1); assert.ok(await m.isHidden('#touch'));
+    await speaking(m); await ev(m, () => { SC.game.add(600); SC.game.win(); });
+    await m.waitForSelector('#hud[data-coda] #talk:not([hidden])'); assert.ok(await m.isHidden('#touch'));
+    await wait(m, () => SC.game.narr.codaT > 1); const c0 = await ev(m, () => SC.game.narr.cur.i);
+    await m.tap('#line'); await wait(m, i => SC.game.narr.cur?.i === i + 1, c0);
+    await m.tap('#skip'); await inBeat(m, 1, 1); assert.ok(await m.isHidden('#touch'));
     await ev(m, () => SC.hud.finishLine()); await m.tap('#line'); await wait(m, () => SC.game.i === 1);
     await ev(m, () => SC.hud.finishLine()); await m.touchscreen.tap(200, 400); await wait(m, () => SC.game.i === 2);
     // walking and looking at once
@@ -185,6 +309,20 @@ try {
     await q.click('#play'); await inBeat(q, 1, 0);
     await q.context().close();
     console.log('offline race, text entry and quality switching OK');
+  }
+
+  if (want('render')) {
+    // every shading path compiles, and the depth of field setting reaches the lens
+    const r = await open({ viewport: { width: 480, height: 270 } }, { query: '?debug&q=high', offline: true });
+    r.setDefaultTimeout(180000);
+    await go(r, 21, 1);
+    const look = await ev(r, () => { const V = SC.view, R = V.R; return { env: !!R.scene.environment, hdri: R.sky.material.uniforms.uH.value.x, decals: V.S.dressed.decals, contacts: V.S.contacts.n, lens: R.post.uDof.value.z, ao: !!R.post.aoRT, vol: !!R.post.volRT }; });
+    assert.ok(look.env && look.hdri > 0 && look.decals > 0 && look.contacts > 0 && look.lens > 0 && look.ao && look.vol, JSON.stringify(look));
+    await r.keyboard.press('Escape'); await r.click('#settings2'); await r.fill('#o-dof', '0'); await r.click('#dlg-settings [data-close]'); await r.click('#resume');
+    await wait(r, () => SC.view.R.post.uDof.value.z === 0);
+    await go(r, 3, 0); await go(r, 65, 0);
+    await r.context().close();
+    console.log('render: full shading, dressing, contact shadows and depth of field setting OK');
   }
 
   if (want('capture')) {

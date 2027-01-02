@@ -26,6 +26,7 @@ export class DuelView extends FootView {
     this.foes = new Map(); this.spears = new Map();
     this.yaw = 0; this.cdist = 5.5; this.mid = new THREE.Vector3();
     if (this.fill.p) this.fill.p = 16;
+    if (g.set === 'hops') Object.assign(this.fill, { lift: 6, p: 30, r: 14 }); // above the vines
     if (g.p.foe === 'clint') this.scrollGlow = true;
   }
   fighter(id, w, col, o) {
@@ -48,7 +49,7 @@ export class DuelView extends FootView {
       if (f.who === 'dummy') o.add(model('dummy'));
       else {
         const k = new Kit({ chunk: 1e9 }), R = rng(f.id + 3);
-        for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 0.5; k.cyl('bark', 0xd0c090, x, 0, R.range(-0.3, 0.3), 0.05, 3, { n: 5 }); bush(k, R, x, 0, 1.1, 0.2, 0xb0e090); bush(k, R, x, 0, 1, 1.4, 0xc0f0a0); }
+        for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 0.5; k.cyl('bark', 0xd0c090, x, 0, R.range(-0.3, 0.3), 0.05, 3, { n: 5 }); bush(k, R, x, 0, 1.1, 0.2, 0x90a878); bush(k, R, x, 0, 1, 1.4, 0xa0b888); }
         k.build(o);
       }
       v = { o, prop: true, wob: 0, fall: 0 };
@@ -175,6 +176,13 @@ export class DuelView extends FootView {
     if (g.F.timer && g.timer < 20 && !g.over) V.glitch = Math.max(V.glitch, 0.1);
     this.updatePeers(dt);
     this.camera(dt);
+    // vines between the camera and the player duck out of the way
+    const c = V.camPos, dx = me.x - c.x, dz = me.z - c.z, L = Math.hypot(dx, dz) || 1;
+    for (const [f, v] of this.foes) if (v.prop && f.who === 'vine') {
+      const along = ((f.x - c.x) * dx + (f.z - c.z) * dz) / L, off = Math.abs((f.x - c.x) * dz - (f.z - c.z) * dx) / L;
+      const want = along < L - 0.3 && off < 1.8 ? 0.25 : 1;
+      v.o.scale.y = this.snap ? want : damp(v.o.scale.y, want, 8, dt);
+    }
     this.updateCrowd(dt);
     this.snap = false;
   }

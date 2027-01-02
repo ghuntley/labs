@@ -3,7 +3,7 @@ import * as THREE from '../gfx/three.js';
 import { tree, pine, palm, bush, tuft, cactus, rock, shop, pole, billboard, tower, house, warehouse, streetlight, gate, metaTower, containerS } from '../gfx/scenery.js';
 import { sign, STRIP } from '../gfx/signs.js';
 import { PAINTS } from './stage.js';
-import { tileOf } from '../gfx/mats.js';
+import { tileOf, patch } from '../gfx/mats.js';
 
 const PI = Math.PI, P = {}, Q = {};
 export const ROUTE_MOOD = { strip: 'night', freeway: 'night', burbclave: 'night', columns: 'night', compton: 'golden', chinatown: 'night', canyon: 'golden', zone: 'night', docks: 'night', alcan: 'overcast', street: 'meta', void: 'void', desert: 'dawn', runway: 'dawn', sea: 'overcast', canals: 'gloom', basin: 'night' };
@@ -39,6 +39,7 @@ function each(S, tr, gap, fn, { s0 = -120, s1 = tr.len + 350, jit = 0.3, both = 
 
 function road(S, tr, { walk = true, lines = true, mat = 'asphalt', c = 0x9a9a9a, edge = 1.5 } = {}) {
   const k = S.k, h = tr.half;
+  S.road = { mat, edge, walk };
   ribbon(k, tr, mat, c, -h - edge, h + edge, 0, { ground: true });
   if (lines) {
     for (let i = 1; i < tr.lanes; i++) ribbon(k, tr, 'matte', 0xcfcfc8, -h + i * tr.lw - 0.07, -h + i * tr.lw + 0.07, 0.015, { dash: 4 });
@@ -50,6 +51,7 @@ function road(S, tr, { walk = true, lines = true, mat = 'asphalt', c = 0x9a9a9a,
   }
 }
 function land(S, tr, mat, c, y = -0.05, from = 0) {
+  if (S.road) Object.assign(S.road, { land: mat, landY: y });
   for (const sd of [-1, 1]) for (const [a, b] of [[from, from + 60], [from + 60, from + 250], [from + 250, 900]]) ribbon(S.k, tr, mat, c, sd > 0 ? a : -b, sd > 0 ? b : -a, y, { step: 24, s0: -200, s1: tr.len + 480 });
 }
 // Rolling hills either side.
@@ -88,6 +90,12 @@ function gantry(S, tr, s, id) {
   S.k.at(p.x, 0, p.z, p.ry + PI, () => {
     for (const sd of [-1, 1]) S.k.box('steel', 0x777777, sd * w, 0, 0, 0.5, 8, 0.5);
     S.k.box('steel', 0x777777, 0, 7.4, 0, w * 2, 0.5, 0.5, { skip: '' });
+    if (!S.k.lo) { // truss
+      S.k.box('steel', 0x777777, 0, 8.8, 0, w * 2, 0.2, 0.3, { skip: '' });
+      const n = Math.round(w * 2 / 1.6);
+      for (let i = 0; i < n; i++) { const a = -w + i * w * 2 / n, b = a + w * 2 / n; S.k.rod('steel', 0x777777, [a, i % 2 ? 8.8 : 7.9, 0], [b, i % 2 ? 7.9 : 8.8, 0], 0.06, 4); }
+      for (const sd of [-1, 1]) { S.k.box('steel', 0x777777, sd * w, 8, 0, 0.4, 1, 0.4); S.k.box('matte', 0x888888, sd * w, 0, 0, 1.1, 0.8, 1.1); }
+    }
     sign(S.k, id, -w * 0.4, 6.2, 0.4, 7, 0, { gain: S.night ? 1.1 : 0.9 }); sign(S.k, id, w * 0.4, 6.2, 0.4, 7, 0, { gain: S.night ? 1.1 : 0.9 });
   });
 }
@@ -96,6 +104,11 @@ function overpass(S, tr, s) {
   S.k.at(p.x, 0, p.z, p.ry, () => {
     S.k.box('concrete', 0x999999, 0, 8, 0, 160, 1.8, 14, { skip: '' }); S.k.box('concrete', 0xaaaaaa, 0, 9.8, 6.8, 160, 1, 0.4); S.k.box('concrete', 0xaaaaaa, 0, 9.8, -6.8, 160, 1, 0.4);
     for (const x of [-w - 20, -w, w, w + 20]) for (const z of [-4, 4]) S.k.cyl('concrete', 0x999999, x, 0, z, 0.9, 8);
+    if (!S.k.lo) {
+      for (const z of [-6, -2.5, 2.5, 6]) S.k.box('matte', 0x6a6a68, 0, 7.3, z, 160, 0.7, 0.6, { skip: 't' });
+      for (const x of [-w - 20, -w, w, w + 20]) S.k.box('matte', 0x70706e, x, 6.6, 0, 2.2, 0.8, 13, { skip: '' });
+      for (const z of [-6.8, 6.8]) { S.k.rod('steel', 0x777777, [-80, 11.6, z], [80, 11.6, z], 0.05, 4); for (let x = -40; x <= 40; x += 4) S.k.box('steel', 0x777777, x, 10.8, z, 0.08, 0.8, 0.08); }
+    }
     if (S.night) for (const x of [-5, 5]) { S.k.box(5, 0xffc080, x, 7.9, 0, 2, 0.1, 0.5, { skip: 't' }); S.k.light(x, 6, 0, 0xffb070, 16, 1); }
   });
 }
@@ -139,7 +152,7 @@ const DRESS = {
   },
   freeway(S, tr, g) {
     const k = S.k, R = S.rand, h = tr.half;
-    road(S, tr, { walk: false, edge: 2.5 }); land(S, tr, 'dirt', 0x8a8068, -0.1, h + 2);
+    road(S, tr, { walk: false, edge: 2.5 }); land(S, tr, 'dirt', 0x8a8068, -0.1, h + 2); Object.assign(S.road, { verge: 1, skipL: 22 });
     for (const sd of [-1, 1]) { wall(k, tr, 'concrete', 0xbbbbbb, sd * (h + 2.5), 1); ribbon(k, tr, 'concrete', 0xbbbbbb, Math.min(sd * (h + 2.5), sd * (h + 2.9)), Math.max(sd * (h + 2.5), sd * (h + 2.9)), 1); }
     ribbon(k, tr, 'asphalt', 0x888888, -h - 24, -h - 4, 0.0);
     each(S, tr, 50, (s, sd) => { const p = side(tr, s, sd * (h + 3.5)); streetlight(k, p.x, p.z, p.ry, 0xffa850, 12); }, { jit: 0 });
@@ -174,7 +187,7 @@ const DRESS = {
   },
   alcan(S, tr) {
     const k = S.k, R = S.rand, h = tr.half;
-    road(S, tr, { walk: false, edge: 2 }); ribbon(k, tr, 'dirt', 0x888070, h + 2, h + 30, -0.02); ribbon(k, tr, 'dirt', 0x888070, -h - 30, -h - 2, -0.02);
+    road(S, tr, { walk: false, edge: 2 }); Object.assign(S.road, { land: 'dirt', landY: -0.02 }); ribbon(k, tr, 'dirt', 0x888070, h + 2, h + 30, -0.02); ribbon(k, tr, 'dirt', 0x888070, -h - 30, -h - 2, -0.02);
     hills(S, tr, 'forest', 0x80907a, h + 30, 160, { c2: 0x5a6a58, rough: 2 });
     each(S, tr, 4, (s, sd) => { const x = sd * (h + 28 + R() ** 1.5 * 150), p = tr.at(s, x); pine(k, R, p.x, p.z, R.range(1, 2), S.hillH(s, x) - 0.5); });
     each(S, tr, 110, (s, sd) => { const p = side(tr, s, sd * (h + 14)); shop(k, R, p.x, p.z, p.ry, R.pick(['snooze', 'bnf', 'cosa', 'motel', 'burger', 'tap', 'towne']), { pz: 9 }); });
@@ -183,7 +196,7 @@ const DRESS = {
   },
   desert(S, tr) {
     const k = S.k, R = S.rand, h = tr.half;
-    ribbon(k, tr, 'dirt', 0xc0a080, -h - 3, h + 3, 0, { ground: true });
+    S.road = { mat: 'dirt', edge: 3 }; ribbon(k, tr, 'dirt', 0xc0a080, -h - 3, h + 3, 0, { ground: true });
     hills(S, tr, 'sand', 0xd8b090, h + 3, 30, { c2: 0xb08868, rough: 0.8 });
     each(S, tr, 9, (s, sd) => { const x = sd * (h + 5 + R() * 90), p = tr.at(s, x), y = S.hillH(s, x), r = R(); if (r < 0.3) { k.push(0, y - 0.2, 0); cactus(k, p.x, p.z, R.range(0.8, 1.6)); k.pop(); } else if (r < 0.6) rock(k, R, p.x, y, p.z, R.range(0.5, 4), 0xd0a080); else bush(k, R, p.x, p.z, R.range(0.7, 1.4), y, 0xa89868); });
     each(S, tr, 250, (s, sd) => { const p = tr.at(s, sd * R.range(250, 450)); k.cyl('rock', 0xc08868, p.x, -10, p.z, R.range(60, 120), R.range(60, 130), { r2: 50, n: 9 }); });
@@ -191,7 +204,7 @@ const DRESS = {
   },
   zone(S, tr) {
     const k = S.k, R = S.rand, h = tr.half;
-    ribbon(k, tr, 'mud', 0x8a8078, -h - 4, h + 4, 0, { ground: true }); land(S, tr, 'mud', 0x6a645e, -0.03, h + 4);
+    S.road = { mat: 'mud', edge: 4 }; ribbon(k, tr, 'mud', 0x8a8078, -h - 4, h + 4, 0, { ground: true }); land(S, tr, 'mud', 0x6a645e, -0.03, h + 4);
     each(S, tr, 45, (s, sd) => { const p = side(tr, s, sd * (h + R.range(18, 40))); warehouse(k, R, p.x, p.z, p.ry + R.range(-0.3, 0.3), 30, 20, R.range(8, 14), 0x6a6058); });
     each(S, tr, 10, (s, sd) => { const p = tr.at(s, sd * (h + 5 + R() * 14)), r = R(); if (r < 0.3) S.prop('barrel', p.x, 0, p.z, 0, R.pick([0x7a3020, 0x30507a, 0x8a7a20])); else if (r < 0.5) containerS(k, R, p.x, 0, p.z, R() * 3); else if (r < 0.62) S.prop('sedan_lo', p.x, 0, p.z, R() * 6, 0x3a2a20, 1, { rz: R.range(-0.2, 0.2) }); else if (r < 0.72) { S.prop('barrel', p.x, 0, p.z, 0, 0x402820); S.fire(p.x, 0.9, p.z, 1); } else rock(k, R, p.x, 0, p.z, R.range(0.6, 1.8), 0x777777); });
     each(S, tr, 200, (s, sd) => crane(k, tr.at(s, sd * (h + 70)), 0.5));
@@ -199,7 +212,7 @@ const DRESS = {
   },
   docks(S, tr) {
     const k = S.k, R = S.rand, h = tr.half;
-    ribbon(k, tr, 'hangar', 0x888888, -h - 2, h + 2, 0, { ground: true }); land(S, tr, 'hangar', 0x777777, -0.03, h + 2);
+    S.road = { mat: 'hangar', edge: 0.5 }; ribbon(k, tr, 'hangar', 0x888888, -h - 2, h + 2, 0, { ground: true }); land(S, tr, 'hangar', 0x777777, -0.03, h + 2);
     for (const sd of [-1, 1]) for (let s = -100; s < tr.len + 300; s += 13) {
       if (R() < 0.12) continue;
       for (let row = 0; row < (k.lo ? 1 : 2); row++) { const p = onRoad(tr, s, sd * (h + 3.5 + row * 6)), n = R.int(1, 4); for (let i = 0; i < n; i++) containerS(k, R, p.x, i * 2.6, p.z, p.ry + (row ? 0.5 : 0), 12); }
@@ -210,7 +223,7 @@ const DRESS = {
   },
   runway(S, tr) {
     const k = S.k, R = S.rand, h = tr.half;
-    ribbon(k, tr, 'asphalt', 0xaaaaaa, -h - 10, h + 10, 0, { ground: true }); land(S, tr, 'grass', 0x8a8a68, -0.05, h + 10);
+    S.road = { mat: 'asphalt', edge: 10 }; ribbon(k, tr, 'asphalt', 0xaaaaaa, -h - 10, h + 10, 0, { ground: true }); land(S, tr, 'grass', 0x8a8a68, -0.05, h + 10);
     ribbon(k, tr, 'matte', 0xdddddd, -0.5, 0.5, 0.015, { dash: 15 });
     for (const sd of [-1, 1]) { ribbon(k, tr, 'matte', 0xdddddd, sd * (h + 6) - 0.4, sd * (h + 6) + 0.4, 0.015); for (let s = -100; s < tr.len + 400; s += 30) { const p = tr.at(s, sd * (h + 10)); k.box(6, 0xffc060, p.x, 0, p.z, 0.3, 0.4, 0.3); k.glows.push([new THREE.Vector3(p.x, 0.5, p.z), 0xffb050]); } }
     ribbon(k, tr, 'hangar', 0x999999, h + 60, h + 260, 0, { step: 24 });
@@ -312,25 +325,19 @@ export function raftMass(S, c, s = 1) {
 let cityM;
 function cityMat() {
   if (cityM) return cityM;
-  cityM = new THREE.ShaderMaterial({
-    fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),
-    vertexShader: '#include <fog_pars_vertex>\nvarying vec3 vP; void main(){ vP = position; vec4 mvPosition = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
-    fragmentShader: `#include <fog_pars_fragment>
-      varying vec3 vP; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      void main(){ vec2 p = vP.xz; vec3 c = vec3(.012, .012, .016);
+  cityM = patch(new THREE.MeshStandardMaterial({ roughness: 0.8 }), 'city', { frag: [['#include <emissivemap_fragment>', `{
+        vec2 p = vW.xz; vec3 c = vec3(0.);
         vec2 g = abs(fract(p / 120.) - .5) * 120.; float fw = length(fwidth(p));
         float st = smoothstep(5. + fw, 3., min(g.x, g.y));
-        vec2 cell = floor(p / 6.); float on = step(.72, h(cell));
+        vec2 cell = floor(p / 6.); float on = step(.72, h21(cell));
         float dots = mix(on * smoothstep(.5, .1, length(fract(p / 6.) - .5)) * 3., .12, smoothstep(1., 5., fw));
-        vec3 tint = mix(vec3(1., .6, .25), vec3(.8, .9, 1.), step(.8, h(cell + 3.)));
+        vec3 tint = mix(vec3(1., .6, .25), vec3(.8, .9, 1.), step(.8, h21(cell + 3.)));
         c += tint * dots * (.4 + st * 2.5) * .9;
         vec2 G = abs(fract(p / 600. + .3) - .5) * 600.; float fw2 = smoothstep(10. + fw, 6., min(G.x, G.y));
         c += mix(vec3(1., .15, .1), vec3(1., .9, .7), step(G.x, G.y)) * fw2 * 1.2;
         c += vec3(1., .5, .2) * st * .12;
-        gl_FragColor = vec4(c, 1.);
-        #include <fog_fragment>
-      }`,
-  });
+        totalEmissiveRadiance = c; diffuseColor.rgb = vec3(.03, .03, .035) * (.7 + .6 * h21(floor(p / 24.)));
+      }`]] });
   cityM.userData.shared = true; cityM.userData.noShadow = true;
   return cityM;
 }
@@ -379,6 +386,7 @@ export function buildRoute(S, g) {
   if (g.ch === 21) mood = 'day';
   S.setMood(p.mood || mood, g.set === 'basin' ? { fog: 0.0012 } : g.set === 'sea' ? { fog: 0.0016 } : {});
   S.shadowR = g.kind === 'skate' ? 22 : 40;
+  S.k.sparse = true; // along a road only mid-sized pieces are bevelled
   (DRESS[g.set] || DRESS.strip)(S, tr, g);
   finish(S, tr, g);
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;

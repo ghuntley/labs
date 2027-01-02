@@ -1,7 +1,7 @@
-// Procedural sky dome and the moods each set is lit with.
+// Sky dome, the photographed HDR environments that light each set, and moods.
 import * as THREE from './three.js';
 import { COMMON } from './glsl.js';
-import { U } from './mats.js';
+import { U, HDRI } from './mats.js';
 
 const C = h => new THREE.Color(h);
 
@@ -26,18 +26,26 @@ export const MOODS = {
   dog: { top: '#101010', hor: '#606060', gnd: '#202020', glow: '#ffffff', glowK: 0.2, sun: '#ffffff', sunK: 2.5, el: 50, az: 40, cloud: 0.3, cloudC: '#a0a0a0', stars: 0.5, fog: 0.006, fall: 0.01, exp: 1.2, env: 1.2, wet: 0, field: 2, bloom: 0.08, amb: 0.6, tint: [[1, 1, 1], [1, 1, 1]], sat: 0, rim: [0.5, 0.5, 0.5], mono: 1 },
 };
 
+// mood: [HDRI, share of the environment light it provides, share of its own colour kept]
+export const SKIES = {
+  night: ['city', 0.75, 0.5], dusk: ['dusk', 0.8, 0.4], day: ['day', 0.8, 0.5], golden: ['golden', 0.8, 0.4], dawn: ['dawn', 0.8, 0.4], overcast: ['overcast', 0.85, 0.4],
+  gloom: ['overcast', 0.8, 0.2], seanight: ['night', 0.8, 0.3], meta: ['neon', 0.7, 0.8], void: ['neon', 0.4, 0.6], club: ['club', 0.8, 0.7],
+  warm: ['warm', 0.85, 0.6], cold: ['cold', 0.85, 0.4], dim: ['dim', 0.85, 0.4], bright: ['bright', 0.85, 0.4], dog: ['overcast', 0.8, 0],
+};
+
 export function makeSky() {
   const u = {
     tNoise: U.tCloud, uTime: U.uTime, uSunDir: U.uSunDir,
     uTop: { value: C(0) }, uHor: { value: C(0) }, uGnd: { value: C(0) }, uGlow: { value: C(0) }, uSunC: { value: C(0) }, uCloudC: { value: C(0) },
     uP: { value: new THREE.Vector4() }, // cloud, stars, neon, disc
     uQ: { value: new THREE.Vector4() }, // capture, panels, gain, 0
+    tHdri: { value: null }, uH: { value: new THREE.Vector4() }, uHC: { value: C(0) }, // share, own colour, turn, gain
   };
   const m = new THREE.ShaderMaterial({
     uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }',
     fragmentShader: COMMON + `
-      varying vec3 vD; uniform sampler2D tNoise; uniform float uTime; uniform vec3 uSunDir, uTop, uHor, uGnd, uGlow, uSunC, uCloudC; uniform vec4 uP, uQ;
+      varying vec3 vD; uniform sampler2D tNoise; uniform float uTime; uniform vec3 uSunDir, uTop, uHor, uGnd, uGlow, uSunC, uCloudC; uniform vec4 uP, uQ, uH; uniform sampler2D tHdri; uniform vec3 uHC;
       float cl(vec2 p){ return texture2D(tNoise, p).r * .62 + texture2D(tNoise, p * 3.1 + .3).r * .26 + texture2D(tNoise, p * 9.3).g * .12 + (texture2D(tNoise, p * .23).b - .5) * .5; }
       void main(){
         vec3 d = normalize(vD); float y = d.y;
@@ -62,18 +70,26 @@ export function makeSky() {
         if (uQ.x < .5) c += uSunC * smoothstep(.9993, .9997, sd) * 30. * uP.w;
         if (y < 0.) c = mix(uHor + uGlow * .6, uGnd, smoothstep(0., .12, -y));
         if (uQ.x > .5) {
-          // reflections of signage and ceiling panels that the dome itself doesn't show
           float az = atan(d.z, d.x);
+          // photographed light, turned so its sun sits where ours does and graded to the mood
+          if (uH.x > 0.) {
+            vec2 huv = vec2(fract((az - uH.z) / 6.28318 + .5), acos(clamp(y, -1., 1.)) / PI);
+            vec3 h = (exp2(textureLod(tHdri, huv, 0.).rgb * 10.) - 1.) / 16.;
+            vec3 graded = mix(luma(h) * uHC, h * luma(uHC), uH.y) * uH.w;
+            c = mix(c, graded, uH.x);
+          }
+          float keep = 1. - uH.x * .6;
+          // reflections of signage and ceiling panels that the dome itself doesn't show
           if (uP.z > 0.) {
             float k = floor(az * 9.); float h = hash12(vec2(k, 3.));
             float band = step(abs(y - (.08 + h * .25)), .05 + h * .08) * step(.35, hash12(vec2(k, 9.))) * step(.15, fract(az * 9.));
             vec3 nc = .5 + .5 * cos(6.283 * (h * 3. + vec3(0., .33, .67)));
-            c += nc * band * uP.z * 1.5;
+            c += nc * band * uP.z * 1.5 * keep;
           }
           if (uQ.y > 0.) {
             vec2 g = d.xz / max(y, .05); vec2 f = abs(fract(g * .8) - .5);
-            c += uSunC * step(f.x, .12) * step(f.y, .3) * step(.2, y) * uQ.y * 2.;
-            c += uSunC * .25 * uQ.y * smoothstep(.1, .0, abs(y - .15)) * step(.5, fract(az * 1.3));
+            c += uSunC * step(f.x, .12) * step(f.y, .3) * step(.2, y) * uQ.y * 2. * keep;
+            c += uSunC * .25 * keep * uQ.y * smoothstep(.1, .0, abs(y - .15)) * step(.5, fract(az * 1.3));
           }
           c += uSunC * pow(sd, 20.) * .5 * uP.w;
         }
@@ -93,4 +109,13 @@ export function setSky(mesh, M) {
   u.uCloudC.value.set(M.cloudC).multiplyScalar(M.sunK > 2 ? 1.1 : 1);
   u.uP.value.set(M.cloud, M.stars, M.neon ?? (M.wet > 0.5 && !M.inside ? 0.35 : 0), M.disc ?? 1);
   u.uQ.value.set(0, M.panels || 0, 1, 0);
+  const [name, share, own] = SKIES[M.hdri || M.name] || SKIES.day, tex = HDRI[name];
+  u.tHdri.value = tex || null;
+  // the average radiance the dome alone would give, so exposure holds
+  const avg = u.uTop.value.clone().lerp(u.uHor.value, 0.55).multiplyScalar(0.6).add(u.uGnd.value.clone().multiplyScalar(0.4)).add(u.uGlow.value.clone().multiplyScalar(0.1));
+  if (M.cloud) avg.lerp(u.uCloudC.value.clone().multiplyScalar(0.5).add(u.uGnd.value.clone().multiplyScalar(0.4)), M.cloud * 0.6);
+  avg.add(u.uSunC.value.clone().multiplyScalar((M.panels || 0) * 0.1));
+  avg.addScalar(u.uP.value.z * 0.04);
+  const sd = U.uSunDir.value;
+  u.uHC.value.copy(avg); u.uH.value.set(tex ? share : 0, own, Math.atan2(sd.z, sd.x), 1);
 }

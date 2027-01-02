@@ -52,9 +52,22 @@ export const T = {
 
   // ---- camera
   fovDeg: 58, fovSpeedDeg: 12, chaseDistM: 6.5, chaseHeightM: 2.3, walkCamDistM: 4.2, walkCamHeightM: 1.9,
+  // depth of field: blur gained per unit of defocus, the sharp band either side of a subject, and how far past the player stays sharp in play
+  lensTalkGain: 1.1, lensTalkDepthM: 0.45, lensWideGain: 0.6, lensWideDepthM: 2.5, lensCineGain: 0.9, lensCineDepthM: 0.8,
+  lensPlayGain: 0.7, lensWalkReachM: 28, lensDuelReachM: 16, lensRideReachM: 140, lensPullPerS: 8,
+  // frame-rate governor: resolution scale gives way below adaptMinFps; staying under adaptSlowFps (clear of 30 fps caps) lowers automatic quality
+  adaptWindowS: 2, adaptMinFps: 40, adaptFastFps: 57, adaptFloor: 0.6, adaptSlowFps: 26, adaptSlowWindows: 4,
 
   // ---- story
   lineBaseS: 1.6, linePerCharS: 0.045, lineMaxS: 6.5, skipHoldS: 0.5, skipAfterFails: 2,
+
+  // ---- voices
+  voiceLeadS: 0.8, voiceGapS: 0.35, voiceGapSameS: 0.25, voiceGapCardS: 0.45, voiceTalkPadS: 0.2,
+  voiceFillFrac: 0.7, voiceSpread: 0.8, voiceMaxWaitS: 5, voiceTailS: 3, voiceStallS: 1.5, voiceLoadWaitS: 4, codaGraceS: 0.9,
+  voiceRideMaxS: 95, voiceRideStretch: 1.8, voiceGuideMin: 0.55, voiceCalmMaxS: 50,
+  voiceHoundWaves: 4, voiceMemoMinRate: 0.45,
+  roamMinS: 8, roamMps: 3.6, roamDriftRadS: 0.12, roamDriftAfterS: 2.5,
+  voiceDuckMusic: 0.45, voiceDuckSfx: 0.55, voiceDuckInS: 0.08, voiceDuckOutS: 0.5,
 
   // ---- network
   sendHz: 10, interpDelayMs: 130, retryMs: 1000, retryMaxMs: 15000,
@@ -63,7 +76,7 @@ export const T = {
 // Switches for comparing each feel pattern on and off.
 export const FEEL = {
   hitStop: true, slowMo: true, shake: true, coyote: true, buffer: true, magnetism: true, mercy: true,
-  lastSliver: true, firstMiss: true, tokens: true, adaptive: true, rubberBand: true, speedFov: true, aimAssist: true,
+  lastSliver: true, firstMiss: true, tokens: true, adaptive: true, rubberBand: true, speedFov: true, aimAssist: true, depthOfField: true,
 };
 
 export const DIFF = {

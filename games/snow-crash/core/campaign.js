@@ -2,6 +2,7 @@
 import { CHAPTERS, ACTS } from '../story/chapters.js';
 import { create, isAction } from './game.js';
 import { NET } from './net.js';
+import { speechIn } from './voice.js';
 
 export { CHAPTERS, ACTS };
 export const POV = { hiro: 'Hiro Protagonist', yt: 'Y.T.', fido: 'Fido', jason: 'Jason Breckinridge', mom: 'Y.T.’s Mom', enzo: 'Uncle Enzo', fisheye: 'Fisheye' };
@@ -17,7 +18,7 @@ export const clampBeat = (ch, b) => { ch = Math.max(1, Math.min(CHAPTERS.length,
 export function nextBeat(ch, b) { if (b + 1 < chapter(ch).beats.length) return [ch, b + 1]; return ch < CHAPTERS.length ? [ch + 1, 0] : null; }
 
 export function startBeat(ch, b, o = {}) {
-  const C = chapter(ch), g = create(C.beats[b], { pov: C.pov, ch, ...o });
+  const C = chapter(ch), g = create(C.beats[b], { pov: C.pov, ch, speech: speechIn(ch, b), ...o });
   g.ch = ch; g.bi = b; g.id = beatId(ch, b);
   return g;
 }
@@ -37,4 +38,4 @@ export function complete(d, ch, score, n) {
 export function ranRace(d, score, won) {
   return { ...d, run: Math.max(d.run, Math.min(NET.maxScore, Math.max(0, Math.round(score)))), runs: Math.min(1e7, d.runs + 1), wins: Math.min(1e7, d.wins + (won ? 1 : 0)) };
 }
-export const cardsIn = ch => chapter(ch).beats.flatMap(b => b.lines.filter(l => l[1][0] === '~').map(l => ({ title: l[1].slice(1), text: l[2] })));
+export const cardsIn = ch => chapter(ch).beats.flatMap((b, bi) => b.lines.flatMap((l, i) => (l[1][0] === '~' ? [{ title: l[1].slice(1), text: l[2], b: bi, i }] : [])));

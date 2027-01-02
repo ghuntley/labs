@@ -30,9 +30,10 @@ export class Puzzle extends Sim {
         this.limit = this.kind === 'turfnet' ? 0 : 3.2 * W; this.deal(); break;
       case 'memo':
         this.type = 'memo'; this.goal = 1; this.title = 'NEW TP POOL REGULATIONS'; this.help = 'Marietta estimates 15.62 minutes. Finish between 14:00 and 15:36, and reread one page.';
-        this.pages = 4; this.page = 0; this.seen = new Set([0]); this.reread = false; this.mins = q ? 12 : 0; this.lo = 14; this.hi = 15.6; break;
+        this.pages = 4; this.page = 0; this.seen = new Set([0]); this.reread = false; this.mins = q ? 12 : 0; this.lo = 14; this.hi = 15.6;
+        this.rate = o.speech ? clamp(this.lo / o.speech, T.voiceMemoMinRate, 0.75) : 0.75; break;
       case 'polygraph': case 'resist':
-        this.type = this.kind === 'polygraph' ? 'calm' : 'resist'; this.goal = q ? 3 : this.kind === 'polygraph' ? 24 : 8;
+        this.type = this.kind === 'polygraph' ? 'calm' : 'resist'; this.goal = q ? 3 : this.kind === 'polygraph' ? clamp(Math.round((o.speech || 0) * 0.85), 24, T.voiceCalmMaxS) : 8;
         this.title = this.kind === 'polygraph' ? 'Polygraph' : 'Hold on';
         this.help = this.kind === 'polygraph' ? 'Hold to breathe in, release to breathe out. Keep the needle inside the band.' : 'The chanting wears you down. Pick the one thing that is really yours.';
         this.v = 0.5; this.vel = 0; this.band = 0.5; this.stress = 0; this.trace = [];
@@ -99,7 +100,7 @@ export class Puzzle extends Sim {
         break;
       }
       case 'memo': {
-        this.mins += dt * (this.quick ? 3 : 0.75);
+        this.mins += dt * (this.quick ? 3 : this.rate);
         if (this.take('a') || nav === 1 || I.pick === 0) { if (this.page < this.pages - 1) { this.page++; this.seen.add(this.page); this.emit('move'); } else this.emit('deny'); }
         if (this.take('b') || nav === -1 || I.pick === 1) { if (this.page > 0) { this.page--; this.reread = true; this.emit('move'); this.msg = 'Rereading noted. Approved.'; } else this.emit('deny'); }
         if (this.take('c') || I.pick === 2) {

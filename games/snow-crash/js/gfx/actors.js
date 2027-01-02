@@ -40,12 +40,10 @@ export function decodeBody(pk) {
   return { pos, nor, uv, ji, jw, idx };
 }
 
-const DETAILED = new Set('hiro hirok yt raven juanita librarian enzo fisheye rife da5id vitaly swordsman cop enforcer squeaky lagos jason mom ng lee sushik'.split(' '));
-
 export function loadBody(name) {
   if (LIB.jobs.has(name)) return LIB.jobs.get(name);
   const job = Promise.all([loadClips(), loadPack(`cast/${name}.bin`, false), loadBitmap(`cast/${name}.webp`, texOpts.max * 2),
-    texOpts.detail && DETAILED.has(name) ? loadBitmap(`cast/${name}_n.webp`, texOpts.max) : null]).then(([, pk, img, nimg]) => {
+    texOpts.maps ? loadBitmap(`cast/${name}_n.webp`, texOpts.max) : null]).then(([, pk, img, nimg]) => {
     const d = decodeBody(pk), g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(d.nor, 3));
@@ -91,20 +89,31 @@ function bodyMaterial(def, o) {
           transformed.x += (h - 0.5) * uFx.w * step(0.6, h) * 0.8; transformed.z += (fract(h * 7.3) - 0.5) * uFx.w * 0.3; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uFx; uniform vec3 uFlash, uTint, uRim; uniform float uFill; varying vec3 vObj;')
       .replace('#include <map_fragment>', `#include <map_fragment>
+        // skin: warm hues on the head and body sheets of the atlas
+        vec3 sc0 = diffuseColor.rgb; float scL = sc0.r + sc0.g + sc0.b + 1e-4;
+        float onHead = step(.5, vMapUv.x) * step(vMapUv.x, .875) * step(vMapUv.y, .75), onBody = step(vMapUv.x, .5);
+        float skinK = smoothstep(.40, .47, sc0.r / scL) * smoothstep(.85, .7, sc0.r / scL) * smoothstep(.0, .04, (sc0.g - sc0.b) / scL) * smoothstep(.01, .05, scL) * max(onHead, onBody * .8) * (1. - uFx.x);
         diffuseColor.rgb *= uTint;
         if (uFx.x > 0.0) { float l = dot(diffuseColor.rgb, vec3(.3,.59,.11)); vec3 c = floor(vObj * 90.0);
           float n = fract(sin(dot(c, vec3(12.9,78.2,37.7)) + floor(uTime*10.0)) * 43758.5);
           l = clamp((l * 1.6 + 0.04) * (0.75 + 0.5*n), 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l), uFx.x); }`)
-      .replace('#include <roughnessmap_fragment>', def.nmap ? 'float roughnessFactor = clamp(texture2D(normalMap, vNormalMapUv).b, 0.12, 1.0);' : '#include <roughnessmap_fragment>')
+      .replace('#include <roughnessmap_fragment>', def.nmap ? 'float roughnessFactor = clamp(texture2D(normalMap, vNormalMapUv).b, 0.12, 1.0); roughnessFactor = mix(roughnessFactor, min(roughnessFactor, .55), skinK);' : 'float roughnessFactor = mix(roughness, .5, skinK);')
       .replace('#include <normal_fragment_maps>', def.nmap ? `{ vec3 mapN; mapN.xy = texture2D(normalMap, vNormalMapUv).xy * 2.0 - 1.0; mapN.z = sqrt(max(0.0, 1.0 - dot(mapN.xy, mapN.xy)));
         mapN.xy *= normalScale; normal = normalize(tbn * mapN); }` : '')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        scSss = mix(vec3(.06), vec3(.4, .2, .13), skinK); scThru = skinK * .3;
         { float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
-          totalEmissiveRadiance += uRim * fr + uFlash * (0.35 + fr) + diffuseColor.rgb * uFill;
+          // rim light falls from above and behind, on the side of the key light
+          vec3 rn = normalize(mix(nonPerturbedNormal, normal, .5));
+          float side = .65;
+          #if NUM_DIR_LIGHTS > 0
+          side = .45 + .9 * clamp(dot(rn, normalize(vec3(directionalLights[0].direction.x, .5, -.6))) * .7 + .4, 0., 1.);
+          #endif
+          totalEmissiveRadiance += uRim * fr * side * mix(vec3(1.), diffuseColor.rgb * 2. + .3, .35) + uFlash * (0.35 + fr) + diffuseColor.rgb * uFill;
           if (uFx.x > 0.0) totalEmissiveRadiance += diffuseColor.rgb * 0.35 * uFx.x;
           if (uFx.y > 0.0) { diffuseColor.a = (1.0 - uFx.y) * (0.4 + fr); totalEmissiveRadiance += vec3(0.2,0.5,0.8) * fr * uFx.y; } }`);
   };
-  return patch(m, 'actor', { prev: m.onBeforeCompile, u, key: def.nmap ? '1' : '0' });
+  return patch(m, 'actor', { prev: m.onBeforeCompile, u, sss: 1, key: def.nmap ? '1' : '0' });
 }
 
 // ---------------------------------------------------------------- pose maths
@@ -318,7 +327,7 @@ export class Actor {
     if (Math.abs(this.look) > 0.01) { turn(O, 'chest', 0, 1, 0, this.look * 0.2, true); turn(O, 'neck', 0, 1, 0, this.look * 0.35, true); turn(O, 'head', 0, 1, 0, this.look * 0.45, true); }
     this.talk = damp(this.talk, this.talkT, 10, dt);
     if (this.talk > 0.02) {
-      const j = Math.max(0, Math.sin(this.t * 13) * 0.6 + Math.sin(this.t * 7.3 + 1) * 0.5);
+      const j = this.mouth != null ? (this.jaw = damp(this.jaw || 0, this.mouth, 30, dt)) * 0.9 : Math.max(0, Math.sin(this.t * 13) * 0.6 + Math.sin(this.t * 7.3 + 1) * 0.5);
       turn(O, 'jaw', 1, 0, 0, j * 0.16 * this.talk);
       turn(O, 'head', 1, 0, 0, Math.sin(this.t * 3.1) * 0.03 * this.talk);
     }

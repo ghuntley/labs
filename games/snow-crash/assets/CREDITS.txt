@@ -7,6 +7,19 @@ Vehicles, vessels, props, architecture, signage, music and sound were made
 for this game. The following freely licensed assets were adapted, recoloured,
 costumed, simplified or retargeted for it.
 
+VOICES
+Built with Fish Audio.
+Every line is spoken by a synthetic voice designed for this game from a
+written description. No real person's voice was cloned.
+Performances generated with Fish Audio Drama 3,
+https://huggingface.co/fishaudio/drama-3, using the drama3-small build,
+https://huggingface.co/pentacoxian-dev/drama3-small-GGUF.
+Fish Audio Community License, Version 1.0. Copyright © 39 AI, INC.
+Reference voices designed with Qwen3-TTS 1.7B VoiceDesign by the Qwen team,
+https://github.com/QwenLM/Qwen3-TTS, Apache License 2.0, and one with VoxCPM2
+by OpenBMB, https://github.com/OpenBMB/VoxCPM, Apache License 2.0.
+All run through audio.cpp, https://github.com/0xShug0/audio.cpp.
+
 CHARACTERS AND MOTION CAPTURE
 Microsoft Rocketbox Avatar Library
 https://github.com/microsoft/Microsoft-Rocketbox
@@ -28,6 +41,14 @@ marble_01, metal_plate, mud_cracked_dry_03, natural_walnut_veneer,
 painted_metal_shutter, red_brick_03, rock_face_03, rough_linen,
 rusty_metal_04, tatami_mat, weathered_planks, white_planks_clean,
 white_stucco, wood_floor
+
+LIGHTING
+HDR environments from Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aircraft_workshop_01, belfast_sunset_puresky, boiler_room,
+industrial_sunset_02_puresky, kloofendal_48d_partly_cloudy_puresky,
+kloofendal_overcast_puresky, kloppenheim_06_puresky, metro_noord,
+neon_photostudio, qwantani_night_puresky, shanghai_bund, unfinished_office,
+warm_bar
 
 EARTH IMAGERY
 NASA Visible Earth, Blue Marble "land_ocean_ice_2048". Public domain.

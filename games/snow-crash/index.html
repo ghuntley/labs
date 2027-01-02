@@ -9,65 +9,74 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
 <link rel="preload" href="assets/fonts/display.woff2?v=7c0cd668" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=fcddd57d">
+<link rel="stylesheet" href="style.css?v=8ce866e0">
 <link rel="stylesheet" href="../touch-lock.css">
 <script data-cfasync="false" type="importmap">{"imports":{
-"./core/bot.js":"./core/bot.js?v=ee6994b0",
-"./core/campaign.js":"./core/campaign.js?v=9b4dc3ce",
+"./core/bookmark.js":"./core/bookmark.js?v=7cb8b133",
+"./core/bot.js":"./core/bot.js?v=1bde986a",
+"./core/campaign.js":"./core/campaign.js?v=2193344d",
 "./core/duel.js":"./core/duel.js?v=0d6e33b9",
 "./core/game.js":"./core/game.js?v=9537dc4d",
 "./core/levels.js":"./core/levels.js?v=94ff2f70",
 "./core/net.js":"./core/net.js?v=44ce6f0b",
-"./core/puzzle.js":"./core/puzzle.js?v=9811b758",
+"./core/puzzle.js":"./core/puzzle.js?v=187d7e77",
 "./core/race.js":"./core/race.js?v=835f4782",
-"./core/ride.js":"./core/ride.js?v=75f6da7f",
+"./core/ride.js":"./core/ride.js?v=396fe17f",
 "./core/shoot.js":"./core/shoot.js?v=53a9fccf",
-"./core/sim.js":"./core/sim.js?v=70fa3091",
-"./core/talk.js":"./core/talk.js?v=3e0dd274",
+"./core/sim.js":"./core/sim.js?v=d61128c9",
+"./core/talk.js":"./core/talk.js?v=968e2c61",
 "./core/track.js":"./core/track.js?v=268f44c4",
-"./core/tuning.js":"./core/tuning.js?v=8d8f31c3",
+"./core/tuning.js":"./core/tuning.js?v=bdf75ddf",
 "./core/util.js":"./core/util.js?v=31c7f4a1",
-"./core/walk.js":"./core/walk.js?v=44b52a74",
-"./js/audio.js":"./js/audio.js?v=24d39d0e",
-"./js/cues.js":"./js/cues.js?v=725fcc5d",
+"./core/voice.js":"./core/voice.js?v=5aa4d2a8",
+"./core/walk.js":"./core/walk.js?v=b7e01332",
+"./js/audio.js":"./js/audio.js?v=3243c030",
+"./js/cues.js":"./js/cues.js?v=6c1f49f4",
 "./js/director.js":"./js/director.js?v=b066fc5b",
-"./js/gfx/actors.js":"./js/gfx/actors.js?v=0388222e",
-"./js/gfx/assets.js":"./js/gfx/assets.js?v=9290c4c2",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=fbd668d5",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=280e1e09",
+"./js/gfx/decals.js":"./js/gfx/decals.js?v=570f8509",
 "./js/gfx/fx.js":"./js/gfx/fx.js?v=c619bc5c",
-"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=9048df02",
-"./js/gfx/kit.js":"./js/gfx/kit.js?v=8c7a5dcb",
-"./js/gfx/mats.js":"./js/gfx/mats.js?v=545dd5c2",
-"./js/gfx/models.js":"./js/gfx/models.js?v=3f11e4d7",
-"./js/gfx/post.js":"./js/gfx/post.js?v=e348c92a",
-"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=9d6c8939",
-"./js/gfx/scenery.js":"./js/gfx/scenery.js?v=8f50d071",
-"./js/gfx/signs.js":"./js/gfx/signs.js?v=077efa22",
-"./js/gfx/sky.js":"./js/gfx/sky.js?v=c7a7e608",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=3d6811f5",
+"./js/gfx/governor.js":"./js/gfx/governor.js?v=90ef365b",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=01290ba6",
+"./js/gfx/lens.js":"./js/gfx/lens.js?v=1bfc6afb",
+"./js/gfx/mats.js":"./js/gfx/mats.js?v=dd91381e",
+"./js/gfx/models.js":"./js/gfx/models.js?v=0786fb6a",
+"./js/gfx/post.js":"./js/gfx/post.js?v=364d68d8",
+"./js/gfx/relief.js":"./js/gfx/relief.js?v=19c47b9b",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=b1c44d70",
+"./js/gfx/scenery.js":"./js/gfx/scenery.js?v=2460e1c8",
+"./js/gfx/signs.js":"./js/gfx/signs.js?v=adb0fbe3",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=cc1ef4da",
 "./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
-"./js/gfx/water.js":"./js/gfx/water.js?v=6c30db60",
-"./js/hud.js":"./js/hud.js?v=9decc7a3",
+"./js/gfx/water.js":"./js/gfx/water.js?v=af0ec5ca",
+"./js/hud.js":"./js/hud.js?v=fda56752",
 "./js/input.js":"./js/input.js?v=3b3d8fdc",
 "./js/live.js":"./js/live.js?v=404d3299",
-"./js/main.js":"./js/main.js?v=7504799b",
+"./js/main.js":"./js/main.js?v=0a78e39b",
 "./js/musicworker.js":"./js/musicworker.js?v=2008c30c",
 "./js/synth.js":"./js/synth.js?v=44afcb23",
-"./js/trailer.js":"./js/trailer.js?v=b5be29f0",
-"./js/view.js":"./js/view.js?v=852ab908",
+"./js/trailer.js":"./js/trailer.js?v=11d4a1c5",
+"./js/view.js":"./js/view.js?v=e5a500bd",
 "./js/view/all.js":"./js/view/all.js?v=125aae7d",
-"./js/view/common.js":"./js/view/common.js?v=a74908ac",
-"./js/view/duelview.js":"./js/view/duelview.js?v=08e02f91",
-"./js/view/rideview.js":"./js/view/rideview.js?v=4a117c13",
-"./js/view/sceneview.js":"./js/view/sceneview.js?v=c3e200c1",
-"./js/view/shootview.js":"./js/view/shootview.js?v=700cf6a8",
-"./js/view/walkview.js":"./js/view/walkview.js?v=8b1f4a1d",
-"./js/world/cast.js":"./js/world/cast.js?v=4fd9cb77",
-"./js/world/routes.js":"./js/world/routes.js?v=5c26d94d",
-"./js/world/sets.js":"./js/world/sets.js?v=d91d0d75",
-"./js/world/stage.js":"./js/world/stage.js?v=4493388e",
-"./story/chapters.js":"./story/chapters.js?v=16016cd5"
+"./js/view/common.js":"./js/view/common.js?v=a4d82212",
+"./js/view/duelview.js":"./js/view/duelview.js?v=0a1b1dbc",
+"./js/view/rideview.js":"./js/view/rideview.js?v=da970b0e",
+"./js/view/sceneview.js":"./js/view/sceneview.js?v=3bcf9142",
+"./js/view/shootview.js":"./js/view/shootview.js?v=0024f1f5",
+"./js/view/walkview.js":"./js/view/walkview.js?v=ff237fe6",
+"./js/voice.js":"./js/voice.js?v=da98bd79",
+"./js/world/cast.js":"./js/world/cast.js?v=96f1bdeb",
+"./js/world/dress.js":"./js/world/dress.js?v=2c3b259b",
+"./js/world/routes.js":"./js/world/routes.js?v=d13c704b",
+"./js/world/sets.js":"./js/world/sets.js?v=8f1e1ce4",
+"./js/world/stage.js":"./js/world/stage.js?v=22111856",
+"./story/chapters.js":"./story/chapters.js?v=955f8d49",
+"./story/voices.js":"./story/voices.js?v=2b8e3891"
 }}</script>
 <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
-<script data-cfasync="false" type="module" src="js/main.js?v=7504799b"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=0a78e39b"></script>
 </head>
 <body data-screen="loading">
 <div id="game">
@@ -75,35 +84,47 @@
 
   <div id="hud" hidden>
     <div id="marks" aria-hidden="true"></div>
-    <section id="tl">
-      <div id="chap" class="lbl"></div>
-      <div id="objective"></div>
-      <div class="bar"><i id="objbar"></i></div>
-      <div id="info"></div>
-    </section>
-    <section id="tc"><div id="clock" hidden></div><div id="boss" hidden><span class="lbl"></span><div class="bar"><i class="lag"></i><i></i></div></div></section>
-    <section id="tr">
-      <div class="row"><span id="net" class="pill">Solo</span><button id="emote" aria-label="Signal other players" title="Signal (G)" hidden>!</button><button id="pause" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button></div>
-      <div id="scorebox"><span class="lbl">Score</span> <b id="score">0</b></div>
-      <div id="chargebox"><span class="lbl" id="chargelbl">CIC uplink</span><div class="bar"><i id="chargebar"></i></div></div>
-      <ol id="roster" aria-label="Other players"></ol>
-    </section>
-    <section id="meters"></section>
-    <div id="feed" aria-live="polite"></div>
-    <div id="warn" role="alert"></div>
     <div id="reticle" hidden></div>
-    <div id="banner"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
-    <aside id="card" aria-live="polite"><div class="lbl">CIC intel</div><h3></h3><p></p></aside>
-    <div id="prompt"></div>
-    <div id="hint"></div>
-    <div id="keys"></div>
-    <div id="sub" aria-live="polite"><b></b><span></span></div>
-
-    <section id="puzzle" hidden>
-      <header><h2 id="ptitle"></h2><p id="phelp"></p></header>
-      <div id="pbody"></div>
-      <div id="pmsg" aria-live="polite"></div>
-    </section>
+    <!-- Everything with words in it lives in one of these docks along the edges. -->
+    <div class="dock" id="dtl">
+      <section id="tl">
+        <div id="chap" class="lbl"></div>
+        <div id="objective"></div>
+        <div class="bar"><i id="objbar"></i></div>
+        <div id="info"></div>
+      </section>
+    </div>
+    <div class="dock" id="dtc">
+      <section id="tc"><div id="clock" hidden></div><div id="boss" hidden><span class="lbl"></span><div class="bar"><i class="lag"></i><i></i></div></div></section>
+      <div id="banner"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
+      <div id="warn" role="alert"></div>
+    </div>
+    <div class="dock" id="dtr">
+      <section id="tr">
+        <div class="row"><span id="net" class="pill">Solo</span><button id="emote" aria-label="Signal other players" title="Signal (G)" hidden>!</button><button id="pause" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button></div>
+        <div id="scorebox"><span class="lbl">Score</span> <b id="score">0</b></div>
+        <div id="chargebox"><span class="lbl" id="chargelbl">CIC uplink</span><div class="bar"><i id="chargebar"></i></div></div>
+        <ol id="roster" aria-label="Other players"></ol>
+      </section>
+      <div id="feed" aria-live="polite"></div>
+    </div>
+    <div class="dock" id="dbl">
+      <div id="hint"></div>
+      <section id="meters"></section>
+    </div>
+    <div class="dock" id="dbc">
+      <aside id="card" aria-live="polite"><div class="lbl">CIC intel</div><h3></h3><p></p></aside>
+      <div id="sub" aria-live="polite"><b></b><span></span></div>
+    </div>
+    <div class="dock" id="dbr">
+      <section id="puzzle" hidden>
+        <header><h2 id="ptitle"></h2><p id="phelp"></p></header>
+        <div id="pbody"></div>
+        <div id="pmsg" aria-live="polite"></div>
+      </section>
+      <div id="prompt"></div>
+      <div id="keys"></div>
+    </div>
 
     <section id="talk" hidden>
       <div id="choices"></div>
@@ -193,7 +214,8 @@
       <h3>Story</h3>
       <ul>
         <li>Progress saves after every scene. Any chapter can be opened from the chapter list, and any scene can be skipped from the pause menu.</li>
-        <li>Intel cards you pass are kept in the CIC Library once you finish their chapter.</li>
+        <li>Every line is voiced. Conversations carry on by themselves; press Next to cut ahead or turn Auto off. Lines still unheard when an action scene ends play before you move on, and <b>Move on</b> skips them. Voice volume is in Settings.</li>
+        <li>Intel cards you pass are kept in the CIC Library once you finish their chapter, where you can listen to them again.</li>
         <li>Good play charges the CIC uplink. When it fills you get ten seconds of extra power and bonus score.</li>
       </ul>
       <h3>Playing together</h3>
@@ -202,7 +224,7 @@
         <li><b>Street Run.</b> A rotating series of live races. Grab the gold hypercards before anyone else. AI racers fill empty slots, so it works offline too.</li>
       </ul>
       <h3>Credits</h3>
-      <p class="note">An unofficial fan adaptation of <i>Snow Crash</i> by Neal Stephenson. Dialogue is condensed and paraphrased, and some passages are left out. Vehicles, props, music and sound were made for this game. Characters and some motion come from the Microsoft Rocketbox Avatar Library (MIT). Animation from Quaternius' Universal Animation Library (CC0). Surface textures from Poly Haven (CC0). Earth imagery from NASA (public domain). Fonts: Barlow and VT323 (SIL OFL). Rendering with three.js (MIT). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+      <p class="note">An unofficial fan adaptation of <i>Snow Crash</i> by Neal Stephenson. Dialogue is condensed and paraphrased, and some passages are left out. Vehicles, props, music and sound were made for this game. Voices are synthetic. Built with Fish Audio (Drama 3), from original voices designed with Qwen3-TTS. Characters and some motion come from the Microsoft Rocketbox Avatar Library (MIT). Animation from Quaternius' Universal Animation Library (CC0). Surface textures and HDR lighting from Poly Haven (CC0). Earth imagery from NASA (public domain). Fonts: Barlow and VT323 (SIL OFL). Rendering with three.js (MIT). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
     </div>
   </dialog>
 
