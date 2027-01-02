@@ -413,15 +413,20 @@ class Combat {
       }
       const left = this.enemies;
       if (src === g.player && !left.length && this.enc && !this.enc.spec.external) {
-        const final = this.enc.wave >= this.enc.waves.length - 1;
-        if (TUNE.on.killSlowmo && (final || f?.arch?.boss)) { if (this.focusing) this.setFocus(false); this.slow(TUNE.feel.killSlowScale, TUNE.feel.killSlowSec, { force: true }); }
-        if (final && (o.kind === 'melee' || f?.arch?.boss) && !this.camera.ins) this.cine(src, t, { dur: 1.1, force: true });
+        const E = this.enc, S = E.spec, w = E.waves[E.wave] || {}, boss = !!f?.arch?.boss, final = E.wave >= E.waves.length - 1 && !E.pending.length;
+        const last = { src, t, melee: o.kind === 'melee', boss, at: E.t };
+        if (boss || (final && !(S.until || S.survive || S.goal || w.until || w.goal || w.survive))) this.lastBlow(last, final);
+        else if (final) E.lastBlow = last;      // a scripted fight may go on after the room is cleared
       }
       if (f?.arch?.role === 'duelist' || f?.arch?.boss) this.bark(t, 'down', true);
       else if (left.length && g.rand() < 0.35) this.bark(left[0], 'down');
       else if (src?.f && !src.f.hero && src.team === 'hero') this.bark(src, 'kill');
       else if (!left.length) { const al = this.fighters.find(x => live(x) && x.team === 'hero' && !x.f?.hero); if (al) this.bark(al, 'clear'); }
     }
+  }
+  lastBlow({ src, t, melee, boss }, final = true) {
+    if (TUNE.on.killSlowmo && (final || boss)) { if (this.focusing) this.setFocus(false); this.slow(TUNE.feel.killSlowScale, TUNE.feel.killSlowSec, { force: true }); }
+    if (final && (melee || boss) && !this.camera.ins) this.cine(src, t, { dur: 1.1, force: true });
   }
   failText(src, o) {
     if (!src || src === this.g.player) return 'Your mind made it real.';
@@ -630,9 +635,10 @@ class Combat {
         for (const f of alive) { if (f.f?.puppet) continue; f.hpFloor = 0; if (scripted) { f.hp = Math.min(f.hp, 1); if (f.f) f.f.phases = null; } else this.kill(f, p); }
         if (scripted && enc.waveT > 6) { for (const k in enc.counts) enc.counts[k] += 1; for (const k in this.counts) this.counts[k] += 1; }
       }
-      if (spec.until?.(g, enc)) return { value: 'done' };
-      if (spec.goal && this.goalMet(spec.goal, enc)) return { value: 'done' };
-      if (spec.survive && enc.t >= (g.quick ? 2 : spec.survive)) return { value: 'done' };
+      const won = () => { if (enc.lastBlow && enc.t - enc.lastBlow.at < 0.5) this.lastBlow(enc.lastBlow); enc.lastBlow = null; return { value: 'done' }; };
+      if (spec.until?.(g, enc)) return won();
+      if (spec.goal && this.goalMet(spec.goal, enc)) return won();
+      if (spec.survive && enc.t >= (g.quick ? 2 : spec.survive)) return won();
       if (wait > 0) { wait -= dt; if (wait <= 0) next(); return false; }
       let cleared = w.until ? w.until(g, enc) : w.goal ? this.goalMet(w.goal, enc, true) : w.survive ? enc.waveT >= (g.quick ? 1 : w.survive) : !spec.until && !spec.survive && !spec.goal && !spec.external && alive.length === 0 && !enc.pending.length;
       if (this.botS.skip) { this.botS.skip = false; cleared = true; }
@@ -642,7 +648,7 @@ class Combat {
         w.end?.(g, enc); g.event('waveEnd', { index: enc.wave });
         if (w.until || w.goal || w.survive) for (const f of enc.alive()) if (w.clear) this.dismiss(f).remove();
         if (enc.wave + 1 < waves.length) { enc.counts0 = { ...enc.counts }; const dl = waves[enc.wave + 1].delay ?? spec.waveDelay ?? TUNE.flow.waveDelaySec; if (dl > 0 && !g.quick) wait = dl; else next(); }
-        else return { value: 'done' };
+        else return won();
       }
       return false;
     }, { kind: 'fight', bot: inp => this.bot(inp), init: t => { enc.task = t; t.end = () => this.endFight(enc); } });
