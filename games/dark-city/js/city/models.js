@@ -1,7 +1,7 @@
 // Loads the Blender-built models and draws them with one material that knows every finish.
 import * as THREE from '../vendor/three.js';
 import * as assets from '../core/assets.js';
-import { hostMaterial, depthMaterials } from './host.js';
+import { hostMaterial, depthMaterials, lookState } from './host.js';
 import { useTextures, releaseTextures, S, MAXSURF } from './textures.js';
 import { signAtlas } from './signs.js';
 
@@ -12,9 +12,9 @@ const FINISH = {
   enamel: [0.35, 0, 'plaster', 0.15, 0.4, 0], matte: [0.8, 0, 'concrete', 0.4, 0, 0], brass: [0.3, 1, 'metal', 0.25, 0, 0], lamp: [0.2, 0, 'plaster', 0, 0, 0],
   stone: [0.85, 0, 'concrete', 1, 0, 0], checker: [0.32, 0.1, 'plaster', 0.05, 1, 1], paper: [0.85, 0, 'plaster', 0.3, 0, 0], steel: [0.4, 0.9, 'metal', 0.4, 0, 0],
   dark: [0.7, 0, 'plaster', 0.1, 0, 0], brick: [0.88, 0, 'brick', 1, 0, 0], leaf: [0.7, 0, 'roof', 1, 0, 0], planks: [0.8, 0, 'wood', 1, 0, 0],
-  paint: [0.55, 0, 'wood', 0.45, 0.15, 1], paint2: [0.5, 0, 'plaster', 0.3, 0.2, 2], news: [0.85, 0, 'plaster', 0.1, 0, 0], poster: [0.6, 0, 'plaster', 0.1, 0, 0],
+  paint: [0.55, 0, 'wood', 0.45, 0.15, 1], paint2: [0.5, 0, 'plaster', 0.3, 0.2, 2], news: [0.85, 0, 'plaster', 0.1, 0, 0], poster: [0.6, 0, 'plaster', 0.1, 0, 0], well: [0.9, 0, 'plaster', 0, 0, 0],
 };
-const NF = 24;
+const NF = 28;
 
 const HEAD = (inst, level, tex) => ({
   defines: `#define CY_HASNORMAL\n#define CY_Q ${level}\n${inst ? '#define KM_INST' : ''}\n${tex ? '#define CY_TEX' : ''}`,
@@ -26,7 +26,7 @@ attribute vec4 kA; attribute vec4 kB; attribute vec4 kC; attribute vec4 kD; // p
 #else
 uniform vec4 kB, kC, kD, kE;
 #endif
-varying vec3 vKP; varying vec3 vKN; varying vec4 vKC; varying vec4 vKE; flat varying vec4 vKT; flat varying vec4 vKU; flat varying vec2 vKM; flat varying vec3 vKI;
+varying vec3 vKP; varying vec3 vKN; varying vec4 vKC; varying vec4 vKE; flat varying vec4 vKT; flat varying vec4 vKU; flat varying vec2 vKM; flat varying vec3 vKI; varying vec3 vKV;
 vec3 kUnpack(float c){ c = floor(c + 0.5); vec3 v = vec3(floor(c / 65536.0), mod(floor(c / 256.0), 256.0), mod(c, 256.0)) / 255.0; return v * v; }
 `,
   vertex: /* glsl */`{
@@ -47,6 +47,10 @@ vec3 kUnpack(float c){ c = floor(c + 0.5); vec3 v = vec3(floor(c / 65536.0), mod
   { float c = cos(kD.z), s = sin(kD.z); p.xy = vec2(p.x * c - p.y * s, p.x * s + p.y * c); n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c); }
   { float c = cos(kA.w), s = sin(kA.w); p.xz = vec2(p.x * c + p.z * s, p.z * c - p.x * s); n.xz = vec2(n.x * c + n.z * s, n.z * c - n.x * s); }
   cyPos = p + kA.xyz; cyNor = n;
+  { vec3 e = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz - kA.xyz; float c = cos(kA.w), s = sin(kA.w);
+    e.xz = vec2(e.x * c - e.z * s, e.z * c + e.x * s); vKV = position - e / kD.x; }
+#else
+  vKV = position - (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
 #endif
 }`,
 });
@@ -54,7 +58,7 @@ vec3 kUnpack(float c){ c = floor(c + 0.5); vec3 v = vec3(floor(c / 65536.0), mod
 function fragHooks(glassPass) {
   return {
     fhead: /* glsl */`
-varying vec3 vKP; varying vec3 vKN; varying vec4 vKC; varying vec4 vKE; flat varying vec4 vKT; flat varying vec4 vKU; flat varying vec2 vKM; flat varying vec3 vKI;
+varying vec3 vKP; varying vec3 vKN; varying vec4 vKC; varying vec4 vKE; flat varying vec4 vKT; flat varying vec4 vKU; flat varying vec2 vKM; flat varying vec3 vKI; varying vec3 vKV;
 uniform vec4 uKFin[${NF}]; uniform vec4 uKFin2[${NF}];
 uniform highp sampler2DArray tAlb, tNor; uniform sampler2D tNoise; uniform vec4 uSurf[${MAXSURF}]; uniform vec4 uSurfM[${MAXSURF}];
 uniform vec4 uKW; // time, night, wet, flash allowed
@@ -62,6 +66,7 @@ uniform vec3 uKSky, uKGnd;
 #ifndef KM_INST
 uniform vec4 kE;
 #endif
+float kH(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float kOcc; vec3 kRefl; float kGloss; vec3 kAlb; float kMetal; float kCoat;
 `,
     surface: glassPass ? /* glsl */`{
@@ -69,7 +74,8 @@ float kOcc; vec3 kRefl; float kGloss; vec3 kAlb; float kMetal; float kCoat;
   float nv = abs(dot(normal, V));
   float F = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
   float dirt = texture(tNoise, vKP.xy * 1.3 + vKP.z).r;
-  diffuseColor = vec4(0.01, 0.012, 0.012, clamp(0.22 + F * 0.8 + (dirt - 0.5) * 0.15, 0.0, 1.0));
+  // clear enough to film whoever sits inside
+  diffuseColor = vec4(0.01, 0.012, 0.012, clamp(0.07 + F * 0.45 + (dirt - 0.5) * 0.06, 0.0, 0.55));
 #ifdef CY_PBR
   roughnessFactor = 0.05 + 0.08 * smoothstep(0.5, 0.8, dirt); metalnessFactor = 0.0;
 #endif
@@ -93,14 +99,32 @@ float kOcc; vec3 kRefl; float kGloss; vec3 kAlb; float kMetal; float kCoat;
     c = mix(c, 0.5, smoothstep(0.01, 0.04, length(gx) + length(gy)));
     alb = mix(alb, vec3(0.015), c);
   }
-  if (id == 22) { // newsprint
-    vec2 q = uv * vec2(9.0, 7.0); vec2 f = fract(q);
-    float colm = step(0.12, fract(q.x * 3.0)) * step(0.5, fract(q.y * 22.0));
-    float head = step(0.72, f.y) * step(f.y, 0.9) * step(0.1, f.x) * step(f.x, 0.9);
-    float pic = step(0.55, fract(sin(dot(floor(q * vec2(3.0, 2.0)), vec2(12.9, 78.2))) * 437.5)) * step(f.y, 0.65);
-    float ink = max(max(colm * 0.45 * step(f.y, 0.68), head * step(0.3, fract(q.x * 14.0))), pic * 0.6);
-    ink = mix(ink, 0.25, smoothstep(0.004, 0.02, length(gx) + length(gy)));
-    alb *= 1.0 - ink * 0.8;
+  if (id == 22) { // newsprint: a masthead, a headline, a picture and columns of type
+    vec2 q = uv * vec2(2.6, 2.0); vec2 f = fract(q); float h = kH(floor(q) + floor(vKC.r * 90.0));
+    float px = length(gx) + length(gy);
+    float colm = step(0.1, fract(f.x * 5.0)) * mix(step(0.45, fract(f.y * 60.0)), 0.55, smoothstep(0.002, 0.006, px));
+    float mast = step(0.86, f.y) * step(f.y, 0.95) * step(0.12, f.x) * step(f.x, 0.88) * step(0.2, fract(f.x * 13.0));
+    float head = step(0.70, f.y) * step(f.y, 0.81) * step(0.06, f.x) * step(f.x, 0.6 + 0.35 * h) * step(0.25, fract(f.x * 16.0 + h));
+    float pic = step(abs(f.x - (0.3 + 0.4 * h)), 0.2) * step(0.36, f.y) * step(f.y, 0.64);
+    float ink = max(max(colm * 0.4 * step(f.y, 0.66) * step(0.05, f.y) * step(abs(f.x - 0.5), 0.45), max(mast, head) * 0.95), pic * (0.35 + 0.5 * nz.g));
+    ink = mix(ink, 0.25, smoothstep(0.01, 0.05, px));
+    alb *= 1.0 - ink * 0.85;
+  }
+  if (id == 23) { // printed bills and magazine covers
+    bool mag = ch == 10.0;
+    vec2 cs = mag ? vec2(0.22, 0.275) : vec2(0.7, 1.0);
+    vec2 g = (uv - (mag ? vec2(-1.11, 0.995) : vec2(0.0, 0.0))) / cs;
+    float h = kH(floor(g) + floor(vKM.y * 17.0) + vKC.rg * 31.0);
+    vec2 q = fract(g);
+    vec3 ink = mag ? vec3(0.04) : mix(vec3(0.03, 0.03, 0.04), vec3(0.35, 0.05, 0.03), step(0.5, fract(h * 7.0)));
+    vec3 ink2 = mag ? vec3(0.75, 0.7, 0.6) : vec3(0.6, 0.45, 0.15);
+    float disc = 1.0 - smoothstep(0.2, 0.23, length((q - vec2(0.35 + 0.3 * h, 0.45)) * vec2(0.8, 1.0)));
+    float body = step(abs(q.x - 0.35 - 0.3 * h), 0.16 + (0.4 - q.y) * 0.5) * step(q.y, 0.42);
+    float top = step(abs(q.y - 0.85), 0.07) * step(abs(q.x - 0.5), 0.4) * step(0.3, fract(q.x * 9.0 + h));
+    float lines = step(0.5, fract(q.y * 16.0)) * step(q.y, 0.22) * step(0.06, q.y) * step(abs(q.x - 0.5), 0.36);
+    vec3 c = mag ? mix(mix(alb, ink, max(disc, body) * 0.7), ink2, top) : mix(mix(alb, ink2, step(0.5, h) * step(q.y, 0.5) * 0.6), ink, max(max(disc * 0.8, lines * 0.6), top * 0.85));
+    alb = mix(c, alb * 0.8, smoothstep(0.1, 0.4, (length(gx) + length(gy)) / cs.x));
+    if (!mag) alb *= 0.75 + 0.35 * nz.r;
   }
 #ifdef CY_TEX
   if (F.w > 0.0) {
@@ -133,6 +157,44 @@ float kOcc; vec3 kRefl; float kGloss; vec3 kAlb; float kMetal; float kCoat;
     alb = vKC.rgb * 0.25 + 0.02;
   } else if (id == 5) {
     alb = vec3(0.01, 0.012, 0.013);
+#ifdef KM_INST
+    emit = vKI * lights * 0.12 * mix(0.15, 1.0, uKW.y); // lit glass seen from afar
+#endif
+  } else if (id == 24) {
+    // stairwell seen through an opening in solid ground: x in -1..1, descending toward +z from z = -1.8
+    vec3 d = normalize(vKV); vec3 o = vKP; d.y = min(d.y, -0.02);
+    d.x = abs(d.x) < 1e-4 ? 1e-4 : d.x; d.z = abs(d.z) < 1e-4 ? 1e-4 : d.z;
+    float tx = ((d.x > 0.0 ? 1.0 : -1.0) - o.x) / d.x;
+    float tz = ((d.z > 0.0 ? 7.0 : -2.1) - o.z) / d.z;
+    float slope = 0.62; // drop per metre
+    // plane y = -(z + 1.8) * slope
+    float den = d.y + slope * d.z;
+    float ts = den < -1e-4 ? max(0.0, (-(o.z + 1.8) * slope - o.y) / den) : 1e4;
+    if (d.z > 0.0) { float tc = (1.9 - o.z) / d.z; if (o.y + d.y * tc > -0.4) tz = min(tz, tc); } // lintel over the passage
+    float tf = (-3.4 - o.y) / d.y;
+    float t = min(min(tx, tz), min(ts, tf));
+    vec3 p = o + d * t; float depth = -p.y;
+    vec3 c; float sh = 1.0;
+    if (t == ts && ts < tf) {
+      float u = (p.z + 1.8) / 0.29; float f = fract(u);
+      // looking down the flight only treads show; looking back up it, risers take over
+      float riser = clamp(-d.z / max(-d.y, 0.05) * slope, 0.0, 0.85);
+      float tread = 1.0 - smoothstep(1.0 - riser - 0.02, 1.0 - riser, f);
+      c = mix(vec3(0.09, 0.09, 0.085), vec3(0.24, 0.23, 0.21) * (0.55 + 0.45 * smoothstep(0.0, 0.5, f)), tread);
+      c += vec3(0.10) * (1.0 - smoothstep(0.0, 0.07, abs(f - (1.0 - riser - 0.08))));
+      sh = 0.6 + 0.4 * smoothstep(1.0, 0.7, abs(p.x));
+    } else if (t == tf) { c = vec3(0.2, 0.19, 0.17); }
+    else if (t == tx) {
+      vec2 g = vec2(p.z, p.y) / vec2(0.3, 0.15); g.x += 0.5 * mod(floor(g.y), 2.0); vec2 f = abs(fract(g) - 0.5);
+      float aa = 1.0 - smoothstep(0.1, 0.4, (length(gx) + length(gy)) * (1.0 + t * 0.3) / 0.15); c = vec3(0.42, 0.41, 0.36) * (1.0 - 0.3 * aa * step(0.44, max(f.x, f.y)));
+      float above = p.y + max(p.z + 1.8, 0.0) * slope;
+      if (abs(above - 1.3) < 0.15) c = vec3(0.08, 0.2, 0.14);
+      if (abs(above - 0.9) < 0.03) c = vec3(0.5, 0.4, 0.2);
+    } else { c = vec3(0.12, 0.12, 0.1); if (p.z > 5.0 && abs(p.x) < 0.75 && p.y < -1.3) c = vec3(1.2, 1.05, 0.7); }
+    float glow = smoothstep(0.2, 2.6, depth) * (0.4 + 0.6 * smoothstep(-1.0, 4.0, p.z));
+    alb = c * (0.7 - 0.5 * smoothstep(0.0, 2.0, depth)) * sh;
+    emit = c * sh * vec3(0.85, 0.9, 0.65) * (0.03 + 0.45 * glow) * max(lights, 0.15);
+    rough = 0.8;
   } else {
     // handling wear on arrises, grime in hollows and toward the ground
     float wear = smoothstep(0.45, 0.9, vKE.x * (0.4 + nf.b * 1.2)) * F2.w;
@@ -146,7 +208,7 @@ float kOcc; vec3 kRefl; float kGloss; vec3 kAlb; float kMetal; float kCoat;
     float wet = uKW.z * (0.4 + 0.6 * smoothstep(0.2, 0.9, Nw0.y));
     alb *= 1.0 - 0.3 * wet * (1.0 - metal) * (1.0 - kCoat);
     rough = mix(rough, min(rough, 0.2), wet * 0.6);
-    if (ch == 8.0) { // inside a lit cabin
+    if (ch == 8.0 || ch == 10.0) { // inside a lit cabin
 #ifdef KM_INST
       float cab = lights;
 #else
@@ -187,15 +249,42 @@ float kOcc; vec3 kRefl; float kGloss; vec3 kAlb; float kMetal; float kCoat;
   reflectedLight.indirectDiffuse += mix(uKGnd, uKSky, inverseTransformDirection(normal, viewMatrix).y * 0.5 + 0.5) * kAlb * 0.25 * kOcc;
 #endif
   reflectedLight.indirectSpecular += env * ek * kOcc * (fr * max(kGloss, kCoat * 0.8) + kAlb * kMetal * kGloss * 1.5);
-}`,
+` + (glassPass ? '  reflectedLight.indirectSpecular *= 0.5; reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(1.5));
+' : '') + `}`,
   };
 }
 
+// Hangs live references on userData without breaking Object3D.clone(), which copies userData as JSON.
+export function attach(obj, key, value) { Object.defineProperty(obj.userData, key, { value, enumerable: false, writable: true, configurable: true }); }
+
 export class Models {
   static async use(R) {
+    Models.sweep(R);
     let s = stores.get(R);
-    if (!s) { s = { n: 0, p: Models.create(R) }; stores.set(R, s); }
+    if (!s) { const n = s = { n: 0, p: Models.create(R).then(m => (n.m = m)) }; stores.set(R, s); }
     s.n++; return s.p;
+  }
+  // Hosts do not always dispose what they were given. Objects left behind by an earlier set are freed here.
+  static track(R, root) {
+    const s = stores.get(R); if (!s) return;
+    const rec = { root, set: R.set, seen: false };
+    (s.loose ||= new Set()).add(rec);
+    let me = null; root.traverse(o => { if (!me && o.isMesh) me = o; });
+    if (me) me.onBeforeRender = () => { rec.seen = true; Models.follow(R); };
+    return () => s.loose.delete(rec);
+  }
+  static sweep(R) {
+    const s = stores.get(R); if (!s?.loose) return;
+    for (const rec of [...s.loose]) {
+      let o = rec.root; while (o.parent) o = o.parent;
+      if (o === R.scene || o === R.world) { rec.seen = true; continue; }
+      if (rec.set ? rec.set !== R.set : rec.seen) rec.root.userData.dispose?.();
+    }
+  }
+  static follow(R) {
+    const m = stores.get(R)?.m; if (!m || m.held) return;
+    const t = R.shared?.uTime?.value ?? 0; if (t === m.at) return; m.at = t;
+    const L = lookState(R); if (L) m.sync(t, L.night, L.wet);
   }
   static release(R) {
     const s = stores.get(R); if (!s || --s.n > 0) return;
@@ -214,7 +303,7 @@ export class Models {
       P.mats.forEach((n, i) => {
         const f = FINISH[n] || FINISH.matte, grain = ['wood', 'planks'].includes(n) ? 2.5 : ['stone', 'brick'].includes(n) ? 1.5 : 3;
         this.U.uKFin.value[i].set(f[0], f[1], S[f[2]], f[3]);
-        this.U.uKFin2.value[i].set(f[4], f[5], n === 'brick' || n === 'planks' ? 1 : grain, ['chrome', 'glass', 'lamp', 'cloth', 'paper', 'rubber', 'leaf', 'news', 'poster'].includes(n) ? 0.1 : 1);
+        this.U.uKFin2.value[i].set(f[4], f[5], n === 'brick' || n === 'planks' ? 1 : grain, ['chrome', 'glass', 'lamp', 'cloth', 'paper', 'rubber', 'leaf', 'news', 'poster', 'well'].includes(n) ? 0.1 : 1);
       });
       this.glassId = P.mats.indexOf('glass');
       P.total = P.v.col.length / 4; return P;

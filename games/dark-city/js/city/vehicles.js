@@ -1,7 +1,7 @@
 // Vehicles of the period. Each faces +Z and stands on y = 0.
 import * as THREE from '../vendor/three.js';
 import { clamp, damp, rng, hash, wrap } from '../core/util.js';
-import { Models } from './models.js';
+import { Models, attach } from './models.js';
 import { lookState, isBare } from './host.js';
 import { TUNE } from './tuning.js';
 
@@ -61,15 +61,15 @@ export async function vehicle(R, kind = 'sedan', o = {}) {
   const wheels = of('wheel'), doors = [...of('door'), ...of('slide')], oars = of('oar');
   const body = parts.body;
 
-  const handles = [], level = R.q?.level ?? 0;
+  const handles = [], level = R.q?.level ?? 0, full0 = P.models[lv.model] || meta;
   const real = o.beam ?? (!isBare(R) && level >= 1);
   const add = (spec, k, what) => { try { const h = R.light({ parent: root, intensity: k, ...spec }); if (h) handles.push({ h, k, what }); } catch {} };
   if (real && (road || kind === 'train') && (o.beam || level >= 2 || kind === 'train')) {
     const h = meta.heads?.[0] || [0.6, 0.8, 2.3];
     add({ type: 'spot', pos: [0, h[1], h[2] + 0.3], target: [0, 0, h[2] + 14], color: 0xffe2b0, range: 32, angle: 0.42, penumbra: 0.6, shadow: !!o.shadow }, TUNE.headK, 'head');
   }
-  if (real && meta.cabinLight) {
-    const c = meta.cabinLight;
+  if (real && full0.cabinLight) {
+    const c = full0.cabinLight;
     if (kind === 'ferry') for (const x of [-7, 7]) add({ type: 'point', pos: [x, 5, 0], color: 0xffc880, range: 45 }, TUNE.ferryK, 'cabin');
     else if (kind === 'boat') add({ type: 'point', pos: [c[0], c[1] + 0.1, c[2]], color: 0xffb060, range: 9, flicker: 'candle' }, 5, 'cabin');
     else if (car) add({ type: 'point', pos: c, color: 0xffd0a0, range: 2.6, haze: 0, bounce: false }, TUNE.cabinK, 'cabin');
@@ -78,8 +78,13 @@ export async function vehicle(R, kind = 'sedan', o = {}) {
   if (road && o.contact !== false) try { R.contact?.(root, { size: [meta.size[0] * 1.35, meta.size[2] * 1.2], k: 0.7 }); } catch {}
 
   const ud = root.userData;
-  ud.kind = kind; ud.model = lv.model; ud.seats = (meta.seats || []).map(s => s.slice()); ud.seatYaw = meta.seatYaw ? meta.seatYaw.slice() : ud.seats.map(() => 0);
-  ud.size = meta.size; ud.parts = parts; ud.exits = meta.exits; ud.smoke = meta.smoke;
+  const full = full0; // the far model carries no seats
+  ud.kind = kind; ud.model = lv.model; ud.seats = (full.seats || []).map(s => s.slice()); ud.seatYaw = full.seatYaw ? full.seatYaw.slice() : ud.seats.map(() => 0);
+  // the same list answers to the names the story uses
+  ud.seatMap = {};
+  ['drive', 'pass', 'back', 'back2'].forEach((n, i) => { if (ud.seats[i]) { ud.seatMap[n] = ud.seats[i]; attach({ userData: ud.seats }, n, ud.seats[i]); } });
+  ud.seat = (n, drop = 0) => { const i = typeof n === 'number' ? n : ['drive', 'pass', 'back', 'back2'].indexOf(n), s = ud.seats[i] || ud.seats[0]; return s ? [s[0], s[1] - drop, s[2]] : null; };
+  ud.size = meta.size; attach(root, 'parts', parts); ud.exits = full.exits; ud.smoke = full.smoke;
   const e = new THREE.Euler();
   ud.update = (dt = 0, s = {}) => {
     st.t += dt;
@@ -90,7 +95,7 @@ export async function vehicle(R, kind = 'sedan', o = {}) {
     if (s.beacon !== undefined) st.beacon = +s.beacon;
     if (s.doorSide !== undefined) st.side = s.doorSide;
     st.door = s.snap ? st.doorT : damp(st.door, st.doorT, 8, dt);
-    const L = lookState(R); if (L) lib.sync(R.shared?.uTime?.value ?? st.t, L.night, L.wet); else lib.U.uKW.value.x = st.t;
+    if (!lib.held) { const L = lookState(R); if (L) lib.sync(R.shared?.uTime?.value ?? st.t, L.night, L.wet); else lib.U.uKW.value.x = st.t; }
 
     // steering follows the turn of the vehicle when none is given
     let steerIn = s.steer;
@@ -133,8 +138,8 @@ export async function vehicle(R, kind = 'sedan', o = {}) {
     for (const { h, k, what } of handles) { const v = k * st.lights * (what === 'cabin' ? st.cabin : 1); if (h._v !== v) { h._v = v; h.set({ intensity: v }); } }
   };
   ud.set = s => ud.update(0, { ...s, snap: true });
-  let gone = false;
-  ud.dispose = () => { if (gone) return; gone = true; for (const { h } of handles) h.remove(); root.removeFromParent(); ob.dispose(); Models.release(R); };
+  let gone = false; const forget = Models.track(R, root);
+  ud.dispose = () => { if (gone) return; gone = true; forget?.(); for (const { h } of handles) h.remove(); root.removeFromParent(); ob.dispose(); Models.release(R); };
   ud.update(0, { door: o.door || 0, snap: true });
   return root;
 }

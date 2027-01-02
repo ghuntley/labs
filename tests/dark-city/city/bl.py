@@ -12,13 +12,14 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..'))
 OUT = f'{ROOT}/games/dark-city/assets/city'
 
 # Material names; js/city/models.js gives each its finish.
-MATS = ['body', 'body2', 'chrome', 'iron', 'rubber', 'glass', 'wood', 'cloth', 'enamel', 'matte', 'brass', 'lamp', 'stone', 'checker', 'paper', 'steel', 'dark', 'brick', 'leaf', 'planks', 'paint', 'paint2', 'news', 'poster']
+MATS = ['body', 'body2', 'chrome', 'iron', 'rubber', 'glass', 'wood', 'cloth', 'enamel', 'matte', 'brass', 'lamp', 'stone', 'checker', 'paper', 'steel', 'dark', 'brick', 'leaf', 'planks', 'paint', 'paint2', 'news', 'poster', 'well']
 M = {n: i for i, n in enumerate(MATS)}
 # lamp channels
 CH = {'': 0, 'head': 1, 'tail': 2, 'cabin': 3, 'a': 4, 'b': 5, 'c': 6, 'sign': 7}
 # on other finishes the same field marks surfaces lit from inside the cabin
 CH['in'] = 8
 CH['chase'] = 9
+CH['mag'] = 10
 
 PI = math.pi
 DETAIL = 1.0

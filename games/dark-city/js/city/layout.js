@@ -29,7 +29,7 @@ export const F_BIG = 262144;           // large piece: morph is resolved per pix
 
 // kinds
 export const K_SOLID = 0, K_FACADE = 1, K_PANE = 2, K_SIGN = 3, K_GLOW = 4, K_MACHINE = 5, K_ROOF = 6, K_CLOTH = 7, K_CLOCK = 8,
-  K_BULBS = 9, K_GRILLE = 10, K_PANEL = 11, K_POSTER = 12, K_GLASS = 13, K_DECAL = 14, K_WATER = 15;
+  K_BULBS = 9, K_GRILLE = 10, K_PANEL = 11, K_POSTER = 12, K_GLASS = 13, K_DECAL = 14, K_WATER = 15, K_WORKS = 16;
 
 // template material slots
 export const SL_A = 0, SL_B = 1, SL_IRON = 2, SL_GLOW = 3, SL_PANE = 4, SL_WOOD = 5, SL_DARK = 6, SL_BRASS = 7, SL_STONE = 8, SL_ROOF = 9, SL_FRONT = 10, SL_GLOW2 = 11, SL_RUST = 12, SL_WHITE = 13, SL_RED = 14, SL_BLACKGLASS = 15;
@@ -42,6 +42,7 @@ export const REC = 16;
 // Facade descriptor: texels.
 export const FREC = 8;
 export const F_WORKS = 1048576;        // machinery shown only while the building moves
+export const F_HUNG = 2097152;         // based on the street storey but carried by the shaft: folds away when the roof drops below it
 export const F_PARAM = 524288;         // q0..q2 drive a parametric template
 
 // Facade descriptor fields, see Facade in facades.js.

@@ -49,7 +49,7 @@ export class Buildings {
   layer(it, style, salt = 0) {
     const b = it.b, w = Math.max(1, b.w), d = Math.max(1, b.d);
     const src = salt || it.replanned ? Object.assign(Object.create(b), { home: { h: b.h > 3 ? b.h : (b.anim?.goal?.h ?? b.goal?.h ?? b.home?.h ?? 20) } }) : b;
-    const P = plan(src, style, { w, d, exposed: it.exposed, front: it.front, salt, skew: this.o.skew });
+    const P = plan(src, style, { w, d, exposed: it.exposed, front: it.front, salt, skew: this.o.skew, replanned: it.replanned });
     const C = new Courses(P.G, P.S0, P.top); C.reset(b.h);
     return { P, C, style, salt, cache: new Map(), cap: 0 };
   }
@@ -81,7 +81,7 @@ export class Buildings {
   pieces(it, Ly) {
     const b = it.b, P = Ly.P;
     const need = Math.ceil(Math.max(0, Math.max(b.h, b.anim?.goal?.h || 0, b.goal?.h || 0) - P.G) / (P.S0 * 0.86)) + 1;
-    if (need > Ly.cap) { Ly.cap = need + (it.live || b.tunable ? TUNE.spareStoreys : 1); Ly.cache.clear(); }
+    if (need > Ly.cap) { Ly.cap = need + (it.live || b.tunable || b.walk || P.dormant ? TUNE.spareStoreys : 1); Ly.cache.clear(); }
     const bent = Math.abs(b.twist || 0) > 0.01 || Math.abs(b.lean || 0) > 0.01;
     const dmg = (b.damage || 0) > 0.3;
     const lod = it.lod, live = it.live && lod < 2;
@@ -274,7 +274,7 @@ export class Buildings {
     const lay = (Ly, i, j) => {
       const Q = Ly.P, C = Ly.C, drop = Math.min(0, h - C.G);
       put(i, b.w / Q.W, b.d / Q.D, C.S / Q.S0, C.S);
-      put(j, Math.max(0, C.G + drop), drop, (Q.seed % 997) + 1, 0);
+      put(j, Math.max(0, C.G + drop), drop, (Q.seed % 997) + 1, Q.dormant || 0);
     };
     lay(it.A, 2, 6); lay(it.B || it.A, 8, 9);
     const lean = Math.tan(clamp(b.lean || 0, -1.2, 1.2)), ld = b.leanDir || 0;

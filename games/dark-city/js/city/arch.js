@@ -4,6 +4,7 @@ import { rng, clamp, hash } from '../core/util.js';
 import { STYLES, PAL, WORDS, roomFor } from './styles.js';
 import { Builder, mixc, shadec } from './builder.js';
 import * as L from './layout.js';
+import { formOf, planForm, emitForm } from './forms.js';
 
 const { V_SHAFT, V_BASE, V_TOP, V_SPAN, V_SPANB, F_SX, F_SZ, F_RIGID, F_SLIDE, F_SPROUT, F_CORE, F_ATTACH, F_SPIN, F_PUSH, F_LOOSE, F_BIG } = L;
 const PI = Math.PI;
@@ -25,8 +26,10 @@ export function plan(b, style, o = {}) {
   const st = STYLES[style], seed = (hash(String(b.seed ?? b.id ?? 1)) ^ (o.salt || 0)) >>> 0;
   const r = rng(seed + (o.salt ? hash(style) : 0));
   const W = Math.max(1, o.w ?? b.w), D = Math.max(1, o.d ?? b.d);
-  const H0 = Math.max(b.home?.h ?? b.h, 0), H = Math.max(H0 > 3 ? H0 : Math.max(b.h, b.max ? Math.min(b.max, 40) : 24), 3);
-  const walk = !!(b.tunable || b.walk);
+  const H0 = Math.max(b.home?.h ?? b.h, 0), walk = !!(b.tunable || b.walk);
+  // a tower that begins as a stump is planned for the height it will reach
+  const dormant = !walk && !o.salt && !o.replanned && b.solid !== false && H0 < 8 && (b.max || 0) >= 30 && (!!b.fixed || H0 < 3);
+  const H = dormant ? Math.max(b.h, Math.min(b.max, 70)) : Math.max(H0 > 3 ? H0 : Math.max(b.h, b.max ? Math.min(b.max, 40) : 24), 3);
   const P = { style, st, seed, W, D, H, walk, r: seed % 997, back: b.solid === false, lit: b.lit ?? 0.35, sign: b.sign || '' };
   const [surf, pal] = r.pick(st.walls);
   P.surf = surf; P.col = shadec(r.pick(PAL[pal]), r.range(0.88, 1.08));
@@ -43,6 +46,9 @@ export function plan(b, style, o = {}) {
   P.exposed = o.exposed || [true, true, true, true];
   P.front = o.front ?? 0;
 
+  const form = formOf(b, W, D);
+  if (form) return planForm(P, form, b);
+  if (dormant) P.dormant = 7;
   if (st.special) { P.special = st.special; P.G = 0; P.S0 = st.storey; P.top = 0; P.variant = r.int(0, 2); P.tiers = [{ k0: 0, k1: 1e9, x: 0, z: 0, w: W, d: D }]; P.crown = b.crown || ''; return P; }
 
   // vertical rhythm
@@ -127,7 +133,9 @@ export function emit(P, ctx) {
   B.maxK = Math.max(1, ctx.storeys ?? P.n0 + 2);
   B.live = !!ctx.live;
   if (P.special === 'spire') spire(B, P); else if (P.special === 'chimney') chimney(B, P);
+  else if (P.special) emitForm(B, P);
   else { shaft(B, P); base(B, P); crown(B, P); extras(B, P); }
+  if (P.dormant) cradle(B, P);
   if (ctx.damage) wreck(B, P);
   const out = B.done(); out.lights = B.lights; out.smoke = B.smoke || [];
   return out;
@@ -298,10 +306,10 @@ function dress(B, P, t, ti, faces, k1, yTop) {
       for (let k = t.k0; k < k1; k++) if (['tenement', 'warehouse', 'brownstone', 'industrial', 'victorian'].includes(P.style)) F.prop('downpipe', -F.width / 2 + 0.35, yOf(P, k), 0, { sc: [1.2, S0 / 3.4, 1.2] });
       if (P.quoins) for (let k = t.k0; k < k1; k++) { const [x, z] = F.at(F.width / 2, 0); B.prop('quoins', x, yOf(P, k), z, { yaw: F.yaw, sc: [1.3, S0 / 3.4, 1.3], ...trim }); }
     }
-    if (st.buttress && outer && lod < 2) for (const s of [-1, 1]) F.put('buttress', s * (F.width / 2 - 0.45), 0, -0.05, 0.9, Math.min(P.G + S0 * 1.5, P.H * 0.4), 0.8, { vm: V_BASE, c: shadec(P.col, 0.95) });
+    if (st.buttress && outer && lod < 2) for (const s of [-1, 1]) F.put('buttress', s * (F.width / 2 - 0.45), 0, -0.05, 0.9, Math.min(P.G + S0 * 1.5, P.H * 0.4), 0.8, { vm: V_BASE, c: shadec(P.col, 0.95), f: L.F_HUNG });
     if (st.pipes && !main && lod < 2) {
       const u = r.range(-0.3, 0.3) * F.width;
-      for (let i = 0; i < 3; i++) riser(B, P, t, k1, F, u + i * 0.7, 0.5, 0.45 - i * 0.1, 0.45 - i * 0.1, { s: i === 1 ? 'metal' : 'iron', c: i === 1 ? 0x6a4a38 : 0x3a3c3c, over: 1.5 }, 'cyl8');
+      for (let i = 0; i < 3; i++) riser(B, P, t, k1, F, u + i * 0.7, 0.5, 0.45 - i * 0.1, 0.45 - i * 0.1, { s: i === 1 ? 'metal' : 'iron', c: i === 1 ? 0x6a4a38 : 0x3a3c3c, over: P.walk ? 0 : 1.5 }, 'cyl8');
     }
     // faded advertisement painted on a flank
     if (P.ghost && !main && outer && F.i === ((P.front + 1 + (P.r % 2) * 2) % 4) && k1 - t.k0 >= 2 && lod < 2) {
@@ -483,7 +491,7 @@ function marquee(B, P, F, r, kind) {
   const body = { s: 'paint', c: big ? r.pick([0x5a1a18, 0x1e2a3a, 0x2a2a2a]) : r.pick([0x1e2a24, 0x3a1a1a, 0x22242a]) };
   if (B.lod === 2) { F.put('wbox', 0, y, 0, w, h, d, { k: L.K_GLOW, c: 0xffd8a0, q: [0.5] }); return; }
   F.put('wbox', 0, y, 0, w, h, d, body);
-  F.put('box', 0, y - 0.04, d / 2, w - 0.3, 0.05, d - 0.3, { k: L.K_BULBS, c: 0xffd9a0, c2: 0x2a2018, q: [big ? 0.45 : 0.7, 1.2, 0, 0] });
+  F.put('box', 0, y - 0.04, d / 2, w - 0.3, 0.05, d - 0.3, { k: L.K_BULBS, c: 0xffd9a0, c2: 0x2a2018, q: [big ? 0.45 : 0.6, 1.1, 0, 0] });
   for (const yy of [y - 0.02, y + h - 0.14]) {
     F.put('wbox', 0, yy, d, w + 0.1, 0.16, 0.06, { k: L.K_BULBS, c: 0xffc880, c2: 0x201810, q: [0.16, 1.3, big ? 6 : 0, 0] });
   }
@@ -569,7 +577,7 @@ function crown(B, P) {
   const tank = r() < (P.st.tank || 0.15);
 
   switch (c) {
-    case 'flat': scatter(Math.min(4, area), { edge: true }); break;
+    case 'flat': if (m >= 12) scatter(Math.min(4, area), { edge: true }); break;
     case 'clutter': scatter(area, { tank }); if (lod === 2 && tank) farTank(B, at(0.3, -0.3)); break;
     case 'tank': scatter(area, { tank: true }); if (lod === 2) farTank(B, at(-0.3, 0.2)); break;
     case 'chimneys': {
@@ -736,7 +744,7 @@ function extras(B, P) {
       let h = Math.min(avail - 1, (word.length * 1.25 + 1) * big * r.range(0.9, 1.3), 22), w = clamp(h * g.aspect * 1.25, 1.0, 3.2); h = Math.min(h, w / 1.25 / g.aspect + 0.8);
       const u = (r() < 0.5 ? -1 : 1) * (F.width / 2 - Math.min(2.5, F.width * 0.2)) * (P.base === 'marquee' ? 0 : 1);
       // hung from the street storey so that it stays over the door however tall the building grows
-      B.mode(V_BASE);
+      B.mode(V_BASE, L.F_HUNG);
       const y = P.G + (P.base === 'marquee' ? 0.2 : 0.8), out = 0.5 + w / 2, [x, z] = F.at(u, out);
       const style = P.st.blade && r() < 0.5 ? 5 : 0;
       B.text('signbox', x, y, z, w, h, 0.4, word, { yaw: F.yaw + PI / 2, vertical: true, font: P.font === 'fat' ? 'deco' : P.font, style, c: P.neon, c2: 0x18161a, gain: 1.2, flicker: r() < 0.12 ? r.range(1, 90) : 0, f: F_LOOSE });
@@ -751,12 +759,30 @@ function extras(B, P) {
 
   // a second, smaller hanging sign on busy fronts
   if (lod === 0 && P.base === 'shops' && avail > 3 && r() < 0.6) {
-    B.mode(V_BASE); const word = r.pick(['BAR', 'EAT', 'INN', 'GYM', 'TEA', 'OIL', 'FIX']), u = r.range(-0.3, 0.3) * F.width, [x, z] = F.at(u, 1.0);
+    B.mode(V_BASE, L.F_HUNG); const word = r.pick(['BAR', 'EAT', 'INN', 'GYM', 'TEA', 'OIL', 'FIX']), u = r.range(-0.3, 0.3) * F.width, [x, z] = F.at(u, 1.0);
     B.text('signbox', x, P.G + 0.5, z, 1.0, 2.6, 0.25, word, { yaw: F.yaw + PI / 2, vertical: true, font: 'deco', style: 0, c: P.neon2, gain: 1, flicker: r() < 0.3 ? r.range(1, 90) : 0 });
     F.put('wbox', u, P.G + 3.1, 0, 0.06, 0.06, 1.6, { s: 'iron', c: 0x222222 });
   }
 
+  B.mode(V_SHAFT);
   if (B.live && lod < 2) works(B, P);
+}
+
+// The hatch in the street through which a buried tower rises.
+function cradle(B, P) {
+  const { W, D } = P, iron = { s: 'iron', c: 0x4a4642 }, brass = { s: 'brass', c: 0x8a6a3a };
+  B.mode(V_BASE, L.F_NOCLIP);
+  B.put('bandW', 0, -0.05, 0, W + 0.6, 0.9, D + 0.6, { ...iron, fit: true });
+  if (P.special) B.put('box', 0, 0, 0, W + 0.6, 0.7, D + 0.6, { ...iron, fit: true, k: L.K_WORKS, c: 0x5c5852, c2: 0xa07a44, q: [0, 0.7] });
+  if (B.lod < 2) {
+    B.put('band', 0, 0.85, 0, W + 0.6, 0.2, D + 0.6, { ...brass, fit: true });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const x = sx * (W / 2 + 0.5), z = sz * (D / 2 + 0.5);
+      B.put('box', x, 0, z, 1.6, 1.8, 1.6, iron);
+      B.put('gear', x, 1.8, z, 2.2, 0.3, 2.2, { ...brass, s2: 'iron', c2: 0x333333, f: F_SPIN | F_RIGID, order: sx * sz > 0 ? 0.2 : 0.8 });
+    }
+  }
+  B.mode(V_SHAFT);
 }
 
 // Machinery bared at the foot of a moving building.
@@ -814,24 +840,25 @@ function spire(B, P) {
 }
 
 function chimney(B, P) {
-  const r = B.sub(700), lod = B.lod, m = Math.min(P.W, P.D), S0 = P.S0, square = P.variant === 2;
-  const rad = k => m * Math.min(1, 0.62 + k * 0.035); // tapers with distance below the lip
+  const r = B.sub(700), lod = B.lod, m = Math.min(P.W, P.D), S0 = P.S0, square = P.variant === 2 || P.walk;
+  const rad = k => m * (P.walk ? 1 : Math.min(1, 0.62 + k * 0.035)); // tapers with distance below the lip
+  const ax = P.walk ? P.W / m : 1, az = P.walk ? P.D / m : 1;
   const tpl = square ? 'box' : 'cyl';
   B.smoke = [[0, 0.5, 0]];
-  if (lod === 2 && !B.live) { B.mode(V_SPAN); B.put(square ? 'shell' : 'taper', 0, 0, 0, m, 0, m, { fit: true, f: F_BIG }); }
+  if (lod === 2 && !B.live) { B.mode(V_SPAN); B.put(square ? 'shell' : 'taper', 0, 0, 0, m * ax, 0, m * az, { fit: true, f: F_BIG }); }
   else {
     B.mode(V_SHAFT);
     for (let k = 0; k < B.maxK; k++) {
       const w = rad(k), y = -(k + 1) * S0;
-      B.put(tpl, 0, y, 0, w, S0, w, { fit: true, c: k === 0 ? shadec(P.col, 0.55) : k === 1 ? shadec(P.col, 0.8) : P.col, key: k });
-      B.put(square ? 'bandW' : 'cyl', 0, y + S0 - 0.35, 0, square ? w : w + 0.14, 0.3, square ? w : w + 0.14, { fit: true, s: k % 3 ? 'iron' : P.surf, c: k % 3 ? 0x2a2828 : shadec(P.col, 1.2) });
-      if (lod === 0) B.prop('ladder', 0, y, w / 2, { sc: [1.2, S0 / 3, 2] });
+      B.put(tpl, 0, y, 0, w * ax, S0, w * az, { fit: true, c: k === 0 ? shadec(P.col, 0.55) : k === 1 ? shadec(P.col, 0.8) : P.col, key: k });
+      B.put(square ? 'bandW' : 'cyl', 0, y + S0 - 0.35, 0, square ? w * ax : w + 0.14, 0.3, square ? w * az : w + 0.14, { fit: true, s: k % 3 ? 'iron' : P.surf, c: k % 3 ? 0x2a2828 : shadec(P.col, 1.2) });
+      if (lod === 0) B.prop('ladder', 0, y, w * az / 2, { sc: [1.2, S0 / 3, 2] });
     }
   }
   const w0 = lod === 2 && !B.live ? m * (square ? 1 : 0.72) : rad(0);
   B.mode(V_TOP);
-  B.put(square ? 'corniceS' : 'cyl', 0, -1.2, 0, square ? w0 : w0 * 1.18, 1.0, square ? w0 : w0 * 1.18, { fit: true, c: shadec(P.col, 0.6) });
-  B.put(square ? 'box' : 'cyl', 0, -0.2, 0, w0 * 1.08, 0.2, w0 * 1.08, { fit: true, c: 0x1c1a18 });
+  B.put(square ? 'corniceS' : 'cyl', 0, -1.2, 0, square ? w0 * ax : w0 * 1.18, 1.0, square ? w0 * az : w0 * 1.18, { fit: true, c: shadec(P.col, 0.6) });
+  B.put(square ? 'box' : 'cyl', 0, -0.2, 0, w0 * ax * (P.walk ? 1.02 : 1.08), 0.2, w0 * az * (P.walk ? 1.02 : 1.08), { fit: true, c: 0x1c1a18 });
   if (!P.walk) B.put(square ? 'box' : 'cyl', 0, 0.0, 0, w0 * 0.8, 0.03, w0 * 0.8, { fit: true, k: L.K_GLOW, c: 0xff5a20, q: [r() < 0.5 ? 0.25 : 0.02, 3, 1.3, r() * 6] });
   // square foot
   B.mode(V_BASE);

@@ -21,6 +21,28 @@ export default {
       cam([o.position.x + Math.sin(a) * r, c.y + e * r, Math.cos(a) * r], [o.position.x + c.x, c.y, c.z]); return step(1); };
     return { city, view, objs, show, tick: dt => objs.forEach(q => q.o.userData.update?.(dt, q.st || {})), cam: [5, 3, 8], at: [4, 1, 0] };
   },
+  // the small and low masses the story moves
+  async forms({ R, C, City, look }) {
+    const L = [
+      { id: 'p0', w: 6, d: 6, h: 1, style: 'industrial', tunable: true, walk: true, max: 24 },
+      { id: 'p1', w: 6, d: 6, h: 5, style: 'industrial', tunable: true, walk: true, max: 24 },
+      { id: 'step1', w: 8, d: 8, h: 11, style: 'industrial', fixed: true, walk: true, max: 20 },
+      { id: 'lift', w: 8.2, d: 10.2, h: 24, style: 'industrial', walk: true },
+      { id: 'span', w: 5, d: 12.4, h: 14, style: 'industrial', walk: true },
+      { id: 'wallUp', w: 22, d: 6, h: 16, style: 'gothic', fixed: true, max: 40, walk: true },
+      { id: 'lock', w: 20, d: 5, h: 14, style: 'industrial', fixed: true },
+      { id: 'aveM1', w: 14, d: 14, h: 4, style: 'spire', fixed: true, max: 120 },
+      { id: 'aveM2', w: 16, d: 16, h: 6, style: 'gothic', fixed: true, max: 120 },
+      { id: 'aveM3', w: 12, d: 12, h: 3, style: 'deco', fixed: true, max: 120 },
+      { id: 'chimney', w: 7.2, d: 6, h: 20, style: 'chimney', walk: true },
+    ].map((b, i) => ({ x: i * 80, z: 0, seed: 50 + i, ...b }));
+    const city = new City({ buildings: L });
+    const view = await C.createCityView(R, city, { skyline: false, traffic: false, streets: false });
+    if (look === 'day') view.set({ daylight: 1 });
+    const show = (i, k = 1) => { const b = typeof i === 'string' ? city.get(i) : city.list[i], r = Math.max(b.w, b.d, b.h) * 0.9 * k + 5;
+      cam([b.x + r * 0.6, b.h * 0.6 + r * 0.35, r], [b.x, b.h * 0.5, 0]); return step(3); };
+    return { city, view, show, cam: [10, 6, 14], at: [0, 1, 0] };
+  },
   async grid({ R, C, City, look, P }) {
     const city = new City({ seed: +(P.get('seed') || 3), grid: { cols: 6, rows: 6, high: 70 } });
     const view = await C.createCityView(R, city, {});

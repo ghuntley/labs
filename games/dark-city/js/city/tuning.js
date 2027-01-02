@@ -57,8 +57,8 @@ export const TUNE = {
   shopK: 2.2,
   signK: 3.2,
   glowK: 1.0,
-  glowColor: [1.0, 0.78, 0.46],
-  strainColor: [1.0, 0.62, 0.32],
+  glowColor: [1.0, 0.68, 0.30],
+  strainColor: [1.0, 0.48, 0.18],
   glowPulseHz: 0.45,
   streetGlowK: 0.5, // warm light thrown up the walls from the street
   streetGlowM: 9,
@@ -73,6 +73,7 @@ export const TUNE = {
   cabinK: 1.2, // faint fill inside a car so that faces read
   ferryK: 500,
   mapK: 1,
+  propLightK: 1, // scale on the lights carried by street props
 
   // skyline
   churnRate: 1,

@@ -121,10 +121,12 @@ export function vertexMain() {
   float vis = 1.0, edge = 0.0;
   float tilt = i5.z;
 
-  // ---- sprouting
-  if ((fl & 512) != 0) {
+  // ---- sprouting; a tower waiting under the street keeps its crown folded until it has risen
+  float grown = B7.z;
+  if (B6.w > 0.0) grown = min(grown, clamp((H - B6.w) / (B6.w * 1.5), 0.0, 1.0));
+  if ((fl & 512) != 0 || (B6.w > 0.0 && vm == 2 && grown < 1.0)) {
     float st = ${f(TUNE.sproutStagger)};
-    float g = clamp(B7.z * (1.0 + st) - i5.y * st, 0.0, 1.0);
+    float g = clamp(grown * (1.0 + st) - i5.y * st, 0.0, 1.0);
     if (g < 1.0) {
       float e = cyBack(g, ${f(TUNE.sproutOvershoot)});
       if ((fl & 131072) != 0) tilt += (1.0 - e) * 1.5;
@@ -252,8 +254,15 @@ export function vertexMain() {
     if (vm == 4) cutY = max(G - 0.02, -0.05);
     if (p.y < cutY) { float d = cutY - p.y; p.y = cutY; fc.y += an.y > 0.75 ? 0.0 : d; rp.y += d / B2.z; }
   }
+  if (vm == 1 && (fl & 2097152) != 0) { // hung on the shaft above the street storey
+    float over = o.y + sz.y - H;
+    if (over > 0.0) { float k = clamp(1.0 - over / max(sz.y, 0.5), 0.0, 1.0); if ((fl & 1048576) == 0) { p.y = o.y + (p.y - o.y) * k; p.xz = mix(o.xz, p.xz, k); if (k <= 0.01) vis = 0.0; } }
+  }
   if (vm == 1 && (fl & 128) == 0 && B6.y < 0.0 && p.y < -0.05) { float d = -0.05 - p.y; p.y = -0.05; fc.y += an.y > 0.75 ? 0.0 : d; rp.y += d; }
 
+  if (B6.w > 0.0 && grown < 1.0 && (fl & 128) == 0 && vm != 2 && p.y > H) { // nothing overtops a buried tower
+    float lim = H + grown * 12.0 + 0.6; if (p.y > lim) { fc.y -= p.y - lim; p.y = lim; }
+  }
   float yb = p.y;
   if (inset != 0.0) {
     vec2 ins = min(abs(p.xz), vec2(max(inset, -2.0)));
@@ -608,6 +617,13 @@ void cyWindow(inout CyS o, vec2 p, float hw, float h, float d, vec2 id, int fd, 
   vec3 glowIn = mix(inside, cloth * lamp * trans * 1.6 * bright * (0.55 + 0.9 * dot(room, vec3(0.33)) + 0.3 * (1.0 - abs(uv.x - 0.5) * 2.0)), cl);
   float K = (type == 2.0 || type == 5.0) ? uCyK.y : uCyK.x;
   K *= F7.w;
+  // up close the eye adapts, and the light falls off toward the edges of a wide pane
+  float closeK = 1.0 - smoothstep(4.0, 30.0, gDist);
+  if (type == 2.0 || type == 5.0) {
+    vec2 fo = (uv - vec2(0.5, 0.62)) * vec2(1.8, 1.6); float falloff = 0.45 + 0.75 * exp(-dot(fo, fo));
+    glowIn *= mix(1.0, falloff * 0.62, closeK);
+    glowIn = glowIn / (1.0 + glowIn * 0.9 * closeK);
+  } else K *= mix(1.0, 0.75, closeK);
   vec3 emit = glowIn * on * K * fl;
   // unlit rooms keep a trace of the street
   emit += mix(room * 0.035, cloth * 0.02, cl) * (1.0 - on) * (uStreetC * 1.5 + uSkyC) * (0.4 + uCyT.y * 3.0);
@@ -841,6 +857,138 @@ void cyMachine(inout CyS o, vec2 uv, float heat, float spin){
   float fr = cyAA(min(cellS.x * 0.5 - abs(c.x), cellS.y * 0.5 - abs(c.y)) - 0.1, gAA);
   o.alb = mix(o.alb, iron * 1.4, fr); glow *= 1.0 - fr; o.ao = mix(o.ao, 1.0, fr);
   o.emit = vec3(1.0, 0.42, 0.12) * glow * heat * (0.6 + 0.4 * sin(gTime * 3.0 + r * 20.0));
+}
+
+// Distance-like measure of an Archimedean spiral groove.
+float cyGroove(vec2 p, float pitch, float turns){
+  float r = length(p), a = atan(p.y, p.x) / 6.2832;
+  float v = r / pitch - a;
+  return abs(fract(v) - 0.5) * pitch + step(turns * pitch, r) * 10.0;
+}
+
+// Surfaces of the platforms, bridges and barriers the player moves.
+// mode 0 lift deck, 1 stage of a lift, 2 bridge deck, 3 sluice, 4 rack, 5/6 blind arcade, 7 seal.
+void cyWorks(inout CyS o, vec4 Q, vec2 fuv, vec2 fsz, vec3 P, vec3 Nl, vec3 colA, vec3 colB, int surf, vec2 uv, vec2 gx, vec2 gy, float seed, inout float hgt){
+  float mode = Q.x, aa = gAA;
+  bool top = Nl.y > 0.7;
+  float heat = max(gB4.x, gB5.y * 0.8);
+  float spin = cyB(int(vCyG.z + 0.5), 7).w;
+  vec3 ember = vec3(1.0, 0.5, 0.16);
+  float lk = 1.0 - smoothstep(0.02, 0.1, aa);
+  vec2 em = min(fuv, fsz - fuv); float e = min(em.x, em.y);
+  o.alb = cyTone(colA); cySurf(surf, uv, gx, gy, gV, 0.0, o, hgt);
+  vec3 brass = cyTone(colB) * 1.3;
+  float inlay = 0.0, glow = 0.0;
+  if (mode < 0.5 || (mode > 1.5 && mode < 2.5)) {
+    if (top) {
+      vec2 c = fuv - fsz * 0.5;
+      o.metal = 0.5; o.rough = 0.55;
+      // tread plate
+      vec2 g = vec2(c.x + c.y, c.x - c.y) / 0.16; vec2 gi = floor(g); vec2 gf = fract(g) - 0.5;
+      if (mod(gi.x + gi.y, 2.0) > 0.5) gf = gf.yx;
+      float tr = cyAA(length(gf * vec2(1.0, 3.5)) - 0.35, 0.1) * lk;
+      o.nT.xy += gf * tr * 1.2; o.alb *= 1.0 + tr * 0.4;
+      // border
+      inlay = cyLine(e - 0.45, 0.05, aa) + cyLine(e - 0.62, 0.015, aa);
+      float j = cyLine((fract(c.x / 1.5) - 0.5) * 1.5, 0.01, aa) + cyLine((fract(c.y / 1.5) - 0.5) * 1.5, 0.01, aa);
+      if (mode < 0.5) {
+        float R0 = min(fsz.x, fsz.y) * 0.34, r = length(c);
+        float disc = cyAA(r - R0, aa);
+        o.alb = mix(o.alb * (1.0 - 0.5 * min(j, 1.0) * lk), o.alb * 0.7, disc); o.nT.xy *= 1.0 - disc;
+        inlay += cyLine(r - R0, 0.07, aa) + cyLine(r - R0 * 0.9, 0.02, aa);
+        float a = atan(c.y, c.x);
+        inlay += cyAA(abs(fract(a / 6.2832 * 24.0) - 0.5) * r * 0.26 - 0.02, aa) * step(R0 * 0.78, r) * step(r, R0 * 0.88);
+        float gr = cyGroove(c, R0 * 0.2, 3.6);
+        float sp = cyAA(gr - 0.035, aa);
+        inlay += sp; glow = sp * (0.25 + 1.2 * heat) * (0.6 + 0.4 * sin(r * 4.0 - gTime * 3.0));
+      } else {
+        bool lx = fsz.x > fsz.y; vec2 q = lx ? c : c.yx;
+        o.alb *= 1.0 - 0.5 * cyLine((fract(q.x / 2.0) - 0.5) * 2.0, 0.015, aa) * lk;
+        float ch = abs(fract((q.x + abs(q.y) * 0.8) / 3.0) - 0.5) * 3.0;
+        float chev = cyAA(ch - 0.08, aa) * step(abs(q.y), 0.9);
+        inlay += chev * 0.8; glow = chev * (0.1 + heat);
+      }
+      glow += cyLine(e - 0.45, 0.05, aa) * (0.08 + 0.8 * heat);
+    } else {
+      // riveted fascia with a row of vents
+      o.metal = 0.6; o.rough = 0.5;
+      float y = fuv.y / fsz.y;
+      vec2 rv = vec2((fract(fuv.x / 0.3) - 0.5) * 0.3, (abs(y - 0.5) - 0.3) * fsz.y);
+      float rb = cyAA(length(rv) - 0.025, aa) * lk; o.nT.xy += rv * 20.0 * rb; o.alb *= 1.0 + rb;
+      float vent = cyAA(cyBox(vec2((fract(fuv.x / 1.2) - 0.5) * 1.2, (y - 0.5) * fsz.y), vec2(0.4, 0.035)), aa) * step(0.6, em.x);
+      o.alb *= 1.0 - vent * 0.9; glow = vent * (0.2 + 1.5 * heat);
+    }
+  } else if (mode < 1.5) {
+    // one stage: machinery behind a frame of plate
+    float S0 = Q.y; vec2 c = vec2(fuv.x, -P.y - Q.z);
+    float row = floor(c.y / S0); float y = S0 - (c.y - row * S0);
+    float n = max(1.0, floor(fsz.x / 2.6 + 0.5)), cw = fsz.x / n;
+    vec2 q = vec2((fract(c.x / cw) - 0.5) * cw, y - S0 * 0.45);
+    float d = cyBox(q, vec2(cw * 0.5 - 0.25, S0 * 0.5 - 0.45));
+    float open_ = cyAA(d, aa);
+    o.metal = 0.5; o.rough = 0.55;
+    float fr = cyLine(d - 0.06, 0.05, aa); inlay = fr * 0.7;
+    o.nT.xy += sign(q) * fr * 0.4;
+    if (open_ > 0.0) {
+      CyS r = o; vec2 mu = (q + vec2(cw * 0.5, S0 * 0.5)) / vec2(cw, S0) * vec2(3.0, 3.4) + vec2(floor(c.x / cw) + seed, row) * vec2(3.0, 3.4);
+      cyMachine(r, mu, 0.05 + 1.2 * heat, spin + row);
+      float sh = 0.5 + 0.5 * smoothstep(0.0, 0.4, -d);
+      o.alb = mix(o.alb, mix(vec3(dot(r.alb, vec3(0.33))), r.alb, 0.6) * sh, open_); o.metal = mix(o.metal, 0.4, open_); o.rough = mix(o.rough, r.rough, open_);
+      o.nT = mix(o.nT, r.nT, open_); o.ao = mix(o.ao, r.ao * sh, open_); o.emit = r.emit * open_ * sh;
+    }
+  } else if (mode < 3.5 || (mode > 4.5 && mode < 6.5)) {
+    float S0 = Q.y, bw = Q.w; float dn = -P.y - Q.z;
+    float row = floor(dn / S0), y = S0 - (dn - row * S0);
+    float n = max(1.0, floor(fsz.x / bw + 0.5)), cw = fsz.x / n;
+    vec2 q = vec2((fract(fuv.x / cw) - 0.5) * cw, y - 0.8);
+    float hw = cw * 0.5 - 0.8, h = S0 - 1.6;
+    float d = cyOpen(q, hw, h, mode < 3.5 ? 0.0 : mode < 5.5 ? 2.0 : 1.0);
+    float open_ = cyAA(d, aa);
+    float rnd = cyH2(vec2(floor(fuv.x / cw), row) + gSeed);
+    // reveal
+    float rev = cyAA(abs(d - 0.15) - 0.15, aa);
+    o.alb *= 1.0 + rev * 0.25; o.nT.xy += vec2(sign(q.x), 0.3) * rev * 0.5;
+    CyS r = o; r.alb = o.alb * 0.55; r.ao = 0.45 + 0.4 * smoothstep(0.0, 0.8, -d);
+    if (mode < 3.5) { // sluice gate of riveted plate
+      r.alb = vec3(0.06, 0.065, 0.065) * (0.7 + 0.6 * cyNoise(uv * 0.2).g); r.metal = 0.6; r.rough = 0.5;
+      float rib = fract(q.y / 1.2); float rb = step(rib, 0.12);
+      r.alb *= 1.0 + rb * 0.6; r.nT = vec3(0.0, rb * (rib < 0.06 ? -0.8 : 0.8), 1.0);
+      r.alb = mix(r.alb, vec3(0.12, 0.05, 0.02), smoothstep(0.5, 0.8, cyNoise(vec2(uv.x * 0.5, uv.y * 0.05)).g) * 0.6);
+      vec2 rv = vec2((fract(q.x / 0.25) - 0.5) * 0.25, (rib - 0.06) * 1.2); r.alb *= 1.0 + cyAA(length(rv) - 0.03, aa) * lk;
+      r.emit = ember * cyLine(d + 0.04, 0.03, aa) * (0.05 + 1.2 * heat);
+    } else {
+      // blind tracery, some bays open on the works
+      if (rnd < 0.3) { cyMachine(r, q * 1.2 + rnd * 30.0, 0.05 + 1.3 * heat, spin); }
+      else {
+        float mull = cyLine(q.x, 0.08, aa);
+        float sub = cyOpen(vec2(abs(q.x) - hw * 0.5, q.y - 0.3), hw * 0.5 - 0.15, h - hw - 0.2, mode < 5.5 ? 2.0 : 1.0);
+        float rose = length(q - vec2(0.0, h - hw * 0.85)) - hw * 0.4;
+        float tr = max(max(cyLine(sub, 0.07, aa), cyLine(rose, 0.07, aa)), mull * step(q.y, h - hw * 1.3));
+        r.alb = mix(r.alb, o.alb * 0.95, tr); r.ao = mix(r.ao, 0.9, tr);
+        r.emit = ember * cyAA(rose, aa) * step(0.75, rnd) * (0.06 + heat) * step(0.3, fract(atan(q.y - (h - hw * 0.85), q.x) * 1.9));
+      }
+    }
+    o.alb = mix(o.alb, r.alb, open_); o.ao = mix(o.ao, r.ao, open_); o.metal = mix(o.metal, r.metal, open_); o.rough = mix(o.rough, r.rough, open_);
+    o.nT = mix(o.nT, r.nT, open_); o.emit = r.emit * open_;
+    // string course
+    float sc = cyAA(min(y, S0 - y) - 0.25, aa); o.alb *= 1.0 + sc * 0.3; o.nT.y += (y < 1.0 ? 0.6 : -0.6) * sc;
+  } else if (mode < 4.5) { // rack
+    float tth = fract(P.y / 0.2); o.alb = brass * (0.5 + 0.7 * step(0.5, tth)); o.metal = 0.8; o.rough = 0.4; o.nT = vec3(0.0, (tth - 0.5) * 1.5 * lk, 1.0);
+  } else { // seal
+    vec2 c = (fuv / fsz) * 2.0 - 1.0; float r = length(c), a2 = aa / fsz.x * 2.0;
+    vec2 cr = cyRot(c, spin * 0.5);
+    float sh; float g = cyAA(cyGear(cr, 0.86, 28.0, 0.0, sh), a2);
+    float inner = cyAA(r - 0.66, a2);
+    float sp = cyAA(cyGroove(cr, 0.16, 3.8) - 0.03, a2) * inner;
+    o.alb = colA * 0.3; o.metal = 0.5; o.rough = 0.5;
+    inlay = max(g * (1.0 - inner), sp) + cyLine(r - 0.66, 0.02, a2);
+    glow = sp * (0.15 + 1.5 * heat);
+    if (r > 1.0) { o.alb = brass * 0.6; inlay = 0.0; }
+  }
+  inlay = clamp(inlay, 0.0, 1.0);
+  o.alb = mix(o.alb, brass, inlay); o.metal = mix(o.metal, 0.9, inlay); o.rough = mix(o.rough, 0.35, inlay);
+  o.emit += ember * glow * mix(0.4, 1.0, uCyT.w);
+  o.add += vec3(0.03, 0.025, 0.02) * inlay;
 }
 
 float cyGlyph(vec2 uv, vec4 rect){
@@ -1105,11 +1253,12 @@ void cyMain(vec3 V, vec3 N, vec3 Pv){
   } else if (kind == 9) { // rows of bulbs
     float sp = max(Q.x, 0.05);
     vec2 n = max(floor(fsz / sp + 0.5), 1.0); vec2 g = fuv / fsz * n; vec2 bq = (fract(g) - 0.5) * fsz / n;
-    float rr = min(fsz.x / n.x, fsz.y / n.y) * 0.32;
-    float b = mix(cyAA(length(bq) - rr, gAA), 0.32, smoothstep(rr * 0.5, rr * 2.0, gAA));
+    float rr = min(min(fsz.x / n.x, fsz.y / n.y) * 0.32, 0.07);
+    float halo = exp(-length(bq) / (rr * 2.2)) * 0.12 * step(0.3, sp);
+    float b = mix(cyAA(length(bq) - rr, gAA), min(0.32, 3.14 * rr * rr / (fsz.x / n.x * fsz.y / n.y)), smoothstep(rr * 0.5, rr * 2.0, gAA));
     float idx = floor(g.x) + floor(g.y);
     float ch = Q.z > 0.0 ? mix(1.0, 0.25 + 0.75 * step(1.0, mod(idx - floor(gTime * Q.z), 3.0)), 0.4 + 0.6 * uCyS.y) : 1.0;
-    o.emit = colA * b * ch * Q.y * uCyK.z * 0.7 * mix(0.2, 1.0, night) * (1.0 - gB15.x);
+    o.emit = colA * (b + halo) * ch * Q.y * uCyK.z * 0.7 * mix(0.2, 1.0, night) * (1.0 - gB15.x);
     o.alb = mix(colB, colA * 0.5, b); o.rough = 0.4; o.metal = 0.3 * (1.0 - b);
   } else if (kind == 10) { // open ironwork. Q: bar spacing, rail, pattern
     float sp = max(Q.x, 0.03); vec2 g = fuv / sp;
@@ -1195,6 +1344,9 @@ void cyMain(vec3 V, vec3 N, vec3 Pv){
     }
   } else if (kind == 14) {
     o.alb *= 0.5;
+  } else if (kind == 16) {
+    cyWorks(o, Q, fuv, fsz, P, Nl, colA, colB, surf, uv, gx, gy, seed, hgt);
+    if (Nl.y > 0.7) { o.rough = mix(o.rough, 0.25, uCyT.z * 0.6); o.alb *= 1.0 - 0.25 * uCyT.z; }
   }
 
   // ---- weather
@@ -1303,29 +1455,50 @@ void cyMain(vec3 V, vec3 N, vec3 Pv){
   }
   gS.add += amb;
 
-  // ---- held by a will
+  // ---- held by a will: light gathers on edges and seams, with a faint shimmer between
   float glow = gB5.x, strain = gB5.y;
-  if (glow + strain > 0.003) {
-    vec2 sp = an.y > 0.7 ? P.xz : vec2(an.x > an.z ? P.z : P.x, hg - gB1.y * 0.5);
-    float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
-    vec2 ext = gB1.xz * 0.5;
-    vec2 ce = ext - abs(P.xz);
-    float corner = an.y > 0.7 ? min(abs(ce.x), abs(ce.y)) : (an.x > an.z ? abs(ce.y) : abs(ce.x));
-    float rimE = min(corner, abs(gB1.y - hg));
-    float line = exp(-max(rimE, 0.0) * 2.2);
-    float t = gTime * (0.6 + strain * 2.5);
-    float sp1 = cySpiral(sp * 0.35, t * 2.0);
-    float ripple = 0.5 + 0.5 * sin(length(sp) * 1.3 - t * 4.0);
-    float pulse = 0.8 + 0.2 * sin(gTime * ${f(TUNE.glowPulseHz * 6.2832)});
-    float relief = 0.4 + hgt * 1.2;
+  if (glow + strain > 0.003 && kind != 4) {
+    bool flat_ = an.y > 0.7;
+    vec2 sp = flat_ ? P.xz : vec2(an.x > an.z ? P.z : P.x, hg - gB1.y * 0.5);
+    // lines keep a few pixels of width far away and stay thin up close
+    float px = clamp(min(length(fgx), length(fgy)), 0.002, 0.6);
+    float lw = max(0.035, px * 1.4);
+    float far_ = smoothstep(12.0, 90.0, gDist);
+    vec2 ce = abs(gB1.xz * 0.5 - abs(P.xz));
+    float corner = flat_ ? min(ce.x, ce.y) : (an.x > an.z ? ce.y : ce.x);
+    float rimE = flat_ ? corner : min(corner, min(abs(gB1.y - hg), hg));
+    float line = (1.0 - smoothstep(lw * 0.5, lw * 1.5, rimE)) + 0.18 * exp(-rimE / (0.35 + far_ * 1.2));
+    // arrises of mouldings, sills and piers
+    vec2 em = min(fuv, fsz - fuv);
+    float small = min(fsz.x, fsz.y);
+    float arris = (1.0 - smoothstep(lw * 0.2, lw * 1.2, min(em.x, em.y))) * smoothstep(0.15, 0.5, small) * (1.0 - smoothstep(0.03, 0.12, px));
+    if (kind == 1 || kind == 2 || kind == 6 || (mC & 32) != 0) arris *= 0.3;
+    arris = max(arris, smoothstep(0.5, 1.0, vCyE.y) * 0.6);
+    float t = gTime * (0.6 + strain * 2.0) * (0.3 + 0.7 * uCyS.z);
+    float sp1 = cySpiral(sp * 0.3, t * 1.6);
+    float ripple = 0.5 + 0.5 * sin(length(sp) * 0.9 - t * 3.0);
+    arris *= smoothstep(0.38, 0.7, nz.g * 0.6 + nz2.r * 0.5 + 0.25 * (ripple - 0.5));
+    float pulse = 0.82 + 0.18 * sin(gTime * ${f(TUNE.glowPulseHz * 6.2832)});
+    float travel = 0.55 + 0.45 * sin((P.x + P.z) * 0.25 + hg * 0.35 - t * 2.5);
     vec3 gc = mix(uGlowC, uStrainC, strain);
-    float body = (0.05 + 0.10 * smoothstep(0.55, 1.0, sp1 * 0.6 + ripple * 0.5)) * relief;
-    float k = glow * pulse * (body + fres * 0.35 + line * 0.55);
-    // strain opens hairline seams between courses
-    float seams = (1.0 - smoothstep(0.1, 0.35, hgt)) ;
-    float cr = 1.0 - smoothstep(0.0, 0.02, abs(cyNoise(sp * 0.09 + gSeed).r - 0.5));
-    k += strain * (body * 1.5 + fres * 0.5 + line * 0.8 + (seams * 0.25 + cr * 0.9) * (0.4 + 0.6 * ripple));
-    gS.emit += gc * k * uCyK.w * (1.0 - 0.5 * o.glass);
+    float shimmer = smoothstep(0.6, 1.0, sp1 * 0.65 + ripple * 0.45) * (0.5 + hgt);
+    float k = glow * pulse * (line * 0.6 * travel + arris * 0.22 * travel + shimmer * 0.03);
+    // far off, a little body so the chosen mass still reads among its neighbours
+    float farBody = glow * pulse * far_ * (0.10 + 0.25 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0));
+    if (strain > 0.003) {
+      // hairline seams open along the floor lines and in the joints of the masonry
+      float st = max(B2.w, 1.0);
+      float fl = abs(fract((gB1.y - hg) / st + 0.5) - 0.5) * st;
+      float gap = smoothstep(0.35, 0.65, cyNoise(vec2((P.x + P.z) * 0.05 - t * 0.02, floor((gB1.y - hg) / st + 0.5) * 0.37)).r);
+      float seamL = flat_ ? 0.0 : (1.0 - smoothstep(lw * 0.3, lw, fl)) * gap;
+      float joint = (1.0 - smoothstep(0.08, 0.2, hgt)) * smoothstep(0.55, 0.8, nz2.r) * (1.0 - far_) * (wall ? 1.0 : 0.0);
+      float cr = (1.0 - smoothstep(0.0, 0.006 + px * 0.01, abs(cyNoise(sp * 0.09 + gSeed).r - 0.5))) * smoothstep(0.45, 0.7, nz.g);
+      k += strain * (line * 0.6 + arris * 0.2 + (seamL * 0.7 + joint * 0.25 + cr * 0.5) * (0.4 + 0.6 * ripple) + shimmer * 0.03);
+      farBody += strain * far_ * 0.15;
+    }
+    float nearK = mix(0.7, 1.3, far_);
+    gS.emit += gc * min(k, 1.2) * nearK * uCyK.w * (1.0 - 0.6 * o.glass);
+    gS.add += gc * farBody * uCyK.w * 1.5;
   }
   gRefl = reflect(-Vw, Nw);
 }

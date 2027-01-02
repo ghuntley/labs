@@ -19,7 +19,7 @@ def run(modname, out):
         lib.add(fn(), **opt)
         if lo:
             bl.DETAIL = 0.45; bl.reset()
-            m = fn(); m.name = name + '_lo'; m.meta = {k: v for k, v in m.meta.items() if k in ('size', 'heads', 'tails', 'light', 'glow')}
+            m = fn(); m.name = name + '_lo'; m.meta = {k: v for k, v in m.meta.items() if k in ('size', 'heads', 'tails', 'light', 'glow', 'face', 'span', 'storey')}
             lib.add(m, **{**opt, 'rays': 8})
     bl.DETAIL = 1.0
     lib.save(out)
