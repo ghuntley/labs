@@ -77,6 +77,11 @@ def main(only=None):
         r = pickle.load(open(p, 'rb'))
         if k == 'h': pack_hair(wp, 'h_' + n, r['hm'], **r['extra']); continue
         opt = {a: b for a, b in wardrobe.ITEMS[n][3].items() if a not in ('hide', 'hideopt', 'nomap')}
+        if r['map']:
+            from PIL import Image
+            w = Image.open(f"{OUT}/{r['map']}").size[0]
+            if w <= 256: opt['small'] = 1
+            if w >= 1024: opt['big'] = 1
         if r['kind'] == 'wear': wp.wear(n, r['g'], form(r['body']), r['map'], r['hide'], r['cloth'], **opt)
         else: pack_rigid(wp, n, r['g'], map=r['map'], **opt)
     wp.save()

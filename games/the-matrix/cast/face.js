@@ -8,7 +8,7 @@ const CLOSED = { vM: 1, vF: 1 };
 // How much each expression drives wrinkles (forehead, crow's feet, frown) and how open the jaw is.
 const WR = { surprise: [1, 0, 0], fear: [0.8, 0, 0.3], awe: [0.7, 0, 0], sad: [0.6, 0, 0.3], grief: [0.8, 0.6, 0.6], smile: [0, 0.8, 0.5], smirk: [0.2, 0.2, 0.3],
   angry: [0, 0.3, 1], rage: [0, 0.6, 1], pain: [0.4, 1, 0.8], disgust: [0, 0.6, 1], focus: [0, 0.2, 0.5], effort: [0, 0.8, 1] };
-const JAW = { rage: 0.45, surprise: 0.4, fear: 0.18, awe: 0.22, grief: 0.15, pain: 0.12, smile: 0.08, effort: 0.06, vA: 0.42, vE: 0.2, vI: 0.1, vO: 0.32, vU: 0.1, vL: 0.2, vC: 0.1, jaw: 0.6 };
+const JAW = { rage: 0.45, surprise: 0.4, fear: 0.18, awe: 0.22, grief: 0.15, pain: 0.12, smile: 0.08, effort: 0.06, vA: 0.3, vE: 0.16, vI: 0.1, vO: 0.22, vU: 0.1, vL: 0.2, vC: 0.1, jaw: 0.6 };
 const LIDS = { sleep: 1, pain: 0.55, grief: 0.45, sad: 0.2, focus: 0.1 };
 
 export class Face {
@@ -49,7 +49,7 @@ export class Face {
     const me = 1 - Math.exp(-dt * T.mouthEase);
     if (vis && !(vis in this.vis)) this.vis[vis] = 0;
     for (const k in this.vis) {
-      const t = k === vis ? (CLOSED[k] ? Math.max(0.7, this.open) : Math.min(1.15, this.open * T.mouthGain)) : 0;
+      const t = k === vis ? (CLOSED[k] ? Math.max(0.7, this.open) : Math.min(1, this.open * T.mouthGain)) : 0;
       const c = this.vis[k]; let n = c + (t - c) * me; if (Math.abs(n - t) < 0.004) n = t;
       if (n !== c) { this.vis[k] = n; changed = true; }
       if (n === 0) delete this.vis[k];
@@ -95,7 +95,10 @@ export class Face {
       this.add(M[k], w); jaw += (JAW[k] || 0) * w; lids += (LIDS[k] || 0) * w;
       const q = WR[k]; if (q) { wr[0] += q[0] * w; wr[1] += q[1] * w; wr[2] += q[2] * w; }
     }
-    for (const k in this.vis) { const w = this.vis[k] * free; this.add(M[k], w); jaw += (JAW[k] || 0) * w; }
+    // overlapping visemes share one mouth
+    let vt = 0; for (const k in this.vis) vt += this.vis[k];
+    const vn = (vt > 1.1 ? 1.1 / vt : 1) * free * (1 - 0.5 * Math.min(1, jaw));
+    for (const k in this.vis) { const w = this.vis[k] * vn; this.add(M[k], w); jaw += (JAW[k] || 0) * w; }
     for (const k in this.extra) this.add(M[k], this.extra[k]);
     const b = this.blink * Math.max(0, 1 - lids);
     if (b > 0.003) { this.add(M.blink, b); this.add(this.head.blink, b); }

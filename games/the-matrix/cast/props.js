@@ -220,7 +220,7 @@ const cache = new Map();
 let shared = null;
 function materials(C) {
   if (shared) return shared;
-  const fx = makeFx(1.8, 1, C?.tex ? C.tex.slot('fx/noise.png', { repeat: true, fill: 'grey' }).value : null);
+  const fx = makeFx(1.8, 1, C?.tex ? C.tex.get('fx/noise.png').value : null);
   const phys = (C?.detail ?? 3) > 0;
   shared = {
     solid: castMaterial('plain', { fx, physical: phys }),

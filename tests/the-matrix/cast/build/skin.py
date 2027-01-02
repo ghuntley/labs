@@ -495,10 +495,13 @@ def mouth_tex(n=512):
     teeth = smooth((H.G['teeth'] > 0.5).astype(float) * (1 - 0.5 * H.G['gums']), A, 1)
     Nn = vnormals(V, T); idx = np.unique(T)
     ao = np.ones(len(V)); ao[idx] = ao_points(V[idx], Nn[idx], V, T, 32, 0.01, 512, 0.0004)
-    depth = ss(0.075, 0.125, V[:, 2])
-    col = np.where(teeth[:, None] > 0, 0, 0) + lerp(np.array([0.62, 0.30, 0.30]), np.array([0.86, 0.82, 0.74]), teeth[:, None])
-    col[H.g('tongue')] = [0.66, 0.34, 0.34]
-    col = col * ((0.35 + 0.65 * ao) * (0.12 + 0.88 * depth))[:, None]
+    depth = ss(0.085, 0.124, V[:, 2])
+    col = lerp(np.array([0.52, 0.26, 0.24]), np.array([0.70, 0.65, 0.57]), teeth[:, None])
+    col[H.g('tongue')] = [0.55, 0.28, 0.26]
+    # the lips shade the teeth toward the corners and over the lower row
+    side = 1 - 0.4 * ss(0.008, 0.026, np.abs(V[:, 0]))
+    low = np.where(H.g('lower_teeth_and_gums'), 0.72, 1.0)
+    col = col * ((0.5 + 0.5 * ao) * (0.25 + 0.75 * depth) * side * low)[:, None]
     save_img(m.bake(col, T), 'skin/mouth.webp', 88)
 
 

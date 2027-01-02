@@ -2,7 +2,7 @@
 export const TUNING = {
   faceEase: 12,            // 1/s expression blend rate
   mouthEase: 28,           // 1/s viseme blend rate
-  mouthGain: 1.15,
+  mouthGain: 0.95,
   blinkEvery: [2.2, 6],
   blinkDur: 0.16,
   dartEvery: [0.35, 2.6],
@@ -40,6 +40,12 @@ export const TUNING = {
   // limits in exposed units (1 = bright white on screen)
   skinSpecMax: 0.35,
   metalSpecMax: 6,
+  // Skin keeps its colour in dark, strongly tinted scenes.
+  skinGuard: 1,            // 0..1 strength of the two measures below
+  skinKnee: 2,             // exposed skin brightness, in multiples of the scene's key, where compression starts
+  skinCompress: 0.5,       // 0 none .. 1 flat
+  skinBalance: 0.75,       // share of a strong colour cast taken out of the light on skin
+  clothCompress: 0.3,      // the same, gentler, for pale clothing
   lightKnee: 1.3,          // irradiance on a character where compression starts
   lightCeiling: 2.6,
 };

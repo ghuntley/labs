@@ -17,7 +17,7 @@ def az(P): return np.arctan2(np.abs(P[..., 0]), P[..., 2] - 0.02)   # 0 front ..
 
 # hairline height by azimuth: forehead, temple, sideburn, over the ear, nape
 HA = np.array([0.0, 0.3, 0.55, 0.75, 0.90, 1.00, 1.06, 1.10, 1.14, 1.20, 1.26, 1.30, 1.38, 1.41, 1.47, 1.60, 1.72, 1.82, 1.92, 2.10, 2.4, 2.8, 3.15])
-HY = np.array([.364, .364, .364, .362, .358, .352, .340, .328, .322, .318, .312, .288, .288, .303, .309, .311, .307, .296, .278, .258, .243, .236, .235])
+HY = np.array([.362, .362, .363, .362, .359, .355, .350, .344, .336, .330, .318, .296, .294, .303, .309, .311, .308, .300, .286, .268, .254, .248, .247])
 
 
 def hairline(front=0.0, recede=0.0, nape=0.0, burn=0.0, temple=0.0, peak=0.0, soft=0.0, ear=0.0):
@@ -25,7 +25,7 @@ def hairline(front=0.0, recede=0.0, nape=0.0, burn=0.0, temple=0.0, peak=0.0, so
     A2 = np.linspace(0, 3.15, 320)
     w = lambda *v: np.interp(A2, v[0], v[1])
     Y = np.interp(A2, HA, HY)
-    if soft: Y = lerp(Y, w([0, 0.5, 0.8, 1.0, 1.1, 1.2, 1.32, 1.45, 1.6, 1.8, 2.0, 2.4, 3.15], [.363, .362, .358, .350, .336, .322, .306, .308, .310, .298, .270, .244, .235]), soft)
+    if soft: Y = lerp(Y, w([0, 0.5, 0.8, 1.0, 1.1, 1.2, 1.32, 1.45, 1.6, 1.8, 2.0, 2.4, 3.15], [.362, .361, .357, .350, .338, .326, .308, .308, .310, .300, .280, .256, .248]), soft)
     Y = Y + front * w([0, 0.9, 1.15], [1, 0.8, 0])
     Y += recede * w([0, 0.25, 0.65, 0.9, 1.08], [0.2, 0.45, 1.0, 0.8, 0])
     Y -= peak * w([0, 0.25], [1, 0])
@@ -33,7 +33,7 @@ def hairline(front=0.0, recede=0.0, nape=0.0, burn=0.0, temple=0.0, peak=0.0, so
     Y += burn * w([1.25, 1.30, 1.38, 1.42], [0, 1, 1, 0])
     Y += ear * w([1.4, 1.5, 1.75, 1.9], [0, 1, 1, 0])
     Y += nape * w([1.9, 2.4], [0, 1])
-    Y = ndimage.gaussian_filter1d(Y, 2.0, mode='nearest')
+    Y = ndimage.gaussian_filter1d(Y, 5.0, mode='nearest')
     return lambda P: P[..., 1] - np.interp(az(P), A2, Y)
 
 
@@ -54,14 +54,21 @@ def comb(topf, side=(-0.8, -0.6), backf=None, a=0.33, b=0.375, whorl=None):
         d = lerp(s, bk, ss(1.7, 2.4, az(P))[:, None])
         d = lerp(norm(d), norm(topf(x, y, z)), top(P, a, b)[:, None])
         if whorl is not None:
-            r = P - np.asarray(whorl); k = 0.7 * np.exp(-(np.linalg.norm(r, axis=1) / 0.035) ** 2)[:, None]
+            r = P - np.asarray(whorl); k = 0.35 * np.exp(-(np.linalg.norm(r, axis=1) / 0.03) ** 2)[:, None]
             d = lerp(norm(d), norm(r + np.cross(N, r) * 0.4), k)
         return d
     return flow
 
 
+# soft, feathered edges read as hair; hard ones read as a helmet
+SOFT = dict(fade=0.012, solid=0.022, wobble=0.005, ragged=0.014, edge_cards=0, over=0.004)
+
+
 def G(*a, **k):
     meta = {m: k.pop(m) for m in ('cloth', 'face') if m in k}
+    k = {**SOFT, **k, 'edge_cards': 0}
+    k['fade'] = max(k['fade'], 0.01); k['solid'] = max(k['solid'], 0.018)
+    k['clump_var'] = k.get('clump_var', 0.08) * 0.7; k['relief'] = k.get('relief', 0.3) * 0.7
     return Groom(*a, **k).build(CUR, **meta)
 
 
@@ -69,14 +76,15 @@ def G(*a, **k):
 @style
 def neo():
     """Short back and sides, longer on top, pushed up and back with a slight sweep."""
-    line = hairline(front=0.002, recede=0.006, nape=0.004, burn=0.004)
+    line = hairline(front=0.0, recede=0.005, nape=0.004, burn=0.004, soft=0.35)
     def thick(P, N, e):
         t = top(P, 0.335, 0.385); f = front(P, -0.03, 0.1)
-        return (0.0025 + 0.010 * t + 0.008 * t * f + 0.006 * g3(P, [0.01, 0.385, 0.10], [0.05, 0.03, 0.04])) * ramp(e, 0.022) * (0.35 + 0.65 * ss(0.23, 0.30, P[:, 1]))
-    flow = comb(lambda x, y, z: V3(0.25 * one(x) + x * 4, 0.5 * one(x), -one(x)), (-0.55, -1.0), whorl=[0.015, 0.375, -0.045])
+        lump = 1 + (fbm3(P, 25, 2, 4) - 0.5) * 0.35 * t
+        return (0.0015 + 0.009 * t + 0.006 * t * f + 0.005 * g3(P, [0.01, 0.388, 0.09], [0.05, 0.03, 0.04])) * lump * ramp(e, 0.035) * (0.3 + 0.7 * ss(0.26, 0.33, P[:, 1]))
+    flow = comb(lambda x, y, z: V3(0.25 * one(x) + x * 4, 0.5 * one(x), -one(x)), (-0.7, -0.8), a=0.32, b=0.38)
     L = lambda P, e: 0.022 + 0.045 * top(P) * (0.5 + 0.5 * front(P, -0.05, 0.08))
-    return G(line, thick, flow, L, 1, clumps=600, clump=0.5, clump_var=0.07, relief=0.35, jitter=0.07, wave=0.08, wave_f=90,
-             cards=320, card_w=0.018, card_lift=0.002, lift=lambda P: 0.5 + 1.5 * top(P), fly=0.004, fly_n=40, card_mask=lambda P, e: 0.3 + top(P), over=0.006)
+    return G(line, thick, flow, L, 1, clumps=700, clump=0.4, clump_var=0.07, relief=0.35, jitter=0.07, wave=0.06, wave_f=90, fade=0.013, solid=0.023,
+             cards=220, card_w=0.02, card_lift=0.002, lift=lambda P: 0.4 + 1.4 * top(P), fly=0.004, fly_n=30, card_mask=lambda P, e: top(P, 0.35, 0.385) * front(P, -0.06, 0.02))
 
 
 @style
@@ -89,7 +97,7 @@ def neo_loose():
     flow = comb(lambda x, y, z: V3(0.45 * one(x) + x * 5, -0.2 * one(x), lerp(-0.8, 1.0, ss(-0.06, -0.01, z))), (-1.0, -0.1), a=0.32, b=0.36, whorl=[0.01, 0.38, -0.04])
     L = lambda P, e: 0.03 + 0.04 * top(P, 0.32, 0.37)
     return G(line, thick, flow, L, 2, clumps=450, clump=0.6, clump_var=0.08, relief=0.4, jitter=0.1, wave=0.12, wave_f=80,
-             over=lambda P: 0.008 + 0.022 * front(P, 0.04, 0.09), cards=340, card_w=0.02, card_lift=0.0025, fly=0.005, fly_n=50)
+             over=lambda P: 0.004 + 0.026 * front(P, 0.04, 0.09), wisp=1.0, cards=340, card_w=0.02, card_lift=0.0025, fly=0.005, fly_n=50)
 
 
 def parted(seed, part=0.035, H=0.011, L=0.06, side=0.003, back_=0.7, line=None, quiff=0.004, **k):
@@ -133,7 +141,7 @@ style(lambda: slick(3, 0.004, 0.0035, 0.10, hairline(soft=0.7, nape=0.006, front
 
 
 # ------------------------------------------------------------------ shared short styles
-LO = dict(tex=512, cards=140, edge_cards=20, grid=(18, 44), clumps=400)
+LO = dict(tex=512, cards=140, grid=(18, 44), clumps=400)
 
 
 def lo(**k): return {**LO, **k}
@@ -148,7 +156,7 @@ def crop(seed, H=0.006, side=0.003, L=0.025, line=None, sweep=0.2, fwd=0.8, **k)
 
 style(lambda: crop(6), 'crop')
 style(lambda: crop(7, 0.003, 0.002, 0.008, hairline(recede=0.01, nape=0.008, burn=0.008), cards=0, edge_cards=0, fade=0.01, solid=0.02, scalp=0.8, jitter=0.3), 'buzz')
-style(lambda: crop(8, 0.012, 0.006, 0.04, hairline(front=-0.004, nape=0.0), 0.6, 0.7, over=lambda P: 0.01 + 0.015 * front(P, 0.04, 0.09), wave=0.15, jitter=0.15, clump=0.6), 'shaggy')
+style(lambda: crop(8, 0.012, 0.006, 0.04, hairline(front=-0.004, nape=0.0), 0.6, 0.7, over=lambda P: 0.004 + 0.022 * front(P, 0.04, 0.09), wisp=1.0, wave=0.15, jitter=0.15, clump=0.6), 'shaggy')
 style(lambda: parted(9, 0.03, 0.010, 0.06, 0.004, 0.4, hairline(recede=0.004, nape=0.002), 0.003, **lo()), 'parted')
 style(lambda: parted(10, 0.04, 0.008, 0.07, 0.005, 0.8, hairline(front=0.012, recede=0.03, nape=0.004, burn=0.006), 0.004, **lo(fade=0.012)), 'receding')
 style(lambda: slick(11, 0.009, 0.005, 0.09, hairline(front=0.008, recede=0.02, nape=0.004, burn=0.004), 0.006, **lo()), 'slickback')
@@ -160,7 +168,7 @@ def curly(seed, H=0.02, side=0.012, line=None, curl=90, amp=0.004, **k):
         lump = (fbm3(P, 45, 2, seed) - 0.5) * 0.8
         return (side + (H - side) * top(P, 0.31, 0.38)) * (1 + lump) * ramp(e, 0.025)
     flow = comb(lambda x, y, z: V3(x * 6, 0.2 * one(x), (z - 0.0) * 8 + 0.1), (-1.0, 0.0))
-    o = lo(curl=curl, curl_a=amp, jitter=0.8, clump=0.3, clumps=700, clump_var=0.12, relief=0.6, cards=260, card_tile=(7,), card_w=0.022, card_lift=0.004, over=0.012, smooth=2.0, fly=0.006, fly_n=40)
+    o = lo(curl=curl, curl_a=amp, jitter=0.8, clump=0.3, clumps=700, clump_var=0.12, relief=0.6, cards=260, card_tile=(7,), card_w=0.022, card_lift=0.004, over=0.012, smooth=2.0, solid=0.018, card_in=0.012, fly=0.006, fly_n=40)
     o.update(k)
     return G(line, thick, flow, lambda P, e: 0.035 + 0 * e, seed, **o)
 
@@ -206,7 +214,7 @@ def pixie():
         return (0.004 + 0.008 * top(P, 0.33, 0.385) + 0.004 * g3(P, [0.02, 0.375, 0.10], [0.05, 0.03, 0.04])) * ramp(e + 0.008 * front(P), 0.018)
     flow = comb(lambda x, y, z: V3(0.9 * one(x) + x * 3, -0.1 * one(x), lerp(-1.0, 0.5, ss(-0.02, 0.07, z))), (-0.8, -0.6), a=0.325, b=0.365, whorl=[-0.02, 0.38, -0.03])
     return G(line, thick, flow, lambda P, e: 0.035 + 0.04 * top(P, 0.32, 0.37), 17, clumps=500, clump=0.6, clump_var=0.07, relief=0.35, jitter=0.06, wave=0.08, wave_f=70,
-             over=lambda P: 0.01 + 0.016 * front(P, 0.05, 0.1), cards=300, card_w=0.018, card_lift=0.0015, card_tile=(0, 5), fade=0.005, solid=0.01)
+             over=lambda P: 0.004 + 0.022 * front(P, 0.05, 0.1), wisp=1.0, cards=300, card_w=0.018, card_lift=0.0015, card_tile=(0, 5), fade=0.005, solid=0.01)
 
 
 # ------------------------------------------------------------------ imported styles

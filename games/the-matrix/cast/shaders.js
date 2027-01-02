@@ -303,23 +303,31 @@ alb = mix(alb, uEyeC, g3.g * uMake.y);
 vec2 bu = vec2((vHead.x + 0.07) / 0.14, (vHead.y - uBrowP.y - 0.300) / 0.035);
 float brow = 0.0; float blod = clamp(log2(max(length(fwidth(vHead.xy)) * 7000.0, 1.0)), 0.0, 5.0);
 if (bu.x > 0.0 && bu.x < 1.0 && bu.y > 0.0 && bu.y < 1.0 && vHead.z > 0.07) brow = dot(textureLod(tHead, vec3(bu.x, 1.0 - (uBrowP.x + 1.0 - bu.y) * 0.25, 6.0), blod), uBrowSel);
-float scalpM = uBrowP.z > 0.5 ? vScalp * (0.75 + 0.25 * g1.r + 0.25 * pr.a) : mix(mix(g1.r, g3.a, uGroom2.x), wr.a, uGroom2.y);
+float scalpM = uBrowP.z > 0.5 ? smoothstep(0.0, 1.0, vScalp + (pr.a - 0.5) * 0.5 * vScalp * (1.0 - vScalp) * 2.0) : mix(mix(g1.r, g3.a, uGroom2.x), wr.a, uGroom2.y);
 float scalp = clamp(scalpM * uGroom.x, 0.0, 1.0);
 float beard = clamp(max(max(g1.g * uGroom.y, g1.b * uGroom.z), g1.a * uGroom.w), 0.0, 1.0);
 beard = clamp(beard * (0.8 + 0.6 * pr.a * (1.0 - beard)), 0.0, 1.0);
-alb = mix(alb, mix(alb * 0.5, uHairC, 0.8), scalp);
+alb = mix(alb, mix(alb * 0.5, uHairC, uBrowP.z > 0.5 ? 0.92 : 0.8), scalp);
 alb = mix(alb, mix(alb * vec3(0.55, 0.56, 0.6), uBeardC, 0.7), beard);
 alb = mix(alb, uBrowC, clamp(brow, 0.0, 1.0));
 float hairM = max(scalp, beard);
-float wrk = clamp(dot(wr.rgb, uWr + uMake.z * vec3(0.6, 0.7, 0.8)), 0.0, 1.0);
-alb *= 1.0 - 0.3 * wrk;
+float wrk = clamp(dot(wr.rgb, uWr * vec3(0.6, 0.5, 0.6) + uMake.z * vec3(0.5, 0.6, 0.7)), 0.0, 1.0);
+alb *= 1.0 - 0.2 * wrk;
 if (uSkinP.w > 0.0) { float gr = cTex(vRest, vRestN, 6.0).r; alb *= mix(vec3(1.0), vec3(0.55, 0.5, 0.45), smoothstep(0.4, 0.8, gr) * uSkinP.w); }
 diffuseColor.rgb = alb;
 cAO = mk.r * (1.0 - 0.3 * scalp * uBrowP.z);
+// inside the mouth: warm flesh that darkens with depth
+float inMouth = (1.0 - smoothstep(0.1, 0.35, mk.b)) * (1.0 - smoothstep(0.04, 0.05, abs(vHead.x))) * (1.0 - smoothstep(0.025, 0.035, abs(vHead.y - 0.235)));
+if (inMouth > 0.0) {
+  float deep = smoothstep(0.075, 0.125, vHead.z + abs(vHead.x) * 0.6);
+  vec3 flesh = mix(vec3(0.05, 0.014, 0.012), mix(uTint * uSkinAvg * vec3(0.75, 0.42, 0.4), vec3(0.2, 0.06, 0.05), 0.5), deep);
+  diffuseColor.rgb = mix(diffuseColor.rgb, flesh, inMouth);
+  cAO = mix(cAO, 0.35 + 0.3 * deep, inMouth);
+}
 float nearEye = 1.0 - smoothstep(0.012, 0.02, abs(vHead.y - 0.302));
 roughnessFactor = clamp(mix(max(mk.g, 0.5), mk.g, max(nearEye, lipM)) + uSkinP.x + (pr2.b - 0.5) * 0.08 + hairM * 0.3 + brow * 0.3 - lipM * uMake.x * 0.15, 0.15, 1.0);
 float pk = uSkinP.y * mk.a;
-cN = normalize(vec3((nr.xy * 2.0 - 1.0) * (1.0 - seal * g3.r) + (pr.xy * 2.0 - 1.0) * pk + vec2(dFdx(wrk), dFdy(wrk)) * 5.0, 1.0));
+cN = normalize(vec3((nr.xy * 2.0 - 1.0) * (1.0 - seal * g3.r) + (pr.xy * 2.0 - 1.0) * pk + vec2(dFdx(wrk), dFdy(wrk)) * 2.5, 1.0));
 cSSS = mk.b * (1.0 - hairM * 0.8); cSpec = 0.7 * (1.0 - 0.6 * hairM) * smoothstep(0.3, 0.8, mk.r);
 cCoat = uSkinP.z; cCoatR = 0.35;
 cSheen = vec3(0.04, 0.036, 0.033) * (1.0 - hairM); cSheenR = 0.5;
@@ -351,7 +359,9 @@ varying vec4 vCol; varying vec4 vMat; varying vec4 vTex; varying vec4 vCol2;`,
     fpars: `varying vec4 vCol; varying vec4 vMat; varying vec4 vTex; varying vec4 vCol2;
 uniform highp sampler2DArray tMaps; uniform highp sampler2DArray tDetail;`,
     surf: `
-vec4 mp = texture(tMaps, vec3(vCUv, floor(vTex.x + 0.5)));
+float ml = floor(vTex.x + 0.01), mq = floor((vTex.x - ml) * 8.0 + 0.5) - 1.0;
+vec2 muv = mq < 0.0 ? vCUv : (clamp(vCUv, 0.004, 0.996) + vec2(mod(mq, 2.0), floor(mq / 2.0))) * 0.5;
+vec4 mp = texture(tMaps, vec3(muv, ml));
 float layer = floor(vTex.y + 0.5);
 vec2 duv = vCUv * vTex.z;
 vec4 dt = texture(tDetail, vec3(duv, layer));
@@ -402,28 +412,44 @@ float a = ht.a * vHair.w;
 // keep coverage in the distance where mips thin the strands out
 vec2 tsz = vec2(textureSize(tHair, 0)); vec2 ddx = dFdx(vCUv * tsz), ddy = dFdy(vCUv * tsz);
 float mip = max(0.0, 0.5 * log2(max(max(dot(ddx, ddx), dot(ddy, ddy)), 1e-8)));
-a = min(1.0, a * (1.0 + mip * 0.12));
-#ifdef C_HAIRPASS2
-  if (a >= 0.5 || a < 0.04) discard;
-  diffuseColor.a = a * 1.7;
+bool softH = uHairP.w > 0.6;
+#ifdef C_GROOM
+// groomed hair: a baked shell above a strip of strand cards
+bool card = vCUv.y < 0.2;
+if (card) a = min(1.0, a * (1.0 + mip * 0.12));
+else if (softH) {
+  // the outline of the shell thins out at grazing angles
+  float nv = abs(dot(cSafe(vNormal, vec3(0.0, 0.0, 1.0)), normalize(vViewPosition)));
+  a *= mix(0.25, 1.0, smoothstep(0.0, 0.32, nv + (ht.r - 0.5) * 0.25));
+}
 #else
-  if (a < uHairP.w) discard;
+a = min(1.0, a * (1.0 + mip * 0.12));
+#endif
+#ifdef C_HAIRPASS2
+  if (a >= uHairP.w || a < 0.02) discard;
+  diffuseColor.a = pow(clamp(a / uHairP.w, 0.0, 1.0), 1.15);
+#else
+  // dithered cut-off turns a soft coverage ramp into fine strands
+  float dith = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  if (a < uHairP.w + (dith - 0.5) * (softH ? 0.0 : 0.36)) discard;
 #endif
 float along = vHair.x;
 float hi = ht.r;
 vec3 hc = mix(uHairC, uHairC2, vHair.z * uHairP.z);
+// even black hair returns some light, which lets its shape read
+hc += vec3(0.010, 0.0085, 0.0075);
 hc *= (0.35 + 1.3 * hi) * mix(0.5, 1.25, along) * (0.9 + 0.2 * vHair.y);
 diffuseColor.rgb = hc;
 cAO = mix(0.4, 1.0, along) * (0.65 + 0.5 * hi);
 roughnessFactor = uHairP.x;
-cSpecMax = 0.45;
-cAniso = uHairP.y * (0.5 + hi); cTan = cSafe(vTan, vec3(0.0, 1.0, 0.0)); cShift = (hi - 0.5) * 0.5 + (vHair.y - 0.5) * 0.06;
+cSpecMax = 0.35;
+cAniso = uHairP.y * (0.6 + 0.8 * hi) * smoothstep(0.2, 0.9, a); cTan = cSafe(vTan, vec3(0.0, 1.0, 0.0)); cShift = (hi - 0.5) * 0.3 + (vHair.y - 0.5) * 0.03;
 cSpec = 0.0;
 // relief from the strand intensity
 vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 n0 = cSafe(vNormal, vec3(0.0, 0.0, 1.0));
 vec3 r1 = cross(sy, n0), r2 = cross(n0, sx); float det = dot(sx, r1);
 vec3 grad = sign(det) * (dFdx(hi) * r1 + dFdy(hi) * r2);
-cBump = grad / max(abs(det), 1e-10) * 0.00025;
+cBump = grad / max(abs(det), 1e-10) * 0.00015;
 `,
   },
 };
@@ -477,7 +503,7 @@ cSSS = 0.3;
 
 KINDS.mouth = {
   fpars: `uniform sampler2D tMouth;`,
-  surf: `diffuseColor.rgb = texture2D(tMouth, vCUv).rgb; roughnessFactor = 0.3; cAO = 0.35; cSpec = 0.6;`,
+  surf: `diffuseColor.rgb = texture2D(tMouth, vCUv).rgb; roughnessFactor = 0.4; cAO = 0.6; cSpec = 0.3; cSSS = 0.5;`,
 };
 KINDS.lash = {
   vpars: `attribute float aKind; varying float vKind;`, vmain: `vKind = aKind;`,
@@ -522,10 +548,10 @@ void cDirect(vec3 L, vec3 Lc, vec3 N, vec3 V, PhysicalMaterial material, inout R
   reflectedLight.directDiffuse += Lc * wrapd * wrapd * BRDF_Lambert(material.diffuseColor) * 1.3;
   vec3 T1 = cSafe(T + N * (cShift - 0.08), T), T2 = cSafe(T + N * (cShift + 0.12), T);
   float d1 = dot(T1, H), d2 = dot(T2, H);
-  float s1 = pow(sqrt(max(0.0, 1.0 - d1 * d1)), mix(220.0, 40.0, material.roughness));
+  float s1 = pow(sqrt(max(0.0, 1.0 - d1 * d1)), mix(140.0, 30.0, material.roughness));
   float s2 = pow(sqrt(max(0.0, 1.0 - d2 * d2)), mix(60.0, 12.0, material.roughness));
   float vis = smoothstep(-0.2, 0.4, nl) * cAO;
-  reflectedLight.directSpecular += cLimit(Lc * vis * cAniso * specK * (s1 * 0.045 + s2 * 0.3 * (material.diffuseColor + 0.02)), cSpecMax);
+  reflectedLight.directSpecular += cLimit(Lc * vis * cAniso * specK * (s1 * 0.035 + s2 * 0.3 * (material.diffuseColor + 0.015)), cSpecMax);
 #endif
 }
 `;
@@ -579,11 +605,12 @@ export function castMaterial(kind, o = {}) {
   const U = { ...EXPOSURE, ...(o.fx || {}), ...(o.uniforms || {}) };
   m.userData.u = U; m.userData.kind = kind;
   const defs = { ...(o.defines || {}) };
-  if (kind === 'skin' || kind === 'body') defs.C_SKIN = 1;
+  if (kind === 'skin' || kind === 'body' || kind === 'mouth') defs.C_SKIN = 1;
   if (kind === 'skin') defs.C_HEAD = 1;
   if (kind === 'eye') defs.C_EYE = 1;
   if (kind === 'hair') defs.C_HAIR = 1;
   if (kind === 'lens') defs.C_LENS = 1;
+  if (kind === 'wear') defs.C_WEAR = 1;
   m.defines = { ...(m.defines || {}), ...defs };
   const key = 'cast:' + kind + ':' + Object.keys(defs).sort().join(',');
   m.customProgramCacheKey = () => key + (m.defines.C_FX ? ':fx' : '');
@@ -656,6 +683,28 @@ reflectedLight.indirectSpecular *= computeSpecularOcclusion(saturate(dot(geometr
   float irr = max(dd.r, max(dd.g, dd.b)) / alb * vExp.x;
   float gain = mix(1.0, cShoulder(irr, ${T.lightKnee.toFixed(2)}, ${T.lightCeiling.toFixed(2)}), vExp.y);
   reflectedLight.directDiffuse *= gain; reflectedLight.indirectDiffuse *= gain;
+#if defined(C_SKIN)
+  if (uSkinG.z > 0.0) {
+    vec3 W3 = vec3(0.2126, 0.7152, 0.0722);
+    vec3 lit = dd * gain, al = max(material.diffuseColor, vec3(0.02));
+    // take part of a strong cast out of the light, keeping its brightness
+    vec3 lc = lit / al; float ll = max(dot(lc, W3), 1e-5);
+    vec3 bal = mix(vec3(1.0), clamp(ll / max(lc, vec3(ll * 0.2)), 0.5, 2.2), uSkinG.w * uSkinG.z);
+    bal *= ll / max(dot(lc * bal, W3), 1e-5);
+    // and hold the brightness near what the scene's key expects; darker skin is judged on the same light
+    float ref = dot(lit, W3) / max(dot(al, W3), 0.05) * 0.4 * vExp.x;
+    // a gentle power curve keeps the modelling of the face
+    float over = max(ref / uSkinG.x, 1.0);
+    bal *= mix(1.0, pow(over, -uSkinG.y), uSkinG.z);
+    reflectedLight.directDiffuse *= bal; reflectedLight.indirectDiffuse *= bal;
+  }
+#elif defined(C_WEAR)
+  if (uSkinG.z > 0.0) {
+    float ref = dot(dd * gain, vec3(0.2126, 0.7152, 0.0722)) * vExp.x;
+    float cg = mix(1.0, pow(max(ref / (uSkinG.x * 1.3), 1.0), -${T.clothCompress.toFixed(2)}), uSkinG.z);
+    reflectedLight.directDiffuse *= cg; reflectedLight.indirectDiffuse *= cg;
+  }
+#endif
   // all specular lobes share one budget
   vec3 sp = reflectedLight.directSpecular + reflectedLight.indirectSpecular;
   #ifdef USE_CLEARCOAT

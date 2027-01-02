@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { unpack } from './pack.js';
 import { computeNormals, expand, coverTris } from './kit.js';
-import { skinGeometry, seamNormals } from './assemble.js';
+import { skinGeometry, seamNormals, packNormals, packUV, compact, withLods, freeShared } from './assemble.js';
 import { TexArray } from './textures.js';
 import { Cloth } from './cloth.js';
 import { FX_SLOTS, setFxEnabled } from './shaders.js';
@@ -23,20 +23,24 @@ export class Wardrobe {
       w.cage = pk.view(pk.meta.cage); w.hcage = pk.view(pk.meta.hcage);
       for (const k in pk.meta.items) w.items[k] = { name: k, raw: pk.meta.items[k] };
     }
-    const big = detail >= 3;
-    w.maps = new TexArray(tex, big ? 512 : detail >= 1 ? 256 : 64, big ? 48 : detail >= 1 ? 48 : 16, [128, 128, 159, 0]);
-    w.fab = new TexArray(tex, detail >= 2 ? 256 : 64, Object.keys(FABRICS).length + 1, [128, 128, 128, 128], { repeat: true, alpha: 128 });
+    // [size, most layers] of garment maps per tier
+    const [ms, ml] = [[64, 16], [256, 40], [512, 24], [512, 48], [512, 64]][Math.min(4, detail)];
+    w.maps = new TexArray(tex, ms, ml, [128, 128, 159, 0], { start: 12, step: 8 });
+    w.fab = new TexArray(tex, detail >= 2 ? 256 : 128, detail >= 1 ? Object.keys(FABRICS).length + 1 : 1, [128, 128, 128, 128], { repeat: true, alpha: 128, start: 8, step: 6 });
+    w.limit = [8, 12, 16, 24, 32][Math.min(4, detail)];
     w.fabLayer = {};
     return w;
   }
   has(n) { return !!this.items[n]; }
-  mapLayer(path) {
-    const M = this.maps;
-    if (!M.map.has(path) && M.next >= M.layers && [...M.map.values()].every(e => e.pin)) {
+  /** Small garments, and on phones those of extras, share layers four at a time. */
+  halfMap(it, rec) { return this.maps.size >= 512 && (it.raw.small || (this.detail === 2 && (!rec.lead || (this.maps.layers >= this.maps.cap - 6 && this.maps.next >= this.maps.cap - 6 && !it.raw.big)))); }
+  mapLayer(it, rec) {
+    const M = this.maps, path = it.map; if (!path) return 0;
+    if (!M.map.has(path) && M.full && [...M.map.values()].every(e => e.pin)) {
       const idle = [...this.cache.values()].filter(a => a.refs <= 0 && a.layers.length).sort((a, b) => a.t - b.t);
       for (const a of idle.slice(0, 4)) this.drop(a);
     }
-    return M.layer(path);
+    return M.layer(path, null, this.halfMap(it, rec));
   }
   fabric(n) {
     if (!FABRICS[n] || this.detail < 1) return 0;
@@ -78,8 +82,8 @@ export class Wardrobe {
   bodyVerts(it) { return (it.bv ||= nearest(this.grid(it.ref).body, it.pos)); }
 
   warm(rec) {
-    for (const g of rec.wear || []) { const it = this.items[g.g || g]; if (it?.raw.map) this.maps.layer(it.raw.map); for (const m of g.m || []) this.fabric(mat(m).f); }
-    for (const h of [].concat(rec.hair || [], rec.beard || [])) this.tex.slot(this.items[h]?.raw.tex || 'hair/strands.webp', { fill: 'clear' });
+    for (const g of rec.wear || []) { const it = this.items[g.g || g]; if (it?.raw.map && !this.maps.full) this.maps.layer(it.raw.map, null, this.halfMap(it, rec)); for (const m of g.m || []) this.fabric(mat(m).f); }
+    for (const h of [].concat(rec.hair || [], rec.beard || [])) { const t = this.items[h]?.raw.tex; if (t) this.tex.get(t, rec.lead); }
   }
 
   // displacement of cage points from the reference body to this one
@@ -100,18 +104,19 @@ export class Wardrobe {
     return out;
   }
 
-  assemble(rec, body, head, FP, k) {
-    const key = rec.key + '|' + body.name + '|' + head.name + '|' + k.toFixed(3);
+  /** from: finest LOD the body and clothes will be drawn at; finer ones are left out. */
+  assemble(rec, body, head, FP, k, from = 0) {
+    const key = rec.key + '|' + body.name + '|' + head.name + '|' + k.toFixed(3) + '|' + from;
     let A = this.cache.get(key);
     if (A) { A.refs++; A.t = performance.now(); return A; }
-    const K = this.K; A = { key, refs: 1, t: performance.now(), nDyn: 0, cloth: [], layers: [], geos: [] };
+    const K = this.K; A = { key, refs: 1, t: performance.now(), nDyn: 0, cloth: [], layers: [], geos: [], from, used: [], lead: rec.lead };
     const { N, seamN } = seamNormals(K, body, FP); A.seamN = seamN;
     const hidden = new Uint8Array(K.body.n); let anyHidden = false;
     const parts = [];
     for (const spec of rec.wear || []) {
       const s = typeof spec === 'string' ? { g: spec } : spec, it = this.item(s.g); if (!it) continue;
       if (it.hide && s.hide !== false) { anyHidden = true; for (let i = 0; i < hidden.length; i++) if (it.hide[i >> 3] & (128 >> (i & 7))) hidden[i] = 1; }
-      parts.push({ s, it });
+      parts.push({ s, it }); A.used.push(it);
     }
     // garments are listed inside out: drop what an outer garment covers
     const over = new Uint8Array(K.body.n); let anyOver = false;
@@ -123,18 +128,18 @@ export class Wardrobe {
       }
       if (it.hide && p.s.cover !== false) { anyOver = true; for (let j = 0; j < over.length; j++) if (it.hide[j >> 3] & (128 >> (j & 7))) over[j] = 1; }
     }
-    A.skin = rec.noSkin ? null : skinGeometry(K, body, k, anyHidden ? hidden : null, N);
+    A.skin = rec.noSkin ? null : skinGeometry(K, body, k, anyHidden ? hidden : null, N, from);
     if (A.skin) A.geos.push(A.skin.geo);
     if (parts.length) this.mergeWear(A, parts, body, head, FP, k);
     A.hairs = [];
-    const byTex = {}; for (const h of [].concat(rec.hair || [], rec.beard || [])) { const it = this.item(h); if (it) (byTex[it.tex || 'hair/strands.webp'] ||= []).push(it); }
+    const byTex = {}; for (const h of [].concat(rec.hair || [], rec.beard || [])) { const it = this.item(h); if (it) { (byTex[it.tex || 'hair/strands.webp'] ||= []).push(it); A.used.push(it); } }
     for (const t in byTex) {
-      const h = { ...this.buildHair(A, byTex[t], body, FP, k), tex: t, face: !!byTex[t][0].face };
+      const h = { ...this.buildHair(A, byTex[t], body, FP, k), tex: t, face: !!byTex[t][0].face, groom: !!byTex[t][0].raw.tiles };
       if (h.face) h.bind = nearest(new Grid(FP.subarray(0, K.face.nskin * 3), 0.015), h.geo.attributes.position.array.map(v => v / k));
       A.hairs.push(h);
       for (const it of byTex[t]) if (it.raw.scalp) { const s = this.pk.view(it.raw.scalp); if (!A.scalp) A.scalp = Uint8Array.from(s); else for (let i = 0; i < s.length; i++) A.scalp[i] = Math.max(A.scalp[i], s[i]); }
     }
-    this.cache.set(key, A); this.gc();
+    A.hd = null; this.cache.set(key, A); this.gc();
     return A;
   }
 
@@ -160,7 +165,8 @@ export class Wardrobe {
     let nv = 0; const ni = [0, 0, 0];
     for (const p of parts) { nv += p.it.src.length; for (let l = 0; l < 3; l++) ni[l] += (p.lods || p.it.lods)[l].length; }
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
-    const J = new Uint16Array(nv * 4), W = new Uint8Array(nv * 4), col = new Uint8Array(nv * 4), col2 = new Uint8Array(nv * 4), mt = new Uint8Array(nv * 4), tx = new Float32Array(nv * 4);
+    let bones = nb; for (const p of parts) if (p.it.cloth) bones += p.it.cloth.rows * p.it.cloth.cols;
+    const J = new (bones > 256 ? Uint16Array : Uint8Array)(nv * 4), W = new Uint8Array(nv * 4), col = new Uint8Array(nv * 4), col2 = new Uint8Array(nv * 4), mt = new Uint8Array(nv * 4), tx = new Float32Array(nv * 4);
     const idx = ni.map(n => (nv > 65535 ? new Uint32Array(n) : new Uint16Array(n))), io = [0, 0, 0];
     let o = 0;
     for (const { s, it, lods } of parts) {
@@ -168,7 +174,7 @@ export class Wardrobe {
       if (s.inflate) { const N0 = computeNormals(P, it.wl[0], new Float32Array(P.length), it.n); for (let i = 0; i < P.length; i++) P[i] += N0[i] * s.inflate; }
       it.nt ||= coverTris(it.wl[0], it.wl.slice(1), it.n);
       const N = computeNormals(P, it.nt, new Float32Array(P.length), it.n);
-      const mats = (s.m || [s]).map(mat), lay = it.map ? this.mapLayer(it.map) : 0;
+      const mats = (s.m || [s]).map(mat), lay = this.mapLayer(it, A);
       if (lay) { A.layers.push(it.map); this.maps.map.get(it.map).pin++; }
       const M = mats.map(m => ({ ...m, c: lin(m.c), c2: lin(m.c2 || m.c), f: this.fabric(m.f), sc: (it.uvm || 1) / ((FABRICS[m.f] || 0.05) * (m.fs || 1)) }));
       let cl = null;
@@ -194,17 +200,18 @@ export class Wardrobe {
       o += n;
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', attr(pos, 3)); g.setAttribute('normal', attr(nor, 3)); g.setAttribute('uv', attr(uv, 2));
+    g.setAttribute('position', attr(pos, 3)); g.setAttribute('normal', packNormals(nor)); g.setAttribute('uv', packUV(uv));
     g.setAttribute('skinIndex', attr(J, 4)); g.setAttribute('skinWeight', attr(W, 4, true));
     g.setAttribute('aCol', attr(col, 4, true)); g.setAttribute('aCol2', attr(col2, 4, true)); g.setAttribute('aMat', attr(mt, 4, true)); g.setAttribute('aTex', attr(tx, 4));
-    A.wear = { geo: g, lods: idx.map(i => attr(i, 1)) }; A.geos.push(g);
+    A.wear = compact(g, idx, A.from); A.geos.push(g);
   }
 
   buildHair(A, list, body, FP, k) {
     const K = this.K, nb = K.bones.length;
     let nv = 0; const ni = [0, 0, 0]; for (const it of list) { nv += it.n; for (let l = 0; l < 3; l++) ni[l] += it.lods[l].length; }
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), tan = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), hr = new Uint8Array(nv * 4);
-    const J = new Uint16Array(nv * 4), W = new Uint8Array(nv * 4), idx = ni.map(n => new Uint32Array(n)), io = [0, 0, 0]; let o = 0;
+    let bones = nb + A.nDyn; for (const it of list) if (it.cloth) bones += it.cloth.rows * it.cloth.cols;
+    const J = new (bones > 256 ? Uint16Array : Uint8Array)(nv * 4), W = new Uint8Array(nv * 4), idx = ni.map(n => new (nv > 65535 ? Uint32Array : Uint16Array)(n)), io = [0, 0, 0]; let o = 0;
     for (const it of list) {
       pos.set(this.place(it, it, body, FP, k, A), o * 3); nor.set(it.nor, o * 3); tan.set(it.tan, o * 3); uv.set(it.uv, o * 2); hr.set(it.att, o * 4);
       let cl = null;
@@ -217,29 +224,31 @@ export class Wardrobe {
       o += it.n;
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', attr(pos, 3)); g.setAttribute('normal', attr(nor, 3)); g.setAttribute('aTan', attr(tan, 3)); g.setAttribute('uv', attr(uv, 2));
+    g.setAttribute('position', attr(pos, 3)); g.setAttribute('normal', packNormals(nor)); g.setAttribute('aTan', packNormals(tan)); g.setAttribute('uv', packUV(uv));
     g.setAttribute('aHair', attr(hr, 4, true)); g.setAttribute('skinIndex', attr(J, 4)); g.setAttribute('skinWeight', attr(W, 4, true));
-    A.geos.push(g); return { geo: g, lods: idx.map(i => attr(i, 1)) };
+    A.geos.push(g); return withLods(g, idx);
   }
 
   dress(fig, rec) {
     const A = fig.asm;
     if (A.wear) {
-      const geo = fig.shareGeo(A.wear.geo, A.wear.lods);
+      const geo = fig.shareGeo(A.wear);
       fig.wearMesh = fig.mesh(geo, fig.mat('wear', { tMaps: this.maps.u, tDetail: this.fab.u }, { tint: A.tint, params: { side: THREE.DoubleSide } }), 'wear');
-      fig.lods.push({ geo, idx: A.wear.lods });
+      fig.lods.push({ geo, idx: A.wear.lods, L: A.wear.L });
     }
     for (const hr of A.hairs) {
-      const geo = fig.shareGeo(hr.geo, hr.lods), hp = hr.face ? {} : rec.hairP || {};
+      const geo = fig.shareGeo(hr), hp = hr.face ? {} : rec.hairP || {};
       const hc = (hr.face && rec.groom?.beardColor) || rec.hairColor || '#1a1410';
       if (hr.face) this.followFace(fig, geo, hr);
-      const U = { tHair: this.tex.slot(hr.tex, { fill: 'clear' }), uHairC: { value: new THREE.Color(hc) }, uHairC2: { value: new THREE.Color(hp.c2 || hc) },
-        uHairP: { value: new THREE.Vector4(hp.rough ?? 0.45, hp.shine ?? 1, hp.c2 ? (hp.mix ?? 1) : 0, this.detail >= 2 && fig.headMin === 0 ? 0.5 : 0.4) } };
-      const hm = fig.mesh(geo, fig.mat('hair', U, { physical: false, params: { side: THREE.DoubleSide } }), 'hair'); fig.hairMesh ||= hm;
-      hm.customDepthMaterial = this.hairDepth(hr.tex);
-      fig.lods.push({ geo, idx: hr.lods, head: true });
-      if (this.detail >= 2 && fig.headMin === 0) {
-        const m2 = fig.mesh(geo, fig.mat('hair', U, { physical: false, defines: { C_HAIRPASS2: 1 }, params: { side: THREE.DoubleSide, transparent: true, depthWrite: false } }), 'hair2', { shadow: false });
+      const U = { tHair: this.tex.get(hr.tex, rec.lead), uHairC: { value: new THREE.Color(hc) }, uHairC2: { value: new THREE.Color(hp.c2 || hc) },
+        uHairP: { value: new THREE.Vector4(hp.rough ?? 0.45, hp.shine ?? 1, hp.c2 ? (hp.mix ?? 1) : 0, this.detail >= 2 && fig.headMin === 0 ? 0.8 : 0.42) } };
+      const defines = hr.groom ? { C_GROOM: 1 } : {}, off = hr.groom ? { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 } : {};
+      const hm = fig.mesh(geo, fig.mat('hair', U, { physical: false, defines, params: { side: THREE.DoubleSide, ...off } }), 'hair'); fig.hairMesh ||= hm;
+      hm.customDepthMaterial = this.hairDepth(U.tHair);
+      const soft = this.detail >= 2 && fig.headMin === 0;
+      fig.lods.push({ geo, idx: hr.lods, L: hr.L, head: true, cut: soft ? U.uHairP.value : null });
+      if (soft) {
+        const m2 = fig.mesh(geo, fig.mat('hair', U, { physical: false, defines: { ...defines, C_HAIRPASS2: 1 }, params: { side: THREE.DoubleSide, ...off, transparent: true, depthWrite: false, forceSinglePass: true } }), 'hair2', { shadow: false });
         m2.renderOrder = 1; m2.userData.maxLod = 0; m2.userData.fx = true;
       }
     }
@@ -255,7 +264,8 @@ export class Wardrobe {
   }
   /** Beards ride on the animated face. */
   followFace(fig, geo, hr) {
-    const base = hr.geo.attributes.position.array, a = attr(Float32Array.from(base), 3).setUsage(THREE.DynamicDrawUsage), rest = Float32Array.from(fig.face.P), b = hr.bind;
+    const base = hr.geo.attributes.position.array, a = attr(Float32Array.from(base), 3).setUsage(THREE.DynamicDrawUsage), rest = fig.face.base, b = hr.bind;
+    fig.own.push({ dispose: () => { for (const k in geo.attributes) if (k !== 'position') geo.deleteAttribute(k); geo.setIndex(null); geo.dispose(); } });
     geo.setAttribute('position', a);
     const prev = fig.onFace;
     fig.onFace = () => {
@@ -264,9 +274,9 @@ export class Wardrobe {
       a.needsUpdate = true;
     };
   }
-  hairDepth(path) {
-    this._hd ||= {}; if (this._hd[path]) return this._hd[path];
-    const m = this._hd[path] = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), t = this.tex.slot(path, { fill: 'clear' });
+  hairDepth(t) {
+    this._hd ||= new Map(); if (this._hd.has(t)) return this._hd.get(t);
+    const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); this._hd.set(t, m);
     m.customProgramCacheKey = () => 'cast-hairdepth';
     m.onBeforeCompile = sh => {
       sh.uniforms.tHair = t;
@@ -277,12 +287,20 @@ export class Wardrobe {
   }
   release(A) { if (A) { A.refs--; A.t = performance.now(); } }
   gc() {
-    if (this.cache.size <= 24) return;
+    if (this.cache.size <= this.limit) return;
     const idle = [...this.cache.values()].filter(a => a.refs <= 0).sort((a, b) => a.t - b.t);
-    for (const a of idle.slice(0, this.cache.size - 24)) this.drop(a);
+    for (const a of idle.slice(0, this.cache.size - this.limit)) this.drop(a);
   }
-  drop(a) { for (const g of a.geos) g.dispose(); for (const l of a.layers) { const e = this.maps.map.get(l); if (e) e.pin--; } this.cache.delete(a.key); }
-  dispose() { for (const a of [...this.cache.values()]) this.drop(a); for (const m of Object.values(this._hd || {})) m.dispose(); }
+  drop(a) { for (const p of [a.skin, a.wear, ...a.hairs]) if (p) freeShared(p); for (const g of a.geos) g.dispose(); for (const l of a.layers) { const e = this.maps.map.get(l); if (e) e.pin--; } this.cache.delete(a.key); }
+  /** Between chapters: free assemblies nobody wears, and the decoded garments only they used. */
+  trim(keep = 0) {
+    const idle = [...this.cache.values()].filter(a => a.refs <= 0).sort((a, b) => b.t - a.t);
+    for (const a of idle.slice(keep)) this.drop(a);
+    const live = new Set(); for (const a of this.cache.values()) for (const it of a.used) live.add(it);
+    for (const k in this.items) { const it = this.items[k]; if (it.pos && !live.has(it)) this.items[k] = { name: k, raw: it.raw }; }
+    if (!this.cache.size) { this._g = {}; this._cd = {}; this.maps.trim(); for (const m of this._hd?.values() || []) m.dispose(); this._hd?.clear(); }
+  }
+  dispose() { for (const a of [...this.cache.values()]) this.drop(a); for (const m of this._hd?.values() || []) m.dispose(); }
 }
 
 export function mat(m) {

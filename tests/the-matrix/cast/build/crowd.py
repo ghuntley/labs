@@ -4,7 +4,7 @@ from geo import *
 from garment import *
 from tailor import *
 from coats import coords, torso_pts
-from pieces import top, legs
+from pieces import top, legs, slim, tuck
 from rig import *
 import shape
 
@@ -59,7 +59,7 @@ def rigid(g, b):
     W = np.zeros((len(g.V), len(CB))); W[:, b] = 1; return W
 
 
-def person(F, kind, hair='short', sleeve=1.95, skirt_len=None, coat=False, bag=False, tris=1.0, tie=True, hat=None, scarf=False, open_=False, vest=False, apron=False, hem=None):
+def person(F, kind, hair='short', sleeve=1.95, skirt_len=None, coat=False, bag=False, tris=1.0, tie=True, hat=None, scarf=False, open_=False, vest=False, apron=False, hem=None, tights=False, neck=None):
     b = F.b; M = Mesh()
     toT = lambda V, W: shape.to_t(F.bd, V, canon_w(W))
     Wf = reduce_w(F.Wh)
@@ -135,7 +135,7 @@ def person(F, kind, hair='short', sleeve=1.95, skirt_len=None, coat=False, bag=F
         # collar showing at the back of the neck
         cl = collar(F, None, 0.035, 0.008, 0.004, 0, 0.0, n=12, thick=0); put(cl, ACC, 80)
     else:
-        up = top(F, hem or (1.0 if shirt else 0.93), sleeve, 0.01, 1.0, 0.5, 0, 0, 1500, front=0.02 if kind != 'dress' else 0.07)
+        up = top(F, hem or (1.0 if shirt else 0.93), sleeve, 0.01, 1.0, 0.5, 0, 0, 1500, **(neck or dict(front=0.02 if kind != 'dress' else 0.07)))
         put(up, TOP, 400)
         if shirt and tie:
             S = surf(up); ys = np.linspace(nk - 0.04, F.y(1.06), 6); P, _ = on_surface(S, np.stack([0 * ys, ys], 1), 0.01)
@@ -149,14 +149,19 @@ def person(F, kind, hair='short', sleeve=1.95, skirt_len=None, coat=False, bag=F
     if scarf:
         sc = collar(F, None, 0.05, 0.03, 0.0, 0, 0.0, n=12, thick=0, rise=-0.02); put(sc, TIE, 80)
     if skirt_len is None:
-        lg = legs(F, 1.03, 1.97, 0.016, 0.9, 0.05, 0.3, 0, 0, 1500); put(lg, LEGS, 340)
+        lg = legs(F, 1.03, 1.97, 0.016, 0.9, 0.05, 0.3, 0, 0, 1500)
+        if coat:  # keep trousers inside the coat tails
+            slim(lg, F, 0.7, 0.004, lambda C: ss(F.y(coat) - 0.1, F.y(coat) + 0.1, C['y']))
+        elif hem and hem < 1.0: tuck(lg, F, hem - 0.02, 0.004, 0.04)
+        put(lg, LEGS, 340)
     else:
-        skin((C['leg'] > 0.5) & (C['y'] < F.y(skirt_len) + 0.1) & (C['y'] > 0.07), 200)
+        k = ((C['leg'] > 0.5) & (C['y'] < F.y(skirt_len) + 0.1) & (C['y'] > 0.07))[F.mT].all(1)
+        M.add(toT(F.mV, F.Wh[F.mid]), F.mT[k], Wf[F.mid], SHOE if tights else SKIN, None, T(200))
     if skirt_len is not None or coat or apron:
         bot = skirt_len if skirt_len is not None else (coat if coat is not True else 0.45) if coat else 0.55
-        sk, cl = skirt(F, 1.04 if not coat else 1.0, bot, 0.02 if not coat else 0.035, 0.04 if not coat else 0.07, gap=0.3 if coat else 0, gap_top=0.3 if open_ else 0.05 if coat else 0,
+        sk, cl = skirt(F, 1.04 if not coat else 1.0, bot, 0.02 if not coat else 0.045, 0.04 if not coat else 0.10, gap=0.3 if coat else 0, gap_top=0.3 if open_ else 0.05 if coat else 0,
                        arc=(-1.3, 1.3) if apron else None, rows=6, cols=18, thick=0, famp=0.01)
-        W = np.zeros((len(sk.V), NBONE)); t = ss(0, 0.8, sk.va['gv']) * 0.75; l = np.clip(0.5 + sk.V[:, 0] / 0.2, 0, 1)
+        W = np.zeros((len(sk.V), NBONE)); t = ss(0, 0.8, sk.va['gv']) * (0.9 if coat else 0.75); l = np.clip(0.5 + sk.V[:, 0] / 0.2, 0, 1)
         W[:, BI['thighL']] = t * l; W[:, BI['thighR']] = t * (1 - l); W[:, 0] = 1 - t; sk.W = W
         put(sk, ACC if apron else TOP if coat or kind == 'dress' else LEGS, 300)
     # shoes
@@ -172,6 +177,9 @@ def person(F, kind, hair='short', sleeve=1.95, skirt_len=None, coat=False, bag=F
     if bag == 'shoulder':
         p = JT['upperArmL'] + [0.03, -0.42, 0.0]
         g = rbox(p + [-0.02, 0, 0], [0.08, 0.22, 0.28], 0.03, 1) + tube([p + [-0.03, 0.1, 0], JT['upperArmL'] + [-0.05, 0.05, 0]], 0.012, 4); M.add(g.V, g.T, rigid(g, 1), BAG)
+    if bag == 'umbrella':
+        p = JT['handR'] + [-0.1, 0, 0.02]
+        g = tube([p + [0.05, 0, 0], p + [-0.15, 0, 0.03], p + [-0.6, 0, 0.1]], [0.015, 0.035, 0.008], 6); M.add(g.V, g.T, rigid(g, 6), BAG)
     if bag == 'pack':
         p = JT['chest'] + [0, 0.05, -0.2]
         g = rbox(p, [0.3, 0.42, 0.16], 0.05, 1); M.add(g.V, g.T, rigid(g, 1), BAG)
@@ -192,6 +200,15 @@ VARIANTS = {
     'coat_m': ('m_avg', dict(kind='coat', coat=0.45)),
     'coat_long': ('m_lean', dict(kind='coat', coat=0.25, scarf=True, hair='crop')),
     'coat_f': ('f_lean', dict(kind='coat', coat=0.5, hair='long', tie=False, bag='shoulder')),
+    'suit_lean': ('m_lean', dict(kind='suit', hair='crop', bag='umbrella', hem=0.80)),
+    'suit_old': ('m_heavy', dict(kind='suit', hair='thin', scarf=True)),
+    'vest_m': ('m_avg', dict(kind='shirt', vest=True, hair='short', tie=True)),
+    'suit_f3': ('f_heavy', dict(kind='suit', hair='curly', skirt_len=0.45, tie=False, tights=True, bag='case')),
+    'suit_f4': ('f_lean', dict(kind='suit', hair='pony', open_=True, tie=False, bag='tote')),
+    'dress_f3': ('f_lean', dict(kind='dress', sleeve=1.3, hair='bob', skirt_len=0.5, tights=True, bag='shoulder', neck=dict(front=0.03))),
+    'knit_f': ('f_avg', dict(kind='casual', sleeve=1.9, hair='long', scarf=True, bag='shoulder', hem=0.92)),
+    'coat_f2': ('f_avg', dict(kind='coat', coat=0.3, hair='bun', tie=False, scarf=True)),
+    'coat_m2': ('m_heavy', dict(kind='coat', coat=0.55, hat='fedora', bag='case', open_=True)),
     'casual_m': ('m_avg', dict(kind='casual', sleeve=0.6)),
     'casual_m2': ('m_heavy', dict(kind='casual', sleeve=1.9, vest=True, hat='beanie')),
     'pack_m': ('m_slight', dict(kind='casual', sleeve=1.9, bag='pack', hair='full')),

@@ -88,14 +88,14 @@ def young(k=1.0):
     """Child proportions: short lower face, small nose and chin, full cheeks, rounder cranium."""
     def f(V, J):
         H = gnm.head(); T = H.V; x, y, z = T.T
-        D = _mh_head_delta('child', 0.5) * 0.7
+        D = _mh_head_delta('child', 0.5) * 1.0
         low = ss(0.295, 0.19, y) * ss(0.13, 0.19, y)
-        D = D + np.stack([-x * 0.10, (0.30 - y) * 0.13, -(z - 0.03) * 0.06], 1) * low[:, None]
-        D = D + shape.gauss(T, [0, 0.272, 0.14], [0.02, 0.022, 0.03])[:, None] * [0, 0.002, -0.008]
+        D = D + np.stack([-x * 0.08, (0.30 - y) * 0.16, -(z - 0.03) * 0.08], 1) * low[:, None]
+        D = D + shape.gauss(T, [0, 0.272, 0.14], [0.02, 0.022, 0.03])[:, None] * [0, 0.003, -0.011]
         D = D + shape.gauss(T, [0, 0.30, 0.125], [0.012, 0.012, 0.02])[:, None] * [0, 0, -0.004]
         D = D + shape.gauss(T, [0, 0.365, 0.11], [0.05, 0.03, 0.04])[:, None] * [0, 0.002, 0.006]
         D = D + np.stack([x * 0.06, (y - 0.3) * 0.05, (z - 0.02) * 0.04], 1) * ss(0.30, 0.36, y)[:, None]
-        for sg in (1, -1): D = D + shape.gauss(T, [sg * 0.04, 0.25, 0.10], [0.02, 0.02, 0.03])[:, None] * [sg * 0.003, 0, 0.003]
+        for sg in (1, -1): D = D + shape.gauss(T, [sg * 0.04, 0.25, 0.10], [0.02, 0.02, 0.03])[:, None] * [sg * 0.004, 0, 0.004]
         return warp(D * k, V, J)
     return f
 
@@ -120,7 +120,7 @@ def chainf(*fs):
 
 WH, BL, AS, ME = {'wh': 1}, {'bl': 1}, {'as': 1}, {'me': 1}
 def H_(male, eth, seed, var=0.8, gain=1.2, post=None, rest=None, lash=None, eyes=None, **adj):
-    ex = {'lash': lash if lash is not None else (1.2 if male < 0.5 else 1.0), 'eyes': eyes or ((1.3, 0.25) if male < 0.5 else (1.0, 0.15))}
+    ex = {'lash': lash if lash is not None else (1.2 if male < 0.5 else 1.0), 'eyes': eyes or ((1.2, 0.15) if male < 0.5 else (0.9, 0.05))}
     if post: ex['post'] = post
     if rest: ex['rest'] = rest
     return (lambda: F(male, eth, seed, var, gain, **adj), ex)
@@ -140,7 +140,7 @@ HEADS = {
     'cypher':   H_(1, {'wh': 0.7, 'me': 0.3}, 63, 0.8, 1.2, post=aged(0.4), width=0.3, jaw=0.4, chin=0.5, noseout=0.9, nosew=0.5, hump=0.6, skullh=0.5, browh=-0.5, eyeh=-0.4, ears=0.5, corner=0.3),
     'tank':     H_(1, {'bl': 0.5, 'as': 0.3, 'wh': 0.2}, 71, 0.7, 1.1, width=0.2, cheek=0.3, jaw=0.2, chin=-0.2, corner=0.8, browh=0.3, eyeh=0.2, length=-0.3),
     'dozer':    H_(1, {'bl': 0.7, 'as': 0.3}, 77, 0.7, 1.3, width=1.0, jaw=1.0, chinw=0.8, neckw=1.4, nosew=0.6, browh=-0.6, browout=0.6, cheek=0.2),
-    'mouse':    H_(0.9, WH, 84, 0.7, 1.1, width=-0.4, jaw=-0.6, chin=-0.4, cheek=0.4, length=-0.4, eyeh=0.5, tipup=0.6, corner=0.7, browh=0.4),
+    'mouse':    H_(0.9, WH, 84, 0.7, 1.1, width=-0.4, jaw=-0.6, chin=-0.4, cheek=0.4, length=-0.4, eyeh=0.1, tipup=0.5, corner=0.5, browh=0.1),
     'apoc':     H_(1, WH, 92, 0.7, 1.2, width=-0.6, length=0.9, jaw=0.4, cheek=-1.2, cheekb=1.0, nosel=0.6, noseout=0.5, browh=-0.5, lips=-0.3),
     'switch':   H_(0.15, WH, 101, 0.7, 1.2, width=-0.3, jaw=0.2, cheek=-1.2, cheekb=1.4, chinw=-0.3, nosew=-0.6, lips=0.1, eyeh=0.3, browh=0.5, length=0.3),
     # the Oracle's house

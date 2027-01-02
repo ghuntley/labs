@@ -8,6 +8,7 @@ import { castMaterial, makeFx, setFxEnabled, FX_SLOTS } from './shaders.js';
 import { TUNING as T } from './tuning.js';
 import { seatProp } from './props.js';
 import { headLayers, poreLayer } from './textures.js';
+import { lodIndex, useLod } from './assemble.js';
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m4 = new THREE.Matrix4();
 const col = c => ({ value: new THREE.Color(c) });
@@ -44,9 +45,35 @@ function eyeGeometry(K, centers, r, seg, rings) {
   g.setIndex(I); g.computeVertexNormals(); return fixNormals(g);
 }
 
+const SHARED = new WeakSet(), noop = () => {};
+const share = a => { SHARED.add(a); return a; };
+function rigidSkin(n, bone) { const j = new Uint8Array(n * 4), w = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { j[i * 4] = bone; w[i * 4] = 255; } return [attr(j, 4), attr(w, 4, true)]; }
+
+/** The unchanging half of a head or mouth, shared by every figure and trimmed to the LODs in use. */
+function headPart(K, name, from) {
+  const key = name + from; K.parts ||= {};
+  if (K.parts[key]) return K.parts[key];
+  const p = K[name]; let src = p.src, uv = p.uv, lods = p.lods;
+  if (from > 0) {
+    const map = new Int32Array(src.length).fill(-1); let n = 0;
+    for (let l = from; l < lods.length; l++) for (const i of lods[l]) if (map[i] < 0) map[i] = n++;
+    const s2 = new Uint16Array(n), u2 = new Float32Array(n * 2);
+    for (let i = 0; i < map.length; i++) if (map[i] >= 0) { s2[map[i]] = src[i]; u2[map[i] * 2] = uv[i * 2]; u2[map[i] * 2 + 1] = uv[i * 2 + 1]; }
+    src = s2; uv = u2; lods = lods.map((t, l) => (l < from ? null : t.map(i => map[i])));
+    for (let l = 0; l < from; l++) lods[l] = lods[from];
+  }
+  const fixed = { uv: share(attr(uv, 2)) };
+  if (name === 'head') {
+    fixed.skinIndex = share(attr(expand(src, p.j, 4), 4)); fixed.skinWeight = share(attr(expand(src, p.w, 4), 4, true));
+    fixed.aHead = share(attr(expand(src, K.face.pos, 3), 3));
+  } else { const [j, w] = rigidSkin(src.length, K.bi.head); fixed.skinIndex = share(j); fixed.skinWeight = share(w); }
+  const L = lodIndex(lods); share(L.index);
+  return (K.parts[key] = { src, fixed, idx: L.idx, L });
+}
+
 export class Figure {
   constructor(C, rec, o = {}) {
-    const K = this.K = C.K; this.C = C; this.rec = rec;
+    const K = this.K = C.K; this.C = C; this.rec = rec; if (C.live) C.live.n++;
     this.id = rec.id; this.costume = rec.costume; this.seed = o.seed ?? 1; this.hero = !!o.hero;
     this.rand = rng(this.seed * 7 + rec.id.length * 131);
     const body = this.body = K.bodies[rec.body] || Object.values(K.bodies)[0];
@@ -58,7 +85,7 @@ export class Figure {
     this.minLod = C.detail === 0 ? 2 : C.detail === 1 ? 1 : (this.hero || rec.hero ? 0 : (C.detail >= 3 ? 0 : 1));
     if (this.fixedLod !== null) this.minLod = this.fixedLod;
     // close-ups get the full face on every tier but the lowest
-    this.headMin = this.fixedLod === null && C.detail >= 1 ? 0 : this.minLod;
+    this.headMin = this.fixedLod === null && (C.detail >= 2 || (C.detail === 1 && (rec.lead || this.hero))) ? 0 : this.minLod;
 
     // ---- face geometry in bind space
     const FP = facePositions(K, body, head);
@@ -70,15 +97,15 @@ export class Figure {
     this.eyesB = eyes;
 
     // ---- assembled clothing (cached per recipe)
-    const A = this.asm = C.assemble(rec, body, head, FP, k);
+    const A = this.asm = C.assemble(rec, body, head, FP, k, Math.min(2, this.minLod));
     const S = this.S = buildSkeleton(K, body, k, eyes, jaw, A.nDyn);
     this.bones = S.bones; this.rest = S.rest; this.hipHeight = S.rest.hips.y;
     const root = this.root = new THREE.Group(); root.name = 'fig:' + rec.id;
     root.add(S.bones.hips);
     this.dyn = new THREE.Group(); this.dyn.name = 'dyn'; root.add(this.dyn); for (const b of S.extra) this.dyn.add(b);
 
-    this.fx = {}; this.fxU = makeFx(rec.height, this.seed, C.tex.slot('fx/noise.png', { repeat: true, fill: 'grey' }).value);
-    this.fxU.uNoise = C.tex.slot('fx/noise.png', { repeat: true, fill: 'grey' });
+    this.fx = {}; this.fxU = makeFx(rec.height, this.seed, null);
+    this.fxU.uNoise = C.tex.get('fx/noise.png');
     if (rec.glow) this.fxU.uGlow.value.set(rec.glow);
     this.fxU.uFxT.value.w = C.R?.settings?.flash ?? 1;
     this.mats = []; this.meshes = []; this.own = []; this.lods = [];
@@ -86,9 +113,8 @@ export class Figure {
     for (let i = 0; i < FP.length; i++) FP[i] *= k;
     this.face = new Face(K, FP, body.s * k, head, this.rand);
     this.faceN = new Float32Array(FP.length);
-    this.buildHead(rec);
-    this.buildBody(rec);
-    C.dress(this, rec);
+    this.texHeld = { tex: new Set() };
+    C.tex.owned(this.texHeld, () => { this.buildHead(rec); this.buildBody(rec); C.dress(this, rec); });
 
     this.sockets = {}; this.wind = new THREE.Vector3(); this.windSet = false; this.time = this.rand() * 10;
     this.eyeBase = [new THREE.Quaternion(), new THREE.Quaternion()]; this.eyeOut = [new THREE.Quaternion(), new THREE.Quaternion()];
@@ -111,6 +137,8 @@ export class Figure {
     me.castShadow = o.shadow ?? true; me.receiveShadow = o.receive ?? true;
     me.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, this.height * 0.5, 0), this.height * 0.9);
     me.frustumCulled = true;
+    const part = g.userData.part;
+    if (part) { const seen = () => { (part.drawn ||= []).push(g); if (part.drawn.length > 2) part.drawn.shift(); me.onBeforeRender = me.onBeforeShadow = noop; }; me.onBeforeRender = me.onBeforeShadow = seen; }
     this.root.add(me); this.meshes.push(me); return me;
   }
 
@@ -127,7 +155,7 @@ export class Figure {
     const mk = rec.makeup || {};
     const sc = this.asm.scalp;
     this.headU = {
-      tAlb: tx.slot(`skin/${sk.tex || 'm_fair'}.webp`, { srgb: true, fill: 'grey' }), tHead: headLayers(tx, this.detail), tPore: poreLayer(tx, this.detail),
+      tAlb: tx.get(`skin/${sk.tex || 'm_fair'}.webp`, rec.lead || this.hero), tHead: headLayers(tx, this.detail), tPore: poreLayer(tx, this.detail),
       uTint: { value: tint }, uSkinAvg: { value: tone }, uHairC: col(hairC), uBeardC: col(g.beardColor || hairC), uBrowC: col(g.browColor || hairC),
       uLipC: col(mk.lip || '#802020'), uEyeC: col(mk.eye || '#100c0c'), uShadowC: col(mk.shadow || mk.eye || '#2a1c1c'),
       uBrowSel: v4(...brow), uBrowP: v4(bi >= 4 ? 1 : 0, g.browY || 0, sc ? 1 : 0, mk.blush ?? 0), uWr: v3(0, 0, 0),
@@ -136,31 +164,27 @@ export class Figure {
     };
     const P = this.face.P; computeNormals(P, K.faceTris, this.faceN, F.n);
     this.seamN = this.asm.seamN; this.fixSeam();
-    const mkPart = (part, extra) => {
+    const mkPart = part => {
       const geo = new THREE.BufferGeometry(), n = part.src.length;
       geo.setAttribute('position', attr(expand(part.src, P, 3), 3).setUsage(THREE.DynamicDrawUsage));
       geo.setAttribute('normal', attr(expand(part.src, this.faceN, 3), 3).setUsage(THREE.DynamicDrawUsage));
-      geo.setAttribute('uv', attr(part.uv, 2));
-      const idx = part.lods.map(t => attr(t, 1)); geo.setIndex(idx[0]);
-      this.own.push(geo); return { geo, idx, src: part.src, n };
+      for (const k in part.fixed) geo.setAttribute(k, part.fixed[k]);
+      useLod(geo, part.L, 0);
+      this.own.push(geo); return { geo, idx: part.idx, L: part.L, src: part.src, n };
     };
-    const H = this.headPart = mkPart(K.head);
-    H.geo.setAttribute('skinIndex', attr(expand(K.head.src, K.head.j, 4), 4)); H.geo.setAttribute('skinWeight', attr(expand(K.head.src, K.head.w, 4), 4, true));
-    H.geo.setAttribute('aHead', attr(expand(K.head.src, F.pos, 3), 3));
-    if (sc && !this.asm.scalpX) this.asm.scalpX = attr(expand(K.head.src, sc, 1), 1, true);
-    H.geo.setAttribute('aScalp', sc ? this.asm.scalpX : (K.noScalp ||= attr(new Uint8Array(K.head.src.length), 1, true)));
+    const hp = headPart(K, 'head', this.headMin), H = this.headPart = mkPart(hp);
+    H.geo.setAttribute('aScalp', attr(sc ? expand(hp.src, sc, 1) : new Uint8Array(hp.src.length), 1, true));
     this.headMesh = this.mesh(H.geo, this.mat('skin', this.headU), 'head');
 
-    const rigid = (n, bone) => { const j = new Uint8Array(n * 4), w = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { j[i * 4] = bone; w[i * 4] = 255; } return [attr(j, 4), attr(w, 4, true)]; };
-    if (this.minLod < 2) {
-      const Mo = this.mouthPart = mkPart(K.mouth); const [j, w] = rigid(Mo.n, K.bi.head);
-      Mo.geo.setAttribute('skinIndex', j); Mo.geo.setAttribute('skinWeight', w);
-      this.mouthMesh = this.mesh(Mo.geo, this.mat('mouth', { tMouth: tx.slot('skin/mouth.webp', { srgb: true, fill: 'grey' }) }, { physical: false }), 'mouth', { shadow: false });
+    const rigid = (n, bone) => rigidSkin(n, bone);
+    if (this.headMin < 2) {
+      const Mo = this.mouthPart = mkPart(headPart(K, 'mouth', this.headMin));
+      this.mouthMesh = this.mesh(Mo.geo, this.mat('mouth', { tMouth: tx.get('skin/mouth.webp') }, { physical: false }), 'mouth', { shadow: false });
     }
     // eyes
     const ec = this.eyesB.map(e => e.clone().multiplyScalar(this.k));
     const eg = eyeGeometry(K, ec, 0.0146 * this.body.s * this.k, this.headMin ? 12 : 20, this.headMin ? 6 : 10); this.own.push(eg);
-    this.eyeU = { tEye: tx.slot('skin/eye.webp', { fill: 'grey' }), uIris: col(rec.eyes || '#4a2c18'), uEyeP: v4(0.36, 0, 0, 0), uEyeRotL: { value: new THREE.Matrix3() }, uEyeRotR: { value: new THREE.Matrix3() } };
+    this.eyeU = { tEye: tx.get('skin/eye.webp'), uIris: col(rec.eyes || '#4a2c18'), uEyeP: v4(0.36, 0, 0, 0), uEyeRotL: { value: new THREE.Matrix3() }, uEyeRotR: { value: new THREE.Matrix3() } };
     this.eyeMesh = this.mesh(eg, this.mat('eye', this.eyeU), 'eyes', { shadow: false });
     // lashes
     if (this.headMin < 1 && rec.lashes !== 0) {
@@ -170,7 +194,7 @@ export class Figure {
       geo.setAttribute('uv', attr(L.uv, 2)); geo.setAttribute('aKind', attr(Float32Array.from(L.kind), 1));
       const [j, w] = rigid(n, K.bi.head); geo.setAttribute('skinIndex', j); geo.setAttribute('skinWeight', w); geo.setIndex(attr(L.tri, 1));
       this.own.push(geo); this.lashPart = { geo, src, n };
-      this.lashMesh = this.mesh(geo, this.mat('lash', { tLash: tx.slot('skin/lash.webp', { fill: 'clear' }), uLashC: col(g.lash || '#0c0908'), uLashA: { value: rec.lashes ?? 1.3 } },
+      this.lashMesh = this.mesh(geo, this.mat('lash', { tLash: tx.get('skin/lash.webp'), uLashC: col(g.lash || '#0c0908'), uLashA: { value: rec.lashes ?? 1.3 } },
         { params: { transparent: true, depthWrite: false, side: THREE.DoubleSide } }), 'lashes', { shadow: false });
       this.lashMesh.renderOrder = 2; this.lashMesh.userData.fx = true;
     }
@@ -184,14 +208,15 @@ export class Figure {
   buildBody(rec) {
     const A = this.asm, tx = this.C.tex;
     if (!A.skin) return;
-    const g = A.skin.geo;
-    const geo = this.shareGeo(g, A.skin.lods);
-    this.bodyMesh = this.mesh(geo, this.mat('body', { tBody: tx.slot('skin/body.webp', { fill: 'grey' }), tBodyN: tx.slot('skin/body_n.webp', { fill: 'normal' }), tPore: poreLayer(tx, this.detail), uBodyP: v4(rec.skin?.muscle ?? 0.6, 0, 0, 0), uTint: { value: this.tone }, uSkinP: this.skinP }), 'body');
-    this.lods.push({ geo, idx: A.skin.lods });
+    const geo = this.shareGeo(A.skin);
+    this.bodyMesh = this.mesh(geo, this.mat('body', { tBody: tx.get('skin/body.webp'), tBodyN: tx.get('skin/body_n.webp'), tPore: poreLayer(tx, this.detail), uBodyP: v4(rec.skin?.muscle ?? 0.6, 0, 0, 0), uTint: { value: this.tone }, uSkinP: this.skinP }), 'body');
+    this.lods.push({ geo, idx: A.skin.lods, L: A.skin.L });
   }
-  shareGeo(g, lods) { // per-instance wrapper so each figure picks its own LOD
-    const geo = new THREE.BufferGeometry(); for (const k in g.attributes) geo.setAttribute(k, g.attributes[k]);
-    geo.setIndex(lods[0]); geo.boundingSphere = g.boundingSphere; return geo;
+  shareGeo(part) { // per-instance wrapper so each figure picks its own LOD
+    const g = part.geo, geo = new THREE.BufferGeometry(); for (const k in g.attributes) geo.setAttribute(k, g.attributes[k]);
+    useLod(geo, part.L, 0); geo.boundingSphere = g.boundingSphere;
+    geo.userData.part = part;
+    return geo;
   }
 
   // ------------------------------------------------------------------ API
@@ -235,9 +260,9 @@ export class Figure {
   setLod(n) { this.fixedLod = n === null || n === undefined || n < 0 ? null : Math.min(2, n | 0); if (this.fixedLod !== null) this.applyLod(this.fixedLod); }
   applyLod(n, hn = n) {
     if (n === this.lod && hn === this.headLod) return; this.lod = n; this.headLod = hn;
-    this.headPart.geo.setIndex(this.headPart.idx[hn]);
-    if (this.mouthPart) this.mouthPart.geo.setIndex(this.mouthPart.idx[hn]);
-    for (const l of this.lods) l.geo.setIndex(l.idx[Math.min(l.head ? hn : n, l.idx.length - 1)]);
+    useLod(this.headPart.geo, this.headPart.L, hn);
+    if (this.mouthPart) useLod(this.mouthPart.geo, this.mouthPart.L, hn);
+    for (const l of this.lods) { useLod(l.geo, l.L, l.head ? hn : n); if (l.cut) l.cut.w = hn === 0 ? 0.8 : 0.42; }
     this.vis();
   }
   vis() {
@@ -265,6 +290,7 @@ export class Figure {
       this.lodInit = true; this.wantLod = n;
       const lod = Math.max(this.minLod, n), close = dist < T.closeDist * (this.headLod === 0 ? h : 1);
       this.applyLod(lod, close ? Math.min(lod, this.headMin) : lod);
+      if (close && this.headMin === 0 && this.detail < 3) for (const t of this.texHeld.tex) if (t.hi) this.C.tex.sharpen(t.u);
     }
     updateHelpers(this.S);
     this.updateFace(dt, dist < T.faceDist * (this.hero ? 1.5 : 1) && this.headLod < 2);
@@ -302,8 +328,17 @@ export class Figure {
   }
 
   dispose() {
+    if (this.disposed) return; this.disposed = true;
     this.root.removeFromParent();
-    for (const g of this.own) g.dispose();
+    const last = this.C.live && --this.C.live.n <= 0;
+    for (const g of this.own) {
+      if (!last) { // leave buffers shared with other figures alone
+        for (const k in g.attributes) if (SHARED.has(g.attributes[k])) g.deleteAttribute(k);
+        if (SHARED.has(g.index)) g.setIndex(null);
+      }
+      g.dispose();
+    }
+    this.C.tex.unhold(this.texHeld);
     for (const m of this.mats) m.dispose();
     this.S.skel.dispose(); this.cloth?.dispose?.();
     this.C.release?.(this.asm);
