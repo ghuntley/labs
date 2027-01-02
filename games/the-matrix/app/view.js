@@ -9,6 +9,7 @@ import { assets } from './assets.js';
 import { createDress } from '../dress/index.js';
 import { createCrowds } from '../crowd/index.js';
 import { createMachines, models as MACHINES } from '../machines/index.js';
+import { install as installGroom } from '../groom/index.js';
 import { WEAPONS } from '../core/vocab.js';
 import { viewFov } from '../core/layout.js';
 
@@ -27,7 +28,7 @@ export async function createView(canvas, o = {}) {
     // Shared or set-provided model factory: V.model('sentinel')
     async model(name, p) {
       const f = V.models[name] || V.g?.env.models?.[name];
-      if (MACHINES[name]) try { const m = await (await MACHINES[name]())(V, p); if (m) return m; } catch (e) { console.error(`machines: ${name}`, e); if (!f) throw e; }
+      if (MACHINES[name]) try { const m = await (await MACHINES[name]())(V, p); if (m) return m; } catch (e) { fault(`machines: ${name}`, e); if (!f) throw e; }
       if (f) return (await f())(V, p); return placeholder({ kind: name, size: [1, 1, 1] });
     },
     held(id) { return WEAPONS[id] || WEAPONS[id.replace('dual_', '')] ? V.combat.weapon(id) : cast.prop(id) || V.set?.held?.(id) || null; },
@@ -36,15 +37,22 @@ export async function createView(canvas, o = {}) {
     sweep() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; V.chapterOf = null; if (R.trim) R.trim(); else assets.trim(R.q.detail > 2 ? 2 : 1); cast.trim?.(); fx.trim?.(); for (const x of extras) safe('trim', () => x.trim?.()); V.dress.trim?.(R.q.keep ?? 1); },
     clearAll() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; R.renderer.clear?.(); }, resize: (w, h) => R.resize(w, h),
   };
+  // One broken effect or set hook must not freeze the picture.
+  const faults = new Set();
+  function fault(what, e) { const k = what + (e?.message || e); if (!faults.has(k)) { faults.add(k); console.error(`${what}:`, e); V.faults.push(k); } }
+  function safe(what, fn) { try { fn(); } catch (e) { fault(what, e); } }
+  V.faults = [];
   V.combat = await createCombatView(V);
   V.dress = await Promise.resolve().then(() => createDress(R)).catch(e => { console.warn('dress', e); return {}; });
-  const plug = (name, make) => Promise.resolve().then(make).then(x => x || {}).catch(e => { console.error(name, e); return {}; });
+  const plug = (name, make) => Promise.resolve().then(make).then(x => x || {}).catch(e => { fault(name, e); return {}; });
   V.crowds = await plug('crowd', () => createCrowds(R, cast, V));
   V.machines = await plug('machines', () => createMachines(V));
-  const extras = [V.crowds, V.machines];
+  const keep = [{ ...cast }, { ...cast.ctx }];
+  V.groom = await plug('groom', () => Promise.resolve(installGroom(R, cast)).catch(e => { Object.assign(cast, keep[0]); if (cast.ctx) Object.assign(cast.ctx, keep[1]); throw e; }));
+  const extras = [V.groom, V.crowds, V.machines];
   if (V.crowds.make) {
     const own = cast.crowd.bind(cast); V.crowds.legacy = own;
-    cast.crowd = (n, o = {}) => { try { const c = V.crowds.make(n, o); if (c) return c; } catch (e) { console.error('crowd', e); } return own(n, o); };
+    cast.crowd = (n, o = {}) => { try { const c = V.crowds.make(n, o); if (c) return c; } catch (e) { fault('crowd', e); } return own(n, o); };
   }
 
   async function preload(ch) {
@@ -91,7 +99,7 @@ export async function createView(canvas, o = {}) {
     V.dressed = null;
     if (V.dress.apply) try { V.dressed = (await V.dress.apply(ctx, S)) || null; } catch (e) { console.error('dress:', e); }
     const more = [];
-    for (const x of extras) if (x.apply) try { const h = await x.apply(ctx, S); if (h) more.push(h); } catch (e) { console.error('set extra:', e); }
+    for (const x of extras) if (x.apply) try { const h = await x.apply(ctx, S); if (h) more.push(h); } catch (e) { fault('set extra', e); }
     if (more.length) { const all = [V.dressed, ...more].filter(Boolean); V.dressed = Object.assign(Object.create(V.dressed || null), { update: (dt, rdt, g2) => { for (const h of all) h.update?.(dt, rdt, g2); }, dispose: () => { for (const h of all) h.dispose?.(); } }); }
     await R.endSet(def, root);
   }
@@ -126,10 +134,6 @@ export async function createView(canvas, o = {}) {
     }
     return f;
   }
-  // One broken effect or set hook must not freeze the picture.
-  const faults = new Set();
-  function safe(what, fn) { try { fn(); } catch (e) { const k = what + (e?.message || e); if (!faults.has(k)) { faults.add(k); console.error(`${what}:`, e); V.faults.push(k); } } }
-  V.faults = [];
   function handle(e, g) {
     const A = V.audio;
     switch (e.type) {
@@ -151,7 +155,7 @@ export async function createView(canvas, o = {}) {
       case 'lineEnd': case 'lineStop': A?.stopVoice(e.line); break;
     }
     V.combat.event(e, g);
-    for (const x of extras) x.event?.(e, g);
+    for (const x of extras) if (x.event) safe('extra event ' + e.type, () => x.event(e, g));
   }
   const ground = (x, y, z) => V.g.world.ground(x, y, z)?.y ?? y;
   function frame(g, dt, rdt, noDraw) {

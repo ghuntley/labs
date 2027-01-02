@@ -21,14 +21,14 @@ export const ship = (o = {}) => over(SHIP, o);
 // Working spaces: cool air, deep teal shadows and darker walls behind the faces. The tint lives in
 // `bands`, which other acts' own adjustments to `neb-core` leave in place, and skin resists it.
 const DECK = ship({
-  ambient: { sky: '#5894a8', ground: '#262c30', intensity: 0.42, fill: 0.4 },
-  fog: { color: '#10262e', density: 0.006 },
-  vol: { density: 0.014, ambient: 0.1, lights: 0.9 },
-  key: 0.06, ev: [-1.5, 2.0],
-  grade: { bands: [[0.5, 1.08], [0.6, 1.1], [0.74, 1.08], [0.86, 1.05], [0.94, 1.02]], strength: 0.8, balance: [0.95, 1.0, 1.06], contrast: 1.14, sat: 0.86, skin: 0.85, warm: -0.1, teal: 0.55 },
-  fill: { key: 0.7, rim: 1.1, color: '#f6f2ee', rimColor: '#80c4dc' },
+  ambient: { sky: '#6a94a0', ground: '#262a2c', intensity: 0.32, fill: 0.25 },
+  fog: { color: '#0c1c22', density: 0.005 },
+  vol: { density: 0.012, ambient: 0.05, lights: 0.8 },
+  key: 0.048, ev: [-1.5, 2.2], gi: 0.8, vignette: 0.46,
+  grade: { bands: [[0.55, 1.05], [0.62, 1.04], [0.76, 1.07], [0.9, 1.07], [0.9, 1.08]], strength: 0.75, balance: [1.0, 1.0, 1.03], contrast: 1.18, sat: 0.82, skin: 0.65, warm: -0.05, teal: 0.4 },
+  fill: { key: 0.3, rim: 0.7, color: '#e8eef0', rimColor: '#80c4dc' },
   autoLight: { color: '#a8d0e0' }, halationColor: '#6090c0',
 });
 export const deck = (o = {}) => over(DECK, o);
 // Variants lit by other acts keep the stock look they were tuned against.
-export const stock = (o = {}) => ({ ...Object.fromEntries(Object.keys(SHIP).map(k => [k, null])), interior: true, ...o });
+export const stock = (o = {}) => ({ ...Object.fromEntries([...Object.keys(DECK), 'fxShare'].map(k => [k, null])), interior: true, ...o });
