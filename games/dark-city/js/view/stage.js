@@ -54,7 +54,7 @@ export class Stage {
     if (token !== this.token) return;
     this.ctx = { THREE: this.THREE, R, root, fx: this.fx, props: this.props, cast: this.cast, city: g.city, game: g, kit: k, stage: this, vehicle: (kind, o) => vehicle(R, kind, o), streetProp: (kind, o) => streetProp(R, kind, o) };
     const jobs = [];
-    if (g.city) jobs.push(safe(createCityView(R, g.city, { parent: root, fx: this.fx, skyline: true, streets: true, traffic: !k.interior, ...k.cityOpts }), 'city').then(v => { if (token === this.token) this.cityView = v; else v?.dispose(); }));
+    if (g.city) jobs.push(safe(createCityView(R, g.city, { parent: root, fx: this.fx, streets: true, traffic: !k.interior, ...k.cityOpts }), 'city').then(v => { if (token === this.token) this.cityView = v; else v?.dispose(); }));
     const decals = R.decals ? [] : null;
     for (const o of k.ops) { if (decals && o.t === 'decal' && !o.color && !o.emit && o.opacity === undefined) { decals.push(o); continue; } const j = this.build(o, root); if (j) jobs.push(j); }
     if (decals?.length) try { R.decals(decals, { parent: root }); } catch (e) { console.warn('decals', e.message); }

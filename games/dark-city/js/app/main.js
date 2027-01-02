@@ -1,7 +1,7 @@
 // Boot, menus, saving and the main loop.
 import { F } from '../core/feel.js';
 import { Game, botInput, blankInput } from '../core/game.js';
-import { shiftChapter, district } from '../core/shift.js';
+import { shiftChapter } from '../core/shift.js';
 import { ECHO, SHIFT, R as NET, ACT, enc } from '../core/rules.js';
 import { Actor } from '../core/actor.js';
 import { clamp } from '../core/util.js';
@@ -22,7 +22,7 @@ const fmt = n => Math.round(n).toLocaleString('en-US');
 // ---------------------------------------------------------------- preferences
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = matchMedia('(pointer: coarse)').matches;
 const LEVELS = ['auto', 'min', 'low', 'medium', 'high', 'ultra'];
-const prefs = { quality: 'auto', voice: 1, music: 0.6, sfx: 0.8, muted: false, subs: true, assist: false, hints: true, text: 1, shake: calm ? 0 : 1, flash: calm ? 0.3 : 1, motion: calm ? 0.3 : 1, rumble: true, invert: false, sens: 1, toggle: false, live: !Q.has('solo'), keys: structuredClone(KEYS) };
+const prefs = { quality: 'auto', voice: 1, music: 0.6, sfx: 0.8, muted: false, subs: true, sounds: false, assist: false, hints: true, text: 1, shake: calm ? 0 : 1, flash: calm ? 0.3 : 1, motion: calm ? 0.3 : 1, rumble: true, invert: false, sens: 1, toggle: false, live: !Q.has('solo'), keys: structuredClone(KEYS) };
 const saved = TRAILER ? null : store.get('dark-city.prefs');
 if (saved && typeof saved === 'object') {
   for (const k in prefs) if (k !== 'keys' && typeof saved[k] === typeof prefs[k]) prefs[k] = saved[k];
@@ -434,7 +434,7 @@ function buildOpts() {
   const range = (k, l, min = 0, max = 1, st = 0.05) => { const i = row(l, el('input')); Object.assign(i, { type: 'range', min, max, step: st, value: prefs[k], id: 'o-' + k }); i.oninput = () => set(k, +i.value); };
   const tog = (k, l) => { const b = row(l, el('button', '', prefs[k] ? 'On' : 'Off')); b.id = 'o-' + k; b.setAttribute('aria-pressed', prefs[k]); b.onclick = e => { e.preventDefault(); set(k, !prefs[k]); b.textContent = prefs[k] ? 'On' : 'Off'; b.setAttribute('aria-pressed', prefs[k]); }; };
   o.append(el('h3', '', 'Sound')); range('voice', 'Voices'); range('music', 'Music'); range('sfx', 'Effects'); tog('muted', 'Mute');
-  o.append(el('h3', '', 'Story')); tog('subs', 'Subtitles'); range('text', 'Text size', 0.85, 1.4); tog('hints', 'Hints'); tog('assist', 'Story mode: gentler, guided tuning');
+  o.append(el('h3', '', 'Story')); tog('subs', 'Subtitles'); tog('sounds', 'Captions for sounds'); range('text', 'Text size', 0.85, 1.4); tog('hints', 'Hints'); tog('assist', 'Story mode: gentler, guided tuning');
   o.append(el('h3', '', 'Picture'));
   const s = row('Graphics quality', el('select')); s.id = 'o-quality';
   for (const l of LEVELS) if (l !== 'min' || prefs.quality === 'min') { const op = el('option', '', l === 'auto' ? `Automatic (${autoQ})` : l[0].toUpperCase() + l.slice(1)); op.value = l; s.append(op); }
@@ -487,7 +487,7 @@ async function boot() {
   try {
     const [{ createAudio }, content] = await Promise.all([import('../audio/index.js'), import('../story/content.js')]);
     autoQ = TRAILER ? 'high' : pickQuality();
-    audio = createAudio({ capture: TRAILER, quality: quality() }); SETS = { ...content.sets, district }; STORY = content.story;
+    audio = createAudio({ capture: TRAILER, quality: quality(), onCaption: c => { if (prefs.sounds && screen === 'play') hud.heard(c); } }); SETS = content.sets; STORY = content.story;
     hud = new Hud(prefs); input = new Input($('scene'), prefs); input.bindTouch($('touch')); voices = new Voices(); link = new Link(hooks);
     try { await makeStage(); } catch (e) { console.error(e); return fail('Dark City needs WebGL 2. Try a current browser with hardware acceleration on.'); }
   } catch (e) { console.error(e); return fail('The game failed to load. Check your connection and try again.'); }

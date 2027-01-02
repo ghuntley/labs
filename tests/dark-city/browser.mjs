@@ -39,7 +39,7 @@ const playing = (p, ch = '', si = -1) => wait(p, ([ch, si]) => DC.screen === 'pl
 const go = async (p, ch, si = 0, to = '') => {
   const bi = await ev(p, ([ch, si, to]) => {
     const i = DC.CHAPTERS.findIndex(c => c.id === ch), beats = DC.STORY[ch].scenes[si].beats;
-    const bi = typeof to === 'number' ? to : to ? beats.findIndex(b => b.k === to || b.goal?.includes(to)) : 0;
+    const bi = typeof to === 'number' ? to : to ? (beats.some(b => b.k === to) ? beats.findIndex(b => b.k === to) : beats.findIndex(b => b.goal?.includes(to))) : 0;
     if (bi < 0) throw new Error(`no ${to} in ${ch}`);
     DC.launch(i, si, bi); return bi;
   }, [ch, si, to]);
@@ -206,6 +206,7 @@ try {
   if (want('layout')) {
     const faults = [];
     for (const [w, h, t] of [[1280, 720, 0], [390, 844, 1], [844, 390, 1], [768, 1024, 1], [1024, 768, 1], [360, 640, 1]]) {
+      if (process.env.SIZES && !process.env.SIZES.includes(`${w}x${h}`)) continue;
       const p = await open({ viewport: { width: w, height: h }, hasTouch: !!t, isMobile: !!t }, { offline: true });
       const check = async name => {
         await ev(p, () => { const g = DC.game; if (!g.line && !g.choice) { g.startLine({ id: 'x', who: 'bumstead', mood: 'calm', fx: '', text: 'I have a jigsaw in front of me, and however I move the pieces around the table, nothing in this city ever seems to fit together.' }, true); g.line.dur = 1e6; } else if (g.line) g.line.dur = 1e6; });
