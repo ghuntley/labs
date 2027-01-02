@@ -7,6 +7,7 @@ import { chapter, scene, isSolemn } from '../core/script.js';
 import { nameOf } from '../core/roster.js';
 import { asset } from '../core/rev.js';
 import * as Save from '../core/save.js';
+import { Governor, LEVELS as TIERS, lighter } from '../core/governor.js';
 import { ACTS, CHAPTERS, chapterIndex } from '../campaign.js';
 import { GAMES, HOME } from '../play/index.js';
 import { Input, ACTIONS, DEFAULT_KEYS, keyName } from './input.js';
@@ -43,7 +44,7 @@ let progress = { data: Save.blank(), start() {}, finish(s, d) { if (d) this.data
 // ---------------------------------------------------------------- state
 let V, S, view, stage, hud, input, sound, voices, link;
 let game = null, demo = null, ci = 0, screen = 'loading', back = 'title', autoQ = 'high', acc = 0, last = 0, runId = 0, chain = Promise.resolve(), result = null, rsel = 0, idleT = 0;
-const perf = { t: 0, n: 0, good: 0, slow: 0 };
+const perf = { down: null }, gov = new Governor(coarse), CAP = 'trainspotting.cap-v1';
 
 function fail(msg) { $('errmsg').textContent = msg; $('error').hidden = false; $('loading').hidden = true; document.body.dataset.screen = 'error'; $('reload').onclick = () => location.reload(); }
 function loading(on, kick, text) {
@@ -135,11 +136,11 @@ function hooks(id) {
       const g = game; loading(true, g.ch.live ? 'Live' : `${ci + 1}. ${CHAPTERS[ci]?.title || ''}`, sc.title || '');
       build(async () => {
         if (id !== runId) return;
-        if (perf.down && prefs.quality === 'auto') { autoQ = perf.down; perf.down = null; makeView(autoQ); applyPrefs(); await view.init(); }
+        if (perf.down && prefs.quality === 'auto') { autoQ = perf.down; perf.down = null; gov.scale = 1; makeView(autoQ); applyPrefs(); await view.init(); }
         demo = null; stage.noBars = false; stage.cine = null;
         await stage.load(g); if (id !== runId) return;
         hud.clear(); hud.text('where', g.ch.live ? 'Five-a-side' : `${CHAPTERS[ci]?.title || ''} · ${sc.title || ''}`);
-        loading(false); show('play'); acc = 0; idleT = 0;
+        loading(false); show('play'); acc = 0; idleT = 0; gov.rest();
         if (!NOSAVE && !g.ch.live) { progress.checkpoint(Save.mark(progress.data, ci, g.si)); store.set(MEMO, g.memo()); }
         go();
         if (sc.card !== false && sc.title && !g.ch.live) hud.card({ title: sc.title, sub: sc.place || '' });
@@ -245,13 +246,16 @@ function resume() { if (!game) return toTitle(); show('play'); voices.resume(); 
 // ---------------------------------------------------------------- loop
 function adapt(raw) {
   if (prefs.quality !== 'auto' || params.has('q')) return;
-  perf.t += raw; perf.n++; if (perf.t < 3) return;
-  const fps = perf.n / perf.t; perf.t = perf.n = 0; let d = view.dynScale || 1;
-  const low = coarse ? 26 : 38, high = coarse ? 50 : 57;
-  if (fps < low && d > 0.6) { d = Math.max(0.6, d - 0.1); perf.good = 0; }
-  else if (fps < 20 && d <= 0.6 && autoQ !== 'low') { if (++perf.slow > 3) { perf.slow = 0; perf.down = autoQ === 'high' ? 'medium' : 'low'; } }
-  else if (fps > high && d < 1 && ++perf.good > 3) { d = Math.min(1, d + 0.05); perf.good = 0; perf.slow = 0; }
-  if (d !== (view.dynScale || 1)) { view.dynScale = d; view.resize(); }
+  if (gov.feed(raw)) fit();
+  if (gov.down && autoQ !== 'low') { gov.down = false; perf.down = lighter(autoQ); }
+}
+// Scales the picture from what the level would draw at this size.
+function fit() {
+  if (view.fixed) return view.resize();
+  const short = Math.min(innerWidth, innerHeight), full = Math.min(devicePixelRatio || 1, 2) * view.q.scale;
+  view.dynScale = gov.factor(devicePixelRatio, view.q.scale, short, view.q.maxH); view.resize();
+  // should the renderer ever clamp before scaling, hand it the plain factor
+  if (Math.min(view.W, view.H) < Math.min(short * full, view.q.maxH) * gov.scale - 3) { view.dynScale = gov.scale; view.resize(); }
 }
 function draw(dt) { view.render(dt); if (!view.post) $('veil').style.opacity = view.grade.fade.toFixed(2); }
 
@@ -311,7 +315,8 @@ const wantQuality = () => (LEVELS.includes(params.get('q')) && params.get('q') !
 function makeView(q) {
   const old = $('scene'); if (view) { old.replaceWith(old.cloneNode()); try { view.r.dispose(); view.r.forceContextLoss(); } catch { /* gone */ } }
   const c = $('scene'); view = new V.View(c, q); c.dataset.quality = q;
-  c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (c.isConnected) fail('The graphics context was lost. Reload to continue; your progress is saved.'); });
+  fit();
+  c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (c.isConnected && !TRAILER) store.set(CAP, { q: lighter(q), until: Date.now() + 864e5 }); if (c.isConnected) fail('The graphics context was lost. Reload to continue; your progress is saved.'); });
   stage = new S.Stage(view); input?.attach(c);
 }
 function applyPrefs() {
@@ -396,7 +401,7 @@ async function boot() {
   try {
     if (TRAILER) window.__capture = 1;
     [V, S] = await Promise.all([import('../gfx/view.js'), import('./stage.js')]);
-    autoQ = pickQuality();
+    autoQ = pickQuality(); const cap = store.get(CAP); if (cap && cap.until > Date.now() && TIERS.indexOf(cap.q) >= 0 && TIERS.indexOf(cap.q) < TIERS.indexOf(autoQ)) autoQ = cap.q;
     try { makeView(wantQuality()); } catch (e) { console.warn(e); return fail('This game needs WebGL 2. Try a current browser with hardware acceleration turned on.'); }
     await view.init();
   } catch (e) { console.warn(e); return fail('The game failed to load. Check your connection and try again.'); }
@@ -405,7 +410,7 @@ async function boot() {
   link = new Link({ status: (s, text) => { hud.text('net', text || ''); hud.vis('aidbtn', s === 'live' && game && !game.ch.live); hud.data('net', s); }, toast: (t, k) => { if (!isSolemn(game)) hud.toast(t, k); }, boost: v => { if (!game) return; const d = v - game.boost; game.boost = v; if (game.game && !game.ch.live) game.game.ease = clamp(game.game.ease + d, 0, 0.6); } });
   sound.onReady = () => { const c = game && (game.talk || game.voice); if (c && screen === 'play') { c.t = 0; voices.say(c.line); } };
   applyPrefs();
-  const resize = () => view.resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300));
+  const resize = fit; addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300));
   if (params.has('clean')) document.body.classList.add('clean');
   const api = { get game() { return game; }, get screen() { return screen; }, get view() { return view; }, get stage() { return stage; }, get save() { return progress.data; }, hud, input, link, prefs, sound, voices, launch, launchLive, run, step, draw, T, CHAPTERS, GAMES, Director, autopilot, layoutsFor, show, loading };
   if (TRAILER) { const { installTrailer } = await import('./trailer.js'); $('loading').hidden = true; document.body.dataset.screen = 'trailer'; await installTrailer(api); return; }

@@ -38,6 +38,9 @@ export const T = {
   // audio
   pitchJitter: 0.07, musicFadeSec: 1.2, duckDb: 8, voiceWaitSec: 6,
 
+  // frame rate governor
+  govWindowSec: 3, govSettleSec: 1.5, govMinScale: 0.6, govLowFps: 38, govHighFps: 57, govLowTouchFps: 26, govHighTouchFps: 50, govDropFps: 20,
+
   // network
   sendHz: 8, interpSec: 0.15, retryMs: 1000, retryMaxMs: 15000, aidCooldownSec: 12,
 };
