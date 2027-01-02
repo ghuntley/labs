@@ -133,7 +133,9 @@ export class Lighting {
       want = (R.keyDay / exp) * (1 - 0.6 * hard); amb = clamp((R.dayFill + 0.25 * hard) * fill, 0.2, 1.3); fall = R.keyFall * (1 - 0.4 * hard); comp = 0.5;
       sun = 1 - 0.15 * hard;
     }
-    want *= (P.key ?? 1) * k;
+    // wider shots take a gentler key
+    const wide = 2 * cam.position.distanceTo(this.at) * Math.tan(cam.fov * Math.PI / 360);
+    want *= (P.key ?? 1) * k * (P.key !== undefined ? 1 : 1 - 0.35 * clamp((wide - 1.5) / 3, 0, 1));
     const lift = P.lift ?? R.keyLift, dist = 2.6 + this.spread;
     this.dir.set(Math.sin(this.az) * Math.cos(lift), Math.sin(lift), Math.cos(this.az) * Math.cos(lift));
     let d = dist;

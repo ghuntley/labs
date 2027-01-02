@@ -35,7 +35,7 @@ vec3 figWorld(){ return vAW; }
 vec3 figIrradiance(){ return vAE + uFill * PI; }`;
 const BEFORE = `if (uShot.w > 0.0) {
   shotK = uShotK.x * (1.0 - smoothstep(uShot.w * 0.6, uShot.w, length((vAW - uShot.xyz) * vec3(1.0, 0.5, 1.0))));
-  if (uShotG.w > 0.0) figKeyK = exp2(-clamp(texelFetch(tExpo, ivec2(0), 0).x, -1.5, 1.5) * uShotG.w);
+  if (uShotG.w > 0.0) { float ex = clamp(texelFetch(tExpo, ivec2(0), 0).x, -1.5, 1.5); figKeyK = exp2(-ex * uShotG.w - max(ex, 0.0) * 0.6); } // in a murky frame the key eases off
   figLampK = mix(1.0, uShotG.y, shotK); figSunK = mix(1.0, uShotG.z, shotK); }
 `;
 const LIGHT = `vec3 gP = vAW; vec3 gL = vAL; float gAO = figAO;
