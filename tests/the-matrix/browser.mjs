@@ -4,7 +4,7 @@
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-const { chromium } = createRequire(import.meta.url)('playwright-core');
+const pw = createRequire(import.meta.url)('playwright-core'), { chromium } = pw;
 const url = process.env.MX_URL ?? 'http://localhost:8766/games/the-matrix/';
 const only = process.env.ONLY, live = !!process.env.LIVE_SMOKE, shots = process.env.SHOTS;
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', ...(!process.env.SWIFTSHADER && existsSync('/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0') ? ['--use-gl=angle', '--use-angle=gl'] : ['--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
@@ -32,6 +32,21 @@ const go = async (p, ch, b = 0) => { await ev(p, ([ch, b]) => __MX__.play(ch, b)
 const finish = p => ev(p, () => { const g = __MX__.g; g.score(500); g.beat = g.chapter.beats.length - 1; g.state = 'play'; g.nextBeat(); });
 const done = async p => { await ev(p, () => __MX__.toTitle?.()); await p.waitForTimeout(300); await p.context().close(); };
 const want = k => !only || only.split(',').includes(k);
+// Text in the HUD must stay out of the middle of the screen and inside the viewport.
+const edges = async (p, what) => {
+  await p.waitForTimeout(450);
+  const bad = await ev(p, async () => {
+    const { inClear } = await import('./core/layout.js'), g = __MX__.g, out = [], thumbs = __MX__.dev.device === 'touch' && !g.cine;
+    const walk = document.createTreeWalker(document.getElementById('hud'), NodeFilter.SHOW_TEXT);
+    for (let n; (n = walk.nextNode());) {
+      const e = n.parentElement; if (!n.textContent.trim() || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') continue;
+      const r = document.createRange(); r.selectNodeContents(n);
+      for (const b of r.getClientRects()) if (b.width && (inClear(innerWidth, innerHeight, b.x, b.y + 3, b.width, b.height - 6, thumbs) || b.left < -1 || b.right > innerWidth + 1 || b.top < -1 || b.bottom > innerHeight + 1)) out.push(`${e.closest('[id]').id}: ${n.textContent.slice(0, 30)}`);
+    }
+    return out;
+  });
+  assert.deepEqual(bad, [], `HUD text placement: ${what}`);
+};
 
 try {
   if (want('desk')) {
@@ -52,14 +67,14 @@ try {
     const frozen = await ev(a, () => __MX__.g.realTime); await a.waitForTimeout(400); assert.equal(await ev(a, () => __MX__.g.realTime), frozen);
     await a.keyboard.press('Escape'); await screen(a, 'play');
     await a.keyboard.down('KeyW'); await a.waitForSelector('#prompt:not([hidden])'); await a.keyboard.up('KeyW');
-    await snap(a, 'prompt');
+    await snap(a, 'prompt'); await edges(a, 'prompt');
     await a.waitForTimeout(250); await a.keyboard.press('KeyE');
-    await a.waitForSelector('#choices:not([hidden]) button'); await a.waitForTimeout(300); await snap(a, 'choices');
+    await a.waitForSelector('#choices:not([hidden]) button'); await a.waitForTimeout(300); await snap(a, 'choices'); await edges(a, 'choices');
     await a.click('#choices button:nth-child(2)'); await wait(a, () => __MX__.g.vars.pick === 1);
-    await a.waitForSelector('#sub:not([hidden])'); await a.waitForTimeout(600); await snap(a, 'sub');
+    await a.waitForSelector('#sub:not([hidden])'); await a.waitForTimeout(600); await snap(a, 'sub'); await edges(a, 'subtitles');
     await a.keyboard.press('Space'); await wait(a, () => __MX__.g.line?.id === 'r.2');
     await a.keyboard.down('KeyV'); await wait(a, () => !__MX__.g.cine); await a.keyboard.up('KeyV');
-    await a.waitForSelector('#qte:not([hidden])'); await a.waitForTimeout(300); await snap(a, 'qte'); await a.keyboard.press('Space');
+    await a.waitForSelector('#qte:not([hidden])'); await a.waitForTimeout(300); await snap(a, 'qte'); await edges(a, 'timed prompt'); await a.keyboard.press('Space');
     await wait(a, () => __MX__.g.beat === 1 && __MX__.g.combat.enemies.length === 1);
     await a.waitForSelector('#vitals:not([hidden])');
     for (let i = 0; i < 80 && await ev(a, () => __MX__.g.state === 'play'); i++) { await a.keyboard.press(i % 4 === 3 ? 'KeyK' : 'KeyJ'); await a.waitForTimeout(180); if (i === 3) await snap(a, 'fight'); }
@@ -72,7 +87,8 @@ try {
     await a.reload(); await screen(a, 'title');
     assert.match(await a.textContent('#record'), /1\/29 cleared/); assert.match(await a.textContent('#playsub'), /^2\./);
     await a.click('#chapters'); assert.equal(await a.locator('.ch').count(), 29); await snap(a, 'chapters');
-    await a.click('[data-ch="dojo"]'); await playing(a, 'dojo');
+    await a.click('[data-scenes="dojo"]'); await a.waitForSelector('[data-scene="0"]'); await snap(a, 'scenes');
+    await a.click('#chlist .back'); await a.click('[data-scenes="dojo"]'); await a.click('[data-scene="0"]'); await playing(a, 'dojo');
     // mouse look
     await range(a); await ev(a, () => { __MX__.settings.dragLook = true; });
     await a.mouse.move(600, 300); await a.mouse.down(); await a.mouse.move(720, 300, { steps: 6 }); await a.mouse.up();
@@ -112,29 +128,71 @@ try {
     await wait(m, () => __MX__.dev.stick[0] === 0 && !document.getElementById('stick').classList.contains('on'));
     assert.equal(await ev(m, () => visualViewport.scale), 1);
     await ev(m, () => __MX__.g.player.place([0, 0, 6]));
-    await m.waitForSelector('[data-act=interact]'); await m.waitForTimeout(300); await snap(m, 'm-walk'); await m.tap('[data-act=interact]');
-    await m.waitForSelector('#choices:not([hidden]) button'); await m.waitForTimeout(300); await snap(m, 'm-choices'); await m.tap('#choices button');
-    await wait(m, () => __MX__.g.line?.id === 'r.1' && __MX__.g.line.t > 0.4); await snap(m, 'm-sub');
+    await m.waitForSelector('[data-act=interact]'); await m.waitForTimeout(300); await snap(m, 'm-walk'); await edges(m, 'phone prompt'); await m.tap('[data-act=interact]');
+    await m.waitForSelector('#choices:not([hidden]) button'); await m.waitForTimeout(300); await snap(m, 'm-choices'); await edges(m, 'phone choices'); await m.tap('#choices button');
+    await wait(m, () => __MX__.g.line?.id === 'r.1' && __MX__.g.line.t > 0.4); await snap(m, 'm-sub'); await edges(m, 'phone subtitles');
     await m.touchscreen.tap(200, 400); await wait(m, () => __MX__.g.line?.id !== 'r.1');
     const sk = await mid('#skip', 0); await touch('touchStart', sk); await wait(m, () => !__MX__.g.cine); await touch('touchEnd');
-    await m.waitForSelector('#qte:not([hidden])'); await m.waitForTimeout(300); await m.tap('#qte');
+    await m.waitForSelector('#qte:not([hidden])'); await edges(m, 'phone timed prompt'); await m.tap('#qte');
     await wait(m, () => __MX__.g.beat === 1 && __MX__.g.combat.enemies.length === 1);
     await ev(m, () => { __MX__.g.player.invulnerable = true; });
     // move and strike at once
     const hit = await mid('[data-act=attack]'); const seq = await ev(m, () => __MX__.g.player.actSeq);
     await touch('touchStart', [80, 720]); await touch('touchMove', [50, 720]); await touch('touchStart', [50, 720], hit);
     await wait(m, s => __MX__.g.player.actSeq > s && __MX__.dev.stick[0] < -0.2, seq);
-    assert.equal(await m.getAttribute('[data-act=attack]', 'aria-pressed'), 'true'); await snap(m, 'm-fight'); await touch('touchEnd');
+    assert.equal(await m.getAttribute('[data-act=attack]', 'aria-pressed'), 'true'); await snap(m, 'm-fight'); await touch('touchEnd'); await edges(m, 'phone fight');
     await wait(m, () => !__MX__.dev.held.size);
     await m.tap('#pause svg'); await screen(m, 'paused');
     await m.tap('#settings2'); await m.tap('#o-toggle'); assert.equal(await ev(m, () => __MX__.settings.toggle), true);
     await m.tap('#dlg-settings [data-close]'); await m.tap('#resume'); await screen(m, 'play');
-    await m.setViewportSize({ width: 844, height: 390 }); await m.waitForTimeout(500); await snap(m, 'm-land');
+    await m.setViewportSize({ width: 844, height: 390 }); await m.waitForTimeout(500); await snap(m, 'm-land'); await edges(m, 'landscape fight');
     for (const id of ['[data-act=attack]', '[data-act=dodge]', '#pause']) { const [x, y] = await mid(id); assert.ok(await ev(m, ([id, x, y]) => document.querySelector(id).contains(document.elementFromPoint(x, y)), [id, x, y]), `${id} reachable in landscape`); }
     await finish(m); await screen(m, 'result'); assert.ok(await m.isHidden('#touch'));
     await m.tap('#rquit'); await screen(m, 'title'); await snap(m, 'm-land-title');
     await m.context().close();
     console.log('touch: scrolling, walk+look, cancel, interact, choices, skip, prompt, move+strike, settings, landscape, offline OK');
+  }
+
+  // Tablets in both orientations, and iPhone Safari through WebKit when it is installed.
+  const handheld = async (b, opts, name) => {
+    const ctx = await b.newContext(opts), p = await ctx.newPage(); p.setDefaultTimeout(+process.env.TMO || 90000);
+    p.on('pageerror', e => errors.push(`${name}: ${e.message}`));
+    p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|WebSocket|Load failed/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
+    await p.route(/\/(sdk|realtime)\//, r => r.abort());
+    await p.goto(url + '?debug&q=min'); await screen(p, 'title');
+    assert.equal(await ev(p, () => __MX__.dev.device), 'touch', name);
+    await p.tap('#chapters'); await p.tap('[data-scenes="rooftops"]'); await p.waitForSelector('[data-scene="0"]'); await p.tap('#dlg-chapters [data-close]');
+    await p.tap('#settings'); await p.tap('#o-captions'); await p.tap('#dlg-settings [data-close]');
+    await p.tap('#play'); await playing(p, 'trace'); await range(p);
+    // Hold the stick forward with pointer events, which every engine delivers.
+    const { width: W, height: H } = opts.viewport;
+    const ptr = (type, x, y) => ev(p, ([type, x, y]) => document.getElementById('stickzone').dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true })), [type, x, y]);
+    await ptr('pointerdown', 90, H - 120); await ptr('pointermove', 90, H - 175);
+    await p.waitForSelector('#prompt:not([hidden])'); await ptr('pointerup', 90, H - 175);
+    await edges(p, `${name} prompt`); await snap(p, `${name}-walk`);
+    await p.tap('[data-act=interact]'); await p.waitForSelector('#choices:not([hidden]) button'); await edges(p, `${name} choices`);
+    await p.tap('#choices button'); await p.waitForSelector('#sub:not([hidden])'); await edges(p, `${name} subtitles`);
+    await ev(p, () => __MX__.g.skip()); await p.waitForSelector('#qte:not([hidden])'); await edges(p, `${name} timed prompt`); await p.tap('#qte');
+    await wait(p, () => __MX__.g.beat === 1 && __MX__.g.combat.enemies.length === 1);
+    await ev(p, () => { __MX__.g.player.invulnerable = true; });
+    const seq = await ev(p, () => __MX__.g.player.actSeq); await p.tap('[data-act=attack]'); await wait(p, s => __MX__.g.player.actSeq > s, seq);
+    await edges(p, `${name} fight`); await snap(p, `${name}-fight`);
+    for (const b of await p.locator('#pads button').all()) { const r = await b.boundingBox(); assert.ok(r.width >= 43.5 && r.x >= 0 && r.x + r.width <= W && r.y + r.height <= H, `${name} pad fits`); }
+    await p.tap('#pause'); await screen(p, 'paused'); await p.tap('#quit'); await screen(p, 'title');
+    await ctx.close();
+  };
+  if (want('tablet')) {
+    await handheld(browser, { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true }, 'tablet');
+    await handheld(browser, { viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true }, 'tablet-wide');
+    console.log('tablet: portrait and landscape OK');
+  }
+  if (want('webkit')) {
+    if (existsSync(pw.webkit.executablePath())) {
+      const wk = await pw.webkit.launch();
+      try { await handheld(wk, { ...pw.devices['iPhone 14'], deviceScaleFactor: 1 }, 'iphone'); await handheld(wk, { ...pw.devices['iPhone 14 landscape'], deviceScaleFactor: 1 }, 'iphone-wide'); }
+      finally { await wk.close(); }
+      console.log('webkit: iPhone portrait and landscape OK');
+    } else console.log('webkit: skipped (playwright-core install webkit)');
   }
 
   if (want('live')) {

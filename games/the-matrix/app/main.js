@@ -44,7 +44,7 @@ const savePrefs = () => { if (!CAPTURE) store.set(PREF, prefs); };
 const wantTier = () => (LEVELS.includes(Q.get('q')) ? Q.get('q') : prefs.tier);
 
 // ---------------------------------------------------------------- state
-const app = window.__MX__ = { settings: prefs, g: null, V: null, screen: 'loading', chapter: null, runs: 0 };
+const app = window.__MX__ = { settings: prefs, saves: !AUTO && !CAPTURE, g: null, V: null, screen: 'loading', chapter: null, runs: 0 };
 let V, hud, dev, audio, live, rain, assets, session = null, run = null, gen = 0, endT = 0, result = null, emoteI = 0, thumbs = {}, MODES = {}, crewSeen = [], fightOpts = null;
 const captions = new Captions();
 let progress = { data: blankSave(), start() {}, hold() {}, finish(s, d) { if (d) this.data = d; }, checkpoint(d) { this.data = d; }, menu() {} };
@@ -89,18 +89,20 @@ function newGame(o = {}) {
     voice: (c, id) => audio.voiceDur(c, id), mouth: l => audio.mouth(l),
   });
   const g = app.g = new Game(env, { auto: AUTO, quick: QUICK, seed: +(Q.get('seed') || 1), difficulty: prefs.diff, ...o });
-  tune(g); dev.g = g; hud.reset(); hud.g = g; captions.reset();
+  tune(g); g.aspect = innerWidth / innerHeight; dev.g = g; hud.reset(); hud.g = g; captions.reset();
   return g;
 }
 
 async function enter(idOrCh, beat, o, meta, sess) {
   const my = ++gen; show('loading'); curtain(true, meta.kicker, meta.title, meta.tip); loadBar(0.05);
+  const pending = app.g?.loading || app.entering; app.entering = my;
   teardown(); audio.stopAll(); audio.pause(false);
   const A = assets.progress, a0 = A.done, iv = setInterval(() => loadBar(0.1 + 0.8 * ((A.done - a0) / Math.max(1, A.total - a0))), 100);
   try {
     const ch = typeof idOrCh === 'string' ? await loadChapter(idOrCh) : idOrCh; if (my !== gen) return null;
     const pack = ch.mode ? 'barks' : ch.id;
     if (app.loaded && app.loaded !== pack) audio.unloadChapter(app.loaded);
+    if (!CAPTURE && !pending) V.sweep();
     const g = newGame({ carry: (app.carry ||= {}), ...o }); app.chapter = ch.id; session = sess || null;
     if (o.stats) Object.assign(g.stats, o.stats);
     if (session) session.bind(g, meta.index ?? 0);
@@ -113,7 +115,7 @@ async function enter(idOrCh, beat, o, meta, sess) {
     loadBar(1); V.frame(g, 0, 0);
     return g;
   } catch (e) { console.error(e); if (my === gen) fatal('This chapter failed to load. Check your connection and try again.'); return null; }
-  finally { clearInterval(iv); }
+  finally { clearInterval(iv); if (app.entering === my) app.entering = 0; }
 }
 const ranked = () => prefs.diff > 0 && prefs.speed === 1 && !AUTO;
 
@@ -232,6 +234,8 @@ function finish(g) {
     const lost = own && own.won === false;
     if (lost) R.classList.add('dead');
     $('rkicker').textContent = story ? `Chapter ${run.i + 1} complete` : lost ? 'Signal lost' : 'Program complete';
+    const finale = story && run.i === CHAPTERS.length - 1;
+    if (finale) $('rkicker').textContent = 'The end';
     $('rtitle').textContent = story ? CHAPTERS[run.i].title : own?.title || MODES[run.id]?.title || 'Cleared';
     $('rtext').textContent = story && run.i === CHAPTERS.length - 1 ? 'The call has been made. Where it goes from here is up to you.' : own?.text || '';
     const shown = story ? t.score : g.stats.score;
@@ -242,6 +246,7 @@ function finish(g) {
       if (g.stats.kills) stat('Enemies down', g.stats.kills); if (g.stats.combo > 2) stat('Best combo', g.stats.combo); if (g.stats.perfect) stat('Perfect moments', g.stats.perfect); if (g.stats.secrets) stat('Discoveries', g.stats.secrets); if (story || g.stats.deaths) stat('Flatlines', g.stats.deaths); }
     if (story) {
       progress.finish(run.ranked && !run.skips ? t.score : null, P.complete(progress.data, run.i, t, g.carry));
+      if (finale) { const d = progress.data, top = [...d.g].filter(x => x === '4').length; stat('Chapters cleared', `${P.cleared(d)} / ${CHAPTERS.length}`); if (top) stat('S grades', top); stat('Total score', d.total.toLocaleString('en-US')); }
       const n = CHAPTERS[run.i + 1], id = CHAPTERS[run.i].id;
       next(n ? 'Continue' : 'Return to title', n ? `${run.i + 2}. ${n.title}` : '', () => (n ? play(n.id) : toTitle()));
       alt('Replay chapter', () => play(id));
@@ -305,7 +310,7 @@ async function loop(now) {
     if (app.screen === 'play') {
       hud.update(g, real, extras(g));
       const b = document.body.dataset; if (b.state !== g.state) b.state = g.state; if (b.ch !== g.chapter.id) b.ch = g.chapter.id; if (b.beat !== String(g.beat)) b.beat = g.beat;
-      if (QUICK && g.state === 'play' && g.beatT > (+Q.get('cap') || 1e9)) { g.post.fade = 0; g.skipBeat(); }
+      if (QUICK && g.quick && g.state === 'play' && g.beatT > (+Q.get('cap') || 1e9)) { g.post.fade = 0; g.skipBeat(); }
       if (g.state === 'done' || g.state === 'failed' || g.state === 'error') { endT += dt; if (endT > (QUICK ? 0.1 : g.state === 'failed' ? 1.6 : g.state === 'done' ? 0.8 : 0)) finish(g); }
     }
   } catch (e) { if (!app.err) { app.err = String(e?.stack || e); console.error(e); } }
@@ -313,8 +318,28 @@ async function loop(now) {
 }
 
 // ---------------------------------------------------------------- menus
+// Pick any scene inside one chapter.
+async function buildScenes(i) {
+  const c = CHAPTERS[i], box = $('chlist'), top = box.scrollTop, d = progress.data;
+  if (box.dataset.pick) return;
+  let ch; try { ch = await loadChapter(c.id); } catch { return; }
+  if (!$('dlg-chapters').open || box.dataset.pick) return;
+  const back = el('button', 'back', '‹ All chapters'); back.onclick = () => { sfx('ui_back'); buildChapters(); box.scrollTop = top; box.querySelector(`[data-scenes="${c.id}"]`)?.focus({ preventScroll: true }); };
+  const h = el('div', 'act'); h.append(el('span', 'lbl', `Chapter ${i + 1}`), el('h3', '', c.title));
+  const list = el('ol', 'scenes');
+  ch.beats.forEach((b, k) => {
+    const li = el('li'), bt = el('button', i === d.ch && k === d.b ? 'cur' : ''); bt.dataset.scene = k;
+    bt.append(el('span', 'n', String(k + 1)), el('span', '', b.title || `Scene ${k + 1}`));
+    if (b.film) bt.append(el('small', '', `${Math.floor(b.film[0] / 60)}:${String(Math.floor(b.film[0] % 60)).padStart(2, '0')}`));
+    bt.onclick = () => { sfx('ui_ok'); $('dlg-chapters').close(); play(c.id, k); };
+    li.append(bt); list.append(li);
+  });
+  const wrap = el('div', 'scenepick'); wrap.append(back, h, list, el('p', 'note', 'Times show where each scene falls in the film. Only runs from the first scene reach the leaderboard.'));
+  box.dataset.pick = c.id; box.replaceChildren(wrap); box.scrollTop = 0;
+  if (dev.device !== 'touch') (list.querySelector('.cur') || list.querySelector('button')).focus({ preventScroll: true });
+}
 function buildChapters() {
-  const d = progress.data, box = $('chlist'); box.replaceChildren();
+  const d = progress.data, box = $('chlist'); box.replaceChildren(); delete box.dataset.pick;
   ACTS.forEach((a, ai) => {
     const h = el('div', 'act'); h.append(el('span', 'lbl', `Act ${ai + 1}`), el('h3', '', a.title)); const grid = el('div', 'grid');
     CHAPTERS.forEach((c, i) => {
@@ -324,7 +349,9 @@ function buildChapters() {
       b.append(el('span', 'n', String(i + 1).padStart(2, '0')), el('span', 'gr', P.GRADE[+d.g[i]] || ''), tx);
       const mid = i === d.ch && d.b && !QUICK ? d.b : 0; if (mid) tx.lastChild.textContent = `In progress · continue from scene ${mid + 1}`;
       b.onclick = () => { sfx('ui_ok'); $('dlg-chapters').close(); play(c.id, mid); };
-      grid.append(b);
+      const cell = el('div', 'cell'), more = el('button', 'more', 'Scenes'); more.dataset.scenes = c.id; more.setAttribute('aria-label', `Choose a scene in ${c.title}`);
+      more.onclick = () => { sfx('ui_ok'); buildScenes(i); };
+      cell.append(b, more); grid.append(cell);
     });
     box.append(h, grid);
   });
@@ -433,7 +460,7 @@ function bindUi() {
   addEventListener('pagehide', hide);
 }
 function emote() { const k = emoteI++ % EMOTES.length; if (live.emote(k)) hud.feed(`You: ${EMOTES[k]}`); }
-function resize() { V.resize(innerWidth, innerHeight); if (rain?.on) { rain.size(); rain.draw(0); } if (app.screen === 'paused' && app.g) V.frame(app.g, 0, 0); }
+function resize() { V.resize(innerWidth, innerHeight); if (app.g) app.g.aspect = innerWidth / innerHeight; if (rain?.on) { rain.size(); rain.draw(0); } if (app.screen === 'paused' && app.g) V.frame(app.g, 0, 0); }
 
 // ?set=<id>: walk around one set.
 function sandboxDef(id, o = {}) {
@@ -464,6 +491,8 @@ async function boot() {
   live = app.live = new Live({ status: netLabel, emote: (n, t) => { hud.feed(`${n}: ${t}`); sfx('beep'); } });
   rain = new Rain($('rain'));
   applyPrefs(); resize(); addEventListener('resize', resize);
+  // iOS reports the old size for a moment after rotating.
+  addEventListener('orientationchange', () => { setTimeout(resize, 150); setTimeout(resize, 500); }); visualViewport?.addEventListener('resize', () => { if (visualViewport.scale === 1) resize(); });
   Object.defineProperties(app, { net: { get: () => session }, run: { get: () => run }, data: { get: () => progress.data } });
   Object.assign(app, { play, playMode, toTitle, pause, resume });
   // Test hook: swap the running chapter's scenes for the proving ground, keeping the session.

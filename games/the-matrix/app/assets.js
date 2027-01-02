@@ -10,19 +10,32 @@ export function url(path) { const p = path.replace(/^\.?\//, ''); const u = new 
 
 const cache = new Map();
 export const progress = { total: 0, done: 0, onchange: null };
+const used = new Map(); let epoch = 0;
 function track(key, make) {
+  used.set(key, epoch);
   if (cache.has(key)) return cache.get(key);
   progress.total++; progress.onchange?.();
   const p = make().finally(() => { progress.done++; progress.onchange?.(); });
   p.catch(() => cache.delete(key));
   cache.set(key, p); return p;
 }
+const freeMat = m => { if (!m) return; for (const k in m) if (m[k]?.isTexture) m[k].dispose(); };
+// Call between chapters, with no set loaded. Frees the GPU copies of set assets the last
+// `keep` chapters did not touch. three.js uploads them again if they are drawn later.
+export function trim(keep = 1) {
+  epoch++;
+  for (const [k, p] of cache) {
+    if (epoch - (used.get(k) ?? 0) <= keep || /assets\/(gfx|fx|cast|anim|combat|audio|app)\//.test(k)) continue;
+    if (k[0] === 'g') p.then(g => g.scene?.traverse(n => { n.geometry?.dispose(); for (const m of [].concat(n.material || [])) freeMat(m); }), () => {});
+    else if (k[0] === 't') p.then(t => t.dispose(), () => {});
+  }
+}
 export function release(prefix) { for (const k of [...cache.keys()]) if (k.includes(prefix)) cache.delete(k); }
 
 let gltf;
 const loader = () => (gltf ||= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));
 export const assets = {
-  url, release, progress,
+  url, release, trim, progress,
   // Resolves to the shared gltf ({scene, animations, ...}). Clone before mutating.
   gltf: path => track('g:' + path, () => loader().loadAsync(url(path))),
   texture: (path, o = {}) => track(`t:${path}:${o.srgb ? 1 : 0}:${o.repeat ? 1 : 0}`, () => new THREE.TextureLoader().loadAsync(url(path)).then(t => {

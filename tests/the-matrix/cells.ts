@@ -19,6 +19,7 @@ export const ui = extract(({ document: d, window: w }) => {
   if (here) {
     for (const id of ['play', 'chapters', 'programs', 'online', 'settings', 'help', 'pause', 'resume', 'restart', 'restartch', 'skipbeat', 'quit', 'rnext', 'ralt', 'rquit', 'settings2', 'o-muted', 'qte']) clicks[id] = click(el(id));
     clicks.ch2 = click(d.querySelector('#chlist [data-ch="rooftops"]')); clicks.ch3 = click(d.querySelector('#chlist [data-ch="white-rabbit"]'));
+    clicks.scenes = click(d.querySelector('#chlist [data-scenes="rooftops"]')); clicks.scene = click(d.querySelector('#chlist [data-scene="1"]'));
     clicks.spar = click(d.querySelector('[data-mode="spar"]')); clicks.siege = click(d.querySelector('[data-mode="siege"]'));
     clicks.ladder = click(d.querySelector('[data-mode="ladder"]'));
     clicks.choice = click(d.querySelector('#choices button'));
@@ -28,9 +29,22 @@ export const ui = extract(({ document: d, window: w }) => {
   const small = here ? [...d.querySelectorAll<HTMLElement>('.menu button, #pause, .close, #chlist button, #choices button, #modes button')].filter(b => {
     const r = b.getBoundingClientRect(); return r.width > 0 && (r.height < 43 || r.width < 43);
   }).length : 0;
+  // HUD text that strays into the middle of the screen.
+  const stray: string[] = [];
+  if (here && shown('hud') && body.screen === 'play') {
+    const W = w.innerWidth, H = w.innerHeight, tall = H > W * 1.05, short = !tall && H < 500;
+    // Mirrors EDGE in games/the-matrix/core/layout.js, with a little slack for crowded moments.
+    const [top, bot, side] = tall ? [0.36, 0.36, 0.1] : short ? [0.36, 0.38, 0.26] : [0.32, 0.34, 0.24];
+    for (const id of ['objective', 'markinfo', 'timer', 'boss', 'banner', 'toast', 'hint', 'qte', 'prompt', 'caption', 'sub', 'vitals', 'ammo', 'score']) {
+      const e = el(id); if (!e || !e.getClientRects().length) continue;
+      const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      if (cx > W * side && cx < W * (1 - side) && cy > H * top && cy < H * (1 - bot)) stray.push(id);
+    }
+  }
   const app: any = (w as any).__MX__;
   return {
-    here,
+    here, stray,
     listed: !['/', '/games/'].includes(w.location.pathname) || (links.length === 1 && links[0].textContent === 'The Matrix'),
     hasLink: links.length === 1, entry: click(links[0]),
     screen: here ? body.screen ?? '' : '',
@@ -42,7 +56,7 @@ export const ui = extract(({ document: d, window: w }) => {
     clicks, small,
     drawn: !!canvas && canvas.width > 0 && canvas.height > 0,
     locked: !here || !canvas || w.getComputedStyle(canvas).touchAction === 'none',
-    chapters: d.querySelectorAll('#chlist [data-ch]').length,
+    chapters: d.querySelectorAll('#chlist [data-ch]').length, scenes: d.querySelectorAll('#chlist [data-scene]').length,
     state: body.state ?? '', ch: body.ch ?? '', beat: Number(body.beat ?? 0), runs: Number(body.runs ?? 0),
     err: !!app?.err,
     hp: h.hp === undefined || h.hp === '' ? null : Number(h.hp),
@@ -51,7 +65,7 @@ export const ui = extract(({ document: d, window: w }) => {
     choices: shown('choices') ? d.querySelectorAll('#choices button').length : -1,
     net: text('net'), where: text('where'),
     kind: el('result')?.dataset.kind ?? '', final: Number(el('result')?.dataset.score ?? 0), kicker: text('rkicker'),
-    saved: app?.run?.kind === 'story' && app.data ? { ch: app.data.ch, b: app.data.b, i: app.run.i } : null,
+    saved: app?.run?.kind === 'story' && app.saves && app.data ? { ch: app.data.ch, b: app.data.b, i: app.run.i } : null,
     resumeLbl: text('playlbl'), resumeSub: text('playsub'), savedBeat: app?.data?.b ?? 0,
     finite: !app?.g?.player || app.g.player.pos.every((v: number) => Number.isFinite(v)),
   };
