@@ -74,7 +74,7 @@ export const CAST = {
   stray: ['Stray', 'man', 1.8], // multiplayer avatar
   stray2: ['Stray', 'woman', 1.68],
 };
-export const VOICES = { announcer: 'Announcer', vendor: 'Voice behind the wall', chorus: 'The Strangers' };
+export const VOICES = { boy: 'Boy', announcer: 'Announcer', vendor: 'Voice behind the wall', chorus: 'The Strangers' };
 
 // Looping poses and one-shot actions. Unknown names fall back to idle.
 export const POSES = list(`idle idle2 nervous listen talk talk2 talkAngry talkSad talkNervous armsCrossed handsHips think
