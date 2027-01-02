@@ -11,6 +11,7 @@
 - `speed` sets how fast `fireball` and `magic_bolt` fly. `radius` sets the reach of `shockwave`, `ground_crack`, `roar`, `fire_breath`, `explosion` and `magic_burst`. A radius above 2.5 spreads `hearts`, `petals`, `sparkle`, `zzz` and `birds_burst` over the area.
 - `surface` (or the floor underneath) decides what dust, landings and debris look like.
 - `count` sets how many for `fireworks`, `confetti`, `coins`, `hearts`, `birds_burst` and similar.
+- Combat effects leave the floor and the fighters readable. `shockwave` and `ground_crack` send out a thin front and dust swept along the ground; `color` tints both. Wide glowing rings keep a thin edge at any radius, and hits that land together share their brightness. The `brawl` scene in the test scenes shows them at fighting sizes.
 
 | Added id | What it does |
 | --- | --- |

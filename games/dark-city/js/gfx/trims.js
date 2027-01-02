@@ -77,10 +77,11 @@ export function trimsFor(table, def, lookId) {
 // `fit` overrides fields of the refit in grade.js.
 const COLD = { tone: 0.6, toneCol: [0.5, 1.06, 1.3] };
 export const TRIMS = {
-  'imprint/rush': { when: 'memory', fit: { ev: -1.6 } },
-  school: { when: 'memory', fit: L => (L.meter < 0.05 ? { ev: -0.3, tone: 0.3, cold: 1, deep: 0.5, deepAt: 0.05 } : { ev: -0.75, adapt: 0.6, meter: 0.5, amb: 0.4, lamps: 0.6, bounce: 0.6, deep: 1.0, deepAt: 0.07, fog: 0.3, vol: 0.9, cold: 0.6, tone: 0.3, toneCol: [1.2, 1.02, 0.45], con: 1.1, knee: 0.6, vig: 1.3 }) },
-  'edge/surrender': { fit: { ...COLD, ev: 1.0, deep: 0.1, hold: 2.5 }, light: { color: [0.55, 0.9, 1.15], gain: 0.8 } },
-  'dawn/hand': { fit: { ...COLD, ev: 0.6, deep: 0.2, hold: 3 }, light: { color: [0.55, 0.9, 1.15], gain: 0.6 } },
+  'imprint/rush': { when: 'memory', fit: { ev: -1.15, splitCool: [0.25, 1.4, 2.3], splitWarm: [0.62, 0.42, 0.18], splitAt: 0.32 } },
+  'remember/karl': { when: 'memory', fit: { splitWarm: [1.1, 0.68, 0.3], splitAt: 0.1 } },
+  school: { when: 'memory', fit: L => (L.meter < 0.05 ? { ev: -0.3, tone: 0.3, cold: 1, deep: 0.5, deepAt: 0.05, hold: 0, split: 0, meter: 0.8, con: 1.08, vig: 1.2, knee: 0.2 } : { hold: 0, split: 0, ev: -0.75, adapt: 0.6, meter: 0.5, amb: 0.4, lamps: 0.6, bounce: 0.6, deep: 1.0, deepAt: 0.07, fog: 0.3, vol: 0.9, cold: 0.6, tone: 0.3, toneCol: [1.2, 1.02, 0.45], con: 1.1, knee: 0.6, vig: 1.3 }) },
+  'edge/surrender': { fit: { tone: 0.25, toneCol: COLD.toneCol, split: 0.5, splitCool: [0.5, 1.06, 1.4], splitWarm: [1.3, 1.0, 0.5], splitAt: 0.1, splitDeep: 0.4, ev: 1.0, deep: 0.1, hold: 2.5 }, light: { color: [0.55, 0.9, 1.15], gain: 0.85 } },
+  'dawn/hand': { fit: { ...COLD, tone: 0.45, ev: 0.5, deep: 0.3, hold: 3 }, light: { color: [0.7, 0.95, 1.1], gain: 0.7 } },
   'dawn/sun': { fit: { ev: -0.8, hold: 4 } },
   'dawn/ocean': { fit: { tone: 0.4, toneCol: [0.4, 1.05, 1.5] } },
   'dawn/mend': { fit: { tone: 0.3, toneCol: [0.6, 1.05, 1.3] } },

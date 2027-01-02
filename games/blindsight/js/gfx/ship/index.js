@@ -7,17 +7,14 @@ import { batch } from './batch.js';
 import { TUNE } from './tuning.js';
 import { rig } from './rig.js';
 
-const SETS = { theseus: 'ship/theseus.bin' };
+const SETS = { theseus: 'ship/theseus.bin', tent: 'ship/tent.bin', 'tent.sarasti': 'ship/lair.bin', pens: 'ship/pens.bin', shuttle: 'ship/shuttle.bin', pod: 'ship/pod.bin' };
 let live = null;
 
 async function load(L, ctx) {
-  const h = await loadSet(SETS[L.id], { variant: L.lookName || 'default' });
+  const h = await loadSet(SETS[`${L.id}.${L.lookName}`] || SETS[L.id], { variant: L.lookName || 'default' });
   const D = h.data;
   h.dressed = D.dressed; h.hooks = {}; h.extras = [...(D.extras || [])];
-  // Carved slabs of the generated scenery stay on just beneath the authored floor.
-  const kept = D.keep || [];
-  h.keep = { extras: e => e.k === 'screen' || e.k === 'field' || e.k === 'planet',
-    items: it => !!it.tag || kept.some(k => it.prim === 'box' && it.m === k[0] && Math.abs(it.x - k[1]) < 0.05 && Math.abs(it.y - k[2]) < 0.05 && Math.abs(it.z - k[3]) < 0.05) };
+  h.keep = { extras: e => e.k === 'screen' || e.k === 'field' || e.k === 'planet' };
   const { zones } = batch(h, pc => pc.p.zone || 'all');
   h.zones = zones;
   for (const pc of h.pieces) if (pc.p.tag) {
@@ -26,7 +23,7 @@ async function load(L, ctx) {
 
   const chan = D.chan || [], groups = h.bake?.groups || [];
   const anim = chan.map(c => (c[3] === -1 ? null : groups.find(g => g.name === c[3])));
-  const push = () => chan.forEach((c, i) => { const k = (anim[i] ? anim[i].k : 1) * (h.chanK?.[i] ?? 1); SU.uCh.value[i]?.set(c[0] * k, c[1] * k, c[2] * k); });
+  const push = () => chan.forEach((c, i) => { const k = (anim[i] ? anim[i].k : 1); SU.uCh.value[i]?.set(c[0] * k, c[1] * k, c[2] * k); });
   const activate = () => {
     live = h; push();
     SU.uSK.value.set(TUNE.wearK * (D.wear ?? 1), TUNE.grimeK * (D.grime ?? 1), TUNE.emitGain * (D.emit ?? 1), TUNE.screenGain * (D.screens ?? 1));
@@ -34,20 +31,17 @@ async function load(L, ctx) {
     SU.uSK3.value.set(TUNE.normalK, TUNE.throughK, 0, 0);
   };
   const tick = rig(h, L, ctx);
-  h.built = S => {
-    activate();
-    if (kept.length) for (const o of S.root.children) if (o !== h.root && o.isMesh && o.geometry.attributes.aTan) o.position.y -= 0.08;
-  };
+  h.built = () => activate();
   const Z = D.zones || [];
   h.update = (dt, t) => {
-    if (groups.length || h.chanK) push();
+    if (groups.length) push();
     tick?.(dt, t);
     if (Z.length) {
       const z = ctx.R.cam.position.z, here = Z.find(q => z >= q.z0 && z < q.z1);
       for (const q of Z) if (zones[q.name]) zones[q.name].visible = !here?.sees || q === here || here.sees.includes(q.name);
     }
   };
-  const free = h.dispose; h.dispose = () => { if (live === h) live = null; h.onDispose?.(); free(); };
+  const free = h.dispose; h.dispose = () => { if (live === h) live = null; free(); };
   return h;
 }
 

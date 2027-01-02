@@ -4,6 +4,7 @@
 import { frame } from './plan.js';
 import { archPts } from './geo.js';
 import { rng, clamp } from '../../../core/util.js';
+import { has, put, lit } from './kit.js';
 
 const PI = Math.PI, TAU = PI * 2, H = PI / 2;
 
@@ -133,17 +134,20 @@ export function pipe(m, pts, r = 0.08, o = {}) {
     for (let j = 0; j <= n; j++) {
       const t = n ? 0.12 + 0.76 * j / n : 0.5; if (L < 1) break;
       const c = go(pts[i], v, t), e = (o.flange || 0.03 + r * 0.3) / L;
+      if (r > 0.2 && has(m, 'collar')) { m.along(c, go(c, v, 1)); put(m, 'collar', 0, 0, 0, 0, {}, { s: [r * 0.9, r, r * 0.9], uvk: r, hero: o.hero && j === 0 }); m.pop(); continue; }
       m.rod(go(c, v, -e), go(c, v, e), r * 1.28, { cap: true, n: r > 0.15 ? 16 : 10 });
     }
   }
 }
 // A hand wheel on a stem, facing +z.
 export function valve(m, x, y, z, R = 0.16) {
+  if (put(m, 'valve', x, y, z, 0, { iron: 'iron' }, { s: R / 0.16 })) return;
   m.rod([x, y, z - 0.15], [x, y, z], 0.02); m.hoop(x, y, z, R, 0.018, { n: 16, m: 4 });
   for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.4; m.rod([x, y, z], [x + Math.cos(a) * R, y + Math.sin(a) * R, z], 0.01, { fixed: 4 }); }
 }
 // A standpipe rising from the ground and turning into the wall.
 export function standpipe(m, x, h, out = 0.3, r = 0.09) {
+  if (put(m, 'standpipe', x, 0, 0, 0, { iron: 'iron', brass: 'brass' }, { s: [r / 0.085, h / 1.25, out / 0.3], hero: true })) return;
   pipe(m, [[x, -0.05, out], [x, h, out], [x, h, -0.05]], r, { bend: r * 1.8, plain: true });
   m.cyl(x, h - r * 2.6, out, r * 1.35, r * 0.7, { n: 14 }); m.cyl(x, 0, out, r * 1.3, 0.06, { n: 14 });
   m.cyl(x, h, 0.03, r * 1.5, 0.06, { axis: 'z', n: 14 });
@@ -153,8 +157,9 @@ export function conduits(m, x0, x1, y, n = 3, o = {}) {
   if (m.bare) return;
   for (let i = 0; i < n; i++) m.rod([x0, y + i * 0.07, 0.05], [x1, y + i * 0.07, 0.05], 0.018 + (i % 2) * 0.008, { fixed: 5 });
   for (let x = x0 + 0.4; x < x1; x += 1.6) m.on(x, y - 0.05, 0.04, n * 0.07 + 0.04, 0.09, { bev: 0 });
-  if (o.drop !== undefined) { m.rod([o.drop, y, 0.05], [o.drop, 1.6, 0.05], 0.02, { fixed: 5 }); m.on(o.drop, 1.15, 0.4, 0.5, 0.16); m.on(o.drop, 1.2, 0.32, 0.4, 0.02, { z: 0.16 }); m.on(o.drop + 0.12, 1.36, 0.03, 0.08, 0.03, { z: 0.18, bev: 0 }); }
+  if (o.drop !== undefined) { m.rod([o.drop, y, 0.05], [o.drop, 1.6, 0.05], 0.02, { fixed: 5 }); if (fusebox(m, o.drop, 1.4)) return; m.on(o.drop, 1.15, 0.4, 0.5, 0.16); m.on(o.drop, 1.2, 0.32, 0.4, 0.02, { z: 0.16 }); m.on(o.drop + 0.12, 1.36, 0.03, 0.08, 0.03, { z: 0.18, bev: 0 }); }
 }
+export const fusebox = (m, x, y, tint = 0x4a4c44) => put(m, 'fusebox', x, y, 0, 0, { main: ['paint', tint], iron: 'iron', dark: 'dark', brass: 'brass' });
 // A louvred vent.
 export function vent(m, x, y, w, h) {
   m.on(x, y, w, h, 0.08); const n = Math.round(h / 0.1);
@@ -206,14 +211,22 @@ export function grate(m, x, z, w = 0.6, d = 0.9, yaw = 0) {
 // ---------------------------------------------------------------- lamps
 // An enamelled factory shade with its rim at (x, y, z). The inside glows.
 export function shade(m, x, y, z, R = 0.3, o = {}) {
+  if (has(m, 'shade')) {
+    const c = o.color ?? 0xffe8b0, k = o.k ?? 1.6, s = R / 0.3;
+    put(m, 'shade', x, y, z, 0, { main: [o.mat || 'glaze', o.tint ?? 0x1e2a22], iron: 'iron', brass: 'brass', glow: lit(c, k * 0.75, o.glow), bulb: lit(c, k * 2.6, o.glow) }, { s, hero: o.hero });
+    return [x, y + 0.29 * s, z];
+  }
   const h = R * 0.62, prof = [[R, 0], [R * 0.97, h * 0.1], [R * 0.72, h * 0.42], [R * 0.42, h * 0.72], [R * 0.24, h * 0.95], [R * 0.2, h * 1.25], [0, h * 1.3]];
   m.m(o.mat || 'glaze', o.tint ?? 0x1e2a22).lathe(x, y, z, prof, { n: 20 });
   m.glow(o.color ?? 0xffe8b0, o.k ?? 1.6, o.glow || 'glow').lathe(x, y, z, prof.slice(0, 5).map(([r, yy]) => [r * 0.97, yy + 0.004]).reverse(), { n: 20, k: i => 0.55 + 0.45 * (1 - i / 4) });
   m.glow(o.color ?? 0xffe8b0, (o.k ?? 1.6) * 2.2, o.glow || 'glow').ball(x, y + h * 0.25, z, R * 0.2, { rows: 4, sy: 1.2 });
   return [x, y + h * 1.3, z];
 }
+// The modelled arm alone, for a shade of radius R whose rim is at y.
+export const neckArm = (m, x, y, out, R, o = {}) => put(m, 'neck', x, y, 0, 0, { iron: 'iron' }, { s: [R / 0.3, R / 0.3, out / 0.7], hero: o.hero });
 // The same on a swan neck from a wall. Returns where its light is, in the world.
 export function neck(m, x, y, out = 0.6, R = 0.24, o = {}) {
+  if (neckArm(m, x, y, out, R, o)) { shade(m, x, y, out, R, o); return m.world(x, y - 0.05, out); }
   m.use('iron').on(x, y + 0.05, 0.14, 0.3, 0.03);
   m.tube([[x, y + 0.2, 0], [x, y + 0.42, out * 0.25], [x, y + 0.5, out * 0.7], [x, y + R * 0.8 + 0.06, out]], 0.018, { cuts: 10 });
   shade(m, x, y, out, R, o);
@@ -226,6 +239,7 @@ export function hung(m, x, y, z, top, R = 0.3, o = {}) {
 }
 // A caged bulkhead lamp.
 export function bulkhead(m, x, y, o = {}) {
+  if (put(m, 'bulkhead', x, y, 0, 0, { iron: 'iron', glow: lit(o.color ?? 0xffd890, (o.k ?? 2.2) * 0.8) })) return m.world(x, y, 0.25);
   m.use('iron').on(x, y - 0.16, 0.2, 0.32, 0.05);
   m.glow(o.color ?? 0xffd890, o.k ?? 2.2).at(x, y, 0.08, 0, () => m.ball(0, 0, 0, 0.08, { rows: 4, sy: 1.5 }));
   m.use('iron'); for (const q of [-0.07, 0, 0.07]) m.torus(x, y + q, 0.08, 0.095, 0.008, { n: 10, m: 3 });
@@ -243,12 +257,22 @@ export function heap(m, x, z, R, h, seed = 1) {
 }
 // A sagging tarpaulin thrown over a heap w by d.
 export function tarp(m, x, z, w, d, h, seed = 1) {
+  if (put(m, 'tarp', x, 0, z, seed, {}, { s: [w / 1.5, h / 1.12, d / 1.7], dark: 0.6 })) return;
   const r = rng(seed), p = r() * 6;
   m.grid(m.n(12, 6), m.n(12, 6), (u, v) => {
     const a = u * 2 - 1, b = 1 - v * 2, e = Math.max(Math.abs(a), Math.abs(b)), t = clamp((e - 0.55) / 0.45, 0, 1);
     const fold = Math.sin(a * 9 + b * 5 + p) * 0.04 * (0.3 + t);
     return [x + a * w * 0.62 * (1 - t * 0.12) + fold, Math.max(0.02, h * (1 - t * t * 0.95) + fold + 0.05 * Math.sin(a * 3 + p)), z + b * d * 0.62 * (1 - t * 0.12) + fold];
   }, { size: [w * 1.4, d * 1.4] });
+}
+// A hewn timber from a to b, w by d in section.
+export function baulk(m, a, b, w, d = w, hero = false) {
+  if ((m.level >= 3 || (hero && m.level >= 2)) && has(m, 'baulk')) {
+    const L = m.along(a, b), n = Math.max(1, Math.round(L / 2.5));
+    for (let i = 0; i < n; i++) put(m, 'baulk', 0, i * L / n, 0, (i + Math.round(a[0] * 3 + a[2])) % 4 * H, {}, { s: [w / 0.2, L / n / 2, d / 0.2], light: false, uvk: [w / 0.2, L / n / 2], off: [a[0] + i * 0.3, a[2] + a[1]] });
+    m.pop(); return;
+  }
+  m.beam(a, b, w, d, { bev: 0.015 });
 }
 // A bill pasted to a wall, one corner curling away.
 export function bill(m, [mat, uv], x, y, w, h, o = {}) {
@@ -272,6 +296,7 @@ export function washing(m, a, b, n, r, cols = [0x8a8474, 0x5a5048, 0x6a3a30, 0x4
 // A packing case: boarded sides framed with battens and braced across.
 export function crate(m, x, y, z, w, h, d, yaw = 0, o = {}) {
   const mat = o.mat || 'wood', k = o.k ?? 1, b = 0.07, t = 0.02;
+  if (put(m, Math.abs(x * 7.3 + y * 3.1 + z) % 2 > 1 ? 'case2' : 'case', x, y, z, yaw, { wood: [o.boards || mat, null, k], dark: 'dark', iron: 'iron' }, { s: [w / 0.8, h / 0.7, d / 0.62], hero: o.hero, dark: 0.35, off: [x * 0.37, z * 0.61 + y] })) return;
   m.at(x, y, z, yaw, () => {
     m.use(mat).grey(k * 0.8).box(0, 0, 0, w - t * 2, h - t, d - t * 2, { bev: 0, skip: 'b' });
     if (m.bare) return;

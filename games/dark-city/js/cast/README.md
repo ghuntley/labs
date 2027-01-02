@@ -59,6 +59,10 @@ const fig = await cast.create('john', { hero: true });
 
 Faces marked `g` in `kit.json` share one topology taken from the Google GNM head (`head_g.bin`), seated on the `m` and `f` frames. Each has its own shape, lid closure, albedo (`f/<id>.webp`), normal and roughness (`_n`) and cavity, micro detail and oil (`_m`). `skin.js` shades them: pre-integrated scattering, two specular lobes, light through the ears, creases raised by expression, eyes with a refracted iris shaded by the lids, and teeth, gums and tongue. Other faces keep the older heads.
 
+## Groomed hair
+
+Hair built by `groom.py` carries guide locks beside its mesh. On `high` and `ultra` the two or three nearest figures (`strandM`, `strandMax` in `tuning.js`) wear real strands grown about those guides (`strands.js`). Everyone else, and every lower tier, wears a shell with thousands of strands baked into its texture, a soft hairline and cards over it. `fig.stranded` tells which is shown; `dev.html?cards` shows the cards.
+
 ## Body proxy
 
 `fig.proxy` is the outer surface of the dressed body, measured from its meshes on first use. Loose coat tails, skirts, hair and hats are left out. Points are `THREE.Vector3` in world space, or in body space (that of `chain()` and `reachTo()`) after `proxy.space = 'body'`. `only` limits a query to a part, a list of parts, or a group: `torso armL armR arms legL legR legs body`.
@@ -73,9 +77,11 @@ Faces marked `g` in `kit.json` share one topology taken from the Google GNM head
 
 `crowd(n, { area, paths, seed, kind, still, pose, wet, wind, exact })`. `area` is `[x0, z0, x1, z1]`. With `paths`, people keep to them. `kind` is `street night day rich club work police strangers bath children`, a cast id or a list of ids. `still` is the share standing about. `update(dt, { frozen, wet, wind })`; `figures` lists the members, which may also be placed and updated one by one.
 
+`await cast.load(id, { crowd: true })` gives the shared parts of one kind of person: `geo`, `headGeo`, `hair` (geometries), `mats` (`cloth head hair`), `face`, `def`, `fr`, `height`. `cast.spawn(id, parts, o)` makes a figure from them. Parts loaded this way are kept until `cast.unload(parts)` gives them back, once for each `load`. `cast.kit` is the decoded kit and `cast.anims` the animation.
+
 ## Files
 
-`kit.js` loading and the shared garment atlas, `build.js` assembly, `shade.js` materials, `skin.js` the scanned heads, `figure.js` the skeleton, meshes and swinging cloth, `expr.js` the face rig, `proxy.js`, `crowd.js`, `tuning.js`. Motion and expression live in `../perform/`.
+`kit.js` loading and the shared garment atlas, `build.js` assembly, `shade.js` materials, `skin.js` the scanned heads, `strands.js` groomed hair, `figure.js` the skeleton, meshes and swinging cloth, `expr.js` the face rig, `proxy.js`, `crowd.js`, `tuning.js`. Motion and expression live in `../perform/`.
 
 ## Rebuilding and checking
 
@@ -96,9 +102,9 @@ python build.py ghead faces only=john,schreber   # fetches and fits the portrait
 
 `people.py` describes them, `portraits.py` fetches portraits, `gnmfit.py` fits a head to them, `gface.py` and `gskin.py` make shape and skin, `gkit.py`, `gexpr.py` and `gparts.py` the shared head, its shapes and maps.
 
-`roster.py` says who is who and what they wear. `wardrobe.py` lists garments made with `tailor.py`, `garb.py`, `cut.py`, `skin.py` and `hats.py`. `face.py` and `head.py` make faces, `coif.py` and `hair.py` hair.
+`roster.py` says who is who and what they wear. `wardrobe.py` lists garments made with `tailor.py`, `garb.py`, `cut.py`, `skin.py` and `hats.py`. `face.py` and `head.py` make faces, `groom.py`, `coif.py` and `hair.py` hair.
 
 - `node --test tests/dark-city/cast/cast.test.mjs`
 - `tests/dark-city/cast/dev.html?ids=john,emma&pose=sit` shows any character, pose, act or mood. `?sheet=cast&view=bust` lays out a contact sheet, `?sheet=shapes&only=PP,aa,jaw%2BsmileL` face shapes.
-- `node tests/dark-city/cast/shots.mjs /tmp/out 'ids=john&view=face'` renders stills.
+- `node tests/dark-city/cast/shots.mjs /tmp/out 'ids=john&view=face'` renders stills, and `turn.mjs` several from one loading.
 - `Q=low node tests/dark-city/cast/cost.mjs` measures draw calls, triangles, CPU time and memory in crowded scenes of the game.

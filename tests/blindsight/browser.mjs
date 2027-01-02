@@ -517,5 +517,34 @@ try {
     await f.context().close();
     console.log('render: relief, dressing, photographed and scattered light OK');
   }
+  if (want('overhaul')) {
+    // The rebuilt graphics in ordinary play: authored sets, new bodies, performance, and a change of quality mid-scene.
+    const f = await open({ viewport: { width: 480, height: 270 } }, { query: `?debug&q=${process.env.BS_OQ || 'low'}` });
+    f.setDefaultTimeout(150000);
+    const look = () => ev(f, async () => {
+      const { hub, reg } = await import('./js/gfx/core/hub.js'), V = BS.view, g = BS.game;
+      const figs = [...V.figs].map(([id, x]) => ({ id, model: g.byId[id]?.model, fresh: !!x.def?.via, want: !!reg.bodies[g.byId[id]?.model], ok: [x.root.position.x, x.root.position.y, x.root.position.z].every(Number.isFinite) }));
+      const c = V.R.cam.position;
+      return { level: hub.level, mods: Object.keys(hub.services).length, faults: hub.errors || 0, set: !!V.sc.set, figs, cam: [c.x, c.y, c.z].every(Number.isFinite) };
+    });
+    const frames = n => ev(f, n => new Promise(r => { const t = () => (--n > 0 ? requestAnimationFrame(t) : r()); t(); }), n);
+    const check = async id => {
+      await frames(6); const s = await look();
+      assert.equal(s.faults, 0, `${id}: graphics faults`); assert.equal(s.mods, 8); assert.ok(s.cam, `${id}: camera`);
+      for (const x of s.figs) { assert.ok(x.ok, `${id}: ${x.id}`); if (x.want) assert.ok(x.fresh, `${id}: ${x.model} fell back`); }
+      return s;
+    };
+    await go(f, 'briefing'); await line(f);
+    assert.ok((await check('briefing')).set, 'Theseus uses its authored set');
+    const n0 = await ev(f, () => BS.game.talk.n); await f.click('#next'); await wait(f, n => BS.game.talk.n > n, n0);
+    // quality changes apply at once and must not break what is already built
+    for (const q of ['min', 'medium', process.env.BS_OQ || 'low']) { await ev(f, q => BS.view.setQuality(q), q); await frames(4); }
+    await check('briefing after switching');
+    for (const [id, to] of [['faces'], ['room', 'chinese'], ['first', 'first'], ['wave1', 'wave1'], ['street']]) { await go(f, id, to); await check(id); }
+    await f.click('#pause'); await f.click('#quit'); await screen(f, 'title'); await wait(f, () => BS.demo); await frames(4);
+    assert.equal((await ev(f, () => document.getElementById('scene').dataset.faults)) ?? '0', '0');
+    await f.context().close();
+    console.log('overhaul: authored sets, new bodies, performance and live quality changes OK');
+  }
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }

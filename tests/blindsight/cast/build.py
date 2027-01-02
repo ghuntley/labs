@@ -34,7 +34,7 @@ def layout():
 def kit():
     H = gnm.head(); t, m, vid = layout(); M = faces.morphs()
     anc, _, luv, LT, lk = lashes.build()
-    pk = CPack(kind='kit', nu=len(vid), ns=len(t.vid), tiles=[hair.TILES[k] for k in hair.TILE_IDS], jaw=0.36 * faces.JAW)
+    pk = CPack(kind='kit', nu=len(vid), ns=len(t.vid), jaw=0.36 * faces.JAW)
     for name, p, o in (('s', t, 0), ('m', m, len(t.vid))):
         pk.index(name + 'l', p.loc + o); pk.q(name + 'uv', p.uv, 1 / 30000)
         pk.index(name + 'i', np.concatenate(p.L)); pk.meta[name] = [len(l) * 3 for l in p.L]
@@ -47,17 +47,15 @@ def kit():
     # the shade a broad source overhead leaves in sockets, under the nose and jaw
     form = 0.58 + 0.42 * ss(0.05, 0.5, F['top'])
     ao = ao * form * (1 - 0.06 * C['socket'])
-    ao = lerp(ao, 0.3, F['sock']); ao = lerp(0.6, ao, ss(0.0, 0.04, F['dneck']))
+    ao = lerp(ao, 0.2, F['sock']); ao = lerp(0.6, ao, ss(0.0, 0.04, F['dneck']))
     sss = np.clip(0.5 * F['ears'] + 0.6 * F['nose'] + 0.5 * C['lips'] + 0.5 * C['cheek'], 0, 1)
     save(np.stack([ao, (0.3 + 0.7 * sss) * ext, S.thin_skin(n)], -1), 'headmap.webp', 92, 512)
     save(np.stack(head.wrinkles(1024), -1), 'wrinkle.webp', 88, 512)
     save(S.pore_tile(512), 'pores.webp', 92)
     save(S.eye_tex(512), 'eye.webp', 90)
     save(S.mouth_tex(512), 'mouth.webp', 88)
-    # lashes and hair: r coverage, g shade, b per-strand random
     save(lash_tex(), 'lash.webp', 90)
-    a = hair.atlas(1024)
-    save(a, 'hair.webp', 88)
+    save(hair.atlas(), 'hair.webp', 85)
     save(fabric(), 'fabric.webp', 90)
 
 
@@ -151,11 +149,13 @@ def build_head(name, r, hd):
     if r.get('hair'):
         fn, o, hc = r['hair']; c = getattr(hair, fn)(hd.V, **o)
         hc = hexc(hc); hx = r.get('hairx', {})
-        pk.meta['hair'] = dict(K=c['P'].shape[1], n=len(c['P']), col=lin(hc), root=lin(hexc(hx['root']) if 'root' in hx else hc * 0.72), tip=lin(hexc(hx['tip']) if 'tip' in hx else np.minimum(hc * [1.18, 1.12, 1.05], 1)), vary=hx.get('vary', 1.0))
-        pk.q('hp', hd.to(c['P']).reshape(-1, 3), 1 / 8000); pk.i8('hn', c['N'].reshape(-1, 3))
-        pk.u8('hw', c['W'].reshape(-1, 1) / 0.06); pk.u8('hi', c['I'])
-        cp = c.get('cap')
-        if cp: pk.q('cp', hd.to(cp.P), 1 / 8000); pk.i8('cn', cp.N); pk.i8('ct', cp.T_); pk.q('cuv', cp.uv, 1 / 30000); pk.u8('ce', cp.e / 0.2); pk.index('ci', cp.I)
+        meta = dict(kind=c['kind'], col=lin(hc), root=lin(hexc(hx['root']) if 'root' in hx else hc * 0.75), tip=lin(hexc(hx['tip']) if 'tip' in hx else np.minimum(hc * [1.15, 1.12, 1.08], 1)), vary=hx.get('vary', 1.0))
+        if 'P' in c:
+            meta.update(K=c['P'].shape[1], n=len(c['P']), loose=c['loose'], spread=c['spread'])
+            pk.q('hp', hd.to(c['P']).reshape(-1, 3), 1 / 8000); pk.i8('hn', c['N'].reshape(-1, 3))
+            pk.u8('hw', c['W'].reshape(-1, 1) / 0.06); pk.u8('hi', c['I'])
+        sh = c['shell']; pk.q('cp', hd.to(sh['P']), 1 / 8000); pk.i8('cn', sh['N']); pk.i8('ct', sh['D']); pk.u8('ce', sh['C']); pk.index('ci', sh['T'])
+        pk.meta['hair'] = meta
     pk.save(f'people/{name}_head.bin')
     return info
 

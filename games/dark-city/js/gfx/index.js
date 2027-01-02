@@ -19,6 +19,7 @@ import { decalGeometry, Shafts, Reflections, Contacts, Ripples, v3, col, visible
 import { META } from './meta.js';
 import { TAA_PARS, RIG_PARS } from './glsl2.js';
 import { ShotRig } from './rig.js';
+import { TAA } from './taa.js';
 import { RIG_PRESETS } from './rigspec.js';
 import { TRIMS, trimsFor, joinTrims, trimLook, addTrim, neutral, balance, ownedBy } from './trims.js';
 import { refit, fitStrength, REFIT, ADAPT } from './grade.js';
@@ -56,6 +57,8 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
   const usePost = !!q.post && hdr && !simple;
   if (!hdr) { T.env = 0; T.probe = 0; T.reflect = 0; }
   if (!usePost) { T.reflect = 0; renderer.toneMapping = THREE.ACESFilmicToneMapping; }
+  const useTaa = usePost && !F.notaa && (F.taa ? true : !!T.taa && !handheld && q.taa !== false);
+  if (useTaa) { T.taa ||= { scale: 1, blur: 0 }; T.msaa = q.msaa = 0; T.fxaa = false; }
   renderer.shadowMap.enabled = q.shadows > 0; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.info.autoReset = false;
   renderer.setPixelRatio(1);
@@ -79,6 +82,8 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
   const mats = new Materials(R, G, T, lamps.C, track);
   const sky = new Sky(renderer, G, T, track); scene.add(sky.mesh);
   const post = usePost ? new Post(renderer, T, G, tune, lamps.C) : null; R.post = post;
+  const taa = useTaa ? (post.taa = new TAA(R, post, post.mk, T.taa)) : null;
+  if (taa) { R.taa = true; R.settleFrames = tune.taaSettle; }
   const shafts = new Shafts(R), refl = new Reflections(R, G, T, mats), contacts = new Contacts(), ripples = new Ripples();
   scene.add(contacts.mesh); refl.hide = [contacts.mesh];
 
@@ -89,6 +94,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
 
   // ------------------------------------------------------------ hooks into drawing
   const draw = renderer.renderBufferDirect.bind(renderer);
+  if (taa) { taa.vel.draw = draw; taa.vel.shapeOf = (o, m) => (mats.anyExt && !o.isSkinnedMesh ? mats.shadowMat(m, false) : null); }
   const projVar = new WeakMap();
   const autoAdopt = (m, obj) => mats.adoptMat(m, m.userData?.finish ? {} : { kind: obj.isSkinnedMesh ? undefined : 'none', reserve: 4, auto: !obj.isSkinnedMesh }, { skinned: obj.isSkinnedMesh });
   const compile = renderer.compile.bind(renderer);
@@ -112,6 +118,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
           }
         }
       } else if (sc === scene && !scene.overrideMaterial) {
+        if (taa && taa.vel.on && cam === taa.cam) taa.vel.note(g, m, obj, group);
         let info = mats.info.get(m);
         if (!info) { autoAdopt(m, obj); info = mats.info.get(m); }
         if (info?.set) mats.touch(info.set);
@@ -427,7 +434,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     world.clear();
     lamps.clear(false, world); shafts.clear(); refl.clear(); contacts.clear(scene); ripples.list = [];
     for (const g of boxCache.values()) g.dispose(); boxCache.clear();
-    R.set = null; setGen++; rig?.clear(); trims = []; trimLight = undefined; liveTrim = null;
+    R.set = null; setGen++; rig?.clear(); taa?.clear(); trims = []; trimLight = undefined; liveTrim = null;
     if (q.level <= 2 && q.level > 0) mats.trim(2);
   };
 
@@ -617,15 +624,25 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
   let cine = 0;
   const live = neutral(), N0 = neutral();
   const resetLive = () => { for (const k in N0) live[k] = Array.isArray(N0[k]) ? N0[k].slice() : N0[k]; return live; };
-  let metered = false, W = 0, H = 0, fresh = true, focus = 8, time = 0, lastCalls = 0, lastTris = 0;
+  let metered = false, W = 0, H = 0, OW = 0, OH = 0, fresh = true, focus = 8, time = 0, lastCalls = 0, lastTris = 0;
   const limitFlash = flashLimiter(tune.flashLimitPerS);
   R.resize = (w, h) => {
     w = Math.max(2, w || canvas.width || 1280); h = Math.max(2, h || canvas.height || 720);
     const k = Math.min(q.scale, Math.sqrt(q.maxPixels / (w * h)));
-    const w2 = Math.max(2, Math.round(w * k)), h2 = Math.max(2, Math.round(h * k));
+    let w2 = Math.max(2, Math.round(w * k)), h2 = Math.max(2, Math.round(h * k)), ow = w2, oh = h2;
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    if (w2 === W && h2 === H) return;
-    W = w2; H = h2; renderer.setSize(W, H, false); post?.setSize(W, H); refl.size(W, H);
+    if (taa) {
+      // what is drawn below the size of the screen is gathered back up to it
+      let up = typeof F.upscale === 'number' ? clamp(F.upscale, 0.4, 1) : T.taa.scale;
+      if (up < 1) { w2 = Math.max(2, Math.round(w2 * up)); h2 = Math.max(2, Math.round(h2 * up)); }
+      else if (!capture && canvas.clientWidth > 0) {
+        const dpr = Math.min(globalThis.devicePixelRatio || 1, 2), cw = canvas.clientWidth * dpr, ch = canvas.clientHeight * dpr;
+        const ko = Math.min(1, Math.sqrt(q.maxPixels / (cw * ch)), (w2 * 1.7) / cw);
+        if (cw * ko > w2 * 1.08) { ow = Math.round(cw * ko); oh = Math.round(ch * ko); }
+      }
+    }
+    if (w2 === W && h2 === H && ow === OW && oh === OH) return;
+    W = w2; H = h2; OW = ow; OH = oh; renderer.setSize(OW, OH, false); post?.setSize(W, H, OW, OH); refl.size(W, H);
   };
 
   const _f = new THREE.Vector3(), _d = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3();
@@ -770,7 +787,8 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
       G.uOn2.value.z = 1 / Math.max(0.05, exp); G.uOn2.value.w = tune.pictureGain;
       const adapt = on.adapt && look.meter > 0 && envOpt().adapt !== false;
       u.uMeter.value = adapt ? 1 : 0;
-      const tc = look.fToneCol || WHITE; u.uTone.value.set(tc[0], tc[1], tc[2], look.fTone || 0); u.uCold.value = look.fCold || 0; u.uHold.value = look.fHold || 0;
+      const tc = look.fToneCol || WHITE; u.uTone.value.set(tc[0], tc[1], tc[2], look.fTone || 0); u.uCold.value = look.fCold || 0;
+      const sc = look.fSplitCool || WHITE, sw = look.fSplitWarm || WHITE; u.uSplitC.value.set(sc[0], sc[1], sc[2], look.fSplit || 0); u.uSplitW.value.set(sw[0], sw[1], sw[2], look.fSplitAt || 0); u.uSplitD.value = look.fSplitDeep || 0; u.uHold.value = look.fHold || 0;
       u.uDeep.value.set((look.fDeep || 0) * (1 - 0.4 * (1 - cine)), look.fDeepAt || 0.06, look.fNeutral || 0, look.fVib || 0);
       if (adapt) {
         const a = look.fAdapt || 0, A = R.adapt, mx = (p, q) => p + (q - p) * a;
@@ -807,6 +825,12 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
           else if (L) { _d.copy(L.wp).applyMatrix4(cam.matrixWorldInverse); a.uL.value.set(_d.x, _d.y, _d.z, 1); c = 0.4; }
         }
         a.uContact.value = c;
+      }
+      if (taa) {
+        const fr = post.frame; fr.cut = cutNow; fr.still = !!f.still; fr.dt = dt; fr.motion = sMotion;
+        if (cutNow) taa.frame = 0; else taa.frame++;
+        R.taaFrame = taa.frame;
+        if (on.taa) G.uTaa.value.set(1, taa.frame % 64, tune.taaLodBias + Math.log2(W / OW), (taa.frame * 0.618034) % 1); else G.uTaa.value.set(0, 0, 0, 0);
       }
       post.over.length = 0;
       for (const o of scene.children) { const m = o.material; if (o.visible && m?.isMeshBasicMaterial && m.toneMapped === false && m.depthTest === false && m.transparent) post.over.push(o); }

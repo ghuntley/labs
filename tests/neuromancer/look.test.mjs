@@ -126,3 +126,26 @@ test('control returns with a view toward the next objective, clear of walls and 
   for (let i = 0; i < 240; i++) F.frame({ ...c, z: i / 40, snap: false }, 1 / 60);
   assert.equal(F.aside, null); assert.ok(Math.abs(F.sh) <= 0.46);
 });
+
+test('gameplay cues stay finite, bounded and repeatable, and die away', async () => {
+  const { Cues } = await import('../../games/neuromancer/js/gfx/cues.js');
+  const play = (fps, k = 1) => {
+    const C = new Cues(new THREE.Scene(), k);
+    C.mark(1, 0, 2, 8, false); C.mark(0, 0, 0, 1, true); C.look(3, 0, 3, 6); C.warn(0, 0, 0, 1, 2.4, 0.5); C.cone(0, 0, 0, 0, T.sightM, 0.5, 0.4, true); C.aim(0, 1, 0, 0, 1, 5, 0.5); C.glint(0, 2, 0, 0.2, '#ff4020');
+    C.update(1 / fps); assert.ok(C.g.instanceCount >= 8 && C.mesh.visible);
+    for (const gr of ['wet', 'sand', 'grass', 'hard']) C.step(0, 0, 0, gr, 2.5);
+    C.sparks(0, 1, 0, '#ffb040', { floor: 0 }); C.shards(0, 1.5, 0, '#c0e0ff'); C.bits(0, 1, 0, '#ff4080'); C.blow(0, 1, 0, '#ffffff'); C.flare(0, 1, 0, '#ffffff');
+    C.tracer(0, 1, 0, 0, 1, 6, '#ffc070'); C.tracer(0, 1, 0, 0, 1, 0, '#ffc070'); C.beam(0, 1, 0, 4, 1, 0, '#ff0000'); C.lamp(0, 1, 0, '#ffc070', T.muzzleLight, T.muzzleSec);
+    let fell = 0; C.after(T.fallSec, () => { fell++; });
+    C.update(1 / fps); const first = Array.from(C.A[0].array.slice(0, 40)), n = C.g.instanceCount;
+    for (let i = 0; i < fps * 4; i++) { C.update(1 / fps); for (const a of C.A) for (let j = 0; j < C.g.instanceCount * 4; j++) assert.ok(Number.isFinite(a.array[j])); }
+    assert.equal(fell, 1); assert.equal(C.parts.length, 0); assert.equal(C.lights.length, 0); assert.equal(C.mesh.visible, false);
+    for (let i = 0; i < 200; i++) C.sparks(0, 1, 0, '#ffffff');
+    C.mark(0, 0, 0, 5, false); assert.ok(C.n > 0, 'bursts leave room for marks');
+    C.flash = 0; C.lamp(0, 1, 0, '#ffffff', 10); assert.equal(C.lights.length, 0);
+    C.clear(); assert.equal(C.parts.length, 0); C.dispose();
+    return { first, n };
+  };
+  const a = play(60); assert.deepEqual(play(60).first, a.first);
+  assert.ok(play(30, 0.3).n < a.n);
+});

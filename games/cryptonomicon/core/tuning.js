@@ -21,6 +21,8 @@ export const T = {
   // light
   fieldFloorK: 0.25, fieldIndoorK: 0.9, fieldContrast: 1.25, fieldOutdoorMinK: 0.3, fieldMixK: 0.9,
   lampDownK: 1, lampGainK: 0.7, lampReachK: 0.2, lampShadowK: 0.85, keyShadowK: 0.8, probeK: 1.5,
+  cutGlowK: 2.2, cutTiltK: 0.07,
+  tracerMps: 240, bodyFallS: 0.55, blastFxK: 0.85,
 
   // rooms
 

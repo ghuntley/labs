@@ -230,6 +230,6 @@ export class World {
     this.group.removeFromParent(); this.group.traverse(o => o.geometry?.dispose());
     for (const m of this.mats.values()) m.dispose();
     for (const t of this.tex) { t.dispose(); freeImage(t.image); }
-    this.bank.dispose(); this.probes?.dispose(); this.volTex?.dispose();
+    this.bank.dispose(); this.probes?.dispose(); this.volTex?.dispose(); this.airTex?.dispose();
   }
 }

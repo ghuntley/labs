@@ -10,7 +10,7 @@ export const T = {
   useRadiusM: 2.2, reachRadiusM: 1.6,
   camDistM: 5.2, camHeightFrac: 0.8, camFov: 55, camFollowK: 12, camSens: 0.0028, camPitch: -0.22, camMinPitch: -1.2, camMaxPitch: 0.6,
   camAutoK: 1.6, camAutoDelaySec: 1.2,
-  coverPushFrac: 0.06, coverHeadTurnRad: 0.9, coverReactMinSec: 4.5, coverReactAtFrac: 0.62,
+  coverPushFrac: 0.06, coverHeadTurnRad: 0.6, coverReactMinSec: 4.5, coverReactAtFrac: 0.62,
   followBiasM: 0.06, followDeadM: 0.05, followMaxM: 0.4, followK: 5,
   shakeDecay: 1.7, shakeMaxM: 0.16, shakeMaxRad: 0.03,
   lineCharsPerSec: 15, lineMinSec: 1.3, linePadSec: 0.35, lineGapSec: 0.22,

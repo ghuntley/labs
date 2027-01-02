@@ -58,7 +58,7 @@ function visionLayer(K, e, shape) {
         }`,
       transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide,
     });
-    mesh = new THREE.Mesh(K.F.quad, mat); mesh.renderOrder = 11; mesh.frustumCulled = false; mesh.userData.s3skip = true; K.F.root.add(mesh);
+    mesh = new THREE.Mesh(K.F.quad, mat); mesh.renderOrder = 11; mesh.frustumCulled = false; mesh.userData.s3skip = true; mesh.userData.reactive = true; K.F.root.add(mesh);
   }
   return { shape, pts, mesh, t: 0, out: -1, seeds: pts.map(() => [K.r() * TAU, K.r(), K.rr(-1, 1)]) };
 }

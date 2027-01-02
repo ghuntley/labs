@@ -210,31 +210,54 @@ function withLods(geo, hi, lo) {
 }
 export function setLod(geo, l) { const [a, b] = geo.userData.lod; if (l && b) geo.setDrawRange(a, b); else geo.setDrawRange(0, a); }
 
-export function hairGeometry(g, face, hat) {
-  const n = g.n, pos = g.pos.slice(), f = fitter(face.meta), follow = scalpFollow(face);
+// Guide locks of groomed hair, fitted to this head. Under a hat only the stretch of each below the brim is kept.
+export function fitGroom(G, face, hat) {
+  const pos = G.pos.slice(), follow = scalpFollow(face), n = G.n * G.k;
   for (let i = 0; i < n; i++) follow(pos, i * 3);
-  let idx = g.idx, lo = g.lo;
+  let keep = null;
   if (hat) {
-    // under a hat, hair is pressed to the skull and whatever would pierce the crown is left out
-    const tmp = Float32Array.from(hat.slice(0, 3)); f(tmp, 0);
-    const up = new THREE.Vector3(hat[3], hat[4], hat[5]), ax = new THREE.Vector3(hat[6], hat[7], hat[8]), az = new THREE.Vector3().crossVectors(ax, up);
-    const RX = hat[9] * face.meta.fit[6] * 0.93, RZ = hat[10] * face.meta.fit[8] * 0.93;
-    const h = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const x = pos[i * 3] - tmp[0], y = pos[i * 3 + 1] - tmp[1], z = pos[i * 3 + 2] - tmp[2], d = x * up.x + y * up.y + z * up.z; h[i] = d;
-      const k = Math.min(1, Math.max(0, (d + 0.06) / 0.055)); if (k <= 0) continue;
-      const a = x * ax.x + y * ax.y + z * ax.z, b = x * az.x + y * az.y + z * az.z;
-      const e = Math.hypot(a / RX, b / RZ), lim = 1 + 0.6 * (1 - k) * (1 - k);
-      if (e > lim) { const s = lim / e - 1; pos[i * 3] += (ax.x * a + az.x * b) * s; pos[i * 3 + 1] += (ax.y * a + az.y * b) * s; pos[i * 3 + 2] += (ax.z * a + az.z * b) * s; }
+    const h = underHat(pos, n, face, hat); keep = new Uint8Array(G.n * 2);
+    for (let i = 0; i < G.n; i++) {
+      let a = 0; while (a < G.k && h[i * G.k + a] >= 0) a++;
+      let b = a; while (b < G.k - 1 && h[i * G.k + b + 1] < 0) b++;
+      if (a < G.k) { keep[i * 2] = a; keep[i * 2 + 1] = b; }
     }
-    const below = (src) => { const keep = []; for (let i = 0; i < src.length; i += 3) if (Math.min(h[src[i]], h[src[i + 1]], h[src[i + 2]]) < 0.004) keep.push(src[i], src[i + 1], src[i + 2]); return Uint16Array.from(keep); };
-    idx = below(idx); if (lo) lo = below(lo);
+  }
+  return { pos, keep };
+}
+
+export function hairGeometry(g, face, hat) {
+  const n = g.n, pos = g.pos.slice(), follow = scalpFollow(face);
+  for (let i = 0; i < n; i++) follow(pos, i * 3);
+  let idx = g.idx, lo = g.lo, cap = g.groom?.cap || 0;
+  if (hat) {
+    const h = underHat(pos, n, face, hat);
+    const below = (src) => { const k = []; for (let i = 0; i < src.length; i += 3) if (Math.min(h[src[i]], h[src[i + 1]], h[src[i + 2]]) < 0.004) k.push(src[i], src[i + 1], src[i + 2]); return Uint16Array.from(k); };
+    cap = below(idx.subarray(0, cap)).length; idx = below(idx); if (lo) lo = below(lo);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(g.nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(g.uv, 2));
   geo.setAttribute('skinIndex', new THREE.BufferAttribute(g.j, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(g.w, 4, true));
   geo.setAttribute('aAO', new THREE.BufferAttribute(g.ao, 1, true)); geo.setAttribute('aOp', new THREE.BufferAttribute(g.op || new Uint8Array(n).fill(255), 1, true)); geo.setAttribute('aTan', new THREE.BufferAttribute(g.tan, 3));
-  return withLods(geo, idx, lo);
+  withLods(geo, idx, lo); if (g.groom) geo.userData.cap = cap;
+  return geo;
+}
+
+// Under a hat, hair is pressed to the skull. Returns how far each point stands above the brim.
+function underHat(pos, n, face, hat) {
+  const f = fitter(face.meta);
+  const tmp = Float32Array.from(hat.slice(0, 3)); f(tmp, 0);
+  const up = new THREE.Vector3(hat[3], hat[4], hat[5]), ax = new THREE.Vector3(hat[6], hat[7], hat[8]), az = new THREE.Vector3().crossVectors(ax, up);
+  const RX = hat[9] * face.meta.fit[6] * 0.93, RZ = hat[10] * face.meta.fit[8] * 0.93;
+  const h = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = pos[i * 3] - tmp[0], y = pos[i * 3 + 1] - tmp[1], z = pos[i * 3 + 2] - tmp[2], d = x * up.x + y * up.y + z * up.z; h[i] = d;
+    const k = Math.min(1, Math.max(0, (d + 0.06) / 0.055)); if (k <= 0) continue;
+    const a = x * ax.x + y * ax.y + z * ax.z, b = x * az.x + y * az.y + z * az.z;
+    const e = Math.hypot(a / RX, b / RZ), lim = 1 + 0.6 * (1 - k) * (1 - k);
+    if (e > lim) { const s = lim / e - 1; pos[i * 3] += (ax.x * a + az.x * b) * s; pos[i * 3 + 1] += (ax.y * a + az.y * b) * s; pos[i * 3 + 2] += (ax.z * a + az.z * b) * s; }
+  }
+  return h;
 }
 
 // The head keeps its own copy of positions, into which expressions are blended on the CPU.

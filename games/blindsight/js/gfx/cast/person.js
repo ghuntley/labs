@@ -76,11 +76,11 @@ export function createPerson(def, o, env) {
   }
   const sway = X(new THREE.Vector3());
   if (head.hair && !meta.noHair) {
-    const H = hp.hair, own = { tHair: X(kit.tex.hair), uHairC: X(col(H.col)), uHairR: X(col(H.root)), uHairT: X(col(H.tip)), uHairV: X(H.vary), uSway: sway }, q = hub.R?.q || {};
+    const H = hp.hair, own = { tHair: X(kit.tex.hair), uHairC: X(col(H.col)), uHairR: X(col(H.root)), uHairT: X(col(H.tip)), uHairV: X(H.vary), uCrop: X(H.kind === 'crop' ? 1 : 0), uSway: sway }, q = hub.R?.q || {};
     // temporal antialiasing resolves a dithered edge; otherwise a second, blended pass softens it
-    const hm = add('hair', head.hair, M('hair', own, { mode: q.taa ? 'DITHER' : q.msaa ? 'A2C' : '' }));
-    hm.customDepthMaterial = hairDepth(own); mats.push(hm.customDepthMaterial);
-    if (fine && !o.ghost && !q.taa) add('hairSoft', [head.hair.soft], M('hair', own, { mode: 'SOFT' }), { cast: false, to: 0, order: 3 });
+    const hm = add('hair', head.hair, M('hair', own, { mode: q.taa ? 'DITHER' : q.msaa ? 'A2C' : '' }), { cast: H.kind !== 'crop' });
+    if (hm.castShadow) { hm.customDepthMaterial = hairDepth(own); mats.push(hm.customDepthMaterial); }
+    if (fine && !o.ghost && !q.taa) add('hairSoft', head.hair, M('hair', own, { mode: 'SOFT' }), { cast: false, to: 0, order: 3 });
   }
   if (meta.lamp) u.uLamp.value.set(...(meta.lampColor || [1, 0.92, 0.85]), meta.lamp * K.helmetLight);
 
@@ -119,7 +119,7 @@ export function createPerson(def, o, env) {
     for (const k of ['smile', 'worry', 'frown']) fb[k] = damp(fb[k], s.face === k ? 1 : 0, 6, dt);
     const sm = fb.smile * ex, wo = fb.worry * ex, fr = fb.frown * ex;
     F.mouthSmileL = sm * 0.6; F.mouthSmileR = sm * 0.55; F.cheekSquintL = F.cheekSquintR = sm * 0.4;
-    F.browInnerUp = wo * 0.8; F.mouthFrownL = F.mouthFrownR = wo * 0.4 + fr * 0.3; F.browDownL = F.browDownR = fr * 0.7; F.eyeSquintL = F.eyeSquintR = fr * 0.3;
+    F.browInnerUp = wo * 0.8 + fb.open * 0.15 * ex * cyc2; F.browOuterUpL = F.browOuterUpR = fb.open * 0.12 * ex * cyc; F.mouthFrownL = F.mouthFrownR = wo * 0.4 + fr * 0.3; F.browDownL = F.browDownR = fr * 0.7; F.eyeSquintL = F.eyeSquintR = fr * 0.3 + sm * 0.15;
     sacT -= dt; if (sacT < 0) { sacT = K.saccadeEveryS * (0.4 + Math.random() * 1.2); sy = (Math.random() - 0.5) * 2 * K.saccadeRad; sp = (Math.random() - 0.5) * K.saccadeRad; }
     let gy = 0, gp = 0;
     if (s.lookAt) {

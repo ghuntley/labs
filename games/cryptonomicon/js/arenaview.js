@@ -1,11 +1,12 @@
 // Draws a fight, a search or the co-op dig.
-import { THREE, model, modelSize, PK } from './world.js';
+import { THREE, model, modelSize } from './world.js';
 import { extraLook, lookFor, TYPES } from '../core/cast.js';
 import { T, FEEL } from '../core/tuning.js';
 import * as N from '../core/net.js';
 import { damp, clamp } from '../core/util.js';
 import { Batch } from './gfx/build.js';
 import { plain, finish } from './gfx/materials.js';
+import { Combat } from './gfx/light/combat.js';
 
 const STRIKES = ['jab', 'cross', 'kick'];
 
@@ -51,6 +52,7 @@ export class ArenaView {
     if (S.sense === 'glow' && m.items.length) { const l = m.items[m.items.length - 1]; world.fx.emit('fire', l.x, world.h(l.x, l.z), l.z - 3, 3); world.fx.emit('column', l.x, 3, l.z - 3, 2); world.R.setLamps([...world.R.lamps, { x: l.x, y: 4, z: l.z - 3, color: 0xff7020, power: 200, range: 50, pri: 5000, flicker: 0.2 }]); }
     world.snapCam(p.x, p.z, p.yaw); if (m.armed && !m.melee) world.orbit.pitch = 0.16;
     world.R.lens.play = m.armed ? T.dofCombatK / T.dofPlayK : 0.6;
+    if (!this.swim) this.war = world.combat = new Combat(world);
     if (m.w) this.initDig();
   }
   y(x, z) { return this.w.h(x, z) + this.lift; }
@@ -107,26 +109,26 @@ export class ArenaView {
     const w = this.w, m = this.m, s = (n, o) => this.sound?.play(n, o), p = m.p, Y = (x, z, k = 1.3) => this.y(x, z) + k;
     switch (e.type) {
       case 'shot': {
-        const a = Math.atan2(e.tx - e.x, e.tz - e.z), x0 = e.x + Math.sin(a) * 0.7 - Math.cos(a) * 0.15, z0 = e.z + Math.cos(a) * 0.7 + Math.sin(a) * 0.15;
-        w.tracer(x0, Y(e.x, e.z, 1.4), z0, e.tx, Y(e.tx, e.tz, 1.2), e.tz, e.mine || e.ally ? [6, 4, 1.5] : [6, 2, 1]);
-        if (e.mine) { this.me.play('shoot'); w.kick(0.08); s('shot', { vol: 0.55 }); if (!e.hit) w.dust(e.tx, Y(e.tx, e.tz, 0.5), e.tz, 2); }
-        else { const v = this.foes.get(e.id)?.a || this.allies[m.allies.findIndex(q => q.id === e.id)]; v?.play('shoot'); s('eshot', this.pan(e.x, e.z)); }
+        const v = e.mine ? this.me : this.foes.get(e.id)?.a || this.allies[m.allies.findIndex(q => q.id === e.id)];
+        if (v) { v.aim = 1; v.play('shoot'); }
+        this.war?.shot(e, v, e.mine && !!m.S.heavy);
+        if (e.mine) { w.kick(0.08); s('shot', { vol: 0.55 }); } else s('eshot', this.pan(e.x, e.z));
         break;
       }
-      case 'hit': { const v = this.foes.get(e.id); v?.a.hit(); w.sparks(e.x, Y(e.x, e.z), e.z, [3, 2.4, 1.6], m.melee ? 10 : 6); if (e.mine) { s(m.melee ? 'punch' : 'hit', { vol: 0.7 }); if (m.melee) { w.kick(0.25); if (FEEL.hitStop) this.stopT = T.hitStopS; } this.marker = 0.15; } break; }
-      case 'kill': { const v = this.foes.get(e.id); v?.a.play('down'); s('kill', this.pan(e.x, e.z)); w.kick(m.melee ? 0.45 : 0.2); if (m.melee && FEEL.hitStop) this.stopT = T.killStopS; if (e.last && FEEL.slowMo && w.motion > 0.3) this.slowT = T.slowMoS; break; }
+      case 'hit': { const v = this.foes.get(e.id); v?.a.hit(); if (this.war) { const close = m.melee || !m.gun && !m.w; if (close || e.mine && !this.war.lastDir) { const d = Math.hypot(e.x - p.x, e.z - p.z) || 1; this.war.lastDir = [(e.x - p.x) / d, (e.z - p.z) / d]; } if ((e.n || 0) < T.grenadeDamage) this.war.struck(e.x, Y(e.x, e.z, 0), e.z, close, (e.n || 20) > 30 ? 1.5 : 1); } if (e.mine) { s(m.melee ? 'punch' : 'hit', { vol: 0.7 }); if (m.melee) { w.kick(0.25); if (FEEL.hitStop) this.stopT = T.hitStopS; } this.marker = 0.15; } break; }
+      case 'kill': { const v = this.foes.get(e.id); v?.a.play('down'); this.war?.fell(e.x, e.z, v?.a); s('kill', this.pan(e.x, e.z)); w.kick(m.melee ? 0.45 : 0.2); if (m.melee && FEEL.hitStop) this.stopT = T.killStopS; if (e.last && FEEL.slowMo && w.motion > 0.3) this.slowT = T.slowMoS; break; }
       case 'strike': this.me.play('strike', STRIKES[e.n]); if (!e.hit) s('swing'); break;
       case 'throw': this.me.play('strike', 'heavy'); s('punch', { pitch: 0.7 }); w.kick(0.5); break;
       case 'swing': this.foes.get(e.id)?.a.play('strike', 'cross'); s('swing', { vol: 0.6 }); break;
       case 'wind': s('wind', { ...this.pan(e.x, e.z), gap: 0.2 }); break;
       case 'hurt': w.kick(T.traumaPerHit + 0.15); w.R.fx.hurt = Math.min(1, 0.5 + e.n / 30) * w.flashK; s('hurt'); if (this.me && !m.gun) this.me.play('hurt'); else this.me?.hit(); this.onHurt?.(); break;
-      case 'roll': this.me?.play('roll'); s('roll'); w.dust(p.x, this.y(p.x, p.z) + 0.1, p.z, 4); break;
+      case 'roll': this.me?.play('roll'); s('roll'); if (this.war) { const a = p.ra ?? p.yaw, dx = Math.sin(a), dz = Math.cos(a); this.war.scuff(p.x, p.z, 1, -dx * 0.5, -dz * 0.5); this.war.after(0.15, () => this.war.scuff(p.x, p.z, 0.7, dx * 0.5, dz * 0.5)); this.war.after(0.3, () => this.war.scuff(p.x, p.z, 0.8, dx * 0.5, dz * 0.5)); } break;
       case 'dodge': s('whoosh'); break;
       case 'reload': s('reload'); break;
       case 'lob': s('swing'); this.me?.play('strike', 'throw'); break;
       case 'deny': s('deny', { gap: 0.3 }); break;
-      case 'warn': s(m.S.steam ? 'steam' : 'warn', { ...this.pan(e.x, e.z), vol: m.S.steam ? 0.3 : 1.5 }); break;
-      case 'blast': { const y = this.y(e.x, e.z); if (e.steam) w.fx.burst(e.x, y + 1, e.z, 20, { k: PK.smoke, speed: 4, s: 0.6, s1: 2, life: 1.2, c: [0.9, 0.9, 0.9], a: 0.5, drag: 2 }); else w.fx.explode(e.x, y, e.z, e.mine ? 0.7 : 0.6); const d = Math.hypot(e.x - p.x, e.z - p.z); w.kick(T.traumaPerBlast * Math.max(0, Math.min(1, 1.3 - d / 20))); s(e.steam ? 'steam' : 'blast', this.pan(e.x, e.z)); break; }
+      case 'warn': if (this.war) { if (m.S.steam) this.war.steam(e.x, e.z, true); else this.war.incoming(e.x, e.z, e.t || T.blastWarnS); } s(m.S.steam ? 'steam' : 'warn', { ...this.pan(e.x, e.z), vol: m.S.steam ? 0.3 : 1.5 }); break;
+      case 'blast': { const y = this.y(e.x, e.z); if (!this.war) w.fx.explode(e.x, y, e.z, 0.6); else if (e.steam) this.war.steam(e.x, e.z); else this.war.blast(e.x, e.z, T.blastFxK * (e.mine ? 1.1 : 1)); const d = Math.hypot(e.x - p.x, e.z - p.z); w.kick(T.traumaPerBlast * Math.max(0, Math.min(1, 1.3 - d / 20))); s(e.steam ? 'steam' : 'blast', this.pan(e.x, e.z)); break; }
       case 'roar': s('roar'); break;
       case 'wave': s('wave'); break;
       case 'suspect': s('suspect', { gap: 1 }); break;
@@ -186,7 +188,7 @@ export class ArenaView {
     for (const [id, d] of this.discs) if (!m.blasts.some(b => b.id === id)) { w.remove(d); this.discs.delete(id); }
     for (const q of m.mines) if (q.seen && !this.misc.has(q)) this.misc.set(q, w.disc(q.x, q.z, 0.9, 0xff4020));
     for (const [q, d] of this.misc) if (q.gone) { w.remove(d); this.misc.delete(q); }
-    for (const n of m.nades) { const x = n.x + (n.tx - n.x) * n.t, z = n.z + (n.tz - n.z) * n.t; w.fx.spawn({ x, y: this.y(x, z) + 1.5 * (1 - n.t) + Math.sin(n.t * Math.PI) * 4, z, s: 0.15, life: 0.15, c: [4, 2, 0.5] }); }
+    this.war?.lob(m.nades);
     if (this.chaser) { const c = m.chaser; this.chaser.position.set(c.x, w.h(c.x, c.z), c.z); this.chaser.rotation.set(c.st === 'wind' ? -0.15 : 0, c.yaw + Math.sin(w.time * 12) * 0.08 * Math.min(1, c.speed), 0, 'YXZ'); }
     // detector tone and hidden-target shimmer
     if (m.hunt && ['metal', 'sound'].includes(m.S.sense) && !m.over) {
@@ -220,6 +222,6 @@ export class ArenaView {
     }
     for (const [id, a] of this.crew) if (!m.bots.has(id)) { w.drop(a); this.crew.delete(id); }
   }
-  destroy() { for (const t of this.tags || []) t.remove(); for (const t of this.texs || []) t.dispose(); this.w.clearDyn(); this.w.fx.emitters = []; if (this.w.set) { for (const f of this.w.set.fx) this.w.fx.emit(...f); } }
+  destroy() { this.war?.dispose(); for (const t of this.tags || []) t.remove(); for (const t of this.texs || []) t.dispose(); this.w.clearDyn(); this.w.fx.emitters = []; if (this.w.set) { for (const f of this.w.set.fx) this.w.fx.emit(...f); } }
 }
 const clamp1 = v => Math.max(-1, Math.min(1, v));

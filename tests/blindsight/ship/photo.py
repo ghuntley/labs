@@ -49,3 +49,14 @@ def layer(n, c):
     r = (0.5 - h) * 2 * amp
     m = metal * ss(0.25, 0.05, sat) * ss(0.3, 0.7, h) if metal else None
     return c, dict(a=np.ones_like(l), r=r, h=h, n=h2n(blur(h, 1.0), k), m=m)
+
+
+def pbr(n, S=512):
+    """The same layer as a stand-alone material of light's `pbr` family."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('light_relief', os.path.join(HERE, '../light/relief.py')); relief = importlib.util.module_from_spec(spec); spec.loader.exec_module(relief)
+    c, d = layer(n, tiles(S)[n]); f = f'pbr_{n[2:]}'
+    nn = np.dstack([d['n'], np.sqrt(np.clip(1 - (d['n'] ** 2).sum(-1), 0.05, 1))])
+    orm = np.dstack([np.ones_like(d['h']), np.clip(0.5 + d['r'], 0.2, 0.9), np.full_like(d['h'], 0.25) + (d['m'] if d['m'] is not None else 0)])
+    save_img(np.clip(c * 1.1, 0, 1), f'{OUT}/{f}.webp', 85); save_img(nn * 0.5 + 0.5, f'{OUT}/{f}_n.webp', 80); save_img(orm, f'{OUT}/{f}_orm.webp', 75)
+    return dict(map=f'ship/{f}.webp', normalMap=f'ship/{f}_n.webp', ormMap=f'ship/{f}_orm.webp', age=0.4, macro=0.4, **relief.pack(d['h'], f'ship/{f}_h.webp', max(0.012, SPEC[n][2] / dict(LAYERS)[n])))

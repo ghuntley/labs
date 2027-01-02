@@ -12,7 +12,7 @@ Every body is a `Body` from `core/figure.js`. `act.attach(body, o)` is called on
 ### Rig
 - True T-pose: arms and fingers along ±x, palms down, thumbs toward +z and angled about 40° forward and 15° down. `thumb` is the metacarpal. Fingers curl about -z on the left and +z on the right.
 - `twist*`, `uatwist*`, `thtwist*` are driven by cast after the `post` stage (`meta.twist = 'cast'`). Leave them at identity.
-- `eyeL`/`eyeR` follow `body.gaze` (clamped to ±0.6 rad yaw, ±0.42 pitch). A rotation left in `pose.q` is added.
+- `eyeL`/`eyeR` follow `body.gaze` (clamped to ±0.45 rad yaw, ±0.35 pitch). A rotation left in `pose.q` is added.
 - `jaw` is rotated by cast to match the opening (`meta.face.jawRad` at `jawOpen` = 1). Skin and teeth move by morphs, so do not drive it.
 
 ### Face

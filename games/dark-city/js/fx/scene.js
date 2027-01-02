@@ -41,6 +41,9 @@ export class Scene {
   }
   figOf(a) { return a ? this.ctx?.stage?.figs?.get(a.id)?.fig || null : null; }
 
+  // True when a set piece answers this effect in its own way.
+  take(what, e) { for (const p of this.parts) if (p.take?.(what, e)) return true; return false; }
+
   update(dt) {
     for (let i = 0; i < this.parts.length; i++) {
       const p = this.parts[i];

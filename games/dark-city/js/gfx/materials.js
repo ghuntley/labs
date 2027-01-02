@@ -305,8 +305,27 @@ export class Materials {
       f = swap(f, 'lights_fragment_end', `{ vec3 wN = inverseTransformDirection(geometryNormal, viewMatrix); irradiance += mix(uGndAmb, uSkyAmb, wN.y * 0.5 + 0.5) * gAO; }\n${inc('lights_fragment_end')}
         if (gRimK > 0.0) { float fr = 1.0 - saturate(dot(geometryNormal, geometryViewDir)); reflectedLight.indirectDiffuse += uRim.rgb * fr * fr * fr * gRimK * (0.35 + diffuseColor.rgb); }`);
     }
+    if (this.R.taa) f = this.temporal(spec, f);
     if (spec.final) f = spec.final(f);
     sh.fragmentShader = f;
+  }
+
+  // Cut-out edges spread over frames, and textures sampled a little finer.
+  temporal(spec, f) {
+    const m = spec.mat, d = m.userData?.dither ?? !!spec.actor;
+    if (d && !m.transparent) {
+      const wd = (typeof d === 'number' ? d : 0.5).toFixed(3);
+      f = swap(f, 'alphatest_fragment', `#ifdef USE_ALPHATEST
+      if (G_TAA_ON) { float gqW = ${wd} * max(alphaTest, 0.2); if ((diffuseColor.a - alphaTest) / gqW + 0.5 <= gDither(gl_FragCoord.xy)) discard; }
+      else if (diffuseColor.a < alphaTest) discard;
+      #endif`);
+    }
+    f = swap(f, 'alphahash_fragment', `#ifdef USE_ALPHAHASH
+    if (diffuseColor.a < (G_TAA_ON ? max(gDither(gl_FragCoord.xy), 1e-4) : getAlphaHashThreshold(vPosition))) discard;
+    #endif`);
+    const C = THREE.ShaderChunk;
+    for (const n of ['map_fragment', 'normal_fragment_maps', 'roughnessmap_fragment', 'emissivemap_fragment']) if (f.includes(inc(n))) f = swap(f, n, C[n].replace(/texture2D\(\s*(\w+),\s*(\w+)\s*\)/g, 'texture( $1, $2, G_LODBIAS )'));
+    return f;
   }
 
   // Shadow-pass twin of an extended material, so that moved vertices cast moved shadows.

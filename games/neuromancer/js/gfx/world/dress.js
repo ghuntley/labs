@@ -1,50 +1,20 @@
 // Moving parts, weather and effects that a baked set asks for.
 import * as THREE from '../three.js';
-import { shaft, weather, sprite, holoMat } from '../fx.js';
+import { shaft, sprite, holoMat } from '../fx.js';
+import { air, fall, airLight } from './air.js';
+import { hologram, school } from './holo.js';
 import { makeSky, loadEarth } from '../sky.js';
-import { U, NOISE } from '../materials.js';
+import { U } from '../materials.js';
 import { canvasTex, loadTex } from '../assets.js';
 import { rng } from '../../../core/util.js';
 
 const AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
 const DOWN = new THREE.Vector3(0, -1, 0);
 
-// Flames on crossed cards.
-function flame(s = 1) {
-  const m = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uTime: U.uTime, uNoise: U.uNoise },
-    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; vec4 c = modelViewMatrix*vec4(0.0,0.0,0.0,1.0); c.xy += position.xy*${s.toFixed(3)}; gl_Position = projectionMatrix*c; }`,
-    fragmentShader: `varying vec2 vUv; ${NOISE}
-      void main(){ vec2 p = vUv; float n = texture2D(uNoise, vec2(p.x*0.5, p.y*0.4-uTime*0.5)).r*0.6+texture2D(uNoise, vec2(p.x*1.3+0.3, p.y-uTime*0.9)).g*0.4;
-        float x = abs(p.x-0.5)*2.0; float body = (1.0-x*(1.0+p.y*1.6))*(1.0-p.y);
-        float f = clamp(body*1.8-(n-0.3)*1.6*p.y-0.15, 0.0, 1.0)*smoothstep(0.0,0.12,p.y);
-        vec3 c = mix(vec3(1.0,0.18,0.02), vec3(1.0,0.7,0.25), smoothstep(0.2,0.8,f));
-        gl_FragColor = vec4(c*f*5.0,1.0); }`,
-  });
-  const g = new THREE.PlaneGeometry(0.7, 0.9); g.translate(0, 0.4, 0);
-  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 12; return o;
-}
-
 function holoShape(kind, mat, r) {
   const g = new THREE.Group(), add = (geo, x = 0, y = 0, z = 0, m = mat) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
-  if (kind === 'knot') add(new THREE.TorusKnotGeometry(1, 0.18, 128, 10));
-  else if (kind === 'ico') add(new THREE.IcosahedronGeometry(1, 1));
-  else if (kind === 'ball') { add(new THREE.SphereGeometry(1, 24, 16)); add(new THREE.TorusGeometry(1.4, 0.03, 6, 48)).rotation.x = 1.2; }
+  if (kind === 'ico') add(new THREE.IcosahedronGeometry(1, 1));
   else if (kind === 'rings') for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(1 - i * 0.25, 0.04, 6, 48)).rotation.set(i, i * 0.7, 0);
-  else if (kind === 'castle') for (const [x, z, h] of [[0, 0, 1.4], [0.8, 0.6, 1], [-0.8, 0.6, 1], [0.8, -0.6, 1], [-0.8, -0.6, 1]]) { add(new THREE.CylinderGeometry(0.2, 0.26, h, 10), x, 0, z); add(new THREE.ConeGeometry(0.3, 0.5, 10), x, h / 2 + 0.25, z); }
-  else if (kind === 'city') for (let i = 0; i < 24; i++) { const h = r.range(0.3, 1.6); add(new THREE.BoxGeometry(0.2, h, 0.2), r.range(-1, 1), h / 2 - 0.5, r.range(-1, 1)); }
-  else if (kind === 'spindle') {
-    const pts = [[0, -3], [0.3, -2.6], [0.8, -1.8], [1, -1], [1, 1], [0.8, 1.8], [0.3, 2.6], [0.1, 3.4], [0, 3.6]].map(p => new THREE.Vector2(...p));
-    add(new THREE.LatheGeometry(pts, 32)).rotation.z = Math.PI / 2;
-    for (const x of [-1, 0, 1]) add(new THREE.TorusGeometry(1.05, 0.03, 6, 40), x).rotation.y = Math.PI / 2;
-  } else if (kind === 'fish') {
-    const b = add(new THREE.SphereGeometry(0.5, 20, 12)); b.scale.set(0.5, 0.8, 2);
-    const t = add(new THREE.ConeGeometry(0.4, 0.7, 4), 0, 0, -1.2); t.rotation.x = Math.PI / 2; t.scale.x = 0.2;
-    for (const s of [-1, 1]) { const f = add(new THREE.ConeGeometry(0.2, 0.6, 4), s * 0.35, -0.2, 0.2); f.rotation.z = s * 1.8; f.scale.z = 0.3; }
-  } else if (kind === 'dna') for (let i = 0; i < 28; i++) { const a = i * 0.45, y = i * 0.1 - 1.4; for (const s of [0, Math.PI]) add(new THREE.SphereGeometry(0.07, 8, 6), Math.cos(a + s) * 0.5, y, Math.sin(a + s) * 0.5); add(new THREE.BoxGeometry(1, 0.02, 0.02), 0, y, 0).rotation.y = -a; }
-  else if (kind === 'horror') add(new THREE.TorusKnotGeometry(1, 0.3, 128, 10, 3, 5)).scale.set(1, 1.5, 1);
-  else if (kind === 'ruins') for (let i = 0; i < 12; i++) { const h = r.range(0.3, 1.6); const o = add(new THREE.CylinderGeometry(0.07, 0.15, h, 6), r.range(-0.5, 0.5), h / 2, r.range(-0.8, 0.8)); o.rotation.z = r.range(-0.3, 0.3); }
   else if (kind === 'cube') { add(new THREE.BoxGeometry(1.2, 1.2, 1.2)); add(new THREE.OctahedronGeometry(0.6)).rotation.y = 0.7; }
   else if (kind === 'pyramid') for (let i = 0; i < 5; i++) add(new THREE.BoxGeometry(2 - i * 0.38, 0.3, 2 - i * 0.38), 0, i * 0.32 - 0.6);
   else if (kind === 'figure') { // a standing silhouette in light
@@ -71,8 +41,8 @@ export async function dress(K) {
     const { kind, land, ...o } = W.look.sky; if (kind === 'space') await loadEarth(); K.skyMesh = add(makeSky(kind, o));
     if (land && K.skyMesh.material.uniforms.tLand) { K.skyMesh.material.uniforms.tLand.value = await loadTex(`world/sky/${land}.webp`, { repeat: true, max: q.lite ? 256 : 1024 }); K.skyMesh.material.uniforms.hasLand.value = 1; }
   }
+  await air(K);
   for (const [x, y, z, k] of K.fires) {
-    add(flame(k || 1), [x, y, z]);
     if (!q.lite) { const c = new THREE.Color('#ff8030'); const L = { x, y: y + 0.5, z, c: [c.r, c.g, c.b], i: 1, r: 4 * (k || 1), real: 4 }; (W.flick ||= []).push(L); K.ticks.push(t => { L.real = (3 + Math.sin(t * 11 + x) * 0.8 + Math.sin(t * 17.3 + z) * 0.6) * (k || 1); }); }
   }
 
@@ -93,7 +63,7 @@ export async function dress(K) {
   for (const f of W.meta.fx || []) {
     if (f.min && (q.detail || 0) < f.min) continue;
     switch (f.k) {
-      case 'weather': add(weather(f.kind, Math.round((f.n || 1200) * q.parts), f.c, f.box || 24)); break;
+      case 'weather': add(fall(W, f.kind, Math.round((f.n || 1200) * q.parts), f.c, f.box || 24, q)); break;
       case 'shaft': {
         if (!q.detail) break;
         const o = add(shaft(f.c || '#ffffff', f.r || 1.5, f.h || 5, (f.i || 0.12) * (q.vol ? 0.6 : 1), f.top || 0.1), f.p);
@@ -107,8 +77,8 @@ export async function dress(K) {
         break;
       }
       case 'holo': {
-        const s = f.s || 1, mat = holoMat(f.c || '#40c0ff', f.i || 1.2, { freq: f.freq || 60 / s, wire: f.wire, fill: f.fill });
-        const o = add(holoShape(f.shape, mat, r), f.p); o.scale.setScalar(s); o.rotation.y = f.ry || 0;
+        const s = f.s || 1;
+        const o = add((!f.wire && hologram(f, r)) || holoShape(f.shape, holoMat(f.c || '#40c0ff', f.i || 1.2, { freq: f.freq || 60 / s, wire: f.wire, fill: f.fill }), r), f.p); o.scale.setScalar(s); o.rotation.y = f.ry || 0;
         K.ticks.push(t => {
           if (f.spin) o.rotation.y = (f.ry || 0) + t * f.spin;
           if (f.tumble) o.rotation.x = t * f.tumble;
@@ -158,11 +128,8 @@ export async function dress(K) {
         put(0); K.ticks.push(put); break;
       }
       case 'fish': {
-        const g = new THREE.SphereGeometry(0.12, 10, 6); g.scale(0.6, 0.4, 2);
-        for (let i = 0; i < (f.n || 6); i++) {
-          const o = add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(i % 2 ? '#ff6020' : '#f0e0d0').multiplyScalar(f.i || 0.6) })), f.p);
-          K.ticks.push(t => { const a = t * 0.3 + i * 1.7; o.position.set(f.p[0] + Math.cos(a) * (f.r[0] * (0.5 + i * 0.1)), f.p[1], f.p[2] + Math.sin(a) * f.r[1]); o.rotation.y = -a; });
-        }
+        const L = airLight(W, f.p[0], f.p[1] + 0.6, f.p[2]);
+        add(school(f, L.amb.map((v, i) => (v + L.key[i] * 1.2) * Math.min(1.2, 0.5 + (f.i || 0.6))), r), f.p);
         break;
       }
       case 'traffic': { // streams of distant lights

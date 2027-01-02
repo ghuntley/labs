@@ -46,7 +46,12 @@ Object.assign(SHARED, {
   appleBig(g) { g.push(0, 0, 0, 0, 2.5); P.apple(g); g.use('leaf', '#5a9a2a').ball(0.03, 0.03, 0.13, 0, { sy: 0.3, rows: 3 }); g.pop(); },
   basket(g) { g.use('wicker').lathe([[0, 0], [0.25, 0], [0.35, 0.35], [0.32, 0.35], [0.23, 0.04], [0, 0.04]], 0, 0, 0, { seg: 14 }); g.tube([[-0.33, 0.33, 0], [0, 0.7, 0], [0.33, 0.33, 0]], 0.02, { seg: 5 }); for (let i = 0; i < 6; i++) g.at(Math.sin(i) * 0.15, 0.25, Math.cos(i) * 0.15, () => P.apple(g), 1.4); },
   // generic bits reused later
-  anchor(g) { g.use('iron').cyl(0.22, 0.06, 0, 0, 0, { seg: 10 }); g.push(0, 0.12, 0, 0, 1, PI / 2); g.torus(0.1, 0.025, 0, 0, 0, { seg: 10, tube: 4 }); g.pop(); },
+  anchor(g) { // bolted floor plate, ring and a few slack links
+    g.use('iron', '#44444a').cyl(0.2, 0.04, 0, 0, 0, { seg: 14, r2: 0.18 });
+    for (let i = 0; i < 6; i++) g.ball(0.022, Math.sin(i * 1.047) * 0.14, 0.04, Math.cos(i * 1.047) * 0.14, { rows: 3, seg: 6, half: true });
+    g.push(0, 0.1, 0, 0, 1, PI / 2); g.torus(0.08, 0.02, 0, 0, 0, { seg: 12, tube: 5 }); g.pop();
+    for (let i = 0; i < 7; i++) { const a = i * 0.5; g.push(0.14 + Math.cos(a) * 0.12, 0.015 + (i % 2) * 0.012, Math.sin(a) * 0.12, -a, 1, (i % 2) * 1.2); g.torus(0.035, 0.012, 0, 0, 0, { seg: 8, tube: 4, sx: 1.5 }); g.pop(); }
+  },
   slipper(g) { g.with({ mat: 'gloss', col: '#bfe8ff', glow: 0.5 }, () => { g.ball(0.12, 0, 0.08, 0.05, { sx: 0.7, sy: 0.5, sz: 1.6 }); g.cone(0.03, 0.14, 0, 0, -0.1, { seg: 6 }); g.box(0.12, 0.03, 0.3, 0, 0.12, -0.02, { rx: 0.3 }); }); },
   braid(g, v = {}) { // plaited hair hanging from a sill
     const L = v.len || 6, n = Math.round(L / 0.16), P0 = t => [Math.sin(t * 5) * 0.08, -L * t, 0.15 + t * 0.75];

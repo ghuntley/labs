@@ -149,11 +149,12 @@ export function main(o) {
     }
     g_uv = g_uv0 + g_offM * g_gs;
   } else g_D = 0.0;
-  vec4 sCol = textureGrad(gTA, g_uv, g_gx, g_gy);
-  vec3 g_pk = textureGrad(gTN, g_uv, g_gx, g_gy).xyz;
+  float g_lb = exp2(G_LODBIAS);
+  vec4 sCol = textureGrad(gTA, g_uv, g_gx * g_lb, g_gy * g_lb);
+  vec3 g_pk = textureGrad(gTN, g_uv, g_gx * g_lb, g_gy * g_lb).xyz;
   vec3 g_hm = textureGrad(gTH, g_uv, g_gx, g_gy).xyz;` : `
-  vec4 sCol = texture2D(gTA, g_uv);
-  vec3 g_pk = texture2D(gTN, g_uv).xyz;
+  vec4 sCol = texture(gTA, g_uv, G_LODBIAS);
+  vec3 g_pk = texture(gTN, g_uv, G_LODBIAS).xyz;
   vec3 g_hm = texture2D(gTH, g_uv).xyz;`}
   rUv = g_uv; rGx = g_gx; rGy = g_gy; rGs = g_gs; rT = sT; rB = sB; rN = sN; rD = g_D; rHit = g_hitD; rRound = g_round_;
   float sRough = g_pk.b;

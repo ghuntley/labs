@@ -60,7 +60,7 @@ def garden(s):
     if tk:
         s.hdri('dawn', 0.8, face=(-0.4, 0, -1), sun=False, tint='#a8b4e0', sat=0.6, showk=0.45)
         s.sun((-0.5, 0.45, -0.6), '#a0b0e0', 0.7)
-        s.mood('night', env='dusk', fog=('#26304a', 0.008, 1.0), skyFog=0.6, rim=['#a0b8ff', 0.2], vol=dict(d=0.008, far=60), refl=-0.1, reflK=0.8,
+        s.mood('night', env='dusk', fog=('#26304a', 0.006, 0.8), skyFog=0.6, rim=['#a0b8ff', 0.2], vol=dict(d=0.008, far=60), refl=-0.1, reflK=0.8,
                grade=dict(sat=0.85, bloom=0.08, contrast=1.1, gain=[0.95, 1, 1.1], streak=0.08))
         s.xk = 0.7
         g = oa.tile('ob_turf', '#a8a8a0')
@@ -69,12 +69,12 @@ def garden(s):
         ground(s, g, -17, -21, 17, 17, [pond], 1.0, tcol)
         with s.mode(lmk=0.1): s.floorcut(g, -80, -80, 80, 80, [(-17, -21, 17, 17)], -0.01)
         # cold octagonal flagstones
-        fl = Mat('rock', '#7c7c80', sc=0.5); oc = 0.3
+        fl = Mat('concrete', '#6a6866', r=0.6); oc = 0.3
         for (za, zb) in ((1.6, 16), (-19.5, -4.6)):
             s.floor(Mat('gravel', '#4a4a4c'), -1.35, za, 1.35, zb, 0.008)
             for j, z in enumerate(np.arange(za + oc, zb - oc * 0.5, oc * 2)):
                 for i in (-1.5, -0.5, 0.5, 1.5):
-                    p = circle(oc * 1.06, 8, i * oc * 2, z, PI / 8); s.slab(fl.k(R.uniform(0.75, 1.05)), p, 0.03 + R.uniform(0, 0.01), 0, caps='t')
+                    p = circle(oc * 1.06, 8, i * oc * 2, z, PI / 8); s.slab(fl.k(R.uniform(0.75, 1.1)), p, 0.03 + R.uniform(0, 0.01), 0, caps='t')
         st = Mat('byz', '#a8a8b0'); ash = Mat('ashlar', '#a0a0a8')
         for (x, z, ry, L_) in ((0, -20, S_, 32), (0, 16, N_, 32), (-16, -2, E_, 36), (16, -2, W_, 36)):
             with s.at(x, 0, z, ry):
@@ -99,25 +99,26 @@ def garden(s):
         # skyline of the old city
         for i in range(6):
             a, v = np.meshgrid(np.linspace(i, i + 1, 9) / 6 * TAU, [0, 1]); u = (a / TAU * 6 - i); u = 1 - u if i % 2 else u
-            P = np.stack([np.sin(a) * 160, -22 + v * 42.0, -np.cos(a) * 160], -1)
-            s.add(oa.M('ob_istanbul', '#8090b0', e=0.16, mode='cut', cast=False), grid(P, np.stack([u, v + 0 * u], -1)), lit='vl')
+            P = np.stack([np.sin(a) * 90, -2 + v * 42.0, -np.cos(a) * 90], -1)
+            s.add(oa.M('ob_istanbul', '#c0c8e0', e=0.9, mode='cut', cast=False), grid(P, np.stack([u, v + 0 * u], -1)), lit='vl')
+        s.add(far('#1a2030', 1.0), lathe([(91, -10), (91, -1)], 24, inside=True))
         for i, b in enumerate(s.L['blocks'][1:4]):
             s.put('ob_bare0' if i != 1 else 'ob_bare1', b[0], 0, b[1], b[0], 1.3 if i != 1 else 1.4); fpatch(s, 'ob_soil', b[0], b[1], 3.5, 0.8); fpatch(s, 'ob_litter', b[0] + 0.5, b[1] + 0.4, 3.5, mode='cut')
-        b = s.L['blocks'][4]; s.put('ob_bare1', b[0] - 0.3, 0, b[1] - 0.4, 1.0, 1.2)
+        b = s.L['blocks'][4]; s.put('ob_bare1', b[0] - 0.9, 0, b[1] - 1.0, 1.0, 1.1)
         T_ = ['ob_bare0', 'ob_bare1', 'ob_cypress', 'ob_cypress']
-        s.trees(T_, -15, -19.3, 15, -17, 7, (1.0, 1.4), gap=3.2, ok=lambda x, z: abs(x) > 8.5)
+        s.trees(T_, -15, -19.3, 15, -17, 4, (1.0, 1.3), gap=4, ok=lambda x, z: abs(x) > 8.5)
         s.trees(T_, -15, 13.2, 15, 15.3, 7, (1.0, 1.3), gap=3.5)
-        s.trees(T_, -15.5, -16, -13, 1, 5, (1.0, 1.4), gap=3); s.trees(T_, 13, -2, 15.5, 12, 5, (1.0, 1.4), gap=3)
-        for i in range(14):
-            a = i / 14 * TAU; s.put('ob_cypress' if i != 3 else 'baretree', math.cos(a) * 26, 0, -2 + math.sin(a) * 28, a, 1.5, lit='p', nocast=True)
+        s.trees(T_, -15.5, -16, -13, 1, 3, (1.0, 1.3), gap=5); s.trees(T_, 13, -2, 15.5, 12, 3, (1.0, 1.3), gap=5)
+        for i in range(8):
+            a = i / 8 * TAU; s.put('ob_cypress' if i != 3 else 'baretree', math.cos(a) * 26, 0, -2 + math.sin(a) * 28, a, 1.5, lit='p', nocast=True)
         s.put('baretree2', -20, 0, -10, 1, 1.6, lit='p', nocast=True)
         # iron deer on low plinths
-        for (x, z, ry, k) in ((-7.6, -9.6, 0.8, 1.1), (-9.6, -7.4, 2.0, 0.95)):
-            with s.at(x, 0, z, ry): s.box(ash, -1.0, 0, -0.5, 1.0, 0.3, 0.5, 0.03)
-            s.put('deer', x, 0.3, z, ry, k, tint='#c8a890')
-        s.key((-5, 3.5, -6), (-8, 1.2, -9.5), '#ffc890', 5, 50)
+        for (x, z, ry, k) in ((-7.7, -9.7, 0.8, 1.25), (-9.0, -8.6, 1.6, 1.05)):
+            with s.at(x, 0, z, ry): s.box(ash, -1.0, 0, -0.55, 1.0, 0.5, 0.55, 0.03); s.box(ash.k(0.8), -1.1, 0, -0.65, 1.1, 0.12, 0.65, 0.02)
+            s.put('deer', x, 0.5, z, ry, k, tint='#e0c0a0')
+        s.key((-5.5, 3.5, -5.5), (-8, 1.6, -9.5), '#ffc890', 12, 50); s.key((-10, 4, -12), (-8, 1.8, -9.5), '#90a8ff', 6, 50, key=False)
         def pick(x, z):
-            if abs(x) < 1.9 or rect_d(x, z, pond) < 1.0: return None
+            if abs(x) < 2.2 or rect_d(x, z, pond) < 1.2 or math.hypot(x + 8, z + 9.5) < 3.2: return None
             n = float(noise2(x * 0.2, z * 0.2, 11))
             if n < 0.4: return None
             return 'ob_dry1' if n > 0.6 else 'ob_dry0'
@@ -129,7 +130,7 @@ def garden(s):
             x, z = R.uniform(-12, 12), R.uniform(-16, 12)
             if rect_d(x, z, pond) > 1.5: fpatch(s, 'ob_litter', x, z, R.uniform(2, 3.5), c='#a09080', mode='cut', y=0.035)
         s.trees(['ob_shrub1', 'ob_shrub0'], -15, -19, 15, -17.5, 8, (0.8, 1.2), gap=2, ok=lambda x, z: abs(x) > 3, tint='#8a8070')
-        for (x, z) in ((-2.2, 8), (2.2, -8), (-5.5, -5.5), (6, 3), (-2.2, -14)):
+        for (x, z) in ((-2.4, 8), (2.4, -8), (-5.3, -6.5), (6, 3), (-2.4, -14)):
             s.put('streetlamp', x, 0, z, 0, 0.9, light=1.0); s.halo((x, 3.5, z), '#ffb060', 1.6, 0.5)
         s.put('parkbench', 5.4, 0, -1.5, W_)
         s.basin(*pond, depth=0.7, bed=Mat('pebbles', '#707070'), rim=ash, c='#0a1418', clear=0.4, wave=0.1, scale=1.5, lip=0.35, up=0.3)
@@ -144,13 +145,13 @@ def garden(s):
         for i, b in enumerate(s.L['blocks'][1:]):
             x, z, r = b; a, c = groups[i]
             s.put('ob_mound', x, 0, z, i, (r * 1.35, 1.2, r * 1.2))
-            s.put(a, x - 0.1, 0.05, z - 0.1, i * 1.9, r * 1.05); s.put(c, x + 0.85 * r, 0.0, z + 0.55 * r, i, r * 0.6); s.put('ob_stone3', x - 0.8 * r, 0.0, z + 0.7 * r, i * 2, 0.4)
+            s.put(a, x - 0.1, 0.05, z - 0.1, i * 1.9, r * 1.05, tint='#807c74'); s.put(c, x + 0.85 * r, 0.0, z + 0.55 * r, i, r * 0.6, tint='#7c7870'); s.put('ob_stone3', x - 0.8 * r, 0.0, z + 0.7 * r, i * 2, 0.4, tint='#7c7870')
             s.put('ob_azalea', x - 0.5 * r, 0.1, z - 0.8 * r, i, 0.8); s.put('fern2', x + 0.3, 0.15, z + 0.95 * r, i, 0.7, lod=1)
             # raked rings around the island
             r0 = r * 1.3; prof = [(r0 + 1.44 - j * 0.03, 0.004 + 0.018 * (0.5 - 0.5 * math.cos(j / 4 * TAU)) * min(1, j / 4)) for j in range(49)]
             m = lathe(prof, 56, angle=80); k = 0.8 + 0.35 * np.clip(m.P[:, 1] / 0.022, 0, 1); m.C = np.repeat(k[:, None], 3, 1); m.UV = m.UV * 2
-            s.add(Mat('gravel', '#343436'), m, T(x, 0, z), lit='vl')
-        stn = Mat('rock', '#8e8c88', sc=0.6)
+            s.add(Mat('gravel', '#1e1e20'), m, T(x, 0, z), lit='vl')
+        stn = Mat('concrete', '#5e5c58')
         for z in list(np.arange(12.5, 2, -1.05)) + list(np.arange(-5.2, -15.5, -1.05)):
             flagstone(s, stn.k(R.uniform(0.85, 1.05)), math.sin(z) * 0.3, z, R.uniform(0.42, 0.52), 0.8, 0.05, 8)
         # ---- the clinic: a modern wing behind a timber veranda
@@ -218,10 +219,10 @@ def garden(s):
         s.put('crab', 5, 0, 1, W_, 0.9, tag='@crab', dyn=True, tint='#d8a070')
         # pond edged with stones
         s.basin(*pond, depth=0.7, bed=caustic(Mat('pebbles', '#808080'), 0.6), rim=Mat('rock', '#5a5a58'), c='#0c2422', clear=0.55, wave=0.08, scale=1.5, lip=0.2, up=0.08)
-        shore(s, pond, 26, ['ob_stone3'], (0.35, 0.6), '#8a8884', 0.12)
+        shore(s, pond, 26, ['ob_stone3'], (0.35, 0.6), '#6e6c68', 0.12)
         for (x, z, k) in ((-3.9, -3.9, 0.7), (3.9, -3.9, 0.6), (-4.0, 0.8, 0.55)):
-            s.put('ob_stone1', x, -0.1, z, x + z, k, tint='#9a9894'); s.put('ob_mound2', x * 1.08, 0, z, 1, 0.9)
-        for (x, z) in ((-3.4, -3.4), (3.5, -3.3), (-3.5, 0.3), (3.6, 0.5)): s.put('ob_reed', x, -0.12, z, x * 3, 0.9)
+            s.put('ob_stone1', x, -0.1, z, x + z, k, tint='#74726e'); s.put('ob_mound2', x * 1.08, 0, z, 1, 0.9)
+        for (x, z) in ((-3.4, -3.4), (3.5, -3.3), (-3.5, 0.3), (3.6, 0.5)): s.put('ob_reed', x, -0.12, z, x * 3, 0.8, tint='#a8b0a0')
         s.fx('fish', p=(0, -0.3, -1.5), r=[2.8, 1.3], i=0.9)
         for (x, z) in ((-2.6, -3.0), (2.4, -2.9), (-2.8, 0.0), (1.5, 0.2)): s.put('ob_lilies', x, -0.09, z, x, 0.8, nocast=True)
     s.probe(0, 2, -1.5)
@@ -644,9 +645,7 @@ def meadow(s):
         s.box(Mat('plain', '#101418', 0.08), 0.6, 1.1, -0.1, 0.95, 1.13, 0.12, 0.005); s.floor(lampglow('#60c0ff', 1.5), 0.65, -0.05, 0.9, 0.07, 1.132)
         for sx in (-1.7, 1.7):
             for sz in (-1.2, 0.9): s.cb(wd, sx, 0, sz, 0.1, 2.6 if sz < 0 else 2.3, 0.1, 0.01)
-        for i in range(12):
-            q = quad((-1.8 + i * 0.3, 2.3, 1.0), (0.3, 0, 0), (0, 0.32, -2.3)); s.add(Mat('plain', '#2e5a48' if i % 2 else '#f0eadc', 0.9, mode='cut'), q)
-            s.add(Mat('plain', '#2e5a48' if i % 2 else '#f0eadc', 0.9, mode='cut'), quad((-1.8 + i * 0.3, 2.1, 1.0), (0.3, 0, 0), (0, 0.2, 0)))
+        with s.at(0, 0, -1.3): canopy(s, 0, 2.62, 3.6, 2.3, 0.32, '#2e5a48', True)
         s.box(wd, -1.7, 0, -1.3, 1.7, 2.6, -1.2, 0)
         for y in (1.3, 1.75): s.box(wd, -1.5, y, -1.2, 1.5, y + 0.03, -0.95, 0); s.put('bottlerow%d' % (int(y * 10) % 3), -0.6, y + 0.03, -1.07); s.put('bottlerow1', 0.6, y + 0.03, -1.07)
         s.box(wd, -0.8, 1.1, -0.2, -0.3, 1.13, 0.05, 0.005)
@@ -668,8 +667,8 @@ def meadow(s):
             a = j * 1.26 + i; d = R.uniform(0.7, 1.0)
             s.put(['ob_flow0', 'fern2', 'ob_flow1', 'ob_grass2', 'ob_flow2'][(i + j) % 5], b[0] + math.cos(a) * d, 0, b[1] + math.sin(a) * d, a, 0.7, lod=1, nocast=True, lit='p')
     # trees and tables beyond the walkable edge
-    for i, (x, z, nm, k) in enumerate([(-12, 19, 'ob_tree0', 1.1), (-4, 22, 'ob_tree1', 1.1), (5, 19.5, 'ob_tree2', 1.2), (12.5, 21, 'ob_tree0', 1.0), (-9, 26, 'ob_mid0', 1.2), (1, 27, 'ob_mid1', 1.1), (9, 27, 'ob_mid0', 1.2),
-                                       (-8, -61, 'ob_tree1', 1.0), (0, -64, 'ob_tree0', 1.1), (8, -60, 'ob_tree3', 1.2), (-5, -70, 'ob_mid1', 1.1), (6, -70, 'ob_mid0', 1.2), (15.2, -9, 'ob_tree3', 0.9), (-15.3, -6, 'ob_tree2', 0.7), (-15.2, 9, 'ob_tree3', 0.9)]):
+    for i, (x, z, nm, k) in enumerate([(-12, 19, 'ob_mid1', 1.1), (-4, 22, 'ob_mid0', 1.2), (5, 19.5, 'ob_tree2', 1.2), (12.5, 21, 'ob_mid1', 1.0), (-9, 26, 'ob_mid0', 1.2), (1, 27, 'ob_mid1', 1.1), (9, 27, 'ob_mid0', 1.2),
+                                       (-8, -61, 'ob_mid1', 1.0), (0, -64, 'ob_mid0', 1.2), (8, -60, 'ob_tree3', 1.2), (-5, -70, 'ob_mid1', 1.1), (6, -70, 'ob_mid0', 1.2), (15.2, -9, 'ob_tree3', 0.9), (-15.3, -6, 'ob_tree2', 0.7), (-15.2, 9, 'ob_tree3', 0.9)]):
         s.put(nm, x, 0, z, i * 1.7, k)
     for i, (x, z) in enumerate([(-8, 17), (1.5, 17.5), (9, 16.8), (-4, -59), (4.5, -60.5)]):
         s.put('ob_bistro', x, 0, z, i); s.put(f'ob_umb{i % 3}', x, 0, z, i, 1.05)
@@ -690,11 +689,11 @@ def meadow(s):
         if n > 0.62: return R.choice(['ob_flow0', 'ob_flow1', 'ob_grass1', 'ob_flow2'])
         if n > 0.55: return 'ob_grass1'
         return 'ob_grass0'
-    sward(s, -15.6, -14.2, 15.6, 18, 1.45, pick)
+    sward(s, -15.6, -14.2, 15.6, 18, 1.6, pick, sc=(1.0, 1.4))
     sward(s, -11.6, -60, 11.6, -40, 2.1, pick, sc=(1.2, 1.6))
     sward(s, -14, 20, 14, 28, 3.0, lambda x, z: 'lawn' if x < 0 else 'lawn2')
     # stepping path
-    st = Mat('rock', '#a8a094', sc=0.5)
+    st = Mat('travertine', '#8a8274')
     for i, z in enumerate(np.arange(15, -14, -0.95)):
         flagstone(s, st.k(R.uniform(0.8, 1.0)), pathx(z) + (0.2 if i % 2 else -0.2), z, R.uniform(0.4, 0.55), 0.72, 0.03, 7)
     for i in range(5):
@@ -987,14 +986,15 @@ def cells(s):
     # ---- end wall behind Molly: a lit grille over a service lift
     with s.at(0, 0, Z0):
         s.wallface(wall, -W, W, 0, H, [(0, 0, 1.8, 2.3)], 0.12, reveal=frame)
-        s.quad(lampglow('#3a60e0', 0.8), (-0.9, 0, -0.11), (1.8, 0, 0), (0, 2.3, 0))
+        s.quad(lampglow('#3a60e0', 0.5), (-0.9, 0, -0.11), (1.8, 0, 0), (0, 2.3, 0))
+        for y in (0.9, 1.5, 2.1): s.quad(lampglow('#6a90ff', 3), (-0.9, y, -0.105), (1.8, 0, 0), (0, 0.06, 0))
         for x in np.linspace(-0.85, 0.85, 15): s.box(dark, x - 0.025, 0, -0.08, x + 0.025, 2.3, -0.03, 0)
         for y in (0.5, 1.15, 1.8): s.box(frame, -0.9, y, -0.04, 0.9, y + 0.05, 0.0, 0)
         s.rectframe(frame, 0, 1.15, 1.8, 2.3, 0.08, 0.05, bottom=False)
-        s.wash((0, 1.2, 0.2), 1.6, 2.0, (0, 0, 1), '#4068ff', 2.5)
+        s.wash((0, 1.2, 0.2), 1.6, 2.0, (0, 0, 1), '#4068ff', 1.5)
         for sx in (-1, 1): s.box(rib, sx * 1.15, 0.15, 0, sx * 1.6, 2.35, 0.04, 0.01, skip='z')
         lux(s, 3, 1.37, 1.5, 0.045, 0.3, e=1.5)
-    s.key((1.1, 2.5, -20.0), (-0.4, 1.5, -21.5), '#a8c0ff', 2.2, 50)
+    s.key((1.2, 2.5, -20.4), (-0.4, 1.5, -21.5), '#c8d8ff', 5, 40); s.key((-1.3, 2.4, -23.5), (-0.4, 1.5, -21.5), '#ff5080', 2.5, 45)
     s.key((-1.0, 2.5, -7.0), (1.1, 1.4, -8), '#90b0ff', 1.2, 55)
 
     # ---- reception: a counter set into an alcove

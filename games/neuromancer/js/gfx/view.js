@@ -5,6 +5,9 @@ import { trimTex } from './assets.js';
 import { buildSet } from './sets.js';
 import { CourseView } from './course.js';
 import { Fx } from './fx.js';
+import { Cues } from './cues.js';
+import { loadFlip } from './flip.js';
+import { airLight, airLevel } from './world/air.js';
 import { Stage, DECK_VOICES } from './stage.js';
 import { Director, facing, swivel } from './director.js';
 import { Follow, chooseView, inTheWay } from './follow.js';
@@ -20,12 +23,8 @@ import { walk, castOf, calls } from '../../core/script.js';
 import { clamp, damp, dampAngle, wrap, rng, hashStr, sat, dist2 } from '../../core/util.js';
 
 const _l = [0, 0, 0], _v = new THREE.Vector3(), _d = new THREE.Vector3();
-// sight cone lying on the floor, pointing +z
-const coneGeo = (() => {
-  const half = T.sightDeg / 2 / 57.3, R = T.sightM, P = [], C = [], n = 12;
-  for (let i = 0; i < n; i++) { const a = -half + 2 * half * i / n, b = -half + 2 * half * (i + 1) / n; P.push(0, 0, 0, Math.sin(a) * R, 0, Math.cos(a) * R, Math.sin(b) * R, 0, Math.cos(b) * R); const ea = i === 0 ? 0.5 : 0.12, eb = i === n - 1 ? 0.5 : 0.12; C.push(1, 1, 1, ea, ea, ea, eb, eb, eb); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g;
-})();
+// What lies underfoot in each place, for the dust and spray that steps and falls raise.
+const GROUND = { beach: 'sand', meadow: 'grass', garden: 'sand', port: 'wet' };
 // Voices from nowhere in particular, which leave the camera where it is.
 const AMBIENT = new Set(['patron', 'doorlock', 'host', 'car', 'surgeon']);
 const DYES = [null, null, null, '#3a3e48', '#6a2a2a', '#2a4a6a', '#5a5a3a', '#8a8070', '#1e1e22', '#4a3a5a'];
@@ -33,7 +32,8 @@ const LOITER = { chat: ['drink', 'hold', 'talk', 'talk', ''], resto: ['table'], 
 
 export class View {
   constructor(canvas, tier) {
-    this.R = new Renderer(canvas, tier); this.fx = new Fx(this.R.scene, this.R.q.parts); this.stage = new Stage(this); this.director = new Director(); this.follow = new Follow();
+    this.R = new Renderer(canvas, tier); this.fx = new Fx(this.R.scene, this.R.q.parts); this.cues = new Cues(this.R.scene, this.R.q.parts); this.R.flashes = this.cues.lights;
+    this.cues.light = (x, y, z) => { if (!this.K) return [0.5, 0.5, 0.5]; const L = airLight(this.K.W, x, y, z); return L.amb.map((v, i) => v + L.key[i] * 0.6); }; this.stage = new Stage(this); this.director = new Director(); this.follow = new Follow();
     this.t = 0; this.yaw = 0; this.pitch = 0.18; this.camPos = new THREE.Vector3(); this.camAt = new THREE.Vector3(); this.dist = T.camDistM;
     this.people = new Map(); this.crowd = []; this.peers = new Map(); this.k = {}; this.tr = 0; this.fl = 0; this.flC = [1, 1, 1];
     this.opt = { shake: 1, flash: 1, motion: 1 }; this.fade = 1; this.fadeTo = 0; this.gen = 0; this.idleLook = 0; this.loading = false; this.sets = 0;
@@ -45,16 +45,16 @@ export class View {
 
   // ------------------------------------------------------------ loading
   clearPeople() { for (const e of this.people.values()) this.drop(e); this.people.clear(); for (const e of this.peers.values()) this.drop(e); this.peers.clear(); }
-  drop(e) { if (e.f) dropPerson(e.f); e.seat?.removeFromParent(); if (e.cone) { e.cone.removeFromParent(); e.cone.material.dispose(); } e.gone = true; }
+  drop(e) { if (e.f) dropPerson(e.f); e.seat?.removeFromParent(); e.gone = true; }
   clearCrowd() { for (const c of this.crowd) dropPerson(c.f); this.crowd = []; }
   endCourse() { if (this.cv) { this.cv.dispose(); this.cv = null; } }
 
   async loadSet(id, variant, looks = []) {
     const key = id + ':' + variant, gen = ++this.gen; this.loading = true;
     try {
-      this.endCourse(); this.stage.reset(); this.clearPeople(); this.fx.clear(); this.R.extra = [];
+      this.endCourse(); this.stage.reset(); this.clearPeople(); this.fx.clear(); this.cues.clear(); this.R.extra = [];
       if (this.setKey !== key || this.dirty) { this.clearCrowd(); trimCast(new Set([...bodiesOf(looks), ...crowdFor(id)])); }
-      const need = Promise.all([preload(looks), this.R.q.lite || !looks.length ? null : loadLips()]);
+      const need = Promise.all([preload(looks), this.R.q.lite || !looks.length ? null : loadLips(), looks.length ? loadFlip(this.R.q.lite ? 512 : 1024) : null]);
       if (this.setKey !== key || this.dirty) {
         if (this.K) { this.K.dispose(); this.K = null; } this.clearCrowd(); this.setKey = null;
         this.sets++;
@@ -66,6 +66,9 @@ export class View {
       await need; if (gen !== this.gen) return false;
       await this.R.setLook(this.K.look); this.R.lamps = this.K.lamps; this.K.group.visible = true; this.world.visible = true; this.K.attach();
       this.R.cam.near = 0.08; this.R.cam.far = 1500; this.fov = T.fovDeg;
+      const W = this.K.W, sun = W.L.sun ? (W.L.sun.c[1] / Math.PI) * 0.5 : 0;
+      this.ground = W.look.rain || W.look.wet > 0.4 ? 'wet' : GROUND[id] || 'hard';
+      this.cues.gain = clamp(0.8 + (airLevel(W) + sun) * 1.2, 0.9, 2.2);
       return true;
     } finally { if (gen === this.gen) this.loading = false; }
   }
@@ -88,7 +91,7 @@ export class View {
   }
   async backdrop(id = 'ninsei', variant = '') { this.g = null; const ok = await this.loadSet(id, variant); if (ok) { this.mode = 'menu'; this.snap = true; } return ok; }
   async startCourse(c) {
-    const gen = ++this.gen; this.loading = true; this.endCourse(); this.fx.clear(); this.R.extra = [];
+    const gen = ++this.gen; this.loading = true; this.endCourse(); this.fx.clear(); this.cues.clear(); this.R.extra = [];
     if (!this.g) this.stage.reset(); // a raid entered straight from the menu
     if (this.K) this.K.group.visible = false; this.world.visible = false;
     if (c.id === 'october') preload(['boy', 'linda2', 'case']).catch(() => {});
@@ -97,7 +100,7 @@ export class View {
     this.cv = cv; this.loading = false; cv.update(0.016, { snap: true }); return true;
   }
   async stopCourse() {
-    this.gen++; this.loading = false; this.endCourse(); this.fx.clear();
+    this.gen++; this.loading = false; this.endCourse(); this.fx.clear(); this.cues.clear();
     for (const f of this.stage.figs) dropPerson(f); this.stage.figs = [];
     if (this.K) { this.K.group.visible = true; this.world.visible = true; await this.R.setLook(this.K.look); this.R.lamps = this.K.lamps; }
     this.R.cam.near = 0.08; this.R.cam.far = 1500; this.fov = T.fovDeg; this.R.cam.up.set(0, 1, 0); this.snap = true; this.aim = 'enter';
@@ -183,7 +186,7 @@ export class View {
 
   // ------------------------------------------------------------ events
   event(e) {
-    const g = this.g, fx = this.fx, p = g?.p; if (!g) return;
+    const g = this.g, C = this.cues, p = g?.p; if (!g) return;
     const y = this.K ? this.K.floorAt(p.x, p.z) : 0, me = this.people.get('me');
     const ent = f => this.people.get(f.id);
     const molly = p.look.startsWith('molly');
@@ -195,32 +198,75 @@ export class View {
       case 'swing': if (me?.f?.claws) { me.f.claws.visible = true; me.clawT = 0.6; } break;
       case 'hit': case 'kill': {
         const f = e.f, o = ent(f), kill = e.type === 'kill'; if (o) { o.flash = 1; if (o.f) o.f.flinch = 1; }
-        const dx = f.x - p.x, dz = f.z - p.z, l = Math.hypot(dx, dz) || 1, col = CAST[f.look]?.holo || (molly ? '#c0e0ff' : '#ffd0a0');
-        fx.burst(f.x, y + 1.3, f.z, col, { n: kill ? 28 : e.heavy ? 18 : 10, sp: kill ? 6 : 4, dir: [dx / l, 0.3, dz / l], spread: 0.7, s: 0.05, life: 0.35 });
-        fx.flash(f.x, y + 1.3, f.z, col, kill ? 1.2 : 0.6, 0.1, 3);
-        if (kill) fx.wave(f.x, y + 0.05, f.z, col, 2.5, 0.4);
+        const dx = f.x - p.x, dz = f.z - p.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, holo = CAST[f.look]?.holo, fy = this.K ? this.K.floorAt(f.x, f.z) : y;
+        const hx = f.x - ux * 0.2, hy = fy + (e.heavy ? 1.45 : 1.3), hz = f.z - uz * 0.2, k = kill ? 1.6 : e.heavy ? 1.3 : 1;
+        if (holo) {
+          C.bits(f.x, fy + 1.1, f.z, holo, { n: kill ? 70 : 18, sp: kill ? 3.5 : 2.5, life: kill ? 0.9 : 0.4, d: [ux, 0.3, uz], box: kill ? [0.3, 0.9, 0.3] : [0.2, 0.3, 0.2] });
+          C.glow(hx, hy, hz, holo, 0.6 * k, 0.15, 2); if (kill) { C.ripple(f.x, fy, f.z, holo, 2.2, 0.5); C.lamp(f.x, fy + 1.2, f.z, holo, 12, 0.4); }
+        } else {
+          const ranged = e.ranged || (kill && this.shotAt === this.t);
+          C.blow(hx, hy, hz, molly ? '#c8e4ff' : '#ffdcb0', ranged ? T.blowM * 0.65 : T.blowM * k, ranged ? T.blowSec * 0.85 : T.blowSec + 0.05 * k);
+          if (molly && !ranged) C.sparks(hx, hy, hz, '#c0e0ff', { n: 6 * k, sp: 5, life: 0.18, s: 0.008, d: [ux, 0.2, uz], e: 3 });
+          // sweat and dust knocked loose
+          C.drops(hx, hy, hz, { n: 16 * k, sp: 4 * k, d: [ux, 0.4, uz], spread: 0.8, life: 0.45, s: 0.016, a: 0.9, floor: fy, k: 5 });
+          C.dust(hx, hy, hz, { n: 2 * k, s: 0.08, s1: 0.35 * k, sp: 1.5, d: [ux, 0.2, uz], spread: 0.6, life: 0.5, a: 0.25 });
+          if (ranged) C.sparks(hx, hy, hz, molly ? '#a0e0ff' : '#ffc070', { n: 6, sp: 4, life: 0.2, d: [-ux, 0.3, -uz] });
+          if (kill) C.after(T.fallSec, () => { this.thud(f.x + ux * 0.4, f.z + uz * 0.4); });
+          else if (e.heavy) C.step(f.x, fy, f.z, this.ground, 1.5, [ux, 0.3, uz]);
+        }
         this.trauma(kill ? 0.4 : e.heavy ? 0.3 : e.ranged ? 0.08 : 0.18); break;
       }
-      case 'shoot': { const col = molly ? '#a0e0ff' : '#ffc070'; fx.tracer(p.x + Math.sin(p.yaw) * 0.5, y + 1.4, p.z + Math.cos(p.yaw) * 0.5, e.x, y + 1.3, e.z, col, 0.025, 0.08); fx.flash(p.x + Math.sin(p.yaw) * 0.6, y + 1.4, p.z + Math.cos(p.yaw) * 0.6, col, 0.4, 0.06); if (me) me.gunT = 1.5; this.trauma(0.08); break; }
-      case 'foeShot': { const col = e.f.d.beam ? '#ff1010' : CAST[e.f.look]?.holo || '#ff8030'; fx.tracer(e.f.x, y + 1.4, e.f.z, e.x + (e.x - e.f.x) * 0.5, y + 1.2, e.z + (e.z - e.f.z) * 0.5, col, e.f.d.beam ? 0.04 : 0.03, e.f.d.beam ? 0.3 : 0.1); fx.flash(e.f.x, y + 1.4, e.f.z, col, 0.6, 0.08); break; }
+      case 'shoot': {
+        const col = molly ? '#a0e0ff' : '#ffc070', [mx, my, mz] = this.muzzle(me, p, y);
+        this.shotAt = this.t; C.tracer(mx, my, mz, e.x, y + 1.3, e.z, col, { w: molly ? 0.012 : 0.016 });
+        if (molly) C.glow(mx, my, mz, col, 0.15, 0.06, 2); else this.gunfire(mx, my, mz, e.x - p.x, e.z - p.z, col);
+        if (me) me.gunT = 1.5; this.trauma(0.08); break;
+      }
+      case 'foeShot': {
+        const holo = CAST[e.f.look]?.holo, col = e.f.d.beam ? '#ff1010' : holo || '#ff9040', [mx, my, mz] = this.muzzle(ent(e.f), e.f, y);
+        let tx = e.x + (e.x - e.f.x) * 0.5, tz = e.z + (e.z - e.f.z) * 0.5, ty = y + 1.2;
+        const hitP = Math.hypot(e.x - p.x, e.z - p.z) < 1;
+        if (hitP) { tx = p.x; tz = p.z; } else if (this.K) { const t = this.K.sight().cast(mx, my, mz, tx, ty, tz); tx = mx + (tx - mx) * t; ty = my + (ty - my) * t; tz = mz + (tz - mz) * t; if (t < 1) { C.sparks(tx, ty, tz, '#ffb060', { n: 10, sp: 4, floor: y }); C.dust(tx, ty, tz, { n: 3, s: 0.1, s1: 0.5, a: 0.25 }); } }
+        if (e.f.d.beam || holo) { C.beam(mx, my, mz, tx, ty, tz, col, 0.02, e.f.d.beam ? 0.3 : 0.15); C.glow(mx, my, mz, col, 0.4, 0.12); C.lamp(mx, my, mz, col, 8, 0.2); }
+        else { C.tracer(mx, my, mz, tx, ty, tz, col); this.gunfire(mx, my, mz, tx - mx, tz - mz, col); }
+        break;
+      }
       case 'hurt': this.kick('hurt', 0.8); this.trauma(0.45); if (me) me.flash = 0.6; break;
-      case 'dash': fx.smoke(p.x, y + 0.2, p.z, '#8a8a90', { n: 5, s: 0.2, s1: 0.7, life: 0.6, a: 0.25 }); break;
-      case 'counter': fx.wave(e.f.x, y + 0.05, e.f.z, '#60e0ff', 2.2, 0.35); break;
-      case 'perfect': fx.wave(p.x, y + 0.05, p.z, '#60e0ff', 3, 0.5); this.flash([0.4, 0.8, 1], 0.15); break;
-      case 'gathered': case 'goalDone': if (e.pts !== 0) fx.burst(p.x, y + 1.2, p.z, '#60e0ff', { n: 12, sp: 2, s: 0.04, g: 1, life: 0.6 }); break;
-      case 'cloak': fx.burst(p.x, y + 1, p.z, '#c080ff', { n: 20, sp: 1.5, s: 0.05, g: 0, life: 0.5 }); break;
+      case 'dash': { const ux = Math.sin(p.yaw), uz = Math.cos(p.yaw); C.step(p.x, y, p.z, this.ground, 2.5, [-ux, 0.4, -uz]); C.after(T.dashSec, () => { if (this.g && this.K) C.step(p.x, this.K.floorAt(p.x, p.z), p.z, this.ground, 1.6, [ux, 0.3, uz]); }); break; }
+      case 'counter': C.ripple(e.f.x, y, e.f.z, '#60e0ff', 1.8, 0.35, 0.7); C.flare(e.f.x, y + 1.4, e.f.z, '#60e0ff', 0.5, 0.12, 3); break;
+      case 'perfect': C.ripple(p.x, y, p.z, '#60e0ff', 2.6, 0.5, 0.7); C.bits(p.x, y + 1, p.z, '#60e0ff', { n: 16, sp: 1, life: 0.5, s: 0.04 }); this.flash([0.4, 0.8, 1], 0.15); break;
+      case 'gathered': case 'goalDone': if (e.pts !== 0) { const t = e.key ? g.where(e.key) : p, ty = this.K ? this.K.floorAt(t.x, t.z) : y; C.ripple(t.x, ty, t.z, e.type === 'gathered' ? '#ffc040' : '#60e0ff', 1.6, 0.5, 0.6); C.sparks(t.x, ty + 0.2, t.z, e.type === 'gathered' ? '#ffc040' : '#60e0ff', { n: 14, sp: 2.2, d: [0, 1, 0], spread: 0.5, g: 0.5, life: 0.7, s: 0.01, e: 3 }); } break;
+      case 'cloak': C.bits(p.x, y + 1, p.z, '#c080ff', { n: 26, sp: 1.2, life: 0.5, s: 0.05 }); break;
       case 'runEv': this.cv?.event(e.e); if (e.e.type === 'hurt') { this.kick('hurt', 0.7); if (this.cv?.d.kind === 'matrix') this.kick('glitch', 0.6); } if (e.e.type === 'gate' && e.e.perfect) this.flash([0.5, 0.9, 1], 0.08); break;
     }
   }
+  // Where a shot leaves the hand.
+  muzzle(e, a, y) {
+    const f = e?.f, ux = Math.sin(a.yaw), uz = Math.cos(a.yaw);
+    if (f?.init && f.held?.visible) { f.held.getWorldPosition(_v); if (Math.hypot(_v.x - a.x, _v.z - a.z) < 1.2 && _v.y > y + 0.8) return [_v.x + ux * 0.2, _v.y + 0.05, _v.z + uz * 0.2]; }
+    return [a.x + ux * 0.55, y + 1.4, a.z + uz * 0.55];
+  }
+  gunfire(x, y, z, dx, dz, col) {
+    const C = this.cues, l = Math.hypot(dx, dz) || 1;
+    C.flare(x, y, z, col, 0.3, 0.06, 5); C.lamp(x, y, z, col, T.muzzleLight, T.muzzleSec);
+    C.dust(x, y, z, { n: 2, s: 0.05, s1: 0.3, sp: 1.2, d: [dx / l, 0.2, dz / l], spread: 0.3, life: 0.8, a: 0.15, g: 0.3 });
+  }
+  // A body or a heavy thing meeting the floor.
+  thud(x, z, k = 1) {
+    if (!this.K) return; const y = this.K.floorAt(x, z), C = this.cues;
+    if (this.ground === 'wet') { C.drops(x, y + 0.05, z, { n: 24 * k, sp: 3, spread: 0.9, floor: y }); C.ripple(x, y - 0.02, z, C.lit(x, y + 0.5, z, [1, 1, 1], 2), 1.2 * k, 0.7, 0.6); }
+    for (let i = 0; i < 6; i++) { const a = i * 1.047; C.dust(x + Math.cos(a) * 0.3, y + 0.12, z + Math.sin(a) * 0.3, { n: 1.5 * k, s: 0.15, s1: 0.6 * k, sp: 1.6 * k, d: [Math.cos(a), 0.25, Math.sin(a)], spread: 0.4, life: 1.1, a: this.ground === 'hard' ? 0.3 : 0.36, floor: y }); }
+    if (this.ground === 'sand' || this.ground === 'grass') C.step(x, y, z, this.ground, 3 * k);
+  }
   sfx(n) {
-    const p = this.g.p;
+    const p = this.g.p, C = this.cues;
     if (n === 'flip') this.kick('glitch', 1);
     else if (n === 'gunshot' || n === 'shotgun') { this.flash([1, 0.8, 0.5], 0.25); this.trauma(0.3); }
-    else if (n === 'boom' || n === 'crash') { this.trauma(0.6); if (n === 'boom') { this.flash([1, 0.6, 0.3], 0.4); this.fx.burst(0, 3, -8, '#ff8030', { n: 60, sp: 8, s: 0.15, life: 0.8 }); } }
+    else if (n === 'boom' || n === 'crash') { this.trauma(0.6); if (n === 'boom') { this.flash([1, 0.6, 0.3], 0.4); C.sparks(0, 2, -8, '#ff8030', { n: 70, sp: 10, life: 1, s: 0.025, spread: 1, floor: 0 }); C.bits(0, 2, -8, '#80d0ff', { n: 60, sp: 6, life: 1.1, s: 0.12, box: [0.5, 1, 0.5] }); C.glow(0, 2, -8, '#ff8030', 3.5, 0.4, 3); C.ripple(0, 0, -8, '#ff8030', 6, 0.7); C.lamp(0, 2.5, -8, '#ff8030', 60, 0.6, 14); C.dust(0, 2, -8, { n: 8, s: 0.6, s1: 2.2, sp: 3, life: 2.2, a: 0.25 }); } }
     else if (n === 'crack') this.kick('glitch', 0.8);
     else if (n === 'slap' || n === 'crunch') this.trauma(0.25);
     else if (n === 'blades') { for (const e of this.people.values()) if (e.f?.claws) { e.f.claws.visible = true; e.clawT = 2.5; } }
-    else if (n === 'splash') this.fx.burst(p.x, 0.3, Math.min(p.z - 1.5, 0.5), '#a0c0e0', { n: 30, sp: 3, dir: [0, 1, 0], spread: 0.5, s: 0.04, life: 0.7, g: -9 });
+    else if (n === 'splash') { const x = clamp(p.x, -2.5, 2.5), z = clamp(p.z - 2.5, -3, -0.3); C.drops(x, -0.1, z, { n: 50, sp: 4, spread: 0.5, life: 0.9, s: 0.018, floor: -0.3, k: 3 }); C.dust(x, 0.1, z, { n: 4, s: 0.15, s1: 0.6, sp: 1.5, d: [0, 1, 0], spread: 0.5, life: 0.7, a: 0.25 }); C.ripple(x, -0.12, z, C.lit(x, 0.5, z, [1, 1, 1], 2), 1.4, 1.0, 0.6); }
   }
 
   // ------------------------------------------------------------ frame
@@ -329,20 +375,21 @@ export class View {
     f.u.uAlpha.value = e.alpha; f.root.visible = e.alpha > 0.03;
     if (f.cord) holdLine(f);
     e.flash = Math.max(0, e.flash - dt * 8);
-    if (a.d && a.st === 'wind') { const w = sat(a.stT / a.d.wind); f.u.uFlash.value.set(1, 0.25, 0.1, 0.3 + w * 0.9); }
+    if (a.d && a.st === 'wind') { const w = sat(a.stT / a.d.wind); f.u.uFlash.value.set(1, 0.25, 0.1, (0.15 + w * 0.5) * (0.5 + 0.5 * this.opt.flash)); }
     else f.u.uFlash.value.set(1, isMe ? 0.2 : 0.9, isMe ? 0.2 : 0.8, e.flash * this.opt.flash * (isMe ? 1 : T.hitFlash));
     if (!zg && !f.look.holo && e.alpha > 0.3 && !K.W.Q.occ) this.fx.shadow(x, K.floorAt(x, z) + 0.02, z, 0.55, 0.5 * e.alpha);
     // telegraphs
     if (a.d && a.st === 'wind') {
       const w = sat(a.stT / a.d.wind);
-      if (a.d.ranged) this.fx.beam(x, y + 1.4, z, a.ax, y + 1.3, a.az, 0.008 + w * 0.02, '#ff2010', 0.4 + w * 0.6, 3);
-      else { const cx = x + Math.sin(yaw) * 1.0, cz = z + Math.cos(yaw) * 1.0; this.fx.ring(cx, y + 0.04, cz, 1.3, '#ff3010', 0.8); this.fx.disc(cx, y + 0.04, cz, 1.3 * w, '#ff3010', 0.6, 1.5); }
-      this.fx.glow(x, y + 2.1, z, 0.25 + w * 0.2, '#ff4020', 1, 3);
+      if (a.d.ranged) { const [mx, my, mz] = this.muzzle(e, a, y); this.cues.aim(mx, my, mz, a.ax, y + 1.3, a.az, w); }
+      else this.cues.warn(x, y, z, yaw, a.d.reach + 0.5, w);
+      this.cues.glint(x, y + 2.05, z, 0.14 + w * 0.14, '#ff4020', 0.6 + w * 0.4);
     }
-    if (a.watch) {
-      const col = a.sees ? '#ff3020' : '#ffc040';
-      if (!e.cone) { e.cone = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); this.world.add(e.cone); }
-      e.cone.position.set(x, y + 0.05, z); e.cone.rotation.y = yaw; e.cone.material.color.set(col).multiplyScalar(a.sees ? 0.9 : 0.5);
+    if (a.watch && !e.leaving) this.cues.cone(x, y, z, yaw, T.sightM, T.sightDeg / 2 / 57.3, a.sees ? g.alert || 0 : 0, a.sees);
+    // steps raise spray or sand
+    if (!zg && a.speed > 1.5 && (this.ground === 'wet' || this.ground === 'sand') && e.alpha > 0.5 && (isMe || dist2(a, g.p) < 12)) {
+      e.stride = (e.stride || 0) + a.speed * dt;
+      if (e.stride > (a.speed > 4 ? T.runStrideM : T.strideM)) { e.stride = 0; e.foot = -(e.foot || 1); this.cues.step(x + Math.cos(yaw) * 0.12 * e.foot, K.floorAt(x, z), z - Math.sin(yaw) * 0.12 * e.foot, this.ground, a.speed > 4 ? 1.2 : 0.7); }
     }
   }
 
@@ -361,10 +408,8 @@ export class View {
       F.desat = this.cv.th?.desat || 0;
     } else if (this.K) {
       const K = this.K, wdt = S.freeze > 0 ? 0 : S.slow > 0 ? dt * 0.3 : dt;
-      K.calm = o.flash;
+      K.calm = o.flash; this.cues.flash = o.flash;
       for (const f of K.ticks) f(this.t, wdt, R.cam.position);
-      this.steamT = (this.steamT || 0) - wdt;
-      if (this.steamT <= 0) { this.steamT = 0.25; for (const s of K.steam) if (Math.hypot(s[0] - R.cam.position.x, s[2] - R.cam.position.z) < 40) this.fx.smoke(s[0], s[1], s[2], '#a0a0a8', { n: 1, sp: 0.3, dir: [0, 1, 0], spread: 0.4, life: 2.5, s: 0.25, s1: 1.3, a: 0.16, g: 0.3 }); for (const s of K.fires) this.fx.burst(s[0], s[1], s[2], '#ff7020', { n: 2, sp: 0.6, dir: [0, 1, 0], spread: 0.5, s: 0.03, g: 0.5, life: 1 }); }
       this.updateCrowd(wdt);
       (this.bodies ||= []).length = 0;
       if (g && this.mode === 'play') this.drawGame(wdt, dt); else this.menuCam(dt);
@@ -385,7 +430,7 @@ export class View {
       if (this.camHook && F.dof > 0) F.dof = 0; // a scripted camera sets its own focus
       if (this.camHook) this.camHook(R.cam, this);
     }
-    this.fx.update(dt);
+    this.fx.update(dt); this.cues.update(dt);
     F.fade = Math.max(this.fade, C.fade * 0.97);
     F.flash = Math.max(this.fl * o.flash, C.white * (0.35 + 0.5 * o.flash)); F.flashC = C.white > 0.05 ? [1, 1, 1] : this.flC;
     F.glitch = Math.min(1, this.k.glitch || 0) * Math.max(0.2, o.flash) * (o.motion ? 1 : 0.3);
@@ -414,15 +459,8 @@ export class View {
       this.drawPerson(e, e.a, wdt);
     }
     // markers
-    const pulse = 0.5 + 0.5 * Math.sin(this.t * 4);
-    for (const t of this.hideMarks ? [] : g.targets()) {
-      const y = K.floorAt(t.x, t.z);
-      if (t.actor) { this.fx.ring(t.x, y + 0.04, t.z, 0.7 + pulse * 0.1, '#ffc040', 0.8); continue; }
-      this.fx.ring(t.x, y + 0.04, t.z, 0.8, '#ffc040', 0.9); this.fx.ring(t.x, y + 0.04, t.z, 0.3 + ((this.t * 0.8) % 1) * 0.6, '#ffc040', 0.5);
-      this.fx.beam(t.x, y, t.z, t.x, y + 2.6, t.z, 0.12, '#ffb030', 0.25 + pulse * 0.1, 1.5);
-      this.fx.glow(t.x, y + 1.6 + pulse * 0.08, t.z, 0.18, '#ffd060', 1, 3);
-    }
-    if (g.mode === 'play' && !this.hideMarks) for (const l of g.looks) if (!l.done && dist2(l, p) < 25) { const y = K.floorAt(l.x, l.z); this.fx.glow(l.x, y + 1.3, l.z, 0.1 + pulse * 0.04, '#80d0ff', 0.9, 3); this.fx.ring(l.x, y + 0.04, l.z, 0.35, '#80d0ff', 0.5); }
+    for (const t of this.hideMarks ? [] : g.targets()) { const n = this.cues.n; this.cues.mark(t.x, K.floorAt(t.x, t.z), t.z, dist2(t, p), !!t.actor); if (!(this.cueSeen < 0)) this.cueSeen = this.cues.n > n && Number.isFinite(this.cues.A[0].array[n * 4] + this.cues.A[0].array[n * 4 + 1] + this.cues.A[0].array[n * 4 + 2]) ? 1 : -1; }
+    if (g.mode === 'play' && !this.hideMarks) for (const l of g.looks) if (!l.done && dist2(l, p) < 25) this.cues.look(l.x, K.floorAt(l.x, l.z), l.z, dist2(l, p));
     if (g.mode !== 'next' || this.snap) this.camera(dt); else this.place(this.R.cam, this.R.cam.fov, dt);
     this.lightShot();
     this.checkShot();
@@ -716,9 +754,10 @@ export class View {
   checkFollow(dt) {
     const g = this.g, p = g.p;
     if (this.followSeen < 0) return;
-    if (this.following == null || g.mode !== 'play' || this.camHook || this.returning > 0 || this.pitch < 0 || this.pitch > 0.5 || this.follow.d < 1.2) { this.lost = 0; return; }
+    if (this.following == null || g.mode !== 'play' || this.camHook) { this.lost = 0; return; }
     const q = this.project(p.x, this.following - 0.3, p.z);
     if (!q.behind && q.x > -0.05 && q.x < 1.05 && q.y > -0.05 && q.y < 1.05) { this.lost = 0; this.followSeen = 1; }
+    else if (this.returning > 0 || this.pitch < 0 || this.pitch > 0.5 || this.follow.d < 1.2) this.lost = 0;
     else if ((this.lost = (this.lost || 0) + dt) > 1) this.followSeen = -1;
   }
   place(cam, fov, dt) {
@@ -750,7 +789,7 @@ export class View {
       tris: cv ? cv.group.children.length : K ? K.W.tris : 0,
       tex: W ? Math.ceil(W.bank.mb) : 0,
       track: cv?.trackWhole ? (cv.trackWhole() && (!cv.d.ground || cv.model?.userData.wheels?.length) ? 1 : -1) : 0,
-      shot: this.shotSeen || 0, follow: this.followSeen || 0,
+      shot: this.shotSeen || 0, follow: this.followSeen || 0, cues: this.cueSeen || 0,
       cast: cv ? (cv.craftId && !cv.kit.has('c_' + cv.craftId) ? -1 : cv.peers.size) : cast,
       sane: Number.isFinite(c.x + c.y + c.z + R.cam.quaternion.w) && (cv ? !K?.group.visible : !!K && W === K.W && K.group.visible) ? 1 : 0,
     };
@@ -758,5 +797,5 @@ export class View {
   render(dt) {
     this.R.render(dt);
   }
-  dispose() { this.gen++; this.clearPeople(); this.clearCrowd(); this.endCourse(); this.K?.dispose(); this.fx.dispose(); this.R.dispose(); }
+  dispose() { this.gen++; this.clearPeople(); this.clearCrowd(); this.endCourse(); this.K?.dispose(); this.fx.dispose(); this.cues.dispose(); this.R.dispose(); }
 }

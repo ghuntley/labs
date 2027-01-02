@@ -5,7 +5,7 @@ import { F } from './feel.js';
 import { CAST, VOICES } from './vocab.js';
 import { buildSet, syncThing, thingPos } from './kit.js';
 import { Actor, carry, anchor, ride, drive, tryJump, walkRoute, GAIT_SPEED } from './actor.js';
-import { clamp, lerp, damp, turnTo, yawTo, dist2, EASE, rng } from './util.js';
+import { clamp, lerp, damp, turnTo, wrap, yawTo, dist2, EASE, rng } from './util.js';
 import { TASKS } from './play.js';
 import { Tuner } from './tuner.js';
 
@@ -489,6 +489,8 @@ export class Game {
       else if (this.line?.a && this.line.a !== a && !this.line.inner && dist2(a.p, this.line.a.p) < 8) look = this.line.a.face();
       else if (this.line?.a === a && this.cam.talk) { const o = this.partner(a); if (o) look = o.face(); }
       else if (a !== this.me && this.me && !a.driven && dist2(a.p, this.me.p) < 4) look = this.me.face();
+      // someone held from behind, or holding them, looks past to whoever faces them
+      if (look && !a.lookAt && Math.abs(wrap(yawTo(a.p, look) - a.yaw)) > 1.6 && dist2(a.p, look) < 1.2) look = this.me && a !== this.me && this.me.show && Math.abs(wrap(yawTo(a.p, this.me.p) - a.yaw)) < 1.2 ? this.me.face() : null;
     }
     a.look = look;
     anchor(a);

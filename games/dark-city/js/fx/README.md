@@ -24,9 +24,11 @@ Colours may be hex numbers, CSS strings, `THREE.Color` or linear `[r, g, b]`. Ev
   Extra: `scale`, `color`, `color2`, `arcs` (electric discharge along it; off unless set). `handle.point` is where the wills meet.
 - `fx.aura(target, { kind, power })`. Target: Object3D, figure, city building, `Box3`, or `null` with `pos` and `radius`. On large things a held aura gathers about the point where the beam lands.
   Things without a usable surface get their strain laid over whatever stands inside their bounds. Extra: `color`, `wear` (0..1, opens fissures in a shield; follows Mr. Book's guard by itself), `handle.hit(pos, k)`.
-- `fx.debris({ pos, count, kind, size, vel, spread })`. `size` in metres, `vel` a vector or a speed. Without `vel`, heavy pieces (0.4 m and up) placed more than 5 m above the floor drop in a stagger. Extra: `gravity`, `life`, `color`.
+- `fx.debris({ pos, count, kind, size, vel, spread })`. `size` in metres, `vel` a vector or a speed. Without `vel`, heavy pieces (0.4 m and up) placed more than 5 m above the floor drop in a stagger. Extra: `gravity`, `life`, `color`, `delay` (stagger in s). Stone 1.5 m and larger comes as torn sections of facade. Masonry that lands hard may break again.
 - `fx.shatter(obj, { point, dir, force, kind })` takes ownership of `obj`. `force` 1 is a firm blow, 0 lets it collapse, 3 is violent; `speed` gives m/s directly.
   `kind` is guessed when omitted; `'glassDust'` pours the pane down as dust. Props keep their own surfaces. Extra: `radius` (break only a hole), `count`, `gravity`, `life`.
+  Solid things break into interlocking cells cut along the real surface, each closed with a raw interior; brickwork parts in clumps along its joints.
+  Children named `frag_*` or marked `userData.frag` are used as pieces modelled ahead of time (`userData.kind` on a child sets its matter).
 - `fx.setGround(fn | height | city | world)`. Given the game's collision `World`, debris also stops at walls.
 - `fx.water({ kind, pos, size: [w, d], parent })`. `level` is a height in the same frame as `pos[1]`. `agitation` 0..2. `flow` is m/s or `[x, z]`.
   An ocean 200 m or wider reaches the horizon. Laid just over flat ground, its shore is the edge nearest the middle of the set and the deep is imagined.
@@ -40,6 +42,9 @@ Colours may be hex numbers, CSS strings, `THREE.Color` or linear `[r, g, b]`. Ev
 ## Extras
 
 - `fx.load(info)` and `fx.attach(ctx)` are called by the stage for each set. Through them effects learn what the ground is made of and who stands where.
+  They also stage set pieces unasked (`fx.tuning.on.setPieces`): a city building animated toward more `damage` and less `h` collapses in sections of facade and rolling dust,
+  rising buildings grind dust out at their foot, the `plug` of `edge` breaks blow by blow and is drawn into the void, and `bigTank` in `aquarium` spills its water.
+- Bursts `collapse` (`size: [w, h, d]`, `pos` at the foot, `to` height left, `dur`, `yaw`) and `spill` (water let go along `dir`; `width`, `reach`, `height`).
 - Bursts: `explosion`, `arc`, `grit`, `tuneFail`, `paper`, `crack` (splits the floor, or a wall given `normal`; `open` and `life` in seconds). Emitters: `pour`, `cigarette`.
 - `fx.setColliders(boxes | city | world)`, `fx.push(pos, radius, speed)`, `fx.waterAt(x, z)`, `fx.setEnv({ look, ambient, sun, sunDir, daylight, exposure, wind, interior })`.
 - `fx.impulse` offers `{ trauma, shake, x, y, roll }` for the camera. `fx.onImpact = (kind, pos, speed, radius) => {}`.

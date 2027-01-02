@@ -3,18 +3,20 @@
 // pom: [most march steps, reach in metres, self-shadow steps, self-shadow strength]
 // ao: 0 off, 1 cheap, 2 full. gi: bounce samples. vol: volumetric steps. dof: blur taps.
 // rig: shaped light on characters. faceShadow: size of the shadow map for the subject of a shot.
+// taa: 1 temporal antialiasing with motion of characters, 2 with motion of everything. mblur: motion blur taps.
+// msaa is the fallback where taa cannot run. meter: exposure measured from the frame.
 // kit: [layer size, most layer slots] of the shared kit texture array, which grows as a set needs it.
 export const TIERS = {
   min: { scale: 0.5, maxPixels: 2.2e5, shadows: 0, texSize: 256, lights: 2, particles: 0.2, debris: 0.2, cloth: 0, crowd: 0.2, foliage: 0.1, post: 0, detail: 0,
-    msaa: 0, bloom: 0, ao: 0, gi: 0, vol: 0, rays: 0, dof: 0, fxaa: false, pom: [0, 0, 0, 0], aniso: 1, reflect: 0, kit: [128, 40], clouds: 0, shadowR: 20, water: 24, rig: 0, faceShadow: 0 },
+    msaa: 0, bloom: 0, ao: 0, gi: 0, vol: 0, rays: 0, dof: 0, fxaa: false, pom: [0, 0, 0, 0], aniso: 1, reflect: 0, kit: [128, 40], clouds: 0, shadowR: 20, water: 24, rig: 0, faceShadow: 0, taa: 0, mblur: 0, meter: 0 },
   low: { scale: 0.75, maxPixels: 8e5, shadows: 1024, texSize: 512, lights: 4, particles: 0.4, debris: 0.4, cloth: 0, crowd: 0.4, foliage: 0.35, post: 1, detail: 1,
-    msaa: 0, bloom: 4, ao: 1, gi: 0, vol: 0, rays: 0, dof: 8, fxaa: true, pom: [8, 12, 0, 0], aniso: 2, reflect: 0, kit: [256, 44], clouds: 1, shadowR: 18, water: 48, rig: 1, faceShadow: 0 },
+    msaa: 0, bloom: 4, ao: 1, gi: 0, vol: 0, rays: 0, dof: 8, fxaa: true, pom: [8, 12, 0, 0], aniso: 2, reflect: 0, kit: [256, 44], clouds: 1, shadowR: 18, water: 48, rig: 1, faceShadow: 0, taa: 0, mblur: 0, meter: 1 },
   medium: { scale: 0.9, maxPixels: 1.5e6, shadows: 2048, texSize: 512, lights: 6, particles: 0.7, debris: 0.7, cloth: 1, crowd: 0.7, foliage: 0.65, post: 2, detail: 2,
-    msaa: 0, bloom: 5, ao: 2, gi: 6, vol: 10, rays: 1, dof: 12, fxaa: true, pom: [14, 20, 4, 0.7], aniso: 4, reflect: 512, kit: [512, 44], clouds: 2, shadowR: 22, water: 72, rig: 1, faceShadow: 0 },
+    msaa: 0, bloom: 5, ao: 2, gi: 6, vol: 10, rays: 1, dof: 12, fxaa: true, pom: [14, 20, 4, 0.7], aniso: 4, reflect: 512, kit: [512, 44], clouds: 2, shadowR: 22, water: 72, rig: 1, faceShadow: 0, taa: 1, mblur: 0, meter: 1 },
   high: { scale: 1, maxPixels: 2.6e6, shadows: 2048, texSize: 1024, lights: 10, particles: 1, debris: 1, cloth: 1, crowd: 1, foliage: 1, post: 3, detail: 3,
-    msaa: 4, bloom: 6, ao: 2, gi: 10, vol: 16, rays: 1, dof: 16, fxaa: true, pom: [24, 30, 8, 0.8], aniso: 8, reflect: 768, kit: [512, 48], clouds: 3, shadowR: 16, water: 110, rig: 1, faceShadow: 1024 },
+    msaa: 4, bloom: 6, ao: 2, gi: 10, vol: 16, rays: 1, dof: 16, fxaa: true, pom: [24, 30, 8, 0.8], aniso: 8, reflect: 768, kit: [512, 48], clouds: 3, shadowR: 16, water: 110, rig: 1, faceShadow: 1024, taa: 2, mblur: 10, meter: 1 },
   ultra: { scale: 1.15, maxPixels: 5e6, shadows: 4096, texSize: 1024, lights: 14, particles: 1.3, debris: 1.3, cloth: 1, crowd: 1.2, foliage: 1.3, post: 4, detail: 4,
-    msaa: 4, bloom: 6, ao: 2, gi: 14, vol: 24, rays: 1, dof: 24, fxaa: true, pom: [36, 44, 12, 0.85], aniso: 16, reflect: 1024, kit: [512, 56], clouds: 4, shadowR: 20, water: 150, rig: 1, faceShadow: 2048 },
+    msaa: 4, bloom: 6, ao: 2, gi: 14, vol: 24, rays: 1, dof: 24, fxaa: true, pom: [36, 44, 12, 0.85], aniso: 16, reflect: 1024, kit: [512, 56], clouds: 4, shadowR: 20, water: 150, rig: 1, faceShadow: 2048, taa: 2, mblur: 14, meter: 1 },
 };
 export const LEVELS = Object.keys(TIERS);
 

@@ -11,18 +11,19 @@ const onG = e => [e.p[0], e.gy + 0.04, e.p[2]];
 const leafPal = (F, o) => (o.variant === 'autumn' || o.autumn || F.autumn > 0.4 ? PAL.autumn : PAL.leaves);
 
 function impact(K, e, heavy) {
-  const { p, k } = e, col = K.col(e.o, heavy ? '#ff9020' : PAL.hit), life = heavy ? TUNE.heavyHitSec : TUNE.hitSec, s = (heavy ? 0.85 : 0.55) * k;
-  const b = K.sp('burst', p, life * 0.6).s(s * 0.8, s * 1.25).c(col, 1.3); b.rot = K.rr(0, TAU); b.fin = 0; b.fout = 0.5; b.pull = 0.7; b.pop = 0.06;
-  const w = K.sp('burst', p, life * 0.4).s(s * 0.45, s * 0.6).c(WHITE, 1.8); w.rot = b.rot; w.fin = 0; w.pull = 0.75; w.add = 0.2;
-  K.glow(p, col, s * 1.6, life * 0.8, 1, 0.4);
-  if (heavy) K.ring(p, col, s * 0.6, s * 2.4, life * 0.8, null, 'shock', 1.4).a = 0.7;
-  const n = K.n(heavy ? 14 : 8);
+  const { p, k } = e, col = K.col(e.o, heavy ? '#ff9020' : PAL.hit), life = heavy ? TUNE.heavyHitSec : TUNE.hitSec;
+  const share = K.crowd(p), s = (heavy ? 0.75 : 0.5) * k * (0.7 + 0.3 * share);
+  const b = K.sp('burst', p, life * 0.55).s(s * 0.8, s * 1.2).c(col, 1.2); b.rot = K.rr(0, TAU); b.fin = 0; b.fout = 0.6; b.pull = 0.7; b.pop = 0.06; b.a = TUNE.hitAlpha * (0.6 + 0.4 * share);
+  const w = K.sp('burst', p, life * 0.4).s(s * 0.45, s * 0.6).c(mix(col, WHITE, 0.75), 1.7); w.rot = b.rot; w.fin = 0; w.pull = 0.75; w.add = 0.2; w.a = 0.5 + 0.5 * share;
+  K.glow(p, col, s * 1.4, life * 0.7, 1, TUNE.hitGlow * share);
+  if (heavy && share > 0.7) K.wave(p, col, s * 0.6, s * 2, life * 0.7, null, K.PRESSURE, 1.3).a = 0.6;
+  const n = K.n((heavy ? 14 : 8) * share);
   for (let i = 0; i < n; i++) {
-    const d = K.dir(e.aimed ? e.dir : null, 0.9), q = K.spark(along(p, d, s * 0.3), d, (heavy ? 11 : 8) * k * K.rr(0.6, 1.2), i % 2 ? col : WHITE, life * K.rr(0.7, 1.2), 0.07 * k, 2);
+    const d = K.dir(e.aimed ? e.dir : null, 0.9), q = K.spark(along(p, d, s * 0.3), d, (heavy ? 11 : 8) * k * K.rr(0.6, 1.2), i % 2 ? col : mix(col, WHITE, 0.6), life * K.rr(0.7, 1.2), 0.06 * k, 1.6);
     q.grav = 2; q.drag = 6; q.asp = 0.05; q.pull = 0.5; q.add = 0.4;
   }
-  for (let i = K.n(heavy ? 5 : 2); i--;) { const d = K.dir(e.aimed ? [e.dir[0], 0.6, e.dir[2]] : UP, 1); const q = K.vel(K.sp('star', p, life * 1.6).s(0.1 * k, 0.05 * k).c(C(PAL.gold), 1.5), d, 4 * k * K.rr(0.6, 1.1)); q.drag = 4; q.grav = 3; q.spin = K.rr(-8, 8); q.pop = 0.1; q.fin = 0; q.pull = 0.5; }
-  if (heavy) { K.cloud(p, 5, C('#f0e6d8'), 0.4 * k, 0.5 * k, 0.6, 0.45); K.F.light(p, col, 18, 6, 0.2); }
+  for (let i = K.n((heavy ? 5 : 2) * share); i--;) { const d = K.dir(e.aimed ? [e.dir[0], 0.6, e.dir[2]] : UP, 1); const q = K.vel(K.sp('star', p, life * 1.6).s(0.09 * k, 0.05 * k).c(C(PAL.gold), 1.3), d, 4 * k * K.rr(0.6, 1.1)); q.drag = 4; q.grav = 3; q.spin = K.rr(-8, 8); q.pop = 0.1; q.fin = 0; q.pull = 0.5; }
+  if (heavy) { K.cloud(p, 4 * share, C('#b8ac9c'), 0.4 * k, 0.45 * k, 0.5, 0.25); if (share > 0.7) K.F.light(p, col, 12, 5, 0.18); }
 }
 
 function dizzy(K, e, dur) {
@@ -70,7 +71,7 @@ function explosion(K, e, k, col) {
   K.sparks(p, 30, col, 12 * Math.sqrt(k), UP, 1.5, 0.9, 0.04 * k);
   for (let i = K.n(12); i--;) { const q = K.vel(K.ember(p, col, 0.06 * k, K.rr(1, 2)), K.dir(UP, 1.3), 6 * k); q.drag = 2; q.grav = 2; }
   K.ring(p, col, 0.5 * k, 3.5 * k, 0.25, null, 'shock', 1.2).a = 0.35;
-  if (near) { K.ring(onG(e), C('#ffe0b0'), 0.5, 5 * k, 0.45, UP, 'shock', 1).a = 0.4; K.dustRing(e.p, 14, dustCol(K, { ...e, o: {} }), 3 * k, 1 * k, 1.3, 0.5, e.gy); K.F.decal({ kind: 'scorch', pos: onG(e), size: 3 * k }); }
+  if (near) { K.wave(onG(e), C('#ffe0b0'), 0.5, 5 * k, 0.45, UP, K.WAVE, 1).a = 0.35; K.dustRing(e.p, 14, dustCol(K, { ...e, o: {} }), 3 * k, 1 * k, 1.3, 0.5, e.gy); K.F.decal({ kind: 'scorch', pos: onG(e), size: 3 * k }); }
   K.F.debris(p, 'stone', 8, { k: 0.6 * k, speed: 8, color: '#3a3028' });
   K.F.light(p, col, 120 * k, 18 * k, 0.7, true); K.F.burst(p, 6 * k, 10);
 }
@@ -167,7 +168,7 @@ export const R = {
   ko_stars(K, e) { dizzy(K, e, e.o.dur || TUNE.dizzySec); },
   clang(K, e) {
     const { p, k } = e, col = K.col(e.o, '#ffc060');
-    K.flash(p, C('#fff0d0'), 0.8 * k, 0.18, 'flare', 3); K.glow(p, col, 0.8 * k, 0.25, 1.5, 0.7);
+    K.flash(p, C('#fff0d0'), 0.6 * k, 0.16, 'flare', 2); K.glow(p, col, 0.7 * k, 0.22, 1.2, 0.4);
     K.ring(p, C('#e0ecff'), 0.1, 0.8 * k, 0.22, null, 'shock', 1.5).a = 0.6;
     for (let i = K.n(22); i--;) { const q = K.spark(p, K.dir(e.aimed ? e.dir : null, 1.2), K.rr(4, 11) * k, col, K.rr(0.25, 0.6), 0.045 * k, 5); q.floor = e.gy; q.bounce = 0.4; q.grav = 12; }
     K.F.light(p, col, 20, 6, 0.15);
@@ -193,12 +194,15 @@ export const R = {
     });
   },
   shockwave(K, e) {
-    const rad = e.rad || 3 * e.k, col = K.col(e.o, '#fff0d8'), g = onG(e), air = e.p[1] - e.gy > 1.5;
-    if (air) { K.ring(e.p, col, 0.3, rad, 0.45, null, 'shock', 1.5); K.ring(e.p, col, 0.3, rad, 0.45, UP, 'shock', 1.5); return; }
-    K.ring(g, col, 0.3, rad * 1.1, 0.45, UP, 'shock', 1.6).a = 0.9;
-    const r2 = K.ring(up(g, 0.05), col, 0.2, rad * 0.9, 0.6, UP, 'ring', 1); r2.delay = 0.06; r2.a = 0.6;
-    K.dustRing(g, 12 + rad * 4, dustCol(K, { ...e, o: {} }), rad * 0.9, 0.6 + rad * 0.18, 1, 0.7, e.gy);
-    for (let i = K.n(14); i--;) { const a = K.rr(0, TAU), d = [Math.cos(a), 0.05, Math.sin(a)]; const q = K.spark(up(g, 0.2), d, rad * 4, col, 0.3, 0.05, 1.5); q.grav = 0; q.drag = 3; q.a = 0.6; }
+    const rad = e.rad || 3 * e.k, tinted = e.o.color != null || e.o.tint != null, col = K.col(e.o, '#e8d8c0'), g = onG(e), air = e.p[1] - e.gy > 1.5;
+    if (air) {
+      for (let i = 0; i < 2; i++) { const q = K.wave(e.p, col, Math.min(0.3, rad * 0.2), rad * (1 - i * 0.25), 0.5, null, K.PRESSURE, 1.2); q.a = 0.75 - i * 0.25; q.delay = i * 0.08; }
+      K.wave(e.p, col, Math.min(0.3, rad * 0.2), rad, 0.5, UP, K.WAVE, 1.2).a = 0.6;
+      return;
+    }
+    const dust = dustCol(K, { ...e, o: {} });
+    K.quake(g, e.gy, rad, tinted ? mix(dust, col, 0.4) : dust, tinted ? col : mix(dust, col, 0.7));
+    for (let i = K.n(10); i--;) { const a = K.rr(0, TAU), d = [Math.cos(a), 0.05, Math.sin(a)]; const q = K.spark(up(g, 0.15), d, rad * 4, tinted ? col : dust, 0.28, 0.05, 1.2); q.grav = 0; q.drag = 3; q.a = 0.5; q.add = tinted ? 0.8 : 0.3; q.lit = tinted ? 0 : 0.8; }
     groundBits(K, e, 8, 1.5);
     K.F.burst(g, rad * 1.3, 8);
   },
@@ -208,16 +212,15 @@ export const R = {
     const d0 = e.to && !e.o.dir ? norm(sub(e.to, e.p)) : e.dir;
     K.task(dur, (t, dt, u) => {
       const p = e.follow(), d = e.actor && !e.o.dir && !e.to ? [Math.sin(e.actor.yaw), 0, Math.cos(e.actor.yaw)] : d0, pw = Math.min(1, t * 8) * (1 - u * u);
-      acc += dt * 11; acc2 += dt * 60 * K.F.density;
+      acc += dt * 8; acc2 += dt * 40 * K.F.density;
       while (acc >= 1) {
         acc--; n++;
-        const q = K.vel(K.sp(n % 2 ? 'shock' : 'ring', along(p, d, 0.2), 0.55).s(0.15 * k, range * 0.42).c(col, 1.3), d, range * 2.2);
-        q.axis(FLAT, d[0], d[1], d[2]); q.drag = 1.2; q.add = 0.7; q.a = 0.75 * pw; q.fin = 0.1; q.fout = 0.8;
-        const w = K.vel(K.sp('rays', along(p, d, 0.3), 0.4).s(0.3 * k, range * 0.3).c(col, 1.2), d, range * 1.8); w.axis(FLAT, d[0], d[1], d[2]); w.rot = K.r() * 6; w.add = 1; w.a = 0.35 * pw;
+        const q = K.vel(K.wave(along(p, d, 0.2), col, 0.15 * k, range * 0.38, 0.55, d, n % 2 ? K.PRESSURE : K.WAVE, 1.5), d, range * 2.2);
+        q.drag = 1.2; q.add = 0.5; q.a = TUNE.roarAlpha * pw; q.fin = 0.15; q.fout = 0.8;
       }
-      while (acc2 >= 1) { acc2--; const v = K.dir(d, 0.45); const q = K.spark(along(p, v, 0.4), v, range * K.rr(2, 3.2), col, 0.35, 0.06 * k, 1.4); q.grav = 0; q.drag = 1; q.asp = 0.06; q.a = 0.7 * pw; q.add = 0.5; }
-      if (K.r() < dt * 14) { const at = along(p, K.dir([d[0], 0, d[2]], 0.4), K.rr(1, range * 0.8)); at[1] = e.gy + 0.3; const q = K.vel(K.puff(at, dustCol(K, { ...e, o: {} }), 0.3, 1.1 * k, 0.9, 0.4), d, 6); q.soft = e.gy; }
-      K.now('glow', p[0] + d[0] * 0.3, p[1] + d[1] * 0.3, p[2] + d[2] * 0.3, 0.7 * k, col, 1, 0.25 * pw);
+      while (acc2 >= 1) { acc2--; const v = K.dir(d, 0.45); const q = K.spark(along(p, v, 0.4), v, range * K.rr(2, 3.2), col, 0.35, 0.055 * k, 1.2); q.grav = 0; q.drag = 1; q.asp = 0.06; q.a = 0.6 * pw; q.add = 0.4; }
+      if (K.r() < dt * 14) { const at = along(p, K.dir([d[0], 0, d[2]], 0.4), K.rr(1, range * 0.8)); at[1] = e.gy + 0.3; const q = K.vel(K.puff(at, dustCol(K, { ...e, o: {} }).map(v => v * TUNE.dustGain), 0.3, 0.9 * k, 0.9, 0.25), d, 6); q.soft = e.gy; }
+      K.now('glow', p[0] + d[0] * 0.3, p[1] + d[1] * 0.3, p[2] + d[2] * 0.3, 0.6 * k, col, 1, 0.1 * pw);
     });
     for (let i = K.n(10); i--;) { const at = along(e.p, K.dir([d0[0], 0, d0[2]], 0.5), K.rr(1, range * 0.7)); at[1] = e.gy + 0.2; const q = K.flutter('leaf', at, C(K.pick(leafPal(K.F, e.o))), 0.07, 1.6, e.gy); K.vel(q, [d0[0], 0.5, d0[2]], 9); q.delay = K.rr(0, 0.4); }
     K.F.burst(along(e.p, d0, range * 0.4), range * 0.7, 7);
@@ -237,8 +240,7 @@ export const R = {
     const rad = e.rad || 2.5 * e.k;
     K.F.decal({ kind: 'crack', pos: g, size: rad * 2, life: 12 }); K.F.decal({ kind: 'crack', pos: g, size: rad * 1.3, life: 12 });
     K.F.decal({ kind: 'soot', pos: g, size: rad * 1.2, color: '#2a2018', opacity: 0.5 });
-    K.ring(g, C('#fff0d8'), 0.3, rad * 1.2, 0.4, UP, 'shock', 1.3);
-    K.dustRing(g, 16, col, rad, 0.9 * e.k, 1.2, 0.6, e.gy);
+    K.quake(g, e.gy, rad * 1.1, col, mix(col, C('#e8d8c0'), 0.4));
     K.F.debris(up(g, 0.2), sf, 16, { k: e.k, speed: 7, up: 1, size: [rad, 0.1, rad] });
     K.F.burst(g, rad * 1.5, 9);
   },
@@ -255,7 +257,7 @@ export const R = {
     if (e.surf === 'water') return R.splash(K, e);
     K.dustRing(e.p, 8 + 4 * k, dustCol(K, e), 1.2 * k, 0.65 * k, 0.7 + 0.3 * k, e.surf === 'carpet' || e.surf === 'metal' ? 0.35 : 0.7, e.gy);
     groundBits(K, e, 6, 1 + k * 0.3);
-    if (k > 1.3) K.ring(onG(e), dustCol(K, e), 0.3, 2 * k, 0.4, UP, 'shock', 1).a = 0.5;
+    if (k > 1.3) K.wave(onG(e), dustCol(K, e), 0.3, 2 * k, 0.6, UP, K.GUST).a = 0.35;
   },
   footstep(K, e) {
     const k = e.k, g = onG(e);
@@ -305,7 +307,7 @@ export const R = {
   },
   high_note(K, e) { // a sung note so high that glass gives way
     const dur = e.o.dur || 1.2, rad = e.rad || 8, col = K.col(e.o, '#c8e8ff'); let acc = 0;
-    K.task(dur, (t, dt, u) => { acc += dt * 6; while (acc >= 1) { acc--; const p = e.follow(); const q = K.ring(p, col, 0.2, rad * (0.4 + u * 0.5), 0.6, null, 'shock', 1.2); q.a = 0.3; if (K.r() < 0.5) { const n = K.vel(K.sp('note', p, 0.9).s(0.15).c(col, 1.5), K.dir(e.dir, 1), 4); n.drag = 2; n.turb = 2; } } });
+    K.task(dur, (t, dt, u) => { acc += dt * 6; while (acc >= 1) { acc--; const p = e.follow(); const q = K.wave(p, col, 0.2, rad * (0.4 + u * 0.5), 0.6, null, K.PRESSURE, 1.2); q.a = 0.35; if (K.r() < 0.5) { const n = K.vel(K.sp('note', p, 0.9).s(0.15).c(col, 1.5), K.dir(e.dir, 1), 4); n.drag = 2; n.turb = 2; } } });
     const pts = e.o.targets || Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * TAU + K.r(); return [e.p[0] + Math.cos(a) * rad * 0.5, e.p[1] - 0.5, e.p[2] + Math.sin(a) * rad * 0.5]; });
     pts.forEach((p, i) => K.after(dur * 0.5 + i * 0.12, () => shatterGlass(K, { ...e, p, k: 0.6, aimed: false, o: {}, gy: K.F.ground(p[0], p[1], p[2]) ?? e.gy })));
   },
@@ -370,7 +372,7 @@ export const R = {
   // ------------------------------------------------------------ magic
   smoke_puff(K, e) { poof(K, e, e.k, K.col(e.o, '#d8d4d0'), false); },
   poof(K, e) { poof(K, e, e.k, K.col(e.o, '#d8c0ff'), true); },
-  magic_burst(K, e) { magicBurst(K, e, e.rad ? Math.max(0.6, e.rad / 1.8) : e.k, K.col(e.o, PAL.magic)); if (e.rad) K.ring(onG(e), K.col(e.o, PAL.magic), 0.3, e.rad * 1.1, 0.5, UP, 'shock', 2.5); },
+  magic_burst(K, e) { magicBurst(K, e, e.rad ? Math.max(0.6, e.rad > 3 ? 1.67 + (e.rad - 3) / 5 : e.rad / 1.8) : e.k, K.col(e.o, PAL.magic)); if (e.rad) K.ring(onG(e), K.col(e.o, PAL.magic), 0.3, e.rad * 1.1, 0.5, UP, 'shock', 2.5); },
   magic_bolt(K, e) {
     const k = e.k, col = K.col(e.o, PAL.magic), to = target(e, 8);
     K.flash(e.p, col, 0.7 * k, 0.2);
