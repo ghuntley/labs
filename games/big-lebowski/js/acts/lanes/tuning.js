@@ -40,19 +40,27 @@ export const K = {
 
   // the brawl
   brawl: {
-    arenaM: 5.2, moveMps: 2.7, accelPerSec: 14, turnPerSec: 12,
-    // the bag on its handle
-    armM: 0.95, gravity: 9.8, bagDampPerSec: 0.9, swingDrive: 46, swingDriveSec: 0.32, swingCoolSec: 0.55,
-    hitSpeedMps: 3.6, heavySpeedMps: 6.2, hitReachM: 0.62, windUpSec: 0.7, windUpMul: 1.5, magnetM: 2.6, magnetConeRad: 1.1, lungeMps: 3.2,
+    stepHz: 120, arenaM: 4.6, bodyM: 0.75,
+    moveMps: 2.8, swingMoveMul: 0.55, accelPerSec: 12, turnPerSec: 11,
+    // the bag on its handle: a weight on a tether from the chest
+    pivotM: 1.3, armM: 0.95, bagRadiusM: 0.16, gravity: 9.8, bagDampPerSec: 1.2, restPullPerSec2: 14, restAheadM: 0.32,
+    // swinging: each press drives the bag round; pressing again while it still moves builds momentum
+    swingMps: 6, swingGainMps: 1.3, swingDrive: 60, swingArcRad: 2.9, swingHeightM: 1.0, swingDriveSec: 0.45, swingCoolSec: 0.5, chainSec: 1.1, chainMax: 3, maxBagMps: 11,
+    hitSpeedMps: 3.2, heavySpeedMps: 8.2, hitReachM: 0.55, hitBounce: -0.25, magnetM: 2.8, lungeMps: 3.4, lungeStopM: 1.05,
     // dodging
-    dodgeMps: 7.5, dodgeSec: 0.26, dodgeSafeSec: 0.42, dodgeCoolSec: 0.45, perfectDodgeSec: 0.22,
+    dodgeMps: 7.5, dodgeSec: 0.24, dodgeSafeSec: 0.45, dodgeCoolSec: 0.4, perfectDodgeSec: 0.22, counterSec: 1.6,
     // the kicker
-    foeMps: 2.3, foeKeepM: 1.9, warnSec: 0.85, warnMinSec: 0.6, kickReachM: 1.55, kickConeRad: 0.75, kickSec: 0.5, recoverSec: 1.15, gapSec: 0.9,
-    lungeWarnSec: 1.0, lungeDistM: 3.6, lungeSec: 0.45, lungeWidthM: 0.7,
-    hurtRadiusM: 0.3, mercySec: 1.4, stunSec: 0.5,
+    foeMps: 2.4, foeKeepM: 1.9, foeCircleMps: 1.1, firstWaitSec: 3, gapSec: 1.3, gapMinSec: 0.7,
+    warnSec: 0.8, warnMinSec: 0.6, firstWarnMul: 1.5, trackUntil: 0.6,
+    kickReachM: 1.7, kickConeRad: 0.6, kickSec: 0.45, kickStepMps: 2.5, recoverSec: 1.2,
+    highReachM: 1.8, highConeRad: 1.0, highWarnMul: 1.2,
+    flyWarnSec: 1.05, flyDistM: 4.2, flySec: 0.5, flyWidthM: 0.6, flyFromM: 2.6, flyRecoverSec: 1.6,
+    hurtRadiusM: 0.25, mercySec: 1.5, stunSec: 0.45, hurtPushMps: 4,
     // progress
-    hp: 7, lightHit: 0.6, heavyHit: 1.3, counterHit: 1.6, maxSec: 75, tireAfterSec: 40,
-    hitStopMs: 70, heavyStopMs: 120, knockMps: 4.5, shakeLight: 0.25, shakeHeavy: 0.5,
-    camDistM: 5.2, camHeightM: 2.5,
+    hp: 12, lightHit: 1, heavyHit: 1.7, counterMul: 1.3, reelSec: 0.55, heavyReelSec: 0.9, maxSec: 80, tireAfterSec: 45, tirePerSec: 0.3,
+    // while guarding he turns most swings aside; each one wears the guard down
+    guardChip: 0.1, guardBreak: 4, guardBreakHit: 0.8, openHits: 2,
+    hitStopMs: 60, heavyStopMs: 120, knockMps: 3.5, heavyKnockMps: 6, shakeLight: 0.25, shakeHeavy: 0.5, endSec: 1.6,
+    camDistM: 4.6, camHeightM: 2.1, camAimM: 0.6, camTurnPerSec: 1.6, camSwingRad: 0.9, camFovDeg: 44,
   },
 };

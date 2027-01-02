@@ -240,9 +240,9 @@ export function smother(g, o = {}) {
         G.cov = 0; G.ringing = true; o.onRing?.(g, G.i, !!inp.held);
       }
       let held = !!inp.held && !G.spent;
-      G.grip = clamp(G.grip + (held ? -K.smotherTirePerSec / g.ease : K.smotherRestPerSec) * dt, 0, 1);
+      G.grip = clamp(G.grip + (held ? -(G.ringing ? 0.6 : 1.6) * K.smotherTirePerSec / g.ease : K.smotherRestPerSec) * dt, 0, 1);
       if (G.grip <= 0) { G.spent = true; held = false; g.sfx('groan', 0.3); }
-      if (G.spent && G.grip > 0.5) G.spent = false;
+      if (G.spent && G.grip > 0.5 && !inp.held) G.spent = false;
       if (G.ringing) {
         if (held) G.cov += dt;
         if ((G.buzz = (G.buzz || 0) - dt) <= 0) { G.buzz = 0.25; g.rumble(held ? 0.15 : 0.4, 120); }

@@ -188,7 +188,7 @@ export function cover(spec, o = {}) {
 // run alongside unless wrapped in wait().
 export const wait = f => Object.assign(g => f(g), { waits: true });
 function plan(g, id, P, bg) {
-  const src = g.block(id), o = {}, out = []; let n = 0, k = 0;
+  const src = g.block(id), o = {}, out = []; let n = 0, k = 0, chain = null;
   for (const key in P) if (typeof P[key] === 'function' && !isCam(P[key]) && !/^(\d+|end|cover|each)$/.test(key)) o[key] = P[key];
   if (P.free) o.free = true;
   const step = s => {
@@ -211,14 +211,25 @@ function plan(g, id, P, bg) {
     };
     const prev = out[out.length - 1];
     if (!bg && (e.how === 'cut' || e.how === 'over') && prev?.k === 'say') {
-      // an interruption has to follow its line directly
+      // an interruption has to follow its line directly, so its step waits alongside
       const run = o[key];
-      o[key] = () => {
-        if (g.ff) { run(); return; }
-        g.spawn((function* () { let t = 0; const max = g.length(prev) + 2; while (g.dlg?.line !== e && g.talking && t < max && !g.ff && !g.skipTalk) { t += g.dt; yield; } run(); })());
-      };
-      out.splice(out.length - 1, 0, { k: 'do', id: key }); out.push(e);
-    } else out.push({ k: 'do', id: key }, e);
+      if (!chain) {
+        const C = chain = { list: [], max: g.length(prev) + 3 };
+        o[key] = () => {
+          if (g.ff) { for (const c of C.list) c.run(); return; }
+          g.spawn((function* () {
+            let t = 0;
+            for (const c of C.list) {
+              while (g.dlg?.line !== c.e && g.talking && t < C.max && !g.ff && !g.skipTalk) { t += g.dt; yield; }
+              c.run();
+            }
+          })());
+        };
+        out.splice(out.length - 1, 0, { k: 'do', id: key });
+      }
+      chain.list.push({ e, run }); chain.max += g.length(e) + 1;
+      out.push(e);
+    } else { chain = null; out.push({ k: 'do', id: key }, e); }
   }
   if (P.end) { o._end = () => { for (const s of [].concat(P.end)) { const r = step(s)(); if (r) return r; } }; out.push({ k: 'do', id: '_end' }); }
   return { B: out, o };
