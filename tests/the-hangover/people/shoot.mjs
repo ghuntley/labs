@@ -22,7 +22,8 @@ try {
   page.on('pageerror', e => { console.log('page error:', e.stack || e.message); code = 1; });
   page.on('console', m => { const t = m.text(); if ((m.type() === 'error' || m.type() === 'warning' || A.v) && !seen.has(t)) { seen.add(t); console.log(m.type() + ':', t.slice(0, 4000)); if (/Shader Error|VALIDATE_STATUS|people:/.test(t)) code = 1; } });
   await page.goto(`http://127.0.0.1:${server.address().port}/games/the-hangover/?capture&q=${A.q || 'medium'}`);
-  await page.waitForFunction(() => window.__capture?.ready, null, { timeout: 180000 });
+  const died = new Promise((_, no) => page.on('console', m => { if (/SyntaxError|does not provide an export/.test(m.text())) no(new Error(m.text())); }));
+  await Promise.race([died, page.waitForFunction(() => window.__capture?.ready, null, { timeout: 180000 })]);
   await page.addScriptTag({ url: '/tests/the-hangover/people/studio.js', type: 'module' });
   await page.waitForFunction(() => window.__studio, null, { timeout: 20000 });
   let cur = null;

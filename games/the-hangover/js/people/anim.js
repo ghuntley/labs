@@ -1,7 +1,8 @@
 // Drives one body: locomotion, held poses, talk, one-off actions, gaze, held things, reach and grounding.
 import { B, NT, SIDE, NF, Pose, Rig, clamp, mix, smooth, damp, wrap, rng, wobble, qrot, qinvrot, qeuler, qmul, qlerp, qaxis, qfrom } from './rig.js';
 import { Poser, GRIP, ease } from './poser.js';
-import { ACTS, MANNER, TALK, FIDGETS, holdOf, phoneUp } from './acting.js';
+import { ACTS, MANNER, TALK, FIDGETS, holdOf, phoneUp, toMouth } from './acting.js';
+import * as Seat from './seated.js';
 import { HITS, clipOf } from './clips.js';
 import { FEEL } from './tuning.js';
 
@@ -23,6 +24,7 @@ export class Animator {
     this.t = this.r() * 20; this.face = null; this.faceW = 0; this.eyeYaw = 0; this.eyePitch = 0;
     this.sway = [0, 0, 0]; this.swayV = [0, 0, 0]; this.prevHead = null;
     this.footY = [0, 0]; this.reachW = [0, 0]; this.reachP = [[0, 0, 0], [0, 0, 0]]; this.holdW = [0, 0]; this.held = [null, null];
+    this.around = null; this.plan = null; this.planKey = ''; this.used = [0, 0]; this.keep = [0, 0];
     this.detail = 2; this.prop = null; this.propW = 0; this.partner = 0; this.actLook = 1; this.actBusy = 0;
     this.reset();
   }
@@ -33,6 +35,7 @@ export class Animator {
     this.yaw = 0; this.pitch = 0; this.lookW = 0; this.lean = 0; this.bank = 0; this.prev = null; this.turnRate = 0; this.dirA = 0; this.back = false;
     this.idleT = 0; this.fidget = null; this.nextFidget = FEEL.fidgetAfterSec + this.r() * FEEL.fidgetGapSec; this.shift = 0; this.shiftTo = 0; this.shiftT = 2 + this.r() * 5;
     this.stateT = 0; this.prevHead = null; this.sway.fill(0); this.swayV.fill(0); this.lying = null; this.beatT = 9; this.latch = null; this.babyW = 0; this.phoneW = 0; this.crab = 0;
+    this.plan = null; this.planKey = '';
     this.holdW[0] = this.holdW[1] = 0; this.reachW[0] = this.reachW[1] = 0; this.footY[0] = this.footY[1] = 0; this.drop = 0;
   }
 
@@ -68,9 +71,10 @@ export class Animator {
         const keep = this.Bp.copy(this.out); keep.blend(P, 1, d.mask === 'arms' ? ARMS : UPPER); P.copy(keep);
       }
       r.set(P);
-      if (d.kind === 'sit') this.seatLegs(c.seat, d);
+      if (d.kind === 'sit') this.seatLegs(c.seat, d, src);
     }
     if (d.fn) { d.fn(c, t, u); c.settle(); }
+    if (d.hands && !layer) this.sitHands(d, name, t, a);
     if (d.face) c.emote(d.face, d.faceW ?? 0.8);
     if (d.busy) c.busy |= d.busy;
   }
@@ -83,7 +87,7 @@ export class Animator {
     P.p[1] += clamp(mix(phys, want, 0.5), seat + 0.07 * k, seat + 0.15 * k) + (d.slouch || 0) * k - this.lib.meanY(cl) * F.hip;
     P.p[2] += -0.06 * k + (d.dz || 0) * k;
   }
-  seatLegs(seat, d) {
+  seatLegs(seat, d, src) {
     const r = this.rig, F = this.F, k = F.k;
     for (let s = 0; s < 2; s++) {
       const S = SIDE[s], f = S.foot * 3; let x = r.wp[f], y = r.wp[f + 1], z = r.wp[f + 2];
@@ -91,8 +95,63 @@ export class Animator {
       const floor = F.ankle;
       if (seat > 0.55 * k) { y = Math.max(floor, r.wp[1] - F.shin - 0.06 * k); z = Math.min(z, r.wp[2] + F.thigh * 0.85); } // high stool: feet on the rung
       else y = floor;
+      if (d.hands && src === 'sitRelax') { // legs stretched out and apart, so that there is a lap
+        const out = (this.fem ? 0.13 : 0.19) * k + Math.max(0, F.waist - 0.2 * k);
+        z = r.wp[2] + F.thigh + (seat > 0.55 * k ? 0 : (d.hands === 'slump' ? 0.16 : 0.1) * k) + (s ? 0.05 * k : 0);
+        r.reachLeg(s, S.sg * out, y, z, S.sg * 0.35, 1, 0.4); qeuler(q, 0, 0, S.sg * 0.2, 0); r.setWorld(S.foot, q); continue;
+      }
       r.nudge(s, true, x, y, z);
     }
+  }
+
+  // ------------------------------------------------------------ seated hands
+  // What is in front of this seat. `around` looks at the scenery; without it a table is assumed where the pose expects one.
+  sitPlan(d, name, a) {
+    const c = this.c, p = a.pos || [0, 0, 0], style = d.hands, host = a.ride?.host;
+    const wheel = style === 'wheel' ? this.around?.wheel?.(a) || null : null;
+    const key = host ? `${name}|${c.seat}|${host.uid ?? host.id}|${!!wheel}` : `${name}|${c.seat}|${p[0].toFixed(2)}|${p[1].toFixed(2)}|${p[2].toFixed(2)}|${(a.heading || 0).toFixed(2)}|${a.hands?.R || ''}${a.hands?.L || ''}`;
+    const looks = style === 'table' || style === 'eat' || style === 'keys' || style === 'talk';
+    // furniture that arrives late gets a second look
+    let again = false;
+    if (key === this.planKey && this.lookAgain && this.t >= this.lookAgain) { this.lookAgain = 0; const t = this.around.table(a, c.seat, style === 'keys'); again = !!t || (this.blind && t !== undefined); }
+    if (key !== this.planKey || !this.plan || again) {
+      let table = null; this.lookAgain = 0; this.blind = false;
+      if (looks) {
+        table = this.around?.table && !host ? this.around.table(a, c.seat, style === 'keys') : undefined;
+        if (this.around?.table && !host && table === undefined) { this.blind = true; this.lookAgain = this.t; }
+        else if (table === null && !again) this.lookAgain = this.t + 1.5;
+        if (style === 'keys') table ||= { y: Math.max(0.72, c.seat + 0.22), edge: [0.36 * this.F.k, 0.36 * this.F.k], guess: true };
+        else if (table === undefined && style !== 'talk') table = Seat.guessTable(c.seat, this.F.k);
+      }
+      if (this.plan && this.planKey.startsWith(name + '|') && !this.snap && this.fade >= 1) this.crossfade(FEEL.poseBlendSec);
+      this.plan = Seat.plan(c, style, table, wheel); this.planKey = key;
+    }
+    const W = this.plan.wheel;
+    if (W) { if (wheel) Object.assign(W, wheel); else W.turn = clamp(host?.steer || 0, -1, 1) * 0.9; W.turn += wobble(this.t * 0.5, this.seed) * 0.04; }
+    return this.plan;
+  }
+  sitHands(d, name, t, a) {
+    const c = this.c, P = this.sitPlan(d, name, a);
+    Seat.settleIn(c, P);
+    this.chat = d.chat ?? this.talkW * (this.talkK || 0.8) * (d.talk ?? 1);
+    this.placeHands(P, t, a, 1, 1);
+    // hands on a table or wheel stay there with what they hold
+    for (let s = 0; s < 2; s++) {
+      const id = a.hands?.[SIDE[s].s];
+      if (P.on[s] && !(id && !P.wheel && (holdOf(id).both || (id === 'phone' && (this.phoneHold > 0 || this.ctx?.g?.line?.phone))))) c.busy |= 1 << s;
+    }
+  }
+  placeHands(P, t, a, w0, w1) {
+    const c = this.c;
+    if (P.style === 'eat') return Seat.bite(c, P, t, toMouth, w0, w1);
+    if (P.style === 'keys') return Seat.keysPlay(c, P, t, w0, w1);
+    if (P.wheel) { Seat.rest(c, 0, P, w0); Seat.rest(c, 1, P, w1); return; }
+    const lead = a.hands?.[SIDE[P.lead].s] ? 1 - P.lead : P.lead, keep = P.lead; P.lead = lead;
+    for (let s = 0; s < 2; s++) {
+      const id = a.hands?.[SIDE[s].s], w = s ? w1 : w0;
+      if (id && P.on[s]) { if (w > 0.001) Seat.holdOnTable(c, s, P, holdOf(id), w); } else Seat.gesture(c, s, P, id ? 0 : this.chat, this.t, this.energy || 0, w);
+    }
+    P.lead = keep;
   }
 
   // ------------------------------------------------------------ frame
@@ -142,7 +201,7 @@ export class Animator {
       if (this.talkW > 0.01 && this.talkClip) {
         this.sample(this.talkClip, this.talkT, this.A, true);
         const w = this.talkW * this.talkK * (d.talk ?? 1);
-        if (kind === 'sit') this.out.blend(this.A, w * 0.8, ARMS); else { this.out.blend(this.A, w, UPPER); }
+        if (kind === 'sit') { if (!d.hands) this.out.blend(this.A, w * 0.8, ARMS); } else { this.out.blend(this.A, w, UPPER); }
       }
     }
     if (this.moveW > 0) {
@@ -193,6 +252,17 @@ export class Animator {
     this.carry(dt, a, kind, free);
     if (a.marks?.cuffs && !d.cuffed && !this.actCuffed && kind !== 'lie' && full < 0.5) { ACTS.cuffed.carry(c, this.t, 0); }
     this.gaze(dt, a, ctx, kind, Math.min(look, this.actLook));
+    // turning to look must not drag resting hands off the table
+    if (d.hands && this.plan && this.fade >= 1 && !a.marks?.cuffs) {
+      for (let s = 0; s < 2; s++) {
+        const o = 1 - s, both = this.held[o] && holdOf(this.held[o]).both ? this.holdW[o] : 0;
+        this.keep[s] = (1 - this.used[s]) * (1 - full) * (1 - Math.max(this.holdW[s], both)) * (s === 0 ? 1 - this.babyW : 1);
+      }
+      if (this.keep[0] > 0.01 || this.keep[1] > 0.01) {
+        this.placeHands(this.plan, this.stateT, a, this.keep[0], this.keep[1]);
+        for (let s = 0; s < 2; s++) { const id = a.hands?.[SIDE[s].s]; if (id) c.grip(s, holdOf(id).g, 1); }
+      }
+    }
     this.reachFor(dt, a);
     if (FEEL.on.feet && upright && !a.fixed && ctx.ground && this.detail > 0 && !this.air) this.ground(dt, a, ctx);
     this.secondary(dt, a);
@@ -251,7 +321,7 @@ export class Animator {
   }
 
   actLayer(dt, a, kind, upright) {
-    const act = a.act; this.actBusy = 0; this.actLook = 1; this.fullW = 0; this.actCuffed = false;
+    const act = a.act; this.actBusy = 0; this.used[0] = this.used[1] = 0; this.actLook = 1; this.fullW = 0; this.actCuffed = false;
     if (act && (!this.act || this.act.n !== act.n || this.act.clip !== act.clip)) {
       let name = act.clip, d = ACTS[name];
       if (name === 'get_up' && this.lying === 'front') { name = 'get_up_front'; d = ACTS[name]; }
@@ -284,6 +354,7 @@ export class Animator {
     this.build(d, A.name, t, u, seat === a.seat ? a : Object.assign(Object.create(a), { seat }), upper ? A : null); this.inAct = false;
     const c = this.c; this.rig.get(this.actPose);
     if (w > 0.3) this.actBusy = c.busy | (d.src && !d.fn ? 3 : 0);
+    for (let s = 0; s < 2; s++) this.used[s] = d.src || d.busy & (1 << s) ? w : Math.min(1, c.used[s] * 3) * w;
     this.actLook = mix(1, c.look, w); this.takeFace(w); this.actCuffed = !!d.cuffed;
     if (c.air) this.air = true;
     if (d.latch && u > 0.5 && !A.latched) { A.latched = true; this.latch = { on: d.latch > 0, was: !!a.marks?.shades }; }

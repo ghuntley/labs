@@ -7,7 +7,8 @@ import { Library } from './motion.js';
 import { Animator } from './anim.js';
 import { Face, S as SH, SHAPES, EXPR, measureMouth } from './face.js';
 import { holdOf } from './acting.js';
-import { decodeMesh, geometry, setLevel, cheapShadow, morph, skeleton, skinned, shrink } from './model.js';
+import { decodeMesh, geometry, setLevel, cheapShadow, morph, skeleton, skinned, shrink, lapDepth } from './model.js';
+import { findTable, findWheel } from './around.js';
 import { makeShading, figureUniforms, hairDepth } from './shade.js';
 import { FEEL } from './tuning.js';
 import { buildGear, palette, GEAR } from './gear.js';
@@ -155,6 +156,15 @@ export async function createPeople(R) {
       const old = this.anim;
       this.anim = new Animator(lib, F, { who: this.who, fem: e.f ?? this.def.build === 'f', build: this.def.build, seed: this.seed, glasses: !!e.glasses, manner: e.manner });
       this.anim.chestAt = this.chestAt; this.anim.detail = level();
+      if (Bd.meshes[0]) F.lap = lapDepth(Bd.meshes[0], F);
+      this.anim.around = {
+        table: (a, seat, keys) => {
+          const live = this.root.parent, room = R.root && R.root !== live ? R.root : null;
+          if (!live || !a.pos) return undefined;
+          return findTable(room ? [room, live] : null, this.ctx?.g?.world || a.g?.world, a.pos, a.heading || 0, seat, keys);
+        },
+        wheel: a => (a.ride && !a.ride.socket ? findWheel(this.root.parent, a.ride.host, a.pos, a.heading || 0) : null),
+      };
       if (old) { this.anim.t = old.t; }
       const rest = this.anim.m.rest; this.face.rest = rest ? Float32Array.from(SHAPES, n => rest[n] || 0) : null;
       this.marks = { ...(e.marks || {}) };

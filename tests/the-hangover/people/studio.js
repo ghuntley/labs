@@ -69,6 +69,7 @@ window.__studio = {
     for (const [i, s] of list.entries()) {
       const a = actors[i], p = s.pose || '';
       if (s.prop !== false && (p.startsWith('sit') && p !== 'sit_floor')) this.box(a.pos[0], 0, a.pos[2] - 0.05, 0.45, a.seat ?? 0.45, 0.45, a.heading);
+      if (s.prop !== false && /^sit_(table|eat)/.test(p)) { const e = s.edge ?? 0.4, top = (a.seat ?? 0.45) + 0.31; this.box(a.pos[0], top - 0.04, a.pos[2] + e + 0.35, 1.1, 0.04, 0.7, a.heading); }
       if (s.prop !== false && p.startsWith('lie') && (a.seat ?? 0.5) > 0.1) this.box(a.pos[0], 0, a.pos[2], 0.9, a.seat ?? 0.5, 2, a.heading);
     }
     await c.step(1 / 60, 1); await V.people.ready(); await c.step(1 / 60, 1);

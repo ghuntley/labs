@@ -53,6 +53,13 @@ export const FEEL = {
   mouthClosePerSec: 22,
   mouthOpenM: 0.0095,      // how far the lips part on a full 'aa'
 
+  // seated hands
+  tableAboveSeatM: 0.31,   // where a table top is when none can be found
+  tableMinM: 0.17,         // range above the seat searched for a table
+  tableMaxM: 0.55,
+  scootMaxM: 0.14,         // how far a sitter slides forward to reach a table
+  tableLeanMaxRad: 0.28,
+
   // feet and reach
   footMaxStepM: 0.35,
   footPerSec: 14,

@@ -1,6 +1,6 @@
 // Turns packed heads and bodies into skinned meshes.
 import * as THREE from '../../vendor/three.js';
-import { NB, PAR } from './rig.js';
+import { B, NB, PAR } from './rig.js';
 
 export function decodeMesh(pk, m) {
   const v = pk.v, k = m.k, n = m.n, P = v[k + '.p'], N = v[k + '.n'], UV = v[k + '.uv'], [pq, uq, nq] = m.q || [16383, 16383, 127];
@@ -125,4 +125,14 @@ export function shrink(tex, max) {
   const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
   const t = new THREE.CanvasTexture(c); t.colorSpace = tex.colorSpace; t.flipY = tex.flipY; t.anisotropy = tex.anisotropy;
   return t;
+}
+
+// How thick the thigh is in front of the bone, for resting hands on the lap.
+export function lapDepth(mesh, F) {
+  if (mesh.lap) return mesh.lap;
+  const J = F.J, a = B.thighL * 3, b = B.shinL * 3, u = 0.7, k = F.k, P = mesh.pos, I = mesh.attrs.skinIndex.array;
+  const x = J[a] + (J[b] - J[a]) * u, y = J[a + 1] + (J[b + 1] - J[a + 1]) * u, z = J[a + 2] + (J[b + 2] - J[a + 2]) * u;
+  let d = 0;
+  for (let i = 0; i < mesh.n; i++) if (Math.abs(P[i * 3 + 1] - y) < 0.04 * k && Math.abs(P[i * 3] - x) < 0.04 * k && (I[i * 4] === B.thighL || I[i * 4] === B.shinL)) d = Math.max(d, P[i * 3 + 2] - z);
+  return (mesh.lap = d > 0.04 * k ? Math.min(Math.max(d, 0.08 * k), 0.15 * k) : 0.1 * k);
 }

@@ -1,6 +1,6 @@
 // Looks at the cast inside real scenes, several in one browser session.
 //   node tests/the-hangover/people/scenes.mjs [--only name,name] [--q medium] [--out /tmp/cast-shots] [--list file.json]
-// Each entry: { name, ch, scene, at, place, variant, cast, cam: [x,y,z,lx,ly,lz,fov], eval }
+// Each entry: { name, ch, scene, at, place, variant, cast, cam: [x,y,z,lx,ly,lz,fov], on: [actor, right, up, fwd, lookUp, lookFwd, fov], eval }
 import { mkdirSync, readFileSync } from 'node:fs';
 import { serve } from '../tools/serve.mjs';
 import { launch } from '../tools/chrome.mjs';
@@ -8,7 +8,9 @@ import { launch } from '../tools/chrome.mjs';
 const LIST = [
   { name: 'alan', ch: 'fitting', scene: 1, at: 6 },
   { name: 'lockup', ch: 'lockup', scene: 3, at: 6 },
+  { name: 'table', ch: 'lockup', scene: 3, at: 6, on: ['phil', 1.3, 1.5, 1.5, 0.8, 0.3, 50] },
   { name: 'cruiser', ch: 'cruiser', scene: 3, at: 6 },
+  { name: 'wheel', ch: 'cruiser', scene: 3, at: 6, on: ['phil', 0.75, 0.85, 0.15, 0.65, 0.3, 60] },
   { name: 'roof', ch: 'rooftop', scene: 3, at: 6 },
   { name: 'wedding', ch: 'wedding', scene: 3, at: 6 },
   { name: 'vows', ch: 'wedding', scene: 0, at: 8 },
@@ -43,7 +45,8 @@ try {
   page.on('pageerror', e => { console.log('page error:', e.message); code = 1; });
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log(m.type() + ':', m.text().slice(0, 800)); });
   await page.goto(`http://127.0.0.1:${server.address().port}/games/the-hangover/?capture&q=${A.q || 'medium'}`);
-  await page.waitForFunction(() => window.__capture?.ready, null, { timeout: 180000 });
+  const died = new Promise((_, no) => page.on('console', m => { if (/SyntaxError|does not provide an export/.test(m.text())) no(new Error(m.text())); }));
+  await Promise.race([died, page.waitForFunction(() => window.__capture?.ready, null, { timeout: 180000 })]);
   for (const s of list) {
     try {
       const st = await page.evaluate(async s => {
@@ -51,6 +54,7 @@ try {
         if (s.ch) await c.open(s.ch, { scene: s.scene || 0 }); else await c.sandbox({ place: s.place, variant: s.variant || '', cast: s.cast || 'phil' });
         if (s.cam) c.camera(s.cam.slice(0, 3), s.cam.slice(3, 6), s.cam[6] || 45);
         if (s.at > 0.6) await c.skipTo(s.at - 0.6);
+        if (s.on) { const [id, x, y, z, ly, lz = 0, fov = 45] = s.on; c.camera(g => { const a = g.find(id), pos = a.at(x, y, z), look = a.at(0, ly, lz); return { pos, look, fov, roll: 0, blur: 0, focus: Math.hypot(x, y - ly, z - lz), jolt: [0, 0, 0] }; }); }
         if (s.eval) new Function('g', 'view', 'c', s.eval)(c.g, c.view, c);
         await c.warm(0.6); await c.settle();
         const st = await c.step(1 / 30, 4);

@@ -210,3 +210,30 @@ test('every head speaks with the same restraint', async () => {
     for (const v of ['aa', 'oo', 'ee']) assert.ok(parted(v, 'shouting', 'shocked') < 0.02, `${h}: shouted ${v}`);
   }
 });
+
+test('seated hands rest on the table, the lap or the wheel', async () => {
+  const THREE = await import('../../../games/the-hangover/vendor/three.js');
+  const { findTable, findWheel } = await import('../../../games/the-hangover/js/people/around.js');
+  const room = new THREE.Group(), top = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.04, 1), new THREE.MeshStandardMaterial());
+  top.position.set(5, 0.74, 3); top.rotation.y = 1; room.add(top);
+  // a sitter 0.4 m from the edge, facing the table
+  const h = 1, pos = [5 - Math.sin(h) * 0.9, 0, 3 - Math.cos(h) * 0.9], table = findTable([room], null, pos, h, 0.45);
+  assert.ok(table && Math.abs(table.y - 0.76) < 0.005, JSON.stringify(table));
+  assert.ok(Math.abs(table.edge[0] - 0.4) < 0.04 && Math.abs(table.edge[1] - 0.4) < 0.04);
+  assert.equal(findTable([room], null, pos, h + Math.PI, 0.45), null);
+
+  const live = new THREE.Group(), root = new THREE.Group(), steer = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.36, 0.16)), host = { id: 'car' };
+  steer.position.set(0.4, 0.86, 0.53); root.add(steer); live.add(root); root.userData.car = { t: host, root, ready: true, parts: { steer } };
+  const wheel = findWheel(live, host, [0.4, 0.2, 0.1], 0);
+  assert.ok(Math.abs(wheel.y - 0.66) < 1e-6 && Math.abs(wheel.z - 0.43) < 1e-6);
+
+  for (const who of ['phil', 'alan', 'tracy']) {
+    const an = new Animator(lib, frame(who), { who, seed: 4 }); let t = table;
+    an.around = { table: () => t, wheel: () => wheel };
+    const grips = o => { an.reset(); run(an, actor({ seat: 0.45, fixed: true, ...o }), 0.5); return [0, 1].map(s => an.rig.grip([0, 0, 0], s)); };
+    for (const g of grips({ pose: 'sit_table' })) assert.ok(g[1] > 0.75 && g[1] < 0.83 && g[2] > 0.4, `${who} table hand ${g}`);
+    t = null;
+    for (const g of grips({ pose: 'sit_table' })) assert.ok(g[1] > 0.5 && g[1] < 0.75, `${who} lap hand ${g}`);
+    for (const g of grips({ pose: 'sit_drive', seat: 0.3, ride: { host } })) assert.ok(Math.abs(Math.hypot(g[0], g[1] - wheel.y) - wheel.r) < 0.05 && Math.abs(g[2] - wheel.z) < 0.08, `${who} wheel hand ${g}`);
+  }
+});

@@ -40,7 +40,7 @@ export class Poser {
     this.shY = J[B.upperArmL * 3 + 1]; this.shZ = J[B.upperArmL * 3 + 2];
     this.reset();
   }
-  reset() { this.t = 0; this.u = 0; this.w = 1; this.face = null; this.faceW = 0; this.look = 1; this.busy = 0; this.seat = 0.45; this.planted = false; this.free = false; this.prop = null; this.propW = 0; this.hand = R; this.item = null; this.air = false; this.moving = false; this.planted = false; if (this.poles) this.poles[0] = this.poles[1] = null; }
+  reset() { this.t = 0; this.u = 0; this.w = 1; this.face = null; this.faceW = 0; this.look = 1; this.busy = 0; this.seat = 0.45; this.planted = false; this.free = false; this.prop = null; this.propW = 0; this.hand = R; this.item = null; this.air = false; this.moving = false; this.planted = false; if (this.used) this.used[0] = this.used[1] = 0; else this.used = [0, 0]; if (this.poles) this.poles[0] = this.poles[1] = null; }
 
   // ------------------------------------------------------------ body
   // Bend the spine: forward, turn left, tilt left.
@@ -175,6 +175,7 @@ export class Poser {
     }
     if (o.g) this.grip(s, o.g, w, true);
     if (w > 0.3) this.busy |= 1 << s;
+    if (w > this.used[s]) this.used[s] = w;
   }
   // Both hands, mirrored.
   both(fr, x, y, z, o) { this.reach(L, fr, x, y, z, o); this.reach(R, fr, x, y, z, o); }

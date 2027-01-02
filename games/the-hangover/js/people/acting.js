@@ -125,9 +125,7 @@ function aimArms(c, s = R) {
   c.reach(s, 'c', 0.06, -0.02, 0.55, H([0, 0, 1], [-1, 0, 0], 'trigger', [0.5, -1, 0]));
   c.reach(1 - s, 'c', -0.02, -0.05, 0.52, H([-0.3, 0, 1], [-1, 0.4, 0], 'hold', [0.5, -1, 0]));
 }
-// Hands resting on a table in front of a seated body.
-function onTable(c, s, x = 0.16, z = 0.42, dy = 0, h = DN) { c.to(s, sg(s) * x * c.k, c.seat + 0.33 * c.k + dy, z * c.k, h); }
-function toMouth(c, s, w, tip = 0, dz = 0.1, dy = -0.1) {
+export function toMouth(c, s, w, tip = 0, dz = 0.1, dy = -0.1) {
   c.reach(s, 'h', 0.03, dy + tip * 0.04, dz, { f: [-0.6, 0.3 * tip, 0.8], n: [-0.8, 0, -0.6], g: 'hold', e: [0.6, -1, 0.2], w });
 }
 // Lowers into a crouch over planted feet.
@@ -291,31 +289,27 @@ A('panic', { look: 0.3, face: 'scared', faceW: 1, carry: (c, t) => c.both('h', 0
 A('flex', { face: 'smug', fn(c, t) { const b = osc(t, 1) * 0.02; c.spine(-0.08); c.both('c', 0.42, 0.28 + b, 0.05, H([-0.3, 1, 0], [-1, 0, 0], 'fist', [1, -0.4, 0])); } });
 
 // ------------------------------------------------------------ seated
+// `hands` says where seated hands rest; seated.js places them.
 const sitSrc = an => an.m.sit || 'sit';
-A('sit', { src: sitSrc, kind: 'sit' });
-A('sit_talk', { src: 'sitTalk', kind: 'sit' });
-A('sit_table', { src: 'sitTable', kind: 'sit', talk: 0.4, fn(c) { onTable(c, L); onTable(c, R); } });
-A('sit_slump', { src: 'sitRelax', kind: 'sit', talk: 0.5, slouch: -0.03, fn(c) { c.spine(0.25); c.head(0.2, 0, 0.12); c.shrug(-0.08, 0.15); c.emote('tired', 0.4); } });
-A('sit_eat', { src: 'sitTable', kind: 'sit', look: 0.6, fn(c, t) {
+A('sit', { src: sitSrc, kind: 'sit', hands: 'lap' });
+A('sit_talk', { src: 'sitTalk', kind: 'sit', hands: 'talk', chat: 1 });
+A('sit_table', { src: 'sitTable', kind: 'sit', hands: 'table', talk: 0.8 });
+A('sit_slump', { src: 'sitRelax', kind: 'sit', hands: 'slump', talk: 0.5, slouch: -0.03, fn(c) { c.spine(0.25); c.head(0.2, 0, 0.12); c.shrug(-0.08, 0.15); c.emote('tired', 0.4); } });
+A('sit_eat', { src: 'sitTable', kind: 'sit', hands: 'eat', look: 0.6, fn(c, t) {
   const p = cyc(t + c.seed, 3), up = env(p, 0.15, 0.4, 0.5, 0.75); c.head(0.15 * (1 - up));
-  onTable(c, L); onTable(c, R, 0.14, 0.42, 0, o(CUPH, { g: 'pinch' })); toMouth(c, R, up, 0, 0.09, -0.09);
   if (p > 0.45) c.emote('chew', 0.8);
 } });
-A('sit_drive', { src: 'drive', kind: 'sit', car: true, look: 0.6, fn(c, t) {
-  const st = clamp(c.a.ride?.host?.steer || 0, -1, 1) * 0.9 + wobble(t * 0.5, c.seed) * 0.05, k = c.k, cy = c.seat + 0.36 * k, cz = 0.36 * k, r = 0.17;
+A('sit_drive', { src: 'drive', kind: 'sit', car: true, hands: 'wheel', look: 0.6, fn(c, t) {
+  const st = clamp(c.a.ride?.host?.steer || 0, -1, 1) * 0.9 + wobble(t * 0.5, c.seed) * 0.05;
   c.spine(0, 0, -st * 0.05);
-  for (const s of [L, R]) { const a = sg(s) * 1.2 - st; c.to(s, sin(a) * r, cy + cos(a) * r, cz - cos(a) * 0.04, H([0, 0.3, 1], [-1, 0, 0], 'hold', [0.6, -1, -0.2])); }
 } });
-A('sit_ride', { src: 'sitRelax', kind: 'sit', car: true, talk: 0.5 });
+A('sit_ride', { src: 'sitRelax', kind: 'sit', car: true, hands: 'lap', talk: 0.7 });
 A('sit_floor', { kind: 'floor', talk: 0.5, fn(c, t) {
   const k = c.k; c.air = true; c.root(0, 0.13 * k, -0.05, -0.2); c.neutral(); c.spine(0.3); c.head(-0.05);
   c.plant(); for (const s of [L, R]) c.foot(s, 0.2, 0, 0.5, 0.2, 0, 1, [0.4, 1, 0.3]); c.settle();
   c.both('w', 0.2, 0.5, 0.36, H([-0.2, -0.6, 0.8], [-0.3, -0.8, -0.4], 'relax', [0.6, -0.6, -0.4]));
 } });
-A('sit_piano', { src: 'sitTable', kind: 'sit', look: 0.5, fn(c, t) {
-  c.spine(0.05, 0, osc(t, 0.5) * 0.06); c.head(0.15 + osc(t, 1) * 0.05);
-  for (const s of [L, R]) { const x = 0.14 + wobble(t * 0.9, s * 7) * 0.12, b = Math.max(0, osc(t, 3, s * 0.37)) * 0.03; c.to(s, sg(s) * x * c.k, 0.76 + b, 0.45 * c.k, H([0, -0.1, 1], [0, -1, 0], [0.3, 0.3 + b * 8, 0.5 - b * 8, 0.4, 0.6])); }
-} });
+A('sit_piano', { src: 'sitTable', kind: 'sit', hands: 'keys', look: 0.5, fn(c, t) { c.spine(0.05, 0, osc(t, 0.5) * 0.06); c.head(0.15 + osc(t, 1) * 0.05); } });
 A('sit_cuffed', { src: 'sit', kind: 'sit', cuffed: true, fn(c) { c.spine(0.08); cuffs(c); } });
 A('sit_cheer', { src: 'sit', kind: 'sit', face: 'grin', faceW: 1, fn(c, t) { c.head(-0.15); cheerArms(c, t); } });
 
