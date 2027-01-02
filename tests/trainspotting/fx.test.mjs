@@ -50,3 +50,12 @@ test('every burst still throws something when solid pieces are drawn', () => {
     assert.ok(n >= 6, k);
   }
 });
+
+test('the foot of a tall wall sees less sky than open ground', async () => {
+  const { skyView } = await import('../../games/trainspotting/js/gfx/skyview.js');
+  const wall = { pos: new Float32Array([0, 0, -30, 0, 15, -30, 0, 15, 30, 0, 0, 30]), idx: [0, 1, 2, 0, 2, 3] };
+  const S = skyView([wall], () => 0, [-30, -20, 30, 20], [[-20, 0, 5, 12, 0.5]]);
+  assert.ok(S.at(3, 0) < S.at(25, 0) - 0.1, `${S.at(3, 0)} ${S.at(25, 0)}`);
+  assert.ok(S.at(-20, 0) < S.at(-20, 18));
+  assert.ok(S.lo.every(Number.isFinite) && S.usual > 0.3);
+});

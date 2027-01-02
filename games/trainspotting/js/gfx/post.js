@@ -8,6 +8,7 @@ import { beamU, BEAM_PARS, beamMarch } from './beams.js';
 import { airU } from './air.js';
 import { bokehPre, BOKEH_TILE, BOKEH_SPREAD, bokeh, BOKEH_FILL } from './bokeh.js';
 import { R } from './tuning.js';
+import { SKYVIEW } from './skyview.js';
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const HEAD = `varying vec2 vUv; uniform sampler2D tCol; uniform sampler2D tDepth; uniform vec2 uPx; uniform float uNear, uFar; uniform vec2 uTan, uShift; uniform float uJ;
@@ -25,7 +26,7 @@ vec2 proj(vec3 p){ return (p.xy / (-p.z) / uTan - uShift) * 0.5 + 0.5; }
 `;
 
 // rgb: light bounced off nearby surfaces. a: visibility after occlusion and contact shadow.
-const ao = (N, C, gi) => HEAD + NORMAL + `uniform float uRad, uContact, uGI; uniform vec3 uL;
+const ao = (N, C, gi) => HEAD + NORMAL + SKYVIEW + `uniform float uRad, uContact, uGI, uWide; uniform vec3 uL; uniform mat4 uCamW;
 void main(){
   vec2 c0 = snap(vUv + uPx * 0.25); float d0 = texture2D(tDepth, c0).x; if (d0 >= 0.99999) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
   vec3 p = vpos(c0); vec3 n = nrmAt(c0, p);
@@ -42,6 +43,15 @@ void main(){
     gi += min(texture2D(tCol, uv2).rgb, vec3(6.0)) * max(dot(q2, n), 0.0) * inversesqrt(d2 + 1e-4) / (1.0 + d2 / (rad * rad * 2.0));` : ''}
   }
   float ao = clamp(1.0 - occ / ${N}.0 * rad * 2.2, 0.0, 1.0);
+  if (uWide > 0.0 && -p.z < 60.0) { // the broader shade between things standing a few metres apart
+    float R2 = uWide * clamp(-p.z * 0.2, 0.5, 2.0), o2 = 0.0; vec2 s2 = min(R2 / (-p.z) / uTan * 0.5, vec2(0.25));
+    for (int i = 0; i < ${Math.max(4, N >> 1)}; i++) {
+      float f = (float(i) + 0.5) / ${Math.max(4, N >> 1)}.0, a = a0 + 1.7 + float(i) * 2.39996;
+      vec3 q = vpos(c0 + vec2(cos(a), sin(a)) * s2 * (0.15 + 0.85 * f)) - p; float dd = dot(q, q);
+      o2 += max(dot(q, n) * inversesqrt(dd + 1e-4) - 0.15, 0.0) * (1.0 - smoothstep(R2 * R2 * 0.5, R2 * R2 * 2.0, dd));
+    }
+    ao *= 1.0 - clamp(o2 / ${Math.max(4, N >> 1)}.0 * 1.6, 0.0, 0.6) * (1.0 - smoothstep(35.0, 60.0, -p.z));
+  }
   ao = mix(ao, 1.0, smoothstep(40.0, 90.0, -p.z));
   ${C ? `// contact shadow: a short march toward the sun through the depth buffer
   if (uContact > 0.0 && -p.z < 30.0 && dot(n, uL) > 0.05) {
@@ -53,6 +63,7 @@ void main(){
     }
     ao *= 1.0 - hit * uContact * (1.0 - smoothstep(18.0, 30.0, -p.z));
   }` : ''}
+  if (uSkyK.x > 0.0) ao *= skyShade((uCamW * vec4(p, 1.0)).xyz);
   gl_FragColor = vec4(gi / ${N}.0 * uGI * (1.0 - smoothstep(30.0, 60.0, -p.z)), ao);
 }`;
 
@@ -282,7 +293,7 @@ export class Post {
     const mk = (fs, u, extra = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false, ...extra });
     this.base = { tCol: { value: null }, tDepth: { value: null }, uPx: { value: new THREE.Vector2() }, uNear: { value: 0.1 }, uFar: { value: 1000 }, uTan: { value: new THREE.Vector2() }, uShift: { value: new THREE.Vector2() }, uJ: { value: 0 } };
     const V = v => ({ value: v });
-    this.ao = mk(ao(q.ao || 8, q.contact || 0, !!q.gi), { ...this.base, uRad: V(0.7), uContact: V(0), uGI: V(1), uL: V(new THREE.Vector3()) });
+    this.ao = mk(ao(q.ao || 8, q.contact || 0, !!q.gi), { ...this.base, uRad: V(0.7), uWide: V(0), uContact: V(0), uGI: V(1), uL: V(new THREE.Vector3()), uCamW: V(new THREE.Matrix4()), tSkyV: V(null), uSkyB: V(new THREE.Vector4(0, 0, 1, 1)), uSkyK: V(new THREE.Vector4()) });
     this.bilat = mk(BILAT, { ...this.base, tSrc: V(null), uDir: V(new THREE.Vector2()) });
     const NL = this.NL = q.volLights || 2;
     this.vol = mk(vol(q.vol || 8, NL, !!q.vol, q.mat >= 3 ? 14 : q.mat === 2 ? 8 : 5), { ...this.base, ...beamU, tShadow: V(null), uShadowM: V(new THREE.Matrix4()), uCamW: V(new THREE.Matrix4()), uSunCol: V(new THREE.Color()), uSunDir: V(new THREE.Vector3()),
@@ -374,6 +385,7 @@ export class Post {
     // read off the projection itself, which shifts aside when a panel covers part of the view
     const e = cam.projectionMatrix.elements; this.base.uTan.value.set(1 / e[0], 1 / e[5]); this.base.uShift.value.set(e[8], e[9]);
     if (this.q.ao) {
+      this.ao.uniforms.uCamW.value.copy(cam.matrixWorld);
       this.pass(this.ao, this.aoA);
       const b = this.bilat.uniforms; b.tSrc.value = this.aoA.texture; b.uDir.value.set(1 / this.aoA.width, 0); this.pass(this.bilat, this.aoB);
       b.tSrc.value = this.aoB.texture; b.uDir.value.set(0, 1 / this.aoA.height); this.pass(this.bilat, this.aoA);

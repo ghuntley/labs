@@ -22,6 +22,9 @@ export const R = {
   // effects
   cardOverMean: 5, beamGain: 5.5, beamOnAir: 3, moteGain: 1.4, rainGain: 0.35, glowGain: 0.8, puffGain: 1.3, debrisLingerSec: 3, clubBeam: 1.3,
 
+  // outdoors: how far hidden sky darkens a place and how much brighter it is overhead
+  skyShade: 1.0, skyDome: 1.0, skyReachM: 4, streetEveryM: 25, streetEverySec: 8,
+
   // print stock: strength of its colour, depth of toe, halation fringe, diffusion
   filmIn: [1, 0.25, 0.2, 0.15], filmOut: [0.7, 0.18, 0.1, 0.1], filmShade: [0.86, 1.04, 1.02], filmHigh: [1.02, 1.0, 0.95],
 

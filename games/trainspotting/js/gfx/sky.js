@@ -106,16 +106,26 @@ export class Sky {
     return this.cache.get(ck).texture;
   }
   // A probe of the room itself, so that polished things mirror the walls around them.
-  probe(scene, at, size) {
+  probe(scene, at, size, slot = 'room') {
     if (!this.cube || this.cube.width !== size) { this.cube?.dispose(); this.cube = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false }); this.cubeCam = new THREE.CubeCamera(0.1, 400, this.cube); }
     this.cubeCam.position.copy(at); this.cubeCam.updateMatrixWorld(true);
     const keep = this.mesh.position.clone(); this.mesh.position.copy(at);
     this.cubeCam.update(this.r, scene); this.mesh.position.copy(keep);
+    return this.filter(slot);
+  }
+  // One face of a probe at a time, for when the picture is moving. Needs a whole probe taken before.
+  probeFace(scene, at, i) {
+    const r = this.r, keep = this.mesh.position.clone(), was = r.getRenderTarget(), sh = r.shadowMap.autoUpdate;
+    this.cubeCam.position.copy(at); this.cubeCam.updateMatrixWorld(true); this.mesh.position.copy(at);
+    r.shadowMap.autoUpdate = false; r.setRenderTarget(this.cube, i); r.render(scene, this.cubeCam.children[i]);
+    r.setRenderTarget(was); r.shadowMap.autoUpdate = sh; this.mesh.position.copy(keep);
+  }
+  filter(slot) {
     // filtered through the same path as the skies, so that no shader has to be rebuilt
     if (!this.wrap) { this.wrap = new THREE.Mesh(this.mesh.geometry, new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { tC: { value: null } }, vertexShader: vert,
       fragmentShader: 'uniform samplerCube tC; varying vec3 vDir; void main(){ gl_FragColor = vec4(min(textureCube(tC, vDir).rgb, vec3(24.0)), 1.0); }' })); this.wrap.frustumCulled = false; }
     this.wrap.material.uniforms.tC.value = this.cube.texture; this.envScene.add(this.wrap);
-    this.room?.dispose(); this.room = this.pm.fromScene(this.envScene, 0, 0.1, 200); this.envScene.remove(this.wrap);
-    return this.room.texture;
+    this[slot]?.dispose(); this[slot] = this.pm.fromScene(this.envScene, 0, 0.1, 200); this.envScene.remove(this.wrap);
+    return this[slot].texture;
   }
 }

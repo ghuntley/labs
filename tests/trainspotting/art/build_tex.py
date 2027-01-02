@@ -317,6 +317,9 @@ def read_hdr(path):
 def half(a): H, W, C = a.shape; return a.reshape(H // 2, 2, W // 2, 2, C).mean((1, 3))
 
 
+SKY_TINT = {'overcast': ((0.47, 0.5, 0.56), 1.25)}
+
+
 def skies(only=None):
     """Each sky is stored square-root encoded against its own ceiling `range`.
     Outdoor skies keep the upper half and a sliver below; `_hd` is the sharper copy."""
@@ -337,6 +340,12 @@ def skies(only=None):
         avg = (sky[upper] * wgt[upper][..., None]).sum((0, 1)) / wgt[upper].sum()
         k = (0.5 if not indoor else 0.35) / max(lum(avg), 1e-6)
         sky = sky * k
+        if name in SKY_TINT:  # hold a sky to the balance the looks were tuned for, and deepen its cloud
+            tint, con = SKY_TINT[name]; g = np.array(tint, np.float32) / (avg * k)
+            def grade(x):
+                x = x * g; l = np.maximum(lum(x), 1e-4)[..., None]
+                return x * (l / .5) ** (con - 1)
+            sky = grade(sky); avg = avg * g; big = grade(np.minimum(big, cap) * k) / k; cap = cap * 1.6
         hor = avg * k if indoor else sky[int(H * .47):int(H * .495)].mean((0, 1))
         RANGE = min(float(cap * k), 8.0)
         def enc(x): return np.sqrt(np.clip(x / RANGE, 0, 1))

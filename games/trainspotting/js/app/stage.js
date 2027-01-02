@@ -1,6 +1,6 @@
 // Puts the director's world on screen: people, props, lights and the camera.
 import * as THREE from '../gfx/three.js';
-import { propMesh, carMesh, loadProps, isCar, hasProp } from '../gfx/view.js';
+import { propMesh, carMesh, loadProps, isCar, hasProp, footprint } from '../gfx/view.js';
 import { loadRig, loadChapter, loadActor, trimActors, Actor, Animal, clipDur } from '../cast/actor.js';
 import { Throng } from '../gfx/throng.js';
 import { findSubject, compose, cover, hold, shakeHand, focusOn } from './coverage.js';
@@ -20,6 +20,7 @@ import { tallFov } from '../core/lens.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const v3 = p => V(p.x, p.y, p.z);
+const hip = V(), foot = V(), tip = V(), FEET = [['footL', 'toeL'], ['footR', 'toeR']];
 const tmp = V(), frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(V(), 1.6);
 const CALM = /^(idle|idle2|look|arms|listen|proud|think|nervous|sad|angry)$/;
 
@@ -352,7 +353,29 @@ export class Stage {
         const g = this.figs[id], r = g.f.root, a = g.a; if (!r.visible || a.b.free || a.dy > 0.3 || r.position.distanceToSquared(cam) > 1600) continue;
         if (a.animal) { const h = g.f.hipY * a.scale; C.add(a.x, r.position.y, a.z, h * 1.3 + 0.2, h * 2.4 + 0.2, a.ry, k * 0.8); }
         else if (/lie|fall|sleep|sprawl|crawl/.test(g.anim || '')) C.add(a.x, r.position.y, a.z, 1.1, 2.2, a.ry, k * 0.8);
-        else C.add(a.x, r.position.y, a.z, a.scale, a.scale, 0, k * 0.7);
+        else if (r.position.distanceToSquared(cam) < 400 && g.f.bonePos) {
+          // a broad pool beneath the body and a tight one under each foot that is down
+          const y = r.position.y, sc = a.scale; g.f.bonePos('hips', hip);
+          const low = clamp(1.3 - (hip.y - y) / sc, 0.3, 1);
+          C.add(hip.x, y, hip.z, sc * 1.15, sc * 1.15, 0, k * 0.6 * (0.6 + 0.4 * low));
+          for (const [ft, toe] of FEET) {
+            g.f.bonePos(ft, foot); g.f.bonePos(toe, tip);
+            const up = Math.max(0, Math.min(foot.y - 0.08 * sc, tip.y - 0.03 * sc) - y), on = 1 - clamp(up / (0.3 * sc), 0, 1); if (on <= 0) continue;
+            const dx = tip.x - foot.x, dz = tip.z - foot.z;
+            C.add(foot.x + dx * 0.5, y, foot.z + dz * 0.5, (0.26 + up) * sc, (0.46 + up) * sc, Math.atan2(dx, dz), Math.min(0.85, k * 1.3) * on);
+          }
+        } else C.add(a.x, r.position.y, a.z, a.scale, a.scale, 0, k * 0.7);
+      }
+      // things set down on the ground, vehicles above all
+      const w = this.d.w;
+      for (const id in this.props) {
+        const o = this.props[id], P = o.P; if (!o.m.visible || Math.abs(P.rx || 0) > 0.3 || Math.abs(P.rz || 0) > 0.3) continue;
+        if ((P.x - cam.x) ** 2 + (P.z - cam.z) ** 2 > 2500) continue;
+        const B = footprint(P.model); if (!B) continue;
+        const s = P.s || 1, gy = w.height(P.x, P.z, P.y), up = P.y + B.y * s - gy;
+        if (up > 0.35 || up < -0.3) continue;
+        const c = Math.cos(P.ry || 0), n = Math.sin(P.ry || 0), car = isCar(P.model);
+        C.add(P.x + (B.x * c + B.z * n) * s, gy, P.z + (B.z * c - B.x * n) * s, B.w * s * (car ? 1.35 : 1.3) + 0.1, B.l * s * (car ? 1.2 : 1.3) + 0.1, P.ry || 0, Math.min(0.9, k * (car ? 1.5 : 0.9 * B.k)) * (1 - clamp(up / 0.35, 0, 1) * 0.7), car ? 1 : 0.7);
       }
     }
     C.end();

@@ -13,7 +13,8 @@ import { actorQuality, crowdDetail } from '../cast/skin.js';
 import { figLight as actorLight, noExposure } from './figlight.js';
 import { buildLand, signMesh } from './land.js';
 import { buildBackdrop } from './backdrop.js';
-import { buildTrees, leafMaterial } from './flora.js';
+import { buildTrees, leafMaterial, canopies } from './flora.js';
+import { skyView } from './skyview.js';
 import { FX, loadFx } from './fx.js';
 import { applyGrades } from './grades.js';
 import { isDecal } from './surfaces.js';
@@ -90,6 +91,26 @@ export function propMesh(name, { shadow = true, own = false } = {}) {
 }
 
 export const isCar = name => !!PROPS?.cars[name];
+// The patch of ground a prop stands over, or null for things too small or flat to shade it.
+const prints = new Map();
+export function footprint(name) {
+  if (prints.has(name)) return prints.get(name);
+  if (!PROPS) return null;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const g of PROPS.get(name)) { if (isDecal(g.m) || g.m === 'glow') continue; const P = g.pos; for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; } }
+  const w = x1 - x0, l = z1 - z0, h = y1 - y0;
+  let B = w > 0.25 && l > 0.25 && h > 0.2 && w < 14 && l < 16 && y0 > -0.3 && y0 < 0.4 ? { x: (x0 + x1) / 2, y: Math.min(y0, 0.05), z: (z0 + z1) / 2, w, l, k: 1 } : null;
+  if (B && !isCar(name)) { // open frames and scattered heaps shade less, or nothing
+    let A = 0;
+    for (const g of PROPS.get(name)) {
+      if (isDecal(g.m) || g.m === 'glow' || g.m === 'clear') continue; const P = g.pos, I = g.idx;
+      for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3; A += Math.abs((P[b] - P[a]) * (P[c + 2] - P[a + 2]) - (P[c] - P[a]) * (P[b + 2] - P[a + 2])) * 0.5; }
+    }
+    const fill = Math.min(1, A / (w * l) * 0.8);
+    if (fill < 0.3 || w > 6 || l > 12) B = null; else B.k = fill;
+  }
+  prints.set(name, B); return B;
+}
 export const hasProp = name => !!PROPS?.has(name);
 export function carMesh(name, lit = false) {
   const c = PROPS.cars[name], grp = new THREE.Group(); grp.add(propMesh(name, { own: lit }));
@@ -131,7 +152,7 @@ export class View {
   // Before each of `n` frames drawn to settle a still picture.
   still(i, n) { const T = this.post?.T; if (!T) return; if (i === 0) this.post.cut(); T.still = i; T.of = n; }
   // The camera has cut to another shot.
-  cut() { if (this.post?.T) this.post.T.reset = true; else if (this.post) this.post.meterCut = true; this.lighting.fresh = true; this.lighting.poolCut = true; }
+  cut() { this.cutNow = true; if (this.post?.T) this.post.T.reset = true; else if (this.post) this.post.meterCut = true; this.lighting.fresh = true; this.lighting.poolCut = true; }
   async init() { await Promise.all([loadNoise(), loadProps(), loadFx(this.q.mat)]); }
 
   resize(w = window.innerWidth, h = window.innerHeight) {
@@ -155,7 +176,7 @@ export class View {
   clear() {
     this.staging.reset(); G.uRain.value = 0;
     this.world.traverse(o => { if (o.userData.own) { if (!o.userData.keepGeo) o.geometry?.dispose(); if (o.userData.ownMat) o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); });
-    this.set?.vol?.dispose(); G.tVol.value = G.tDir.value = this.blank; G.uWear.value.w = 0; G.uProbe.value.w = 0; this.contacts.begin(); this.contacts.end();
+    this.set?.vol?.dispose(); this.set?.sky?.tex.dispose(); if (this.post) { this.post.ao.uniforms.tSkyV.value = null; this.post.ao.uniforms.uSkyK.value.x = 0; this.post.ao.uniforms.uWide.value = 0; } G.uStreet.value.w = 0; G.tVol.value = G.tDir.value = this.blank; G.uWear.value.w = 0; G.uProbe.value.w = 0; this.contacts.begin(); this.contacts.end();
     this.world.clear(); this.dyn.clear(); this.fx.clear(); this.extraLights = []; this.near = []; this.lighting.reset(); this.post?.cut(); this.post?.T?.motion.clear(); this.set = null; this.backdrop = null; this.land = null; this.flora = null;
   }
 
@@ -217,6 +238,11 @@ export class View {
     if (!indoor) {
       this.land = await buildLand(this, d, opts);
       this.flora = await buildTrees(this, d, opts);
+      if (this.post && this.q.ao && d.bounds && !d.bare && !look.sea) {
+        const solid = built.filter(b => !isDecal(b.m) && !['glow', 'clear', 'leaf', 'lamp', 'beacon'].includes(b.m)).map(b => ({ pos: b.g.attributes.position.array, idx: b.g.index.array }));
+        const S = this.set.sky = skyView(solid, this.land.h, d.bounds, canopies(d.trees, opts.season || d.season), this.q.mat >= 2 ? 40000 : 10000);
+        const u = this.post.ao.uniforms; u.tSkyV.value = S.tex; u.uSkyB.value.set(...S.box); this.skyK();
+      }
     } else {
       if (d.view) { this.backdrop = await buildBackdrop(this, d, opts); this.backdrop?.(this.sky.u.uI.value / look.skyI); }
       for (const sg of d.signs || []) this.world.add(signMesh(...sg));
@@ -275,12 +301,44 @@ export class View {
     G.uFillL.value.copy(fill).multiplyScalar(Math.PI * 0.8);
   }
 
+  // Photographs the surroundings outdoors, again whenever the action has moved well away.
+  survey(dt) {
+    const S = G.uStreet.value;
+    if (this.indoor || !this.q.probe || !this.post || !this.set || this.sea || this.look.street === 0) { S.w = 0; return; }
+    const f = this.focus, c = this.cam.position;
+    // between the lens and what it looks at
+    const x = (f.x + c.x) / 2, z = (f.z + c.z) / 2, moved = Math.hypot(x - S.x, z - S.z);
+    this.surveyT = (this.surveyT || 0) + dt;
+    const full = this.look.street ?? 1;
+    if (S.w <= 0 || this.cutNow) this.surveying = null;
+    let J = this.surveying;
+    if (!J) {
+      if (S.w > 0 && (moved < R.streetEveryM || this.surveyT < R.streetEverySec && !this.cutNow)) return;
+      this.surveyT = 0;
+      J = { at: new THREE.Vector3(x, (this.land ? Math.max(this.land.h(x, z), Math.min(f.y, c.y)) : f.y) + 1.6, z), i: 0 };
+    }
+    const hide = [this.dyn, this.contacts.mesh, this.staging.group, this.fx.add_.mesh, this.fx.alpha.mesh, this.fx.debris?.group, ...this.fx.objs].filter(o => o?.visible);
+    hide.forEach(o => (o.visible = false));
+    const k = S.w; S.w = 0;
+    if (k <= 0 || this.cutNow || this.fixed) { // at a cut, all at once
+      G.tStreet.value = this.sky.probe(this.scene, J.at, this.q.probe, 'street'); this.surveying = null;
+      S.set(J.at.x, J.at.y, J.at.z, full);
+    } else if (J.i < 6) { this.sky.probeFace(this.scene, J.at, J.i++); this.surveying = J; S.w = k; } // on the move, a face a frame
+    else { G.tStreet.value = this.sky.filter('street'); this.surveying = null; S.set(J.at.x, J.at.y, J.at.z, full); }
+    hide.forEach(o => (o.visible = true));
+  }
+
   applyLook(opts = {}) {
     const L = this.look, I = this.ins, simple = this.q.mat === 0;
-    G.uProbe.value.w = 0; if (this.env) this.scene.environment = this.env;
+    G.uProbe.value.w = 0; G.uStreet.value.w = 0; if (this.env) G.tStreet.value = this.env; if (this.env) this.scene.environment = this.env;
     this.sun.color.setRGB(...L.sunCol);
     this.sun.intensity = I ? L.sunI * I.sun * 1.3 * (this.q.shadow || simple ? 1 : 0.25) : L.sunI; // unshadowed sun would flood a room
     this.sun.visible = true;
+    if (this.q.shadow) { // cloud spreads the sun's shadows wide and thin
+      const cloud = I || L.night ? 0 : 1 - Math.min(1, Math.max(0, (L.sunI - 1.2) / 2));
+      this.sun.shadow.radius = cloud > 0.3 && this.post?.T ? Math.max(3.6, (4 + 5 * cloud) * this.q.shadow / 2048) : 2;
+      this.sun.shadow.intensity = 1 - 0.3 * cloud;
+    }
     G.uSunDir.value.copy(this.sunDir); G.uSunCol.value.setRGB(...L.sunCol).multiplyScalar(this.sun.intensity);
     const raining = !I && (!!L.rain || opts.weather === 'rain');
     G.uRain.value = raining ? 1 : 0; G.uWet.value = I ? 0 : L.wet ?? (raining ? 0.8 : 0); this.mirrorK();
@@ -318,7 +376,8 @@ export class View {
       G.uBounce.value.setRGB(0, 0, 0); G.uRimL.value.setRGB(0, 0, 0);
       this.lightK = I.lampI;
     } else {
-      G.uShape.value.x = 0;
+      G.uShape.value.x = 0; G.uShape.value.z = L.night || L.sea || simple ? 0 : (L.dome ?? R.skyDome) * (1 - 0.6 * Math.min(1, Math.max(0, (L.sunI - 1.5) / 2)));
+      this.skyK();
       this.scene.environmentIntensity = L.env;
       G.uAmb.value = 1; G.uBake.value.setRGB(0, 0, 0); G.uBake2.value.setRGB(0, 0, 0);
       lampU.uLamp.value = L.lamps ? 1 : 0; lampU.uPane.value.setRGB(0.2, 0.2, 0.2);
@@ -386,6 +445,14 @@ export class View {
     this.baseMem = opts.mem ?? (L.memory || 0);
   }
 
+  // Broad shading from the sky counts for most under cloud.
+  skyK() {
+    const u = this.post?.ao.uniforms; if (!u) return;
+    const L = this.look, hard = Math.min(1, Math.max(0, (L.sunI - 1.5) / 2));
+    const k = !this.set?.sky || L.flood || L.sea ? 0 : (L.skyShade ?? R.skyShade) * (L.night ? 0.4 : 1 - 0.55 * hard);
+    u.uSkyK.value.set(k, this.set?.sky?.usual || 1, 0, 0); u.uWide.value = k > 0 && this.q.mat >= 2 ? R.skyReachM : 0;
+  }
+
   bakedNow() { const m = this.set?.vol?.mean; if (!m || !this.ins) return 0; const A = G.uBake.value, B = G.uBake2.value, l = c => c.r * 0.3 + c.g * 0.6 + c.b * 0.1; return l(A) * m[0] + l(B) * m[1]; }
 
   placeSun() {
@@ -436,6 +503,7 @@ export class View {
     this.cam.updateMatrixWorld(); crowdDetail(this.dyn, this.cam, !!this.fixed);
     this.lighting.update(settling ? 0 : dt);
     this.fx.update(dt);
+    this.survey(dt); this.cutNow = false;
     const g = this.grade;
     if (this.post) {
       const u = this.post.u, L = this.look || LOOKS.day;

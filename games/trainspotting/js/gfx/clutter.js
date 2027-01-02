@@ -78,22 +78,25 @@ export async function buildClutter(view, bits, vol) {
   view.world.add(grp);
 }
 
-// Soft occlusion under each figure. One instanced draw for all of them.
+// Soft occlusion under each figure and each thing standing on the ground. One instanced draw for all of them.
 export class Contacts {
-  constructor(max = 48) {
+  constructor(max = 160) {
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-    this.k = new THREE.InstancedBufferAttribute(new Float32Array(max), 1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aK', this.k);
+    this.k = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aK', this.k);
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6,
       blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-      vertexShader: 'attribute float aK; varying vec2 vU; varying float vK; void main(){ vU = uv * 2.0 - 1.0; vK = aK; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec2 vU; varying float vK; void main(){ float r = length(vU); float a = (1.0 - smoothstep(0.0, 1.0, r)); a = a * a * (3.0 - 2.0 * a); gl_FragColor = vec4(0.0, 0.0, 0.0, a * vK); }' });
+      vertexShader: 'attribute vec2 aK; varying vec2 vU; varying vec2 vK; void main(){ vU = uv * 2.0 - 1.0; vK = aK; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec2 vU; varying vec2 vK; void main(){ vec2 q = abs(vU);
+        float r = mix(length(vU), pow(pow(q.x, 4.0) + pow(q.y, 4.0), 0.25), vK.y);
+        float a = 1.0 - smoothstep(vK.y * 0.55, 1.0, r); a = a * a * (3.0 - 2.0 * a); gl_FragColor = vec4(0.0, 0.0, 0.0, a * vK.x); }` });
     this.mesh = new THREE.InstancedMesh(g, m, max); this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.renderOrder = 1; this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.max = max; this.n = 0; this.M = new THREE.Matrix4(); this.Q = new THREE.Quaternion(); this.P = new THREE.Vector3(); this.S = new THREE.Vector3(); this.Y = new THREE.Vector3(0, 1, 0);
   }
   begin() { this.n = 0; }
-  add(x, y, z, w, l = w, ry = 0, k = 0.5) {
+  // square: 0 round, 1 a rounded box.
+  add(x, y, z, w, l = w, ry = 0, k = 0.5, square = 0) {
     if (this.n >= this.max) return;
-    this.mesh.setMatrixAt(this.n, this.M.compose(this.P.set(x, y + 0.02, z), this.Q.setFromAxisAngle(this.Y, ry), this.S.set(w, 1, l))); this.k.array[this.n++] = k;
+    this.mesh.setMatrixAt(this.n, this.M.compose(this.P.set(x, y + 0.02, z), this.Q.setFromAxisAngle(this.Y, ry), this.S.set(w, 1, l))); this.k.array[this.n * 2] = k; this.k.array[this.n++ * 2 + 1] = square;
   }
   end() { this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = this.k.needsUpdate = true; }
 }
