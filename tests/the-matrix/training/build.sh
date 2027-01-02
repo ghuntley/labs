@@ -8,4 +8,5 @@ for b in $list; do
   grep 'unique tris' "/tmp/build_$b.log"
   for f in $(sed -n 's/^exported \(.*\.glb\) .*/\1/p' "/tmp/build_$b.log"); do node pack.mjs "$f"; done
 done
+python3 scans.py --sync || echo 'scans.py needs numpy, scipy and pillow'
 node occluders.mjs >/dev/null
