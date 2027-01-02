@@ -26,7 +26,7 @@ export function createReframe() {
       const r0 = F.list[0].a, carried = F.list.length === 1 && r0.mount?.on?.height > r0.height * 5;
       const [share, need] = carried ? [1, 0] : F.fit ? [1, 0] : KIND[F.kind] || KIND.medium; let n = 0, H = 0, face = 0.4, loose = false;
       for (const f of F.list) {
-        const a = f.a, e = V.figs.get(a), eyes = e?.an?.eyes;
+        const a = f.a, e = V.figs.get(a), eyes = drawnEyes(e);
         if (!eyes || a.gone || !a.visible) continue;
         const x = f.at ? f.at() : F.live ? a.eye : carried && f.was ? f.was : [a.pos[0] + f.eye[0], a.pos[1] + f.eye[1], a.pos[2] + f.eye[2]];
         // Passing acrobatics shouldn't drag the camera about.
@@ -36,8 +36,8 @@ export function createReframe() {
         const real = (e.fig.body?.faceSize || 0) * e.fig.root.scale.x;
         if (F.fit) {
           face = f.face; loose ||= f.loose;
-          if (real && F.list.length === 1) { const z = clamp(real / f.face, 0.85, 1.5); goalLens = Math.abs(z - 1) < 0.2 ? 1 : z; }
-        } else if (need && real && F.list.length === 1 && !a.data.frame) {
+          if (real && F.list.length === 1 && e.an) { const z = clamp(real / f.face, 0.85, 1.5); goalLens = Math.abs(z - 1) < 0.2 ? 1 : z; }
+        } else if (need && real && e.an && F.list.length === 1 && !a.data.frame) {
           const seen = 2 * c.focus * Math.tan((c.fov * Math.PI) / 360);
           goalZoom = clamp((real * need) / Math.max(seen, 1e-3), 1, 1.7);
         }
@@ -89,4 +89,13 @@ export function createReframe() {
     return c.focusAt ?? L;
   };
 }
+// Where a figure's eyes are drawn. Creatures that animate themselves are read from their eye bones.
+export function drawnEyes(e) {
+  if (!e) return null;
+  if (e.an) return e.an.eyes;
+  const b = e.fig.animate && e.fig.bones; if (!b?.eye_l || !b.eye_r) return null;
+  b.eye_l.getWorldPosition(E0); b.eye_r.getWorldPosition(E1);
+  const o = (e.eyes ||= [0, 0, 0]); return E0.add(E1).multiplyScalar(0.5).toArray(o);
+}
+const E0 = new THREE.Vector3(), E1 = new THREE.Vector3();
 const M = new THREE.Matrix4(), P = new THREE.Vector3(), T = new THREE.Vector3(), Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion();
