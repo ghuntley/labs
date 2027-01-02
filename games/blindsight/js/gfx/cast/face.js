@@ -15,10 +15,10 @@ export const VISEME_MIX = {
   nn: both({ jawOpen: 0.18, tongueUp: 1, mouthUpperUp: 0.5, mouthLowerDown: 0.2, mouthStretch: 0.2 }),
   RR: both({ jawOpen: 0.14, mouthFunnel: 0.35, mouthPucker: 0.15, tongueUp: 0.4 }),
   aa: both({ jawOpen: 0.36, mouthLowerDown: 0.2, mouthUpperUp: 0.65, mouthStretch: 0.4, mouthDimple: 0.3 }),
-  E: both({ jawOpen: 0.2, mouthStretch: 0.5, mouthSmile: 0.3, mouthLowerDown: 0.25, mouthUpperUp: 0.6 }),
-  I: both({ jawOpen: 0.12, mouthStretch: 0.45, mouthSmile: 0.35, mouthLowerDown: 0.3, mouthUpperUp: 0.6 }),
+  E: both({ jawOpen: 0.2, mouthStretch: 0.5, mouthSmile: 0.2, mouthLowerDown: 0.25, mouthUpperUp: 0.6 }),
+  I: both({ jawOpen: 0.12, mouthStretch: 0.45, mouthSmile: 0.25, mouthLowerDown: 0.3, mouthUpperUp: 0.6 }),
   O: both({ jawOpen: 0.25, mouthFunnel: 0.45, mouthPucker: 0.1, mouthUpperUp: 0.5, mouthLowerDown: 0.25 }),
-  U: both({ jawOpen: 0.09, mouthPucker: 0.6, mouthFunnel: 0.35 }),
+  U: both({ jawOpen: 0.07, mouthPucker: 0.75, mouthFunnel: 0.3 }),
 };
 const VIS = Object.entries(VISEME_MIX).map(([k, m]) => [k, Object.entries(m)]);
 const OPENERS = ['jawOpen', 'mouthLowerDownL', 'mouthLowerDownR', 'mouthUpperUpL', 'mouthUpperUpR', 'mouthFunnel', 'tongueUp', 'tongueOut'];

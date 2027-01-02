@@ -142,7 +142,7 @@ def fangs(V, k=1.0):
         if up and 0.013 < abs(o[0]) < 0.0195 and o[2] > 0.105:
             P = gnm.head().V[i]; t = (P[:, 1].max() - P[:, 1]) / np.ptp(P[:, 1])
             c = V[i].mean(0); r = V[i] - c
-            D[i] = -r * [0.5, 0, 0.5] * (t ** 2)[:, None] * k + np.outer(t ** 1.5, [0, -0.0065 * k, 0.0008 * k])
+            D[i] = -r * [0.5, 0, 0.5] * (t ** 2)[:, None] * k + np.outer(t ** 1.5, [0, -0.004 * k, 0.0006 * k])
     return V + D
 
 
@@ -303,7 +303,7 @@ def skin(hd, n=1024):
         notbg = ss(0.03, 0.08, np.linalg.norm(pic - bg, axis=-1))
         if r.get('bald'): keep = 1 - 0.8 * ss(0.7, 1.0, C['th']) * ss(0.31, 0.28, y)
         else:
-            keep = ss(0.0, 0.012, -hl - 0.004) * (1 - ss(0.6, 0.9, C['th']) * ss(0.29, 0.31, y))
+            keep = ss(0.0, r.get('feather', 0.012), -hl - 0.004) * (1 - ss(0.6, 0.9, C['th']) * ss(0.29, 0.31, y))
             # stray hair over the forehead and temples
             far = np.linalg.norm(pic / (lum(pic)[..., None] + 0.02) - tone / lum(tone), axis=-1)
             odd = np.maximum(ss(0.12, 0.25, far), ss(0.8, 0.6, lum(pic) / lum(tone))) * np.maximum(ss(-0.03, -0.012, hl), ss(0.55, 0.75, C['th']) * ss(0.30, 0.32, y) * (1 - C['brow']))
@@ -371,7 +371,7 @@ def skin(hd, n=1024):
     scalp = np.zeros((n, n))
     if r.get('scalp'):
         sc, amt = r['scalp']; st = np.maximum(S.strand_noise(n, 3, 4, 0.5, 0.1), S.strand_noise(n, 4, 3, 0.6, -0.3))
-        scalp = ss(-0.010, 0.014, hl + C['sn'][2] * 0.0012 + C['sn'][1] * 0.001) * (1 - F['ears']) * ext
+        scalp = ss(-0.012, r.get('feather', 0.02), hl + C['sn'][2] * 0.0015 + C['sn'][1] * 0.001) * (1 - F['ears']) * ext
         a = scalp * amt * (0.85 + 0.15 * st) * (1 - conf * r.get('keepscalp', 0.0))
         col = lerp(col, hexc(sc) * (0.88 + 0.24 * st)[..., None], a[..., None])
     # relief from the portrait's own detail

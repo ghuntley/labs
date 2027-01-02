@@ -35,8 +35,8 @@ export const TUNING = {
   glowGain: 2.2,
   helmetLight: 0.5,        // lamp inside a helmet
   // eyes and face
-  gazeYawMaxRad: 0.6,
-  gazePitchMaxRad: 0.42,
+  gazeYawMaxRad: 0.45,
+  gazePitchMaxRad: 0.35,
   lidFollowRad: 0.35,
   twistShare: 0.6,
   untwistShare: 0.8,

@@ -21,7 +21,7 @@ let bad = 0;
 page.on('pageerror', e => { bad++; console.log('[pageerror]', e.stack || e.message); });
 page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/Failed to load resource/.test(m.text())) { if (m.type() === 'error') bad++; console.log(m.text().slice(0, 3000)); } });
 page.on('response', r => { if (r.status() >= 400 && !r.url().includes('favicon')) { bad++; console.log(r.status(), r.url()); } });
-await page.goto(`http://127.0.0.1:${srv.address().port}/tests/blindsight/cast/viewer.html?q=${A.q || 'high'}`);
+await page.goto(`http://127.0.0.1:${srv.address().port}/tests/blindsight/cast/viewer.html?q=${A.q || 'high'}${A.dither ? '&dither=1' : ''}`);
 await page.waitForFunction(() => window.ready, null, { timeout: 60000 }).catch(e => { console.log(e.message); process.exit(1); });
 const url = await page.evaluate(async ([views, cols, S]) => {
   const c = document.createElement('canvas'); c.width = cols * S; c.height = Math.ceil(views.length / cols) * S; const g = c.getContext('2d');
