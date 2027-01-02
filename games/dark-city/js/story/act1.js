@@ -1,5 +1,5 @@
 // Act I: The Stray.
-import { cut, run, talk, go, use, find, choose, tune, fight, sneak, chase, follow, rhythm, solve, maze, watch, travel, custom, when, then,
+import { ease, cut, run, talk, go, use, find, choose, tune, fight, sneak, chase, follow, rhythm, solve, maze, watch, travel, custom, when, then,
   say, over, move, walk, place, face, look, pose, act, hold, show, hide, cam, on, set, shift, city, sfx, fx, music, amb, all, seq, side, fadeOut, fadeIn,
   clue, note, flag, iff, sleep, wake, post, shake, flash, grade, swap, ride, along, debris, shatter, strain, memory, kind, cruel, scene, chapter } from '../core/dsl.js';
 import { mem, sit, hid, sl, glimpse, chime, ring } from './kit.js';
@@ -36,7 +36,7 @@ chapter('waking', { power: 0, names: nobody }, [
       ['shoe', 'A single shoe', ['shoe']],
       ['window', 'Look outside', [place('me', 'window'), 'window']],
       ['wardrobe', 'Search the coat', [sfx('door'), sfx('keys'), 'keys', clue('Two keys', 'A hotel key stamped 614, and a smaller key that must open a home.')]],
-      ['suitcase', 'Open the suitcase', [place('me', 'bybed'), sfx('latch'), 'suitcase', show('postcard'), on('postcard', 'close', { dist: 0.5, up: 0.45 }), amb('beach'), music('memory'),
+      ['suitcase', 'Open the suitcase', [place('me', 'bybed'), sfx('latch'), ease('suitcase', 1), 'suitcase', show('postcard'), on('postcard', 'close', { dist: 0.5, up: 0.45 }), amb('beach'), music('memory'),
         say('postcard:1'), ...glimpse(['beach', 'slideBoy'], 'postcard:2'), say('postcard:3'), amb('hotel'), music('mystery'), clue('Greetings from Shell Beach', 'A sunlit postcard. The only thing tonight that felt like yours.')], { after: 'wardrobe' }],
     ]),
     run(ring(8)),
@@ -44,7 +44,7 @@ chapter('waking', { power: 0, names: nobody }, [
     talk('call'),
     cut(show('knife'), face('me', 'victim'), cam('top'), sfx('sting'), music('dread'), post({ dread: 0.8 }, 0.5), shake(0.3), 'body:1', { upper: ['me', null] }, act('me', 'recoil'), 'body:2',
       clue('Room 614', 'A woman lies dead beside the bed. Spirals have been drawn around her.'), on('me', 'close'), 'body:3', post({ dread: 0.3 })),
-    then(go('door', 'Get out of the room', { use: 'Take the suitcase and go', run: false }), hold('me', 'suitcase'), sfx('door')),
+    then(go('door', 'Get out of the room', { use: 'Take the suitcase and go', run: false }), hide('suitcase'), hold('me', 'suitcase'), sfx('door')),
   ]),
   scene('corridor', 'corridor', { me: ['john', 'start', { hold: 'suitcase' }], music: 'tension', cast: { hand: hid('lift'), wall: hid('lift2'), quick: hid('lift3'), sleep: hid('lift4') } }, [
     cut(cam('long'), sfx('elevator'), over('corridor:1'), cam('lift'), show(['hand', 'wall', 'quick', 'sleep']), sfx('door'), walk('hand', [0, 0, -9]), walk('wall', [-0.6, 0, -10]), walk('quick', [0.6, 0, -10.2]), walk('sleep', [0.3, 0, -8.4]), 2.5),
@@ -181,7 +181,7 @@ chapter('precinct', { power: 1 }, [
     secrets: [mem([-7.3, 0, -1], 'Stopped watches', 'A drawer of wristwatches Eddie collected. Every one stopped at twelve.')] }, [
     cut(cam('wreck'), say('mess', { cam: 'wreck' })),
     find('Search Walenski\'s office', [
-      ['cabinet', 'Open the filing cabinet', [sfx('latch'), act('me', 'hit'), show('trap'), sfx('click'), 'trap'], { stand: 'wCab' }],
+      ['cabinet', 'Open the filing cabinet', [sfx('latch'), ease('cabinet', 1, 0.3), act('me', 'hit'), show('trap'), ease('trap', 1, 0.1), sfx('click'), 'trap'], { stand: 'wCab' }],
       ['wMap', 'Study the maps', ['notes', clue('Circles on every map', 'Eddie traced every road out of the city. Each one loops back.')]],
       ['wWall', 'Read the scrawl on the wall', [clue('"They watch at midnight"', 'Written over and over in Eddie\'s hand.')], { hidden: true }],
     ]),
@@ -198,7 +198,7 @@ chapter('precinct', { power: 1 }, [
     cut(pose('emma'), pose('me'), place('me', 'bStand'), walk('emma', 'bDoor', { gait: 'walkFast' }), 'leave', walk('emma', 'exit'), 1.5),
   ]),
   scene('may', 'may', { me: ['john', 'start'], music: 'noir', cast: { may: ['may', 'host'], girl: hid('girl', 'bedroom') }, preload: ['may_robe'], names: { john: 'John' } }, [
-    cut(move('may', 'a'), sfx('radioOn'), amb('club'), 'radio', side(seq(move('may', 'vanity'), swap('may', 'may_robe')))),
+    cut(move('may', 'a'), ease('radio', 1), sfx('radioOn'), amb('club'), 'radio', side(seq(move('may', 'vanity'), swap('may', 'may_robe')))),
     find('Look around while May changes', [
       ['teddy', 'Pick up the teddy bear', [act('me', 'pickUp'), hold('me', 'teddy'), 'teddy', hold('me')], { opt: true }],
       ['chair', 'Open your wallet', [place('me', 'chair', { pose: 'sit' }), hold('me', 'wallet'), 'wallet', hold('me'), clue('John Murdoch', 'A licence in your name, an address, and a photograph of a dark-haired woman.')]],

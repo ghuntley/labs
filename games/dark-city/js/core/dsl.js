@@ -46,6 +46,7 @@ export const hide = id => ({ hide: id });
 export const cam = (c, o) => ({ cam: c, ...o });
 export const on = (who, kind = 'mid', o) => ({ cam: { on: who, kind, ...(o || {}) } });
 export const set = (id, v, dur = 0.6, o) => ({ set: [id, v], dur, ...o });
+export const ease = (id, v, dur = 0.6) => ({ set: [id, v], dur, bg: true }); // without waiting
 export const shift = (id, to, dur = 1, o) => ({ shift: [id, to], dur, ...o });
 export const city = (id, to, dur = 4, o) => ({ city: [id, to], dur, ...o });
 export const sfx = (id, at, vol) => ({ sfx: id, at, vol });
