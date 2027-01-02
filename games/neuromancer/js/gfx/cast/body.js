@@ -100,6 +100,20 @@ function morphTexture(d) {
   const t = new THREE.DataTexture(px, w, h, THREE.RGBAFormat, THREE.HalfFloatType); t.needsUpdate = true; return t;
 }
 
+// Where the eyes and the front of the mouth lie, measured from the mesh.
+export function features(d) {
+  const { P, A, J, m, n } = d, jb = m.J, f = { eye: [0, 0, 0], r: 0, mouth: 0, mouthY: 0 };
+  let c = 0, sum = 0, e = -1, front = -9;
+  for (let i = 0; i < n; i++) {
+    const cls = A[i * 4];
+    if (cls === 7 && P[i * 3] > 0) { e = J[i * 4]; sum += Math.hypot(P[i * 3] - jb[e * 3], P[i * 3 + 1] - jb[e * 3 + 1], P[i * 3 + 2] - jb[e * 3 + 2]); c++; }
+    else if (cls === 8 && P[i * 3 + 2] > front) { front = P[i * 3 + 2]; f.mouthY = P[i * 3 + 1]; }
+  }
+  if (c > 8) { f.eye = [jb[e * 3], jb[e * 3 + 1], jb[e * 3 + 2]]; f.r = sum / c; }
+  if (front > -9) f.mouth = front;
+  return f;
+}
+
 async function texture(p, srgb, max) {
   const img = await decodeImage(await fetchAsset(p), max), t = new THREE.Texture(img);
   t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -112,9 +126,15 @@ export const BODIES = { defs: new Map(), jobs: new Map() };
 export function loadDef(name, mesh = name) {
   if (!BODIES.jobs.has(name)) {
     const C = CASTCFG, gp = `cast/${mesh}.bin`;
-    const job = Promise.all([loadPack(gp), texture(`cast/${name}.webp`, true, C.tex), C.data ? texture(`cast/${name}_n.webp`, false, C.data) : null, C.data ? texture(`cast/${name}_m.webp`, false, Math.min(1024, C.data)) : null]).then(([pk, map, nrm, msk]) => {
+    const job = loadPack(gp).then(pk => {
+      // tall atlases (a doubled head) are measured by their width
+      const k = pk.meta.tall || 1, lead = pk.meta.lead ? 1.5 : 1, cap = (v, s = 1) => Math.min(4096, Math.round(v * k * s));
+      const hi = C.detail > 1 ? lead : 1;
+      return Promise.all([pk, texture(`cast/${name}.webp`, true, cap(C.tex, hi)), C.data ? texture(`cast/${name}_n.webp`, false, cap(C.data, hi)) : null, C.data ? texture(`cast/${name}_m.webp`, false, cap(Math.min(1024, C.data))) : null]);
+    }).then(([pk, map, nrm, msk]) => {
       dropPack(gp);
       let d = decodeBody(pk); const m = d.m;
+      const feat = features(d);
       if (C.sub && m.sub) d = subdivide(d);
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(d.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(d.N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(d.UV, 2));
@@ -122,7 +142,7 @@ export function loadDef(name, mesh = name) {
       g.setAttribute('aInfo', new THREE.BufferAttribute(d.A, 4, true));
       g.setAttribute('aMorph', new THREE.BufferAttribute(Float32Array.from(d.M), 1));
       const def = { name, g, map, nrm, msk, morph: morphTexture(d), nm: d.nm, shapes: m.sh || [], I: d.I, groups: d.groups, geos: new Map(),
-        J: Float32Array.from(m.J), leg: m.J[1], female: !!m.f, eye: m.eye, hd: m.hd, dl: m.dl || [0.2, 0.2], meta: m, users: 0 };
+        J: Float32Array.from(m.J), leg: m.J[1], female: !!m.f, eye: m.eye, hd: m.hd, dl: m.dl || [0.2, 0.2], meta: m, feat, users: 0 };
       BODIES.defs.set(name, def); return def;
     });
     job.catch(() => BODIES.jobs.delete(name));
