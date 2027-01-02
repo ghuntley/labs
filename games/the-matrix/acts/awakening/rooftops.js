@@ -5,7 +5,7 @@ import { chase, route } from './run.js';
 import { ROUTE, ESCAPE, STAIR, GROUND } from './sets/roofs.js';
 import { BOOTH } from './sets/booth.js';
 
-const OUT = { kit: 'awakened', outdoor: true };
+const OUT = { kit: 'awakened', outdoor: true, noFallKill: true, leapMode: false };
 const armed = (g, id, at, i) => npc(g, id, 'cop', at, { held: { handR: 'pistol' }, seed: 70 + i });
 
 export default {
@@ -54,7 +54,7 @@ export default {
       });
       tr.place([-88, 1, 12, Math.PI / 2]);
       let n = 0; g.after(6, () => bark(g, 'chase.2')); g.after(16, () => g.say('chaser.1', { wait: false }));
-      g.hint('Jump at a roof edge to leap the gap. Jump late for a perfect leap.', 6);
+      g.hint('Press {jump} at a roof edge to leap the gap. Jump late for a perfect leap.', 6);
       const r = await chase(g, tr, { route: [...ROUTE.slice(0, 17), [4, 0, 132]], text: 'Outrun the Agent', shoot: true, r: 4,
         chasers: [{ a: br }, { a: C[0], off: 1.2, lag: 3 }, { a: C[1], off: -1.2, lag: 5 }, { a: C[2], off: 0.5, lag: 8 }],
         onLeap: () => { if (n++ === 0) g.say('chase.3', { wait: false }); } });
@@ -119,7 +119,7 @@ export default {
         shot(g, [2.5, -5.6, 215], STAIR.win, { fov: 50, dur: 3, to: { fov: 42 } }); g.sfx('breath'); g.emit('dust_motes', { pos: [2, -2, 210], size: [3, 4, 4] }); await hold(g, 2.6);
         shot(g, [3.2, -4.2, 212.3], [2, -5.8, 213.8], { fov: 40 }); await g.say('stair.1');
       }, { keep: true });
-      await holdFill(g, { label: 'Hold Interact to force yourself up', sec: 2, drain: 0.6, sfx: 'grunt', color: '#e8c9a0', onStep: v => { tr.effect('blood', 0.3); g.grade({ vignette: 0.8 - v * 0.6, desat: 0.5 * (1 - v) }); } });
+      await holdFill(g, { label: 'Hold {interact} to force yourself up', sec: 2, drain: 0.6, sfx: 'grunt', color: '#e8c9a0', onStep: v => { tr.effect('blood', 0.3); g.grade({ vignette: 0.8 - v * 0.6, desat: 0.5 * (1 - v) }); } });
       await g.say('stair.2'); g.grade({ vignette: 0, desat: 0 });
       tr.aim = null; tr.hold(null); tr.hold(null, 'handL'); stand(tr); await tr.anim('get_up');
       g.control('walk'); follow(g, { snap: true, yaw: 0 });
@@ -184,7 +184,7 @@ export default {
         const three = (a, o, i, d) => shot(g, [3.2, 1.3, 54.5], [3.2, 1.5, 60], { fov: 40, dur: d, to: { pos: [3.2, 1.35, 55] } });
         await cover(g, 'wreck', { '*': three, 'wreck.5': 'close', 'wreck.6': 'close', 'wreck.8': 'close', jones: [three, 'medium'] }, { look: false });
       }, { keep: true });
-      await holdFill(g, { label: 'Hold Interact to begin the search', sec: 1.2, sfx: 'modem', onStep: v => br.pose(v > 0 ? 'idle_cool' : null) });
+      await holdFill(g, { label: 'Hold {interact} to begin the search', sec: 1.2, sfx: 'modem', onStep: v => br.pose(v > 0 ? 'idle_cool' : null) });
       await scene(g, async () => {
         const p = hs.pos; await shot(g, [p[0] - 1.5, 0.6, p[2] - 2], [p[0], 0.05, p[2]], { fov: 40, dur: q(g, 2.6), to: { pos: [p[0] - 0.05, 0.16, p[2] - 0.08], fov: 30 }, ease: t => t * t });
         await g.fadeOut(0.15); await g.stage('awk-code', { fadeIn: false }); begin(g, { mode: 'tunnel' }); g.fadeIn(0.1); g.sfx('modem');

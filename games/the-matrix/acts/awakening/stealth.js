@@ -1,6 +1,7 @@
 // Guided stealth through the cubicles. Guards follow scripted routes; partitions hide a crouching player.
 import { A, clamp, damp, dist2, yawTo, wrap, dampAngle, diff, bark } from './lib.js';
 import { DRAW } from './hud.js';
+import { painter } from './play.js';
 
 // How strongly guard `w` perceives the player (0 = not at all).
 export function perceive(world, w, p, crouched) {
@@ -38,7 +39,7 @@ export function sneak(g, p, o) {
   g.cam.assist = c => { c.pitch = clamp(c.pitch, -1.0, -0.35); };
   const k = diff(g, 0.6, 1, 1.35); let ready = !o.waitFor, vi = 0, warned = false;
   if (!ready && o.waitLine) g.say(o.waitLine, { wait: false }); else if (o.goLine) g.say(o.goLine, { wait: false });
-  return g.activity({ kind: 'stealth', control: 'sneak', touch: ['crouch'], state: { det: 0, crouch: true, draw: DRAW.stealth, label: o.label || 'Stay low behind the partitions. Crouch toggles stance.', goT: 0 },
+  return g.activity({ kind: 'stealth', control: 'sneak', touch: ['crouch'], state: { det: 0, crouch: true, draw: painter(DRAW.stealth), label: o.label || 'Stay low behind the partitions. {crouch} toggles stance.', goT: 0 },
     update(s, dt, g, inp) {
       tick(dt);
       if (!ready && (o.waitFor() || s.t > (o.maxWait || 14))) { ready = true; s.goT = 2; if (o.goLine) g.say(o.goLine, { wait: false }); g.sfx('objective'); }

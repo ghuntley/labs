@@ -12,8 +12,12 @@ function scan(c, w, h, a = 0.22) {
   flat(c); c.fillStyle = `rgba(0,0,0,${a})`; for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1);
   const v = c.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, Math.max(w, h) * 0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.85)'); c.fillStyle = v; c.fillRect(0, 0, w, h);
 }
+const KEYS = { keys: { interact: 'E', crouch: 'Z', jump: 'Space' }, pad: { interact: 'Y', crouch: 'D-pad', jump: 'A' }, touch: { interact: 'Use', crouch: 'Duck', jump: 'Jump' } };
+let DEV = 'keys';
+export const device = g => { DEV = KEYS[g?.input?.device] ? g.input.device : 'keys'; };
+export const fmt = t => t.replace(/\{(\w+)\}/g, (m, a) => KEYS[DEV][a] || a);
 export function caption(c, w, h, text, y = 0.88) {
-  if (!text) return; const u = unit(w, h); flat(c); sans(c, Math.max(15, u * 0.3)); c.textAlign = 'center'; c.textBaseline = 'middle';
+  if (!text) return; text = fmt(text); const u = unit(w, h); flat(c); sans(c, Math.max(15, u * 0.3)); c.textAlign = 'center'; c.textBaseline = 'middle';
   const tw = Math.min(w - 20, c.measureText(text).width + u * 0.8); c.fillStyle = 'rgba(0,0,0,0.62)'; c.fillRect(w / 2 - tw / 2, h * y - u * 0.32, tw, u * 0.64);
   c.fillStyle = '#e8fff0'; c.fillText(text, w / 2, h * y, w - 40);
 }
@@ -44,12 +48,12 @@ export const SCREENS = {
   // Phosphor terminal. {lines, cps, big, zoom}
   term(c, w, h, s, g) {
     const t = g.realTime - s.t0, u = unit(w, h); c.fillStyle = '#010603'; c.fillRect(0, 0, w, h);
-    const z = 1 + (s.zoom || 0) * t; c.translate(w / 2, h / 2); c.scale(z, z); c.translate(-w / 2, -h / 2);
+    c.save(); const z = 1 + (s.zoom || 0) * t; c.translate(w / 2, h / 2); c.scale(z, z); c.translate(-w / 2, -h / 2);
     const px = u * (s.big ? 0.62 : 0.36); mono(c, px); glow(c, G, 14); c.textBaseline = 'top'; c.textAlign = 'left';
     let n = s.cps === 0 ? 1e9 : Math.floor(Math.max(0, t - (s.delay || 0)) * (s.cps || 22)); const x = w * (s.x ?? 0.14); let y = h * (s.y ?? 0.3), cx = x, cy = y;
     for (const l of s.lines || []) { if (n < 0) break; const part = l.slice(0, n); c.fillText(part, x, y); cx = x + c.measureText(part).width; cy = y; n -= l.length + 8; y += px * 1.6; }
     if ((t * 1.8) % 1 < 0.55) c.fillRect(cx + 2, cy, px * 0.6, px);
-    c.setTransform(1, 0, 0, 1, 0, 0); scan(c, w, h);
+    c.restore(); scan(c, w, h);
   },
   // Ending or chapter card.
   card(c, w, h, s, g) {

@@ -29,7 +29,7 @@ export default {
         st.screen = MSG[0]; g.sfx('typing'); await hold(g, 1.8);
       }, { keep: true });
       shot(g, [-0.6, 1.15, -2.05], [-1.3, 1.05, -1.65], { fov: 35 });
-      await holdFill(g, { label: 'Hold Interact to open your eyes', sec: 0.8, sfx: 'breath', onStep: v => g.grade({ blur: 1 - v }) });
+      await holdFill(g, { label: 'Hold {interact} to open your eyes', sec: 0.8, sfx: 'breath', onStep: v => g.grade({ blur: 1 - v }) });
       g.grade({ blur: 0 }); neo.emote('surprise', 0.6); neo.pose('sit');
       await scene(g, async () => { await g.say('wake.1'); screenCam(g, 0.9); await hold(g, 1); }, { keep: true });
       neo.pose('sit_type');
@@ -65,7 +65,7 @@ export default {
         shot(g, [2.45, 1.75, -1.95], [2.2, 1.15, -2.2], { fov: 35 }); await hold(g, 0.4);
       }, { keep: true });
       neo.show(false);
-      await holdFill(g, { label: 'Hold Interact to open the hollowed book', sec: 0.8, sfx: 'cloth', onStep: v => { book.state = v; } });
+      await holdFill(g, { label: 'Hold {interact} to open the hollowed book', sec: 0.8, sfx: 'cloth', onStep: v => { book.state = v; } });
       book.set({ state: 1 }); st.stash = 1; g.sfx('click'); await g.say('book.1'); await hold(g, 0.4);
       book.set({ state: 0, pos: book.home.pos }); neo.show(); neo.hold('disk');
     } },

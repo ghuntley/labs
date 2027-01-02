@@ -1,9 +1,12 @@
 // Bespoke mechanics for act 1. Each has an autopilot and works with a stick and one button.
 import { A, clamp, damp, lerp, diff, pressed, held, sfx } from './lib.js';
-import { DRAW, SCREENS } from './hud.js';
+import { DRAW, SCREENS, device} from './hud.js';
 
 export const overlay = (g, kind, o = {}) => g.screen({ kind: 'awk-' + kind, paint: SCREENS[kind], ...o });
-const act = (g, def) => g.activity({ control: 'none', touch: ['interact'], ...def });
+export const painter = f => (c, w, h, s, g) => { device(g); f(c, w, h, s, g); };
+const act = (g, def) => { if (def.state?.draw) def.state.draw = painter(def.state.draw); return g.activity({ control: 'none', touch: ['interact'], ...def }); };
+// Mouse or stick look as an extra nudge.
+const lx = inp => inp.lookX * 0.6, ly = inp => -inp.lookY * 0.6;
 const K = g => (g.quick ? 8 : 1);
 
 // Tune a cursor into a drifting band to lock each digit of the trace.
@@ -11,7 +14,7 @@ export function trace(g, o = {}) {
   const n = A.traceDigits, width = A.traceBand * diff(g, 1.5, 1, 0.8);
   return act(g, { kind: 'trace', state: { n, locked: 0, lock: 0, cur: 0.5, band: 0.5, width, digits: '3125550690', label: 'Move up and down to hold the marker in the signal', draw: DRAW.trace },
     update(s, dt, g, inp) {
-      s.cur = clamp(s.cur + inp.my * A.traceCursor * dt, 0, 1);
+      s.cur = clamp(s.cur + inp.my * A.traceCursor * dt + ly(inp), 0, 1);
       s.band = 0.5 + 0.32 * Math.sin(s.t * (0.9 + s.locked * 0.08) * A.traceDrift * 2 + s.locked * 1.7);
       s.inside = Math.abs(s.cur - s.band) < s.width;
       s.lock = clamp(s.lock + (s.inside ? dt / (A.traceLockSec * (s.locked < 3 ? 0.7 : 1)) : -dt * 0.5) * K(g), 0, 1);
@@ -62,7 +65,7 @@ export function steady(g, o) {
   return act(g, { kind: 'steady', state: { v: 0.5, c: 0.5, p: 0, lo: 0.4, hi: 0.6, label: o.label, draw: DRAW.meter },
     update(s, dt, g, inp) {
       s.c = 0.5 + 0.28 * Math.sin(s.t * 0.8) + 0.08 * Math.sin(s.t * 2.1); s.lo = s.c - w; s.hi = s.c + w;
-      s.v = clamp(s.v + (inp.mx || inp.my) * 0.9 * dt + Math.sin(s.t * 3.3) * 0.08 * dt, 0, 1);
+      s.v = clamp(s.v + (inp.mx || inp.my) * 0.9 * dt + lx(inp) * 0.5 + Math.sin(s.t * 3.3) * 0.08 * dt, 0, 1);
       const on = Math.abs(s.v - s.c) < w; s.p = clamp(s.p + (on ? dt / (o.sec || 4) * K(g) : -dt * 0.05), 0, 1);
       o.onStep?.(s.p, on, s.v);
       if (s.p >= 1) { g.sfx('success'); g.score(100); return true; }
@@ -113,7 +116,7 @@ export function lookAround(g, eye, yaw0, targets, o = {}) {
 export function sign(g) {
   return act(g, { kind: 'sign', state: { cx: -0.7, cy: 0, pts: [[-0.7, 0]], len: 0, label: 'Move to sign for the package', draw: DRAW.sign },
     update(s, dt, g, inp) {
-      const nx = clamp(s.cx + inp.mx * 1.8 * dt, -0.95, 0.95), ny = clamp(s.cy + inp.my * 2.4 * dt, -0.9, 0.9), d = Math.hypot(nx - s.cx, ny - s.cy);
+      const nx = clamp(s.cx + inp.mx * 1.8 * dt + lx(inp) * 2, -0.95, 0.95), ny = clamp(s.cy + inp.my * 2.4 * dt + ly(inp) * 3, -0.9, 0.9), d = Math.hypot(nx - s.cx, ny - s.cy);
       if (d > 0) { s.len += d; s.cx = nx; s.cy = ny; s.pts.push([nx, ny]); if (s.pts.length % 12 === 0) sfx(g, 'click', { vol: 0.3 }); }
       if (pressed(inp) && s.t > 0.4 || s.len > 3.2 / K(g)) return true;
     },
@@ -124,7 +127,7 @@ export function sign(g) {
 // Edge along a ledge, countering sway and gusts. onMove(u, sway).
 export function ledge(g, o) {
   const ease = diff(g, 0.6, 1, 1.25);
-  return act(g, { kind: 'ledge', state: { u: 0, sway: 0, vel: 0, grip: 1, next: 2.5, warn: 0, gust: 0, gdir: 1, label: 'Hold forward to edge along. Left and right keep balance. Hold Interact to grip.', draw: DRAW.ledge },
+  return act(g, { kind: 'ledge', state: { u: 0, sway: 0, vel: 0, grip: 1, next: 2.5, warn: 0, gust: 0, gdir: 1, label: 'Hold forward to edge along. Left and right keep balance. Hold {interact} to grip.', draw: DRAW.ledge },
     update(s, dt, g, inp) {
       const grip = held(inp), move = !grip && inp.my > 0.2;
       s.next -= dt;
@@ -148,10 +151,10 @@ export function ledge(g, o) {
 // Chase the bug with the extractor, then fire the shock at the top of the gauge.
 export function extract(g, o = {}) {
   const r = A.huntRadius * diff(g, 1.4, 1, 0.85);
-  return act(g, { kind: 'hunt', state: { bx: 0.4, by: 0.2, ba: 2, cx: 0, cy: 0, r, p: 0, phase: 0, needle: 0.1, win: A.shockWindow * diff(g, 1.5, 1, 0.8), label: 'Steer the probe over the bug and hold Interact', draw: DRAW.hunt, said: 0, off: 0 },
+  return act(g, { kind: 'hunt', state: { bx: 0.4, by: 0.2, ba: 2, cx: 0, cy: 0, r, p: 0, phase: 0, needle: 0.1, win: A.shockWindow * diff(g, 1.5, 1, 0.8), label: 'Steer the probe over the bug and hold {interact}', draw: DRAW.hunt, said: 0, off: 0 },
     update(s, dt, g, inp) {
       if (!s.phase) {
-        s.cx = clamp(s.cx + inp.mx * A.huntCursor * dt, -0.95, 0.95); s.cy = clamp(s.cy + inp.my * A.huntCursor * dt, -0.95, 0.95);
+        s.cx = clamp(s.cx + inp.mx * A.huntCursor * dt + lx(inp) * 2, -0.95, 0.95); s.cy = clamp(s.cy + inp.my * A.huntCursor * dt + ly(inp) * 2, -0.95, 0.95);
         const d = Math.hypot(s.cx - s.bx, s.cy - s.by); s.on = d < r;
         const flee = s.p > 0.45; if (flee && !s.said) { s.said = 1; o.onMove?.(); }
         s.ba += Math.sin(s.t * 1.7) * 2.2 * dt + Math.sin(s.t * 0.6) * dt;
@@ -164,7 +167,7 @@ export function extract(g, o = {}) {
         s.off = s.on ? 0 : s.off + dt; if (s.off > 2.5 && s.said === 1) { s.said = 2; o.onLose?.(); }
         s.needle = damp(s.needle, 0.1 + s.p * 0.7 + (pull ? 0.1 : 0), 6, dt);
         o.onStep?.(s, pull, dt);
-        if (s.p >= 1) { s.phase = 1; s.t1 = s.t; s.label = 'Press Interact when the needle hits the red'; g.sfx('qte_ready'); g.input.release('interact'); if (s.said < 2) o.onLose?.(); }
+        if (s.p >= 1) { s.phase = 1; s.t1 = s.t; s.label = 'Press {interact} when the needle hits the red'; g.sfx('qte_ready'); g.input.release('interact'); if (s.said < 2) o.onLose?.(); }
         return;
       }
       s.needle = 0.5 + 0.5 * Math.sin((s.t - s.t1) * A.shockSweep * 3);
@@ -184,7 +187,7 @@ export function signalLock(g, o = {}) {
   const band = A.lockBand * diff(g, 1.5, 1, 0.8), T = [0.7, 0.25, 0.6];
   return act(g, { kind: 'lock', state: { cur: 0.3, target: T[0], p: 0, stage: 0, stages: T.length, label: 'Left and right: match the carrier wave', draw: DRAW.lock },
     update(s, dt, g, inp) {
-      s.cur = clamp(s.cur + (inp.mx || inp.my) * 0.7 * dt, 0, 1); s.target = T[s.stage] + Math.sin(s.t * 1.1) * 0.06 * (s.stage + 1) * 0.6;
+      s.cur = clamp(s.cur + (inp.mx || inp.my) * 0.7 * dt + lx(inp) * 0.5, 0, 1); s.target = T[s.stage] + Math.sin(s.t * 1.1) * 0.06 * (s.stage + 1) * 0.6;
       s.on = Math.abs(s.cur - s.target) < band * 0.6;
       s.p = clamp(s.p + (s.on ? A.lockFillPerSec * 1.6 * dt * K(g) : -A.lockDrainPerSec * dt), 0, 1);
       o.onStep?.((s.stage + s.p) / s.stages);
@@ -196,9 +199,9 @@ export function signalLock(g, o = {}) {
 
 // Choose a pill: steer toward a hand and hold.
 export function pills(g, o = {}) {
-  return act(g, { kind: 'pills', state: { sel: 0, p: 0, label: 'Choose left or right, then hold Interact', draw: DRAW.pills },
+  return act(g, { kind: 'pills', state: { sel: 0, p: 0, label: 'Choose left or right, then hold {interact}', draw: DRAW.pills },
     update(s, dt, g, inp) {
-      const d = inp.mx > 0.4 ? 1 : inp.mx < -0.4 ? -1 : 0;
+      s.acc = clamp((s.acc || 0) + inp.lookX, -0.3, 0.3); let d = inp.mx > 0.4 ? 1 : inp.mx < -0.4 ? -1 : 0; if (!d && Math.abs(s.acc) > 0.15) { d = Math.sign(s.acc); s.acc = 0; }
       if (d && d !== s.sel) { s.sel = d; s.p = 0; g.sfx('ui_move'); }
       if (pressed(inp) && !s.sel) g.sfx('ui_error');
       s.p = clamp(s.p + (s.sel && held(inp) ? dt / 0.9 * K(g) : -dt * 2), 0, 1);

@@ -80,7 +80,7 @@ export default {
         g.cam.frame(C[1], 'close', { from: tr }); await g.say('breach.2');
       }, { keep: true });
       shotOn(g, tr, [0.15, 0.05, 1.1], { fov: 32, look: [0, -0.1, 0] });
-      await holdFill(g, { label: 'Hold Interact to raise your hands', sec: 1.1, sfx: 'cloth', onStep: v => { if (v > 0.4 && tr.base !== 'hands_up') { stand(tr); tr.turn(C[0], true); tr.pose('hands_up'); shotOn(g, tr, [0.3, 0, 1.3], { fov: 34 }); } } });
+      await holdFill(g, { label: 'Hold {interact} to raise your hands', sec: 1.1, sfx: 'cloth', onStep: v => { if (v > 0.4 && tr.base !== 'hands_up') { stand(tr); tr.turn(C[0], true); tr.pose('hands_up'); shotOn(g, tr, [0.3, 0, 1.3], { fov: 34 }); } } });
       tr.pose('hands_head'); await hold(g, 0.8); await g.fadeOut(q(g, 0.3));
     } },
 
@@ -160,7 +160,7 @@ export default {
       C.slice(1).forEach(k => { k.hold(null, 'handL'); st.dropped.push(k.at(0.3, 0.05, 0.3)); }); st.torches = [];
       follow(g, { blend: 0.4 });
       g.on('kill', e => { if (e.target !== tr) st.dropped.push([...e.target.pos]); });
-      await g.fight({ kit: 'awakened', text: 'Take down the officers', failText: 'The officers overwhelmed Trinity.', waves: [
+      await g.fight({ kit: 'awakened', style: 'trinity', damageTaken: 0.6, text: 'Take down the officers', failText: 'The officers overwhelmed Trinity.', waves: [
         { foes: [{ type: 'cop_melee', actor: C[1], hp: 60 }, { type: 'cop_melee', actor: C[2], hp: 60 }] },
         { text: 'Take his gun and finish it', foes: [{ type: 'cop', actor: C[3], hp: 70 }], start: () => { g.arm(tr, 'pistol'); g.sfx('cock'); g.say('fight.2', { wait: false }); } },
       ] });
@@ -190,7 +190,7 @@ export default {
         g.cam.frame(tr, 'close', { angle: 0.5, dur: 10, push: 0.15 });
         await g.talk(['exit2.3', 'exit2.4', 'exit2.5'], { cam: false });
       }, { keep: true });
-      await holdFill(g, { label: 'Hold Interact to steady your breathing', sec: 1.4, sfx: 'breath', onStep: v => g.grade({ desat: 0.4 * (1 - v) }) });
+      await holdFill(g, { label: 'Hold {interact} to steady your breathing', sec: 1.4, sfx: 'breath', onStep: v => g.grade({ desat: 0.4 * (1 - v) }) });
       g.grade({ desat: 0 }); g.music('chase', { level: 0.8 });
       await g.say('exit2.6'); tr.hold(null); tr.pose(null); g.control('walk'); follow(g);
       await g.reach('door_out', { text: 'Get out. Head for Wells and Lake.', r: 1.3 });

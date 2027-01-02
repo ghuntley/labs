@@ -18,14 +18,14 @@ const PAGES = [
 ];
 
 export default {
-  id: 'interrogation', lines, sets: ['awk-interrogation', 'awk-apartment'], cast: ['neo:office', 'neo:shirtless', 'neo:casual', 'smith', 'smith:noglasses', 'brown', 'jones'],
+  id: 'interrogation', lines, sets: ['awk-interrogation', 'awk-apartment'], cast: ['neo:office', 'neo:shirtless', 'neo:casual', 'smith', 'brown', 'jones'],
   clips: ['glasses_off', 'glasses_on', 'struggle', 'choke'],
   beats: [
     { id: 'cctv', title: 'Under observation', film: [1021, 1043], set: 'awk-interrogation', async run(g) {
       const st = begin(g, { cctv: 1 }); g.music('dread', { level: 0.3 });
       const { neo, sm, br, jo } = cast(g, { out: true }); const [x, y, z] = g.setDef.layout.cctv, cam = g.setDef.layout.cam;
       await scene(g, async () => { g.say('cctv.1', { wait: false }); await shot(g, [x - 1.5, y + 0.4, z + 6], [x, y, z], { fov: 45, dur: q(g, 3), to: { pos: [x, y, z + 3.5] } }); }, { keep: true });
-      await holdFill(g, { label: 'Hold Interact to push into the feed', sec: 1.6, sfx: 'glitch', onStep: v => camSet(g, [x, y, lerp(z + 3.5, z + 0.45, v * v)], [x, y, z], 45) });
+      await holdFill(g, { label: 'Hold {interact} to push into the feed', sec: 1.6, sfx: 'glitch', onStep: v => camSet(g, [x, y, lerp(z + 3.5, z + 0.45, v * v)], [x, y, z], 45) });
       await scene(g, async () => {
         g.screen({ kind: 'cctv', label: 'ROOM 7  //  FEED 12' }); shot(g, cam, [0.3, 0.6, -0.2], { fov: 70, aperture: 0 });
         g.sfx('door_open'); await g.prop('door').to({ state: 1 }, 0.6);
@@ -57,7 +57,7 @@ export default {
     { id: 'offer', title: 'The offer', film: [1133, 1202], set: 'awk-interrogation', async run(g) {
       begin(g); g.music('tension', { level: 0.4 }); const { neo, sm } = cast(g); g.prop('dossier').show();
       await scene(g, async () => {
-        tight.smith(sm, neo, 0, 2); sm.anim('glasses_off'); await g.wait(0.6); sm.wear('noglasses'); await hold(g, 0.5);
+        tight.smith(sm, neo, 0, 2); sm.anim('glasses_off'); await g.wait(0.6); sm.glasses = false; await hold(g, 0.5);
         await cover(g, ['offer.1', 'offer.2', 'offer.3'], tight, { pair: [neo, sm] });
       }, { keep: true });
       tight.smith(sm, neo, 0, 6); g.say('offer.4', { wait: false });
@@ -71,14 +71,14 @@ export default {
     } },
 
     { id: 'seal', title: 'No voice', film: [1202, 1242], set: 'awk-interrogation', async run(g) {
-      begin(g); g.music('dread', { level: 0.6 }); const { neo, sm } = cast(g); sm.wear('noglasses'); g.prop('dossier').show();
+      begin(g); g.music('dread', { level: 0.6 }); const { neo, sm } = cast(g); sm.glasses = false; g.prop('dossier').show();
       await scene(g, async () => {
-        tight.smith(sm, neo, 0, 3); sm.anim('glasses_on'); g.after(0.6, () => sm.wear('suit')); await g.say('seal.1'); sm.wear('suit');
+        tight.smith(sm, neo, 0, 3); sm.anim('glasses_on'); g.after(0.6, () => { sm.glasses = true; }); await g.say('seal.1'); sm.glasses = true;
         await cover(g, ['seal.2', 'seal.3'], tight, { pair: [neo, sm] });
       }, { keep: true });
       g.sfx('goo'); g.sfx('heartbeat'); neo.emote('fear'); neo.pose('sit');
       // Struggle as you like: the mouth closes anyway.
-      await g.activity({ kind: 'seal', control: 'none', touch: ['interact'], state: { v: 0, text: 'Shout! Press Interact', bars: [{ label: 'Voice', v: 1, color: '#ff6a50' }] },
+      await g.activity({ kind: 'seal', control: 'none', touch: ['interact'], state: { v: 0, text: 'Shout! Press Use or E', bars: [{ label: 'Voice', v: 1, color: '#ff6a50' }] },
         update(s, dt, g, inp) {
           s.v = Math.min(1, s.v + dt / (g.quick ? 0.3 : 5)); if (inp.consume('interact') || inp.consume('attack') || inp.consume('jump')) { s.k = 1; g.sfx('grunt', { vol: 0.6 * (1 - s.v), rate: 0.7 }); g.shake(0.1); }
           s.k = Math.max(0, (s.k || 0) - dt * 3); s.bars[0].v = Math.max(0, 1 - s.v + s.k * 0.05); if (s.v > 0.5) s.text = '...';

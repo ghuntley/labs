@@ -22,7 +22,7 @@ export default {
       let neo = seat(hero(g, 'neo:casual', 'bed', { control: 'none' }), 'bed', 'lie');
       const ck = g.prop('clock').pos; shot(g, [ck[0] - 0.45, ck[1] + 0.12, ck[2] - 0.1], [ck[0], ck[1] + 0.04, ck[2]], { fov: 30, dur: 4, to: { fov: 24 } });
       const buzz = g.every(dt => { st.b = (st.b || 0) - dt; if (st.b <= 0) { st.b = 0.5; g.sfx('beep', { rate: 1.3 }); } });
-      await holdFill(g, { label: '9:18. Hold Interact to kill the alarm', sec: 0.5, color: '#ff7a5a' }); buzz(); st.alarm = 0;
+      await holdFill(g, { label: '9:18. Hold {interact} to kill the alarm', sec: 0.5, color: '#ff7a5a' }); buzz(); st.alarm = 0;
       await g.say('alarm.1');
       await cut(g, 'awk-office'); begin(g, { wash: 1 }); g.music('noir', { level: 0.25 });
       neo = hero(g, 'neo:office', 'start', { control: 'none' });
@@ -65,7 +65,7 @@ export default {
       const env = g.prop('envelope'), cell = g.prop('cell');
       await scene(g, async () => { cr.anim('give'); neo.anim('take', { upper: true }); await g.say('courier.3'); cr.hold(null); env.show(); cr.walk([-10, 0, -1]); neo.turn(PI); deskCam(g); await hold(g, 0.8); }, { keep: true });
       shot(g, [1.6, 1.4, -3.9], [1.2, 0.76, -4.4], { fov: 35 });
-      await holdFill(g, { label: 'Hold Interact to tear open the envelope', sec: 0.7, sfx: 'cloth', onStep: v => { env.state = v; } });
+      await holdFill(g, { label: 'Hold {interact} to tear open the envelope', sec: 0.7, sfx: 'cloth', onStep: v => { env.state = v; } });
       env.set({ pos: [0.8, 0.75, -4.45], state: 1 }); cell.show(); g.awk.ring = 1;
       const stop = g.every(dt => { g.awk.r = (g.awk.r || 0) - dt; if (g.awk.r <= 0) { g.awk.r = 1.8; g.sfx('cell_ring'); } });
       await hold(g, 1); await g.interact(null, 'Answer the phone', { sfx: 'phone_pickup' }); stop(); g.awk.ring = 0; cell.show(false); onPhone(neo);
@@ -79,7 +79,7 @@ export default {
       const AG = agents(g); const gr = npc(g, 'greeter', 'civilianf:suit', 'greeter', { seed: 44 });
       await g.say('rise.1'); g.music('tension', { level: 0.6 });
       stand(neo, [2.4, 0, -2.6, 0]); neo.mode = 'fixed'; neo.pose('phone_talk'); neo.show(false);
-      await holdFill(g, { label: 'Hold Interact to rise slowly', sec: 2, drain: 0.8, sfx: 'cloth', onStep: v => camSet(g, [3.9, lerp(1.0, 1.75, v), -1.2], [0.5, lerp(1.2, 1.4, v), 11], 40) });
+      await holdFill(g, { label: 'Hold {interact} to rise slowly', sec: 2, drain: 0.8, sfx: 'cloth', onStep: v => camSet(g, [3.9, lerp(1.0, 1.75, v), -1.2], [0.5, lerp(1.2, 1.4, v), 11], 40) });
       await lookAround(g, [3.9, 1.75, -1.2], -0.25, [{ at: AG[0].eye, label: 'Three men in dark suits', r: 0.15 }], { label: 'Look toward the elevators', limit: 1, dwell: 0.5, fov: 40 });
       await scene(g, async () => {
         gr.anim('point'); shot(g, [3.9, 1.75, -1.2], [0, 1.5, 11], { fov: 22 }); g.sfx('sting'); await g.say('rise.2');

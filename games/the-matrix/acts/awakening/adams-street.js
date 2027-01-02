@@ -27,7 +27,7 @@ export default {
       const st = begin(g, { screen: '' }); g.music('none');
       const neo = seat(hero(g, 'neo:casual', 'bedsit', { control: 'none' }), 'bedsit', 'sit'); neo.effect('sweat', 0.7);
       shotOn(g, neo, [0.4, 0, 1.4], { fov: 40 });
-      await holdFill(g, { label: 'Hold Interact to check that your mouth is still there', sec: 0.8, sfx: 'breath' });
+      await holdFill(g, { label: 'Hold {interact} to check that your mouth is still there', sec: 0.8, sfx: 'breath' });
       neo.anim('look_hands'); await g.say('wake.1');
       const ph = g.prop('phone');
       const ring = g.every(dt => { st.r = (st.r || 0) - dt; if (st.r <= 0) { st.r = 2.4; g.sfx('phone_ring', { pos: ph.pos }); } }); st.ring = 1;
@@ -120,7 +120,7 @@ export default {
       ex.set({ pos: P(0.15, 1.0, -0.6), rot: [-1.2, 0, 0], visible: true, state: 1 });
       await scene(g, async () => { C.cam([-0.15, 1.1, -0.35], [0.15, 1.05, -0.6], 40); await hold(g, 1.6); neo.emote('fear'); await cover(g, 'real', map, { pair: [neo, tr] }); }, { keep: true });
       C.cam([-0.2, 1.2, -0.4], [0.15, 1.05, -0.6], 45);
-      await holdFill(g, { label: 'Hold Interact to look closer', sec: 1, sfx: 'goo', onStep: v => camSet(g, P(lerp(-0.2, 0.0, v), 1.15, lerp(-0.4, -0.5, v)), P(0.15, 1.08, -0.6), 40) });
+      await holdFill(g, { label: 'Hold {interact} to look closer', sec: 1, sfx: 'goo', onStep: v => camSet(g, P(lerp(-0.2, 0.0, v), 1.15, lerp(-0.4, -0.5, v)), P(0.15, 1.08, -0.6), 40) });
       await scene(g, async () => {
         map.trinity(); await g.say('real2.1'); ex.show(false);
         st.speed = 0; st.inside = 0; st.dome = 0; C.stop(); g.ambience('rain');
