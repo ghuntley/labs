@@ -53,7 +53,7 @@ export default {
   window: `vo!flat: Somebody had painted one window red. It made every afternoon look like the end of the world.`,
   chalk: `vo!amused: Mother Superior's. Written in chalk, in case any of us forgot whose floor we were rotting on.`,
   mattress: `vo!disgust: That mattress had seen things that would make a priest change careers.`,
-  phone: `vo!wry: The phone was cut off in March. Swanney still answered it, out of courtesy.`,
+  blower: `vo!wry: The phone was cut off in March. Swanney still answered it, out of courtesy.`,
   backdoor: `vo!solemn: The back room. Wee Dawn slept in there, behind a shut door, while the rest of us wasted the day.`,
 
   // the cost

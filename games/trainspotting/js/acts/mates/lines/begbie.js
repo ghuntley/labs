@@ -23,7 +23,7 @@ export default {
     begbie~!menace: And in walks this big lump. Thinks he's the man.
   `,
   stare: `
-    man3(Hard man)!menace: You going to take all week, wee man?
+    man2(Hard man)!menace: You going to take all week, wee man?
     begbie~!cold: Staring right at me. Looking for a straightener.
     begbie!menace: You talking to me, pal? Because I really hope you are.
   `,
@@ -32,7 +32,7 @@ export default {
   stareB: `begbie!menace: Finish your drink and find another pub.`,
   stareC: `begbie!furious: Come ahead, then! Come on!`,
   backs: `
-    man3(Hard man)!fear: No bother, mate. I was just leaving.
+    man2(Hard man)!fear: No bother, mate. I was just leaving.
     begbie~!contempt: Bottled it. Left his pint and ran like a whippet.
     begbie~!smug: So I drank his pint. And then I put the black away one-handed.
   `,
@@ -111,7 +111,7 @@ export default {
   rip: `
     begbie!furious: That's it!
     begbie!menace: You! Specky! You did that deliberately!
-    man2(Punter)!fear: Did what? I'm just eating my crisps!
+    man3(Punter)!fear: Did what? I'm just eating my crisps!
   `,
   truth3: `tommy~!disgust: Poor soul hadn't looked round once. He's reading the back of the packet.`,
   stopA: `tommy!pleading: Franco, leave him! He didn't do anything!`,
@@ -150,7 +150,7 @@ export default {
   `,
   nobody: `
     begbie!shout: Nobody leaves! That lassie's been hurt, and nobody walks out this door till I find the animal responsible!
-    man3(Hard man)!angry: And who made you the sheriff, pal?
+    man2(Hard man)!angry: And who made you the sheriff, pal?
     begbie!joy: Ya beauty.
   `,
   brawlBarks: `
@@ -159,7 +159,7 @@ export default {
     man2!panic: Not the jukebox!
     woman2!shout: Stop it! Somebody stop them!
     begbie!joy: Is that all you've got?
-    man3(Hard man)!angry: You're mental!
+    man2(Hard man)!angry: You're mental!
   `,
   watch: `
     spud!anxious: Should we, like, do something?
