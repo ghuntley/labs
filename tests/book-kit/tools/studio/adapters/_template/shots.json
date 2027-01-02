@@ -1,0 +1,12 @@
+{
+  "game": "__SLUG__",
+  "adapter": "./adapter.mjs",
+  "defaults": { "at": 1, "seed": 7 },
+  "shots": [
+    { "id": "opening", "label": "Opening", "tags": ["opening"], "scene": "1.1" },
+    { "id": "hero-face", "label": "Hero close-up", "scene": "1.1", "cam": { "face": "hero", "angle": 20 } },
+    { "id": "action", "label": "Main activity", "tags": ["action"], "scene": "1.2", "opts": { "until": "play" }, "at": 3, "motion": { "dur": 2, "frames": 6 } },
+    { "id": "vista", "label": "Vista", "tags": ["vista"], "scene": "2.1", "cam": { "pos": [0, 6, 14], "look": [0, 2, 0], "fov": 55 } },
+    { "id": "phone", "label": "Phone portrait", "scene": "1.1", "device": "phone", "hud": true, "tier": "medium" }
+  ]
+}

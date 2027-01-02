@@ -1,0 +1,866 @@
+// Runs inside the game page. Wraps the game's ?trailer=1 hook and the per-game adapter
+// behind one interface that the node side drives through window.studio.
+import * as C from '../shared/camera.mjs';
+
+const S = window.__studio;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const isObj = v => v && typeof v === 'object';
+const get = (o, k) => { try { return o?.[k]; } catch { return undefined; } };
+
+export function unpack(v) {
+  if (Array.isArray(v)) return v.map(unpack);
+  if (isObj(v)) {
+    if (typeof v.__fn === 'string') return (0, eval)(`(${v.__fn})`);
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, unpack(x)]));
+  }
+  return v;
+}
+const plain = v => { try { return JSON.parse(JSON.stringify(v ?? null, (k, x) => (typeof x === 'number' && !Number.isInteger(x) ? +x.toFixed(4) : x))); } catch { return null; } };
+
+// ------------------------------------------------------------------ discovery
+const isEngine = o => isObj(o) && isObj(get(o, 'services')) && Array.isArray(get(o, 'systems')) && isObj(get(o, 'q')) && typeof get(o, 'backend') === 'string';
+const isRenderer = o => isObj(o) && (get(o, 'isWebGLRenderer') || get(o, 'isWebGPURenderer') || (typeof get(o, 'render') === 'function' && get(o, 'domElement') && get(o, 'info')));
+const skipKey = /^(parent|children|_listeners|domElement|canvas|geometry|material|attributes|uniforms|elements)$/;
+
+function search(roots, test, depth = 3, limit = 4000) {
+  const seen = new Set(); let q = roots.filter(isObj), n = 0;
+  for (let d = 0; d <= depth && q.length; d++) {
+    const next = [];
+    for (const o of q) {
+      if (seen.has(o)) continue; seen.add(o);
+      if (++n > limit) return null;
+      if (test(o)) return o;
+      if (o instanceof Node || o === window || ArrayBuffer.isView(o) || o instanceof ArrayBuffer || get(o, 'isObject3D') || get(o, 'isMaterial') || get(o, 'isBufferGeometry') || isRenderer(o)) continue;
+      let vals;
+      if (o instanceof Map) vals = [...o.values()].slice(0, 20);
+      else if (Array.isArray(o)) vals = o.slice(0, 8);
+      else { vals = []; for (const k in o) { if (skipKey.test(k)) continue; const v = get(o, k); if (isObj(v)) vals.push(v); if (vals.length > 200) break; } }
+      for (const v of vals) if (isObj(v) && !seen.has(v)) next.push(v);
+    }
+    q = next;
+  }
+  return null;
+}
+const pick = (o, names, test) => { for (const k of names) { const v = get(o, k); if (v && test(v)) return v; } return null; };
+const wpos = o => { const e = o.matrixWorld.elements; return [e[12], e[13], e[14]]; };
+const wdir = (o, x, y, z) => { const e = o.matrixWorld.elements; return C.norm([e[0] * x + e[4] * y + e[8] * z, e[1] * x + e[5] * y + e[9] * z, e[2] * x + e[6] * y + e[10] * z]); };
+
+// ------------------------------------------------------------------ rigs
+const HEAD = /(^|[^a-z])head$|^head$|bip0?1[ _]?head$|mixamorig:?head$|def[-_]?head$|^head[_.]?[0-9x]*$|^j_?head$/i;
+function findHead(root) {
+  let best = null, any = null;
+  root.traverse(o => {
+    if (best || !o.name) return;
+    const n = o.name;
+    if (!/head/i.test(n) || /top|end|nub|hair|look|target|attach|socket|gear|light|lamp|band|phone|wear|shadow/i.test(n)) return;
+    if (HEAD.test(n) && (o.isBone || !any)) { if (o.isBone) best = o; else any = o; } else if (!any && o.isBone) any = o;
+  });
+  return best || any;
+}
+function findEyes(head) {
+  const eyes = []; head.traverse(o => { if (o !== head && /eye/i.test(o.name) && !/lid|brow|lash|target|look/i.test(o.name)) eyes.push(o); });
+  return eyes.slice(0, 2);
+}
+// Facing of a head bone in its own frame, worked out once from the bind pose.
+const facing = new WeakMap();
+function headForwardLocal(head, root, fwd) {
+  if (facing.has(head)) return facing.get(head);
+  let local = null;
+  let mesh = null; (root.isBone && root.parent ? root.parent : root).traverse(o => { if (!mesh && o.isSkinnedMesh && o.skeleton?.bones.includes(head)) mesh = o; });
+  if (mesh) {
+    const i = mesh.skeleton.bones.indexOf(head), inv = mesh.skeleton.boneInverses[i];
+    // Bone space <- bind space. Characters face +z in bind space unless told otherwise.
+    const f = fwd || [0, 0, 1], e = inv.elements;
+    const dir = v => C.norm([e[0] * v[0] + e[4] * v[1] + e[8] * v[2], e[1] * v[0] + e[5] * v[1] + e[9] * v[2], e[2] * v[0] + e[6] * v[1] + e[10] * v[2]]);
+    const bind = inv.clone().invert().elements, ws = mesh.matrixWorld.elements;
+    local = { f: dir(f), u: dir([0, 1, 0]), bindY: bind[13] * (Math.hypot(ws[4], ws[5], ws[6]) || 1) };
+  } else {
+    const inv = head.matrixWorld.clone().invert(), e = inv.elements, f = wdir(root, ...(fwd || [0, 0, 1]));
+    const dir = v => C.norm([e[0] * v[0] + e[4] * v[1] + e[8] * v[2], e[1] * v[0] + e[5] * v[1] + e[9] * v[2], e[2] * v[0] + e[6] * v[1] + e[10] * v[2]]);
+    local = { f: dir(f), u: dir([0, 1, 0]) };
+  }
+  facing.set(head, local); return local;
+}
+const isFigure = f => isObj(f) && get(f, 'root')?.isObject3D && Array.isArray(get(f, 'bones')) && isObj(get(f, 'stages'));
+function describeRig(a, opts = {}) {
+  if (isFigure(a)) a = { id: a.id, figure: a };
+  if (!a.figure) { const f = [a.root, a.fig, a.f, a.object].map(x => (isFigure(x) ? x : x?.userData?.figure)).find(isFigure); if (f) a = { ...a, figure: f }; }
+  if (a.figure && !a.root?.isObject3D) a = { ...a, root: a.figure.root };
+  const root = a.root || a.object;
+  if (!root?.isObject3D) return C.complete({ ...a, pos: C.toArr(a.pos || [0, 0, 0]), head: a.head && C.toArr(a.head), forward: a.forward && C.toArr(a.forward) });
+  root.updateWorldMatrix(true, true);
+  const out = { ...a, root, pos: a.pos ? C.toArr(a.pos) : wpos(root) };
+  const fwd = a.modelForward || opts.forward || [0, 0, 1];
+  if (out.yaw === undefined) out.yaw = C.yawOf(wdir(root, ...fwd));
+  const fig = a.figure;
+  if (fig && !out.height && fig.height) out.height = fig.height * (Math.hypot(...root.matrixWorld.elements.slice(4, 7)) || 1);
+  if (fig && out.speaking === undefined && (fig.performer?.state?.speaking || fig.intent?.speaking)) out.speaking = true;
+  const head = a.headBone || (fig?.bone ? fig.bone('head') : null) || findHead(root);
+  if (a.head) out.head = C.toArr(a.head);
+  if (fig && head) {
+    // Kit rigs bind with identity rotations, facing +z.
+    const f = wdir(head, 0, 0, 1), u = wdir(head, 0, 1, 0), L = fig.bone('eyeL'), R = fig.bone('eyeR');
+    out.forward = out.forward ? C.toArr(out.forward) : f;
+    out.head ||= L && R ? C.add(C.mix(wpos(L), wpos(R), 0.5), C.mul(u, -0.01)) : C.add(wpos(head), C.mul(u, 0.09));
+  } else if (head) {
+    const L = headForwardLocal(head, root, fwd), hp = wpos(head), f = wdir(head, ...L.f), u = wdir(head, ...L.u);
+    if (!out.height) { const h = a.figure?.height ? a.figure.height * 0.9 : L.bindY > 0.3 ? L.bindY : hp[1] - out.pos[1]; out.height = h > 0.4 && h < 6 ? h / 0.9 : 1.75; }
+    const k = C.clamp(out.height / 1.75, 0.75, 1.5);
+    if (!out.forward) out.forward = f;
+    if (!out.head) {
+      const eyes = findEyes(head);
+      if (eyes.length === 2) out.head = C.add(C.mix(wpos(eyes[0]), wpos(eyes[1]), 0.5), C.mul(u, -0.01));
+      else out.head = C.add(C.add(hp, C.mul(u, (opts.eyeUp ?? 0.09) * k)), C.mul(f, (opts.eyeFwd ?? 0.07) * k));
+    }
+  }
+  if (out.forward) out.forward = C.toArr(out.forward);
+  return C.complete(out);
+}
+// Every visible skinned character in a scene.
+function kitFigures(engine) {
+  const c = engine?.services?.cast, f = c && (c.figures || c.live || c.active);
+  const arr = f instanceof Map ? [...f.values()] : f instanceof Set || Array.isArray(f) ? [...f] : [];
+  return arr.flat().filter(isFigure);
+}
+function autoActors(scene, camPos, opts, engine) {
+  if (!scene) return [];
+  const seen = new Set(), out = [];
+  scene.updateMatrixWorld();
+  const live = o => { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === scene) return true; } return false; };
+  for (const f of kitFigures(engine)) if (f.visible !== false && live(f.root)) { seen.add(f.bones[0]); out.push(describeRig({ id: String(f.root.userData?.id || f.id).split(':')[0], name: f.id, figure: f }, opts)); }
+  scene.traverseVisible(o => {
+    if (!o.isSkinnedMesh || !o.skeleton?.bones.length) return;
+    let top = o.skeleton.bones[0]; while (top.parent?.isBone) top = top.parent;
+    if (seen.has(top)) return; seen.add(top);
+    if (!findHead(top)) return;
+    // Climb wrappers that sit at the same spot and hold no other character.
+    let root = top.parent || o; const hp = wpos(top);
+    const rigs = n => { const set = new Set(); n.traverse(c => { if (c.isSkinnedMesh && c.skeleton) { let b = c.skeleton.bones[0]; while (b.parent?.isBone) b = b.parent; set.add(b); } }); return set.size; };
+    for (let i = 0; i < 3 && root.parent && !root.parent.isScene && !root.name && !root.userData?.figure; i++) {
+      const q = wpos(root.parent); if (Math.hypot(q[0] - hp[0], q[2] - hp[2]) > 1 || rigs(root.parent) > 1) break; root = root.parent;
+    }
+    const fig = root.userData?.figure || o.userData?.figure;
+    const rp = wpos(root), off = Math.hypot(rp[0] - hp[0], rp[2] - hp[2]) > 1;
+    let low = hp[1]; for (const b of o.skeleton.bones) low = Math.min(low, wpos(b)[1]);
+    out.push(describeRig({ id: root.userData?.id || fig?.id || root.name || o.name || `actor${out.length}`, root: off ? top : root, figure: fig, ...(off ? { pos: [hp[0], low, hp[2]] } : {}) }, opts));
+  });
+  const ids = {}; for (const a of out) { const n = (ids[a.id] = (ids[a.id] || 0) + 1); if (n > 1) a.id = `${a.id}#${n}`; }
+  if (camPos) out.sort((a, b) => C.dist(a.pos, camPos) - C.dist(b.pos, camPos));
+  return out;
+}
+
+// ------------------------------------------------------------------ encoding
+function b64(bytes) {
+  const u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes.buffer || bytes, bytes.byteOffset || 0, bytes.byteLength);
+  if (u.toBase64) return u.toBase64();
+  let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
+  return btoa(s);
+}
+const unb64 = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+
+// Normalises the many shapes game hooks return audio in.
+export function toAudio(a, def = {}) {
+  if (a == null) return null;
+  if (typeof a === 'string') return /\.(mp3|ogg|opus|wav|m4a|webm|flac|bin|aac)(\?|$)/i.test(a) && a.length < 500 ? { file: a } : { pcm: unb64(a), format: 's16', channels: def.channels || 2, rate: def.rate || 48000 };
+  if (typeof AudioBuffer !== 'undefined' && a instanceof AudioBuffer) {
+    const ch = Math.min(2, a.numberOfChannels), f = new Float32Array(a.length * ch);
+    for (let c = 0; c < ch; c++) { const d = a.getChannelData(c); for (let i = 0; i < a.length; i++) f[i * ch + c] = d[i]; }
+    return { pcm: new Uint8Array(f.buffer), format: 'f32', channels: ch, rate: a.sampleRate };
+  }
+  if (a instanceof ArrayBuffer) return { bytes: new Uint8Array(a) };
+  if (ArrayBuffer.isView(a) || Array.isArray(a)) a = { pcm: a };
+  const { pcm, data, bytes, samples, ...meta } = a;
+  if (a.file || a.url) return { ...meta, file: a.file || a.url };
+  if (bytes) return { ...meta, bytes: typeof bytes === 'string' ? unb64(bytes) : bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes.buffer || bytes, bytes.byteOffset || 0, bytes.byteLength) };
+  let p = pcm ?? data ?? samples; const rate = a.rate || a.sr || a.sampleRate || def.rate || 48000;
+  if (Array.isArray(p)) p = Float32Array.from(p);
+  if (typeof p === 'string') return { ...meta, pcm: unb64(p), format: a.format || 's16', channels: a.channels || def.channels || 1, rate };
+  if (p instanceof Float32Array) return { ...meta, pcm: new Uint8Array(p.buffer, p.byteOffset, p.byteLength), format: 'f32', channels: a.channels || def.channels || 1, rate };
+  if (p instanceof Int16Array) return { ...meta, pcm: new Uint8Array(p.buffer, p.byteOffset, p.byteLength), format: 's16', channels: a.channels || def.channels || 1, rate };
+  throw new Error('unrecognised audio result');
+}
+
+// ------------------------------------------------------------------ generic defaults over common hooks
+const argNames = f => { const s = String(f); const m = /^(?:async\s+)?(?:function\s*)?[\w$]*\s*\(([\s\S]*?)\)\s*(?:=>|\{)/.exec(s) || /^(?:async\s+)?([\w$]+)\s*=>/.exec(s); if (!m) return []; const out = []; let d = 0, cur = ''; for (const ch of m[1]) { if ('{[('.includes(ch)) d++; if ('}])'.includes(ch)) d--; if (ch === ',' && !d) { out.push(cur.trim()); cur = ''; } else cur += ch; } if (cur.trim()) out.push(cur.trim()); return out; };
+
+function generic(ctx) {
+  const T = () => ctx.T;
+  const stepFn = () => T().step || T().frame || T().tick || T().advance;
+  let shape;
+  const stepShape = () => {
+    if (shape) return shape;
+    const n = argNames(stepFn()).map(s => s.split('=')[0].trim());
+    const iDraw = n.findIndex(s => /draw|render|paint|show/i.test(s)), iSpeed = n.findIndex(s => /speed|scale|rate|k$|mul/i.test(s));
+    return (shape = { iDraw, iSpeed: iSpeed < 0 && n.length > 1 && iDraw !== 1 && !/^(n|count|frames|steps)$/.test(n[1]) ? 1 : iSpeed, n });
+  };
+  const G = {
+    async load(shot) {
+      const t = T(), o = { ...(shot.opts || {}) };
+      if (shot.hud !== undefined && o.hud === undefined) o.hud = !!shot.hud;
+      if (shot.seed !== undefined && o.seed === undefined) o.seed = shot.seed;
+      const name = shot.call || ['scene', 'setup', 'load', 'start', 'open', 'enter', 'goto'].find(k => typeof t[k] === 'function');
+      if (!name) { if (shot.scene !== undefined) throw new Error('the hook has no scene/setup/load method; write load() in the adapter'); return; }
+      const f = t[name];
+      if (shot.args) return f.apply(t, shot.args);
+      const a = argNames(f), first = a[0] || '';
+      const objFirst = first.startsWith('{') || (a.length === 1 && /^(o|opts|opt|options|cfg|conf|config|spec|desc|params|args|p)\b/.test(first));
+      if (objFirst) return f.call(t, { ...(isObj(shot.scene) ? shot.scene : shot.scene !== undefined ? { [ctx.A.sceneKey || guessKey(first)]: shot.scene } : {}), ...o });
+      if (shot.scene === undefined && !a.length) return f.call(t);
+      return f.call(t, shot.scene, o);
+    },
+    step(dt, { speed = 1, draw = true }) {
+      const t = T(), f = stepFn();
+      if (!f) throw new Error('the hook has no step() method; write step() in the adapter');
+      const { iDraw, iSpeed } = stepShape(), a = [dt];
+      if (iSpeed > 0) a[iSpeed] = speed; else a[0] = dt * speed;
+      if (iDraw > 0) { a[iDraw] = draw; return f.apply(t, a); }
+      if (draw) return f.apply(t, a);
+      return G.dry(() => f.apply(t, a));
+    },
+    dry(fn) {
+      const t = T();
+      if (typeof t.dry === 'function' && t.dry.length >= 1) return t.dry(fn);
+      const g = ctx.gfx3d, e = ctx.engine;
+      const host = g.host && typeof g.host.render === 'function' && !(e && !e.embedded && A.dry !== 'host') ? g.host : null;
+      if (host) { const r = host.render, own = Object.hasOwn(host, 'render'); host.render = function () { g.camera?.updateMatrixWorld?.(); }; try { return settleAfter(fn(), () => { if (own) host.render = r; else delete host.render; }); } catch (err) { if (own) host.render = r; else delete host.render; throw err; } }
+      if (e?.impl?.render && !e.embedded) { const r = e.impl.render; e.impl.render = function () { for (const s of e.systems) if (s.__studio) s.beforeRender(e); e.camera?.updateMatrixWorld(); }; const back = () => { e.impl.render = r; }; try { return settleAfter(fn(), back); } catch (err) { back(); throw err; } }
+      S.mute = true; const back = () => { S.mute = false; };
+      try { return settleAfter(fn(), back); } catch (err) { back(); throw err; }
+    },
+    async skip(sec) {
+      const t = T();
+      if (typeof t.skip === 'function' && !ctx.A.step) return t.skip(sec);
+      const n = Math.round(sec * 60); for (let i = 0; i < n; i++) await ctx.step(1 / 60, { draw: false });
+    },
+    camera(fn) {
+      const t = T();
+      if (typeof t.camera !== 'function') return false;
+      if (!fn) { t.camera(null); return true; }
+      t.camera(function (...args) {
+        const dt = args.find(x => typeof x === 'number') ?? 1 / 60, p = fn(dt);
+        const cam = args.find(x => x?.isCamera);
+        if (cam) { ctx.applyPose(cam, p); return; }
+        const vecs = args.filter(x => x?.isVector3);
+        if (vecs.length >= 2) { vecs[0].fromArray(p.pos); vecs[1].fromArray(p.look); }
+        const V = args.find(x => x?.camPos?.isVector3 && (x.camLook || x.camAt)?.isVector3);
+        if (V && ctx.A.camStyle === 'mutate') { V.camPos.fromArray(p.pos); (V.camLook || V.camAt).fromArray(p.look); V.fov = p.fov; V.roll = C.rad(p.roll || 0); }
+        return ctx.nativePose(p);
+      });
+      return true;
+    },
+    nativeCamera(spec) { const t = T(); (t.camera || t.cam).call(t, spec); },
+    hud(on) { const h = document.getElementById('hud'); if (h && !on) h.hidden = true; },
+    state() { const t = T(); try { return typeof t.state === 'function' ? t.state() : t.state; } catch { return null; } },
+    cues() { const t = T(); return typeof t.cues === 'function' ? t.cues() : Array.isArray(t.cues) ? t.cues : []; },
+  };
+  return G;
+}
+const guessKey = first => (/\b(id|scene|ch|chapter|beat|set|key|name)\b/.exec(first)?.[1]) || 'id';
+const settleAfter = (r, back) => (r && typeof r.then === 'function' ? r.finally(back) : (back(), r));
+
+// ------------------------------------------------------------------ the runtime
+export async function start(cfg) {
+  let A = {};
+  const base = cfg.base || location.pathname.replace(/[^/]*$/, '');
+  const ctx = {
+    slug: cfg.slug, tier: cfg.tier, gfx: cfg.gfx, width: innerWidth, height: innerHeight, baseline: !!cfg.baseline, commit: cfg.commit, mode: cfg.mode || 'still',
+    shot: null, t: 0, gt: 0, events: {}, log: [], mem: {}, cam: C, sleep, b64, unb64, warnings: [],
+    get T() { return window[A.hook || cfg.hook || '__TRAILER__'] || window.__TRAILER__ || window.trailer || window.TRAILER || window.__capture || window.KIT || null; },
+    get g() { const t = ctx.T; return get(t, 'game') || get(t, 'g') || get(t, 'sim') || get(t?.app, 'g') || null; },
+    get view() { const t = ctx.T; return get(t, 'view') || get(t, 'V') || get(t, 'stage') || get(t, 'st') || get(t?.app, 'view') || get(t?.app, 'V') || null; },
+    import: p => import(new URL(p, location.origin + base).href),
+    url: p => new URL(p, location.origin + base).href,
+    seed: n => S.seed(n),
+    warn: m => { if (!ctx.warnings.includes(m)) ctx.warnings.push(m); },
+    async idle(quiet = 150, max = 30000) {
+      const t0 = S.realNow();
+      for (;;) {
+        const pr = ctx.engine?.assets?.progress, busy = S.pending > 0 || (pr && pr.asked > pr.got);
+        if (!busy && S.realNow() - S.lastNet >= quiet) return true;
+        if (S.realNow() - t0 > max) { ctx.warn(`still loading after ${max / 1000}s`); return false; }
+        await sleep(40);
+      }
+    },
+  };
+  window.studio = ctx;
+  if (cfg.adapter) {
+    const m = await import(cfg.adapter);
+    A = m.default || m.adapter || m;
+    if (typeof A === 'function') A = await A(ctx);
+  }
+  ctx.A = A;
+  const G = generic(ctx); ctx.generic = G;
+  const call = (k, ...a) => (A[k] ? A[k](...a, ctx) : G[k]?.(...a));
+
+  // Wait for the hook.
+  const t0 = S.realNow();
+  const ready = () => { if (A.ready) return A.ready(ctx); const t = ctx.T; return isObj(t) && get(t, 'ready') !== false; };
+  while (!(await ready())) {
+    const scr = document.body?.dataset.screen;
+    if (scr === 'error' || scr === 'fail' || scr === 'nogl') throw new Error('game failed to start: ' + (document.body.innerText || '').trim().slice(0, 300));
+    if (S.realNow() - t0 > (cfg.bootMs || 240000)) throw new Error(`timed out waiting for ${A.hook || 'window.__TRAILER__'}${S.errors.length ? ': ' + S.errors[0] : ''}`);
+    await sleep(100);
+  }
+
+  // ---------------------------------------------------------------- graphics discovery
+  let engine, gfx;
+  Object.defineProperty(ctx, 'engine', { get() {
+    if (engine !== undefined) return engine;
+    engine = (A.engine ? A.engine(ctx) : null) || [window.__KIT__, window.__kit__, window.KIT?.engine, window.kit, window.engine].find(isEngine) || [window.__KIT_ENGINE__, ...S.renderers.map(r => r.__kitEngine || r.kitEngine || r.userData?.engine), ...S.scenes.slice(-50).map(r => r.deref()?.userData?.engine)].find(isEngine) || search([ctx.T, ctx.view], isEngine, 4) || null;
+    return engine;
+  } });
+  const mainPass = () => {
+    let best = null;
+    for (const p of S.passes) if (p.camera?.isPerspectiveCamera && p.scene?.isScene && !p.scene.overrideMaterial && (!best || p.calls > best.calls || (p.calls === best.calls && p.scene.children.length > best.scene.children.length))) best = p;
+    return best;
+  };
+  let lastMain = null;
+  const discover = () => {
+    const given = (A.graphics || (typeof A.gfx === 'function' ? A.gfx : null))?.(ctx) || {};
+    const e = ctx.engine, v = ctx.view, t = ctx.T;
+    const mp = mainPass() || lastMain; if (mp) lastMain = mp;
+    let host = given.host || null;
+    if (!host) for (const o of [v, t, v?.gfx, v?.stage, t?.app]) { host = pick(o, ['R', 'r', 'gfx', 'renderer', 'engine', 'G', 'graphics', 'pipe', 'pipeline'], x => isObj(x) && !isRenderer(x) && !isEngine(x) && typeof x.render === 'function'); if (host) break; }
+    const scopes = [host, v, t, v?.gfx, t?.app].filter(Boolean);
+    let renderer = given.renderer || e?.renderer || null;
+    for (const o of scopes) renderer ||= pick(o, ['r', 'renderer', 'gl', 'webgl', 'three', 'R'], isRenderer);
+    renderer ||= mp?.r || S.renderers.find(r => r.domElement?.isConnected) || S.renderers[0] || null;
+    let scene = given.scene || e?.scene || null, camera = given.camera || e?.camera || null;
+    for (const o of scopes) { scene ||= pick(o, ['scene', 'world', 'sc'], x => x.isScene); camera ||= pick(o, ['cam', 'camera', 'persp'], x => x.isCamera); }
+    if (mp && !given.scene && !e && mp.scene !== scene && mp.calls > 3) scene = mp.scene;
+    if (mp && !given.camera && !e && mp.camera !== camera && (!camera || mp.calls > 3) && mp.scene === scene) camera = mp.camera;
+    scene ||= S.scenes.map(r => r.deref()).filter(Boolean).sort((a, b) => b.children.length - a.children.length)[0] || null;
+    let canvas = given.canvas || renderer?.domElement || null;
+    if (typeof canvas === 'string') canvas = document.querySelector(canvas);
+    if (!canvas || !canvas.isConnected) canvas = S.contexts.map(c => c.gl.canvas).concat(S.webgpu ? [S.webgpu.canvas] : []).filter(c => c?.isConnected).sort((a, b) => b.width * b.height - a.width * a.height)[0] || [...document.querySelectorAll('canvas')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0] || null;
+    return { host, renderer, scene, camera, canvas };
+  };
+  Object.defineProperty(ctx, 'gfx3d', { get: () => (gfx ||= discover()) });
+  ctx.rediscover = () => { gfx = null; if (!engine) engine = undefined; return ctx.gfx3d; };
+  const V3 = a => { const c = ctx.gfx3d.camera; const K = c?.position?.constructor || ctx.T?.THREE?.Vector3; return K ? new K(a[0], a[1], a[2]) : { x: a[0], y: a[1], z: a[2] }; };
+  ctx.v3 = V3;
+  ctx.nativePose = p => { const pos = V3(p.pos), look = V3(p.look); return { pos, look, p: pos, l: look, at: look, target: look, fov: p.fov, roll: C.rad(p.roll || 0), dof: p.dof || 0, focus: p.focus, aperture: p.dof || 0, k: 1e6 }; };
+  ctx.applyPose = (cam, p) => {
+    cam = cam || ctx.gfx3d.camera; if (!cam) return;
+    if (cam.parent && !cam.parent.isScene) { const v = V3(p.pos); cam.parent.updateMatrixWorld(); cam.position.copy(cam.parent.worldToLocal(v)); } else cam.position.set(p.pos[0], p.pos[1], p.pos[2]);
+    cam.up.set(0, 1, 0); cam.lookAt(p.look[0], p.look[1], p.look[2]);
+    if (p.roll) cam.rotateZ(C.rad(p.roll));
+    if (cam.isPerspectiveCamera && p.fov) cam.fov = p.fov;
+    if (cam.view?.enabled) cam.clearViewOffset();
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+  };
+  ctx.pose = () => {
+    if (A.pose) return A.pose(ctx);
+    const cam = ctx.gfx3d.camera; if (!cam) return null;
+    cam.updateMatrixWorld();
+    const pos = wpos(cam), f = wdir(cam, 0, 0, -1), v = ctx.view;
+    let d = 8; const at = v?.camAt || v?.camLook || v?.focus || v?.target;
+    if (at?.isVector3) { const k = C.dot(C.sub(C.toArr(at), pos), f); if (k > 0.3 && k < 500) d = k; }
+    return { pos, look: C.add(pos, C.mul(f, d)), fov: cam.fov || 50, roll: 0, focus: d, dof: 0 };
+  };
+
+  // ---------------------------------------------------------------- actors
+  let actorCache = null;
+  ctx.actors = () => {
+    if (actorCache) return actorCache;
+    const opts = A.rig || {};
+    let list = A.actors ? A.actors(ctx) : null;
+    list = list ? list.filter(Boolean).map(a => describeRig(a, opts)) : autoActors(ctx.gfx3d.scene, ctx.pose()?.pos, opts, ctx.engine);
+    return (actorCache = list);
+  };
+  ctx.actor = who => C.pickActor(ctx.actors(), who);
+
+  // ---------------------------------------------------------------- stepping
+  const note = ev => {
+    if (!ev) return;
+    const arr = Array.isArray(ev) ? ev : [];
+    for (const e of arr) {
+      const k = typeof e === 'string' ? e : e?.type || e?.t || e?.name || e?.k;
+      if (typeof k !== 'string') continue;
+      ctx.events[k] = (ctx.events[k] || 0) + 1;
+      if (ctx.log.length < 5000) ctx.log.push({ t: +ctx.gt.toFixed(4), e: k });
+    }
+  };
+  let camFn = null, camMode = null, lastPose = null, camErr = null, undo = [];
+  const evalCam = dt => { try { actorCache = null; lastPose = camFn(ctx.t, dt); } catch (e) { camErr ||= e; } return lastPose; };
+  ctx.step = async (dt, { speed = 1, draw = true } = {}) => {
+    if (S.vt !== undefined) S.vt += dt * 1000;
+    actorCache = null;
+    const r = await call('step', dt, { speed, draw });
+    ctx.gt += dt * speed; note(r); actorCache = null;
+    return r;
+  };
+  ctx.skip = async sec => {
+    if (!(sec > 0)) return;
+    const g0 = ctx.gt;
+    if (A.skip || (!A.step && typeof ctx.T?.skip === 'function')) { if (S.vt !== undefined) S.vt += sec * 1000; await call('skip', sec); ctx.gt = g0 + sec; }
+    else await G.skip(sec);
+    actorCache = null;
+  };
+  const drawFrame = async (dt = 1 / 60, speed = 1) => { S.beginFrame(); const s = S.realNow(); await ctx.step(dt, { speed, draw: true }); return S.realNow() - s; };
+
+  // ---------------------------------------------------------------- camera binding
+  function releaseCam() {
+    for (const u of undo.splice(0)) try { u(); } catch {}
+    if (camMode === 'native') try { call('camera', null); } catch {}
+    camFn = null; camMode = null; lastPose = null; camErr = null;
+  }
+  function forceCam() {
+    const { host, camera } = ctx.gfx3d, e = ctx.engine;
+    const apply = () => { if (camFn) { const p = evalCam(1 / 60); if (p) ctx.applyPose(ctx.gfx3d.camera, p); } };
+    if (e && !e.embedded && typeof e.add === 'function') { const sys = e.add({ __studio: true, beforeRender: apply }); undo.push(() => e.remove?.(sys)); camMode = 'engine'; return; }
+    if (host && typeof host.render === 'function') {
+      const r = host.render, own = Object.hasOwn(host, 'render');
+      host.render = function (...a) { apply(); return r.apply(this, a); };
+      undo.push(() => { if (own) host.render = r; else delete host.render; }); camMode = 'host'; return;
+    }
+    if (!camera) throw new Error('no camera found to override; implement camera(fn, ctx) in the adapter');
+    S.onRender = (r, scene, cam) => { if (cam === ctx.gfx3d.camera) apply(); };
+    undo.push(() => { S.onRender = null; }); camMode = 'render';
+  }
+  async function bindCam(spec, dur) {
+    releaseCam();
+    if (C.isGameCam(spec)) return;
+    if (spec.native !== undefined) { await call('nativeCamera', spec.native); camMode = 'native'; return; }
+    const gamePose = ctx.pose();
+    const env = { dur, aspect: innerWidth / innerHeight, ctx, actor: ctx.actor, names: () => ctx.actors().map(a => a.id), game: () => gamePose,
+      clamp: A.clampCamera ? (a, b) => { const r = A.clampCamera(a, b, ctx); return r && C.toArr(r); } : null };
+    const f = C.makeCamera(spec, env);
+    camFn = t => f(t);
+    lastPose = camFn(ctx.t); // surfaces unknown actors now
+    const e = ctx.engine;
+    let ok = false;
+    if (A.camera || (!spec.force && A.camStyle !== 'force')) {
+      try { ok = (await call('camera', dt => evalCam(dt) || lastPose)) !== false; } catch (err) { if (A.camera) throw err; ok = false; }
+    }
+    if (ok) {
+      camMode = 'native';
+      if (!A.camera) {
+        // Trust but verify: did the game take our pose?
+        try { await ctx.step(1 / 60, { draw: !ctx.gfx3d.host && !e }); } catch { ok = false; }
+        const now = ctx.pose();
+        if (ok && now && ctx.gfx3d.camera && C.dist(now.pos, lastPose.pos) > 0.25) ok = false;
+        if (!ok) { try { G.camera(null); } catch {} camErr = null; }
+      }
+    }
+    if (!ok) forceCam();
+    if (ctx.view && 'snap' in ctx.view) ctx.view.snap = true;
+    if (e?.impl && A.engineFocus !== false) {
+      // Drive the kit's depth of field and subject metering from the pose.
+      const subject = isObj(spec) && (spec.face !== undefined || spec.over || spec.subject);
+      let on = false;
+      const lens = () => {
+        const p = lastPose; if (!p) return;
+        if (p.dof > 0) { e.impl.setFocus?.({ distance: p.focus, strength: p.dof, ...(p.aperture ? { aperture: p.aperture } : {}) }); on = true; }
+        else if (on) { e.impl.setFocus?.(null); on = false; }
+        if (subject) e.impl.setSubject?.(V3(p.look));
+      };
+      const sys = e.add({ __studio: true, beforeRender: lens });
+      undo.push(() => { e.remove?.(sys); if (on) e.impl.setFocus?.(null); if (subject) e.impl.setSubject?.(null); });
+    }
+  }
+
+  // ---------------------------------------------------------------- styles
+  const style = (id, css) => { let s = document.getElementById(id); if (!s) { s = document.createElement('style'); s.id = id; document.head.append(s); } s.textContent = css || ''; };
+  style('__studio_css', '*,*::before,*::after{caret-color:transparent!important}' + (A.css || ''));
+
+  // ---------------------------------------------------------------- readback
+  let scratch = null;
+  const scratch2d = (w, h) => { if (!scratch) scratch = document.createElement('canvas'); if (scratch.width !== w || scratch.height !== h) { scratch.width = w; scratch.height = h; } return scratch; };
+  const engineCap = () => { const e = ctx.engine; return e?.impl?.capture && !e.embedded && A.engineCapture !== false ? e.impl : null; };
+  const custom = () => A.capture || (engineCap() ? (o => engineCap().capture(o.type, { quality: o.quality, settle: o.settle || 0 })) : null);
+  async function toCanvas(r) {
+    if (r instanceof HTMLCanvasElement || (window.OffscreenCanvas && r instanceof OffscreenCanvas)) return r;
+    if (r?.data && r.width) {
+      const c = scratch2d(r.width, r.height), d = r.data instanceof Uint8ClampedArray ? r.data : new Uint8ClampedArray(r.data.buffer, r.data.byteOffset, r.width * r.height * 4);
+      c.getContext('2d').putImageData(new ImageData(d, r.width, r.height), 0, 0); return c;
+    }
+    const blob = typeof r === 'string' ? await (await S.realFetch(r)).blob() : r;
+    const img = await createImageBitmap(blob), c = scratch2d(img.width, img.height); c.getContext('2d').drawImage(img, 0, 0); img.close(); return c;
+  }
+  // Games often probe a throwaway context and release it, so only the live one counts.
+  const liveGL = () => { const c = ctx.gfx3d.canvas; return S.contexts.find(x => x.gl.canvas === c)?.gl || null; };
+  const lost = () => !!liveGL()?.isContextLost();
+  const sync = () => { const gl = liveGL(); if (gl && !gl.isContextLost()) { const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } };
+  // Must be called in the same task as the draw for canvases without preserveDrawingBuffer.
+  async function grab({ type = 'image/jpeg', quality = 0.92, converge = 0 } = {}) {
+    const cu = custom();
+    if (cu) {
+      const r = await cu({ type, quality, settle: converge }, ctx);
+      if (typeof r === 'string' && r.startsWith('data:' + type)) return r;
+      if (r instanceof Blob && r.type === type) return `data:${type};base64,` + b64(new Uint8Array(await r.arrayBuffer()));
+      return (await toCanvas(r)).toDataURL(type, quality);
+    }
+    const c = ctx.gfx3d.canvas; if (!c) throw new Error('no canvas to capture');
+    return c.toDataURL(type, quality);
+  }
+  // Raw RGBA, top row first.
+  let rawBuf = null;
+  async function grabRaw() {
+    const cu = custom();
+    if (cu) {
+      const im = !A.capture && engineCap();
+      if (im?.readPixels) { const r = await im.readPixels(); if (r?.data && r.width) return { width: r.width, height: r.height, data: new Uint8Array(r.data.buffer, r.data.byteOffset, r.width * r.height * 4) }; }
+      const r = await cu({ type: A.capture ? 'raw' : 'image/png', quality: 1 }, ctx);
+      if (r?.data && r.width) return { width: r.width, height: r.height, data: new Uint8Array(r.data.buffer, r.data.byteOffset, r.width * r.height * 4) };
+      const c = await toCanvas(r), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      return { width: c.width, height: c.height, data: new Uint8Array(d.buffer) };
+    }
+    const c = ctx.gfx3d.canvas, w = c.width, h = c.height, glc = S.contexts.find(x => x.gl.canvas === c)?.gl;
+    if (!rawBuf || rawBuf.length !== w * h * 4) rawBuf = new Uint8Array(w * h * 4);
+    if (glc && glc instanceof WebGL2RenderingContext) {
+      const fb = glc.getParameter(glc.READ_FRAMEBUFFER_BINDING), pb = glc.getParameter(glc.PIXEL_PACK_BUFFER_BINDING), al = glc.getParameter(glc.PACK_ALIGNMENT), rl = glc.getParameter(glc.PACK_ROW_LENGTH);
+      glc.bindFramebuffer(glc.READ_FRAMEBUFFER, null); if (pb) glc.bindBuffer(glc.PIXEL_PACK_BUFFER, null);
+      if (al !== 4) glc.pixelStorei(glc.PACK_ALIGNMENT, 4); if (rl) glc.pixelStorei(glc.PACK_ROW_LENGTH, 0);
+      glc.readPixels(0, 0, w, h, glc.RGBA, glc.UNSIGNED_BYTE, rawBuf);
+      if (al !== 4) glc.pixelStorei(glc.PACK_ALIGNMENT, al); if (rl) glc.pixelStorei(glc.PACK_ROW_LENGTH, rl);
+      if (pb) glc.bindBuffer(glc.PIXEL_PACK_BUFFER, pb); glc.bindFramebuffer(glc.READ_FRAMEBUFFER, fb);
+      return { width: w, height: h, data: rawBuf, flip: true };
+    }
+    const s = scratch2d(w, h), x = s.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0);
+    return { width: w, height: h, data: new Uint8Array(x.getImageData(0, 0, w, h).data.buffer) };
+  }
+  // Is anything besides the main canvas visibly drawn over the page?
+  const tag = el => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : '');
+  function overlays() {
+    const c = ctx.gfx3d.canvas; if (!c) return 'no canvas';
+    const r = c.getBoundingClientRect();
+    if (Math.abs(r.width - innerWidth) > 2 || Math.abs(r.height - innerHeight) > 2) return 'canvas does not fill the page';
+    for (const el of document.body.querySelectorAll('*')) {
+      if (el === c || el.contains(c) || /^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT)$/.test(el.tagName)) continue;
+      const b = el.getBoundingClientRect(); if (b.width < 2 || b.height < 2 || b.right <= 0 || b.bottom <= 0 || b.left >= innerWidth || b.top >= innerHeight) continue;
+      if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true })) continue;
+      if (el instanceof HTMLCanvasElement) {
+        if (!el.width || !el.height) continue;
+        if (el.__studioSeen === undefined) continue;
+        if (el.__studioSeen === '2d') { try { const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data; let any = false; for (let i = 3; i < d.length; i += 4 * 7) if (d[i]) { any = true; break; } if (!any) continue; } catch {} }
+        return tag(el);
+      }
+      const cs = getComputedStyle(el);
+      const paints = cs.backgroundImage !== 'none' || !/rgba\(.*, 0\)|transparent/.test(cs.backgroundColor) || cs.boxShadow !== 'none' || (cs.backdropFilter && cs.backdropFilter !== 'none') || parseFloat(cs.borderTopWidth) > 0 || /^(IMG|svg|VIDEO|INPUT|BUTTON)$/.test(el.tagName) || [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+      if (paints) return tag(el);
+      for (const ps of ['::before', '::after']) { const p = getComputedStyle(el, ps); if (p.content !== 'none' && p.content !== 'normal' && (p.backgroundImage !== 'none' || !/rgba\(.*, 0\)|transparent/.test(p.backgroundColor))) return tag(el) + ps; }
+    }
+    return false;
+  }
+
+  // ---------------------------------------------------------------- stats
+  const alias = (o, ...ks) => { for (const k of ks) { const v = k.split('.').reduce((x, y) => x?.[y], o); if (typeof v === 'number' && Number.isFinite(v)) return v; } return undefined; };
+  function stats() {
+    const m = S.memory(), out = { calls: S.frame.calls, tris: Math.round(S.frame.tris), texMB: +m.texMB.toFixed(1), targetMB: +m.targetMB.toFixed(1), textures: m.textures };
+    const main = mainPass();
+    if (main && main.calls) { out.mainCalls = main.calls; out.mainTris = Math.round(main.tris); out.passes = S.passes.length; }
+    const r = ctx.gfx3d.renderer, info = r?.info;
+    if (info) {
+      if (!out.calls) { out.calls = info.render?.drawCalls ?? info.render?.calls ?? 0; out.tris = info.render?.triangles ?? 0; }
+      if (info.programs) out.programs = info.programs.length;
+      if (info.memory?.geometries !== undefined) out.geometries = info.memory.geometries;
+    }
+    const c = ctx.gfx3d.canvas; if (c) out.buffer = [c.width, c.height];
+    if (performance.memory) out.heapMB = Math.round(performance.memory.usedJSHeapSize / 1048576);
+    let es = null; try { es = ctx.engine?.impl?.stats?.(); } catch {}
+    if (es) {
+      const calls = alias(es, 'calls', 'drawCalls', 'draws', 'render.calls'), tris = alias(es, 'tris', 'triangles', 'render.triangles', 'render.tris');
+      let tex = alias(es, 'texMB', 'textureMB', 'texturesMB', 'mem.texMB', 'memory.texMB');
+      const tb = alias(es, 'texBytes', 'textureBytes', 'texturesBytes', 'mem.tex', 'memory.textures', 'bytes.tex'); if (tex === undefined && tb > 4096) tex = tb / 1048576;
+      if (!ctx.engine.embedded) {
+        if (calls) { out.calls = calls; out.mainCalls = calls; }
+        if (tris) { out.tris = tris; out.mainTris = tris; }
+        for (const k of ['shadowCalls', 'targetMB', 'geoMB', 'lights', 'cpuMs', 'exposure']) if (typeof es[k] === 'number') out[k] = +es[k].toFixed(2);
+      }
+      if (tex && !ctx.engine.embedded) out.texMB = +tex.toFixed(1);
+      out.engine = plain(es);
+    }
+    if (A.stats) try { Object.assign(out, A.stats(ctx)); } catch (e) { ctx.warn('stats(): ' + e.message); }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- shots
+  let actions = [], fired = new Set(), speedFn = () => 1, eachFn = null, cueBase = 0, cueList = [], clip = null, drains;
+  const untilFn = u => {
+    if (!u) return null;
+    if (typeof u === 'function') return { test: () => u(ctx, ctx.g, ctx.T), max: 60 };
+    if (typeof u === 'string') u = { expr: u };
+    const max = u.max ?? 60;
+    if (u.event) { const n = u.count || 1, names = [].concat(u.event); return { max, soft: u.soft, test: () => names.reduce((s, k) => s + (ctx.events[k] || 0), 0) >= n, events: true }; }
+    if (u.fn) return { max, soft: u.soft, test: () => u.fn(ctx, ctx.g, ctx.T) };
+    const f = new Function('ctx', 'g', 'T', 'ev', 's', `return (${u.expr || u.when});`);
+    return { max, soft: u.soft, test: () => f(ctx, ctx.g, ctx.T, ctx.events, call('state') || {}) };
+  };
+  async function act(a) {
+    const f = typeof a.do === 'function' ? a.do : A.actions?.[a.do];
+    if (f) return typeof a.do === 'function' ? f(ctx, a.args || {}) : f(a.args ?? {}, ctx);
+    if (a.do === 'say' && A.say) return A.say(a.args, { delay: 0, ...(a.args || {}) }, ctx);
+    if (a.do === 'call') { const [name, ...args] = [].concat(a.args); return ctx.T[name](...args); }
+    if (typeof ctx.T?.[a.do] === 'function') return ctx.T[a.do](...(Array.isArray(a.args) ? a.args : a.args === undefined ? [] : [a.args]));
+    throw new Error(`unknown action "${a.do}"`);
+  }
+  const fire = async t => { for (let i = 0; i < actions.length; i++) if (!fired.has(i) && (actions[i].t || 0) <= t + 1e-6) { fired.add(i); await act(actions[i]); } };
+  // Some hooks return the whole log each time, others empty it.
+  const drainCues = () => {
+    let all; try { all = call('cues') || []; } catch { all = []; }
+    if (!Array.isArray(all)) return [];
+    if (drains === undefined) drains = A.drainCues ?? (!A.cues && /splice\(0\)|length\s*=\s*0|=\s*\[\]/.test(String(ctx.T?.cues || '')));
+    if (drains) return all.slice();
+    if (all.length < cueBase) cueBase = 0;
+    const fresh = all.slice(cueBase); cueBase = all.length; return fresh;
+  };
+
+  async function open(packed, o = {}) {
+    const shot = unpack(packed);
+    releaseCam();
+    Object.assign(ctx, { shot, t: 0, gt: 0, events: {}, log: [], mem: {}, warnings: [], width: innerWidth, height: innerHeight });
+    actorCache = null; fired = new Set(); cueList = []; clip = null; cueBase = 0;
+    const css = (shot.css || '') + [].concat(shot.hide || []).map(s => `${s}{display:none!important}`).join('');
+    style('__studio_shot', css);
+    if (shot.seed !== undefined) S.seed(typeof shot.seed === 'number' ? shot.seed : [...String(shot.seed)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261));
+    const t0 = S.realNow();
+    const loaded = await call('load', shot);
+    ctx.rediscover();
+    if (A.hud) await A.hud(!!shot.hud, ctx); else if (!A.load) G.hud(!!shot.hud);
+    await ctx.idle(o.quiet ?? 120, o.idleMax ?? 60000);
+    if (A.settle) await A.settle(ctx);
+    if (typeof ctx.T?.settle === 'function' && !A.settle) await ctx.T.settle();
+    // One step so lazily built actors and the game camera exist.
+    const known = ctx.gfx3d.camera && (ctx.gfx3d.host || ctx.engine || A.step);
+    if (known) await ctx.step(1 / 60, { draw: false }); else await drawFrame();
+    ctx.rediscover();
+    if (A.after) await A.after(shot, ctx);
+    const loadMs = S.realNow() - t0;
+    ctx.events = {}; ctx.log = [];
+    let advanced = 0;
+    const U = untilFn(shot.until);
+    if (U) {
+      const h = U.events || shot.untilStep ? shot.untilStep || 1 / 30 : 0.1; let hit = false;
+      while (advanced < U.max) {
+        try { hit = !!U.test(); } catch { hit = false; }
+        if (hit) break;
+        if (U.events || shot.untilStep) await ctx.step(h, { draw: false }); else await ctx.skip(h);
+        advanced += h;
+        if (Math.round(advanced / h) % 200 === 0) await sleep(0);
+      }
+      if (!hit) { if (U.soft) ctx.warn(`until not met in ${U.max}s`); else throw Object.assign(new Error(`until condition not met within ${U.max}s; events seen: ${Object.keys(ctx.events).join(', ') || 'none'}`), { fatal: true }); }
+    }
+    if (shot.setup) await shot.setup(ctx, ctx.g, ctx.T);
+    actions = [...(shot.actions || []), ...(o.actions || []).map(unpack)];
+    const pre = shot.pre || 0; // seconds of lead-in before t=0
+    if (shot.at) await ctx.skip(shot.at);
+    await ctx.idle(60, o.idleMax ?? 60000);
+    if (A.settle) await A.settle(ctx);
+    const eng = ctx.engine;
+    if (eng?.impl?.prepare && A.prepare !== false) await eng.impl.prepare();
+    if (eng && shot.look) eng.impl?.setLook?.(shot.look);
+    if (eng?.post && shot.exposure !== undefined) eng.post.exposure = shot.exposure; else if (eng?.post && ctx._exposed) eng.post.exposure = 0;
+    ctx._exposed = shot.exposure !== undefined;
+    eachFn = shot.each || null;
+    const dur = o.dur || shot.dur || shot.motion?.dur || 3;
+    speedFn = C.makeSpeed(shot.speed, dur);
+    ctx.t = -pre;
+    await bindCam(shot.cam, dur);
+    if (pre) for (let i = 0; i < Math.round(pre * 60); i++) { await tick(1 / 60, false); }
+    ctx.t = 0;
+    await fire(0);
+    if (eachFn) await eachFn(ctx, 0, 0);
+    if (eng?.impl?.cut) { if (camFn) await ctx.step(1 / 60, { draw: false }); eng.impl.cut(); }
+    drainCues();
+    ctx.gt0 = ctx.gt;
+    return { loadMs: Math.round(loadMs), advanced: +advanced.toFixed(2), loaded: plain(loaded), camMode };
+  }
+  async function tick(dt, draw) {
+    await fire(ctx.t);
+    if (eachFn) await eachFn(ctx, ctx.t, dt);
+    const k = ctx.t < 0 ? 1 : speedFn(ctx.t + dt / 2);
+    let ms = 0;
+    // A frozen moment still needs a frame.
+    if (draw) ms = await drawFrame(dt, k); else await ctx.step(dt, { speed: k, draw: false });
+    ctx.t += dt;
+    if (camErr) throw camErr;
+    return ms;
+  }
+  // Frames drawn before a still so temporal antialiasing, exposure and history effects converge.
+  const defaultSettle = () => A.settleFrames ?? cfg.settle ?? (ctx.engine && !ctx.engine.embedded ? 16 : 2);
+  // Redraws the current moment without advancing the game.
+  async function hold(n) {
+    const e = ctx.engine;
+    if (A.redraw) { for (let i = 0; i < n; i++) await A.redraw(ctx); return; }
+    if (e && !e.embedded && e.impl?.render) { for (let i = 0; i < n; i++) { for (const s of e.systems) s.beforeRender?.(e); e.impl.render(0); } return; }
+    const keep = ctx.t;
+    for (let i = 0; i < n; i++) { await drawFrame(1 / 60, 0); ctx.t = keep; }
+  }
+
+  // Renders the still for the open shot.
+  async function still(o = {}) {
+    const n = Math.max(1, Math.round(o.settle ?? ctx.shot.settle ?? defaultSettle()));
+    const im = !A.capture && engineCap();
+    const mode0 = () => grabMode(o.grab);
+    // Two ordinary frames let lazily created things and the camera land.
+    const lead = Math.min(n, 2);
+    for (let i = 0; i < lead - 1; i++) { const keep = ctx.t; await tick(1 / 60, true); ctx.t = keep; if (S.pending > 0) await ctx.idle(100, 30000); }
+    await ctx.idle(30, 20000); sync();
+    const keep = ctx.t; let ms = await tick(1 / 60, true); ctx.t = keep;
+    if (lost()) throw new Error('WebGL context lost');
+    const mode = mode0(), extra = n - lead, frame = { ...S.frame }, passes = S.passes;
+    let data = null;
+    const s = S.realNow();
+    if (mode === 'canvas') {
+      if (extra > 0 && !(im && !A.redraw)) await hold(extra);
+      data = await grab({ ...o, converge: im && !A.redraw ? extra : 0 });
+      if (!extra) ms += S.realNow() - s;
+    } else { sync(); ms += S.realNow() - s; if (extra > 0) await hold(extra); }
+    Object.assign(S.frame, frame); S.passes = passes;
+    if (lost()) throw new Error('WebGL context lost');
+    return { mode, data, frameMs: Math.round(ms), settled: n, ...report() };
+  }
+  function grabMode(want) {
+    want = want || ctx.shot?.grab || A.grab || 'auto';
+    if (want !== 'auto') return want;
+    // With the HUD up the page has to be photographed, unless only readback works.
+    if (custom()) return ctx.shot?.hud && !A.capture ? 'page' : 'canvas';
+    if (ctx.shot?.hud) return 'page';
+    return overlays() ? 'page' : 'canvas';
+  }
+  function report() {
+    const p = lastPose || ctx.pose();
+    let state = null; try { state = plain(call('state')); } catch {}
+    return { stats: stats(), cam: p && plain({ pos: p.pos, look: p.look, fov: p.fov }), state, warnings: [...ctx.warnings], backend: ctx.engine?.backend || (S.webgpu ? 'gpu' : 'gl'), camMode };
+  }
+
+  // ---------------------------------------------------------------- clips
+  // Frames are produced in order; `from` fast-forwards deterministically.
+  async function beginClip(o) {
+    const fps = o.fps || 60, n = o.frames;
+    clip = { fps, n, i: 0, o, map: [0], cues: [], warm: o.warm ?? (ctx.engine && !ctx.engine.embedded ? 8 : 0) };
+    clip.mode = grabMode(o.grab);
+    // Let temporal effects converge on the first framing.
+    const im = ctx.engine && !ctx.engine.embedded ? ctx.engine.impl : null;
+    for (let i = 0; i < clip.warm; i++) { if (im?.render) { for (const s of ctx.engine.systems) if (s.__studio) s.beforeRender(ctx.engine); im.render(0); } else await drawFrame(1 / 60, 1e-4); }
+    ctx.t = 0;
+    return { mode: clip.mode };
+  }
+  const collect = () => {
+    for (const c of drainCues()) {
+      const name = c.name ?? c.n ?? c.id ?? c.sfx ?? c.cue ?? c.k ?? c.type;
+      const { t, ...rest } = c;
+      cueList.push({ ...plain(rest), name: name ?? (c.voice || c.say ? 'voice' : 'cue'), gain: c.gain ?? c.v ?? c.vol ?? c.volume ?? 1, t: +(Math.max(0, clip ? clip.i : 0) / (clip?.fps || 60)).toFixed(4) });
+    }
+  };
+  // Advance to frame i and draw it. Frames in between are stepped without drawing,
+  // except `lead` frames before i so history-dependent effects are warm.
+  async function frameAt(i, { lead = 0, stepFps } = {}) {
+    const dt = 1 / clip.fps;
+    const sub = stepFps && stepFps < clip.fps ? Math.max(1, Math.round(clip.fps / stepFps)) : 1;
+    while (clip.i < i) {
+      const left = i - clip.i, k = left > lead ? Math.min(sub, left - lead) : 1;
+      await tick(dt * k, left <= lead);
+      for (let j = 0; j < k; j++) { clip.i++; clip.map.push(ctx.gt - ctx.gt0); }
+      collect();
+    }
+    const ms = await tick(dt, true);
+    collect(); clip.i++; clip.map.push(ctx.gt - ctx.gt0);
+    if (lost()) throw new Error('WebGL context lost');
+    return ms;
+  }
+  async function clipStill(i, o = {}) { const ms = await frameAt(i, o); return { ms, data: clip.mode === 'canvas' ? await grab(o) : null }; }
+  // Streams frames [from, to) to a sink on the node side.
+  async function clipRun({ from, to, sink, lead = 0, format = 'raw', quality = 0.95, blur = 0, stepFps }) {
+    let renderMs = 0, sendMs = 0, inflight = null, acc = null;
+    const send = async (body, headers) => { if (inflight) await inflight; inflight = S.realFetch(sink, { method: 'POST', body, headers }).then(r => { if (!r.ok) return r.text().then(t => { throw new Error('sink: ' + t); }); }); inflight.catch(() => {}); };
+    for (let i = from; i < to; i++) {
+      const s0 = S.realNow();
+      if (blur > 1) {
+        // Accumulate sub-frames for motion blur.
+        const dt = 1 / clip.fps / blur; let fr;
+        if (clip.i < i) { while (clip.i < i) { await tick(1 / clip.fps, i - clip.i <= lead); clip.i++; clip.map.push(ctx.gt - ctx.gt0); collect(); } }
+        for (let b = 0; b < blur; b++) {
+          await tick(dt, true); fr = await grabRaw();
+          if (!acc) acc = new Uint16Array(fr.data.length); if (!b) acc.fill(0);
+          for (let j = 0; j < acc.length; j++) acc[j] += fr.data[j];
+        }
+        collect(); clip.i++; clip.map.push(ctx.gt - ctx.gt0);
+        const out = new Uint8Array(acc.length); for (let j = 0; j < acc.length; j++) out[j] = acc[j] / blur;
+        const s1 = S.realNow(); renderMs += s1 - s0;
+        await send(out, { 'x-w': fr.width, 'x-h': fr.height, 'x-flip': fr.flip ? '1' : '0', 'x-i': i }); sendMs += S.realNow() - s1;
+        continue;
+      }
+      await frameAt(i, { lead, stepFps });
+      if (format === 'raw') {
+        const fr = await grabRaw(); const s1 = S.realNow(); renderMs += s1 - s0;
+        const body = fr.data === rawBuf ? fr.data.slice() : fr.data;
+        await send(body, { 'x-w': fr.width, 'x-h': fr.height, 'x-flip': fr.flip ? '1' : '0', 'x-i': i }); sendMs += S.realNow() - s1;
+      } else {
+        const c = custom() ? await toCanvas(await custom()({ type: 'image/jpeg', quality }, ctx)) : ctx.gfx3d.canvas;
+        const url = c.toDataURL('image/jpeg', quality); const s1 = S.realNow(); renderMs += s1 - s0;
+        await send(unb64(url.slice(url.indexOf(',') + 1)), { 'x-i': i, 'x-jpeg': '1' }); sendMs += S.realNow() - s1;
+      }
+    }
+    if (inflight) await inflight;
+    return { renderMs, sendMs };
+  }
+  const endClip = () => ({ cues: cueList, events: ctx.log.filter(e => e.t >= ctx.gt0).map(e => ({ e: e.e, g: +(e.t - ctx.gt0).toFixed(4) })), ...report() });
+
+  // ---------------------------------------------------------------- audio
+  async function audio(kind, args, sink) {
+    const au = A.audio || {}, t = ctx.T; let r, def = {};
+    if (au[kind]) r = await au[kind](...args, ctx);
+    else if (kind === 'sfx') {
+      const [cues, sec] = args, raw = cues.map(c => ({ ...c, n: c.n ?? c.name, v: c.v ?? c.gain }));
+      if (typeof t.mix === 'function') { r = await t.mix(raw, sec); def = { channels: 2, rate: 48000 }; }
+      else if (typeof t.audio === 'function') { r = await t.audio({ sec, cues: raw, music: 0 }); def = { channels: 2, rate: 48000 }; }
+      else if (typeof t.sfx === 'function') return { each: true };
+      else return null;
+    } else if (kind === 'one' && typeof t.sfx === 'function') { r = await t.sfx(args[0]); def = { channels: 1, rate: 44100 }; }
+    else if (kind === 'music' && typeof t.music === 'function') { r = await t.music(args[0]); def = { channels: 1, rate: 44100 }; }
+    else return null;
+    if (kind === 'lines' || kind === 'tracks') return plain(r);
+    if (kind === 'sfx' && !au.sfx) def = { channels: 2, rate: 48000 };
+    const a = toAudio(r, { channels: kind === 'sfx' ? 2 : 1, rate: 48000, ...def });
+    if (!a) return null;
+    const { pcm, bytes, ...meta } = a;
+    if (pcm || bytes) await S.realFetch(sink, { method: 'POST', body: pcm || bytes });
+    return { ...plain(meta), kind: pcm ? 'pcm' : bytes ? 'bytes' : 'file' };
+  }
+
+  // ---------------------------------------------------------------- savings for offline frames
+  const applied = [];
+  async function savings(names) {
+    const table = { ...builtinSavings(), ...(A.savings || {}) }, done = [];
+    for (const n of names) { const s = table[n]; if (!s) { ctx.warn(`unknown saving ${n}`); continue; } const u = await s.apply(ctx); if (u === false) continue; applied.push(u); done.push(n); }
+    return done;
+  }
+  function builtinSavings() {
+    const r = () => ctx.gfx3d.renderer;
+    return {
+      'shadow-half-rate': { about: 'redraw shadow maps every other frame', apply() { const sm = r()?.shadowMap; if (!sm?.enabled) return false; const was = sm.autoUpdate; let i = 0; sm.autoUpdate = false; const prev = S.onRender; let lastF = -1; S.onRender = (...a) => { prev?.(...a); if (lastF !== ctx.gt) { lastF = ctx.gt; if (i++ % 2 === 0) sm.needsUpdate = true; } }; sm.needsUpdate = true; return () => { sm.autoUpdate = was; S.onRender = prev; }; } },
+      'no-shader-checks': { about: 'skip shader error checks', apply() { const d = r()?.debug; if (!d) return false; d.checkShaderErrors = false; } },
+    };
+  }
+
+  if (A.init) await A.init(ctx);
+  await document.fonts?.ready;
+
+  const api = {
+    open, still, beginClip, clipStill, clipRun, frameAt, endClip, audio, savings, report, grab, stats,
+    hasAudio: () => ({ ...Object.fromEntries(Object.keys(A.audio || {}).map(k => [k, true])), generic: ['mix', 'audio', 'sfx', 'music'].filter(k => typeof ctx.T?.[k] === 'function') }),
+    listSavings: () => Object.fromEntries(Object.entries({ ...builtinSavings(), ...(A.savings || {}) }).map(([k, v]) => [k, { about: v.about || '', default: !!v.default }])),
+    async scenes() { return A.scenes ? (await A.scenes(ctx)) : null; },
+    info() {
+      const g = ctx.rediscover(), gl = liveGL(); let gpu = '';
+      try { const x = gl.getExtension('WEBGL_debug_renderer_info'); gpu = gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER); } catch {}
+      const e = ctx.engine;
+      return { backend: e?.backend || (S.webgpu ? 'gpu' : 'gl'), engine: !!e, tier: e?.q?.name || g.host?.level || g.host?.tier || g.host?.quality || null, three: S.revision, gpu, title: A.title || document.title, reuse: A.reuse, custom: !!custom(), buffer: g.canvas && [g.canvas.width, g.canvas.height] };
+    },
+    probe() {
+      const t = ctx.T || {}, keys = {};
+      for (const k of Object.keys(t)) { const v = get(t, k); keys[k] = typeof v === 'function' ? `(${argNames(v).join(', ')})`.slice(0, 300) : isObj(v) ? `{${Object.keys(v).slice(0, 25).join(',')}}` : String(v); }
+      const g = ctx.gfx3d, name = o => (o ? o.constructor?.name || 'object' : null);
+      return { hook: keys, found: { host: name(g.host), renderer: name(g.renderer), scene: g.scene ? `${g.scene.children.length} children` : null, camera: name(g.camera), canvas: g.canvas && (g.canvas.id || 'canvas'), engine: !!ctx.engine },
+        actors: ctx.actors().slice(0, 40).map(a => plain({ id: a.id, name: a.name, pos: a.pos, head: a.head, yawDeg: Math.round((a.yaw * 180) / Math.PI), hero: a.hero, speaking: a.speaking, foe: a.foe })),
+        actions: Object.keys(A.actions || {}), events: ctx.events, overlay: overlays(), ...report() };
+    },
+    async run(src, arg) { return plain(await (0, eval)(`(${src})`)(ctx, arg)); },
+    async resize(w, h) { ctx.width = w; ctx.height = h; if (A.resize) await A.resize(w, h, ctx); else { const v = ctx.view, g = ctx.gfx3d; if (ctx.engine && !ctx.engine.embedded) ctx.engine.resize(w, h, 1); else if (v?.resize) v.resize(w, h, 1); else g.host?.resize?.(w, h, 1); } },
+    eval: src => (0, eval)(src),
+  };
+  ctx.api = api; ctx.drawFrame = drawFrame; ctx.bindCam = bindCam; ctx.releaseCam = releaseCam; ctx.act = act;
+  return api.info();
+}

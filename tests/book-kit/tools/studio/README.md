@@ -1,0 +1,135 @@
+# studio
+
+Capture fixed shots from any book game, compare them, measure them, log improvement loops and cut trailers. Nothing here ships in a game.
+
+Needs Node 20+, ffmpeg, Chrome and `playwright-core` (installed into `/tmp/kit` on first use). Run every command from inside your checkout.
+
+```sh
+S="node tests/book-kit/tools/studio/studio.mjs"     # or: node /tmp/kit/lib/studio/studio.mjs
+
+$S init red-rising                                   # writes tests/red-rising/v2/{adapter.mjs,shots.json}
+$S probe tests/red-rising/v2/adapter.mjs --scene 2.3 # what the hook exposes, actors, scenes
+$S capture tests/red-rising/v2/shots.json /tmp/before --baseline
+# ... improve the game ...
+$S capture tests/red-rising/v2/shots.json /tmp/after --against /tmp/before
+$S compare /tmp/before /tmp/after /tmp/review-1.jpg
+$S compare /tmp/before /tmp/after /tmp/red-rising-v2-comparison.jpg
+```
+
+## Adapter
+
+`adapter.mjs` is loaded inside the game page and wraps `window.__TRAILER__`. Every member is optional. The defaults understand the common hook shapes (`scene(id, o)`, `setup({...})`, `step(dt, speed[, draw])`, `skip(s)`, `camera(fn)`, `cues()`, `mix()`), find the three.js renderer, scene and camera, and locate characters by their head bones. `studio probe <slug> --scene <id>` works with no adapter at all.
+
+The adapter always comes from your checkout, so the same file drives the baseline and the overhauled game. Branch on `ctx.baseline` or `ctx.engine` where internals moved, and return `null`/`false` from `actors`/`camera` to fall back to the defaults.
+
+```js
+export default async ctx => {
+  const { SCENES } = await ctx.import('js/campaign.js');   // path from the game root
+  return {
+    slug: 'my-game', title: 'My Game',
+    load: shot => ctx.T.scene(shot.scene, { seed: shot.seed, ...shot.opts, hud: shot.hud }),
+    actors: () => ctx.g.actors.map(a => ({ id: a.who, root: ctx.view.figs.get(a.id)?.root, hero: a === ctx.g.p })),
+    scenes: () => SCENES.map(s => ({ id: s.id, label: s.title, scene: s.id, at: 2 })),
+  };
+};
+```
+
+| member | purpose |
+| --- | --- |
+| `slug title query tierParam tiers hook path` | Static strings read before the page opens. `query` defaults to `trailer=1`, `tierParam` to `q`. `tiers: { min: 'minimal' }` renames tiers. `export const query = ({tier, gfx}) => '...'` builds it dynamically. `clock: true` replaces `performance.now` and `Date` with a stepped clock. |
+| `ready(ctx)`, `init(ctx)` | Wait for the hook; run once per page. |
+| `load(shot, ctx)` | Open the scene. `shot.hud` and `shot.seed` are always set. |
+| `step(dt, {speed, draw}, ctx)`, `skip(sec, ctx)` | Advance. Return event names for `until`. |
+| `camera(fn, ctx)` | Install `fn(dt) -> pose`, or release with `null`. `ctx.nativePose(p)` gives THREE vectors under the usual names; `ctx.applyPose(cam, p)` sets a camera. |
+| `nativeCamera(spec, ctx)` | Receives `cam.native`. |
+| `engine(ctx)`, `graphics(ctx)` | The kit engine, or `{host, renderer, scene, camera, canvas}`. Found automatically in most games. |
+| `actors(ctx)` | `[{ id, root, figure, headBone, pos, yaw, head, forward, height, hero, speaking, foe }]`. `yaw` in radians, 0 faces +z. |
+| `clampCamera(from, to, ctx)` | Pull a derived camera in front of walls. |
+| `hud(on, ctx)`, `settle(ctx)`, `after(shot, ctx)` | Hooks around loading. |
+| `stats(ctx)`, `state(ctx)` | Extra numbers and state saved per shot. |
+| `capture({type, quality}, ctx)`, `grab` | Custom readback. `grab: 'canvas' \| 'page'`. |
+| `settleFrames`, `redraw(ctx)` | Frames drawn before a still, and how to redraw without advancing. |
+| `scenes(ctx)` | Shot list for `survey`. |
+| `actions` | `{ name(args, ctx) }` for `actions` in shots. |
+| `css`, `reuse`, `rig` | Always-on CSS; shots per page; `{ forward, eyeUp, eyeFwd }` for odd rigs. |
+
+`ctx` has `T` (the hook), `g` (game), `view`, `engine`, `gfx3d`, `shot`, `t`, `events`, `tier`, `gfx`, `baseline`, `generic` (the defaults), `import(path)`, `url(path)`, `actors()`, `actor(name)`, `pose()`, `step()`, `skip()`, `idle()`, `v3()`, `cam` (vector helpers).
+
+With a kit engine, studio calls `prepare()` and `cut()`, reads `stats()`, `capture()` and `readPixels()`, and feeds `setFocus` and `setSubject` from the shot camera. If the engine is hidden in a closure, implement `engine(ctx)` or set `window.__KIT__ = engine` under `?trailer=1`.
+
+## Shot list
+
+```json
+{
+  "game": "red-rising", "adapter": "./adapter.mjs", "settle": 16,
+  "defaults": { "at": 1, "seed": 7 },
+  "shots": [
+    { "id": "lykos", "label": "Lykos", "group": "lykos", "tags": ["interior"], "scene": "2.3", "opts": { "until": "explore" }, "pick": 1 },
+    { "id": "eo", "scene": "2.4", "cam": { "face": "eo", "angle": -20 }, "ref": "the-last-of-us-part-i/03" },
+    { "id": "duel", "scene": "31.1", "opts": { "until": "play" }, "until": { "event": "hit", "max": 20 }, "cam": { "two": ["hero", "foe"] }, "motion": { "dur": 2, "frames": 6 } }
+  ]
+}
+```
+
+| field | meaning |
+| --- | --- |
+| `id` | Required. Letters, digits, `.`, `_`, `-`. |
+| `label group tags note` | Shown on sheets; `group` and `tags` drive `--tag` and summaries. |
+| `scene opts` | Passed to `load`. Generic loader also takes `call` and `args`. |
+| `at` | Seconds simulated after loading. |
+| `until` | `{event, count, max, soft}`, `{expr: "g.mode === 'play'"}`, or a function in `.mjs`. |
+| `pre` | Seconds simulated with the shot camera already bound. |
+| `hud seed size dpr tier query css hide` | Per-shot overrides. |
+| `device` | `phone`, `phone-landscape`, `tablet`, `tablet-landscape`, `desktop`. |
+| `settle` | Frames drawn before the still (TAA convergence). Default 16 on the kit engine, 2 otherwise. |
+| `setup(ctx)`, `each(ctx, t, dt)` | Code hooks in `.mjs` lists. They are serialised, so use only arguments and globals. |
+| `actions` | `[{ t, do, args }]`. |
+| `motion` | `{ dur, frames, fps, video, cols }` writes `<id>.strip.jpg` and optionally `<id>.mp4`. |
+| `speed` | Time scale during motion. |
+| `look exposure` | Kit engine look and exposure offset in stops. |
+| `ref` | Reference image for review sheets. |
+| `pick` | `true` or an order number: include in the deliverable. |
+| `expect` | Flags to tolerate: `dark fog snow mono neon space sky dof same` or flag names. |
+| `weight` | Importance 0..3 when ranking weak shots (default 1). |
+
+### Cameras
+Angles are degrees, distances metres. Any number may be `[from, to]` or `{ keys: [[t, v], ...] }` to animate over the shot.
+
+- none or `"game"`: the game's camera
+- `{ pos, look | target, fov, roll, focus, dof }`, with `rel: actor` for coordinates in an actor's frame
+- `{ face: actor, angle: 20, pitch: 0, frame: "eyes|face|close|bust|waist|body", dist, fov: 30, shift }`
+- `{ orbit: actor | [x,y,z], angle, dist, height, lookHeight, side, lead, spin, abs, follow, track }`
+- `{ two: [a, b], side, angle, dist, height }`, `{ over: [a, b], side, dist }`
+- `{ game: true, push, zoom, offset, pan, tilt }`
+- `{ path: [{ t, pos, look, fov }], ease, curve }`, `{ native: ... }`, or `(t, ctx, u) => pose`
+- Common: `ease` (`smooth linear in out inout glide`), `dur`, `shake`, `free` (skip clamping), `damping`.
+
+Actors: an id, `hero`, `speaker`, `foe`, `nearest`, or an index.
+
+## capture
+
+`--tier high --size 1280x720 --gfx webgl|webgpu|auto --scale 0.5 --settle N --format png`
+`--baseline` (commit `13086b15`), `--rev <sha>` or `--root <checkout>` choose what is rendered.
+`--only a,b* --skip c --tag face --hud on|off --motion --video --jobs N --retries 2 --timeout 600 --reuse 10 --force --force-tier --strict --no-metrics --sheet --against <dir>`
+`--lock <dir>` reuses the camera poses recorded in another capture.
+
+Output: `<id>.jpg`, `manifest.json`, `metrics.json`, `metrics.md`. Rerunning recaptures only what changed. Exit code 2 means some shots failed.
+
+## compare and sheet
+
+`compare <before> <after> <out.jpg>`. A file name containing `comparison` selects `--layout deliver` (4–6 pairs, 2560 px wide, under 5 MB; `--cols 2` gives 3200 px). Otherwise `--layout review` adds metrics, flags and costs.
+Options: `--only --n --title --subtitle --labels A,B --ref <dir|names> --no-ref --per-sheet --sort worst|least|most --flagged --no-stats --font file.woff2 --accent #hex`. Extra pages are `review-1b.jpg`, `review-1c.jpg`.
+
+`sheet <dir> <out.jpg> [--cols 4 --sort worst --flagged]` makes a contact sheet.
+
+## metrics and survey
+
+`metrics <dir|images> [--baseline dir] [--json] [--limits '{"lowDetail":0.15}']`. Images are analysed at 960 px. Luma is 0–255. `crushed` is the share below 8, `clipped` at or above 250. `subject` is the brightness of the lit tenth of the frame. `sharpness` is edge steepness in the sharpest regions (0.7 typical, under 0.56 is soft). `detail` is the share of pixels on an edge. Thresholds come from about 190 screenshots of current high-end games.
+
+`calls` and `tris` count every pass; `mainCalls`/`mainTris` the largest scene pass. `texMB` is live GPU texture memory and includes what earlier shots in the same page left cached; use `--reuse 1` for isolated numbers.
+
+`survey <adapter|shots> <outdir> [--tier medium --size 480x270 --max 100 --every 2]` sweeps every scene and writes worst-first sheets to `<outdir>/_sheets/`.
+
+## refs
+
+`refs "Cyberpunk 2077" "Alan Wake" --n 8` or `refs --genre scifi,faces` downloads Steam screenshots to `/tmp/refs/<game>/NN.jpg` with a contact sheet. Refer to them as `<game>/03`. They are for private comparison only.
