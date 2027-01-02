@@ -1,0 +1,47 @@
+## intro
+narrator amused 0.5 | Meanwhile, the princesses were locked away, doing what princesses do best. Waiting. | Wry storyteller.
+## cell
+snow annoyed 0.7 | If we'd listened to me, we'd be nibbling scones with elderflower jam. | Snooty complaining.
+cinderella dreamy 0.5 | Mm, elderflower jam. | Absently echoing.
+snow annoyed 0.7 | Hush, Cindy. | Snippy and curt.
+cinderella happy 0.5 | Yes, hush. | Agreeably echoing.
+snow bored 0.6 | Who even cares who wears the crown? | Dismissive.
+fiona determined 0.7 | I care. | Firm and quiet.
+## arrive
+donkey angry 0.7 | I'm reporting you, bucket head! | Yelling at the slammed door.
+fiona surprised 0.8 | Donkey? Puss? | Astonished.
+puss embarrassed 0.6 | Forgive me, Princess. I am Puss, trapped in this dreadful donkey. | Apologetic gallantry.
+donkey happy 0.7 | And I'm still me! | Chipper.
+donkey urgent 0.7 | Long story. School, shipwreck, kooky wizard, abracadabra! | Breathless rapid-fire recap.
+doris tender 0.6 | Oh, you poor darlings. | Motherly sympathy.
+beauty confused 0.6 | Hm? Who's there? | Groggy, half asleep.
+## news
+fiona urgent 0.7 | Where's Shrek? | Anxious.
+donkey sad 0.7 | Charming's got him. He means to finish him tonight, in front of everybody. | Grave and frightened.
+fiona commanding 0.8 | Then we're breaking out. Now. | Fierce resolve.
+## pose
+snow commanding 0.7 | Agreed! Ladies, take your places! | Briskly organising.
+fiona confused 0.8 | What is this? | Incredulous.
+beauty dreamy 0.6 | Waiting for our rescue. | Sleepy and serene.
+fiona annoyed 0.8 | You cannot be serious. | Exasperated.
+snow annoyed 0.7 | What can we do? We're three princesses, two oddities, an ogre and a granny. | Whiny disdain.
+## wall
+lillian calm 0.6 | Pardon me, dears. Granny coming through. | Sweetly polite with steel beneath. | key
+lillian furious 1 | Have at you, wall! | Fierce martial arts battle cry.
+fiona surprised 0.9 | Mother? | Flabbergasted.
+lillian smug 0.6 | Surely you didn't think your fighting came from your father. | Dry, proud amusement. | key
+## wall2
+snow awkward 0.5 | Um. There's another wall. | Timidly pointing out.
+lillian furious 0.9 | And you as well! | Another fierce battle cry.
+lillian singing 0.5 | La la loo, the birdies sing. | Woozy, dreamy humming.
+fiona warm 0.5 | Maybe sit down for a bit, Mum. | Gently concerned.
+## rally
+fiona commanding 0.8 | From now on, ladies, we rescue ourselves. | Rallying, inspiring. | key
+## snow
+snow determined 0.7 | Fine. But I'm bringing the squirrels. | Prim resolve.
+## cindy
+cinderella determined 0.7 | I've sharpened my slipper. | Eager and fierce.
+## beauty
+beauty determined 0.5 | I'm awake. Mostly. | Drowsy determination.
+## doris
+doris excited 0.8 | Oh honey, I was born for this. | Sassy relish.
