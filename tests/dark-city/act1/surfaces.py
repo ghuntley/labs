@@ -102,5 +102,69 @@ def bathfloor():
     save_surface('bathfloor', a, hgt, 0.85 - face * (0.6 - 0.3 * n2), strength=5)
 
 
+def wrapped(fn, w, h, x, y, R):
+    for dx in (-w, 0, w):
+        for dy in (-h, 0, h):
+            if -R < x + dx < w + R and -R < y + dy < h + R: fn(x + dx, y + dy)
+
+
+@surf
+def rosewall():
+    """Faded chintz wallpaper: sprigs of roses on cream. One repeat is 0.55 m."""
+    N = 1024; r = rng(31)
+    im = Image.new('RGB', (N, N), (196, 176, 140)); d = ImageDraw.Draw(im)
+    for x in range(0, N, 64): d.rectangle([x, 0, x + 22, N], fill=(186, 164, 128))
+    hm = Image.new('L', (N, N), 0); hd = ImageDraw.Draw(hm)
+    def rose(x, y, R, tone):
+        for i in range(5):
+            a = i * 1.256 + tone; d.ellipse([x + math.cos(a) * R * .45 - R * .6, y + math.sin(a) * R * .45 - R * .6, x + math.cos(a) * R * .45 + R * .6, y + math.sin(a) * R * .45 + R * .6], fill=(176, 84, 84), outline=(130, 56, 60), width=2)
+        d.ellipse([x - R * .62, y - R * .62, x + R * .62, y + R * .62], fill=(160, 62, 70))
+        for i in range(4):
+            q = R * (.55 - i * .12); d.arc([x - q, y - q, x + q, y + q], 40 * i + tone * 50, 40 * i + tone * 50 + 220, fill=(110, 36, 46), width=4)
+        hd.ellipse([x - R, y - R, x + R, y + R], fill=200)
+    def lf(x, y, a, L):
+        ca, sa = math.cos(a), math.sin(a)
+        P = [(x + ca * L * t - sa * L * .28 * math.sin(t * math.pi) * s, y + sa * L * t + ca * L * .28 * math.sin(t * math.pi) * s) for s, ts in ((1, np.linspace(0, 1, 8)), (-1, np.linspace(1, 0, 8))) for t in ts]
+        d.polygon(P, fill=(104, 112, 78)); d.line([(x, y), (x + ca * L, y + sa * L)], fill=(80, 88, 60), width=2); hd.polygon(P, fill=120)
+    for j in range(4):
+        for i in range(4):
+            cx, cy = i * 256 + (j % 2) * 128 + 64, j * 256 + 100; ph = r.uniform(0, 6)
+            def sprig(x, y):
+                for k in range(7): lf(x, y + 10, ph + k * 0.9, 62)
+                rose(x - 22, y - 8, 30, ph); rose(x + 26, y + 14, 24, ph + 1); rose(x + 6, y - 44, 15, ph + 2)
+                for k in range(3):
+                    a = ph + k * 2.1 + .4; bx, by = x + math.cos(a) * 95, y + math.sin(a) * 95
+                    for q in range(5): d.ellipse([bx + math.cos(q * 1.26) * 7 - 6, by + math.sin(q * 1.26) * 7 - 6, bx + math.cos(q * 1.26) * 7 + 6, by + math.sin(q * 1.26) * 7 + 6], fill=(120, 124, 150))
+            wrapped(sprig, N, N, cx, cy, 130)
+    a = blur(arr(im), 1.0, True); n = noise(N, N, 300, 32, 5); f = noise(N, N, 6, 33, 2)
+    g = a.mean(-1, keepdims=True); a = g + (a - g) * 0.75
+    a = a * (0.72 + 0.3 * n)[..., None] * col('#d8c8a8') * (0.96 + 0.08 * f)[..., None]
+    hgt = blur(arr(hm), 2, True) * 0.5 + f * 0.2
+    save_surface('rosewall', a, hgt, 0.8 - 0.1 * hgt, strength=2)
+
+
+@surf
+def stripewall():
+    """Dingy striped wallpaper with a small medallion. One repeat is 0.5 m."""
+    N = 512; X, Y = grid(N, N)
+    u = (X % 128) / 128
+    band = sstep(0.08, 0.1, u) * (1 - sstep(0.42, 0.44, u)); pin = (np.abs(u - 0.5) < 0.015) | (np.abs(u - 0.02) < 0.012)
+    m = Mask(N, N)
+    for i in range(4):
+        for j in range(4):
+            x, y = i * 128 + 96, j * 128 + 64 + (i % 2) * 64
+            def med(x, y):
+                m.poly([(x, y - 26), (x + 14, y), (x, y + 26), (x - 14, y)]); m.poly([(x, y - 16), (x + 8, y), (x, y + 16), (x - 8, y)], 0); m.ell(x, y, 5)
+                for s in (-1, 1): m.ell(x, y + s * 36, 3)
+            wrapped(med, N, N, x, y, 50)
+    M = m.get(); n = noise(N, N, 200, 41, 5); f = noise(N, N, 5, 42, 2)
+    st = ndi.zoom(rng(43).random((4, 64)).astype(np.float32), (128, 8), order=1, mode='grid-wrap')
+    a = mix(solid(N, N, '#6e6a52'), col('#5a5c46'), band)
+    a = mix(a, col('#8a7a50'), np.maximum(M, pin * 0.7) * 0.8)
+    a = a * (0.7 + 0.4 * n)[..., None] * (1 - 0.18 * sstep(0.6, 1, st))[..., None] * (0.95 + 0.1 * f)[..., None]
+    hgt = blur(M, 1.5, True) * 0.6 + band * 0.15 + f * 0.2
+    save_surface('stripewall', a, hgt, 0.75 - 0.2 * M, strength=2.5)
+
+
 if __name__ == '__main__':
     for k in sys.argv[1:] or S: S[k]()

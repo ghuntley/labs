@@ -67,5 +67,40 @@ def clippings():
     drop(bg, clipping(420, 580, ['KILLER', 'STRIKES AGAIN'], 'Another woman found dead', 6, 'portrait4'), 400, 380, 5)
     save('clippings', grain(vignette(arr(bg.convert('RGB')), 0.6), 0.015), 84)
 
+@pic
+def wallet():
+    W, H = 1024, 640
+    n = noise(H, W, 10, 5, 3, False); n2 = noise(H, W, 120, 6, 4, False)
+    bg = solid(H, W, '#1c1612') * (0.7 + 0.5 * n2)[..., None]
+    m = Mask(W, H).rect(50, 110, W - 50, H - 110, r=36).get()
+    X, Y = grid(H, W)
+    lea = solid(H, W, '#4a2c1c') * (0.7 + 0.4 * n + 0.3 * (n2 - 0.5))[..., None]
+    lea *= (0.55 + 0.45 * sstep(0, 60, np.abs(X - W / 2)))[..., None]
+    lea *= (0.7 + 0.3 * blur(m, 14))[..., None]
+    a = mix(bg, lea, m)
+    st = Mask(W, H).rect(66, 126, W - 66, H - 126, r=26, wd=3).get() * ((X + Y) % 16 < 10)
+    a = mix(a, col('#a08060'), st * 0.7)
+    im = img(a).convert('RGBA')
+    # licence
+    c = Image.new('RGB', (400, 270), (206, 204, 184)); d = ImageDraw.Draw(c)
+    d.rectangle([0, 0, 400, 44], fill=(52, 70, 84)); draw_text(d, 200, 23, "OPERATOR'S LICENSE", 'sans', 26, (230, 226, 210), wght=600)
+    d.rectangle([6, 50, 393, 263], outline=(90, 100, 100), width=2)
+    d.ellipse([300, 150, 380, 230], outline=(150, 60, 50), width=3); d.ellipse([312, 162, 368, 218], outline=(150, 60, 50), width=1)
+    for i, (k, v) in enumerate([('No.', 'C 481 2296'), ('Name', 'JOHN MURDOCH'), ('Address', '412 Avenue F, Apt 9B'), ('Height', "6' 0\"    Eyes  Hazel"), ('Issued', 'March 14')]):
+        draw_text(d, 20, 62 + i * 32, k, 'serifi', 15, (80, 84, 84), 'la'); draw_text(d, 100, 60 + i * 32, v, 'type', 21 if i == 1 else 18, (25, 25, 30), 'la')
+    draw_text(d, 110, 240, 'John Murdoch', 'hand', 30, (30, 40, 100), 'lm')
+    lic = img(aged(arr(c), 8, 0.8)).convert('RGBA')
+    drop(im, lic, 285, 320, 2)
+    # photograph
+    p = Image.new('RGB', (300, 360), (226, 220, 204)); p.paste(cover(shared('emma'), 270, 330, 0.5, 0.25), (15, 15))
+    drop(im, img(aged(arr(p), 9, 0.6)).convert('RGBA'), 740, 320, -3)
+    a = arr(im.convert('RGB'))
+    # sheen of the celluloid windows
+    for cx in (285, 740):
+        win = ((np.abs(X - cx) < 205) & (np.abs(Y - 320) < 185)).astype(np.float32)
+        a = a + (win * sstep(60, 0, np.abs((X - cx) + (Y - 320) * 0.8 + 60)) * 0.08)[..., None]
+    save('wallet', grain(vignette(a, 0.5), 0.012), 86)
+
+
 if __name__ == '__main__':
     for n in sys.argv[1:] or PICS: PICS[n]()

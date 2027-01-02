@@ -172,17 +172,17 @@ export const ceilingFan = (o = {}) => c => {
 export const place = (x, y, z, fn, yaw = 0) => c => { c.root.position.set(x, y, z); c.root.rotation.y = yaw; return fn(c); };
 
 // Strands of beads that part when someone walks through. Drawn across local X.
-export const beadCurtain = (w = 1, h = 2.1, cols = [0x8a1a1a, 0xc08a30, 0x5a1010]) => c => {
-  const n = c.R.q.level > 1 ? 18 : c.R.q.level ? 11 : 6, per = c.R.q.level > 1 ? 34 : 16;
+export const beadCurtain = (w = 1, h = 2.1, cols = [0x8a1a1a, 0xc08a30, 0x5a1010], o = {}) => c => {
+  const lv = c.R.q.level, n = Math.round(w / (lv > 1 ? (o.gap || 0.055) : lv ? 0.09 : 0.16)), per = lv > 1 ? (o.per || 34) : lv ? 18 : 10;
   make(c, b => { b.use('woodDark'); b.box(0, h, 0, w + 0.06, 0.05, 0.05); });
-  const geo = new THREE.OctahedronGeometry(1, 0), mat = new THREE.MeshStandardMaterial({ roughness: 0.25, metalness: 0.1 });
+  const geo = lv > 1 ? new THREE.IcosahedronGeometry(1, 0) : new THREE.OctahedronGeometry(1, 0), mat = new THREE.MeshStandardMaterial({ roughness: 0.2, metalness: 0.1, emissive: o.glow || 0x000000, emissiveIntensity: 1 });
   const im = new THREE.InstancedMesh(geo, mat, n * per); im.userData.own = im.userData.ownMat = true; im.frustumCulled = false;
   const col = new THREE.Color(), M = new THREE.Matrix4(), S = [];
-  for (let i = 0; i < n; i++) { S.push({ x: (i / (n - 1) - 0.5) * w, a: 0, v: 0, len: h - 0.08 - ((i * 7) % 5) * 0.012 }); for (let j = 0; j < per; j++) im.setColorAt(i * per + j, col.set(cols[(Math.floor(j / 4) + (i % 2)) % cols.length])); }
+  for (let i = 0; i < n; i++) { S.push({ x: (i / (n - 1) - 0.5) * w, a: 0, v: 0, len: h - 0.08 - ((i * 7) % 5) * 0.012 }); for (let j = 0; j < per; j++) im.setColorAt(i * per + j, col.set(o.mix ? cols[(j * 7 + i * 3) % 5 < 3 ? 0 : (j + i) % cols.length] : cols[(Math.floor(j / 4) + (i % 2)) % cols.length])); }
   c.root.add(im);
-  const inv = new THREE.Matrix4(), p = new THREE.Vector3(), sz = (h / per) * 0.42;
+  const inv = new THREE.Matrix4(), p = new THREE.Vector3(), sz = Math.min(0.03, (h / per) * 0.42), br = o.r || 0.014;
   let init = false;
-  const lay = () => { S.forEach((s, i) => { for (let j = 0; j < per; j++) { const d = (j + 0.5) / per * s.len, a = s.a * (0.6 + 0.6 * j / per); M.makeScale(0.014, sz, 0.014).setPosition(s.x, h - Math.cos(a) * d, Math.sin(a) * d); im.setMatrixAt(i * per + j, M); } }); im.instanceMatrix.needsUpdate = true; };
+  const lay = () => { S.forEach((s, i) => { for (let j = 0; j < per; j++) { const d = (j + 0.5) / per * s.len, a = s.a * (0.6 + 0.6 * j / per); M.makeScale(br, j % 3 ? sz : br * 1.3, br).setPosition(s.x, h - Math.cos(a) * d, Math.sin(a) * d); im.setMatrixAt(i * per + j, M); } }); im.instanceMatrix.needsUpdate = true; };
   lay();
   return {
     update(dt, t) {
