@@ -25,20 +25,24 @@ class Cookie:
         b = self.b = biped(self.H, hy, sy, self.shx, self.arm, self.neck + (self.hc - self.neck) * 0.3, self.hipx, self.ank, neck=self.neck, toe=T * 0.8, stance=self.stance)
         self.sk = b.sk
         w, nk = self.w, self.nk
-        secs = [(hy - self.lr * 0.75, w * 0.55, T * 0.8, T * 0.8, 0), (hy - self.lr * 0.3, w * 0.95, T, T, 0), (lerp(hy, sy, 0.3), w, T * 1.05, T, 0),
+        secs = getattr(self, 'secs', None) or [(hy - self.lr * 0.75, w * 0.55, T * 0.8, T * 0.8, 0), (hy - self.lr * 0.3, w * 0.95, T, T, 0), (lerp(hy, sy, 0.3), w, T * 1.05, T, 0),
                 (lerp(hy, sy, 0.75), w * 0.98, T * 1.03, T, 0), (sy + self.ar * 0.3, w * 0.9, T * 0.95, T * 0.95, 0), (self.neck, nk, T * 0.85, T * 0.85, 0), (self.hc - self.hr * 0.3, nk * 0.9, T * 0.8, T * 0.8, 0)]
-        b.trunk(secs, k=T * 0.5, e=3.0)
-        b.blob((0, self.hc, 0), (self.hr, self.hr * self.hsq, T * 1.08), k=self.hr * getattr(self, 'blend', 0.22), e=2.8)
+        e = getattr(self, 'e', 3.0)
+        b.trunk(secs, k=T * 0.5, e=e)
+        b.blob((0, self.hc, 0), (self.hr, self.hr * self.hsq, getattr(self, 'hT', T * 1.08)), k=self.hr * getattr(self, 'blend', 0.22), e=e - 0.2)
         ua, fa, ha = b['upperarm'], b['forearm'], b['hand']
         fl = (1.0, self.flat)
-        b.limb(ua - A(self.ar * 0.5, 0, 0), fa, [self.ar, self.ar * 0.98], 'upperarm', k=self.ar * 0.5, flat=fl, up=(0, 0, 1))
-        b.limb(fa, ha, [self.ar * 0.98, self.ar * 1.0], 'forearm', k=self.ar * 0.3, flat=fl, up=(0, 0, 1))
         self.tip = ha + A(self.hand, 0, 0)
-        b.limb(ha, self.tip, [self.ar, self.ar * 1.04], 'hand', k=self.ar * 0.3, flat=fl, up=(0, 0, 1))
+        if getattr(self, 'arms', True):
+            b.limb(ua - A(self.ar * 0.5, 0, 0), fa, [self.ar, self.ar * 0.98], 'upperarm', k=self.ar * 0.5, flat=fl, up=(0, 0, 1))
+            b.limb(fa, ha, [self.ar * 0.98, self.ar * 1.0], 'forearm', k=self.ar * 0.3, flat=fl, up=(0, 0, 1))
+            b.limb(ha, self.tip, [self.ar, self.ar * 1.04], 'hand', k=self.ar * 0.3, flat=fl, up=(0, 0, 1))
+        else:
+            b.limbs = {}; b.limbs['upperarm'] = (ua, fa, np.array([self.ar])); b.clay.ell(ua - A(self.ar * 0.6, 0, 0), (self.ar * 0.7, self.ar, self.ar * self.flat), k=self.ar * 0.4, sym=True)
         th, sh, ft = b['thigh'], b['shin'], b['foot']
         b.limb(th + A(0, self.lr * 0.3, 0), sh, [self.lr, self.lr], 'thigh', k=self.lr * 0.4, flat=fl, up=(0, 0, 1))
         b.limb(sh, A(ft[0], self.lr * 0.75, ft[2]), [self.lr, self.lr * 1.04], 'shin', k=self.lr * 0.3, flat=fl, up=(0, 0, 1))
-        b.clay.noise(T * 0.03, 6 / self.H * 3, 2, 3)
+        b.clay.noise(T * getattr(self, 'lump', 0.03), 6 / self.H * 3, 2, 3)
         b.clay.plane((0, 0, 0), (0, -1, 0), k=self.lr * 0.3)
         self.grip = stub_fingers(b, self.hand * 1.6, self.ar * 1.6, self.ar * 1.2)
 
@@ -102,8 +106,9 @@ class Cookie:
         """Piped brows, sugar eyes and a loop of red icing. Shapes are computed from 2D layouts."""
         R = self.hr; cy = self.hc; sk = self.sk
         U = lambda x, y: A(x * R, cy + y * R * self.hsq)
-        ex, ey, er = 0.33, 0.04, 0.13 * k
-        by, my, mw = 0.34, -0.42, 0.33 * k
+        F = getattr(self, 'F', {})
+        ex, ey, er = F.get('ex', 0.33), F.get('ey', 0.04), 0.13 * k
+        by, my, mw = F.get('by', 0.34), F.get('my', -0.42), F.get('mw', 0.33 * k)
         # ---- mouth: a closed loop. Layout returns (x, y) offsets for parameter s in -1..1 and side (+1 upper, -1 lower).
         n = 40; ang = np.linspace(0, 2 * np.pi, n, endpoint=False)
         s = np.cos(ang); side = np.sign(np.sin(ang)); side[np.abs(np.sin(ang)) < 1e-6] = 0; lens = np.abs(np.sin(ang))
