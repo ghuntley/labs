@@ -1,6 +1,34 @@
-// Standalone combat modes (sparring, survival, live arena). Same shape as chapters.
+// Standalone combat modes. Same shape as chapters; the shell lists MODES and shows HELP.
+import { TUNE } from './tuning.js';
+
 export const sets = {};
+export const models = { 'combat-block': () => import('./props.js').then(m => m.block) };
+
+export const MODES = {
+  ladder: { title: 'Dojo ladder', blurb: 'Climb eight bouts from street brawlers to Agent Smith. Each win loads a new skill.' },
+  survival: { title: 'Construct survival', blurb: `Hold out for up to ${TUNE.modes.waves} waves. Pick an upgrade after each one.` },
+  arena: { title: 'Arena', blurb: 'A short sparring test.', hidden: true },
+};
+
+export const HELP = [
+  'Chain light strikes, then end with a heavy. The number of lights before it picks the ender: a sweep, a launcher, a spin or a flurry.',
+  'An amber chevron over an attacker means you can counter. Counter at the last moment for a perfect parry.',
+  'A red spiked burst or violet jaws cannot be blocked. Dodge. Dodging late slows time and powers up your next strike.',
+  'Hold counter to block. Without a gun, holding aim also blocks.',
+  'Tough opponents guard. Heavy strikes and counters wear down the amber guard bar until it breaks.',
+  'Heavy while pulling away throws. Heavy near an armed enemy disarms them. Interact does either.',
+  'Special finishes a weakened enemy, or spends half your focus on a signature move.',
+  'Bullet time drains focus. Hits, counters, kills and near misses refill it.',
+  'Dodge while firing to dive in slow motion. Dodge without moving as an Agent opens fire to bend away from the bullets.',
+  'Agents slip past gunfire. Keep shooting until they tire, shoot point blank, or fight them hand to hand.',
+  'Sprint and jump beside a wall to run along it. Crouch while sprinting to slide.',
+  'On a gamepad the right trigger fires while armed, and D-pad up toggles bullet time.',
+];
+
 export const chapters = {
+  ladder: () => import('./ladder.js'),
+  survival: () => import('./survival.js'),
+  // The original proving ground, kept for links and tests that open ?ch=arena.
   arena: async () => ({ default: {
     id: 'arena', lines: {}, sets: ['dojo'], cast: ['neo', 'morpheus'], mode: true,
     beats: [{ id: 'fight', title: 'Sparring', set: 'dojo', async run(g) {
@@ -9,3 +37,12 @@ export const chapters = {
     } }],
   } }),
 };
+
+// Best results per mode. The view keeps them in local storage; headless runs keep them in memory.
+export function record(g, key, value, lower = false) {
+  const R = g.combat.records, old = R[key];
+  const best = old === undefined || (lower ? value < old : value > old);
+  if (best && !g.auto) { R[key] = value; g.event('record', { key, value }); }
+  return { best: best && old !== undefined, old };
+}
+export const pause = (g, s) => g.wait(g.quick ? Math.min(s, 0.1) : s);

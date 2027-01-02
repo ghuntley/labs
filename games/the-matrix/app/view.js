@@ -51,10 +51,11 @@ export async function createView(canvas, o = {}) {
   }
   async function loadSet(g, def, p = {}) {
     const key = def.id + '/' + g.variant;
-    const fresh = V.chapterOf !== g; V.chapterOf = g; V.g = g; clearSet(!fresh && !p.reload);
-    const hit = stash.get(key);
+    const fresh = V.chapterOf !== g, keep = !fresh && !p.reload; V.chapterOf = g; V.g = g;
+    const hit = keep ? stash.get(key) : null; if (hit) stash.delete(key); // claim it before eviction runs
+    clearSet(keep);
     if (hit) {
-      stash.delete(key); V.root = hit.root; V.set = hit.set; V.key = key; R.scene.add(V.root);
+      V.root = hit.root; V.set = hit.set; V.key = key; R.scene.add(V.root);
       await R.unstashSet(hit.token, def, V.root); R.setLook(g.lookId, g.lookOver, 0); fx.setWorld(g.world, def);
       for (const pr of g.props.values()) { const e = hit.props.get(pr.id); if (e) { e.pr = pr; e.rev = e.state = undefined; V.props.set(pr.id, e); syncProp(e); } else await addProp(pr); }
       V.set.resume?.(g); return;
