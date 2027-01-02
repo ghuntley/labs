@@ -107,7 +107,7 @@ export function hut(S) {
     piece(S, 4.4, -3.0, -H, [1, 1, 1], b => Mc.stove(b, h), F0); S.lamp(3.8, 0.8, -3, 0xff8030, 4, 5, { flicker: 0.15 });
     piece(S, -4.7, 2.0, H, [1.8, 1.2, 0.45], b => Mc.shelving(b, r, { h: 1.2, rows: 3, kind: ['files', 'books', 'boxes'] }), F0);
     piece(S, 4.7, 2.0, -H, [1.8, 1.2, 0.45], b => Mc.shelving(b, r, { h: 1.2, rows: 3, kind: ['paper', 'files'] }), F0);
-    on(S, 'r_radio', 4.7, 1.21, 2.0, -H, 1.1);
+    on(S, 'r_radio', 4.7, 1.21, 2.0, -H, 1.1); on(S, 'r_gasmask', 4.4, 0.9, 9.85, PI, 0.9); on(S, 'r_thermos', -4.7, 1.21, 2.3, 0, 1.1);
     piece(S, -4.5, -3.0, H, [0.6, 1.1, 0.7], b => Mc.teleprinter(b, r), F0);
     piece(S, -4.5, 7.2, H, [0.6, 1.1, 0.7], b => Mc.teleprinter(b, r), F0);
     piece(S, -3.9, -9.7, 0, [1.6, 2.2, 0.45], b => Mc.shelving(b, r, { w: 1.6, kind: ['boxes', 'files', 'books'], back: true }), F0);

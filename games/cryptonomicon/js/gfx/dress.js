@@ -10,6 +10,7 @@ import { inside } from '../../core/nav.js';
 import { rng, hash, clamp } from '../../core/util.js';
 import { T, FEEL } from '../../core/tuning.js';
 import { adopt } from './rooms/surfaces.js';
+import { clutter } from './rooms/home.js';
 
 // ---------------------------------------------------------------- decals
 export const DECAL = { crack: 0, crack2: 1, grime: 2, oil: 3, leak: 4, rust: 5, tide: 6, moss: 7, peel: 8, soot: 9, scuff: 10, leaves: 11, manhole: 12, grate: 13, poster: 14, hazard: 15 };
@@ -369,7 +370,10 @@ export function dress(S) {
     const swap = k => (modern ? { inkwell: 'floppy', candle: 'cup', ashtray: 'can', sacks: S.indoor ? 'carton' : 'sacks', cards: 'floppy' }[k] || k : k);
     const put = (k, x, y, z, ry) => {
       k = swap(k);
-      if (MODELS[k]) { const [n, s] = MODELS[k]; if (LIB.models.has(n)) b.put(n, x, y, z, ry, s); }
+      let done = false;
+      if (S.rr) { b.push(x, y, z, ry); done = clutter(k, b, r, S); b.pop(); }
+      if (done) { /* drawn by the interiors kit */ }
+      else if (MODELS[k]) { const [n, s] = MODELS[k]; if (LIB.models.has(n)) b.put(n, x, y, z, ry, s); }
       else b.at(x, y, z, ry, () => KIT[k](b, r, S));
       placed.push([x, z]);
     };

@@ -13,6 +13,10 @@ import * as Cb from './cabins.js';
 import { MACHINES } from './machines.js';
 import * as Wk from './works.js';
 import * as Hl from './hull.js';
+import * as Un from './under.js';
+import { HOARD } from './hoard.js';
+import { jail } from './jail.js';
+import * as Hm from './home.js';
 
 export const INDOOR = new Set('study hut lab hotel house cabinwood office hospital hall tokyo church castle bar sub plane tunnel vault crypt jail hold'.split(' '));
 
@@ -56,7 +60,7 @@ const SWAP = {
   servers(S, b) { A.servers(b, S.rr); },
   gauges(S, b, o) { A.panel(b, o.art || (S.name === 'sub' ? 'm_sub' : 'm_radio')); },
 };
-Object.assign(SWAP, FURNISH, MACHINES);
+Object.assign(SWAP, FURNISH, MACHINES, HOARD, Un.WORKS);
 export const SWAPS = SWAP;
 
 export function prepare(S) {
@@ -86,10 +90,12 @@ export function prepare(S) {
 export const SIZE = { painting: [1.3, 1, 0.07], mapboard: [2.5, 2.25, 0.11], papers: [0.3, 0.04, 0.37], deck: [0.32, 0.02, 0.11], shelfbooks: [1.66, 2.4, 0.41], globe: [0.65, 1.38, 0.56], crt: [0.45, 0.49, 0.74], servers: [0.7, 2.1, 1.03], gauges: [1.6, 2, 0.2] };
 
 export const DRESS = {
-  hotel: S => { if (S.v.kind === 'lobby') Gr.lobby(S); },
+  hotel: S => (S.v.kind === 'lobby' ? Gr.lobby : Hm.hotel)(S),
+  study: Hm.study, house: Hm.house, cabinwood: Hm.cabinwood, office: Hm.office, hospital: Hm.hospital, bar: Hm.bar, tokyo: Hm.tokyo,
   hall: S => (S.v.kind === 'air' ? Gr.airport : S.v.kind === 'palace' ? Gr.palace : Gr.ballroom)(S),
   church: Gr.church, castle: Gr.castle,
   plane: S => { const k = S.v.kind; if (k === 'air' || k === 'first') Cb.airliner(S); else if (k === 'tube') Cb.tube(S); else if (k !== 'train') Cb.transport(S); },
   hut: Wk.hut, lab: Wk.lab, sub: Hl.sub,
+  vault: Un.vault, tunnel: Un.tunnel, crypt: Un.crypt, hold: Un.hold, jail,
 };
-export function build(S) { if (!S.rr) return; fitOut(S); DRESS[S.name]?.(S); }
+export function build(S) { if (!S.rr) return; if (S.ownTrim !== undefined) S.ornate = S.ownTrim; fitOut(S); DRESS[S.name]?.(S); }

@@ -83,7 +83,7 @@ export function scheme(S) {
     case 'plane': return k === 'train' ? { floor: n('scroll', 0.1, { desat: 0.4, scale: 1.1 }), wall: n('panels', 0.12), ceil: ceil(0xf0e0c0, 0.4), wains: wood(0.08), trim: wood(0.06) } : {};
     case 'jail':
       if (k === 'room' || k === 'visit') return { floor: n('lino', 0.16, { ...WORN, desat: 0.6 }), wall: t('block', 0xc8d0c0, 0.3, WORN), dado: t('block', 0x6a8070, 0.14, WORN), ceil: n('ceiling', 0.32, WORN) };
-      return { floor: t('screed', 0xc8c4bc, 0.13, WORN), wall: t('block', 0xc8ccb8, 0.24, WORN), dado: t('block', 0x789080, 0.12, WORN), dadoH: 1.6, ceil: t('formed', 0xc8c4bc, 0.2, WORN) };
+      return { floor: n('flags', 0.13, { ...WORN, desat: 0.5, scale: 6 }), wall: n('ashlar', 0.2, { ...WORN, desat: 0.5, grime: 0.18 }), ceil: t('bunker', 0xb8b0a0, 0.16, WORN) };
     case 'hold': return k === 'locker' ? { floor: n('lino', 0.16, { ...WORN, desat: 0.7 }), wall: t('subway', 0xe0e8f0, 0.38, WORN), ceil: t('boards', 0xd0d8e0, 0.3, WORN) } : {};
   }
   return {};
@@ -98,7 +98,9 @@ export function vaultScheme(S) {
     if (k === 'tube') return { wall: t('hull', 0xe0d0a8, 0.26, { ...WORN, seam: 1.2 }), floor: n('oldfloor', 0.12, WORN) };
     return { wall: t('riveted', 0x98a080, 0.15, { ...WORN, metal: 0.3 }), floor: n('deckplate', 0.12, WORN) };
   }
-  if (S.name === 'crypt') return { floor: k === 'built' ? t('raised', 0xc0c8d0, 0.11, { scale: 1.2 }) : t('screed', 0xb0c0d0, 0.14, { ...WORN, rough: 0.8 }) };
-  if (S.name === 'tunnel' && k === 'burnt') return { wall: t('formed', 0x8a8078, 0.1, { ...WORN, grime: 0.25 }) };
+  if (S.name === 'crypt') return { wall: n('cavern', 0.16, { desat: 0.8, color: 0xb0c0d8, scale: 9, grime: 0.1, macro: 0.25 }), floor: k === 'built' ? t('raised', 0xc0c8d0, 0.11, { scale: 1.2 }) : t('slabfloor', 0xb0c0d0, 0.14, { ...WORN, rough: 0.8, scale: 6 }) };
+  if (S.name === 'vault') return { wall: t('shuttered', 0xc8b8a0, 0.16, { ...WORN, grime: 0.2, macro: 0.25, scale: 6 }), floor: t('slabfloor', 0xc0b0a0, 0.12, { ...WORN, grime: 0.2, macro: 0.2, scale: 5 }) };
+  if (S.name === 'tunnel') return k === 'burnt' ? { wall: t('bunker', 0x8a8078, 0.1, { ...WORN, grime: 0.25 }) } : { wall: n('cavern', 0.15, { desat: 0.3, grime: 0.1, macro: 0.25 }) };
+  if (S.name === 'hold' && k === 'cellar') return { wall: n('ashlar', 0.17, { ...WORN, desat: 0.4 }), floor: n('flags', 0.13, { ...WORN, scale: 5 }) };
   return {};
 }
