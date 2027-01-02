@@ -192,7 +192,7 @@ class Outfit:
         s.parts, s.cloth, s.used = [], [], []; s.hidden = np.zeros(len(b.v), bool); s.bare = np.zeros(len(b.v), bool)
         s.S = 1024 if hero else 512; s.u = b.u; s.meta = {}
         tor = b.v[:NBODY][wsum(b.W[:NBODY], TORSO) > .8]; s.cz = (tor[:, 2].min() + tor[:, 2].max()) / 2
-        s.layers = []; s.burn = 0.
+        s.layers = []; s.burn = 0.; s.q = 1.   # scales the triangle budget
 
     # ------------------------------------------------------------ fitted garments
     def wear(s, name, col=None, pick=None, kind='cloth', px=None, budget=None, inflate=0., warp=None, contrast=1., hide=True, tex=None, over_=True, cut=None, res=None, W=None, drop_small=0, by_uv=False):
@@ -205,8 +205,10 @@ class Outfit:
         if img.shape[0] != R: img = resize(img, R)
         img = img[..., :3].copy()
         nrm = None
-        if 'normalmap' in p['tex']: nrm = load(p['tex']['normalmap'], R, 'RGB')[..., :2] * 2 - 1
-        elif 'bumpmap' in p['tex'] or 'bump' in p['tex']: nrm = bump(blur(load(p['tex'].get('bumpmap') or p['tex']['bump'], R, 'L'), 1), 6)
+        try:
+            if 'normalmap' in p['tex']: nrm = load(p['tex']['normalmap'], R, 'RGB')[..., :2] * 2 - 1
+            elif 'bumpmap' in p['tex'] or 'bump' in p['tex']: nrm = bump(blur(load(p['tex'].get('bumpmap') or p['tex']['bump'], R, 'L'), 1), 6)
+        except OSError: nrm = None
         if 'aomap' in p['tex']: img *= .5 + .5 * load(p['tex']['aomap'], R, 'L')[..., None]
         keep = np.ones(len(T), bool)
         gl = islands(len(v), T)[T[:, 0]]; ul = islands(len(p['vt']), U)[U[:, 0]]
@@ -236,7 +238,7 @@ class Outfit:
         i, uv, t = split(T, U, p['vt'])
         part = Part(name, v[i], t, uv, Wp[i], n[i], img, kind, nrm, px=px or (1024 if s.hero else 512))
         part.piece = np.zeros(len(i), int); part.piece[t.ravel()] = np.repeat(gl, 3)
-        c = Cloth(s, part, None); c.budget = budget or (6000 if s.hero else 2600); c.piece = part.piece
+        c = Cloth(s, part, None); c.budget = int((budget or (6000 if s.hero else 2600)) * s.q); c.piece = part.piece
         if col is not None: c.dye(col, contrast=contrast)
         s.cloth.append(c); return c
 
@@ -343,7 +345,7 @@ class Outfit:
         be = border(t); rd = cKDTree(v[np.unique(be)]).query(s.b.v[:NBODY])[0] if len(be) else np.full(NBODY, 9.)
         s.hidden[:NBODY] |= (d < .05 * s.u) & (rd > margin * s.u)
 
-    def skirt(s, name, col, top=.08, length=.5, flare=.08, folds=10, amp=.012, off=.015, kind='cloth', gap=0., stiff=.5, seg=48, rows=14, px=None, back=0.):
+    def skirt(s, name, col, top=.08, length=.5, flare=.08, folds=10, amp=.012, off=.015, kind='cloth', gap=0., stiff=.5, seg=48, rows=14, px=None, back=0., bell=1.2):
         """Cloth hung from the waist. length in metres below the top edge."""
         b = s.b; J = b.J; u = b.u; y0 = J['hips'][1] + top * u; y1 = y0 - length * u
         if not s.hero: seg, rows = seg * 2 // 3, rows * 2 // 3
@@ -362,7 +364,7 @@ class Outfit:
         ph = np.random.default_rng(s.seed + folds).uniform(0, 6, 3); closed = gap == 0
         a = np.linspace(gap, 2 * np.pi - gap, seg, endpoint=not closed); G = np.zeros((rows, seg, 3))
         for r, t in enumerate(ts):
-            R = np.interp(a, base_a, env[r], period=2 * np.pi) + off * u * (.3 + .7 * ss(0, .2, t)) + flare * u * t ** 1.2
+            R = np.interp(a, base_a, env[r], period=2 * np.pi) + off * u * (.3 + .7 * ss(0, .2, t)) + flare * u * t ** bell
             f = amp * u * t * (np.sin(a * folds + ph[0]) * .6 + np.sin(a * round(folds * 1.7) + ph[1] + t) * .35 + np.sin(a * 3 + ph[2]) * .4)
             R = R + f + amp * u * .5 * t
             G[r] = np.stack([np.sin(a) * R, y0 + (y1 - y0) * t - back * u * t * np.maximum(-np.cos(a), 0) + f * .3, cz + np.cos(a) * R], 1)
@@ -374,8 +376,13 @@ class Outfit:
         c.two = True; return c
 
     def hang(s, v, y0, stiff=.5):
-        b = s.b; W = np.zeros((len(v), NB), np.float32); hy = b.J['hips'][1]; kn = b.J['shinL'][1]
-        leg = ss(hy + .05, hy - .35 * b.u, v[:, 1]) * (1 - stiff * .5); left = ss(-.14 * b.u, .14 * b.u, v[:, 0]); low = ss(kn + .1, kn - .25, v[:, 1]) * .5
+        """Weights for hanging cloth: the front rides on the thighs and falls from the knees, the back stays nearer the hips."""
+        b = s.b; u = b.u; W = np.zeros((len(v), NB), np.float32); hy = b.J['hips'][1]; kn = b.J['shinL'][1]
+        fr = ss(-.1 * u, .08 * u, v[:, 2] - s.cz)
+        down = ss(hy + .02 * u, hy - .22 * u, v[:, 1])
+        leg = down * mix(.45, 1., fr) * (1 - stiff * .35)
+        left = ss(-.1 * u, .1 * u, v[:, 0])
+        low = ss(kn + .12 * u, kn - .12 * u, v[:, 1]) * mix(.5, .95, fr)
         W[:, 0] = 1 - leg; W[:, BI['thighL']] = leg * left * (1 - low); W[:, BI['thighR']] = leg * (1 - left) * (1 - low); W[:, BI['shinL']] = leg * left * low; W[:, BI['shinR']] = leg * (1 - left) * low
         return W
 
@@ -434,7 +441,7 @@ class Outfit:
 
     def belt(s, col='#2a1e16', y=.07, h=.035, buckle='#b0a890'):
         bvh = s.torso_bvh(); y = s.b.J['hips'][1] + y * s.u; G = []
-        for dy, pad in ((h / 2, -.01), (h / 2, .006), (-h / 2, .006), (-h / 2, -.01)): G.append(s.ring(y + dy * s.u, 48, bvh, pad)[0])
+        for dy, pad in ((h / 2, -.01), (h / 2, .006), (-h / 2, .006), (-h / 2, -.01)): G.append(s.ring(y + dy * s.u, 48 if s.hero else 28, bvh, pad)[0])
         G = np.array(G); v, t, uv = grid(G, True); t = outward(v, t, np.array([0, y, s.cz])); s.add('belt', (v, t, uv), col, 'leather', allow=TORSO)
         if buckle: s.add('buckle', blob(G[1, 0] * .5 + G[2, 0] * .5 + [0, 0, .004], (.026 * s.u, h * .62 * s.u, .006), 12, 6, .4), buckle, 'metal', 'hips')
     def tie(s, col='#7a1e24', w=.04, L=.42, loose=0.):
@@ -488,6 +495,10 @@ class Outfit:
 
     def build(s, burn=None):
         b, B = s.b, s.B; L = layout(); parts = []; burn = s.burn if burn is None else burn
+        # keep the whole outfit within a budget
+        cap = 13000 if s.hero else 5200 * s.q; want = sum(min(len(c.p.t), c.budget) for c in s.cloth)
+        if want > cap:
+            for c in s.cloth: c.budget = max(200, int(min(len(c.p.t), c.budget) * cap / want))
         for c in s.cloth:
             p = c.done(); p.reduce(c.budget, .03)
             if getattr(c, 'two', False):   # give hanging cloth an inside
@@ -528,7 +539,7 @@ class Outfit:
                 ext = np.ptp(uv[ii], 0).max(); sk.px = int(np.clip(ext * (1500 if s.hero else 700), 48, 512 if s.hero else 256))
                 sk.lock = hv[src]; sk.aux = np.full(len(src), .8); sk.src = src
                 hand = wsum(sk.W, HANDS).mean() > .5
-                sk.reduce((1500 if hand else 2200) if s.hero else (380 if hand else 700), .03)
+                sk.reduce((1500 if hand else 2200) if s.hero else int((300 if hand else 600) * s.q), .03 if s.hero else .05)
                 parts.append(sk)
         occlude(parts, [(v, B.T[L['head']])], .1 * s.u, 20 if s.hero else 12)
         for p in parts:

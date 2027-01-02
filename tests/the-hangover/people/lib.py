@@ -289,16 +289,26 @@ def save(a, name, q=82, lossless=False):
 
 # ------------------------------------------------------------------ container
 class Pack:
-    """zlib('HGP1', u32 length, json, pad, views). Views are [type, offset, count, delta stride]."""
+    """zlib('HGP1', u32 length, json, pad, views). Views are [type, offset, count, delta stride, codec].
+    Codecs: 1 = zigzag deltas, one plane per component, low bytes before high; 2 = indices as distance below the next unused one."""
     T = {'f4': 'f32', 'i2': 'i16', 'u2': 'u16', 'u1': 'u8', 'i1': 'i8', 'u4': 'u32'}
     def __init__(s, **meta): s.meta, s.views, s.buf = meta, {}, bytearray()
+    def _put(s, name, entry, data):
+        s.buf += b'\0' * (-len(s.buf) % 4); entry[1] = len(s.buf); s.views[name] = entry; s.buf += data
     def add(s, name, a, dt, delta=0):
         a = np.ascontiguousarray(a).astype('<' + dt)
         if delta:
             r = a.reshape(-1, delta).astype(np.int64); d = np.diff(r, axis=0, prepend=0)
             a = (d & ((1 << (8 * a.dtype.itemsize)) - 1)).astype(a.dtype.str.replace('i', 'u')).view(a.dtype)
-        s.buf += b'\0' * (-len(s.buf) % 4)
-        s.views[name] = [s.T[dt], len(s.buf), a.size] + ([delta] if delta else []); s.buf += a.tobytes()
+        s._put(name, [s.T[dt], 0, a.size] + ([delta] if delta else []), a.tobytes())
+    def pack(s, name, a, dt, stride=1, codec=1):
+        a = np.asarray(a).astype(np.int64).reshape(-1, stride); bits = 8 * np.dtype(dt).itemsize
+        if codec == 2:
+            f = a.ravel(); hi = np.maximum.accumulate(np.concatenate([[0], f[:-1] + 1])); d = (hi - f)[:, None]
+        else:
+            d = np.diff(a, axis=0, prepend=0); d = ((d + (1 << (bits - 1))) & ((1 << bits) - 1)) - (1 << (bits - 1)); d = (d << 1) ^ (d >> 63)
+        size = np.dtype(dt).itemsize; by = np.ascontiguousarray(d.T.astype('<u%d' % size)).view('u1').reshape(-1, size)
+        s._put(name, [s.T[dt], 0, a.size, stride, codec], b''.join(by[:, i].tobytes() for i in range(size)))
     def save(s, name):
         j = json.dumps({**s.meta, 'v': s.views}, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
         raw = b'HGP1' + struct.pack('<I', len(j)) + j + bytes(s.buf); z = zlib.compress(raw, 9)

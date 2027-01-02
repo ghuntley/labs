@@ -24,15 +24,16 @@ def manifest():
 
 _cache = {}
 def body(name):
-    P = PEOPLE[name]; key = P['frame']
+    key = PEOPLE[name]['frame']; P = PEOPLE.get(key, PEOPLE[name])
     if key not in _cache: _cache.clear(); _cache[key] = Body(P['spec'], P['height'], bulk_warp(P['bulk']) if P['bulk'] else None)
     return _cache[key]
 
 
-def person(name, sex, height, spec, src, hero=False, frame=None, bulk=0., **kw):
-    """Registers someone. The decorated function dresses the head: fn(h, variant)."""
+def person(name, sex, height, spec, src, hero=False, frame=None, bulk=0., tier=0, **kw):
+    """Registers someone. The decorated function dresses the head: fn(h, variant). tier 1 gives a supporting player more detail."""
     def deco(fn):
-        PEOPLE[name] = dict(sex=sex, height=height, spec=spec, src=src, hero=hero, kw=kw, fn=fn, seed=zlib.crc32(name.encode()) % 1000, frame=frame or name, bulk=bulk); return fn
+        if tier: kw.setdefault('res', 768); kw['tier'] = tier
+        PEOPLE[name] = dict(sex=sex, height=height, spec=spec, src=src, hero=hero, kw=kw, fn=fn, seed=zlib.crc32(name.encode()) % 1000, frame=frame or name, bulk=bulk, tier=tier); return fn
     return deco
 
 
@@ -50,14 +51,23 @@ def heads(name, *variants):
         JOBS['h_' + name + ('_' + v if v else '')] = run
 
 
+def garment(name, bid, fn, head=''):
+    """Registers a body worn on `name`'s frame."""
+    bid = f'{name}_{bid}'
+    def run():
+        P = PEOPLE[name]; h = make(name, head, True); o = Outfit(h.b, bid, h.full, P['hero'], zlib.crc32(bid.encode()) % 1000 if not P['hero'] else h.seed); o.head = h
+        if P['tier']: o.A, o.q, o.S = 896, 1.5, 768
+        fn(o)
+        return o.used, build.save_body(o)
+    JOBS['b_' + bid] = run
+    return bid
+
+
 def outfit(name, look, head='', who=None, **meta):
     """Registers a body for one look. `look` may list several looks that share it."""
-    looks = look.split(); bid = f'{name}_{looks[0]}'
+    looks = look.split()
     def deco(fn):
-        def run():
-            h = make(name, head, True); o = Outfit(h.b, bid, h.full, PEOPLE[name]['hero'], h.seed); o.head = h; fn(o)
-            return o.used, build.save_body(o)
-        JOBS['b_' + bid] = run
+        bid = garment(name, looks[0], fn, head)
         for l in looks: wear(who or name, l, name + ('_' + head if head else ''), bid, **meta)
         return fn
     return deco
@@ -238,3 +248,8 @@ def _(o):
 @outfit('doug', 'tux', 'pink', **DG)
 def _(o):
     suit(o, '#17171b', '#eeeeea', '#121214', 'tux'); flower(o, '#e8a0b0'); shoes(o, 'shoes04')
+
+
+import others  # noqa: E402  the supporting cast and generic people
+import crowd  # noqa: E402
+JOBS['crowd'] = crowd.build

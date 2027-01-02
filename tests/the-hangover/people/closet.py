@@ -225,7 +225,7 @@ def cheap_suit(o, col=1, shirt_='#e4e4e0', tie='#6a1c24', **k):
 
 def jacket(o, col, inner, legs=None, **k):
     """An open casual jacket over a shirt."""
-    c = o.wear('male_casualsuit05', budget=6000, px=1100 if o.hero else 560)
+    c = o.wear('male_casualsuit05', budget=6000 if o.hero else 3400, px=1100 if o.hero else 560)
     low = o.piece(c, lambda i: i.lo[1] < .5 * o.u); sh = o.piece(c, lambda i: i.col[0] > i.col[1] * 1.2)
     coat = np.clip(1 - low - sh, 0, 1)
     colour(c, col, coat, .8); c.flat(.9, mask=sh); colour(c, inner, sh, .6)
@@ -286,8 +286,9 @@ def dress(o, name, col=None, kind='cloth', flat=.8, contrast=.7, crease=.2, patt
     return finish(c, o, crease, **k)
 
 
-def top(o, name, col=None, kind='cloth', flat=.8, contrast=.7, crease=.3, pattern=None, **k):
-    c = o.wear(name, kind=kind, budget=5000 if o.hero else 2000, px=800 if o.hero else 400)
+def top(o, name, col=None, kind='cloth', flat=.8, contrast=.7, crease=.3, pattern=None, long=0., **k):
+    c = o.wear(name, kind=kind, budget=5000 if o.hero else 2000, px=800 if o.hero else 400, warp=lengthen(long) if long else None)
+    for inner in o.cloth[:-1]: o.lift(c, inner, .008)
     if col is not None:
         if flat: c.flat(flat)
         colour(c, col, contrast=contrast, kind=kind)
@@ -334,6 +335,281 @@ def uniform(o, shirt_='#1e2433', legs='#1a1e2a', tie='#8a94a8', short=False, pat
     badge(o, .1, .44); tag(o, -.1, .44)
     shoes(o, 'shoes04')
     return s
+
+
+# ------------------------------------------------------------------ more of the wardrobe
+def shade(col, k):
+    """A lighter or darker version of a colour; runtime-dyed cloth stays neutral."""
+    return np.clip((np.array([NEUTRAL] * 3, np.float32) if isinstance(col, int) else hexc(col)) * k, 0, 1)
+
+
+def pair(o, top_, bottom=None, name='male_casualsuit04', flat=.9, crease=.4, pattern=None, kind='knit', lowkind='cloth', cut=None, warp=None, **k):
+    """Top and bottom in one garment. bottom=None keeps the denim."""
+    c = o.wear(name, cut=cut, warp=warp, budget=7000 if o.hero else 3400, px=1100 if o.hero else 600)
+    low = o.piece(c, lambda i: i.c[1] < o.b.J['hips'][1]); up = 1 - low
+    if top_ is not None: c.flat(flat, mask=up); colour(c, top_, up, .7, kind)
+    if pattern: pattern(c, up)
+    if bottom is not None: c.flat(.6, mask=low); colour(c, bottom, low, .7, lowkind)
+    else: c.dye(c.src, low, 0, amt=0, kind='denim')
+    c.up, c.low = up, low
+    return finish(c, o, crease, **k)
+
+
+def blooms(c, cols, scale=.07, mask=1., amt=.95, seed=0, leaf=None, petals=5, fill_=.8):
+    """Scattered flowers, each with a centre, over optional leaves."""
+    a, d = c.coords(); a = a / scale; d = d / scale
+    def cell(i, j, s): return np.modf(np.abs(np.sin(i * 127.1 + j * 311.7 + s * 74.7 + seed) * 43758.5453))[0]
+    if leaf is not None:
+        A, D = a * 1.3 + .37, d * 1.3 + .61; i, j = np.floor(A), np.floor(D); x, y = A - i - .5, D - j - .5
+        th = cell(i, j, 7) * 6.28; u = x * np.cos(th) + y * np.sin(th); v = -x * np.sin(th) + y * np.cos(th)
+        c.paint(ss(1, .9, (u / .42) ** 2 + (v / (.16 * (1 - (u / .5) ** 2).clip(0) + .01)) ** 2) * (cell(i, j, 8) < .7) * mask, leaf, amt)
+    i, j = np.floor(a), np.floor(d); x = a - i - .5 - (cell(i, j, 1) - .5) * .25; y = d - j - .5 - (cell(i, j, 2) - .5) * .25
+    r = np.hypot(x, y); th = np.arctan2(y, x) + cell(i, j, 3) * 6.28; R = (.26 + .1 * cell(i, j, 4)) * (.72 + .28 * np.cos(th * petals))
+    on = (cell(i, j, 5) < fill_) * mask; which = np.floor(cell(i, j, 6) * len(cols))
+    for n, col in enumerate(cols): c.paint(ss(R + .02, R - .02, r) * on * (which == n), col, amt)
+    c.paint(ss(.08, .06, r) * on, shade(cols[0], .55), amt * .8)
+    return c
+
+
+def hem(c, o, to=None, flare=0., stiff=None):
+    """Lengthens (or shortens) a skirt to `to` metres above the floor and widens it. stiff re-hangs it from the hips."""
+    p = c.p; hy = o.b.J['hips'][1]; y0 = hy - .1 * o.u; v = p.v.copy()
+    low = v[:, 1].min(); body = wsum(p.W, ARMS + HANDS) < .3
+    if low > y0 - .05: return c
+    t = np.clip((y0 - v[:, 1]) / max(y0 - low, .05), 0, 1) * body
+    if to is not None: v[:, 1] -= (low - to * o.u) * t
+    if flare:
+        f = 1 + flare * t ** 1.3; v[:, 0] *= f; v[:, 2] = o.cz + (v[:, 2] - o.cz) * f
+    p.v = v
+    if stiff is not None:
+        W = o.hang(v, hy, stiff); m = ss(hy + .02, hy - .12 * o.u, v[:, 1])[:, None] * body[:, None]; p.W = (p.W * (1 - m) + W * m).astype(np.float32)
+        p.aux = np.maximum(p.aux, t * .4)
+    if to is not None or flare: p.n = seamnorm(v, p.t)
+    else: p.v = v
+    return c
+
+
+def frock(o, name, col=None, to=None, flare=0., stiff=None, pick=None, trim=None, **k):
+    """A dress, optionally lengthened. trim colours its small separate pieces."""
+    kind = k.pop('kind', 'cloth'); flat = k.pop('flat', .8); contrast = k.pop('contrast', .7); crease = k.pop('crease', .2); pattern = k.pop('pattern', None)
+    c = o.wear(name, kind=kind, pick=pick, budget=8000 if o.hero else 3400, px=1100 if o.hero else 560, drop_small=k.pop('drop_small', 0))
+    small = None
+    if trim is not None:
+        cnt = np.bincount(c.piece); big = cnt.max()
+        small = o.piece(c, lambda i: cnt[i.id] < big * .2)
+    if col is not None:
+        if flat: c.flat(flat)
+        colour(c, col, contrast=contrast, kind=kind)
+    if pattern: pattern(c)
+    if small is not None and small.any(): c.dye(trim, small, .5, kind='satin')
+    hem(c, o, to, flare, .2 if stiff is None else stiff)
+    o.expose('arms', 'shoulders', 'chest', 'legs', 'upper')
+    return finish(c, o, crease, **k)
+
+
+def flats(o, col='#1c1a1a'):
+    c = shoes(o, 'toigo_ballet_flats', col, None); o.expose('feet'); return c
+
+
+def sneakers(o, col='#d8d8d4', socks='#e8e8e8'): return shoes(o, 'shoes05', col, socks, 'cloth')
+
+
+def womansuit(o, col, shirt_='#e8e8e4', tie=None, legs=None, skirt=False, **k):
+    name = 'toigo_female_suit' if skirt else 'toigo_female_suit_2'
+    def role(i):
+        ext = i.hi - i.lo; L = lum(i.col)
+        if i.lo[1] < .7 * o.u: return 'legs'
+        if ext[0] > .5 * o.u: return 'coat'
+        if not skirt and np.abs([i.lo[0], i.hi[0]]).max() < .04 * o.u and ext[1] > .1 * o.u: return 'tie'
+        return 'shirt' if L > .7 else 'button'
+    c = o.wear(name, pick=lambda i: role(i) in ('legs', 'coat', 'shirt') or (role(i) == 'tie' and tie is not None), budget=9000 if o.hero else 3600, px=1200 if o.hero else 600)
+    M = {r: o.piece(c, lambda i, r=r: role(i) == r) for r in ('coat', 'legs', 'shirt', 'tie')}
+    colour(c, col, M['coat'] if legs is not None else np.maximum(M['coat'], M['legs']), .7)
+    if legs is not None: colour(c, legs, M['legs'], .7)
+    colour(c, shirt_, M['shirt'], .6)
+    if tie is not None and M['tie'].any(): colour(c, tie, M['tie'], .6, 'satin')
+    c.roles = M
+    if skirt: o.expose('legs')
+    return finish(c, o, .3, **k)
+
+
+def robe(o, col, belt=None, to=.45, under='#d8d4cc', kind='knit', weave='terry_cloth', flare=.12, crease=.4, **k):
+    """A belted dressing gown. `under` is the colour of what shows at the open neck."""
+    u_ = undershirt(o, under) if under is not None else None
+    c = o.wear('mindfront_kimono', kind=kind, budget=7000 if o.hero else 3600, px=1100 if o.hero else 600)
+    b = o.piece(c, lambda i: i.hi[1] - i.lo[1] < .6 * o.u)
+    c.flat(.7); colour(c, col, 1 - b, .8, kind); colour(c, belt if belt is not None else (shade(col, .85) if isinstance(col, str) else col), b, .7, kind)
+    if weave: c.weave(weave, 8, .7, .3)
+    hem(c, o, to, flare, .3)
+    if u_ is not None: o.tuck(u_, c, .006)
+    for inner in o.cloth:
+        if inner is not c and inner is not u_:
+            p = inner.p; p.keep(p.v[p.t].mean(1)[:, 1] < to * o.u + .08 * o.u); o.tuck(inner, c, .01, .1)
+    o.expose('legs')
+    return finish(c, o, crease, **k)
+
+
+def undershirt(o, col, neck=-.05, bottom=.15, kind='knit', off=.004):
+    """A plain layer seen through an opening."""
+    c = o.shell('under', o.region(bottom=bottom, neck=neck), None, off=off, loose=4, kind=kind, px=200, hem=False)
+    colour(c, col, contrast=.5, kind=kind); c.budget = 900
+    return c
+
+
+def tracksuit(o, col, trim='#e8e8e8', **k):
+    """Velour zip jacket and trousers with stripes down the sides."""
+    c = o.wear('male_casualsuit02', kind='knit', warp=chain(loosen(.07), loosen(.1, legs=True)), inflate=.006, budget=7000 if o.hero else 4000, px=1100 if o.hero else 600)
+    c.flat(.8); colour(c, col, contrast=.7, kind='knit', rough=.72)
+    b = o.b; u = o.u; sh = b.J['upperArmL']; th = b.J['thighL']
+    low = o.piece(c, lambda i: i.c[1] < b.J['hips'][1]); up = 1 - low
+    # two stripes along the outside of each sleeve and leg
+    ang = np.arctan2(c.z - sh[2], c.y - sh[1])
+    c.paint(ss(.1, .07, np.abs(np.abs(ang) - .17)) * (c.arm > .5) * ss(.0, .04, c.along / u), trim, .95)
+    lx = np.abs(c.x) - th[0]; la = np.arctan2(c.z - th[2], lx)
+    c.paint(ss(.08, .06, np.abs(np.abs(la) - .14)) * low * ss(.05, -.02, (c.y - c.hy) / u), trim, .95)
+    # zip, cuffs and hem
+    fr = (c.front > .5) & (c.arm < .5)
+    c.paint(ss(.014, .011, c.ax / u) * fr * up, shade(col, .6), .8)
+    c.paint(ss(.006, .004, c.ax / u) * fr * up, trim, 1, relief=1.5, rough=.35)
+    c.paint(ss(.05, .045, (b.J['handL'][0] - c.ax) / u) * (c.arm > .5), trim, .9)
+    top_v = c.p.v[sample(up, c.p.uv) > .5]; y0 = (top_v[:, 1].min() - c.hy) / u
+    c.paint(c.band(y0 - .05, y0 + .045) * up * (c.arm < .5), shade(col, .7), .9)
+    c.weave('velour_velvet', 8, .5, .3)
+    o.collar(shade(col, .8), h=.03, open_=.5, kind='knit', flare=.004)
+    return finish(c, o, .5, **k)
+
+
+def labcoat(o, col='#eceeec', legs='#3c4654', inner='#7aa0b8', tie=None, **k):
+    """A doctor's coat: a white suit jacket with tails, worn over scrubs or a shirt."""
+    c = suit(o, col, inner, tie, 'open' if tie is None else 'tie', legs=legs, crease=.5, **k)
+    u = o.u
+    for sg in (1, -1):
+        m = np.clip(c.box(sg * .11, .02, .13, .14) - c.box(sg * .11, .02, .124, .134), 0, 1) * c.roles['coat']; c.seam(m, .8)
+    c.seam(np.clip(c.box(.1, .33, .09, .1) - c.box(.1, .33, .085, .095), 0, 1) * c.roles['coat'], .8)
+    c.paint(c.box(.09, .39, .008, .05) * c.roles['coat'], '#2a4a90', 1); c.paint(c.box(.11, .39, .008, .04) * c.roles['coat'], '#a02020', 1)
+    t = o.skirt('tails', col, top=.06, length=.5, flare=.04, folds=8, amp=.008, off=.02, gap=.12, stiff=.35)
+    t.seam(np.clip(t.box(.11, -.02, .13, .14) - t.box(.11, -.02, .124, .134), 0, 1), .8); t.seam(np.clip(t.box(-.11, -.02, .13, .14) - t.box(-.11, -.02, .124, .134), 0, 1), .8)
+    finish(t, o, .4)
+    return c
+
+
+def stethoscope(o, col='#20242c'):
+    b = o.b; u = o.u; nk = b.J['neck']; bvh = o.torso_bvh()
+    pts = []
+    for sg, L in ((1, .3), (-1, .24)):
+        yy = np.linspace(nk[1] - .03 * u, nk[1] - L * u, 7); xx = sg * np.linspace(.075, .1, 7) * u
+        z = ndimage.maximum_filter1d(o.frontz(xx, yy, bvh), 3) + .012
+        pts.append(np.stack([xx, yy, z], 1))
+    a = np.linspace(1.2, 2 * np.pi - 1.2, 9); back = np.stack([np.sin(a) * .085 * u, np.full(9, nk[1] + .0), nk[2] + np.cos(a) * .085 * u], 1)
+    P = spline(np.concatenate([pts[0][::-1], back, pts[1]]), 40)
+    o.add('scope', tube(P, .006 * u, 6), col, 'gloss', allow=TORSO + ['neck'])
+    o.add('bell', blob(P[0] + [0, -.02 * u, .004], (.022 * u, .022 * u, .007), 12, 6, .6), '#c0c4c8', 'metal', 'upperChest')
+
+
+def patient(o, col='#a8c4d4', **k):
+    """A closed hospital gown."""
+    c = frock(o, 'wdg_mycenaean_tunic', col, to=.42, flare=.12, stiff=.3, pattern=lambda c: c.dots(shade(col, .6), .035, .14, amt=.8), crease=.6, **k)
+    return c
+
+
+def scrubs(o, col, **k):
+    l = trousers(o, col, 'toigo_wool_pants', loose=.08)
+    t = o.wear('elvs_crude_t-shirt_male', warp=chain(lengthen(.1), loosen(.1)), budget=3000 if o.hero else 1800, px=700 if o.hero else 360)
+    colour(t, col, contrast=.7); o.lift(t, l, .008)
+    y = (t.ny - t.y) / t.u; x = t.ax / t.u; fr = (t.front > .5) & (t.arm < .5)
+    t.paint(ss(.012, .008, np.abs(x - (.16 - y) * .45)) * fr * (y < .17), shade(col, .8), .9, relief=1.)
+    t.seam(np.clip(t.box(.09, .36, .1, .11) - t.box(.09, .36, .094, .104), 0, 1), .8)
+    for sg in (1, -1): t.seam(np.clip(t.box(sg * .1, .06, .13, .13) - t.box(sg * .1, .06, .124, .124), 0, 1), .8)
+    tag(o, -.1, .4, '#e8e8e8')
+    return finish(t, o, .5, **k)
+
+
+def hivis(o, col='#e8c020', band='#d8dce0'):
+    """A reflective safety vest over whatever is worn."""
+    b = o.b; hy = b.J['hips'][1]; u = o.u; x0 = b.J['upperArmL'][0]; base_ = o.region(bottom=.0)
+    def reg(P, W):
+        y = (P[:, 1] - hy) / u; ax = np.abs(P[:, 0]) / u; fr = P[:, 2] > o.cz
+        return base_(P, W) & ~(fr & (ax < (y - .28) * .45)) & ~((np.abs(P[:, 0]) > x0 - .04 * u) & (y > .28))
+    v = o.shell('hivis', reg, None, off=.022, loose=10, drape=.6, px=500 if o.hero else 280); v.budget = 1600
+    colour(v, col, contrast=.5)
+    for c in o.cloth[:-1]: o.lift(v, c, .008)
+    y = (v.y - hy) / u; x = v.ax / u
+    m = np.maximum(np.maximum(v.band(.08, .13), v.band(.2, .25)), ss(.025, .02, np.abs(x - .1)) * (y > .25))
+    v.paint(m, band, 1, .3, 1., .35)
+    v.seam((x < .004) & (v.front > .5), 1.)
+    return finish(v, o, .3)
+
+
+def bodice(o, col, y0=.1, y1=.4, heart=.02, kind='satin', off=.008):
+    """A strapless bodice with a clean sweetheart edge. Heights above the hips."""
+    b = o.b; u = o.u; hy = b.J['hips'][1]; bvh = o.torso_bvh(); n, rows = 48, 12
+    a = np.linspace(0, 2 * np.pi, n, endpoint=False); d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1)
+    fr = np.maximum(np.cos(a), 0); edge = y1 + heart * (np.exp(-((np.abs(np.sin(a)) - .5) / .3) ** 2) * fr - .6 * (1 - fr))
+    R = np.zeros((rows, n)); Y = np.zeros((rows, n))
+    for r in range(rows):
+        t = r / (rows - 1); Y[r] = hy + mix(edge, y0, t) * u; c = np.stack([0 * a, Y[r], np.full(n, o.cz)], 1)
+        dist, h, _ = bvh.cast(c + d * .5, -d, .5); R[r] = np.where(h >= 0, .5 - dist, .12)
+        R[r] = np.minimum(R[r], (b.J['upperArmL'][0] - .01 * u) / np.maximum(np.abs(d[:, 0]), .3))
+    R = ndimage.gaussian_filter(ndimage.maximum_filter(R, (3, 5), mode=('nearest', 'wrap')), (1.2, 2.), mode=('nearest', 'wrap')) + off * u
+    G = np.stack([d[None, :, 0] * R, Y, o.cz + d[None, :, 2] * R], -1)
+    v, t, uv = grid(G, True); t = outward(v, t, np.array([0, Y.mean(), o.cz]))
+    c = o.sheet('bodice', v, t, o.near_w(v, TORSO), None, kind, 600 if o.hero else 360, uv=uv * [.96, .5] + .02)
+    colour(c, col, contrast=.5, kind=kind); o.cover(v, t, .03)
+    return c
+
+
+def ballgown(o, col='#f2efe8', sash='#e2d8c6', to=.02, flare=.26, **k):
+    """A strapless bodice over a full skirt."""
+    b = o.b; u = o.u; hy = b.J['hips'][1]; top_ = (b.J['upperArmL'][1] - hy) / u - .075
+    t = bodice(o, col, .1, top_)
+    for x in (.05, .1): t.seam((np.abs(t.ax / u - x) < .002), .5)
+    blooms(t, [shade(col, .9)], .035, amt=.7, fill_=.6)
+    length = (hy + .17 * u) / u - to
+    s = o.skirt('skirt', None, top=.17, length=length, flare=flare, folds=13, amp=.035, off=.014, kind='satin', stiff=.8, seg=72, rows=20, px=900 if o.hero else 480, bell=.75)
+    colour(s, col, contrast=.5, kind='satin'); s.weave('crepe_satin', 6, .4, .15)
+    y = s.y / u; blooms(s, [shade(col, .9)], .05, mask=ss(.3, .15, y), amt=.7, fill_=.7, seed=3)
+    # a train behind
+    v = s.p.v; tt = np.clip((hy - v[:, 1]) / hy, 0, 1); back = np.clip(-(v[:, 2] - o.cz) / .3, 0, 1)
+    v[:, 2] -= .3 * u * tt ** 2 * back; v[:, 1] = np.maximum(v[:, 1], .01)
+    o.belt(sash, y=.165, h=.045, buckle=None)
+    o.expose('arms', 'shoulders', 'chest', 'upper')
+    for c in (t, s): finish(c, o, .2, wear=.1, **k)
+    return t, s
+
+
+def tape(o, col='#e0c040'):
+    """A tailor's tape measure around the neck."""
+    b = o.b; u = o.u; nk = b.J['neck']; bvh = o.torso_bvh(); pts = []
+    for sg, L in ((1, .42), (-1, .36)):
+        yy = np.linspace(nk[1] - .03 * u, nk[1] - L * u, 8); xx = sg * np.full(8, .085) * u
+        pts.append(np.stack([xx, yy, ndimage.maximum_filter1d(o.frontz(xx, yy, bvh), 3) + .008], 1))
+    a = np.linspace(1.3, 2 * np.pi - 1.3, 9); back = np.stack([np.sin(a) * .08 * u, np.full(9, nk[1]), nk[2] + np.cos(a) * .08 * u], 1)
+    o.add('tape', tube(spline(np.concatenate([pts[0][::-1], back, pts[1]]), 40), .01 * u, 6, .2, (0, 0, 1)), col, 'cloth', allow=TORSO)
+
+
+def backpack(o, col='#8a2a2a'):
+    b = o.b; u = o.u; y = b.J['chest'][1] + .02 * u; bvh = o.torso_bvh(); z = o.frontz(0, y, bvh, True)[0]
+    o.add('pack', blob([0, y, z - .07 * u], (.15 * u, .2 * u, .08 * u), 14, 10, .5), col, 'cloth', 'chest')
+    o.add('pocket', blob([0, y - .08 * u, z - .15 * u], (.1 * u, .08 * u, .03 * u), 10, 8, .5), shade(col, .7), 'cloth', 'chest')
+    sh = b.J['upperArmL']
+    for sg in (1, -1):
+        x = sg * .1 * u; yy = np.array([y - .12 * u, y, sh[1] - .05 * u, sh[1]]); zf = o.frontz(np.full(4, x), yy, bvh) + .008
+        P = np.concatenate([np.stack([np.full(4, x), yy, zf], 1), [[x, sh[1] + .075 * u, sh[2]], [x, sh[1] + .02 * u, z]]])
+        o.add('strap', tube(spline(P, 16), .02 * u, 6, .3, (0, 0, 1)), '#26262a', 'cloth', allow=TORSO)
+
+
+def fannypack(o, col='#303848'):
+    u = o.u; y = o.b.J['hips'][1] + .06 * u; o.belt('#1c1c1e', y=.06, h=.025, buckle=None); z = o.frontz(0, y)[0]
+    o.add('pouch', blob([0, y - .01, z + .035 * u], (.12 * u, .06 * u, .045 * u), 12, 8, .6), col, 'cloth', 'hips')
+
+
+def lanyard(o, col='#b02a2a'):
+    b = o.b; u = o.u; nk = b.J['neck']; bvh = o.torso_bvh(); y1 = nk[1] - .3 * u
+    for sg in (1, -1):
+        t = np.linspace(0, 1, 8); yy = mix(nk[1] - .02 * u, y1, t); xx = sg * mix(.06, .005, t) * u
+        o.add('lanyard', tube(np.stack([xx, yy, ndimage.maximum_filter1d(o.frontz(xx, yy, bvh), 3) + .008], 1), .007 * u, 5, .3, (0, 0, 1)), col, 'cloth', allow=TORSO)
+    z = o.frontz(0, y1 - .04 * u, bvh)[0]
+    o.add('card', blob([0, y1 - .04 * u, z + .01], (.028 * u, .04 * u, .003), 8, 6, .25), '#f0f0f0', 'gloss', 'chest')
 
 
 # ------------------------------------------------------------------ prints

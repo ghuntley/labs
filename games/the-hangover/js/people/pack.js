@@ -14,12 +14,23 @@ export function decode(raw) {
   const n = dv.getUint32(4, true), head = JSON.parse(new TextDecoder().decode(raw.subarray(8, 8 + n))), base = raw.byteOffset + 8 + n;
   const v = {};
   for (const k in head.v) {
-    const [t, off, count, d] = head.v[k], a = new TYPES[t](raw.buffer, base + off, count);
+    const [t, off, count, d, codec] = head.v[k];
+    if (codec) { v[k] = expand(new TYPES[t](count), raw, base + off, d, codec); continue; }
+    const a = new TYPES[t](raw.buffer, base + off, count);
     if (d) for (let i = d; i < count; i++) a[i] += a[i - d];
     v[k] = a;
   }
   head.v = v;
   return head;
+}
+
+// 1: zigzag deltas stored one component at a time, low bytes first. 2: indices counted back from the next unused one.
+function expand(a, raw, off, d, codec) {
+  const n = a.length, size = a.BYTES_PER_ELEMENT, rows = n / d;
+  const get = size === 1 ? i => raw[off + i] : size === 2 ? i => raw[off + i] | (raw[off + n + i] << 8) : i => (raw[off + i] | (raw[off + n + i] << 8) | (raw[off + 2 * n + i] << 16) | (raw[off + 3 * n + i] << 24)) >>> 0;
+  if (codec === 2) { let hi = 0; for (let i = 0; i < n; i++) { const x = hi - get(i); a[i] = x; if (x >= hi) hi = x + 1; } return a; }
+  for (let c = 0; c < d; c++) { let acc = 0; for (let r = 0, i = c * rows; r < rows; r++, i++) { const z = get(i); acc += (z >>> 1) ^ -(z & 1); a[r * d + c] = acc; } }
+  return a;
 }
 
 async function inflate(bytes) {

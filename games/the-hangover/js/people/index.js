@@ -11,6 +11,8 @@ import { decodeMesh, geometry, setLevel, morph, skeleton, skinned, shrink } from
 import { makeShading, figureUniforms, hairDepth } from './shade.js';
 import { FEEL } from './tuning.js';
 import { buildGear, palette, GEAR } from './gear.js';
+import { resolve, wanted, voiceOf, GENERIC } from './casting.js';
+import { makeCrowd, crowdKit } from './crowd.js';
 
 const DIR = 'assets/people/';
 const srgb = a => new THREE.Color().setRGB(a[0], a[1], a[2], THREE.SRGBColorSpace);
@@ -67,19 +69,15 @@ export async function createPeople(R) {
     for (const e of idle.slice(keep)) drop(e);
   }
 
-  // Which head, body and colours an actor gets.
-  function resolve(who, look, seed) {
-    const def = PEOPLE[who] || PEOPLE.man; if (!PEOPLE[who]) who = 'man';
-    let set = cast.cast[who];
-    if (!set) { who = def.build === 'f' ? 'woman' : 'man'; set = cast.cast[who] || Object.values(cast.cast)[0]; }
-    let e = set[look] || set[def.looks[0]] || Object.values(set)[0];
-    const r = rng(hash(who + ':' + seed));
-    if (Array.isArray(e)) e = e[Math.floor(r() * e.length)];
-    const pick = x => (Array.isArray(x) ? x[Math.floor(r() * x.length)] : x);
-    return { ...e, h: pick(e.h), b: pick(e.b), t1: pick(e.t1), t2: pick(e.t2), hc: pick(e.hc), who };
-  }
-
   function create(actor) { return new Figure(actor); }
+
+  // Background crowds share one set of light figures.
+  let kit = null; const crowds = new Set();
+  const loadKit = () => (kit ||= track(boot().then(() => Promise.all([bin('crowd.bin'), tex('crowd.webp', true, level() < 2 ? 768 : 2048)])).then(([pk, map]) => crowdKit(pk, map, lib))).catch(e => { kit = null; throw e; }));
+  function crowd(n, o = {}) {
+    const c = makeCrowd(R, n, o, loadKit, () => { for (const f of live) if (f.a?.g) return f.a.g; return null; });
+    const end = c.dispose; c.dispose = () => { crowds.delete(c); end(); }; crowds.add(c); return c;
+  }
 
   class Figure {
     constructor(a) {
@@ -97,7 +95,9 @@ export async function createPeople(R) {
       this.look = look; const gen = ++this.gen;
       const go = () => {
         if (gen !== this.gen || this.dead) return;
-        const e = resolve(this.who, look, this.seed), h = part('h', e.h), b = part('b', e.b);
+        const taken = new Set(); for (const f of live) if (f !== this && f.pick) taken.add(f.pick);
+        const e = { ...resolve(cast, this.who, look, this.seed, { voice: voiceOf(this.a), taken }), ...this.a.data?.wear }; this.pick = e.h;
+        const h = part('h', e.h), b = part('b', e.b);
         const done = () => { if (gen !== this.gen || this.dead) return; this.assemble(e, h, b); };
         if (h.val && b.val) done(); else return track(Promise.all([h.p, b.p]).then(done)).catch(() => {});
       };
@@ -122,6 +122,7 @@ export async function createPeople(R) {
       const F = (this.F = new Frame(J, Bd.pk.h, Bd.pk.fit, fit));
       const { bones, skel } = skeleton(J, BONES); this.bones = bones; this.skel = skel;
       this.group = new THREE.Group(); this.group.add(bones[0]); this.root.add(this.group);
+      if (e.scale) this.group.scale.setScalar(e.scale);
       const U = this.U;
       this.bodyU.ppTint1.value.set(e.t1 || '#808080'); this.bodyU.ppTint2.value.set(e.t2 || '#808080');
       U.ppSkin.value.setRGB(1, 1, 1);
@@ -264,19 +265,14 @@ export async function createPeople(R) {
     async load(ids = [], clips = []) {
       try { await boot(); } catch (e) { console.warn('people:', e.message || e); return; }
       const want = [];
-      for (const id of ids) {
-        const [who, look] = String(id).split(':'); if (!PEOPLE[who]) continue;
-        const set = cast.cast[who]; if (!set) continue;
-        const e = set[look || PEOPLE[who].looks[0]]; if (!e) continue;
-        for (const x of [].concat(e).slice(0, 3)) for (const [k, v] of [['h', x.h], ['b', x.b]]) for (const n of [].concat(v).slice(0, 3)) want.push(part(k, n).p.catch(() => {}));
-      }
+      for (const id of ids) for (const [k, n] of wanted(cast, id, level() < 2 ? 2 : 4)) want.push(part(k, n).p.catch(() => {}));
       await Promise.all(want);
     },
     create,
-    crowd(n, o = {}) { const root = new THREE.Group(); return { root, update(dt) {}, set(i, pos, heading, clip) {}, dispose() { root.removeFromParent(); } }; },
-    trim() { evict(0); },
+    crowd,
+    trim() { evict(0); if (kit && !crowds.size) { const k = kit; kit = null; k.then(v => { v.map.dispose(); forget('crowd.webp'); }).catch(() => {}); } },
     // Settles once everything asked for so far has arrived.
-    async ready() { if (core) await core.catch(() => {}); await Promise.all([...store.values()].map(e => e.p.catch(() => {}))); await Promise.all([...live].map(f => f.ready)); },
+    async ready() { if (core) await core.catch(() => {}); await Promise.all([...store.values()].map(e => e.p.catch(() => {}))); await Promise.all([...live, ...crowds].map(f => f.ready)); },
     feel: FEEL,
   };
 }

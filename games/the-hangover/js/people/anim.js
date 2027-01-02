@@ -15,7 +15,7 @@ export class Animator {
   constructor(lib, frame, o = {}) {
     this.lib = lib; this.F = frame; this.rig = new Rig(frame); this.c = new Poser(this.rig);
     this.fem = !!o.fem; this.who = o.who || 'man'; this.r = rng(o.seed ?? 1); this.seed = this.r() * 100;
-    this.m = { ...MANNER.base, ...(this.fem ? MANNER.f : {}), ...(MANNER[o.build] || {}), ...(MANNER[this.who] || {}), ...(o.manner || {}) };
+    this.m = { ...MANNER.base, ...(this.fem ? MANNER.f : {}), ...(MANNER[o.build] || {}), ...(MANNER[this.who] || {}), ...((typeof o.manner === 'string' ? MANNER[o.manner] : o.manner) || {}) };
     this.pick = Math.floor(this.r() * 997);
     this.A = new Pose(); this.Bp = new Pose(); this.C = new Pose(); this.out = new Pose(); this.from = new Pose(); this.actPose = new Pose(); this.lastAct = new Pose();
     this.gaits = (this.m.gaits || MANNER.base.gaits).map(([n, at]) => ({ c: lib.get(n, this.fem), at })).filter(g => g.c);

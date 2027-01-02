@@ -39,4 +39,12 @@ for (let i = 0; i < poses.length; i += 16) sheets.push({ name: 'poses' + (i / 16
 for (let i = 0; i < acts.length; i += 16) sheets.push({ name: 'acts' + (i / 16 + 1), cols: 8, size: [200, 300], shots: acts.slice(i, i + 16).map(act => one('phil:day', camFor(act), { act, warm: 0.5, ...(CLIPS[act].hold ? { t: CLIPS[act].sec } : {}) })) });
 sheets.push({ name: 'gaits', cols: 8, size: [200, 320], shots: [['walk', 1.5], ['walk_tired', 1], ['walk_drunk', 1], ['walk_back', 1], ['jog', 3.4], ['run', 5], ['run_panic', 5], ['sneak', 1.3], ['limp', 1], ['carry_walk', 1.2], ['push', 1], ['drag', 1]].map(([gait, speed]) => ({ ...one('phil:day', 'full:60', { gait, speed }), label: gait })) });
 sheets.push({ name: 'holds', cols: 8, size: [200, 320], shots: ['beer', 'phone', 'clipboard', 'bouquet', 'tray', 'suitcase', 'bat', 'taser', 'keys', 'shot_glass', 'camera', 'book', 'duffel', 'money_bag', 'glass_wine', 'pizza'].map(hold => ({ ...one('stu:day', 'full:30:0.9', { hold }), label: hold })) });
+const row = ['idle', 'talk', 'clap', 'cheer', 'deal', 'sit', 'sit_table', 'sit_eat', 'sit_talk'];
+const line = (kind, seed = 3) => ({ kind, seed, spots: row.map((clip, i) => [(i - 4) * 1.1, 0, 0, 0.3, clip]) });
+sheets.push({ name: 'crowds', cols: 2, size: [800, 400], shots: [
+  ...['tourist', 'street', 'casino', 'wedding'].map(kind => ({ crowd: line(kind), cam: [0, 1.8, 11, 0, 0.9, 0, 40], label: kind })),
+  { crowd: { n: 40, kind: 'street', area: [-20, -2, 20, 2], seed: 5, warm: 3 }, cam: [-14, 2.2, 7, 0, 1, 0, 45], label: 'street walking' },
+  { crowd: { n: 60, kind: 'wedding', seed: 2, spots: Array.from({ length: 60 }, (_, i) => [((i % 10) - 4.5) * 0.7 + (i % 10 < 5 ? -1 : 1), 0, Math.floor(i / 10) * 1.4, Math.PI, 'sit']) }, cam: [3, 3, -6, 0, 0.6, 3, 50], label: 'wedding seated' },
+] });
+sheets.push({ name: 'crowdnear', cols: 2, size: [800, 450], shots: ['tourist', 'wedding', 'casino', 'street'].map(kind => ({ crowd: line(kind, 8), cam: [1.5, 1.6, 5, 0.5, 1, 0, 50], label: kind })) });
 export default sheets;

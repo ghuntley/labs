@@ -21,6 +21,10 @@ Every clip in `CLIPS` is defined in `acting.js`. Captured motion (`anims.bin`) i
 
 Every entry in `MARKS` shows. `sweat dirt sunburn bruise tooth flash` are drawn in the shader; the rest are fitted geometry. `shades_on` and `shades_off` put sunglasses on or take them off until the `shades` mark next changes or the actor is moved.
 
+## Crowds
+
+`crowd(n, { kind, area: [x0, z0, x1, z1], y, seed, seat, walk })` returns `{ root, set, update, dispose }`. `kind` is `tourist`, `street`, `casino`, `wedding` or `school`. Loose extras stroll and chat inside the area, avoiding collision where the area lies inside the place. `set(i, [x, y, z], heading, clip)` pins one extra and plays any clip. Seats are 0.6 m in a casino and 0.45 m elsewhere unless `seat` says otherwise; `walk` is the share of loose extras that stroll. A crowd draws in at most two batches.
+
 ## Tuning
 
 `tuning.js` (`people.feel`) holds blend times, gaze limits, detail distances and switches for breathing, weight shifts, fidgets and the like.
@@ -36,4 +40,5 @@ python3 anims.py
 python3 build.py [names or prefixes*] [-j 4]
 node --test tests/the-hangover/people/people.test.mjs
 node tests/the-hangover/people/shoot.mjs tests/the-hangover/people/sheets.mjs --only leads
+node tests/the-hangover/people/scenes.mjs --only lockup,wedding
 ```

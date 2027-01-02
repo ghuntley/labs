@@ -3,15 +3,17 @@ import * as THREE from '../../vendor/three.js';
 import { NB, PAR } from './rig.js';
 
 export function decodeMesh(pk, m) {
-  const v = pk.v, k = m.k, n = m.n, P = v[k + '.p'], N = v[k + '.n'], UV = v[k + '.uv'];
+  const v = pk.v, k = m.k, n = m.n, P = v[k + '.p'], N = v[k + '.n'], UV = v[k + '.uv'], [pq, uq, nq] = m.q || [16383, 16383, 127];
   const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), uv = new Float32Array(n * 2);
-  for (let i = 0; i < n * 3; i++) { const c = i % 3; pos[i] = m.lo[c] + (P[i] / 16383) * m.sc[c]; nrm[i] = N[i] / 127; }
-  for (let i = 0; i < n * 2; i++) uv[i] = UV[i] / 16383;
+  for (let i = 0; i < n * 3; i++) { const c = i % 3; pos[i] = m.lo[c] + (P[i] / pq) * m.sc[c]; nrm[i] = N[i] / nq; }
+  for (let i = 0; i < n * 2; i++) uv[i] = UV[i] / uq;
+  let W = v[k + '.w'];
+  if (W.length === n * 3) { const w4 = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const a = W[i * 3], b = W[i * 3 + 1], c = W[i * 3 + 2]; w4[i * 4] = 255 - a - b - c; w4[i * 4 + 1] = a; w4[i * 4 + 2] = b; w4[i * 4 + 3] = c; } W = w4; }
   const out = {
     key: k, n, tris: m.tris, alpha: !!m.alpha, pos,
     attrs: {
       position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(nrm, 3), uv: new THREE.BufferAttribute(uv, 2),
-      skinIndex: new THREE.BufferAttribute(v[k + '.j'], 4), skinWeight: new THREE.BufferAttribute(v[k + '.w'], 4, true), ppM: new THREE.BufferAttribute(v[k + '.m'], 4, true),
+      skinIndex: new THREE.BufferAttribute(v[k + '.j'], 4), skinWeight: new THREE.BufferAttribute(W, 4, true), ppM: new THREE.BufferAttribute(v[k + '.m'], 4, true),
     },
     shapes: null, near: v[k + '.i'].length, far: 0,
   };

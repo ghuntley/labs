@@ -65,6 +65,18 @@ export const FEEL = {
 
   flashSec: 0.35,
 
+  // background crowds
+  crowdSeatM: 0.45,
+  crowdStoolM: 0.6,        // casino stools
+  crowdFps: 12,
+  crowdLoopSec: 6,
+  crowdBlendSec: 0.35,
+  crowdTurnRadPerSec: 3,
+  crowdWrapM: 70,          // on a long street, walkers stay within this of the viewer
+  crowdLodM: [4, 10, 16, 22, 30],
+  crowdFarM: [40, 70, 110, 150, 200],
+  crowdShadowM: [0, 6, 12, 18, 26],
+
   // detail, by quality level 0..4
   lodM: [4, 9, 13, 18, 26],
   faceM: [0, 7, 11, 15, 20],

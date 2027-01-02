@@ -39,7 +39,9 @@ class Part:
         A = [s.n * .5]; w = [.3, .3, .3]
         if s.E:
             for k in list(s.E)[:4]: A.append(s.E[k] * 20); w += [1, 1, 1]
-        t = simplify(s.v, s.t, target, np.concatenate(A, 1), w, getattr(s, 'lock', None), err, flags)
+        A = np.concatenate(A, 1); t = simplify(s.v, s.t, target, A, w, getattr(s, 'lock', None), err, flags)
+        if len(t) > target * 1.5 and not s.E and getattr(s, 'lock', None) is None:   # dense seams hold the simplifier back
+            t = simplify(s.v, s.t, target, np.concatenate([A, s.uv * 2], 1), w + [1, 1], None, max(err, .1), ['Permissive', 'Prune'])
         return s.take(*sub(t))
     def hits(s, n=None):
         h, w = s.col.shape[:2] if n is None else (n, n); return uvhits(s.uv, s.t, w, h)
@@ -130,27 +132,32 @@ def emit(pk, key, parts, shapes=(), lod=.35, lodmin=600):
     V, N, UV, W = cat(lambda p: p.v), norm(cat(lambda p: p.n)), cat(lambda p: p.auv), cat(lambda p: p.W)
     T = np.concatenate([p.t + o for p, o in zip(parts, off)])
     K = cat(lambda p: (p.vkind if p.vkind is not None else np.full(len(p.v), KIND[p.kind])) + 16 * (p.vtint if getattr(p, 'vtint', None) is not None else p.tint))
-    M = np.stack([K, np.round(np.clip(cat(lambda p: p.ao), 0, 1) * 255), np.round(np.clip(cat(lambda p: p.aux), 0, 1) * 255), np.round(np.clip(cat(lambda p: p.aux2), 0, 1) * 255)], 1)
+    q8 = lambda a, n=63: np.round(np.round(np.clip(a, 0, 1) * n) / n * 255)
+    M = np.stack([K, q8(cat(lambda p: p.ao)), q8(cat(lambda p: p.aux), 31), q8(cat(lambda p: p.aux2), 31)], 1)
     idx = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, idx, 1); w = w / np.maximum(w.sum(1, keepdims=True), 1e-9)
-    w8 = np.round(w * 255).astype(int); w8[:, 0] += 255 - w8.sum(1); idx[w8 == 0] = 0
+    w8 = (np.round(w * 51) * 5).astype(int); w8[:, 0] += 255 - w8.sum(1); idx[w8 == 0] = 0
     # order vertices by first use for tighter deltas
     first = np.unique(T.ravel(), return_index=True); order = first[0][np.argsort(first[1])]
     rank = np.zeros(len(V), int); rank[order] = np.arange(len(order)); T = rank[T]
     V, N, UV, M, idx, w8 = (a[order] for a in (V, N, UV, M, idx, w8))
     lo, hi = V.min(0), V.max(0); sc = np.maximum(hi - lo, 1e-3)
-    q = np.round((V - lo) / sc * 16383)
-    pk.add(key + '.p', q, 'i2', 3); pk.add(key + '.n', np.round(N * 127), 'i1')
-    pk.add(key + '.uv', np.round(np.clip(UV, 0, 1) * 16383), 'u2', 2); pk.add(key + '.j', idx, 'u1'); pk.add(key + '.w', w8, 'u1'); pk.add(key + '.m', M, 'u1')
-    it = 'u2' if len(V) < 65536 else 'u4'; pk.add(key + '.i', T, it, 1)
-    meta = dict(k=key, n=len(V), lo=r4(lo), sc=[float(x) for x in sc], tris=len(T))
+    # about a quarter of a millimetre on a body, finer on a head
+    pq = 8191 if sc.max() > .8 else 4095; uq = 4095
+    pk.pack(key + '.p', np.round((V - lo) / sc * pq), 'u2', 3); pk.pack(key + '.n', np.round(N * 63), 'i1', 3)
+    pk.pack(key + '.uv', np.round(np.clip(UV, 0, 1) * uq), 'u2', 2); pk.add(key + '.j', idx, 'u1'); pk.pack(key + '.w', w8[:, 1:], 'u1', 3); pk.pack(key + '.m', M, 'u1', 4)
+    it = 'u2' if len(V) < 65536 else 'u4'; pk.pack(key + '.i', T, it, 1, 2)
+    meta = dict(k=key, n=len(V), lo=r4(lo), sc=[float(x) for x in sc], tris=len(T), q=[pq, uq, 63])
     # far level of detail over the same vertices
     if lod and len(T) > lodmin:
         L = []
         for p, o in zip(parts, off):
             if p.lod <= 0: continue
-            t = p.t if p.lod >= 9 else simplify(p.v, p.t, max(24, int(len(p.t) * lod * p.lod)), p.n * .5, [.2, .2, .2], getattr(p, 'lock', None), .08, ['Prune'] if p.alpha else [])
+            if p.flat is not None and len(p.t) < 400 and np.ptp(p.v, 0).max() < .05 and lod < .3: continue   # specks vanish at a distance
+            want = max(16, int(len(p.t) * lod * p.lod))
+            t = p.t if p.lod >= 9 else simplify(p.v, p.t, want, p.n * .5, [.2, .2, .2], getattr(p, 'lock', None), .08, ['Prune'] if p.alpha else [])
+            if len(t) > want * 1.6 and getattr(p, 'lock', None) is None: t = simplify(p.v, p.t, want, p.n * .5, [.2, .2, .2], None, .2, ['Permissive', 'Prune'])
             L.append(rank[t + o])
-        L = np.concatenate(L); pk.add(key + '.l', L, it, 1); meta['lod'] = len(L)
+        L = np.concatenate(L); pk.pack(key + '.l', L, it, 1); meta['lod'] = len(L)
     # tagged ranges (toggled pieces) are kept as separate meshes by the caller
     sh = [s for s in shapes if any(s in p.E for p in parts)]
     if sh:

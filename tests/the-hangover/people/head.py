@@ -146,10 +146,10 @@ def swap(k): return (k.replace('Left', 'Right') if 'Left' in k else k.replace('R
 
 
 class Head:
-    def __init__(s, b, name, src, hero=True, sex='male', seed=0, face=None, form_=None, scale=1., lift=0., fwd=0., mirror=False, res=None, drop=None, **fm):
-        s.b, s.name, s.hero, s.sex, s.seed = b, name, hero, sex, seed; s.B = b.B
+    def __init__(s, b, name, src, hero=True, sex='male', seed=0, face=None, form_=None, scale=1., lift=0., fwd=0., mirror=False, res=None, drop=None, tier=0, **fm):
+        s.b, s.name, s.hero, s.sex, s.seed, s.tier = b, name, hero, sex, seed, tier; s.B = b.B
         S = s.S = source(src); s.used = [f'rb:{src}']; s.meta = {}; s.parts, s.cards = [], []
-        s.shapes = list(SHAPES) if hero else FEW
+        s.shapes = list(SHAPES) if hero else FEW + ['mm', 'browUpL', 'stretch', 'press'] if tier else FEW
         s.N = res or (1024 if hero else 512)
         v = S.v - S.eye; fm = {**(form_ or {}), **fm}
         D = sculpt(S, face) + (form(v, S.k, **fm) if fm else 0)
@@ -430,13 +430,13 @@ class Head:
         p = proxy(name); b = s.b; v = b.f(fit(p, b.raw)); r = s.skullR / b.skullR
         v = s.skull + (v - b.skull) * mix(np.full(3, r.mean()), r, .5) * size + off
         if warp: v = warp(v, s)
-        i, uv, t = split(p['T'], p['U'], p['vt']); img = load(p['tex']['diffuse'], 1024 if s.hero else 512)
+        i, uv, t = split(p['T'], p['U'], p['vt']); img = load(p['tex']['diffuse'], 1024 if s.hero or s.tier else 512)
         a = np.clip(img[..., 3] * alpha, 0, 1); L = lum(img); m = a > .4; mean = np.median(L[m]) if m.any() else .5
         g = fill(np.clip(.58 * (L / max(mean, .03)) ** (.8 * contrast), .15, 1), a > .2)
         n = vnorm(v, p['T'])[i]; o = norm(v[i] - s.skull); n = norm(o * .75 + n * np.sign((n * o).sum(1, keepdims=True) + 1e-6) * .25)
         part = Part('wig', v[i], t, uv, s.hang(v[i]), n, np.stack([g, g, g, a], -1), 'hair', alpha=True); part.aux = s.sway(v[i]); part.crop = False
         part.ao = .75 + .25 * ss(-.25, .05, v[i, 1] - s.eye[1])
-        part.reduce(budget or (7000 if s.hero else 2200), .05, ['Permissive'])
+        part.reduce(budget or (7000 if s.hero else 3600 if s.tier else 2200), .05, ['Permissive'])
         if col is not None: s.hair(col)
         s.cards.append(part); s.used.append(name); s.nohair = True
         return part
@@ -478,7 +478,7 @@ class Head:
         sk.aux = np.clip(.5 + .6 * g(0, -.025, .06, .045) + .4 * g(0, .045, .05, .02) + .4 * (ax > .07), 0, 1) * (1 - hm) * (1 - .5 * g(.032, 0, .02, .012))
         sk.aux2 = np.exp(-(((q[:, 0] - .036) / .022) ** 2 + ((q[:, 1] + .012) / .018) ** 2)) * fr
         sk.lock = s.neckh[i] < 0
-        if not s.hero: sk.reduce(1400, .02)
+        if not s.hero and not s.tier: sk.reduce(1400, .02)
         parts.append(sk)
 
         def piece(c, name, kind):
@@ -699,16 +699,76 @@ def _hat(h, name='fedora01', col=None, band=None, size=1., lift=0., tilt=0., fwd
     return part
 
 
-def _rollers(h, col='#e58aa8', n=9, r=.017):
-    """Hair wound on rollers."""
+def _unpin(h):
+    """Flattens a tied-back tail of hair against the skull."""
+    k = h.k; c = h.eye + np.array([0, .01, -.085]) * k; rad = np.array([.082, .12, .105]) * k
+    q = (h.v - c) / rad; r = np.linalg.norm(q, axis=1); back = ss(-.2, -.5, q[:, 2]) * ss(-1.3, -1., q[:, 1])
+    h.cls[(h.cls == 4) & (r[h.t].mean(1) > 1.05) & (q[h.t].mean(1)[:, 2] < -.3)] = 9
+    f = mix(1., np.minimum(1, 1 / np.maximum(r, 1e-6)), back)
+    h.v = c + (h.v - c) * f[:, None]
+    h.bvh = BVH(h.v, h.skinT); h.skull = c + [0, .01 * k, 0]; h.skullR = rad * [.95, .85, .95]
+    if hasattr(h, '_surf'): del h._surf
+    return h
+
+
+def _bun(h, el=-.1, r=.04):
+    sc = groomer.Scalp(h); k = h.k; d = sc.dir(np.array(3.14), np.array(el)); c = sc.c + d * (float(sc.rad(np.array(3.14), np.array(el))) + r * .5 * k)
+    g, hh = groomer.locks(256, h.seed, 1.2)
+    v, t, uv = blob(c, (r * 1.15 * k, r * k, r * .85 * k), 16, 10)
+    v = v + norm(v - c) * (noise3(v * 60, h.seed) * .004 * k)[:, None]
+    h.add(Part('bun', v, t, uv, rigid(len(v), 'head'), None, np.clip(h.haircol * (.5 + 1. * g)[..., None], 0, 1), 'hair', bump(hh, 2.), .6, px=128)); return h
+
+
+def _rollers(h, col='#f08ab0', r=.019):
+    """Hair wound on rollers in rows over the crown."""
     sc = groomer.Scalp(h); k = h.k; G, H = [], []
-    spots = [(0, 1.0), (0, 1.45), (3.14, 1.0), (3.14, .5), (3.14, .0), (.9, .75), (-.9, .75), (2.0, .7), (-2.0, .7), (2.1, .15), (-2.1, .15)][:n]
-    for az, el in spots:
-        d = sc.dir(np.array(az), np.array(el)); c = sc.c + d * (float(sc.rad(np.array(az), np.array(el))) + r * .8 * k)
-        ax = norm(np.cross(d, [0, 1, 0]) if abs(d[1]) < .95 else np.array([1., 0, 0])); L = .032 * k
-        G.append(tube([c - ax * L * 1.12, c + ax * L * 1.12], r * .8 * k, 10)); H.append(tube([c - ax * L, c - ax * L * .8, c + ax * L * .8, c + ax * L], np.array([.9, 1.1, 1.1, .9]) * r * k, 12))
+    spots = [(0, t) for t in (-.8, -.35, .1, .55, 1.0, 1.45, 1.9)] + [(sx * .8, t) for t in (-.4, .1, .6, 1.1, 1.6) for sx in (1, -1)]
+    for x, t in spots:
+        d = norm(np.array([x, np.cos(t), -np.sin(t)])); az, el = np.arctan2(d[0], d[2]), np.arcsin(d[1])
+        c = sc.c + d * (float(sc.rad(az, el)) + r * .7 * k)
+        ax = np.array([1., 0, 0]); ax = norm(ax - d * (ax @ d)); L = (.03 if x == 0 else .022) * k
+        G.append(tube([c - ax * L * 1.4, c + ax * L * 1.4], r * .92 * k, 8)); H.append(tube([c - ax * L * .6, c - ax * L * .4, c + ax * L * .4, c + ax * L * .6], np.array([.98, 1.08, 1.08, .98]) * r * k, 10))
     for g, cc, kd in ((merge(G), col, 'gloss'), (merge(H), h.haircol, 'hair')): h.add(solid('roller', g, cc, rigid(len(g[0]), 'head'), kd, .6))
     return h
+
+
+def _bloom(h, col='#f6f2ea', az=1.9, el=.15, r=.035, out=.02):
+    """A flower pinned in the hair."""
+    sc = groomer.Scalp(h); k = h.k; d = sc.dir(np.array(az), np.array(el))
+    dist = float(sc.rad(np.array(az), np.array(el)))
+    # sit on the outside of whatever hair is there
+    V = np.concatenate([h.v[np.unique(h.t[h.cls < 5])]] + [c.v for c in h.cards]); q = V - sc.c; along = q @ d
+    near = np.linalg.norm(q - along[:, None] * d, axis=1) < r * k
+    if near.any(): dist = max(dist, np.percentile(along[near], 90))
+    c = sc.c + d * (dist + out * .3 * k)
+    u = norm(np.cross(d, [0, 1, 0])); w = np.cross(d, u); R = np.stack([u, w, d], 1); G = []
+    for ring, (n, dd, sz) in enumerate(((8, .6, .45), (6, .34, .38), (1, 0, .3))):
+        for i in range(n):
+            a = i / n * 2 * np.pi + ring; o = (u * np.cos(a) + w * np.sin(a)) * dd * r * k
+            G.append(blob(c + o + d * ring * .008 * k, (sz * r * k, sz * r * k, .3 * r * k), 8, 5, 1, R))
+    g = merge(G); p = h.add(solid('bloom', g, col, rigid(len(g[0]), 'head'), 'cloth')); p.occl = False; p.ao = p.ao * .95; return h
+
+
+def _earrings(h, col='#d8b050', drop=.012, r=.005):
+    k = h.k; i, V, T, N = h.surface(); q = (V - h.eye) / k; G = []
+    for sg in (1, -1):
+        m = (q[:, 0] * sg > .055) & (q[:, 1] > -.07) & (q[:, 1] < 0) & (q[:, 2] < -.06) & (q[:, 2] > -.14)
+        if m.sum() < 5: continue
+        E = V[m]; out = E[np.abs(E[:, 0]) > np.percentile(np.abs(E[:, 0]), 60)]; c = out[out[:, 1].argmin()]
+        G.append(blob(c + [sg * .002, -drop * k, 0], (r * k, r * 1.3 * k, r * k), 8, 6))
+    if G: g = merge(G); h.add(solid('earrings', g, col, rigid(len(g[0]), 'head'), 'metal'))
+    return h
+
+
+def _hardhat(h, col='#e8b820'):
+    sc = groomer.Scalp(h); k = h.k; c = sc.c + [0, .012 * k, .0]
+    rx, rz, ry = h.skullR[0] + .022 * k, h.skullR[2] + .025 * k, h.skullR[1] + .03 * k
+    a = np.linspace(0, 2 * np.pi, 28, endpoint=False); fr = np.maximum(np.cos(a), 0) ** 2
+    rows = [(1.08 + .3 * fr, -.004), (1.0, 0.)] + [(np.cos(t) * np.ones(28), np.sin(t)) for t in np.linspace(.15, np.pi / 2, 8)]
+    G = np.array([np.stack([np.sin(a) * rx * s, c[1] + ry * y - .012 * k * np.maximum(-np.cos(a), 0) * (1 - max(y, 0)), c[2] + np.cos(a) * rz * s], 1) for s, y in rows])
+    v, t, uv = grid(G, True); t = outward(v, t, c - [0, .05, 0])
+    g = (v, np.concatenate([t, t[:, ::-1]]), uv); p = h.add(solid('hat', g, col, rigid(len(v), 'head'), 'gloss', .35)); p.n = vnorm(v, t)
+    h.nocards(); return h
 
 
 def _pad(h, col='#f1efe8'):
@@ -722,7 +782,7 @@ def _pad(h, col='#f1efe8'):
     return h
 
 
-Head.wearhat = _hat; Head.rollers = _rollers; Head.pad = _pad
+Head.wearhat = _hat; Head.rollers = _rollers; Head.pad = _pad; Head.bloom = _bloom; Head.unpin = _unpin; Head.bun = _bun; Head.earrings = _earrings; Head.hardhat = _hardhat
 
 
 def _whiskers(h, col=None, src='Delivery_Male_01', amt=1., bulk=0., drop=0., grow=0., contrast=.8, strands=0, fill_=0., cheek=0., only=None, **so):

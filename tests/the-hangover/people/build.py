@@ -40,18 +40,19 @@ def save_head(h, **kw):
         p = parts[0]; C = p.col; N = np.concatenate([.5 + .5 * np.clip(p.nrm, -1, 1), p.rough[..., None]], -1)
         for q in parts: q.auv = np.stack([q.uv[:, 0], 1 - q.uv[:, 1]], 1)
         A2 = A
-    size = save(C[..., :3], f'h/{h.name}.webp', 82 if h.hero else 76)
+    tier = getattr(h, 'tier', 0)
+    size = save(C[..., :3], f'h/{h.name}.webp', 82 if h.hero else 78 if tier else 76)
     same = getattr(h, 'same', None)
     if not same: size += save(resize(N, A2 * 3 // 4 if h.hero else A2 // 2), f'h/{h.name}_n.webp', 76)
     else: h.meta['nTex'] = f'h/{same}_n.webp'
     pk = Pack(id=h.name, fit=h.fit(), hair=r4(h.haircol), beard=r4(getattr(h, 'beardcol', h.haircol)), tone=r4(h.necktone), **h.meta)
-    pk.meta['mesh'] = [emit(pk, 'o', parts, h.shapes, .4 if h.hero else .5)]
+    pk.meta['mesh'] = [emit(pk, 'o', parts, h.shapes, .4 if h.hero else .3 if tier else .35)]
     cards = [c for c in h.cards if c is not None and len(c.t)]
     if cards:
         own = [c for c in cards if not getattr(c, 'shared', False)]; sh = [c for c in cards if getattr(c, 'shared', False)]
         if own:
             # a private sheet: each source's own cards, then the shared strands when both are used
-            S = 768 if h.hero else 384; tiles = []
+            S = 768 if h.hero else 512 if tier else 320; tiles = []
             for c in own:
                 lo, hi = np.clip(c.uv.min(0), 0, 1), np.clip(c.uv.max(0), 0, 1); H, W = c.col.shape[:2]
                 x0, x1, y0, y1 = int(lo[0] * W), max(int(lo[0] * W) + 4, int(np.ceil(hi[0] * W))), int((1 - hi[1]) * H), max(int((1 - hi[1]) * H) + 4, int(np.ceil((1 - lo[1]) * H)))
@@ -65,7 +66,7 @@ def save_head(h, **kw):
                 for c in g: c.auv = np.stack([np.clip(c.auv[:, 0], 0, 1), (y + np.clip(c.auv[:, 1], .002, .998) * hh) / tot], 1)
                 y += hh
             img = np.concatenate([resize(t, w, hh) for t, hh in zip(tiles, hs)], 0)
-            pk.meta['hairTex'], n = shared_hair(img); size += n
+            pk.meta['hairTex'], n = shared_hair(img, 72 if h.hero or tier else 60); size += n
         pk.meta['mesh'].append(emit_cards(pk, cards, h.shapes))
     return size + pk.save(f'h/{h.name}.bin')
 
@@ -84,7 +85,7 @@ def emit_cards(pk, cards, shapes):
         elif getattr(c, 'lodkeep', False): L.append(c.t + o)
         else: L.append((simplify(c.v, c.t, max(60, len(c.t) // 3), err=.2, flags=['Permissive']) if len(c.t) > 200 else c.t) + o)
     L = rank[np.concatenate(L)] if L else np.zeros((1, 3), int)
-    pk.add('a.l', L, 'u2' if m['n'] < 65536 else 'u4', 1); m['lod'] = len(L); m['alpha'] = 1; return m
+    pk.pack('a.l', L, 'u2' if m['n'] < 65536 else 'u4', 1); m['lod'] = len(L); m['alpha'] = 1; return m
 
 
 def body_fit(o):
@@ -118,7 +119,7 @@ def save_body(o, **kw):
     C, N = atlas(parts, A)
     size = save(C[..., :3], f'b/{o.name}.webp', 80 if o.hero else 74) + save(resize(N, A * 5 // 8 if o.hero else A // 2), f'b/{o.name}_n.webp', 72)
     b = o.b; pk = Pack(id=o.name, J=r4([b.J[n] for n in BONES]), h=b.h, fit=body_fit(o), tone=r4(o.head.necktone) if getattr(o, 'head', None) else None, **o.meta)
-    pk.meta['mesh'] = [emit(pk, 'o', parts, (), .3 if o.hero else .4)]
+    pk.meta['mesh'] = [emit(pk, 'o', parts, (), .25 if o.hero else .22)]
     size += pk.save(f'b/{o.name}.bin'); return size
 
 
@@ -145,9 +146,13 @@ if __name__ == '__main__':
     if not os.path.exists(f'{OUT}/hair.webp') or 'hair' in a: save_hair(resize(hair_atlas(), 1024, 512), 'hair.webp', 78)
     names = [n for n in roster.JOBS if not a or any(n == x or (x.endswith('*') and n.startswith(x[:-1])) for x in a)]
     lib(); hair_atlas()
+    bad = 0
+    def report(r):
+        global bad; print(r, flush=True); bad += ' FAILED' in r
     if j > 1 and len(names) > 1:
         with Pool(j, maxtasksperchild=4) as p:
-            for r in p.imap_unordered(job, names): print(r, flush=True)
+            for r in p.imap_unordered(job, names): report(r)
     else:
-        for n in names: print(job(n), flush=True)
+        for n in names: report(job(n))
+    if bad: sys.exit(f'{bad} failed')
     roster.manifest()

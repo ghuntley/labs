@@ -17,6 +17,20 @@ export const MANNER = {
   leonard: { arms: 0.12, glance: 0.6, rest: { browDown: 0.25 } },
   eddie: { chat: 1.3, talk: { talk: 'talkProud' }, rest: { smileL: 0.35, smileR: 0.35 } },
   melissa: { chin: 0.05, rest: { browDown: 0.2, press: 0.2 } },
+  old: { slouch: 0.1, shoulders: 0.03, round: 0.06, glance: 0.7, gaits: [['walkSlow', 0.9], ['walk', 1.6], ['walkFast', 2.4], ['jog', 3], ['jog2', 3.8], ['run', 5.6]] },
+  tracy: { rest: { smileL: 0.15, smileR: 0.15 } },
+  jade: { cock: 0.03, rest: { smileL: 0.25, smileR: 0.25 } },
+  sid: { chest: 0.05, chin: 0.05, glance: 0.7, talk: { talk: 'talkProud' } },
+  linda: { rest: { smileL: 0.2, smileR: 0.2 } },
+  thug1: { arms: 0.08, rest: { browDown: 0.35 } },
+  thug2: { arms: 0.06, rest: { browDown: 0.35 } },
+  bodyguard: { arms: 0.14, glance: 0.6, rest: { browDown: 0.3 } },
+  franklin: { chest: 0.06, chin: 0.04, glance: 0.7, rest: { smileL: 0.2 } },
+  garden: { chest: 0.04, rest: { browDown: 0.2 } },
+  otherdoug: { swagger: 0.06, talk: { talk: 'talkCool' }, rest: { smileL: 0.2, smileR: 0.1 } },
+  oddball: { slouch: 0.08, shoulders: 0.06, talk: { talk: 'talkNervous' }, rest: { browIn: 0.3, smileL: 0.2, smileR: 0.2 } },
+  minister: { slouch: 0.05, talk: { talk: 'talkCalm' }, rest: { smileL: 0.2, smileR: 0.2 } },
+  felix: { slouch: 0.1 },
   doug: { idle: 'idle', chest: 0.02, sit: 'sit', talk: { talk: 'talkCalm' }, rest: { smileL: 0.15, smileR: 0.15 } },
 };
 export const TALK = { talk: ['talk', 'talk2', 'talk3'], calm: 'talkCalm', excited: ['talkExcited', 'talkExcited2'], angry: ['talkAngry', 'talkAngry2'], nervous: 'talkNervous', sad: 'talkSad', proud: 'talkProud', drunk: 'talkDrunk', sing: 'talkExcited' };
@@ -257,6 +271,20 @@ A('dance_silly', { src: ['danceSilly', 'danceWild'], look: 0.2, face: 'grin' });
 A('dance_slow', { face: 'smile', faceW: 0.6, fn(c, t) { const s = osc(t, 0.33); shift(c, s * 0.05, -0.02, 0, 0, s * 0.15); c.spine(0, 0, s * 0.05); c.reach(L, 'c', 0.35, 0.05, 0.3, H([0.3, 0.8, 0.5], [0, 0, 1], 'loose')); c.reach(R, 'c', 0.15, -0.25, 0.42, H([-0.6, 0, 0.8], [-0.6, 0, -0.6], 'relax')); } });
 A('cheer', { face: 'grin', faceW: 1, look: 0.5, fn(c, t) { shift(c, 0, -0.03 + osc(t, 2.4) * 0.03, 0); c.head(-0.15); cheerArms(c, t); } });
 A('clap', { face: 'smile', fn(c, t) { clapHands(c, t); } });
+// Looser cheering for background crowds: bursts with rests between.
+A('crowd_cheer', { face: 'grin', fn(c, t) {
+  const v = c.anim.pick % 3, p = cyc(t, 4), w = env(p, 0.05, 0.2, 0.6, 0.8), b = osc(t, 2);
+  shift(c, 0, -0.02 * w + b * 0.015 * w, 0); c.head(-0.1 * w);
+  for (const s of [L, R]) {
+    if (v === 1 && s === L) { c.reach(s, 'c', 0.2, -0.3, 0.25, o(FIST, { w: w * 0.8 })); continue; }
+    const k = osc(t, 2, s * 0.25);
+    c.reach(s, 'c', 0.26 + v * 0.04, (v === 2 ? 0.2 : 0.36) + k * 0.08, 0.16 + v * 0.06, { f: [0.2, 1, 0.1], n: [0, 0, 1], g: v ? 'fist' : 'open', e: [1, -0.4, 0], w });
+  }
+} });
+A('crowd_clap', { face: 'smile', fn(c, t) {
+  const p = cyc(t, 5), w = env(p, 0.02, 0.12, 0.65, 0.8), g = Math.abs(sin(t * Math.PI * 3)) * 0.08 + 0.015;
+  c.both('c', g, -0.16, 0.3, { f: [-0.1, 0.6, 0.8], n: [-1, 0, 0], g: 'flat', e: [0.8, -1, 0], w });
+} });
 A('cry', { look: 0, face: 'cry', faceW: 1, fn(c, t) { const s = Math.max(0, osc(t, 2.5)) * (0.5 + 0.5 * osc(t, 0.4)); c.spine(0.2 + s * 0.04); c.head(0.3); c.shrug(s * 0.08); c.both('h', 0.035, -0.03, 0.06, H([-0.2, 1, 0], [0, 0, -1], 'relax', [0.3, -1, 0.3])); } });
 A('laugh_loop', { src: ['laugh', 'laughBig'], face: 'laugh', faceW: 1, fn(c, t) { const s = osc(t, 4); c.spine(0.08 + s * 0.03); c.shrug(s * 0.04); c.head(-0.15); } });
 A('panic', { look: 0.3, face: 'scared', faceW: 1, carry: (c, t) => c.both('h', 0.1, 0.03, -0.06, H([0, 1, 0], [-1, 0, 0], 'spread', [1, -0.5, 0.3])), fn(c, t) { const s = osc(t, 1.6); shift(c, s * 0.04, -0.04, 0, 0, s * 0.2); c.head(-0.05, osc(t, 1.6, 0.2) * 0.5); c.shrug(0.1); c.both('h', 0.1, 0.03, -0.06, H([0, 1, 0], [-1, 0, 0], 'spread', [1, -0.5, 0.3])); } });

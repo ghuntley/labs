@@ -33,7 +33,7 @@ const finite = (an, what) => { for (let i = 0; i < NB * 4; i++) if (!Number.isFi
 
 test('every person and look has a head and a body', () => {
   assert.deepEqual(cast.bones, BONES); assert.deepEqual(cast.par, PAR);
-  for (const who in cast.cast) for (const look of PEOPLE[who].looks) assert.ok(cast.cast[who]?.[look], `${who}:${look} missing`);
+  for (const who in PEOPLE) for (const look of PEOPLE[who].looks) assert.ok(cast.cast[who]?.[look], `${who}:${look} missing`);
   const seen = new Set();
   for (const e of entries) for (const [k, v] of [['h', e.h], ['b', e.b]]) for (const id of [].concat(v)) {
     const key = `${k}/${id}`; if (seen.has(key)) continue; seen.add(key);
@@ -138,4 +138,56 @@ test('faces speak, blink and emote', () => {
   assert.ok(f.w[SHAPES.indexOf('oo')] > 0.4);
   assert.ok(lipTrack('mama mia').list.some(v => v.v === 'mm'));
   assert.equal(NT, 22);
+});
+
+test('generic people vary with their seed and match their voice', async () => {
+  const { resolve, wanted } = await import('../../../games/the-hangover/js/people/casting.js');
+  for (const who of ['man', 'woman', 'teen']) {
+    const look = PEOPLE[who].looks[0], seen = new Set();
+    for (let s = 0; s < 20; s++) seen.add(JSON.stringify(resolve(cast, who, look, s)));
+    assert.ok(seen.size > 8, `${who} varies`);
+    assert.deepEqual(resolve(cast, who, look, 4), resolve(cast, who, look, 4));
+    assert.ok(wanted(cast, who).length >= 2);
+  }
+  for (let s = 0; s < 10; s++) { assert.ok(resolve(cast, 'teen', 'school', s, { voice: 'teen2' }).f); assert.ok(!resolve(cast, 'teen', 'school', s, { voice: 'teen1' }).f); }
+  const a = resolve(cast, 'man', 'guest', 1), b = resolve(cast, 'man', 'guest', 1, { taken: new Set([a.h]) });
+  assert.notEqual(a.h, b.h);
+  assert.ok(resolve(cast, 'nobody', 'x', 1).h);
+});
+
+test('crowds: pinned extras stay put, sit at the right height and play any clip', async () => {
+  const { Throng, Bakery, KINDS, CB, samplePose } = await import('../../../games/the-hangover/js/people/extras.js');
+  const pk = read('crowd.bin'), bk = new Bakery(lib, pk.frames);
+  assert.ok(existsSync(dir + 'crowd.webp'));
+  for (const k in KINDS) for (const f of [...KINDS[k].wear.map(w => w[0]), KINDS[k].staff].filter(Boolean)) {
+    const m = pk.figs[f]; assert.ok(m, f); assert.ok(m.tris < 2600, `${f} has ${m.tris} triangles`);
+    const J = pk.v[m.k + '.j'], W = pk.v[m.k + '.w'];
+    for (let i = 0; i < m.n; i++) { assert.ok(J[i * 4] < CB); if (W[i * 3]) assert.ok(J[i * 4 + 1] < CB); }
+  }
+  const T = new Throng(12, { kind: 'casino', area: [0, 0, 10, 10], y: 0.5, seed: 3 });
+  assert.ok(T.list.every(e => e.pos[1] === 0.5 && e.pos[0] >= 0 && e.pos[0] <= 10));
+  const clips = ['idle', 'talk', 'clap', 'cheer', 'deal', 'sit', 'sit_table', 'sit_eat', 'sit_talk', 'wave', 'nonsense'];
+  clips.forEach((c, i) => T.set(i, [i, 1, 2], 0.5, c));
+  assert.equal(T.list[4].fig, 'm_deal');
+  for (let i = 0; i < 100; i++) T.update(0.05, () => 1.3);
+  clips.forEach((c, i) => assert.deepEqual([T.list[i].pos, T.list[i].heading], [[i, 1, 2], 0.5]));
+  T.set(99, [0, 0, 0], 0, 'idle');
+  const out = new Float32Array(CB * 12), hipY = (fr, c, seat) => { samplePose(bk.get(fr, c, seat), 0.5, out, 0); const J = bk.F[fr].J; return out[4] * J[0] + out[5] * J[1] + out[6] * J[2] + out[7]; };
+  assert.equal(T.seat, 0.6); assert.equal(new Throng(1, { kind: 'wedding' }).seat, 0.45);
+  for (const fr of ['m', 'f']) {
+    assert.ok(Math.abs(hipY(fr, 'sit', 0.6) - hipY(fr, 'sit', 0.45) - 0.15) < 0.03);
+    for (const c of [...clips, 'walk', 'dance', 'knockdown', 'lie']) { const b = bk.get(fr, c, 0.45, 1); assert.ok(b.m.every(Number.isFinite), c); }
+    assert.ok(bk.get(fr, 'walk').speed > 0.7);
+  }
+});
+
+test('crowds: loose extras stroll inside their area', async () => {
+  const { Throng } = await import('../../../games/the-hangover/js/people/extras.js');
+  const T = new Throng(20, { kind: 'street', area: [-10, -10, 10, 10], seed: 2 }), start = T.list.map(e => [...e.pos]);
+  for (let i = 0; i < 400; i++) T.update(0.05, () => 1.3);
+  assert.ok(T.list.some((e, i) => Math.hypot(e.pos[0] - start[i][0], e.pos[2] - start[i][2]) > 2));
+  assert.ok(T.list.every(e => Math.abs(e.pos[0]) < 12 && Math.abs(e.pos[2]) < 12));
+  const S = new Throng(30, { kind: 'street', area: [15, -220, 20, 220], seed: 2 });
+  for (let i = 0; i < 200; i++) S.update(0.05, () => 1.3, 100 + i * 0.5);
+  assert.ok(S.list.every(e => Math.abs(e.pos[2] - 200) < FEEL.crowdWrapM + 5 && e.pos[0] > 13 && e.pos[0] < 22));
 });
