@@ -224,6 +224,8 @@ function frame(now) {
       const b = document.body.dataset, g = s.g, st = g.failed ? 'fail' : g.loading ? 'load' : g.choice ? 'choice' : g.cue || g.qte ? 'cue' : g.cutscene ? 'cut' : g.activity ? 'act' : 'walk';
       if (b.state !== st) b.state = st; const sc = `${g.ch.id}/${g.scene?.id}`; if (b.scene !== sc) b.scene = sc; if (b.score !== String(g.score)) b.score = g.score;
       const ch = String(g.ch.i ?? -1), si = String(g.sceneI); if (b.ch !== ch) b.ch = ch; if (b.si !== si) b.si = si;
+      const C = V.R.cam, lens = Number.isFinite(C.matrixWorld.elements[12] + C.matrixWorld.elements[13] + C.matrixWorld.elements[14] + C.matrixWorld.elements[0]) ? String(Math.round(C.fov)) : 'bad'; if (b.lens !== lens) b.lens = lens;
+      const shot = g.cam.mode === 'shot' ? g.cam.s?.kind || 'script' : g.cam.mode; if (b.shot !== shot) b.shot = shot;
     } else if (bg && !S) { bg.frame(dt, () => ({})); if (!bg.g.loading && screen !== 'loading') V.render(dt); mix.update(dt, null); }
     else if (S && screen === 'results') V.render(0);
   } catch (e) { console.error(e); document.body.dataset.errors = String(+(document.body.dataset.errors || 0) + 1); }

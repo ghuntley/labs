@@ -1,5 +1,6 @@
 // Shorthand for staging scenes. Every method here is available on `g`.
 import { lerp, v3, vadd, vsub, vnorm, vmix } from './util.js';
+import { fitHeads, headOf } from './camera.js';
 
 let uid = 0;
 const id = p => `${p}~${++uid}`;
@@ -90,10 +91,10 @@ export const STAGING = {
   // ------------------------------------------------------------ camera
   // Snap in on a face for a double take.
   async punchIn(a, o = {}) {
-    a = this.thing(a); this.cam.frame(a, o.from || 'medium', { angle: o.angle ?? 0.15, push: 0 });
+    a = this.thing(a); this.cam.frame(a, o.from || 'medium', { angle: o.angle ?? 0.15, push: 0, x: 0, y: 0.15 });
     if (o.act) a.do(o.act); if (o.mood) this.emote(a, o.mood, 2, 3);
     await this.wait(o.pre ?? 0.15); this.sfx(o.sfx || 'whoosh', { vol: 0.5 });
-    await this.cam.zoomTo(o.fov || 20, 0.18); await this.wait(o.hold ?? 0.7);
+    await this.cam.zoomTo(o.fov || this.cam.fov * 0.55, 0.18); await this.wait(o.hold ?? 0.7);
   },
   // Hold on a reaction.
   async reactTo(a, act = 'doubletake', hold = 0.9, kind = 'close', mood) { a = this.thing(a); this.cam.frame(a, kind); if (mood) this.emote(a, mood); if (act) a.do(act); await this.wait(hold); },
@@ -110,10 +111,15 @@ export const STAGING = {
   push(name = 'est', dur = 3, k = 0.15, o = {}) { const S = this.set.shots?.[name] || this.set.shots?.est; if (!S) return this.wait(0); const p = this.pos(S.pos), a = this.pos(S.at); return this.cam.shot({ pos: p, at: a, fov: S.fov || 50, to: { pos: vmix(p, a, k) }, dur, ease: 'out', ...o }); },
   // Frame a group from a direction (yaw from the group toward the camera).
   group(list, o = {}) {
-    const L = list.map(a => this.thing(a)), c = v3(L.reduce((s, a) => s + a.x, 0) / L.length, L.reduce((s, a) => s + (a.eye?.y ?? a.y), 0) / L.length - 0.35, L.reduce((s, a) => s + a.z, 0) / L.length);
-    const r = Math.max(1, ...L.map(a => Math.hypot(a.x - c.x, a.z - c.z))), d = (o.d || r * 2.4 + 2.6) * (this.aspect < 1 ? 1.5 : 1), yaw = o.yaw ?? L[0].yaw;
-    const pos = this.cam.free(c, yaw, d, o.up ?? 0.3, 1);
-    this.cam.shot({ pos, at: c, fov: o.fov || 45, to: { pos: vmix(pos, c, o.push ?? 0.08) }, dur: o.dur || 5, ease: 'out', blend: o.blend }); this.cam.s.auto = true;
+    const L = list.map(a => this.thing(a)), H = L.map(a => (a.isActor ? headOf(a) : { e: this.cam.P(a), k: 1 })), n = L.length;
+    const c = v3(H.reduce((s, h) => s + h.e.x, 0) / n, H.reduce((s, h) => s + h.e.y, 0) / n - 0.15, H.reduce((s, h) => s + h.e.z, 0) / n);
+    let yaw = o.yaw;
+    if (yaw === undefined) { const fx = L.reduce((s, a) => s + Math.sin(a.yaw || 0), 0), fz = L.reduce((s, a) => s + Math.cos(a.yaw || 0), 0); yaw = Math.hypot(fx, fz) > n * 0.4 ? Math.atan2(fx, fz) : (L[0].yaw || 0) + 1.1; }
+    const fov = o.fov || 40, t = Math.tan(this.cam.shown(fov) * Math.PI / 360), opts = { min: o.span || 1.6, side: 0.5, above: 0.45, below: 0.9 }, up = o.up ?? 0.25;
+    const solve = q => { let d = o.d ? o.d * (this.aspect < 1 ? 1.5 : 1) : 4; if (!o.d) for (let i = 0; i < 5; i++) { const r = fitHeads(v3(c.x + Math.sin(q) * d, c.y + up, c.z + Math.cos(q) * d), H, this.aspect, opts); d = Math.min(20, Math.max(1.2, d * lerp(1, r.t / t, 0.8))); } return d; };
+    const d = solve(yaw), pos = this.cam.free(c, yaw, d, up, 1, undefined, L, H.slice(0, 4).map(h => h.e));
+    const r = fitHeads(pos, H, this.aspect, opts), f = Math.min(65, Math.max(o.fov || 24, 2 * Math.atan(r.t) * 180 / Math.PI / (this.cam.shown(40) / 40)));
+    this.cam.shot({ pos, at: r.at, fov: o.d ? o.fov || 45 : f, to: { pos: vmix(pos, r.at, o.push ?? 0.06) }, dur: o.dur || 5, ease: 'out', blend: o.blend, light: o.light, dof: o.dof ?? 0.2 }); Object.assign(this.cam.s, { auto: true, on: L[0], group: true });
     return this.wait(o.wait ?? 0);
   },
   // A shot placed relative to a thing: [right, up, forward].
@@ -155,7 +161,7 @@ export const STAGING = {
   },
   // A camera move around a ship, in multiples of its size. Angles: 0 is dead ahead.
   shipShot(ship, o = {}) {
-    ship = this.thing(ship); const r = (o.size || Math.max(...ship.size)) * ship.scale, d0 = (o.d ?? 1.6) * r, d1 = (o.d2 ?? (o.d ?? 1.6) * 0.85) * r, a0 = o.a ?? 0.7, a1 = o.a2 ?? a0 + 0.25, h0 = (o.h ?? 0.25) * r, h1 = (o.h2 ?? o.h ?? 0.25) * r;
+    ship = this.thing(ship); const r = (o.size || Math.max(...ship.size)) * ship.scale, tall = this.aspect < 1 ? 1.35 : 1, d0 = (o.d ?? 1.6) * r * tall, d1 = (o.d2 ?? (o.d ?? 1.6) * 0.85) * r * tall, a0 = o.a ?? 0.7, a1 = o.a2 ?? a0 + 0.25, h0 = (o.h ?? 0.25) * r, h1 = (o.h2 ?? o.h ?? 0.25) * r;
     const dur = o.dur || 4, lift = ship.def?.ground ? ship.size[1] * 0.5 * ship.scale : 0, look = o.look || [0, 0, 0]; let t = 0;
     this.cam.drive((c, dt) => { t = Math.min(dur, t + dt); const u = t / dur, e = o.linear ? u : u * u * (3 - 2 * u), a = ship.yaw + lerp(a0, a1, e), d = lerp(d0, d1, e), q = ship.rel(look[0] * r, look[1] * r + lift, look[2] * r); c.at = q; c.pos = v3(q.x + Math.sin(a) * d, q.y + lerp(h0, h1, e), q.z + Math.cos(a) * d); c.fov = o.fov || 45; c.roll = o.roll || 0; });
     this.cam.s.auto = true;

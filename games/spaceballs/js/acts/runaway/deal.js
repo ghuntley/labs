@@ -5,7 +5,7 @@ const mayday = scene('mayday', 'A royal mayday', 19, [1104, 1140], 'space', asyn
   g.music('cruise');
   const s = g.ship('eagle', 'eagle5'); g.drift(s, 10);
   await g.cut(async () => {
-    g.shipShot(s, { a: 0.4, a2: 0.9, d: 2.4, d2: 1.6, dur: 5, wait: 0 }); g.sfx('static');
+    g.shipShot(s, { a: 0.4, a2: 0.9, d: 1.2, d2: 0.9, h: 0.1, dur: 5, wait: 0 }); g.sfx('static');
     await g.wait(0.8); await g.talk('mayday', { nocam: true });
   });
   await g.stage('rv');

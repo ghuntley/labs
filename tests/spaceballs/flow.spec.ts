@@ -19,3 +19,4 @@ export const earns_spacebucks_in_play = eventually(() => ui.current.screen === '
 export const chosen_chapter_is_wrapped = eventually(() => ui.current.wrapped >= 1 && ui.current.final >= 2000).within(80, 'seconds');
 export const next_chapter_follows = eventually(() => ui.current.screen === 'play' && ui.current.ch === 5).within(95, 'seconds');
 export const progress_can_be_continued = eventually(() => ui.current.screen === 'menu' && ui.current.wrapped >= 1 && ui.current.canContinue).within(115, 'seconds');
+export const dialogue_is_covered_in_close_shots = eventually(() => ['close', 'mcu', 'ots', 'ecu'].includes(ui.current.shot)).within(60, 'seconds');

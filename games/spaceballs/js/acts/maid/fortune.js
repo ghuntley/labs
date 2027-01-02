@@ -57,6 +57,7 @@ const fuel = scene('fuel', 'Liquid Schwartz', 98, [5186, 5226], 'rv', async g =>
   const glow = g.emitter('glitter', tank, { color: 0xffc040 });
   await g.play('mash', { text: 'Fill her up', label: 'Pour', goalLabel: 'Reserve tank', need: 12, sfx: 'pour', decay: 0.03, onK: (g, s, k) => { tank.set('glow', k); glow.k = k; } });
   await g.cut(async () => {
+    barf.face(starr, true);
     await g.talk('fuel', { ...o, after: 4, pour: async () => { g.sfx('pour'); g.fx('glitter', { at: tank, color: 0xffc040 }); await g.wait(0.8); }, each: L => { if (L.id === 'fuel.7') { barf.hold(null); tank.set('open', 0); glow.stop(); tank.set('glow', 0); barf.place('copilot'); barf.pose('sit'); } } });
   });
   await g.stage('space');

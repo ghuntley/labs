@@ -1,5 +1,5 @@
 // Shared blocking for the second act.
-import { v3 } from '../../core/util.js';
+import { v3, turn, damp } from '../../core/util.js';
 import { park } from '../../core/blocking.js';
 
 export const FOUR = ['starr', 'barf', 'vespa', 'dot'];
@@ -30,5 +30,15 @@ export function cruiser(g, at) {
 }
 // A point on the ground some way from a to b.
 export function along(g, a, b, u) { const p = g.spot(a), q = g.spot(b), x = p.x + (q.x - p.x) * u, z = p.z + (q.z - p.z) * u; return [x, g.world.ground(x, z), z, Math.atan2(q.x - p.x, q.z - p.z)]; }
-// A tracking shot ahead of a walker.
-export function lead(g, a, o = {}) { g.cam.drive(c => { c.at = v3(a.x, a.y + (o.look ?? 1.2), a.z); const p = a.rel(o.side ?? 1.5, o.up ?? 1.8, o.ahead ?? 5); p.y = Math.max(p.y, g.world.ground(p.x, p.z) + 0.5); c.pos = g.cam.pull(c.at, p); c.fov = o.fov || 48; }, o.blend ?? 0.5); }
+// A tracking shot ahead of a walker, low and close as the film shoots its desert walks.
+// o: { ahead, side, up, look, shift, fore (aim this far to the walker's right and ahead), fov, yaw }
+export function lead(g, a, o = {}) {
+  let yaw = o.yaw ?? a.yaw, y = a.y; const tall = g.aspect < 1 ? 1.5 : 1;
+  const at = (r, u, f) => { const s = Math.sin(yaw), c = Math.cos(yaw); return v3(a.x + s * f - c * r, y + u, a.z + c * f + s * r); };
+  g.cam.drive((c, dt) => {
+    if (dt) { yaw = turn(yaw, a.yaw, 2.5, dt); y = damp(y, a.y, 6, dt); }
+    c.at = at(o.shift || 0, o.look ?? 1.2, o.fore || 0);
+    const p = at((o.side ?? 1.2) * tall, o.up ?? 1.1, (o.ahead ?? 4) * tall); p.y = Math.max(p.y, g.world.ground(p.x, p.z) + 0.4);
+    c.pos = g.cam.pull(c.at, p); c.fov = o.fov || 38;
+  }, o.blend ?? 0, { subject: a, dof: 0.3 });
+}

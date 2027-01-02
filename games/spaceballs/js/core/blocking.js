@@ -1,4 +1,5 @@
 // Recurring blocking on the shared sets.
+import { fitHeads, headOf } from './camera.js';
 import { v3, vadd, vsub, vnorm, vmix, lerp, clamp, spline } from './util.js';
 
 export const scene = (id, title, src, film, set, run, o = {}) => ({ id, title, src, film, set, run, ...o });
@@ -31,20 +32,49 @@ export function car(g) {
   return { vespa, dot };
 }
 
-// Coverage for cramped cabins: alternate the set's own two-shot with singles.
+// Coverage for cramped cabins: the pair together from the windscreen, and singles across from each other.
 export function cabin(g, wide = 'cab') {
   let n = 0;
+  const seated = a => a && a.isActor && ['sit', 'drive'].includes(a.loop);
   return (a, L, pre) => {
     if (!a || a.feed) return false;
-    n++;
-    if (!pre && !L.beat && n % 3 === 1 && g.set.shots?.[wide]) { if (g.cam.s?.name !== wide) { g.cam.shot(wide); Object.assign(g.cam.s, { auto: true, kind: 'two', on: a }); } return true; }
     const W = g.set.shots?.[wide];
     if (!W) return false;
-    // look from the same side as the wide shot, so the lens stays out of the seats
-    const e = a.eye, w = g.pos(W.pos), d = vsub(w, e), l = Math.hypot(d.x, d.z) || 1, k = (pre || L.beat ? 1.05 : 1.45) * (g.aspect < 1 ? 1.3 : 1);
-    const pos = v3(e.x + d.x / l * k + (w.x - e.x) * 0.25, e.y + 0.03, e.z + d.z / l * k + (w.z - e.z) * 0.25), at = v3(e.x, e.y - 0.1, e.z);
-    g.cam.shot({ pos, at, fov: pre || L.beat ? 34 : 40, dof: 0.5, hand: 0.3, to: { pos: vmix(pos, at, 0.06) }, dur: 5, ease: 'out' });
-    Object.assign(g.cam.s, { auto: true, kind: 'close', on: a });
+    // someone on their way aft is better covered from where they are going
+    if (a.isActor && !seated(a) && (a.path || Math.cos(a.faceTo ?? a.yaw) < -0.3)) return false;
+    n++;
+    const w = g.pos(W.pos), e = a.eye, S = g.cam.s, beat = pre || L.beat, dur = g.durOf(L);
+    // whoever shares the row
+    let mate = null; for (const b of g.actors.values()) if (b !== a && b.visible && !b.feed && seated(b) && Math.abs(b.z - a.z) < 0.5 && b.dist(a) < 1.8) mate = b;
+    const front = seated(a) && Math.hypot(w.x - a.x, w.z - a.z) < 2.2;
+    const room = g.set.room, inside = p => (room ? v3(clamp(p.x, room[0] + 0.1, room[3] - 0.1), clamp(p.y, room[1] + 0.5, room[4] - 0.15), clamp(p.z, room[2], Math.max(room[5], w.z))) : p);
+    const lens = (span, d) => clamp(2 * Math.atan(span / 2 / d) * 180 / Math.PI / (g.cam.shown(40) / 40), 18, 64);
+    const take = (pos, at, fov, kind, push = 0.04) => { g.cam.shot({ pos, at, fov, dof: 0.6, hand: 0.25, to: { pos: vmix(pos, at, push) }, dur: Math.max(5, dur), ease: 'out' }); Object.assign(g.cam.s, { auto: true, kind, on: a, with: mate }); };
+    if (!beat && S?.auto && S.on === a && S.kind !== 'two' && S.t < 5 && g.cam.mode === 'shot') return true;
+    if (!beat && (n % 4 === 1 || (dur < 1.3 && S?.kind === 'two' && S.t < 8))) {
+      if (S?.kind === 'two' && S.auto && (S.on === a || S.with === a)) return true;
+      if (!front || !mate || g.aspect < 1) { if (g.cam.s?.name !== wide) { g.cam.shot(wide); Object.assign(g.cam.s, { auto: true, kind: 'two', on: a, with: mate }); } return true; }
+      // favour the speaker a little from the far side of the dash
+      const m = vmix(e, mate.eye, 0.5), sx = Math.sign(mate.x - a.x) || 1, pos = inside(v3(m.x + sx * 0.25, m.y + 0.06, w.z));
+      const r = fitHeads(pos, [headOf(a), headOf(mate)], g.aspect, { side: 0.4, above: 0.34, below: 0.6, min: 1 });
+      take(pos, r.at, lens(2 * r.t, 1), 'two', 0.03);
+      return true;
+    }
+    const k = (a.def?.wide > 1.2 ? 1.15 : 1), span = (beat ? 0.62 : n % 3 === 0 ? 0.95 : 0.78) * k * (g.aspect < 1 ? 1.2 : 1);
+    let pos;
+    if (front) {
+      const sx = mate ? Math.sign(mate.x - a.x) || 1 : -Math.sign(a.x) || 1;
+      pos = inside(v3(a.x + sx * (n % 2 ? 0.55 : 0.35), e.y + 0.02, Math.min(w.z, a.z + 1.5)));
+    } else {
+      // standing behind the seats: look back between them
+      pos = inside(v3(a.x * 0.3, e.y - 0.02, Math.min(w.z, a.z + 1.9)));
+    }
+    const d = Math.hypot(pos.x - e.x, pos.z - e.z), dx = (e.x - pos.x) / d, dz = (e.z - pos.z) / d;
+    // leave room on the side they look toward
+    const toward = mate ? Math.sign((mate.x - a.x) * -dz + (mate.z - a.z) * dx) : 0, sh = g.aspect < 1 ? 0 : toward * span * g.aspect * 0.08;
+    const at = v3(e.x - dz * sh, e.y - span * 0.12, e.z + dx * sh);
+    take(pos, at, lens(span, d), beat ? 'close' : 'mcu', beat ? 0.08 : 0.04);
+    g.cam.s.fit = { a, ea: e, k: 1 };
     return true;
   };
 }
@@ -71,7 +101,7 @@ export async function pass(g, model, o = {}) {
   g.drift(s, o.speed ?? r * 2);
   if (o.setup) o.setup(s);
   g.sfx(o.sfx || 'flyby', { vol: 0.7 });
-  const move = g.shipShot(s, { a: 0.8, a2: 2.2, d: 2.2, d2: 1.8, h: 0.3, dur: o.dur || 4, linear: true, ...o.shot });
+  const move = g.shipShot(s, { a: 0.8, a2: 2.2, d: 1.6, d2: 1.3, h: 0.2, dur: o.dur || 4, linear: true, ...o.shot });
   if (o.say) { await g.wait(0.6); await g.talk(o.say, { nocam: true }); }
   await move;
   if (o.then) await o.then(s);

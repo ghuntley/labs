@@ -48,7 +48,7 @@ const hair = scene('hair', 'Nobody touches the hair', 59, [3796, 3833], 'yard', 
     } });
   g.possess(vespa, { control: 'none' });
   g.cam.frame(vespa, 'close', { angle: 0.2, push: 0 });
-  await g.act('Cock the blaster', async () => { g.sfx('lock'); g.sfx('lever'); await g.cam.zoomTo(22, 0.2); }, { kind: 'tap', quiet: false });
+  await g.act('Cock the blaster', async () => { g.sfx('lock'); g.sfx('lever'); await g.cam.zoomTo(g.cam.fov * 0.72, 0.2); }, { kind: 'tap', quiet: false });
   await g.chat('hair', { after: 3, turn: false });
   g.music('action'); sniper.remove();
   g.take(vespa, { at: [0, 0, -0.5, 0] }); g.cam.follow({ ...g.heroCam, yaw: 0 });
@@ -58,7 +58,10 @@ const hair = scene('hair', 'Nobody touches the hair', 59, [3796, 3833], 'yard', 
   await g.cut(async () => {
     g.music('triumph');
     flank(g, ship, P); for (const a of Object.values(P)) a.pose('idle');
-    vespa.place(beside(g, ship, 3.5, 0)); vespa.face(ship, true); vespa.hold('rifle');
+    // step out from under the wing to talk
+    for (const [a, along] of [[starr, 1.4], [barf, -0.2], [P.dot, -1.6]]) a.place(beside(g, ship, 4.2, along));
+    g.pair(starr, barf, true);
+    vespa.place(beside(g, ship, 6.5, 0.6)); vespa.face(ship, true); vespa.hold('rifle');
     g.cam.shot({ pos: [6, 5, -4], at: [0, 0, 7], fov: 55 }); await g.wait(1.5);
     await g.talk('after', { blow: async () => { g.cam.frame(vespa, 'close'); vespa.do('drink', { speed: 1.5 }); g.fx('smoke', { at: vespa.rel(0.1, 1.5, 0.35), scale: 0.3 }); g.sfx('blow', { vol: 0.3 }); await g.wait(1); } });
     vespa.hold(null); g.sfx('unlock'); await ship.tween({ door: 1 }, 0.4);
