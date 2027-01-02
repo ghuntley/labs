@@ -1,0 +1,69 @@
+# Who speaks each quotation inside an examinable detail, in reading order.
+# page: Who:mood Who:mood ...
+# The narration around them is read in the mood of the page unless `page=mood` overrides it.
+11: Driver:calm
+14: Operator:irked Clerk2:wry
+16: Jerril:sly
+20: Seldon:calm
+25: Seldon:firm
+27: Advocate:probe
+30: Seldon:warm
+31: Seldon:passion
+36: Seldon:warm Seldon:calm
+40: Pirenne:cold
+42: Rodric:scorn
+45: Rodric:menace
+47: Hardin:muse
+54: Hardin:joke
+57: Dorwin:sigh
+59: Hardin:wry
+68: Seldon:joke
+71: Hardin:warm
+79: Hardin:firm Lee:wry
+82: Verisof:joke
+84: Hardin:irked
+91: Wienis:passion
+92: Wienis:scorn
+98: Bort:firm
+108: Captain:urgent
+110: Hardin:smug
+111: Lefkin:scorn
+115: Hardin:wry
+116: Hardin:grave
+116=grave
+118: Seldon:calm
+119: Seldon:triumph Lee:worry
+120: Hardin:joke
+121: Ponyets:irked
+122: Ponyets:rite
+124: Master:sly
+128: Ponyets:wry
+131: Master:laugh
+132: Ponyets:sly
+133: Pherl:scorn
+141: Mallow:angry
+142: Sutt5:sly
+143: Sutt5:cold
+148: Sergeant:worry
+150: Mallow:cold Mallow:command
+160: Licia:scorn Licia:angry
+162: Mallow:wry
+165: Barr:wry
+167: Mallow:wry
+169: Barr:grave
+170: Barr:warm
+175: Mallow:smug
+176: Mallow:probe Tech:angry
+177: Jael:joke
+179: Sutt5:scorn
+180: Mallow:sly
+182: Mallow:calm
+184: Mallow:smug
+188: Mallow:scorn
+190: Mallow:irked
+191: Licia:joke
+194: Jael:irked Mallow:wry
+198: Sutt5:cold
+199: Mallow:wry
+200: Mallow:calm
+169=sad

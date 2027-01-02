@@ -1,0 +1,23 @@
+# Delivery for each voiced piece of part 4.
+@Ponyets
+120: joke | urgent | tell | wry
+121: warm | joke | ask | angry > sly | regret
+122: shock | wry | guide
+123: wry | cold | tense | Master:cold | Master:angry
+124: scorn | sly | sly | Master:rage
+125: grave | tense | Master:shock calm | regret
+125: tense | shock
+126: probe | sly | urgent | probe > Gorov:firm | regret
+127: firm | guide
+128: smug | scorn | ask | smug > tense | wry
+129: tense | scorn | sly > Ponyets:triumph | regret
+130: command | tense | wonder | wry
+131: cold | ask | sly > smug | regret
+132: tell | probe | probe | smug > sly | regret
+133: probe | joke | sly | sly > smug | Pherl:angry
+134: scorn | ask | smug | wry
+135: menace | sly | sigh > sly | regret
+135: tell | probe
+136: joke | worry | smug > hush Gorov:probe | regret
+137: sly | joy | guide
+138: joke | shock | joke > triumph | regret

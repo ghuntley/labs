@@ -27,6 +27,7 @@ import { howlingDark } from './howling-dark.mjs';
 import { justSendIt } from './just-send-it.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
 import { flickerbeams } from './flickerbeams.mjs';
+import { foundation } from './foundation.mjs';
 import { bendingSim } from './bending-sim.mjs';
 import { inception } from './inception.mjs';
 import { orcGladiators } from './orc-gladiators.mjs';
@@ -711,6 +712,7 @@ export const registry = new Map([
   ['violin-hero', violinHero(exact, integer)],
   ['ghost-driver', ghostDriver(exact, integer)],
   ['flickerbeams', flickerbeams(exact, integer)],
+  ['foundation', foundation(exact, integer)],
   ['bending-sim', bendingSim(exact, integer)],
   ['inception', inception(exact, integer)],
   ['skate-1997', skate1997(exact, integer)],

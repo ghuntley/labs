@@ -1,0 +1,60 @@
+# Delivery for each voiced piece of part 3.
+@Hardin
+71: tell | irked | ask | calm > wry | regret
+72: worry | ask | joke > warm | cold > wry
+73: tense | probe | calm > smug | wry
+74: angry | tense | command > smug | regret
+75: passion | ask | calm > Sermak:scorn | wry
+76: scorn | joke | guide
+77: firm | angry | firm > calm | regret
+78: hush | hush | Hardin:smug | regret
+79: worry | worry | calm > muse | wry
+80: Hardin:joke tell | ask | sly | regret
+81: tell | joke | wry | irked > wry Verisof:grave | wry
+82: grave | ask | wry > Verisof:urgent | cold > regret
+83: ominous | tense | joke > smug | regret | regret
+84: urgent | urgent | firm > Hardin:calm | regret
+85: muse | guide
+86: worry | ask | firm > calm | wry > joke
+87: muse | ask | firm > calm | regret
+87: grave
+@Wienis
+88: wry | joy | sly | command > tense | ominous
+89: cold | wry | tense | rage > smug | joke
+90: menace | guide
+91: passion | sly | Wienis:sad smug | wry
+92: sly | worry | ask | muse | wry
+93: wonder | probe | sly | regret
+94: menace
+@Sermak
+94: wry
+95: tell | grave | ask | probe > Sermak:wry | Bort:irked
+96: wonder | tense | angry > grave | wry
+97: irked | angry | probe > muse | regret
+98: grave | ask | tense | wry
+99: urgent | shock
+@Hardin
+99: hush | worry
+100: joke | angry | calm > Lee:angry | regret
+101: muse | smug | shock | joke > Lee:wry hush | wry
+102: tell | guide
+103: hush | sly | wry > tense | wry
+104: wry | pomp | probe | probe > tense | regret
+105: smug | sly | probe > Hardin:sly tense | regret
+106: triumph | tense | joke > wry | Wienis:command
+107: firm | scorn | epic | joke > triumph | sad | sad
+108: epic | tense | epic
+109: epic | smug | rage | wry > smug | wry
+110: menace | rage | tense | command > shock
+@Aporat
+111: tense | tense | rite > wonder | regret
+112: rite | hush | epic | regret
+113: hush | rage | tense | command > epic | regret
+114: grave | command
+@Hardin
+114: grave
+115: grave | hush | hush | wry
+116: calm | rage | tense | triumph | regret
+117: muse | wry | joke > Lee:worry
+118: irked | joke | guide
+119: epic | ask | muse | regret

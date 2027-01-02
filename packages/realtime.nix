@@ -254,6 +254,16 @@ buildNpmPackage {
     cp ${../games/rts-revival/core/nav.js} "$tide/nav.js"
     cp ${../games/rts-revival/core/sim.js} "$tide/sim.js"
     cp ${../games/rts-revival/core/wire.js} "$tide/wire.js"
+    # Foundation's shared Galaxy runs identically offline and on the hub.
+    fnd=$out/games/foundation/core
+    mkdir -p "$fnd"
+    cp ${../games/foundation/core/tuning.js} "$fnd/tuning.js"
+    cp ${../games/foundation/core/galaxy.js} "$fnd/galaxy.js"
+    cp ${../games/foundation/core/sim.js} "$fnd/sim.js"
+    cp ${../games/foundation/core/codec.js} "$fnd/codec.js"
+    cp ${../games/foundation/core/convocation.js} "$fnd/convocation.js"
+    cp ${../games/foundation/core/net.js} "$fnd/net.js"
+    cp ${../games/foundation/core/save.js} "$fnd/save.js"
     # Princess Flickerbeams runs the same expedition on the hub and offline.
     beams=$out/games/flickerbeams/js
     mkdir -p "$beams"
