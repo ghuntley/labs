@@ -23,6 +23,10 @@ export const PT = {
   sirenPower: 14,
   sirenRangeM: 14,
   maxLitCars: 2,
+  cabinFillNight: 0.9,         // fill light on riders after dark
+  cabinFillDay: 0.8,           // and under a roof by day
+  cabinFillColor: '#ffe2c0',
+  cabinFillReachM: 30,
 
   // creatures
   blendSec: 0.25,
@@ -43,6 +47,11 @@ export const PT = {
   maxParticles: 2400,
   maxMarks: 12,                // decals left by effects
   particleLightEverySec: 0.25,
+  weedNearM: 20,               // tumbleweeds cross at least this far ahead of the camera
+  weedSpreadM: 12,
+  weedStageM: 24,              // people this far ahead count as the stage they stay behind
+  weedCamClearM: 13,
+  weedClearM: 8,               // room left around people
 
   // physics
   gravity: 9.81,

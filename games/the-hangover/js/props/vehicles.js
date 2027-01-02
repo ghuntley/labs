@@ -180,8 +180,9 @@ export class Vehicles {
   }
 
   // Hands real lights to the few cars nearest the camera.
-  frame(camera) {
+  frame(camera, g, dt = 1 / 30) {
     const R = this.R; if (!R.light) return;
+    this.cabin(camera, g, dt);
     const want = [];
     for (const car of this.live) {
       if (!car.ready || car.lite || !car.root.visible) continue;
@@ -202,10 +203,38 @@ export class Vehicles {
       for (const l of car.lights) if (l.side) l.set({ power: Math.max(0.01, PT.sirenPower * (car.sirenK?.[l.side > 0 ? 0 : 1] || 0)) });
     }
   }
+  // A soft fill inside the cabin of an occupied car, so that riders read through the glass after dark.
+  cabin(camera, g, dt) {
+    const R = this.R, night = R.look?.night ?? 0, aboard = new Map();
+    if (g?.actors) for (const a of g.actors.values()) { const h = a.ride?.host; if (h?.vehicle && a.visible !== false) { const e = aboard.get(h) || { front: false, rear: false }; if (a.ride.off[2] < (VEHICLES[h.model]?.seats[0][2] ?? 0) - 0.4 || a.creature === 'tiger') e.rear = true; else e.front = true; aboard.set(h, e); } }
+    let best = null, bd = PT.cabinFillReachM;
+    for (const car of this.live) {
+      if (!car.ready || car.lite || !car.root.visible || car.t.data?.fill === 0) continue;
+      const who = aboard.get(car.t) || (car.t.data?.fill ? { front: true, rear: true } : null); car.who = who;
+      if (!who) continue;
+      const d = car.root.position.distanceTo(camera.position); if (d < bd) { bd = d; best = car; }
+    }
+    for (const car of this.live) {
+      // by day only a trace, to lift faces shaded by the roof
+      const roofed = car.id !== 'classic' || car.topNow;
+      const want = car === best ? (car.t.data?.fill ?? 1) * (night * PT.cabinFillNight + (1 - night) * (roofed ? PT.cabinFillDay : 0)) : 0;
+      car.fillK = car.fillK === undefined || R.capture ? want : damp(car.fillK, want, 4, dt);
+      if (car.fillK < 0.01) { if (car.fill) { for (const l of car.fill) l.remove(); car.fill = null; } continue; }
+      if (!car.fill) {
+        const S = VEHICLES[car.id].seats, f = S[0], r = S[S.length - 1], two = r[2] < f[2] - 0.4;
+        const mk = (y, z, range) => R.light({ type: 'spot', parent: car.root, pos: [0, y, z], dir: [0, -0.25, -1], angle: 1.25, penumbra: 1, color: PT.cabinFillColor, power: 0.01, range, glow: 0, priority: 40, bake: false });
+        car.fill = [mk(f[1] + 0.85, f[2] + 0.75, 2.2)];
+        if (two && (R.q?.detail ?? 2) >= 1) car.fill.push(mk(r[1] + 0.8, r[2] + 0.75, 1.8));
+      }
+      const who = car.who || { front: true, rear: true };
+      car.fill[0].set({ power: car.fillK * (who.front || car.fill.length < 2 ? 1 : 0.4) });
+      car.fill[1]?.set({ power: car.fillK * (who.rear ? 1.1 : 0.4) });
+    }
+  }
   unlight(car) { for (const l of car.lights) l.remove(); car.lights = []; car.mode = ''; }
 
   dispose(car) {
-    car.gone = true; this.unlight(car); this.live.delete(car); car.root.removeFromParent();
+    car.gone = true; this.unlight(car); for (const l of car.fill || []) l.remove(); car.fill = null; this.live.delete(car); car.root.removeFromParent();
     if (car.stub) { car.stub.geometry.dispose(); car.stub.material.dispose(); }
     if (car.ready) { if (!car.lite) car.lamps.mat.dispose(); if (!car.paint.userData.shared) car.paint.dispose(); }
   }

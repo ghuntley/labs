@@ -9,6 +9,7 @@ TOPC = '#1b1d22'
 ZF, ZR = 1.46, -1.36     # axles
 D0, D1 = -.62, .60       # door span
 BELT = .92
+BACK = -1.60             # rear of the cabin
 
 
 def shape(P, fx, h):
@@ -39,19 +40,19 @@ def build():
                 crown=[(-2.4, .035), (0, .03), (2.4, .025)], rplan=(.2, .26), rsh=.07, rnose=.07, rtail=.1, rlow=.05,
                 lean=([(0, -.08), (.5, 0), (1, .01)], [(0, -.1), (.5, 0), (1, -.03)]), bow=(.07, .08), shape=shape)
     c = Car('classic', dict(hull=hull, wheel=(.335, .2), axles=(ZF, ZR), track=.745, arch=.385, archk=1.08, step=.075, fine=.025,
-                            zs=(D0, D1, -1.62, .74), inner=LEATHER, trim='leather', lipmat=M['chrome'], lipr=.009))
+                            zs=(D0, D1, -1.70, .74), inner=LEATHER, trim='leather', lipmat=M['chrome'], lipr=.009))
     m, b, P = c.m, c.b, c.P
     c.arches(); c.under()
 
     # ---- openings
     C0 = cabin()
     zc = lambda x: C0.zb + C0.bow * (1 - np.clip(x / C0.wb, 0, 1) ** 2) - .01
-    c.skin = c.skin.drop(lambda k: I(box2(k.x, k.z, -1, .775, -1.50, 2, .12), k.z - zc(k.x), c.H.H * .7 - k.b[:, 1]))
+    c.skin = c.skin.drop(lambda k: I(box2(k.x, k.z, -1, .775, BACK, 2, .12), k.z - zc(k.x), c.H.H * .7 - k.b[:, 1]))
     c.groove(lambda k: I(box2(k.x, k.z, -1, .54, .93, 2.33, .06), c.H.H * .8 - k.b[:, 1]))
     dfield = lambda k: box2(k.v[:, 2], k.v[:, 1], D0, D1, .32, 2, .05)
     dl, dr = c.door('f', dfield, (.86, .6, D1), depth=.1, card=M['leather'](LEATHER), angle=1.15)
-    tfield = lambda k: I(box2(k.v[:, 0], k.v[:, 2], -1, .64, -3, -1.66, .06), .60 - k.v[:, 1])
-    trunk, TS = c.lid('trunk', tfield, (0, .95, -1.66), angle=1.05, depth=.03, under=M['matte']('#55575a'))
+    tfield = lambda k: I(box2(k.v[:, 0], k.v[:, 2], -1, .64, -3, -1.74, .06), .60 - k.v[:, 1])
+    trunk, TS = c.lid('trunk', tfield, (0, .95, -1.74), angle=1.05, depth=.03, under=M['matte']('#55575a'))
     # grille and lamp recesses
     gfield = lambda k: I(box2(k.v[:, 0], k.v[:, 1], -1, .24, .48, .84, .07), 2.2 - k.v[:, 2])
     c.skin = c.skin.drop(gfield)
@@ -74,7 +75,7 @@ def build():
         # belt moulding on the door and behind it
         Q = np.array([[.80, P.y(.80, z) + .004, z] for z in np.linspace(D0 + .01, D1 - .02, 10)])
         dp.tube(mx(Q, sd), .011, 6, mat=M['chrome'])
-        Q = np.array([[.795, P.y(.80, z) + .004, z] for z in np.linspace(D0 - .01, -1.42, 8)])
+        Q = np.array([[.795, P.y(.80, z) + .004, z] for z in np.linspace(D0 - .01, BACK + .08, 8)])
         b.tube(mx(Q, sd), .011, 6, mat=M['chrome'])
         # mirror on a stalk
         mp = V(.80 * sd, P.y(.80, .48), .48)
@@ -85,7 +86,7 @@ def build():
         # side marker
         s_ = mx(P.on('side', (2.12, .66)), sd); b.m(lamp('#e08a10', AMBER)); b.box(s_, (.02, .04, .09), .008)
         s_ = mx(P.on('side', (-2.15, .62)), sd); b.m(lamp('#a01008', 0)); b.box(s_, (.02, .035, .08), .008)
-    Q = np.array([[x, P.y(abs(x) + .001, -1.53) + .004, -1.53] for x in np.linspace(-.7, .7, 12)]); b.tube(Q, .011, 6, mat=M['chrome'])
+    Q = np.array([[x, P.y(abs(x) + .001, BACK - .03) + .004, BACK - .03] for x in np.linspace(-.7, .7, 12)]); b.tube(Q, .011, 6, mat=M['chrome'])
 
     front(c); rear(c, trunk); bumpers(c); screen(c); interior(c, dl, dr); softtop(c); boot(c)
     damage(c, dl, dr, trunk)
@@ -167,11 +168,12 @@ def bumpers(c):
         if sg > 0: plate(part, 'plate4', (0, y - .005, P.z(.002, y + .03) + .115))
 
 
-WS = dict(zb=.74, zt=.38, yb=.935, yt=1.40, wb=.775, wt=.665)
+# tall and long enough for adult heads in the back seat
+WS = dict(zb=.74, zt=.40, yb=.935, yt=1.45, wb=.775, wt=.69)
 
 
 def cabin():
-    return Cabin(zb=WS['zb'], zt=WS['zt'], rt=-1.02, rb=-1.50, yb=WS['yb'], yt=WS['yt'], wb=WS['wb'], wt=WS['wt'], bow=.13, rbow=.06, crown=.035, bulge=.008, ybr=.925, drop=.012)
+    return Cabin(zb=WS['zb'], zt=WS['zt'], rt=-1.30, rb=BACK, yb=WS['yb'], yt=WS['yt'], wb=WS['wb'], wt=WS['wt'], bow=.13, rbow=.06, crown=.035, bulge=.008, ybr=.925, drop=.012)
 
 
 def screen(c):
@@ -210,11 +212,11 @@ def interior(c, dl, dr):
     b, P, C = c.b, c.P, c.C
     L = M['leather'](LEATHER); L2 = M['leather']('#323e4c'); carpet = M['carpet']('#1e2228')
     fl = .25; X = .775
-    c.tub(X, -1.50, .95, fl, .80, carpet, carpet, back=False)
+    c.tub(X, BACK, .95, fl, .80, carpet, carpet, back=False)
     # inner walls behind and ahead of the doors, and the ledge to the skin
-    c.walls(X, -1.50, D0, fl, BELT - .01, L); c.walls(X, D1, .95, fl, BELT, L); c.walls(X + .02, D0, D1, fl, .31, L)
+    c.walls(X, BACK, D0, fl, BELT - .01, L); c.walls(X, D1, .95, fl, BELT, L); c.walls(X + .02, D0, D1, fl, .31, L)
     for sd in (1, -1):
-        for z0, z1, part in ((-1.50, D0, b), (D0, D1, c.doors['fl' if sd > 0 else 'fr']), (D1, .70, b)):
+        for z0, z1, part in ((BACK, D0, b), (D0, D1, c.doors['fl' if sd > 0 else 'fr']), (D1, .70, b)):
             zz = np.linspace(z0, z1, 8); a = np.array([[X - .01, P.y(.80, z) - .006, z] for z in zz]); e = np.array([[.84, P.y(.84, z) - .001, z] for z in zz])
             part.grid(mx(np.stack([a, e]), sd), out=(0, 1, 0), mat=L)
         # rear wheel tubs inside
@@ -223,8 +225,8 @@ def interior(c, dl, dr):
         b.m('varnish', WOOD); b.box((sd * (X - .008), .86, -1.0), (.02, .05, .7), .006)
         b.m(L2); b.box((sd * (X - .04), .64, -.95), (.08, .06, .4), .025, 2)
     # back wall and parcel shelf
-    b.quad((-.775, fl, -1.50), (.775, fl, -1.50), (.775, .925, -1.50), (-.775, .925, -1.50), mat=L)
-    b.quad((-.78, .925, -1.30), (.78, .925, -1.30), (.78, .925, -1.52), (-.78, .925, -1.52), mat=L)
+    b.quad((-.775, fl, BACK), (.775, fl, BACK), (.775, .925, BACK), (-.775, .925, BACK), mat=L)
+    b.quad((-.78, .925, -1.30), (.78, .925, -1.30), (.78, .925, BACK - .02), (-.78, .925, BACK - .02), mat=L)
     # transmission tunnel
     b.m(carpet); b.pillow((0, fl + .04, .2), (.26, .2, 1.6), n=8, e=.5)
 
@@ -262,7 +264,7 @@ def interior(c, dl, dr):
 
     # seats
     for x in (.38, -.38): seat2(b, x, .42, -.15, .54, LEATHER, 'leather', back=.62, rake=.24, pleats=6, bolster=.03, head='low')
-    bench2(b, .45, -1.0, 1.24, LEATHER, 'leather', back=.56, rake=.26, pleats=14)
+    bench2(b, .45, -1.0, 1.24, LEATHER, 'leather', back=.56, rake=.22, pleats=14)
 
     # door cards
     for sd, dp in ((1, dl), (-1, dr)):
@@ -283,21 +285,21 @@ def softtop(c):
     t = m.part('top', (0, 0, 0), 'body', noao=1)
     mid = V(0, .5, -.4); out = lambda q: q - mid
     # roof and rear in one run so that the cloth flows over the back bow
-    n, k = 16, 22
+    n, k = 16, 30
     u = np.linspace(-1, 1, n + 1)
     rows = []
     for i in range(k + 1):
         s_ = i / k
-        if s_ < .62:
-            v = s_ / .62; a, e = C.edge(True, 1, u), C.edge(False, 1, u); R = lerp(a, e, v); R[:, 1] += C.drop * math.sin(v * PI)
-            R[:, 1] -= .006 * abs(math.sin(v * PI * 3))  # slight sag between bows
+        if s_ < .7:
+            v = s_ / .7; a, e = C.edge(True, 1, u), C.edge(False, 1, u); R = lerp(a, e, v); R[:, 1] += C.drop * math.sin(v * PI)
+            R[:, 1] -= .006 * abs(math.sin(v * PI * 4))  # slight sag between bows
         else:
-            v = (s_ - .62) / .38; R = C.edge(False, 1 - v, u); R[:, 2] -= .05 * math.sin(v * PI)
+            v = (s_ - .7) / .3; R = C.edge(False, 1 - v, u); R[:, 2] -= .06 * math.sin(v * PI)
         rows.append(R)
     G = np.array(rows); G[..., 1] += .012; G[0, :, 2] += .02
     S = sheet(G, out)
-    win = lambda q: box2(q.v[:, 0], q.v[:, 1], -.50, .50, 1.06, 1.30, .06)
-    w, S2 = S.cut(lambda q: I(win(q), q.v[:, 2] + 1.0))
+    win = lambda q: box2(q.v[:, 0], q.v[:, 1], -.52, .52, 1.06, 1.35, .06)
+    w, S2 = S.cut(lambda q: I(win(q), q.v[:, 2] + 1.25))
     S2.put(t, cloth); S2.moved(-.012).flipped().put(t, lining); w.put(t, M['glass'])
     w.rim(t, .012, M['rubber'])
     # sides: rear quarters in cloth, glass ahead
@@ -316,7 +318,7 @@ def softtop(c):
     for sd in (1, -1):
         v = C.edge(True, 1, sd * .5); t.m('vinyl', '#8a8478'); t.box(v + [0, -.02, -.09], (.36, .018, .13), .008)
     # bows inside
-    for v in (.33, .66, 1.0):
+    for v in (.25, .5, .75, 1.0):
         R = lerp(C.edge(True, 1, u), C.edge(False, 1, u), v); R[:, 1] += C.drop * math.sin(v * PI) - .015; t.tube(R, .012, 5, mat=M['dark'])
 
     # folded stack behind the rear seat
@@ -324,22 +326,22 @@ def softtop(c):
     xs = np.linspace(-.77, .77, 25)
     # a tonneau cover over the folded hood, with one roll of canvas showing at the front
     sec = np.array([(-1.66, .925), (-1.64, .975), (-1.56, 1.02), (-1.44, 1.035), (-1.36, 1.02), (-1.33, .985), (-1.34, .94)])
-    sec = spline(sec, 3)
+    sec[:, 0] -= .07; sec = spline(sec, 3)
     G = []
     for x in xs:
         e = ss(.77, .55, abs(x)); fwd = .16 * ss(.5, .77, abs(x))
-        G.append([(x, .925 + (y - .925) * (.35 + .65 * e) + .004 * math.sin(x * 17), z + fwd * ss(-1.66, -1.4, z)) for z, y in sec])
-    G = np.array(G); S = sheet(G, lambda q: q - [0, .85, -1.5]); S.put(f, M['vinyl'](TOPC, r=.55))
+        G.append([(x, .925 + (y - .925) * (.35 + .65 * e) + .004 * math.sin(x * 17), z + fwd * ss(-1.73, -1.47, z)) for z, y in sec])
+    G = np.array(G); S = sheet(G, lambda q: q - [0, .85, -1.57]); S.put(f, M['vinyl'](TOPC, r=.55))
     for i in (0, -1): f.fan(G[i], (np.sign(xs[i]), 0, 0), mat=M['vinyl'](TOPC))
     f.tube(G[:, 12] + [0, .004, 0], .006, 5, mat=M['vinyl']('#2c2e34'))
-    for x in np.linspace(-.6, .6, 7): f.ball((x, .95, -1.655), .008, 6, mat=M['chrome'])
-    roll = [(x, 1.0 - .03 * ss(.5, .75, abs(x)), -1.335 + .15 * ss(.5, .77, abs(x))) for x in xs[1:-1]]
+    for x in np.linspace(-.6, .6, 7): f.ball((x, .95, -1.725), .008, 6, mat=M['chrome'])
+    roll = [(x, 1.0 - .03 * ss(.5, .75, abs(x)), -1.405 + .15 * ss(.5, .77, abs(x))) for x in xs[1:-1]]
     f.tube(roll, .035, 10, mat=cloth)
 
 
 def dlo_pts(C):
     y0, y1 = .955, C.yt - .035
-    return [(float(C.zat(True, y0)) - .03, y0), (float(C.zat(True, y1)) - .03, y1), (-.86, y1), (-1.06, y0)]
+    return [(float(C.zat(True, y0)) - .03, y0), (float(C.zat(True, y1)) - .03, y1), (-1.08, y1), (-1.24, y0)]
 
 
 def dlo_outline(C): return fillet(dlo_pts(C), [.01, .05, .12, .03], 5)
@@ -350,12 +352,12 @@ def rbox_dlo(q, C): return polyf(dlo_outline(C), q.v[:, 2], q.v[:, 1])
 
 def boot(c):
     b = c.b; mat = M['carpet']('#3a3a3c')
-    x, z0, z1, y0, y1 = .645, -2.26, -1.665, .42, .88
+    x, z0, z1, y0, y1 = .645, -2.26, -1.745, .42, .88
     c.tub(x, z0, z1, y0, .62, mat, mat, front=False, back=False)
     b.quad((x, y0, z1), (-x, y0, z1), (-x, y1, z1), (x, y1, z1), mat=mat)
     b.quad((-x, y0, z0), (x, y0, z0), (x, .60, z0), (-x, .60, z0), mat=mat)
     c.walls(x, z0, z1, y0, .80, mat)
-    with b.at(.25, y0 + .08, -1.98, R=rotZ(PI / 2)): wheel(b, .28, .14, 'steel', seg=16)
+    with b.at(.25, y0 + .08, -2.0, R=rotZ(PI / 2)): wheel(b, .25, .14, 'steel', seg=16)
 
 
 # ------------------------------------------------------------------ damage
@@ -412,7 +414,7 @@ def damage(c, dl, dr, trunk):
         gash(V(x, .428, -.02), rotX(-PI / 2) @ rotZ(rng.uniform(-1, 1)), .3)
         gash(V(x, .80, -.15 - .17 - .41 * .245 - .10), rotY(PI) @ rotX(.24), .32, 5)
     for x in (-.35, .1, .4):
-        gash(V(x, .75, -1.0 - .17 - .33 * .265 + .035), rotX(-.26) @ rotZ(rng.uniform(-.8, .8)), .32, 5)
+        gash(V(x, .75, -1.0 - .17 - .33 * .224 + .035), rotX(-.22) @ rotZ(rng.uniform(-.8, .8)), .32, 5)
         gash(V(x, .458, -.88), rotX(-PI / 2) @ rotZ(rng.uniform(0, 3)), .3)
     for i in range(46):  # stuffing everywhere
         x, z = rng.uniform(-.65, .65), rng.uniform(-1.1, .5)
@@ -426,7 +428,7 @@ def damage(c, dl, dr, trunk):
     # torn headlining
     t = m.part('x_wreck_top', (0, 0, 0), 'top', noao=1)
     for i in range(7):
-        x, z = rng.uniform(-.5, .5), rng.uniform(-1.0, -.1); y = c.C.yt + .02 - .03 * (x / .66) ** 2
+        x, z = rng.uniform(-.5, .5), rng.uniform(-1.2, -.1); y = c.C.yt + .02 - .03 * (x / .69) ** 2
         L = rng.uniform(.08, .2); wd = rng.uniform(.05, .12)
         G = np.array([[[x + (j / 3 - .5) * wd * (1 - k / 5), y - L * (k / 4) ** 1.5, z + k * .03 + .01 * math.sin(j * 2 + i)] for j in range(4)] for k in range(5)])
         t.grid(G, both=True, mat=M['cloth']('#8c867a'))

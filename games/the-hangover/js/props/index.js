@@ -54,7 +54,7 @@ export async function createProps(R) {
     // o: { vel, at, force, stuff, color, pieces, life }. Returns handles of the larger pieces.
     shatter(obj, o = {}) { return shatter(fx, phys, obj, o); },
     decal(kind, pos, normal, o = {}) { return R.decal?.(kind, pos, normal, o); },
-    update(dt, camera, g) { camera ||= R.camera; veh.frame(camera, g); mod.frame(dt, g); phys.update(dt); fx.update(dt, camera, g); },
+    update(dt, camera, g) { camera ||= R.camera; veh.frame(camera, g, dt); mod.frame(dt, g); phys.update(dt); fx.update(dt, camera, g); },
     clear() { fx.clear(); phys.clear(); },
     trim() { store.trim(); },
     fx, physics: phys,

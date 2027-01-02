@@ -11,7 +11,7 @@ Every entry in `VEHICLES`. The view drives them from the thing's fields:
 - `lights`, `brake`, `siren`. Reversing shows the reverse lamps.
 - `state`: `classic` has `clean topdown wrecked trashed ruined`; `cruiser` and `suv` have `clean dented`. Crash damage is on the passenger side (-X).
 
-`data` options: `color` (paint), `seed` (picks a paint), `traffic` (cheap version), `top` (0 or 1 overrides the soft top), `hood` (0..1), `hazard` (flashing indicators), `doors`.
+`data` options: `color` (paint), `seed` (picks a paint), `traffic` (cheap version), `top` (0 or 1 overrides the soft top), `hood` (0..1), `hazard` (flashing indicators), `doors`, `fill` (scales the soft cabin light that comes on when someone is aboard; `0` turns it off, a positive number forces it on).
 
 ## Creatures
 
@@ -55,7 +55,7 @@ Every entry in `MODELS`, plus `snapshot`. Origin at the base centre, front towar
 
 `burst(name, { pos, dir, scale, color })` plays any name in `EFFECTS`. `dir` aims sparks, confetti, exhaust and the like. Things thrown from floor level start a little above it. `spill` leaves a mark.
 
-`loop(name, o)` starts any name in `EMITTERS` and returns `{ set(o), stop() }`. Options: `pos scale color dir`, `follow` (an actor, thing or id) with `off`, and per emitter `radius` (motes, fountain, sprinkler, confetti, haze), `count` (tumbleweed, spotlights), `arc heading` (sprinkler), `style: 'spout'|'ring'` and `water` (fountain). A fountain fits itself to the round solid it stands in. Fixed `heat_haze` and `tumbleweed` loops in a place stay near the camera.
+`loop(name, o)` starts any name in `EMITTERS` and returns `{ set(o), stop() }`. Options: `pos scale color dir`, `follow` (an actor, thing or id) with `off`, and per emitter `radius` (motes, fountain, sprinkler, confetti, haze), `count` (tumbleweed, spotlights), `arc heading` (sprinkler), `style: 'spout'|'ring'` and `water` (fountain). A fountain fits itself to the round solid it stands in. Fixed `heat_haze` and `tumbleweed` loops in a place follow the camera. Tumbleweeds cross in the background, well clear of the camera, people and vehicles.
 
 Particles take their light from `R.lightAt`, scale with the tier's `particles` budget and respect `settings.flash` and `settings.motion`.
 
@@ -86,6 +86,6 @@ blender -b --python build_cars.py -- [names]
 blender -b --python tiger.py
 blender -b --python chicken.py
 blender -b --python baby.py
-node --test physics.test.mjs
+node --test *.test.mjs
 node smoke.mjs --q low
 ```

@@ -2,6 +2,7 @@
 import * as THREE from '../../vendor/three.js';
 import { Sprites, Bits, SPR } from './particles.js';
 import { PT } from './tuning.js';
+import { crowd, roll, spot } from './weeds.js';
 
 const TAU = Math.PI * 2;
 const _c = new THREE.Color(), _d = new THREE.Vector3(), _t = new THREE.Vector3(), _b = new THREE.Vector3(), _o = new THREE.Vector3();
@@ -445,24 +446,26 @@ const EMIT = {
       if (!F.weedMat) { F.weedMat = new THREE.MeshStandardMaterial({ color: '#9a8058', roughness: 1, side: THREE.DoubleSide }); if (F.R.tune) F.R.treat(F.weedMat, { kind: 'none' }); }
       l.w = [];
       for (let i = 0; i < (l.o.count ?? 2); i++) {
-        const m = new THREE.Mesh(F.weedGeo, F.weedMat), r = F.r(0.3, 0.5) * l.c.s; m.scale.setScalar(r); m.castShadow = true; m.userData.hgIgnore = true; F.R.scene.add(m);
-        l.own.push(() => m.removeFromParent()); l.w.push({ m, r, u: F.r(0, 1), off: F.r(-12, 12), v: F.r(2.5, 4), ph: F.r(0, 6) });
+        const m = new THREE.Mesh(F.weedGeo, F.weedMat), r = F.r(0.4, 0.6) * l.c.s; m.scale.setScalar(r); m.castShadow = true; m.userData.hgIgnore = true; F.R.scene.add(m);
+        l.own.push(() => m.removeFromParent()); l.w.push({ m, r, u: 0.3 + 0.25 * (i % 2) + F.r(-0.05, 0.05), span: l.o.span ?? (l.o.fixed ? 44 : 50), v: F.r(2.5, 4), ph: F.r(0, 6) }); m.visible = false;
       }
     },
     step(F, l, dt, cam) {
-      const span = l.o.span ?? 50, dx = 0.94, dz = 0.33;
-      // keep the crossing near the viewer when the emitter belongs to a wide place
-      let cx = l.c.x, cz = l.c.z;
-      if (l.o.fixed) { cam.getWorldDirection(_d); cx = cam.position.x + _d.x * 18; cz = cam.position.z + _d.z * 18; }
+      // an emitter that belongs to a place keeps its crossings in the background of the view
+      cam.getWorldDirection(_d); const eye = cam.position.toArray(l.eye ||= [0, 0, 0]), fwd = l.fwd ||= [0, 1];
+      const fl = Math.hypot(_d.x, _d.z); if (fl > 0.1) { fwd[0] = _d.x / fl; fwd[1] = _d.z / fl; }
+      const people = crowd(F.g, l.people ||= []), home = l.o.fixed ? null : [l.c.x, l.c.z];
+      const cuts = F.g?.cam?.cuts, cut = l.cuts !== undefined && cuts !== l.cuts; l.cuts = cuts;
       for (const w of l.w) {
-        w.u += w.v * dt / span;
-        if (w.u > 1 || w.cx === undefined) { w.u %= 1; w.cx = cx; w.cz = cz; w.off = F.r(-10, 10); }
-        const s = (w.u - 0.5) * span, x = w.cx + dx * s - dz * w.off, z = w.cz + dz * s + dx * w.off;
+        w.cut = cut;
+        const e = roll(w, dt, eye, fwd, people, F.rnd, home); w.m.visible = e > 0.01;
+        if (!w.m.visible) continue;
+        const [x, z] = spot(w, w.at);
         w.ph += dt * w.v * 1.3; const hop = Math.abs(Math.sin(w.ph)) * 0.35 * (0.5 + 0.5 * Math.sin(w.ph * 0.37));
         const g = F.ground(x, l.c.y + 2, z);
         w.m.position.set(x, (g < -100 ? l.c.y : g) + w.r * 0.9 + hop, z);
-        w.m.rotateOnWorldAxis(_t.set(dz, 0, -dx), w.v * dt / w.r);
-        const e = Math.min(1, w.u * 10, (1 - w.u) * 10); w.m.scale.setScalar(w.r * Math.max(0.01, e));
+        w.m.rotateOnWorldAxis(_t.set(w.dz, 0, -w.dx), w.v * dt / w.r);
+        w.m.scale.setScalar(w.r * e);
       }
     } },
   spotlights: { global: true,
