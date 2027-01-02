@@ -3,8 +3,7 @@ import * as L from './cast/leads.js';
 import * as R from './cast/royals.js';
 import * as V from './cast/villains.js';
 import * as S from './cast/school.js';
-import * as K from '../beasts/build/kit.js';
-import { peasant, kirtle } from './cast/common.js';
+import * as E from './cast/extras.js';
 
 export const PEOPLE = {};
 const def = (id, fn, o = {}) => { PEOPLE[id] = Object.assign(fn, { q: 0.7 }, o); };
@@ -20,5 +19,9 @@ def('knight', V.knight, { q: 0.55, variants: 2 });
 def('dwarf', V.dwarf, { q: 0.6, variants: c => (c === 'evil' ? 3 : 1) });
 for (const id of ['lancelot', 'bohort', 'gwen', 'tiffany', 'gary', 'xavier', 'principal', 'monitor']) def(id, S[id], { q: 0.6 });
 def('student', S.student, { q: 0.5, variants: c => ({ boy: 4, girl: 4, jock: 3, cheer: 3, band: 2 }[c] || 1) });
-def('townsman', c => ({ build: K.build('man'), hair: { style: 'short', col: '#5a3a20' }, dress: K.wear(k => peasant(k)) }));
-def('townswoman', c => ({ fem: 1, build: K.build('woman'), hair: { style: 'mane', col: '#7a4a20', len: 1.8 }, dress: K.wear(k => kirtle(k)) }));
+for (const id of ['captain', 'raul', 'fiddlesworth']) def(id, E[id], { q: 0.65 });
+for (const id of ['muffinman', 'farquaad']) def(id, E[id], { q: 0.75 }); // seen up close at giant scale
+def('actor', E.actor, { q: 0.6, variants: c => (c === 'stagehand' ? 2 : 1) });
+def('townsman', E.townsman, { q: 0.5, variants: c => ({ common: 5, noble: 4, fan: 5, herald: 1 }[c] || 2) });
+def('townswoman', E.townswoman, { q: 0.5, variants: c => ({ common: 4, noble: 4, old: 2 }[c] || 1) });
+def('child', E.child, { q: 0.5, variants: 3 });

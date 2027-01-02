@@ -1,10 +1,10 @@
 // Shared outfit pieces for the people roster.
 import * as K from '../../beasts/build/kit.js';
-const { M, W, lerp, ss, gauss, add, sub, mul, madd, mix, norm, col, shade, mat, wmix, spline, rot, frame, inF, PI, TAU, rng, ang, clamp } = K;
+const { M, W, lerp, ss, add, sub, mul, madd, mix, norm, shade, mat, wmix, spline, frame, PI, TAU, rng, ang} = K;
 
-export const GOLD = M.trim('#a8822e', '#d8b860'), SILV = M.trim('#a8acb4', '#e0e4ea', { metal: 0.4 });
+export const GOLD = M.trim('#a8822e', '#d8b860');
 export const ERMINE = M.dots('#dcd8d0', '#3a3a3a', { scale: 34 });
-export const WHITE = M.linen('#d8d2c4'), BLACK = M.cloth('#26242a');
+export const WHITE = M.linen('#d8d2c4');
 export const EYES = { brown: ['#5b3b22', '#b08050'], blue: ['#3e6a96', '#a0c0d8'], green: ['#4a6a3a', '#b0b070'], grey: ['#6a7480', '#b8c0c8'], hazel: ['#6a5a2a', '#c0a060'], dark: ['#3a2416', '#8a6040'] };
 export const eyes = k => ({ iris: EYES[k][0], iris2: EYES[k][1] });
 
@@ -102,19 +102,14 @@ export function peasant(k, o = {}) {
 // Common woman's dress with apron.
 export function kirtle(k, o = {}) {
   const m = o.m || M.wool('#6a5a48', { wear: 0.5 }), bl = o.blouse || M.linen('#d8d0bc', { wear: 0.4 });
-  k.top(bl, { neck: 'scoop', depth: 0.18, u0: 0.2, sleeve: o.sleeve ?? 1.3, sl: { loose: 0.2, baggy: 0.15 } });
-  k.vest(m, { u0: 0.2, gap: 0.08, open: 0.3, vbot: 0.6, vtop: 1.08, lace: '#3a2a20', l0: 0.35, l1: 0.65 });
+  k.top(bl, { neck: 'scoop', depth: 0.14, u0: 0.5, sleeve: o.sleeve ?? 1.3, sl: { loose: 0.2, baggy: 0.15 } });
+  W.top(k.B, m, { neck: 'scoop', depth: 0.3, u0: 0.2, sleeve: 0, off: 0.01, folds: 0.5 });
+  if (k.M.detail >= 0.45) { const d = k.M.detail; k.M.detail = Math.max(d, 0.5); W.laces(k.B, '#3a2a20', { u0: 0.38, u1: 0.74, w: 0.12, n: 4, off: 0.014 * k.H }); k.M.detail = d; }
   const S = k.skirt(o.skirtM || m, { u0: 0.3, hem: o.hem ?? 0.04, flare: 0.1, off: 0.012, folds: 10, foldA: 0.012 });
-  if (o.apron !== false) k.skirtPanel(S, o.apron || M.linen('#d8d0c0', { wear: 0.5 }), { w: t => 0.75 - 0.1 * t, t1: 0.85, off: 0.006 });
+  if (o.apron !== false) k.skirtPanel(S, o.apron || M.linen('#d8d0c0', { wear: 0.5 }), { w: t => 0.75 - 0.1 * t, t1: 0.85, off: 0.007 });
   k.belt(o.apron || '#cfc6b4', { u: 0.3, w: 0.04, off: 0.02, buckle: false });
   k.shoes('#3a2a20');
   return S;
-}
-// Mail coif around the face.
-export function coif(k, m = M.mail()) {
-  const { A, B, M: Mo } = k, S = K.skull(A); Mo.use(m, 'head');
-  const P = (u, v) => { const b = lerp(1.57, -1.1, v), ap = 0.95 * ss(0.75, 0.45, b) * (1 - ss(-0.75, -1.05, b)); const a = lerp(ap, TAU - ap, u); let p = S.at(a, Math.max(b, -0.6), 0.07); if (b < -0.6) { const t = (-0.6 - b) / 0.5; p = [p[0] * (1 + t * 0.9), p[1] - t * 1.1, p[2] * (1 + t * 0.5)]; } return p; };
-  Mo.grid(Mo.seg(20, 10), Mo.seg(12, 6), (u, v) => { const p = P(u, v); return { p: A.W(p), w: wmix(Mo.w('head'), Mo.w('chest'), ss(-0.7, -1.6, p[1])), uv: [u * A.S * 5, v * A.S * 3] }; }, { flip: true });
 }
 // Tabard over armour.
 export function tabard(k, m, o = {}) {
@@ -124,8 +119,6 @@ export function tabard(k, m, o = {}) {
   k.belt(o.belt || M.leather('#3a2a20'), { u: 0.15, off: off + 0.008, w: 0.07 });
   return S;
 }
-// Face paint helpers.
-export const warPaint = c => (p, n, o) => { const ax = Math.abs(p[0]); const s = ss(0.03, 0.015, Math.abs(p[1] + 0.22 + (ax - 0.3) * 0.1)) * ss(0.16, 0.2, ax) * ss(0.46, 0.42, ax) * ss(0.3, 0.5, p[2]); return mix(o, col(c), s * 0.9); };
 // Crisp painted stroke on the face (war paint, scars, freckles). pts in head units [x, y].
 export function faceStroke(A, c, pts, w = 0.03, o = {}) {
   const Mo = A.M, P = pts.map(([x, y]) => A.front(x, y, 0.1));
@@ -166,7 +159,7 @@ export function capelet(k, m, o = {}) {
   const { B, M: Mo, H } = k, mm = K.G(m), gap = o.gap ?? 0.15, drop = (o.drop ?? 0.16) * H, shx = B.shX + B.armR(0.2) * 1.9 + 0.01 * H;
   const zc = B.spineZ(B.shY), [, f, b] = B.radii(0.7);
   const P = (u, v, ins = 0) => { const a = lerp(gap, TAU - gap, u), n0 = B.torso(1.1, a, 0.012 * H), sa = Math.sin(a), ca = Math.cos(a);
-    const rx = shx + (o.flare ?? 0.02) * H - ins, rz = (ca > 0 ? f : b) + 0.04 * H - ins, e = Math.sin(Math.min(1, v * 1.25) * PI / 2), fold = 0.006 * H * Math.sin(a * 9) * v;
+    const rx = shx + (o.flare ?? 0.02) * H - ins, rz = (ca > 0 ? f : b) + (o.depth ?? 0.04) * H - ins, e = Math.sin(Math.min(1, v * 1.25) * PI / 2), fold = 0.006 * H * Math.sin(a * 9) * v;
     const y = n0[1] - drop * v ** 1.6 * (o.frontK ? lerp(o.frontK, 1, ss(0.2, 1.6, ang(a))) : 1) + (o.scallop ? o.scallop * H * Math.abs(Math.sin(a * 6)) * v : 0);
     return [lerp(n0[0], sa * (rx + fold), e), y, lerp(n0[2], zc + ca * (rz + fold), e)]; };
   const wf = (p, v) => wmix(wmix(Mo.w('chest'), Mo.w('shoulder' + (p[0] > 0 ? 'L' : 'R')), 0.5 * ss(0.3, 1, Math.abs(p[0]) / B.shX)), Mo.w('upperArm' + (p[0] > 0 ? 'L' : 'R')), 0.45 * v * ss(0.6, 1.2, Math.abs(p[0]) / B.shX));
@@ -174,14 +167,10 @@ export function capelet(k, m, o = {}) {
   for (const s of [0, 1]) Mo.grid(Mo.seg(28, 12), Mo.seg(6, 3), (u, v) => { const p = P(u, v, s * 0.004 * H); return { p, w: wf(p, v), c: s ? shade(mm.c, 0.55) : mm.c }; }, { flip: !s });
   if (o.trim) { Mo.use(K.G(o.trim, 'trim')); Mo.tube(t => P(t, 1), 0.006 * H, { nu: 5, nv: Mo.seg(28, 12), w: (t, _, p) => wf(p, 1) }); }
 }
-// Ruffled or pointed skirt overlay (peplum, overskirt).
+// Skirt overlay (peplum, overskirt).
 export function overskirt(k, m, o = {}) { return k.skirt(m, { u0: 0.33, hem: 0.3, flare: 0.1, off: 0.016, folds: 10, foldA: 0.008, follow: 'skirt', hideLegs: false, ...o }); }
-// Pointed dagged hem for overskirts.
-export const dags = (n, h) => a => h * Math.abs(((a * n / TAU) % 1 + 1) % 1 - 0.5) * 2;
 // Bow on the head.
 export function headBow(k, dir, c, s = 1, off = 0.15) { const d = norm(dir), p = k.A.on(d, off); W.bow(k.B, k.A.W(p), c, s, { w: k.M.w('head'), n: d, tl: 1.3 }); }
-// Skirt with stockings when shortened.
-export function shortHem(k, legs = '#d8d0c0', t0 = 0.3) { hose(k, legs, t0); }
 // Generic variation helpers for extras.
 export const vary = (c, base, amt = 0.1) => { const o = { ...base }; for (const key of ['jw', 'jr', 'chw', 'chr', 'np', 'ntip', 'nw', 'mw', 'er', 'apple', 'ckw']) { const v = o[key] ?? K.HUMAN[key]; o[key] = v * (1 + (c.rnd() - 0.5) * 2 * amt); } o.chy = (o.chy ?? K.HUMAN.chy) + (c.rnd() - 0.5) * amt * 0.5; return o; };
 export const EYE_KEYS = ['brown', 'blue', 'green', 'grey', 'hazel', 'dark'];
@@ -245,3 +234,28 @@ export function backWings(k, m, o = {}) {
 }
 // Base values so `vary` jitters around the feminine defaults.
 export const FEM = { jw: 0.37, jr: 0.19, chw: 0.14, chr: 0.145, np: 0.13, ntip: 0.085, nw: 0.055, mw: 0.215, er: 0.162, apple: 0.15, ckw: 0.39, chy: -0.82 };
+// Waist apron hanging clear of a tunic or belly.
+export function apron(k, m, o = {}) {
+  const u = o.u ?? 0.24, off = o.off ?? 0.024, sp = o.span ?? 1.15;
+  const S = k.skirt(m, { u0: u, hem: o.hem ?? 0.2, a0: -sp, a1: sp, off, flare: o.flare ?? 0.05, folds: 5, foldA: 0.005, name: 'apron', panels: [['F', 0], ['L', 1.2], ['R', -1.2]], hideLegs: false, noSnap: true });
+  k.belt(m, { u, w: 0.045, off: off + 0.002, buckle: false });
+  if (o.bib) { k.panel(m, { u0: u, u1: 0.85, w: v => lerp(0.9, 0.5, ss(u, 0.85, v)), off: 0.016 });
+    for (const q of [1, -1]) k.line(m, [[0.83, q * 0.42], [1.0, q * 0.8], [1.1, q * 1.7], [1.08, q * 2.9]], 0.007, 0.016); }
+  return S;
+}
+// Knitted shawl lying over the shoulders, crossed in front.
+export function shawl(k, m, o = {}) {
+  const { B, H } = k, d = o.drop ?? 0.3;
+  const lo = a => { const x = ang(a); return 1.1 - d * (0.55 + 0.6 * ss(1.6, 0.2, x) + 0.7 * ss(1.8, PI, x)); };
+  B.shell(K.G(m, 'wool'), { u0: lo, u1: 1.16, a0: v => lerp(0.05, 0.3, v), a1: v => TAU - lerp(0.05, 0.3, v), off: (u, a, v) => (0.014 + 0.008 * (1 - v)) * H, hem0: 0.01 * H, hemA: 0.008 * H, nv: 5, fold: (u, a) => 0.003 * H * Math.sin(a * 14) });
+}
+// Headscarf tied over the hair.
+export function headscarf(k, m, o = {}) {
+  const { A, M: Mo } = k, mm = K.G(m, 'linen'), S = K.skull(A), vol = o.vol ?? 0.17;
+  Mo.use(mm, 'head');
+  const line = K.hairline({ front: o.front ?? 0.5, side: 0.0, back: -0.8, temple: 0 });
+  K.cap(A, { line, vol: (a, b, t) => vol * (0.8 + 0.4 * ss(1.5, 3, Math.abs(a))) * (0.6 + 0.4 * ss(0, 0.2, t)) + 0.012 * Math.sin(a * 9 + t * 6) * (1 - t), clump: 0, noPaint: true, c: (a, t) => shade(mm.c, 0.92 + 0.08 * Math.sin(a * 9 + t * 6) * (1 - t)) });
+  Mo.tube(t => { const a = lerp(-PI, PI, t); return A.W(S.at(a, line(a) + 0.06, vol * 0.75)); }, 0.06 * A.S, { nu: 5, nv: Mo.seg(28, 14) });
+  const p = S.at(PI, -0.6, vol + 0.05); Mo.ball(A.W(p), 0.18 * A.S, { nu: 8, nv: 6 });
+  for (const q of [1, -1]) Mo.tube([p, add(p, [q * 0.2, -0.5, -0.15]), add(p, [q * 0.3, -1.0, -0.15])].map(A.W), t => [0.16 * (1 - t * 0.6) * A.S, 0.03 * A.S], { nu: 5, nv: 4, up: [0, 0, 1] });
+}

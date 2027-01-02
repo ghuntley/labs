@@ -1,7 +1,7 @@
 // Shrek, Fiona and the triplets.
 import * as K from '../build/kit.js';
-import { shrekHead, fionaHead, babyHead } from '../build/faces.js';
-const { M, W, wear, lerp, ss, gauss, add, sub, mul, madd, mix, norm, col, shade, tint, mat, wmix, spline, rot, frame, PI, TAU, rng, ang, clamp } = K;
+import { shrekHead, fionaHead, babyHead} from '../build/faces.js';
+const { M, W, wear, lerp, ss, add, col, shade, mat, frame, PI, TAU, rng, clamp} = K;
 
 // Towering powdered court wig with twin peaks, side rolls and little bows.
 const courtWig = (tall, bowC) => ({ style: 'custom', col: '#dcd8d0', fn(X, L) {

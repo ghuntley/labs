@@ -1,7 +1,7 @@
 // Merlin, Queen Lillian, the princesses and the stepsisters.
 import * as K from '../../beasts/build/kit.js';
-import { GOLD, SILV, ERMINE, eyes, gown, robe, hose, skirtEmblem, faceStroke, limbDecal, tornSleeve, dangle, bracers, strap, capelet, overskirt, headBow } from './common.js';
-const { M, W, wear, lerp, ss, gauss, add, sub, mul, madd, mix, norm, col, shade, mat, wmix, spline, rot, frame, inF, PI, TAU, rng, ang, clamp } = K;
+import { GOLD, ERMINE, eyes, gown, robe, hose, faceStroke, limbDecal, tornSleeve, dangle, bracers, strap, overskirt, headBow} from './common.js';
+const { M, W, wear, lerp, ss, add, mul, madd, mix, norm, col, shade, mat, wmix, PI, TAU, rng, ang, clamp} = K;
 
 const princess = o => K.build('woman', { heads: 6.0, waistW: 0.058, waistD: 0.046, pelW: 0.09, neckLen: 0.028, ...o });
 const pretty = o => ({ lipCol: '#b85a5a', neck: 0.32, au: 0.5, ...o });

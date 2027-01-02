@@ -1,7 +1,7 @@
 // The regulars of the Poisoned Apple, pirates, knights and dwarfs.
 import * as K from '../../beasts/build/kit.js';
-import { GOLD, SILV, WHITE, eyes, gown, robe, hose, coif, tabard, frock, jabot, faceStroke, wart, freckles, limbDecal, dangle, bracers, strap, capelet, overskirt, dags, maskFace, blobHead, backWings, vary, EYE_KEYS } from './common.js';
-const { M, W, wear, lerp, ss, gauss, add, sub, mul, madd, mix, norm, col, shade, mat, wmix, spline, rot, frame, inF, PI, TAU, rng, ang, clamp, pick } = K;
+import { GOLD, WHITE, eyes, gown, hose, tabard, frock, jabot, wart, freckles, limbDecal, dangle, bracers, strap, capelet, maskFace, blobHead, backWings, vary, EYE_KEYS} from './common.js';
+const { M, W, wear, lerp, ss, gauss, add, norm, col, shade, mat, wmix, inF, PI, TAU, rng, ang, clamp, pick} = K;
 
 const mean = { bi: -0.4, bo: 0.2, bz: 0.5, sm: -0.25, lid: 0.12 };
 const sly = { smL: 0.55, smR: 0.05, biL: 0.3, boL: 0.4, biR: -0.3, lid: 0.15 };

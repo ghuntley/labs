@@ -1,7 +1,7 @@
 // Worcestershire Academy: students, the jousting team, mascots and staff.
 import * as K from '../../beasts/build/kit.js';
-import { GOLD, eyes, schoolTunic, schoolDress, hose, wings, frock, bracers, strap, maskFace, blobHead, backWings, freckles, vary, EYE_KEYS, FEM } from './common.js';
-const { M, W, wear, lerp, ss, gauss, add, sub, mul, madd, mix, norm, col, shade, mat, wmix, spline, rot, frame, inF, PI, TAU, rng, ang, clamp, pick } = K;
+import { GOLD, eyes, schoolTunic, schoolDress, hose, wings, bracers, maskFace, blobHead, backWings, freckles, vary, EYE_KEYS, FEM} from './common.js';
+const { M, W, wear, lerp, ss, add, mul, col, shade, mat, wmix, PI, TAU, ang, pick} = K;
 
 const PLAID = () => M.plaid('#3a3a54', '#6a3440', { scale: 24 });
 const MAROON = '#7a2e34', MUSTARD = '#b08a34';

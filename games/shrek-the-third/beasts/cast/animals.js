@@ -1,8 +1,8 @@
 // Two-legged animals: Puss in Boots, the pigs, the wolf and the blind mice.
 import * as K from '../build/kit.js';
-import { snoutHead } from '../build/snout.js';
-import { babyHead } from '../build/faces.js';
-const { M, W, wear, lerp, ss, gauss, add, sub, mul, madd, mix, norm, col, shade, tint, mat, wmix, spline, rot, frame, inF, PI, TAU, rng, ang, clamp, fbm, noise, Sculpt } = K;
+import { snoutHead} from '../build/snout.js';
+import { babyHead} from '../build/faces.js';
+const { M, W, wear, lerp, ss, gauss, add, sub, mul, madd, mix, norm, col, shade, mat, wmix, frame, inF, PI, TAU, rng, ang, clamp, fbm, Sculpt} = K;
 
 // ------------------------------------------------------------------ Puss
 function catHead(at, skin, o = {}) {

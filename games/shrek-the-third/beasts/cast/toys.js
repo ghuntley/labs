@@ -1,9 +1,9 @@
 // Gingerbread people, Pinocchio, the Cyclops family and the evil trees.
 import * as K from '../build/kit.js';
-import { Body } from '../build/body.js';
-import { finishBiped } from '../build/figure.js';
-import { sculptMesh } from '../build/skin.js';
-const { M, W, wear, lerp, ss, gauss, add, sub, mul, madd, mix, norm, cross, col, shade, mat, wmix, spline, rot, frame, inF, PI, TAU, rng, ang, clamp, fbm, noise, Sculpt, Model } = K;
+import { Body} from '../build/body.js';
+import { finishBiped} from '../build/figure.js';
+import { sculptMesh} from '../build/skin.js';
+const { M, W, wear, lerp, ss, add, sub, mul, madd, mix, norm, col, shade, mat, wmix, spline, PI, TAU, rng, fbm, noise, Sculpt, Model} = K;
 
 // ------------------------------------------------------------------ gingerbread
 function cookie(c, o = {}) {

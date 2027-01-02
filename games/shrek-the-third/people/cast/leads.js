@@ -1,7 +1,7 @@
 // Artie and Prince Charming.
 import * as K from '../../beasts/build/kit.js';
-import { GOLD, SILV, ERMINE, eyes, scatter, skirtEmblem, wings, hose, doublet, schoolTunic } from './common.js';
-const { M, W, wear, lerp, ss, gauss, add, mul, mix, col, shade, mat, PI, TAU, ang } = K;
+import { GOLD, ERMINE, eyes, scatter, skirtEmblem, doublet, schoolTunic} from './common.js';
+const { M, W, wear, col, PI, TAU, ang} = K;
 
 export function artie(c) {
   const crowned = c.is('crowned'), arm = c.is('armour');

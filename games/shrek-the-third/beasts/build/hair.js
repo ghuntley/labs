@@ -258,7 +258,7 @@ function combed(X, o = {}) {
 }
 
 const STYLES = {
-  short(X) { const { A, st, vol } = X; cap(A, { ...st, vol }); if (X.det > 0.4) crop(X, { n: st.n || 18, len: 0.4, ...st.crop }); if (st.fringe !== false) fringe(X, { n: 6, low: (st.front ?? 0.52) - 0.1, sweep: st.sweep ?? 0.35, puff: 0.02, w: 0.16, ...(st.fr || {}) }); },
+  short(X) { const { A, st, vol } = X; cap(A, { ...st, vol }); if (X.det > 0.4) crop(X, { n: st.n || 18, len: 0.4, ...st.crop }); if (st.fringe !== false) fringe(X, { n: 7, low: (st.front ?? 0.52) - 0.08, sweep: st.sweep ?? 0.35, puff: 0.02, w: 0.2, hold: 0.6, jit: 0.07, out: 0.03, ...(st.fr || {}) }); },
   crop(X) { cap(X.A, { vol: 0.04, ...X.st }); },
   messy(X) { const { A, st } = X; cap(A, { front: 0.48, side: 0.0, back: -0.6, ...st, vol: st.vol ?? 0.12 }); crop(X, { n: 30, len: 0.55, puff: 0.08, over: 0.15, flick: 0.07, w: 0.17, flow: 0.4, line: hairline({ front: 0.48, side: 0.0, back: -0.6, ...st }), ...st.crop }); fringe(X, { n: 8, low: 0.22, sweep: st.sweep ?? 0.3, puff: 0.1, w: 0.17, jit: 0.2, span: 1.0, out: 0.1, ...(st.fr || {}) }); },
   // Smooth layered hair: a solid mass with broad locks combed from a parting. Covers most human styles.
@@ -313,9 +313,10 @@ const STYLES = {
     M.ball(A.W(b0), 0.16 * A.S, { nu: 8, nv: 6 });
     if (st.tie) { const cur = M.mats[M.cur]; M.use(mat('cloth', st.tie), 'head'); M.tube([A.W(mix(pts[0], pts[1], 0.2)), A.W(mix(pts[0], pts[1], 0.6))], 0.15 * A.S, { nu: 8, nv: 1, cap0: true, cap1: true }); M.use(cur, 'head'); }
     for (let i = 0; i < 5; i++) { const o = [(R1(i) - 0.5) * 0.25, 0, (R1(i + 9) - 0.5) * 0.2]; lock(A, pts.map((p, j) => add(p, mul(o, j / 2))), { w: 0.17, th: 0.12, wf: p => wf(A.W(p)), ...X.lc(0.9 + i * 0.05), taper: t => (0.5 + 0.7 * Math.sin(Math.min(1, t * 1.3) * PI * 0.6)) * (1 - ss(0.6, 1, t) * 0.9) }); } },
-  pigtails(X) { const { A, K, st, M, hb } = X; cap(A, { front: 0.5, vol: 0.09, ...st }); fringe(X, { n: 7, low: 0.32, sweep: 0.1, center: true, ...(st.fr || {}) });
-    for (const k of [1, -1]) { const b0 = K.at(k * 1.9, st.pb ?? 0.1, 0.08), L = st.len ?? 1.0, pts = [b0, add(b0, [k * 0.3, -0.1, 0]), add(b0, [k * 0.42, -L * 0.55, 0]), add(b0, [k * 0.4, -L, 0.05])];
-      if (st.braids) braid(X, pts, { r: 0.13, name: 'pig' + (k > 0 ? 'L' : 'R'), tie: st.tie }); else { const W = pts.map(A.W), ids = springChain(M, 'pig' + (k > 0 ? 'L' : 'R'), 'head', W, { k: 50, d: 5, g: 0.8 }), wf = alongW(ids, W, hb, 0.4); lock(A, pts, { w: 0.18, th: 0.16, wf: p => wf(A.W(p)), ...X.lc(), taper: t => (0.5 + 0.6 * Math.sin(t * PI * 0.8)) * (1 - ss(0.7, 1, t) * 0.8) }); } } },
+  pigtails(X) { const { A, K, st, M, hb } = X; cap(A, { front: 0.5, side: 0.05, back: -0.7, vol: 0.09, clump: 0.08, ...st }); fringe(X, { n: 7, low: 0.36, sweep: 0.15, center: true, hold: 0.6, jit: 0.06, ...(st.fr || {}) });
+    for (const k of [1, -1]) { const b0 = K.at(k * 1.9, st.pb ?? -0.1, 0.05), L = st.len ?? 1.0, pts = [b0, add(b0, [k * 0.25, -0.15, -0.05]), add(b0, [k * 0.35, -L * 0.55, -0.05]), add(b0, [k * 0.35, -L, 0.0])];
+      M.ball(A.W(b0), 0.16 * A.S, { nu: 8, nv: 6 });
+      if (st.braids) braid(X, pts, { r: 0.15, name: 'pig' + (k > 0 ? 'L' : 'R'), tie: st.tie }); else { const W = pts.map(A.W), ids = springChain(M, 'pig' + (k > 0 ? 'L' : 'R'), 'head', W, { k: 50, d: 5, g: 0.8 }), wf = alongW(ids, W, hb, 0.4); lock(A, pts, { w: 0.18, th: 0.16, wf: p => wf(A.W(p)), ...X.lc(), taper: t => (0.5 + 0.6 * Math.sin(t * PI * 0.8)) * (1 - ss(0.7, 1, t) * 0.8) }); } } },
   braid(X) { const { K, st } = X; combed(X, { ...st, vol: st.vol ?? 0.1, to: [PI, -0.4] }); if (st.fr) fringe(X, st.fr);
     const b0 = K.at(PI, -0.4, 0.1), L = st.len ?? 2.5, n = Math.max(3, Math.round(L / 0.9)), pts = [b0];
     for (let i = 1; i <= n; i++) { const t = i / n; let p = add(b0, [0, -L * t, -0.3 * Math.sin(Math.min(1, t * 3) * PI / 2) - (st.away ?? 0.1) * t]); if (st.path) p = st.path(p, t, b0); pts.push(p); }
@@ -337,10 +338,12 @@ const STYLES = {
     const cc = shade(c, 0.7); for (let i = A.base; i < A.base + A.count; i++) { const q = sub(A.L(M.pos(i)), K.C), a = Math.atan2(q[0], q[2]), b = Math.atan2(q[1], Math.hypot(q[0], q[2])); const k = ss(line(a) - 0.03, line(a) + 0.06, b); if (k > 0) for (let j = 0; j < 3; j++) M.C[i * 3 + j] = lerp(M.C[i * 3 + j], cc[j], k); }
   },
   // bald on top with a fringe around the back (Merlin, monks, old men)
-  fringe(X) { const { A, K, st, M, R, lc } = X; const a0 = st.a0 ?? 1.25;
-    cap(A, { a0, a1: TAU - a0, line: a => -0.6 + 0.3 * ss(2.2, 1.3, Math.abs(a > PI ? a - TAU : a)), bMax: a => (st.high ?? 0.35), vol: (a, b, t) => 0.1 * Math.sin(t * PI) + 0.01, noTuck: true });
+  fringe(X) { const { A, K, st, M, R, lc } = X; const a0 = st.a0 ?? 1.3, hi = st.high ?? 0.3, wrapA = a => (a > PI ? a - TAU : a);
+    const edge = a => ss(a0, a0 + 0.35, Math.abs(wrapA(a)));
+    const lo = a => lerp(-0.35, -0.8, ss(1.5, 2.6, Math.abs(wrapA(a)))), top = a => lerp(lo(a) + 0.25, hi, edge(a));
+    cap(A, { a0, a1: TAU - a0, line: lo, bMax: top, vol: (a, b, t) => 0.13 * Math.sin(t * PI) * (0.3 + 0.7 * edge(a)) - 0.01, noTuck: true, clump: 0.1 });
     if (st.len) curtain(A, X, { len: st.len, a0: a0 + 0.1, top: -0.1, vol: 0.1, w: 0.2, th: 0.08, flare: 0.25, wave: 0.05, n: M.seg(12, 6) });
-    else for (let i = 0; i < 12; i++) { const a = lerp(a0 + 0.1, TAU - a0 - 0.1, i / 11), aa = a > PI ? a - TAU : a; lock(A, [K.at(aa, 0.3, 0.05), K.at(aa, 0.0, 0.16), K.at(aa + 0.1, -0.4, 0.14)], { w: 0.2, th: 0.09, ...lc(0.9 + 0.2 * R()) }); } },
+    else { const n = M.seg(14, 8); for (let i = 0; i < n; i++) { const a = lerp(a0 + 0.2, TAU - a0 - 0.2, i / (n - 1)), aa = wrapA(a), k = Math.sign(aa); lock(A, [K.at(aa, top(aa) - 0.05, 0.0), K.at(aa + k * 0.1, lerp(top(aa), lo(aa), 0.4), 0.14), K.at(aa + k * 0.2, lo(aa) + 0.05, 0.05)], { w: 0.22, th: 0.07, ...lc(0.92 + 0.16 * R()), hold: 0.6, n: 5 }); } } },
   // powdered barrister wig / royal wig with rolls
   wig(X) { const { A, K, st, M, c } = X; cap(A, { front: 0.52, side: 0.0, back: -0.6, vol: (a, b, t) => 0.12 + 0.12 * ss(0.5, 1.3, b) * ss(0, 0.5, t) + 0.1 * gauss(Math.abs(a) - 0.4, 0.3) * ss(0.6, 1, b) });
     const rows = st.rows ?? 4;
@@ -352,11 +355,16 @@ const STYLES = {
     M.grid(M.seg(20, 10), M.seg(14, 7), (u, v) => { const a = u * TAU, y = lerp(0.1, 1 + h, v), r = (0.95 * Math.sin(Math.min(1, 0.25 + v * 0.95) * PI) ** 0.5 + 0.05) * (1 + 0.06 * Math.sin(v * 30 + a * 2)) * (v > 0.97 ? 0.3 : 1); const zc = -0.15 - 0.1 * v; return { p: A.W([Math.sin(a) * r * 0.95, y, zc + Math.cos(a) * r * (Math.cos(a) > 0 ? lerp(0.75, 0.9, v) : 1.05)]), c: shade(c, 0.8 + 0.25 * Math.sin(v * 30 + a * 2) * 0.5 + 0.2 * v) }; }, { wrap: true });
     for (const k of [1, -1]) for (let i = 0; i < 2; i++) M.tube([A.W([k * 0.85, 0.1 - i * 0.28, 0.2]), A.W([k * 0.9, 0.1 - i * 0.28, -0.6])], 0.15 * A.S, { nu: 8, nv: 2, round0: 0.4, round1: 0.4 }); },
   spiky(X) { const { A, K, st, M, R, lc } = X; cap(A, { vol: 0.08, ...st }); const n = Math.round(18 * Math.max(0.6, M.detail)); for (let i = 0; i < n; i++) { const a = -PI + TAU * ((i * 0.618) % 1), b = lerp(0.55, 1.5, (i * 0.755) % 1), p = K.at(a, b, 0.0), d = norm(add(dirAB(a, b), [0, 0.6, -0.2])), L = (st.len ?? 0.4) * (0.75 + 0.4 * R()); lock(A, [p, madd(p, d, L * 0.5), madd(p, d, L)], { w: 0.22, th: 0.17, ...lc(0.9 + 0.2 * R()), taper: t => 1 - t * 0.95, n: 4, soft: 0.3 }); } },
-  slick(X) { const { A, K, st, M, lc, R } = X; const ln = hairline({ front: 0.54, ...st });
-    cap(A, { line: ln, vol: (a, b, t) => 0.06 + 0.1 * (st.quiff ?? 1) * gauss(b - 0.9, 0.3) * ss(1.4, 0, Math.abs(a)), clump: 0.06 });
-    for (let i = 0; i < 11; i++) { const x = lerp(-0.62, 0.62, i / 10), pts = [];
-      for (let j = 0; j <= 5; j++) { const th = lerp(0.62 + Math.abs(x) * -0.3 + 0.05, 3.3, j / 5), d = norm([x * 1.1, Math.sin(th), Math.cos(th)]); const a = Math.atan2(d[0], d[2]), b = Math.asin(d[1]); pts.push(K.at(a, b, 0.05 + 0.1 * (st.quiff ?? 1) * gauss(j - 1, 0.8) * (1 - Math.abs(x)) + 0.02)); }
-      lock(A, pts, { w: 0.16, th: 0.045, ...lc(0.95 + 0.1 * R()), hold: 0.75, n: 9 }); } },
+  slick(X) { // combed straight back, strands running front to nape
+    const { A, K, st, M, c } = X, ln = hairline({ front: 0.56, side: 0.12, back: -0.7, temple: 0.1, ...st }), q = st.quiff ?? 1, vol = st.vol ?? 0.07;
+    const V = (a, b) => vol + 0.1 * q * gauss(b - 0.9, 0.32) * ss(1.3, 0, Math.abs(a)) + 0.02 * ss(0.5, 1.4, b);
+    const nu = M.seg(48, 24), nv = M.seg(14, 8);
+    M.grid(nu, nv, (u, v, i) => { const a = lerp(-PI, PI, u), t = v ** 1.3, b = lerp(ln(a), PI / 2, t), off = lerp(-0.01, V(a, b), ss(0, 0.15, t));
+      const p = K.at(a, b, off), d = norm(sub(p, K.C)), along = Math.atan2(d[1], d[2]), s = Math.sin(d[0] * 60);
+      const pp = madd(p, d, 0.008 * s * ss(0.1, 0.3, t));
+      return { p: A.W(pp), c: shade(c, (0.85 + 0.2 * ss(0, 0.6, t)) * (1 + 0.12 * s)), uv: [d[0] * A.S * 2.5, (along < 0 && d[2] < 0 ? along + TAU : along) * A.S * 1.5] }; }, { wrap: true });
+    const cc = shade(c, 0.8); for (let i = A.base; i < A.base + A.count; i++) { const r = sub(A.L(M.pos(i)), K.C), a = Math.atan2(r[0], r[2]), b = Math.atan2(r[1], Math.hypot(r[0], r[2])); const k = ss(ln(a) - 0.03, ln(a) + 0.06, b); if (k > 0) for (let j = 0; j < 3; j++) M.C[i * 3 + j] = lerp(M.C[i * 3 + j], cc[j], k); }
+  },
   // Farquaad bowl / pageboy
   bowl(X) { const { A, K, st, M, c } = X; const low = st.low ?? -0.55, fr = st.front ?? 0.32, vol = st.vol ?? 0.12, a0 = st.a0 ?? 0.85, bulge = st.bulge ?? 0.06;
     const nu = Math.round(M.seg(40, 20) / 4) * 4, nd = M.seg(8, 4), nh = M.seg(5, 3), nv = nd + nh + 2;
