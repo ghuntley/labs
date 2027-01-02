@@ -1,13 +1,171 @@
-// PLACEHOLDER
 import lines from './lines/cruiser.js';
+import * as K from './kit.js';
+
+const M = { variant: 'mattress' };
+function workers(g) {
+  const foreman = K.extra(g, 'foreman', 'man:worker', 'foreman', { name: 'Foreman', hold: 'clipboard' });
+  const w2 = K.extra(g, 'worker2', 'man:worker', 'worker', { pose: 'look_out' });
+  const crane = g.thing('crane'), [rx, ry, rz] = crane.data.reach;
+  K.extra(g, 'worker3', 'man:worker', [...crane.at(-rx, ry - 0.5, rz), crane.heading], { fixed: true, pose: 'look_out' });
+  g.hum('crane', { at: 'crane', vol: 0.5 });
+  return { foreman, w2 };
+}
+function aboard(g, z = -20) {
+  const car = g.car('cruiser', 'cruiser', [6.1, 0, z, K.PI]);
+  const c = K.crew(g, ['phil', 'stu', 'alan'], [6.1, z], 'rough', { swap: false, idle: false });
+  c.baby = g.add('baby', car.pos); K.load(g, car, [c.phil, c.stu, c.alan, c.baby]);
+  c.phil.mark('shades'); g.hold(true);
+  return { car, ...c };
+}
+// Parked traffic hemming the cruiser in.
+function jam(g, car) {
+  const kinds = ['sedan', 'taxi', 'suv', 'sedan', 'pickup', 'luxury', 'van', 'taxi'], out = [];
+  let i = 0;
+  for (const x of [2.5, 6.1, 9.7]) for (let k = -1; k < 5; k++) {
+    const z = car.pos[2] - 9 - k * 8 - (x === 6.1 ? 0 : 3);
+    if (x === 6.1 && k < 0) continue;
+    out.push(g.car('jam' + i, kinds[i % kinds.length], [x, 0, z, K.PI], { data: { seed: i * 7 + 3 } })); i++;
+  }
+  return out;
+}
 
 export default {
-  id: 'cruiser', lines, places: ['yard'], cast: ['phil'],
+  id: 'cruiser', lines, places: ['forecourt', 'strip'], cast: ['phil:rough', 'stu:rough', 'alan:rough', 'baby', 'valet', 'man:worker'],
+  props: ['cruiser', 'car_seat', 'mattress', 'ticket', 'keys', 'clipboard', 'sedan', 'taxi', 'cone'],
+  memo: { bluffed: true },
+  clues: [
+    { id: 'impaled', title: 'Mattress on the statue', text: 'Doug’s mattress ended up on the emperor’s raised arm. Thrown from a window?', time: '??:??', scene: 1 },
+    { id: 'squadcar', title: 'A police cruiser', text: 'The valet ticket belongs to a squad car. Sid’s convertible is missing too.', time: '5:15 AM', scene: 2 },
+  ],
+  photos: [{ id: 'salute', title: 'On patrol', text: 'Four friends salute beside a suspiciously available squad car.', art: 'assets/morning/photos/salute.webp' }],
   scenes: [
-    { id: 'start', title: "Your Car, Officers", place: 'yard', script: [958, 1032], async run(g) {
-      g.lead('phil', 'start');
-      await g.say('intro.1');
-      await g.reach('c', 'Walk to the marker');
+    { id: 'valet', title: 'The ticket', place: 'forecourt', with: M, script: [958, 967], film: [1899, 1914], async run(g) {
+      const { phil } = K.crew(g, ['phil', 'alan', 'stu'], 'start', 'rough', { baby: true, swap: false });
+      const valet = g.add('valet', 'valet'); workers(g);
+      K.open(g, 'Your Car, Officers', '', 'caper'); g.energy(0.3);
+      await g.cut(() => K.establish(g, [16, 6, 14], [0, 2, -6], [8, 3, 8], { sec: 3 }));
+      await g.reach([-1.5, -5], 'Walk out to the valet stand');
+      await g.cut(async () => {
+        K.stage(g, { phil: [-1.9, 0, -5.4, 1.4], alan: [0.3, 0, -5.2, -1.6], stu: [-0.7, 0, -6.9, -0.2] });
+        await g.talk('valet');
+      });
+      await g.use('valet_front', 'Hand over the valet ticket', { text: 'Give the ticket to the valet', r: 2.2 });
+      phil.hold('ticket'); await phil.play('give', { sec: 0.8 }); phil.hold(null); valet.hold('ticket'); valet.play('nod');
+      g.sound('paper'); valet.run([-20, -2], { speed: 4 }).then(() => valet.hide());
+      await g.wait(0.8);
+    } },
+
+    { id: 'mattress', title: 'Something on the statue', place: 'forecourt', with: M, script: [968, 983], film: [1914, 1952], async run(g) {
+      const { stu, phil } = K.crew(g, ['stu', 'phil', 'alan'], [1, 0, -1.5, 0.5], 'rough', { baby: true });
+      const { foreman } = workers(g); g.music('mystery', { energy: 0.3 });
+      g.photo('salute', 'photo');
+      g.cue('lift', 0);
+      await g.cut(async () => {
+        K.shot(g, [30, 3, 6], [14, 5, 22], { fov: 45, sec: 4 });
+        await g.talk('crane', { cam: false });
+        g.cam.frame(stu, 'medium', { sec: 3 }); await g.talk(['spot.1'], { cam: false });
+        g.sound('sting_reveal');
+        g.cam.shot({ from: [4, 1.6, 4], at: [14, 6.5, 22], fov: 40, sec: 3, to: { fov: 22 } });
+        await g.talk(['spot.2'], { cam: false });
+      });
+      await g.reach('statue_view', 'Get a closer look at the statue', { r: 3 });
+      await g.play('deduce', { mode: 'ask', text: 'Study the scene', rounds: [
+        { q: 'Whose mattress is that?', options: ['Housekeeping’s spare', 'The one missing from Doug’s bed', 'The emperor’s'], answer: 1 },
+      ] });
+      g.clue('impaled');
+      g.hint('Phil does the talking. {swap} to switch, or just walk up', 5);
+      await g.use(foreman, 'Ask what happened', { text: 'Find out what happened', need: 'phil', r: 2.6 });
+      await g.cut(async () => {
+        K.stage(g, { phil: [10.4, 0, 16.2], stu: [9.2, 0, 16.6], alan: [10.6, 0, 14.9] }, foreman.pos); foreman.turn(phil, true);
+        await g.talk('ask');
+        const r = await g.play('bluff', { with: 'foreman', label: 'Suspicion', rounds: [{ q: 'Play it cool', options: [
+          { line: 'laugh.1', heat: -0.4, reply: 'salute.1', need: 'phil' },
+          { line: 'deny.1', heat: 0.8 },
+        ] }] });
+        g.memo.bluffed = r.slips !== undefined ? !r.slips : (r.heat ?? 0) < 0.5;
+        if (!g.memo.bluffed) await K.react(g, foreman, 'confused', { with: phil });
+        g.cue('lift', 1);
+        K.stage(g, { phil: [8, 0, 12.5, -1.4], stu: [6.5, 0, 12.3, 1.6], alan: [7.4, 0, 11, 0] });
+        await g.talk('how');
+      });
+    } },
+
+    { id: 'officers', title: 'Act natural', place: 'forecourt', with: M, script: [984, 1000], film: [1952, 1980], async run(g) {
+      const { phil, stu, alan, baby } = K.crew(g, ['phil', 'stu', 'alan'], 'curb', 'rough', { spots: ['a', 'b'], baby: true, swap: false });
+      K.stay([stu, alan]); g.cue('lift', 1);
+      const car = g.car('cruiser', 'cruiser', 'car_in'); const valet = g.add('valet', 'car_in'); car.seat(valet, 0);
+      g.music('none');
+      await g.cut(async () => {
+        g.cam.shot({ from: [6, 1.0, -0.5], at: [-10, 1, 3], fov: 40, track: car });
+        await K.drive(g, car, 'car', { sec: g.quick ? 0.1 : 4 });
+        g.sound('car_door'); car.unseat(valet); valet.place([-1.2, 0, 0.6, K.PI]); valet.hold('keys');
+        g.cam.shot({ from: [-3.4, 1.8, 0.2], at: [0, 1.1, 1.0], fov: 58 });
+        await g.talk('arrive', { cam: false });
+        g.sound('sting_comic');
+        g.cam.shot({ from: [0.5, 1.6, 1.6], at: [0, 1.6, -1.8], fov: 55 });
+        for (const a of [phil, stu, alan]) a.emote('shocked');
+        await g.wait(1); await g.talk('cool', { cam: false });
+      }, { keepCam: true });
+      g.clue('squadcar'); g.music('sneak', { energy: 0.5 });
+      g.cam.shot({ from: [1.5, 1.6, 1.4], at: [0, 1.55, -1.8], fov: 50 });
+      await K.strain(g, { text: 'Act like a police officer', label: 'Look official', meter: 'Cool', sec: 5, onPress: s => { if (!s.p || s.t - s.p > 1.5) { s.p = s.t; phil.emote('smug'); } },
+        step: s => stu.emote(s.v < 0.4 ? 'scared' : 'determined', 0.8) });
+      for (const a of [phil, stu, alan]) a.emote('neutral');
+      await g.cut(async () => {
+        await g.talk('tip'); valet.hold(null); phil.hold('keys'); valet.walk(g.spot('valet'));
+      });
+      await g.use([1.0, 1.3], 'Get in the cruiser', { text: 'Get in before anyone asks questions', r: 2.5 });
+      K.control(g, alan); alan.place([-1.2, 0, 5.0, K.PI]); car.seat(phil, 0); car.seat(stu, 1); phil.hold(null);
+      g.cam.shot({ from: [-3.5, 1.8, 7.5], at: [-1, 1, 4], fov: 45 });
+      await g.play('fiddle', { kind: 'pack', verb: 'Buckle', sound: 'lock', label: 'Buckle Carlos in', steps: 3, text: 'Buckle Carlos into his car seat' });
+      baby.carriedBy(null); car.seat(baby, 3); g.sound('lock'); g.sound('baby_coo');
+      await K.over(g, 'buckle');
+      car.seat(alan, 2); g.sound('car_door'); g.sound('engine_start');
+      g.cam.shot({ from: [-6, 1.4, -1], at: [4, 1, 3], fov: 45, track: car });
+      await g.race(K.drive(g, car, 'car_out', { speed: 9, through: true }), g.wait(2.5));
+      await g.fadeOut(0.4);
+    } },
+
+    { id: 'jam', title: 'Gridlock', place: 'strip', with: { variant: 'day', amb: 'car' }, script: [1001, 1018], film: [1980, 2018], async run(g) {
+      const { car, phil, baby } = aboard(g, -60); const traffic = jam(g, car);
+      g.music('none'); g.sound('horn', { vol: 0.5 });
+      // Crawl forward in the jam while they argue.
+      let done = false; const talk = K.carTalk(g, car, 'jam').then(() => { done = true; });
+      g.goal('Inch through traffic'); g.hint('Push forward to crawl. {alt} honks', 5);
+      await g.minigame({
+        kind: 'crawl', buttons: ['alt'], labels: { alt: 'Horn' }, state: { d: 0 },
+        step(s, dt, g, inp) {
+          const go = inp.y > 0.2 || inp.held.use ? 1 : 0;
+          car.speed += (go * K.FEEL.crawlMps - car.speed) * Math.min(1, dt * 3);
+          const lim = s.d < K.FEEL.crawlM + s.t * 0.8; if (!lim) car.speed *= 0.8;
+          const m = car.speed * dt; car.pos[2] -= m; s.d += m; car.brake = !go;
+          for (const t of traffic) { t.speed = 0.8; t.pos[2] -= 0.8 * dt + (t.pos[0] === 6.1 && car.pos[2] - t.pos[2] < 7 ? m : 0); }
+          if (inp.take('alt')) { g.sound('horn', { rate: g.rand.range(0.95, 1.05) }); g.points(5); }
+          if (done && (s.d > 4 || s.t > 40 || g.quick)) return true;
+        },
+        bot(s, inp) { inp.y = 1; },
+      });
+      await talk; car.speed = 0; g.goal('');
+      await g.cut(() => K.carTalk(g, car, 'siren'));
+      K.carCam(g, car, 'dash');
+      await g.react({ label: 'Hit the siren', sec: 2.5 });
+      car.siren = true; car.lights = true; g.sound('siren_whoop'); g.music('chase', { energy: 0.7 }); g.shake(0.2);
+      baby.setPose('happy'); g.sound('baby_laugh');
+      for (const t of traffic) if (t.pos[0] === 6.1) t.glide([t.pos[0] + 2.2, 0, t.pos[2] - 4, K.PI - 0.3], 2.5);
+      phil.hold('radio'); g.sound('pa_click');
+      await g.cut(() => K.carTalk(g, car, 'pa', { n: 3 }));
+    } },
+
+    { id: 'siren', title: 'Make a hole', place: 'strip', with: { variant: 'day' }, script: [1019, 1032], film: [2018, 2042], async run(g) {
+      const { car, baby } = aboard(g, -150); car.siren = true; car.lights = true; baby.setPose('happy');
+      g.music('chase', { energy: 0.9 }); g.hold(false);
+      const giggle = () => { g.sound('baby_laugh', { vol: 0.7 }); };
+      await g.play('drive', {
+        car: 'cruiser', distance: 900, traffic: 0.7, siren: 'on', hazards: 2, hazard: 'cone', maxSpeed: 30, hint: 'The siren parts traffic. {alt} toggles it', text: 'Clear a path to the hospital', lines: 'drive', passengers: ['stu', 'alan'],
+        events: [{ at: 0.25, run: giggle }, { at: 0.55, run: giggle }, { at: 0.8, run: () => { g.emit('feat', { kind: 'siren', n: 1 }); giggle(); } }],
+      });
+      g.sound('siren_whoop');
+      await g.fadeOut(0.5);
     } },
   ],
 };

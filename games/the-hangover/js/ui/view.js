@@ -159,6 +159,7 @@ export async function createView(canvas, o = {}) {
     for (const h of hooks) safe('hook', () => h.update?.(dt, g));
     safe('play view', () => V.play.update(g, dt));
     safe('effects', () => props.update(dt, cam, g));
+    if (V.skipDraw && !cut) return;
     R.render({ dt: rdt, simDt: dt, time: g.clock, fx: g.fx, focus: c.focus, blur: c.blur, cut, g, figs });
   };
   return V;
