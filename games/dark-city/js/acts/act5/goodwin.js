@@ -268,7 +268,7 @@ function bottle(m, x, y, z, c, s = 1, P) {
 function barber(S, f, P) {
   const m = S.m, r = rng(5), top = f.top, hw = f.w / 2;
   const room = { room: 0xd8f4d8 };
-  S.indoor('inWall', 'plaster', 0x8a9a80, 0.24, { ...room, grime: 0.15 }); S.indoor('inFloor', 'checker', 0x5a5a54, 0.08, { ...room, rough: 0.7 }); S.indoor('inTile', 'tileWhite', 0x98a094, 0.16, room);
+  S.indoor('inWall', 'plaster', 0x8a9a80, 0.2, { ...room, grime: 0.15 }); S.indoor('inFloor', 'checker', 0x5a5a54, 0.08, { ...room, rough: 0.7 }); S.indoor('inTile', 'tileWhite', 0x98a094, 0.16, room);
   S.indoor('inPaint', 'painted', 0xffffff, 0.15, { ...room, seam: false, rough: 0.35 }); S.indoor('inChrome', 'metal', 0xb0b4b4, 0.08, { ...room, seam: false, rough: 0.25 });
   S.indoor('inWood', 'wood', 0x6a4a30, 0.16, room);
   if (has(m, 'bottle0')) {
@@ -353,7 +353,7 @@ function barber(S, f, P) {
       const art = !!P.flat.has?.('dial'), framed = (n, x, y, w, h) => put(m, 'frame', x, y, bz - 0.01, 0, { main: 'inWood', glass: pic(P.flat(n), 0.9) }, { s: [w / 0.6, h / 0.75, 1] });
       put(m, 'clock', -1.95, 2.2, bz - 0.01, 0, { main: ['inPaint', 0xc8c8bc], brass: 'inChrome', dark: 'dark', glass: pic(art ? P.flat('dial') : P.lit('dial2'), art ? 1.6 : 0.8) }, { s: 0.85, hero: true });
       put(m, 'hook', -1.0, 2.42, bz - 0.01, 0, { brass: 'inChrome' });
-      put(m, 'cape', -1.0, 2.46, bz - 0.02, 0, { cloth: ['inCloth', 0xc02a24] }, { hero: true, dark: 0.5, s: [1.0, 1.0, 1.2] });
+      put(m, 'cape', -1.0, 2.46, bz - 0.02, 0, { cloth: ['inCloth', 0xa02822] }, { hero: true, dark: 0.5, s: [1.0, 1.0, 1.2] });
       framed('prices', -3.9, 2.0, 0.42, 0.63); framed('tonic', 1.45, 1.85, 0.44, 0.55);
       if (art) framed('cert', -2.85, 1.85, 0.36, 0.27);
       m.use('inWood').box(-3.9, 1.3, bz + 0.15, 1.2, 0.04, 0.3); for (let i = 0; i < 7; i++) bottle(m, -4.4 + i * 0.16, 1.34, bz + 0.15, r.pick(cols), 1, P);
@@ -386,11 +386,11 @@ function barber(S, f, P) {
   });
   barberPole(S, ...f.p(BW[1] + 0.22, 1.3, 0.18), f.yaw);
   S.halo(...f.p(BD, 3.35, 0.9), 1.2, 0xfff0d8, 0.16);
-  lit(S, f, -0.6, 3.2, -2.4, { target: f.p(-1.8, 0.8, -3.4), angle: 1.0, penumbra: 0.7, color: 0xe4f4e8, intensity: 24, range: 8, cast: false, priority: 3, shadow: true, haze: 0 });
-  lit(S, f, 1.5, 2.6, -4.5, { color: 0xe4f4e8, intensity: 3.5, range: 6, cast: false, min: 1, haze: 0 });
-  if (has(m, 'strip')) lit(S, f, 0.3, 2.0, -BDEPTH + 0.6, { color: 0xd8f4e0, intensity: 8, range: 6, cast: false, min: 1, haze: 0, priority: 2 });
+  lit(S, f, -0.6, 3.2, -2.4, { target: f.p(-1.8, 0.8, -3.4), angle: 1.0, penumbra: 0.7, color: 0xe4f4e8, intensity: 20, range: 8, cast: false, priority: 3, shadow: true, haze: 0 });
+  lit(S, f, 1.5, 2.6, -4.5, { color: 0xe4f4e8, intensity: 3.5, range: 6, cast: false, min: 1, haze: 0, priority: 12 });
+  if (has(m, 'strip')) lit(S, f, 0.3, 2.0, -BDEPTH + 0.6, { color: 0xd8f4e0, intensity: 3, range: 6, cast: false, min: 1, haze: 0, priority: 12 });
   // light off the mirrors onto the near side of the chair
-  if (has(m, 'strip')) lit(S, f, -4.4, 2.5, -2.0, { target: f.p(-1.8, 1.1, -3.2), angle: 0.9, penumbra: 0.8, color: 0xe0f0e4, intensity: 16, range: 7, cast: false, min: 1, haze: 0, priority: 2 });
+  if (has(m, 'strip')) lit(S, f, -4.4, 2.5, -2.0, { target: f.p(-1.8, 1.1, -3.2), angle: 0.9, penumbra: 0.8, color: 0xe0f0e4, intensity: 8, range: 7, cast: false, min: 1, haze: 0, priority: 12 });
   lit(S, f, wc, 2.6, 0.4, { target: f.p(wc, 0, 4), angle: 0.9, penumbra: 0.7, color: 0xd8f0e4, intensity: 18, range: 9, cast: false, haze: 0.2, shadow: true });
   lit(S, f, BD, 3.0, 1.1, { target: f.p(BD, 0, 1.4), angle: 0.9, color: 0xfff0d8, intensity: 8, range: 6, cast: false, haze: 0.3 });
   S.prop('coatRack', ...f.p(3.4, 0, -1.6), 0, { min: 1 });
