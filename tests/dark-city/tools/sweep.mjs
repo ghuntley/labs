@@ -24,7 +24,7 @@ for (const ch of ids) {
       const r = await p.evaluate(async ([ch, i, secs, keep]) => {
         const A = window.__TRAILER__, t0 = performance.now();
         await A.scene(ch, i, { mute: true }); const load = performance.now() - t0;
-        A.skip(secs); const t1 = performance.now();
+        A.skip(secs); A.step(1 / 30); A.frame(); const t1 = performance.now();
         for (let k = 0; k < 8; k++) A.step(1 / 30);
         const d = A.frame('image/jpeg', 0.8), ms = (performance.now() - t1) / 8;
         return { load, ms, st: A.R.stats?.() || {}, d: keep ? d : null };

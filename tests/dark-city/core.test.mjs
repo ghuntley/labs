@@ -133,3 +133,12 @@ test('lips follow the syllables of a recording', () => {
   assert.ok(Math.abs(tr.open.length - 2 * LIPS_HZ) <= 1);
   assert.ok(lipsAt(tr, 0.1).open > 0.6 && lipsAt(tr, 0.27).open < 0.3 && lipsAt(tr, 1.8).open < 0.01);
 });
+
+test('every module of the game parses', async () => {
+  const { readdirSync } = await import('node:fs'), { execFile } = await import('node:child_process');
+  const root = new URL('../../games/dark-city/js/', import.meta.url).pathname;
+  const files = readdirSync(root, { recursive: true }).filter(f => f.endsWith('.js') && !f.startsWith('vendor'));
+  const bad = [];
+  await Promise.all(files.map(f => new Promise(ok => execFile(process.execPath, ['--check', root + f], (e, _, err) => { if (e) bad.push(err); ok(); }))));
+  assert.deepEqual(bad, []);
+});
