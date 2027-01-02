@@ -1,0 +1,218 @@
+{
+  "tantivy": {
+    "age": 25,
+    "sex": "male",
+    "heightM": 1.8,
+    "build": "average",
+    "appearance": "Cheerful, open, fair-skinned young English face with blue-grey eyes and a ready smile.",
+    "hair": "Fair blond, short back and sides with a side parting.",
+    "costume": "British subaltern's khaki service dress with Sam Browne belt, khaki shirt and tie, brown oxfords."
+  },
+  "bloat": {
+    "age": 31,
+    "sex": "male",
+    "heightM": 1.76,
+    "build": "heavy",
+    "appearance": "Fleshy, florid face with heavy cheeks and a smug set to the mouth.",
+    "hair": "Brown, brilliantined flat with a side parting; clipped moustache.",
+    "costume": "British staff officer's khaki service dress with Sam Browne belt, leather satchel, polished brown shoes, briar pipe."
+  },
+  "osbie": {
+    "age": 26,
+    "sex": "male",
+    "heightM": 1.79,
+    "build": "slight",
+    "appearance": "Narrow, pale, curious young face with light eyes.",
+    "hair": "Fine, untidy auburn hair brushed forward.",
+    "costume": "Burgundy velvet dressing gown with gold piping and a dark satin shawl collar over an open-necked shirt, braces and grey trousers; brown brogues."
+  },
+  "jessica": {
+    "age": 24,
+    "sex": "female",
+    "heightM": 1.66,
+    "build": "average",
+    "appearance": "Practical, composed young woman with hazel eyes and a touch of red lipstick.",
+    "hair": "Dark brown 1940s pageboy.",
+    "costume": "ATS khaki service tunic and knee-length skirt, khaki shirt and tie, stockings, brown lace-up shoes."
+  },
+  "pointsman": {
+    "age": 52,
+    "sex": "male",
+    "heightM": 1.82,
+    "build": "slight",
+    "appearance": "Gaunt, intense middle-aged face with hollow cheeks and pale eyes.",
+    "hair": "Greying brown hair receding at the temples.",
+    "costume": "Open white lab coat over a tweed waistcoat, shirt and dark tie, charcoal trousers, black shoes."
+  },
+  "eventyr": {
+    "age": 55,
+    "sex": "male",
+    "heightM": 1.78,
+    "build": "slight",
+    "appearance": "Hollow-cheeked, sallow, tired face with deep-set dark eyes.",
+    "hair": "Dark hair swept back.",
+    "costume": "Near-black lounge suit, white shirt, black tie, black shoes."
+  },
+  "dodson": {
+    "age": 70,
+    "sex": "male",
+    "heightM": 1.72,
+    "build": "average, stooped",
+    "appearance": "Lined elderly face behind round spectacles.",
+    "hair": "Thick silver-white hair.",
+    "costume": "Double-breasted navy reefer jacket with gold cuff rings and brass buttons, white shirt, black tie, black shoes."
+  },
+  "saure": {
+    "age": 76,
+    "sex": "male",
+    "heightM": 1.68,
+    "build": "slight, stooped",
+    "appearance": "Wizened, ruddy, gleeful old face with grey stubble.",
+    "hair": "Silver-white, combed back.",
+    "costume": "Worn brown cardigan over an old shirt, dark baggy trousers, scuffed boots."
+  },
+  "schnorp": {
+    "age": 42,
+    "sex": "male",
+    "heightM": 1.82,
+    "build": "heavy",
+    "appearance": "Broad, ruddy, jovial face with stubble and a strong jaw.",
+    "hair": "Short dark brown crop.",
+    "costume": "Worn brown leather flight jacket with sheepskin collar, olive drill trousers, brown boots."
+  },
+  "glimpf": {
+    "age": 74,
+    "sex": "male",
+    "heightM": 1.62,
+    "build": "slight, small",
+    "appearance": "Small, anxious elderly face with round gold spectacles.",
+    "hair": "Bald crown with a white fringe.",
+    "costume": "Tweed jacket and tan waistcoat, dark red tie, grey flannels, brown shoes."
+  },
+  "tchitch": {
+    "age": 38,
+    "sex": "male",
+    "heightM": 1.84,
+    "build": "average",
+    "appearance": "Hard, weathered face with cold grey eyes and steel teeth.",
+    "hair": "Short brown hair under the cap.",
+    "costume": "Grey-brown wool greatcoat with leather belt, peaked cap with a plain red band and a plain brass disc, black riding boots."
+  },
+  "waxwing": {
+    "age": 36,
+    "sex": "male",
+    "heightM": 1.8,
+    "build": "average",
+    "appearance": "Sharp, tanned, knowing face with dark eyes.",
+    "hair": "Black hair under the hat.",
+    "costume": "Double-breasted pinstripe suit, white shirt, red tie, grey fedora, polished black shoes."
+  },
+  "squali": {
+    "age": 38,
+    "sex": "male",
+    "heightM": 1.76,
+    "build": "average",
+    "appearance": "Intense, olive-skinned, angular face with dark eyes.",
+    "hair": "Black hair swept back.",
+    "costume": "Dark brown-grey wool overcoat with a rust knitted scarf, dark trousers, black shoes."
+  },
+  "gustav": {
+    "age": 46,
+    "sex": "male",
+    "heightM": 1.83,
+    "build": "slight",
+    "appearance": "Long, dour, pale face with a downturned mouth.",
+    "hair": "Dark receding hair.",
+    "costume": "Worn dark brown suit, off-white shirt, slate tie, dark brogues."
+  },
+  "warden": {
+    "age": 56,
+    "sex": "male",
+    "heightM": 1.74,
+    "build": "average",
+    "appearance": "Tired, weathered middle-aged face.",
+    "hair": "Greying hair under the helmet.",
+    "costume": "Dark blue ARP battledress with webbing belt and armband, black tin helmet with a white W, black boots."
+  },
+  "zhlubb": {
+    "age": 58,
+    "sex": "male",
+    "heightM": 1.75,
+    "build": "heavy",
+    "appearance": "Heavy-jowled, self-satisfied late-fifties face.",
+    "hair": "Thinning dark hair combed over.",
+    "costume": "Loud mustard windowpane-check 1970s suit with wide lapels, cream shirt, rust tie, tan shoes."
+  },
+  "watcher": {
+    "age": 40,
+    "sex": "male",
+    "heightM": 1.8,
+    "build": "average",
+    "appearance": "Impassive, watchful face, shadowed by the brim.",
+    "hair": "Dark hair under the hat.",
+    "costume": "Dark trench coat or overcoat, dark suit, fedora or homburg. Three variants."
+  },
+  "guard": {
+    "age": 24,
+    "sex": "male",
+    "heightM": 1.79,
+    "build": "average",
+    "appearance": "Young, stern face with light stubble.",
+    "hair": "Short dark hair under the helmet.",
+    "costume": "Plain field-grey battledress with webbing, steel helmet or side cap, boots. No insignia. Three variants."
+  },
+  "agent": {
+    "age": 30,
+    "sex": "male",
+    "heightM": 1.78,
+    "build": "average",
+    "appearance": "Unremarkable adult face.",
+    "hair": "Dark hair under the hat.",
+    "costume": "Trench coat, suit and fedora; coat, hat and tie take the player's colour. Three variants."
+  },
+  "slothrop": {
+    "age": 28,
+    "sex": "male",
+    "heightM": 1.86,
+    "build": "lanky",
+    "appearance": "Boyish, slightly anxious American face with grey-blue eyes.",
+    "hair": "Tousled mid-brown hair.",
+    "costume": "Rumpled US Army officer's olive drab service coat, khaki-drab trousers, khaki shirt and tie, brown shoes."
+  },
+  "rocketman": {
+    "age": 28,
+    "sex": "male",
+    "heightM": 1.86,
+    "build": "lanky",
+    "appearance": "The same man as slothrop, looking determined.",
+    "hair": "Hidden under the helmet.",
+    "costume": "Green velvet opera cape with a gold clasp and a silver horned opera helmet over his uniform, with tall boots."
+  },
+  "pirate": {
+    "age": 35,
+    "sex": "male",
+    "heightM": 1.83,
+    "build": "average, lean",
+    "appearance": "Composed, lean, clean-cut face with grey eyes.",
+    "hair": "Dark brown, neatly parted.",
+    "costume": "British captain's khaki service dress with Sam Browne belt and polished brown shoes."
+  },
+  "roger": {
+    "age": 30,
+    "sex": "male",
+    "heightM": 1.78,
+    "build": "average",
+    "appearance": "Thoughtful, rumpled face behind dark round spectacles.",
+    "hair": "Untidy dark brown curls.",
+    "costume": "Brown tweed jacket, brown knitted waistcoat, green knitted tie, grey flannels, brogues."
+  },
+  "major": {
+    "age": 44,
+    "sex": "male",
+    "heightM": 1.82,
+    "build": "heavy",
+    "appearance": "Beefy, ruddy, square-jawed, stern face with blue eyes.",
+    "hair": "Sandy hair under the cap.",
+    "costume": "US Army major's olive drab service coat, khaki-drab trousers, crushed service cap, polished brown shoes."
+  }
+}
