@@ -156,7 +156,7 @@ export class Rig {
   }
 
   update(g, dt, inp, aspect = 1.78) {
-    this.t += dt;
+    this.t += dt; this.aspect = aspect;
     const c = g.cam; let v = null, key, mode, blend = F.camBlendSec;
     if (this.sceneN !== g.sceneN) { this.sceneN = g.sceneN; this.snap = true; this.pivot = null; this.key = ''; this.cache = null; this.last = null; this.held = 0; }
     if (this.override) { v = this.override(dt, g, this); key = 'o'; mode = 'shot'; blend = 0; }

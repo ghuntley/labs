@@ -56,6 +56,15 @@ export class Stage {
     this.rig = new Rig(); this.figs = new Map(); this.things = new Map(); this.hooks = []; this.v3 = new R.THREE.Vector3();
     this.flashK = 0; this.flashC = 0xffffff; this.fadeIn = 0; this.time = 0; this.extra = []; this.loops = {}; this.rocks = new Map(); this.texCache = new Map();
     this.post = {};
+    this.rig.comfort = R.settings;
+    // Where a figure's eyes really are, for framing.
+    this.rig.eyes = a => {
+      const r = this.figs.get(a.id), f = r?.fig; if (!f?.bone || r.a !== a) return null;
+      if (r.warped !== a.warped || r.model !== a.model || r.posed !== a.pose) { this.syncActor(a, 1 / 60); if (this.figs.get(a.id)?.fig !== f) return null; }
+      if (!f.root.visible) return null;
+      const e = f.bone('head', this.eyeV ||= new R.THREE.Vector3());
+      return Math.abs(e.y - a.p[1]) < 3.5 && Math.hypot(e.x - a.p[0], e.z - a.p[2]) < 2 ? [e.x, e.y, e.z] : null;
+    };
     if (fx.setColliders && audio.city) fx.onImpact = (kind, pos, v, r) => {
       if (v < 4 || r < 0.08 || this.time - (this.knockT || 0) < 0.12) return;
       this.knockT = this.time; audio.sfx(kind === 'glass' ? 'debris' : KNOCK[kind] || 'debris', { pos, vol: clamp(v / 14, 0.15, 0.6) * clamp(r * 3, 0.4, 1), rate: clamp(1.3 - r, 0.7, 1.3) });
@@ -323,7 +332,7 @@ export class Stage {
     s.line = ln && ln.a === a ? sp : null; s.heard = ln && ln.a !== a && !ln.inner ? sp : null;
     s.touch = a.touch || null; s.actor = a; s.game = g; s.cine = this.rig.mode !== 'follow'; s.subject = this.shot.subject?.a === a;
     if (this.perform?.drive) { const info = r.info ||= { a, g, fig: f, stage: this }; info.fig = f; try { this.perform.drive(dt, s, info); } catch (e) { this.fault('perform', e); } }
-    f.update(dt, s);
+    f.update(dt, s); r.posed = a.pose;
   }
   fault(what, e) { if (!(this.faults ||= new Set()).has(what)) { this.faults.add(what); console.warn(what, e?.stack || e); } }
 

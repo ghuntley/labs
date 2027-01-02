@@ -1,7 +1,7 @@
 // Captures the fixed comparison shots in shots.json.
 //   node tests/dark-city/bench/shoot.mjs out_dir [--only regex] [--tag act1,face,hero,hotel] [--list file.json]
 //        [--q high] [--size 1280x720] [--args 'x=1'] [--settle n] [--keep] [--eval 'js over A and g'] [--bars] [--flags '...']
-// Besides the fields in seek.mjs a shot may carry `cam` (a camera for A.cam, or a shot name), `eval` (js over A and g),
+// Besides the fields in seek.mjs a shot may carry `lens` (['single', 'emma', 'cu', {...}], see js/view/lens.js), `cam` (a camera for A.cam, or a shot name), `eval` (js over A and g),
 // `warm` (seconds of full simulation before the still, default 1.5) and `seed`.
 // Writes <id>.jpg and appends cost and camera facts to log.jsonl. Compare with sheet.py.
 import fs from 'node:fs';
@@ -53,6 +53,7 @@ for (const s of list) {
       const run = code => new Function('A', 'g', `return (async () => { ${code} })()`)(A, g);
       if (s.eval) await run(s.eval);
       if (O.eval) await run(O.eval);
+      if (s.lens) { const L = await import('/games/dark-city/js/view/lens.js'), [kind, ...args] = s.lens, sh = L[kind](...args); let t = 0; A.cam((d, g, rig) => rig.authored(g, sh, t += d)); }
       if (typeof s.cam === 'string') { const sh = g.kit.shots[s.cam]; A.cam((d, g, rig) => rig.authored(g, sh, (sh.dur || 0) * 0.5)); } else if (s.cam) A.cam(s.cam);
       A.advance(warm, dt);
       await R.ready?.();
