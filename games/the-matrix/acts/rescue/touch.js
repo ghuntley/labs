@@ -4,7 +4,6 @@
 //
 // s.finger = { down, x, y, x0, y0, moved, t }   the finger currently on the scene (CSS pixels)
 // s.taps   = [{ x, y, x0, y0, moved, held }]    gestures finished since the last step
-// s.press  = number of touches begun since the last step
 
 let cur = null, bound = false, id = null, t0 = 0;
 
@@ -33,7 +32,6 @@ function onDown(e) {
   e.preventDefault(); e.stopPropagation();
   id = e.pointerId; t0 = now();
   s.finger = { down: true, x, y, x0: x, y0: y, moved: 0, t: 0, fresh: true };
-  s.press = (s.press || 0) + 1;
   if (o.action) cur.g.input.press(o.action);
 }
 function onMove(e) {

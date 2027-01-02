@@ -37,6 +37,12 @@ function subjects(g, c, B, head, o) {
   };
   if (o.keep) { for (const k of o.keep) { const a = Array.isArray(k) ? null : g.actor(k); if (a) add(head(a), 3, a); else if (Array.isArray(k)) add(k, 3, null); } return out; }
   const speaker = g.line?.actorRef;
+  // An insert on a body, hands or feet: the subject is whoever stands at the focus, head in frame or not.
+  if (focus < 3) for (const a of g.actors.values()) {
+    if (!a.visible || a.removed) continue;
+    const h = head(a), lo = Math.min(a.pos[1], h[1]), hi = Math.max(a.pos[1], h[1]);
+    if (Math.hypot(a.pos[0] - c.look[0], a.pos[2] - c.look[2]) < 0.45 && c.look[1] > lo - 0.2 && c.look[1] < hi - 0.35) return out;
+  }
   for (const a of g.actors.values()) {
     if (!a.visible || a.removed) continue;
     const p = head(a), d = dist(p, c.pos);

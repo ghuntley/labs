@@ -7,11 +7,17 @@ Chapters `plan`, `lobby`, `bullet-time`, `helicopter` (film 5488–6776 s).
 | `plan.js`, `lobby.js`, `bullet-time.js`, `helicopter.js` | Chapter scripts. Dialogue is in `lines/`. |
 | `mech.js`, `flight.js` | Bespoke `g.activity` mechanics. |
 | `assault.js` | Lobby destruction and stunts layered over `g.fight`. |
-| `hud.js` | Canvas overlays. `{action}` in a hint is drawn as the control from `g.input.label`. |
+| `hud.js` | Canvas overlays, docked at the edges through `core/layout.js`. `{action}` in a hint is drawn as the control from `g.input.label`. |
+| `touch.js` | Direct touch on top of the shell's stick and buttons. |
+| `framing.js` | Reframes scripted shots for narrow screens from `g.aspect`. |
 | `tuning.js` | Feel and balance values. |
 | `common.js` | Staging helpers, loadouts, carried state. |
 | `layout.js`, `city.js`, `looks.js` | Shared dimensions, city layout and lighting. |
 | `sets/`, `view/` | Set definitions and their browser views. |
+
+## Touch and narrow screens
+Every mechanic can be finished with the shell's stick and the buttons in its `touch` list. `touch.js` adds gestures on the scene itself: touch a target to fire the door gun, tap a program to pick it, swipe to dodge or lean, drag to steer, hold to strain or fire.
+`cam`, `push` and `ride` accept `keep: [actors]` to hold subjects in a portrait frame and `fixed: true` to opt out. `tallOr(g, tall, wide)` picks a portrait variant. Wrap a chapter in `chapter({...})` to enable this.
 
 ## Carried state
 `g.carry.rescue` holds `loadout`, `edge`, `will`, `belief`, `stunts`, `dodges`, `doubt`. Every reader has a default, so any beat can start cold.
@@ -21,7 +27,9 @@ Chapters `plan`, `lobby`, `bullet-time`, `helicopter` (film 5488–6776 s).
 - `rescue-kit`: chosen by `kind`. `racks`, `display` (`data.weapon`), `shroud` (`data.i`).
 
 ## Checks
-- `node --test tests/the-matrix/rescue/rescue.test.mjs`
+- `node --test tests/the-matrix/rescue/*.test.mjs`
+- `node tests/the-matrix/tools/overlay.mjs rescue`
+- `node tests/the-matrix/rescue/touch.mjs [all|gun,rope] [390x844]` plays the set pieces with real touch input.
 - `node tests/the-matrix/tools/play.mjs rescue`
 - `node tests/the-matrix/rescue/shots.mjs list.json` captures review stills.
 - Art sources and the rebuild script are in `tests/the-matrix/rescue/art/`.

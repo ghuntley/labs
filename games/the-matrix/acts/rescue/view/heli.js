@@ -63,6 +63,8 @@ export async function b212(V, params = {}) {
   const pitch = group(take(M, 'gunbody')); yaw.add(pitch);
   const barrels = take(M, 'barrels'); pitch.add(barrels);
   const hotMats = own(barrels);
+  // Seen from inches away, polished steel would mirror every muzzle flash.
+  for (const m of hotMats) if (m.color) { m.color.multiplyScalar(0.6); m.metalness = Math.min(m.metalness, 0.5); m.roughness = Math.max(m.roughness, 0.55); }
   const flash = glow(0xffb050, 0.2, 1.2, 'star'); flash.position.z = K.muzzle + 0.08; flash.visible = false; pitch.add(flash);
   const flash2 = glow(0xff9030, 1.2, 0.8); flash2.position.z = K.muzzle + 0.2; flash2.visible = false; pitch.add(flash2);
   let flashLight = null;
@@ -116,7 +118,7 @@ export async function b212(V, params = {}) {
       if (f) { flash.material.rotation = r() * 6; flash.scale.setScalar(0.14 + r() * 0.12); }
       if (flashLight) flashLight.intensity = f ? 0.4 + r() * 0.6 : 0;
       heat = damp(heat, d.heat || 0, d.heat ? 10 : 0.8, dt); const h = Math.max(0, heat - 0.55) / 0.45;
-      for (const m of hotMats) m.emissive?.setRGB(h * h * 0.05, h * h * 0.008, 0);
+      for (const m of hotMats) m.emissive?.setRGB(h * h * 0.02, h * h * 0.004, 0);
     }
 
     tailFire.visible = dmg > 0;

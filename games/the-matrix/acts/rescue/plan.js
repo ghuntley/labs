@@ -1,6 +1,6 @@
 // Chapter 21: Smith's interrogation, Neo's decision and the armoury.
 import lines from './lines/plan.js';
-import { chapter, tallOr, narrow, TUNE, q, pause, scene, cut, cam, push, cover, seat, captive, face, headOf, reclined, ship, ride, beside, SHIPCAM, TANK, examine, LOADOUTS, EDGES, setLoadout, remember, forget, arm, local, easeOut, yawTo } from './common.js';
+import { chapter, tallOr, TUNE, q, pause, scene, cut, cam, push, cover, seat, captive, face, headOf, reclined, ship, ride, beside, SHIPCAM, TANK, examine, LOADOUTS, EDGES, setLoadout, remember, forget, arm, local, easeOut, yawTo } from './common.js';
 import { resist, strain } from './mech.js';
 import { drawVitals, drawCard } from './hud.js';
 import { AIR, N, S, E, W } from './layout.js';
@@ -215,7 +215,7 @@ export default chapter({
         onPull: s => { if (s.n % 3 === 1) { m.anim('struggle', { dur: 0.8 }); g.sfx(s.n % 2 ? 'heartbeat' : 'lock', { pos: m.pos, vol: 0.6 }); } },
         update: s => { st = s; g.grade({ desat: 0.5 * (1 - s.grip), vignette: 0.6 * (1 - s.grip) }); } });
       g.grade({ desat: 0, vignette: 0 }); m.emote('focus', 0.8); g.score(100, 'will');
-      const tri = () => push(g, [2.0, 1.62, tallOr(g, -3.0, -1.6)], [2.0, 1.6, 1.8], { fov: 36, k: 0.06, dur: 12, aperture: 0.4, keep: [smith, brown, jones] });
+      const tri = () => push(g, [2.0, 1.62, tallOr(g, -2.2, -1.6)], [2.0, 1.6, 1.8], { fov: 36, k: 0.06, dur: 12, aperture: 0.4, keep: [smith, brown, jones] });
       await scene(g, async () => {
         tri();
         await cover(g, ['agents.1', ['agents.2', () => face(g, brown, { d: 1.3, ang: 0.5, dy: -0.1 })], ['agents.3', () => face(g, jones, { d: 1.3, ang: -0.5, dy: -0.1 })]]);

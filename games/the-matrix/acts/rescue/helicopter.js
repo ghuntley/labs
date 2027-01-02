@@ -1,6 +1,6 @@
 // Chapter 24: the helicopter rescue.
 import lines from './lines/helicopter.js';
-import { chapter, tallOr, narrow, TUNE, q, pause, scene, cut, cam, push, captive, face, corpse, shoot, burst, arm, morph, ship, TANK, heliPoint, crew, clipOr, chatter, ride, slow, stop, fresh, recall, remember, loadout,
+import { chapter, narrow, TUNE, q, pause, scene, cut, cam, push, captive, face, corpse, shoot, burst, arm, morph, ship, TANK, heliPoint, crew, clipOr, chatter, ride, slow, stop, fresh, recall, remember, loadout,
   lerp, mix3, local, damp, easeOut, add, sub, norm, madd } from './common.js';
 import { track, strain } from './mech.js';
 import { setHeli, hover, flyTo, rope, noRope, pilot, settle, minigun, sprint, drag, shatterAll, aimGun, gunPivot } from './flight.js';
@@ -229,7 +229,7 @@ export default chapter({
       let n = 0;
       const shootThrough = (z, y = 1.3) => {
         const p = [O.x1 - 0.02, y, z];
-        g.fx('debris', { pos: p, dir: [-1, 0, 0], normal: [-1, 0, 0], surface: 'plaster', scale: 0.8 }); g.fx('dust', { pos: p, surface: 'plaster' });
+        g.fx('debris', { pos: p, dir: [-1, 0, 0], normal: [-1, 0, 0], surface: 'plaster', scale: 0.5, color: '#5c6a66' }); g.fx('dust', { pos: p, surface: 'plaster', color: '#5c6a66', opacity: 0.25, scale: 0.7 });
         g.fx('tracer', { pos: p, to: [O.x0, y, z] }); g.fx('impact', { pos: [O.x0, y, z], normal: [1, 0, 0], surface: 'plaster' });
         g.sfx('deagle', { pos: p }); g.sfx('impact_concrete', { pos: p });
         holes.set({ state: Math.min(1, ++n / 12) });

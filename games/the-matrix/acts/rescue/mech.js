@@ -130,7 +130,7 @@ export function search(g, o = {}) {
   const grid = s => { const cols = s.grid?.cols || T.searchCols; return { cols, rows: Math.ceil(n / cols) }; };
   return act(g, {
     kind: 'search', control: 'none', touch: ['interact'], draw: H.drawSearch,
-    state: { items, cols: T.searchCols, rows: T.searchRows, i: 0, bad: 0, load: 0, found: false, rep: 0, lastDir: '' },
+    state: { items, i: 0, bad: 0, load: 0, found: false, rep: 0, lastDir: '' },
     update(s, dt, g, inp) {
       s.bad -= dt;
       if (s.found) { s.load += dt / (g.quick ? 0.1 : 1.6); if (s.load >= 1) return true; return; }

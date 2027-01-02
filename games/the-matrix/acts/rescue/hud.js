@@ -50,7 +50,6 @@ function frame(c, w, h, g, talk) {
   }
   const F = { c, w, h, g, L, u, fs: clamp(Math.round(L.px * 0.8), 12, 17), room: {} };
   for (const d of ['top', 'bottom', 'left', 'right']) F.room[d] = L[d] ? L[d].h : 0;
-  F.tight = L.short || L.bottom.h < 110;
   return F;
 }
 // Claim a slot in the first dock with room for `h` pixels. Returns the rect, or null when nothing fits and `soft`.
@@ -144,7 +143,7 @@ function meter(F, x, y, w, v, label, o = {}) {
   bar(c, x, y + fs + 7, w, v, o);
 }
 const gaugeW = F => Math.min(F.u * 15, F.L.bottom.w - 24);
-// A single gauge docked at the bottom.
+// A single gauge docked at the bottom, or wherever `o.dock` prefers.
 function gauge(F, v, label, o = {}) {
   const bw = o.w || gaugeW(F), docks = [].concat(o.dock || ['bottom', 'top']);
   const first = F.room[docks[0]] || 0;
@@ -562,7 +561,7 @@ export function drawGun(c, w, h, s, g) {
 
   const left = s.targets.filter(t => t.a.alive).length, hc = s.hull < 0.35 ? RED : GREEN;
   gauge(F, s.hull, 'AIRFRAME', { seg: 12, color: hc, right: `${left} LEFT`, lc: s.hull < 0.35 ? RED : TEXT, rc: AMBER, w: Math.min(F.u * 12, L.bottom.w - 24),
-    dock: L.left && L.left.h > 60 && !L.touch ? ['left', 'bottom'] : ['bottom', 'top'] });
+    dock: L.left && L.left.h >= 44 && L.left.w >= 150 ? ['left', 'bottom', 'top'] : ['bottom', 'top'] });
   if (s.danger) callout(F, 'CHECK FIRE · MORPHEUS', { color: RED });
   else if (s.over > 0) callout(F, 'OVERHEATED', { color: RED });
   else title(F, s.t < 6 ? 'Clear the office' : '', ['{move} aim · hold {attack} to fire · spare Morpheus', 'Touch a target or hold {attack} to fire · spare Morpheus'], s.t, 6);

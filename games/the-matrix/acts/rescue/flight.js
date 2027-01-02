@@ -171,8 +171,8 @@ export function minigun(g, h, neo, o) {
   // Narrow screens open the lens a little and pan with the aim.
   const lens = () => { const a = aspect(g), n = narrow(g); return n > 0 ? Math.max(T.gunFov, fovFor(lerp(viewFov(T.gunFov, a), T.gunTallFov, n), a)) : T.gunFov; };
   ride(g, () => {
-    const n = narrow(g), y = (st?.cy || 0), p = (st?.cp || 0), d = dirOf(y, p - n * 0.05);
-    const pos = heliPoint(h, [B212.gun[0] - 0.05, B212.gun[1] + 0.24, B212.gun[2] + 0.26 - n * 0.1]);
+    const n = narrow(g), y = (st?.cy || 0), p = (st?.cp || 0), d = dirOf(y, p - n * 0.03);
+    const pos = heliPoint(h, [B212.gun[0] - 0.05 - n * 0.35, B212.gun[1] + 0.24 + n * 0.06, B212.gun[2] + 0.26 - n * 0.12]);
     const look = madd(heliPoint(h, B212.gun), d, 14);
     return { pos, look: [look[0], look[1] - 0.15, look[2]], fov: lens() };
   }, { aperture: 0, fixed: true });

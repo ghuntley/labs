@@ -1,6 +1,6 @@
 // Chapter 23: the rooftop, the dodge and the flight program.
 import lines from './lines/bullet-time.js';
-import { chapter, tallOr, narrow, TUNE, q, pause, scene, cut, cam, push, seat, captive, face, fall, corpse, shoot, arm, morph, ship, TANK, seatPilot, heliPoint, reclined, sub, norm, madd, mix3, hurt, slow, stop, squad, fresh, release, loadout, remember, local, lerp } from './common.js';
+import { chapter, tallOr, TUNE, q, pause, scene, cut, cam, push, seat, captive, face, fall, corpse, shoot, arm, morph, ship, TANK, seatPilot, heliPoint, reclined, sub, norm, madd, mix3, hurt, slow, stop, squad, fresh, release, loadout, remember, local, lerp } from './common.js';
 import { dodge, volley, search } from './mech.js';
 import { ROOF as R, duelAt as D, B212, N, S, E, W } from './layout.js';
 import { ROOF_SUN } from './looks.js';
@@ -91,7 +91,7 @@ export default chapter({
           if (n % 3 === 0) g.fx('impact', { pos: [R.x, 0.6, home[2] + g.rand.range(-1, 1)], normal: [-1, 0, 0], surface: 'concrete' });
           g.shake(0.08);
           if (n === 8) cam(g, D(-0.8, 1.15, 5.2), D(0.3, 1.15, 10), { fov: 36, aperture: 0.2 });
-          if (n === 20) cam(g, tallOr(g, D(2.2, 0.6, -2.5), D(7.5, 1.0, 4.5)), tallOr(g, D(0.2, 1.5, 8), D(0, 1.4, 5)), { fov: 62, aperture: 0.1, keep: [neo, jones] });
+          if (n === 20) cam(g, tallOr(g, D(1.3, 0.7, -3.2), D(7.5, 1.0, 4.5)), tallOr(g, D(0.1, 1.5, 8), D(0, 1.4, 5)), { fov: 62, aperture: 0.1, keep: [neo, jones] });
           if (n === 28) cam(g, D(1.2, 1.5, 1.6), D(0, 1.5, 0.2), { fov: 38, aperture: 0.4 });
           if (n % 5 === 0) { jones.anim('agent_dodge'); swayT = (n / 5) % 2 ? 0.7 : -0.7; g.sfx('whoosh', { pos: jones.pos, vol: 0.6 }); }
           jones.effect('ghost', 0.8);
