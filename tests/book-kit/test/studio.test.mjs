@@ -139,3 +139,25 @@ test('image helpers and server', async () => {
     let got; const k = s.sink(b => { got = b.toString(); }); await fetch(s.origin + k.url, { method: 'POST', body: 'xyz' }); assert.equal(got, 'xyz');
   } finally { await s.close(); fs.rmSync(root, { recursive: true }); }
 });
+
+test('loop log, verdict and ranking', async () => {
+  const { verdict, patchLog, priorLoops, rank, nextArea, areaOf } = await import('../tools/studio/lib/loops.mjs');
+  const mk = gains => ({ game: 'g', loops: gains.map((gain, i) => ({ n: i + 1, gain, problem: 'p' + i, fix: 'f' })) });
+  assert.equal(verdict(mk(Array(19).fill('small'))).state, 'continue');
+  assert.equal(verdict(mk(Array(20).fill('small'))).state, 'diminishing');
+  assert.equal(verdict(mk([...Array(19).fill('small'), 'medium'])).state, 'continue');
+  assert.equal(verdict(mk(Array(100).fill('large'))).state, 'done');
+  const h = mk(['large', 'small']); h.loops[1].reverted = true; assert.equal(verdict(h).count, 1);
+  let md = patchLog('# Mine\n\n1. did a thing\n2. did another\n', h, h.loops[0]);
+  assert.equal(priorLoops('# Mine\n\n1. did a thing\n2. did another\n'), 2); assert.equal(priorLoops(md), 0);
+  md += '\nhand note\n'; h.loops[0].deployed = 'abc'; h.loops[0].fix = 'costs $& money';
+  md = patchLog(md, h, h.loops[0]);
+  assert.equal(md.match(/<!-- loop 1 -->/g).length, 1); assert.match(md, /hand note/); assert.match(md, /`abc`/); assert.match(md, /\$& money/); assert.match(md, /did another/);
+  const m = measure(scene(240, 135));
+  const rows = [{ ...m, id: 'ok', flags: [] }, { ...m, id: 'bad', detail: 0.02, sharpness: 0.4, flags: [] }, { id: 'dead', failed: 'x' }];
+  assert.deepEqual(rank(rows).map(r => r.id), ['dead', 'bad', 'ok']);
+  assert.equal(rank(rows.slice(0, 2), { marks: { ok: { note: 'ugly hands', weight: 9 } } })[0].id, 'ok');
+  assert.equal(areaOf({ tags: ['interior', 'explore'] }), 'places'); assert.equal(areaOf({ tags: ['face'] }), 'characters');
+  const hist = { loops: Array.from({ length: 6 }, (_, i) => ({ n: i + 1, areas: ['places'] })) };
+  assert.equal(nextArea(hist, [{ area: 'places', score: 1 }, { area: 'characters', score: 1 }]).area, 'characters');
+});

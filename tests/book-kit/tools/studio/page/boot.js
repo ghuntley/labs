@@ -9,7 +9,29 @@
   const realRandom = Math.random;
   S.realRandom = realRandom; S.realNow = performance.now.bind(performance);
   S.rng = seed => { let s = (seed >>> 0) || 1; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-  S.seed = n => { Math.random = S.rng(n); };
+  // While a scene loads, each call site draws from its own stream. Otherwise draws made by
+  // cached asset loaders, which depend on what the page showed earlier, would shift every
+  // later draw and the same shot would differ with capture order.
+  const hashStr = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; };
+  let base = 1, inner = realRandom, streams = new Map(), spent = 0;
+  S.sites = false;
+  const prep = (e, frames) => frames;
+  function routed() {
+    if (!S.sites || spent > 300000) return inner();
+    spent++;
+    const lim = Error.stackTraceLimit, old = Error.prepareStackTrace; Error.stackTraceLimit = 8; Error.prepareStackTrace = prep;
+    const o = {}; Error.captureStackTrace(o, routed); const fr = o.stack; Error.stackTraceLimit = lim; Error.prepareStackTrace = old;
+    let key = '', n = 0;
+    if (Array.isArray(fr)) for (let i = 0; i < fr.length && n < 3; i++) { const f = fr[i], file = f.getFileName() || f.getScriptNameOrSourceURL?.() || ''; if (!file || /three[^/]*$|\/vendor\/|__studio/.test(file.split('?')[0])) continue; key += file.slice(file.lastIndexOf('/') + 1).split('?')[0] + f.getLineNumber() + ':' + f.getColumnNumber() + ';'; n++; }
+    let g = streams.get(key);
+    if (!g) streams.set(key, (g = S.rng(hashStr(key) ^ Math.imul(base, 2654435761))));
+    return g();
+  }
+  if (cfg.sites !== false && cfg.seed !== undefined) {
+    try { Object.defineProperty(Math, 'random', { configurable: true, get: () => routed, set: f => { if (f !== routed) { inner = f; for (const k of Object.keys(f)) routed[k] = f[k]; } } }); } catch { cfg.sites = false; }
+  }
+  S.seed = n => { base = (n >>> 0) || 1; streams = new Map(); spent = 0; Math.random = S.rng(base); };
+  S.reseed = n => { S.sites = false; S.seed(n); };
   if (cfg.seed !== undefined) S.seed(cfg.seed);
   if (cfg.clock) {
     // A virtual clock that only moves when the runtime advances it.

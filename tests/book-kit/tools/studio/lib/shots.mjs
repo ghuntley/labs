@@ -21,6 +21,7 @@ export function adapterMeta(file) {
   const meta = { slug: str('slug'), title: str('title'), query: str('query'), tierParam: str('tierParam'), hook: str('hook'), path: str('path') };
   const tiers = /(?:^|[\s,{])tiers\s*:\s*(\{[^}]*\})/m.exec(src)?.[1];
   if (tiers) try { meta.tiers = new Function(`return ${tiers}`)(); } catch {}
+  const reuse = /(?:^|[\s,{])reuse\s*:\s*(\d+)/m.exec(src.replace(/\/\/.*$/gm, ''))?.[1]; if (reuse) meta.reuse = +reuse;
   const clock = /(?:^|[\s,{])clock\s*:\s*true/m.test(src); if (clock) meta.clock = true;
   const dyn = /export\s+(?:const|function)\s+query\b/.test(src); if (dyn) meta.dynQuery = true;
   return meta;

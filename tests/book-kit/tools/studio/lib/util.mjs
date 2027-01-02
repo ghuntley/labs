@@ -143,7 +143,7 @@ export function gitInfo(root, slug) {
   const exp = readJSON(path.join(root, '.studio-rev'), null);
   if (exp) return { commit: exp.commit.slice(0, 10), dirty: false, stamp: exp.trees[dir] || exp.commit };
   const commit = sh('git', ['-C', root, 'rev-parse', '--short=10', 'HEAD']);
-  if (!commit) return { commit: null, dirty: false, stamp: 'nogit' };
+  if (!commit) return { commit: null, dirty: false, stamp: hash(walk(path.join(root, dir || 'games')).slice(0, 5000).map(f => { const s = fs.statSync(f); return `${f}:${s.size}:${s.mtimeMs}`; }).join()) };
   const scope = dir ? ['--', dir, 'games/skyspine/vendor'] : [];
   const st = sh('git', ['-C', root, 'status', '--porcelain', ...scope]) || '';
   // The tree id of the game folder stays put when unrelated commits land.

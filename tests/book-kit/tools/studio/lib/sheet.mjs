@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { esc, mkdir, WORK, log, fail, fmtBytes, fmtNum, exists, readJSON, writeAtomic } from './util.mjs';
 import { launch } from './browser.mjs';
 import { imageSize, mapLimit } from './image.mjs';
-import { readSet, analyse, measureFile } from './survey.mjs';
+import { readSet, analyse, measureFile, stampOf } from './survey.mjs';
 import { severity } from './metrics.mjs';
 import { resolveRef, refPool, refLabel } from './refs.mjs';
 import { select } from './shots.mjs';
@@ -39,13 +39,13 @@ export class Press {
   async close() { await this.b?.close(); this.b = null; }
 }
 
-const page = (css, body, width) => `<!doctype html><meta charset="utf-8"><style>
+export const page = (css, body, width) => `<!doctype html><meta charset="utf-8"><style>
 *{box-sizing:border-box;margin:0;padding:0}html,body{width:${width}px;background:#0e0f12;color:#e9e7e2;font-family:${FONT};-webkit-font-smoothing:antialiased}
 img{display:block;width:100%;height:100%;object-fit:cover}
 .cell{position:relative;overflow:hidden;background:#17181c}.cell.fit img{object-fit:contain}
 .miss{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#c66;font-size:20px;padding:20px;text-align:center}
 ${css}</style><body>${body}</body>`;
-const img = (f, why = 'missing') => (f && exists(f) ? `<img src="${url(f)}">` : `<div class="miss">${esc(String(why).slice(0, 160))}</div>`);
+export const img = (f, why = 'missing') => (f && exists(f) ? `<img src="${url(f)}">` : `<div class="miss">${esc(String(why).slice(0, 160))}</div>`);
 
 // ------------------------------------------------------------------ choosing pairs
 // Picks n varied pairs: marked ones first, then by visible change, spread over tags.
@@ -66,7 +66,7 @@ export function choosePairs(pairs, n = 6) {
 }
 
 // Matches each shot with the unused reference closest in exposure and colour.
-async function assignRefs(pairs, pool) {
+export async function assignRefs(pairs, pool) {
   if (!pool.length) return;
   const R = await mapLimit(pool, 4, async f => ({ f, m: await measureFile(f), used: 0 }));
   for (const p of pairs) {
@@ -103,7 +103,7 @@ function deliverHTML(pairs, o) {
 }
 
 const n0 = v => (v == null ? '–' : Math.round(v)), n2 = v => (v == null ? '–' : v.toFixed(2));
-function statLine(m, s) {
+export function statLine(m, s) {
   if (!m?.luma) return '';
   const c = m.cost || s?.stats || {};
   const bits = [`L ${m.luma.p5}/${m.luma.p50}/${m.luma.p95}`, `C${n0(m.contrast)}`, `S${n2(m.saturation)}`, `${m.cast.name} ${n2(m.cast.strength)}`, `sh${n2(m.sharpness)}`, `d${n2(m.detail)}`];
@@ -113,8 +113,8 @@ function statLine(m, s) {
   if (c.frameMs != null || s?.frameMs != null) bits.push(`${c.frameMs ?? s.frameMs}ms`);
   return bits.join(' ');
 }
-const chips = m => (m?.flags || []).filter(f => f.flag !== 'outlier').map(f => `<i class="${f.level}">${esc(f.flag)}</i>`).join('');
-const REVIEW_CSS = `
+export const chips = m => (m?.flags || []).filter(f => f.flag !== 'outlier').map(f => `<i class="${f.level}">${esc(f.flag)}</i>`).join('');
+export const REVIEW_CSS = `
   body{padding:20px}
   header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;gap:30px}
   h1{font-size:30px;font-weight:650} header p{font:16px ${MONO};color:#9b9a96}
@@ -161,8 +161,8 @@ function pageName(file, i, n) {
 const chunk = (a, n) => { const k = Math.ceil(a.length / n); let per = Math.ceil(a.length / k); if (per % 2 && per < n) per++; return Array.from({ length: k }, (_, i) => a.slice(i * per, i * per + per)).filter(c => c.length); };
 const describe = M => (M ? [M.commit && M.commit + (M.dirty ? '+' : ''), M.tier, M.info?.backend || M.gfx, M.size?.join('×')].filter(Boolean).join(' ') : '');
 
-async function metricsFor(set, baseline) {
-  if (!baseline && set.dir) { const c = readJSON(path.join(set.dir, 'metrics.json'), null); if (c?.shots?.length === set.shots.length && c.shots.every((r, i) => { const s = set.shots[i]; if (r.id !== s.id) return false; if (!s.path) return true; const st = fs.statSync(s.path); return r.stamp === `${st.size}:${Math.round(st.mtimeMs)}`; })) return c; }
+export async function metricsFor(set, baseline) {
+  if (!baseline && set.dir) { const c = readJSON(path.join(set.dir, 'metrics.json'), null); if (c?.tool === 'studio' && c.shots?.length === set.shots.length && c.shots.every((r, i) => { const s = set.shots[i]; return r.id === s.id && (!s.path || r.stamp === stampOf(s.path)); })) return c; }
   return analyse(set, { baseline });
 }
 

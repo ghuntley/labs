@@ -5,7 +5,31 @@ import { spawn } from 'node:child_process';
 import { mkdir, exists, readJSON, writeJSON, writeAtomic, log, gitInfo, resolveRoot, findRepo, autoJobs, memInfo, fmtDur, fmtNum, hash, dirBytes, fail, TIERS, ffmpeg, WORK, round } from './util.mjs';
 import { resolveTarget, normalise, select, viewportFor, shotKey } from './shots.mjs';
 import { openStage, pool, Session } from './session.mjs';
-import { imageSize, tile, encode } from './image.mjs';
+import { imageSize, tile, encode, decode } from './image.mjs';
+import { diff } from './metrics.mjs';
+
+// Does a shot look different depending on what the page rendered before it?
+// Many games leak state between scenes; for those every shot gets a fresh page.
+export async function leakCheck(stage, shots, { tier = 'high', key, samples = 3 } = {}) {
+  const file = path.join(WORK, 'leaks.json'), memo = readJSON(file, {});
+  if (key && memo[key]) return memo[key];
+  const plain = shots.filter(s => !s.device && !s.size && !s.query);
+  if (plain.length < 2) return { leaks: false, worst: 0 };
+  const pick = Array.from({ length: Math.min(samples, plain.length) }, (_, i) => ({ ...plain[Math.floor((i * plain.length) / Math.min(samples, plain.length))], motion: null, hud: false }));
+  const shoot = async order => {
+    const s = await new Session(stage, { tier, w: 384, h: 216 }).open(), out = {};
+    try { for (const sh of order) { await s.load(sh); out[sh.id] = await decode((await s.still({ settle: 2, grab: 'canvas' })).image, { width: 192, height: 108 }); } } finally { await s.close(); }
+    return out;
+  };
+  let res;
+  try {
+    const [a, b] = await Promise.all([shoot(pick), shoot([...pick].reverse())]);
+    const d = pick.map(sh => ({ id: sh.id, ...diff(a[sh.id], b[sh.id]) })).sort((x, y) => y.mae - x.mae);
+    res = { leaks: d[0].mae > 1.5 || d.some(x => x.ssim < 0.97), worst: d[0].mae, shot: d[0].id };
+  } catch (e) { return { leaks: false, worst: 0, error: e.message }; }
+  if (key) writeJSON(file, { ...readJSON(file, {}), [key]: res });
+  return res;
+}
 
 export const normGfx = g => ({ gl: 'webgl', webgl: 'webgl', webgl2: 'webgl', gpu: 'webgpu', webgpu: 'webgpu', auto: 'auto' }[g || 'webgl'] || fail(`unknown backend ${g} (webgl, webgpu, auto)`));
 
@@ -114,7 +138,7 @@ export async function capture(target, out, o = {}) {
       if (o.motion && !s.motion) s.motion = { dur: 2, frames: 6, ...(o.video ? { video: true } : {}) };
       else if (o.video && s.motion) s.motion.video = true;
       const locked = o.lock?.get(s.id)?.cam;
-      if (locked && s.lock !== false && s.cam?.face === undefined && !s.motion) s.cam = { ...locked };
+      if (locked?.look && s.lock !== false && s.cam?.face === undefined && !s.motion) s.cam = { ...locked };
       const v = viewportFor(s, o), t = (o.forceTier ? tier : s.tier) || tier;
       const view = { ...v, tier: t, query: stage.query(t, s) };
       const key = shotKey(s, [X.git.stamp, adapterHash, view, stage.gfx, ext, o.settle ?? doc.settle]);
@@ -129,6 +153,12 @@ export async function capture(target, out, o = {}) {
     const [W, H] = manifest.size;
     const parallel = o.jobs || autoJobs({ tier, pixels: W * H });
     log(`${X.slug} @ ${X.git.commit || X.root}${X.git.dirty ? '+' : ''}${X.baseline ? ' (baseline)' : ''} · ${tier} · ${W}x${H} · ${stage.gfx} · ${jobs.length} to capture${shots.length > jobs.length ? `, ${shots.length - jobs.length} unchanged` : ''} · ${Math.min(parallel, jobs.length) || 0} parallel${X.adapter ? '' : ' · generic adapter'}`);
+    let reuse = o.reuse;
+    if (reuse === undefined && jobs.length && X.meta.reuse === undefined && o.isolate !== false) {
+      const L = await leakCheck(stage, all, { tier, key: hash(X.slug, adapterHash, X.baseline ? 'base' : 'work', stage.gfx) });
+      if (L.leaks) { reuse = 1; log(`shots in this game depend on what was rendered before (${L.shot} differs by ${L.worst.toFixed(1)}); using a fresh page per shot. --reuse 8 overrides.`); }
+    }
+    manifest.isolated = reuse === 1 || undefined;
     const t0 = Date.now(); let done = 0, boot = 0, warned = false; const files = new Map();
     const onInt = () => { save(); process.exit(130); }; process.once('SIGINT', onInt);
     await pool(stage, jobs, async (s, j) => {
@@ -150,7 +180,7 @@ export async function capture(target, out, o = {}) {
       const eta = ((Date.now() - t0) / done) * (jobs.length - done) / 1000;
       log(`[${done}/${jobs.length}] ${j.id}  ${fmtDur(e.ms / 1000)}  ${r.stats.calls} calls ${fmtNum(r.stats.tris)} tris ${Math.round(r.stats.texMB)}MB${e.errors.length ? `  ! ${e.errors[0].slice(0, 100)}` : ''}${r.warnings.length ? `  (${r.warnings[0]})` : ''}${jobs.length - done > 2 ? `  ~${fmtDur(eta)} left` : ''}`);
       return e;
-    }, { parallel, retries: o.retries ?? 2, reuse: o.reuse, memLimit: () => memInfo().avail < 1.5 * 2 ** 30,
+    }, { parallel, retries: o.retries ?? 2, reuse, memLimit: () => memInfo().avail < 1.5 * 2 ** 30,
       onFail: (j, err, r) => { done++; log(`[${done}/${jobs.length}] ${j.id}  FAILED: ${err.message.slice(0, 400)}${r.errors?.length ? ` | ${r.errors[0]}` : ''}`); entries.set(j.id, { ...j.meta, key: j.key, failed: err.message.slice(0, 1000), errors: r.errors || [] }); save(); } });
     process.removeListener('SIGINT', onInt);
     if (jobs.length) {

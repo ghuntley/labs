@@ -10,14 +10,34 @@ export function readSet(src) {
   const srcs = [].concat(src);
   if (srcs.length === 1 && exists(srcs[0]) && fs.statSync(srcs[0]).isDirectory()) {
     const dir = path.resolve(srcs[0]), mf = path.join(dir, 'manifest.json');
-    if (exists(mf)) {
-      const manifest = readJSON(mf);
-      return { dir, manifest, shots: manifest.shots.map(s => ({ ...s, path: s.file ? path.join(dir, s.file) : null })) };
-    }
+    const manifest = exists(mf) ? foreign(readJSON(mf, null), dir) : null;
+    if (manifest) return { dir, manifest, shots: manifest.shots.map(s => ({ ...s, path: s.file ? path.join(dir, s.file) : null })) };
     return { dir, manifest: null, shots: listImages(dir).map(f => ({ id: path.basename(f).replace(/\.[^.]+$/, ''), path: f })) };
   }
   for (const f of srcs) if (!exists(f)) fail(`no such file or folder: ${f}`);
   return { dir: null, manifest: null, shots: srcs.map(f => ({ id: path.basename(f).replace(/\.[^.]+$/, ''), path: path.resolve(f) })) };
+}
+
+// Accepts manifests written by other capture scripts.
+function foreign(m, dir) {
+  if (!m || typeof m !== 'object') return null;
+  let shots = Array.isArray(m) ? m : m.shots || m.frames || m.captures;
+  if (shots && !Array.isArray(shots) && typeof shots === 'object') shots = Object.entries(shots).map(([id, v]) => ({ id, ...(typeof v === 'string' ? { file: v } : v) }));
+  if (!Array.isArray(shots)) return null;
+  const out = Array.isArray(m) ? {} : { ...m };
+  if (typeof out.size === 'string') out.size = out.size.split(/[x×]/).map(Number);
+  if (typeof out.commit === 'string') out.commit = out.commit.slice(0, 10);
+  out.shots = shots.filter(s => s && s.id !== undefined).map(s => {
+    const id = String(s.id); let file = s.file || s.image || s.path || s.img;
+    if (file && path.isAbsolute(file)) file = path.basename(file);
+    if (!file && !s.failed) file = ['.jpg', '.png', '.webp', '.jpeg'].map(e => id + e).find(f => exists(path.join(dir, f)));
+    const st = s.stats || s.cost; let stats = st;
+    if (st && typeof st === 'object') { stats = { ...st }; stats.calls ??= st.drawCalls ?? st.draws; stats.tris ??= st.triangles; stats.texMB ??= st.textureMB ?? st.texMb ?? st.textureMb; for (const k in stats) if (stats[k] === undefined) delete stats[k]; }
+    let cam = s.cam;
+    if (cam?.pos && !cam.look) cam = cam.dir ? { pos: cam.pos, look: cam.pos.map((v, i) => v + cam.dir[i] * 8), fov: cam.fov } : cam.at || cam.target ? { pos: cam.pos, look: cam.at || cam.target, fov: cam.fov } : cam;
+    return { ...s, id, file, stats, cam, tags: [].concat(s.tags || []) };
+  });
+  return out;
 }
 
 export function costOf(s) {
@@ -46,19 +66,25 @@ export async function diffFiles(a, b, width = 480) {
 export async function analyse(set, { baseline, limits, compare = true } = {}) {
   const base = baseline ? new Map(baseline.shots.filter(s => s.path).map(s => [s.id, s])) : null;
   const prev = set.dir ? readJSON(path.join(set.dir, 'metrics.json'), null) : null;
-  const prevBy = new Map((prev?.version === VERSION ? prev.shots : []).map(r => [r.id, r]));
+  const cachedRows = R => new Map((R?.version === VERSION && R.tool === 'studio' ? R.shots : []).map(r => [r.id, r]));
+  const prevBy = cachedRows(prev), baseBy = cachedRows(baseline?.dir ? readJSON(path.join(baseline.dir, 'metrics.json'), null) : null);
+  const pure = r => Object.fromEntries(Object.entries(r).filter(([k]) => !['flags', 'diff', 'before', 'cost', 'baseStamp'].includes(k)));
   const rows = await mapLimit(set.shots, 4, async s => {
     const head = { id: s.id, label: s.label, tags: s.tags, group: s.group };
     if (!s.path || !exists(s.path)) return { ...head, failed: s.failed || 'missing', flags: [{ flag: 'failed', level: 'error', why: String(s.failed || 'missing image').slice(0, 200) }] };
-    const st = fs.statSync(s.path), stamp = `${st.size}:${Math.round(st.mtimeMs)}`, old = prevBy.get(s.id);
-    const m = old?.stamp === stamp ? Object.fromEntries(Object.entries(old).filter(([k]) => !['flags', 'diff', 'before', 'cost'].includes(k))) : await measureFile(s.path);
+    const stamp = stampOf(s.path), old = prevBy.get(s.id);
+    const m = old?.stamp === stamp ? pure(old) : await measureFile(s.path);
     const row = { ...m, ...head, stamp };
     const cost = costOf(s); if (cost) row.cost = cost;
     const b = base?.get(s.id);
     if (b && exists(b.path)) {
-      row.diff = await diffFiles(b.path, s.path);
-      const bm = await measureFile(b.path);
-      row.before = { 'luma.p50': bm.luma.p50, 'luma.p5': bm.luma.p5, contrast: bm.contrast, saturation: bm.saturation, sharpness: bm.sharpness, detail: bm.detail, crushed: bm.crushed, cost: costOf(b) };
+      row.baseStamp = stampOf(b.path);
+      if (old?.diff && old.stamp === stamp && old.baseStamp === row.baseStamp) { row.diff = old.diff; row.before = old.before; }
+      else {
+        row.diff = await diffFiles(b.path, s.path);
+        const bm = baseBy.get(s.id)?.stamp === row.baseStamp ? baseBy.get(s.id) : await measureFile(b.path);
+        row.before = { 'luma.p50': bm.luma.p50, 'luma.p5': bm.luma.p5, contrast: bm.contrast, saturation: bm.saturation, sharpness: bm.sharpness, detail: bm.detail, crushed: bm.crushed, cost: costOf(b) };
+      }
     }
     row.flags = flags(row, { expect: s.expect, tags: s.tags || [], limits, tier: s.tier || set.manifest?.tier, errors: s.errors, compare });
     return row;
@@ -71,10 +97,11 @@ export async function analyse(set, { baseline, limits, compare = true } = {}) {
   const groups = {};
   for (const r of good) for (const g of r.group ? [r.group] : []) (groups[g] ||= []).push(r);
   const M = set.manifest;
-  return { version: VERSION, game: M?.game, title: M?.title, commit: M?.commit, tier: M?.tier, gfx: M?.gfx, size: M?.size, download: M?.download, summary: game,
+  return { tool: 'studio', version: VERSION, game: M?.game, title: M?.title, commit: M?.commit, tier: M?.tier, gfx: M?.gfx, size: M?.size, download: M?.download, summary: game,
     groups: Object.keys(groups).length ? Object.fromEntries(Object.entries(groups).map(([g, r]) => [g, summarise(r)])) : undefined, shots: rows };
 }
 const VERSION = 1;
+export const stampOf = f => { const st = fs.statSync(f); return `${st.size}:${Math.round(st.mtimeMs / 1000)}`; };
 
 const f2 = v => (v == null ? '–' : Math.abs(v) >= 100 ? String(Math.round(v)) : Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(2));
 const pc = v => (v == null ? '–' : (v * 100).toFixed(v < 0.1 ? 1 : 0) + '%');

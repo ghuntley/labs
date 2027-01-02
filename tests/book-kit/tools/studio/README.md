@@ -133,3 +133,34 @@ Options: `--only --n --title --subtitle --labels A,B --ref <dir|names> --no-ref 
 ## refs
 
 `refs "Cyberpunk 2077" "Alan Wake" --n 8` or `refs --genre scifi,faces` downloads Steam screenshots to `/tmp/refs/<game>/NN.jpg` with a contact sheet. Refer to them as `<game>/03`. They are for private comparison only.
+
+## Improvement loops
+
+One command per loop. It recaptures the chosen shots, compares each with the previous loop and the baseline, ranks the weakest shots and appends an entry to `loops.md`.
+
+```sh
+$S loop init tests/red-rising/v2/shots.json --ref "Elden Ring,For Honor"   # once; captures or adopts the baseline
+$S loop try --only lykos,duel                                              # look before committing to it
+$S loop --only lykos,duel --problem "Mine walls read as flat boxes" --fix "Rebuilt the Lykos set with kit rock and baked light"
+$S loop rate large                                                         # or pass --gain large above
+$S loop --worst 6 --problem "..." --fix "..." --gain small                 # the six weakest shots
+$S loop revert                                                             # undone; no longer counted
+$S loop deployed 1a2b3c4d                                                  # stamps every undeployed loop
+$S loop status                                                             # count and whether stopping is allowed
+$S loop review /tmp/review-1.jpg                                           # baseline vs now, from stored frames
+```
+
+After the first call the shot list may be omitted. Selectors: `--only --skip --tag --area --worst N`; default is every shot. A `try` followed by `loop` on an unchanged tree reuses the frames.
+
+- `--area` / `--focus`: `places characters props creatures motion effects light`, inferred from tags or set with `"area"` on a shot.
+- `--motion` includes motion strips (and adds them to every selected shot when a selector is given); `--video` records clips.
+- `studio loop mark <id> "hands clip the rifle"` pins a shot near the top until it changes.
+- A loop in which nothing visibly changed is refused (exit 3) unless `--allow-same`.
+- Settings persist after first use: `--tier --size --gfx --settle --ref`. They can also live in the shot list: `"loop": { "tier": "high", "size": "1280x720", "ref": ["Elden Ring"], "dir": "...", "keep": 3, "lock": true }`.
+
+Ranking combines distance from typical reference statistics, missing change since the baseline, loops since the shot last changed, your marks and the shot's `weight`. It is a prompt for where to look. `gap` in the log is that distance; lower is closer to typical.
+
+Storage: `<dir>/loops.md` plus `<dir>/loops/` holding `history.json`, one compact sheet per loop (about 0.5 MB) and full frames for the baseline and the last three loops. `<dir>` defaults to the overhaul's `games/<slug>/` folder in the project store when present, else `/tmp/studio/loops-store/<slug>`; override with `--dir` or `STUDIO_LOOPS`. An existing `<dir>/baseline/` is adopted and hand-written entries in `loops.md` are counted. Working frames are under `/tmp/studio/loops/`.
+
+### Keeping loops cheap and repeatable
+Compiled shaders are cached in `/tmp/studio/profiles`, which roughly halves repeat captures. On first use studio checks whether a shot changes with what the page rendered before it. If the game leaks state between scenes, each shot gets a fresh page. Fix the leak (or reset it in `load`) and set `reuse: 10` in the adapter to get the faster path back; `--reuse N` and `--fresh` override.

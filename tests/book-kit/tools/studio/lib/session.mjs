@@ -4,7 +4,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { HOME, withTimeout, packFns, log, sleep } from './util.mjs';
 import { serve } from './server.mjs';
-import { launch, adoptGpuFlags } from './browser.mjs';
+import { launch, launchCached, adoptGpuFlags } from './browser.mjs';
 
 const BOOT = fs.readFileSync(path.join(HOME, 'page/boot.js'), 'utf8');
 const NOISE = /Failed to load resource|net::ERR_|WebSocket|\/realtime\/|\/sdk\/labs|favicon|AudioContext was not allowed|GPU stall due to ReadPixels|Automatic fallback to software WebGL/i;
@@ -23,7 +23,7 @@ export async function openStage({ root, slug, adapter, meta = {}, gfx = 'webgl',
     root, slug, adapter, meta, gfx, baseline, commit, server, timeout: timeout * 1000, verbose, extra: query, url,
     async browser() {
       if (browser) { const b = await browser.catch(() => null); if (b?.isConnected()) return b; }
-      if (!browser || browser.done) { const p = (browser = launch({ gfx, gl, env, args })); p.then(() => (p.done = true), () => (p.done = true)); }
+      if (!browser || browser.done) { const o = { gfx, gl, env, args }; const p = (browser = (async () => (!url && (await launchCached(o))) || launch(o))()); p.then(() => (p.done = true), () => (p.done = true)); }
       return browser;
     },
     async reset() { const b = browser; browser = null; await (await b?.catch(() => null))?.close().catch(() => {}); },
@@ -48,11 +48,15 @@ export class Session {
 
   async open() {
     const st = this.stage;
-    this.browser = this.own ? await launch(this.own) : await st.browser();
-    this.context = await this.browser.newContext({ viewport: { width: this.w, height: this.h }, deviceScaleFactor: this.dpr, ...(this.touch ? { hasTouch: true, isMobile: true } : {}) });
-    const cfg = { seed: 7, clock: !!st.meta.clock };
-    await this.context.addInitScript(`window.__studioCfg=${JSON.stringify(cfg)};\n${BOOT}`);
-    const p = (this.page = await this.context.newPage());
+    this.browser = this.own ? (await launchCached(this.own)) || (await launch(this.own)) : await st.browser();
+    const cfg = { seed: 7, clock: !!st.meta.clock }, init = `window.__studioCfg=${JSON.stringify(cfg)};\n${BOOT}`;
+    if (this.browser.cached) { this.context = await this.browser.open({ origin: st.server.origin, w: this.w, h: this.h, dpr: this.dpr, touch: this.touch, init }); this.page = this.context.page; }
+    else {
+      this.context = await this.browser.newContext({ viewport: { width: this.w, height: this.h }, deviceScaleFactor: this.dpr, ...(this.touch ? { hasTouch: true, isMobile: true } : {}) });
+      await this.context.addInitScript(init);
+      this.page = await this.context.newPage();
+    }
+    const p = this.page;
     p.setDefaultTimeout(st.timeout);
     this.dead = null;
     this.crash = new Promise((_, rej) => { this._die = e => { this.dead = e; rej(e); }; }); this.crash.catch(() => {});
@@ -70,7 +74,7 @@ export class Session {
       const n = +(r.headers()['content-length'] || 0); this.bytes += n; this.files.set(u.pathname, n);
     });
     const base = st.meta.path || `/games/${st.slug}/`;
-    const url = (st.url || st.server.origin + base) + '?' + this.query;
+    const url = (st.url || (this.context.origin || st.server.origin) + base) + '?' + this.query;
     this.url = url;
     const t0 = Date.now();
     await this.guard(p.goto(url, { waitUntil: 'load', timeout: st.timeout }), 'page load');
@@ -97,6 +101,7 @@ export class Session {
   async load(shot, o) { this.used++; this.mark = this.bytes; return this.call('open', packFns(shot), o); }
   async screenshot({ type = 'image/jpeg', quality = 0.92 } = {}) {
     const png = type === 'image/png';
+    if (this.context.screenshot) return this.guard(this.context.screenshot({ type, quality }), 'screenshot');
     return this.guard(this.page.screenshot({ type: png ? 'png' : 'jpeg', ...(png ? {} : { quality: Math.round(quality * 100) }), timeout: this.stage.timeout, animations: 'allow', caret: 'hide' }), 'screenshot');
   }
   async still(o = {}) {

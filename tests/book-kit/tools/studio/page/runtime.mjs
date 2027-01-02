@@ -613,9 +613,13 @@ export async function start(cfg) {
     actorCache = null; fired = new Set(); cueList = []; clip = null; cueBase = 0;
     const css = (shot.css || '') + [].concat(shot.hide || []).map(s => `${s}{display:none!important}`).join('');
     style('__studio_shot', css);
-    if (shot.seed !== undefined) S.seed(typeof shot.seed === 'number' ? shot.seed : [...String(shot.seed)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261));
+    const seed = typeof shot.seed === 'number' ? shot.seed : [...String(shot.seed ?? 7)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+    S.seed(seed);
     const t0 = S.realNow();
-    const loaded = await call('load', shot);
+    S.sites = A.stableRandom !== false;
+    let loaded;
+    try { loaded = await call('load', shot); } finally { S.sites = false; }
+    if (A.stableRandom !== false) S.reseed(seed * 7919 + 1);
     ctx.rediscover();
     if (A.hud) await A.hud(!!shot.hud, ctx); else if (!A.load) G.hud(!!shot.hud);
     await ctx.idle(o.quiet ?? 120, o.idleMax ?? 60000);

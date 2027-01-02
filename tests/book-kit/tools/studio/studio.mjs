@@ -16,6 +16,7 @@ const HELP = `studio <command> [options]
       --motion  --video  --jobs N  --retries 2  --timeout 600  --force  --query k=v
       --lock <dir>   reuse the cameras recorded in another capture
       --against <dir>  compare metrics with a baseline capture
+  loop <shots> --problem .. --fix .. [--gain g]   one improvement loop (studio loop help)
   compare <before> <after> <out.jpg>        before/after sheet
       --layout deliver|review  --only a,b  --n 6  --cols N  --width W  --title T  --subtitle S
       --ref <dir|name,...>  --labels Before,After  --per-sheet 12  --sort worst|least|most  --flagged
@@ -34,7 +35,7 @@ async function main() {
   switch (cmd) {
     case 'init': return init(parseArgs(rest));
     case 'probe': return probe(parseArgs(rest, { flags: ['baseline', 'scenes', 'json'] }));
-    case 'capture': return cap(parseArgs(rest, { flags: ['baseline', 'motion', 'video', 'strict', 'metrics', 'sheet', 'forceTier'] }));
+    case 'capture': return cap(parseArgs(rest, { flags: ['baseline', 'motion', 'video', 'strict', 'metrics', 'sheet', 'forceTier', 'fresh'] }));
     case 'compare': {
       needFfmpeg();
       const o = parseArgs(rest, { flags: ['flagged', 'stats', 'noRef'] });
@@ -77,6 +78,7 @@ async function main() {
       for (const g of got) console.log(`${g.slug}\t${g.dir}`);
       return;
     }
+    case 'loop': case 'loops': return (await import('./lib/loops.mjs')).main(rest);
     case 'smoke': return later('./lib/smoke.mjs');
     case 'trailer': return later('./trailer/cli.mjs');
     case 'serve': {
@@ -93,7 +95,7 @@ const later = async f => (exists(path.join(HOME, f)) ? (await import(f)).main(re
 function capOpts(o) {
   return { tier: o.tier, size: o.size ? parseSize(o.size) : undefined, scale: num(o.scale), dpr: num(o.dpr), gfx: o.gfx || o.backend, gl: o.gl, root: o.root, rev: o.rev, baseline: o.baseline, game: o.game, adapter: o.adapter,
     only: list(o.only), skip: list(o.skip), tag: list(o.tag), hud: onOff(o.hud), format: o.format, quality: num(o.quality), settle: num(o.settle), grab: o.grab, motion: o.motion, video: o.video,
-    jobs: num(o.jobs), retries: num(o.retries), timeout: num(o.timeout), reuse: num(o.reuse), force: o.force, forceTier: o.forceTier, query: o.query, verbose: o.verbose, strict: o.strict,
+    jobs: num(o.jobs), retries: num(o.retries), timeout: num(o.timeout), reuse: o.fresh ? 1 : num(o.reuse), force: o.force, forceTier: o.forceTier, query: o.query, verbose: o.verbose, strict: o.strict,
     lock: o.lock ? new Map(readJSON(path.join(o.lock, 'manifest.json')).shots.map(s => [s.id, s])) : null };
 }
 
@@ -119,7 +121,7 @@ async function survey(o) {
   needFfmpeg();
   const { capture } = await import('./lib/capture.mjs');
   const { Session } = await import('./lib/session.mjs');
-  const opts = { ...capOpts(o), tier: o.tier || 'medium', size: parseSize(o.size, [480, 270]), hud: onOff(o.hud) ?? false, forceTier: true, retries: num(o.retries, 1) };
+  const opts = { ...capOpts(o), tier: o.tier || 'medium', size: parseSize(o.size, [480, 270]), hud: onOff(o.hud) ?? false, forceTier: true, retries: num(o.retries, 1), isolate: false };
   const thin = all => { let s = all.filter((_, i) => i % num(o.every, 1) === 0); const max = num(o.max, 0); if (max && s.length > max) s = Array.from({ length: max }, (_, i) => s[Math.floor((i * s.length) / max)]); return s.map(({ motion, device, size, ...x }) => ({ ...x, id: String(x.id).replace(/[^\w.-]+/g, '-') })); };
   const { resolveTarget } = await import('./lib/shots.mjs');
   const T = await resolveTarget(o._[0], o.root ? path.resolve(o.root) : findRepo(), opts);

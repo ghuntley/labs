@@ -262,4 +262,27 @@ export function summarise(rows) {
   out.notes = notes;
   return out;
 }
+// How far a frame sits from typical high-end frames, 0 (inside the usual range) upward.
+// One-sided where more is rarely a problem. Used to rank shots, never as a target to tune against.
+export function gap(m, { expect, tags = [] } = {}) {
+  if (!m?.luma) return { score: 0, parts: {} };
+  const ok = tolerated(expect, tags), close = tags.includes('face') || tags.includes('closeup'), parts = {};
+  const below = (k, v, lo, span, w, skip) => { if (!skip && v < lo) parts[k] = Math.min(1.5, (lo - v) / span) * w; };
+  const above = (k, v, hi, span, w, skip) => { if (!skip && v > hi) parts[k] = Math.min(1.5, (v - hi) / span) * w; };
+  const dim = ok.has('too-dark') || ok.has('crushed'), haze = ok.has('washed-out'), sparse = ok.has('low-detail');
+  if (close) below('detail', m.detailPeak, 0.5, 0.3, 0.8, sparse); else { below('detail', m.detail, 0.24, 0.16, 1.2, sparse); above('empty areas', m.flat, 0.18, 0.3, 0.6, sparse); }
+  below('softness', m.sharpness, 0.64, 0.12, 1, ok.has('blurry'));
+  above('lifted blacks', m.luma.p5, 24, 40, 0.9, haze);
+  below('narrow range', m.range / Math.max(60, m.luma.mean + 60), 0.95, 0.5, 0.7, haze || ok.has('flat'));
+  below('local contrast', m.localContrast, 13, 7, 0.5, haze || dim);
+  below('darkness', m.subject ?? m.luma.p75, 60, 30, 1, dim);
+  above('crushed shadows', m.crushed, 0.25, 0.3, 0.6, dim);
+  above('brightness', m.luma.mean, 125, 40, 0.7, ok.has('too-bright'));
+  above('clipping', m.clipped, 0.01, 0.05, 0.6, ok.has('clipped'));
+  if (m.chroma > 30) above('saturation', m.saturation, 0.55, 0.2, 0.7, ok.has('oversaturated'));
+  below('dull colour', m.saturation, 0.18, 0.12, 0.4, ok.has('desaturated'));
+  for (const k in parts) { parts[k] = r3(parts[k]); if (parts[k] < 0.05) delete parts[k]; }
+  return { score: r3(Object.values(parts).reduce((a, b) => a + b, 0)), parts };
+}
+
 export const severity = r => (r.flags || []).reduce((s, f) => s + ({ error: 10, warn: 3, info: 0.5 }[f.level] || 0), 0);
