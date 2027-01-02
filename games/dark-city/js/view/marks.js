@@ -94,6 +94,11 @@ export class Missiles {
     if (o.foe && !o.held) c.setHex(0x4a90ff); else c.setHex(0xffb060);
     halo.material.uniforms.uK.value = (o.held ? 0.7 : o.wait > 0 ? 0.5 : 0.25) * (0.85 + 0.15 * Math.sin(t * 20 + o.id));
   }
+  mote() {
+    const T = this.T, g = new T.Group(), h = this.halo(0xffc060, 1.2); h.scale.setScalar(0.9); g.add(h);
+    this.moteG ||= new T.TorusGeometry(0.4, 0.02, 6, 40);
+    const r = new T.Mesh(this.moteG, this.R.glow(0xffd890, 3)); r.rotation.x = 1.2; g.add(r); return g;
+  }
   bolt() { const g = this.halo(0x6aa8ff, 2.2); g.scale.setScalar(0.45); return g; }
 
   ring() {
