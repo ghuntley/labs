@@ -95,7 +95,7 @@ test('figures stay readable in darkness and glare', async () => {
   const dark = make(0), bright = make(50);
   assert.ok(dark.person);
   assert.ok(dark.L.c0.value.x > 0.1 && dark.L.fill.value.x > 0);
-  assert.ok(bright.L.c0.value.x < 20);
+  assert.ok(bright.L.c0.value.x < 5);
   assert.ok(dark.obj.material._gr);
   const { releaseFigures } = await G('figure.js'); releaseFigures(dark.W);
   assert.ok(!dark.obj.material._gr && !Object.hasOwn(dark.obj.material, 'setupLightingModel'));

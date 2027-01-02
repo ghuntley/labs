@@ -2,7 +2,7 @@
 import * as THREE from './three.js';
 import { vec3 } from '../vendor/three.tsl.js';
 import * as A from './assets.js';
-import { Probes, objectLight, fromMeta } from './light.js';
+import { Probes, objectLight, fromMeta, tameSH } from './light.js';
 import { Figure, createField, syncConverted, releaseFigures, idleLight } from './figure.js';
 import { surface, debugView } from './materials.js';
 import { Reflections, panoSH } from './reflect.js';
@@ -188,6 +188,7 @@ async function baked(engine, id, meta, layout, dir, onProgress) {
   // ---- geometry
   const maps = await Promise.all(meta.materials.map(async d => ({ c: await tex(d.c), n: q.level ? await tex(d.n) : null, orm: await tex(d.orm), e: await tex(d.e) })));
   const inst = ib && new Float32Array(ib), list = [];
+  if (inst) for (let i = 0; i + 25 <= inst.length; i += 25) tameSH(inst, i + 12);
   g.scene.traverse(o => { if (o.isMesh) list.push(o); });
   const items = [], bounds = new THREE.Box3(), M4 = new THREE.Matrix4();
   for (const o of list) {
@@ -229,6 +230,11 @@ async function baked(engine, id, meta, layout, dir, onProgress) {
       for (let i = 0; i < count; i++) if (thin === 1 || ((i * 0.618034) % 1) < thin) idx.push(i);
       count = idx.length; if (!count) continue;
       const sh = new Float32Array(count * 16);
+      if (d.kind === 'foliage' && x.count > 16) { // stray bright samples among scattered plants
+        const ls = Float32Array.from({ length: x.count }, (_, i) => { const r = (x.first + i) * 25 + 12; return lumJS(inst[r], inst[r + 1], inst[r + 2]); });
+        const cap = Float32Array.from(ls).sort()[Math.floor(x.count * 0.9)] * 1.15 + 1e-3;
+        for (let i = 0; i < x.count; i++) if (ls[i] > cap) { const r = (x.first + i) * 25 + 12, k = cap / ls[i]; for (let j = 0; j < 12; j++) inst[r + j] *= k; }
+      }
       idx.forEach((i, j) => { const r = (x.first + i) * 25; for (let s = 0; s < 4; s++) for (let k = 0; k < 3; k++) sh[j * 16 + s * 4 + k] = inst[r + 12 + s * 3 + k]; sh[j * 16 + 3] = inst[r + 24]; });
       const ib16 = new THREE.InstancedInterleavedBuffer(sh, 16), geo = o.geometry;
       for (let s = 0; s < 4; s++) geo.setAttribute('_sh' + s, new THREE.InterleavedBufferAttribute(ib16, 4, s * 4));
@@ -245,11 +251,11 @@ async function baked(engine, id, meta, layout, dir, onProgress) {
   }
 
   // ---- reflections
-  const rl = reflList.map((r, i) => refl[i] && { img: refl[i], pos: r.pos || [0, 1.6, 0], box: r.box }).filter(Boolean);
+  const rl = reflList.map((r, i) => refl[i] && { img: refl[i], pos: r.pos || [0, 1.6, 0], box: r.box, open: r.open }).filter(Boolean);
   if (rl[0]) set.env = set.own(A.hdrTexture(rl[0].img));
   if (q.level > 0 && rl.length) {
     for (const r of rl) {
-      if (!r.box && !wrap && look.autoBox !== false) r.box = guessBox(r.pos, pending.filter(p => p[1].mode === 'lm').map(p => p[0].geometry));
+      if (!r.box && !r.open && !wrap && look.autoBox !== false) r.box = guessBox(r.pos, pending.filter(p => p[1].mode === 'lm').map(p => p[0].geometry));
     }
     if (W.hasSun && W.sunScale < 0.95) for (const r of rl) tameSun(r.img, W.sunScale);
     W.refl = set.own(new Reflections(rl, q.refl));
@@ -298,7 +304,7 @@ async function baked(engine, id, meta, layout, dir, onProgress) {
   if (W.hasSun || W.all.length) W.volDefault = W.hasSun && !W.outdoor && st.sun > 0.01 ? { density: 0.016, ambient: 0.08, sun: 1, lights: 0.5 } : W.all.length ? { density: fogged ? Math.min(0.02, num(look.fog.density)) : 0.008, ambient: 0.08, sun: 0.6, lights: 0.7 } : 0;
 
   // ---- figures
-  W.fig = { gain: 1, floor: clamp(amb * 0.45, 0.12, 0.5), ceil: Math.max(2.5, amb * 2.5), grey: 0.25, fill: 0.8, rim: 0.4 }; W.figGain = U1(1);
+  W.fig = { gain: 1, floor: clamp(amb * 0.45, 0.12, 0.45) * (1 - 0.4 * W.night), ceil: clamp(amb * 1.8, 1.3, 2.4), grey: 0.25, fill: 0.8, rim: 0.4 }; W.figGain = U1(1);
   { const m = Math.max(lumJS(...st.mean), 1e-4); idleLight(W, st.mean.map(v => v / m * amb), st.sun); }
 
   W.setLook = lk => {
