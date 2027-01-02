@@ -46,3 +46,38 @@ export function halo(color, size = 1, k = 1) {
   const me = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); me.frustumCulled = false; me.renderOrder = 12; me.userData.own = me.userData.ownMat = true;
   return me;
 }
+
+// Many candle flames in one draw call. list: flat [x, y, z, size, ...].
+export function flames(list, k = 1) {
+  const n = list.length / 4, P = new Float32Array(n * 12), C = new Float32Array(n * 12), I = new Uint32Array(n * 6);
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < 4; j++) {
+      const o = (i * 4 + j) * 3; P[o] = list[i * 4]; P[o + 1] = list[i * 4 + 1]; P[o + 2] = list[i * 4 + 2];
+      C[o] = j & 1 ? 1 : -1; C[o + 1] = j & 2 ? 1 : -1; C[o + 2] = list[i * 4 + 3];
+    }
+    I.set([0, 1, 2, 2, 1, 3].map(v => v + i * 4), i * 6);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aF', new THREE.BufferAttribute(C, 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uTime: U.uTime, uK: { value: k }, uFl: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec3 aF; uniform float uTime, uFl; varying vec3 vF; varying float vA;
+    void main(){ float s = aF.z, ph = fract(sin(dot(position.xz, vec2(12.9898, 78.233)))*437.5453)*40.;
+      float f = sin(uTime*9.+ph)*.5 + sin(uTime*13.7+ph*1.7)*.3 + sin(uTime*3.1+ph*.3)*.4;
+      vec4 mv = modelViewMatrix*vec4(position + vec3(0., s*.45, 0.), 1.);
+      // keep distant flames at least a couple of pixels wide, dimming them to match
+      float r = s*2.2, px = -mv.z*.006, grow = max(1., px/r);
+      mv.xy += aF.xy*r*grow; mv.x += f*s*.06*uFl*max(aF.y, 0.);
+      vF = vec3(aF.xy*2.2, f*uFl); vA = 1./(grow*grow*.6+.4);
+      gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `uniform float uK; varying vec3 vF; varying float vA;
+    void main(){ vec2 p = vF.xy; p.y = p.y/(1.+vF.z*.12);
+      float y = p.y+.45; float w = .2*sin(clamp(y, 0., 1.)*3.14159)*(1.15-y*.6)+.001;
+      float body = (1.-smoothstep(w*.4, w, abs(p.x)))*step(0., y)*step(y, 1.);
+      float core = body*(1.-smoothstep(.1, .7, y));
+      float d = length(p)/2.2, halo = pow(max(1.-d, 0.), 3.)*.35;
+      vec3 c = vec3(1., .55, .18)*body*5. + vec3(1., .85, .6)*core*5. + vec3(1., .5, .15)*halo;
+      gl_FragColor = vec4(c*uK*vA*(1.+vF.z*.15), 1.); }`,
+  });
+  const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 12; me.userData.own = me.userData.ownMat = true;
+  return me;
+}

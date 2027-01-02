@@ -6,6 +6,7 @@ from common import *
 import tex
 from geo import Mat, MODES
 MODES.setdefault('caustic', 23)   # x: strength of moving water light, y: its scale
+MODES.setdefault('fur', 26)       # x: length of the pile (1 = 12 cm), y: how far it droops. The game grows shells over it.
 
 IMG = f'{WORK}/img'
 os.makedirs(IMG, exist_ok=True)
@@ -69,7 +70,7 @@ def resolve(mat):
     i = info(mat.tex); mode = mat.mode or i.get('mode', 'std')
     if i.get('cut') and mode in ('std', 'cloth'): mode = 'cut'
     c = lin(mat.c)
-    if i.get('neutral'): c = c / max(i['avg'][1], 0.05)
+    if i.get('neutral'): c = c / np.maximum(np.array(i['avg']), 0.03) if i.get('gfx') else c / max(i['avg'][1], 0.05)
     r = i['r'] if mat.r is None else mat.r
     m = i['m'] if mat.m is None else mat.m
     atlas = bool(i.get('atlas'))
@@ -79,7 +80,11 @@ def resolve(mat):
     return dict(t=mat.tex, c=[round(float(v), 4) for v in c], r=float(r), m=float(m), e=float(mat.e), mode=mode, x=x, y=y, z=z,
                 rk=mat.r is None, mm=bool(i.get('mmap') and mat.m is None), cast=bool(mat.cast and mode not in NOCAST), tile=0 if (atlas or mat.uv == 'keep') else i['size'] * (mat.s if mode == 'tri' else 1))
 DEFAULTS = {'win': (1.0, 0.0, 0.0), 'facade': (0.4, 0.0, 0.0), 'decal': (1.0, 0.0, 0.0), 'glass': (0.25, 0.0, 0.0), 'leaf': (0.0, 0.0, 1.0), 'water': (0.2, 0.0, 0.0),
-            'cloth': (0.0, 0.0, 0.0), 'back': (0, 0, 0), 'emit': (0, 0, 0), 'screen': (0, 0, 0), 'add': (0, 0, 0), 'flick': (0.3, 0, 0), 'pulse': (0.3, 0, 0), 'cut': (0, 0, 0), 'wet': (0, 0, 0), 'sand': (0, 0, 0), 'caustic': (0.6, 0.25, 0), 'tri': (0, 0, 0)}
+            'cloth': (0.0, 0.0, 0.0), 'back': (0, 0, 0), 'emit': (0, 0, 0), 'screen': (0, 0, 0), 'add': (0, 0, 0), 'flick': (0.3, 0, 0), 'pulse': (0.3, 0, 0), 'cut': (0, 0, 0), 'wet': (0, 0, 0), 'sand': (0, 0, 0), 'caustic': (0.6, 0.25, 0), 'tri': (0, 0, 0), 'wax': (0, 0, 0), 'fur': (0.4, 0.5, 0)}
+
+def fur(c='#d8d0c4', pile=0.05, droop=0.5, tex='fleece', **k):
+    """A pelt: the game grows layers of strands `pile` metres long over the surface."""
+    return Mat(tex, c, 0.95, 0, mode='fur', x=min(1, pile / 0.12), y=droop, **k)
 
 def albedo(s):
     i = info(s['t']); return np.minimum(np.array(i['avg']) * np.array(s['c']), 0.95)
@@ -87,6 +92,12 @@ def albedo(s):
 # ------------------------------------------------------------------ shipping textures
 def ship(name):
     i = info(name); base = f'{OUT}/tex/{name}'
+    if i.get('gfx'):
+        e = dict(r=i['r'], m=i['m'], w=i['res'], h=i['res'], gfx=i['gfx'])
+        if 'd' in i: e['d'] = i['d']
+        if i['sat'] != 1 or i['con'] != 1:
+            raw = srgb2lin(tex._gfx(i['gfx'])['c']); e['adj'] = [i['sat'], i['con'], round(float((raw @ np.array([0.2126, 0.7152, 0.0722], np.float32)).mean()), 4)]
+        return e
     man = f'{WORK}/shipped/{name}.json'; os.makedirs(os.path.dirname(man), exist_ok=True)
     srcf = f'{IMG}/{name}.npz' if is_image(name) else None
     stamp = str(os.path.getmtime(srcf)) if srcf else hashlib.md5(json.dumps(tex.L[name], sort_keys=True).encode()).hexdigest()

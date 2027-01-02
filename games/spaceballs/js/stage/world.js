@@ -8,17 +8,17 @@ import { Batcher, surfaces } from './batch.js';
 import { stageMaterial, MAXO, MAXF } from './shader.js';
 import { Probes, LEVELS } from './probes.js';
 import { BUILT } from './built.js';
-import { SEAMS } from '../gfx/seams.js';
+import { flames } from './glow.js';
 
 export const fileOf = (id, v) => (v && BUILT.has(`${id}-${v}`) ? `${id}-${v}` : id);
 
 // What each tier spends on a set.
 export const BUDGET = {
   min: { size: 128, data: 0, mb: 8, aniso: 1, lod: 2, maxLod: 0, probe: 0, probes: 0, occ: 0, lm: 512, lite: true },
-  low: { size: 512, data: 0.5, mb: 40, aniso: 2, lod: 1, maxLod: 1, probe: 128, probes: 1, occ: 2, lm: 1024, nowear: true },
-  medium: { size: 512, data: 1, mb: 80, aniso: 4, lod: 0, maxLod: 2, probe: 256, probes: 2, occ: 4, lm: 2048, pom: 10 },
-  high: { size: 1024, data: 0.5, mb: 220, aniso: 8, lod: 0, maxLod: 3, probe: 512, probes: 4, occ: 6, lm: 4096, pom: 20, a2c: true },
-  ultra: { size: 1024, data: 1, mb: 360, aniso: 16, lod: 0, maxLod: 3, probe: 512, probes: 4, occ: 6, lm: 4096, pom: 32, a2c: true },
+  low: { size: 512, data: 0.5, mb: 40, aniso: 2, lod: 1, maxLod: 1, probe: 128, probes: 1, occ: 2, lm: 1024, nowear: true, shells: 4 },
+  medium: { size: 512, data: 1, mb: 80, aniso: 4, lod: 0, maxLod: 2, probe: 256, probes: 2, occ: 4, lm: 2048, pom: 10, shells: 8 },
+  high: { size: 1024, data: 0.5, mb: 220, aniso: 8, lod: 0, maxLod: 3, probe: 512, probes: 4, occ: 6, lm: 4096, pom: 20, a2c: true, shells: 12 },
+  ultra: { size: 1024, data: 1, mb: 360, aniso: 16, lod: 0, maxLod: 3, probe: 512, probes: 4, occ: 6, lm: 4096, pom: 32, a2c: true, shells: 16 },
 };
 
 const pieces = new Map();
@@ -87,8 +87,9 @@ export async function loadStage(B, id, o = {}) {
   else Object.assign(u, { tProbe: { value: black }, uProbeL: { value: v4s(LEVELS) }, uProbeA: { value: new THREE.Vector4(1, 1, 1, 0) }, uProbeP: { value: v4s(4) }, uProbeLo: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uProbeHi: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) } });
 
   const names = Object.keys(G.tex), mq = { ...Q, sun: !!sun, a2c: Q.a2c && !!R.q.msaa, albedo: meanAlbedo(G.lm || G.vl) };
+  mq.tri = [G.lm, G.vl, ...kit.map(k => k.m)].some(m => m?.surfs.some(s => s[7] === 24));
   const material = (kind, lit, pom) => { const k = `${kind}|${lit}|${pom}`; if (!W.mats.has(k)) W.mats.set(k, stageMaterial(kind, lit, u, { ...mq, pom: pom ? Q.pom : 0 })); return W.mats.get(k); };
-  const Bt = new Batcher(L.meta.chunk || 0);
+  const Bt = new Batcher(L.meta.chunk || 0); Bt.shells = Q.shells || 0;
   let decals = 0;
   const count = S => { for (const s of S) if (s.kind === 'decal') decals++; return S; };
   if (G.lm) { const g = decodeGeo(gpk, G.lm); Bt.add(g, count(surfaces(g, names, bank)), g.I, 'lm', { pom: !!Q.pom }); }
@@ -109,6 +110,16 @@ export async function loadStage(B, id, o = {}) {
     if (!klists.has(key)) klists.set(key, ksplit.split(g, ksurf[ki], g.lods[lod]));
     Bt.add(g, ksurf[ki], g.lods[lod], 'vl', { M, light, tint: x.tint, glow: x.glow, grp: x.g || 0, at: [M[3], M[11]], lists: klists.get(key) });
   }
+  // A free copy of a piece used in this set, lit by the light that reaches `at`.
+  W.loose = (name, at, k = 1, tint) => {
+    const ki = G.kit.indexOf(name); if (ki < 0) return null;
+    const g = kit[ki], sh = new Float32Array(12); W.vol.at(W.vol.ind, at.x, at.y, at.z, _a); W.vol.at(W.vol.dir, at.x, at.y, at.z, _b);
+    for (let i = 0; i < 12; i++) sh[i] = (_a[i] + _b[i]) * k;
+    const b = new Batcher(0); b.add(g, ksurf[ki], g.lods[Math.min(Q.lod, g.lods.length - 1)], 'vl', { light: { sh, sun: 1 }, tint });
+    const root = new THREE.Group(); for (const m of b.build(material)) { m.castShadow = true; m.userData.bake = false; root.add(m); }
+    root.userData.dispose = () => root.children.forEach(m => m.geometry.dispose());
+    return root;
+  };
   const cast = !!sun && look.cast !== false;
   for (const m of Bt.build(material)) {
     W.tris += m.geometry.index.count / 3;
@@ -182,12 +193,12 @@ export class Stage {
     if (!lamps.length) lamps = this.keys.slice(0, 8).map(k => { const m = Math.max(...k.c, 1e-4); return { p: k.p, c: k.c.map(v => v / m), i: Math.min(24, m * 1.5), r: Math.min(20, k.r), flick: k.flick }; });
     for (const l of lamps) {
       const c = new THREE.Color(l.c[0], l.c[1], l.c[2]), { p, c: _, i, r, flick, ...rest } = l;
-      const L = B.light(p[0], p[1], p[2], c.getHex(), i * (look.lamp ?? 1), r, !!flick, { baked: true, ...rest });
+      const L = B.light(p[0], p[1], p[2], c.getHex(), i * (look.lamp ?? 1), r, !!flick, { own: true, ...rest });
       L.i0 = L.i; L.c0 = L.color; this.lamps.push(L);
     }
     // the strongest sources the bake used, in the form the renderer's own baker reads
     this.sources = this.keys.map(k => {
-      const m = Math.max(...k.c, 1e-4), s = { pos: new THREE.Vector3(...k.p), color: new THREE.Color(k.c[0] / m, k.c[1] / m, k.c[2] / m).getHex(), i: m, range: k.r, bake: 'only', baked: true };
+      const m = Math.max(...k.c, 1e-4), s = { pos: new THREE.Vector3(...k.p), color: new THREE.Color(k.c[0] / m, k.c[1] / m, k.c[2] / m).getHex(), i: m, range: k.r, bake: 'only', own: true };
       if (k.d) s.dir = k.d;
       if (k.k) s.cone = Math.round(Math.acos(Math.max(-1, Math.min(1, k.k[0]))) * 360 / Math.PI);
       if (k.u) { s.to = [k.p[0] + k.u[0], k.p[1] + k.u[1], k.p[2] + k.u[2]]; s.pos.set(k.p[0] - k.u[0], k.p[1] - k.u[1], k.p[2] - k.u[2]); }
@@ -195,10 +206,19 @@ export class Stage {
       if (k.name) s.name = k.name;
       return s;
     });
-    if (look.sources && (SEAMS.light || this.R.gi)) for (const { pos, color, i, range, ...rest } of this.sources) B.light(pos.x, pos.y, pos.z, color, i * look.sources, range, false, rest);
-    const lit = { corners: 0, fall: 0, pools: 0, tame: 0, fresh: true, ...(look.lit || {}), ...(o.lit || {}) };
+    // declared for the renderer's baker and shot rig, scaled so that together they weigh about as much as the live lamps
+    const live = this.lamps.reduce((n, l) => n + l.i, 0), all = this.sources.reduce((n, s) => n + s.i, 0), sk = (look.sources ?? 0.6) * live / Math.max(all, 1e-3);
+    for (const s of this.sources) s.i *= sk;
+    if (sk > 0 && this.R.sources) for (const { pos, color, i, range, ...rest } of this.sources) B.light(pos.x, pos.y, pos.z, color, i, Math.min(range, 16), false, rest);
+    const lit = { corners: 0, fall: 0, pools: 0, tame: 0, fresh: true, surf: [1, 1, 1], surfSat: 1, ...(look.lit || {}), ...(o.lit || {}) };
     if (look.box) lit.box = look.box;
     B.lighting(lit);
+    // standing effects and candle flames
+    if (this.meta.emit?.length) {
+      const keep = this.Q.lite ? 2 : 1;
+      B.flames = [...(B.flames || []), ...this.meta.emit.filter((e, i) => i % keep === 0 || e.keep)];
+    }
+    if (this.meta.flames?.length) { this.flames = flames(this.meta.flames, look.flame ?? 1); this.group.add(this.flames); }
     if (look.floor) B.floorC = new THREE.Color(look.floor);
     if (look.refl && settings.mirror) B.refl = { y: look.refl.y || 0, k: look.refl.k ?? 0.8, blur: look.refl.blur ?? 0.5, hide: [] };
     // What the renderer may ask of a set that carries its own light.
@@ -249,7 +269,14 @@ export class Stage {
     this.t += dt;
     if (!this.captured) this.capture();
     const fl = this.V.opts?.flash ?? 1; this.u.stFlash.value = fl; this.u.stFire.value.x = (this.look.fire || 0) * (0.3 + 0.7 * fl);
+    if (this.flames) this.flames.material.uniforms.uFl.value = 0.3 + 0.7 * fl;
     this.apply();
+    // gameplay cameras often name nobody; lend the shot rig the player so that they stay readable
+    const play = this.look.play ?? 0.5, R = this.R;
+    if (play && g && R.shotLight) {
+      const who = !g.cutscene && !g.cam?.focusOn && g.player?.visible && g.player.isActor ? g.player : null;
+      if (who !== (this.lit || null) || (who && R.rig && !R.rig.standing)) { this.lit = who; R.shotLight(who ? { subject: who, play, wide: [3, 7], fade: 0.4 } : null); }
+    }
     const n = Math.min(this.Q.occ, MAXO);
     if (n && g) {
       const f = this.V.focus, list = this._occ ||= []; list.length = 0;
@@ -267,6 +294,7 @@ export class Stage {
     this.group.traverse(free); for (const p of Object.values(this.P)) if (p.parent !== this.group) { p.traverse(free); p.removeFromParent(); }
     for (const m of this.mats.values()) m.dispose();
     for (const t of this.tex) { t.dispose(); freeImage(t.image); }
+    this.flames?.material.dispose();
     this.bank.dispose(); this.probes?.dispose();
     if (this.B.baked?.stage === this) this.B.baked = null;
   }
@@ -279,7 +307,7 @@ export const built = (id, o, fn) => async (B, def, original) => {
   try { S = await loadStage(B, id, typeof o === 'function' ? o(B, def) : o); }
   catch (e) { if (!original) throw e; console.error(`stage ${id}:`, e); B.V.errors = (B.V.errors || 0) + 1; return original(B, def); }
   const out = (await fn?.(S, B, def)) || {};
-  return { ...out, stage: S, update(dt, g) { out.update?.(dt, g); S.update(dt, g); }, dispose() { out.dispose?.(); S.dispose(); } };
+  return { ...out, built: S, update(dt, g) { out.update?.(dt, g); S.update(dt, g); }, dispose() { out.dispose?.(); S.dispose(); } };
 };
 
 export const lookId = g => (typeof g.look === 'string' ? g.look : g.look?.base);

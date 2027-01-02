@@ -44,7 +44,7 @@ def td(m, d): return A(d) @ m[:3, :3].T
 
 # ------------------------------------------------------------------ surfaces
 MODES = {'std': 0, 'floor': 1, 'wet': 2, 'cloth': 3, 'win': 4, 'emit': 5, 'sand': 6, 'facade': 7, 'screen': 8, 'glass': 9, 'cut': 10, 'leaf': 11,
-         'decal': 12, 'water': 13, 'add': 14, 'back': 15, 'mirror': 16, 'flick': 17, 'sky': 18, 'hide': 19, 'grime': 20, 'terrain': 21, 'pulse': 22, 'tri': 24}
+         'decal': 12, 'water': 13, 'add': 14, 'back': 15, 'mirror': 16, 'flick': 17, 'sky': 18, 'hide': 19, 'grime': 20, 'terrain': 21, 'pulse': 22, 'tri': 24, 'wax': 25}
 
 class Mat:
     """A surface: texture layer `tex`, tint, roughness, metalness, emission and shading mode.
@@ -73,6 +73,9 @@ def rubber(c='#1c1c1e', r=0.8, **k): return Mat('rubber', c, r, 0, **k)
 def rock(tex, c='#808080', **k):
     """A surface projected from three sides in world space, for sculpted forms."""
     return Mat(tex, c, mode='tri', **k)
+def wax(c='#e8d8b8', e=1.5, **k):
+    """Candle wax lit from within; v runs 0 at the foot to 1 at the flame."""
+    return Mat('plain', c, 0.45, 0, e=e, mode='wax', uv='keep', cast=False, **k)
 def glow(c, e=4.0, **k): return Mat('plain', c, 0.5, 0, e=e, mode='emit', **k)
 def glass(c='#a0b0b8', a=0.25, r=0.05, **k): return Mat('plain', c, r, 0, mode='glass', x=a, **k)
 def cloth(c, tex='fabric', **k): return Mat(tex, c, mode='cloth', **k)
