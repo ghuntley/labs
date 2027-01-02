@@ -147,9 +147,9 @@ export async function stage(ctx, o = {}) {
     onEnd(f) { S.kills.push(f); },
     kit: n => loadKit(R, n),
     part: (n, opt) => model(S.K, 'part_' + n, { mats: S.mats, ...opt }),
-    light(d) { const l = R.addLight({ ...d, intensity: (d.intensity ?? 16) * (o.lightK ?? 1) }); l.base = l.intensity; l.tag = d.tag; S.lights.push(l); return l; },
-    volume(d) { const v = R.addVolume(d); v.tag = d.tag; S.vols.push(v); return v; },
-    water(d) { const w = S.add(R.water(d)); w.userData.tag = d.tag; S.waters.push(w); return w; },
+    light(d) { const l = !R.extend && S.lights.length > 6 ? new THREE.PointLight() : R.addLight({ ...d, intensity: (d.intensity ?? 16) * (o.lightK ?? 1) }); l.base = l.intensity; l.tag = d.tag; S.lights.push(l); return l; },
+    volume(d) { const v = R.addVolume(d); v.set ||= () => v; v.tag = d.tag; S.vols.push(v); return v; },
+    water(d) { const w = S.add(R.water(R.extend || d.size ? d : { ...d, size: [2 * (d.radius || 0), 2 * (d.radius || 0)] })); w.userData.tag = d.tag; S.waters.push(w); return w; },
     decals(list) { if (list.length && S.level > 0) return S.add(R.decal(list)); },
     gain(glow = 1, lamp = 1, wind = 1) { S.gains = [glow, lamp, wind]; G.potG.value.set(glow, lamp, wind, 0); },
   };

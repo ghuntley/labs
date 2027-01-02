@@ -20,23 +20,33 @@ export class Scatter {
   spread(n, box, fn, fixed) { const N = Math.round(n * (fixed ? 1 : this.density)); for (let i = 0; i < N; i++) fn(this.r.range(box[0], box[2]), this.r.range(box[1], box[3]), this.r); }
   tint(base = 0xffffff, v = 0.15, warm = 0.05) { const k = 1 + this.r.range(-v, v), w = this.r.range(-warm, warm); return new THREE.Color(base).multiply(new THREE.Color(k * (1 + w), k, k * (1 - w))); }
   async flush() {
-    const cull = [];
+    const cull = [], lods = [];
     for (const { model, o, list } of this.by.values()) {
       const node = this.kit.nodes[model]; if (!node) { console.warn('no model', model); continue; }
       const mats = { ...this.S.mats }; if (o.sway !== undefined) mats.leaf = await material('leaf', { sway: o.sway, swayH: o.swayH || 0 });
       if (o.mats) Object.assign(mats, o.mats);
       const cell = o.cell || 0, cells = new Map();
       for (const it of list) { const k = cell ? Math.floor(it.x / cell) + ',' + Math.floor(it.z / cell) : 0; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(it); }
+      if (o.lod && this.kit.nodes[o.lod]) {
+        // Detailed copies near the camera, cheap ones beyond.
+        const hi = this.S.add(instances(node, list, { mats, shadow: o.shadow, noEdges: true })), lo = this.S.add(instances(this.kit.nodes[o.lod], list, { mats, shadow: false, noEdges: true }));
+        const R2 = (o.lodDist || 45) ** 2, last = new THREE.Vector3(1e9, 0, 0), col = new THREE.Color();
+        const fill = (g, items) => { for (const im of g.children) { items.forEach((it, i) => { im.setMatrixAt(i, it.m); if (im.instanceColor) im.setColorAt(i, col.set(it.c ?? 0xffffff)); }); im.count = items.length; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.frustumCulled = false; } g.visible = items.length > 0; };
+        lods.push(p => { if (p.distanceToSquared(last) < 16) return; last.copy(p); const a = [], b = []; for (const it of list) ((it.x - p.x) ** 2 + (it.z - p.z) ** 2 < R2 ? a : b).push(it); fill(hi, a); fill(lo, b); });
+        continue;
+      }
       for (const l of cells.values()) {
         const g = this.S.add(instances(node, l, { mats, shadow: o.shadow, noEdges: true }));
         if (o.near) { const b = new THREE.Box3().setFromObject(g); cull.push([g, b.getCenter(new THREE.Vector3()), b.getSize(new THREE.Vector3()).length() / 2 + o.near]); }
       }
     }
-    if (cull.length) this.S.tick(() => { const p = this.S.R.camera.position; for (const [g, c, d] of cull) g.visible = p.distanceTo(c) < d; });
+    if (cull.length || lods.length) this.S.tick(() => { const p = this.S.R.camera.position; for (const [g, c, d] of cull) g.visible = p.distanceTo(c) < d; for (const f of lods) f(p); });
     this.by.clear();
   }
 }
 export const TREE = { cell: 100, group: 't' };
+// Trees that swap to a cheap model with distance.
+export const lodTree = (S, lod, d = 50) => ({ group: 'lod', lod, lodDist: d * [0.4, 0.6, 0.85, 1, 1.3][S.level] });
 export const FAR = { cell: 0, shadow: false, group: 'lo' };
 export const GRASS = { sway: 0.1, swayH: 0.7, shadow: false, cell: 32, near: 50, group: 'g' };
 export const PLANT = { sway: 0.07, swayH: 1.2, shadow: false, cell: 48, near: 75, group: 'p' };

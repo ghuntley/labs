@@ -91,7 +91,7 @@ def build(B):
     m = B.mesh('main', ao=1.8, rays=8); sh = B.mesh('shell', ao=2, rays=6); far = B.mesh('far', ao=0, ground=None, static=False, noshadow=True, noEdges=True)
 
     # ---------------- ground
-    sh.use('slab', '#a8968f'); floor(sh, -24, -30, 27.5, 28, 0, 4)
+    sh.use('paving', '#a8948a'); floor(sh, -24, -30, 27.5, 28, 0, 4)
     fx, fz, fr = L.FOUNTAIN
     m.flags = NO_AO | NO_OCC; m.use('trim', '#cfc6b8')
     for rr, w in ((fr + 1.0, .5), (8, .7), (9.1, .2), (15, .8)): m.lathe([(rr + w, .012), (rr, .012)], fx, 0, fz, 72)

@@ -25,7 +25,7 @@ export async function build(ctx) {
   const alarm = ctx.variant === 'alarm', wrecked = ctx.variant === 'wrecked';
   const S = await stage(ctx, { kit: 'factory', glow: 0.9, lamp: 0.8, mats: { potion: { glow: 0.8 } } });
   if (wrecked) S.spin = 0.15;
-  S.add(S.R.decal({ map: roundel(), pos: [0, 0.01, -15], size: 19, rot: 0, opacity: 0.55 }));
+  S.add(S.R.decal({ map: roundel(), pos: [0, 0.01, -15], size: 19, rot: 0, opacity: 0.4 }));
   const [x0, z0, x1, z1] = CONVEYOR, n = S.level > 1 ? 30 : 14;
   for (let k = 0; k < 2; k++) belt(S, S.K.nodes['part_vial' + k], n, (x0 + x1) / 2, 1.05, z0 + k, z1 - 1 + k, -1.2, true);
   belt(S, S.K.nodes.part_slat, 40, (BELT.x0 + BELT.x1) / 2, BELT_Y, BELT.z0, BELT.z1, TUNING.beltMps * 0.8);
@@ -33,7 +33,7 @@ export async function build(ctx) {
   // The great vat.
   const C = S.props.cauldron, { pot, brew, pour } = C.userData.sub;
   const fm = flowMat({ vc: true, side: true, edge: 0.25, speed: 6, scale: 0.35, glow: 1.8 });
-  swap(pour, 'flow', fm); S.onEnd(() => fm.dispose());
+  swap(pour, 'flow', fm);
   const glow = S.lights.find(l => l.tag === 'brew');
   let held = 0;
   C.userData.update = (dt, d, p) => {

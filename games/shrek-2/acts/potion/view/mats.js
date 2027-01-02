@@ -40,13 +40,14 @@ async function make(name, v) {
     used.add(d.lib);
     const p = { ...(d.nat ? {} : { tint: '#ffffff' }), vertexColors: true, ...d.p, ...v.p };
     if (level < 2) p.noEdges = true;
+    if (!full) { const m = R.material(d.lib, p).clone(); m.vertexColors = true; if (p.double) m.side = THREE.DoubleSide; return m; }
     return R.material(d.lib, p);
   }
   if (d.tex) {
     const { rough = 1, normal = 1, ...hints } = { ...d.p, ...v.p };
     const [c, n, r] = await Promise.all([tex(d.tex, true), level > 0 && tex(d.tex + '_n'), level > 0 && tex(d.tex + '_r')]);
     const m = new THREE.MeshStandardMaterial({ map: c, vertexColors: true, roughness: rough });
-    if (n) { m.normalMap = n; m.normalScale.set(normal, normal); m.roughnessMap = r; m.aoMap = r; m.aoMapIntensity = 0.6; } else { m.roughness = 0.6 * rough; delete hints.pom; }
+    if (n && full) { m.normalMap = n; m.normalScale.set(normal, normal); m.roughnessMap = r; m.aoMap = r; m.aoMapIntensity = 0.6; } else { m.roughness = 0.6 * rough; delete hints.pom; }
     if (level < 2) hints.noEdges = true;
     m.name = 'pot_' + name;
     return R.shade(m, hints);

@@ -1,6 +1,6 @@
 // The clearing outside the potion works.
 import { stage } from './kit.js';
-import { ground, cover, Scatter, TREE, FAR, GRASS, PLANT, BUSH, SMALL, hills, sunShafts } from './land.js';
+import { ground, cover, Scatter, lodTree, FAR, GRASS, PLANT, BUSH, SMALL, hills, sunShafts } from './land.js';
 import { plumes } from './fx.js';
 import { TREES, TRAIL, COTTAGE, WHEEL, WILLOW, STACKS, terrain as H, streamZ } from '../stages/works.js';
 import { lineDist, rectDist } from '../stages/util.js';
@@ -27,18 +27,19 @@ export async function build(ctx) {
   S.water({ kind: 'river', pos: [0, -0.28, 0], path: pts, width: t => 0.3 + 4.6 * smooth((0.5 - Math.abs(t - 0.5)) * 120 / 10), flow: 0.9, foam: 0.4, clarity: 0.9 });
 
   const F = new Scatter(S, nature, 2400), r = F.r;
+  const OAKL = lodTree(S, 'oak_lo', 55), REDL = lodTree(S, 'redwood_lo', 50), FIRL = lodTree(S, 'fir_lo', 45);
   for (const [x, z, rad, k] of TREES) {
-    const y = H(x, z), close = Math.abs(x) < (S.level > 1 ? 26 : 14);
-    if (k === 2 && z < 30) F.add(close ? 'oak' + (Math.abs(Math.round(x)) % 3) : 'oak_lo', x, y, z, 0.9 + rad * 0.5, { ...(close ? TREE : FAR), c: F.tint() });
-    else if (rad > 0.95) F.add(close ? 'redwood' + (k % 2) : 'redwood_lo', x, y, z, [rad / 1.1, 0.8, rad / 1.1], { ...(close ? TREE : FAR), c: F.tint(0xffffff, 0.1) });
-    else F.add(close ? 'fir' + (k % 2) : 'fir_lo', x, y, z, 0.8 + rad * 0.8, { ...(close ? TREE : FAR), c: F.tint() });
+    const y = H(x, z);
+    if (k === 2 && z < 30) F.add('oak' + (Math.abs(Math.round(x)) % 3), x, y, z, 0.9 + rad * 0.5, { ...OAKL, c: F.tint() });
+    else if (rad > 0.95) F.add('redwood' + (k % 2), x, y, z, [rad / 1.1, 0.8, rad / 1.1], { ...REDL, c: F.tint(0xffffff, 0.1) });
+    else F.add('fir' + (k % 2), x, y, z, 0.8 + rad * 0.8, { ...FIRL, c: F.tint() });
   }
   // The screen of trees that hides the works from the ground.
   for (let x = -110; x <= 110; x += 8) for (let row = 0; row < 3; row++) {
     const px = x + r.range(-2, 2) + row * 3, pz = -27 - row * 11 - r.range(0, 5), near = Math.abs(px) < 30 && row === 0;
     if (Math.abs(px - 3) < 6 && row === 0) continue;
-    if (r.chance(0.55)) F.add(near ? 'oak' + r.int(0, 2) : r.pick(['oak_lo', 'oak_lo2']), px, 0, pz, r.range(1.3, 1.6), { ...(near ? TREE : FAR), c: F.tint() });
-    else F.add(near ? 'fir0' : 'fir_lo', px, 0, pz, r.range(1.0, 1.35), { ...(near ? TREE : FAR), c: F.tint() });
+    if (r.chance(0.55)) F.add(near ? 'oak' + r.int(0, 2) : r.pick(['oak_lo', 'oak_lo2']), px, 0, pz, r.range(1.3, 1.6), { ...(near ? OAKL : FAR), c: F.tint() });
+    else F.add(near ? 'fir0' : 'fir_lo', px, 0, pz, r.range(1.0, 1.35), { ...(near ? FIRL : FAR), c: F.tint() });
   }
   for (let x = -100; x <= 100; x += 9) F.add('fir_lo', x + r.range(-3, 3), 0, -70 + r.range(-3, 6), r.range(1.1, 1.7), { ...FAR, c: F.tint() });
   for (let x = -70; x <= 70; x += 4.5) F.add(r.pick(['bush0', 'bush3', 'bush1']), x + r.range(-2, 2), -0.3, -26 + r.range(-3, 2), r.range(2.2, 3.4), { ...BUSH, shadow: false, c: F.tint() });

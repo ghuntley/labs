@@ -86,17 +86,16 @@ def mosaic():
 
 
 def paving():
-    """Terrace paving: large square slabs with a pale inlaid border."""
+    """Terrace paving: large, quiet square slabs."""
     N = 1024; v = veins()
-    yy, xx = np.mgrid[0:N, 0:N] / N * 2; px, py = xx % 1, yy % 1
+    yy, xx = np.mgrid[0:N, 0:N] / N * 4; px, py = xx % 1, yy % 1
     e = np.minimum(np.minimum(px, 1 - px), np.minimum(py, 1 - py))
     n1, n2 = fbm(N, 8, 5, 4), fbm(N, 48, 3, 6)
-    rng = np.random.default_rng(2); jit = rng.uniform(-.06, .06, (2, 2))[(yy // 1).astype(int), (xx // 1).astype(int)]
-    inner = e > .08
-    k = np.where(inner, .62 + jit, .9) * (1 + (n1 - .5) * .25 + (n2 - .5) * .12 + v * .3)
-    seam = smooth(.0, .008, np.minimum(e, np.abs(e - .08)))
-    k = k * (.55 + .45 * seam)
-    c = np.stack([k, k * np.where(inner, .93, .98), k * np.where(inner, .92, .96)], -1)
+    rng = np.random.default_rng(2); jit = rng.uniform(-.04, .04, (4, 4))[(yy // 1).astype(int), (xx // 1).astype(int)]
+    k = (.7 + jit) * (1 + (n1 - .5) * .2 + (n2 - .5) * .1 + v * .2)
+    seam = smooth(.0, .012, e)
+    k = k * (.7 + .3 * seam)
+    c = np.stack([k, k * .97, k * .96], -1)
     h = seam * .8 + n2 * .2
     return pack('paving', c, normal_from(blur(h, 1.2), 3), h, .6 + .4 * seam, .6 + .2 * n1 + .2 * (1 - seam), 768)
 

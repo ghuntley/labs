@@ -1,6 +1,6 @@
 // The glade and the old barn in the countryside.
 import { stage } from './kit.js';
-import { ground, cover, Scatter, TREE, FAR, GRASS, PLANT, BUSH, SMALL, hills } from './land.js';
+import { ground, cover, Scatter, lodTree, FAR, GRASS, PLANT, BUSH, SMALL, hills } from './land.js';
 import { beam, halo } from './fx.js';
 import { TREES, TRACK, BARN, ROCKS, SLAB, LOG, MUSHROOM, terrain as H } from '../stages/farm.js';
 import { lineDist } from '../stages/util.js';
@@ -24,10 +24,8 @@ export async function build(ctx) {
   hills(S, { r0: 300, r1: 800, h: 120, y: 15, color: '#3a5428', color2: '#56684a' });
 
   const F = new Scatter(S, nature, 2886), r = F.r;
-  for (const [x, z, rad, k] of TREES) {
-    const close = Math.min(Math.hypot(x, z) - 10, track(x, z), yard(x, z) - 8) < (S.level > 1 ? 14 : 8);
-    F.add(close ? 'oak' + k : r.pick(['oak_lo', 'oak_lo2']), x, H(x, z), z, 0.85 + rad * 0.6, { ...(close ? TREE : FAR), c: F.tint() });
-  }
+  const L1 = lodTree(S, 'oak_lo', 50), L2 = lodTree(S, 'oak_lo2', 50);
+  for (const [x, z, rad, k] of TREES) F.add('oak' + k, x, H(x, z), z, 0.85 + rad * 0.6, { ...(k === 2 ? L2 : L1), c: F.tint() });
   F.spread(220, [-240, -280, 240, 220], (x, z) => { if (Math.abs(x) > 60 || z > 50 || z < -100) F.add(r.chance(0.25) ? 'fir_lo' : r.pick(['oak_lo', 'oak_lo2']), x, far(x, z) - 1, z, r.range(1.2, 2), { ...FAR, c: F.tint() }); });
   const box = [-36, -80, 36, 34];
   const solid = (x, z) => ROCKS.some(([a, b, c]) => Math.hypot(x - a, z - b) < c) || Math.hypot(x - SLAB[0], z - SLAB[1]) < SLAB[2] + 0.3 || Math.hypot(x - LOG[0], z - LOG[1]) < 1.5 || Math.hypot(x - MUSHROOM[0] - 0.6, z - MUSHROOM[1] - 0.7) < 2;
@@ -64,8 +62,8 @@ export async function build(ctx) {
   let want = 0, cur = 0;
   const apply = () => {
     const on = cur > 0.01; panes.visible = big.visible = on;
-    for (const b of beams) { b.visible = on; b.userData.k.value = cur * 0.9; }
-    big.userData.k.value = cur * 0.6; lamp.intensity = Math.max(0.001, cur * 150);
+    for (const b of beams) { b.visible = on; b.userData.k.value = cur * 0.5; }
+    big.userData.k.value = cur * 0.3; lamp.intensity = Math.max(0.001, cur * 60);
   };
   S.hooks.glow = v => { want = v ?? 1; };
   S.tick((dt, t) => { if (cur === want && !cur) return; cur += Math.max(-dt, Math.min(dt * 0.8, want - cur)); apply(); if (cur > 0) lamp.intensity *= 0.85 + 0.15 * Math.sin(t * 9); });

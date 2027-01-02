@@ -27,7 +27,6 @@ export const MATDEFS = {
   checker: {"tex": "checker", "p": {"pom": 0.004, "grime": 0.1, "wear": 0.1, "macro": 0.15, "clip": false, "kind": "stone"}},
   mosaic: {"tex": "mosaic", "p": {"pom": 0.004, "grime": 0.1, "wear": 0.1, "macro": 0.15, "clip": false, "kind": "stone"}},
   paving: {"tex": "paving", "p": {"pom": 0.01, "grime": 0.2, "wear": 0.2, "macro": 0.4, "clip": false, "kind": "stone"}},
-  slab: {"lib": "marble", "p": {"seam": 1.6, "rough": 0.55, "sss": 0, "grime": 0.15, "wear": 0.1, "macro": 0.3, "scale": 1.5}},
   tile: {"lib": "tile_floor", "p": {}},
   wallpaper: {"lib": "wallpaper", "p": {"accentMix": 0, "scale": 1.2}},
   planks: {"lib": "wood_floor", "p": {}},

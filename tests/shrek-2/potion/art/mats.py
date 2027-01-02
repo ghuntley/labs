@@ -76,7 +76,6 @@ MATS = {
     'checker': T('checker', 3.2, '#d8d0c4', 'stone', pom=.004, grime=.1, wear=.1, macro=.15, world=1, clip=False),
     'mosaic': T('mosaic', 5.0, '#d8ccb8', 'stone', pom=.004, grime=.1, wear=.1, macro=.15, world=1, clip=False),
     'paving': T('paving', 5.0, '#b8a8a0', 'stone', pom=.01, grime=.2, wear=.2, macro=.4, world=1, clip=False),
-    'slab': L('marble', '#b0a0a0', 1.5, seam=1.6, rough=.55, sss=0, grime=.15, wear=.1, macro=.3, world=1),
     'tile': L('tile_floor', '#c5a686', world=1),
     'wallpaper': L('wallpaper', '#8a6a9a', 1.2, world=1, accentMix=0),
     # wood

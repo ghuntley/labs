@@ -56,5 +56,6 @@ export default {
     { fx: 'pollen', pos: [0, 2, 20], size: 24 },
   ],
   env: { sun: { dir: [-0.6, 0.65, 0.45] }, wind: [0.8, 0, 0.2], reverb: 'outdoor' },
+  assets: ['assets/potion/works.glb', 'assets/potion/nature.glb'],
   view: () => import('../view/works.js'),
 };

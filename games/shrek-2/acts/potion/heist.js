@@ -11,7 +11,7 @@ import { BELT, BELT_Y, DECK_Y, LINE, CAULDRON } from './stages/factory.js';
 const prizeAt = () => shelfAt(PRIZE.u, rowY(PRIZE.row), CLIMB_R + 0.45);
 function vaultSet(g) {
   const cart = prop(g, 'cart', 'cart', 'cart', { size: [1.2, 1.1, 1.8], solid: true });
-  const prize = prop(g, 'prize', 'potion', [...prizeAt(), shelfAngle(PRIZE.u) + Math.PI], { size: [0.25, 0.4, 0.25], data: { color: '#40a0ff', glow: 3 } });
+  const prize = prop(g, 'prize', 'potion', [...prizeAt(), shelfAngle(PRIZE.u) + Math.PI], { size: [0.25, 0.4, 0.25], data: { color: '#40a0ff', glow: 1.4 } });
   const pane = prop(g, 'pane', 'pane', [...shelfAt(PRIZE.u, rowY(PRIZE.row), CLIMB_R + 0.2), shelfAngle(PRIZE.u) + Math.PI], { size: [1.1, 0.8, 0.03], surface: 'glass' });
   g.emit('sparkles', { pos: up(prizeAt(), 0.3), size: 0.5, color: '#60b0ff' });
   return { cart, prize, pane };
@@ -80,7 +80,7 @@ export default chapter({
       const donkey = g.spawn('donkey', cart.at(0, 0, 1.2), { visible: false }), puss = g.spawn('puss', cart.at(0.5, 0, 1), { visible: false });
       g.music('heist', { level: 0.3 }); g.prop('door').set({ state: 0.3 });
       await g.cinema(async () => {
-        cam(g, { pos: cart.at(1.6, 1.2, 2.6), look: up(cart.pos, 0.7), fov: 42 });
+        cam(g, { pos: cart.at(2.2, 1.6, 4.6), look: cart.at(0, 0.8, 1.2), fov: 45 });
         cart.to({ state: 1 }, 0.3); g.sound('wood_break', { vol: 0.4 });
         donkey.show(); puss.show(); await g.arc(donkey, donkey.at(0, 0, 0.8), 0.4, { height: 0.6 });
         donkey.turn(puss, true); puss.turn(donkey, true);
@@ -112,7 +112,7 @@ export default chapter({
         { u: STOPS[1][1], row: STOPS[1][0], color: '#80e040', label: 'Extra Warts', say: ['climb.4', 'climb.5', 'climb.6'] },
         { u: STOPS[2][1], row: STOPS[2][0], color: '#ffa040', label: 'Less Lumpy', say: ['climb.7'] },
       ];
-      stops.forEach((t, i) => { t.p = prop(g, 'stop' + i, 'potion', [...shelfAt(t.u, rowY(t.row), CLIMB_R + 0.45), 0], { size: [0.25, 0.4, 0.25], data: { color: t.color, glow: 2.5 }, scale: 1.4 }); });
+      stops.forEach((t, i) => { t.p = prop(g, 'stop' + i, 'potion', [...shelfAt(t.u, rowY(t.row), CLIMB_R + 0.45), 0], { size: [0.25, 0.4, 0.25], data: { color: t.color, glow: 1.6 }, scale: 1.4 }); });
       const B = banter(g); B.add('climb.1');
       await hop(g, puss, shelfAt(0, rowY(0)), { stay: true, dur: 0.6 });
       g.hint('Avoid the wobbling red jars.', 4);
@@ -248,13 +248,13 @@ export default chapter({
     } },
 
     { id: 'cauldron', title: 'Bottoms Up', film: [2804, 2825], stage: 'pot-factory', variant: 'alarm', async run(g) {
-      const shrek = g.hero('shrek', 'deck_in', { kit: 'ogre', cam: { dist: 5.5 } }); const donkey = g.spawn('donkey', [22, DECK_Y, -39, -0.8]), puss = g.spawn('puss', [21, DECK_Y, -25, -2]);
+      const shrek = g.hero('shrek', 'deck_in', { kit: 'ogre', cam: { dist: 4.5, pitch: -0.45 } }); const donkey = g.spawn('donkey', [22, DECK_Y, -39, -0.8]), puss = g.spawn('puss', [21, DECK_Y, -25, -2]);
       const pot = g.prop('cauldron');
       const mob = elves(g, 40, [-4, -36, 6.5, -14], { mood: 'walk', face: E });
       g.music('fight', { level: 1 });
       await brawl(g, { text: 'Hold off the workers', kit: 'ogre', cap: 40, allies: [{ type: 'ally_puss', actor: puss }],
-        waves: [{ foes: [{ type: 'elf', char: 'elf:worker', n: 3, at: [[11, DECK_Y, -38], [21, DECK_Y, -36], [10.5, DECK_Y, -25]] }] },
-          { text: 'More of them!', foes: [{ type: 'elf', char: 'elf:worker', n: 3, at: [[11, DECK_Y, -39], [20, DECK_Y, -39], [22, DECK_Y, -30]] }, { type: 'elf_crossbow', char: 'elf:worker', at: [10, DECK_Y, -30] }] }] });
+        waves: [{ foes: [{ type: 'elf', char: 'elf:worker', n: 3, at: [[11, DECK_Y, -26], [22, DECK_Y, -29], [21, DECK_Y, -24]] }] },
+          { text: 'More of them!', foes: [{ type: 'elf', char: 'elf:worker', n: 3, at: [[10.5, DECK_Y, -27], [22, DECK_Y, -33], [22.5, DECK_Y, -24]] }, { type: 'elf_crossbow', char: 'elf:worker', at: [10, DECK_Y, -24] }] }] });
       g.abilities('walk');
       await g.use('lever', 'Heave the cauldron', { text: 'Get behind the great cauldron', r: 2.5 });
       shrek.place('lever'); shrek.idle('push'); g.setControl('none');
@@ -289,7 +289,7 @@ export default chapter({
       const trol = prop(g, 'trolley', 'trolley', [10.5, DECK_Y + 3, -26, yaw], { size: [0.6, 1, 0.6] });
       shrek.ride(trol, [0, -2.6, 0], { pose: 'zipline' }); donkey.ride(trol, [0, -3.6, -0.9], { pose: 'hang' }); puss.ride(trol, [0.5, -1.2, 0.2], { pose: 'hang' });
       g.setControl('none'); g.sound('chain');
-      g.cam.drive(c => { c.pos = offset(trol.pos, yaw, 1.5, 0.5, -7); c.look = offset(trol.pos, yaw, 0, -1.5, 6); c.fov = 62; }, { blend: 0.5 });
+      g.cam.drive(c => { c.pos = offset(trol.pos, yaw, 1.2, -0.6, -6.5); c.look = offset(trol.pos, yaw, 0, -2, 6); c.fov = 60; }, { blend: 0.5 });
       await trol.to({ pos: A }, 1.4, 'inOut');
       const B = banter(g); B.add('ride.1', 1.2, 'ride.2');
       // Obstacles hang on alternating sides of the line.
@@ -300,7 +300,7 @@ export default chapter({
         update(s, dt, g, i) {
           if (g.quick && s.t > 0.6) return true;
           s.u += (dt * T.zipMps) / len; s.lean = damp(s.lean, i.x, 6, dt); s.bars[0].v = s.u;
-          trol.pos = mix(A, Z, clamp(s.u)); trol.rot[2] = -s.lean * 0.5;
+          trol.pos = mix(A, Z, clamp(s.u)); trol.data.lean = s.lean;
           shrek.mount.seat = [s.lean * 1.6, -2.6 + Math.abs(s.lean) * 0.4, 0]; donkey.mount.seat = [s.lean * 1.9, -3.6, -0.9]; puss.mount.seat = [0.5 + s.lean, -1.2, 0.2];
           for (const o of obs) if (!o.done && s.u >= o.u) { o.done = true; if (s.lean * o.side > -T.zipHitLean * 0.5) { s.hits++; bonk(g, shrek, { sound: 'impact_wood', shake: 0.4 }); g.fx('splinters', { pos: shrek.chest }); o.p.to({ pos: up(o.p.pos, -8) }, 1, 'in'); } else { g.score(50); g.sound('whoosh'); } }
           for (const m of gems) if (!m.done && s.u >= m.u) { m.done = true; if (s.lean * m.side > 0.3) { m.p.remove(); g.stats.coins += 2; g.score(40); g.sound('coin'); g.fx('pickup', { pos: shrek.chest }); } }

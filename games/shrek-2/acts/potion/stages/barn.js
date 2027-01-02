@@ -36,5 +36,6 @@ export default {
     morning: {},
     storm: { lighting: 'storm', ambience: 'rain', env: { sun: { dir: [0.3, 0.6, 0.75] }, ambient: {}, fog: { density: 0.0035, max: 0.85 }, wet: 0.5 }, emitters: [{ fx: 'rain', pos: [0, 0, 18], size: 20 }, { fx: 'drip', pos: [-2, 5, -2], size: 2 }] },
   },
+  assets: ['assets/potion/barn.glb', 'assets/potion/nature.glb'],
   view: () => import('../view/barn.js'),
 };

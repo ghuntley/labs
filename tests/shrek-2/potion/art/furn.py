@@ -364,11 +364,12 @@ def bale(m, w=1.2, h=.5, d=.6):
     for s in (-.25, .25): m.box(s * w, -.005, 0, .03, h + .01, d + .01, bev=0)
 
 
-def bucket(m, r=.2, h=.35, water=False):
+def bucket(m, r=.2, h=.35, water=False, handle=True):
     m.use('planks', '#8a6440'); m.lathe([(0, 0), (r * .8, 0), (r, h), (r * .9, h), (r * .72, .04), (0, .04)], n=12)
     m.use('metal', '#3e3a38')
     for t in (.2, .8): rr = r * (.8 + .2 * t) + .008; m.lathe([(rr, h * t - .02), (rr, h * t + .02)], n=12)
-    m.tube([(cos(pi * i / 8) * r, h + sin(pi * i / 8) * r * .9, 0) for i in range(9)], .008, 4, cap=False)
+    if handle: m.tube([(cos(pi * i / 8) * r, h + sin(pi * i / 8) * r * .9, 0) for i in range(9)], .008, 4, cap=False)
+    else: m.tube([(cos(pi * i / 8) * r * 1.05, h - sin(pi * i / 8) * r * .5, -sin(pi * i / 8) * r * 1.05) for i in range(9)], .008, 4, cap=False)
     if water: m.use('gloss', '#3a5a6a'); m.lathe([(r * .9, h * .8), (0, h * .8)], n=12)
 
 

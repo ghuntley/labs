@@ -1,6 +1,6 @@
 // Inside the old barn.
 import { stage } from './kit.js';
-import { ground, cover, Scatter, TREE, FAR, BUSH, PLANT, hills } from './land.js';
+import { ground, cover, Scatter, lodTree, FAR, BUSH, PLANT, hills } from './land.js';
 import { fbm, smooth } from '../../../core/math.js';
 
 export async function build(ctx) {
@@ -14,10 +14,11 @@ export async function build(ctx) {
   hills(S, { r0: 300, r1: 800, h: 110, y: 5, color: '#3a5428', color2: '#56684a', mask: storm ? (a, x, z) => 0.4 + 0.6 * smooth((Math.abs(x + 40) - 60) / 100) : undefined });
 
   const F = new Scatter(S, nature, 3181), r = F.r;
+  const L1 = lodTree(S, 'oak_lo', 55);
   F.spread(220, [-110, -80, 110, 160], (x, z) => {
     const o = Math.max(Math.abs(x) - 24, z - 40, -z - 14);
     if (o < 2 || (!storm && z > 30 && z < 60 && Math.abs(x) < 5) || (storm && z > 30 && Math.abs(x + z * 0.12) < 30)) return;
-    const close = o < 25; F.add(close ? 'oak' + r.int(0, 2) : r.pick(['oak_lo', 'oak_lo2', 'fir_lo']), x, H(x, z), z, r.range(0.9, 1.5), { ...(close ? TREE : FAR), c: F.tint() });
+    const close = o < 25; F.add(close ? 'oak' + r.int(0, 2) : r.pick(['oak_lo', 'oak_lo2', 'fir_lo']), x, H(x, z), z, r.range(0.9, 1.5), { ...(close ? L1 : FAR), c: F.tint() });
   });
   F.spread(90, [-40, -20, 40, 60], (x, z) => { if (Math.max(Math.abs(x) - 21, z - 35, -z - 10) > 0.5 && dirt(x, z) < 0.2) F.add(r.pick(['bush0', 'bush1', 'bush3']), x, H(x, z) - 0.1, z, r.range(0.8, 1.6), BUSH); });
   F.spread(120, [-20, 9, 20, 34], (x, z) => { if (dirt(x, z) < 0.1) F.add(r.pick(['grass0', 'fern1', 'daisy']), x, 0, z, r.range(0.7, 1.1), PLANT); });

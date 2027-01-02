@@ -52,7 +52,7 @@ export default chapter({
       const ov = g.overlay({ kind: 'fans', paint(c, w, h, s, g) { for (const f of fans) if (!f.data.waved && f.distTo(donkey) < 30) { const q = U.project(g, up(f.pos, 2.4), w, h); if (q[2] > 0) U.heart(c, q[0], q[1], f.distTo(donkey) < 16 ? 18 + Math.sin(g.clock * 10) * 4 : 9); } } });
       const B = banter(g); B.add(2, 'parade.3');
       shrek.idle('ride_gallop');
-      await g.challenge('ride', { path: M.slice(1), mount: donkey, speed: 12, text: 'Ride in triumph to the palace', onPoint: i => { if (i === 0) B.add('parade.4'); if (i === 2) B.add('parade.5'); g.fx('confetti', { pos: up(donkey.pos, 4), scale: 2 }); } });
+      await g.challenge('ride', { path: M.slice(1), mount: donkey, speed: 12, labels: { act: 'Wave' }, text: 'Ride in triumph to the palace', onPoint: i => { if (i === 0) B.add('parade.4'); if (i === 2) B.add('parade.5'); g.fx('confetti', { pos: up(donkey.pos, 4), scale: 2 }); } });
       stop(); g.meter(null); if (g.ui.overlay === ov) g.overlay(null);
       if (C.v > 0.6) cheer(g, 250, 'The crowd adores you!');
       await B.flush(3);
@@ -133,7 +133,7 @@ export default chapter({
         cam(g, { pos: [1.6, 1.9, 0.2], look: gm.chest, fov: 42 }); await g.say('miss.3');
         gm.effect('shadow', 0); gm.mode = 'fly'; gm.idle('hover'); gm.hold('wand'); gm.turn(s2, true); g.arc(gm, [0.3, 0.5, -4.6], 0.6, { stay: true, face: false });
         g.fx('glitter', { actor: gm }); g.sound('sting_drama'); g.music('scheme', { level: 0.6 });
-        g.cam.frame(gm, 'close', { from: s2 }); await g.say('miss.4');
+        g.cam.frame(gm, 'medium', { from: s2 }); await g.say('miss.4');
         g.cam.frame(s2, 'close', { from: gm }); s2.emote('shock'); await g.wait(1);
       });
     } },
@@ -149,7 +149,7 @@ export default chapter({
         fiona.place(fAt); face(fiona, donkey);
         await g.talk(L('outside', 2, 6), { shots: ['medium', 'close', 'ots', 'close', 'two'] });
         g.cam.frame(fiona, 'close', { from: donkey, dur: 2 }); await g.wait(0.6); await g.say('outside.7');
-        cam(g, { pos: puss.at(0.6, 0.3, 1.3), look: puss.eye, fov: 38 }); puss.emote('smirk'); await g.say('outside.8', { move: 'wink' });
+        cam(g, { pos: offset(puss.pos, donkey.yaw, 1.4, 0.4, 1.0), look: puss.eye, fov: 38 }); puss.emote('smirk'); await g.say('outside.8', { move: 'wink' });
         await g.talk(L('outside', 9, 11), { shots: ['close', 'close', 'medium'] });
       });
       g.music('chase', { level: 0.6 });
@@ -168,9 +168,9 @@ export default chapter({
       await g.cinema(async () => {
         await zap(g, gm, up(F[0].p.pos, 1)); F.forEach(f => { g.fx('conjure', { pos: up(f.p.pos, 1) }); f.p.to({ state: 1 }, 0.4, 'back'); });
         g.sound('door_creak'); await g.arc(bodies[0], [-2.6, 0, 4], 0.6, { height: 0.8 }); bodies[0].turn(shrek, true);
-        cam(g, { pos: [-0.5, 1.2, 1.2], look: [-2.6, 0.9, 4], fov: 48 }); await g.say('trapped.3');
+        shrek.place([-1.2, 0, 1.8]); shrek.turn(bodies[0], true); cam(g, { pos: [0.6, 1.3, 3.6], look: [-2.4, 0.9, 3.6], fov: 50 }); await g.say('trapped.3');
       });
-      g.on('hit', e => { const f = F.find(f => f.a === e.target); if (f) { f.p.data.hit = 1; g.sound('impact_wood', { pos: f.p.pos, vol: 0.6 }); g.fx('splinters', { pos: up(f.p.pos, 1), scale: 0.4 }); } });
+      g.on('hit', e => { const f = F.find(f => f.a === e.target); if (f) { f.p.data.hit = (f.p.data.hit || 0) + 1; g.sound('impact_wood', { pos: f.p.pos, vol: 0.6 }); g.fx('splinters', { pos: up(f.p.pos, 1), scale: 0.4 }); } });
       g.on('ko', e => { const f = F.find(f => f.a === e.target); if (f) { f.p.data.live = 0; f.p.to({ state: 0 }, 0.5); g.fx('dispel', { pos: up(f.p.pos, 1) }); } });
       const foe = i => ({ type: 'furniture', actor: bodies[i], hp: [60, 45, 80, 35][i], name: bodies[i].name });
       await brawl(g, { text: 'Fend off the enchanted furniture', music: 'fight', kit: 'hero', keep: true, cap: 35, waves: [{ foes: [foe(0), foe(1)] }, { text: 'Even the wardrobe?!', foes: [foe(2), foe(3)] }] });
@@ -193,7 +193,7 @@ export default chapter({
       await g.reach([19.5, 5, -13], { text: 'Someone is waiting on the balcony', r: 1.5 });
       await g.cinema(async () => {
         fiona.place([20.8, 5, -13, E]);
-        cam(g, { pos: [18.5, 6.8, -12.2], look: ch.chest, fov: 42 }); await g.say('balcony.1');
+        cam(g, { pos: [20.6, 6.8, -10.6], look: ch.chest, fov: 45 }); await g.say('balcony.1');
         ch.turn(fiona); ch.idle('idle'); await g.wait(0.6);
         await g.talk(L('balcony', 2, 3), { shots: ['close', 'medium'] });
       }, { keepCamera: true });

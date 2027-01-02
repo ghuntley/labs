@@ -123,10 +123,18 @@ export function shotOn(g, a, r, u, f, o = {}) {
 }
 // Two-shot from the side.
 export function twoShot(g, a, b, o = {}) {
-  const mid = mix(a.eye, b.eye, 0.5), span = Math.max(1.5, flatDist(a.pos, b.pos)), yaw = yawTo(a.pos, b.pos) + (Math.PI / 2) * (o.side ?? 1) + (o.angle || 0);
+  const mid = mix(a.eye, b.eye, 0.5), span = Math.max(1.5, flatDist(a.pos, b.pos)), axis = yawTo(a.pos, b.pos), side = o.side ?? 1;
   const d = (o.dist || Math.max(3.2, span * 1.7)) * (g.aspect < 1 ? 1.35 : 1), look = [mid[0], mid[1] - (o.drop ?? 0.35), mid[2]];
-  const p = offset(look, yaw, 0, o.up ?? 0.2, d);
-  return cam(g, { pos: p, look, fov: o.fov || 42, dur: o.dur, to: o.dur ? { pos: mix(p, look, o.push ?? 0.1) } : undefined, blend: o.blend });
+  // Swing around until the view is clear of walls.
+  let p, got = -1;
+  for (const [s, an] of [[side, 0], [-side, 0], [side, 0.6], [side, -0.6], [-side, 0.6], [-side, -0.6], [side, 1.1], [side, -1.1]]) {
+    const q = offset(look, axis + (Math.PI / 2) * s + (o.angle || 0) + an, 0, o.up ?? 0.2, d), v = [q[0] - look[0], q[1] - look[1], q[2] - look[2]], l = Math.hypot(...v), n = v.map(c => c / l);
+    const hit = g.world.ray(look, n, l, 'cam'), free = hit ? Math.max(0.5, hit.t - 0.25) : l;
+    if (free > got + 0.3) { got = free; p = look.map((c, i) => c + n[i] * free); }
+    if (!hit) { got = l; p = q; break; }
+  }
+  const fov = Math.min(75, (o.fov || 42) * Math.max(1, (d / got) ** 0.8));
+  return cam(g, { pos: p, look, fov, dur: o.dur, to: o.dur ? { pos: mix(p, look, o.push ?? 0.1) } : undefined, blend: o.blend });
 }
 
 // Fade between stages inside a scene.
@@ -187,6 +195,20 @@ export const vary = g => 0.93 + g.rand() * 0.14;
 // Camera cut or move. A zero-length shot trips over itself in some engine builds, so give every shot a duration.
 export const cam = (g, o) => g.cam.shot({ ...o, dur: o.dur || 0.001 });
 
+// Is another body in the way between the camera and its subject?
+function blocked(g, pos, look, skip) {
+  const dx = look[0] - pos[0], dz = look[2] - pos[2], L2 = dx * dx + dz * dz || 1;
+  for (const o of g.actors.values()) {
+    if (!o.visible || o.gone || skip.includes(o) || o.mount || o.height < 0.9) continue;
+    const t = clamp(((o.pos[0] - pos[0]) * dx + (o.pos[2] - pos[2]) * dz) / L2);
+    if (t > 0.85) continue;
+    const y = look[1] + (pos[1] - look[1]) * (1 - t);
+    if (y < o.pos[1] || y > o.pos[1] + o.height + 0.2) continue;
+    if (Math.hypot(o.pos[0] - pos[0] - dx * t, o.pos[2] - pos[2] - dz * t) < o.radius + 0.25) return true;
+  }
+  return false;
+}
+
 // Wraps a chapter so every scene gets the same small engine safeguards.
 export function chapter(def) {
   for (const s of def.scenes) {
@@ -195,6 +217,20 @@ export function chapter(def) {
       if (!g.cam.potSafe) {
         const shot = g.cam.shot.bind(g.cam); g.cam.potSafe = true;
         g.cam.shot = o => (o.dur ? shot(o) : (shot({ ...o, dur: 0.001, to: o.to }), Promise.resolve(true)));
+        // Swing framings around bystanders.
+        const frame = g.cam.frame.bind(g.cam);
+        g.cam.frame = (subject, kind = 'medium', o = {}) => {
+          const a = g.actor(subject); let r = frame(subject, kind, o);
+          if (!a || kind === 'two' || !g.cam.shotState) return r;
+          const skip = [a, kind === 'ots' && o.from ? g.actor(o.from) : null];
+          const bad = () => blocked(g, g.cam.shotState.A.pos, g.cam.shotState.A.look, skip);
+          if (!bad()) return r;
+          const side = o.side ?? 1, base = o.angle ?? 0.35 * side;
+          const tries = kind === 'ots' ? [['ots', { side: -side }], ['medium', { angle: 0.6 * side }], ['medium', { angle: -0.6 * side }]] : [];
+          for (const d of [0.5, -0.9, 0.9, -1.3, 1.3]) tries.push([kind === 'ots' ? 'medium' : kind, { angle: base + d * side }]);
+          for (const [k, p] of tries) { r = frame(subject, k, { ...o, ...p }); if (!bad()) return r; }
+          return frame(subject, kind, o);
+        };
       }
       return run(g);
     };

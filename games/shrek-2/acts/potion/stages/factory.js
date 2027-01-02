@@ -85,5 +85,6 @@ export default {
     alarm: { lighting: 'alarm', ambience: 'factory_alarm', env: { sun: { dir: [0.5, 0.8, 0.3], color: '#ffc0a0', intensity: 2.2, shadow: 0.7 }, ambient: { color: '#c0a8a8', intensity: 0.55, ground: '#5a4038' }, fog: { color: '#44343a', density: 0.008 }, rim: { color: '#ff7050', intensity: 0.9 }, fill: { color: '#ffd8c8', intensity: 0.4 } } },
     wrecked: { lighting: 'factory', ambience: 'factory', emitters: [{ fx: 'smoke', pos: [6.5, 0.5, -30], size: 3 }, { fx: 'sparkles', pos: [2, 1, -16], size: 10, color: '#d070ff' }], props: { cauldron: { kind: 'cauldron', pos: [CAULDRON[0], DECK_Y, CAULDRON[2]], yaw: W, size: [6.4, 6.4, 6.4], state: 1 } } },
   },
+  assets: ['assets/potion/factory.glb'],
   view: () => import('../view/factory.js'),
 };

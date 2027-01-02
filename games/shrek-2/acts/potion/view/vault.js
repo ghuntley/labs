@@ -3,7 +3,10 @@ import { stage } from './kit.js';
 
 export async function build(ctx) {
   const alarm = ctx.variant === 'alarm';
-  const S = await stage(ctx, { kit: 'vault', mats: { potion: { glow: 0.55 } } });
+  const S = await stage(ctx, { kit: 'vault', mats: { potion: { glow: 0.35 } } });
+  // A soft key that follows whoever is on the shelves.
+  const key = S.light({ pos: [0, 3, 0], color: '#ffe0b8', intensity: 5, range: 7, priority: 4, haze: 0 });
+  S.tick((dt, t, g) => { const a = g.player; if (a) key.position.set(a.pos[0] * 0.7, a.pos[1] + 1.2, a.pos[2] * 0.7); });
   const gate = S.props.gate;
   gate.userData.update = (dt, d, p) => { for (const c of gate.children) { c.position.y = 3.5 * (1 - p.state); c.visible = p.state > 0.01; } };
   if (alarm) {
