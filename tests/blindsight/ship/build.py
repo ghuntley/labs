@@ -12,4 +12,4 @@ for n in a.sets:
     extra = sum((['-v', v] for v in a.v or []), [])
     if a.preview: world.bake(path, a.q, '--preview', f'/tmp/prev_{n}.jpg', *extra, *sum((['--cam', c] for c in a.cam), []))
     elif not a.nobake:
-        world.bake(path, a.q, *extra); world.compact(path)
+        world.bake(path, a.q, *extra)

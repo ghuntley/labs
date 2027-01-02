@@ -16,5 +16,4 @@ export const TUNE = {
   swayHz: 0.35,
   armRad: 0.08,
   armHz: 0.12,
-  chunkM: 14,
 };
