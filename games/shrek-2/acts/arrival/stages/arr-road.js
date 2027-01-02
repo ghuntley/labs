@@ -39,9 +39,12 @@ const leg = (k, lighting, ambience, surface, emitters, env) => {
   return { lighting, ambience, surface, terrain: r.terrain, emitters, env, ownSolids: true, solids: [], marks: { start: [...r.at(0), N], end: [...r.at(-300), N] } };
 };
 const V = {
-  country: leg('country', 'morning', 'meadow', 'dirt', [{ fx: 'pollen', pos: [0, 3, -150], size: [40, 5, 300] }], { sun: { dir: [0.6, 0.6, 0.3] }, wind: [1, 0, 0.3] }),
-  rain: leg('rain', 'storm', 'rain', 'mud', [{ fx: 'rain' }], { wind: [2, 0, 0.5] }),
-  snow: leg('snow', 'snow', 'wind', 'snow', [{ fx: 'snow' }], { wind: [1.5, 0, 0] }),
-  falls: leg('falls', 'day', 'forest', 'dirt', [{ fx: 'waterfall', pos: [-38, 10, -140], size: [30, 70, 5] }, { fx: 'fog', pos: [-10, -25, -140], size: [60, 8, 50] }], { sun: { dir: [0.6, 0.7, 0.2] }, water: -28 }),
+  country: leg('country', 'day', 'meadow', 'dirt', [{ fx: 'pollen', pos: [0, 3, -150], size: [40, 5, 300] }], { sun: { dir: [0.6, 0.6, 0.3] }, wind: [1, 0, 0.3], fog: { color: '#c8d4dc', density: 0.0015, falloff: 0.01 }, vol: 0.5 }),
+  rain: leg('rain', 'storm', 'rain', 'mud', [{ fx: 'rain' }], { wind: [2, 0, 0.5], fog: { color: '#4a4c60', density: 0.012 }, ambient: { color: '#8890b0', intensity: 0.6 }, sky: { top: '#2a2c3c', mid: '#3e4054', horizon: '#5a5c70' } }),
+  snow: leg('snow', 'snow', 'wind', 'snow', [{ fx: 'snow' }], { wind: [1.5, 0, 0], fog: { color: '#8a94b0', density: 0.006, falloff: 0.004, height: -50 }, sky: { top: '#5a6480', mid: '#7a84a0', horizon: '#a0a8c0' } }),
+  falls: leg('falls', 'day', 'forest', 'dirt', [{ fx: 'waterfall', pos: [-38, 10, -140], size: [30, 70, 5] }, { fx: 'fog', pos: [-10, -25, -140], size: [60, 8, 50] }], { sun: { dir: [0.6, 0.7, 0.2], intensity: 3 }, fog: { color: '#b8c8d4', density: 0.003, height: -28, falloff: 0.01 }, sky: { clouds: 0.6 } }),
 };
-export default { id: 'arr-road', bounds: [-60, -80, -330, 60, 80, 30], floor: 0, ...V.country, env: { reverb: 'outdoor', ...V.country.env }, variants: V };
+for (const v of Object.values(V)) v.env.reverb = 'outdoor';
+export default { id: 'arr-road',
+  assets: ['assets/arrival/wilds.glb', 'assets/arrival/arr-road.glb'], view: () => import('./arr-road.view.js'),
+  bounds: [-60, -80, -330, 60, 80, 30], floor: 0, ...V.country, env: { reverb: 'outdoor' }, variants: V };
