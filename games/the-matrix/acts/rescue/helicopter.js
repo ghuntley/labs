@@ -304,8 +304,8 @@ export default chapter({
         ride(g, () => ({ pos: on(HANG.clasp, 1.8, 0.2, 5.6), look: on(HANG.clasp, 0.05, -0.35), fov: 46, roll: 0.25 * (1 - narrow(g)) }), { aperture: 0.1, fixed: true });
         g.sfx('cable_snap', { rate: 0.6 });
         await pause(g, 1.0);
-        // Neo straining above, his arm running down to the grip.
-        ride(g, () => ({ pos: on(HANG.neo, 0.3, -0.25, 1.7), look: on(HANG.neo, -0.1, -0.12), fov: 40, roll: 0.15 }), { aperture: 0.4, fixed: true });
+        // Neo straining above, his arm running down through the grip to Morpheus.
+        ride(g, () => ({ pos: on(HANG.neo, -0.4, -0.4, 3.0), look: on(HANG.neo, -0.2, -0.55), fov: 42, roll: 0.15 }), { aperture: 0.3, fixed: true });
         await g.say('got.1');
         ride(g, () => ({ pos: on(HANG.morpheus, 0.8, 0.4, 1.4), look: on(HANG.morpheus, 0.08, 0.05), fov: 38, roll: 0.15 }), { aperture: 0.4, fixed: true });
         await pause(g, 1.2);
@@ -506,13 +506,14 @@ export default chapter({
         // A moment in each other's arms, then a step apart, face to face.
         t.stopAnim();
         for (const a of [neo, t]) { a.mode = 'fixed'; a.data.gestures = false; a.data.shift = false; a.hands = { L: 'relaxed', R: 'relaxed' }; a.emote('smile', 0.35); }
-        neo.place([...spot, W]); t.place([...neo.at(0, 0, HOLD.close), E]);
+        // Turned so the light finds her face over his shoulder, with the skyline behind.
+        neo.place([...spot, W + 1.4]); t.place([...neo.at(0, 0, HOLD.close), E + 1.4]);
         const hold = neo.data.pair = { kind: 'hold', with: t.id, t: 0, open: 0 };
         const breathe = g.every(dt => { hold.t += dt; });
-        push(g, neo.at(0.95, 1.68, 1.75), neo.at(0.04, 1.58, 0.1), { fov: 34, dur: 3, k: 0.08, aperture: 0.6, fixed: true });
+        push(g, neo.at(-1.6, 1.65, -0.6), neo.at(0, 1.53, 0.12), { fov: 34, dur: 3, k: 0.08, aperture: 0.6, fixed: true });
         m.place([CX - 1.5, LY, L.z0 + 9.5, N]); m.walk('sage', { speed: 1.2 });
         await pause(g, 1.8);
-        hold.open = 1; t.place([...neo.at(0, 0, HOLD.apart), E]);
+        hold.open = 1; neo.place([...spot, W]); t.place([...neo.at(0, 0, HOLD.apart), E]);
         neo.emote('neutral'); t.emote('smile', 0.25);
         const mid = neo.at(0, 1.67, HOLD.apart / 2);
         if (narrow(g) > 0.4) push(g, neo.at(-0.7, 1.68, -0.8), neo.at(0.02, 1.62, HOLD.apart), { fov: 36, dur: 3, k: 0.06, aperture: 0.6, fixed: true });
