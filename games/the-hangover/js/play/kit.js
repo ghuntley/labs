@@ -93,6 +93,24 @@ export function track(c, ui, label, v, lo, hi, o = {}) {
 export const money = n => '$' + Math.round(n).toLocaleString('en-US');
 // Pointer position in 0..1 with y down.
 export const ptr = p => p && { x: p.x * 0.5 + 0.5, y: 0.5 - p.y * 0.5 };
+// Hold and release to let fly. A quick tap starts the charge and the next tap lets go,
+// so that a click or a nervous thumb is not wasted. Returns true on release.
+export function windUp(s, inp, dt, tapOnly) {
+  const hit = inp.take('use');
+  if (tapOnly) { s.on = true; return hit; }
+  if (s.on && s.latch) return hit;
+  if (hit) { s.on = true; s.held = 0; return false; }
+  if (!s.on) return false;
+  s.held += dt;
+  if (inp.held.use) return false;
+  if (s.held < P.tapSec) { s.latch = true; return false; }
+  return true;
+}
+export function letGo(s) { s.on = s.latch = false; s.held = 0; }
+// The same control worked by a bot.
+export function windUpBot(s, inp, ready, tapOnly) {
+  if (tapOnly || s.latch) { if (ready) inp.tap('use'); } else if (!s.on || !ready) inp.press('use'); else inp.release('use');
+}
 // Direction pressed this step, once per push.
 export function flick(s, inp) {
   const d = Math.abs(inp.x) > 0.5 ? (inp.x > 0 ? 'r' : 'l') : Math.abs(inp.y) > 0.5 ? (inp.y > 0 ? 'u' : 'd') : '';

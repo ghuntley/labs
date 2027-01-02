@@ -1,5 +1,5 @@
 // Casino tables. Outcomes the story needs are always reachable; skill decides how cleanly.
-import { P, ease, begin, done, lose, good, bad, actor, keepCam, rr, ring, money, track } from './kit.js';
+import { P, ease, begin, done, lose, good, bad, actor, keepCam, rr, ring, money, track, windUp, windUpBot } from './kit.js';
 import { clamp } from '../core/math.js';
 
 const SUITS = ['♠', '♥', '♦', '♣'], RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -125,15 +125,17 @@ export async function blackjack(g, spec) {
     const left = maxHands - T.n + 1, need = target - T.cash;
     // ---- bet
     const unit = Math.max(100, Math.round(stake / 10 / 100) * 100);
-    const base = scripted ? Math.max(unit, Math.ceil(need / Math.max(1, Math.min(left, 4)) / unit) * unit) : unit * 2;
+    const base = scripted ? Math.max(unit, Math.ceil(need / Math.max(1, Math.min(left, 4)) / unit) * unit) : Math.max(unit, T.cash * P.bjFreeBet);
     const sizes = [0.5, 1, 2].map(k => Math.min(T.cash, Math.max(unit, Math.round(base * k / unit) * unit)));
     const hot = shoe.count >= 3, cold = shoe.count <= -1, smart = !counting ? 1 : hot ? (T.heat > 0.75 ? 1 : 2) : cold ? 0 : 1;
     const bi = await ask(sizes.map((v, i) => ({ text: `${['Play it small', 'Steady bet', 'Go big'][i]} · ${money(v)}`, tag: counting && (g.easy || T.n <= 2) && i === smart ? 'Count says' : '' })), smart, `Hand ${T.n}${counting ? ` · count ${shoe.count > 0 ? '+' : ''}${shoe.count}` : ''}`);
     T.bet = sizes[bi]; T.asked++; if (bi === smart) T.right++;
     g.sound('chips_clack');
-    if (useHeat) T.heat = clamp(T.heat + (bi === 2 ? 0.1 : bi === 0 ? -0.08 : 0.01));
+    const watch = scripted ? 1 : P.bjFreeHeat;
+    if (useHeat) T.heat = clamp(T.heat + (bi === 2 ? 0.1 * watch : bi === 0 ? -0.1 : 0.01 * watch));
     // ---- deal. In the story the cards lean the player's way when they follow the count.
-    const favour = scripted && (g.quick || left <= 2 || g.rand() < (bi === smart ? 0.85 : 0.6) + (g.assist || 0) * 0.1);
+    // In free play a hot count is a real edge, and nothing is guaranteed.
+    const favour = scripted ? g.quick || left <= 2 || g.rand() < (bi === smart ? 0.85 : 0.6) + (g.assist || 0) * 0.1 : g.rand() < P.bjFreeEdge[hot ? 2 : cold ? 0 : 1] + (g.assist || 0) * 0.1 + (g.easy ? 0.15 : 0);
     if (scripted && left <= 2) T.bet = Math.max(T.bet, Math.ceil(need / left));
     const hand = { cards: [], bet: T.bet }; T.hands = [hand];
     deal(hand.cards, favour ? k => k.v >= 9 : null); deal(T.dealer, favour ? k => k.v >= 4 && k.v <= 6 : null);
@@ -169,16 +171,16 @@ export async function blackjack(g, spec) {
     if (scripted && net > 0 && T.cash + net > target) net = target - T.cash;
     T.cash = Math.max(0, T.cash + net);
     T.msg = net > 0 ? `${bonus ? 'Side bet pays! ' : isBJ(T.hands[0].cards) ? 'Blackjack! ' : 'Won '}+${money(net)}` : net < 0 ? `${total(T.hands[0].cards).t > 21 ? 'Bust ' : 'Lost '}−${money(-net)}` : 'Push';
-    if (net > 0) { T.streak++; g.sound('chips_win'); if (T.streak > 1 || net >= base * 2) { g.sound('crowd_cheer', { vol: 0.5 }); g.me?.play('fist_pump', { upper: true }); g.emit('feat', { kind: 'cards', n: 1 }); } if (useHeat) T.heat = clamp(T.heat + P.bjHeatPerWin * (bi === 2 ? 1.3 : 0.6) / ease(g, spec)); }
+    if (net > 0) { T.streak++; g.sound('chips_win'); if (T.streak > 1 || net >= base * 2) { g.sound('crowd_cheer', { vol: 0.5 }); g.me?.play('fist_pump', { upper: true }); g.emit('feat', { kind: 'cards', n: 1 }); } if (useHeat) T.heat = clamp(T.heat + P.bjHeatPerWin * watch * (bi === 2 ? 1.3 : 0.6) / ease(g, spec)); }
     else if (net < 0) { T.streak = 0; bad(g); T.heat = clamp(T.heat - 0.1); }
     spec.onHand?.(g, T, net);
     await show(1.1);
     if (useHeat && T.heat >= 1) {
-      if (!scripted) { end(); back(); return lose(g, spec, 'The pit boss backs you off the table.', { cash: T.cash }); }
+      if (!scripted) { end(); back(); return lose(g, spec, 'The pit boss backs you off the table.', { cash: T.cash, hands: T.n, heat: T.heat, caught: true }); }
       if (spec.onHeat) await spec.onHeat(g, T); else g.note('The pit boss is staring. Cool it down.', 2.4);
       T.heat = 0.6; T.cooled = (T.cooled || 0) + 1;
     }
-    if (T.cash < unit && !scripted) { end(); back(); return lose(g, spec, 'You went broke at the table.', { cash: T.cash }); }
+    if (T.cash < unit && !scripted) { end(); back(); return lose(g, spec, 'You went broke at the table.', { cash: T.cash, hands: T.n, heat: T.heat }); }
     if (scripted) T.cash = Math.max(T.cash, unit * 2);
     warm();
   }
@@ -201,7 +203,7 @@ const pairFor = (g, n) => { const a = g.rand.int(Math.max(1, n - 6), Math.min(6,
 export async function craps(g, spec) {
   const stake = spec.stake || 500, scripted = spec.scripted !== false, rolls = g.quick ? 1 : spec.rolls || spec.hands || P.crapsRolls;
   const target = spec.target || stake * 4, back = keepCam(g); tableCam(g, spec);
-  const end = begin(g, { text: spec.text ?? 'Roll the dice' }, '', 'Hold {use} to shake, release in the zone to throw');
+  const end = begin(g, { text: spec.text ?? 'Roll the dice' }, '', g.holdToMash || g.easy ? 'Press {use} in the zone to throw' : 'Hold {use} to shake, release in the zone to throw');
   const S = { won: 0, point: 0, dice: [3, 4], n: 0, msg: 'Come-out roll', sweet: 0, streak: 0 };
   const who = actor(g, spec.actor) || g.me;
   while (S.n < rolls) {
@@ -212,8 +214,8 @@ export async function craps(g, spec) {
           s.fly += dt; if (s.fly < 0.8 && !g.quick) { if (Math.floor(s.fly * 14) !== s.f) { s.f = Math.floor(s.fly * 14); S.dice = [g.rand.int(1, 6), g.rand.int(1, 6)]; } return; }
           S.dice = s.res; return s.fly > 1.0 || g.quick ? s : undefined;
         }
-        const tap = g.holdToMash || g.easy || g.auto; let go = false;
-        if (tap) { s.on = true; go = inp.take('use'); } else if (inp.take('use')) { s.on = true; g.sound('dice_shake'); } else if (s.on && !inp.held.use) go = true;
+        const was = s.on, go = windUp(s, inp, dt, g.holdToMash || g.easy);
+        if (s.on && !was) g.sound('dice_shake');
         if (s.on) { s.p += s.dir * dt * 1.1; if (s.p > 1) { s.p = 1; s.dir = -1; } if (s.p < 0) { s.p = 0; s.dir = 1; } }
         if (!go) return;
         s.sweet = Math.abs(s.p - 0.7) <= s.half; s.fly = 0; g.sound('dice_roll'); who?.play('toss_dice', { upper: !!who.fixed });
@@ -223,7 +225,7 @@ export async function craps(g, spec) {
         else if (scripted && n === 7 && S.point && S.n < 2) n = 5 === S.point ? 9 : 5;
         s.res = pairFor(g, n); S.msg = '';
       },
-      bot(s, inp) { if (s.fly < 0 && (g.quick ? (s.p = 0.7, true) : Math.abs(s.p - 0.7) < 0.05)) inp.tap('use'); },
+      bot(s, inp) { if (s.fly >= 0) return; if (g.quick && s.on) { s.p = 0.7; s.latch = true; } windUpBot(s, inp, s.on && Math.abs(s.p - 0.7) < 0.05, g.holdToMash || g.easy); },
       draw(c, w, h, s, ui) {
         if (s.fly < 0) track(c, ui, 'Throw', s.p, 0.7 - s.half, 0.7 + s.half, { w: 360 });
         const side = !ui.tall, b = side ? ui.dock('left', 240, 150) : ui.dock('top', Math.min(360, w * 0.92), 96); ui.panel(b, 'rgba(14,58,40,.92)', 14);

@@ -40,6 +40,22 @@ test('the last choice everywhere', () => every({}, other(true)));
 test('skipping every cutscene', () => every({ autoSkip: true }));
 test('friends online finding everything first', () => every({ shared: { has: () => true } }));
 test('relaxed play with help', () => every({ easy: true, holdToMash: true, assist: 1 }));
+// The autopilot takes a few shortcuts. This drives the same controls as a player would.
+const hands = (g, sloppy) => {
+  const inp = g.input; inp.x = inp.y = 0; inp.held.run = false;
+  for (const j of [...g.jobs]) {
+    if (!j.bot || !g.jobs.includes(j) || (j.kind === 'menu' && j.t < 0.3)) continue;
+    if (sloppy && (j.kind === 'game' || (j.kind === 'react' && (g.slips = (g.slips || 0) + 1) % 400 < 150)) && j.t < 8) {
+      if (g.rand() < 0.1) inp.tap(g.rand.pick(g.ui.buttons?.length ? g.ui.buttons : ['use']));
+      const m = g.ui.menu?.items; if (m && g.rand() < 0.1) inp.pick = g.rand.int(0, m.length - 1);
+      inp.x = Math.sin(j.t * 1.3); inp.y = g.ui.game?.kind === 'drive' ? 1 : Math.cos(j.t * 0.9);
+      continue;
+    }
+    j.bot(inp, j);
+  }
+};
+test('played by hand at full length', () => every({ quick: false, auto: false, limit: 500, host: { voice: () => 0.3 }, each: g => hands(g) }));
+test('played carelessly', () => every({ quick: false, auto: false, limit: 600, retries: 3, host: { voice: () => 0.3 }, each: g => hands(g, true) }));
 test('switching friends along the way', () => {
   let n = 0;
   return every({ each(g) { if (++n % 20 === 0 && g.free && g.canSwap && !g.ui.game) { const f = g.party.filter(p => p !== g.me && !p.fixed && p.visible); if (f.length) g.become(f[n % f.length]); } } });

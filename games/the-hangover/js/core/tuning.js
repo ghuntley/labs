@@ -58,6 +58,10 @@ export const TUNE = {
   promptWindowSec: 1.8,
   promptPerfectSec: 0.22,
   promptBufferMs: 120,
+  promptMercy: 0.25,       // each miss on the same prompt makes the next try easier
+  promptMercyMax: 1,
+  promptTapShare: 0.2,     // progress from each press on a hold prompt
+  promptDrain: 0.3,
   hintAfterSec: 30,
 
   // scoring

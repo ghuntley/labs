@@ -270,7 +270,8 @@ export class Game {
   steer(a, dt) {
     if (a.trip || a.fixed) return false;
     if (!this.free) { a.speed = toward(a.speed, 0, 20 * dt); if (a.facing !== null) return false; a.settle(); return true; }
-    const [mx, mz] = this.moveDir(), mag = Math.hypot(mx, mz), inp = this.input;
+    // Stay put while a prompt is up.
+    const [mx, mz] = this.ui.cue && !this.ui.game ? [0, 0] : this.moveDir(), mag = Math.hypot(mx, mz), inp = this.input;
     const lim = this.gaitLimit, base = lim === 'sneak' ? TUNE.sneakMps : lim === 'walk' ? TUNE.walkMps * 1.15 : this.placeDef?.indoor ? TUNE.strollMps : TUNE.jogMps;
     const top = (inp.held.run && lim !== 'sneak' && lim !== 'walk' ? TUNE.runMps : base) * mag;
     a.speed = toward(a.speed, top, (top > a.speed ? TUNE.runMps / TUNE.speedUpSec : TUNE.runMps / TUNE.slowDownSec) * 0.7 * dt);
@@ -599,21 +600,26 @@ export class Game {
   async react(o = {}) {
     this.unskip();
     const kind = o.kind || 'tap', action = o.action || 'use';
-    const win = (o.sec ?? TUNE.promptWindowSec) * (this.easy ? 1.6 : 1) * (1 + this.assist * 0.3) * (kind === 'tap' ? 1 : 2.2);
+    const tries = o.tries || 0, mercy = 1 + Math.min(TUNE.promptMercyMax, tries * TUNE.promptMercy);
+    const win = (o.sec ?? TUNE.promptWindowSec) * (this.easy ? 1.6 : 1) * (1 + this.assist * 0.3) * (kind === 'tap' ? 1 : 2.2) * mercy;
     const c = this.ui.cue = { kind, action, label: o.label || '', t: 0, sec: win, p: 0, zone: 0.65 };
     this.sound('tick'); if (o.slow) this.slow(o.slow);
     const r = await this.job((dt, j) => {
       c.t = j.t; const hit = this.input.take(action);
       if (kind === 'tap') { c.p = j.t / win; if (hit && j.t > 0.08) return { value: Math.abs(j.t - win * c.zone) <= TUNE.promptPerfectSec ? 'perfect' : 'good' }; }
-      if (kind === 'mash') { if (hit) c.p += 1 / (o.count || 8); if ((this.holdToMash || this.easy) && this.input.held[action]) c.p += dt * 0.7; c.p = clamp(c.p - dt * 0.06); if (c.p >= 0.97) return { value: j.t < win * 0.6 ? 'perfect' : 'good' }; }
-      if (kind === 'hold') { c.p = clamp(c.p + (this.input.held[action] || (this.holdToMash && (c.on ||= hit)) ? dt / (o.hold ?? 1) : -dt)); if (c.p >= 1) return { value: 'good' }; }
+      if (kind === 'mash') { if (hit) c.p += mercy / (o.count || 8); if ((this.holdToMash || this.easy) && this.input.held[action]) c.p += dt * 0.7; c.p = clamp(c.p - dt * 0.06); if (c.p >= 0.97) return { value: j.t < win * 0.6 ? 'perfect' : 'good' }; }
+      if (kind === 'hold') {
+        // Tapping instead of holding gets there too, more slowly.
+        if (hit) c.p += TUNE.promptTapShare * mercy;
+        c.p = clamp(c.p + (this.input.held[action] || (this.holdToMash && (c.on ||= hit)) ? dt * mercy / (o.hold ?? 1) : -dt * TUNE.promptDrain)); if (c.p >= 1) return { value: 'good' };
+      }
       return j.t >= win ? { value: this.easy && !o.once ? 'good' : 'miss' } : false;
     }, {
       real: true, kind: 'react',
       bot: (inp, j) => { if (kind === 'hold') inp.press(action); else if (kind === 'mash') { if (Math.floor(j.t * 10) !== j.k) { j.k = Math.floor(j.t * 10); inp.tap(action); } } else if (j.t >= win * c.zone) inp.tap(action); },
       end: () => { this.ui.cue = null; this.input.release(action); if (o.slow) this.slow(1); },
     });
-    if (r === 'miss') { this.sound('miss'); if (o.fail) return this.fail(o.fail); await o.onMiss?.(); return o.once ? r : this.react(o); }
+    if (r === 'miss') { this.sound('miss'); if (o.fail) return this.fail(o.fail); await o.onMiss?.(); return o.once ? r : this.react({ ...o, tries: tries + 1 }); }
     this.sound(r); this.points(r === 'perfect' ? TUNE.pointsPerfect : TUNE.pointsGood, 'react'); if (r === 'perfect') { this.stats.perfect++; this.emit('feat', { kind: 'perfect', n: 1 }); }
     return r;
   }

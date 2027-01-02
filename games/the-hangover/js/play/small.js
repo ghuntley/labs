@@ -1,5 +1,5 @@
 // Short tactile games: timing, balance, effort, toss, catch, fiddle, rhythm.
-import { P, ease, holding, begin, done, lose, good, bad, actor, track, pips, ring, arc, rr, chevron, ptr, flick, keepCam } from './kit.js';
+import { P, ease, holding, begin, done, lose, good, bad, actor, track, pips, ring, arc, rr, chevron, ptr, flick, keepCam, windUp, letGo, windUpBot } from './kit.js';
 import { clamp, toward, follow } from '../core/math.js';
 import { TEMPO } from '../core/catalog.js';
 
@@ -102,7 +102,7 @@ export async function effort(g, spec) {
 // Throw something at a target.
 export async function toss(g, spec) {
   const n = g.quick ? 1 : spec.count || 1, from = actor(g, spec.from) || g.me, back = keepCam(g);
-  const end = begin(g, spec, '', 'Hold {use} and release in the zone');
+  const end = begin(g, spec, '', holding(g) ? 'Press {use} in the zone' : 'Hold {use} and release in the zone');
   const target = spec.at !== undefined ? [...g.where(spec.at).pos] : from ? from.at(0, 0, 5) : [0, 0, 5];
   const tgt = actor(g, spec.at); const aim = [target[0], target[1] + (spec.up ?? (tgt?.height ? 1.1 : 0.3)), target[2]];
   if (from) { from.turn(aim, true); if (spec.cam !== false) g.cam.shot({ from: from.at(0.9, 2.0, -2.6), at: aim, fov: 50, blend: 0.4, blur: 0 }); }
@@ -121,19 +121,17 @@ export async function toss(g, spec) {
         s.place(); s.p = 0; if (from && spec.item) from.hold(spec.item);
         return;
       }
-      const tapMode = holding(g) || g.auto;
-      let go = false;
-      if (tapMode) { if (!s.on && s.t > 0.2) s.on = true; if (inp.take('use') && s.on) go = true; }
-      else { if (inp.take('use')) { s.on = true; s.p = 0; s.dir = 1; } else if (s.on && !inp.held.use) go = true; }
+      const was = s.on, go = windUp(s, inp, dt, holding(g));
+      if (s.on && !was) { s.p = 0; s.dir = 1; }
       if (s.on && !go) { s.p += s.dir * dt / P.tossChargeSec; if (s.p > 1) { s.p = 1; s.dir = -1; } if (s.p < 0) { s.p = 0; s.dir = 1; } }
       if (go) {
-        s.on = false; const off = s.p - s.at, hit = Math.abs(off) <= s.half ? (Math.abs(off) <= s.half * 0.4 ? 1 : 0.7) : 0;
+        letGo(s); const off = s.p - s.at, hit = Math.abs(off) <= s.half ? (Math.abs(off) <= s.half * 0.4 ? 1 : 0.7) : 0;
         const a = from ? from.at(0.25, 1.6, 0.3) : [aim[0], 1.6, aim[2] - 5], k = hit ? 1 : 1 + off * 1.2;
         s.fly = { t: 0, a, b: [a[0] + (aim[0] - a[0]) * k, hit ? aim[1] : target[1] + 0.05, a[2] + (aim[2] - a[2]) * k], hit, short: off < 0, arc: 0.6 + Math.hypot(aim[0] - a[0], aim[2] - a[2]) * 0.12 };
         if (from) { from.hold(null); from.play('throw', { upper: !!from.fixed }); } g.sound('whoosh');
       }
     },
-    bot(s, inp) { if (s.on && !s.fly && (g.quick ? (s.p = s.at, true) : Math.abs(s.p - s.at) < s.half * 0.3)) inp.tap('use'); },
+    bot(s, inp) { if (s.fly || s.t < 0.2) return; if (g.quick && s.on) { s.p = s.at; s.latch = true; } windUpBot(s, inp, s.on && Math.abs(s.p - s.at) < s.half * 0.3, holding(g)); },
     end() { from?.hold(null); },
     draw(c, w, h, s, ui) {
       const p = ui.project(aim); if (p) { ring(c, p[0], p[1], 18, ui.ink.gold, 3); ring(c, p[0], p[1], 5, null, 0, ui.ink.gold); }
@@ -215,7 +213,7 @@ export async function fiddle(g, spec) {
     }
     return done(g, 1);
   }
-  const hint = { seq: 'Follow the arrows with {move}', fill: 'Hold {use} and stop in the zone', count: 'Tap {use} to count', find: 'Sweep with {move}, press {use} when it catches', dial: 'Pick each number' }[F.mode];
+  const hint = { seq: 'Follow the arrows with {move}', fill: holding(g) ? 'Press {use} to pour and again to stop in the zone' : 'Hold {use} and stop in the zone', count: 'Tap {use} to count', find: 'Sweep with {move}, press {use} when it catches', dial: 'Pick each number' }[F.mode];
   const end = begin(g, spec, '', hint);
   const keys = Object.keys(DIRS), digits = String(spec.number || '5550142').replace(/\D/g, '').slice(0, g.quick ? 1 : 10).split('').map(Number);
   const total = F.mode === 'dial' ? digits.length : n;

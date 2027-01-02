@@ -203,9 +203,18 @@ export async function drive(g, spec) {
         if (lead > (spec.loseAt || 160) && !g.easy && !g.auto) return { lost: 'You lost them.' };
       }
       if (hunter) {
-        const lead = flat(hunter.pos, car.pos); hunter.speed = toward(hunter.speed, s.t < 2 ? top * 0.5 : top * (lead > 50 ? 1.05 : 0.86), 9 * dt);
+        // The pursuer hangs back at first, closes over distance, and rams before it can end the chase.
+        const lead = flat(hunter.pos, car.pos), pace = P.driveHunterPace / (g.easy ? 1.15 : 1) * (1 - (g.assist || 0) * 0.1);
+        s.backed = (s.backed || 0) - dt;
+        const chase = s.t < P.driveHunterHeadStartSec || s.backed > 0 ? Math.min(top * 0.5, car.speed * 0.8) : top * (lead > 70 ? 1.0 : lead > 35 ? 0.88 : pace);
+        hunter.speed = toward(hunter.speed, chase, 9 * dt);
         hunter.heading = turnToward(hunter.heading, headingTo(hunter.pos, car.pos), 2.5 * dt); hunter.pos = hunter.at(0, 0, hunter.speed * dt);
-        if (lead < 5 && s.t > 3 && !g.auto && !g.quick) { if (g.easy || spec.forgiving) { bump(true, car.pos); hunter.speed = 0; } else return { lost: 'They caught up with you.' }; }
+        if (lead < 5 && s.t > P.driveHunterHeadStartSec && s.backed <= 0 && !g.quick) {
+          s.rammed = (s.rammed || 0) + 1; s.backed = 4; s.grace = 0; bump(true, car.at(0, 0.6, -2)); car.speed = Math.max(car.speed, top * 0.65); s.vx = Math.sin(car.heading) * car.speed; s.vz = Math.cos(car.heading) * car.speed; hunter.speed *= 0.4;
+          const left = P.driveHunterStrikes - s.rammed;
+          if (left <= 0 && !g.easy && !spec.forgiving) return { lost: 'They caught up with you.' };
+          if (left > 0 && !g.easy && !spec.forgiving) { s.msg = left === 1 ? 'One more and they have you!' : 'Rammed! Keep moving'; s.msgT = 2; }
+        }
       }
       while (evs.length && s.u >= evs[0].at) fire(evs.shift(), s);
       if (talk.length && !g.line && (talkAt -= dt) <= 0 && (s.u > 0.03 || s.t > 2)) {
@@ -220,7 +229,7 @@ export async function drive(g, spec) {
     bot(s, inp) {
       inp.y = 1; let aim = legs[s.leg];
       if (road && !route) {
-        const lanes = dir < 0 ? road.lanes : road.oncoming;
+        const lanes = hunter ? [...road.lanes, ...(road.oncoming || [])] : dir < 0 ? road.lanes : road.oncoming;
         const all = [...traffic.cars.map(c => c.t), ...props.filter(h => !h.hit).map(h => h.t)];
         const blocked = x => { let m = 200; for (const o of all) { const d = (o.pos[2] - car.pos[2]) * dir - o.size[2] / 2; if (d > -o.size[2] - 4 && d < m && Math.abs(o.pos[0] - x) < 2.8) m = d; } return m; };
         const look = 25 + car.speed * 1.5;
@@ -232,8 +241,8 @@ export async function drive(g, spec) {
         const room = blocked(car.pos[0]);
         // Ease off for traffic, but never sit still: hazards give way.
         const near = traffic.cars.some(c => { const d = (c.t.pos[2] - car.pos[2]) * dir - c.t.size[2] / 2; return d > -c.t.size[2] - 4 && d < 8 && Math.abs(c.t.pos[0] - car.pos[0]) < 2.8; });
-        if (near) inp.y = car.speed > 6 ? -1 : 0.3;
-        else if (room < 8 + car.speed * 0.5) inp.y = 0.5;
+        if (near) inp.y = car.speed > (hunter ? 22 : 6) ? -1 : hunter ? 0.6 : 0.3;
+        else if (room < 8 + car.speed * 0.5 && !hunter) inp.y = 0.5;
       }
       inp.x = clamp(-wrapAngle(headingTo(car.pos, aim) - car.heading) * 3, -1, 1);
     },
