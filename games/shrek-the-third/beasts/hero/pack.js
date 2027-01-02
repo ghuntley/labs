@@ -26,7 +26,7 @@ export async function readPack(buf) {
       nrm[i * 3] = x * l; nrm[i * 3 + 1] = y * l; nrm[i * 3 + 2] = z * l;
     }
     const part = { name: mesh.name, n, pos, nrm, uv: acc(at.TEXCOORD_0).d, joints: acc(at.JOINTS_0).d, weights: acc(at.WEIGHTS_0).d, surf: acc(at._SURF).d,
-      duv: at._DUV !== undefined ? acc(at._DUV).d : null, index: acc(pr.indices).d, lods: (ex.lods || []).map(i => acc(i).d), bones: ex.joints, kind: ex.kind, ex, pack, morphs: null };
+      duv: at._DUV !== undefined ? acc(at._DUV).d : null, col: at._COL !== undefined ? acc(at._COL).d : null, wreg: at._WREG !== undefined ? acc(at._WREG).d : null, index: acc(pr.indices).d, lods: (ex.lods || []).map(i => acc(i).d), bones: ex.joints, kind: ex.kind, ex, pack, morphs: null };
     if (ex.morphs && ex.morphData !== undefined) {
       const D = acc(ex.morphData).d, X = acc(ex.morphIdx).d; part.morphs = {};
       for (const [name, off, cnt, sc] of ex.morphs) {
@@ -38,6 +38,19 @@ export async function readPack(buf) {
     pack.parts[mesh.name] = part;
   }
   return pack;
+}
+
+// Direction of growth along each strand card (increasing v of the card coordinates).
+export function flow(pos, nrm, duv, index, n) {
+  const out = new Float32Array(n * 4);
+  for (let f = 0; f < index.length; f += 3) {
+    const a = index[f], b = index[f + 1], c = index[f + 2];
+    const u1 = duv[b * 2] - duv[a * 2], v1 = duv[b * 2 + 1] - duv[a * 2 + 1], u2 = duv[c * 2] - duv[a * 2], v2 = duv[c * 2 + 1] - duv[a * 2 + 1];
+    const det = u1 * v2 - u2 * v1; if (Math.abs(det) < 1e-12) continue;
+    for (let k = 0; k < 3; k++) { const g = ((pos[c * 3 + k] - pos[a * 3 + k]) * u1 - (pos[b * 3 + k] - pos[a * 3 + k]) * u2) / det; out[a * 4 + k] += g; out[b * 4 + k] += g; out[c * 4 + k] += g; }
+  }
+  for (let i = 0; i < n * 4; i += 4) { const l = Math.hypot(out[i], out[i + 1], out[i + 2]); if (l < 1e-12) out[i + 1] = -1; else { out[i] /= l; out[i + 1] /= l; out[i + 2] /= l; } out[i + 3] = 1; }
+  return out;
 }
 
 // Same construction as tangents() in tests/shrek-the-third/beasts/hero/surf.py.

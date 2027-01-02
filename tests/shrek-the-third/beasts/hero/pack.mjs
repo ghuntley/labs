@@ -54,6 +54,7 @@ for (const p of man.parts) {
   let idx = get(p.idx);
   const lods = [];
   // LODs share the vertex buffer
+  for (const l of p.lodIdx || []) lods.push(Uint32Array.from(get(l)));
   for (const l of p.lods || []) {
     const target = Math.floor(idx.length * l.ratio / 3) * 3;
     let r;

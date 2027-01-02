@@ -37,7 +37,7 @@ class Look:
         return m
 
     def add_face(self, fp, neck_w=None, group='face'):
-        for m, mo in fp.finish(neck_w): self.items.append((group, m, mo))
+        for m, mo in fp.finish(neck_w): self.items.append((group + ':soft' if m.meta.get('strand') else group, m, mo))
         self.face_eyes = fp.eye_guard()
 
     def meshes(self, group=None): return [m for g, m, _ in self.items if group is None or g == group]
@@ -65,6 +65,9 @@ class Look:
             e = dict(ex.get(g, {}))
             if tag: e['group'] = tag
             if kind == 'face': e['eyes'] = getattr(self, 'face_eyes', [])
+            if any(m.meta.get('strand') for m, _ in it):
+                e.setdefault('lods', ()); e['strand'] = 1
+                if tag == 'soft': e.setdefault('soft', 1); e.setdefault('noshadow', 1); e.setdefault('order', 2); e.setdefault('maxLod', 1)
             if tag.endswith('cards'): e.setdefault('lods', ()); e.setdefault('maxLod', 1)
             if kind in ('card', 'glass', 'wing'):
                 for m, _ in it: m.meta['notex'] = True; m.a.setdefault('kuv', m.a.get('uv'))
@@ -177,7 +180,7 @@ def emit(b, lk, base, name, size=1024, **kw):
     extra = (base.meshes() if base is not None else []) + getattr(lk, 'borrowed', [])
     lk.ao(extra=extra)
     if PREVIEW or os.environ.get('CAST_PREVIEW'):
-        ms = preview_cols([m for g, m, _ in lk.items if not g.endswith('cards')] + extra)
+        ms = preview_cols([m for g, m, _ in lk.items if not g.endswith('cards') and not m.meta.get('strand')] + [m for m in extra if not m.meta.get('strand')])
         if lk.sk.kind == 'biped': ms = posed(lk.sk, ms, rest_pose(lk.meta.get('body', {}).get('armDown', 65)))
         print(lk.ref, sum(len(m.f) for m in ms), 'tris ->', views(ms, f'/tmp/s3p/p_{lk.ref.replace(":", "_")}.jpg', yaws=(0, 35, 90, 180), size=512))
     if PREVIEW: return

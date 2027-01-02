@@ -2,9 +2,10 @@
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from props import *
+import skin as skinlib
 
 ADAPTED = True
-GREEN = '#8a9a2c'
+GREEN = '#8f9434'
 
 
 def ogre_head():
@@ -20,44 +21,45 @@ def ogre_head():
         c.ell((0.092, -0.085, 0.150), (0.066, 0.060, 0.062), k=0.045)        # cheek apple
         c.ell((0.112, -0.160, 0.105), (0.060, 0.072, 0.100), k=0.05)         # jowl
         c.tube([(0.020, 0.040, 0.164), (0.064, 0.048, 0.162), (0.110, 0.044, 0.126)], [0.019, 0.024, 0.017], k=0.028)   # brow ridge
-        c.ell((0.067, -0.006, 0.200), (0.042, 0.028, 0.040), k=0.024, mode='sub')   # socket
+        c.ell((0.067, -0.006, 0.204), (0.042, 0.028, 0.040), k=0.024, mode='sub')   # socket
         c.ell((0.070, -0.040, 0.162), (0.036, 0.014, 0.02), k=0.02)
+        c.ell((0.030, 0.052, 0.170), (0.020, 0.026, 0.018), rot=(0, 0, -15), k=0.02)   # corrugator
+        c.bump((0.150, 0.030, 0.060), (0.04, 0.05, 0.06), -0.006)                     # temple
     c.ell((0, 0.030, 0.164), (0.03, 0.03, 0.02), k=0.03)
     c.ell((0, -0.210, 0.190), (0.092, 0.056, 0.068), k=0.04)                # chin
     c.ell((0, -0.140, 0.190), (0.112, 0.062, 0.075), k=0.04)                 # muzzle
-    c.ell((0, -0.182, 0.268), (0.055, 0.007, 0.02), k=0.018, mode='sub')
+    c.ell((0, -0.186, 0.268), (0.055, 0.008, 0.02), k=0.02, mode='sub')
     c.cone((0, 0.030, 0.170), (0, -0.042, 0.230), 0.025, 0.037, k=0.03)     # nose
     c.ell((0, -0.056, 0.247), (0.050, 0.036, 0.041), k=0.018)
     with c.mirror():
         c.ell((0.048, -0.068, 0.228), (0.028, 0.024, 0.031), k=0.010)
         c.ell((0.026, -0.090, 0.254), (0.014, 0.011, 0.015), k=0.008, mode='sub')
-        c.tube([(0.078, -0.066, 0.226), (0.104, -0.108, 0.230), (0.116, -0.155, 0.222), (0.110, -0.195, 0.212)], [0.006, 0.010, 0.008, 0.003], k=0.018, mode='sub')
+        c.tube([(0.078, -0.066, 0.226), (0.104, -0.108, 0.230), (0.116, -0.155, 0.222), (0.110, -0.195, 0.212)], [0.005, 0.008, 0.006, 0.003], k=0.02, mode='sub')
     return c
 
 
 def ogre_face(sk, origin, res=1.0, scale=1.0, makeup=None):
     c = ogre_head()
     ch = std_chart(c, -0.262, 0.168, 0.18, zc=0.0, neck=-0.33, tilt=22)
-    eye = dict(c=(0.067, -0.004, 0.146), r=0.028, yaw=5, up=18, lo=17, w_in=60, w_out=62, tilt=3, thick=0.25, lid_up=44, lid_lo=30, crease=0.8, up_pk=0.45, lo_pk=0.55)
-    mouth = dict(y=-0.146, w=0.092, curve=0.006, lip_u=0.009, lip_l=0.020, full_u=0.005, full_l=0.012, reach=(1.35, 0.036, 0.052), depth=0.10, open_h=0.045, roll=0.007, bow=0.05, taper_l=0.6)
+    eye = dict(c=(0.067, -0.004, 0.148), r=0.029, yaw=5, up=19, lo=17, w_in=60, w_out=62, tilt=3, thick=0.22, lid_up=44, lid_lo=30, crease=0.8, up_pk=0.45, lo_pk=0.55)
+    mouth = dict(y=-0.146, w=0.092, curve=0.006, lip_u=0.011, lip_l=0.020, full_u=0.006, full_l=0.011, reach=(1.35, 0.036, 0.052), depth=0.10, open_h=0.045, roll=0.007, bow=0.08, taper_l=0.6)
     jaw = dict(hinge=(0, -0.06, 0.0), open=16, neck=((0, -0.30, 0.05), (0, 1, 0.5)), neck_w=0.07, corner=0.3)
-    h = Head(c, ch, eye, mouth, jaw, res=res, chin=(0, -0.268, 0.17), r_mid=10, c_ew=12, c_side=14, r_top=12)
+    h = Head(c, ch, eye, mouth, jaw, res=res, chin=(0, -0.268, 0.17), r_mid=10, c_ew=12, c_side=14, r_top=12, post=asym(4, 1.2))
     r = FaceRig(h, cheek=(0.100, -0.082, 0.200), brow=(0.066, 0.050, 0.182), nose=(0, -0.058, 0.275), browA=1.0, smile=1.0)
-    fp = FaceParts(h, r, sk, origin, dict(col=GREEN, col2='#80a02c', col2A=0.5, lip='#85703a', lipA=0.5, blush='#a07a28', blushA=0.5, shadow='#4a4616', socketA=0.32,
-                                         lid='#76682a', lidA=0.45, brow='#3e3018', browA=0.6, teeth='#d8cba0', rough=0.52, mottle=0.07, liner='#3a2c14', linerA=0.6), scale)
+    fp = FaceParts(h, r, sk, origin, dict(col=GREEN, col2='#849a32', col2A=0.5, lip='#8c7040', lipA=0.5, lipR=0.42, blush='#a87c30', blushA=0.4, shadow='#54461a', socketA=0.22,
+                                         lid='#7c6a2c', lidA=0.4, brow='#4a3a1a', browA=0.45, teeth='#d6c8a0', rough=0.5, mottle=0.07, liner='#3a2c14', linerA=0.5, linerLo=0.2,
+                                         kind='ogre', look=dict(seed=4, age=0.6, pores=1.1, spots=0.5), uvk=1.0, cavity='#2a0c0a', gum='#9a4a44', tongue='#a8504e', aoF=0.35,
+                                         marks=dict(nos=(0.026, -0.090, 0.254), nw=0.072, nt=0.030, chin=-0.26, crown=0.168, W=0.16, fold=0.5)), scale)
     fp.S.update(makeup or {})
 
     def paint(t, Q, L):
-        t.mix('#6c7a26', sstep(-0.05, -0.18, L[:, 2]) * 0.4)
-        t.mix('#a09a34', falloff(Q, A(0, 0.11, 0.10), 0.12) * 0.3)
-        for yy in (0.086, 0.108):
-            cr = np.exp(-((L[:, 1] - yy - 0.01 * np.cos(L[:, 0] * 30)) / 0.004) ** 2) * sstep(0.09, 0.03, Q[:, 0]) * (L[:, 2] > 0.05)
-            t.h = t.h - cr * 0.0012; t.mul(1 - cr * 0.10)
+        t.mix('#70782a', sstep(-0.05, -0.18, L[:, 2]) * 0.4)
+        t.mix('#a29438', falloff(Q, A(0, 0.11, 0.10), 0.12) * 0.3)
         t.mix('#2a240c', falloff(Q, A(0.026, -0.088, 0.254), A(0.019, 0.014, 0.024)) * 0.95)
-        w = worley(L, 45, 3); t.mix('#64621f', (w[:, 2] > 0.88) * sstep(0.16, 0.05, w[:, 0]) * 0.4)
-    fp.brows([(0.020, 0.040), (0.046, 0.047), (0.080, 0.052), (0.114, 0.048)], 0.010, 0.0055, col='#45351a', taper=(0.95, 1.0, 0.55), hairs=40, hairlen=1.2)
+    fp.brows([(0.018, 0.038), (0.046, 0.047), (0.080, 0.052), (0.116, 0.047)], 0.010, 0.005, col='#4e3e20', tip='#64502a', taper=(0.95, 1.0, 0.6), style='brow_bushy', tufts=12, hairlen=1.1, asym=0.25)
     fp.skin(paint)
-    fp.teeth(n=10, h=0.021, w=0.066, uneven=0.12, gap=0.02, over=0.25)
+    fp.lashes(length=0.16, col='#2e2412', alpha=0.8)
+    fp.teeth(n=12, h=0.024, w=0.070, uneven=0.14, gap=0.03, over=0.25, even=0.6, block=True, stain=0.6, seed=8, low_tip=0.3)
     fp.tongue()
     return fp
 
@@ -70,7 +72,7 @@ def ogre_ears(fp):
     base = A(0.136, 0.036, -0.03); d = norm((1, 0.28, 0.05))
     e = trumpet_ear(base, d, 0.105, 0.032, 0.019, 0.038, bend=(0, 0.016, 0.04))
     e.a['p1'] = 0.2 + 0.4 * e.a['t']
-    fp.ears(e, base, base + d * 0.10, M('skin', GREEN, 0.5, lambda t: (t.mix('#a08a40', t['t'] * 0.4), t.mix('#5a4a1c', t['inner'] * 0.85))))
+    fp.ears(e, base, base + d * 0.10, skinlib.ear(GREEN, '#a8843c', '#5a4a1c', 0.45, 0.85))
 
 
 def neck_weights(y0, y1):
@@ -105,7 +107,7 @@ def ogre_body():
 
 
 def skin_mat(): return glove_or_skin(GREEN, nail='#b9b48a', palm='#9a9a48', blush='#8a7a28', nailA=0.8)
-def body_skin(): return M('skin', GREEN, 0.52, [vary(0.06, 8, '#80a02c', 0.4)], p1=0.1)
+def body_skin(extra=()): return skinlib.body(GREEN, '#849a32', 1.0, 0.52, 'ogre', 1.5, extra, p1=0.1)
 
 
 def fray(t): t.mix('#a89c80', sstep(0.025, 0.0, t.get('edge', 1)) * 0.5)
@@ -250,14 +252,14 @@ def nightshirt(o):
 def graduate(o):
     c, b, T, sk = o.c, o.b, o.T, o.sk
     def flesh(t):
-        t.mix('#6c7a26', sstep(0.0, -0.3, t.z) * 0.35); t.mix('#a09a34', falloff(t.P, A(0, 1.05, 0.45), A(0.4, 0.35, 0.3)) * 0.35)
+        t.mix('#70782a', sstep(0.0, -0.3, t.z) * 0.35); t.mix('#a29438', falloff(t.P, A(0, 1.05, 0.45), A(0.4, 0.35, 0.3)) * 0.35)
         nav = b.front(0, 0.98); d = np.linalg.norm((t.P - nav) / A(0.022, 0.028, 0.08), axis=1); t.mix('#4a4a18', sstep(1.2, 0.4, d)); t.h = t.h - sstep(1.5, 0.3, d) * 0.006
         for s in (1, -1):
             q = b.front(s * 0.2, 1.33); d = np.linalg.norm((t.P - q) / A(0.025, 0.02, 0.08), axis=1); t.mix('#6e6a28', sstep(1.2, 0.6, d) * 0.7); t.h = t.h + sstep(1.0, 0.2, d) * 0.003
         # crease under the chest
         cr = np.exp(-((t.y - (1.25 + 0.25 * (np.abs(t.x) - 0.18) ** 2 * 4)) / 0.012) ** 2) * sstep(0.34, 0.2, np.abs(t.x)) * (t.z > 0.1)
         t.mul(1 - 0.12 * cr); t.h = t.h - cr * 0.003
-    skin = M('skin', GREEN, 0.52, [vary(0.06, 8, '#80a02c', 0.4), flesh], p1=0.1)
+    skin = body_skin([flesh])
     hi = T.neckline(1.62, 1.76, 1.76)
     body = garment(b, 0.86, hi, n=48, rows=(14, 8, 8), tailor=T, gap=lambda t, a: 0.004 - 0.03 * sstep(0.85, 1, t), hang=0, thick=0, sleeves=dict(to=1.0, ease=0.0, rows=14))
     tmp = Mesh(body.v, np.zeros((0, 3))); sk.blend(tmp, c.nw(body.v, c.fp.L(body.v))); f = (sstep(0.75, 1.0, body.a['along']) * (body.a['part'] == 0))[:, None]
@@ -329,8 +331,8 @@ def build_ogre(looks):
     T = Tailor(b, cz=0.0); nk = T.neckline(*NECK)
     yk = neck_skin(b, fp, lambda a: nk(a) - 0.08, T.neckline(1.62, 1.76, 1.76), nw, 10, 40, T, 0.03)
     base.add_face(fp, nw); base.add(yk, body_skin(), name='yoke'); base.add(hm, skin_mat(), sym=True, name='hand')
-    emit_base(base, 'shrek')
-    meta = dict(parts=base.meta['parts'], eyes=fp.eye_def(iris='#5a2c16', iris2='#8a5426', size=0.56, pupil=0.3, sclera='#d6ccb8'), sss='#d8a040',
+    emit_base(base, 'shrek', 2048)
+    meta = dict(parts=base.meta['parts'], eyes=fp.eye_def(iris='#5c3018', iris2='#94602c', size=0.6, pupil=0.3, sclera='#d4cab6'), sss='#e0a040', skin=skin_params(fp),
                 body=measure(b, faceSize=0.62, armDown=68), ears=dict(down=[0, 0, -0.35], back=[0, 0.5, -0.1]), jawRad=0.28)
     c = Dressed('shrek', b, fp, T, base, meta, hm, GREEN, body_skin(), skin_mat(), dict(chest=(0.42, 0.38, 0.30), foot=0.25), fp.W((0, -0.26, 0))[1], 2.15, nw)
     c.packs = {}

@@ -4,9 +4,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from props import *
 from hair import *
 import hairdos as hd
+import skin as skinlib
 
 ADAPTED = True
-OG = '#98a23a'
+OG = '#9a9a3a'
 AUBURN = '#5e2410'
 
 
@@ -17,18 +18,19 @@ def ogre_face(sk, o, k):
              ex=0.037, er=0.0185, brow=0.8, browy=0.024, socket=0.9,
              ny=-0.032, nz=0.021, nw=0.022, ntip=0.013, nbridge=0.010, nroot=0.002, nup=0.003, nbump=-0.002, nwing=1.15,
              my=-0.063, mw=0.032, muzzle=1.4, muzw=1.15, fold=0.35,
-             eye=dict(up=21, lo=17, tilt=6, w_in=58, w_out=64, up_pk=0.5),
+             eye=dict(up=22, lo=18, tilt=5, w_in=58, w_out=64, up_pk=0.5, thick=0.13), seed=6, asym=0.8,
              mouth=dict(lip_u=0.0095, lip_l=0.012, full_u=0.004, full_l=0.005, curve=0.002, bow=0.18),
              jawd=dict(open=16, neck=((0, -0.118, 0.0), (0, 1, 0.6))))
-    skin = dict(col=OG, col2='#8e9c38', col2A=0.4, lip='#a05a48', lipA=0.8, lipR=0.32, blush='#b88a3a', blushA=0.5, shadow='#5a5a20', socketA=0.4,
-                lid='#7a6a3a', lidA=0.5, liner='#2a1a10', linerA=1.0, rough=0.48, nostril='#3a3010', browA=0.4, seamA=0.9)
-    fp = make_face(p, sk, o, k, skin, brows=dict(w=0.0028, col='#6a2e14', arch=0.004, y=-0.001, taper=(0.9, 1.0, 0.3)),
-                   lashes=dict(length=0.45, col='#24140c'))
+    skin = dict(col=OG, col2='#92a03a', col2A=0.4, lip='#9a5c48', lipA=0.7, lipR=0.34, blush='#b8863e', blushA=0.4, shadow='#5e5222', socketA=0.25,
+                lid='#7e6a3c', lidA=0.45, liner='#2a1a10', linerA=0.9, linerLo=0.25, rough=0.48, nostril='#3a3010', browA=0.35, seamA=0.8, mottle=0.04, aoF=0.35,
+                kind='ogre', look=dict(age=0.1, pores=0.8, spots=0.0, var=0.9, crease=0.6, freckle=0.2, freckleC=(0.82, 0.76, 0.66)), cavity='#2a0c0a', teeth='#e2d8c0')
+    fp = make_face(p, sk, o, k, skin, brows=dict(w=0.0030, col='#70361a', arch=0.004, y=-0.001, taper=(0.9, 1.0, 0.35), style='brow_fine', asym=0.3),
+                   lashes=dict(length=0.5, col='#24140c', lower=0.16, flare=0.5))
     S, line = ogre_scalp(fp); fp.extra_paint.append(scalp_paint(S, line, '#5a2a14', 0.9, 5))
     base = fp.I['ear'] + A(-0.004, 0.004, 0.004); d = norm((1, 0.30, 0.15))
     e = trumpet_ear(base, d, 0.058, 0.017, 0.011, 0.019, bend=(0, 0.008, 0.02))
     e.a['p1'] = 0.2 + 0.4 * e.a['t']
-    fp.ears(e, base, base + d * 0.05, M('skin', OG, 0.5, lambda t: (t.mix('#a8943c', t['t'] * 0.3), t.mix('#5a4a1c', t['inner'] * 0.85))))
+    fp.ears(e, base, base + d * 0.05, skinlib.ear(OG, '#b08a3c', '#5a4a1c', 0.4, 0.85))
     return fp
 
 
@@ -170,7 +172,7 @@ TABLE = dict(dress=green)
 
 def build_ogre(looks):
     c = Char('fiona', OGRE_BODY, ogre_face, (-0.104, 0.100), skin=OG, nail='#c8c090', hand_kw=dict(fr=1.0, tip=0.85, spread=1.5),
-             eyes=dict(iris='#3e6a98', iris2='#7a98a8', size=0.58, pupil=0.32, sclera='#dcd4c8'), sss='#e0a040', ears=dict(down=[0, 0, -0.3], back=[0, 0.4, -0.1]), draft=True)
+             eyes=dict(iris='#36649c', iris2='#7898a8', size=0.6, pupil=0.32, sclera='#d8d0c4'), sss='#e0a040', ears=dict(down=[0, 0, -0.3], back=[0, 0.4, -0.1]), draft=True)
     b = c.b
     c.finish(yoke=(b.Y(0.60), b.sy - 0.06, b.Y(0.42)))
     c.share('hair', lambda lk: dress_hair(c, lk, False), 512)

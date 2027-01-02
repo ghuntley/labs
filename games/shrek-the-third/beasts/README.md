@@ -87,6 +87,13 @@ For code that works with figures (for example `motion/` through `app/hooks.js`):
 - Hero bipeds are bound in a T-pose, generated ones in an A-pose. Rest rotations are identity in both.
 - Hero skirts, hair, capes and ears are simulated after `post` and are not in `fig.springs`.
 
+### Faces
+
+- Skin (`hero/skin.js`) scatters light through a pre-integrated table indexed by baked curvature, uses two specular lobes and reads blush, cavity and pore strength from the `_m` map. `skin.py` in the toolkit paints those maps from each face's landmarks; a character tunes them with `look=dict(age=, pores=, freckle=, stubble=, moles=, ...)`. Face maps are 2048 pixels and are reduced to 1024 below `high`.
+- Eyes (`hero/eyes.js`) refract into the iris and take their occlusion from the lid opening stored with the look, which follows blinks and expressions.
+- Brows and lashes are alpha-blended cards cut from the shared `strands.webp`. Teeth, gums and tongue come from `features.py`.
+- `TUNE.skin`, `TUNE.brow` and `TUNE.hair` in `hero/tuning.js` hold the shared shading values.
+
 Rebuild with `python3 tests/shrek-the-third/beasts/hero/build.py [character[:costume]]`. `fit.mjs --report` lists landmarks that moved from the generated figure.
 
 ## Body proxy
@@ -195,6 +202,7 @@ node tests/shrek-the-third/beasts/studio.mjs --faces shrek /tmp/faces.jpg
 node tests/shrek-the-third/beasts/studio.mjs --clips shrek@wave,jab /tmp/clips.jpg
 node tests/shrek-the-third/beasts/studio.mjs --lineup costumes /tmp/all.jpg
 node tests/shrek-the-third/beasts/scenes.mjs held /tmp/held.jpg      # or mounts, in the real engine
+node tests/shrek-the-third/beasts/portrait.mjs tests/shrek-the-third/beasts/portraits.json /tmp/faces   # fixed close-ups in the real renderer
 node tests/shrek-the-third/tools/shot.mjs --script tests/shrek-the-third/beasts/bench.mjs
 node tests/shrek-the-third/beasts/export.mjs /tmp/glb shrek,fiona --clips idle,walk   # rigged .glb with baked clips
 ```

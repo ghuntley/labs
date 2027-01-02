@@ -22,6 +22,8 @@ if __name__ == '__main__':
         n, _, l = a.partition(':'); jobs.setdefault(n, []); l and jobs[n].append(l)
     from kit import OUT
     if not os.path.exists(os.path.join(OUT, 'detail.webp')): subprocess.check_call([sys.executable, os.path.join(HERE, 'detail.py')])
+    for shared in ('strands', 'micro'):
+        if not os.path.exists(os.path.join(OUT, shared + '.webp')): subprocess.check_call([sys.executable, os.path.join(HERE, shared + '.py')])
     if not jobs:
         # scripts still carrying Shrek 2 looks are skipped until they are adapted
         jobs = {os.path.basename(f)[:-3]: [] for f in sorted(glob.glob(os.path.join(HERE, 'chars', '*.py'))) if 'ADAPTED = True' in open(f).read()}

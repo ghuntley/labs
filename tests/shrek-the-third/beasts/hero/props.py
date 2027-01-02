@@ -295,10 +295,10 @@ class Dressed(Char):
         b.p = D(BODY, p); b.hy, b.sy, b.chin, b.top = hy, sy, chin, top; b.Y = lambda f: hy + (sy - hy) * f
         self.emitted = True
 
-    def reface(self, name, fp, ears=True, size=1024, extra=None):
+    def reface(self, name, fp, ears=True, size=None, extra=None):
         """A second face for one look (make-up, no ears). Returns the part list to wear instead."""
         lk = Look(f'{self.name}:{name}', self.sk, self.b.H); lk.add_face(fp, self.nw)
         if extra: extra(lk)
-        emit_base(lk, f'{self.packname}_{name}', size)
+        emit_base(lk, f'{self.packname}_{name}', size or (2048 if fp.hero else 1024))
         self.__dict__.setdefault('faces', {})[name] = lk
-        return list(lk.meta['parts']) + [p for p in self.meta['parts'] if not p.endswith('/face')]
+        return list(lk.meta['parts']) + [p for p in self.meta['parts'] if not p.endswith(('/face', '/face_soft'))]

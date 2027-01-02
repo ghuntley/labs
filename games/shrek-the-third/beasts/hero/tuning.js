@@ -34,6 +34,12 @@ export const TUNE = {
   // level of detail, per quality tier (min .. ultra): coarsest allowed finest level, and fur shells
   minLod: [2, 1, 0, 0, 0],
   furShells: [0, 4, 6, 10, 12],
+  texCap: [512, 1024, 1024, 2048, 2048],   // largest texture edge kept per tier, pixels
+  // skin: reach of scattering, specular gain, depth of micro relief, micro tiles per metre
+  skin: { scatter: 1, spec: 1, relief: 1, tiles: 22 },
+  // strands: highlight gain, per-strand jitter of the highlight, diffuse wrap, darkening inside a clump
+  hair: { gloss: 1, shift: 0.6, wrap: 0.5, shadow: 1 },
+  brow: { gloss: 0.5, shift: 0.5, wrap: 0.6, shadow: 0.6 },
   lodK: 0.7,               // hero meshes are denser than generated ones, so they step down sooner
   busyLod: 24,             // with more figures than this on stage, everyone but the player drops a level
   busyFur: 0.5,            // share of fur shells kept in a busy scene

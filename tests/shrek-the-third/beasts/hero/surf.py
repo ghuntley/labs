@@ -7,8 +7,8 @@ from kit import *
 
 # Surface classes understood by cast/runtime/shade.js (keep in sync).
 # name: (id, default roughness)
-CLS = dict(skin=0, cloth=1, velvet=2, silk=3, leather=4, metal=5, hair=6, fur=7, gloss=8, mouth=9, felt=10, foliage=11, gem=12, brow=13, croc=14, knit=15, mail=16, feather=17, glow=18, horn=19, lash=20, brocade=21, straw=22, lip=23, card=24, plume=25, lace=26)
-ROUGH = dict(skin=0.5, cloth=0.85, velvet=0.8, silk=0.38, leather=0.5, metal=0.3, hair=0.45, fur=0.8, gloss=0.2, mouth=0.3, felt=0.9, foliage=0.6, gem=0.1, brow=0.7, croc=0.55, knit=0.9, mail=0.4, feather=0.7, glow=0.4, horn=0.4, lash=0.6, brocade=0.6, straw=0.8, lip=0.38, card=0.45, plume=0.7, lace=0.8)
+CLS = dict(skin=0, cloth=1, velvet=2, silk=3, leather=4, metal=5, hair=6, fur=7, gloss=8, mouth=9, felt=10, foliage=11, gem=12, brow=13, croc=14, knit=15, mail=16, feather=17, glow=18, horn=19, lash=20, brocade=21, straw=22, lip=23, card=24, plume=25, lace=26, tooth=27)
+ROUGH = dict(skin=0.5, cloth=0.85, velvet=0.8, silk=0.38, leather=0.5, metal=0.3, hair=0.45, fur=0.8, gloss=0.2, mouth=0.3, felt=0.9, foliage=0.6, gem=0.1, brow=0.7, croc=0.55, knit=0.9, mail=0.4, feather=0.7, glow=0.4, horn=0.4, lash=0.6, brocade=0.6, straw=0.8, lip=0.38, card=0.45, plume=0.7, lace=0.8, tooth=0.25)
 
 
 class Mat:
@@ -41,6 +41,8 @@ class Texels:
         self.uv = a.get('uv', np.zeros((self.n, 2)))
         self.u, self.v = self.uv[:, 0], self.uv[:, 1]
         self.col = np.tile(mat.col, (self.n, 1)); self.rough = np.full(self.n, mat.rough); self.h = np.zeros(self.n); self.mask = np.full(self.n, float(mat.mask))
+        self.cavity = None; self.pore = None   # skin data: 1 open .. 0 deep in a crease; strength of micro detail
+        self.wrinkle = None                    # height of expression-driven wrinkles, metres
 
     def __getitem__(self, k): return self.a[k] if k in self.a else np.zeros(self.n)
     def get(self, k, d=0.0): return self.a[k] if k in self.a else np.full(self.n, d)
@@ -108,7 +110,12 @@ def xatlas_mod():
 
 def _taken(m, res):
     vm, f, uv = res
-    o = m.take(vm.astype(np.int64), f.astype(np.int64)); o.a['st'] = uv.astype(float); o.a['src'] = vm.astype(float)
+    vm, f = vm.astype(np.int64), np.array(f, np.int64)
+    # the charter may hand back mirrored charts retriangulated with reversed winding: keep our own faces
+    if len(f) == len(m.f) and len(np.unique(vm)) == len(vm) and (f != -1).all():
+        back = np.full(len(m.v), -1); back[vm] = np.arange(len(vm)); g = back[m.f]
+        if (g >= 0).all(): f = g
+    o = m.take(vm, f); o.a['st'] = uv.astype(float); o.a['src'] = vm.astype(float)
     lost = (uv == 0).all(1)
     if lost.any() and not lost.all():
         # the charter drops slivers; let them borrow the nearest texels
@@ -120,7 +127,7 @@ def _taken(m, res):
 def unwrap(meshes, size, pad=4):
     """Give every mesh atlas coords in a['st']. Meshes with a['kuv'] bring their own islands (in metres).
     The rest are charted first; then every island is packed as it is, so none is cut apart or stretched across the atlas."""
-    xatlas = xatlas_mod(); u32 = lambda a: np.ascontiguousarray(a, np.uint32)
+    xatlas = xatlas_mod(); u32 = lambda a: np.array(a, np.uint32, order='C')   # the charter rewrites its input
     dens = [m.meta['mat'].dens * m.meta.get('dens', 1.0) for m in meshes]
     tot = sum(np.linalg.norm(m.fnormals(), axis=1).sum() * 0.5 * d ** 2 for m, d in zip(meshes, dens))
     texel = math.sqrt(tot / 0.6) / size
@@ -140,7 +147,7 @@ def unwrap(meshes, size, pad=4):
         if not m.meta.get('keepuv') and ext.min() > 0 and ext.min() < texel * 5: q2 = (q2 - q2.min(0)) * np.maximum(1, texel * 5 / ext)
         lay[i] = q2 - q2.min(0)
     at = xatlas.Atlas()
-    for o, q in zip(src, lay): at.add_uv_mesh(f32(q), u32(o.f))
+    for o, q in zip(src, lay): at.add_uv_mesh(np.array(q, np.float32, order='C'), u32(o.f))
     _pack(at, size, pad)
     return [unstretch(_taken(o, at[i])) for i, o in enumerate(src)]
 
@@ -168,9 +175,11 @@ def dilate(img, mask, it=8):
     return img[idx[0], idx[1]]
 
 
-def bake(meshes, size, ao=None, ss=1):
-    """Bake albedo and surface maps for unwrapped meshes. Returns (C, S) float images, row 0 = v 0."""
+def bake(meshes, size, ao=None, ss=1, extra=None):
+    """Bake albedo and surface maps for unwrapped meshes. Returns (C, S) float images, row 0 = v 0.
+    extra: a dict that receives 'skin' (cavity, pore) and 'wrinkle' (normal xy, depth) when painters supply them."""
     W = H = size
+    SK = np.tile([1.0, 0.5], (H * W, 1)); WR = np.zeros(H * W); has_sk = has_wr = False
     C = np.zeros((H * W, 3)); R = np.zeros(H * W); Hh = np.zeros(H * W); K_ = np.zeros(H * W)
     Nw = np.zeros((H * W, 3)); Pw = np.zeros((H * W, 3)); Tw = np.zeros((H * W, 3)); Bw = np.zeros((H * W, 3))
     owner = np.full(H * W, -1, np.int32)
@@ -184,8 +193,16 @@ def bake(meshes, size, ao=None, ss=1):
     cuts = np.searchsorted(who, np.arange(len(meshes) + 1))
     for mi, m in enumerate(meshes):
         st = m.a['st']; sel = valid[cuts[mi]:cuts[mi + 1]]
-        if not len(sel): continue
-        f = m.f[I[sel] - fo[mi]]; b = Bc[sel].astype(float); w = np.stack([1 - b[:, 0] - b[:, 1], b[:, 0], b[:, 1]], 1)
+        if len(sel) >= max(4, len(m.f) // 50):
+            f = m.f[I[sel] - fo[mi]]; b = Bc[sel].astype(float); w = np.stack([1 - b[:, 0] - b[:, 1], b[:, 0], b[:, 1]], 1)
+        else:
+            # slivers that caught no texel centre still need their colour
+            c = np.clip((st[m.f].mean(1) * size).astype(int), 0, size - 1); sel, u = np.unique(c[:, 1] * W + c[:, 0], return_index=True)
+            keep = I[sel] < 0
+            if not keep.any():
+                if len(valid[cuts[mi]:cuts[mi + 1]]) or valid.size: continue
+                keep[:] = True
+            sel, f = sel[keep], m.f[u[keep]]; w = np.full((len(f), 3), 1 / 3)
         smp = lambda X: np.einsum('ij,ij...->i...', w, X[f])
         P = smp(m.v); N = norm(smp(m.n))
         a = {k: smp(x) for k, x in m.a.items() if k not in ('st', 'src', 'col', 'kuv') and x.dtype.kind == 'f'}
@@ -193,19 +210,32 @@ def bake(meshes, size, ao=None, ss=1):
         T = smp(t); T = norm(T - N * (N * T).sum(1, keepdims=True)); Bt = np.cross(N, T) * tw[f[:, 0]][:, None]
         tx = eval_paint(m.meta['mat'], P, N, a)
         C[sel] = tx.col; R[sel] = tx.rough; Hh[sel] = tx.h; K_[sel] = tx.mask
+        if tx.cavity is not None or tx.pore is not None:
+            has_sk = True
+            if tx.cavity is not None: SK[sel, 0] = tx.cavity
+            if tx.pore is not None: SK[sel, 1] = tx.pore
+        if tx.wrinkle is not None: has_wr = True; WR[sel] = tx.wrinkle
         Nw[sel] = N; Pw[sel] = P; Tw[sel] = T; Bw[sel] = Bt; owner[sel] = mi
         if getattr(tx, 'nrm', None) is not None: DN[sel] = tx.nrm; hasN[sel] = True
     mask = (owner >= 0).reshape(H, W)
     img = lambda X: X.reshape((H, W) + X.shape[1:])
     own = img(owner); h = img(Hh); Pm = img(Pw); Nm = img(Nw); Tm = img(Tw); Bm = img(Bw)
     # height gradient in uv space, respecting chart borders (same owner and nearby position)
-    def grad(ax):
+    steps = {}
+    def step(ax):
+        if ax not in steps:
+            op, om = np.roll(own, -1, ax) == own, np.roll(own, 1, ax) == own
+            dp, dm = np.linalg.norm(np.roll(Pm, -1, ax) - Pm, axis=2), np.linalg.norm(np.roll(Pm, 1, ax) - Pm, axis=2)
+            ok = op & mask; lim = np.ones(len(meshes) + 1)
+            if ok.any():
+                # per mesh, since islands differ in density
+                o_, d_ = own[ok], dp[ok]; srt = np.lexsort((d_, o_)); o_, d_ = o_[srt], d_[srt]
+                ids, st_, cnt = np.unique(o_, return_index=True, return_counts=True); lim[ids] = d_[st_ + cnt // 2] * 4
+            L_ = lim[own]; steps[ax] = (op & (dp < L_), om & (dm < L_), dp, dm)
+        return steps[ax]
+    def grad(ax, h=h):
         hp, hm = np.roll(h, -1, ax), np.roll(h, 1, ax)
-        pp, pm = np.roll(Pm, -1, ax), np.roll(Pm, 1, ax)
-        op, om = np.roll(own, -1, ax) == own, np.roll(own, 1, ax) == own
-        dp, dm = np.linalg.norm(pp - Pm, axis=2), np.linalg.norm(pm - Pm, axis=2)
-        lim = np.median(dp[op & mask]) * 4 if (op & mask).any() else 1
-        op &= dp < lim; om &= dm < lim
+        op, om, dp, dm = step(ax)
         num = np.where(op, hp - h, 0) + np.where(om, h - hm, 0); den = np.where(op, dp, 0) + np.where(om, dm, 0)
         return num / np.maximum(den, 1e-7)
     gu, gv = grad(1), grad(0)
@@ -217,6 +247,13 @@ def bake(meshes, size, ao=None, ss=1):
     S = np.stack([nx * 0.5 + 0.5, ny * 0.5 + 0.5, img(R), img(K_)], 2)
     S[~mask] = (0.5, 0.5, 0.5, 0)
     Si = dilate(S, mask)
+    if extra is not None:
+        if has_sk: extra['skin'] = np.clip(dilate(img(SK), mask), 0, 1)
+        if has_wr:
+            hw = img(WR); wu, wv = np.clip(grad(1, hw), -2, 2), np.clip(grad(0, hw), -2, 2)
+            l = np.sqrt(1 + wu ** 2 + wv ** 2); dep = np.clip(-hw / max(np.percentile(-hw[hw < 0], 98) if (hw < 0).any() else 1, 1e-9), 0, 1)
+            Wi = np.stack([-wu / l * 0.5 + 0.5, -wv / l * 0.5 + 0.5, dep], 2); Wi[~mask] = (0.5, 0.5, 0)
+            extra['wrinkle'] = np.clip(dilate(Wi, mask), 0, 1)
     return np.clip(Ci, 0, 1), np.clip(Si, 0, 1)
 
 

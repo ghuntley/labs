@@ -1,7 +1,7 @@
 // Materials for see-through parts: glass (lenses, visors) and fairy wings.
 // Part extras: { color, color2, opacity, glow }. Wing uv: x from root to tip, y across the wing.
 import * as THREE from '../../vendor/three.module.min.js';
-import { LIGHT, host, sub } from './shade.js';
+import { LIGHT, host, sub, afterLights } from './shade.js';
 
 const PARS = /* glsl */`
 uniform vec3 xCol, xCol2, uGlow; uniform vec4 xP, uFxA, uFxC; uniform float uCTime;
@@ -65,7 +65,7 @@ export function extraMaterial(g, U, def, lib) {
     let v = sh.vertexShader, f = sh.fragmentShader;
     v = sub(v, '#include <common>', '#include <common>\nvarying vec2 xUv;'); v = sub(v, '#include <begin_vertex>', '#include <begin_vertex>\nxUv = uv;');
     f = sub(f, '#include <common>', '#include <common>\n' + PARS); f = sub(f, '#include <color_fragment>', wing ? WING : GLASS);
-    f = hosted ? sub(f, '#include <opaque_fragment>', POST + '#include <opaque_fragment>') : sub(f, '#include <aomap_fragment>', POST);
+    f = afterLights(f, POST);
     sh.vertexShader = v; sh.fragmentShader = f;
   }, { rim: 0.3, fill: 0.5 });
 }

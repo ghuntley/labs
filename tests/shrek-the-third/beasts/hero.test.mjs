@@ -177,3 +177,22 @@ test('the body proxy follows the posed surface of hero and generated figures', a
     s.f.dispose();
   }
 });
+
+test('close-up faces carry skin maps, strand brows and lids the eyes follow', () => {
+  const compile = m => { const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader }; m.onBeforeCompile(sh); return sh; };
+  for (const id of ids) {
+    const s = spawn(K, first(id)); s.step(0.1); const B = s.f.hero.body;
+    const skin = B.meshes.find(m => 'CAST_SKIN' in m.material.defines), soft = B.meshes.find(m => 'CAST_SOFT' in m.material.defines);
+    assert.ok(skin, `${id} has no skin material`); assert.ok(soft && soft.geometry.attributes.aCol && soft.material.transparent && !soft.castShadow, `${id} has no strand brows`);
+    for (const m of [...B.meshes, ...B.eyes.map(e => e.mesh)]) {
+      const f = compile(m.material).fragmentShader;
+      assert.match(f, /#define RE_Direct RE_Direct_(Cast|Eye)/); assert.ok(!f.includes('#include <lights_fragment_begin>'));
+      // effects must land before the light is summed
+      const post = f.lastIndexOf('uFxC.x'), sum = f.indexOf('vec3 totalDiffuse'); assert.ok(post > 0 && post < sum, `${m.name}: late effects`);
+    }
+    const E = B.def.eyes; assert.equal(E.lids.up.length, 9); assert.ok(E.lids.up[4] > E.lids.lo[4]);
+    const u = B.eyes[0].mesh.material.userData.cast; assert.ok(u.uLid.value.x < 0.3);
+    s.a.face = 'sleep'; s.step(1); assert.ok(u.uLid.value.x > 0.9, 'lid shadow follows the blink');
+    s.f.dispose();
+  }
+});

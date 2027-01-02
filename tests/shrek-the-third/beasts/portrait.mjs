@@ -1,6 +1,6 @@
 // Fixed portrait shots in the real renderer, one JPEG per shot, for comparing passes.
 //   node tests/shrek-the-third/beasts/portrait.mjs shots.json outdir [--only regex] [--q high] [--size 960x540] [--old]
-// Shot: { id, cast, look, yaw, pitch, key, span, dy, dx, face, w, base, clip, u, t, say, emo, at, shape, strip, gap, full }
+// Shot: { id, cast, look, yaw, pitch, key, span, dy, dx, face, w, base, clip, u, t, say, emo, at, shape, strip, gap, full, fx }
 //   yaw: camera angle around the subject (rad). key: angle from the subject to the sun (rad, + toward the subject's left).
 //   span: metres of height in frame. say: a line to speak, caught `at` seconds in. shape: hold one lip shape (A E I O U M F L S K R).
 //   strip: number of frames, `gap` seconds apart, saved as id.N.jpg. Entries without `cast` are skipped.
@@ -34,6 +34,7 @@ try {
       const turn = 0; g.look(s.look || 'day', { wind: 0, sun: { az: (s.key ?? 0.8) * 180 / Math.PI, ...(s.el ? { el: s.el } : {}) } }); await C.step(1 / 30);
       const h = g.spawn('h', s.cast, [o[0], o[1], o[2], turn], { base: s.base, face: s.face, seed: 1, solid: false, data: { still: true, lod: 0, ...s.data } });
       if (s.face) h.emote(s.face, s.w ?? 1);
+      if (s.fx) h.effect(s.fx, 1);
       h.mode = 'fixed'; h.ctrl = () => true;
       const yaw = turn + (s.yaw ?? 0.35), pit = s.pitch ?? 0.03, fov = 24, H = h.height;
       const span = s.span || (s.full ? H * 1.15 : H * 0.3), d = span / 2 / Math.tan(fov * Math.PI / 360);

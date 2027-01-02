@@ -797,10 +797,10 @@ FEMALE = dict(H=1.7, head=0.245, hair=0.025, neck=0.095, leg=0.52, sh=0.165, che
 
 def lead(name, base, body, face, head, skin, eyes, yoke=(0.80, 0.0, 0.85), hands=True, **kw):
     """A human Char, finished. yoke: (front fraction, side drop below shoulders, back fraction)."""
-    p = D(base, body); eyes = D(dict(size=0.6, pupil=0.30, sclera='#dcd2c6'), eyes)
+    p = D(base, body); eyes = D(dict(size=0.6, pupil=0.30, sclera='#d8cfc4'), eyes)
     c = Char(name, p, face, (head['chin'], head['crown']), skin=skin, eyes=eyes, **kw)
     b = c.b; k = b.H / 1.8
-    c.ready = lambda extra=None, size=1024: c.finish(yoke=(b.Y(yoke[0]), b.sy - 0.05 * k - yoke[1], b.Y(yoke[2])) if yoke else None, hands=hands, size=size, extra=extra)
+    c.ready = lambda extra=None, size=None: c.finish(yoke=(b.Y(yoke[0]), b.sy - 0.05 * k - yoke[1], b.Y(yoke[2])) if yoke else None, hands=hands, size=size, extra=extra)
     return c
 
 

@@ -15,6 +15,7 @@ class FaceParts:
         self.S = D(dict(col='#d8a888', lip='#b06a60', blush='#d86a58', blushA=0.35, shadow='#7a5048', cavity='#3a0c0c', gum='#a84848', teeth='#ece4d0', tongue='#b85058',
                         lid='#a87060', lidA=0.3, brow=None, browA=0.5, mottle=0.05, rough=0.5, lipA=0.8, liner=None, linerA=0.0, stubble=None, socketA=0.25), skin)
         self.parts = []   # (mesh in local coords, morphs, bone|'skin')
+        self.hero = self.S.get('hero', self.S.get('cls', 'skin') == 'skin')   # close-up skin, teeth and strand features
         self.extra_paint = []
         m = head.m; self.m = m
         self.outer = m.sub((m.a['bag'][m.f] == 0).all(1) & ~((m.a['feat'][m.f] == 2) & (m.a['ek'][m.f] < 0)).any(1))
@@ -61,6 +62,7 @@ class FaceParts:
     def skin(self, paint=None, dens=1.0):
         h, r, S, m = self.h, self.r, self.S, self.m
         a = m.a; V = m.v; fs, er, U = r.fs, r.er, r.U
+        if self.hero: return self.hero_skin(paint, dens)
         ao = m.bvh().ao(V + m.n * 0.0005, m.n, 24, fs * 0.5, fs * 0.004)
         ao = np.where(a['bag'] > 0, np.minimum(ao, 0.5 - 0.1 * a['bag']).clip(0.08), ao)
         fl_ = S.get('aoF', 0.25); m.a['ao'] = np.where(a['bag'] > 0, np.clip(0.25 + 0.75 * ao, 0, 1), np.clip(fl_ + (1 - fl_) * ao, 0, 1)) if 'ao' not in a else a['ao']
@@ -109,8 +111,34 @@ class FaceParts:
         self.add(o, M(S.get('cls', 'skin'), S['col'], S['rough'], P, dens=dens), {k: d[src] for k, d in r.shapes.items()}, bone='skin')
         return m
 
+    def hero_skin(self, paint=None, dens=1.0):
+        import skin as sk
+        h, r, S, m = self.h, self.r, self.S, self.m; a = m.a; V = m.v
+        ao = m.bvh().ao(V + m.n * 0.0005, m.n, 32, r.fs * 0.5, r.fs * 0.004)
+        ao = m.smoothed(1, 0.5, 0, None, ao)
+        fl_ = S.get('aoF', 0.3)
+        if 'ao' not in a: a['ao'] = np.where(a['bag'] > 0, np.clip(0.5 - 0.12 * a['bag'], 0.08, 1), np.clip(fl_ + (1 - fl_) * ao, 0, 1))
+        a['lp'] = V.copy()
+        a['lipm'] = np.clip(m.smoothed(1, 0.5, 0, None, a['lip']), 0, 1)
+        a['lidm'] = np.where(a['feat'] == 2, 1 - sstep(0.6, 1.6, a['ek']), 0) * 1.0
+        a['lidu'] = np.where(a['feat'] == 2, (a['eup'] > 0) * 1.0, 0)
+        if paint: self.extra_paint.insert(0, paint)
+        self.F = sk.prepare(self)
+        self.skinmesh = m
+        o, src = head_uv(h, S.get('mag', 2.6), S.get('sigma'))
+        # the head takes most of its atlas; micro detail keeps an even size in metres
+        o.a['duv'] = o.a['kuv'] * 1.2 * self.k * S.get('dk', 1.0); o.meta['keepuv'] = True
+        o.a['kuv'] = o.a['kuv'] * S.get('uvk', 1.2 * self.k)
+        self.add(o, M('skin', S['col'], S['rough'], sk.painter(self, self.F, self.extra_paint), dens=dens), {k: d[src] for k, d in r.shapes.items()}, bone='skin')
+        return m
+
     # ---- mouth furniture
-    def teeth(self, w=None, h=None, n=10, depth=None, gap=0.0, lower=True, upper=True, over=0.30, size=1.0, fangs=0, arch=0.75, y=0.0, gums=True, col=None, buck=0.0, skip=(), uneven=0.0, lw=1.0, block=False, lh=1.0, tuck=0.0, strip=False, sweep_=1.25):
+    def teeth(self, *args, **kw):
+        if self.hero and not args:
+            import features; return features.teeth(self, **kw)
+        return self.teeth1(*args, **kw)
+
+    def teeth1(self, w=None, h=None, n=10, depth=None, gap=0.0, lower=True, upper=True, over=0.30, size=1.0, fangs=0, arch=0.75, y=0.0, gums=True, col=None, buck=0.0, skip=(), uneven=0.0, lw=1.0, block=False, lh=1.0, tuck=0.0, strip=False, sweep_=1.25):
         hd, M_ = self.h, self.h.M; r = self.r
         w = w or M_['w'] * 0.72; th = h or M_['w'] * 0.26 * size
         c = hd.mouth_c + hd.mouth_up * y; inw, up = hd.mouth_in, hd.mouth_up; X = A(1, 0, 0)
@@ -199,6 +227,8 @@ class FaceParts:
         return rot_about(P, self.r.hinge, A(1, 0, 0), math.radians(self.h.J.get('open', 16)) * w) - P
 
     def tongue(self, w=None, l=None):
+        if self.hero:
+            import features; return features.tongue(self, w, l)
         hd, M_ = self.h, self.h.M; c, tw, th = self.teeth_at
         w = w or tw * 0.62; l = l or M_['depth'] * 0.75; inw, up = hd.mouth_in, hd.mouth_up
         R3 = np.stack([A(1, 0, 0), up, -inw], 1)
@@ -212,8 +242,10 @@ class FaceParts:
         self.add(g, M('mouth', self.S['tongue'], 0.3, dens=0.3), {'jawOpen': self.jaw_delta(g.v), 'tongue': out})
 
     # ---- brows
-    def brows(self, pts, w, th=None, col='#3a2418', n=12, taper=(0.7, 1.0, 0.25), lift=0.0, hairs=0, hairlen=1.0, sink=0.3, rough=0.7):
+    def brows(self, pts, w, th=None, col='#3a2418', n=12, taper=(0.7, 1.0, 0.25), lift=0.0, hairs=0, hairlen=1.0, sink=0.3, rough=0.7, **kw):
         """pts: (x, y) control points on the left brow from inner to outer. w: half height."""
+        if self.hero:
+            import features; return features.brows(self, pts, w, th, col, taper, hairlen=hairlen, **kw)
         P2 = curve(pts, n); t = np.linspace(0, 1, n)
         wd = w * np.interp(t, [0, 0.35, 1], taper); th = th or w * 0.45
         P, N = self.on(P2[:, 0], P2[:, 1])
@@ -238,7 +270,9 @@ class FaceParts:
         return G
 
     # ---- lashes
-    def lashes(self, length=0.4, col='#1a100c', n=30, th=0.06, lower=0.0, curl=0.5, flare=0.4, clump=7):
+    def lashes(self, length=0.4, col='#1a100c', n=30, th=0.06, lower=0.0, curl=0.5, flare=0.4, clump=7, **kw):
+        if self.hero:
+            import features; return features.lashes(self, length, col, n, lower, curl, flare, **kw)
         h, E = self.h, self.h.E; r = E['r']; a = self.m.a
         for s, ids in ((1, h.eyeL), (-1, h.eyeR)):
             ring = ids[2]; c, R = h.eye_frame(s)
@@ -295,7 +329,7 @@ class FaceParts:
                 elif isinstance(bone, dict): self.sk.blend(m, bone)
                 else: self.sk.rigid(m, bone)
             for k in list(m.a):
-                if k in ('ab', 'vid', 'feat', 'eside', 'et', 'eup', 'ek', 'ew', 'jawc', 'ms', 'mside', 'mring', 'lip', 'bag') : del m.a[k]
+                if k in ('ab', 'vid', 'feat', 'eside', 'et', 'eup', 'ek', 'ew', 'jawc', 'ms', 'mside', 'mring', 'lip', 'bag', 'jaw') : del m.a[k]
                 elif k in ('g', 'uv') and not m.meta.get('keep'):
                     if k == 'uv' and m.meta.get('grid') and 'kuv' not in m.a: m.a['kuv'] = m.a['uv'] - m.a['uv'].min(0)
                     del m.a[k]
@@ -307,6 +341,11 @@ class FaceParts:
         E = self.h.E; c, R = self.h.eye_frame(1); R = self.R @ R
         q = Rotation.from_matrix(R).as_quat()
         d = dict(r=round(E['r'] * self.k, 5), q=[round(float(x), 5) for x in q], lidTop=round(math.sin(math.radians(E['up'])) + 0.12, 3), lidBot=round(math.sin(math.radians(E['lo'])) + 0.2, 3))
+        if self.hero:
+            # the opening between the lids, so the eye shader can shade right up to them
+            t = np.linspace(0, 1, 9); az, base, up, lo = self.h.lid_angles(t, True)
+            r3 = lambda v: [round(float(x), 3) for x in v]
+            d['lids'] = dict(az=r3([az[0], az[-1]]), up=r3(base + up), lo=r3(base + lo))
         d.update(kw); return d
 
     def eye_guard(self):

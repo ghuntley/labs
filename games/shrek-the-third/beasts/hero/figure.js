@@ -1,13 +1,13 @@
 // Assembles a posable hero body from a look definition and loaded packs. Adapted from the Shrek 2 cast runtime.
 import * as THREE from '../../vendor/three.module.min.js';
-import { tangents } from './pack.js';
+import { tangents, flow } from './pack.js';
 import { figureUniforms, LIGHT } from './shade.js';
 import { eyeGeometry, eyeMaterial } from './eyes.js';
 import { Face, MorphMesh, rng } from './face.js';
 import { Motion, tuckBones } from './motion.js';
 import { TUNE } from './tuning.js';
 
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
 
 // Merge parts that share textures and kind into one set of buffers bound to the look's skeleton.
 export function assemble(def, parts) {
@@ -29,12 +29,15 @@ export function assemble(def, parts) {
     const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), uv = new Float32Array(n * 2), duv = new Float32Array(n * 2), tan = new Float32Array(n * 4);
     const si = new Uint16Array(n * 4), sw = new Uint8Array(n * 4), surf = new Uint8Array(n * 4), index = new (n > 65535 ? Uint32Array : Uint16Array)(nl[0] + nl[1] + nl[2]);
     const at = [0, nl[0], nl[0] + nl[1]], morphs = {}; let o = 0; const eyes = [];
+    const col = g.ex.strand ? new Uint8Array(n * 4) : null, wreg = g.list.some(p => p.wreg) ? new Uint8Array(n * 4) : null;
     for (const p of g.list) {
       pos.set(p.pos, o * 3); nrm.set(p.nrm, o * 3); sw.set(p.weights, o * 4); surf.set(p.surf, o * 4);
       const puv = new Float32Array(p.n * 2); for (let i = 0; i < p.n * 2; i++) puv[i] = p.uv[i] / 65535; uv.set(puv, o * 2);
       const uvm = p.pack.uvm || 1;
       for (let i = 0; i < p.n * 2; i++) duv[o * 2 + i] = p.duv ? p.duv[i] / 2048 : puv[i] * uvm;
-      tan.set(p.tan || (p.tan = tangents(p.pos, p.nrm, puv, p.index, p.n)), o * 4);
+      if (col) { if (p.col) col.set(p.col, o * 4); tan.set(p.tan || (p.tan = flow(p.pos, p.nrm, duv.subarray(o * 2, (o + p.n) * 2), p.index, p.n)), o * 4); }
+      else tan.set(p.tan || (p.tan = tangents(p.pos, p.nrm, puv, p.index, p.n)), o * 4);
+      if (wreg && p.wreg) wreg.set(p.wreg, o * 4);
       const map = p.bones.map(b => bi[b] ?? bi[def.alias?.[b]] ?? 0);
       for (let i = 0; i < p.n * 4; i++) si[o * 4 + i] = map[p.joints[i]];
       if (tuck) for (let i = 0; i < p.n * 4; i++) { const j = si[o * 4 + i]; if (tb[j] !== undefined && p.pos[(i >> 2) * 3 + 1] < hipY) si[o * 4 + i] = tb[j]; }
@@ -54,6 +57,8 @@ export function assemble(def, parts) {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('aDuv', new THREE.BufferAttribute(duv, 2)); geo.setAttribute('aTan', new THREE.BufferAttribute(tan, 4));
     geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); geo.setAttribute('aSurf', new THREE.BufferAttribute(surf, 4, true));
+    if (col) geo.setAttribute('aCol', new THREE.BufferAttribute(col, 4, true));
+    if (wreg) geo.setAttribute('aWreg', new THREE.BufferAttribute(wreg, 4, true));
     geo.setIndex(new THREE.BufferAttribute(index, 1));
     const ranges = [[0, nl[0]], [nl[0], nl[1]], [nl[0] + nl[1], nl[2]]];
     geo.setDrawRange(0, nl[0]);
@@ -135,6 +140,7 @@ export function createBody(def, lib, o = {}) {
         mesh.name = g.kind; mesh.userData.ranges = g.ranges; mesh.userData.own = !!g.morphs; mesh.userData.piece = g.ex.group;
         mesh.castShadow = shadows && !g.ex.noshadow && g.kind !== 'glass' && g.kind !== 'wing' && !/cards$/.test(g.ex.group || ''); mesh.receiveShadow = true; mesh.boundingSphere = sphere;
         if (g.ex.order) mesh.renderOrder = g.ex.order;
+        if (mesh.material.userData.depth) mesh.customDepthMaterial = mesh.material.userData.depth;
         if (fxOn && mesh.material.userData.cast?.uSurfMap) mesh.material.defines.CAST_FX = '';
         root.add(mesh); mesh.bind(skeleton, new THREE.Matrix4()); meshes.push(mesh);
         if (g.fur && maxShells && def.fur) {
@@ -150,7 +156,7 @@ export function createBody(def, lib, o = {}) {
         const E = def.eyes, b = all['eye_' + s]; if (!b) continue;
         const pivot = new THREE.Group(), aim = new THREE.Group(); b.add(pivot); pivot.add(aim);
         if (E.q) pivot.quaternion.fromArray(s === 'l' ? E.q : [E.q[0], -E.q[1], -E.q[2], E.q[3]]);
-        const mesh = new THREE.Mesh(eyeGeometry(lib.level === 0), eyeMaterial({ ...E, seed: s === 'l' ? 3 : 8 }, U, lib.R));
+        const mesh = new THREE.Mesh(eyeGeometry(lib.level === 0), eyeMaterial({ ...E, seed: s === 'l' ? 3 : 8, side: s === 'l' ? 1 : -1 }, U, lib.R));
         mesh.userData.s3r = 1; mesh.scale.setScalar(E.r); if (E.squash) mesh.scale.multiply(_v.fromArray(E.squash)); aim.add(mesh); mesh.receiveShadow = false;
         if (E.fwd) aim.rotation.y = (s === 'l' ? -1 : 1) * E.fwd;
         eyes.push({ s, b, pivot, aim, mesh, base: mesh.scale.clone(), side: s === 'l' ? 1 : -1 });
@@ -160,7 +166,7 @@ export function createBody(def, lib, o = {}) {
     update(dt, ctx) { tick(Math.max(0, dt || 0), ctx); },
     dispose() {
       disposed = true; root.removeFromParent(); skeleton.dispose();
-      for (const m of meshes) { m.material.dispose(); if (m.userData.own) { for (const k in m.geometry.attributes) if (k !== 'position' && k !== 'normal') m.geometry.deleteAttribute(k); m.geometry.setIndex(null); m.geometry.dispose(); } }
+      for (const m of meshes) { m.material.userData.depth?.dispose(); m.material.dispose(); if (m.userData.own) { for (const k in m.geometry.attributes) if (k !== 'position' && k !== 'normal') m.geometry.deleteAttribute(k); m.geometry.setIndex(null); m.geometry.dispose(); } }
       for (const e of eyes) e.mesh.material.dispose();
     },
   };
@@ -189,8 +195,14 @@ export function createBody(def, lib, o = {}) {
       const sc = 1 + big * (E.big || 0.12) + c.eyeSize; e.mesh.scale.copy(e.base).multiplyScalar(sc); e.mesh.position.z = (E.r * (big * (E.bigPush || 0)));
       u.uEye.value.y = THREE.MathUtils.clamp((E.pupil ?? 0.35) + c.pupil * 0.22 + big * (E.bigPupil ?? 0.6), 0, 1.25); u.uEye.value.x = (E.size || 0.5) * (1 + big * (E.bigIris || 0.25)); u.uEye.value.z = (E.slit || 0) * (1 - big);
       u.uLid.value.z = Math.min(1.5, big + c.tears * 0.6 + Math.max(0, c.pupil) * 0.3);
-      const bl = W['blink' + e.s.toUpperCase()] || 0; u.uLid.value.x = (E.lidTop ?? 0.42) + (W.eyeWide || 0) * 0.25 + big * 0.3 - bl * 0.6;
-      e.pivot.updateWorldMatrix(true, false); u.uHeadInv.value.setFromMatrix4(e.pivot.matrixWorld).invert();
+      // how far each lid has closed, mirroring FaceRig.lids in the build toolkit
+      const S = e.s.toUpperCase(), g = k => W[k + S] || 0, bl = g('blink'), sq = g('squint'), dn = g('browDn'), bi = g('browIn'), bu = g('browUp'), wd = W.eyeWide || 0;
+      u.uLid.value.x = Math.min(1, bl + sq * 0.18 + dn * 0.12 + bi * 0.05 - bu * 0.22 - wd * 0.5);
+      u.uLid.value.y = Math.min(1, bl + sq * 0.55 + dn * 0.1 + g('cheek') * 0.3 - bu * 0.05 - wd * 0.4);
+      u.uOpen.value.w = (dn - bi) * (E.lidTilt ?? 1);
+      e.mesh.updateWorldMatrix(true, false);
+      e.pivot.matrixWorld.decompose(_v, _q, _s); u.uHeadInv.value.setFromMatrix4(_m.makeRotationFromQuaternion(_q)).transpose();
+      e.mesh.matrixWorld.decompose(_v, _q, _s); u.uEyeRot.value.setFromMatrix4(_m.makeRotationFromQuaternion(_q));
     }
     motion.hatOff = fresh ? fig.hatOff : motion.hatOff + (fig.hatOff - motion.hatOff) * (1 - Math.exp(-TUNE.hatRate * dt));
     if (def.ears) earPose(dt, W);

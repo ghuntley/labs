@@ -279,6 +279,7 @@ def glove_or_skin(col, nail='#e8c0b0', palm=None, blush='#c06050', cls='skin', r
         t.mul(1 + 0.04 * t.noise(60, 2))
         if extra: extra(t)
         n = sstep(0.4, 0.7, t['nail']); t.mix(nail, n * nailA); t.rough = lerp(t.rough, 0.3, n * nailA); t.h = t.h + n * 0.0006
+        if cls == 'skin': t.mask = np.clip(t['knuck'], 0, 1) * (1 - n); t.cavity = np.ones(t.n); t.pore = 0.5 * (1 - n)
     return M(cls, col, rough, P)
 
 

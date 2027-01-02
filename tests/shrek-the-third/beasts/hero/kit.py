@@ -507,7 +507,13 @@ def merge(ms):
         out.w = np.vstack([np.pad(m.w, ((0, 0), (0, nb - m.w.shape[1]))) if m.w is not None else np.zeros((len(m.v), nb)) for m in ms])
     if len(ms) > 1 and all(m.meta.get('grid') and 'uv' in m.a for m in ms):
         # shelf-pack the islands so the merged layout has no overlaps
-        src = [m.a.get('kuv', m.a['uv']) for m in ms]; out.meta['grid'] = True; x = y = rowh = 0.0; off = 0; K_ = np.zeros((len(out.v), 2))
+        def island(m):
+            # pieces modelled at unit size and scaled afterwards would crowd out the rest
+            q = m.a.get('kuv', m.a['uv']); e1, e2 = q[m.f[:, 1]] - q[m.f[:, 0]], q[m.f[:, 2]] - q[m.f[:, 0]]
+            a2 = np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]).sum(); a3 = np.linalg.norm(m.fnormals(), axis=1).sum()
+            if a2 < 1e-14 or a3 < 1e-14: return q
+            r = math.sqrt(a3 / a2); return q * r if (r > 3 or r < 0.33) else q
+        src = [island(m) for m in ms]; out.meta['grid'] = True; x = y = rowh = 0.0; off = 0; K_ = np.zeros((len(out.v), 2))
         ext = [(q.min(0), np.ptp(q, 0)) for q in src]; tot = sum(e[0] * e[1] for _, e in ext); gap = math.sqrt(tot) * 0.01 + 1e-4
         lim = max(max(e[0] for _, e in ext), math.sqrt(tot) * 1.3)
         for q, (lo, sz) in zip(src, ext):
@@ -904,3 +910,20 @@ class Soup:
             for i, x in l: X[i:i + len(x)] = x
             m.a[k] = X
         return m.normals()
+
+
+class Strokes:
+    """Collects tapered strokes and rasterises them into an (H, W, 4) image of coverage, id, depth and along."""
+    def __init__(self): self.seg = []
+
+    def add(self, P, w, a=1.0, id=0.5, depth=0.5):
+        P = np.asarray(P, float); n = len(P); f = lambda v: np.broadcast_to(np.asarray(v, float), (n,))
+        w, a = f(w), f(a); t = np.linspace(0, 1, n)
+        S = np.zeros((n - 1, 12)); S[:, 0:2] = P[:-1]; S[:, 2] = w[:-1]; S[:, 3:5] = P[1:]; S[:, 5] = w[1:]; S[:, 6] = a[:-1]; S[:, 7] = a[1:]
+        S[:, 8] = id; S[:, 9] = depth; S[:, 10] = t[:-1]; S[:, 11] = t[1:]; self.seg.append(S); return self
+
+    def draw(self, W, H, wrap=False):
+        out = np.zeros((H, W, 4), np.float32)
+        if self.seg:
+            S = f32(np.vstack(self.seg)); K.strokes(ptr(S), len(S), int(W), int(H), int(wrap), ptr(out))
+        return out.astype(float)

@@ -151,6 +151,9 @@ class Pack:
             m.a['cls4'] = np.tile([CLS[mat.cls] / 255, 1.0, mat.kw.get('p1', 0.0), mat.emit], (len(m.v), 1))
             if 'ao' in m.a: m.a['cls4'][:, 1] = np.round(np.clip(m.a['ao'], 0, 1) * 48) / 48
             if 'p1' in m.a: m.a['cls4'][:, 2] = m.a['p1']
+            if 'alpha' in m.a: m.a['cls4'][:, 3] = m.a['alpha']
+            elif mat.cls == 'skin' and not mat.emit: m.a['cls4'][:, 3] = m.a.get('curv', mat.kw.get('curv', 0.45))
+            if m.meta.get('strand'): m.meta['notex'] = True
             mode = m.meta.get('uvmode', mat.kw.get('uvmode'))
             if mode == 'auto': m.a.pop('kuv', None)
             elif 'kuv' not in m.a and m.meta.get('grid') and 'uv' in m.a: m.a['kuv'] = m.a['uv'] - m.a['uv'].min(0)
@@ -171,18 +174,29 @@ class Pack:
         allm = [m for p in self.parts for m, _ in p['ms']]
         textured = [m for m in allm if not m.meta.get('notex')]
         un = unwrap(textured, self.size) if textured else []
+        os.makedirs(out_dir(self.name), exist_ok=True)
+        od = lambda s: os.path.join(out_dir(self.name), self.name + s)
         if un:
-            C, S = bake(un, self.size)
-            os.makedirs(out_dir(self.name), exist_ok=True)
-            save_img(os.path.join(out_dir(self.name), self.name + '_c.webp'), C, quality)
-            has_mask = S[..., 3].max() > 0.01
+            X = {}; C, S = bake(un, self.size, extra=X)
+            save_img(od('_c.webp'), C, quality)
+            has_mask = S[..., 3].max() > 0.01 or 'skin' in X
             # the mask lives in its own image: browsers premultiply alpha and would wreck the normals
-            save_img(os.path.join(out_dir(self.name), self.name + '_s.webp'), S[..., :3], quality - 6, self.ssize)
-            mp = os.path.join(out_dir(self.name), self.name + '_m.webp')
-            if has_mask: save_img(mp, S[..., 3], quality - 10, max(64, self.size // 2))
+            save_img(od('_s.webp'), S[..., :3], quality - 6, self.ssize)
+            mp = od('_m.webp')
+            if 'skin' in X:
+                # blush, cavity, micro detail
+                save_img(mp, np.dstack([S[..., 3], X['skin']]), quality - 8, min(self.size, 1024)); self.extras['skin'] = 1
+            elif has_mask: save_img(mp, S[..., 3], quality - 10, max(64, self.size // 2))
             elif os.path.exists(mp): os.remove(mp)
-            if debug: save_img(f'/tmp/s3p/{self.name}_c.png', C); save_img(f'/tmp/s3p/{self.name}_s.png', S[..., :3])
-            self.extras['tex'] = self.name; self.extras['mask'] = bool(has_mask)
+            if 'wrinkle' in X: save_img(od('_w.webp'), X['wrinkle'], quality - 8, min(self.size, 1024)); self.extras['wrinkle'] = 1
+            elif os.path.exists(od('_w.webp')): os.remove(od('_w.webp'))
+            if debug:
+                save_img(f'/tmp/s3p/{self.name}_c.png', C); save_img(f'/tmp/s3p/{self.name}_s.png', S[..., :3])
+                for k, v in X.items(): save_img(f'/tmp/s3p/{self.name}_{k}.png', np.dstack([S[..., 3], v]) if k == 'skin' else v)
+            self.extras['tex'] = self.name; self.extras['mask'] = bool(has_mask); self.extras['size'] = self.size
+        else:
+            for s in ('_c.webp', '_s.webp', '_m.webp', '_w.webp'):
+                if os.path.exists(od(s)): os.remove(od(s))
             # metres per uv unit, for detail tiling
             dens = []
             for m in un[:50]:
@@ -210,11 +224,17 @@ class Pack:
             attr = dict(POSITION=put(g.v, 'f32', 3), NORMAL=put(g.n, 'f32', 3), TEXCOORD_0=put(np.round(np.clip(g.a['st'], 0, 1) * 16383) * 4, 'u16', 2),
                         JOINTS_0=put(J, 'u8', 4), WEIGHTS_0=put(Wt, 'u8', 4), _SURF=put(np.round(np.clip(g.a['cls4'], 0, 1) * 255), 'u8', 4))
             for k in ('_SURF', 'TEXCOORD_0', 'WEIGHTS_0'): attr[k]['norm'] = True
+            if 'scol' in g.a: attr['_COL'] = put(np.round(np.clip(g.a['scol'], 0, 1) * 255), 'u8', 4); attr['_COL']['norm'] = True
+            if 'wreg' in g.a: attr['_WREG'] = put(np.round(np.clip(g.a['wreg'], 0, 1) * 255), 'u8', 4); attr['_WREG']['norm'] = True
             if any('duv' in m.a for m in ms):
                 uvm = self.extras.get('uvm', 1.0); dv = np.vstack([m.a['duv'] if 'duv' in m.a else m.a['st'] * uvm for m in ms])
                 attr['_DUV'] = put(np.round(np.clip(dv * 2048, -32767, 32767)), 'i16', 2)
             ex = dict(kind=p['kind'], joints=[p['skel'].names[i] for i in used], **p['extras'])
             e = dict(name=p['name'], nv=len(g.v), attr=attr, idx=put(g.f, 'u32'), extras=ex, lods=[dict(ratio=r, err=er) for r, er in (p['lods'] or [])])
+            if 'lodk' in g.a:
+                # cards thin out by rank: a face survives level l while its rank is below the share kept
+                rank = g.a['lodk'][g.f[:, 0]]; e['lods'] = []
+                e['lodIdx'] = [put(g.f[rank < k], 'u32') for k in ex.pop('keep', (0.5, 0.2))]
             if morphs:
                 e['morphs'] = []
                 for k, lst in morphs.items():

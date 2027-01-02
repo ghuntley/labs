@@ -5,6 +5,7 @@ import { castMaterial, setDetail } from './shade.js';
 import { assemble } from './figure.js';
 import { extraMaterial } from './extras.js';
 import { TUNE } from './tuning.js';
+import { tickCover } from './strands.js';
 
 const split = s => { const i = s.indexOf('/'); return [s.slice(0, i), s.slice(i + 1)]; };
 
@@ -13,10 +14,22 @@ export function createLibrary(R, o = {}) {
   const packs = new Map(), looks = new Map(), pending = new Set();
   let epoch = 0, shared = null;
   const track = p => { pending.add(p); p.catch(() => {}).finally(() => pending.delete(p)); return p; };
-  const tex = (path, srgb) => A.texture(path, { srgb, flipY: false, aniso: level >= 3 ? 8 : level >= 1 ? 4 : 1 }).then(t => {
+  const cap = TUNE.texCap[level] || 1024;
+  const tex = (path, srgb, repeat) => A.texture(path, { srgb, flipY: false, repeat: !!repeat, aniso: level >= 3 ? 8 : level >= 1 ? 4 : 1 }).then(t => {
+    if (!t) return t;
     if (t.flipY) { t.flipY = false; t.needsUpdate = true; }
+    if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    // close-up maps are for desktop; smaller devices keep a reduced copy
+    const im = t.image;
+    if (im && im.width > cap && typeof document !== 'undefined') {
+      const c = document.createElement('canvas'); c.width = cap; c.height = Math.round(im.height * cap / im.width);
+      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
+      t.image = c; t.needsUpdate = true;
+    }
     return t;
   });
+  const common2 = {};
+  const sharedTex = (name, repeat) => (common2[name] ||= tex(common + name + '.webp', false, repeat).catch(e => { console.warn('hero ' + name, e); return null; }));
 
   function loadCommon() {
     return (shared ||= (async () => {
@@ -34,7 +47,11 @@ export function createLibrary(R, o = {}) {
       e = { used: epoch, key };
       e.p = track((async () => {
         const [pack] = await Promise.all([A.buffer(key + '.glb').then(readPack), loadCommon()]);
-        if (pack.tex) [pack.map, pack.surfMap, pack.maskMap] = await Promise.all([tex(base + pack.tex + '_c.webp', true), tex(base + pack.tex + '_s.webp', false), pack.mask ? tex(base + pack.tex + '_m.webp', false) : null]);
+        const more = [];
+        if (pack.skin && level > 0) more.push(sharedTex('micro', true).then(t => (pack.micro = t)));
+        if (Object.values(pack.parts).some(p => p.ex.strand)) more.push(sharedTex('strands').then(t => (pack.strands = t)));
+        if (pack.tex) [pack.map, pack.surfMap, pack.maskMap, pack.wrinkleMap] = await Promise.all([tex(base + pack.tex + '_c.webp', true), tex(base + pack.tex + '_s.webp', false), pack.mask ? tex(base + pack.tex + '_m.webp', false) : null, pack.wrinkle && level >= 2 ? tex(base + pack.tex + '_w.webp', false) : null]);
+        await Promise.all(more);
         return (e.pack = pack);
       })());
       e.p.catch(() => { if (packs.get(key) === e) packs.delete(key); });
@@ -46,9 +63,17 @@ export function createLibrary(R, o = {}) {
   const lib = {
     R, level, minLod: TUNE.minLod[level] ?? 0,
     material(g, U, def, fur) {
+      if (g.ex.strand) {
+        const soft = !!g.ex.soft, H = { ...(soft ? TUNE.brow : TUNE.hair), ...(g.ex.hair || {}) };
+        const m = castMaterial({ R, U, low: level === 0, strand: { map: g.pack.strands, soft, p: [H.gloss, H.shift, H.wrap, H.shadow] } });
+        if (!soft) m.onBeforeRender = r => { const f = r.info.render.frame; if (f !== lib.frame) { lib.frame = f; tickCover(R); } };
+        return m;
+      }
       if (g.kind === 'body' || g.kind === 'face') {
         const card = /cards$/.test(g.ex.group || '');
-        return castMaterial({ R, map: g.pack.map, surf: g.pack.surfMap, mask: g.pack.maskMap, U, low: level === 0, fur, card, side: g.ex.double || card ? THREE.DoubleSide : THREE.FrontSide });
+        let skin = null;
+        if (g.pack.skin && !card && !fur) { const K = { ...TUNE.skin, ...(def.skin || {}) }; skin = { micro: g.pack.micro, p: [K.scatter, K.spec, K.relief, K.tiles] }; }
+        return castMaterial({ R, map: g.pack.map, surf: g.pack.surfMap, mask: g.pack.maskMap, U, low: level === 0, fur, card, skin, side: g.ex.double || card ? THREE.DoubleSide : THREE.FrontSide });
       }
       return extraMaterial(g, U, def, lib);
     },
@@ -71,7 +96,7 @@ export function createLibrary(R, o = {}) {
       const need = new Set(); for (const L of looks.values()) for (const s of L.def.parts) need.add(L.def.base + split(s)[0]);
       for (const [k, e] of packs) {
         if (need.has(k)) { e.used = epoch; continue; }
-        if (e.pack && epoch - e.used > keep) { e.pack.map?.dispose(); e.pack.surfMap?.dispose(); e.pack.maskMap?.dispose(); packs.delete(k); if (A.release) for (const x of ['.glb', '_c.webp', '_s.webp', '_m.webp']) A.release(k + x); }
+        if (e.pack && epoch - e.used > keep) { e.pack.map?.dispose(); e.pack.surfMap?.dispose(); e.pack.maskMap?.dispose(); e.pack.wrinkleMap?.dispose(); packs.delete(k); if (A.release) for (const x of ['.glb', '_c.webp', '_s.webp', '_m.webp', '_w.webp']) A.release(k + x); }
       }
     },
     touch(L) { L.used = epoch; },

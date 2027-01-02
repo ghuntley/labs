@@ -892,3 +892,25 @@ def neck_chart(clay, chin, crown, R, zc=0.0, neck=None, zn=None, tilt=30, spread
             (piv + hh * 0.1, piv, zc, 22), (piv + (crown - piv) * 1.9, piv, zc, 90)]
     ch = Chart(clay, keys, R, spread=spread, tmax=R * 4); ch.front_tilt = 0.0
     return ch
+
+
+def asym(seed=1, amt=1.0, pulls=()):
+    """A `post` hook for Head that breaks left-right symmetry with a few broad, gentle pulls.
+    pulls: extra [(centre, radius, offset)]. Eyes and the neck seam stay put; a['v0'] keeps the sculpted positions."""
+    def post(h, m):
+        rng = np.random.default_rng(seed); V = m.v.copy(); m.a['v0'] = V.copy()
+        ec, er, mc, mw = A(h.E['c']), h.E['r'], h.mouth_c, h.M['w']; fs = np.linalg.norm(ec - mc); s = rng.choice([-1, 1])
+        u = fs * 0.022 * amt
+        P = [(mc + A(s * mw, 0, 0), fs * 0.45, A(0, u * 0.8, 0)),                       # one corner of the mouth sits higher
+             (mc - A(s * mw, 0, 0), fs * 0.45, A(0, -u * 0.4, -u * 0.3)),
+             (lerp(mc, ec * A(0, 1, 1), 0.5) + A(0, 0, fs * 0.2), fs * 0.4, A(-s * u * 0.7, 0, 0)),   # nose leans
+             (A(s * ec[0] * 1.1, lerp(mc[1], ec[1], 0.45), ec[2] + er), fs * 0.55, A(s * u * 0.5, u * 0.5, u * 0.8)),  # fuller cheek
+             (A(-s * ec[0], ec[1] + er * 1.8, ec[2] + er), fs * 0.45, A(0, u * 0.9, 0)),  # higher brow
+             (mc - A(0, fs * 0.55, 0), fs * 0.5, A(s * u * 0.8, 0, 0))] + [(A(c), r, A(d)) for c, r, d in pulls]
+        d = np.zeros_like(V)
+        for c, r, o in P: d += np.outer(np.exp(-(np.linalg.norm(V - c, axis=1) / r) ** 2), o)
+        keep = np.ones(len(V))
+        for sd in (1, -1): keep *= sstep(er * 1.5, er * 3.0, np.linalg.norm(V - h.eye_frame(sd)[0], axis=1))
+        y0 = V[h.bottom, 1].mean(); keep *= sstep(y0, y0 + fs * 0.5, V[:, 1])
+        m.v = V + d * keep[:, None]
+    return post

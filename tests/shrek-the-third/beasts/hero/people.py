@@ -5,6 +5,7 @@ import numpy as np
 from char import *
 from parts import *
 from paints import *
+import skin as skinlib
 
 HEAD = dict(
     W=0.074,        # half width of the cranium
@@ -163,7 +164,7 @@ def head_clay2(p):
     c.ell((0, chy + 0.004, fz - 0.027 + cz_), (max(cw * 0.8, 0.015) * g('chinr'), 0.017 * g('chinh'), 0.024), k=0.016, e=g('chine', jsq))
     ym = lerp(my, chy, 0.50)
     c.ell((0, ym, F(0, ym) + 0.011), (mw * 0.6, 0.007, 0.012), k=0.018, mode='sub') if g('crease', 1.0) > 0 else None
-    if g('cleft'): c.ell((0, chy - 0.002, F(0, chy - 0.002) + 0.006), (0.0025, 0.010, 0.006 + 0.003 * g('cleft')), k=0.006, mode='sub')
+    if g('cleft'): c.bump((0, chy - 0.002, F(0, chy - 0.002)), (0.004, 0.011, 0.012), -0.0028 * g('cleft'))
     cx = W * g('cheekx')
     with c.mirror():
         z0 = F(cx, cy); ck = g('cheek')
@@ -231,8 +232,10 @@ def make_face(p, sk, origin, scale, skin, brows=None, paint=None, lashes=None, t
         if 'reach' not in g('mouth'): mouth['reach'] = (1.45, max(min(0.016, gapn * 0.8), mouth['lip_u'] + 0.006), max(min(0.022, (my - g('chin')) * 0.5), mouth['lip_l'] + 0.007))
     jaw = D(dict(hinge=(0, -0.03, -0.005), open=17, neck=((0, g('chin') - 0.012, 0.0), (0, 1, 0.7)), neck_w=0.03, corner=0.35), g('jawd'))
     topo = D(dict(r_mid=10, c_ew=12, c_side=12, r_top=10, r_nk=6, r_ch=6, c_m=12), g('topo'))
+    if g('asym', 1.0) and 'post' not in topo: topo['post'] = asym(g('seed', 1), g('asym', 1.0), g('pulls', ()))
     h = Head(c, ch, eye, mouth, jaw, res=res, chin=(0, g('chin') - 0.002, g('zf') - 0.04), **topo)
     r = FaceRig(h, **D(dict(cheek=tuple(I['cheek']), brow=tuple(I['brow']), nose=tuple(I['tip']), **(dict(lipup=1.3, wide=0.8) if v2 else {})), g('rig')))
+    skin = dict(skin); skin['look'] = {'seed': g('seed', 1), **skin.get('look', {})}
     fp = FaceParts(h, r, sk, origin, {'seamA': 0.6, **skin}, scale); fp.I = I
 
     def pt(t, Q, L):
@@ -242,18 +245,19 @@ def make_face(p, sk, origin, scale, skin, brows=None, paint=None, lashes=None, t
         b = D(dict(w=0.0028, col='#3a2418', arch=0.004, y=0.0, x0=0.55, x1=1.55, tilt=0.0, taper=(0.8, 1.0, 0.3), hairs=0, th=None), brows)
         ex = g('ex'); by = g('browy') + 0.002 + b['y']
         pts = b.get('pts') or [(ex - er * b['x0'] * 1.6, by - 0.002 - b['tilt']), (ex - er * 0.2, by + b['arch'] * 0.6), (ex + er * 0.7, by + b['arch']), (ex + er * b['x1'], by - 0.003 + b['tilt'])]
-        fp.brows(pts, b['w'], b['th'], col=b['col'], taper=b['taper'], hairs=b['hairs'], hairlen=b.get('hairlen', 1.0), sink=b.get('sink', 0.3))
+        fp.brows(pts, b['w'], b['th'], col=b['col'], taper=b['taper'], hairs=b['hairs'], hairlen=b.get('hairlen', 1.0), sink=b.get('sink', 0.3),
+                 **{k_: b[k_] for k_ in ('style', 'tufts', 'alpha', 'tip', 'asym') if k_ in b})
         if fp.S.get('brow') is None: fp.S['brow'] = b['col']
     fp.skin(pt)
     if lashes is not None: fp.lashes(**lashes)
-    fp.teeth(**D(D(dict(n=10, h=mw * 0.30, w=mw * 0.78), {'tuck': 0.002, 'strip': True, 'w': mw * 0.86, 'h': mw * 0.32, 'arch': 0.9, 'sweep_': 1.3, 'depth': 0.004, 'over': 0.45} if v2 else {}), teeth)); fp.tongue()
+    fp.teeth(**D({'n': 12, 'tuck': 0.002, 'w': mw * 0.84, 'h': mw * 0.31, 'arch': 0.9, 'sweep_': 1.4, 'depth': 0.005, 'over': 0.4, 'stain': 0.15}, teeth)); fp.tongue()
     return fp
 
 
 def add_ears(fp, col, size=1.0, out=18, tilt=-12, point=0.0, off=(0, 0, 0)):
     I = fp.I; e = soft_ear(I['ear'] + A(off) + A(-0.003, 0, 0.004), size, out, tilt) if I['p'].get('v') == 2 else human_ear(I['ear'] + A(off) + A(-0.004, 0, 0), size, out, tilt, point)
     e.fill('p1', 0.7); e.fill('t', 1.0)
-    fp.ears(e, I['ear'], I['ear'] + A(0.02, 0, 0), M('skin', col, 0.5, lambda t: (t.mix('#c06050', 0.25 + 0 * t.x), t.mix('#7a3a30', t['inner'] * 0.45)), dens=0.5), spring=None)
+    fp.ears(e, I['ear'], I['ear'] + A(0.02, 0, 0), skinlib.ear(col, dens=0.5), spring=None)
 
 
 def neck_w(fp, y0=None, y1=None):
@@ -389,13 +393,15 @@ class Char:
         self.T = Tailor(b)
         self.nw = neck_w(fp)
         self.handmat = glove_or_skin(skin, nail=nail)
-        self.skinmat = M('skin', skin, fp.S['rough'], [vary(0.03, 10, fp.S.get('col2'), fp.S.get('col2A', 0.3) * 0.8)], p1=0.12)
+        self.skinmat = skinlib.body(skin, fp.S.get('col2'), 0.8, fp.S['rough'], fp.S.get('kind', 'human'), b.H / 1.8)
         self.base = Look(name + ':base', b.sk, b.H)
         self.meta = dict(eyes=fp.eye_def(**(eyes or {})), sss=sss, body=measure(b, faceSize=round(p['head'] * 1.25, 3)), jawRad=round(math.radians(fp.h.J.get('open', 16)), 3))
+        if fp.hero: self.meta['skin'] = skin_params(fp)
         self.meta.update(meta)
         self.emitted = False
 
-    def finish(self, yoke=None, hands=True, size=1024, extra=None):
+    def finish(self, yoke=None, hands=True, size=None, extra=None):
+        size = size or (2048 if self.fp.hero else 1024)
         """yoke: lowest exposed skin height (front) or (front, side, back)."""
         b, fp = self.b, self.fp
         self.base.add_face(fp, self.nw)
@@ -463,15 +469,21 @@ def human(p, sk, o, k, col, fem=False, skin=None, brows=None, lash=0.42, ears=1.
     """One-call human face. hairline_: (line, colour) tints the scalp."""
     p = dict(p, v=2)
     b = D(dict(w=0.0024, col='#4a2c18', arch=0.0045, taper=(0.8, 1.0, 0.25), th=0.0010, sink=0.45) if fem else dict(w=0.0040, col='#3e2414', arch=0.003, taper=(0.9, 1.0, 0.4), hairs=0, th=0.0016, sink=0.45), brows)
-    fp = make_face(p, sk, o, k, human_skin(col, fem, **(skin or {})), brows=b, lashes=dict(length=lash * 0.85, col='#24140c', n=30, curl=0.35, flare=0.6) if (fem and lash) else (dict(length=0.16, col='#2a1a12', n=14, clump=0) if lash else None), teeth=teeth)
-    fp.extra_paint.append(face_tone(fp))
-    if age: fp.extra_paint.append(wrinkles(fp, age, 3 if age > 0.8 else 0, 1.0, 0.8))
+    sk_ = human_skin(col, fem, **(skin or {})); sk_['look'] = D(dict(age=min(1.2, 0.15 + age), pores=0.7 if fem else 1.0, stubble=0.0 if fem else 0.12, crease=0.7 if fem else 1.0), sk_.get('look', {}))
+    fp = make_face(p, sk, o, k, sk_, brows=b, lashes=dict(length=lash, col='#24140c', curl=0.45, flare=0.6, lower=lash * 0.35) if (fem and lash) else (dict(length=0.2, col='#2a1a12', curl=0.3, flare=0.3, alpha=0.85) if lash else None), teeth=teeth)
+    if age: fp.extra_paint.append(wrinkles(fp, age * 0.6, 3 if age > 0.8 else 0, 1.0, 0.8))
     for q in paints: fp.extra_paint.append(q(fp))
     if hairline_:
         from hair import Scalp, scalp_paint
         S = Scalp(fp.h.clay, (0, 0.0, fp.I['zc'] + 0.005), fp.I['W'] * 1.3); fp.extra_paint.append(scalp_paint(S, hairline_[0], hairline_[1], 0.85, 5))
     if ears: add_ears(fp, col, ears, ear_out)
     return fp
+
+
+def skin_params(fp):
+    """Shader settings that follow the size and kind of a face."""
+    ogre = fp.S.get('kind') == 'ogre'; size = fp.r.fs * fp.k / 0.09
+    return D(dict(scatter=1.0, spec=1.0, relief=1.0 if ogre else 0.6, tiles=round(26 / size * (0.75 if ogre else 1.0), 2)), fp.S.get('shade', {}))
 
 
 def face_tone(fp):

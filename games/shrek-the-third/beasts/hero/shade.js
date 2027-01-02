@@ -2,6 +2,8 @@
 // driven by a per-vertex class and baked maps. Inside the game it runs through R.shade (gfx/shade.js), which
 // supplies shadows, local lights, bounce, rim, fill and fog. Adapted from the Shrek 2 cast runtime.
 import * as THREE from '../../vendor/three.module.min.js';
+import { scatterLut, SKIN_PARS, SKIN_LIGHT } from './skin.js';
+import { COVER, coverMode, STRAND_VERT_PARS, STRAND_VERT, STRAND_PARS, STRAND_SURF, STRAND_NORMAL, STRAND_LIGHT } from './strands.js';
 
 // class: [detail layer, tiles per metre, normal strength, tone strength,  wrap, sheen, metal, spec,  sss, aniso, fuzz, 0]
 // Order matches CLS in tests/shrek-the-third/beasts/hero/surf.py.
@@ -33,6 +35,7 @@ export const CLASSES = [
   /* card    */[3, 1, 0.3, 0.35, 0.40, 0.08, 0, 0.35, 0.25, 0.6, 0.1],
   /* plume   */[15, 1, 0.3, 0.2, 0.6, 0.5, 0, 0.3, 0.6, 0.3, 0.5],
   /* lace    */[1, 1, 0.2, 0.1, 0.4, 0.4, 0, 0.3, 0.2, 0, 0.3],
+  /* tooth   */[9, 30, 0.04, 0.03, 0.35, 0.0, 0, 1.1, 0.5, 0, 0],
 ];
 const NCLS = CLASSES.length;
 
@@ -141,13 +144,13 @@ vec3 cTri(vec3 p, vec3 n, float s) { // cheap two-tap blend of the grime layer
   vec3 a = abs(n); vec2 uv = a.x > a.y && a.x > a.z ? p.zy : a.y > a.z ? p.xz : p.xy; vec2 uv2 = a.x > a.z ? p.xy : p.zy;
   return mix(texture(uDetail, vec3(uv * s, 9.0)).rgb, texture(uDetail, vec3(uv2 * s + 0.37, 9.0)).rgb, 0.35);
 }
-`;
+` + SKIN_PARS + STRAND_PARS;
 
 const FRAG_LIGHT = /* glsl */`
 void RE_Direct_Cast(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
   float nl = dot(geometryNormal, directLight.direction);
   vec3 lc = directLight.color;
-  // wrapped, tinted diffuse for scattering media
+  ${SKIN_LIGHT}${STRAND_LIGHT}  // wrapped, tinted diffuse for scattering media
   float lam = saturate(nl);
   vec3 w = vec3(cWrap) * (vec3(1.0) + cScatter * cSss * 1.6);
   vec3 wr = saturate((vec3(nl) + w) / (1.0 + w));
@@ -186,7 +189,8 @@ const FRAG_SURF = /* glsl */`
 int ci = int(vCls + 0.5); cCls = vCls;
 vec4 cA = texelFetch(uClass, ivec2(ci, 0), 0), cB = texelFetch(uClass, ivec2(ci, 1), 0), cC = texelFetch(uClass, ivec2(ci, 2), 0);
 vec4 sm = texture2D(uSurfMap, vCUv);
-float cMask = uHasMask > 0.5 ? texture2D(uMaskMap, vCUv).r : 0.0;
+vec3 cM3 = uHasMask > 0.5 ? texture2D(uMaskMap, vCUv).rgb : vec3(0.0, 1.0, 0.5);
+float cMask = cM3.r;
 vec2 duv = vDuv * cA.y;
 float cCut = 1.0;
 #ifdef CAST_CARD
@@ -244,13 +248,41 @@ else { cMetal = max(cMetal, cMask); }
 if (ci == 14) rgh = mix(0.85, rgh, cH);
 rgh = clamp(rgh + (dt.b - 0.5) * 0.25 * (1.0 - cSss * 0.5), 0.06, 1.0);
 float cAo = vSurf.y;
-#if !defined(CAST_FUR) && !defined(CAST_LOW)
+vec2 cMicroN = vec2(0.0);
+#ifdef CAST_SKIN
+cSkinOn = ci == 0 ? 1.0 : 0.0; cCav = cM3.g; cPore = cM3.b; cCurv = vSurf.w;
+cSw = uSkin / max(max(uSkin.r, uSkin.g), max(uSkin.b, 1e-3)); cSw = cSw * cSw * 0.8;
+if (ci == 0) {
+  cSpec = 1.0; cFuzz = 0.2; cSheen = 0.0;
+  #ifndef CAST_LOW
+  // two scales of pores and furrows, faded out before they shimmer
+  vec2 mu = vDuv * uSkinP.w; float e = 1.0 / 512.0;
+  vec3 m0 = texture2D(uMicro, mu).rgb;
+  float mx = texture2D(uMicro, mu + vec2(e, 0.0)).r, my = texture2D(uMicro, mu + vec2(0.0, e)).r;
+  vec3 m1 = texture2D(uMicro, mu * 0.31 + 0.37).rgb;
+  float foot = length(fwidth(mu)) * 512.0, near_ = 1.0 - smoothstep(1.5, 5.0, foot);
+  float k = cPore * uSkinP.z;
+  cMicroN = -vec2(mx - m0.r, my - m0.r) * 3.0 * k * near_;
+  float pit = saturate((0.72 - m0.r) * 2.5) * k;
+  alb *= 1.0 + ((m1.g - 0.5) * 0.06 + (m0.b - 0.5) * 0.06) * (0.4 + cPore);
+  alb *= 1.0 - pit * 0.06 * near_;
+  // relief too fine to resolve widens the highlight instead
+  rgh = clamp(rgh + (m1.g - 0.5) * 0.12 + pit * 0.25 * near_ + 0.06 * k * (1.0 - near_), 0.12, 1.0);
+  cCav *= 1.0 - pit * 0.5 * near_;
+  #endif
+  cA.z = 0.0;
+}
+#endif
+${STRAND_SURF}#if !defined(CAST_FUR) && !defined(CAST_LOW)
 if (ci == 7 && uBody.z > 0.0) alb *= 1.0 - 0.15 * vSurf.z * uBody.z;
 #endif
 `;
 
 const FRAG_FX = /* glsl */`
-vec3 cEmis = alb * vSurf.w * 4.0;
+vec3 cEmis = ci == 0 ? vec3(0.0) : alb * vSurf.w * 4.0;   // skin keeps curvature in that channel
+#ifdef CAST_STRAND
+cEmis = vec3(0.0);
+#endif
 float hN = vRest.y / uBody.x;
 if (vSurf.z > 0.0 && (ci == 1 || ci == 2 || ci == 3 || ci == 21 || ci == 8)) {
   // sequins and glitter: tiny facets that flash as the view moves
@@ -302,25 +334,45 @@ const FRAG_NORMAL = /* glsl */`
   vec3 Td = px * dux.x + py * duy.x, Bd = px * dux.y + py * duy.y;
   float inv = inversesqrt(max(max(dot(Td, Td), dot(Bd, Bd)), 1e-20)); Td *= inv; Bd *= inv;
   cStrand = dot(Bd, Bd) > 1e-8 ? normalize(Bd) : B;
+  #ifdef CAST_SKIN
+  cN0 = normalize(mix(n0, normal, 0.25)); cNd = normal;
+  normal = normalize(normal + Td * cMicroN.x + Bd * cMicroN.y);
+  #endif
   #ifndef CAST_LOW
   vec2 dxy2 = (dt.xy * 2.0 - 1.0) * cA.z;
   normal = normalize(normal + (Td * dxy2.x + Bd * dxy2.y) * 0.9);
   #endif
-}
+  ${STRAND_NORMAL}}
 `;
 
 const FRAG_MAT = /* glsl */`
 material.specularColor = mix(vec3(0.04) * cSpec * (isSkin ? 0.75 : 1.0), diffuseColor.rgb, metalnessFactor);
 material.specularF90 = mix(clamp(cSpec, 0.0, 1.0) * (cSheen > 0.3 && !isSkin ? 0.4 : 1.0), 1.0, metalnessFactor);
+#ifdef CAST_SKIN
+if (ci == 0) { material.specularColor = vec3(0.028) * uSkinP.y * cCav; material.specularF90 = 0.8 * cCav; }
+#endif
+#ifdef CAST_STRAND
+material.specularColor = vec3(0.02) * cGloss; material.specularF90 = 0.25 * cGloss;
+#endif
 `;
 
 // Hands per-surface values to the shared lighting.
 const FRAG_S3 = /* glsl */`
 gSss = 0.0; gSheen = 0.0; gThin = 0.0;
-if (isSkin) { gBounce = 0.55; gRim *= 0.8; gFill *= 1.25; }
+if (isSkin) { gBounce = 0.8; gRim *= 0.7; }
+#ifdef CAST_SKIN
+if (ci == 0) { gAO = mix(1.0, cCav, 0.4); gFill *= mix(0.75, 1.0, cAo); }
+#endif
 if (ci == 6 || ci == 7 || ci == 24) gRim *= 1.25;
+#ifdef CAST_STRAND
+gRim *= 0.8 * cAo; gAO = mix(1.0, cAo, 0.6);
+#ifdef CAST_SOFT
+gRim = 0.0;
+#endif
+#endif
 if (ci == 12) gCoat = 0.6;
-if (ci == 9 || ci == 20) gRim = 0.0;
+if (ci == 9 || ci == 20 || ci == 27) gRim = 0.0;
+if (ci == 9 || ci == 27) { gFill *= cAo * 0.6; gBounce *= 0.4; }
 #ifdef CAST_FX
 if (uFxB.x > 0.0) gCoat = max(gCoat, uFxB.x * 0.6);
 #endif
@@ -335,14 +387,22 @@ const FRAG_AO = /* glsl */`
   reflectedLight.directDiffuse *= mix(1.0, cAo, 0.45);
   reflectedLight.directSpecular *= mix(1.0, cAo, 0.6);
   reflectedLight.indirectSpecular *= computeSpecularOcclusion(nv, cAo, material.roughness);
+  #ifdef CAST_SKIN
+  if (ci == 0) {
+    reflectedLight.indirectDiffuse *= mix(vec3(cCav), vec3(1.0), 0.55 + 0.3 * cSw);
+  }
+  #endif
   #ifdef CAST_HOST
+  #ifndef CAST_SKIN
   reflectedLight.indirectDiffuse += material.diffuseColor * cScatter * uAmb * 0.06 * cSss * cAo;
+  #endif
   #else
   float rim = pow(1.0 - nv, 3.5) * (0.35 + 0.65 * saturate(dot(geometryNormal, normalize(vec3(0.3, 0.8, -0.2))) * 0.5 + 0.6));
   reflectedLight.indirectDiffuse += uRim * rim * (0.25 + material.diffuseColor) * cAo * (1.0 + cFuzz * 0.5);
   reflectedLight.indirectDiffuse += uCFill * material.diffuseColor * (0.4 + 0.6 * nv) * cAo;
   #endif
   if (ci == 9) { reflectedLight.directDiffuse *= 0.6; reflectedLight.directSpecular *= 0.5; }
+  if (ci == 27) { reflectedLight.directDiffuse *= mix(0.55, 0.95, cAo); reflectedLight.directSpecular *= cAo; reflectedLight.indirectSpecular *= cAo; }
 }
 totalEmissiveRadiance += cEmis;
 `;
@@ -376,9 +436,7 @@ const FRAG_FUR = /* glsl */`
 
 function patchLights(src) {
   // remember unshadowed light so scattering can cross the terminator
-  let s = src.replace(/getDirectionalLightInfo\(\s*directionalLight,\s*directLight\s*\);/, m => m + ' cRaw = directLight.color; cShadow = 1.0;');
-  s = s.replace(/getPointLightInfo\(\s*pointLight,\s*geometryPosition,\s*directLight\s*\);/, m => m + ' cRaw = directLight.color; cShadow = 1.0;');
-  s = s.replace(/getSpotLightInfo\(\s*spotLight,\s*geometryPosition,\s*directLight\s*\);/, m => m + ' cRaw = directLight.color; cShadow = 1.0;');
+  let s = src.replace(/get\w+LightInfo\([^;]*directLight\s*\);/g, m => m + ' cRaw = directLight.color; cShadow = 1.0;');
   s = s.replace('directLight.color = uLC[i].rgb * att;', 'directLight.color = uLC[i].rgb * att; cRaw = directLight.color; cShadow = 1.0;');
   return s.replace(/RE_Direct\(/g, 'cShadow = saturate(dot(directLight.color, vec3(0.333)) / max(dot(cRaw, vec3(0.333)), 1e-4)); RE_Direct(');
 }
@@ -400,19 +458,43 @@ export function host(R, m, U, key, edit, o = {}) {
   return m;
 }
 export const sub = (src, a, b) => src.replace(a, () => b);
+// Runs `code` once every light, including the host's rim and fill, has been gathered.
+export function afterLights(f, code) {
+  const at = /vec3\s+totalDiffuse\s*=/;
+  return at.test(f) ? f.replace(at, m => code + '\n' + m) : sub(f, '#include <aomap_fragment>', '#include <aomap_fragment>\n' + code);
+}
+// Replaces the direct lighting function and tracks unshadowed light in cRaw and cShadow.
+export function ownLights(f, hosted, fn, pars, pre = 'cRaw = vec3(0.0); cShadow = 1.0;\n') {
+  f = sub(f, '#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + pars);
+  if (hosted) {
+    f = f.replace(/#define RE_Direct \w+\s*(?![\s\S]*#define RE_Direct )/, m => (m.includes(fn) ? m : `#define RE_Direct ${fn}\n`));
+    const a = f.indexOf('vec3 geometryPosition = - vViewPosition;'), b = f.indexOf('#include <lights_fragment_maps>');
+    if (a >= 0 && b > a) f = f.slice(0, a) + pre + patchLights(f.slice(a, b)) + f.slice(b);
+    return f;
+  }
+  return sub(f, '#include <lights_fragment_begin>', pre + patchLights(THREE.ShaderChunk.lights_fragment_begin));
+}
 
-// o: { R, map, surf, mask, low, fur: [len, shells, density, droop], side, U }
+// o: { R, map, surf, mask, low, fur: [len, shells, density, droop], side, U, skin: { micro, p }, strand: { map, soft, p } }
 export function castMaterial(o) {
-  const m = new THREE.MeshStandardMaterial({ map: o.map || null, roughness: 1, metalness: 0, side: o.side ?? THREE.FrontSide });
-  m.name = 'hero';
+  const S = o.strand, K = o.skin;
+  const m = new THREE.MeshStandardMaterial({ map: o.map || null, roughness: 1, metalness: 0, side: S ? THREE.DoubleSide : o.side ?? THREE.FrontSide });
+  m.name = S ? 'hero_strands' : 'hero';
   const U = { ...LIGHT, ...o.U, uSurfMap: { value: o.surf || flatSurf() }, uClass: { value: classTexture() }, uDetail: { value: detail() }, uHasMask: { value: o.mask ? 1 : 0 }, uMaskMap: { value: o.mask || flatSurf() }, uNrm: { value: o.nrm ?? 1 } };
   if (o.fur) U.uFur = { value: new THREE.Vector4(...o.fur) };
   m.defines = { ...(m.defines || {}) };
   if (o.low) m.defines.CAST_LOW = ''; if (o.fur) m.defines.CAST_FUR = ''; if (o.card) m.defines.CAST_CARD = '';
-  return host(o.R, m, U, `b${o.low ? 1 : 0}${o.fur ? 1 : 0}${o.card ? 1 : 0}`, (sh, hosted) => {
+  if (K) { m.defines.CAST_SKIN = ''; Object.assign(U, { uLut: { value: scatterLut() }, uMicro: { value: K.micro || flatSurf() }, uSkinP: { value: new THREE.Vector4(...K.p) } }); }
+  if (S) {
+    m.defines.CAST_STRAND = ''; Object.assign(U, COVER, { uStrands: { value: S.map || flatSurf() }, uHair: { value: new THREE.Vector4(...S.p) } });
+    if (S.soft) { m.defines.CAST_SOFT = ''; m.transparent = true; m.depthWrite = false; m.forceSinglePass = true; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; }
+    else if (coverMode(o.R) === 1) m.alphaToCoverage = true;
+  }
+  const key = `b${o.low ? 1 : 0}${o.fur ? 1 : 0}${o.card ? 1 : 0}${K ? 1 : 0}${S ? (S.soft ? 2 : 1) : 0}`;
+  return host(o.R, m, U, key, (sh, hosted) => {
     let v = sh.vertexShader, f = sh.fragmentShader;
-    v = sub(v, '#include <common>', '#include <common>\n' + VERT_PARS);
-    v = sub(v, '#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_POS);
+    v = sub(v, '#include <common>', '#include <common>\n' + VERT_PARS + (S ? STRAND_VERT_PARS : ''));
+    v = sub(v, '#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_POS + (S ? STRAND_VERT : ''));
     v = sub(v, '#include <skinning_vertex>', '#include <skinning_vertex>\n' + VERT_MAIN);
     f = sub(f, '#include <common>', '#include <common>\n' + (hosted ? '#define CAST_HOST\n' : '') + FRAG_PARS);
     f = sub(f, '#include <color_fragment>', '#include <color_fragment>\n' + FRAG_SURF + FRAG_FUR + FRAG_FX);
@@ -420,20 +502,10 @@ export function castMaterial(o) {
     f = sub(f, '#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = cMetal;');
     f = sub(f, '#include <normal_fragment_maps>', FRAG_NORMAL);
     f = sub(f, '#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + FRAG_MAT);
-    f = sub(f, '#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + FRAG_LIGHT);
-    const pre = 'cRaw = vec3(0.0); cShadow = 1.0;\n';
-    if (hosted) {
-      // the host's own lobes are off; ours must be defined after them
-      f = sub(f, '#define RE_Direct s3Direct', '#define RE_Direct RE_Direct_Cast');
-      f = sub(f, '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + FRAG_S3);
-      const a = f.indexOf('vec3 geometryPosition = - vViewPosition;'), b = f.indexOf('#include <lights_fragment_maps>');
-      if (a >= 0 && b > a) f = f.slice(0, a) + pre + patchLights(f.slice(a, b)) + f.slice(b);
-      f = sub(f, '#include <aomap_fragment>', FRAG_AO + '#include <aomap_fragment>\n');
-      f = sub(f, '#include <opaque_fragment>', FRAG_POST + '#include <opaque_fragment>');
-    } else {
-      f = sub(f, '#include <lights_fragment_begin>', pre + patchLights(THREE.ShaderChunk.lights_fragment_begin));
-      f = sub(f, '#include <aomap_fragment>', FRAG_AO + FRAG_POST);
-    }
+    f = ownLights(f, hosted, 'RE_Direct_Cast', FRAG_LIGHT);   // the host's own lobes are off; ours must be defined after them
+    if (hosted) f = sub(f, '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + FRAG_S3);
+    f = sub(f, '#include <aomap_fragment>', FRAG_AO + '#include <aomap_fragment>\n');
+    f = afterLights(f, FRAG_POST);
     sh.vertexShader = v; sh.fragmentShader = f;
   });
 }

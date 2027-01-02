@@ -576,4 +576,33 @@ void smooth(float* P, int nv, int dim, const int* F, int nf, const float* W, int
     memcpy(P, Q.data(), Q.size() * 4);
   }
 }
+
+// ------------------------------------------------------------------ stroke rasteriser for strand textures
+// S: x0 y0 w0 x1 y1 w1 a0 a1 id depth t0 t1 (12 floats, pixels; w is half width). out: coverage, id, depth, along.
+// Later strokes lie on top. wrap tiles in both directions.
+void strokes(const float* S, int n, int W, int H, int wrap, float* out) {
+  for (int s = 0; s < n; s++) {
+    const float* q = S + s * 12;
+    float x0 = q[0], y0 = q[1], w0 = q[2], x1 = q[3], y1 = q[4], w1 = q[5];
+    float wm = max(w0, w1) + 1.5f;
+    int ax = (int)floorf(min(x0, x1) - wm), bx = (int)ceilf(max(x0, x1) + wm), ay = (int)floorf(min(y0, y1) - wm), by = (int)ceilf(max(y0, y1) + wm);
+    float dx = x1 - x0, dy = y1 - y0, l2 = max(dx * dx + dy * dy, 1e-8f);
+    for (int y = ay; y <= by; y++) for (int x = ax; x <= bx; x++) {
+      int X = x, Y = y;
+      if (wrap) { X = ((x % W) + W) % W; Y = ((y % H) + H) % H; } else if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      float px = x + 0.5f - x0, py = y + 0.5f - y0, tr = (px * dx + py * dy) / l2;
+      // joints between segments of one stroke belong to one segment only
+      if ((tr < 0 && q[10] > 0) || (tr >= 1 && q[11] < 1)) continue;
+      float t = clampf(tr, 0, 1);
+      float ex = px - dx * t, ey = py - dy * t, d = sqrtf(ex * ex + ey * ey), w = mixf(w0, w1, t);
+      float c = w < 0.5f ? clampf(1.0f - d, 0, 1) * w * 2 : clampf(w + 0.5f - d, 0, 1);
+      c *= mixf(q[6], q[7], t);
+      if (c <= 0.002f) continue;
+      float* o = out + 4 * ((size_t)Y * W + X);
+      float k = o[0] < 1e-4f ? 1.0f : c;
+      o[1] = mixf(o[1], q[8], k); o[2] = mixf(o[2], q[9], k); o[3] = mixf(o[3], mixf(q[10], q[11], t), k);
+      o[0] = o[0] + c * (1 - o[0]);
+    }
+  }
+}
 }
