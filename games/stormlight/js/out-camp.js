@@ -100,8 +100,8 @@ export async function warcamp(O) {
       }
     }
     for (let i = 0; i < 4; i += 2) { const a = roads[i] + 0.16, [x, z] = polar(a, 52); O.taken.push([x, z, 3]); const y = P.watchtower(O.at(x, z, face(x, z)), R, { h: 10, c: flag }); if (i % 2 === 0) O.lamp(x, y + 1.5, z, '#ffa050', 40, 26); }
-    // a pair of draught chulls waiting by a road
-    if (O.hi) { const chull = await beasts(O); for (const i of [1, 3]) { const [x, z] = polar(roads[i] - 0.02, 58 + i * 3); chull(x, z, face(x, z) + 0.3); } }
+    // a draught chull waiting by a road
+    if (O.hi) { const chull = await beasts(O), [x, z] = polar(roads[1] - 0.02, 61); chull(x, z, face(x, z) + 0.3); }
     // broken teeth along the crater rim
     const teeth = Math.round(16 * clamp(O.k, 0.6, 1));
     for (let i = 0; i < teeth; i++) { const a = (i / teeth) * TAU + R() * 0.2, [x, z] = polar(a, rimR + gn(Math.cos(a) * 2 + O.seed, Math.sin(a) * 2) * 25 - 6); if (O.h(x, z) < 10) continue; crag(O.far.at(x, O.h(x, z) - 14, z, a), { r: R.range(10, 18), h: R.range(16, 26), seed: i + 7, top: R.range(0.3, 0.6), sx: 1.8, rough: 0.45, seg: 14, rings: 14, beds: 5, sink: 10 }); }

@@ -28,7 +28,9 @@ function gemMat(O, { glow = 1.6, rough = 0.08, body = 0.12, fog = 1 } = {}) {
       #endif
       vGW = (mm*vec4(transformed, 1.0)).xyz; vGU = uv; }`);
     let fs = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform sampler2D tNz; varying vec3 vGW; varying vec2 vGU;' + LIGHT_PARS)
-      .replace('#include <color_fragment>', `vec3 hue = vColor.rgb; vec3 V = normalize(vViewPosition), Nv = normalize(vNormal);
+      .replace('#include <color_fragment>', `// clear away whatever crowds the lens
+      if (vViewPosition.z < 2.5 && fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(1.0, 2.5, vViewPosition.z)) discard;
+      vec3 hue = vColor.rgb; vec3 V = normalize(vViewPosition), Nv = normalize(vNormal);
       float ndv = clamp(abs(dot(Nv, V)), 0.0, 1.0), fr = pow(1.0 - ndv, 3.0);
       vec3 vw = normalize(cameraPosition - vGW), nw = transformDirectionByInverseViewMatrix(Nv, viewMatrix);
       // each facet turns the light its own way
@@ -42,7 +44,8 @@ function gemMat(O, { glow = 1.6, rough = 0.08, body = 0.12, fog = 1 } = {}) {
       .replace('#include <emissivemap_fragment>', `float pulse = 0.88 + 0.12*sin(uTime*1.1 + vGU.y*6.283 + vGW.y*0.6);
       float inner = (0.12 + 1.1*c1*c1)*(0.35 + 1.1*facet)*(0.4 + 0.8*ndv);
       vec3 hot = mix(hue, vec3(1.0), 0.35);
-      totalEmissiveRadiance += (hue*inner + hot*vein*0.5 + hue*fr*0.35)*vGU.x*${f(glow)}*pulse;`);
+      // a negative phase marks inlay, which glows evenly
+      totalEmissiveRadiance += (vGU.y < 0.0 ? mix(hue, hot, 0.3)*(0.6 + 0.3*c1) : hue*inner + hot*vein*0.5 + hue*fr*0.35)*vGU.x*${f(glow)}*pulse;`);
     fs = litShader(fs, false).replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       vec3 wP = vGW, wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); ${BOUNCE}`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vColor.a; reflectedLight.indirectSpecular *= vColor.a*1.6;')
@@ -216,9 +219,9 @@ export async function shadesmar(O) {
   for (const d of O.decor('crystals', 'rocks')) d.model === 'crystals' ? O.put('sgem0', gemT(0, '#6070ff', 0.8), d.x, -0.05, d.z, d.ry, d.s * 0.35) : strew(O, 'stone', P.stoneT, 3, d.x, d.z, 0.3 * d.s);
   const rim = (e0, e1) => { const a = R() * TAU; return polar(a, edgeR(a) + R.range(e0, e1)); };
   // groves along the shore
-  for (let i = 0; i < 30 * Math.max(0.6, O.k); i++) { const [x, z] = rim(1.5, 6); if (vn(x * 0.08, z * 0.08) < 0.4 || !O.claim(x, z, 2.2)) continue; O.put(`gt${i % 3}${lo}`, glassTreeT(i % 3, lo), x, h(x, z) - 0.1, z, R() * TAU, R.range(1.0, 1.9), null, { shadow: true }); }
+  for (let i = 0; i < 30 * Math.max(0.6, O.k); i++) { const [x, z] = rim(1.5, 6); if (vn(x * 0.08, z * 0.08) < 0.4 || !O.claim(x, z, 2.2)) continue; const k = i % 2, cheap = lo || k === 1; O.put(`gt${k}${cheap}`, glassTreeT(k, cheap), x, h(x, z) - 0.1, z, R() * TAU, R.range(1.0, 1.9), null, { shadow: !k }); }
   for (let i = 0; i < 40 * O.k; i++) { const [x, z] = rim(1, 8); O.put('sgem' + (i % 2), gemT(i % 2, i % 2 ? '#8060ff' : '#6070ff', 0.8), x, h(x, z) - 0.1, z, R() * TAU, R.range(0.4, 1.8)); }
-  for (let i = 0; i < 200 * O.k; i++) { const [x, z] = i % 4 ? rim(0, 9) : polar(R() * TAU, R.range(6, 28)); if (O.open(x, z, 0.3)) O.put('bead' + (i % 2), beadT(i % 2), x, h(x, z), z, R() * TAU, R.range(0.8, 1.6)); }
+  for (let i = 0; i < 120 * O.k; i++) { const [x, z] = i % 4 ? rim(0, 9) : polar(R() * TAU, R.range(6, 28)); if (O.open(x, z, 0.3)) O.put('bead' + (i % 2), beadT(i % 2), x, h(x, z), z, R() * TAU, R.range(0.8, 1.6)); }
   for (let i = 0; i < 100 * O.k; i++) { const [x, z] = rim(0.5, 9); strew(O, 'stone', P.stoneT, 3, x, z, R.range(0.15, 0.8), { c: grey(R) }); }
   for (let i = 0; i < 7; i++) { const [x, z] = rim(6, 11); if (O.claim(x, z, 4)) blades(O.g.at(x, h(x, z) - 0.3, z, R() * 3), R, { h: R.range(6, 12), r: R.range(1.0, 1.6), n: 6, glow: 1 }); }
 
@@ -279,6 +282,8 @@ export async function vision(O) {
   W.dressAs = { ...DRESS.vision, floor: ['crack2', 'sigil', 'glyph', 'crack2'], n: 10, flat: ['pebble'], pile: ['rubble'], age: [0.3, 0.3, 0, 0.5] };
   moodU(O); gemMat(O, { glow: 2.2, body: 0.2, fog: 0.5 });
   vary(O, 'ashlar', 'ashlar', { grow: 0 }, 1.25);
+  // inlaid metal and light keep ahead of the stones they lie on
+  O.mats.lit = O.mats.gem; for (const m of [vary(O, 'inlay', 'gold', {}), O.mats.lit]) { m.polygonOffset = true; m.polygonOffsetFactor = -3; m.polygonOffsetUnits = -8; }
   const paint = new Paint(128, lo ? 128 : 256).fill((x, z, o) => { const d = Math.hypot(x, z), n = fb(x * 0.08 + 3, z * 0.08, 4); o[0] = clamp(ss(19, 28, d + n * 8) + ss(0.35, 0.55, n) * 0.8 * ss(12, 15, d), 0, 1); o[1] = ss(0.1, 0.5, fb(x * 0.15, z * 0.15, 3)) * 0.35; });
   const [gm, cm] = await Promise.all([floorMat('slabs', 'bedrock', paint, { tile: 4.5, ca: [0.8, 0.78, 0.78], cb: [0.85, 0.82, 0.82], stain: [0.72, 0.68, 0.65] }),
     landMat({ a: 'bedrock', rock: 'cliff', cr: '#8a7c70', rtile: 12, tile: 6, slope: [0.6, 0.8], fog: 0.5, big: true, sat: 0.8 }),
@@ -295,14 +300,14 @@ export async function vision(O) {
   course(0.01, 1.0, dark, 0.6, null, 0.034); course(1.0, 2.4, mid, 0.9, null, 0.02); course(2.42, 3.8, mid, 1.0, null, 0.02); course(3.82, 5.2, mid, 1.1, null, 0.02);
   for (let i = 0; i < 10; i++) { const a = (i / 10 + 0.05) * TAU, w = TAU / 20; sett(g, 'cut', [at(1.0, a), at(2.8, a - w), at(5.1, a)], pale, { y: 0.03, off: i }); sett(g, 'cut', [at(1.0, a), at(5.1, a), at(2.8, a + w)], dark, { y: 0.03, off: i + 4 }); }
   course(5.22, 5.7, pale, 0.9);
-  ring('gem', 5.72, 0.14, '#70b8ff', 0.022, t => [1.5, t]);
-  course(5.88, 6.3, pale, 1.0); course(6.32, 7.25, mid, 1.1, null, 0.022); course(7.27, 8.2, mid, 1.2, null, 0.022); ring('gem', 8.22, 0.07, '#70b8ff', 0.022, t => [1.0, t]); course(8.31, 9.3, pale, 1.3); course(9.32, 9.7, [0.62, 0.59, 0.57], 0.8, null, 0.02);
-  ring('gold', 5.6, 0.06, '#c8a868', 0.034); ring('gold', 5.92, 0.06, '#c8a868', 0.034);
+  ring('lit', 5.72, 0.14, '#70b8ff', 0.03, () => [1.6, -1]);
+  course(5.88, 6.3, pale, 1.0); course(6.32, 7.25, mid, 1.1, null, 0.022); course(7.27, 8.2, mid, 1.2, null, 0.022); ring('lit', 8.2, lo ? 0.12 : 0.08, '#70b8ff', 0.03, () => [1.0, -1]); course(8.31, 9.3, pale, 1.3); course(9.32, 9.7, [0.62, 0.59, 0.57], 0.8, null, 0.02);
+  if (!lo) { ring('inlay', 5.6, 0.06, '#c8a868', 0.036); ring('inlay', 5.92, 0.06, '#c8a868', 0.036); }
   for (let i = 0; i < 10; i++) {
     const a = (i / 10 + 0.05) * TAU, c = Math.cos(a), s = Math.sin(a), p = (t, o) => [c * t - s * o, s * t + c * o];
     sett(g, 'cut', [p(6.5, 0), p(7.25, -0.7), p(8.0, 0), p(7.25, 0.7)], dark, { y: 0.032, off: i });
-    pave(g, 'gem', [p(6.95, 0), p(7.25, -0.25), p(7.55, 0), p(7.25, 0.25)], ORDER[i], 0.036, () => [1.5, i / 10]);
-    const b = a + TAU / 20; pave(g, 'gold', [at(6.4, b - 0.006), at(8.1, b - 0.005), at(8.1, b + 0.005), at(6.4, b + 0.006)], '#c8a868', 0.026);
+    pave(g, 'lit', [p(6.95, 0), p(7.25, -0.25), p(7.55, 0), p(7.25, 0.25)], ORDER[i], 0.036, () => [0.5, -1]);
+    const b = a + TAU / 20; pave(g, 'inlay', [at(6.4, b - 0.006), at(8.1, b - 0.005), at(8.1, b + 0.005), at(6.4, b + 0.006)], '#c8a868', 0.026);
     // a walk of stones out toward each pillar
     for (let t = 9.9; t < 26.5; t += 1.4) if (R() > ss(16, 28, t) * 0.7) sett(g, 'cut', [p(t, -0.7), p(t + 1.36, -0.7), p(t + 1.36, 0.7), p(t, 0.7)], tint(mid, R.range(0.95, 1.1)), { y: 0.018, off: R() * 5 });
   }
@@ -317,7 +322,7 @@ export async function vision(O) {
   // what is left of the colonnade behind them
   for (let i = 0; i < 10; i++) {
     if (i % 3) continue; const a = (i / 10 + 0.1) * TAU, [x, z] = polar(a, 30.5);
-    archway(O.g.at(x, h(x, z) - 0.5, z, face(x, z)), R, { w: 6, h: 6.5, broken: i === 6 ? 0.3 : 0, n: lo ? 9 : 14 });
+    archway(O.g.at(x, h(x, z) - 0.5, z, face(x, z)), R, { w: 6, h: 6.5, attic: true, n: lo ? 9 : 14 });
   }
   for (const s of O.take('ruin', 'obelisk')) {
     const q = O.g.at(s.x, 0, s.z, s.ry);

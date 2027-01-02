@@ -236,8 +236,8 @@ export function farHouse(g, R, x, y, z, ry, { w = 9, d = 9, h = 10, c = '#b0a490
     else if (kind === 'hip') hip(g, K, w, d, h, rise, roof);
     else if (kind === 'slope') g.in(0, 0, 0, -Math.PI / 2, g => solid(g, K, () => {
       // the curved storm back of a Rosharan house
-      const P = [0, 0.3, 0.6, 0.85, 1].map(t => [-d / 2 - 0.2 + t * (d + 0.4), h + Math.sin(t * 1.5708) * Math.min(3.2, d * 0.35)]);
-      g.prism(K, [[-d / 2 - 0.2, h - 0.1], [d / 2 + 0.2, h - 0.1], ...P.slice().reverse().slice(0, 4)], -w / 2 - 0.2, w / 2 + 0.2, roof, { side: roof });
+      const P = (fine ? [0, 0.3, 0.6, 0.85, 1] : [0, 0.45, 1]).map(t => [-d / 2 - 0.2 + t * (d + 0.4), h + Math.sin(t * 1.5708) * Math.min(3.2, d * 0.35)]);
+      g.prism(K, [[-d / 2 - 0.2, h - 0.1], [d / 2 + 0.2, h - 0.1], ...P.slice().reverse().slice(0, -1)], -w / 2 - 0.2, w / 2 + 0.2, roof, { side: roof });
     }));
     else if (kind === 'tower') { drum(g, K, 0, h, 0, w * 0.3, w * 0.26, h * 0.8, c, { seg: 8 }); turn(g, K, [[w * 0.34, h * 1.8], [0, h * 1.8 + w * 0.9]], 0, 0, 0, roof, 8); }
     else {

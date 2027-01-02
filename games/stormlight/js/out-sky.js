@@ -120,7 +120,7 @@ async function land(O, y) {
     return ceiling(x, z, v, -28);
   };
   const farm = (x, z, v) => { let k = 0; for (const [a, b, r] of towns) { const d = Math.hypot(x - a, z - b); k = Math.max(k, ss(r * 0.9, r * 1.2, d) * (1 - ss(r + 150, r + 320, d))); } return Math.max(k, (1 - ss(120, 260, Math.abs(x - river(z)))) * ss(-0.1, 0.1, fb(x * 0.006 + 40, z * 0.006, 2))) * (1 - ss(wy + 30, wy + 50, v)) * (1 - flatAt(x, z)); };
-  const wood = (x, z) => ss(0.0, 0.25, fb(x * 0.005 + 17 + s0, z * 0.005, 3));
+  const wood = (x, z) => ss(-0.08, 0.18, fb(x * 0.005 + 17 + s0, z * 0.005, 3));
   const woodAt = (x, z, v) => (v < wy + 4 ? 0 : wood(x, z) * (1 - ss(0.1, 0.4, farm(x, z, v))) * (1 - ss(0, 0.3, flatAt(x, z))) * (1 - ss(y + 140, y + 220, v)));
   const lm = await landMat({ ...woodland(), a: 'trail', b: 'sward', ca: [1.0, 0.98, 0.98], cb: [0.85, 0.92, 0.85], cr: '#85705c', tile: 16, rtile: 36, big: true, air: 7, fields: 1, fog: 0.9, haze: [wy, 160, 0.3], snow: [y + 330, 0.9], slope: [0.72, 0.86] });
   const m = sheet(O, lm, h, { size: 4400, seg: 260, warp: 1.5,
@@ -141,7 +141,7 @@ async function land(O, y) {
   // farmsteads among the fields
   for (let i = 0; i < 60 * O.k; i++) { const [x, z] = polar(R() * TAU, R.range(60, 700)); if (!dry(x, z) || !dry(x + 20, z) || !dry(x - 20, z) || Math.abs(H(x + 12, z) - H(x - 12, z)) + Math.abs(H(x, z + 12) - H(x, z - 12)) > 5 || farm(x, z, H(x, z)) < 0.6 || !O.claim(x, z, 40)) continue; A.farmstead(O, H, x, z, 0.35 + (R() < 0.5 ? 0 : 1.57) + R.range(-0.1, 0.1)); }
   if (city) { A.settlement(O, H, kx, kz, 270, { S: STYLES.kholinar, roofs: ['dome', 'slope', 'hip', 'flat', 'gable'], trees: false, keep: false, ok: (x, z) => dry(x, z) && Math.hypot(x - kx, z - kz) > 90 }); M.kholinar(O.far.at(kx, H(kx, kz) - 4, kz, 0.3, 1.3), { lo: !O.hi }); }
-  A.woods(O, H, 1400, 750, (x, z) => (dry(x, z) ? woodAt(x, z, H(x, z)) : 0), { s: [1.1, 1.8] });
+  A.woods(O, H, 1300, 800, (x, z) => (dry(x, z) ? woodAt(x, z, H(x, z)) : 0), { s: [1.1, 1.8], floor: wy });
   // copses and riverside trees
   for (let i = 0; i < 70 * O.k; i++) { let [x, z] = polar(R() * TAU, R.range(40, 600)); if (i % 2) x = river(z) + (R() < 0.5 ? -1 : 1) * (58 * wide(z) + R() * 15); const v = H(x, z); if (!dry(x, z) || flatAt(x, z) > 0.2 || v > y + 150 || (i % 2 === 0 && farm(x, z, v) > 0.5)) continue; const m = R.int(2, 6); for (let k = 0; k < m; k++) { const [dx, dz] = polar(R() * TAU, R() * 12); A.lone(O, H, x + dx, z + dz, R.range(0.6, 1.2)); } }
   for (let i = 0; i < 60 * Math.max(0.5, O.k); i++) { const [x, z] = polar(R() * TAU, R.range(80, 900)); const v = H(x, z); if (!dry(x, z) || flatAt(x, z) > 0.05 || farm(x, z, v) > 0.3) continue; const k = i % 3, s = R.range(0.8, 2.2) * (Math.hypot(x, z) < 200 ? 0.6 : 1); O.put('aircrag' + k, cragT(k), x, v - 2, z, R.range(-0.4, 0.4) + Math.PI / 2, s, grey(R), { receive: false }); }
@@ -170,7 +170,7 @@ async function coast(O, y) {
   A.settlement(O, H, hx, hz, 130, { S: STYLES.thaylen, roofs: ['gable', 'gable', 'hip', 'dome', 'slope'], ok: (x, z) => H(x, z) > y + 3, wall: false });
   for (let i = -2; i <= 2; i++) { const x = hx + i * 40, z = shoreZ(x); O.far.at(x, y, z); M.block(O.far, 'facade', 6, 6, 70, 0, -3.5, 20, '#6a5a48', { win: false }); if (i % 2) S.vessel(O.far.at(x + 14, y - 0.2, z + 40, 0.1, 1.1), R, { furl: true, lo: true }); }
   for (let i = 0; i < 10; i++) { const a = i * 0.13, x = hx + 160 - (1 - Math.cos(a)) * 110, z = shoreZ(hx + 160) - 15 + Math.sin(a) * 110; M.block(O.far.at(x, y - 5, z, -a), 'facade', 10, 8, 17, 0, 0, 0, '#7a746a', { win: false, taper: 1.5 }); if (i === 9) M.drum(O.far, 'facade', 0, 0, 6, 4.5, 3.2, 26, '#a89c88', { seg: 10 }); }
-  A.woods(O, H, 1200, 750, (x, z) => woodAt(x, z, H(x, z)), { c: [0.9, 0.95, 0.95] });
+  A.woods(O, H, 1200, 750, (x, z) => woodAt(x, z, H(x, z)), { c: [0.9, 0.95, 0.95], floor: y + 2 });
   for (let i = 0; i < 9; i++) { const [x, z] = polar(R() * TAU, R.range(60, 600)); if (H(x, z) > y - 12) continue; S.vessel(O.far.at(x, y - 0.3, z, R() * 6, R.range(1.1, 1.6)), R, { lo: !O.hi || i > 3, masts: R.int(2, 3), band: R() < 0.4 ? '#8a4a3a' : null, flag: R.pick(['#2e6a66', '#7a2e28', '#2c4c9a']) }); }
   for (let i = 0; i < 10; i++) { const [ix, iz, r] = isles[i % isles.length], [dx, dz] = polar(R() * TAU, r * R.range(1.2, 1.6)), x = ix + dx, z = iz + dz, k = i % 3; O.put('aircrag' + k, cragT(k), x, y - 4, z, R() * 6, [R.range(0.7, 1.3), R.range(0.5, 0.9), R.range(0.7, 1.3)], grey(R), { receive: false }); }
   clouds(O, cloudRing(R, 14, 600, 1500, y + 150, y + 280, 80, 160), { op: 0.75 });

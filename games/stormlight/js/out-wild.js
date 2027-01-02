@@ -74,8 +74,8 @@ const WILDS = {
   wilds: { a: 'trail', b: 'sward', cover: 0.47, amp: 16, trees: ['stump', 'spread', 'scrub'], n: 150, turf: 7000, bush: 90, fern: 15, arid: 0.15, ros: 80, shale: 20, creep: 12, buds: 22, crag: 10, green: [0.07, 0.09, 0.03] },
   barren: { a: 'ground', b: 'cracked', cb: [0.6, 0.58, 0.58], cover: 0.4, amp: 18, trees: ['scrub'], n: 14, turf: 900, tc: [1.3, 1.05, 0.7], dryOnly: true, bush: 14, ros: 70, shale: 16, buds: 40, crag: 22, step: 4 },
   snow: { a: 'bedrock', b: 'snow', ca: [0.9, 0.95, 1.05], cb: [1, 1, 1], cover: 0.85, amp: 14, trees: [], n: 0, turf: 0, crag: 16, snow: true },
-  forest: { a: 'litter', b: 'moss', ca: [1.1, 1.05, 1.0], cb: [0.75, 0.9, 0.65], cover: 0.55, amp: 14, trees: ['tall', 'stump', 'tall', 'spread'], n: 320, gap: 0.2, turf: 4500, tc: [0.85, 1.0, 0.8], bush: 160, fern: 320, creep: 160, frill: 20, crag: 4, green: [0.05, 0.08, 0.03], fog: 1.6 },
-  jungle: { a: 'moss', b: 'mud', ca: [0.7, 1.0, 0.6], cb: [1, 1, 0.9], cover: 0.3, amp: 18, trees: ['palm', 'tall', 'palm', 'spread'], n: 280, gap: 0.2, turf: 5000, tc: [0.8, 1.1, 0.75], bush: 180, fern: 380, frill: 160, shale: 60, creep: 100, crag: 5, green: [0.04, 0.09, 0.03], fog: 2, cell: F.BROAD, lush: true },
+  forest: { a: 'litter', b: 'sward', ca: [1.1, 1.05, 1.0], cb: [0.8, 0.92, 0.8], cover: 0.55, amp: 14, trees: ['tall', 'stump', 'tall', 'spread'], n: 320, gap: 0.2, turf: 4500, tc: [0.85, 1.0, 0.8], bush: 160, fern: 200, creep: 15, frill: 20, crag: 4, green: [0.05, 0.08, 0.03], fog: 1.6 },
+  jungle: { a: 'turf', b: 'litter', ca: [0.8, 0.98, 0.78], cb: [0.9, 0.88, 0.85], cover: 0.3, amp: 18, trees: ['palm', 'tall', 'palm', 'spread'], n: 280, gap: 0.2, turf: 5000, tc: [0.8, 1.1, 0.75], bush: 180, fern: 240, frill: 120, shale: 60, creep: 15, crag: 5, green: [0.04, 0.09, 0.03], fog: 2, cell: F.BROAD, lush: true },
   meadow: { a: 'turf', b: 'trail', ca: [1, 1.03, 1], cb: [0.95, 0.95, 0.95], cover: 0.1, amp: 12, trees: ['shin', 'shin'], n: 130, turf: 11000, th: 0.4, tc: [1.0, 1.04, 0.95], bloom: 0.06, bush: 70, cell: F.BROAD, crag: 0, shin: true },
 };
 

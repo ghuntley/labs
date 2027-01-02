@@ -216,7 +216,7 @@ export async function city(O) {
     if (Math.abs(((px % 85) + 85) % 85) < 8 || Math.abs(((pz % 85) + 85) % 85) < 8 || R() < 0.12) continue;
     if (kind === 'thaylen' && pz > 150) continue;
     const w = R.range(8, pitch - 3), near = d < 150;
-    M.farHouse(O.far, R, px, gy(px, pz), pz, (R() < 0.5 ? 0 : Math.PI / 2) + R.range(-0.1, 0.1), { w, d: R.range(8, pitch - 4), h: R.range(7, 16) * (near ? 1.25 : 1) + (R() < 0.1 ? 8 : 0), c: tint(R.pick(S.wall), R.range(0.6, 0.8)), roof: S.bronze ? '#9a6a34' : tint(R.pick(S.roof), 0.8), kind: R() < 0.06 ? 'tower' : R.pick(roofs.slice(0, 4)), fine: O.hi && d < 220 });
+    M.farHouse(O.far, R, px, gy(px, pz), pz, (R() < 0.5 ? 0 : Math.PI / 2) + R.range(-0.1, 0.1), { w, d: R.range(8, pitch - 4), h: R.range(7, 16) * (near ? 1.25 : 1) + (R() < 0.1 ? 8 : 0), c: tint(R.pick(S.wall), R.range(0.6, 0.8)), roof: S.bronze ? '#9a6a34' : tint(R.pick(S.roof), 0.8), kind: R() < 0.06 ? 'tower' : R.pick(roofs.slice(0, 4)), fine: O.hi && d < 130 });
   }
   // ---- landmarks
   const F0 = (x, z, ry, s, dy = 0) => O.far.at(x, gy(x, z) + dy, z, ry, s);
@@ -290,7 +290,7 @@ async function ruins(O) {
     for (let z = -Z; z < Z; z += 14) if (R() < 0.75) P.ruinWall(O.g.at(s * (X + 9), 0, z + 6, Math.PI / 2), R, { len: 13, h: R.range(5, 10), d: 1.4, c: C, lod: 1, arch: R() < 0.5 });
     for (let x = -X + 6; x < X; x += 14) if (Math.abs(x) > 8) P.ruinWall(O.g.at(x, 0, s * (Z + 4), 0), R, { len: 12, h: R.range(4, 9), d: 1.4, c: C, lod: 1, arch: R() < 0.4 });
   }
-  inlay(pg.at(0, 0, 0), R, 0, 0, 8, { field: [0.85, 0.82, 0.78], pale: [1.05, 1.0, 0.95], mid: [0.85, 0.8, 0.75], dark: [0.7, 0.66, 0.62] });
+  inlay(O.low.at(0, 0, 0), R, 0, 0, 8, { field: [0.85, 0.82, 0.78], pale: [1.05, 1.0, 0.95], mid: [0.85, 0.8, 0.75], dark: [0.7, 0.66, 0.62] });
   for (let i = 0; i < 40 * O.k; i++) { const [x, z] = polar(R() * TAU, R.range(60, 220)), g = O.far.at(x, 0, z, R() * 3), h = R.range(8, 30);
     if (i % 3) P.ruinWall(g, R, { len: R.range(12, 24), h: h * 0.6, d: 2.5, c: C, lod: 1, arch: true }); else { g.lathe('ashlar', [[6, -1], [5, h * 0.6], [4.6, h]], 0, 0, 0, C, 10); for (let k = 0; k < 5; k++) g.box('ashlar', 2.5, R.range(1, 6), 1.5, Math.cos(k) * 4, h - 0.5, Math.sin(k) * 4, C, { ry: -k, bev: 0 }); } }
   for (let i = 0; i < 160 * O.k; i++) { const [x, z] = polar(R() * TAU, R.range(8, 50)); if (!O.open(x, z) && O.out(x, z) < 0) continue; const s = O.out(x, z) < 0 ? R.range(0.1, 0.25) : R.range(0.3, 1); (O.out(x, z) < 0 ? O.low : O.g).at(x, -0.03, z, R() * 3).box('ashlar', s * 1.6, s * 0.6, s, 0, 0, 0, tint(C, R.range(0.8, 1.1)), { bev: 0 }); }

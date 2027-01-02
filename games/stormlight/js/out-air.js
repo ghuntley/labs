@@ -94,12 +94,12 @@ export const standT = k => template('stand' + k, g => {
 });
 export const loneT = k => template('lone' + k, g => { const R = rng(k + 1400); crown(g, R, 0, 4, 0, 3, [1, 1, 1], { cards: 7 }); crown(g, R, 2.2, 3.2, 1, 2.3, [0.9, 0.95, 0.9]); crown(g, R, -1.5, 3, -1.6, 2.1, [1.1, 1.05, 0.9]); });
 
-export function woods(O, H, n, reach, where, { s = [1, 1.6], c = [1, 1, 1] } = {}) {
-  const { R } = O; let left = Math.round(n * Math.max(0.45, O.k));
+export function woods(O, H, n, reach, where, { s = [1, 1.6], c = [1, 1, 1], floor = -1e9 } = {}) {
+  const { R } = O; let left = Math.round(n * (O.hi ? Math.max(0.45, O.k) : 0.3));
   for (let t = 0; t < n * 8 && left > 0; t++) {
     const [x, z] = polar(R() * TAU, reach * Math.sqrt(R())), w = where(x, z); if (R() > w) continue; left--;
-    const k = Math.floor(R() * 3), sc = R.range(...s) * (0.7 + 0.4 * clamp(w, 0, 1)) * (1 + Math.hypot(x, z) / 1200), e = 9 * sc, hs = [H(x + e, z), H(x - e, z), H(x, z + e), H(x, z - e)], low = Math.min(...hs), drop = Math.max(...hs) - low; if (drop > 9 * sc || where(x + e, z) <= 0 || where(x - e, z) <= 0 || where(x, z + e) <= 0 || where(x, z - e) <= 0) continue; const v = R.range(0.8, 1.15) * (0.9 + 0.2 * fb(x * 0.01, z * 0.01, 2));
-    O.put('stand' + k, standT(k), x, H(x, z) - 1.5 - drop * 0.35, z, R() * TAU, sc, [c[0] * v, c[1] * v, c[2] * v], { receive: false, inst: true });
+    const k = Math.floor(R() * 3), sc = R.range(...s) * (0.7 + 0.4 * clamp(w, 0, 1)) * (1 + Math.hypot(x, z) / 1200), e = 9 * sc, hs = [H(x + e, z), H(x - e, z), H(x, z + e), H(x, z - e)], low = Math.min(...hs), drop = Math.max(...hs) - low; if (drop > 14 * sc || low < floor) continue; const v = R.range(0.8, 1.15) * (0.9 + 0.2 * fb(x * 0.01, z * 0.01, 2));
+    O.put('stand' + k, standT(k), x, H(x, z) - 1.5 - drop * 0.3, z, R() * TAU, sc, [c[0] * v, c[1] * v, c[2] * v], { receive: false, inst: true });
   }
 }
 export const lone = (O, H, x, z, s = 1) => { const k = Math.floor(O.R() * 2), v = O.R.range(0.8, 1.2); O.put('lone' + k, loneT(k), x, H(x, z) - 1, z, O.R() * TAU, s, [v, v, v], { receive: false, inst: true }); };
