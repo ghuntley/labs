@@ -205,6 +205,38 @@ def _(s):
         d = ring(i * 2.4) * rnd(0, .3); s.blob(EMBER, d.x, -.88, d.z, rnd(.06, .1), sub=1)
 
 
+@model('hp_boot')
+def _(s):
+    """A muddy peasant boot, toe toward +Z."""
+    L = lit('leather', (1.1, .95, .85), var=.05, wear=.8, uv=2)
+    D = lit('leather', (.55, .5, .45), var=0, uv=2)
+    # sole
+    out = [(0, -.12), (.05, -.1), (.06, 0), (.075, .12), (.06, .22), (0, .25), (-.06, .22), (-.075, .12), (-.06, 0), (-.05, -.1)]
+    s.slab(D, out, .03, b=.008)
+    # foot
+    rings = []
+    for z, w, h in ((-.11, .03, .1), (-.08, .055, .16), (0, .06, .15), (.08, .07, .11), (.16, .07, .09), (.22, .05, .07), (.245, .01, .04)):
+        rings.append([(math.cos(a) * w, .03 + (math.sin(a) * .5 + .5) * h, z) for a in [TAU * k / 12 for k in range(12)]])
+    s.loft(L, rings)
+    # shaft, slumped
+    s.lathe(L, [(.06, .1), (.068, .18), (.072, .26), (.085, .32), (.09, .36), (.075, .36), (.06, .3), (0, .22)], 0, 0, -.04, n=14, sharp=80,
+            rfn=lambda a, y, r: r * (1 + .08 * math.sin(y * 60 + a) + .05 * nz(a, y * 8)), cols=[.8, .9, 1, 1, 1, .5, .3, .2])
+    s.lathe(D, [(.086, .3), (.098, .31), (.1, .37), (.088, .375)], 0, 0, -.04, n=14)
+    s.lathe(D, [(.07, .17), (.076, .175), (.076, .2), (.07, .205)], 0, 0, -.04, n=14)
+    s.box(BRASS, .078, .17, -.04, .01, .04, .04, b=0)
+
+
+@model('hp_torch')
+def _(s):
+    """A rag-wrapped torch; the flame sits 0.5 above the grip."""
+    s.tube(STICK, [(0, -.25, 0), (.005, 0, 0), (-.004, .2, .003), (0, .42, 0)], [.022, .026, .028, .03], 8, wob=.1)
+    rag = lit('burlap', (.7, .6, .5), var=.1, uv=3)
+    s.lathe(rag, [(.03, .3), (.05, .33), (.058, .4), (.055, .47), (.035, .52), (0, .53)], n=12, sharp=80, rfn=lambda a, y, r: r * (1 + .1 * math.sin(a * 3 + y * 40)), cols=[1, .9, .7, .5, .35, .3])
+    for i in range(5): s.torus(rag.k(.8), 0, .33 + i * .035, 0, .055, .01, n=12, k=4, rx=.15 * (1 if i % 2 else -1))
+    lash(s, (0, .3, 0), UP, .035, 3, .008)
+    s.ball(EMBER, 0, .5, 0, .03, n=8)
+
+
 def build():
     P = Pack('swamp')
     for n, (f, ex) in MODELS.items():
