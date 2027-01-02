@@ -2,7 +2,7 @@
 import { personOf } from '../core/roster.js';
 
 // Ids with their own assets/cast/<id>.bin. The cast owner adds to this.
-export const BUILT = new Set(['dog', 'kitten']);
+export const BUILT = new Set(['renton', 'spud', 'sickboy', 'begbie', 'tommy', 'dog', 'kitten']);
 const F = new Set(['allison', 'lizzy', 'gail', 'mum', 'mrsmurphy', 'mrshouston', 'panel3', 'woman', 'woman2', 'woman3', 'oldwoman', 'londoner2', 'hostess', 'nurse', 'hiker2', 'clubber2', 'clubber4']);
 const FIXED = { renton: 0, spud: 1, sickboy: 2, begbie: 3, tommy: 4, swanney: 5, mikey: 6, dad: 7, gav: 8, guard: 9 };
 export function fileFor(id) {

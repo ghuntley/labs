@@ -1,75 +1,54 @@
-"""Who wears what. Sources are Microsoft Rocketbox avatars."""
+"""Who wears what. Sources are Microsoft Rocketbox avatars; clothes are described in wardrobe.py, hair and kit in groom.py."""
 LONG = dict(top=1.02, bot=.12, flare=.1, follow=.45)
 MIDI = dict(top=1.0, bot=.36, flare=.09, follow=.5)
 GREY = '#a8a49c'
+M = lambda n: f'Male_Adult_{n:02d}'
+F = lambda n: f'Female_Adult_{n:02d}'
+BM = lambda n: f'Business_Male_{n:02d}'
+BF = lambda n: f'Business_Female_{n:02d}'
 
-CAST = {
-    'theo': dict(hero=1, head='Male_Adult_05', body='Male_Adult_03', top='#5d5240', low='#3a3733', age=.3, jacket=1, tails=(.2, .1)),
-    'theo_y': dict(head='Male_Adult_06', body='Male_Adult_20', top='#3f4a5c', low='#6b6252', wear=[]),
-    'boy': dict(body='Male_Child_01', top='#5b6b4a', low='#4a4036', plain=1, contrast=.5, socks='#55504a', sockall=1, sockh=.42, hair='#4a3524', shoe='#2e2620'),
-    'xanboy': dict(body='Male_Child_01', top='#6a2e2a', low='#c8bca0', plain=1, contrast=.5, socks='#2c3340', sockall=1, sockh=.42, hair='#9a5030', freckles=1, shoe='#3a2a20'),
-    'xan': dict(hero=1, body='Business_Male_03', hair='#6e3e28', hairall=1, hc=.85, top='#23262c', low='#23262c', keep=(0, .45), age=.5),
-    'xancoat': dict(hero=2, body='Business_Male_03', hair='#6e3e28', hairall=1, hc=.85, top='#6e5f48', low='#3b362e', keep=(0, .45), age=.5, jacket=1, tails=(.28, .14)),
-    'xanwood': dict(hero=2, head='Business_Male_03', body='Male_Adult_06', hair='#6e3e28', hairall=1, hc=.85, top='#514a3a', low='#5e4a34', age=.5, covered=1, contrast=.5, girth=.12, knit=1, rough=.9, shoe='#2e241c'),
-    'xan_y': dict(head='Business_Male_03', body='Male_Adult_08', hair='#a0562e', hairall=1, top='#d8d2c0', low='#5a5448'),
-    'julian': dict(hero=1, head='Female_Adult_12', body='Female_Adult_15', hair='#5a3520', hc=1.2, throat=1, skin=[1.0, .93, .84], freckles=1,
-                   top='#4d5a48', low='#6a4a3a', pieces=1, socks='#d8b02a', sockh=.7, sockb=.1, sockall=1, shoe='#4a3020',
-                   wear=[('skirt', '#6a4a3a', dict(MIDI, bot=.36)), ('bag', '#6b4428')]),
-    'julianw': dict(hero=2, head='Female_Adult_12', body='Female_Adult_09', hair='#5a3520', hc=1.2, throat=1, skin=[1.0, .93, .84], freckles=1,
-                    top='#7a3b32', low='#33363c', girth=.12, wear=[('scarf', '#a89470', dict(r=.026))]),
-    'julianc': dict(hero=1, head='Female_Adult_12', body='Female_Adult_14', hair='#5a3520', hc=1.2, throat=1, skin=[1.0, .93, .84], freckles=1,
-                    top='#4a443e', low='#34343a', belly=.13, fabric='wool',
-                    wear=[('cloak', '#4c4a4a', dict(bot=.12, gap=.16, flare=.1, belly=.08))]),
-    'julians': dict(hero=2, head='Female_Adult_12', body='Female_Adult_14', hair='#5a3520', hc=1.2, throat=1, skin=[1.0, .93, .84], freckles=1,
-                    top='#7a5a4a', low='#4a4038', belly=.13, contrast=.6),
-    'julianm': dict(hero=1, head='Female_Adult_12', body='Female_Adult_14', hair='#5a3520', hc=1.2, throat=1, skin=[1.0, .93, .84], freckles=1,
-                    top='#7a5a4a', low='#4a4038', contrast=.6),
-    'rolf': dict(hero=1, head='Police_Male_07', body='Male_Adult_07', hair='#2a2420', top='#3d4436', low='#3a3530'),
-    'rolfw': dict(hero=2, head='Police_Male_07', body='Male_Adult_07', hair='#2a2420', top='#7a5a3a', low='#3a3530', girth=.25, fabric='fleece',
-                  wear=[('scarf', '#a89878', dict(r=.03)), ('flat', '#2a2e38')]),
-    'miriam': dict(hero=1, head='Female_Party_02', body='Female_Adult_09', curls=('#2a2624', '#8c8884'), hairall=1, trim=.85, skin=[.82, .78, .76], age=.3,
-                   top='#6a4a32', low='#1c1c1e', fabric='wool', vest='#9c8262', covered=1, contrast=.6, shoe='#1e1a18', wear=[('yoke', '#6a4a32')]),
-    'luke': dict(hero=1, head='Male_Adult_11', body='Medical_Male_03', hair='#b89a6c', top='#26262a', low='#26262a', contrast=.6, girth=-.12, waist=0,
-                 wear=[('scarf', '#6d6258', dict(r=.024))]),
-    'gascoigne': dict(hero=2, body='Male_Adult_07', top='#7a6a48', low='#4a4034', girth=.25),
-    'jasper': dict(head='Male_Adult_14', body='Business_Male_04', hair=GREY, top='#4a4640', low='#3a3836', age=1.2),
-    'hilda': dict(body='Business_Female_02', hair=GREY, top='#6e6a5c', low='#5a5648', age=1.3, dirt=.3),
-    'helena': dict(body='Female_Adult_04', top='#8a7a68', low='#4a4e58', age=.4),
-    'rupert': dict(body='Male_Adult_08', top='#5c6e80', girth=.2),
-    'rawlings': dict(head='Male_Adult_03', body='Business_Male_03', hair='#aaa69e', top='#2e3034', low='#2e3034', keep=(0, .45), girth=.3, age=.5),
-    'cathcart': dict(body='Business_Male_01', top='#1c1d22', low='#1c1d22', keep=(0, .45)),
-    'carl': dict(body='Business_Male_04', top='#b8a684', low='#b8a684', skin=[1.02, .98, .78], age=1.4, girth=-.15),
-    'martin': dict(head='Male_Adult_16', body='Business_Male_03', top='#3a4250', low='#3a4250', keep=(0, .45), age=.7),
-    'felicia': dict(body='Business_Female_04', hair='#a88c5c', top='#3a2a34', low='#3a2a34'),
-    'harriet': dict(body='Business_Female_03', hair='#b0aca4', top='#5a4a6a', low='#5a4a6a', age=1.2, noskin=1),
-    'hedges': dict(body='Security_Male_01', top='#2a2c30', low='#2a2c30', bextra=['equipment']),
-    'grenadier': dict(body='Police_Male_04', top='#5a1f1f', low='#23252a', contrast=.7, bextra=['equipment']),
-    'ssp': dict(body='Police_Male_02', rough=.75, bextra=['equipment'], hextra=['helmet']),
-    'omega': dict(hero=2, body='Sports_Male_01', paint=['#2a3f6e', '#8c2c26', '#b8923c'], hair='#1c1612', shorts='#2e2a28', fabric='wool', wear=[('knot', '#241c16')]),
-    'omega2': dict(hero=2, body='Sports_Male_01', paint=['#7c2a24', '#24201e', '#b8a888'], hair='#2a1a10', shorts='#3a3028', fabric='wool', wear=[('knot', '#30221a')]),
-    'omegaf': dict(body='Female_Adult_08', hair='#a88a58', top='#d9d2c4', plain=1, contrast=.6, sleeve='#d9d2c4', fabric='linen',
-                   wear=[('skirt', '#d9d2c4', dict(LONG, flare=.16))]),
-    'omegam': dict(head='Male_Adult_06', body='Male_Adult_08', top='#e4e0d6', low='#cfc8b8'),
-    'priest': dict(body='Medical_Male_03', hair='#b0aca4', top='#2a2a2e', low='#2a2a2e', contrast=.5, age=1.6, waist=0, fabric='wool',
-                   wear=[('skirt', '#2a2a2e', LONG)]),
-    'chaplain': dict(head='Male_Adult_14', body='Medical_Male_03', top='#e8e4da', low='#e8e4da', contrast=.5, waist=0, fabric='linen',
-                     wear=[('skirt', '#e8e4da', dict(LONG, bot=.3)), ('stole', '#5a2a6a')]),
-    'mother': dict(body='Female_Adult_14', hair='#6a5444', top='#6a5a6e', low='#4a4038', age=.5, wear=[('skirt', '#4a4038', MIDI)]),
-    'father': dict(head='Male_Adult_20', body='Male_Adult_14', top='#6a7488', low='#6a7488', skin=[.95, .95, .95], age=.8),
-    'george': dict(head='Medical_Male_03', body='Male_Adult_03', hair='#b0a080', skin=[1.08, .92, .9], top='#5a5a3e', low='#4a4436', girth=.3),
-    'serena': dict(body='Business_Female_04', hair='#7a4a2a', top='#6a7a5a', low='#6a7a5a', wear=[('skirt', '#6a7a5a', MIDI)]),
-    'woman': dict(body='Female_Adult_11', top='#5a4a5e', age=.6, wear=[('hat', '#4a3a4a')]),
-    'woman2': dict(body='Female_Adult_09', top='#6a6450', low='#4a4638', age=.5),
-    'woman3': dict(body='Female_Adult_02', top='#8a5a4a', low='#3e4656', age=.7, wear=[('skirt', '#3e4656', MIDI)]),
-    'oldwoman': dict(body='Business_Female_03', hair='#b0aca4', top='#a89878', low='#5e564c', age=1.4, noskin=1, wear=[('skirt', '#5e564c', MIDI)]),
-    'robed': dict(body='Business_Female_02', hair='#c0bcb4', top='#e6e4de', low='#e6e4de', sleeve='#e6e4de', socks='#e6e4de', contrast=.5, age=1.4, fabric='linen',
-                  wear=[('skirt', '#e6e4de', LONG), ('cape', '#d8d4ca', dict(length=.35))]),
-    'man': dict(body='Male_Adult_20', top='#44505e', low='#3a3a3a', age=.6),
-    'man2': dict(head='Male_Adult_14', body='Business_Male_06', top='#2e3a55', low='#2e3a55', age=.8),
-    'oldman': dict(body='Gardener_Male_01', hair='#b0aca4', top='#5a5046', low='#3e3a36', age=1.2),
-    'don': dict(head='Business_Male_04', body='Business_Male_01', top='#3e3a34', low='#3e3a34', keep=(0, .45), age=1., girth=.3),
-    'henry': dict(body='Male_Adult_12', top='#4a463e', low='#3a3834', dirt=.8, girth=-.15),
-    'sojourner': dict(head='Male_Adult_12', body='Gardener_Male_01', top='#c8a020', low='#6a4a28', contrast=.6),
-    'bandsman': dict(head='Male_Adult_08', body='Business_Male_03', top='#a3201e', low='#1a1a1c', keep=(0, .45), wear=[('flat', '#1a1a1c')]),
-}
-ANIMALS = {'deer': 'Deer_Roe_Tabby_01', 'duck': 'Bird_Duck_Male_01', 'goose': 'Bird_Goose_White_01', 'dog': 'Dog_Beagle_01'}
+
+def G(c, fab='jersey', **k): return dict(c=c, fab=fab, **k)
+def jeans(c='#3c4c66', **k): return G(c, 'denim', **{'fade': .3, 'k': .55, 'flat': .3, **k})
+def tee(c, **k): return G(c, 'jersey', **{'flat': .7, 'k': .8, **k})
+def suit(c, **k): return G(c, 'suit', **{'k': .9, **k})
+
+
+CAST = {}
+
+
+def add(cid, **o): CAST[cid] = o; return o
+
+
+def also(cid, base, **o):
+    """Another costume for someone already cast."""
+    b = CAST[base]; keep = {k: b[k] for k in ('head', 'build', 'tall', 'skin', 'idle', 'gait', 'stoop') if k in b}
+    keep.setdefault('head', b['body'])
+    CAST[cid] = {'hero': 2 if b.get('hero') else 0, 'same': base, **keep, **o}
+
+
+# ------------------------------------------------------------------ the five
+add('renton', hero=1, head=M(11), body=M(7), hair='#5a3c2a', tone=1, fullscalp=-.004, skin=[.97, .95, .95], tired=.5, pallor=.15, face=dict(narrow=.05, gaunt=.8),
+    build=dict(all=-.07, waist=-.05, leg=-.08),
+    w=dict(top=G('#4a3524', 'wool', k=1.0, wear=.15), inner=tee('#b88a30', pat=('hoops', '#3e5e78', .09, .22), flat=.6), low=jeans('#4a4c52', fade=.3), shoe='#1e1a18'))
+
+add('spud', hero=1, head=M(6), body=M(12), hair='#96744c', root='#4a3422', tone=1, hc=1.1, tired=.4, freckles=1, face=dict(narrow=.04, chin=.004), tall=1.02,
+    swell=dict(puff=.022, spikes=.016, drop=.03, wide=.05),
+    build=dict(all=-.08, leg=-.06, sleeve=.1),
+    w=dict(top=G('#5c7290', 'denim', k=.6, flat=.3, fade=.2), inner=tee('#2f7a4a', flat=.5), low=jeans('#4a5e7a'), shoe=G('#b8b4a8', sole='#d8d4c8')))
+
+add('sickboy', hero=1, head=M(8), body=M(6), hair='#d6c89e', root='#7e6e50', tone=1, hc=.9, brows=('#6a5438', .5), face=dict(narrow=.06, jaw=-.05),
+    swell=dict(puff=.008, lift=.014, spikes=.012, edge=-.1),
+    build=dict(all=-.06, leg=-.08),
+    w=dict(top=G('#b4521e', 'jersey', flat=.9, close=1, pat=('swirl', '#6a2c16', .11, '#d88a2a'), trim='#1e1a1c', tw=.012),
+           arms=[(G('#b4521e', 'jersey', pat=('swirl', '#6a2c16', .11, '#d88a2a')), 0, .97)], low=G('#22242c', 'suit', k=1.0), shoe='#161414'))
+
+add('begbie', hero=1, head=M(7), body=M(12), hair='#2e241e', tone=1, tache=('#33281f', .8), flush=.5, face=dict(jaw=.08), tall=.96,
+    build=dict(chest=.1, waist=.08, arm=.14, all=.03),
+    w=dict(top=G('#2a4a70', 'denim', k=.6, flat=.3, fade=.2), inner=tee('#dcd8cc', flat=.4), low=G('#3a3a3e', 'suit', k=.9), shoe='#1a1816'))
+
+add('tommy', hero=1, head='Sports_Male_02', body=M(16), hair='#7a5838', tone=1, flush=.3, face=dict(jaw=.04), tall=1.01,
+    build=dict(chest=.08, arm=.14, waist=-.02),
+    w=dict(top=tee('#b02a2c', flat=1), low=jeans('#34445e'), shoe=G('#c8c4bc', sole='#e0dcd0')))
+
+ANIMALS = {}
