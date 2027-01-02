@@ -108,7 +108,7 @@ export function createLibrary(R) {
       sG: vec4(g('wet', 0), sss, g('macro', K[4]), K[0]),
       sC: vec4(worn[0], worn[1], worn[2], 1),
       sS: vec4(sc[0], sc[1], sc[2], g('trans', kind === 'leaf' ? .6 : kind === 'cloth' || kind === 'paper' ? .4 : .1)),
-      sM: vec4(1, 0, 0, 0), sT: vec4(kind === 'velvet' ? 1.2 : kind === 'silk' ? .5 : kind === 'cloth' ? .25 : 0, 0, 0, 0), sK: vec4(0, num(o.ember, .15), 1, 0),
+      sM: vec4(1, 0, 0, 0), sT: vec4(kind === 'velvet' ? 1.2 : kind === 'silk' ? .5 : kind === 'cloth' ? .25 : 0, 0, 0, 0), sK: vec4(0, num(o.ember, .15), 1, num(o.facet, 0)),
     });
     s.defs.S_FINISH = o.finish !== false && TUNE.on.finish;
     s.patch = patchFor(lib); s.surf = true; s.kind = kind;
@@ -156,7 +156,7 @@ export function createLibrary(R) {
       relief(s, num(p.depth ?? p.pom?.depth, base * pom), p.carve !== false && L.kind !== 'ground');
       s.uniforms.sT.value.z = ORGANIC.has(lid) && p.anti !== false ? 1 : 0;
       const nat = NATURAL[lid];
-      if (nat || p.strata !== undefined) s.uniforms.sK.value.set(num(p.strata, nat?.[0] || 0), num(p.ember, nat?.[1] ?? 1), num(p.strataScale, 1), 0);
+      if (nat || p.strata !== undefined) s.uniforms.sK.value.set(num(p.strata, nat?.[0] || 0), num(p.ember, nat?.[1] ?? 1), num(p.strataScale, 1), num(p.facet, 0));
       if (glass) { Object.assign(m, { transparent: true, opacity: num(p.opacity, .3), depthWrite: false }); m.color.multiplyScalar(.5); m.envMapIntensity = 1.5; }
       if (L.kind === 'stained') { s.uniforms.sT.value.y = num(p.glow, 1.6); m.color.multiplyScalar(.4); m.side = THREE.DoubleSide; }
       if (p.side === 'double' || p.double) m.side = THREE.DoubleSide;

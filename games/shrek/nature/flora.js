@@ -287,7 +287,7 @@ export class Grove {
     }
     const im = new THREE.InstancedMesh(g, M.mat, cap);
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); im.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    if (M.depth) im.customDepthMaterial = M.depth;
+    if (M.depth) im.customDepthMaterial = M.depth; im.userData.velocity = false;
     im.castShadow = shadow ?? (S.o.shadow ?? this.flora.casts(S.k, l)); im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.visible = false;
     if (!(p.mat in S.tints)) S.tints[p.mat] = colorOf(tintOf(p.mat, S.o));
     im.userData.tint = S.tints[p.mat];

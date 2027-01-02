@@ -184,7 +184,7 @@ export async function createFx(R) {
     if (E.o.light === undefined && E.D.fire && !E.o.actor && R.lights?.list?.some(l => l.flicker && !l.d.fx && Math.hypot(l.l.position.x - E.x, l.l.position.y - E.y - .5, l.l.position.z - E.z) < 1.8 * Math.max(1, E.s))) return;
     const c = E.c != null ? rgb(E.c) : rgb(L[0]), k = (typeof E.o.light === 'number' ? E.o.light : 1) * Math.min(4, E.s * E.s < 1 ? Math.max(.4, E.s) : E.s);
     E.lampI = L[1] * k;
-    E.lamp = R.addLight({ pos: [E.x, E.y + L[3] * E.s, E.z], color: new THREE.Color(...c), intensity: E.lampI, range: L[2] * clamp(Math.sqrt(E.s), .6, 2.5), flicker: E.D.fire ? (E.name === 'candle' ? .4 : 1) : .3, dynamic: !!(E.o.actor || E.o._timed || E.D.prio), priority: E.D.prio || 1, halo: E.D.halo ?? .5, fx: true });
+    E.lamp = R.addLight({ pos: [E.x, E.y + L[3] * E.s, E.z], color: new THREE.Color(...c), intensity: E.lampI, range: L[2] * clamp(Math.sqrt(E.s), .6, 2.5), flicker: E.D.fire ? (E.name === 'candle' ? .4 : 1) : .3, dynamic: !!(E.o.actor || E.o._timed || E.D.prio), priority: E.D.prio || 1, halo: E.D.halo ?? .5, fx: true, passing: !!(E.D.prio || (E.o._timed && E.o._timed < 8) || !E.D.fire) });
   }
   function run(E, dt) {
     const D = E.D; K.keep = E.keep; K.clear = !!D.clear || (!!D.fire && !E.o.fixed && !E.o.actor && !!E.o.size) || (!!D.fire && !E.o.actor && E.name !== 'candle' ? 2 : false);

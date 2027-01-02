@@ -48,7 +48,17 @@ export function createLights(R) {
   }
 
   const live = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === R.scene) return true; } return false; };
-  const active = [], halos = [];
+  const active = [], halos = [], passing = [];
+  // Intensity and reach a lamp has in this mood, without flicker.
+  function power(e, look) {
+    const l = e.l; let i = l.intensity, r = l.distance;
+    if (!e.d.dynamic && look) {
+      const hot = l.color.g < l.color.r * .15 && l.color.b < l.color.r * .15, rk = (look.lampReach ?? 1) * (hot ? look.hotReach ?? 1 : 1);
+      i *= (look.lampK ?? 1) * (hot ? look.hotK ?? 1 : 1);
+      if (rk !== 1 && r > 0) r = Math.max(Math.min(r, 6), r * rk);
+    }
+    return [i, r];
+  }
 
   function update(dt, cam, focus, snap, haloK, look) {
     const gain = look?.lampK ?? 1, reach = look?.lampReach ?? 1, sat = look?.lampSat ?? 1;
@@ -74,7 +84,7 @@ export function createLights(R) {
     const Pn = cand.filter(e => !S.includes(e)).slice(0, pool.length - nf);
     const chosen = new Set([...S, ...Pn]);
     for (const e of list) { e.on = chosen.has(e); e.w = snap || !e.vis ? (e.on ? 1 : 0) : e.on ? Math.min(1, e.w + dt * TUNE.lightFadePerSec) : 0; }
-    active.length = 0; halos.length = 0;
+    active.length = 0; halos.length = 0; passing.length = 0;
     const put = (L, e) => {
       const l = e.l; L.position.copy(e.pos); L.color.copy(l.color); L.intensity = l.intensity * e.k * e.w; L.distance = l.distance; L.decay = l.decay;
       if (!e.d.dynamic) {
@@ -86,13 +96,13 @@ export function createLights(R) {
         if (sat !== 1) { const c = L.color, g = c.r * .2126 + c.g * .7152 + c.b * .0722; c.setRGB(Math.max(0, g + (c.r - g) * sat), Math.max(0, g + (c.g - g) * sat), Math.max(0, g + (c.b - g) * sat)); }
       }
       if (e.flicker && TUNE.on.flicker) L.position.x += flick(R.time * 5, e.seed + 3) * .03 * e.flicker;
-      active.push(L);
+      active.push(L); if (e.d.passing || e.d.keep) passing.push(L);
       const h = (e.d.halo ?? (e.spot ? 0 : 1)) * haloK;
       if (h > 0) halos.push({ pos: L.position, r: Math.min(8, (l.distance || 10) * .6), col: e.col.copy(l.color).multiplyScalar(L.intensity * .0016 * h) });
     };
     pool.forEach((L, i) => {
       if (i < Pn.length) put(L, Pn[i]);
-      else if (i - Pn.length < nf) { const f = flashes[flashes.length - 1 - (i - Pn.length)], u = 1 - f.t / f.dur; L.position.copy(f.pos); L.color.copy(f.col); L.intensity = f.i * u * u; L.distance = f.range; L.decay = 2; active.push(L); }
+      else if (i - Pn.length < nf) { const f = flashes[flashes.length - 1 - (i - Pn.length)], u = 1 - f.t / f.dur; L.position.copy(f.pos); L.color.copy(f.col); L.intensity = f.i * u * u; L.distance = f.range; L.decay = 2; active.push(L); passing.push(L); }
       else { L.intensity = 0; L.distance = .01; }
     });
     spots.forEach((L, i) => {
@@ -106,7 +116,7 @@ export function createLights(R) {
     });
   }
   return {
-    add, flash, update, setBudget, list, active, halos, pool,
+    add, flash, update, setBudget, power, list, active, halos, pool, passing,
     clear() { for (const e of [...list]) drop(e); flashes.length = 0; },
     clearFlashes() { flashes.length = 0; },
   };

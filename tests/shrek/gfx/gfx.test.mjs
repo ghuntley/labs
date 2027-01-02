@@ -81,3 +81,9 @@ test('wrapped and borrowed shader hooks are not doubled', () => {
   const c = m.clone(); c.onBeforeCompile = inner; c.customProgramCacheKey = key;
   hook(c); assert.equal(c.onBeforeCompile, inner); assert.ok(STATE.get(c).hooked);
 });
+
+test('adapt can be switched off per set', () => {
+  assert.ok(resolveLook('lava').adapt > 0);
+  assert.equal(resolveLook('lava', {}, { adapt: false }).adapt, 0);
+  assert.equal(resolveLook('lair', { adapt: .05 }).adapt, .05);
+});

@@ -243,7 +243,7 @@ export function createPhysics(R, F, r) {
     else if (B.mat === 'glass') mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .08, metalness: .3, transparent: true, opacity: .6, emissive: 0x203040, envMapIntensity: 2 });
     else mat = R.material(B.mat, { color: B.color, pom: 0, side: 'double' });
     const n = Math.max(8, cap()), im = new THREE.InstancedMesh(g, mat, n);
-    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.frustumCulled = false; im.castShadow = R.q.level >= 2 && B.mat !== 'glass'; im.receiveShadow = true; im.userData.noGi = true;
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.frustumCulled = false; im.castShadow = R.q.level >= 2 && B.mat !== 'glass'; im.receiveShadow = true; im.userData.noGi = true; im.userData.velocity = true;
     im.setColorAt(0, _c.set(1, 1, 1));
     F.root.add(im); batches.set(key, b = { im, n, list: [], B }); return b;
   }

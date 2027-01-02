@@ -1,0 +1,1412 @@
+{
+"accordion.2": {
+"model": "ardy",
+"prompt": "A person plays an accordion.",
+"score": 0.5773
+},
+"beckon.0": {
+"model": "ardy",
+"prompt": "A person beckons someone over with the right hand.",
+"score": 0.8977
+},
+"beckon.3": {
+"model": "ardy",
+"prompt": "A person beckons someone over with the right hand.",
+"score": 0.9245
+},
+"bellybump.5": {
+"model": "ardy",
+"prompt": "A person jumps forward thrusting the hips and belly out.",
+"score": 0.6508
+},
+"blow.1": {
+"model": "ardy",
+"prompt": "A person takes a deep breath and blows forward.",
+"score": 0.2835
+},
+"blowkiss.2": {
+"model": "ardy",
+"prompt": "A person blows a kiss with the right hand.",
+"score": 0.9448
+},
+"bow.1": {
+"model": "ardy",
+"prompt": "A person takes a theatrical bow.",
+"score": 0.9602
+},
+"bow.3": {
+"model": "ardy",
+"prompt": "A person takes a theatrical bow.",
+"score": 0.9425
+},
+"carry.0": {
+"model": "ardy",
+"prompt": "A person stands holding a heavy box in both arms.",
+"score": 0.8922
+},
+"celebrate.0": {
+"model": "ardy",
+"prompt": "A person jumps up and down in celebration.",
+"score": 0.8364
+},
+"celebrate.2": {
+"model": "ardy",
+"prompt": "A person jumps up and down in celebration.",
+"score": 0.8896
+},
+"clutch.3": {
+"model": "ardy",
+"prompt": "A person clasps their hands together in front of their chest.",
+"score": 0.7765
+},
+"collapse.1": {
+"model": "ardy",
+"prompt": "A person faints and falls to the ground.",
+"score": 0.769
+},
+"collapse.3": {
+"model": "ardy",
+"prompt": "A person collapses to their knees and then falls over.",
+"score": 0.9028
+},
+"cower.1": {
+"model": "ardy",
+"prompt": "A person crouches down and covers their head in fear.",
+"score": 0.7366
+},
+"cower.2": {
+"model": "ardy",
+"prompt": "A person crouches and trembles in fear.",
+"score": 0.8277
+},
+"cower.3": {
+"model": "ardy",
+"prompt": "A person cowers in fear with hands over their head.",
+"score": 0.6174
+},
+"crossed.0": {
+"model": "ardy",
+"prompt": "A person stands with arms crossed.",
+"score": 0.8843
+},
+"cry.1": {
+"model": "ardy",
+"prompt": "A person sobs covering their face with both hands.",
+"score": 0.8351
+},
+"dismiss.1": {
+"model": "ardy",
+"prompt": "A person makes a dismissive gesture with the right hand.",
+"score": 0.9319
+},
+"dismiss2.5": {
+"model": "ardy",
+"prompt": "A person shoos someone away with the right hand.",
+"score": 0.9014
+},
+"dodge.1": {
+"model": "ardy",
+"prompt": "A person jumps back to avoid an attack.",
+"score": 0.8161
+},
+"dodge.4": {
+"model": "ardy",
+"prompt": "A person jumps back to avoid an attack.",
+"score": 0.8741
+},
+"ears.3": {
+"model": "ardy",
+"prompt": "A person covers their ears to block out noise.",
+"score": 0.9585
+},
+"eat.1": {
+"model": "ardy",
+"prompt": "A person eats an apple.",
+"score": 0.7916
+},
+"facepalm.3": {
+"model": "ardy",
+"prompt": "A person puts their right hand on their face in exasperation.",
+"score": 0.7018
+},
+"facepalm.4": {
+"model": "ardy",
+"prompt": "A person facepalms with the right hand.",
+"score": 0.6648
+},
+"fallback.2": {
+"model": "ardy",
+"prompt": "A person falls backward and lands flat on their back.",
+"score": 0.9214
+},
+"fallback.6": {
+"model": "ardy",
+"prompt": "A person gets knocked down and falls on their back.",
+"score": 0.9144
+},
+"fallfront.0": {
+"model": "ardy",
+"prompt": "A person falls forward onto the ground.",
+"score": 0.8064
+},
+"fallfront.4": {
+"model": "ardy",
+"prompt": "A person falls forward onto the ground.",
+"score": 0.8719
+},
+"fallfront.5": {
+"model": "ardy",
+"prompt": "A person collapses forward onto the floor.",
+"score": 0.8204
+},
+"fistpump.0": {
+"model": "ardy",
+"prompt": "A person pumps their right fist in the air in celebration.",
+"score": 0.876
+},
+"fistpump.3": {
+"model": "ardy",
+"prompt": "A person pumps their right fist in the air in celebration.",
+"score": 0.8707
+},
+"flex.2": {
+"model": "ardy",
+"prompt": "A person strikes a bodybuilder pose flexing both arms.",
+"score": 0.5538
+},
+"flex.3": {
+"model": "ardy",
+"prompt": "A person flexes both biceps.",
+"score": 0.5265
+},
+"flurry.0": {
+"model": "ardy",
+"prompt": "A person throws a rapid flurry of punches.",
+"score": 0.6867
+},
+"g_getup2.8": {
+"model": "ardy",
+"prompt": "A person stands up quickly from lying down.",
+"score": 0.7861
+},
+"g_getup2.9": {
+"model": "ardy",
+"prompt": "A person gets up quickly from lying on their back.",
+"score": 0.8619
+},
+"g_getup3.3": {
+"model": "ardy",
+"prompt": "A person gets up from lying on the back.",
+"score": 0.8288
+},
+"g_getup4.5": {
+"model": "ardy",
+"prompt": "A person gets up quickly after falling.",
+"score": 0.8733
+},
+"g_getup4.7": {
+"model": "ardy",
+"prompt": "A person gets up quickly after falling.",
+"score": 0.8669
+},
+"g_getupf.1": {
+"model": "ardy",
+"prompt": "A person pushes up off the floor and stands.",
+"score": 0.632
+},
+"g_getupf2.3": {
+"model": "ardy",
+"prompt": "A person gets up quickly from lying face down.",
+"score": 0.9081
+},
+"gasp.1": {
+"model": "ardy",
+"prompt": "A person is shocked and puts both hands over their mouth.",
+"score": 0.709
+},
+"gasp.3": {
+"model": "ardy",
+"prompt": "A person gasps in surprise and covers their mouth with both hands.",
+"score": 0.7875
+},
+"gasp.4": {
+"model": "ardy",
+"prompt": "A person is shocked and puts both hands over their mouth.",
+"score": 0.7049
+},
+"grab.4": {
+"model": "ardy",
+"prompt": "A person lunges forward to grab something with both hands.",
+"score": 0.8672
+},
+"grab.5": {
+"model": "ardy",
+"prompt": "A person grabs an object in front of them with both hands.",
+"score": 0.9017
+},
+"guardpole.3": {
+"model": "ardy",
+"prompt": "A person stands holding a staff upright in the right hand.",
+"score": 0.7023
+},
+"handships.0": {
+"model": "ardy",
+"prompt": "A person stands with hands on hips.",
+"score": 0.3131
+},
+"handships.3": {
+"model": "ardy",
+"prompt": "A person stands impatiently with both hands on the hips.",
+"score": 0.7236
+},
+"handsout.3": {
+"model": "ardy",
+"prompt": "A person spreads both hands out with palms up.",
+"score": 0.8599
+},
+"haymaker.2": {
+"model": "ardy",
+"prompt": "A person winds up and throws a powerful right hook.",
+"score": 0.9694
+},
+"heldback.2": {
+"model": "ardy",
+"prompt": "A person tries to lunge forward while restrained.",
+"score": 0.1584
+},
+"highfive.0": {
+"model": "ardy",
+"prompt": "A person gives a high five with the right hand.",
+"score": 0.9368
+},
+"hitbig.2": {
+"model": "ardy",
+"prompt": "A person stumbles backward several steps after being hit.",
+"score": 0.8846
+},
+"hitbig.3": {
+"model": "ardy",
+"prompt": "A person takes a heavy hit and staggers backward.",
+"score": 0.7812
+},
+"hitbig.7": {
+"model": "ardy",
+"prompt": "A person gets hit hard and nearly falls backward.",
+"score": 0.8158
+},
+"hitchest.0": {
+"model": "ardy",
+"prompt": "A person gets hit in the chest and recoils.",
+"score": 0.7664
+},
+"hitface.3": {
+"model": "ardy",
+"prompt": "A person gets punched in the face and recoils.",
+"score": 0.8748
+},
+"hitgut.0": {
+"model": "ardy",
+"prompt": "A person gets punched in the stomach and doubles over.",
+"score": 0.7982
+},
+"hitgut.2": {
+"model": "ardy",
+"prompt": "A person gets punched in the stomach and doubles over.",
+"score": 0.8187
+},
+"holdup.1": {
+"model": "ardy",
+"prompt": "A person struggles to hold something heavy overhead.",
+"score": 0.6089
+},
+"hop.0": {
+"model": "ardy",
+"prompt": "A person hops in place.",
+"score": 0.9543
+},
+"hop.3": {
+"model": "ardy",
+"prompt": "A person hops in place.",
+"score": 0.9619
+},
+"i_akimbo.2": {
+"model": "ardy",
+"prompt": "A person stands with both hands on hips, shifting weight impatiently.",
+"score": 0.7919
+},
+"i_behind.1": {
+"model": "ardy",
+"prompt": "A person stands at ease with hands behind the back, rocking slightly.",
+"score": 0.3048
+},
+"i_behind.2": {
+"model": "ardy",
+"prompt": "A person stands with hands clasped behind the back.",
+"score": 0.4003
+},
+"i_belly.0": {
+"model": "ardy",
+"prompt": "A person stands contentedly with both hands resting on their belly.",
+"score": 0.607
+},
+"i_belly.1": {
+"model": "ardy",
+"prompt": "A person pats their belly contentedly while standing.",
+"score": 0.1155
+},
+"i_belt.2": {
+"model": "ardy",
+"prompt": "A person stands with thumbs hooked in their belt.",
+"score": 0.5416
+},
+"i_belt.3": {
+"model": "ardy",
+"prompt": "A person stands relaxed with hands resting on their belt.",
+"score": 0.2814
+},
+"i_braced.1": {
+"model": "ardy",
+"prompt": "A person stands in a guarded stance ready to brawl.",
+"score": 0.7513
+},
+"i_chin.2": {
+"model": "ardy",
+"prompt": "A person stands thinking with one hand on the chin and the other arm across the body.",
+"score": 0.8391
+},
+"i_chin.3": {
+"model": "ardy",
+"prompt": "A person ponders with hand on chin.",
+"score": 0.9007
+},
+"i_clasp.0": {
+"model": "ardy",
+"prompt": "A person stands politely with hands clasped in front.",
+"score": 0.3489
+},
+"i_clasp.2": {
+"model": "ardy",
+"prompt": "A person stands politely with hands clasped in front.",
+"score": 0.263
+},
+"i_fists.0": {
+"model": "ardy",
+"prompt": "A person stands angrily with clenched fists at their sides.",
+"score": 0.3136
+},
+"i_fists.2": {
+"model": "ardy",
+"prompt": "A person stands angrily with clenched fists at their sides.",
+"score": 0.3923
+},
+"i_fold.0": {
+"model": "ardy",
+"prompt": "A person stands with arms crossed, shifting weight.",
+"score": 0.7729
+},
+"i_fold.2": {
+"model": "ardy",
+"prompt": "A person stands with arms crossed, shifting weight.",
+"score": 0.7124
+},
+"i_free.2": {
+"model": "ardy",
+"prompt": "A person stands casually with weight on one leg.",
+"score": 0.1051
+},
+"i_heart.0": {
+"model": "ardy",
+"prompt": "A person stands with the right hand over their heart.",
+"score": 0.2504
+},
+"i_heart.1": {
+"model": "ardy",
+"prompt": "A person stands touched with one hand on the chest.",
+"score": 0.1365
+},
+"i_heavy.1": {
+"model": "ardy",
+"prompt": "A burly man stands impatiently with a wide stance.",
+"score": 0.4337
+},
+"i_heavy.4": {
+"model": "ardy",
+"prompt": "A burly man stands impatiently with a wide stance.",
+"score": 0.4137
+},
+"i_hip.1": {
+"model": "ardy",
+"prompt": "A person waits casually with one hand resting on the hip.",
+"score": 0.0482
+},
+"i_hip.3": {
+"model": "ardy",
+"prompt": "A person waits casually with one hand resting on the hip.",
+"score": 0.5574
+},
+"i_hug.1": {
+"model": "ardy",
+"prompt": "A person stands insecurely holding their own arms.",
+"score": 0.3599
+},
+"i_hug.3": {
+"model": "ardy",
+"prompt": "A person stands insecurely holding their own arms.",
+"score": 0.2607
+},
+"i_lady.2": {
+"model": "ardy",
+"prompt": "A woman stands gracefully with her weight on one hip.",
+"score": 0.2314
+},
+"i_lapels.1": {
+"model": "ardy",
+"prompt": "A person stands pompously with chest out and hands gripping their vest.",
+"score": 0.5559
+},
+"i_lapels.2": {
+"model": "ardy",
+"prompt": "A person stands proudly holding the lapels of their coat.",
+"score": 0.3195
+},
+"i_proud.0": {
+"model": "ardy",
+"prompt": "A person stands haughtily with chest puffed out and chin raised.",
+"score": -0.0048
+},
+"i_proud.2": {
+"model": "ardy",
+"prompt": "A person stands haughtily with chest puffed out and chin raised.",
+"score": 0.0217
+},
+"i_ready.2": {
+"model": "ardy",
+"prompt": "A person stands eagerly with hands held up in front, bouncing slightly.",
+"score": 0.2716
+},
+"i_slump.0": {
+"model": "ardy",
+"prompt": "A person stands dejectedly with slumped shoulders and hanging arms.",
+"score": 0.4816
+},
+"i_slump.1": {
+"model": "ardy",
+"prompt": "A person stands exhausted and slumped.",
+"score": -0.0339
+},
+"i_slump.2": {
+"model": "ardy",
+"prompt": "A person stands dejectedly with slumped shoulders and hanging arms.",
+"score": 0.6627
+},
+"i_slump.3": {
+"model": "ardy",
+"prompt": "A person stands exhausted and slumped.",
+"score": 0.4978
+},
+"i_wring.0": {
+"model": "ardy",
+"prompt": "A person stands nervously wringing their hands.",
+"score": 0.1142
+},
+"i_wring.3": {
+"model": "ardy",
+"prompt": "A person waits anxiously fidgeting with clasped hands.",
+"score": 0.5969
+},
+"kneel.0": {
+"model": "ardy",
+"prompt": "A person kneels on one knee.",
+"score": 0.8844
+},
+"lariat.1": {
+"model": "ardy",
+"prompt": "A person charges forward swinging the right arm wide.",
+"score": 0.6099
+},
+"laugh.3": {
+"model": "ardy",
+"prompt": "A person laughs heartily holding their belly.",
+"score": 0.8793
+},
+"laugh2.0": {
+"model": "ardy",
+"prompt": "A person laughs heartily holding their belly.",
+"score": 0.8743
+},
+"laugh2.5": {
+"model": "ardy",
+"prompt": "A person giggles covering their mouth with one hand.",
+"score": 0.5085
+},
+"laughloop.0": {
+"model": "ardy",
+"prompt": "A person laughs uncontrollably holding their belly.",
+"score": 0.8389
+},
+"laughloop.3": {
+"model": "ardy",
+"prompt": "A person laughs uncontrollably holding their belly.",
+"score": 0.633
+},
+"laughloop.4": {
+"model": "ardy",
+"prompt": "A person laughs and points at someone.",
+"score": 0.5253
+},
+"lie.0": {
+"model": "ardy",
+"prompt": "A person lies on their back on the ground relaxing.",
+"score": 0.8528
+},
+"lie.2": {
+"model": "ardy",
+"prompt": "A person lies on their back on the ground relaxing.",
+"score": 0.8715
+},
+"liefront.3": {
+"model": "ardy",
+"prompt": "A person lies face down on the ground.",
+"score": 0.8871
+},
+"lift.0": {
+"model": "ardy",
+"prompt": "A person lifts a heavy object from the ground above their head.",
+"score": 0.907
+},
+"nod.2": {
+"model": "ardy",
+"prompt": "A person nods their head in agreement.",
+"score": 0.6294
+},
+"pickup.0": {
+"model": "ardy",
+"prompt": "A person bends down and picks something up from the floor with the right hand.",
+"score": 0.6485
+},
+"plead.2": {
+"model": "ardy",
+"prompt": "A person begs with hands clasped together.",
+"score": 0.7067
+},
+"point.0": {
+"model": "ardy",
+"prompt": "A person points forward with the right hand.",
+"score": 0.9172
+},
+"point2.2": {
+"model": "ardy",
+"prompt": "A person points forward angrily with the right hand.",
+"score": 0.7815
+},
+"pound.2": {
+"model": "ardy",
+"prompt": "A person leaps up and pounds the ground with both fists.",
+"score": 0.6791
+},
+"present.0": {
+"model": "ardy",
+"prompt": "A person presents something to the right with an open hand.",
+"score": 0.6452
+},
+"pull.1": {
+"model": "ardy",
+"prompt": "A person leans back and pulls a heavy rope with both hands.",
+"score": 0.5635
+},
+"pull.5": {
+"model": "ardy",
+"prompt": "A person plays tug of war pulling a rope.",
+"score": 0.6103
+},
+"putdown.0": {
+"model": "ardy",
+"prompt": "A person bends down and puts an object on the floor.",
+"score": 0.7734
+},
+"ride.3": {
+"model": "ardy",
+"prompt": "A person rides a horse.",
+"score": 0.9191
+},
+"scoff.0": {
+"model": "ardy",
+"prompt": "A person scoffs and turns their head away.",
+"score": 0.0812
+},
+"scrub.3": {
+"model": "ardy",
+"prompt": "A person scrubs the floor on hands and knees.",
+"score": 0.5962
+},
+"search.2": {
+"model": "ardy",
+"prompt": "A person shades their eyes with one hand and looks around.",
+"score": 0.7267
+},
+"shiver.0": {
+"model": "ardy",
+"prompt": "A person shivers from the cold hugging themselves.",
+"score": 0.7336
+},
+"shiver.1": {
+"model": "ardy",
+"prompt": "A person rubs their arms and shivers in the cold.",
+"score": 0.9701
+},
+"shove.3": {
+"model": "ardy",
+"prompt": "A person pushes someone away hard with both hands.",
+"score": 0.9578
+},
+"shrug.1": {
+"model": "ardy",
+"prompt": "A person shrugs with both palms up.",
+"score": 0.8484
+},
+"shush.3": {
+"model": "ardy",
+"prompt": "A person makes a shushing gesture with the right hand.",
+"score": 0.4628
+},
+"sing.2": {
+"model": "ardy",
+"prompt": "A person sings opera with one hand on the chest and the other outstretched.",
+"score": 0.5326
+},
+"sitground.4": {
+"model": "ardy",
+"prompt": "A person sits cross-legged on the floor.",
+"score": 0.9548
+},
+"sitground.5": {
+"model": "ardy",
+"prompt": "A person sits on the floor leaning back on their hands.",
+"score": 0.9638
+},
+"sleep.1": {
+"model": "ardy",
+"prompt": "A person lies on their back asleep with a hand on their stomach.",
+"score": 0.699
+},
+"slip.5": {
+"model": "ardy",
+"prompt": "A person has their legs swept out and falls on their back.",
+"score": 0.9022
+},
+"snap.2": {
+"model": "ardy",
+"prompt": "A person snaps the fingers of their right hand.",
+"score": 0.3929
+},
+"stomp.1": {
+"model": "ardy",
+"prompt": "A person stamps one foot on the ground in anger.",
+"score": 0.8239
+},
+"stomp2.0": {
+"model": "ardy",
+"prompt": "A person stamps one foot on the ground in anger.",
+"score": 0.7184
+},
+"stretch.3": {
+"model": "ardy",
+"prompt": "A person stretches with both arms raised overhead.",
+"score": 0.8454
+},
+"struggle.2": {
+"model": "ardy",
+"prompt": "A person writhes and struggles to escape someone's grip.",
+"score": 0.394
+},
+"struggle.4": {
+"model": "ardy",
+"prompt": "A person struggles violently against restraints.",
+"score": 0.1255
+},
+"swat.0": {
+"model": "ardy",
+"prompt": "A person swats at a fly with the right hand.",
+"score": 0.3727
+},
+"swing2.4": {
+"model": "ardy",
+"prompt": "A person swings a baseball bat hard.",
+"score": 0.6056
+},
+"t_beat.0": {
+"model": "ardy",
+"prompt": "A person emphasizes a point with small beats of the right hand.",
+"score": 0.5466
+},
+"t_beg.0": {
+"model": "ardy",
+"prompt": "A person pleads with both hands held out.",
+"score": 0.7761
+},
+"t_beg.2": {
+"model": "ardy",
+"prompt": "A person pleads with both hands held out.",
+"score": 0.4895
+},
+"t_chop.0": {
+"model": "ardy",
+"prompt": "A person makes a chopping gesture with the right hand while arguing.",
+"score": 0.6057
+},
+"t_chop.2": {
+"model": "ardy",
+"prompt": "A person makes a chopping gesture with the right hand while arguing.",
+"score": 0.5611
+},
+"t_creep.0": {
+"model": "ardy",
+"prompt": "A person leans forward and gestures slyly with the right hand.",
+"score": 0.1474
+},
+"t_drop.1": {
+"model": "ardy",
+"prompt": "A person makes a half-hearted gesture and drops the arm.",
+"score": 0.6126
+},
+"t_drop.3": {
+"model": "ardy",
+"prompt": "A person makes a half-hearted gesture and drops the arm.",
+"score": 0.3872
+},
+"t_explain.4": {
+"model": "ardy",
+"prompt": "A person explains something using both hands.",
+"score": 0.4109
+},
+"t_fidget.0": {
+"model": "ardy",
+"prompt": "A person fidgets nervously with their hands.",
+"score": 0.3184
+},
+"t_fidget.1": {
+"model": "ardy",
+"prompt": "A person wrings their hands anxiously.",
+"score": 0.3884
+},
+"t_fidget.2": {
+"model": "ardy",
+"prompt": "A person fidgets nervously with their hands.",
+"score": 0.0814
+},
+"t_flat.1": {
+"model": "ardy",
+"prompt": "A person moves the right hand sideways palm down to say enough.",
+"score": 0.5183
+},
+"t_flat.3": {
+"model": "ardy",
+"prompt": "A person moves the right hand sideways palm down to say enough.",
+"score": 0.4494
+},
+"t_gape.0": {
+"model": "ardy",
+"prompt": "A person steps back in amazement with hands raised.",
+"score": 0.7383
+},
+"t_gape.1": {
+"model": "ardy",
+"prompt": "A person is astonished and leans back.",
+"score": 0.5436
+},
+"t_halt.2": {
+"model": "ardy",
+"prompt": "A person holds up both hands to say stop.",
+"score": 0.6299
+},
+"t_halt.4": {
+"model": "ardy",
+"prompt": "A person holds up both hands to say stop.",
+"score": 0.5508
+},
+"t_jab.2": {
+"model": "ardy",
+"prompt": "A person jabs their right finger accusingly at someone.",
+"score": 0.8678
+},
+"t_jab.4": {
+"model": "ardy",
+"prompt": "A person jabs their right finger accusingly at someone.",
+"score": 0.8694
+},
+"t_nape.0": {
+"model": "ardy",
+"prompt": "A person rubs the back of their neck awkwardly with the right hand.",
+"score": 0.7582
+},
+"t_nape.2": {
+"model": "ardy",
+"prompt": "A person rubs the back of their neck awkwardly with the right hand.",
+"score": 0.7398
+},
+"t_offer.4": {
+"model": "ardy",
+"prompt": "A person gestures with an open right hand while talking.",
+"score": 0.3945
+},
+"t_open.1": {
+"model": "ardy",
+"prompt": "A person spreads both hands apart palms up while explaining.",
+"score": 0.9137
+},
+"t_open.3": {
+"model": "ardy",
+"prompt": "A person spreads both hands apart palms up while explaining.",
+"score": 0.6681
+},
+"t_raise.0": {
+"model": "ardy",
+"prompt": "A person raises both arms up in celebration.",
+"score": 0.8431
+},
+"t_raise.2": {
+"model": "ardy",
+"prompt": "A person raises both arms up in celebration.",
+"score": 0.7923
+},
+"t_reach.0": {
+"model": "ardy",
+"prompt": "A person reaches out gently toward someone with the right hand.",
+"score": 0.7494
+},
+"t_reach.2": {
+"model": "ardy",
+"prompt": "A person reaches out gently toward someone with the right hand.",
+"score": 0.6684
+},
+"t_self.0": {
+"model": "ardy",
+"prompt": "A person places the right hand on their chest sincerely.",
+"score": 0.2538
+},
+"t_self.1": {
+"model": "ardy",
+"prompt": "A person points to themselves with the right hand.",
+"score": 0.5362
+},
+"t_self.2": {
+"model": "ardy",
+"prompt": "A person places the right hand on their chest sincerely.",
+"score": 0.055
+},
+"t_self.4": {
+"model": "ardy",
+"prompt": "A person places the right hand on their chest sincerely.",
+"score": 0.2255
+},
+"t_serenade.1": {
+"model": "ardy",
+"prompt": "A person serenades someone with an outstretched arm.",
+"score": 0.3045
+},
+"t_serenade.3": {
+"model": "ardy",
+"prompt": "A person serenades someone with an outstretched arm.",
+"score": 0.3824
+},
+"t_shake.0": {
+"model": "ardy",
+"prompt": "A person shakes both fists in frustration.",
+"score": 0.824
+},
+"t_shake.2": {
+"model": "ardy",
+"prompt": "A person shakes both fists in frustration.",
+"score": 0.8227
+},
+"t_slam.1": {
+"model": "ardy",
+"prompt": "A person brings both fists down in frustration.",
+"score": 0.3919
+},
+"t_slam.3": {
+"model": "ardy",
+"prompt": "A person brings both fists down in frustration.",
+"score": 0.4994
+},
+"t_spread.1": {
+"model": "ardy",
+"prompt": "A person spreads their arms wide in welcome.",
+"score": 0.9209
+},
+"t_spread.3": {
+"model": "ardy",
+"prompt": "A person spreads their arms wide in welcome.",
+"score": 0.8734
+},
+"t_spread.5": {
+"model": "ardy",
+"prompt": "A person spreads their arms wide in welcome.",
+"score": 0.9079
+},
+"t_sweep.1": {
+"model": "ardy",
+"prompt": "A person gestures broadly to the side with the right hand.",
+"score": 0.3492
+},
+"t_sweep.5": {
+"model": "ardy",
+"prompt": "A person gestures broadly to the side with the right hand.",
+"score": 0.4038
+},
+"t_talkbig.0": {
+"model": "ardy",
+"prompt": "A person talks animatedly with big gestures.",
+"score": 0.6528
+},
+"t_talkbig.4": {
+"model": "ardy",
+"prompt": "A person argues heatedly with large gestures.",
+"score": 0.8565
+},
+"t_talkbig.5": {
+"model": "ardy",
+"prompt": "A person gives an enthusiastic speech with grand gestures.",
+"score": 0.6371
+},
+"t_talksad.3": {
+"model": "ardy",
+"prompt": "A person speaks sorrowfully.",
+"score": 0.1219
+},
+"t_talkshy.3": {
+"model": "ardy",
+"prompt": "A person speaks apologetically.",
+"score": 0.0958
+},
+"t_talksly.0": {
+"model": "ardy",
+"prompt": "A person talks menacingly leaning forward.",
+"score": 0.7217
+},
+"t_talksly.3": {
+"model": "ardy",
+"prompt": "A person speaks in a sly scheming manner.",
+"score": 0.4759
+},
+"t_talkwarm.2": {
+"model": "ardy",
+"prompt": "A person talks warmly and affectionately.",
+"score": 0.366
+},
+"t_talkwarm.3": {
+"model": "ardy",
+"prompt": "A person speaks gently and tenderly.",
+"score": 0.0413
+},
+"t_wag.0": {
+"model": "ardy",
+"prompt": "A person wags their right index finger scolding someone.",
+"score": 0.8598
+},
+"t_wag.3": {
+"model": "ardy",
+"prompt": "A person shakes a raised finger in warning.",
+"score": 0.7138
+},
+"t_why.1": {
+"model": "ardy",
+"prompt": "A person gestures with both palms up asking why.",
+"score": 0.7352
+},
+"t_why.3": {
+"model": "ardy",
+"prompt": "A person gestures with both palms up asking why.",
+"score": 0.8069
+},
+"t_why.4": {
+"model": "ardy",
+"prompt": "A person throws up both hands in exasperation.",
+"score": 0.4981
+},
+"tantrum.2": {
+"model": "ardy",
+"prompt": "A person throws a tantrum stomping their feet.",
+"score": 0.5791
+},
+"taunt.1": {
+"model": "ardy",
+"prompt": "A person beckons an opponent with both hands in a fighting stance.",
+"score": 0.81
+},
+"thrust.1": {
+"model": "ardy",
+"prompt": "A person lunges and stabs forward with a sword in the right hand.",
+"score": 0.9066
+},
+"toss.1": {
+"model": "ardy",
+"prompt": "A person throws something overhead with both arms.",
+"score": 0.5917
+},
+"toss.5": {
+"model": "ardy",
+"prompt": "A person hurls an object forward with two hands.",
+"score": 0.4263
+},
+"trip.1": {
+"model": "ardy",
+"prompt": "A person stumbles forward and regains balance.",
+"score": 0.7111
+},
+"tug.2": {
+"model": "ardy",
+"prompt": "A person tugs repeatedly on something stuck with both hands.",
+"score": 0.7107
+},
+"wave.1": {
+"model": "ardy",
+"prompt": "A person waves enthusiastically with the right hand.",
+"score": 0.9425
+},
+"wave2.3": {
+"model": "ardy",
+"prompt": "A person waves enthusiastically overhead.",
+"score": 0.6082
+},
+"whistle.3": {
+"model": "ardy",
+"prompt": "A person puts fingers in mouth and whistles.",
+"score": 0.7556
+},
+"windup.3": {
+"model": "ardy",
+"prompt": "A person winds up for a big punch with the right arm.",
+"score": 0.7396
+},
+"wipe.2": {
+"model": "ardy",
+"prompt": "A person wipes their mouth with the back of their right hand.",
+"score": 0.5775
+},
+"x_bonk.1": {
+"model": "ardy",
+"prompt": "A person rubs the top of their head with both hands.",
+"score": 0.7281
+},
+"x_brawl.4": {
+"model": "ardy",
+"prompt": "A person shifts from foot to foot with fists raised.",
+"score": 0.558
+},
+"x_bump.0": {
+"model": "ardy",
+"prompt": "A person jumps forward and thrusts their hips forward.",
+"score": 0.6007
+},
+"x_butt.0": {
+"model": "ardy",
+"prompt": "A person leans back and then slams their head forward.",
+"score": 0.5002
+},
+"x_butt.4": {
+"model": "ardy",
+"prompt": "A person lunges forward head first.",
+"score": 0.7115
+},
+"x_chop.0": {
+"model": "ardy",
+"prompt": "A person swings an axe overhead and chops down hard.",
+"score": 0.8366
+},
+"x_chop.2": {
+"model": "ardy",
+"prompt": "A person raises both hands overhead and strikes downward.",
+"score": 0.6543
+},
+"x_chop.3": {
+"model": "ardy",
+"prompt": "A person swings an axe overhead and chops down hard.",
+"score": 0.855
+},
+"x_curtsy.2": {
+"model": "ardy",
+"prompt": "A person performs a curtsy.",
+"score": 0.736
+},
+"x_dash.1": {
+"model": "ardy",
+"prompt": "A person leaps forward in a quick dash.",
+"score": 0.6709
+},
+"x_dizzy.5": {
+"model": "ardy",
+"prompt": "A person sways dizzily holding their head.",
+"score": 0.2653
+},
+"x_give.0": {
+"model": "ardy",
+"prompt": "A person extends the right arm forward to hand over an object.",
+"score": 0.4311
+},
+"x_give.1": {
+"model": "ardy",
+"prompt": "A person reaches forward with the right hand and offers an object.",
+"score": 0.4921
+},
+"x_guard.3": {
+"model": "ardy",
+"prompt": "A person stands in a sword fighting stance.",
+"score": 0.6494
+},
+"x_hit.0": {
+"model": "ardy",
+"prompt": "A person gets hit hard in the face and snaps their head back.",
+"score": 0.6584
+},
+"x_hit.1": {
+"model": "ardy",
+"prompt": "A person is punched in the jaw and twists away.",
+"score": 0.4807
+},
+"x_hit.3": {
+"model": "ardy",
+"prompt": "A person gets hit from the side and staggers.",
+"score": 0.7577
+},
+"x_hit.4": {
+"model": "ardy",
+"prompt": "A person gets hit hard in the face and snaps their head back.",
+"score": 0.9124
+},
+"x_hit.5": {
+"model": "ardy",
+"prompt": "A person is punched in the jaw and twists away.",
+"score": 0.4902
+},
+"x_hit.6": {
+"model": "ardy",
+"prompt": "A person gets hit in the chest and stumbles back.",
+"score": 0.731
+},
+"x_hook.2": {
+"model": "ardy",
+"prompt": "A person swings a wide roundhouse punch with the right arm.",
+"score": 0.951
+},
+"x_hook.3": {
+"model": "ardy",
+"prompt": "A person throws a wide left hook punch.",
+"score": 0.8931
+},
+"x_hook.5": {
+"model": "ardy",
+"prompt": "A person swings a wide roundhouse punch with the right arm.",
+"score": 0.9267
+},
+"x_hurl.1": {
+"model": "ardy",
+"prompt": "A person performs a judo throw.",
+"score": 0.6694
+},
+"x_knock.0": {
+"model": "ardy",
+"prompt": "A person is blasted backward and falls on their back.",
+"score": 0.7754
+},
+"x_knock.1": {
+"model": "ardy",
+"prompt": "A person is thrown backward through the air and lands on their back.",
+"score": 0.6033
+},
+"x_knock.4": {
+"model": "ardy",
+"prompt": "A person is blasted backward and falls on their back.",
+"score": 0.8698
+},
+"x_knock.5": {
+"model": "ardy",
+"prompt": "A person is thrown backward through the air and lands on their back.",
+"score": 0.6724
+},
+"x_knock.6": {
+"model": "ardy",
+"prompt": "A person gets hit hard and spins and falls to the ground.",
+"score": 0.7421
+},
+"x_ko.0": {
+"model": "ardy",
+"prompt": "A person lies knocked out on their back with arms spread.",
+"score": 0.8784
+},
+"x_ko.1": {
+"model": "ardy",
+"prompt": "A person lies unconscious on the ground.",
+"score": 0.8185
+},
+"x_ko.3": {
+"model": "ardy",
+"prompt": "A person lies knocked out on their back with arms spread.",
+"score": 0.8678
+},
+"x_ko.5": {
+"model": "ardy",
+"prompt": "A person lies sprawled on their back.",
+"score": 0.8607
+},
+"x_kof.1": {
+"model": "ardy",
+"prompt": "A person lies sprawled face down on the ground.",
+"score": 0.6731
+},
+"x_kof.3": {
+"model": "ardy",
+"prompt": "A person lies sprawled face down on the ground.",
+"score": 0.7164
+},
+"x_pound.4": {
+"model": "ardy",
+"prompt": "A person jumps high and lands slamming both fists on the ground.",
+"score": 0.5427
+},
+"x_recoil.0": {
+"model": "ardy",
+"prompt": "A person leans back in disgust with both hands raised in front.",
+"score": 0.6932
+},
+"x_recoil.3": {
+"model": "ardy",
+"prompt": "A person leans back in disgust with both hands raised in front.",
+"score": 0.512
+},
+"x_shove.0": {
+"model": "ardy",
+"prompt": "A person lunges forward and shoves hard with both hands.",
+"score": 0.5842
+},
+"x_slash.1": {
+"model": "ardy",
+"prompt": "A person swings a sword horizontally with the right hand.",
+"score": 0.8003
+},
+"x_slash.2": {
+"model": "ardy",
+"prompt": "A person swings a sword downward with the right hand.",
+"score": 0.7973
+},
+"x_slash.5": {
+"model": "ardy",
+"prompt": "A person swings a sword horizontally with the right hand.",
+"score": 0.7917
+},
+"x_spin.1": {
+"model": "ardy",
+"prompt": "A person does a full twirl.",
+"score": 0.561
+},
+"x_startle.0": {
+"model": "ardy",
+"prompt": "A person jumps in surprise with both hands raised.",
+"score": 0.6133
+},
+"x_startle.4": {
+"model": "ardy",
+"prompt": "A person is startled and throws both hands up.",
+"score": 0.6972
+},
+"x_sweep.2": {
+"model": "ardy",
+"prompt": "A person performs a spinning low kick.",
+"score": 0.8772
+},
+"x_sweep.5": {
+"model": "ardy",
+"prompt": "A person performs a spinning low kick.",
+"score": 0.8298
+},
+"x_talkcross.2": {
+"model": "ardy",
+"prompt": "A person grumbles and gestures dismissively while talking.",
+"score": 0.6449
+},
+"x_talkcross.3": {
+"model": "ardy",
+"prompt": "A person complains irritably, gesturing with both hands.",
+"score": 0.4854
+},
+"x_talkdry.2": {
+"model": "ardy",
+"prompt": "A person talks sarcastically with lazy hand gestures.",
+"score": 0.1269
+},
+"x_talkfirm.1": {
+"model": "ardy",
+"prompt": "A person speaks with determination using strong hand gestures.",
+"score": 0.7139
+},
+"x_talkfirm.4": {
+"model": "ardy",
+"prompt": "A person speaks with determination using strong hand gestures.",
+"score": 0.5546
+},
+"x_talkpomp.3": {
+"model": "ardy",
+"prompt": "A person speaks pompously with grand theatrical gestures.",
+"score": 0.0803
+},
+"x_talksit.2": {
+"model": "ardy",
+"prompt": "A person sits and explains something animatedly.",
+"score": 0.7003
+},
+"x_taunt.2": {
+"model": "ardy",
+"prompt": "A person waves an opponent forward with both hands.",
+"score": 0.6876
+},
+"x_thrust.2": {
+"model": "ardy",
+"prompt": "A person jabs a spear forward.",
+"score": 0.9235
+},
+"x_thrust.3": {
+"model": "ardy",
+"prompt": "A person thrusts a spear forward with both hands.",
+"score": 0.7718
+},
+"x_thrust.4": {
+"model": "ardy",
+"prompt": "A person lunges forward and stabs with a sword.",
+"score": 0.9496
+},
+"x_upper.0": {
+"model": "ardy",
+"prompt": "A person throws a powerful uppercut with the right hand.",
+"score": 0.9346
+},
+"x_windup.0": {
+"model": "ardy",
+"prompt": "A person raises a sword overhead with both hands preparing to strike.",
+"score": 0.8047
+},
+"x_windup.3": {
+"model": "ardy",
+"prompt": "A person raises a sword overhead with both hands preparing to strike.",
+"score": 0.8224
+},
+"x_windup.4": {
+"model": "ardy",
+"prompt": "A person draws back a spear preparing to thrust.",
+"score": 0.4566
+},
+"x_windup.5": {
+"model": "ardy",
+"prompt": "A person pulls back the right fist preparing to punch.",
+"score": 0.8058
+},
+"x_yank.0": {
+"model": "ardy",
+"prompt": "A person reaches forward, grabs a rope with both hands and yanks it back hard.",
+"score": 0.6933
+},
+"x_yank.3": {
+"model": "ardy",
+"prompt": "A person reaches forward, grabs a rope with both hands and yanks it back hard.",
+"score": 0.7332
+}
+}

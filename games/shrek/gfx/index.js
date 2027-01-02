@@ -13,13 +13,16 @@ import { createSky, HDRIS } from './sky.js';
 import { createLights } from './lights.js';
 import { createPost } from './post.js';
 import { createReflections } from './reflect.js';
+import { createShotLight } from './shotlight.js';
+import { createVelocity } from './velocity.js';
+import { scales, shutter, phaseOf } from './taa.js';
 import { createBounce, setAlbedo, albedoOf } from './bounce.js';
 import { terrainOf } from '../engine/terrain.js';
 import { collider } from '../engine/world.js';
 
 export { TUNE, MOODS, HDRIS };
 export const TIERS = ['min', 'low', 'medium', 'high', 'ultra'];
-const Q = (i, scale, maxPixels, shadows, tex, density) => ({ level: i, scale, maxPixels, shadows, tex, density, post: i, lights: [2, 4, 6, 8, 12][i], particles: density, cloth: i >= 2, physics: density });
+const Q = (i, scale, maxPixels, shadows, tex, density) => ({ level: i, scale, maxPixels, shadows, tex, density, post: i, lights: [2, 4, 6, 8, 12][i], particles: density, cloth: i >= 2, physics: density, taa: i >= 3 });
 export const QUALITY = { min: Q(0, 0.5, 3e5, 0, 256, 0.15), low: Q(1, 0.7, 8e5, 1024, 512, 0.4), medium: Q(2, 0.85, 1.4e6, 1024, 512, 0.7), high: Q(3, 1, 2.4e6, 2048, 1024, 1), ultra: Q(4, 1, 4.2e6, 4096, 1024, 1.4) };
 
 export function pickTier(want) {
@@ -36,6 +39,12 @@ export function pickTier(want) {
   if (/Intel/i.test(name) && !/Arc|Iris.*Xe/i.test(name)) return 'medium';
   return 'high';
 }
+
+// `?gfx=notaa,nomblur,upscale=0.67` for comparison.
+const debug = {};
+try { for (const k of (new URLSearchParams(globalThis.location?.search || '').get('gfx') || '').split(',')) { const [a, b] = k.split('='); if (a) debug[a] = b === undefined ? true : +b; } } catch {}
+if (debug.notaa) TUNE.on.taa = false;
+if (debug.nomblur) TUNE.on.motionBlur = false;
 
 const smooth = t => t * t * (3 - 2 * t);
 const damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
@@ -90,7 +99,13 @@ export async function createRenderer(canvas, o = {}) {
     if (was) { enter(null); pass = was; }
   };
   const direct = renderer.renderBufferDirect;
-  renderer.renderBufferDirect = function (cam, sc, g, m, obj, grp) { if (sc === scene) adopt(m, obj, g); return direct.call(this, cam, sc, g, m, obj, grp); };
+  const taa = post.taa, velocity = createVelocity(R, direct);
+  R.post = post; taa.velocity = velocity; velocity.onReactive = () => taa.grabOpaque(post.target);
+  let track = false;
+  renderer.renderBufferDirect = function (cam, sc, g, m, obj, grp) {
+    if (sc === scene) { adopt(m, obj, g); if (track && cam === camera) velocity.note(g, m, obj, grp); }
+    return direct.call(this, cam, sc, g, m, obj, grp);
+  };
   // Geometry must be prepared before three uploads it, so look over the scene ahead of each draw.
   const sceneLights = [];
   const scan = n => {
@@ -106,9 +121,15 @@ export async function createRenderer(canvas, o = {}) {
 
   const hooks = new Set(), shafts = [], hazes = new Set();
   let W = 1, H = 1, dyn = 1, dynT = 0, slowT = 0, fastT = 0, avgMs = 16, usePost = true, lost = false;
-  let from = null, to = null, blendT = 1, blendDur = 0, envAge = 0, def = null, setRoot = null, world = null, floorY = 0, fresh = true, frame = 0;
+  let last = null, from = null, to = null, blendT = 1, blendDur = 0, envAge = 0, def = null, setRoot = null, world = null, floorY = 0, fresh = true, frame = 0;
   let focusNow = 6, blurNow = 0, lastClock = null, giDirty = false, over = {};
   const amb = { sky: [0, 0, 0], ground: [0, 0, 0] }, sunCol = new THREE.Color();
+  const rigOf = () => over.rig ?? R.env.rig;
+  const shotRig = createShotLight(R, { lights, gi, shafts, amb,
+    rigOff: () => rigOf() === false,
+    rigScale: () => { const v = rigOf()?.level, m = MOODS[R.lightId]?.rig?.level ?? .8; return typeof v === 'number' ? v / m : 1; } });
+  R.shotInfo = shotRig.info; R.shotRig = shotRig;
+  R.shotLight = d => { shotRig.set(d); return shotRig.info; };
 
   // ---------------------------------------------------------------- look
   function applyLook(L) {
@@ -140,7 +161,7 @@ export async function createRenderer(canvas, o = {}) {
     const cap = Math.min(1, sl * TUNE.charFillMax / fl), tie = TUNE.charFillTie;
     set3(U.gFill, L.fill.map((v, i) => (v * (1 - tie) + scn[i] / sl * fl * tie) * cap * 1.6 * TUNE.charFill * ch), .6 * ch);
     set3(U.gRim, L.rim.map(v => v * .55 * TUNE.charRim * ch), 3.2);
-    U.gKey.value.set(-.55, .55, .63, ch);
+    U.gKey.value.w = ch;
     U.gChar.value.set(L.charK, L.charKnee, .55, .35);
     // In dim moods characters keep their own exposure, whatever it takes to show the dark set around them.
     const rig = ch * L.rig, lvl = L.rigLevel * L.charK / L.exposure;
@@ -292,13 +313,22 @@ export async function createRenderer(canvas, o = {}) {
 
   // ---------------------------------------------------------------- frame
   const tmpV = new THREE.Vector3(), hazeOut = [], shaftOut = [];
+  const temporal = () => usePost && !!R.q.taa && TUNE.on.taa !== false;
   function resize() {
     const k = Math.min(Math.min(devicePixelRatio || 1, 2) * R.q.scale, Math.sqrt(R.q.maxPixels / (W * H)));
-    const pr = o.capture ? 1 : k * dyn;
+    const on = temporal(), force = Math.min(1, Math.max(TUNE.taaMinScale, R.upscale || debug.upscale || 1));
+    let pr = o.capture ? 1 : k * dyn, inner = 1;
+    if (on) { if (o.capture) inner = force; else ({ out: pr, inner } = scales(W, H, devicePixelRatio, R.q, dyn, force)); }
     renderer.setPixelRatio(pr); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
-    const v = renderer.getDrawingBufferSize(new THREE.Vector2()); R.width = v.x; R.height = v.y;
-    if (usePost) post.size(v.x, v.y, R.q.level);
+    const v = renderer.getDrawingBufferSize(new THREE.Vector2());
+    R.outWidth = v.x; R.outHeight = v.y; R.width = Math.max(1, Math.round(v.x * inner)); R.height = Math.max(1, Math.round(v.y * inner));
+    if (usePost) post.size(R.width, R.height, R.q.level, on ? v.x : 0, on ? v.y : 0);
+    R.settleFrames = on ? TUNE.taaSettleFrames : 0;
+    if (!on) U.gTaa.value.set(0, 0, 0, 0);
   }
+  const taaInfo = { frame: 0, phase: 0, jitter: taa.jitter, scale: 1 };
+  Object.defineProperty(R, 'taa', { get: () => (taa.on ? taaInfo : null), enumerable: true });
+  R.setUpscale = k => { R.upscale = k; resize(); };
   function govern(rdt) {
     if (o.capture || !TUNE.on.dynamicRes || !usePost || rdt <= 0 || rdt > .25) return;
     avgMs = damp(avgMs, rdt * 1000, 2, rdt); dynT += rdt;
@@ -314,6 +344,8 @@ export async function createRenderer(canvas, o = {}) {
     setTier(t) {
       const was = R.tier; R.tier = pickTier(t); R.q = { ...QUALITY[R.tier], tier: R.tier }; cfg.level = R.q.level;
       usePost = hdr && R.q.level >= 1; R.hdr = usePost;
+      if (debug.taa && usePost) R.q.taa = true;
+      R.q.taa = cfg.taa = temporal(); velocity.clear();
       renderer.toneMapping = usePost ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
       if (!usePost) post.free();
       const cs = cascades();
@@ -362,7 +394,7 @@ export async function createRenderer(canvas, o = {}) {
       for (const pr of cubeProbes) pr.capture();
     },
     clearSet(root) {
-      lights.clear(); shafts.length = 0; hazes.clear(); refl.clear(); gi.clear();
+      shotRig.clear(); velocity.clear(); taa.reset(); lights.clear(); shafts.length = 0; hazes.clear(); refl.clear(); gi.clear();
       for (const pr of cubeProbes.splice(0)) pr.dispose();
       setRoot = def = world = R.world = R.g = null; R.underGlow = null; R.underAt = null; R.underBox = null; R.setAlbedo = null; dropCover();
     },
@@ -439,13 +471,14 @@ export async function createRenderer(canvas, o = {}) {
       if (R.underY !== undefined && R.env.floor === undefined) U.gFog2.value.x = Math.min(floorY, R.underY) + R.look.fogH;
       camera.updateMatrixWorld();
       const cut = !!f.cut || fresh;
-      const L = R.look;
+      const L = R.look, held = taa.still >= 0;
+      last = f;
 
       // characters
       // figures may fill in detail or swap materials later, so look again now and then
-      if (f.figures) for (const e of f.figures.values()) { const r = e.fig?.root; if (r && (!tagged.has(r) || frame % 45 === 0)) tagged.set(r, tagFigure(r)); }
+      if (f.figures) for (const e of f.figures.values()) { const r = e.fig?.root; if (r && (!tagged.has(r) || frame % 45 === 0)) { tagged.set(r, tagFigure(r)); shotRig.adopt(e.fig); } }
 
-      shadows(f);
+      if (!held) shadows(f);
       const ua = R.underAt; if (ua) U.gEmber2.value.set(ua[0], ua[1], ua[2], Math.max(25, ua[2] * .5)); else U.gEmber2.value.z = 0;
       if (U.gCanopy.value.x > 0 || U.gLeaf.value.x > 0) {
         const k = 1 / Math.max(.25, lightDir.y); let n = 0;
@@ -455,12 +488,11 @@ export async function createRenderer(canvas, o = {}) {
       }
       camera.getWorldDirection(fwd); focusPt.copy(camera.position).addScaledVector(fwd, Math.min(f.focus || 6, 20));
       lights.update(dt, camera, focusPt, cut, usePost ? L.halo : 0, L);
-      if (L.rig > 0) {
-        // the rig's key comes from the side the scene's own key is on
-        tmpV.copy(lightDir).transformDirection(camera.matrixWorldInverse);
-        if (cut) rigSide = tmpV.x > .1 ? 1 : -1;
-        U.gKey.value.set(.7 * rigSide, .55, .45, U.gKey.value.w); tmpV.set(U.gKey.value.x, U.gKey.value.y, U.gKey.value.z).normalize(); U.gKey.value.set(tmpV.x, tmpV.y, tmpV.z, U.gKey.value.w);
-      }
+      renderer.info.reset(); for (const k in passes) passes[k].calls = passes[k].tris = 0;
+      enter('shadow');
+      try { shotRig.update(f, Math.max(rdt, el > rdt ? el : 0), cut, focusPt, over.shotLight !== undefined ? over.shotLight : R.env.shotLight, def?.look?.shotLight ?? f.g?.env?.sets?.[def?.id]?.look?.shotLight); }
+      catch (e) { if (!shotRig.failed) { shotRig.failed = true; console.error('gfx: shot light', e); } shotRig.clear(); }
+      enter(null);
       let nb = 0;
       if (L.beam > 0 && shafts.length) {
         const near = shafts.length > 4 ? [...shafts].sort((a, b) => a.b.distanceToSquared(focusPt) - b.b.distanceToSquared(focusPt)) : shafts;
@@ -475,20 +507,30 @@ export async function createRenderer(canvas, o = {}) {
 
       const exposure = L.exposure * Math.max(0, 1 + (p.exposure || 0)); R.exposure = exposure;
       const flash = (p.flash || 0) * (R.settings.flash ?? 1);
-      renderer.info.reset(); for (const k in passes) passes[k].calls = passes[k].tris = 0;
       enter('main');
 
       if (!usePost) {
         renderer.toneMappingExposure = Math.max(0, exposure * (1 - (p.fade || 0)) + flash + (p.white || 0) * 3);
         renderer.setRenderTarget(null); renderer.render(scene, camera); enter(null); fresh = false; return;
       }
-      if (TUNE.on.reflections && refl.items.length) { enter('reflect'); refl.render(R.width, R.height, c => { for (const h of reflHooks) h(true, c); }, () => { for (const h of reflHooks) h(false); }); enter('main'); }
+      if (TUNE.on.reflections && refl.items.length && !held) { enter('reflect'); refl.render(R.width, R.height, c => { for (const h of reflHooks) h(true, c); }, () => { for (const h of reflHooks) h(false); }); enter('main'); }
       const ov = R.overlay && R.q.level >= 2 && floatRT && R.overlay.active() ? R.overlay : null;
       if (ov) ov.object.visible = false;
       // clear water draws after everything else so that it can refract what lies behind it
       const late = R.q.level >= 2 && TUNE.on.refraction && R.late.size ? lateList() : null;
       if (late) for (const m of late) m.visible = false;
-      renderer.setRenderTarget(post.target); renderer.render(scene, camera);
+      const tOn = taa.on;
+      if (tOn) {
+        // frames skipped in between leave nothing to follow
+        post.begin(camera, cut || el > dt + .02, !!o.capture);
+        const live = !taa.seed;
+        taaInfo.frame = taa.phase % 64; taaInfo.phase = phaseOf(taa.phase); taaInfo.scale = 1 / taa.ratio;
+        if (live) { U.gTaa.value.set(taaInfo.frame, taaInfo.phase, 1, TUNE.taaLodBias - .7 * Math.log2(Math.max(1, taa.ratio))); taa.apply(camera); }
+        else U.gTaa.value.set(0, 0, 0, 0);
+        track = velocity.on;
+      }
+      renderer.setRenderTarget(post.target);
+      try { renderer.render(scene, camera); } finally { track = false; }
       if (late) {
         grab();
         for (const m of late) { m.visible = true; m.layers.set(LATE); }
@@ -501,6 +543,7 @@ export async function createRenderer(canvas, o = {}) {
       if (ov) {
         // effects that fade against scene depth draw afterwards, reading a copy of it
         ov.object.visible = true;
+        if (tOn) taa.grabOpaque(post.target);
         const w = R.width >> 1, h = R.height >> 1;
         if (!depthCopy) depthCopy = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
         else if (depthCopy.width !== w || depthCopy.height !== h) depthCopy.setSize(w, h);
@@ -510,6 +553,7 @@ export async function createRenderer(canvas, o = {}) {
         renderer.autoClear = false; renderer.setRenderTarget(post.target); renderer.render(ovScene, camera); renderer.autoClear = true;
         home.add(ov.object); ov.depth(null);
       }
+      if (tOn) { taa.restore(camera); U.gTaa.value.z = 0; U.gTaa.value.y = 0; }
 
       enter('post');
       const tf = f.focus || 6, tb = f.blur || 0;
@@ -526,14 +570,26 @@ export async function createRenderer(canvas, o = {}) {
       }
       const cs = cascades(), sm = cs[cs.length - 1];
       post.render({ camera, look: L, post: p, dt: rdt, cut, focus: focusNow, blur: blurNow, sunDir: lightDir, sunCol, shadow: sm?.shadow.map ? (cs[0].shadow.map && nearR > 6 && L.interior ? cs[0].shadow : sm.shadow) : null,
-        volRange: L.interior ? 30 : 50, shafts: shaftOut, halos: lights.halos, haze: hazeOut, time: R.time, exposure, flash });
+        shutter: tOn && TUNE.on.motionBlur ? shutter(rdt, (R.settings.motion ?? 1) * (R.settings.motionBlur ?? 1), p.slow || 0) : 0, camBlur: f.shot && f.shot.mode !== 'follow' ? 1 : TUNE.motionBlurPlayCam, sharpen: R.settings.sharpen,
+        volRange: L.interior ? 30 : 50, subject: shotRig.active, shafts: shaftOut, halos: lights.halos, haze: hazeOut, time: R.time, exposure, flash });
       enter(null); fresh = false;
+    },
+    // Gather several jittered frames of one held moment, for stills.
+    converge(f = last, n) {
+      if (!taa.on || lost || !f) return;
+      n = Math.round(n ?? TUNE.taaSettleFrames); if (n <= 0) return;
+      const g = { ...f, dt: 0, rdt: 0, cut: false, still: 1, hold: true };
+      if (!taa.valid || fresh) R.render(g);
+      const keep = JSON.stringify(passes), c = info.calls, t = info.triangles, mv = velocity.count;
+      taa.still = 0; taa.phase = 0;
+      try { for (let i = 0; i < n; i++) { taa.quiet = i < n - 1; R.render(g); } }
+      finally { taa.still = -1; taa.quiet = false; taa.restore(camera); Object.assign(passes, JSON.parse(keep)); info.calls = c; info.triangles = t; velocity.count = mv; }
     },
     async ready() { await Promise.all([lib.ready(), to && sky.load(to)]); if (sky.dirty) sky.bake(); if (giDirty && gi.grid) { giDirty = false; gi.bake(giLight(), true); } gi.flush(); gi.update(1); },
     trim() { lib.trim(1); refl.free(); renderer.renderLists.dispose(); },
     // `calls` and `tris` count the main pass, which is what set budgets measure; `total` adds shadows, reflections and post.
-    stats: () => ({ calls: passes.main.calls, tris: passes.main.tris, total: { calls: info.calls, tris: info.triangles }, passes: Object.fromEntries(Object.entries(passes).map(([k, v]) => [k, { ...v }])), tier: R.tier, scale: +dyn.toFixed(2), programs: renderer.info.programs?.length, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, light: R.lightId, ...lib.count() }),
-    dispose() { post.free(); refl.free(); grabRT?.dispose(); depthCopy?.dispose(); gi.clear(); renderer.dispose(); },
+    stats: () => ({ calls: passes.main.calls, tris: passes.main.tris, total: { calls: info.calls, tris: info.triangles }, passes: Object.fromEntries(Object.entries(passes).map(([k, v]) => [k, { ...v }])), tier: R.tier, scale: +dyn.toFixed(2), ...(taa.on ? { taa: { inner: [R.width, R.height], moving: velocity.count } } : {}), programs: renderer.info.programs?.length, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, light: R.lightId, ...lib.count() }),
+    dispose() { shotRig.dispose(); velocity.dispose(); post.dispose(); refl.free(); grabRT?.dispose(); depthCopy?.dispose(); gi.clear(); renderer.dispose(); },
   });
   function measure() {
     try {
@@ -542,7 +598,6 @@ export async function createRenderer(canvas, o = {}) {
     } catch { R.setAlbedo = null; }
     return R.setAlbedo;
   }
-  let rigSide = -1;
   let cover = null;
   function dropCover() { cover?.dispose(); cover = null; U.gCoverMap.value = open; U.gCover2.value.z = 0; }
   function buildCover(d) {

@@ -19,14 +19,17 @@ function anchor(V, A, out) {
 
 export const make = {
   // A modelled tool held in a hand and aimed at what it works on.
-  // data: { model, hand: anchor, tip: anchor, len, face: [x,y,z] | anchor, pin: 'tip' | 'hand', stretch }
+  // data: { model, hand: anchor, tip: anchor, dir, len, face: [x,y,z] | anchor, pin: 'tip' | 'hand', stretch, flame }
+  // With `flame` (a scale) fire burns at the tip while state > 0.
   async sv_tool(V, p) {
     const g = new THREE.Group(), m = await V.model(p.data.model, { size: p.size, data: {} }); g.add(m);
-    g.userData.fixed = true;
+    g.userData.fixed = true; let fire = null;
+    const out = () => { fire?.stop(); fire = null; };
+    g.addEventListener('removed', out);
     g.userData.update = (dt, pr) => {
       const d = pr.data, H = anchor(V, d.hand, a1), T = anchor(V, d.tip, a2);
-      m.visible = !!(H && T); if (!m.visible) return;
-      const y = a3.subVectors(T, H), L = y.length() || 1e-3; y.divideScalar(L);
+      m.visible = !!(H && T); if (!m.visible) { out(); return; }
+      const y = d.dir ? a3.fromArray(d.dir) : a3.subVectors(T, H), L = y.length() || 1e-3; y.divideScalar(L);
       const len = d.len || 0.4;
       let z = Array.isArray(d.face) ? a4.fromArray(d.face) : d.face ? anchor(V, d.face, a4)?.sub(H) : null;
       if (!z) z = a4.copy(UP);
@@ -35,6 +38,10 @@ export const make = {
       g.quaternion.setFromRotationMatrix(m4.makeBasis(x, y, z));
       if (d.pin === 'tip') g.position.copy(T).addScaledVector(y, -len); else g.position.copy(H);
       if (d.stretch) m.scale.set(1, THREE.MathUtils.clamp(L / len, 0.7, 1.4), 1);
+      if (d.flame) {
+        if (pr.state > 0 && !pr.gone) { const pos = a1.copy(g.position).addScaledVector(y, len).toArray(); if (fire) fire.set({ pos }); else fire = V.fx.emit('torch', { pos, scale: d.flame, light: false }); }
+        else out();
+      }
     };
     return g;
   },
@@ -114,6 +121,33 @@ export const make = {
       const f = pr.state || 0;
       B.forEach((b, i) => { b.t += dt * b.v * (0.6 + f); if (b.t > 1) { b.t = 0; b.a = Math.random() * 6.3; b.d = 0.45 + Math.random() * 0.55; }
         b.m.visible = i / n < f; const s = b.s * (0.3 + b.t) * (0.6 + f * 0.6); b.m.scale.set(s, s * 0.85, s); b.m.position.set(Math.cos(b.a) * b.d * R, -0.02, Math.sin(b.a) * b.d * R); });
+    };
+    return g;
+  },
+
+  // A creased sheet of paper centred on the prop, facing +Z. data: { tex, tint }.
+  // data.held: { on: actorId, at: [right, up, fwd], tilt } holds it up in front of a reader, face toward them.
+  async sv_sheet(V, p) {
+    const g = new THREE.Group(), [w, h] = p.size, d = p.data;
+    const map = await V.R.assets.texture(`assets/swamp/tex/${d.tex}.webp`, { srgb: true });
+    const bump = await V.R.assets.texture(`assets/swamp/tex/${d.tex}_n.webp`, {}).catch(() => null);
+    const geo = new THREE.PlaneGeometry(w, h, 16, 20), P = geo.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const u = P.getX(i) / w, v = P.getY(i) / h;
+      P.setZ(i, (Math.abs(u) * 0.06 + Math.abs(v - 0.14) * 0.025 + Math.abs(v + 0.2) * 0.025 + noise(u * 5, v * 5, 3) * 0.012 + (u > 0.25 && v > 0.25 ? (u - 0.25) * (v - 0.25) * 1.4 : 0)) * w * 1.6);
+    }
+    geo.computeVertexNormals();
+    const fin = m => V.R.surface?.(m, { finish: { kind: 'paper', wear: 0.1, weather: 0.2, imperfect: 0.4 } }) || m;
+    const front = new THREE.Mesh(geo, fin(new THREE.MeshStandardMaterial({ map, normalMap: bump, roughness: 0.82, color: d.tint || '#d8d0c0' })));
+    const back = new THREE.Mesh(geo, fin(new THREE.MeshStandardMaterial({ color: '#a89878', normalMap: bump, roughness: 0.9, side: THREE.BackSide })));
+    front.receiveShadow = back.receiveShadow = true; front.castShadow = true; g.add(front, back);
+    const X = V3(), Y = V3(), Z = V3(); let t = 0;
+    g.userData.update = (dt, pr) => {
+      const H = pr.data.held, a = H && V.g.actor(H.on);
+      g.userData.fixed = !!a; if (!a) return;
+      t += dt; const c = Math.cos(a.yaw), s = Math.sin(a.yaw), k = (H.tilt ?? 0.7) + Math.sin(t * 1.7) * 0.015;
+      X.set(-c, 0, s); Z.set(-s, k, -c).normalize(); Y.crossVectors(Z, X);
+      g.quaternion.setFromRotationMatrix(m4.makeBasis(X, Y, Z)); g.position.fromArray(a.at(...H.at));
     };
     return g;
   },

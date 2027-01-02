@@ -6,5 +6,9 @@ export const SWAMP = {
   slideMps: 10.5, slideHalfWidthM: 1.35, slideBlockM: 0.45, slideCamBackM: 4.6, slideCamUpM: 2.4, slideSpraySec: 0.22, slideLeadM: 9,
   // digging earwax
   waxTaps: 6,
+  // the mob at night
+  mobGlow: 7, torchScale: 0.6, douseStepSec: 0.06, creepSec: 9,
+  prowlHalfM: 1.8, prowlMps: 2.2, prowlReachM: 0.7, prowlCoolSec: 0.9, prowlAssistSec: 10,
+  roarTaps: 10, roarSec: 3.4, roarHoldSec: 1.3,
   on: { spray: true },
 };

@@ -2,6 +2,7 @@
 // cascaded sun shadows, bounce-light volume, canopy dapple, character key/fill/rim,
 // translucency, underlight and height fog.
 import * as THREE from '../vendor/three.module.min.js';
+import { SHOT_PARS, SHOT_DIRECT, SHOT_INDIRECT, SHOT_AFTER } from './shotglsl.js';
 import { U, NOISE_GLSL, UNIFORMS_GLSL, FOG_GLSL, DAPPLE_GLSL, GI_GLSL, STRATA_GLSL } from './shared.js';
 
 let installed = false;
@@ -17,7 +18,7 @@ float gShadowTap(sampler2D m, vec2 size, vec2 uv, float z){
 float gShadow(sampler2D m, vec2 size, float bias, float radius, vec3 c){
   c.z += bias;
   #if GFX_Q >= 2
-  float ang = 6.2831 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+  float ang = 6.2831 * gDither(gl_FragCoord.xy);
   mat2 rot = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
   vec2 t = radius / size; float s = 0.;
   #if GFX_Q >= 3
@@ -75,12 +76,17 @@ const DIR = /* glsl */`
 	gPool = gDappleAt( gWP );
 	gSunVis *= gPool;
 	#ifdef GFX_CHAR
+	vec3 gSunIn = directLight.color;
 	directLight.color = gRig2.w > 0. ? gRigLight( directLight.color, gRig2.x ) : directLight.color * gChar.x;
+	if ( gSw > 0. ) directLight.color = mix( directLight.color, gSunIn * gSkeepS, gSw );
 	#endif
 	gSunRaw = directLight.color * gSunVis;
 	directLight.color *= gSunVis * gSelf;
 	RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 	gExtra( directLight, gSunRaw, geometryNormal, geometryViewDir, material.diffuseColor, reflectedLight );
+#endif
+#ifdef GFX_CHAR
+${SHOT_DIRECT}
 #endif
 // Light carried by shafts inside closed rooms, where the sun itself cannot enter.
 if ( gShape.y > 0. ) {
@@ -136,10 +142,13 @@ vec3 gRigLight(vec3 c, float gain){
   float k = gRig2.z; m = m * k / sqrt(k * k + m * m);
   return mix(plain, hue * m, gRig2.w);
 }
+${SHOT_PARS}
 #endif
 void gLamp(inout IncidentLight l){
   #ifdef GFX_CHAR
+  vec3 c = l.color;
   if (gRig2.w > 0.) l.color = gRigLight(l.color, gRig2.y);
+  if (gSw > 0.) l.color = mix(l.color, c * gSkeepL, gSw);
   #endif
 }
 // A lamp down in a pit does not shine up through the floor above it.
@@ -148,6 +157,9 @@ void gLampAt(inout IncidentLight l, vec3 lp){
     float ly = cameraPosition.y + (transpose(mat3(viewMatrix)) * lp).y;
     l.color *= mix(1., .12, smoothstep(gCov.y - .5, gCov.y - 2.5, ly));
   }
+  #ifdef GFX_CHAR
+  if (gSw > 0. && gPassing(lp)) { if (gRig2.w > 0.) l.color = gRigLight(l.color, gRig2.y); return; }
+  #endif
   gLamp(l);
 }
 void gExtra(IncidentLight l, vec3 raw, vec3 n, vec3 v, vec3 alb, inout ReflectedLight o){
@@ -155,7 +167,7 @@ void gExtra(IncidentLight l, vec3 raw, vec3 n, vec3 v, vec3 alb, inout Reflected
   #ifdef GFX_CHAR
   // soft wrap keeps faces readable across the terminator
   float wr = saturate((nl + .45) / 1.45); wr *= wr;
-  o.directDiffuse += max(wr - saturate(nl), 0.) * raw * alb * RECIPROCAL_PI * gFill.w * vec3(1., .85, .75);
+  o.directDiffuse += max(wr - saturate(nl), 0.) * raw * alb * RECIPROCAL_PI * gFill.w * (1. - gSw) * vec3(1., .85, .75);
   #endif
   if (gWrap > 0.) { float wr = saturate((nl + gWrap) / (1. + gWrap)); o.directDiffuse += max(wr - saturate(nl), 0.) * raw * alb * RECIPROCAL_PI; }
   if (gSss > 0.) {
@@ -170,10 +182,12 @@ void gExtra(IncidentLight l, vec3 raw, vec3 n, vec3 v, vec3 alb, inout Reflected
 const BEFORE = /* glsl */`
 if (gCover2.z > 0.) gCov = gCoverAt(gWP);
 #ifdef GFX_CHAR
-if (gRig3.y > 0.) {
+gShotFind();
+float gFlat = mix(gRig3.y, gShot.w, gSw);
+if (gFlat > 0.) {
   // pale cloth and skin come down toward the middle tones in dim scenes
   float al = gLuma(material.diffuseColor);
-  material.diffuseColor *= mix(1., .32 * pow(max(al, .02) / .32, .6) / max(al, .02), gRig3.y);
+  material.diffuseColor *= mix(1., .32 * pow(max(al, .02) / .32, .6) / max(al, .02), gFlat);
 }
 #else
 if (gShape2.x != 1.) {
@@ -218,11 +232,13 @@ const INDIRECT = /* glsl */`
   irradiance += mix(gGnd.rgb, gAmb.rgb, wn.y * .5 + .5) * vis * PI;
   #endif
   #ifdef GFX_CHAR
+  vec3 gE0 = iblIrradiance + irradiance, gR0 = radiance;
   if (gRig2.w > 0.) {
     vec3 e = gRigLight(iblIrradiance + irradiance, gRig2.x);
     iblIrradiance = e; irradiance = vec3(0.);
     radiance = gRigLight(radiance * PI, gRig2.x) * RECIPROCAL_PI;
   } else { iblIrradiance *= gChar.x; irradiance *= gChar.x; radiance *= gChar.x; }
+  ${SHOT_INDIRECT}
   #endif
   if (gUnder.r + gUnder.g > 0.) {
     float k = exp(-max(gWP.y - gUnder.w, 0.) / gUnder2.x);
@@ -232,7 +248,7 @@ const INDIRECT = /* glsl */`
     if (gCover2.z > 0.) k *= .35 + 1.3 * smoothstep(.35, .7, textureLod(gNoise, (gWP.xz + gWP.y * .15) * .02, 0.).r);
     #ifdef GFX_CHAR
     gUnderK = k;
-    irradiance += gUnder.rgb * k * saturate(.55 - wn.y * .6) * PI * gOcc * mix(gChar.x, 0., gRig2.w);
+    irradiance += gUnder.rgb * k * saturate(.55 - wn.y * .6) * PI * gOcc * mix(gChar.x, 0., gRig2.w) * (1. - gSw);
     #else
     irradiance += gUnder.rgb * k * saturate(.55 - wn.y * .6) * PI * gOcc / (gCover2.z > 0. ? max(gLift, 1.) : 1.);
     #endif
@@ -247,41 +263,48 @@ const AFTER = /* glsl */`
   #ifdef GFX_CHAR
   vec3 alb = material.diffuseColor + material.specularColor * .25;
   vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix);
-  float rig = gRig2.w;
+  float rig = gRig2.w, own = 1. - gSw;
+  if (own > 0.) {
   // fill follows the light that actually reaches this spot
   float here = mix(gChar.z, 1., gSunVis) * mix(.6, 1., gVis);
   vec3 local = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(alb, vec3(.04));
-  float key = saturate(dot(geometryNormal, gKey.xyz) * .7 + .3);
-  vec3 fill = gFill.rgb * (key * key * .9 + .1) * here + min(local, vec3(1.)) * .12 * key;
-  reflectedLight.indirectDiffuse += alb * fill * gKey.w * gCharK * (1. - rig);
+  // the key stands in the world, on the side the scene's main light comes from
+  float kd = dot(wn, gKey.xyz);
+  float key = saturate(kd * .7 + .3);
+  vec3 fill = gFill.rgb * (key * key * .9 + .1) * here + min(local, vec3(1.)) * .08 * key;
+  reflectedLight.indirectDiffuse += alb * fill * gKey.w * gCharK * own;
   float rim = pow(1. - nv, gRim.w);
-  float side = .25 + .75 * saturate(dot(wn, gSun.xyz) * .8 + .4);
+  float side = .15 + .85 * saturate(dot(wn, gSun.xyz) * .8 + .4);
   float up = saturate(wn.y * .8 + .7);
   if (rig > 0.) {
-    // a shaped key from above one shoulder of the camera, giving way where the scene already lights the face
+    // a shaped key from the scene's main source, giving way where the scene already lights the face
     float have = gMag(local);
     float need = saturate(1. - have / max(gRig3.z * 2., 1e-4));
-    float k2 = saturate(dot(geometryNormal, gKey.xyz) * .85 + .15); k2 = k2 * k2 * (3. - 2. * k2);
-    float lift = mix(gRig3.w, 1., k2) * mix(.7, 1.1, saturate(wn.y * .5 + .5));
+    float k2 = saturate(kd * .9 + .2); k2 = k2 * k2 * (3. - 2. * k2);
+    float lift = mix(gRig3.w, 1.15, k2) * mix(.7, 1.1, saturate(wn.y * .5 + .5));
     // dimmer where the set around is dark, so figures sit in the scene
-    float around = mix(.7, 1.15, smoothstep(0., gRig3.z * .5 + 1e-4, have));
-    reflectedLight.indirectDiffuse += alb * gRig.rgb * gRig3.z * lift * (.6 + .4 * need) * around * rig * gCharK * gOcc;
+    float around = mix(.65, 1.15, smoothstep(0., gRig3.z * .5 + 1e-4, have));
+    reflectedLight.indirectDiffuse += alb * gRig.rgb * gRig3.z * lift * (.6 + .4 * need) * around * rig * gCharK * gOcc * own;
     if (gUnderK > 0. && gRig3.x > 0.) {
       // glow from below only grazes the underside and the silhouette
       vec3 uc = gUnder.rgb / max(gMag(gUnder.rgb), 1e-4);
       float low = saturate(-wn.y * 1.2) * .5 + pow(1. - nv, 3.) * saturate(.4 - wn.y) * .9;
-      reflectedLight.indirectDiffuse += alb * uc * low * min(1., gUnderK * 1.6) * gRig3.x * rig * gOcc;
+      reflectedLight.indirectDiffuse += alb * uc * low * min(1., gUnderK * 1.6) * gRig3.x * rig * gOcc * own;
     }
   }
-  reflectedLight.indirectDiffuse += gRim.rgb * rim * side * up * (.2 + alb * 1.5) * mix(gChar.w, 1., gSunVis) * gCharK * gOcc;
-  if (gChar.y > 0.) {
+  reflectedLight.indirectDiffuse += gRim.rgb * rim * side * up * (.2 + alb * 1.5) * mix(gChar.w, 1., gSunVis) * gCharK * gOcc * own;
+  }
+  ${SHOT_AFTER}
+  float knee = gSw > 0. ? (gChar.y > 0. ? mix(gChar.y, GS(8).w, gSw) : GS(8).w / max(gSw, .05)) : gChar.y;
+  if (knee > 0.) {
     // pale cloth must not outshine a dim scene
-    vec3 tot = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; float l = mix(gLuma(tot), gMag(tot), rig);
-    float over = max(l - gChar.y, 0.); float k = (min(l, gChar.y) + over / (1. + over / gChar.y)) / max(l, 1e-5);
+    float kr = max(rig, gSw);
+    vec3 tot = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; float l = mix(gLuma(tot), gMag(tot), kr);
+    float over = max(l - knee, 0.); float k = (min(l, knee) + over / (1. + over / knee)) / max(l, 1e-5);
     reflectedLight.directDiffuse *= k; reflectedLight.indirectDiffuse *= k;
-    if (rig > 0.) {
-      float s = gMag(reflectedLight.directSpecular + reflectedLight.indirectSpecular), lim = gChar.y * 2.;
-      float ks = mix(1., lim / sqrt(lim * lim + s * s), rig);
+    if (kr > 0.) {
+      float s = gMag(reflectedLight.directSpecular + reflectedLight.indirectSpecular), lim = knee * 2.;
+      float ks = mix(1., lim / sqrt(lim * lim + s * s), kr);
       reflectedLight.directSpecular *= ks; reflectedLight.indirectSpecular *= ks;
     }
   }
@@ -357,6 +380,21 @@ export function installLighting() {
   C.lights_fragment_maps += `\n#ifdef GFX\n${INDIRECT}\n#endif\n`;
   C.lights_fragment_end += `\n#ifdef GFX\n${AFTER}\n#endif\n`;
 
+  // Cut-outs spread their edge over frames under temporal antialiasing.
+  C.alphatest_fragment = `#if defined(GFX_DITHER) && defined(USE_ALPHATEST) && !defined(ALPHA_TO_COVERAGE)
+if (!gSoftCut(diffuseColor.a, alphaTest, GFX_DITHER, gl_FragCoord.xy)) discard;
+#else
+${C.alphatest_fragment}
+#endif`;
+  C.alphahash_fragment = `#if defined(USE_ALPHAHASH) && defined(GFX)
+if (GFX_TAA) { if (diffuseColor.a < fract(getAlphaHashThreshold(vPosition) + gTaa.y)) discard; }
+else
+#endif
+${C.alphahash_fragment}`;
+  // Textures are read a little finer; the resolve makes up for the shimmer.
+  for (const c of ['map_fragment', 'normal_fragment_maps', 'roughnessmap_fragment', 'metalnessmap_fragment', 'emissivemap_fragment'])
+    C[c] = `#ifdef GFX_TIER_TAA\n${C[c].replace(/texture2D\( (\w+), (\w+) \)/g, 'texture( $1, $2, GFX_LODBIAS )')}\n#else\n${C[c]}\n#endif`;
+
   C.fog_pars_vertex += '\n#ifdef GFX\nvarying vec3 gFogW;\n#endif\n';
   C.fog_vertex += '\n#ifdef GFX\ngFogW = transpose(mat3(viewMatrix)) * (mvPosition.xyz - viewMatrix[3].xyz);\n#endif\n';
   C.fog_pars_fragment += `\n#ifdef GFX\nvarying vec3 gFogW;\n#ifndef GFX_COMMON\n#define GFX_COMMON\n${NOISE_GLSL}${UNIFORMS_GLSL}${FOG_GLSL}\n#endif\n#endif\n`;
@@ -378,7 +416,22 @@ export const COMMON_GLSL = `#ifndef GFX_COMMON\n#define GFX_COMMON\n${NOISE_GLSL
 // Per-material state lives off userData so cloning and JSON stay clean.
 export const STATE = new WeakMap();
 const HOOKS = new WeakMap();
-export const cfg = { level: 3, version: 0 };
+export const cfg = { level: 3, version: 0, taa: false };
+
+// Fixed dither and hard hair cut-outs written before temporal antialiasing existed now vary per frame.
+const IGN = /fract\(\s*52\.9829189\s*\*\s*fract\(\s*dot\(\s*gl_FragCoord\.xy\s*,\s*vec2\(\s*0?\.06711056\s*,\s*0?\.00583715\s*\)\s*\)\s*\)\s*\)/g;
+export function bridgeTemporal(fs) {
+  if (fs.includes('52.9829189')) fs = fs.replace(IGN, 'gDither(gl_FragCoord.xy)');
+  if (fs.includes('if (cAlpha < 0.4) discard;')) fs = fs.replace('if (cAlpha < 0.4) discard;', 'if (!gSoftCut(cAlpha, .4, .45, gl_FragCoord.xy)) discard;');
+  if (fs.includes('texture2D(uAtlas')) fs = fs.replace(/texture2D\((uAtlasN?), vUv1\)/g, 'texture($1, vUv1, GFX_LODBIAS)');
+  return fs;
+}
+// Width of the soft edge of an alpha-tested material, or 0 for a hard cut.
+export function ditherOf(m, char) {
+  const d = m.userData?.dither ?? m.userData?.coverage;
+  if (!(m.alphaTest > 0) || m.transparent || d === false || d === 0) return 0;
+  return typeof d === 'number' ? d : char ? .5 : .35;
+}
 
 export function stateOf(m) { let s = STATE.get(m); if (!s) STATE.set(m, s = { defs: {}, uniforms: {}, patch: null, key: '' }); return s; }
 
@@ -402,11 +455,13 @@ export function hook(m) {
   s.fn = function (sh, r) {
     if (own) prev.call(this, sh, r);
     if (m.userData?.gfx === false || sh.fragmentShader.includes('#define GFX\n')) return;
+    if (s.defs.GFX_CHAR && !s.uniforms.gSlot) s.uniforms.gSlot = { value: -1 };
     Object.assign(sh.uniforms, U, s.uniforms);
     let defs = `#define GFX\n#define GFX_Q ${cfg.level}\n`;
     if (m.blending === THREE.AdditiveBlending) defs += '#define GFX_ADDITIVE\n';
     for (const k in s.defs) if (s.defs[k]) defs += `#define ${k} ${s.defs[k] === true ? '' : s.defs[k]}\n`;
     if (std) {
+      if (cfg.taa) { defs += '#define GFX_TIER_TAA\n'; const w = ditherOf(m, s.defs.GFX_CHAR || m.userData?.cast); if (w > 0) defs += `#define GFX_DITHER ${w.toFixed(3)}\n`; if (own) sh.fragmentShader = bridgeTemporal(sh.fragmentShader); }
       sh.fragmentShader = defs + sh.fragmentShader
         .replace('#include <common>', '#include <common>\n' + COMMON_GLSL)
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\ngWP = cameraPosition + transpose(mat3(viewMatrix)) * (-vViewPosition);');
@@ -417,7 +472,7 @@ export function hook(m) {
     s.patch?.(sh, r);
   };
   m.onBeforeCompile = s.fn; HOOKS.set(s.fn, s);
-  m.customProgramCacheKey = s.cacheKey = () => `g${cfg.level}|${ownKey}|${s.key}|${Object.keys(s.defs).filter(k => s.defs[k]).join()}|${m.blending === THREE.AdditiveBlending ? 1 : 0}`;
+  m.customProgramCacheKey = s.cacheKey = () => `g${cfg.level}|${cfg.taa ? 't' + ditherOf(m, s.defs.GFX_CHAR || m.userData?.cast) : ''}${ownKey}|${s.key}|${Object.keys(s.defs).filter(k => s.defs[k]).join()}|${m.blending === THREE.AdditiveBlending ? 1 : 0}`;
   m.needsUpdate = true;
   return s;
 }

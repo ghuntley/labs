@@ -313,6 +313,89 @@ def shade():
     save(rgbf(base).filter(ImageFilter.GaussianBlur(.8)), 'shade', 85)
 
 
+
+@job
+def notice():
+    """The bounty notice the mob drops: a woodcut of fairy-tale folk on creased paper."""
+    W, H = 768, 1024
+    y, x = np.mgrid[0:H, 0:W] / np.array([H, W])[:, None, None]
+    g = fbm(W, 4, 6, 61, H); fine = fbm(W, 48, 3, 67, H)
+    edge = np.minimum(np.minimum(x, 1 - x) * 1.0, np.minimum(y, 1 - y) * 1.33)
+    burn = np.clip(1 - edge * 9 + (g - .5) * .9, 0, 1)
+    paper = np.array([226, 208, 168.]) * (.86 + .2 * g + .08 * (fine - .5))[..., None]
+    paper = paper * (1 - burn[..., None] * .45) + np.array([120, 80, 40.]) * (burn[..., None] * .25)
+    # folds
+    fold = np.exp(-((x - .5) / .006) ** 2) + np.exp(-((y - .36) / .005) ** 2) + np.exp(-((y - .7) / .005) ** 2)
+    paper *= (1 - .12 * np.clip(fold, 0, 1))[..., None]
+    ink = Image.new('L', (W, H)); d = ImageDraw.Draw(ink)
+    red = Image.new('L', (W, H)); rd = ImageDraw.Draw(red)
+    F = 'IMFeENrm28P.ttf'
+    def line(dd, t, cy, size, width=600, name=F, stroke=2):
+        f = font(name, size); w = dd.textlength(t, font=f)
+        if w > width: f = font(name, size * width / w)
+        dd.text((W / 2, cy), t, font=f, fill=255, anchor='mm', stroke_width=stroke, stroke_fill=255)
+    d.rectangle([44, 44, W - 44, H - 44], outline=255, width=8); d.rectangle([62, 62, W - 62, H - 62], outline=255, width=3)
+    for cx, cy in ((62, 62), (W - 62, 62), (62, H - 62), (W - 62, H - 62)): d.polygon([(cx, cy - 18), (cx + 18, cy), (cx, cy + 18), (cx - 18, cy)], fill=255)
+    line(d, 'WANTED', 150, 150, 590, stroke=4)
+    line(d, 'by order of the Lord of DuLoc', 238, 44, 520, 'IMFeENit28P.ttf', 0)
+    # woodcut panel
+    X0, Y0, X1, Y1 = 130, 280, W - 130, 640
+    pan = Image.new('L', (X1 - X0, Y1 - Y0)); p = ImageDraw.Draw(pan); PW, PH = pan.size
+    for i in range(0, PH, 11):
+        p.line([(0, i), (PW, i + R.uniform(-3, 3))], fill=150, width=3)
+    def shape(pts, fill=0, w=7): p.polygon(pts, fill=fill); p.line(pts + [pts[0]], fill=255, width=w, joint='curve')
+    def oval(cx, cy, rx, ry, fill=0, w=7): p.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=fill, outline=255, width=w)
+    def hatch(cx, cy, rx, ry, n=7):
+        for i in range(n):
+            t = (i + .5) / n; yy = cy - ry * .7 + t * ry * 1.4; ww = rx * math.sqrt(max(0, 1 - ((yy - cy) / ry) ** 2))
+            p.line([(cx + ww * .45, yy), (cx + ww * .92, yy - 8)], fill=255, width=3)
+    # witch in the middle
+    cx = PW / 2
+    shape([(cx - 110, PH + 10), (cx - 60, 250), (cx + 60, 250), (cx + 110, PH + 10)], 200)
+    oval(cx, 200, 52, 62); hatch(cx, 200, 52, 62)
+    shape([(cx - 4, 190), (cx + 40, 222), (cx - 2, 224)], 0, 5)
+    for s in (-1, 1): p.ellipse([cx + s * 20 - 7, 184, cx + s * 20 + 7, 198], fill=255)
+    p.arc([cx - 25, 215, cx + 25, 245], 20, 160, fill=255, width=5)
+    oval(cx, 152, 120, 20, 255)
+    shape([(cx - 58, 150), (cx + 58, 150), (cx + 18, 70), (cx + 50, 18), (cx - 12, 52)], 255)
+    p.line([(cx - 52, 136), (cx + 52, 136)], fill=0, width=10)
+    # pig on the left
+    px, py = 105, 270
+    for s in (-1, 1): shape([(px + s * 30, py - 50), (px + s * 78, py - 88), (px + s * 70, py - 20)])
+    oval(px, py, 80, 72); hatch(px, py, 80, 72)
+    oval(px, py + 18, 34, 25)
+    for s in (-1, 1): p.ellipse([px + s * 12 - 6, py + 8, px + s * 12 + 6, py + 28], fill=255); p.ellipse([px + s * 30 - 7, py - 30, px + s * 30 + 7, py - 14], fill=255)
+    # long-nosed puppet on the right
+    qx, qy = PW - 100, 250
+    shape([(qx - 60, PH + 10), (qx - 40, qy + 50), (qx + 40, qy + 50), (qx + 60, PH + 10)], 0)
+    for i in range(3): p.ellipse([qx - 7, qy + 70 + i * 22, qx + 7, qy + 84 + i * 22], fill=255)
+    oval(qx, qy, 55, 58); hatch(qx, qy, 55, 58)
+    shape([(qx - 62, qy - 22), (qx + 62, qy - 22), (qx + 30, qy - 80), (qx - 30, qy - 80)], 255)
+    shape([(qx + 20, qy - 70), (qx + 80, qy - 130), (qx + 50, qy - 70)], 0, 5)
+    for s in (-1, 1): oval(qx + s * 20, qy - 2, 11, 13, 0, 4); p.ellipse([qx + s * 20 - 4, qy - 6, qx + s * 20 + 4, qy + 4], fill=255)
+    shape([(qx + 5, qy + 12), (qx - 110, qy + 22), (qx + 5, qy + 28)], 0, 5)
+    p.arc([qx - 20, qy + 25, qx + 20, qy + 45], 10, 170, fill=255, width=5)
+    ink.paste(pan, (X0, Y0)); d.rectangle([X0, Y0, X1, Y1], outline=255, width=8)
+    line(d, 'FAIRY TALE', 712, 100, 580, stroke=3)
+    line(d, 'CREATURES', 800, 100, 580, stroke=3)
+    line(rd, 'REWARD', 898, 110, 480, stroke=4)
+    for s in (-1, 1):
+        cx, cy = W / 2 + s * 262, 902; d.polygon([(cx, cy - 20), (cx + 14, cy), (cx, cy + 20), (cx - 14, cy)], fill=255)
+    wear = np.clip((fbm(W, 16, 4, 71, H) - .1) * 5, .7, 1) * (.88 + .15 * fine)
+    a = np.asarray(ink.filter(ImageFilter.GaussianBlur(.9))).astype(np.float32)[..., None] / 255 * wear[..., None] * .92
+    b = np.asarray(red.filter(ImageFilter.GaussianBlur(.9))).astype(np.float32)[..., None] / 255 * wear[..., None] * .92
+    out = paper * (1 - a) + np.array([38, 28, 22.]) * a
+    out = out * (1 - b) + np.array([150, 32, 26.]) * b
+    # a muddy thumbprint
+    for cx, cy in ((.1, .66),):
+        r = np.sqrt(((x - cx) * 1.0) ** 2 + ((y - cy) * 1.33 * .8) ** 2)
+        m = np.clip(1 - r / .12, 0, 1) * np.clip(fine * 1.6 - .3, 0, 1) * g
+        out *= (1 - .5 * m)[..., None]
+    save(rgbf(out), 'notice', 86)
+    crease = np.abs(fbm(W, 6, 4, 77, H) - .5) * 2
+    save(normal((crease * 3 + fold * 1.5 + fine * .6 - a[..., 0] * .4).astype(np.float32), 3.0).resize((384, 512)), 'notice_n', 80)
+
+
 if __name__ == '__main__':
     for k, f in JOBS.items():
         if len(sys.argv) < 2 or k in sys.argv[1:]:

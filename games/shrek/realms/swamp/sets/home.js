@@ -2,6 +2,7 @@ import { NORTH, PI, SOUTH, at, clamp, dress, fbm, fence, footpath, glade, lane, 
 import { spline } from '../../../engine/math.js';
 import gen from '../gen/home.js';
 import dressing from '../gen/homedress.js';
+import thicket from '../gen/thicket.js';
 
 // Shrek's swamp. The stump house stands north of a trodden yard; its door faces south (+Z).
 // Outhouse and mud shower lie west, the pond east, and a split trunk carries a mud slide down the hill behind the pond.
@@ -18,6 +19,17 @@ const L = {
   tents: [[-12.5, 9, 1.5], [12, -5, -1.0], [-9, 25, 2.4], [13, 22, -2.2], [-11, -6, 1.0], [2, 28, 3.0], [15, 12, -1.6]],
   slide: SLIDE_PATH, wallow: [14.5, 27.5],
   signs: [[-3.4, 27, 0.3, 0], [3.8, 31.5, -0.35, 1], [7.6, 41, -0.5, 2], [-1.6, 50, 0.2, 4], [-4.6, 22.5, 0.5, 7], [5.2, 25.5, -0.6, 3], [0.6, 37, 0.1, 6]],
+};
+// The night the mob comes, trees close in round the clearing in front of the house. Shrek creeps round its west side.
+export const NIGHT = L.night = {
+  at: [1, 2], start: [-9.5, -3], hide: [-7.4, 3.6], creep: [[-7.4, 3.6], [-6.4, 6.6], [-4.4, 8.3], [-1.8, 8.6], [0.4, 7.9], [1.1, 6.9]], flee: 1.1,
+  trees: [[-3.4, 13.2, 1.15], [3.6, 12.8, 1.3], [-9.2, 11.8, 1.0], [-12.8, 6.5, 1.1], [10.4, 0.5, 1.0], [11.5, -4.5, 0.8], [-13, -8.5, 0.9]],
+  far: [[-0.5, 17.5, 1.0], [-6.8, 18, 0.9], [6.8, 17.5, 0.9], [-13.5, 14.5, 1.0], [-17, 9, 0.9], [1, 22, 1.1], [-10, 21, 1], [14, 17, 0.8]],
+  bushes: [[0, 14.4, 1.7], [-6.3, 13.6, 1.6], [6.6, 14, 1.4], [-11.6, 10, 1.5], [-13.5, 3.5, 1.4], [11.4, 3.4, 1.3], [9.6, -2.4, 1.2], [-14.5, -5.5, 1.3], [0.5, 16, 2], [-4.5, 16, 2], [4.8, 15.6, 1.8]],
+  screens: [[[-5.3, -1.5], [-5.5, 1.5], [-5.2, 4.2], [-4.2, 6.0]]],
+  reeds: [[-7.2, -5.6, 2.0], [-8.6, -5.8, 1.8], [7.0, 1.5, 1.9], [7.6, 3.6, 2.1], [6.6, -1.5, 1.7], [-6.8, 10.8, 1.8], [0.5, 11.8, 1.6], [5.8, 11.2, 1.8], [-10.4, 9, 2]],
+  stakes: [[[5.8, -3.5], [6.8, -1], [7.2, 2.5]], [[-1.5, 11.2], [1.8, 11.4]]],
+  log: [[-1.8, 12], [2.4, 12.1]], stumps: [[6.6, 5.4], [-4.2, 11]],
 };
 const [px, pz, pr] = L.pond;
 const sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -139,7 +151,7 @@ const r = random(4);
 const night = { light: 'swamp_night', amb: 'swamp_night', emitters: [{ fx: 'fireflies', pos: [0, 1.5, 5], size: [40, 3, 40] }, { fx: 'fireflies', pos: [px, 0.5, pz], size: [20, 2, 20] }, { fx: 'mist', pos: [px, -0.3, pz], size: [30, 2, 30] }] };
 
 export default set('swamp-home', {
-  light: 'swamp_day', amb: 'swamp_day', bounds: [-70, -10, -60, 70, 60, 80], terrain, nature, gen: [{ ...gen, fx: gen.fx.map(f => (f.fx === 'chimney' ? { ...f, scale: 0.6, rate: 0.6, color: '#8a8680' } : f)) }, dressing], layout: L,
+  light: 'swamp_day', amb: 'swamp_day', bounds: [-70, -10, -60, 70, 60, 80], terrain, nature, gen: [{ ...gen, fx: gen.fx.map(f => (f.fx === 'chimney' ? { ...f, scale: 0.6, rate: 0.6, color: '#8a8680' } : f)) }, dressing, thicket], layout: L,
   water: [{ kind: 'swamp', y: WATER, area: [px - 18, pz - 26, px + 22, pz + 20], shallow: '#56683a', deep: '#1a3028', clarity: 0.55, scum: 0.45, reflect: 0.6 }, { kind: 'swamp', y: WATER, disc: [-36, 30, 15] }, { kind: 'swamp', y: WATER, disc: [-30, -22, 12] }, { kind: 'mud', y: -0.12, disc: [14.5, 27.5, 3.4] }],
   colliders: [...fence(0, 12, 50, 28), ...screens, ...giants.colliders, { cyl: [7.6, -2, 37, 1.4, 10], surface: 'stone' }],
   marks,
@@ -149,17 +161,21 @@ export default set('swamp-home', {
   },
   emitters: [],
   // Daylight falls through gaps in a closed canopy onto the house and the places Shrek uses.
+  ownEnv: true,
   env: { wind: [0.6, 0.3], sun: { elevation: 66, azimuth: 22, intensity: 6.2, color: '#ffe4b4' }, canopy: { shade: 0.9, open: 0.1, size: 14 }, dapple: 0.15,
     ambient: { sky: '#84908a', ground: '#403a2a', intensity: 0.6 }, exposure: 0.95, key: 0.075, ev: [-0.6, 0.45], sat: 0.92, contrast: 1.26, vignette: 0.45, grade: { gain: [0.98, 1, 1.07] },
     fog: { color: '#2a3028', density: 0.005, sun: 0.4 }, sky: { zenith: '#3c4438', horizon: '#70705c', glow: '#c8b890', clouds: 0 }, vol: 0.3, shafts: 0.8 },
   look: {
-    glb: ['assets/swamp/home.glb', 'assets/swamp/homedress.glb', { path: 'assets/swamp/canopy.glb', not: ['wall', 'party'] }],
+    glb: ['assets/swamp/home.glb', 'assets/swamp/homedress.glb', { path: 'assets/swamp/canopy.glb', not: ['wall', 'party'] }, { path: 'assets/swamp/thicket.glb', only: ['night'] }],
     pools: [[1, -13, 13, 0.5], [-7, -10, 9, 0.4], [-15.5, 0.5, 12, 0.3], [-16, 15, 12, 0.25], [-11.5, 19.5, 9], [19.5, 5, 6, 0.3], [12.5, 22, 10, 0.25], [1, 10, 8, 0.4], [14.5, 27, 9], [2, 34, 9, 0.4], [2, 48, 11, 0.35], [-3, 60, 11],
       ...[7, 14, 21, 28, 35, 41].map(i => ({ at: SLIDE_PATH[i], r: 8, glow: i % 14 === 7 ? 0.4 : 0 }))],
     decals: [{ kind: 'mud_splat', pos: [-13.6, 16.2], size: 3 }, { kind: 'ogre_prints', pos: [1, 8], size: 2.4 }, { kind: 'puddle', pos: [-5, 9], size: 2.5 }, { kind: 'mud_splat', pos: [5, 3], size: 2 }, { kind: 'puddle', pos: [4, 18], size: 2 }, { kind: 'ogre_prints', pos: [-8, -1], size: 2.2, rot: 1.3 }],
   },
   variants: {
-    night,
+    // Deep blue dark, so that torches carry the scene.
+    night: { ...night, nature: { ...nature, fx: false, ground: { ...nature.ground, wet: 0.45 }, paint: [...nature.paint, { mat: 'forest_floor', ring: [1, 5, 6.5, 16], edge: 3, k: 0.8, rough: 1 }] }, emitters: [{ fx: 'fireflies', pos: [px, 0.5, pz], size: [20, 2, 20], rate: 0.5 }, { fx: 'mist', pos: [px, -0.3, pz], size: [30, 2, 30] }],
+      env: {sun: {elevation: 55, azimuth: 150, intensity: 1.0, color: '#8098c8'}, ambient: {sky: '#3a4a66', ground: '#14161a', intensity: 0.35}, exposure: 1.2, key: 0.03, ev: [-0.4, 0.3], contrast: 1.25, sat: 1.0, vignette: 0.5, canopy: {shade: 0.6, open: 0.25, size: 14}, dapple: 0.1, fog: {color: '#060a10', density: 0.01}, mist: {color: '#0a1018', density: 0.008, height: 1.2}, sky: {zenith: '#03060c', horizon: '#101a28', glow: '#30486a', clouds: 0.2}, vol: 0.15, shafts: 0.3, grade: {gain: [1, 1, 1], lift: [0, 0, 0]}, rig: false, charLight: 1.0, fill: 0.15, rim: {color: '#7a98d0', intensity: 0.4}, bloom: 1.0, halo: 0.3},
+      look: { shotLight: {level: 3.2, color: '#ffc860', rimColor: '#7898d8', rim: 0.9, flicker: 0.4, play: 0.6, reach: 8, dist: 1.2, shadow: true, moods: {moon: {level: 2.6, color: '#a0b8e0', rimColor: '#b0c8f0', rim: 1.2, flicker: 0, reach: 0.1}}} } },
     wall: {},
     empty: { light: 'overcast', amb: 'swamp_day', emitters: [{ fx: 'falling_leaves', pos: [0, 6, 5], size: [30, 4, 30] }] },
     camp: { ...night, amb: 'crowd_small',

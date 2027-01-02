@@ -144,7 +144,7 @@ export function createLava(R, F, K, o = {}) {
       if (P3) p = spline(P3, (i + .5) / n);
       else { const a = i * 2.4, q = n === 1 ? 0 : .3; p = [(box[0] + box[2]) / 2 + Math.cos(a) * W * q, y0, (box[1] + box[3]) / 2 + Math.sin(a) * D * q]; }
       const r = clamp(size / Math.sqrt(n), 8, 40);
-      lamps.push(R.addLight({ pos: [p[0], p[1] + Math.min(4, r * .2), p[2]], color: o.color ?? '#ff5a18', intensity: (o.intensity ?? 1) * r * r * .06, range: r * 1.6, flicker: .25, halo: .6 }));
+      lamps.push(R.addLight({ pos: [p[0], p[1] + Math.min(4, r * .2), p[2]], color: o.color ?? '#ff5a18', intensity: (o.intensity ?? 1) * r * r * .06, range: r * 1.6, flicker: .25, halo: .6, glow: true }));
     }
   }
   const hz = lvl >= 2 ? F.hazeHandle(6) : null;

@@ -66,6 +66,8 @@ Composed shots (`lens.js`), sized by what shows: `eyes face close bust medium kn
 - `frameAll(g, [a, b], { yaw, ang, side, size, x, lift, zoom })`: a snug group shot.
 - `frameOver(g, a, fore, { side, size, back, off })`: over a foreground shoulder.
 - `cams` on `talk`, `chat` and `converse` covers single lines: `{ 'a.1': onFace('close', { ang: 0.5 }), 'a.2': overShoulder(b), 'a.3': twoShot({ who: [a, b], yaw: 1 }), 'a.4': (g, speaker, listener, line, i) => g.cam.shot({...}) }`, or an engine framing name. `cams: coverage({ sizes: ['two', 'close', 'over', 'bust'], side, zoom })` covers a whole conversation in these sizes. `eyeOf(a)` estimates where the eyes are in seated and lying poses.
+- `makeWay(g, list, { keep, width, face })` steps bystanders out of the line of sight of the shot just taken. Call it on the frame of the cut.
+- `lamp(g, { at | actor, off, color, intensity, range, flicker })` adds a light for the rest of the scene. Change its fields, `to(intensity, sec)` or `off()`.
 
 Show the action in the world:
 
@@ -92,7 +94,8 @@ Raw toys in `toys.js`: `scrub crank trace echo cook catcher creep hush evade plu
 - `screen` and `pillar` block only the camera. `span` gives colliders for `look.bridge`.
 - `look` takes `glb inst props lights shafts decals cloth ropes lava bridge crowds signs` (see `view.js`).
 - `look.pools: [[x, z, r, glow]]` opens pools of sunlight in a closed canopy (`env: { canopy: { shade: 0.85, open: 0.15 } }`). `glow` adds a visible shaft. The eight pools nearest the subject are lit; turn off `nature.shafts` so they don't compete.
-- `look.shotLight: { level, color, rimColor, rim, flicker, play }` gives staged shots a key and rim light motivated by the nearest lamp, following each shot's `light`. It is a stand-in for dim sets and turns itself off once the renderer lights shots itself. Pair it with `env: { rig: false }` or a low `rig.key`. `look.probes` adds bounce light.
+- `ownEnv: true` keeps a set's `env` grading to its own mood. Variants with another `light` inherit only wind, interior, reverb, under, ember and the sun's azimuth.
+- `look.shotLight: { level, color, rimColor, rim, flicker, play }` gives staged shots a key and rim light motivated by the nearest lamp, following each shot's `light`. `shadow: true` makes the key cast shadows on `high` in single shots. `moods: { name: {...} }` holds other settings that `g.cue('shotLight', { mood })` switches to mid-scene. It is a stand-in for dim sets and turns itself off once the renderer lights shots itself. Pair it with `env: { rig: false }` or a low `rig.key`. `look.probes` adds bounce light.
 - Runtime models `k_*` are in `live.view.js` and `things.view.js` (`k_rope` and `k_cloth` use fx simulation); `k_shape` and `k_plant` cover one-offs.
 
 ## Checks

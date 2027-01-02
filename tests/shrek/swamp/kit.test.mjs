@@ -197,3 +197,24 @@ test('talk takes per-line cameras and tighter coverage', async () => {
   assert.equal(got[1].kind, 'two'); assert.equal(got[2].kind, 'two'); assert.equal(got[3].kind, 'close');
   assert.ok(got[5].d < got[4].d * 0.8);
 });
+
+test('bystanders make way for a shot and scene lamps ease', async () => {
+  await play(async g => {
+    const s = g.hero('shrek', [-10, 0, 0, 0]), v = g.add('villager', [-10, 0, 2, 0]), w = g.add('villager', [-6, 0, 2, 0]);
+    g.cam.shot({ from: [-10, 1.8, 4], at: [-10, 1.8, 0], subject: s });
+    K.makeWay(g, [s, v, w]);
+    assert.ok(Math.abs(v.pos[0] + 10) > 0.6); assert.equal(w.pos[0], -6); assert.equal(s.pos[0], -10);
+    const L = K.lamp(g, { actor: s, off: [0, 2, 0], intensity: 8 });
+    assert.equal(L.where()[1], 2);
+    L.to(0, 1); await g.wait(0.5); assert.ok(L.intensity > 0 && L.intensity < 8);
+    await L.to(4, 0.2); await g.wait(0.6); assert.equal(L.intensity, 4);
+  });
+});
+
+test('ownEnv keeps daylight grading out of variants with another mood', () => {
+  const d = set('t-env', { ownEnv: true, light: 'swamp_day', env: { wind: [1, 0], key: 0.1, sun: { azimuth: 20, intensity: 6 } }, variants: { night: { light: 'swamp_night', env: { key: 0.03 } }, same: {} } });
+  const env = { ...d.env, ...d.variants.night.env };
+  assert.deepEqual(env.sun, { azimuth: 20 }); assert.equal(env.key, 0.03); assert.deepEqual(env.wind, [1, 0]);
+  assert.equal(d.variants.same.env, undefined); assert.equal(d.ownEnv, undefined);
+  assert.equal({ ...SETS['swamp-home'].env, ...SETS['swamp-home'].variants.camp.env }.sun.intensity, undefined);
+});

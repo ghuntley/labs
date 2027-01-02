@@ -1,0 +1,213 @@
+# gestures
+point|3|6|points forward with the right hand|points ahead with their right arm|raises the right arm and points forward
+beckon|3|6|beckons someone over with the right hand|gestures for someone to come closer|waves someone over with their right hand
+dismiss|3|6|waves someone away dismissively with the right hand|makes a dismissive gesture with the right hand|brushes someone off with a wave of the hand
+gasp|3|6|gasps in surprise and covers their mouth with both hands|is shocked and puts both hands over their mouth|gasps in surprise
+laugh|3|6|laughs heartily holding their belly|laughs out loud|bursts out laughing and bends forward
+fistpump|3|6|pumps their right fist in the air in celebration|does a fist pump with the right arm|celebrates with a fist pump
+handsout|3|6|spreads both hands out with palms up|holds both hands out in front with palms facing up|opens their arms in an explanatory gesture
+recoil|2|6|recoils in disgust|leans back in disgust with hands raised|shrinks back defensively
+startle|2|6|is startled and jumps back|flinches in surprise|is suddenly startled
+facepalm|3|6|puts their right hand on their face in exasperation|facepalms with the right hand|covers their face with one hand and shakes their head
+flex|3|6|flexes both biceps|shows off their muscles by flexing both arms|strikes a bodybuilder pose flexing both arms
+sigh|3|6|sighs heavily|takes a deep breath and sighs, dropping the shoulders|sighs in disappointment
+scoff|3|4|scoffs and turns their head away|looks away dismissively and crosses their arms
+shush|3|4|puts a finger to their lips to shush someone|makes a shushing gesture with the right hand
+blowkiss|3|4|blows a kiss with the right hand|blows a kiss
+whistle|3|4|whistles loudly with fingers in their mouth|puts fingers in mouth and whistles
+ears|3|4|covers both ears with their hands|covers their ears to block out noise
+wipe|3|4|wipes their mouth with the back of their right hand|wipes their face with their right hand
+snap|2|4|snaps the fingers of their right hand|snaps their fingers
+present|3|4|presents something to the right with an open hand|gestures grandly to the side with the right arm
+clutch|3|4|clutches both hands to their chest nervously|clasps their hands together in front of their chest
+shrug|3|4|shrugs their shoulders|shrugs with both palms up
+wave|3|4|waves hello with the right hand|waves enthusiastically with the right hand
+nod|2|4|nods their head in agreement|nods yes
+shakehead|2|4|shakes their head no|shakes their head in disagreement
+lookaround|4|4|looks around to the left and right|looks left and then right
+bow|3|4|bows deeply|takes a theatrical bow
+curtsy|3|4|curtsies|does a curtsy holding out their skirt
+roar|3|6|roars loudly like a monster|leans forward and roars aggressively|screams angrily with arms spread
+celebrate|3|4|jumps up and down in celebration|celebrates a victory with both arms raised
+tantrum|3|4|throws a tantrum stomping their feet|stomps their feet angrily in a tantrum
+stomp|2|6|stomps their right foot angrily|stamps one foot on the ground in anger|stomps the ground hard with the right foot
+shakeoff|3|4|shakes water off their whole body like a dog|shakes their body vigorously
+spin|3|4|spins around in place joyfully|twirls around once
+sniff|3|4|sniffs the air|leans forward and sniffs
+# actions
+hop|2|6|hops in place|does a small jump in place|jumps up happily
+pickup|3|6|bends down and picks something up from the floor with the right hand|picks up an object from the ground|squats down to pick something up
+putdown|3|4|bends down and puts an object on the floor|places a box on the ground
+yank|2|6|yanks hard on a rope with both hands|pulls something forcefully toward themselves with both hands|tugs hard on something stuck and pulls it free
+grab|2|6|reaches forward and grabs someone with both hands|lunges forward to grab something with both hands|grabs an object in front of them with both hands
+toss|2|6|throws a heavy object forward with both hands|throws something overhead with both arms|hurls an object forward with two hands
+lift|3|4|lifts a heavy object from the ground above their head|picks up a heavy weight and lifts it overhead
+give|3|4|hands an object to someone with the right hand|offers something with the right hand
+take|3|4|reaches out and takes an object with the right hand|accepts an object with the right hand
+swat|2|4|swats at a fly with the right hand|swipes the air with the right hand
+blow|3|4|blows out a candle|takes a deep breath and blows forward
+eat|3|4|takes a bite of food held in the right hand|eats an apple
+trip|3|4|trips and stumbles forward but recovers|stumbles forward and regains balance
+highfive|2|4|gives a high five with the right hand|high fives someone
+stomp2|2|8|stamps one foot on the ground in anger|lifts their right knee high and stomps down hard
+shrug2|3|6|shrugs with both palms up|shrugs exaggeratedly with arms out to the sides
+laugh2|4|6|laughs heartily holding their belly|laughs uncontrollably, throwing their head back|giggles covering their mouth with one hand
+roar2|3|8|screams angrily with arms spread|roars like a lion with arms out to the sides|leans forward and yells furiously with fists clenched at their sides|bends knees and roars with arms spread wide
+point2|3|6|points forward angrily with the right hand|points accusingly at someone with the right arm
+dismiss2|3|6|waves someone away with the back of the right hand|flicks their right hand dismissively|shoos someone away with the right hand
+# stances
+cower|5|6|cowers in fear with hands over their head|crouches down and covers their head in fear|crouches and trembles in fear
+struggle|5|6|struggles to break free|struggles violently against restraints|writhes and struggles to escape someone's grip
+heldback|5|6|struggles forward while being held back by the arms|strains forward angrily as if held back from behind|tries to lunge forward while restrained
+pull|5|6|pulls hard on a rope hand over hand|leans back and pulls a heavy rope with both hands|plays tug of war pulling a rope
+tug|4|6|tugs repeatedly on something stuck with both hands|pulls hard on a stuck handle with both hands
+shiver|5|4|shivers from the cold hugging themselves|rubs their arms and shivers in the cold
+cry|5|4|cries with face in hands|sobs covering their face with both hands
+plead|4|4|begs with hands clasped together|pleads desperately with clasped hands
+guard|6|4|stands at attention like a soldier|stands guard upright and alert
+guardpole|6|4|stands guard holding a spear upright in the right hand|stands holding a staff upright in the right hand
+sitground|6|6|sits on the ground with knees up and arms resting on knees|sits cross-legged on the floor|sits on the floor leaning back on their hands
+lie|6|4|lies on their back on the ground relaxing|lies flat on their back
+stargaze|6|6|lies on their back with hands behind their head looking at the sky|lies on the back with one knee bent and hands behind the head
+sleep|6|4|sleeps lying on their back|lies on their back asleep with a hand on their stomach
+liefront|6|4|lies on their stomach propped up on their elbows|lies face down on the ground
+kneel|5|4|kneels on one knee|kneels on the right knee
+holdup|4|4|holds a heavy object above their head with both hands|struggles to hold something heavy overhead
+carry|5|4|stands holding a heavy box in both arms|holds a large box in front of them with both hands
+stir|5|4|stirs a large pot with a spoon|stirs soup in a pot
+scrub|5|4|kneels and scrubs the floor|scrubs the floor on hands and knees
+wave2|5|4|waves continuously with the right hand|waves enthusiastically overhead
+laughloop|6|6|laughs uncontrollably holding their belly|laughs and points at someone|laughs hard and slaps their knee
+sing|6|4|sings opera with one hand on the chest and the other outstretched|sings passionately with arms open
+ride|5|4|sits astride a horse holding the reins|rides a horse
+accordion|5|4|plays an accordion|plays the accordion while swaying
+flute|5|4|plays a flute|plays a recorder
+search|5|4|shades their eyes with one hand and looks around|looks into the distance shielding their eyes
+peek|4|4|peeks around a corner|leans sideways to peek around a wall
+handships|6|4|stands with hands on hips|stands impatiently with both hands on the hips
+crossed|6|4|stands with arms crossed|stands waiting with folded arms
+# fighting
+shove|2|8|pushes someone away hard with both hands|shoves forward hard with both hands|steps forward and pushes forcefully with both hands
+headbutt|2|6|headbutts someone|lunges forward with a headbutt
+clothesline|2|6|swings their right arm horizontally in a clothesline|swings a stiff right arm across in front of them
+lariat|2|4|performs a wrestling lariat with the right arm|charges forward swinging the right arm wide
+bellybump|2|6|thrusts their belly forward|bumps someone with their belly|jumps forward thrusting the hips and belly out
+pound|3|6|jumps and slams both fists into the ground|raises both fists overhead and smashes them down|leaps up and pounds the ground with both fists
+windup|2|6|winds up for a big punch with the right arm|pulls back the right arm preparing to punch|raises a weapon overhead preparing to strike
+thrust|2|6|thrusts a spear forward with both hands|lunges and stabs forward with a sword in the right hand|jabs forward with a pitchfork
+dodge|2|6|dodges backward quickly|jumps back to avoid an attack|hops backward out of the way
+hitface|2|8|gets punched in the face and recoils|gets hit in the face and staggers back|recoils after being punched in the head
+hitgut|2|6|gets punched in the stomach and doubles over|reacts to being hit in the stomach
+hitchest|2|6|gets hit in the chest and recoils|is knocked back by a blow to the chest
+hitside|2|6|gets hit on the side of the head|takes a hook punch to the jaw
+hitbig|3|8|takes a heavy hit and staggers backward|gets hit hard and nearly falls backward|stumbles backward several steps after being hit
+fallback|3|8|gets knocked down and falls on their back|is hit hard and falls backward onto the ground|falls backward and lands flat on their back
+fallfront|3|6|falls forward onto the ground|collapses forward onto the floor
+collapse|4|6|collapses to their knees and then falls over|faints and falls to the ground|crumples to the ground unconscious
+slip|3|8|slips and falls flat on their back|slips on a banana peel and falls backward|has their legs swept out and falls on their back
+getup|4|8|gets up from lying on their back|stands up quickly after falling on their back|gets back on their feet after being knocked down
+getupf|4|4|gets up from lying face down|pushes themselves up off the ground from lying on their stomach
+wrestle|5|6|stands in a wrestling stance|bounces in a sumo wrestling stance with arms out|crouches in a grappling stance ready to fight
+brawl|5|6|stands in a fighting stance with fists up|bounces on their toes in a boxing guard|stands ready to brawl
+haymaker|2|8|throws a huge overhand punch with the right hand|throws a wild haymaker punch|winds up and throws a powerful right hook
+smash|2|6|swings a heavy object overhead and smashes it down|smashes a chair down with both hands|swings a sledgehammer down onto the ground
+swing2|2|6|swings a heavy object sideways with both hands|swings a baseball bat hard|swings a chair sideways with both hands
+hurl|2|6|throws a heavy object sideways with both hands|swings and hurls something heavy to the side
+sweep|3|6|performs a low spinning leg sweep|drops low and sweeps one leg around
+flurry|3|4|throws a rapid flurry of punches|punches rapidly with alternating fists
+bonk|3|4|gets hit on the head and holds it in pain|clutches their head after being hit from above
+dizzy|5|4|is dizzy and sways unsteadily|staggers dizzily in place
+taunt|3|6|taunts an opponent to come closer|beckons an opponent with both hands in a fighting stance
+stretch|3|4|stretches both arms above their head|stretches with both arms raised overhead
+x_yank|3|6|reaches forward, grabs a rope with both hands and yanks it back hard|pulls a sword out of a stone with both hands|bends down, grabs something with both hands and pulls it up forcefully
+x_startle|2|6|jumps in surprise with both hands raised|is startled and throws both hands up|recoils in shock with hands up
+x_recoil|2|6|leans back in disgust with both hands raised in front|steps back and raises both hands defensively|turns away in disgust holding up one hand
+x_sigh|3|6|slumps their shoulders and drops their head in disappointment|exhales deeply and lets their arms drop|throws their head back and sighs in exasperation
+x_curtsy|3|4|performs a curtsy|curtsies gracefully
+x_spin|3|4|spins 360 degrees in place|does a full twirl
+x_give|3|4|extends the right arm forward to hand over an object|reaches forward with the right hand and offers an object
+# fighting, second round
+x_cross|2|6|throws a powerful right cross punch|steps in and throws a hard straight punch with the right hand|throws a big overhand right punch
+x_hook|2|6|throws a wide left hook punch|throws a big right hook punch|swings a wide roundhouse punch with the right arm
+x_upper|2|6|throws a powerful uppercut with the right hand|crouches and throws a rising uppercut
+x_shove|2|6|lunges forward and shoves hard with both hands|pushes someone away forcefully with both arms
+x_butt|2|6|leans back and then slams their head forward|lunges forward head first|bows forward sharply and quickly
+x_bump|2|6|jumps forward and thrusts their hips forward|leans back and pushes their stomach forward|does a chest bump
+x_line|2|6|swings their extended right arm horizontally across their body|spins and swings the right arm wide at shoulder height|sweeps their straight right arm from right to left
+x_pound|3|8|jumps high and lands slamming both fists on the ground|jumps up and smashes both fists down into the ground
+x_chop|2|6|swings an axe overhead and chops down hard|swings a hammer down with both hands|raises both hands overhead and strikes downward
+x_slash|2|8|slashes diagonally with a sword in the right hand|swings a sword horizontally with the right hand|swings a sword downward with the right hand|swings a club with the right hand
+x_thrust|2|6|thrusts a spear forward with both hands|lunges forward and stabs with a sword|jabs a spear forward
+x_windup|2|6|raises a sword overhead with both hands preparing to strike|draws back a spear preparing to thrust|pulls back the right fist preparing to punch
+x_hurl|2|6|twists and throws something heavy to the side with both hands|performs a judo throw|swings both arms around to throw a heavy sack
+x_sweep|2|6|crouches low and sweeps the right leg around in a circle|does a breakdance leg sweep|performs a spinning low kick
+x_hit|2|8|gets hit hard in the face and snaps their head back|is punched in the jaw and twists away|gets hit in the chest and stumbles back|gets hit from the side and staggers
+x_hitback|2|6|is hit from behind and stumbles forward|is shoved from behind and staggers forward
+x_dodge|2|6|ducks quickly to avoid a punch|dodges sideways quickly|jumps backward quickly
+x_dash|2|4|dashes forward quickly|leaps forward in a quick dash
+x_wrestle|5|8|bounces in a wrestling stance with arms spread wide|moves side to side in a sumo stance|circles in a grappling stance with hands out|shifts weight in a fighting stance with arms out wide
+x_brawl|5|6|bounces in a boxing stance|shifts from foot to foot with fists raised|moves restlessly in a fighting stance
+x_guard|5|6|stands in a sword fighting stance|holds a sword ready to fight|holds a spear ready with both hands
+x_ko|5|6|lies knocked out on their back with arms spread|lies unconscious on the ground|lies sprawled on their back
+x_kof|5|4|lies unconscious face down|lies sprawled face down on the ground
+x_dizzy|5|6|staggers around dizzily|sways dizzily holding their head
+x_bonk|3|6|holds their head with both hands in pain|rubs the top of their head with both hands
+x_flail|4|6|flails their arms and legs wildly|kicks and struggles while being lifted
+x_knock|3|8|is blasted backward and falls on their back|is thrown backward through the air and lands on their back|gets hit hard and spins and falls to the ground|is knocked off their feet and falls sideways
+x_taunt|3|6|beats their chest with both fists|taunts with arms spread wide|waves an opponent forward with both hands
+x_block|2|4|blocks an attack with both forearms|raises both arms to block
+# conversation
+t_offer|3|6|gestures with an open right hand while talking|extends the right hand palm up while explaining
+t_beat|3|6|emphasizes a point with small beats of the right hand|gestures rhythmically with the right hand while speaking
+t_explain|4|6|explains something using both hands|talks with expressive hand gestures
+t_open|3|4|opens both hands outward while talking|spreads both hands apart palms up while explaining
+t_self|3|6|places the right hand on their chest sincerely|points to themselves with the right hand
+t_reach|3|4|reaches out gently toward someone with the right hand|extends the right hand tenderly
+t_spread|3|6|throws both arms wide open joyfully|spreads their arms wide in welcome
+t_raise|3|4|raises both arms up in celebration|throws both hands up excitedly
+t_wag|3|6|wags their right index finger scolding someone|shakes a raised finger in warning
+t_sweep|3|6|makes a grand sweeping gesture with the right arm|gestures broadly to the side with the right hand
+t_flat|3|4|makes a flat horizontal cutting gesture with the right hand|moves the right hand sideways palm down to say enough
+t_why|3|6|throws up both hands in exasperation|gestures with both palms up asking why
+t_chop|3|6|makes a chopping gesture with the right hand while arguing|emphasizes firmly by chopping down with the right hand
+t_jab|3|6|jabs their right finger accusingly at someone|points angrily and repeatedly at someone
+t_slam|3|4|slams both fists down angrily|brings both fists down in frustration
+t_shake|3|4|shakes both fists in frustration|clenches and shakes both hands in anger
+t_creep|3|4|leans forward and gestures slyly with the right hand|leans in conspiratorially
+t_halt|3|6|holds up both hands to say stop|raises both palms forward defensively
+t_gape|3|4|steps back in amazement with hands raised|is astonished and leans back
+t_nape|3|6|rubs the back of their neck awkwardly with the right hand|scratches the back of their neck nervously
+t_fidget|3|4|fidgets nervously with their hands|wrings their hands anxiously
+t_drop|3|4|lifts one hand slightly and lets it drop sadly|makes a half-hearted gesture and drops the arm
+t_beg|3|4|pleads with both hands held out|begs with open hands extended forward
+t_serenade|4|4|sings romantically with one hand on the chest and the other extended|serenades someone with an outstretched arm
+t_talkbig|6|6|talks animatedly with big gestures|argues heatedly with large gestures|gives an enthusiastic speech with grand gestures
+t_talkshy|6|4|talks shyly with small nervous gestures|speaks apologetically
+t_talksad|6|4|talks sadly with slumped shoulders|speaks sorrowfully
+t_talkwarm|6|4|talks warmly and affectionately|speaks gently and tenderly
+t_talksly|6|4|talks menacingly leaning forward|speaks in a sly scheming manner
+x_talkcross|6|6|complains irritably, gesturing with both hands|argues in annoyance with sharp hand gestures|grumbles and gestures dismissively while talking
+x_talkfirm|6|6|gives orders firmly, gesturing decisively|speaks with determination using strong hand gestures|insists on a point with emphatic gestures
+x_talkpomp|6|6|speaks pompously with grand theatrical gestures|brags proudly with flamboyant hand gestures|gives a haughty royal speech
+x_talkdry|6|4|talks sarcastically with lazy hand gestures|speaks wearily with tired gestures
+x_talksit|6|6|sits on a chair arguing with big hand gestures|sits and tells an exciting story with both hands|sits and explains something animatedly
+i_free|8|6|stands relaxed, shifting weight from one leg to the other|stands idly and waits, occasionally shifting their stance|stands casually with weight on one leg
+i_heavy|8|6|A heavyset man stands with feet apart and arms hanging loosely, shifting his weight|A burly man stands impatiently with a wide stance|A large man stands relaxed with his belly forward
+i_lady|8|4|A woman stands gracefully with her weight on one hip|A woman stands elegantly, waiting
+i_akimbo|8|4|stands with both hands on hips, shifting weight impatiently|stands confidently with hands on hips
+i_hip|8|4|stands with the right hand on the hip and weight on one leg|waits casually with one hand resting on the hip
+i_clasp|8|4|stands politely with hands clasped in front|waits demurely with hands folded in front of the waist
+i_wring|8|4|stands nervously wringing their hands|waits anxiously fidgeting with clasped hands
+i_fold|8|4|stands with arms crossed, shifting weight|waits impatiently with arms folded across the chest
+i_behind|8|4|stands with hands clasped behind the back|stands at ease with hands behind the back, rocking slightly
+i_belt|8|4|stands with thumbs hooked in their belt|stands relaxed with hands resting on their belt
+i_lapels|8|4|stands proudly holding the lapels of their coat|stands pompously with chest out and hands gripping their vest
+i_belly|8|4|stands contentedly with both hands resting on their belly|pats their belly contentedly while standing
+i_fists|8|4|stands angrily with clenched fists at their sides|stands tense and menacing with fists clenched
+i_chin|8|4|stands thinking with one hand on the chin and the other arm across the body|ponders with hand on chin
+i_hug|8|4|stands hugging themselves sadly|stands insecurely holding their own arms
+i_heart|8|4|stands with the right hand over their heart|stands touched with one hand on the chest
+i_slump|8|4|stands dejectedly with slumped shoulders and hanging arms|stands exhausted and slumped
+i_braced|8|4|stands ready for a fight with fists low|stands in a guarded stance ready to brawl
+i_ready|8|4|stands eagerly with hands held up in front, bouncing slightly|waits excitedly with hands raised in front of the chest
+i_proud|8|4|stands haughtily with chest puffed out and chin raised|A short arrogant king stands proudly

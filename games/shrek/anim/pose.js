@@ -29,9 +29,24 @@ export async function decode(buf) {
     for (let c = 0; c < ch; c++) { let v = 0; for (let i = 0; i < F; i++) { v = (v + src[c * F + i]) << 16 >> 16; out[i * ch + c] = v / k; } }
     return out;
   };
-  const q = read(NB * 4, 8192), h = read(3, 4096), g = bytes.subarray(at, at + F * 4);
-  for (const [name, c] of Object.entries(meta.clips)) c.name = name;
+  const q = read(NB * 4, meta.k || 8192), h = read(3, 4096), g = bytes.subarray(at, at + F * 4), lib = { q, h, g };
+  for (const [name, c] of Object.entries(meta.clips)) { c.name = name; Object.defineProperty(c, 'lib', { value: lib }); }
   return { clips: meta.clips, q, h, g };
+}
+// Later packs add to or replace clips of earlier ones.
+export const merge = (...libs) => ({ ...libs[0], clips: Object.assign({}, ...libs.filter(Boolean).map(l => l.clips)) });
+
+// The average pose of a clip, for adding its restlessness onto another pose.
+export function meanOf(c) {
+  if (c.mean) return c.mean;
+  const { q, h } = c.lib, M = { q: BONES.map(Q), h: V3() };
+  for (let b = 0; b < NB; b++) {
+    let x = 0, y = 0, z = 0, w = 0; const o0 = (c.o * NB + b) * 4;
+    for (let i = 0; i < c.n; i++) { const o = o0 + i * NB * 4, s = q[o] * q[o0] + q[o + 1] * q[o0 + 1] + q[o + 2] * q[o0 + 2] + q[o + 3] * q[o0 + 3] < 0 ? -1 : 1; x += q[o] * s; y += q[o + 1] * s; z += q[o + 2] * s; w += q[o + 3] * s; }
+    M.q[b].set(x, y, z, w).normalize();
+  }
+  for (let i = 0; i < c.n; i++) { const o = (c.o + i) * 3; M.h.x += h[o] / c.n; M.h.y += h[o + 1] / c.n; M.h.z += h[o + 2] / c.n; }
+  Object.defineProperty(c, 'mean', { value: M }); return M;
 }
 
 export class Pose {
@@ -59,6 +74,7 @@ export class Pose {
 
 // Sample a library clip at t seconds into pose P, scaled to skeleton S.
 export function sample(lib, c, t, P, S) {
+  lib = c.lib || lib;
   const u = c.l ? ((t / c.d) % 1 + 1) % 1 : Math.min(1, Math.max(0, t / c.d)), x = u * (c.n - 1), i = Math.min(c.n - 2, Math.floor(x)), f = x - i;
   const a = c.o + i, q = lib.q; let o = a * NB * 4;
   for (let b = 0; b < NB; b++, o += 4) {

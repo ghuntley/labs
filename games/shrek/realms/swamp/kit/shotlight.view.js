@@ -15,15 +15,27 @@ const WARM = { candle: '#ffa048', under: '#ff8a40' };
 // Whether the renderer handles per-shot light on its own.
 export const native = R => !!(R.shotLight || R.shotLights || R.tune?.on?.shotLight !== undefined || R.look?.shotLight !== undefined || /\bshot\b/.test(String(R.render)));
 
-// o: { level, color, rimColor, rim, play, flicker, reach }
+// o: { level, color, rimColor, rim, play, flicker, reach, dist, shadow, moods: { name: { level, color, ... } } }
+// g.cue('shotLight', { mood } | { ...o }) changes it mid-scene.
 export function shotLight(K, o = {}) {
   const { R, q } = K;
   if (q.level < 1 || !R.beforeRender || native(R)) return null;
-  const mk = () => K.keep(R.addLight({ type: 'point', pos: [0, -50, 0], intensity: 0, range: 6, dynamic: true, priority: 50, halo: 0, flicker: o.flicker || 0, shot: true }));
-  const key = mk(), rim = q.level >= 2 ? mk() : null;
+  const home = { ...o }; o = { ...o };
+  const mk = (x = {}) => K.keep(R.addLight({ type: 'point', pos: [0, -50, 0], intensity: 0, range: 6, dynamic: true, priority: 50, halo: 0, flicker: o.flicker || 0, shot: true, ...x }));
+  // On high the key can be a spotlight that casts shadows.
+  const key = mk(o.shadow && q.level >= 3 ? { type: 'spot', target: [0, -51, 0], angle: 0.75, penumbra: 0.6, shadow: true } : {}), rim = q.level >= 2 ? mk() : null;
   const C = new THREE.Vector3(), F = new THREE.Vector3(), S = new THREE.Vector3(), D = new THREE.Vector3(), P = new THREE.Vector3(), col = new THREE.Color(), rcol = new THREE.Color();
   let take = -1, side = 1, w = 0, src = null;
   const base = new THREE.Color(o.color || '#ffb070'), edge = new THREE.Color(o.rimColor || o.color || '#ffb070');
+  const tune = (x = {}) => {
+    Object.assign(o, home, x.mood ? home.moods?.[x.mood] : x);
+    base.set(o.color || '#ffb070'); edge.set(o.rimColor || o.color || '#ffb070'); take = -1;
+  };
+  let gen = K.g?.gen;
+  const fresh = () => { const n = K.g?.gen; if (n !== gen) { gen = n; tune(); } };
+  if (K.hooks) K.hooks.shotLight = x => { fresh(); tune(x); };
+  K.tick?.(fresh);
+  const flick = (l, v) => { const e = l.userData.gfx; if (e) e.flicker = v; };
 
   // The lamp that most plausibly lights this spot.
   const motive = at => {
@@ -39,6 +51,7 @@ export function shotLight(K, o = {}) {
     const a = ang * Math.PI / 180, e = el * Math.PI / 180;
     D.copy(F).multiplyScalar(Math.cos(a)).addScaledVector(S, Math.sin(a)).multiplyScalar(Math.cos(e)); D.y = Math.sin(e);
     l.position.copy(C).addScaledVector(D, d); l.distance = d * 2.6; l.intensity = power * d * d; l.color.copy(c);
+    if (l.isSpotLight) { l.target.position.copy(C); l.target.updateMatrixWorld(); }
   };
   const off = R.beforeRender(f => {
     const sh = f.shot, L = sh?.light, who = sh?.subjects || [];
@@ -63,11 +76,14 @@ export function shotLight(K, o = {}) {
     if (desc.side) side = desc.side === 'right' ? 1 : -1;
     let ang = desc.angle ?? a0, el = desc.elevation ?? e0;
     if (from && desc.angle === undefined) { D.subVectors(from, C); const h = Math.hypot(D.x, D.z) || 1; ang = Math.min(110, Math.max(30, Math.acos(Math.max(-1, Math.min(1, (D.x * F.x + D.z * F.z) / h))) * 57.3)); if (desc.elevation === undefined) el = Math.max(-35, Math.min(50, Math.atan2(D.y, h) * 57.3)); }
-    const d = Math.max(1.2, hs * 4.5 + spread * 1.2);
+    const d = Math.max(1.2, hs * 4.5 + spread * 1.2) * (o.dist || 1);
     const wide = /wide|full/.test(sh.kind) ? 0.7 : 1, play = sh.mode === 'follow' ? o.play : 1;
     const lvl = (o.level ?? 1.6) * 2 ** (desc.ev || 0) * (desc.strength ?? 1) * w * wide * play;
     if (desc.color !== undefined) col.set(desc.color); else if (WARM[desc.preset]) col.set(WARM[desc.preset]); else { col.copy(base); if (src) col.lerp(src.c, 0.5); }
     place(key, ang * side, el, d, lvl * k0 * (desc.key ?? 1), col);
+    // In a crowd the shadows of bystanders would black out the faces the shot is about.
+    if (key.isSpotLight) key.userData.gfx.d.shadow = desc.shadow ?? spread < 0.6;
+    if (home.flicker || home.moods) flick(key, desc.flicker ?? o.flicker ?? 0);
     if (rim) { rcol.copy(edge); if (desc.rimColor !== undefined) rcol.set(desc.rimColor); place(rim, -side * 135, 35, d, lvl * r0 * (desc.rim ?? 1) * (o.rim ?? 0.8), rcol); }
   });
   K.keep({ remove: off });
