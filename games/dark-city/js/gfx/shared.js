@@ -31,7 +31,7 @@ export function makeShared() {
     uSkyAmb: C(), uGndAmb: C(), uBounce: C(), uInd: V4(1, 1, 0, 0),
     uProbe: V4(), uProbeLo: V3(), uProbeHi: V3(1, 1, 1), uProbeE: V3(1, 1, 1),
     tRefl: U(null), uReflM: U(new THREE.Matrix4()), uReflP: V4(0, 1, 0, 0), uReflK: V4(),
-    uTaa: V4(0, 0, 0, 0), tShade: U(null), uRig: U(Array.from({ length: RIG_N }, () => new THREE.Vector4())),
+    uTaa: V4(0, 0, 0, 0), uShape: V4(0, 0, 0, 0), tShade: U(null), uRig: U(Array.from({ length: RIG_N }, () => new THREE.Vector4())),
     gFogX: V4(0, 0.05, 0, 0), gFogSun: C(), gFogDir: V3(0, 1, 0),
   };
 }

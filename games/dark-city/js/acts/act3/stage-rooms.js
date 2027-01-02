@@ -104,11 +104,19 @@ export default {
     s.init = [guest(), put('hand', byPhoto), turn('hand', 'photo'), look('hand', 'photo'), put('wall', g => rel(g, 'mid', 0, 0)), turn('wall', 'hand'), put('sleep', g => rel(g, 'start', 0.6, 0.6)), turn('sleep', 'hand')];
     watched(s, 0, c => {
       const L = said(c);
+<<<<<<< HEAD
       return [cam(from(g => up(toward(g, 'mid', 'hand', -0.5, 1.6), 1.7), 'hand', { off: [0, -0.4, 0], fov: 48, ap: 0.2, push: 0.1, dur: 4 })), 1.2, L[0], act('hand', 'reach'), 0.6, L[1]];
     }, from(g => up(toward(g, 'mid', 'hand', -0.5, 1.6), 1.7), 'hand', { off: [0, -0.4, 0], fov: 48, ap: 0.2 }));
     watched(s, 1, c => [look('hand', null), send('wall', g => toward(g, 'hand', 'wall', 1.8), { speed: 1.4 }), meet('hand', 'wall'), ...said(c)], mid('wall', { with: 'hand', a: -0.6, d: 2.2 }));
     watched(s, 2, c => [cam(close('hand', { with: 'wall', a: 0.4, d: 1.15, fov: 32, push: 0.15, dur: 3 })), look('hand', 'photo'), 1.0, ...c, look('hand', 'wall'), mood('hand', 'smug'),
       cam(close('hand', { with: 'wall', a: 0.25, d: 1.05, h: -0.15, fov: 30, push: 0.12, dur: 2.5, roll: 0.05 })), 1.6, fadeOut(0.8)], mid('hand', { with: 'wall', a: 0.6, d: 2 }));
+=======
+      return [cam(flatWide({ push: 0.12, dur: 4 })), 1.4, L[0], look('hand', 'photo'), 0.6, L[1]];
+    }, flatWide());
+    watched(s, 1, c => [look('hand', null), send('wall', g => toward(g, 'hand', 'wall', 1.7), { speed: 1.4 }), meet('hand', 'wall'), ...said(c)], mid('wall', { with: 'hand', a: 0.7, d: 2.2 }));
+    watched(s, 2, c => [cam(close('hand', { with: 'wall', a: -0.5, d: 1.2, fov: 32, push: 0.15, dur: 3 })), look('hand', 'photo'), 1.0, ...c, look('hand', 'wall'), mood('hand', 'smug'),
+      cam(close('hand', { with: 'wall', a: -0.35, d: 1.05, h: -0.15, fov: 30, push: 0.12, dur: 2.5, roll: 0.05 })), 1.6, fadeOut(0.8)], mid('hand', { with: 'wall', a: -0.6, d: 2 }));
+>>>>>>> 747c4d2a5 (Dark City act 3: keep the photograph clear in riverside/flat)
     return s;
   }),
 

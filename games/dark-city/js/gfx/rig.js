@@ -132,7 +132,7 @@ export class ShotRig {
       const nominal = tune.rigKey / exp * (subj?.alien ? tune.rigAlien : 1);
       const amb = this.ctx.ambient(this.H);
       const room = sv.total + sv.fills * 0.7 + lum(amb) * 0.5;
-      this.wantLevel = keyLevel(nominal, room, S.follow);
+      this.wantLevel = keyLevel(nominal, room, S.follow) * exp;
       const tintSrc = src ? src.c.map((c, i) => c / Math.max(lum(src.c), 1e-6) * 0.7 + (sv.total > 0 ? sv.sum[i] / sv.total : 1) * 0.3) : sv.fills > 0 ? sv.fillSum : lum(amb) > 0 ? amb : look.lampCol || [1, 1, 1];
       this.wantCol = hue(S.color !== undefined ? rgb(S.color) : tintSrc, S.color !== undefined ? 1 : S.tint);
       this.ambCol = hue(S.fillColor !== undefined ? rgb(S.fillColor) : lum(amb) > 1e-5 ? amb : this.wantCol, S.fillColor !== undefined ? 1 : Math.max(S.tint, 0.8));
@@ -142,7 +142,8 @@ export class ShotRig {
     else { this.level = ease(this.level, this.wantLevel, k * 0.5); for (let i = 0; i < 3; i++) this.colr[i] = ease(this.colr[i], this.wantCol[i], k * 0.5); this.w = ease(this.w, want, 1 - Math.exp(-dt * 6)); }
     this.shotKey = shot.key; this.who = subj?.id ?? 'at';
 
-    let I = this.level * S.key * S.gain * 2 ** S.ev;
+    const lv = this.level / Math.max(0.05, this.ctx.exposure());
+    let I = lv * S.key * S.gain * 2 ** S.ev;
     if (S.flicker) I *= 1 + (flicker(S.flicker, time, 5, tune.flickerDepth, tune.flickerMaxHz) - 1) * (this.R.settings.flash ?? 1);
     const d = S.dist * scale;
     if (S.pos) { v3(S.pos, this.key); this.dir.subVectors(this.key, this.H).normalize(); } else { this.dir.copy(this.held); this.key.copy(this.H).addScaledVector(this.dir, d); }
@@ -166,11 +167,11 @@ export class ShotRig {
       } else A.setFace(null);
     }
     U[3].set(c[0] * I, c[1] * I, c[2] * I, shadow);
-    const F = this.level * S.gain * 2 ** S.ev * S.fill;
+    const F = lv * S.gain * 2 ** S.ev * S.fill;
     U[4].set(this.ambCol[0] * F, this.ambCol[1] * F, this.ambCol[2] * F, 0);
     dirOf(-this.side * 50, 5, this.t); U[5].set(this.t.x, this.t.y, this.t.z, S.specular);
     dirOf(this.side * (S.rimSide < 0 ? -1 : 1) * S.rimAngle, S.rimElevation, this.t); U[6].set(this.t.x, this.t.y, this.t.z, 3.0);
-    const Rm = this.level * S.gain * 2 ** S.ev * S.rim * tune.rigRim;
+    const Rm = lv * S.gain * 2 ** S.ev * S.rim * tune.rigRim;
     U[7].set(this.rimCol[0] * Rm, this.rimCol[1] * Rm, this.rimCol[2] * Rm, clamp(S.shadow, 0, 1));
     U[8].set(S.keepLamps ?? S.keep, S.keepSun ?? S.keep, S.keepAmbient ?? Math.min(1, S.keep + 0.15), S.keepReflections ?? Math.min(1, S.keep + 0.3));
     const g = S.gobo ? (typeof S.gobo === 'number' ? S.gobo : GOBOS[S.gobo] || 0) : 0;

@@ -68,3 +68,21 @@ test('trims combine and apply', () => {
     assert.ok(o.exp > 0 && Number.isFinite(o.exp), k);
   }
 });
+
+test('the refit covers every look and leaves graded sets alone', async () => {
+  const { REFIT, PLAIN, refit, fitStrength, weigh } = await import('../../../games/dark-city/js/gfx/grade.js');
+  const { ownedBy } = await import('../../../games/dark-city/js/gfx/trims.js');
+  for (const id in LOOKS) {
+    assert.ok(REFIT[id], id);
+    const L = resolveLook(id, {}, c => c), P = refit(L, 0), F = refit(L, 1);
+    for (const k of ['exp', 'amb', 'haze', 'sat', 'con', 'meter', 'tint', 'shadow', 'lift', 'fill']) assert.deepEqual(P[k], L[k], `${id}.${k}`);
+    assert.equal(P.fDeep + P.fPlay + P.fAdapt + P.fPool + P.fLev + P.fHold + P.fTone, 0);
+    assert.ok(F.exp > 0 && Number.isFinite(mixLook(P, F, 0.5).fDeep));
+  }
+  assert.equal(fitStrength(true), 0); assert.equal(fitStrength(0.25), 0.75); assert.equal(fitStrength(undefined), 1);
+  assert.ok(Math.abs(weigh({ ...PLAIN, ev: -1, amb: 0.25 }, 0.5).amb - 0.5) < 1e-9);
+  assert.equal(ownedBy({ id: 'opening' }).graded, true);
+  assert.equal(ownedBy({ id: 'opening' }, { graded: false }).graded, false);
+  assert.equal(ownedBy({ id: 'hotel' }, { ownFaceLight: true }).ownFaceLight, true);
+  for (const k in TRIMS) for (const f in (typeof TRIMS[k].fit === 'function' ? TRIMS[k].fit({ meter: 1 }) : TRIMS[k].fit) || {}) assert.ok(f in PLAIN, `${k}.${f}`);
+});

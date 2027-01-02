@@ -239,6 +239,7 @@ export class Lamps {
     const d = L.wp.distanceTo(p), range = L.range || L.obj.distance || 50; if (d >= range) return 0;
     const w = Math.max(0, 1 - (d / range) ** 4), n = this.R.tune.lightNearM;
     let k = w * w / (d * d + n * n);
+    const pool = this.G.uShape.value.x; if (pool > 0 && !L.gobo) { const q = 1 - (d / range) ** 2; k *= 1 + (q * q - 1) * pool; }
     if (L.spot) {
       const cs = -_v.subVectors(L.wp, p).normalize().dot(L.wd), co = this.coneCos(L);
       if (cs <= co) return 0;
