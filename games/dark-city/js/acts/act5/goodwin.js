@@ -7,6 +7,8 @@ import { palette, sheet, PANES, card, lampGlow, on, lit, mark, body, gutter, wea
 import { arcType, type, fill, grad, dot, grime, board, streetName, dial as dialFace } from './lib/paint.js';
 import { veils, mist } from './lib/air.js';
 import { house, HOUSE } from './house.js';
+import { pools } from './lib/light.js';
+import * as K from './lib/works.js';
 
 const { PI, H, TAU, SEC } = A;
 const HALF = 5, FACE = 8.5, XA = -40, XB = 14, XH = 5;      // the crossing and the T at the head of the street
@@ -22,15 +24,18 @@ export const AT = {
   corner: frame(FACE, A0 - 6, W, Y),
   gate: frame(-15, B1 + 1.5, N, Y),
 };
+// Where the quarrel plays out before the mansion, in the world.
+export const QUARREL = { doc: [4.6, Y, 22.6], john: [3.3, Y, 21.5], near: [3.75, Y, 21.85], thrown: [9.6, Y, 21.0], lamp: [10.25, 3.3, B1 + 0.02] };
 // Inside the barber's, in its frame: u across, out toward the street.
 const BW = [-4.6, 0.9], BD = 2.0, BDEPTH = 6.5;             // window span, door centre, depth of the room
 const CHAIR = [-1.6, -3.0, 1.25];
 
 const LOOK = {
-  fog: 0.017, fogH: 0.04, fogCol: [0.02, 0.028, 0.016], fogMax: 0.95, skyHor: [0.02, 0.027, 0.016], skyGlow: [0.035, 0.036, 0.014],
-  sun: [40, 200], sunI: 0.25, sunCol: [0.6, 0.8, 0.6], amb: [0.045, 0.065, 0.05], gnd: [0.03, 0.032, 0.014],
-  haze: 0.9, vol: 0.7, wet: 0.85, lamps: 1, lampCast: 0.7, lampCol: [1, 0.88, 0.42], coolCast: 0.35, coolCol: [0.72, 0.95, 0.85], tame: 0.15,
-  shadow: [0.88, 1.1, 0.95], mid: [1.02, 1.12, 0.78], high: [1.02, 1.06, 0.9], olive: 0.85, rim: [0.08, 0.11, 0.09], fill: [0.055, 0.06, 0.05], meter: 0.014, exposure: 1.1,
+  fog: 0.014, fogH: 0.04, fogCol: [0.008, 0.010, 0.006], fogMax: 0.95, skyHor: [0.009, 0.012, 0.008], skyGlow: [0.016, 0.016, 0.007],
+  sun: [40, 200], sunI: 0.1, sunCol: [0.6, 0.8, 0.6], amb: [0.016, 0.022, 0.016], gnd: [0.009, 0.010, 0.005], envI: 0.06,
+  haze: 0.7, vol: 0.8, wet: 0.9, lamps: 1, lampCast: 0.75, lampCol: [1, 0.88, 0.42], coolCast: 0.4, coolCol: [0.78, 0.95, 0.78], tame: 0.2, bounce: 0.8,
+  shadow: [0.92, 1.08, 0.95], mid: [1.04, 1.1, 0.78], high: [1.03, 1.05, 0.9], lift: [0, 0, 0], toe: 0.02, con: 1.18, sat: 1.05, vig: 0.9,
+  olive: 0.85, rim: [0.03, 0.04, 0.032], rimL: 0.5, fill: [0.012, 0.013, 0.011], meter: 0.008, exposure: 1.0,
 };
 
 const MOVERS = [
@@ -44,7 +49,7 @@ const MOVERS = [
 
 function layout(k, o) {
   const r = rng(64), B = [], rich = !!o.rich;
-  const still = { fixed: true }, common = { low: 11, high: 24, styles: ['tenement', 'victorian', 'brownstone', 'tenement', 'hotel'], lit: [0.15, 0.4], signs: 0.12, extra: { ...still, arch: { blade: false } }, width: [9, 15], depth: [14, 18] };
+  const still = { fixed: true }, common = { low: 11, high: 24, styles: ['tenement', 'victorian', 'brownstone', 'tenement', 'hotel'], lit: [0.08, 0.28], signs: 0.06, extra: { ...still, arch: { blade: false } }, width: [9, 15], depth: [14, 18] };
   const hosts = {};
   const H_ = (id, f, w, d, h, p) => (hosts[id] = host(B, id, f.x, f.z, f.yaw, w, d, h, p));
   H_('shop', AT.barber, 12, 16, 15.5, { style: 'victorian', seed: 211, G: 4.5, crown: 'turret', lit: 0.3, exposed: [true, true, false, false], arch: { col: 0x6a5444, quoins: true } });
@@ -86,7 +91,7 @@ function layout(k, o) {
 }
 
 export default base => ({
-  ...base, look: 'midnight', lookOpts: LOOK, env: { center: [0, 0, -10], shadowRange: 40 },
+  ...base, look: 'midnight', lookOpts: LOOK, env: { center: [0, 0, -10], shadowRange: 40, autoFill: false },
   mats: ['brick', 'brickDark', 'limestone', 'stone', 'woodPainted', 'iron', 'plaster', 'checker', 'tileWhite'],
   build(k, o) {
     const rich = !!o.rich, { B, hosts } = layout(k, o), F = fittings(k);
@@ -111,17 +116,21 @@ export default base => ({
     const yard = rich ? 9 : 5;
     span(k, -11, 0, HZ + 3, -yard, 2.4, HZ + 3.3); span(k, yard, 0, HZ + 3, 11.5, 2.4, HZ + 3.3);
     span(k, -11, 0, B1 + 1.5, -10.8, 6, HZ + 12);
+    span(k, 9, 0, B1, 11.6, 6, HZ + 3.3, { cam: true });
 
     // ---- furniture
     const L = (x, z, yaw, p) => F.lamp(x, z, yaw, { variant: 0, ...p });
-    L(-5.5, -56, E); L(5.5, -55, W); L(-5.5, A1 + 13, E, { variant: 1 }); L(5.5, -20, W); L(-5.5, -12, E); L(5.5, 2, W); L(-5.5, B0 - 1, E);
-    L(-6.5, XB + XH + 0.6, N, { variant: 0 }); L(6.8, XB + XH + 0.6, N);
+    // lamps near the action throw pools of their own
+    const own = { baked: true, k: 0.6 };
+    L(-5.5, -56, E, own); L(-5.5, A1 + 13, E, { variant: 1, ...own }); L(5.5, -20, W, own); L(-5.5, -6, E, own); L(5.5, 2, W, own);
+    L(-6.5, XB + XH + 0.6, N, { ...own, i: 0.7 });
+    if (!rich) L(6.8, XB + XH + 0.6, N, { ...own, i: 0.7 });
     for (const x of [-70, -45, -22, 22, 45, 70]) { L(x, XA + (x % 4 ? 1 : -1) * 5.5, x % 4 ? N : SOUTH, { solid: Math.abs(x) < 25 }); L(x * 1.1, XB - 5.5, SOUTH, { solid: Math.abs(x * 1.1) < 25 }); }
     for (const z of [-75, -95]) { L(-5.5, z, E, { solid: false }); L(5.5, z - 8, W, { solid: false }); }
     F('signal', 5.7, XA + XH + 0.7, 0, { node: [0, XA] }); F('signal', -5.7, XA + XH + 0.7, 0, { node: [0, XA] });
     F('hydrant', 5.6, -28); F('mailbox', -5.7, -47.5, E); F('trash', -5.6, -16); F('ashcan', -8, -14.5); F('ashcan', -8, -13.8, 1);
     F('bench', 7.9, -24, W); F('phoneBooth', -7.8, -3.5, E); F('newsstand', 7.4, -58, W); F('callbox', -5.6, 1, E);
-    F('crates', 8.5, HZ + 2.2, N); F('barrel', -9.8, HZ + 2.3); F('ashcan', 10.6, HZ + 1.5); F('clock', -5.8, -60, 0);
+    if (!rich) F('crates', 7.6, HZ + 2.2, N); F('barrel', -9.8, HZ + 2.3); F('clock', -5.8, -60, 0);
 
     // ---- traffic caught by the chime
     driven(k, 'cabSeat', 'cab', 13, XA - 2.2, W);
@@ -131,24 +140,24 @@ export default base => ({
     k.car('truck', -32, XA + 2.4, E, { lights: true, lod: 1, beam: false, solid: false });
     k.car('bus', 40, XA - 2.4, W, { lights: true, lod: 1, beam: false, solid: false });
     k.car('sedan', -30, XB + 3.6, W, { lights: 0, variant: 'sedan30', color: 0x101214 });
-    if (rich) k.car('sedan', 11.5, XB + 3.7, W, { lights: 0, variant: 'sedan30', color: 0x0c0c10 });
+    if (rich) k.car('sedan', 13.5, XB + 3.7, W, { lights: 0, variant: 'sedan30', color: 0x0c0c10 });
     else k.car('sedan', -8.5, XB + 3.7, W, { lights: 0, variant: 'sedan30', color: 0x2a2a26 });
 
     const lamps = [
-      { ...pt(AT.barber.p(-1.8, 2, 1.5)), color: 0xd8f0e0, k: 1.1, pool: 9, size: 2, glint: 1.6, baked: true },
-      { ...pt(AT.clocks.p(-1, 2, 1.2)), color: 0xc8e0e0, k: 0.6, pool: 6, size: 1.5, baked: true },
-      { ...pt(hf.p(0, 3, 4)), color: 0xffd8a0, k: rich ? 1.1 : 0.5, pool: rich ? 12 : 6, size: 2, baked: true },
+      { ...pt(AT.barber.p(-1.8, 2, 1.5)), color: 0xd8f0e0, k: 0.7, pool: 7, size: 2, glint: 1.4, baked: true },
+      { ...pt(AT.clocks.p(-1, 2, 1.2)), color: 0xc8e0e0, k: 0.35, pool: 5, size: 1.5, baked: true },
+      { ...pt(hf.p(0, 3, 4)), color: 0xffd8a0, k: rich ? 0.5 : 0.35, pool: rich ? 8 : 5, size: 2, baked: true },
     ];
     k.city({ seed: 64, buildings: B, view: {
       streets: { kerb: Y, roads: [{ axis: 'z', at: 0, from: -115, to: XB, width: 10, surface: 'asphalt' }, { axis: 'x', at: XA, from: -110, to: 110, width: 10, surface: 'rails' }, { axis: 'x', at: XB, from: -110, to: 110, width: 10, surface: 'cobble' }],
         blocks, props: { only: [], extra: F.list, lampColor: 0xffc070 } },
-      traffic: false, lamps, gain: { window: 0.9, shop: 0.55, sign: 0.6 }, skyline: { height: 0.9, fogK: 1.3 },
+      traffic: false, lamps, gain: { window: 0.6, shop: 0.25, sign: 0.35, street: 0.5, fill: 0.5, flood: 0.6 }, skyline: { height: 0.9, fogK: 1.3 },
     } });
 
     // ---- things
     k.thing('pdoor', { at: AT.gate.p(0, 0, 0), yaw: N, show: false, lift: 1.2, size: 1 });
-    k.thing('specs', { at: [2.0, 0.01, 17.6], yaw: 0.6, show: false, lift: 0.05, size: 0.25 });
-    k.thing('bag', { at: [3.4, 0.01, 17.4], yaw: 2, show: false, lift: 0.15, size: 0.3 }, t => t.prop('doctorBag', 0, 0, 0, { y: 0, solid: false }));
+    k.thing('specs', { at: [8.9, Y + 0.01, 20.2], yaw: 0.6, show: false, lift: 0.05, size: 0.25 });
+    k.thing('bag', { at: [10.6, Y + 0.01, 20.3], yaw: 2, show: false, lift: 0.15, size: 0.3 }, t => t.prop('doctorBag', 0, 0, 0, { y: 0, solid: false }));
     dial(k, 'grow', rich ? 1 : 0); dial(k, 'fdoor', 0); dial(k, 'rage', 0); dial(k, 'blast', 0);
     k.thing('works', { at: [0, -50, 0], v: 0, tick: churn(MOVERS, { busy: 2, dur: 9, rest: 5, stagger: 3 }) });
 
@@ -164,8 +173,8 @@ export default base => ({
     bf.mark(k, 'chair', CHAIR[0], CHAIR[1], CHAIR[2], 0.08); bf.mark(k, 'chair2', CHAIR[0], CHAIR[1] - 2.2, CHAIR[2], 0.08);
     bf.mark(k, 'bIn', BD, -1.2, PI); bf.mark(k, 'bWork', CHAIR[0] - 0.9, CHAIR[1] - 0.6, 2.0); bf.mark(k, 'bWork2', CHAIR[0] + 0.5, CHAIR[1] - 1.0, 2.6);
     bf.mark(k, 'waiter', 3.3, -4.2, -H);
-    k.mark('meet', 1.2, 14.6, N); k.mark('john', 0.6, 13.2, 0.4);
-    k.mark('thrown', 3.6, 20.4, -2.75, Y);
+    k.mark('meet', QUARREL.doc[0], QUARREL.doc[2], -2.3, Y); k.mark('john', QUARREL.john[0], QUARREL.john[2], 0.85, Y);
+    k.mark('thrown', QUARREL.thrown[0], QUARREL.thrown[2], -1.7, Y);
     AT.gate.mark(k, 'portal', 0, 1.2, 0); AT.gate.mark(k, 'portal2', 1.3, 2.2, 0.2); AT.gate.mark(k, 'within', 0, -4, 0);
     k.mark('away', 1.5, -52, N); k.mark('via1', 0.5, -12, N); k.mark('via2', 0, -30, N);
     AT.clocks.mark(k, 'clockF', -1, 2.5, PI);
@@ -199,9 +208,10 @@ async function draw(S, m) {
     cut: { barber: [1024, 400, (x, w, h) => {
       for (const [dx, c, e] of [[6, '#1a0404', 0.02], [0, '#c81a14', 0]]) { arcType(x, 'BARBER', w / 2 + dx, 1000 + dx, 900, 140, { font: 'fat', color: c, track: 0.1, edge: e }); type(x, 'SHOP', w / 2 + dx, 290 + dx, 120, { font: 'fat', color: c, track: 0.14, edge: e }); }
     }]},
-  }, { k: 1.1, cutLit: 0.45, flatLit: 0.12 });
+  }, { k: 0.8, cutLit: 0.3, flatLit: 0.06 });
 
-  lampGlow(S, F, { color: 0xffc070, shaft: 0.35, near: l => Math.abs(l.x) < 10 && l.z > -60 && l.z < 25 });
+  lampGlow(S, F, { color: 0xffc070, k: 0.16, halo: 2 });
+  pools(S, F, { color: 0xffc070 });
   for (const s of [-1, 1]) { gutter(S, s * HALF, -62, XA - XH, -s); gutter(S, s * HALF, XA + XH, XB - XH, -s); wear(S, s * 5.5, -60, s * 8, 5, 8, ['stain', 'grime', 'crack', 'papers', 'newspaper'], Y + 0.01, [0.6, 1.6]); }
   wear(S, -4, -60, 4, 8, 18); wear(S, -20, XB - 4, 20, XB + 4, 12);
   S.decal('manhole', 1.5, 0.012, -22, 0.9); S.decal('manhole', -2, 0.012, XB - 1, 0.9);
@@ -214,17 +224,17 @@ async function draw(S, m) {
   gate(S, hosts.gatehouse, P);
   yard(S, rich);
   house(S, AT.house, P.lit, { live: rich && g.scene?.id === 'confront' && S.val('grow') < 1 });
-  portal(S, 'pdoor', { wall: 'brickDark' });
+  portal(S, 'pdoor', { wall: 'brickDark', i: 14 });
   specs(S);
   rage(S);
 
   // fog lying down the streets
   veils(S, [[0, 0, 60, 120, 40, 0, [0.07, 0.075, 0.04], 1], [0, 0, -100, 80, 30, 0, [0.06, 0.07, 0.04], 1], [-60, 0, XA, 60, 30, H, [0.07, 0.07, 0.04], 1], [60, 0, XA, 60, 30, H, [0.07, 0.07, 0.04], 1],
-    [-60, 0, XB, 60, 30, H, [0.07, 0.075, 0.04], 1], [60, 0, XB, 60, 30, H, [0.07, 0.075, 0.04], 1], [0, 0, 40, 50, 22, 0, [0.06, 0.065, 0.035], 0.8]], { scale: 0.02, near: 8 });
-  mist(S, { at: [0, -10], r: 70, y: [0.5, 1.4], k: 0.22, scale: 0.03, color: [0.03, 0.036, 0.022], near: 3, graze: 0.06, pools: [[0, 20, 10, [0.06, 0.05, 0.02]]] });
-  if (!g.frozen) { S.emit('steam', 1.5, 0, -22, { size: 1.2, rate: 0.5, min: 1 }); S.emit('steam', -2, 0, XB - 1, { size: 1, rate: 0.4, min: 2 }); }
+    [-60, 0, XB, 60, 30, H, [0.07, 0.075, 0.04], 1], [60, 0, XB, 60, 30, H, [0.07, 0.075, 0.04], 1], [0, 0, 40, 50, 22, 0, [0.06, 0.065, 0.035], 0.8]], { scale: 0.02, near: 8, k: 0.4 });
+  mist(S, { at: [0, -10], r: 70, y: [0.5, 1.4], k: 0.15, scale: 0.03, color: [0.012, 0.015, 0.01], near: 3, graze: 0.06, pools: [[0, 20, 10, [0.06, 0.05, 0.02]]] });
+  if (!g.frozen) { S.emit('steam', 1.5, 0, -22, { size: 0.7, rate: 0.3, min: 1 }); }
   upheaval(S, { only: b => b.id.startsWith('mv') });
-  S.faceLight({ i: 3.5, range: 6, color: 0xffdcaa });
+  S.faceLight({ color: 0xffd890, edge: 0xd0dcc0, fill: 0xc0c8b0, lamps: [...F.lamps.map(l => [l.x, l.y, l.z, 40]), [...AT.barber.p(-1.8, 2, 0.5), 40], [...AT.house.p(0, 3.5, 1.5), 30]] });
 }
 
 // ---------------------------------------------------------------- the barber's
@@ -244,9 +254,9 @@ function bottle(m, x, y, z, c, s = 1) { m.m('inPaint', c).lathe(x, y, z, [[0.035
 function barber(S, f, P) {
   const m = S.m, r = rng(5), top = f.top, hw = f.w / 2;
   const room = { room: 0xe8f4e0 };
-  S.indoor('inWall', 'plaster', 0x9aa48c, 0.16, room); S.indoor('inFloor', 'checker', 0x6a6a62, 0.1, { ...room, rough: 0.6 }); S.indoor('inTile', 'tileWhite', 0xb0b4a8, 0.14, room);
-  S.indoor('inPaint', 'painted', 0xffffff, 0.2, { ...room, seam: false, rough: 0.35 }); S.indoor('inChrome', 'metal', 0xb0b4b4, 0.12, { ...room, seam: false, rough: 0.25 });
-  S.indoor('inWood', 'wood', 0x6a4a30, 0.2, room);
+  S.indoor('inWall', 'plaster', 0x8a9480, 0.09, room); S.indoor('inFloor', 'checker', 0x6a6a62, 0.06, { ...room, rough: 0.6 }); S.indoor('inTile', 'tileWhite', 0xa0a498, 0.08, room);
+  S.indoor('inPaint', 'painted', 0xffffff, 0.11, { ...room, seam: false, rough: 0.35 }); S.indoor('inChrome', 'metal', 0xb0b4b4, 0.08, { ...room, seam: false, rough: 0.25 });
+  S.indoor('inWood', 'wood', 0x6a4a30, 0.12, room);
   const x0 = -5.2, x1 = 3.9, ceil = 3.5, sill = 0.6, head = 3.25, dw = 1.3;
   const wc = (BW[0] + BW[1]) / 2, ww = BW[1] - BW[0];
   on(m, f, () => {
@@ -255,7 +265,7 @@ function barber(S, f, P) {
     m.use('brick'); A.pierced(m, -hw, hw, -Y, top + 0.05, [[(x0 + x1) / 2, x1 - x0, 0, ceil + 0.1]], 0.3);
     m.wall(hw, 0, hw, -BDEPTH - 0.3, -Y, top + 0.05); m.wall(-hw, -BDEPTH - 0.3, -hw, 0, -Y, top + 0.05);
     // a side window onto the crossing, and the tenants' door
-    m.at(hw, 0, -3.2, H, () => { m.m('paint', 0x1a1c1a).on(0, 0.6, 3.4, 2.6, 0.06); card(m, P.lit('v1'), 0, 1.9, 0.07, 3.1, 2.3, 0.5); m.m('paint', 0x1a1c1a); for (const x of [-0.52, 0.52]) m.on(x, 0.75, 0.06, 2.3, 0.1); });
+    m.at(hw, 0, -3.2, H, () => { m.m('paint', 0x1a1c1a).on(0, 0.6, 3.4, 2.6, 0.06); card(m, P.lit('v1'), 0, 1.9, 0.07, 3.1, 2.3, 0.25); m.m('paint', 0x1a1c1a); for (const x of [-0.52, 0.52]) m.on(x, 0.75, 0.06, 2.3, 0.1); });
     m.at(4.95, 0, 0, 0, () => { m.use('stone').on(0, 0, 1.5, 2.9, 0.08); A.door(m, 0, 0.1, 1.05, 2.3, { depth: -0.14, mat: 'paint', tint: 0x2a1c16 }); m.use('stone').box(0, 0, 0.25, 1.6, 0.1, 0.5); card(m, P.flat('num'), 0, 2.65, 0.09, 0.36, 0.24); });
 
     // the front: black joinery, one broad window, a glazed door
@@ -268,9 +278,9 @@ function barber(S, f, P) {
     m.box(wc, head, 0, ww, ceil - head, 0.3); m.box(BD, 2.55, 0, dw, ceil - 2.55, 0.3);
     m.box(wc, head - 0.4, 0, ww, 0.06, 0.1);
     for (const x of [BW[0] + 0.9, BW[1] - 0.9]) m.box(x, sill, 0, 0.06, head - sill, 0.12);
-    card(m, P.lit('transom'), wc, head - 0.18, -0.02, ww, 0.32, 0.6);
+    card(m, P.lit('transom'), wc, head - 0.18, -0.02, ww, 0.32, 0.3);
     if (!S.bare) m.use('glass').face(wc, (sill + head - 0.4) / 2, 0, ww, head - 0.4 - sill);
-    card(m, P.cut('barber'), wc, head - 0.98, 0.012, 2.3, 0.9);
+    card(m, P.cut('barber'), wc + 0.25, head - 1.0, 0.012, 2.6, 1.02);
     // door standing open
     J(); m.at(BD + dw / 2, 0, -0.1, -1.75, () => {
       m.box(-dw / 2, 0, 0, dw, 0.8, 0.06); m.box(-dw / 2, 2.4, 0, dw, 0.15, 0.06); for (const x of [-0.08, -dw + 0.08]) m.box(x, 0.8, 0, 0.16, 1.6, 0.06);
@@ -281,10 +291,10 @@ function barber(S, f, P) {
     m.use('granite').box(BD, -0.05, 0.15, dw + 0.2, 0.08, 0.5);
     // globe over the door
     m.use('iron').tube([[BD, 3.3, 0.2], [BD, 3.6, 0.5], [BD, 3.55, 0.9]], 0.025, { cuts: 6 });
-    m.glow(0xfff0d8, 3).ball(BD, 3.35, 0.9, 0.2);
+    m.glow(0xfff0d8, 2).ball(BD, 3.35, 0.9, 0.16);
 
     // the room
-    m.at(fc, 0, -0.15, 0, () => roomBox(m, fw, ceil, BDEPTH, { floor: 'inFloor', wall: 'inWall', dado: 'inTile', dadoH: 1.3 }));
+    m.at(fc, 0, -0.15, 0, () => roomBox(m, fw, ceil, BDEPTH, { floor: 'inFloor', wall: 'inWall', ceil: 'inWall', ceilTint: 0x707070, dado: 'inTile', dadoH: 1.3 }));
     m.use('inWall');
     m.at(fc, 0, -0.16, PI, () => A.pierced(m, -fw / 2, fw / 2, 0, ceil, [[fc - wc, ww, sill, head], [fc - BD, dw, 0, 2.55]], 0));
     // display ledge dressed in red
@@ -320,14 +330,14 @@ function barber(S, f, P) {
     // waiting bench
     m.at(x1 - 0.35, 0, -4.2, -H, () => { m.use('inWood').box(0, 0.4, 0, 2.4, 0.06, 0.45).box(0, 0.6, -0.22, 2.4, 0.35, 0.05); for (const x of [-1.1, 1.1]) m.box(x, 0, 0, 0.06, 0.4, 0.4); });
     // strip lights
-    for (const [x, z, a] of [[-3.6, -3.9, 0], [0.5, -3.5, 0], [-1.5, -6.3, H]]) m.at(x, 2.75, z, a, () => { m.m('inPaint', 0xd8d8d0).box(0, 0.04, 0, 0.2, 0.06, 1.3, { bev: 0 }); m.glow(0xe8fff0, 3).box(0, 0, 0, 0.12, 0.05, 1.25); if (z > -6) { m.use('dark').rod([0, 0.1, -0.5], [0, 0.6, -0.5], 0.008).rod([0, 0.1, 0.5], [0, 0.6, 0.5], 0.008); } });
+    for (const [x, z, a] of [[-3.6, -3.9, 0], [0.5, -3.5, 0], [-1.5, -6.3, H]]) m.at(x, 2.75, z, a, () => { m.m('inPaint', 0xd8d8d0).box(0, 0.04, 0, 0.2, 0.06, 1.3, { bev: 0 }); m.glow(0xe8fff0, 2).box(0, 0, 0, 0.12, 0.05, 1.25); if (z > -6) { m.use('dark').rod([0, 0.1, -0.5], [0, 0.6, -0.5], 0.008).rod([0, 0.1, 0.5], [0, 0.6, 0.5], 0.008); } });
   });
   barberPole(S, ...f.p(BW[1] + 0.22, 1.3, 0.18), f.yaw);
-  S.halo(...f.p(BD, 3.35, 0.9), 1.6, 0xfff0d8, 0.25);
-  lit(S, f, -0.5, 3.0, -2.6, { color: 0xe4f4e8, intensity: 14, range: 9, cast: false, priority: 3, shadow: true, haze: 0 });
-  lit(S, f, 1.5, 2.5, -4.5, { color: 0xe4f4e8, intensity: 8, range: 7, cast: false, min: 1, haze: 0 });
-  lit(S, f, wc, 2.6, 0.4, { target: f.p(wc, 0, 4), angle: 1.0, penumbra: 0.6, color: 0xd8f0e4, intensity: 40, range: 10, cast: false, haze: 0.3, shadow: true });
-  lit(S, f, BD, 3.0, 1.2, { color: 0xfff0d8, intensity: 8, range: 8, cast: false, haze: 0.4 });
+  S.halo(...f.p(BD, 3.35, 0.9), 1.2, 0xfff0d8, 0.16);
+  lit(S, f, -0.6, 3.2, -2.4, { target: f.p(-1.8, 0.8, -3.4), angle: 1.0, penumbra: 0.7, color: 0xe4f4e8, intensity: 12, range: 8, cast: false, priority: 3, shadow: true, haze: 0 });
+  lit(S, f, 1.5, 2.6, -4.5, { color: 0xe4f4e8, intensity: 3.5, range: 6, cast: false, min: 1, haze: 0 });
+  lit(S, f, wc, 2.6, 0.4, { target: f.p(wc, 0, 4), angle: 0.9, penumbra: 0.7, color: 0xd8f0e4, intensity: 18, range: 9, cast: false, haze: 0.2, shadow: true });
+  lit(S, f, BD, 3.0, 1.1, { target: f.p(BD, 0, 1.4), angle: 0.9, color: 0xfff0d8, intensity: 8, range: 6, cast: false, haze: 0.3 });
   S.prop('coatRack', ...f.p(3.4, 0, -1.6), 0, { min: 1 });
   S.prop('papers', ...f.p(3.5, 0.46, -3.4), 0.4, { variant: 'news', min: 1 });
   S.prop('radio', ...f.p(-4.9, 0.95, -1.9), H, { min: 2 });
@@ -361,8 +371,8 @@ function clockShop(S, f, P) {
     m.at(hw - 0.3, 3.15, 1.0, H, () => { m.m('paint', 0x1c3028).cyl(0, 0, 0, 0.45, 0.2, { axis: 'z', n: 20 }); for (const q of [0, PI]) m.at(0, 0, 0, q, () => clock(m, 0, 0, 0.11, 0.38, 0, faces[0], list, 0.9)); });
   });
   hands(S, list);
-  lit(S, f, -1, 2.6, -0.8, { color: 0xc8e0f0, intensity: 10, range: 5, cast: false, min: 1 });
-  lit(S, f, -1, 2.0, 1.2, { color: 0xc8e0f0, intensity: 14, range: 8, cast: false });
+  lit(S, f, -1, 2.6, -0.8, { color: 0xc8e0f0, intensity: 5, range: 5, cast: false, min: 1 });
+  lit(S, f, -1, 2.6, 0.6, { target: f.p(-1, 0, 2.5), angle: 0.9, color: 0xc8e0f0, intensity: 10, range: 7, cast: false });
   S.prop('clockGrand', ...f.p(1.6, 0, -2.1), f.yaw, { min: 1, state: { t: 12 } });
 }
 
@@ -412,15 +422,16 @@ function gate(S, f) {
     m.m('paint', 0x24302a).cyl(2.75, 3.65, 0.8, 0.3, 0.16, { top: 0.06, n: 12 });
     m.glow(0xffc070, 3).ball(2.75, 3.62, 0.8, 0.08);
   });
-  lit(S, f, 2.6, 3.3, 1.2, { color: 0xffc070, intensity: 22, range: 10 });
-  S.halo(...f.p(2.75, 3.6, 0.8), 1.5, 0xffc070, 0.25);
+  lit(S, f, 2.75, 3.5, 0.8, { target: f.p(2.2, 0, 1.2), angle: 1.0, penumbra: 0.6, color: 0xffc070, intensity: 26, range: 10, haze: 0.6 });
+  S.halo(...f.p(2.75, 3.6, 0.8), 1.3, 0xffc070, 0.18);
   mark(S, f, 'poster', -2.75, 1.6, 0.8); mark(S, f, 'leak', 2.75, 2.0, [0.8, 2]); mark(S, f, 'grime', -2.7, 0.9, 1); mark(S, f, 'soot', 2.75, 4.1, 0.8);
 }
 
 // ---------------------------------------------------------------- yards beside the house
 function yard(S, rich) {
   const m = S.m, e = rich ? 9 : 5, z = HZ + 3.1;
-  for (const [a, b] of [[-11, -e], [e, 11.5]]) {
+  lodge(S);
+  for (const [a, b] of [[-11, -e], [e, 9]]) {
     if (rich) {
       m.use('granite').span(a, 0, z - 0.2, b, 0.8, z + 0.2); m.use('iron'); A.railing(m, [[a, 0.8, z], [b, 0.8, z]], 1.6, { spear: true });
     } else {
@@ -435,12 +446,28 @@ function yard(S, rich) {
   S.clutter('alley', [-10.5, HZ + 0.5, -e - 0.5, HZ + 2.8], { y: Y, density: 0.5 });
   if (!rich) {
     // a shed and a telegraph pole in the yards
-    m.use('fence').box(8.6, 0, HZ + 6.5, 4, 3, 4); m.use('corrugated').box(8.6, 3.1, HZ + 6.5, 4.6, 0.08, 4.8, { rx: 0.15 });
+    m.use('fence').box(8.6, 0, HZ + 7, 4, 3, 4); m.use('corrugated').box(8.6, 3.1, HZ + 7, 4.6, 0.08, 4.8, { rx: 0.15 });
     m.use('fence').cyl(-6.5, 0, HZ + 5, 0.16, 10, { top: 0.11, n: 8 }); m.box(-6.5, 9, HZ + 5, 2.4, 0.12, 0.12, { bev: 0 }).box(-6.5, 8.3, HZ + 5, 1.8, 0.12, 0.12, { bev: 0 });
     m.use('dark'); for (const x of [-1, -0.4, 0.4, 1]) { m.cable([-6.5 + x, 9.1, HZ + 5], [-30 + x, 9, HZ - 2], 0.015, 1); m.cable([-6.5 + x, 9.1, HZ + 5], [20 + x, 10, HZ + 4], 0.015, 1.2); }
     S.prop('barrel', -6.2, Y, HZ + 2.4, 0, { min: 1 }); S.prop('trash', 6, Y, HZ + 2.5, 1, { min: 1 });
     for (const [x, y, kd, s] of [[-3.1, 0.7, 'leak', 1.6], [1.2, 5.5, 'grime', 3], [-1, 6.6, 'soot', 2.5], [4, 3.2, 'crack', 1.5]]) mark(S, AT.house, kd, x, y, s);
   }
+}
+
+// A plain rendered outbuilding beside the mansion, with one shaded lamp over a stretch of bare wall.
+function lodge(S) {
+  const m = S.m, f = frame(QUARREL.lamp[0], B1, N, Y), hw = 1.3, h = 4.6;
+  S.palette({ lodge: ['plasterWorn', { color: 0x6e6a58, grime: 1.5 }] });
+  on(m, f, () => {
+    m.use('lodge').box(0, -Y, -4, hw * 2 + 0.1, h + Y, 8, { skip: 'b', bev: 0.02 });
+    m.use('granite').on(0, -Y, hw * 2 + 0.1, 0.7, 0.05);
+    m.use('ashlar').mould(SEC.band(1.4), -hw - 0.05, hw + 0.05, h - 0.4, 0, { ret: 0 });
+    K.neck(m, 0, QUARREL.lamp[1] - Y, 0.6, 0.26, { k: 1.8 });
+    m.use('iron'); A.downpipe(m, -hw + 0.2, 0, h - 0.4, { r: 0.06 });
+  });
+  lit(S, f, 0, QUARREL.lamp[1] - Y - 0.1, 0.6, { target: f.p(0, 0, 0.9), angle: 1.05, penumbra: 0.6, color: 0xffc870, intensity: 26, range: 10, shadow: true, priority: 2, near: 0.3, haze: 0.7 });
+  S.halo(...f.p(0, QUARREL.lamp[1] - Y, 0.6), 1.3, 0xffc870, 0.18);
+  mark(S, f, 'leak', 0.7, 3.4, [0.8, 1.6]); mark(S, f, 'grime', -0.6, 1.0, 1.2);
 }
 
 // ---------------------------------------------------------------- the doctor's spectacles
