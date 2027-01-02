@@ -6,7 +6,7 @@ import { readPack } from './pack.js';
 export const config = { base: new URL('../../../assets/kit/', import.meta.url).href, rev: '', maxTex: 4096, anisotropy: 4 };
 export const progress = { asked: 0, got: 0, bytes: 0 };
 export const configure = o => Object.assign(config, o);
-export const url = p => (/^(https?:|blob:|data:|\/)/.test(p) ? p : config.base + p) + (config.rev && !p.startsWith('blob:') ? `?v=${config.rev}` : '');
+export const url = p => (/^(https?:|blob:|data:|\/)/.test(p) ? p : config.base + p) + (config.rev && !/^(blob:|data:)/.test(p) ? `${p.includes('?') ? '&' : '?'}v=${config.rev}` : '');
 
 export async function bytes(p) {
   progress.asked++;
@@ -47,7 +47,7 @@ export function texture(p, { srgb = true, repeat = true, mips = true, max = conf
     t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.generateMipmaps = mips; t.minFilter = mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
-    t.anisotropy = mips ? config.anisotropy : 1; t.needsUpdate = true; t.name = p;
+    t.anisotropy = mips ? config.anisotropy : 1; t.needsUpdate = true; t.name = p; t.userData.kit = true;
     return t;
   });
 }
