@@ -131,7 +131,7 @@ kbd:empty { display: none; }
 #menu.wide #panel { width: min(1100px, 100%); margin: 0 auto; }
 #foot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; font-size: 14px; }
 #foot .labs-open { min-height: 44px; }
-#net { opacity: 0.8; }
+#net, #made { opacity: 0.8; }
 h1 { font: 800 clamp(54px, 9vw, 104px)/0.85 var(--title); margin: 0 0 10px; color: var(--moss); text-shadow: 0 4px 0 #2f4a12, 0 8px 0 #1a2a08, 0 12px 24px rgba(0, 0, 0, 0.7); letter-spacing: 0.01em; }
 h1 small { display: block; font-size: 0.5em; color: var(--gold2); text-shadow: 0 3px 0 #7a4a10, 0 6px 14px rgba(0, 0, 0, 0.7); margin-top: 8px; }
 h2 { font: 800 clamp(32px, 5vw, 48px)/1 var(--title); margin: 0 0 12px; color: var(--gold2); text-shadow: 0 3px 0 #6a3a10; }
