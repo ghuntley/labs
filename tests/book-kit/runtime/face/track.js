@@ -55,6 +55,7 @@ export class TrackPack {
     const a = this.a, s0 = this.segAt[i], n = this.segAt[i + 1] - s0, q = 1 / this.hz;
     tr = makeTrack({ id, dur: a.dur[i] * q, expr: this.exprs[a.expr[i]] || 'neutral', k: a.k[i] / 255, arousal: a.aro[i] / 255, valence: a.val[i] / 127, flags: a.flags[i], conf: a.conf[i] / 255 });
     if (this.silent.has(i)) tr.silent = true;
+    const o = this.meta.opts?.[i]; if (o) { if (o.blink !== undefined) tr.blink = o.blink; if (o.mouth !== undefined) tr.mouth = o.mouth; }
     // merge continuation segments (same class, no new word) that the encoder split to fit a byte
     const cls = new Uint8Array(n), t0 = new Float32Array(n), t1 = new Float32Array(n), amp = new Float32Array(n), stress = new Uint8Array(n), word = new Uint8Array(n);
     let t = 0, j = 0, cont = false;

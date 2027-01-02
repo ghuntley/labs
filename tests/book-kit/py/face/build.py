@@ -9,7 +9,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from face import audio, text as T, align as A, perform as P, emotion as E, track as K
 
-VERSION = '4'
+VERSION = '5'
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../..'))
 
 
@@ -34,27 +34,45 @@ def normalise(line):
     n = l.get('byteLength', l.get('bytes'))
     if n is not None and 'byteOffset' not in l and 'offset' in l: l['byteOffset'] = l.pop('offset')
     if n is not None: l['byteLength'] = n; l.setdefault('byteOffset', 0)
+    # a script with its sound cues still in place
+    if isinstance(l.get('said'), str) and l['said'] and not l.get('parts'): l['text'] = l['said']
     return l
+
+
+def is_free(d):
+    return d.get('align') in ('free', 'audio', 'none', False) or d.get('lang') in ('none', 'zxx', 'free')
+
+
+def line_free(line, cfg): return is_free({'align': line.get('align', cfg.get('align')), 'lang': line.get('lang') or cfg.get('lang')})
+
+
+def part_free(part, whole): return is_free(part) if part.get('align') is not None or part.get('lang') else whole
 
 
 def free_mode(line, cfg):
     """Lines whose sounds should be taken from the audio alone."""
-    a = line.get('align') or cfg.get('align')
-    return a in ('free', 'audio', 'none', False) or (line.get('lang') or cfg.get('lang') or 'en') in ('none', 'zxx', 'free')
+    whole = line_free(line, cfg)
+    return all(part_free(p, whole) for p in line['parts']) if line.get('parts') else whole
 
 
 def words_of(line, lex, cfg):
     lang = line.get('lang') or cfg.get('lang') or 'en'
+    if lang in ('none', 'zxx', 'free'): lang = 'en'
+    detect = cfg.get('detectLang', True)
     if line.get('parts'):
         W, tags, cues = [], [], []
+        whole = line_free(line, cfg)
         for n, part in enumerate(line['parts']):
-            w, t, c = T.parse(part.get('text', ''), lex, cfg.get('replace', ()), part.get('lang') or lang)
+            free = part_free(part, whole)
+            pl = part.get('lang') or lang
+            w, t, c = T.parse(part.get('text', ''), lex, cfg.get('replace', ()), 'en' if pl in ('none', 'zxx', 'free') else pl, detect and not free)
+            if free and not w: w = [T.Word('*', '*', [['AH1'] * 4], False)]; w[0].brk = 2
             base = (W[-1].sent + 1) if W else 0
-            for x in w: x.mute = bool(part.get('mute')); x.sent += base; x.tag = n
+            for x in w: x.mute = bool(part.get('mute')); x.sent += base; x.tag = n; x.free = free
             if not part.get('mute'): tags += [(i + len(W), s) for i, s in t]; cues += [(i + len(W), s) for i, s in c]
             W += w
         return W, tags, cues
-    return T.parse(line.get('text', ''), lex, cfg.get('replace', ()), lang)
+    return T.parse(line.get('text', ''), lex, cfg.get('replace', ()), lang, detect)
 
 
 def spoken(line):
@@ -72,6 +90,22 @@ class Builder:
         if kind not in self.models: self.models[kind] = A.Acoustic(kind, self.threads)
         return self.models[kind]
 
+    def posteriors(self, kind, x):
+        """Acoustic posteriors, cached by the sound itself so that edits to text or direction skip the model."""
+        f = None
+        if self.cache:
+            h = hashlib.sha1(kind.encode() + np.ascontiguousarray(x, np.float32).tobytes()).hexdigest()
+            f = os.path.join(self.cache, 'post', h + '.npy')
+            if os.path.exists(f):
+                try: return np.load(f).astype(np.float32)
+                except Exception: pass
+        post = self.model(kind)(x)
+        if f:
+            os.makedirs(os.path.dirname(f), exist_ok=True); post = post.astype(np.float16)
+            with open(f + '.tmp', 'wb') as o: np.save(o, post)
+            os.replace(f + '.tmp', f); post = post.astype(np.float32)
+        return post
+
     def choose(self):
         if self.kind != 'auto': return self.kind
         for k in ('phoneme', 'char'):
@@ -81,7 +115,7 @@ class Builder:
     # ---------------------------------------------------------------- stage 1: per line acoustics and alignment (cached)
     def key(self, line, path):
         st = os.stat(path) if path and os.path.exists(path) else None
-        h = [VERSION, self.choose(), path, st and (st.st_size, int(st.st_mtime)), [line.get(k) for k in ('offset', 'duration', 'byteOffset', 'byteLength', 'text', 'parts', 'lang', 'delivery', 'align')], self.cfg.get('align'),
+        h = [VERSION, self.choose(), path, st and (st.st_size, int(st.st_mtime)), [line.get(k) for k in ('offset', 'duration', 'byteOffset', 'byteLength', 'text', 'parts', 'lang', 'delivery', 'align')], self.cfg.get('align'), self.cfg.get('detectLang'),
              self.cfg.get('lexicon'), self.cfg.get('replace'), self.cfg.get('lang'), sorted(self.reading(line, *words_of(line, self.lex, self.cfg)[1:])['delivery'])]
         return hashlib.sha1(json.dumps(h, sort_keys=True, default=str).encode()).hexdigest()
 
@@ -122,17 +156,20 @@ class Builder:
         if F.dur < 0.1 or F.top < -65: return self.finish([], words, F, F.dur, 0.0, 'silent')
         segs, conf, how, free = [], 0.0, 'energy', None
         if kind in ('phoneme', 'char'):
-            post = self.model(kind)(x)
+            post = self.posteriors(kind, x)
             if kind == 'phoneme':
                 free = A.free_phones(post)
                 r = A.align_phones(post, words, cue_at={i for i, _ in cues}) if words else dict(toks=[], conf=0.0)
                 r['toks'] = self.repair(r['toks'], words, free)
+                spans = r.get('spans') or []
+                if spans: r['toks'] = self.fill_free(r['toks'], spans, words, free)
             else:
                 r = A.align_chars(post, self.model(kind).labels, words) if words else dict(toks=[], conf=0.0)
             conf = r['conf']
-            need = 0.3 if len(words) > 2 else 0.12
+            need = 0.3 if sum(not w.free for w in words) > 2 else 0.12
             if r['toks'] and conf >= need:
                 segs = P.segment(r['toks'], F, words, kind, 'sing' in dl); how = kind
+                if kind == 'phoneme' and spans: segs = self.pad_free(segs, spans, F)
                 segs = P.fill_gaps(segs, F, words, cues, dl, free)
             elif free and (not words or conf < need):
                 heard = [h for h in free if h[3] > 0.35]
@@ -151,6 +188,26 @@ class Builder:
             else: segs = P.acoustic_segs(F, ref=P.band_ref(F), kind='laugh' if 'laugh' in dl else None)
             if free_only: how = 'free'
         return self.finish(segs, words, F, F.dur, conf, how)
+
+    def fill_free(self, toks, spans, words, free):
+        """Heard phones inside each free stretch, shared out over its words so that the stretch keeps a place in the line."""
+        out = list(toks)
+        for i, j, a, b in spans:
+            heard = [h for h in free if a <= h[1] < b and h[3] > 0.3]
+            for n, (u, f0, f1, p) in enumerate(heard): out.append((i + n * (j - i) // len(heard), u, A.unfuse(u), f0, f1, p))
+        return sorted(out, key=lambda t: t[3])
+
+    def pad_free(self, segs, spans, F):
+        """Sound inside a free stretch that recognition missed still moves the mouth."""
+        extra = []; ref = P.band_ref(F)
+        for i, j, a, b in spans:
+            lo, hi = a * A.STEP, min(F.dur, b * A.STEP)
+            inside = [s for s in segs if i <= s.w < j]
+            edges = [lo] + [t for s in inside for t in (s.t0, s.t1)] + [hi]
+            for t0, t1 in zip(edges[::2], edges[1::2]):
+                if t1 - t0 < 0.2: continue
+                for s in P.acoustic_segs(F, int(t0 * 100) + 2, int(t1 * 100) - 2, ref): s.w = i; extra.append(s)
+        return sorted(segs + extra, key=lambda s: s.t0) if extra else segs
 
     def repair(self, toks, words, free):
         """For words outside the dictionary whose guessed sounds fit poorly, adopt what was heard."""
@@ -216,7 +273,7 @@ class Builder:
             try: return audio.load(path, l.get('offset'), l.get('duration'), l.get('byteOffset'), l.get('byteLength'))
             except Exception as e: return e
         t0 = time.time(); done = 0.0
-        if todo and self.choose() != 'energy': self.model(self.choose())
+        if todo and self.choose() != 'energy' and not (self.cache and os.path.isdir(os.path.join(self.cache, 'post'))): self.model(self.choose())
         t1 = time.time()
         with ThreadPoolExecutor(2) as ex:
             for b in range(0, len(todo), 32):
@@ -247,7 +304,8 @@ class Builder:
                 if v: o[k] = float(np.median(v))
             return o
         by = collections.defaultdict(list)
-        for l, r in zip(lines, res): by[l.get('speaker', '')].append(r)
+        voice = lambda l: l.get('voice') if isinstance(l.get('voice'), str) and l.get('voice') else l.get('speaker', '')
+        for l, r in zip(lines, res): by[voice(l)].append(r)
         glob = med(res); base = {}
         for s, rs in by.items():
             b = dict(glob); m = med(rs); n = len(rs)
@@ -264,7 +322,7 @@ class Builder:
             later = [t for t in tags if t not in lead]
             rd = self.reading(l, lead if (lead or l.get('direction') or not later) else later[:1], cues)
             spk = (self.cfg.get('speakers') or {}).get(l.get('speaker', ''), {})
-            e, k, ar, va, dl = E.combine(rd, r['feat'], base[l.get('speaker', '')], spoken(l), float(l.get('emphasis', 1)) * float(next((p.get('emphasis', 1) for p in l.get('parts') or [] if not p.get('mute')), 1)) * spk.get('gain', 1))
+            e, k, ar, va, dl = E.combine(rd, r['feat'], base[voice(l)], spoken(l), float(l.get('emphasis', 1)) * float(next((p.get('emphasis', 1) for p in l.get('parts') or [] if not p.get('mute')), 1)) * spk.get('gain', 1))
             if rd.get('fixed'): k = rd['k']
             if e == 'neutral' and spk.get('rest'):
                 m = self.reader.tag(spk['rest'])
@@ -283,6 +341,9 @@ class Builder:
                     ok = lambda i: i in r['wt'] or (not r['wt'] and r['segs'])
                     starts = [i for i in range(1, len(words)) if words[i].sent != words[i - 1].sent and ok(i)] or \
                              [i for i in range(1, len(words)) if words[i - 1].brk and ok(i)] or [i for i in range(2, len(words) - 1) if ok(i)]
+                    named = T.fold(re.sub(r"[^\w']", '', rd.get('turn') or '')).lower()
+                    hit = [i for i in range(1, len(words)) if named and words[i].w.startswith(named) and ok(i)]
+                    if hit: starts = [min(hit, key=lambda i: words[i].sent == words[i - 1].sent)]
                     if starts:
                         wi = min(starts, key=lambda i: abs(i - len(words) * 0.55)); tt = max(0, at(wi) - 0.2)
                         ev += [(tt, 'mood', rd['shift'][0]), (tt, 'moodK', rd['shift'][1])]
@@ -302,11 +363,17 @@ class Builder:
                 if p.get('k') is not None: k2 = float(p['k'])
                 tt = max(0, tt - 0.15); ev += [(tt, 'mood', e2), (tt, 'moodK', 0 if e2 == 'neutral' else k2)]; cur = e2
             flags = sum(K.DELIVERY[d] for d in dl if d in K.DELIVERY) | (K.DELIVERY['fallback'] if r['how'] in ('energy', 'text', 'heard') else 0)
-            tracks.append(dict(id=l['id'], dur=r['dur'], expr=e, k=k, arousal=ar, valence=va, flags=flags, conf=r['conf'], segs=r['segs'], events=ev, silent=bool(l.get('silent') or l.get('mute'))))
+            opt = {key: l.get(key, spk.get(key)) for key in ('blink', 'mouth')}
+            opt = {key: round(float(v), 2) for key, v in opt.items() if v is not None}
+            silent = bool(l.get('silent') or l.get('mute') or spk.get('silent') or opt.get('mouth') == 0)
+            if opt.get('mouth') == 0: del opt['mouth']
+            tracks.append(dict(id=l['id'], dur=r['dur'], expr=e, k=k, arousal=ar, valence=va, flags=flags, conf=r['conf'], segs=r['segs'], events=ev, silent=silent, opts=opt))
+            turns = [x[2] for x in ev if x[1] == 'mood']; langs = sorted({w.lang for w in words if w.lang != 'en'})
             report.append(dict(id=l['id'], speaker=l.get('speaker'), dur=round(r['dur'], 2), how=r['how'], conf=round(r['conf'], 2), expr=e, k=round(k, 2),
                                arousal=round(ar, 2), valence=round(va, 2), delivery=sorted(dl), source=rd['source'], beats=sum(1 for x in ev if x[1] == 'beat'),
+                               **({'then': turns} if turns else {}), **({'lang': langs} if langs else {}), **({'silent': True} if silent else {}),
                                **({'error': r['error']} if 'error' in r else {}),
-                               **({'unknown': [w.w for w in words if not w.known]} if any(not w.known for w in words) else {})))
+                               **({'unknown': [w.w for w in words if not w.known and w.lang == 'en' and not w.free]} if any(not w.known and w.lang == 'en' and not w.free for w in words) else {})))
         return tracks, report
 
 

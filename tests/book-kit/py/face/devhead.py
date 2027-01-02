@@ -52,10 +52,10 @@ SHAPES = {
         'browInnerUp': {'inner_brow_raiser_#': 1.1},
         'cheekSquint': {'cheek_raiser_#': 1.1},
         'noseSneer': {'nose_wrinkler_#': 0.9},
-        'mouthSmile': {'lip_corner_puller_#': 0.6, 'cheek_raiser_#': 0.25},
+        'mouthSmile': {'lip_corner_puller_#': 0.8, 'cheek_raiser_#': 0.25},
         'mouthFrown': {'lip_corner_depressor_#': 1.2},
         'mouthDimple': {'dimpler_#': 1.0},
-        'mouthStretch': {'lip_stretcher_#': 1.0},
+        'mouthStretch': {'lip_stretcher_#': 1.25},
         'mouthPress': {'lip_pressor_#': 1.4},
         'mouthLowerDown': {'lower_lip_depressor_#': 0.9},
         'mouthUpperUp': {'upper_lip_raiser_#': 0.8},
@@ -341,7 +341,7 @@ def build(name):
     vid, inv = np.unique(np.concatenate([s_src, m_src]), return_inverse=True)
     nv = len(vid)
     off = np.array([0, 1.62 - J[1][1], -J[1][2]])          # head joint near the mannequin's
-    pk = Pack(kind='devhead', name=name, nv=nv + len(lpos), off=off.tolist(), joints=(J + off).tolist(), eyeR=lids.EYE_R,
+    pk = Pack(kind='devhead', calRev=2, name=name, nv=nv + len(lpos), off=off.tolist(), joints=(J + off).tolist(), eyeR=lids.EYE_R,
               lids=hd['meta']['lids'], hair=hexc(R['hair']).tolist(), age=R['age'],
               correctives={k: v[0] for k, v in CORRECTIVES.items()}, jaw={k: round(v['jaw_drop'] / JAW, 3) for k, v in {**SHAPES, **VISEMES}.items() if 'jaw_drop' in v})
     pk.add('pos', np.concatenate([V[vid], lpos]) + off, 'f4')

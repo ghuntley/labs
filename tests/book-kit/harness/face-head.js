@@ -13,7 +13,7 @@ export async function devHead(engine, name = 'm', base = '/lib/face/') {
   const M = pk.meta, a = pk.arrays;
   const joints = Float32Array.from(mannequin().joints);
   ['neck', 'head', 'eyeL', 'eyeR'].forEach((b, i) => joints.set(M.joints[i], BONE[b] * 3));
-  const f = new Figure({ id: 'dev-' + name, joints, meta: { sex: name, face: { kind: 'human', speech: 'shapes', lids: 'face' } } });
+  const f = new Figure({ id: 'dev-' + name, joints, meta: { sex: name, face: { kind: 'human', speech: 'shapes', lids: 'face', calRev: M.calRev || 1 } } });
   f.shapes = new Set(Object.keys(M.morphs).filter(k => !M.correctives[k]));
 
   // ---- geometry, morphed and skinned on the CPU
