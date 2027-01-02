@@ -1,6 +1,7 @@
 // Who darkens the picture and who lights the faces on act 5's relit sets: this act, or the renderer.
 // Both switches live in T.own in tuning.js. A set may override them with `env.ownGrade` and `env.ownFaceLight`
 // in the env it hands graded(), and the address bar with ?a5=nograde,grade,noface,face.
+// The renderer hears the outcome as `env.graded` and `env.ownFaceLight`, both plain booleans.
 // Runs without a renderer.
 import { T } from './tuning.js';
 
@@ -13,8 +14,8 @@ const asked = (() => {
   return o;
 })();
 
-export const ownGrade = env => !!(asked.grade ?? env?.ownGrade ?? T.own.grade);
-const faceWish = env => asked.faceLight ?? env?.ownFaceLight ?? T.own.faceLight;
+export const ownGrade = env => !!(asked.grade ?? env?.ownGrade ?? env?.graded ?? T.own.grade);
+const faceWish = env => asked.faceLight ?? env?.faceWish ?? env?.ownFaceLight ?? T.own.faceLight;
 // Whether the renderer has a face rig of its own, switched on.
 export const hasRig = R => !!R && typeof R.shotLight === 'function' && R.tune?.on?.rig !== false && (R.q?.level ?? 1) > 0;
 // 'auto' leaves faces to the renderer wherever it has a rig of its own.
@@ -29,7 +30,8 @@ export function graded(look, env = {}, rig = {}) {
   const own = ownGrade(env), face = faceWish(env);
   const lookOpts = { ...look };
   if (!own) for (const k of LEVELS) delete lookOpts[k];
-  const e = { ...env, ownGrade: own, ownFaceLight: face };
+  const e = { ...env, graded: own, ownFaceLight: face === true, faceWish: face };
+  delete e.ownGrade;
   if (own) { e.autoFill = false; e.trim = false; } // these sets are relit; the renderer's corrections would double up
   else { delete e.autoFill; if (e.trim === false) delete e.trim; }
   e.shotLight = face === true ? false : { ...T.sharedRig, ...rig, ...(typeof env.shotLight === 'object' ? env.shotLight : {}) };
