@@ -44,7 +44,7 @@ export class Hud {
     this.text('where', x.where || '');
     if (this.set('objective', u.objective, v => { $('objective').textContent = this.fmt(v); if (v) this.bump('objective'); })) this.dirty = true;
     this.text('counter', u.counter ? `${u.counter.label}: ${u.counter.n}${u.counter.of != null ? ' / ' + u.counter.of : ''}` : '');
-    this.show('meter', u.meter); if (u.meter) { this.text('meterl', u.meter.label); this.bar('meterb', u.meter.v); }
+    this.show('meter', u.meter); if (u.meter) { this.set('md', !!u.meter.danger, v => $('meter').classList.toggle('danger', v)); this.text('meterl', u.meter.label); this.bar('meterb', u.meter.v); }
     this.show('timer', u.timer);
     if (u.timer) { const s = Math.ceil(u.timer.left); this.set('tm', u.timer.label + s, () => { $('timer').textContent = `${u.timer.label ? u.timer.label + ' ' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; $('timer').classList.toggle('low', s <= 5); }); }
     this.show('boss', u.boss?.actor); if (u.boss?.actor) { this.text('bossname', u.boss.name || u.boss.actor.name); this.bar('bossb', Math.max(0, u.boss.actor.hp / u.boss.actor.maxHp)); }
@@ -133,13 +133,13 @@ export class Hud {
     g.ui.frame = { w, h, touch, top: Math.max(0, topEdge - 8), bottom: b.height ? Math.max(0, (thumbs && tall ? h - thumbH(h) : h - 12) - b.top + 6) : 0 };
   }
   overlay(g) {
-    const u = g.ui, s = u.screen, paint = s && (this.V.set?.screens?.[s.kind] || s.paint || SCREENS[s.kind]), a = hasDrawing(u.activity) ? u.activity : null;
-    if (!paint && !a && !this.painted) return;
+    const u = g.ui, s = u.screen, paint = s && (this.V.set?.screens?.[s.kind] || s.paint || SCREENS[s.kind]), a = hasDrawing(u.activity) || (u.activity && this.V.play.draw?.[u.activity.kind]) ? u.activity : null;
+    const extra = this.V.play.overlay?.(g); if (!paint && !a && !extra && !this.painted) return;
     const o = this.ov, k = Math.min(devicePixelRatio || 1, 1.5), W = innerWidth, H = innerHeight;
     if (o.width !== Math.round(W * k) || o.height !== Math.round(H * k)) { o.width = Math.round(W * k); o.height = Math.round(H * k); }
     const c = o.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, o.width, o.height); c.setTransform(k, 0, 0, k, 0, 0);
-    this.painted = !!(paint || a);
-    try { if (paint) { c.save(); paint(c, W, H, s, g); c.restore(); } if (a) { c.save(); (a.draw || this.V.play.draw?.[a.kind] || drawActivity)(c, W, H, a, g, this.fmt); c.restore(); } } catch (e) { c.restore(); if (!this.warned) { this.warned = true; console.warn(e); } }
+    this.painted = !!(paint || a || extra);
+    try { if (extra) { c.save(); extra(c, W, H, g); c.restore(); } if (paint) { c.save(); paint(c, W, H, s, g); c.restore(); } if (a) { c.save(); (a.draw || this.V.play.draw?.[a.kind] || drawActivity)(c, W, H, a, g, this.fmt); c.restore(); } } catch (e) { c.restore(); if (!this.warned) { this.warned = true; console.warn(e); } }
   }
   clearOverlay() { if (this.painted) { const c = this.ov.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.ov.width, this.ov.height); this.painted = false; } $('bars').style.setProperty('--lb', 0); document.body.classList.remove('cine', 'choosing'); }
 }

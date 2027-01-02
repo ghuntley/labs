@@ -140,7 +140,7 @@ function settings(ret) {
 
 // ------------------------------------------------------------ running
 const env = () => makeEnv({ loadSet: (g, def, o) => V.loadSet(g, def, o), voice: (c, id) => call('voiceDur', c, id) || 0, mouth: l => call('mouth', l) });
-function newGame(o = {}) { return new Game(env(), { difficulty: prefs.diff, quick: QUICK, auto: AUTO, hints: prefs.hints, autoMash: prefs.autoMash, aspect: innerWidth / innerHeight, seed: 1 + ((Math.random() * 1e6) | 0), ...o }); }
+function newGame(o = {}) { return new Game(env(), { difficulty: prefs.diff, quick: QUICK, auto: AUTO, hints: prefs.hints, autoMash: prefs.autoMash, aspect: innerWidth / innerHeight, seed: 1 + ((Math.random() * 1e6) | 0), who: prefs.who, ...o }); }
 function teardown(keepLink) {
   if (run?.s) { run.s.unbind(); if (!keepLink) { link.leave(); if (run.s === party) party = null; } }
   if (g) { g.stop(); g = null; } if (bg) { bg.stop(); bg = null; }

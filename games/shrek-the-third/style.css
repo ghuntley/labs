@@ -179,3 +179,4 @@ dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 20px; margin: 12px
 .calm *, .calm *::before { animation: none !important; transition: none !important; }
 .capture #pause, .capture #skip, .capture #keys, .capture #score, .capture #where, .capture #cheer { display: none !important; }
 .capture.clean #hud, .capture.clean #overlay, .capture.clean #bars { display: none !important; }
+#meter.danger .bar i { background: linear-gradient(#ff9a80, #c0301c); }
