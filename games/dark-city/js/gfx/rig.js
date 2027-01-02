@@ -2,7 +2,7 @@
 // subject and a key comes in from the side the set's lamps stand on, in their colour, with a little
 // fill and one restrained rim. See "Light on faces" in README.md.
 import * as THREE from '../vendor/three.js';
-import { RIG_BASE, RIG_LOOKS, mergeRig, saysLight, placeKey, hue, keyLevel, lum } from './rigspec.js';
+import { RIG_BASE, RIG_LOOKS, BOXED, mergeRig, saysLight, placeKey, hue, keyLevel, lum } from './rigspec.js';
 import { GOBOS, flicker } from './lights.js';
 import { v3, col } from './extras.js';
 
@@ -16,6 +16,11 @@ const GCOUNT = { 1: 10, 2: 2, 3: 5, 4: 1, 5: 3, 6: 8, 7: 4 };
 
 const HAT = /hat|fedora|homburg|bowler|cloche|newsboy|cap$|helmet/;
 const hatted = s => { const f = s?.fig; if (!f) return false; if (f.hat !== undefined) return !!f.hat; const w = f.def?.wear; return Array.isArray(w) && w.some(x => { const n = String(Array.isArray(x) ? x[0] : x); return HAT.test(n) && !/soda|maid/.test(n); }); };
+
+const COLLAR = /carapace|collar|cape/;
+const collared = s => { const f = s?.fig; if (!f) return false; if (f.collar !== undefined) return !!f.collar; const w = f.def?.wear; return Array.isArray(w) && w.some(x => COLLAR.test(String(Array.isArray(x) ? x[0] : x))); };
+
+const OPEN = { gain: 1, fill: 1, soft: 1, shadow: 1 };
 
 export class ShotRig {
   // ctx: { look(), exposure(), ambient(p), interior(), env(), trim() }
@@ -122,7 +127,7 @@ export class ShotRig {
         if (at) src = { lamp: named || 'from', dir: at.clone().sub(this.H).normalize(), c: named ? named.c.slice() : src?.c || [1, 1, 1], e: src?.e || 0 };
       }
       this.src = src?.lamp || null;
-      const pose = S.at ? {} : { pitch: elOf(this.fwd), hat: hatted(subj) };
+      const pose = S.at ? {} : { pitch: elOf(this.fwd), hat: hatted(subj), collar: collared(subj) };
       const P = placeKey(S.from ? { ...S, motivate: 1 } : S, src && { az: azOf(src.dir), el: elOf(src.dir), strong: !!S.from || src.lamp === 'sun' || (!!src.lamp?.shadow && src.e > sv.total * 0.5) }, azOf(this.fwd), fresh ? 0 : this.side, pose);
       this.side = P.side; this.place = P; this.source = src;
       dirOf(P.side * P.angle, P.elevation, this.want ||= V());
@@ -144,7 +149,8 @@ export class ShotRig {
     this.shotKey = shot.key; this.who = subj?.id ?? 'at';
 
     const lv = this.level / Math.max(0.05, this.ctx.exposure());
-    let I = lv * S.key * S.gain * 2 ** S.ev;
+    const X = this.place.boxed ? BOXED : OPEN, gain = S.gain * 2 ** S.ev * X.gain;
+    let I = lv * S.key * gain;
     if (S.flicker) I *= 1 + (flicker(S.flicker, time, 5, tune.flickerDepth, tune.flickerMaxHz) - 1) * (this.R.settings.flash ?? 1);
     const d = S.dist * scale;
     if (S.pos) { v3(S.pos, this.key); this.dir.subVectors(this.key, this.H).normalize(); } else { this.dir.copy(this.held); this.key.copy(this.H).addScaledVector(this.dir, d); }
@@ -163,24 +169,24 @@ export class ShotRig {
     if (A?.face) {
       if (S.shadow > 0 && subj?.root && span < 2.6 * scale && tune.on.shadows) {
         this.casters.length = 0; this.casters.push(subj.root);
-        A.setFace(this.key, this.t.copy(this.H).addScaledVector(this.ax, 0.12 * scale), 0.42 * scale, this.casters, S.soft);
+        A.setFace(this.key, this.t.copy(this.H).addScaledVector(this.ax, 0.12 * scale), 0.42 * scale, this.casters, S.soft * X.soft);
         shadow = A.face.first + 1;
       } else A.setFace(null);
     }
     U[3].set(c[0] * I, c[1] * I, c[2] * I, shadow);
-    const F = lv * S.gain * 2 ** S.ev * S.fill;
+    const F = lv * gain * S.fill * X.fill;
     U[4].set(this.ambCol[0] * F, this.ambCol[1] * F, this.ambCol[2] * F, 0);
     dirOf(-this.side * 50, 5, this.t); U[5].set(this.t.x, this.t.y, this.t.z, S.specular);
     dirOf(this.side * (S.rimSide < 0 ? -1 : 1) * S.rimAngle, S.rimElevation, this.t); U[6].set(this.t.x, this.t.y, this.t.z, 3.0);
     const Rm = lv * S.gain * 2 ** S.ev * S.rim * tune.rigRim * (subj?.alien ? 0.7 : 1);
-    U[7].set(this.rimCol[0] * Rm, this.rimCol[1] * Rm, this.rimCol[2] * Rm, clamp(S.shadow, 0, 1));
+    U[7].set(this.rimCol[0] * Rm, this.rimCol[1] * Rm, this.rimCol[2] * Rm, clamp(S.shadow * X.shadow, 0, 1));
     // however bright the room, what is left of it stays well below the key
     const cap = (k, have, most) => (S.keepCap === false || look.night < 0.5 ? k : Math.min(k, (most * lv) / Math.max(have, 1e-4)));
     const kl = cap(S.keep, this.roomL, S.keep * tune.rigKeepCap), ka = cap(Math.min(1, S.keep + 0.1), this.roomA, S.keep * tune.rigKeepCap * 0.5);
     U[8].set(S.keepLamps ?? kl, S.keepSun ?? kl, S.keepAmbient ?? ka, S.keepReflections ?? Math.min(1, S.keep + 0.3));
     const g = S.gobo ? (typeof S.gobo === 'number' ? S.gobo : GOBOS[S.gobo] || 0) : 0;
     U[12].set(clamp(S.outline, 0, 1), 0, g, S.slats || GCOUNT[g] || 4);
-    const gs = d / (0.45 * scale); U[13].set(gs, gs, 1, S.eye * tune.rigEye * S.key);
+    const gs = d / (0.45 * scale); U[13].set(gs, gs, X.soft, S.eye * tune.rigEye * S.key);
     dirOf(this.side * 22, 14, this.t); U[14].set(this.t.x, this.t.y, this.t.z, subj?.alien ? 0.2 : 1);
 
     // a second face in the frame takes the same light

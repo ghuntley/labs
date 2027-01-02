@@ -787,7 +787,8 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
       G.uOn2.value.z = 1 / Math.max(0.05, exp); G.uOn2.value.w = tune.pictureGain;
       const adapt = on.adapt && look.meter > 0 && envOpt().adapt !== false;
       u.uMeter.value = adapt ? 1 : 0;
-      const tc = look.fToneCol || WHITE; u.uTone.value.set(tc[0], tc[1], tc[2], look.fTone || 0); u.uCold.value = look.fCold || 0; u.uHold.value = look.fHold || 0;
+      const tc = look.fToneCol || WHITE; u.uTone.value.set(tc[0], tc[1], tc[2], look.fTone || 0); u.uCold.value = look.fCold || 0;
+      const sc = look.fSplitCool || WHITE, sw = look.fSplitWarm || WHITE; u.uSplitC.value.set(sc[0], sc[1], sc[2], look.fSplit || 0); u.uSplitW.value.set(sw[0], sw[1], sw[2], look.fSplitAt || 0); u.uSplitD.value = look.fSplitDeep || 0; u.uHold.value = look.fHold || 0;
       u.uDeep.value.set((look.fDeep || 0) * (1 - 0.4 * (1 - cine)), look.fDeepAt || 0.06, look.fNeutral || 0, look.fVib || 0);
       if (adapt) {
         const a = look.fAdapt || 0, A = R.adapt, mx = (p, q) => p + (q - p) * a;
