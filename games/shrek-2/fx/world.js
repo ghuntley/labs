@@ -346,10 +346,13 @@ export const WORLD_FX = {
 
   doves(K, e) {
     const r = e.r, s = e.s, c = e.c || WHITE, p = e.at('chest'), n = Math.round(clamp(e.n(5 + 4 * s) * Math.max(0.5, K.fx.density), 3, 30));
-    const birds = [], base = r() * TAU, size = 0.3 * clamp(s, 0.6, 1.6);
+    const birds = [], size = 0.3 * clamp(s, 0.6, 1.6) * K.legible(p, 1.5, 1.8);
+    // released off to one side, the flock crosses the view
+    const F = K.fx.camFwd, D = dist(p, K.cam), near = sub(add(K.cam, F, D), p), off = !e.dir && Math.hypot(near[0], near[2]) > K.room(p) * 0.6;
+    const to = sub(add(K.cam, F, Math.max(D * 1.6, 12)), p), base = off ? Math.atan2(to[2], to[0]) : r() * TAU;
     for (let i = 0; i < n; i++) {
-      const a = base + r.sym(1.6), d = e.dir ? r.cone(e.dir, 0.6) : norm([Math.cos(a), r.range(0.5, 1.2), Math.sin(a)]);
-      birds.push({ p: add(p, r.dir(), 0.4 * s * r()), v: mul(d, r.range(3, 5.5)), ph: r() * 6, f: r.range(16, 22), wait: r() * 0.5, turn: r.sym(1.2), k: r.range(0.8, 1.2) });
+      const a = base + r.sym(off ? 0.6 : 1.6), d = e.dir ? r.cone(e.dir, 0.6) : norm([Math.cos(a), off ? r.range(0.3, 0.7) : r.range(0.5, 1.2), Math.sin(a)]);
+      birds.push({ p: add(p, r.dir(), 0.4 * s * r()), v: mul(d, r.range(3, 5.5) * (off ? 1.5 : 1)), ph: r() * 6, f: r.range(16, 22), wait: r() * 0.5, turn: r.sym(1.2), k: r.range(0.8, 1.2) });
     }
     const dur = e.dur || 4;
     K.run(dur, (t, dt, u) => {

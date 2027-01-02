@@ -11,7 +11,7 @@ Every id in `EFFECTS` and `EMITTERS` (`core/ids.js`) has a recipe here. Scenes r
 | --- | --- |
 | `pos` | Where it happens. Effects that belong on the ground settle onto it when `pos` is close. |
 | `actor` | Places the effect on the body (stars over the head, tears at the eyes, roar and breath from the mouth, bolts from the wand) and sizes it to the actor's height. |
-| `scale` | 0.2 to 15. Large effects move a little slower and throw more, smaller pieces. On an actor, a scale that already allows for a giant or a mouse is not applied twice. Small effects grow a little when seen from afar, and tabletop ones (`coins`, `potion_splash`, `sparkle`, `sound_rings`…) shrink to fit a close-up. |
+| `scale` | 0.2 to 15. Large effects move a little slower and throw more, smaller pieces. On an actor, a scale that already allows for a giant or a mouse is not applied twice. Small effects grow a little when seen from afar, and tabletop ones (`coins`, `potion_splash`, `sparkle`, `sound_rings`…) shrink to fit a close-up. Impact bursts are capped to stay inside the frame. |
 | `radius` | Reach in metres for `shockwave`, `roar`, `explosion`, `magic_burst`, `crack`, `firework`, `bubble_pop`, `fire_breath`. |
 | `color` | Honoured by every effect. Coloured fire and explosions turn magical. |
 | `dur` | Seconds for `transform`, `stars`, `wand_beam`, `reflect_beam`, `roar`, `fire_breath`, `tears`, `smoke_heart`, and flight time for bolts. |
@@ -22,7 +22,7 @@ Every id in `EFFECTS` and `EMITTERS` (`core/ids.js`) has a recipe here. Scenes r
 
 Notes on particular effects:
 
-- `transform` lasts `dur` (default 2 s) and veils the body around the halfway point. `g.transform()` fires it for you.
+- `transform` lasts `dur` (default 2 s) and veils the body around the halfway point. The veil follows the pose. `g.transform()` fires it for you.
 - `wand_bolt` arrives after 0.4 s unless `dur` says otherwise. Started beside someone holding a wand or casting, it leaves from the wand tip or hand.
 - `wand_beam` and `reflect_beam` stay attached to a character standing at either end.
 - `bubble_burst` on an actor dissolves the body into small bubbles in its shape, even when the actor is hidden in the same tick.
@@ -52,7 +52,7 @@ Notes on particular effects:
 
 ## Quality and safety
 
-Particle counts follow `R.q.particles` and thin out further when the pool fills. `min` drops sorting, soft edges, per-particle lighting, shadows and flashes. Bright flashes are limited to about three a second and follow the flash setting; with it at zero no light flashes are cast. Under capture the random sequence restarts with each scene.
+Particle counts follow `R.q.particles` and thin out further when the pool fills. `min` drops sorting, soft edges, per-particle lighting, shadows and flashes. Bright flashes are limited to about three a second and follow the flash setting; with it at zero no light flashes are cast. Under capture the random sequence restarts with each scene. Particles stay sharp when depth of field blurs what lies behind them.
 
 ## Layout
 

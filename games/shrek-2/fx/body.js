@@ -5,7 +5,7 @@ import { clamp } from './util.js';
 
 const V = new THREE.Vector3(), Q = new THREE.Quaternion();
 const arr = v => [v.x, v.y, v.z];
-const M4 = new THREE.Matrix4(), skins = new WeakMap();
+const M4 = new THREE.Matrix4(), skins = new WeakMap(), LOBES = 9;
 
 // Points spread evenly over a figure's surface, each riding on its strongest bone.
 function skinOf(f) {
@@ -25,10 +25,17 @@ function skinOf(f) {
       if (N) n.fromBufferAttribute(N, k); else n.set(0, 0, 0);
       M4.multiplyMatrices(inv, m.bindMatrix);
       const p = v.clone().applyMatrix4(M4), q = n.clone().transformDirection(M4);
-      pts.push({ bone, p, q });
+      pts.push({ bone, p, q, o: v.clone() });
     }
   }
   if (pts.length < 12) return null;
+  // a handful of parts of the body, each to be covered by one patch of light
+  const seeds = [pts[0].o], far = pts.map(() => 1e9);
+  for (let i = 0; i < LOBES; i++) {
+    let best = 0; const o = seeds[i];
+    pts.forEach((q, j) => { const d = q.o.distanceToSquared(o); if (d < far[j]) { far[j] = d; q.lobe = i; } if (far[j] > far[best]) best = j; });
+    seeds.push(pts[best].o);
+  }
   skins.set(f, s = { pts, stamp: -1 }); return s;
 }
 
@@ -161,19 +168,32 @@ export class Body {
     const p = this.a.pos, lim = this.h * 2 + 1;
     return Math.abs(V.x - p[0]) < lim && Math.abs(V.y - p[1]) < lim && Math.abs(V.z - p[2]) < lim ? arr(V) : this.any(r, 1.1);
   }
-  // Extent of the drawn body around `c` along two axes: [lo, hi] along `right`, `upv` and `deep`, or null.
-  extent(c, right, upv, deep, n = 120) {
+  // Patches that together cover the drawn body as seen from `cam`, laid on the plane through `c`.
+  // Returns { lobes: [[x, y, halfW, halfH]], near } with x, y along `right` and `upv`, or null.
+  cover(c, right, upv, deep, cam) {
     const f = this.fig, s = f && skinOf(f); if (!s) return null;
     const now = this.clock ? this.clock.frame : -2;
     if (s.stamp !== now || now === -2) { f.root.updateWorldMatrix(true, true); s.stamp = now; }
-    const o = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9], ax = [right, upv, deep], step = Math.max(1, Math.floor(s.pts.length / n)), lim = this.h * 2 + 1;
+    const dot = (x, y, z, a) => x * a[0] + y * a[1] + z * a[2];
+    const ex = cam[0] - c[0], ey = cam[1] - c[1], ez = cam[2] - c[2], D = dot(ex, ey, ez, deep), cx = dot(ex, ey, ez, right), cy = dot(ex, ey, ez, upv);
+    if (D < 0.2) return null;
+    const lim = this.h * 2 + 1, step = Math.max(1, Math.floor(s.pts.length / 240)), B = [], P = [];
+    let near = 0;
     for (let i = 0; i < s.pts.length; i += step) {
       const q = s.pts[i]; V.copy(q.p).applyMatrix4(q.bone.matrixWorld);
       const x = V.x - c[0], y = V.y - c[1], z = V.z - c[2];
       if (Math.abs(x) + Math.abs(y) + Math.abs(z) > lim * 2) continue;
-      for (let k = 0; k < 3; k++) { const d = x * ax[k][0] + y * ax[k][1] + z * ax[k][2]; if (d < o[k * 2]) o[k * 2] = d; if (d > o[k * 2 + 1]) o[k * 2 + 1] = d; }
+      const d = dot(x, y, z, deep), k = D / Math.max(D - d, D * 0.4);
+      const u = cx + (dot(x, y, z, right) - cx) * k, v = cy + (dot(x, y, z, upv) - cy) * k;
+      near = Math.max(near, d); P.push(u, v, q.lobe);
+      const b = B[q.lobe] ||= [u, u, v, v, 1];
+      b[0] = Math.min(b[0], u); b[1] = Math.max(b[1], u); b[2] = Math.min(b[2], v); b[3] = Math.max(b[3], v);
     }
-    return o[1] > o[0] ? o : null;
+    if (P.length < 30) return null;
+    const min = this.h * 0.06, L = B.map(b => b && [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, Math.max((b[1] - b[0]) / 2, min), Math.max((b[3] - b[2]) / 2, min), 1]);
+    // widen each ellipse until every point of its part lies inside
+    for (let i = 0; i < P.length; i += 3) { const l = L[P[i + 2]]; l[4] = Math.max(l[4], Math.hypot((P[i] - l[0]) / l[2], (P[i + 1] - l[1]) / l[3])); }
+    return { lobes: L.filter(Boolean).map(l => [l[0], l[1], l[2] * l[4], l[3] * l[4]]), near };
   }
   // A random point over the body.
   any(r, pad = 1) {

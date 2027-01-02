@@ -57,7 +57,7 @@ void main(){
   // pull toward the eye so a sprite centred on a body is not swallowed by it
   float pull = min(iD.y, dist * .6);
   // a veil keeps its outline on screen however near it is pulled
-  if (style > 6.5 && style < 7.5) w = cameraPosition + (w - cameraPosition) * (1. - pull / max(dist, 1e-3));
+  if (style > 6.5 && style < 7.5) w = cameraPosition + (w - cameraPosition) * .35;
   else w += toCam * pull;
   vec4 mv = viewMatrix * vec4(w, 1.);
   gl_Position = projectionMatrix * mv;
@@ -66,6 +66,8 @@ void main(){
   vec2 cc = vec2(mod(cell, g), floor(cell / g + .01));
   vec2 t = q * .5 + .5; if (mod(iD.z, 2.) > .5) t.x = 1. - t.x; if (iD.z > 1.5) t.y = 1. - t.y;
   vUv = (cc + vec2(t.x, 1. - t.y)) / g;
+  // patches of one veil share a pattern laid across the whole body
+  if (style > 6.5 && style < 7.5) vUv = iB.xy + q * vec2(aspect, 1.) * iB.z;
   vQ = q;
 
   vec3 col = iCol.rgb;
@@ -79,6 +81,7 @@ void main(){
   else if (mode < 1.5 && (style < 6.5 || style > 7.5)) vCol.a *= smoothstep(.05, .4 + size * .5, dist);
   vS = vec4(style, iA.w, iC.y, iC.w);
   vK = vec3(-mv.z, iC.z, iD.w);
+  if (style > 6.5 && style < 7.5) vK.y = iB.w;
   vFog = s2FogAt(c);
   // where the key light falls on the quad
   vec3 L = mat3(viewMatrix) * s2SunDir;
@@ -90,7 +93,7 @@ varying vec2 vUv, vQ; varying vec4 vCol; varying vec4 vS; varying vec4 vFog; var
 void main(){
   vec3 t = texture2D(tAtlas, vUv).rgb;
   float style = vS.x, life = vS.y, add = vS.z, k = abs(vS.w);
-  vec3 c = vCol.rgb; float a = t.r, px = fwidth(vQ.x);
+  vec3 c = vCol.rgb; float a = t.r, px = fwidth(vQ.x), pu = fwidth(vUv.x);
   if (style < .5) {
     // light with a hot core
     float top = max(max(c.r, c.g), c.b);
@@ -139,25 +142,32 @@ void main(){
     c = mix(deep, mid, smoothstep(.1, .6, heat));
     c = mix(c, hot, smoothstep(.7, 1., heat));
   } else if (style < 7.5) {
-    // a dense whirl of light: opaque at heart, ragged at the rim, streaked across and full of glitter
-    vec2 q = vQ; float sd = vK.z * 3.;
-    float bulge = sqrt(max(1. - q.x * q.x, 0.));
-    float o = texture2D(tNoise, q * .45 + vec2(sd, -uTime * .4)).r;
-    vec2 s = vec2(q.x * .35 - uTime * .6 + sd + o * .2, q.y * .7 + bulge * .2 + q.x * .3 + sd);
+    // one patch of a veil of light: opaque at heart, torn into streaming tongues at the rim
+    vec2 q = vQ, p = vUv; float sd = vK.z * 3., tm = uTime;
+    float o = texture2D(tNoise, p * .7 + vec2(sd, -tm * .5)).r;
+    float o2 = texture2D(tNoise, p * 1.6 + vec2(-sd - tm * .3, -tm * .8) + o * .3).g;
+    // tongues stream outward from the middle of the body
+    float pr = length(p); vec2 dir = p / max(pr, 1e-3);
+    float ray = texture2D(tNoise, dir * .45 + vec2(sd, pr * .25 - tm * .7)).b;
+    float r = length(q);
+    float edge = (o - .46) * .5 + (o2 - .5) * .35 + (ray - .5) * .45;
+    // life eats the veil away from its rim as it comes and goes
+    float core = .55 - life * .75;
+    a = 1. - smoothstep(core, core + .4, r + edge * smoothstep(core - .05, core + .2, r) + life * (o2 - .5) * .8);
+    a *= 1. - smoothstep(.82, 1., r);
+    // soft currents winding up through it
+    vec2 s = vec2(p.x * .7 - tm * .6 + o * .5 + sd, p.y * .9 + p.x * .3 - tm * .4 + o2 * .2);
     float n = texture2D(tNoise, s).r;
-    float m = texture2D(tNoise, vec2(s.y * .9 + n * .2, s.x * .7 - uTime * .3)).b;
-    // fuller at the shoulders and feet than an ellipse, so it hugs a standing body
-    float r = pow(pow(abs(q.x), 2.4) + pow(abs(q.y), 2.4), .4167);
-    float wisp = texture2D(tNoise, vec2(q.x * .3 - uTime * .8 + sd, q.y * 1.6 + q.x * .5)).b;
-    a = smoothstep(1., .68, r + (o - .5) * .3 + (n - .5) * .14 + (wisp - .5) * .16 * smoothstep(.5, .8, r)) * smoothstep(1., .88, r);
+    float fib = texture2D(tNoise, vec2(p.x * 1.1 + o * .6 + sd, p.y * .5 - tm * 1.1 + n * .3)).b;
     float top = max(max(c.r, c.g), c.b);
-    // fibres of light streaming round the column
-    float fib = texture2D(tNoise, vec2(q.y * .8 + q.x * .35 + bulge * .25 + o * .3, q.x * .25 - uTime * .7 + sd)).b;
-    float fib2 = texture2D(tNoise, vec2(q.y * 1.7 + q.x * .5 + bulge * .4 + n * .3, q.x * .45 - uTime * 1.1 - sd)).b;
-    float lit = smoothstep(.45, 1.45, n * .8 + fib * .45 + fib2 * .25 + m * .3) * (.4 + .6 * bulge);
-    vec2 g = vec2(q.x * 13. - uTime * 12., q.y * 17. + q.x * 6.) + sd * 20.;
-    float sp = fxSpecks(g, .2 + .6 * lit, px * 13.) * (1. - smoothstep(.4, 1., px * 13.));
-    c = c * (.5 + .45 * n + .3 * bulge) + mix(c, vec3(top), .45) * (lit * .85 + smoothstep(.8, 0., r) * .5) * k + mix(c, vec3(top), .7) * sp * 1.4;
+    vec2 hp = p * vec2(1.8, 1.1);
+    float heart = exp(-dot(hp, hp) * 4.);
+    float cur = smoothstep(.5, 1.3, n * .7 + fib * .5 + o2 * .3);
+    vec2 g = vec2(p.x - tm * .5, p.y - tm * .25 + p.x * .3) * 24. + sd * 20.;
+    float gp = pu * 24.;
+    float sp = fxSpecks(g, .3 + .4 * cur + .3 * heart, gp) * (1. - smoothstep(.4, 1., gp));
+    vec3 hot = mix(c, vec3(top), .55);
+    c = c * (.8 + .4 * n + .2 * o2) + mix(c, hot, .5) * cur * .8 * k + hot * heart * (.8 + .6 * n) * k + mix(c, vec3(top), .6) * sp * 1.2;
   } else {
     // a cloud of fine glitter, each speck twinkling on its own
     float r = length(vQ), N = 5. + 5. * k;

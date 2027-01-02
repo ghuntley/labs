@@ -145,7 +145,7 @@ export const LIQUID_FX = {
     const b = e.body, c = e.c || TEAR, dur = e.dur || 1.8, r = e.r;
     // sized to the face, so wide-eyed cats do not weep boulders; beasts blubber for laughs
     const comic = !!b && (b.quad || b.a.rig === 'custom');
-    const face = b ? (comic ? b.head : Math.min(b.head, b.eyeR * 6)) : 0.15 * e.s, size = face * (comic ? 0.28 : 0.15);
+    const face = b ? (comic ? b.head : Math.min(b.head, b.eyeR * 6)) : 0.15 * e.s, size = face * (comic ? 0.36 : 0.15);
     const drops = [], v0 = K.view(e.p);
     const src = sd => (b ? b.eyeAt(sd) : add(e.p, v0.r, sd * face * 0.4));
     K.run(dur + 1.2, (t, dt, u, st) => {
@@ -155,7 +155,7 @@ export const LIQUID_FX = {
       if (st.n <= 0 && t < dur) {
         st.n = comic ? r.range(0.12, 0.2) : r.range(0.28, 0.45); st.i = (st.i || 0) + 1;
         const d = { sd: st.i % 2 ? 1 : -1, t: 0, life: comic ? 0.9 : r.range(0.8, 1.1), k: r.range(0.8, 1.2), x: r.range(0.05, 0.25), free: null, v: null };
-        if (comic) { d.free = src(d.sd); d.v = add(add(mul(F.l, d.sd * face * r.range(2.5, 4)), F.f, face * r.range(1.5, 3.5)), [0, face * r.range(3.5, 5), 0]); }
+        if (comic) { d.free = src(d.sd); d.v = add(add(mul(F.l, d.sd * face * r.range(2.5, 4)), F.f, face * r.range(2.5, 5)), [0, face * r.range(4, 6), 0]); }
         drops.push(d);
       }
       for (let i = drops.length - 1; i >= 0; i--) {
@@ -169,7 +169,7 @@ export const LIQUID_FX = {
           if (q > 0.7) { d.free = p; d.v = add(mul(F.f, face * 0.5), [0, -face * 2, 0]); }
         } else { d.v[1] -= face * 14 * dt; p = d.free = add(d.free, d.v, dt); }
         const z = size * d.k * far * outCubic(q * (comic ? 8 : 4)) * (1 - 0.4 * clamp((q - 0.7) / 0.3)), a = 1 - clamp((q - 0.8) / 0.2);
-        const s = K.now(C.drop, p, c, z, 0.9 * a, { style: SOLID, add: 0.15, lit: 0.35, gain: 1.3, k: 1.5, push: face * 0.3, aspect: 1.1 });
+        const s = K.now(C.drop, p, c, z, 0.9 * a, { style: SOLID, add: comic ? 0.05 : 0.15, lit: 0.35, gain: comic ? 1.5 : 1.3, k: 1.5, push: face * 0.3, aspect: 1.1 });
         if (comic) { s.mode = STRETCH; s.vel(d.v); s.str = 0.03; s.flip = 2; }
       }
       if (t >= dur && !drops.length) return false;
@@ -187,10 +187,10 @@ export const LIQUID_FX = {
   },
 
   sneeze(K, e) {
-    const b = e.body, s = e.s, p = e.at('mouth'), d = e.dir || (b ? norm(add(b.gaze(), [0, -0.15, 0])) : K.view(p).f), c = e.c || color('#e8f0d8');
+    const b = e.body, p = e.at('mouth'), s = e.s * clamp(K.room(p) / (1.6 * e.s), 0.4, 1), d = e.dir || (b ? norm(add(b.gaze(), [0, -0.15, 0])) : K.view(p).f), c = e.c || color('#e8f0d8');
     K.cloud(add(p, d, 0.1 * s), c, 7, 0.22 * s, 3.5 * s, { dir: d, spread: 0.3, a: 0.3, life: 0.7, drag: 4, grav: 0, from: 0.2, rad: 0.03 * s, cell: C.mist });
     K.spray(p, pale(c, 0.3), 24, 5 * s, 0.012 * s, { dir: d, spread: 0.4, drag: 3, grav: 3, life: 0.6, floor: e.floor });
-    K.ring(add(p, d, 0.2 * s), WHITE, 0.1 * s, 0.5 * s, 0.3, { n: d, v: mul(d, 2 * s), a: 0.5, gain: 1 });
+    K.ring(add(p, d, 0.2 * s), WHITE, 0.1 * s, 0.4 * s, 0.3, { n: d, v: mul(d, 2 * s), a: 0.35, gain: 1 });
   },
 
   pepper(K, e) {

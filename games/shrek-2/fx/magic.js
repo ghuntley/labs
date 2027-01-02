@@ -306,24 +306,32 @@ export const MAGIC_FX = {
         if (!K.low) K.now(C.rays, mid, tn[2], H * 2.5, 0.6 * rays, { gain: 1.6, push: -W, rot: 2 - t * 0.5, k: -0.1, flip: 1 });
       }
       if (veil > 0.01) {
-        let push = Math.max(W, H * 0.35) * 1.5, vh = H * 0.82, vw = Math.max(W * 1.9, H * 0.6), at = mid;
-        const grow = u < 0.5 ? 0.8 + 0.2 * veil : 1 + 0.25 * (1 - veil);
-        // fitted over the pose as seen, so raised arms and kicking legs stay hidden
+        let push = Math.max(W, H * 0.35) * 1.5, at = mid, near = W;
+        const grow = u < 0.5 ? 0.85 + 0.15 * veil : 1 + 0.3 * (1 - veil);
+        // patches fitted over the pose as seen, so raised arms and kicking legs stay hidden
         const m = K.fx.cam.matrixWorld.elements, R = [m[0], m[1], m[2]], U = [m[4], m[5], m[6]], D = [m[8], m[9], m[10]];
-        const x = b && b.extent(mid, R, U, D);
-        if (x) {
-          const want = [(x[0] + x[1]) / 2, (x[2] + x[3]) / 2, Math.max((x[1] - x[0]) / 2 * 1.6, H * 0.5), Math.max((x[3] - x[2]) / 2 * 1.6, H * 0.7), Math.max(x[5], 0) + H * 0.25];
-          // grows at once to cover a new body, eases back slowly
-          const fit = st.fit ||= want, q = 1 - Math.exp(-8 * dt);
-          for (let i = 0; i < 5; i++) fit[i] = i >= 2 && want[i] > fit[i] ? want[i] : lerp(fit[i], want[i], q);
-          at = add(add(mid, R, fit[0]), U, fit[1]); vw = fit[2]; vh = fit[3]; push = Math.max(push, fit[4]);
+        let x = b && b.cover(mid, R, U, D, K.cam);
+        // hold the old outline for a moment should the new body not be drawn yet
+        if (x) st.fit = x; else x = st.fit;
+        const lobes = x ? x.lobes : [[0, -H * 0.22, W * 1.2, H * 0.36], [0, H * 0.2, W * 1.1, H * 0.36]];
+        if (x) { near = x.near; push = Math.max(push, x.near + H * 0.2); }
+        let cx = 0, cy = 0, lo = 1e9, hi = -1e9, wide = 0;
+        for (const l of lobes) { cx += l[0] / lobes.length; cy += l[1] / lobes.length; lo = Math.min(lo, l[1] - l[3]); hi = Math.max(hi, l[1] + l[3]); }
+        for (const l of lobes) wide = Math.max(wide, Math.abs(l[0] - cx) + l[2]);
+        cy = (lo + hi) / 2; at = add(add(mid, R, cx), U, cy);
+        const unit = Math.max(H, hi - lo, 0.2), pad = H * 0.06;
+        // the veil is drawn well in front of the body and melts into whatever stands nearer than that
+        const soft = Math.max(0.05, dist(at, K.cam) * 0.65 - near - H * 0.15);
+        for (const l of lobes) {
+          const hw = (l[2] + pad) / 0.52 * grow, hh = (l[3] + pad) / 0.52 * grow, ox = (l[0] - cx) * grow, oy = (l[1] - cy) * grow;
+          const v = K.now(C.glow, add(add(at, R, ox), U, oy), tn[0], hh, Math.min(1, veil * 1.6), { style: VEIL, add: 0, gain: 1 + 0.3 * calm, push, seed: ph % 1, k: 0.6 + 0.4 * calm, aspect: hw / hh, t: (1 - veil) * 0.8 });
+          v.axis([ox / unit, oy / unit, hh / unit], soft);
         }
-        K.now(C.glow, at, tn[0], vh * grow, veil, { style: VEIL, add: 0, gain: 1.1 + 0.4 * calm, push, seed: ph % 1, k: 1, aspect: vw / vh });
-        K.now(C.glow, up(at, -H * 0.05), tn[1], vh * 1.15 * grow, veil * 0.5, { style: VEIL, add: 0.3, gain: 1, push: push * 0.95, seed: (ph * 0.7) % 1, k: 0.5, aspect: vw * 1.1 / vh });
-        // a few bright strands crossing in front, to break up the outline
-        if (!K.low) K.helix(up(at, -vh * 0.8), vw * 0.75, vh * 1.6, spin / 6 + 0.2, { tints: [tn[3], tn[0], tn[3]], arms: 3, width: 0.3 * s, a: 0.6 * veil, style: GLITTER, k: 3, gain: 2, turns: 1.2, spin: 7, span: 0.85, head: 1.42, profile: q => 0.5 + 0.6 * Math.sin(Math.PI * q), tile: 1.1 / s });
-        K.now(C.glow, mid, tn[0], H * 1.1, veil * 0.35 * calm * share, { gain: 1.5, push: push * 1.1, k: 0.2 });
-        if (!K.low) K.now(C.glitter, mid, flecks[5], H * 0.55, veil * 0.6, { style: DUST, gain: 2.5, push: push * 1.1, rot: spin * 0.3, seed: 0.3, k: 0.8 });
+        const vh = (hi - lo) / 2 + pad, vw = wide + pad;
+        // a few bright strands crossing in front
+        if (!K.low) K.helix(up(at, -vh), vw * 1.1, vh * 2, spin / 6 + 0.2, { tints: [tn[3], tn[0], tn[3]], arms: 3, width: 0.25 * s, a: 0.45 * veil, style: GLITTER, k: 3, gain: 2, turns: 1.2, spin: 7, span: 0.85, head: 1.42, profile: q => 0.5 + 0.6 * Math.sin(Math.PI * q), tile: 1.1 / s });
+        K.now(C.glow, at, tn[0], H * 1.1, veil * 0.3 * calm * share, { gain: 1.5, push: push * 1.1, k: 0.1 });
+        if (!K.low) K.now(C.glitter, at, flecks[5], H * 0.6, veil * 0.6, { style: DUST, gain: 2.5, push: push * 1.1, rot: spin * 0.3, seed: 0.3, k: 0.8 });
       }
       const n = K.rate(st, 280 * (0.5 + k) * (0.6 + 0.4 * share), dt);
       for (let i = 0; i < n; i++) {
