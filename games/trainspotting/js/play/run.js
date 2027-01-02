@@ -4,7 +4,7 @@ import { Play, Route, routeTo, P, clamp, damp, dampAngle, lerp, dist2, EXTRAS, r
 // model: [half width, half depth, can be vaulted]
 const HURDLES = { g_crates: [1.2, 0.3, 1], g_barrier: [1.1, 0.25, 1], g_bins: [1.25, 0.35, 1], g_bench: [0.9, 0.3, 1] };
 const BLOCKS = { g_stall: [1.1, 0.5, 0], g_aboard: [0.35, 0.3, 0], g_trolley: [0.35, 0.45, 0], g_keg: [0.3, 0.3, 0] };
-export const CARS = ['n_hatch', 'n_hatch2', 'n_saloon', 'n_estate', 'n_cab', 'van'];
+export const CARS = ['hatch', 'hatch2', 'hatch3', 'saloon', 'saloon2', 'estate', 'cab', 'whitevan'];
 
 // chase: { route, chasers, buddy, lead, loot, traffic, crowd, pace, width, end, obstacles, barks, beats: [{ at: 0..1, fn }] }
 export class Chase extends Play {
@@ -41,7 +41,7 @@ export class Chase extends Play {
     return [-side(-1), side(1)];
   }
   lay() {
-    const g = this.g, o = this.o, R = this.R; this.obs = []; this.loot = []; this.folk = []; this.cars = [];
+    const g = this.g, o = this.o, R = this.R; this.lootBase = this.got || 0; this.obs = []; this.loot = []; this.folk = []; this.cars = [];
     const span = R.len - this.s0, k = this.easier(1, 0.6);
     let s = this.s0 + Math.min(P.chaseFirstM, span * 0.2), i = 0;
     const add = (model, s, off, spec) => { const [hw, hd, low] = spec; const q = R.at(s, off); const p = this.prop(model, [q.x, q.z, q.ry + (low ? 0 : this.r(-0.4, 0.4))]); this.obs.push({ s, off, hw, hd, low: !!low, p, model }); };
@@ -50,7 +50,7 @@ export class Chase extends Play {
       if (width > 2.4) {
         const kind = i === 0 ? 0 : i === 1 ? 1 : Math.floor(this.r(0, u > 0.4 ? 4 : 3));
         const mid = (lo + hi) / 2, side = this.rand() < 0.5 ? -1 : 1;
-        if (kind === 0) { const m = this.one(Object.keys(HURDLES)); add(m, s, mid, HURDLES[m]); if (width > 5) { add(m, s, mid - 2.3, HURDLES[m]); add(m, s, mid + 2.3, HURDLES[m]); } }
+        if (kind === 0) { const m = this.one(Object.keys(HURDLES)); add(m, s, mid, HURDLES[m]); if (width > 5) for (const k of [-1, 1]) { const n = this.one(Object.keys(HURDLES)); add(n, s + this.r(0.2, 0.9), mid + k * 2.4, HURDLES[n]); } }
         else if (kind === 1) add('g_stall', s, mid + side * Math.min(1.6, width / 4), BLOCKS.g_stall);
         else if (kind === 2) { const m = this.one(['g_aboard', 'g_trolley', 'g_keg']); add(m, s, mid - 1.3, BLOCKS[m]); add(this.one(['g_aboard', 'g_trolley']), s + 1, mid + 1.3, BLOCKS.g_trolley); }
         else { add('g_stall', s, mid + side * 1.8, BLOCKS.g_stall); add('g_crates', s + 0.5, mid - side * 1.2, HURDLES.g_crates); }
@@ -78,7 +78,8 @@ export class Chase extends Play {
     const q = this.R.at(this.s, this.camOff), fx = Math.sin(this.camRy), fz = Math.cos(this.camRy);
     const back = Math.max(1.5, Math.min(P.chaseCamBackM, this.g.w.ray(me.x, me.z, -fx, -fz, P.chaseCamBackM, 1.5)));
     const bob = Math.sin(this.t * 13) * 0.025;
-    return { pos: [q.x - fx * back, me.y + P.chaseCamUpM + bob, q.z - fz * back], at: [q.x + fx * 6, me.y + 1.2, q.z + fz * 6], fov: 58 + clamp((this.v - 6) * 3, 0, 10), roll: -(this.lean || 0) * 0.03 };
+    const sway = Math.sin(this.t * 1.7) * 0.12 + Math.sin(this.t * 6.5) * 0.02;
+    return { pos: [q.x - fx * back - fz * sway, me.y + P.chaseCamUpM + bob, q.z - fz * back + fx * sway], at: [q.x + fx * 6, me.y + 1.25, q.z + fz * 6], fov: 60 + clamp((this.v - 6) * 3, 0, 10), roll: -(this.lean || 0) * 0.04 + Math.sin(this.t * 2.3) * 0.008 };
   }
   jump() {
     this.vy = 2 * P.chaseJumpM / P.chaseJumpSec; this.air = 0.001; this.g.sfx('vault'); this.me.act('vault', 0.55);
@@ -185,7 +186,7 @@ export class Chase extends Play {
   hud() {
     const g = this.g; g.meter('lead', this.lead < 5 ? 'Right behind you!' : 'Lead', this.lead / this.maxLead, { kind: this.lead < 5 ? 'bad' : this.lead < 9 ? 'warn' : 'good', text: `${Math.max(0, Math.round(this.lead))} m` });
     g.meter('stam', 'Breath', this.stam, { kind: 'good' });
-    if (this.loot.length) g.count(this.got, this.loot.length, this.o.unit || 'grabbed');
+    if (this.loot.length) g.count(this.got, this.lootBase + this.loot.length, this.o.unit || 'grabbed');
   }
   auto() {
     const [lo, hi] = this.room(this.s + 4), look = this.obs.filter(o => !o.done && o.s > this.s - 0.3 && o.s < this.s + 12);

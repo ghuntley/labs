@@ -6,6 +6,7 @@ import { clamp } from '../core/world.js';
 // mode 'score': v adds to the meter, reach `need`.  mode 'rope': v pushes a needle that must stay between two stools.
 // { rounds, mode, meter, need, limit, left, right, start }
 export class Talk extends Game {
+  static seated = true;
   start() {
     const o = this.o; this.controls = {}; this.i = -1; this.rope = o.mode === 'rope'; this.v = o.start ?? (this.rope ? 0 : 0.4); this.busy = false;
     this.g.cam(o.cam || { mode: 'auto' }); this.show(); this.advance();

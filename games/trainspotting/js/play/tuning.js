@@ -20,13 +20,13 @@ export const P = {
   chaseGainMps: 0.55, chaseLossMps: 0.25, chaseTripM: 4.2, chaseTripSec: 0.7, chaseTripSlow: 0.45,
   chaseJumpM: 0.95, chaseJumpSec: 0.3, chaseFallMul: 1.6, chaseVaultWindowM: 3.6, chaseLateMs: 110,
   chaseGapM: 17, chaseGapMinM: 11, chaseFirstM: 22, chaseHurtK: 0.7, chaseStaminaSec: 3.2, chaseStaminaRegen: 0.35,
-  chaseLootM: 1.3, chaseNearM: 0.7, chaseNearGainM: 0.8, chaseCamBackM: 4.6, chaseCamUpM: 2.1,
+  chaseLootM: 1.3, chaseNearM: 0.7, chaseNearGainM: 0.8, chaseCamBackM: 3.7, chaseCamUpM: 1.85,
 
   // dash
   dashMps: 6.4, dashInMps: 3.8, dashSlack: 1.75, dashPadSec: 6, dashBumpSec: 0.55, dashSlipSec: 0.3, dashSlipMps: 9, dashSlipCoolSec: 0.9, dashCrampSec: 1.4,
 
   // football presentation
-  fivesChargeSec: 0.7, fivesCamBackM: 11, fivesCamUpM: 8.5, fivesSwitchSec: 1.2, fivesSec: 75, fivesMomentSec: 9,
+  fivesChargeSec: 0.7, fivesCamBackM: 9.5, fivesCamUpM: 6.8, fivesSwitchSec: 1.2, fivesSec: 75, fivesMomentSec: 9,
 
   // sneak
   sneakMps: 1.7, sneakRunMps: 3.6, sneakSightM: 6.5, sneakSightOutM: 11, sneakFovDeg: 80, sneakSpotSec: 1.3, sneakCalmPerSec: 0.35,

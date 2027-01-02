@@ -413,7 +413,7 @@ export class Director {
       if (it.act || it.take) this.me.act(it.act || 'pick', 0.8);
       if (it.take && it.obj) it.obj.remove();
       if (it.tag) this.tag(it.tag, !!it.show);
-      this.emit('use', it); this.award(T.scoreTask); count();
+      this.emit('use', it); if (!o.quiet) this.award(T.scoreTask); count();
       const self = this;
       this.fork((function* () {
         if (it.over) self.over(it.over, { now: true });
