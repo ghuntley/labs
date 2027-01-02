@@ -21,8 +21,8 @@ def build():
     with L.on('s', -3.6):
         s.m('gloss', '#c8c0a0'); Q(s, -.25, 1.1, .25, 1.85, -.07)
     with L.on('s', .1): switch(s, 0)
-    with L.on('w', 1.6): frame_pic(s, 0, 1.65, .8, .55, 'country', '#6a4a2a', mount='#e8e0cc')
-    with L.on('w', -2.3): frame_pic(s, 0, 1.6, .35, .45, 'cottages', '#6a4a2a')
+    with L.on('w', 1.6): frame_pic(s, 0, 1.65, .8, .57, 'glen', '#6a4a2a', mount='#e8e0cc')
+    with L.on('w', -2.3): frame_pic(s, 0, 1.6, .35, .45, 'flowers', '#6a4a2a')
 
     # television corner
     with s.at(-2.2, 0, -2.68):
@@ -37,7 +37,7 @@ def build():
             stock(s, -.65, -.05, 0, .1, .26, 'books'); stock(s, .05, .5, .43, .1, .24, 'books'); vcr(s, .35, 0, 0)
             for i in range(3): s.m('ceramic', '#e8eef4'); disc(s, -.5 + i * .18, .58, -.1, .08, 12); s.m('ceramic', '#3a5aa0'); disc(s, -.5 + i * .18, .58, -.098, .05, 12, .035)
             for i, x in enumerate((-.4, .3)):
-                with s.at(x, .83, 0, rx=-.15): s.m('gold', '#b09050'); s.box(-.1, 0, 0, .1, .25, .015); s.m('paintings'); s.card(0, .03, .017, .14, .19, artrect(4 + i))
+                with s.at(x, .83, 0, rx=-.15): s.m('gold', '#b09050'); s.box(-.1, 0, 0, .1, .25, .015); art(s, ('team', 'cottage')[i], 0, .125, .14, .19, .017)
             s.m('ceramic', '#c8a060'); s.ball(-.45, .9, .05, .06, 8, sy=1.3)
     # electric fire on the north wall, right of the telly
     with L.on('n', -.6):
@@ -81,10 +81,10 @@ def build():
         cabinet(s, 1.5, .82, .42, TEAK, 1, 3, 'doors'); flowers_(s, -.45, .82, 0, ('#e8c040', '#f0f0e0'), 10, .16, 5)
         tel(s, .45, .82, 0, '#b8a888', .3)
         for i in range(3):
-            with s.at(-.1 + i * .17, .82, -.05, rx=-.15, ry=(i - 1) * .3): s.m('wood', '#4a3020'); s.box(-.07, 0, 0, .07, .18, .012); s.m('paintings'); s.card(0, .02, .014, .1, .14, artrect(8 + i * 3))
-    with L.on('s', -2.1): frame_pic(s, 0, 1.65, 1.0, .65, 'boats', '#b08a40', 'gold')
+            with s.at(-.1 + i * .17, .82, -.05, rx=-.15, ry=(i - 1) * .3): s.m('wood', '#4a3020'); s.box(-.07, 0, 0, .07, .18, .012); art(s, ('football', 'flowers', 'stag')[i], 0, .09, .1, .14, .014)
+    with L.on('s', -2.1): frame_pic(s, 0, 1.65, 1.0, .7, 'harbour', '#b08a40', 'gold')
     with L.on('e', -1.8): clock(s, 0, 1.9, .16, '#8a5632')
-    with L.on('e', 1.7): frame_pic(s, -.3, 1.6, .3, .4, 'leave', '#6a4a2a'); frame_pic(s, .2, 1.55, .3, .4, 'lilies', '#6a4a2a')
+    with L.on('e', 1.7): frame_pic(s, -.3, 1.6, .32, .44, 'castle', '#6a4a2a'); frame_pic(s, .25, 1.55, .32, .44, 'railway', '#6a4a2a')
     with L.on('w', 1.9):
         with s.at(0, 0, .25): cabinet(s, .9, .75, .4, TEAK, 3, 1)
     plant(s, -4.5, 0, 1.05, 1.1, seed=2)
@@ -111,7 +111,7 @@ def build():
         table_(s, 1.0, .42, .74, TEAK); s.m(*TEAK); s.box(-.3, .74, -.2, .3, 1.4, -.17); glassmirror(s, -.27, .8, .27, 1.37, -.168)
         s.m('ceramic', '#e0d0e0'); s.cyl(.3, .74, 0, .05, .06, 10)
     with s.at(3.3, 0, 2.0): stool_(s, .45, ('velvet', '#a07888'))
-    with Bd.on('w', -1.8): frame_pic(s, 0, 1.6, .6, .45, 'lilies', '#b08a40', 'gold')
+    with Bd.on('w', -1.8): frame_pic(s, 0, 1.6, .7, .5, 'sunset', '#b08a40', 'gold')
     rug_(s, 3.0, -.4, 1.6, .8, mat='carpet', c=tone('carpet', '#b8a0a8'))
     bulb(s, 2.7, 2.15, 0, H, .8, 6, shade_=('linen', '#e8c0c8', .2, .2))
     fill_light(s, -2.2, 2.0, 0, .5, 7); fill_light(s, 2.7, 2.0, 0, .4, 6)

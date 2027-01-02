@@ -3,7 +3,7 @@ Furniture stands on the origin of the current frame and faces +Z. Wall fittings 
 import math, random, contextlib, os
 import numpy as np
 from common import *
-from common import room as _room
+from arch import poster as _poster
 import dress as _dress
 from plan import PLAN
 
@@ -14,35 +14,40 @@ if not getattr(_dress, '_south', False):
     _orig = _dress.dress
 
     def _both(st, extra):
-        mine = st.g.pop('decal', None); bits = list(getattr(st, 'bits', []))
+        bits = list(getattr(st, 'bits', []))
         if not getattr(st, 'nodress', False): _orig(st, extra)
         else: st.meta['wear'] = round(st.meta.get('neglect', .5), 2)
-        if mine: st.g['decal'] = list(st.g.get('decal', [])) + mine
         if bits:
             b = np.array(bits, np.float32); st.clutter = b if st.clutter is None else np.concatenate([b, st.clutter])
     _dress.dress = _both; _dress._south = True
 
 
-def _drect(kind):
-    i = _dress.CELLS.index(kind); e = .006; u0, v0 = (i % 4) / 4 + e, 1 - (i // 4 + 1) / 4 + e; q = .25 - 2 * e
-    return (u0, v0, u0 + q, v0 + q)
-
-
-def decal(m, kind, x, y, w, h=None, a=.8, z=.006, rot=0):
+def decal(m, kind, x, y, w, h=None, a=.8, z=0, rot=0):
     """Decal on the wall plane z, centred at (x, y)."""
-    h = h or w
-    with m.at(x, y, z, rz=rot):
-        m.m('decal', a); u0, v0, u1, v1 = _drect(kind)
-        m.quad((-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0), [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], sub=0)
+    _dress.decal(m, kind, x, y, w, h, z, a, False, rot)
 
 
-def stain(m, kind, x, z, w, h=None, a=.7, y=.006, rot=None):
+def stain(m, kind, x, z, w, h=None, a=.7, y=0, rot=None):
     """Decal on the floor."""
-    with m.at(x, y, z, ry=m.rng.uniform(0, 6.28) if rot is None else rot, rx=-H90): decal(m, kind, 0, 0, w, h, a, 0)
+    _dress.floordecal(m, kind, x, z, w, h, y, m.rng.uniform(0, 6.28) if rot is None else rot, a)
 
 
 def cstain(m, kind, x, y, z, w, h=None, a=.7):
-    with m.at(x, y - .006, z, ry=m.rng.uniform(0, 6.28), rx=H90): decal(m, kind, 0, 0, w, h, a, 0)
+    with m.at(x, y, z, ry=m.rng.uniform(0, 6.28), rx=H90): decal(m, kind, 0, 0, w, h, a)
+
+
+def grime(s, rm, n=8, kinds=('stain', 'damp', 'mould', 'crack', 'drip'), seed=0, a=.6, size=(.6, 1.3), sides='nsew', avoid=()):
+    """Scatters marks over the walls of a room, clear of its openings."""
+    r = random.Random(seed)
+    for _ in range(n):
+        k = r.choice(sides); lo, hi = (rm.x0, rm.x1) if k in 'ns' else (rm.z0, rm.z1)
+        kind = r.choice(kinds); w = r.uniform(*size); c = r.uniform(lo + w / 2, hi - w / 2) if hi - lo > w else (lo + hi) / 2
+        y = r.uniform(.6, rm.H - .6) if kind not in ('drip', 'mould') else rm.H - w * .5 - .05
+        if kind == 'grime': y = .45
+        u = rm.u(k, c)
+        if any(abs(o['x'] - u) < o['w'] / 2 + w / 2 and o.get('y', 0) - w / 2 < y < o.get('y', 0) + o['h'] + w / 2 for o in rm.ops.get(k, [])): continue
+        if any(k == kk and abs(c - cc) < d for kk, cc, d in avoid): continue
+        with rm.on(k, c): decal(s, kind, 0, y, w * (2 if kind == 'grime' else 1), .8 if kind == 'grime' else None, a * r.uniform(.7, 1.1))
 
 
 def bit(s, kind, x, y, z, sc=1.):
@@ -358,6 +363,7 @@ def done(s, walk=(), check=True):
         for k in set(walk) | {'start', 'door', 'mid', 'mid2'}:
             a = s.anchors.get(k)
             if a and blocked(s, a[0], a[2], .25): print(f'WARN {s.name}: anchor {k} at {a[0]},{a[2]} is blocked')
+    fold(s)
     return s
 
 
@@ -473,11 +479,23 @@ def clock(m, x, y, r=.15, rim='#222222', face='#f0ece0', t=(10, 10)):
             with m.at(x, y, .047, rz=-a * 2 * PI): Q(m, -r * w, -r * .1, r * w, r * L)
 
 
-def frame_pic(m, x, y, w, h, k='country', fc='#5a3c28', frame='wood', mount=None):
+def art(m, k, x, y, w=None, h=None, z=.004):
+    """A bare picture from the atlases, centred on (x, y)."""
+    if w is None: w = h * artaspect(k)
+    if h is None: h = w / artaspect(k)
+    with m.use(artmat(k)): m.card(x, y - h / 2, z, w, h, artrect(k))
+
+
+def bill(m, k, x, y, h=.8, tilt=0, z=0, tape=True):
+    with fine(m, 0): _poster(m, k, x, y, h, None, z, tilt, tape)
+
+
+def frame_pic(m, x, y, w, h=None, k='glen', fc='#5a3c28', frame='wood', mount=None):
+    h = h or w / artaspect(k)
     with fine(m):
         if mount:
             m.m('matte', mount); Q(m, x - w / 2, y - h / 2, x + w / 2, y + h / 2, .012)
-            m.m('paintings'); m.card(x, y - h * .36, .015, w * .74, h * .72, artrect(k))
+            art(m, k, x, y, w * .74, h * .72, .015)
             m.m(frame, fc); f = .03
             for a in ((x - w / 2 - f, y - h / 2 - f, x + w / 2 + f, y - h / 2), (x - w / 2 - f, y + h / 2, x + w / 2 + f, y + h / 2 + f), (x - w / 2 - f, y - h / 2, x - w / 2, y + h / 2), (x + w / 2, y - h / 2, x + w / 2 + f, y + h / 2)):
                 m.box(a[0], a[1], 0, a[2], a[3], .03, skip='b')
@@ -1079,3 +1097,55 @@ def spines(m, x0, x1, y, z, h=.24, r=None, pal=SPINES, depth=.16):
             x += w
         if r.random() < .06: x += .08
     if ts: m.m('matte'); m.add(vs, ts, None, None, np.array(cs))
+
+
+# ------------------------------------------------------------ finishing passes over vertex colours
+NOLIT = {'glow', 'pane', 'clear', 'decal', 'decal2', 'lamp', 'window', 'glass', 'headlamp', 'leaf'}
+BROAD = {'plaster', 'peeling', 'decay', 'wallpaper', 'wallpaper2', 'wallpaper3', 'wallpaper4', 'woodchip', 'flock', 'walltile', 'ceilingtile', 'render', 'lino', 'lino2',
+         'boards', 'redcarpet', 'concrete', 'concretefloor', 'breezeblock', 'carpet', 'pubcarpet', 'brick', 'stockbrick', 'tenement', 'sandstone', 'harling', 'trainpaper'}
+
+
+def age(s, k=.5, seed=0, mats=BROAD, H=None):
+    """Mottles broad surfaces and darkens walls toward floor and ceiling."""
+    H = H or s.meta.get('H', 3)
+    for mat in [m for m in s.g if m in mats]:
+        out = []
+        for v, n, uv, c, t in s.g[mat]:
+            if len(v) < 9: out.append((v, n, uv, c, t)); continue
+            x, y, z = v[:, 0], v[:, 1], v[:, 2]; wl = np.abs(n[:, 1]) < .5
+            f = fbm(x * .8 + z * .6, y * 1.1 + z * .7 - x * .3, 1., 3, seed)
+            st = fbm((x + z) * 3.5, y * .3, 1., 2, seed + 5)
+            d = np.clip((f - .45) * 2.4, 0, 1) * .4 + np.where(wl, (1 - sstep(0, .9, y)) * .35 + sstep(H - .9, H, y) * .35 + np.clip((st - .58) * 3, 0, 1) * .25, 0)
+            d = (d * k)[:, None]
+            out.append((v, n, uv, c * (1 - d * np.array([.8, .9, 1.05])), t))
+        s.g[mat] = out
+
+
+def wash(s, p, c, r=4., k=.7):
+    """Tints surfaces near a strong coloured light."""
+    p = np.array(p, float); c = col(c); c = c / max(c.max(), 1e-3)
+    for mat in [m for m in s.g if m not in NOLIT]:
+        out = []
+        for v, n, uv, cc, t in s.g[mat]:
+            f = (np.clip(1 - np.linalg.norm(v - p, axis=1) / r, 0, 1) ** 1.4 * k)[:, None]
+            out.append((v, n, uv, cc * (1 - f + f * (c * 1.6 + .1)) if f.max() > .01 else cc, t))
+        s.g[mat] = out
+
+
+FOLD = {'ceramic': 'gloss', 'plastic': 'gloss', 'rubber': 'matte', 'gold': 'metal', 'chrome': 'metal', 'cloth': 'linen', 'knit': 'tweed', 'fleece': 'tweed', 'oak': 'wood', 'formica': 'paint', 'leather': 'vinyl', 'wax': 'matte'}
+
+
+def fold(s, limit=22, keep=()):
+    """Keeps draw calls down by folding the least used finishes into near neighbours."""
+    def count(): return [m for m in s.g if m not in NOLIT]
+    def into(a, b):
+        if a not in s.g or a == b: return
+        ka = AVG.get(a) if a in AVG else None; kb = AVG.get(b) if b in AVG else None
+        gain = (np.ones(3) if ka is None else ka) / (np.ones(3) if kb is None else np.maximum(kb, .004))
+        off = len(s.g.get(b, []))
+        s.g.setdefault(b, []).extend((v, n, uv, c * gain, t) for v, n, uv, c, t in s.g.pop(a))
+        for (m, i), val in list(s.soft.items()):
+            if m == a: s.soft[(b, i + off)] = val; del s.soft[(m, i)]
+    for a, b in sorted(FOLD.items(), key=lambda kv: sum(len(e[4]) for e in s.g.get(kv[0], []))):
+        if len(count()) <= limit: break
+        if a in s.g and a not in keep and (b in s.g or b in ('gloss', 'matte', 'metal', 'paint')): into(a, b)

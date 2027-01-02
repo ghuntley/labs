@@ -32,11 +32,13 @@ export class Brawl extends Play {
   spawn(i = 0) {
     if (!this.queue.length) return; const g = this.g, id = this.queue.shift(), spec = rec(id, 'id');
     const known = g.who(spec.id), reuse = known && !this.lent.has(known) && known !== this.me;
-    const at = spec.at ? this.spot(spec.at) : reuse ? g.pos(known) : this.scatter(1, { near: this.me, r: 6, min: 3 })[0];
+    const at = spec.at ? this.spot(spec.at) : reuse ? g.pos(known) : this.open(this.scatter(5, { near: this.me, r: 6, min: 2.5 }));
     const p = this.cast(spec.id || spec.model, at, { model: 'punter' }); p.pose('guard'); p.fixed = true; p.face(this.me, true);
     const heavy = spec.heavy ?? /hardman|begbie/.test(p.model);
     this.foes.push({ p, spec, hp: spec.hp || (this.o.foeHp || P.brawlFoeHp) + (heavy ? 1 : 0), heavy, st: 'wait', t: 1 + i * 0.8 + this.r(0, 0.6), kx: 0, kz: 0, ang: this.r(0, 6.28), thrower: !!spec.throws });
   }
+  // Prefer somewhere in plain view over the far side of a counter.
+  open(list) { return list.find(p => this.g.w.clear(this.me, p, 0.4)) || list[0]; }
   hud() {
     const g = this.g; g.meter('hp', this.hp <= 2 ? 'Nearly done' : 'Bottle', this.hp / this.max, { kind: this.hp <= 2 ? 'bad' : 'good' });
     if (this.mode === 'fight') g.count(this.ko, this.total, 'down'); if (this.sec) g.timer(this.left);
@@ -224,7 +226,7 @@ export class Cross extends Play {
     const T = typeof o.traffic === 'object' && !Array.isArray(o.traffic) ? o.traffic : { models: Array.isArray(o.traffic) ? o.traffic : null, k: typeof o.traffic === 'number' ? o.traffic : 1 };
     const kerb = o.kerb ?? Math.min(2.5, this.len * 0.15), road = Math.max(3, this.len - kerb * 2), n = clamp(o.lanes || Math.floor(road / P.crossLaneM), 1, Math.max(1, Math.min(6, Math.floor(road / 3)))), lw = road / n;
     this.lanes = Array.from({ length: n }, (_, i) => ({ s: kerb + lw * (i + 0.5), w: lw, dir: i < n / 2 ? 1 : -1, v: (T.speed || P.crossCarMps) * this.r(0.8, 1.2) * this.harder(1, 0.4), gap: (T.gap || P.crossGapSec) / (T.k || 1) * this.easier(1), cars: [], next: 0 }));
-    this.models = T.models || CARS; this.span = o.span || P.crossSpanM;
+    this.models = T.models || (g.sc.set === 'london' ? [...CARS, 'cab', 'cab', 'redbus'] : CARS); this.span = o.span || P.crossSpanM;
     for (const l of this.lanes) { for (let x = -this.span + this.r(0, 15); x < this.span; x += l.v * l.gap * this.r(0.8, 1.5)) this.car(l, x); l.next = this.r(0.5, l.gap); }
     this.group = (o.group || []).map((id, i, L) => { const off = (i - (L.length - 1) / 2) * 1.1 + (i >= L.length / 2 ? 0.6 : -0.6); const p = this.cast(id, this.at(0, off)); p.gait = o.gait || 'swagger'; return { p, off }; });
     me.gait = o.gait || (this.group.length ? 'swagger' : 'walk');
@@ -236,7 +238,7 @@ export class Cross extends Play {
   at(s, off = 0) { const x = this.a.x + this.fx * s - this.fz * off, z = this.a.z + this.fz * s + this.fx * off; return { x, z, y: this.g.w.height(x, z), ry: Math.atan2(this.fx, this.fz) }; }
   along(p) { return (p.x - this.a.x) * this.fx + (p.z - this.a.z) * this.fz; }
   side(p) { return -(p.x - this.a.x) * this.fz + (p.z - this.a.z) * this.fx; }
-  car(l, x) { const m = this.one(this.models), c = { x, p: this.prop(m, this.at(l.s, x * l.dir)), L: /bus|coach/.test(m) ? 5 : 2.2, v: l.v }; l.cars.push(c); this.place(l, c); return c; }
+  car(l, x) { const m = this.one(this.models), c = { x, p: this.prop(m, this.at(l.s, x * l.dir)), L: /bus|coach/.test(m) ? 4.5 : 2.2, v: l.v }; l.cars.push(c); this.place(l, c); return c; }
   place(l, c) { const q = this.at(l.s, c.x * l.dir); Object.assign(c.p, { x: q.x, y: q.y, z: q.z, ry: Math.atan2(-this.fz * l.dir, this.fx * l.dir), v: c.v }); }
   tick(dt, inp) {
     const g = this.g, me = this.me, b = me.b; this.mercy -= dt; this.hop -= dt; this.cool -= dt;

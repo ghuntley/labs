@@ -1,7 +1,7 @@
 // Puts the director's world on screen: people, props, lights and the camera.
 import * as THREE from '../gfx/three.js';
 import { propMesh, carMesh, loadProps, isCar, hasProp } from '../gfx/view.js';
-import { loadRig, loadActor, trimActors, Actor, Animal, hasClip } from '../cast/actor.js';
+import { loadRig, loadActor, trimActors, Actor, Animal, hasClip, POSES } from '../cast/actor.js';
 import { GRIP, ARMFUL } from '../cast/roster.js';
 import { pack, forget, cached, resident } from '../gfx/assets.js';
 import { gather, reach } from '../gfx/sight.js';
@@ -223,7 +223,7 @@ export class Stage {
     if (a.animal) { f.speed = b.speed; f.update(dt); this.readHead(g); return; }
     const sp = d.speaking, talking = !!sp && sp.by === a && sp.t < sp.dur;
     if (a.held !== g.held) this.hold(g, a.held);
-    if ((a.overlay || null) !== (g.overlay || null)) { g.overlay = a.overlay; f.setOverlay(a.overlay); }
+    if ((a.overlay || null) !== (g.overlay || null)) { g.overlay = a.overlay; f.setOverlay(a.overlay === 'climb' && !POSES.climb ? 'aimUp' : a.overlay); }
 
     if (talking) { g.said = sp.line.mood; g.moodT = 0; } else g.moodT += real;
     const moodName = talking ? sp.line.mood : g.said && g.moodT < T.faceLingerSec ? g.said : a.moodName;
