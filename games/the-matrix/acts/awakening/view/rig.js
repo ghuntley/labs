@@ -4,6 +4,7 @@ import { solve, live, aperture } from '../cine.js';
 import { viewFov } from '../../../core/layout.js';
 import { A } from '../tuning.js';
 import { local } from '../../../core/util.js';
+import { economise } from './economy.js';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
 const W = (b, out) => b.getWorldPosition(out);
@@ -72,8 +73,9 @@ export function pointOf(fig, part, out = new THREE.Vector3()) {
 // `head` aims the head outright in that frame; `set` replaces a bone's local rotation.
 // `reach: {R: {who, part, off, at, w, elbow}}` lays a palm on a point of a posed body (or a world point `at`); `legL`/`legR` place an ankle.
 // `hand: {R: {dir, palm}}` aims the fingers and the palm; `curl: {R: [index, middle, ring, pinky]}` bends fingers.
+// `grip: {R: [thumb, index, middle, ring, pinky, spread, oppose, drop]}` shapes the whole hand for close-ups.
 // Offsets and directions are [right, up, forward] in the frame of the actor they refer to.
-const bq = new THREE.Quaternion(), bp = new THREE.Quaternion(), br = new THREE.Quaternion(), be = new THREE.Euler(), bent = new Map();
+const bq = new THREE.Quaternion(), bf = new THREE.Quaternion(), bp = new THREE.Quaternion(), br = new THREE.Quaternion(), be = new THREE.Euler(), bent = new Map();
 const D2R = Math.PI / 180;
 const inFrame = (fig, [r, u, f], out) => out.set(-r, u, f).applyQuaternion(fig.root.quaternion);
 const S0 = new THREE.Vector3(), S1 = new THREE.Vector3(), S2 = new THREE.Vector3(), S3 = new THREE.Vector3(), S4 = new THREE.Vector3(), S5 = new THREE.Vector3(), S6 = new THREE.Vector3();
@@ -99,6 +101,18 @@ function handAim(fig, side, { dir, palm }) {
   if (side === 'R') x.negate();
   const z = new THREE.Vector3().crossVectors(x, y).normalize(); y.crossVectors(z, x);
   return new THREE.Quaternion().setFromRotationMatrix(bm.makeBasis(x, y, z));
+}
+// One hand shaped joint by joint, in the same terms the animator uses.
+const FING = ['index', 'middle', 'ring', 'pinky'], FAN = [0.22, 0.04, -0.12, -0.3];
+function grip(fig, side, c, put) {
+  const s = side === 'R' ? -1 : 1, B = fig.bones, [tc, , , , , spread, opp, drop = 1] = c, ax = (q, x, y, z) => { const a = Math.hypot(x, y, z); return a < 1e-6 ? q.identity() : q.setFromAxisAngle(S1.set(x / a, y / a, z / a), a); };
+  const down = (0.15 + opp * 0.75 + tc * 0.35) * drop, fwd = (spread - 0.3) * 0.5 - opp * 0.55 - tc * 0.25, roll = 0.3 + opp * 0.9;
+  if (B['thumb1' + side]) put(B['thumb1' + side], bq.setFromEuler(be.set(0, -fwd * s, -down * s, 'XYZ')).multiply(ax(bf, 0.8 * roll, -0.1 * roll * s, 0.6 * roll * s)));
+  [0.7, 1].forEach((k, j) => { const b = B['thumb' + (j + 2) + side], a = tc * k; if (b) put(b, ax(bq, 0.55 * a, 0.25 * a * s, -0.8 * a * s)); });
+  FING.forEach((f, i) => {
+    const k = c[i + 1], J = [1.45 * k * (0.55 + 0.45 * k), 1.75 * Math.min(1, k * (1.25 - 0.25 * k)), 1.15 * k];
+    J.forEach((a, n) => { const b = B[f + (n + 1) + side]; if (!b) return; bq.setFromAxisAngle(S0.set(0, 0, 1), -a * s); if (!n) bq.premultiply(bf.setFromAxisAngle(S0.set(0, 1, 0), -FAN[i] * (spread - 0.15) * (1 - k * 0.8) * s)); put(b, bq); });
+  });
 }
 let bentAt = -1;
 // Apply this frame's staging adjustments. Set views call it early when they attach things to posed bodies.
@@ -142,6 +156,7 @@ export function bend(g, V, rdt) {
       world(fig.bones[LIMB[s][0]], q.u, w); world(fig.bones[LIMB[s][1]], q.f, w);
     }
     for (const s in B.hand || {}) { const b = fig.bones['hand' + s]; if (b) world(b, handAim(fig, s, B.hand[s]), B.hand[s].w ?? B.reach?.[s]?.w ?? 1); }
+    for (const s in B.grip || {}) grip(fig, s, B.grip[s], (b, q) => { keep(b); put(b, q); });
     for (const s in B.curl || {}) ['index', 'middle', 'ring', 'pinky'].forEach((f, i) => {
       const c = B.curl[s][i]; if (c === undefined || c === null) return;
       [1.45, 1.75, 1.15].forEach((j, n) => { const b = fig.bones[f + (n + 1) + s]; if (!b) return; keep(b); put(b, bq.setFromAxisAngle(S0.set(0, 0, 1), j * c * (s === 'R' ? 1 : -1))); });
@@ -199,9 +214,9 @@ export function installRig(V) {
 
   function update(dt, rdt, g) {
     for (const f of hidden) f.root.visible = true; hidden = [];
-    bend(g, V, rdt);
+    bend(g, V, rdt); economise(V);
     const s = live(g);
-    if (!s) { cur = null; const L0 = g.awk && g.awk.gen === g.gen && g.awk.lit; if (L0 && g.cam.mode !== 'follow') { const a = g.actor(L0.who); const fig = a && V.figure(a); if (fig && pointOf(fig, 'eyes', P)) light(g, { h: L0.h || 1, x: 0, light: L0 }, P); else off(); } else off(); return; }
+    if (!s) { cur = null; const L0 = g.awk && g.awk.gen === g.gen && g.awk.lit; if (L0 && (g.cam.mode !== 'follow' || L0.follow)) { const a = g.actor(L0.who); const fig = a && V.figure(a); if (fig && pointOf(fig, L0.part || 'eyes', P)) light(g, { h: L0.h || 1, x: 0, light: L0 }, P); else off(); } else off(); return; }
     const fresh = s !== cur; if (fresh) { cur = s; age = 0; fix = fix2 = null; }
     age += rdt;
     for (const a of s.hide) { const f = V.figure(a); if (f && f.root.visible) { f.root.visible = false; hidden.push(f); } }

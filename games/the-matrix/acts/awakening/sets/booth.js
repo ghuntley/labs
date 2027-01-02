@@ -22,7 +22,7 @@ export default {
     wreck: { kind: 'wreck', pos: [7.4, 0, 62.5], size: [3, 1, 4], visible: false, mat: 'glass' },
     handset: { kind: 'handset', pos: [5.6, 0, 59.6], yaw: 0.7, size: [0.06, 0.06, 0.22], visible: false },
   },
-  env: { interior: false, sky: 'night', fog: { density: 0.009, color: '#12262a', falloff: 0.04 }, wet: 0.55, vol: false,
+  env: { interior: false, sky: 'night', fog: { density: 0.009, color: '#12262a', falloff: 0.04 }, wet: 0.55, vol: { density: 0.004, lights: 0.5, sun: 0, ambient: 0.04 }, finish: { imperfect: 1, weather: 1.3, wear: 1.2, damp: 0.8, dust: 0.5 }, hdri: 'night', grounding: 1.3,
     ambient: { sky: '#4a7078', ground: '#1a2020', intensity: 0.3 }, autoExposure: [-0.5, 1.0], windows: 0.1, grade: { teal: 0.9, cool: 0.2, contrast: 1.12 } },
   layout: { booth: BOOTH, viaduct: 84, lamps: [10, 38, 66], obst: OBST },
 };

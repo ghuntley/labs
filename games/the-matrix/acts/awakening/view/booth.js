@@ -1,4 +1,4 @@
-import { THREE, load, take, lights, view, halo, pool, haze, dome, gfxStub, glows, gain, damp } from './kit.js';
+import { THREE, load, take, lights, view, halo, pool, haze, dome, gfxStub, glows, gain, damp, shafts, lampCone } from './kit.js';
 import { garage } from './vehicles.js';
 import { nightCity } from './city.js';
 
@@ -17,15 +17,19 @@ export async function build(ctx) {
   const hz = gfxStub(R) ? haze(q.detail ? 10 : 0, [-10, 1, 0, 8, 5, 120], 0x7090a0, 0.25, 12) : null; if (hz) root.add(hz);
   const L = lights(ctx, [
     { pos: [bx, 2.1, bz], color: 0xd0ecff, intensity: 8, range: 10 },
-    { pos: [0, 1.5, 80], target: [0, 0, 60], color: 0xc8f0ff, intensity: 60, range: 60, angle: 0.4, beam: false, volumetric: 0 },
+    { pos: [0, 1.5, 80], target: [0, 0, 60], color: 0xc8f0ff, intensity: 60, range: 60, angle: 0.4, beam: false, volumetric: 0, fxShare: 0.3 },
     { pos: [3.5, 6, 38], color: 0xffc080, intensity: 30, range: 20 },
     { pos: [3.5, 6, 10], color: 0xffc080, intensity: 30, range: 20 },
-    { pos: [-3, 8, 84], color: 0x70d8e0, intensity: 50, range: 30 },
+    { pos: [-3, 8, 84], color: 0x70d8e0, intensity: 50, range: 30, fxShare: 0.4 },
     { pos: [8, 4.2, 62], color: 0xffd8a0, intensity: 10, range: 12 },
     { pos: [8, 4.2, 42], color: 0xffd8a0, intensity: 10, range: 12 },
     { pos: [10.5, 3, 0], color: 0xffc890, intensity: 5, range: 8 },
-    { pos: [3.5, 6, 66], color: 0xffc080, intensity: 24, range: 20 },
+    { pos: [3.5, 6, 66], color: 0xffc080, intensity: 24, range: 20, fxShare: 0.4 },
   ]);
+  // Light in the damp air under each lamp and through the viaduct.
+  const rays = shafts(ctx, [lampCone(bx, 2.15, bz, { r0: 0.4, radius: 1.3, color: 0xd0ecff, k: 0.15 }), lampCone(3.5, 6.2, 66, { k: 0.3 }), { pos: [-3, 9, 84], target: [-3, 0, 82], size: [10, 2], color: 0x70d8e0, intensity: 1.5, soft: 1, spread: 1.3 },
+    lampCone(3.5, 6.2, 38, { k: 0.3 }), lampCone(3.5, 6.2, 10, { k: 0.3 }),
+    ...[62, 42, 74].map(z => lampCone(8.5, 4.4, z, { radius: 1.8, k: 0.3 }))]);
   let head = 1;
   return view(ctx, { props: { truck, booth, wreck: take(M, 'wreck'), handset: take(M, 'handset') },
     tick(dt, rdt, g, s, t) {
@@ -35,6 +39,6 @@ export async function build(ctx) {
       L[1].move([p.pos[0] + f[0] * 4.8, 1.4, p.pos[2] + f[1] * 4.8]); L[1].aim([p.pos[0] + f[0] * 20, 0.5, p.pos[2] + f[1] * 20]);
       head = damp(head, s.head ?? 1, 5, rdt || 1); L[1].set(head);
       const b = g.props.get('booth'), on = b.visible && !b.broken;
-      L[0].set(on ? 1 : 0); bh.visible = bp.visible = on; bh.material.opacity = 0.45 + (s.ring && (t % 2.2) < 1 ? 0.25 * (0.5 + 0.5 * Math.sin(t * 12)) : 0);
+      L[0].set(on ? 1 : 0); rays[0]?.set(on ? 1 : 0); bh.visible = bp.visible = on; bh.material.opacity = 0.45 + (s.ring && (t % 2.2) < 1 ? 0.25 * (0.5 + 0.5 * Math.sin(t * 12)) : 0);
     } });
 }

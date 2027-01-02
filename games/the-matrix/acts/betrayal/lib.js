@@ -1,6 +1,6 @@
 // Staging helpers shared by the act 3 chapters.
 import { TUNE } from './tuning.js';
-import { dampAngle, dist, dist2, local, madd, mix3, norm, sub, wrap, yawTo } from '../../core/util.js';
+import { approach, clamp, damp, dampAngle, dist, dist2, local, madd, mix3, norm, sub, turnTo, wrap, yawTo } from '../../core/util.js';
 import { heard, frame, settle, eyeOf, talk, arc, fitTall, isTall, halfWide, openTo } from './director.js';
 
 export { TUNE, heard, frame, talk, eyeOf, arc, isTall, halfWide, openTo };
@@ -172,8 +172,14 @@ export async function cut(g, set, o = {}) {
   await g.stage(set, { fadeIn: o.fade ? sec(g, o.fadeIn ?? 0.4) : 0.01, ...o });
   fresh(g);
 }
-// Shared sets, graded toward the act 3 footage: less haze, deeper shadows.
-const MOOD = { 'neb-core': { fill: { key: 0.15, rim: 0.4, color: '#f0e8e0', rimColor: '#90c8c8' }, key: 0.058, grade: { contrast: 1.15, balance: [1.06, 1.02, 0.98], skin: 0.9, warm: 0.1, sat: 0.9, teal: 0.6 } }, lafayette: { vol: { density: 0.006, lights: 0.5 }, fog: { density: 0.003 }, key: 0.09, grade: { contrast: 1.1, teal: 0.8 } } };
+// Shared sets, lit toward the act 3 footage: less fill and bounce, deeper shadows, and room for the
+// per-shot key in view/rig.js. Narrow exposure ranges keep dark corners dark.
+const MOOD = {
+  'neb-core': { fill: { key: 0.1, rim: 0.3, color: '#e8ecec', rimColor: '#70c8d0' }, key: 0.05, ev: [1.3, 2.7], charLimit: 1.6, practical: 0.6, ambient: { intensity: 0.18, fill: 0.12 }, gi: 0.45, vignette: 0.5, fxShare: 0.3,
+    grade: { contrast: 1.22, balance: [0.96, 1.05, 1.0], skin: 0.7, warm: 0, sat: 0.9, teal: 0.9 } },
+  lafayette: { vol: { density: 0.005, lights: 0.4 }, fog: { density: 0.002 }, key: 0.065, ev: [-1, 2], charLimit: 1.4, practical: 0.8, fill: { key: 0.08, rim: 0.3 }, ambient: { intensity: 0.2, fill: 0.1 }, gi: 0.5, vignette: 0.5, fxShare: 0.2,
+    grade: { contrast: 1.2, teal: 1, strength: 0.8, balance: [0.88, 1.05, 0.98] } },
+};
 /** Reset per-beat prop data, which survives beat boundaries on the same set. */
 export function fresh(g) {
   for (const p of g.props.values()) if (!p.temp) p.data = { ...(g.setDef.props[p.id]?.data || {}) };
@@ -182,6 +188,8 @@ export function fresh(g) {
   else if (g.lookOver && Object.keys(g.lookOver).length) g.look(g.setDef.look);
   return g.btr;
 }
+/** Light the current shot its own way (fields in view/rig.js); `false` leaves it to the room. */
+export function lit(g, o) { (g.btr ||= {}).shot = o == null ? null : { cut: g.cam.cuts, o }; }
 /** Define a chapter, resetting shared state at the start of every beat. */
 export function chapter(def) {
   return { ...def, beats: def.beats.map(b => ({ ...b, async run(g) { fresh(g); await b.run(g); if (g.line) await heard(g); } })) };
@@ -300,6 +308,76 @@ export function chaseCam(g) {
   return () => { g.cam.assist = prev; };
 }
 
+/**
+ * A pack running behind a leader along the leader's own trail. Each runner keeps a lane and a gap and
+ * matches the leader's pace, so nobody sprints up and stops dead. `pack` is [[actor, gap, lane], ...].
+ * Returns the release.
+ */
+export function runWith(g, lead, pack) {
+  const K = TUNE, W = g.world, trail = [];
+  let total = 0, pace = 0, prev = [...lead.pos];
+  let low = lead.pos[1];
+  const floorAt = p => { const gr = W.ground(p[0], low, p[2], 0.4); if (gr) low = gr.y; return low; };
+  const drop = p => { const l = trail[trail.length - 1]; if (l) total += dist2(l, p); trail.push([p[0], floorAt(p), p[2], total]); if (trail.length > 120) trail.shift(); };
+  // Lay the trail out behind the leader to begin with.
+  for (let d = 8; d > 0; d--) { const p = lead.at(0, 0, -d); if (W.walkable(p, lead.pos, 0.25)) drop(p); }
+  drop(lead.pos);
+  const along = s => {
+    const head = [lead.pos[0], floorAt(lead.pos), lead.pos[2]], last = trail[trail.length - 1], end = total + dist2(last, head);
+    let b = [...head, end];
+    for (let i = trail.length - 1; i >= 0; i--) {
+      const a = trail[i];
+      if (a[3] <= s) { const u = b[3] > a[3] ? (s - a[3]) / (b[3] - a[3]) : 0; return mix3(a, b, u); }
+      b = a;
+    }
+    return trail[0].slice(0, 3);
+  };
+  // Lanes close in around walls and anything low that cannot be vaulted.
+  const open = (a, b) => W.clear([a[0], a[1] + 1.3, a[2]], [b[0], b[1] + 1.3, b[2]], 'walk') && [0.5, 1].every(u => { const h = W.collide(mix3(a, b, u), 0.25); return !h || h.col.tag === 'vault'; });
+  const R = pack.map(([a, gap, lane]) => { a.follow(null); a.faceTarget = null; return { a, gap, lane, off: lane, s: total - dist2(a.pos, lead.pos), v: 0, rest: true, hop: 0 }; });
+  const stop = g.every(dt => {
+    if (!dt) return;
+    const moved = dist2(prev, lead.pos); prev = [...lead.pos];
+    pace = damp(pace, moved < 1 ? moved / dt : 0, 6, dt);
+    if (dist2(trail[trail.length - 1], lead.pos) > 0.5) drop(lead.pos);
+    const end = total + dist2(trail[trail.length - 1], lead.pos);
+    for (const r of R) {
+      const a = r.a; if (a.removed) continue;
+      // Progress along the trail: the nearest point ahead.
+      const s0 = r.s; for (let s = s0, best = dist2(along(s), a.pos); s < Math.min(end, s0 + 3); s += 0.25) { const d = dist2(along(s), a.pos); if (d < best) { best = d; r.s = s; } }
+      const behind = end - r.s, err = behind - r.gap;
+      if (behind > 30) { a.place(along(end - r.gap)); r.s = end - r.gap; r.v = 0; continue; }
+      if (r.rest && (err > K.packWakeM || (pace > 2 && err > -0.3))) r.rest = false;
+      else if (!r.rest && pace < 1 && err < K.packRestM * 0.3 && r.v < 1.2) r.rest = true;
+      const want = r.rest ? 0 : clamp(pace + err * K.packCatchUpPerSec + (pace < 1 ? 0.6 : 0), 0, K.packMaxMps);
+      r.v = approach(r.v, want, K.packAccelMps2 * dt);
+      // Aim a little ahead on the trail, out in this runner's lane where there is room.
+      const s = Math.min(end, r.s + 1.2 + r.v * 0.25), c = along(s), c2 = along(s - 1), yaw = dist2(c, c2) > 0.1 ? yawTo(c2, c) : a.yaw;
+      const side = local(c, yaw, r.lane, 0, 0), room = open(c, side) && open(a.pos, side);
+      r.off = damp(r.off, room ? r.lane : 0, 3, dt);
+      const to = local(c, yaw, r.off, 0, 0);
+      let dx = to[0] - a.pos[0], dz = to[2] - a.pos[2]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+      for (const o of [lead, ...R.map(q => q.a)]) {
+        if (o === a) continue; const d = dist2(o.pos, a.pos);
+        if (d < K.packApartM && d > 1e-3) { const k = (K.packApartM - d) / K.packApartM * 2.5; dx += (a.pos[0] - o.pos[0]) / d * k; dz += (a.pos[2] - o.pos[2]) / d * k; }
+      }
+      const n = Math.hypot(dx, dz) || 1; dx /= n; dz /= n;
+      if (r.v > 0.05) {
+        a.yaw = turnTo(a.yaw, Math.atan2(dx, dz), 9 * dt);
+        a.pos[0] += dx * r.v * dt; a.pos[2] += dz * r.v * dt;
+        // Hop over the barriers the leader vaulted; slide along anything taller.
+        const hit = W.collide(a.pos, 0.28, 1.8, 1.3);
+        if (!hit && !r.hop && r.v > 2) { const ahead = a.at(0, 0, 0.7), h = W.collide(ahead, 0.2); if (h?.col.tag === 'vault') { r.hop = 1.2; a.anim('vault', { dur: 0.6 }); } }
+      } else a.yaw = turnTo(a.yaw, yawTo(a.pos, lead.pos), 4 * dt);
+      r.hop = Math.max(0, r.hop - dt);
+      a.pos[1] = damp(a.pos[1], along(r.s)[1], 12, dt);
+      a.speed = r.v; a.moveDir = [Math.sin(a.yaw), 0, Math.cos(a.yaw)]; a.vel = [a.moveDir[0] * r.v, 0, a.moveDir[2] * r.v];
+    }
+  });
+  for (const r of R) r.a.ctrl = () => true;
+  return () => { stop(); for (const r of R) { r.a.ctrl = null; r.a.stop(); r.a.vel = [0, 0, 0]; } };
+}
+
 // ---------------------------------------------------------------- the ship's main deck
 const CH = [[1.8, 3.12, 0.524], [3.6, 0, 1.571], [1.8, -3.12, 2.618], [-1.8, -3.12, 3.665], [-3.6, 0, 4.712], [-1.8, 3.12, 5.76], [0, 4.1, 0]];
 const SIDE = [1, -1, 1, -1, 1, -1, 1];
@@ -390,7 +468,7 @@ export function revive(g, a) { if (!a.alive) { if (g.combat?.revive) g.combat.re
 export async function lastStand(g, o) {
   const p = g.player, total = g.quick ? 2 : o.sec;
   let n = 0, next = 0, down = false;
-  const spawn = enc => { const def = { ...o.foe(n), at: o.spots[n % o.spots.length], id: (o.prefix || 'foe') + n }; n++; const f = enc.spawn ? enc.spawn(def) : g.combat.spawnFoe(def, 20 + n); if (!enc.list.includes(f)) enc.list.push(f); o.onSpawn?.(f); return f; };
+  const spawn = enc => { const def = { ...o.foe(n), at: o.spots[n % o.spots.length], id: (o.prefix || 'foe') + n }; n++; const f = enc.spawn ? enc.spawn(def) : g.combat.spawnFoe(def, 20 + n); if (!enc.list.includes(f)) enc.list.push(f); return f; };
   const off = g.on('kill', e => { if (e.target === p) down = true; });
   const first = Array.from({ length: o.first || 2 }, (_, i) => ({ ...o.foe(i), at: o.spots[i % o.spots.length], id: i === 0 && o.firstId ? o.firstId : `${o.prefix || 'foe'}s${i}` }));
   n = first.length;

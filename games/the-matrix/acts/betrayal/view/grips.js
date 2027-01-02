@@ -39,7 +39,7 @@ function wrapOf(B, s, side) {
 export function grips(S) {
   const src = S.node('fg_riser'); let mat = null, iron = null;
   if (src) { src.visible = false; src.traverse(o => { if (o.isMesh) { if (/rust/.test(o.material.name)) mat = o.material; else iron = o.material; } }); }
-  const own = (m, c, k) => { const o = m ? m.clone() : new THREE.MeshStandardMaterial({ color: c }); Object.assign(o, { vertexColors: false, roughness: 0.62, metalness: 0.2 }); if (o.map) o.color.setRGB(k * 0.92, k, k * 0.95); return o; };
+  const own = (m, c, k) => { const o = m ? m.clone() : new THREE.MeshStandardMaterial({ color: c }); Object.assign(o, o.roughnessMap ? { vertexColors: false, roughness: 1.15 } : { vertexColors: false, roughness: 0.62, metalness: 0.2 }); if (o.map) o.color.setRGB(k * 0.92, k, k * 0.95); return o; };
   const pipeMat = own(mat, 0x6a5a48, 0.85), ringMat = own(iron, 0x3a3a38, 0.3);
   // Pipe along Y, centred on the origin, with texture coordinates to scale.
   const length = L => { const t = new THREE.CylinderGeometry(R, R, L, 14, 1, true), uv = t.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.12, uv.getY(i) * L / 1.2); return t; };
@@ -123,6 +123,7 @@ export function grips(S) {
     }
     for (const h of pool.values()) if (!h.g.visible && h.wrap) release(h);
   };
+  update.mats = [pipeMat, ringMat];
   update.dispose = () => { for (const o of [run, cross, stub, ring, elbow, pipeMat, ringMat]) o.dispose(); };
   return update;
 }

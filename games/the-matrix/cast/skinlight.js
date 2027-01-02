@@ -310,6 +310,11 @@ export const SKIN_LIGHT = /* glsl */`
     vec3 tot = amb + fill;
     ind = tot * mix(0.85, 0.6 + 0.4 * min(live, 1.6), 0.5);
     dir *= 0.9;
+    #elif defined(C_MOUTH)
+    // inside the mouth the light is soft and even, a share of what falls on the face
+    vec3 hueM = (amb + fill + dir) / max(cLum(amb + fill + dir), 1e-5);
+    ind = here * hueM * ${f(T.mouthLight)} * (0.8 + 0.2 * min(live, 1.6));
+    dir *= 0.15;
     #else
     // the body takes a gentler share of the same shaping, and the neck eases into it
     vec3 bInd = ind * mix(vec3(1.0), cWarm(mix(1.0, min(live, 2.0), 0.5)), shapeK) + fill * (0.3 + 0.7 * min(live, 2.0));

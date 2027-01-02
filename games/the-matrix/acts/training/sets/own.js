@@ -1,10 +1,11 @@
 // Sets used only by the training act. Pure data.
-import { ship } from './ship.js';
+import { deck } from './ship.js';
+import { DRESS } from './dress.js';
 import { room, block, pillar, N, S, E, W } from '../../../core/kit.js';
 
 const clip = (x, z, sx, sz, y = 0, h = 4) => block(x, z, sx, h, sz, { y, clip: true });
 const art = id => ({ assets: [`assets/training/${id}.glb`], view: () => import(`../view/${id}.js`) });
-const def = (id, d) => ({ id, floor: 0, colliders: [], props: {}, ...d, ...art(id) });
+const def = (id, d) => ({ id, floor: 0, colliders: [], props: {}, ...d, ...(id in DRESS ? { env: { ...d.env, dress: DRESS[id] } } : {}), ...art(id) });
 
 // Centre line of the waste pipe, u in 0..1.
 export const pipePath = u => [Math.sin(u * 7) * 6, 60 - u * 60, u * 130 + Math.cos(u * 5) * 3];
@@ -29,7 +30,7 @@ export const own = [
     colliders: [...room(-4, -3.5, 4, 3.5, 3.4, { mat: 'metal' }), ...room(6, -4, 14, 4, 5, { mat: 'metal' }), block(0, 0, 1, 0.9, 2.2, { mat: 'metal', cam: false })],
     anchors: { start: [1.2, 0, 0.5, W], table: [0, 0.4, 0, S], doc: [1.0, 0, -0.3, W], doc2: [-1.0, 0, 0.3, E], head: [0.7, 0, -1.5, -0.5], tray: [-2.6, 0, -2.2, N],
       bay: [10, 0, 0, S], bay_a: [11.1, 0, 0.6, -2.0], bay_b: [8.9, 0, 0.5, 2.0], bay_c: [10, 0, 1.5, N], bay_d: [11.5, 0, -1.4, -0.8] },
-    env: ship({ finish: { imperfect: 0.9, weather: 0.8, wear: 1, damp: 0.3, dust: 0.4 }, key: 0.062, ev: [-1.5, 2.0], ambient: { sky: '#5c9cb0', ground: '#342c28', intensity: 0.4 }, grade: { balance: [0.93, 1.0, 1.09], warm: 0, teal: 0.5 } }) }),
+    env: deck({ finish: { imperfect: 0.9, weather: 0.8, wear: 1, damp: 0.3, dust: 0.4 }, key: 0.056 }) }),
 
   // Desert of the real. A ledge at the origin; the ruined city lies toward +Z.
   def('tr-desert', { look: 'wasteland', ambience: 'wasteland', floorMat: 'dirt', bounds: [-600, -50, -600, 600, 400, 600],
@@ -66,10 +67,12 @@ export const own = [
   def('tr-street', { look: 'matrix-day', ambience: 'crowd', floorMat: 'stone', bounds: [-100, -5, -150, 100, 150, 150],
     colliders: [block(8, 0, 1, 20, 300), block(-8, 0, 1, 20, 300, { clip: true }), clip(0, 80, 16, 1), clip(0, -80, 16, 1), pillar(-6.5, -20, 0.3, 3), pillar(-6.5, 20, 0.3, 3)],
     anchors: { start: [0, 0, -50, S], guide: [0.8, 0, -47, S], meet: [0, 0, 20, S], meet_m: [1, 0, 22.5, N] },
-    env: { sky: { type: 'overcast', zenith: '#8aa0a4', horizon: '#c8d2cc', gain: 1.0, clouds: 0.6, cloudDark: 0.6 },
-      sun: { dir: [-0.28, 0.85, 0.45], color: '#f4f4f0', intensity: 2.8, soft: 1.6 }, ambient: { sky: '#b8ccd4', ground: '#6a6a6c', intensity: 0.95, fill: 0.4 },
-      fog: { color: '#a8b8b8', density: 0.0022, start: 25, falloff: 0.01, max: 0.6, sun: 0.1 }, key: 0.135, ev: [-1.0, 1.2],
-      grade: { strength: 0.6, contrast: 1.08, sat: 0.9, teal: 0.6, skin: 0.6, balance: [0.96, 1.03, 1.0] }, fill: { key: 0.55, rim: 0.7, color: '#f4f8f8', rimColor: '#d8f0f0' },
+    // Held partway toward the film's darker, harder plaza: less sky fill and thinner haze. The low key
+    // holds back sunlit wides, and the cap above it keeps shaded close-ups readable.
+    env: { sky: { type: 'overcast', zenith: '#7e9298', horizon: '#b4c0bc', gain: 0.92, clouds: 0.6, cloudDark: 0.65 },
+      sun: { dir: [-0.28, 0.85, 0.45], color: '#f4f4f0', intensity: 3.0, soft: 1.5 }, ambient: { sky: '#b0c6ce', ground: '#5e6064', intensity: 0.88, fill: 0.4 },
+      fog: { color: '#90a4a6', density: 0.0017, start: 30, falloff: 0.01, max: 0.5, sun: 0.05 }, key: 0.078, ev: [-1.4, 1.4],
+      grade: { strength: 0.7, contrast: 1.15, sat: 0.98, teal: 0.6, skin: 0.6, balance: [0.94, 1.02, 1.04] }, fill: { key: 0.6, rim: 0.9, color: '#f4f8f8', rimColor: '#d8f0f0' },
       giBox: [-20, -1, -60, 14, 15, 40], shadowRange: 60, finish: { imperfect: 0.9, weather: 0.8, wear: 0.9, damp: 0.3, dust: 0.5 } } }),
 
   def('tr-restaurant', { look: 'warm-interior', ambience: 'restaurant', floorMat: 'carpet', bounds: [-14, -2, -14, 14, 8, 14],
@@ -89,6 +92,6 @@ export const own = [
       s4: [-1.5, 0, -0.95, S], s5: [-0.5, 0, -0.95, S], s6: [0.5, 0, -0.95, S], s7: [1.5, 0, -0.95, S], s8: [2.55, 0, 0, W], s9: [-2.55, 0, 0, E] },
     props: { bowl: { kind: 'bowl', pos: [-0.5, 0.76, 0.38], size: [0.2, 0.08, 0.2] } },
     emitters: [{ fx: 'steam', pos: [-1.5, 1.45, -3.2], scale: 0.4, opacity: 0.3 }, { fx: 'dust_motes', pos: [0, 1.5, 0], size: [7, 2.5, 5], count: 100 }],
-    env: ship({ finish: { weather: 1.4, damp: 0.6, dust: 0.4 }, ambient: { sky: '#60a4b8', ground: '#343432', intensity: 0.5, fill: 0.45 }, fog: { color: '#18303a', density: 0.008 }, vol: { density: 0.012, ambient: 0.12, lights: 0.8 },
-      key: 0.085, ev: [-1.2, 1.5], grade: { contrast: 1.1, balance: [0.91, 1.01, 1.09], warm: 0, teal: 0.6 }, fill: { key: 0.55, rim: 0.9, color: '#f8f0ea' }, vignette: 0.35, bloom: 0.08 }) }),
+    env: deck({ finish: { weather: 1.4, damp: 0.6, dust: 0.4 }, ambient: { sky: '#58a0b6', intensity: 0.42, fill: 0.38 }, vol: { density: 0.012, ambient: 0.1, lights: 0.8 },
+      key: 0.056, ev: [-2, 1.7], grade: { balance: [0.92, 1.01, 1.08] }, fill: { key: 0.6, rim: 1.0 }, vignette: 0.36, bloom: 0.08 }) }),
 ];

@@ -76,7 +76,8 @@ export function expandHair(pk, r, tiles) {
     pos.set(shP); uv.set(pk.f32(sh.uv, 1 / 65532)); att.set(V(sh.att)); idx.set(shT);
     const t = V(sh.tan); for (let i = 0; i < o; i++) for (let a = 0; a < 3; a++) { tan[i * 3 + a] = t[i * 8 + a] / 120; nor[i * 3 + a] = t[i * 8 + 3 + a] / 120; }
   }
-  const spans = []; let p0 = 0;
+  const spans = [], root = r.beard ? new Uint32Array(nv) : null; let p0 = 0;
+  if (root) for (let i = 0; i < o; i++) root[i] = i;
   for (let c = 0; c < nc; c++) {
     const h = c * 8, K = hdr[h], T = tiles[hdr[h + 1]], C = hdr[h + 2], rnd = hdr[h + 4], bend = hdr[h + 5] / 255, a0 = hdr[h + 6] / 255, fade = hdr[h + 7] / 255;
     const start = io;
@@ -92,6 +93,7 @@ export function expandHair(pk, r, tiles) {
         pos[v * 3] = cp[i * 3] + sx * q * w - bx * d; pos[v * 3 + 1] = cp[i * 3 + 1] + sy * q * w - by * d; pos[v * 3 + 2] = cp[i * 3 + 2] + sz * q * w - bz * d;
         tan[v * 3] = tx; tan[v * 3 + 1] = ty; tan[v * 3 + 2] = tz; nor[v * 3] = nx; nor[v * 3 + 1] = ny; nor[v * 3 + 2] = nz;
         uv[v * 2] = T[0] + u * (T[2] - T[0]); uv[v * 2 + 1] = T[3] - s * (T[3] - T[1]);
+        if (root) root[v] = o;
         att[v * 4] = al * 255; att[v * 4 + 1] = rnd; att[v * 4 + 2] = ct ? ct[i] : 0; att[v * 4 + 3] = alpha * 255;
       }
     }
@@ -107,5 +109,5 @@ export function expandHair(pk, r, tiles) {
     for (const s of kept) { out.set(idx.subarray(s[0], s[1]), q); q += s[1] - s[0]; }
     return out;
   };
-  return { n: nv, pos, nor, tan, uv, att, lods: [idx, lod(r.tiles ? 0.3 : 0.5, 0), lod(r.tiles ? 0 : 0.22, 1)] };
+  return { n: nv, pos, nor, tan, uv, att, root, lods: [idx, lod(r.tiles ? 0.3 : 0.5, 0), lod(r.tiles ? 0 : 0.22, 1)] };
 }

@@ -28,19 +28,41 @@ def layout(name):
 _mats = {}
 
 
+def _extras(kw):
+    """Structured extras (finish, pom) travel as JSON text."""
+    return {k: (json.dumps(v) if isinstance(v, (dict, list)) or (k in ('pom', 'finish') and isinstance(v, bool)) else v) for k, v in kw.items()}
+
+
 def L(mid, tag=None, **kw):
-    """Library material key."""
+    """Library material key. finish=dict(kind, imperfect, weather, wear, sss) and pom=depth tune the shared surface finish."""
     key = f'lib_{mid}' + (f'__{tag}' if tag else '')
     if key not in _mats:
-        _mats[key] = ('lib', mid, tag, kw)
+        _mats[key] = ('lib', mid, tag, _extras(kw))
     return key
 
 
 def M(name, color='#808080', rough=0.5, metal=0.0, emit=None, k=1.0, alpha=1.0, tex=None, double=False, tile=0, **kw):
     """Unique material key. tex = path to an image used as base colour (and emission when emit == 'tex')."""
     if name not in _mats:
-        _mats[name] = ('mat', dict(tile=tile, color=color, rough=rough, metal=metal, emit=emit, k=k, alpha=alpha, tex=tex, double=double, kw=kw))
+        _mats[name] = ('mat', dict(tile=tile, color=color, rough=rough, metal=metal, emit=emit, k=k, alpha=alpha, tex=tex, double=double, kw=_extras(kw)))
     return name
+
+
+TILE = dict(damask=1.6, paint=1.0, panelling=1.0, cloth=0.8, velvet=0.8, checker=1.0)
+
+
+def SURF(name, surf, color='#ffffff', tile=None, double=False, **kw):
+    """One of act 1's own PBR surfaces (surfaces.py). The maps are bound at load by view/surfaces.js.
+    kw: finish=dict(...), bump=normal strength, relief=depth in metres or False, gloss=roughness multiplier,
+    glow=light shining through from inside, in the material's own colour."""
+    if 'relief' in kw and isinstance(kw['relief'], bool): kw['relief'] = json.dumps(kw['relief'])
+    return M(name, color, 0.8, tile=TILE.get(surf, 0) if tile is None else tile, double=double, surf=surf, **kw)
+
+
+def _glows(key):
+    d = _mats[key]
+    if d[0] == 'lib': return d[1] in ('emissive', 'screen', 'glass', 'glass_dirty', 'mirror', 'water', 'puddle', 'window') or d[1].startswith('facade')
+    return bool(d[1]['emit']) or d[1]['alpha'] != 1.0 or d[1]['kw'].get('surf') == 'decals'
 
 
 def E(name, color, k=3.0):
@@ -83,20 +105,24 @@ def _material(key):
 class Group:
     def __init__(s, name, origin, props):
         s.name, s.origin, s.props = name, Vector(origin), props
-        s.v, s.f, s.fm, s.fs, s.uv = [], [], [], [], []
+        s.v, s.f, s.fm, s.fs, s.uv, s.n = [], [], [], [], [], []
         s.mats = []
         s.parent = None
 
 
 class B:
-    def __init__(s, seed=1):
+    def __init__(s, seed=1, micro=0.0, near=None, least=0.03, most=8.0):
+        """micro: width in metres of the bevel given to every plain box. near: [(x0, y0, z0, x1, y1, z1)] limits
+        automatic bevels on static geometry to where cameras go. least, most: size range of boxes that get one."""
         mxb.reset(); _mats.clear()
         s.groups = {}
         s.g = s._grp('static', (0, 0, 0), {})
         s.T = Matrix.Identity(4)
         s.r = random.Random(seed)
         s.lod = 1.0
-        s.minbev = 0.06  # thinner pieces skip their chamfer
+        s.minbev = 0.03 if micro else 0.06  # thinner pieces skip their chamfer
+        s.micro, s.near, s.least, s.most = micro, near, least, most
+        s.bevels = 0
 
     def _grp(s, name, origin, props):
         if name not in s.groups:
@@ -129,15 +155,33 @@ class B:
     def rnd(s, a=0, b=1):
         return s.r.uniform(a, b)
 
-    def add(s, mat, verts, faces, smooth=False, uvs=None):
-        """uvs: per-vertex (u, v) list, or None for box projection."""
+    @contextmanager
+    def extra(s, tier=2, name=None):
+        """Visual-only dressing, left out below `tier` (1 low, 2 medium, 3 high). Casts no shadow."""
+        keep = s.T; host = s.g
+        nm = name or f'{host.name}_dress{tier}'
+        with s.group(nm, tuple(host.origin), parent=host.name, mx_detail=tier, noshadow=1, nogi=1):
+            s.T = keep
+            yield s
+
+    @contextmanager
+    def plain(s, micro=0.0):
+        """Change the automatic bevel inside a block (0 turns it off)."""
+        keep, s.micro = s.micro, micro
+        try: yield s
+        finally: s.micro = keep
+
+    def add(s, mat, verts, faces, smooth=False, uvs=None, nrm=None):
+        """uvs: per-vertex (u, v) list, or None for box projection. nrm: per-vertex normals."""
         g = s.g
         if mat not in g.mats:
             g.mats.append(mat)
         mi = g.mats.index(mat); o = len(g.v); T = s.T; org = g.origin
+        R3 = T.to_3x3() if nrm else None
         for i, v in enumerate(verts):
             g.v.append((T @ Vector(v)) - org)
             g.uv.append(uvs[i] if uvs else None)
+            g.n.append((R3 @ Vector(nrm[i])).normalized() if nrm else None)
         flip = T.determinant() < 0
         for f in faces:
             g.f.append(tuple(o + i for i in (reversed(f) if flip else f)))
@@ -145,19 +189,34 @@ class B:
 
     # ---------------------------------------------------------- primitives
     def box(s, mat, x, y, z, sx, sy, sz, bev=0.0, yaw=0.0, skip=''):
-        """Centred box. bev chamfers every edge. skip: faces to omit from 'xXyYzZ' (unbevelled only)."""
+        """Centred box. bev chamfers every edge; a negative bev opts out of automatic bevels. skip: faces to omit from 'xXyYzZ' (unbevelled only)."""
         if yaw:
             with s.at(x, y, z, yaw):
                 return s.box(mat, 0, 0, 0, sx, sy, sz, bev, 0, skip)
         hx, hy, hz = sx / 2, sy / 2, sz / 2
-        if bev > 0 and sorted((sx, sy, sz))[1] < s.minbev: bev = 0
+        lo, mid, hi = sorted((sx, sy, sz))
+        if bev < 0: bev = 0  # never bevelled
+        elif bev > 0 and mid < s.minbev: bev = 0
+        elif bev == 0 and s.micro and not skip and mid >= s.least and lo >= s.micro * 1.5 and hi <= s.most and not _glows(mat) and s._near(x, y, z):
+            bev = min(s.micro, lo * 0.25); s.bevels += 1
+        if 0 < bev <= 0.03 and hi > mid * 4:  # battens, legs and rails: only the long edges catch light
+            V, F, N = _bar(hx, hy, hz, min(bev, lo * 0.4), (sx, sy, sz).index(hi))
+            return s.add(mat, [(x + a, y + c, z + d) for a, c, d in V], F, True, nrm=N)
         if bev <= 0:
             V = [(x + a * hx, y + b * hy, z + c * hz) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]
             F = {'x': (0, 1, 3, 2), 'X': (4, 6, 7, 5), 'y': (0, 4, 5, 1), 'Y': (2, 3, 7, 6), 'z': (0, 2, 6, 4), 'Z': (1, 5, 7, 3)}
             return s.add(mat, V, [f for k, f in F.items() if k not in skip])
         b = min(bev, hx * 0.9, hy * 0.9, hz * 0.9)
         V, F = _chamfer(hx, hy, hz, b)
-        s.add(mat, [(x + a, y + c, z + d) for a, c, d in V], F)
+        P = [(x + a, y + c, z + d) for a, c, d in V]
+        # Each corner keeps the normal of its face, so the narrow strip between shades like a rounded edge.
+        if b <= 0.03: s.add(mat, P, F, True, nrm=_CHN)
+        else: s.add(mat, P, F)
+
+    def _near(s, x, y, z):
+        if not s.near or s.g.name != 'static': return True
+        p = s.T @ Vector((x, y, z))
+        return any(a <= p.x <= d and b <= p.y <= e and c <= p.z <= f for a, b, c, d, e, f in s.near)
 
     def bx(s, mat, x0, y0, z0, x1, y1, z1, bev=0.0, skip=''):
         s.box(mat, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, abs(x1 - x0), abs(y1 - y0), abs(z1 - z0), bev, 0, skip)
@@ -193,7 +252,11 @@ class B:
 
     def cyl(s, mat, x, y, z, r, h, n=12, r2=None, caps=True):
         r2 = r if r2 is None else r2
-        s.lathe(mat, [(r, 0), (r2, h)], x, y, z, n)
+        if s.micro and caps and n >= 10 and min(r, r2) >= max(0.06, s.least) and h >= 0.03 and h <= s.most and not _glows(mat) and s._near(x, y, z):
+            e = min(s.micro, h * 0.25, min(r, r2) * 0.25)
+            s.lathe(mat, [(r, 0), (r2, h - e), (r2 - e, h)], x, y, z, n)
+            r2 = r2 - e
+        else: s.lathe(mat, [(r, 0), (r2, h)], x, y, z, n)
         if caps:
             n2 = max(4, int(n * s.lod)) if n > 8 else n
             ring = lambda rr, hh: [(x + rr * math.cos(2 * PI * i / n2), y + hh, z + rr * math.sin(2 * PI * i / n2)) for i in range(n2)]
@@ -423,6 +486,12 @@ class B:
                         if tl != 1: uv = (uv[0] / tl, uv[1] / tl)
                     data[li * 2] = uv[0]; data[li * 2 + 1] = uv[1]
             uvl.data.foreach_set('uv', data)
+            if any(n is not None for n in g.n):
+                cn = [tuple(c.vector) for c in me.corner_normals]
+                for li, l in enumerate(me.loops):
+                    n = g.n[l.vertex_index]
+                    if n is not None: cn[li] = (n.x, -n.z, n.y)
+                me.normals_split_custom_set(cn)
             me.validate(clean_customdata=False)
             o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
             o.location = mxb.G(*g.origin)
@@ -437,7 +506,7 @@ class B:
         objs = s.build()
         tris = sum(len(p.vertices) - 2 for o in objs.values() for p in o.data.polygons)
         draws = sum(len(o.data.materials) for o in objs.values())
-        print(f'[{name}] {tris} tris, {draws} draws, {len(objs)} nodes')
+        print(f'[{name}] {tris} tris, {draws} draws, {len(objs)} nodes, {s.bevels} auto bevels')
         path = mxb.export(OUT + name + '.glb', **kw)
         pack = os.path.join(HERE, 'pack.mjs')
         if os.path.isdir(os.path.join(os.environ.get('GLTF_TOOLS', '/tmp/gt'), 'node_modules')):
@@ -480,6 +549,32 @@ def _chamfer(hx, hy, hz, b):
             for sz in (-1, 1):
                 face([idx[((sx, sy, sz), i)] for i in range(3)])
     _cache[key] = (V, F); return V, F
+
+
+_CHN = [tuple(S[i] if i == ax else 0 for i in range(3)) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1) for S in [(a, b, c)] for ax in range(3)]
+
+
+def _bar(hx, hy, hz, b, ax):
+    """Box with its four edges along `ax` chamfered."""
+    key = ('b', round(hx, 4), round(hy, 4), round(hz, 4), round(b, 4), ax)
+    if key in _cache: return _cache[key]
+    H = (hx, hy, hz); u, v = (ax + 1) % 3, (ax + 2) % 3
+    def P(l, a, c):
+        p = [0, 0, 0]; p[ax] = l; p[u] = a; p[v] = c; return tuple(p)
+    ring = []
+    for su, sv, first in ((1, 1, 0), (-1, 1, 1), (-1, -1, 0), (1, -1, 1)):
+        A = ((su * H[u], sv * (H[v] - b)), (su, 0)); C = ((su * (H[u] - b), sv * H[v]), (0, sv))
+        ring += [C, A] if first else [A, C]
+    V, N, F = [], [], []
+    for l in (-H[ax], H[ax]):
+        for (a, c), (na, nc) in ring: V.append(P(l, a, c)); N.append(P(0, na, nc))
+    for i in range(8):
+        j = (i + 1) % 8; F.append((i, j, 8 + j, 8 + i))
+    for k, l in enumerate((-1, 1)):
+        o = len(V)
+        for (a, c), _ in ring: V.append(P(l * H[ax], a, c)); N.append(P(l, 0, 0))
+        F.append(tuple(range(o, o + 8)) if l > 0 else tuple(reversed(range(o, o + 8))))
+    _cache[key] = (V, F, N); return V, F, N
 
 
 def _round(hx, hy, hz, r, n, bulge):
@@ -538,10 +633,22 @@ def cell(i, cols=4, rows=4, pad=0.004):
 SIGN = {n: i for i, n in enumerate('police phone wells lake exit metacortex lafayette sanitation adams liquor pawn rooms deli laundry taxi noparking'.split())}
 def sign_uv(n): return cell(SIGN[n], 2, 8)
 def SCR(k=1.6): return M('scr_atlas', emit='tex', k=k, tex=tex('screens'), rough=0.2)
-def PAPER(): return M('paper_atlas', tex=tex('paper'), rough=0.85)
-def SIGNS(k=0.0): return M('scr_signs', emit='tex', k=k, tex=tex('signs')) if k else M('signs', tex=tex('signs'), rough=0.5)
-def STAINS(): return M('stains', tex=tex('stains'), rough=1, alpha='tex')
-def stain(b, x, y, z, w, h, i=0, yaw=0): b.panel(STAINS(), x, y, z, w, h, cell(i, 2, 2), yaw)
-def floor_stain(b, x, y, z, w, i=0, yaw=0): b.flat(STAINS(), x, y, z, w, w, cell(i, 2, 2), yaw)
-def PAINT(name='paint_old', color='#b8b0a0', rough=0.6): return M(name, color, rough, tex=tex('paint'), tile=1.5)
-def CLOTH(name, color, rough=0.95): return M(name, color, rough, tex=tex('cloth'), tile=1.2, double=True)
+def PAPER(): return SURF('paper_atlas', 'paper')
+def SIGNS(k=0.0): return M('scr_signs', emit='tex', k=k, tex=tex('signs')) if k else SURF('signs', 'signs')
+DECAL = {n: i for i, n in enumerate('soot drip scorch dirt crack crack2 damp oil skid gum rust poster notice tag tag2 patch'.split())}
+def DECALS(fade=None):
+    """fade < 1 makes every decal of the model fainter. Call once before placing any."""
+    return SURF('decals', 'decals', **({} if fade is None else dict(fade=fade)))
+def _duv(k): return cell(DECAL[k] if isinstance(k, str) else k, 4, 4, 0.006)
+def decal(b, k, x, y, z, w, h=None, yaw=0, roll=0):
+    """Wall decal facing +Z."""
+    with b.at(x, y, z, yaw, rz=roll): b.panel(DECALS(), 0, 0, 0, w, h or w, _duv(k))
+def floor_decal(b, k, x, y, z, w, d=None, yaw=0): b.flat(DECALS(), x, y, z, w, d or w, _duv(k), yaw)
+def stain(b, x, y, z, w, h, i=0, yaw=0): decal(b, i, x, y, z, w, h, yaw)
+def floor_stain(b, x, y, z, w, i=0, yaw=0): floor_decal(b, i, x, y, z, w, w, yaw)
+def ceil_decal(b, k, x, y, z, w, d=None, yaw=0): b.flat(DECALS(), x, y, z, w, d or w, _duv(k), yaw, down=True)
+def graffiti(b, x, y, z, w, h, yaw=0):
+    with b.at(x, y, z, yaw):
+        decal(b, 'tag', -w * 0.22, h * 0.15, 0, w * 0.55, w * 0.45, roll=0.06); decal(b, 'tag2', w * 0.22, -h * 0.12, 0.002, w * 0.55, w * 0.45, roll=-0.05)
+def PAINT(name='paint_old', color='#b8b0a0', surf='paint', **kw): return SURF(name, surf, color, **kw)
+def CLOTH(name, color, surf='cloth', **kw): return SURF(name, surf, color, double=True, **kw)

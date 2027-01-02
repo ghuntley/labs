@@ -1,13 +1,14 @@
 """Adams Street bridge, the looping night avenue, the crew's car and the extractor."""
-import sys, os, math
+import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 import props as pr
 import city
-from vehicles import wheel, section
+import clutter as cl
+from vehicles import wheel, section, skin_line
 
 LY = layout('bridge')['default']['layout']
-b = B(99); P = pr.pal(); C = city.cm()
+b = B(99, micro=0.01, least=0.2, most=6, near=[(-11, -1, -20, 11, 4, 60)]); b.minbev = 0.06; P = pr.pal(); C = city.cm()
 AR = LY['arch']; R, SP, RISE, Z0, Z1 = AR['w'] / 2, AR['spring'], AR['h'] - AR['spring'], AR['z0'], AR['z1']
 road = L('asphalt_wet', wet=1); walk = L('pavement', 'wet', wet=0.8)
 stone = L('concrete_rough', 'bridgestone', tint='#55524a', wet=0.6, grime=0.7); dstone = L('concrete_dark', 'bridge2', wet=0.6)
@@ -39,7 +40,8 @@ for s in (-1, 1):
         for i in range(20):
             z = Z0 + i * 1.6 + (0.8 if j % 2 else 0)
             if z + 1.6 > Z1 + 0.01: continue
-            b.bx(stone, s * R, j * 0.5 + 0.02, z + 0.02, s * (R - 0.06), j * 0.5 + 0.48, z + 1.58, skip='X' if s > 0 else 'x')
+            if s < 0 and -4 < z < 8 and j < 5: b.bx(stone, s * R, j * 0.5 + 0.02, z + 0.02, s * (R - 0.06), j * 0.5 + 0.48, z + 1.58, 0.025)
+            else: b.bx(stone, s * R, j * 0.5 + 0.02, z + 0.02, s * (R - 0.06), j * 0.5 + 0.48, z + 1.58, skip='X' if s > 0 else 'x')
     b.bx(dstone, s * R, SP - 0.1, Z0, s * (R - 0.2), SP + 0.15, Z1)
 for i in range(n):
     (xa, ya), (xb, yb) = arch_pt(i / n), arch_pt((i + 1) / n)
@@ -66,7 +68,32 @@ for z in (-7, 7):
         b.box(iron, s * (R - 0.15), 2.2, z, 0.2, 0.4, 0.3); b.box(E('tunlamp', '#ffb070', 3), s * (R - 0.27), 2.2, z, 0.06, 0.28, 0.2)
 b.rod(L('metal_rust'), (R - 0.4, 3.0, Z0), (R - 0.4, 3.0, Z1), 0.12, 8)
 for i in range(8): stain(b, (R - 0.08) * (1 if i % 2 else -1), 1.4, -14 + i * 4, 3, 2.4, 1, -PI / 2 if i % 2 else PI / 2)
-b.panel(M('graffiti', tex=tex('graffiti'), alpha='tex', rough=0.8), -R + 0.08, 1.4, -6.5, 4, 2, yaw=PI / 2)
+graffiti(b, -R + 0.08, 1.4, -6.5, 4, 2, yaw=PI / 2)
+# wear, services and debris in the tunnel
+Q = random.Random(99)
+for i in range(16):
+    s = 1 if i % 2 else -1; z = -13 + (i // 2) * 3.6 + Q.uniform(-0.8, 0.8)
+    if any(abs(z - r) < 1.2 for r in (-10, -3.5, 3.5, 10)): z += 1.6
+    k = ['rust', 'crack2', 'damp', 'poster', 'dirt', 'tag2', 'crack', 'soot'][i % 8]
+    sz = {'poster': (0.7, 0.9), 'tag2': (2.2, 1.6)}.get(k, (1.8, 1.8))
+    decal(b, k, s * (R - 0.07 - (i % 3) * 0.003), 1.3 if k != 'dirt' else 0.7, z, sz[0], sz[1] if k != 'dirt' else 1.1, -s * PI / 2)
+for z in (-7, 7):
+    for s in (-1, 1):
+        decal(b, 'soot', s * (R - 0.075), 2.0, z, 1.0, 0.8, -s * PI / 2)
+        for k in (-0.1, 0, 0.1): b.box(iron, s * (R - 0.31), 2.2 + k, z, 0.02, 0.015, 0.26)
+        b.rod(iron, (s * (R - 0.1), 2.4, z), (s * (R - 0.1), 0.3, z), 0.02, 5)
+for i in range(11):
+    with b.at(R - 0.4, 3.0, Z0 + 1 + i * 3, rx=PI / 2): b.cyl(iron, 0, 0, 0, 0.16, 0.08, 8)
+b.rod(iron, (-R + 0.45, 3.1, Z0), (-R + 0.45, 3.1, Z1), 0.04, 5); b.cable(P['rubber'], (-R + 0.6, 3.3, Z0), (-R + 0.6, 3.3, Z1), 0.25, 0.02, 16, 4)
+for i in range(18):
+    k = ['oil', 'crack', 'patch', 'crack2', 'dirt', 'skid'][i % 6]; x = Q.uniform(-4.8, 4.8); z = Q.uniform(-20, 60)
+    floor_decal(b, k, x, 0.006 + (i % 4) * 0.001, z, 3 if k == 'skid' else Q.uniform(1.4, 2.6), 7 if k == 'skid' else None, 0 if k == 'skid' else Q.uniform(0, 6))
+for i in range(12): floor_decal(b, ['gum', 'dirt', 'crack', 'damp'][i % 4], Q.choice((-1, 1)) * Q.uniform(7, 9), 0.045, Q.uniform(18, 58), 1.5, yaw=Q.uniform(0, 6))
+for z in (-12, 12, 30, 50):
+    for s in (-1, 1): b.box(iron, s * 5.8, 0.005, z, 0.35, 0.012, 0.9)
+for s in (-1, 1):
+    decal(b, 'drip', s * 9.5, 6.5, Z1 + 0.01, 3, 5); decal(b, 'crack2', s * 9.2, 3.5, Z1 + 0.012, 2.2); decal(b, 'poster', s * 9.0, 1.6, Z1 + 0.014, 0.8, 1.0)
+    b.bx(dstone, s * 11 - 0.8, 0, Z1, s * 11 + 0.8, 9.2, Z1 + 0.6); b.on(dstone, s * 11, 12.8, Z1, 1.4, 1.6, 1.2); b.ball(dstone, s * 11, 14.8, Z1, 0.5, 8)
 # drain spouts over the north mouth
 for i in range(12): b.rod(iron, (-5.5 + i, 9.0, Z0), (-5.5 + i, 8.9, Z0 - 0.8), 0.08, 6)
 
@@ -74,12 +101,12 @@ for i in range(12): b.rod(iron, (-5.5 + i, 9.0, Z0), (-5.5 + i, 8.9, Z0 - 0.8), 
 with b.at(-10, 0, 80, PI / 2):
     x = 0
     for w, f, m in ((22, 5, brick), (18, 6, C['dbrick']), (24, 4, brick)):
-        with b.at(x): city.facade(b, C, w, f, m, lit=0.12, detail=1, shops=x == 0, fire=x == 22, signs=0.3)
+        with b.at(x): city.facade(b, C, w, f, m, lit=0.12, detail=1, shops=x == 0, fire=x == 22, signs=0.3, dress=True)
         x += w
 with b.at(10, 0, 16, -PI / 2):
     x = 0
     for w, f, m in ((20, 5, C['brick']), (24, 6, brick), (20, 5, C['dstone'])):
-        with b.at(x): city.facade(b, C, w, f, m, lit=0.12, detail=1, shops=x != 20, fire=x == 0, signs=0.3)
+        with b.at(x): city.facade(b, C, w, f, m, lit=0.12, detail=1, shops=x != 20, fire=x == 0, signs=0.3, dress=True)
         x += w
 # the watcher's doorway
 with b.at(10, 0, 40, -PI / 2):
@@ -100,10 +127,19 @@ for s in (-1, 1):
 city.far_row(b, -10, -20, PI / 2, 240, (20, 50)); city.far_row(b, 10, -260, -PI / 2, 240, (20, 50))
 city.far_row(b, -10, 130, PI / 2, 50); city.far_row(b, 10, 80, -PI / 2, 50)
 b.bx(L('facade_old'), -40, 0, 130, 40, 40, 140); b.bx(L('facade_old'), -40, 0, -270, 40, 50, -260)
+for i, z in enumerate((21, 27, 42, 50, 55)):
+    decal(b, ['drip', 'crack2', 'tag', 'rust', 'damp'][i], -9.99, 2.2 if i != 2 else 1.5, z, 2.4, 2.6 if i != 2 else 1.8, PI / 2)
+for k in range(3): decal(b, 'poster', -9.985, 1.6, 44.5 + k * 0.8, 0.7, 0.9, PI / 2, (k - 1) * 0.07)
+S = cl.Scatter(b, 'bridge', 99, 1.3).path([(-7.2, 50), (-7, 20), (-6.3, 14), (-6.3, -2)], 0.5).keep(-7.2, 44, 1.5).block(-7, -3, -4, 7).block(-10, 32.5, -8.4, 39).block(8, 38, 10, 42)
+with b.extra(2):
+    litter = [('sheet', 4), ('newspaper', 2), ('leaves', 3), ('cup', 1.5), ('can', 1.5), ('bottle', 1.5)]
+    S.fill(litter, 14, -6.75, -14, -6.2, 14, 0.04); S.fill(litter + [('box', 1), ('bag', 1)], 14, 6.2, -14, 6.75, 14, 0.04)
+    S.fill(litter, 24, -9.8, 18, -6.3, 60, 0.04, cluster=6)
+    S.fill('alley', 10, -9.9, 18, -9.2, 60, 0.04, cluster=4); S.fill('alley', 8, 9.2, 18, 9.9, 60, 0.04, cluster=3)
 
 # ---------------------------------------------------------------- looping avenue (one 120 m tile around the origin)
 LOOP = LY['loop']
-with b.group('loop'):
+with b.group('loop'), b.plain():
     street(0, -LOOP / 2, LOOP / 2, 7, 4)
     # Seen through wet glass, so a plainer palette keeps the draw count down.
     C2 = dict(C, brick=brick, dbrick=brick, brick2=C['stone2'], pbrick=C['stone2'], stone=C['stone2'], shop=M('scr_shops2', emit='tex', k=0.45, tex=tex('shops')), lit=M('scr_windows2', emit='tex', k=0.7, tex=tex('windows')))
@@ -114,11 +150,17 @@ with b.group('loop'):
         with b.at(s * 7.4, 0, z, -s * PI / 2): pr.street_lamp(b, P)
     for z in (-30, 30):
         for i in range(10): b.flat(paintw, -6 + i * 1.33, 0.008, z, 0.6, 3, None)
+    for i in range(14): floor_decal(b, ['patch', 'crack', 'oil'][i % 3], Q.uniform(-6, 6), 0.006, Q.uniform(-56, 56), 2.2, yaw=Q.uniform(0, 6))
+    with b.plain():
+        for i in range(12):
+            s = 1 if i % 2 else -1; z = -55 + i * 9.5
+            b.cyl(iron, s * 7.5, 0, z, 0.03, 1.1, 5); b.box(iron, s * 7.5, 1.2, z, 0.14, 0.25, 0.18)
+            if i % 3 == 0: b.cyl(iron, s * 7.8, 0, z + 3, 0.3, 0.9, 8)
 
 # ---------------------------------------------------------------- the car
 with b.group('car'):
     paint = M('paint_black', '#0b0d0f', 0.18, 0.6); chrome = L('chrome'); trim = M('cartrim', '#101112', 0.6)
-    lea = L('leather_black', 'carlea', rough=0.55); lin = M('headliner', '#1c1c1b', 0.95)
+    lea = L('leather_black', 'carlea', rough=0.55); lin = CLOTH('headliner', '#2a2a28', tile=0.5)
     gl = M('keep_carglass', '#1a2426', 0.05, 0.3, alpha=0.3, double=True)
     hl, tl = E('headlamp', '#fff2dc', 4), E('taillamp', '#ff1a10', 2.5)
     W, h, belt, top = 1.1, 3.15, 0.95, 1.64
@@ -141,6 +183,12 @@ with b.group('car'):
         b.rbox(lea, X(W - 0.14), 0.72, m, 0.1, 0.07, (z1 - z0) * 0.6, 0.03, 1)
         b.box(chrome, X(W - 0.105), 0.86, m, 0.01, 0.015, z1 - z0 - 0.1)
         b.box(chrome, X(W - 0.12), 0.8, m + 0.25, 0.03, 0.02, 0.12)
+        b.bx(chrome, X(W), 0.5, z0 - oz + 0.01, X(W + 0.01), 0.525, z1 - oz - 0.01)
+        for e in (z0 + 0.004, z1 - 0.004): b.box(trim, X(W + 0.001), 0.6, e - oz, 0.004, 0.66, 0.01)
+        if z1 - z0 > 0.6:
+            b.box(trim, X(W - 0.102), 0.45, m, 0.006, 0.012, z1 - z0 - 0.2); b.box(lea, X(W - 0.115), 0.5, m, 0.03, 0.1, (z1 - z0) * 0.5, 0.01)
+            for k in range(4): b.box(trim, X(W - 0.102), 0.62, z0 - oz + (k + 1) * (z1 - z0) / 5, 0.004, 0.14, 0.006)
+            b.box(chrome, X(W - 0.14), 0.757, m + 0.1, 0.04, 0.006, 0.1)
 
     side(1, c0, D1); side(1, D1, c1); side(-1, D1, c1); side(-1, c0, D0)
     gx = lambda y: gw + (rw - gw) * (y - belt) / (top - belt)
@@ -171,6 +219,24 @@ with b.group('car'):
     b.box(trim, 0, 0.72, h, 1.15, 0.2, 0.03)
     for i in range(14): b.box(chrome, -0.55 + i * 0.085, 0.72, h + 0.02, 0.015, 0.2, 0.02)
     b.box(M('plate', '#c8c8b8', 0.5), 0, 0.66, -h - 0.01, 0.32, 0.15, 0.02)
+    # shut lines, arch lips, wipers and brightwork
+    for s in (-1, 1):
+        skin_line(b, trim, [(s * 0.8, belt + 0.004 - 0.03 * t, c1 + 0.15 + t * 1.6) for t in (0, 0.5, 1)], (0, 1, 0))
+        skin_line(b, trim, [(s * 0.8, belt + 0.004, c0 - 0.12 - t) for t in (0, 0.5, 1.0)], (0, 1, 0))
+        b.box(chrome, s * (W + 0.005), 0.512, (c1 + h) / 2 - 0.05, 0.012, 0.025, h - c1 - 0.2); b.box(chrome, s * (W + 0.005), 0.512, (c0 - h) / 2 + 0.05, 0.012, 0.025, h + c0 - 0.2)
+        for z in (h - 1.05, -h + 1.0): b.tube(chrome, [(s * W, 0.37 + 0.43 * math.sin(a / 12 * PI), z + 0.43 * math.cos(a / 12 * PI)) for a in range(13)], 0.015, 4)
+        b.rod(trim, (s * 0.1 - 0.2, belt + 0.04, c1 - 0.01), (s * 0.1 + 0.35, belt + 0.12, c1 - 0.06), 0.01, 4)
+        b.box(trim, s * (W - 0.02), belt + 0.04, c1 - 0.2, 0.12, 0.04, 0.05)
+        b.rod(chrome, (s * 0.6, 0.27, -h + 0.3), (s * 0.6, 0.27, -h - 0.05), 0.04, 8, True)
+        b.box(chrome, s * 0.92, 0.72, -h - 0.005, 0.15, 0.36, 0.02)
+    skin_line(b, trim, [(x, belt + 0.02 - abs(x) * 0.02, c1 + 0.15) for x in (-0.8, -0.4, 0, 0.4, 0.8)], (0, 1, 0))
+    skin_line(b, trim, [(x, belt + 0.02 - abs(x) * 0.02, c0 - 0.12) for x in (-0.8, -0.4, 0, 0.4, 0.8)], (0, 1, 0))
+    for i in range(1, 4): b.box(chrome, 0, 0.62 + i * 0.05, h + 0.025, 1.15, 0.012, 0.015)
+    b.box(chrome, 0, belt - 0.03, h - 0.12, 0.02, 0.07, 0.06); b.box(M('plate', '#c8c8b8', 0.5), 0, 0.42, h + 0.065, 0.32, 0.12, 0.01)
+    for z in (-1.1, -0.2, 0.4): b.box(trim, 0, top - 0.057, z, rw * 1.9, 0.004, 0.012)
+    b.box(trim, -0.5, 0.8, 0.928, 0.5, 0.008, 0.006); b.box(trim, -0.5, 0.92, 0.928, 0.5, 0.008, 0.006); b.box(chrome, -0.5, 0.89, 0.922, 0.08, 0.015, 0.01)
+    b.box(trim, -0.05, 0.9, 0.928, 0.3, 0.08, 0.008)
+    for i in range(5): b.box(chrome, -0.05, 0.87 + i * 0.015, 0.922, 0.28, 0.005, 0.005)
     # benches
     for z, bh in ((0.4, 0.58), (-1.0, 0.62)):
         b.rbox(lea, 0, 0.43, z + 0.05, 1.95, 0.18, 0.58, 0.07, 2, 0.01)

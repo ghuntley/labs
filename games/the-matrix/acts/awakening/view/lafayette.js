@@ -1,4 +1,4 @@
-import { THREE, load, node, take, own, meshes, lights, view, canvasTex, halo, pool, shaft, door, screen, place, haze, damp, lerp, clamp, rng, flashK, gain, liveGain, lux, full } from './kit.js';
+import { THREE, load, node, take, own, meshes, lights, view, canvasTex, halo, pool, shaft, door, screen, place, haze, damp, lerp, clamp, rng, flashK, gain, liveGain, lux, full, shafts as fixedShafts, pristine } from './kit.js';
 import { chevalGlass, strands, lenses } from './mirrors.js';
 import { bend, pointOf } from './rig.js';
 
@@ -67,6 +67,7 @@ export async function build(ctx) {
   const day = variant === 'day' || variant === 'bricked', bricked = variant === 'bricked', rich = full(R);
   const [M, W] = await Promise.all([load(ctx, 'lafayette'), day ? null : load(ctx, 'lafayette_wings')]);
   node(M, 'vestibule').visible = day; node(M, 'bricks').visible = bricked;
+  for (const n of ['vestibule', 'bricks']) node(M, n).userData.contact = false;
   const chair = take(M, 'armchair');
   const props = { chair_a: chair, chair_b: chair.clone(), table1313: take(M, 'table1313'), sidetable: take(M, 'sidetable'), phone: take(M, 'phone'), water: take(M, 'water'), curtains: take(M, 'curtains'), door: door(M, 'door', 1.7), sidedoor: door(M, 'sidedoor', 1.7) };
   const glow = own(M, /glow_candle/); const glow0 = glow.emissiveIntensity;
@@ -101,8 +102,15 @@ export async function build(ctx) {
     { pos: [-7.5, 2.5, 5.5], color: 0xffc890, intensity: 3, range: 7 },
     { pos: [7.2, 2.8, 0.5], color: 0xd0dcd8, intensity: 5, range: 8 },
   ]);
+  // Light down the stairwell from its skylight, through the operations room window and from the work lights.
+  const work = (x, z, yaw) => ({ type: 'cone', pos: [x + Math.sin(yaw) * 0.1, 2.25, z + Math.cos(yaw) * 0.1], target: [x + Math.sin(yaw) * 4, 0.8, z + Math.cos(yaw) * 4], r0: 0.2, radius: 1.5, color: 0xd8f0f0, intensity: 0.6, soft: 0.9, falloff: 1.6 });
+  const [wellRay, ...opsRays] = W ? fixedShafts(ctx, [
+    { pos: [wx - 0.3, 7.9, wz - 0.4], target: [wx + 0.3, -12, wz + 0.4], size: [1.8, 3], color: 0x9fc4d0, intensity: 3, density: 0.12, soft: 0.8, falloff: 1.2 },
+    { pos: [9.2, 2.3, -4.1], target: [9.8, 0, 0.2], size: [1.3, 2.4], color: 0x78b8c0, intensity: 0.9, soft: 0.6 },
+    work(6.2, -2.6, 0.9), work(11.2, -3.3, -0.6), work(6.0, 3.2, 2.2),
+  ]) : [];
   // Lights that serve one shot. They are dark at load so they do not shift the room's exposure.
-  const spot = (color, o = {}) => (rich && q.detail > 0 ? R.addLight({ type: 'point', pos: [0, -60, 0], color, intensity: 0, range: 4, volumetric: 0, priority: 3, ...o }) : null);
+  const spot = (color, o = {}) => (rich && q.detail > 0 ? R.addLight({ type: 'point', pos: [0, -60, 0], color, intensity: 0, range: 4, volumetric: 0, priority: 3, contact: false, ...o }) : null);
   const hz = haze(q.detail && !rich ? 8 : 0, [-4, 1, -3, 4, 3, 2], day ? 0xcccccc : 0x6a90a0, 0.25, 4); root.add(hz);
 
   // ---- operations room extras
@@ -113,24 +121,41 @@ export async function build(ctx) {
     props.opschair = take(W, 'opschair'); leads = take(W, 'leads'); props.opschair.add(leads); leads.visible = false;
     const mf = props.mirror = take(W, 'mirrorframe');
     glass = chevalGlass(ctx, 0.9, 1.7); glass.mesh.position.set(0, 1.2, 0); mf.add(glass.mesh);
-    web = strands(ctx, 5);
+    web = strands(ctx, glass, 2);
     scope = screen(0.64, 0.5, 384, drawScope, { k: 1 }); place(scope, LY.scope || [7.6, 1.32, -3.24], 0, root);
     const [vx, vy, vz, va] = LY.vitals || [11, 1.4, 2, -2.3];
     vitals = screen(0.44, 0.34, 256, drawVitals, { k: 1 }); place(vitals, [vx + Math.sin(va) * 0.01, vy, vz + Math.cos(va) * 0.01], va, root);
     alarm = halo(0xff2010, 2.5, 0, [9.5, 3.2, 0.5]); root.add(alarm);
-    pillcase = take(W, 'pillcase'); lid = pillcase.getObjectByName('pillcase_lid'); pillcase.visible = false; root.add(pillcase);
-    keyL = spot(0xffe2c4, { only: 'chars', specular: 0.2 }); fillL = spot(0xcfe8e8, { specular: 0.4 }); alarmL = spot(0xff2a14, { range: 9, flicker: 'pulse', rate: 1.2 });
+    pillcase = take(W, 'pillcase'); lid = pillcase.getObjectByName('pillcase_lid'); pillcase.visible = false; root.add(pillcase); pristine(pillcase, props.phone, props.water);
+    keyL = spot(0xffe2c4, { only: 'chars', specular: 0.2, fxShare: 0 }); fillL = spot(0xcfe8e8, { specular: 0.4 }); alarmL = spot(0xff2a14, { range: 9, flicker: 'pulse', rate: 1.2 });
   }
 
   // ---- the pills and their reflection in Morpheus's lenses
   const pillGeo = new THREE.CapsuleGeometry(0.0055, 0.013, 8, 16);
-  const mk = c => { const m = new THREE.Mesh(pillGeo, new THREE.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: 0.25, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 })); m.rotation.x = Math.PI / 2; return m; };
-  const red = mk(0xe00810), blue = mk(0x1040f0); const pillsG = new THREE.Group(); pillsG.add(red, blue); pillsG.visible = false; root.add(pillsG);
+  const mk = (c, e) => { const m = new THREE.Mesh(pillGeo, new THREE.MeshPhysicalMaterial({ color: c, emissive: e, emissiveIntensity: 0.25, roughness: 0.22, clearcoat: 0.6, clearcoatRoughness: 0.08, specularIntensity: 0.5 })); m.userData.finish = false; m.rotation.x = Math.PI / 2; return m; };
+  const red = mk(0x900008, 0xff0010), blue = mk(0x0820a0, 0x1040ff); const pillsG = new THREE.Group(); pillsG.add(red, blue); pillsG.visible = false; root.add(pillsG);
   const lens = W ? lenses(ctx, { pill: k => (k > 0 ? red : blue), chair: props.chair_b, hide: [props.table1313, props.water, pillcase] }) : null;
 
   let bolt = 0, fl = 0, dim = 0, lastScope = -1, lastVitals = -1, age = 0;
-  const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), nrm = new THREE.Vector3();
-  const TIPS = ['index3R', 'middle3R', 'ring3R', 'pinky3R', 'thumb3R'];
+  const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), nrm = new THREE.Vector3();
+  const TIPS = ['middle3R', 'index3R'];
+  // Strands between the glass and Neo's fingertips, laid once his pose is final.
+  function drawOut(g, s, t) {
+    const neo = s.touch && s.touchAt && g.actor('neo'), nf = neo && V.figure(neo);
+    if (!nf?.bones?.handR) return web.hide();
+    nf.root.updateMatrixWorld(true);
+    nrm.set(0, 0, 1).transformDirection(glass.mesh.matrixWorld);
+    const pull = s.pull || 0, U = glass.U, sc = nf.scale || 1;
+    TIPS.forEach((n, i) => {
+      const b = nf.bones[n];
+      if (b) { b.localToWorld(v2.set(-0.021, -0.001, 0)); v4.set(-1, 0, 0).transformDirection(b.matrixWorld); } else { pointOf(nf, 'handR', v2); v4.copy(nrm).negate(); }
+      // Each strand leaves the glass near the point of contact and snaps in its own time.
+      glass.local(v2, v3); const join = clamp(v3.z / 0.08, 0, 0.85); v3.x = lerp(v3.x, U.touch.value.x, join); v3.y = lerp(v3.y, U.touch.value.y - 0.012, join); v3.z = 0.0005;
+      glass.mesh.localToWorld(v1.copy(v3));
+      const life = clamp(1 - (pull - [0.55, 0.35][i]) / [0.45, 0.4][i], 0, 1);
+      web.set(i, v1, nrm, v2, v4, [0.0085, 0.0075][i] * sc, pull > 0.01 ? life : 0, t);
+    });
+  }
   const aim = (l, p, k, d) => { if (!l) return; if (!p) { l.intensity = 0; return; } l.position.set(p[0], p[1], p[2]); l.intensity = lux(R, k, d); l.distance = d * 4; };
 
   return view(ctx, { props,
@@ -160,6 +185,9 @@ export async function build(ctx) {
       opsRoom.visible = inOps || sideOpen; scope.visible = vitals.visible = opsRoom.visible;
       hall.visible = inHall || frontOpen; well.visible = hall.visible && (inHall || cx < 0);
       M.visible = !(inOps && !sideOpen) && !(inHall && !frontOpen);
+      // Seen end-on from inside the well the shaft would only veil the view, so it thins there.
+      if (wellRay) wellRay.set(well.visible ? (Math.abs(cx - wx) < 1.4 && Math.abs(cz - wz) < 2.2 ? 0.08 : 1) * (1 + f * 1.5) : 0);
+      opsRays.forEach((r, i) => r.set(opsRoom.visible ? (i ? 1 : 1 + f * 2) : 0));
       props.chair_a.visible = props.chair_b.visible = M.visible && (g.props.get('chair_a')?.visible ?? true);
       if (!opsRoom.visible) { props.opschair.visible = props.mirror.visible = false; }
       leads.visible = !!s.wired;
@@ -170,21 +198,8 @@ export async function build(ctx) {
       age = s.touch ? age + dt : 0; if (s.touch) U.age.value = age;
       U.ripple.value = damp(U.ripple.value, s.touch ? 1 : s.liquid ?? (U.heal.value >= 1 ? 0.25 : 0), s.touch ? 6 : 1.5, rdt || 1);
       U.dent.value = damp(U.dent.value, s.touch ? 0.6 + (s.pull || 0) * 0.6 : 0, 8, rdt || 1);
+      U.pull.value = damp(U.pull.value, s.touch ? Math.min(1, (s.pull || 0) * 1.8) : 0, s.touch ? 8 : 3, rdt || 1);
       if (s.touchAt) { glass.local(v1.fromArray(s.touchAt), v2); U.touch.value.set(v2.x, v2.y); }
-      const neo = g.actor('neo'), nf = neo && V.figure(neo);
-      if (s.touch && s.touchAt && nf?.bones?.handR) {
-        nf.root.updateMatrixWorld(true);
-        nrm.set(0, 0, 1).transformDirection(glass.mesh.matrixWorld);
-        const pull = s.pull || 0;
-        TIPS.forEach((n, i) => {
-          const b = nf.bones[n]; if (b) b.localToWorld(v2.set(-0.018, 0, 0)); else pointOf(nf, 'handR', v2);
-          // Each strand leaves the glass near the point of contact and snaps in its own time.
-          glass.local(v2, v3); v3.x = lerp(v3.x, U.touch.value.x, 0.5); v3.y = lerp(v3.y, U.touch.value.y, 0.5); v3.z = 0;
-          glass.mesh.localToWorld(v1.copy(v3));
-          const life = clamp(1 - (pull - i * 0.08) / (0.75 + (i % 2) * 0.2), 0, 1);
-          web.set(i, v1, v2, (i === 1 ? 0.011 : 0.007) * life * (0.9 + 0.1 * Math.sin(t * 9 + i)));
-        });
-      } else web.hide();
 
       if (opsRoom.visible) {
         if (t - lastScope > 0.08 || lastScope < 0) { scope.userData.draw(s.lock || 0, t, s.cur ?? 0.3, s.target ?? 0.7); lastScope = t; }
@@ -207,7 +222,7 @@ export async function build(ctx) {
           else m.position.set(mo.pos[0] + 0.45, 0.98, mo.pos[2] - k * 0.25);
           m.rotation.set(Math.PI / 2, 0, mo.yaw + 0.6 * k);
           m.scale.setScalar(s.sel === k ? 1.15 : 1);
-          m.material.emissiveIntensity = (s.reflect ? 0.5 : 0.12) * liveGain(R);
+          m.material.emissiveIntensity = (s.reflect ? 0.6 : 0.22) * liveGain(R);
           m.visible = !(s.taken === k);
         }
         const hb = s.inHand && V.figure(s.inHand)?.bones?.index3R;
@@ -215,13 +230,15 @@ export async function build(ctx) {
       }
       pillcase.visible = !!s.pillcase;
       if (s.pillcase) { pillcase.position.fromArray(s.pillcase); pillcase.rotation.y = Math.PI / 2; if (lid) lid.rotation.x = -1.9 * (s.caseOpen || 0); }
+      if (keyL) keyL.color.set(s.reflect ? 0xc8e0d8 : 0xffe2c4);
       aim(keyL, s.keyL, s.keyK ?? 0.6, 1.6); aim(fillL, s.fillL, s.fillK ?? 0.4, 1.2);
     },
     late(dt, rdt, g, s) {
       if (!W) return;
+      drawOut(g, s, glass.U.time.value);
       const mo = g.actor('morpheus');
       lens.update(s, g, mo, mo && V.figure(mo), rdt);
-      if (opsRoom.visible && props.mirror.visible) glass.draw(rdt || 1, [props.mirror], s.glass ? 0 : q.detail > 1 ? 1 / 20 : 1 / 8);
+      if (opsRoom.visible && props.mirror.visible) glass.draw(rdt || 1, [props.mirror, ...web.list], s.glass ? 0 : q.detail > 1 ? 1 / 20 : 1 / 8);
     },
     dispose() { glass?.dispose(); lens?.dispose(); },
   });

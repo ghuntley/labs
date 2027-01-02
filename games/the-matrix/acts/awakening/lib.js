@@ -1,8 +1,8 @@
 // Shared staging helpers for act 1. Pure simulation code.
 import { A } from './tuning.js';
 import { clamp, damp, dist2, lerp, local, mix3, yawTo, wrap, dampAngle } from '../../core/util.js';
-import { frame, cov, ots, two, aperture, bodyPoint, live, aspectOf, tallness, fitFov, scrubShot } from './cine.js';
-export { frame, cov, ots, two, aperture, bodyPoint, live, scrubShot, aspectOf, tallness, fitFov };
+import { frame, cov, ots, two, aperture, bodyPoint, live, aspectOf, tallness, fitFov, scrubShot, sweep } from './cine.js';
+export { frame, cov, ots, two, aperture, bodyPoint, live, scrubShot, aspectOf, tallness, fitFov, sweep };
 export { A, clamp, damp, dist2, lerp, local, mix3, yawTo, wrap, dampAngle };
 
 // Per-beat state shared with set views. Views only read it.
@@ -83,8 +83,10 @@ export function shotOn(g, a, [r, u, f], o = {}) {
 }
 const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 export const lens = (ap, d, fov = 40) => aperture(ap, d, fov);
+// Gentle depth of field for wide and travelling shots driven by hand.
+export const softLens = (c, soft = A.dofWide) => { c.aperture = aperture(soft, dist3(c.pos, c.look), c.fov); };
 export const shot = (g, pos, look, o = {}) => {
-  const { span, tall, ...rest } = o;
+  const { span, tall, ...rest } = o; if (o.aperture === 'wide') o = { ...rest, aperture: A.dofWide };
   const p = g.cam.shot({ pos, look, fov: 40, ...rest, aperture: Array.isArray(pos) && Array.isArray(look) ? lens(o.aperture ?? 0.3, o.focus ?? dist3(pos, look), o.fov ?? 40) : o.aperture });
   if (span || tall) fit(g, span, tall);
   return p;
@@ -311,3 +313,13 @@ export const bend = (a, o = {}) => (a.data.bend = { now: 1, ...o });
 export const unbend = (a, now = false) => { if (!a.data.bend) return; if (now) delete a.data.bend; else Object.assign(a.data.bend, { now: 0, w: 0, rate: 5 }); };
 // Hold a body still for close staging: no idle glances, fidgets or talking gestures.
 export const still = (a, o = {}) => { Object.assign(a.data, { glance: false, fidget: false, gestures: false, ...o }); return a; };
+// The hotel corridor and room 303 on the night of the opening. Exposure is fixed and the torches and shafts
+// carry their own beams, so general haze stays off: it only dims the room.
+export const HOTEL_NIGHT = { ambient: { sky: '#6a9aa0', ground: '#2a3a3a', intensity: 0.5, fill: 0.5 }, fog: { density: 0.012, color: '#0e2426' }, vol: false,
+  fill: { key: 0.7, rim: 1.2, color: '#c0e4e8', rimColor: '#70e0e8' }, charLimit: 1.3, autoExposure: false, exposure: 0.8, grade: { teal: 0.9, contrast: 1.1, cool: 0.2 }, bloom: 0.1, vignette: 0.4 };
+// Probe the hotel room so staging fits whatever layout finale ships.
+export function roomBox(g) {
+  const c = g.anchor('room_mid'), o = [c[0], 1.2, c[2]];
+  const hit = (d, f) => g.world.raycast(o, d, 12, 'walk')?.t ?? f;
+  return { c, e: c[0] + hit([1, 0, 0], 3), n: c[2] - hit([0, 0, -1], 3), s: c[2] + hit([0, 0, 1], 3), w: c[0] - hit([-1, 0, 0], 3) };
+}

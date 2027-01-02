@@ -25,8 +25,8 @@ export default {
     clock: { kind: 'clock', pos: [-1.3, 0.9, 2.42], yaw: -2.0, size: [0.24, 0.08, 0.14] },
   },
   emitters: [{ fx: 'dust_motes', pos: [0, 1.5, 0], size: [5, 2, 4] }],
-  env: { interior: true, reverb: 'room', ambient: { sky: '#7a8070', ground: '#2e2a20', intensity: 0.2 }, fog: { density: 0.008, color: '#14160f' }, vol: { density: 0.012, lights: 0.6 }, grade: { strength: 0.4, teal: 0.4, warm: 0.15, sat: 0.85 }, autoExposure: [-0.5, 1.0], key: 0.055 },
+  env: { interior: true, reverb: 'room', finish: { imperfect: 1, weather: 1, wear: 1.1, damp: 0.2, dust: 0.8 }, hdri: { id: 'home', mix: 0.3 }, contact: 1.1, grounding: 1.1, ambient: { sky: '#6c8478', ground: '#242c24', intensity: 0.2 }, fog: { density: 0.008, color: '#101814' }, vol: { density: 0.012, lights: 0.6 }, grade: { strength: 0.6, teal: 0.6, warm: -0.1, sat: 0.75 }, autoExposure: [-0.5, 1.0], key: 0.055 },
   // Main monitor screen centre, facing +Z.
   layout: { screen: [-1.3, 1.011, -2.373], screenSize: [0.368, 0.289], window: [-3.5, 1.7, 0.9] },
-  variants: { morning: { look: 'matrix-interior', ambience: 'apartment', env: { morning: true, ambient: { sky: '#b0b8a0', ground: '#4a4436', intensity: 0.45 }, key: 0.11, autoExposure: [-1, 1.5] } } },
+  variants: { morning: { look: 'matrix-interior', ambience: 'apartment', env: { morning: true, hdri: { id: 'kitchen', mix: 0.3 }, ambient: { sky: '#a4b8ac', ground: '#3c4438', intensity: 0.3 }, key: 0.075, autoExposure: [-1.5, 1.2], grade: { contrast: 1.15 } } } },
 };

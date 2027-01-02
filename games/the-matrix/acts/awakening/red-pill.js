@@ -1,7 +1,7 @@
 import lines from './lines/red-pill.js';
 import { clipOr, begin, hold, q, hero, scene, seat, stand, npc, shot, cover, reply, explore, reveal, chatter, lerp, camSet, thunder, aside, frame, cov, scrubShot, bend, unbend, still, bodyPoint, local, mix3, yawTo, tallness, aspectOf } from './lib.js';
 import { overlay, pills, signalLock, lookAround, swipe, attend, focus, struggle } from './play.js';
-import { atMirror as G, MIRROR_N } from './sets/lafayette.js';
+import { atMirror as G } from './sets/lafayette.js';
 
 const PI = Math.PI;
 const NIGHT = { variant: 'night' };
@@ -46,6 +46,46 @@ function inGlass(g, from, o = {}) {
   return shot(g, pos, o.look ? G(...o.look) : img, { fov: o.fov || 34, focus: dist(pos, img), aperture: o.aperture ?? 0.25, span: o.span || 0.7, dur: o.dur || 0, to: to ? { pos: to } : o.dur ? { fov: (o.fov || 34) - 3 } : undefined, linear: true });
 }
 
+// The insert of Neo's hand at the glass. For these close shots alone he sits an arm's length off, so the
+// forearm runs straight into the wrist and the hand meets its reflection side on.
+const clamp01 = v => Math.max(0, Math.min(1, v));
+function reachGlass(g, st, neo, B) {
+  const T = [-0.1, 1.11], [px, , pz] = G(0.27, 0, 0.78);
+  neo.place([px, 0, pz, -2.1]); neo.look(G(T[0], T[1], 0));
+  st.touchAt = G(T[0], T[1], 0);
+  // From his shoulder to the point he touches, in the mirror's frame.
+  const l = Math.hypot(0.46, 0.07, 0.61), u = [-0.46 / l, 0.07 / l, -0.61 / l], o = G(0, 0, 0);
+  const dir = ([x, y, d]) => { const w = G(x, y, d); return inActor(neo, [w[0] - o[0], y, w[2] - o[2]]); };
+  const aim = dir(u), palm = dir([0.25, -1, -0.1]);
+  // Two fingers lead and the others hang beneath them, apart, so the hand has depth from the side.
+  const reachTo = (d, lift = 0, open = 0) => {
+    const b = d + 0.1, lean = 14 - 16 * clamp01(d / 0.18);
+    B.add = { spine: [lean, -8, 0], chest: [lean * 0.5, -8, 0] };
+    B.reach = { R: { at: G(T[0] - u[0] * b, T[1] - u[1] * b + lift, -u[2] * b), elbow: [0.6, -1, 0] } };
+    B.hand = { R: { dir: aim, palm } };
+    B.grip = { R: [0.15 + open * 0.1, 0.05 + open * 0.06, 0.08 + open * 0.06, 0.45 - open * 0.05, 0.55 - open * 0.06, 0.7 + open * 0.2, 0.4, 1.1] };
+  };
+  const tall = tallness(aspectOf(g));
+  let wide = false, last = [0.14, 0];
+  const side = (d, k = 0) => {
+    last = [d, k];
+    const at = G(T[0] + 0.05 + d * 0.25, T[1] - 0.02, 0.07 + d * 0.4);
+    const pos = wide ? G(T[0] - lerp(0.24, 0.18, tall), T[1] + 0.11, 0.37 + d * 0.4) : G(T[0] - lerp(0.32, 0.22, tall) + k * 0.03, T[1] + 0.05, 0.31 + d * 0.4);
+    camSet(g, pos, at, 32, 0, 0.28); g.cam.aperture = 0.02;
+  };
+  neo.hands.R = 'relaxed'; reachTo(0.14, -0.05);
+  st.keyL = null; st.lit = { who: 'neo', part: 'handR', h: 0.6, key: 0.25, rim: 0.7, ang: 85, el: 60, side: -1, color: '#d0e4e4', rimColor: '#90d8e0', spec: 0.35 };
+  g.grade({ exposure: -0.8 }, true);
+  side(0.14);
+  return {
+    to(v) { const d = lerp(0.14, 0, v); reachTo(d, lerp(-0.05, 0, Math.min(1, v * 1.5))); side(d, v * 0.6); },
+    touch() { reachTo(0); st.touch = 1; },
+    turn() { wide = true; side(...last); },
+    pull(v) { const d = v * 0.2; st.pull = v; reachTo(d, v * 0.015, v); side(d, 0.6); },
+    done() { st.lit = null; st.keyL = G(-0.5, 1.8, 0.9); st.touch = 0; delete B.grip; g.grade({ exposure: 0 }, true); neo.place('ops_chair'); },
+  };
+}
+
 export default {
   id: 'red-pill', lines, sets: ['lafayette'], cast: ['neo:casual', 'morpheus', 'trinity', 'apoc', 'switch', 'cypher:coat'], clips: ['handshake', 'drink', 'swallow', 'sit_offer', 'look_hands'], fx: ['goo'],
   beats: [
@@ -57,7 +97,7 @@ export default {
         // Straight down the well, turning as it sinks.
         reveal(g, 0.8); neo.place([wx + 1.5, 0, wz + 1.2, PI]); tr.place([wx + 1.5, 0, wz + 0.2, PI]);
         neo.walk([wx + 1.4, 0, wz - 0.2], { speed: 0.5, direct: true }); tr.walk([wx + 1.9, 0, wz - 0.6], { speed: 0.5, direct: true });
-        await shot(g, [wx - 0.1, 5.5, wz + 0.2], [wx, -25, wz + 0.25], { fov: 46, roll: 1.2, dur: q(g, 4), to: { pos: [wx, 2.5, wz + 0.05], roll: 2.1 }, linear: true, aperture: 0 });
+        await shot(g, [wx - 0.1, 5.5, wz + 0.2], [wx, -25, wz + 0.25], { fov: 46, roll: 1.2, dur: q(g, 4), to: { pos: [wx, 2.5, wz + 0.05], roll: 2.1 }, linear: true, focus: 12, aperture: 'wide' });
         neo.place('stairs'); tr.place([-8.6, 0, 5.6, PI / 2]);
       });
       tr.walk('hall_door2', { speed: 1.5 });
@@ -150,7 +190,7 @@ export default {
       lean(neo, 10);
       // Blue in his right hand (screen left from Neo's seat), red in his left.
       const hands = () => { unbend(mo, true); mo.hands.R = mo.hands.L = null; if (clipOr(g, 'sit_offer')) mo.pose('sit_offer'); else { mo.ik.handR = [-0.86, 0.96, -0.24]; mo.ik.handL = [-0.86, 0.96, -0.76]; mo.hands.R = mo.hands.L = 'open'; } still(mo); st.pills = 1; };
-      const palm = (part, k) => (a, b, i, d) => { st.fillL = [-0.6, 1.4, -0.5 + k * 0.4]; st.fillK = 0.35; frame(g, mo, 'ecu', { part, ang: -k * 18, el: 50, h: 0.2, fov: 28, dur: d + 1, to: { h: 0.16 }, soft: 0.3, clip: false, light: { ...DARK, key: 0.5 } }); };
+      const palm = (part, k) => (a, b, i, d) => { st.fillL = [-0.6, 1.4, -0.5 + k * 0.4]; st.fillK = 0.2; frame(g, mo, 'ecu', { part, ang: -k * 18, el: 50, h: 0.2, fov: 28, dur: d + 1, to: { h: 0.16 }, soft: 0.3, clip: false, light: { ...DARK, key: 0.5 } }); };
       await scene(g, async () => {
         st.pillcase = [-0.1, 0.7, -1.0]; g.prop('water').show(false);
         WIDE(mo, neo, 0, 6); await g.say('pills.1');
@@ -164,12 +204,12 @@ export default {
       for (;;) {
         // Reflected in his lenses. Neo stays in the room so that the glass can hold him.
         st.reflect = 1; st.sel = 0; st.pick = 0; still(mo); mo.look(null);
-        bend(mo, { head: [4, 0, 0], reach: { R: { at: [-0.86, 0.95, -0.26], elbow: [0.5, -1, -0.5] }, L: { at: [-0.86, 0.95, -0.74], elbow: [-0.5, -1, -0.5] } }, hand: { R: { dir: [-0.1, 0.1, 1], palm: [0, 1, 0] }, L: { dir: [0.1, 0.1, 1], palm: [0, 1, 0] } }, curl: { R: [0.15, 0.15, 0.2, 0.25], L: [0.15, 0.15, 0.2, 0.25] } });
-        st.lit = { who: 'morpheus', ...DARK, key: 0.5, ang: 50 }; st.keyL = [-0.2, 1.7, 0.3]; st.keyK = 0.7; st.fillL = [-0.7, 1.6, -0.5]; st.fillK = 0.15;
+        bend(mo, { head: [4, 0, 0], reach: { R: { at: [-0.86, 0.95, -0.26], elbow: [0.5, -1, -0.5] }, L: { at: [-0.86, 0.95, -0.74], elbow: [-0.5, -1, -0.5] } }, hand: { R: { dir: [-0.35, 0.1, 1], palm: [0, 1, -0.15] }, L: { dir: [0.35, 0.1, 1], palm: [0, 1, -0.15] } }, curl: { R: [0.22, 0.25, 0.3, 0.35], L: [0.22, 0.25, 0.3, 0.35] } });
+        st.lit = { who: 'morpheus', ...DARK, key: 0.45, rim: 0.5, ang: 65, el: 35, color: '#90c8d8', spec: 0.4 }; st.keyL = [-0.2, 1.7, 0.3]; st.keyK = 0.9; st.fillL = [-0.7, 1.6, -0.5]; st.fillK = 0.2; g.grade({ exposure: -0.4 }, true);
         camSet(g, [-0.6, 1.33, -0.5], [-1.1, 1.33, -0.5], 24);
         const promise = aside(g, 'pills.4');
         const pick = await pills(g, { talk: promise, onStep: (sel, p) => { st.sel = sel; st.pick = p; } });
-        await promise; st.reflect = 0; st.lit = st.keyL = st.fillL = null; unbend(mo, true); mo.look(neo);
+        await promise; st.reflect = 0; g.grade({ exposure: 0 }, true); st.lit = st.keyL = st.fillL = null; unbend(mo, true); mo.look(neo);
         if (pick === 'red') break;
         await scene(g, async () => { FRONT.neo(neo, mo, 0, 2); neo.anim('swallow'); g.sfx('gulp'); await g.fadeOut(q(g, 1), [0.02, 0.05, 0.2]); overlay(g, 'card', { text: 'Mr. Anderson', sub: 'Employee of the month. Every month.', bg: '#040a1c', color: '#8fb4ff' }); await g.say('blue.1'); await hold(g, 1.5); g.screen(null); g.post.fadeColor = [0, 0, 0]; FRONT.morpheus(mo, neo, 0, 3); await reveal(g, 0.6); await g.say('blue.2'); }, { keep: true });
       }
@@ -260,32 +300,28 @@ export default {
       }, { keep: true });
 
       // Reach out and touch it.
-      const T = [0.1, 1.16], touch = G(T[0], T[1], 0); st.touchAt = touch;
-      const into = inActor(neo, MIRROR_N.map(v => -v));
-      const reachTo = (d, lift = 0) => { B.reach = { R: { at: G(T[0] + 0.01, T[1] + lift, d + 0.1), elbow: [0.6, -1, 0] } }; B.hand = { R: { dir: [into[0], 0.12, into[2]], palm: [0, -1, 0] } }; };
-      neo.hands.R = 'point'; reachTo(0.22, -0.15);
-      // Side on, so fingertip meets fingertip.
-      const side = (k = 0, fov = 30) => camSet(g, G(-0.62 + k * 0.12, 1.2, 0.36), G(T[0], T[1] - 0.01, 0.06), fov, 0, 0.4);
-      side();
-      await swipe(g, { label: 'Push left to touch the glass', dir: [-1, 0], sec: 1.1, sfx: 'cloth', color: SILVER, onStep: v => { st.reach = v; reachTo(lerp(0.22, -0.01, v), lerp(-0.15, 0, Math.min(1, v * 1.5))); side(v * 0.6); } });
-      reachTo(-0.01); st.touch = 1; g.sfx('splash', { vol: 0.6 }); g.sfx('goo');
+      const hand = reachGlass(g, st, neo, B);
+      await swipe(g, { label: 'Push left to touch the glass', dir: [-1, 0], sec: 1.1, sfx: 'cloth', color: SILVER, onStep: v => { st.reach = v; hand.to(v); } });
+      hand.touch(); g.sfx('splash', { vol: 0.6 }); g.sfx('goo');
       neo.emote('surprise');
-      const dream = chatter(g, [['dream.1', 'dream.2']], { onLine: (id) => { if (id === 'dream.2') { const k = tallness(aspectOf(g)); camSet(g, mix3(G(-0.7, 1.3, 0.75), G(-0.75, 1.55, 0.95), k), G(T[0] + 0.05, T[1] + 0.05, lerp(0.25, 0.27, k)), 38, 0, 0.9); } } });
+      // A second angle from further behind the knuckles.
+      const dream = chatter(g, [['dream.1', 'dream.2']], { onLine: (id) => { if (id === 'dream.2') hand.turn(); } });
       await hold(g, 0.6);
       await swipe(g, { talk: dream, label: 'Pull right to draw your hand away', dir: [1, 0], sec: 3, drain: 0.15, sfx: 'goo', color: SILVER,
-        onStep: v => { st.pull = v; reachTo(lerp(-0.01, 0.2, v), v * 0.04); if (v > 0.3) neo.hands.R = 'open'; neo.effect('chrome', v > 0.02 ? 0.06 + v * 0.08 : 0); } });
-      st.touch = 0; g.fx('goo', { pos: G(T[0], T[1], 0.25), kind: 'chrome', scale: 0.4 }); g.sfx('goo', { rate: 1.3 }); thunder(g, 0.7);
+        onStep: v => { hand.pull(v); neo.effect('chrome', v > 0.5 ? (v - 0.5) * 0.28 : 0); } });
+      hand.done(); neo.effect('chrome', 0.14);
+      g.fx('goo', { pos: G(0.1, 1.16, 0.25), kind: 'chrome', scale: 0.4 }); g.sfx('goo', { rate: 1.3 }); thunder(g, 0.7);
       await dream;
       // He stares at the silvered hand.
       B.add = { spine: [8, -6, 0], chest: [4, -6, 0] };
-      const held = neo.at(0.2, 1.12, 0.4);
-      B.reach = { R: { at: held, elbow: [0.7, -1, 0] } }; B.hand = { R: { dir: [-0.2, 1, 0.25], palm: [-0.3, 0, -1] } }; neo.hands.R = 'open';
+      const held = neo.at(0.2, 1.14, 0.4);
+      B.reach = { R: { at: held, elbow: [0.7, -1, 0] } }; B.hand = { R: { dir: [-0.2, 1, 0.25], palm: [-0.3, 0.1, -1] } }; B.grip = { R: [0.15, 0.1, 0.12, 0.18, 0.25, 0.9, 0.3, 0.9] }; neo.hands.R = 'open';
       neo.look(held); neo.emote('fear', 0.7);
       await scene(g, async () => {
         g.tween(6, u => neo.effect('chrome', 0.14 + u * 0.1));
-        frame(g, neo, 'cu', { part: 'handR', off: [0, 0.04, 0], ang: -25, el: 5, h: 0.36, fov: 30, dur: 2, to: { h: 0.3 }, clip: false, light: { ...LAB, key: 0.6 } });
+        frame(g, neo, 'cu', { part: 'handR', off: [0, 0.04, 0], ang: 20, el: 4, x: -0.15, h: 0.36, fov: 32, dur: 2, to: { h: 0.3 }, clip: false, light: { ...LAB, key: 0.6 } });
         await hold(g, 1.4);
-        await cover(g, ['dream.3', 'dream.4'], { neo: (a, b, i, d) => frame(g, a, 'mcu', { ang: 30, h: 0.62, x: -0.15, y: 0.35, dur: d + 1, tall: { ang: 38, x: 0.25, y: 0.25, span: 0.62 } }), morpheus: cov('mcu', { ang: -15, el: -6, h: 0.55, x: 0.2, light: { key: 0.75 } }) }, { pair: [neo, mo], look: false });
+        await cover(g, ['dream.3', 'dream.4'], { neo: (a, b, i, d) => frame(g, a, 'mcu', { ang: 28, h: 0.66, x: 0.28, y: 0.3, dur: d + 1, tall: { ang: 38, x: 0.25, y: 0.25, span: 0.62 } }), morpheus: cov('mcu', { ang: -15, el: -6, h: 0.55, x: 0.2, light: { key: 0.75 } }) }, { pair: [neo, mo], look: false });
       }, { keep: true });
     } },
 
@@ -296,19 +332,22 @@ export default {
       const mo = npc(g, 'morpheus', 'morpheus', 'ops_front', { base: 'phone_talk', held: { handR: 'cellphone' } }), tr = npc(g, 'trinity', 'trinity', [10.2, 0, 1.55]);
       tr.turn(neo, true); tr.look(neo); mo.turn(neo, true); still(tr);
       bend(tr, { add: { spine: [14, 0, 0] }, reach: { R: { who: 'neo', part: 'armL', off: [0, 0.05, 0] } } });
-      const B = bend(neo, { add: { spine: [-6, 0, 0], head: [0, 0, 0] }, reach: { R: { part: 'chest', off: [0.18, 0.1, 0.3], elbow: [0.7, -1, 0] } }, hand: { R: { dir: [-0.2, 1, 0.3], palm: [-0.4, 0, -1] } } }); neo.hands.R = 'claw';
-      const map = { neo: cov('mcu', { ang: 20, h: 0.6, x: -0.1, y: 0.3 }), trinity: cov('mcu', { ang: 30, el: -12, h: 0.55, x: 0.15, hide: [neo] }), morpheus: cov('mcu', { ang: 15, el: -8, h: 0.55, x: -0.2 }), apoc: (a, b, i, d) => { a.look([6.6, 1.7, -2.6]); frame(g, a, 'mcu', { at: [6.6, 1.72, -2.75], h: 0.6, x: -0.15, dur: d + 1, track: 4, light: { key: 0.9, ang: 30, color: '#b0f0d0' } }); } };
+      // Fingers spread, the back of the silvered hand toward the room.
+      const held = (dx = 0, dy = 0) => neo.at(0.22 + dx, 1.2 + dy, 0.42);
+      const B = bend(neo, { add: { spine: [-6, 0, 0], head: [0, 0, 0] }, reach: { R: { at: held(), elbow: [0.7, -1, 0] } }, hand: { R: { dir: [-0.35, 1, 0.15], palm: [0.1, 0.1, -1] } }, grip: { R: [0.15, 0.1, 0.13, 0.18, 0.25, 1.15, 0.25, 0.85] } }); neo.hands.R = 'open'; neo.look(held());
+      const map = { neo: cov('mcu', { yaw: -90, ang: 26, h: 0.7, x: 0.28, y: 0.3, tall: { ang: 36, x: 0.25, y: 0.25, span: 0.66 } }), trinity: cov('mcu', { ang: 30, el: -12, h: 0.55, x: 0.15, hide: [neo] }), morpheus: cov('mcu', { ang: 15, el: -8, h: 0.55, x: -0.2 }), apoc: (a, b, i, d) => { a.look([6.6, 1.7, -2.6]); frame(g, a, 'mcu', { at: [6.6, 1.72, -2.75], h: 0.6, x: -0.15, dur: d + 1, track: 4, light: { key: 0.9, ang: 30, color: '#b0f0d0' } }); } };
       await scene(g, async () => {
         g.tween(8, u => neo.effect('chrome', 0.24 + u * 0.1)); g.cam.handheld = 1;
         await cover(g, ['spread.1', 'spread.2', 'spread.3'], map, { gap: 0.05 });
       }, { keep: true });
       // Fight the cold climbing your arm. It cannot be stopped.
       const cries = chatter(g, [['spread.4', 'spread.5']], { gap: 0.05 });
-      const push = scrubShot(g, neo, 'mcu', { ang: 12, h: 0.8, y: 0.3, to: { h: 0.55 }, hide: [mo] });
+      const push = scrubShot(g, neo, 'cu', { part: 'handR', off: [0, 0.03, 0], ang: 24, el: 4, h: 0.44, x: -0.2, y: 0.15, fov: 34, to: { h: 0.37, x: -0.15 }, clip: false, soft: 0.35, hide: [mo, tr, g.actor('cypher')],
+        tall: { ang: 14, h: 0.55, x: -0.3, y: 0.2, span: 0.5, to: { h: 0.5 } } });
       let sway = 0; const c0 = neo.fx.chrome || 0.3;
       await struggle(g, { futile: true, sec: Math.max(3.5, Math.min(7, cries.left)), label: 'Shake it off! Alternate left and right, or tap', color: SILVER, sfx: 'goo',
         onPush: d => { sway = d; g.shake(0.1); },
-        onStep: (v, k) => { neo.effect('chrome', lerp(c0, 0.41, v)); B.add.spine = [-6, sway * k * 8, sway * k * 4]; B.add.head = [-8 * v, -sway * k * 10, 0]; B.reach.R.off = [0.18 + sway * k * 0.06, 0.1 + v * 0.05, 0.3]; push(v); g.grade({ vignette: v * 0.6, aberration: v * 0.3 }); } });
+        onStep: (v, k) => { neo.effect('chrome', lerp(c0, 0.41, v)); B.add.spine = [-6, sway * k * 8, sway * k * 4]; B.add.head = [-8 * v, -sway * k * 10, 0]; B.reach.R.at = held(sway * k * 0.05, v * 0.03); B.grip.R = [0.15 + k * 0.2, 0.1 + k * 0.15, 0.13 + k * 0.15, 0.18 + k * 0.15, 0.25 + k * 0.15, 1.15, 0.25, 0.85]; push(v); g.grade({ vignette: v * 0.6, aberration: v * 0.3 }); } });
       await cries; g.grade({ vignette: 0.2, aberration: 0 });
       ap.look(null); g.possess(ap, { control: 'none' }); ap.pose('type'); g.banner('Apoc', 'Lock on to his signal');
       g.cam.handheld = 0.5;
@@ -326,7 +365,7 @@ export default {
       st.lock = 1; await calls.cancel();
       await scene(g, async () => {
         await cover(g, ['arrest.5', 'arrest.6'], map, { gap: 0 });
-        g.cam.handheld = 0; neo.effect('chrome', 0.62); B.add.head = [-15, 0, 0]; B.reach = null; B.hand = null; B.jaw = 1; neo.emote('fear');
+        g.cam.handheld = 0; neo.effect('chrome', 0.62); B.add.head = [-15, 0, 0]; B.reach = null; B.hand = null; B.grip = null; neo.look(null); B.jaw = 1; neo.emote('fear');
         g.sfx('modem'); g.sfx('riser');
         // Down his throat.
         frame(g, neo, 'cu', { part: 'mouth', ang: 0, el: 10, h: 0.6, fov: 40, dur: q(g, 1.5), to: { h: 0.03, fov: 70 }, ease: t => t * t * t, soft: 0, clip: false, track: true, hide: [tr, mo], light: { ...LAB, key: 0.7 } });

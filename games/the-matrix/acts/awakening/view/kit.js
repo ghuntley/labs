@@ -1,5 +1,6 @@
 // Shared view helpers for act 1 sets.
 import * as THREE from '../../../vendor/three.module.min.js';
+import { dressModel } from './surfaces.js';
 export { THREE };
 export const asset = n => `assets/awakening/${n}`;
 const EMPTY = {};
@@ -10,15 +11,25 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export function rng(s = 1) { return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
 
-export async function load(ctx, name, parent = ctx.root) {
-  const m = await ctx.R.loadModel(asset(name + '.glb')); parent.add(m);
-  m.traverse(o => { if (o.isMesh && /^(glow|scr|fx)_/.test(o.material?.name || '')) { o.castShadow = false; } });
-  return m;
+// Load one of act 1's models with its surfaces bound.
+export async function model(R, name, o) {
+  const m = await R.loadModel(asset(name + '.glb'));
+  const drop = [];
+  m.traverse(n => {
+    if (n.isMesh && /^(glow|scr|fx)_/.test(n.material?.name || '')) n.castShadow = false;
+    // Dressing meant for richer tiers is removed outright, so nothing switches it back on.
+    if (n.userData.mx_detail) { if ((R.q?.detail ?? 2) < n.userData.mx_detail) drop.push(n); else { n.userData.noRefl = n.userData.noReflect = true; n.userData.contact = false; n.userData.dress = false; } }
+  });
+  for (const n of drop) n.removeFromParent();
+  return dressModel(R, m, o);
 }
+export async function load(ctx, name, parent = ctx.root) { const m = await model(ctx.R, name); parent.add(m); return m; }
 export const node = (root, n) => root.getObjectByName(n) || new THREE.Group();
 // Detach a node from its model so it can be bound to a prop or cloned.
 export function take(root, n) { const o = root.getObjectByName(n); if (!o) return new THREE.Group(); o.removeFromParent(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); return o; }
 export function meshes(o, re) { const out = []; o.traverse(m => { if (m.isMesh && (!re || re.test(m.material.name))) out.push(m); }); return out; }
+// Small props seen in close-up keep clean edges.
+export const pristine = (...objs) => { for (const o of objs) if (o) o.userData.finish = false; };
 // Give matching meshes their own material copy.
 export function own(o, re) { let mat = null; for (const m of meshes(o, re)) { mat ||= m.material.clone(); m.material = mat; } return mat || new THREE.MeshStandardMaterial(); }
 
@@ -129,7 +140,7 @@ export function skyline(o = {}) {
     P.push(...c.flatMap(q => [q[0], y + h, q[1]])); U.push(0, 0, 0, 0, 0, 0, 0, 0); I.push(k, k + 2, k + 1, k, k + 3, k + 2); k += 4;
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, night ? new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.9, 0.9, 0.9) }) : new THREE.MeshLambertMaterial({ map: tex }));
+  const m = new THREE.Mesh(g, night ? new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.9, 0.9, 0.9) }) : new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
   return m;
 }
 // Gradient dome behind everything, for sets that need a guaranteed backdrop.
@@ -153,7 +164,7 @@ export function release(root) {
     if (!m.isSprite) m.geometry?.dispose();
     for (const mat of [].concat(m.material || [])) {
       if (mat.userData?.lib) continue;
-      for (const k of ['map', 'emissiveMap', 'alphaMap', 'normalMap']) tex(mat[k]);
+      for (const k of ['map', 'emissiveMap', 'alphaMap', 'normalMap', 'roughnessMap']) tex(mat[k]);
       for (const u of Object.values(mat.uniforms || {})) tex(u?.value);
       mat.dispose();
     }
@@ -207,7 +218,7 @@ export function scatter(tpl, list, parent) {
     L.multiplyMatrices(inv, o.matrixWorld);
     const im = new THREE.InstancedMesh(o.geometry, o.material, list.length);
     list.forEach(([x, y, z, yaw = 0, s = 1], i) => { M.makeRotationY(yaw); if (s !== 1) M.scale(new THREE.Vector3(s, s, s)); M.setPosition(x, y, z).multiply(L); im.setMatrixAt(i, M); });
-    im.castShadow = o.castShadow; im.receiveShadow = true; im.computeBoundingSphere(); parent.add(im); out.push(im);
+    im.castShadow = o.castShadow; im.receiveShadow = true; im.renderOrder = o.renderOrder; Object.assign(im.userData, o.userData); im.computeBoundingSphere(); parent.add(im); out.push(im);
   });
   return out;
 }
@@ -233,6 +244,14 @@ export function shaft(ctx, d) {
   const r = d.radius ?? (d.size ? d.size[0] / 2 : 1), m = aimBeam(beam(d.color ?? 0xffffff, len, r * 0.8, r, 0.15 * base), d.pos, d.target); root.add(m);
   return { v: m, set(k) { m.material.uniforms.opacity.value = 0.15 * base * k; m.visible = k > 0.01; }, aim(a, b) { aimBeam(m, a, b); }, remove() { m.removeFromParent(); } };
 }
+// Fixed shafts of light for a set, most important first. Cheaper tiers keep fewer. Returns their handles.
+export function shafts(ctx, list) {
+  if (!full(ctx.R)) return [];
+  return list.slice(0, byTier(ctx.q, [0, 2, 4, 8, 12])).map(d => shaft(ctx, d));
+}
+// A cone of light under a lamp. k is about 0.25 for a faint haze in the air.
+export const lampCone = (x, y, z, o = {}) => ({ type: 'cone', pos: [x, y, z], target: [x, o.to ?? 0, z], r0: o.r0 ?? 0.2, radius: o.radius ?? y * 0.45, color: o.color ?? 0xffc080, intensity: (o.k ?? 0.25) * 7, soft: 0.8, falloff: 1.3, noise: 0.4 });
+
 // Local fog. Falls back to drifting cards.
 export function mist(ctx, box, o = {}) {
   if (full(ctx.R)) { if (ctx.q.detail === 0) return { set() {} }; const v = ctx.R.addVolume({ type: 'fog', box, density: 0.06, ...o }); const b = o.intensity ?? 1; return { v, set(k) { v.intensity = b * k; } }; }
@@ -266,7 +285,7 @@ export function flare(color, size = 1) {
 
 // A live camera feed drawn into a texture (monitors, mirrors, lenses). `hide` lists objects kept out of it.
 export function feed(R, w, h, fov = 50, near = 0.05, far = 200) {
-  const rt = target(R, w, h), cam = new THREE.PerspectiveCamera(fov, w / h, near, far); cam.userData.fxSkip = true;
+  const rt = target(R, w, h), cam = new THREE.PerspectiveCamera(fov, w / h, near, far); cam.userData.fxSkip = true; cam.userData.awkFeed = true;
   return { rt, cam, tex: rt.texture,
     draw(hide = []) {
       const was = hide.map(o => o.visible); for (const o of hide) o.visible = false;
@@ -277,3 +296,38 @@ export function feed(R, w, h, fov = 50, near = 0.05, far = 200) {
     },
     dispose() { rt.dispose(); } };
 }
+
+// ---------------------------------------------------------------- economy
+// True on the tiers phones run: `medium` and below, or any handheld.
+export const lean = q => (q?.detail ?? 2) <= 2 || !!q?.handheld;
+// Pick a value per tier: byTier(q, [min, low, medium, high, ultra]).
+export const byTier = (q, v) => v[clamp((q?.detail ?? 2) - (q?.handheld && q.detail > 2 ? 1 : 0), 0, v.length - 1)];
+
+// Many light pools on the ground in one draw call. list: [[x, y, z, w, d, color, opacity]]
+export function pools(list) {
+  const pos = [], uv = [], col = [], idx = [], c = new THREE.Color();
+  list.forEach(([x, y, z, w, d, color, o], i) => {
+    c.set(color).multiplyScalar(o);
+    for (let j = 0; j < 4; j++) { const u = j & 1, v = j >> 1; pos.push(x + (u - 0.5) * w, y, z + (v - 0.5) * d); uv.push(u, v); col.push(c.r, c.g, c.b); }
+    idx.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4 + 2, i * 4 + 3, i * 4 + 1);
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, additive(0xffffff, glowTex(), 1, { vertexColors: true })); m.renderOrder = 2; m.userData.noGI = true; m.userData.noRefl = true; return m;
+}
+
+// Leave minor things out of the blurred reflection in a wet road or polished floor. `pick()` returns the
+// objects to skip; objects under the set marked userData.noRefl are skipped too. Returns a disposer.
+export function thinReflections(ctx, pick) {
+  const { R, root, V } = ctx; if (!R.auxRender || !lean(ctx.q)) return () => {};
+  const base = R.auxRender, fixed = []; root.traverse(o => { if (o.userData.noRefl) fixed.push(o); });
+  let live = true;
+  const wrap = (cam, dst, face) => {
+    if (!live || V.root !== root || dst.isWebGLCubeRenderTarget || cam.userData.awkFeed) return base(cam, dst, face);
+    const hid = []; for (const o of pick ? fixed.concat(pick()) : fixed) if (o?.visible) { o.visible = false; hid.push(o); }
+    try { return base(cam, dst, face); } finally { for (const o of hid) o.visible = true; }
+  };
+  R.auxRender = wrap;
+  return () => { live = false; if (R.auxRender === wrap) R.auxRender = base; };
+}
+// Renderer settings for this set on phones only (cascades, reflections). Call during build().
+export function leanEnv(ctx, o) { const e = ctx.R.sys?.set?.env; if (e && lean(ctx.q) && e !== ctx.def.env) Object.assign(e, o); }

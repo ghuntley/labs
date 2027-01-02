@@ -185,7 +185,7 @@ export const ROSTER = {
   brown: agent('brown', 'h_agent2', '#6a5034', { skin: { tex: 'm_fair2' }, eyes: '#5a6a70' }),
   jones: agent('jones', 'h_slickback', '#1e1814', { skin: { tex: 'm_fair2' }, eyes: '#3a2a20' }),
 
-  cypher: { body: 'm_avg', head: 'cypher', skin: { tex: 'm_mid' }, eyes: '#3a2a1c', hairColor: '#2a201a', groom: { brow: 3, goatee: 0.85, tache: 0.85, beard: 0.12, beardColor: '#2e241e' },
+  cypher: { body: 'm_avg', head: 'cypher', skin: { tex: 'm_mid' }, eyes: '#3a2a1c', hairColor: '#2a201a', beard: 'h_goatee', groom: { brow: 3, goatee: 0.45, tache: 0.45, beard: 0.12, beardColor: '#34281f' },
     wear: {
       ship: { skin: { grime: 0.15 }, wear: W(WORKBOOT, ['shippants', worn('#3e3a34', 0.8, 'canvas')], ['rags_vest', worn('#6a2e2c', 0.8, 'jersey')], ['wraps', worn('#a09888', 0.7, 'linen')]) },
       coat: { glasses: 'small', wear: W(BOOT, ['trousers', 'leather:#1a1a18'], ['turtleneck', 'knit:#3a3a2a'], ['cypher_coat', 'snake:#3a3a2c']) },
@@ -232,7 +232,7 @@ export const ROSTER = {
     wear: { suit: { wear: W(SHOE, suit('#23262c', '#d8dcdc', '#4a1e22', 'suit3')) } } },
   courier: { body: 'm_avg', head: 'courier', skin: { tex: 'm_olive' }, eyes: '#2e1e14', hairColor: '#1a1410', groom: { brow: 0, scalp: 0.8 },
     wear: { uniform: { wear: W(shoe('#151515'), ['workpants', 'canvas:#2a2440'], ['courier_shirt', 'cotton:#3a2e58', 'plastic:#c8c8c8'], BELT, ['cap', 'cotton:#2e2648', 'cotton:#b05a20']) } } },
-  reddress: { body: 'f_lean', head: 'reddress', skin: { tex: 'f_fair', tint: '#f6e6da', muscle: 0.2, define: 0.75 }, eyes: '#4c6474', hairColor: '#7a5430', hair: 'h_glam', hairP: { shine: 0.8, rough: 0.5 }, groom: { brow: 1, browColor: '#5a3e26' }, makeup: { lip: '#9a1018', lipK: 0.85, eye: '#1a100c', eyeK: 0.6, shadow: '#5a3c30', shadowK: 0.25, blush: 0.3 }, lashes: 1.6, express: 0.6,
+  reddress: { body: 'f_lean', head: 'reddress', skin: { tex: 'f_fair', tint: '#f6e6da', muscle: 0.2, define: 0.75, bare: 1 }, eyes: '#4c6474', hairColor: '#8e6440', hair: 'h_reddress', hairP: { shine: 0.8, rough: 0.5 }, groom: { brow: 1, browColor: '#5a3e26' }, makeup: { lip: '#9a1018', lipK: 0.85, eye: '#1a100c', eyeK: 0.6, shadow: '#5a3c30', shadowK: 0.25, blush: 0.3 }, lashes: 1.6, express: 0.6,
     wear: { dress: { wear: W(['f_flats', 'patent:#8a0a10'], ['reddress', 'satin:#a01018'], ['earrings', 'gold']) } } },
 
   lieutenant: { body: 'm_heavy', head: 'lieutenant', skin: { tex: 'm_mid', age: 0.4, flush: 0.3 }, eyes: '#4a5a60', hairColor: '#5a5048', groom: { brow: 6, scalp: 0.7 },

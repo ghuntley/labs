@@ -1,7 +1,7 @@
 // Memory bookkeeping: which resources recent chapters used, and what may be let go.
 
 // Folders other systems own and keep for the whole session.
-const SHARED = /(^|\/)assets\/(gfx|fx|cast|anim|combat|audio|app)\//;
+const SHARED = /(^|\/)assets\/(gfx|relief|dress|fx|cast|anim|combat|audio|app)\//;
 export const evictable = path => typeof path === 'string' && path.length > 4 && !SHARED.test(path);
 
 // Drop one exact entry from the shared asset cache. `release` matches substrings.

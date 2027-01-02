@@ -132,7 +132,7 @@ test('victims are the stale, then the oldest over budget', () => {
   assert.deepEqual(pickVictims([a, b, c, d], { epoch: 4, keep: 2, budget: 25 }), [a, b]);
   assert.deepEqual(pickVictims([a, b, c, d], { epoch: 4, keep: 0, budget: 0 }), [a, b, c]);
   assert.ok(evictable('assets/finale/subway.glb'));
-  for (const p of ['assets/cast/a.glb', 'assets/combat/w.glb', 'assets/fx/x.glb', '']) assert.ok(!evictable(p), p);
+  for (const p of ['assets/cast/a.glb', 'assets/combat/w.glb', 'assets/fx/x.glb', 'assets/dress/kit.glb', '']) assert.ok(!evictable(p), p);
 });
 
 function fakeAssets() {

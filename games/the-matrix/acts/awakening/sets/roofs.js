@@ -35,8 +35,16 @@ const yAt = (x, z) => ROOFS[roofAt(x, z)][4];
 
 // Stairwell interior inside roof 6: x -2..6, z 207.3..217, landing floor y = -6. Window at (2, -0.5..1.5, 207).
 export const STAIR = { x0: -2, x1: 6, z0: 207.4, z1: 217, floor: -6, top: 4, win: [2, 0.6, 207.2] };
-// Fire escape on the west face of roof 7. Landing at y = -8.
-export const ESCAPE = { x: -97.2, y: -8, z: 12 };
+// Fire escape on the west face of roof 7. Landing at y = -8. `out` is how far the ladder stands off the wall;
+// lamps and sign are [along the wall from z = 12, height].
+export const ESCAPE = { x: -97.2, y: -8, z: 12, out: 0.5, lamps: [[1.1, -5.0], [-1.1, -1.4], [-3, -28], [5.6, -14], [-18, -10]], sign: [-12, -7] };
+// The street canyon under the great leap. blocks: [x0, x1, side (-1 north, 1 south), height above the street].
+export const CANYON = { z0: 150, z1: 168, x0: -150, x1: 130, walk: 3.2, cross: 24, lampH: 6.5, period: 130, tx: -85,
+  blocks: [[-30, -6, -1, 32], [-52, -30, -1, 40], [-76, -52, -1, 30], [-104, -76, -1, 40], [-140, -104, -1, 30],
+    [-34, -10, 1, 29], [-56, -34, 1, 36], [-80, -56, 1, 30], [-110, -80, 1, 36], [-140, -110, 1, 28],
+    [32, 58, -1, 30], [58, 90, -1, 40], [90, 125, -1, 30], [32, 60, 1, 26], [60, 92, 1, 36], [92, 125, 1, 32]],
+  // lamps: [x, side]. The view's lighting assumes this spacing of 16 m, staggered by 8.
+  lamps: Array.from({ length: 16 }, (_, i) => [[-120 + i * 16, -1], [-112 + i * 16, 1]]).flat().filter(([x]) => Math.abs(x - 24) > 8) };
 
 export const ROUTE = [[-94, 1, 12], [-72, 1, 12], [-64.5, 0.5, 11], [-46, 0.5, 11], [-38, 0, 11.5], [-18, 0, 12], [-10, 0, 12], [0, 0, 14], [1, 0, 24], [0, -1, 32], [-1, -1, 50], [3, 0.5, 59.5], [7, 0.5, 80], [5, -0.5, 91], [5, -0.5, 110], [4, 0, 122], [4, 0, 148.5], [3, -3, 171], [2, -3, 180]];
 // Paths that stay clear of clutter.
@@ -99,6 +107,6 @@ export default {
   emitters: [{ fx: 'steam', pos: [-5, 1.2, 20] }, { fx: 'steam', pos: [-49, 1.7, 16] }, { fx: 'steam', pos: [7, 0.7, 106] }, { fx: 'steam', pos: [-2, 1.2, 127] }],
   env: { interior: false, sky: { type: 'night', zenith: '#050a0a', horizon: '#24382f', glow: '#7a6a48', gain: 0.7 }, fog: { density: 0.0035, color: '#16241f', falloff: 0.01, height: -30 }, wind: [1, 0, 0.4], wet: 0.45,
     sun: { dir: [0.5, 0.6, 0.6], color: '#8cc8c0', intensity: 0.8 }, ambient: { sky: '#4a7068', ground: '#2a241c', intensity: 0.6 },
-    vol: { density: 0.004, lights: 0.6 }, autoExposure: [-0.3, 1.2], key: 0.085, windows: 0.12, windowGlow: 1.1, far: 2400 },
-  layout: { roofs: ROOFS, obst: OBST, clutter: CLUTTER, route: ROUTE, tanks: TANKS, ground: GROUND, stair: STAIR, escape: ESCAPE },
+    vol: { density: 0.004, lights: 0.6 }, autoExposure: [-0.3, 1.2], key: 0.085, windows: 0.12, windowGlow: 1.1, finish: { imperfect: 1, weather: 1.25, wear: 1.2, damp: 0.8, dust: 0.6 }, hdri: { id: 'night', match: 0.95, contrast: 0.7 }, grounding: 1.1, far: 2400 },
+  layout: { roofs: ROOFS, obst: OBST, clutter: CLUTTER, route: ROUTE, tanks: TANKS, ground: GROUND, stair: STAIR, escape: ESCAPE, canyon: CANYON },
 };

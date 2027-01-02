@@ -106,13 +106,31 @@ export async function loadKit(buf) {
   return K;
 }
 
+/** For each vertex of the mouth, the outward direction of the dental arch there, leaning forward. */
+function archNormals(K) {
+  const F = K.face, P = F.pos, o = F.nskin * 3, A = new Float32Array(F.nmouth * 4);
+  for (let i = 0; i < A.length / 4; i++) {
+    const x = P[o + i * 3] * 0.7, z = Math.max(P[o + i * 3 + 2] - 0.085, 0) + 0.02, l = Math.hypot(x, z);
+    A[i * 4] = x / l; A[i * 4 + 1] = 0.1; A[i * 4 + 2] = z / l; A[i * 4 + 3] = 0.8;
+  }
+  // the tongue, which sits in the lower strip of the texture, keeps more of its own shape
+  const M = K.mouth; for (let i = 0; i < M.src.length; i++) if (M.uv[i * 2 + 1] < 0.25) A[(M.src[i] - F.nskin) * 4 + 3] = 0.5;
+  return A;
+}
+
 /** Normals of the face, carrying the smoothness of the full-resolution head they were reduced from. */
 export function faceNormals(K, P, N, head) {
   computeNormals(P, K.faceTris, N, K.face.n);
-  const f = head?.nfix || K.nfix; if (!f) return N;
-  for (let i = 0; i < f.length; i += 3) {
+  const f = head?.nfix || K.nfix;
+  if (f) for (let i = 0; i < f.length; i += 3) {
     const x = N[i] + f[i], y = N[i + 1] + f[i + 1], z = N[i + 2] + f[i + 2], l = Math.sqrt(x * x + y * y + z * z);
     if (l > 1e-6) { N[i] = x / l; N[i + 1] = y / l; N[i + 2] = z / l; }
+  }
+  // Teeth take light as one curved row. Lit facet by facet, each would stand out as a separate block.
+  const A = K.arch ||= archNormals(K);
+  for (let i = 0, j = K.face.nskin * 3; i < A.length; i += 4, j += 3) {
+    const w = A[i + 3], x = N[j] + (A[i] - N[j]) * w, y = N[j + 1] + (A[i + 1] - N[j + 1]) * w, z = N[j + 2] + (A[i + 2] - N[j + 2]) * w, l = Math.sqrt(x * x + y * y + z * z) || 1;
+    N[j] = x / l; N[j + 1] = y / l; N[j + 2] = z / l;
   }
   return N;
 }

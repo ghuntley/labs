@@ -1,19 +1,19 @@
 import lines from './lines/white-rabbit.js';
-import { frame, cov, ots, begin, hold, q, hero, scene, seat, npc, shot, cover, reply, explore, follow, reveal, local } from './lib.js';
+import { frame, cov, ots, begin, hold, q, hero, scene, seat, npc, shot, cover, reply, explore, follow, reveal, local, bend, still, unbend, softLens } from './lib.js';
 import { overlay, possessed, lookAround, swipe, spots, rhythm, focus, attend } from './play.js';
 
-const MSG = ['Rise and shine, Neo...', 'You belong to the Matrix...', 'Go after the white rabbit.', 'Someone at the door, Neo.'];
+const MSG = ['Wake up, Neo...', 'You belong to the Matrix...', 'Go after the white rabbit.', 'Knock, knock, Neo.'];
 const HOME = { key: 0.35, rim: 0.8, color: '#d8e8c8', rimColor: '#60e0b0' };
 const GLOW = { key: 0.3, color: '#a8f0c8', ang: 35, el: 10 };
-const CLUB = { key: 0.6, rim: 1.2, color: '#f0dcc8', rimColor: '#50e0d0' };
+const CLUB = { key: 0.75, rim: 1.4, color: '#f0dcc8', rimColor: '#50e0d0' };
 const extras = () => ({
   clips: { at: 'bench', label: 'Read the clippings', line: 'examine', r: 1.3 },
   bed: { at: 'bedside', label: 'Look at the bed', line: 'examine2', r: 1.2 },
   modem: { at: [-0.6, 0, -0.9], label: 'Check the modem', line: 'examine3', r: 0.9, fn: g => g.sfx('modem', { vol: 0.4 }) },
 });
 const screenCam = (g, d = 0.6, o = {}) => { const s = g.setDef.layout.screen; return shot(g, [s[0] + 0.05, s[1] + 0.03, s[2] + d], s, { fov: 32, aperture: 0.2, span: 0.42, ...o }); };
-function visitors(g) {
-  return [npc(g, 'choi', 'choi', 'door_out'), npc(g, 'dujour', 'dujour', 'dujour'), npc(g, 'f1', 'civilian:club', 'friend1', { seed: 11, base: 'arms_crossed' }), npc(g, 'f2', 'civilianf:club', 'friend2', { seed: 12 })];
+function visitors(g, o = {}) {
+  return [npc(g, 'choi', 'choi', 'door_out'), npc(g, 'dujour', 'dujour', 'dujour', o), npc(g, 'f1', 'civilian:club', 'friend1', { seed: 11, base: 'arms_crossed' }), npc(g, 'f2', 'civilianf:club', 'friend2', { seed: 12 })];
 }
 // A few full characters among the instanced crowd, near the paths the camera takes.
 function dancers(g, n = 6) {
@@ -25,13 +25,13 @@ const doorCover = (g, neo, choi, dj) => ({
   choi: [(a, o, i, d) => frame(g, choi, 'mcu', { from: neo, ang: -12, h: 0.75, x: -0.15, dur: d + 1 }), (a, o, i, d) => frame(g, choi, 'mcu', { over: neo, side: -1, h: 0.8, back: 0.6, wide: 0.34, dur: d + 1 })],
   dujour: (a, o, i, d) => frame(g, dj, 'mcu', { from: neo, ang: 12, h: 0.5, x: 0.15, hide: [choi], dur: d + 1 }),
 });
-const tattooAt = dj => dj.at(-0.12, 1.36, -0.1);
+const tattooAt = dj => dj.at(-0.2, 1.25, -0.14);
 
 export default {
   id: 'white-rabbit', lines, sets: ['awk-apartment', 'awk-club'], cast: ['neo:casual', 'choi', 'dujour', 'trinity:club', 'civilian:club', 'civilianf:club'],
   clips: ['dance', 'dance2'],
   beats: [
-    { id: 'wake', title: 'Rise and shine', film: [402, 482], set: 'awk-apartment', async run(g) {
+    { id: 'wake', title: 'Wake up, Neo', film: [402, 482], set: 'awk-apartment', async run(g) {
       const st = begin(g, { screen: 'search', mood: HOME }); g.music('mystery', { level: 0.3 });
       const neo = seat(hero(g, 'neo:casual', 'desk', { control: 'none' }), 'desk', 'sit_slump'); neo.emote('sleep'); neo.data.glance = false;
       // Cheek down on his forearm, face turned toward the lens.
@@ -43,7 +43,7 @@ export default {
       await scene(g, async () => {
         overlay(g, 'search'); g.sfx('typing', { vol: 0.4 }); await hold(g, 2.6); g.screen(null);
         asleep({ dur: 2.5, push: 0.1 }); await hold(g, 2);
-        await shot(g, [-1.3, 2.8, -1.3], [-1.3, 0, -1.7], { fov: 70, dur: q(g, 2.4), to: { roll: 0.4 }, aperture: 0 });
+        await shot(g, [-1.3, 2.8, -1.3], [-1.3, 0, -1.7], { fov: 70, dur: q(g, 2.4), to: { roll: 0.4 }, aperture: 'wide' });
         st.screen = ''; g.sfx('click'); neo.show(false); screenCam(g); await hold(g, 0.7);
         st.screen = MSG[0]; g.sfx('typing'); await hold(g, 1.8);
       }, { keep: true });
@@ -105,7 +105,8 @@ export default {
     { id: 'rabbit', title: 'The white rabbit', film: [514, 583], set: 'awk-apartment', async run(g) {
       const st = begin(g, { screen: '', mood: HOME }); g.music('mystery', { level: 0.2 });
       const neo = hero(g, 'neo:casual', [1.6, 0, -1.2, 0], { walkOnly: true, cam: { dist: 1.8, shoulder: 0.35 } }); neo.hold('disk'); follow(g, { snap: true, yaw: 0.1 });
-      const [choi, dj] = visitors(g), door = g.prop('door');
+      // Her shoulder is seen in close-up, so she gets the finest body.
+      const [choi, dj] = visitors(g, { data: { lod: 0 } }), door = g.prop('door');
       await g.interact('door_in', 'Hand over the disc', { text: 'Take the disc to Choi', r: 1.4 });
       g.control('none');
       const map = doorCover(g, neo, choi, dj), o = { pair: [neo, choi] };
@@ -129,13 +130,17 @@ export default {
       ] });
       neo.show();
       await reply(g, [['refuse.1', 0], ['refuse2.1', 1]], { who: neo, from: choi });
-      await scene(g, async () => { await cover(g, ['rabbit.1'], map, o); choi.walk([1.0, 0, 4.0], { direct: true }); dj.place([2.05, 0, 3.6, 0.5]); await hold(g, 0.5); }, { keep: true });
-      st.tattoo = 1; neo.show(false);
+      await scene(g, async () => { await cover(g, ['rabbit.1'], map, o); choi.walk([1.0, 0, 4.0], { direct: true }); dj.place([2.05, 0, 3.6, 0.5]); still(dj); bend(dj, { head: [5, -40, 0] }); await hold(g, 0.5); }, { keep: true });
+      st.tattoo = 1; neo.show(false); st.lit = { who: 'dujour', part: 'bladeL', h: 0.8, key: 0.6, rim: 0.5, ang: 40, el: 40 };
       await lookAround(g, [1.75, 1.7, 2.45], -0.25, [{ at: tattooAt(dj), label: 'A white rabbit', r: 0.13 }], { label: 'Something catches your eye', limit: 0.9, dwell: 0.5, fov: 50 });
-      neo.show();
+      neo.show(); st.lit = null;
       await scene(g, async () => {
         g.sfx('sting'); g.music('wonder', { level: 0.5 });
-        frame(g, dj, 'ecu', { part: 'bladeL', ang: 165, el: 10, h: 0.34, dur: 2, to: { h: 0.22 }, clip: false, soft: 0.3, light: { key: 0.4, rim: 0.4, ang: 30 } }); await hold(g, 1.8);
+        // Close and canted, so her arm runs across the frame and the ink sits off centre in a raking light.
+        dj.place([2.4, 0, 3.8, 0.9]); bend(dj, { head: [5, -40, 0], reach: { L: { at: dj.at(-0.36, 1.0, 0.15), elbow: [-0.3, -1, -0.5] } } }); st.hush = 1;
+        frame(g, dj, 'ecu', { part: 'bladeL', ang: 150, el: 12, h: 0.31, x: 0.24, y: 0.04, roll: -0.45, fov: 30, dur: 2.2, to: { h: 0.23, roll: -0.55 }, ease: 'out', clip: false, soft: 0.4, hide: [g.actor('f1'), g.actor('f2')],
+          light: { key: 0.35, rim: 0.7, ang: 70, el: 50, side: 1, color: '#d0e8d8', rimColor: '#90e0c8', spec: 0.4 }, tall: { roll: -0.15, x: 0, y: 0, h: 0.4, span: 0.24, to: { h: 0.3, roll: -0.2 } } }); await hold(g, 2);
+        st.hush = 0; unbend(dj, true);
         frame(g, neo, 'cu', { ang: -10, h: 0.5, roll: 0.1, dur: 3, to: { h: 0.34, roll: 0.18 }, ease: 'out' });
         await g.say('rabbit.2'); await g.fadeOut(q(g, 0.4));
       }, { keep: true });
@@ -167,7 +172,7 @@ export default {
         neo.place('alcove'); neo.pose('idle'); neo.mode = 'fixed';
         const tr = npc(g, 'trinity', 'trinity:club', 'arrive');
         tr.walk('meet', { speed: 1.6, direct: true });
-        g.cam.drive(c => { c.pos = local(tr.pos, tr.yaw, -0.7, 0.5, 2.0); c.look = [tr.pos[0], 0.65, tr.pos[2]]; c.fov = 40; c.roll = 0; c.aperture = 0.2; });
+        g.cam.drive(c => { c.pos = local(tr.pos, tr.yaw, -0.7, 0.5, 2.0); c.look = [tr.pos[0], 0.65, tr.pos[2]]; c.fov = 40; c.roll = 0; softLens(c, 0.3); });
         await hold(g, 2.4); frame(g, neo, 'ms', { ang: 35, x: 0.3, h: 1.3 });
         await g.until(() => !tr.goal, 4); tr.place('meet');
       }, { keep: true });
