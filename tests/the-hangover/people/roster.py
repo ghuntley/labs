@@ -169,7 +169,7 @@ def _(o):
 ALAN_HAIR = '#523828'
 @person('alan', 'male', 1.75, {**macro('male', 36, weight=1., muscle=-.2), **shape(stomach_pregnant=.35, measure_waist_circ=1., measure_hips_circ=.6, torso_scale_depth=.6, upperarm_fat=1., lowerarm_fat=.6, upperleg_fat=.6,
         measure_neck_circ=1., neck_double=1., measure_underbust_circ=.7, torso_muscle_pectoral=.5, torso_scale_horiz=.4)},
-        'Sports_Male_01', True, bulk=dict(k=1.05, belly=1., chest=1., girth=1., spread=.5), heavy=.9, face=shape(head_fat=.5, cheek_volume=.6), full=2., jowl=1.4, jaw=1.2, width=1.5, neck=1.6, nosew=1., nose=.2, chin=-.5, length=-.5, asym=.4, scale=1.07)
+        'Sports_Male_01', True, bulk=dict(k=1.05, belly=.65, chest=.8, girth=1., spread=.5), heavy=.9, face=shape(head_fat=.5, cheek_volume=.6), full=2., jowl=1.4, jaw=1.2, width=1.5, neck=1.6, nosew=1., nose=.2, chin=-.5, length=-.5, asym=.4, scale=1.07)
 def _(h, v):
     h.skin('#c99478', .4)
     if h.quick: return
