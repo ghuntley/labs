@@ -1,5 +1,18 @@
 // Refinements for act 4. See contract in tests/dark-city/ACTS.md.
-// sets:  { id: setDef }            replaces or adds a set
-// dress: { id: (k, o) => {} }      adds to a set after it is built
-// scenes: { 'chapter/scene': (scene) => scene }  adjusts staging
-export default { sets: {}, dress: {}, scenes: {} };
+import edge from './edge.js';
+import scenes from './scenes.js';
+
+const rebuild = build => base => ({ ...base, build });
+const pic = n => `act4/${n}.webp`;
+
+export default {
+  sets: { edge: rebuild(edge) },
+  dress: {},
+  scenes,
+  images: {
+    a4mural: pic('mural'), a4guide: [1, 2, 3, 4].map(i => pic('guide' + i)),
+    a4guide1: pic('guide1'), a4guide2: pic('guide2'), a4guide3: pic('guide3'), a4guide4: pic('guide4'),
+    a4poster1: pic('poster1'), a4poster2: pic('poster2'), a4map: pic('citymap'), a4chalk: pic('chalk'),
+  },
+  extra: [],
+};
