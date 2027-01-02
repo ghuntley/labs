@@ -297,6 +297,7 @@ function frame(now) {
     draw(g, sim * g.scale, sim);
     hud.update(g, dt, extras());
     const D = body.dataset; D.act = g.ui.activity?.kind || (g.play?.enc ? 'brawl' : ''); D.beat = g.beat; D.ch = run.id; D.peers = run.s ? run.s.peers.size : 0; D.seen = g.remotes.size; D.ctrl = g.cine ? 'cine' : g.ctrl; D.task = g.tasks.find(t => t.bot)?.kind || '';
+    D.faults = V.faults.length; D.figs = V.figs.size; const L = g.line?.actorRef?.speaking === g.line ? g.line?.lips : null; D.lips = L ? Math.round(L.open * 100) : '';
     if (g.state === 'done') finished(); else if (g.state === 'failed' || g.state === 'error') { run.failT = (run.failT || 0) + dt; if (run.failT > 1.2 || g.state === 'error') { run.failT = 0; failed(); } }
   } else if (bg && !g && bg.state === 'play' && (screen === 'title' || !bg.drawn)) { if (!bg.loading && bg.setId) bg.drawn = true; const sim = step(bg, dt); draw(bg, sim, sim); }
 }

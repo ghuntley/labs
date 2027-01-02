@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Force-aligns every finished take to its phonemes and writes lip sync tracks for pack.py.
 
-  align.py script.json PARTS_DIR [--only REGEX] [--show]
+  align.py script.json PARTS_DIR [--only REGEX] [--show] [--shard 0/4]
 
 Writes PARTS_DIR/<id>.lips.json: {v, s, p, w, b, conf}. The format is described in games/shrek-the-third/audio/lips.js.
 Phoneme posteriors every 10 ms come from Charsiu's frame classifier (MIT, https://github.com/lingjzhu/charsiu),
@@ -315,11 +315,12 @@ def track(a, said, shown=None):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('script'); ap.add_argument('src'); ap.add_argument('--only'); ap.add_argument('--show', action='store_true'); ap.add_argument('--force', action='store_true')
+    ap = argparse.ArgumentParser(); ap.add_argument('script'); ap.add_argument('src'); ap.add_argument('--only'); ap.add_argument('--show', action='store_true'); ap.add_argument('--force', action='store_true'); ap.add_argument('--shard', default='0/1')
     A = ap.parse_args()
     R = {r['id']: r for r in json.load(open(f'{A.src}/report.json'))}
     confs = []
-    for l in json.load(open(A.script)):
+    k, of = map(int, A.shard.split('/'))
+    for l in json.load(open(A.script))[k::of]:
         jid = l['id'] + '_0'; f = f'{A.src}/{jid}.wav'; o = f'{A.src}/{jid}.lips.json'
         if not os.path.exists(f) or (A.only and not re.search(A.only, jid)): continue
         if os.path.exists(f'{A.src}/{jid}.dry.wav'): f = f'{A.src}/{jid}.dry.wav'
