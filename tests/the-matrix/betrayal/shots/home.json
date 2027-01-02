@@ -1,0 +1,14 @@
+[
+  {"id": "17-spoon", "act": "betrayal", "ch": "oracle", "beat": 2, "ref": 4319, "tags": ["face"], "line": "spoon.4", "at": 0.7, "bars": true, "set": "btr-oracle"},
+  {"id": "17-kitchen", "act": "betrayal", "ch": "oracle", "beat": 3, "ref": 4356, "tags": ["set", "hero"], "line": "kitchen.1", "at": 1.0, "bars": true, "set": "btr-oracle"},
+  {"id": "17-oracle", "act": "betrayal", "ch": "oracle", "beat": 7, "ref": 4546, "tags": ["face"], "line": "fate.1", "at": 1.0, "bars": true, "set": "btr-oracle"},
+  {"id": "17x-waiting", "act": "betrayal", "ch": "oracle", "beat": 0, "ref": 4261, "at": 3.1, "bars": true, "until": "g.cam.s&&g.cam.s.to.look[2]<-2&&g.cam.s.to.look[0]>0", "set": "btr-oracle"},
+  {"id": "17x-blocks", "act": "betrayal", "ch": "oracle", "beat": 1, "ref": 4275, "at": 1.0, "bars": false, "line": "pot_blocks.1", "set": "btr-oracle"},
+  {"id": "17x-boy", "act": "betrayal", "ch": "oracle", "beat": 2, "ref": 4307, "at": 0.6, "bars": true, "line": "spoon.1", "set": "btr-oracle"},
+  {"id": "17x-spoon", "act": "betrayal", "ch": "oracle", "beat": 2, "ref": 4338, "at": 0.6, "bars": false, "until": "g.ui.activity&&g.ui.activity.kind==='spoon'", "set": "btr-oracle"},
+  {"id": "17x-fold", "act": "betrayal", "ch": "oracle", "beat": 2, "ref": 4342, "at": 0.6, "bars": false, "until": "g.ui.activity&&g.ui.activity.v>0.8", "set": "btr-oracle"},
+  {"id": "17x-kitchen", "act": "betrayal", "ch": "oracle", "beat": 3, "ref": 4356, "at": 0.6, "bars": true, "line": "kitchen.1", "set": "btr-oracle"},
+  {"id": "17x-sign", "act": "betrayal", "ch": "oracle", "beat": 5, "ref": 4453, "at": 1.2, "bars": true, "line": "sign.1", "set": "btr-oracle"},
+  {"id": "17x-fate", "act": "betrayal", "ch": "oracle", "beat": 7, "ref": 4550, "at": 0.6, "bars": true, "line": "fate.4", "set": "btr-oracle"},
+  {"id": "17x-cookie", "act": "betrayal", "ch": "oracle", "beat": 8, "ref": 4634, "at": 0.3, "bars": true, "until": "g.player.held.handR==='cookie'", "set": "btr-oracle"}
+]

@@ -1,0 +1,16 @@
+[
+  {"id": "16-lineup", "act": "betrayal", "ch": "back-in", "beat": 1, "ref": 4058, "tags": ["set", "hero"], "at": 6, "bars": true, "set": "lafayette"},
+  {"id": "16-back-alley", "act": "betrayal", "ch": "back-in", "beat": 2, "ref": 4071, "tags": ["city"], "at": 1.5, "bars": true, "set": "btr-alley"},
+  {"id": "16-drive", "act": "betrayal", "ch": "back-in", "beat": 4, "ref": 4118, "tags": ["face"], "line": "memory.1", "at": 1.0, "bars": true, "set": "btr-drive"},
+  {"id": "16x-tank", "act": "betrayal", "ch": "back-in", "beat": 0, "ref": 4035, "at": 0.6, "bars": true, "line": "flight.1", "set": "neb-core"},
+  {"id": "16x-arrive", "act": "betrayal", "ch": "back-in", "beat": 1, "ref": 4058, "at": 1.0, "bars": true, "until": "g.actor('neo').visible", "set": "lafayette"},
+  {"id": "16x-alley", "act": "betrayal", "ch": "back-in", "beat": 2, "ref": 4071, "at": 1.2, "bars": true, "set": "btr-alley"},
+  {"id": "16x-bin", "act": "betrayal", "ch": "back-in", "beat": 3, "ref": 4086, "at": 0.5, "bars": true, "until": "g.player.ik&&g.player.ik.handR", "set": "btr-alley"},
+  {"id": "16x-phone", "act": "betrayal", "ch": "back-in", "beat": 3, "ref": 4089, "at": 0.5, "bars": true, "until": "g.ui.screen", "set": "btr-alley"},
+  {"id": "16x-drive", "act": "betrayal", "ch": "back-in", "beat": 4, "ref": 4101, "at": 0.6, "bars": true, "line": "drive.3", "set": "btr-drive"},
+  {"id": "16x-drive2", "act": "betrayal", "ch": "back-in", "beat": 4, "ref": 4140, "at": 0.6, "bars": true, "line": "memory.1", "set": "btr-drive"},
+  {"id": "16x-lobby", "act": "betrayal", "ch": "back-in", "beat": 5, "ref": 4166, "at": 2.6, "bars": true, "set": "btr-tenement"},
+  {"id": "16x-lift", "act": "betrayal", "ch": "back-in", "beat": 6, "ref": 4195, "at": 0.6, "bars": true, "line": "lift.1", "set": "btr-tenement"},
+  {"id": "16x-hall", "act": "betrayal", "ch": "back-in", "beat": 7, "ref": 4228, "at": 1.5, "bars": true, "set": "btr-tenement"},
+  {"id": "16x-door", "act": "betrayal", "ch": "back-in", "beat": 7, "ref": 4242, "at": 0.6, "bars": true, "line": "door.2", "set": "btr-tenement"}
+]

@@ -26,14 +26,26 @@ const mats = new Map(), texs = new Map(), models = new Map();
 let epoch = 0, chapter = null, users = 0, idleT = 0, host = null, swept = false, hooked = null;
 const IDLE_MS = 20000;
 
-function texture(V, name, o) {
-  if (!texs.has(name)) texs.set(name, V.assets.texture(`${DIR}tex/${name}.webp`, o).then(t => shrink(t, texCap(name, V.q))).catch(e => { texs.delete(name); throw e; }));
+function texture(V, name, o, s) {
+  if (!texs.has(name)) texs.set(name, V.assets.texture(`${DIR}tex/${name}.webp`, o).then(t => shrink(t, texCap(name, V.q, s))).catch(e => { texs.delete(name); throw e; }));
   return texs.get(name);
+}
+/**
+ * Maps from the act 3 pack for a material built in code: `{ map, normalMap, orm }`. They live as long as
+ * the model `owner` (a set or kit name) that the caller holds through `load`.
+ */
+export async function maps(V, name, owner, { repeat = true, own = { finish: {} } } = {}) {
+  const e = models.get(owner), key = 'maps:' + name + (repeat ? '' : '!'), list = [name, name + '_n', name + '_o'];
+  e?.mats.add(key);
+  if (!mats.has(key)) mats.set(key, { p: Promise.resolve(null), m: { userData: {}, dispose() {} }, src: { name }, tex: list });
+  const s = { ...own, own: true }, o = { flipY: false, repeat }, data = V.q.detail > 0;
+  const [map, normalMap, orm] = await Promise.all([texture(V, list[0], { ...o, srgb: true }, s), data && texture(V, list[1], o, s), data && texture(V, list[2], o, s)]);
+  return { map, normalMap: normalMap || null, orm: orm || null };
 }
 /** Keep decoded textures within the tier's limit on small devices. */
 function shrink(t, max) {
   const img = t.image, big = Math.max(img?.width || 0, img?.height || 0);
-  if (!max || big <= max || max >= 1024) return t;
+  if (!max || big <= max || max > 1024) return t;
   const c = document.createElement('canvas'), k = max / big; c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
   const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
   t.dispose(); t.image = c; t.needsUpdate = true; return t;
@@ -46,7 +58,7 @@ export function trim(keep = 1) {
   for (const [name, e] of models) {
     if (!e.scene || e.live > 0 || epoch - e.used <= keep) continue;
     models.delete(name); dropped++;
-    e.scene.traverse(o => { o.geometry?.dispose(); });
+    e.scene.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); });
     for (const m of e.src) { m.map?.dispose(); m.dispose(); }
     host?.assets.release?.(`g:${DIR}${name}.glb`);
   }
@@ -113,6 +125,10 @@ gl_FragColor.rgb *= gl_FragColor.a;
   return m;
 }
 
+const hooks = new Map();
+/** Let an area adjust the material made for one of its surfaces: `onSurface('shop_screens', (m, V, s) => ...)`. */
+export function onSurface(tex, fn) { hooks.set(tex, fn); }
+
 function material(V, src, hasColor, owner) {
   const u = src.userData || {}, key = src.name + (hasColor ? '' : '!'), q = V.q;
   owner.mats.add(key);
@@ -120,11 +136,11 @@ function material(V, src, hasColor, owner) {
   const fb = isFallback(V.R), env = k => (fb ? { envMap: envMap(V.R), envMapIntensity: k } : {});
   if (mats.has(key)) return mats.get(key).p;
   const tex = [], maps = q.detail > 0;
-  const get = (name, o) => { tex.push(name); return texture(V, name, { flipY: false, ...o }); };
+  const get = (name, o, s) => { tex.push(name); return texture(V, name, { flipY: false, ...o }, s); };
   // Bind colour, normal and packed occlusion/roughness/metalness, and describe the surface for relief and finish.
   const dress = async (m, s) => {
     const o = { repeat: s.repeat };
-    const [c, n, r] = await Promise.all([s.map && get(s.map, { ...o, srgb: true }), maps && get(s.normal, o), maps && get(s.orm, o)]);
+    const [c, n, r] = await Promise.all([s.map && get(s.map, { ...o, srgb: true }, s), maps && get(s.normal, o, s), maps && get(s.orm, o, s)]);
     if (c) m.map = c;
     if (n) {
       m.normalMap = n; m.normalScale.set(s.bump, -s.bump);
@@ -140,13 +156,22 @@ function material(V, src, hasColor, owner) {
     let m;
     switch (u.kind) {
       case 'std': {
-        m = await dress(new THREE.MeshStandardMaterial({ roughness: u.rough, metalness: u.metal, vertexColors: hasColor, side: u.double ? THREE.DoubleSide : THREE.FrontSide }), surface(src.name));
+        const s = surface(src.name, u.surf), phys = (s.coat || s.sheen) && rich(q);
+        const base = { roughness: u.rough, metalness: u.metal, vertexColors: hasColor, side: u.double ? THREE.DoubleSide : THREE.FrontSide };
+        m = await dress(phys ? new THREE.MeshPhysicalMaterial({ ...base, clearcoat: s.coat || 0, clearcoatRoughness: s.coatr ?? 0.1, sheen: s.sheen || 0, sheenRoughness: 0.5, sheenColor: new THREE.Color(0.6, 0.6, 0.6) }) : new THREE.MeshStandardMaterial(base), s);
+        if (s.own) {
+          if (s.cut) m.alphaTest = s.cut;
+          if (s.blend) { Object.assign(m, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); m.aoMap = null; m.userData.finish = false; m.userData.blend = true; }
+          if (s.opacity) Object.assign(m, { transparent: true, opacity: s.opacity, depthWrite: false });
+          if (s.emit) { m.emissive.set(s.emitc || '#ffffff'); m.emissiveIntensity = s.emit; m.emissiveMap = m.map; }
+        }
         if (u.tex === 'shade') {
           // Lampshade cloth, lit from inside.
           m.color.set(0xe8c8a0); m.vertexColors = false; m.emissive.set(0xffb870); m.emissiveIntensity = 0.9; m.emissiveMap = m.map;
         }
         if (u.metal > 0.3 || u.rough < 0.3) Object.assign(m, env(u.metal > 0.3 ? 0.9 : 0.5));
         if (!fb) m.shadowSide = THREE.DoubleSide;   // single-sided shells must still block the sun
+        if (s.own && hooks.has(s.tex)) await hooks.get(s.tex)(m, V, s);
         break;
       }
       case 'marks': {
@@ -198,6 +223,8 @@ function foldBake(geo, k) {
 
 /** How much small dressing a tier draws: 0 none, 1 the main layer, 2 all of it. */
 export const fineLevel = q => (!q || q.detail < 1 ? 0 : q.detail < 2 || (q.handheld && q.detail < 3) ? 1 : 2);
+/** True where the richer of two versions of a model is drawn: desktop high and ultra. */
+export const rich = q => !!q && q.detail >= 3 && !q.handheld;
 
 /** Load a built GLB and bind its materials. Resolves to a fresh clone. */
 export async function load(V, name, release) {
@@ -208,22 +235,26 @@ export async function load(V, name, release) {
     models.set(name, e);
     const E = e, k = bakeShare(V);
     e.p = (async () => {
-      const g = await V.assets.gltf(`${DIR}${name}.glb`), jobs = [];
+      const g = await V.assets.gltf(`${DIR}${name}.glb`), jobs = [], tier = rich(V.q) ? 'hi' : 'lo', gone = [];
+      // Geometry built for the other class of device leaves the tree.
+      g.scene.traverse(o => { if (o.userData.tier && o.userData.tier !== tier) gone.push(o); });
+      for (const o of gone) { o.removeFromParent(); o.traverse(c => { if (c.isMesh) { c.geometry.dispose(); E.src.add(c.material); } }); }
       g.scene.traverse(o => {
         if (!o.isMesh) return;
-        let ns = false, baked = false, fine = 0; for (let p = o; p; p = p.parent) { if (p.userData.noshadow) ns = true; if (p.userData.btrbake) baked = true; if (p.userData.fine) fine = p.userData.fine; }
+        let ns = false, baked = false, fine = 0; for (let p = o; p; p = p.parent) { if (p.userData.noshadow) ns = true; if (p.userData.btrbake) baked = true; if (p.userData.fine) fine = p.userData.fine; if (p.userData.nogi) o.userData.noGI = true; if (p.userData.norefl) o.userData.noReflect = true; }
         // Small dressing is thinned out on weaker devices.
         if (fine > fineLevel(V.q)) { o.visible = false; E.src.add(o.material); return; }
         if (baked) foldBake(o.geometry, k);
         E.src.add(o.material);
         jobs.push(material(V, o.material, !!o.geometry.attributes.color, E).then(m => {
           o.material = m; const kind = m.userData.kind;
-          o.castShadow = !ns && !fine && kind === 'std'; o.receiveShadow = kind === 'std' || kind === 'd' || kind === 'marks' || kind === 'glassd';
+          o.castShadow = !ns && !fine && kind === 'std' && !m.transparent; o.receiveShadow = kind === 'std' || kind === 'd' || kind === 'marks' || kind === 'glassd';
           if (ns || fine) o.userData.noGI = true;
-          if (fine || kind === 'marks') { o.userData.noGI = true; o.userData.pom = false; }
+          if (fine || kind === 'marks' || m.userData.blend) { o.userData.noGI = true; o.userData.pom = false; }
         }));
       });
       await Promise.all(jobs);
+      scatter(g.scene, tier, fineLevel(V.q));
       for (const m of E.src) if (m.userData?.kind) { m.map?.dispose(); m.dispose(); }
       E.src.clear();
       return (E.scene = g.scene);
@@ -232,8 +263,36 @@ export async function load(V, name, release) {
   e.used = epoch; release?.hold(name);
   return (await e.p).clone(true);
 }
-/** A prototype from kit.glb wrapped in a group at the origin. */
-export async function kitScene(V, release) { return load(V, 'kit', release); }
+/** Turn prototype nodes that carry a list of placements into instanced meshes under the nodes they belong to. */
+function scatter(scene, tier, level) {
+  const protos = []; scene.traverse(o => { if (o.userData.inst) protos.push(o); });
+  if (!protos.length) return;
+  scene.updateMatrixWorld(true);
+  const M = new THREE.Matrix4(), L = new THREE.Matrix4(), C = new THREE.Color();
+  for (const p of protos) {
+    const by = JSON.parse(p.userData.inst), parts = [], inv = p.matrixWorld.clone().invert();
+    p.traverse(o => { if (o.isMesh && o.visible) parts.push(o); });
+    for (const [grp, list] of Object.entries(by)) {
+      const [base, t] = grp.split('@'), fine = /^fine(\d)/.exec(base);
+      if ((t && t !== tier) || (fine && +fine[1] > level)) continue;
+      let host = scene.getObjectByName(base);
+      if (!host) { host = new THREE.Group(); host.name = base; scene.add(host); host.updateMatrixWorld(true); }
+      const H = host.matrixWorld.clone().invert().multiply(scene.matrixWorld), tinted = list.some(a => a[12] < 1 || a[13] < 1 || a[14] < 1);
+      for (const o of parts) {
+        L.multiplyMatrices(inv, o.matrixWorld);
+        const im = new THREE.InstancedMesh(o.geometry, o.material, list.length);
+        list.forEach((a, i) => { M.set(a[0], a[3], a[6], a[9], a[1], a[4], a[7], a[10], a[2], a[5], a[8], a[11], 0, 0, 0, 1).premultiply(H).multiply(L); im.setMatrixAt(i, M); if (tinted) im.setColorAt(i, C.setRGB(a[12], a[13], a[14])); });
+        im.castShadow = o.castShadow && !fine; im.receiveShadow = o.receiveShadow; im.userData = { ...o.userData, ...(fine ? { noGI: true, pom: false } : {}) };
+        im.computeBoundingSphere(); im.computeBoundingBox(); host.add(im);
+      }
+    }
+    p.removeFromParent();
+  }
+}
+
+/** The movable props of one area. */
+export async function kitScene(V, release, area) { return load(V, 'kit-' + area, release); }
+/** A prototype from a kit wrapped in a group at the origin. */
 export function proto(scene, name) { const n = scene.getObjectByName(name); const g = new THREE.Group(); if (n) { const c = n.clone(true); g.add(c); } return g; }
 
 export const std = (color, rough = 0.6, metal = 0, o = {}) => once(`s${color}/${rough}/${metal}/${JSON.stringify(o)}`, () => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }));

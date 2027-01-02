@@ -1,0 +1,19 @@
+[
+  {"id": "19-wet-wall", "act": "betrayal", "ch": "walls", "beat": 1, "ref": 4892, "tags": ["set"], "until": "g.ui.activity", "at": 2, "bars": false, "set": "btr-walls"},
+  {"id": "19-wall-fire", "act": "betrayal", "ch": "walls", "beat": 3, "ref": 4951, "tags": ["fx"], "until": "g.ui.activity", "at": 3, "bars": false, "set": "btr-walls"},
+  {"id": "19-legendary", "act": "betrayal", "ch": "walls", "beat": 7, "ref": 5029, "tags": ["face"], "line": "meet.1", "at": 1.0, "bars": true, "set": "btr-walls"},
+  {"id": "19-bath-duel", "act": "betrayal", "ch": "walls", "beat": 8, "ref": 5050, "tags": ["play", "pose"], "until": "g.combat.enc", "at": 6, "bars": false, "set": "btr-walls"},
+  {"id": "19x-agents", "act": "betrayal", "ch": "walls", "beat": 0, "ref": 4879, "at": 1.6, "bars": true, "set": "btr-eighth"},
+  {"id": "19x-shaft", "act": "betrayal", "ch": "walls", "beat": 1, "ref": 4890, "at": 1.0, "bars": true, "set": "btr-walls"},
+  {"id": "19x-section", "act": "betrayal", "ch": "walls", "beat": 1, "ref": 4905, "at": 1.5, "bars": false, "until": "g.ui.activity&&g.ui.activity.kind==='climb'", "set": "btr-walls"},
+  {"id": "19x-dust", "act": "betrayal", "ch": "walls", "beat": 2, "ref": 4928, "at": 1.0, "bars": false, "until": "g.ui.activity&&g.ui.activity.kind==='breath'", "set": "btr-walls"},
+  {"id": "19x-fire", "act": "betrayal", "ch": "walls", "beat": 3, "ref": 4980, "at": 0.5, "bars": true, "line": "fire.1", "set": "btr-walls"},
+  {"id": "19x-wall", "act": "betrayal", "ch": "walls", "beat": 3, "ref": 4955, "at": 4.0, "bars": false, "until": "g.ui.activity&&g.ui.activity.kind==='wall'", "set": "btr-walls"},
+  {"id": "19x-tackle", "act": "betrayal", "ch": "walls", "beat": 4, "ref": 4981, "at": 0.6, "bars": true, "line": "go.2", "set": "btr-walls"},
+  {"id": "19x-escape", "act": "betrayal", "ch": "walls", "beat": 5, "ref": 4996, "at": 0.6, "bars": true, "line": "go.7", "set": "btr-walls"},
+  {"id": "19x-base", "act": "betrayal", "ch": "walls", "beat": 6, "ref": 5006, "at": 0.9, "bars": true, "until": "g.actor('p0')", "set": "btr-walls"},
+  {"id": "19x-meet", "act": "betrayal", "ch": "walls", "beat": 7, "ref": 5030, "at": 0.6, "bars": true, "line": "meet.1", "set": "btr-walls"},
+  {"id": "19x-meet2", "act": "betrayal", "ch": "walls", "beat": 7, "ref": 5032, "at": 0.6, "bars": true, "line": "meet.2", "set": "btr-walls"},
+  {"id": "19x-taken", "act": "betrayal", "ch": "walls", "beat": 9, "ref": 5100, "at": 2.2, "bars": true, "until": "g.cam.fov===72", "set": "btr-walls"},
+  {"id": "19x-manhole", "act": "betrayal", "ch": "walls", "beat": 9, "ref": 5106, "at": 1.5, "bars": true, "until": "g.setId==='btr-streets'", "set": "btr-streets"}
+]

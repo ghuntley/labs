@@ -1,0 +1,22 @@
+[
+  {"id": "20-lightning", "act": "betrayal", "ch": "unplugged", "beat": 4, "ref": 5189, "tags": ["fx"], "fx": "electric/rifle", "at": 0.3, "bars": true, "set": "neb-core"},
+  {"id": "20-hello", "act": "betrayal", "ch": "unplugged", "beat": 6, "ref": 5229, "tags": ["face"], "line": "hello.1", "at": 1.0, "bars": true, "set": "neb-core"},
+  {"id": "20x-van", "act": "betrayal", "ch": "unplugged", "beat": 0, "ref": 5113, "at": 0.8, "bars": true, "line": "cy.3", "set": "btr-streets"},
+  {"id": "20x-call", "act": "betrayal", "ch": "unplugged", "beat": 1, "ref": 5136, "at": 0.6, "bars": true, "line": "tr.4", "set": "btr-streets"},
+  {"id": "20x-run", "act": "betrayal", "ch": "unplugged", "beat": 2, "ref": 5146, "at": 0.5, "bars": true, "line": "run.1", "set": "btr-streets"},
+  {"id": "20x-shop", "act": "betrayal", "ch": "unplugged", "beat": 3, "ref": 5150, "at": 1.8, "bars": true, "set": "btr-tvshop"},
+  {"id": "20x-wake", "act": "betrayal", "ch": "unplugged", "beat": 3, "ref": 5169, "at": 0.5, "bars": true, "line": "wake.5", "set": "neb-core"},
+  {"id": "20x-zap", "act": "betrayal", "ch": "unplugged", "beat": 4, "ref": 5188, "at": 0.3, "bars": true, "until": "g.actor('tank')?.act?.clip==='electrocute'", "set": "neb-core"},
+  {"id": "20x-wait", "act": "betrayal", "ch": "unplugged", "beat": 5, "ref": 5206, "at": 0.6, "bars": true, "line": "dead.2", "set": "btr-tvshop"},
+  {"id": "20x-hello", "act": "betrayal", "ch": "unplugged", "beat": 6, "ref": 5222, "at": 0.8, "bars": true, "line": "hello.1", "set": "neb-core"},
+  {"id": "20x-whisper", "act": "betrayal", "ch": "unplugged", "beat": 6, "ref": 5240, "at": 0.8, "bars": true, "line": "love.1", "set": "neb-core"},
+  {"id": "20x-line", "act": "betrayal", "ch": "unplugged", "beat": 6, "ref": 5230, "at": 0.6, "bars": true, "line": "love.3", "set": "btr-tvshop"},
+  {"id": "20x-gloat", "act": "betrayal", "ch": "unplugged", "beat": 7, "ref": 5290, "at": 0.8, "bars": true, "line": "gloat.2", "set": "neb-core"},
+  {"id": "20x-plug", "act": "betrayal", "ch": "unplugged", "beat": 8, "ref": 5336, "at": 0.6, "bars": true, "line": "apoc.1", "set": "neb-core"},
+  {"id": "20x-apoc", "act": "betrayal", "ch": "unplugged", "beat": 8, "ref": 5346, "at": 0.4, "bars": true, "until": "g.props&&g.setId==='btr-tvshop'&&g.cam.aperture===0.8", "set": "btr-tvshop"},
+  {"id": "20x-switch", "act": "betrayal", "ch": "unplugged", "beat": 8, "ref": 5376, "at": 0.6, "bars": true, "line": "deal.5", "set": "btr-tvshop"},
+  {"id": "20x-rise", "act": "betrayal", "ch": "unplugged", "beat": 10, "ref": 5441, "at": 0.9, "bars": true, "until": "g.player.held.handR", "set": "neb-core"},
+  {"id": "20x-tank2", "act": "betrayal", "ch": "unplugged", "beat": 10, "ref": 5443, "at": 0.6, "bars": true, "line": "rise.2", "set": "neb-core"},
+  {"id": "20x-home", "act": "betrayal", "ch": "unplugged", "beat": 11, "ref": 5455, "at": 0.6, "bars": true, "line": "home.1", "set": "btr-tvshop"},
+  {"id": "20x-embrace", "act": "betrayal", "ch": "unplugged", "beat": 11, "ref": 5486, "at": 1.5, "bars": true, "until": "g.actor('tank')?.act?.clip==='embrace'", "set": "neb-core"}
+]

@@ -60,3 +60,61 @@ M('curtain', 'fabric', 0.5, double=1, var='curtain'); M('cloth2', 'fabric', 0.5,
 M('leaf', 'leaf', 0, k='s', double=1, uv=1); M('shade', 'shade', 0.5, double=1)
 M('carpet_pat', 'carpet2', 1.6, '#c8b8a8')
 M('marks', None, 0, k='marks', uv=1)
+
+
+# ---------------------------------------------------------------- self-describing surfaces
+# Surfaces declared here carry their description in the GLB (extras.surf), so an area can add its own
+# without touching view/surface.js. Maps are written by texlib.py or scans.py under the same name.
+SURF = {}     # texture name -> description
+KINDS = 'stone concrete brick plaster wood metal painted tile fabric leather plastic glass ground organic'.split()
+
+
+def surf(name, kind='painted', size=1.0, tint='#ffffff', k='s', tex=None, metal=False, clamp=False, bump=1.0, pom=None, uncut=False, shadow=None,
+         finish=None, cut=0.0, blend=False, emit=0.0, emitc='#ffffff', coat=0.0, coatr=0.1, sheen=0.0, double=False, var=None, cap=0, ao=True, orm=None, nrm=None, col=None, nobevel=False, opacity=1.0):
+    """Declare material `name` over the maps `<tex>.webp`, `<tex>_n.webp` and `<tex>_o.webp` (tex defaults to name).
+    size    metres per tile; 0 keeps the UVs as given (atlases, panels)
+    kind    finish kind (see KINDS); `finish` adds imperfect, weather, wear, sss
+    metal   read metalness from the blue channel of the _o map
+    pom     parallax depth in metres; the normal map must carry height (texlib.write(..., relief=True))
+    cut     alpha-test threshold; `blend` draws it as a transparent decal instead
+    emit    glow strength through the colour map, tinted by `emitc`
+    coat    clear coat (car paint, lacquer); `sheen` for velvet and cloth
+    cap     longest side kept on phones (default 512; atlases want 1024)
+    var     separate material over the same maps, e.g. with another coat or finish
+    """
+    assert kind in KINDS, kind
+    tex = tex or name
+    d = dict(finish={'kind': kind, **(finish or {})})
+    if metal: d['metal'] = 1
+    if clamp or not size: d['clamp'] = 1
+    if bump != 0.8: d['bump'] = bump
+    if pom: d['pom'] = {'depth': pom, **({'silhouette': False} if uncut else {}), **({'shadow': shadow} if shadow else {})}
+    if cut: d['cut'] = cut
+    if blend: d['blend'] = 1
+    if emit: d['emit'] = emit; d['emitc'] = emitc
+    if coat: d['coat'] = coat; d['coatr'] = coatr
+    if sheen: d['sheen'] = sheen
+    if cap: d['cap'] = cap
+    if not ao: d['ao'] = 0
+    if opacity < 1: d['opacity'] = opacity
+    for a, v in (('orm', orm), ('normal', nrm), ('map', col)):
+        if v: d[a] = v
+    if cut and double is False: double = True
+    T[name] = dict(tex=tex, size=size, tint=tint, k=k, **({'uv': 1} if not size else {}), **({'double': 1} if double else {}), **({'var': var} if var else {}),
+                   **({'nobevel': 1} if nobevel or kind == 'fabric' or cut or blend else {}))
+    SURF[key(name)] = d
+    return name
+
+
+_CELLS = {}
+def cell(sheet, key):
+    """UV rectangle (u0, v0, u1, v1) of a picture packed by texlib.Sheet, ready for G.panel(..., uv=)."""
+    if sheet not in _CELLS:
+        import json, os
+        _CELLS[sheet] = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gen', f'{sheet}.cells.json')))
+    return tuple(_CELLS[sheet][key])
+def cells(sheet, prefix=''):
+    if sheet not in _CELLS:
+        try: cell(sheet, '')
+        except KeyError: pass
+    return sorted(k for k in _CELLS[sheet] if k.startswith(prefix))

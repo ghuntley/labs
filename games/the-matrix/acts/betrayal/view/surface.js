@@ -42,10 +42,15 @@ const FINISH = {
 
 /**
  * Resolve a built material name (`<tex>.<class>[.<sides>[.<variant>]]`) to its maps and settings.
- * Untextured gloss and metal borrow the `smudge` maps.
+ * Untextured gloss and metal borrow the `smudge` maps. Surfaces an area declares for itself carry their
+ * description in the model (`own`, written by `surf` in build/mats.py).
  */
-export function surface(name) {
+export function surface(name, own) {
   const [t, k, , variant] = name.replace(/!$/, '').split('.'), tex = t === 'none' ? 'smudge' : t, id = `${tex}.${k}`;
+  if (own) {
+    const d = typeof own === 'string' ? JSON.parse(own) : own;
+    return { ...d, own: true, tex, repeat: !d.clamp, map: d.map || tex, normal: d.normal || tex + '_n', orm: d.orm || tex + '_o', metal: !!d.metal, ao: d.ao !== 0, bump: d.bump ?? 0.8, pom: d.pom || null, finish: { ...d.finish } };
+  }
   const depth = RELIEF[tex];
   return {
     tex, repeat: !CLAMP.has(tex),
@@ -60,9 +65,16 @@ export function surface(name) {
  * Longest side kept for a texture on a tier. Phones and `low` hold roughness maps and faint normals at
  * 256 px and keep 512 px for the normals of deeper relief. 0 means the full size.
  */
-export function texCap(name, q) {
+export function texCap(name, q, s) {
   if (!q) return 0;
   const data = /_[no]$/.test(name), tex = name.replace(/_[no]$/, '');
+  if (s?.own) {
+    // Atlases hold many props, so they keep more pixels than a tiling surface.
+    const cap = s.cap || 512, depth = s.pom?.depth || 0;
+    if (q.detail < 2) return data ? (s.cap ? Math.min(512, cap / 2) : 256) : Math.min(q.texSize || 512, cap);
+    if (q.handheld && q.detail < 3) return !data ? Math.min(cap, Math.max(q.texSize || 512, s.cap ? 1024 : 0)) : s.cap ? Math.min(512, cap / 2) : name.endsWith('_n') && depth >= 0.008 ? 512 : 256;
+    return (data && q.handheld && q.dataSize) || q.texSize || 0;
+  }
   if (tex === 'marks' && !data) return q.texSize || 0;
   if (q.detail < 2) return data ? 256 : q.texSize || 0;
   if (q.handheld && q.detail < 3) return !data ? Math.min(512, q.texSize || 512) : name.endsWith('_n') && RELIEF[tex] >= 0.008 ? 512 : 256;
