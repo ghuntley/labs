@@ -1,0 +1,83 @@
+{
+"kind": "light-scene",
+"v": 1,
+"id": "gunship-stage",
+"set": "gunship",
+"use": "stage",
+"seconds": 73,
+"bounds": [-1.7,0,-4,1.7,2.3,4],
+"indoor": true,
+"metaverse": false,
+"sun": {"dir":[0.557,0.766,-0.321],"color":[0.738,0.791,0.855],"intensity":1.5,"mode":"baked"},
+"sky": {"zenith":[0.107,0.133,0.162],"horizon":[0.352,0.392,0.423],"ground":[0.025,0.027,0.03],"intensity":1.2},
+"env": {"fog":{"color":"#a0a8ae","density":0.0045,"falloff":0.01},"wet":0.35},
+"look": {"exposure":{"fixed":1.3},"grade":{"saturation":0.85,"shadows":[0.92,1,1.06],"highlights":[1.02,1,0.98]},"bloom":{"strength":0.035}},
+"lights": [
+ {"id":"l0","type":"point","pos":[1.5,1.5,0],"color":[0.578,0.687,0.807],"intensity":12,"range":11.2,"group":"lamps"},
+ {"id":"l1","type":"point","pos":[0,1.7,-1.5],"color":[1,0.117,0.051],"intensity":5,"range":8,"group":"lamps"},
+ {"id":"l2","type":"point","pos":[0,1.7,2],"color":[1,0.745,0.527],"intensity":5,"range":8,"group":"lamps"}
+],
+"portals": [{"pos":[1.7,1.15,0],"normal":[-1,0,0],"size":[3,2.3],"up":[0,1,0]}],
+"marks": {
+ "center": {"pos":[0,0,0],"yaw":0},
+ "yt": {"pos":[-1.1,0,1.2],"yaw":1.571,"who":"yt","body":"yt","pose":"sit"},
+ "rife": {"pos":[-1.1,0,-2.4],"yaw":1.571,"who":"rife","body":"rife","pose":"sit"},
+ "frost": {"pos":[-1.1,0,-0.9],"yaw":1.571,"who":"frost","body":"fed","pose":"sit"},
+ "tony": {"pos":[1.1,0,2.6],"yaw":-1.571,"who":"tony","body":"enforcer","pose":"sit"},
+ "ritchie": {"pos":[-1.1,0,2.6],"yaw":1.571,"who":"ritchie","body":"suit","pose":"sit"}
+},
+"colliders": [],
+"cameras": {
+ "main": {"pos":[0.14,1.48,-3.22],"target":[-1.35,1.18,-2.4],"fov":50},
+ "ots_yt": {"pos":[0.14,1.2,2.02],"target":[-1.35,0.9,1.2],"fov":50},
+ "close_yt": {"pos":[0.14,1.2,2.02],"target":[-1.35,0.9,1.2],"fov":50},
+ "ots_rife": {"pos":[0.14,1.48,-3.22],"target":[-1.35,1.18,-2.4],"fov":50},
+ "close_rife": {"pos":[0.14,1.48,-3.22],"target":[-1.35,1.18,-2.4],"fov":50},
+ "ots_frost": {"pos":[0.14,1.41,-0.08],"target":[-1.35,1.11,-0.9],"fov":50},
+ "close_frost": {"pos":[0.14,1.41,-0.08],"target":[-1.35,1.11,-0.9],"fov":50}
+},
+"fx": [],
+"reflectors": [{"y":-120,"strength":1,"kind":"water"}],
+"data": {
+ "mood": "overcast",
+ "over": {"inside":1,"amb":1.2,"exp":1.3,"sunK":1.5},
+ "hdri": "overcast",
+ "style": "hull",
+ "staging": {"cabin":true},
+ "cameraBounds": [-1.7,0,-4,1.7,2.3,4]
+},
+"walkable": {"shape":"circle","center":[0,0],"r":1.7,"fixed":true},
+"openings": [{"kind":"door","at":[1.7,0],"w":3,"h":2.3,"sill":0,"normal":[-1,0,0],"source":"hand"}],
+"layout": {
+ "recipe": "quarters",
+ "era": "modern",
+ "seed": "gunship-stage",
+ "footprint": [-1.7,-4,1.7,4],
+ "y": 0,
+ "height": 2.3,
+ "openings": [{"kind":"door","at":[1.7,0],"w":3,"h":2.3,"sill":0}],
+ "blocks": [],
+ "keepClear": [{"at":[0,0],"r":1.7}],
+ "paths": [],
+ "marks": {"center":[0,0,0],"yt":[-1.1,0,1.2],"rife":[-1.1,0,-2.4],"frost":[-1.1,0,-0.9],"tony":[1.1,0,2.6],"ritchie":[-1.1,0,2.6]},
+ "existing": []
+},
+"scenes": [
+ {"id":"60.2","mode":"talk","goal":"Board Rife's gunship","pov":"yt","seconds":45.37,"params":{"cast":"rife,frost,tony,ritchie"},"marks":{"yt":{"pos":[-1.1,0,1.2],"yaw":1.571,"who":"yt","body":"yt","pose":"sit"},"rife":{"pos":[-1.1,0,-2.4],"yaw":1.571,"who":"rife","body":"rife","pose":"sit"},"frost":{"pos":[-1.1,0,-0.9],"yaw":1.571,"who":"frost","body":"fed","pose":"sit"},"tony":{"pos":[1.1,0,2.6],"yaw":-1.571,"who":"tony","body":"enforcer","pose":"sit"},"ritchie":{"pos":[-1.1,0,2.6],"yaw":1.571,"who":"ritchie","body":"suit","pose":"sit"}},"cameras":{"main":{"pos":[0.14,1.48,-3.22],"target":[-1.35,1.18,-2.4],"fov":50},"ots_yt":{"pos":[0.14,1.2,2.02],"target":[-1.35,0.9,1.2],"fov":50},"close_yt":{"pos":[0.14,1.2,2.02],"target":[-1.35,0.9,1.2],"fov":50},"ots_rife":{"pos":[0.14,1.48,-3.22],"target":[-1.35,1.18,-2.4],"fov":50},"close_rife":{"pos":[0.14,1.48,-3.22],"target":[-1.35,1.18,-2.4],"fov":50},"ots_frost":{"pos":[0.14,1.41,-0.08],"target":[-1.35,1.11,-0.9],"fov":50},"close_frost":{"pos":[0.14,1.41,-0.08],"target":[-1.35,1.11,-0.9],"fov":50}}},
+ {"id":"62.0","mode":"talk","goal":"Ride out over the Pacific","pov":"yt","seconds":17.83,"params":{"cast":"rife"},"marks":{"yt":{"pos":[-1.1,0,1.2],"yaw":1.571,"who":"yt","body":"yt","pose":"sit"},"rife":{"pos":[-1.1,0,-2.4],"yaw":1.571,"who":"rife","body":"rife","pose":"sit"}},"cameras":{"main":{"pos":[0.14,1.2,2.02],"target":[-1.35,0.9,1.2],"fov":50},"ots_yt":{"pos":[0.14,1.2,2.02],"target":[-1.35,0.9,1.2],"fov":50},"close_yt":{"pos":[0.14,1.2,2.02],"target":[-1.35,0.9,1.2],"fov":50},"ots_rife":{"pos":[0.14,1.48,-3.22],"target":[-1.35,1.18,-2.4],"fov":50},"close_rife":{"pos":[0.14,1.48,-3.22],"target":[-1.35,1.18,-2.4],"fov":50}}},
+ {"id":"60.3","mode":"puzzle","goal":"Shove the tablet out the door","pov":"yt","seconds":10.1,"params":{"kind":"push"},"marks":{"yt":{"pos":[0.35,0,0],"yaw":1.571,"who":"yt","body":"yt","pose":"push"}},"cameras":{"main":{"pos":[1.19,1.9,3.29],"target":[0.35,1.1,0],"fov":50}}}
+],
+"crowd": [],
+"legacy": {
+ "room": {"size":[3.4,2.3,8],"wall":"steel","wallColor":"#5a6450","floor":"plate","floorColor":"#666666","ceiling":"steel","open":"e"},
+ "water": {"y":-120,"amp":1,"deep":"#0a2028","shallow":"#1c4048"},
+ "tris": 1060,
+ "materials": {"steel":188,"plate":27,"fabric":10,"glow":5,"satin":5},
+ "floors": [{"mat":"plate","color":"#666666","pos":[0,0,0],"size":[3.4,8]}],
+ "props": [],
+ "pieces": [{"kind":"lampPanel","pos":[0,2.3,-1.5],"yaw":0,"size":[0.3,0.05,0.3],"color":"#ff6040"},{"kind":"lampPanel","pos":[0,2.3,2],"yaw":0,"size":[0.3,0.05,0.3],"color":"#ffe0c0"}],
+ "signs": [],
+ "masses": [{"mat":"steel","color":"#5a6450","pos":[-1.85,0,0],"size":[0.3,2.3,8]},{"mat":"steel","color":"#5a6450","pos":[0,0,-4.15],"size":[4,2.3,0.3]},{"mat":"steel","color":"#5a6450","pos":[0,0,4.15],"size":[4,2.3,0.3]},{"mat":"steel","color":"#5a6450","pos":[1.8,0,-2.75],"size":[0.2,2.3,2.5]},{"mat":"steel","color":"#5a6450","pos":[1.8,0,2.75],"size":[0.2,2.3,2.5]},{"mat":"steel","color":"#667055","pos":[0,2,-3.35],"size":[3.4,0.3,0.3]},{"mat":"steel","color":"#667055","pos":[0,2,-2.05],"size":[3.4,0.3,0.3]},{"mat":"steel","color":"#667055","pos":[0,2,-0.75],"size":[3.4,0.3,0.3]},{"mat":"steel","color":"#667055","pos":[0,2,0.55],"size":[3.4,0.3,0.3]},{"mat":"steel","color":"#667055","pos":[0,2,1.85],"size":[3.4,0.3,0.3]},{"mat":"steel","color":"#667055","pos":[0,2,3.15],"size":[3.4,0.3,0.3]},{"mat":"fabric","color":"#6a3a2a","pos":[-1.4,0.4,0],"size":[0.5,0.08,7]},{"mat":"steel","color":"#667055","pos":[-1.6,0,-3.35],"size":[0.25,2.3,0.3]},{"mat":"steel","color":"#667055","pos":[1.6,0,-3.35],"size":[0.25,2.3,0.3]},{"mat":"steel","color":"#667055","pos":[-1.6,0,-2.05],"size":[0.25,2.3,0.3]},{"mat":"steel","color":"#667055","pos":[1.6,0,-2.05],"size":[0.25,2.3,0.3]},{"mat":"steel","color":"#667055","pos":[-1.6,0,-0.75],"size":[0.25,2.3,0.3]},{"mat":"steel","color":"#667055","pos":[1.6,0,-0.75],"size":[0.25,2.3,0.3]},{"mat":"steel","color":"#667055","pos":[-1.6,0,0.55],"size":[0.25,2.3,0.3]},{"mat":"steel","color":"#667055","pos":[1.6,0,0.55],"size":[0.25,2.3,0.3]},{"mat":"steel","color":"#667055","pos":[-1.6,0,1.85],"size":[0.25,2.3,0.3]},{"mat":"steel","color":"#667055","pos":[1.6,0,1.85],"size":[0.25,2.3,0.3]},{"mat":"steel","color":"#667055","pos":[-1.6,0,3.15],"size":[0.25,2.3,0.3]},{"mat":"steel","color":"#667055","pos":[1.6,0,3.15],"size":[0.25,2.3,0.3]}],
+ "glows": [{"pos":[0,1.45,-3.98],"size":[2.4,0.9,0.04],"color":"#9ab0c0","gain":1.5},{"pos":[-0.65,0.7,-3.84],"size":[1.12,0.7,0.04],"color":"#ff5030","gain":1.2},{"pos":[-0.8,0.47,-3.83],"size":[0.56,0.04,0.04],"color":"#c0e0ff","gain":3},{"pos":[0.65,0.7,-3.84],"size":[1.12,0.7,0.04],"color":"#40ff80","gain":1.2},{"pos":[0.48,0.47,-3.83],"size":[0.4,0.04,0.04],"color":"#c0e0ff","gain":3},{"pos":[0.49,0.61,-3.83],"size":[0.57,0.04,0.04],"color":"#c0e0ff","gain":3},{"pos":[0.57,0.75,-3.83],"size":[0.29,0.04,0.04],"color":"#c0e0ff","gain":3},{"pos":[0.49,0.89,-3.83],"size":[0.27,0.04,0.04],"color":"#c0e0ff","gain":3},{"pos":[0,2.28,-1.5],"size":[0.3,0.05,0.3],"color":"#ff6040","gain":4},{"pos":[0,2.28,2],"size":[0.3,0.05,0.3],"color":"#ffe0c0","gain":4}]
+}
+}

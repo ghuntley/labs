@@ -1,0 +1,63 @@
+{
+"kind": "light-scene",
+"v": 1,
+"id": "core-shoot",
+"set": "core",
+"use": "shoot",
+"seconds": 35,
+"bounds": [-4,0,-4,4,12,4],
+"indoor": false,
+"metaverse": false,
+"sun": {"dir":[-0.327,0.291,-0.899],"color":[0.527,0.392,0.434],"intensity":1.2},
+"sky": {"zenith":[0.01,0.016,0.03],"horizon":[0.102,0.102,0.133],"ground":[0.007,0.008,0.01],"intensity":1.4},
+"env": {"fog":{"color":"#5a5a66","density":0.004,"falloff":0.012},"wet":0.5},
+"look": {"exposure":{"fixed":1.35},"grade":{"saturation":0.9,"shadows":[0.88,0.98,1.1],"highlights":[1.08,0.98,0.92]},"bloom":{"strength":0.056}},
+"lights": [
+ {"id":"l0","type":"point","pos":[-60,26,-55],"color":[1,0.687,0.434],"intensity":200,"range":48,"group":"lamps"},
+ {"id":"l1","type":"point","pos":[-40,26,-55],"color":[1,0.687,0.434],"intensity":200,"range":48,"group":"lamps"},
+ {"id":"l2","type":"point","pos":[-20,26,-55],"color":[1,0.687,0.434],"intensity":200,"range":48,"group":"lamps"},
+ {"id":"l3","type":"point","pos":[0,26,-55],"color":[1,0.687,0.434],"intensity":200,"range":48,"group":"lamps"},
+ {"id":"l4","type":"point","pos":[20,26,-55],"color":[1,0.687,0.434],"intensity":200,"range":48,"group":"lamps"},
+ {"id":"l5","type":"point","pos":[40,26,-55],"color":[1,0.687,0.434],"intensity":200,"range":48,"group":"lamps"},
+ {"id":"l6","type":"point","pos":[60,26,-55],"color":[1,0.687,0.434],"intensity":200,"range":48,"group":"lamps"},
+ {"id":"l7","type":"point","pos":[0,3,1],"color":[1,0.745,0.527],"intensity":3.6,"range":9.6,"group":"lamps"}
+],
+"portals": [],
+"marks": {"center":{"pos":[0,0,0],"yaw":0},"start":{"pos":[0,0,0],"yaw":3.142,"who":"hiro","prop":"reason"}},
+"colliders": [],
+"cameras": {"main":{"pos":[0,1.6,0],"target":[0,1.8,-10],"fov":55}},
+"fx": [],
+"reflectors": [{"y":-0.6,"strength":1,"kind":"water"}],
+"data": {"mood":"gloom","over":{"fog":0.004},"hdri":"overcast","style":"ship","staging":{}},
+"walkable": {"shape":"circle","center":[0,0],"r":3,"fixed":true},
+"openings": [],
+"layout": {
+ "theme": "street",
+ "era": "modern",
+ "seed": "core-shoot",
+ "footprint": [-4,-4,4,4],
+ "y": 0,
+ "height": 12,
+ "openings": [],
+ "blocks": [],
+ "keepClear": [{"at":[0,0],"r":3}],
+ "paths": [],
+ "marks": {"center":[0,0,0],"start":[0,0,0]},
+ "existing": []
+},
+"scenes": [
+ {"id":"59.0","mode":"shoot","goal":"Knock out the deck guns and breach the hull","pov":"hiro","seconds":34.9,"params":{"weapon":"reason","foes":4,"turrets":1},"marks":{"start":{"pos":[0,0,0],"yaw":3.142,"who":"hiro","prop":"reason"}},"spawns":[{"who":"turret","pos":[-45.1,22,-53.54],"yaw":0.7},{"who":"turret","pos":[-16.19,22,-68.1],"yaw":0.233},{"who":"turret","pos":[16.19,22,-68.1],"yaw":-0.233},{"who":"turret","pos":[45.1,22,-53.54],"yaw":-0.7},{"who":"hull","pos":[0,9,-62],"yaw":0}],"cameras":{"main":{"pos":[0,1.6,0],"target":[0,1.8,-10],"fov":55}}}
+],
+"crowd": [],
+"legacy": {
+ "water": {"y":-0.6,"amp":0.25,"deep":"#06121a","shallow":"#14282e"},
+ "tris": 3166,
+ "materials": {"steel":34156,"hangar":17920,"matte":6655,"rust":3300,"glow":1164,"metal":165,"satin":33},
+ "floors": [],
+ "props": [{"prop":"junk","pos":[-151.85,-0.6,1.43],"yaw":-2.44,"tint":"#202226"},{"prop":"shanty","pos":[68.66,-0.6,-32.3],"yaw":3.066,"tint":"#b0a080"},{"prop":"trawler","pos":[-107.68,-0.6,-37.84],"yaw":-1.27,"tint":"#1c3a6a"},{"prop":"houseboat","pos":[156.5,-0.6,73.26],"yaw":-0.582,"tint":"#30343c"},{"prop":"houseboat","pos":[-87.77,-0.6,78.32],"yaw":-0.622,"tint":"#5a2a4a"},{"prop":"houseboat","pos":[159.32,-0.6,19.18],"yaw":1.317,"tint":"#2a4a3a"},{"prop":"trawler","pos":[-102.43,-0.6,2.07],"yaw":-0.685,"tint":"#8a1c1c"},{"prop":"houseboat","pos":[151.65,-0.6,15.49],"yaw":-2.612,"tint":"#202226"},{"prop":"trawler","pos":[-158.73,-0.6,-28.07],"yaw":1.626,"tint":"#6a7078"},{"prop":"trawler","pos":[83.58,-0.6,-37.91],"yaw":2.839,"tint":"#e8e8e8"},{"prop":"trawler","pos":[-95.82,-0.6,-1.52],"yaw":-1.488,"tint":"#8a1c1c"},{"prop":"shanty","pos":[63.3,-0.6,-10.8],"yaw":-0.326,"tint":"#b0a080"},{"prop":"shanty","pos":[-66.22,-0.6,25.02],"yaw":-1.045,"tint":"#b0a080"},{"prop":"trawler","pos":[131.87,-0.6,60.53],"yaw":-0.488,"tint":"#6a7078"},{"prop":"houseboat","pos":[-122.32,-0.6,46.22],"yaw":-2.374,"tint":"#5a2a4a"},{"prop":"trawler","pos":[48.92,-0.6,61.03],"yaw":2.851,"tint":"#e8e8e8"},{"prop":"houseboat","pos":[-140.51,-0.6,22.39],"yaw":0.243,"tint":"#8a1c1c"},{"prop":"junk","pos":[104.55,-0.6,5.54],"yaw":1.6,"tint":"#e8e8e8"},{"prop":"shanty","pos":[-51.54,-0.6,43.85],"yaw":1.867,"tint":"#202226"},{"prop":"trawler","pos":[62.41,-0.6,70.91],"yaw":-2.878,"tint":"#2a4a3a"},{"prop":"houseboat","pos":[-154.64,-0.6,13.57],"yaw":2.805,"tint":"#1c3a6a"},{"prop":"houseboat","pos":[134.81,-0.6,29.1],"yaw":0.367,"tint":"#30343c"},{"prop":"trawler","pos":[-77.29,-0.6,27.81],"yaw":-1.67,"tint":"#1c3a6a"},{"prop":"houseboat","pos":[60.03,-0.6,-37.28],"yaw":0.52,"tint":"#5a2a4a"},{"prop":"trawler","pos":[-70.46,-0.6,67.78],"yaw":-2.589,"tint":"#5a2a4a"},{"prop":"shanty","pos":[106.07,-0.6,62.24],"yaw":-1.332,"tint":"#8a1c1c"},{"prop":"trawler","pos":[-57.47,-0.6,70.08],"yaw":1.545,"tint":"#b0a080"},{"prop":"junk","pos":[88.15,-0.6,20.85],"yaw":-1.093,"tint":"#30343c"},{"prop":"junk","pos":[-52.86,-0.6,7.81],"yaw":-2.781,"tint":"#8a1c1c"},{"prop":"junk","pos":[89.42,-0.6,69.24],"yaw":-2.475,"tint":"#e8e8e8"},{"prop":"trawler","pos":[-112.23,-0.6,-16.22],"yaw":-1.9,"tint":"#202226"},{"prop":"shanty","pos":[102.78,-0.6,29.17],"yaw":0.904,"tint":"#b0a080"},{"prop":"junk","pos":[-155.43,-0.6,16.45],"yaw":-1.247,"tint":"#2a4a3a"},{"prop":"houseboat","pos":[99.25,-0.6,37.82],"yaw":0.806,"tint":"#5a2a4a"},{"prop":"shanty","pos":[-139.93,-0.6,-14.77],"yaw":-1.08,"tint":"#e8e8e8"},{"prop":"junk","pos":[157.95,-0.6,44.19],"yaw":1.707,"tint":"#5a2a4a"}],
+ "pieces": [],
+ "signs": [],
+ "masses": [{"mat":"steel","color":"#6a7078","pos":[0,-4,-90],"size":[320,23.5,56]},{"mat":"steel","color":"#707880","pos":[50,19.5,-95],"size":[40,22,10]},{"mat":"steel","color":"#5a6068","pos":[0,18.5,-63],"size":[320,1,4]},{"mat":"rust","color":"#885544","pos":[0,-2,-61.9],"size":[320,4,0.3]},{"mat":"steel","color":"#707880","pos":[50,41,-95],"size":[2,20,2],"shape":"round"},{"mat":"matte","color":"#0a0a0a","pos":[-144,10,-61.9],"size":[7,5,0.3]},{"mat":"matte","color":"#0a0a0a","pos":[-120,10,-61.9],"size":[7,5,0.3]},{"mat":"matte","color":"#0a0a0a","pos":[-96,10,-61.9],"size":[7,5,0.3]},{"mat":"matte","color":"#0a0a0a","pos":[-72,10,-61.9],"size":[7,5,0.3]},{"mat":"matte","color":"#0a0a0a","pos":[-60,10,-61.9],"size":[7,5,0.3]},{"mat":"matte","color":"#0a0a0a","pos":[-24,10,-61.9],"size":[7,5,0.3]},{"mat":"matte","color":"#0a0a0a","pos":[-12,10,-61.9],"size":[7,5,0.3]},{"mat":"matte","color":"#0a0a0a","pos":[12,10,-61.9],"size":[7,5,0.3]},{"mat":"matte","color":"#0a0a0a","pos":[24,10,-61.9],"size":[7,5,0.3]},{"mat":"matte","color":"#0a0a0a","pos":[48,10,-61.9],"size":[7,5,0.3]},{"mat":"matte","color":"#0a0a0a","pos":[72,10,-61.9],"size":[7,5,0.3]},{"mat":"matte","color":"#0a0a0a","pos":[108,10,-61.9],"size":[7,5,0.3]},{"mat":"matte","color":"#0a0a0a","pos":[132,10,-61.9],"size":[7,5,0.3]},{"mat":"matte","color":"#0a0a0a","pos":[144,10,-61.9],"size":[7,5,0.3]},{"mat":"steel","color":"#50565c","pos":[-150,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[-138,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[-126,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[-114,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[-102,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[-90,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[-78,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[-66,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[-54,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[-42,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[-30,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[-18,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[-6,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[6,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[18,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[30,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[42,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[54,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[66,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[78,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[90,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[102,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[114,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[126,4,-61.8],"size":[1,14,0.6]},{"mat":"steel","color":"#50565c","pos":[138,4,-61.8],"size":[1,14,0.6]}],
+ "glows": [{"pos":[50,36.6,-95],"size":[40.3,1.2,10.3],"color":"#ffb050","gain":3}]
+}
+}

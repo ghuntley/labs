@@ -1,0 +1,71 @@
+{
+"kind": "light-scene",
+"v": 1,
+"id": "passage-duel",
+"set": "passage",
+"use": "duel",
+"seconds": 34,
+"bounds": [-7.5,0,-15,7.5,4.2,15],
+"indoor": true,
+"metaverse": false,
+"sun": {"dir":[0.272,0.906,0.324],"color":[0.527,0.578,0.687],"intensity":1,"mode":"baked"},
+"sky": {"zenith":[0.002,0.003,0.004],"horizon":[0.023,0.006,0.005],"ground":[0.002,0.002,0.002],"intensity":1.8},
+"env": {"fog":{"color":"#2a1210","density":0.03,"falloff":0.05},"wet":0.3},
+"look": {"exposure":{"fixed":1.9},"grade":{"saturation":0.95,"shadows":[0.9,0.98,1.1],"highlights":[1.08,1,0.92]},"bloom":{"strength":0.063}},
+"lights": [
+ {"id":"l0","type":"point","pos":[0,3.6,-12],"color":[1,0.631,0.352],"intensity":25,"range":16,"group":"lamps"},
+ {"id":"l1","type":"point","pos":[0,3.6,-6],"color":[1,0.03,0.014],"intensity":25,"range":16,"group":"lamps"},
+ {"id":"l2","type":"point","pos":[0,3.6,0],"color":[1,0.631,0.352],"intensity":25,"range":16,"group":"lamps"},
+ {"id":"l3","type":"point","pos":[0,3.6,6],"color":[1,0.03,0.014],"intensity":25,"range":16,"group":"lamps"},
+ {"id":"l4","type":"point","pos":[0,3.6,12],"color":[1,0.631,0.352],"intensity":25,"range":16,"group":"lamps"}
+],
+"portals": [],
+"marks": {"center":{"pos":[0,0,0],"yaw":0},"start":{"pos":[0,0,3],"yaw":3.142,"who":"hiro","prop":"katana"}},
+"colliders": [],
+"cameras": {"main":{"pos":[1.85,2.58,6.89],"target":[0.91,1.15,0.17],"fov":52}},
+"fx": [{"name":"steam","pos":[5.5,2.5,-5],"scale":1},{"name":"steam","pos":[-5.5,2.8,4],"scale":1}],
+"reflectors": [{"y":0,"strength":0.3,"kind":"floor"}],
+"data": {"mood":"dim","over":{"hor":"#2a1210","exp":1.9,"fog":0.03},"hdri":"dim","style":"hull","staging":{"clearR":7.5},"cameraBounds":[-7.5,0,-15,7.5,4.2,15]},
+"walkable": {"shape":"circle","center":[0,0],"r":5.5,"area":95.03},
+"openings": [
+ {"kind":"door","at":[-7.35,-10.8],"w":1.1,"h":2.1,"sill":0,"normal":[1,0,0],"closed":true,"source":"panel"},
+ {"kind":"door","at":[7.35,-10.8],"w":1.1,"h":2.1,"sill":0,"normal":[-1,0,0],"closed":true,"source":"panel"},
+ {"kind":"door","at":[-7.35,-4.8],"w":1.1,"h":2.1,"sill":0,"normal":[1,0,0],"closed":true,"source":"panel"},
+ {"kind":"door","at":[7.35,-4.8],"w":1.1,"h":2.1,"sill":0,"normal":[-1,0,0],"closed":true,"source":"panel"},
+ {"kind":"door","at":[-7.35,1.2],"w":1.1,"h":2.1,"sill":0,"normal":[1,0,0],"closed":true,"source":"panel"},
+ {"kind":"door","at":[7.35,1.2],"w":1.1,"h":2.1,"sill":0,"normal":[-1,0,0],"closed":true,"source":"panel"},
+ {"kind":"door","at":[-7.35,7.2],"w":1.1,"h":2.1,"sill":0,"normal":[1,0,0],"closed":true,"source":"panel"},
+ {"kind":"door","at":[7.35,7.2],"w":1.1,"h":2.1,"sill":0,"normal":[-1,0,0],"closed":true,"source":"panel"},
+ {"kind":"door","at":[-7.35,13.2],"w":1.1,"h":2.1,"sill":0,"normal":[1,0,0],"closed":true,"source":"panel"},
+ {"kind":"door","at":[7.35,13.2],"w":1.1,"h":2.1,"sill":0,"normal":[-1,0,0],"closed":true,"source":"panel"}
+],
+"layout": {
+ "recipe": "ship_corridor",
+ "era": "modern",
+ "seed": "passage-duel",
+ "footprint": [-7.5,-15,7.5,15],
+ "y": 0,
+ "height": 4.2,
+ "openings": [{"kind":"door","at":[-7.35,-10.8],"w":1.1,"h":2.1,"sill":0},{"kind":"door","at":[7.35,-10.8],"w":1.1,"h":2.1,"sill":0},{"kind":"door","at":[-7.35,-4.8],"w":1.1,"h":2.1,"sill":0},{"kind":"door","at":[7.35,-4.8],"w":1.1,"h":2.1,"sill":0},{"kind":"door","at":[-7.35,1.2],"w":1.1,"h":2.1,"sill":0},{"kind":"door","at":[7.35,1.2],"w":1.1,"h":2.1,"sill":0},{"kind":"door","at":[-7.35,7.2],"w":1.1,"h":2.1,"sill":0},{"kind":"door","at":[7.35,7.2],"w":1.1,"h":2.1,"sill":0},{"kind":"door","at":[-7.35,13.2],"w":1.1,"h":2.1,"sill":0},{"kind":"door","at":[7.35,13.2],"w":1.1,"h":2.1,"sill":0}],
+ "blocks": [],
+ "keepClear": [{"at":[0,0],"r":6.5}],
+ "paths": [],
+ "marks": {"center":[0,0,0],"start":[0,0,3]},
+ "existing": []
+},
+"scenes": [
+ {"id":"59.1","mode":"duel","goal":"Fight through the passageways to the flight deck","pov":"hiro","seconds":33.7,"params":{"foe":"wireheads"},"marks":{"start":{"pos":[0,0,3],"yaw":3.142,"who":"hiro","prop":"katana"}},"spawns":[{"who":"wirehead","pos":[2.01,0,-3.28],"yaw":0,"wave":0},{"who":"wirehead","pos":[-2.01,0,-3.28],"yaw":0,"wave":0},{"who":"wirehead","pos":[1.85,0,-3.38],"yaw":0,"wave":1},{"who":"wirehead","pos":[-2.17,0,-3.18],"yaw":0,"wave":1},{"who":"wirehead","pos":[-3.82,0,0.5],"yaw":0,"wave":1},{"who":"wirehead","pos":[2.01,0,-3.28],"yaw":0,"wave":2},{"who":"wirehead","pos":[-2.01,0,-3.28],"yaw":0,"wave":2}],"cameras":{"main":{"pos":[1.85,2.58,6.89],"target":[0.91,1.15,0.17],"fov":52}}}
+],
+"crowd": [],
+"legacy": {
+ "room": {"size":[15,4.2,30],"wall":"steel","wallColor":"#7a8088","floor":"plate","floorColor":"#777777","ceiling":"steel","open":""},
+ "tris": 3350,
+ "materials": {"steel":1701,"plate":450,"rust":88,"matte":19,"glow":6,"metal":4},
+ "floors": [{"mat":"plate","color":"#777777","pos":[0,0,0],"size":[15,30]}],
+ "props": [],
+ "pieces": [{"kind":"lampPanel","pos":[0,4.2,-12],"yaw":0,"size":[0.4,0.05,1.2],"color":"#ffd0a0"},{"kind":"lampPanel","pos":[0,4.2,-6],"yaw":0,"size":[0.4,0.05,1.2],"color":"#ff3020"},{"kind":"lampPanel","pos":[0,4.2,0],"yaw":0,"size":[0.4,0.05,1.2],"color":"#ffd0a0"},{"kind":"lampPanel","pos":[0,4.2,6],"yaw":0,"size":[0.4,0.05,1.2],"color":"#ff3020"},{"kind":"lampPanel","pos":[0,4.2,12],"yaw":0,"size":[0.4,0.05,1.2],"color":"#ffd0a0"}],
+ "signs": [],
+ "masses": [{"mat":"steel","color":"#7a8088","pos":[-7.65,0,0],"size":[0.3,4.2,30]},{"mat":"steel","color":"#7a8088","pos":[7.65,0,0],"size":[0.3,4.2,30]},{"mat":"steel","color":"#7a8088","pos":[0,0,-15.15],"size":[15.6,4.2,0.3]},{"mat":"steel","color":"#7a8088","pos":[0,0,15.15],"size":[15.6,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[0,3.9,-13.75],"size":[15,0.3,0.3]},{"mat":"steel","color":"#888888","pos":[0,3.9,-11.25],"size":[15,0.3,0.3]},{"mat":"steel","color":"#888888","pos":[0,3.9,-8.75],"size":[15,0.3,0.3]},{"mat":"steel","color":"#888888","pos":[0,3.9,-6.25],"size":[15,0.3,0.3]},{"mat":"steel","color":"#888888","pos":[0,3.9,-3.75],"size":[15,0.3,0.3]},{"mat":"steel","color":"#888888","pos":[0,3.9,-1.25],"size":[15,0.3,0.3]},{"mat":"steel","color":"#888888","pos":[0,3.9,1.25],"size":[15,0.3,0.3]},{"mat":"steel","color":"#888888","pos":[0,3.9,3.75],"size":[15,0.3,0.3]},{"mat":"steel","color":"#888888","pos":[0,3.9,6.25],"size":[15,0.3,0.3]},{"mat":"steel","color":"#888888","pos":[0,3.9,8.75],"size":[15,0.3,0.3]},{"mat":"steel","color":"#888888","pos":[0,3.9,11.25],"size":[15,0.3,0.3]},{"mat":"steel","color":"#888888","pos":[0,3.9,13.75],"size":[15,0.3,0.3]},{"mat":"steel","color":"#5a6068","pos":[-7.35,0.2,-10.8],"size":[0.2,2.1,1.1]},{"mat":"steel","color":"#5a6068","pos":[7.35,0.2,-10.8],"size":[0.2,2.1,1.1]},{"mat":"steel","color":"#5a6068","pos":[-7.35,0.2,-4.8],"size":[0.2,2.1,1.1]},{"mat":"steel","color":"#5a6068","pos":[7.35,0.2,-4.8],"size":[0.2,2.1,1.1]},{"mat":"steel","color":"#5a6068","pos":[-7.35,0.2,1.2],"size":[0.2,2.1,1.1]},{"mat":"steel","color":"#5a6068","pos":[7.35,0.2,1.2],"size":[0.2,2.1,1.1]},{"mat":"steel","color":"#5a6068","pos":[-7.35,0.2,7.2],"size":[0.2,2.1,1.1]},{"mat":"steel","color":"#5a6068","pos":[7.35,0.2,7.2],"size":[0.2,2.1,1.1]},{"mat":"steel","color":"#5a6068","pos":[-7.35,0.2,13.2],"size":[0.2,2.1,1.1]},{"mat":"steel","color":"#5a6068","pos":[7.35,0.2,13.2],"size":[0.2,2.1,1.1]},{"mat":"steel","color":"#888888","pos":[-7.4,0,-13.75],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[7.4,0,-13.75],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[-7.4,0,-11.25],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[7.4,0,-11.25],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[-7.4,0,-8.75],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[7.4,0,-8.75],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[-7.4,0,-6.25],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[7.4,0,-6.25],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[-7.4,0,-3.75],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[7.4,0,-3.75],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[-7.4,0,-1.25],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[7.4,0,-1.25],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[-7.4,0,1.25],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[7.4,0,1.25],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[-7.4,0,3.75],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[7.4,0,3.75],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[-7.4,0,6.25],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[7.4,0,6.25],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[-7.4,0,8.75],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[7.4,0,8.75],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[-7.4,0,11.25],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[7.4,0,11.25],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[-7.4,0,13.75],"size":[0.25,4.2,0.3]},{"mat":"steel","color":"#888888","pos":[7.4,0,13.75],"size":[0.25,4.2,0.3]}],
+ "glows": [{"pos":[0,4.18,-12],"size":[0.4,0.05,1.2],"color":"#ffd0a0","gain":4},{"pos":[-7.2,2.68,-10.8],"size":[0.1,0.15,0.3],"color":"#ff2010","gain":5},{"pos":[7.2,2.68,-10.8],"size":[0.1,0.15,0.3],"color":"#ff2010","gain":5},{"pos":[0,4.18,-6],"size":[0.4,0.05,1.2],"color":"#ff3020","gain":4},{"pos":[-7.2,2.68,-4.8],"size":[0.1,0.15,0.3],"color":"#ff2010","gain":5},{"pos":[7.2,2.68,-4.8],"size":[0.1,0.15,0.3],"color":"#ff2010","gain":5},{"pos":[0,4.18,0],"size":[0.4,0.05,1.2],"color":"#ffd0a0","gain":4},{"pos":[-7.2,2.68,1.2],"size":[0.1,0.15,0.3],"color":"#ff2010","gain":5},{"pos":[7.2,2.68,1.2],"size":[0.1,0.15,0.3],"color":"#ff2010","gain":5},{"pos":[0,4.18,6],"size":[0.4,0.05,1.2],"color":"#ff3020","gain":4},{"pos":[-7.2,2.68,7.2],"size":[0.1,0.15,0.3],"color":"#ff2010","gain":5},{"pos":[7.2,2.68,7.2],"size":[0.1,0.15,0.3],"color":"#ff2010","gain":5},{"pos":[0,4.18,12],"size":[0.4,0.05,1.2],"color":"#ffd0a0","gain":4},{"pos":[-7.2,2.68,13.2],"size":[0.1,0.15,0.3],"color":"#ff2010","gain":5},{"pos":[7.2,2.68,13.2],"size":[0.1,0.15,0.3],"color":"#ff2010","gain":5}]
+}
+}

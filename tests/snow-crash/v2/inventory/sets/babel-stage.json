@@ -1,0 +1,72 @@
+{
+"kind": "light-scene",
+"v": 1,
+"id": "babel-stage",
+"set": "babel",
+"use": "stage",
+"seconds": 388,
+"bounds": [-6,0,-6,6,12,6],
+"indoor": false,
+"metaverse": true,
+"sun": {"dir":[0.321,0.766,0.557],"color":[0.527,0.578,1],"intensity":1.3},
+"sky": {"zenith":[0,0,0],"horizon":[0.003,0.004,0.009],"ground":[0,0,0],"intensity":1.5},
+"env": {"fog":{"color":"#0a0c18","density":0.01,"falloff":0.002},"wet":0.7},
+"look": {"exposure":{"fixed":1.5},"grade":{"saturation":1.1,"shadows":[0.95,0.95,1.1],"highlights":[1.05,1,0.98]},"bloom":{"strength":0.084}},
+"lights": [
+ {"id":"l0","type":"point","pos":[-4,4,-3.5],"color":[1,0.687,0.352],"intensity":36,"range":12.8,"group":"lamps"},
+ {"id":"l1","type":"point","pos":[0,5,-5.5],"color":[1,0.687,0.352],"intensity":48,"range":14.4,"group":"lamps"},
+ {"id":"l2","type":"point","pos":[4,4,-3.5],"color":[1,0.687,0.352],"intensity":36,"range":12.8,"group":"lamps"},
+ {"id":"l3","type":"point","pos":[0,4,4],"color":[0.352,0.434,1],"intensity":16,"range":19.2,"group":"lamps"}
+],
+"portals": [],
+"marks": {
+ "center": {"pos":[0,0,0],"yaw":0},
+ "hiro": {"pos":[-1.15,0,0],"yaw":1.571,"who":"hiro","body":"hirok","pose":"idle"},
+ "librarian": {"pos":[1.15,0,0],"yaw":-1.571,"who":"librarian","body":"librarian","pose":"idle2"},
+ "yt": {"pos":[1.4,0,-0.91],"yaw":-1.265,"who":"yt","body":"yt","pose":"idleF","bw":true}
+},
+"colliders": [],
+"cameras": {
+ "main": {"pos":[0,2.05,5.25],"target":[0,1.15,0],"fov":42},
+ "ots_hiro": {"pos":[1.65,1.79,1.25],"target":[-1.15,1.39,-0.15],"fov":36},
+ "close_hiro": {"pos":[0.57,1.71,1.52],"target":[-1.15,1.39,0],"fov":34},
+ "ots_librarian": {"pos":[-1.65,1.79,1.25],"target":[1.15,1.39,-0.15],"fov":36},
+ "close_librarian": {"pos":[-0.57,1.71,1.52],"target":[1.15,1.39,0],"fov":34}
+},
+"fx": [],
+"reflectors": [],
+"data": {"mood":"void","over":{"fog":0.01,"hor":"#0a0c18","exp":1.5,"neon":0},"hdri":"neon","style":"meta","staging":{}},
+"walkable": {"shape":"circle","center":[0,0],"r":3,"fixed":true},
+"openings": [],
+"layout": {
+ "theme": "street",
+ "era": "scifi",
+ "seed": "babel-stage",
+ "footprint": [-6,-6,6,6],
+ "y": 0,
+ "height": 12,
+ "openings": [],
+ "blocks": [],
+ "keepClear": [{"at":[0,0],"r":3}],
+ "paths": [],
+ "marks": {"center":[0,0,0],"hiro":[-1.15,0,0],"librarian":[1.15,0,0],"yt":[1.4,0,-0.91]},
+ "existing": [{"pos":[-4,1.5,-5],"size":[0.66,0.88,0.18],"yaw":0.3}]
+},
+"scenes": [
+ {"id":"28.0","mode":"research","goal":"Explore Lagos's research room","pov":"hiro","seconds":124.37,"params":{"cast":"librarian"},"marks":{"hiro":{"pos":[-1.15,0,0],"yaw":1.571,"who":"hiro","body":"hirok","pose":"idle"},"librarian":{"pos":[1.15,0,0],"yaw":-1.571,"who":"librarian","body":"librarian","pose":"idle2"}},"cameras":{"main":{"pos":[0,2.05,5.25],"target":[0,1.15,0],"fov":42},"ots_hiro":{"pos":[1.65,1.79,1.25],"target":[-1.15,1.39,-0.15],"fov":36},"close_hiro":{"pos":[0.57,1.71,1.52],"target":[-1.15,1.39,0],"fov":34},"ots_librarian":{"pos":[-1.65,1.79,1.25],"target":[1.15,1.39,-0.15],"fov":36},"close_librarian":{"pos":[-0.57,1.71,1.52],"target":[1.15,1.39,0],"fov":34}}},
+ {"id":"30.0","mode":"research","goal":"Trace the cult of Asherah","pov":"hiro","seconds":119.17,"params":{"cast":"librarian"},"marks":{"hiro":{"pos":[-1.15,0,0],"yaw":1.571,"who":"hiro","body":"hirok","pose":"idle"},"librarian":{"pos":[1.15,0,0],"yaw":-1.571,"who":"librarian","body":"librarian","pose":"idle2"}},"cameras":{"main":{"pos":[-1.65,1.79,1.25],"target":[1.15,1.39,-0.15],"fov":36},"ots_hiro":{"pos":[1.65,1.79,1.25],"target":[-1.15,1.39,-0.15],"fov":36},"close_hiro":{"pos":[0.57,1.71,1.52],"target":[-1.15,1.39,0],"fov":34},"ots_librarian":{"pos":[-1.65,1.79,1.25],"target":[1.15,1.39,-0.15],"fov":36},"close_librarian":{"pos":[-0.57,1.71,1.52],"target":[1.15,1.39,0],"fov":34}}},
+ {"id":"33.1","mode":"research","goal":"Study Enki and the me","pov":"hiro","seconds":117.43,"params":{"cast":"librarian"},"marks":{"hiro":{"pos":[-1.15,0,0],"yaw":1.571,"who":"hiro","body":"hirok","pose":"idle"},"librarian":{"pos":[1.15,0,0],"yaw":-1.571,"who":"librarian","body":"librarian","pose":"idle2"}},"cameras":{"main":{"pos":[-1.65,1.79,1.25],"target":[1.15,1.39,-0.15],"fov":36},"ots_hiro":{"pos":[1.65,1.79,1.25],"target":[-1.15,1.39,-0.15],"fov":36},"close_hiro":{"pos":[0.57,1.71,1.52],"target":[-1.15,1.39,0],"fov":34},"ots_librarian":{"pos":[-1.65,1.79,1.25],"target":[1.15,1.39,-0.15],"fov":36},"close_librarian":{"pos":[-0.57,1.71,1.52],"target":[1.15,1.39,0],"fov":34}}},
+ {"id":"33.0","mode":"talk","goal":"Hear Y.T.'s intel","pov":"hiro","seconds":26.97,"params":{"cast":"ytbw,librarian"},"marks":{"hiro":{"pos":[-1.5,0,0],"yaw":1.877,"who":"hiro","body":"hirok","pose":"idle"},"yt":{"pos":[1.4,0,-0.91],"yaw":-1.265,"who":"yt","body":"yt","pose":"idleF","bw":true},"librarian":{"pos":[1.4,0,0.51],"yaw":-1.815,"who":"librarian","body":"librarian","pose":"idle"}},"cameras":{"main":{"pos":[-1.18,1.64,1.21],"target":[1.35,1.15,-1.06],"fov":36},"ots_hiro":{"pos":[1.83,1.69,0.26],"target":[-1.55,1.39,-0.14],"fov":36},"close_hiro":{"pos":[0.6,1.71,0.93],"target":[-1.5,1.39,0],"fov":34},"ots_yt":{"pos":[-1.18,1.64,1.21],"target":[1.35,1.15,-1.06],"fov":36},"close_yt":{"pos":[0.21,1.47,1.05],"target":[1.4,1.15,-0.91],"fov":34},"ots_librarian":{"pos":[-1.88,1.79,1.2],"target":[1.42,1.39,0.37],"fov":36},"close_librarian":{"pos":[-0.57,1.71,1.71],"target":[1.4,1.39,0.51],"fov":34}}}
+],
+"crowd": [],
+"legacy": {
+ "tris": 1504,
+ "materials": {"satin":1246,"glow":18,"rock":17,"marble":12,"bark":3,"metal":1},
+ "floors": [],
+ "props": [{"prop":"tablet","pos":[-4,1.5,-5],"yaw":0.3,"scale":2.2}],
+ "pieces": [],
+ "signs": [],
+ "masses": [{"mat":"satin","color":"#14141c","pos":[0,-0.2,0],"size":[28,0.2,28],"shape":"round"},{"mat":"rock","color":"#303034","pos":[0,0,-8],"size":[1.4,3.2,1.4],"shape":"round"}],
+ "glows": [{"pos":[0,0.51,-8],"size":[1.32,0.02,1.32],"color":"#c8a060","gain":0.8},{"pos":[0,0.63,-8],"size":[1.31,0.02,1.31],"color":"#c8a060","gain":0.8},{"pos":[0,0.75,-8],"size":[1.29,0.02,1.29],"color":"#c8a060","gain":0.8},{"pos":[0,0.87,-8],"size":[1.28,0.02,1.28],"color":"#c8a060","gain":0.8},{"pos":[0,0.99,-8],"size":[1.26,0.02,1.26],"color":"#c8a060","gain":0.8},{"pos":[0,1.11,-8],"size":[1.25,0.02,1.25],"color":"#c8a060","gain":0.8},{"pos":[0,1.23,-8],"size":[1.23,0.02,1.23],"color":"#c8a060","gain":0.8},{"pos":[0,1.35,-8],"size":[1.22,0.02,1.22],"color":"#c8a060","gain":0.8},{"pos":[0,1.47,-8],"size":[1.2,0.02,1.2],"color":"#c8a060","gain":0.8},{"pos":[0,1.59,-8],"size":[1.19,0.02,1.19],"color":"#c8a060","gain":0.8},{"pos":[0,1.71,-8],"size":[1.18,0.02,1.18],"color":"#c8a060","gain":0.8},{"pos":[0,1.83,-8],"size":[1.16,0.02,1.16],"color":"#c8a060","gain":0.8},{"pos":[0,1.95,-8],"size":[1.15,0.02,1.15],"color":"#c8a060","gain":0.8},{"pos":[0,2.07,-8],"size":[1.13,0.02,1.13],"color":"#c8a060","gain":0.8},{"pos":[0,2.19,-8],"size":[1.12,0.02,1.12],"color":"#c8a060","gain":0.8},{"pos":[0,2.31,-8],"size":[1.1,0.02,1.1],"color":"#c8a060","gain":0.8}]
+}
+}

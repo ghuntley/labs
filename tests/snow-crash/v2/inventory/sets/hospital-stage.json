@@ -1,0 +1,71 @@
+{
+"kind": "light-scene",
+"v": 1,
+"id": "hospital-stage",
+"set": "hospital",
+"use": "stage",
+"seconds": 40,
+"bounds": [-3.5,0,-4,3.5,3,4],
+"indoor": true,
+"metaverse": false,
+"sun": {"dir":[0.272,0.906,0.324],"color":[0.687,0.807,1],"intensity":1.5,"mode":"baked"},
+"sky": {"zenith":[0.012,0.016,0.021],"horizon":[0.03,0.04,0.048],"ground":[0.006,0.007,0.008],"intensity":1.6},
+"env": {"fog":{"color":"#30383e","density":0.01,"falloff":0.05},"wet":0.15},
+"look": {"exposure":{"fixed":1.3},"grade":{"saturation":0.9,"shadows":[0.9,1,1.08],"highlights":[1,1.02,1]},"bloom":{"strength":0.049}},
+"lights": [
+ {"id":"l0","type":"point","pos":[0,2.4,-1.5],"color":[0.745,0.871,1],"intensity":14,"range":12.8,"group":"lamps"},
+ {"id":"l1","type":"point","pos":[-0.4,1.4,-3],"color":[0.014,1,0.216],"intensity":3,"range":4.8,"group":"lamps"},
+ {"id":"l2","type":"point","pos":[2.2,2.8,2.4],"color":[0.745,0.871,1],"intensity":6.4,"range":12.8,"group":"lamps"},
+ {"id":"l3","type":"point","pos":[-2.5,2.4,-2],"color":[0.279,0.434,1],"intensity":2.88,"range":11.2,"group":"lamps"}
+],
+"portals": [{"pos":[-1.8,1.7,-3.98],"normal":[0,0,1],"size":[2,1.4],"up":[0,1,0]}],
+"marks": {
+ "center": {"pos":[0,0,0],"yaw":0},
+ "hiro": {"pos":[-1.5,0,0],"yaw":1.877,"who":"hiro","body":"hiro","pose":"idle"},
+ "nun": {"pos":[1.4,0,-0.91],"yaw":-1.265,"who":"nun","body":"nun","pose":"idleF"},
+ "da5id": {"pos":[0.8,0.82,-1.9],"yaw":0,"who":"da5id","body":"da5id","pose":"lie"},
+ "bed": {"pos":[0.8,0.82,-1.9],"yaw":0}
+},
+"colliders": [],
+"cameras": {
+ "main": {"pos":[0.23,2.05,3.7],"target":[0.23,1.15,-0.94],"fov":42},
+ "ots_hiro": {"pos":[1.83,1.76,0.26],"target":[-1.55,1.39,-0.14],"fov":36},
+ "close_hiro": {"pos":[0.6,1.71,0.93],"target":[-1.5,1.39,0],"fov":34},
+ "ots_nun": {"pos":[-1.18,1.74,1.21],"target":[1.35,1.31,-1.06],"fov":36},
+ "close_nun": {"pos":[0.21,1.63,1.05],"target":[1.4,1.31,-0.91],"fov":34}
+},
+"fx": [],
+"reflectors": [{"y":0,"strength":0.15,"kind":"floor"}],
+"data": {"mood":"cold","over":{"exp":1.3},"hdri":"cold","style":"clinic","staging":{},"cameraBounds":[-3.5,0,-4,3.5,3,4]},
+"walkable": {"shape":"circle","center":[0,0],"r":3,"fixed":true},
+"openings": [{"kind":"window","at":[-1.8,-3.98],"w":2,"h":1.4,"sill":1,"normal":[0,0,1],"painted":true,"color":"#6080c0","source":"panel"}],
+"layout": {
+ "recipe": "ward",
+ "era": "modern",
+ "seed": "hospital-stage",
+ "footprint": [-3.5,-4,3.5,4],
+ "y": 0,
+ "height": 3,
+ "openings": [{"kind":"window","at":[-1.8,-3.98],"w":2,"h":1.4,"sill":1}],
+ "blocks": [],
+ "keepClear": [{"at":[0,0],"r":3}],
+ "paths": [],
+ "marks": {"center":[0,0,0],"hiro":[-1.5,0,0],"nun":[1.4,0,-0.91],"da5id":[0.8,0.82,-1.9],"bed":[0.8,0.82,-1.9]},
+ "existing": [{"pos":[0.8,0,-2.2],"size":[1.1,1.26,2.33],"yaw":0}]
+},
+"scenes": [
+ {"id":"24.3","mode":"talk","goal":"See Da5id","pov":"hiro","seconds":40.43,"params":{"cast":"nun,da5id"},"marks":{"hiro":{"pos":[-1.5,0,0],"yaw":1.877,"who":"hiro","body":"hiro","pose":"idle"},"nun":{"pos":[1.4,0,-0.91],"yaw":-1.265,"who":"nun","body":"nun","pose":"idleF"},"da5id":{"pos":[0.8,0.82,-1.9],"yaw":0,"who":"da5id","body":"da5id","pose":"lie"}},"cameras":{"main":{"pos":[0.23,2.05,3.7],"target":[0.23,1.15,-0.94],"fov":42},"ots_hiro":{"pos":[1.83,1.76,0.26],"target":[-1.55,1.39,-0.14],"fov":36},"close_hiro":{"pos":[0.6,1.71,0.93],"target":[-1.5,1.39,0],"fov":34},"ots_nun":{"pos":[-1.18,1.74,1.21],"target":[1.35,1.31,-1.06],"fov":36},"close_nun":{"pos":[0.21,1.63,1.05],"target":[1.4,1.31,-0.91],"fov":34}}}
+],
+"crowd": [],
+"legacy": {
+ "room": {"size":[7,3,8],"wall":"stucco","wallColor":"#b8c8c0","floor":"tile","floorColor":"#bbbbbb","ceiling":"ceiling","open":""},
+ "tris": 414,
+ "materials": {"stucco":202,"tile":56,"ceiling":56,"fabric":17,"satin":8,"matte":5,"glow":4,"chrome":0,"steel":0},
+ "floors": [{"mat":"tile","color":"#bbbbbb","pos":[0,0,0],"size":[7,8]}],
+ "props": [{"prop":"bed","pos":[0.8,0,-2.2],"yaw":0,"scale":1.1}],
+ "pieces": [{"kind":"lampPanel","pos":[0,3,-1.5],"yaw":0,"size":[1.2,0.05,0.6],"color":"#e0f0ff"}],
+ "signs": [],
+ "masses": [{"mat":"stucco","color":"#b8c8c0","pos":[-3.65,0,0],"size":[0.3,3,8]},{"mat":"stucco","color":"#b8c8c0","pos":[3.65,0,0],"size":[0.3,3,8]},{"mat":"stucco","color":"#b8c8c0","pos":[0,0,-4.15],"size":[7.6,3,0.3]},{"mat":"stucco","color":"#b8c8c0","pos":[0,0,4.15],"size":[7.6,3,0.3]},{"mat":"fabric","color":"#80a8b0","pos":[2.6,0.3,-1.5],"size":[0.05,2.4,3.5]}],
+ "glows": [{"pos":[-0.4,1.42,-3.24],"size":[0.5,0.33,0.04],"color":"#20ff80","gain":2},{"pos":[-1.8,1.7,-3.98],"size":[2,1.4,0.04],"color":"#6080c0","gain":1},{"pos":[0,2.98,-1.5],"size":[1.2,0.05,0.6],"color":"#e0f0ff","gain":4}]
+}
+}

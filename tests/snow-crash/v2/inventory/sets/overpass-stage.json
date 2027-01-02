@@ -1,0 +1,84 @@
+{
+"kind": "light-scene",
+"v": 1,
+"id": "overpass-stage",
+"set": "overpass",
+"use": "stage",
+"seconds": 84,
+"bounds": [-6,0,-6,6,12,6],
+"indoor": false,
+"metaverse": false,
+"sun": {"dir":[0.507,0.616,-0.604],"color":[0.275,0.392,0.745],"intensity":0.9},
+"sky": {"zenith":[0.002,0.003,0.008],"horizon":[0.025,0.018,0.034],"ground":[0.004,0.003,0.004],"intensity":1.4},
+"env": {"fog":{"color":"#2c2434","density":0.012,"falloff":0.012},"wet":0.8},
+"look": {"exposure":{"fixed":1.6},"grade":{"saturation":1.1,"shadows":[0.85,0.95,1.15],"highlights":[1.08,1,0.92]},"bloom":{"strength":0.063}},
+"lights": [
+ {"id":"l0","type":"point","pos":[0,6,-17],"color":[1,0.03,0.014],"intensity":240,"range":48,"group":"lamps"},
+ {"id":"l1","type":"point","pos":[-8,6,-14],"color":[0.216,0.051,1],"intensity":96,"range":38.4,"group":"lamps"},
+ {"id":"l2","type":"point","pos":[8,6,-14],"color":[0.051,1,0.117],"intensity":96,"range":38.4,"group":"lamps"},
+ {"id":"l3","type":"point","pos":[3,4,3],"color":[1,0.352,0.162],"intensity":30,"range":19.2,"group":"lamps"},
+ {"id":"l4","type":"point","pos":[-5,2.7,-3],"color":[1,0.195,0.03],"intensity":67.2,"range":29.44,"flicker":0.2,"mode":"mixed","group":"lamps"}
+],
+"portals": [],
+"marks": {
+ "center": {"pos":[0,0,0],"yaw":0},
+ "hiro": {"pos":[-1.15,0,0],"yaw":1.571,"who":"hiro","body":"hiro","pose":"idle"},
+ "lagos": {"pos":[1.15,0,0],"yaw":-1.571,"who":"lagos","body":"lagos","pose":"idle2"}
+},
+"colliders": [],
+"cameras": {
+ "main": {"pos":[-1.65,1.79,1.25],"target":[1.15,1.39,-0.15],"fov":36},
+ "ots_hiro": {"pos":[1.65,1.79,1.25],"target":[-1.15,1.39,-0.15],"fov":36},
+ "close_hiro": {"pos":[0.57,1.71,1.52],"target":[-1.15,1.39,0],"fov":34},
+ "ots_lagos": {"pos":[-1.65,1.79,1.25],"target":[1.15,1.39,-0.15],"fov":36},
+ "close_lagos": {"pos":[-0.57,1.71,1.52],"target":[1.15,1.39,0],"fov":34}
+},
+"fx": [{"name":"fire","pos":[-5,0.9,-3],"scale":1.2}],
+"reflectors": [{"y":0,"strength":0.8,"kind":"floor"}],
+"data": {"mood":"night","over":{"fog":0.012},"hdri":"city","style":"works","staging":{}},
+"walkable": {"shape":"circle","center":[0,0],"r":3,"fixed":true},
+"openings": [],
+"layout": {
+ "theme": "street",
+ "era": "modern",
+ "seed": "overpass-stage",
+ "footprint": [-6,-6,6,6],
+ "y": 0,
+ "height": 12,
+ "openings": [],
+ "blocks": [],
+ "keepClear": [{"at":[0,0],"r":3}],
+ "paths": [],
+ "marks": {"center":[0,0,0],"hiro":[-1.15,0,0],"lagos":[1.15,0,0]},
+ "existing": [{"pos":[-5,0,-3],"size":[0.62,0.9,0.62],"yaw":0},{"pos":[7,0,-6],"size":[1.89,1.32,3.2],"yaw":-1}]
+},
+"scenes": [
+ {"id":"15.1","mode":"talk","goal":"Confront the gargoyle","pov":"hiro","seconds":83.97,"params":{"cast":"lagos"},"marks":{"hiro":{"pos":[-1.15,0,0],"yaw":1.571,"who":"hiro","body":"hiro","pose":"idle"},"lagos":{"pos":[1.15,0,0],"yaw":-1.571,"who":"lagos","body":"lagos","pose":"idle2"}},"cameras":{"main":{"pos":[-1.65,1.79,1.25],"target":[1.15,1.39,-0.15],"fov":36},"ots_hiro":{"pos":[1.65,1.79,1.25],"target":[-1.15,1.39,-0.15],"fov":36},"close_hiro":{"pos":[0.57,1.71,1.52],"target":[-1.15,1.39,0],"fov":34},"ots_lagos":{"pos":[-1.65,1.79,1.25],"target":[1.15,1.39,-0.15],"fov":36},"close_lagos":{"pos":[-0.57,1.71,1.52],"target":[1.15,1.39,0],"fov":34}}}
+],
+"crowd": [
+ {"body":"civ","pos":[0.7,0,-12.87],"yaw":-3.065,"clip":"cheer"},
+ {"body":"civ3","pos":[0.56,0,-16.42],"yaw":-3.041,"clip":"dance"},
+ {"body":"civ2","pos":[13.69,0,-9.71],"yaw":-2.302,"clip":"idle"},
+ {"body":"kourier","pos":[-3.52,0,-9.2],"yaw":2.873,"clip":"cheer"},
+ {"body":"civ","pos":[-10.88,0,-10.67],"yaw":2.377,"clip":"idle"},
+ {"body":"civ3","pos":[0.53,0,-16],"yaw":-3.054,"clip":"dance"},
+ {"body":"civ2","pos":[-13.93,0,-12.88],"yaw":2.151,"clip":"idle"},
+ {"body":"kourier","pos":[10.81,0,-14.45],"yaw":-2.181,"clip":"dance"},
+ {"body":"civ","pos":[-3.69,0,-9.3],"yaw":2.859,"clip":"cheer"},
+ {"body":"civ3","pos":[11.55,0,-13.04],"yaw":-2.231,"clip":"idle"},
+ {"body":"civ2","pos":[3.04,0,-17.49],"yaw":-2.548,"clip":"idle"},
+ {"body":"kourier","pos":[-13.14,0,-16.63],"yaw":1.959,"clip":"dance"},
+ {"body":"civ","pos":[10.34,0,-13.04],"yaw":-2.285,"clip":"dance"},
+ {"body":"civ3","pos":[4.06,0,-9.33],"yaw":-2.831,"clip":"cheer"}
+],
+"legacy": {
+ "tris": 11702,
+ "materials": {"dirt":160000,"concrete":27183,"matte":3810,"satin":121,"metal":75,"steel":54,"sign":38,"leaf":13,"glow":9},
+ "floors": [{"mat":"dirt","color":"#777068","pos":[0,0,0],"size":[400,400]}],
+ "props": [{"prop":"flatbed","pos":[0,0,-22],"yaw":1.571,"tint":"#333333"},{"prop":"amp","pos":[-4,1.35,-22],"yaw":0,"scale":1.3},{"prop":"amp","pos":[-4.3,1.35,-21],"yaw":0,"scale":1.3},{"prop":"amp","pos":[-4.6,2.45,-22],"yaw":0,"scale":1.3},{"prop":"amp","pos":[4,1.35,-22],"yaw":0,"scale":1.3},{"prop":"amp","pos":[4.3,1.35,-21],"yaw":0,"scale":1.3},{"prop":"amp","pos":[4.6,2.45,-22],"yaw":0,"scale":1.3},{"prop":"van","pos":[9,0,-16],"yaw":0.5,"tint":"#8a8a80"},{"prop":"barrel","pos":[-5,0,-3],"yaw":0,"tint":"#4a2a20"},{"prop":"chopper","pos":[7,0,-6],"yaw":-1}],
+ "pieces": [],
+ "signs": [{"id":"meltdown","pos":[0,5,-24],"yaw":0,"size":[10,3.75],"gain":2.5}],
+ "masses": [{"mat":"concrete","color":"#777068","pos":[-37,0,0],"size":[20,9,110]},{"mat":"concrete","color":"#777068","pos":[37,0,0],"size":[20,9,110]},{"mat":"concrete","color":"#807c78","pos":[0,14,0],"size":[44,2.5,110]},{"mat":"concrete","color":"#8a8680","pos":[-14,0,-16],"size":[2.5,14,2.5]},{"mat":"concrete","color":"#8a8680","pos":[-14,0,4],"size":[2.5,14,2.5]},{"mat":"concrete","color":"#8a8680","pos":[-14,0,24],"size":[2.5,14,2.5]},{"mat":"concrete","color":"#8a8680","pos":[14,0,-16],"size":[2.5,14,2.5]},{"mat":"concrete","color":"#8a8680","pos":[14,0,4],"size":[2.5,14,2.5]},{"mat":"concrete","color":"#8a8680","pos":[14,0,24],"size":[2.5,14,2.5]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,-55],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,-49],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,-43],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,-37],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,-31],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,-25],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,-19],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,-13],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,-7],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,-1],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,5],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,11],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,17],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,23],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,29],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,35],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,41],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,47],"size":[44,1.2,1]},{"mat":"concrete","color":"#706c68","pos":[0,12.8,53],"size":[44,1.2,1]},{"mat":"sign","color":"#ffffff","pos":[0,5,-24],"size":[10,3.75,0.12]},{"mat":"satin","color":"#18181a","pos":[0,4.95,-24],"size":[10.1,3.85,0.1]},{"mat":"steel","color":"#444444","pos":[0,9,-22],"size":[16.4,0.4,0.4]}],
+ "glows": []
+}
+}

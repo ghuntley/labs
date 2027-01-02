@@ -1,0 +1,59 @@
+{
+"kind": "light-scene",
+"v": 1,
+"id": "clink-stage",
+"set": "clink",
+"use": "stage",
+"seconds": 79,
+"bounds": [-3.5,0,-3.5,3.5,2.8,3.5],
+"indoor": true,
+"metaverse": false,
+"sun": {"dir":[0.272,0.906,0.324],"color":[0.527,0.578,0.687],"intensity":1,"mode":"baked"},
+"sky": {"zenith":[0.002,0.003,0.004],"horizon":[0.007,0.008,0.01],"ground":[0.002,0.002,0.002],"intensity":1.8},
+"env": {"fog":{"color":"#14161a","density":0.02,"falloff":0.05},"wet":0.3},
+"look": {"exposure":{"fixed":1.8},"grade":{"saturation":0.95,"shadows":[0.9,0.98,1.1],"highlights":[1.08,1,0.92]},"bloom":{"strength":0.063}},
+"lights": [
+ {"id":"l0","type":"point","pos":[1,2,-2.5],"color":[0.08,0.162,1],"intensity":21,"range":12.8,"group":"lamps"},
+ {"id":"l1","type":"point","pos":[-0.5,2.1,0.5],"color":[1,0.434,0.162],"intensity":9.6,"range":14.4,"group":"lamps"},
+ {"id":"l2","type":"point","pos":[1,1.5,1],"color":[0.051,1,0.216],"intensity":1,"range":6.4,"group":"lamps"}
+],
+"portals": [{"pos":[1,2.25,-3.48],"normal":[0,0,1],"size":[1.4,0.5],"up":[0,1,0]}],
+"marks": {"center":{"pos":[0,0,0],"yaw":0},"yt":{"pos":[0,0,0],"yaw":0.3,"who":"yt","body":"yt","pose":"phone"}},
+"colliders": [],
+"cameras": {"main":{"pos":[3.2,2.05,3.2],"target":[0,1.15,0],"fov":42}},
+"fx": [],
+"reflectors": [{"y":0,"strength":0.3,"kind":"floor"}],
+"data": {"mood":"dim","over":{"exp":1.8},"hdri":"dim","style":"grimy","staging":{},"cameraBounds":[-3.5,0,-3.5,3.5,2.8,3.5]},
+"walkable": {"shape":"circle","center":[0,0],"r":3,"fixed":true},
+"openings": [{"kind":"window","at":[1,-3.48],"w":1.4,"h":0.5,"sill":2,"normal":[0,0,1],"painted":true,"color":"#6080ff","source":"panel"}],
+"layout": {
+ "recipe": "cell",
+ "era": "modern",
+ "seed": "clink-stage",
+ "footprint": [-3.5,-3.5,3.5,3.5],
+ "y": 0,
+ "height": 2.8,
+ "openings": [{"kind":"window","at":[1,-3.48],"w":1.4,"h":0.5,"sill":2}],
+ "blocks": [],
+ "keepClear": [{"at":[0,0],"r":3}],
+ "paths": [],
+ "marks": {"center":[0,0,0],"yt":[0,0,0]},
+ "existing": [{"pos":[2.2,0.5,-1],"size":[0.32,0.25,1],"yaw":0.4}]
+},
+"scenes": [
+ {"id":"10.0","mode":"talk","goal":"Make some calls from The Clink","pov":"yt","seconds":55.8,"params":{"cast":"none"},"marks":{"yt":{"pos":[0,0,0],"yaw":0.3,"who":"yt","body":"yt","pose":"phone"}},"cameras":{"main":{"pos":[3.2,2.05,3.2],"target":[0,1.15,0],"fov":42}}},
+ {"id":"10.1","mode":"puzzle","goal":"Slip the handcuffs and time your escape","pov":"yt","seconds":23.37,"params":{"kind":"lock"},"marks":{"yt":{"pos":[0,0,0],"yaw":0.3,"who":"yt","body":"yt","pose":"idleF"}},"cameras":{"main":{"pos":[1.63,1.9,2.98],"target":[0,1.1,0],"fov":50}}}
+],
+"crowd": [],
+"legacy": {
+ "room": {"size":[7,2.8,7],"wall":"block","wallColor":"#8a8a80","floor":"floor","floorColor":"#777777","ceiling":"concrete","open":""},
+ "tris": 588,
+ "materials": {"block":200,"floor":49,"concrete":49,"rust":20,"steel":16,"planks":10,"metal":2,"satin":1,"glow":1,"matte":1},
+ "floors": [{"mat":"floor","color":"#777777","pos":[0,0,0],"size":[7,7]}],
+ "props": [{"prop":"plank","pos":[2.2,0.5,-1],"yaw":0.4,"pitch":-1.3}],
+ "pieces": [{"kind":"crateS","pos":[-2.6,0,1.5],"yaw":0,"size":[0.9,0.9,0.9]},{"kind":"crateS","pos":[-2.7,0,-2],"yaw":0,"size":[1,1,1]}],
+ "signs": [],
+ "masses": [{"mat":"block","color":"#8a8a80","pos":[0,0,-3.65],"size":[7.6,2.8,0.3]},{"mat":"block","color":"#8a8a80","pos":[0,0,3.65],"size":[7.6,2.8,0.3]},{"mat":"block","color":"#8a8a80","pos":[-3.65,0,0],"size":[0.3,2.8,7]},{"mat":"block","color":"#8a8a80","pos":[3.65,0,0],"size":[0.3,2.8,7]},{"mat":"rust","color":"#ffffff","pos":[2.5,0,-2.8],"size":[0.8,1.6,0.8],"shape":"round"},{"mat":"planks","color":"#d8b890","pos":[-2.7,0,-2],"size":[1,1,1]},{"mat":"planks","color":"#d8b890","pos":[-2.6,0,1.5],"size":[0.9,0.9,0.9]}],
+ "glows": [{"pos":[1,2.25,-3.48],"size":[1.4,0.5,0.04],"color":"#6080ff","gain":2}]
+}
+}

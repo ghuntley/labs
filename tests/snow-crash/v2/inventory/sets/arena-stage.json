@@ -1,0 +1,57 @@
+{
+"kind": "light-scene",
+"v": 1,
+"id": "arena-stage",
+"set": "arena",
+"use": "stage",
+"seconds": 29,
+"bounds": [-6,0,-6,6,12,6],
+"indoor": false,
+"metaverse": true,
+"sun": {"dir":[0.287,0.819,0.497],"color":[0.434,0.527,1],"intensity":1.1},
+"sky": {"zenith":[0,0,0],"horizon":[0.003,0.002,0.007],"ground":[0,0,0],"intensity":1.4},
+"env": {"fog":{"color":"#0a0614","density":0.002,"falloff":0.002},"wet":0.9},
+"look": {"exposure":{"fixed":1.3},"grade":{"saturation":1.2,"shadows":[0.95,0.92,1.12],"highlights":[1.05,1,1.02]},"bloom":{"strength":0.077}},
+"lights": [
+ {"id":"l0","type":"point","pos":[0,8,0],"color":[0.527,0.631,1],"intensity":180,"range":38.4,"group":"lamps"},
+ {"id":"l1","type":"point","pos":[8,5,-6],"color":[1,0.051,0.117],"intensity":60,"range":25.6,"group":"lamps"},
+ {"id":"l2","type":"point","pos":[-8,5,6],"color":[0.051,0.216,1],"intensity":60,"range":25.6,"group":"lamps"}
+],
+"portals": [],
+"marks": {"center":{"pos":[0,0,0],"yaw":0},"hiro":{"pos":[0,0,0],"yaw":0.3,"who":"hiro","body":"hirok","pose":"idle"}},
+"colliders": [],
+"cameras": {"main":{"pos":[2.64,2.4,4.82],"target":[0,1.1,0],"fov":50}},
+"fx": [],
+"reflectors": [{"y":0,"strength":0.9,"kind":"floor"}],
+"data": {"mood":"meta","over":{"fog":0.002},"hdri":"neon","style":"meta","staging":{}},
+"walkable": {"shape":"circle","center":[0,0],"r":3,"fixed":true},
+"openings": [],
+"layout": {
+ "theme": "street",
+ "era": "scifi",
+ "seed": "arena-stage",
+ "footprint": [-6,-6,6,6],
+ "y": 0,
+ "height": 12,
+ "openings": [],
+ "blocks": [],
+ "keepClear": [{"at":[0,0],"r":3}],
+ "paths": [],
+ "marks": {"center":[0,0,0],"hiro":[0,0,0]},
+ "existing": []
+},
+"scenes": [
+ {"id":"68.1","mode":"puzzle","goal":"Fall into the egg and run SnowScan","pov":"hiro","seconds":29.37,"params":{"kind":"snowscan"},"marks":{"hiro":{"pos":[0,0,0],"yaw":0.3,"who":"hiro","body":"hirok","pose":"idle"}},"cameras":{"main":{"pos":[2.64,2.4,4.82],"target":[0,1.1,0],"fov":50}}}
+],
+"crowd": [],
+"legacy": {
+ "tris": 8992,
+ "materials": {"matte":84028,"glow":6647,"mirror":1704,"satin":1374,"signA":1350},
+ "floors": [],
+ "props": [],
+ "pieces": [],
+ "signs": [{"id":"ad","pos":[0,30,-70],"yaw":0,"size":[60,22.5],"gain":2.5,"animated":true}],
+ "masses": [{"mat":"mirror","color":"#101018","pos":[0,-1,0],"size":[32,1,32],"shape":"round"},{"mat":"signA","color":"#ffffff","pos":[0,30,-70],"size":[60,22.5,0.12]},{"mat":"satin","color":"#18181a","pos":[0,29.95,-70],"size":[60.1,22.6,0.1]}],
+ "glows": []
+}
+}

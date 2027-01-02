@@ -1,0 +1,95 @@
+{
+"kind": "light-scene",
+"v": 1,
+"id": "dining-stage",
+"set": "dining",
+"use": "stage",
+"seconds": 72,
+"bounds": [-5,0,-6,5,3,6],
+"indoor": true,
+"metaverse": false,
+"sun": {"dir":[0.321,0.866,0.383],"color":[1,0.687,0.434],"intensity":1.6,"mode":"baked"},
+"sky": {"zenith":[0.023,0.014,0.009],"horizon":[0.068,0.04,0.021],"ground":[0.01,0.007,0.004],"intensity":1.6},
+"env": {"fog":{"color":"#4a3828","density":0.006,"falloff":0.05},"wet":0},
+"look": {"exposure":{"fixed":1.3},"grade":{"saturation":1.05,"shadows":[0.95,0.97,1.05],"highlights":[1.06,1,0.93]},"bloom":{"strength":0.049}},
+"lights": [
+ {"id":"l0","type":"point","pos":[0,2.4,-3],"color":[1,0.631,0.352],"intensity":14,"range":12.8,"group":"lamps"},
+ {"id":"l1","type":"point","pos":[0,2.4,0],"color":[1,0.631,0.352],"intensity":14,"range":12.8,"group":"lamps"},
+ {"id":"l2","type":"point","pos":[0,2.4,3],"color":[1,0.631,0.352],"intensity":14,"range":12.8,"group":"lamps"},
+ {"id":"l3","type":"point","pos":[4,2,0],"color":[0.392,0.527,1],"intensity":8,"range":12.8,"group":"lamps"}
+],
+"portals": [
+ {"pos":[-4.98,1.65,-4.5],"normal":[1,0,0],"size":[1.8,1.3],"up":[0,1,0]},
+ {"pos":[-4.98,1.65,-2.25],"normal":[1,0,0],"size":[1.8,1.3],"up":[0,1,0]},
+ {"pos":[-4.98,1.65,0],"normal":[1,0,0],"size":[1.8,1.3],"up":[0,1,0]},
+ {"pos":[-4.98,1.65,2.25],"normal":[1,0,0],"size":[1.8,1.3],"up":[0,1,0]},
+ {"pos":[-4.98,1.65,4.5],"normal":[1,0,0],"size":[1.8,1.3],"up":[0,1,0]},
+ {"pos":[4.98,1.65,-4.5],"normal":[-1,0,0],"size":[1.8,1.3],"up":[0,1,0]},
+ {"pos":[4.98,1.65,-2.25],"normal":[-1,0,0],"size":[1.8,1.3],"up":[0,1,0]},
+ {"pos":[4.98,1.65,0],"normal":[-1,0,0],"size":[1.8,1.3],"up":[0,1,0]},
+ {"pos":[4.98,1.65,2.25],"normal":[-1,0,0],"size":[1.8,1.3],"up":[0,1,0]},
+ {"pos":[4.98,1.65,4.5],"normal":[-1,0,0],"size":[1.8,1.3],"up":[0,1,0]}
+],
+"marks": {
+ "center": {"pos":[0,0,0],"yaw":0},
+ "hiro": {"pos":[1.39,0,0.43],"yaw":-1.871,"who":"hiro","body":"hiro","pose":"sit"},
+ "fisheye": {"pos":[0.28,0,-1.42],"yaw":-0.195,"who":"fisheye","body":"fisheye","pose":"sit"},
+ "livio": {"pos":[-1.44,0,-0.13],"yaw":1.48,"who":"livio","body":"mafia","pose":"sit"}
+},
+"colliders": [],
+"cameras": {
+ "main": {"pos":[-1,1.41,-1.46],"target":[1.75,1.01,0.43],"fov":36},
+ "ots_hiro": {"pos":[-1,1.41,-1.46],"target":[1.75,1.01,0.43],"fov":36},
+ "close_hiro": {"pos":[-0.56,1.33,-0.2],"target":[1.62,1.01,0.5],"fov":34},
+ "ots_fisheye": {"pos":[0.81,1.41,1.57],"target":[0.46,1.01,-1.74],"fov":36},
+ "close_fisheye": {"pos":[-0.09,1.33,0.59],"target":[0.33,1.01,-1.67],"fov":34},
+ "ots_livio": {"pos":[1.11,1.41,1.67],"target":[-1.66,1.01,-0.3],"fov":36},
+ "close_livio": {"pos":[-0.3,1.33,1.67],"target":[-1.69,1.01,-0.15],"fov":34}
+},
+"fx": [],
+"reflectors": [],
+"data": {"mood":"warm","over":{"exp":1.3},"hdri":"warm","style":"fine","staging":{"seated":true,"ringR":1.45},"cameraBounds":[-5,0,-6,5,3,6]},
+"walkable": {"shape":"circle","center":[0,0],"r":3,"fixed":true},
+"openings": [
+ {"kind":"window","at":[-4.98,-4.5],"w":1.8,"h":1.3,"sill":1,"normal":[1,0,0],"painted":true,"color":"#a8c0d8","source":"panel"},
+ {"kind":"window","at":[-4.98,-2.25],"w":1.8,"h":1.3,"sill":1,"normal":[1,0,0],"painted":true,"color":"#a8c0d8","source":"panel"},
+ {"kind":"window","at":[-4.98,0],"w":1.8,"h":1.3,"sill":1,"normal":[1,0,0],"painted":true,"color":"#a8c0d8","source":"panel"},
+ {"kind":"window","at":[-4.98,2.25],"w":1.8,"h":1.3,"sill":1,"normal":[1,0,0],"painted":true,"color":"#a8c0d8","source":"panel"},
+ {"kind":"window","at":[-4.98,4.5],"w":1.8,"h":1.3,"sill":1,"normal":[1,0,0],"painted":true,"color":"#a8c0d8","source":"panel"},
+ {"kind":"window","at":[4.98,-4.5],"w":1.8,"h":1.3,"sill":1,"normal":[-1,0,0],"painted":true,"color":"#a8c0d8","source":"panel"},
+ {"kind":"window","at":[4.98,-2.25],"w":1.8,"h":1.3,"sill":1,"normal":[-1,0,0],"painted":true,"color":"#a8c0d8","source":"panel"},
+ {"kind":"window","at":[4.98,0],"w":1.8,"h":1.3,"sill":1,"normal":[-1,0,0],"painted":true,"color":"#a8c0d8","source":"panel"},
+ {"kind":"window","at":[4.98,2.25],"w":1.8,"h":1.3,"sill":1,"normal":[-1,0,0],"painted":true,"color":"#a8c0d8","source":"panel"},
+ {"kind":"window","at":[4.98,4.5],"w":1.8,"h":1.3,"sill":1,"normal":[-1,0,0],"painted":true,"color":"#a8c0d8","source":"panel"}
+],
+"layout": {
+ "recipe": "tavern",
+ "era": "modern",
+ "seed": "dining-stage",
+ "footprint": [-5,-6,5,6],
+ "y": 0,
+ "height": 3,
+ "openings": [{"kind":"window","at":[-4.98,-4.5],"w":1.8,"h":1.3,"sill":1},{"kind":"window","at":[-4.98,-2.25],"w":1.8,"h":1.3,"sill":1},{"kind":"window","at":[-4.98,0],"w":1.8,"h":1.3,"sill":1},{"kind":"window","at":[-4.98,2.25],"w":1.8,"h":1.3,"sill":1},{"kind":"window","at":[-4.98,4.5],"w":1.8,"h":1.3,"sill":1},{"kind":"window","at":[4.98,-4.5],"w":1.8,"h":1.3,"sill":1},{"kind":"window","at":[4.98,-2.25],"w":1.8,"h":1.3,"sill":1},{"kind":"window","at":[4.98,0],"w":1.8,"h":1.3,"sill":1},{"kind":"window","at":[4.98,2.25],"w":1.8,"h":1.3,"sill":1},{"kind":"window","at":[4.98,4.5],"w":1.8,"h":1.3,"sill":1}],
+ "blocks": [],
+ "keepClear": [{"at":[0,0],"r":3}],
+ "paths": [],
+ "marks": {"center":[0,0,0],"hiro":[1.39,0,0.43],"fisheye":[0.28,0,-1.42],"livio":[-1.44,0,-0.13]},
+ "existing": []
+},
+"scenes": [
+ {"id":"45.0","mode":"talk","goal":"Sit down with the man with the glass eye","pov":"hiro","seconds":39.63,"params":{"cast":"fisheye,livio"},"marks":{"hiro":{"pos":[1.39,0,0.43],"yaw":-1.871,"who":"hiro","body":"hiro","pose":"sit"},"fisheye":{"pos":[0.28,0,-1.42],"yaw":-0.195,"who":"fisheye","body":"fisheye","pose":"sit"},"livio":{"pos":[-1.44,0,-0.13],"yaw":1.48,"who":"livio","body":"mafia","pose":"sit"}},"cameras":{"main":{"pos":[-1,1.41,-1.46],"target":[1.75,1.01,0.43],"fov":36},"ots_hiro":{"pos":[-1,1.41,-1.46],"target":[1.75,1.01,0.43],"fov":36},"close_hiro":{"pos":[-0.56,1.33,-0.2],"target":[1.62,1.01,0.5],"fov":34},"ots_fisheye":{"pos":[0.81,1.41,1.57],"target":[0.46,1.01,-1.74],"fov":36},"close_fisheye":{"pos":[-0.09,1.33,0.59],"target":[0.33,1.01,-1.67],"fov":34},"ots_livio":{"pos":[1.11,1.41,1.67],"target":[-1.66,1.01,-0.3],"fov":36},"close_livio":{"pos":[-0.3,1.33,1.67],"target":[-1.69,1.01,-0.15],"fov":34}}},
+ {"id":"45.2","mode":"talk","goal":"Learn about Lagos's gang","pov":"hiro","seconds":31.87,"params":{"cast":"fisheye,livio"},"marks":{"hiro":{"pos":[1.39,0,0.43],"yaw":-1.871,"who":"hiro","body":"hiro","pose":"sit"},"fisheye":{"pos":[0.28,0,-1.42],"yaw":-0.195,"who":"fisheye","body":"fisheye","pose":"sit"},"livio":{"pos":[-1.44,0,-0.13],"yaw":1.48,"who":"livio","body":"mafia","pose":"sit"}},"cameras":{"main":{"pos":[0.81,1.41,1.57],"target":[0.46,1.01,-1.74],"fov":36},"ots_hiro":{"pos":[-1,1.41,-1.46],"target":[1.75,1.01,0.43],"fov":36},"close_hiro":{"pos":[-0.56,1.33,-0.2],"target":[1.62,1.01,0.5],"fov":34},"ots_fisheye":{"pos":[0.81,1.41,1.57],"target":[0.46,1.01,-1.74],"fov":36},"close_fisheye":{"pos":[-0.09,1.33,0.59],"target":[0.33,1.01,-1.67],"fov":34},"ots_livio":{"pos":[1.11,1.41,1.67],"target":[-1.66,1.01,-0.3],"fov":36},"close_livio":{"pos":[-0.3,1.33,1.67],"target":[-1.69,1.01,-0.15],"fov":34}}}
+],
+"crowd": [],
+"legacy": {
+ "room": {"size":[10,3,12],"wall":"walnut","wallColor":"#c09070","floor":"carpet","floorColor":"#2a4a3a","ceiling":"stucco","open":""},
+ "tris": 2240,
+ "materials": {"walnut":290,"carpet":120,"stucco":120,"fabric":41,"glow":34,"satin":13,"matte":8},
+ "floors": [{"mat":"carpet","color":"#2a4a3a","pos":[0,0,0],"size":[10,12]}],
+ "props": [],
+ "pieces": [],
+ "signs": [],
+ "masses": [{"mat":"walnut","color":"#c09070","pos":[-5.15,0,0],"size":[0.3,3,12]},{"mat":"walnut","color":"#c09070","pos":[5.15,0,0],"size":[0.3,3,12]},{"mat":"walnut","color":"#c09070","pos":[0,0,-6.15],"size":[10.6,3,0.3]},{"mat":"walnut","color":"#c09070","pos":[0,0,6.15],"size":[10.6,3,0.3]},{"mat":"fabric","color":"#ffffff","pos":[0,0,0],"size":[2,0.76,2],"shape":"round"},{"mat":"fabric","color":"#ffffff","pos":[-3.3,0,-4],"size":[1.6,0.76,1.6],"shape":"round"},{"mat":"fabric","color":"#ffffff","pos":[3.3,0,-4],"size":[1.6,0.76,1.6],"shape":"round"},{"mat":"fabric","color":"#ffffff","pos":[-3.3,0,4],"size":[1.6,0.76,1.6],"shape":"round"},{"mat":"fabric","color":"#ffffff","pos":[3.3,0,4],"size":[1.6,0.76,1.6],"shape":"round"}],
+ "glows": [{"pos":[-4.98,1.65,-4.5],"size":[1.8,1.3,0.04],"yaw":1.571,"color":"#a8c0d8","gain":1.6},{"pos":[-4.97,1.23,-4.5],"size":[1.8,0.45,0.04],"yaw":1.571,"color":"#405868","gain":0.8},{"pos":[-4.98,1.65,-2.25],"size":[1.8,1.3,0.04],"yaw":1.571,"color":"#a8c0d8","gain":1.6},{"pos":[-4.97,1.23,-2.25],"size":[1.8,0.45,0.04],"yaw":1.571,"color":"#405868","gain":0.8},{"pos":[-4.98,1.65,0],"size":[1.8,1.3,0.04],"yaw":1.571,"color":"#a8c0d8","gain":1.6},{"pos":[-4.97,1.23,0],"size":[1.8,0.45,0.04],"yaw":1.571,"color":"#405868","gain":0.8},{"pos":[-4.98,1.65,2.25],"size":[1.8,1.3,0.04],"yaw":1.571,"color":"#a8c0d8","gain":1.6},{"pos":[-4.97,1.23,2.25],"size":[1.8,0.45,0.04],"yaw":1.571,"color":"#405868","gain":0.8},{"pos":[-4.98,1.65,4.5],"size":[1.8,1.3,0.04],"yaw":1.571,"color":"#a8c0d8","gain":1.6},{"pos":[-4.97,1.23,4.5],"size":[1.8,0.45,0.04],"yaw":1.571,"color":"#405868","gain":0.8},{"pos":[4.98,1.65,-4.5],"size":[1.8,1.3,0.04],"yaw":-1.571,"color":"#a8c0d8","gain":1.6},{"pos":[4.97,1.23,-4.5],"size":[1.8,0.45,0.04],"yaw":-1.571,"color":"#405868","gain":0.8},{"pos":[4.98,1.65,-2.25],"size":[1.8,1.3,0.04],"yaw":-1.571,"color":"#a8c0d8","gain":1.6},{"pos":[4.97,1.23,-2.25],"size":[1.8,0.45,0.04],"yaw":-1.571,"color":"#405868","gain":0.8},{"pos":[4.98,1.65,0],"size":[1.8,1.3,0.04],"yaw":-1.571,"color":"#a8c0d8","gain":1.6},{"pos":[4.97,1.23,0],"size":[1.8,0.45,0.04],"yaw":-1.571,"color":"#405868","gain":0.8},{"pos":[4.98,1.65,2.25],"size":[1.8,1.3,0.04],"yaw":-1.571,"color":"#a8c0d8","gain":1.6},{"pos":[4.97,1.23,2.25],"size":[1.8,0.45,0.04],"yaw":-1.571,"color":"#405868","gain":0.8},{"pos":[4.98,1.65,4.5],"size":[1.8,1.3,0.04],"yaw":-1.571,"color":"#a8c0d8","gain":1.6},{"pos":[4.97,1.23,4.5],"size":[1.8,0.45,0.04],"yaw":-1.571,"color":"#405868","gain":0.8}]
+}
+}

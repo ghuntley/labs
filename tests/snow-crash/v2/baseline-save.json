@@ -1,0 +1,97 @@
+{
+ "about": "localStorage written by the game before the visual overhaul, and what it showed. Check with tests/snow-crash/v2/save.mjs.",
+ "commit": "8a28d168",
+ "storage": {
+  "labs.snow-crash.auto-v1": "{\"data\":{\"ch\":6,\"b\":1,\"stars\":\"30303000000000000000000000000000000000000000000000000000000000000000000\",\"best\":1200,\"run\":0,\"runs\":0,\"wins\":0},\"rev\":\"local:0\",\"dirty\":true}",
+  "snow-crash.mark-v1": "{\"ch\":6,\"b\":1,\"stats\":{\"near\":2},\"score\":900,\"fails\":0,\"beatFails\":0,\"skips\":0,\"hp\":100,\"n\":1,\"time\":1.8499999999999983,\"from\":0,\"spot\":{\"i\":3}}",
+  "snow-crash.prefs-v1": "{\"quality\":\"low\",\"music\":0.3,\"sfx\":0.9,\"voice\":0,\"muted\":false,\"shake\":0.5,\"flash\":0.8,\"motion\":1,\"dof\":0.6,\"rumble\":true,\"sens\":1,\"toggle\":false,\"autoFire\":true,\"diff\":\"hard\",\"speed\":1,\"hints\":true,\"subs\":true,\"hud\":1,\"auto\":false,\"flow\":true,\"after\":true,\"online\":false,\"keys\":{\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"up\":[\"KeyW\",\"ArrowUp\"],\"down\":[\"KeyS\",\"ArrowDown\"],\"act\":[\"KeyE\",\"KeyJ\",\"Enter\"],\"jump\":[\"Space\",\"KeyK\"],\"alt\":[\"ShiftLeft\",\"KeyF\",\"KeyL\"],\"camL\":[\"KeyQ\"],\"camR\":[\"KeyR\"],\"emote\":[\"KeyH\"],\"pause\":[\"Escape\",\"KeyP\"]}}"
+ },
+ "expect": {
+  "data": {
+   "ch": 6,
+   "b": 1,
+   "stars": "30303000000000000000000000000000000000000000000000000000000000000000000",
+   "best": 1200,
+   "run": 0,
+   "runs": 0,
+   "wins": 0
+  },
+  "at": "6.1",
+  "label": "Continue",
+  "record": "Chapter 6 · 3/71 cleared · 9 stars · best run 0",
+  "prefs": {
+   "quality": "low",
+   "music": 0.3,
+   "sfx": 0.9,
+   "voice": 0,
+   "muted": false,
+   "shake": 0.5,
+   "flash": 0.8,
+   "motion": 1,
+   "dof": 0.6,
+   "rumble": true,
+   "sens": 1,
+   "toggle": false,
+   "autoFire": true,
+   "diff": "hard",
+   "speed": 1,
+   "hints": true,
+   "subs": true,
+   "hud": 1,
+   "auto": false,
+   "flow": true,
+   "after": true,
+   "online": false,
+   "keys": {
+    "left": [
+     "KeyA",
+     "ArrowLeft"
+    ],
+    "right": [
+     "KeyD",
+     "ArrowRight"
+    ],
+    "up": [
+     "KeyW",
+     "ArrowUp"
+    ],
+    "down": [
+     "KeyS",
+     "ArrowDown"
+    ],
+    "act": [
+     "KeyE",
+     "KeyJ",
+     "Enter"
+    ],
+    "jump": [
+     "Space",
+     "KeyK"
+    ],
+    "alt": [
+     "ShiftLeft",
+     "KeyF",
+     "KeyL"
+    ],
+    "camL": [
+     "KeyQ"
+    ],
+    "camR": [
+     "KeyR"
+    ],
+    "emote": [
+     "KeyH"
+    ],
+    "pause": [
+     "Escape",
+     "KeyP"
+    ]
+   }
+  },
+  "line": {
+   "i": 3,
+   "text": "Or as we used to say, freeze, sucker!",
+   "score": 900
+  }
+ }
+}

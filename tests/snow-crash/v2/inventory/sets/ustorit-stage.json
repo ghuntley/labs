@@ -1,0 +1,68 @@
+{
+"kind": "light-scene",
+"v": 1,
+"id": "ustorit-stage",
+"set": "ustorit",
+"use": "stage",
+"seconds": 32,
+"bounds": [-4.5,0,-6,4.5,3.6,6],
+"indoor": true,
+"metaverse": false,
+"sun": {"dir":[0.272,0.906,0.324],"color":[0.527,0.578,0.687],"intensity":1,"mode":"baked"},
+"sky": {"zenith":[0.002,0.003,0.004],"horizon":[0.007,0.008,0.01],"ground":[0.002,0.002,0.002],"intensity":1.8},
+"env": {"fog":{"color":"#14161a","density":0.01,"falloff":0.05},"wet":0.3},
+"look": {"exposure":{"fixed":1.7},"grade":{"saturation":0.95,"shadows":[0.9,0.98,1.1],"highlights":[1.08,1,0.92]},"bloom":{"strength":0.063}},
+"lights": [
+ {"id":"l0","type":"point","pos":[0,2,7],"color":[1,0.162,0.051],"intensity":96,"range":22.4,"group":"lamps"},
+ {"id":"l1","type":"point","pos":[-1,2.5,-1],"color":[1,0.631,0.352],"intensity":16.8,"range":14.4,"group":"lamps"},
+ {"id":"l2","type":"point","pos":[-1.5,1.2,-0.5],"color":[0.051,0.216,1],"intensity":4,"range":6.4,"group":"lamps"}
+],
+"portals": [{"pos":[0,1.35,6],"normal":[0,0,-1],"size":[9,2.7],"up":[0,1,0]}],
+"marks": {
+ "center": {"pos":[0,0,0],"yaw":0},
+ "hiro": {"pos":[-1.15,0,0],"yaw":1.571,"who":"hiro","body":"hiro","pose":"idle"},
+ "vitaly": {"pos":[1.15,0,0],"yaw":-1.571,"who":"vitaly","body":"vitaly","pose":"idle2"}
+},
+"colliders": [],
+"cameras": {
+ "main": {"pos":[1.65,1.79,1.25],"target":[-1.15,1.39,-0.15],"fov":36},
+ "ots_hiro": {"pos":[1.65,1.79,1.25],"target":[-1.15,1.39,-0.15],"fov":36},
+ "close_hiro": {"pos":[0.57,1.71,1.52],"target":[-1.15,1.39,0],"fov":34},
+ "ots_vitaly": {"pos":[-1.65,1.79,1.25],"target":[1.15,1.39,-0.15],"fov":36},
+ "close_vitaly": {"pos":[-0.57,1.71,1.52],"target":[1.15,1.39,0],"fov":34}
+},
+"fx": [],
+"reflectors": [{"y":0,"strength":0.3,"kind":"floor"}],
+"data": {"mood":"dim","over":{"exp":1.7,"fog":0.01},"hdri":"dim","style":"grimy","staging":{},"cameraBounds":[-4.5,0,-8,4.5,3.6,8]},
+"walkable": {"shape":"circle","center":[0,0],"r":3,"fixed":true},
+"openings": [{"kind":"open","at":[0,6],"w":9,"h":2.7,"sill":0,"normal":[0,0,-1],"source":"hand"}],
+"layout": {
+ "recipe": "warehouse",
+ "era": "modern",
+ "seed": "ustorit-stage",
+ "footprint": [-4.5,-6,4.5,6],
+ "y": 0,
+ "height": 3.6,
+ "openings": [{"kind":"open","at":[0,6],"w":9,"h":2.7,"sill":0}],
+ "blocks": [],
+ "keepClear": [{"at":[0,0],"r":3}],
+ "paths": [],
+ "marks": {"center":[0,0,0],"hiro":[-1.15,0,0],"vitaly":[1.15,0,0]},
+ "existing": [{"pos":[3.6,0,-0.5],"size":[0.8,1.09,0.41],"yaw":-1.571},{"pos":[-2.5,0.6,-3],"size":[0.45,0.1,0.4],"yaw":0.3}]
+},
+"scenes": [
+ {"id":"13.1","mode":"talk","goal":"Meet Vitaly Chernobyl","pov":"hiro","seconds":31.67,"params":{"cast":"vitaly"},"marks":{"hiro":{"pos":[-1.15,0,0],"yaw":1.571,"who":"hiro","body":"hiro","pose":"idle"},"vitaly":{"pos":[1.15,0,0],"yaw":-1.571,"who":"vitaly","body":"vitaly","pose":"idle2"}},"cameras":{"main":{"pos":[1.65,1.79,1.25],"target":[-1.15,1.39,-0.15],"fov":36},"ots_hiro":{"pos":[1.65,1.79,1.25],"target":[-1.15,1.39,-0.15],"fov":36},"close_hiro":{"pos":[0.57,1.71,1.52],"target":[-1.15,1.39,0],"fov":34},"ots_vitaly":{"pos":[-1.65,1.79,1.25],"target":[1.15,1.39,-0.15],"fov":36},"close_vitaly":{"pos":[-0.57,1.71,1.52],"target":[1.15,1.39,0],"fov":34}}}
+],
+"crowd": [],
+"legacy": {
+ "room": {"size":[9,3.6,12],"wall":"corrugated","wallColor":"#9a9a98","floor":"floor","floorColor":"#999999","ceiling":"corrugated","open":"s"},
+ "tris": 1116,
+ "materials": {"glow":16000,"asphalt":6000,"matte":1768,"corrugated":383,"floor":108,"shutter":23,"planks":11,"fabric":9,"block":3,"satin":3,"metal":0},
+ "floors": [{"mat":"floor","color":"#999999","pos":[0,0,0],"size":[9,12]},{"mat":"asphalt","color":"#888888","pos":[0,-0.01,36],"size":[100,60]}],
+ "props": [{"prop":"amp","pos":[3.6,0,-0.5],"yaw":-1.571},{"prop":"computer","pos":[-2.5,0.6,-3],"yaw":0.3}],
+ "pieces": [{"kind":"crateS","pos":[-3.6,0,-4.8],"yaw":0,"size":[1,1,1]}],
+ "signs": [],
+ "masses": [{"mat":"matte","color":"#080608","pos":[-50,0,61],"size":[7,11.23,2]},{"mat":"matte","color":"#080608","pos":[-23,0,61],"size":[7,10.44,2]},{"mat":"matte","color":"#080608","pos":[-14,0,61],"size":[7,9.01,2]},{"mat":"matte","color":"#080608","pos":[22,0,61],"size":[7,8.51,2]},{"mat":"matte","color":"#080608","pos":[49,0,61],"size":[7,7.92,2]},{"mat":"matte","color":"#080608","pos":[40,0,61],"size":[7,7.69,2]},{"mat":"matte","color":"#080608","pos":[13,0,61],"size":[7,7.51,2]},{"mat":"matte","color":"#080608","pos":[-41,0,61],"size":[7,7.06,2]},{"mat":"matte","color":"#080608","pos":[-5,0,61],"size":[7,6.26,2]},{"mat":"matte","color":"#080608","pos":[4,0,61],"size":[7,5.06,2]},{"mat":"matte","color":"#080608","pos":[-32,0,61],"size":[7,4.27,2]},{"mat":"matte","color":"#080608","pos":[31,0,61],"size":[7,3.57,2]},{"mat":"corrugated","color":"#9a9a98","pos":[-4.65,0,0],"size":[0.3,3.6,12]},{"mat":"corrugated","color":"#9a9a98","pos":[4.65,0,0],"size":[0.3,3.6,12]},{"mat":"corrugated","color":"#9a9a98","pos":[0,0,-6.15],"size":[9.6,3.6,0.3]},{"mat":"shutter","color":"#e87020","pos":[0,2.7,6],"size":[9,0.9,0.15]},{"mat":"planks","color":"#d8b890","pos":[-3.6,0,-4.8],"size":[1,1,1]},{"mat":"fabric","color":"#8a8478","pos":[3.2,0,-3.5],"size":[1.5,0.25,2.1]},{"mat":"planks","color":"#c0a080","pos":[-2.5,0.48,-3],"size":[1.8,0.12,1.1]},{"mat":"matte","color":"#777066","pos":[0.28,0,-5.49],"size":[0.5,0.78,0.5],"yaw":0.957},{"mat":"matte","color":"#777066","pos":[2.49,0,-5.06],"size":[0.5,0.72,0.5],"yaw":0.31},{"mat":"matte","color":"#777066","pos":[0.86,0,-5.26],"size":[0.5,0.62,0.5],"yaw":0.007}],
+ "glows": [{"pos":[0,15,66],"size":[200,40,0.04],"yaw":3.142,"color":"#ff6a30","gain":1.6},{"pos":[0,32,65],"size":[200,40,0.04],"yaw":3.142,"color":"#803060","gain":0.8}]
+}
+}

@@ -1,0 +1,31 @@
+{
+ "game": "snow-crash", "adapter": "./adapter.mjs", "title": "Snow Crash",
+ "loop": {"tier": "high", "size": "1280x720", "gfx": "webgl", "ref": ["Cyberpunk 2077", "Grand Theft Auto V Enhanced", "Control Ultimate Edition"]},
+ "defaults": {"hud": false, "at": 0.5},
+ "shots": [
+  {"id": "opening", "label": "Opening: the Deliverator on CSV-5", "tags": ["quick", "opening", "ride", "night"], "scene": "1.0", "opts": {"skip": 9, "cruise": true}, "at": 1.5, "pick": true, "ref": "grand-theft-auto-v-enhanced/11", "area": "props", "weight": 1.5},
+  {"id": "skate", "label": "Kourier skating in traffic", "tags": ["quick", "ride", "night"], "scene": "4.1", "opts": {"skip": 6}, "until": {"expr": "!!g.tow && g.me.s - g.tow.s > -14", "max": 20}, "untilStep": 0.0333, "at": 0.6, "pick": true, "motion": {"dur": 1.5, "frames": 6}, "ref": "grand-theft-auto-v-enhanced/02", "area": "motion", "weight": 1.3},
+  {"id": "blacksun", "label": "The Black Sun, on foot", "tags": ["quick", "walk", "interior", "crowd", "meta"], "scene": "8.0", "opts": {"skip": 6}, "pick": true, "motion": {"dur": 2, "frames": 6}, "ref": "control-ultimate-edition/02", "area": "places", "weight": 1.5},
+  {"id": "blacksun-talk", "label": "Da5id at his table", "tags": ["talk", "interior", "meta"], "scene": "9.1", "opts": {"line": "Da5id", "frame": "wide"}, "at": 1.2, "ref": "cyberpunk-2077/01", "area": "characters", "weight": 1.2},
+  {"id": "office", "label": "Hiro's office with the Librarian", "tags": ["quick", "talk", "interior"], "scene": "13.3", "opts": {"line": "Librarian", "frame": "wide"}, "at": 1.2, "pick": true, "ref": "control-ultimate-edition/04", "area": "places", "weight": 1.4},
+  {"id": "face-hiro", "label": "Hiro close-up", "tags": ["face", "talk"], "scene": "13.3", "opts": {"line": "Hiro"}, "cam": {"face": "hiro", "angle": -15, "frame": "bust"}, "at": 0.8, "ref": "cyberpunk-2077/06", "weight": 1.5},
+  {"id": "face-juanita", "label": "Juanita close-up", "tags": ["quick", "face", "talk"], "scene": "26.0", "opts": {"line": "Juanita"}, "cam": {"face": "juanita", "angle": -25, "frame": "bust"}, "at": 0.8, "pick": true, "motion": {"dur": 2, "frames": 6}, "ref": "control-ultimate-edition/08", "weight": 1.1},
+  {"id": "face-enzo", "label": "Uncle Enzo close-up", "tags": ["face", "talk", "interior"], "scene": "21.2", "opts": {"line": "Enzo"}, "cam": {"face": "enzo", "angle": 25, "frame": "bust"}, "at": 0.8, "ref": "cyberpunk-2077/10"},
+  {"id": "babel", "label": "Lagos's research room", "tags": ["talk", "meta"], "scene": "28.0", "opts": {"line": "Librarian", "frame": "wide"}, "at": 1.2, "expect": ["space"], "ref": "control-ultimate-edition/03", "area": "props", "weight": 1.2},
+  {"id": "freeway", "label": "Motorcycle on I-5", "tags": ["ride", "exterior"], "scene": "36.0", "opts": {"skip": 12, "cruise": true}, "at": 1.5, "ref": "grand-theft-auto-v-enhanced/04", "area": "props", "weight": 1.1},
+  {"id": "overpass", "label": "Concert under the overpass", "tags": ["walk", "night", "crowd"], "scene": "15.0", "opts": {"skip": 7}, "ref": "cyberpunk-2077/02", "area": "light"},
+  {"id": "ngoffice", "label": "Briefing in Ng's office", "tags": ["talk", "interior", "meta"], "scene": "56.0", "opts": {"line": "Ng", "frame": "wide"}, "at": 1.2, "ref": "cyberpunk-2077/08", "area": "places"},
+  {"id": "street", "label": "The Street", "tags": ["walk", "meta", "crowd"], "scene": "5.0", "opts": {"skip": 8}, "pick": true, "expect": ["space","neon"], "ref": "cyberpunk-2077/08", "area": "places"},
+  {"id": "ustorit", "label": "The U-Stor-It", "tags": ["walk", "interior"], "scene": "3.0", "opts": {"skip": 1.2}, "ref": "cyberpunk-2077/03", "area": "places"},
+  {"id": "duel", "label": "Sword duel in the Black Sun", "tags": ["quick", "combat", "meta"], "scene": "11.1", "opts": {"skip": 3}, "until": {"event": "hit", "max": 15}, "untilStep": 0.0167, "at": 0.05, "motion": {"dur": 1, "frames": 6}, "ref": "control-ultimate-edition/01", "area": "motion"},
+  {"id": "fedoffice", "label": "Federal office", "tags": ["walk", "interior"], "scene": "37.0", "opts": {"skip": 3}, "ref": "control-ultimate-edition/05", "area": "light"},
+  {"id": "hongkong", "label": "Mr. Lee's Greater Hong Kong", "tags": ["talk", "night"], "scene": "12.1", "opts": {"line": "Y.T.", "frame": "wide"}, "at": 1.2, "ref": "cyberpunk-2077/08", "area": "places"},
+  {"id": "compton", "label": "Compton checkpoint by day", "tags": ["quick", "talk", "day"], "scene": "22.0", "opts": {"line": "Fisheye", "frame": "ots"}, "at": 1.2, "ref": "grand-theft-auto-v-enhanced/07", "area": "light"},
+  {"id": "joust", "label": "Chasing Raven through the void", "tags": ["ride", "meta"], "scene": "66.0", "opts": {"skip": 14, "cruise": true}, "at": 1.0, "expect": ["space"], "ref": "control-ultimate-edition/03", "area": "effects", "weight": 0.8},
+  {"id": "raft", "label": "Following Raven across the Raft", "tags": ["quick", "walk", "exterior"], "scene": "47.1", "opts": {"skip": 10}, "ref": "cyberpunk-2077/12", "area": "places"},
+  {"id": "canals", "label": "Boat run through the Raft", "tags": ["ride", "water"], "scene": "58.1", "opts": {"skip": 10, "cruise": true}, "at": 1.2, "ref": "grand-theft-auto-v-enhanced/01", "area": "effects"},
+  {"id": "vista", "label": "Vista: the carrier deck above the Raft", "tags": ["vista", "exterior"], "scene": "60.1", "opts": {"line": "Rife"}, "cam": {"pos": [-18, 9, 22], "look": [10, 6, -120], "fov": 60}, "at": 0.5, "ref": "grand-theft-auto-v-enhanced/01", "area": "light", "weight": 0.7},
+  {"id": "desert", "label": "Fido crossing the desert", "tags": ["ride", "exterior"], "scene": "65.1", "opts": {"skip": 10, "cruise": true}, "at": 1.2, "ref": "cyberpunk-2077/09", "area": "creatures", "weight": 0.8},
+  {"id": "phone", "label": "Phone portrait with HUD", "tags": ["phone", "ride", "night"], "scene": "2.0", "opts": {"skip": 6}, "device": "phone", "dpr": 1, "hud": true, "at": 1.0, "area": "places", "weight": 0.7}
+ ]
+}

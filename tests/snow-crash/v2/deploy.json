@@ -1,0 +1,19 @@
+{
+ "about": "Gates for `sh tests/snow-crash/v2/gates.sh`, which runs `studio deploy snow-crash`. Queries and flags follow the repository README.",
+ "gates": [
+  {"name": "unit", "run": "node --test tests/snow-crash/*.test.mjs", "quick": true},
+  {"name": "touch-lock", "run": "node --test tests/games-touch-lock.test.mjs", "quick": true},
+  {"name": "save", "run": "node tests/snow-crash/v2/save.mjs", "quick": true},
+  {"name": "bombadil:explore", "run": "sh tests/snow-crash/v2/bombadil.sh spec.ts '{url}?q=min' 2m", "server": true},
+  {"name": "bombadil:flow", "run": "sh tests/snow-crash/v2/bombadil.sh flow.spec.ts '{url}?quick=1&q=min' 2m", "server": true},
+  {"name": "bombadil:save", "run": "sh tests/snow-crash/v2/bombadil.sh save.spec.ts '{url}?q=min&ch=20' 1m", "server": true},
+  {"name": "bombadil:trails", "run": "sh tests/snow-crash/v2/bombadil.sh spec.ts '{url}?debug&autoplay&q=min&ch=11&b=2' 2m", "server": true, "full": true},
+  {"name": "bombadil:voice", "run": "sh tests/snow-crash/v2/bombadil.sh voice.spec.ts '{url}?autoplay&q=min&ch=48&b=2' 2m", "server": true, "full": true},
+  {"name": "bombadil:roam", "run": "sh tests/snow-crash/v2/bombadil.sh voice.spec.ts '{url}?autoplay&q=min&ch=53' 2m", "server": true, "full": true},
+  {"name": "browser", "run": "node tests/snow-crash/browser.mjs", "server": true, "timeout": 2400},
+  {"name": "webkit", "run": "ONLY=layout WEBKIT=1 node tests/snow-crash/browser.mjs", "server": true, "full": true},
+   {"name": "min", "run": "node tests/snow-crash/v2/loop.mjs check {out}/min capture --tag quick --tier min --size 640x360 --force-tier"},
+   {"name": "sweep", "run": "node tests/snow-crash/v2/loop.mjs check {out}/sweep survey --tier low", "full": true, "timeout": 3600}
+ ],
+ "smoke": {"test": null, "live": true, "tier": "low"}
+}

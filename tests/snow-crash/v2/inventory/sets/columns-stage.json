@@ -1,0 +1,74 @@
+{
+"kind": "light-scene",
+"v": 1,
+"id": "columns-stage",
+"set": "columns",
+"use": "stage",
+"seconds": 47,
+"bounds": [-6,0,-6,6,12,6],
+"indoor": false,
+"metaverse": false,
+"sun": {"dir":[0.507,0.616,-0.604],"color":[0.275,0.392,0.745],"intensity":0.9},
+"sky": {"zenith":[0.002,0.003,0.008],"horizon":[0.025,0.018,0.034],"ground":[0.004,0.003,0.004],"intensity":1.4},
+"env": {"fog":{"color":"#2c2434","density":0.0042,"falloff":0.012},"wet":0.8},
+"look": {"exposure":{"fixed":1.6},"grade":{"saturation":1.1,"shadows":[0.85,0.95,1.15],"highlights":[1.08,1,0.92]},"bloom":{"strength":0.063}},
+"lights": [
+ {"id":"l0","type":"point","pos":[0,2.5,-8.5],"color":[1,0.434,0.162],"intensity":18,"range":12.8,"key":false,"group":"fill"},
+ {"id":"l1","type":"point","pos":[22.88,2.5,-4.3],"color":[1,0.434,0.162],"intensity":18,"range":12.8,"key":false,"group":"fill"},
+ {"id":"l2","type":"point","pos":[0,5,-6],"color":[1,0.578,0.279],"intensity":60,"range":28.8,"group":"lamps"},
+ {"id":"l3","type":"point","pos":[3,4,5],"color":[1,0.631,0.352],"intensity":20,"range":19.2,"group":"lamps"},
+ {"id":"l4","type":"point","pos":[2.4,8,-3],"color":[1,0.871,0.745],"intensity":144,"range":25.6,"group":"lamps"}
+],
+"portals": [],
+"marks": {
+ "center": {"pos":[0,0,0],"yaw":0},
+ "yt": {"pos":[-1.15,0,0],"yaw":1.571,"who":"yt","body":"yt","pose":"idleF"},
+ "pudgely": {"pos":[1.15,0,0],"yaw":-1.571,"who":"pudgely","body":"heavy","pose":"idle2"}
+},
+"colliders": [],
+"cameras": {
+ "main": {"pos":[1.65,1.64,1.25],"target":[-1.15,1.15,-0.15],"fov":36},
+ "ots_yt": {"pos":[1.65,1.64,1.25],"target":[-1.15,1.15,-0.15],"fov":36},
+ "close_yt": {"pos":[0.57,1.47,1.52],"target":[-1.15,1.15,0],"fov":34},
+ "ots_pudgely": {"pos":[-1.65,1.69,1.25],"target":[1.15,1.39,-0.15],"fov":36},
+ "close_pudgely": {"pos":[-0.57,1.71,1.52],"target":[1.15,1.39,0],"fov":34}
+},
+"fx": [],
+"reflectors": [{"y":0,"strength":0.8,"kind":"floor"}],
+"data": {"mood":"night","over":{},"hdri":"city","style":"suburb","staging":{}},
+"walkable": {"shape":"circle","center":[0,0],"r":3,"fixed":true},
+"openings": [],
+"layout": {
+ "theme": "street",
+ "era": "modern",
+ "seed": "columns-stage",
+ "footprint": [-6,-6,6,6],
+ "y": 0,
+ "height": 12,
+ "openings": [],
+ "blocks": [],
+ "keepClear": [{"at":[0,0],"r":3}],
+ "paths": [],
+ "marks": {"center":[0,0,0],"yt":[-1.15,0,0],"pudgely":[1.15,0,0]},
+ "existing": []
+},
+"scenes": [
+ {"id":"4.2","mode":"talk","goal":"Deliver the pizza","pov":"yt","seconds":47.43,"params":{"cast":"pudgely","chopper":1},"marks":{"yt":{"pos":[-1.15,0,0],"yaw":1.571,"who":"yt","body":"yt","pose":"idleF"},"pudgely":{"pos":[1.15,0,0],"yaw":-1.571,"who":"pudgely","body":"heavy","pose":"idle2"}},"cameras":{"main":{"pos":[1.65,1.64,1.25],"target":[-1.15,1.15,-0.15],"fov":36},"ots_yt":{"pos":[1.65,1.64,1.25],"target":[-1.15,1.15,-0.15],"fov":36},"close_yt":{"pos":[0.57,1.47,1.52],"target":[-1.15,1.15,0],"fov":34},"ots_pudgely":{"pos":[-1.65,1.69,1.25],"target":[1.15,1.39,-0.15],"fov":36},"close_pudgely":{"pos":[-0.57,1.71,1.52],"target":[1.15,1.39,0],"fov":34}}}
+],
+"crowd": [
+ {"body":"civ","pos":[4.16,0,-6.38],"yaw":-0.578,"clip":"idle"},
+ {"body":"civ2","pos":[3,0,-6.9],"yaw":-0.411,"clip":"talk"},
+ {"body":"suit","pos":[2,0,-6.09],"yaw":-0.317,"clip":"crossed"},
+ {"body":"civ","pos":[-5.25,0,-7.94],"yaw":0.584,"clip":"talk"}
+],
+"legacy": {
+ "tris": 6102,
+ "materials": {"grass":160000,"asphalt":2000,"brick":1065,"leaf":885,"matte":644,"roof":616,"satin":389,"concrete":77,"siding":75,"paving":60,"bark":46,"glow":17,"glass":11,"metal":3},
+ "floors": [{"mat":"grass","color":"#90a088","pos":[0,0,0],"size":[400,400]},{"mat":"paving","color":"#bbbbbb","pos":[0,0.02,0],"size":[3,20]},{"mat":"asphalt","color":"#999999","pos":[0,0.02,16],"size":[200,10]}],
+ "props": [{"prop":"chinook","pos":[8,16,-10],"yaw":0.8,"moving":true}],
+ "pieces": [{"kind":"house","pos":[0,0,-16],"yaw":0,"size":[16,5.8,11],"colonial":true,"center":[0,0,-16],"wall":"brick"},{"kind":"bush","pos":[-5.12,0,-9.6],"yaw":0,"scale":0.9},{"kind":"bush","pos":[5.12,0,-9.6],"yaw":0,"scale":0.9},{"kind":"house","pos":[-26,0,-10],"yaw":0.5,"size":[14,5.8,9],"colonial":true,"center":[-26,0,-10],"wall":"brick"},{"kind":"bush","pos":[-27.34,0,-3.11],"yaw":0.5,"scale":0.9},{"kind":"bush","pos":[-19.48,0,-7.41],"yaw":0.5,"scale":0.9},{"kind":"house","pos":[26,0,-10],"yaw":-0.5,"size":[14,5.8,9],"colonial":true,"center":[26,0,-10],"wall":"brick"},{"kind":"bush","pos":[19.48,0,-7.41],"yaw":-0.5,"scale":0.9},{"kind":"bush","pos":[27.34,0,-3.11],"yaw":-0.5,"scale":0.9},{"kind":"tree","pos":[-10,0,6.18],"yaw":0,"scale":1.5},{"kind":"tree","pos":[10,0,5.13],"yaw":0,"scale":1.5},{"kind":"tree","pos":[-18,0,7.24],"yaw":0,"scale":1.5},{"kind":"tree","pos":[18,0,4.88],"yaw":0,"scale":1.5}],
+ "signs": [],
+ "masses": [{"mat":"brick","color":"#ffffff","pos":[0,0,-16],"size":[16,5.8,11]},{"mat":"brick","color":"#ffffff","pos":[-26,0,-10],"size":[14,5.8,9],"yaw":0.5},{"mat":"brick","color":"#ffffff","pos":[26,0,-10],"size":[14,5.8,9],"yaw":-0.5},{"mat":"roof","color":"#555a60","pos":[0,5.8,-16],"size":[16,2.6,11],"shape":"roof"},{"mat":"roof","color":"#555a60","pos":[-26,5.8,-10],"size":[14,2.6,9],"yaw":0.5,"shape":"roof"},{"mat":"roof","color":"#555a60","pos":[26,5.8,-10],"size":[14,2.6,9],"yaw":-0.5,"shape":"roof"},{"mat":"roof","color":"#555a60","pos":[0,5.8,-9.3],"size":[2.6,1.8,7.4],"yaw":1.571,"shape":"roof"},{"mat":"roof","color":"#555a60","pos":[-23.27,5.8,-5],"size":[2.6,1.8,7.4],"yaw":2.071,"shape":"roof"},{"mat":"roof","color":"#555a60","pos":[23.27,5.8,-5],"size":[2.6,1.8,7.4],"yaw":1.071,"shape":"roof"},{"mat":"concrete","color":"#dddddd","pos":[0,0,-9.2],"size":[7.6,0.3,2.6]},{"mat":"concrete","color":"#dddddd","pos":[-23.22,0,-4.91],"size":[7.6,0.3,2.6],"yaw":0.5},{"mat":"concrete","color":"#dddddd","pos":[23.22,0,-4.91],"size":[7.6,0.3,2.6],"yaw":-0.5},{"mat":"bark","color":"#bbbbbb","pos":[-10,0,6.18],"size":[0.84,5.85,0.84],"shape":"round"},{"mat":"bark","color":"#bbbbbb","pos":[10,0,5.13],"size":[0.84,5.85,0.84],"shape":"round"},{"mat":"bark","color":"#bbbbbb","pos":[-18,0,7.24],"size":[0.84,5.85,0.84],"shape":"round"},{"mat":"bark","color":"#bbbbbb","pos":[18,0,4.88],"size":[0.84,5.85,0.84],"shape":"round"},{"mat":"brick","color":"#ffffff","pos":[-4.8,5.8,-17.5],"size":[0.9,3,0.9]},{"mat":"brick","color":"#ffffff","pos":[-30.4,5.8,-9.3],"size":[0.9,3,0.9],"yaw":0.5},{"mat":"brick","color":"#ffffff","pos":[23.03,5.8,-13.33],"size":[0.9,3,0.9],"yaw":-0.5}],
+ "glows": [{"pos":[-5.12,1.73,-10.43],"size":[1.25,1.45,0.04],"color":"#ffc880","gain":1.6},{"pos":[5.12,1.73,-10.43],"size":[1.25,1.45,0.04],"color":"#ffc880","gain":1.6},{"pos":[5.12,4.52,-10.43],"size":[1.25,1.45,0.04],"color":"#ffc880","gain":1.6},{"pos":[0,4.52,-10.43],"size":[1.25,1.45,0.04],"color":"#ffc880","gain":1.6},{"pos":[-27.74,4.52,-3.84],"size":[1.25,1.45,0.04],"yaw":0.5,"color":"#ffc880","gain":1.6},{"pos":[-19.88,1.73,-8.14],"size":[1.25,1.45,0.04],"yaw":0.5,"color":"#ffc880","gain":1.6},{"pos":[27.74,1.73,-3.84],"size":[1.25,1.45,0.04],"yaw":-0.5,"color":"#ffc880","gain":1.6},{"pos":[27.74,4.52,-3.84],"size":[1.25,1.45,0.04],"yaw":-0.5,"color":"#ffc880","gain":1.6},{"pos":[23.81,4.52,-5.99],"size":[1.25,1.45,0.04],"yaw":-0.5,"color":"#ffc880","gain":1.6}]
+}
+}

@@ -1,0 +1,84 @@
+{
+"kind": "light-scene",
+"v": 1,
+"id": "ngoffice-stage",
+"set": "ngoffice",
+"use": "stage",
+"seconds": 235,
+"bounds": [-8,0,-7,8,4.5,7],
+"indoor": true,
+"metaverse": true,
+"sun": {"dir":[0.287,0.819,0.497],"color":[0.434,0.527,1],"intensity":1.4,"mode":"baked"},
+"sky": {"zenith":[0,0,0],"horizon":[0.003,0.002,0.007],"ground":[0,0,0],"intensity":1.4},
+"env": {"fog":{"color":"#0a0614","density":0.0008,"falloff":0.002},"wet":0.9},
+"look": {"exposure":{"fixed":1.4},"grade":{"saturation":1.2,"shadows":[0.95,0.92,1.12],"highlights":[1.05,1,1.02]},"bloom":{"strength":0.077}},
+"lights": [
+ {"id":"l0","type":"point","pos":[-4,3.9,0],"color":[0.745,0.807,1],"intensity":16,"range":14.4,"group":"lamps"},
+ {"id":"l1","type":"point","pos":[0,3.9,0],"color":[0.745,0.807,1],"intensity":16,"range":14.4,"group":"lamps"},
+ {"id":"l2","type":"point","pos":[4,3.9,0],"color":[0.745,0.807,1],"intensity":16,"range":14.4,"group":"lamps"},
+ {"id":"l3","type":"point","pos":[0,1.5,-2.5],"color":[1,0.051,0.03],"intensity":4,"range":8,"group":"lamps"},
+ {"id":"l4","type":"point","pos":[2.2,2.8,2.4],"color":[0.807,0.871,1],"intensity":11.2,"range":12.8,"group":"lamps"},
+ {"id":"l5","type":"point","pos":[-2.5,2.4,-2],"color":[0.279,0.434,1],"intensity":5.04,"range":11.2,"group":"lamps"}
+],
+"portals": [
+ {"pos":[0,2.25,-7],"normal":[0,0,1],"size":[16,4.5],"up":[0,1,0]},
+ {"pos":[-8,2.25,0],"normal":[1,0,0],"size":[14,4.5],"up":[0,1,0]},
+ {"pos":[8,2.25,0],"normal":[-1,0,0],"size":[14,4.5],"up":[0,1,0]}
+],
+"marks": {
+ "center": {"pos":[0,0,0],"yaw":0},
+ "hiro": {"pos":[-1.5,0,0],"yaw":2.103,"who":"hiro","body":"hirok","pose":"idle"},
+ "ng": {"pos":[1.1,0,-1.53],"yaw":-1.039,"who":"ng","body":"ng","pose":"idle2"},
+ "enzo": {"pos":[1.5,0,-0.2],"yaw":-1.504,"who":"enzo","body":"enzo","pose":"idle2"},
+ "lee": {"pos":[1.1,0,1.13],"yaw":-1.981,"who":"lee","body":"lee","pose":"idle2"}
+},
+"colliders": [],
+"cameras": {
+ "main": {"pos":[0.55,2.05,5.93],"target":[0.55,1.15,-0.15],"fov":42},
+ "ots_hiro": {"pos":[1.81,1.74,-0.5],"target":[-1.58,1.39,-0.13],"fov":36},
+ "close_hiro": {"pos":[0.76,1.71,0.43],"target":[-1.5,1.39,0],"fov":34},
+ "ots_ng": {"pos":[-0.94,1.72,1.12],"target":[1.02,1.27,-1.66],"fov":36},
+ "close_ng": {"pos":[0.38,1.59,0.65],"target":[1.1,1.27,-1.53],"fov":34},
+ "ots_enzo": {"pos":[-1.51,1.83,1.25],"target":[1.49,1.45,-0.35],"fov":36},
+ "close_enzo": {"pos":[-0.12,1.77,1.43],"target":[1.5,1.45,-0.2],"fov":34}
+},
+"fx": [],
+"reflectors": [{"y":0,"strength":0.9,"kind":"floor"}],
+"data": {"mood":"meta","over":{"inside":1,"amb":0.9,"sunK":1.4,"exp":1.4,"fog":0.0008},"hdri":"neon","style":"meta","staging":{},"cameraBounds":[-8,0,-7,8,4.5,7]},
+"walkable": {"shape":"circle","center":[0,0],"r":3,"fixed":true},
+"openings": [
+ {"kind":"window","at":[0,-7],"w":16,"h":4.5,"sill":0,"normal":[0,0,1],"source":"hand"},
+ {"kind":"window","at":[-8,0],"w":14,"h":4.5,"sill":0,"normal":[1,0,0],"source":"hand"},
+ {"kind":"window","at":[8,0],"w":14,"h":4.5,"sill":0,"normal":[-1,0,0],"source":"hand"}
+],
+"layout": {
+ "recipe": "office",
+ "era": "scifi",
+ "seed": "ngoffice-stage",
+ "footprint": [-8,-7,8,7],
+ "y": 0,
+ "height": 4.5,
+ "openings": [{"kind":"window","at":[0,-7],"w":16,"h":4.5,"sill":0},{"kind":"window","at":[-8,0],"w":14,"h":4.5,"sill":0},{"kind":"window","at":[8,0],"w":14,"h":4.5,"sill":0}],
+ "blocks": [],
+ "keepClear": [{"at":[0,0],"r":3}],
+ "paths": [],
+ "marks": {"center":[0,0,0],"hiro":[-1.5,0,0],"ng":[1.1,0,-1.53],"enzo":[1.5,0,-0.2],"lee":[1.1,0,1.13]},
+ "existing": []
+},
+"scenes": [
+ {"id":"56.0","mode":"research","goal":"Brief Ng, Uncle Enzo and Mr. Lee","pov":"hiro","seconds":123.27,"params":{"cast":"ng,enzo,lee","kind":"brief"},"marks":{"hiro":{"pos":[-1.5,0,0],"yaw":2.103,"who":"hiro","body":"hirok","pose":"idle"},"ng":{"pos":[1.1,0,-1.53],"yaw":-1.039,"who":"ng","body":"ng","pose":"idle2"},"enzo":{"pos":[1.5,0,-0.2],"yaw":-1.504,"who":"enzo","body":"enzo","pose":"idle2"},"lee":{"pos":[1.1,0,1.13],"yaw":-1.981,"who":"lee","body":"lee","pose":"idle2"}},"cameras":{"main":{"pos":[0.55,2.05,5.93],"target":[0.55,1.15,-0.15],"fov":42},"ots_hiro":{"pos":[1.81,1.74,-0.5],"target":[-1.58,1.39,-0.13],"fov":36},"close_hiro":{"pos":[0.76,1.71,0.43],"target":[-1.5,1.39,0],"fov":34},"ots_ng":{"pos":[-0.94,1.72,1.12],"target":[1.02,1.27,-1.66],"fov":36},"close_ng":{"pos":[0.38,1.59,0.65],"target":[1.1,1.27,-1.53],"fov":34},"ots_enzo":{"pos":[-1.51,1.83,1.25],"target":[1.49,1.45,-0.35],"fov":36},"close_enzo":{"pos":[-0.12,1.77,1.43],"target":[1.5,1.45,-0.2],"fov":34}}},
+ {"id":"57.0","mode":"research","goal":"Lay out Rife's plan","pov":"hiro","seconds":67.5,"params":{"cast":"ng,enzo,lee","kind":"brief"},"marks":{"hiro":{"pos":[-1.5,0,0],"yaw":2.103,"who":"hiro","body":"hirok","pose":"idle"},"ng":{"pos":[1.1,0,-1.53],"yaw":-1.039,"who":"ng","body":"ng","pose":"idle2"},"enzo":{"pos":[1.5,0,-0.2],"yaw":-1.504,"who":"enzo","body":"enzo","pose":"idle2"},"lee":{"pos":[1.1,0,1.13],"yaw":-1.981,"who":"lee","body":"lee","pose":"idle2"}},"cameras":{"main":{"pos":[1.81,1.74,-0.5],"target":[-1.58,1.39,-0.13],"fov":36},"ots_hiro":{"pos":[1.81,1.74,-0.5],"target":[-1.58,1.39,-0.13],"fov":36},"close_hiro":{"pos":[0.76,1.71,0.43],"target":[-1.5,1.39,0],"fov":34},"ots_ng":{"pos":[-0.94,1.72,1.12],"target":[1.02,1.27,-1.66],"fov":36},"close_ng":{"pos":[0.38,1.59,0.65],"target":[1.1,1.27,-1.53],"fov":34},"ots_enzo":{"pos":[-1.51,1.83,1.25],"target":[1.49,1.45,-0.35],"fov":36},"close_enzo":{"pos":[-0.12,1.77,1.43],"target":[1.5,1.45,-0.2],"fov":34}}},
+ {"id":"55.1","mode":"talk","goal":"Ask Ng for a patch","pov":"hiro","seconds":44.37,"params":{"cast":"ng,enzo"},"marks":{"hiro":{"pos":[-1.5,0,0],"yaw":1.877,"who":"hiro","body":"hirok","pose":"idle"},"ng":{"pos":[1.4,0,-0.91],"yaw":-1.265,"who":"ng","body":"ng","pose":"idle2"},"enzo":{"pos":[1.4,0,0.51],"yaw":-1.747,"who":"enzo","body":"enzo","pose":"idle2"}},"cameras":{"main":{"pos":[0.43,2.05,5.77],"target":[0.43,1.15,-0.13],"fov":42},"ots_hiro":{"pos":[1.83,1.74,0.26],"target":[-1.55,1.39,-0.14],"fov":36},"close_hiro":{"pos":[0.6,1.71,0.93],"target":[-1.5,1.39,0],"fov":34},"ots_ng":{"pos":[-1.18,1.72,1.21],"target":[1.35,1.27,-1.06],"fov":36},"close_ng":{"pos":[0.21,1.59,1.05],"target":[1.4,1.27,-0.91],"fov":34},"ots_enzo":{"pos":[-1.88,1.83,1.2],"target":[1.42,1.45,0.37],"fov":36},"close_enzo":{"pos":[-0.57,1.77,1.71],"target":[1.4,1.45,0.51],"fov":34}}}
+],
+"crowd": [],
+"legacy": {
+ "tris": 3100,
+ "materials": {"fac3":1320663,"glow":121478,"concrete":41553,"gloss":6386,"satin":232,"marble":224,"metal":32,"matte":7,"sign":6},
+ "floors": [{"mat":"marble","color":"#30343a","pos":[0,0,0],"size":[16,14]}],
+ "props": [],
+ "pieces": [{"kind":"lampPanel","pos":[-4,4.5,0],"yaw":0,"size":[0.2,0.05,8],"color":"#e0e8ff"},{"kind":"lampPanel","pos":[0,4.5,0],"yaw":0,"size":[0.2,0.05,8],"color":"#e0e8ff"},{"kind":"lampPanel","pos":[4,4.5,0],"yaw":0,"size":[0.2,0.05,8],"color":"#e0e8ff"}],
+ "signs": [{"id":"ng","pos":[0,2,6.95],"yaw":3.142,"size":[4,1.5],"gain":1.5}],
+ "masses": [{"mat":"fac3","color":"#ff4020","pos":[105.66,-150,-27.79],"size":[30,319.93,30]},{"mat":"fac3","color":"#9040ff","pos":[147.53,-150,-359.35],"size":[30,318.45,30]},{"mat":"fac3","color":"#30ff90","pos":[-148.74,-150,-355.82],"size":[30,318.03,30]},{"mat":"fac3","color":"#ffa020","pos":[385.58,-150,74.35],"size":[30,316.63,30]},{"mat":"fac3","color":"#ff2a6a","pos":[182.57,-150,-204.92],"size":[30,310.56,30]},{"mat":"fac3","color":"#ffa020","pos":[118.46,-150,-91.1],"size":[30,310.45,30]},{"mat":"fac3","color":"#30ff90","pos":[-130.09,-150,-286.76],"size":[30,306.16,30]},{"mat":"fac3","color":"#ffa020","pos":[-136.87,-150,41.32],"size":[30,304.6,30]},{"mat":"fac3","color":"#4060ff","pos":[-5.61,-150,-233.61],"size":[30,303.5,30]},{"mat":"fac3","color":"#9040ff","pos":[-133.98,-150,-188.46],"size":[30,300.56,30]},{"mat":"fac3","color":"#20d0ff","pos":[96.97,-150,2.05],"size":[30,299.4,30]},{"mat":"fac3","color":"#20d0ff","pos":[218.07,-150,-83.53],"size":[30,295.17,30]},{"mat":"fac3","color":"#ff4020","pos":[-86.99,-150,-71.32],"size":[30,291.41,30]},{"mat":"fac3","color":"#9040ff","pos":[-131.5,-150,31.26],"size":[30,289.24,30]},{"mat":"fac3","color":"#ffa020","pos":[281,-150,-158.3],"size":[30,278.54,30]},{"mat":"fac3","color":"#9040ff","pos":[-214.1,-150,-130.84],"size":[30,275.12,30]},{"mat":"fac3","color":"#9040ff","pos":[-225.08,-150,-81.55],"size":[30,272.17,30]},{"mat":"fac3","color":"#ff2a6a","pos":[69.28,-150,-202.1],"size":[30,270.47,30]},{"mat":"fac3","color":"#20d0ff","pos":[188.7,-150,-2.61],"size":[30,267.36,30]},{"mat":"fac3","color":"#ff2a6a","pos":[338.89,-150,61.07],"size":[30,256.12,30]},{"mat":"fac3","color":"#9040ff","pos":[-133.78,-150,-38.06],"size":[30,251.68,30]},{"mat":"fac3","color":"#ff2a6a","pos":[114.89,-150,-33.49],"size":[30,243.22,30]},{"mat":"fac3","color":"#ff2a6a","pos":[-228.78,-150,-129.48],"size":[30,235.13,30]},{"mat":"fac3","color":"#ff2a6a","pos":[105.28,-150,-53.6],"size":[30,223.19,30]},{"mat":"fac3","color":"#9040ff","pos":[65.73,-150,-97.85],"size":[30,220.84,30]},{"mat":"fac3","color":"#ff2a6a","pos":[122.59,-150,-43.48],"size":[30,220.48,30]},{"mat":"fac3","color":"#ffa020","pos":[-44.53,-150,-332.42],"size":[30,196.7,30]},{"mat":"fac3","color":"#20d0ff","pos":[-119.71,-150,-138.43],"size":[30,192.17,30]},{"mat":"fac3","color":"#ff2a6a","pos":[-337.28,-150,-107.71],"size":[30,178.59,30]},{"mat":"fac3","color":"#ff2a6a","pos":[-212.93,-150,142.4],"size":[30,174.74,30]},{"mat":"fac3","color":"#20d0ff","pos":[-282.24,-150,-258.71],"size":[30,172.97,30]},{"mat":"fac3","color":"#ffa020","pos":[-221.52,-150,-219.79],"size":[30,170.71,30]},{"mat":"fac3","color":"#30ff90","pos":[157.08,-150,-152.65],"size":[30,170.67,30]},{"mat":"fac3","color":"#9040ff","pos":[-123.39,-150,-25.9],"size":[30,164.08,30]},{"mat":"fac3","color":"#4060ff","pos":[-189.84,-150,-228.93],"size":[30,163.45,30]},{"mat":"fac3","color":"#20d0ff","pos":[-193.03,-150,-179.44],"size":[30,160.52,30]},{"mat":"fac3","color":"#4060ff","pos":[360.05,-150,-145.21],"size":[30,156.09,30]},{"mat":"fac3","color":"#ff2a6a","pos":[-237.91,-150,-58.14],"size":[30,153.77,30]},{"mat":"fac3","color":"#ffa020","pos":[222.08,-150,-300.49],"size":[30,148,30]},{"mat":"fac3","color":"#9040ff","pos":[322.23,-150,-2.9],"size":[30,143.59,30]},{"mat":"fac3","color":"#30ff90","pos":[350.33,-150,61.15],"size":[30,143.3,30]},{"mat":"fac3","color":"#9040ff","pos":[266.42,-150,-205.14],"size":[30,143.03,30]},{"mat":"fac3","color":"#9040ff","pos":[272.36,-150,-70.65],"size":[30,139.12,30]},{"mat":"fac3","color":"#4060ff","pos":[-126.46,-150,91.31],"size":[30,131.64,30]},{"mat":"fac3","color":"#9040ff","pos":[48.46,-150,-187.6],"size":[30,129.97,30]},{"mat":"fac3","color":"#ff4020","pos":[81.32,-150,-68.6],"size":[30,123.82,30]},{"mat":"concrete","color":"#555a60","pos":[0,0,7.2],"size":[16,4.5,0.4]}],
+ "glows": [{"pos":[222.08,-49,-300.49],"size":[31,2,31],"color":"#ff2a6a","gain":4},{"pos":[-237.91,-49,-58.14],"size":[31,2,31],"color":"#9040ff","gain":4},{"pos":[266.42,-49,-205.14],"size":[31,2,31],"color":"#4060ff","gain":4},{"pos":[-44.53,-49,-332.42],"size":[31,2,31],"color":"#ff2a6a","gain":4},{"pos":[69.28,-49,-202.1],"size":[31,2,31],"color":"#30ff90","gain":4},{"pos":[-212.93,-49,142.4],"size":[31,2,31],"color":"#9040ff","gain":4},{"pos":[-136.87,-49,41.32],"size":[31,2,31],"color":"#4060ff","gain":4},{"pos":[281,-49,-158.3],"size":[31,2,31],"color":"#4060ff","gain":4},{"pos":[114.89,-49,-33.49],"size":[31,2,31],"color":"#ffa020","gain":4},{"pos":[188.7,-49,-2.61],"size":[31,2,31],"color":"#ff2a6a","gain":4},{"pos":[-133.78,-49,-38.06],"size":[31,2,31],"color":"#4060ff","gain":4},{"pos":[350.33,-49,61.15],"size":[31,2,31],"color":"#9040ff","gain":4},{"pos":[147.53,-49,-359.35],"size":[31,2,31],"color":"#4060ff","gain":4},{"pos":[65.73,-49,-97.85],"size":[31,2,31],"color":"#9040ff","gain":4},{"pos":[-214.1,-49,-130.84],"size":[31,2,31],"color":"#20d0ff","gain":4},{"pos":[81.32,-49,-68.6],"size":[31,2,31],"color":"#ff2a6a","gain":4},{"pos":[272.36,-49,-70.65],"size":[31,2,31],"color":"#20d0ff","gain":4},{"pos":[-337.28,-49,-107.71],"size":[31,2,31],"color":"#4060ff","gain":4},{"pos":[122.59,-49,-43.48],"size":[31,2,31],"color":"#ff4020","gain":4},{"pos":[182.57,-49,-204.92],"size":[31,2,31],"color":"#9040ff","gain":4},{"pos":[-126.46,-49,91.31],"size":[31,2,31],"color":"#4060ff","gain":4},{"pos":[-86.99,-49,-71.32],"size":[31,2,31],"color":"#20d0ff","gain":4},{"pos":[105.28,-49,-53.6],"size":[31,2,31],"color":"#ff4020","gain":4},{"pos":[-282.24,-49,-258.71],"size":[31,2,31],"color":"#ff4020","gain":4},{"pos":[-123.39,-49,-25.9],"size":[31,2,31],"color":"#ff2a6a","gain":4},{"pos":[-225.08,-49,-81.55],"size":[31,2,31],"color":"#ff2a6a","gain":4},{"pos":[105.66,-49,-27.79],"size":[31,2,31],"color":"#ff4020","gain":4},{"pos":[-193.03,-49,-179.44],"size":[31,2,31],"color":"#9040ff","gain":4},{"pos":[338.89,-49,61.07],"size":[31,2,31],"color":"#30ff90","gain":4},{"pos":[118.46,-49,-91.1],"size":[31,2,31],"color":"#4060ff","gain":4},{"pos":[-148.74,-49,-355.82],"size":[31,2,31],"color":"#20d0ff","gain":4},{"pos":[-119.71,-49,-138.43],"size":[31,2,31],"color":"#9040ff","gain":4},{"pos":[-131.5,-49,31.26],"size":[31,2,31],"color":"#ffa020","gain":4},{"pos":[-189.84,-49,-228.93],"size":[31,2,31],"color":"#ffa020","gain":4},{"pos":[96.97,-49,2.05],"size":[31,2,31],"color":"#ff2a6a","gain":4},{"pos":[322.23,-49,-2.9],"size":[31,2,31],"color":"#20d0ff","gain":4},{"pos":[-5.61,-49,-233.61],"size":[31,2,31],"color":"#ff4020","gain":4},{"pos":[48.46,-49,-187.6],"size":[31,2,31],"color":"#30ff90","gain":4},{"pos":[360.05,-49,-145.21],"size":[31,2,31],"color":"#ffa020","gain":4},{"pos":[157.08,-49,-152.65],"size":[31,2,31],"color":"#ff4020","gain":4},{"pos":[-228.78,-49,-129.48],"size":[31,2,31],"color":"#9040ff","gain":4},{"pos":[218.07,-49,-83.53],"size":[31,2,31],"color":"#ffa020","gain":4},{"pos":[-133.98,-49,-188.46],"size":[31,2,31],"color":"#ff2a6a","gain":4},{"pos":[-130.09,-49,-286.76],"size":[31,2,31],"color":"#30ff90","gain":4},{"pos":[385.58,-49,74.35],"size":[31,2,31],"color":"#30ff90","gain":4},{"pos":[-221.52,-49,-219.79],"size":[31,2,31],"color":"#30ff90","gain":4},{"pos":[-4,4.48,0],"size":[0.2,0.05,8],"color":"#e0e8ff","gain":4},{"pos":[0,4.48,0],"size":[0.2,0.05,8],"color":"#e0e8ff","gain":4},{"pos":[4,4.48,0],"size":[0.2,0.05,8],"color":"#e0e8ff","gain":4}]
+}
+}

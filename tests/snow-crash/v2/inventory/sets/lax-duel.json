@@ -1,0 +1,63 @@
+{
+"kind": "light-scene",
+"v": 1,
+"id": "lax-duel",
+"set": "lax",
+"use": "duel",
+"seconds": 44,
+"bounds": [-8,0,-8,8,12,8],
+"indoor": false,
+"metaverse": false,
+"sun": {"dir":[0.828,0.291,0.478],"color":[1,0.578,0.392],"intensity":2.2},
+"sky": {"zenith":[0.023,0.034,0.065],"horizon":[0.254,0.162,0.188],"ground":[0.023,0.025,0.03],"intensity":1.1},
+"env": {"fog":{"color":"#8a7078","density":0.004,"falloff":0.012},"wet":0.2},
+"look": {"exposure":{"fixed":1.05},"grade":{"saturation":0.95,"shadows":[0.9,0.98,1.1],"highlights":[1.06,1,0.96]},"bloom":{"strength":0.042}},
+"lights": [
+ {"id":"l0","type":"point","pos":[18,10,0],"color":[1,0.745,0.527],"intensity":160,"range":64,"group":"lamps"},
+ {"id":"l1","type":"point","pos":[12.73,10,12.72],"color":[1,0.745,0.527],"intensity":160,"range":64,"group":"lamps"},
+ {"id":"l2","type":"point","pos":[0.01,10,18],"color":[1,0.745,0.527],"intensity":160,"range":64,"group":"lamps"},
+ {"id":"l3","type":"point","pos":[-12.71,10,12.74],"color":[1,0.745,0.527],"intensity":160,"range":64,"group":"lamps"},
+ {"id":"l4","type":"point","pos":[-18,10,0.03],"color":[1,0.745,0.527],"intensity":160,"range":64,"group":"lamps"},
+ {"id":"l5","type":"point","pos":[-12.75,10,-12.7],"color":[1,0.745,0.527],"intensity":160,"range":64,"group":"lamps"},
+ {"id":"l6","type":"point","pos":[-0.04,10,-18],"color":[1,0.745,0.527],"intensity":160,"range":64,"group":"lamps"},
+ {"id":"l7","type":"point","pos":[12.69,10,-12.76],"color":[1,0.745,0.527],"intensity":160,"range":64,"group":"lamps"},
+ {"id":"l8","type":"point","pos":[0,8,0],"color":[1,0.745,0.527],"intensity":36,"range":32,"group":"lamps"}
+],
+"portals": [],
+"marks": {"center":{"pos":[0,0,0],"yaw":0},"start":{"pos":[0,0,3],"yaw":3.142,"who":"enzo","prop":"razor"}},
+"colliders": [],
+"cameras": {"main":{"pos":[2.86,2.56,5.92],"target":[0,1.15,0],"fov":52}},
+"fx": [],
+"reflectors": [{"y":0,"strength":0.2,"kind":"floor"}],
+"data": {"mood":"dawn","over":{"fog":0.004,"top":"#2a3448","hor":"#8a7078"},"hdri":"dawn","style":"air","staging":{"clearR":10}},
+"walkable": {"shape":"circle","center":[0,0],"r":8,"area":201.06},
+"openings": [],
+"layout": {
+ "theme": "street",
+ "era": "modern",
+ "seed": "lax-duel",
+ "footprint": [-8,-8,8,8],
+ "y": 0,
+ "height": 12,
+ "openings": [],
+ "blocks": [],
+ "keepClear": [{"at":[0,0],"r":9}],
+ "paths": [],
+ "marks": {"center":[0,0,0],"start":[0,0,3]},
+ "existing": []
+},
+"scenes": [
+ {"id":"70.1","mode":"duel","goal":"Fight Raven with a straight razor","pov":"enzo","seconds":43.63,"params":{"foe":"raven","weapon":"razor"},"marks":{"start":{"pos":[0,0,3],"yaw":3.142,"who":"enzo","prop":"razor"}},"spawns":[{"who":"raven","pos":[0,0,-5.6],"yaw":0,"prop":"knife","wave":0}],"cameras":{"main":{"pos":[2.86,2.56,5.92],"target":[0,1.15,0],"fov":52}}}
+],
+"crowd": [],
+"legacy": {
+ "tris": 2574,
+ "materials": {"hangar":1440000,"fac1":28061,"concrete":18348,"matte":5472,"satin":3821,"glass":918,"steel":327,"glow":146,"metal":99},
+ "floors": [{"mat":"hangar","color":"#8a8a8a","pos":[0,0,0],"size":[1200,1200]}],
+ "props": [{"prop":"airliner","pos":[-10,0,-48],"yaw":1.2,"tint":"#802020"},{"prop":"jet","pos":[16,0,-14],"yaw":-0.8,"tint":"#203050"},{"prop":"sedan","pos":[-16,0,-6],"yaw":1.2,"tint":"#080808"},{"prop":"sedan","pos":[-19,0,-1],"yaw":1.2,"tint":"#080808"},{"prop":"sedan","pos":[-22,0,4],"yaw":1.2,"tint":"#080808"},{"prop":"airliner","pos":[40,0,-30],"yaw":-2.2,"tint":"#204080"},{"prop":"airliner","pos":[-45,0,-28],"yaw":2.2,"tint":"#806020"}],
+ "pieces": [],
+ "signs": [],
+ "masses": [{"mat":"fac1","color":"#8090a0","pos":[0,0,-125],"size":[400,22,40]},{"mat":"concrete","color":"#cccccc","pos":[120,0,-200],"size":[10,70,10],"shape":"round"},{"mat":"satin","color":"#dddddd","pos":[-150,18,-220],"size":[28,5,28],"shape":"round"},{"mat":"glass","color":"#6688aa","pos":[120,70,-200],"size":[14,8,14],"shape":"round"},{"mat":"steel","color":"#666666","pos":[30,0,0],"size":[0.6,22,0.6],"shape":"round"},{"mat":"steel","color":"#666666","pos":[21.22,0,21.2],"size":[0.6,22,0.6],"shape":"round"},{"mat":"steel","color":"#666666","pos":[0.02,0,30],"size":[0.6,22,0.6],"shape":"round"},{"mat":"steel","color":"#666666","pos":[-21.19,0,21.24],"size":[0.6,22,0.6],"shape":"round"},{"mat":"steel","color":"#666666","pos":[-30,0,0.05],"size":[0.6,22,0.6],"shape":"round"},{"mat":"steel","color":"#666666","pos":[-21.26,0,-21.17],"size":[0.6,22,0.6],"shape":"round"},{"mat":"steel","color":"#666666","pos":[-0.07,0,-30],"size":[0.6,22,0.6],"shape":"round"},{"mat":"steel","color":"#666666","pos":[21.15,0,-21.27],"size":[0.6,22,0.6],"shape":"round"}],
+ "glows": [{"pos":[30,22.5,0],"size":[3,1,1],"color":"#ffe8c8","gain":8},{"pos":[21.22,22.5,21.2],"size":[3,1,1],"color":"#ffe8c8","gain":8},{"pos":[0.02,22.5,30],"size":[3,1,1],"color":"#ffe8c8","gain":8},{"pos":[-21.19,22.5,21.24],"size":[3,1,1],"color":"#ffe8c8","gain":8},{"pos":[-30,22.5,0.05],"size":[3,1,1],"color":"#ffe8c8","gain":8},{"pos":[-21.26,22.5,-21.17],"size":[3,1,1],"color":"#ffe8c8","gain":8},{"pos":[-0.07,22.5,-30],"size":[3,1,1],"color":"#ffe8c8","gain":8},{"pos":[21.15,22.5,-21.27],"size":[3,1,1],"color":"#ffe8c8","gain":8},{"pos":[-19,0.15,-150],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[19,0.15,-140],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[-19,0.15,-130],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[19,0.15,-120],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[-19,0.15,-110],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[19,0.15,-100],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[-19,0.15,-90],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[19,0.15,-80],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[-19,0.15,-70],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[19,0.15,-60],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[-19,0.15,-50],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[19,0.15,-40],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[-19,0.15,-30],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[19,0.15,-20],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[-19,0.15,-10],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[19,0.15,0],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[-19,0.15,10],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[19,0.15,20],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[-19,0.15,30],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[19,0.15,40],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[-19,0.15,50],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[19,0.15,60],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[-19,0.15,70],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[19,0.15,80],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[-19,0.15,90],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[19,0.15,100],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[-19,0.15,110],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[19,0.15,120],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[-19,0.15,130],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6},{"pos":[19,0.15,140],"size":[0.25,0.3,0.25],"color":"#3060ff","gain":6}]
+}
+}

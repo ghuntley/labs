@@ -1,0 +1,74 @@
+{
+"kind": "light-scene",
+"v": 1,
+"id": "ustorit-walk",
+"set": "ustorit",
+"use": "walk",
+"seconds": 111,
+"bounds": [-4.5,0,-6,4.5,3.6,6],
+"indoor": true,
+"metaverse": false,
+"sun": {"dir":[0.272,0.906,0.324],"color":[0.527,0.578,0.687],"intensity":1,"mode":"baked"},
+"sky": {"zenith":[0.002,0.003,0.004],"horizon":[0.007,0.008,0.01],"ground":[0.002,0.002,0.002],"intensity":1.8},
+"env": {"fog":{"color":"#14161a","density":0.01,"falloff":0.05},"wet":0.3},
+"look": {"exposure":{"fixed":1.7},"grade":{"saturation":0.95,"shadows":[0.9,0.98,1.1],"highlights":[1.08,1,0.92]},"bloom":{"strength":0.063}},
+"lights": [
+ {"id":"l0","type":"point","pos":[0,2,7],"color":[1,0.162,0.051],"intensity":96,"range":22.4,"group":"lamps"},
+ {"id":"l1","type":"point","pos":[-1,2.5,-1],"color":[1,0.631,0.352],"intensity":16.8,"range":14.4,"group":"lamps"},
+ {"id":"l2","type":"point","pos":[-1.5,1.2,-0.5],"color":[0.051,0.216,1],"intensity":4,"range":6.4,"group":"lamps"}
+],
+"portals": [{"pos":[0,1.35,6],"normal":[0,0,-1],"size":[9,2.7],"up":[0,1,0]}],
+"marks": {
+ "start": {"pos":[0.5,0,4.5],"yaw":3.142},
+ "exit": {"pos":[-1.5,0,0.6],"yaw":3.142},
+ "item0": {"pos":[-3.3,0,-1.5],"yaw":0,"label":"The swords","prop":"sheath"},
+ "item1": {"pos":[2.6,0,1.6],"yaw":0,"label":"Vitaly’s guitar","prop":"guitar"},
+ "item2": {"pos":[-1.2,0,0.4],"yaw":0,"label":"The computer","prop":"marker"}
+},
+"colliders": [
+ {"type":"box","kind":"table","c":[-1.5,0.3,-1],"h":[0.9,0.3,0.55],"yaw":0},
+ {"type":"box","kind":"crate","c":[-3.6,0.5,-4.8],"h":[0.5,0.5,0.5],"yaw":0},
+ {"type":"box","kind":"amp","c":[3.6,0.55,1.5],"h":[0.4,0.55,0.25],"yaw":0}
+],
+"cameras": {"main":{"pos":[0.5,1.9,7.65],"target":[0.5,1.45,2.5],"fov":58}},
+"fx": [],
+"reflectors": [{"y":0,"strength":0.3,"kind":"floor"}],
+"data": {"mood":"dim","over":{"exp":1.7,"fog":0.01},"hdri":"dim","style":"grimy","staging":{},"cameraBounds":[-4.5,0,-8,4.5,3.6,8]},
+"walkable": {
+ "shape": "rect",
+ "footprint": [-4.5,-6,4.5,6],
+ "radius": 0.35,
+ "grid": {"origin":[-4.5,-6],"cell":0.5,"cols":18,"rows":["##################","###..............#","###..............#","###..............#","#................#","#................#","#................#","#................#","#...####.........#","#...####.........#","#...####.........#","#...####.........#","#................#","#................#","#..............###","#..............###","#................#","#................#","#................#","#................#","#................#","#................#","#................#","##################"],"area":81.5}
+},
+"openings": [{"kind":"open","at":[0,6],"w":9,"h":2.7,"sill":0,"normal":[0,0,-1],"source":"hand"}],
+"layout": {
+ "recipe": "warehouse",
+ "era": "modern",
+ "seed": "ustorit-walk",
+ "footprint": [-4.5,-6,4.5,6],
+ "y": 0,
+ "height": 3.6,
+ "openings": [{"kind":"open","at":[0,6],"w":9,"h":2.7,"sill":0}],
+ "blocks": [[-2.4,-1.55,-0.6,-0.45],[-4.1,-5.3,-3.1,-4.3],[3.2,1.25,4,1.75]],
+ "keepClear": [{"at":[0.5,4.5],"r":1.2},{"at":[-1.5,0.6],"r":1.2},{"at":[-3.3,-1.5],"r":1.2},{"at":[2.6,1.6],"r":1.2},{"at":[-1.2,0.4],"r":1.2}],
+ "paths": [{"points":[[0.8,6],[0.8,2],[0.8,-2],[0.8,-6]],"width":4.4},{"points":[[0.5,4.5],[-3.25,-0.75],[-3.25,-1.25],[-3.3,-1.5],[-2.75,0.25],[2.25,1.25],[2.6,1.6],[-1.25,0.25],[-1.2,0.4],[0.75,1.75],[0.5,1.5]],"width":1.6}],
+ "marks": {"start":[0.5,0,4.5],"exit":[-1.5,0,0.6],"item0":[-3.3,0,-1.5],"item1":[2.6,0,1.6],"item2":[-1.2,0,0.4]},
+ "existing": [{"pos":[-1.2,0.6,-1.1],"size":[0.45,0.1,0.4],"yaw":0.2},{"pos":[3.6,0,1.5],"size":[0.8,1.09,0.41],"yaw":-1.571}]
+},
+"scenes": [
+ {"id":"3.0","mode":"explore","goal":"Look around the 20-by-30, then goggle in","pov":"hiro","seconds":111.4,"params":{"goal":"inspect","items":3},"marks":{"start":{"pos":[0.5,0,4.5],"yaw":3.142,"who":"hiro"},"exit":{"pos":[0.5,0,1.5],"yaw":3.142},"item0":{"pos":[-3.3,0,-1.5],"yaw":0,"label":"The swords","prop":"sheath"},"item1":{"pos":[2.6,0,1.6],"yaw":0,"label":"Vitaly’s guitar","prop":"guitar"},"item2":{"pos":[-1.2,0,0.4],"yaw":0,"label":"The computer","prop":"marker"}},"paths":[{"points":[[0.5,4.5],[-3.25,-0.75],[-3.25,-1.25],[-3.3,-1.5],[-2.75,0.25],[2.25,1.25],[2.6,1.6],[-1.25,0.25],[-1.2,0.4],[0.75,1.75],[0.5,1.5]],"width":1.6}],"cameras":{"main":{"pos":[0.5,1.9,7.65],"target":[0.5,1.45,2.5],"fov":58}}}
+],
+"crowd": [],
+"legacy": {
+ "room": {"size":[9,3.6,12],"wall":"corrugated","wallColor":"#9a9a98","floor":"floor","floorColor":"#999999","ceiling":"corrugated","open":"s"},
+ "blocks": [{"kind":"table","pos":[-1.5,0,-1],"size":[1.8,0.6,1.1]},{"kind":"futon","pos":[3.2,0,-3.5],"size":[1.5,0.25,2.1]},{"kind":"crate","pos":[-3.6,0,-4.8],"size":[1,1,1]},{"kind":"amp","pos":[3.6,0,1.5],"size":[0.8,1.1,0.5]}],
+ "tris": 1290,
+ "materials": {"glow":16000,"asphalt":6000,"matte":1566,"corrugated":383,"floor":108,"shutter":23,"planks":11,"fabric":9,"metal":4,"block":3,"satin":1,"gloss":0},
+ "floors": [{"mat":"floor","color":"#999999","pos":[0,0,0],"size":[9,12]},{"mat":"asphalt","color":"#888888","pos":[0,-0.01,36],"size":[100,60]}],
+ "props": [{"prop":"computer","pos":[-1.2,0.6,-1.1],"yaw":0.2},{"prop":"amp","pos":[3.6,0,1.5],"yaw":-1.571}],
+ "pieces": [{"kind":"crateS","pos":[-3.6,0,-4.8],"yaw":0,"size":[1,1,1]}],
+ "signs": [],
+ "masses": [{"mat":"matte","color":"#080608","pos":[-50,0,61],"size":[7,11.6,2]},{"mat":"matte","color":"#080608","pos":[31,0,61],"size":[7,10.86,2]},{"mat":"matte","color":"#080608","pos":[4,0,61],"size":[7,7.02,2]},{"mat":"matte","color":"#080608","pos":[-5,0,61],"size":[7,6.79,2]},{"mat":"matte","color":"#080608","pos":[22,0,61],"size":[7,6.57,2]},{"mat":"matte","color":"#080608","pos":[-32,0,61],"size":[7,6.35,2]},{"mat":"matte","color":"#080608","pos":[49,0,61],"size":[7,6.2,2]},{"mat":"matte","color":"#080608","pos":[13,0,61],"size":[7,5.81,2]},{"mat":"matte","color":"#080608","pos":[-23,0,61],"size":[7,4.23,2]},{"mat":"matte","color":"#080608","pos":[40,0,61],"size":[7,4.19,2]},{"mat":"matte","color":"#080608","pos":[-14,0,61],"size":[7,4.15,2]},{"mat":"matte","color":"#080608","pos":[-41,0,61],"size":[7,3.7,2]},{"mat":"corrugated","color":"#9a9a98","pos":[-4.65,0,0],"size":[0.3,3.6,12]},{"mat":"corrugated","color":"#9a9a98","pos":[4.65,0,0],"size":[0.3,3.6,12]},{"mat":"corrugated","color":"#9a9a98","pos":[0,0,-6.15],"size":[9.6,3.6,0.3]},{"mat":"shutter","color":"#e87020","pos":[0,2.7,6],"size":[9,0.9,0.15]},{"mat":"planks","color":"#d8b890","pos":[-3.6,0,-4.8],"size":[1,1,1]},{"mat":"fabric","color":"#8a8478","pos":[3.2,0,-3.5],"size":[1.5,0.25,2.1]},{"mat":"planks","color":"#c0a080","pos":[-1.5,0.48,-1],"size":[1.8,0.12,1.1]},{"mat":"matte","color":"#777066","pos":[-3.88,0,-5.22],"size":[0.5,0.79,0.5],"yaw":0.543},{"mat":"matte","color":"#777066","pos":[-1.76,0,-5.09],"size":[0.5,0.76,0.5],"yaw":0.543},{"mat":"matte","color":"#777066","pos":[3.2,0,-5.18],"size":[0.5,0.76,0.5],"yaw":0.06},{"mat":"matte","color":"#777066","pos":[1.99,0,-5.17],"size":[0.5,0.64,0.5],"yaw":0.298},{"mat":"matte","color":"#777066","pos":[3.09,0,-5.11],"size":[0.5,0.6,0.5],"yaw":0.924}],
+ "glows": [{"pos":[0,15,66],"size":[200,40,0.04],"yaw":3.142,"color":"#ff6a30","gain":1.6},{"pos":[0,32,65],"size":[200,40,0.04],"yaw":3.142,"color":"#803060","gain":0.8}]
+}
+}
