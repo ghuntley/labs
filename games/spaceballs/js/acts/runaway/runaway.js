@@ -21,7 +21,7 @@ const aisle = scene('aisle', 'Left foot first', 5, [447, 545], 'chapel', async g
   await g.cut(async () => {
     g.push('back', 2.5, 0.1); await g.wait(2);
     await g.talk('vestry', {
-      dot: async () => { await g.door('door', 1, 0.5); dot.show(); g.cam.frame(dot, 'medium', { track: true }); await dot.hurry(g.free(g.at('vestry3', 0.8, 0.3)), { face: vespa }); g.door('door', 0); },
+      dot: async () => { await g.door('door', 1, 0.5); dot.show(); g.cam.frame(dot, 'medium'); const come = dot.hurry(g.free(g.at('vestry3', 0.8, 0.3)), { face: vespa }); await g.wait(0.8); g.group([vespa, roland, dot], { yaw: g.mark('vestry').yaw }); await come; g.door('door', 0); },
       foot: async () => { vespa.face(g.mark('vestry').yaw); roland.face(g.mark('vestry2').yaw); g.insert(roland, { lift: -1.0, d: 1.8, up: 0.2 }); roland.do('stomp', { speed: 0.8 }); g.sfx('squeak'); await g.wait(1); },
     });
   });

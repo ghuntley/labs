@@ -72,8 +72,7 @@ const caught = scene('caught', 'Knock next time', 50, [3262, 3300], 'quarters', 
     { label: 'Look innocent', button: 'c', sfx: 'boing', fn: () => { helmet.do('startle', { upper: true }); } },
   ] });
   await g.cut(async () => {
-    await g.talk('caught', { after: 1, turn: false, hide: async () => { for (const a of Object.values(D)) a.hide(); helmet.hold(null); g.cam.frame(helmet, 'medium'); await g.wait(0.3); },
-      each: L => { if (L.id === 'caught.2') { helmet.pose('idle'); helmet.place(g.at('chair', -0.9, -0.3)); helmet.face(sandurz, true); sandurz.place('doorIn'); sandurz.face(helmet, true); } } });
+    await g.talk('caught', { after: 1, turn: false, hide: async () => { for (const a of Object.values(D)) a.hide(); helmet.hold(null); helmet.pose('idle'); helmet.place([1.7, 0, 0.9]); sandurz.place([2.3, 0, 2.5]); g.pair(helmet, sandurz, true); g.cam.frame(helmet, 'medium'); await g.wait(0.3); } });
     await g.merchChance('Spaceballs: the limited edition action figure', 'Pocket one last doll', helmet);
     g.cam.shot('est'); sandurz.go('door'); await helmet.hurry('door');
   });

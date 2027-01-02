@@ -116,3 +116,10 @@ test('every scene can be started on its own', async () => {
     }
   }
 });
+
+test('a stunt double finishes a fight that cannot be lost', async () => {
+  const { ch, lines } = await loadChapter('duel');
+  let took = false;
+  const g = await autoplay(ch, { ...content, plays: { ...content.plays, ...(ch.plays || {}) }, lines, scene: 0, stopAt: 0, input: g => { if (g.activity?.stunt) took = true; g.auto = g.activity?.def.id !== 'duel'; return {}; } });
+  assert.deepEqual(g.errors.map(String), []); assert.ok(took); assert.ok(g.sceneI > 0);
+});
