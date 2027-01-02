@@ -13,6 +13,7 @@ const _v = new THREE.Vector3();
 
 export async function createView(canvas, o = {}) {
   const R = await createRenderer(canvas, { tier: o.tier, capture: o.capture, assets, settings: o.settings });
+  if (R.q.detail < 2 || (R.q.handheld && R.q.detail < 3)) assets.capTextures(R.q.detail < 2 ? 768 : 1024);
   const [cast, anim, fx] = await Promise.all([createCast(R), createAnim(R), createFx(R)]);
   const V = {
     THREE, R, scene: R.scene, camera: R.camera, cast, anim, fx, assets, audio: o.audio, settings: o.settings || {},
@@ -165,7 +166,7 @@ export async function createView(canvas, o = {}) {
     for (const h of V.hooks) safe('view hook', () => h(dt, rdt, g));
     safe('fx', () => fx.update(dt, rdt, cam));
     if (V.audio) safe('audio', () => V.audio.update(rdt, { pos: c.pos, fwd: c.forward }, { scale: g.scale, paused: false, g }));
-    if (!noDraw) R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: c.aperture, cut, g });
+    if (!noDraw) R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: c.aperture, cut, g, figs: V.figs });
   }
   return V;
 }
