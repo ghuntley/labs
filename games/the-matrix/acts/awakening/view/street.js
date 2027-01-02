@@ -84,7 +84,7 @@ export async function build(ctx) {
   // Light in the air: under the nearest lamps and out of the entrance.
   if (day) shafts(ctx, [{ pos: [-14, 34, -8], target: [4, 0, 4], size: [7, 5], color: 0xf0f4e8, intensity: 3, density: 0.08, soft: 1, falloff: 0.6 }, { pos: [16, 30, -9], target: [30, 0, 3], size: [6, 5], color: 0xf0f4e8, intensity: 2.5, density: 0.08, soft: 1, falloff: 0.6 }]);
   else {
-    const lamp = (x, z) => lampCone(x, 6.2, z, { k: 0.4, radius: 2.6 });
+    const lamp = (x, z) => ({ ...lampCone(x, 6.2, z, { k: 0.36, radius: 3, r0: 0.25 }), soft: 1, falloff: 1.1 });
     shafts(ctx, laf ? [{ pos: [0, 3.9, 8.4], target: [0, 0, 7.6], size: [7, 2.6], color: 0xffc890, intensity: 1.5, soft: 0.9, spread: 1.3 }, lamp(-18, 4.6), lamp(-9, -4.6), lamp(18, 4.6), lamp(-27, -4.6)]
       : [{ pos: [0, 2.95, 9.2], target: [0, 0, 8.2], size: [2.4, 1.1], color: 0xffd8a0, intensity: 1.5, soft: 0.9, spread: 1.5 }, lamp(-9, -4.6), lamp(-18, 4.6), lamp(18, 4.6), lamp(27, -4.6), lamp(-27, -4.6)]);
   }
