@@ -48,7 +48,7 @@ export class Stage {
   prop(name, x, z, ry = 0, c, o = {}) {
     const b = BOUNDS[name]; if (!b) throw new Error('no model ' + name);
     const s = o.s || 1, y = o.y ?? 0;
-    const p = { name, x, y, z, ry, c: c ?? PAINT[name] ?? 0x808080, s, layer: this.cur, ...o };
+    const p = { name, x, z, ry, c: c ?? PAINT[name] ?? 0x808080, layer: this.cur, ...o, y, s };
     if ((o.solid ?? (!SOFT.has(name) && !HAND.has(name) && b[4] * s > 0.4 && !o.rx && !o.rz && !this.cur && y - this.L.ground(x, z) < 1))) {
       const cx = (b[0] + b[3]) / 2 * s, cz = (b[2] + b[5]) / 2 * s, co = Math.cos(ry), si = Math.sin(ry);
       this.L.solid(x + cx * co + cz * si, z - cx * si + cz * co, (b[3] - b[0]) * s * 0.92, (b[5] - b[2]) * s * 0.92, ry, b[4] * s);
