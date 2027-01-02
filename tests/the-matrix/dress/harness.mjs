@@ -23,7 +23,7 @@ export async function launch({ q = 'medium', size = [960, 540], args = '', quiet
     const page = H.page = await browser.newPage({ viewport: { width: size[0], height: size[1] } });
     page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') { H.errors.push(m.text()); if (!quiet) console.log(`[${m.type()}]`, m.text().slice(0, 1500)); } });
     page.on('pageerror', e => { H.errors.push(String(e.stack || e)); console.log('[pageerror]', e.stack || e); });
-    page.on('response', r => { if (r.status() >= 400 && /dress/.test(r.url())) { H.errors.push(`${r.status()} ${r.url()}`); console.log('[http]', r.status(), r.url()); } });
+    page.on('response', r => { if (r.status() >= 400 && /assets\/(dress|crowd)\//.test(r.url())) { H.errors.push(`${r.status()} ${r.url()}`); console.log('[http]', r.status(), r.url()); } });
     await page.goto(`http://127.0.0.1:${port}/games/the-matrix/?trailer=1&q=${q}${extra ? '&' + extra : ''}`);
     await page.waitForFunction(() => window.__TRAILER__?.ready, null, { timeout: 180000 });
     return page;

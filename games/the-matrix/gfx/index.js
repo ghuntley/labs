@@ -17,10 +17,14 @@ import { createReflections, meshPlane } from './reflect.js';
 import { createVolumes } from './volumes.js';
 import { createFigures } from './figures.js';
 import { createContact } from './contact.js';
+import { createShotLight, SHOT_PRESETS } from './shotlight.js';
+import { combineTrims, neutralTrim, easeTrim, isNeutral } from './trims.js';
 import { WEAPONS } from '../core/vocab.js';
 import { createPost } from './post.js';
+import { createVelocity } from './velocity.js';
 import { createModelLoader } from './model.js';
 import { resolveLook, LOOK_DEFS, merge } from './looks.js';
+import { fitGrade, cinematic, lowKeyParams } from './lookfit.js';
 import { buildState, mixState, lumC } from './lookstate.js';
 import { FlashLimiter, Lightning, comfortPost, comfortOf } from './comfort.js';
 import { MATLIB } from './matlib.js';
@@ -28,7 +32,7 @@ import { install as installRelief } from '../relief/index.js';
 import { install as installBake } from '../bake/index.js';
 import { autoEv, fogCap, expEquivalent, lampHazeGain } from './exposure.js';
 
-export { TIERS, pickTier, QUALITY, TUNE, LOOK_DEFS, MATLIB, SKIES, HDRI_IDS };
+export { TIERS, pickTier, QUALITY, TUNE, LOOK_DEFS, MATLIB, SKIES, HDRI_IDS, SHOT_PRESETS };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
@@ -52,6 +56,9 @@ export async function createRenderer(canvas, o = {}) {
   renderer.state.reset();
   let device = fitDevice(readDevice(), caps);
   if (debug.handheld) device = { ...device, mobile: true, phone: true };
+  // `?gfx=upscale=0.67` draws the scene smaller and lets temporal upscaling restore it
+  let upscale = 1;
+  for (const k in debug) { const m = /^upscale=([\d.]+)$/.exec(k); if (m) upscale = clamp(+m[1] || 1, TUNE.taaMinScale, 1); }
   const choose = () => autoTier(caps, device, capture ? null : readCeiling());
   const first = auto ? choose() : o.tier;
   const R = { software: caps.software, hdr: caps.hdr, caps, device, debug, THREE, renderer, scene, camera, canvas, tier: first, q: qualityFor(first, caps, device), assets: o.assets, settings: o.settings || {}, capture, tune: TUNE, env: {}, look: null };
@@ -64,7 +71,10 @@ export async function createRenderer(canvas, o = {}) {
   shadows.figures = refl.figures = figures;
   shadows.suspend = refl.suspend;
   const contact = createContact(R, { lights, shadows, gi, figures });
+  const shot = createShotLight(R, globals, { lights, shadows, gi });
   hook.state.target = () => post.target;
+  const velocity = createVelocity(R); velocity.draw = hook.draw; velocity.onReactive = () => post.taa.grabOpaque(post.target);
+  post.taa.velocity = velocity; hook.state.trackCam = camera;
   // Surface relief lives in ../relief and plugs in here.
   let X = {};
   let BK = {};
@@ -93,7 +103,7 @@ export async function createRenderer(canvas, o = {}) {
   // `exposure` multiplies emissive effect colours so they keep their apparent brightness.
   const fxLight = { sunDir: [0, 1, 0], sunColor: [0, 0, 0], ambient: [0.1, 0.1, 0.1], ground: [0.05, 0.05, 0.05], fog: [0, 0, 0], fogDensity: 0, fog2: [0, 0, 0, 1], fogExp2: false, exposure: 1, lightGain: 1, sceneExposure: 1, steadyExposure: 1, key: 0.13, interior: false, lights: [] };
   // R.exposure is the multiplier from scene light to exposed light, before tone mapping.
-  R.exposure = 1; R.steadyExposure = 1;
+  R.exposure = 1; R.steadyExposure = 1; R.lowered = 0;
   const charLimits = R.charLimits = { light: TUNE.charLightLimit, specular: TUNE.charSpecularLimit, radius: TUNE.charLightRadius };
 
   // ---------------------------------------------------------------- per-set state
@@ -109,21 +119,33 @@ export async function createRenderer(canvas, o = {}) {
   function layout() {
     const dpr = Math.min(globalThis.devicePixelRatio || 1, 2) * R.q.scale;
     let k = capture ? 1 : Math.min(dpr, Math.sqrt(R.q.maxPixels / (w * h)));
-    k = Math.min(k * gov.scale, caps.maxTexture / Math.max(w, h));
     if (lost) return;
-    const turned = (w > h) !== (camera.aspect > 1);
+    const turned = (w > h) !== (camera.aspect > 1), lim = caps.maxTexture / Math.max(w, h);
+    const temporal = !!R.q.taa && TUNE.taa !== false && !debug.notaa && !debug.noaa;
+    let inner = 1;
+    if (temporal && !debug.noup) {
+      // the canvas keeps full size; what is saved in resolution is rebuilt over frames
+      const full = capture ? 1 : Math.min(Math.min(globalThis.devicePixelRatio || 1, 2), Math.sqrt(R.q.maxPixels / (w * h)));
+      const want = k * gov.scale * upscale;
+      k = Math.min(Math.max(full, k), lim); inner = clamp(want / k, TUNE.taaMinScale, 1);
+      if (inner > 0.97) inner = 1;
+    } else k = Math.min(k * gov.scale, lim);
     renderer.setDrawingBufferSize(w, h, k);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     const W = Math.max(1, renderer.domElement.width), H = Math.max(1, renderer.domElement.height);
-    post.setSize(W, H); refl.setSize(W, H);
-    if (fxBuf.rt && (fxBuf.rt.width !== W || fxBuf.rt.height !== H)) sizeFx();
+    const iw = Math.max(1, Math.round(W * inner)), ih = Math.max(1, Math.round(H * inner));
+    post.setSize(iw, ih, W, H); refl.setSize(iw, ih);
+    if (fxBuf.rt && (fxBuf.rt.width !== iw || fxBuf.rt.height !== ih)) sizeFx();
     if (turned) { forceCut = true; lights.snap = true; gov.reset(); lastNow = 0; }
   }
 
   // ---------------------------------------------------------------- looks
   const envFor = () => ({ ...S.env, look: S.def.look });
   function stateFor(id, over) {
-    const env = envFor(), st = buildState(resolveLook(id, env, over || {}), sky, env);
+    const env = envFor(), look = resolveLook(id, env, over || {});
+    if (debug.nofit) look.lookFit = false;
+    const st = buildState(look, sky, env);
+    if (st.fit.on) look.grade = fitGrade(look.grade, st.fit, { skin: TUNE.fitSkin });
     const ch = debug.nohdri || env.void ? null : chooseHdri(st.raw, LOOK_DEFS[st.id]);
     if (ch) {
       ch.rotNow = ch.rot ?? (ch.kind === 'sky' ? alignRot(ch.id, st.sunDir) : 0);
@@ -503,7 +525,7 @@ export async function createRenderer(canvas, o = {}) {
     const base = Math.pow(2, st.exposure);
     const live = (post.metered || S.est) * base, steady = S.est * base;
     R.exposure = fxLight.sceneExposure = globals.U.mxExposure.value = live;
-    R.steadyExposure = fxLight.steadyExposure = steady;
+    R.steadyExposure = fxLight.steadyExposure = steady; R.lowered = post.lowered || 0;
     fxLight.key = st.key;
     return live;
   }
@@ -577,13 +599,14 @@ export async function createRenderer(canvas, o = {}) {
     const camSave = camera.position.clone(), qSave = camera.quaternion.clone();
     const pc = probes.capturing, figs = shadows.figures; shadows.figures = null;
     if (pc) { camera.position.copy(pc); camera.updateMatrixWorld(); }
+    const s0 = globals.get(G.SHOT0), shotK = s0[3]; s0[3] = 0;
     lights.snap = true; lights.shareTrim = S.env.shareTrim !== false; lights.update(camera, 0, 0, shadows.assign(lights, camera, 0), true);
     shadows.update(camera, true);
     const disc = sky.U.sk.value.y; sky.U.sk.value.y = Math.min(disc, 2);
     try { fn(); } finally {
       sky.U.sk.value.y = disc; shadows.figures = figs;
       for (const c of hidden) c.visible = true;
-      t[3] = code; m2[0] = ssr; camera.position.copy(camSave); camera.quaternion.copy(qSave); camera.updateMatrixWorld();
+      t[3] = code; m2[0] = ssr; s0[3] = shotK; camera.position.copy(camSave); camera.quaternion.copy(qSave); camera.updateMatrixWorld();
       lights.snap = true; forceCut = true;
     }
   };
@@ -664,7 +687,7 @@ export async function createRenderer(canvas, o = {}) {
   const setTex = new SetTextures(t => shared.has(t) || lib.owns(t) || loadModel.owns(t));
   function releaseLive() {
     if (!S.idle) { ext('leave', S.root); ext('drop', S.root); freeGeometry(S.root); setTex.note(S.root, epoch); }
-    lights.clear(); refl.clear(); vols.clear(); probes.clear(); gi.clear(); contact.clear();
+    lights.clear(); refl.clear(); vols.clear(); probes.clear(); gi.clear(); contact.clear(); shot.clear(); velocity.clear();
     for (const f of S.owned) try { f(); } catch (e) { console.warn(e); }
     S.owned = []; S.hooks = [];
   }
@@ -766,7 +789,7 @@ export async function createRenderer(canvas, o = {}) {
     const tok = { id: S.def.id, S, lights: lights.stash(), refl: refl.stash(), vols: vols.stash(), gi: gi.stash(), probes: probes.stash(), clock, skyT: sky.t, look: { id: R.lookId, over: R.lookOver, key: lookKey, st: to } };
     // lights the caller parented straight to the scene travel with the stash
     tok.loose = tok.lights.filter(l => l.parent === scene); for (const l of tok.loose) { scene.remove(l); if (l.target.parent === scene) { scene.remove(l.target); l.looseT = true; } }
-    ext('leave', S.root); contact.clear(); stashes.add(tok); idle();
+    ext('leave', S.root); contact.clear(); shot.clear(); stashes.add(tok); idle();
     return tok;
   }
   async function unstashSet(tok, def, root) {
@@ -930,6 +953,9 @@ export async function createRenderer(canvas, o = {}) {
     pushGlobals(st, bk);
     probes.update(camera.position);
     const shadowed = shadows.assign(lights, camera, clock);
+    frameF.lowKey = lowKeyFor(f, st, rdt, cut || post.snap, Math.max(st.code, fx.code || 0));
+    try { shot.update({ lowered: Math.max(0, post.lowered || 0) * TUNE.lowKeyFace, g: f.g, figs: f.figs, focus: f.focus, rdt, cut, st, env: S.env, clock, code: Math.max(st.code, fx.code || 0), idle: !!S.idle || !!S.building }); }
+    catch (e) { if (!shot.failed) { shot.failed = true; console.warn('gfx: shot light', e); } shot.clear(); }
     if (cut) lights.snap = true;
     lights.shareTrim = S.env.shareTrim !== false; lights.easeDt = rdt;
     lights.update(camera, dt, clock, shadowed);
@@ -963,7 +989,9 @@ export async function createRenderer(canvas, o = {}) {
     renderer.clear();
     fxBuf.inMain = true; fxBuf.n++;
     ext('pass', true);
-    try { renderer.render(scene, camera); } finally { ext('pass', false); figures.done(); fxBuf.inMain = false; globals.set(G.EXT3, 1, 1, 0, 0); }
+    const taa = post.taa;
+    if (taa.on) { taaInfo.frame = taa.phase; taaInfo.phase = ((taa.phase % 64) * 0.61803398875) % 1; taaInfo.scale = 1 / taa.ratio; taa.apply(camera); if (taa.still < 0) hook.state.track = velocity; }
+    try { renderer.render(scene, camera); } finally { hook.state.track = null; taa.restore(camera); ext('pass', false); figures.done(); fxBuf.inMain = false; globals.set(G.EXT3, 1, 1, 0, 0); }
     renderer.setRenderTarget(null);
     hook.retain();
     stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles;
@@ -985,8 +1013,30 @@ export async function createRenderer(canvas, o = {}) {
       look: st, rdt, time: clock, realTime: realClock, cut, exposure, baseExposure: Math.pow(2, st.exposure), estExposure: S.est, liveExposure: R.exposure, key: st.key, halC: st.halC,
       focus: f.focus > 0 ? f.focus : 5, aperture: f.aperture || 0, follow: f.g?.cam?.mode === 'follow', playDof: playDof(f, st, code),
     });
+    updateTrim(f, st, rdt, cut);
     post.render(camera, frameF);
     publishExposure(st);
+  }
+  // Cutscenes sit darker than play.
+  const lowKey = { level: 0, slope: 0, max: 0, lift: 0 }; let cineK = 0;
+  function lowKeyFor(f, st, rdt, cut, code) {
+    const fit = st.fit; if (!fit?.on || debug.nolowkey || !(fit.max > 0 || fit.lift > 0 || fit.shape > 0)) return null;
+    const want = cinematic(f.g);
+    cineK = cut ? want : cineK + (want - cineK) * (1 - Math.exp(-rdt * TUNE.lowKeyPerSec));
+    lowKeyParams(fit, cineK, st.raw || {}, lowKey);
+    const k = 1 - clamp(code * 2, 0, 1); lowKey.max *= k; lowKey.lift *= k;
+    return lowKey;
+  }
+  // Grade trims from the set, a standing request and the shot.
+  const trimNow = neutralTrim(); let trimStand = null, trimG, trimGen, trimSeen = false, trimTo = neutralTrim();
+  function updateTrim(f, st, rdt, cut) {
+    const g = f.g;
+    if (trimStand !== null) { if (trimG === undefined) { trimG = g; trimGen = g?.gen; } else if ((trimG !== g || g?.gen !== trimGen) && !trimStand?.hold) trimStand = null; }
+    const src = [st.raw?.gradeTrim, g?.gradeTrim, trimStand, shot.info.grade];
+    if (src.some(v => v !== undefined && v !== null)) { trimTo = combineTrims(...src); trimSeen = true; } else if (trimSeen) { trimTo = neutralTrim(); trimSeen = false; }
+    const fade = (src[3] || src[2] || src[1])?.fade ?? TUNE.shotFadeSec;
+    easeTrim(trimNow, trimTo, cut || !(fade > 0) ? 1 : 1 - Math.exp(-rdt / fade));
+    frameF.trim = trimNow; frameF.trimOn = !isNeutral(trimNow);
   }
   // Gameplay depth of field gives way while aiming and in gunfights, where distance must stay sharp.
   function playDof(f, st, code) {
@@ -1087,6 +1137,17 @@ export async function createRenderer(canvas, o = {}) {
     fxAddLight(d = {}) { const l = lights.add({ radius: 0.2, volumetric: 0.5, ...d, persist: true, noDim: true, bounce: 0 }); l.fxOwned = true; l.userData.fxOwned = true; return l; },
     flashLight: (pos, color, intensity, dur, range) => lights.flash(pos, color, intensity, dur, range),
     lightning(power = 1, dir) { const d = dir ? toVec(dir).normalize() : null; bolt.strike(power, d ? Math.atan2(d.z, d.x) : undefined, d ? Math.asin(clamp(d.y, -1, 1)) : undefined); },
+    // Standing light for staged shots; null hands back to the set's default. See README "Shot lighting".
+    shotLight: desc => shot.set(desc),
+    shotInfo: shot.info, skinLight: shot.skin,
+    // Effects may hold auto exposure (0..1) and bias it in stops: R.fxExposure = {hold, bias}.
+    fxExposure: { hold: 0, bias: 0 },
+    holdExposure(k = 1) { R.fxExposure = { ...(R.fxExposure || {}), hold: clamp(+k || 0, 0, 1) }; return R.fxExposure; },
+    // fn({stage, color, depth, target, exposure, code, time, rdt, camera, width, height, renderer}) after the code pass.
+    // Return true when `target` was drawn into.
+    onPost(fn) { post.hooks.push(fn); return () => { const i = post.hooks.indexOf(fn); if (i >= 0) post.hooks.splice(i, 1); }; },
+    // Standing grade trim over the look; null clears it.
+    gradeTrim(t) { trimStand = t ?? null; trimG = undefined; return trimNow; },
     addReflector: (mesh, p) => refl.add(mesh, p || {}),
     addVolume: d => vols.add(d),
     addProbe(d = {}) {
@@ -1116,7 +1177,22 @@ export async function createRenderer(canvas, o = {}) {
     grade: post.grade,
     uniforms: globals.U,
     render,
-    stats: () => ({ calls: stats.calls, tris: stats.tris, tier: R.tier, scale: +gov.scale.toFixed(2), size: [post.w, post.h], frameMs: +stats.ms.toFixed(1), lights: lights.active.length, lightsTotal: lights.list.length, programs: renderer.info.programs?.length || 0, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, giMs: Math.round(gi.ms || 0), loadMs: stats.loadMs, stashed: stashes.size, look: R.lookId, texMB: lib.stats().texMB, ...(gov.capMs ? { capFps: Math.round(1000 / gov.capMs) } : {}) }),
+    // Copy a settled frame into a 2D canvas. `redraw` draws the same moment again.
+    grab(c, redraw) {
+      const again = redraw || (() => lastFrame && render({ ...lastFrame, dt: 0, rdt: 0, cut: false }));
+      const taa = post.taa;
+      if (taa.on && !lost) {
+        const n = Math.max(1, Math.round(R.grabFrames ?? TUNE.taaSettle));
+        if (post.snap || forceCut || !taa.valid) again(); // lets exposure and anything pending land
+        taa.still = 0; taa.phase = 0;
+        try { for (let i = 0; i < n; i++) { taa.quiet = i < n - 1; again(); } }
+        finally { taa.still = -1; taa.quiet = false; }
+      } else again();
+      c?.getContext?.('2d')?.drawImage(renderer.domElement, 0, 0);
+      return c;
+    },
+    settleFrames: 0,
+    stats: () => ({ calls: stats.calls, tris: stats.tris, tier: R.tier, scale: +gov.scale.toFixed(2), size: [post.outW || post.w, post.outH || post.h], ...(post.taa.on ? { taa: true, inner: [post.w, post.h] } : {}), frameMs: +stats.ms.toFixed(1), lights: lights.active.length, lightsTotal: lights.list.length, programs: renderer.info.programs?.length || 0, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, giMs: Math.round(gi.ms || 0), loadMs: stats.loadMs, stashed: stashes.size, look: R.lookId, texMB: lib.stats().texMB, ...(gov.capMs ? { capFps: Math.round(1000 / gov.capMs) } : {}) }),
     // What the renderer is holding on to.
     memory: () => ({ ...lib.stats(), ...loadModel.stats(), ...hdri.stats(), budgetMB: R.q.texBudget, trimmed: stats.trimmed || null }),
     dispose() {
@@ -1124,14 +1200,17 @@ export async function createRenderer(canvas, o = {}) {
       for (const t of [...stashes]) dropSet(t); clearSet();
       disposed = true; lastFrame = null; hooks.length = 0; ext('dispose');
       loadModel.dispose(); setTex.trim(epoch, -1);
-      for (const s of [post, shadows, refl, probes, gi, lights, vols, sky, hdri, lib]) s.dispose();
+      for (const s of [velocity, post, shadows, refl, probes, gi, lights, vols, sky, hdri, lib]) s.dispose();
       fxBuf.rt?.dispose(); fxBuf.rt = null; nz.dispose(); sentinel.geometry.dispose(); sentinel.material.dispose();
       canvas?.removeEventListener?.('webglcontextlost', onLost); canvas?.removeEventListener?.('webglcontextrestored', onRestored);
       renderer.dispose();
     },
-    debug, sys: { giLights, lights, shadows, figures, contact, gi, sky, hdri, probes, refl, vols, post, lib, hook, globals, gov, get set() { return S; }, get state() { return cur; } },
+    debug, sys: { giLights, lights, shadows, shot, figures, contact, gi, sky, hdri, probes, refl, vols, post, lib, hook, globals, gov, get set() { return S; }, get state() { return cur; } },
   });
   R.fxScene = getSceneBuffers;
+  // While temporal antialiasing runs: {frame, phase, jitter, scale}. Otherwise null.
+  const taaInfo = { frame: 0, phase: 0, jitter: post.taa.jitter, scale: 1 };
+  Object.defineProperty(R, 'taa', { get: () => (post.taa.on ? taaInfo : null), enumerable: true });
   try { X = (await installRelief(R)) || {}; } catch (e) { console.warn('relief: install', e); }
   R.ext = hook.state.ext = X;
   try { BK = (await installBake(R)) || {}; } catch (e) { console.warn('bake: install', e); }
