@@ -31,7 +31,7 @@ await page.waitForFunction(() => window.S?.ready, null, { timeout: 60000 });
 const tiles = []; let cur = '';
 for (const [r, v] of jobs) {
   const [frame, yaw, ex, vis, ps, fx] = v.split(':');
-  if (r[0] === 'crowd') { const url = await page.evaluate(({ frame, yaw, ex, A }) => { S.crowd(+(A.n || 24), { kind: frame, mood: ex, area: [-4, -2.5, 4, 2.5], face: 0 }, +(A.t || 1.3)); S.cam({ at: [0, frame === 'elves' || frame === 'workers' ? 0.6 : 1, 0], d: +(A.d || 9) }, +yaw, 0.18); return S.shot(); }, { frame, yaw, ex, A });
+  if (r[0] === 'crowd') { const url = await page.evaluate(async ({ frame, yaw, ex, A }) => { await S.people(+(A.n || 24), { kind: frame, mood: ex, area: [-4, -2.5, 4, 2.5], face: 0 }, +(A.t || 1.3)); S.cam({ at: [0, frame === 'elves' || frame === 'workers' ? 0.6 : 1, 0], d: +(A.d || 9) }, +yaw, 0.18); return S.shot(); }, { frame, yaw, ex, A });
     tiles.push(await sharp(Buffer.from(url.split(',')[1], 'base64')).composite([{ input: Buffer.from(`<svg width="${cw}" height="24"><text x="6" y="17" font-size="15" font-family="sans-serif" fill="#fff" stroke="#000" stroke-width="0.5">${frame} ${ex}</text></svg>`), top: 0, left: 0 }]).png().toBuffer()); continue; }
   const key = JSON.stringify([r, ps, fx]);
   const url = await page.evaluate(async ({ r, frame, yaw, ex, vis, ps, fx, reload, A }) => {
