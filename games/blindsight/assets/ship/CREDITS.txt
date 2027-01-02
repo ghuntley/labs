@@ -1,0 +1,8 @@
+Theseus interiors for Blindsight. Geometry, procedural surfaces, screens and markings are original work made by the scripts in tests/blindsight/ship.
+
+CC0 surface scans
+ambientCG (ambientcg.com): PaintedMetal004, PaintedMetal009, Plastic010, Metal009, Metal032, Metal046B, Rubber004, Fabric036, Foil002
+Poly Haven (polyhaven.com): leather_white, rough_linen
+
+Fonts (SIL Open Font License 1.1), rasterised into textures
+Barlow Condensed, Share Tech Mono, Michroma, Saira Stencil One, Architects Daughter
