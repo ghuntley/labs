@@ -190,6 +190,9 @@ def emit_base(base, name, size=1024, **kw):
     base.pack(name, size, **kw)
 
 
+POST_AO = []
+
+
 def emit(b, lk, base, name, size=1024, **kw):
     if b is not None:
         for m in lk.meshes(): apply_helpers(b, m)
@@ -198,6 +201,7 @@ def emit(b, lk, base, name, size=1024, **kw):
             rebind(b.sk, lk.meshes(), {'upperarm_l': (0, 0, -dn), 'upperarm_r': (0, 0, dn)}, shoulder_region(b), amount=getattr(b, 'rebind', 0.8))
     extra = (base.meshes() if base is not None else []) + getattr(lk, 'borrowed', [])
     lk.ao(extra=extra, **kw.pop('ao', {}))
+    for fn in POST_AO: fn(lk)
     if PREVIEW or os.environ.get('CAST_PREVIEW'):
         ms = preview_cols([m for g, m, _ in lk.items if not g.endswith('cards')] + extra)
         if lk.sk.kind == 'biped': ms = posed(lk.sk, ms, rest_pose(lk.meta.get('body', {}).get('armDown', 65)))
@@ -254,9 +258,10 @@ def rebind(sk, ms, rot, region, it=12, lam=0.5, amount=1.0):
 
 
 def shoulder_region(b, k=1.0):
-    ua = b['upperarm']; r = float(b.limbs['upperarm'][2][0]) * 2.2 * k
+    ua = b['upperarm']; r = float(b.limbs['upperarm'][2][0]) * 2.2 * k; cap_ = getattr(b, 'seam_y', None)
     def f(P):
-        q = P * A(1, 1, 1); q[:, 0] = np.abs(q[:, 0]); return np.exp(-(np.linalg.norm(q - ua, axis=1) / r) ** 2 * 1.5) * 1.3
+        q = P * A(1, 1, 1); q[:, 0] = np.abs(q[:, 0]); w = np.exp(-(np.linalg.norm(q - ua, axis=1) / r) ** 2 * 1.5) * 1.3
+        return w if cap_ is None else w * sstep(cap_ - r * 0.1, cap_ - r * 0.6, q[:, 1])
     return f
 
 

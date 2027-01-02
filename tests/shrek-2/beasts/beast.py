@@ -293,3 +293,220 @@ def check(fp, name):
     """With BEAST_HEAD=1, render the head and stop."""
     if os.environ.get('BEAST_HEAD'):
         preview_face(fp, name); print('head preview', name); sys.exit(0)
+
+
+# ------------------------------------------------------------------ one-call creature faces
+def surf_at(c, p, d=None, ctr=(0, 0, 0)):
+    """Outermost surface point seen from `ctr` through p (or along d from p)."""
+    p = A(p); o = A(ctr) if d is None else p - norm(d) * 0.05
+    dd = norm(p - A(ctr)) if d is None else norm(d)
+    t = c.cast(o[None], dd[None], 1.0, mode=2)[0]
+    return o + dd * t if t > 0 else c.project(p[None], it=20)[0]
+
+
+def lip_path(c, front, corner, ctr=None, n=6, lift=0.0, sag=0.0):
+    """Half lip line wrapped around a muzzle from `front` (x=0) to `corner`, found by casting out from a core."""
+    f, k = A(front), A(corner); ctr = A(0, f[1], k[2] - (f[2] - k[2]) * 0.3) if ctr is None else A(ctr)
+    a1 = math.atan2(k[0] - ctr[0], k[2] - ctr[2]); out = []
+    for t in np.linspace(0, 1, n):
+        a = a1 * t; y = lerp(f[1], k[1], t) + lift * t ** 2 + sag * math.sin(math.pi * t)
+        o = A(ctr[0], y, ctr[2]); d = A(math.sin(a), 0, math.cos(a))
+        r = c.cast(o[None], d[None], 1.0, mode=2)[0]; out.append(tuple(float(v) for v in o + d * r))
+    return out
+
+
+def critter(c, I, sk, o, k, skin, *, chin, crown, W, mouth, zc=0.0, neck=None, zn=None, tilt=28, chart=None, eye=None, jaw=None, topo=None, rig=None,
+            res=0.8, paint=None, brows=None, lash=None, teeth=None, fur=None, pre=None, chin_at=None, nose=None, cheek=None, uvk=1.6, rot=None):
+    """Build a FaceParts for an animal head. mouth: dict with y, w (or path) and overrides. pre(h, r) may add shapes."""
+    er = I['er']; E = I['E']; neck = chin - (crown - chin) * 0.15 if neck is None else neck
+    ch = chart or neck_chart(c, chin, crown, W * 1.1, zc=zc, neck=neck, zn=zc if zn is None else zn, tilt=tilt, eye_y=float(I['eye'][1]))
+    es = eye_spec(I, **(eye or {}))
+    w = mouth['w']; u = mouth.get('u', w)
+    ms = D(dict(curve=0.0, lip_u=u * 0.10, lip_l=u * 0.13, full_u=u * 0.04, full_l=u * 0.07, bow=0.0, roll=u * 0.11, gap=u * 0.008, depth=u * 1.6, open_h=u * 0.7,
+                reach=(1.4, u * 0.45, u * 0.5), corner_in=u * 0.05), mouth)
+    my = mouth['path'][0][1] if 'path' in mouth else mouth['y']
+    js = D(dict(hinge=(0, lerp(my, I['eye'][1], 0.3), zc), open=20, neck=((0, chin - (crown - chin) * 0.06, zc), (0, 1, 0.7)), neck_w=(crown - chin) * 0.15, corner=0.35), jaw or {})
+    tp = D(dict(r_mid=10, c_ew=12, c_side=14, r_top=10, r_nk=4, r_ch=4, c_m=12), topo or {})
+    h = Head(c, ch, es, ms, js, res=res, chin=tuple(chin_at or (0, chin, zc + W * 0.6)), **tp)
+    mc = h.mouth_c; fs = (crown - chin) * 0.45
+    ck = A(cheek) if cheek is not None else surf_at(c, I['eye'] + A(er * 0.6, -er * 1.8, 0), ctr=(0, I['eye'][1] - er, zc))
+    ns = A(nose) if nose is not None else c.surf(0, lerp(mc[1], I['eye'][1], 0.5), 1.0)
+    r = FaceRig(h, **D(dict(cheek=tuple(ck), brow=tuple(E(0, 1.45, 0.9)), nose=tuple(ns), smile=1.0, browA=0.8, fs=fs, U=u, cheek_r=0.9), rig or {}))
+    if pre: pre(h, r)
+    col = skin.get('col', '#c8a080'); cls = skin.get('cls', 'skin')
+    S = D(dict(cls=cls, lip=tone(col, 0.6), lipA=0.6, lipR=0.5, blush=col, blushA=0.0, shadow=tone(col, 0.55), socketA=0.25, lid=tone(col, 0.92), lidA=0.4, liner='#2a1810', linerA=0.9,
+               rough=ROUGH[cls], mottle=0.05, teeth='#f0e8d8', cavity='#3a1010', gum='#a84850', tongue='#c06068', mag=2.0, seamA=0.8, uvk=uvk * k), skin)
+    fp = FaceParts(h, r, sk, o, S, k, rot)
+    I.update(crown=crown, chin=chin, W=W, zc=zc, p=dict(necklen=chin - neck)); fp.I = I
+    if fur is not None: fur_mask(h, fur if callable(fur) else None, 1.0 if callable(fur) else fur)
+    late = brows if brows and brows.get('3d') else None
+    if brows and not late:
+        b = D(dict(w=er * 0.16, th=er * 0.06, col=tone(col, 0.5), y=1.5, arch=0.25, x0=-0.9, x1=1.15, tilt=0.0, taper=(0.8, 1, 0.3), hairs=0, hairlen=1.4, sink=0.6), brows)
+        pts = b.get('pts') or [tuple(E(lerp(b['x0'], b['x1'], t), b['y'] + b['arch'] * math.sin(math.pi * t) + b['tilt'] * (t - 0.5), 0.6)[:2]) for t in (0, 0.35, 0.7, 1)]
+        fp.brows(pts, b['w'], b['th'], col=b['col'], taper=b['taper'], hairs=b['hairs'], hairlen=b['hairlen'], sink=b['sink'])
+    fp.skin(paint)
+    if cls == 'fur': coat_uv(fp, S.get('fk', 1.0))
+    if late: brows3(fp, I, **D(dict(w=er * 0.16, col=tone(col, 0.5)), {k_: v for k_, v in late.items() if k_ != '3d'}))
+    if lash: fp.lashes(**(dict(length=lash, col='#1a1410', n=16) if np.isscalar(lash) else lash))
+    if teeth is not None:
+        fp.teeth(**D(dict(n=8, h=u * 0.24, w=w * 0.72, over=0.2), teeth)); fp.tongue()
+    return fp
+
+
+def ears_on(fp, base, d, L, w, mat, spring='ear', fur=0.5, trans=None, **kw):
+    e, P = long_ear(base, d, L, w, **kw)
+    e.a['p1'] = (fur * (1 - e.a['inner'])) if trans is None else np.full(len(e.v), trans)
+    fp.ears(e, base, P[-1], mat, spring=spring); return e, P
+
+
+def ear_mat(col, inner, cls='fur', tip=None, **kw):
+    def f(t):
+        t.mix(inner, t['inner'] * 0.85)
+        if tip: t.mix(tip, sstep(0.6, 1.0, t['t']) * (1 - t['inner']) * 0.6)
+    return M(cls, col, None, [vary(0.06, 40), f], **kw)
+
+
+def limbs(b, arm, leg, k=None):
+    """arm: radii at shoulder, elbow, wrist. leg: hip, knee, ankle."""
+    ua, fa, ha = b['upperarm'], b['forearm'], b['hand']; th, sh, ft = b['thigh'], b['shin'], b['foot']
+    a0, a1, a2 = arm; l0, l1, l2 = leg; k = k or a0 * 0.6
+    b.limb(ua, fa, [a0, a0 * 0.98, lerp(a0, a1, 0.6), a1], 'upperarm', k=k)
+    b.limb(fa, ha, [a1, a1 * 1.02, lerp(a1, a2, 0.6), a2], 'forearm', k=k * 0.6)
+    b.limb(th + A(0, l0 * 0.2, 0), sh, [l0, l0 * 0.95, lerp(l0, l1, 0.6), l1], 'thigh', k=l0 * 0.5)
+    b.limb(sh, ft, [l1, l1 * 1.0, lerp(l1, l2, 0.6), l2], 'shin', k=l0 * 0.3)
+    return b
+
+
+def paw(c, x, y0, z0, L, w, h, toes=4, ank=None, spread=1.0, tris=500, top=None):
+    """Left foot with toes pointing +Z. Returns an unweighted mesh."""
+    cl = Clay(); cl.ell((x, y0 + h * 0.9, z0 + L * 0.3), (w, h, L * 0.55), k=h * 0.5)
+    if ank: cl.cone((x, y0 + h, z0), (x, y0 + (top or h * 3), z0), ank, ank, k=h * 0.6)
+    tr = w / toes * 1.15
+    for i in range(toes):
+        o = (i - (toes - 1) / 2) * (2 * w / toes) * spread
+        cl.ell((x + o, y0 + h * 0.7, z0 + L * 0.8 - abs(o) * 0.35), (tr, h * 0.68, tr * 1.5), k=tr * 0.45)
+    cl.plane((x, y0, 0), (0, -1, 0), k=h * 0.15)
+    return cl.mesh(tr / 4, tris=tris)
+
+
+def tail_on(b, lk, pts, radii, mat, n=18, seg=10, sway=0.1, hz=0.4, kind='tail', extra=(), **kw):
+    P = curve(pts, n); m = tube(P, radii, n, seg); m.a['duv'] = m.a['uv'].copy()
+    quad_tail(b, lk, [(m, mat, 'body')] + list(extra), P, kind=kind, sway=sway, hz=hz, axis=kw.pop('axis', [0, 1, 0]), **kw); return m
+
+
+def share_base(b, base, name, size=1024, **kw):
+    """Export the parts several looks share."""
+    if b is not None:
+        for m in base.meshes(): apply_helpers(b, m)
+        if getattr(b, 'rebind', 0.8) and b.sk.kind == 'biped':
+            dn = base.meta.get('body', {}).get('armDown', 65) * 0.8
+            rebind(b.sk, base.meshes(), {'upperarm_l': (0, 0, -dn), 'upperarm_r': (0, 0, dn)}, shoulder_region(b), amount=getattr(b, 'rebind', 0.8))
+    base.ao(**kw.pop('ao', {})); seam_ao(base)
+    emit_base(base, name, size, **kw)
+    return base.meta
+
+
+def snap(sk): return (list(sk.names), dict(sk.helpers), dict(sk.sockets))
+def unsnap(sk, s):
+    names, hp, so = s
+    for n in sk.names[len(names):]: del sk.idx[n]; del sk.pos[n]; del sk.parent[n]
+    sk.names = list(names); sk.helpers = dict(hp); sk.sockets = dict(so)
+
+
+def body_uv(m, k=1.0): m.a['duv'] = fur_uv(m.v) * k; return m
+
+
+def brows3(fp, I, w, th=None, col='#3a2418', y=1.5, arch=0.25, x0=-0.9, x1=1.15, tilt=0.0, taper=(0.8, 1, 0.3), n=10, lift=0.0, mat=None, pts=None):
+    """Brows laid along the eye frame, for eyes that face sideways."""
+    E = I['E']; t = np.linspace(0, 1, n)
+    if pts is None: P = np.array([E(lerp(x0, x1, u), y + arch * math.sin(math.pi * u) + tilt * (u - 0.5), 0.5) for u in t])
+    else: P = curve(pts, n)
+    th = th or w * 0.45; wd = w * np.interp(t, [0, 0.35, 1], taper)
+    P, N = fp.onto(P); P = smooth_path(P, 2); N = norm(smooth_path(N, 3))
+    g = sweep(P + N * (th * 0.2 + lift), np.stack([wd, th * (0.4 + 0.6 * wd / wd.max())], 1), 6, up=N, capn=2)
+    g.a['duv'] = g.a['uv'].copy()
+    face_pair(fp, g, mat or M('brow', col, 0.7, dens=0.5), follow=1.0, only=[k for k in fp.names if k.startswith(('brow', 'sneer', 'cheek', 'squint'))])
+    return g
+
+
+def stick(fp, m, mat, at=None, gain=0.8, only=None, pair=False):
+    """Attach a rigid piece to the face that rides on the skin near `at`."""
+    at = m.v.mean(0) if at is None else A(at)
+    for g, p in ([(m, at), (m.mirrored(), at * A(-1, 1, 1))] if pair else [(m, at)]):
+        mo = {k: np.tile(d, (len(g.v), 1)) for k, d in fp.follow(p[None], gain, only).items()}
+        fp.add(g, mat, mo)
+    return m
+
+
+def seam_ao(lk, r=0.01):
+    """After baking, give coincident vertices of the face and body the same occlusion."""
+    F = [m for g, m, _ in lk.items if g == 'face' and m.meta.get('keepuv')]; B = [m for g, m, _ in lk.items if g == 'body' and m.meta.get('joined')]
+    if not F or not B: return
+    f, b = F[0], B[0]; d, i = cKDTree(f.v).query(b.v); s = d < r
+    b.a['ao'][s] = f.a['ao'][i[s]]
+import char as _char; _char.POST_AO.append(seam_ao)
+
+
+def dome_chart(c, neck, crown, R, zc=0.0, eye_y=0.0, low=None, spread=0.25, zn=None, drop=0.0):
+    """Chart for heads that flow straight into the body. The opening is a level ring at `neck`
+    (or tilted down by `drop` degrees)."""
+    zn = zc if zn is None else zn; hh = crown - neck; piv = lerp(eye_y, crown, 0.25)
+    low = lerp(neck, eye_y, 0.5) if low is None else low
+    keys = [(neck - hh * 0.1, neck, zn, -drop), (low, low, lerp(zn, zc, 0.7), -drop * 0.3), (eye_y, eye_y, zc, 0), (piv + hh * 0.1, piv, zc, 22), (piv + (crown - piv) * 1.9, piv, zc, 90)]
+    return Chart(c, keys, R, spread=spread, tmax=R * 4)
+
+
+def weld_neck(b, fp, nw, gap=0.04, rows=3, blend=0.15, axis=(0, 1, 0), reach=None, ease=None, src=None):
+    """Cut the body across `axis` and bridge it smoothly to the head's opening. The body is eased
+    onto the opening over `ease`, and normals and weights agree on both sides of the seam."""
+    P, N, W = fp.neck_ring(nw); cP = P.mean(0); ax = norm(axis); F3 = frame(ax, (0, 0, 1) if abs(ax[1]) > 0.7 else (0, 1, 0)); ease = ease or blend
+    k = len(P); u_, v_ = F3[:, 0], F3[:, 1]
+    def cyl_(X):
+        q = X - cP; return np.arctan2(q @ v_, q @ u_), np.hypot(q @ u_, q @ v_), q @ ax
+    def per(a, r):
+        o = np.argsort(a); a, r = a[o], r[o]; A3 = np.concatenate([a - 2 * np.pi, a, a + 2 * np.pi]); R3 = np.concatenate([r, r, r])
+        return lambda x: np.interp(x, A3, R3) if r.ndim == 1 else np.stack([np.interp(x, A3, R3[:, i]) for i in range(r.shape[1])], 1)
+    aP, rP, hP = cyl_(P); fR, fH = per(aP, rP), per(aP, hP)
+    src = src or b.m; a0, r0, h0 = cyl_(src.v)
+    s = (fH(a0) - gap) - h0
+    if reach is not None: s = np.where(r0 > reach, 1.0, s)
+    body = clip(src, s).largest(0.2)
+    L = min(loops(body), key=lambda l: np.linalg.norm(body.v[l].mean(0) - cP))
+    aQ, rQ, _ = cyl_(body.v[L]); fQ = per(aQ, rQ)
+    aB, rB, hB = cyl_(body.v); d = fH(aB) - gap - hB
+    w = sstep(ease, 0.0, d) * (sstep(reach, reach * 0.7, rB) if reach is not None else 1)
+    # pull the cut loop most of the way toward the head's radius
+    tgt = lerp(fQ(aB), fR(aB), 0.6)
+    R_ = np.outer(np.cos(aB), u_) + np.outer(np.sin(aB), v_)
+    body.v = body.v + R_ * ((tgt - fQ(aB)) * w)[:, None]
+    aQ, rQ, hQ = cyl_(body.v[L]); fQ, fHQ = per(aQ, rQ), per(aQ, hQ)
+    D_ = np.outer(np.cos(aP), u_) + np.outer(np.sin(aP), v_)
+    rings = [P]
+    for r in range(1, rows + 1):
+        t = r / (rows + 1); e = t * t * (3 - 2 * t) * 0.5 + t * 0.5
+        rings.append(cP + D_ * lerp(rP, fQ(aP), e)[:, None] + np.outer(lerp(hP, fHQ(aP), t), ax))
+    V = np.vstack(rings); nb = len(body.v); F = []
+    for r in range(rows): F += ring_mesh([np.arange(k) + r * k, np.arange(k) + (r + 1) * k])
+    Z = zipper(rings[-1], body.v[L]); Z = np.where(Z < k, Z + nb + rows * k, L[np.maximum(Z - k, 0)])
+    F = np.vstack([np.array(F) + nb, Z]); allV = np.vstack([body.v, V])
+    fn = np.cross(allV[F[:, 1]] - allV[F[:, 0]], allV[F[:, 2]] - allV[F[:, 0]]); cen = allV[F].mean(1) - cP
+    if (fn * cen).sum() < 0: F = F[:, ::-1]
+    out = Mesh(allV, np.vstack([body.f, F]))
+    sw = np.concatenate([sstep(ease * 1.2, 0, d) * 0.6, np.zeros(k), np.ones(rows * k)])
+    out.v = out.smoothed(4, 0.5, 0, sw); out.normals()
+    # normals: authored below, shared across the seam
+    f = np.concatenate([sstep(ease * 1.6, ease * 0.6, d), np.ones(len(V))])
+    NN = norm(lerp(np.vstack([body.n, out.n[nb:]]), out.n, f[:, None]))
+    seam = norm(N + out.n[nb:nb + k]); NN[nb:nb + k] = seam
+    out.n = NN
+    sp = skin_part(fp)[0]; Pw = fp.W(sp.v); aF, _, hF = cyl_(Pw)
+    ff = sstep(blend, 0.0, hF - fH(aF)) * (sp.a['bag'] == 0)
+    fN = per(aP, seam - N); sp.n = norm(sp.n + (fN(aF) @ fp.R) * ff[:, None])
+    tmp = Mesh(V, np.zeros((0, 3))); b.weigh(tmp, it=0)
+    t = sstep(0, 1, np.repeat(np.arange(rows + 1) / (rows + 1), k))[:, None]
+    fW = per(aP, b.sk.fit(W).astype(float)); bw = (sstep(ease, 0, d) * 0.7 * (w > 0))[:, None]
+    BW = b.sk.fit(body.w) * (1 - bw) + fW(aB) * bw
+    out.w = np.vstack([BW, np.tile(b.sk.fit(W), (rows + 1, 1)) * (1 - t * 0.3) + b.sk.fit(tmp.w) * t * 0.3]).astype(np.float32)
+    out.meta['joined'] = True; b.seam_y = float(P[:, 1].min())
+    return out
+

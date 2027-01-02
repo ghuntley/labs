@@ -49,7 +49,7 @@ const S = window.S = {
     S.clear(); refs = [].concat(refs); await cast.preload(refs); const gap = o.gap ?? 1.2;
     if (refs[0].startsWith('@')) {
       floor.visible = false;
-      for (const r of refs) { const [id, ch] = r.slice(1).split('~'); const p = cast.prop(id, ch ? { char: ch, socket: o.socket } : { socket: o.socket }); await cast.ready(); scene.add(p); props.push(p); }
+      for (const r of refs) { const [id, ch] = r.slice(1).split('~'); const p = cast.prop(id, ch ? { char: ch, socket: o.socket } : { socket: o.socket }); await cast.ready(); if (p.userData.long && o.socket !== 'mouth') p.rotation.x = -Math.PI / 2; scene.add(p); props.push(p); }
       return [];
     }
     refs.forEach((r, i) => {

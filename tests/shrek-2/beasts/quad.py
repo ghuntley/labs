@@ -275,13 +275,16 @@ def zipper(P, Q):
     return np.array(F)
 
 
-def join_neck(q, fp, nw, gap=0.05, rows=4, clay=None, reach=None, blend=0.12):
+def join_neck(q, fp, nw, gap=0.05, rows=4, clay=None, reach=None, blend=0.12, axis=None, proj=True):
     """Cut the body mesh across the neck and bridge it to the head's open ring. Normals near the seam come from
     the shared clay so the join is invisible. Returns the joined body mesh."""
     clay = clay or q.clay
     P, N, W = fp.neck_ring(nw)
-    cP = P.mean(0); axis = np.linalg.svd(P - cP)[2][2]
-    if axis @ (fp.W(fp.h.m.v.mean(0)) - cP) < 0: axis = -axis
+    cP = P.mean(0)
+    if axis is None:
+        axis = np.linalg.svd(P - cP)[2][2]
+        if axis @ (fp.W(fp.h.m.v.mean(0)) - cP) < 0: axis = -axis
+    else: axis = norm(axis)
     cut = cP - axis * gap
     body = q.m.copy(); rel = body.v - cut; h = rel @ axis
     rad = np.linalg.norm(rel - np.outer(h, axis), axis=1)
@@ -293,7 +296,7 @@ def join_neck(q, fp, nw, gap=0.05, rows=4, clay=None, reach=None, blend=0.12):
     aP, aQ = ang(P, cP), ang(Q, cQ); o = np.argsort(aQ)
     aa = np.concatenate([aQ[o] - 2 * np.pi, aQ[o], aQ[o] + 2 * np.pi]); QQ = np.vstack([Q[o]] * 3)
     T = np.stack([np.interp(aP, aa, QQ[:, i]) for i in range(3)], 1)
-    rings = [P] + [clay.project(lerp(P, T, r / (rows + 1)), it=6, h=0.002) for r in range(1, rows + 1)]
+    rings = [P] + [(clay.project(lerp(P, T, r / (rows + 1)), it=6, h=0.002) if proj else lerp(P, T, r / (rows + 1))) for r in range(1, rows + 1)]
     k = len(P); V = np.vstack(rings); F = []
     for r in range(rows): F += ring_mesh([np.arange(k) + r * k, np.arange(k) + (r + 1) * k])
     nb = len(body.v)
@@ -304,7 +307,9 @@ def join_neck(q, fp, nw, gap=0.05, rows=4, clay=None, reach=None, blend=0.12):
     out = Mesh(allV, np.vstack([body.f, F]))
     w = np.zeros(len(allV)); w[nb + k:] = 1; w[L] = 0.5
     for _ in range(4):
-        S = out.smoothed(2, 0.5, 0, w); act = w > 0; S[act] = clay.project(S[act], it=3, h=0.002); out.v = S
+        S = out.smoothed(2, 0.5, 0, w); act = w > 0
+        if proj: S[act] = clay.project(S[act], it=3, h=0.002)
+        out.v = S
     out.normals(); out.n = clay.n(out.v, 0.004)
     # head normals near the seam follow the same field
     for part in fp.parts:
@@ -315,6 +320,7 @@ def join_neck(q, fp, nw, gap=0.05, rows=4, clay=None, reach=None, blend=0.12):
             if sel.any(): m.n[sel] = norm(lerp(m.n[sel], clay.n(Pw[sel], 0.004) @ fp.R, f[sel][:, None]))
     tmp = Mesh(V, np.zeros((0, 3))); q.weigh(tmp, it=0)
     t = sstep(0, 1, np.repeat(np.arange(rows + 1) / (rows + 1), k))[:, None]
+    out.meta['joined'] = True; q.seam_y = float(P[:, 1].min())
     out.w = np.vstack([q.sk.fit(body.w), np.tile(q.sk.fit(W), (rows + 1, 1)) * (1 - t) + q.sk.fit(tmp.w) * t]).astype(np.float32)
     return out
 
