@@ -4,7 +4,7 @@ import json, os, sys
 import numpy as np, soundfile as sf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import band as B
-from band import Song, chords, voicing, note, hp, lp, bp, eq, comp, sat, amp, chorus, trem, phaser, wah, synth
+from band import Song, chords, voicing, note, hp, lp, eq, comp, sat, amp, chorus, trem, phaser, wah, synth
 
 CUES = {}
 def cue(f): CUES[f.__name__] = f; return f
@@ -330,10 +330,10 @@ def tension():
     return s
 
 
-def power(P, C, rhythm, vel=95, lo=40, bar=4, fifth=True):
+def power(P, C, rhythm, vel=95, lo=40, bar=4):
     """Power chords on a guitar."""
     for c in C:
-        r = c.bass(lo); ch = [r, r + 7, r + 12] if fifth else [r, r + 7]
+        r = c.bass(lo); ch = [r, r + 7, r + 12]
         b0 = np.floor(c.at / bar + 1e-9) * bar
         while b0 < c.at + c.dur - 1e-9:
             for t, d, a in rhythm:
@@ -727,12 +727,12 @@ def swagger():
     A = chords('Am | G | F | E | Am | G | F | E7'); Bc = chords('Dm | Am | E7 | Am | Dm | Am | Bb | E7', at=32); A2 = shift(A, 64); C = A + Bc + A2
     g1 = s.part('g1', 'nylon', gain=-3, pan=-0.45, rev=0.2, hum=0.006); g2 = s.part('g2', 'nylon', gain=-6, pan=0.45, rev=0.2, hum=0.008)
     ld = s.part('ld', 'nylon', gain=0, pan=0.05, rev=0.25, hum=0.006); bs = s.part('bs', 'fretless', gain=-4, rev=0.05, fx=[CMP(3)])
-    dr = s.part('dr', 'kit', gain=-5, rev=0.15, hum=0.005); cp = s.part('cp', 'syn', gain=-9, pan=0.3, rev=0.25, hum=0.008)
+    dr = s.part('dr', 'kit', gain=-5, rev=0.15, hum=0.005); cp = s.part('cp', 'kit', gain=-9, pan=0.3, rev=0.25, hum=0.008)
     rumba = [(0, .7, 14), (.75, .25, -10), (1, .45, 4), (1.5, .9, 12), (2.5, .45, -8), (3, .45, 8), (3.5, .25, -8), (3.75, .25, -12)]
     comp_(g1, C, rumba, 88, 52, 72, 5, strum=0.01); comp_(g2, C, [(t + 0.02, d, a) for t, d, a in rumba], 80, 57, 76, 4, strum=0.014)
     bassline(bs, C, [(0, 1.4, 0), (1.5, 1.4, 7), (3, .9, 'n')], 95, 33)
     groove(dr, 24, {'k': 'X.....x.x.......', 'r': '....X..x....X...', 's': '....o.......o..o', 'sh': 'xoxoxoxoxoxoxoxo'}, 92)
-    groove(cp, 24, {'clap': ['...x..x...x.x...', '...x..x...x.x.x.']}, 95)
+    groove(cp, 24, {'c': ['...x..x...x.x...', '...x..x...x.x.x.']}, 95)
     M1 = 'E5:.75! F5:.25 E5:.5 C5 A4:1 C5:.5 E5 | D5:.75 E5:.25 D5:.5 B4 G4:2 | C5:.75 D5:.25 C5:.5 A4 F4:.5 A4 C5 F5 | E5:.25 F5 E5 D5 E5:1 G#4:2 | A4:.25 B4 C5 D5 E5:1 A5:1.5 G5:.5 | G5:.75 F5:.25 E5:.5 D5 B4:2 | A4:.5 C5 F5 E5 D5 C5 B4 A4 | G#4:.5 B4 D5 F5 E5:2'
     M2 = 'F5:1.5 E5:.5 D5:.5 E5 F5 A5 | A5:1.5 G#5:.5 A5:.5 E5 C5:1 | B4:.25 C5 D5 E5 F5:.5 E5 D5 B4 G#4:1 | A4:.5 C5 E5 A5:2.5 | D5:.25 E5 F5 G5 A5:1 F5 D5 | E5:.25 F5 E5 D5 C5:1 A4:2 | Bb4:.5 D5 F5:1 D5:.5 Bb4 F4:1 | E4:.25 F4 G#4 A4 B4 C5 D5 E5 F5:.5 E5 D5 B4'
     play(ld, 0, M1, 32, vel=105); play(ld, 32, M2, 32, vel=105); play(ld, 64, M1, 32, vel=108); play(g2, 64, harm(M1, A2, 64, 2, scale('A', True, True)), 32, vel=90, tr=-12)
@@ -740,7 +740,7 @@ def swagger():
 
 
 def render(name):
-    s = CUES[name](); y = s.render(); G = f'{W_GEN}'
+    s = CUES[name](); y = s.render(); G = W_GEN
     os.makedirs(G, exist_ok=True)
     sf.write(f'{G}/{name}_c.wav', y, B.SR, subtype='PCM_24')
     json.dump(dict(score=0, bpm=s.bpm, loop=True, key=s.key, meter=s.meter, steady=1, phase=0, down=[]), open(f'{G}/{name}_c.json', 'w'))

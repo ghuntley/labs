@@ -7,7 +7,6 @@ from scipy.signal import butter, sosfilt, fftconvolve, lfilter, resample_poly, w
 
 W = os.environ.get('SOUND_WORK', '/tmp/mus')
 SF2 = f'{W}/sf/MuseScore_General.sf2'
-SF2_URL = 'https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf2'
 WORK = f'{W}/band'
 SR, TPB = 44100, 960
 
@@ -265,16 +264,6 @@ def synth(kind='saw', cut=2000, env=3000, dec=0.2, a=0.005, d=0.3, s=0.7, r=0.1,
     return voice
 
 
-def slide(p, dur, vel, prev=None, bend=2.0, cut=2600):
-    """A steel guitar: glides up into the note and swells in."""
-    n = int((dur + 0.4) * SR); t = np.arange(n) / SR
-    frm = (prev - p) if prev is not None and abs(prev - p) <= 5 else -bend
-    f = hz(p) * 2 ** ((frm * np.exp(-t / 0.07) + 0.12 * np.sin(2 * np.pi * 5 * t) * np.minimum(1, t / 0.6)) / 12)
-    y = sum(g * osc(f * k, n, 'sin') for k, g in ((1, 1), (2, 0.55), (3, 0.3), (4, 0.18), (5, 0.1), (6, 0.06)))
-    y = y * (1 + 0.3 * np.exp(-t * 8))
-    return (lp(y, cut) * adsr(n, dur, 0.07, 1.5, 0.6, 0.25) * vel).astype(np.float32)
-
-
 def pluck(p, dur, vel, prev=None, bright=0.5, dec=1.5):
     """Karplus-Strong string."""
     n = int((dur + 0.3) * SR); N = int(SR / hz(p))
@@ -300,29 +289,13 @@ def bowl(p, dur, vel, prev=None):
     return (y * adsr(len(t), dur, dur * 0.5, 1, 1, 1.2) * vel).astype(np.float32)
 
 
-def _kick(f0=52, dec=0.35, click=0.3):
-    t = tt(dec * 2); y = np.sin(2 * np.pi * np.cumsum(f0 + 110 * np.exp(-t * 35)) / SR) * np.exp(-t * 4 / dec)
-    return np.tanh(1.6 * y) + click * hp(noise(len(t)), 2000) * np.exp(-t * 300)
-def _snare(dec=0.18):
-    t = tt(dec * 2.5); return 0.5 * np.sin(2 * np.pi * 190 * t) * np.exp(-t * 30) + 0.7 * bp(noise(len(t)), 1200, 9000) * np.exp(-t * 4 / dec)
-def _hat(dec=0.05):
-    t = tt(dec * 3); m = sum(osc(f, len(t), 'sq') for f in (3140, 4210, 5370, 6830, 8110)); return hp(0.5 * m / 3 + noise(len(t)), 7000) * np.exp(-t * 4 / dec)
-def _clap():
-    t = tt(0.4); e = sum(np.where(t >= o, np.exp(-(t - o) * 120), 0) for o in (0, 0.011, 0.022)) + np.where(t > 0.03, np.exp(-(t - 0.03) * 22), 0)
-    return bp(noise(len(t)), 900, 3500) * e
 def _tick(f=2500):
     t = tt(0.06); return (np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * f * 1.52 * t)) * np.exp(-t * 120)
 def _metal(f=420, dec=1.5):
     t = tt(dec * 1.5); return sum(g * np.sin(2 * np.pi * f * k * t) * np.exp(-t * 4 / dec * (1 + k / 4)) for k, g in ((1, 1), (1.47, .7), (2.09, .6), (2.56, .5), (3.9, .3), (5.4, .2)))
 def _boom(f0=45, dec=1.4):
     t = tt(dec * 1.5); return np.tanh(1.5 * np.sin(2 * np.pi * np.cumsum(f0 + 60 * np.exp(-t * 20)) / SR) * np.exp(-t * 4 / dec) + 0.6 * lp(noise(len(t)), 500) * np.exp(-t * 12))
-def _swell(sec=2.0):
-    t = tt(sec); return hp(noise(len(t)), 3000) * (t / sec) ** 3
-def _brush(dec=0.25):
-    t = tt(dec * 2); return bp(noise(len(t)), 2000, 8000) * np.minimum(1, t / 0.03) * np.exp(-t * 4 / dec)
-
-SYN = dict(kick=_kick, snare=_snare, hat=_hat, ohat=lambda: _hat(0.3), clap=_clap, tick=_tick, tock=lambda: _tick(1700), metal=_metal,
-           metal2=lambda: _metal(1130, 0.8), boom=_boom, swell=_swell, brush=_brush, gong=lambda: _metal(110, 5))
+SYN = dict(tick=_tick, tock=lambda: _tick(1700), metal=_metal, metal2=lambda: _metal(1130, 0.8), boom=_boom, gong=lambda: _metal(110, 5))
 _cache = {}
 def sample(k):
     if k not in _cache: y = np.asarray(SYN[k](), np.float32); _cache[k] = y / (np.abs(y).max() + 1e-9)
@@ -337,8 +310,8 @@ def vlq(n):
 
 
 class Part:
-    def __init__(s, song, name, inst, gain=0, pan=0, rev=0.15, fx=(), hum=0.008, vj=6, lag=0.0, kit=0, bank=0, width=1.0, dly=0):
-        s.song, s.name, s.inst, s.gain, s.pan, s.rev, s.fx, s.hum, s.vj, s.lag, s.kit, s.bank, s.width, s.dly = song, name, inst, gain, pan, rev, list(fx), hum, vj, lag, kit, bank, width, dly
+    def __init__(s, song, name, inst, gain=0, pan=0, rev=0.15, fx=(), hum=0.008, vj=6, lag=0.0, kit=0, bank=0, dly=0):
+        s.song, s.name, s.inst, s.gain, s.pan, s.rev, s.fx, s.hum, s.vj, s.lag, s.kit, s.bank, s.dly = song, name, inst, gain, pan, rev, list(fx), hum, vj, lag, kit, bank, dly
         if isinstance(inst, str) and inst in VAR: s.bank, s.inst = VAR[inst]
         s.ev, s.cc, s.bend = [], [], []
 
@@ -380,12 +353,6 @@ class Part:
         for i in range(k + 1): s.cc.append((at + dur * i / k, cc, int(a + (b - a) * i / k)))
         return s
 
-    def pb(s, at, dur, a, b):
-        """Pitch bend in semitones (range 2)."""
-        k = max(2, int(dur * 24))
-        for i in range(k + 1): s.bend.append((at + dur * i / k, a + (b - a) * i / k))
-        return s
-
     def feel(s, scoop=0.5, vib=0.18, rate=5.5, glide=False, into=0.07, every=0.5):
         """Plays a single line like a hand does: slides or bends up into notes and adds vibrato on held ones.
         With `glide` each note arrives from the one before, as on a steel guitar."""
@@ -405,7 +372,7 @@ class Part:
 class Song:
     def __init__(s, name, bpm, bars, meter=4, swing=0.0, sw16=False, hall=1.8, wet=1.0, tail=5.0, key='C', tone='band'):
         s.name, s.bpm, s.bars, s.meter, s.sw, s.sw16, s.hall, s.wet, s.tail, s.key = name, bpm, bars, meter, swing, sw16, hall, wet, tail, key
-        s.R = np.random.default_rng(zlib.crc32(name.encode())); s.parts = {}; s.delay = 0.75; s.bus = []; s.shape = []; s.tone = tone
+        s.R = np.random.default_rng(zlib.crc32(name.encode())); s.parts = {}; s.delay = 0.75; s.shape = []; s.tone = tone
 
     @property
     def beats(s): return s.bars * s.meter
@@ -464,13 +431,13 @@ class Song:
         os.makedirs(WORK, exist_ok=True)
         N = int(round(s.beats * s.spb * SR)); n = N + int(s.tail * SR)
         parts = [P for P in s.parts.values() if P.ev]
-        for P in parts: P.ev = [((b + 0.5) % s.beats - 0.5 if b < 0 or b >= s.beats else b, d, p, v) for b, d, p, v in P.ev]
-        for P in parts: P.ev = [(b + s.beats if b < 0 else b, d, p, v) for b, d, p, v in P.ev]
+        for P in parts: P.ev = [(b % s.beats, d, p, v) for b, d, p, v in P.ev]  # notes played early sound at the loop's end
         def one(P):
             x = s.stem(P); x = x / level(x) * 0.1
             for f in P.fx: x = f(x)
             x = x / loud(x) * 0.1 * db(P.gain)
-            mid, side = x.mean(1), (x[:, 0] - x[:, 1]) / 2 * P.width
+            mid, side = x.mean(1), (x[:, 0] - x[:, 1]) / 2
+            side = side * min(1.0, 0.5 * float(np.sqrt((mid ** 2).mean() / ((side ** 2).mean() + 1e-12))))  # some samples are very wide
             a = (P.pan + 1) * np.pi / 4
             return np.stack([(mid + side) * np.cos(a), (mid - side) * np.sin(a)], 1).astype(np.float32) * 1.414
         with ThreadPoolExecutor(2) as ex: stems = list(ex.map(one, parts))
@@ -488,6 +455,5 @@ class Song:
         o = N if N < SR * 20 else SR * 2
         z = hp(z, 32); z = eq(z, 2400, -1.5, 0.8)
         if s.tone: z = balance(z, s.tone)
-        for f in s.bus: z = f(z)
         z = comp(z, 2.0, 0, 0.02, 0.25)
         y = z[o:o + N]; return (y / (np.abs(y).max() + 1e-9) * 0.8).astype(np.float32)

@@ -6,7 +6,7 @@ These Fish Audio Materials are licensed under the Fish Audio Community License, 
 Each character's reference voice was designed from a text description with Qwen3-TTS VoiceDesign (Apache-2.0).
 Lip sync was aligned offline with wav2vec2 (facebook/wav2vec2-lv-60-espeak-cv-ft, Apache-2.0) and the CMU Pronouncing Dictionary (BSD).
 
-Music is original, generated for this game from text descriptions with ACE-Step 1.5 (MIT licence).
+Music is original: some cues were composed for this game and played with FluidSynth and the MuseScore_General SoundFont (MIT licence), and the rest were generated from text descriptions with ACE-Step 1.5 (MIT licence). See Music for details.
 
 Sound effects and ambience are cut from public-domain (CC0) recordings shared on Freesound by:
 

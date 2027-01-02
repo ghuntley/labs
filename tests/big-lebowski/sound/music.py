@@ -1,7 +1,9 @@
-"""The original score, generated with ACE-Step 1.5 (MIT) through audio.cpp and cut into seamless loops.
+"""The original score: takes generated with ACE-Step 1.5 (MIT) through audio.cpp and cut into seamless loops,
+and cues composed in compose.py.
 
   python music.py setup
   python music.py gen [take] [names...]    render take N of each cue in score.txt into $SOUND_WORK/gen
+  python compose.py [names...]             render the composed cues there too
   python music.py judge [names...]         measure every take: tempo, steadiness, style fit, stray vocals
   python music.py build [names...]         cut, master and encode the best take of each cue
   python music.py manifest                 write games/big-lebowski/js/sound/tracks.js
@@ -201,6 +203,7 @@ def judge(*names):
     for f in sorted(glob.glob(f'{G}/*.wav')):
         i = os.path.basename(f)[:-4]; n = i.split('_')[0]
         if n not in S or (names and n not in names) or (os.path.exists(f'{G}/{i}.json') and not names): continue
+        if os.path.exists(f'{G}/{i}.json') and json.load(open(f'{G}/{i}.json')).get('loop'): continue
         c = S[n]; a, sr = sf.read(f, dtype='float32')
         e = rms_db(a, sr); med, end = span(e, 0.5); live = a[:int(end * sr)]
         b, d = beats(a, sr); b = b[b < end]; d = d[d < end]
@@ -300,6 +303,13 @@ def limit(y, ceil=0.89):
     return y * g[:, None]
 
 
+def encode(n, c, y, M, info, pc):
+    g = 10 ** ((c['lufs'] + 0.45 - pyloudnorm.Meter(SR).integrated_loudness(y)) / 20); y = limit(y * g).astype(np.float32)  # the encoder loses 0.45 dB
+    pd = int(PAD * SR); sf.write(f'{W}/fo.wav', np.concatenate([y[-pd:], y, y[:pd]]), SR, subtype='FLOAT')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{W}/fo.wav', '-c:a', 'libmp3lame', '-b:a', '96k', f'{GAME}/assets/music/{n}.mp3'], check=True)
+    M[n] = dict(len=round(len(y) / SR, 5), start=PAD, bpm=info.pop('bpm'), key=(pc - 7 + 6) % 12 - 6, **info)
+
+
 def build(*names):
     S = score(); picks = json.load(open(PICKS)) if os.path.exists(PICKS) else {}
     mp = os.path.join(HERE, 'music.json'); M = json.load(open(mp)) if os.path.exists(mp) else {}
@@ -311,6 +321,11 @@ def build(*names):
         pick = picks.get(n, {}); pick = pick if isinstance(pick, dict) else {'take': pick}
         i = f'{n}_{pick["take"]}' if 'take' in pick else max(takes, key=lambda k: takes[k]['score']); r = takes[i]
         a, sr = sf.read(f'{G}/{i}.wav', dtype='float32'); p, o, down = 60 / r['bpm'], r['phase'], r['down']
+        if r.get('loop'):  # composed by compose.py: already one exact loop
+            assert sr == SR and (n not in TEMPO or r['bpm'] == TEMPO[n]), i
+            root, mode = r['key'].split()
+            encode(n, c, a, M, dict(bpm=r['bpm'], take=i), (NOTES.index(root) + (3 if mode == 'minor' else 0)) % 12)
+            print(f'{n:10} {i:12} composed, len {len(a) / SR:5.1f}s', flush=True); json.dump(M, open(mp, 'w'), indent=0); continue
         a = ff(a, sr, 'highpass=f=35,equalizer=f=2200:t=q:w=1.2:g=-2.5,acompressor=threshold=-18dB:ratio=2:attack=20:release=250')
         k = 1.0; gridded = n in TEMPO or (n not in FREE and r['steady'] > 0.6)
         if n in TEMPO or (gridded and r['steady'] < 0.9 and 'beats' in r):
@@ -332,11 +347,8 @@ def build(*names):
         A, Bf = y[-x:], a[i0 - x:i0]; rho = float(np.clip((A * Bf).sum() / (np.sqrt((A * A).sum() * (Bf * Bf).sum()) + 1e-9), 0, 1))
         g1, g2 = np.cos(t * np.pi / 2), np.sin(t * np.pi / 2); norm = np.sqrt(g1 ** 2 + g2 ** 2 + 2 * rho * g1 * g2)
         y[-x:] = (A * g1 + Bf * g2) / norm
-        g = 10 ** ((c['lufs'] + 0.45 - pyloudnorm.Meter(SR).integrated_loudness(y)) / 20); y = limit(y * g).astype(np.float32)  # the encoder loses 0.45 dB
-        pd = int(PAD * SR); sf.write(f'{W}/fo.wav', np.concatenate([y[-pd:], y, y[:pd]]), SR, subtype='FLOAT')
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{W}/fo.wav', '-c:a', 'libmp3lame', '-b:a', '96k', f'{GAME}/assets/music/{n}.mp3'], check=True)
         pc = key_of(y, c['key'])
-        M[n] = dict(len=round(N / SR, 5), start=PAD, bpm=round(60 / p, 2), key=(pc - 7 + 6) % 12 - 6, take=i, at=round(s, 2))
+        encode(n, c, y, M, dict(bpm=round(60 / p, 2), take=i, at=round(s, 2)), pc)
         print(f'{n:10} {i:12} from {s:5.1f}s len {L:5.1f}s ({L / p / c["meter"]:.1f} bars) seam {cost:.2f} stretch {k:.3f} key {NOTES[pc]}', flush=True)
         json.dump(M, open(mp, 'w'), indent=0)
     manifest()

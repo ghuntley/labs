@@ -1,1 +1,27 @@
-{"theme": 0, "techno": {"take": 0, "rigid": true}, "swagger": {"take": 0, "rigid": true}, "road": 0, "brawl": 0, "noir": 0, "mellow": {"take": 0, "from": 24, "bars": 12}, "lounge": {"take": 0, "rigid": true}}
+{
+  "theme": {"take": 0, "from": 11.46, "bars": 20},
+  "western": "c",
+  "lounge": "c",
+  "swagger": {"take": 0, "rigid": true},
+  "manor": "c",
+  "pomp": "c",
+  "noir": 0,
+  "dream": "c",
+  "tension": "c",
+  "caper": "c",
+  "techno": {"take": 0, "rigid": true},
+  "avant": "c",
+  "road": 0,
+  "latin": "c",
+  "exotica": "c",
+  "psych": "c",
+  "brawl": 0,
+  "sorrow": "c",
+  "recital": "c",
+  "mellow": "c",
+  "sneak": "c",
+  "chase": "c",
+  "heist": "c",
+  "credits": "c",
+  "easy": "c"
+}

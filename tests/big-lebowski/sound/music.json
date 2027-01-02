@@ -1,19 +1,25 @@
 {
 "theme": {
-"len": 62.60868,
+"len": 52.17392,
 "start": 0.5,
 "bpm": 92.0,
 "key": -5,
 "take": "theme_0",
-"at": 1.02
+"at": 11.46
+},
+"western": {
+"len": 50.52633,
+"start": 0.5,
+"bpm": 76,
+"key": -5,
+"take": "western_c"
 },
 "lounge": {
 "len": 57.6,
 "start": 0.5,
-"bpm": 100.0,
-"key": 2,
-"take": "lounge_0",
-"at": 1.36
+"bpm": 100,
+"key": -5,
+"take": "lounge_c"
 },
 "swagger": {
 "len": 46.15385,
@@ -23,6 +29,20 @@
 "take": "swagger_0",
 "at": 6.26
 },
+"manor": {
+"len": 64.0,
+"start": 0.5,
+"bpm": 60,
+"key": -4,
+"take": "manor_c"
+},
+"pomp": {
+"len": 50.0,
+"start": 0.5,
+"bpm": 96,
+"key": -5,
+"take": "pomp_c"
+},
 "noir": {
 "len": 52.95676,
 "start": 0.5,
@@ -30,6 +50,27 @@
 "key": 5,
 "take": "noir_0",
 "at": 3.34
+},
+"dream": {
+"len": 57.14286,
+"start": 0.5,
+"bpm": 84,
+"key": -2,
+"take": "dream_c"
+},
+"tension": {
+"len": 44.44444,
+"start": 0.5,
+"bpm": 108,
+"key": -2,
+"take": "tension_c"
+},
+"caper": {
+"len": 51.42857,
+"start": 0.5,
+"bpm": 112,
+"key": 3,
+"take": "caper_c"
 },
 "techno": {
 "len": 40.0,
@@ -39,6 +80,13 @@
 "take": "techno_0",
 "at": 4.02
 },
+"avant": {
+"len": 48.0,
+"start": 0.5,
+"bpm": 70,
+"key": 0,
+"take": "avant_c"
+},
 "road": {
 "len": 46.44975,
 "start": 0.5,
@@ -46,6 +94,27 @@
 "key": -3,
 "take": "road_0",
 "at": 6.81
+},
+"latin": {
+"len": 49.65517,
+"start": 0.5,
+"bpm": 116,
+"key": 5,
+"take": "latin_c"
+},
+"exotica": {
+"len": 48.0,
+"start": 0.5,
+"bpm": 100,
+"key": -2,
+"take": "exotica_c"
+},
+"psych": {
+"len": 68.57143,
+"start": 0.5,
+"bpm": 112,
+"key": 0,
+"take": "psych_c"
 },
 "brawl": {
 "len": 33.79805,
@@ -55,12 +124,60 @@
 "take": "brawl_0",
 "at": 8.52
 },
-"mellow": {
-"len": 35.99236,
+"sorrow": {
+"len": 54.54546,
 "start": 0.5,
-"bpm": 80.02,
+"bpm": 66,
 "key": 5,
-"take": "mellow_0",
-"at": 24.01
+"take": "sorrow_c"
+},
+"recital": {
+"len": 48.0,
+"start": 0.5,
+"bpm": 80,
+"key": -2,
+"take": "recital_c"
+},
+"mellow": {
+"len": 60.0,
+"start": 0.5,
+"bpm": 80,
+"key": 5,
+"take": "mellow_c"
+},
+"sneak": {
+"len": 46.15385,
+"start": 0.5,
+"bpm": 104,
+"key": 0,
+"take": "sneak_c"
+},
+"chase": {
+"len": 42.0,
+"start": 0.5,
+"bpm": 160,
+"key": 3,
+"take": "chase_c"
+},
+"heist": {
+"len": 49.65517,
+"start": 0.5,
+"bpm": 116,
+"key": 0,
+"take": "heist_c"
+},
+"credits": {
+"len": 58.18181,
+"start": 0.5,
+"bpm": 132,
+"key": 2,
+"take": "credits_c"
+},
+"easy": {
+"len": 50.0,
+"start": 0.5,
+"bpm": 96,
+"key": -5,
+"take": "easy_c"
 }
 }

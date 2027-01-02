@@ -287,7 +287,7 @@ def credits(S):
         '(https://huggingface.co/fishaudio/drama-3, pruned 4-bit build of the V2 checkpoint), run through audio.cpp (https://github.com/0xShug0/audio.cpp).\n'
         'These Fish Audio Materials are licensed under the Fish Audio Community License, Version 1.0. Copyright © 39 AI, INC. All Rights Reserved.\n'
         'Each character\'s reference voice was designed from a text description with Qwen3-TTS VoiceDesign (Apache-2.0).\n\n'
-        'Music is original, generated for this game from text descriptions with ACE-Step 1.5 (MIT licence).\n\n'
+        'Music is original: some cues were composed for this game and played with FluidSynth and the MuseScore_General SoundFont (MIT licence), and the rest were generated from text descriptions with ACE-Step 1.5 (MIT licence). See Music for details.\n\n'
         'Sound effects and ambience are cut from public-domain (CC0) recordings shared on Freesound by:\n\n' +
         ''.join(f'- {u}: "{t}" (freesound.org/s/{i})\n' for u, t, i in rows))
 
