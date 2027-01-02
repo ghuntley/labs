@@ -3,8 +3,8 @@
   "challenge": "https://x.com/rvtond/status/2138641195903619506",
   "totalCorpus": 9502,
   "distinctGuests": 1272,
-  "tierACount": 7,
-  "tierBCount": 9495,
+  "tierACount": 13,
+  "tierBCount": 9489,
   "coreBrowserLangs": 5,
   "coreProofs": 125,
   "coreProofsPassed": 125,
@@ -329,115 +329,147 @@
   },
   "tierA": [
     {
-      "manifestId": "lua",
       "id": "lua",
-      "name": "Lua",
+      "name": "Lua 5.4.8",
       "guest": "lua",
-      "args": [
-        "-"
-      ],
-      "tier": "A",
-      "coreBrowser": true,
+      "ext": ".lua",
       "selectorMode": "argv",
-      "description": "Lua 5.4.8",
-      "ref": "www.lua.org/manual/5.4/",
-      "group": 1
+      "category": "core",
+      "sizeBytes": 36555,
+      "sha256": "f3d7f6c6d39a98582668a628982b6d787079393866c70c30f58e6103590a01bd",
+      "tier": "A"
     },
     {
-      "manifestId": "js",
       "id": "js",
-      "name": "JavaScript",
+      "name": "JavaScript (QuickJS)",
       "guest": "qjs",
-      "args": [
-        "--std",
-        "-"
-      ],
-      "tier": "A",
-      "coreBrowser": true,
+      "ext": ".js",
       "selectorMode": "argv",
-      "description": "QuickJS-NG",
-      "ref": "tc39.es/ecma262/",
-      "group": 22
+      "category": "core",
+      "sizeBytes": 36589,
+      "sha256": "a147aa0d8b91e7a3cd4c317fd7b5d7f06f1d96d68b7741aa02863b5336917173",
+      "tier": "A"
     },
     {
-      "manifestId": "ruby",
       "id": "rb",
-      "name": "Ruby",
+      "name": "Ruby 3.2.2",
       "guest": "ruby",
-      "args": [
-        "--disable-gems",
-        "-"
-      ],
-      "tier": "A",
-      "coreBrowser": true,
+      "ext": ".rb",
       "selectorMode": "argv",
-      "description": "Ruby 3.2.2",
-      "ref": "www.ruby-lang.org/",
-      "group": 2
+      "category": "core",
+      "sizeBytes": 36463,
+      "sha256": "b9e0ffa70289930d3c0f7c8366e883a49e6d5313cb83b76f5a697b0631df6c6d",
+      "tier": "A"
     },
     {
-      "manifestId": "php",
       "id": "php",
-      "name": "PHP",
+      "name": "PHP 8.2.6",
       "guest": "php",
-      "args": [
-        "-q"
-      ],
-      "tier": "A",
-      "coreBrowser": true,
+      "ext": ".php",
       "selectorMode": "argv",
-      "description": "PHP CGI 8.2.6",
-      "ref": "www.php.net/manual/",
-      "group": 3
+      "category": "core",
+      "sizeBytes": 36475,
+      "sha256": "bc6646e12064f523144c7eb843424238d3ef16de4c61d316805128c779802697",
+      "tier": "A"
     },
     {
-      "manifestId": "python",
       "id": "py",
-      "name": "Python",
+      "name": "Python (CPython)",
       "guest": "python",
-      "args": [
-        "-c",
-        "import sys;exec(sys.stdin.buffer.read())"
-      ],
-      "tier": "A",
-      "coreBrowser": true,
+      "ext": ".py",
       "selectorMode": "argv",
-      "description": "CPython 3.12",
-      "ref": "docs.python.org/3/",
-      "group": 4
+      "category": "core",
+      "sizeBytes": 36504,
+      "sha256": "9a51111d39779176a0b1de1c03ed0c4c76200298b01c7cbaeac357a01840079e",
+      "tier": "A"
     },
     {
-      "manifestId": "pyon",
+      "id": "janet",
+      "name": "Janet",
+      "guest": "janet",
+      "ext": ".janet",
+      "selectorMode": "env",
+      "category": "standalone",
+      "sizeBytes": 36662,
+      "sha256": "a08f8dcca712eb79b6dfc4d77aee2768ae10d934a3d42281f0906692e20dce75",
+      "tier": "A"
+    },
+    {
+      "id": "c",
+      "name": "C (C11 / Clang WASI)",
+      "guest": "clang",
+      "ext": ".c",
+      "selectorMode": "argv",
+      "category": "standalone",
+      "sizeBytes": 37114,
+      "sha256": "14363808c3ad305d71dd589e03f25264e2f1efd560e3634fab64452022ec73f9",
+      "tier": "A"
+    },
+    {
+      "id": "cpp",
+      "name": "C++ (C++17 / Clang WASI)",
+      "guest": "clang",
+      "ext": ".cpp",
+      "selectorMode": "argv",
+      "category": "standalone",
+      "sizeBytes": 37128,
+      "sha256": "a2ab14d47cb439ffd7db75ab952755aa65616c746cca36e715a66c59b4666af8",
+      "tier": "A"
+    },
+    {
       "id": "pyon",
       "name": "Pyon",
       "guest": "python",
-      "args": [
-        "-B",
-        "/tools/lanefourteen/pyon.py",
-        "\\input"
-      ],
-      "tier": "A",
-      "coreBrowser": false,
+      "ext": ".pyon",
       "selectorMode": "stdin",
-      "description": "alexander-liao/pyon Python extension",
-      "ref": "github.com/alexander-liao/pyon/tree/3647b264a0cc0da78626b47a5f627df7a90de5dc",
-      "group": 22
+      "category": "extended_hosted",
+      "sizeBytes": 36486,
+      "sha256": "27ace3dca40f2abe7216a9676d2689e2fcb80b8fc769f25f7a46972672c453c8",
+      "tier": "A"
     },
     {
-      "manifestId": "recordlang",
       "id": "recordlang",
       "name": "Record",
       "guest": "python",
-      "args": [
-        "-B",
-        "/tools/comet31b/record.py"
-      ],
-      "tier": "A",
-      "coreBrowser": false,
+      "ext": ".rec",
       "selectorMode": "stdin",
-      "description": "Regex concatenate read display / CPython WASI",
-      "ref": "esolangs.org/wiki/Record",
-      "group": 2
+      "category": "extended_hosted",
+      "sizeBytes": 40528,
+      "sha256": "cabe672e84baebdcbcf135766568c35493cdb927862a4d14f0d5acd3471e57ed",
+      "tier": "A"
+    },
+    {
+      "id": "arble77027",
+      "name": "ARBLE",
+      "guest": "qjs",
+      "ext": ".arble",
+      "selectorMode": "argv",
+      "category": "corpus_hosted",
+      "sizeBytes": 36965,
+      "sha256": "97a7938e99c498aba02f1c574d34d66201707fa8e9950e7da9ff72255d104d58",
+      "tier": "A"
+    },
+    {
+      "id": "rprogn",
+      "name": "RProgn",
+      "guest": "lua",
+      "ext": ".rprogn",
+      "selectorMode": "argv",
+      "category": "corpus_hosted",
+      "sizeBytes": 37404,
+      "sha256": "bac40655e9766e78b71eb757c624f131f78e37da4e5670455f43e4b761360798",
+      "tier": "A"
+    },
+    {
+      "id": "smurf",
+      "name": "Smurf",
+      "guest": "qjs",
+      "ext": ".smurf",
+      "selectorMode": "argv",
+      "category": "corpus_hosted",
+      "sizeBytes": 44732,
+      "sha256": "766dc3567ced7430385201c8c38cd984290038dcbb8fa095d8b3d11b007a51b1",
+      "tier": "A"
     }
   ],
   "tierB": {
@@ -820,5 +852,180 @@
     "tcl",
     "wren"
   ],
-  "wasmerVersion": "7.6.0"
+  "wasmerVersion": "7.6.0",
+  "k13PayloadBytes": 36271,
+  "k13TotalBytes": 489605,
+  "k13AvgBytesPerLang": 37661.9,
+  "tierANodes": [
+    {
+      "id": "lua",
+      "name": "Lua 5.4.8",
+      "guest": "lua",
+      "ext": ".lua",
+      "selectorMode": "argv",
+      "category": "core",
+      "sizeBytes": 36555,
+      "sha256": "f3d7f6c6d39a98582668a628982b6d787079393866c70c30f58e6103590a01bd",
+      "tier": "A"
+    },
+    {
+      "id": "js",
+      "name": "JavaScript (QuickJS)",
+      "guest": "qjs",
+      "ext": ".js",
+      "selectorMode": "argv",
+      "category": "core",
+      "sizeBytes": 36589,
+      "sha256": "a147aa0d8b91e7a3cd4c317fd7b5d7f06f1d96d68b7741aa02863b5336917173",
+      "tier": "A"
+    },
+    {
+      "id": "rb",
+      "name": "Ruby 3.2.2",
+      "guest": "ruby",
+      "ext": ".rb",
+      "selectorMode": "argv",
+      "category": "core",
+      "sizeBytes": 36463,
+      "sha256": "b9e0ffa70289930d3c0f7c8366e883a49e6d5313cb83b76f5a697b0631df6c6d",
+      "tier": "A"
+    },
+    {
+      "id": "php",
+      "name": "PHP 8.2.6",
+      "guest": "php",
+      "ext": ".php",
+      "selectorMode": "argv",
+      "category": "core",
+      "sizeBytes": 36475,
+      "sha256": "bc6646e12064f523144c7eb843424238d3ef16de4c61d316805128c779802697",
+      "tier": "A"
+    },
+    {
+      "id": "py",
+      "name": "Python (CPython)",
+      "guest": "python",
+      "ext": ".py",
+      "selectorMode": "argv",
+      "category": "core",
+      "sizeBytes": 36504,
+      "sha256": "9a51111d39779176a0b1de1c03ed0c4c76200298b01c7cbaeac357a01840079e",
+      "tier": "A"
+    },
+    {
+      "id": "janet",
+      "name": "Janet",
+      "guest": "janet",
+      "ext": ".janet",
+      "selectorMode": "env",
+      "category": "standalone",
+      "sizeBytes": 36662,
+      "sha256": "a08f8dcca712eb79b6dfc4d77aee2768ae10d934a3d42281f0906692e20dce75",
+      "tier": "A"
+    },
+    {
+      "id": "c",
+      "name": "C (C11 / Clang WASI)",
+      "guest": "clang",
+      "ext": ".c",
+      "selectorMode": "argv",
+      "category": "standalone",
+      "sizeBytes": 37114,
+      "sha256": "14363808c3ad305d71dd589e03f25264e2f1efd560e3634fab64452022ec73f9",
+      "tier": "A"
+    },
+    {
+      "id": "cpp",
+      "name": "C++ (C++17 / Clang WASI)",
+      "guest": "clang",
+      "ext": ".cpp",
+      "selectorMode": "argv",
+      "category": "standalone",
+      "sizeBytes": 37128,
+      "sha256": "a2ab14d47cb439ffd7db75ab952755aa65616c746cca36e715a66c59b4666af8",
+      "tier": "A"
+    },
+    {
+      "id": "pyon",
+      "name": "Pyon",
+      "guest": "python",
+      "ext": ".pyon",
+      "selectorMode": "stdin",
+      "category": "extended_hosted",
+      "sizeBytes": 36486,
+      "sha256": "27ace3dca40f2abe7216a9676d2689e2fcb80b8fc769f25f7a46972672c453c8",
+      "tier": "A"
+    },
+    {
+      "id": "recordlang",
+      "name": "Record",
+      "guest": "python",
+      "ext": ".rec",
+      "selectorMode": "stdin",
+      "category": "extended_hosted",
+      "sizeBytes": 40528,
+      "sha256": "cabe672e84baebdcbcf135766568c35493cdb927862a4d14f0d5acd3471e57ed",
+      "tier": "A"
+    },
+    {
+      "id": "arble77027",
+      "name": "ARBLE",
+      "guest": "qjs",
+      "ext": ".arble",
+      "selectorMode": "argv",
+      "category": "corpus_hosted",
+      "sizeBytes": 36965,
+      "sha256": "97a7938e99c498aba02f1c574d34d66201707fa8e9950e7da9ff72255d104d58",
+      "tier": "A"
+    },
+    {
+      "id": "rprogn",
+      "name": "RProgn",
+      "guest": "lua",
+      "ext": ".rprogn",
+      "selectorMode": "argv",
+      "category": "corpus_hosted",
+      "sizeBytes": 37404,
+      "sha256": "bac40655e9766e78b71eb757c624f131f78e37da4e5670455f43e4b761360798",
+      "tier": "A"
+    },
+    {
+      "id": "smurf",
+      "name": "Smurf",
+      "guest": "qjs",
+      "ext": ".smurf",
+      "selectorMode": "argv",
+      "category": "corpus_hosted",
+      "sizeBytes": 44732,
+      "sha256": "766dc3567ced7430385201c8c38cd984290038dcbb8fa095d8b3d11b007a51b1",
+      "tier": "A"
+    }
+  ],
+  "standaloneAudit": {
+    "verifiedIds": [
+      "janet",
+      "c",
+      "cpp"
+    ],
+    "skipped": {
+      "bloodc": "Blood subset compiler (60,879 B) imports only fd_read/fd_write; compiled blood.wasm (188 B) imports only fd_write (no fd_read, args_get, or environ_get) \u2014 no selector channel.",
+      "wren": "wren.wasm (193,105 B) imports only fd_read/fd_write (no args_get, environ_get, or path_open). Exposes only System.print with no os/Process/getenv/argv; consumes all stdin as program source.",
+      "berry": "berry.wasm (287,652 B) imports environ_get at WASI libc level but does not expose getenv or argv (os members: listdir, mkdir, chdir, exit, system, remove, path, getcwd; sys members: path). File argument exits silently (rc=0, empty stdout); consumes stdin as source.",
+      "squirrel": "squirrel.wasm (263,111 B) imports only fd_read/fd_write (no args_get, environ_get, or path_open). `argv` is undefined at runtime (rc=1); consumes all stdin as program source.",
+      "tcl": "tcl.wasm (50,210 B) imports only fd_read/fd_write (no args_get, environ_get, or path_open). Minimal Tcl subset lacks env, argc, argv, and info; consumes all stdin as program source.",
+      "basic": "basic.wasm (289,817 B) imports fd_read/fd_write/path_open (no args_get or environ_get). ENV$(\"TARGET\") returns NIL (rc=3); file args exit silently (rc=0, empty stdout); consumes stdin as source.",
+      "bracmat": "runtimes/bracmat.wasm (328,066 B) has no args_get and 0 occurrences of getenv/argv; surge/bracmat.wasm (313,787 B) imports args_get but arg$0 is '/bracmat', arg$1 is the stdin source text, arg$2 is unevaluated, and sys$ is disabled. No separate selector channel.",
+      "bc": "bc.wasm (345,521 B, Gavin Howard bc 7.2.0) imports args_get/environ_get/path_open and supports file + numeric read(), but the bc language has no getenv(), no string indexing (s[0]==0), no substr(), and no ord() (asciify(s) emits only the first char) \u2014 cannot scan or hex-decode P (^[0-9a-z:,]+$).",
+      "brainfuck": "brainfuck.wasm (30,119 B) imports only fd_read/fd_write (no args_get, environ_get, or path_open); consumes all stdin as program source with no separate selector channel."
+    }
+  },
+  "corpusScaleAudit": {
+    "verifiedIds": [
+      "arble77027",
+      "rprogn",
+      "smurf"
+    ],
+    "byStage": {},
+    "sampleFailuresCount": 32
+  }
 }

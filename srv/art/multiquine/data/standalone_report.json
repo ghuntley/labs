@@ -1,0 +1,290 @@
+{
+  "allPassed": true,
+  "wasmerVersion": "7.6.0",
+  "combinedLanguages": [
+    "lua",
+    "js",
+    "rb",
+    "php",
+    "py",
+    "janet",
+    "c",
+    "cpp"
+  ],
+  "verifiedIds": [
+    "janet",
+    "c",
+    "cpp"
+  ],
+  "skipped": {
+    "bloodc": "Blood subset compiler (60,879 B) imports only fd_read/fd_write; compiled blood.wasm (188 B) imports only fd_write (no fd_read, args_get, or environ_get) \u2014 no selector channel.",
+    "wren": "wren.wasm (193,105 B) imports only fd_read/fd_write (no args_get, environ_get, or path_open). Exposes only System.print with no os/Process/getenv/argv; consumes all stdin as program source.",
+    "berry": "berry.wasm (287,652 B) imports environ_get at WASI libc level but does not expose getenv or argv (os members: listdir, mkdir, chdir, exit, system, remove, path, getcwd; sys members: path). File argument exits silently (rc=0, empty stdout); consumes stdin as source.",
+    "squirrel": "squirrel.wasm (263,111 B) imports only fd_read/fd_write (no args_get, environ_get, or path_open). `argv` is undefined at runtime (rc=1); consumes all stdin as program source.",
+    "tcl": "tcl.wasm (50,210 B) imports only fd_read/fd_write (no args_get, environ_get, or path_open). Minimal Tcl subset lacks env, argc, argv, and info; consumes all stdin as program source.",
+    "basic": "basic.wasm (289,817 B) imports fd_read/fd_write/path_open (no args_get or environ_get). ENV$(\"TARGET\") returns NIL (rc=3); file args exit silently (rc=0, empty stdout); consumes stdin as source.",
+    "bracmat": "runtimes/bracmat.wasm (328,066 B) has no args_get and 0 occurrences of getenv/argv; surge/bracmat.wasm (313,787 B) imports args_get but arg$0 is '/bracmat', arg$1 is the stdin source text, arg$2 is unevaluated, and sys$ is disabled. No separate selector channel.",
+    "bc": "bc.wasm (345,521 B, Gavin Howard bc 7.2.0) imports args_get/environ_get/path_open and supports file + numeric read(), but the bc language has no getenv(), no string indexing (s[0]==0), no substr(), and no ord() (asciify(s) emits only the first char) \u2014 cannot scan or hex-decode P (^[0-9a-z:,]+$).",
+    "brainfuck": "brainfuck.wasm (30,119 B) imports only fd_read/fd_write (no args_get, environ_get, or path_open); consumes all stdin as program source with no separate selector channel."
+  },
+  "payloadBytes": 6696,
+  "payloadAlphabet": "[0-9a-z:,]",
+  "totalSourceBytes": 56890,
+  "compileTimingsMs": {
+    "c": 413.13,
+    "cpp": 603.88
+  },
+  "elapsedSeconds": 1.61,
+  "counts": {
+    "languages": 8,
+    "newStandalone": 3,
+    "selfQuines": 8,
+    "selfQuinesPassed": 8,
+    "toLua": 3,
+    "toLuaPassed": 3,
+    "fromLua": 3,
+    "fromLuaPassed": 3,
+    "kmEdges": 9,
+    "kmEdgesPassed": 9
+  },
+  "canonicalSha256": {
+    "lua": "3ea916e863e5bb8e6d5b96715b98ca0f2f6b5de26eaa850a7bfb535f196bd00f",
+    "js": "d1af430c1834d6ceb2d874a586554cb271e49d6636f0101091aba481304efeaa",
+    "rb": "10cca6a443c6c056fb3f6a17e0d815c6788ee7e38a307eeec45ec87fb2fb30e5",
+    "php": "b470ff65ae1438d4342bc97f0fee91463f74e8073642c0ad0af225a26ce24201",
+    "py": "4aa34bad809f193d1ecf3c27958992f07bd54884c47b05e170d9078e1d0029b1",
+    "janet": "793c42c483dd7b15b76ac4bcf27194f39b6ea1370d1df1779e43ac1fb678f95c",
+    "c": "f6cd9bf23db9bced0235c51ad70656cfc9c48a4e4487a7213345893ac871644e",
+    "cpp": "dc4c5267292a40734a01c0c2de426c66535a3baae2eb6168c450369f7181e562"
+  },
+  "selfChecks": [
+    {
+      "lang": "lua",
+      "ok": true,
+      "bytes": 6980,
+      "expectedSha256": "3ea916e863e5bb8e6d5b96715b98ca0f2f6b5de26eaa850a7bfb535f196bd00f",
+      "actualSha256": "3ea916e863e5bb8e6d5b96715b98ca0f2f6b5de26eaa850a7bfb535f196bd00f",
+      "elapsedMs": 16.97,
+      "stderr": ""
+    },
+    {
+      "lang": "js",
+      "ok": true,
+      "bytes": 7014,
+      "expectedSha256": "d1af430c1834d6ceb2d874a586554cb271e49d6636f0101091aba481304efeaa",
+      "actualSha256": "d1af430c1834d6ceb2d874a586554cb271e49d6636f0101091aba481304efeaa",
+      "elapsedMs": 20.71,
+      "stderr": ""
+    },
+    {
+      "lang": "rb",
+      "ok": true,
+      "bytes": 6888,
+      "expectedSha256": "10cca6a443c6c056fb3f6a17e0d815c6788ee7e38a307eeec45ec87fb2fb30e5",
+      "actualSha256": "10cca6a443c6c056fb3f6a17e0d815c6788ee7e38a307eeec45ec87fb2fb30e5",
+      "elapsedMs": 92.47,
+      "stderr": ""
+    },
+    {
+      "lang": "php",
+      "ok": true,
+      "bytes": 6900,
+      "expectedSha256": "b470ff65ae1438d4342bc97f0fee91463f74e8073642c0ad0af225a26ce24201",
+      "actualSha256": "b470ff65ae1438d4342bc97f0fee91463f74e8073642c0ad0af225a26ce24201",
+      "elapsedMs": 82.47,
+      "stderr": ""
+    },
+    {
+      "lang": "py",
+      "ok": true,
+      "bytes": 6929,
+      "expectedSha256": "4aa34bad809f193d1ecf3c27958992f07bd54884c47b05e170d9078e1d0029b1",
+      "actualSha256": "4aa34bad809f193d1ecf3c27958992f07bd54884c47b05e170d9078e1d0029b1",
+      "elapsedMs": 94.59,
+      "stderr": ""
+    },
+    {
+      "lang": "janet",
+      "ok": true,
+      "bytes": 7087,
+      "expectedSha256": "793c42c483dd7b15b76ac4bcf27194f39b6ea1370d1df1779e43ac1fb678f95c",
+      "actualSha256": "793c42c483dd7b15b76ac4bcf27194f39b6ea1370d1df1779e43ac1fb678f95c",
+      "elapsedMs": 16.68,
+      "stderr": ""
+    },
+    {
+      "lang": "c",
+      "ok": true,
+      "bytes": 7539,
+      "expectedSha256": "f6cd9bf23db9bced0235c51ad70656cfc9c48a4e4487a7213345893ac871644e",
+      "actualSha256": "f6cd9bf23db9bced0235c51ad70656cfc9c48a4e4487a7213345893ac871644e",
+      "elapsedMs": 19.48,
+      "stderr": ""
+    },
+    {
+      "lang": "cpp",
+      "ok": true,
+      "bytes": 7553,
+      "expectedSha256": "dc4c5267292a40734a01c0c2de426c66535a3baae2eb6168c450369f7181e562",
+      "actualSha256": "dc4c5267292a40734a01c0c2de426c66535a3baae2eb6168c450369f7181e562",
+      "elapsedMs": 38.96,
+      "stderr": ""
+    }
+  ],
+  "toLua": [
+    {
+      "from": "janet",
+      "to": "lua",
+      "ok": true,
+      "bytes": 6980,
+      "expectedSha256": "3ea916e863e5bb8e6d5b96715b98ca0f2f6b5de26eaa850a7bfb535f196bd00f",
+      "actualSha256": "3ea916e863e5bb8e6d5b96715b98ca0f2f6b5de26eaa850a7bfb535f196bd00f",
+      "elapsedMs": 16.42,
+      "stderr": ""
+    },
+    {
+      "from": "c",
+      "to": "lua",
+      "ok": true,
+      "bytes": 6980,
+      "expectedSha256": "3ea916e863e5bb8e6d5b96715b98ca0f2f6b5de26eaa850a7bfb535f196bd00f",
+      "actualSha256": "3ea916e863e5bb8e6d5b96715b98ca0f2f6b5de26eaa850a7bfb535f196bd00f",
+      "elapsedMs": 10.88,
+      "stderr": ""
+    },
+    {
+      "from": "cpp",
+      "to": "lua",
+      "ok": true,
+      "bytes": 6980,
+      "expectedSha256": "3ea916e863e5bb8e6d5b96715b98ca0f2f6b5de26eaa850a7bfb535f196bd00f",
+      "actualSha256": "3ea916e863e5bb8e6d5b96715b98ca0f2f6b5de26eaa850a7bfb535f196bd00f",
+      "elapsedMs": 14.18,
+      "stderr": ""
+    }
+  ],
+  "fromLua": [
+    {
+      "from": "lua",
+      "to": "janet",
+      "ok": true,
+      "bytes": 7087,
+      "expectedSha256": "793c42c483dd7b15b76ac4bcf27194f39b6ea1370d1df1779e43ac1fb678f95c",
+      "actualSha256": "793c42c483dd7b15b76ac4bcf27194f39b6ea1370d1df1779e43ac1fb678f95c",
+      "elapsedMs": 13.22,
+      "stderr": ""
+    },
+    {
+      "from": "lua",
+      "to": "c",
+      "ok": true,
+      "bytes": 7539,
+      "expectedSha256": "f6cd9bf23db9bced0235c51ad70656cfc9c48a4e4487a7213345893ac871644e",
+      "actualSha256": "f6cd9bf23db9bced0235c51ad70656cfc9c48a4e4487a7213345893ac871644e",
+      "elapsedMs": 12.68,
+      "stderr": ""
+    },
+    {
+      "from": "lua",
+      "to": "cpp",
+      "ok": true,
+      "bytes": 7553,
+      "expectedSha256": "dc4c5267292a40734a01c0c2de426c66535a3baae2eb6168c450369f7181e562",
+      "actualSha256": "dc4c5267292a40734a01c0c2de426c66535a3baae2eb6168c450369f7181e562",
+      "elapsedMs": 12.92,
+      "stderr": ""
+    }
+  ],
+  "kmEdges": [
+    {
+      "from": "janet",
+      "to": "janet",
+      "ok": true,
+      "bytes": 7087,
+      "expectedSha256": "793c42c483dd7b15b76ac4bcf27194f39b6ea1370d1df1779e43ac1fb678f95c",
+      "actualSha256": "793c42c483dd7b15b76ac4bcf27194f39b6ea1370d1df1779e43ac1fb678f95c",
+      "elapsedMs": 16.04,
+      "stderr": ""
+    },
+    {
+      "from": "janet",
+      "to": "c",
+      "ok": true,
+      "bytes": 7539,
+      "expectedSha256": "f6cd9bf23db9bced0235c51ad70656cfc9c48a4e4487a7213345893ac871644e",
+      "actualSha256": "f6cd9bf23db9bced0235c51ad70656cfc9c48a4e4487a7213345893ac871644e",
+      "elapsedMs": 15.66,
+      "stderr": ""
+    },
+    {
+      "from": "janet",
+      "to": "cpp",
+      "ok": true,
+      "bytes": 7553,
+      "expectedSha256": "dc4c5267292a40734a01c0c2de426c66535a3baae2eb6168c450369f7181e562",
+      "actualSha256": "dc4c5267292a40734a01c0c2de426c66535a3baae2eb6168c450369f7181e562",
+      "elapsedMs": 16.21,
+      "stderr": ""
+    },
+    {
+      "from": "c",
+      "to": "janet",
+      "ok": true,
+      "bytes": 7087,
+      "expectedSha256": "793c42c483dd7b15b76ac4bcf27194f39b6ea1370d1df1779e43ac1fb678f95c",
+      "actualSha256": "793c42c483dd7b15b76ac4bcf27194f39b6ea1370d1df1779e43ac1fb678f95c",
+      "elapsedMs": 11.49,
+      "stderr": ""
+    },
+    {
+      "from": "c",
+      "to": "c",
+      "ok": true,
+      "bytes": 7539,
+      "expectedSha256": "f6cd9bf23db9bced0235c51ad70656cfc9c48a4e4487a7213345893ac871644e",
+      "actualSha256": "f6cd9bf23db9bced0235c51ad70656cfc9c48a4e4487a7213345893ac871644e",
+      "elapsedMs": 11.31,
+      "stderr": ""
+    },
+    {
+      "from": "c",
+      "to": "cpp",
+      "ok": true,
+      "bytes": 7553,
+      "expectedSha256": "dc4c5267292a40734a01c0c2de426c66535a3baae2eb6168c450369f7181e562",
+      "actualSha256": "dc4c5267292a40734a01c0c2de426c66535a3baae2eb6168c450369f7181e562",
+      "elapsedMs": 11.03,
+      "stderr": ""
+    },
+    {
+      "from": "cpp",
+      "to": "janet",
+      "ok": true,
+      "bytes": 7087,
+      "expectedSha256": "793c42c483dd7b15b76ac4bcf27194f39b6ea1370d1df1779e43ac1fb678f95c",
+      "actualSha256": "793c42c483dd7b15b76ac4bcf27194f39b6ea1370d1df1779e43ac1fb678f95c",
+      "elapsedMs": 14.46,
+      "stderr": ""
+    },
+    {
+      "from": "cpp",
+      "to": "c",
+      "ok": true,
+      "bytes": 7539,
+      "expectedSha256": "f6cd9bf23db9bced0235c51ad70656cfc9c48a4e4487a7213345893ac871644e",
+      "actualSha256": "f6cd9bf23db9bced0235c51ad70656cfc9c48a4e4487a7213345893ac871644e",
+      "elapsedMs": 14.87,
+      "stderr": ""
+    },
+    {
+      "from": "cpp",
+      "to": "cpp",
+      "ok": true,
+      "bytes": 7553,
+      "expectedSha256": "dc4c5267292a40734a01c0c2de426c66535a3baae2eb6168c450369f7181e562",
+      "actualSha256": "dc4c5267292a40734a01c0c2de426c66535a3baae2eb6168c450369f7181e562",
+      "elapsedMs": 14.55,
+      "stderr": ""
+    }
+  ]
+}

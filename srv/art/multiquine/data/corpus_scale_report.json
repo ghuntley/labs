@@ -1,0 +1,638 @@
+{
+  "wasmerVersion": "7.6.0",
+  "sourceCorpusRoot": "/Users/ghuntley/Documents/Codex/2026-12-27/goal-continue-blood-ouroboros-retrieve-blood",
+  "verifiedIds": [
+    "arble77027",
+    "rprogn",
+    "smurf"
+  ],
+  "verifiedCount": 3,
+  "preexistingHostedSpecs": [
+    "pyon",
+    "recordlang"
+  ],
+  "coreSpecs": [
+    "lua",
+    "js",
+    "rb",
+    "php",
+    "py"
+  ],
+  "totalVerifiedAcrossRepo": 10,
+  "totalElapsedSeconds": 45.57,
+  "verification": {
+    "allPassed": true,
+    "ids": [
+      "lua",
+      "arble77027",
+      "rprogn",
+      "smurf"
+    ],
+    "payloadBytes": 21183,
+    "payloadAlphabet": "[0-9a-z:,]",
+    "elapsedSeconds": 40.32,
+    "maxWorkers": 6,
+    "counts": {
+      "languages": 4,
+      "selfQuines": 4,
+      "selfQuinesPassed": 4,
+      "directEdges": 16,
+      "directEdgesPassed": 16,
+      "totalChecks": 20,
+      "totalPassed": 20
+    },
+    "selfChecks": [
+      {
+        "from": "lua",
+        "to": null,
+        "ok": true,
+        "bytes": 21467,
+        "expectedBytes": 21467,
+        "expectedSha256": "22c74beaf8ace35f512b0fee5849e6ecef48e5a35d9a791afa34548796995d9c",
+        "actualSha256": "22c74beaf8ace35f512b0fee5849e6ecef48e5a35d9a791afa34548796995d9c",
+        "elapsedMs": 18.27,
+        "stderr": ""
+      },
+      {
+        "from": "arble77027",
+        "to": null,
+        "ok": true,
+        "bytes": 21877,
+        "expectedBytes": 21877,
+        "expectedSha256": "8e5242280c8892087b9fccdfae862d4f15b5dbb04edd2fccb2de912ec97e4dee",
+        "actualSha256": "8e5242280c8892087b9fccdfae862d4f15b5dbb04edd2fccb2de912ec97e4dee",
+        "elapsedMs": 57.29,
+        "stderr": ""
+      },
+      {
+        "from": "rprogn",
+        "to": null,
+        "ok": true,
+        "bytes": 22316,
+        "expectedBytes": 22316,
+        "expectedSha256": "2f11328f9672cd7c7289a87a3b79422d38f902d9d6c47dcf40953e3706ef40f0",
+        "actualSha256": "2f11328f9672cd7c7289a87a3b79422d38f902d9d6c47dcf40953e3706ef40f0",
+        "elapsedMs": 1410.31,
+        "stderr": ""
+      },
+      {
+        "from": "smurf",
+        "to": null,
+        "ok": true,
+        "bytes": 29644,
+        "expectedBytes": 29644,
+        "expectedSha256": "f0e213a7964ca0e5466ba3bb0ebad95f8774889262ecb55251e744ef0575d0a4",
+        "actualSha256": "f0e213a7964ca0e5466ba3bb0ebad95f8774889262ecb55251e744ef0575d0a4",
+        "elapsedMs": 38825.13,
+        "stderr": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": "lua",
+        "to": "lua",
+        "ok": true,
+        "bytes": 21467,
+        "expectedBytes": 21467,
+        "expectedSha256": "22c74beaf8ace35f512b0fee5849e6ecef48e5a35d9a791afa34548796995d9c",
+        "actualSha256": "22c74beaf8ace35f512b0fee5849e6ecef48e5a35d9a791afa34548796995d9c",
+        "elapsedMs": 17.17,
+        "stderr": ""
+      },
+      {
+        "from": "lua",
+        "to": "arble77027",
+        "ok": true,
+        "bytes": 21877,
+        "expectedBytes": 21877,
+        "expectedSha256": "8e5242280c8892087b9fccdfae862d4f15b5dbb04edd2fccb2de912ec97e4dee",
+        "actualSha256": "8e5242280c8892087b9fccdfae862d4f15b5dbb04edd2fccb2de912ec97e4dee",
+        "elapsedMs": 18.63,
+        "stderr": ""
+      },
+      {
+        "from": "lua",
+        "to": "rprogn",
+        "ok": true,
+        "bytes": 22316,
+        "expectedBytes": 22316,
+        "expectedSha256": "2f11328f9672cd7c7289a87a3b79422d38f902d9d6c47dcf40953e3706ef40f0",
+        "actualSha256": "2f11328f9672cd7c7289a87a3b79422d38f902d9d6c47dcf40953e3706ef40f0",
+        "elapsedMs": 16.14,
+        "stderr": ""
+      },
+      {
+        "from": "lua",
+        "to": "smurf",
+        "ok": true,
+        "bytes": 29644,
+        "expectedBytes": 29644,
+        "expectedSha256": "f0e213a7964ca0e5466ba3bb0ebad95f8774889262ecb55251e744ef0575d0a4",
+        "actualSha256": "f0e213a7964ca0e5466ba3bb0ebad95f8774889262ecb55251e744ef0575d0a4",
+        "elapsedMs": 16.22,
+        "stderr": ""
+      },
+      {
+        "from": "arble77027",
+        "to": "lua",
+        "ok": true,
+        "bytes": 21467,
+        "expectedBytes": 21467,
+        "expectedSha256": "22c74beaf8ace35f512b0fee5849e6ecef48e5a35d9a791afa34548796995d9c",
+        "actualSha256": "22c74beaf8ace35f512b0fee5849e6ecef48e5a35d9a791afa34548796995d9c",
+        "elapsedMs": 35.35,
+        "stderr": ""
+      },
+      {
+        "from": "arble77027",
+        "to": "arble77027",
+        "ok": true,
+        "bytes": 21877,
+        "expectedBytes": 21877,
+        "expectedSha256": "8e5242280c8892087b9fccdfae862d4f15b5dbb04edd2fccb2de912ec97e4dee",
+        "actualSha256": "8e5242280c8892087b9fccdfae862d4f15b5dbb04edd2fccb2de912ec97e4dee",
+        "elapsedMs": 54.14,
+        "stderr": ""
+      },
+      {
+        "from": "arble77027",
+        "to": "rprogn",
+        "ok": true,
+        "bytes": 22316,
+        "expectedBytes": 22316,
+        "expectedSha256": "2f11328f9672cd7c7289a87a3b79422d38f902d9d6c47dcf40953e3706ef40f0",
+        "actualSha256": "2f11328f9672cd7c7289a87a3b79422d38f902d9d6c47dcf40953e3706ef40f0",
+        "elapsedMs": 79.53,
+        "stderr": ""
+      },
+      {
+        "from": "arble77027",
+        "to": "smurf",
+        "ok": true,
+        "bytes": 29644,
+        "expectedBytes": 29644,
+        "expectedSha256": "f0e213a7964ca0e5466ba3bb0ebad95f8774889262ecb55251e744ef0575d0a4",
+        "actualSha256": "f0e213a7964ca0e5466ba3bb0ebad95f8774889262ecb55251e744ef0575d0a4",
+        "elapsedMs": 335.12,
+        "stderr": ""
+      },
+      {
+        "from": "rprogn",
+        "to": "lua",
+        "ok": true,
+        "bytes": 21467,
+        "expectedBytes": 21467,
+        "expectedSha256": "22c74beaf8ace35f512b0fee5849e6ecef48e5a35d9a791afa34548796995d9c",
+        "actualSha256": "22c74beaf8ace35f512b0fee5849e6ecef48e5a35d9a791afa34548796995d9c",
+        "elapsedMs": 1367.02,
+        "stderr": ""
+      },
+      {
+        "from": "rprogn",
+        "to": "arble77027",
+        "ok": true,
+        "bytes": 21877,
+        "expectedBytes": 21877,
+        "expectedSha256": "8e5242280c8892087b9fccdfae862d4f15b5dbb04edd2fccb2de912ec97e4dee",
+        "actualSha256": "8e5242280c8892087b9fccdfae862d4f15b5dbb04edd2fccb2de912ec97e4dee",
+        "elapsedMs": 1384.28,
+        "stderr": ""
+      },
+      {
+        "from": "rprogn",
+        "to": "rprogn",
+        "ok": true,
+        "bytes": 22316,
+        "expectedBytes": 22316,
+        "expectedSha256": "2f11328f9672cd7c7289a87a3b79422d38f902d9d6c47dcf40953e3706ef40f0",
+        "actualSha256": "2f11328f9672cd7c7289a87a3b79422d38f902d9d6c47dcf40953e3706ef40f0",
+        "elapsedMs": 1412.48,
+        "stderr": ""
+      },
+      {
+        "from": "rprogn",
+        "to": "smurf",
+        "ok": true,
+        "bytes": 29644,
+        "expectedBytes": 29644,
+        "expectedSha256": "f0e213a7964ca0e5466ba3bb0ebad95f8774889262ecb55251e744ef0575d0a4",
+        "actualSha256": "f0e213a7964ca0e5466ba3bb0ebad95f8774889262ecb55251e744ef0575d0a4",
+        "elapsedMs": 1747.82,
+        "stderr": ""
+      },
+      {
+        "from": "smurf",
+        "to": "lua",
+        "ok": true,
+        "bytes": 21467,
+        "expectedBytes": 21467,
+        "expectedSha256": "22c74beaf8ace35f512b0fee5849e6ecef48e5a35d9a791afa34548796995d9c",
+        "actualSha256": "22c74beaf8ace35f512b0fee5849e6ecef48e5a35d9a791afa34548796995d9c",
+        "elapsedMs": 169.23,
+        "stderr": ""
+      },
+      {
+        "from": "smurf",
+        "to": "arble77027",
+        "ok": true,
+        "bytes": 21877,
+        "expectedBytes": 21877,
+        "expectedSha256": "8e5242280c8892087b9fccdfae862d4f15b5dbb04edd2fccb2de912ec97e4dee",
+        "actualSha256": "8e5242280c8892087b9fccdfae862d4f15b5dbb04edd2fccb2de912ec97e4dee",
+        "elapsedMs": 5532.16,
+        "stderr": ""
+      },
+      {
+        "from": "smurf",
+        "to": "rprogn",
+        "ok": true,
+        "bytes": 22316,
+        "expectedBytes": 22316,
+        "expectedSha256": "2f11328f9672cd7c7289a87a3b79422d38f902d9d6c47dcf40953e3706ef40f0",
+        "actualSha256": "2f11328f9672cd7c7289a87a3b79422d38f902d9d6c47dcf40953e3706ef40f0",
+        "elapsedMs": 18011.72,
+        "stderr": ""
+      },
+      {
+        "from": "smurf",
+        "to": "smurf",
+        "ok": true,
+        "bytes": 29644,
+        "expectedBytes": 29644,
+        "expectedSha256": "f0e213a7964ca0e5466ba3bb0ebad95f8774889262ecb55251e744ef0575d0a4",
+        "actualSha256": "f0e213a7964ca0e5466ba3bb0ebad95f8774889262ecb55251e744ef0575d0a4",
+        "elapsedMs": 38787.75,
+        "stderr": ""
+      }
+    ]
+  },
+  "census": {
+    "totalStages": 9502,
+    "distinctBundledGuests": 14,
+    "distinctAllGuests": 1272,
+    "distinctToolEntriesScanned": 5362,
+    "toolDirectoryEntries": 1,
+    "missingToolScripts": 0,
+    "candidateFamilies": {
+      "byStage": {
+        "stdin_program_only": 7168,
+        "custom_wasm_guest": 1502,
+        "single_stream_line_or_other_stdin": 764,
+        "no_stdin_ref_hardcoded_path": 21,
+        "stdin_prog_extra_argv_unsuitable": 16,
+        "bundled_standalone_wasm_stdin_or_no_str_index": 9,
+        "env_ref_non_selector_only": 6,
+        "verified_core_standalone_runtime": 5,
+        "file_arg_capable_unsuitable": 4,
+        "verified_new_corpus_multiquine": 3,
+        "verified_preexisting_hosted_multiquine": 2,
+        "hosted_package_dir_stdin_program": 1,
+        "print_only_subset": 1
+      },
+      "byDistinctToolScript": {
+        "stdin_program_only": 4555,
+        "single_stream_line_or_other_stdin": 763,
+        "stdin_prog_extra_argv_unsuitable": 16,
+        "no_stdin_ref_hardcoded_path": 12,
+        "env_ref_non_selector_only": 6,
+        "file_arg_capable_unsuitable": 3,
+        "verified_new_corpus_multiquine": 3,
+        "verified_preexisting_hosted_multiquine": 2,
+        "hosted_package_dir_stdin_program": 1,
+        "print_only_subset": 1
+      }
+    },
+    "topGuests": [
+      {
+        "guest": "python",
+        "stages": 6044,
+        "bundled": true
+      },
+      {
+        "guest": "qjs",
+        "stages": 1802,
+        "bundled": true
+      },
+      {
+        "guest": "ruby",
+        "stages": 73,
+        "bundled": true
+      },
+      {
+        "guest": "lua",
+        "stages": 71,
+        "bundled": true
+      },
+      {
+        "guest": "goteam",
+        "stages": 10,
+        "bundled": false
+      },
+      {
+        "guest": "teamrustd",
+        "stages": 9,
+        "bundled": false
+      },
+      {
+        "guest": "govm",
+        "stages": 8,
+        "bundled": false
+      },
+      {
+        "guest": "teamrustf",
+        "stages": 7,
+        "bundled": false
+      },
+      {
+        "guest": "extra",
+        "stages": 7,
+        "bundled": false
+      },
+      {
+        "guest": "arc53856a",
+        "stages": 7,
+        "bundled": false
+      },
+      {
+        "guest": "teamrusth",
+        "stages": 6,
+        "bundled": false
+      },
+      {
+        "guest": "arc53839a",
+        "stages": 6,
+        "bundled": false
+      },
+      {
+        "guest": "morego",
+        "stages": 6,
+        "bundled": false
+      },
+      {
+        "guest": "arc53821a",
+        "stages": 6,
+        "bundled": false
+      },
+      {
+        "guest": "teamrustc",
+        "stages": 5,
+        "bundled": false
+      }
+    ]
+  },
+  "candidateFamilies": {
+    "byStage": {
+      "stdin_program_only": 7168,
+      "custom_wasm_guest": 1502,
+      "single_stream_line_or_other_stdin": 764,
+      "no_stdin_ref_hardcoded_path": 21,
+      "stdin_prog_extra_argv_unsuitable": 16,
+      "bundled_standalone_wasm_stdin_or_no_str_index": 9,
+      "env_ref_non_selector_only": 6,
+      "verified_core_standalone_runtime": 5,
+      "file_arg_capable_unsuitable": 4,
+      "verified_new_corpus_multiquine": 3,
+      "verified_preexisting_hosted_multiquine": 2,
+      "hosted_package_dir_stdin_program": 1,
+      "print_only_subset": 1
+    },
+    "byDistinctToolScript": {
+      "stdin_program_only": 4555,
+      "single_stream_line_or_other_stdin": 763,
+      "stdin_prog_extra_argv_unsuitable": 16,
+      "no_stdin_ref_hardcoded_path": 12,
+      "env_ref_non_selector_only": 6,
+      "file_arg_capable_unsuitable": 3,
+      "verified_new_corpus_multiquine": 3,
+      "verified_preexisting_hosted_multiquine": 2,
+      "hosted_package_dir_stdin_program": 1,
+      "print_only_subset": 1
+    }
+  },
+  "sampleFailures": [
+    {
+      "id": "vetri79022",
+      "guest": "qjs",
+      "runner": "/tools/exp79022a_vetri79022.js",
+      "category": "stdin_prog_argv_selector_no_default",
+      "reason": "Has getargv/streq/strlen/b[]/printc and supports explicit argv[1] selectors, but `getargv` throws `Vetri error: argv index out of range: 1` when invoked with no selector (no `argc` builtin or try/catch for selector-less self-quine)."
+    },
+    {
+      "id": "pairfun",
+      "guest": "python",
+      "runner": "/tools/nova53c/run.py",
+      "category": "stdin_prog_argv_selector_recursion_limit",
+      "reason": "Verified in Wasmer 7.6.0: `RecursionError: maximum recursion depth exceeded` at `/tools/nova53c/run.py:74` when walking payloads longer than ~250 chars because strings are peeled 1 char per recursive `evaluate()` call."
+    },
+    {
+      "id": "graysnail",
+      "guest": "python",
+      "runner": "/tools/nova41a/main.py",
+      "category": "stdin_prog_argv_selector_missing_escape",
+      "reason": "`INPUT` reads `sys.argv[1:]` cleanly, but `nova41a/main.py` splits source on `\\n` with no escape syntax, so Gray Snail cannot emit literal newline bytes (`0x0a`)."
+    },
+    {
+      "id": "atob",
+      "guest": "python",
+      "runner": "/tools/atlas09e/atob.py",
+      "category": "stdin_prog_argv_selector_missing_escape",
+      "reason": "Initial string comes from `sys.argv[1]`, but `atob.py` strips `#` comments and splits lines on `\\n` with no escape syntax, so it cannot emit literal `\\n` or `#` bytes."
+    },
+    {
+      "id": "bushscript",
+      "guest": "qjs",
+      "runner": "/tools/teamjsmineadn-bushscript.js",
+      "category": "stdin_prog_argv_selector_missing_chr",
+      "reason": "Has `array.getScriptArgs`, `split`, `slice`, `lenOf`, `while`, and `log`, but `getStrType`/`compile` return raw `token.slice(1, -1)` with no unescaping and no `fromCharCode`/`chr` builtin, so it cannot emit `\"` or internal `\\n`."
+    },
+    {
+      "id": "enlist",
+      "guest": "python",
+      "runner": "/tools/pymineeh42/run.py",
+      "category": "stdin_prog_argv_selector_broken_parser",
+      "reason": "Verified in Wasmer 7.6.0: `nileval` drops string literals (e.g. `\u201cabc\u201d` outputs `0`, `97\u1ecc` outputs `97`, `\u201c6c7561\u201ds2` raises `TypeError: unsupported operand type(s) for //: 'int' and 'str'`)."
+    },
+    {
+      "id": "yocto",
+      "guest": "python",
+      "runner": "/tools/teamesox/yocto.py",
+      "category": "stdin_prog_argv_selector_incomplete_alphabet",
+      "reason": "Passes `sys.argv[1:]` as initial stack, but `codepage.py` omits ASCII `'`, `` ` ``, and `\\` (curly `\u2019` instead of `'`), preventing byte-exact emission of programs using those characters."
+    },
+    {
+      "id": "qbsk",
+      "guest": "qjs",
+      "runner": "/tools/teamjsmineqtk-qbsk.js",
+      "category": "runner_strips_argv",
+      "reason": "Internal VM supports `scriptArgs`, but `adapter.ts` line 8034 constructs `new Interpreter({ print: ... })` without passing `scriptArgs`."
+    },
+    {
+      "id": "lines",
+      "guest": "python",
+      "runner": "/tools/comet33a/lines.py",
+      "category": "stdin_prog_argv_selector_fixed_arity",
+      "reason": "`\\|` calls `next(inp)` on `iter(sys.argv[1])` and raises `StopIteration` when input length is shorter than the number of reads."
+    },
+    {
+      "id": "realscript",
+      "guest": "python",
+      "runner": "/tools/comet14c/real.py",
+      "category": "no_string_concat_or_chr",
+      "reason": "`input` raises `StopIteration` on empty argv, `print` always appends `\\n`, and there is no string concatenation or `chr`/hex decoding."
+    },
+    {
+      "id": "esobasic",
+      "guest": "qjs",
+      "runner": "/tools/nova48a.js",
+      "category": "no_string_ops",
+      "reason": "Has `INPUT` from `scriptArgs.slice(1)`, but only numeric `LET +=/-=` and `IF == 0`; no string indexing, concatenation, or byte emission."
+    },
+    {
+      "id": "kentarg",
+      "guest": "qjs",
+      "runner": "/tools/pulse48c.js",
+      "category": "no_loops_or_branching",
+      "reason": "Has `get` from `scriptArgs.slice(1)`, but only `put`/`print`/`break`/`get` with no loops or conditionals."
+    },
+    {
+      "id": "plainscript",
+      "guest": "python",
+      "runner": "/tools/goteamfx/plainscript.py",
+      "category": "file_arg_no_string_ops",
+      "reason": "Genuine file-arg runner with `input()`, but language lacks string indexing, slicing, concatenation, and `chr`/hex decoding."
+    },
+    {
+      "id": "zeta",
+      "guest": "python",
+      "runner": "/tools/pymuz23/zeta.py",
+      "category": "file_arg_no_string_ops",
+      "reason": "Genuine file-arg Lisp with `(READ)`, but `CAR`/`CDR` operate only on lists with no string indexing or char conversion."
+    },
+    {
+      "id": "tuvars",
+      "guest": "python",
+      "runner": "/tools/orbit02d/tuvars.py",
+      "category": "file_arg_no_string_ops",
+      "reason": "Genuine file-arg runner leaving stdin free, but language has only two float variables (`a`, `b`) and no string storage."
+    },
+    {
+      "id": "exampl",
+      "guest": "python",
+      "runner": "/tools/comet51b/exampl.py",
+      "category": "inverted_channels",
+      "reason": "Reads program from `stdin` and data file path from `sys.argv[1]` (no inline selector)."
+    },
+    {
+      "id": "tailor",
+      "guest": "python",
+      "runner": "/tools/teamesozh/main.py",
+      "category": "runner_argv_is_flag",
+      "reason": "`sys.argv[2]` is cast to `bool` as a debug flag, not exposed as a selector."
+    },
+    {
+      "id": "blitzmax66000",
+      "guest": "python",
+      "runner": "/tools/exp66000a.py",
+      "category": "file_arg_no_selector_input",
+      "reason": "`exp66000a_lib/blitzmax.py` has no `stdin` or `input()` reading at all."
+    },
+    {
+      "id": "niosii66000",
+      "guest": "python",
+      "runner": "/tools/exp66000a.py",
+      "category": "file_arg_no_selector_input",
+      "reason": "`exp66000a_lib/niosii.py` has no `stdin` or `input()` reading at all."
+    },
+    {
+      "id": "janpl",
+      "guest": "lua",
+      "runner": "/tools/teamluaw/janpl.lua",
+      "category": "patched_to_stdin",
+      "reason": "Captures `local filename = arg[1]`, but WASI port line 97 ignores it and reads `io.stdin`."
+    },
+    {
+      "id": "kryoss",
+      "guest": "python",
+      "runner": "/tools/teamesozb/main.py",
+      "category": "patched_to_stdin",
+      "reason": "Parses `sys.argv[1]`, but line 105 ignores `filename` and reads `sys.stdin`."
+    },
+    {
+      "id": "pupil",
+      "guest": "python",
+      "runner": "/tools/teamesozs/main.py",
+      "category": "patched_to_stdin",
+      "reason": "Parses `sys.argv[1]`, but line 610 ignores `filename` and reads `sys.stdin`."
+    },
+    {
+      "id": "j255",
+      "guest": "python",
+      "runner": "/tools/teamesozg/main.py",
+      "category": "file_arg_no_string_branching",
+      "reason": "File-arg runner with `input()`, but `IsTrue()` only evaluates `currentScore % k == m` (no string comparison or indexing)."
+    },
+    {
+      "id": "stackception80061",
+      "guest": "qjs",
+      "runner": "/tools/exp80061a_stackception80061.js",
+      "category": "stdin_already_exhausted_eof",
+      "reason": "Calls `std.in.readAsString()` for program source before `std.in.getline()`, so selector read sees EOF."
+    },
+    {
+      "id": "intlang85003",
+      "guest": "qjs",
+      "runner": "/tools/exp85003a_intlang85003.js",
+      "category": "stdin_already_exhausted_eof",
+      "reason": "Calls `std.in.readAsString()` for program source before `std.in.getline()`, so selector read sees EOF."
+    },
+    {
+      "id": "karboscript85003",
+      "guest": "qjs",
+      "runner": "/tools/exp85003a_karboscript85003.js",
+      "category": "stdin_already_exhausted_eof",
+      "reason": "Calls `std.in.readAsString()` for program source before `std.in.getline()`, so selector read sees EOF."
+    },
+    {
+      "id": "vitae84003",
+      "guest": "qjs",
+      "runner": "/tools/exp84003a_vitae84003.js",
+      "category": "stdin_already_exhausted_eof",
+      "reason": "Calls `std.in.readAsString()` for program source before `std.in.getline()`, so selector read sees EOF."
+    },
+    {
+      "id": "lsl",
+      "guest": "qjs",
+      "runner": "/tools/teamjsb-lsl.js",
+      "category": "env_not_host_env",
+      "reason": "Virtual Second Life environment/RLV API; does not expose host WASI environment variables (`environ_get: () => 0`)."
+    },
+    {
+      "id": "lal",
+      "guest": "lua",
+      "runner": "/tools/teamluam/lal.lua",
+      "category": "env_lib_path_only",
+      "reason": "Only reads `os.getenv('LALRT_LIB')` for library search path; program consumes stdin."
+    },
+    {
+      "id": "prefixell",
+      "guest": "lua",
+      "runner": "/tools/teamluam/prefixell.lua",
+      "category": "env_lib_path_only",
+      "reason": "Only reads `LOCALAPPDATA`/`USERPROFILE` for Windows config path; program consumes stdin."
+    },
+    {
+      "id": "ypsh",
+      "guest": "python",
+      "runner": "/tools/sky58021a/yp.py",
+      "category": "env_config_dir_only",
+      "reason": "Only reads `os.environ.get('YPSH_DIR')` for config directory; program consumes stdin."
+    },
+    {
+      "id": "bc",
+      "guest": "bc",
+      "runner": "runtimes/bc.wasm",
+      "category": "no_string_ops",
+      "reason": "Supports file arg + `read()` on stdin, but Gavin Howard bc 7.2.0 lacks string indexing/storage to parse shared payload P."
+    }
+  ]
+}
