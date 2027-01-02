@@ -12,7 +12,7 @@ export const R = {
 
   // light set for each shot
   // strengths are irradiance at unit exposure; angles in radians off the lens axis and off the face
-  keyIndoor: 2.5, keyNight: 1.8, keyDay: 1.3, keyAngle: 1.05, keyAngleMin: 0.7, keyAngleMax: 1.6, keyOffFace: 0.8, keyLift: 0.45, keyNeutral: 0.3,
+  keyIndoor: 2.2, keyNight: 1.8, keyDay: 1.3, keyAngle: 1.05, keyAngleMin: 0.7, keyAngleMax: 1.6, keyOffFace: 0.8, keyLift: 0.45, keyNeutral: 0.45,
   keyFill: 0.28, keyFall: 0.4, keyLamps: 0.45, keySun: 0.6, keyComp: 0.7, keyMost: 7, keyFloor: 0.6, dayFill: 0.6, keyRim: 0.75, keySpill: 0.12, lampGain: 1.8, figAmbient: 0.45,
   poolDepth: 0.4, poolReachM: 3.2, poolLift: 0.15,
 
@@ -22,6 +22,9 @@ export const R = {
   // effects
   cardOverMean: 5, beamGain: 5.5, beamOnAir: 3, moteGain: 1.4, rainGain: 0.35, glowGain: 0.8, puffGain: 1.3, debrisLingerSec: 3, clubBeam: 1.3,
 
+  // print stock: strength of its colour, depth of toe, halation fringe, diffusion
+  filmIn: [1, 0.25, 0.2, 0.15], filmOut: [0.7, 0.18, 0.1, 0.1], filmShade: [0.86, 1.04, 1.02], filmHigh: [1.02, 1.0, 0.95],
+
   // camera
-  shutter: 0.4, playShutter: 0.5, settleFrames: 4,
+  bokehGain: 2.6, shutter: 0.4, playShutter: 0.5, settleFrames: 4,
 };

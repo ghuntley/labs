@@ -27,9 +27,9 @@ export const PACKS = ['base', 'world', 'play', 'leith', 'mates', 'fall', 'london
 export const QUALITY = {
   min: { name: 'Minimal', scale: 0.4, maxH: 270, mat: 0, shadow: 0, post: false, lights: 1, grass: 0, flora: 0.2, fx: 0.3, morphs: false, aniso: 1, clutter: 0 },
   low: { name: 'Low', scale: 0.6, maxH: 540, mat: 1, shadow: 0, post: true, ao: 6, aoDiv: 3, contact: 0, vol: 0, volLights: 2, dof: 8, bloom: 3, msaa: 0, meter: true, lights: 2, spots: 1, grass: 0, flora: 0.4, fx: 0.4, morphs: 'few', aniso: 2, clutter: 0.3 },
-  medium: { name: 'Medium', scale: 0.8, maxH: 720, mat: 2, shadow: 1024, post: true, ao: 8, contact: 6, vol: 10, volLights: 3, dof: 12, rays: false, bloom: 4, mirror: 14, msaa: 0, taa: true, motionReach: 15, sharp: 0.3, meter: true, lampShadow: 512, spots: 1, lampShadows: 0, lights: 3, grass: 0.35, flora: 0.7, fx: 0.7, morphs: true, aniso: 4, clutter: 0.6, probe: 64 },
-  high: { name: 'High', scale: 1, maxH: 1080, mat: 3, shadow: 2048, post: true, ao: 12, contact: 10, gi: true, vol: 20, volLights: 5, dof: 20, rays: true, bloom: 5, mirror: 24, msaa: 0, taa: true, blur: 10, sharp: 0.35, meter: true, lampShadow: 1024, spots: 3, lampShadows: 2, lights: 4, grass: 1, flora: 1, fx: 1, morphs: true, aniso: 8, clutter: 1, probe: 128 },
-  ultra: { name: 'Ultra', scale: 1.25, maxH: 1440, mat: 3, shadow: 4096, post: true, ao: 16, contact: 14, gi: true, vol: 32, volLights: 6, dof: 28, rays: true, bloom: 6, mirror: 32, msaa: 0, taa: true, blur: 14, sharp: 0.35, meter: true, lampShadow: 2048, spots: 4, lampShadows: 2, lights: 5, grass: 1.6, flora: 1.3, fx: 1.2, morphs: true, aniso: 8, clutter: 1, probe: 256 },
+  medium: { name: 'Medium', scale: 0.8, maxH: 720, mat: 2, shadow: 1024, post: true, ao: 8, contact: 6, vol: 10, volLights: 3, dof: 12, bokeh: 20, rays: false, bloom: 4, mirror: 14, msaa: 0, taa: true, motionReach: 15, sharp: 0.3, meter: true, lampShadow: 512, spots: 1, lampShadows: 0, lights: 3, grass: 0.35, flora: 0.7, fx: 0.7, morphs: true, aniso: 4, clutter: 0.6, probe: 64 },
+  high: { name: 'High', scale: 1, maxH: 1080, mat: 3, shadow: 2048, post: true, ao: 12, contact: 10, gi: true, vol: 20, volLights: 5, dof: 20, bokeh: 40, rays: true, bloom: 5, mirror: 24, msaa: 0, taa: true, blur: 10, sharp: 0.35, meter: true, lampShadow: 1024, spots: 3, lampShadows: 2, lights: 4, grass: 1, flora: 1, fx: 1, morphs: true, aniso: 8, clutter: 1, probe: 128 },
+  ultra: { name: 'Ultra', scale: 1.25, maxH: 1440, mat: 3, shadow: 4096, post: true, ao: 16, contact: 14, gi: true, vol: 32, volLights: 6, dof: 28, bokeh: 56, rays: true, bloom: 6, mirror: 32, msaa: 0, taa: true, blur: 14, sharp: 0.35, meter: true, lampShadow: 2048, spots: 4, lampShadows: 2, lights: 5, grass: 1.6, flora: 1.3, fx: 1.2, morphs: true, aniso: 8, clutter: 1, probe: 256 },
 };
 
 let PROPS = null;
@@ -363,6 +363,8 @@ export class View {
       const u = this.post.u, v = this.post.vol.uniforms, ao = this.post.ao.uniforms;
       u.uCon.value = S.con * (I && !house ? R.conIndoor : 1); u.uPivot.value = I && !house ? R.conPivot : 0.5; u.uTint.value.setRGB(...S.tint); u.uBloom.value = (house ? null : own.bloom) ?? (I ? 0.14 : L.night ? 0.24 : 0.09);
       u.uShade.value.setRGB(...S.shade); u.uHigh.value.setRGB(...S.high); u.uStock.value.set(S.vib, S.toe, S.halo, S.fringe); u.uVig.value = S.vig; u.uGrain.value = S.grain;
+      const film = house || L.sea ? 0 : own.film ?? 1, F = I ? R.filmIn : R.filmOut;
+      u.uFilm.value.set(F[0] * film, F[1] * film, F[2] * film, F[3] * film); u.uFilmS.value.setRGB(...R.filmShade); u.uFilmH.value.setRGB(...R.filmHigh);
       const sun = this.sun.intensity;
       ao.uContact.value = sun > 0.3 ? Math.min(0.55, 0.2 + sun * 0.12) : 0; ao.uGI.value = I ? 0.3 : 0.25;
       v.uNoise.value = G.uNoise.value; v.uSunDir.value.copy(this.sunDir);

@@ -73,8 +73,11 @@ vec3 beamAir(vec3 ro, vec3 rd, float far, float j){
     }
     // dust throws most light onward
     float c = -dot(rd, normalize(uBZ[i].xyz));
-    float g = 0.55, ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);
-    acc += uBC[i].rgb * sum * st * (0.55 + 0.45 * min(ph, 4.0));
+    float g = 0.5, ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);
+    // seen end on, a long path through the beam saturates gently
+    float across = 2.0 * (1.0 + sp * 0.5) / max(length(uBX[i].xyz), length(uBY[i].xyz));
+    float path = sum * st; path = path / (1.0 + path / (across * 1.2));
+    acc += uBC[i].rgb * path * 1.4 * (0.7 + 0.3 * min(ph, 3.0));
   }
   return acc;
 }`;
