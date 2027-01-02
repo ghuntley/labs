@@ -10,9 +10,9 @@ export const PLACES = { sky: [0, 0, 1600], roofs: [-900, 0, 0], gate: [0, 0, 0],
 export const L = {
   skyHalf: 1500,                                   // half the width of the lit ground
   railY: 17, railZ: -6,                           // the elevated railway
-  trainPassSec: 3.9,                               // when its engine crosses in front of the camera
-  stand: [0, 0, 0], doorZ: -4.2, doorW: 2.6, doorH: 4.4,
-  dialR: 1, subY: -0.47, subR: 0.27,               // the watch is built large; its dial has radius 1
+  trainPassSec: 3.6,                               // when its engine crosses in front of the camera
+  stand: [0, 0, 0], doorX: 24, doorZ: -10, doorW: 4.2, doorH: 5.6,
+  dialR: 1, subY: -0.5, subR: 0.3,                // the watch is built large; its dial has radius 1
   winY: 30, winR: 0.62,                            // the round window of the hotel
 };
 
@@ -59,30 +59,34 @@ export function path(keys) {
 // Where he is and what his body is doing at time t of the reel.
 export function doctor(t) {
   const s = shotAt(t), u = t - s.at;
-  const o = { show: s.place === 'gate', p: L.stand.slice(), yaw: 0, speed: 0, stoop: 0, hold: 0, watch: false, look: null, mood: 'anxious', breath: 0.5, push: 0, turn: 0 };
+  const o = { show: s.place === 'gate', p: L.stand.slice(), yaw: 0, speed: 0, gait: 'limp', stoop: 0, hold: 0, watch: false, look: null, mood: 'anxious', breath: 0.5 };
   const ahead = (yaw, pitch, d = 3) => [o.p[0] + Math.sin(yaw) * Math.cos(pitch) * d, 1.55 + Math.sin(pitch) * d, o.p[2] + Math.cos(yaw) * Math.cos(pitch) * d];
+  const inHand = () => [o.p[0] + 0.04, 1.2, o.p[2] + 0.4];
   if (s.id === 'rise') {
+    // he comes on hunched, slows, and straightens
+    const T1 = T.riseAtSec + 0.4, v = 1.5 * T.approachM / T1, q = clamp(u / T1, 0, 1);
+    o.p[2] = -T.approachM * (1 - q) ** 1.5; o.p[0] = -0.25 * (1 - q);
+    o.speed = q < 1 ? v * Math.sqrt(1 - q) : 0; if (o.speed < 0.2) o.speed = 0;
     const up = seg(u, T.riseAtSec, T.riseAtSec + T.riseDurSec), draw = seg(u, T.drawAtSec, T.drawAtSec + T.drawDurSec);
-    o.stoop = 1 - up; o.yaw = lerp(-0.7, -0.12, seg(u, T.riseAtSec - 0.3, T.riseAtSec + T.riseDurSec));
-    o.breath = 1 - up * 0.5; o.hold = draw; o.watch = u > T.drawAtSec + 0.15;
+    o.stoop = 1 - up; o.yaw = lerp(0.12, -0.15, up);
+    o.breath = 1 - up * 0.5; o.hold = draw; o.watch = u > T.drawAtSec + 0.2;
     o.mood = u < T.riseAtSec ? 'weary' : 'anxious';
-    if (up > 0.6) o.look = draw > 0.3 ? [o.p[0] - 0.05, 1.2, o.p[2] + 0.4] : ahead(0.15, 0.12);
+    if (up > 0.5) o.look = draw > 0.25 ? inHand() : u < T.riseAtSec + 1.2 ? ahead(-0.4, 0.02) : ahead(0.1, 0.08);
   } else if (s.id === 'glance') {
-    const go = seg(u, 2.35, 3.2);
-    o.hold = 1 - seg(u, 0.1, 0.7); o.watch = u < 0.6; o.mood = 'fear'; o.breath = 0.8;
-    o.yaw = -0.1 + 0.35 * seg(u, 1.2, 1.8) + 2.3 * go;
-    o.look = u < 0.35 ? [-0.05, 1.2, 0.4] : u < 1.3 ? ahead(-1.15, 0.05) : u < 2.4 ? ahead(1.2, 0.1) : null;
-    o.stoop = 0.25 * go;
+    const go = seg(u, 2.3, 3.2);
+    o.hold = 1 - seg(u, 0.05, 0.6); o.watch = u < 0.45; o.mood = 'fear'; o.breath = 0.8;
+    o.yaw = -0.15 - 0.2 * seg(u, 0.4, 1.0) + 0.7 * seg(u, 1.5, 2.2) + 2.2 * go;
+    o.look = u < 0.3 ? inHand() : u < 1.5 ? ahead(-0.95, 0.03) : u < 2.5 ? ahead(0.9, -0.05) : null;
+    o.stoop = 0.3 * go;
     if (go > 0) { o.p[2] -= 0.5 * go * go; o.p[0] += 0.15 * go; o.speed = 1.6 * go; }
   } else if (s.id === 'doors') {
-    o.yaw = Math.PI; o.speed = T.hurryMps; o.mood = 'urgent'; o.stoop = 0.18;
-    o.p = [0.08 * Math.sin(u * 2), 0, L.doorZ + 2.6 - T.hurryMps * u];
-    o.push = seg(u, 0.25, 0.65) * (1 - seg(u, 1.0, 1.4));
+    o.yaw = Math.PI; o.speed = T.hurryMps; o.gait = 'walkFast'; o.mood = 'urgent'; o.stoop = 0.25;
+    o.p = [L.doorX + 0.06 * Math.sin(u * 2), 0, L.doorZ + 1.3 - T.hurryMps * u];
   }
   return o;
 }
 // How far the iron doors stand open.
-export const doorsOpen = t => { const s = SHOT.doors, u = t - s.at; return u < 0 ? 0 : EASE.out(clamp((u - 0.55) / T.doorsOpenSec, 0, 1)); };
+export const doorsOpen = t => { const s = SHOT.doors, u = t - s.at; return u < 0 ? 0 : lerp(T.doorsAjar, 1, EASE.out(clamp((u - 0.3) / T.doorsOpenSec, 0, 1))); };
 
 // ---------------------------------------------------------------- the watch
 // Seconds past 11:59 shown by the watch, and the same with the jump of each tick.
@@ -95,10 +99,10 @@ export function tickAngle(sec) {
 }
 
 // ---------------------------------------------------------------- cameras
-const down = path([[0, [3, 78, 40]], [0.2, [2.2, 55, 30]], [0.4, [1, 33, 17]], [0.56, [0.2, 20.5, 6.5]], [0.7, [0, 15.5, 3]], [0.84, [-0.3, 11, -1]], [1, [-0.5, 8, -9]]]);
-const downAt = path([[0, [0, 44, -30]], [0.2, [0, 46, -40]], [0.4, [0, 32, -50]], [0.56, [0, 20.5, -50]], [0.7, [0, 16, -50]], [0.84, [0, 12.5, -50]], [1, [0, 10, -50]]]);
-const crane = path([[0, [0, L.winY + 26, 78]], [0.35, [0, L.winY + 12, 44]], [0.65, [0, L.winY + 2.2, 17]], [0.85, [0, L.winY + 0.2, 5.5]], [1, [0, L.winY, 0.9]]]);
-const craneAt = path([[0, [0, L.winY + 8, 0]], [0.35, [0, L.winY + 3, 0]], [0.65, [0, L.winY - 0.6, 0]], [0.85, [0, L.winY, 0]], [1, [0, L.winY, -2]]]);
+const down = path([[0, [0.5, 84, 34]], [0.14, [0.4, 70, 30]], [0.3, [0.2, 52, 24]], [0.45, [0, 34, 15]], [0.6, [0, 19.6, 7]], [0.72, [0, 14.2, 3.5]], [0.85, [-0.2, 11.6, -1]], [1, [-0.4, 9.6, -7]]]);
+const downAt = path([[0, [0, 70, -30]], [0.14, [0, 62, -30]], [0.3, [0, 50, -40]], [0.45, [0, 33, -40]], [0.6, [0, 19.4, -40]], [0.72, [0, 14.6, -40]], [0.85, [0, 12.4, -40]], [1, [0, 11, -40]]]);
+const crane = path([[0, [0, L.winY + 13, 78]], [0.5, [0, L.winY + 4, 44]], [0.72, [0, L.winY + 1, 20]], [0.85, [0, L.winY + 0.15, 8.5]], [1, [0, L.winY, 1.4]]]);
+const craneAt = path([[0, [0, L.winY + 3, 0]], [0.5, [0, L.winY - 0.5, 0]], [0.72, [0, L.winY - 0.3, 0]], [0.85, [0, L.winY, 0]], [1, [0, L.winY, -2]]]);
 
 const headOr = (d, guess) => (live.head ? live.head.slice() : [d.p[0] + guess[0], guess[1], d.p[2] + guess[2]]);
 
@@ -109,13 +113,13 @@ const CAMS = {
   },
   descent(u, k) {
     const p = down(u), a = downAt(u);
-    return { pos: p, at: a, fov: 52, ap: 0, roll: tilt(Math.sin(u * 3.1) * 0.03) };
+    return { pos: p, at: a, fov: 44, ap: 0, roll: tilt(Math.sin(u * 3.1) * 0.02) };
   },
   rise(u, k, t) {
-    const a = EASE.inOutCubic(clamp(k / 3.4, 0, 1)), b = seg(k, 2.6, T.riseSec), w = upright();
-    const p = V(V([0.5, 5.0, 5.4], [0.1, 1.3, 2.9 + w * 0.5], a), [0.05, 1.45, 1.9 + w * 0.4], b);
-    const at = V(V([0, 2.4, -1], [0, 1.15, 0], a), [0, 1.4, 0], b);
-    return { pos: held(p, t), at, fov: 42, ap: 0.35 * a, focus: Math.hypot(p[0], p[1] - 1.4, p[2]) };
+    // a long lens that hardly moves while he comes up into it
+    const d = doctor(t), w = upright(), e = smooth(u);
+    const p = [0.05, lerp(1.4, 1.48, e), lerp(2.5, 2.2, e) + w * 0.4];
+    return { pos: held(p, t, 0.5), at: [0, lerp(1.36, 1.46, e) - 0.1 * seg(k, T.drawAtSec, T.drawAtSec + 1.2), 0], fov: lerp(24, 27, seg(k, T.drawAtSec, T.drawAtSec + 1.2)), ap: 0.5, focus: p[2] - d.p[2] };
   },
   watch(u, k, t) {
     const w = upright(), fov = 30, d = fitDist(lerp(3.3, 2.75, w), 2.75, fov) * lerp(1.06, 0.97, u);
@@ -131,19 +135,18 @@ const CAMS = {
     return { pos: held([Math.sin(a) * d, -0.12 * d, Math.cos(a) * d], t, 3), at: [0.2, -0.05, 0], fov, ap: 0.6, roll: tilt(0.22) };
   },
   glance(u, k, t) {
-    const d = doctor(t), h = headOr(d, [0, 1.55, 0.08]), w = upright();
-    const at = [lerp(0, h[0], 0.6), lerp(1.5, h[1] - 0.04, 0.7), lerp(0.05, h[2], 0.5)];
-    const dist = lerp(1.5, 1.25, smooth(u)) + w * 0.25;
-    return { pos: held([0.25, 1.42, dist], t, 1.2), at, fov: 36, ap: 0.6, roll: tilt(-0.04) };
+    const d = doctor(t), h = headOr(d, [0, 1.6, 0.08]), w = upright();
+    const at = [lerp(0, h[0], 0.5), lerp(1.5, h[1] - 0.1, 0.6), lerp(0.05, h[2], 0.5)];
+    const dist = lerp(2.1, 1.95, smooth(u)) + w * 0.4;
+    return { pos: held([0.12, 1.5, dist], t, 0.6), at, fov: 23, ap: 0.6 };
   },
   doors(u, k, t) {
-    const d = doctor(t), z = Math.max(d.p[2], L.doorZ - 3);
-    const cz = lerp(0.2, -1.0, u);
-    return { pos: held([0.3, 0.35, cz], t, 1.5), at: [0, lerp(1.6, 1.8, u), L.doorZ], fov: 56, ap: 0.15, focus: Math.max(1, cz - z) };
+    const d = doctor(t), z = Math.max(d.p[2], L.doorZ - 4), cz = L.doorZ + lerp(3.0, 2.4, u);
+    return { pos: held([L.doorX + 0.1, 0.3, cz], t, 1.5), at: [L.doorX, lerp(1.45, 1.6, u), L.doorZ], fov: 58, ap: 0.15, focus: Math.max(1, cz - z) };
   },
   spirals() { return { pos: [0, 0, 10], at: [0, 0, 0], fov: 40, ap: 0 }; },
   hotel(u, k) {
-    return { pos: crane(u), at: craneAt(u), fov: lerp(44, 50, u), ap: 0 };
+    return { pos: crane(u), at: craneAt(u), fov: lerp(30, 40, seg(u, 0.6, 1)), ap: 0 };
   },
 };
 
@@ -214,8 +217,8 @@ function cues() {
   sfx('glance', 0.45, 'click', 0.8, 0.9);
   sfx('glance', 2.4, 'cloth', 0.8);
   for (let k = 0.1; k < T.doorsSec - 0.3; k += 0.36) sfx('doors', k, 'stepMetal', 0.8);
-  sfx('doors', 0.55, 'door', 1);
-  sfx('doors', 0.6, 'creak', 0.7, 0.8);
+  sfx('doors', 0.3, 'door', 1);
+  sfx('doors', 0.35, 'creak', 0.7, 0.8);
   sfx('spirals', 0.05, 'doorClose', 1, 0.85);
   set('spirals', 0, { amb: 'silence', heat: 0.8 });
   sfx('spirals', 0.5, 'bellToll', 0.8);
@@ -258,14 +261,14 @@ export function seek(g, t) {
   const s = shotAt(r.t);
   if (s !== r.shot || (!g.cam.shot && !g.fast)) {
     r.shot = s;
-    g.exec({ cam: { reel: s.id, dur: s.dur, fn: g2 => cameraAt(g2.reel ? g2.reel.t : 0, s) } });
+    g.exec({ cam: { reel: s.id, dur: s.dur, light: false, fn: g2 => cameraAt(g2.reel ? g2.reel.t : 0, s) } });
   }
   g.fade = fadeAt(r.t);
   const a = g.actors.get('schreber');
   if (a) {
     const d = doctor(r.t), was = a.show;
     a.driven = true; a.fixed = true; a.show = d.show;
-    a.p[0] = d.p[0]; a.p[1] = d.p[1]; a.p[2] = d.p[2]; a.yaw = d.yaw; a.speed = d.speed; a.walkGait = 'limp'; a.gait = 'limp';
+    a.p[0] = d.p[0]; a.p[1] = d.p[1]; a.p[2] = d.p[2]; a.yaw = d.yaw; a.speed = d.speed; a.walkGait = d.gait; a.gait = d.gait;
     a.lookAt = d.look; a.mood = a.baseMood = d.mood;
     if (d.show && (!was || a.reelShot !== s.id)) a.warped++;
     a.reelShot = s.id;

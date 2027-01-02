@@ -10,21 +10,24 @@ import * as gate from './gate.js';
 import * as watch from './watch.js';
 import * as spirals from './spirals.js';
 import * as hotel from './hotel.js';
+import { dress } from './doctor.js';
+import { map } from './models.js';
 
 const BUILD = { sky, roofs, gate, watch, spirals, hotel };
 // One panorama lights every place, so that a cut never waits for another to load.
-const ENV = { env: 'square', envTint: [0.9, 1, 0.9], envSat: 0.4, meter: 0 };
+const ENV = { env: 'square', envTint: [0.9, 1, 0.9], envSat: 0.4, meter: 0, lift: [0, 0, 0], toe: 0.012 };
 const lookOf = (id, shot) => { const m = BUILD[id], [name, o] = m.looks?.[shot] || m.look; return [name, { ...ENV, ...o }]; };
 
 export default def('opening', {
   name: 'Midnight', look: 'void', lookOpts: lookOf('sky')[1], interior: false, amb: 'space', music: 'dread',
   env: { bake: false, reflect: false, autoFill: false, shadowRange: 30, ground: 0 },
-  mats: ['brick', 'concrete', 'plaster', 'iron', 'painted'],
+  ready: dress,
+  mats: ['concrete', 'plaster', 'plasterWorn', 'painted', 'metal'],
 }, k => {
   k.world.ground = 0;
-  k.bounds = [-12, 0, -16, 12, 12, 10];
+  k.bounds = [-12, 0, -28, 32, 12, 10];
   k.mark('start', L.stand[0], L.stand[2], 0);
-  k.mark('doors', 0, L.doorZ, Math.PI);
+  k.mark('doors', L.doorX, L.doorZ, Math.PI);
   for (const s of SHOTS) k.shot(s.id === 'stars' ? 'main' : s.id, null, null, { dur: s.dur, fn: (g, t) => cameraAt(s.at + Math.min(t, s.dur - 1e-3), s) });
   dressWith(k, draw);
 });
@@ -38,6 +41,8 @@ async function draw(D) {
 
   const places = {};
   const t0 = performance.now();
+  const [puffs, nz] = await Promise.all([map(D, 'puffs', { srgb: false, max: 1024 }), map(D, 'noise', { srgb: false, repeat: true, max: 512 })]);
+  D.air = { puffs, noise: nz };
   await Promise.all(Object.keys(PLACES).map(async id => {
     const P = places[id] = place(D, id);
     try { await BUILD[id].build(P); } catch (e) { console.error(`act6 ${id}:`, e?.stack || e); }
@@ -71,7 +76,11 @@ async function draw(D) {
     id ||= s.place;
     if (id !== cur) { cur = id; for (const k in places) places[k].root.visible = k === id; }
     const key = BUILD[id].looks?.[s.id] ? s.id : id;
-    if (key !== lookKey) { lookKey = key; const [name, o] = lookOf(id, s.id); R.setLook(name, o, 0); }
+    if (key !== lookKey) {
+      lookKey = key; const [name, o] = lookOf(id, s.id);
+      if (R.set?.env && typeof R.set.env === 'object') R.set.env.shadowRange = BUILD[id].shadowRange ?? 30;
+      R.setLook(name, o, 0);
+    }
     D.clock.value = t;
     for (const f of places[id].ticks) f(t, t - s.at, s, dt);
     sound(r && !r.done && !g.leaving ? t : null);

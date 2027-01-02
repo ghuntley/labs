@@ -1,17 +1,21 @@
 // Stills of the opening.
 //   node tests/dark-city/act6/look.mjs out [when ...]
-// when: 12.5 (seconds in), watch (middle of that shot), watch:0.8 (share of the way through), all (three of each shot)
+// when: 12.5 (seconds in), watch (middle of that shot), watch:0.8 (share of the way through), all (three of each shot),
+//       bench (the fixed shots of bench.json, for compare.py) or @name (one of them)
 // With none given, one still from the middle of every shot.
-// Env: Q=medium SIZE=800x450 FRAMES=4 FADE=1 (keep fades) EVAL=js (run first, with A and g in scope)
+// Env: Q=medium SIZE=800x450 FRAMES=4 FADE=1 (keep fades) BARS=1 (keep letterbox) EVAL=js (run first, with A and g in scope)
 import fs from 'node:fs';
 import { launch, serve, open } from '../tools/browser.mjs';
 import { SHOTS, SHOT } from '../../../games/dark-city/js/acts/act6/reel.js';
 
 const [out, ...args] = process.argv.slice(2);
+const BENCH = JSON.parse(fs.readFileSync(new URL('./bench.json', import.meta.url)));
+const time = w => { const [id, k = '0.5'] = w.split(':'); return SHOT[id].at + SHOT[id].dur * +k; };
 fs.mkdirSync(out, { recursive: true });
 const list = [];
 for (const a of args.length ? args : SHOTS.map(s => s.id)) {
   if (a === 'all') { for (const s of SHOTS) for (const k of [0.15, 0.5, 0.85]) list.push([`${s.id}-${k}`, s.at + s.dur * k]); continue; }
+  if (a === 'bench' || a[0] === '@') { for (const [n, w] of BENCH) if (a === 'bench' || a.slice(1).split(',').includes(n)) list.push([n, time(w)]); continue; }
   const [id, k = '0.5'] = a.split(':');
   if (SHOT[id]) list.push([`${id}-${k}`, SHOT[id].at + SHOT[id].dur * +k]); else list.push([`t${a}`, +a]);
 }
@@ -22,13 +26,13 @@ const p = await open(b, `${s.base}/games/dark-city/?trailer=1&q=${process.env.Q 
 p.setDefaultTimeout(600000);
 await p.waitForFunction(() => window.__TRAILER__, null, { timeout: 60000 });
 const t0 = Date.now();
-const ms = await p.evaluate(async ([fade, ev]) => {
+const ms = await p.evaluate(async ([fade, ev, bars]) => {
   const A = window.__TRAILER__;
-  await A.scene('waking', 'clock', { mute: true, idle: true, fade });
+  await A.scene('waking', 'clock', { mute: true, idle: true, fade, bars });
   window.reel = await import('/games/dark-city/js/acts/act6/reel.js');
   if (ev) await new Function('A', 'g', `return (async () => { ${ev} })()`)(A, A.game);
   return A.stage.act6?.D.buildMs;
-}, [!!process.env.FADE, process.env.EVAL || '']);
+}, [!!process.env.FADE, process.env.EVAL || '', !!process.env.BARS]);
 console.log(`loaded in ${((Date.now() - t0) / 1000).toFixed(1)} s, built in ${Math.round(ms)} ms`);
 let n = 0;
 for (const [name, t] of list) {

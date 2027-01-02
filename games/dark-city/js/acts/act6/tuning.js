@@ -1,6 +1,6 @@
 // Every timing and motion value of the opening. Units are in the names.
 export const T = {
-  on: { handheld: true, roll: true, shake: true, twinkle: true, vapour: true, loops: true },
+  on: { coat: true, handheld: true, roll: true, shake: true, twinkle: true, vapour: true, loops: true },
 
   // length of each shot, in order
   starsSec: 7.0,            // stars that turn out to be the city
@@ -39,19 +39,21 @@ export const T = {
   steamRiseMps: 1.1,
 
   // Schreber
-  stoopRad: 1.25,           // how far he is bent over at first
-  riseAtSec: 1.5, riseDurSec: 1.5,
-  drawAtSec: 3.3, drawDurSec: 0.9,
+  stoopRad: 0.85,           // how far he is bent over at first
+  approachM: 1.5,           // how far he comes toward the camera
+  riseAtSec: 1.9, riseDurSec: 1.1,
+  drawAtSec: 3.5, drawDurSec: 0.9,
   breathHz: 0.9, breathRad: 0.025,
-  hurryMps: 2.5,
-  doorsOpenSec: 0.7, doorsOpenRad: 1.35,
+  hurryMps: 2.3,
+  doorsAjar: 0.75, doorsOpenSec: 0.8, doorsOpenRad: 1.05,
   lampSwayRad: 0.03, lampSwayHz: 0.4,
 
   // the watch
   watchStartSec: 50,        // seconds past 11:59 when the watch is first seen
   tickSec: 0.07,            // how long the hand takes to jump
   tickOvershoot: 0.18,
-  handSwayRad: 0.025,
+  handSwayRad: 0.02,
+  watchKey: 1,              // strength of the lamp on the watch
 
   // spirals
   spiralRadPerSec: 0.7,

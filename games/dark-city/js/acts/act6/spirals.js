@@ -28,7 +28,7 @@ export function build(P) {
   const { D, r } = P;
   const pos = [], cen = [], par = [], idx = [];
   let nv = 0;
-  const count = [14, 22, 30, 34, 38][D.lv];
+  const count = [10, 13, 16, 18, 20][D.lv];
   const names = Object.keys(KINDS);
   // spread over a square field; the shader fits it to the screen
   const spots = [];
@@ -40,11 +40,11 @@ export function build(P) {
   spots.forEach(([cx, cy], i) => {
     const K = KINDS[names[i % names.length]](r);
     const depth = i < 3 ? r.range(0.4, 0.6) : r() ** 0.8;           // 1 is near
-    const size = 0.16 + depth * depth * 0.5 + r() * 0.08;
-    const start = i < 3 ? i * 0.3 : r.range(0.5, 2.2);
+    const size = 0.18 + depth * depth * 0.55 + r() * 0.08;
+    const start = i < 2 ? i * 0.4 : r.range(0.6, 2.4);
     const spin = (r() < 0.5 ? -1 : 1) * r.range(0.6, 1.4) * T.spiralRadPerSec, flip = spin > 0 ? 1 : -1, a0 = r() * TAU;
-    const bright = 0.2 + 0.7 * depth;
-    const soft = depth < 0.45 || depth > 0.93 ? 1 : 0.6;
+    const bright = 0.12 + 0.5 * depth;
+    const soft = depth < 0.5 || depth > 0.9 ? 1 : 0.75;
     const vert = (x, y, across, s, al) => { pos.push(x, y, across, s); cen.push(cx, cy, size, start); par.push(spin, bright * al, soft, i * 1.37); return nv++; };
     const passes = K.twice && !D.min ? 2 : 1;
     for (let arm = 0; arm < (K.arms || 1); arm++) for (let p = 0; p < passes; p++) {
@@ -54,7 +54,7 @@ export function build(P) {
       for (let j = 0; j <= steps; j++) {
         const s = j / steps, [x, y, w] = at(s), [x2, y2] = at(Math.min(1, s + 0.002)), [x1, y1] = at(Math.max(0, s - 0.002));
         let nx = -(y2 - y1), ny = x2 - x1; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-        const taper = Math.min(1, s * 12, (1 - s) * 10) * 0.8 + 0.2, hw = Math.max(0.012, w * taper * (0.85 + 0.45 * wob(s * 40, sd, 2))) + soft * 0.012;
+        const taper = Math.min(1, s * 12, (1 - s) * 10) * 0.8 + 0.2, hw = Math.max(0.012, w * taper * (0.85 + 0.45 * wob(s * 40, sd, 2))) + soft * (depth < 0.5 || depth > 0.9 ? 0.05 : 0.02);
         const al = (K.dash ? 0.55 + 0.45 * Math.max(0, wob(s * 60, sd, 3) + 0.4) : 1) * (p ? 0.6 : 1);
         const v = vert(x - nx * hw, y - ny * hw, -1, s, al); vert(x + nx * hw, y + ny * hw, 1, s, al);
         if (prev >= 0) idx.push(prev, prev + 1, v + 1, prev, v + 1, v);
@@ -92,7 +92,7 @@ export function build(P) {
     fragmentShader: `varying vec3 vS; varying float vA;
       void main(){ if (vS.y > 0.0) discard; float e = 1.0 - smoothstep(1.0 - vS.z, 1.0, abs(vS.x));
         float head = smoothstep(0.0, -0.04, vS.y);
-        gl_FragColor = vec4(vec3(0.95, 0.95, 0.93) * e * vA * head * ${(D.min ? 1.2 : 0.9).toFixed(2)}, 1.0); OUT; }`,
+        gl_FragColor = vec4(vec3(0.95, 0.95, 0.93) * e * vA * head * ${(D.min ? 0.4 : 0.3).toFixed(2)}, 1.0); OUT; }`,
   }), { always: true, order: 5 });
   P.mesh(new THREE.PlaneGeometry(2, 2), shader(D, { depthTest: false, depthWrite: false, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'void main(){ gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); }' }), { always: true, order: -5 });
   P.tick((t, k) => {

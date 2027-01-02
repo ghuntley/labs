@@ -5,12 +5,32 @@ import { fbm } from '../act3/geo.js';
 import { L, upright } from './reel.js';
 import { T } from './tuning.js';
 import { shader, sprites, noise, U } from './kit.js';
+import { Vapour } from './air.js';
+import { map } from './models.js';
 
 export const look = ['void', { sky: 'none', fog: 0, fogMax: 0, fogCol: [0, 0, 0], sunI: 0, haze: 0, vol: 0, exp: 1.3, bloom: 0.3, sat: 1.1, con: 1.1, tint: [1, 1, 1], shadow: [1, 1, 1.05], mid: [1, 1, 1], high: [1.03, 1, 0.97], lift: [0, 0, 0], vig: 0.7, grain: 0.02, toe: 0, olive: 0, knee: 0.3, ao: 0 }];
 
-const NEB = { x: -40, z: -T.starsDriftM / 2 - 30, y: 260, w: 620, d: 260 };
+const NEB = { x: -50, z: -T.starsDriftM / 2 + 10, y: 260, w: 560, d: 240 };
 
-export function build(P) {
+// The white-out shared by the end of this shot and the start of the next.
+const VEIL = [0.024, 0.035, 0.03];
+const VEIL_GLSL = `uniform sampler2D tN; uniform float uClock, uK; uniform vec3 uC; varying vec2 vQ;
+  void main(){ vec2 q = vQ * vec2(0.5, 0.3) * (1.3 - uK * 0.5) + vec2(0.2, uClock * 0.04);
+    float n = texture2D(tN, q).r * 0.6 + texture2D(tN, q * 1.7).b * 0.4;
+    float a = smoothstep(1.1 - uK * 1.5, 1.5 - uK * 1.5, n + (0.2 - vQ.y * 0.4) * 0.4);
+    gl_FragColor = vec4(uC * (0.5 + 1.0 * n), a); OUT; }`;
+
+export function veilOver(P) {
+  const D = P.D, u = { uClock: D.clock, tN: U(noise(D)), uK: U(0), uC: U(new THREE.Vector3(...VEIL)) };
+  const m = P.mesh(new THREE.PlaneGeometry(2, 2), shader(D, {
+    transparent: true, depthWrite: false, depthTest: false, uniforms: u,
+    vertexShader: 'varying vec2 vQ; void main(){ vQ = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: VEIL_GLSL,
+  }), { always: true, order: 10 });
+  return k => { u.uK.value = k; m.visible = k > 0; };
+}
+
+export async function build(P) {
   const { D, r } = P, half = L.skyHalf;
   const dens = [0.35, 0.6, 1, 1.3, 1.5][D.lv];
 
@@ -85,38 +105,26 @@ export function build(P) {
   }), { always: true, order: 2 });
 
   // ---- the nebula: ragged blue vapour hanging between the eye and the streets
-  const nu = { uClock: D.clock, tN: U(noise(D)), uK: U(1) };
-  const neb = P.group([NEB.x, NEB.y, NEB.z]);
+  const nebT = await map(D, 'nebula', { max: 1024 });
+  const neb = P.group([NEB.x, NEB.y, NEB.z]), layers = [];
   for (let i = 0; i < (D.lo ? 1 : 2); i++) {
-    const m = shader(D, {
-      transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { ...nu, uL: U(i) },
-      vertexShader: 'varying vec2 vQ; void main(){ vQ = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D tN; uniform float uClock, uK, uL; varying vec2 vQ;
-        void main(){ vec2 q = vQ * vec2(1.1, 0.5) + uL * 0.37 + vec2(uClock * 0.004, 0.0);
-          vec2 w = texture2D(tN, q * 0.7).rg - 0.5;
-          float a = texture2D(tN, q + w * 0.35).r, b = texture2D(tN, q * 2.3 + w * 0.5).b, c = texture2D(tN, q * 3.1 - w * 0.3).g;
-          float band = 1.0 - length(vec2(vQ.x * 1.02, (vQ.y - vQ.x * 0.25 + w.x * 0.5) * 1.25));
-          float body = smoothstep(0.5, 1.0, a * 0.9 + band * 0.6 - 0.2 + (c - 0.5) * 0.6);
-          float fil = smoothstep(0.5, 0.95, b * 0.7 + c * 0.4) * body;
-          vec3 col = vec3(0.005, 0.04, 0.3) * body * 0.7 + vec3(0.02, 0.14, 0.7) * fil * 0.7 + vec3(0.15, 0.4, 1.0) * pow(fil, 3.0) * 0.5;
-          col *= smoothstep(1.0, 0.8, max(abs(vQ.x), abs(vQ.y)));
-          gl_FragColor = vec4(col * uK * (uL > 0.5 ? 0.5 : 1.0), 1.0); OUT; }`,
-    });
-    P.mesh(new THREE.PlaneGeometry(NEB.w, NEB.d * 1.3).rotateX(-Math.PI / 2), m, { parent: neb, at: [0, i * -40, 0], order: 1, always: true });
+    const m = new THREE.MeshBasicMaterial({ map: nebT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false });
+    D.end(() => m.dispose());
+    const g = new THREE.PlaneGeometry(NEB.w * (1 + i * 0.25), NEB.w / 2 * (1 + i * 0.25)).rotateX(-Math.PI / 2);
+    const me = P.mesh(g, m, { parent: neb, at: [i * 30, i * -50, i * 10], order: 1, always: true });
+    if (i) me.scale.x = -1;
+    layers.push(m);
   }
 
   // ---- cloud rising to meet the eye at the end
-  const cu = { uClock: D.clock, tN: U(noise(D)), uK: U(0), uC: U(new THREE.Vector3(0.05, 0.065, 0.062)) };
-  const cloud = P.mesh(new THREE.PlaneGeometry(2, 2), shader(D, {
-    transparent: true, depthWrite: false, depthTest: false, uniforms: cu,
-    vertexShader: 'varying vec2 vQ; void main(){ vQ = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `uniform sampler2D tN; uniform float uClock, uK; uniform vec3 uC; varying vec2 vQ;
-      void main(){ vec2 q = vQ * vec2(0.6, 0.4) * (1.4 - uK * 0.6) + vec2(0.2, uClock * 0.05);
-        float n = texture2D(tN, q).r * 0.65 + texture2D(tN, q * 2.1).g * 0.35;
-        float edge = n + (0.3 - vQ.y * 0.5) * 0.5;
-        float a = smoothstep(1.25 - uK * 1.5, 1.6 - uK * 1.5, edge);
-        gl_FragColor = vec4(uC * (0.6 + 0.8 * n), a); OUT; }`,
-  }), { always: true, order: 10 });
+  const V = new Vapour(P, { amb: [0.012, 0.016, 0.016], sky: { dir: [0.2, 1, 0.3], color: [0.035, 0.048, 0.045] }, near: 0.3 });
+  const zEnd = T.starsDriftM / 2;
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.4, d = 30 + (i % 7) * 28;
+    V.add([Math.cos(a) * d * 1.5, 330 + (i % 5) * 22, zEnd + 60 + Math.sin(a) * d], [0, 40, -60], 70 + (i % 3) * 20, 90, (i * 0.37) % 1, 30, [1, 1, 1], 0.9, 'cloud', 0, 1, 1);
+  }
+  const cloud = V.build();
+  const veil = veilOver(P);
 
   P.tick((t, u) => {
     const k = u / T.starsSec, up = upright();
@@ -127,9 +135,10 @@ export function build(P) {
     // held upright, the band runs up the screen
     neb.rotation.y = up > 0.5 ? Math.PI / 2 : 0;
     neb.position.z = NEB.z + (up > 0.5 ? -60 : 0);
-    nu.uK.value = (D.min ? 1.3 : 1) * (1 - smooth((k - 0.55) / 0.35));
-    lu.uNeb.value = up > 0.5 ? 0 : nu.uK.value;
-    cu.uK.value = smooth((k - 0.8) / 0.2);
-    cloud.visible = cu.uK.value > 0;
+    const nk = (D.min ? 0.6 : 0.3) * (1 - smooth((k - 0.45) / 0.3));
+    layers.forEach((m, i) => m.color.setScalar(nk * (i ? 0.35 : 1)));
+    lu.uNeb.value = up > 0.5 ? 0 : nk * 1.5;
+    cloud.uGain.value = smooth((k - 0.8) / 0.12);
+    veil(smooth((k - 0.86) / 0.14));
   });
 }

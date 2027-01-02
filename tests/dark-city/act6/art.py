@@ -1,25 +1,21 @@
 """Draws the dial of the pocket watch into games/dark-city/assets/act6/.
-python3 art.py     needs numpy, scipy, Pillow. Typefaces are cached in $ACT6_SRC (/tmp/dcprops)."""
-import os, math, subprocess, random
+python3 art.py     needs numpy, scipy, Pillow."""
+import os, sys, math, random
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from scipy import ndimage as nd
+from common import SRC, SUB_Y, SUB_R, get, save, normal_map, fbm
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.environ.get('ACT6_SRC', '/tmp/dcprops')
-OUT = os.path.normpath(os.path.join(HERE, '../../../games/dark-city/assets/act6'))
-os.makedirs(OUT, exist_ok=True)
 FONTS = {
     'bodoni': ('ofl/bodonimoda/BodoniModa%5Bopsz,wght%5D.ttf', 'Bodoni Moda (OFL)'),
     'pinyon': ('ofl/pinyonscript/PinyonScript-Regular.ttf', 'Pinyon Script (OFL)'),
 }
-SUB_Y, SUB_R = -0.47, 0.27  # as in js/acts/act6/reel.js
 
 
 def font(k, sz, w=600):
     p = f'{SRC}/fonts/{k}.ttf'
-    if not os.path.exists(p):
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        subprocess.run(['curl', '-sSfL', '--retry', '3', '-o', p, 'https://raw.githubusercontent.com/google/fonts/main/' + FONTS[k][0]], check=True)
+    get('https://raw.githubusercontent.com/google/fonts/main/' + FONTS[k][0], p)
     f = ImageFont.truetype(p, int(sz))
     if k == 'bodoni': f.set_variation_by_axes([w, 18])
     return f
@@ -33,9 +29,6 @@ def noise(n, f=4, seed=0, o=4):
     return (out - out.min()) / (out.max() - out.min())
 
 
-def save(im, name, q=88):
-    im.save(f'{OUT}/{name}.webp', 'WEBP', quality=q, method=6)
-    print(name, im.size, f'{os.path.getsize(f"{OUT}/{name}.webp") // 1000}K', flush=True)
 
 
 class Face:
@@ -50,6 +43,9 @@ class Face:
     def tick(s, a, r0, r1, w, c=(0, 0)):
         dx, dy = math.sin(a), math.cos(a); nx, ny = dy * w / 2, -dx * w / 2
         s.d.polygon([s.p(c[0] + dx * r + nx * k, c[1] + dy * r + ny * k) for r, k in ((r0, -1), (r1, -1), (r1, 1), (r0, 1))], fill=255)
+    def tri(s, a, r0, r1, w):
+        dx, dy = math.sin(a), math.cos(a); nx, ny = dy * w / 2, -dx * w / 2
+        s.d.polygon([s.p(dx * r1 + nx, dy * r1 + ny), s.p(dx * r1 - nx, dy * r1 - ny), s.p(dx * r0, dy * r0)], fill=255)
     def text(s, t, x, y, h, k='bodoni', w=600, squeeze=1., rot=0.):
         f = font(k, h * s.n / 2 / .72, w); b = f.getbbox(t)
         pad = 8; im = Image.new('L', (b[2] - b[0] + 2 * pad, b[3] - b[1] + 2 * pad), 0)
@@ -85,6 +81,7 @@ def enamel(ink, n, seed, ncr=7):
     k = np.asarray(ink.resize((n, n), Image.LANCZOS), np.float32)[..., None] / 255
     k = k * (.93 + .07 * b[..., None])
     col = col * (1 - k) + np.array([.05, .045, .05], np.float32) * k
+    global LAST; LAST = (k[..., 0], cr, a, b, rr)
     return Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8))
 
 
@@ -100,23 +97,33 @@ def seconds(F, c, R):
 
 def dial():
     F = Face(4096)
-    F.ring(.955, .008); F.ring(.905, .006)
+    F.ring(.955, .007); F.ring(.915, .006)
     for i in range(60):
         a = i / 60 * math.tau
-        if i % 5: F.tick(a, .905, .955, .006)
-        else:
-            F.tick(a, .895, .965, .022)
-            F.disc(.012, (math.sin(a) * .978, math.cos(a) * .978))
+        F.tick(a, .915, .955, .005 if i % 5 else .01)
+        if not i % 5: F.tri(a, .885, .915, .035)
     for h in range(1, 13):
         if h == 6: continue
-        a = h / 12 * math.tau; r = .745
-        if h in (5, 7): a += .07 if h == 7 else -.07; r = .75
-        F.text(str(h), math.sin(a) * r, math.cos(a) * r, .2 if h not in (5, 7) else .16, w=620, squeeze=.82)
+        a = h / 12 * math.tau; r = .75
+        if h in (5, 7): a += .1 if h == 7 else -.1; r = .76
+        F.text(str(h), math.sin(a) * r, math.cos(a) * r, .19 if h not in (5, 7) else .15, w=560, squeeze=.85)
     F.text('Meridian', 0, .34, .1, 'pinyon')
     F.disc(SUB_R + .02, (0, SUB_Y), 0)
     seconds(F, (0, SUB_Y), SUB_R)
     F.disc(.05)
-    save(enamel(F.im, 2048, 4), 'dial')
+    im = np.asarray(enamel(F.im, 2048, 4), np.float32) / 255
+    k, cr, a, b, rr = LAST
+    yy, xx = (np.mgrid[0:2048, 0:2048].astype(np.float32) / 2048 - .5) * 2
+    edge = np.clip((rr - .9) * 10, 0, 1) ** 2
+    ds = np.hypot(xx, -yy - SUB_Y) - SUB_R
+    lip = np.exp(-np.maximum(ds, 0) / .012)
+    im = im * (1 - .35 * edge - .25 * lip)[..., None]
+    save('dial', im, 90)
+    # ink stands a hair proud of the glaze; the glaze itself is faintly uneven
+    h = nd.gaussian_filter(k, 1.5) * .5 - cr * .8 + (fbm(2048, 300, 3, 8) - .5) * 6 - lip * 2
+    save('dial_n', normal_map(h, 1.2, tile=False)[::2, ::2], 90)
+    rough = .16 + .25 * k + .3 * cr + .12 * (b - .5) + .1 * edge
+    save('dial_m', np.stack([1 - .6 * edge, rough, np.zeros_like(rough)], -1)[::4, ::4], 88)
 
 
 def subdial():
@@ -125,11 +132,10 @@ def subdial():
     yy, xx = (np.mgrid[0:1024, 0:1024].astype(np.float32) / 1024 - .5) * 2; rr = np.hypot(xx, yy)
     im *= (1 - .035 * (np.sin(rr * 260) * .5 + .5))[..., None]  # snailed
     im *= (1 - .3 * np.clip((rr - .94) * 16, 0, 1))[..., None]
-    save(Image.fromarray((np.clip(im, 0, 1) * 255).astype(np.uint8)), 'seconds')
+    save('seconds', im, 90)
+    k, cr, a, b, rr = LAST
+    save('seconds_n', normal_map(nd.gaussian_filter(k, 1.2) * .5 - cr * .8 + np.sin(rr * 260) * .12, 1.2, tile=False), 88)
 
 
 if __name__ == '__main__':
     dial(); subdial()
-    with open(f'{OUT}/CREDITS.md', 'w') as f:
-        f.write('# Opening credits\n\nThe watch dial, the hand that holds it and every model of the opening were made for this game by the scripts in `tests/dark-city/act6/` and `js/acts/act6/`.\n\n## Typefaces rasterised into the dial\n\n')
-        for p, c in FONTS.values(): f.write(f'- {c}, https://github.com/google/fonts/tree/main/{p.rsplit("/", 1)[0]}\n')

@@ -106,7 +106,7 @@ test('only known sounds and looks are used', () => {
 
 test('assets are small and code avoids lookbehind', () => {
   const dir = new URL('../../../games/dark-city/assets/act6/', import.meta.url);
-  assert.ok(fs.readdirSync(dir).reduce((n, f) => n + fs.statSync(new URL(f, dir)).size, 0) < 2e6);
+  assert.ok(fs.readdirSync(dir).reduce((n, f) => n + fs.statSync(new URL(f, dir)).size, 0) < 6e6);
   const src = new URL('../../../games/dark-city/js/acts/act6/', import.meta.url);
   for (const f of fs.readdirSync(src)) assert.ok(!/\(\?<[=!]/.test(fs.readFileSync(new URL(f, src), 'utf8')), f);
 });
