@@ -21,7 +21,7 @@ export const build = stage(async S => {
       A.wall(G, wallM, w, H, holes, 0.5);
       A.wainscot(G, trim, 'p#d8ccb8', w, 0.85, [[L(-1) - 1.3, L(-1) + 1.3]]);
       for (const o of holes) {
-        A.window_(G, o.x, o.y, o.w, o.h, { trim, bar: trim, cols: 3, z: -0.3, glass: o.y ? 't#c8d8f0' : null });
+        A.window_(G, o.x, o.y, o.w, o.h, { trim, bar: trim, cols: 3, z: -0.3, glass: o.y ? 't#c8d8f0' : null, bars: o.y ? undefined : false });
         for (const d of [-1, 1]) G.drape(drape, o.x + d * 1.25, 0.1, 0.3, 0.9, 5, { gather: 0.5, side: d });
         G.box(gold, o.x, 5.1, 0.3, 3.6, 0.12, 0.2); G.box(drape, o.x, 4.75, 0.35, 3.5, 0.4, 0.15, { b: 0.05 });
       }
@@ -76,7 +76,7 @@ export const build = stage(async S => {
     G.box('c#2a3a6a', 0, 4, -3, 4.7, 0.5, 4.1, { b: 0.05 }); G.box(gold, 0, 4.2, -3, 4.76, 0.08, 4.16, { b: 0 });
     G.drape('c#1e2a50', 0, 0.3, -4.95, 4.4, 3.7, { depth: 0.1 });
     for (const d of [-1, 1]) { G.at(d * 3.6, 0, -4.5, 0, () => { A.roundTable(G, 0.45, 0.8, 'w#4a2a1a'); for (let k = 0; k < 4; k++) A.candle(G, Math.sin(k * 1.6) * 0.2, 0.8, Math.cos(k * 1.6) * 0.2, 0.2 + k * 0.07, S); }); }
-    S.light([0.5, 3, -1.8], '#ffc890', 22, 10, { name: 'key' }); S.glow([0, 1.3, -3.3], 3, '#ffd890', 0.2);
+    S.light([0.5, 3, -1.8], '#ffc890', 14, 10, { name: 'key' }); S.glow([0, 1.3, -3.3], 3, '#ffd890', 0.2);
   } else {
     await S.glb('royalbed', 0, 0, -4.6, 0, 1);
     S.blob(0, -4.6, 2.6, 2.8);
@@ -90,7 +90,7 @@ export const build = stage(async S => {
 
   if (night) {
     S.light([4.5, 1.2, 5], '#ff8a40', 30, 12, { name: 'fire', flicker: 0.3 }); flicker(S, 'fire');
-    S.light([0, 4.2, 2], '#ffc080', 30, 16);
+    S.light([0, 4.2, 2], '#ffc080', king ? 10 : 20, 16);
     S.light([-6, 3, -1], '#7090ff', 18, 12);
     S.light([0, 2.5, -3], '#ffb070', 10, 8);
   } else {

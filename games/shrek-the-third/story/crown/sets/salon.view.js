@@ -6,12 +6,12 @@ const PI = Math.PI;
 const FAB = ['#8a2a4a', '#3a4a9a', '#c87a3a', '#5a8a5a', '#d8a0b8', '#6a3a8a', '#d8b850'];
 
 export const build = stage(async S => {
-  const G = S.G, R = S.rand, gold = 'm#d0a040', trim = 'p#e8d8c8';
-  G.floor('parquet', -7, -6, 7, 6); coffers(G, -7, -6, 7, 6, 5.5, 'p#e0d0c0', 'p#c8a8a8', 2);
+  const G = S.G, R = S.rand, gold = 'm#d0a040', trim = 'p#d8c0a0';
+  G.floor('parquet', -7, -6, 7, 6); coffers(G, -7, -6, 7, 6, 5.5, 'w#5a3420', 'p#b89878', 2);
   A.rugOn(S, G, 0, 0, 7, 7, Pt.rug({ pal: ['#5a2a4a', '#d8b060', '#2a3a5a'] }));
   const mirror = (x, y, w, h) => { A.archCard(G, 'g#a8b8c8', x, y, 0.06, w, h); A.frame(G, gold, x, y, w, h, 0.18, 0.2); G.box(gold, x, y - 0.15, 0.1, w + 0.4, 0.15, 0.2); };
   A.walls(G, -7, -6, 7, 6, (s, w) => {
-    A.wall(G, 'd#a86a78', w, 5.5); A.wainscot(G, trim, 'p#d8c4b0', w, 1.1); A.moulding(G, trim, w, 5, 0.3, 0.25);
+    A.wall(G, 'd#7a3a48', w, 5.5); A.wainscot(G, trim, 'p#c0a888', w, 1.1); A.moulding(G, trim, w, 5, 0.3, 0.25);
     if (s === 'n') { mirror(-2, 1.3, 1.8, 2.8); mirror(2, 1.3, 1.8, 2.8); A.picture(S, G, 0, 2, 1.2, 1.5, royal(0)); for (const d of [-4.5, 4.5]) A.sconce(G, S, d, 2.5); }
     if (s === 'e') { mirror(1, 1.1, 2.6, 3.2); for (const d of [-1, 1]) G.drape('c#6a2a4a', 1 + d * 1.8, 0, 0.3, 1, 4.8, { gather: 0.5, side: d }); }
     if (s === 's') { A.door(G, 0, 2.6, 3.8, { trim }); A.picture(S, G, -4, 1.8, 1.4, 1.8, royal(2)); A.picture(S, G, 4, 1.8, 1.4, 1.8, royal(1)); }
@@ -35,5 +35,5 @@ export const build = stage(async S => {
   [[4.8, -4.6, 0], [-4.8, -4.6, 1], [5.8, 4.2, 4]].forEach(([x, z, c]) => { G.cyl('w#4a2a1a', x, 0, z, 0.03, 1, { seg: 6 }); G.cyl('w#4a2a1a', x, 0, z, 0.25, 0.05); G.lathe('d' + FAB[c], x, 0.2, z, [[0.55, 0], [0.45, 0.4], [0.18, 0.95], [0.22, 1.2], [0.2, 1.35], [0.06, 1.45], [0.05, 1.6], [0, 1.62]], { seg: 16 }); G.ring('c#f8f4f8', x, 1.65, z, 0.2, 0.06); });
   for (let i = 0; i < 6; i++) G.cyl('c' + FAB[i], -6.5 + (i % 3) * 0.3, 0, 4 + Math.floor(i / 3) * 0.35, 0.14, 1.3 + (i % 2) * 0.2, { seg: 10 });
   A.chandelier(G, S, 0, 3.9, 0, 0.9, 1.6);
-  S.light([0, 3.8, 1.5], '#ffd8b0', 45, 16); S.light([-3, 3, -1], '#ffc8a0', 18, 10); S.light([3, 3, -1], '#ffc8a0', 18, 10);
+  S.light([0, 3.6, 1.5], '#ffc890', 40, 16); S.light([-3, 3, -1], '#ffc8a0', 18, 10); S.light([3, 3, -1], '#ffc8a0', 18, 10);
 });

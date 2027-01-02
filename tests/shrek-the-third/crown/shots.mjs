@@ -14,22 +14,26 @@ let bad = 0;
 const check = async () => { const i = await p.evaluate(() => window.capture.info()); if (i.error || i.faults.length || i.warnings.length) { bad++; console.log('PROBLEM', JSON.stringify(i)); } return i; };
 
 if (mode === 'set') {
-  const cams = await p.evaluate(async a => {
-    const C = window.capture, cast = a.cast ? String(a.cast).split(',') : ['shrek'];
-    await C.stage({ set: a.id, stage: { variant: a.variant, look: a.look }, cast, run(g) {
-      const M = g.setDef.marks, keys = ['start', 'center', ...Object.keys(M)].filter((k, i, l) => M[k] && l.indexOf(k) === i);
-      cast.forEach((c, i) => g.spawn('c' + i, c, keys[i % keys.length]));
-    } });
-    if (a.cams) return String(a.cams).split(';').map(s => s.split(',').map(Number));
-    const g = C.g, d = g.setDef; if (d.cams) return d.cams;
-    const M = d.marks, o = g.where(M.center ? 'center' : 'start').pos, s = g.mark('start');
-    return [[s[0] - Math.sin(s[3]) * 4, s[1] + 3, s[2] - Math.cos(s[3]) * 4, o[0], o[1] + 1.5, o[2]]];
-  }, { ...a, id });
-  for (const [i, c] of cams.entries()) {
-    await p.evaluate(async c => { const C = window.capture; C.g.cam.shot({ pos: c.slice(0, 3), look: c.slice(3, 6), fov: c[6] || 55, aperture: 0 }); await C.seek(0.5, 0.2); await C.step(1 / 30, 2); }, c);
-    await snap(String(i));
+  // id may be a list: c-hall,c-hall:ball
+  for (const one of id.split(',')) {
+    const [sid, v] = one.split(':'), variant = v || a.variant;
+    const cams = await p.evaluate(async a => {
+      const C = window.capture, cast = a.cast ? String(a.cast).split(',') : ['shrek'];
+      await C.stage({ set: a.id, stage: { variant: a.variant, look: a.look }, cast, run(g) {
+        const M = g.setDef.marks, keys = ['start', 'center', ...Object.keys(M)].filter((k, i, l) => M[k] && l.indexOf(k) === i);
+        cast.forEach((c, i) => g.spawn('c' + i, c, keys[i % keys.length]));
+      } });
+      if (a.cams) return String(a.cams).split(';').map(s => s.split(',').map(Number));
+      const g = C.g, d = g.setDef; if (d.cams) return d.cams;
+      const M = d.marks, o = g.where(M.center ? 'center' : 'start').pos, s = g.mark('start');
+      return [[s[0] - Math.sin(s[3]) * 4, s[1] + 3, s[2] - Math.cos(s[3]) * 4, o[0], o[1] + 1.5, o[2]]];
+    }, { ...a, id: sid, variant });
+    for (const [i, c] of cams.slice(0, +a.max || 99).entries()) {
+      await p.evaluate(async c => { const C = window.capture; C.g.cam.shot({ pos: c.slice(0, 3), look: c.slice(3, 6), fov: c[6] || 55, aperture: 0 }); await C.seek(0.5, 0.2); await C.step(1 / 30, 2); }, c);
+      await snap(id.includes(',') ? `${sid.replace('c-', '')}${v ? '_' + v : ''}-${i}` : String(i));
+    }
+    console.log(one, JSON.stringify((await check()).stats));
   }
-  console.log(JSON.stringify((await check()).stats));
 } else {
   const info = await p.evaluate(id => window.capture.load(id, { hud: 'full' }), id);
   const beats = a.beats !== undefined ? String(a.beats).split(',').map(Number) : info.beats.map((_, i) => i);

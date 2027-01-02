@@ -2,10 +2,12 @@
 import s0 from './sets/bedroom.js';
 import s1 from './sets/docks.js';
 import s2 from './sets/hall.js';
-import s3 from './sets/rodeo.js';
-import s4 from './sets/theatre.js';
+import s3 from './sets/pond.js';
+import s4 from './sets/rodeo.js';
+import s5 from './sets/salon.js';
+import s6 from './sets/theatre.js';
 import { MODEL_IDS } from './lib/model-ids.js';
-const list = [['bedroom', s0], ['docks', s1], ['hall', s2], ['rodeo', s3], ['theatre', s4]];
+const list = [['bedroom', s0], ['docks', s1], ['hall', s2], ['pond', s3], ['rodeo', s4], ['salon', s5], ['theatre', s6]];
 export const sets = Object.fromEntries(list.map(([n, s]) => [s.id, { view: () => import(`./sets/${n}.view.js`), ...s }]));
 // Crown props usable on any set: g.addProp(id, { model: 'c-name' }).
 const load = name => async () => { const [{ modelCtx }, { MODELS }] = await Promise.all([import('./view/stage.js'), import('./view/models.js')]); return async (V, p) => { const o = MODELS[name](await modelCtx(V), p); await o.userData.ready; return o; }; };

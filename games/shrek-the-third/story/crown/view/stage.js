@@ -30,7 +30,7 @@ export function mergeGlb(G, src, o = {}) {
     else spec = { mat: n.material };
     if (o.swap?.[mn]) spec = o.swap[mn];
     const b = G.use(spec), r = G.cur, i0 = b.count, nm = new THREE.Matrix3().getNormalMatrix(n.matrixWorld), tint = o.tint ? new THREE.Color(o.tint) : null;
-    const keep = r.uv; r.uv = 1;
+    const keep = r.uv; r.uv = r.glb || 1;
     for (let i = 0; i < P.count; i++) {
       _v.fromBufferAttribute(P, i).applyMatrix4(n.matrixWorld); _n.fromBufferAttribute(N, i).applyMatrix3(nm);
       G.v(_v.x, _v.y, _v.z, _n.x, _n.y, _n.z, U ? U.getX(i) : 0, U ? -U.getY(i) : 0);
@@ -98,6 +98,7 @@ export const stage = fn => async ctx => {
     // A shaft of light from a to b.
     shaft(a, b, w0, w1, color = '#ffe0a0', k = 0.25) {
       if (detail < 1) return;
+      if (!mats.placeholder && R.addVolume) return R.addVolume({ type: 'shaft', pos: a, to: b, radius0: w0 * 0.6, radius: w1 * 0.6, color, intensity: k * 5 });
       (S._shafts ||= []).push({ a, b, w0, w1, color, k });
     },
     glow(pos, size, color = '#ffb060', k = 0.5) { (S._glows ||= []).push({ pos, size, color, k }); },
@@ -112,6 +113,8 @@ export const stage = fn => async ctx => {
     },
     prop(id, obj) { props[id] = obj; if (!obj.parent) root.add(obj); return obj; },
     water(o) { return R.addWater({ parent: root, ...o }); },
+    volume(o) { return !mats.placeholder && detail >= 1 ? R.addVolume?.(o) : null; },
+    mirror(o) { return !mats.placeholder && R.addReflector ? R.addReflector(o) : null; },
     terrain(o) { const t = world.terrain(o); root.add(t); return t; },
     grass(o) { if (detail < 1) return; try { const t = world.grass?.(o); if (t) root.add(t); } catch (e) { console.warn(e); } },
     backdrop(o) { try { const t = world.backdrop?.(o); if (t) root.add(t); } catch (e) { console.warn(e); } },
@@ -154,8 +157,8 @@ export const stage = fn => async ctx => {
     const v2 = new THREE.Vector2();
     pts.onBeforeRender = (r, sc, cam) => { r.getDrawingBufferSize(v2); mat.uniforms.scale.value = v2.y * 0.5 * cam.projectionMatrix.elements[5]; };
   }
-  const maxL = Math.max(2, q.lights ?? 8);
-  S.lights = lights.slice(0, maxL).map(l => { const h = R.addLight(l); if (l.name) S.state[l.name] = h; return h; });
+  const maxL = mats.placeholder ? Math.max(2, q.lights ?? 8) : 40;
+  S.lights = lights.slice(0, maxL).map((l, i) => { const h = R.addLight({ priority: Math.max(0, 0.6 - i * 0.15), ...l }); if (l.name) S.state[l.name] = h; return h; });
 
   let gen = ctx.g?.gen;
   const fresh = g => { if (g && g.gen !== gen) { gen = g.gen; for (const r of resets) r(); } };

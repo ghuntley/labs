@@ -1,6 +1,7 @@
 // Staging helpers shared by the crown chapters. Pure simulation code.
 import { clamp, lerp, dist2, mix3, local, yawTo, damp, damp3, easeOut, easeIn, backOut, linear, smooth } from '../../../core/math.js';
 import { TUNE } from './tune.js';
+import { MODEL_IDS } from './model-ids.js';
 export { clamp, lerp, dist2, mix3, local, yawTo, damp, easeOut, easeIn, backOut, linear, smooth };
 export { N, S, E, W, ring } from '../../../core/kit.js';
 
@@ -9,7 +10,7 @@ export function chapter(def) {
   const sets = new Set(def.sets || []); for (const b of def.beats) sets.add(b.set);
   const cast = new Set(def.cast || []); for (const l of Object.values(def.lines)) if (!l.vo) cast.add(l.who);
   for (const v of ['narrator', 'herald', 'crowd', 'heckler', 'man', 'woman', 'oldman', 'oldwoman', 'boy', 'girl', 'kid', 'guard', 'villain', 'chorus', 'instructor', 'teacher']) cast.delete(v);
-  return { ...def, sets: [...sets], cast: [...cast] };
+  return { ...def, sets: [...sets], cast: [...cast], custom: [...(def.custom || []), ...MODEL_IDS.map(m => 'c-' + m)] };
 }
 
 // ---- positions
@@ -52,13 +53,14 @@ export const mount = (who, host, o = {}) => who.attach(host, o.off || [0, host.h
 export function drop(g, who, at) { who.attach(null, null, { base: 'idle' }); who.mode = 'ground'; if (at) who.place(at); else who.place(g.world.spot(who.pos, who.radius)); return who; }
 
 // ---- props
-export const prop = (g, id, kind, at, o = {}) => g.addProp(id, { kind, at, size: [0.6, 0.6, 0.6], ...o });
-export const breakable = (g, id, kind, at, o = {}) => g.addProp(id, { kind, at, size: kind === 'barrel' ? [0.7, 1, 0.7] : kind === 'vase' ? [0.5, 0.8, 0.5] : [0.9, 0.9, 0.9], solid: true, breakable: true, coins: 3, cam: false, mat: kind === 'vase' ? 'glass' : 'wood', ...(kind === 'vase' ? { breakSfx: 'pottery_break' } : {}), ...o });
+const kindOf = kind => (kind.startsWith('c-') ? { kind, model: kind } : { kind });
+export const prop = (g, id, kind, at, o = {}) => g.addProp(id, { ...kindOf(kind), at, size: [0.6, 0.6, 0.6], ...o });
+export const breakable = (g, id, kind, at, o = {}) => g.addProp(id, { ...kindOf(kind), at, size: kind === 'barrel' ? [0.7, 1, 0.7] : kind === 'vase' ? [0.5, 0.8, 0.5] : [0.9, 0.9, 0.9], solid: true, breakable: true, coins: 3, cam: false, mat: kind === 'vase' ? 'glass' : 'wood', ...(kind === 'vase' ? { breakSfx: 'pottery_break' } : {}), ...o });
 export const breakables = (g, list, kind = 'crate', o) => list.map((p, i) => breakable(g, `brk${g.seq}_${i}`, Array.isArray(kind) ? kind[i % kind.length] : kind, p, o));
 // Keep a prop in an actor's hands.
 export function holdProp(g, p, a, o = [0, 1, 0.5]) { const f = () => { p.pos = a.at(...o); p.rot[1] = p.yaw = a.yaw; }; f(); return g.every(f); }
 export function wobble(g, p, k = 0.15, dur = 0.6) { const r0 = p.rot[2]; return g.tween(dur, (u, raw) => { p.rot[2] = r0 + Math.sin(raw * 25) * k * (1 - raw); }, linear); }
-export function toss(g, kind, from, to, dur = 0.6, o = {}) { const p = g.addProp('toss' + ++g.seq, { kind, pos: P(g, from), size: [0.4, 0.4, 0.4], data: o.data, scale: o.scale || 1 }); return g.leap(p, to, dur, { arc: o.arc ?? 1.2, spin: o.spin ?? 1 }).then(() => { if (!o.keep) p.remove(); o.then?.(p); return p; }); }
+export function toss(g, kind, from, to, dur = 0.6, o = {}) { const p = g.addProp('toss' + ++g.seq, { ...kindOf(kind), pos: P(g, from), size: [0.4, 0.4, 0.4], data: o.data, scale: o.scale || 1 }); return g.leap(p, to, dur, { arc: o.arc ?? 1.2, spin: o.spin ?? 1 }).then(() => { if (!o.keep) p.remove(); o.then?.(p); return p; }); }
 export function pop(g, p, dur = 0.35) { const s = p.scale || 1; p.show(true); return g.tween(dur, u => { p.scale = Math.max(0.01, s * u); }, backOut); }
 
 // ---- feedback
@@ -86,17 +88,48 @@ export function quip(g, id) { if (!chatting(g)) chat(g, id); }
 export const shot = (g, pos, look, o = {}) => g.cam.shot({ pos, look, fov: 45, ...o });
 // A moving shot: from pos to pos2.
 export const move = (g, pos, pos2, look, dur = 4, o = {}) => g.cam.shot({ pos, look, fov: 45, dur, to: { pos: pos2, look: o.look2 || look, fov: o.fov2 }, ...o });
-export const frame = (g, a, kind = 'medium', o = {}) => g.cam.frame(a, kind, { dur: 4, push: 0.05, ...o });
+export const frame = (g, a, kind = 'medium', o = {}) => cover(g, g.actor(a), kind, { dur: 4, push: 0.05, ...o });
+// g.cam.frame that steps around bystanders and walls.
+export function cover(g, a, kind, o = {}) {
+  let r = g.cam.frame(a, kind, o);
+  if (!a || o.angle !== undefined || kind === 'ots') return r;
+  const from = o.from ? g.actor(o.from) : null, skip = kind === 'two' ? [a, from] : [a];
+  const want = { ecu: 0.7, close: 1.25, medium: 2.4, full: 4.8, wide: 9, low: 2.8, high: 4 }[kind];
+  const bad = () => { const c = g.cam.s?.from || g.cam; return blocked(g, c.pos, c.look, skip) || (want && dist2(c.pos, c.look) < want * a.frame * (o.zoom ?? 1) * 0.6); };
+  if (!bad()) return r;
+  const sd = o.side ?? 1, tries = kind === 'two' ? [{ side: -sd }] : [{ side: -sd }, { angle: sd * 1.0 }, { angle: -sd * 1.0 }, { angle: 0.05 }, { angle: sd * 1.5 }, { angle: -sd * 1.5 }];
+  for (const t of tries) { r = g.cam.frame(a, kind, { ...o, ...t }); if (!bad()) return r; }
+  return g.cam.frame(a, kind, o);
+}
+// Conversation with coverage that avoids bystanders. Same shape as g.talk.
+export async function say(g, list, o = {}) {
+  const L = typeof list === 'string' ? g.group(list) : list, kinds = o.kinds || ['medium', 'close', 'two', 'medium', 'close', 'ots'];
+  const cast = [...new Set(L.filter(i => typeof i === 'string').map(i => { const l = g.lineDef(i); return l.vo ? null : g.speaker(l); }).filter(Boolean))];
+  let n = o.n || 0, prev = null;
+  for (const id of L) {
+    if (typeof id === 'function') { await id(g); continue; }
+    if (typeof id === 'number') { await g.wait(id); continue; }
+    const l = g.lineDef(id), a = l.vo ? null : g.speaker(l);
+    const other = (l.to && g.actor(l.to)) || (o.to && g.actor(o.to) !== a && g.actor(o.to)) || (prev && prev !== a ? prev : cast.find(c => c !== a)) || (a !== g.player ? g.player : null);
+    let kind = l.cam || kinds[n++ % kinds.length];
+    if (a && (kind === 'ots' || kind === 'two') && (!other || other === a || dist2(a.pos, other.pos) > 6 || Math.max(a.frame, other.frame) / Math.min(a.frame, other.frame) > 2.2)) kind = 'medium';
+    if (a && other && other !== a) { a.look(other); other.look(a); if (o.turn) a.turn(other); }
+    if (a && g.cine && !g.skipping && o.cam !== false) cover(g, a, kind, { from: other, side: o.side ?? 1, dur: g.lineDur(l) + 0.5, push: 0.06 });
+    await g.say(id, { gap: o.gap ?? (g.quick ? 0 : 0.22) });
+    if (a) prev = a;
+  }
+  if (!o.keepLook) for (const c of cast) c.look(null);
+}
 // Speak with a chosen framing: await line(g, 'x.1', 'close', {side:-1})
 export function line(g, id, kind, o = {}) {
   const l = g.lineDef(id), a = l.vo ? null : g.speaker(l), to = o.to ? g.actor(o.to) : l.to ? g.actor(l.to) : null;
   if (a && to && to !== a) { a.look(to); if (o.mutual !== false) to.look(a); if (o.turn) a.turn(to); }
-  if (kind && a && !g.skipping) g.cam.frame(o.on || a, kind, { from: o.from || to, dur: g.lineDur(l) + 0.4, push: 0.05, ...o });
+  if (kind && a && !g.skipping) cover(g, g.actor(o.on) || a, kind, { from: o.from || to, dur: g.lineDur(l) + 0.4, push: 0.05, ...o });
   return g.say(id, { gap: o.gap ?? (g.quick ? 0 : 0.2), anim: o.anim, to: o.to });
 }
 // Cutscene that waits for background chatter first.
 export async function scene(g, fn, o) { await hush(g, o?.wait ?? 12); return g.scene(fn, o); }
-export const convo = (g, list, o = {}) => scene(g, () => g.talk(list, o), o);
+export const convo = (g, list, o = {}) => scene(g, () => say(g, list, o), o);
 // Opening narration over a camera move.
 export async function intro(g, id, cam, o = {}) {
   await g.scene(async () => {
@@ -113,8 +146,19 @@ export function unfix(g, o = {}) { g.cam.follow({ ...(g._camWas || {}), blend: 0
 // ---- flow
 export const beat = (g, s = 0.6) => g.wait(g.quick ? 0.05 : s);
 // A forgiving prompt: never blocks, returns true on success.
-export const tryQte = async (g, label, o = {}) => (await g.qte({ label, action: 'use', retry: false, window: 2, ...o })) !== 'miss';
-export const mustQte = (g, label, o = {}) => g.qte({ label, action: 'use', window: 2.4, ...o });
+// Control is suspended while a prompt is up, or the brawler would swallow the button.
+// Right after a cutscene the prompt holds the last shot.
+async function qte(g, o) {
+  const c = g.ctrl, b = g.cam.blend; let held = null;
+  if (c === 'walk') g.control('none');
+  if (!g.cine && g.cam.mode === 'follow' && b && b.t < 0.2) { held = { ...g.cam.opts }; g.cam.shot({ pos: b.from.pos, look: b.from.look, fov: b.from.fov }); }
+  const r = await g.qte(o);
+  if (c === 'walk' && g.ctrl === 'none') g.control('walk');
+  if (held) g.after(0.05, () => { if (!g.cine && g.cam.mode === 'shot' && !g.ui.qte && !g.ui.activity) g.cam.follow({ ...held, blend: 0.6 }); });
+  return r;
+}
+export const tryQte = async (g, label, o = {}) => (await qte(g, { label, action: 'use', retry: false, window: 2, ...o })) !== 'miss';
+export const mustQte = (g, label, o = {}) => qte(g, { label, action: 'use', window: 2.4, ...o });
 // Walk somewhere, with optional chatter on the way.
 export async function go(g, t, text, o = {}) { if (o.chat) chat(g, o.chat); await g.reach(t, { text, r: o.r ?? 2, hint: o.hint }); }
 export async function act(g, t, label, text, o = {}) { if (o.chat) chat(g, o.chat); await g.use(t, label, { text, r: o.r, anim: o.anim, hint: o.hint }); }
@@ -137,4 +181,52 @@ export async function pick(g, prompt, options, o = {}) {
     tries++; g.sfx('prompt_miss'); await c.then?.(g); if (c.reply) await g.say(c.reply);
     left = left.filter(x => x !== c);
   }
+}
+
+// ---- more staging
+// Run a shared minigame with the hero pinned, so onTick may tilt or shift them.
+export async function staged(g, kind, o) {
+  const a = g.player, m = a.mode; if (m === 'ground') a.mode = 'fixed';
+  const r = await g.game(kind, o);
+  if (a.mode === 'fixed' && m === 'ground') a.mode = m; a.roll = 0; a.pitch = 0; return r;
+}
+// Hand control to another actor.
+export function take(g, a, o = {}) { if (g.player && g.player !== a) { g.player.team = 'neutral'; g.player.speed = 0; } a.follow(null); a.stop(); a.turn(null); return g.possess(a, o); }
+// Swap costume behind a puff.
+export async function change(g, a, costume, fx = 'poof') { g.fx(fx, { pos: a.chest, scale: 1.6 }); g.sfx('poof'); await g.wait(0.15); a.wear(costume); a.boing(0.5); }
+// Two-shot from a chosen side of the pair.
+export function pair(g, a, b, o = {}) {
+  const A = a.eye, B = b.eye, mid = mix3(A, B, 0.5), d = Math.max(o.min || 3.2, dist2(A, B) * (o.k || 1.9)) * (g.aspect < 1 ? 1.5 : 1);
+  const look = [mid[0], mid[1] - (o.down ?? 0.3), mid[2]], base = yawTo(a.pos, b.pos), sd = o.side ?? 1;
+  const at = yaw => local(mid, yaw, 0, o.up ?? 0.1, d);
+  let pos = at(o.yaw ?? base + sd * Math.PI / 2 + (o.turn || 0));
+  const ok = q => g.world.clear(look, q, 'cam') && !blocked(g, q, look, [a, b]);
+  if (o.yaw === undefined && !ok(pos)) {
+    for (const t of [0.5, -0.5, Math.PI, Math.PI + 0.5, Math.PI - 0.5, 0.9, -0.9]) { const q = at(base + sd * Math.PI / 2 + (o.turn || 0) + t); if (ok(q)) { pos = q; break; } }
+  }
+  return g.cam.shot({ pos, look, fov: o.fov || 42, dur: o.dur || 6, to: { pos: mix3(pos, look, o.push ?? 0.08) }, linear: true, blend: o.blend });
+}
+// Fire-and-forget: run away and vanish.
+export function exit(g, a, to, o = {}) { return a.go(to, { speed: o.speed || 5, timeout: o.timeout || 6, gait: o.gait }).then(() => { if (!o.keep) a.remove(); }); }
+// Knock someone over comically.
+export function floor_(g, a, clip = 'knockdown') { a.stop(); a.anim(clip); g.sfx('body_fall', { at: a, vol: 0.7 }); g.fx('ko_stars', { pos: a.top }); }
+export function rise(g, a) { a.stopAnim(); a.anim('get_up'); a.effect('dizzy', 0); }
+// A burst of small props flying outward.
+export function scatterProps(g, kinds, from, n = 6, r = 3, o = {}) {
+  const F = P(g, from);
+  for (let i = 0; i < n; i++) { const an = i / n * 6.283 + g.rand(), d = r * g.rand.range(0.5, 1); toss(g, kinds[i % kinds.length], F, [F[0] + Math.sin(an) * d, o.y ?? 0, F[2] + Math.cos(an) * d], g.rand.range(0.6, 1), { arc: o.arc ?? 2, spin: 2, keep: o.keep, scale: o.scale }); }
+}
+// Flames that read even without particles.
+export function blaze(g, at, s = 1) { const p = P(g, at), o = prop(g, 'blaze' + ++g.seq, 'c-blaze', p, { scale: s }), e = g.emit('fire', { pos: p, scale: s * 1.5 }); return { o, e, stop() { o.remove(); e.stop(); } }; }
+export { damp3 };
+// Is another actor standing between the camera and its subject?
+export function blocked(g, from, to, skip = []) {
+  const dx = to[0] - from[0], dz = to[2] - from[2], l2 = dx * dx + dz * dz || 1;
+  for (const c of g.actors.values()) {
+    if (skip.includes(c) || !c.visible || c.height < 0.6) continue;
+    const u = ((c.pos[0] - from[0]) * dx + (c.pos[2] - from[2]) * dz) / l2; if (u < -0.1 || u > 0.85) continue;
+    const y = from[1] + (to[1] - from[1]) * u; if (y > c.pos[1] + c.height + 0.2 || y < c.pos[1] - 0.5) continue;
+    if (Math.hypot(from[0] + dx * u - c.pos[0], from[2] + dz * u - c.pos[2]) < c.radius + 0.35) return true;
+  }
+  return false;
 }

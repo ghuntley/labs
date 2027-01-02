@@ -23,7 +23,7 @@ export class Geo {
       const d = typeof spec === 'string' ? this.mats(spec) : spec;
       const shadow = (d.shadow ?? true) && this.shadow, key = d.mat.uuid + (shadow ? 's' : 'n');
       let b = this.bufs.get(key); if (!b) this.bufs.set(key, b = new Buf(d.mat, !!d.vc, shadow));
-      _c.set(d.color ?? '#ffffff'); r = { b, c: [_c.r, _c.g, _c.b], uv: d.uv || 1 }; this.cache.set(spec, r);
+      _c.set(d.color ?? '#ffffff'); r = { b, c: [_c.r, _c.g, _c.b], uv: d.uv || 1, glb: d.glb }; this.cache.set(spec, r);
     }
     this.cur = r; this.b = r.b; return r.b;
   }

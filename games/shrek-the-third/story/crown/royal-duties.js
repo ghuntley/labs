@@ -1,5 +1,5 @@
 import lines from './lines/royal-duties.js';
-import { chapter, sit, lie, stand, pin, fly, react, lookAll, idle, circle, hop, glide, prop, breakables, toss, bonk, thud, chat, hush, quip, shot, move, frame, line, scene, convo, intro, fix, unfix, beat, tryQte, mustQte, go, act, extra, note, trail, end, easeIn, easeOut, N, S, E, W } from './lib/kit.js';
+import { chapter, staged, sit, lie, stand, pin, fly, react, lookAll, idle, circle, hop, glide, prop, breakables, toss, bonk, thud, chat, hush, quip, shot, move, frame, line, scene, convo, intro, fix, unfix, beat, tryQte, mustQte, go, act, extra, note, trail, end, easeIn, easeOut, N, S, E, W } from './lib/kit.js';
 import { herd, timing, charge } from './lib/games.js';
 
 const DRONKS = ['coco', 'peanut', 'bananas', 'coco', 'peanut', 'bananas'];
@@ -109,7 +109,7 @@ export default chapter({
         await line(g, 'knight.2', 'close', { to: sh });
       });
       fix(g, [4.5, 3.8, -17.2], [0, 2.7, -18.1], { fov: 45 });
-      await g.game('balance', { text: 'Steady the enormous sword', dur: 7, label: 'Sword control', drift: 0.7,
+      await staged(g, 'balance', { text: 'Steady the enormous sword', dur: 7, label: 'Sword control', drift: 0.7,
         onTick(g, s) { sh.roll = (s.v - 0.5) * 0.35; sq.emote(s.ok ? 'sheepish' : 'fear'); },
         onStep(g, i, ok) { if (!ok) { g.fx('sweat', { pos: sq.top }); g.sfx('gasp', { vol: 0.4 }); } } });
       sh.roll = 0;

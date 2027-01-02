@@ -34,7 +34,7 @@ function steed(g, ch) {
 }
 function gallop(g, ch) {
   ch.mode = 'fixed'; const y0 = ch.pos[1]; let k = 0;
-  const stop = g.every(() => { ch.pos[1] = y0 + Math.abs(Math.sin(g.time * 9)) * 0.12; ch.pitch = Math.sin(g.time * 9) * 0.06; if ((k -= g.dt) <= 0) { k = 0.7; g.sfx('coconuts', { vol: 0.6 }); } });
+  const stop = g.every(dt => { ch.pos[1] = y0 + Math.abs(Math.sin(g.time * 9)) * 0.12; ch.pitch = Math.sin(g.time * 9) * 0.06; if ((k -= dt) <= 0) { k = 0.7; g.sfx('coconuts', { vol: 0.6 }); } });
   return () => { stop(); ch.pos[1] = y0; ch.pitch = 0; ch.mode = 'ground'; };
 }
 

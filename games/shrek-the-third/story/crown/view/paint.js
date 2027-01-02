@@ -46,7 +46,7 @@ export function grime(x, w, h, r, n = 40, a = 0.08, col = '40,25,10') {
   for (let i = 0; i < n; i++) { const px = r() * w, py = r() * h, rad = (0.03 + r() * 0.15) * Math.max(w, h), g = x.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, `rgba(${col},${a * r()})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
 }
 export function vignette(x, w, h, a = 0.5, col = '30,18,8') { const g = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(1, `rgba(${col},${a})`); x.fillStyle = g; x.fillRect(0, 0, w, h); }
-export function grad(x, w, h, stops, horiz) { const g = horiz ? x.createLinearGradient(0, 0, w, 0) : x.createLinearGradient(0, 0, 0, h); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); x.fillStyle = g; x.fillRect(0, 0, w, h); }
+export function grad(x, w, h, stops, horiz) { const g = horiz ? x.createLinearGradient(0, 0, w, 0) : x.createLinearGradient(0, 0, 0, h); stops.forEach((s, i) => g.addColorStop(stops.length > 1 ? i / (stops.length - 1) : 0, s)); x.fillStyle = g; x.fillRect(0, 0, w, h); }
 export const circ = (x, cx, cy, r, col) => { x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); };
 export const ell = (x, cx, cy, rx, ry, col, rot = 0) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, rx, ry, rot, 0, 7); x.fill(); };
 export function poly(x, pts, col) { x.fillStyle = col; x.beginPath(); pts.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); x.closePath(); x.fill(); }

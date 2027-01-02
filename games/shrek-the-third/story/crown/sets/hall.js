@@ -27,7 +27,7 @@ export default {
   variants: {
     ball: {
       look: 'palace-night', ambience: 'ballroom', replaceColliders: true,
-      env: { sun: { dir: [0.4, 0.7, -0.6], intensity: 0.4, color: '#ffb070' } },
+      env: { sun: { dir: [0.4, 0.7, -0.6], intensity: 0.5, color: '#ffb070' }, ambient: 0.7, exposure: 1.15 },
       colliders: [...shell,
         { min: [-14, D, -19.2], max: [-4, 12, -18.8] }, { min: [4, D, -19.2], max: [14, 12, -18.8] },
         { min: [-4, D, -19.2], max: [4, 8, -18.8], id: 'curtain', cam: false },

@@ -4,6 +4,7 @@ import { drawStd, GOLD, GREEN, RED, reticle, ringAt, timer } from './draw.js';
 import { clamp, lerp, dist, dist2, local, yawTo, damp, dampAngle, mix3, spline, pathLength, approach } from '../../../core/math.js';
 import { project } from '../../../core/layout.js';
 
+const K = kind => (kind.startsWith('c-') ? { kind, model: kind } : { kind });
 const ANY = ['attack', 'use', 'jump'];
 export const hit = (i, acts = ANY) => { let h = false; for (const a of acts) if (i.consume(a)) h = true; return h; };
 export const held = (i, acts = ANY) => acts.some(a => i.down[a]);
@@ -192,8 +193,8 @@ export function lanes(g, o = {}) {
         if (!dodge && s.last !== undefined) x = clamp(x, s.last - W * 1.1, s.last + W * 1.1); s.last = x;
         const kind = bad && !dodge ? o.bad : Array.isArray(o.kinds) ? o.kinds[s.made % o.kinds.length] : o.kind || 'c-tomato';
         const d = { x, y: H, bad, i: s.made, t: 0, warn: dodge ? (o.warn || TUNE.dodgeWarnSec) * ease(g) : 0 };
-        d.th = o.make ? o.make(g, s.made, bad, posOf(x, H)) : g.addProp('drop' + ++g.seq, { kind, pos: posOf(x, H), size: [0.5, 0.5, 0.5], scale: o.dropScale || 1 });
-        if (dodge || o.shadow !== false) d.mark = g.addProp('mark' + ++g.seq, { kind: bad ? 'c-warn' : 'c-spot', pos: posOf(x, 0.03), size: [1, 0.05, 1], scale: reach });
+        d.th = o.make ? o.make(g, s.made, bad, posOf(x, H)) : g.addProp('drop' + ++g.seq, { ...K(kind), pos: posOf(x, H), size: [0.5, 0.5, 0.5], scale: o.dropScale || 1 });
+        if (dodge || o.shadow !== false) d.mark = g.addProp('mark' + ++g.seq, { ...K(bad ? 'c-warn' : 'c-spot'), pos: posOf(x, 0.03), size: [1, 0.05, 1], scale: reach });
         if (!bad || dodge) s.total++;
         s.drops.push(d); s.made++;
       }
@@ -246,7 +247,7 @@ export function fling(g, o) {
         if (pl && o.anim !== null) { if (tgt) pl.turn(posOf(tgt)); pl.anim(o.anim || 'throw', { speed: 1.5 }); }
         g.sfx('throw');
         let to; if (tgt) { to = posOf(tgt); tgt.hit = true; s.flying++; } else { const any = m ? posOf(m) : g.cam.look; to = [any[0] + g.rand.range(-2, 2), Math.max(0, any[1] - 1.5), any[2] + g.rand.range(-1, 1)]; }
-        const p = g.addProp('fl' + ++g.seq, { kind: o.kind || 'c-tomato', pos: from, size: [0.3, 0.3, 0.3], scale: o.scale || 1 });
+        const p = g.addProp('fl' + ++g.seq, { ...K(o.kind || 'c-tomato'), pos: from, size: [0.3, 0.3, 0.3], scale: o.scale || 1 });
         g.leap(p, to, o.flight || TUNE.tossFlightSec, { arc: o.arc ?? 1, spin: 2 }).then(() => {
           p.remove();
           if (tgt) { s.flying--; s.got++; const q = posOf(tgt); g.fx(o.fx || 'hit', { pos: q }); g.sfx(o.sfx || 'bonk', { pos: q }); g.score(25, 'fling'); const w = g.where(tgt.t); if (w.prop?.breakable) w.prop.destroy(); o.onHit?.(g, tgt.i, tgt.t); if (o.respawn) tgt.hit = false; }
@@ -269,7 +270,7 @@ export function course(g, o) {
   const n = o.n || 14, items = (o.items || Array.from({ length: n }, (_, i) => ({ u: 0.08 + 0.86 * i / n, x: Math.sin(i * 1.7) * W * 0.7, y: o.fly ? Math.sin(i * 2.3) * (o.rise || 3) * 0.7 : 0, bad: o.bad !== false && i % (o.badEvery || 3) === 2 }))).map((m, i) => {
     const { c, yaw } = at(m.u), kind = m.kind || (m.bad ? (Array.isArray(o.bad) ? o.bad[i % o.bad.length] : o.bad || 'c-rock') : o.good || 'c-ring');
     const p = local(c, yaw, m.x, (m.y || 0) + (m.bad ? 0 : o.lift ?? 0), 0);
-    return { ...m, i, p, th: g.addProp('crs' + i, { kind, pos: p, yaw, size: [1, 1, 1], scale: m.scale || (m.bad ? o.badScale : o.goodScale) || 1 }) };
+    return { ...m, i, p, th: g.addProp('crs' + i, { ...K(kind), pos: p, yaw, size: [1, 1, 1], scale: m.scale || (m.bad ? o.badScale : o.goodScale) || 1 }) };
   });
   const total = items.filter(m => !m.bad).length, R = (o.reach || TUNE.courseHitM) * k;
   const camWas = { ...g.cam.opts }, [back, up] = o.cam || [8 * k, 3.5 * k];

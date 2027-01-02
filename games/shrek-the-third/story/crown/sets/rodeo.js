@@ -84,6 +84,8 @@ export default {
     bakeryGlass: { kind: 'glass', pos: [-9.9, 0.9, 40], yaw: E, size: [4, 2.4, 0.1], mat: 'glass', breakable: false },
   },
   env: { sun: { dir: [-0.55, 0.75, -0.35] }, dress: { theme: 'street', density: 0.5, keepOut: [[0, 0, 9], [0, 20, 8], [0, -40, 5], [0, 60, 8]] } },
+  assets: ['assets/crown/booth.glb', 'assets/crown/gate.glb', 'assets/crown/castle.glb'],
+  cams: [[2, 3, -69, 3, 5, -40], [3, 2.5, -35, -2, 5, 20], [-4, 2.5, 2, 10, 3, 9], [2, 4, 40, 0, 14, 90], [0, 30, -70, 0, 0, 10]],
   variants: {
     mourning: { look: 'overcast', ambience: 'wind' },
     attack: { look: 'day', ambience: 'town_chaos' },

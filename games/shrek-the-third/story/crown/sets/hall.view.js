@@ -24,7 +24,7 @@ export const build = stage(async S => {
   G.floor(ball ? 'parquet' : 'marble_check', X0, Z0, X1, Z1, 0);
   // carpet and dais
   G.box(carpet, 0, 0, 7.5, 4, 0.03, 33, { b: 0 }); for (const s of [-1, 1]) G.box(gold, s * 1.9, 0, 7.5, 0.1, 0.04, 33, { b: 0 });
-  G.span(stone, X0, 0, Z0, X1, D, -14, { b: 0 }); G.floor('marble', X0, Z0, X1, -14, D + 0.005);
+  G.span(stone, X0, 0, Z0, X1, D, -14, { b: 0 }); G.floor(ball ? 'planks' : 'marble', X0, Z0, X1, -14, D + 0.005);
   G.stairs('p#cfc4b4', 0, 0, -9, 10, D, 5, 8);
   for (let i = 0; i < 8; i++) G.box(carpet, 0, (i + 1) * D / 8 - D / 8, -9 - (i + 0.5) * 5 / 8 + 0.01, 5, D / 8 + 0.02, 5 / 8 + 0.03, { b: 0 });
   G.box(carpet, 0, D, -18, 5, 0.03, 8, { b: 0 });
@@ -97,7 +97,13 @@ export const build = stage(async S => {
       for (let i = 0; i < 4; i++) G.surf('c#2a3a8a', 8, 3, (u, v) => [-4 + i * 2 + u * 2, 8.5 - v * (0.5 + Math.sin(u * PI) * 0.6), 0.45 + Math.sin(u * PI) * 0.1], { flip: true });
     });
     curtains(S, 'curtain', 8, 8.5, 'c#34448e');
-    // backstage
+    // backstage: heavy drapes and a tapestry along the rear wall
+    G.drape('c#3a2a4a', 0, D, Z0 + 0.5, 28, 9, { depth: 0.15, folds: 60, back: false });
+    G.at(0, D, Z0 + 0.75, 0, () => { A.picture(S, G, 0, 0.8, 5, 3.4, Pt.landscape({ sky: ['#8a6a50', '#c8a070'], hills: ['#6a6a4a', '#5a5a3a', '#4a4a2a'] }), { px: 384, frame: 'c#6a4a2a' }); for (const d of [-1, 1]) { A.sconce(G, S, d * 4, 2.6); A.sconce(G, S, d * 9, 2.6); } });
+    for (const s of [-1, 1]) G.at(s * 13.6, D, -22.5, -s * PI / 2, () => G.drape('c#3a2a4a', 0, 0, 0, 7, 9, { depth: 0.15, back: false }));
+    for (let i = 0; i < 6; i++) G.cyl('c#8a7a60', -12 + i * 0.3, D, -19.6, 0.02, 10, { seg: 4 });
+    for (let i = 0; i < 3; i++) G.box('c#8a7a60', -11.6 + i * 0.6, D + 3 + i, -19.6, 0.3, 0.5, 0.3, { b: 0.08 });
+    S.bake('c-rack', 9, D, -25, 0);
     G.at(0, D, -19.25, PI, () => { for (let i = -6; i <= 6; i++) if (Math.abs(i) > 2) G.box('w#4a3424', i * 2.2, 0, 0.05, 0.15, 5.5, 0.12, { b: 0 }); });
     A.crate(G, -11, D, -24.5, 1.2); A.crate(G, -12.4, D, -24.6, 1); A.crate(G, -11.6, D + 1.2, -24.5, 0.8, 0.4);
     G.at(-7, D, -25.3, 0, () => { A.table(G, 2.4, 0.8, 0.85); A.candle(G, -0.8, 0.85, 0, 0.25, S); A.candle(G, 0.8, 0.85, 0, 0.3, S); });
@@ -106,6 +112,8 @@ export const build = stage(async S => {
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) A.garland(G, [s * 9.5, 8.5, COLS[i]], [s * 9.5, 8.5, COLS[i + 1]], 1.4, ['#e8c060', '#c83a3a', '#f0e8d8']);
     for (let i = 0; i < 200; i++) { const s = i % 2 ? 1 : -1, x = s * R.range(2.6, 8.6), z = R.range(-5, 20); if ([[-6.5, -6], [6.5, 2], [-6.5, 9], [6.5, 14]].some(([a, b]) => Math.abs(x - a) < 1.6 && Math.abs(z - b) < 2.6)) continue; if (Math.abs(x) < 5.8 && z < 6) continue; spots.push([x, 0, z, Math.atan2(-x, -16 - z)]); }
     S.crowd(120, 'nobles', spots, 'idle', { name: 'crowd' });
-    S.light([0, 8, -12], '#ffc890', 200, 28); S.light([0, 8.5, 6], '#ffc080', 220, 32); S.light([0, 6, -22.5], '#ffb070', 60, 16); S.light([0, 8.5, 16], '#ffb070', 140, 26); S.light([-8, 5, -23], '#ff9a50', 25, 12);
+    const aisles = []; for (let i = 0; i < 160; i++) { const s = i % 2 ? 1 : -1, x = s * R.range(7.6, 13), z = R.range(-8, 22); if (COLS.some(c => Math.hypot(Math.abs(x) - 9.5, z - c) < 1.4)) continue; aisles.push([x, 0, z, -s * PI / 2 + R.range(-0.4, 0.4)]); }
+    S.crowd(110, 'nobles', aisles, 'idle', { name: 'aisles', hidden: true });
+    S.light([0, 8, -12], '#ffc890', 130, 28); S.light([0, 8.5, 6], '#ffc080', 150, 32); S.light([0, 5.5, -21.5], '#ffb070', 22, 14); S.light([0, 8.5, 16], '#ffb070', 100, 26); S.light([-8, 4.5, -23], '#ff9a50', 14, 12); S.light([8, 4.5, -23], '#ff9a50', 14, 12);
   }
 });

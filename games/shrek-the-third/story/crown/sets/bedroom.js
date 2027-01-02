@@ -37,9 +37,9 @@ export default {
   assets: ['assets/crown/royalbed.glb', 'assets/crown/bombe.glb'],
   cams: [[5, 3, 5, -1, 1.5, -4], [-6, 2.5, -2, 6, 1.5, 2], [3, 2.2, 0, 0, 1.2, -4.5]],
   variants: {
-    night: { look: 'candlelit', ambience: 'room', env: { sun: { dir: [-0.8, 0.5, 0.2], color: '#8098ff', intensity: 0.5 } } },
-    king: { look: 'candlelit', ambience: 'room', replaceColliders: true, colliders: [...shell, ...kingFurn], env: { sun: { dir: [-0.8, 0.5, 0.2], color: '#8098ff', intensity: 0.4 } },
-      marks: { start: [6.5, 0, 2, W], center: [0, 0, 1, N], harold: [0, 1.08, -3.35, S], kneel: [0, 0.3, -1.9, N], queen: [-1.9, 0.3, -3.2, 1.3], fiona: [1.9, 0.3, -2.6, -1.9], donkey: [3.6, 0, -0.6, -2.2], puss: [2.6, 0, 0.2, -2.6], secret: [-7, 0, -6, 0] },
+    night: { look: 'candlelit', ambience: 'room', env: { sun: { dir: [-0.8, 0.5, 0.2], color: '#8098ff', intensity: 0.4 }, ambient: 0.65, exposure: 1.25 } },
+    king: { look: 'candlelit', ambience: 'room', replaceColliders: true, colliders: [...shell, ...kingFurn], env: { sun: { dir: [-0.8, 0.5, 0.2], color: '#8098ff', intensity: 0.25 }, ambient: { intensity: 0.55, color: '#6070a0' }, exposure: 1.25 },
+      marks: { start: [6.5, 0, 2, W], center: [0, 0, 1, N], harold: [0, 1.08, -3.35, S], kneel: [0, 0.3, -1.9, N], queen: [-1.9, 0.3, -3.2, 1.3], fiona: [1.9, 0.3, -2.6, -1.9], donkey: [3.6, 0, -0.6, -2.2], puss: [3.0, 0, 1.2, -2.6], secret: [-7, 0, -6, 0] },
       cams: [[4, 2.6, 3, 0, 1.2, -3.4], [0.6, 1.7, -1.6, 0, 1.3, -3.4], [10, 2, 2, 0, 1.5, -2]] },
   },
 };
