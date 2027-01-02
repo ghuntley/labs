@@ -4,7 +4,7 @@ import * as THREE from '../gfx/three.js';
 import * as A from '../gfx/assets.js';
 import { MANIFEST } from './manifest.js';
 import { decode } from './geo.js';
-import { standard, glass, finish, blob, loadNoise } from './mat.js';
+import { standard, glass, fallback, blob, loadNoise } from './mat.js';
 import { PT } from './tuning.js';
 import { KINDS } from './kinds/index.js';
 import { rng, num } from './util.js';
@@ -93,20 +93,21 @@ export async function install(engine) {
       body.add(m); p.meshes.push(m);
     }
     // light through the set
-    let upd = null;
-    if (opts.lit !== false && engine.set?.attach) {
-      try { upd = engine.set.attach(body, { offset: (K.lightY ?? Math.max(0.15, Math.min(1.2, e.centre.y))) * p.scale }); } catch (err) { console.warn('attach', e.id, err); }
+    let upd = null; const set = engine.set, size = e.box.getSize(new THREE.Vector3()).multiplyScalar(p.scale);
+    for (const m of p.meshes) { const d = m.userData.d; if (d.kind === 'glass' || d.nocast || m.material.userData.noShadow) m.userData.castShadow = false; if (d.norecv) m.userData.receiveShadow = false; }
+    if (opts.lit !== false && set?.attach) {
+      const o = { offset: (K.lightY ?? Math.max(0.15, Math.min(1.2, e.centre.y))) * p.scale, person: false, crowd: false, occlude: !!man.blob, radius: Math.min(1.5, Math.max(size.x, size.z) * 0.4), ...(typeof K.light === 'function' ? K.light(p) : K.light) };
+      try { upd = set.attach(body, o); } catch (err) { console.warn('attach', e.id, err); }
     }
     for (const m of p.meshes) {
-      const d = m.userData.d, src = m.userData.src;
+      const src = m.userData.src;
       if (m.material !== src) p.own.push(m.material);
-      finish(src, m.material, engine.set?.env);
-      const clear = d.kind === 'glass' || d.nocast || src.userData.noShadow;
-      if (clear) m.castShadow = false;
-      if (d.norecv) m.receiveShadow = false;
+      if (!set?.field) fallback(m.material);
+      if (m.userData.castShadow === false) m.castShadow = false;
+      if (m.userData.receiveShadow === false) m.receiveShadow = false;
     }
     p.light = upd;
-    if (man.blob && q.level > 0 && opts.shadow !== false) { const s = e.box.getSize(_v); const b = blob(s.x * 1.25, s.z * 1.25, man.blob); body.add(b); p.own.push(b.geometry, b.material); p.blob = b; }
+    if (man.blob && q.level > 0 && opts.shadow !== false) { const b = blob(size.x / p.scale * 1.25, size.z / p.scale * 1.25, man.blob * (set?.field ? 0.6 : 1)); body.add(b); p.own.push(b.geometry, b.material); p.blob = b; }
     p.k = K.init?.(p) || {};
     for (const [k, v] of Object.entries(p.pending || {})) p.set(k, v);
     if (p.pendingClip) p.play(...p.pendingClip);
@@ -165,7 +166,7 @@ export async function install(engine) {
       if (l !== p.lod) { p.lod = l; for (const m of p.meshes) m.geometry = m.userData.lods[l]; }
     }
     p.k.update?.(dt);
-    if (p.light) (typeof p.light === 'function' ? p.light : p.light.update)?.call(p.light);
+    if (p.light && (p.jumped || !p.light.figure)) (typeof p.light === 'function' ? p.light : p.light.update)?.call(p.light);
   }
 
   const api = {

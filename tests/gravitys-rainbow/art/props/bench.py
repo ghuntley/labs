@@ -4,7 +4,7 @@ import os, sys, shutil, subprocess, math
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); PIPE = os.path.abspath(HERE + '/../pipe'); sys.path.insert(0, PIPE)
 from scene import Scene
-from common import GAME, LIB
+from common import LIB
 import build as B
 
 def sunrot(h, az):
@@ -19,14 +19,14 @@ def ground(S, tex, r=60, **k):
     m = S.mat('ground', ph=tex, size=1024, macro=0.5, **k); S.quad(m, (-r, 0, r), (2 * r, 0, 0), (0, 0, -2 * r))
 
 def day(S):
-    h = 'kloofendal_38d_partly_cloudy_puresky'; S.cfg['sky'] = {'hdri': h, 'rotate': sunrot(h, 60), 'ground': [0.12, 0.11, 0.1]}
-    ground(S, 'concrete_floor_worn_001')
+    h = 'kloofendal_38d_partly_cloudy_puresky'; S.cfg['sky'] = {'hdri': h, 'rotate': sunrot(h, 75), 'ground': [0.12, 0.11, 0.1]}
+    ground(S, 'concrete_floor_02', 60)
 def beach(S):
     h = 'spiaggia_di_mondello'; S.cfg['sky'] = {'hdri': h, 'rotate': sunrot(h, 70)}
-    ground(S, 'damp_beach_sand', 40)
+    ground(S, 'dense_sand', 40, gain=1.3)
 def sky(S):
-    h = 'kloofendal_38d_partly_cloudy_puresky'; S.cfg['sky'] = {'hdri': h, 'rotate': sunrot(h, 50), 'ground': [0.1, 0.12, 0.08]}
-    m = S.mat('g', color='#556644'); S.quad(m, (-2000, -400, 2000), (4000, 0, 0), (0, 0, -4000))
+    h = 'kloofendal_38d_partly_cloudy_puresky'; S.cfg['sky'] = {'hdri': h, 'rotate': sunrot(h, 110), 'ground': [0.16, 0.18, 0.17]}
+    m = S.mat('g', color='#556644'); S.quad(m, (-1, -400, 1), (2, 0, 0), (0, 0, -2))
     S.cfg['volume'] = [-40, -10, -40, 40, 30, 40]; S.cfg['reflections'] = [[0, 2, 0]]
 def hall(S):
     S.cfg['sky'] = [0.01, 0.012, 0.016]
@@ -40,8 +40,7 @@ def hall(S):
 ALL = dict(day=day, beach=beach, sky=sky, hall=hall)
 for n in sys.argv[1:] or ALL:
     i = 'bench_' + n
-    S = Scene(i, layout={'walk': [[-8, -8, 8, 8]], 'block': [], 'marks': {'start': [0, 0, 0, 0]}}, bake={'density': 8, 'cell': 2, 'spp': 64}, reflections=[[0, 1.5, 0]], volume=[-8, 0, -8, 8, 8, 8])
+    S = Scene(i, layout={'walk': [[-8, -8, 8, 8]], 'block': [], 'marks': {'start': [0, 0, 0, 0]}}, bake={'density': 8, 'cell': 2, 'spp': 64}, look={'autoExposure': False, 'motionBlur': 0}, reflections=[[0, 1.5, 0]], volume=[-8, 0, -8, 8, 8, 8])
     ALL[n](S); S.save()
-    subprocess.check_call([sys.executable, PIPE + '/build.py', i, '--fast'], cwd=PIPE)
     out = f'{LIB}/bench/{i}'; shutil.rmtree(out, ignore_errors=True); os.makedirs(f'{LIB}/bench', exist_ok=True)
-    shutil.move(f'{GAME}/assets/sets/{i}', out); shutil.move(f'{GAME}/js/sets/data/{i}.js', out + '/data.js')
+    subprocess.check_call([sys.executable, PIPE + '/build.py', i, '--fast', '--out', out], cwd=PIPE)

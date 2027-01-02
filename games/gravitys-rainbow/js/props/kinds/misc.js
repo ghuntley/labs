@@ -58,7 +58,7 @@ const cart = {
       update(dt) {
         // the ride scrolls the tunnel past a cart that stays put
         const set = p.engine.set; let v = speed ?? p.speed;
-        if (speed == null && set?.scroll) { v = PT.cartIdleMps; const z = set.root?.position.z ?? 0; if (last != null && dt > 0) { let d = z - last; if (d < -1) d += set.layout?.ride?.tile || 60; if (d > 0 && d < 5) v = d / dt; } last = z; }
+        if (speed == null && set?.scroll) { v = p.v ?? PT.cartIdleMps; const z = set.scrolled ?? set.root?.position.z ?? 0; if (last != null && dt > 0) { let d = z - last; if (d < -1) d += set.layout?.ride?.tile || 60; if (d >= 0 && d < 5) v = d / dt; } if (dt > 0) last = z; }
         p.v = damp(p.v ?? v, v, 5, dt); roll += p.v * dt / (p.man.wheelR || 0.2);
         for (let i = 0; i < 4; i++) if (B['wheel' + i]) B['wheel' + i].rotation.x = roll;
         const k = clamp(p.v / 20) * motion(p), t = p.t * PT.cartRattleHz;

@@ -1,28 +1,12 @@
 // Materials for props. Every lit material goes through engine.set.attach; extra light terms
-// (scattering, translucency, rim) are layered onto whatever lighting model attach leaves behind.
+// (scattering, translucency) are declared to the renderer's figure lighting.
 import * as THREE from '../gfx/three.js';
 import * as Assets from '../gfx/assets.js';
 import { Fn, Loop, If, Break, float, vec2, vec3, vec4, texture, uv, uniform, normalMap, normalView, positionView, positionViewDirection,
-  normalViewGeometry, diffuseColor, diffuseContribution, mix, max, min, dot, normalize, cross, length, abs, select, dFdx, dFdy, output,
-  pmremTexture, cameraWorldMatrix, luminance, mrt } from '../vendor/three.tsl.js';
+  normalViewGeometry, diffuseColor, diffuseContribution, mix, max, min, dot, normalize, cross, length, abs, select, dFdx, dFdy } from '../vendor/three.tsl.js';
 
-// Transparent extras must not overwrite the normals and velocities that ambient occlusion and TAA read.
-let keep = null;
-export function overlay(m) {
-  if (!keep) {
-    keep = mrt({}); delete keep.blendModes.output;
-    const b = new (mrt({}).getBlendMode('output').constructor)(THREE.CustomBlending);
-    b.blendSrc = b.blendSrcAlpha = THREE.ZeroFactor; b.blendDst = b.blendDstAlpha = THREE.OneFactor;
-    keep.getBlendMode = n => (n === 'output' ? mrt({}).getBlendMode('output') : b);
-    for (const n of ['normal', 'velocity', 'diffuse', 'diffuseColor', 'albedo', 'metalrough', 'metalness', 'roughness', 'emissive', 'specular', 'orm', 'depth', 'position', 'gbuffer']) keep.blendModes[n] = b;
-  }
-  m.mrtNode = keep; return m;
-}
-// Learn the renderer's own target names the first time an overlay is drawn.
-export function learnTargets(o) {
-  o.onBeforeRender = r => { const t = r.getMRT?.(); if (t && keep) for (const n in t.outputNodes) if (n !== 'output') keep.blendModes[n] = keep.blendModes.normal; };
-  return o;
-}
+// See-through extras never count as clues under the suspect look.
+export function overlay(m) { m.userData.clue = false; m.userData.castShadow = false; m.forceSinglePass = true; return m; }
 
 export const C3 = (c, k = 1) => { const q = new THREE.Color(c); return vec3(q.r * k, q.g * k, q.b * k); };
 
@@ -66,70 +50,54 @@ export function parallax(tex, ch, depth, steps, st0 = uv(), far = 12) {
   })().toVar();
 }
 
-// Extra light terms layered over the standard model.
-//   sss: { color: vec3 node, wrap, back, power }   light bleeding round the terminator and through thin parts
-//   trans: vec3 node                                light passing through a thin sheet (cloth, paper)
-//   rim: vec3 node                                  soft edge light scaled by the incoming light
-function extend(model, X0, mat) {
-  if (!model || model.__prop) return model;
-  model.__prop = true;
-  // evaluate the inputs once, ahead of the light loop
-  const X = { ...X0, sss: X0.sss && { ...X0.sss } }, start = model.start.bind(model), hoisted = [];
-  const lift = (o, k, t) => { if (o[k]?.isNode) { const v = (t === 3 ? vec3(o[k]) : float(o[k])).toVar(); hoisted.push(v); o[k] = v; } };
-  if (X.sss) { lift(X.sss, 'color', 3); lift(X.sss, 'back', 1); }
-  lift(X, 'trans', 3); lift(X, 'rim', 3);
-  model.start = b => { for (const v of hoisted) v.toStack?.(); start(b); };
-  const direct = model.direct.bind(model), indirect = model.indirect.bind(model);
-  model.direct = (d, b) => {
-    direct(d, b);
-    const { lightDirection: L, lightColor, reflectedLight } = d; if (!L || !lightColor) return;
-    const nl = dot(normalView, L);
-    if (X.sss) {
-      const w = X.sss.wrap ?? 0.5, wrapped = nl.add(w).div(1 + w).clamp(0, 1);
-      const bleed = wrapped.sub(nl.clamp(0, 1)).max(0);
-      let s = X.sss.color.mul(bleed);
-      if (X.sss.back) {
-        const h = L.add(normalView.mul(0.4)).normalize();
-        s = s.add(X.sss.color.mul(dot(positionViewDirection, h.negate()).clamp(0, 1).pow(X.sss.power ?? 3).mul(X.sss.back)));
-      }
-      reflectedLight.directDiffuse.addAssign(s.mul(lightColor).mul(diffuseContribution).mul(1 / Math.PI));
-    }
-    if (X.trans) reflectedLight.directDiffuse.addAssign(X.trans.mul(lightColor).mul(nl.negate().add(0.15).clamp(0, 1)).mul(1 / Math.PI));
-  };
-  model.indirect = b => {
-    const ctx = b.context;
-    if (X.trans && ctx.irradiance) ctx.reflectedLight.indirectDiffuse.addAssign(X.trans.mul(ctx.irradiance).mul(0.5 / Math.PI));
-    if (X.sss?.amb && ctx.irradiance) ctx.reflectedLight.indirectDiffuse.addAssign(X.sss.color.mul(diffuseContribution).mul(ctx.irradiance).mul(X.sss.amb / Math.PI));
-    if (X.coat && model.clearcoatRadiance && ctx.radiance && mat.__flatEnv) model.clearcoatRadiance.addAssign(X.coat(ctx));
-    indirect(b);
-    if (X.rim && ctx.irradiance) {
-      const f = float(1).sub(dot(normalView, positionViewDirection).clamp(0, 1)).pow(3);
-      ctx.reflectedLight.indirectDiffuse.addAssign(X.rim.mul(f).mul(ctx.irradiance).mul(diffuseColor.rgb.add(0.15)).mul(1 / Math.PI));
-    }
-  };
-  return model;
-}
-
-const EXT = new WeakMap();
+// Extra light terms.
+//   sss: { color:[r,g,b], k, thin }   scattering under the skin; thin (0..1 or node) lets light through
+//   trans: vec3 node                   light passing through a thin sheet (cloth, paper)
+const INV_PI = 1 / Math.PI;
 let extId = 0;
-// Called on the material that will actually be drawn.
-export function finish(src, dst, env) {
-  const X = src && EXT.get(src); if (!X || !dst?.setupLightingModel) return dst;
-  const base = dst.setupLightingModel;
-  dst.setupLightingModel = b => extend(base.call(dst, b), X, dst);
-  const key = dst.customProgramCacheKey.bind(dst); dst.customProgramCacheKey = () => key() + '|p' + X.id;
-  // The first renderer fed reflections straight into radiance, which starves a clear coat.
-  if (X.wantCoat && env && Object.prototype.hasOwnProperty.call(dst, 'setupEnvironment')) {
-    dst.__flatEnv = true;
-    X.coat = ctx => {
-      const r = positionViewDirection.negate().reflect(normalView).transformDirection(cameraWorldMatrix);
-      const k = ctx.irradiance ? luminance(ctx.irradiance).div(Math.PI * Math.max(env.userData.mean || 1, 1e-4)).clamp(0.05, 3) : float(1);
-      return pmremTexture(env, r, float(X.coatRough ?? 0.1)).rgb.mul(k);
-    };
+function extra(m, X, q) {
+  if (q.level === 0) return m;
+  const u = m.userData;
+  if (X.sss && !X.trans) {
+    Object.assign(u, { shade: 'skin', sss: X.sss.k ?? 0.8, sssColor: X.sss.color || [1, 0.4, 0.25], thickness: X.sss.thin ?? 0.25, scatter: X.sss.scatter ?? false, backLight: true });
+    return m;
   }
-  return dst;
+  if (X.shade) u.shade = X.shade;
+  if (!X.trans) return m;
+  const T = vec3(X.trans), key = 'prop' + ++extId;
+  u.backLight = true; u.key = key;
+  u.direct = (l, acc, s, base) => {
+    (base || l.base)();
+    const nl = dot(s.N, l.L), through = nl.negate().add(0.2).div(1.2).clamp(0, 1);
+    const fwd = dot(s.V, l.L).negate().clamp(0, 1).pow(4).mul(l.soft >= 0.25 ? 0.2 : 1.2);
+    acc.diffuse.addAssign(T.mul(l.color).mul(through.mul(fwd.add(1))).mul(INV_PI));
+  };
+  u.indirect = (i, acc) => { i.base(); acc.diffuse.addAssign(T.mul(i.sh.c0).mul(0.6 * INV_PI)); };
+  return m;
 }
-export function withExt(m, X) { X.id = ++extId; EXT.set(m, X); return m; }
+// Without a baked set (grey stand-ins) the same terms ride on three's own lighting model.
+export function fallback(m) {
+  const X = m._ext; if (!X || m._fb) return m; m._fb = true;
+  const prev = m.setupLightingModel.bind(m), key = m.customProgramCacheKey.bind(m);
+  m.customProgramCacheKey = () => key() + '|fb' + (X.id ||= ++extId);
+  m.setupLightingModel = b => {
+    const model = prev(b); if (!model) return model;
+    const direct = model.direct.bind(model), start = model.start.bind(model);
+    const T = X.trans ? vec3(X.trans).toVar() : null, thin = X.sss ? float(X.sss.thin ?? 0.25).toVar() : null, tint = X.sss ? vec3(...(X.sss.color || [1, 0.4, 0.25])) : null;
+    model.start = bb => { T?.toStack(); thin?.toStack(); start(bb); };
+    model.direct = (d, bb) => {
+      direct(d, bb); const { lightDirection: L, lightColor, reflectedLight: rl } = d; if (!L || !lightColor) return;
+      const nl = dot(normalView, L);
+      if (T) rl.directDiffuse.addAssign(T.mul(lightColor).mul(nl.negate().add(0.2).clamp(0, 1)).mul(INV_PI));
+      if (thin) {
+        const bleed = nl.add(0.5).div(1.5).clamp(0, 1).sub(nl.clamp(0, 1)).max(0), back = dot(positionViewDirection, L.negate()).clamp(0, 1).pow(3).mul(thin);
+        rl.directDiffuse.addAssign(tint.mul(diffuseContribution).mul(lightColor).mul(bleed.add(back)).mul(INV_PI * (X.sss.k ?? 0.8)));
+      }
+    };
+    return model;
+  };
+  m.needsUpdate = true; return m;
+}
 
 export function lit(q, phys) { return new (phys && q.level > 0 ? THREE.MeshPhysicalNodeMaterial : THREE.MeshStandardNodeMaterial)(); }
 
@@ -154,11 +122,11 @@ export function standard(d, T, q, hook) {
       const lit_ = max(s.mask.r, max(s.mask.g, s.mask.b)).mul(3).clamp(0, 1); s.col = s.col.mul(mix(float(1), float(0.3), lit_));
     }
   }
-  if (d.sss) s.ext.sss = { color: C3(d.sss[0] ?? 0xff6040), wrap: d.sss[1] ?? 0.5, back: d.sss[2] ?? 0, amb: d.sss[3] ?? 0 };
+  if (d.sss) { const c = new THREE.Color(d.sss[0] ?? 0xff6040); s.ext.sss = { color: [c.r, c.g, c.b], k: (d.sss[1] ?? 0.5) * 1.4, thin: d.sss[2] ?? 0.2 }; }
   if (d.trans) s.ext.trans = s.col.mul(d.trans);
-  if (d.rim) s.ext.rim = vec3(d.rim);
+  if (d.shade) s.ext.shade = d.shade;
   if (phys && q.level > 0) {
-    if (d.coat) { m.clearcoat = d.coat; m.clearcoatRoughness = d.coatR ?? 0.1; s.ext.wantCoat = true; s.ext.coatRough = m.clearcoatRoughness; }
+    if (d.coat) { m.clearcoat = d.coat; m.clearcoatRoughness = d.coatR ?? 0.1; }
     if (d.sheen) { m.sheen = d.sheen; m.sheenRoughness = 0.6; m.sheenColor = new THREE.Color(0.5, 0.5, 0.5); }
     if (d.irid) { m.iridescence = d.irid; m.iridescenceIOR = 1.4; }
   }
@@ -167,7 +135,8 @@ export function standard(d, T, q, hook) {
   if (s.normal) m.normalNode = s.normal; else if (s.nrm) m.normalNode = normalMap(s.nrm, vec2(s.ns, -s.ns));
   if (s.emit) m.emissiveNode = s.emit;
   if (d.cut) m.alphaTest = d.cut === 1 || d.cut === true ? 0.5 : d.cut;
-  if (Object.keys(s.ext).length && q.level > 0) withExt(m, s.ext);
+  if (Object.keys(s.ext).length && q.level > 0) { extra(m, s.ext, q); m._ext = s.ext; }
+  if (d.nocast || m.userData.noShadow) m.userData.castShadow = false;
   return m;
 }
 
@@ -183,8 +152,7 @@ export function glass(d, q, hook) {
   // premultiplied output: specular is added in full
   m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor;
   m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
-  m.outputNode = vec4(output.rgb, output.a);
-  m.userData.noShadow = true; overlay(m);
+  m.userData.noShadow = true; m.userData.rim = 0; overlay(m);
   return m;
 }
 
@@ -207,7 +175,7 @@ export function glowSprite(color, size, k = 1) {
   const c = new THREE.Color(color), u = uniform(new THREE.Vector3(c.r * k, c.g * k, c.b * k));
   const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   m.colorNode = vec4(u.mul(texture(halo()).a), 1); overlay(m);
-  const s = learnTargets(new THREE.Sprite(m)); s.scale.setScalar(size); s.userData.fx = true;
+  const s = new THREE.Sprite(m); s.scale.setScalar(size); s.userData.fx = true;
   s.set = (v, col = c) => { u.value.set(col.r * v, col.g * v, col.b * v); s.visible = v > 0.002; };
   return s;
 }
@@ -218,7 +186,7 @@ export function blob(w, d, k = 0.5) {
   const r = length(uv().sub(0.5).mul(2));
   m.colorNode = vec4(0, 0, 0, float(1).sub(r.smoothstep(0.25, 1)).mul(k));
   overlay(m);
-  const g = new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), o = learnTargets(new THREE.Mesh(g, m)); o.position.y = 0.012; o.userData.fx = true; o.renderOrder = -1;
+  const g = new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), o = new THREE.Mesh(g, m); o.position.y = 0.012; o.userData.fx = true; o.renderOrder = -1;
   return o;
 }
 
@@ -239,4 +207,4 @@ export function dynLight(p, color, range) {
     stop() { h?.stop?.(); h = null; },
   };
 }
-export function addFx(p, o, parent = p.body) { parent.add(o); o.traverse(m => { if (m.material) { p.own.push(m.material); learnTargets(m); } if (m.geometry && !m.isSprite) p.own.push(m.geometry); }); return o; }
+export function addFx(p, o, parent = p.body) { parent.add(o); o.traverse(m => { if (m.material) p.own.push(m.material); if (m.geometry && !m.isSprite) p.own.push(m.geometry); }); return o; }

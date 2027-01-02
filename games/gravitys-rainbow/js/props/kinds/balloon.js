@@ -45,9 +45,8 @@ export default {
       const fire = vec3(1.0, 0.5, 0.16).mul(s.col).mul(tr.mul(0.8).add(0.2));
       s.emit = fire.mul(U.burn).mul(near.mul(near).mul(2.2).add(0.12)).mul(mix(float(0.45), float(1.6), inside));
       s.col = s.col.mul(mix(float(1), float(0.55), inside));
-      s.m.userData.noShadow = true;
+      s.m.userData.noShadow = true; s.m.userData.receiveShadow = false;
     },
-    wicker(s) { s.ext.rim = vec3(0.15); },
   },
   init(p) {
     const at = p.parts.burner, U = p.U; let burn = 0, target = 0;

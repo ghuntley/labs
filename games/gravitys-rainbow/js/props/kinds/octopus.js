@@ -16,7 +16,7 @@ function frameQ(dir, up, out) { // basis with z along dir, y toward up
 }
 
 export default {
-  own: true, reach: 1.6, lightY: 0.7, lodK: 1.4, minLod: [2, 1, 0, 0, 0],
+  own: true, reach: 1.6, lightY: 0.7, light: p => (p.tank ? { rim: 1.5 } : { person: true, occlude: true, radius: 0.6 * p.scale, height: p.scale }), lodK: 1.4, minLod: [2, 1, 0, 0, 0],
   pre(p) {
     p.U = { mood: uniform(0), flush: uniform(0), pale: uniform(0), time: uniform(0), wave: uniform(0.3) };
     // the game shrinks Grigori only to put him in the laboratory tank
@@ -40,8 +40,7 @@ export default {
       s.col = col;
       s.rough = mix(s.rough, s.rough.mul(0.75), dors);
       if (q.level > 0) {
-        s.ext.sss = { color: vec3(1.0, 0.32, 0.18).mul(thin.mul(0.8).add(0.35)), wrap: 0.6, back: thin.mul(1.6).add(0.2), power: 3, amb: 0.12 };
-        s.ext.rim = vec3(0.5, 0.45, 0.45);
+        s.ext.sss = { color: [1.0, 0.36, 0.2], k: 0.9, thin: thin.mul(1.2), scatter: true };
       }
     },
   },
