@@ -154,7 +154,7 @@ export default {
           say: 'rant', goal: 'Stay calm. Very calm.', label: 'Nerves', verb: 'Breathe', good: 'Ice in your veins', ok: 'Sweating a little', every: 2,
           plan: {
             rant: [W2, pose('walter', 'brandish'), () => g.spawn(yap(g, dog, 3))],
-            rant2: [cam([0.75, 0.3, 4.6], [0.3, 0.22, 5.5], 44, { dof: 0.5 }), () => { dog.act('hop', 1.2); g.sfx('bark', 0.5, 1.6); }, after(1.0, W2c)],
+            rant2: [cam([0.9, 0.45, 4.2], [0.35, 0.3, 5.45], 44, { dof: 0.5 }), () => { dog.act('hop', 1.2); g.sfx('bark', 0.5, 1.6); }, after(1.0, W2c)],
             2: [() => { clerk.hold('handset').pose('phone'); }, shot('clerk', { eye: [6.0, 1.7, 12.5], size: 1.4, dof: 0.4 }), after(1.2, C['dude!'])],
             3: [OFF, pose('walter', 'aim'), sfx('cock', 0.9)],
           },

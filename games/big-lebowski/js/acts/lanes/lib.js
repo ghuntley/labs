@@ -189,13 +189,18 @@ export function cover(spec, o = {}) {
 export const wait = f => Object.assign(g => f(g), { waits: true });
 function plan(g, id, P, bg) {
   const src = g.block(id), o = {}, out = []; let n = 0, k = 0, chain = null;
-  for (const key in P) if (typeof P[key] === 'function' && !isCam(P[key]) && !/^(\d+|end|cover|each)$/.test(key)) o[key] = P[key];
   if (P.free) o.free = true;
   const step = s => {
     if (typeof s === 'string') return () => cut(g, s === 'auto' ? null : P.cover?.[s] ? [].concat(P.cover[s])[0] : s);
     if (isCam(s)) return () => cut(g, s);
     return () => { const r = s(g); if (s.waits) return r; if (isGen(r)) g.spawn(r); };
   };
+  for (const key in P) {
+    if (/^(\d+|end|cover|each|free|release)$/.test(key)) continue;
+    const v = P[key];
+    if (typeof v === 'function' && !isCam(v)) o[key] = v;
+    else if (v) { const fns = [].concat(v).map(step); o[key] = () => { let hold; for (const f of fns) { const r = f(); if (r) hold = r; } return hold; }; }
+  }
   for (const e of src) {
     if (e.k !== 'say') { out.push(e); continue; }
     const list = [].concat(P[n] ?? []).filter(Boolean), i = n++;

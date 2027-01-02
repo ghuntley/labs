@@ -239,8 +239,8 @@ export default {
         yield talk(g, 'charge', {
           0: [C['uli!'], () => g.setMusic(null), act('uli', 'fist')],
           1: [C['walter!'], pose('walter', 'idle'), () => { wal.hold('bag'); g.drop('wbag'); }],
-          sword: function* () { kie.hold('sword').pose('blade'); g.sfx('clang', 0.6, 1.3); g.camera(shot('kiefer', { eye: [2.2, 1.5, 0.8], size: 1.7, drop: 0.2 })); g.burst('glint', g.up(kie, -0.4, 2.0, 0.4), { n: 6 }); yield 1.0; },
-          2: [C['dude!'], act('me', 'point'), feel('donny', 'fear'), pose('donny', 'cower')],
+          sword: function* () { kie.hold('sword').pose('blade'); g.sfx('clang', 0.6, 1.3); g.camera(shot('kiefer', { eye: [3.6, 1.5, 1.0], size: 1.8, drop: 0.15 })); g.burst('glint', g.up(kie, -0.4, 2.0, 0.4), { n: 6 }); yield 1.0; },
+          2: [shot('me', { eye: [3.3, 1.62, 1.3], size: 0.75 }), act('me', 'point'), feel('donny', 'fear'), pose('donny', 'cower')],
           3: [C.walter, act('walter', 'beckon'), () => g.setMusic('brawl')],
         });
         for (const a of [...ours, ...theirs]) a.fixed = false;
@@ -317,13 +317,13 @@ export default {
         me.pose('idle'); wal.walk(kneelAt, { speed: 2.2, then: 'kneelReach' });
         g.camera(null);
         yield g.go(meAt, 'Get to Donny', { r: 1.6 });
-        const W = shot('walter', { eye: g.up(D, -1.3, 1.0, 1.3), size: 1.0 }), M = shot('me', { eye: g.up(D, 1.3, 1.0, 1.4), size: 1.0 });
+        const W = shot('walter', { eye: g.up(D, -1.3, 1.0, 1.3), size: 1.0 }), M = shot('me', { eye: g.up(D, 1.2, 0.95, 0.6), size: 0.95 });
         const over = cam(g.up(D, 0.3, 2.6, 2.4), g.up(D, 0, 0.5, -0.1), 44, { w: 2.8, dof: 0.3 });
         yield talk(g, part(g, 'down', 1, 4), {
           run: () => { for (const a of off) a.hide(); seat(wal, kneelAt, 'kneelReach'); seat(me, meAt, 'kneel'); me.feel('fear'); },
           0: [over, look('me', 'donny')],
           1: [W, look('walter', 'donny')],
-          2: [() => wal.look('me'), W, after(-0.7, M)],
+          2: [() => { wal.look('me'); me.look('walter'); }, W, after(-0.7, M)],
         });
 
         g.mark('call');

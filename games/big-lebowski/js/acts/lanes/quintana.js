@@ -93,7 +93,7 @@ export default {
             if (i % 3 === 0) g.camera(cams[(i / 3) % cams.length]);
             if (!qd) { q.act('stumble', 0.6); return; }
             q.act(moves[i % moves.length], 1.0); g.sfx('whoosh', 0.3, 1 + lane * 0.2);
-            if (qd === 2) { g.burst('glint', g.up(q, 0, 1.6, 0.2), { n: 8 }); if (i % 4 === 0) g.sfx('ooh', 0.3); }
+            if (qd === 2) { g.burst('glint', g.up(q, lane ? 0.7 : -0.7, 1.3, -0.3), { n: 4 }); if (i % 4 === 0) g.sfx('ooh', 0.3); }
           },
         });
         g.grade.bars = 0.08;
@@ -104,7 +104,7 @@ export default {
         g.camera(shot('donny', { eye: [1.3, 1.3, 7.2], size: 0.6, push: 0.1, sec: 2 })); g.a('donny').feel('awe'); yield 1.5;
         // one finger to the sky
         q.pose('oneUp');
-        g.camera(cam(g.up(q, 0.4, 1.3, 2.6), g.up(q, -0.2, 1.6, 0.1), 40, { push: 0.15, sec: 2, dof: 0.4, w: 1.2 })); g.sfx('chime', 0.5);
+        g.camera(cam(g.up(q, 0.5, 1.2, 2.8), g.up(q, -0.15, 1.65, 0.1), 36, { push: 0.1, sec: 2, dof: 0.4, w: 1.2 })); g.sfx('chime', 0.5);
         yield 1.8;
         q.rate = 1; q.pose('idle');
         yield fadeOut(g, 0.6);
@@ -164,7 +164,7 @@ export default {
         me.v.ph = 0;
         yield work(g, { kind: 'polish', n: 12, verb: 'Polish', goal: 'Put a shine on your ball', label: 'Shine', done: 'Gleaming',
           onStroke: g => { me.v.ph += 1.6; }, onFill: (g, v) => { g.p('mine').data.turn = v * 6; } });
-        g.burst('glint', g.up(me, 0, 0.95, 0.35), { n: 10 }); g.sfx('sparkle', 0.5);
+        g.burst('glint', g.up(me, 0, 0.8, 0.4), { n: 5 }); g.sfx('sparkle', 0.5);
         me.pose('sitBall');
 
         g.mark('money');

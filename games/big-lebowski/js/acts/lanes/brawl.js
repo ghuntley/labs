@@ -287,9 +287,9 @@ export function brawl(g, o) {
 
   const view = live((dt, g, St) => {
     const A = St?.v?.cam?.aspect || g.aspect || 16 / 9;
-    const cx = (S.me.x + S.foe.x) / 2, cz = (S.me.z + S.foe.z) / 2, d = B.camDistM + Math.max(0, S.dist - 2) * 0.5;
+    const cx = (S.me.x + S.foe.x) / 2, cz = (S.me.z + S.foe.z) / 2, d = (B.camDistM + Math.max(0, S.dist - 2) * 0.5) * (A < 1 ? 1.25 : 1);
     const pos = [cx - Math.sin(yaw) * d, B.camHeightM, cz - Math.cos(yaw) * d], at = [cx, B.camAimM, cz];
-    return { pos, at, fov: Math.max(B.camFovDeg, fitFov(2.8, Math.max(3.4, S.dist + 2.2), d, A)), dof: 0, k: 6 };
+    return { pos, at, fov: Math.max(B.camFovDeg, fitFov(2.8, Math.max(A < 1 ? 3.6 : 3.4, S.dist + 2.4), d, A)), dof: 0, k: 6 };
   });
 
   const show = () => {
