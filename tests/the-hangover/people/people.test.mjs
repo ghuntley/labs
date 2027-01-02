@@ -1,0 +1,141 @@
+// The cast's data and motion, checked without a browser.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+import { PEOPLE, CLIPS as CAT, FACES, MARKS, ITEMS } from '../../../games/the-hangover/js/core/catalog.js';
+import { decode, inflateJS } from '../../../games/the-hangover/js/people/pack.js';
+import { B, NB, NT, BONES, PAR, Frame } from '../../../games/the-hangover/js/people/rig.js';
+import { Library } from '../../../games/the-hangover/js/people/motion.js';
+import { Animator } from '../../../games/the-hangover/js/people/anim.js';
+import { ACTS, MANNER, TALK, HOLDS, FIDGETS } from '../../../games/the-hangover/js/people/acting.js';
+import { Face, EXPR, SHAPES, lipTrack } from '../../../games/the-hangover/js/people/face.js';
+import { CLIP_INFO } from '../../../games/the-hangover/js/people/clips.js';
+import { FEEL } from '../../../games/the-hangover/js/people/tuning.js';
+
+const CLIPS = { ...CAT, ...CLIP_INFO };
+const dir = fileURLToPath(new URL('../../../games/the-hangover/assets/people/', import.meta.url));
+const raw = f => { const b = inflateSync(readFileSync(dir + f)); return new Uint8Array(b.buffer, b.byteOffset, b.length).slice(); };
+const read = f => decode(raw(f));
+const cast = JSON.parse(readFileSync(dir + 'cast.json', 'utf8'));
+const lib = new Library(read('anims.bin'));
+const entries = Object.entries(cast.cast).flatMap(([who, set]) => Object.entries(set).flatMap(([look, e]) => [].concat(e).map(x => ({ who, look, ...x }))));
+
+function frame(who, look) {
+  const e = entries.find(x => x.who === who && (!look || x.look === look)), b = read(`b/${[].concat(e.b)[0]}.bin`), h = read(`h/${[].concat(e.h)[0]}.bin`);
+  return new Frame(b.J, b.h, b.fit, h.fit);
+}
+const actor = (o = {}) => ({ pos: [0, 0, 0], heading: 0, speed: 0, pose: 'idle', gait: '', act: null, hands: {}, marks: {}, reach: {}, data: {}, seat: null, line: null, ...o });
+const run = (an, a, sec, ctx = {}) => { for (let t = 0; t < sec; t += 1 / 30) { if (a.act) a.act.t = Math.min(a.act.sec, a.act.t + 1 / 30); an.update(1 / 30, a, ctx); } };
+const eye = an => an.rig.at([0, 0, 0], B.head, ...an.F.eye);
+const finite = (an, what) => { for (let i = 0; i < NB * 4; i++) if (!Number.isFinite(an.rig.q[i])) assert.fail(`${what}: bad rotation on ${BONES[i >> 2]}`); for (let i = 0; i < 3; i++) assert.ok(Number.isFinite(an.rig.wp[i]) && Math.abs(an.rig.wp[i]) < 4, `${what}: root ${an.rig.wp[i]}`); };
+
+test('every person and look has a head and a body', () => {
+  assert.deepEqual(cast.bones, BONES); assert.deepEqual(cast.par, PAR);
+  for (const who in cast.cast) for (const look of PEOPLE[who].looks) assert.ok(cast.cast[who]?.[look], `${who}:${look} missing`);
+  const seen = new Set();
+  for (const e of entries) for (const [k, v] of [['h', e.h], ['b', e.b]]) for (const id of [].concat(v)) {
+    const key = `${k}/${id}`; if (seen.has(key)) continue; seen.add(key);
+    for (const f of [key + '.bin', key + '.webp']) assert.ok(existsSync(dir + f), f);
+    const pk = read(key + '.bin');
+    assert.ok(existsSync(dir + (pk.nTex || key + '_n.webp')), key + ' normals');
+    if (pk.hairTex) assert.ok(existsSync(dir + pk.hairTex), pk.hairTex);
+    if (k === 'b') assert.equal(pk.J.length, NB * 3);
+    for (const m of pk.mesh) {
+      const I = pk.v[m.k + '.i'], J = pk.v[m.k + '.j'];
+      assert.equal(I.length, m.tris * 3); assert.ok(I.every(i => i < m.n), key);
+      if (m.lod) assert.ok(pk.v[m.k + '.l'].every(i => i < m.n), key + ' lod');
+      assert.ok(J.every(j => j < NB), key + ' joints');
+      for (const s of m.sh || []) assert.ok(SHAPES.includes(s), s);
+    }
+  }
+});
+
+test('the fallback inflater agrees with zlib', () => {
+  const f = `h/${[].concat(entries[0].h)[0]}.bin`, z = new Uint8Array(readFileSync(dir + f));
+  assert.deepEqual(inflateJS(z), raw(f));
+});
+
+test('every clip, expression, mark and item is covered', async () => {
+  for (const c in CLIPS) { assert.ok(ACTS[c], `clip ${c}`); assert.ok(CLIPS[c].sec > 0, `length of ${c}`); }
+  for (const f of FACES) assert.ok(EXPR[f], `face ${f}`);
+  for (const i of ITEMS) assert.ok(HOLDS[i], `hold for ${i}`);
+  for (const f of FIDGETS) assert.ok(ACTS[f] && CLIPS[f]);
+  const srcs = [];
+  for (const c in ACTS) { const d = ACTS[c]; if (d.src && typeof d.src !== 'function') srcs.push(...[].concat(d.src)); if (d.face) assert.ok(EXPR[d.face], d.face); if (d.still) assert.ok(ACTS[d.still]); }
+  for (const m of Object.values(MANNER)) { srcs.push(...[].concat(m.idle || [], m.sit || [], m.dance || [], (m.gaits || []).map(g => g[0]), Object.values(m.talk || {}).flat())); }
+  srcs.push(...Object.values(TALK).flat());
+  for (const s of srcs) assert.ok(lib.get(s), `motion ${s}`);
+  for (const c in CLIP_INFO) { assert.ok(CAT[c] && CLIP_INFO[c].hit < CLIPS[c].sec); }
+  const src = ['gear.js', 'index.js'].map(f => readFileSync(new URL(`../../../games/the-hangover/js/people/${f}`, import.meta.url), 'utf8')).join('');
+  for (const m of MARKS) assert.ok(src.includes(`'${m}'`), `mark ${m}`);
+});
+
+test('every clip poses every build without breaking', () => {
+  FEEL.on.fidget = false;
+  for (const who of ['phil', 'alan', 'tracy', 'kid'].filter(w => cast.cast[w])) {
+    const F = frame(who), an = new Animator(lib, F, { who, fem: PEOPLE[who].build === 'f', build: PEOPLE[who].build, seed: 5 });
+    an.chestAt = [0, 1, 0.3];
+    for (const c in CLIPS) {
+      const info = CLIPS[c]; an.reset();
+      const a = actor({ hands: { R: 'beer' } });
+      if (info.loop) { a.pose = c; if (/walk|jog|run|sneak|limp|push|drag/.test(c)) a.speed = 1.5; run(an, a, 0.4); finite(an, c); a.speed = 0; run(an, a, 0.3); }
+      else { run(an, a, 0.1); a.act = { clip: c, t: 0, sec: info.sec, rate: 1, hold: info.hold, loop: false, upper: info.upper, n: 1 }; for (let i = 0; i < 6; i++) { run(an, a, info.sec / 6); finite(an, `${who} ${c}`); } }
+      finite(an, `${who} ${c}`);
+      if (who === 'phil' && !info.loop) { a.pose = 'sit'; a.seat = 0.45; a.fixed = true; a.act = { ...a.act, t: 0, n: 2, upper: true }; run(an, a, info.sec * 0.5); finite(an, `seated ${c}`); }
+    }
+  }
+  FEEL.on.fidget = true;
+});
+
+test('eyes land where the camera looks for them', () => {
+  FEEL.on.fidget = false;
+  for (const who of ['phil', 'alan', 'doug', 'tracy'].filter(w => cast.cast[w])) {
+    const F = frame(who), k = F.k, an = new Animator(lib, F, { who, seed: 2 });
+    const at = (o, want, tol = 0.16) => { an.reset(); run(an, actor(o), 0.5); const e = eye(an); assert.ok(Math.abs(e[1] - want[0]) < tol, `${who} ${o.pose || o.act?.clip}: eye height ${e[1].toFixed(2)}, wanted ${want[0].toFixed(2)}`); if (want[1] != null) assert.ok(Math.abs(e[2] - want[1]) < 0.25, `${who} ${o.pose || o.act?.clip}: eye depth ${e[2].toFixed(2)}, wanted ${want[1].toFixed(2)}`); };
+    at({ pose: 'idle' }, [F.h * 0.93, 0], 0.1);
+    for (const seat of [0.45, 0.6]) for (const pose of ['sit', 'sit_table', 'sit_talk', 'sit_cuffed']) at({ pose, seat, fixed: true }, [seat + 0.78 * k, 0]);
+    for (const pose of ['sit_drive', 'sit_ride']) at({ pose, seat: 0.3, fixed: true }, [0.3 + 0.78 * k, 0]);
+    at({ pose: 'sit_floor', seat: 0, fixed: true }, [0.8 * k, 0]);
+    for (const pose of ['lie', 'lie_front', 'lie_couch']) at({ pose, seat: 0.02, fixed: true }, [0.22, -0.65 * k], 0.2);
+    at({ pose: 'down' }, [0.25, -0.6 * k]);
+    for (const pose of ['kneel', 'cower', 'crouch']) at({ pose }, [1.15 * k], 0.2);
+    for (const c in CLIPS) if (CLIPS[c].hold && c !== 'lie_down') at({ act: { clip: c, t: CLIPS[c].sec, sec: CLIPS[c].sec, hold: true, done: true, n: 1 } }, [0.25, -0.6 * k]);
+  }
+  FEEL.on.fidget = true;
+});
+
+test('getting up remembers which way the body lay, and strikes land on time', () => {
+  const F = frame('phil'), an = new Animator(lib, F, { who: 'phil', seed: 1 }), a = actor();
+  run(an, a, 0.2);
+  a.act = { clip: 'fall_front', t: 0, sec: 1.2, hold: true, n: 1 }; run(an, a, 1.3); a.act.done = true;
+  a.act = { clip: 'get_up', t: 0, sec: 2, n: 2 }; run(an, a, 0.1);
+  assert.equal(an.act.name, 'get_up_front');
+  run(an, a, 1.7); assert.ok(eye(an)[1] > 1.5);
+  an.reset(); a.act = null; run(an, a, 0.3);
+  a.act = { clip: 'punch', t: 0, sec: 0.6, n: 3 }; let best = 0, when = 0;
+  for (let i = 0; i < 36; i++) { a.act.t += 1 / 60; an.update(1 / 60, a, {}); const z = an.rig.wp[B.handR * 3 + 2]; if (z > best) { best = z; when = a.act.t; } }
+  assert.ok(Math.abs(when - 0.25) < 0.08, `punch lands at ${when}`);
+});
+
+test('walking follows speed and gaze follows its target', () => {
+  const F = frame('phil'), an = new Animator(lib, F, { who: 'phil', seed: 1 }), a = actor({ speed: 1.5 });
+  run(an, a, 1); assert.ok(an.moveW > 0.9);
+  a.speed = 0; run(an, a, 1); assert.ok(an.moveW < 0.05);
+  a.gaze = [3, 1.6, 1]; a.gazePoint = () => a.gaze; run(an, a, 1.5); assert.ok(an.yaw > 0.8);
+  a.reach = { R: [-0.2, 1.3, 0.45] }; run(an, a, 1); const p = an.rig.grip([0, 0, 0], 1); assert.ok(Math.hypot(p[0] + 0.2, p[1] - 1.3, p[2] - 0.45) < 0.12);
+});
+
+test('faces speak, blink and emote', () => {
+  const f = new Face(3); f.bind(SHAPES); const open = SHAPES.indexOf('open'), blink = SHAPES.indexOf('blink');
+  let blinked = 0; for (let i = 0; i < 400; i++) blinked = Math.max(blinked, f.update(1 / 30, 'neutral', 1, null, 0, 0, null, 0)[blink]);
+  assert.ok(blinked > 0.7);
+  const line = { text: 'Where is the car?', t: 0.3, sec: 1.5, viseme: 'aa', mood: 'neutral', power: 2 };
+  for (let i = 0; i < 10; i++) f.update(1 / 30, 'neutral', 1, null, 0, 0.8, line, 0);
+  assert.ok(f.w[open] > 0.4);
+  line.viseme = 'oo'; for (let i = 0; i < 15; i++) f.update(1 / 30, 'neutral', 1, null, 0, 0.8, line, 0);
+  assert.ok(f.w[SHAPES.indexOf('oo')] > 0.4);
+  assert.ok(lipTrack('mama mia').list.some(v => v.v === 'mm'));
+  assert.equal(NT, 22);
+});
