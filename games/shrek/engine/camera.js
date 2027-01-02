@@ -1,6 +1,7 @@
 // The camera lives in the simulation so scripted shots behave the same in tests.
 import { TUNE } from './tune.js';
-import { Stroll } from './stroll.js';
+import { Stroll, headUnit } from './stroll.js';
+import { Director } from './director.js';
 import { Ring } from './ring.js';
 import { viewFov } from './layout.js';
 import { clamp, mix, mix3, follow, follow3, followAngle, dist, flat, sub, unit, along, offset, heading, ease, spline, EASE, angle, toSegment } from './math.js';
@@ -8,11 +9,18 @@ import { clamp, mix, mix3, follow, follow3, followAngle, dist, flat, sub, unit, 
 // [distance in head heights, look drop in head heights, fov, angle off the eyeline]
 const FRAMING = { extreme: [2.4, 0, 28, 0.2], close: [4.3, 0.28, 30, 0.35], medium: [6.6, 0.85, 36, 0.45], full: [16, 3, 40, 0.5], wide: [30, 2.5, 48, 0.6], low: [7.6, 1.0, 40, 0.5], high: [12, 1.8, 42, 0.5] };
 
+// [frame height in head units, share of it the eyes sit above centre, fov, angle off the eyeline]
+const LENS = { extreme: [1.2, 0.03, 24, 0.2], close: [1.95, 0.12, 26, 0.38], over: [3.0, 0.14, 26, 0], medium: [3.2, 0.17, 30, 0.48], low: [3.8, 0.17, 36, 0.5] };
+const unit1 = a => Math.max(0.04, a.info?.rig === 'own' ? a.headSize * 0.8 : mix(a.headSize, headUnit(a), 0.5));
+
+// Looking down past a much bigger partner shows mostly their back.
+export const canOver = (a, b) => { const up = b.eye[1] - a.eye[1]; return up < (b.r * b.size > 0.4 ? 0.3 : 0.6) && up > -1.1; };
+
 // How far to raise subjects on a tall screen, in half views.
 export const tallLift = g => (g.cine ? 0 : TUNE.tallLift * clamp((1.1 - (g.aspect || 1.78)) / 0.5));
 
 export class Camera {
-  constructor(g) { this.g = g; this.pos = [0, 2, -6]; this.look = [0, 1.5, 0]; this.fov = TUNE.camFovDeg; this.roll = 0; this.focus = 6; this.blur = 0; this.yaw = 0; this.pitch = -0.18; this.cuts = 0; this.takes = 0; this.stroll = new Stroll(this); this.ring = new Ring(this); this.reset(); }
+  constructor(g) { this.g = g; this.pos = [0, 2, -6]; this.look = [0, 1.5, 0]; this.fov = TUNE.camFovDeg; this.roll = 0; this.focus = 6; this.blur = 0; this.yaw = 0; this.pitch = -0.18; this.cuts = 0; this.takes = 0; this.stroll = new Stroll(this); this.ring = new Ring(this); this.director = new Director(g); this.reset(); }
   // The heading that pushing forward means.
   get steerYaw() { return this.mode === 'follow' ? this.stroll.steerYaw() : this.yaw; }
   // Keep another character in view during play, as when fleeing something huge. { side, dist } Returns the camera; watch(null) ends it.
@@ -21,7 +29,7 @@ export class Camera {
     if (this.mode === 'follow') this.follow(opts); else { this.opts = opts; if (this.back) this.back.opts = { ...this.back.opts, ...opts, blend: this.back.opts.blend }; }
     return this;
   }
-  reset() { Object.assign(this, { mode: 'follow', opts: {}, target: null, shotNow: null, blendNow: null, driver: null, pivot: null, trauma: 0, sway: 0, shake: [0, 0, 0], idle: 0, group: null, cur: undefined, back: null, brawling: 0, pal: null, palT: 0, lean: 0, tilt: 0, watchSd: 1, watchT: 0, lit: { light: undefined, subject: null, kind: '' }, sceneLight: undefined }); this.stroll.reset(); this.ring.reset(); }
+  reset() { Object.assign(this, { mode: 'follow', opts: {}, target: null, shotNow: null, blendNow: null, driver: null, pivot: null, trauma: 0, sway: 0, shake: [0, 0, 0], idle: 0, group: null, cur: undefined, back: null, brawling: 0, pal: null, palT: 0, lean: 0, tilt: 0, watchSd: 1, watchT: 0, lit: { light: undefined, subject: null, kind: '' }, sceneLight: undefined }); this.stroll.reset(); this.ring.reset(); this.director.reset(); }
   get forward() { return unit(sub(this.look, this.pos)); }
   snap() { return { pos: [...this.pos], look: [...this.look], fov: this.fov, roll: this.roll }; }
   cut(sec = 0) { if (sec > 0) this.blendNow = { from: this.snap(), t: 0, dur: sec }; else { this.blendNow = null; this.cuts++; } }
@@ -52,7 +60,7 @@ export class Camera {
   staging(free = false) {
     const g = this.g, s = free ? null : this.shotNow, W = !free && this.mode === 'follow' ? this.stroll.on : null;
     let who = free ? null : this.lit.subject, mode = free ? 'lens' : this.mode;
-    if (W) { mode = 'stroll'; who ||= W.cast; }
+    if (W) { mode = 'stroll'; who ||= W.seen || W.cast; }
     else if (mode === 'follow') who ||= [this.target || g.player];
     else if (!who) {
       who = [].concat(s?.on || s?.track || s?.ride || []).map(a => (typeof a === 'string' ? g.actor(a) : a)).filter(a => a?.eye);
@@ -63,7 +71,7 @@ export class Camera {
           .sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
       }
     }
-    return { mode, kind: this.lit.kind || mode, cine: !!g.cine, subjects: who.filter(a => a && !a.gone && a.visible), light: this.lit.light !== undefined ? this.lit.light : this.sceneLight, take: this.takes };
+    return { mode, kind: this.lit.kind || (W ? (W.one ? (W.kind === 'near' ? 'close' : 'medium') : 'two') : mode), cine: !!g.cine, subjects: who.filter(a => a && !a.gone && a.visible), light: this.lit.light !== undefined ? this.lit.light : this.sceneLight, take: this.takes };
   }
   // { from, at, fov, roll, to: { from, at, fov, roll }, path: [points], dur, blend, ease, track, blur, focus, ride: actor, rel: [r,u,f], light, subject }
   shot(o) {
@@ -78,7 +86,7 @@ export class Camera {
       s.who = who; s.home = this.centre(who); s.pan = [0, 0, 0]; s.wide = 1;
       // Subjects that start outside the frame were left there on purpose.
       if (who.some(w => this.spread(w, b.pos, b.look, b.fov) > 1.15)) s.who = null;
-      else s.fit = this.need(who, b.pos, b.look, b.fov);
+      else { s.fit = this.need(who, b.pos, b.look, b.fov); if (o.kind && o.kind !== 'cover' && o.kind !== 'shot') s.slack = Math.max(0, s.fit - (who.length > 1 ? 0.95 : 1.15)); }
     }
     this.mode = 'shot'; this.driver = null; this.blur = o.blur ?? (s.auto ? TUNE.shotBlur : 0.5); this.cut(o.blend);
     return this.begin(s);
@@ -94,7 +102,7 @@ export class Camera {
     if (b && !o.axis && o.side === undefined && kind === 'two') { const l = offset([0, 0, 0], heading(a.pos, b.pos), -1, 0, 0), ya = this.facing(a), yb = this.facing(b); if ((Math.sin(ya) + Math.sin(yb)) * l[0] + (Math.cos(ya) + Math.cos(yb)) * l[2] < -0.8) side = -1; }
     let best = this.compose(a, b, kind, side, o);
     if (!o.noclip && o.angle === undefined && best.cost > 0.25) {
-      const tries = kind === 'over' || kind === 'two' ? [['two', side, 1.0], ['two', side, 1.9], ['medium', side], ['medium', side, 0.9], ['medium', side, 1.3], ['close', side], ['medium', -side]] : [[kind, side, 0.95], [kind, side, 1.3], [kind, side, 1.6], [kind, -side], [kind, -side, 1.2], [kind, side, 0.2], [kind, -side, 0.2], ...(b && kind === 'medium' ? [['close', side], ['close', side, 0.8]] : []), [kind, side, 2.1], [kind, -side, 2.1]];
+      const tries = kind === 'over' || kind === 'two' ? [['two', side, 1.0], ['two', side, 1.6], ['two', side, 2.0], ['medium', side], ['medium', side, 0.9], ['medium', side, 1.3], ['close', side], ['medium', -side]] : [[kind, side, 0.95], [kind, side, 1.3], [kind, side, 1.6], [kind, -side], [kind, -side, 1.2], [kind, side, 0.2], [kind, -side, 0.2], ...(b && kind === 'medium' ? [['close', side], ['close', side, 0.8]] : []), [kind, side, 2.1], [kind, -side, 2.1]];
       if (kind === 'over') tries.splice(0, 2);
       if (b && /full|wide|high|low/.test(kind)) tries.push(['two', side], ['medium', side, 1.3]);
       for (const [k, sd, an] of tries) { const c = this.compose(a, b, k, sd, { ...o, angle: an === undefined ? undefined : an * sd }); c.cost += (sd === side ? 0.05 : 0.2) + (k !== kind && tries.length > 6 ? 0.15 : 0);
@@ -115,8 +123,9 @@ export class Camera {
       const gy = this.g.world.base(pos[0], pos[2]); if (gy !== null && pos[1] < gy + 0.15) pos[1] = gy + 0.15;
     }
     const push = o.push ?? (o.dur ? 0.08 : 0);
-    return this.shot({ from: pos, at: look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, ease: 'linear', to: push ? { from: mix3(pos, look, push) } : undefined, track: o.track, on: best.kind === 'two' && b ? [a, b] : a, light: o.light, subject: o.subject, kind: best.kind, blur: o.blur ?? (/wide|full/.test(kind) ? 0.2 : 0.6) });
+    return this.shot({ from: pos, at: look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, ease: 'linear', to: push ? { from: mix3(pos, look, push) } : undefined, track: o.track, on: best.kind === 'two' && b ? [a, b] : a, light: o.light, subject: o.subject, kind: best.kind, blur: o.blur ?? (/wide|full/.test(kind) ? 0.2 : /close|extreme|over/.test(best.kind) ? 0.75 : 0.55) });
   }
+  canOver(a, b) { return canOver(a, b); }
   // The way someone faces, or is turning to face.
   facing(a) { const F = a.facing; return F === null || F === undefined || a.goal ? a.yaw : typeof F === 'number' ? F : heading(a.pos, this.g.spot(F).pos); }
   compose(a, b, kind, side, o) {
@@ -136,26 +145,75 @@ export class Camera {
       pos = offset(look, a.yaw + an, 0, Math.sin(el) * dd, Math.cos(el) * dd);
       return this.judge(a, b, kind === 'over' ? 'medium' : kind, pos, look, fov, o);
     }
-    // Over the shoulder only works between partners of similar height.
-    if (kind === 'over' && b && (Math.abs(b.eye[1] - eye[1]) > hs * 1.3 || gap < 1.2 * (a.r + b.r) + hs)) kind = 'medium';
+    const asp = this.g.aspect || 1.78, tall = asp < 1, z = o.zoom ?? 1;
+    // Cutscenes are letterboxed, so compose inside what is left.
+    const open = this.g.cine ? (tall ? 0.88 : 0.82) : 1;
+    const across = Math.min(1.9, asp);
+    if (kind === 'over' && b && (gap < 0.9 * (a.r + b.r) || gap > 4.2 || a.info.neck || b.info.neck || tall || !canOver(a, b))) kind = 'medium';
     if (kind === 'over' && b) {
-      const y2 = heading(b.pos, a.pos), bs = Math.max(b.headSize, 0.05), be = b.eye, back = bs * 4.2, L = Math.max(0.5, flat(be, eye));
-      // Place the partner's head near the frame edge.
-      const half = Math.atan(hs * 2.4 / (L + back)), wide = Math.atan(Math.tan(half) * 1.6) * 0.8;
-      const off = clamp(Math.tan(wide) * back * (L + back) / L, b.r * b.size + bs * 0.5, bs * 4 + b.r);
-      pos = offset(be, y2, off * side, bs * 0.25, -back); look = [eye[0], eye[1] - hs * 0.45, eye[2]];
-      fov = clamp(2 * Math.atan(hs * 2.4 / Math.max(0.1, dist(pos, look))) * 57.3, 18, 50);
+      // Past the partner's shoulder. The lens goes where the near edge of their head and shoulder cuts in
+      // at a set share of the frame, whatever their size.
+      const be = b.eye, u = unit1(a), bq = b.info.rig === 'own';
+      const bulk = bq ? b.headSize * 1.05 : Math.max(b.headSize * 0.8, Math.min(b.r * b.size, b.headSize * 1.5));
+      const bc = offset(be, b.yaw, 0, 0, bq ? -b.info.eye[1] * b.k * 0.4 : -b.headSize * 0.25);
+      const yb = heading(bc, eye), L = Math.max(0.6, flat(bc, eye)), H = u * LENS.over[0] * z / open;
+      const back = clamp(bulk * 3.4, 0.8, 2.2), lead = 0.2;
+      let off = bulk * 1.5;
+      for (let i = 0; i < 3; i++) {
+        fov = clamp(2 * Math.atan(H / 2 / Math.hypot(L + back, off)) * 57.3, 18, 46);
+        const want = Math.atan(Math.tan(fov / 114.6) * across * (TUNE.overEdge + lead));
+        let lo = 0, hi = bulk * 6 + 2;
+        for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2, r = Math.hypot(m, back); if (Math.atan2(m, back) - Math.atan2(m, L + back) - Math.asin(Math.min(1, bulk / r)) < want) lo = m; else hi = m; }
+        off = (lo + hi) / 2;
+      }
+      // Between partners of unlike height the lens comes partway toward the speaker's.
+      const lift = clamp((eye[1] - be[1]) * 0.3, -0.3, 0.3);
+      pos = offset([bc[0], be[1], bc[2]], yb, off * side, b.headSize * 0.15 + lift, -back);
+      const span = 2 * Math.tan(fov / 114.6) * dist(pos, eye);
+      look = [eye[0], eye[1] - span * open * LENS.over[1] + (quad ? u * 0.25 : 0), eye[2]];
+      // Give the speaker room on the side they look toward.
+      const right = offset([0, 0, 0], heading(pos, look), 1, 0, 0), toB = Math.sign((bc[0] - eye[0]) * right[0] + (bc[2] - eye[2]) * right[2]) || 1;
+      look = along(look, right, toB * span * across * lead / 2);
     } else if (kind === 'two' && b) {
-      const be = b.eye, big = Math.max(hs, b.headSize), mid = mix3(eye, be, 0.5);
-      const crown = c => c.eye[1] + c.headSize * (c.info?.rig === 'own' ? 1.1 : 0.95), top = Math.max(crown(a), crown(b)), bot = Math.max(Math.min(a.pos[1], b.pos[1]), Math.min(eye[1], be[1]) - big * 2.4);
-      const span = flat(eye, be) + big * 3.4;
-      look = [mid[0], (top + bot) / 2, mid[2]]; fov = 38;
-      const tall = (this.g.aspect || 1.78) < 1, an = o.angle ?? (tall ? 0.95 : 1.35);
-      const t = Math.tan((tall ? viewFov(fov, this.g.aspect) : fov) / 114.6), aspect = tall ? this.g.aspect : Math.min(1.78, this.g.aspect);
-      const across = tall ? flat(eye, be) * Math.abs(Math.sin(an)) + big * 2.6 : span;
-      const d = Math.max(big * 6.5, across / (2 * t * aspect), (top - bot) * 1.28 / (2 * t)) + (tall ? flat(eye, be) * Math.abs(Math.cos(an)) * 0.4 : 0);
-      pos = down ? offset(look, yaw + side * an, 0, d * 0.6, d * 0.8) : offset(look, yaw + side * an, 0, big * 0.4, d);
+      const be = b.eye, ua = unit1(a), ub = unit1(b), big = Math.max(ua, ub), mid = mix3(eye, be, 0.5);
+      const crown = c => c.eye[1] + c.headSize * (c.info?.rig === 'own' ? 1.15 : 0.85), top = Math.max(crown(a), crown(b));
+      const bot = Math.max(Math.min(a.pos[1], b.pos[1]), Math.min(eye[1], be[1]) - big * (o.feel > 0.3 ? 1.2 : 1.6));
+      look = [mid[0], (top + bot) / 2, mid[2]]; fov = 32;
+      // Favour the face of the one the shot is about.
+      const an = o.angle ?? (tall ? 0.95 : o.feel !== undefined ? (b.r * b.size > a.r * a.size * 1.2 ? 1.35 : 1.1) : 1.2), sa = Math.abs(an);
+      const t = Math.tan((tall ? viewFov(fov, asp) : fov) / 114.6), aspect = tall ? asp : Math.min(1.78, asp), sep = flat(eye, be);
+      const girth = c => Math.max(unit1(c) * 1.25, Math.min(c.r * c.size, c.headSize * 2) * 1.5), width = sep * Math.abs(Math.sin(sa)) + girth(a) + girth(b);
+      const d = Math.max(big * 4.5, width / (2 * t * aspect), (top - bot) * 1.08 / open / (2 * t)) * z + sep * Math.abs(Math.cos(sa)) * 0.25;
+      pos = down ? offset(look, yaw + side * an, 0, d * 0.6, d * 0.8) : offset(look, yaw + side * an, 0, big * 0.25, d);
       if (tall) look[1] -= tallLift(this.g) * 0.8 * t * d;
+    } else if (LENS[kind] && !a.info?.neck) {
+      const [heads, below, f, ang] = LENS[kind], u = unit1(a);
+      let H = u * heads * z * (quad && heads < 2.5 ? 1.35 : 1);
+      if (kind !== 'extreme' && kind !== 'close') H = Math.min(H, Math.max(a.h * a.size * (kind === 'low' ? 1.0 : 0.85), u * 2.4) * z);
+      fov = f; const span = H / open; let dd = span / (2 * Math.tan(f / 114.6));
+      // In tight quarters come closer on a wider lens, keeping the same frame.
+      const facingB = b && Math.abs(angle(heading(a.pos, b.pos) - a.yaw)) < 1.2;
+      if (facingB && o.angle === undefined) { const room = Math.max(flat(eye, b.pos) * 0.95, span * 1.1); if (dd > room) { dd = Math.max(room, span / (2 * Math.tan(44 / 114.6))); fov = 2 * Math.atan(span / 2 / dd) * 57.3; } }
+      const t = Math.tan(fov / 114.6);
+      const snug = kind === 'close' || kind === 'extreme';
+      // A long muzzle hangs below the eyes; keep it in a close shot.
+      look = [eye[0], eye[1] - H * below + (quad ? u * (snug ? 0.05 : 0.4) : 0), eye[2]];
+      if (quad) look = offset(look, a.yaw, 0, 0, -(snug ? 0.05 : 0.3) * a.info.eye[1] * a.k * a.size);
+      let an = o.angle ?? ang * side;
+      if (facingB && o.angle === undefined) {
+        // Swing out far enough that the partner stays out of the frame.
+        const L = Math.max(0.3, flat(eye, b.pos)), clear = Math.atan2(b.r * b.size + 0.15, L) + Math.atan(t * 1.5);
+        if (dd > L - b.r * 1.5) an = side * clamp(Math.max(ang, clear), ang, 1.2);
+      }
+      // Look from the partner's height, a little.
+      const tilt = dd * (snug ? 0.1 : 0.18), rise = facingB ? clamp((b.eye[1] - eye[1]) * 0.3, -tilt, tilt) : 0;
+      pos = offset(look, yaw + an, 0, kind === 'low' ? -dd * 0.3 : u * (snug ? 0.2 : 0.35) + rise, dd);
+      if (!tall && o.centre !== true) {
+        // Room on the side the face is turned to.
+        const right = offset([0, 0, 0], heading(pos, look), 1, 0, 0), fy = facingB ? heading(eye, b.eye) : this.facing(a);
+        const lean = clamp((Math.sin(fy) * right[0] + Math.cos(fy) * right[2]) * 1.8, -1, 1) * span * across * (kind === 'extreme' ? 0.04 : 0.08);
+        look = along(look, right, lean); pos = along(pos, right, lean);
+      }
     } else {
       const [d, drop, f, ang] = FRAMING[kind] || FRAMING.medium;
       let dd = d * hs * (o.zoom ?? 1), dr = drop * hs;
@@ -248,7 +306,7 @@ export class Camera {
           const fw = unit([-dir[0], 0, -dir[2]]), tan = Math.tan(fov / 114.6) * Math.min(1.8, this.g.aspect || 1.78); let worst = 0;
           for (const [p, rr] of [[c.pos, rad * 1.2], [c.eye, Math.max(c.headSize, rad * 0.8)]]) {
             const v = sub(p, pos), z = v[0] * fw[0] + v[2] * fw[2], x = Math.abs(v[0] * fw[2] - v[2] * fw[0]), half = tan * Math.max(z, 0);
-            if (z > -rr && z < l + rr && x - rr < half) worst = Math.max(worst, 0.4 + 0.6 * clamp((half - (x - rr)) / (rr + half * 0.5)));
+            if (z > 0 && z < l + rr && x - rr < half) worst = Math.max(worst, (0.3 + 0.7 * clamp((half - (x - rr)) / (rr + half * 0.5))) * (z < rr ? 0.6 : 1));
           }
           cost += worst; continue;
         }
@@ -367,7 +425,7 @@ export class Camera {
     // Give ground when they come toward the lens.
     const gap = dist(pos, at);
     if (gap < L * 0.7) { const back = along(at, unit(sub(pos, look)), L * 0.7); if (this.g.world.clear(at, back, true)) pos = mix3(pos, back, clamp((L * 0.7 - gap) / (L * 0.3))); }
-    const n = this.need(who, pos, at, fov), wide = clamp(n / (who.length > 1 ? 0.95 : 1.15), 1, who.length > 1 ? 1.45 : 1.2);
+    const n = this.need(who, pos, at, fov), wide = clamp(n / ((who.length > 1 ? 0.95 : 1.15) + (s.slack || 0)), 1, who.length > 1 ? 1.45 : 1.2);
     s.wide = s.t <= rdt + 1e-6 ? wide : follow(s.wide, wide, 3, rdt);
     return [pos, at, s.wide > 1.001 ? Math.min(Math.max(fov, 70), 2 * Math.atan(Math.tan(fov / 114.6) * s.wide) * 57.3) : fov];
   }

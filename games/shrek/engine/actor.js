@@ -2,6 +2,7 @@
 import { castInfo, CLIPS } from './vocab.js';
 import { TUNE } from './tune.js';
 import { EYES } from '../anim/eyes.js';
+import { extendActor, stepActor } from '../anim/body.js';
 import { clamp, mix, flat, dist, heading, turn, toward, follow, offset, ahead, angle, sub, unit, along, mix3, length } from './math.js';
 
 let serial = 0;
@@ -65,7 +66,8 @@ export class Actor {
       let p = held || (this.sneaking && s === 'idle' ? 'sneak' : s);
       if (this.mount && p === 'idle' && this.info.rig === 'biped') { const so = this.mount.socket || ''; p = so === 'shoulder' || so === 'back' ? 'carried' : so === 'mouth' || so.startsWith('hand') ? 'dangle' : this.mount.on?.info?.rig === 'own' ? 'ride' : 'carried'; }
       if (p === 'carried' && !M.carried && this.mount) return offset(this.pos, this.yaw, 0.2 * k, 0.2 * k, 0.45 * k);
-      const e = M[p] || M.idle; let base = 0;
+      if (M.chair === undefined && (this.mount || this.mode === 'fly')) return offset(this.pos, this.yaw, 0, y, f);
+      const e = M[p] || M.idle; let base = M.chair === undefined && seat && /sit|lie|sleep|lounge|stargaze|bathe/.test(p) ? seat : 0;
       if (M.chair !== undefined) { if (SEATED.has(p)) base = seat ?? (this.mount ? 0 : M.chair * k); else if (LOW.has(p)) base = seat ?? 0; }
       return offset(this.pos, this.yaw, 0, base + e[0] * k, e[1] * k);
     }
@@ -253,6 +255,7 @@ export class Actor {
       if (a.t >= a.dur) { if (a.loop) a.t %= a.dur; else { a.t = a.dur; a.ended = true; const d = a.done; a.done = null; if (!a.hold) this.act = null; d?.(true); } }
     }
     this.mouth = this.line ? this.g.mouthOf(this.line) : follow(this.mouth, 0, 18, dt);
+    if (stepActor(this, dt)) return;
     if (this.mount) { if (this.mount.on.gone) this.attach(null); else { this.ride(); return; } }
     if (this.brain && this.brain(this, dt) !== false) return;
     this.travel(dt);
@@ -308,3 +311,4 @@ export class Actor {
     if (gr && this.pos[1] <= gr.y) { this.pos[1] = gr.y; this.vel[1] = 0; this.grounded = true; }
   }
 }
+extendActor(Actor);

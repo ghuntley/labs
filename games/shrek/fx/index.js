@@ -424,7 +424,9 @@ export async function createFx(R) {
 
     // Remove transient effects between scenes. Lasting handles made by a set view survive until removed.
     clear() {
+      S.clearing = true;
       for (const E of [...emitters]) if (!E.keep || E.dying) finish(E);
+      S.clearing = false;
       for (const t of timers) t.cancel?.(); timers = [];
       for (const b of bodies.values()) b.held = {};
       bodies.clear(); halos.clear(); bursts = [];
@@ -445,4 +447,4 @@ export async function createFx(R) {
   return F;
 }
 // Effects aimed at an actor without a height land on the body rather than the feet.
-const LIFT = { hit: .6, hit_big: .6, bonk: .85, stars: .95, sparkle: .55, magic_burst: .5, transform: .5, transform_sunset: .5, transform_sunrise: .5, poof: .5, notes: 1, tears: .9, fairy_dust: .8, stink: .6, feathers: .6, clang: .6, hearts: 1, zzz: 1 };
+const LIFT = { hit: .6, hit_big: .6, bonk: .85, stars: .95, sparkle: .55, magic_burst: .5, transform: .5, transform_sunset: .5, transform_sunrise: .5, transform_grand: .5, poof: .5, notes: 1, tears: .9, fairy_dust: .8, stink: .6, feathers: .6, clang: .6, hearts: 1, zzz: 1 };

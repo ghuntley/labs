@@ -4,7 +4,8 @@
   pack.py QUEUE LINES [--only ch,ch] [--kbps 32] [--songs DIR]
 
 Writes games/shrek/assets/audio/voice/<chapter>.mp3 and refreshes games/shrek/audio/manifest.js.
-Clip entry: [offset, bytes, seconds spoken, start in the stream, envelope, visemes, word onsets (centiseconds apart), flags, text hash, (bpm, first downbeat, downbeat of the next line)]
+Clip entry: [offset, bytes, seconds spoken, start in the stream, envelope, phones, pitch, flags, text hash, (bpm, first downbeat, downbeat of the next line, key)]
+The envelope, phones and pitch are the speech track measured by track.py.
 A line with no recording at hand keeps the clip already in its pack, if its text is unchanged.
 flags: 1 sung, 2 a held note that ends with the next big sound. Sung lines come from sing.py as DIR/<key>.wav (mix), <key>.dry.wav and <key>.json.
 """
@@ -12,12 +13,13 @@ import argparse, hashlib, json, os, pickle, sys, zlib
 from multiprocessing import Pool
 import numpy as np, soundfile as sf
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
-import produce, studio, master, lips, direction as D
-from cast import role
+import produce, studio, master, lips, track, direction as D
+from cast import role, VOICES
 import packfile
 
 COLOR = {'shrek': 'chest', 'thelonius': 'chest', 'wolf': 'chest', 'pinocchio': 'wood'}
 CACHE = os.path.join(produce.CACHE, 'clips')
+DELAY = 1105   # samples an MP3 decoder puts before the sound; tracks and beats are moved to match
 
 
 def text_hash(s):
@@ -34,51 +36,76 @@ def fx_of(l, ch):
     return None
 
 
-def onsets(words):
-    out, at = [], 0
-    for t, _ in words:
-        c = max(at, int(round(t * 100))); out.append(c - at); at = c
-    return out
+def cached(key, make):
+    c = f'{CACHE}/{hashlib.sha1(json.dumps(key).encode()).hexdigest()[:16]}.pkl'
+    if os.path.exists(c): return pickle.load(open(c, 'rb'))
+    r = make(); pickle.dump(r, open(c + '.tmp', 'wb')); os.replace(c + '.tmp', c); return r
 
 
 def spoken(task):
+    """-> (mp3, seconds, dry audio)"""
     q, ch, l, parts, kbps = task
     R = role(l['who']); fx = fx_of(l, ch)
-    key = hashlib.sha1(json.dumps([[p[0]['id'], p[1], p[2], p[0]['db'], p[0]['exp']] for p in parts] + [fx, R.get('shape'), kbps, l['text'], 3]).encode()).hexdigest()[:16]
-    c = f'{CACHE}/{key}.pkl'
-    if os.path.exists(c): return pickle.load(open(c, 'rb'))
-    auds = []
-    for j, ph, k, r in parts:
-        meta, takes, _ = studio.read(f"{q}/out/{ph}/{j['id']}.zip"); a = takes[k]
-        most = 1.3 if j['gap'] > 1.3 else 0.75
-        secs = len(master.squeeze(master.trim(a), most)) / master.SR
-        hurry = 1.0 if j.get('noise') else master.hurry_for(secs, j['exp'], slow=j['gap'] > 1.3)
-        auds.append(master.prepare(a, most, hurry, R.get('shape') if not auds else None))
-    j = parts[0][0]
-    a = master.layer(auds, seed=zlib.crc32(j['id'].encode())) if len(auds) > 1 else auds[0]
-    out, dry = master.finish(a, j['db'] * 0.8, fx, COLOR.get(j['voice']))
-    dur = len(a) / master.SR + 0.06
-    env, vis, words = lips.track(dry[:int(dur * master.SR)], l['text'])
-    res = (packfile.mp3(out, master.SR, kbps), round(dur, 2), env, lips.rle(vis), onsets(words), 0)
-    pickle.dump(res, open(c + '.tmp', 'wb')); os.replace(c + '.tmp', c)
-    return res
+    def make():
+        auds = []
+        for j, ph, k, r in parts:
+            meta, takes, _ = studio.read(f"{q}/out/{ph}/{j['id']}.zip"); a = takes[k]
+            most = 1.3 if j['gap'] > 1.3 else 0.75
+            secs = len(master.squeeze(master.trim(a), most)) / master.SR
+            hurry = 1.0 if j.get('noise') else master.hurry_for(secs, j['exp'], slow=j['gap'] > 1.3)
+            auds.append(master.prepare(a, most, hurry, R.get('shape') if not auds else None))
+        j = parts[0][0]
+        a = master.layer(auds, seed=zlib.crc32(j['id'].encode())) if len(auds) > 1 else auds[0]
+        out, dry = master.finish(a, j['db'] * 0.8, fx, COLOR.get(j['voice']))
+        dur = len(a) / master.SR + 0.06
+        dry = (auds[0] if len(auds) > 1 else dry)   # one clear voice is easier to follow than a crowd
+        if len(auds) > 1: dry = np.concatenate([np.zeros(int(0.02 * master.SR), np.float32), dry])
+        dry = master.fit(dry, int(dur * master.SR))
+        return packfile.mp3(out, master.SR, kbps), round(dur, 2), (np.clip(dry, -1, 1) * 32767).astype(np.int16)
+    return cached([[p[0]['id'], p[1], p[2], p[0]['db'], p[0]['exp']] for p in parts] + [fx, R.get('shape'), kbps, 4], make)
 
 
-def song(task):
-    d, l, kbps = task
-    k = D.key_of(l, role(l['who'])['voice'])
+def emphasis(l, ch):
+    """The words the writer stressed, as they stand in the prompt the voice was given."""
+    r = D.read(l, ch)
+    return r['hand'] or D.body(r, stress=True), l.get('stress') or ','.join(D.clean_note(l.get('dir') or '')[2])
+
+
+def measure(ch, l, dry, norm):
+    a = dry.astype(np.float32) / 32767
+    E = cached(['E', hashlib.sha1(dry.tobytes()).hexdigest(), track.MODEL], lambda: track.hear(a).astype(np.float16))
+    return track.measure(a, l['text'], emphasis(l, ch), norm, E=E.astype(np.float32), late=DELAY / master.SR)
+
+
+def song(d, ch, l, after, kbps):
+    v0 = role(l['who'])['voice']; k = D.key_of(l, v0)
     if not os.path.exists(f'{d}/{k}.json'): return None
+    import songs
     m = json.load(open(f'{d}/{k}.json'))
     a, _ = sf.read(f'{d}/{k}.wav', dtype='float32'); dry, _ = sf.read(f'{d}/{k}.dry.wav', dtype='float32')
-    env, vis, words = lips.track(master.fit(dry, int(m['dur'] * master.SR)), l['text'], spans=[tuple(s) for s in m['spans']])
-    return packfile.mp3(a, master.SR, max(kbps, 40)), round(m['dur'], 2), env, lips.rle(vis), onsets(words), 3 if m.get('held') else 1, *([[m['bpm'], m['beat'], m['next']]] if m.get('bpm') else [])
+    g = lambda x: VOICES[role(x['who'])['voice']]['g']
+    S = songs.compose(f"{ch}/{l['id']}", l, g(l))
+    if m.get('next') and after:
+        N = songs.compose(f"{ch}/{after['id']}", after, g(after))
+        S = songs.compose(f"{ch}/{l['id']}", l, g(l), room=N['lead'] * 60 / N['S']['bpm'] - N['notes'][0][0] + .13)
+    o = S['S']; P = o.get('pulse', 1); off = m['spans'][0][0] - S['notes'][0][0]; notes = []
+    for (t, n, p, ph, kind, w, wi), (b, *_) in zip(S['notes'], S['grid']):
+        on = abs((b - S['lead']) / P - round((b - S['lead']) / P)) < 1e-3
+        if kind == 3 and notes: notes[-1][1] += n; notes[-1][4].append((t + off, n, p)); continue
+        notes.append([t + off, n, ph, wi, [(t + off, n, p)], on])
+    if m.get('held'): notes[-1][1] -= .3
+    # A line that runs into the next is over for the game before its last note is; the track keeps the whole note.
+    end = max(m['dur'], notes[-1][0] + notes[-1][1])
+    T = track.measure(master.fit(dry, int(end * master.SR)), l['text'], emphasis(l, ch), notes=notes, late=DELAY / master.SR)
+    late = DELAY / master.SR
+    return packfile.mp3(a, master.SR, max(kbps, 40)), round(m['dur'], 2), T['env'], T['phones'], T['pitch'], 3 if m.get('held') else 1, *([[m['bpm'], round(m['beat'] + late, 3), round(m['next'] + late, 3) if m['next'] else 0, *([m['key']] if 'key' in m else [])]] if m.get('bpm') else [])
 
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('q'); ap.add_argument('src'); ap.add_argument('--only'); ap.add_argument('--kbps', type=int, default=32)
     ap.add_argument('--songs', default='/tmp/w/songs'); ap.add_argument('--jobs', type=int, default=4); ap.add_argument('--out', default=os.path.join(packfile.OUT, 'voice'))
-    a = ap.parse_args(); os.makedirs(CACHE, exist_ok=True); lips.fetch()
-    G, _ = produce.gather(a.q, a.src, a.only); P = produce.picks()
+    a = ap.parse_args(); os.makedirs(CACHE, exist_ok=True); lips.fetch(); track.fetch()
+    G, refs = produce.gather(a.q, a.src, a.only); P = produce.picks()
     chosen = {}
     for ch, l, parts in G:
         got = []
@@ -91,10 +118,14 @@ def main():
     with Pool(a.jobs) as pool:
         for ch, L in produce.chapters(a.src, a.only):
             todo = [l for l in L if not produce.sung(l) and (ch, l['id']) in chosen]
-            res = dict(zip([l['id'] for l in todo], pool.map(spoken, [(a.q, ch, l, chosen[(ch, l['id'])], a.kbps) for l in todo], chunksize=2)))
-            for l in L:
+            made = pool.map(spoken, [(a.q, ch, l, chosen[(ch, l['id'])], a.kbps) for l in todo], chunksize=2); res, conf = {}, {}
+            for l, (data, dur, dry) in zip(todo, made):
+                shape = role(l['who']).get('shape'); norm = refs[chosen[(ch, l['id'])][0][0]['voice']]['f0'] * 2 ** ((shape[0] if shape else 0) / 12)
+                T = measure(ch, l, dry, round(norm, 1)); conf[l['id']] = T['conf']
+                res[l['id']] = (data, dur, T['env'], T['phones'], T['pitch'], 0)
+            for i, l in enumerate(L):
                 if produce.sung(l):
-                    r = song((a.songs, l, a.kbps))
+                    r = song(a.songs, ch, l, L[i + 1] if i + 1 < len(L) and produce.sung(L[i + 1]) else None, a.kbps)
                     if r: res[l['id']] = r
             want += len(L); path = f'{a.out}/{ch}.mp3'
             old, blob = packfile.read(path) if os.path.exists(path) else ({'clips': {}}, b'')
@@ -109,7 +140,7 @@ def main():
                 off, size, start = pk.add(data)
                 idx[l['id']] = [off, size, dur, start, *rest[:4], text_hash(l['text']), *rest[4:]]
                 secs += dur; n += 1
-                if (ch, l['id']) in chosen: report[f"{ch}/{l['id']}"] = dict(chosen[(ch, l['id'])][0][3], voice=chosen[(ch, l['id'])][0][0]['voice'], len=dur)
+                if (ch, l['id']) in chosen: report[f"{ch}/{l['id']}"] = dict(chosen[(ch, l['id'])][0][3], voice=chosen[(ch, l['id'])][0][0]['voice'], len=dur, conf=conf[l['id']])
                 else: report[f"{ch}/{l['id']}"] = {'sung': True, 'len': dur}
             size = pk.write(path, {'ch': ch, 'clips': idx}); total += size
             print(f'{ch}: {len(idx)}/{len(L)} lines, {size / 1e6:.2f} MB', flush=True)

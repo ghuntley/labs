@@ -1,5 +1,6 @@
 import lines from './lines/alone.js';
-import { G, P, act, beat, chapter, chores, cut, during, film, fixed, hold, open, scene, scrub, sit, stepTo, talk, timing, walkTalk, wipe } from './kit/index.js';
+import { lens } from './common.js';
+import { G, P, act, beat, chapter, chores, cut, during, film, fixed, frameOn, hold, open, scene, scrub, sit, stepTo, talk, timing, walkTalk, wipe } from './kit/index.js';
 
 export default chapter('alone', lines, 'shrek fiona:bride mirror donkey dragon guard', [
   scene('home', 'Empty Swamp', [4181, 4210], 'swamp-home/empty', async g => {
@@ -49,13 +50,18 @@ export default chapter('alone', lines, 'shrek fiona:bride mirror donkey dragon g
 
   scene('dinner', 'Supper for One', [4296, 4309], 'swamp-hut/alone', async g => {
     const s = g.hero('shrek', 'tableBy', { kit: 'stroll', cam: { dist: 3.6 } });
-    g.music('sorrow'); g.grade({ desat: 0.4 });
+    g.music('sorrow'); g.grade({ desat: 0.15 });
     await g.use('tableBy', 'Sit down to supper', { text: 'Eat your supper alone' });
-    await film(g, async () => { sit(s, 'seat', 0.58, 'sit_table'); g.cam.frame(s, 'medium', { push: -0.3, dur: 5 }); await g.say('dinner.1'); await beat(g, 1); });
+    await film(g, async () => {
+      // side on, small in a wide and empty room
+      sit(s, 'seat', 0.58, 'sit_table'); s.emote('sad');
+      lens(g, [-1.4, 1.3, -0.2], [3.4, 1.25, -0.1], 36, { on: s, hold: false, wide: 4.5, back: 1.2, push: -0.08, dur: 6, blur: 0.2, light: { preset: 'side', side: 'right', angle: 60, elevation: 45, ev: -0.3 } });
+      await beat(g, 0.6); await g.say('dinner.1'); await beat(g, 1.2);
+    });
     await cut(g, 'duloc-palace/day');
     const f = g.hero('fiona:bride', 'dine', { control: 'none' }); sit(f, 'dine', 0.5, 'sit_table');
     g.grade({ desat: 0.4 }); g.cam.shot({ from: [3.5, 3, -4], at: [3.5, 1.2, 9], fov: 40 });
     await g.use(null, 'Pick at your supper');
-    await film(g, async () => { await g.say('dinner.2'); await g.fadeOut(1); });
+    await film(g, async () => { frameOn(g, f, 'medium', { ang: 0.5, push: 0.05, dur: 4 }); await g.say('dinner.2'); await g.fadeOut(1); });
   }),
 ], { sets: ['duloc-palace'] });

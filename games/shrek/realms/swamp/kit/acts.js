@@ -20,8 +20,8 @@ export async function act(g, at, label, fn, o = {}) {
   await o.before?.(g);
   const was = p.stance; if (o.pose) p.pose(o.pose); if (o.anim) p.play(o.anim);
   const key = [o.shot, o.stand, at].find(k => typeof k === 'string' && g.set?.shots?.[k]);
-  const cam = o.cam === false ? null : o.cam || (key ? g.set.shots[key] : () => S.camWork(g, p, { on: o.on, with: partner, ang: o.ang, d: o.d, up: o.up, zoom: o.zoom, kind: o.kind }));
-  const r = await S.staged(g, cam, o.lines ? () => during(g, o.lines, fn, { on: o.beats, parts: o.parts }) : fn);
+  const cam = o.cam === false ? null : o.cam || (key ? g.set.shots[key] : () => S.camWork(g, p, { on: o.on, with: partner, ang: o.ang, d: o.d, up: o.up, zoom: o.zoom, kind: o.kind, fov: o.fov, body: o.body }));
+  const r = await S.staged(g, S.litCam(cam, o), o.lines ? () => during(g, o.lines, fn, { on: o.beats, parts: o.parts, light: o.light }) : fn);
   if (o.pose) p.stance = was;
   p.turn(null); p.reach = {};
   await o.after?.(g, r);
@@ -41,7 +41,7 @@ export function chores(g, text, list, o = {}) {
 export function paced(g, spec, o = {}) {
   const list = S.ids(g, spec); let i = 0;
   const f = (p) => { while (i < list.length && p >= (o.from ?? 0.05) + i * ((o.span ?? 0.85) / list.length)) quip(g, list[i++]); };
-  f.rest = () => { const r = list.slice(i); i = list.length; return r.length ? S.talk(g, r, { cam: o.cam }) : g.wait(0); };
+  f.rest = () => { const r = list.slice(i); i = list.length; return r.length ? S.talk(g, r, { cam: o.cam, light: o.light, tight: o.tight, cams: o.cams }) : g.wait(0); };
   f.flush = () => { while (i < list.length) quip(g, list[i++]); };
   return f;
 }
@@ -53,7 +53,7 @@ export async function sneakUp(g, path, watcher, o = {}) {
   const p = g.player, w = g.actor(watcher), y0 = w?.yaw ?? 0;
   await S.go(g, p, path[0], { max: 3 });
   const tr = S.track(g, p, path); const was = p.stance; p.pose(o.pose || 'sneak');
-  const r = await S.staged(g, o.cam || (() => S.chase(g, p, { side: p.h * 0.5, up: p.h * 1.0, back: p.h * 1.9, ahead: 3 })), () => T.creep(g, {
+  const r = await S.staged(g, S.litCam(o.cam || (() => S.chase(g, p, { side: p.h * 0.5, up: p.h * 1.0, back: p.h * 1.9, ahead: 3 })), o), () => T.creep(g, {
     ...o, onUpdate: (s, g, dt) => { tr(s.p, dt); o.onUpdate?.(s, g, dt); },
     onPhase: (g, ph, s) => { if (w) { if (ph === 'free') { w.turn(y0); w.look(null); } else { w.look(p); if (ph === 'watch') w.turn(p); } } o.onPhase?.(g, ph, s); },
     onSeen: (g, s) => { p.play('startle', { dur: 0.6 }); o.onSeen?.(g, s); },
@@ -70,7 +70,7 @@ export async function dodgeRun(g, path, o = {}) {
   const spot = (u, l) => { const q = S.alongPath(P3, S.clamp(u) * L), c = S.offset(q.pos, q.yaw, l * lane, 0, 0); if (!o.flat) c[1] = S.ground(g, c[0], c[2], q.pos[1])[1]; return c; };
   const model = o.model || { fire: 'k_flame', fall: 'k_rock', roll: 'barrel', block: 'k_rock' }[kind], size = o.size || (kind === 'fire' ? [lane * 0.9, p.h * 1.3, lane] : [lane * 0.8, Math.min(1.6, p.h * 0.8), lane * 0.7]);
   p.pose(o.pose || 'run');
-  const r = await S.staged(g, o.cam || (() => S.chase(g, p, { side: 0, back: o.back ?? p.h * 2.3, up: o.up ?? p.h * 1.25, ahead: 4.5 })), () => T.evade(g, {
+  const r = await S.staged(g, S.litCam(o.cam || (() => S.chase(g, p, { side: 0, back: o.back ?? p.h * 2.3, up: o.up ?? p.h * 1.25, ahead: 4.5 })), o), () => T.evade(g, {
     warn: 1.3, ...o, world: true,
     onUpdate: (s, g, dt) => {
       s.u = Math.min(1, (s.u || 0) + dt / s.span); tr(s.u, dt, s.x * lane); p.roll = (s.lane - s.x) * -0.3;
@@ -101,7 +101,7 @@ export async function dodgeRun(g, path, o = {}) {
 export async function balanceOn(g, path, o = {}) {
   const p = o.actor || g.player; await S.go(g, p, path[0], { max: 3 });
   const tr = S.track(g, p, path, { flat: o.flat, yaw: o.yaw }), was = p.stance; p.pose(o.pose || 'balance');
-  const r = await S.staged(g, o.cam || (() => S.chase(g, p, { side: p.h * 0.6, back: p.h * 2, up: p.h * 1.05, ahead: 3 })), () => g.games.balance({ dur: 8, ...o, onUpdate: (s, g, dt) => { tr(s.p, dt, s.x * 0.3); p.roll = -s.x * 0.25; o.onUpdate?.(s, g, dt); } }));
+  const r = await S.staged(g, S.litCam(o.cam || (() => S.chase(g, p, { side: p.h * 0.6, back: p.h * 2, up: p.h * 1.05, ahead: 3 })), o), () => g.games.balance({ dur: 8, ...o, onUpdate: (s, g, dt) => { tr(s.p, dt, s.x * 0.3); p.roll = -s.x * 0.25; o.onUpdate?.(s, g, dt); } }));
   tr(1); tr.end(); p.roll = 0; p.stance = was; return r;
 }
 
@@ -109,7 +109,7 @@ export async function balanceOn(g, path, o = {}) {
 export async function catchHere(g, model, o = {}) {
   const p = g.player, c = [...p.pos], yaw = S.facingOf(p), span = o.span ?? 2.4, pool = [], mode = p.mode;
   model ||= 'k_heart'; p.yaw = yaw; p.mode = 'fixed';
-  const r = await S.staged(g, o.cam || (() => g.cam.shot({ from: S.safeCam(g, p.chest, S.offset(c, yaw, 0, p.h * 1.3, span * 1.9 + 1.5)), at: S.offset(c, yaw, 0, p.h * 1.25, 0), fov: 50, blend: 0.5 })), () => T.catcher(g, {
+  const r = await S.staged(g, S.litCam(o.cam || (() => g.cam.shot({ from: S.safeCam(g, p.chest, S.offset(c, yaw, 0, p.h * 1.3, span * 1.9 + 1.5)), at: S.offset(c, yaw, 0, p.h * 1.25, 0), fov: 50, blend: 0.5 })), o), () => T.catcher(g, {
     ...o, world: true, onCatch: (g, n, s) => { p.play('hop', { dur: 0.4 }); g.fx('sparkle', { pos: p.eye }); o.onCatch?.(g, n, s); }, onUpdate: (s, g, dt) => {
       const q = S.offset(c, yaw, -s.x * span, 0, 0); p.speed = Math.hypot(q[0] - p.pos[0], q[2] - p.pos[2]) / Math.max(dt, 1e-3); p.pos = q;
       s.items.forEach((it, i) => { const pr = pool[i] ||= S.prop(g, 'fall' + i, model, c, o.size || [0.4, 0.4, 0.4], { data: o.data }); pr.visible = true; pr.pos = S.offset(c, yaw, -it.x * span, p.h * 0.6 + it.y * (o.drop ?? 3.5), 0.3); pr.rot[1] += dt * 4; }); for (let i = s.items.length; i < pool.length; i++) pool[i].visible = false;
@@ -131,7 +131,7 @@ export async function fry(g, at, o = {}) {
   const camYaw = yaw + (o.ang ?? 1.6);
   const spots = Array.from({ length: n }, (_, i) => S.offset(c, camYaw, (n > 1 ? (i / (n - 1) - 0.5) : 0) * -R * 1.25, 0.03, (i % 2 ? 0.3 : -0.2) * R * (n > 2 ? 1 : 0)));
   const food = spots.map(q => tmp(g, 'k_food', q, [s, s, s], { yaw: camYaw, data: { kind: o.kind || 'egg' } }));
-  if (o.cam !== false) S.camThing(g, c, { d: o.d ?? R * 5.5, yaw: camYaw, el: o.el ?? 0.75 });
+  if (o.cam !== false) S.camThing(g, c, { d: o.d ?? R * 5.5, yaw: camYaw, el: o.el ?? 0.75, zoom: o.zoom, light: o.light, subject: o.subject });
   const steam = g.emit('steam', { pos: c, scale: 0.25 });
   const r = await T.cook(g, { ...o, n, world: spots, onUpdate: (st, g, dt) => { st.items.forEach((it, i) => { const f = food[i], fin = it.side >= (st.sides || o.sides || 2); f.state = fin ? 0.75 : Math.max(it.v, it.side ? 0.4 : 0); f.data.pop = it.pop; f.data.ready = !fin && it.v >= st.lo && it.v <= st.hi; f.data.burnt = it.burnt > 0; }); o.onUpdate?.(st, g, dt); },
     onFlip: (g, i, side, ok) => { g.fx(ok ? 'smoke_puff' : 'snuff', { pos: spots[i], scale: 0.4 }); p.play('use', { dur: 0.4, upper: true }); o.onFlip?.(g, i, side, ok); } });
@@ -145,7 +145,7 @@ export async function pourIn(g, from, to, o = {}) {
   const a = g.pos(from), b = g.pos(to), color = o.color || '#5a3a20';
   const v = o.vessel ? tmp(g, 'k_vessel', b, [o.vessel[0], o.vessel[1], o.vessel[0]], { data: { color, glass: o.glass, mat: o.mat } }) : null;
   const st = tmp(g, 'k_stream', v ? [b[0], b[1] + o.vessel[1] * 0.5, b[2]] : b, [0.2, a[1] - b[1], 0.2], { data: { from: a, color, r: o.r || 0.06, pool: o.pool || 0, clear: o.clear } });
-  if (v && o.cam !== false) S.camThing(g, [b[0], b[1] + o.vessel[1] * 0.6, b[2]], { d: o.vessel[1] * 4.5, ang: o.ang ?? 0.7, el: 0.45 });
+  if (v && o.cam !== false) S.camThing(g, [b[0], b[1] + o.vessel[1] * 0.6, b[2]], { d: o.vessel[1] * 4.5, ang: o.ang ?? 0.7, el: 0.45, zoom: o.zoom, light: o.light, subject: o.subject });
   const r = await T.pour(g, { ...o, world: true, onUpdate: (s, g, dt) => { st.state = s.flow; st.data.fill = Math.min(1, (s.r + s.v) / (s.rounds || 1)); if (v) { v.state = s.v; v.data.goal = s.goal; } o.onUpdate?.(s, g, dt); } });
   g.removeProp(st); if (v && !o.keep) g.removeProp(v);
   return { ...r, vessel: v };
@@ -156,7 +156,7 @@ export async function paintOn(g, at, yaw, pts, o = {}) {
   const b = tmp(g, 'k_paint', c, [w, h, 0.05], { yaw, data: { pts, color: o.color || '#7aa83a', fill: o.fill, face: o.face, board: o.board, bg: o.bg } });
   // u runs to the viewer's right, which is -right in the board's frame
   const world = pts.map(([u, v]) => S.offset(c, yaw, -(u - 0.5) * w, v * h, 0.02)), mid = S.offset(c, yaw, 0, h / 2, 0);
-  if (o.cam !== false) g.cam.shot({ from: S.offset(mid, yaw + (o.ang ?? 0.35), 0, 0.15, Math.max(w, h) * 2.3), at: mid, fov: 42, blend: 0.4, focus: Math.max(w, h) * 2.3 });
+  if (o.cam !== false) g.cam.shot({ from: S.offset(mid, yaw + (o.ang ?? 0.35), 0, 0.15, Math.max(w, h) * 2.3), at: mid, fov: 42, blend: 0.4, focus: Math.max(w, h) * 2.3, light: o.light, subject: o.subject });
   const r = await T.trace(g, { sound: 'scrub', ...o, world, painted: true, reach: true, onPoint: (g, k, s) => { b.state = k + 1; g.fx('goo', { pos: world[k], scale: 0.3, color: o.color }); o.onPoint?.(g, k, s); } });
   b.state = pts.length; if (g.player) g.player.reach = {};
   return { ...r, board: b };
@@ -166,7 +166,7 @@ export async function peel(g, o = {}) {
   const p = g.player, n = o.n || 6, s = o.size || 0.4, c = o.at ? g.pos(o.at) : hands(p, 0.34, 0.7);
   const on = tmp(g, 'k_onion', c, [s, s, s], { data: { n, held: true } });
   p.reach = { handL: S.offset(c, p.yaw, -s * 0.3, -s * 0.6, -s * 0.2) };
-  if (o.cam !== false) S.camThing(g, S.mix3(c, p.eye, 0.1), { d: s * 5, yaw: p.yaw, ang: o.ang ?? 0.7, el: 0.15 });
+  if (o.cam !== false) S.camThing(g, S.mix3(c, p.eye, 0.1), { d: s * 5, yaw: p.yaw, ang: o.ang ?? 0.7, el: 0.15, zoom: o.zoom, light: o.light, subject: o.subject });
   const r = await T.pluck(g, { sound: 'cloth', button: 'Peel', text: 'Peel a layer with {use} when the marker lights', ...o, n, world: c, edge: S.offset(c, p.yaw + (o.ang ?? 0.7), s * 0.6, 0, 0), body: false,
     onPluck: (g, k, st) => { on.state = k; on.rot[1] += 0.8; p.reach = { ...p.reach, handR: S.offset(c, p.yaw, s * (k % 2 ? 1.3 : 0.7), -s * 0.1, -s * 0.2) }; o.onPluck?.(g, k, st); } });
   on.state = n; p.reach = {}; if (!o.keep) g.removeProp(on);
@@ -178,7 +178,7 @@ export async function petals(g, at, o = {}) {
   const f = tmp(g, 'k_flower', c, [s, s, s], { yaw, data: { n, gone: [], color: o.color, center: o.center, stem: o.stem } });
   const head = [c[0], c[1] + (o.stem || 0), c[2]];
   if (!at) p.reach = { handL: [head[0], head[1] - s * 0.5, head[2]] };
-  if (o.cam !== false) S.camThing(g, head, { d: s * 3.4, yaw, el: 0.1 });
+  if (o.cam !== false) S.camThing(g, head, { d: s * 3.4, yaw, el: 0.1, zoom: o.zoom, light: o.light, subject: o.subject });
   const r = await T.pluck(g, { ...o, n, world: head, edge: S.offset(head, yaw, -s / 2, 0, 0), body: false, onPluck: (g, k, st, i) => { f.data.gone = [...f.data.gone, i]; g.fx('petals', { pos: head, scale: 0.4 }); o.onPluck?.(g, k, st, i); } });
   f.data.gone = Array.from({ length: n }, (_, i) => i); p.reach = {}; if (!o.keep) g.removeProp(f);
   return { ...r, flower: f };
@@ -188,7 +188,7 @@ export async function inflate(g, kind, o = {}) {
   const p = g.player, s = o.size || 0.5, c = o.at ? g.pos(o.at) : S.offset(p.eye, p.yaw, 0, -p.h * 0.12, p.h * 0.3);
   const b = tmp(g, 'k_balloon', c, [s, s, s], { yaw: p.yaw, state: 0.2, data: { kind, color: o.color } });
   let base = 0.2; const rounds = o.rounds || 2;
-  if (o.cam !== false) S.camWork(g, p, { on: c, ang: o.ang ?? 1.1, zoom: 0.8 });
+  if (o.cam !== false) S.camWork(g, p, { on: c, ang: o.ang ?? 1.1, zoom: o.zoom ?? 0.8, light: o.light, subject: o.subject });
   const r = await g.games.charge({ text: 'Hold {use} to blow, let go in the green', label: 'Air', button: 'Blow', sound: 'squeak', ...o, rounds, fit: false,
     onUpdate: (st, g, dt) => { b.state = S.follow(b.state, base + st.v * 0.8 / rounds, 10, dt); o.onUpdate?.(st, g, dt); },
     onRound: (g, i, q) => { base = 0.2 + 0.8 * (i + 1) / rounds; p.play('blow', { dur: 0.6 }); o.onRound?.(g, i, q); } });

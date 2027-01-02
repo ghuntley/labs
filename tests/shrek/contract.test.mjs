@@ -71,7 +71,7 @@ test('asset budgets and formats', () => {
 
 const scope = () => (only ? mods.flatMap(m => [join(GAME, m), join(GAME, 'realms', m)]) : [GAME]).flatMap(files).filter(f => /\.m?js$/.test(f) && !f.includes('/vendor/'));
 test('simulation stays free of rendering code', () => {
-  for (const f of [...files(join(GAME, 'engine')), ...files(join(GAME, 'play')).filter(f => !f.endsWith('view.js')), join(GAME, 'anim/info.js'), join(GAME, 'nature/sets.js')])
+  for (const f of [...files(join(GAME, 'engine')), ...files(join(GAME, 'play')).filter(f => !f.endsWith('view.js')), join(GAME, 'anim/info.js'), join(GAME, 'anim/body.js'), join(GAME, 'nature/sets.js')])
     if (f.endsWith('.js')) assert.doesNotMatch(readFileSync(f, 'utf8'), /^import .* from ['"][^'"]*(vendor|\/gfx\/|\/app\/)/m, f);
 });
 test('lit surfaces are physically based', () => { assert.deepEqual(scope().filter(f => /new\s+(?:\w+\.)?Mesh(Lambert|Phong|Toon|Matcap)Material/.test(readFileSync(f, 'utf8'))), []); });

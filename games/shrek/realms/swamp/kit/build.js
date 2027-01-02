@@ -26,12 +26,13 @@ function fold({ gen, ...d }) {
   const cols = all('colliders'), fx = all('fx'), marks = Object.assign({}, ...G.map(g => g.marks || {})), props = Object.assign({}, ...G.map(g => g.props || {}));
   const P = v => Object.fromEntries(Object.entries(props).filter(([, p]) => shows(p, v)).map(([k, p]) => [k, strip(p)]));
   const pickv = v => ({ colliders: [...(d.colliders || []), ...cols.filter(c => shows(c, v)).map(strip)], emitters: [...(d.emitters || []), ...fx.filter(c => shows(c, v)).map(strip)] });
-  const variants = {};
+  const variants = {}, grown = G.flatMap(g => Object.entries(g.grow || {})).map(([key, points]) => { const [spec, tag] = key.split('#'), [kind, o] = spec.split('|'); return { kind, points, ...(o && JSON.parse(o)), ...(tag && JSON.parse(tag)) }; });
+  const sown = (n, v) => (grown.length && n !== false ? { ...(typeof n === 'string' ? { biome: n } : n), plants: [...(n?.plants || []), ...grown.filter(e => shows(e, v)).map(strip)] } : n);
   for (const [k, v] of Object.entries(d.variants || {})) {
     const b = pickv(k), vp = { ...Object.fromEntries(Object.keys(P('base')).map(i => [i, null])), ...P(k), ...v.props };
-    variants[k] = { ...v, onlyColliders: true, colliders: [...(v.onlyColliders ? [] : b.colliders), ...(v.colliders || [])], emitters: [...(v.emitters || []), ...fx.filter(c => shows(c, k)).map(strip), ...(v.emitters ? [] : d.emitters || [])], props: vp };
+    variants[k] = { ...v, ...(grown.length && { nature: sown(v.nature ?? d.nature, k) }), onlyColliders: true, colliders: [...(v.onlyColliders ? [] : b.colliders), ...(v.colliders || [])], emitters: [...(v.emitters || []), ...fx.filter(c => shows(c, k)).map(strip), ...(v.emitters ? [] : d.emitters || [])], props: vp };
   }
-  return { ...d, ...pickv('base'), variants, props: { ...P('base'), ...d.props }, marks: { ...marks, ...d.marks }, look: { ...d.look, lights: [...(d.look?.lights || []), ...all('lights')], signs: [...(d.look?.signs || []), ...all('signs')] } };
+  return { ...d, ...(grown.length && { nature: sown(d.nature, 'base') }), ...pickv('base'), variants, props: { ...P('base'), ...d.props }, marks: { ...marks, ...d.marks }, look: { ...d.look, lights: [...(d.look?.lights || []), ...all('lights')], signs: [...(d.look?.signs || []), ...all('signs')] } };
 }
 // On a flat floor, pin ground marks to the floor and let ceilings block only the camera.
 function settle(d) {

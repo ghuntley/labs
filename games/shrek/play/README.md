@@ -51,7 +51,8 @@ For anything else write `g.minigame({...})`.
 ## Camera and staging help from the engine
 - **Walking and talking.** Outdoors, while the hero is limited to walking (`walkOnly`) toward a `reach` or `use` goal and talks with someone nearby, the camera moves in front of the pair and forward follows the path. Companions walk abreast meanwhile; a walk to a point more than 7 m away releases them. `g.cam.follow({ stroll: false })` (or `cam: { stroll: false }` on `g.hero`) turns it off. Long legs between waypoints work best.
 - The same camera works in halls at least 30 m across; `stroll: true` allows it anywhere.
-- When talk plays on while the hero has nothing to do, or follows the speaker (a `reach`, `use` or `pursue` job whose mark is that actor), the camera takes a two-shot and steering stays relative to the view. Wandering off or looking around ends it. `stroll: false` turns this off too.
+- When talk plays on while the hero has nothing to do, or follows the speaker (a `reach`, `use` or `pursue` job whose mark is that actor), the camera covers the pair and steering stays relative to the view. Wandering off or looking around ends it. `stroll: false` turns this off too.
+- That coverage alternates between the group and closer shots of the speaker, closer still on tender or fierce lines. It also covers a hero talking alone, and cuts away briefly to someone speaking from afar.
 - `g.cam.watch(actor, { side, dist })` keeps a pursuer or a looming giant in view behind the hero during play; `g.cam.watch(null)` ends it. Steering stays relative to the view, so fleeing means pulling back.
 - `g.cam.frame` handles Dragon: singles fill the frame with her head, `frame(dragon, 'two', { with })` shows both in profile and `frame(small, 'two', { with: dragon })` looks over the small one's shoulder.
 - Talk over play makes speaker and listener glance at each other. `actor.look()` overrides it.
@@ -61,7 +62,7 @@ For anything else write `g.minigame({...})`.
 - `actor.turn()` works on an idle hero too, until the player steers.
 - Walkers step round bystanders and stop beside an occupied destination. `go(t, { avoid: false })` or `data.ghost = true` opts out.
 - `node tests/shrek/tools/playtest.mjs <chapter|realm>` plays like a slow first-timer, with damage on, and reports dead ends, falls and activities that drag.
-- `node tests/shrek/tools/staging.mjs <chapter|realm>` reports speakers out of frame, blocked walks, overlapping bodies and overlong activities.
+- `node tests/shrek/tools/staging.mjs <chapter|realm>` reports speakers out of frame, blocked walks, overlapping bodies and overlong activities. `coverage.mjs <chapter|realm> --weak` measures how each line is framed.
 
 ## Touching and carrying
 `await a.closeIn(b); a.touch('near', b, 'shoulder')` walks up and keeps a hand on someone. `a.clasp(b)` holds hands. `prop.carry(a)` puts a world prop in both hands. `donkey.attach(shrek, { hold: 'under' })` tucks a creature under one arm. Parts and options are in `anim/README.md`.
@@ -72,3 +73,6 @@ The renderer receives `shot: { mode, kind, cine, subject, subjects, figure, figu
 
 ## Speech
 Every spoken line carries `line.speech` (the whole track: `segs`, `words`, `beats`, `phrases`) and `line.lips` (this instant: coarticulated weights `w` for fourteen shapes, `jaw`, `loud`, `stress`, `pitch`, `round`, `wide`, `shut`). See `engine/speech.js`. `audio.speech(line)` may supply measured data and `audio.mouth(line)` may set `line.heard` to the playback time.
+
+## Coverage in cutscenes
+`g.talk` chooses its own shots (`engine/director.js`): a two-shot to open, then over-the-shoulder, medium and close shots, closer on intimate or forceful lines and looser on broad ones. Consecutive calls in one scene carry on the same coverage. Long lines get a second shot, sometimes of the listener. `shots` on the call or `shot` on a line overrides this. Eye heights for each pose are measured from the built characters by `node tests/shrek/anim/eyes.mjs`.

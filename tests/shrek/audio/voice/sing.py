@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path
 import produce, direction as D, lips, master, songs, ears, score
 from cast import VOICES, role
 
-H = os.environ.get('HV_HOME', '/tmp/hv'); SR = 24000; PAD = .3
+H = os.environ.get('HV_HOME', '/tmp/hv'); SR = 24000; PAD = .3; N20 = int(.2 * SR)
 MODEL = H + '/m/soulx.gguf'
 IMPL = ['--backend-impl', 'optimized_v1'] if 'avx512f' in open('/proc/cpuinfo').read() else []
 hz = lambda m: 440 * 2 ** ((np.asarray(m, float) - 69) / 12)
@@ -84,12 +84,13 @@ def judge(a, seg, text):
     return r
 
 
-def best(ref, seg, text, seed, tries=3, steps=16):
+def best(ref, seg, text, seed, tries=3, steps=16, alt=None):
     top = None
     for k in range(tries):
-        a = perform(ref, seg, seed + k * 101, steps, 3.0 if k < 2 else 2.5); r = judge(a, seg, text); r['seed'] = seed + k * 101
+        s = alt if alt and k == 1 else seg
+        a = perform(ref, s, seed + k * 101, steps, 3.0 if k < 2 else 2.5); r = judge(a, s, text); r['seed'] = seed + k * 101
         if top is None or r['q'] > top[0]['q']: top = (r, a)
-        if r['cer'] < .2 and r['hit'] > .6: break
+        if r['cer'] < .1 and r['hit'] > .6: break
     return top
 
 
@@ -126,14 +127,15 @@ def singer(v, refs, R):
     return stem
 
 
-def whole(notes):
-    """Joins syllables back into words, the way SoulX-Singer was trained: one entry per note, later notes of a word marked 3."""
+def whole(notes, split=False):
+    """Joins syllables back into words, the way SoulX-Singer was trained: one entry per note, later notes of a word marked 3.
+    `split` keeps each syllable on its own note, which is clearer in quick passages."""
     out, words = [], {}
     for t, d, p, ph, k, w, i in notes:
         if k == 2: words.setdefault(i, []).extend(ph)
     for t, d, p, ph, k, w, i in notes:
         first = not out or out[-1][6] != i
-        out.append([t, d, p, ph_of(words[i]), 2 if first else 3, w.lower(), i])
+        out.append([t, d, p, ph_of(ph if split else words[i]), k if split else 2 if first else 3, w.lower(), i])
     # very short notes borrow a little from their neighbours
     for j, q in enumerate(out):
         need = .14 - q[1]
@@ -145,10 +147,10 @@ def whole(notes):
     return [tuple(q[:6]) for q in out]
 
 
-def runs(notes, most=9.0):
+def runs(notes, most=9.0, starts=None):
     out, cur = [], []
     for q in notes:
-        if cur and q[4] == 2 and q[0] - (cur[-1][0] + cur[-1][1]) > .04 and q[0] - cur[0][0] > most * .45 and notes[-1][0] - cur[0][0] > most: out.append(cur); cur = []
+        if cur and q[4] == 2 and (starts is None or any(abs(q[0] - t) < .06 for t in starts)) and q[0] - (cur[-1][0] + cur[-1][1]) > .04 and q[0] - cur[0][0] > most * .45 and notes[-1][0] - cur[0][0] > most: out.append(cur); cur = []
         cur.append(q)
     return out + [cur]
 
@@ -174,13 +176,23 @@ def retune(a, notes, pull=.7, wobble=0.0, seed=0):
     return master.fit(call(man, 'Get resynthesis (overlap-add)').values[0].astype(np.float32), len(a))
 
 
-def voice_part(v, refs, R, notes, total, text, seed, tries):
-    key = hashlib.sha1(json.dumps([v, R[v]['h'], notes, seed, tries, 2]).encode()).hexdigest()[:14]; c = f'{WORK}/p-{key}'
+def voice_part(v, refs, R, notes, total, text, seed, tries, before=(), alt=None, said=None):
+    key = hashlib.sha1(json.dumps([v, R[v]['h'], notes, seed, tries, 2, *before]).encode()).hexdigest()[:14]; c = f'{WORK}/p-{key}'
     if os.path.exists(c + '.json'): return json.load(open(c + '.json')), sf.read(c + '.wav', dtype='float32')[0]
     ref = singer(v, refs, R); out = np.zeros(int(total * SR) + SR, np.float32); rs = []
-    for k, run in enumerate(runs(notes)):
-        seg = meta(run); said = ' '.join(q[5] for q in run if q[4] == 2) if text else ''
-        r, a = best(ref, seg, said, seed + k * 7, tries); rs.append(r)
+    if before:   # a lone note sings poorly: sing a run-up to it and cut that away
+        pre = sum(d for d, _ in before) + .3; t = notes[0][0] - pre; lead = []
+        for d, p in before: lead.append((t, d, p, 'en_L-AA1', 2, 'la')); t += d
+        seg = meta(lead + list(notes)); r, a = best(ref, seg, text, seed, tries)
+        a = a[int(pre * SR):].copy(); a[:N20] = 0; a[N20:N20 + 1200] *= np.linspace(0, 1, 1200)
+        i = int(round((notes[0][0] - PAD) * SR)); a = a[:len(out) - i]; out[i:i + len(a)] = a
+        r = dict(r, **judge(a, meta(notes), text))
+        sf.write(c + '.wav', out, SR, subtype='FLOAT'); json.dump(r, open(c + '.json', 'w')); return r, out
+    for k, run in enumerate(runs(notes, starts={t for t, _ in said} if said else None)):
+        seg = meta(run); lo, hi = run[0][0] - .01, run[-1][0] + .01
+        words = ' '.join(w for t, w in said if lo <= t <= hi) if text else ''
+        other = meta([q for q in alt if lo <= q[0] <= hi]) if alt else None
+        r, a = best(ref, seg, words, seed + k * 7, tries, alt=other); rs.append(r)
         i = int(round((run[0][0] - PAD) * SR)); a = a[:len(out) - i].copy(); f = min(len(a), 480); a[-f:] *= np.linspace(1, 0, f); out[i:i + len(a)] += a
     r = {k: round(float(np.mean([x[k] for x in rs])), 3) for k in ('hit', 'vo', 'cer', 'q')}; r['heard'] = ' '.join(x['heard'] for x in rs)
     sf.write(c + '.wav', out, SR, subtype='FLOAT'); json.dump(r, open(c + '.json', 'w'))
@@ -222,25 +234,36 @@ def sing(ch, l, refs, R, out, again=False, after=None):
     flow = bool(o.get('flow') and after); room = upbeat(ch, after) if flow else 0
     if flow: S = songs.compose(name, l, VOICES[v0]['g'], room=room + .05)
     voices = [x for x in o.get('voices', [(v0, 0, 1)]) if x[0] in R] or [(v0, 0, 1)]
-    stamp = hashlib.sha1(json.dumps([S['notes'], o, [R[v]['h'] for v, *_ in voices], room, 4], default=str).encode()).hexdigest()[:12]
+    stamp = hashlib.sha1(json.dumps([S['notes'], o, [R[v]['h'] for v, *_ in voices], room, 5], default=str).encode()).hexdigest()[:12]
     if not again and os.path.exists(f'{out}/{key}.json') and json.load(open(f'{out}/{key}.json')).get('stamp') == stamp: return
     t0 = time.time()
     # room before the first note for the model; trimmed away afterwards
     shift = PAD + .1; notes = [(t + shift, *rest) for t, *rest in S['notes']]
     end = notes[-1][0] + notes[-1][1]; total = max(end, S['beats'] * spb + shift) + 2.5
     text = '' if st == 'air' and o.get('notes') else l['text']
-    seed = zlib.crc32(name.encode()) % 10000; mix = np.zeros(int(total * SR) + SR, np.float32); lead = None; facts = []
+    seed = zlib.crc32(name.encode()) % 10000; mix = np.zeros(int(total * SR) + SR, np.float32); lead = None; facts = []; got = []
+    said = [(t, w) for j, (t, d, p, ph, k, w, wi) in enumerate(notes) if not j or notes[j - 1][6] != wi]
     for n, (v, steps, g) in enumerate(voices):
-        part = whole([(t, d, songs.harmony(p, steps, o), *rest) for t, d, p, *rest in notes])
+        mine = [(t, d, songs.harmony(p, steps, o), *rest) for t, d, p, *rest in notes]
         # a harmony that strays far from the singer's range moves by an octave
-        mid = np.median([q[2] for q in part]); cen = CENTRE.get(v, 64 if VOICES[v]['g'] in 'fc' else 55)
-        if n and abs(mid - cen) > 9: part = [(t, d, p + 12 * round((cen - mid) / 12), *rest) for t, d, p, *rest in part]
-        r, a = voice_part(v, refs, R, part, total, text, seed + n * 13, 3 if n == 0 else 1)
-        a = retune(a, part, .85 if st == 'waltz' else .6, o.get('wobble', 0), seed)
+        mid = np.median([q[2] for q in mine]); cen = CENTRE.get(v, 64 if VOICES[v]['g'] in 'fc' else 55)
+        lift = o.get('lift', 0); move = (12 * round((cen - mid) / 12) if n and abs(mid - cen) > 9 else 0) - lift
+        mine = [(t, d, p + move, *rest) for t, d, p, *rest in mine]
+        quick = bool(o.get('split')); low = whole(mine, quick); alt = whole(mine, not quick) if text else None
+        before = [(d * spb, p - lift) for _, d, p, *_ in songs.written(o.get('before', ''))]
+        r, a = voice_part(v, refs, R, low, total, text, seed + n * 13, 3 if n == 0 else 1, before, alt, said)
+        a = retune(a, low, .85 if st == 'waltz' else .6, o.get('wobble', 0), seed)
+        if o.get('held'): k = int((end - .5) * SR); a = a.copy(); a[k:k + SR // 4] *= np.linspace(1, 0, SR // 4); a[k + SR // 4:] = 0
+        if lift: a = master.shift(a, lift)
         a = master.compress(master.level(master.filt(a, 'high', 90)))
-        if n == 0: lead = a.copy()
+        got.append([g, a]); facts.append(dict(r, voice=v))
+    # in a chorus the clearest voice comes forward
+    c = min(range(len(got)), key=lambda i: facts[i]['cer'])
+    if c and facts[0]['cer'] - facts[c]['cer'] > .06: got[c][0] = max(got[c][0], got[0][0]); got[0][0] *= .7
+    lead = got[0][1]
+    for n, (g, a) in enumerate(got):
         lag = int(SR * (.012 + .01 * n)) if n and st in ('party', 'jig') else 0
-        mix[lag:] += g * a[:len(a) - lag]; facts.append(dict(r, voice=v))
+        mix[lag:] += g * a[:len(a) - lag]
     vox = master.reverb(master.level(mix), 1.1 if st != 'air' else 1.6, .16 if st != 'air' else .22, tail=0)
     b = backing(S); i = int(round((S['lead'] * spb + shift) * SR)); b = master.level(b, master.TARGET - UNDER.get(st, 10))
     full = vox.copy(); m = min(len(b), len(full) - i); full[i:i + m] += b[:m]
@@ -262,7 +285,7 @@ def sing(ch, l, refs, R, out, again=False, after=None):
     for t, d, p, ph, k, w, wi in notes:
         s = spans.setdefault(wi, [t - start / SR, 0]); s[1] = t + d - start / SR
     sf.write(f'{out}/{key}.wav', full, SR, subtype='PCM_16'); sf.write(f'{out}/{key}.dry.wav', dry, SR, subtype='PCM_16')
-    json.dump({'line': name, 'stamp': stamp, 'dur': round(dur, 2), 'spans': [[round(a, 3), round(b, 3)] for _, (a, b) in sorted(spans.items())], 'parts': facts, **sync, **({'held': 1} if o.get('held') else {})}, open(f'{out}/{key}.json', 'w'))
+    json.dump({'line': name, 'stamp': stamp, 'dur': round(dur, 2), 'spans': [[round(a, 3), round(b, 3)] for _, (a, b) in sorted(spans.items())], 'parts': facts, **sync, **({'key': score.pc(o['key'])} if sync else {}), **({'held': 1} if o.get('held') else {})}, open(f'{out}/{key}.json', 'w'))
     f = facts[0]; print(f"{name:20} {dur:4.1f}s hit {f['hit']:.2f} cer {f['cer']:.2f} ({time.time() - t0:.0f}s) {f['heard']}", flush=True)
 
 

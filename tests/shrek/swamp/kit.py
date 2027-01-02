@@ -86,14 +86,14 @@ def glass(c='#a8c8d8', **k): return M('glass', c, **k)
 def tex(name, c=None, **k): return M('tex:' + name, c, **k)
 
 
-CUSTOM = {'paint': (0.75, 0.0), 'gloss': (0.3, 0.0), 'metal': (0.35, 1.0), 'glow': (0.6, 0.0), 'glass': (0.08, 0.0), 'leaf': (0.7, 0.0)}
+CUSTOM = {'paint': (0.75, 0.0), 'gloss': (0.3, 0.0), 'metal': (0.35, 1.0), 'glow': (0.6, 0.0), 'glass': (0.08, 0.0), 'leaf': (0.7, 0.0), 'flora': (0.8, 0.0)}
 
 
 # ------------------------------------------------------------------ geometry accumulation
 class Part:
     def __init__(self, name, pivot=(0, 0, 0), extras=None, parent=None):
         self.name, self.pivot, self.extras, self.parent = name, V(pivot), dict(extras or {}), parent
-        self.v = []; self.f = []; self.fm = []; self.fs = []; self.uv = []; self.col = []; self.nrm = {}
+        self.v = []; self.f = []; self.fm = []; self.fs = []; self.uv = []; self.col = []; self.nrm = {}; self.wind = {}
         self.mats = []; self.mi = {}
 
     def slot(self, m):
@@ -559,7 +559,7 @@ class Scene:
             b = len(allv); allv.extend(p.v)
             for f, mi in zip(p.f, p.fm):
                 mid = p.mats[mi].id
-                if mid in ('glow', 'glass', 'leaf') or p.mats[mi].ex.get('alpha'): continue
+                if mid in ('glow', 'glass', 'leaf', 'flora') or p.mats[mi].ex.get('alpha'): continue
                 allf.append([b + i for i in f])
         if not allv: return None
         return BVHTree.FromPolygons(allv, allf, epsilon=0.0)
@@ -597,6 +597,10 @@ class Scene:
             me.polygons.foreach_set('use_smooth', [bool(s) for s in p.fs])
             me.update(calc_edges=True)
             uvl = me.uv_layers.new(name='UVMap'); uvl.data.foreach_set('uv', [c for f in p.uv for q in f for c in q])
+            if p.wind:
+                # sway and openness of foliage ride in the second UV set (v flipped back by the exporter)
+                wl = me.uv_layers.new(name='Wind'); wl.data.foreach_set('uv', [c for f in p.f for i in f for c in (p.wind.get(i, (0, 1))[0], 1 - p.wind.get(i, (0, 1))[1])])
+                me.uv_layers.active_index = 0
             # colours with occlusion
             cache = {}; col = []
             fn = [None] * len(p.f)
@@ -604,7 +608,7 @@ class Scene:
             for fi, f in enumerate(p.f):
                 mid = p.mats[p.fm[fi]]
                 n = V((pn[fi * 3], pn[fi * 3 + 2], -pn[fi * 3 + 1]))
-                skip = tree is None or mid.id in ('glow', 'glass') or p.extras.get('noao')
+                skip = tree is None or mid.id in ('glow', 'glass', 'flora') or p.extras.get('noao')
                 if not skip:
                     c = V()
                     for i in f: c += p.v[i]
@@ -678,7 +682,7 @@ def make_material(m):
     tag = ('__%06x' % (zlib.crc32(m.key.encode()) & 0xffffff)) if m.ex else ''
     custom = m.id in CUSTOM or m.id.startswith('tex:')
     name = ('kit_' + m.id.replace('tex:', 'tex-') if custom else 'lib_' + m.id) + tag
-    bm_ = bpy.data.materials.new(name); bm_.use_nodes = True; bm_.use_backface_culling = not (m.ex.get('two') or m.ex.get('alpha'))
+    bm_ = bpy.data.materials.new(name); bm_.use_nodes = True; bm_.use_backface_culling = not (m.ex.get('two') or m.ex.get('alpha') or m.id == 'flora')
     b = bm_.node_tree.nodes.get('Principled BSDF')
     if custom:
         r, mt = CUSTOM.get(m.id, (0.7, 0.0))

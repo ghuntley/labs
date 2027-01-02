@@ -2,6 +2,7 @@
 // lib_<id>[__tag]  -> shared library material, with baked occlusion and tint from vertex colours.
 // kit_<kind>       -> vertex-coloured PBR made here (paint, gloss, metal, glow, glass, leaf).
 // kit_tex-<name>   -> textured PBR; textures live in assets/<realm>/tex/<name>.webp (+ _n, _r when declared).
+// kit_flora        -> cards cut from nature's foliage atlas, swaying in its wind (extras: sway = plant|bush|hang|tree|still).
 import * as THREE from '../../../vendor/three.module.min.js';
 import { random } from '../../../engine/math.js';
 
@@ -83,6 +84,57 @@ function kitMat(R, kind, ex) {
   return adopt(R, m, { finish: fin });
 }
 
+const SWAY = { plant: 'grass', bush: 'bush', hang: 'vines', tree: 'oak', still: 'ivy' };
+// Foliage drawn with nature's own atlas and shading. Sway and openness arrive in the second UV set.
+const BREEZE = { plant: 0.14, bush: 0.1, hang: 0.35, tree: 0.6, still: 0 };
+// The same for cards painted for one realm: soft two-sided light, translucency and a little wind.
+async function ownFlora(R, ex) {
+  const map = await R.assets.texture(`assets/${ex.dir || 'swamp'}/tex/${ex.map}.webp`, { srgb: true, flipY: false, aniso: 4 });
+  const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, alphaTest: 0.4 });
+  m.name = 'kit_leaf_' + ex.map; m.shadowSide = THREE.DoubleSide; m.userData.albedo = 0x4a6a26;
+  if (R.q?.level >= 3) m.alphaToCoverage = true;
+  const k = (R.q?.level ?? 2) >= 1 ? BREEZE[ex.sway] ?? 0.1 : 0;
+  R.shade?.(m, 'kitflora', sh => {
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute vec4 aWind; uniform float kWind; varying float vOcc;\nvoid main() {').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vOcc = aWind.w;
+      { vec3 wp = (modelMatrix * vec4(transformed, 1.)).xyz; float ph = dot(wp, vec3(.7, .3, .9)) + aWind.z * 3.;
+        float s = aWind.x * aWind.x * kWind * (.4 + gWind.z);
+        transformed.xz += gWind.xy * s * (.6 + .5 * sin(gSun.w * 1.9 + ph) + .25 * sin(gSun.w * 4.3 + ph * 1.7));
+        transformed.y += s * .2 * sin(gSun.w * 3.1 + ph * 2.3); }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOcc;')
+      .replace('#include <map_fragment>', `vec4 sampledDiffuseColor = texture2D(map, vMapUv);
+        vec2 tdx = dFdx(vMapUv * 1024.), tdy = dFdy(vMapUv * 1024.);
+        sampledDiffuseColor.a *= 1. + min(max(0., .5 * log2(max(dot(tdx, tdx), dot(tdy, tdy)))), 4.) * .18;
+        diffuseColor *= sampledDiffuseColor;`)
+      .replace('#include <alphatest_fragment>', `if (smoothstep(.3, .9, length(vViewPosition)) <= gIgn(gl_FragCoord.xy)) discard;
+        #include <alphatest_fragment>`)
+      .replace('#include <normal_fragment_maps>', `normal = normalize(vNormal);
+        gSss = .55; gSssCol = vec3(1.05, 1.15, .5); gTrans = .4; gWrap = .4; gOcc = mix(.3, 1., vOcc); gSelf = mix(.45, 1., vOcc);`);
+  }, { kWind: { value: k } });
+  return { flora: true, mat: m, depth: null, k: ex.k ?? 1, shadow: !!ex.shadow };
+}
+async function floraMat(R, ex) {
+  if (ex.map) return ownFlora(R, ex);
+  const F = R.nature?.flora; if (!F) return null;
+  await F.need(['grass']);
+  const M = F.material(SWAY[ex.sway] || 'bush', 'leaf', ex.tint ? { tint: ex.tint } : {});
+  return { flora: true, mat: M.mat, depth: M.depth, k: ex.k ?? 1, shadow: ex.shadow ?? (ex.sway === 'tree' || ex.sway === 'bush') };
+}
+function dressFlora(R, n, f) {
+  const g = n.geometry; n.material = f.mat;
+  if (!g.attributes.aWind) {
+    const P = g.attributes.position, W = g.attributes.uv1, a = new Uint8Array(P.count * 4);
+    for (let i = 0; i < P.count; i++) {
+      const s = W ? W.getX(i) : 0.3, o = W ? W.getY(i) : 1, ph = (Math.sin(Math.floor(P.getX(i) * 0.7) * 12.9 + Math.floor(P.getZ(i) * 0.7) * 78.2) * 437.5) % 1;
+      a[i * 4] = 255 * Math.min(1, s * f.k); a[i * 4 + 1] = 255 * Math.min(1, s * 0.6); a[i * 4 + 2] = 255 * Math.abs(ph); a[i * 4 + 3] = 255 * Math.min(1, Math.max(0, o));
+    }
+    g.setAttribute('aWind', new THREE.BufferAttribute(a, 4, true));
+  }
+  if (f.depth) n.customDepthMaterial = f.depth;
+  n.userData.noGi = true;
+  return f.shadow && (R.q?.level ?? 2) >= 2;
+}
+
 async function resolve(R, src) {
   const C = per(R), name = src.name || '', key = name;
   const { vc, ...ex } = src.userData || {};
@@ -98,6 +150,7 @@ async function resolve(R, src) {
   if (C.mats.has(key)) return C.mats.get(key);
   const p = (async () => {
     if (head.startsWith('kit_tex-')) return texMat(R, head.slice(8), ex);
+    if (head === 'kit_flora') return (await floraMat(R, ex)) || src;
     if (head.startsWith('kit_')) return kitMat(R, head.slice(4), ex);
     return src;
   })();
@@ -113,8 +166,9 @@ export async function loadModel(R, path) {
     const one = async s => (n.geometry.attributes.color || /^kit_/.test(s.name) ? resolve(R, s) : (/^lib_/.test(s.name) ? R.material(s.name.slice(4).split('__')[0], s.userData) : s));
     jobs.push((async () => {
       n.material = Array.isArray(n.material) ? await Promise.all(n.material.map(one)) : await one(n.material);
+      const flora = n.material.flora ? dressFlora(R, n, n.material) : true;
       const mn = [].concat(n.material)[0]?.name || '';
-      n.castShadow = !(n.userData.noshadow || n.parent?.userData.noshadow || /kit_glow|kit_glass/.test(mn)); n.receiveShadow = !/kit_glow/.test(mn);
+      n.castShadow = flora && !(n.userData.noshadow || n.parent?.userData.noshadow || /kit_glow|kit_glass/.test(mn)); n.receiveShadow = !/kit_glow/.test(mn);
     })());
   });
   await Promise.all(jobs);

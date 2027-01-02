@@ -1,7 +1,8 @@
 // Review renders in one browser session.
 // node tests/shrek/swamp/look.mjs shots.json [--q high] [--size 960x540] [--out /tmp/look]
 // shots.json: [{ name, set, variant, cast, light, cams: [[x,y,z,lx,ly,lz,fov], ...], setup }]
-//          or [{ name, ch, scene, at: [t...] | until: 'expr', cam, hud }]
+//          or [{ name, ch, scene, at: [t...] | until: 'expr', cam, hud, after }]
+// `steps: [{ do, until, wait, cam }]` runs code or waits before each frame; `probe` prints an expression's value.
 import { readFileSync, mkdirSync } from 'node:fs';
 import { serve } from '../tools/serve.mjs';
 import { launch } from '../tools/browser.mjs';
@@ -27,18 +28,22 @@ for (const s of shots) {
       T.hud(!!s.hud);
       if (s.setup) await new Function('g', 'V', 'T', `return (async()=>{${s.setup}})()`)(T.app.g, T.V, T);
     }, s);
-    const frames = s.cams ? s.cams.map(c => ({ cam: c })) : s.until ? [].concat(s.until).map(u => ({ until: u, cam: s.cam })) : [].concat(s.at ?? 0.5).map(t => ({ t, cam: s.cam }));
+    if (s.probe) console.log(s.name, JSON.stringify(await page.evaluate(async src => new Function('g', 'V', 'T', `return (async()=>{${src}})()`)(window.__TRAILER__.app.g, window.__TRAILER__.V, window.__TRAILER__), s.probe)));
+    if (s.probe && !s.steps && !s.cams) continue;
+    const frames = s.steps ? s.steps.map(f => ({ cam: s.cam, ...f, step: true })) : s.cams ? s.cams.map(c => ({ cam: c })) : s.until ? [].concat(s.until).map(u => ({ until: u, cam: s.cam })) : [].concat(s.at ?? 0.5).map(t => ({ t, cam: s.cam }));
     let now = 0, i = 0;
     for (const f of frames) {
       await page.evaluate(async ({ f, d, warm, after }) => {
         const T = window.__TRAILER__;
-        if (f.until) { const r = await T.until(new Function('g', `return (${f.until})`), 400); if (r < 0) console.warn('until timed out: ' + f.until); if (after) await T.skip(after, Math.min(after, 0.5)); }
+        if (f.do) await new Function('g', 'V', 'T', `return (async()=>{${f.do}})()`)(T.app.g, T.V, T);
+        if (f.until) { const r = await T.until(new Function('g', `return (${f.until})`), 400); if (r < 0) console.warn('until timed out: ' + f.until); const w = f.wait ?? after; if (w) await T.skip(w, Math.min(w, 0.6)); }
+        else if (f.step) { const w = f.wait ?? 0.8; await T.skip(w, Math.min(w, 0.8)); }
         else if (d > 0) await T.skip(d, Math.min(d, warm));
         if (f.cam) T.camera(f.cam.slice(0, 3), f.cam.slice(3, 6), f.cam[6] || 50); else T.camera(null);
         await T.settle(); await T.step(1 / 60, 2);
       }, { f, d: f.t !== undefined ? f.t - now : (i ? 0 : 0.3), warm: +(s.warm || 0), after: s.after || 0 });
       if (f.t !== undefined) now = f.t;
-      const file = `${A.out}/${s.name}${frames.length > 1 ? '-' + i : ''}.jpg`;
+      const file = `${A.out}/${s.name}${frames.length > 1 ? '-' + (frames.length > 10 ? String(i).padStart(2, '0') : i) : ''}.jpg`;
       await page.screenshot({ path: file, type: 'jpeg', quality: 88, timeout: 240000 }); i++;
     }
     const st = await page.evaluate(() => window.__TRAILER__.state());

@@ -1,5 +1,6 @@
 import lines from './lines/everafter.js';
-import { P, act, around, beat, catchHere, chapter, chat, cheer, crowd, during, each, face, film, fixed, gag, heard, kiss, open, perform, prop, quip, scene, talk } from './kit/index.js';
+import { BOOK, bookShot, onBook, readSpread } from './sets/book.js';
+import { P, act, around, beat, catchHere, chapter, chat, cheer, crowd, during, each, face, film, fixed, gag, heard, kiss, open, perform, prop, quip, scene, talk, talkLen } from './kit/index.js';
 
 const GUESTS = ['dwarf', 'bear:papa', 'mouse', 'fairy', 'piper', 'pig:sticks', 'thelonius', 'gingy:mended'];
 function party(g) {
@@ -69,10 +70,12 @@ export default chapter('everafter', lines, 'donkey:party shrek:groom fiona:ogreb
   scene('end', 'The End', [4990, 5007], 'swamp-book/end', async g => {
     const d = g.hero('donkey', [0, 0, -4, 0], { control: 'none' }); d.show(false);
     g.music('title');
-    g.cam.shot({ from: [0.3, 2.5, 1.6], at: [0, 1.2, 0], fov: 42, to: { from: [0.3, 3.2, 2.6], at: [0.3, 1.2, 0] }, dur: 6 });
+    readSpread(g, 1, talkLen(g, 'end.1') + 1);
     await g.say('end.1');
     await g.use(null, 'Close the book');
-    g.sound('thud'); await g.prop('cover').to({ state: 1 }, 1.2, 'in'); g.fx('dust', { pos: [0.4, 1.4, 0] });
+    const { w, h } = BOOK;
+    bookShot(g, [w / 2, 0, w * 1.3, h * 1.35, { lean: 0.4, side: -0.15 }], [w / 2, 0, w * 1.6, h * 1.8, { lean: 0.5, side: -0.3 }], { dur: 6, blend: 1.4 });
+    g.sound('page'); await g.prop('cover').to({ state: 1 }, 1.4, 'in'); g.sound('thud'); g.fx('dust', { pos: onBook(w, 0, 0), scale: 0.6 });
     await g.say('end.2', { vo: true }); await g.fadeOut(1.2);
   }),
 ]);

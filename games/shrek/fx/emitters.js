@@ -3,7 +3,8 @@
 // E: { x, y, z, s, c, box, dir, to, t, o, F, k (fade 0..1), gy }
 import { v, vd, col, col2, set, lit, glow, toon, smoke, fire, flame, ember, plume, spatter, real, STRETCH, FLAT, PLANE, UPRIGHT, TUMBLE } from './kit.js';
 import { TUNE } from './tune.js';
-import { DRAGON_FIRE, MAGIC_SWIRL } from './hero.js';
+import { DRAGON_FIRE } from './hero.js';
+import { MAGIC_SWIRL } from './magic.js';
 
 // Authored boxes are centred on pos; default ones stand on it.
 const inBox = (K, E) => [E.x + (K.r() - .5) * E.box[0], Math.max(E.gy + .05, E.y + (K.r() - (E.o.size ? .5 : 0)) * E.box[1]), E.z + (K.r() - .5) * E.box[2]];
@@ -188,6 +189,7 @@ export const EMITTERS = {
     emit(K, E) { const d = K.ball(), q = .5 * E.s * K.r(), b = E.o.size ? inBox(K, E) : [E.x + d[0] * q, E.y + d[1] * q, E.z + d[2] * q]; const p = glow(K.p(K.r() < .6 ? 'sparkle' : 'core', b[0], b[1], b[2], K.rr(.6, 1.2), 0, K.rr(.2, .42) * Math.max(.6, E.s)), E.c || GOLD, 5); v(p, 0, .3, 0); set(p, { ease: 3, fin: 0, fout: .01, spin: 1.5 }); },
   },
   magic_swirl: MAGIC_SWIRL,
+  magic_wave: { ...MAGIC_SWIRL, fade: .1, start(K, E) { E.o.kind = 'wave'; MAGIC_SWIRL.start(K, E); } },
   mirror_shimmer: {
     rate: 16, box: [1, 1.6, .1], warm: 1, light: ['#a8c0ff', 6, 6, .8],
     emit(K, E) {

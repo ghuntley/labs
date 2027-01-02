@@ -1,5 +1,6 @@
 import lines from './lines/tagalong.js';
-import { G, P, approach, beat, chapter, chat, choose, converse, cut, dip, during, film, gag, here, hop, hush, lie, meet, open, rel, reveal, roar, roarAt, scene, swing, talk, walkTalk } from './kit/index.js';
+import { lens, lensAt } from './common.js';
+import { G, P, approach, beat, chapter, chat, choose, converse, cut, dip, during, film, frameOn, gag, go, here, hop, hush, lie, meet, onFace, open, rel, reveal, roar, roarAt, scene, swing, talk, walkTalk } from './kit/index.js';
 
 const TRAIL = [{ label: 'Kick the branch aside', model: 'c_driftwood', anim: 'kick', sound: 'thud', fx: 'leaves', gone: 'fly' }];
 
@@ -70,15 +71,32 @@ export default chapter('tagalong', lines, 'shrek donkey', [
   }),
 
   scene('inside', 'One Night Only', [680, 726], 'swamp-hut', async g => {
-    const s = g.hero('shrek', 'start', { kit: 'stroll', cam: { dist: 3.6 } }), d = g.add('donkey', 'chairTop', { mode: 'fixed' });
+    const s = g.hero('shrek', [0.2, 0, 2.6, -2.3], { kit: 'stroll', cam: { dist: 3.6 } }), d = g.add('donkey', rel(g, 'chair', 0, 0.2, 0.9), { mode: 'fixed' });
     g.music('whimsy');
-    const stop = g.every(() => { d.pos[1] = 0.6 + Math.abs(Math.sin(g.time * 6)) * 0.5; });
-    await during(g, 'inside.1', async () => {
-      await g.use('chairBy', 'Throw him out', { text: 'Get Donkey off your chair', r: 3 });
-      await here(g, () => g.games.tug({ text: 'Haul him off your chair! Tap {use}', label: 'Out!', button: 'Haul', sound: 'boing' }), { with: d, pose: 'pull' });
+    const stop = g.every(() => { const u = (g.time * 1.7) % 1; d.pos = [d.pos[0], 0.58 + Math.sin(u * Math.PI) * 0.35, d.pos[2]]; });
+    const lamp = { preset: 'three', from: [-2.4, 2.1, -4.1], color: '#ffd8b0' };
+    // dusk still shows through the windows
+    g.light('hearth', { sat: 0.75, grade: { gain: [0.92, 1.02, 1.05] }, ambient: { sky: '#808890', ground: '#34302a', intensity: 0.2 }, lamps: { intensity: 1, reach: 1, sat: 0.45 } });
+    // Donkey bouncing on the good chair, seen past Shrek's shoulder
+    await film(g, async () => {
+      s.turn(d, true); d.emote('grin');
+      lensAt(g, 'chair', [0.2, 1.7, 4.3], [0.1, 1.7, 0.2], 38, { on: d, wide: 3, back: 1.3, push: 0.1, dur: 6, light: { ...lamp, ev: 0.5 } });
+      g.after(3.4, () => { if (g.cine) frameOn(g, s, 'close', { ang: -0.5, x: 0.25, light: 'side' }); });
+      await g.say('inside.1');
     });
-    stop();
-    await film(g, async () => { await talk(g, 'inside.2'); await hop(g, d, 'chairBy'); d.run('doorOut'); await beat(g, 1); });
+    await g.use('chairBy', 'Throw him out', { text: 'Get Donkey off your chair', r: 3 });
+    await here(g, async () => {
+      s.touch('both', d, 'side');
+      await g.games.tug({ text: 'Haul him off your chair! Tap {use}', label: 'Out!', button: 'Haul', sound: 'boing' });
+      s.touch('both', null);
+    }, { with: d, before: () => go(g, s, rel(g, 'chair', 0.9, 1.1), { max: 1.5, direct: true }).then(() => s.turn(d, true)), cam: () => lensAt(g, 'chair', [-1.6, 1.9, 3.0], [0.3, 1.5, 0.6], 40, { on: [s, d], wide: 2.8, blend: 0.4, light: lamp }) });
+    stop(); d.pos = [d.pos[0], 0.6, d.pos[2]];
+    await film(g, async () => {
+      s.place(rel(g, 'chair', 1.1, 1.7)); s.turn(d, true);
+      await talk(g, 'inside.2', { cams: { 'inside.2': onFace('bust', { ang: -0.6, lift: -0.4, zoom: 1.15, light: 'hard' }) } });
+      lens(g, [1.6, 1.5, -1.6], [-1.2, 1.1, 1.6], 44, { subject: d, wide: 4 });
+      await hop(g, d, [-1.6, 0, -0.6]); d.run('doorOut'); await beat(g, 1.2);
+    });
     await cut(g, 'swamp-home', { light: 'swamp_dusk' });
     const s2 = g.add('shrek', 'doorIn'), d2 = g.hero('donkey', G(g, 'door', 0, 1.5, Math.PI));
     g.prop('door').set({ state: 1 }); g.music('lullaby');
