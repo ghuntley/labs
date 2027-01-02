@@ -5,6 +5,7 @@ import { damp, dist2, turnTo, wrap, yawTo, local, approach, clamp } from './math
 
 export const clipMeta = (name, extra) => extra?.[name] || CLIPS[name] || { dur: 1, loop: false, hold: false, upper: false, hits: [0.4], missing: true };
 let uid = 0;
+const TALL_SIT = new Set(['human', 'stout', 'small']); // cross-legged, these sit taller than the rest
 
 export class Actor {
   constructor(g, id, cast, o = {}) {
@@ -52,7 +53,8 @@ export class Actor {
     if (b === 'down' || b === 'swoon') return local(this.pos, this.yaw, 0, 0.12 * h, -0.38 * h);
     let y = h * B.eye;
     if (this.body !== 'quad' && this.body !== 'dragon' && this.body !== 'frog') {
-      if (b === 'sit_floor' || b === 'meditate') y = (seat ?? 0) + 0.45 * h;
+      if (b === 'sit_floor') y = (seat ?? 0) + (TALL_SIT.has(this.body) ? 0.55 : 0.45) * h;
+      else if (b === 'meditate') y = (seat ?? 0) + 0.45 * h;
       else if (b.startsWith('sit')) y = (seat ?? Math.min(0.45, h * 0.26)) + 0.45 * h;
       else if (b === 'kneel' || b === 'cower' || b === 'crawl') y = 0.62 * h;
       else if (this.sneak || b.startsWith('sneak')) y = 0.72 * h;
@@ -64,7 +66,8 @@ export class Actor {
   at(r, u, f) { return local(this.pos, this.yaw, r, u, f); }
   distTo(t) { return dist2(this.pos, this.g.where(t).pos); }
 
-  place(t, yaw) { const w = this.g.where(t); this.pos = [...w.pos]; this.vel = [0, 0, 0]; if (yaw !== undefined) this.yaw = yaw; else if (w.yaw !== undefined) this.yaw = w.yaw; this.stop(); this.teleported++; return this; }
+  // Placing with a facing drops any turn still under way.
+  place(t, yaw) { const w = this.g.where(t), y = yaw ?? w.yaw; this.pos = [...w.pos]; this.vel = [0, 0, 0]; if (y !== undefined) { this.yaw = y; this.faceTarget = null; } this.stop(); this.teleported++; return this; }
   stop() { if (this.goal) { const d = this.goal.done; this.goal = null; this.path = null; d?.(false); } this.speed = 0; return this; }
   // o: {speed, run, within, direct, yaw, gait}
   go(t, o = {}) {

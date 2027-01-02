@@ -43,6 +43,7 @@ export async function createView(canvas, o = {}) {
     for (const e of V.emitters.values()) e.stop(); V.emitters.clear();
     fx.clear(); V.play.clear();
     if (V.root) { safe('dress', () => V.dressed?.dispose?.()); safe('set dispose', () => V.set?.dispose?.()); V.root.removeFromParent(); R.clearSet(V.root); }
+    for (const o of V.pickups.values()) o.removeFromParent();
     V.root = V.set = V.dressed = null; V.props.clear(); V.pickups.clear(); V.hooks = [];
   }
   function clearAll() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; }

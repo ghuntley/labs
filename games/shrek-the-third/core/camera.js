@@ -40,8 +40,8 @@ export class Camera {
     this.endShot();
     this.mode = 'shot'; this.custom = null; this.aperture = o.aperture ?? 0.4; this.focusOverride = o.focus;
     this.transition(o.blend ?? 0);
-    const tr = o.track ?? o.look;
-    const s = this.s = { from, to, t: 0, dur: o.dur ?? 0, ease: o.ease || (o.linear ? t => t : easeInOut), track: tr != null && o.track !== false ? this.g.where(tr).actor || this.g.where(tr).prop || null : null, trackUp: o.trackUp, attach: o.attach ? this.g.actor(o.attach) : null, rel: o.rel, path: o.path?.map(p => this.pt(p)) };
+    const tr = o.track === true ? o.look : o.track ?? o.look;
+    const s = this.s = { from, to, t: 0, dur: o.dur ?? 0, ease: o.ease || (o.linear ? t => t : easeInOut), track: tr != null && o.track !== false ? this.g.where(tr).actor || this.g.where(tr).prop || null : null, trackUp: o.trackUp, trackOff: o.trackOff, attach: o.attach ? this.g.actor(o.attach) : null, rel: o.rel, path: o.path?.map(p => this.pt(p)) };
     const pr = this.g.promise(done => { s.done = done; });
     this.update(0, 0);
     if (!s.dur) { s.done = null; return this.g.promise(r => r(true)); }
@@ -70,7 +70,7 @@ export class Camera {
     const dir = sub(pos, look), l = Math.hypot(...dir), hit = this.g.world.raycast(look, norm(dir), l, 'cam');
     if (hit && !o.noclip) pos = madd(look, norm(dir), Math.max(0.3, hit.t - 0.15));
     const push = o.push ?? (o.dur ? 0.08 : 0);
-    return this.shot({ pos, look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, aperture: o.aperture ?? (kind === 'wide' || kind === 'full' ? 0.2 : 0.6), to: push ? { pos: mix3(pos, look, push) } : undefined, track: o.track ?? false, linear: true });
+    return this.shot({ pos, look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, aperture: o.aperture ?? (kind === 'wide' || kind === 'full' ? 0.2 : 0.6), to: push ? { pos: mix3(pos, look, push) } : undefined, track: o.track === true ? a : o.track ?? false, trackOff: o.track === true ? sub(look, eye) : undefined, linear: true });
   }
   // Frame several actors or points at once.
   frameAll(list, o = {}) {
@@ -127,7 +127,7 @@ export class Camera {
       const s = this.s; s.t += rdt; const u = s.dur ? s.ease(clamp(s.t / s.dur)) : 1;
       pos = s.path ? spline(s.path, u) : mix3(s.from.pos, s.to.pos, u); look = mix3(s.from.look, s.to.look, u); fov = lerp(s.from.fov, s.to.fov, u); roll = lerp(s.from.roll, s.to.roll, u);
       if (s.attach && s.rel) pos = s.attach.at(...s.rel);
-      if (s.track) { const tp = this.pt(s.track, s.trackUp); look = s.sm && rdt ? damp3(s.sm, tp, 8, rdt) : tp; s.sm = look; }
+      if (s.track) { let tp = this.pt(s.track, s.trackUp); if (s.trackOff) tp = madd(tp, s.trackOff, 1); look = s.sm && rdt ? damp3(s.sm, tp, 8, rdt) : tp; s.sm = look; }
       this.finish(s);
     } else if (this.mode === 'orbit' && this.s) {
       const s = this.s; s.t += rdt; const u = s.ease(clamp(s.t / s.dur)), c = (s.w.actor || s.w.prop || s.w).pos, an = lerp(s.a0, s.a1, u), r = lerp(s.r0, s.r1, u);
