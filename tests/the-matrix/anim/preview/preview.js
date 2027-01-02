@@ -8,7 +8,7 @@ import { rootAt, CLIP_META } from '../../../../games/the-matrix/anim/meta.js';
 
 const G = '../../../../games/the-matrix/';
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x5a6068);
 scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x403830, 1.6));
@@ -181,7 +181,7 @@ window.P = {
       const row = rows[r], c = clips[row.clip]; if (!c) { console.error('missing ' + row.clip); continue; }
       const span = row.pair && o.whole ? Math.max(c.dur, CLIP_META[row.pair.clip]?.dur || 0) : c.dur;
       const n = row.n || N, times = row.times && !(row.pair && o.whole) ? row.times : Array.from({ length: n }, (_, i) => (span * i) / (c.loop ? n : Math.max(1, n - 1)));
-      dress(o.props === false ? '' : row.clip, fig);
+      dress(o.props === false ? '' : row.dress || row.clip, fig);
       let fig2 = null, c2 = null;
       if (figs[1]) figs[1].fig.root.visible = false;
       if (row.pair) { fig2 = await figure(1, o.cast2 || o.cast); fig2.root.visible = true; c2 = clips[row.pair.clip]; fig2.root.position.set(row.pair.x || 0, 0, row.pair.dist); fig2.root.rotation.y = row.pair.yaw ?? Math.PI; }

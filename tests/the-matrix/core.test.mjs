@@ -164,3 +164,23 @@ test('a combat remark cut off by the end of a beat never starts', async () => {
   g.stop();
   assert.ok(g.drain().some(e => e.type === 'lineEnd' && e.line.bark));
 });
+
+test('camera shots carry lighting hints until the next cut', async () => {
+  const g = await game(async g => { g.spawn('morpheus', 'morpheus', [0, 0, 2]); await g.wait(9); });
+  await secs(g, 0.1);
+  const c = g.cam, m = g.actor('morpheus'), light = { key: 'left' };
+  c.shot({ pos: [0, 1, 0], look: [0, 1, 2], light, subject: 'morpheus' });
+  assert.equal(c.light, light); assert.equal(c.subject, m);
+  c.shot({ pos: [0, 1, 0], look: [0, 1, 2], light: false });
+  assert.equal(c.light, false); assert.equal(c.subject, null);
+  c.frame('morpheus', 'close', { light }); assert.equal(c.light, light); assert.equal(c.subject, m);
+  c.orbit('morpheus', { light }); assert.equal(c.light, light); assert.equal(c.subject, m);
+  c.drive(() => {}, { light, subject: m }); assert.equal(c.light, light); assert.equal(c.subject, m);
+  c.follow(); assert.equal(c.light, null); assert.equal(c.subject, null);
+  g.stop();
+});
+
+test('optional compute steps aside without WebGPU', async () => {
+  const { compute } = await import('../../games/the-matrix/app/compute.js');
+  assert.equal(await compute({ capture: true }), null);
+});
