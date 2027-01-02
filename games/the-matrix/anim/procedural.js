@@ -44,7 +44,7 @@ export const procedural = {
 
   procedural(dt, a, ctx) {
     const P = this.fin.copy(this.pose), sk = this.sk, k = this.k, sp = this.sp;
-    const c = this.actW > 0.5 ? this.actClip : this.base, m = c?.m || {};
+    const c = this.strainOn ? this.strainClip : this.actW > 0.5 ? this.actClip : this.base, m = c?.m || {};
     this.cur = c;
     this.place(dt, a, P, c, m);
     // into figure units
@@ -146,6 +146,7 @@ export const procedural = {
     }
 
     if (T.bearing && this.lod < 2) this.bearing(dt, a, P, dead);
+    if (this.strainW > 0) this.tremble(dt, a, P);
 
     if (this.refit && this.lod < 2 && !this.gun) this.fitHands(P);
 
@@ -154,8 +155,9 @@ export const procedural = {
     const aiming = this.aim(dt, a, P);
     this.look(dt, a, P, aiming);
     if (pin && this.lookW > 0.01) this.pinHead(P, pin);
-    if (this.actClip && this.layerW > 0.01) this.reachOut(a, P);
+    if (this.actClip && this.layerW > 0.01 && !this.swaps(a)) this.reachOut(a, P);
     this.fitProps(dt, a, P);
+    if (this.glassW > 0 || this.actClip?.name === 'glasses_on' || this.actClip?.name === 'glasses_off') this.fitGlasses(dt, a, P);
 
     // ---- feet
     if (T.footIK && onFoot && this.lod < 2 && (ctx.ground || ctx.world)) this.footIK(dt, a, P, standing);
@@ -166,6 +168,8 @@ export const procedural = {
       if (seat !== undefined && m.kind === 'sit' && (c.loop || P.p[1] < 0.8)) this.seatFeet(P);
     }
     this.landStrike(P);
+    if (this.stepIn) this.stepFeet(P, this.stepIn);
+    if (T.touch || this.touchS?.w > 0) this.touch(dt, a, P);
     if (this.holdW > 0) this.fitHold(P);
     if (T.handIK) this.handIK(dt, a, P, ctx);
   },
@@ -173,7 +177,7 @@ export const procedural = {
   // Feeling carried in the posture, and the small answers of someone listening.
   bearing(dt, a, P, dead) {
     const sk = this.sk, sp = this.sp, g = this.ctx.g;
-    const open = !dead && !this.gun && this.actW < 0.5 && !this.auto?.shift && (this.posture === 'stand' || this.posture === 'sit') && !/type|operate|drive|bound|carry|slump|search|cry/.test(this.baseName || '');
+    const open = !dead && !this.gun && this.actW < 0.5 && !this.strainOn && !this.auto?.shift && (this.posture === 'stand' || this.posture === 'sit') && !/type|operate|drive|bound|carry|slump|search|cry/.test(this.baseName || '');
     const M = open && MOOD[a.face], w = M ? (a.faceW ?? 1) * T.moodRad * clamp(this.style.gesture + 0.3, 0.4, 1.1) : 0;
     const L = g?.line, who = L?.actorRef;
     const hears = open && who && who !== a && !a.speaking && who.pos && a.pos && (a.lookAt === who || this.glance === who) && Math.hypot(who.pos[0] - a.pos[0], who.pos[2] - a.pos[2]) < T.glanceRangeM;
@@ -231,7 +235,7 @@ export const procedural = {
     if (Math.abs(this.flyPitch) + Math.abs(this.flyBank) > 1e-3) { qeuler(_q, 0, -this.flyPitch, 0, this.flyBank); qmul(P.q, 0, _q, 0, P.q, 0); }
 
     // close the gap to a partner
-    let sx = 0, sz = 0, syaw = 0; this.meetW = 0;
+    let sx = 0, sz = 0, syaw = 0; this.meetW = 0; this.stepIn = null;
     const ac = this.actClip, o = this.partner, V = this.vic, H3 = this.held3;
     // staged pairs keep their offset in the world so it survives a snap of the actor's yaw
     if ((V?.link || this.link) && this.placeLink(a, dt, H3)) {
@@ -265,14 +269,24 @@ export const procedural = {
       let gap = (d - want) * (both ? 0.5 : 1);
       if (M[5]) gap = Math.sign(gap) * Math.max(0, Math.abs(gap) - 0.08); // hands cover small gaps
       gap = isLow(this.posture) ? 0 : clamp(gap, -T.meetShiftMaxM, T.meetShiftMaxM);
-      sx = (_w[0] / d) * gap * w; sz = (_w[2] / d) * gap * w;
-      if (!isLow(this.posture)) syaw = clamp(Math.atan2(_w[0], _w[2]), -1.2, 1.2) * w;
+      // someone seated cannot come halfway, so whoever stands steps in further
+      if (T.touch && M[5] && both && other && isLow(other.posture) && !isLow(this.posture) && d - want > 0.1 && this.lod < 2) {
+        gap = Math.min(T.swapStepM, Math.max(gap, (d - want) * 0.8));
+        const I = (this.stepS ||= { x: 0, z: 0, u: 0, back: false });
+        I.back = t > M[3];
+        I.u = I.back ? clamp((t - M[3] + 0.05) / (ac.dur - M[3]), 0, 1) : clamp(t / (M[2] + 0.05), 0, 1);
+        I.x = (_w[0] / d) * gap; I.z = (_w[2] / d) * gap;
+        const e = I.back ? 1 - smooth(I.u) : smooth(I.u);
+        sx = I.x * e; sz = I.z * e; this.stepIn = I;
+      }
+      if (!this.stepIn) { sx = (_w[0] / d) * gap * w; sz = (_w[2] / d) * gap * w; }
+      if (!isLow(this.posture)) syaw = clamp(Math.atan2(_w[0], _w[2]), -1.2, 1.2) * (this.stepIn ? (this.stepIn.back ? 1 - smooth(this.stepIn.u) : smooth(this.stepIn.u)) : w);
       (this.meetAt ||= [0, 0, 0]); this.meetAt[0] = _w[0] / 2; this.meetAt[2] = _w[2] / 2;
       this.meetAt[1] = M[5] ? (isLow(this.posture) ? P.p[1] * this.k + 0.45 : M[5] * (this.k + (other?.k || 1)) / 2) : 0;
     }
     const S = this.shift;
     S[1] = this.staged ? H3[1] : 0;
-    if (this.meetW > 0 || V || this.staged || this.holdMove > 0) { S[0] = sx; S[2] = sz; this.shiftYaw = syaw; }
+    if (this.meetW > 0 || this.stepIn || V || this.staged || this.holdMove > 0) { S[0] = sx; S[2] = sz; this.shiftYaw = syaw; }
     else { S[0] = damp(S[0], 0, 12, dt); S[2] = damp(S[2], 0, 12, dt); this.shiftYaw = damp(this.shiftYaw, 0, 12, dt); }
     this.shifted = Math.abs(S[0]) + Math.abs(S[1]) + Math.abs(S[2]) + Math.abs(this.shiftYaw) > 0.01;
   },
@@ -281,6 +295,7 @@ export const procedural = {
   reachOut(a, P) {
     const c = this.actClip, m = c.m, sk = this.sk, i = this.actFlip ? 0 : 1, L = sk.limbs[i], e = L.e * 3, u = L.u * 3;
     if (m.meet && m.meet[5] && this.meetW > 0.01) {
+      if (this.touchS?.act === this.act && (this.touchS.pair || this.touchS.solo)) return;
       const w = this.meetW * this.layerW;
       qrot(_v2, 0, sk.wq, L.e * 4, 0.08 * L.s * this.k, -0.03 * this.k, 0);
       let dx = this.meetAt[0] - _v2[0] - sk.wp[e], dy = this.meetAt[1] - _v2[1] - sk.wp[e + 1], dz = this.meetAt[2] - _v2[2] - sk.wp[e + 2];
@@ -290,9 +305,14 @@ export const procedural = {
       const t = Array.isArray(a.lookAt) ? a.lookAt : a.lookAt.chest || a.lookAt.pos; if (!t) return;
       this.toModel(t[0], t[1], t[2], _v, 0);
       let dx = _v[0] - sk.wp[u], dy = _v[1] - sk.wp[u + 1], dz = _v[2] - sk.wp[u + 2]; const l = Math.hypot(dx, dy, dz);
-      if (l < 0.8 || l > T.pointRangeM * 3 || dz / l < 0.2) return;
+      if (l < 0.5) return;
+      // how far ahead the target lies, judged on the ground so that one rising overhead stays in reach
+      const hl = Math.hypot(dx, dz), ahead = hl / l < 0.5 && dy > 0 ? lerp(dz / (hl || 1), 1, smooth(1 - hl / l / 0.5)) : dz / l;
       const cx = sk.wp[e] - sk.wp[u], cy = sk.wp[e + 1] - sk.wp[u + 1], cz = sk.wp[e + 2] - sk.wp[u + 2], cl = Math.hypot(cx, cy, cz) || 1;
-      const w = this.layerW * smooth((cz / cl - 0.5) / 0.4);
+      const at = this.actT, c1 = c.dur - at;
+      // the arm is steered over the whole reach out and back
+      const w = this.layerW * smooth(at / 0.3) * (this.act?.hold || c.loop ? 1 : smooth(c1 / 0.35)) * smooth((cz / cl + 0.3) / 0.9)
+        * smooth((ahead - 0.05) / 0.3) * smooth((l - 0.6) / 0.3);
       if (w <= 0.01) return;
       qfromto(_q3, 0, cx / cl, cy / cl, cz / cl, dx / l, dy / l, dz / l); qscale(_q3, 0, _q3, 0, w * 0.85);
       sk.addWorld(P, L.u, _q3); sk.fkLimb(P, L);
@@ -572,9 +592,9 @@ export const procedural = {
           if (F.lock) {
             const err = Math.hypot(wx - F.x, wz - F.z);
             // coming to a stop, a trailing foot is gathered in rather than left behind
-            if (plant < 0.4 || err > T.lockReleaseM * k || (!this.moving && this.moveW > 0 && this.actW === 0 && err > 0.12 * k)) F.lock = false;
+            if (plant < 0.4 || err > T.lockReleaseM * k || (!this.moving && this.moveW > 0 && this.actW === 0 && err > 0.12 * k) || (this.pivot && err > 0.08 * k)) F.lock = false;
             else { F.ox = F.x - wx; F.oz = F.z - wz; F.w = 1; }
-          } else if (plant > 0.6 && !this.inert.on && (this.moving || this.moveW === 0 || this.actW > 0)) {
+          } else if (plant > 0.6 && !this.inert.on && !this.pivot && (this.moving || this.moveW === 0 || this.actW > 0)) {
             F.x = wx + F.ox * F.w; F.z = wz + F.oz * F.w; F.ox = F.x - wx; F.oz = F.z - wz; F.w = 1; F.lock = true;
             if (this.moveW > 0.5) this.stepped(i, this.speed);
           }
@@ -647,6 +667,8 @@ export const procedural = {
     for (let i = 0; i < 4; i++) {
       let t = ik ? ik[IKN[i]] : null, w = 1;
       if (t && !Array.isArray(t)) { w = t.w ?? 1; t = t.pos || t.at || (t.isVector3 ? [t.x, t.y, t.z] : null); }
+      // hands a script flings wide on a body cracking apart: the held pose already has them there
+      if (t && i < 2 && this.strainOn) { this.toModel(t[0], t[1], t[2], _v, 0); if (_v[0] * sk.limbs[i].s > T.strainWideM * k) t = null; }
       const cur = this.ikW[i];
       if (!t && cur <= 0) continue;
       const O = (this.ikOff ||= [0, 1, 2, 3].map(() => [0, 0, 0]))[i];
@@ -762,10 +784,12 @@ export const procedural = {
     }
     if (this.lod < 2 || this.fresh) {
       let ex = null, ew = 0;
-      const c = this.actClip || this.cur;
+      const c = this.strainOn ? this.cur : this.actClip || this.cur;
       if (c?.m.face) { ex = c.m.face; ew = P.c[CH.face] > 0 || c.m.add === 2 ? P.c[CH.face] : this.actClip ? 0.7 * smooth(this.actT / 0.08 + 0.3) * (this.act?.hold || this.act?.loop ? 1 : smooth((c.dur - this.actT) / 0.2)) : 0.6; if (this.act?.ended && c.m.phys) { ex = 'sleep'; ew = 1; } }
       if (this.painT > 0 && !ex) { ex = 'pain'; ew = 0.7; }
       if (a.alive === false && (!this.actClip || this.act?.ended)) { ex = 'sleep'; ew = 1; }
+      // nor does a line carry on from a body that has hit the floor
+      this.face.hush = a.alive === false && (this.actClip ? !!this.actClip.m.thud && this.actT > this.actClip.m.thud : this.posture === 'down');
       if (P.c[CH.mouth] > 0.01 && !a.speaking) { const t = a.talk; this.mouthProxy ||= {}; this.face.update(dt, Object.assign(this.mouthProxy, { face: a.face, faceW: a.faceW, alive: a.alive, talk: Math.max(t || 0, P.c[CH.mouth]), speaking: null, fx: a.fx }), this.fig, ex, ew, this.fresh); }
       else this.face.update(dt, a, this.fig, ex, ew, this.fresh);
     }
