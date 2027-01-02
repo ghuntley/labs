@@ -75,7 +75,7 @@ vec4 gCellIds(int base, int t){ int i = base + t; return texelFetch(tLights, ive
 vec4 gL(int i, int row){ return texelFetch(tLights, ivec2(i, row), 0); }
 float gFall(float d, float range){
   float w = clamp(1.0 - pow(d / range, 4.0), 0.0, 1.0);
-  return w * w / pow(max(d, uFall.y), uFall.x);
+  return w * w / pow(d * d + uFall.y * uFall.y, uFall.x * 0.5); // softened close to the bulb
 }
 // Light arriving at world point P from light i. L points toward the light.
 vec3 gLight(int i, vec3 P, out vec3 L, out float d){
@@ -220,7 +220,7 @@ export const indirect = (o) => `
     #endif
     vec3 b = uBounce * saturate(0.6 - 0.5 * wN.y) * uOn2.x;
     iblIrradiance = (envD + amb + b + E) * ao;
-    rad = rad * uInd.y + (b + E + amb * 0.5) * RECIPROCAL_PI * 0.6;
+    rad = rad * uInd.y + (b + E) * RECIPROCAL_PI * 0.5;
     cc = cc * uInd.y + (b + E) * RECIPROCAL_PI * 0.5;
   }
   radiance = rad * so; clearcoatRadiance = cc * so;

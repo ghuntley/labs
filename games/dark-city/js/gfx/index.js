@@ -15,12 +15,13 @@ import { flashLimiter } from './lights.js';
 import { lightPars, GOBO } from './glsl.js';
 import * as geo from './geo.js';
 import { makeGrid, voxelTri, solve, encode } from './bake.js';
-import { decalGeometry, Shafts, Reflections, Contacts, Ripples, v3, col } from './extras.js';
+import { decalGeometry, Shafts, Reflections, Contacts, Ripples, v3, col, visible } from './extras.js';
 import { META } from './meta.js';
 
 export { LOOKS, SURFACES };
 
 const STOCK = new Set(['BoxGeometry', 'PlaneGeometry', 'CylinderGeometry', 'SphereGeometry', 'ConeGeometry', 'CircleGeometry', 'TorusGeometry', 'CapsuleGeometry', 'LatheGeometry', 'RingGeometry', 'IcosahedronGeometry', 'DodecahedronGeometry', 'OctahedronGeometry', 'TorusKnotGeometry', 'TubeGeometry', 'ShapeGeometry']);
+const BOXKEYS = ['seg', 'skip', 'joined', 'inside', 'base', 'color', 'ao', 'offset', 'clip', 'relief', 'cuts'];
 const toRGB = c => (Array.isArray(c) ? c : col(c).toArray());
 const setC = (u, a, k = 1) => u.value.setRGB(a[0] * k, a[1] * k, a[2] * k);
 const num = (v, d = 0) => (typeof v === 'number' && isFinite(v) ? v : v === true ? 1 : d);
@@ -72,13 +73,18 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
   // ------------------------------------------------------------ hooks into drawing
   const draw = renderer.renderBufferDirect.bind(renderer);
   const projVar = new WeakMap();
+  const autoAdopt = (m, obj) => mats.adoptMat(m, m.userData?.finish ? {} : { kind: obj.isSkinnedMesh ? undefined : 'none', reserve: 4 }, { skinned: obj.isSkinnedMesh });
+  const compile = renderer.compile.bind(renderer);
+  renderer.compile = (sc, cam, target) => { sc.traverse(o => { if (o.material) for (const m of [].concat(o.material)) if (m && !mats.info.has(m)) autoAdopt(m, o); }); return compile(sc, cam, target); };
   renderer.renderBufferDirect = (cam, sc, g, m, obj, group) => {
     if (sc === scene || sc === null) {
       if (m.isMeshDepthMaterial || m.isMeshDistanceMaterial) {
-        if (mats.anyExt && !m.userData.gfxShadow) {
+        if (!m.userData.gfxShadow) {
           const dist = !!m.isMeshDistanceMaterial;
           if (!(dist ? obj.customDistanceMaterial : obj.customDepthMaterial)) {
             const src = Array.isArray(obj.material) ? obj.material[group?.materialIndex ?? 0] : obj.material;
+            if (src?.userData.noShadow) return; // bulbs must not box in their own light
+            if (!mats.anyExt) return draw(cam, sc, g, m, obj, group);
             const d = src && mats.shadowMat(src, dist);
             if (d) {
               d.side = m.side; d.visible = m.visible;
@@ -90,7 +96,8 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
         }
       } else if (sc === scene && !scene.overrideMaterial) {
         let info = mats.info.get(m);
-        if (!info) { mats.adoptMat(m, m.userData?.finish ? {} : { kind: obj.isSkinnedMesh ? undefined : 'none', reserve: 4 }, { skinned: obj.isSkinnedMesh }); info = mats.info.get(m); }
+        if (!info) { autoAdopt(m, obj); info = mats.info.get(m); }
+        if (info?.set) mats.touch(info.set);
         // stock primitives carry 0..1 UVs; lay the surface on them in metres
         if (info?.lib && info.set && !simple && !info.ext.length && !info.defs.length && STOCK.has(g.type) && !g.attributes.surf && info.opts.proj === undefined && info.opts.uv === undefined) {
           let v = projVar.get(m);
@@ -117,7 +124,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     const m = typeof mat === 'string' ? mats.get(mat) : mat, info = m && mats.info.get(m), S = SURFACES[info?.name];
     const asked = typeof want === 'number' ? want : undefined;
     if (!S) return asked;
-    if (info.o?.clip && (asked === undefined || asked <= Math.max(0.02, info.uniforms.uA.value.y * 1.5))) return 0;
+    if (info.o?.clip && (asked === undefined || asked <= Math.max(0.02, info.uniforms.gUA.value.y * 1.5))) return 0;
     return asked ?? KINDS[S.kind][6];
   };
   R.mesh = (g, mat, o = {}) => {
@@ -130,12 +137,14 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
   R.box = (w, h, d, mat, o = {}) => {
     const m = typeof mat === 'string' ? mats.get(mat) : mat || mats.get('matte');
     const bevel = R.bevelFor(m, o.bevel);
-    const go = { ...o, bevel };
+    const go = { bevel };
+    for (const f of BOXKEYS) if (o[f] !== undefined) go[f] = o[f];
     const k = `${w},${h},${d},${JSON.stringify(go)}`;
     let g = boxCache.get(k);
     if (!g) { g = geo.box(w, h, d, go); g.userData.cached = true; if (boxCache.size < 4000) boxCache.set(k, g); }
     const me = R.mesh(g, m, o);
     if (o.pos) v3(o.pos, me.position);
+    if (o.rot) me.rotation.set(o.rot[0], o.rot[1], o.rot[2], 'YXZ'); else if (o.yaw) me.rotation.y = o.yaw;
     if (o.parent) o.parent.add(me);
     return me;
   };
@@ -194,7 +203,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
       c.receiveShadow = shadows && (o.receiveShadow ?? true);
     });
     if ((o.contact ?? (skinned || o.actor)) && o.contact !== false) contacts.add(obj, typeof o.contact === 'object' ? o.contact : typeof o.contact === 'number' ? { radius: o.contact } : {});
-    if (o.dynamic || skinned || o.actor) obj.userData.dynamic = true;
+    if (o.dynamic || o.fx || skinned || o.actor) obj.userData.dynamic = true;
     return obj;
   };
   R.model = async (path, o = {}) => {
@@ -213,13 +222,16 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     const visit = (o, flag) => {
       if (!o.visible) return;
       const f = o.userData.batch ?? flag;
-      if (f && o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !Array.isArray(o.material) && !o.material.transparent && !o.children.length && !o.customDepthMaterial && !mats.info.get(o.material)?.ext.length) {
-        const info = mats.info.get(o.material);
-        if (info?.lib || o.material.userData.glow) {
-          p.setFromMatrixPosition(o.matrixWorld);
-          const k = `${o.material.uuid}|${o.castShadow}|${o.receiveShadow}|${Math.floor(p.x / cell)},${Math.floor(p.z / cell)}`;
-          if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o);
-        }
+      const m = o.material, g = o.geometry;
+      if (f && o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && m && !Array.isArray(m) && !m.transparent && !m.isShaderMaterial && !o.children.length && !o.userData.dynamic && !o.userData.mirror
+        && g?.attributes.position && !Object.keys(g.morphAttributes).length && o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender) {
+        if (!mats.info.has(m)) autoAdopt(m, o);
+        const info = mats.info.get(m), lib = info?.lib && !info.ext.length;
+        p.setFromMatrixPosition(o.matrixWorld);
+        const look = m.userData.glow ? `glow${m.color.toArray().join()}${m.map?.uuid || ''}${m.side}${m.fog}${m.vertexColors}` : m.uuid;
+        const layout = lib || m.userData.glow ? '' : Object.keys(g.attributes).sort().map(a => a + g.attributes[a].itemSize).join() + (o.customDepthMaterial?.uuid || '');
+        const k = `${look}|${layout}|${o.castShadow}|${o.receiveShadow}|${o.renderOrder}|${o.layers.mask}|${Math.floor(p.x / cell)},${Math.floor(p.z / cell)}`;
+        if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o);
       }
       for (const c of o.children) visit(c, f);
     };
@@ -227,12 +239,16 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     let merged = 0, made = 0;
     for (const list of groups.values()) {
       if (list.length < 2) continue;
-      const g = geo.merge(list.map(o => {
+      const o0 = list[0], info = mats.info.get(o0.material);
+      const g = info?.lib && !info.ext.length ? geo.merge(list.map(o => {
         let src = o.geometry; const M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-        if (!src.attributes.surf) { src = src.clone().applyMatrix4(M); src = geo.prepare(src, { uv: STOCK.has(o.geometry.type) ? 'box' : 'keep' }); return [src, null]; }
+        if (!src.attributes.surf) { src = geo.plain(src).applyMatrix4(M); src = geo.prepare(src, { uv: STOCK.has(o.geometry.type) ? 'box' : 'keep' }); return [src, null]; }
         return [src, M];
-      }));
-      const me = new THREE.Mesh(g, list[0].material); me.castShadow = list[0].castShadow; me.receiveShadow = list[0].receiveShadow;
+      })) : geo.mergeAny(list.map(o => [o.geometry, new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)]));
+      const me = new THREE.Mesh(g, o0.material); me.castShadow = o0.castShadow; me.receiveShadow = o0.receiveShadow; me.renderOrder = o0.renderOrder; me.layers.mask = o0.layers.mask;
+      if (o0.customDepthMaterial) me.customDepthMaterial = o0.customDepthMaterial;
+      if (o0.customDistanceMaterial) me.customDistanceMaterial = o0.customDistanceMaterial;
+      if (list.some(o => o.userData.bake)) me.userData.bake = true;
       me.userData.own = true; me.userData.batched = list.length; me.matrixAutoUpdate = false; me.name = 'batch:' + (me.material.name || '');
       for (const o of list) o.removeFromParent();
       root.add(me); merged += list.length; made++;
@@ -271,17 +287,21 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     let fillA = [0, 0, 0];
     if (!env || simple) { const a = META.env[L.env]?.avg || [0.3, 0.3, 0.3]; fillA = a.map((c, i) => c * L.envI * Math.PI * L.envTint[i] * (simple ? 1.2 : 1)); }
     // daylight looks carry their own fill indoors, where the environment is shut out
-    const dayIn = ins ? (L.inFill || 0) : 0, amb = L.amb.map((c, i) => c + L.sunCol[i] * dayIn * 0.5 + dayIn * 0.5), gnd = L.gnd.map((c, i) => c + L.sunCol[i] * dayIn * 0.45);
+    const dayIn = ins ? (L.inFill || 0) : 0, amb = L.amb.map((c, i) => c + L.sunCol[i] * dayIn * 0.4 + dayIn * [0.55, 0.6, 0.68][i]), gnd = L.gnd.map((c, i) => c + L.sunCol[i] * dayIn * 0.3 + dayIn * 0.15);
     setC(G.uSkyAmb, amb.map((c, i) => (c + fillA[i]) * ambK)); setC(G.uGndAmb, gnd.map((c, i) => (c + fillA[i] * 0.5) * ambK));
     const ea = env ? env.avg.map(c => c * L.envI * Math.PI) : [0, 0, 0];
-    setC(G.uAmbCol, amb.map((c, i) => c * ambK + (probe ? 0 : ea[i]) + fillA[i]));
+    const ambAll = amb.map((c, i) => c * ambK + (probe ? 0 : ea[i]) + fillA[i] + (vol ? vol.avg[i] * L.bounce * tune.bounceGain : 0));
+    setC(G.uAmbCol, ambAll);
+    // the same as radiance, for effects; never so low that smoke vanishes
+    const rad = ambAll.map(c => c / Math.PI), rl = rad[0] * 0.2126 + rad[1] * 0.7152 + rad[2] * 0.0722, lift = Math.max(1, tune.fxAmbientMin / Math.max(rl, 1e-3));
+    setC(G.uAmbient, rad, Math.min(lift, 4));
     if (probe) { scene.environment = probe.tex; scene.environmentIntensity = 1; G.uProbe.value.set(probe.at.x, probe.at.y, probe.at.z, 1); G.uInd.value.set(1, L.spec, 0, 0); }
     else { if (env) scene.environment = env.tex; scene.environmentIntensity = L.envI; G.uProbe.value.w = 0; G.uInd.value.set(ambK, L.spec, 0, 0); }
     const bk = sunI * Math.max(0.2, sunDir.y) * 0.12;
     setC(G.uBounce, ins ? [0, 0, 0] : L.sunCol.map((c, i) => c * bk * [1, 0.92, 0.8][i]));
     if (vol) G.uVolP.value.x = vol.max * L.bounce * (E.bounce ?? 1) * tune.bounceGain;
     const fk = 1 + boost; G.uRim.value.set(L.rim[0] * fk, L.rim[1] * fk, L.rim[2] * fk, L.rimL); G.uFillL.value.set(L.fill[0] * fk, L.fill[1] * fk, L.fill[2] * fk, 1);
-    lamps.gain = L.lamps; lamps.tint = L.lampTint;
+    lamps.gain = L.lamps; lamps.tint = L.lampTint; lamps.cast = L.lampCast || 0; lamps.castTo = L.lampCol || [1, 1, 1];
     // fog
     scene.fog.color.setRGB(...L.fogCol); scene.fog.density = L.fog; setC(G.uFogCol, L.fogCol);
     const fb = E.fogBase ?? (ins ? ground : 0);
@@ -341,7 +361,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     dropBake();
     world.traverse(o => { if (o.userData.own) o.geometry?.dispose(); });
     world.clear();
-    lamps.clear(); shafts.clear(); refl.clear(); contacts.clear(scene); ripples.list = [];
+    lamps.clear(false, world); shafts.clear(); refl.clear(); contacts.clear(scene); ripples.list = [];
     for (const g of boxCache.values()) g.dispose(); boxCache.clear();
     R.set = null; setGen++;
     if (q.level <= 2 && q.level > 0) mats.trim(2);
@@ -397,12 +417,15 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     }
     const lights = [];
     for (const L of lamps.list) {
-      if (L.flash || L.bounce === false || !(L.obj.intensity > 0) || !L.obj.visible) continue;
+      if (L.flash || L.dynamic || L.bounce === false || !(L.obj.intensity > 0) || !L.obj.visible) continue;
       let dyn = false; for (let p = L.obj.parent; p && p !== world; p = p.parent) if (p.userData.dynamic || p === scene) dyn = true;
       if (dyn) continue;
       lamps.world(L);
-      const k = L.obj.intensity * lamps.gain * (typeof L.bounce === 'number' ? L.bounce : 1) * (L.gobo ? 0.5 : 1), cc = L.obj.color;
-      lights.push({ p: L.wp.toArray(), c: [cc.r * k * look.lampTint[0], cc.g * k * look.lampTint[1], cc.b * k * look.lampTint[2]], range: L.obj.distance, dir: L.spot ? L.wd.toArray() : null, cos: L.spot ? lamps.coneCos(L) : -1, w: k });
+      const k = L.obj.intensity * lamps.gain * (typeof L.bounce === 'number' ? L.bounce : 1) * (L.gobo ? 0.5 : 1), cc = lamps.colour(L, []);
+      const cos = L.spot ? lamps.coneCos(L) : -1, win = L.spot && L.gobo && L.size;
+      // a rectangular window fills about two thirds of the cone around it
+      lights.push({ p: L.wp.toArray(), c: cc.map(c => c * k), range: L.obj.distance, dir: L.spot ? L.wd.toArray() : null, cos,
+        k: win ? 0.9 : 1, skip: win && (L.through || L.at) ? L.gd + 0.2 : 0, w: k * (L.spot ? (1 - cos) / 2 : 1) });
     }
     lights.sort((a, b2) => b2.w - a.w);
     const sun = key.intensity > 0.05 ? { dir: sunDir.toArray(), c: look.sunCol.map(c => c * key.intensity) } : null;
@@ -441,10 +464,13 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
   R.rebake = () => { dropBake(); applyLook(); bake(); applyLook(); captureProbe(); };
   R.endSet = async () => {
     const gen = setGen;
-    world.traverse(o => { if (o.isMesh && o.material) for (const m of [].concat(o.material)) if (m && !mats.info.has(m)) mats.adoptMat(m, m.userData?.finish ? {} : { kind: o.isSkinnedMesh ? undefined : 'none', reserve: 4 }, { skinned: o.isSkinnedMesh }); });
+    scene.traverse(o => { if (o.isMesh && o.material) for (const m of [].concat(o.material)) { if (!m) continue; if (!mats.info.has(m)) autoAdopt(m, o); const s = mats.info.get(m)?.set; if (s) mats.touch(s); } });
     await R.ready();
     if (gen !== setGen) return;
     if (envOpt().batch) R.batch(world);
+    for (const L of lamps.list) if (visible(L.obj, scene, true)) L.seen = true;
+    for (const r of refl.list) if (visible(r.mesh, scene, true)) r.seen = true;
+    for (const c of contacts.list) if (visible(c.obj, scene, true)) c.seen = true;
     try { R.rebake(); } catch (e) { console.warn('gfx: bake failed', e); }
     fresh = true;
     if (!simple && !capture) { try { renderer.setRenderTarget(post ? post.main || null : null); renderer.compile(scene, camera); } catch { /* compiled on first draw instead */ } renderer.setRenderTarget(null); }
@@ -492,7 +518,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
   R.lights = lamps; R.reflections = refl;
 
   // ------------------------------------------------------------ frame
-  let W = 0, H = 0, fresh = true, focus = 8, time = 0, lastCalls = 0, lastTris = 0;
+  let metered = false, W = 0, H = 0, fresh = true, focus = 8, time = 0, lastCalls = 0, lastTris = 0;
   const limitFlash = flashLimiter(tune.flashLimitPerS);
   R.resize = (w, h) => {
     w = Math.max(2, w || canvas.width || 1280); h = Math.max(2, h || canvas.height || 720);
@@ -541,6 +567,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     if (T.vol) { if (key.shadow.map && key.intensity > 0.001) { v.tShadow.value = key.shadow.map.texture; v.uShadowM.value.copy(key.shadow.matrix); } else v.uSunCol.value.setRGB(0, 0, 0); }
     let n = 0, any = v.uSunCol.value.r + v.uSunCol.value.g > 0 && T.vol > 0;
     const haze = L.haze * tune.hazeGain * (envOpt().haze ?? 1);
+    v.uHazeCap.value = exposure / tune.hazeCap;
     for (let i = 0; i < post.NSP; i++) {
       const s = lamps.spots[i], l = s?.cur;
       const k = l ? (l.vol ?? (l.haze ?? 1)) * L.vol * tune.shaftGain * (interior() ? 1 : 0.5) : 0;
@@ -553,8 +580,8 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     for (const l of lamps.cand || []) {
       if (n >= post.NL) break;
       if (l.k <= 0 || (l.inVol && l.slot)) continue;
-      const k = (l.haze ?? 1) * haze; if (k <= 0) continue;
-      v.uLP.value[n].set(l.wp.x, l.wp.y, l.wp.z, Math.min(l.range, 30)); v.uLC.value[n].set(l.c[0], l.c[1], l.c[2], k);
+      const k = (l.haze ?? (l.dynamic ? 0.4 : 1)) * haze; if (k <= 0) continue;
+      v.uLP.value[n].set(l.wp.x, l.wp.y, l.wp.z, Math.min(l.range, 14)); v.uLC.value[n].set(l.c[0], l.c[1], l.c[2], k);
       v.uLD.value[n].set(l.wd.x, l.wd.y, l.wd.z, l.spot ? lamps.coneCos(l) : -2); n++; any = true;
     }
     for (let i = n; i < post.NL; i++) v.uLC.value[i].w = 0;
@@ -601,7 +628,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     const fade = clamp(num(P.fade), 0, 1);
     const flash = limitFlash(clamp(num(P.flash), 0, 1), time) * sFlash * tune.flashMax;
     const exp = exposure * Math.max(0, num(P.exposure, 1));
-    G.uExposure.value = exp;
+    G.uExposure.value = R.exposure = exp * (post ? 1.2 : 1.6); // on the scale of three's toneMappingExposure
 
     if (refl.rt) refl.render(cam, c => { sky.mesh.position.copy(c.position); lamps.bin(c); });
     sky.mesh.position.copy(cam.position);
@@ -610,7 +637,11 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     if (post) {
       const u = post.u;
       setC(post.vol.uniforms.uSunCol, look.sunCol, key.intensity * look.vol * (interior() ? 2.0 : 0.5));
-      u.uExp.value = exp; u.uTime.value = time; u.uGrainT.value = Math.floor(time * tune.grainHz) % 997;
+      u.uExp.value = exp; u.uOlive.value = look.olive || 0;
+      const adapt = on.adapt && look.meter > 0 && envOpt().adapt !== false;
+      u.uMeter.value = adapt ? 1 : 0;
+      if (adapt) { post.meter.uniforms.uKeyM.value.set(look.meter, tune.adaptStrength, tune.adaptMin, tune.adaptMax); post.meter.uniforms.uRate.value = snapNow || !metered ? 1 : 1 - Math.exp(-dt * tune.adaptPerS); }
+      metered = adapt; u.uTime.value = time; u.uGrainT.value = Math.floor(time * tune.grainHz) % 997;
       u.uBloom.value = look.bloom; u.uAO.value = look.ao; u.uGrain.value = on.grain ? look.grain : 0;
       u.uVig.value = look.vig + num(P.vignette) * 1.2;
       u.uFade.value = fade; srgb(P.fadeColor, 0, u.uFadeCol.value);

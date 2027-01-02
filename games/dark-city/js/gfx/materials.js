@@ -148,25 +148,35 @@ export class Materials {
   }
   texSet(name, S = {}) {
     let s = this.sets.get(name);
-    if (s) { s.used = this.gen; return s; }
+    if (s) { this.touch(s); return s; }
     const avg = META.tex[name] || [0.5, 0.5, 0.5, 0.5], decal = name === 'decals';
     const enc = v => Math.round(255 * Math.pow(v, 1 / 2.2));
-    const ph = decal ? solid(0, 0, 0, 0, true) : solid(enc(avg[0]), enc(avg[1]), enc(avg[2]), 255, true);
-    const phn = solid(128, 128, Math.round(avg[3] * 255));
-    s = { name, used: this.gen, a: U(ph), n: U(phn), h: U(S.metalMap ? this.metalH : this.flatH), own: [ph, phn] };
+    const ph = [decal ? solid(0, 0, 0, 0, true) : solid(enc(avg[0]), enc(avg[1]), enc(avg[2]), 255, true), solid(128, 128, Math.round(avg[3] * 255)), S.metalMap ? this.metalH : this.flatH];
+    s = { name, S, used: this.gen, ph, a: U(ph[0]), n: U(ph[1]), h: U(ph[2]), own: [], live: false, turn: 0 };
+    this.sets.set(name, s);
+    this.fill(s);
+    return s;
+  }
+  touch(s) { s.used = this.gen; if (!s.live && !this.dead) this.fill(s); }
+  fill(s) {
+    const { name, S } = s, decal = name === 'decals', turn = ++s.turn;
+    s.live = true;
     const broad = ['stone', 'tar', 'ground', 'roof', 'floor', 'plaster', 'paper'].includes(S.kind) || ['tileGreen', 'tileWhite', 'checker', 'terrazzo', 'paneling', 'parquet', 'alienStone', 'alienMetal', 'carpet', 'damask'].includes(name);
     const T = this.T;
     const cmax = decal ? (this.level >= 3 ? 0 : this.level === 2 ? 1536 : 1024) : this.level === 2 && !broad ? 512 : T.tex;
     const nmax = decal ? (this.level >= 3 ? 0 : 768) : this.level < 3 && (S.depth || 0) < 0.008 && !S.metalMap ? Math.min(T.ntex, 256) : T.ntex;
     const rep = !decal;
-    const put = (u, t) => { if (s.dead) { assets.release(t); return; } u.value = t; s.own.push(t); };
+    const put = (u, t) => { if (turn !== s.turn) { assets.release(t); return; } u.value = t; s.own.push(t); };
     s.ready = this.track(Promise.all([
       this.load(`tex/${name}.webp`, { repeat: rep, max: cmax }).then(t => put(s.a, t)),
       this.load(`tex/${name}_n.webp`, { repeat: rep, srgb: false, max: nmax }).then(t => put(s.n, t)),
       this.load(`tex/${name}_h.webp`, { repeat: rep, srgb: false, max: nmax }).then(t => put(s.h, t)),
     ]).catch(e => console.warn('gfx:', e.message)));
-    this.sets.set(name, s);
-    return s;
+  }
+  empty(s) {
+    s.turn++; s.live = false; s.ready = Promise.resolve();
+    s.a.value = s.ph[0]; s.n.value = s.ph[1]; s.h.value = s.ph[2];
+    s.own.forEach(t => assets.release(t)); s.own = [];
   }
   preload(ids) {
     if (this.simple) return Promise.resolve();
@@ -178,7 +188,18 @@ export class Materials {
   install(m, spec) {
     this.info.set(m, spec); this.all.add(m);
     m.defaultAttributeValues = DEFAULTS;
-    m.onBeforeCompile = (sh, r) => this.compile(m, spec, sh, r);
+    const self = this;
+    let outer = null, later = null;
+    const inner = (sh, r) => { const done = self.compile(m, spec, sh, r); if (later) later.push(done); else done(); };
+    // Code wrapped around onBeforeCompile afterwards still sees every #include: lighting goes in once it returns.
+    const wrapped = function (sh, r) {
+      const q = later = [];
+      try { outer.call(this, sh, r); } finally { later = null; }
+      if (sh.fragmentShader.includes('gP = cameraPosition')) for (const f of q) f(); // unless replaced wholesale
+    };
+    Object.defineProperty(m, 'onBeforeCompile', { configurable: true, enumerable: true,
+      get: () => (outer ? wrapped : inner),
+      set: fn => { if (fn === inner) outer = null; else if (fn !== wrapped) outer = fn; } });
     const key = `g${this.level}|${spec.key}|${spec.ext.map(e => e.key).join('|')}`;
     m.customProgramCacheKey = () => key;
     m.clone = () => this.cloneOf(m);
@@ -191,7 +212,8 @@ export class Materials {
     const c = new m.constructor().copy(m);
     const uniforms = {};
     for (const k in spec.uniforms) { const u = spec.uniforms[k]; uniforms[k] = spec.sharedU?.has(k) || u.value?.isTexture ? u : U(u.value?.clone ? u.value.clone() : u.value); }
-    return this.install(c, { ...spec, uniforms, ext: ext || spec.ext.slice(), depth: null, dist: null });
+    if (spec.set) this.touch(spec.set);
+    return this.install(c, { ...spec, uniforms, ext: ext || spec.ext.slice(), depth: null, dist: null, shared: null });
   }
 
   compile(m, spec, sh, r) {
@@ -219,7 +241,10 @@ export class Materials {
     for (const k in spec.post || {}) f = after(f, k, spec.post[k]);
     sh.vertexShader = v; sh.fragmentShader = f;
     for (const e of spec.ext) e.fn.call(m, sh, r);
-    f = sh.fragmentShader;
+    return () => this.finish(spec, sh, std, o);
+  }
+  finish(spec, sh, std, o) {
+    let f = sh.fragmentShader;
     for (const k in spec.repl || {}) f = swap(f, k, spec.repl[k]);
     // lighting goes in last, around whatever the extensions left
     const lb = lightsBegin(this.C, { ...o, std, spots: this.T.spots });
@@ -289,9 +314,9 @@ export class Materials {
     if (!name) { if (!this.warned?.has(id)) { (this.warned ||= new Set()).add(id); console.warn(`gfx: unknown material "${id}"`); } return this.get('matte', o); }
     const k = name + keyOf(o);
     let m = this.cache.get(k);
-    if (m && !o.unique) { const s = this.info.get(m)?.set; if (s) s.used = this.gen; return m; }
+    if (m && !o.unique) { const s = this.info.get(m)?.set; if (s) this.touch(s); return m; }
     m = this.make(name, o);
-    m.name = name; m.userData.gfx = name;
+    m.name = name; m.userData.gfx = name; m.userData.lib = name;
     if (!o.unique) { this.cache.set(k, m); this.info.get(m).shared = k; }
     return m;
   }
@@ -348,17 +373,17 @@ export class Materials {
     const sssCol = S.kind === 'soft' ? [0.9, 0.35, 0.22] : S.kind === 'leaf' ? [0.5, 0.7, 0.2] : [0.6, 0.5, 0.4];
     const v4 = (a, b, c, d) => U(new THREE.Vector4(a, b, c, d));
     const uniforms = {
-      tA: set.a, tN: set.n, tH: set.h,
-      uA: v4(1 / (S.m || 1), depth, (o.bump ?? 1) * (S.bump ?? 1), S.plain ? rough : rough - meanR),
-      uB: v4(mirror ? 0.1 * grime : K[1] * Math.min(1.5, 0.4 + grime * 0.6) * (grime === 0 ? 0 : 1), mirror ? 0 : K[2] * grime, wearK, worn !== undefined ? 5 : K[4]),
-      uC: v4(K[0], metalMap, S.plain ? 1 : 0, recolor && !S.plain ? 1 : 0),
-      uD: v4(S.tone ?? 1, S.vary ?? 1, metal, K[5]),
-      uE: v4(seam ? seam[0] : 1, seam ? seam[1] : 1, seamW, pool),
-      uF: v4(o.wet ?? -1, S.rust || 0, sss, trans),
-      uG: v4(o.sheen ?? S.sheen ?? 0, depth > 0.01 || S.depth > 0.01 ? 1 : 0.35, dull ? 0.6 : 1, o.bevel ?? K[6]),
-      uH: v4(o.offset?.[0] || 0, o.offset?.[1] || 0, 1 / sx, 1 / sy),
-      uI: v4(meanR, o.emitTex ?? (emit ? 0.6 : 0), o.rim ?? (S.kind === 'soft' ? 1 : S.kind === 'cloth' || S.kind === 'leaf' ? 0.35 : 0.12), 0),
-      uAvg: U(new THREE.Vector3(avg[0], avg[1], avg[2])), uWorn: U(toColor(worn ?? 0x808080)), uSssCol: U(new THREE.Vector3(...sssCol).multiplyScalar(sss * 0.6)),
+      gTA: set.a, gTN: set.n, gTH: set.h,
+      gUA: v4(1 / (S.m || 1), depth, (o.bump ?? 1) * (S.bump ?? 1), S.plain ? rough : rough - meanR),
+      gUB: v4(mirror ? 0.1 * grime : K[1] * Math.min(1.5, 0.4 + grime * 0.6) * (grime === 0 ? 0 : 1), mirror ? 0 : K[2] * grime, wearK, worn !== undefined ? 5 : K[4]),
+      gUC: v4(K[0], metalMap, S.plain ? 1 : 0, recolor && !S.plain ? 1 : 0),
+      gUD: v4(S.tone ?? 1, S.vary ?? 1, metal, K[5]),
+      gUE: v4(seam ? seam[0] : 1, seam ? seam[1] : 1, seamW, pool),
+      gUF: v4(o.wet ?? -1, S.rust || 0, sss, trans),
+      gUG: v4(o.sheen ?? S.sheen ?? 0, depth > 0.01 || S.depth > 0.01 ? 1 : 0.35, dull ? 0.6 : 1, o.bevel ?? K[6]),
+      gUH: v4(o.offset?.[0] || 0, o.offset?.[1] || 0, 1 / sx, 1 / sy),
+      gUI: v4(meanR, o.emitTex ?? (emit ? 0.6 : 0), o.rim ?? (S.kind === 'soft' ? 1 : S.kind === 'cloth' || S.kind === 'leaf' ? 0.35 : 0.12), 0),
+      gAvg: U(new THREE.Vector3(avg[0], avg[1], avg[2])), gWorn: U(toColor(worn ?? 0x808080)), gSssCol: U(new THREE.Vector3(...sssCol).multiplyScalar(sss * 0.6)),
     };
     const proj = o.proj || o.uv;
     const defs = [];
@@ -366,9 +391,9 @@ export class Materials {
     if (proj === 'world') defs.push('G_WORLD');
     if (o.local) defs.push('G_LOCAL');
     const so = { pom, clip, steps: T.steps, reach: T.reachM, weather: T.weather, rshadow: pom && depth >= 0.004 ? T.rshadow : 0, sss: sss > 0 || trans > 0, reflect: this.reflect, streak: pool > 0 };
-    if (mirror) uniforms.uI.value.set(meanR, 0, 0, 1);
+    if (mirror) uniforms.gUI.value.set(meanR, 0, 0, 1);
     const spec = this.libSpec(so, uniforms, defs);
-    spec.set = set; spec.name = name; spec.opts = o; spec.albedo = alb; spec.sharedU = new Set(['tA', 'tN', 'tH']);
+    spec.set = set; spec.name = name; spec.opts = o; spec.albedo = alb; spec.sharedU = new Set(['gTA', 'gTN', 'gTH']);
     if (o.reflect) { uniforms.uReflOwn = U(1); }
     return this.install(m, spec);
   }
@@ -391,8 +416,8 @@ export class Materials {
           #ifdef USE_CLEARCOAT
           material.clearcoat *= sCoat;
           #endif
-          gAO *= mix(1.0, sAO, 0.35 + 0.35 * uG.y); gSheen = uG.x; gRimK = uI.z; gGloss = uI.w;
-          ${so.sss ? 'gSSS = uSssCol; gTrans = uF.w;' : ''}`,
+          gAO *= mix(1.0, sAO, 0.35 + 0.35 * gUG.y); gSheen = gUG.x; gRimK = gUI.z; gGloss = gUI.w;
+          ${so.sss ? 'gSSS = gSssCol; gTrans = gUF.w;' : ''}`,
       },
     };
   }
@@ -418,19 +443,20 @@ export class Materials {
     if (emit) { m.emissive.copy(emit); m.emissiveIntensity = emitK; }
     m.userData.noShadow = true;
     return this.install(m, { key: 'glass', lib: true, o: { reflect: this.reflect }, ext: [], name: 'glass', opts: o, albedo: new THREE.Color(0.02, 0.02, 0.02), defs: ['G_FOG_ADD'],
-      uniforms: { uGlass: U(new THREE.Vector3(body, o.grime ?? 1, o.rough ?? 0.05)) },
-      fpars: 'uniform vec3 uGlass; uniform mediump sampler2DArray tWear;',
+      uniforms: { gGlass: U(new THREE.Vector3(body, o.grime ?? 1, o.rough ?? 0.05)) },
+      fpars: 'uniform vec3 gGlass; uniform mediump sampler2DArray tWear;',
       repl: { roughnessmap_fragment: `vec3 cg = texture(tWear, vec3((gP.xy + gP.zy) * 0.9, 0.0)).rgb;
-        float roughnessFactor = uGlass.z + (smoothstep(0.5, 1.0, cg.r) * 0.12 + cg.g * 0.08) * uGlass.y;` },
+        float roughnessFactor = gGlass.z + (smoothstep(0.5, 1.0, cg.r) * 0.12 + cg.g * 0.08) * gGlass.y;` },
       final: f => f.replace(inc('opaque_fragment'), `{ float F = 0.04 + 0.96 * pow(1.0 - saturate(dot(normal, geometryViewDir)), 5.0);
-        float a = clamp(F + uGlass.x + smoothstep(0.6, 1.0, cg.r) * 0.05 * uGlass.y, 0.0, 1.0);
-        gl_FragColor = vec4(totalSpecular + totalEmissiveRadiance + totalDiffuse * (0.3 + uGlass.x * 2.0), a); }`) });
+        float a = clamp(F + gGlass.x + smoothstep(0.6, 1.0, cg.r) * 0.05 * gGlass.y, 0.0, 1.0);
+        gl_FragColor = vec4(totalSpecular + totalEmissiveRadiance + totalDiffuse * (0.3 + gGlass.x * 2.0), a); }`) });
   }
 
   // Unlit emissive for bulbs and neon.
   glow(color, k = 2, o = {}) {
+    if (k && typeof k === 'object') { o = k; k = o.k ?? o.intensity ?? 2; }
     const c = toColor(color ?? 0xffffff), key = `glow${c.getHexString()}|${k}|${keyOf(o)}`;
-    if (!o.unique && this.cache.has(key)) return this.cache.get(key);
+    if (o.shared && this.cache.has(key)) return this.cache.get(key);
     const m = new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(this.simple ? Math.min(k, 1.5) : k), side: sideOf(o.side), fog: o.fog ?? true });
     if (o.map) m.map = o.map;
     if (o.opacity !== undefined && o.opacity < 1) Object.assign(m, { transparent: true, opacity: o.opacity, depthWrite: false });
@@ -438,7 +464,7 @@ export class Materials {
     if (o.vertexColors) m.vertexColors = true;
     m.userData.glow = true; m.userData.noShadow = true; m.name = 'glow';
     this.link(m);
-    if (!o.unique) this.cache.set(key, m);
+    if (o.shared) this.cache.set(key, m);
     return m;
   }
 
@@ -465,10 +491,10 @@ export class Materials {
     const m = new THREE.MeshStandardMaterial({ color: toColor(o.color ?? 0xffffff), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, opacity: 1 });
     if (o.emit) { m.emissive = toColor(o.emit); m.emissiveIntensity = o.emitK ?? 1; }
     const v4 = (a, b, c, d) => U(new THREE.Vector4(a, b, c, d));
-    const uniforms = { tA: set.a, tN: set.n, tH: set.h, uA: v4(1, 0, 1, o.rough ?? 0), uB: v4(0, 0, 0, 0), uC: v4(0, 1, 0, 0), uD: v4(1, 1, 1, 0), uE: v4(1, 1, 0, 0), uF: v4(-1, 0, 0, 0),
-      uG: v4(0, 0.3, o.wet ? 1 : 0.7, 0), uH: v4(0, 0, 1, 1), uI: v4(0.5, 0, 0, 0), uAvg: U(new THREE.Vector3(0.5, 0.5, 0.5)), uWorn: U(new THREE.Color()), uSssCol: U(new THREE.Vector3()) };
+    const uniforms = { gTA: set.a, gTN: set.n, gTH: set.h, gUA: v4(1, 0, 1, o.rough ?? 0), gUB: v4(0, 0, 0, 0), gUC: v4(0, 1, 0, 0), gUD: v4(1, 1, 1, 0), gUE: v4(1, 1, 0, 0), gUF: v4(-1, 0, 0, 0),
+      gUG: v4(0, 0.3, o.wet ? 1 : 0.7, 0), gUH: v4(0, 0, 1, 1), gUI: v4(0.5, 0, 0, 0), gAvg: U(new THREE.Vector3(0.5, 0.5, 0.5)), gWorn: U(new THREE.Color()), gSssCol: U(new THREE.Vector3()) };
     const spec = this.libSpec({ decal: true, reflect: o.wet ? this.reflect : 0, streak: !!o.wet }, uniforms, []);
-    spec.set = set; spec.sharedU = new Set(['tA', 'tN', 'tH']); spec.name = 'decal';
+    spec.set = set; spec.sharedU = new Set(['gTA', 'gTN', 'gTH']); spec.name = 'decal';
     this.install(m, spec); m.userData.noShadow = true; m.userData.decal = true;
     this.cache.set(key, m);
     return m;
@@ -482,6 +508,7 @@ export class Materials {
     if (m.userData?.gfx === false || m.userData?.raw) return this.link(m);
     if (!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial)) return this.link(m);
     const ud = m.userData || {};
+    if ((o.custom || o.fx) && o.kind === undefined && !ud.finish) o = { kind: 'none', rim: 0, reserve: o.custom ? 6 : 2, ...o };
     const fin = { ...(typeof ud.finish === 'string' ? { kind: ud.finish } : ud.finish || {}), ...(typeof o.finish === 'string' ? { kind: o.finish } : o.finish || {}) };
     for (const k of ['kind', 'wear', 'grime', 'sss', 'rim', 'wet', 'sheen', 'trans', 'fill']) if (o[k] !== undefined) fin[k] = o[k];
     let kind = fin.kind; kind = KINDS[kind] || kind === 'none' ? kind : KIND_ALIAS[kind] || guessKind(m, ctx);
@@ -507,9 +534,9 @@ export class Materials {
     const reflect = this.reflect && budget > 2 && !actor && !o.lite ? this.reflect : 0;
     const so = { sss: !this.simple && (sss > 0 || trans > 0), reflect, streak: false, rshadow: 0 };
     const sssCol = kind === 'soft' ? (fin.sssColor ? toColor(fin.sssColor).toArray() : [0.9, 0.32, 0.2]) : kind === 'leaf' ? [0.5, 0.7, 0.2] : [0.6, 0.5, 0.4];
-    const uniforms = { uFin: U(new THREE.Vector4(K[1] * grime, K[2] * grime, K[3] * wear, K[4])), uFin2: U(new THREE.Vector4(rim, fill, sheen, fin.wet ?? (actor ? 0 : -1))),
-      uFin3: U(new THREE.Vector4(K[5], trans, K[0], pom ? pomO.depth : 0)), uSssCol: U(new THREE.Vector3(...sssCol).multiplyScalar(sss * 0.6)) };
-    let fpars = 'uniform vec4 uFin, uFin2, uFin3; uniform vec3 uSssCol;' + (useWear ? 'uniform mediump sampler2DArray tWear;' : '');
+    const uniforms = { gFin: U(new THREE.Vector4(K[1] * grime, K[2] * grime, K[3] * wear, K[4])), gFin2: U(new THREE.Vector4(rim, fill, sheen, fin.wet ?? (actor ? 0 : -1))),
+      gFin3: U(new THREE.Vector4(K[5], trans, K[0], pom ? pomO.depth : 0)), gSssCol: U(new THREE.Vector3(...sssCol).multiplyScalar(sss * 0.6)) };
+    let fpars = 'uniform vec4 gFin, gFin2, gFin3; uniform vec3 gSssCol;' + (useWear ? 'uniform mediump sampler2DArray tWear;' : '');
     const pre = {}, post = {}, repl = {};
     let vpars = '', vmain = '';
     const edges = useWear && ctx.edges;
@@ -524,7 +551,7 @@ export class Materials {
       fpars += `vec2 gPomOff = vec2(0.0);\n#define G_H(q) (${pomO.invert ? '' : '1.0 - '}textureGrad(${src}, q, pgx, pgy).${ch})`;
       pre.map_fragment = `{
         vec2 p0 = ${uvn}, pgx = dFdx(p0), pgy = dFdy(p0); vec3 sP = -vViewPosition; float sDist = length(sP); vec3 sV = -sP / sDist; vec3 sN = normalize(vNormal);
-        float D = uFin3.w * (1.0 - smoothstep(${(this.T.reachM * 0.6).toFixed(1)}, ${this.T.reachM.toFixed(1)}, sDist)) * uOn.x;
+        float D = gFin3.w * (1.0 - smoothstep(${(this.T.reachM * 0.6).toFixed(1)}, ${this.T.reachM.toFixed(1)}, sDist)) * uOn.x;
         if (D > 0.0005) {
           vec3 dpx = dFdx(sP), dpy = dFdy(sP), r1 = cross(dpy, sN), r2 = cross(sN, dpx); float det = dot(dpx, r1); det = abs(det) < 1e-14 ? 1e-14 : det;
           vec3 gu = (r1 * pgx.x + r2 * pgy.x) / det, gv = (r1 * pgx.y + r2 * pgy.y) / det; vec2 gs = max(vec2(length(gu), length(gv)), vec2(1e-6));
@@ -537,12 +564,12 @@ export class Materials {
       for (const n of ['map_fragment', 'roughnessmap_fragment', 'metalnessmap_fragment', 'emissivemap_fragment', 'aomap_fragment', 'alphamap_fragment']) repl[n] = fix(n);
       repl.normal_fragment_maps = pomO.map || ch !== 'b' ? fix('normal_fragment_maps') : `{ vec3 mapN; mapN.xy = texture2D(normalMap, vNormalMapUv + gPomOff).xy * 2.0 - 1.0; mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); mapN.xy *= normalScale; normal = normalize(tbn * mapN); }`;
     }
-    let fin3 = `gRimK = uFin2.x; gFill = uFin2.y; gSheen = uFin2.z; ${so.sss ? 'gSSS = uSssCol; gTrans = uFin3.y;' : ''}`;
+    let fin3 = `gRimK = gFin2.x; gFill = gFin2.y; gSheen = gFin2.z; ${so.sss ? 'gSSS = gSssCol; gTrans = gFin3.y;' : ''}`;
     if (useWear) fin3 = `{
       vec3 an = abs(gWN); vec2 wUV = an.y > 0.7 ? gP.xz : vec2(gP.x + gP.z, gP.y);
       ${actor ? '#ifdef USE_MAP\nwUV = vMapUv * 2.0;\n#endif' : ''}
       vec3 gr = texture(tWear, vec3(wUV * 0.9, 0.0)).rgb, we = texture(tWear, vec3(wUV * 0.23, 1.0)).rgb;
-      float on = uOn.z, imp = uFin.x * on, wx = uFin.y * (0.35 + uWear.x) * mix(1.0, 0.55, uWear.y) * on;
+      float on = uOn.z, imp = gFin.x * on, wx = gFin.y * (0.35 + uWear.x) * mix(1.0, 0.55, uWear.y) * on;
       roughnessFactor += ((gr.r - 0.5) * 0.2 + gr.g * 0.1) * imp;
       float up = smoothstep(0.5, 0.9, gWN.y);
       float g = saturate(smoothstep(0.55, 0.9, we.g) * wx * 0.5 + smoothstep(0.5, 0.85, we.r) * (1.0 - up) * wx * 0.4 * (1.0 - uWear.y));
@@ -550,16 +577,16 @@ export class Materials {
       float dust = up * imp * smoothstep(0.5, 0.9, gr.r * 0.6 + we.b * 0.5) * uWear.x * uWear.y;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.28, 0.25), dust * 0.3); roughnessFactor = mix(roughnessFactor, 0.9, dust * 0.5);
       ${edges ? `if (vEdge.x + vEdge.y + vEdge.z > 0.0 && vEdge.x >= 0.0) { float ed = min(min(vEdge.x, vEdge.y), min(vEdge.z, vEdge.w));
-        float w = uFin.z * on * smoothstep(0.0, 0.3, (1.0 - ed / 0.012) - (1.0 - gr.b) * 1.1);
-        if (uFin.w > 1.5 && uFin.w < 2.5) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5), w * 0.8); metalnessFactor = mix(metalnessFactor, 1.0, w); roughnessFactor = mix(roughnessFactor, 0.35, w); }
+        float w = gFin.z * on * smoothstep(0.0, 0.3, (1.0 - ed / 0.012) - (1.0 - gr.b) * 1.1);
+        if (gFin.w > 1.5 && gFin.w < 2.5) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5), w * 0.8); metalnessFactor = mix(metalnessFactor, 1.0, w); roughnessFactor = mix(roughnessFactor, 0.35, w); }
         else diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.4 + 0.03, w * 0.7); }` : `float curv = length(fwidth(nonPerturbedNormal)) / max(length(fwidth(vViewPosition)), 1e-5);
-      float w = uFin.z * on * smoothstep(25.0, 80.0, curv) * smoothstep(0.4, 0.7, gr.b) * 0.6;
+      float w = gFin.z * on * smoothstep(25.0, 80.0, curv) * smoothstep(0.4, 0.7, gr.b) * 0.6;
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.35 + 0.03, w);`}
-      float wet = uFin2.w >= 0.0 ? uFin2.w : uWet;
-      if (wet > 0.0) { float w = wet * ${actor ? '(0.75 + 0.25 * we.r)' : '(0.4 + 0.5 * up)'}; diffuseColor.rgb *= 1.0 - uFin3.x * w * (1.0 - metalnessFactor); roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.25), w * 0.75); }
+      float wet = gFin2.w >= 0.0 ? gFin2.w : uWet;
+      if (wet > 0.0) { float w = wet * ${actor ? '(0.75 + 0.25 * we.r)' : '(0.4 + 0.5 * up)'}; diffuseColor.rgb *= 1.0 - gFin3.x * w * (1.0 - metalnessFactor); roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.25), w * 0.75); }
       roughnessFactor = clamp(roughnessFactor, 0.04, 1.0);
     }` + fin3;
-    else if (fin.wet) fin3 = `diffuseColor.rgb *= 1.0 - uFin3.x * uFin2.w; roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.25), uFin2.w * 0.75);` + fin3;
+    else if (fin.wet) fin3 = `diffuseColor.rgb *= 1.0 - gFin3.x * gFin2.w; roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.25), gFin2.w * 0.75);` + fin3;
     const spec = { key: `A${useWear ? 'w' : ''}${edges ? 'e' : ''}${actor ? 'a' : ''}${so.sss ? 's' : ''}${reflect}${pomKey}${!useWear && fin.wet ? 'W' : ''}`, o: so, uniforms, ext, vpars, vmain, fpars, pre, post, repl, noShadowExt: true, adopted: true };
     spec.repl.lights_physical_fragment = fin3 + '\n' + inc('lights_physical_fragment');
     return this.install(m, spec);
@@ -579,6 +606,8 @@ export class Materials {
       out.name = m.name; out.userData = { ...m.userData };
       this.install(out, { ...spec, key: 'MS', ext: [...spec.ext, e], shared: null });
       if (o.cache) this.cache.set(ck, out);
+    } else if (spec?.lib && (o.inPlace ?? !spec.shared) && !o.cache) {
+      out = this.install(m, { ...spec, ext: [...spec.ext, e], depth: null, dist: null, shared: null });
     } else if (spec?.lib) {
       const ck = `${m.uuid}+${key}`;
       if (o.cache && this.cache.has(ck)) return this.cache.get(ck);
@@ -602,16 +631,14 @@ export class Materials {
     return out;
   }
 
-  // Frees texture sets no recent set has drawn with.
+  // Frees the maps of surfaces no recent set has drawn with. Materials held elsewhere stay valid
+  // and fetch their maps again when next drawn.
   trim(keep = 1) {
-    for (const [n, s] of this.sets) {
-      if (s.used > this.gen - keep || n === 'decals') continue;
-      s.dead = true; s.own.forEach(t => assets.release(t)); this.sets.delete(n);
-      for (const [k, m] of this.cache) if (this.info.get(m)?.set === s) { this.cache.delete(k); m.dispose(); }
-    }
+    for (const [n, s] of this.sets) if (s.live && s.used <= this.gen - keep && n !== 'decals') this.empty(s);
   }
   dispose() {
-    for (const s of this.sets.values()) { s.dead = true; s.own.forEach(t => assets.release(t)); }
+    this.dead = true;
+    for (const s of this.sets.values()) { this.empty(s); s.ph[0].dispose(); s.ph[1].dispose(); }
     for (const m of [...this.all, ...this.cache.values()]) m.dispose();
     this.sets.clear(); this.cache.clear();
     [this.flatN, this.flatH, this.metalH, this.G.tWear.value, this.G.uNoise.value].forEach(t => t && assets.release(t));

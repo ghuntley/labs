@@ -5,7 +5,7 @@ export const TUNE = {
   // lights
   lightGain: 1,              // multiplies every local light
   lightDecay: 2,             // falloff exponent; 2 matches three.js units
-  lightNearM: 0.25,          // lights stop getting brighter closer than this
+  lightNearM: 0.4,           // radius over which a light's falloff softens near the bulb
   lightFadeS: 0.35,          // cross-fade when a light enters or leaves the live set
   lightHysteresis: 1.25,     // bonus that keeps a live light live
   defaultIntensity: 10, defaultSpotIntensity: 20, defaultRangeM: 10, defaultSpotRangeM: 15, defaultAngleRad: 0.6,
@@ -14,7 +14,8 @@ export const TUNE = {
   flashLightMax: 400,
   autoFill: 1,               // lifts ambient light where a dark set has no lamps
   bounceGain: 1,             // baked bounce light
-  hazeGain: 0.001,           // glow of lamps in the air
+  fxAmbientMin: 0.05,        // least ambient radiance reported to effects
+  hazeGain: 0.0016,          // glow of lamps in the air
   shaftGain: 0.08,           // shadowed spot lights seen in the air
   beamGain: 0.12,            // R.shaft beams
   // relief
@@ -27,6 +28,11 @@ export const TUNE = {
   dofScale: 1.6,             // circle of confusion per unit of aperture
   dofMaxPx: 9,               // at 1080p, half resolution
   bloomThreshold: 1.0,
+  bloomGain: 0.6,            // scales the bloom of every look
+  hazeCap: 0.1,              // exposed brightness at which gathered lamp haze is halved
+  adaptPerS: 1.2,            // how fast exposure adapts
+  adaptStrength: 0.5,        // share of the difference from the look's key that is corrected
+  adaptMin: 0.55, adaptMax: 1.25,
   flashMax: 0.85,
   flashLimitPerS: 3,         // full-screen flashes allowed each second
   warpAmp: 0.018,            // uv displacement at warp = 1
@@ -38,7 +44,7 @@ export const TUNE = {
   shakeMaxFrac: 0.012,       // only used by post.shake
   shakeMaxRad: 0.012,
   // switches, for comparing with and without
-  on: { pom: true, reliefShadow: true, ao: true, contact: true, gi: true, vol: true, bloom: true, dof: true, reflect: true, grain: true, rim: true, bounce: true, weather: true },
+  on: { pom: true, reliefShadow: true, ao: true, contact: true, gi: true, vol: true, bloom: true, dof: true, reflect: true, grain: true, adapt: true, rim: true, bounce: true, weather: true },
 };
 
 // Per tier, indexed by R.q.level.
@@ -53,7 +59,7 @@ export const TIERS = [
   { tex: 1024, ntex: 512, aniso: 4, steps: 14, reachM: 14, rshadow: 5, pomMinM: 0.006, live: 24, cell: 6, grid: 16, spots: 1, points: 1, spotMap: 1024, pointMap: 512,
     ao: 8, aoDiv: 2, contact: 6, gi: false, vol: 10, volDiv: 4, volLights: 6, shafts: 3, dof: 12, bloom: 4, msaa: 0, fxaa: true, reflect: 0.35, probe: 64, env: 128, bake: 16000, bevel: 1, weather: 2 },
   // high
-  { tex: 1024, ntex: 512, aniso: 8, steps: 24, reachM: 24, rshadow: 10, pomMinM: 0.002, live: 48, cell: 8, grid: 16, spots: 2, points: 1, spotMap: 1024, pointMap: 512,
+  { tex: 1024, ntex: 1024, aniso: 8, steps: 24, reachM: 24, rshadow: 10, pomMinM: 0.002, live: 48, cell: 8, grid: 16, spots: 2, points: 1, spotMap: 1024, pointMap: 512,
     ao: 12, aoDiv: 2, contact: 10, gi: true, vol: 18, volDiv: 3, volLights: 8, shafts: 4, dof: 20, bloom: 5, msaa: 4, fxaa: false, reflect: 0.5, probe: 128, env: 256, bake: 32000, bevel: 2, weather: 2 },
   // ultra
   { tex: 2048, ntex: 1024, aniso: 16, steps: 32, reachM: 36, rshadow: 14, pomMinM: 0.001, live: 64, cell: 12, grid: 16, spots: 2, points: 1, spotMap: 2048, pointMap: 1024,

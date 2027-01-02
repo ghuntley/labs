@@ -97,7 +97,7 @@ def add_normals(a, b, k=1.0):
 
 def cavity(h):
     S = h.shape[0]; c = np.maximum(blur(h, S / 64) - h, 0) * 2.2 + np.maximum(blur(h, S / 16) - h, 0) * 1.2
-    return np.clip(1 - c, .35, 1)
+    return 1 - .65 * (1 - np.exp(-c / .65))
 
 
 def tile(a, n): return np.tile(a, (n, n) + ((1,) if a.ndim == 3 else ()))

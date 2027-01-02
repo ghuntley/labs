@@ -27,6 +27,25 @@ function sign(R, text, color, w, h) {
   return R.mesh(new R.THREE.PlaneGeometry(w, h), R.glow(0xffffff, 3, { map: t }));
 }
 
+// A painted card: what lies outside a window, or inside a shop.
+function backdrop(R, shop) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), r = rng(shop ? 5 : 9);
+  const g = x.createRadialGradient(110, 90, 5, 128, 128, 190);
+  if (shop) { g.addColorStop(0, '#f4f0c8'); g.addColorStop(0.6, '#8c9468'); g.addColorStop(1, '#2a3020'); } else { g.addColorStop(0, '#d8ecf4'); g.addColorStop(0.25, '#5c7c8c'); g.addColorStop(1, '#10181c'); }
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  if (shop) {
+    for (let s = 0; s < 4; s++) {
+      const y = 90 + s * 45; x.fillStyle = 'rgba(30,28,18,.75)'; x.fillRect(0, y, 256, 5);
+      for (let i = 4; i < 250;) { const w = 6 + r() * 14, h = 10 + r() * 26; x.fillStyle = `rgba(${40 + r() * 90 | 0},${30 + r() * 50 | 0},${20 + r() * 30 | 0},.8)`; x.fillRect(i, y - h, w, h); i += w + 2 + r() * 6; }
+    }
+    x.fillStyle = '#fffbe0'; x.fillRect(60, 18, 130, 6);
+  } else {
+    x.fillStyle = 'rgba(8,12,14,.8)'; x.fillRect(0, 150, 256, 110); x.fillRect(170, 40, 90, 220);
+    for (let i = 0; i < 14; i++) { x.fillStyle = `rgba(255,${190 + r() * 40 | 0},120,${0.3 + r() * 0.5})`; x.fillRect(r() * 250, 60 + r() * 180, 8, 12); }
+  }
+  const t = new R.THREE.CanvasTexture(c); t.colorSpace = R.THREE.SRGBColorSpace; return t;
+}
+
 // ------------------------------------------------------------------ street corner
 export async function street(R, P) {
   const T = R.THREE, r = rng(7);
@@ -38,7 +57,7 @@ export async function street(R, P) {
   // a band of cobbles across the junction
   B.box(M('cobble'), 12, 0.02, 10, 0, 0.0, -14, { bevel: 0 });
 
-  const winLit = [R.glow(0xffb060, 1.6), R.glow(0xffd090, 1.1), R.glow(0xc8d8a0, 0.9), R.glow(0xff9040, 0.7)];
+  const winLit = [R.glow(0xe8c880, 1.3), R.glow(0xe0d8a0, 0.9), R.glow(0xb8d0a0, 0.7), R.glow(0xd8a860, 0.5)];
   const winDark = M('window');
   const lit = winLit.map(() => []);
   const block = (x0, z0, x1, z1, h, wall, trim, faces) => {
@@ -58,7 +77,7 @@ export async function street(R, P) {
       for (let fl = 0; 5.9 + fl * 3.4 < h - 1; fl++) for (let i = 0; i < n; i++) {
         const u = -len / 2 + (i + 0.5) * len / n, y = 5.9 + fl * 3.4;
         put(trim, 1.5, 0.12, 0.3, u, y - 1.0, 0.12); put(trim, 1.5, 0.22, 0.2, u, y + 1.05, 0.08);
-        if (r() < 0.22) lit[r.int(0, 3)].push([R.geo.box(1.1, 1.8, 0.04, { bevel: 0 }), { pos: at(u, y, 0.01), yaw }]);
+        if (r() < 0.14) lit[r.int(0, 3)].push([R.geo.box(1.1, 1.8, 0.04, { bevel: 0 }), { pos: at(u, y, 0.01), yaw }]);
         else B.box(winDark, 1.1, 1.8, 0.04, ...at(u, y, 0.01), { yaw, bevel: 0 });
         if (!far) { B.box(iron, 0.05, 1.8, 0.08, ...at(u, y, 0.03), { yaw, bevel: 0 }); B.box(iron, 1.1, 0.05, 0.08, ...at(u, y + 0.2, 0.03), { yaw, bevel: 0 }); }
       }
@@ -81,14 +100,13 @@ export async function street(R, P) {
   block(-30, -150, 30, -135, 60, M('brickDark'), stone, [[0, 1]]);
 
   // shopfront on the left corner
-  const shopGlow = R.glow(0xc8d098, 0.7), frameM = M('woodPainted', { color: 0x24382c });
+  const shopGlow = R.glow(0xd8e0b0, 0.9, { map: backdrop(R, true) }), frameM = M('woodPainted', { color: 0x24382c });
   for (let i = 0; i < 3; i++) {
     const z = -3.5 + i * 4.2;
     B.box(frameM, 0.3, 0.6, 3.6, -9.4, 0.45, z); B.box(frameM, 0.3, 0.5, 3.6, -9.4, 3.5, z);
     const pane = R.mesh(new T.PlaneGeometry(3.2, 2.4), shopGlow); pane.position.set(-9.47, 2, z); pane.rotation.y = Math.PI / 2; R.world.add(pane);
     for (let k = -1; k <= 1; k++) B.box(frameM, 0.1, 2.5, 0.06, -9.4, 2, z + k * 1.07);
     B.box(frameM, 0.1, 0.06, 3.3, -9.4, 2.6, z);
-    for (let k = 0; k < 6; k++) B.box(M('woodDark'), 0.05, 0.3 + r() * 0.5, 0.3, -9.44, 1.1, z - 1.3 + k * 0.5);
     R.light({ type: 'spot', pos: [-8.6, 2.6, z], target: [-5, 0, z], color: 0xd8e8b0, intensity: 14, range: 9, angle: 1.1, penumbra: 0.8, haze: 0.3 });
   }
   const s1 = sign(R, 'DRUGS', '#ff5030', 3.2, 0.8); s1.position.set(-9.2, 4.9, -2); s1.rotation.y = Math.PI / 2; R.world.add(s1);
@@ -136,7 +154,7 @@ export async function street(R, P) {
     return grp;
   };
   const c1 = car(3.8, -2, 0x101418, 0.05); car(-4.2, -34, 0x8a6a18, 0.1); car(4.2, -52, 0x301010, 3.1);
-  R.light({ type: 'spot', parent: c1, pos: [0, 0.95, 2.4], target: [0, 0, 12], color: 0xfff0d0, intensity: 60, range: 22, angle: 0.4, penumbra: 0.6 });
+  R.light({ type: 'spot', parent: c1, pos: [0, 0.95, 2.4], target: [0, 0, 12], color: 0xfff0d0, intensity: 40, range: 22, angle: 0.4, penumbra: 0.6, haze: 0.4 });
 
   // clutter
   B.add(M('painted', { color: 0x7a1c14 }), R.geo.lathe([[0.14, 0], [0.14, 0.08], [0.11, 0.1], [0.11, 0.55], [0.14, 0.58], [0.1, 0.7], [0.03, 0.78], [0, 0.8]]), { pos: [-6.7, 0.15, -7.5] });
@@ -152,7 +170,7 @@ export async function street(R, P) {
   R.decals([
     { kind: 'manhole', pos: [-1.5, 0, 3], normal: [0, 1, 0] }, { kind: 'puddle', pos: [1, 0, 6], normal: [0, 1, 0], size: 3.5 }, { kind: 'puddle', pos: [-3, 0, -4], normal: [0, 1, 0], size: 4 },
     { kind: 'oil', pos: [2.5, 0, 2], normal: [0, 1, 0] }, { kind: 'crack', pos: [-2, 0, 8], normal: [0, 1, 0], size: 3 },
-    { kind: 'newspaper', pos: [-7.5, 0.15, 2], normal: [0, 1, 0] }, { kind: 'leaves', pos: [-5.4, 0, 5], normal: [0, 1, 0] }, { kind: 'papers', pos: [7.5, 0.15, 1], normal: [0, 1, 0] },
+    { kind: 'newspaper', pos: [-7.5, 0.15, 2], normal: [0, 1, 0] }, { kind: 'leaves', pos: [-5.4, 0, 5], normal: [0, 1, 0], opacity: 0.7 }, { kind: 'papers', pos: [7.5, 0.15, 1], normal: [0, 1, 0] },
     { kind: 'poster', pos: [9.5, 1.9, 2.5], normal: [-1, 0, 0], variant: 0, size: 1.4 }, { kind: 'poster', pos: [9.5, 1.8, 6.5], normal: [-1, 0, 0], variant: 1, size: 1.4 },
     { kind: 'poster', pos: [9.5, 2.0, -0.8], normal: [-1, 0, 0], variant: 3, size: 1.3 }, { kind: 'leak', pos: [9.5, 2.8, 4.5], normal: [-1, 0, 0], size: 2.5 },
     { kind: 'spiral', pos: [9.5, 2.2, 11], normal: [-1, 0, 0], variant: 0, size: 1.5 }, { kind: 'grime', pos: [-12, 1.2, -6], normal: [0, 0, -1], size: 3 },
@@ -190,7 +208,7 @@ export async function room(R, P) {
   for (const s of [-1, 1]) B.box(trim, 0.08, wy1 - wy0, 0.08, wx + s * (ww / 2 + 0.04), (wy0 + wy1) / 2, zb + 0.03);
   const slat = M('painted', { color: 0x8a8470, seam: false });
   for (let y = wy0 + 0.06; y < wy1; y += 0.07) B.box(slat, ww - 0.04, 0.004, 0.05, wx, y, zb - 0.02, { rot: [0.6, 0, 0], bevel: 0 });
-  const out = R.mesh(new T.PlaneGeometry(4, 4), R.glow(0x6a8aa0, 0.5)); out.position.set(wx, 1.7, zb - 1.5); R.world.add(out);
+  const out = R.mesh(new T.PlaneGeometry(6, 6), R.glow(0xffffff, 0.9, { map: backdrop(R) })); out.position.set(wx - 0.6, 2.2, zb - 1.5); R.world.add(out);
   for (const s of [-1, 1]) B.box(M('curtain', { color: 0x4a3a22 }), 0.45, 2.3, 0.08, wx + s * (ww / 2 + 0.3), 1.6, zb + 0.1);
   B.add(M('brass'), R.geo.cylinder(0.015, 2.6), { pos: [wx, 2.78, zb + 0.12], rot: [0, 0, Math.PI / 2] });
 
@@ -227,14 +245,15 @@ export async function room(R, P) {
   // the one bulb
   const bp = [0.2, 2.35, 0.2];
   const cord = R.mesh(R.geo.cylinder(0.006, H - bp[1]), 'rubber', { shadow: false }); cord.position.set(bp[0], (H + bp[1]) / 2, bp[2]); R.world.add(cord);
-  const shade = R.mesh(R.geo.lathe([[0.2, -0.06], [0.05, 0.06], [0.03, 0.1]]), M('enamel', { color: 0x2c4034, side: 'double' })); shade.position.set(...bp); shade.position.y += 0.06; R.world.add(shade);
-  const bulb = R.mesh(new T.SphereGeometry(0.04, 12, 8), R.glow(0xffc890, 20)); bulb.position.set(...bp); R.world.add(bulb);
-  R.light({ pos: [bp[0], bp[1] - 0.06, bp[2]], color: 0xffc890, intensity: 8, range: 9, shadow: true, priority: 2 });
+  const socket = R.mesh(R.geo.cylinder(0.02, 0.07), 'brass', { shadow: false }); socket.position.set(bp[0], bp[1] + 0.07, bp[2]); R.world.add(socket);
+  const shade = R.mesh(R.geo.lathe([[0.24, -0.03], [0.2, 0.0], [0.1, 0.07], [0.04, 0.11], [0.03, 0.14]], { seg: 32 }), M('enamel', { color: 0x2c4034, side: 'double' })); shade.position.set(...bp); R.world.add(shade);
+  const bulb = R.mesh(new T.SphereGeometry(0.04, 16, 12), R.glow(0xffd8a8, 14)); bulb.scale.y = 1.25; bulb.position.set(...bp); R.world.add(bulb);
+  R.light({ pos: [bp[0], bp[1] - 0.05, bp[2]], color: 0xffc890, intensity: 9, range: 9, shadow: true, priority: 2 });
   // street light through the blinds
   R.light({ type: 'spot', pos: [wx - 2.4, 3.4, zb - 4.5], through: [wx, 1.7, zb], color: 0xa8c0d0, intensity: 320, range: 16, gobo: 'blinds', slats: 14, size: [1.35, 1.55], shadow: true, priority: 3, vol: 1.5 });
 
   R.decals([{ kind: 'stain', pos: [-1.2, 2.3, zb], normal: [0, 0, 1], size: 1.4 }, { kind: 'crack', pos: [W / 2, 2.4, 0.2], normal: [-1, 0, 0], size: 1.2 },
-    { kind: 'leak', pos: [-W / 2, 2.3, 0.9], normal: [1, 0, 0], size: 1.5 }, { kind: 'newspaper', pos: [1.2, 0.016, 1.0], normal: [0, 1, 0] }, { kind: 'stain', pos: [0.5, H, -1], normal: [0, -1, 0], size: 2 }]);
+    { kind: 'leak', pos: [-W / 2, 2.3, 0.9], normal: [1, 0, 0], size: 1.5 }, { kind: 'newspaper', pos: [1.2, 0.016, 1.0], normal: [0, 1, 0] }, { kind: 'stain', pos: [1.6, H, -2.2], normal: [0, -1, 0], size: 1.4, opacity: 0.6 }]);
   if (!P.has('empty')) figure(R, 0.9, -0.4, { yaw: -0.5, coat: 0x4a4640, hat: false });
   await R.endSet();
   return { focus: 3.5, cams: [[[-1.6, 1.65, 2.7], [0.8, 1.1, -1.5], 60, 3.6], [[1.8, 1.6, 2.6], [-1.5, 1.0, -1.2], 60, 4], [[-0.5, 1.6, -0.6], [2.5, 1.4, -1.2], 55, 3]] };

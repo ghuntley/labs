@@ -66,16 +66,42 @@ export function solve(g, lights, o = {}) {
   const RAYS = o.rays || 192, R = [];
   for (let i = 0; i < RAYS; i++) { const y = 1 - 2 * (i + 0.5) / RAYS, r = Math.sqrt(1 - y * y), a = i * 2.39996; R.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
   const vol = cell * cell * cell;
+  const dims = [nx, ny, nz];
+  // distance along a ray to where it enters the grid, or -1
+  const entry = (o3, d) => {
+    let t0 = 0, t1 = 1e9;
+    for (let a = 0; a < 3; a++) {
+      if (Math.abs(d[a]) < 1e-9) { if (o3[a] < 0 || o3[a] > dims[a]) return -1; continue; }
+      let ta = (0.01 - o3[a]) / d[a], tb = (dims[a] - 0.01 - o3[a]) / d[a]; if (ta > tb) [ta, tb] = [tb, ta];
+      t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) return -1;
+    }
+    return t0;
+  };
   for (const L of lights) {
     const ox = (L.p[0] - lo[0]) / cell, oy = (L.p[1] - lo[1]) / cell, oz = (L.p[2] - lo[2]) / cell;
     // flux per ray: intensity (candela) * solid angle
-    const flux = 4 * Math.PI / RAYS;
-    for (const d of R) {
+    let rays = R, flux = 4 * Math.PI / RAYS;
+    if (L.dir && L.cos > 0) { // spend the rays inside the cone
+      const n = Math.max(32, RAYS >> 1), d = L.dir, up = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+      let ux = up[1] * d[2] - up[2] * d[1], uy = up[2] * d[0] - up[0] * d[2], uz = up[0] * d[1] - up[1] * d[0]; const ul = Math.hypot(ux, uy, uz); ux /= ul; uy /= ul; uz /= ul;
+      const vx = d[1] * uz - d[2] * uy, vy = d[2] * ux - d[0] * uz, vz = d[0] * uy - d[1] * ux;
+      rays = [];
+      for (let i = 0; i < n; i++) {
+        const c = 1 - (1 - L.cos) * (i + 0.5) / n, s = Math.sqrt(1 - c * c), a = i * 2.39996, x = Math.cos(a) * s, y = Math.sin(a) * s;
+        rays.push([d[0] * c + ux * x + vx * y, d[1] * c + uy * x + vy * y, d[2] * c + uz * x + vz * y]);
+      }
+      flux = 2 * Math.PI * (1 - L.cos) / n;
+    }
+    const o3 = [ox, oy, oz], out = !inside(Math.floor(ox), Math.floor(oy), Math.floor(oz));
+    for (const d of rays) {
       let m = 1;
       if (L.dir) { const c = d[0] * L.dir[0] + d[1] * L.dir[1] + d[2] * L.dir[2]; if (c < L.cos) continue; m = Math.min(1, (c - L.cos) / Math.max(1e-3, (1 - L.cos) * 0.5)) * (L.k ?? 1); }
-      cast(ox, oy, oz, d[0], d[1], d[2], L.range / cell, (k, prev, t, w) => {
+      let skip = (L.skip || 0) / cell;
+      if (out) { const e = entry(o3, d); if (e < 0) continue; skip = Math.max(skip, e); }
+      if (skip * cell >= L.range) continue;
+      cast(ox + d[0] * skip, oy + d[1] * skip, oz + d[2] * skip, d[0], d[1], d[2], L.range / cell - skip, (k, prev, t, w) => {
         if (k < 0 || prev < 0) return;
-        const dist = t * cell, win = Math.max(0, 1 - (dist / L.range) ** 4) ** 2;
+        const dist = (t + skip) * cell, win = Math.max(0, 1 - (dist / L.range) ** 4) ** 2;
         const f = flux * m * w * win / vol;
         for (let c = 0; c < 3; c++) E[prev * 3 + c] += L.c[c] * f * Math.min(0.8, alb[k * 3 + c] * 1.3 + 0.03);
       });

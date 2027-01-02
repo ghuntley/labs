@@ -1,6 +1,6 @@
 // Chooses which declared lights shine this frame and hands them to the shaders.
 import * as THREE from '../vendor/three.js';
-import { GOBOS, flicker, importance, flashK, Clusters } from './lights.js';
+import { GOBOS, flicker, importance, flashK, Clusters, castLamp } from './lights.js';
 import { v3, col, visible } from './extras.js';
 
 const GCOUNT = { 1: 14, 2: 3, 3: 6, 4: 1, 5: 4, 6: 10, 7: 5 };
@@ -9,7 +9,7 @@ const _v = new THREE.Vector3(), _s = new THREE.Sphere(), _m = new THREE.Matrix4(
 export class Lamps {
   constructor(R, G, T) {
     Object.assign(this, { R, G, T });
-    this.list = []; this.live = []; this.seed = 1; this.gain = 1; this.tint = [1, 1, 1];
+    this.list = []; this.live = []; this.seed = 1; this.gain = 1; this.tint = [1, 1, 1]; this.cast = 0; this.castTo = [1, 1, 1];
     const nx = T.grid, ny = Math.max(4, Math.round(T.grid * 0.6)), nz = T.live > 8 ? 12 : 4;
     this.C = new Clusters(nx, ny, nz, T.cell, T.live);
     this.tex = new THREE.DataTexture(this.C.data, this.C.W, this.C.head + this.C.rows, THREE.RGBAFormat, THREE.FloatType);
@@ -28,6 +28,13 @@ export class Lamps {
       l.shadow.bias = -0.004; l.shadow.normalBias = 0.03; l.shadow.camera.near = 0.08;
       this.group.add(l); this.points.push({ l, cur: null, k: 0 });
     }
+    // Stand-ins for the strongest table lights, on a layer no camera draws, so that code which
+    // looks for three.js lights in the scene finds them.
+    this.proxies = [];
+    for (let i = 0; i < Math.min(8, T.live); i++) {
+      const l = new THREE.PointLight(0xffffff, 0, 10, 2); l.layers.set(31); l.name = 'lightProxy'; l.userData.gfxProxy = true;
+      this.group.add(l); this.proxies.push(l);
+    }
   }
 
   add(o = {}) {
@@ -37,6 +44,10 @@ export class Lamps {
     obj.distance = o.range ?? o.distance ?? (spot ? tune.defaultSpotRangeM : tune.defaultRangeM);
     obj.angle = o.angle ?? tune.defaultAngleRad; obj.penumbra = o.penumbra ?? 0.5;
     const L = { obj, spot, wp: new THREE.Vector3(), wd: new THREE.Vector3(0, -1, 0), dir: new THREE.Vector3(0, -1, 0), target: null, k: 0, seed: o.seed ?? this.seed++, c: [0, 0, 0], slot: null, bc: new THREE.Vector3(), br: 1 };
+    obj.decay = 2; obj.isLamp = true; obj.lampType = spot ? 'spot' : 'point';
+    if (spot) { obj.target = new THREE.Object3D(); obj.target.name = 'lightTarget'; }
+    Object.defineProperty(obj, 'castShadow', { configurable: true, get: () => !!L.shadow, set: v => { L.shadow = !!v; } });
+    const aim = () => { L.target = obj.target.position; };
     const set = p => {
       if (p.pos) v3(p.pos, obj.position);
       if (p.intensity !== undefined) obj.intensity = p.intensity;
@@ -44,20 +55,20 @@ export class Lamps {
       if ((p.range ?? p.distance) !== undefined) obj.distance = p.range ?? p.distance;
       if (p.angle !== undefined) obj.angle = p.angle > 1.6 ? p.angle * Math.PI / 180 : p.angle; // forgive degrees
       if (p.penumbra !== undefined) obj.penumbra = p.penumbra;
-      if (p.target) { L.target = v3(p.target); obj.target = obj.target || { position: L.target }; obj.target.position = L.target; }
+      if (p.target) { obj.target ||= new THREE.Object3D(); v3(p.target, obj.target.position); aim(); }
       if (p.dir) { L.target = null; v3(p.dir, L.dir).normalize(); }
-      for (const k of ['shadow', 'flicker', 'priority', 'haze', 'vol', 'bounce', 'on', 'near']) if (p[k] !== undefined) L[k] = p[k];
+      for (const k of ['shadow', 'flicker', 'priority', 'haze', 'vol', 'bounce', 'on', 'near', 'dynamic', 'cast']) if (p[k] !== undefined) L[k] = p[k];
       if (p.on !== undefined) obj.visible = !!p.on;
       const gb = p.gobo ?? p.cookie ?? p.pattern ?? p.mask;
       if (gb !== undefined) { L.gobo = typeof gb === 'number' ? gb : GOBOS[gb] || 0; L.gn = GCOUNT[L.gobo] || 4; }
       if ((p.slats ?? p.count) !== undefined) L.gn = p.slats ?? p.count;
       if (p.aspect !== undefined) L.aspect = p.aspect;
       if (p.size) L.size = Array.isArray(p.size) ? p.size : [p.size, p.size];
-      if (p.through !== undefined) { if (typeof p.through === 'number') L.at = p.through; else { L.through = v3(p.through); if (!p.target && !p.dir) { L.target = L.through.clone(); obj.target = { position: L.target }; } } }
+      if (p.through !== undefined) { if (typeof p.through === 'number') L.at = p.through; else { L.through = v3(p.through); if (!p.target && !p.dir) { obj.target ||= new THREE.Object3D(); obj.target.position.copy(L.through); aim(); } } }
       return h;
     };
     const h = { obj, set, remove: () => this.remove(L), get light() { return L; } };
-    L.h = h; set({ angle: obj.angle, ...o });
+    L.h = h; L.off = true; set({ angle: obj.angle, ...o });
     (o.parent || this.R.world).add(obj);
     this.list.push(L);
     return h;
@@ -80,6 +91,7 @@ export class Lamps {
       else L.wd.copy(L.dir).transformDirection(o.matrixWorld);
     }
   }
+  colour(L, out) { const c = L.obj.color; return castLamp(c.r, c.g, c.b, L.cast === false ? 0 : this.cast, this.castTo, this.tint, out); }
   // gobo id, count and the scale from beam tangent to -1..1
   gobo(L, out) {
     if (!L.gobo) return out.set(0, 0, 0, 0);
@@ -109,8 +121,8 @@ export class Lamps {
     for (const L of this.list) {
       L.want = false; L.score = 0;
       const I = L.obj.intensity;
-      if (!(I > 0) || !visible(L.obj, this.R.scene)) { L.k = 0; continue; }
-      this.world(L);
+      if (!(I > 0) || !visible(L.obj, this.R.scene)) { L.k = 0; L.off = true; continue; }
+      this.world(L); L.seen = true;
       L.intensity = I; L.range = Math.max(0.1, L.obj.distance || 50);
       let f = L.flash ? flashK(L.flash.age - dt, L.flash.dur) : 1;
       if (L.flicker) f *= 1 + (flicker(L.flicker, time, L.seed, tune.flickerDepth, tune.flickerMaxHz) - 1) * fs;
@@ -120,7 +132,7 @@ export class Lamps {
       _s.set(L.bc, L.br * reach);
       const inView = this.frustum.intersectsSphere(_s);
       L.score = importance(L, L.wp.distanceTo(cam.position), inView, L.k > 0, tune.lightHysteresis);
-      if (inView || L.k > 0) cand.push(L);
+      if (inView || L.k > 0) cand.push(L); else L.off = false;
     }
     cand.sort((a, b) => b.score - a.score);
     const step = snap ? 1 : dt / Math.max(1e-3, tune.lightFadeS);
@@ -132,21 +144,26 @@ export class Lamps {
       for (const s of pool) {
         if (s.cur && !want.includes(s.cur)) { s.k = Math.max(0, s.k - step * 1.5); if (s.k <= 0 || !s.cur.score) { s.cur.slot = null; s.cur.k = s.cur.score ? 1 : 0; s.cur = null; s.k = 0; } }
       }
-      for (const L of want) if (!L.slot) { const s = pool.find(s => !s.cur); if (!s) break; s.cur = L; L.slot = s; s.k = L.k > 0 ? 1 : 0; s.fresh = true; }
+      for (const L of want) if (!L.slot) { const s = pool.find(s => !s.cur); if (!s) break; s.cur = L; L.slot = s; s.k = L.k > 0 || L.off || L.dynamic ? 1 : 0; s.fresh = true; }
       for (const s of pool) if (s.cur && want.includes(s.cur)) s.k = Math.min(1, s.k + step);
     }
     let n = 0;
     for (const L of cand) { if (L.slot) continue; if (n >= this.T.live) break; L.want = true; n++; }
     this.live = [];
     for (const L of cand) {
+      // only the renderer's own choices fade; a lamp switched on by its owner lights at once
+      const now = L.off || L.dynamic; L.off = false;
       if (L.slot) { L.k = L.slot.k; continue; }
-      L.k = L.want ? Math.min(1, L.k + step) : Math.max(0, L.k - step);
+      if (now) L.k = L.want ? 1 : 0;
+      else L.k = L.want ? Math.min(1, L.k + step) : Math.max(0, L.k - step);
       if (L.k > 0) this.live.push(L);
     }
     if (this.live.length > 255) this.live.length = 255;
     const gain = this.gain * tune.lightGain;
-    const tn = this.tint;
-    for (const L of cand) { const c = L.obj.color, k = L.intensity * L.f * L.k * (L.flash ? 1 : gain); if (L.flash) { L.c[0] = c.r * k; L.c[1] = c.g * k; L.c[2] = c.b * k; } else { L.c[0] = c.r * k * tn[0]; L.c[1] = c.g * k * tn[1]; L.c[2] = c.b * k * tn[2]; } }
+    for (const L of cand) {
+      const c = L.obj.color, k = L.intensity * L.f * L.k * (L.flash ? 1 : gain);
+      if (L.flash || L.dynamic) { L.c[0] = c.r * k; L.c[1] = c.g * k; L.c[2] = c.b * k; } else { this.colour(L, L.c); L.c[0] *= k; L.c[1] *= k; L.c[2] *= k; }
+    }
     this.cand = cand;
 
     const D = this.C.data, W = this.C.W * 4, g4 = this._g4 ||= new THREE.Vector4();
@@ -160,6 +177,14 @@ export class Lamps {
         this.gobo(L, g4).toArray(D, 3 * W + o);
       } else { D[W + o + 3] = -2; D.fill(0, 2 * W + o, 2 * W + o + 4); D.fill(0, 3 * W + o, 3 * W + o + 4); }
     });
+    let pi = 0;
+    for (const L of this.live) {
+      if (pi >= this.proxies.length) break;
+      if (L.obj.userData.fxOwn || L.dynamic) continue;
+      const l = this.proxies[pi++], k = L.spot ? 0.6 : 1;
+      l.position.copy(L.wp); l.updateMatrixWorld(); l.color.setRGB(L.c[0] * k, L.c[1] * k, L.c[2] * k); l.intensity = 1; l.distance = L.range;
+    }
+    for (; pi < this.proxies.length; pi++) this.proxies[pi].intensity = 0;
     this.G.uFall.value.set(tune.lightDecay, tune.lightNearM, this.live.length, reach);
 
     const drive = (s, i, isSpot) => {
@@ -194,6 +219,15 @@ export class Lamps {
     for (const L of this.cand || []) { const d = L.wp.distanceTo(p); if (d > L.range) continue; const s = (L.c[0] + L.c[1] + L.c[2]) / Math.max(1, d * d); if (s > bs) { bs = s; best = L; } }
     return best;
   }
-  clear(all) { for (const L of this.list.slice()) if (all || L.flash || !visible(L.obj, this.R.scene, true)) this.remove(L); this.live = []; this.cand = []; }
+  clear(all, world) {
+    for (const L of this.list.slice()) {
+      if (all || L.flash) { this.remove(L); continue; }
+      if (visible(L.obj, this.R.scene, true)) continue;
+      // lamps hung on things not yet placed wait for the next set
+      if (!L.seen && L.obj.parent && L.obj.parent !== world && (L.wait = (L.wait || 0) + 1) < 3) continue;
+      this.remove(L);
+    }
+    this.live = []; this.cand = []; for (const l of this.proxies) l.intensity = 0;
+  }
   dispose() { this.clear(true); for (const s of [...this.spots, ...this.points]) { s.l.shadow.map?.dispose(); s.l.dispose(); } this.tex.dispose(); this.group.removeFromParent(); }
 }

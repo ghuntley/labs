@@ -52,6 +52,9 @@ const SHAPES = { cone: 0, spot: 0, beam: 0, cylinder: 0, round: 0, circle: 0, tu
 SHAPES.window = 2;
 const COUNT = { 1: 14, 2: 3, 3: 6, 5: 4, 6: 10, 7: 5 };
 
+// 1 is a normal beam; values given in lamp units are folded back into range.
+const beamK = k => (k <= 4 ? k : 4 + Math.log2(k / 4) * 0.6);
+
 export class Shafts {
   constructor(R) { this.R = R; this.list = []; }
   add(o = {}) {
@@ -101,7 +104,7 @@ export class Shafts {
       s.mesh = new THREE.Mesh(g, m); s.mesh.frustumCulled = false; s.obj.add(s.mesh);
     }
     s.mesh.scale.set(1, s.len, 1); s.mesh.quaternion.setFromUnitVectors(_y.set(0, -1, 0), s.dir);
-    s.mesh.material.uniforms.uR.value.set(s.r0, s.r1); s.mesh.material.uniforms.uC.value.copy(s.color).multiplyScalar(0.08 * s.k);
+    s.mesh.material.uniforms.uR.value.set(s.r0, s.r1); s.mesh.material.uniforms.uC.value.copy(s.color).multiplyScalar(0.08 * beamK(s.k));
   }
   upload(post, cam, gain) {
     const u = post.vol.uniforms; let n = 0;
@@ -111,7 +114,7 @@ export class Shafts {
     for (const s of live) {
       if (n >= post.NS) break;
       u.uShA.value[n].set(s.wp.x, s.wp.y, s.wp.z, s.len); u.uShB.value[n].set(s.wd.x, s.wd.y, s.wd.z, s.r1);
-      const k = s.k * gain * (s.shape > 0 && s.shape < 10 ? 1.6 : 1);
+      const k = beamK(s.k) * gain * (s.shape > 0 && s.shape < 10 ? 1.6 : 1);
       u.uShC.value[n].set(s.color.r * k, s.color.g * k, s.color.b * k, s.r0);
       u.uShD.value[n].set(s.shape, s.count, s.aspect, s.fall); u.uShE.value[n].set(s.ws.x, s.ws.y, s.ws.z, s.soft); n++;
     }
@@ -180,6 +183,7 @@ export class Reflections {
     let best = null, bs = 0;
     for (const r of this.list) {
       if (r.k <= 0 || !visible(r.mesh, this.R.scene)) continue;
+      r.seen = true;
       this.place(r, cam.position);
       if (!this.frustum.intersectsSphere(r.sphere)) continue;
       const d = Math.max(0.5, r.sphere.center.distanceTo(cam.position)); if (d > (r.o.range || 60)) continue;
@@ -223,7 +227,7 @@ export class Reflections {
     G.uReflK.value.set(r.k, r.tol ?? r.o?.tolerance ?? (r.mirror ? 0.1 : 0.35), r.mirror ? 0 : (r.o?.stretch ?? this.R.tune.reflectStretch), r.mirror || r.o?.only ? 1 : 0);
   }
   setGround(y, k = 1, tol = 0.3) { this.ground = y === null ? null : { n: new THREE.Vector3(0, 1, 0), p: new THREE.Vector3(0, y, 0), k, tol, mirror: false, clip: 0.02, o: {} }; }
-  clear(all) { this.list = all ? [] : this.list.filter(r => visible(r.mesh, this.R.scene, true)); this.ground = null; this.G.uReflK.value.x = 0; }
+  clear(all) { this.list = all ? [] : this.list.filter(r => visible(r.mesh, this.R.scene, true) || (!r.seen && (r.wait = (r.wait || 0) + 1) < 3)); this.ground = null; this.G.uReflK.value.x = 0; }
   dispose() { this.rt?.dispose(); this.list = []; }
 }
 
@@ -250,6 +254,7 @@ export class Contacts {
     let n = 0;
     if (on) for (const c of this.list) {
       if (n >= this.max) break; if (!visible(c.obj, scene)) continue;
+      c.seen = true;
       const e = c.obj.matrixWorld.elements; this.P.set(e[12], e[13], e[14]);
       const gy = typeof c.ground === 'function' ? c.ground(this.P.x, this.P.z, this.P.y) : c.ground ?? this.P.y;
       const hgt = Math.max(0, this.P.y - gy), f = Math.max(0, 1 - hgt / 2.5); if (f <= 0) continue;
@@ -260,7 +265,8 @@ export class Contacts {
     this.mesh.count = n; this.mesh.visible = n > 0;
     if (n) this.mesh.instanceMatrix.needsUpdate = this.k.needsUpdate = true;
   }
-  clear(scene, all) { this.list = all ? [] : this.list.filter(c => visible(c.obj, scene, true)); }
+  // figures prepared ahead of the next set keep their shadow
+  clear(scene, all) { this.list = all ? [] : this.list.filter(c => visible(c.obj, scene, true) || (!c.seen && (c.wait = (c.wait || 0) + 1) < 3)); }
   dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.dispose(); }
 }
 

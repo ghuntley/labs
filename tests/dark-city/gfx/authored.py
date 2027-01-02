@@ -88,6 +88,9 @@ def wallpaper(S=1024):
     col = mix(col, C('#5a2c22'), ss(.5, 1, Sh) * bm * (1 - ss(.6, .7, B)) * .6)
     col = mix(col, C('#d2b08c'), Li * bm * .6)
     col = mix(col, C('#9a5a40'), Bu * .9)
+    # decades of smoke have faded the print toward its ground
+    mu = col.reshape(-1, 3).mean(0); col = mu + (col - mu) * .62
+    l_ = lum(col)[..., None]; col = (l_ + (col - l_) * .6) * np.array([.86, .88, .8], np.float32)
     g = grain('Paper001', S, 2)
     col = age(col, S, 40, 1.) * (.95 + .08 * g[..., None])
     sm = seams(S, 2); col *= 1 - .18 * sm[..., None]

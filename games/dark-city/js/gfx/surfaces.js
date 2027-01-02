@@ -23,10 +23,10 @@ export const SURFACES = {
   stone: S(2.0, 'stone', { depth: 0.04, clip: 1, bump: 1.1 }),
   limestone: S(2.4, 'stone', { depth: 0.014, clip: 1, gain: 0.85 }),
   concrete: S(2.4, 'stone', { depth: 0.005, seam: [2.4, 1.2], seamW: 0.006 }),
-  plaster: S(3.0, 'plaster', { depth: 0.0015, bump: 0.8, base: 0x9c9480 }),
+  plaster: S(3.0, 'plaster', { depth: 0.0015, bump: 0.6, base: 0x8f8c7c }),
   plasterWorn: S(2.2, 'plaster', { depth: 0.009, clip: 1, gain: 0.9 }),
   // papers
-  wallpaper: S(1.1, 'paper', { depth: 0.001, bump: 0.8, gain: 0.85 }),
+  wallpaper: S(0.9, 'paper', { depth: 0.001, bump: 0.6, gain: 0.9 }),
   wallpaper2: S(1.2, 'paper', { depth: 0.001, bump: 0.8, metalMap: 1 }),
   damask: S(0.9, 'cloth', { depth: 0.002, sheen: 0.35, gain: 1.2 }),
   // wood
@@ -47,7 +47,7 @@ export const SURFACES = {
   carpet: S(1.6, 'cloth', { depth: 0.004, sheen: 0.25 }),
   carpetWorn: S(0.9, 'cloth', { depth: 0.005, sheen: 0.2 }),
   // ground
-  asphalt: S(3.0, 'tar', { depth: 0.012, bump: 1.2, pool: 1, gain: 1.3 }),
+  asphalt: S(3.0, 'tar', { depth: 0.012, bump: 0.9, pool: 1, gain: 1.3 }),
   cobble: S(1.8, 'tar', { depth: 0.035, clip: 1, bump: 0.9, pool: 0.8, gain: 1.1 }),
   paving: S(2.4, 'tar', { depth: 0.012, clip: 1, pool: 0.7 }),
   roof: S(3.0, 'roof', { depth: 0.02, clip: 1, pool: 0.2, gain: 1.2 }),

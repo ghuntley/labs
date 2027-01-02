@@ -102,3 +102,17 @@ export class Clusters {
   }
   fillAll(n) { for (let c = 0; c < this.cells; c++) for (let i = 0; i < Math.min(n, this.per); i++) this.put(c, i); }
 }
+
+// Recasts the colour of a practical lamp for a look, keeping its brightness.
+// `cast` pulls incandescent colours (r > g > b, moderately saturated) toward `to`; pure neon hues are left alone.
+// `tint` then multiplies everything.
+export function castLamp(r, g, b, cast, to, tint, out = [0, 0, 0]) {
+  const lum = (x, y, z) => x * 0.2126 + y * 0.7152 + z * 0.0722;
+  if (cast > 0 && r > g && g >= b) {
+    const w = cast * Math.min(1, Math.max(0, (g / r - 0.15) / 0.2)) * Math.min(1, Math.max(0, (0.95 - b / r) / 0.3));
+    const l0 = lum(r, g, b), l1 = lum(to[0], to[1], to[2]) || 1, s = l0 / l1;
+    r += (to[0] * s - r) * w; g += (to[1] * s - g) * w; b += (to[2] * s - b) * w;
+  }
+  out[0] = r * tint[0]; out[1] = g * tint[1]; out[2] = b * tint[2];
+  return out;
+}

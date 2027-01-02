@@ -283,6 +283,7 @@ function matrixOf(t) {
 export function place(g, t) { const m = matrixOf(t); if (m) { g.applyMatrix4(m); g.computeBoundingBox(); g.computeBoundingSphere(); } return g; }
 
 // Gives any geometry the attributes library materials read. o.uv: 'keep' | 'box' (project in metres).
+export const plain = g => dequant(g);
 export function prepare(src, o = {}) {
   let g = src;
   if (o.clone || g.attributes.position.isInterleavedBufferAttribute || g.attributes.position.normalized || !(g.attributes.position.array instanceof Float32Array)) g = dequant(g);
@@ -492,4 +493,38 @@ export function batch(R) {
     },
   };
   return api;
+}
+
+// Merges geometries of any layout, keeping every attribute. Each item: [geometry, matrix].
+export function mergeAny(list) {
+  const first = list[0][0], names = Object.keys(first.attributes);
+  let nv = 0, ni = 0;
+  for (const [g] of list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+  const O = {};
+  for (const k of names) { const s = first.attributes[k].itemSize; O[k] = [new Float32Array(nv * s), s]; }
+  const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  let v = 0, i = 0;
+  for (const [g, m] of list) {
+    const n = g.attributes.position.count, flip = m.determinant() < 0;
+    _n3.getNormalMatrix(m);
+    for (const k of names) {
+      const a = g.attributes[k], [dst, s] = O[k];
+      if (a.array instanceof Float32Array && !a.isInterleavedBufferAttribute) dst.set(a.array.subarray(0, n * s), v * s);
+      else for (let j = 0; j < n; j++) for (let q = 0; q < s; q++) dst[(v + j) * s + q] = a.getComponent(j, q);
+      if (k === 'position') for (let j = v; j < v + n; j++) _p.fromArray(dst, j * 3).applyMatrix4(m).toArray(dst, j * 3);
+      else if (k === 'normal') for (let j = v; j < v + n; j++) _p.fromArray(dst, j * 3).applyMatrix3(_n3).normalize().toArray(dst, j * 3);
+      else if (k === 'tangent') for (let j = v; j < v + n; j++) { _p.fromArray(dst, j * s).transformDirection(m).toArray(dst, j * s); if (flip && s === 4) dst[j * s + 3] *= -1; }
+    }
+    const I = g.index?.array;
+    for (let j = 0, c = I ? I.length : n; j + 2 < c; j += 3) {
+      const a = I ? I[j] : j, b = I ? I[j + 1] : j + 1, d = I ? I[j + 2] : j + 2;
+      idx[i++] = a + v; idx[i++] = (flip ? d : b) + v; idx[i++] = (flip ? b : d) + v;
+    }
+    v += n;
+  }
+  const g = new THREE.BufferGeometry();
+  for (const k of names) g.setAttribute(k, new THREE.BufferAttribute(O[k][0], O[k][1]));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.computeBoundingBox(); g.computeBoundingSphere();
+  return g;
 }

@@ -18,7 +18,7 @@ export function blankArray() {
 export function makeShared() {
   return {
     uTime: U(0), uWet: U(0), uRain: U(0), uNight: U(1),
-    uSunDir: V3(0, 1, 0), uSunCol: C(), uAmbCol: C(0.1, 0.1, 0.1), uFogCol: C(), uFog: V4(0, 0.05, 0, 0),
+    uSunDir: V3(0, 1, 0), uSunCol: C(), uAmbCol: C(0.1, 0.1, 0.1), uAmbient: C(0.05, 0.05, 0.05), uFogCol: C(), uFog: V4(0, 0.05, 0, 0),
     uWind: U(new THREE.Vector2(0.6, 0.2)), uExposure: U(1), uNoise: U(null),
     uWear: V4(0.5, 0, 0, 0), uOn: V4(1, 0.85, 1, 1), uOn2: V4(1, 1, 0, 0),
     tWear: U(blankArray()),

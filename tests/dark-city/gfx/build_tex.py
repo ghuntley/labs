@@ -19,7 +19,7 @@ SPEC = {
     'brickPainted': P(1024, 0, .62, r=.72, n=.05, rel=(20, .8, .8), con=.8),
     'stone': P(1024, .55, .42, r=.82, n=.06, rel=(10, .5, .8)),
     'concrete': P(1024, .5, .42, r=.88, n=.04, con=1.3),
-    'plaster': P(512, .4, .6, r=.86, sp=.04, n=.025, con=.7),
+    'plaster': P(512, .4, .6, r=.86, sp=.04, n=.02, con=.4),
     'plasterWorn': P(1024, .7, .5, r=.88, n=.05, rel=(16, .5, .8)),
     'wood': P(512, .8, .36, r=.46, sp=.06, n=.02),
     'woodDark': P(512, .85, .17, r=.36, sp=.05, n=.015),
@@ -30,7 +30,7 @@ SPEC = {
     'tile': P(512, .6, .68, (1.03, 1., .9), r=.2, sp=.06, n=.04, rel=(24, .6, .85)),
     'carpetWorn': P(512, .5, .24, (1.1, .95, .85), r=.95, sp=.02, n=.06),
     'asphalt': P(1024, .2, .2, r=.84, n=.06),
-    'cobble': P(1024, .5, .3, r=.74, sp=.07, n=.07, rel=(16, .8, .72)),
+    'cobble': P(1024, .4, .3, r=.72, sp=.05, n=.05, rel=(16, 0, .75)),
     'paving': P(1024, .5, .4, r=.8, sp=.07, n=.04, rel=(10, .5, .85)),
     'roof': P(1024, .5, .26, r=.7, sp=.08, n=.05, rel=(24, .6, .65)),
     'gravel': P(512, .5, .3, r=.88, n=.08),
@@ -54,6 +54,10 @@ SPEC = {
 }
 METAL = {'iron', 'steel', 'brass', 'copper', 'chrome', 'rust', 'corrugated', 'wallpaper2', 'terrazzo', 'alienMetal'}
 SOFT = {'marble', 'wood', 'woodDark', 'parquet', 'plaster', 'concrete', 'steel', 'brass', 'chrome', 'copper', 'paper', 'porcelain', 'iron'}
+
+
+# Surfaces seen up close in the street and in rooms keep full-size relief maps.
+HERO = {'brick', 'brickDark', 'stone', 'cobble', 'paving', 'floorboards', 'tileGreen', 'paneling', 'alienMetal', 'alienStone', 'rock', 'brickPainted', 'limestone', 'roof'}
 
 
 def strengthen(nor, least, h=None):
@@ -102,6 +106,12 @@ def scan(name):
         crack = ss(.3, .12, h2 - blur(h2, 20) + .5)
         col = col * (1 - .5 * crack[..., None]) * (1 + .25 * np.clip(z(blur(c2, 30)), -2, 2)[..., None] * .4)
         h = span(h - crack * .8)
+    if name == 'cobble':  # sweep the grit out of the joints so that the relief stays clean
+        h = span(blur(ndimage.grey_opening(h, size=5, mode='wrap'), S / 400), .5, 99)
+        h = h ** (math.log(.8) / math.log(float(np.median(h))))
+        ao = np.clip(.45 + .6 * blur(h, S / 300), 0, 1)
+        col = col * (.7 + .3 * ao[..., None])
+        rough = .7 + (1 - h) * .3 + (rough - rough.mean()) * .3
     if name == 'sand':
         s2 = load('sand_01', 'diff', S); col = col * .6 + s2 * .4
         xx, yy = grid(S); rip = .5 + .5 * np.sin((yy * 9 + noise(S, 3, 4) * 1.5) * 6.283)
@@ -118,7 +128,9 @@ def scan(name):
     if p['tint']: col = col * np.array(p['tint'], np.float32)
     if p['mean']: col = col * (p['mean'] / max(float(lum(col).mean()), 1e-3))
     rough = calibrate(rough, p['r'], p['sp'], h); nor = strengthen(nor, p['n'], h)
-    if p['rel']:  # let the shading agree with the carved relief
+    if name == 'cobble':
+        nor = add_normals(normal_from(blur(h, S / 400), S / 260), nor, .7); rough = np.clip(.68 + (1 - h) * .25 + (rough - rough.mean()) * .3, .5, 1)
+    elif p['rel']:  # let the shading agree with the carved relief
         nor = add_normals(nor, normal_from(blur(h, S / 400), S / 220), .8)
     if name == 'rust': rough = np.clip(rough - metal * .3, .3, 1)
     return dict(col=np.clip(col, 0, 1), nor=nor, rough=rough, h=h, ao=ao, metal=metal)
@@ -132,7 +144,7 @@ def emit(name, m):
     metal = m.get('metal') if name in METAL else None
     if metal is None: metal = np.clip(.5 + .22 * z(blur(h, S / 200) - blur(h, S / 20)), 0, 1)
     save(col, f'{OUT}/tex/{name}.webp', 76)
-    N = min(S, 512)
+    N = min(S, 1024 if name in HERO else 512)
     save(np.concatenate([rs(nor, N)[..., :2], rs(rough, N)[..., None]], -1), f'{OUT}/tex/{name}_n.webp', 80)
     save(np.stack([rs(h, N), rs(ao, N), rs(metal, N)], -1), f'{OUT}/tex/{name}_h.webp', 78)
     lin = [round(float(c), 4) for c in (col.reshape(-1, 3) ** 2.2).mean(0)]
