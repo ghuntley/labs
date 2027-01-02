@@ -31,7 +31,7 @@ function homeward(sc) {
     beats: [
       film(
         rolling(9), lamp, 4.8,
-        aboard([0.2, 0.95, 9], [0, 1.0, 0], { to: [0.1, 1.15, 6], at2: [0, 1.1, 0], dur: 4, fov: 22, ap: 0.2, ref: 1390, cue: false, exp: 0.6 }), glance(W, [-1.2, 1.15, 4]), glance(F, ahead), 3.2,
+        park(-5.0, OPENING - 6), aboard([0.9, 1.0, 8.5], [-0.55, 1.3, 0], { to: [0.7, 1.05, 7], dur: 4, fov: 28, ap: 0.2, ref: 1390, cue: false, exp: 0.8 }), glance(W, [-1.2, 1.15, 4]), glance(F, ahead), 3.2,
         emma({ push: 0.1, dur: 3 }), 1.8, glance(W, null),
         park(LANE, FROM), rolling(0), g => { g.things.car.tick = null; },
       ),
@@ -49,8 +49,8 @@ function homeward(sc) {
         talk('hope', { 1: [frank({ push: 0.1, dur: 5 }), swivel(F, -0.3), look(F, W)] }),
         emma(), act(W, 'nod'), 1.0, look(W, null), swivel(W, -0.4),
         // she gets out, seen from behind her through the car
-        aboard([-0.05, 1.4, 0.3], [-1.4, 1.42, -0.2], { fov: 32, ap: 0.4, ref: 1411, subject: W, cue: { az: -1.3, el: 0.3, k: 0.8 }, exp: 1.3 }), sfx('carDoor', 'car'), prop('car', { doorSide: 'R', doorOpen: 1 }), 0.5,
-        bend(W, null), place(W, [KERBSIDE - 1.25, 0, STOP - 0.1, -1.9], { pose: null }), 0.7, path(W, ['alight', 'stoop'], { speed: 0.8 }), 1.3,
+        aboard([-0.05, 1.4, 0.0], [-1.4, 1.42, -0.1], { fov: 32, ap: 0.4, ref: 1411, subject: W, cue: { az: -1.3, el: 0.3, k: 0.8 }, exp: 1.3 }), sfx('carDoor', 'car'), prop('car', { doorSide: 'R', doorOpen: 1 }), 0.5,
+        bend(W, null), place(W, [KERBSIDE - 1.25, 0, STOP + 0.3, -1.9], { pose: null }), 0.7, path(W, ['alight', 'stoop'], { speed: 0.8 }), 1.3,
         // he watches her through the far window
         swivel(F, -0.45), look(F, W),
         aboard([-3.0, 1.32, 0.55], F, { fov: 17, ap: 0.5, drop: 0, x: 0.2, y: 0.15, to: [-2.8, 1.32, 0.5], dur: 4, ref: 1418, cue: { from: -0.7, el: 0.05, k: 0.8 } }),
@@ -75,7 +75,7 @@ function cabRide(sc) {
   const shoulder = (o = {}) => aboard([-0.05, 1.4, -0.85], [0.2, 1.28, 0.6], { fov: 36, ap: 0.5, focus: 1.1, subject: C, tag: 'glass', cue: { from: -1.3, el: 0.1, k: 0.6, haze: 0.7 }, ...o });
   const glass = (o = {}) => single(C, [0.05, 1.36, 0.5], 0.3, { push: 0.04, tag: 'mirror', ap: 0.3, y: 0.05, x: 0.1, cue: { from: -1.2, el: 0.1, k: 0.6 }, ...o });
   const G = [GLOBE[0], GLOBE[1] + 0.06, GLOBE[2]];
-  const souvenir = (o = {}) => aboard([G[0] - 0.12, G[1] + 0.06, G[2] - 0.42], G, { to: [G[0] - 0.09, G[1] + 0.05, G[2] - 0.34], fov: 24, ap: 0.8, dur: 5, sway: 0.4, cue: false, exp: 0.75, ...o });
+  const souvenir = (o = {}) => aboard([G[0] - 0.12, G[1] + 0.09, G[2] - 0.42], G, { to: [G[0] - 0.09, G[1] + 0.08, G[2] - 0.34], fov: 24, ap: 0.8, dur: 5, sway: 0.4, cue: false, exp: 0.95, ...o });
   const over2 = (o = {}) => aboard([0.05, 1.42, -1.15], [-0.1, 1.25, 2], { fov: 46, ap: 0.2, tag: 'glass', cue: { k: 0.6, haze: 0.6 }, ...o });
   const [clueA] = keep(ask.opts[0].cmds, 'clue'), [clueB] = keep(end.cmds, 'clue');
   return {
