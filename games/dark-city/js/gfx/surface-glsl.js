@@ -60,7 +60,7 @@ export const reliefShadow = (n) => `
 float gReliefShadow(vec3 L){
   if (rD < 0.003 || uOn.y <= 0.0) return 1.0;
   float cl = dot(L, rN); if (cl <= 0.02) return 1.0;
-  vec2 sl = vec2(dot(L, rT), dot(L, rB)) / max(cl, 0.18);
+  vec2 sl = vec2(dot(L, rT), dot(L, rB)) / max(cl, 0.15);
   if (rRound) sl *= 0.8;
   float occ = 0.0, st = rHit / ${n}.0;
   for (int i = 1; i <= ${n}; i++) {
@@ -68,7 +68,7 @@ float gReliefShadow(vec3 L){
     float h = (1.0 - textureGrad(tH, rUv + sl * r * rGs, rGx, rGy).r) * rD;
     occ = max(occ, ((rHit - r) - h) / rD * (1.0 - float(i) / ${n + 3}.0));
   }
-  return 1.0 - saturate(occ * 7.0) * uOn.y;
+  return 1.0 - saturate(occ * 10.0) * uOn.y;
 }
 `;
 
@@ -170,6 +170,7 @@ export function main(o) {
   vec2 sMap = (pk.xy * 2.0 - 1.0) * uA.z;
   ${o.decal ? `diffuseColor.a *= sCol.a * vGCol.r; if (diffuseColor.a < 0.01) discard;
   gWetK = (1.0 - smoothstep(0.08, 0.3, sRough)) * vGCol.g;
+  if (vGCol.g > 0.75) { float dry = (1.0 - uNight) * (1.0 - saturate(uWet * 2.0)); sRough = mix(sRough, max(sRough, 0.45), dry); sSpec *= 1.0 - dry * 0.8; diffuseColor.a *= 1.0 - dry * 0.5; gWetK *= 1.0 - dry; }
   totalEmissiveRadiance *= sCol.rgb * vGCol.b;` : `
   diffuseColor.rgb *= vGCol;
   totalEmissiveRadiance *= mix(vec3(1.0), clamp(sCol.rgb / max(dot(uAvg, vec3(0.33)), 0.02), 0.0, 2.5), uI.y);`}

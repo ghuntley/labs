@@ -108,7 +108,7 @@ float gRimK = 0.0;      // how much rim light this surface takes
 vec3 gSSS = vec3(0.0); float gTrans = 0.0;
 float gSheen = 0.0;
 float gShadow = 1.0; int gShadowId = -100;
-float gFill = 0.0;
+float gFill = 0.0; float gGloss = 0.0;
 `;
 
 export const direct = (sss) => `
@@ -116,6 +116,7 @@ uniform vec4 uRim;      // rgb, strength from lamps behind
 uniform vec3 uStreak;   // gain, width, length
 void gDirect(const in IncidentLight dl, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 gc, const in PhysicalMaterial material, inout ReflectedLight rl){
   IncidentLight l = dl;
+  if (gGloss > 0.0) l.color *= 1.0 - gGloss * 0.97;
   RE_Direct_Physical(l, gp, gn, gv, gc, material, rl);
   float nl = dot(gn, l.direction);
   ${sss ? `{

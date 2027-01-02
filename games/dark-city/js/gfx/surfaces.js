@@ -17,10 +17,10 @@ const P = (tex, m, kind, base, rough, o = {}) => ({ tex, m, kind, base, rough, p
 
 export const SURFACES = {
   // masonry
-  brick: S(1.25, 'stone', { depth: 0.022, clip: 1, bump: 1.1 }),
-  brickDark: S(1.9, 'stone', { depth: 0.024, clip: 1, bump: 1.1, gain: 1.25 }),
+  brick: S(1.25, 'stone', { depth: 0.028, clip: 1, bump: 1.1 }),
+  brickDark: S(1.9, 'stone', { depth: 0.03, clip: 1, bump: 1.1, gain: 1.25 }),
   brickPainted: S(1.8, 'stone', { depth: 0.018, clip: 1, base: 0x77735e, worn: 0x6e3d2c }),
-  stone: S(2.0, 'stone', { depth: 0.03, clip: 1, bump: 1.1 }),
+  stone: S(2.0, 'stone', { depth: 0.04, clip: 1, bump: 1.1 }),
   limestone: S(2.4, 'stone', { depth: 0.014, clip: 1, gain: 0.85 }),
   concrete: S(2.4, 'stone', { depth: 0.005, seam: [2.4, 1.2], seamW: 0.006 }),
   plaster: S(3.0, 'plaster', { depth: 0.0015, bump: 0.8, base: 0x9c9480 }),
@@ -48,15 +48,15 @@ export const SURFACES = {
   carpetWorn: S(0.9, 'cloth', { depth: 0.005, sheen: 0.2 }),
   // ground
   asphalt: S(3.0, 'tar', { depth: 0.012, bump: 1.2, pool: 1, gain: 1.3 }),
-  cobble: S(2.4, 'tar', { depth: 0.035, clip: 1, bump: 1.1, pool: 0.8, gain: 1.1 }),
+  cobble: S(1.8, 'tar', { depth: 0.035, clip: 1, bump: 0.9, pool: 0.8, gain: 1.1 }),
   paving: S(2.4, 'tar', { depth: 0.012, clip: 1, pool: 0.7 }),
   roof: S(3.0, 'roof', { depth: 0.02, clip: 1, pool: 0.2, gain: 1.2 }),
   gravel: S(2.5, 'ground', { depth: 0.03, bump: 1.2, pool: 0.3 }),
   // metal
   iron: S(1.0, 'metal', { depth: 0.002, metalMap: 1, gain: 1.6, rust: 1 }),
   steel: S(1.0, 'metal', { metalMap: 1, bump: 0.6, seam: [1.2, 1.2], seamW: 0.003 }),
-  brass: S(0.6, 'gilt', { metalMap: 1, bump: 0.6 }),
-  copper: S(0.8, 'gilt', { metalMap: 1, bump: 0.6 }),
+  brass: S(0.6, 'gilt', { metalMap: 1, bump: 0.6, hue: [1.0, 1.05, 1.5] }),
+  copper: S(0.8, 'gilt', { metalMap: 1, bump: 0.6, hue: [0.85, 1.25, 1.5] }),
   chrome: S(0.6, 'gilt', { metalMap: 1, bump: 0.3 }),
   rust: S(1.6, 'metal', { depth: 0.006, metalMap: 1, bump: 1.2, gain: 0.85 }),
   corrugated: S(1.8, 'metal', { depth: 0.025, clip: 1, metalMap: 1, rust: 0.6 }),
@@ -75,14 +75,14 @@ export const SURFACES = {
   glassFrosted: S(0.5, 'glaze', { tex: 'frosted', bump: 0.8, sss: 0.6, trans: 0.8, gain: 0.6 }),
   mirror: { tex: 'chrome', m: 1, kind: 'glass', mirror: 1, depth: 0, bump: 0.02, metal: 1, rough: 0.05 },
   // outdoors
-  sand: S(2.0, 'ground', { depth: 0.02, gain: 0.9 }),
-  rock: S(3.0, 'stone', { depth: 0.06, clip: 1, bump: 1.1 }),
+  sand: S(2.0, 'ground', { depth: 0.012, bump: 0.7, gain: 0.9 }),
+  rock: S(3.0, 'stone', { depth: 0.09, clip: 1, bump: 1.1 }),
   dirt: S(2.0, 'ground', { depth: 0.025, bump: 1.1, pool: 0.8 }),
-  bark: S(1.2, 'bark', { depth: 0.03, clip: 1, bump: 1.2 }),
+  bark: S(1.2, 'bark', { depth: 0.04, clip: 1, bump: 1.2 }),
   foliage: S(1.0, 'leaf', { depth: 0.03, sss: 0.5, trans: 0.5, gain: 0.8 }),
   // the Strangers
   alienMetal: S(2.0, 'alien', { depth: 0.014, clip: 1, metalMap: 1, gain: 1.5 }),
-  alienStone: S(3.0, 'stone', { depth: 0.045, clip: 1, bump: 1.2, gain: 1.4 }),
+  alienStone: S(3.0, 'stone', { depth: 0.06, clip: 1, bump: 1.2, gain: 1.4 }),
   // additions
   carpaint: P('scuff', 2.4, 'car', 0x1c2024, 0.32, { vary: 0.1, tone: 0.15, bump: 0.04, coat: 0.8, metal: 0.15 }),
   skin: P('scuff', 0.25, 'soft', 0xb89a84, 0.5, { vary: 0.15, tone: 0.3, bump: 0.2, sss: 1 }),

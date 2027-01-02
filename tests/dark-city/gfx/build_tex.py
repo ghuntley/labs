@@ -30,9 +30,9 @@ SPEC = {
     'tile': P(512, .6, .68, (1.03, 1., .9), r=.2, sp=.06, n=.04, rel=(24, .6, .85)),
     'carpetWorn': P(512, .5, .24, (1.1, .95, .85), r=.95, sp=.02, n=.06),
     'asphalt': P(1024, .2, .2, r=.84, n=.06),
-    'cobble': P(1024, .5, .3, r=.66, sp=.1, n=.07, rel=(16, .8, .72)),
+    'cobble': P(1024, .5, .3, r=.74, sp=.07, n=.07, rel=(16, .8, .72)),
     'paving': P(1024, .5, .4, r=.8, sp=.07, n=.04, rel=(10, .5, .85)),
-    'roof': P(1024, .5, .26, r=.6, sp=.08, n=.05, rel=(24, .6, .65)),
+    'roof': P(1024, .5, .26, r=.7, sp=.08, n=.05, rel=(24, .6, .65)),
     'gravel': P(512, .5, .3, r=.88, n=.08),
     'iron': P(512, .5, .24, r=.5, sp=.08, n=.03),
     'steel': P(512, .3, .62, r=.34, sp=.06, n=.012),
@@ -84,7 +84,8 @@ def scan(name):
     else:
         rough = gray(a, 'rough', S, .8); ao = gray(a, 'ao', S)
         if name in METAL: metal = gray(a, 'metal', S, 1.)
-    if ao is not None: col = col * (.5 + .5 * ao[..., None])
+    if ao is not None and ao.mean() < .3: ao = None  # some scans ship an empty occlusion channel
+    if ao is not None: ao = np.clip(ao / max(float(np.percentile(ao, 95)), .5), 0, 1); col = col * (.6 + .4 * ao[..., None])
     h0 = gray(a, 'disp', S)
     h = span(h0) if h0 is not None else span(blur(lum(col), 1))
     if name in SOFT or h.std() < .02:
@@ -104,7 +105,7 @@ def scan(name):
     if name == 'sand':
         s2 = load('sand_01', 'diff', S); col = col * .6 + s2 * .4
         xx, yy = grid(S); rip = .5 + .5 * np.sin((yy * 9 + noise(S, 3, 4) * 1.5) * 6.283)
-        h = span(.6 * h + .4 * rip); nor = add_normals(nor, normal_from(rip, 8.))
+        h = span(.75 * h + .25 * rip); nor = add_normals(nor, normal_from(rip, 2.5))
     if name == 'rust':
         s_ = col.max(-1) - col.min(-1); metal = np.clip((.5 - span(blur(s_, 1.5))) * 2.2 + .1, 0, .8)
     if name == 'corrugated': metal = np.clip(.9 - (1 - h) * .4 - (col.max(-1) - col.min(-1)) * 3, .2, 1)
@@ -117,6 +118,8 @@ def scan(name):
     if p['tint']: col = col * np.array(p['tint'], np.float32)
     if p['mean']: col = col * (p['mean'] / max(float(lum(col).mean()), 1e-3))
     rough = calibrate(rough, p['r'], p['sp'], h); nor = strengthen(nor, p['n'], h)
+    if p['rel']:  # let the shading agree with the carved relief
+        nor = add_normals(nor, normal_from(blur(h, S / 400), S / 220), .8)
     if name == 'rust': rough = np.clip(rough - metal * .3, .3, 1)
     return dict(col=np.clip(col, 0, 1), nor=nor, rough=rough, h=h, ao=ao, metal=metal)
 
@@ -124,6 +127,8 @@ def scan(name):
 def emit(name, m):
     col, nor, rough, h = m['col'], m['nor'], m['rough'], m['h']; S = col.shape[0]
     ao = cavity(h) if m.get('ao') is None else np.minimum(m['ao'], .4 + .6 * cavity(h))
+    if name in SOFT or name == 'scuff': ao = 1 - (1 - ao) * .25
+    ao = np.clip(ao, .3, 1)
     metal = m.get('metal') if name in METAL else None
     if metal is None: metal = np.clip(.5 + .22 * z(blur(h, S / 200) - blur(h, S / 20)), 0, 1)
     save(col, f'{OUT}/tex/{name}.webp', 76)

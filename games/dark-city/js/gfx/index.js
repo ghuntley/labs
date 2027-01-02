@@ -270,16 +270,18 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     const ambK = (E.ambient ?? 1) * (simple ? 2.2 : 1) * (1 + boost * 1.6);
     let fillA = [0, 0, 0];
     if (!env || simple) { const a = META.env[L.env]?.avg || [0.3, 0.3, 0.3]; fillA = a.map((c, i) => c * L.envI * Math.PI * L.envTint[i] * (simple ? 1.2 : 1)); }
-    setC(G.uSkyAmb, L.amb.map((c, i) => (c + fillA[i]) * ambK)); setC(G.uGndAmb, L.gnd.map((c, i) => (c + fillA[i] * 0.5) * ambK));
+    // daylight looks carry their own fill indoors, where the environment is shut out
+    const dayIn = ins ? (L.inFill || 0) : 0, amb = L.amb.map((c, i) => c + L.sunCol[i] * dayIn * 0.5 + dayIn * 0.5), gnd = L.gnd.map((c, i) => c + L.sunCol[i] * dayIn * 0.45);
+    setC(G.uSkyAmb, amb.map((c, i) => (c + fillA[i]) * ambK)); setC(G.uGndAmb, gnd.map((c, i) => (c + fillA[i] * 0.5) * ambK));
     const ea = env ? env.avg.map(c => c * L.envI * Math.PI) : [0, 0, 0];
-    setC(G.uAmbCol, L.amb.map((c, i) => c * ambK + (probe ? 0 : ea[i]) + fillA[i]));
+    setC(G.uAmbCol, amb.map((c, i) => c * ambK + (probe ? 0 : ea[i]) + fillA[i]));
     if (probe) { scene.environment = probe.tex; scene.environmentIntensity = 1; G.uProbe.value.set(probe.at.x, probe.at.y, probe.at.z, 1); G.uInd.value.set(1, L.spec, 0, 0); }
     else { if (env) scene.environment = env.tex; scene.environmentIntensity = L.envI; G.uProbe.value.w = 0; G.uInd.value.set(ambK, L.spec, 0, 0); }
     const bk = sunI * Math.max(0.2, sunDir.y) * 0.12;
     setC(G.uBounce, ins ? [0, 0, 0] : L.sunCol.map((c, i) => c * bk * [1, 0.92, 0.8][i]));
     if (vol) G.uVolP.value.x = vol.max * L.bounce * (E.bounce ?? 1) * tune.bounceGain;
     const fk = 1 + boost; G.uRim.value.set(L.rim[0] * fk, L.rim[1] * fk, L.rim[2] * fk, L.rimL); G.uFillL.value.set(L.fill[0] * fk, L.fill[1] * fk, L.fill[2] * fk, 1);
-    lamps.gain = L.lamps;
+    lamps.gain = L.lamps; lamps.tint = L.lampTint;
     // fog
     scene.fog.color.setRGB(...L.fogCol); scene.fog.density = L.fog; setC(G.uFogCol, L.fogCol);
     const fb = E.fogBase ?? (ins ? ground : 0);
@@ -400,7 +402,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
       if (dyn) continue;
       lamps.world(L);
       const k = L.obj.intensity * lamps.gain * (typeof L.bounce === 'number' ? L.bounce : 1) * (L.gobo ? 0.5 : 1), cc = L.obj.color;
-      lights.push({ p: L.wp.toArray(), c: [cc.r * k, cc.g * k, cc.b * k], range: L.obj.distance, dir: L.spot ? L.wd.toArray() : null, cos: L.spot ? lamps.coneCos(L) : -1, w: k });
+      lights.push({ p: L.wp.toArray(), c: [cc.r * k * look.lampTint[0], cc.g * k * look.lampTint[1], cc.b * k * look.lampTint[2]], range: L.obj.distance, dir: L.spot ? L.wd.toArray() : null, cos: L.spot ? lamps.coneCos(L) : -1, w: k });
     }
     lights.sort((a, b2) => b2.w - a.w);
     const sun = key.intensity > 0.05 ? { dir: sunDir.toArray(), c: look.sunCol.map(c => c * key.intensity) } : null;

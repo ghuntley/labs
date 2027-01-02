@@ -304,7 +304,7 @@ export class Materials {
     else if (S.mirror) c = toColor(o.color ?? 0xd8dcdc);
     else if (o.color !== undefined && o.color !== null) c = toColor(o.color);
     else if (S.base !== undefined) c = toColor(S.base);
-    else c = new THREE.Color(avg[0], avg[1], avg[2]).multiplyScalar(S.gain || 1);
+    else { c = new THREE.Color(avg[0], avg[1], avg[2]).multiplyScalar(S.gain || 1); if (S.hue) c.setRGB(c.r * S.hue[0], c.g * S.hue[1], c.b * S.hue[2]); }
     if (o.tint !== undefined) c.multiply(toColor(o.tint));
     return c;
   }
@@ -366,6 +366,7 @@ export class Materials {
     if (proj === 'world') defs.push('G_WORLD');
     if (o.local) defs.push('G_LOCAL');
     const so = { pom, clip, steps: T.steps, reach: T.reachM, weather: T.weather, rshadow: pom && depth >= 0.004 ? T.rshadow : 0, sss: sss > 0 || trans > 0, reflect: this.reflect, streak: pool > 0 };
+    if (mirror) uniforms.uI.value.set(meanR, 0, 0, 1);
     const spec = this.libSpec(so, uniforms, defs);
     spec.set = set; spec.name = name; spec.opts = o; spec.albedo = alb; spec.sharedU = new Set(['tA', 'tN', 'tH']);
     if (o.reflect) { uniforms.uReflOwn = U(1); }
@@ -386,11 +387,11 @@ export class Materials {
           normal = normalize(sT * mn.x + sB * mn.y + normal * sqrt(max(0.04, 1.0 - dot(mn, mn))) + sBevel); }`,
       },
       post: {
-        lights_physical_fragment: `material.specularColor *= mix(sSpec, 1.0, metalnessFactor); material.specularF90 *= mix(sSpec, 1.0, max(metalnessFactor, gWetK));
+        lights_physical_fragment: `material.specularColor *= mix(sSpec, 1.0, metalnessFactor); material.specularF90 *= mix(sSpec * (1.0 - 0.6 * smoothstep(0.5, 0.9, material.roughness)), 1.0, max(metalnessFactor, gWetK));
           #ifdef USE_CLEARCOAT
           material.clearcoat *= sCoat;
           #endif
-          gAO *= mix(1.0, sAO, 0.35 + 0.35 * uG.y); gSheen = uG.x; gRimK = uI.z;
+          gAO *= mix(1.0, sAO, 0.35 + 0.35 * uG.y); gSheen = uG.x; gRimK = uI.z; gGloss = uI.w;
           ${so.sss ? 'gSSS = uSssCol; gTrans = uF.w;' : ''}`,
       },
     };

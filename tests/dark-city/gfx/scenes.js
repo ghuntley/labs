@@ -303,3 +303,19 @@ export async function extend(R, P) {
   await R.endSet();
   return { cams: [[[-14, 6, 24], [0, 5, 0], 55]], update: (dt, t) => { if (P.has('anim')) twist.value = Math.sin(t) * 1.5; } };
 }
+
+// ------------------------------------------------------------------ relief up close
+export async function relief(R, P) {
+  R.beginSet({ id: 'relief', look: P.get('look') || 'dim', interior: false, bounds: [-6, 0, -6, 6, 6, 6], env: { bake: false, autoFill: false } });
+  await R.setLook(P.get('look') || 'night', { wet: 0, fog: 0.002, amb: [0.1, 0.1, 0.12] });
+  R.world.add(R.mesh(R.geo.plane(20, 20, { ground: true }), 'cobble'));
+  const ids = (P.get('m') || 'brick,stone,rock,cobble').split(',');
+  ids.forEach((id, i) => {
+    const x = (i - (ids.length - 1) / 2) * 1.6;
+    const b = R.box(0.9, 1.2, 0.9, id, { pos: [x, 0.6, 0] }); b.rotation.y = 0.6; R.world.add(b);
+    const c = R.mesh(R.geo.cylinder(0.3, 1.2, { bevel: 0, seg: 32 }), id); c.position.set(x, 1.8, 0); R.world.add(c);
+  });
+  R.light({ pos: [-4.2, 2.4, 2.4], color: 0xffd0a0, intensity: 70, range: 14, shadow: !P.has('noshadow') }); R.light({ pos: [4, 1.0, 2.6], color: 0xa0c0ff, intensity: 25, range: 10 });
+  await R.endSet();
+  return { cams: [[[0.5, 1.5, 4.2], [0, 1.2, 0], 55], [[-1.6, 1.1, 1.9], [-2.4, 0.8, 0], 50], [[1.5, 0.5, 3.5], [0, 0, 1.5], 55]] };
+}

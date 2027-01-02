@@ -35,7 +35,7 @@ export function decalGeometry(kind, pos, normal, size, o = {}) {
   const u0 = cu / cols + pad, u1 = (cu + 1) / cols - pad, v1 = 1 - cv / rows - pad, v0 = 1 - (cv + 1) / rows + pad;
   const lift = o.lift ?? 0.004, pos_ = [], nor = [], uv = [], c = [];
   const flip = o.flip ?? (D[2] && (h & 1) ? true : false);
-  const wet = kind === 'puddle' ? 1 : kind === 'oil' || kind === 'blood' ? 0.5 : 0;
+  const wet = kind === 'puddle' ? (o.keep ? 0.7 : 1) : kind === 'oil' || kind === 'blood' ? 0.5 : 0;
   for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
     _z.copy(P).addScaledVector(_x, (a - 0.5) * w).addScaledVector(_y, (b - 0.5) * hh).addScaledVector(N, lift);
     pos_.push(_z.x, _z.y, _z.z); nor.push(N.x, N.y, N.z);

@@ -567,7 +567,7 @@ def scuff(S=512):
     h = span(blur(.6 * det(gray('green_metal_rust', 'disp', S), S / 16) + .4 * z(noise(S, 32, 51, 2)), 2.0))
     r = np.clip(.5 + .16 * z(blur(det(load('rusty_metal_04', 'arm', S)[..., 1], S / 8), 3) + sm), 0, 1)
     sc = z(blur(sc, 1.2))
-    return out(np.repeat(np.clip(.8 + .05 * sc + .04 * sm, 0, 1)[..., None], 3, -1), h, r, 1.5)
+    return out(np.repeat(np.clip(.8 + .025 * sc + .015 * sm, 0, 1)[..., None], 3, -1), h, r, .5)
 
 
 def frosted(S=512):

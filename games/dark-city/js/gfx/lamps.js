@@ -9,7 +9,7 @@ const _v = new THREE.Vector3(), _s = new THREE.Sphere(), _m = new THREE.Matrix4(
 export class Lamps {
   constructor(R, G, T) {
     Object.assign(this, { R, G, T });
-    this.list = []; this.live = []; this.seed = 1; this.gain = 1;
+    this.list = []; this.live = []; this.seed = 1; this.gain = 1; this.tint = [1, 1, 1];
     const nx = T.grid, ny = Math.max(4, Math.round(T.grid * 0.6)), nz = T.live > 8 ? 12 : 4;
     this.C = new Clusters(nx, ny, nz, T.cell, T.live);
     this.tex = new THREE.DataTexture(this.C.data, this.C.W, this.C.head + this.C.rows, THREE.RGBAFormat, THREE.FloatType);
@@ -145,7 +145,8 @@ export class Lamps {
     }
     if (this.live.length > 255) this.live.length = 255;
     const gain = this.gain * tune.lightGain;
-    for (const L of cand) { const c = L.obj.color, k = L.intensity * L.f * L.k * (L.flash ? 1 : gain); L.c[0] = c.r * k; L.c[1] = c.g * k; L.c[2] = c.b * k; }
+    const tn = this.tint;
+    for (const L of cand) { const c = L.obj.color, k = L.intensity * L.f * L.k * (L.flash ? 1 : gain); if (L.flash) { L.c[0] = c.r * k; L.c[1] = c.g * k; L.c[2] = c.b * k; } else { L.c[0] = c.r * k * tn[0]; L.c[1] = c.g * k * tn[1]; L.c[2] = c.b * k * tn[2]; } }
     this.cand = cand;
 
     const D = this.C.data, W = this.C.W * 4, g4 = this._g4 ||= new THREE.Vector4();

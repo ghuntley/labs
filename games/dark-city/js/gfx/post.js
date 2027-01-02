@@ -158,8 +158,8 @@ void main(){ vec4 c = texture2D(tCol, vUv) * 0.227;
   c += (texture2D(tCol, vUv + uDir * 1.385) + texture2D(tCol, vUv - uDir * 1.385)) * 0.316;
   c += (texture2D(tCol, vUv + uDir * 3.23) + texture2D(tCol, vUv - uDir * 3.23)) * 0.070; gl_FragColor = c; }`;
 
-const DOWN = `varying vec2 vUv; uniform sampler2D tCol; uniform vec2 uPx; uniform float uThr;
-vec3 s(vec2 o){ vec3 c = texture2D(tCol, vUv + o * uPx).rgb; return clamp(c, 0.0, 48.0); }
+const DOWN = `varying vec2 vUv; uniform sampler2D tCol; uniform vec2 uPx; uniform float uThr, uCap;
+vec3 s(vec2 o){ vec3 c = texture2D(tCol, vUv + o * uPx).rgb; return clamp(c, 0.0, uCap); }
 void main(){ vec3 c = (s(vec2(0.0)) * 4.0 + s(vec2(-1,-1)) + s(vec2(1,-1)) + s(vec2(-1,1)) + s(vec2(1,1))) / 8.0;
   if (uThr > 0.0) { float l = max(c.r, max(c.g, c.b)); float k = clamp(l - uThr * 0.5, 0.0, uThr); k = k * k / (2.0 * uThr); c *= max(k, l - uThr) / max(l, 1e-4); }
   gl_FragColor = vec4(c, 1.0); }`;
@@ -225,22 +225,22 @@ void main(){
     off += (texture2D(uNoise, uv * asp * 0.5 + vec2(0.0, uTime * 0.05)).gb - 0.5) * uWarp * uWarpP.z * 0.5;
     uv -= off / asp;
     shimmer = smoothstep(0.6, 1.0, sp * 0.5 + w * 0.5) * env * uWarp;
-    ab += uWarp * env * 0.5;
+    ab += uWarp * env * 0.0025;
   }
   for (int i = 0; i < ${NR}; i++) { // local ripples
     if (uRipK[i].x <= 0.0) break;
     vec2 q = (uv - uRip[i].xy) * asp / uRip[i].z; float r = length(q); if (r > 1.0) continue;
     vec2 dir = q / max(r, 1e-4); float k = uRipK[i].x, ph = uRip[i].w, kind = uRipK[i].y;
-    float edge = 1.0 - smoothstep(0.6, 1.0, r); vec2 off;
-    if (kind < 0.5) { float w = sin(r * 18.0 - ph); off = dir * w * edge * smoothstep(0.0, 0.2, r); shimmer += max(w, 0.0) * edge * k * 0.5; }
+    float edge = 1.0 - smoothstep(0.35, 1.0, r); vec2 off;
+    if (kind < 0.5) { float w = sin(r * 18.0 - ph); off = dir * w * edge * smoothstep(0.0, 0.2, r); shimmer += max(w, 0.0) * edge * min(k, 1.5) * 0.35; }
     else if (kind < 1.5) { float x = (r - ph) * 7.0; float w = exp(-x * x); off = dir * w * sin(x * 2.0 + 1.2) * 1.5; shimmer += w * k * 0.6; }
     else if (kind < 2.5) { float an = atan(q.y, q.x); float w = sin(an * 3.0 + r * 12.0 - ph); off = (vec2(-dir.y, dir.x) * 0.8 + dir * w * 0.5) * edge * smoothstep(0.0, 0.3, r); shimmer += smoothstep(0.5, 1.0, w) * edge * k * 0.5; }
     else { off = -q * edge * 2.0 * (1.0 - r); }
-    uv -= off * k * 0.02 * uRip[i].z * 4.0 / asp * uMotion;
+    uv -= off * min(k, 2.0) * 0.035 * min(uRip[i].z, 0.6) / asp * uMotion;
   }
   vec2 cq = uv - 0.5;
   if (uDream > 0.001) { uv += (texture2D(uNoise, uv * 0.4 + uTime * 0.02).rg - 0.5) * 0.012 * uDream * uMotion * smoothstep(0.1, 0.6, length(cq)); }
-  if (uDread > 0.001) { float r = length(cq * asp); uv = 0.5 + cq * (1.0 - uDread * 0.06 * uMotion * (1.0 - smoothstep(0.0, 0.9, r))) ; }
+  if (uDread > 0.001) { float r = length(cq * asp); uv -= cq * (uDread * 0.06 * uMotion * (1.0 - smoothstep(0.0, 0.9, r))); }
   if (uMem > 0.001) uv += vec2(h12(vec2(uGrainT, 1.0)), h12(vec2(uGrainT, 7.0))) * 0.0012 * uMem * uMotion; // gate weave
   uv = clamp(uv, 0.001, 0.999);
 
@@ -287,7 +287,7 @@ void main(){
     float n = texture2D(uNoise, vUv * 0.6 + uTime * 0.01).r * 0.12;
     c *= mix(1.0, 1.0 - smoothstep(0.62 - uDread * 0.38 + br, 0.95 - uDread * 0.3, vr + n), uDread * 0.95);
   }
-  if (uHurt > 0.001) { float e = smoothstep(0.25, 0.85, vr); c = mix(c, vec3(0.32, 0.02, 0.015) + c * 0.3, clamp(uHurt * e * 1.1, 0.0, 0.85)); c *= 1.0 - uHurt * 0.15 * e; }
+  if (uHurt > 0.001) { float e = smoothstep(0.32, 0.9, vr); c = mix(c, vec3(0.26, 0.015, 0.012) + c * vec3(0.6, 0.25, 0.25), clamp(uHurt * e, 0.0, 0.8)); c *= 1.0 - uHurt * 0.25 * e; }
   if (uMem > 0.001) { // old film: breathing exposure and the odd fleck
     c *= 1.0 + (h12(vec2(uGrainT, 3.0)) - 0.5) * 0.05 * uMem * uMotion;
     float col = floor(vUv.x * 400.0); float sc = step(0.9985, h12(vec2(col, floor(uGrainT / 3.0))));
@@ -296,7 +296,7 @@ void main(){
   float g = h12(floor(gl_FragCoord.xy / max(1.0, 1.0 / (uPx.y * 1080.0))) + uGrainT * 17.0) + h12(gl_FragCoord.xy * 0.5 + uGrainT * 3.1) - 1.0;
   float gl0 = lum(c);
   c += g * uGrain * (1.0 + uMem * 1.5 + uDread * 0.5) * (0.35 + 1.3 * gl0 * (1.0 - gl0) * 2.0);
-  c = mix(c, uFlashCol, uFlash);
+  if (uFlash > 0.0) { c = 1.0 - (1.0 - clamp(c, 0.0, 1.0)) * (1.0 - uFlashCol * uFlash * 0.8); c = mix(c, uFlashCol, uFlash * uFlash * 0.6); }
   if (vUv.y < uBars || vUv.y > 1.0 - uBars) c = vec3(0.0);
   c = mix(c, uFadeCol, uFade);
   gl_FragColor = vec4(c, 1.0);
@@ -337,7 +337,7 @@ export class Post {
       tSpot0: U(null), tSpot1: U(null), uSpotM: U([new THREE.Matrix4(), new THREE.Matrix4()].slice(0, Math.max(1, NSP))), uSpotP: V4s(Math.max(1, NSP)), uSpotC: V4s(Math.max(1, NSP)), uSpotD: V4s(Math.max(1, NSP)), uSpotG: V4s(Math.max(1, NSP)),
       uShA: V4s(NS), uShB: V4s(NS), uShC: V4s(NS), uShD: V4s(NS), uShE: V4s(NS) });
     this.blur = mk(BLUR, { tCol: U(null), uDir: U(new THREE.Vector2()) });
-    this.down = mk(DOWN, { tCol: U(null), uPx: U(new THREE.Vector2()), uThr: U(0) });
+    this.down = mk(DOWN, { tCol: U(null), uPx: U(new THREE.Vector2()), uThr: U(0), uCap: U(48) });
     this.up = mk(UP, { tCol: U(null), uPx: U(new THREE.Vector2()), uK: U(1) }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true });
     this.NR = 6;
     this.u = { ...this.base, tAO: U(null), tBloom: U(null), tVolL: U(null), tDof: U(null), tBlur: U(null), uNoise: G.uNoise,
@@ -379,7 +379,7 @@ export class Post {
     u.tSrc.value = a.texture; u.uDir.value.set(k / a.width, 0); this.pass(this.bilat, b);
     u.tSrc.value = b.texture; u.uDir.value.set(0, k / a.height); this.pass(this.bilat, a);
   }
-  downTo(src, dst, thr = 0) { const u = this.down.uniforms; u.tCol.value = src.texture; u.uPx.value.set(1 / src.width, 1 / src.height); u.uThr.value = thr; this.pass(this.down, dst); }
+  downTo(src, dst, thr = 0, cap = 48) { const u = this.down.uniforms; u.uCap.value = cap; u.tCol.value = src.texture; u.uPx.value.set(1 / src.width, 1 / src.height); u.uThr.value = thr; this.pass(this.down, dst); }
 
   render(scene, cam, before) {
     const r = this.r, u = this.u, on = this.tune.on;
@@ -401,13 +401,16 @@ export class Post {
       this.pass(this.dofPre, this.dofA); this.dof.uniforms.tCol.value = this.dofA.texture; this.pass(this.dof, this.dofB); u.tDof.value = this.dofB.texture;
     }
     if (u.uBlur.value > 0.001 || u.uMem.value > 0.001 || u.uDream.value > 0.001 || u.uDread.value > 0.001) {
-      this.downTo(this.main, this.blH); this.downTo(this.blH, this.blA); this.blurPass(this.blA, this.blB, 1 + u.uBlur.value * 1.5);
-      if (u.uBlur.value > 0.5) this.blurPass(this.blA, this.blB, 2.5);
+      this.downTo(this.main, this.blH, 0, 6 / Math.max(u.uExp.value, 0.05)); this.downTo(this.blH, this.blA);
+      const b = u.uBlur.value, s = Math.max(0.6, Math.min(1.6, this.h / 720));
+      this.blurPass(this.blA, this.blB, 1);
+      if (b > 0.15) this.blurPass(this.blA, this.blB, 1 + b * 0.8 * s);
+      if (b > 0.55) this.blurPass(this.blA, this.blB, 1 + b * 1.2 * s);
     }
     u.tBlur.value = this.blA.texture;
     if (on.bloom) {
       let src = this.main;
-      this.mips.forEach((m, i) => { this.downTo(src, m, i ? 0 : this.tune.bloomThreshold / Math.max(u.uExp.value, 0.05)); src = m; });
+      this.mips.forEach((m, i) => { this.downTo(src, m, i ? 0 : this.tune.bloomThreshold / Math.max(u.uExp.value, 0.05), i ? 48 : Math.min(48, 24 / Math.max(u.uExp.value, 0.05))); src = m; });
       const ac = r.autoClear; r.autoClear = false;
       for (let i = this.mips.length - 1; i > 0; i--) { const m = this.mips[i]; this.up.uniforms.tCol.value = m.texture; this.up.uniforms.uPx.value.set(1 / m.width, 1 / m.height); this.pass(this.up, this.mips[i - 1]); }
       r.autoClear = ac;
