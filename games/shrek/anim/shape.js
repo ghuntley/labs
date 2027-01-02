@@ -48,7 +48,7 @@ export function measureShape(fig, S, key) {
   for (const r of rows) { r[0] = Math.min(r[0], Math.max(S.shoulder * 1.5, lim * 0.6)); r[1] = Math.min(r[1], lim); r[2] = Math.max(r[2], -lim * 0.8); }
   const core = rows.filter((_, i) => { const y = y0 + (i + 0.5) / N * (y1 - y0); return y > S.hipY - S.leg * 0.15 && y < armY; });
   const out = { y0, y1, rows, front: Math.max(...core.map(r => r[1])), back: -Math.min(...core.map(r => r[2])), wide: Math.max(...core.map(r => r[0])),
-    seat: Number.isFinite(seat) ? Math.min(S.leg * 0.4, Math.max(S.leg * 0.06, S.J[0].y - seat)) : S.leg * 0.12,
+    seat: Math.min(S.leg * 0.4, -Math.min(...core.map(r => r[2])) * 0.85 + 0.02 * S.leg, Number.isFinite(seat) ? Math.max(S.leg * 0.1, S.J[0].y - seat) : S.leg * 0.12),
     headBack: Number.isFinite(headBack) ? Math.max(0, hz - headBack) : S.headR, top: top || head.y + S.headR * 1.6, arm: Math.min(armR || S.arm * 0.1, S.arm * 0.3) };
   if (key) cache.set(key, out);
   return out;
