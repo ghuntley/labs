@@ -30,12 +30,10 @@ export function patchSkin(m, tag, { pars = '', body = '', after = '', uniforms =
   return true;
 }
 
-// In extreme close-up the mottling of the body map grows coarse, and the sheen meant for a grazing glance
-// lies in pale patches over a broad, nearly flat stretch of skin. `k` (0..1) evens the map out toward its
-// broad tones, softens the muscle relief and takes that sheen down.
-export const calm = k => [['vec3 alb = uTint * (bm.r * 1.25)', `bm = mix(bm, textureLod(tBody, vCUv, 5.0).rgb, ${k.toFixed(2)});\nvec3 alb = uTint * (bm.r * 1.25)`],
-  ['nm.xy * uBodyP.x', `nm.xy * uBodyP.x * ${(1 - k).toFixed(2)}`],
-  ['material.sheenColor = cSheen;', `material.sheenColor = cSheen * ${(1 - k).toFixed(2)};`]];
+// In extreme close-up the mottling of the body map grows coarse. `k` (0..1) evens it out toward its broad tones.
+export const calm = k => [['vec3 alb = uTint * (bm.r * 1.25)', `bm = mix(bm, textureLod(tBody, vCUv, 5.0).rgb, ${k.toFixed(2)});\nvec3 alb = uTint * (bm.r * 1.25)`]];
+// Sweat stays on the face. Under a hard lamp overhead its gloss lies in pale blotches across a bare torso.
+export const DRY = ['float sw = FX(7);', 'float sw = 0.0;'];
 
 // The navel painted into the cast's body map.
 const NAVEL_UV = [0.248, 0.2285];
@@ -84,7 +82,7 @@ export function navelDent(fig) {
   }
   if (best < 0) return null;
   const U = { awkDent: { value: new THREE.Vector4(0, P.getY(best), P.getZ(best), 0) }, awkDent2: { value: new THREE.Vector4() } };
-  if (!patchSkin(body.material, 'awkDent', { pars: PARS, body: BODY, after: REST, uniforms: U, swap: calm(0.7) })) return null;
+  if (!patchSkin(body.material, 'awkDent', { pars: PARS, body: BODY, after: REST, uniforms: U, swap: [...calm(0.7), DRY] })) return null;
   return {
     at(out) { body.getVertexPosition(best, out); return out.applyMatrix4(body.matrixWorld); },
     set(open, t = 0, ripple = 0, lumpAt = 0, lump = 0) { U.awkDent.value.w = open; U.awkDent2.value.set(t % 100, ripple, lumpAt, lump); },

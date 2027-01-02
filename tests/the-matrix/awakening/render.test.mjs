@@ -15,7 +15,7 @@ import { chooseHdri } from '../../../games/the-matrix/gfx/hdri.js';
 import { lensBlur } from '../../../games/the-matrix/gfx/frame.js';
 import { TUNE } from '../../../games/the-matrix/gfx/tuning.js';
 import { strands } from '../../../games/the-matrix/acts/awakening/view/mirrors.js';
-import { patchSkin, calm, navelDent } from '../../../games/the-matrix/acts/awakening/view/skin.js';
+import { patchSkin, calm, DRY, navelDent } from '../../../games/the-matrix/acts/awakening/view/skin.js';
 import { castMaterial, makeFx } from '../../../games/the-matrix/cast/shaders.js';
 import { resolve as resolveDress } from '../../../games/the-matrix/dress/config.js';
 import { propIds, decalIds } from '../../../games/the-matrix/dress/catalog.js';
@@ -189,6 +189,7 @@ test('additions to the skin still find their place in the cast shader', () => {
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute([0, 0, 0, 0], 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0], 4));
   const bone = new THREE.Bone(), body = new THREE.SkinnedMesh(g, castMaterial('body', { fx: makeFx(1.8, 1, null) })); body.add(bone); body.bind(new THREE.Skeleton([bone]));
   const w = navelDent({ bodyMesh: body }); assert.ok(w);
-  w.set(0.5, 1); assert.equal(compile(body.material).uniforms.awkDent.value.w, 0.5);
+  w.set(0.5, 1); const ws = compile(body.material); assert.equal(ws.uniforms.awkDent.value.w, 0.5);
+  assert.ok(src.includes(DRY[0]) && ws.fragmentShader.includes(DRY[1]), 'sweat stays off the bare torso');
   assert.ok(Math.abs(w.at(new THREE.Vector3()).y - 1.13) < 1e-4);
 });
