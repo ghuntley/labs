@@ -220,6 +220,7 @@ def build(S):
             n = sec.at(a)[1]; beacon(S, sec.P(a, z, 0.47), (n[0], n[1], 0), 'emerg', 40, 20)
         for s, z in ((1, -10), (1, -2), (1, 6), (-1, -6), (-1, 2), (-1, 10)): beacon(S, (s * 5.55, 3.85, z), (-1, 0, 0), 'emerg', 45, 16)
         for z in (-10, -5, 0, 5, 10): S.point((0, 4.5, z), 30, 'emerg', rng=14, rad=0.3, key=False)
+        S.spot((0, 5.5, -4), (0, -1, 0), 30, 'emerg', cone=60, rng=10, volumetric=1.0, key=False)
         # red leaking in around the forward bearing
         for a in np.linspace(1.3, TAU - 1.3, 7):
             p0, p1 = sec.P(a - 0.2, -13.7, 0.15), sec.P(a + 0.2, -13.7, 0.15); S.tube(lamp('out', 4), sec.path(a - 0.2, a + 0.2, -13.75, 0.1, 6), 0.04, n=5)
@@ -334,8 +335,8 @@ def furnish(S, sec, R):
                 if abs(c['z']) < 14: S.put(k, c['x'], c['y'], c['z'], c['ry'])
         S.put('crate0', 4.2, fl(4.2) - 0.12, 5.2, ry=0.3); S.put('case2', 4.2, fl(4.2) + 0.68, 5.2, ry=0.8)
         # three stairways into empty air
-        with S.at(m=sec.frame(1.75, 2.0, 0.1, 0.15)): S.put('stairs')
-        with S.at(m=sec.frame(TAU - 1.8, -6.0, 0.1, PI - 0.15)): S.put('stairs')
+        # two climb from the gallery roof toward the axis
+        S.put('stairs', 5.9, 4.55, 3.0, 0.35, sc=0.8); S.put('stairs', -5.9, 4.55, -4.0, PI + 0.35, sc=0.8)
         with S.at(m=sec.frame(2.6, 6.8, 0.1, PI / 2)): S.put('stairs')
         ground(S)
         # clutter in clusters at the edges
@@ -355,7 +356,7 @@ def ground(S):
         reach = G_.EDGE - abs(it['x']) + 0.3
         with S.on(it):
             if h:   # a hood tying the top back into the gallery
-                S.box(SLATE, -w / 2 - 0.1, h + 0.55, -reach, w / 2 + 0.1, h + 0.7, 0.25, bev=0.02); S.box(acc, -w / 2 - 0.1, h + 0.57, 0.25, w / 2 + 0.1, h + 0.68, 0.27, bev=0)
+                S.box(SLATE, -w / 2 - 0.1, h + 0.55, -reach, w / 2 + 0.1, h + 0.7, 0.25, bev=0.02); S.box(WORKS, -w / 2 + 0.1, h + 0.7, -reach, w / 2 - 0.1, h + 0.95, -0.1, bev=0); S.box(acc, -w / 2 - 0.1, h + 0.57, 0.25, w / 2 + 0.1, h + 0.68, 0.27, bev=0)
                 S.box(lamp(ch, 2.5), -w / 2 + 0.2, h + 0.54, 0.1, w / 2 - 0.2, h + 0.55, 0.16, bev=0)
                 for k in (-1, 1): S.box(SLATE, k * (w / 2 + 0.07) - 0.04, 0.3, -d / 2 - 0.08, k * (w / 2 + 0.07) + 0.04, h + 0.6, -d / 2 + 0.02, bev=0.01)
                 loom(S, [(-w * 0.3, h, -0.1), (-w * 0.3, h + 0.3, -0.3), (-w * 0.2, h + 0.4, -reach)], 5, 0.016, 0.05, seed=len(n))

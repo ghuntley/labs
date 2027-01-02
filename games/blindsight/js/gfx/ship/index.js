@@ -14,7 +14,7 @@ async function load(L, ctx) {
   const h = await loadSet(SETS[L.id], { variant: L.lookName || 'default' });
   const D = h.data;
   h.dressed = D.dressed; h.hooks = {}; h.extras = [...(D.extras || [])];
-  // A few carved slabs of the generated scenery stay on as the floor of Fab.
+  // Carved slabs of the generated scenery stay on just beneath the authored floor.
   const kept = D.keep || [];
   h.keep = { extras: e => e.k === 'screen' || e.k === 'field' || e.k === 'planet',
     items: it => !!it.tag || kept.some(k => it.prim === 'box' && it.m === k[0] && Math.abs(it.x - k[1]) < 0.05 && Math.abs(it.y - k[2]) < 0.05 && Math.abs(it.z - k[3]) < 0.05) };
@@ -34,7 +34,10 @@ async function load(L, ctx) {
     SU.uSK3.value.set(TUNE.normalK, TUNE.throughK, 0, 0);
   };
   const tick = rig(h, L, ctx);
-  h.built = () => activate();
+  h.built = S => {
+    activate();
+    if (kept.length) for (const o of S.root.children) if (o !== h.root && o.isMesh && o.geometry.attributes.aTan) o.position.y -= 0.08;
+  };
   const Z = D.zones || [];
   h.update = (dt, t) => {
     if (groups.length || h.chanK) push();

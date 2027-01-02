@@ -194,16 +194,25 @@ def export(S, name=None):
             e = 0 if k <= 0 else min(1.4, math.sqrt(k / ref)) if ref > 0 else min(1.2, 0.6 + 0.4 * k)
             t.append(r3(c / max(c.max(), 1e-6) * e, 3) + [anim.get('group', n) if (anim.get('pulse') or anim.get('flicker') or anim.get('live')) else -1])
         return t
+    def shafts(ls):
+        """Haze under the lamps marked volumetric, so that each look keeps its own beams."""
+        out = []
+        for l in ls:
+            if not l.get('volumetric') or l['type'] != 'spot': continue
+            p, d = A(l['pos']), A(l['dir']); t = min(6.0, p[1] / max(-d[1], 0.3)); e = p + d * t; c = lin2srgb(np.array(l['color']) / max(l['color']))
+            out.append(dict(k='shaft', x=l['pos'][0], y=l['pos'][1], z=l['pos'][2], tx=round(float(e[0]), 2), ty=round(float(e[1]), 2), tz=round(float(e[2]), 2),
+                            r=round(float(min(1.6, t * math.tan(l['angle']) * 0.5)), 2), color=int(c[0] * 255) << 16 | int(c[1] * 255) << 8 | int(c[2] * 255), a=round(0.012 * l['volumetric'] * min(1.5, l['intensity'] / 30), 4)))
+        return out
     sc.d['lights'] = lights(base)
     for p, b in S.probes: sc.probe(p, b)
     sc.d['look'] = S.look; sc.d['fx'] = S.fx; sc.d['bake'] = S.bake
     props = S.props + sum(1 for I in S.insts if kit.module(I['name']).meta.get('prop', True))
     decals = S.decals + sum(1 for ps in S.zparts.values() for p in ps if p.mat.cls == DECAL) + sum(1 for I in S.insts for p in kit.module(I['name']).parts if p.mat.cls == DECAL)
-    sc.d['data'] = dict(S.data, zones=S.zones, extras=S.extras, dressed=dict(props=props, decals=decals), chan=table(base))
+    sc.d['data'] = dict(S.data, zones=S.zones, extras=S.extras + shafts(sc.d['lights']), dressed=dict(props=props, decals=decals), chan=table(base))
     for n, v in S.looks.items():
         v = dict(v); ch = resolve(S, v.pop('mix')); d = dict(chan=table(ch), **v.pop('data', {}))
         e = dict(look=v.pop('look', {}), data=d, **v)
-        if 'share' not in e: e['lights'] = lights(ch)
+        if 'share' not in e: e['lights'] = lights(ch); d['extras'] = S.extras + shafts(e['lights'])
         else: d.pop('chan')
         sc.variant(n, **e)
     for f in glob.glob(f'{OUT}/{name}.*lit.bin') + glob.glob(f'{OUT}/{name}*_l*.webp'): os.remove(f)

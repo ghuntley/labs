@@ -5,11 +5,11 @@ from model import *
 import atlas
 
 # palette: pale composite, brushed alloy, graphite structure, a few signal colours
-BONE = comp('#c9c5bb'); BONE2 = comp('#aaa79f'); PALE = paint('#b9b8b2'); GREY = paint('#7d7f80'); SLATE = paint('#55585a', w=0.5)
+BONE = comp('#bcb8ae', w=0.3); BONE2 = comp('#a09d95', w=0.35); PALE = paint('#aeada6', w=0.45); GREY = paint('#787a7a', w=0.5); SLATE = worn('#55585a', w=0.6)
 GRAPH = dark('#34373a'); BLACK = rubber('#1b1c1d'); ALU = alloy('#b8bab9'); STEEL = steel('#8d9092'); GUN = steel('#55585c', 0.4)
 CHROME = chrome(); BRASS = alloy('#b08d57', 0.35); COPPER = alloy('#b87350', 0.35)
 ORANGE = paint('#c4622a', w=0.6); YELLOW = paint('#c79a2c', w=0.6); RED = paint('#9c2f26', w=0.5); TEAL = paint('#3f6f73', w=0.4); BLUE = paint('#3d5878', w=0.4)
-OLIVE = worn('#6b6d5c'); WHITE = comp('#dcdcd6', 0.3, 0.1); CARBON = Mat('carbon', '#3a3c3e', 0.35, 0.2, 0.1)
+OLIVE = worn('#6b6d5c'); WHITE = comp('#cfcfc9', 0.35, 0.15); CARBON = Mat('carbon', '#3a3c3e', 0.35, 0.2, 0.1)
 SCREENBG = gloss('#0c0e10', 0.15)
 WEB = cloth('#4a4a44', 'webbing', w=0.1); WEB2 = cloth('#8a5a2c', 'webbing', w=0.1); WEB3 = cloth('#6d6a5e', 'webbing', w=0.1)
 CABLES = [rubber('#1c1d1f', 0.55), rubber('#2b2d30', 0.55), rubber('#5a2a22', 0.5), rubber('#2c3c52', 0.5), rubber('#8a8478', 0.6), rubber('#7a5a22', 0.5)]
@@ -171,7 +171,7 @@ family('case0', _crate, '#3c3f42', 0.55, 0.22, 0.4, 'l4', '#e0e8ff', 0.5); famil
 
 def _bag(g, c, w=0.6, h=0.4, d=0.4, seed=0):
     """A soft stowage bag with straps."""
-    m = cloth(c, 'fabric', w=0.15)
+    m = fabric(c, 1.9, 0.15, s_=0.6)
     s = superellipsoid(w, h, d, 0.35, 0.3, 16, 10); s = displace(s, 0.012, 6, seed, 2); g.add(m, s, T(0, h / 2, 0))
     for sx in (-0.25, 0.25):
         x = sx * w; g.strap(WEB, [(x, 0.02, d / 2 - 0.02), (x, h * 0.3, d / 2 + 0.008), (x, h * 0.75, d / 2 + 0.008), (x, h + 0.004, d * 0.3), (x, h + 0.004, -d * 0.3), (x, h * 0.75, -d / 2 - 0.008)], 0.035, up=(0, 0, 1))

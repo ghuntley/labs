@@ -14,7 +14,7 @@ def build(only=None):
     C = S.channel
     C('key', '#eceeec'); C('key2', '#a8bcd4', 0.8); C('fail', '#e8e4dc'); C('warm', 2700); C('bio', '#a8ecff'); C('fab', '#ffd0a0'); C('hot', '#ff6a28', flicker=0.35)
     C('cryo', '#a8d0ff'); C('bridge', '#90b0f0'); C('red', '#ff3020'); C('emerg', '#ff2a14', 0); C('screen', '#ffffff'); C('tent', 2500); C('guide', '#ffc890')
-    C('out', '#ff4a30', 0, live=True); C('nerve', '#50c8e8'); C('holo', '#a0c8f0'); C('aux', '#ffd8b0'); C('dome', '#8098c8'); C('side', '#ffdcc0')
+    C('out', '#ff4a30', 0, live=True); C('nerve', '#50c8e8'); C('holo', '#a0c8f0'); C('aux', '#ffd8b0'); C('dome', '#a8b8d8'); C('side', '#ffdcc0')
     for n in names:
         S.region(n, *SPAN[n], sees=SEES[n]); PARTS[n](S)
     P = dict(dome=[((0, 1.8, -40), [-4.4, 0, -44.4, 4.4, 4.6, -35.6])], bridge=[((0, 1.6, -32.7), [-3.7, 0, -35.5, 3.7, 3.2, -30])], crypt=[((0, 1.6, -23), [-3.4, 0, -30, 3.4, 3.5, -16])],
@@ -32,7 +32,7 @@ def build(only=None):
     S.variant('night', {'*': 0.25, 'key': ('#5878c8', 0.12), 'key2': ('#4060b0', 0.5), 'fail': 0, 'side': ('#7890d0', 0.25), 'bio': ('#60c0e0', 0.45), 'warm': 0.2, 'guide': ('#ff9040', 1.2),
                         'screen': 0.8, 'nerve': 1.0, 'tent': 0.5, 'red': 0.8, 'cryo': 0.4, 'holo': 0.6, 'out': 0, 'emerg': 0, 'hot': 0.4},
               look=dict(exp=1.5, sat=0.95, vig=0.55, fog=0x05070c), bake=dict(target=0.15), data=dict(screens=0.8))
-    S.variant('alarm', {'*': 0.15, 'key': 0.0, 'key2': ('#ff4020', 0.2), 'side': ('#ff7050', 0.2), 'emerg': dict(c='#ff2a14', k=1.0, pulse=dict(depth=0.5, hz=0.8), group='emerg'),
-                        'fail': dict(c='#ffb090', k=0.25, flicker=dict(depth=0.8, hz=2.5), group='fail'), 'out': 0, 'guide': ('#ff4020', 1.2), 'screen': ('#ff8070', 0.8), 'hot': 0.6, 'red': 1.0, 'cryo': ('#ff6040', 0.3)},
-              look=dict(fog=0x140806, dens=0.01, vig=0.5, vol=1.0, shade=[1.04, 0.96, 0.95], high=[1.08, 0.96, 0.92]), bake=dict(target=0.3), data=dict(alarm=1, grime=1.6, spinK=0.2))
+    S.variant('alarm', {'*': 0.15, 'key': 0.0, 'key2': ('#ff4020', 0.2), 'side': ('#ffc0a0', 0.3), 'emerg': dict(c='#ff3a20', k=1.0, pulse=dict(depth=0.5, hz=0.8), group='emerg'),
+                        'fail': dict(c='#ffd8c0', k=0.35, flicker=dict(depth=0.8, hz=2.5), group='fail'), 'out': 0, 'guide': ('#ff4020', 1.2), 'screen': ('#ff8070', 0.8), 'hot': 0.6, 'red': 1.0, 'cryo': ('#ff6040', 0.3)},
+              look=dict(fog=0x140806, dens=0.01, vig=0.5, vol=1.0, shade=[1.02, 0.97, 0.97], high=[1.05, 0.98, 0.95], sat=0.85), bake=dict(target=0.28), data=dict(alarm=1, grime=1.6, spinK=0.2))
     return S

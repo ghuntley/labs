@@ -16,16 +16,18 @@ DOOR = [(-1.25, 0), (1.25, 0), (1.25, 2.05), (0.8, 2.55), (-0.8, 2.55), (-1.25, 
 def doorway(w=1.25, h=2.55, c=0.5, y0=0.0): return [(-w, y0), (w, y0), (w, h - c), (w - c, h), (-w + c, h), (-w, h - c)]
 
 
+def arch_outline(o, i, y0=-0.2):
+    """An inverted U between an outer and an inner doorway."""
+    O = fillet(doorway(*o, y0), [0, 0, 0.1, 0.1, 0.1, 0.1], 3); I = fillet(doorway(*i, y0), [0, 0, 0.08, 0.08, 0.08, 0.08], 3)
+    return np.vstack([O[1:], O[:1], I[:1], I[1:][::-1]])
+
+
 @mod(prop=False, aor=0.3)
 def gate(g):
     """Pressure frame between compartments, open in the middle."""
-    inner = fillet(doorway(1.25, 2.55, 0.5, -0.3), [0, 0, 0.12, 0.12, 0.12, 0.12], 3)
-    outer = fillet(doorway(1.75, 3.05, 0.75, -0.3), [0, 0, 0.2, 0.2, 0.2, 0.2], 3)
-    g.ext(SLATE, outer, 0.4, z=-0.2, holes=[inner], bev=0.03)
-    mid = fillet(doorway(1.42, 2.72, 0.58, -0.3), [0, 0, 0.15, 0.15, 0.15, 0.15], 3)
-    g.ext(GRAPH, mid, 0.52, z=-0.26, holes=[inner], bev=0.02)
-    lip = fillet(doorway(1.29, 2.59, 0.52, -0.3), [0, 0, 0.12, 0.12, 0.12, 0.12], 3)
-    g.ext(ALU, lip, 0.56, z=-0.28, holes=[inner], bev=0.01)
+    g.ext(SLATE, arch_outline((1.75, 3.05, 0.75), (1.25, 2.55, 0.5)), 0.4, z=-0.2, bev=0.03)
+    g.ext(GRAPH, arch_outline((1.42, 2.72, 0.58), (1.25, 2.55, 0.5)), 0.52, z=-0.26, bev=0.02)
+    g.ext(ALU, arch_outline((1.29, 2.59, 0.52), (1.25, 2.55, 0.5)), 0.56, z=-0.28, bev=0.01)
     g.box(Mat('tread', '#77797a', 0.45, 1, 0.2), -1.25, -0.05, -0.3, 1.25, 0.012, 0.3, bev=0.005)
     for s in (-1, 1):
         g.box(lamp('key', 4), s * 1.25 - 0.012, 0.5, -0.03, s * 1.25 + 0.012, 1.9, 0.03, bev=0)
@@ -45,7 +47,7 @@ def hatch(g, r=1.0, y=1.2, ch='key', heavy=False, body=GREY):
         k = 1.0 if not heavy else 1.5
         g.lathe(SLATE, 0, 0, 0, [(r * 1.28, 0), (r * 1.28, 0.1 * k), (r * 1.2, 0.2 * k), (r * 1.06, 0.22 * k), (r * 1.02, 0.12 * k), (r, 0.1 * k)], 48, axis='z')
         g.lathe(body, 0, 0, 0.1 * k, [(r, 0), (r * 0.97, 0.06), (r * 0.8, 0.1), (r * 0.75, 0.08), (r * 0.3, 0.1), (r * 0.25, 0.14), (0, 0.15)], 48, axis='z')
-        g.torus(lamp(ch, 3), 0, 0, 0.215 * k, r * 1.12, 0.015, 64, 4, axis='z')
+        g.torus(lamp(ch, 1.8), 0, 0, 0.215 * k, r * 1.12, 0.012, 64, 4, axis='z')
         n = 12 if heavy else 8
         for i in range(n):
             with g.at(rz=i / n * TAU):

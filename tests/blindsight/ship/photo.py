@@ -1,4 +1,4 @@
-"""Photographic surface layers, cut from four generated sheets of 2x2 orthographic panels.
+"""Photographic surface layers, cut from generated sheets of 2x2 orthographic panels.
 The sheets live in $SHIP_PHOTO (or $BS_SRC/ship-photo). Without them the layers already shipped are reused."""
 import os, glob
 import numpy as np, cv2
@@ -11,8 +11,9 @@ SPEC = {
     'p_deck': ('b', 0, 0.006, 5, 0.16, 0.0), 'p_heavy': ('b', 1, 0.07, 9, 0.15, 0.4), 'p_life': ('b', 2, 0.08, 10, 0.12, 0.4), 'p_lab': ('b', 3, 0.05, 8, 0.08, 0.0),
     'p_pad': ('c', 0, 0.03, 10, 0.05, 0.0), 'p_hull': ('c', 1, 0.02, 7, 0.14, 0.3), 'p_grow': ('c', 2, 0.06, 9, 0.1, 0.0), 'p_foil': ('c', 3, 0.01, 6, 0.1, 0.8),
     'p_ctrl': ('d', 0, 0.015, 8, 0.1, 0.1), 'p_case': ('d', 1, 0.02, 8, 0.1, 0.0), 'p_cryo': ('d', 2, 0.07, 9, 0.12, 0.5), 'p_food': ('d', 3, 0.05, 9, 0.12, 0.1),
+    'p_cloth': ('e', 0, 0, 6, 0.05, 0.0), 'p_lock': ('e', 1, 0.015, 7, 0.12, 0.0), 'p_cab': ('e', 2, 0.015, 7, 0.12, 0.0), 'p_steel': ('e', 3, 0, 2, 0.15, 0.0),
 }
-LEVEL = {'p_lab': 0.55, 'p_panel': 0.52, 'p_pad': 0.55, 'p_deck': 0.4, 'p_ctrl': 0.26, 'p_avion': 0.28, 'p_grow': 0.3, 'p_heavy': 0.3, 'p_works': 0.32}
+LEVEL = {'p_cloth': 0.7, 'p_lock': 0.62, 'p_cab': 0.62, 'p_steel': 0.6, 'p_lab': 0.55, 'p_panel': 0.52, 'p_pad': 0.55, 'p_deck': 0.4, 'p_ctrl': 0.26, 'p_avion': 0.28, 'p_grow': 0.3, 'p_heavy': 0.3, 'p_works': 0.32}
 INSET = {'p_case': 0.03, 'p_deck': 0.004}
 
 

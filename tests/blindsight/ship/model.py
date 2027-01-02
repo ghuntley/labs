@@ -11,8 +11,8 @@ LAYERS = [('plain', 1.0), ('paint', 1.2), ('plastic', 0.6), ('brushed', 0.8), ('
           ('plating', 2.4), ('greeble', 1.6), ('ribbed', 0.5), ('braid', 0.2), ('tread', 0.6), ('clean', 2.4), ('ripstop', 1.0), ('worn', 1.0),
           ('frost', 1.0), ('mesh', 0.3), ('cast', 1.0), ('velcro', 0.3), ('hazard', 0.5), ('knurl', 0.1), ('cells', 0.6), ('wrap', 0.6)]
 NPROC = len(LAYERS)
-PHOTO = ['p_works', 'p_panel', 'p_avion', 'p_bags', 'p_deck', 'p_heavy', 'p_life', 'p_lab', 'p_pad', 'p_hull', 'p_grow', 'p_foil', 'p_ctrl', 'p_case', 'p_cryo', 'p_food']
-LAYERS += [(n, {'p_deck': 2.0, 'p_hull': 2.4, 'p_panel': 2.4, 'p_pad': 1.6, 'p_foil': 1.2}.get(n, 1.8)) for n in PHOTO]
+PHOTO = ['p_works', 'p_panel', 'p_avion', 'p_bags', 'p_deck', 'p_heavy', 'p_life', 'p_lab', 'p_pad', 'p_hull', 'p_grow', 'p_foil', 'p_ctrl', 'p_case', 'p_cryo', 'p_food', 'p_cloth', 'p_lock', 'p_cab', 'p_steel']
+LAYERS += [(n, {'p_deck': 2.0, 'p_hull': 2.4, 'p_panel': 2.4, 'p_pad': 1.6, 'p_foil': 1.2, 'p_cloth': 1.6, 'p_steel': 1.0}.get(n, 1.8)) for n in PHOTO]
 LIDX = {n: i for i, (n, _) in enumerate(LAYERS)}
 LSIZE = dict(LAYERS)
 
@@ -49,10 +49,11 @@ class Mat:
         return c, [L, q(s.r), q(s.m), q(s.w)]
 
 
-def photo(name, c='#ffffff', r=0.55, m=0.0, k=1.0, **kw):
+def photo(name, c='#ffffff', r=0.55, m=0.0, k=1.0, w=0.0, **kw):
     """A photographic layer. The shader doubles its tint, so k=1 shows the picture as it is."""
     from common import lin2srgb
-    return Mat(name, tuple(lin2srgb(lin(c) * 0.5 * k)), r, m, 0.0, **kw)
+    return Mat(name, tuple(lin2srgb(lin(c) * 0.5 * k)), r, m, w, **kw)
+def fabric(c='#ffffff', k=1.0, w=0.4, **kw): return photo('p_cloth', c, 0.8, 0, k, w, mode=SOFT, **kw)
 def paint(c='#b8b6b0', r=0.48, w=0.35, **k): return Mat('paint', c, r, 0.0, w, **k)
 def comp(c='#c4c2bc', r=0.42, w=0.2, **k): return Mat('plastic', c, r, 0.0, w, **k)        # moulded composite
 def worn(c='#8a8c8c', r=0.55, w=0.6, **k): return Mat('worn', c, r, 0.0, w, **k)

@@ -176,7 +176,7 @@ def _lid(g, side, k, R=4.62):
     P = np.stack([side * np.sin(u) * np.cos(v) * r, np.cos(u) * np.cos(v) * r, np.sin(v) * r], -1)
     m = grid(P, np.stack([u * r, v * r], -1)); c = (m.P * m.N).sum()
     inner = m.flip() if c > 0 else m; outer = m if c > 0 else m.flip()
-    g.add(photo('p_hull', k=1.5), inner)
+    g.add(photo('p_pad', '#c8d0dc', 0.7, k=0.8), inner)
     o = outer.copy(); o.P = o.P * 1.012; g.add(GRAPH, o)
     g.tube(ALU, P[:, 0] * 0.995, 0.04, n=6); g.tube(GRAPH, P[:, -1] * 0.99, 0.05, n=6)
     for j in (6, 12, 18): g.tube(SLATE, P[j] * 0.985, 0.035, n=5)
@@ -198,9 +198,9 @@ def dome(S):
         dk = disc(R + 0.1, 64); dk.UV = dk.P[:, [0, 2]].copy(); S.add(photo('p_deck', r=0.45, m=0.2), dk, T(0, 0, cz), lm=1.2)
         S.floor(DECK.k(0.8), -1.5, -36.5, 1.5, -35.5, 0.002, lm=1)
         gap = 0.36
-        S.lathe(SLATE, 0, 0, cz, [(R - 0.25, 0), (R - 0.2, 0.35), (R - 0.1, 0.45), (R + 0.5, 0.45), (R + 0.6, 0.3), (R + 0.6, -1.5)], 72, a0=gap, a1=TAU - gap)
-        S.lathe(lamp('guide', 1.5), 0, 0, cz, [(R - 0.262, 0.06), (R - 0.255, 0.1)], 72, a0=gap, a1=TAU - gap)
-        S.lathe(ALU, 0, 0, cz, [(R - 0.12, 0.45), (R - 0.1, 0.5), (R + 0.05, 0.5), (R + 0.07, 0.45)], 72, a0=gap, a1=TAU - gap)
+        S.lathe(SLATE, 0, 0, cz, [(R - 0.25, 0), (R - 0.2, 0.35), (R - 0.1, 0.45), (R + 0.5, 0.45), (R + 0.6, 0.3), (R + 0.6, -1.5)], 72, a0=gap, a1=TAU - gap, inside=True)
+        S.lathe(lamp('guide', 1.5), 0, 0, cz, [(R - 0.262, 0.06), (R - 0.255, 0.1)], 72, a0=gap, a1=TAU - gap, inside=True)
+        S.lathe(ALU, 0, 0, cz, [(R - 0.12, 0.45), (R - 0.1, 0.5), (R + 0.05, 0.5), (R + 0.07, 0.45)], 72, a0=gap, a1=TAU - gap, inside=True)
         fdecal(S, 'ringmark', 0, 0, cz, 4.0, '#a0a4a8', 0.3)
         for r in (1.2, 3.0): S.torus(GRAPH, 0, 0, cz, r, 0.02, 64, 4)
         # slender glazing bars, kept clear of the view ahead
@@ -211,7 +211,6 @@ def dome(S):
             S.tube(GRAPH, pts, 0.03, n=6)
         S.lathe(GRAPH, 0, y0 + R - 0.12, cz, [(0, 0), (0.5, 0), (0.6, 0.1), (0.5, 0.2), (0, 0.22)], 20)
         S.cyl(lamp('dome', 3), 0, y0 + R - 0.13, cz, 0.3, 0.012, n=20)
-        S.add(glass('#8090a0', 0.03), sphere(R + 0.02, 48, 24, t0=0.05).flip(), T(0, y0, cz))
         # handrail
         rail = [(math.sin(a) * (R - 0.3), 1.0, cz + math.cos(a) * (R - 0.3)) for a in np.linspace(0.6, TAU - 0.6, 48)]
         S.tube(ALU, rail, 0.022, n=8)
@@ -238,10 +237,11 @@ def dome(S):
                 n = f'lid{"lr"[sd > 0]}{i}'; S.put(n, 0, y0, cz, tag=n, moves=True)
                 lids.append(dict(tag=n, axis=[0, 0, -sd], swing=round(1.75 - i * 0.52, 3), lag=round(i * 0.08, 2)))
         S.data['dome'] = dict(at=[0, y0, cz], lids=lids)
-        S.point((0, 3.6, cz), 6, 'dome', rng=9, rad=0.5)
-        for a in (1.2, 2.4, 3.9, 5.1): S.point((math.sin(a) * 3.8, 0.5, cz + math.cos(a) * 3.8), 1.5, 'dome', rng=5, rad=0.2, key=False)
+        S.point((0, 3.0, cz), 24, 'dome', rng=10, rad=0.6)
+        for a in (0.9, 2.4, 3.9, 5.4): S.aim((math.sin(a) * 3.6, 0.7, cz + math.cos(a) * 3.6), (math.sin(a) * 3.0, 3.5, cz + math.cos(a) * 3.0), 10, 'dome', cone=90, rng=7, rad=0.2, key=False)
+        for a in (1.2, 2.4, 3.9, 5.1): S.point((math.sin(a) * 3.8, 0.5, cz + math.cos(a) * 3.8), 4, 'dome', rng=6, rad=0.3, key=False)
         S.area((0.8, 3.0, cz - 6), (4, 0, 0), (0, 3, 0), 1.0, 'out', d=(0, -0.3, 1), rng=16)
-        S.aim((-2.5, 3.2, cz + 1.5), (-1, 1.4, cz - 1.8), 9, 'dome', cone=70, rng=9, rad=0.3, key=True, shadow=False)
+        S.aim((-2.2, 2.8, cz + 1.5), (-1, 1.4, cz - 1.8), 9, 'dome', cone=70, rng=9, rad=0.3, key=True, shadow=False)
 
 
 # ------------------------------------------------------------------ spine
@@ -255,7 +255,7 @@ def spine4(g):
     Aa, Zz = np.meshgrid(aa, zz); rr = SR + 0.07 * (0.5 + 0.5 * np.cos(Zz * TAU / 0.5)) ** 0.7
     P = np.stack([np.cos(Aa) * rr, SCY + np.sin(Aa) * rr, Zz], -1)
     m = grid(P, np.stack([Aa * SR, Zz], -1)); c = ((m.P - (0, SCY, 0)) * m.N)[:, :2].sum()
-    g.add(cloth('#8d8a82', 'ripstop', 0.7, 0.15), m.flip() if c > 0 else m)
+    g.add(fabric('#c8c4bc', 0.85, 0.15), m.flip() if c > 0 else m)
     arc_ = lambda z, off, n=32: [spine_pt(a, z, off) for a in np.linspace(-0.9, PI + 0.9, n)]
     g.sweep(SLATE, [(-0.1, -0.12), (0.1, -0.12), (0.1, 0.12), (-0.1, 0.12)], arc_(2.0, 0.06), closed=True, up=(0, 0, 1), fixed_up=True)
     g.tube(ALU, arc_(0.0, 0.0), 0.025, n=6)
@@ -291,15 +291,25 @@ def spine4(g):
         strip(g, p0, p1, 'key', 3.5, 0.06, 5, d=d, rng=7)
 
 
+def collar(S):
+    """A bulkhead plate closing the gap between the round spine and a square room."""
+    o = [(-2.3, 0), (2.3, 0), (2.3, 3.4), (-2.3, 3.4)]
+    endwall(S, ARMOR, o, 0, 1.3, 2.6)
+    S.ext(SLATE, arch_outline((1.6, 2.9, 0.65), (1.3, 2.6, 0.5)), 0.16, bev=0.02)
+    S.box(lamp('guide', 2), -0.6, 2.72, 0.16, 0.6, 2.76, 0.17, bev=0)
+
+
 def spine(S):
     with S.inz('spine'):
         for i, z in enumerate((16, 20, 28)): S.put('spine4', 0, 0, z, PI if i == 1 else 0, lg='fail' if i == 1 else 'key')
         for z in (17, 20.5, 27, 29.5): beacon(S, (0.9, 2.75, z), (-0.5, -1, 0), 'emerg', 7, 8)
+        for z, ry in ((22, 0), (26, PI), (30, 0)):
+            with S.at(0, 0, z + (0.02 if ry == 0 else -0.02), ry): collar(S)
         # Sarasti's alcove
         room(S, -1.9, 5.8, 22, 26, 3.2, DECK.k(0.8), ARMOR, ch=0.5)
         ribs(S, -1.9, 5.8, (22.15, 25.85), 3.2, 0.5, GRAPH)
         S.put('tent3', 4.3, 0, 24, -PI / 2, sc=0.95)
-        S.point((2.6, 2.5, 24), 7, 'red', rng=7, rad=0.3); S.point((4.5, 2.6, 22.8), 4, 'red', rng=5)
+        S.point((2.6, 2.5, 24), 9, 'red', rng=7, rad=0.3); S.point((4.5, 2.6, 22.8), 4, 'red', rng=5)
         downlight(S, (2.6, 3.15, 24), (0, -1, 0), 'red', 0, 0.15)
         strip(S, (-1.2, 2.95, 22.6), (-1.2, 2.95, 25.4), 'key2', 4, 0.06, 4, d=(0.5, -1, 0), rng=6)
         with S.at(-1.88, 0, 24, PI / 2):
@@ -401,10 +411,10 @@ def fab(S):
     R = random.Random(21)
     with S.inz('fab', 'fab'):
         wall = photo('p_heavy', r=0.55, k=1.5, s_=1.4)
-        room(S, -w, w, z0, z1, h, hide(), wall, WORKS, doors='n', ch=0.8)
-        # the carved deck of the generated scenery is the visible floor here
+        room(S, -w, w, z0, z1, h, photo('p_deck', '#f0e8dc', 0.5, 0.2, 1.2), wall, WORKS, doors='n', ch=0.8)
+        # the carved deck slab of the generated scenery stays on as a subfloor
         S.data.setdefault('keep', []).append(['deck', 0, -0.15, 40])
-        ribs(S, -w, w, (34.3, 37, 40, 43, 45.7), h, 0.8, worn('#5a5c5a'), 0.3, 0.25)
+        ribs(S, -w, w, (34.3, 37, 40, 43, 45.7), h, 0.8, worn('#5a5c5a'), 0.3, 0.3)
         f = S.item('fab'); S.put('fabplant', f['x'], 0, f['z'], f['ry'])
         # reactor hatch
         with S.at(0, 0, z1 - 0.02, PI):
@@ -448,7 +458,9 @@ def fab(S):
         for x, z, ch in ((-1.2, 37, 'fab'), (1.5, 40, 'key2'), (-0.8, 43.3, 'fail'), (2.8, 43.5, 'fab')):
             S.rod(GRAPH, (x, h, z), (x, 4.0, z), 0.02); S.lathe(GRAPH, x, 3.8, z, [(0.35, 0), (0.3, 0.08), (0.1, 0.25), (0, 0.25)], 20)
             S.cyl(lamp(ch, 4), x, 3.82, z, 0.28, 0.01, n=20); S.spot((x, 3.75, z), (0, -1, 0), 45, ch, cone=100, rng=12, rad=0.2, key=True, volumetric=1)
-        S.point((0, 3.2, 40), 8, 'key2', rng=12, rad=1.0, shadow=False, key=False)
+        S.point((0, 3.2, 40), 12, 'key2', rng=12, rad=1.0, shadow=False, key=False)
+        S.aim((0, 3.8, 40), (-4, 1.5, 40), 25, 'fab', cone=90, rng=10, rad=0.4, key=False)
         S.aim((1.5, 3.8, 41), (0, 1.8, 46), 20, 'fab', cone=70, rng=10, rad=0.3, key=False)
         for x, z in ((-3.5, 34.4), (3.5, 45.6)): beacon(S, (x, 4.0 if x < 0 else 3.0, z), (0, 0, 1 if z < 40 else -1), 'emerg', 14, 12)
+        S.spot((0, 4.2, 40), (0, -1, 0), 20, 'emerg', cone=90, rng=10, volumetric=1.0, key=False)
         for x, z, n in ((-1.5, 39, 'd_burn'), (0.5, 41, 'd_stain'), (1, 37.5, 'd_scuff'), (-2, 44, 'd_spill')): fdecal(S, n, x, 0, z, 2.2, '#100c08', 0.45, rot=x)

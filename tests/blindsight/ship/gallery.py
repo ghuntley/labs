@@ -13,7 +13,7 @@ EDGE, TOP = 5.45, 1.35          # inner face and height of the gallery's footing
 GW = 1.8                        # width of one gallery unit
 RUST, OCHRE, SAGE, NAVY = worn('#a35a38'), worn('#ad8a48'), worn('#62785f'), worn('#4a6080')
 TREAD = Mat('tread', '#80827f', 0.45, 1.0, 0.2)
-GRATE = Mat('grate', '#6c6e6e', 0.5, 1.0, 0.2)
+GRATE = Mat('grate', '#5c5e5e', 0.55, 0.6, 0.2)
 HAZ = Mat('hazard', '#c79a2c', 0.5)
 
 
@@ -57,7 +57,7 @@ def _bayp(g, tex, acc, ch, body=SLATE, depth=0.55, extra='', k=1.1, glow_=0.0, u
         g.put('bag1', -0.3, 0.06, -0.32, sc=0.9); g.put('case2', 0.45, 0.06, -0.3, ry=0.2)
     elif extra == 'bench':
         g.box(body.k(0.9), -0.83, 0, z, 0.83, 0.8, -0.15, bev=0.015); g.box(acc, -0.83, 0.7, -0.15, 0.83, 0.76, -0.14, bev=0)
-        for i in range(3): plate(g, body.k(0.8), -0.55 + i * 0.55, 0.38, -0.15, 0.5, 0.55, 0.015, c=0.02); g.cc(GRAPH, -0.55 + i * 0.55, 0.58, -0.13, 0.18, 0.02, 0.02)
+        for i in range(2): g.skin(photo('p_cab', k=0.9), -0.41 + i * 0.82, 0.36, -0.147, 0.82, 0.64, (0, 0, 1, 0.7))
         g.put('tablet', 0.3, 0.8, -0.35, ry=0.3); g.put('case1', -0.4, 0.8, -0.38, sc=0.7)
     elif extra == 'glass':
         g.panel(glass('#a0c8c8', 0.08), 0, 1.15, -0.16, GW - 0.14, 2.15); g.box(ALU, -0.015, 0.06, -0.18, 0.015, 2.22, -0.14, bev=0)
@@ -68,7 +68,7 @@ def _display(g, acc, ch, a='s_orbit', b='s_nav', c='s_wave'):
     """A wall of displays over a work surface."""
     _back(g, m=WORKS)
     g.box(acc, -0.88, 0, -0.9, 0.88, 0.75, -0.3, bev=0.02)
-    for i in range(3): plate(g, acc.k(0.85), -0.58 + i * 0.58, 0.38, -0.3, 0.54, 0.6, 0.015, c=0.03); g.cc(GRAPH, -0.58 + i * 0.58, 0.6, -0.28, 0.16, 0.02, 0.02)
+    for i in range(2): g.skin(photo('p_lock', acc.c, 0.5, k=2.0), -0.43 + i * 0.86, 0.38, -0.297, 0.86, 0.7, (0, 0, 1, 0.75))
     g.box(GRAPH, -0.9, 0.75, -0.9, 0.9, 0.8, -0.12, bev=0.01); g.box(lamp(ch, 2), -0.8, 0.73, -0.16, 0.8, 0.75, -0.14, bev=0)
     with g.at(-0.3, 0.803, -0.4, rx=-PI / 2): g.skin(photo('p_ctrl', k=1.5), 0, 0, 0, 0.8, 0.4, (0, 0, 1, 0.5))
     g.box(GRAPH, -0.88, 0.8, -0.95, 0.88, 2.2, -0.7, bev=0.02)
@@ -159,7 +159,7 @@ def footing(g, it, w, d, acc, ch, back=True, front=0.12):
             g.box(SLATE, -w / 2 + 0.1, -0.9, -reach, w / 2 - 0.1, 0.25, -d / 2, bev=0.02)
             for i in range(3): run(g, (ALU, COPPER, acc)[i], [(-w / 4 + i * w / 4, 0.3, -d / 2), (-w / 4 + i * w / 4, 0.3 + 0.1 * i, -reach)], 0.04)
     x0 = it['x'] - s * (d / 2 + front); x1 = x0 - s * 0.75
-    drape(g, Mat('rubber', '#2c2e30', 0.8, 0, 0), x0, x1, it['z'] - w / 2, it['z'] + w / 2, 0.008, lm=1.0)
+    drape(g, GRATE, x0, x1, it['z'] - w / 2, it['z'] + w / 2, 0.008, lm=1.0)
     drape(g, acc, x1, x1 - s * 0.06, it['z'] - w / 2, it['z'] + w / 2, 0.01, 1)
 
 
@@ -218,8 +218,7 @@ def deckwork(S):
         drape(S, em, xi, xi + s * 0.08, z0, z1, 0.009, 1)
         for z in (z0, z1 - 0.08): drape(S, em, x0, x1, z, z + 0.08, 0.009)
     # a darker runner down the middle with cross seams
-    drape(S, Mat('rubber', '#45464a', 0.7, 0, 0), -0.7, 0.7, -1.0, 13.4, 0.004, 1, lm=1.0)
-    drape(S, Mat('rubber', '#45464a', 0.7, 0, 0), -0.7, 0.7, -13.4, -7.0, 0.004, 1, lm=1.0)
+    for z0, z1 in ((-1.0, 13.4), (-13.4, -7.0)): drape(S, photo('p_deck', '#e8e0d8', 0.4, 0.25, 0.75), -0.8, 0.8, z0, z1, 0.004, 1, lm=1.0)
     # service trenches under grating
     for s in (-1, 1):
         for z0, z1 in ((-1.0, 12.0), (-12.5, -7.0)):
@@ -229,7 +228,7 @@ def deckwork(S):
     R = random.Random(12)
     for x, z in ((2.8, 0.0), (-3.0, 0.6), (3.3, -1.6), (-2.9, -7.4), (3.0, 4.2), (-2.6, 2.0), (0.0, 3.6), (3.6, -4.6), (-3.3, -1.8), (2.4, 11.8)):
         with S.at(x, fl(x) + 0.012, z, rz=tilt(x)):
-            S.box(GRAPH, -0.42, -0.01, -0.42, 0.42, 0.006, 0.42, bev=0); S.box(TREAD if R.random() < 0.5 else GRATE, -0.38, 0, -0.38, 0.38, 0.012, 0.38, bev=0)
+            S.box(GRAPH, -0.42, -0.01, -0.42, 0.42, 0.006, 0.42, bev=0); S.tskin(photo('p_deck', r=0.5, m=0.3, k=0.7) if R.random() < 0.6 else photo('p_lock', k=0.5), 0, 0.01, 0, 0.78, 0.78, (0, 0, 0.5, 0.5))
             S.box(YELLOW.k(0.8), -0.1, 0.01, 0.28, 0.1, 0.018, 0.32, bev=0)
     for z in np.arange(-12.2, 13, 2.0):
         for x in (-3.4, 3.4): S.cyl(STEEL, x, fl(x) - 0.03, z, 0.04, 0.04, n=8, caps='t')
