@@ -1,5 +1,5 @@
 // Per-character bearing: which idle, gait and gestures each cast member uses.
-// gesture scales conversational hand motion; still damps idle sway; breath scales breathing.
+// gesture scales conversational hand motion, keepArms holds the arms in their idle pose, breath scales breathing.
 
 const S = (idle, o = {}) => ({ idle, gesture: 1, breath: 1, fidget: 1, talk: null, walk: null, fight: 'fight_idle', ...o });
 
@@ -10,7 +10,7 @@ export const STYLES = {
   smith: S('idle_agent', { gesture: 0.15, fidget: 0, talk: 'calm', breath: 0.4, fight: 'fight_idle_agent', keepArms: 0.85, blink: 0.3 }),
   brown: S('idle_agent2', { gesture: 0.1, fidget: 0, talk: 'calm', breath: 0.4, fight: 'fight_idle_agent', keepArms: 0.9, blink: 0.3 }),
   jones: S('idle_agent2', { gesture: 0.1, fidget: 0, talk: 'calm', breath: 0.4, fight: 'fight_idle_agent', keepArms: 0.9, blink: 0.3 }),
-  cypher: S('idle_loose', { gesture: 1.1, talk: 'cool', walk: 'walk_cool', fidget: 1.3 }),
+  cypher: S('idle_loose', { gesture: 1.1, talk: 'cool', walk: 'walk_cool', fidget: 1.3, sit: 'sit_2' }),
   tank: S('idle_eager', { gesture: 1.1 }),
   dozer: S('idle_heavy', { gesture: 0.7 }),
   mouse: S('idle_eager', { gesture: 1.2, talk: 'intense', fidget: 1.4 }),
@@ -20,7 +20,7 @@ export const STYLES = {
   priestess: S('idle_f', { gesture: 0.5, talk: 'calm', fidget: 0.3 }),
   spoonboy: S('idle', { gesture: 0.4, talk: 'calm', fidget: 0.3 }),
   child: S('idle_eager', { gesture: 0.8 }),
-  choi: S('idle_loose', { gesture: 1.1, talk: 'cool', walk: 'walk_cool' }),
+  choi: S('idle_loose', { gesture: 1.1, talk: 'cool', walk: 'walk_cool', sit: 'sit_2' }),
   dujour: S('idle_f2', { gesture: 0.8 }),
   rhineheart: S('idle_poised', { gesture: 0.6, talk: 'sure', keepArms: 0.5 }),
   courier: S('idle_2', { gesture: 0.9 }),

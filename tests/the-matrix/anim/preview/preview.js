@@ -57,10 +57,21 @@ function gun(len) { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.Bo
 function dress(name, fig) {
   props.clear();
   for (const s of ['handL', 'handR']) fig.socket(s).clear();
-  if (/^sit|sit_down|stand_up/.test(name) && !/floor/.test(name)) box(0, 0.225, -0.05, 0.45, 0.45, 0.45);
-  if (/sit_type|sit_eat|sit_table/.test(name)) box(0, 0.73, 0.65, 1, 0.04, 0.6);
-  if (/^(lie|lie_front|lie_down|wake)$/.test(name)) box(0, 0.25, 0, 0.9, 0.5, 2);
-  if (/lie_chair|chair_/.test(name)) { box(0, 0.3, 0, 0.6, 0.6, 0.4); box(0, 0.72, -0.55, 0.6, 0.08, 0.85, 0x8a6a50, 25 * Math.PI / 180); box(0, 0.45, 0.55, 0.5, 0.08, 0.8, 0x8a6a50, 0.3); }
+  const m = clips[name]?.m || {};
+  if (m.kind === 'sit' && m.seat) box(0, m.seat / 2, -0.05, 0.45, m.seat, 0.45);
+  if (/sit_type|sit_eat|sit_table|sit_slump/.test(name)) box(0, 0.73, 0.65, 1, 0.04, 0.6);
+  if (m.kind === 'lie' && m.seat) box(0, m.seat / 2, 0, 0.9, m.seat, 2);
+  if (m.kind === 'chair') {
+    const r = 25 * Math.PI / 180, l = 14 * Math.PI / 180;
+    box(0, 0.55, 0.02, 0.54, 0.1, 0.55); box(0, 0.55 + 0.45 * Math.sin(r), -0.22 - 0.45 * Math.cos(r), 0.52, 0.1, 0.9, 0x8a6a50, r);
+    box(0, 0.52 - 0.28 * Math.sin(l), 0.28 + 0.28 * Math.cos(l), 0.46, 0.09, 0.56, 0x8a6a50, l);
+    for (const s of [-1, 1]) box(s * 0.36, 0.76, 0, 0.1, 0.06, 0.5);
+  }
+  const prop = (sx, sy, sz, y = 0, z = 0, c = 0x202020) => { const g = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), new THREE.MeshStandardMaterial({ color: c })); g.position.set(0, y, z); fig.attach('handR', g); };
+  if (/phone/.test(name)) prop(0.015, 0.14, 0.05);
+  if (/drink|carry_front/.test(name)) prop(0.07, 0.12, 0.07, 0.02, 0, 0x88aa99);
+  if (/carry_side/.test(name)) prop(0.1, 0.3, 0.4, -0.17);
+  if (/carry_light|^search$/.test(name)) prop(0.04, 0.04, 0.2, 0, 0.05);
   if (/^(type|operate)$/.test(name)) box(0, 0.52, 0.7, 1, 1.04, 0.5);
   if (/lean_wall|wall_slam/.test(name)) box(0, 1.2, -0.35, 2, 2.4, 0.1, 0x777777).material.opacity = 0.35;
   if (/wall_run_l/.test(name)) box(0.5, 1.5, 0, 0.05, 3, 3, 0x777777).material.opacity = 0.3;
@@ -73,7 +84,7 @@ function dress(name, fig) {
   if (/minigun/.test(name)) fig.attach('handR', gun(0.9));
 }
 function aim(view, c, dist, o) {
-  const [az, el] = Array.isArray(view) ? view : ({ front: [0, 8], side: [90, 5], rside: [-90, 5], q: [35, 12], qr: [-35, 12], back: [180, 10], top: [0, 80], qb: [145, 15] })[view] || [35, 12];
+  const [az, el] = Array.isArray(view) ? view : ({ front: [0, 8], side: [90, 5], rside: [-90, 5], q: [35, 12], qr: [-35, 12], back: [180, 10], top: [0, 80], qb: [145, 15], p: [65, 8] })[view] || [35, 12];
   const a = az * Math.PI / 180, e = el * Math.PI / 180;
   cam.position.set(c[0] + Math.sin(a) * Math.cos(e) * dist, c[1] + Math.sin(e) * dist, c[2] + Math.cos(a) * Math.cos(e) * dist);
   cam.lookAt(c[0], c[1], c[2]);
@@ -121,6 +132,64 @@ window.P = {
         g.fillStyle = '#fff'; g.font = '11px sans-serif'; g.fillText(`${i === 0 || per > 1 ? (row.label || row.clip) + ' ' : ''}${t.toFixed(2)}`, x + 3, y + 11);
         g.strokeStyle = '#222'; g.strokeRect(x, y, W, H);
       }
+    }
+    return out.toDataURL('image/jpeg', 0.88);
+  },
+  // Run scripted situations through the real simulation and animator.
+  async live(o) {
+    const { runScene, SCENES } = await import('./scenes.js');
+    anim ||= await (await import(G + 'anim/index.js')).createAnim({ tier: 'high', assets: { buffer: async p => (await fetch(G + p)).arrayBuffer() } });
+    const W = o.w || 240, H = o.h || 240, list = o.scenes.map(n => [n, o.at || SCENES[n.split(':')[0]].at]);
+    const cols = Math.max(...list.map(l => l[1].length));
+    out.width = cols * W; out.height = list.length * H;
+    const g2 = out.getContext('2d'); g2.fillStyle = '#222'; g2.fillRect(0, 0, out.width, out.height);
+    renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
+    for (const f of figs) if (f) { f.fig.dispose(); } figs.length = 0;
+    for (let r = 0; r < list.length; r++) {
+      const [name, times] = list[r], R2 = await runScene(name), { g, sc } = R2;
+      props.clear();
+      for (const c of sc.set?.colliders || []) {
+        if (c.box) box(...c.box, 0x8a8078).material.opacity = 0.6;
+        if (c.ramp) { const [x, y, z, sx, rise, sz] = c.ramp, a = Math.atan2(rise, sz); box(x, y + rise / 2 - 0.02, z, sx, 0.04, Math.hypot(rise, sz), 0x8a8078, -a); }
+      }
+      if (sc.props === 'sit') box(0, 0.225, -0.05, 0.45, 0.45, 0.45);
+      if (sc.props === 'chair') { const rr = 25 * Math.PI / 180; box(0, 0.55, 0.02, 0.54, 0.1, 0.55); box(0, 0.55 + 0.45 * Math.sin(rr), -0.22 - 0.45 * Math.cos(rr), 0.52, 0.1, 0.9, 0x8a6a50, rr); }
+      const live = new Map(), ctx = { g, world: g.world, ground: (x, y, z) => g.world.ground(x, y, z)?.y ?? y, dist: 2, held: {} };
+      const v = new THREE.Vector3();
+      let t = 0, i = 0;
+      while (i < times.length) {
+        const before = g.time; await R2.step(1 / 60); t += 1 / 60;
+        const dt = g.time - before;
+        for (const a of g.actors.values()) {
+          let L = live.get(a);
+          if (!L) { const fig = await figure(live.size, o.cast ? a.cast + ':' + a.costume : null); fig.root.visible = true; L = { fig, an: anim.bind(fig, a), tp: a.teleported, held: {} }; live.set(a, L); }
+          const { fig, an } = L;
+          fig.root.position.fromArray(a.pos); fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ');
+          if (L.tp !== a.teleported) { L.tp = a.teleported; an.reset(); fig.teleport?.(); }
+          for (const s of ['handL', 'handR']) if (L.held[s] !== a.held[s]) {
+            for (const ch of [...fig.socket(s).children]) ch.removeFromParent();
+            const id = (L.held[s] = a.held[s]); if (!id) continue;
+            if (/pistol|deagle/.test(id)) fig.attach(s, gun(0.2)); else if (/rifle|shotgun/.test(id)) fig.attach(s, gun(0.75)); else if (/smg/.test(id)) fig.attach(s, gun(0.35));
+            else { const m = new THREE.Mesh(new THREE.BoxGeometry(...(/duffel/.test(id) ? [0.2, 0.3, 0.5] : [0.015, 0.14, 0.05])), new THREE.MeshStandardMaterial({ color: 0x202020 })); if (/duffel/.test(id)) m.position.y = -0.17; fig.attach(s, m); }
+          }
+          an.update(dt * a.timeScale, a, ctx); fig.update(dt * a.timeScale, ctx);
+        }
+        if (t + 1e-6 < times[i]) continue;
+        const ctr = [0, 0, 0];
+        for (const L of live.values()) { L.fig.root.updateMatrixWorld(true); L.fig.bones.hips.getWorldPosition(v); ctr[0] += v.x / live.size; ctr[1] += v.y / live.size; ctr[2] += v.z / live.size; }
+        ctr[1] = o.cy ?? Math.max(0.8, sc.follow ? ctr[1] : 0.95);
+        sun.target.position.set(ctr[0], 0, ctr[2]); sun.position.set(ctr[0] + 2.5, ctr[1] + 6, ctr[2] + 4);
+        aim(o.view || sc.view || 'q', ctr, o.dist || sc.dist || 4.6, o);
+        renderer.render(scene, cam);
+        g2.drawImage(renderer.domElement, i * W, r * H);
+        g2.fillStyle = 'rgba(0,0,0,.55)'; g2.fillRect(i * W, r * H, W, 26); g2.fillStyle = '#fff'; g2.font = '10px sans-serif';
+        g2.fillText(`${i === 0 ? name + ' ' : ''}${t.toFixed(2)}`, i * W + 3, r * H + 10);
+        g2.fillText([...live.values()].map(L => ((L.an.actClip || L.an.auto?.clip)?.name || (L.an.ragW > 0.5 ? 'ragdoll' : L.an.moveW > 0.5 ? 'moving' : L.an.cur?.name)) + (L.an.upClip && L.an.upW > 0.3 ? '+' + L.an.upClip.name : '')).join(' | '), i * W + 3, r * H + 22);
+        g2.strokeStyle = '#222'; g2.strokeRect(i * W, r * H, W, H);
+        i++;
+      }
+      for (const L of live.values()) { L.an.dispose(); L.fig.dispose(); }
+      figs.length = 0;
     }
     return out.toDataURL('image/jpeg', 0.88);
   },

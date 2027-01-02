@@ -1,12 +1,25 @@
 # Animation pipeline
 
 ```
-python3 fetch.py                                   # sources into $MX_SRC (/tmp/mx/src)
+node --test tests/the-matrix/anim/anim.test.mjs    # from the repo root; needs nothing else
+```
+
+Rebuilding the library, from this directory:
+
+```
+export MX_SRC=/tmp/mx/src
+python3 fetch.py                                   # download sources
 blender -b --python dump_fbx.py -- $MX_SRC/rbd 14 $MX_SRC/rbref/*.fbx $MX_SRC/rb/*.fbx
 python3 retarget.py                                # needs numpy, scipy
 node build.mjs [clip,prefix*,group]                # writes assets/anim/*.mxa and anim/clips.gen.js
-node sheet.mjs /tmp/out.jpg jab,cross --view side  # contact sheets
-node --test tests/the-matrix/anim/*.test.mjs
 ```
 
-`lib/key.mjs` is the key-pose solver, `lib/motion.mjs` edits mocap, `clips/` defines every clip.
+Reviewing (needs Chrome and `npm i --prefix /tmp/pw playwright-core`):
+
+```
+node sheet.mjs /tmp/out.jpg jab,cross --view side       # contact sheets; --pair, --at, --per, --src
+node live.mjs /tmp/out.jpg stairs,finisher:finisher_b   # runtime scenes from preview/scenes.js
+node review.mjs /tmp/review                             # the standard review set
+```
+
+`lib/key.mjs` is the key-pose solver, `lib/motion.mjs` edits mocap, `lib/gait.mjs` builds cycles, `clips/` defines every clip. `sources/used.json` records where each clip came from.

@@ -3,7 +3,7 @@
 //
 // Angles are degrees: [pitch, yaw, roll] = bend forward, turn to the left, lean to the left.
 // Positions are metres in the actor's frame: +X left, +Y up, +Z forward.
-import { M, B, NB, CH, Pose, sk, Q, add, sub, mul, mix, dot, cross, len, norm, rotY, clamp, lerp, smooth, DEG, Seq, lq, setL, wq, wp, fixTwist, HAND_POSES, setHand, HIPS, SPINE, CHEST, UCHEST, NECK, HEAD } from './motion.mjs';
+import { M, B, NB, CH, Pose, sk, Q, add, sub, mul, mix, dot, cross, len, norm, rotY, clamp, lerp, smooth, DEG, Seq, lq, setL, wq, wp, fixTwist, steadyTwist, HAND_POSES, setHand, HIPS, SPINE, CHEST, UCHEST, NECK, HEAD } from './motion.mjs';
 import { REST } from '../../../../games/the-matrix/core/rig.js';
 
 export const E = a => Q.e(a[0] * DEG, a[1] * DEG, -a[2] * DEG);
@@ -98,7 +98,7 @@ function torso(p, s) {
     const hp = sk.point([0, 0, 0], 0, UCHEST, 0, 0.3, 0.02);
     let tgt = s.look; if (X.sq && s.spinLook) tgt = add(X.piv, Q.rot(X.sq, sub(tgt, X.piv)));
     const d = Q.rot(Q.inv(cq), norm(sub(tgt, hp)));
-    const yaw = clamp(Math.atan2(d[0], d[2]), -1.35, 1.35), pitch = clamp(-Math.asin(clamp(d[1], -1, 1)), -0.9, 0.9);
+    const ay = Math.atan2(d[0], d[2]), yaw = clamp(ay, -1.35, 1.35), pitch = clamp(-Math.asin(clamp(d[1], -1, 1)), -0.9, 0.9);
     const lq_ = Q.slerp([0, 0, 0, 1], Q.e(pitch, yaw, 0), s.lookW ?? 1);
     hq = Q.mul(lq_, hq);
   }
@@ -167,7 +167,17 @@ function footW(f, i, fr, X) {
 }
 const spaceQ = (sp, fr) => (sp === 'b' ? Q.y(fr.yaw) : sp === 'p' ? wq(HIPS) : sp === 'c' ? wq(UCHEST) : sp === 'h' ? wq(HEAD) : [0, 0, 0, 1]);
 
-function applyHand(p, i, h) {
+// Bend direction of limb i perpendicular to the axis from its root to `at`.
+function bendOf(i, at, pole) {
+  const d = norm(sub(at, wp(sk.limbs[i].u))), b = sub(pole, mul(d, dot(pole, d))), l = len(b);
+  return { d, b: l > 1e-4 ? mul(b, 1 / l) : null, l };
+}
+// Rotate unit vector a toward b about axis d.
+function turnAbout(a, b, d, u) {
+  const ang = Math.atan2(dot(cross(a, b), d), dot(a, b));
+  return Q.rot(Q.axis(d, ang * u), a);
+}
+function applyHand(p, i, h, rec) {
   const L = sk.limbs[i], g = L.s;
   let at = h.at;
   if (h.grip > 0 && h.q) at = mix(at, sub(at, Q.rot(h.q, [0.08 * g, -0.03, 0])), h.grip);
@@ -179,24 +189,33 @@ function applyHand(p, i, h) {
   setL(p, shb, Q.mul(lq(p, shb), Q.e(0, -fw * g, up * g)));
   sk.fk(p, shb, L.e + 1);
   setL(p, L.e, [0, 0, 0, 1]);
-  sk.ik(p, i, at[0], at[1], at[2], h.pole[0], h.pole[1], h.pole[2], false, 1, 0.015);
+  const B0 = bendOf(i, at, h.pole);
+  let pole = h.pole;
+  if (rec) { rec.arm[i] = B0; if (rec.fixArm?.[i]) pole = rec.fixArm[i]; }
+  sk.ik(p, i, at[0], at[1], at[2], pole[0], pole[1], pole[2], false, 1, 0.015);
   // wrist relative: [flex toward palm, deviation toward thumb, twist]
   const wr = h.wr;
   const relq = Q.mul(Q.mul(Q.x(wr[2] * DEG), Q.y(-wr[1] * DEG * g)), Q.z(-wr[0] * DEG * g));
-  let w = Q.mul(wq(L.l), relq);
-  if (h.q) w = h.qw === undefined || h.qw >= 1 ? h.q : Q.slerp(w, h.q, h.qw);
-  // keep the wrist inside a plausible range
   const fq = wq(L.l);
-  let r = Q.mul(Q.inv(fq), w);
-  const twq = M.qnorm([r[0], 0, 0, r[3]]);
-  let sw = Q.mul(r, Q.inv(twq)); const sv = Q.log(sw), sa = len(sv);
-  const lim = h.lim || 1.45; if (sa > lim) { sw = Q.exp(mul(sv, lim / sa)); r = Q.mul(sw, twq); }
+  // keep the wrist inside a plausible range
+  const local = q => {
+    let r = Q.mul(Q.inv(fq), q);
+    const twq = M.qnorm([r[0], 0, 0, r[3]]);
+    let sw = Q.mul(r, Q.inv(twq)); const sv = Q.log(sw), sa = len(sv);
+    const lim = h.lim || 1.45; if (sa > lim) { sw = Q.exp(mul(sv, lim / sa)); r = Q.mul(sw, twq); }
+    return r;
+  };
+  let r = relq;
+  if (h.la) r = Q.slerp(h.la, h.lb, h.u); // travel between the wrists solved at the keys
+  else if (h.q) r = local(h.q);
   setL(p, L.e, r);
   setHand(p.c, i, h.f);
 }
-function applyFoot(p, i, f) {
+function applyFoot(p, i, f, rec) {
   const L = sk.limbs[2 + i];
-  sk.ik(p, 2 + i, f.at[0], f.at[1], f.at[2], f.pole[0], f.pole[1], f.pole[2], false, 1, 0.01);
+  let pole = f.pole;
+  if (rec) { rec.leg[i] = bendOf(2 + i, f.at, f.pole); if (rec.fixLeg?.[i]) pole = rec.fixLeg[i]; }
+  sk.ik(p, 2 + i, f.at[0], f.at[1], f.at[2], pole[0], pole[1], pole[2], false, 1, 0.01);
   sk.setWorld(p, L.e, f.q);
   setL(p, L.e + 1, Q.x(f.toe));
   sk.fkLimb(p, L);
@@ -213,11 +232,11 @@ function fitHips(p, feet) {
   if (drop > 0) { p.p[1] -= Math.min(drop, 0.3); sk.fk(p); }
 }
 
-function finish(p, s, hs, fs) {
+function finish(p, s, hs, fs, rec) {
   if (s.fit !== false) fitHips(p, fs);
-  for (let i = 0; i < 2; i++) applyFoot(p, i, fs[i]);
-  for (let i = 0; i < 2; i++) applyHand(p, i, hs[i]);
-  fixTwist(p, 0.55);
+  for (let i = 0; i < 2; i++) applyFoot(p, i, fs[i], rec);
+  for (let i = 0; i < 2; i++) applyHand(p, i, hs[i], rec);
+  if (!rec) fixTwist(p, 0.55);
   for (const k in s.ch || {}) p.c[CH[k]] = s.ch[k];
   return p;
 }
@@ -293,9 +312,21 @@ export function anim(dur, keys, o = {}) {
   const chans = [...new Set(keys.flatMap(k => Object.keys(k.s.ch || {})))];
   const cCh = chans.length ? mk(s => chans.map(c => s.ch?.[c] ?? (c === 'look' ? 1 : 0)), 'body') : null;
   const anySpin = keys.some(k => k.s.spin);
-  const n = Math.max(2, Math.round(dur * fps) + 1), fr = [];
+  const n = Math.max(2, Math.round(dur * fps) + 1), fr = [], recs = [];
   // lag fades out at the ends so the first and last frames match their keys
   const lt = (t, l) => { if (loop || !l) return t + l; const w = Math.min(1, t / 0.1, (dur - t) / 0.1); return t - l * Math.max(0, w); };
+  // each key solved on its own, for wrists and elbows to travel between
+  const solved = [];
+  const keyPose = i => {
+    if (solved[i]) return solved[i];
+    const sp = keys[i].s, p = new Pose(), X = torso(p, sp), fr0 = frameOf(sp, X), rec = { arm: [], leg: [] };
+    const fs = [footW(sp.fL, 0, fr0, X), footW(sp.fR, 1, fr0, X)];
+    if (sp.fit !== false) fitHips(p, fs);
+    finish(p, { fit: false }, [handW(sp.L, 0, fr0, X), handW(sp.R, 1, fr0, X)], fs, rec);
+    const ci = Q.inv(wq(UCHEST));
+    return (solved[i] = { wr: [0, 1].map(k => lq(p, sk.limbs[k].e)), bend: [0, 1].map(k => Q.rot(ci, rec.arm[k].b || [0, -1, 0])) });
+  };
+  for (let k = 0; k < keys.length; k++) keyPose(k);
   for (let f = 0; f < n; f++) {
     const t = (f / (n - 1)) * dur;
     const hv = cHip(lt(t, lag.hip)).v, sv = cSp(lt(t, lag.spine)).v, dv = cHead(lt(t, lag.head)).v;
@@ -323,18 +354,73 @@ export function anim(dur, keys, o = {}) {
       const sh = wp(sk.limbs[i].u), ra = sub(a.at, sh), rb = sub(b.at, sh), la = len(ra), lb = len(rb);
       let at = mix(a.at, b.at, u);
       const arc = Bq.arc ?? o.arc ?? 0.6;
-      if (arc > 0 && la > 0.05 && lb > 0.05) { const sph = add(sh, mul(norm(sub(at, sh)), lerp(la, lb, u))); at = mix(at, sph, arc); }
+      if (arc > 0 && la > 0.05 && lb > 0.05) {
+        let dir = norm(sub(at, sh));
+        const na = mul(ra, 1 / la), nb = mul(rb, 1 / lb), opp = dot(na, nb);
+        if (opp < -0.3) {
+          // opposite targets: swing through the front of the body rather than through the shoulder
+          const fw = Q.rot(wq(UCHEST), [0.3 * (i ? -1 : 1), 0, 1]), mid = norm(add(add(na, nb), mul(fw, 1.2)));
+          const w = clamp(u, 0, 1), sw = w < 0.5 ? norm(mix(na, mid, w * 2)) : norm(mix(mid, nb, w * 2 - 1));
+          dir = norm(mix(dir, sw, smooth((-opp - 0.3) / 0.4)));
+        }
+        const sph = add(sh, mul(dir, lerp(la, lb, u))); at = mix(at, sph, arc);
+      }
       if (Bq.via) { const w = Math.sin(Math.PI * clamp(u, 0, 1)); for (let d = 0; d < 3; d++) at[d] += Bq.via[d] * w; }
-      let q = null, qw = 1;
-      if (a.q && b.q) q = Q.slerp(a.q, b.q, clamp(u, 0, 1)); else if (a.q) { q = a.q; qw = 1 - clamp(u, 0, 1); } else if (b.q) { q = b.q; qw = clamp(u, 0, 1); }
-      return { at, pole: norm(mix(a.pole, b.pole, u)), q, qw, wr: mix(a.wr, b.wr, u), f: mix(a.f, b.f, clamp(u, 0, 1)), grip: lerp(a.grip, b.grip, clamp(u, 0, 1)), lim: Math.max(a.lim, b.lim) };
+      const q = a.q && b.q ? Q.slerp(a.q, b.q, clamp(u, 0, 1)) : a.q || b.q;
+      const ka = keyPose(c.i), kb = keyPose(c.j);
+      const viaLocal = (a.q || b.q) && (!a.q || !b.q || M.qangle(a.q, 0, b.q, 0) > 1.6);
+      let pole = norm(mix(a.pole, b.pole, u));
+      // swing the elbow the way the solved keys suggest when the poles disagree
+      if (dot(a.pole, b.pole) < 0.3) { const cq = wq(UCHEST); pole = norm(mix(Q.rot(cq, ka.bend[i]), Q.rot(cq, kb.bend[i]), clamp(u, 0, 1))); if (dot(ka.bend[i], kb.bend[i]) < -0.7) pole = norm(add(pole, Q.rot(cq, [0, -0.8 * Math.sin(Math.PI * clamp(u, 0, 1)), -0.3 * Math.sin(Math.PI * clamp(u, 0, 1))]))); }
+      return { at, pole, q, qa: a.q, qb: b.q, la: viaLocal ? ka.wr[i] : null, lb: kb.wr[i], u: clamp(u, 0, 1), wr: mix(a.wr, b.wr, u), f: mix(a.f, b.f, clamp(u, 0, 1)), grip: lerp(a.grip, b.grip, clamp(u, 0, 1)), lim: Math.max(a.lim, b.lim) };
     });
     s.ch = {}; if (cCh) { const v = cCh(t).v; chans.forEach((c, i) => (s.ch[c] = v[i])); }
-    fr.push(finish(p, { ...s, fit: false }, hs, fs));
+    const rec = { arm: [], leg: [], p: p.clone(), hs, fs, ch: s.ch };
+    fr.push(finish(p, { ...s, fit: false }, hs, fs, rec)); recs.push(rec);
   }
+  // Second pass: keep elbows and knees from flipping where a pole lines up with its limb.
+  const win = Math.max(2, Math.round(0.07 * fps));
+  let fixed = false;
+  for (const [k, fk] of [['arm', 'fixArm'], ['leg', 'fixLeg']]) for (let i = 0; i < 2; i++) {
+    const tr = steadyBend(recs.map(r => r[k][i]), win, loop);
+    if (tr) { fixed = true; tr.forEach((b, f) => { if (b) (recs[f][fk] ||= [])[i] = b; }); }
+  }
+  if (fixed) recs.forEach((r, f) => { if (r.fixArm || r.fixLeg) { const p = r.p; sk.fk(p); fr[f] = finish(p, { ch: r.ch, fit: false }, r.hs, r.fs, r); } });
   const seq = new Seq(fr, dur, { loop });
+  steadyTwist(seq, 0.55);
   if (o.life) life(seq, o.life);
   return seq;
+}
+
+// Repair a track of bend directions. Returns replacement poles (null where untouched) or null.
+function steadyBend(tr, win, loop) {
+  const n = tr.length;
+  const ang = (a, b, d) => Math.atan2(dot(cross(a, b), d), dot(a, b));
+  const carry = (b, d) => { const v = sub(b, mul(d, dot(b, d))); return len(v) > 1e-4 ? norm(v) : null; };
+  const good = tr.map(t => t.b && t.l > 0.2);
+  let bad = good.some(g => !g);
+  for (let f = 1; f < n && !bad; f++) if (Math.abs(ang(tr[f - 1].b, tr[f].b, tr[f].d)) > 0.9) bad = true;
+  if (!bad || !good.some(Boolean)) return null;
+  // mark unreliable stretches, including abrupt swings
+  const ok = good.slice();
+  for (let f = 1; f < n; f++) if (good[f] && good[f - 1] && Math.abs(ang(tr[f - 1].b, tr[f].b, tr[f].d)) > 0.9) for (let k = Math.max(1, f - win); k < Math.min(n - 1, f + win); k++) ok[k] = false;
+  const out = tr.map(() => null);
+  for (let f = 0; f < n; f++) {
+    if (ok[f]) continue;
+    let e = f; while (e < n && !ok[e]) e++;
+    const a = f - 1, z = e;
+    for (let k = f; k < e; k++) {
+      const d = tr[k].d;
+      const A = a >= 0 ? carry(tr[a].b, d) : null, Z = z < n ? carry(tr[z].b, d) : null;
+      let b = A && Z ? turnAbout(A, Z, d, smooth((k - a) / (z - a))) : A || Z;
+      if (!b) continue;
+      // keep some of the authored direction where it is merely weak
+      if (tr[k].b && !good[k] && !(A && Z)) b = turnAbout(b, tr[k].b, d, smooth(tr[k].l / 0.2) * 0.5);
+      out[k] = b;
+    }
+    f = e;
+  }
+  return out;
 }
 
 // Subtle organic drift layered on a keyed sequence.

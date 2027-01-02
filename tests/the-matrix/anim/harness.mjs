@@ -23,25 +23,36 @@ export function fakeFig(k = 1) {
 
 export async function rig(o = {}) {
   const anim = await loadAnim();
-  const set = { id: 't', floor: 0, colliders: o.colliders || [], anchors: {} };
-  const g = new Game(makeEnv({ sets: { t: set } }), { headless: true, quiet: true });
+  const set = { id: 't', floor: 0, colliders: o.colliders || [], anchors: {}, ...(o.set || {}) };
+  const g = new Game(makeEnv({ sets: { t: set }, combat: null }), { headless: true, quiet: true });
   g.state = 'play'; g.lines = o.lines || {}; await g.stage('t');
-  const a = g.spawn('a', o.cast || 'civilian', o.at || [0, 0, 0, 0], o.spawn || {});
+  const a = g.spawn('a', o.cast || 'civilian', o.at || [0, 0, 0, 0], { seed: 3, ...(o.spawn || {}) });
   const fig = fakeFig(o.k || 1), an = anim.bind(fig, a);
   const ctx = { g, world: g.world, ground: (x, y, z) => g.world.ground(x, y, z)?.y ?? y, dist: 2, held: {} };
-  const v = new THREE.Vector3();
+  const v = new THREE.Vector3(), q = new THREE.Quaternion();
+  const others = [];
   const R = {
-    anim, g, a, fig, an, ctx,
+    anim, g, a, fig, an, ctx, others,
+    // a second animated actor in the same world
+    add(id, cast = 'civilian', at = [0, 0, 1, Math.PI], spawn = {}) {
+      const b = g.spawn(id, cast, at, { seed: 5 + others.length, ...spawn }), f = fakeFig(1), n = anim.bind(f, b);
+      const O = { a: b, fig: f, an: n, at(bn) { f.root.updateMatrixWorld(true); f.bones[bn].getWorldPosition(v); return [v.x, v.y, v.z]; } };
+      others.push(O); return O;
+    },
     step(sec = 1 / 60, each, dt = 1 / 60) {
       const n = Math.max(1, Math.round(sec / dt));
       for (let i = 0; i < n; i++) {
         each?.(i * dt, dt); g.step(dt);
         fig.root.position.fromArray(a.pos); fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ');
         an.update(dt, a, ctx);
+        for (const O of others) { O.fig.root.position.fromArray(O.a.pos); O.fig.root.rotation.set(O.a.pitch, O.a.yaw, O.a.roll, 'YXZ'); O.an.update(dt, O.a, ctx); }
         R.after?.(i);
       }
     },
     at(b) { fig.root.updateMatrixWorld(true); fig.bones[b].getWorldPosition(v); return [v.x, v.y, v.z]; },
+    // world direction of a bone's local axis
+    dir(b, ax = [0, 0, 1]) { fig.root.updateMatrixWorld(true); fig.bones[b].getWorldQuaternion(q); v.fromArray(ax).applyQuaternion(q); return [v.x, v.y, v.z]; },
+    done() { an.dispose(); for (const O of others) O.an.dispose(); },
     // drive the actor directly
     drive(speed, dir = [0, 0, 1]) { a.ctrl = (act, dt) => { act.speed = speed; act.moveDir = dir; act.pos[0] += dir[0] * speed * dt; act.pos[2] += dir[2] * speed * dt; act.settle(dt); }; },
   };

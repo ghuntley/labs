@@ -38,7 +38,7 @@ const on = (d, spec, b, o = [0, 0, 0]) => add(V(d, at(spec, b)), o);
 function down(t, d, from, o = {}) {
   const span = d - t, h = o.h ?? 0.95, land = t + span * (o.land ?? 0.62), yaw = o.yaw || 0, end = P(DOWNED, { rot: [-88, yaw, 0] });
   const r = o.roll || 0;
-  return [[t + 0.02, from], [t + 0.02 + Math.min(0.1, span * 0.15), fly({ hip: [0, 0.95, -0.1], rot: [-28, yaw * 0.2, r], spine: [-15, 0, 0], head: [5, 0, 0], ...flail, ...splay }), 'snap'],
+  return [[t + 0.02, from], [t + 0.02 + Math.min(0.1, span * 0.15), fly({ hip: [0, 0.95, -0.1], rot: [-28, yaw * 0.2, r], spine: [-15, 0, 0], head: [5, 0, 0], ...flail, ...splay }), 'out3'],
     [t + (land - t) * 0.55, fly({ hip: [0, h, -0.1], rot: [-65, yaw * 0.6, r], spine: [10, 0, 0], head: [20, 0, 0], ...flail, ...splay }), 'out'],
     [land, P(end, { rot: [-92, yaw, 0], spine: [0, 0, 0], head: [15, 0, 0], ...splay, L: W([0.5, 0.25, -0.3], { f: 'open' }), R: W([-0.5, 0.25, -0.3], { f: 'open' }) }), 'in'],
     [land + (d - land) * 0.4, P(end, { hip: [0, 0.19, 0], spine: [14, 0, 0], head: [28, 10, 0] }), 'out'], [d, end]];
@@ -51,10 +51,10 @@ function pair(name, dist, o) {
   const last = c.hits[c.hits.length - 1];
   def(name, m => o.a(m, dist), { limb: o.limb, face: 'effort', pair: { clip: vn, dist, yaw: 3.1416 }, ...(o.meta || {}) });
   def(vn, m => {
-    const s = o.v({ ...m, hits: c.hits, hit: c.hits[0], last }, dist);
+    const s = o.v({ ...m, hits: c.hits, hit: c.hits[0], last, fps: 60 }, dist);
     if (!o.stay && o.travel !== 0) s.setTravel([0, 0, -(o.travel ?? 1.2)], (u, t) => 1 - (1 - clamp((t - last) / 0.7, 0, 1)) ** 2);
     return s;
-  }, { dur: vdur, hits: [], hold: !o.stay, face: 'pain', fade: 0.06, noik: 1, kind: 'paired', ...(o.stay ? {} : { end: 'down' }), pair: { clip: name, dist, yaw: 3.1416 }, ...(o.vmeta || {}) });
+  }, { dur: vdur, hits: [], hold: !o.stay, face: 'pain', fade: 0.06, noik: 1, kind: 'paired', ...(o.stay ? {} : { end: 'down' }), pair: { clip: name, dist, yaw: 3.1416 }, keep: c.hits, ...(o.vmeta || {}) });
 }
 
 // ---------------------------------------------------------------- counters
@@ -208,9 +208,9 @@ pair('finisher_c', 0.95, { limb: 'handR', travel: 0, vdur: 2.2,
   a: (m, d) => {
     const [t1, t2, t3] = m.hits;
     const h1 = aim(g({ hip: [0.02, 0.74, 0.16], rot: [16, 15, 0], spine: [14, 28, 6] }, CROSS), 'R', on(d, OPEN, 'spine', [0, 0.05, -0.2]));
-    const lift = g({ hip: [0, 0.96, 0.2], rot: [-8, 0, 0], spine: [-10, 0, 0], look: [0, 2.5, 1], fL: { at: [0.22, 0, 0.35], yaw: 10 }, fR: { at: [-0.22, 0, 0.0], yaw: -15 },
+    const lift = g({ hip: [0, 0.96, 0.2], rot: [-8, 0, 0], spine: [-10, 0, 0], look: [0, 2.6, 2.5], fL: { at: [0.22, 0, 0.35], yaw: 10 }, fR: { at: [-0.22, 0, 0.0], yaw: -15 },
       L: grip('L', [0.25, 1.95, 0.45], { dir: [0, 1, 0.3], palm: [0, 0.5, 1], pole: [1, -0.5, 0] }), R: grip('R', [-0.25, 1.95, 0.45], { dir: [0, 1, 0.3], palm: [0, 0.5, 1], pole: [-1, -0.5, 0] }) });
-    const dip = g({ hip: [0, 0.68, 0.3], rot: [25, 0, 0], spine: [15, 0, 0], L: grip('L', [0.2, 1.05, d - 0.15]), R: grip('R', [-0.2, 1.0, d - 0.15]) }, lift);
+    const dip = g({ hip: [0, 0.68, 0.3], rot: [25, 0, 0], spine: [15, 0, 0], look: [0, 1.0, 3], L: grip('L', [0.2, 1.05, d - 0.15]), R: grip('R', [-0.2, 1.0, d - 0.15]) }, lift);
     const slam = g({ hip: [0, 0.6, 0.3], rot: [35, 0, 0], spine: [25, 0, 0], look: [0, 0.3, 1.5], L: open('L', [0.2, 0.6, 0.95]), R: open('R', [-0.2, 0.6, 0.95]) }, lift);
     return K(m, [[0, G], [0.22, g({ hip: [0, 0.78, 0.1], rot: [12, -45, 0], R: chamber('R') }), 'out'], [t1, h1, 'hit'], [t1 + 0.08, h1, 'out'], [0.68, dip], [t2, lift, 'out'],
       [1.2, g({ hip: [0, 0.97, 0.18], spine: [-14, 0, 0], L: { at: [0.25, 2.0, 0.4], keep: 1 }, R: { at: [-0.25, 2.0, 0.4], keep: 1 } }, lift)], [t3, slam, 'in3'], [t3 + 0.15, slam, 'out'], [m.dur, G]], LAG);

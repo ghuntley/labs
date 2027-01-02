@@ -2,17 +2,17 @@
 import { CAST, WEAPONS, CLIPS } from '../core/vocab.js';
 import { REST, REF_HIP_HEIGHT } from '../core/rig.js';
 import { rng } from '../core/util.js';
-import { clamp, lerp, damp, smooth, wrap, qmul, qinvmul, qmulinv, qrot, qirot, qaxis, qeuler, qexp, qnlerp, qslerp, qfromto, qalign, qcopy, qid, spring, wobble, noise } from './math.js';
-import { BODY, NB, B, CH, HC, Pose, Skel, REF, HIPS, SPINE, CHEST, UCHEST, NECK, HEAD } from './skeleton.js';
-import { Inertia, MASKS, layer, additive } from './blend.js';
-import { HAND_POSES, PROP_GRIP, FINGER_BONES, fingerPose } from './hands.js';
+import { clamp, lerp, damp, smooth, wrap, qmul, qinvmul, qrot, qirot, qaxis, qeuler } from './math.js';
+import { BODY, NB, B, CH, HC, Pose, Skel, REF, SPINE, CHEST, UCHEST, NECK } from './skeleton.js';
+import { Inertia, MASKS, layer, additive, flipMask } from './blend.js';
+import { context, FIGHT, GUNBASE, postureOf, isSeated, isLow } from './context.js';
+import { HAND_POSES, FINGER_BONES } from './hands.js';
 import { Face } from './face.js';
-import { Ragdoll } from './ragdoll.js';
 import { styleFor, EMO_TALK } from './style.js';
 import { TUNE as T } from './tuning.js';
 import { procedural } from './procedural.js';
 
-const _q = new Float64Array(4), _q2 = new Float64Array(4), _q3 = new Float64Array(4), _v = new Float64Array(3), _v2 = new Float64Array(3), _v3 = new Float64Array(3);
+const _q = new Float64Array(4);
 const SPINES = [SPINE, CHEST, UCHEST];
 
 // Gait sets. Each direction lists clips from slow to fast.
@@ -25,29 +25,29 @@ const SETS = {
   limp: { f: ['limp', 'run_hurt'], omni: true },
 };
 const STANDING = /^(idle|talk|listen|arms_crossed|hands_hips|phone_talk|smoke|search|carry|hands_up|hands_head|bound|offer_hands|cry)/;
-const FIGHT = /^(fight_|guard|stance_)/;
-const GUNBASE = /^(pistol_|rifle_|smg_|dual_|aim_hold|cover_idle)/;
+
 // Base clips whose upper body rides on locomotion when the actor moves.
 const CARRY = /^(talk|listen|arms_crossed|hands_hips|phone_talk|smoke|carry|hands_up|hands_head|bound|search|cry|pistol_|rifle_|smg_|dual_|aim_hold|guard)/;
 
 export const GUNS = {
-  pistol: { idle: 'pistol_idle', aim: 'pistol_aim', fire: 'pistol_fire' },
-  deagle: { idle: 'pistol_idle', aim: 'pistol_aim', fire: 'pistol_fire' },
-  dual: { idle: 'dual_idle', aim: 'dual_aim', fire: 'dual_fire' },
-  smg: { idle: 'smg_idle', aim: 'smg_aim', fire: 'smg_fire', grip: [0, 0.0, 0.2] },
-  rifle: { idle: 'rifle_idle', aim: 'rifle_aim', fire: 'rifle_fire', grip: [0, 0.02, 0.3] },
-  shotgun: { idle: 'rifle_idle', aim: 'rifle_aim', fire: 'rifle_fire', grip: [0, 0.02, 0.32] },
-  lightning_rifle: { idle: 'rifle_idle', aim: 'rifle_aim', fire: 'rifle_fire', grip: [0, 0.02, 0.3] },
-  minigun: { idle: 'minigun_idle', aim: 'minigun_fire', fire: 'minigun_fire', grip: [0.05, 0.12, 0.3] },
+  pistol: { kind: 'pistol', idle: 'pistol_idle', aim: 'pistol_aim', fire: 'pistol_fire' },
+  deagle: { kind: 'pistol', idle: 'pistol_idle', aim: 'pistol_aim', fire: 'deagle_fire' },
+  dual: { kind: 'dual', idle: 'dual_idle', aim: 'dual_aim', fire: 'dual_fire' },
+  smg: { kind: 'smg', idle: 'smg_idle', aim: 'smg_aim', fire: 'smg_fire', grip: [0, 0, 0.125] },
+  rifle: { kind: 'rifle', idle: 'rifle_idle', aim: 'rifle_aim', fire: 'rifle_fire', grip: [0, 0.05, 0.29] },
+  shotgun: { kind: 'rifle', idle: 'rifle_idle', aim: 'rifle_aim', fire: 'shotgun_fire', grip: [0, 0.046, 0.32] },
+  lightning_rifle: { kind: 'rifle', idle: 'rifle_idle', aim: 'rifle_aim', fire: 'shotgun_fire', grip: [0, 0, 0.3] },
+  minigun: { kind: 'minigun', idle: 'minigun_idle', aim: 'minigun_fire', fire: 'minigun_fire', grip: [0.05, 0.16, 0.29] },
 };
 function gunOf(a) {
   const r = a.held?.handR, l = a.held?.handL;
   if (!r || WEAPONS[r]?.kind !== 'gun' && !GUNS[r]) return null;
-  if (l && (WEAPONS[l]?.kind === 'gun' || GUNS[l])) return GUNS.dual;
+  if (r.startsWith('dual_') || l && (WEAPONS[l]?.kind === 'gun' || GUNS[l])) return GUNS.dual;
   return GUNS[r] || (WEAPONS[r]?.hands === 2 ? GUNS.rifle : GUNS.pistol);
 }
 // Carry pose for hand props while otherwise idle or walking.
-const PROP_CARRY = { briefcase: 'carry_side', duffel: 'carry_side', glass_drink: 'carry_front', mug: 'carry_front', bottle: 'carry_front', flashlight: 'carry_light', clipboard: 'carry_front', book: 'carry_front', tray: 'carry', cellphone: null };
+const PROP_CARRY = { briefcase: 'carry_side', duffel: 'carry_side', glass_drink: 'carry_front', mug: 'carry_front', bottle: 'carry_front', flashlight: 'carry_light', wand: 'carry_light',
+  clipboard: 'carry_read', book: 'carry_read', remote: 'carry_read', tray: 'carry_tray', cigarette: 'smoke', battery: 'carry_show', syringe: 'carry_show', spoon: 'carry_show', cookie: 'carry_show', disk: 'carry_show', envelope: 'carry_show', glasses: 'carry_show' };
 
 export class Animator {
   constructor(lib, fig, actor) {
@@ -89,24 +89,28 @@ export class Animator {
   }
 
   reset() {
+    // posture memory survives a short hop so `place(); pose(null); anim('stand_up')` still knows where it came from
+    const end = this.actClip?.m.end;
+    if (end) { this.lastLow = postureOf(this.clip(end)); this.lastLowC = end; this.lastLowT = 0; this.lastLowAt = this.rp ? [this.rp[0], this.rp[2]] : [0, 0]; if (!isLow(this.lastLow)) this.lastLow = null; }
+    this.vic = null; this.partner = null; this.seatOver = null; this.baseFlip = this.actFlip = false; this.upFlip = false;
+    this.phoneT = this.phoneT || 0; this.addOn = false; this.liftOff = 0; this.shift = [0, 0, 0]; this.shiftYaw = 0; this.flyPitch = 0; this.flyBank = 0; this.juggle = 0;
     this.fresh = true; this.time = this.rand() * 10; this.inert.on = false;
     this.baseKey = ''; this.baseT = this.rand() * 5; this.phase = this.rand(); this.moveW = 0; this.speed = 0; this.dir = 0; this.moving = false;
     this.actSeq = -1; this.act = null; this.actClip = null; this.actT = 0; this.actMode = '';
     this.auto = null; // self-driven one-shot (landing, fidget)
-    this.upKey = ''; this.upW = 0; this.upClip = null; this.upT = 0; this.upPrev = null; this.upMix = 1;
+    this.upW = 0; this.upClip = null; this.upT = 0; this.upPrev = null; this.upMix = 1;
     this.airT = 0; this.air = false; this.fallV = 0; this.aimHold = 0;
     this.sp = new Float32Array(40); // springs
     this.lookW = 0; this.glance = null; this.glanceT = 2 + this.rand() * 3;
     this.idleT = 0; this.fidgetAt = T.fidgetAfterSec + this.rand() * T.fidgetJitterSec;
     this.feet = [0, 1].map(() => ({ lock: false, w: 0, x: 0, y: 0, z: 0, ox: 0, oy: 0, oz: 0, gy: 0, nx: 0, ny: 1, nz: 0, step: -1, fx: 0, fz: 0, fyaw: 0, yaw: 0, planted: false }));
-    this.pelvis = 0; this.lag = 0; this.turning = false; this.lastYaw = null; this.lastPos = null; this.vel = [0, 0, 0]; this.acc = 0;
+    this.pelvis = 0; this.stepOff = 0; this.grade = 0; this.strideK = 1; this.slowK = 1; this.lastBase = null; this.lag = 0; this.turning = false; this.lastYaw = null; this.lastPos = null; this.vel = [0, 0, 0]; this.acc = 0;
     this.ikW = [0, 0, 0, 0]; this.ikP = [0, 1, 2, 3].map(() => [0, 0, 0]);
     this.hp = this.actor?.hp; this.flinchSeq = undefined; this.flinchK = 0;
-    this.ragdoll && (this.ragdoll.on = false); this.ragSrc = null; this.ragW = 0; this.deadT = -1;
+    if (this.ragdoll) this.ragdoll.on = false; this.ragSrc = null; this.ragW = 0;
     this.acc_dt = 0; this.skip = 0; this.face.reset(); this.talkHold = 0; this.stanceHold = 0; this.recoil = 0;
-    this.groundY = null;
   }
-  dispose() { this.disposed = true; this.lib.live.delete(this); }
+  dispose() { this.disposed = true; if (this.lib.live.get(this.actor) === this) this.lib.live.delete(this.actor); }
 
   clip(n) { return n ? this.lib.get(n) : null; }
   pick(...names) { for (const n of names) { const c = n && this.lib.get(n); if (c) return c; } return null; }
@@ -133,7 +137,7 @@ export class Animator {
     } else { this.acc_dt = 0; this.skip = this.seed % 2; }
     this.ctx = ctx;
     const root = this.fig.root;
-    if (root) { this.rp = [root.position.x, root.position.y, root.position.z]; const q = root.quaternion; this.rootQ[0] = q.x; this.rootQ[1] = q.y; this.rootQ[2] = q.z; this.rootQ[3] = q.w; }
+    if (root) { const o = this.rp ||= [0, 0, 0], rp = root.position; o[0] = rp.x; o[1] = rp.y; o[2] = rp.z; const q = root.quaternion; this.rootQ[0] = q.x; this.rootQ[1] = q.y; this.rootQ[2] = q.z; this.rootQ[3] = q.w; }
     else { this.rp = a.pos || [0, 0, 0]; qeuler(this.rootQ, 0, a.pitch || 0, a.yaw || 0, a.roll || 0); }
     this.rootInv[0] = -this.rootQ[0]; this.rootInv[1] = -this.rootQ[1]; this.rootInv[2] = -this.rootQ[2]; this.rootInv[3] = this.rootQ[3];
     this.time += dt;
@@ -194,7 +198,10 @@ export class Animator {
   resolveBase(a) {
     let base = a.base || 'idle';
     const g = this.ctx.g, gun = this.gun;
-    if (a.mode === 'fly' && (base === 'idle' || base === 'fly' || base === 'fly_hover')) base = this.speed > 4 || Math.hypot(...this.vel) > 6 ? 'fly' : 'fly_hover';
+    if (a.mode === 'fly' && (base === 'idle' || base === 'fly' || base === 'fly_hover') && !(a.f && base === 'idle' && g?.combat?.can && !g.combat.can(a, 'fly'))) {
+      const v = Math.max(this.speed, Math.hypot(this.vel[0], this.vel[1], this.vel[2]));
+      base = base === 'fly' && !a.f ? 'fly' : v > (this.baseKey === 'fly' ? T.flyMps * 0.7 : T.flyMps) ? 'fly' : 'fly_hover';
+    }
     if (base === 'idle' || base === 'walk' || base === 'run' || base === 'jog' || base === 'sprint') {
       if (a.crouch) return 'crouch_idle';
       if (gun) return this.aiming ? gun.aim : gun.idle;
@@ -204,6 +211,7 @@ export class Animator {
     if (a.crouch && !/crouch|cover/.test(base) && (FIGHT.test(base) || GUNBASE.test(base))) return gun ? 'cover_idle' : 'crouch_idle';
     if (base === 'fight_idle') { if (gun) return this.aiming || a.team === 'foe' ? gun.aim : gun.idle; return this.style.fight; }
     if (gun && this.aiming && /_idle$/.test(base) && GUNBASE.test(base)) return gun.aim;
+    if (base === 'sit' && this.style.sit && this.clip(this.style.sit)) return this.style.sit;
     if (this.build === 'f') { if (base === 'sit' && this.clip('sit_f')) return 'sit_f'; if (base === 'sit_talk' && this.clip('sit_talk_f')) return 'sit_talk_f'; if (base === 'listen') return 'listen_f'; if (base === 'talk') return 'talk_f'; }
     return base;
   }
@@ -211,6 +219,7 @@ export class Animator {
     if (a.data?.stance === false) return false;
     if (this.stanceHold > 0) return true;
     const c = g.combat;
+    if (a.f) return false; // combat chooses its own stances
     return !!(c && c.enc && a === g.player && !g.cine && g.can?.('melee') && a.alive !== false);
   }
 
@@ -264,8 +273,12 @@ export class Animator {
       }
     }
     this.warp = this.fresh ? warp : damp(this.warp || 0, warp, 10, dt);
+    // below the slowest gait, shorten the steps as well as slowing them
+    const nat = stride / (this.gaitDur || 1);
+    const slow = clamp(Math.sqrt(Math.max(this.speed, 0.05) / Math.max(0.3, nat)), T.strideMin, 1);
+    this.slowK = this.fresh || this.moveW < 0.2 ? slow : damp(this.slowK, slow, 6, dt);
     // advance by distance covered so planted feet stay put
-    const adv = (this.rawSpeed * dt) / Math.max(0.2, stride);
+    const adv = (this.rawSpeed * dt) / Math.max(0.2, stride * this.strideK * this.slowK);
     this.phase = (this.phase + (this.reverse ? -adv : adv) + 1) % 1;
     if (Math.abs(this.warp) > 0.01) {
       qaxis(_q, 0, 0, 1, 0, this.warp); qmul(out.q, 0, _q, 0, out.q, 0);
@@ -278,17 +291,22 @@ export class Animator {
   evaluate(dt, a) {
     const P = this.pose;
     this.gun = gunOf(a);
-    const act = a.act && a.act.clip ? a.act : null;
+    const act = this.pairedAct(a, dt) || (a.act && a.act.clip ? a.act : null);
+    if (this.lastLow) this.lastLowT += dt;
     if (act && /_fire$|shoot/.test(act.clip)) this.aimHold = T.aimHoldSec; else this.aimHold -= dt;
     this.aiming = !!((a.aim && (a.aim.w ?? 1) > 0.05) || this.aimHold > 0);
     this.stanceHold -= dt;
     let fade = -1, sharp = false;
-    if (this.cut !== undefined) { fade = this.cut; this.cut = undefined; }
+    if (this.cut !== undefined) { fade = Math.max(fade, this.cut); this.cut = undefined; }
 
     // ---- base
-    const baseName = this.resolveBase(a);
+    let baseName = this.adaptBase(a, this.resolveBase(a));
     let base = this.clip(baseName) || this.clip(a.base) || this.clip('idle');
-    const canMove = a.mode !== 'fly' && (STANDING.test(baseName) || FIGHT.test(baseName) || GUNBASE.test(baseName) || /crouch/.test(baseName) || !!base?.m.v || baseName === 'idle' || !this.clip(baseName));
+    if (base && base.name !== baseName && !this.clip(baseName)) baseName = base.name;
+    this.rememberBase(a, base);
+    const posture = this.posture = postureOf(base);
+    const free = a.mode === 'fly' && base && !base.m.air;
+    const canMove = (a.mode !== 'fly' || free) && !this.seatOver && (STANDING.test(baseName) || FIGHT.test(baseName) || GUNBASE.test(baseName) || /crouch/.test(baseName) || !!base?.m.v || baseName === 'idle' || !this.clip(baseName));
     const key = base ? base.name : '';
     if (key !== this.baseKey) {
       if (!this.fresh && this.baseKey) fade = Math.max(fade, GUNBASE.test(key) && GUNBASE.test(this.baseKey) ? 0.15 : T.baseFadeSec);
@@ -298,7 +316,13 @@ export class Animator {
       this.baseKey = key;
     }
     this.base = base; this.baseName = baseName;
-    this.baseT += dt * (a.baseSpeed || 1);
+    let rateB = a.baseSpeed || 1;
+    if (baseName === 'climb' || baseName === 'shimmy') {
+      // pace the climb to how fast the body actually travels
+      const v = baseName === 'climb' ? this.vel[1] : this.vel[0] * Math.cos(a.yaw || 0) - this.vel[2] * Math.sin(a.yaw || 0);
+      if (Math.abs(v) > 0.08) { this.climbed = true; rateB *= clamp(v / T.climbMps, -2.5, 2.5); } else if (this.climbed) rateB *= 0.15;
+    } else this.climbed = false;
+    this.baseT += dt * rateB;
     const wantMove = canMove && this.moving ? 1 : 0;
     const rate = dt / T.moveBlendSec;
     if (this.fresh) this.moveW = wantMove;
@@ -319,26 +343,32 @@ export class Animator {
         const idle = /fight/.test(baseName) ? this.clip(this.style.fight) : /crouch|sneak/.test(baseName) ? this.clip('crouch_idle') : /pistol/.test(baseName) ? this.clip('pistol_idle') : /rifle/.test(baseName) ? this.clip('rifle_idle') : null;
         if (idle || a.mode !== 'fixed' && /walk|jog|run|sprint|strafe|limp|fight/.test(baseName)) (idle || this.pick(this.style.idle, 'idle')).sample(this.baseT, P);
         else base.sample(this.baseT, P);
-      } else if (this.moveW < 1) base.sample(this.baseT, P, this.lod < 2);
+      } else if (this.moveW < 1) { base.sample(this.baseT, P, this.lod < 2); if (this.baseFlip && !this.seatOver) P.mirror(); }
       if (this.moveW > 0) {
-        const set = this.gaitSet(isGait && /pistol|rifle/.test(baseName) ? 'idle' : baseName);
+        const armedRun = isGait && /pistol|rifle/.test(baseName);
+        const set = this.gaitSet(armedRun ? 'idle' : baseName);
         const tgt = this.moveW < 1 ? this.tmp : P;
         this.locomotion(dt, set, tgt);
         // carry the base's upper body over the gait
-        const carry = CARRY.test(baseName) || (isGait && /pistol|rifle/.test(baseName)) || (FIGHT.test(baseName) && this.speed > 2.2 && !isGait);
+        const carry = CARRY.test(baseName) || GUNBASE.test(baseName) || (FIGHT.test(baseName) && this.speed > 2.2 && !isGait);
         if (carry) {
-          base.sample(isGait ? this.phase * base.dur : this.baseT, this.tmp2);
+          let src = base;
+          if (armedRun && this.gun && this.gun.kind !== 'pistol' && /pistol/.test(baseName)) src = this.clip(this.gun.idle) || base;
+          else if (armedRun && this.gun?.kind === 'minigun') src = this.clip('minigun_idle') || base;
+          src.sample(src.m.v ? this.phase * src.dur : this.baseT, this.tmp2);
+          if (this.baseFlip) this.tmp2.mirror();
           const gunny = GUNBASE.test(baseName);
           const w = FIGHT.test(baseName) && !/^guard/.test(baseName) ? 0.75 * (1 - smooth((this.speed - 4.5) / 2)) : 1;
           layer(tgt, this.tmp2, w, gunny ? MASKS.upperFull : MASKS.upper, gunny ? 1 : 0.3);
         }
         if (this.moveW < 1) P.blend(tgt, smooth(this.moveW));
       }
+      if (this.seatOver) { this.seatOver.sample(this.baseT, this.tmp2); if (this.baseFlip) this.tmp2.mirror(); layer(P, this.tmp2, 1, MASKS.upper, 0.6); }
       this.full = '';
     } else P.reset();
 
     // ---- upper layer: conversation gestures and carried props
-    this.upperLayer(dt, a, P, baseName);
+    this.upperLayer(dt, a, P, baseName, posture);
 
     // ---- self-driven one-shots
     if (this.auto) {
@@ -354,57 +384,101 @@ export class Animator {
     if (seq !== this.actSeq || (act && act !== this.act)) {
       const prev = this.actClip, prevMode = this.actMode;
       this.lastEnd = prev?.m.end;
+      if (prev && prevMode === 'full' && prev.m.end) { const e = postureOf(this.clip(prev.m.end)); if (isLow(e)) { this.lastLow = e; this.lastLowC = prev.m.end; this.lastLowT = 0; this.lastLowAt = [this.rp[0], this.rp[2]]; } }
       this.actSeq = seq; this.act = act; this.actClip = act ? this.resolveAct(act.clip, a) : null;
+      this.juggle = 0; this.holdT = 0; this.y0 = this.rp[1];
+      if (!act) this.partner = null;
       if (this.actClip) {
         const c = this.actClip, m = c.m;
         const still = !this.moving && this.moveW < 0.3;
-        const seated = !canMove;
+        const seated = !canMove, low = isLow(posture), lying = posture === 'lie' || posture === 'chair' || posture === 'down';
+        const mask = m.mask ? (this.actFlip ? flipMask(m.mask) : m.mask) : null;
         let mode = 'full';
         if (m.add === 2) mode = 'add';
+        else if (m.full || m.start || m.end && !m.gun && !mask) mode = 'full';
+        else if (m.gun === 'fire') mode = low && this.gun && !this.gun.grip ? 'kick' : this.moving || act.upper || low ? 'upper' : 'full';
         else if (act.upper) {
           if (m.add) mode = 'add';
-          else if (m.mask) mode = m.mask;
+          else if (mask) mode = mask;
           else mode = still && !seated && !this.gun && STANDING.test(baseName) && !CARRY.test(baseName) && !m.gun ? 'most' : 'upper';
-        } else if (m.add && !still) mode = 'add';
-        else if (seated && !m.seat && !m.noik && /^(sit|lie)/.test(baseName) && !m.hits && !m.start && !m.end && !CLIPS[c.name]?.root) mode = m.mask || 'upper';
-        if (m.gun === 'fire' && (this.moving || act.upper)) mode = 'upper';
-        this.actMode = mode;
-        if (m.hits || /^(block|parry|dodge)/.test(c.name)) this.stanceHold = 4;
+        } else if (m.add && (!still || low || this.gun)) mode = 'add';
+        else if (low && !m.noik && !m.air && !m.hits && !CLIPS[c.name]?.root) mode = mask || 'upper';
+        else if (low && m.gun && m.gun !== 'melee') mode = 'upper';
+        if (lying && mode !== 'full' && mode !== 'add' && !m.gun) mode = 'loose';
+        if (mode === 'full' && low && m.hits && !m.air && !m.noik && !this.vic && (isSeated(posture) || lying)) mode = 'upper';
+        this.actMode = mode; this.actMask = mask;
+        if ((m.hits && !/^(throw|kick_door)$/.test(c.name)) || /^(block|parry|dodge)/.test(c.name)) this.stanceHold = 4;
         if (m.gun === 'fire') this.recoil = 1;
         const userFade = act.fade !== undefined && act.fade !== 0.15 ? act.fade : null;
-        const f = userFade ?? m.fade ?? (m.hits ? T.strikeFadeSec : T.fadeSec);
+        let f = userFade ?? m.fade ?? (m.hits ? T.strikeFadeSec : m.add === 1 ? T.hitFadeSec : T.fadeSec);
+        if (userFade !== null && m.fade !== undefined && act.root === false) f = Math.min(userFade, m.fade);
         sharp = !!(m.hits || m.add || f < 0.1);
-        if (mode !== 'add' || prevMode === 'full') fade = f;
+        if ((mode !== 'add' && mode !== 'kick') || prevMode === 'full') fade = f;
         if (m.gun === 'fire' && prev && prev.m.gun === 'fire') fade = -1;
         if (mode === 'add') c.frame(0, this.ref);
         this.auto = null;
-      } else if (prev && prevMode !== 'add') {
+      } else if (prev && prevMode !== 'add' && prevMode !== 'kick') {
         fade = prev.m.fadeOut ?? (prev.m.hits ? 0.18 : T.fadeOutSec);
-        if (this.lastEnd && (this.lastEnd === key)) { this.baseT = 0; base.sample(0, P); fade = 0.1; }
+        if (this.lastEnd && (this.lastEnd === key || this.lastEnd === a.base)) { this.baseT = 0; base.sample(0, P); if (this.baseFlip) P.mirror(); fade = 0.1; }
       }
       if (!act) this.actMode = '';
     }
-    this.actW = 0;
+    if (this.diveWait && act && this.actClip) {
+      const d = this.diveFor(a, [(this.rp[0] - this.diveFrom[0]) * 10, 0, (this.rp[2] - this.diveFrom[1]) * 10]);
+      if (d) { this.actClip = d; this.diveWait = false; fade = Math.max(fade, 0.08); } else if (act.t > 0.3) this.diveWait = false;
+    }
+    this.actW = 0; this.addOn = false; this.layerW = 0;
     if (this.actClip && act) {
-      const c = this.actClip; let t = act.t || 0;
+      const c = this.actClip, m = c.m; let t = act.t || 0;
       const dur = act.dur || c.dur;
       if (Math.abs(dur - c.dur) > 1e-3 && dur > 0) t *= c.dur / dur;
       if (act.loop && !c.loop) t %= c.dur;
+      // hold:true on a clip that normally recovers freezes it at its telling moment
+      let holding = false;
+      if (act.hold && !m.h && !c.loop && !act.loop && act.speed > 0.01) {
+        const at = m.holdAt ?? (m.hits && !m.end && act.root !== false ? m.hits[m.hits.length - 1] + T.holdAfterHitSec : undefined);
+        if (at !== undefined) { holding = true; if (t > at) t = at; }
+      }
+      // a body juggled by combat stays airborne until it lands
+      const f = a.f;
+      if (c.name === 'launched' && f && act.root === false) {
+        if (f.state === 'air' && t > 0.4) { this.juggle = 1; t = 0.4; }
+        else if (this.juggle === 1) { this.juggle = 2; this.landT = 0.72; this.cut = 0.06; }
+        if (this.juggle === 2) { this.landT += dt * 1.3; t = Math.min(c.dur, this.landT); }
+      }
       this.actT = t;
       const S = this.tmp;
-      if (c.loop || !act.loop) c.sample(t, S, this.lod < 2); else c.sample(t, S);
-      if (act.mirror) S.mirror();
-      const mode = this.actMode, w = act.w ?? 1;
-      if (mode === 'full') { if (w >= 1) P.copy(S); else P.blend(S, w); this.actW = w; }
+      c.sample(t, S, this.lod < 2);
+      // a held grab keeps squeezing
+      if (c.name === 'grab' && act.hold && t >= c.dur - 1e-3) { const l = this.clip(m.end); if (l) { this.holdT = (this.holdT || 0) + dt; l.sample(this.holdT, this.tmp3); S.blend(this.tmp3, smooth(this.holdT / 0.3)); } }
+      if (this.juggle === 1) { const j = this.clip('launched_air'); if (j) { this.jugT = (this.jugT || 0) + dt; j.sample(this.jugT, this.tmp3); S.blend(this.tmp3, smooth(this.jugT / 0.25)); } } else this.jugT = 0;
+      if (this.actFlip) S.mirror();
+      const mode = this.actMode; let w = act.w ?? 1;
+      if (mode === 'full') { if (w >= 1) P.copy(S); else P.blend(S, w); this.actW = w; this.layerW = w; }
       else if (mode === 'add') {
-        const e = c.m.add === 2 ? 1 : smooth((c.dur - t) / 0.15);
-        additive(P, S, this.ref, w * e * (c.m.add === 2 ? 1 : 0.9), c.m.mask ? MASKS[c.m.mask] : MASKS.upper, false);
-        if (c.m.mask !== 'head') for (let i = 0; i < 14; i++) P.c[i] += (S.c[i] - P.c[i]) * 0.5 * e * smooth(t / 0.1);
+        const e = m.add === 2 ? 1 : smooth((c.dur - t) / 0.15);
+        const mk = MASKS[this.actMask] || (this.gun ? MASKS.torso : MASKS.upper);
+        additive(P, S, this.ref, w * e * (m.add === 2 ? 1 : 0.9), mk, false);
+        if (m.add === 2) {
+          // remember the head's share so look-at does not cancel it
+          this.addHead ||= new Float32Array(8);
+          for (let i = 0; i < 2; i++) { const b = (NECK + i) * 4; qinvmul(this.addHead, i * 4, this.ref.q, b, S.q, b); }
+          this.addOn = true;
+        } else if (this.actMask !== 'head' && !this.gun) for (let i = 0; i < 14; i++) P.c[i] += (S.c[i] - P.c[i]) * 0.5 * e * smooth(t / 0.1);
         P.c[CH.face] = Math.max(P.c[CH.face], S.c[CH.face]); P.c[CH.mouth] = Math.max(P.c[CH.mouth], S.c[CH.mouth]);
-        if (c.m.look !== undefined || S.c[CH.look] < 1) P.c[CH.look] = Math.min(P.c[CH.look], S.c[CH.look]);
-      } else if (mode === 'most') { layer(P, S, w, MASKS.upperFull, 0.5); }
-      else layer(P, S, w, MASKS[mode] || MASKS.upper, c.m.gun || GUNBASE.test(c.name) ? 1 : 0.4);
+        if (S.c[CH.look] < 1) P.c[CH.look] = Math.min(P.c[CH.look], S.c[CH.look]);
+      } else if (mode !== 'kick') { // 'kick': recoil goes straight to the procedurally aimed arms
+        // gestures ease in from and back to whatever the body was doing
+        if (!m.gun && !m.hits && !c.loop && !act.loop) {
+          w *= smooth(t / T.gestureInSec + 0.15);
+          if (!holding && !m.end) w *= smooth((c.dur - t) / Math.min(T.gestureOutSec, c.dur * 0.3));
+        }
+        this.layerW = w;
+        if (mode === 'most') layer(P, S, w, MASKS.upperFull, 0.5);
+        else layer(P, S, w, MASKS[mode] || MASKS.upper, mode === 'loose' ? 0 : m.gun || GUNBASE.test(c.name) ? 1 : isLow(posture) ? 0.6 : 0.4);
+      }
     }
+    if (this.cut !== undefined) { fade = Math.max(fade, this.cut); this.cut = undefined; }
 
     // ---- transitions
     if (fade >= 0 && !this.fresh) this.inert.start(this.out, P, fade * (sharp ? 1.6 : 1.3), sharp);
@@ -422,39 +496,49 @@ export class Animator {
     }
   }
 
-  resolveAct(name, a) {
-    if (this.gun && /^(pistol|rifle|smg|dual)_fire$/.test(name) && this.gun.fire !== name && (this.gun === GUNS.dual || this.gun === GUNS.smg || this.gun === GUNS.minigun)) return this.pick(this.gun.fire, name);
-    if (this.gun === GUNS.rifle || this.gun === GUNS.shotgun) { if (name === 'reload') return this.pick('rifle_reload', name); }
-    return this.clip(name) || this.lib.fallback(name);
-  }
-
-  upperLayer(dt, a, P, baseName) {
-    let want = null, w = 0, mask = MASKS.talk;
+  upperLayer(dt, a, P, baseName, posture) {
+    let want = null, w = 0, mask = MASKS.talk, flip = false, comp = 0;
     const L = a.speaking;
     if (L && L !== this.line) { this.line = L; this.talkClip = this.talkFor(L, baseName); this.talkW = clamp((0.45 + 0.75 * (L.int ?? 0.6)) * this.style.gesture, 0, 1.2) * T.gestureWeight; }
     if (L) this.talkHold = 0.5; else this.talkHold -= dt;
     const free = STANDING.test(baseName) && !/^(talk|phone_talk|hands_up|hands_head|bound|carry|offer|cry|smoke|search)/.test(baseName);
-    const seated = /^sit($|_|2)/.test(baseName) && !/type|eat|drive|bound|talk|floor/.test(baseName);
-    if (T.autoGestures && this.talkHold > 0 && this.talkClip && (free || seated) && !this.gun && a.data?.gestures !== false) {
+    const seated = isSeated(posture) && !this.seatOver && !/type|eat|drive|bound|talk|offer|struggle|ride/.test(baseName);
+    const call = this.onCall(a, dt);
+    const r = a.held?.handR, l = a.held?.handL, cr = PROP_CARRY[r], cl = PROP_CARRY[l];
+    if (this.gun && this.aiming && this.gun.grip && (isSeated(posture) || posture === 'floor' || posture === 'kneel')) {
+      // aiming a long gun from a seat; handguns are posed directly in aim()
+      want = this.clip(this.gun.aim); w = 1; mask = MASKS.upperFull; comp = 1;
+    } else if (this.gun && this.aiming && isLow(posture)) want = null;
+    else if (call >= 0 && !this.gun && !this.seatOver && (free || seated || /^(crouch|sneak|balance|strafe|walk|talk|listen)/.test(baseName) || baseName === 'sit_talk' || baseName === 'sit_talk_f')) {
+      want = this.clip('carry_phone'); w = 1; flip = call === 0; mask = flip ? MASKS.armL : MASKS.armR;
+    } else if (T.autoGestures && this.talkHold > 0 && this.talkClip && (free || seated) && !this.gun && a.data?.gestures !== false) {
       want = this.talkClip; w = Math.min(1, this.talkW) * (this.moving ? 0.6 : 1);
-      if (/arms_crossed|hands_hips/.test(baseName)) { mask = MASKS.head; w *= 0.8; }
+      if (/arms_crossed|hands_hips/.test(baseName) || cr === 'carry_tray') { mask = MASKS.head; w *= 0.8; }
       else if (this.style.keepArms && baseName === this.style.idle && !this.moving) { this.talkMask ||= new Float32Array(NB); for (let i = 0; i < NB; i++) this.talkMask[i] = MASKS.talk[i] * (i >= 6 ? 1 - this.style.keepArms * (this.talkW > 0.8 ? 0.5 : 1) : 1); mask = this.talkMask; }
-    } else if (!this.gun && free && !CARRY.test(baseName)) {
-      const r = a.held?.handR, l = a.held?.handL, cr = PROP_CARRY[r], cl = PROP_CARRY[l];
-      if (cr && this.clip(cr)) { want = this.clip(cr); w = 1; mask = cr === 'carry' ? MASKS.arms : MASKS.armR; }
-      else if (cl && this.clip(cl + '_l')) { want = this.clip(cl + '_l'); w = 1; mask = MASKS.armL; }
     }
-    if (want && want !== this.upClip) {
-      if (this.upClip && this.upW > 0.05) { this.upPrev = this.upClip; this.upPrevT = this.upT; this.upMix = 0; }
-      this.upClip = want; this.upT = this.rand() * want.dur; this.upMask = mask;
-    } else if (want) this.upMask = mask;
+    // a carried prop owns its arm; conversation moves to the other one
+    const pc = !this.gun && (free || seated || (isSeated(posture) && !this.seatOver && /^sit_talk/.test(baseName))) && call < 0 && (cr || cl) && !((cr || cl) === 'carry_tray' && !free) ? this.clip(cr || cl) : null;
+    if (pc) { this.propClip = pc; this.propSide = cr === 'carry_tray' ? 2 : cr ? 1 : 0; }
+    if (want && (want !== this.upClip || flip !== this.upFlip)) {
+      if (this.upClip && this.upW > 0.05) { this.upPrev = this.upClip; this.upPrevT = this.upT; this.upPrevFlip = this.upFlip; this.upMix = 0; if (this.upMask !== mask) this.cut = Math.max(this.cut ?? 0, 0.25); }
+      this.upClip = want; this.upT = this.rand() * want.dur; this.upMask = mask; this.upFlip = flip; this.upComp = comp;
+    } else if (want) { this.upMask = mask; this.upComp = comp; }
     const k = dt / T.layerFadeSec;
     this.upW = this.fresh ? w : this.upW + clamp(w - this.upW, -k, k);
-    if (this.upW <= 0.001 || !this.upClip) { if (!want) this.upClip = null; return; }
-    this.upT += dt; this.upClip.sample(this.upT, this.tmp2, false);
-    if (this.upPrev && this.upMix < 1) { this.upMix = Math.min(1, this.upMix + k); this.upPrevT += dt; this.upPrev.sample(this.upPrevT, this.tmp3, false); this.tmp3.blend(this.tmp2, this.upMix); this.tmp2.copy(this.tmp3); }
-    layer(P, this.tmp2, smooth(this.upW), this.upMask, 0);
+    this.propW = this.fresh ? (pc ? 1 : 0) : clamp((this.propW || 0) + (pc ? k : -k), 0, 1);
+    if (this.upW <= 0.001 || !this.upClip) { if (!want) this.upClip = null; }
+    else this.mixUpper(dt, P, k);
+    if (this.propW > 0.001 && this.propClip) {
+      const s = this.propSide; this.propClip.sample(this.time, this.tmp3, false); if (s === 0) this.tmp3.mirror();
+      layer(P, this.tmp3, smooth(this.propW), s === 2 ? MASKS.arms : s ? MASKS.armR : MASKS.armL, 0);
+    }
   }
+  mixUpper(dt, P, k) {
+    this.upT += dt; this.upClip.sample(this.upT, this.tmp2, false); if (this.upFlip) this.tmp2.mirror();
+    if (this.upPrev && this.upMix < 1) { this.upMix = Math.min(1, this.upMix + k); this.upPrevT += dt; this.upPrev.sample(this.upPrevT, this.tmp3, false); if (this.upPrevFlip) this.tmp3.mirror(); this.tmp3.blend(this.tmp2, this.upMix); this.tmp2.copy(this.tmp3); }
+    layer(P, this.tmp2, smooth(this.upW), this.upMask, this.upComp || 0);
+  }
+
   talkFor(L, baseName) {
     if (/^sit/.test(baseName)) return this.pick(this.build === 'f' ? 'sit_talk_f' : 'sit_talk', 'sit_talk');
     let fam = EMO_TALK[L.emo] ?? '';
@@ -466,4 +550,4 @@ export class Animator {
     return this.pick(fam && 'talk_' + fam, fam && alt && 'talk_' + alt, this.rand() < 0.5 ? 'talk_2' : 'talk', 'talk');
   }
 }
-Object.assign(Animator.prototype, procedural);
+Object.assign(Animator.prototype, procedural, context);

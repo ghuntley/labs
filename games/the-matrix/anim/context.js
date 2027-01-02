@@ -1,0 +1,199 @@
+// Context-aware clip choice mixed into Animator: posture variants, weapon variants,
+// paired victims driven by combat, and finding a partner for two-person clips.
+import { clamp, wrap } from './math.js';
+import { TUNE as T } from './tuning.js';
+
+export const FIGHT = /^(fight_|guard|stance_)/;
+export const GUNBASE = /^(pistol_|rifle_|smg_|dual_|minigun_|aim_hold|cover_)/;
+const PHONES = /^(cellphone|handset)$/;
+// Standing upper-body loops that stay seated when chosen by someone fixed in a seat.
+const KEEP_SEAT = /^(offer_hands|phone_talk|smoke|cry|struggle|hands_up|hands_head|arms_crossed|talk|listen|type|operate|bound)/;
+const PARTNER = { handshake: /^handshake$/, give: /^take$/, take: /^give$/, embrace: /^embrace$/, kiss: /^kiss$/ };
+const ONEHAND = { palm: 'one_palm', backfist: 'one_flick', jab: 'one_flick', jab2: 'one_flick', cross: 'one_palm', one_inch: 'one_inch1' };
+// Getting to one's feet from each posture.
+const FROM = { kneel: 'kneel_up', floor: 'floor_up', sit: 'stand_up', sitbound: 'stand_up', down: 'get_up', lie: 'bed_up', chair: 'chair_up' };
+
+// Posture class of a clip.
+export function postureOf(c) {
+  if (!c) return 'stand';
+  const n = c.name, k = c.m.kind;
+  if (n === 'sit_bound') return 'sitbound';
+  if (k === 'sit' || k === 'floor' || k === 'lie' || k === 'chair' || k === 'down' || k === 'kneel') return k;
+  if (n === 'bound') return 'bound';
+  if (FIGHT.test(n)) return 'fight';
+  return 'stand';
+}
+export const isSeated = p => p === 'sit' || p === 'sitbound';
+export const isLow = p => p !== 'stand' && p !== 'fight' && p !== 'bound';
+const altFor = (alt, p) => alt[p] || (p === 'sitbound' || p === 'floor' ? alt.sit : p === 'down' ? alt.lie : null);
+
+export const context = {
+  // Which hand holds a phone: 0 left, 1 right, -1 none.
+  phoneHand(a) { const h = a.held; if (!h) return -1; return PHONES.test(h.handR || '') ? 1 : PHONES.test(h.handL || '') ? 0 : -1; },
+
+  // Adjust a resolved base clip for posture memory, weapons and build.
+  adaptBase(a, name) {
+    const gun = this.gun, raw = this.clip(a.base);
+    this.baseFlip = false; this.seatOver = null;
+    // stay seated when a fixed, seated actor is given a standing upper-body loop
+    if (T.keepSeat && a.mode === 'fixed' && this.seatMem && KEEP_SEAT.test(a.base || '') && raw) {
+      const alt = raw.m.alt && altFor(raw.m.alt, postureOf(this.seatMem));
+      if (alt && this.clip(alt)) return alt;
+      this.seatOver = raw;
+      if (a.base === 'phone_talk' && this.phoneHand(a) === 0) this.baseFlip = true;
+      return this.seatMem.name;
+    }
+    if (raw?.m.alt?.bound && this.wasBound) return raw.m.alt.bound;
+    if (name === 'sit_drive' && (a.data?.seat ?? 0) >= 0.7 && this.clip('ride')) return 'ride';
+    if (gun) {
+      const k = gun.kind;
+      if (name === 'pistol_idle' && (k === 'dual' || k === 'smg')) return gun.idle;
+      if ((name === 'rifle_idle' || name === 'rifle_aim') && k === 'minigun') return name === 'rifle_aim' && this.aiming ? 'minigun_fire' : gun.idle;
+      if (name === 'cover_idle') {
+        if (this.aiming && a.base !== 'cover_idle') return gun.aim;
+        if (k === 'dual') return 'cover_dual';
+        if (gun.grip) return 'cover_rifle';
+      }
+    }
+    if (name === 'dance' && this.build === 'f') return 'dance_f';
+    if (name === 'dance2' && this.build !== 'f') return 'dance2_m';
+    if (name === 'phone_talk' && this.phoneHand(a) === 0) this.baseFlip = true;
+    return name;
+  },
+  rememberBase(a, c) {
+    const p = postureOf(c);
+    if (!this.seatOver) {
+      if (isSeated(p) && !/^(struggle|sit_offer)/.test(c.name)) this.seatMem = c;
+      else if (!(a.mode === 'fixed' && KEEP_SEAT.test(a.base || ''))) this.seatMem = null;
+    }
+    if (c && c.name === 'bound') this.wasBound = true; else if (c && !/^struggle/.test(c.name)) this.wasBound = false;
+    if (isLow(p)) { this.lastLow = p; this.lastLowC = c.name; this.lastLowT = 0; (this.lastLowAt ||= [0, 0])[0] = this.rp[0]; this.lastLowAt[1] = this.rp[2]; }
+  },
+  // Posture an incoming one-shot should adapt to.
+  postureNow(a) {
+    const p = postureOf(this.base);
+    if (isLow(p) || p === 'bound' || p === 'fight') return p;
+    if (this.lastLow && this.lastLowT < T.postureMemorySec && Math.hypot(this.rp[0] - this.lastLowAt[0], this.rp[2] - this.lastLowAt[1]) < 1) return this.lastLow;
+    return p;
+  },
+
+  resolveAct(name, a) {
+    this.actFlip = false; this.partner = null;
+    const act = a.act, gun = this.gun;
+    let c = this.clip(name);
+    if (!c) return this.lib.fallback(name);
+    // weapons
+    if (gun) {
+      if (/^(pistol|rifle|smg|dual)_fire$/.test(name)) {
+        let f = gun.fire;
+        if (this.baseName === 'aim_hold') f = 'aim_hold_fire';
+        else if (gun.kind === 'dual') { this.dualSide = a.f?.hand !== undefined && act?.root === false ? !!a.f.hand : !this.dualSide; if (this.dualSide) f = 'dual_fire2'; }
+        else if (gun.kind === 'pistol' && name !== 'pistol_fire') f = name;
+        if (gun.kind === 'minigun') f = 'minigun_fire';
+        c = this.pick(f, name);
+      } else if (name === 'reload' || name === 'rifle_reload') {
+        if (gun.kind === 'dual') c = this.pick('dual_reload', name);
+        else if (gun.grip) c = this.pick('rifle_reload', name);
+      }
+    }
+    this.diveWait = false;
+    if (name === 'dive_shoot' && act?.root === false) {
+      const d = a.f?.state === 'dive' ? this.diveFor(a, a.f.ddir) : null;
+      if (d) c = d; else { this.diveWait = true; this.diveFrom = [this.rp[0], this.rp[2]]; } // scripts start moving on the next step
+    }
+    if (name === 'takeoff' && (a.mode === 'fly' || a.grounded === false) && act?.root === false) c = this.pick('takeoff_air', name);
+    if (ONEHAND[name] && (this.baseName === 'guard_one' || (a.f && this.ctx.g?.combat?.can?.(a, 'onehand')))) c = this.pick(ONEHAND[name], name);
+
+    // posture
+    const p = this.postureNow(a);
+    if ((name === 'stand_up' || name === 'get_up') && FROM[p]) c = this.pick(p === 'down' && /front/.test(this.lastLowC || '') ? 'get_up_front' : FROM[p], name);
+    if (c.m.alt) {
+      let alt = null;
+      if (c.m.alt.over) { const o = this.findPartner(a, 2.2, true); if (o) { alt = c.m.alt.over; this.partner = o; } }
+      else if (p === 'fight') alt = c.m.alt.fight;
+      else if (p !== 'stand' && !(p === 'floor' && !c.m.alt.floor && /spasm|struggle|electro/.test(name))) alt = altFor(c.m.alt, p);
+      else if (p === 'stand' && c.m.alt.fight && this.stanceHold > 0) alt = c.m.alt.fight;
+      if (alt) c = this.pick(alt, c.name);
+    }
+    if (act?.loop && !c.loop) c = this.pick(c.name + '_loop', c.name);
+    if (c.m.meet && !this.partner) this.partner = this.findPartner(a, T.meetRangeM, false, PARTNER[name]);
+    if (c.m.flip && a.held?.handL && !a.held?.handR) this.actFlip = true;
+    if (act?.mirror !== undefined) this.actFlip = !!act.mirror;
+    if (name === 'phone_answer') this.phoneT = T.phoneHoldSec + 2;
+    if (name === 'phone_hangup') this.phoneT = -1;
+    return c;
+  },
+
+  // The airborne shooting pose that matches the direction of travel.
+  diveFor(a, v) {
+    if (!v || Math.hypot(v[0], v[2]) < 0.3) return null;
+    const d = wrap(Math.atan2(v[0], v[2]) - (a.yaw || 0));
+    if (Math.abs(d) < 0.8) return this.clip('dive_shoot_f');
+    if (Math.abs(d) > 2.35) return this.clip('dive_shoot_b');
+    this.actFlip = d > 0; return this.clip('dive_shoot_r');
+  },
+
+  // Nearest actor in front who could share a two-person clip.
+  findPartner(a, range, lying, re) {
+    const g = this.ctx.g; if (!g?.actors || !a.pos) return null;
+    const fx = Math.sin(a.yaw || 0), fz = Math.cos(a.yaw || 0);
+    let best = null, bs = 1e9;
+    for (const o of g.actors.values()) {
+      if (o === a || o.removed || o.visible === false) continue;
+      const op = postureOf(this.clip(o.base));
+      const low = op === 'lie' || op === 'chair' || op === 'down';
+      if (lying !== low) continue;
+      const at = lying ? o.eye || o.pos : o.pos;
+      const dx = at[0] - a.pos[0], dz = at[2] - a.pos[2], d = Math.hypot(dx, dz);
+      if (d > range || d < 0.05 || Math.abs(o.pos[1] - a.pos[1]) > 1.2) continue;
+      const facing = (dx * fx + dz * fz) / d, match = re && o.act && re.test(o.act.clip);
+      if (facing < (match ? -0.2 : 0.3)) continue;
+      // an exchange needs someone taking part, or being looked at
+      if ((re === PARTNER.give || re === PARTNER.take) && !match) continue;
+      const s = d - (match ? 2 : 0) - (a.lookAt === o ? 1 : 0) + (1 - facing);
+      if (s < bs) { bs = s; best = o; }
+    }
+    return best;
+  },
+
+  // Combat holds a victim while the attacker plays a paired clip: show the matching half.
+  pairedAct(a, dt) {
+    const f = a.f; let V = this.vic;
+    if (!T.autoPair || !f) { this.vic = null; return null; }
+    if (f.state === 'held' && f.heldBy?.f?.mv) {
+      const by = f.heldBy, mv = by.f.mv, src = by.act && this.clip(by.act.clip);
+      if (src?.m.pair && mv.target === a && /_v$/.test(src.m.pair)) {
+        const vc = this.clip(src.m.pair);
+        if (vc && (!V || V.src !== by.act)) V = this.vic = { by, src: by.act, clip: vc, last: src.m.hits[src.m.hits.length - 1], act: { clip: vc.name, t: 0, dur: vc.dur, speed: 1, hold: true, upper: false, fade: 0.08, seq: 'v' + by.act.seq, root: false, ended: false }, free: false, w: 0 };
+        if (V && V.src === by.act) { V.act.t = by.act.t; V.act.speed = by.act.speed || 1; V.w = Math.min(1, V.w + dt * 6); return V.act; }
+      }
+    }
+    if (!V) return null;
+    if (!V.free) {
+      const downed = a.alive === false || f.state === 'down';
+      const reached = V.act.t > V.last - 0.25;
+      if (reached && V.clip.m.h && downed && V.clip.name !== 'throw_hip_v') { V.free = true; V.after = a.act; V.act.t = Math.max(V.act.t, V.last); }
+      else { this.vic = null; return null; }
+    }
+    if (a.act !== V.after && !(a.alive === false && V.act.t < V.last + 0.1)) { this.vic = null; return null; }
+    V.after = a.act;
+    V.act.t = Math.min(V.clip.dur, V.act.t + dt * clamp(V.act.speed, 0.8, 1.4));
+    V.act.ended = V.act.t >= V.clip.dur;
+    V.w = Math.max(0, V.w - dt * 2.5);
+    return V.act;
+  },
+
+  // Is this actor on a call?
+  onCall(a, dt) {
+    const side = this.phoneHand(a);
+    if (side < 0 || !T.autoPhone || a.data?.phone === false) { this.phoneT = 0; return -1; }
+    if (a.data?.phone === true) return side;
+    const L = this.ctx.g?.line;
+    if (this.phoneT < 0) { if (!L) this.phoneT = 0; return -1; }
+    if (a.held[side ? 'handR' : 'handL'] === 'handset') return side;
+    const remote = L && !L.actorRef && (L.radio || L.vo) && (a === this.ctx.g.player || this.phoneT > 0);
+    if (L && (a.speaking || remote || (this.phoneT > 0 && L.radio))) this.phoneT = Math.max(this.phoneT, T.phoneHoldSec);
+    else this.phoneT = Math.max(0, this.phoneT - dt);
+    return this.phoneT > 0 ? side : -1;
+  },
+};

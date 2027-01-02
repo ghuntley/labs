@@ -115,7 +115,7 @@ const SW0 = g({ hip: [0, 0.45, 0.05], rot: [30, -60, 0], spine: [20, 10, 0], fL:
   L: W([0.3, 0.12, 0.4], { f: 'flat', dir: FW, palm: DN, pole: [1, 0.5, 0] }), R: W([-0.1, 0.15, 0.45], { f: 'flat', dir: FW, palm: DN, pole: [-1, 0.5, 0] }) });
 const swAt = (a, o = {}) => { const r = a * Math.PI / 180, c = Math.cos(r), n = Math.sin(r); return g({ hip: [0.08, 0.4, 0.12], rot: [25, a * 0.8 - 20, 12], spine: [15, 10, -8], lookW: 1, fL: { at: [0.15, 0, 0.1], yaw: 20 + a * 0.5, pitch: 30, step: 0 },
   fR: foot([0.08 + n * 0.86, 0.14, 0.12 + c * 0.86], [n + c * 0.5, 0.5, c - n * 0.5], [-n, 0.7, -c], [0, 1, 0]),
-  L: W([0.42, 0.1, 0.25], { f: 'flat', dir: FW, palm: DN, pole: [1, 0.5, -0.3] }), R: O([-0.3, 0.75, -0.1 + a * 0.003], { f: 'knife', pole: [-1, 0, -0.5] }), ...o }, SW0); };
+  L: W([0.42, 0.1, 0.25], { f: 'flat', dir: FW, palm: DN, pole: [1, 0.5, -0.3] }), R: H([-0.5, 1.3, 0.1], { f: 'knife', pole: [-0.5, -1, -0.3] }), ...o }, SW0); };
 // Drop onto the lead leg and scythe the rear leg across the front.
 st('sweep', 'footR', m => K(m, [[0, G], [0.15, swAt(-110, { hip: [0.05, 0.5, 0.05] }), 'out'], [0.25, swAt(-60), 'in'], [m.hit, swAt(0), 'lin'], [m.hit + 0.12, swAt(50), 'out'],
   [0.6, g({ hip: [0, 0.62, 0.05], rot: [15, -20, 0] })], [m.dur, G]]));

@@ -1,0 +1,67 @@
+// Scripted situations for reviewing the runtime animator (node live.mjs).
+// Each scene: { set?, view, dist, at: [seconds], dur, setup(g, S) -> focus actor, tick?(g, t, S) }.
+import * as meta from '../../../../games/the-matrix/anim/meta.js';
+
+const PI = Math.PI;
+const drive = (a, v, dir = [0, 0, 1]) => { a.ctrl = (x, dt) => { x.speed = v; x.moveDir = dir; x.pos[0] += dir[0] * v * dt; x.pos[2] += dir[2] * v * dt; x.settle(dt); }; };
+const once = (S, k, c, f) => { if (c && !S[k]) { S[k] = 1; f(); } };
+const stairs = Array.from({ length: 6 }, (_, i) => ({ box: [0, 0.09 * (i + 1), 1 + i * 0.35, 3, 0.18 * (i + 1), 0.35] }));
+const fight = (o = {}) => ({
+  view: 'side', dist: 7, at: [0.6, 0.75, 0.9, 1.05, 1.2, 1.4, 1.7, 2.2], follow: 1,
+  setup(g, S) {
+    S.a = g.hero(o.cast || 'neo', [0, 0, 0, 0], { kit: o.kit || 'hero', weapon: o.weapon });
+    g.fight({ foes: [{ type: o.foe || 'thug', at: [0, 0, o.d || 1.2], hp: o.hp || 400 }], until: () => false, noFail: true });
+    return S.a;
+  },
+  async tick(g, t, S) {
+    S.e ||= [...g.actors.values()].find(x => x !== S.a);
+    if (S.e?.f && !o.live && !S.go) S.e.f.t = 1e9;
+    if (t > 0.5 && !S.go && S.e) { S.go = 1; const ML = await import('../../../../games/the-matrix/combat/melee.js').catch(() => null); if (ML) o.go(g, S, ML); }
+  },
+});
+
+export const SCENES = {
+  walk: { view: 'side', follow: 1, at: [0.1, 0.3, 0.6, 1.0, 1.3, 1.6, 2.2, 2.6], setup(g, S) { S.a = g.spawn('a', 'neo:casual', [0, 0, 0, 0]); S.a.walk([0, 0, 3]); return S.a; } },
+  run: { view: 'side', follow: 1, at: [0.1, 0.25, 0.5, 0.8, 1.0, 1.15, 1.3, 1.6], setup(g, S) { S.a = g.spawn('a', 'trinity', [0, 0, 0, 0]); S.a.run([0, 0, 5]); return S.a; } },
+  turn: { view: 'q', at: [0.4, 0.6, 0.75, 0.9, 1.05, 1.2, 1.5, 2], setup(g, S) { return (S.a = g.spawn('a', 'morpheus', [0, 0, 0, 0])); }, tick(g, t, S) { once(S, 'k', t > 0.5, () => S.a.turn(2.2)); } },
+  stairs: { set: { colliders: stairs }, view: 'side', follow: 1, at: [0.5, 0.9, 1.2, 1.5, 1.8, 2.1, 2.6, 3.2], setup(g, S) { S.a = g.spawn('a', 'civilian', [0, 0, 0, 0]); drive(S.a, 1.2); return S.a; }, tick(g, t, S) { once(S, 'k', t > 1.9, () => drive(S.a, 0)); } },
+  slope: { set: { colliders: [{ ramp: [0, 0, 2, 3, 1.5, 4] }] }, view: 'side', follow: 1, at: [0.5, 1.2, 1.6, 2.0, 2.4, 3], setup(g, S) { S.a = g.spawn('a', 'civilian', [0, 0, -0.5, 0]); drive(S.a, 1.3); return S.a; }, tick(g, t, S) { once(S, 'k', t > 2, () => drive(S.a, 0)); } },
+  strafe: { view: 'front', follow: 1, at: [0.8, 1.0, 1.2, 1.4, 2.2, 2.4, 2.6, 2.8], setup(g, S) { S.a = g.spawn('a', 'soldier', [0, 0, 0, 0], { held: { handR: 'rifle' } }); S.a.aim = { yaw: 0.3, pitch: 0.1, w: 1 }; drive(S.a, 2.4, [1, 0, 0]); return S.a; }, tick(g, t, S) { once(S, 'k', t > 1.8, () => drive(S.a, 2.4, [0.7, 0, -0.7])); } },
+  talk: { view: 'q', dist: 5, at: [0.5, 1.2, 1.8, 2.4, 3, 3.6], setup(g, S) { S.a = g.spawn('a', 'tank', [0, 0, 0, 0]); S.b = g.spawn('b', 'mouse', [0.3, 0, 1.4, PI]); S.a.look(S.b); S.b.look(S.a); g.say({ who: 'tank', text: 'Listen, I have been waiting all week to show you this. You are going to love it, I promise.', emo: 'happy', int: 0.8, dur: 4 }, { actor: 'a' }); return S.a; }, tick(g, t, S) { once(S, 'k', t > 2, () => S.b.anim('nod')); } },
+  seated: { view: 'qr', dist: 4, at: [0.5, 1.0, 1.6, 2.2, 3.2, 4.2, 5.0, 5.6], props: 'sit', setup(g, S) { return (S.a = g.spawn('a', 'morpheus', [0, 0, 0, 0], { mode: 'fixed', base: 'sit' })); },
+    tick(g, t, S) { once(S, 1, t > 0.6, () => S.a.pose('offer_hands')); once(S, 2, t > 1.4, () => { S.a.pose('sit'); S.a.anim('drink'); }); once(S, 3, t > 3.6, () => { S.a.hold('cellphone'); S.a.anim('phone_answer', { upper: true }); }); once(S, 4, t > 5.2, () => S.a.look([3, 1.3, 2])); } },
+  seataim: { view: 'qr', dist: 4, at: [0.3, 1.0, 1.56, 2.5], props: 'sit', setup(g, S) { S.a = g.spawn('a', 'switch', [0, 0, 0, 0], { mode: 'fixed', base: 'sit', held: { handR: 'pistol' } }); return S.a; }, tick(g, t, S) { once(S, 1, t > 0.4, () => (S.a.aim = { to: [0.5, 1.1, 3], w: 1 })); once(S, 2, t > 1.5, () => S.a.anim('pistol_fire', { upper: true })); once(S, 3, t > 1.8, () => (S.a.aim = { to: [1.2, 1.0, 0.2], w: 1 })); } },
+  tray: { view: 'q', follow: 1, at: [0.5, 1.0], setup(g, S) { S.a = g.spawn('a', 'trinity', [0, 0, 0, 0], { held: { handR: 'tray' } }); S.a.walk([0, 0, 6]); return S.a; } },
+  smoke: { view: 'qr', dist: 4, at: [1, 2.2, 3.4], props: 'sit', setup(g, S) { S.a = g.spawn('a', 'cypher', [0, 0, 0, 0], { mode: 'fixed', base: 'sit_talk', held: { handR: 'cigarette' } }); return S.a; } },
+  kneelup: { view: 'side', at: [0.3, 0.6, 0.9, 1.2, 1.6, 2.2], setup(g, S) { return (S.a = g.spawn('a', 'neo', [0, 0, 0, 0], { base: S.arg || 'kneel' })); }, tick(g, t, S) { once(S, 1, t > 0.3, () => { S.a.pose(null); S.a.anim('get_up'); }); } },
+  death: { set: { colliders: stairs }, view: 'side', dist: 6, follow: 1, at: [0.4, 0.8, 1.2, 1.6, 2.5, 4], setup(g, S) { return (S.a = g.spawn('a', 'cop', [0, 0.72, 2.05, PI])); }, tick(g, t, S) { once(S, 1, t > 0.3, () => { S.a.alive = false; S.a.anim(S.arg || 'death_front'); }); } },
+  downaim: { view: 'side', dist: 4, at: [0.3, 1.2], setup(g, S) { S.a = g.spawn('a', 'trinity', [0, 0, 0, 0], { mode: 'fixed', base: 'down', held: { handR: 'pistol', handL: 'pistol' } }); return S.a; }, tick(g, t, S) { once(S, 1, t > 0.4, () => (S.a.aim = { to: [0, 2.5, 3], w: 1 })); } },
+  shake: { view: 'side', dist: 5, at: [0.4, 0.7, 0.9, 1.2, 1.5, 2.2], setup(g, S) { S.a = g.spawn('a', 'neo:casual', [0, 0, 0, 0]); S.b = g.spawn('b', 'morpheus', [0.2, 0, 1.3, PI]); return S.a; }, tick(g, t, S) { once(S, 1, t > 0.3, () => { S.a.anim('handshake'); S.b.anim('handshake'); }); } },
+  hug: { view: 'side', dist: 5, at: [0.4, 0.8, 1.2, 2, 3.2], setup(g, S) { S.a = g.spawn('a', 'neo', [0, 0, 0, 0]); S.b = g.spawn('b', 'trinity', [0, 0, 0.7, PI]); return S.a; }, tick(g, t, S) { once(S, 1, t > 0.3, () => { S.a.anim('embrace', { hold: true }); S.b.anim('embrace', { hold: true }); }); } },
+  kiss: { view: 'side', dist: 5, at: [0.4, 0.9, 1.6, 2.4], setup(g, S) { S.a = g.spawn('a', 'neo', [0, 0, 0, 0]); S.b = g.spawn('b', 'trinity', [0, 0, 0.6, PI]); return S.a; }, tick(g, t, S) { once(S, 1, t > 0.3, () => { S.a.anim('kiss'); S.b.anim('kiss'); }); } },
+  kissover: { view: 'front', dist: 5, props: 'chair', at: [0.4, 0.9, 1.6, 2.4], setup(g, S) { S.b = g.spawn('b', 'neo', [0, 0, 0, 0], { mode: 'fixed', base: 'lie_chair' }); S.a = g.spawn('a', 'trinity', [0.85, 0, -0.5, 0]); S.a.turn(S.b.eye, true); return S.b; }, tick(g, t, S) { once(S, 1, t > 0.3, () => S.a.anim('kiss')); } },
+  pair: { view: 'side', dist: 7, at: [0.3, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 2.0, 2.6], setup(g, S) { S.a = g.spawn('a', 'neo', [0, 0, 0, 0], { base: 'fight_idle' }); S.b = g.spawn('b', 'smith', [0, 0, 1, PI], { base: 'fight_idle_agent' }); return S.a; }, tick(g, t, S) { once(S, 1, t > 0.3, () => meta.playPair(S.a, S.b, S.arg || 'finisher_c')); } },
+  ragdoll: { set: { colliders: stairs }, view: 'side', dist: 6, follow: 1, at: [0.4, 0.6, 0.8, 1.0, 1.3, 1.7, 2.5, 3.5], setup(g, S) { return (S.a = g.spawn('a', 'cop', [0, 1.08, 2.75, PI])); }, tick(g, t, S) { once(S, 1, t > 0.3, () => (S.a.ragdoll = { impulse: [0, 1.5, -3], t: 0 })); } },
+  carry: { view: 'q', follow: 1, at: [0.5, 1.0, 1.5, 2.0], setup(g, S) { S.a = g.spawn('a', 'trinity', [0, 0, 0, 0], { held: { handR: 'duffel' } }); S.a.walk([0, 0, 6]); return S.a; } },
+  fly: { view: 'side', follow: 1, dist: 6, at: [0.3, 0.8, 1.4, 2.0], setup(g, S) { S.a = g.spawn('a', 'neo', [0, 3, 0, 0], { mode: 'fly' }); S.a.ctrl = (x, dt) => { const v = g.time > 0.5 ? [0, 8, 12] : [0, 0, 0]; x.vel = v; x.speed = Math.hypot(...v); for (let i = 0; i < 3; i++) x.pos[i] += v[i] * dt; }; return S.a; } },
+  finisher: fight({ go: (g, S, ML) => ML.startFinisher(g.combat, S.a, S.e, S.arg || 'finisher_a') }),
+  throw: fight({ go: (g, S, ML) => ML.startThrow(g.combat, S.a, S.e) }),
+  counter: fight({ go: (g, S, ML) => (S.a.f.ctrN = +(S.arg || 0), ML.doCounter(g.combat, S.a, [S.e], false)) }),
+  flykick: fight({ d: 4, go: (g, S, ML) => ML.startMove(g.combat, S.a, S.arg || 'flying_kick', { target: S.e }) }),
+  crane: fight({ cast: 'trinity', d: 2, go: (g, S, ML) => ML.startMove(g.combat, S.a, 'crane_kick', { target: S.e }) }),
+  launch: fight({ go: (g, S, ML) => ML.startMove(g.combat, S.a, 'uppercut', { target: S.e, force: true }) }),
+  one: fight({ kit: 'one', go: (g, S, ML) => ML.startMove(g.combat, S.a, 'one_palm', { target: S.e }) }),
+  grab: fight({ foe: 'agent', go: (g, S, ML) => ML.startGrab(g.combat, S.e, S.a) }),
+};
+
+// Build a game for one scene. Returns { g, S, focus, step() }.
+export async function runScene(name, arg) {
+  const { Game, flush } = await import('../../../../games/the-matrix/core/game.js');
+  const { makeEnv } = await import('../../../../games/the-matrix/core/headless.js');
+  const [id, a2] = name.split(':'), sc = SCENES[id]; if (!sc) throw new Error('unknown scene ' + id);
+  const S = { arg: arg || a2, t: 0 };
+  const g = new Game(makeEnv({ sets: { t: { id: 't', floor: 0, colliders: [], anchors: {}, bounds: [-60, -10, -60, 60, 60, 60], ...(sc.set || {}) } } }), { headless: true, quiet: true, seed: 7 });
+  g.state = 'play'; g.lines = {}; await g.stage('t');
+  const focus = sc.setup(g, S); await flush();
+  return { g, S, sc, focus, async step(dt = 1 / 60) { S.t += dt; await sc.tick?.(g, S.t, S); g.step(dt); await flush(); if (g.error) throw g.error; } };
+}

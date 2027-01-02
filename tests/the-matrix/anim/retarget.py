@@ -401,7 +401,7 @@ def run(job):
 
 
 if __name__ == '__main__':
-    jobs = [('a', s) for s in ('Male2', 'Male1', 'Female1')] + [('u', 1), ('u', 2)]
+    jobs = [('a', s) for s in ('Male2',)] + [('u', 1), ('u', 2)]
     jobs += [('c', f) for f in sorted(glob.glob(f'{SRC}/cmu/*.bvh'))]
     jobs += [('r', f) for f in sorted(glob.glob(f'{SRC}/rbd/[mf]_*.npz'))]
     if len(sys.argv) > 1: jobs = [j for j in jobs if j[0] in sys.argv[1]]

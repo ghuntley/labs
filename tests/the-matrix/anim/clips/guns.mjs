@@ -13,7 +13,7 @@ const hold = (side, F, o = {}) => ({ at: F.p, sp: o.sp || 'w', grip: 1, dir: F.z
 const fore = (F, off, o = {}) => ({ at: F.at(off), sp: o.sp || 'w', grip: 1, dir: F.dir([-0.8, 0.2, 0.6]), palm: F.dir([-0.3, 1, 0]), f: 'grip', pole: [0.5, -1, 0], arc: 0.3, ...o });
 // Support hand wrapped round a pistol grip.
 const cup = (F, o = {}) => ({ at: F.at([0.035, -0.015, 0.005]), sp: o.sp || 'w', grip: 1, dir: F.dir([-0.3, -0.1, 1]), palm: F.dir([-1, 0.2, 0]), f: 'grip', pole: [0.6, -1, -0.2], arc: 0.3, ...o });
-const RIFLE_G = [0, 0.02, 0.3], SMG_G = [0, 0.0, 0.2], MINI_G = [0.05, 0.12, 0.3];
+const RIFLE_G = [0, 0.05, 0.29], SMG_G = [0, 0.0, 0.125], MINI_G = [0.05, 0.16, 0.29];
 const two = (F, off, o = {}) => ({ R: hold('R', F, o.R), L: off ? fore(F, off, o.L) : cup(F, o.L), ch: { grip: off ? 1 : 0 } });
 const dual = (FR, FL, o = {}) => ({ R: hold('R', FR, o), L: hold('L', FL, { ...o, pole: [0.6, -1, -0.2] }) });
 const kick = (F, back, rise) => frame(add(F.p, add(mul(F.z, -back), mul(F.y, rise * 0.08))), add(F.z, mul(F.y, rise)), F.y);
@@ -193,8 +193,8 @@ function diveClip(m, pose, o = {}) {
 }
 const dAir = o => fly({ look: [0, 1.4, 10], lookW: 1, ...o });
 // Forward: the mirrored subway dive, stretched long with the trailing leg straight.
-const DFWD = dAir({ hip: [0, 1.05, -0.1], rot: [55, -10, 0], spine: [-20, 8, 0], ...gunsAt([0, 1.35, 0.75]),
-  fL: leg([0.14, 0.5, 0.35], { pole: [0, 0.6, 1], pitch: 30 }), fR: leg([-0.12, 0.2, -0.3], { pitch: 60 }) });
+const DFWD = dAir({ hip: [0, 1.1, -0.1], rot: [65, -10, 0], spine: [-24, 8, 0], ...gunsAt([0, 1.35, 0.8]),
+  fL: leg([0.14, 0.5, 0.35], { pole: [0, 0.6, 1], pitch: 30 }), fR: leg([-0.12, 0.15, -0.25], { pitch: 65 }) });
 // Sideways to the right: laid out on the side, head leading.
 const DSIDE = dAir({ hip: [0, 1.0, 0], rot: [10, 0, -70], spine: [10, 0, 20], ...gunsAt([-0.3, 1.2, 0.55]),
   fL: leg([0.15, 0.2, 0.0], { pitch: 50 }), fR: leg([-0.15, 0.4, 0.3], { pole: [0, 0.5, 1], pitch: 40 }) });
@@ -204,7 +204,7 @@ const DBACK = dAir({ hip: [0, 0.95, 0], rot: [-60, 0, 0], spine: [25, 0, 0], ...
 const DLANDB = P(DOWNED, { rot: [-70, 0, 0], spine: [30, 0, 0], hip: [0, 0.18, 0], ...gunsAt([0, 0.6, 0.2]), look: [0, 1.2, 10], lookW: 1, head: [0, 0, 0] });
 def('dive_shoot', m => diveClip(m, DSIDE, { drift: [0, 0, -8], land: DLANDB, travel: [-4, 0, 0] }), { gun: 'aim', air: 1, noik: 1, face: 'focus', fade: 0.06 });
 variant('dive_shoot_r', m => diveClip(m, DSIDE, { drift: [0, 0, -8], land: false }), { dur: 1.2, gun: 'aim', air: 1, noik: 1, face: 'focus', fade: 0.06 });
-variant('dive_shoot_f', m => diveClip(m, DFWD, { drift: [8, 0, 0], land: false }), { dur: 1.2, gun: 'aim', air: 1, noik: 1, face: 'focus', fade: 0.06 });
+def('dive_shoot_f', m => diveClip(m, DFWD, { drift: [8, 0, 0], land: false, travel: [0, 0, 4] }), { dur: 1.2, gun: 'aim', air: 1, noik: 1, face: 'focus', fade: 0.06 });
 variant('dive_shoot_b', m => diveClip(m, DBACK, { drift: [-8, 0, 0], land: false }), { dur: 1.2, gun: 'aim', air: 1, noik: 1, face: 'focus', fade: 0.06 });
 
 // Shoot-dodge: drop into a low sideways slide and come back up firing.

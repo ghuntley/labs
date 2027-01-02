@@ -1,6 +1,6 @@
 // Clip metadata from the animation owner. Pure data and pure helpers, safe in the simulation.
 // Same shape as CLIPS in core/vocab.js: { dur, loop, hold, upper, root, hits: [sec], move?: metres travelled }.
-// Extra fields: travel [x,y,z], path, reach, at, limb, cancel, pair, speed, start, end, events, kind. See README.md.
+// Extra fields: travel [x,y,z], path, reach, at, limb, cancel, pair, speed, start, end, events, kind, turn, pose. See README.md.
 import { META } from './clips.gen.js';
 import { CLIPS } from '../core/vocab.js';
 
@@ -30,6 +30,8 @@ export function applyRoot(actor, t0, t1, scale = 1, clip = actor.act?.clip) {
   const d = rootDelta(actor, clip, t0, t1, scale, _b);
   actor.pos[0] += d[0]; actor.pos[2] += d[2];
   if (d[1]) actor.pos[1] += d[1];
+  const m = CLIP_META[clip];
+  if (m?.turn) { const e = t => { const u = Math.max(0, Math.min(1, t / m.dur)); return u * u * (3 - 2 * u); }; actor.yaw += m.turn * (e(t1) - e(t0)); }
   if (actor.mode === 'ground' && actor.g?.world) actor.g.world.collide(actor.pos, actor.radius, actor.height);
   return actor;
 }
@@ -38,6 +40,7 @@ export function playRoot(actor, clip, o = {}) {
   const m = CLIP_META[clip], g = actor.g;
   const scale = o.dist !== undefined && m?.move ? o.dist / m.move : o.scale ?? 1;
   const p = actor.anim(clip, o), act = actor.act; let last = act.t;
+  act.rooted = true;
   const stop = g.every(() => {
     if (actor.act !== act && !act.ended) return stop();
     const t = Math.min(act.t, act.dur); if (t > last) applyRoot(actor, last, t, scale, clip); last = t;
@@ -51,11 +54,17 @@ export function pairSpot(actor, clip) {
   const x = pr.x || 0, z = pr.dist, c = Math.cos(actor.yaw), s = Math.sin(actor.yaw);
   return [actor.pos[0] + x * c + z * s, actor.pos[1], actor.pos[2] - x * s + z * c, actor.yaw + (pr.yaw ?? Math.PI)];
 }
-// Place `other` opposite `actor` and play both halves of a paired clip.
+// Place `other` opposite `actor` and play both halves of a paired clip on one clock.
+// The victim's half carries its own travel. Looping pairs (choke) become both actors' base pose.
 export function playPair(actor, other, clip, o = {}) {
-  const pr = CLIP_META[clip]?.pair, at = pairSpot(actor, clip);
+  const m = CLIP_META[clip], pr = m?.pair, at = pairSpot(actor, clip);
   if (!pr) return actor.anim(clip, o);
-  other.pos[0] = at[0]; other.pos[1] = at[1]; other.pos[2] = at[2]; other.yaw = at[3];
-  other.anim(pr.clip, { speed: o.speed, dur: o.dur, fade: o.fade, ...(o.other || {}) });
+  other.stop?.(); other.pos[0] = at[0]; other.pos[1] = at[1]; other.pos[2] = at[2]; other.yaw = at[3];
+  if (m.loop) { actor.stopAnim?.(); other.stopAnim?.(); actor.pose(clip); other.pose(pr.clip); return Promise.resolve(true); }
+  const vm = CLIP_META[pr.clip], speed = o.dur ? m.dur / o.dur : o.speed || 1;
+  const vo = { speed, fade: o.fade, ...(o.other || {}) };
+  if (vm?.path && o.travel !== false && other.g?.every) playRoot(other, pr.clip, vo); else other.anim(pr.clip, vo);
   return actor.anim(clip, o);
 }
+// Time of a named event in a clip (e.g. eventAt('give', 'give')), or undefined.
+export const eventAt = (clip, name) => CLIP_META[clip]?.events?.find(e => e[1] === name)?.[0];

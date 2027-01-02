@@ -46,7 +46,7 @@ def names(f):
 
 def main():
     os.makedirs(SRC, exist_ok=True)
-    for n in ('Male1', 'Male2', 'Female1'):
+    for n in ('Male2',):
         unzip(f'https://accad.osu.edu/sites/accad.osu.edu/files/{n}_bvh.zip', f'accad/{n}')
     for n, z, g in (('ual1', 'universal_animation_librarystandard.zip', 'AnimationLibrary_Godot_Standard.glb'),
                     ('ual2', 'universal_animation_library_2standard.zip', 'UAL2_Standard.glb')):

@@ -301,5 +301,49 @@ export function fixTwist(p, share = 0.6) {
   }
   return p;
 }
+// fixTwist over a whole sequence, keeping the shared twist continuous when it crosses half a turn.
+export function steadyTwist(seq, share = 0.6) {
+  for (const s of [0, 1]) {
+    const L = sk.limbs[s], ax = L.db, n = seq.n;
+    const raw = seq.f.map(p => { const q = lq(p, L.e); let a = 2 * Math.atan2(q[0] * ax[0] + q[1] * ax[1] + q[2] * ax[2], q[3]); return M.wrap(a); });
+    // unwrap along the path
+    const un = [raw[0]]; for (let i = 1; i < n; i++) un.push(un[i - 1] + M.wrap(raw[i] - raw[i - 1]));
+    const lo = Math.min(...un), hi = Math.max(...un);
+    // the same split as fixTwist unless the path crosses half a turn
+    let part = hi - lo < 4.5 && Math.max(hi, -lo) < 4 ? un.map(a => clamp(a * share, -1.8, 1.8)) : raw.map(a => a * share * (1 - smooth((Math.abs(a) - 2.2) / 0.9)));
+    if (seq.loop) { const e = part[n - 1] - part[0]; part = part.map((v, i) => v - e * (i / (n - 1))); }
+    seq.f.forEach((p, i) => { const q = lq(p, L.e), t = Q.axis(ax, part[i]); setL(p, L.l, Q.mul(lq(p, L.l), t)); setL(p, L.e, Q.mul(Q.inv(t), q)); });
+  }
+  return seq;
+}
 // Limit a joint's local rotation angle.
 export function limit(p, b, max) { const v = Q.log(lq(p, b)), a = len(v); if (a > max) setL(p, b, Q.exp(mul(v, max / a))); return p; }
+
+// Spread isolated one- or two-frame jumps in a limb over a short window.
+// `keep` lists times (contacts) that must stay exactly as authored.
+export function despike(seq, keep = [], o = {}) {
+  const n = seq.n; if (n < 8) return 0;
+  const lim = (o.lim ?? 1.3) * (seq.fps < 45 ? 1.15 : 1), win = Math.max(2, Math.round((o.win ?? 0.06) * seq.fps));
+  const kept = keep.map(t => seq.i(t));
+  const groups = [[NECK, HEAD], ...sk.limbs.map(L => [L.u, L.l, L.e])];
+  let count = 0;
+  for (let gi = 0; gi < groups.length; gi++) {
+    const G = groups[gi], li = gi - 1;
+    const d = [0]; for (let i = 1; i < n; i++) d.push(Math.max(...G.map(b => M.qangle(seq.f[i - 1].q, b * 4, seq.f[i].q, b * 4))));
+    for (let i = 3; i < n; i++) {
+      if (d[i] < lim) continue;
+      let j = i; while (j + 1 < n && d[j + 1] > lim * 0.6 && j - i < 2) j++;
+      const around = Math.max(d[i - 2] || 0, d[j + 2] || 0, d[i - 3] || 0, d[j + 3] || 0);
+      if (Math.max(...d.slice(i, j + 1)) < around * 1.8 && d[i] < 2) { i = j; continue; }
+      let a = Math.max(0, i - 1 - win), z = Math.min(n - 1, j + win);
+      for (const k of kept) { if (k < i && k > a) a = k; if (k >= j && k < z) z = k; if (k >= i && k < j) z = k; }
+      if (z - a < 2) { i = j; continue; }
+      // legs keep their authored path; only the twist and knee are smoothed
+      const pin = li >= 2 ? seq.f.slice(a + 1, z).map(p => { sk.fk(p); return [wp(G[2]), wq(G[2])]; }) : null;
+      for (const b of G) { const A = lq(seq.f[a], b), Z = lq(seq.f[z], b); for (let k = a + 1; k < z; k++) setL(seq.f[k], b, Q.slerp(A, Z, (k - a) / (z - a))); }
+      if (pin) pin.forEach(([at, q], o2) => { const p = seq.f[a + 1 + o2]; sk.fk(p); sk.setWorld(p, G[2], q); sk.ikSwing(p, li, at[0], at[1], at[2]); });
+      count++; i = z;
+    }
+  }
+  return count;
+}

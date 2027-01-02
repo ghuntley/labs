@@ -38,6 +38,13 @@ export const MASKS = {
   armL: mask((n, i) => (i >= 6 && i < 10 ? 1 : 0)),
   armR: mask((n, i) => (i >= 10 && i < 14 ? 1 : 0)),
   head: mask((n, i) => (i === 4 || i === 5 ? 1 : i === 3 ? 0.4 : 0)),
+  // one-armed gestures: the working arm and head lead, the other arm keeps its own pose
+  sideR: mask((n, i) => (i >= 10 && i < 14 ? 1 : i === 1 ? 0.5 : i === 2 ? 0.8 : i === 3 ? 1 : i === 4 || i === 5 ? 0.9 : 0)),
+  sideL: mask((n, i) => (i >= 6 && i < 10 ? 1 : i === 1 ? 0.5 : i === 2 ? 0.8 : i === 3 ? 1 : i === 4 || i === 5 ? 0.9 : 0)),
+  // gestures over a lying body
+  loose: mask((n, i) => (i === 0 || i >= 14 ? 0 : i < 4 ? 0.3 : i < 6 ? 0.7 : 0.8)),
+  // hits taken while holding a weapon: the torso absorbs them, the hands stay on the gun
+  torso: mask((n, i) => (i === 0 || i >= 14 ? 0 : i < 6 ? 1 : i === 6 || i === 10 ? 0.5 : 0.12)),
   talk: mask((n, i) => (i === 0 || i >= 14 ? 0 : i === 1 ? 0.3 : i === 2 ? 0.6 : i === 3 ? 0.8 : i < 6 ? 0.6 : 1)),
 };
 
@@ -62,6 +69,8 @@ export function layer(dst, src, w, m, comp = 0) {
 }
 const CHX = [CH.grip, CH.look, CH.face, CH.mouth];
 const _q2 = new Float64Array(4), _q3 = new Float64Array(4), _fix = new Float64Array(4);
+
+export const flipMask = n => (n === 'sideR' ? 'sideL' : n === 'sideL' ? 'sideR' : n === 'armR' ? 'armL' : n === 'armL' ? 'armR' : n);
 
 // Add the difference between src and ref onto dst.
 export function additive(dst, src, ref, w, m = null, root = false) {

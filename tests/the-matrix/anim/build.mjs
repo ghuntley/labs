@@ -6,7 +6,7 @@ import { resolve, join } from 'node:path';
 import { serialize, deserialize } from 'node:v8';
 import { DEFS, CLIPS } from './lib/registry.mjs';
 import { encode } from './lib/encode.mjs';
-import { Seq, Pose, SRC, pos, B } from './lib/motion.mjs';
+import { Seq, Pose, SRC, pos, B, despike } from './lib/motion.mjs';
 
 const here = import.meta.dirname, game = resolve(here, '../../../games/the-matrix');
 const ORDER = ['loco', 'fight', 'strikes', 'react', 'pairs', 'stunts', 'guns', 'act', 'gesture'];
@@ -36,8 +36,9 @@ for (const [n, d] of Object.entries(DEFS)) {
     try { seq = d.build(m); } catch (e) { console.error('FAILED', n); throw e; }
     if (Math.abs(seq.dur - m.dur) > 1e-3) { if (m.free) m.dur = r3(seq.dur); seq = seq.retime(m.dur, m.fps || Math.min(60, Math.max(15, Math.round(seq.fps)))); }
     seq.loop = !!m.loop;
+    if (!seq.loop && !/spasm|electro|dodge/.test(n)) { const c = despike(seq, [...m.hits, ...(m.keep || [])]); if (c && process.env.VERBOSE) console.log('despiked', n, c); }
     if (seq.loop) seq.f[seq.n - 1] = seq.f[0].clone();
-    for (const k of ['face', 'mask', 'add', 'seat', 'noik', 'air', 'aim', 'gun', 'fade', 'fadeOut', 'end', 'start', 'kind', 'noLook', 'phys', 'loco', 'keepHands', 'layer', 'abs', 'full', 'lift', 'hang', 'comp', 'alt', 'loopable']) if (m[k] !== undefined) m.info[k] = m[k];
+    for (const k of ['face', 'mask', 'add', 'seat', 'noik', 'air', 'gun', 'fade', 'fadeOut', 'end', 'start', 'kind', 'phys', 'keepHands', 'abs', 'full', 'lift', 'alt', 'holdAt', 'meet', 'flip', 'aimArm', 'turn']) if (m[k] !== undefined) m.info[k] = m[k];
     if (m.hits.length) m.info.hits = m.hits;
     if (m.pair) m.info.pair = m.pair.clip;
     if (m.pair) m.info.pd = m.pair.dist;
@@ -61,7 +62,7 @@ for (const [n, d] of Object.entries(DEFS)) {
     out.limb = m.limb; out.reach = r2(e[2] + (m.limb.startsWith('hand') ? 0.08 : 0.1)); out.at = e.map(r2);
   }
   if (out.hits.length && !out.loop && m.cancel === undefined && /strikes|pairs/.test(d.group)) out.cancel = r2(Math.min(out.dur, out.hits[out.hits.length - 1] + Math.max(0.1, (out.dur - out.hits[out.hits.length - 1]) * 0.4)));
-  for (const k of ['cancel', 'pair', 'speed', 'end', 'start', 'fade', 'fadeOut', 'events', 'reach', 'limb', 'kind', 'note', 'turn', 'pose']) if (m[k] !== undefined) out[k] = m[k];
+  for (const k of ['cancel', 'pair', 'speed', 'end', 'start', 'fade', 'fadeOut', 'events', 'reach', 'limb', 'kind', 'turn', 'pose']) if (m[k] !== undefined) out[k] = m[k];
   if (info.v) out.speed = r2(info.v);
   if (!m.hidden) meta[n] = out;
   sources[n] = seq.src;

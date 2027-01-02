@@ -1,13 +1,13 @@
 // Procedural layers mixed into Animator: lean, breathing, flinches, look, aim, IK, physics and output.
-import { REST } from '../core/rig.js';
-import { clamp, lerp, damp, smooth, wrap, qmul, qinvmul, qmulinv, qrot, qirot, qaxis, qeuler, qexp, qlog, qnlerp, qslerp, qfromto, qalign, qcopy, qid, qscale, spring, wobble, noise } from './math.js';
-import { BODY, NB, B, CH, HC, Pose, HIPS, SPINE, CHEST, UCHEST, NECK, HEAD } from './skeleton.js';
+import { clamp, lerp, damp, smooth, wrap, qmul, qinvmul, qmulinv, qrot, qirot, qaxis, qeuler, qexp, qnlerp, qfromto, qalign, qcopy, qscale, spring, wobble, noise } from './math.js';
+import { NB, B, CH, HC, HIPS, SPINE, CHEST, UCHEST, NECK, HEAD } from './skeleton.js';
 import { HAND_POSES, PROP_GRIP, fingerPose } from './hands.js';
 import { Ragdoll } from './ragdoll.js';
 import { TUNE as T } from './tuning.js';
+import { isLow } from './context.js';
 
 const _q = new Float64Array(4), _q2 = new Float64Array(4), _q3 = new Float64Array(4), _v = new Float64Array(3), _v2 = new Float64Array(3), _v3 = new Float64Array(3), _w = new Float64Array(3);
-const _feet = [new Float64Array(7), new Float64Array(7)];
+const _feet = [new Float64Array(7), new Float64Array(7)], _pin = [new Float64Array(8), new Float64Array(8)];
 // spring slots
 const LEAN_X = 0, LEAN_Z = 2, DIP = 4, FL_X = 6, FL_Y = 8, FL_Z = 10, HD_X = 12, HD_Y = 14, LOOK_Y = 16, LOOK_P = 18, EYE_Y = 20, EYE_P = 22, AIM_Y = 24, AIM_P = 26, REC = 28, NOD = 30;
 const IKN = ['handL', 'handR', 'footL', 'footR'];
@@ -39,23 +39,28 @@ export const procedural = {
     const P = this.fin.copy(this.pose), sk = this.sk, k = this.k, sp = this.sp;
     const c = this.actW > 0.5 ? this.actClip : this.base, m = c?.m || {};
     this.cur = c;
+    this.place(dt, a, P, c, m);
     // into figure units
     let y = P.p[1] * k;
     const seat = m.seat;
     if (seat !== undefined) {
       // furniture has a fixed height whatever the body's size
       const want = a.data?.seat ?? seat, off = P.p[1] - seat;
-      const w = c.loop ? 1 : clamp((0.95 - P.p[1]) / Math.max(0.1, 0.95 - (seat + 0.15)), 0, 1);
+      const w = c.loop || (m.start && m.end) || /^(spasm|wake)/.test(c.name) ? 1 : clamp((0.95 - P.p[1]) / Math.max(0.1, 0.95 - (seat + 0.15)), 0, 1);
       y = lerp(y, want + off * k, w);
     } else if (m.abs) y = P.p[1] - (k - 1) * m.abs; // keep a grip point at a fixed height
-    P.p[0] = P.p[0] * k + this.hipOff[0]; P.p[1] = y + this.hipOff[1]; P.p[2] = P.p[2] * k + this.hipOff[2];
+    P.p[0] = P.p[0] * k + this.hipOff[0] + this.shift[0]; P.p[1] = y + this.hipOff[1] - this.liftOff; P.p[2] = P.p[2] * k + this.hipOff[2] + this.shift[2];
+    if (Math.abs(this.shiftYaw) > 1e-3) { qaxis(_q, 0, 0, 1, 0, this.shiftYaw); qmul(P.q, 0, _q, 0, P.q, 0); }
 
-    const onFoot = a.mode !== 'fly' && a.mode !== 'fixed' && !this.full && !m.noik && !m.air && seat === undefined;
+    const onFoot = a.mode !== 'fly' && a.mode !== 'fixed' && !this.full && !m.noik && !m.air && seat === undefined && !this.shifted;
     const standing = onFoot && !this.moving && this.moveW < 0.5 && this.actW === 0 && !this.auto;
     this.standing = standing;
 
     // ---- turning in place: the body trails the actor's yaw, then steps round
-    if (T.turnSteps && standing && this.lod < 2) {
+    if (Math.abs(this.dyaw) > T.turnSnapRad) {
+      // an instant about-face is a cut: take the feet along
+      this.lag = 0; this.turning = false; for (const f of this.feet) { f.planted = false; f.lock = false; f.w = 0; f.step = -1; }
+    } else if (T.turnSteps && standing && this.lod < 2) {
       this.lag = clamp(this.lag - this.dyaw, -T.turnMaxLagRad, T.turnMaxLagRad);
       if (Math.abs(this.lag) > T.turnStartRad) this.turning = true;
       if (this.turning) { this.lag = damp(this.lag, 0, 9, dt); if (Math.abs(this.lag) < 0.03) this.turning = false; }
@@ -68,8 +73,9 @@ export const procedural = {
       const mv = onFoot ? this.moveW : 0;
       const fwd = clamp(this.acc * T.leanPerAccel, -T.leanMaxRad, T.leanMaxRad) * (onFoot ? 1 : 0);
       const side = clamp(-(this.yawRate || 0) * T.turnLeanPerRad * Math.min(1.5, this.speed / 4), -T.leanMaxRad, T.leanMaxRad) * mv;
-      spring(sp, LEAN_X, fwd * Math.cos(this.dir), T.leanHalflifeSec, dt);
-      spring(sp, LEAN_Z, side - fwd * Math.sin(this.dir), T.leanHalflifeSec, dt);
+      const climb = clamp(this.grade * T.slopeLean, -0.06, 0.16) * mv;
+      spring(sp, LEAN_X, (fwd + climb) * Math.cos(this.dir), T.leanHalflifeSec, dt);
+      spring(sp, LEAN_Z, side - (fwd + climb) * Math.sin(this.dir), T.leanHalflifeSec, dt);
       if (this.stopV) { if (this.stopV > 3 && onFoot) sp[DIP + 1] -= T.stopDipM * 14 * Math.min(1.5, this.stopV / 6); this.stopV = 0; }
     }
     wobble(sp, DIP, 0, 14, 0.7, dt);
@@ -78,6 +84,11 @@ export const procedural = {
     sk.fk(P);
     // remember animated feet before the body is disturbed
     for (let i = 0; i < 2; i++) { const e = sk.limbs[2 + i].e, f = _feet[i]; f[0] = sk.wp[e * 3]; f[1] = sk.wp[e * 3 + 1]; f[2] = sk.wp[e * 3 + 2]; qcopy(f, 3, sk.wq, e * 4); }
+    if (this.strideK * this.slowK < 0.999 && this.moveW > 0 && this.actW === 0) {
+      // shorter steps when creeping, and on slopes and stairs
+      const mx = Math.sin(this.dir), mz = Math.cos(this.dir), s = (1 - this.strideK * this.slowK) * this.moveW;
+      for (let i = 0; i < 2; i++) { const f = _feet[i], d = ((f[0] - P.p[0]) * mx + (f[2] - P.p[2]) * mz) * s; f[0] -= mx * d; f[2] -= mz * d; }
+    }
     let disturbed = false;
     const lx = sp[LEAN_X], lz = sp[LEAN_Z];
     if (Math.abs(lx) + Math.abs(lz) > 1e-3) { turn(sk, P, HIPS, lx * 0.4, 0, lz * 0.6, NB); turn(sk, P, SPINE, lx * 0.35, 0, lz * 0.2); turn(sk, P, CHEST, lx * 0.25, 0, lz * 0.2); disturbed = true; }
@@ -125,18 +136,96 @@ export const procedural = {
     }
 
     // ---- aim or look
+    const pin = this.nearHead(P);
     const aiming = this.aim(dt, a, P);
     this.look(dt, a, P, aiming);
+    if (pin && this.lookW > 0.01) this.pinHead(P, pin);
+    if (this.actClip && this.layerW > 0.01) this.reachOut(a, P);
 
     // ---- feet
     if (T.footIK && onFoot && this.lod < 2 && (ctx.ground || ctx.world)) this.footIK(dt, a, P, standing);
     else {
-      for (const f of this.feet) { f.lock = false; f.planted = false; f.w = 0; f.step = -1; f.gy = 0; }
-      this.pelvis = 0;
+      for (const f of this.feet) { f.lock = false; f.planted = false; f.w = 0; f.step = -1; f.gy = 0; f.gw = null; }
+      this.pelvis = 0; this.stepOff = 0; this.grade = 0; this.strideK = 1; this.slowK = 1; this.lastBase = null;
       if (disturbed && onFoot) for (let i = 0; i < 2; i++) { const f = _feet[i]; sk.setWorld(P, sk.limbs[2 + i].e, f, 3); sk.ikSwing(P, 2 + i, f[0], f[1], f[2]); }
-      if (seat !== undefined && m.kind === 'sit') this.seatFeet(P);
+      if (seat !== undefined && m.kind === 'sit' && (c.loop || P.p[1] < 0.8)) this.seatFeet(P);
     }
     if (T.handIK) this.handIK(dt, a, P, ctx);
+  },
+
+  // Whole-body offsets: lift given back to a carrier, flight attitude, closing the gap to a partner.
+  place(dt, a, P, c, m) {
+    // baked height yields to height the carrier supplies
+    let lift = 0;
+    if (T.liftComp && m.lift && c === this.actClip) {
+      const g = this.ctx.world?.ground?.(this.rp[0], this.rp[1], this.rp[2], 0.1);
+      const up = Math.max(0, g ? this.rp[1] - g.y : this.rp[1] - this.y0);
+      const baked = Math.max(0, P.p[1] - 0.9);
+      lift = Math.min(up, baked, m.lift[2] * 1.2) * this.k;
+    }
+    this.liftOff = this.fresh || lift > this.liftOff ? lift : damp(this.liftOff, lift, 20, dt);
+
+    // flight follows the velocity
+    const flying = c && c.name === 'fly' && !a.pitch;
+    let fp = 0, fb = 0;
+    if (flying) {
+      const v = a.vel && (a.vel[0] || a.vel[1] || a.vel[2]) ? a.vel : this.vel, h = Math.hypot(v[0], v[2]);
+      if (Math.hypot(h, v[1]) > 2) fp = clamp(Math.atan2(v[1], h), -T.flyPitchMaxRad, T.flyPitchMaxRad * 1.2);
+      if (!a.roll) fb = clamp(-(this.yawRate || 0) * T.flyBankPerRad, -0.6, 0.6);
+    }
+    this.flyPitch = this.fresh ? fp : damp(this.flyPitch, fp, 5, dt); this.flyBank = this.fresh ? fb : damp(this.flyBank, fb, 4, dt);
+    if (Math.abs(this.flyPitch) + Math.abs(this.flyBank) > 1e-3) { qeuler(_q, 0, -this.flyPitch, 0, this.flyBank); qmul(P.q, 0, _q, 0, P.q, 0); }
+
+    // close the gap to a partner
+    let sx = 0, sz = 0, syaw = 0; this.meetW = 0;
+    const ac = this.actClip, o = this.partner, V = this.vic;
+    if (V && V.w > 0 && V.by?.pos) {
+      const by = V.by, d = V.clip.m.pd || 1, w = smooth(V.w);
+      this.toModel(by.pos[0] + Math.sin(by.yaw) * d, this.rp[1], by.pos[2] + Math.cos(by.yaw) * d, _w, 0);
+      const l = Math.hypot(_w[0], _w[2]), s = (l > T.pairShiftMaxM ? T.pairShiftMaxM / l : 1) * w;
+      sx = _w[0] * s; sz = _w[2] * s; syaw = wrap(by.yaw + Math.PI - (a.yaw || 0)) * w;
+    } else if (T.meet && ac?.m.meet && o && !o.removed) {
+      const M = ac.m.meet, t = this.actT, w = smooth((t - M[1]) / (M[2] - M[1])) * (1 - smooth((t - M[3]) / (M[4] - M[3])));
+      this.meetW = w;
+      const over = ac.name === 'kiss_over', other = this.lib.live.get(o);
+      const at = over ? other?.eyeW || o.eye : o.pos;
+      this.toModel(at[0], this.rp[1], at[2], _w, 0);
+      const d = Math.hypot(_w[0], _w[2]) || 1, both = !over && o.act && this.clip(o.act.clip)?.m.meet;
+      const want = M[0] * (over ? this.k : (this.k + (other?.k || 1)) / 2);
+      let gap = (d - want) * (both ? 0.5 : 1);
+      if (M[5]) gap = Math.sign(gap) * Math.max(0, Math.abs(gap) - 0.08); // hands cover small gaps
+      gap = isLow(this.posture) ? 0 : clamp(gap, -T.meetShiftMaxM, T.meetShiftMaxM);
+      sx = (_w[0] / d) * gap * w; sz = (_w[2] / d) * gap * w;
+      if (!isLow(this.posture)) syaw = clamp(Math.atan2(_w[0], _w[2]), -1.2, 1.2) * w;
+      (this.meetAt ||= [0, 0, 0]); this.meetAt[0] = _w[0] / 2; this.meetAt[2] = _w[2] / 2;
+      this.meetAt[1] = M[5] ? (isLow(this.posture) ? P.p[1] * this.k + 0.45 : M[5] * (this.k + (other?.k || 1)) / 2) : 0;
+    }
+    const S = this.shift;
+    if (this.meetW > 0 || V) { S[0] = sx; S[2] = sz; this.shiftYaw = syaw; }
+    else { S[0] = damp(S[0], 0, 12, dt); S[2] = damp(S[2], 0, 12, dt); this.shiftYaw = damp(this.shiftYaw, 0, 12, dt); }
+    this.shifted = Math.abs(S[0]) + Math.abs(S[2]) + Math.abs(this.shiftYaw) > 0.01;
+  },
+
+  // Steer a gesturing hand: to the meeting point with a partner, or toward what is pointed at.
+  reachOut(a, P) {
+    const c = this.actClip, m = c.m, sk = this.sk, i = this.actFlip ? 0 : 1, L = sk.limbs[i], e = L.e * 3, u = L.u * 3;
+    if (m.meet && m.meet[5] && this.meetW > 0.01) {
+      const w = this.meetW * this.layerW;
+      qrot(_v2, 0, sk.wq, L.e * 4, 0.08 * L.s * this.k, -0.03 * this.k, 0);
+      let dx = this.meetAt[0] - _v2[0] - sk.wp[e], dy = this.meetAt[1] - _v2[1] - sk.wp[e + 1], dz = this.meetAt[2] - _v2[2] - sk.wp[e + 2];
+      const l = Math.hypot(dx, dy, dz), k = (l > 0.35 ? 0.35 / l : 1) * w;
+      sk.ikSwing(P, i, sk.wp[e] + dx * k, sk.wp[e + 1] + dy * k, sk.wp[e + 2] + dz * k);
+    } else if (m.aimArm && a.lookAt) {
+      const t = Array.isArray(a.lookAt) ? a.lookAt : a.lookAt.chest || a.lookAt.pos; if (!t) return;
+      this.toModel(t[0], t[1], t[2], _v, 0);
+      let dx = _v[0] - sk.wp[u], dy = _v[1] - sk.wp[u + 1], dz = _v[2] - sk.wp[u + 2]; const l = Math.hypot(dx, dy, dz);
+      if (l < 0.8 || l > T.pointRangeM * 3 || dz / l < 0.2) return;
+      const cx = sk.wp[e] - sk.wp[u], cy = sk.wp[e + 1] - sk.wp[u + 1], cz = sk.wp[e + 2] - sk.wp[u + 2], cl = Math.hypot(cx, cy, cz) || 1;
+      const w = this.layerW * smooth((cz / cl - 0.5) / 0.4);
+      if (w <= 0.01) return;
+      qfromto(_q3, 0, cx / cl, cy / cl, cz / cl, dx / l, dy / l, dz / l); qscale(_q3, 0, _q3, 0, w * 0.85);
+      sk.addWorld(P, L.u, _q3); sk.fkLimb(P, L);
+    }
   },
 
   // Keep seated feet on the floor for bodies of any size.
@@ -153,29 +242,49 @@ export const procedural = {
   // ------------------------------------------------------------ aim
   aim(dt, a, P) {
     const A = a.aim, sk = this.sk, sp = this.sp;
-    const gunPose = this.gun && (/aim|fire|shoot|standoff|quickdraw/.test(this.cur?.name || '') || (this.actClip && /fire/.test(this.actClip.name)) || /aim/.test(this.baseName));
+    const cm = this.cur?.m, am = this.actClip?.m;
+    const low = isLow(this.posture) && this.actW < 0.5, lying = low && (this.posture === 'lie' || this.posture === 'down' || this.posture === 'chair');
+    const handgun = low && !!this.gun && !this.gun.grip;
+    const gunPose = (this.gun && (cm?.gun === 'aim' || cm?.gun === 'fire' || am?.gun === 'fire' || am?.gun === 'aim' || this.base?.m.gun === 'aim' || low)) || (!this.gun && cm?.gun === 'aim');
     let w = A ? A.w ?? 1 : 0;
-    if (this.actW > 0 && this.actClip.m.noik) w = 0;
-    this.aimW = this.fresh ? w : damp(this.aimW || 0, w, T.aimDampK * 0.7, dt);
-    if (A && w > 0) {
-      let yaw, pitch;
-      const to = A.to || A.target?.chest || (Array.isArray(A) ? A : null);
-      if (to) {
-        this.toModel(to[0], to[1], to[2], _v, 0);
-        const dx = _v[0], dy = _v[1] - 1.4 * this.k, dz = _v[2];
-        yaw = Math.atan2(dx, dz); pitch = Math.atan2(dy, Math.hypot(dx, dz));
-      } else { yaw = A.rel ? A.yaw || 0 : wrap((A.yaw ?? a.yaw ?? 0) - (a.yaw || 0)); pitch = A.pitch || 0; }
-      yaw = clamp(yaw - this.lag, -T.aimYawMaxRad, T.aimYawMaxRad); pitch = clamp(pitch, -T.aimPitchMaxRad, T.aimPitchMaxRad);
-      if (this.fresh || this.aimW < 0.02) { sp[AIM_Y] = yaw; sp[AIM_P] = pitch; }
-      else { sp[AIM_Y] = damp(sp[AIM_Y], yaw, T.aimDampK, dt); sp[AIM_P] = damp(sp[AIM_P], pitch, T.aimDampK, dt); }
-    }
+    if (!A && handgun && this.aimHold > 0) w = 1;
+    if (this.actW > 0 && (am.noik || am.gun === 'melee' || am.gun === 'reload' || am.hits)) w = 0;
+    if (handgun && am && am.gun !== 'fire' && this.layerW > 0.3) w = 0;
+    if (lying && !handgun) w = 0;
     // recoil
     if (this.recoil) { sp[REC + 1] += 9 * this.recoil; this.recoil = 0; }
     wobble(sp, REC, 0, 30, 0.6, dt);
     const rec = clamp(sp[REC], -0.5, 1.5);
-    if (rec > 0.01 && gunPose) turn(sk, P, UCHEST, -rec * 0.04, 0, 0);
+    if (rec > 0.01 && gunPose && !lying) turn(sk, P, UCHEST, -rec * 0.04, 0, 0);
+    this.aimW = this.fresh ? w : damp(this.aimW || 0, w, T.aimDampK * (handgun ? 0.5 : 0.7), dt);
+    if (w > 0) {
+      let yaw, pitch;
+      const to = A ? A.to || A.target?.chest || (Array.isArray(A) ? A : null) : null;
+      if (to) {
+        this.toModel(to[0], to[1], to[2], _v, 0);
+        const o = this.aimAt ||= [0, 0, 0]; o[0] = _v[0]; o[1] = _v[1]; o[2] = _v[2];
+        const c = UCHEST * 3, dx = _v[0] - (low ? sk.wp[c] : 0), dy = _v[1] - (sk.wp[c + 1] + 0.08 * this.k), dz = _v[2] - (low ? sk.wp[c + 2] : 0);
+        yaw = Math.atan2(dx, dz); pitch = Math.atan2(dy, Math.hypot(dx, dz));
+      } else {
+        yaw = !A ? 0 : A.rel ? A.yaw || 0 : wrap((A.yaw ?? a.yaw ?? 0) - (a.yaw || 0)); pitch = A ? A.pitch || 0 : 0;
+        if (handgun) { const o = this.aimAt ||= [0, 0, 0], c = UCHEST * 3; o[0] = sk.wp[c] + Math.sin(yaw) * 10; o[1] = sk.wp[c + 1] + Math.tan(clamp(pitch, -1.2, 1.2)) * 10; o[2] = sk.wp[c + 2] + Math.cos(yaw) * 10; }
+      }
+      const lim = handgun ? T.aimSeatedYawMaxRad : T.aimYawMaxRad;
+      yaw = clamp(yaw - this.lag, -lim, lim); pitch = clamp(pitch, -T.aimPitchMaxRad, T.aimPitchMaxRad);
+      if (this.fresh || this.aimW < 0.02) { sp[AIM_Y] = yaw; sp[AIM_P] = pitch; }
+      else { sp[AIM_Y] = damp(sp[AIM_Y], yaw, T.aimDampK, dt); sp[AIM_P] = damp(sp[AIM_P], pitch, T.aimDampK, dt); }
+    }
     if (this.aimW < 0.01) return false;
     const yaw = sp[AIM_Y] * this.aimW, pitch = sp[AIM_P] * this.aimW;
+    if (handgun && this.aimAt) {
+      // seated, kneeling or lying: twist what the torso allows and point the arms
+      const W = smooth(this.aimW), ty = lying ? 0 : clamp(yaw, -1.2, 1.2) * 0.6;
+      if (ty) for (let i = 0; i < 3; i++) twist(sk, P, SPINE + i, ty / 3, 0, 0);
+      const dual = this.gun.kind === 'dual';
+      for (let i = dual ? 0 : 1; i < 2; i++) this.pointArm(P, i, W, lying, dual && (i === 0) !== !!this.dualSide ? 0.3 * rec : rec);
+      if (!lying) twist(sk, P, HEAD, clamp(yaw - ty, -1.1, 1.1) * 0.85, -pitch * 0.6, 0, 6);
+      return !lying;
+    }
     const share = gunPose ? 1 : 0.6;
     // distribute over the spine; pitch about the axis perpendicular to the aim
     const cy = Math.cos(yaw + this.lag), sy = Math.sin(yaw + this.lag);
@@ -186,6 +295,47 @@ export const procedural = {
     }
     if (!gunPose) { twist(sk, P, HEAD, yaw * 0.4, 0, 0, 6); turn(sk, P, HEAD, -pitch * 0.4 * cy, 0, pitch * 0.4 * sy, 6); }
     return true;
+  },
+
+  // Extend an arm toward aimAt with the barrel on target and the thumb side up.
+  pointArm(P, i, w, lying, rec) {
+    const sk = this.sk, L = sk.limbs[i], u = L.u * 3, e = L.e * 3, o = this.aimAt, k = this.k;
+    let dx = o[0] - sk.wp[u], dy = o[1] - sk.wp[u + 1], dz = o[2] - sk.wp[u + 2];
+    if (lying) dy = Math.max(dy, 0.08 * Math.hypot(dx, dz));
+    const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
+    // close targets are covered with a bent arm
+    const r = sk.armLen * lerp(0.62, 0.95, smooth((l - 0.6 * k) / (0.8 * k))) - rec * T.recoilM * k;
+    const tx = sk.wp[u] + dx * r, ty = sk.wp[u + 1] + dy * r - 0.04 * k + rec * 0.03 * k, tz = sk.wp[u + 2] + dz * r;
+    qrot(_v2, 0, sk.wq, UCHEST * 4, 0.7 * L.s, lying ? -0.3 : -1, lying ? -0.3 : 0);
+    const mx = sk.wp[L.l * 3] - sk.wp[u], my = sk.wp[L.l * 3 + 1] - sk.wp[u + 1], mz = sk.wp[L.l * 3 + 2] - sk.wp[u + 2];
+    sk.ik(P, i, lerp(sk.wp[e], tx, w), lerp(sk.wp[e + 1], ty, w), lerp(sk.wp[e + 2], tz, w), mx * 3 * (1 - w) + _v2[0] * (0.2 + w), my * 3 * (1 - w) + _v2[1] * (0.2 + w), mz * 3 * (1 - w) + _v2[2] * (0.2 + w), true, 1, 0.03);
+    let by = dy + rec * T.recoilRad; const bl = Math.hypot(dx, by, dz);
+    qalign(_q3, 0, L.s, 0, 0, 0, 0, 1, dx / bl, by / bl, dz / bl, 0, 1, 0);
+    qnlerp(_q2, 0, sk.wq, L.e * 4, _q3, 0, w); sk.setWorld(P, L.e, _q2); sk.fkLimb(P, L);
+  },
+
+  // Hands held at the head (phone, glasses, earpiece) should travel with it when the gaze turns.
+  nearHead(P) {
+    if (this.lod > 1 || this.gun || !(this.layerW > 0.01 || this.upW > 0.01 || /phone|smoke|cry|hands_head/.test(this.baseName) || this.seatOver)) return 0;
+    const sk = this.sk, k = this.k; let bits = 0;
+    sk.point(_v, 0, HEAD, 0, 0.07 * k, 0.03 * k);
+    for (let i = 0; i < 2; i++) {
+      const e = sk.limbs[i].e, dx = sk.wp[e * 3] - _v[0], dy = sk.wp[e * 3 + 1] - _v[1], dz = sk.wp[e * 3 + 2] - _v[2];
+      const w = 1 - smooth((Math.hypot(dx, dy, dz) / k - 0.2) / 0.12); if (w <= 0) continue;
+      const o = _pin[i]; qirot(o, 0, sk.wq, HEAD * 4, sk.wp[e * 3] - sk.wp[HEAD * 3], sk.wp[e * 3 + 1] - sk.wp[HEAD * 3 + 1], sk.wp[e * 3 + 2] - sk.wp[HEAD * 3 + 2]);
+      qinvmul(o, 3, sk.wq, HEAD * 4, sk.wq, e * 4); o[7] = w; bits |= 1 << i;
+    }
+    return bits;
+  },
+  pinHead(P, bits) {
+    const sk = this.sk;
+    for (let i = 0; i < 2; i++) {
+      if (!(bits & (1 << i))) continue;
+      const o = _pin[i], e = sk.limbs[i].e, w = o[7];
+      sk.point(_v, 0, HEAD, o[0], o[1], o[2]);
+      qmul(_q3, 0, sk.wq, HEAD * 4, o, 3); qnlerp(_q2, 0, sk.wq, e * 4, _q3, 0, w); sk.setWorld(P, e, _q2);
+      sk.ikSwing(P, i, lerp(sk.wp[e * 3], _v[0], w), lerp(sk.wp[e * 3 + 1], _v[1], w), lerp(sk.wp[e * 3 + 2], _v[2], w));
+    }
   },
 
   // ------------------------------------------------------------ look
@@ -226,7 +376,11 @@ export const procedural = {
       if (Math.abs(yaw) > 2.3) w *= a.lookAt ? 0.5 : 0; // behind: don't wrench the neck
       if (!a.lookAt && Math.abs(yaw) > 1.6) w = 0;
       // current head direction in chest frame
-      qrot(_v, 0, sk.wq, HEAD * 4, 0, 0, 1); qirot(_v, 0, sk.wq, UCHEST * 4, _v[0], _v[1], _v[2]);
+      if (this.addOn) {
+        // gaze is measured without the additive nod riding on it
+        qmulinv(_q, 0, P.q, NECK * 4, this.addHead, 0); qmulinv(_q2, 0, P.q, HEAD * 4, this.addHead, 4); qmul(_q, 0, _q, 0, _q2, 0);
+        qrot(_v, 0, _q, 0, 0, 0, 1);
+      } else { qrot(_v, 0, sk.wq, HEAD * 4, 0, 0, 1); qirot(_v, 0, sk.wq, UCHEST * 4, _v[0], _v[1], _v[2]); }
       const hy = Math.atan2(_v[0], _v[2]), hp = Math.asin(clamp(_v[1], -1, 1));
       yaw = clamp(yaw, -T.lookYawMaxRad, T.lookYawMaxRad) - hy; pitch = clamp(pitch, -T.lookPitchMaxRad, T.lookPitchMaxRad) - hp;
       if (this.fresh) { sp[LOOK_Y] = yaw; sp[LOOK_P] = pitch; sp[EYE_Y] = yaw; sp[EYE_P] = pitch; }
@@ -244,7 +398,8 @@ export const procedural = {
     if (W > 0.001) {
       const y = sp[LOOK_Y] * W, p = sp[LOOK_P] * W;
       const upright = !this.cur?.m.noik && !/^lie/.test(this.baseName);
-      const s = upright ? T.lookSpine * (this.gun && this.aiming ? 0 : 1) : 0, n = T.lookNeck, h = 1 - s - n;
+      const busy = /type|operate|eat|drive|bound|carry|phone|offer|hands_head/.test(this.cur?.name || '') || (this.layerW > 0.3 && this.actMode !== 'full');
+      const s = upright ? T.lookSpine * (this.gun && this.aiming ? 0 : busy ? 0.3 : 1) : 0, n = T.lookNeck, h = 1 - s - n;
       qcopy(_q3, 0, sk.wq, UCHEST * 4);
       const part = (b, f, to) => {
         // rotation in the original chest frame -> model space
@@ -267,6 +422,34 @@ export const procedural = {
     const sk = this.sk, k = this.k, base = this.rp[1];
     let drop = 0;
     const lockOn = T.footLock && this.lod === 0;
+    // absorb sudden steps of the root so the body glides up stairs
+    const jump = this.lastBase === null || this.fresh ? 0 : base - this.lastBase; this.lastBase = base;
+    const run = Math.hypot(this.vel[0], this.vel[2]) * dt;
+    if (Math.abs(jump) > 0.03 && Math.abs(jump) < T.stepMaxM + 0.05 && Math.abs(jump) > run * 1.2) this.stepOff = clamp(this.stepOff - jump, -T.stepMaxM, T.stepMaxM);
+    this.stepOff = damp(this.stepOff, 0, T.stepGlideK, dt);
+    // grade of the ground along the path
+    let grade = 0; const hv = Math.hypot(this.vel[0], this.vel[2]), vx = hv > 0.2 ? this.vel[0] / hv : 0, vz = hv > 0.2 ? this.vel[2] / hv : 0;
+    if (this.moving && hv > 0.2 && this.actW === 0) {
+      const r = 0.6 * k, g0 = this.ground(this.rp[0] - vx * r, base, this.rp[2] - vz * r), g1 = this.ground(this.rp[0] + vx * r, base, this.rp[2] + vz * r);
+      grade = clamp((g1 - g0) / (2 * r), -0.8, 0.8);
+    }
+    this.grade = this.fresh ? grade : damp(this.grade, grade, 6, dt);
+    this.strideK = 1 - T.slopeStrideCut * smooth(Math.abs(this.grade) / 0.5);
+    if (lockOn && standing) {
+      // settle into the stance with whichever foot is furthest out of place
+      let best = -1, be = 0, busy = false;
+      for (let i = 0; i < 2; i++) {
+        const F = this.feet[i], f = _feet[i];
+        qrot(_v2, 0, f, 3, 0, -0.07 * k, 0.13 * k); this.toWorld(f[0] + _v2[0], 0, f[2] + _v2[2], _w, 0);
+        qrot(_v, 0, f, 3, 0, 0, 1); const fyaw = Math.atan2(_v[0], _v[2]) + (a.yaw || 0);
+        if (!F.planted) { F.planted = true; F.x = F.lock ? F.x : _w[0] + F.ox * F.w; F.z = F.lock ? F.z : _w[2] + F.oz * F.w; F.yaw = fyaw; F.step = -1; F.lock = false; F.w = 1; }
+        const err = Math.hypot(_w[0] - F.x, _w[2] - F.z), yerr = Math.abs(wrap(fyaw - F.yaw));
+        if (err > 0.8 * k) { F.x = _w[0]; F.z = _w[2]; F.yaw = fyaw; F.step = -1; continue; }
+        if (F.step >= 0) busy = true;
+        else if ((err > 0.09 * k || yerr > 0.45) && err + yerr * 0.2 > be) { be = err + yerr * 0.2; best = i; }
+      }
+      if (!busy && best >= 0) { const F = this.feet[best]; F.step = 0; F.fx = F.x; F.fz = F.z; F.fyaw = F.yaw; F.dur = T.turnStepSec * (be > 0.3 ? 0.85 : 1); }
+    }
     for (let i = 0; i < 2; i++) {
       const F = this.feet[i], f = _feet[i], plant = P.c[CH.plantL + i];
       // lock on the ball of the foot, which stays put while the heel rolls
@@ -278,29 +461,22 @@ export const procedural = {
       let lift = 0, yawFix = 0;
       if (lockOn) {
         if (standing) {
-          if (!F.planted) { F.planted = true; F.x = F.lock ? F.x : wx + F.ox * F.w; F.z = F.lock ? F.z : wz + F.oz * F.w; F.yaw = fyaw; F.step = -1; F.lock = false; F.w = 1; }
-          const O = this.feet[1 - i], err = Math.hypot(wx - F.x, wz - F.z), yerr = Math.abs(wrap(fyaw - F.yaw));
-          if (err > 0.8 * k) { F.x = wx; F.z = wz; F.yaw = fyaw; F.step = -1; }
-          if (F.step < 0 && O.step < 0 && (err > 0.09 * k || yerr > 0.45)) {
-            const oerr = O.planted ? O.err || 0 : 0;
-            if (err + yerr * 0.2 >= oerr || this.fresh) { F.step = 0; F.fx = F.x; F.fz = F.z; F.fyaw = F.yaw; }
-          }
-          F.err = err + yerr * 0.2;
           if (F.step >= 0) {
-            F.step += dt / (T.turnStepSec * (err > 0.3 ? 0.8 : 1));
+            F.step += dt / F.dur;
             const u = smooth(F.step);
             F.x = lerp(F.fx, wx, u); F.z = lerp(F.fz, wz, u); F.yaw = F.fyaw + wrap(fyaw - F.fyaw) * u;
             lift = Math.sin(Math.PI * Math.min(1, F.step)) * T.stepLiftM * k;
-            if (F.step >= 1) { F.step = -1; F.err = 0; this.stepped(i, 0.3); }
+            if (F.step >= 1) { F.step = -1; this.stepped(i, 0.3); }
           }
-          F.ox = F.x - wx; F.oz = F.z - wz; F.w = 1; yawFix = wrap(F.yaw - fyaw);
+          F.ox = F.x - wx; F.oz = F.z - wz; F.w = 1; yawFix = clamp(wrap(F.yaw - fyaw), -1.2, 1.2);
         } else {
-          if (F.planted) { F.planted = false; F.step = -1; F.lock = plant > 0.5; F.err = 0; }
+          if (F.planted) { F.planted = false; F.step = -1; F.lock = plant > 0.5; }
           if (F.lock) {
             const err = Math.hypot(wx - F.x, wz - F.z);
-            if (plant < 0.4 || err > T.lockReleaseM * k) F.lock = false;
+            // coming to a stop, a trailing foot is gathered in rather than left behind
+            if (plant < 0.4 || err > T.lockReleaseM * k || (!this.moving && this.moveW > 0 && this.actW === 0 && err > 0.12 * k)) F.lock = false;
             else { F.ox = F.x - wx; F.oz = F.z - wz; F.w = 1; }
-          } else if (plant > 0.6 && !this.inert.on) {
+          } else if (plant > 0.6 && !this.inert.on && (this.moving || this.moveW === 0 || this.actW > 0)) {
             F.x = wx + F.ox * F.w; F.z = wz + F.oz * F.w; F.ox = F.x - wx; F.oz = F.z - wz; F.w = 1; F.lock = true;
             if (this.moveW > 0.5) this.stepped(i, this.speed);
           }
@@ -308,27 +484,34 @@ export const procedural = {
         }
         wx += F.ox * F.w; wz += F.oz * F.w;
       } else { F.w = 0; F.planted = F.lock = false; }
-      // terrain
-      let gy = this.ground(wx, base, wz) - base;
-      if (gy < -T.stepMaxM || gy > T.stepMaxM) gy = 0;
-      F.gy = this.fresh ? gy : damp(F.gy, gy, T.footDampK, dt);
-      let nx = 0, ny = 1, nz = 0; const col = this.gcol;
-      if (col && col.type === 'ramp') { const s = (col.y1 - col.y0) / (2 * col.hz), l = Math.hypot(s, 1); nx = (-s * col.sin) / l; nz = (-s * col.cos) / l; ny = 1 / l; }
+      // terrain, tracked in world space so planted feet ignore steps of the root
+      let gw = this.ground(wx, base, wz); const col = this.gcol;
+      if (Math.abs(gw - base) > T.stepMaxM) gw = base;
+      if (plant < 0.5 && !standing && hv > 0.2 && Math.abs(this.grade) > 0.05 && col?.type !== 'ramp') {
+        // a swinging foot clears the next step early
+        const ahead = this.ground(wx + vx * 0.22 * k, base, wz + vz * 0.22 * k);
+        if (ahead > gw && ahead - base <= T.stepMaxM) gw = lerp(gw, ahead, 0.8);
+      }
+      F.gw = this.fresh || F.gw === null || F.gw === undefined || (F.lock && col?.type !== 'ramp' && Math.abs(gw - F.gw) < 0.01) ? gw : damp(F.gw, gw, gw > F.gw ? T.footDampK * 1.6 : T.footDampK, dt);
+      F.gy = F.gw - base;
+      let nx = 0, ny = 1, nz = 0;
+      if (col && col.type === 'ramp') { const s = Math.min(Math.tan(T.slopeMaxRad), (col.y1 - col.y0) / (2 * col.hz)), l = Math.hypot(s, 1); nx = (-s * col.sin) / l; nz = (-s * col.cos) / l; ny = 1 / l; }
       F.nx = damp(F.nx, nx, 12, dt); F.ny = damp(F.ny, ny, 12, dt); F.nz = damp(F.nz, nz, 12, dt);
       if (yawFix) { qaxis(_q, 0, 0, 1, 0, yawFix); qmul(f, 3, _q, 0, f, 3); qrot(_v2, 0, f, 3, 0, -0.07 * k, 0.13 * k); }
       this.toModel(wx, base, wz, _v, 0);
       f[0] = _v[0] - _v2[0]; f[2] = _v[2] - _v2[2]; f[1] += F.gy + lift;
-      if (F.gy < drop) drop = F.gy;
+      if (F.gy < 0 && (standing || plant > 0.5)) drop = Math.min(drop, F.gy * (standing ? 1 : 0.6));
     }
     // lower the pelvis so the lower foot can reach
     for (let i = 0; i < 2; i++) {
       const L = sk.limbs[2 + i], f = _feet[i];
       if (P.c[CH.plantL + i] < 0.5 && !standing) continue;
-      const dx = f[0] - sk.wp[L.u * 3], dz = f[2] - sk.wp[L.u * 3 + 2], dy = sk.wp[L.u * 3 + 1] - f[1], max = (L.la + L.lb) * 0.995, h2 = dx * dx + dz * dz;
-      if (h2 < max * max) { const over = dy - Math.sqrt(max * max - h2); if (over > 0 && (this.feet[i].gy !== 0 || this.feet[i].w > 0)) drop = Math.min(drop, -Math.min(over, 0.12 * k + Math.max(0, -this.feet[i].gy))); }
+      const dx = f[0] - sk.wp[L.u * 3], dz = f[2] - sk.wp[L.u * 3 + 2], dy = sk.wp[L.u * 3 + 1] + this.stepOff - f[1], max = (L.la + L.lb) * 0.995, h2 = dx * dx + dz * dz;
+      if (h2 < max * max) { const over = dy - Math.sqrt(max * max - h2); if (over > 0 && (this.feet[i].gy !== 0 || this.feet[i].w > 0)) drop = Math.min(drop, -Math.min(over, 0.12 * k + Math.min(0.15 * k, Math.max(0, -this.feet[i].gy)))); }
     }
     this.pelvis = this.fresh ? drop : damp(this.pelvis, drop, T.pelvisDampK, dt);
-    if (Math.abs(this.pelvis) > 1e-4) { P.p[1] += this.pelvis; sk.fk(P); }
+    const off = this.pelvis + this.stepOff;
+    if (Math.abs(off) > 1e-4) { P.p[1] += off; sk.fk(P); }
     for (let i = 0; i < 2; i++) {
       const F = this.feet[i], f = _feet[i], L = sk.limbs[2 + i];
       if (F.ny < 0.999) {
@@ -377,7 +560,11 @@ export const procedural = {
       if (i < 2) {
         // reach a little with the chest when the target is far
         const far = Math.hypot(_v[0] - sk.wp[L.u * 3], _v[1] - sk.wp[L.u * 3 + 1], _v[2] - sk.wp[L.u * 3 + 2]) - sk.armLen;
-        if (far > 0 && !this.dead) { const bend = Math.min(0.35, far * 1.2) * W; turn(sk, P, CHEST, bend * 0.5, 0, 0); turn(sk, P, UCHEST, bend * 0.5, 0, 0); }
+        if (far > 0 && !this.dead && !this.cur?.m.air && !this.cur?.m.noik) {
+          // bend toward the target about the horizontal axis across it
+          const bend = Math.min(0.4, far * 1.2) * W, hx = _v[0] - sk.wp[CHEST * 3], hz = _v[2] - sk.wp[CHEST * 3 + 2], hl = Math.hypot(hx, hz) || 1;
+          turn(sk, P, CHEST, (hz / hl) * bend * 0.5, 0, (-hx / hl) * bend * 0.5); turn(sk, P, UCHEST, (hz / hl) * bend * 0.5, 0, (-hx / hl) * bend * 0.5);
+        }
         // bring the palm, not the wrist, to the target
         let dx = _v[0] - sk.wp[L.u * 3], dy = _v[1] - sk.wp[L.u * 3 + 1], dz = _v[2] - sk.wp[L.u * 3 + 2]; const l = Math.hypot(dx, dy, dz) || 1, back = 0.07 * k / l;
         _v[0] -= dx * back; _v[1] -= dy * back; _v[2] -= dz * back;
@@ -385,7 +572,7 @@ export const procedural = {
       const tx = lerp(sk.wp[e], _v[0], W), ty = lerp(sk.wp[e + 1], _v[1], W), tz = lerp(sk.wp[e + 2], _v[2], W);
       if (i < 2) {
         // blend the current elbow direction with a natural one
-        qrot(_v2, 0, sk.wq, UCHEST * 4, 0.6 * L.s, -1, -0.3);
+        qrot(_v2, 0, sk.wq, UCHEST * 4, (this.cur?.m.air ? 1.2 : 0.6) * L.s, -1, -0.3);
         const mx = sk.wp[L.l * 3] - sk.wp[L.u * 3], my = sk.wp[L.l * 3 + 1] - sk.wp[L.u * 3 + 1], mz = sk.wp[L.l * 3 + 2] - sk.wp[L.u * 3 + 2];
         sk.ik(P, i, tx, ty, tz, mx * 2 * (1 - W) + _v2[0] * (0.3 + W), my * 2 * (1 - W) + _v2[1] * (0.3 + W), mz * 2 * (1 - W) + _v2[2] * (0.3 + W), false, 1, 0.03);
       } else sk.ikSwing(P, i, tx, ty, tz);
@@ -404,7 +591,7 @@ export const procedural = {
     }
     if (!auto) this.ragAuto = null;
     const src = want ? R : auto ? this.act : null;
-    const gnd = this._gnd ||= (x, y, z) => { const c = this.ctx; if (c.world?.ground) { const g = c.world.ground(x, y, z, 0.3, 0); return g ? g.y : -1e4; } return c.ground ? c.ground(x, y, z) : this.rp[1]; };
+    const gnd = this._gnd ||= (x, y, z) => { const c = this.ctx; if (c.world?.ground) { const g = c.world.ground(x, y, z, 0.35, 0); return g ? g.y : -1e4; } return c.ground ? c.ground(x, y, z) : this.rp[1]; };
     if (src && src !== this.ragSrc) {
       this.ragdoll ||= new Ragdoll(this.sk, this.k);
       const imp = want ? R.impulse || R.vel || [0, 0, 0] : [0, 0, 0];
@@ -418,7 +605,7 @@ export const procedural = {
     const rd = this.ragdoll;
     if (src) {
       let power = 0;
-      if (want) power = R.power ?? 0; else power = clamp(1 - rd.t / T.deathPowerSec, 0.15, 1) * 0.8;
+      if (want) power = R.power ?? 0; else power = clamp(1 - rd.t / T.deathPowerSec, 0, 1) * 0.8;
       if (power > 0) { this.sk.fk(P); rd.read(rd.ref, this.xf); }
       rd.step(dt, ctx.world, gnd, power);
       rd.write(this.rag, this.ixf, this.rootInv);
@@ -453,7 +640,7 @@ export const procedural = {
       for (let s = 0; s < 2; s++) {
         const side = s ? 'R' : 'L', held = a.held?.['hand' + side];
         let over = a.hands?.[side];
-        if (!over && held && !this.cur?.m.keepHands) over = PROP_GRIP[held] || 'grip';
+        if (!over && held && !this.cur?.m.keepHands && !(this.actClip?.m.keepHands && this.layerW > 0.3)) over = PROP_GRIP[held] || 'grip';
         if (!over && !s && this.gun?.grip && P.c[CH.grip] > 0.5) over = 'grip';
         const src = over ? HAND_POSES[over] || HAND_POSES.relaxed : P.c, o = over ? 0 : s * HC;
         const kk = this.fresh ? 1 : 1 - Math.exp(-(this.actClip ? 30 : 14) * dt);
@@ -465,7 +652,7 @@ export const procedural = {
     if (this.lod < 2 || this.fresh) {
       let ex = null, ew = 0;
       const c = this.actClip || this.cur;
-      if (c?.m.face) { ex = c.m.face; ew = P.c[CH.face] > 0 ? P.c[CH.face] : this.actClip ? 0.7 * smooth(this.actT / 0.08 + 0.3) * (this.act?.hold ? 1 : smooth((c.dur - this.actT) / 0.2)) : 0.6; if (this.act?.ended && c.m.phys) { ex = 'sleep'; ew = 1; } }
+      if (c?.m.face) { ex = c.m.face; ew = P.c[CH.face] > 0 || c.m.add === 2 ? P.c[CH.face] : this.actClip ? 0.7 * smooth(this.actT / 0.08 + 0.3) * (this.act?.hold || this.act?.loop ? 1 : smooth((c.dur - this.actT) / 0.2)) : 0.6; if (this.act?.ended && c.m.phys) { ex = 'sleep'; ew = 1; } }
       if (this.painT > 0 && !ex) { ex = 'pain'; ew = 0.7; }
       if (a.alive === false && (!this.actClip || this.act?.ended)) { ex = 'sleep'; ew = 1; }
       if (P.c[CH.mouth] > 0.01 && !a.speaking) { const t = a.talk; this.mouthProxy ||= {}; this.face.update(dt, Object.assign(this.mouthProxy, { face: a.face, faceW: a.faceW, alive: a.alive, talk: Math.max(t || 0, P.c[CH.mouth]), speaking: null, fx: a.fx }), this.fig, ex, ew, this.fresh); }

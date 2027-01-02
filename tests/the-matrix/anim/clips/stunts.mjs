@@ -43,7 +43,7 @@ export const HERO = st({ hip: [0, 0.46, -0.05], rot: [30, -12, 0], spine: [25, 5
   fL: { at: [0.3, 0, 0.2], yaw: 25, pole: [0.6, 0.3, 1] }, fR: Air([-0.2, 0.13, -0.5], { pitch: 70, pole: [-0.2, -1, 0.5], toe: -50 }) });
 def('land_hero', m => K(m, [[0, TOUCH], [0.1, HERO, 'out'], [0.22, st({ hip: [0, 0.43, -0.05], spine: [30, 5, -6] }, HERO)],
   [0.6, st({ hip: [0, 0.47, -0.05], look: [0, 1.4, 4], lookW: 1, head: [0, 0, 0] }, HERO)],
-  [0.9, st({ hip: [0, 0.75, -0.02], rot: [12, -10, 0], spine: [8, 5, 0], fL: { at: [0.25, 0, 0.15], yaw: 20 }, fR: { at: [-0.18, 0, -0.2], yaw: -20 } })], [m.dur, STAND]], NOLAG), { fade: 0.05, face: 'focus', cancel: 0.7 });
+  [0.9, st({ hip: [0, 0.75, -0.02], rot: [12, -10, 0], spine: [8, 5, 0], fL: { at: [0.25, 0, 0.15], yaw: 20 }, fR: { at: [-0.18, 0, -0.2], yaw: -20 } })], [m.dur, STAND]], NOLAG), { fade: 0.05, face: 'focus', cancel: 0.7, holdAt: 0.6 });
 
 // ---------------------------------------------------------------- leap, dive
 const LEAP = fly({ hip: [0, 1.0, 0], rot: [22, -10, 0], spine: [-8, 10, 0], head: [-15, 0, 0],
@@ -53,12 +53,12 @@ def('leap', m => K(m, [[0, PUSH],
   [0.15, fly({ rot: [28, -5, 0], spine: [-5, 5, 0], head: [-20, 0, 0], fL: leg([0.13, 0.45, 0.3], { pole: [0, 0.6, 1] }), fR: leg([-0.12, 0.15, -0.25], { pitch: 65 }), ...arms([0.45, 1.7, 0.3], { f: 'open' }) }), 'out'],
   [0.5, LEAP], [0.9, fly({ rot: [14, -5, 0], L: arm([0.68, 1.6, 0.0], { f: 'open', pole: [0, -1, -0.3] }), R: arm([-0.66, 1.66, 0.1], { f: 'open', pole: [0, -1, -0.3] }) }, LEAP)],
   [m.dur, fly({ rot: [5, 0, 0], spine: [10, 0, 0], head: [5, 0, 0], ...arms([0.55, 1.45, 0.2], { f: 'open' }), fL: leg([0.15, 0.25, 0.3], { pitch: 10 }), fR: leg([-0.15, 0.2, 0.0], { pitch: 20 }) })]], NOLAG)
-  .setTravel([0, 0, 6], u => u), { ...AIR, fade: 0.08 });
+  .setTravel([0, 0, 6], u => u), { ...AIR, fade: 0.08, holdAt: 1.0 });
 
 const DIVE = fly({ hip: [0, 1.05, 0], rot: [82, 0, 0], spine: [-8, 0, 0], head: [-40, 0, 0],
   ...arms([0.16, 1.98, 0.08], { f: 'flat', pole: [1, 0, 0] }), fL: leg([0.1, 0.12, -0.05], { pitch: 70 }), fR: leg([-0.12, 0.18, -0.15], { pitch: 70 }) });
 def('dive', m => K(m, [[0, PUSH], [0.2, fly({ rot: [55, 0, 0], hip: [0, 1.05, 0] }, DIVE), 'out'], [0.45, DIVE], [0.75, fly({ rot: [92, 0, 0], hip: [0, 0.95, 0] }, DIVE)],
-  [m.dur, fly({ ...TUCK, hip: [0, 0.6, 0], rot: [110, 0, 0] })]], NOLAG).setTravel([0, 0, 4], u => u), { ...AIR, fade: 0.08 });
+  [m.dur, fly({ ...TUCK, hip: [0, 0.6, 0], rot: [110, 0, 0] })]], NOLAG).setTravel([0, 0, 4], u => u), { ...AIR, fade: 0.08, holdAt: 0.75 });
 
 // ---------------------------------------------------------------- rolls and flips
 const rollSrc = () => take('u1_Roll', 0.05, 1.25, { face: false, look: 0, hands: 'loose' });
@@ -158,8 +158,8 @@ function wallRun(m) {
       L: arm([0.3, 1.15 + 0.1 * -c, 0.1 - 0.3 * c], { f: 'loose' }), R: arm([-0.4, 1.2 + 0.12 * c, 0.1 + 0.3 * c], { f: 'loose' }) }));
   }, 40, true).setTravel([0, 0, 6], u => u);
 }
-def('wall_run_l', wallRun, { ...AIR, fade: 0.1, loopable: 1 });
-def('wall_run_r', m => wallRun(m).mirror(), { ...AIR, fade: 0.1, loopable: 1 });
+def('wall_run_l', wallRun, { ...AIR, fade: 0.1 });
+def('wall_run_r', m => wallRun(m).mirror(), { ...AIR, fade: 0.1 });
 
 // ---------------------------------------------------------------- flight
 export const FLY = fly({ hip: [0, 1.0, 0], rot: [80, 0, 0], spine: [-12, 0, 0], head: [-50, 0, 0],
@@ -267,15 +267,15 @@ const airG = o => fly({ look: [0, 1.5, 5], lookW: 1, ch: { look: 0.5 }, ...o });
 // Trinity's crane kick: rise, hang with both knees high, then drive through.
 {
   const y = 1.6;
-  const HANGC = airG({ hip: [0, y, 0], rot: [0, -30, 0], spine: [4, 15, 0],
-    fL: kickF([0.14, y - 0.3, 0.36], { dir: [0, -0.8, 0.6], up: [0, 0.6, 0.8], pole: [0.1, 1, 1] }),
-    fR: kickF([-0.16, y - 0.42, 0.12], { dir: [0, -0.9, 0.4], up: [0, 0.4, 0.9], pole: [-0.2, 0.8, 1] }),
-    L: O([0.2, y + 0.55, 0.5], { f: 'claw', dir: [0, 0.3, 1], palm: [-0.5, -0.8, 0.2], pole: [0.6, -1, 0] }),
-    R: O([-0.55, y + 0.6, -0.3], { f: 'knife', dir: [-0.6, 0.3, -0.6], palm: [0, -1, 0], pole: [-0.5, -1, -0.3] }) });
+  const HANGC = airG({ hip: [0, y, 0], rot: [6, -15, 0], spine: [6, 8, 0],
+    fL: kickF([0.12, y - 0.2, 0.36], { dir: [0, -0.8, 0.6], up: [0, 0.6, 0.8], pole: [0.1, 1, 1] }),
+    fR: kickF([-0.14, y - 0.36, 0.2], { dir: [0, -0.9, 0.4], up: [0, 0.4, 0.9], pole: [-0.2, 0.8, 1] }),
+    L: O([0.6, y + 0.5, 0.25], { f: 'claw', dir: [0.8, 0, 0.6], palm: [-0.3, -1, 0.3], pole: [0.3, -1, -0.3] }),
+    R: O([-0.66, y + 0.58, -0.15], { f: 'knife', dir: [-1, -0.1, -0.2], palm: [0, -1, 0], pole: [-0.3, -1, -0.5] }) });
   const CK = airG({ hip: [0, y - 0.1, 0.15], rot: [-25, 10, 0], spine: [15, -5, 0], fR: pushF([0, y - 0.05, 1.05]), fL: kickF([0.15, y - 0.6, 0.0], { dir: [0, -0.7, 0.7], up: [0, 0.7, 0.7], pole: [0, 0.5, 1] }),
     L: O([0.4, y + 0.4, 0.2], { f: 'claw' }), R: O([-0.5, y + 0.3, -0.4], { f: 'knife', pole: [-0.5, 0.3, -1] }) });
   mv('crane_kick', 'footR', m => K(m, [[0, G], [0.14, LOAD, 'out'], [0.45, HANGC, 'out'],
-    [0.95, g({ hip: [0, y + 0.04, 0.02], rot: [-4, -38, 0], spine: [2, 20, 0], L: { at: [0.22, y + 0.6, 0.5], keep: 1 }, R: { at: [-0.58, y + 0.66, -0.32], keep: 1 } }, HANGC), 'lin'],
+    [0.95, g({ hip: [0, y + 0.04, 0.02], rot: [2, -25, 0], spine: [4, 14, 0], L: { at: [0.62, y + 0.55, 0.27], keep: 1 }, R: { at: [-0.68, y + 0.64, -0.17], keep: 1 } }, HANGC), 'lin'],
     [m.hit, CK, 'hit'], [m.hit + 0.12, g({ hip: [0, y - 0.15, 0.18] }, CK), 'out'], [1.42, LANDG, 'in'], [m.dur, G]], { ...NOLAG, fps: 60 })
     .setTravel([0, 0, 1.5], u => clamp((u - 0.08) / 0.8, 0, 1)), { air: 1, lift: [0.14, 1.42, 0.65], pose: 0.35 });
 }
@@ -407,7 +407,12 @@ export function convulse(m, base, o = {}) {
 const TAU2 = Math.PI * 2;
 export const ZAP = st({ hip: [0, 0.97, 0], rot: [-6, 0, 0], spine: [-18, 0, 0], look: null, lookW: 0, head: [-25, 0, 0], ch: { look: 0 },
   ...sym(H([0.5, 1.3, 0.15], { f: 'claw', pole: [0.5, -1, -0.3] })), ...legs({ at: [0.16, 0, 0], yaw: 12, pitch: 15 }) });
-def('electrocute', m => convulse(m, ZAP).from(solve(STAND), 0.06).to(solve(STAND), 0.3), { face: 'pain', fade: 0.05 });
+def('electrocute', m => convulse(m, ZAP).from(solve(STAND), 0.06).to(solve(STAND), 0.3), { face: 'pain', fade: 0.05, alt: { sit: 'spasm_sit', sitbound: 'spasm_sitb', lie: 'spasm_lie', down: 'spasm_down', chair: 'spasm_chair' } });
+variant('electrocute_loop', m => convulse(m, ZAP, { loop: 1, w: () => 1 }), { dur: 1.5, loop: true, face: 'pain', fade: 0.05 });
+// Juggled in the air by combat.
+variant('launched_air', m => live(m.dur, fly({ hip: [0, 1.0, -0.1], rot: [-60, -8, 5], spine: [8, 5, 0], head: [15, 0, 0], ...flail, ...splay }), (s, u) => {
+  const a = S(u), b = S(u, 1, 0.25); nudge(s.L, [0, 0.08 * a, 0.06 * b]); nudge(s.R, [0, -0.08 * a, -0.06 * b]); nudge(s.fL, [0, 0.06 * b, 0.1 * a]); nudge(s.fR, [0, -0.06 * b, -0.1 * a]); s.spine = add(s.spine, [5 * a, 0, 0]);
+}, { fps: 20, life: 0 }), { dur: 1, loop: true, ...AIR, face: 'pain' });
 
 // ---------------------------------------------------------------- the One
 const CALM = st({ hip: [0, 0.965, 0], ...legs({ at: [0.14, 0, 0], yaw: 10 }) });
@@ -460,9 +465,9 @@ def('power_up', m => {
 {
   const one = o => g(o, GUARD_ONE);
   const P1 = one({ hip: [0, 0.9, 0.12], rot: [4, -45, 0], spine: [4, -8, 0], fL: { at: [0.12, 0, 0.35] }, fR: { pitch: 20 }, L: palmS('L', [0.02, 1.4, 0.85]) });
-  variant('one_palm', m => strike(m, { base: GUARD_ONE, hit: P1, hold: 0.12 }), { dur: 0.45, hits: [0.16], limb: 'handL' });
+  def('one_palm', m => strike(m, { base: GUARD_ONE, hit: P1, hold: 0.12 }), { dur: 0.45, hits: [0.16], limb: 'handL' });
   const F1 = one({ hip: [0, 0.91, 0.1], rot: [3, -40, 0], spine: [3, 5, 0], fL: { at: [0.12, 0, 0.32] }, L: fist('L', [0.06, 1.55, 0.82], { dir: [0.1, 0.3, 1], palm: [0.3, 0.6, -0.6], pole: [0.6, -1, 0] }) });
-  variant('one_flick', m => strike(m, { base: GUARD_ONE, wind: one({ hip: [0, 0.92, 0.05], L: fist('L', [-0.1, 1.45, 0.3], { dir: [-0.6, 0.8, 0], palm: [0, 0, -1], pole: [0.3, -0.5, 1] }) }), windT: 0.06, hit: F1, after: g({ L: { at: [0.16, 1.5, 0.8], keep: 1 } }, F1) }), { dur: 0.45, hits: [0.17], limb: 'handL' });
+  def('one_flick', m => strike(m, { base: GUARD_ONE, wind: one({ hip: [0, 0.92, 0.05], L: fist('L', [-0.1, 1.45, 0.3], { dir: [-0.6, 0.8, 0], palm: [0, 0, -1], pole: [0.3, -0.5, 1] }) }), windT: 0.06, hit: F1, after: g({ L: { at: [0.16, 1.5, 0.8], keep: 1 } }, F1) }), { dur: 0.45, hits: [0.17], limb: 'handL' });
   const I0 = one({ hip: [0, 0.92, 0.1], rot: [2, -40, 0], spine: [2, 0, 0], fL: { at: [0.12, 0, 0.3] }, L: W([0, 1.38, 0.52], { f: 'knife', dir: FW, palm: RT, pole: [0.4, -1, -0.3] }) });
   const I1 = one({ hip: [0, 0.9, 0.18], rot: [5, -60, 0], spine: [5, -15, 0], fL: { at: [0.12, 0, 0.35] }, L: fist('L', [0, 1.38, 0.68], { palm: RT }) });
   variant('one_inch1', m => K(m, [[0, GUARD_ONE], [0.16, I0, 'out'], [0.25, I0], [0.3, I1, 'in'], [0.55, I1, 'out'], [m.dur, GUARD_ONE]], NOLAG), { dur: 0.8, hits: [0.3], limb: 'handL' });

@@ -79,7 +79,7 @@ export const add4 = (a, b) => a.map((v, i) => v + b[i]);
 export const nudge = (l, d) => { l.at = add(l.at, d); return l; };
 
 // Standard keyed one-shot.
-export const K = (m, keys, o = {}) => anim(m.dur, keys, { fps: m.dur < 1.3 ? 60 : 30, ...o });
+export const K = (m, keys, o = {}) => anim(m.dur, keys, { fps: m.fps || (m.dur < 1.3 ? 60 : 30), ...o });
 
 // Apply an edit over time with weight w(t).
 export const over = (s, w, fn, pin) => s.each((p, t, i, u) => { const k = typeof w === 'function' ? w(t, u) : w; if (k > 1e-3) edit(p, e => fn(e, k, t, p), pin); });
@@ -190,3 +190,38 @@ export function gest(m, base, pose, o = {}) {
 }
 // Deterministic jitter.
 export const jit = (t, f = 20, seed = 0) => Math.sin(t * f * 6.283 + seed) * 0.6 + Math.sin(t * f * 9.71 + seed * 2.3) * 0.4;
+
+// ------------------------------------------------------------------ acting helpers
+// A hand given for the right side; `side` 'L' mirrors it.
+export const hand = (side, at, o = {}) => { const h = { at, sp: 'w', pole: [-0.5, -1, -0.3], ...o }; return side === 'L' ? mx(h) : h; };
+// Both hands from a right-side description.
+export const pairH = (at, o = {}) => ({ R: hand('R', at, o), L: hand('L', at, o) });
+// Hand whose grip point (palm centre) sits at `at`.
+export const grab = (side, at, o = {}) => hand(side, at, { grip: 1, dir: [0, 0, 1], palm: [1, 0, 0], f: 'grip', ...o });
+// Keep an existing hand spec and change some fields.
+export const keep = (h, o) => ({ ...h, ...o, keep: 1 });
+export const moved = (h, d, o = {}) => ({ ...h, at: add(h.at, d), ...o, keep: 1 });
+// Spec of a built clip's frame, so keyed work can meet mocap exactly.
+export function specFrom(name, t = 0) { const s = built(name); return specOf(s.at(t < 0 ? s.dur : t)); }
+// Periodic noise for loops.
+export const wob = (u, n = 1, seed = 0) => 0.6 * S(u, n, seed * 0.37) + 0.4 * S(u, n * 2 + 1, seed * 0.71 + 0.2);
+// Keyed loop.
+export const KL = (m, keys, o = {}) => anim(m.dur, keys, { loop: true, fps: 20, ...o });
+// World position of a point given in a spec's head or chest space.
+export function spaceAt(s, sp, v) { const p = solve(s); let out; edit(p, e => { out = e.space(sp, v); }, {}); return out; }
+// Find the window in [min,max] seconds whose ends match best, preferring lively ones.
+export function findLoop(src, min, max, o = {}) {
+  const s = mocap(src), step = Math.max(1, Math.round(s.fps / 10)), F = [];
+  for (let i = 0; i < s.n; i += step) { sk.fk(s.f[i]); const h = wp(0); F.push({ t: s.t(i), h, v: ['handL', 'handR', 'footL', 'footR', 'head', 'shinL', 'shinR'].flatMap(b => sub(wp(B[b]), h)) }); }
+  const d = (a, b) => { let e = len(sub(a.h, b.h)) ** 2 * 2; for (let k = 0; k < a.v.length; k++) e += (a.v[k] - b.v[k]) ** 2; return e; };
+  const en = F.map((f, i) => (i ? d(f, F[i - 1]) : 0)), dt = step / s.fps;
+  let best = null, bs = 1e9;
+  for (let a = Math.round((o.from ?? 1) / dt); a < F.length; a++) {
+    let e = 0; for (let k = 1; k < Math.round(min / dt) && a + k < F.length; k++) e += en[a + k];
+    for (let L_ = Math.round(min / dt); L_ <= Math.round(max / dt) && a + L_ < F.length; L_++) {
+      e += en[a + L_]; const sc = d(F[a], F[a + L_]) - (o.lively ?? 0.05) * e;
+      if (sc < bs) { bs = sc; best = [F[a].t, F[a + L_].t]; }
+    }
+  }
+  return best;
+}
