@@ -4,7 +4,7 @@ export const BPM = { title: 124, chase: 156, swagger: 104, drift: 70, comic: 116
 
 export const P = {
   // short moments
-  timingPeriodSec: 1.3, timingZone: 0.22, timingPerfect: 0.07, timingMisses: 4,
+  timingPeriodSec: 1.7, timingZone: 0.24, timingPerfect: 0.1, timingGraceSec: 0.3, timingMisses: 4,
   holdSec: 1.6, holdDrainPerSec: 0.6,
   balanceDriftPerSec: 0.8, balancePushPerSec: 2.6, balanceZone: 0.35, balanceSec: 6,
   rhythmWindowMs: 180, rhythmPerfectMs: 70, rhythmLeadSec: 1.6,
@@ -19,11 +19,11 @@ export const P = {
   chaseMps: 7.4, chaseSprintMps: 9.2, chaseStrafeMps: 4.6, chaseHalfWidthM: 3.2, chaseLeadM: 11, chaseMaxLeadM: 18,
   chaseGainMps: 0.55, chaseLossMps: 0.25, chaseTripM: 4.2, chaseTripSec: 0.7, chaseTripSlow: 0.45,
   chaseJumpM: 0.95, chaseVaultLift: 0.5, chaseJumpSec: 0.3, chaseFallMul: 1.6, chaseVaultWindowM: 3.6, chaseLateMs: 110,
-  chaseGapM: 17, chaseGapMinM: 11, chaseFirstM: 22, chaseHurtK: 0.7, chaseStaminaSec: 3.2, chaseStaminaRegen: 0.35,
+  chaseGapM: 17, chaseGapMinM: 11, chaseFirstM: 22, chaseHurtK: 0.7, chaseStaminaSec: 3.2, chaseStaminaRegen: 0.35, chaseWindedTo: 0.3, chaseLandSec: 0.25,
   chaseLootM: 1.3, chaseNearM: 0.7, chaseNearGainM: 0.8, chaseCamBackM: 3.7, chaseCamUpM: 1.85,
 
   // dash
-  dashMps: 6.4, dashInMps: 3.8, dashSlack: 1.75, dashPadSec: 6, dashBumpSec: 0.55, dashSlipSec: 0.3, dashSlipMps: 9, dashSlipCoolSec: 0.9, dashCrampSec: 1.4,
+  dashMps: 6.4, dashInMps: 3.8, dashSlack: 1.75, dashPadSec: 6, dashBumpSec: 0.55, dashSlipSec: 0.3, dashSlipMps: 9, dashSlipCoolSec: 0.9, dashCrampSec: 1.4, dashCrampFirst: 0.4,
 
   // football presentation
   fivesChargeSec: 0.7, fivesCamBackM: 9.5, fivesCamUpM: 6.8, fivesSwitchSec: 1.2, fivesSec: 75, fivesMomentSec: 9,
@@ -38,7 +38,7 @@ export const P = {
   // brawl
   brawlMps: 3.6, brawlHp: 6, brawlFoeHp: 4, brawlReachM: 1.5, brawlMagnetM: 2.8, brawlSwingSec: 0.3, brawlChainSec: 0.6,
   brawlWindSec: 0.65, brawlFoeReachM: 1.6, brawlRecoverSec: 0.8, brawlTokens: 1, brawlDodgeSec: 0.28, brawlDodgeMps: 8, brawlDodgeCoolSec: 0.35,
-  brawlKnockMps: 5, brawlPerfectSec: 0.3, brawlThrowMps: 11, brawlFoeMps: 2.6, brawlSec: 25,
+  brawlPoise: 3, brawlPoiseSec: 1.6, brawlFinRestSec: 0.6, brawlKnockMps: 5, brawlPerfectSec: 0.3, brawlThrowMps: 11, brawlFoeMps: 2.6, brawlSec: 25,
 
   // swim
   swimMps: 5.5, swimKickMps: 9, swimAccel: 3, swimTurnRadPerSec: 1.9, swimAirSec: 70, swimBubbleAir: 0.3, swimGrabM: 2.2, swimAssist: 0.5, swimCamM: 3.1, swimCamAheadM: 1.8,
@@ -56,7 +56,7 @@ export const P = {
   searchSec: 0.7, searchLimitSec: 60,
 
   // juggle
-  juggleSec: 35, juggleEverySec: 5, jugglePatienceSec: 9, juggleStrikes: 3, juggleServeSec: 0.35,
+  juggleSec: 35, juggleEverySec: 5, jugglePatienceSec: 9, juggleStrikes: 3, juggleServeSec: 0.35, juggleHeatUp: 0.12, juggleHeatDown: 0.35, juggleHeatGap: 0.55, juggleHeatPatience: 0.65, juggleIdleSec: 0.6,
 
   // endure
   endureSec: 30, endureWaves: 4, endureDrainPerSec: 0.22, endureRegenPerSec: 0.12, endureWarnSec: 1.0, endureWaveSec: 2.6, endureBreathSec: 5, endureBreathRegen: 0.3, endureOrbMps: 2.2,
@@ -65,7 +65,7 @@ export const P = {
   crossMps: 4.2, crossLaneM: 3.6, crossCarMps: 11, crossGapSec: 2.6, crossHits: 3, crossSpanM: 45, crossHopSec: 0.25, crossWarnSec: 1.3,
 
   // keepy
-  keepyN: 8, keepyAirSec: 1.05, keepyWindowMs: 230, keepyPerfectMs: 80, keepyDrops: 3, keepyDriftM: 0.7, keepyContactSec: 0.07,
+  keepyN: 8, keepyAirSec: 1.05, keepyWindowMs: 230, keepyPerfectMs: 80, keepyDrops: 3, keepyDriftM: 0.7, keepyContactSec: 0.07, keepyWhiffSec: 0.3,
 
   // bingo
   bingoEverySec: 2.6, bingoNeed: 6,

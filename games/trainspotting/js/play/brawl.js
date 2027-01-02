@@ -59,7 +59,7 @@ export class Brawl extends Play {
     }
     if (fight && this.swing <= 0.08 && this.dodge <= 0 && this.stun <= 0 && this.pressed()) this.attack(mx, mz);
     if (this.dodge > 0) { b.x += this.dx * P.brawlDodgeMps * dt; b.z += this.dz * P.brawlDodgeMps * dt; g.w.collide(b); b.speed = 0; b.vx = b.vz = 0; }
-    else if (this.lunge && this.swing > 0.12) { const f = this.lunge, d = dist2(f.p, b); if (d > 0.95) { const s = Math.min(d - 0.95, 9 * dt); b.x += (f.p.x - b.x) / d * s; b.z += (f.p.z - b.z) / d * s; g.w.collide(b); } b.stop(); }
+    else if (this.lunge && this.t - this.swungAt < 0.2) { const f = this.lunge, d = dist2(f.p, b); if (d > 0.95) { const s = Math.min(d - 0.95, 9 * dt); b.x += (f.p.x - b.x) / d * s; b.z += (f.p.z - b.z) / d * s; g.w.collide(b); } b.stop(); }
     else b.move(g.w, this.stun > 0 ? 0 : mx, this.stun > 0 ? 0 : mz, P.brawlMps * (this.swing > 0 ? 0.3 : 1) * (this.mode === 'escape' ? 1.15 : 1), dt);
     if (Math.abs(this.kx) + Math.abs(this.kz) > 0.05) { b.x += this.kx * dt; b.z += this.kz * dt; g.w.collide(b); this.kx = damp(this.kx, 0, 10, dt); this.kz = damp(this.kz, 0, 10, dt); }
     if (this.pending && (this.pending.t -= dt) <= 0) { const q = this.pending; this.pending = null; this.land(q); }
@@ -72,16 +72,16 @@ export class Brawl extends Play {
       if (f.st === 'ko') continue;
       const d = dist2(fb, b);
       if (f.st === 'wait' || f.st === 'hurt') {
-        if (f.st === 'hurt') { fb.stop(); if (f.t <= 0) { f.st = 'wait'; f.t = this.r(0.3, 1); } continue; }
+        if (f.st === 'hurt') { fb.stop(); if (f.t <= 0) { f.st = 'wait'; f.t = f.poise > this.t ? 0 : this.r(0.2, 0.8); } continue; }
         const want = f.thrower ? 4.5 : tokens >= maxTok || f.t > 0 ? 2.3 : 1.1;
         f.ang += dt * 0.4 * (f.heavy ? -1 : 1);
         let tx = b.x, tz = b.z; if (want > 2) { const a = Math.atan2(fb.x - b.x, fb.z - b.z) + 0.5 * Math.sin(f.ang); tx = b.x + Math.sin(a) * want; tz = b.z + Math.cos(a) * want; }
         if (Math.hypot(tx - fb.x, tz - fb.z) > 0.4 && (d > want || want > 2)) { const sp = P.brawlFoeMps * this.harder(1, 0.4); if (d > 2.5) pursue(g, f.p, b, sp, dt); else fb.toward(g.w, { x: tx, z: tz }, sp, dt); } else { fb.move(g.w, 0, 0, 2, dt); }
         if (fb.speed < 0.5) fb.face(b.x, b.z, dt, 8);
-        if (f.t <= 0 && tokens < maxTok && d < (f.thrower ? 8 : P.brawlFoeReachM + 0.3)) { f.st = 'wind'; f.wind = f.t = this.easier(P.brawlWindSec * (f.heavy ? 1.2 : 1)); tokens++; fb.stop(); f.p.overlay = 'windUp'; g.sfx('tick', 0.8, 0.7); f.ax = b.x; f.az = b.z; }
+        if (f.t <= 0 && tokens < maxTok && d < (f.thrower ? 8 : P.brawlFoeReachM + 0.3)) { f.st = 'wind'; f.firm = f.poise > this.t; f.wind = f.t = this.easier(P.brawlWindSec * (f.heavy ? 1.2 : 1) * (f.firm ? 0.85 : 1)); tokens++; fb.stop(); f.p.overlay = 'windUp'; g.sfx('tick', 0.8, 0.7); f.ax = b.x; f.az = b.z; }
       } else if (f.st === 'wind') {
         fb.face(b.x, b.z, dt, 6); if (f.t > 0.2) { f.ax = b.x; f.az = b.z; }
-        if (f.t <= 0) { f.p.overlay = null; f.st = 'rest'; f.t = P.brawlRecoverSec * this.easier(1); this.strike(f); if (this.over) return; }
+        if (f.t <= 0) { f.p.overlay = null; f.firm = false; f.poise = 0; f.st = 'rest'; f.t = P.brawlRecoverSec * this.easier(1); this.strike(f); if (this.over) return; }
       } else if (f.st === 'rest' && f.t <= 0) { f.st = 'wait'; f.t = this.r(0.4, 1.4) * this.easier(1); }
     }
     // keep apart
@@ -107,13 +107,19 @@ export class Brawl extends Play {
     const f = this.target(mx, mz); this.chain = this.chainT > 0 ? this.chain + 1 : 0; this.chainT = P.brawlChainSec;
     const fin = this.chain >= 2, [anim, sfx] = fin ? MOVES[2 + Math.floor(this.r(0, 3))] : MOVES[this.chain];
     if (fin) this.chainT = 0;
-    this.swing = P.brawlSwingSec * (fin ? 1.4 : 1); this.lunge = f; if (f) me.face(f.p, true);
-    me.act(anim, this.swing + 0.15, { rate: 1.4 }); g.sfx('whoosh', 0.4, 1.2);
+    this.swing = fin ? P.brawlFinRestSec : P.brawlSwingSec; this.lunge = f; this.swungAt = this.t; if (f) me.face(f.p, true);
+    me.act(anim, Math.min(this.swing, 0.42) + 0.15, { rate: 1.4 }); g.sfx('whoosh', 0.4, 1.2);
     this.pending = { f, t: 0.09, fin, sfx };
   }
   land({ f, fin, sfx }) {
     if (!f || f.st === 'ko' || dist2(f.p, this.me) > P.brawlReachM + 0.5) return;
-    this.g.sfx(sfx, 1, fin ? 0.85 : 1); this.damage(f, (fin ? 1.5 : 1) * (f.open > this.t ? 1.5 : 1), this.me, fin);
+    const open = f.open > this.t;
+    // someone who has taken a beating plants their feet: jabs glance off until they have swung back
+    if (!open && (f.poise > this.t || f.firm && f.st === 'wind')) { this.g.sfx('thud', 0.5, 1.3); f.hp = Math.max(0.5, f.hp - 0.25); if (!this.told) { this.told = true; this.g.hint('They have their guard up. Dodge the swing, then hit back.'); } return; }
+    this.g.sfx(sfx, 1, fin ? 0.85 : 1);
+    f.took = (this.t - (f.tookAt ?? -9) < 2 ? f.took : 0) + 1; f.tookAt = this.t;
+    if (!open && f.took >= P.brawlPoise + (this.ease > 0.2 ? 1 : 0) - (f.heavy ? 1 : 0)) { f.took = 0; f.poise = this.t + P.brawlPoiseSec; }
+    this.damage(f, (fin ? 1.5 : 1) * (open ? 1.5 : 1), this.me, fin);
   }
   damage(f, n, from, fin) {
     const g = this.g, d = dist2(f.p, from) || 1, nx = (f.p.x - from.x) / d, nz = (f.p.z - from.z) / d; f.hp -= n;
@@ -126,7 +132,7 @@ export class Brawl extends Play {
       this.call(f.spec.fn || this.o.onKo, f.p, this.ko); return;
     }
     if (from === this.me) { g.hitstop(fin ? 80 : P.lightStopMs); g.shake(fin ? 0.3 : 0.15); }
-    if (!(f.heavy && f.st === 'wind' && !fin)) { f.st = 'hurt'; f.t = fin ? 0.7 : 0.4; f.p.overlay = null; f.p.act(fin ? 'stumble' : 'hit', f.t); }
+    if (!(f.heavy && f.st === 'wind' && !fin) && !(f.firm && f.st === 'wind')) { f.st = 'hurt'; f.t = fin ? 0.7 : 0.4; f.p.overlay = null; f.p.act(fin ? 'stumble' : 'hit', f.t); }
   }
   strike(f) {
     const g = this.g, b = this.me.b;

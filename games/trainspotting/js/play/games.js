@@ -138,9 +138,9 @@ export class Keepy extends Play {
     else { const h = this.o.flat ? 0.8 : 1.3; y = 0.38 + h * 4 * u * (1 - u); y = Math.max(0.13, y); this.bx = lerp(this.from, this.to, Math.min(1.1, u)); }
     Object.assign(this.ball, this.at((this.wall ? 0 : this.bx) + 0.08, f, Math.max(0, y - 0.13 + lift))); this.ball.rx += dt * 10;
     g.show({ k: 'timing', v: clamp(this.u / 1.25, 0, 1), lo: (1 - win / this.T) / 1.25, hi: Math.min(1, (1 + win / this.T) / 1.25), label: 'Kick' });
-    if (inp.act) {
+    if (inp.act && this.t >= (this.whiff || 0)) {
       if (Math.abs(left) <= win && (this.wall || Math.abs(this.bx - this.x) < this.easier(0.55))) return this.kick(Math.abs(left) < P.keepyPerfectMs / 1000);
-      if (left > win) { me.act('kick', 0.35); g.sfx('whoosh', 0.4); }
+      if (left > win) { me.act('kick', 0.35); g.sfx('whoosh', 0.4); if (left < win + 0.6) this.whiff = this.t + this.harder(P.keepyWhiffSec); }
     }
     if (left < -win) {
       this.drops++; this.live = false; g.sfx('bounce', 0.7, 0.7); g.sfx('bad', 0.5); this.bark(this.o.barks);
