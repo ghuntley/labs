@@ -1,84 +1,35 @@
-// Goto's mountain as a cut-away diorama.
+// Goto's mountain cut open, with the workings carved into it.
 import { THREE, PK } from './world.js';
 import { h, btn, text } from './dom.js';
 import { CELL } from '../core/games/tunnel.js';
-import { settled, finish, plain, patch, quality } from './gfx/materials.js';
-import { light } from './gfx/lighting.js';
-import { grove, terrain } from './gfx/nature.js';
-import { rng, noise2, smooth } from '../core/util.js';
-import { model, block, Batch } from './gfx/build.js';
+import { settled } from './gfx/materials.js';
 import { grade } from './gfx/looks.js';
+import { Cutaway, loadStrata } from './gfx/light/cutaway.js';
+import { K, FRONT, HALF, worked } from './gfx/light/section.js';
+import { lookFor, extraLook } from '../core/cast.js';
+import { T } from '../core/tuning.js';
+import { clamp } from '../core/util.js';
 
-const LOOK = {
-  [CELL.SOFT]: ['dirt', [0.5, 0.3, 0.16]], [CELL.ROCK]: ['cliff', [0.42, 0.42, 0.42]], [CELL.HARD]: ['cliff', [0.07, 0.08, 0.12]], [CELL.WATER]: [null, 0x1e5aa8],
-  [CELL.LAKE]: [null, 0x1e6a80], [CELL.FLOOD]: [null, 0x3a5a6a], [CELL.DAM]: ['mossrock', [0.9, 0.8, 0.7]], [CELL.GOLD]: [null, 0xffa020],
+const LOOKS = {
+  survey: ['day', {}], dig: ['golden', {}], dam: ['tropic', {}], traps: ['day', { sunCol: [1, 0.9, 0.78] }], secret: ['dusk', { sun: 2.6, sunCol: [1, 0.72, 0.55], key: -3.1 }],
+  escape: ['storm', { sun: 1.6, light: 0.8, key: -3.4, wet: 0 }], melt: ['dawn', { fog: 0.004 }],
 };
-const OPEN = { [CELL.DUG]: 0x3a2614, [CELL.VAULT]: 0x6a4a14, [CELL.SECRET]: 0x1e4a34, [CELL.PLAN]: 0x7a1a14, [CELL.FLOOD]: 0x1a3a50, [CELL.GOAL]: 0x2a6a3a };
-
-// water seen in section, with light moving through it
-function waterMat() {
-  const lite = !!quality().lite, m = new THREE.MeshStandardMaterial({ roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.82 });
-  return patch(m, 'sectionwater' + lite, sh => {
-    sh.vertexShader = 'varying vec3 vSw;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-      vec4 sw = vec4(transformed, 1.0);
-      #ifdef USE_INSTANCING
-      sw = instanceMatrix * sw;
-      #endif
-      vSw = (modelMatrix * sw).xyz;`);
-    sh.fragmentShader = 'uniform sampler2D uNoise; uniform float uTime; varying vec3 vSw;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { vec2 q = vSw.xy + vSw.z * 0.7; float a = texture2D(uNoise, q * 0.35 + vec2(uTime * 0.03, uTime * 0.05)).g, b = texture2D(uNoise, q * 0.5 - vec2(uTime * 0.04, -uTime * 0.02)).r;
-        float c = 1.0 - abs(a - b) * 4.0; totalEmissiveRadiance += diffuseColor.rgb * (0.15 + 0.5 * max(c, 0.0) * max(c, 0.0)); }`);
-    light(sh, { lean: lite });
-  });
-}
 
 export class TunnelView {
-  constructor(world, root, m) { this.w = world; this.root = root; this.m = m; this.rev = -1; this.cur = -1; this.pops = []; }
+  constructor(world, root, m) { this.w = world; this.root = root; this.m = m; this.rev = -1; this.cur = -1; this.crew = []; }
   async init() {
-    const w = this.w, m = this.m; w.clearStage();
-    await w.R.setLook(grade('golden', 40, { sunDir: [0.45, 0.6, 0.8], sunEl: null, sun: 2.6, light: 0.7, sky: 0.4, fog: 0.009, fogCol: [0.1, 0.1, 0.08], scatter: 0, fogH: 0.001, haze: 0.9, shadowR: 14, exposure: 0.95, hemi: 0.2, rays: 0, contrast: 1.15, vol: 0.002 }));
-    const G = this.G = w.add(new THREE.Group());
-    const geo = new THREE.BoxGeometry(0.97, 0.97, 1.6, 1, 1, 1);
-    this.layers = {};
-    const layer = (k, mat, g = geo) => { const im = new THREE.InstancedMesh(g, mat, m.W * m.H); im.count = 0; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.userData.shared = true; im.setColorAt(0, new THREE.Color(1, 1, 1)); G.add(im); this.layers[k] = im; return im; };
-    for (const k of ['dirt', 'cliff', 'mossrock', 'grass']) { const b = block(0.97, 0.97, 1.6, [k, { desat: 0.9, alb: 0.45, macro: 0.2, relief: k === 'grass' ? 0.01 : 0.06, age: 0.3 }]); layer(k, b.material, b.geometry); }
-    this.mats = [];
-    const own = (o) => { const mt = finish(new THREE.MeshStandardMaterial(o)); this.mats.push(mt); return mt; };
-    const part = (k, w, h, d, c, r, mt = 0, cls) => { const b = block(w, h, d, plain(c, r, mt), { cls, age: 0.3 }); return layer(k, b.material, b.geometry); };
-    const wm = waterMat(); this.mats.push(wm); layer('flat', wm);
-    layer('glow', own({ color: 0xffb030, emissive: 0xff7a10, emissiveIntensity: 2.5, metalness: 1, roughness: 0.3 }));
-    part('back', 1, 1, 0.2, 0xffffff, 1, 0, 5);
-    part('beam', 1, 0.12, 0.14, 0x7a5430, 0.9, 0, 2);
-    part('post', 0.1, 1, 0.12, 0x6a4628, 0.9, 0, 2);
-    const ring = new THREE.Shape([[-0.46, -0.46], [0.46, -0.46], [0.46, 0.46], [-0.46, 0.46]].map(p => new THREE.Vector2(...p))); ring.holes.push(new THREE.Path([[-0.38, -0.38], [-0.38, 0.38], [0.38, 0.38], [0.38, -0.38]].map(p => new THREE.Vector2(...p))));
-    const mk = layer('mark', new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }), new THREE.ShapeGeometry(ring)); this.mats.push(mk.material); mk.castShadow = false;
-    const goal = layer('goal', new THREE.MeshBasicMaterial({ color: 0xffffff }), new THREE.OctahedronGeometry(0.28)); this.mats.push(goal.material); goal.castShadow = false;
-    // backing slab and frame
-    const base = new Batch(); base.box(['planks', { desat: 0.5, alb: 0.05 }], m.W + 0.6, 0.6, 2.4, 0, -m.H / 2 - 0.6, 0); G.add(base.build());
-    // a dark backing behind the whole section, and jungle beyond it
-    layer('core', own({ color: 0x0c0906, roughness: 1 }), new THREE.BoxGeometry(1, 1, 1.2));
-    const y0 = -m.H / 2 - 0.6, n = noise2(8), r = rng(4), hgt = (x, z) => y0 + smooth((-z - 30) / 120) * (n.fbm(x * 0.012 + 9, z * 0.012, 4) * 70 - 8) * 1.0 + smooth((Math.abs(x) - 60) / 80) * 10;
-    G.add(terrain({ size: 700, seg: 64, inner: 40, height: hgt, layers: ['forest', 'grass', 'mossrock'], albedo: { forest: [0.05, 0.06, 0.03], grass: [0.06, 0.08, 0.03] }, splat: (x, z) => [smooth((n(x * 0.05, z * 0.05) - 0.5) * 4), 0] }));
-    const trees = []; for (let i = 0; i < 110; i++) { const a = Math.PI + (i * 2.399) % Math.PI, d = 55 + (i * 7.3) % 110, x = Math.cos(a) * d * 1.3, z = Math.sin(a) * d - 6; trees.push({ x, y: hgt(x, z) - 0.5, z, s: 1 + (i % 5) * 0.2 + d / 80, ry: i }); }
-    G.add(grove('jungle', trees.slice(0, 16), { shadow: false, variants: 2 }), grove('far', trees.slice(16), { shadow: false }));
-    // growth along the ridge
-    if (m.mode !== 'dam') {
-      const tufts = [], shrubs = [];
-      for (let c = 0; c < m.W; c++) for (let row = 1; row < m.H; row++) {
-        const i = row * m.W + c, v = m.g[i]; if (v === CELL.AIR) continue;
-        if (LOOK[v]?.[0] && v !== CELL.DAM && !(m.budget !== undefined && m.canDig(i))) { const [x, y] = this.xy(i); tufts.push({ x, y: y + 0.5, z: r.range(-0.5, 0.4), s: r.range(0.6, 0.9), ry: r() * 6 }); if (r() < 0.35) shrubs.push({ x, y: y + 0.45, z: -0.4, s: r.range(0.4, 0.7), ry: r() * 6 }); }
-        break;
-      }
-      G.add(grove('grass', tufts, { shadow: false }), grove('bush', shrubs, { shadow: false, variants: 1 }));
-    }
-    const pm = waterMat(); pm.color.set(0x3a8aa0); pm.opacity = 0.6; this.mats.push(pm);
-    this.pool = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), pm); this.pool.visible = false; G.add(this.pool);
-    this.diver = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), own({ color: 0xffe0b0, emissive: 0xff9040, emissiveIntensity: 1.5 })); this.diver.visible = m.mode === 'escape'; G.add(this.diver);
-    // gold in the vault
-    const vi = [...m.g.keys()].filter(i => m.g[i] === CELL.VAULT);
-    this.gold = vi.filter(i => m.g[i + m.W] !== CELL.VAULT).map(i => { const g = model('goldstack'); const [x, y] = this.xy(i); g.position.set(x, y - 0.5, 0.55); g.scale.setScalar(1.3); G.add(g); return g; });
-    if (m.mode === 'melt') for (const r of m.rigs) { const [x, y] = this.xy(r), t = model('huffduff'); t.scale.setScalar(0.3); t.position.set(x, y + 0.5, 0); G.add(t); }
-    w.R.setLamps([{ x: 0, y: -2, z: 5, color: 0xffc080, power: 30, range: 20, quiet: true }]); w.R.lens.play = 0.6;
+    const w = this.w, m = this.m; w.clearStage(); loadStrata();
+    const [name, extra] = LOOKS[m.mode] || LOOKS.dig, era = m.mode === 'melt' ? 90 : 40;
+    await w.R.setLook(grade(name, era, { sunDir: [-0.5, 0.62, 0.6], sunEl: null, fog: 0.0045, fogH: 0.02, fogBase: -5, scatter: 0.25, shadowR: 30, rays: 0.1, vol: 0.002, lampVol: 0.004, exposure: 1, ...extra }));
+    const C = this.C = new Cutaway(m); C.works(); C.sync(true); this.G = w.add(C.root);
+    const L = w.R.look; C.uni.uAmb.value.setRGB(...L.sunCol.map(v => 0.35 + v * L.sun * 0.25));
+    this.lamps = Array.from({ length: 3 }, () => ({ x: 0, y: 0, z: 1.6, color: 0xffb060, power: 0, range: 6, quiet: true, flicker: 0.05 }));
+    w.R.setLamps(this.lamps); w.R.lens.play = 0.8;
+    // people give the workings their scale
+    const man = (look, s = 0.42) => { const a = w.actor(look, 0, 0.25, Math.PI / 2); a.root.scale.setScalar(s); a.noShadow = true; a.root.visible = false; return a; };
+    if (m.mode === 'escape') { this.diver = man({ ...lookFor('Goto Dengo', 40), hat: null }, 0.62); this.diver.play('swim'); this.diver.pitch = 1.4; this.diver.setRim(0xc0e0ff, 3); this.diver.keyK = 3; this.diver.root.visible = true; this.at = new THREE.Vector3(...this.xy(m.pos), FRONT - 0.35); }
+    else if (m.budget !== undefined && m.mode !== 'melt') for (let i = 0; i < 2; i++) this.crew.push({ a: man(i ? { ...extraLook('jsoldier', 3, 40), hat: null } : lookFor('Goto Dengo', 40)), i: -1 });
+    if (m.mode === 'melt') w.fx.weather('motes', 0.5);
     await settled();
     this.ui(); this.frameCam(true); this.sync();
   }
@@ -94,7 +45,7 @@ export class TunnelView {
     const d = Math.max((m.H / 2 + 0.9) / (t * gap), (m.W / 2 + 0.5) / (t * a * span)) + 0.8, cy = (top - bot) / H * t * d, cx = -(left - right) / W * t * a * d;
     if (cut) this.w.cut = true;
     const s = Math.sin(this.w.time * 0.2) * 0.6 * this.w.motion;
-    this.w.place(new THREE.Vector3(cx + s, cy + 0.6, d), new THREE.Vector3(cx, cy, 0), 0.016); this.w.R.focus.set(0, 0, 0);
+    this.w.place(new THREE.Vector3(cx + s, cy + 0.6 + d * T.cutTiltK, d), new THREE.Vector3(cx, cy, 0), 0.016); this.w.R.focus.set(0, 0, 0);
   }
   ui() {
     const m = this.m; this.info = h('div.tinfo'); this.tools = h('div.row.wrap.tools');
@@ -108,31 +59,43 @@ export class TunnelView {
     this.root.replaceChildren(this.info, ...(m.mode === 'escape' ? [h('div.bar.good', this.meter)] : []), this.tools, h('div.legend', legend.map(([c, l]) => h('span', { style: `--c:${c}` }, l))));
   }
   sync() {
-    const m = this.m, L = this.layers, M = new THREE.Matrix4(), col = new THREE.Color(); this.rev = m.rev;
-    for (const k in L) L[k].count = 0;
-    const put = (k, x, y, z, c, s = 1) => { const im = L[k], i = im.count++; M.makeScale(s, s, s).setPosition(x, y, z); im.setMatrixAt(i, M); im.setColorAt(i, Array.isArray(c) ? col.setRGB(...c) : col.set(c)); };
+    const m = this.m, C = this.C, list = []; this.rev = m.rev; C.sync();
+    const put = (i, c, k, s = 1) => list.push([...this.xy(i), ...c, k, s]);
     for (let i = 0; i < m.g.length; i++) {
-      const v = m.g[i], [x, y] = this.xy(i), j = 0.85 + ((i * 7919) % 13) / 13 * 0.3, seen = m.seen[i];
-      if (v === CELL.AIR) continue;
-      if (v !== CELL.LAKE && v !== CELL.WATER && v !== CELL.FLOOD) put('core', x, y, -0.35, 0xffffff);
-      if (!seen) { put('dirt', x, y, 0, [0.16 * j, 0.15 * j, 0.15 * j]); if (m.g[i - m.W] === CELL.AIR) this.turf(x, y, M, col); }
-      else if (v === CELL.GOAL && m.mode !== 'escape' || (LOOK[v] && v !== CELL.FLOOD)) {
-        const [mat, c] = LOOK[v] || LOOK[CELL.ROCK];
-        if (v === CELL.GOLD) put('glow', x, y, 0, 0xffffff, 0.96);
-        else if (!mat) put('flat', x, y, 0, c);
-        else { put(mat, x, y, ((i * 31) % 7) * 0.02, c.map(q => q * j)); if (m.g[i - m.W] === CELL.AIR && v !== CELL.DAM) this.turf(x, y, M, col); }
-      } else {
-        put('back', x, y, 0.2, OPEN[v] ?? 0x333333);
-        if (v === CELL.FLOOD) put('flat', x, y, 0, 0x2a5a80);
-        else if (v !== CELL.GOAL) { put('beam', x, y + 0.42, 0.6, 0xffffff); put('post', x - 0.42, y, 0.6, 0xffffff); }
-      }
-      if (v === CELL.GOAL) put('goal', x, y, 1.1, m.reached.has(i) ? [0.3, 2, 0.5] : [0.3, 1.4, 3], 1.2);
-      if (m.sites?.includes(i)) put('goal', x, y, 1.1, m.mark === i ? [0.3, 3, 0.5] : [3, 2, 0.4], 1.3);
-      if (m.budget !== undefined && !m.over && m.canDig(i)) put('mark', x, y, 0.96, m.mark === i ? [0.2, 3, 0.4] : v === CELL.WATER ? [2, 0.3, 0.2] : [1.6, 1.2, 0.5]);
-      if (i === this.cur) put('mark', x, y, 1.0, [3, 3, 3], 1.15);
+      const v = m.g[i];
+      if (v === CELL.GOAL && !(m.mode === 'escape' && m.pos === i)) put(i, m.reached.has(i) ? [0.3, 2, 0.5] : [0.3, 1.4, 3], 1, m.mode === 'escape' ? 0.8 : m.reached.has(i) ? 0.7 : 1.1);
+      if (m.sites?.includes(i) && !m.over) put(i, m.mark === i ? [0.3, 3, 0.5] : [3, 2, 0.4], 2, 1.3);
+      if (m.budget !== undefined && !m.over && m.canDig(i)) put(i, m.mark === i ? [0.2, 3, 0.4] : v === CELL.WATER ? [2.2, 0.3, 0.2] : [1.5, 1.15, 0.55], m.mark === i ? 3 : 0);
+      if (i === this.cur) put(i, [3, 3, 3], 3, 1.12);
     }
-    for (const k in L) { L[k].instanceMatrix.needsUpdate = true; if (L[k].instanceColor) L[k].instanceColor.needsUpdate = true; }
-    if (m.mode === 'melt' && m.over) this.gold.forEach(g => g.visible = false);
+    C.mark(list);
+    // the nearest lamps also light whoever stands in the workings
+    const S = C.S, spots = [];
+    if (this.diver) spots.push({ x: this.at.x, y: this.at.y + 0.3, c: 0xd0e8ff, p: 10 });
+    for (const q of this.crew) if (q.i >= 0) spots.push({ x: S.cx(q.i), y: S.cy(q.i) + 0.3, c: 0xffc080, p: 3 });
+    const gold = S.kind.findIndex(k => k === K.GOLD), room = S.kind.findIndex(k => k === K.ROOM);
+    if (gold >= 0) { const all = [...S.kind.keys()].filter(i => S.kind[i] === K.GOLD); for (let j = 0; j < 3; j++) { const i = all[Math.floor(all.length * (j + 0.5) / 3)]; spots.push({ x: S.cx(i), y: S.cy(i), c: 0xff8020, p: 4 }); } }
+    else if (room >= 0) spots.push({ x: S.cx(room) + 1, y: S.cy(room), c: 0xffc070, p: 2.5 });
+    this.lamps.forEach((l, j) => { const s = spots[j]; if (s) Object.assign(l, { x: s.x, y: s.y, color: s.c, power: s.p }); else l.power = 0; });
+    this.placeCrew();
+    this.readout();
+  }
+  // a digger stands at the newest face, another further back
+  placeCrew() {
+    const S = this.C.S, W = this.m.W; if (!this.crew.length) return;
+    const stand = i => i >= 0 && worked(S.kind[i]) && S.kind[i] !== K.PLAN && S.kind[i] !== K.ROOM && !S.kind[i + W];
+    const free = [...S.kind.keys()].filter(stand);
+    this.crew.forEach((q, j) => {
+      let i = j === 0 ? (stand(this.last) ? this.last : free.find(f => f !== this.crew[1]?.i) ?? -1) : stand(q.i) && q.i !== this.crew[0].i ? q.i : free.find(f => Math.abs(f - this.crew[0].i) > 2) ?? -1;
+      if (j === 0 && i < 0 && this.last >= 0) i = this.m.nb(this.last).find(stand) ?? -1;
+      q.i = i; q.a.root.visible = i >= 0; if (i < 0) return;
+      const dir = S.kind[i + 1] && !S.kind[i - 1] ? -1 : 1;
+      q.a.place(S.cx(i) - dir * 0.05, S.cy(i) - HALF + 0.0, 0.5, dir * 1.25);
+      if (j === 0) { if (q.a.state !== 'use') q.a.play('use'); }
+    });
+  }
+  readout() {
+    const m = this.m;
     const s = { survey: `Probes left: ${m.probes}`, dam: `Boulders left: ${m.stones} · Height ${Math.min(...(m.hgt || [0]))} / ${m.need}`, escape: `Breath ${Math.round(m.air * 100)}%${m.rest ? ' · resting' : [...(m.pockets?.values() || [])].includes(m.k) ? ' · air pocket here!' : ''}` }[m.mode]
       ?? `Labour left: ${Math.max(0, m.budget)} / ${m.total}` + (m.mode === 'melt' ? ` · Bores ${m.stage ? 3 : m.linked().length} / 3` : m.goals.length ? ` · ${m.reached.size} / ${m.goals.length}` : '');
     text(this.info, s);
@@ -157,16 +120,37 @@ export class TunnelView {
     return false;
   }
   event(e) {
+    const fx = this.w.fx;
+    if (e.type === 'flood' && e.i === undefined && this.m.mode === 'dam') { for (let k = 0; k < 6; k++) fx.burst(-2.5 + k, this.C.floor + this.m.hgt[k] + 0.5, 0.8, 8, { k: PK.smoke, speed: 2, vz: 2, s: 0.4, s1: 1.4, life: 1.2, c: [0.8, 0.85, 0.9], a: 0.4 }); this.w.kick(0.3); }
     if (e.i === undefined) return; const [x, y] = this.xy(e.i);
-    if (e.type === 'dig') { this.w.dust(x, y, 1, 8); this.w.sparks(x, y, 1, [3, 2, 1], e.hard ? 12 : 4); this.w.kick(0.12); }
-    if (e.type === 'flood') this.w.fx.burst(x, y, 1, 30, { speed: 4, s: 0.12, life: 0.8, c: [0.5, 1.2, 2], g: 8 });
-    if (e.type === 'good' || e.type === 'ping') this.w.glint(x, y + 0.8, 1.2, [1, 3, 2]);
-    if (e.type === 'swim') this.w.fx.burst(x, y, 1, 6, { k: PK.ring, add: true, speed: 1, vy: 1, s: 0.08, life: 0.8, c: [0.6, 0.9, 1] });
+    if (e.type === 'dig') {
+      this.last = e.i; if (this.m.mode === 'dam') return;
+      this.w.dust(x, y, FRONT + 0.2, 8, [0.4, 0.33, 0.26]); this.w.sparks(x, y, FRONT + 0.2, [4, 2.4, 1], e.hard ? 14 : 4);
+      fx.burst(x, y, FRONT + 0.1, 14, { k: PK.flake, speed: 3, vz: 1.5, s: 0.06, s1: 0.05, life: 1.1, c: e.hard ? [0.08, 0.08, 0.1] : [0.3, 0.22, 0.15], g: 12, spin: 8, hold: 0.8 });
+      fx.flash(x, y, 1.8, 6, 0.25, 0xffb070, 5); this.w.kick(0.12);
+    }
+    if (e.type === 'flood') { fx.burst(x, y, 1, 30, { speed: 4, s: 0.08, life: 0.8, c: [0.5, 1.2, 2], g: 8 }); fx.burst(x, y, 1, 8, { k: PK.smoke, speed: 2, s: 0.3, s1: 1, life: 1, c: [0.6, 0.75, 0.9], a: 0.4 }); }
+    if (e.type === 'good' || e.type === 'ping') this.w.glint(x, y + 0.3, 1.2, [1, 3, 2]);
+    if (e.type === 'ping') fx.spawn({ k: PK.ring, add: true, x, y, z: 1.1, s: 0.3, s1: 2.4, life: 0.8, c: [0.6, 1.4, 1.2], hold: 0, ease: true });
+    if (e.type === 'swim') fx.burst(x, y, 0.9, 8, { k: PK.ring, add: true, speed: 0.8, vy: 1, s: 0.05, s1: 0.09, life: 1, c: [0.6, 0.9, 1] });
   }
   frame(dt) {
     const m = this.m; if (this.rev !== m.rev) this.sync(); this.frameCam();
-    if (m.mode === 'dam') { const hgt = Math.max(0.05, m.water); this.pool.visible = true; this.pool.scale.set(6, hgt, 0.6); this.pool.position.set(0, -m.H / 2 + 2 + hgt / 2, -1.2); }
-    if (m.mode === 'escape') { const [x, y] = this.xy(m.pos); this.diver.position.lerp(new THREE.Vector3(x, y, 1.2), this.diver.position.z ? 1 - Math.exp(-(dt || 0.016) * 16) : 1); }
+    this.C.tick(dt, p => { this.w.dust(p.x, p.y - 0.4, 1, 6); this.w.kick(0.15); });
+    if (this.diver) {
+      const [x, y] = this.xy(m.pos), a = this.diver, k = 1 - Math.exp(-(dt || 0.016) * 7), nx = m.path[m.k + 1];
+      const vx = x - this.at.x, vy = y - this.at.y; this.at.x += vx * k; this.at.y += vy * k;
+      let dx = vx, dy = vy; if (Math.hypot(dx, dy) < 0.05 && nx !== undefined) { const [tx, ty] = this.xy(nx); dx = tx - x; dy = ty - y; }
+      if (Math.abs(dx) > 0.05) a.yaw = dx < 0 ? -Math.PI / 2 + 0.35 : Math.PI / 2 - 0.35; else if (!a.turned) a.yaw = -Math.PI / 2 + 0.35; a.turned = true;
+      a.still = m.rest; a.pitch = m.rest ? 0.1 : clamp(Math.atan2(Math.abs(dx) + 0.15, dy), 0.3, 1.6); a.speed = 3;
+      a.place(this.at.x, this.at.y - 0.62 * 0.95, this.at.z);
+      this.C.halo(this.at.x, this.at.y, [0.25, 0.4, 0.5]); Object.assign(this.lamps[0], { x: this.at.x - 0.3, y: this.at.y + 0.4, z: 1.8 });
+      this.bub = (this.bub || 0) - dt; if (this.bub <= 0 && !m.rest) { this.bub = 0.25; this.w.fx.spawn({ k: PK.ring, add: true, x: this.at.x - 0.3, y: this.at.y + 0.1, z: 0.9, vy: 0.7, vx: 0.1, s: 0.03, s1: 0.06, life: 0.9, c: [0.5, 0.8, 1] }); }
+    }
+    if (m.mode === 'melt' && m.over && m.status === 'won') {
+      this.emb = (this.emb || 0) - dt;
+      if (this.emb <= 0) { this.emb = 0.05; const S = this.C.S, i = (this.w.fx.r() * S.kind.length) | 0; if (S.kind[i] === K.GOLD) this.w.fx.burst(S.cx(i), S.cy(i), 1, 3, { k: PK.spark, speed: 3, up: 0.5, s: 0.03, life: 0.9, c: [10, 4, 0.8], g: 3 }); }
+    }
   }
-  destroy() { this.root.replaceChildren(); this.root.className = ''; this.w.clearDyn(); for (const k in this.layers || {}) this.layers[k].geometry.dispose(); (this.mats || []).forEach(m => m.dispose()); this.w.R.setLamps([]); }
+  destroy() { this.root.replaceChildren(); this.root.className = ''; this.w.clearDyn(); this.C?.dispose(); this.w.fx.clear(); this.w.R.setLamps([]); }
 }
