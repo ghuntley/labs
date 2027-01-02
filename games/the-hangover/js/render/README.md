@@ -123,7 +123,7 @@ Extra surfaces beyond the catalog: `lampshade skin wax ceramic lacquer copper fr
 3. `heightIn: 'alpha'` reads the alpha of `roughnessMap`.
 4. Otherwise `aoMap` is used.
 
-The height map shares the UVs of the material's other maps, and all of them shift with the parallax. Supply a matching normal map. `R.tune(material, { wear, dirt, dust, relief, rough, bump })` adjusts levels live.
+The height map shares the UVs of the material's other maps, and all of them shift with the parallax. Supply a matching normal map. `R.tune(material, { wear, dirt, dust, relief, rough, bump })` adjusts levels live. `hook` is an internal extension point used by `js/props`.
 
 ## Models
 

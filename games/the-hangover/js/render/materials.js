@@ -196,6 +196,7 @@ float sCoat = 1.0, sPud = 0.0; vec3 sBevel = vec3(0.0);
 ${o.vdata ? '  cav = max(cav, (1.0 - vHgD.x) * 1.4); sOcc *= vHgD.x;' : ''}
   float imp = hgM2.x, wx = hgM2.y * neglect, wear = hgM2.z * mix(0.6, 1.3, saturate(neglect * 0.7));
 
+
   diffuseColor.rgb *= mix(1.0, 0.72 + 0.56 * broad, hgM3.y * (1.0 - inside * 0.6));
 
   // imperfections: smudges, hairline scratches, settled dust
@@ -213,6 +214,7 @@ ${o.vdata ? '  cav = max(cav, (1.0 - vHgD.x) * 1.4); sOcc *= vHgD.x;' : ''}
   float streak = smoothstep(0.5, 0.9, we.r) * wall * wx * out_ * smoothstep(0.3, 0.6, broad + 0.1);
   diffuseColor.rgb *= 1.0 - 0.28 * min(streak, 1.2);
   float foot = (1.0 - smoothstep(0.0, 0.25 + we.g * 0.6, hgt)) * (1.0 - up * 0.7) * step(-0.5, hgt);
+${o.hook?.age || ''}
   float grime = saturate((cav * 0.9 + foot * 0.55 + smoothstep(0.6, 0.95, we.g) * 0.25) * wx * (0.5 + we.b)${o.vdata ? ' + vHgD.z * (0.6 + 0.8 * we.b)' : ''});
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * 0.55, hgDirtCol, 0.45), grime * 0.65);
   sRough = mix(sRough, 0.93, grime * 0.5); sMetal *= 1.0 - grime * 0.6; sCoat *= 1.0 - grime * 0.8;
@@ -220,7 +222,7 @@ ${o.vdata ? '  cav = max(cav, (1.0 - vHgD.x) * 1.4); sOcc *= vHgD.x;' : ''}
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(hgLum(diffuseColor.rgb)) * 1.15 + 0.02, saturate(bleach));
 
   // edge wear
-  float style = hgM2.w;
+  float style = ${o.hook?.style || 'hgM2.w'};
   if (style < 4.5 && wear > 0.0) {
     float prox = 0.0;
     if (sKnown) {
@@ -273,6 +275,7 @@ ${o.vdata ? '    prox = max(prox, (vHgD.y - 0.52) * 4.0);' : ''}
   ${o.flakes ? `if (hgM6.w > 0.0) { // metallic flakes under the lacquer
     vec3 cellp = floor(vHgO * 900.0); vec3 hs = fract(sin(vec3(dot(cellp, vec3(127.1, 311.7, 74.7)), dot(cellp, vec3(269.5, 183.3, 246.1)), dot(cellp, vec3(113.5, 271.9, 124.6)))) * 43758.5453) - 0.5;
     sBevel += hs * 0.35 * hgM6.w * (1.0 - smoothstep(0.0008, 0.004, sPx)); }` : ''}
+${o.hook?.aged || ''}
   float lmax = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
   if (lmax > 0.8 && sMetal < 0.5) diffuseColor.rgb *= (0.8 + 0.15 * (1.0 - exp(-(lmax - 0.8) / 0.15))) / lmax;
 }`;
@@ -324,18 +327,23 @@ const NEEDS = ['normal_fragment_begin', 'clearcoat_normal_fragment_begin', 'ligh
 
 function build(o) {
   const q = state.q;
-  const key = ['m', o.lib ? 'L' : 'C', o.pom ? 'p' : '', o.clip ? 'c' : '', o.anti ? 'a' : '', o.sss ? 's' : '', o.sway ? 'w' : '', o.flakes ? 'f' : '', o.hchan, o.water ? 'W' : '', o.glass ? 'G' : '', o.emit ? 'E' : '', o.age ? 'g' : '', o.vdata ? 'v' : '', o.custom || ''].join('');
+  const key = ['m', o.lib ? 'L' : 'C', o.pom ? 'p' : '', o.clip ? 'c' : '', o.anti ? 'a' : '', o.sss ? 's' : '', o.sway ? 'w' : '', o.flakes ? 'f' : '', o.hchan, o.water ? 'W' : '', o.glass ? 'G' : '', o.emit ? 'E' : '', o.age ? 'g' : '', o.vdata ? 'v' : '', o.hook ? '|' + o.hook.key : ''].join('');
   return {
     key, uniforms: o.uniforms, sss: o.sss, info: o.info,
     fits: (v, f) => START.test(f) && NEEDS.every(c => f.includes(inc(c))) && v.includes(inc('project_vertex')) && v.includes(inc('begin_vertex')) && (!o.lib || f.includes(inc('map_fragment'))),
-    pre: (o.vdata && !o.age ? 'sOcc *= vHgD.x;' : '') + PRE(o) + selfShadow(o, q) + (o.pre || ''),
+    pre: (o.vdata && !o.age ? 'sOcc *= vHgD.x;' : '') + PRE(o) + selfShadow(o, q) + (o.hook?.pre || ''),
     reflect: REFLECT + (o.reflect || ''),
-    post: o.post || '',
+    post: o.hook?.post || '',
     edit(v, f) {
       const uvSrc = o.lib ? 'uv' : o.uvSrc;
       v = (o.sway ? '#define HG_SWAY\n' : '') + v.replace(inc('common'), `${inc('common')}\n${VHEAD}`)
         .replace(inc('begin_vertex'), `${inc('begin_vertex')}\n${SWAY}`)
         .replace(inc('project_vertex'), `${inc('project_vertex')}\n${VMAIN}\nvHgUv = ${uvSrc};${o.vdata ? ' vHgD = _hg;' : ''}`);
+      if (o.hook) {
+        const H = o.hook;
+        v = v.replace(VHEAD, VHEAD + (H.vhead || '') + '\n').replace(inc('begin_vertex'), `${inc('begin_vertex')}\n${H.vbegin || ''}`).replace(VMAIN, VMAIN + (H.vmain || '') + '\n');
+        f = f.replace(inc('common'), `${inc('common')}\n${H.fhead || ''}`);
+      }
       if (o.vdata) { v = v.replace(VHEAD, VHEAD + 'attribute vec3 _hg; varying vec3 vHgD;\n'); f = f.replace(inc('common'), `${inc('common')}\nvarying vec3 vHgD;`); }
       // our declarations must precede the lighting code that reads sOcc etc.; uniforms go up top
       f = f.replace(inc('common'), `${inc('common')}\n${FHEAD}`).replace('uniform float hgTime; uniform vec3 hgSunDir', 'uniform vec3 hgSunDir');
@@ -361,13 +369,17 @@ float sRough = roughnessFactor, sMetal = metalnessFactor; vec2 sMap = vec2(0.0);
 ${o.hasH ? `vec4 sHm4 = ${S(o, 'hgH')}; float sH = sHm4${H(o)}; float sOcc = mix(0.75, 1.0, smoothstep(0.0, 0.7, sH));` : 'float sH = 0.6, sOcc = 1.0;'}
 float sCrest = sH;
 ${o.sample || ''}
+${o.hook?.sample || ''}
 ${aged}
+${o.hook?.after || ''}
 roughnessFactor = clamp(sRough, 0.03, 1.0); metalnessFactor = saturate(sMetal);`;
         f = f.replace(inc('normal_fragment_begin'), `${grab}\n${inc('normal_fragment_begin')}`);
         f = f.replace(inc('clearcoat_normal_fragment_begin'), `normal = normalize(normal + sT * sMap.x + sB * sMap.y + sBevel);\n${inc('clearcoat_normal_fragment_begin')}`);
       }
-      f = f.replace(inc('lights_physical_fragment'), `${inc('lights_physical_fragment')}\n${PHYS}\n${o.phys || ''}`);
-      if (o.out) f = f.replace(inc('opaque_fragment'), o.out);
+      f = f.replace(inc('lights_physical_fragment'), `${inc('lights_physical_fragment')}\n${PHYS}\n${o.phys || ''}\n${o.hook?.phys || ''}`);
+      if (o.hook?.normal) f = f.replace(inc('emissivemap_fragment'), `${o.hook.normal}\n${inc('emissivemap_fragment')}`);
+      if (o.hook?.emit) f = f.replace(inc('emissivemap_fragment'), `${inc('emissivemap_fragment')}\n${o.hook.emit}`);
+      if (o.out || o.hook?.out) f = f.replace(inc('opaque_fragment'), o.hook?.out || o.out);
       return { v, f };
     },
   };
@@ -573,17 +585,19 @@ export class Materials {
   treat(m, p = {}) {
     if (!m) return m;
     if (Array.isArray(m)) { m.forEach(x => this.treat(x, p)); return m; }
-    p = { ...(m.userData.treat || {}), ...(p || {}) };
+    const hook = p?.hook || linkOf(m)?.hook;
+    p = { ...(m.userData.treat || {}), ...(p || {}) }; delete p.hook;
     m.userData.treat = p;
     if (!m.isMeshStandardMaterial) return m;
     const q = state.q, L = link(m);
     if (!L) return m;
+    if (hook) L.hook = hook;
     if (p.rim !== undefined) { L.obj.value.x = num(p.rim, 0); L.rimSet = true; }
     if (m.userData.surface) { // a library surface: only adjust its levels
       const u = L.own?.uniforms; if (u) { if (p.wear !== undefined) u.hgM2.value.z = num(p.wear, 1) * 0.7; if (p.dirt !== undefined) u.hgM2.value.y = num(p.dirt, 1) * 0.6; }
       return m;
     }
-    if (!q.tex) return m;
+    if (!q.tex && !hook) return m;
     const kind = kindOf(p.kind, m), K = KINDS[kind];
     const isChar = p.kind === 'skin' || p.kind === 'character' || p.kind === 'hair' || p.kind === 'fur';
     if (isChar && p.rim === undefined) { L.obj.value.x = 1; L.rimSet = true; }
@@ -607,16 +621,17 @@ export class Materials {
     const u = this.uniforms({ k: [1, 1], relief, bump: 1, rough: 0, mean: 0, spread: 1, recolor: 0, K, kind, wear, dirt, imp: num(p.imperfections, isChar ? 0 : 1), cav: 0.6, wet: num(p.wet, kind === 'road' || kind === 'ground' ? 1 : 0),
       scatter, trans, sssCol: p.scatterColor || sc[0], local, grimeScale: num(p.grimeScale, local ? 2 : 1), edgeW: num(p.edgeWidth, 0), dust: num(p.dust, isChar ? 0 : 0.4 * K[1] * dirt + Math.max(0, dirt - 1) * 0.5),
       flakes: kind === 'car' ? num(p.flakes, m.metalness > 0.2 ? 1 : 0) : 0, wearCol: p.wearColor, dirtCol: p.dirtColor });
+    if (hook?.uniforms) Object.assign(u, hook.uniforms);
     if (h) {
       if (typeof h === 'string') { const path = h; this.tex.load(path, { srgb: false, max: q.tex, flipY: ref ? ref.flipY : !p.gltf, repeat: true }).then(t => (u.hgH.value = t)).catch(e => console.warn('render: height map', e.message)); }
       else u.hgH.value = h;
     }
-    const ageOn = kind !== 'none' && !(isChar && !p.wear && !p.dirt);
-    const edges = q.detail >= 1 && !isChar && ageOn && bool(p.edges, usePom || wear > 0);
-    const o = { lib: false, uniforms: u, pom: usePom, clip: usePom && q.clip && bool(p.clip, true), sss: scatter > 0 || trans > 0, flakes: kind === 'car' && q.detail >= 3, hchan, hasH: !!h, age: ageOn, uvSrc, sway: bool(p.sway, false), vdata: bool(p.vdata, false),
+    const ageOn = !!q.tex && kind !== 'none' && !(isChar && !p.wear && !p.dirt);
+    const edges = q.detail >= 1 && !isChar && ageOn && bool(p.edges, !hook && (usePom || wear > 0));
+    const o = { lib: false, uniforms: u, pom: usePom, clip: usePom && q.clip && bool(p.clip, true), sss: scatter > 0 || trans > 0, flakes: kind === 'car' && q.detail >= 3, hchan, hasH: !!h, age: ageOn, uvSrc, sway: bool(p.sway, false), vdata: bool(p.vdata, false), hook,
       info: { mapping: 'uv', edges, prep: `uv|${edges}`, custom: true } };
     if (p.kind === 'glass' || kind === 'glass') { premul(m); if (m.opacity >= 1) m.opacity = 0.15; o.glass = true; o.age = false; o.out = GLASS_OUT; o.phys = 'material.diffuseColor *= 0.05;'; }
-    if (!ageOn && !o.sss && !o.pom && !o.glass && !o.vdata && !p.reflect) { link(m); return m; }
+    if (!ageOn && !o.sss && !o.pom && !o.glass && !o.vdata && !hook && !p.reflect) { link(m); return m; }
     link(m, build(o));
     this.all.add(m); m.addEventListener('dispose', () => this.all.delete(m));
     return m;
