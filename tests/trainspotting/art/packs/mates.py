@@ -145,3 +145,67 @@ def n_mess(m):
     for i in range(16):
         x, z, d = r.uniform(-1, 1), r.uniform(-.8, .8), r.uniform(.03, .12)
         m.face([(x + d * r.uniform(.6, 1.3) * math.cos(a), .012, z + d * r.uniform(.6, 1.3) * math.sin(a)) for a in np.linspace(0, 2 * PI, 9)[:-1]], (0, 1, 0))
+
+
+# ---- the great outdoors
+def _wool(m, c, rx, ry, rz, seed, n=18, k=.12):
+    a, b = np.meshgrid(np.linspace(0, 2 * PI, n + 1), np.linspace(-PI / 2, PI / 2, n // 2 + 2))
+    X, Y, Z = np.cos(b) * np.cos(a), np.sin(b), np.cos(b) * np.sin(a)
+    f = fbm(X * 3 + Y * 2 + seed, Z * 3 - Y * 2, 1., 3, seed) - .5; g = fbm(X * 9 + seed, Z * 9 + Y * 7, 1., 2, seed + 1) - .5
+    q = 1 + f * k * 2 + g * k
+    G = np.stack([c[0] + X * rx * q, c[1] + Y * ry * q, c[2] + Z * rz * q], -1)
+    m.m('fleece', '#b8ae98'); C = m.tint * np.clip(.75 + .3 * Y + f + g, .45, 1.2)[..., None]
+    C = C * (1 - .35 * sstep(0, -.8, Y))[..., None] * np.where((Y < -.3)[..., None], [1, .9, .8], [1, 1, 1])
+    m.sheet(G, lambda p: p - c, np.stack([a * .8, b * .8], -1), C)
+
+
+@prop
+def n_sheep(m):
+    """A blackface ewe without her head, which turns separately (n_sheephead at 0, .62, .4)."""
+    _wool(m, (0, .58, 0), .27, .25, .46, 3)
+    _wool(m, (0, .62, .3), .19, .19, .2, 5, 12)
+    _wool(m, (0, .55, -.46), .07, .14, .07, 7, 8)
+    m.m('matte', '#a02a2a'); m.ball(.2, .7, -.1, .09, 8, sx=.9, sy=.6)  # the owner's mark
+    for x in (-.13, .13):
+        for z in (-.28, .26):
+            m.m('matte', '#2a2624'); m.tube([(x, .45, z), (x, .22, z + .01), (x * 1.05, .03, z)], [.05, .032, .026], 6)
+            m.m('matte', '#151515'); m.cyl(x * 1.05, 0, z + .01, .032, .04, 6)
+
+
+@prop
+def n_sheephead(m):
+    """Her head, pivoting at the neck and looking along +Z."""
+    m.m('matte', '#26221f'); m.tube([(0, 0, -.08), (0, .04, .06), (0, .06, .16), (0, .02, .27), (0, -.01, .33)], [.1, .1, .085, .055, .035], 10, caps=True)
+    m.m('matte', '#c8c0b0'); m.ball(0, .0, .325, .03, 8, sy=.8)
+    for s in (-1, 1):
+        m.m('matte', '#26221f')
+        with m.at(s * .1, .1, .12, rz=s * -.4): m.ball(s * .04, 0, 0, .05, 6, sy=.3, sz=.6)
+        m.m('shine', '#c8a040'); m.ball(s * .07, .1, .19, .014, 6)
+        m.m('matte', '#8a7a60'); m.tube([(s * .05, .13, .12), (s * .12, .17, .08), (s * .17, .1, .03), (s * .16, .02, .08), (s * .19, .03, .15)], [.03, .028, .022, .015, .006], 6)
+    _wool(m, (0, .15, .08), .08, .05, .08, 9, 8)
+
+
+def _pack(m, c, c2):
+    """A serious walker's rucksack. Origin at the middle of the back panel; it bulges toward -Z."""
+    m.m('cloth', c); heapof(m, 0, 0, -.14, .36, .62, .28, seed=2, sq=.5)
+    m.m('cloth', c2); heapof(m, 0, .3, -.14, .34, .16, .3, seed=3, sq=.6)
+    heapof(m, 0, -.08, -.29, .24, .3, .1, seed=4, sq=.6)
+    for s in (-1, 1): m.m('cloth', c2); heapof(m, s * .19, -.12, -.14, .08, .24, .16, seed=5)
+    m.m('matte', '#3a6a4a' if c2 != '#2a6a4a' else '#c8a020'); m.rod((-.24, -.36, -.14), (.24, -.36, -.14), .075, 10)
+    m.m('matte', '#1a1a1a')
+    for s in (-1, 1):
+        m.box(s * .1 - .015, -.45, -.225, s * .1 + .015, -.28, -.06, bev=-1)
+        m.tube([(s * .1, .2, -.02), (s * .11, .27, .1), (s * .12, .22, .2), (s * .13, .05, .25), (s * .15, -.15, .2), (s * .16, -.22, .02)], .016, 5)
+
+
+@held
+def n_pack(m): _pack(m, '#b02a24', '#2a2e3a')
+
+
+@held
+def n_pack2(m): _pack(m, '#2a5aa0', '#2a6a4a')
+
+
+@held
+def n_pole(m):
+    m.m('metal', '#8a8c90'); m.cyl(0, -.9, 0, .008, .9, 5, .01); m.m('rubber', '#1a1a1a'); m.cyl(0, -.05, 0, .018, .14, 6); m.cyl(0, -.82, 0, .03, .01, 6)
