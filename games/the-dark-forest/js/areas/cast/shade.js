@@ -290,7 +290,7 @@ normal = cBump(-vViewPosition, normal, bump);
         alb = mix(alb, alb * vec3(.55, .5, .44), clamp(dirt, 0., .8)); rough = mix(rough, .95, clamp(dirt, 0., 1.));
         #endif
         alb *= uTint;
-        if (fam == 5) { cEmit = c1 * (1.6 + 3. * uFx2.z) * uGlow; alb *= .3; }
+        if (fam == 5) { cEmit = c1 * (.9 + 3. * uFx2.z) * uGlow; alb *= .3; }
         if (fam == 6 && uScreen.y > 0.) { vec3 pic = picture(vBind, uScreen.x, uScreen.z) * (mp.b * 1.6); alb = mix(alb, pic * .5, .6 * uScreen.w); cEmit = pic * uScreen.y * (.5 + .5 * cAO); }
         if (fam == 7) cEmit = vec3(.5, .6, .8) * .03;
       }
@@ -406,6 +406,28 @@ export function hairDepth(u) {
     Object.assign(sh.uniforms, { tShell: u.tShell, tCards: u.tCards });
     sh.vertexShader = 'attribute vec4 aHair, aMore; varying vec4 vH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = vec4(uv, aHair.z, aHair.w * (1. - max(aMore.g, aMore.b)));');
     sh.fragmentShader = 'uniform sampler2D tShell, tCards; varying vec4 vH;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif ((vH.z > .75 ? texture2D(tCards, vH.xy).g : texture2D(tShell, vH.xy).g) * vH.w < .4) discard;');
+  };
+  return m;
+}
+
+// Clear glass before the eyes: mostly reflection, stronger at a glancing angle.
+export function lensMaterial(l, u) {
+  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(l.color).multiplyScalar(0.15), roughness: 0.06, metalness: 0, transparent: true, opacity: l.opacity, depthWrite: false, envMapIntensity: 1.5 });
+  m.customProgramCacheKey = () => 'cast2-lens';
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { uFx: u.uFx, uFx2: u.uFx2, uKeyD: RIG.keyDir, uKeyC: RIG.keyCol, uRigAt: RIG.at });
+    sh.fragmentShader = 'uniform vec4 uFx, uFx2, uRigAt; uniform vec3 uKeyD, uKeyC;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `{
+      vec3 V = normalize(vViewPosition); float fr = .04 + .96 * pow(1. - saturate(dot(normal, V)), 5.);
+      vec3 gl = vec3(0.);
+      if (uRigAt.w > 0.) { vec3 L = normalize(mat3(viewMatrix) * uKeyD); gl = uKeyC * pow(saturate(dot(normal, normalize(L + V))), 300.) * 1.5; }
+      vec3 sp = min(reflectedLight.directSpecular + reflectedLight.indirectSpecular + gl, vec3(4.));
+      float a = clamp(opacity + fr * .6, 0., .9), s = clamp(max(sp.r, max(sp.g, sp.b)), 0., 1.);
+      float A = max(a, s * .8);
+      outgoingLight = (diffuseColor.rgb * a + sp) / max(A, .02);
+      diffuseColor.a = A * (1. - uFx.x * .7) * (1. - step(.01, uFx2.y));
+      if (!(outgoingLight.r >= 0.)) outgoingLight = vec3(0.);
+    }
+    #include <opaque_fragment>`);
   };
   return m;
 }

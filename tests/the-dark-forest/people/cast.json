@@ -96,5 +96,168 @@
   "when": {
    "army": "chapter 3, before Space Force uniforms are issued"
   }
+ },
+ "luoji2": {
+  "age": 45,
+  "sex": "male",
+  "height": 1.78,
+  "build": "gaunt",
+  "appearance": "The same man years on: gaunt, hollow-cheeked, bloodshot, with an unkempt beard and wild hair.",
+  "hair": {
+   "style": "shag",
+   "colour": "#1e1a17",
+   "beard": "b_full",
+   "stubble": 0.6
+  },
+  "costumes": {
+   "usual": [
+    "boots (leather:#2a2420, rubber:#121212)",
+    "worn_pants (canvas:#34322f, leather:#1e1814, metal:#a09a90)",
+    "rags (knit:#5a544a)",
+    "ragcoat (coat:#4a4640, canvas:#5c5246, plastic:#2a2622)"
+   ]
+  }
+ },
+ "say": {
+  "age": 57,
+  "sex": "female",
+  "height": 1.62,
+  "build": "small, upright",
+  "appearance": "UN Secretary-General: a small, poised Filipina stateswoman with warm brown skin and composed eyes.",
+  "hair": {
+   "style": "bun",
+   "colour": "#2a221e"
+  },
+  "costumes": {
+   "usual": [
+    "f_flats (leather:#2a1c1c, rubber:#141414)",
+    "f_skirt (suit:#4a2c36)",
+    "f_knit_in (silk:#d6cfc2, plastic:#dddddd)",
+    "f_suit (suit:#5a3440, suit:#5a3440, gold, shirt:#d6cfc2)",
+    "earrings (gloss:#e8e0d0)"
+   ]
+  }
+ },
+ "dongfang": {
+  "age": 28,
+  "sex": "female",
+  "height": 1.7,
+  "build": "slim, athletic",
+  "appearance": "Young starship captain: elegant oval face, fair skin, bright lively eyes, thick black hair.",
+  "hair": {
+   "style": "bob",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "f_boots (leather:#1a1c20, rubber:#121212)",
+    "f_fleet (tech:$dye:#1c2028, tech:#1e2229, tech:$trim, lamp:$lamp, metal:#c8ccd0)"
+   ]
+  }
+ },
+ "yan": {
+  "age": 28,
+  "sex": "female",
+  "height": 1.64,
+  "build": "slender",
+  "appearance": "An art graduate in her late twenties: soft oval face, clear dark eyes, long black hair, gentle manner.",
+  "hair": {
+   "style": "long",
+   "colour": "#17120f"
+  },
+  "costumes": {
+   "usual": [
+    "f_flats (leather:#2a2624, rubber:#141414)",
+    "f_trousers (cotton:#d8d6d0)",
+    "f_blouse_in (shirt:#e0ded8, plastic:#dddddd)",
+    "f_jacket (wool:#262a34, wool:#262a34, plastic:#1a1a1a, shirt:#e0ded8)"
+   ],
+   "dream": [
+    "f_boots (leather:#5a4a40, rubber:#141414)",
+    "f_trousers (wool:#8a8478)",
+    "f_knit_in (knit:#c8b89c, plastic:#dddddd)",
+    "f_coat (coat:#dcdad4, coat:#dcdad4, plastic:#b8b0a0)",
+    "f_scarf (knit:#a01c1c)"
+   ],
+   "fireside": [
+    "f_boots (leather:#5a4a40, rubber:#141414)",
+    "f_trousers (wool:#6a645c)",
+    "f_turtle (knit:#c4b49a, rib:#b8a88e)"
+   ],
+   "snow": [
+    "f_boots (leather:#3a302a, rubber:#141414)",
+    "f_trousers (wool:#cfcbc2)",
+    "f_knit_in (knit:#3a4050, plastic:#dddddd)",
+    "f_coat (coat:#8a7a68, coat:#8a7a68, plastic:#3a302a)"
+   ],
+   "end": [
+    "f_flats (leather:#cfc8b8, rubber:#141414)",
+    "f_dress (linen:#e2e0da, silk:#d8d4cc)"
+   ]
+  },
+  "when": {
+   "dream": "the imagined woman in the snow",
+   "fireside": "by the fire in 6.4",
+   "snow": "at the snowline, 9.4",
+   "end": "chapter 32, the meadow"
+  }
+ },
+ "ye": {
+  "age": 76,
+  "sex": "female",
+  "height": 1.58,
+  "build": "frail",
+  "appearance": "Frail retired astrophysicist in her seventies: thin lined face, white hair, serene eyes with old sorrow in them.",
+  "hair": {
+   "style": "crop_f",
+   "colour": "#a09e9a"
+  },
+  "costumes": {
+   "usual": [
+    "f_flats (leather:#1e1c1c, rubber:#141414)",
+    "f_trousers (wool:#34343a)",
+    "f_oldcoat (coat:#4c4e58, coat:#4c4e58, plastic:#22222a)"
+   ]
+  }
+ },
+ "breaker": {
+  "age": 42,
+  "sex": "male",
+  "height": 1.74,
+  "build": "skinny",
+  "appearance": "The Wallbreaker: skinny, pale, with heavy glasses, a bowler hat and a crumpled suit that hangs off him.",
+  "hair": {
+   "style": "under_hat",
+   "colour": "#2a2420"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (wool:#4e483e, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#c8c4b8, plastic:#cccccc, silk:#4a3a3a)",
+    "suit_worn (wool:#4e483e, wool:#4e483e, plastic:#18181a, shirt:#c8c4b8)",
+    "bowler (coat:#232326, satin:#101012)",
+    "glasses_thick (gloss:#141210, thicklens)"
+   ]
+  }
+ },
+ "hines": {
+  "age": 52,
+  "sex": "male",
+  "height": 1.82,
+  "build": "m",
+  "appearance": "Refined English scientist and former statesman: long patrician face, high forehead, blue-grey eyes.",
+  "hair": {
+   "style": "statesman",
+   "colour": "#6e6254"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#1e1a18, rubber:#141210)",
+    "trousers (stripe:#3a3e48, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#d8dadc, plastic:#cccccc, silk:#2c3e5a)",
+    "suit (stripe:#3a3e48, stripe:#3a3e48, plastic:#18181a, shirt:#d8dadc)"
+   ]
+  }
  }
 }

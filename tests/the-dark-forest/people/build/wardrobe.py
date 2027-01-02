@@ -267,7 +267,7 @@ def cardigan(F, n, seed=52, hem=0.88, x0=0.0, ease=0.022):
 def trousers(F, n, seed=1, ease=0.012, belted=False, length=1.97, **kw):
     """slots: 0 cloth, 1 belt, 2 buckle."""
     ex = [lambda g, F: waist_belt(F, g, 1, 2, 0, 1.012)] if belted else []
-    return pants(F, n, 1.03, length, ease, seed=seed, extra=ex, **{'crease': True, **kw})
+    return pants(F, n, kw.pop('waist', 1.03), length, ease, seed=seed, extra=ex, **{'crease': True, **kw})
 
 
 def pyjama(F, n, seed=55):
@@ -280,14 +280,14 @@ def scarf(F, gap=0.03, drop=0.42, w=0.11, seed=3):
     N = neck(F.name); s = F.s; rng = np.random.default_rng(seed)
     A = np.linspace(0, 2 * np.pi, 44, endpoint=False)
     out = []
-    for i, (h, o, r) in enumerate(((0.0, 0.030, 0.020), (0.028, 0.026, 0.017))):
-        wob = 0.006 * np.sin(A * 2 + i * 2) + 0.004 * np.sin(A * 5 + i)
-        P = N.at(N.base(A) + (h + wob - 0.012 * np.maximum(np.cos(A), 0)) * s, A, (o + gap * 0.3 + 0.004 * np.sin(A * 3 + i)) * s)
-        out.append(tube(P, r * s * (1 + 0.15 * np.sin(A * 4 + i * 1.7)), 10, closed=True, flat=1.25, up=N.up))
+    for i, (h, o, r) in enumerate(((-0.012, 0.026, 0.016), (0.012, 0.020, 0.014))):
+        wob = 0.008 * np.sin(A + i * 2.5) + 0.003 * np.sin(A * 5 + i)
+        P = N.at(N.base(A) + (h + wob - 0.012 * np.maximum(np.cos(A), 0)) * s, A, (o + gap * 0.25 + 0.003 * np.sin(A * 3 + i)) * s)
+        out.append(tube(P, r * s * (1 + 0.2 * np.sin(A * 3 + i * 1.7)), 10, closed=True, flat=1.5, up=N.up))
     ring = merge(out); ring.W = smooth(collar_weights(F.weights(ring.V, 8), 0.25), ring.A, 4)
     ends = []
     for sg, L, dx in ((1, drop, 0.035), (-1, drop * 0.8, 0.03)):
-        st = N.at(np.array([N.base(0.4) - 0.01]), np.array([sg * 0.45]), 0.04 * s)[0]
+        st = N.at(np.array([N.base(0.4) - 0.02]), np.array([sg * 0.4]), 0.036 * s)[0]
         v = np.linspace(0, 1, 18); ys = st[1] - v * L * s; xs = st[0] + sg * dx * s * v ** 0.8 + 0.008 * np.sin(v * 5 + sg)
         u = np.linspace(-1, 1, 7); wid = w * s / 2 * lerp(0.6, 1.0, ss(0, 0.3, v))
         X = xs[:, None] + u[None] * wid[:, None]; Y = ys[:, None] + 0.01 * u[None] * v[:, None] * sg
@@ -370,7 +370,9 @@ def frock(F, n, seed=66):
     sk2, _ = hang_skirt(F, waist, 0.80, inner, True, 0.012, 0.02, rows=6, cols=16, famp=0.003, seed=seed, arc=(-0.8, 0.8), slot=1)
     sk2.va['cv'] *= 0.5
     kc = N.at(np.array([N.base(0.0)]), np.array([0.0]), 0.02)[0]
-    crav = [attach(ellipsoid(kc - [0, i * 0.035, -0.012 * i - 0.01], np.array([0.03 + 0.008 * i, 0.03, 0.018]), 10, 6, slot=3), inner) for i in range(4)]
+    crav = [attach(ellipsoid(kc + [0, 0.005, 0], np.array([0.022, 0.018, 0.014]), 10, 6, slot=3), inner)]
+    crav += [patch(front_surf(inner), lambda U, V, i=i: ((U - 0.5) * (0.03 + 0.05 * V) * s, lerp(kc[1] - 0.01 - i * 0.03, kc[1] - 0.07 - i * 0.035, V)), 8, 5, 0.016 - i * 0.005, 0.004, src=inner, slot=3,
+                   lift=lambda U, V: 0.004 * np.sin(U * 18) * V) for i in range(3)]
     parts = [up, cull_under(inner, up, 0.04, 0.1), stand_collar(N, inner, 0.04, 0.012, 0, 0.002, slot=3, thick=0.006), *crav,
              button_row(F, inner, 0, F.y(1.36), F.y(1.08), 6, 0.007), button_row(F, up, ow + 0.02, F.y(1.40), F.y(1.08), 6, 0.011), button_row(F, up, -ow - 0.02, F.y(1.40), F.y(1.08), 6, 0.011)]
     parts += wrist(F, up, 1.9, 0.11, 0, 0.012, 0.01) + shirt_cuffs(F, up, 1.9)
@@ -386,10 +388,16 @@ def rags(F, n, seed=71, hem=0.88, sleeve=1.92, ease=0.016, front=0.04):
     base = top_field(F, hem, sleeve, front=front, width=0.01)
     g = shell(F, lambda C: base(C) + rag(C) * (C['y'] < F.y(1.3)), ease_fn(ease, ease * 0.9), relax=14, drape=1.0, loose=0.7, fall=0.08)
     g.W = smooth(g.W, g.A, 4); add_folds(g, F, 1.1, seed, 0.5); g = g.decimate(4000)
-    return finish(F, n, [g], paints(p_grime(0.35, seed), p_cuffs(F, sleeve - 0.2)), seed, 1.3, 512, 0.005, 'top')
+    return finish(F, n, [g], paints(p_grime(0.25, seed), p_cuffs(F, sleeve - 0.2)), seed, 1.3, 512, 0.005, 'top')
 
 
 def fray(amp, seed=0): return lambda th: amp * (np.sin(th * 5 + seed) * 0.5 + np.sin(th * 11 + 1.3) * 0.35 + np.sin(th * 19 + 2) * 0.25)
+
+
+def _breeches(F):
+    g = legs(F, 1.03, 1.97, lambda C: 0.012 * ss(1.25, 1.1, C['tl']) + 0.003, 0.3, 0.2, 0.3, 0.5, 5, 3000)
+    g.slot[coords(g, F)['tl'][g.T].mean(1) > 1.15] = 1
+    return g
 
 
 # ------------------------------------------------------------------ the wardrobe
@@ -418,3 +426,83 @@ add('spaceforce', 'm', lambda F, n: tunic(F, n, 22, stripes=2))
 add('general', 'm', lambda F, n: tunic(F, n, 23, 0.84, 0.022, 4, 512, 5, True, 'star', 0.044, extra=[lambda g, F: ribbons(F, g, -0.095, 1.375, 1, 2, 3)]))
 add('fleet', 'm', lambda F, n: fleet(F, n, 31, 2))
 add('fleet_hi', 'm', lambda F, n: fleet(F, n, 32, 4))
+
+# men
+add('army', 'm', lambda F, n: uniform(F, n, 24, stripes=2, emblem='five', bars=1))
+add('double', 'm', lambda F, n: sack(F, n, 0.80, 1.20, 0.0, 0.0, 0.022, 0.09, 'peak', 3, 6, 0.5, double=True))
+add('cardigan', 'm', lambda F, n: cardigan(F, n))
+add('sweater', 'm', lambda F, n: sweater(F, n, 51))
+add('vsweater', 'm', lambda F, n: sweater(F, n, 53, neckk='v'))
+add('shirt', 'm', lambda F, n: shirt(F, n, 1.97, 4, 0.04, pockets=True))
+add('workshirt', 'm', lambda F, n: shirt(F, n, 1.25, 5, 0.05, 0.97, True, 2, 0.011, 0.9))
+add('pyjama', 'm', pyjama)
+add('bomber', 'm', lambda F, n: casual(F, n, 12, 0.95, tslot=1))
+add('jacket_open', 'm', lambda F, n: casual(F, n, 13, 0.90, 0.05, 0.024, band_=False))
+add('field', 'm', lambda F, n: casual(F, n, 14, 0.84, 0.0, 0.024, 'shirt', False, 4, extra=[lambda g, F: board(F, g, 0.04, 0.10, 0, stud=2)]))
+add('padded', 'm', lambda F, n: casual(F, n, 15, 0.88, 0.0, 0.04, 'stand', False, 2, folds=0.6, thick=0.012,
+                                       paint=lambda B: (B.h.__iadd__(B.main * 0.006 * np.abs(np.sin(np.where(B.C['arm'] > 0.5, B.C['ta'] * 0.27, B.P[:, 1]) * np.pi / 0.09))), B.seam(np.where(B.main, ((np.where(B.C['arm'] > 0.5, B.C['ta'] * 0.27, B.P[:, 1]) / 0.09 + 0.5) % 1 - 0.5) * 0.09, 1), 0.003, 0.003, 0))))
+add('cargo', 'm', lambda F, n: trousers(F, n, 3, 0.018, True, 1.9, crease=False, cargo=True, folds=1.0))
+add('jeans', 'm', lambda F, n: trousers(F, n, 4, 0.011, True, crease=False, hang=0.7, folds=0.9))
+add('worn_pants', 'm_lean', lambda F, n: trousers(F, n, 5, 0.016, False, 1.95, crease=False, folds=1.3, loose=0.6, paint=p_grime(0.4, 5)))
+add('overcoat', 'm', lambda F, n: long_coat(F, n, 0.42, seed=7), hide=no_skirt)
+add('labcoat', 'm', lambda F, n: long_coat(F, n, 0.48, 1.04, 1.24, 0.0, 0.022, 0.075, btn=3, seed=8, folds=0.9, flare=0.04, gap=0.08, seams='top',
+                                           extra=[lambda g, F: flap_pocket(F, g, 0.11, 1.32, 0.09, 0.1, 0), lambda g, F: attach(tube([on_front(g, 0.10, F.y(1.35), 0.008)[0], on_front(g, 0.10, F.y(1.35), 0.008)[0] + [0, 0.05, -0.005]], 0.005, 6, slot=1), g)]), hide=no_skirt)
+add('ragcoat', 'm_lean', lambda F, n: long_coat(F, n, 0.50, 1.04, 1.22, 0.045, 0.028, 0.085, btn=2, seed=9, folds=1.5, flare=0.06, gap=0.5, famp=0.016, hemline=fray(0.025, 2), seams='top',
+                                                paint=paints(p_grime(0.3, 9), p_grime(0.15, 3, 20)), extra=[lambda g, F: flap_pocket(F, g, -0.12, 1.25, 0.08, 0.09, 0, slot=1)]), hide=no_skirt)
+add('rags', 'm_lean', lambda F, n: rags(F, n))
+add('future', 'm', lambda F, n: future(F, n, 41))
+add('future2', 'm', lambda F, n: future(F, n, 42, kind=1, ease=0.014, colh=0.04))
+add('police', 'm', police)
+add('robe', 'm', lambda F, n: robe(F, n, 61, wide=0.05), hide=no_skirt)
+add('robe_worn', 'm', lambda F, n: robe(F, n, 62, 0.16, 0.024, 0.04, trim=0.035, sash=0.05, ragged_=0.06, paint=p_grime(0.45, 62)), hide=no_skirt)
+add('imperial', 'm', lambda F, n: robe(F, n, 63, 0.06, 0.026, 0.11, 0.14, 0.09, 0.06, flare=0.14, panel=True, paint=p_floral(14, 4, None, 0.02)), hide=no_skirt)
+add('toga', 'm', toga, hide=no_skirt)
+add('frock', 'm', frock, hide=no_skirt)
+add('breeches', 'm', lambda F, n: finish(F, n, [_breeches(F)], p_pants(F), 5, 0.8, 256, 0.004, 'legs'))
+add('eva', 'm', lambda F, n: gear.spacesuit(F, n), hide=lambda F, P: np.ones(len(P), bool), hideopt=dict(reach=0.1, erode=1))
+
+# women
+add('f_fleet', 'f', lambda F, n: fleet(F, n, 33, 3))
+add('f_suit', 'f', lambda F, n: sack(F, n, 0.90, 1.20, 0.0, 0.04, 0.018, 0.075, btn=2, seed=71, folds=0.5, fall=0.2, shoulder=0.006))
+add('f_jacket', 'f', lambda F, n: sack(F, n, 0.92, 1.22, 0.0, 0.05, 0.018, 0.07, 'shawl', 2, 72, 0.6, fall=0.2, shoulder=0.004, pockets=False))
+add('f_uniform', 'f', lambda F, n: uniform(F, n, 73, 0.88, 2, 0, 1, 'five', ease=0.018))
+add('f_blouse_in', 'f', lambda F, n: under_top(F, n, 74, v=0.04, hem=0.95))
+add('f_knit_in', 'f', lambda F, n: under_top(F, n, 75, col=False, hem=0.95, neck_={'front': 0.03}))
+add('f_trousers', 'f', lambda F, n: trousers(F, n, 76, 0.011, waist=1.05, hang=0.8))
+add('f_slim', 'f', lambda F, n: trousers(F, n, 77, 0.007, False, 1.93, waist=1.04, crease=False, hang=0.3, fall=0.15, folds=0.5))
+add('f_skirt', 'f', lambda F, n: plain_skirt(F, n, 1.06, 0.46, True, ease=0.014, flare=0.03, seed=78, famp=0.004), hide=no_skirt, follow=0.9)
+add('f_sweater', 'f', lambda F, n: sweater(F, n, 79, 0.95, 0.012))
+add('f_turtle', 'f', lambda F, n: sweater(F, n, 80, 0.95, 0.012, 'turtle'))
+add('f_cardigan', 'f', lambda F, n: cardigan(F, n, 81, 0.90, 0.04, 0.022))
+add('f_coat', 'f', lambda F, n: long_coat(F, n, 0.42, 1.08, 1.26, 0.0, 0.026, 0.085, btn=2, seed=82, flare=0.08, gap=0.1, double=True, extra=[lambda g, F: belt(F, 1.10, 0.045, 0.008, g, True, 0, 2)]), hide=no_skirt)
+add('f_oldcoat', 'f', lambda F, n: long_coat(F, n, 0.40, 1.06, 1.3, 0.0, 0.026, btn=3, seed=83, flare=0.05, gap=0.06, folds=0.9, front=neck_field(neck(F.name), 0.012),
+                                             collar_=lambda g, F: stand_collar(neck(F.name), g, 0.04, 0.018, 0.08, 0.006, 0.1, 0.3, thick=0.008)), hide=no_skirt)
+add('f_dress', 'f', lambda F, n: dress(F, n, 0.22, 1.10, 1.3, 0.010, 0.16, True, 84, front=0.05, width=0.01, folds=0.7, famp=0.016, nfolds=11, skease=0.014, drape=0.7,
+                                       extra=[lambda g, F: belt(F, 1.105, 0.03, 0.006, g, False, 1)]), hide=no_skirt, follow=0.7)
+add('f_future', 'f', lambda F, n: future(F, n, 85, kind=1))
+add('f_medic', 'f', medic)
+add('f_robe', 'f', lambda F, n: robe(F, n, 86, 0.08, 0.016, 0.08, 0.12, 0.14, 0.035, flare=0.04, paint=p_floral(22, 6, None, 0.06)), hide=no_skirt, follow=0.75)
+add('f_eva', 'f', lambda F, n: gear.spacesuit(F, n, 91), hide=lambda F, P: np.ones(len(P), bool), hideopt=dict(reach=0.1, erode=1))
+acc('f_scarf', 'f', lambda F: scarf(F, 0.035), neck=1)
+acc('f_scarf_s', 'f', lambda F: scarf(F, 0.02, 0.32, 0.09, 5), neck=1)
+acc('scarf', 'm', lambda F: scarf(F, 0.035, 0.36, 0.11, 7), neck=1)
+
+# a child
+add('k_sweater', 'child', lambda F, n: sweater(F, n, 93, 0.92, 0.012, tris=3000, res=256, paint=p_stripes(F, 0.06, 0.25)))
+add('k_pants', 'child', lambda F, n: pants(F, n, 1.03, 1.95, 0.010, 0.9, 0.05, 0.5, 0.7, 94, 2500))
+shoe_('k_shoes', 'shoes05', 'child', tris=1000)
+
+# on the head
+import gear
+hadd('glasses', lambda n: gear.glasses(n), eyes=1)
+hadd('glasses_sq', lambda n: gear.glasses(n, 0.026, 0.017, 0.4, 0.0022, 1.3, taper=0.05), eyes=1)
+hadd('glasses_thick', lambda n: gear.glasses(n, 0.022, 0.019, 0.85, 0.0022, 1.3, taper=0.0, arm=0.0014), eyes=1)
+hadd('glasses_wire', lambda n: gear.glasses(n, 0.023, 0.020, 1.0, 0.0009, 1.0, taper=0.0), eyes=1)
+hadd('shades', lambda n: gear.glasses(n, 0.027, 0.02, 0.6, 0.002, 1.2, 0.2, 0.2), eyes=1)
+hadd('bowler', gear.bowler)
+hadd('cap', gear.peaked_cap)
+hadd('mian', gear.mian)
+hadd('pipe', gear.pipe, hug=1)
+hadd('earrings', gear.earrings)
+hadd('helmet', gear.helmet, rigid=1)
+hadd('hood', gear.hood)

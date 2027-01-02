@@ -204,7 +204,7 @@ def board(F, g, w=0.045, L=0.10, slot=1, off=0.004, inset=0.0, stripes=0, sslot=
             return solidify(b, thick)
         b = lay(0, 1, w, off, slot); bind(b, g); out.append(b)
         for i in range(stripes):
-            u0 = 0.12 + i * 0.16; out.append(bind(lay(u0, u0 + 0.08, w, off + 0.003, sslot, 2), g))
+            u0 = 0.12 + i * 0.15; out.append(bind(lay(u0, u0 + 0.06, w, off + 0.002, sslot, 2), g))
         if stud is not None:
             p = b.V[np.argmin(np.abs(b.V[:, 0]) + np.abs(b.V[:, 2] - zc0) * 2)] + [sg * 0.015 * s, 0.002, 0]
             p[2] = zc0; out.append(attach(ellipsoid(p, np.array([0.007, 0.004, 0.007]) * s, 8, 4, slot=stud), g))

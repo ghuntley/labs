@@ -227,16 +227,16 @@ def fringe_(n=40, end=0.335, sweep=0.0, spread=0.055):
     return f
 
 
-STYLES['long'] = LH(line=fem(), seed=31, part=0.012, end=-0.10, a0=1.2, vol=0.010, lift=0.005, fore=0.22, wide=0.012, gap=0.035, n=80, tex=768, wave=0.004, wf=2.0, loose=0.3,
-                    shape=lambda q: 0.10 * (1 - q) ** 2, extra=strands_by_face(2))
-STYLES['bob'] = LH(line=fem(), seed=32, part=-0.025, end=0.185, a0=1.15, vol=0.013, lift=0.008, wide=0.014, curl=0.018, n=70, w=0.036, tex=768, loose=0.2, shape=lambda q: -0.02 * (1 - q), sway=0.8)
+STYLES['long'] = LH(line=fem(), seed=31, part=0.015, end=-0.12, a0=1.3, vol=0.011, lift=0.007, fore=0.16, wide=0.012, gap=0.04, n=90, tex=768, wave=0.005, wf=2.0, loose=0.25,
+                    shape=lambda q: 0.08 * (1 - q) ** 3)
+STYLES['bob'] = LH(line=fem(), seed=32, part=-0.025, end=0.185, a0=1.2, vol=0.015, lift=0.011, brow=0.006, wide=0.014, curl=0.018, n=70, w=0.036, tex=768, loose=0.2, shape=lambda q: -0.02 * (1 - q), sway=0.8)
 STYLES['shoulder'] = LH(line=fem(), seed=33, part=0.02, end=0.165, a0=1.2, vol=0.012, lift=0.007, wide=0.014, curl=0.012, n=64, wave=0.004, wf=1.5, loose=0.3, shape=lambda q: -0.01 * (1 - q))
-STYLES['crop_f'] = LH(line=fem(front=0.004), seed=34, part=-0.02, end=0.235, a0=1.3, vol=0.012, lift=0.010, wide=0.010, curl=0.02, drop=0.31, n=64, w=0.034, tex=768, wave=0.004, wf=1.5, loose=0.5, shape=lambda q: 0.02 * (1 - q) ** 2, sway=0.5)
+STYLES['crop_f'] = LH(line=fem(front=0.004), seed=34, part=-0.02, end=0.225, a0=1.35, vol=0.013, lift=0.012, wide=0.012, curl=0.02, drop=0.31, n=64, w=0.034, tex=768, wave=0.004, wf=1.5, loose=0.5, shape=lambda q: 0.02 * (1 - q) ** 2, sway=0.5)
 STYLES['wavy'] = LH(line=fem(), seed=35, part=0.025, end=0.0, a0=1.2, vol=0.013, lift=0.008, fore=0.25, wide=0.018, gap=0.035, n=60, wave=0.010, wf=3.0, loose=0.4, tiles=(8, 13), locks=(13, 10), shape=lambda q: 0.06 * (1 - q) ** 2)
 STYLES['kid'] = LH(line=fem(front=-0.004), seed=36, part=0.0, end=0.20, a0=1.05, vol=0.012, lift=0.003, wide=0.012, curl=0.012, n=56, w=0.036, form='child', extra=fringe_(), sway=0.6)
 STYLES['shag'] = LH(line=hairline(front=0.0, recede=0.006, soft=0.6), seed=37, part=0.01, end=0.185, a0=1.25, vol=0.014, lift=0.010, wide=0.014, tuck=0.0, curl=-0.012, form='m', n=70, w=0.034, tex=768,
                     wave=0.008, wf=2.0, loose=1.2, tiles=(9, 13), locks=(10, 11, 13), shape=lambda q: 0.05 * (1 - q) ** 1.5, cap=dict(jitter=0.12, wave=0.2, clump=0.65),
-                    extra=lambda hm, g, sh, rng: [g.loose(hm, x, r, s, 4, 0.016, (1, 2, 6)) for x, r, s in ((-0.03, 0.03, -0.5), (-0.01, 0.035, -0.2), (0.02, 0.03, 0.5), (0.035, 0.025, 0.7))])
+                    brow=0.012, extra=lambda hm, g, sh, rng: [g.loose(hm, x, r, s, 3, 0.014, (2, 3)) for x, r, s in ((-0.03, 0.022, -0.9), (-0.012, 0.026, -0.6), (0.025, 0.02, 0.9))])
 STYLES['mane'] = LH(line=fem(), seed=38, part=0.0, end=0.06, a0=1.2, vol=0.02, lift=0.02, wide=0.04, fore=0.3, gap=0.05, form='m', n=80, w=0.045, wave=0.012, wf=5, loose=0.5, tiles=(13,), locks=(13, 9), depth_=0.02,
                     cap=dict(curl=40, curl_a=0.006, jitter=0.4))
 
@@ -263,7 +263,7 @@ def tail(at, L=0.22, r=0.028, form='f', **k):
     return f
 
 
-STYLES['bun'] = bun([0, 0.285, -0.08], 0.036, 0.026, vol=0.008, seed=41, tex=768, part=0.015)
+STYLES['bun'] = bun([0, 0.285, -0.08], 0.038, 0.028, vol=0.012, seed=41, tex=768, part=0.015)
 STYLES['bun_hi'] = bun([0, 0.35, -0.07], 0.032, 0.026, vol=0.006, seed=42)
 STYLES['topknot'] = bun([0, 0.41, -0.01], 0.028, 0.032, vol=0.005, seed=43, line=hairline(soft=0.5, recede=0.008))
 STYLES['pony'] = tail([0, 0.33, -0.08], 0.22, 0.028, seed=44)
@@ -273,7 +273,7 @@ STYLES['under_hat'] = lambda: LK.gathered(CUR, hairline(recede=0.01, soft=0.5), 
 
 # ------------------------------------------------------------------ beards
 def B(name, kind, **k): STYLES[name] = lambda: BD.make(CUR, kind, **k)
-B('b_full', 'full', seed=3, H=0.005, L=0.014, hang=0.024, n=200, tex=768, fill=0.55, hk=dict(w=0.012, mess=0.35, out=0.3))
+B('b_full', 'full', seed=3, H=0.004, L=0.013, drop=0.003, hang=0.018, n=160, tex=768, fill=0.4, gain=0.8, hk=dict(w=0.010, mess=0.35, out=0.25, tiles=(1, 2, 3, 6)))
 B('b_trim', 'full', seed=4, H=0.004, L=0.009, drop=0.002, hang=0.010, n=100, fill=0.6, hk=dict(w=0.010, mess=0.15))
 B('b_short', 'short', seed=5, H=0.002, L=0.006, drop=0.003, fill=0.3, gain=0.7, cards=160, card_w=0.005, most=0.8)
 B('b_sage', 'sage', seed=6, H=0.003, L=0.012, hang=0.08, n=70, fill=0.6, hk=dict(w=0.010, mess=0.12, gather=1.5, out=0.15, tiles=(10, 11, 1)))

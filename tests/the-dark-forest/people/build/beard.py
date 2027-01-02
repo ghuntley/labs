@@ -50,7 +50,7 @@ class Beard:
         self.P = (V[T[ti]] * bw[..., None]).sum(1); self.E = self.line(self.P)
 
     def line(self, P):
-        return np.minimum(self.line0(P) + (fbm3(P, 160, 2, self.seed) - 0.5) * self.o['wobble'] * 2, lip_dist(P) + 0.0003)
+        return np.minimum(self.line0(P) + (fbm3(P, 160, 2, self.seed) - 0.5) * self.o['wobble'] * 2, lip_dist(P) - self.o.get('clear', -0.0003))
 
     def dens(self, P): return self.o['density'](P) if self.o['density'] else np.ones(len(P))
 
@@ -141,7 +141,7 @@ class Beard:
     def cards(self, hm):
         o = self.o; rng = self.rng
         if not o['cards']: return
-        P = self.roots(o['cards'], lo=0.002)
+        P = self.roots(o['cards'], lo=o.get('card_in', 0.002))
         L = self.length(P) * o['card_len'] * rng.uniform(0.8, 1.3, len(P))
         SP, ln = self.trace(P, L, 3, o['jitter'] * 1.3)
         for i in range(len(P)):
@@ -222,10 +222,10 @@ def make(name, kind='full', seed=3, H=0.004, L=0.012, drop=0.0, hang=0.0, n=160,
     musw = lambda P: ss(0.232, 0.240, P[:, 1]) * ss(0.036, 0.026, np.abs(P[:, 0]))
     thick = lambda P, e: H * (0.5 + 0.8 * chinw(P) + 0.2 * musw(P)) * (0.4 + 0.6 * ss(0, 0.015, e))
     length = lambda P: L * (0.7 + 0.6 * chinw(P))
-    dens = o.pop('density', None) or (lambda P: np.clip((0.45 + 0.55 * ss(0.0, 0.016, line(P))) * (0.8 + 0.3 * chinw(P)) + 0.5 * musw(P) + (fbm3(P, 120, 2, seed) - 0.5) * 0.4, 0.05, 1))
+    dens = o.pop('density', None) or (lambda P: np.clip(np.maximum((0.15 + 0.85 * ss(0.0, 0.022, line(P))) * (0.75 + 0.35 * chinw(P)), 0.9 * musw(P)) + (fbm3(P, 120, 2, seed) - 0.5) * 0.4, 0.05, 1))
     hk = o.pop('hk', {})
-    base = dict(tex=512, strands=16000, clumps=600, clump=0.4, width=0.45, fade=0.008, solid=0.014, fill=0.45, gain=0.9, over=0.003, cards=240, card_w=0.006, card_lift=0.0015,
-                card_len=1.3, wobble=0.003, density=dens, alpha=0.6, most=0.9, tiles=(1, 2, 3, 0))
+    base = dict(tex=512, strands=16000, clumps=600, clump=0.4, width=0.4, fade=0.008, solid=0.016, fill=0.4, gain=0.85, over=0.002, cards=240, card_w=0.006, card_lift=0.0015, clear=0.0015, var=0.14,
+                card_len=1.3, wobble=0.004, density=dens, card_in=0.006, alpha=0.6, most=0.85, tiles=(1, 2, 3, 0))
     b = Beard(line, thick, flow_, length, seed, **{**base, **o})
     hm, meta = b.build(name)
     if hang:

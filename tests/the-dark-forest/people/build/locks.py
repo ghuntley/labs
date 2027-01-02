@@ -85,7 +85,7 @@ class Sheet:
         return f(self.G), norm(f(self.N))
 
 
-def guide(root, az, end, vol=0.012, lift=0.0, drop=0.29, wide=0.0, tuck=0.0, curl=0.0, form='f', front=False, gap=0.03, K=40, spread=0.0, sweep=0.0, y_mid=0.22):
+def guide(root, az, end, vol=0.012, lift=0.0, drop=0.29, wide=0.0, tuck=0.0, curl=0.0, form='f', front=False, gap=0.03, K=40, spread=0.0, sweep=0.0, via=None, vk=0.0):
     """One lock from `root` over the skull to azimuth `az` (0 front, pi back) at height `drop`, then down to height `end`."""
     d = np.array([np.sin(az), 0, np.cos(az)])
     E = on(np.array([d[0] * 0.1, drop, ZC + d[2] * 0.1]))
@@ -93,7 +93,10 @@ def guide(root, az, end, vol=0.012, lift=0.0, drop=0.29, wide=0.0, tuck=0.0, cur
     a, b = norm(root - C0), norm(E - C0)
     u = np.linspace(0, 1, 14)[:, None]
     D = norm(lerp(a, b, u) + np.array([0, 0, 1.0]) * sweep * np.sin(np.pi * u))
-    h = vol * (0.25 + 0.75 * ss(0, 0.35, u[:, 0])) + lift * np.sin(np.pi * u[:, 0])
+    if via is not None and vk > 0:  # bend through a point over the temple, so the edge follows the hairline
+        c = norm(np.asarray(via) - C0); c = 2 * c - 0.5 * (a + b)
+        D = norm(lerp(D, norm((1 - u) ** 2 * a + 2 * u * (1 - u) * c + u ** 2 * b), vk))
+    h = vol * (0.15 + 0.85 * ss(0, 0.4, u[:, 0])) + lift * np.sin(np.pi * u[:, 0])
     top = C0 + D * (skull(C0 + D) + h)[:, None]
     # clear the ear
     e = top[-1]; r0 = np.hypot(e[0], e[2] - ZC)
@@ -121,7 +124,7 @@ def guide(root, az, end, vol=0.012, lift=0.0, drop=0.29, wide=0.0, tuck=0.0, cur
     return resample(P, K)
 
 
-def fall(part=0.0, end=0.0, a0=1.25, vol=0.012, lift=0.004, guides=41, form='f', fore=0.0, shape=None, sweep=0.0, K=40, z0=0.095, z1=0.0, **kw):
+def fall(part=0.0, end=0.0, a0=1.25, vol=0.012, lift=0.004, guides=41, form='f', fore=0.0, shape=None, sweep=0.0, K=40, z0=0.10, z1=0.0, brow=0.0, **kw):
     """A sheet falling from a parting at x=part. s runs from the right front edge round the back to the left front edge.
     fore: share of each side that falls in front of the shoulder. shape(q)->offset of the end height, q 0 front .. 1 back."""
     G = []; sides = []
@@ -133,13 +136,14 @@ def fall(part=0.0, end=0.0, a0=1.25, vol=0.012, lift=0.004, guides=41, form='f',
             az = sg * lerp(a0, np.pi, q)
             # roots along the parting, then fanning round the crown
             pz = lerp(z0, z1, min(q / 0.7, 1)); back = ss(0.6, 1.0, q)
-            root = np.array([part + sg * 0.004, 0.40, pz])
+            root = np.array([part + sg * 0.004, 0.40 - 0.03 * ss(0.06, 0.11, pz), pz])
             root = lerp(root, np.array([part * 0.5 + sg * 0.012 * (1 - back), 0.40, z1 - 0.03]), back)
             root = on(root)
             e = end + (shape(q) if shape else 0)
             fr = q < fore
             heavy = 1 + (2.5 * part * -sg / 0.03 * 0.3 if part else 0)
-            rows.append(guide(root, az, e, vol, lift * heavy * (1 - q * 0.6), form=form, front=fr, K=K, sweep=sweep * (1 - q), **kw))
+            via = [sg * 0.058, 0.352 - brow, 0.085 - 0.05 * q]
+            rows.append(guide(root, az, e, vol, lift * heavy * (1 - q * 0.6), form=form, front=fr, K=K, sweep=sweep * (1 - q), via=via, vk=float(ss(0.45, 0.0, q)), **kw))
             sides.append(1 if fr else -1)
         G += rows
     G = np.array(G); sides = np.array(sides)
@@ -199,11 +203,11 @@ def long_hair(name, line, seed=1, n=70, w=0.04, tex=512, wave=0.0, wf=3.0, loose
     lay(hm, sh, rng, n // 2, -depth_, w * 1.7, (14,), 0.35, (0.25, 0.3), (0.93, 0.97), 0.03, 0.97, layer=0, taper=0.2, fade=0.5, twist=0.0, **{**o, 'loose': 0, 'wave': wave * 0.5})
     lay(hm, sh, rng, n, -depth_ * 0.5, w * 1.3, tiles, 0.5, (0.12, 0.25), layer=1, **o)
     # the edges that frame the face have thickness and turn toward the viewer
-    for lo, hi in ((0.0, 0.08), (0.92, 1.0)):
-        lay(hm, sh, rng, 7, -depth_ * 0.6, w * 0.9, tiles + locks, 0.55, (0.15, 0.3), lo=lo, hi=hi, face=(0.5, 0, 1), layer=1, **o)
+    for lo, hi in ((0.0, 0.07), (0.93, 1.0)):
+        lay(hm, sh, rng, 8, -depth_ * 0.5, w * 0.8, tiles + locks, 0.55, (0.1, 0.25), lo=lo, hi=hi, face=(0.6, 0, 1), layer=1, **o)
     lay(hm, sh, rng, n, 0.0, w, tiles + locks, 0.68, (0.03, 0.15), layer=2, cols=3, bend=0.12, **o)
     lay(hm, sh, rng, n // 2, 0.004, w * 0.7, locks, 0.78, (0.08, 0.3), layer=3, **o)
-    lay(hm, sh, rng, n // 4, 0.008, w * 0.6, (12,), 0.8, (0.2, 0.45), layer=4, **{**o, 'loose': loose + 0.6})
+    lay(hm, sh, rng, n // 5, 0.006, w * 0.5, (12,), 0.8, (0.2, 0.45), layer=4, **{**o, 'loose': loose + 0.3})
     if extra: extra(hm, g, sh, rng)
     meta.update(hang=[0.30, round(float(min(end, 0.2)), 3)], solid=1, sway=sway)
     return hm, meta

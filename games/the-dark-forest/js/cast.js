@@ -37,6 +37,7 @@ export function costumeOf(id, body, n, bi, set) {
   switch (body) {
     case 'beihai': return n && n < 5 ? 'navy' : n >= 20 ? 'fleet' : '';
     case 'chang': return n && n < 5 ? 'army' : '';
+    case 'yan': return n === 6 ? (bi === 4 ? 'fireside' : 'dream') : id === 'dream' ? 'dream' : n >= 32 ? 'end' : set === 'snowline' ? 'snow' : '';
   }
   return '';
 }
