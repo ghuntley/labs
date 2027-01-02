@@ -1,0 +1,57 @@
+## intro
+narrator amused 0.5 | Curtain up on the most expensive, least talented production the kingdom had ever seen. | Dry theatrical storyteller.
+## cue
+rumple commanding 0.7 | Lights! Spotlight, now! | Bossy stage whisper.
+## song
+rapunzel singing 0.8 | Alone in my tower I sigh, waiting for love to ride by! | Overwrought, breathy diva ballad.
+raul crying 0.7 | It's so beautiful! | Sobbing with emotion.
+rumple commanding 0.7 | Lower the cherubs! | Hissed cue.
+charming singing 0.9 | Behold, it's me, upon my noble horse! Your hero has arrived, of course! | Pompous, vain show tune. | key
+charming singing 0.8 | Through scorching sands and raging foam! | Heroic belting.
+chorus singing 0.7 | So hot! So damp! | Clumsy chorus interjection. | name=Villains
+charming singing 0.8 | To bring my shining splendour home! | Vain flourish.
+## beast
+mabel bored 0.6 | Roar. Grrr. Roar. | Utterly unenthusiastic. | filter=megaphone
+charming singing 0.8 | What hideous beast dares spoil my scene? | Melodramatic singing.
+rapunzel singing 0.8 | Oh save me, save me, he's so green! | Shrill damsel.
+charming singing 1 | Fear not, my dove! I'll carve him like a roast! | Absurdly high operatic climax. | key
+shrek weary 0.6 | Oh, brother. | Deadpan groan.
+## heckle1
+charming menacing 0.8 | Prepare for suffering beyond imagining! | Hammy villainy.
+## h1a
+shrek sarcastic 0.7 | Can't be worse than sitting through your singing. | Dry heckle. | key
+## h1b
+shrek awkward 0.5 | Well, you smell. | Flopping badly.
+## h2
+rumple whisper 0.7 | Psst! "Tremble, foul creature!" | Frantic prompter's whisper.
+charming theatrical 0.7 | Tremble, foul creature! | Recovering pompously.
+## h2a
+shrek pleading 0.6 | Could you finish me off before the encore? | Mock begging.
+## h2b
+shrek confused 0.5 | Nice... shoes? | Lame attempt.
+## h3
+charming furious 0.8 | Silence! | Snapping.
+## h3a
+shrek amused 0.7 | Lovely tights, by the way. Do they make them for grown-ups? | Mock sincere, then the jab.
+hook amused 0.8 | Ha! That's a good one! | Hearty pirate laugh.
+## h3b
+shrek annoyed 0.5 | Make me. | Childish.
+## rage
+charming furious 1 | That will do! | Explosive rage.
+charming menacing 0.8 | Now you'll learn how it feels to lose everything you love. | Venomous and bitter.
+## rescue
+pig triumphant 0.9 | Bratwurst attack! | Battle cry.
+rapunzel crying 1 | My hair! | Horrified wail.
+donkey triumphant 0.9 | Beg for mercy from... | Heroic entrance.
+puss triumphant 0.9 | Puss! | Grand heroic flourish.
+donkey triumphant 0.9 | And Donkey! | Grand heroic flourish.
+pinocchio annoyed 0.7 | Hey! Watch the carving! | Indignant.
+## fiona
+fiona warm 0.7 | Hi, sweetheart. Sorry we're late. | Breezy and affectionate.
+shrek tender 0.7 | Worth the wait. | Warm relief. | key
+shrek smug 0.7 | So, Charming. Unchain me and let's settle this. | Challenging.
+charming sly 0.8 | Tempting. But I prefer my idea. | Smug scheming.
+## caught
+fiona angry 0.9 | Get your hands off me! | Struggling.
+shrek desperate 1 | Fiona! | Anguished shout.
+charming furious 1 | You won't spoil this for me again! Finish him! | Shrieking command.

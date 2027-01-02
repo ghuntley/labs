@@ -1,0 +1,259 @@
+# Voices
+
+Built with Fish Audio.
+
+Every line was performed with Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3), in a 4-bit English edition (https://huggingface.co/ps-naman/drama-3-en-hi-gguf). These Fish Audio Materials are licensed under the Fish Audio Community License, Version 1.0. Copyright © 39 AI, INC. All Rights Reserved. Fish Audio does not sponsor or endorse this game.
+
+Each character's voice is an original synthetic voice designed from a text description with Qwen3-TTS 12Hz 1.7B VoiceDesign (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign), Apache License 2.0. No real person's voice was cloned. Both models ran on audio.cpp (https://github.com/0xShug0/audio.cpp), Apache License 2.0.
+
+Lip sync was timed with the Charsiu phoneme aligner (https://github.com/lingjzhu/charsiu), MIT License, and the CMU Pronouncing Dictionary (https://github.com/cmusphinx/cmudict), BSD License.
+
+# Music
+
+Original score composed for this game and rendered with FluidSynth and the FluidR3_GM soundfont by Frank Wen (MIT License).
+
+# Sound effects
+
+Recordings from Freesound, released under CC0 1.0 Universal, trimmed and mixed for this game:
+- "Tablet faling into water.mp3" by 150112, freesound.org/s/400929/
+- "growl 9.wav" by _stubb, freesound.org/s/389653/
+- "Rock Tumble 2.wav" by _stubb, freesound.org/s/389618/
+- "bottlepop44.wav" by ahill86, freesound.org/s/206152/
+- "creaking-door-open01.flac" by Aiyumi, freesound.org/s/244425/
+- "Cloth Grab" by alegemaate, freesound.org/s/667271/
+- "Human Impact on Ground" by alegemaate, freesound.org/s/364690/
+- "Single Bird Chirp 2" by alegemaate, freesound.org/s/233254/
+- "Creepy Dungeon Ambience (Elementary Memories version).mp3" by AmaezingNooby, freesound.org/s/606970/
+- "Steel chain dragged, shower reverb" by ani_music, freesound.org/s/167914/
+- "Breaking pot short" by anna_bliss, freesound.org/s/810043/
+- "Apple Bite" by AntumDeluge, freesound.org/s/584290/
+- "Mouse" by AntumDeluge, freesound.org/s/188043/
+- "Zipper" by AntumDeluge, freesound.org/s/188044/
+- "Loud Burp" by AquaChannel, freesound.org/s/214451/
+- "child laughing.wav" by ashjenx, freesound.org/s/135387/
+- "Thunderstorm with heavy rain1.wav" by Audeption, freesound.org/s/425174/
+- "Grunt 3" by aulix24, freesound.org/s/795468/
+- "Ryan_Cheesy_Rimshot.flac" by Babij, freesound.org/s/115813/
+- "Unlocking Door with Key.wav" by baidonovan, freesound.org/s/187341/
+- "Cinematic Riser #3 subtle" by BeaconStudio, freesound.org/s/859482/
+- "Frying Pan Sizzle" by BenjaminNelan, freesound.org/s/353124/
+- "Paper Rustle" by BenjaminNelan, freesound.org/s/353125/
+- "water drop 1.aif" by beskhu, freesound.org/s/273870/
+- "Sword Clash.wav" by Bird_man, freesound.org/s/275159/
+- "Clank1.wav" by BMacZero, freesound.org/s/94127/
+- "FX - Swoosh - Low Pitch" by bolkmar, freesound.org/s/475135/
+- "woman cough.wav" by bowlingballout, freesound.org/s/87412/
+- "MaleDeepGrunt1.wav" by BranndyBottle, freesound.org/s/464679/
+- "curtain.wav" by BraveFrog, freesound.org/s/347237/
+- "Cartoon - Bat / Mouse Squeak" by Breviceps, freesound.org/s/445958/
+- "Cute Kitten Meow" by Breviceps, freesound.org/s/448084/
+- "Drink / Drinking liquid" by Breviceps, freesound.org/s/445970/
+- "Fart 3" by Breviceps, freesound.org/s/446000/
+- "Owl Hoot" by Breviceps, freesound.org/s/465697/
+- "Squeaky Toy #1" by Breviceps, freesound.org/s/468443/
+- "Birds Singing, Forest (Scotland)" by BurghRecords, freesound.org/s/490845/
+- "jews_harp_boing.wav" by C-V, freesound.org/s/518645/
+- "Splashing Footsteps Shallow Water" by ChristopherJngs, freesound.org/s/861369/
+- "Blackbird singing in garden with rustling trees in background" by Cinetony, freesound.org/s/565058/
+- "Harbor Ambience 2" by clif_creates, freesound.org/s/254130/
+- "Rope Sliding.wav" by cmilo1269, freesound.org/s/491960/
+- "Wind__Artic__Cold.wav" by cobratronik, freesound.org/s/117136/
+- "Crash.wav" by CogFireStudios, freesound.org/s/420356/
+- "small audience laughter.wav" by cognito perceptu, freesound.org/s/17121/
+- "tree_creak_3" by Comradar, freesound.org/s/797993/
+- "tree_creak_4" by Comradar, freesound.org/s/797994/
+- "R28-03-Large Wood Ship Creaking.wav" by craigsmith, freesound.org/s/483355/
+- "S06-13 Larger crowd walla; louder voices; big cocktail party?.wav" by craigsmith, freesound.org/s/675041/
+- "S14-09 High school students walla in school hallway; lockers slam 1.wav" by craigsmith, freesound.org/s/675188/
+- "Electricity.wav" by danielpodlovics, freesound.org/s/530356/
+- "Punch" by danlucaz, freesound.org/s/517744/
+- "Breaking a glass bottle" by dasebr, freesound.org/s/212698/
+- "Wood Break.wav" by Deathscyp, freesound.org/s/443293/
+- "Door_slam_1.wav" by deleted_user_2104797, freesound.org/s/164664/
+- "Construction Sounds Hammering a Nail" by deleted_user_7146007, freesound.org/s/383726/
+- "Throwing / Whip Effect" by denao270, freesound.org/s/346373/
+- "Pop sound" by deraj, freesound.org/s/202230/
+- "double door lock" by DesignDean, freesound.org/s/397314/
+- "Crowd Shouting.wav" by DickBlox, freesound.org/s/101871/
+- "cash register chching" by disman, freesound.org/s/728224/
+- "Squeaky Toy Sound Effect" by donblaxter, freesound.org/s/686447/
+- "Clothes_1.wav" by drewsimko, freesound.org/s/682871/
+- "Old Church Bell.wav" by dsp9000, freesound.org/s/76405/
+- "Pouring Liquid.wav" by Dvideoguy, freesound.org/s/207781/
+- "Body fall.wav" by DylanTheFish, freesound.org/s/417994/
+- "Horse Running" by ebenvie, freesound.org/s/792860/
+- "Frog.ogg" by egomassive, freesound.org/s/536759/
+- "Smash.ogg" by egomassive, freesound.org/s/536777/
+- "Zap.ogg" by egomassive, freesound.org/s/536741/
+- "punch.wav" by Ekokubza123, freesound.org/s/104183/
+- "Mark sneezing.wav" by Electron John, freesound.org/s/82538/
+- "fuse_burning_48khz.wav" by elonen, freesound.org/s/45650/
+- "Seagulls" by EmilySherlock, freesound.org/s/370191/
+- "ESE - WHOOSH - CALM - Fire Flame.wav" by EpicSoundEffects, freesound.org/s/475879/
+- "Bubbles.wav" by erkanozan, freesound.org/s/51745/
+- "Book Turn Page 2.wav" by esperri, freesound.org/s/119127/
+- "Hilt clang!.wav" by ethanchase7744, freesound.org/s/439540/
+- "Digging in wet course sand (2)" by f3bbbo, freesound.org/s/651293/
+- "Hiking Boot Footsteps on Grass" by Fission9, freesound.org/s/521587/
+- "Footsteps on hollow wood" by florianreichelt, freesound.org/s/459970/
+- "swing.mp3" by GaussTheWizard, freesound.org/s/367182/
+- "Shocked gasp.wav" by GentlemanWalrus, freesound.org/s/180005/
+- "Wind chimes 1" by giddster, freesound.org/s/437337/
+- "bubble1.wav" by Godowan, freesound.org/s/235264/
+- "splat.ogg" by gprosser, freesound.org/s/360942/
+- "FrogsAndCrickets_ExcerptB_JMA_24Bit_48k.wav" by greysound, freesound.org/s/32655/
+- "DSGNStngr_basic trailer boom impact" by harrisonlace, freesound.org/s/816376/
+- "Sword.wav" by hello_flowers, freesound.org/s/37596/
+- "Punch in the face" by Huminaatio, freesound.org/s/390462/
+- "C1_baby_crying.mp3" by Iamgiorgio, freesound.org/s/371303/
+- "Door Bang 1.wav" by iamslenderman, freesound.org/s/315935/
+- "wood hit" by Ian_G, freesound.org/s/547414/
+- "Crowd in panic" by IENBA, freesound.org/s/491405/
+- "Footsteps On Gravel" by IENBA, freesound.org/s/818562/
+- "man scream.ogg" by insanity54, freesound.org/s/203594/
+- "Cymbal.aif" by irjames, freesound.org/s/78513/
+- "Tavern_Ambience_Inside_Laughter.WAV" by ivolipa, freesound.org/s/326313/
+- "Stream River Water Up Close" by jackthemurray, freesound.org/s/433589/
+- "1_Coins.ogg" by jalastram, freesound.org/s/223343/
+- "babygiggle.mp3" by jamesmbock, freesound.org/s/458645/
+- "Sawing wood" by JappeHallunken, freesound.org/s/501316/
+- "Door - Creak 02.wav" by JarredGibb, freesound.org/s/219492/
+- "Door - Creak.wav" by JarredGibb, freesound.org/s/219499/
+- "Crowd.Yay.Applause.25ppl.Short.wav" by jessepash, freesound.org/s/139972/
+- "Fire Ignite.wav" by Jo000, freesound.org/s/687010/
+- "Clothes Rustling Movement 13_22" by Joao_Janz, freesound.org/s/493505/
+- "Wooden Stick Swing 1_4" by Joao_Janz, freesound.org/s/485279/
+- "DRAGON_ROAR.wav" by JoelAudio, freesound.org/s/85568/
+- "Swing Woosh" by Jofae, freesound.org/s/389590/
+- "Sword_Clash (7).wav" by JohnBuhr, freesound.org/s/326868/
+- "cloth_rip.mp3" by Johnny2810, freesound.org/s/507756/
+- "Footsteps-Mud&Grass" by jonccox, freesound.org/s/231317/
+- "22_Lobo_aullando.wav" by JoseAgudelo, freesound.org/s/472402/
+- "Kissing" by Juandamb, freesound.org/s/430594/
+- "Cannonball.mp3" by Kastenfrosch, freesound.org/s/162455/
+- "small fart.wav" by KataVlogsYT, freesound.org/s/324453/
+- "Barrel Break 4.wav" by kevinkace, freesound.org/s/66772/
+- "Crate Break 4.wav" by kevinkace, freesound.org/s/66780/
+- "crank_01.wav" by kikuchiyo, freesound.org/s/214851/
+- "Sitcom Laughter with Applause, Small Audience" by Kinoton, freesound.org/s/371562/
+- "Battle_horn_1.wav" by kirmm, freesound.org/s/392180/
+- "wet fart.mp3" by kuchtaa, freesound.org/s/555418/
+- "Single Dog Bark" by kwahmah_02, freesound.org/s/277058/
+- "fire small campfire crackling short +air tone.flac" by kyles, freesound.org/s/637523/
+- "room tone quiet low ceiling cellar unfinished basement drips and light water pipe hiss +some concrete shoe grit.flac" by kyles, freesound.org/s/454170/
+- "Hammer on Wood" by L.i.Z.e.L.l.E_+, freesound.org/s/707864/
+- "Wood - Steel on Wood 1" by ldezem, freesound.org/s/386226/
+- "growl6.wav" by lendrick, freesound.org/s/77637/
+- "BODY FALL - V HVY - DIRT" by leonelmail, freesound.org/s/504626/
+- "Crunch" by LilMati, freesound.org/s/348112/
+- "Flamethrower" by LilMati, freesound.org/s/459884/
+- "strike 3 sec.wav" by Littlebrojay, freesound.org/s/195439/
+- "Watermelon_Squelch4.wav" by lolamadeus, freesound.org/s/159669/
+- "Snare roll" by lucianodato, freesound.org/s/265179/
+- "FX_bow&arrow.wav" by Lydmakeren, freesound.org/s/511490/
+- "Cat Meow" by Mafon2, freesound.org/s/436541/
+- "Wooden Creak" by Mafon2, freesound.org/s/377552/
+- "walking the leaves" by Magdaadga, freesound.org/s/420390/
+- "Concrete SMASH 2" by magnuswaker, freesound.org/s/522099/
+- "Hard Swing 1" by magnuswaker, freesound.org/s/523230/
+- "cute giggles.wav" by martian, freesound.org/s/19260/
+- "Poof in cloud" by Mateusz_Chenc, freesound.org/s/512217/
+- "Horse Galloping.wav" by Max_Headroom, freesound.org/s/175356/
+- "pull-stretch.wav" by mikkelcayce, freesound.org/s/645710/
+- "Small crowd cheering" by misjoc, freesound.org/s/400590/
+- "clink.wav" by MootMcnoodles, freesound.org/s/426596/
+- "Slap.wav" by MootMcnoodles, freesound.org/s/444407/
+- "ROPEMvmt_Rope Zip Slow_MP_8.wav" by MPierluissi, freesound.org/s/527422/
+- "scissors cut.wav" by mywhats, freesound.org/s/175522/
+- "Magic spell (small positive)" by Nakhas, freesound.org/s/506939/
+- "thunder" by netaj, freesound.org/s/193170/
+- "Monster Roar" by NicknameLarry, freesound.org/s/487513/
+- "gong.aiff" by nkuitse, freesound.org/s/18654/
+- "Ocean Waves.wav" by Noted451, freesound.org/s/531015/
+- "Raspberry.aif" by oldedgar, freesound.org/s/97979/
+- "ANIMAL_HORSE_TROT_HORSESHOE_PAVINGSLAB_FOLEY_COCONUT_01" by oscarius3, freesound.org/s/810320/
+- "Dropping Rock 1" by OutbreakProtocol, freesound.org/s/746473/
+- "Blanket Movement 6" by OwlStorm, freesound.org/s/320144/
+- "Cough (3)" by OwlStorm, freesound.org/s/151217/
+- "Single Water Drop" by paespedro, freesound.org/s/174718/
+- "turnPage.mp3" by partheeban, freesound.org/s/457767/
+- "SPLASH.wav" by petenice, freesound.org/s/9508/
+- "whoosh.wav" by petenice, freesound.org/s/9509/
+- "Metal Steps" by Phil25, freesound.org/s/208101/
+- "Stone Steps" by Phil25, freesound.org/s/208103/
+- "gymnasium2.wav" by philippe b, freesound.org/s/27070/
+- "Money Bag" by PhilSavlem, freesound.org/s/338260/
+- "aww.wav" by phmiller42, freesound.org/s/124996/
+- "WindGust" by phuonglamb, freesound.org/s/738085/
+- "heartbeat.wav" by PollyannaMedia, freesound.org/s/541434/
+- "Cliche Magic Spell Sound" by qubodup, freesound.org/s/817466/
+- "Explosion" by qubodup, freesound.org/s/182429/
+- "Magic Spell" by qubodup, freesound.org/s/442774/
+- "Pig Oink" by qubodup, freesound.org/s/442906/
+- "Pig Sound" by qubodup, freesound.org/s/442905/
+- "Small Evil Creature Warning Shout" by qubodup, freesound.org/s/744795/
+- "Squeaking Metal Gate Door in the Night of Berlin" by qubodup, freesound.org/s/151638/
+- "swosh swinging sword 37.flac" by qubodup, freesound.org/s/60024/
+- "Whoosh" by qubodup, freesound.org/s/60013/
+- "Cartoon Bonk Head Hit" by Qvantor, freesound.org/s/882289/
+- "Sparkle Burst" by Qvantor, freesound.org/s/880771/
+- "Jumento.wav" by rafaelpicoli, freesound.org/s/392029/
+- "medieval_village_atmosphere.wav" by ramonmineiro, freesound.org/s/578072/
+- "CanaryArtie-3.wav" by ReadeOnly, freesound.org/s/85403/
+- "big thud2.wav" by Reitanna, freesound.org/s/332668/
+- "crickets_creek.wav" by rhapsodize, freesound.org/s/171823/
+- "Referee whistle sound.wav" by Rosa-Orenes256, freesound.org/s/538422/
+- "cave 01" by rucisko, freesound.org/s/343742/
+- "Eating a cracker (Mouth closed)" by Rudmer_Rotteveel, freesound.org/s/364924/
+- "Wood Creak Single V3" by Rudmer_Rotteveel, freesound.org/s/502511/
+- "Spellcast" by russscott1, freesound.org/s/455341/
+- "Plate.wav" by RutgerMuller, freesound.org/s/51161/
+- "Renill de cavall / Horse Neigh" by Salsero_classic, freesound.org/s/826753/
+- "FEMALE DUCK - 1" by SamuelGremaud, freesound.org/s/517792/
+- "Applause 1.WAV" by Sandermotions, freesound.org/s/277022/
+- "belch1.wav" by santuccie, freesound.org/s/26762/
+- "Foot_Step_grit_Sand.wav" by savataivanov, freesound.org/s/384082/
+- "wipe2.wav" by Sclolex, freesound.org/s/179779/
+- "Happy Bird Singing" by se2001, freesound.org/s/511094/
+- "toilet scrub.wav" by semccab, freesound.org/s/154369/
+- "AMBIENCE NIGHT FIELD CRICKET 01.wav" by sengjinn, freesound.org/s/175020/
+- "horse neigh shortened.wav" by shadoWisp, freesound.org/s/269571/
+- "Văng Nước - Lớn Tiếng - Đơn Kênh" by SieuAmThanh, freesound.org/s/676380/
+- "record_scratch.wav" by simkiott, freesound.org/s/43404/
+- "cat meow short" by skymary, freesound.org/s/412017/
+- "Splattt.mp3" by SlykMrByches, freesound.org/s/55234/
+- "seagulls-mateo" by smedloidian, freesound.org/s/787348/
+- "DOG 5.WAV" by smokum, freesound.org/s/89213/
+- "RPG Fantasy SFX — monster_roar" by SoullistStudio, freesound.org/s/887367/
+- "fireworks exploding 1.wav" by soundmary, freesound.org/s/117616/
+- "Falling Rock.wav" by spookymodem, freesound.org/s/202098/
+- "Donkey Bray" by StarNinjas37, freesound.org/s/560692/
+- "sword5.flac" by Streety, freesound.org/s/30247/
+- "SNORING" by studiogreenhill, freesound.org/s/774670/
+- "door knock" by SubwaySandwitch420, freesound.org/s/540770/
+- "boing.wav" by suzenako, freesound.org/s/537060/
+- "Splash" by swordofkings128, freesound.org/s/398032/
+- "Water wave Beach Field-recording 200815_0036.wav" by szegvari, freesound.org/s/530699/
+- "Girl_Scream.wav" by tcrocker68, freesound.org/s/235592/
+- "Punch_02.wav" by thefsoundman, freesound.org/s/118513/
+- "clinking glass.aiff" by TheWah, freesound.org/s/104815/
+- "wood block" by thomasjaunism, freesound.org/s/218461/
+- "Large Crowd at an Outdoor Reception" by timothyd4y, freesound.org/s/472606/
+- "wings flapping.wav" by tommy_mooney, freesound.org/s/386706/
+- "PageRustle" by Tomoyo Ichijouji, freesound.org/s/211246/
+- "Scribble" by Tomoyo Ichijouji, freesound.org/s/211247/
+- "powerfull horn" by trezz77, freesound.org/s/546528/
+- "Another Crowd" by unfa, freesound.org/s/211146/
+- "Horse carriage in Vienna" by Urkki69, freesound.org/s/628351/
+- "large explosion 1" by V-ktor, freesound.org/s/482993/
+- "FX swanee whistle down.wav" by v0idation, freesound.org/s/497093/
+- "FX swanee whistle up.wav" by v0idation, freesound.org/s/497092/
+- "boooh.wav" by valeriebbb96, freesound.org/s/403060/
+- "GRUNT 1.wav" by vmgraw, freesound.org/s/257710/
+- "GRUNT 2.wav" by vmgraw, freesound.org/s/257709/
+- "Splat!.wav" by Whiprealgood, freesound.org/s/87535/
+- ".kazo" by winter-corvid, freesound.org/s/625147/
+- "door_close" by wjtaylor, freesound.org/s/266682/
+- "Cat Purr / gato ronroneando" by yetcop, freesound.org/s/252645/
+- "catHisses1.wav" by Zabuhailo, freesound.org/s/146963/
+- "land a jump.wav" by zepurple, freesound.org/s/540272/
