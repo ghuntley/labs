@@ -164,7 +164,7 @@ export default {
 
     { id: 'arrest', title: 'In custody', film: [1008, 1021], set: 'awk-street', stage: { variant: 'day' }, async run(g) {
       begin(g, { crowd: 1 }); g.music('sorrow', { level: 0.4 });
-      const tr = seat(hero(g, 'trinity', 'bike', { control: 'none', outdoor: true }), 'bike', clipOr(g, 'ride', 'sit_drive'), { seat: 0.8 });
+      const tr = seat(hero(g, 'trinity', 'bike', { control: 'none', outdoor: true, glasses: true }), 'bike', clipOr(g, 'ride', 'sit_drive'), { seat: 0.8 });
       const neo = npc(g, 'neo', 'neo:office', 'lobby', { base: 'bound' }), sm = npc(g, 'smith', 'smith', [0.8, 0, 9.5, PI]), br = npc(g, 'brown', 'brown', [-0.8, 0, 9.5, PI]);
       npc(g, 'cop1', 'cop', [3, 0, 6.6, -2], { seed: 5 });
       await scene(g, async () => {

@@ -1,16 +1,33 @@
 // Shared staging helpers for act 1. Pure simulation code.
 import { A } from './tuning.js';
 import { clamp, damp, dist2, lerp, local, mix3, yawTo, wrap, dampAngle } from '../../core/util.js';
-import { frame, cov, ots, two, aperture, bodyPoint, live } from './cine.js';
+import { frame, cov, ots, two, aperture, bodyPoint, live, aspectOf, tallness, fitFov } from './cine.js';
 export { frame, cov, ots, two, aperture, bodyPoint, live };
 export { A, clamp, damp, dist2, lerp, local, mix3, yawTo, wrap, dampAngle };
 
 // Per-beat state shared with set views. Views only read it.
 export function begin(g, o = {}) {
   g.awk = { gen: g.gen, ...o };
+  adapt(g);
   if (g.keepEvents) g.view(V => { let rig = V.awkRig; if (!rig) import('./view/rig.js').then(m => { rig = m.installRig(V); }); return (dt, rdt, g) => rig?.hook(dt, rdt, g); });
   return g.awk;
 }
+// Fixed shots recompose for narrow screens: `span` keeps that many metres across the frame at the look
+// point, `tall` gives an alternative {pos, look, fov}. Applied in the simulation so overlays line up.
+function adapt(g) {
+  const c = g.cam; if (c.awkAdapt) return; c.awkAdapt = true;
+  const up = c.update.bind(c);
+  c.update = (dt, rdt) => {
+    up(dt, rdt);
+    const asp = aspectOf(g), k = tallness(asp); if (!k || c.mode === 'follow' || c.blend) return;
+    const F = c.mode === 'shot' ? c.s?.awkFit : c.mode === 'custom' ? c.custom?.awkFit : null; if (!F) return;
+    if (F.tall?.pos) c.pos = mix3(c.pos, F.tall.pos, k);
+    if (F.tall?.look) c.look = mix3(c.look, F.tall.look, k);
+    if (F.tall?.fov) c.fov = lerp(c.fov, F.tall.fov, k);
+    if (F.span) c.fov = fitFov(c.fov, F.span, Math.hypot(c.pos[0] - c.look[0], c.pos[1] - c.look[1], c.pos[2] - c.look[2]), asp);
+  };
+}
+export const fit = (g, span, tall) => { const c = g.cam, t = c.mode === 'shot' ? c.s : c.custom; if (t) { t.awkFit = { span, tall }; c.update(0, 0); } };
 export const q = (g, s) => (g.quick ? Math.min(s, 0.1) : s);
 export const hold = (g, s) => g.wait(q(g, s));
 export const diff = (g, easy, normal, hard) => [easy, normal, hard][g.difficulty] ?? normal;
@@ -30,8 +47,11 @@ function anchored(a) {
   return a;
 }
 
+// In this act neither Neo nor Trinity wears sunglasses, except Trinity on her motorcycle.
+const bare = (cast, o) => (/^(neo|trinity)/.test(cast) && o.glasses === undefined ? { ...o, glasses: false } : o);
 // Hero with a camera suited to interiors.
 export function hero(g, cast, at, o = {}) {
+  o = bare(cast, o);
   const cam = o.cam || (o.outdoor ? {} : { dist: A.indoorCamDistM, shoulder: A.indoorCamShoulderM });
   g.awkCam = cam;
   return anchored(g.hero(cast, mark(g, at), { ...o, cam }));
@@ -49,7 +69,7 @@ export function seat(a, at, clip = 'sit', o = {}) {
 export function stand(a, at) { a.stopAnim(); a.pose(null); a.mode = 'ground'; delete a.data.seat; a.pitch = a.roll = 0; if (at) a.place(at); return a; }
 // An extra clip from the animation library when it is installed.
 export const clipOr = (g, clip, alt) => (g.env.clips?.[clip] ? clip : alt);
-export const npc = (g, id, cast, at, o = {}) => { const a = anchored(g.spawn(id, cast, mark(g, at), o)); if (o.base && /^(sit|lie|dead|down)/.test(o.base)) a.mode = 'fixed'; return a; };
+export const npc = (g, id, cast, at, o = {}) => { const a = anchored(g.spawn(id, cast, mark(g, at), bare(cast, o))); if (o.base && /^(sit|lie|dead|down)/.test(o.base)) a.mode = 'fixed'; return a; };
 
 // Shot from an actor-relative offset. eye height aware.
 export function shotOn(g, a, [r, u, f], o = {}) {
@@ -60,7 +80,12 @@ export function shotOn(g, a, [r, u, f], o = {}) {
 }
 const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 export const lens = (ap, d, fov = 40) => aperture(ap, d, fov);
-export const shot = (g, pos, look, o = {}) => g.cam.shot({ pos, look, fov: 40, ...o, aperture: Array.isArray(pos) && Array.isArray(look) ? lens(o.aperture ?? 0.3, o.focus ?? dist3(pos, look), o.fov ?? 40) : o.aperture });
+export const shot = (g, pos, look, o = {}) => {
+  const { span, tall, ...rest } = o;
+  const p = g.cam.shot({ pos, look, fov: 40, ...rest, aperture: Array.isArray(pos) && Array.isArray(look) ? lens(o.aperture ?? 0.3, o.focus ?? dist3(pos, look), o.fov ?? 40) : o.aperture });
+  if (span || tall) fit(g, span, tall);
+  return p;
+};
 
 // Directed coverage. cover: { who: (actor, other, i) => void } or a shot kind.
 export async function cover(g, ids, map = {}, o = {}) {
@@ -176,7 +201,7 @@ export async function hush(g, drop = false) {
 // A choice between spoken replies. opts: [[lineId, value], ...]
 export function reply(g, opts, o = {}) {
   if (talking(g)) return hush(g, true).then(() => reply(g, opts, o));
-  // Choices sit on the right of the screen, so move the speaker left of them.
+  // Choices sit on the right of a wide screen, so move the speaker left of them.
   const s = live(g), who = g.actor(o.who || (s && s.mode !== 'two' ? s.a : null));
   if (who?.visible && !o.keepCam) {
     const same = s && s.a === who && s.mode === 'one' && !s.at;
@@ -244,7 +269,7 @@ export function fire(g, a, to, snd = 'pistol') {
   a.anim(a.held.handL ? 'dual_fire' : 'pistol_fire', { upper: true });
 }
 // Set the camera directly without counting a cut.
-export function camSet(g, pos, look, fov = 40, roll = 0) { const c = g.cam; if (c.mode !== 'custom' || !c.awkSet) { c.drive(() => {}); c.awkSet = c.custom; } else if (c.custom !== c.awkSet) { c.drive(() => {}); c.awkSet = c.custom; } c.pos = pos; c.look = look; c.fov = fov; c.roll = roll; c.aperture = lens(0.4, dist3(pos, look), fov); }
+export function camSet(g, pos, look, fov = 40, roll = 0, span = 0) { const c = g.cam; if (c.mode !== 'custom' || !c.awkSet) { c.drive(() => {}); c.awkSet = c.custom; } else if (c.custom !== c.awkSet) { c.drive(() => {}); c.awkSet = c.custom; } c.pos = pos; c.look = look; c.fov = span ? fitFov(fov, span, dist3(pos, look), aspectOf(g)) : fov; c.roll = roll; c.aperture = lens(0.4, dist3(pos, look), fov); }
 
 // Forward travel baked out of a clip, read from its metadata. Returns metres at clip time t.
 export function travelAt(meta, t) {

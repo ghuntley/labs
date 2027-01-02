@@ -11,7 +11,7 @@ export default {
     block(-2.55, 1.6, 1.5, 0.5, 2.1, { mat: 'fabric', cam: false }),
     block(-1.2, 2.5, 1.0, 0.9, 0.5, { mat: 'wood', cam: false }),
     block(2.2, -2.55, 1.8, 2.0, 0.45, { mat: 'wood' }),
-    block(3.05, -0.6, 0.6, 0.8, 1.4, { mat: 'wood', cam: false }),
+    block(3.05, -0.6, 0.6, 0.8, 1.4, { mat: 'wood', cam: false }), block(0.92, -2.5, 0.5, 1.7, 0.45, { mat: 'metal', cam: false }), block(3.05, 1.3, 0.5, 0.8, 1.0, { mat: 'paper', cam: false }), block(-0.3, 2.5, 0.45, 0.9, 0.45, { mat: 'paper', cam: false }),
   ],
   anchors: { start: [-1.3, 0, -0.6, S], desk: [-1.3, 0, -1.65, N], desk_out: [-1.3, 0, -0.5, N],
     bed: [-2.55, 0, 1.6, N], bedside: [-1.35, 0, 1.5, W], bedsit: [-2.1, 0, 1.5, E], phone: [-1.2, 0, 1.85, S],
@@ -25,8 +25,8 @@ export default {
     clock: { kind: 'clock', pos: [-1.3, 0.9, 2.42], yaw: -2.0, size: [0.24, 0.08, 0.14] },
   },
   emitters: [{ fx: 'dust_motes', pos: [0, 1.5, 0], size: [5, 2, 4] }],
-  env: { interior: true, reverb: 'room' },
+  env: { interior: true, reverb: 'room', ambient: { sky: '#7a8070', ground: '#2e2a20', intensity: 0.2 }, fog: { density: 0.008, color: '#14160f' }, vol: { density: 0.012, lights: 0.6 }, grade: { strength: 0.4, teal: 0.4, warm: 0.15, sat: 0.85 }, autoExposure: [-0.5, 1.0], key: 0.055 },
   // Main monitor screen centre, facing +Z.
-  layout: { screen: [-1.3, 1.011, -2.333], screenSize: [0.368, 0.289], window: [-3.5, 1.7, 0.9] },
-  variants: { morning: { look: 'matrix-interior', ambience: 'apartment', env: { morning: true } } },
+  layout: { screen: [-1.3, 1.011, -2.373], screenSize: [0.368, 0.289], window: [-3.5, 1.7, 0.9] },
+  variants: { morning: { look: 'matrix-interior', ambience: 'apartment', env: { morning: true, ambient: { sky: '#b0b8a0', ground: '#4a4436', intensity: 0.45 }, key: 0.11, autoExposure: [-1, 1.5] } } },
 };

@@ -1,6 +1,7 @@
 // View side of cine.js: refits framed shots to the posed skeleton and lights the subject of each shot.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { solve, live, aperture } from '../cine.js';
+import { viewFov } from '../../../core/layout.js';
 import { A } from '../tuning.js';
 import { local } from '../../../core/util.js';
 
@@ -21,10 +22,48 @@ export function pointOf(fig, part, out = new THREE.Vector3()) {
     case 'handR': return B.handR.localToWorld(out.set(-0.08 * k, -0.02, 0));
     case 'handL': return B.handL.localToWorld(out.set(0.08 * k, -0.02, 0));
     case 'hands': mid(B.handL, B.handR, out); return out;
+    case 'bladeL': { // back of the left shoulder, where a tattoo would sit
+      const t = fig.root.getObjectByName('awkTattoo'); if (t) return W(t, out);
+      mid(B.upperArmL, B.upperChest, out, 0.38); return out.addScaledVector(v3.set(0, 0, -1).transformDirection(B.upperChest.matrixWorld), 0.1 * k);
+    }
     case 'shoulderL': return mid(B.upperArmL, B.foreArmL, out, 0.25);
     case 'shoulderR': return mid(B.upperArmR, B.foreArmR, out, 0.25);
     case 'feet': return mid(B.footL, B.footR, out);
     default: return B[part] ? W(B[part], out) : null;
+  }
+}
+
+// Staging adjustments laid over the animated pose, read from actor.data.bend:
+// { w, add: {bone: [pitch, yaw, roll]}, head: [pitch, yaw, roll], set: {bone: [x, y, z]} } in degrees.
+// `add` turns a bone in the actor's frame (+pitch leans forward, +yaw turns left, +roll leans right);
+// `head` aims the head outright in that frame; `set` replaces a bone's local rotation.
+const bq = new THREE.Quaternion(), bp = new THREE.Quaternion(), br = new THREE.Quaternion(), be = new THREE.Euler(), bent = new Map();
+const D2R = Math.PI / 180;
+function bend(g, V, rdt) {
+  for (const [b, m] of bent) { if (b.quaternion.equals(m.out)) b.quaternion.copy(m.in); else bent.delete(b); }
+  for (const a of g.actors.values()) {
+    const B = a.data?.bend; if (!B || !a.visible) continue;
+    const fig = V.figure(a); if (!fig?.bones) continue;
+    const st = B.now ? (B.k = B.w ?? 1) : (B.k = (B.k ?? 0) + ((B.w ?? 1) - (B.k ?? 0)) * (1 - Math.exp(-(B.rate || 6) * rdt)));
+    if (st < 0.002) { if (B.w === 0) delete a.data.bend; continue; }
+    fig.root.updateMatrixWorld(true); fig.root.getWorldQuaternion(br);
+    const put = (b, q) => { let m = bent.get(b); if (!m) bent.set(b, m = { in: new THREE.Quaternion(), out: new THREE.Quaternion() }); else if (!b.quaternion.equals(m.out)) m.in.copy(b.quaternion); b.quaternion.slerp(q, st); m.out.copy(b.quaternion); b.updateMatrixWorld(true); };
+    const keep = b => { if (!bent.has(b)) bent.set(b, { in: b.quaternion.clone(), out: b.quaternion.clone() }); };
+    for (const n in B.add || {}) {
+      const b = fig.bones[n]; if (!b) continue; const [x, y, z] = B.add[n]; keep(b);
+      b.parent.getWorldQuaternion(bp); b.getWorldQuaternion(bq);
+      const d = new THREE.Quaternion().setFromEuler(be.set(x * D2R, y * D2R, z * D2R, 'YXZ')).premultiply(br).multiply(br.clone().invert());
+      put(b, bp.invert().multiply(bq.premultiply(d)));
+    }
+    if (B.head && fig.bones.head) {
+      const [x, y, z] = B.head, want = new THREE.Quaternion().setFromEuler(be.set(x * D2R, y * D2R, z * D2R, 'YXZ')).premultiply(br);
+      for (const [n, k] of [['neck', 0.5], ['head', 1]]) {
+        const b = fig.bones[n]; if (!b) continue; keep(b);
+        b.parent.getWorldQuaternion(bp); b.getWorldQuaternion(bq).slerp(want, k);
+        put(b, bp.invert().multiply(bq));
+      }
+    }
+    for (const n in B.set || {}) { const b = fig.bones[n]; if (!b) continue; const [x, y, z] = B.set[n]; keep(b); put(b, bq.setFromEuler(be.set(x * D2R, y * D2R, z * D2R, 'YXZ'))); }
   }
 }
 
@@ -78,6 +117,8 @@ export function installRig(V) {
 
   function update(dt, rdt, g) {
     for (const f of hidden) f.root.visible = true; hidden = [];
+    bend(g, V, rdt);
+    g.awkAspect = cam.aspect;
     const s = live(g);
     if (!s) { cur = null; const L0 = g.awk && g.awk.gen === g.gen && g.awk.lit; if (L0 && g.cam.mode !== 'follow') { const a = g.actor(L0.who); const fig = a && V.figure(a); if (fig && pointOf(fig, 'eyes', P)) light(g, { h: L0.h || 1, x: 0, light: L0 }, P); else off(); } else off(); return; }
     const fresh = s !== cur; if (fresh) { cur = s; age = 0; fix = fix2 = null; }
@@ -87,16 +128,23 @@ export function installRig(V) {
     fix = ease(fix, measure(s.a, s.part, s.S, s.off, v1), k);
     if (s.other) fix2 = ease(fix2, measure(s.other, s.part2, s.O, s.off2, v1), k);
     const S = fix ? s.S.map((x, i) => x + fix[i]) : s.S, O = s.O && fix2 ? s.O.map((x, i) => x + fix2[i]) : s.O;
-    const r = solve(s, S, O, s.u || 0), c = g.cam, sh = V.settings?.shake ?? 1, sw = V.settings?.motion ?? 1;
+    const r = solve(s, S, O, s.u || 0, cam.aspect), c = g.cam, sh = V.settings?.shake ?? 1, sw = V.settings?.motion ?? 1;
     if (c.blend) { // keep the engine's blend, shifted by the correction
-      const r0 = solve(s, s.S, s.O, s.u || 0); cam.position.x += r.pos[0] - r0.pos[0]; cam.position.y += r.pos[1] - r0.pos[1]; cam.position.z += r.pos[2] - r0.pos[2];
+      const r0 = solve(s, s.S, s.O, s.u || 0, cam.aspect); cam.position.x += r.pos[0] - r0.pos[0]; cam.position.y += r.pos[1] - r0.pos[1]; cam.position.z += r.pos[2] - r0.pos[2];
     } else {
       cam.position.set(r.pos[0] + c.shake[0] * sh, r.pos[1] + c.shake[1] * sh, r.pos[2]);
       cam.up.set(0, 1, 0); cam.lookAt(L.fromArray(r.look)); cam.rotateZ(r.roll * sw + c.shake[2] * sh);
-      const fov = cam.aspect < 1.2 ? Math.min(100, r.fov * (1 + (1.2 - cam.aspect) * 0.75)) : r.fov;
+      const fov = viewFov(r.fov, cam.aspect);
       if (Math.abs(cam.fov - fov) > 1e-3) { cam.fov = fov; cam.updateProjectionMatrix(); }
     }
     cam.updateMatrixWorld();
+    // A clean single shot from inside or behind the partner drops the partner, as a film crew would.
+    if (s.clean && !s.hide.includes(s.clean)) {
+      const o = s.clean.pos, dx = S[0] - cam.position.x, dz = S[2] - cam.position.z, l2 = dx * dx + dz * dz || 1, u = ((o[0] - cam.position.x) * dx + (o[2] - cam.position.z) * dz) / l2;
+      const off = Math.hypot(o[0] - cam.position.x - dx * u, o[2] - cam.position.z - dz * u);
+      if (fresh) s.cut = u < 0.8 && u > -0.4 && off < 0.42;
+      if (s.cut) { const f = V.figure(s.clean); if (f && f.root.visible) { f.root.visible = false; hidden.push(f); } }
+    }
     c.focus = r.focus; c.aperture = aperture(s.soft, r.focus, r.fov);
     light(g, s, P.fromArray(S));
   }

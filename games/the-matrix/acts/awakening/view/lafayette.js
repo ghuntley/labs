@@ -1,5 +1,5 @@
 import { Reflector } from '../../../vendor/addons/objects/Reflector.js';
-import { THREE, load, node, take, own, lights, view, canvasTex, halo, pool, beam, aimBeam, door, screen, place, haze, damp, lerp, clamp, rng, flashK, skyline } from './kit.js';
+import { THREE, load, node, take, own, lights, view, canvasTex, halo, pool, beam, aimBeam, door, screen, place, haze, damp, lerp, clamp, rng, flashK, skyline, target, release } from './kit.js';
 
 const WINS = [-3, 0, 3];
 
@@ -150,7 +150,7 @@ function makeLenses(ctx, mk) {
   const cam = new THREE.PerspectiveCamera(62, 1, 0.05, 30); cam.position.set(0, 1.3, 1.35); cam.lookAt(0, 1.08, 0);
   const actor = { pos: [0, 0, 0], vel: [0, 0, 0], yaw: 0, base: 'sit', act: null, speed: 0, moveDir: [0, 0, 0], mode: 'fixed', grounded: true, held: {}, hands: {}, fx: {}, ik: {}, data: { gestures: false }, face: 'focus', faceW: 0.6, talk: 0, cast: 'neo', costume: 'casual', height: 1.85, lookAt: null, aim: null, timeScale: 1, visible: true, alive: true, hp: 100, maxHp: 100, id: 'lensneo' };
   for (const k of [-1, 1]) {
-    const rt = new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType });
+    const rt = target(R, size, size);
     const hand = new THREE.Group(); const palm = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 10), skin); palm.scale.set(1, 0.35, 1.2); hand.add(palm);
     for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.06, 4, 8), skin); f.rotation.x = Math.PI / 2 - 0.3; f.position.set((i - 1.5) * 0.028, 0.01, 0.1); hand.add(f); }
     const p = mk(k > 0 ? 0xff1010 : 0x1050ff); p.position.y = 0.045; p.scale.setScalar(2.4); p.rotation.set(0, 0, Math.PI / 2); hand.add(p); hand.position.set(k * 0.13, 0.98, 0.85); stage.add(hand);
@@ -202,7 +202,7 @@ function makeLenses(ctx, mk) {
       for (const it of items) { for (const o of items) o.hand.visible = o === it; const sel = s.sel === it.k; it.hand.position.set(-it.k * 0.04, 1.08 + (sel ? 0.02 + (s.pick || 0) * 0.03 : 0), 0.95); it.hand.rotation.x = 0.5; it.m.material.uniforms.k.value = (s.sel && !sel ? 0.55 : 1.15) * gain; r.setRenderTarget(it.rt); r.render(stage, cam); }
       r.setRenderTarget(prev); r.autoClear = ac;
     },
-    dispose() { for (const it of items) it.rt.dispose(); an?.dispose(); fig?.dispose(); },
+    dispose() { for (const it of items) it.rt.dispose(); an?.dispose(); fig?.root.removeFromParent(); fig?.dispose(); release(stage); },
   };
 }
 

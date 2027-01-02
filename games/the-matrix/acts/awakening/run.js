@@ -134,7 +134,7 @@ export function chase(g, a, o) {
       const mv = g.moveVec(); run.step(dt, mv[0], mv[2], inp.consume("jump"), inp.down.sprint || o.autoSprint);
       if (g.quick) for (let i = 0; i < 3 && dist2(a.pos, end) > 4; i++) run.step(dt, mv[0], mv[2], !!run.leap && run.leap.edge < 0.8, true);
       const ps = R.project(a.pos); s.prog = ps / R.len;
-      s.prompt = run.leap && run.grounded ? (run.leap.edge <= A.leapPerfectM ? 'LEAP!' : '{jump}  Leap') : st.aim > 0.2 && o.fireBack && st.shots < 3 ? '{attack} Fire back   {dodge} Evade' : ''; s.perfect = !!run.leap && run.leap.edge <= A.leapPerfectM;
+      s.prompt = run.leap && run.grounded ? (run.leap.edge <= A.leapPerfectM ? 'LEAP!' : '{jump}  Leap') : st.aim > 0.2 && o.fireBack && st.shots < 3 ? '{attack} Fire back · {dodge} Evade' : ''; s.perfect = !!run.leap && run.leap.edge <= A.leapPerfectM;
       if (o.chasers) {
         const gap = ps - st.cs, band = clamp((gap - A.chaserGapM) / A.chaserGapM, -1, 1) * A.chaserBand * 2;
         let v = s.t < A.chaserGraceSec ? 2 : A.chaserSpeedMps * k * (1 + band); if (ps > R.len - 15) v *= 0.9;

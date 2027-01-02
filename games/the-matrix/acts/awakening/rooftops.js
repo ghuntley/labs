@@ -146,7 +146,7 @@ export default {
       tr.aim = null; tr.hold(null); tr.hold(null, 'handL');
       frame(g, tr, 'mw', { part: 'chest', yaw: 180, ang: 60, el: 15, h: 1.9, y: 0.1, track: 3 });
       tr.pose('idle'); const up = scrub(tr, 'get_up');
-      await struggle(g, { label: 'Force yourself up. Alternate left and right, or tap {interact}', need: 9, sfx: 'cloth', color: '#e8c9a0', onPush: () => g.shake(0.08),
+      await struggle(g, { label: 'Force yourself up. Alternate left and right, or tap', need: 9, sfx: 'cloth', color: '#e8c9a0', onPush: () => g.shake(0.08),
         onStep: v => { up(v * 0.75); g.grade({ vignette: 0.8 - v * 0.6, desat: 0.5 * (1 - v) }); } });
       const up2 = aside(g, 'stair.2'); g.grade({ vignette: 0, desat: 0 }); tr.emote('focus');
       if (tr.act) tr.act.speed = 1.2; await g.wait(0.5);
@@ -209,7 +209,7 @@ export default {
       await scene(g, async () => { reveal(g, 0.8); shot(g, [3.6, 0.3, 60.5], [4.4, 0.4, 63], { fov: 35 }); g.sfx('car_door'); sm.walk([4.8, 0, 61.8]); await hold(g, 1.6); });
       await g.interact('inspect', 'Inspect the wreckage', { text: 'Inspect the wreckage', r: 2 });
       g.control('none'); sm.place([5.6, 0, 60.2, 0.7]); sm.show(false);
-      shot(g, [5.4, 1.75, 60.0], [7.2, 0.2, 62.2], { fov: 55, aperture: 0 });
+      shot(g, [5.4, 1.75, 60.0], [7.2, 0.2, 62.2], { fov: 55, aperture: 0, tall: { pos: [5.6, 3.2, 60.2], look: [7.6, 0.1, 62.0], fov: 45 } });
       await spots(g, { label: 'Search the wreckage. Select with {interact}', need: 3, style: 'box', sfx: 'beep', spots: [
         { at: [7.7, 0.4, 63], label: 'Crushed housing', text: 'Impact at sixty kilometres an hour. Unsurvivable.' },
         { at: [6.8, 0.15, 61.7], label: 'Payphone', text: 'The line was live at the moment of impact.' },
@@ -218,7 +218,7 @@ export default {
       sm.show();
       const jo = npc(g, 'jones', 'jones', [0.5, 0, 53, 0]), br = npc(g, 'brown', 'brown', [4.5, 0, 52, 0]);
       const S3 = [[3.0, 0, 59.6, Math.PI], [1.9, 0, 60.0, Math.PI], [4.1, 0, 60.0, Math.PI]];
-      const three = (a, o, i, d) => { st.lit = { who: 'smith', h: 2.2, key: 0.5, rim: 1.8 }; shot(g, [3.0, 1.15, 55.6], [3.0, 1.45, 60], { fov: 36, dur: d, to: { pos: [3.0, 1.2, 56] }, linear: true, aperture: 0.2 }); };
+      const three = (a, o, i, d) => { st.lit = { who: 'smith', h: 2.2, key: 0.5, rim: 1.8 }; shot(g, [3.0, 1.15, 55.6], [3.0, 1.45, 60], { fov: 36, dur: d, to: { pos: [3.0, 1.2, 56] }, linear: true, aperture: 0.2, span: 3.2 }); };
       const one = (ang, x) => (a, o, i, d) => frame(g, a, 'mcu', { ang, x, el: -5, dur: d + 1 });
       await scene(g, async () => {
         sm.walk(S3[0]); jo.walk(S3[1]); br.walk(S3[2]); three(0, 0, 0, 2); await hold(g, 1.5);

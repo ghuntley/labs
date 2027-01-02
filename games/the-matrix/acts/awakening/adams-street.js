@@ -84,7 +84,7 @@ export default {
         C.cam([0.0, 1.4, -1.25], [-5, 1.0, 20], 55);
         const v = await g.choose([{ text: 'Close the door and stay', value: 'stay' }, { text: 'Walk away down that road', value: 'go' }], { prompt: 'Rain hammers the empty road' });
         if (v === 'stay') break;
-        await g.fadeOut(q(g, 0.8)); overlay(g, 'card', { text: 'The road you know', sub: 'Some choices only lead back.' }); await g.say('gone.1'); await hold(g, 1.5); g.screen(null); await reveal(g, 0.5);
+        await scene(g, async () => { await g.fadeOut(q(g, 0.8)); overlay(g, 'card', { text: 'The road you know', sub: 'Some choices only lead back.' }); await g.say('gone.1'); await hold(g, 1.5); g.screen(null); await reveal(g, 0.5); }, { keep: true });
       }
       g.score(100); await g.tween(0.4, u => { st.door = 1 - u; }); g.sfx('car_door');
       await g.tween(1, u => { st.speed = 11 * u; });

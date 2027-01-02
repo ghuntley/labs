@@ -10,7 +10,7 @@ function pair(g) {
 const D = (pos, look, fov, to) => (a, o, i, d) => shot(a.g, pos, look, { fov, dur: d, to: to ? { pos: to } : { fov: fov - 2 }, linear: true });
 const OTS = { morpheus: D([2.2, 1.35, 0.05], [-1.3, 1.2, -0.5], 32, [2.05, 1.35, 0.0]), neo: D([-2.2, 1.4, 0.05], [1.3, 1.2, -0.5], 32, [-2.05, 1.4, 0.0]) };
 const FRONT = { morpheus: D([0.1, 1.22, -0.42], [-1.3, 1.17, -0.5], 28, [-0.05, 1.22, -0.43]), neo: D([-0.1, 1.22, -0.42], [1.3, 1.17, -0.5], 28, [0.05, 1.22, -0.43]) };
-const WIDE = D([0, 1.0, 3.4], [0, 0.95, -0.6], 42, [0, 1.0, 3.1]);
+const WIDE = (a, o, i, d) => shot(a.g, [0, 1.0, 3.4], [0, 0.95, -0.6], { fov: 42, dur: d, to: { pos: [0, 1.0, 3.1] }, linear: true, span: 4.4, tall: { pos: [2.6, 1.7, 2.6], look: [-0.2, 0.9, -0.6] } });
 function crew(g) {
   return { ap: npc(g, 'apoc', 'apoc', 'ops_apoc', { base: 'type' }), cy: npc(g, 'cypher', 'cypher:coat', 'ops_cypher', { base: 'operate' }), sw: npc(g, 'switch', 'switch', 'ops_switch', { base: 'type' }) };
 }

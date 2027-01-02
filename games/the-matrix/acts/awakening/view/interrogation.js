@@ -1,5 +1,5 @@
 import { mergeGeometries } from '../../../vendor/addons/utils/BufferGeometryUtils.js';
-import { THREE, load, take, lights, view, door, halo, clamp, lerp } from './kit.js';
+import { THREE, load, take, lights, view, door, halo, clamp, lerp, target } from './kit.js';
 import { makeBug } from './bug.js';
 
 // Wall of identical monitors fed by a live camera in the corner of the room.
@@ -10,7 +10,7 @@ function monitorWall(ctx, [cx, cy, cz], camPos) {
     for (let k = 0; k < p.count; k++) { const u = p.getX(k) / 0.28, v = p.getY(k) / 0.215; p.setZ(k, 0.03 * (1 - 0.5 * (u * u + v * v))); }
     g.translate(cx + i * 0.72, cy + j * 0.58, cz + 0.005); geos.push(g);
   }
-  const rt = new THREE.WebGLRenderTarget(q.detail ? 512 : 256, q.detail ? 384 : 192, { type: THREE.HalfFloatType });
+  const rt = target(R, q.detail ? 512 : 256, q.detail ? 384 : 192);
   const cam = new THREE.PerspectiveCamera(70, 4 / 3, 0.05, 20); cam.position.fromArray(camPos); cam.lookAt(0.3, 0.6, -0.2);
   const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: rt.texture }, t: { value: 0 }, gain: { value: 1 } },
     vertexShader: 'varying vec2 v; varying float s; void main(){ v=uv; s=fract(sin(dot(floor(position.xy/vec2(.72,.58)+.5),vec2(12.9,78.2)))*437.5); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',

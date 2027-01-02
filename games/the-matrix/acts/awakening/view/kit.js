@@ -143,13 +143,35 @@ export function dome(top, mid, bottom, r = 1500) {
   m.renderOrder = -10; m.frustumCulled = false; m.userData.noAO = true; m.onBeforeRender = (rr, s, cam) => { m.position.copy(cam.position); m.updateMatrixWorld(); }; return m;
 }
 
+// Free GPU memory held by a set. Shared resources upload again if another set still uses them.
+export function release(root) {
+  const tex = t => { if (t?.isTexture && (t.isCanvasTexture || t.isDataTexture)) t.dispose(); };
+  root.traverse(m => {
+    if (m.isSkinnedMesh || m.userData.fx === true) return;
+    tex(m.userData.tex);
+    if (m.isInstancedMesh) m.dispose();
+    if (!m.isSprite) m.geometry?.dispose();
+    for (const mat of [].concat(m.material || [])) {
+      if (mat.userData?.lib) continue;
+      for (const k of ['map', 'emissiveMap', 'alphaMap', 'normalMap']) tex(mat[k]);
+      for (const u of Object.values(mat.uniforms || {})) tex(u?.value);
+      mat.dispose();
+    }
+  });
+}
+// Offscreen target, half float where the device can draw into one.
+export function target(R, w, h) {
+  const ext = R.renderer?.extensions, hdr = !!ext && (ext.has('EXT_color_buffer_float') || ext.has('EXT_color_buffer_half_float'));
+  return new THREE.WebGLRenderTarget(w, h, { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType });
+}
+
 // Wrap a set view with common plumbing.
 export function view(ctx, o) {
   let t = 0;
   return { noPlaceholders: true, cache: true, ...o,
     update(dt, rdt, g) { t += dt; o.tick?.(dt, rdt, g, state(g), t); },
     onProp(p, obj) { if (obj.userData.leaves) setDoor(obj, p.state); o.sync?.(p, obj); },
-    dispose() { o.dispose?.(); ctx.root.traverse(m => { if (m.userData.tex) { m.userData.tex.dispose(); m.material.dispose(); m.geometry.dispose(); } }); },
+    dispose() { o.dispose?.(); release(ctx.root); },
   };
 }
 export const flashK = ctx => ctx.V.settings?.flash ?? 1;

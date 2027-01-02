@@ -316,3 +316,14 @@ def roofsigns():
 
 if __name__ == '__main__':
     roofsigns()
+
+
+def cash():
+    im = Image.new('RGB', (256, 112), (150, 165, 140)); d = ImageDraw.Draw(im)
+    d.rectangle([6, 6, 250, 106], outline=(50, 70, 55), width=4); d.ellipse([100, 22, 156, 90], fill=(90, 110, 90), outline=(40, 60, 45), width=3)
+    for x, y in ((30, 26), (226, 26), (30, 86), (226, 86)): d.text((x, y), '100', font=font('serif', 22), fill=(40, 60, 45), anchor='mm')
+    d.rectangle([60, 0, 84, 112], fill=(200, 170, 90)); save(im, 'cash')
+
+
+if __name__ == '__main__':
+    cash()

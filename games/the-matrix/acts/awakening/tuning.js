@@ -38,6 +38,8 @@ export const A = {
   talkPaceMin: 0.4, huntSlipAt: 0.62, huntSlipSec: 0.9,
   attendDwellSec: 0.6, noticeScore: 40, focusRadius: 0.1, focusPull: 0.32, focusPullEverySec: 1.3, focusControl: 0.9,
   timingWindow: 0.13, timingSweep: 1.1, strugglePushes: 10, struggleDecay: 0.12, rhythmWindowSec: 0.16,
+  // Touch
+  touchLookGain: 1.6, touchSwipe: 0.3, touchTargetPx: 36,
   // Camera
-  shotPush: 0.06, dofScale: 14, rigSettleSec: 0.25, rigFollowK: 6, rigMaxFixM: 1.2, secretScore: 100,
+  shotPush: 0.06, dofScale: 14, rigSettleSec: 0.25, rigFollowK: 6, rigMaxFixM: 1.2, tallMaxFov: 95, secretScore: 100,
 };

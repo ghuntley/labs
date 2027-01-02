@@ -2,6 +2,7 @@
 // A shot is described by how much of the subject fills the frame. The simulation places the camera from
 // estimated body points; view/rig.js recomputes the same composition from the posed skeleton.
 import { A } from './tuning.js';
+import { viewFov } from '../../core/layout.js';
 import { clamp, lerp, local, mix3, yawTo, sub, madd, norm, cross, dist, damp3, smooth, easeInOut } from '../../core/util.js';
 
 const RAD = Math.PI / 180;
@@ -45,18 +46,34 @@ export function aperture(soft, d, fov) {
   return clamp(soft * A.dofScale * d / (focal * focal) * 1e-4, 0, 1.2);
 }
 
+// Aspect of the screen being drawn. The view reports it; headless runs assume 16:9.
+export const aspectOf = g => g.awkAspect || 16 / 9;
+// 0 in landscape, 1 on a phone held upright.
+export const tallness = asp => clamp((1.3 - asp) / 0.8, 0, 1);
+// The camera fov that shows `width` metres across the screen at distance d, never narrower than `fov`.
+export function fitFov(fov, width, d, asp) {
+  if (!width || asp >= 1.5) return fov;
+  const want = 2 * Math.atan(width / 2 / Math.max(0.05, d) / asp) / RAD;
+  if (viewFov(fov, asp) >= want) return fov;
+  const k = asp < 1.2 ? 1 + (1.2 - asp) * 0.75 : 1;
+  return Math.max(fov, Math.min(want, A.tallMaxFov) / k);
+}
+
 // Solve a composition. S: subject point, O: second point (over-the-shoulder or two-shot partner).
-// Returns {pos, look, fov, focus}.
-export function solve(s, S, O, u = 0) {
-  const e = s.ease ? s.ease(u) : u;
+// Returns {pos, look, fov, focus}. `asp` adapts the composition to narrow screens.
+export function solve(s, S, O, u = 0, asp = 16 / 9) {
+  const e = s.ease ? s.ease(u) : u, tall = tallness(asp);
   let fov = lerp(s.fov, s.fov1, e), h = lerp(s.h, s.h1, e);
   const ang = lerp(s.ang, s.ang1, e) * RAD, el = lerp(s.el, s.el1, e) * RAD;
   let P = S, yaw = s.yaw, pos, d;
+  let ang2 = ang;
   if (s.mode === 'two' && O) {
     P = mix3(S, O, s.mix);
     const sep = Math.hypot(O[0] - S[0], O[2] - S[2]);
     if (s.auto) yaw = yawTo(S, O) + s.side * Math.PI / 2;
-    h = Math.max(h, (sep * Math.abs(Math.cos(ang)) + 1.0) / 1.78 * s.fit);
+    // Upright screens stack the pair in depth: swing round toward the axis between them.
+    if (tall && s.auto && sep > 0.6) ang2 = lerp(ang, (ang < 0 ? -1 : 1) * Math.max(Math.abs(ang), 58 * RAD), tall);
+    h = Math.max(h, (sep * Math.abs(Math.cos(ang2)) + 1.0) / (tall ? Math.max(asp * 1.5, 0.9) : 1.78) * s.fit);
   }
   d = h / 2 / Math.tan(fov * RAD / 2);
   if (s.mode === 'ots' && O) {
@@ -64,23 +81,27 @@ export function solve(s, S, O, u = 0) {
     const dir = norm([O[0] - S[0], 0, O[2] - S[2]]), r = [-dir[2], 0, dir[0]];
     const sep = Math.hypot(O[0] - S[0], O[2] - S[2]);
     const back = s.back * (1 - (s.push || 0) * e);
-    pos = madd(madd(O, dir, back), r, s.side * s.wide); pos[1] = O[1] + s.lift;
+    // On upright screens step wider so the shoulder only edges the frame.
+    pos = madd(madd(O, dir, back), r, s.side * (s.wide + tall * (0.12 + back * 0.35))); pos[1] = O[1] + s.lift * (1 - tall * 0.5);
     d = dist(pos, S);
     fov = clamp(2 * Math.atan(h / 2 / d) / RAD, 14, 60);
   } else if (s.at) {
     pos = s.at1 ? mix3(s.at, s.at1, e) : [...s.at]; d = dist(pos, P);
     if (s.keepH) fov = clamp(2 * Math.atan(h / 2 / d) / RAD, 8, 90);
   } else {
-    const y = yaw + ang, ce = Math.cos(el);
+    const y = yaw + ang2, ce = Math.cos(el);
     let dir = [Math.sin(y) * ce, Math.sin(el), Math.cos(y) * ce];
     if (s.maxD && d > s.maxD) { fov = clamp(2 * Math.atan(h / 2 / s.maxD) / RAD, fov, 75); d = s.maxD; }
     pos = madd(P, dir, d);
   }
   // Place the subject off centre.
+  // Close-ups need room for the whole head on a narrow screen.
+  if (tall) fov = fitFov(fov, s.span ?? Math.min(h, 1.2) * (s.part === 'eyes' ? 0.85 : 1), d, asp);
   const f = norm(sub(P, pos)); let r = cross(f, [0, 1, 0]); r = Math.hypot(...r) < 1e-4 ? [1, 0, 0] : norm(r);
   const up = cross(r, f), hh = d * Math.tan(fov * RAD / 2);
-  const x = lerp(s.x, s.x1, e), y = lerp(s.y, s.y1, e);
-  const look = madd(madd(P, r, -x * hh * 1.78), up, -y * hh);
+  const x = lerp(s.x, s.x1, e) * (1 - 0.7 * tall), y = lerp(s.y, s.y1, e) * (1 - 0.3 * tall);
+  const hw = tall ? d * Math.tan(viewFov(fov, asp) * RAD / 2) * asp : hh * 1.78;
+  const look = madd(madd(P, r, -x * hw), up, -y * hh);
   if (s.slide) { const m = madd(madd([0, 0, 0], r, s.slide[0] * e), up, s.slide[1] * e); for (let i = 0; i < 3; i++) { pos[i] += m[i]; look[i] += m[i]; } }
   return { pos, look, fov, focus: dist(pos, S), roll: lerp(s.roll, s.roll1, e) };
 }
@@ -115,8 +136,9 @@ export function frame(g, who, kind = 'mcu', o = {}) {
     ang: o.ang ?? (over || pair || o.at ? 0 : 12 * side), el: o.el ?? 0, x, y, roll: o.roll ?? 0,
     back: o.back ?? 0.75, wide: o.wide ?? 0.3, lift: o.lift ?? 0.02,
     at: o.at, at1: to.at, keepH: o.keepH ?? (o.at && o.fov === undefined), slide: o.slide,
+    clean: o.clean === false || over || pair || o.at || h > 1.1 ? null : other,
     dur, t: 0, ease: EASE[o.ease || 'linear'] || o.ease, track: o.track ?? 0, light: o.light, hide: (o.hide || []).map(v => g.actor(v)).filter(Boolean),
-    soft: o.soft ?? soft, S, O, off: o.off, off2: o.off2,
+    soft: o.soft ?? soft, S, O, off: o.off, off2: o.off2, span: o.span,
   };
   s.ang1 = to.ang ?? s.ang + (o.arc || 0); s.el1 = to.el ?? s.el + (o.rise || 0); s.x1 = to.x ?? x; s.y1 = to.y ?? y; s.roll1 = to.roll ?? s.roll;
   if (s.off) s.S = local(S, a.yaw, ...s.off);
@@ -140,7 +162,7 @@ export function frame(g, who, kind = 'mcu', o = {}) {
       if (s.other) { const O2 = bodyPoint(s.other, s.part2); s.O = s.track === true || !rdt ? O2 : damp3(s.O, O2, s.track, rdt); }
     }
     s.u = dur ? clamp(s.t / dur, 0, 1) : 0;
-    const r = solve(s, s.S, s.O, s.u);
+    const r = solve(s, s.S, s.O, s.u, aspectOf(g));
     c.pos = r.pos; c.look = r.look; c.fov = r.fov; c.roll = r.roll; c.aperture = aperture(s.soft, r.focus, r.fov);
     if (done && s.u >= 1) { const f = done; done = null; f(true); }
   };

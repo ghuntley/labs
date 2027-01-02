@@ -268,7 +268,7 @@ export default {
         await g.talk(['exit2.3', 'exit2.4'], { cam: false });
       }, { keep: true });
       frame(g, tr, 'cu', { ang: 70, x: 0.4, h: 0.55, y: 0.35 });
-      await breathe(g, { n: 1.5, label: 'Steady your breathing. Hold {interact} in, release out', onStep: v => { g.grade({ desat: 0.5 * (1 - v) }); tr.emote(v < 0.6 ? 'fear' : 'focus', 0.6); } });
+      await breathe(g, { n: 1.5, label: 'Hold {interact} in, release out', onStep: v => { g.grade({ desat: 0.5 * (1 - v) }); tr.emote(v < 0.6 ? 'fear' : 'focus', 0.6); } });
       g.grade({ desat: 0 }); g.music('chase', { level: 0.8 });
       await scene(g, async () => { await g.talk(['exit2.5', 'exit2.6'], { cam: false }); }, { keep: true });
       st.wash = 0; tr.hold(null); tr.pose(null); g.control('walk'); tr.turn('door_in', true); follow(g, { yaw: tr.yaw });
