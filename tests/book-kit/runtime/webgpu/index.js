@@ -1,23 +1,197 @@
-// Placeholder gpu backend. Replaced by the webgpu owner.
-import { Engine, registerMaterial } from '../core/engine.js';
+// gpu backend entry. core/engine.js calls supported() and create().
+import { choose, decide, rememberFailure, swapCanvas, withTimeout, lastDecision } from './select.js';
+import { TUNE } from './tuning.js';
+export { lastDecision, forgetFailure, rememberedFailure } from './select.js';
 
-import { choose } from './select.js';
-export async function supported(o, forced) { return (await choose(o, forced)).backend === 'gpu'; }
+const FEATURES = ['core-features-and-limits', 'depth-clip-control', 'depth32float-stencil8', 'texture-compression-bc', 'texture-compression-etc2', 'texture-compression-astc', 'timestamp-query', 'indirect-first-instance', 'shader-f16', 'rg11b10ufloat-renderable', 'float32-filterable', 'float32-blendable', 'clip-distances'];
+let pending = null;
 
-export async function create(o) {
-  const THREE = await import('../three.gpu.js');
-  registerMaterial('gpu', 'standard', p => new THREE.MeshStandardNodeMaterial({ color: p.color ?? 0xffffff, map: p.map || null, normalMap: p.normalMap || null, roughness: p.roughness ?? 0.7, metalness: p.metalness ?? 0 }));
-  const r = new THREE.WebGPURenderer({ canvas: o.canvas, antialias: true });
-  await r.init();
-  r.toneMapping = THREE.ACESFilmicToneMapping;
-  const e = new Engine({ ...o, backend: 'gpu', renderer: r });
-  const L = await import('./lighting.js'); L.kitLib(e); L.defineFamily('standard', (p, en) => L.lit(en, p));
-  const sun = new THREE.DirectionalLight(0xffffff, 3), hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
-  e.scene.add(sun, hemi);
-  e.impl = {
-    resize(w, h, dpr) { r.setPixelRatio(dpr); r.setSize(w, h, false); },
-    render() { const v = e.env; sun.position.copy(v.sunDir).multiplyScalar(50); sun.intensity = v.sunIntensity; hemi.color.setRGB(...v.sky); hemi.groundColor.setRGB(...v.ground); r.render(e.scene, e.camera); },
-    dispose() { r.dispose(); },
-  };
-  return e;
+export async function supported(o = {}, forced = false) {
+  pending = await choose(o, forced);
+  return pending.backend === 'gpu';
 }
+
+class GpuFail extends Error { constructor(reason, detail) { super(`kit webgpu ${reason}: ${detail}`); this.reason = reason; this.detail = String(detail); } }
+
+// Test hook: ?gpuFail=init|validation|health|lost|error simulates a failure.
+const simulated = o => o.gpu?.simulate || (typeof location !== 'undefined' ? new URLSearchParams(location.search).get('gpuFail') : null);
+
+export async function create(o = {}) {
+  const pick = pending?.handle ? pending : await choose(o, true); pending = null;
+  if (!pick.handle) throw new GpuFail(pick.reason, pick.detail || '');
+  const g = o.gpu || {}, sim = simulated(o), timeout = g.timeoutMs || TUNE.initTimeoutMs;
+  let device = null, owner = null, renderer = null;
+  const remember = (reason, detail) => { if (g.remember !== false && !pick.adapter.software) rememberFailure(reason, detail, pick.adapter); else if (g.remember === true) rememberFailure(reason, detail, pick.adapter); };
+  try {
+    if (sim === 'init') throw new GpuFail('init-failed', 'simulated');
+    const lim = pick.handle.limits, requiredLimits = {};
+    for (const k of ['maxSampledTexturesPerShaderStage', 'maxSamplersPerShaderStage', 'maxStorageBuffersPerShaderStage', 'maxColorAttachmentBytesPerSample', 'maxStorageBufferBindingSize', 'maxBufferSize']) if (lim[k]) requiredLimits[k] = lim[k];
+    try { device = await withTimeout(pick.handle.requestDevice({ requiredFeatures: FEATURES.filter(f => pick.handle.features.has(f)), requiredLimits }), timeout, 'requestDevice'); }
+    catch (e) { throw new GpuFail(/timed out/.test(e.message) ? 'init-timeout' : 'init-failed', e.message); }
+
+    const [core, THREE, mod] = await Promise.all([import('../core/engine.js'), import('../three.gpu.js'), import('./engine.js')]);
+    let tier = o.tier;
+    const qt = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('tier') : null;
+    if (qt) tier = qt;
+    if (!tier || tier === 'auto') tier = await pickTier(core, o, pick);
+
+    const offscreen = g.offscreen ?? pick.adapter.software;
+    const canvas = o.canvas || document.createElement('canvas');
+    // The renderer draws into a private canvas until startup has been proven.
+    const gpuCanvas = offscreen ? (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(4, 4) : document.createElement('canvas')) : canvas;
+    renderer = new THREE.WebGPURenderer({ canvas: gpuCanvas, device, antialias: false, alpha: !!o.alpha, powerPreference: o.powerPreference || 'high-performance' });
+    const errors = []; let lost = null, onErr = null, onLost = null;
+    const report = msg => { errors.push(String(msg)); onErr?.(String(msg)); };
+    renderer.onError = e => report(e.message);
+    device.lost.then(info => { lost = info; if (!owner?.disposed) onLost?.(info); });
+    // three swallows pipeline errors in its own scopes; watch them.
+    const pop = device.popErrorScope.bind(device);
+    device.popErrorScope = () => pop().then(err => { if (err) report(err.message); return err; });
+    const prevConsole = THREE.getConsoleFunction?.();
+    THREE.setConsoleFunction?.((type, msg, ...rest) => {
+      if (type === 'error' && /TSL|pipeline|Shader|NodeBuilder/i.test(String(msg))) report(msg);
+      if (prevConsole) prevConsole(type, msg, ...rest); else (console[type] || console.log)(msg, ...rest);
+    });
+    const unhook = () => THREE.setConsoleFunction?.(prevConsole || null);
+
+    try { await withTimeout(renderer.init(), timeout, 'renderer.init'); } catch (e) { unhook(); throw new GpuFail('init-failed', e.message); }
+    if (!renderer.backend.isWebGPUBackend) { unhook(); throw new GpuFail('init-failed', 'no WebGPU backend'); }
+
+    const engine = new core.Engine({ ...o, tier, backend: 'gpu', renderer });
+    try { owner = new mod.GpuEngine(engine, renderer, o); } catch (e) { unhook(); throw new GpuFail('init-failed', e.stack || e.message); }
+    owner.disposers = [unhook]; owner.onDisposed = () => device.destroy();
+    mod.installForwarders(engine);
+    owner.impl.gpuInfo = { ...pick.adapter, features: [...device.features], limits: requiredLimits, forced: !!pick.forced, offscreen };
+    owner.impl.canvas = canvas; owner.impl.errors = errors;
+
+    // Prove the pipeline offscreen before the caller's canvas is touched.
+    if (g.health !== false) {
+      try { await withTimeout(selfTest(owner, THREE, errors, sim), Math.max(timeout, TUNE.healthTimeoutMs), 'self test'); }
+      catch (e) { throw e instanceof GpuFail ? e : new GpuFail(/timed out/.test(e.message) ? 'init-timeout' : 'validation', e.message); }
+      if (lost) throw new GpuFail('device-lost', lost.message);
+    }
+
+    owner.offscreen = offscreen;
+    if (offscreen) attachPresenter(owner, canvas, o);
+
+    // Runtime failure handling.
+    let failing = null;
+    owner.fail = (reason, detail) => {
+      if (failing || owner.disposed) return failing;
+      owner.dead = true; remember(reason, detail); decide('gl', reason, pick.adapter, detail);
+      console.warn(`kit: WebGPU ${reason}, falling back to WebGL2.`, detail || '');
+      failing = fallback(core, engine, owner, o, canvas, offscreen, reason);
+      return failing;
+    };
+    let late = 0;
+    onErr = msg => { if (g.health === false) return; if (owner.frames <= TUNE.healthFrames + 2) owner.fail('validation', msg); else if (++late > TUNE.maxLateErrors) owner.fail('render-error', msg); };
+    onLost = info => { engine.emit?.('contextlost', info); o.onContextLost?.(info); owner.fail('device-lost', info.message || info.reason); };
+    const draw = engine.impl.render; let checked = g.health === false, seen = 0;
+    engine.impl.render = dt => {
+      if (owner.dead) return;
+      try {
+        if (sim === 'error' && seen === 1) throw new Error('simulated');
+        draw(dt);
+      } catch (e) { console.error(e); owner.fail('render-error', e.message); return; }
+      seen++;
+      if (sim === 'lost' && seen === 2) device.destroy();
+      if (!checked && seen >= TUNE.healthFrames) { checked = true; healthCheck(owner, sim).then(bad => { if (bad) owner.fail('health', bad); }, e => owner.fail('health', e.message)); }
+    };
+    decide('gpu', pick.reason, pick.adapter);
+    return engine;
+  } catch (e) {
+    const reason = e.reason || 'init-failed';
+    remember(reason, e.detail || e.message); decide('gl', reason, pick.adapter, e.detail || e.message);
+    try { if (owner) owner.dispose(); else device?.destroy(); } catch { /* already gone */ }
+    throw e;
+  }
+}
+
+async function pickTier(core, o, pick) {
+  if (typeof core.pickTier === 'function') { try { const t = await core.pickTier({ ...o, backend: 'gpu', adapter: pick.adapter }); if (t) return t.name || t; } catch { /* use ours */ } }
+  const v = `${pick.adapter.vendor} ${pick.adapter.architecture}`.toLowerCase();
+  if (pick.adapter.software) return 'medium';
+  if (/intel|qualcomm|arm|mali|img/.test(v)) return 'medium';
+  return 'high';
+}
+
+// Renders a tiny lit scene through the real pipeline and checks the result.
+async function selfTest(owner, THREE, errors, sim) {
+  const e = owner.engine, scene = e.scene, cam = e.camera, fixed = e.fixedStep;
+  const test = new THREE.Scene(), tc = new THREE.PerspectiveCamera(50, 1, 0.1, 50); tc.position.set(0, 1, 4); tc.lookAt(0, 0, 0);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), e.material('standard', { color: [0.8, 0.2, 0.1] })); m.castShadow = m.receiveShadow = true; test.add(m);
+  const sky = owner.sky.mesh, hadSky = !!sky.parent; if (hadSky) test.add(sky);
+  const l = owner.lights.add({ pos: [1, 2, 3], intensity: 10, shadow: true });
+  const probes = owner.probes.splice(0), gi = owner.giDirty; owner.giDirty = false;
+  e.scene = test; e.camera = tc; owner.offscreen = true;
+  const dev = owner.r.backend.device; dev.pushErrorScope('validation');
+  let img, err;
+  try {
+    owner.resize(64, 64, 1);
+    if (sim === 'validation') dev.createBuffer({ size: -1 >>> 0, usage: 0 });
+    owner.render(0); img = await owner.readPixels({ settle: 0 });
+  } finally {
+    err = await dev.popErrorScope();
+    e.scene = scene; e.camera = cam; if (hadSky) scene.add(sky);
+    l.remove(); owner.probes.push(...probes); owner.giDirty = gi; owner.lights.active = [];
+    owner.G.shadows.assignLocals([]); owner.G.shadows.invalidate(); owner.shadowsDone = false;
+    m.geometry.dispose(); m.material.dispose();
+    owner.frames = 0; owner.outW = 0; owner.frame.cut(); owner.snap = true; owner.ev = owner.evTarget = owner.steadyEV; owner.lastT = 0; e.fixedStep = fixed;
+    owner.outRT?.dispose(); owner.outRT = null; owner.offscreen = false;
+  }
+  await new Promise(r => setTimeout(r, 0));
+  if (err || errors.length) throw new GpuFail('validation', (err?.message || errors[0]).slice(0, 2000));
+  const i = (32 * 64 + 32) * 4, d = img.data;
+  if (d[i] + d[i + 1] + d[i + 2] < 6) throw new GpuFail('health', 'self test rendered black');
+}
+
+// After the first real frames: the metered image must be finite.
+async function healthCheck(owner, sim) {
+  if (sim === 'health') return 'simulated';
+  const d = await withTimeout(owner.frame.readMeter(), TUNE.healthTimeoutMs, 'health readback');
+  let bad = 0; for (const v of d) if (!Number.isFinite(v)) bad++;
+  return bad > d.length / 4 ? 'non-finite pixels' : null;
+}
+
+// Software adapters cannot reliably present a WebGPU canvas, so frames are copied into a 2D canvas.
+function attachPresenter(owner, canvas, o) {
+  if (o.fixedStep && !o.gpu?.present) return;
+  const ctx = canvas.getContext?.('2d'); if (!ctx) return;
+  let busy = false;
+  owner.present = () => {
+    if (busy) return; busy = true;
+    const w = owner.outW, h = owner.outH;
+    owner.r.readRenderTargetPixelsAsync(owner.outRT, 0, 0, w, h).then(px => {
+      if (owner.disposed || owner.dead) return;
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset, px.byteLength), w, h), 0, 0);
+    }).catch(() => {}).finally(() => { busy = false; });
+  };
+}
+
+async function fallback(core, engine, owner, o, canvas, offscreen, reason) {
+  engine.emit?.('fallback', reason);
+  if (typeof core.fallbackToGL === 'function') {
+    try { return await core.fallbackToGL(engine, reason); } finally { owner.dispose(); }
+  }
+  const next = offscreen ? canvas : swapCanvas(canvas, o.replaceCanvas);
+  const { create: createGL } = await import('../render/index.js');
+  const gl = await createGL({ ...o, canvas: next, backend: 'gl', scene: undefined, tier: engine.q.name, env: undefined, look: undefined });
+  gl.camera = engine.camera; gl.time = engine.time; gl.comfort = engine.comfort;
+  for (const c of [...engine.scene.children]) if (!c.userData?.kitInternal) gl.scene.add(c);
+  if (engine.scene.background) gl.scene.background = engine.scene.background;
+  Object.assign(gl.env, engine.env);
+  gl.resize(engine.width, engine.height, owner.dpr);
+  const R = owner.record, I = gl.impl || {};
+  try {
+    if (R.env) I.setEnvironment?.(R.env); if (R.look) I.setLook?.(R.look);
+    for (const it of R.items) { if (owner.owned.includes(it.h)) continue; I[it.kind]?.(it.kind === 'addLight' ? { ...it.h.src, pos: it.h.position.toArray(), intensity: it.h.intensity } : it.desc); }
+    if (R.irradiance) I.setIrradiance?.(R.irradiance);
+  } catch (e) { console.warn('kit: replay after fallback', e); }
+  for (const s of engine.systems) { try { await s.rebuild?.(gl); } catch (e) { console.warn('kit: rebuild after fallback', e); } }
+  owner.dispose();
+  o.onFallback?.(reason, gl, engine);
+  return gl;
+}
+
+export async function install(engine) { return (engine.services.webgpu = { decision: lastDecision(), info: engine.impl?.gpuInfo || null }); }
