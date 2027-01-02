@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { LIBRARY } from './library.js';
 import { TEX } from './texdata.js';
 import { install, march } from './surface.js';
-import { resolveId, num } from './materials.js';
+import { resolveId, num, natural } from './materials.js';
 import { toColor } from './shared.js';
 import { mask, band, boundsOf } from './shapes.js';
 import { fbm } from '../core/math.js';
@@ -39,7 +39,7 @@ export function makeTerrain(d, ctx) {
   const W = x1 - x0, D = z1 - z0;
   const hf = d.height ?? d.terrain ?? def?.terrain ?? def?.floor ?? 0;
   const height = typeof hf === 'function' ? (x, z) => { const y = hf(x, z); return Number.isFinite(y) ? y : 0; } : () => +hf || 0;
-  const water = d.water ?? (typeof def?.water === 'number' ? def.water : null);
+  const water = d.water ?? (typeof def?.water === 'number' ? def.water : typeof def?.env?.water === 'number' ? def.env.water : null);
 
   // ---- layers
   const baseId = resolveId(d.material) || SURFACE_MAT[def?.surface] || 'grass';
@@ -149,10 +149,11 @@ export function makeTerrain(d, ctx) {
   let cliff = -1;
   layers.forEach((l, i) => {
     const L = l.L, info = TEX[L.tex], avg = new THREE.Color().setRGB(...info.avg), tint = l.tint ?? l.color ?? L.color;
-    uni.s2TA.value[i].copy(avg); uni.s2TC.value[i].copy(tint !== undefined ? toColor(tint) : avg);
+    uni.s2TA.value[i].copy(avg); uni.s2TC.value[i].copy(tint !== undefined ? toColor(tint) : natural(L, info.avg));
     const size = L.size * num(l.scale, 1) * (L.kind === 'ground' ? 1.25 : 1);
-    uni.s2TP.value[i].set(1 / size, num(l.rough, L.rough), num(l.pom, (L.pom || 0.02) * 1.3), tint !== undefined ? (L.keep ?? 0.3) : 1);
-    uni.s2TQ.value[i].set(num(l.wet, L.wet || 0), L.sss || 0, L.rv ?? 0.1, num(l.normal, L.nrm ?? 1));
+    const soft = L.kind === 'ground';
+    uni.s2TP.value[i].set(1 / size, num(l.rough, L.rough), num(l.pom, (L.pom || 0.02) * (soft ? 0.8 : 1.2)), tint !== undefined ? (L.keep ?? 0.3) : 1);
+    uni.s2TQ.value[i].set(num(l.wet, L.wet || 0), L.sss || 0, L.rv ?? 0.1, num(l.normal, (L.nrm ?? 1) * (soft ? 0.8 : 1)));
     if (l.slope !== undefined || l.triplanar || /^rock|sandstone/.test(l.id) && i > 0) cliff = i;
     uni['s2C' + i] = u(null); uni['s2N' + i] = u(mats.flatN);
     mats.use(L.tex, S => { uni['s2C' + i].value = S.c; uni['s2N' + i].value = S.n; }, mat);
@@ -169,7 +170,8 @@ ${steps ? `int tDom = 0; float tLod = 0.; vec2 tOff = vec2(0.);
 ${pick('s2N', s => `textureLod(${s}, p, l)`)}
 float tH(vec2 p){ return s2NS(tDom, p + tOff, tLod).b; }
 ${march(steps, shade, 'tH')}` : ''}
-vec3 tRecol(int i, vec3 t){ vec3 rel = min(t / max(s2TA[i], vec3(.004)), vec3(5.)); float l = s2Luma(t) / max(s2Luma(s2TA[i]), .004); return s2TC[i] * mix(vec3(l), rel, s2TP[i].w); }
+// scans are busier than painted ground, so their contrast is eased
+vec3 tRecol(int i, vec3 t){ vec3 rel = min(t / max(s2TA[i], vec3(.004)), vec3(4.)); float l = min(s2Luma(t) / max(s2Luma(s2TA[i]), .004), 4.); return s2TC[i] * mix(vec3(1.), mix(vec3(l), rel, s2TP[i].w), .8); }
 `;
   const map = `
 {
@@ -195,7 +197,7 @@ vec3 tRecol(int i, vec3 t){ vec3 rel = min(t / max(s2TA[i], vec3(.004)), vec3(5.
     float f = clamp(V.y, .15, 1.), n = max(4., floor(mix(float(S2_STEPS), 5., f) * s2Misc.w)), h;
     vec2 duv = -vec2(V.x, -V.z) / f * Dp * sc;
     float t = s2March(uv, duv, 2., n, h); shift = duv * t / sc;
-    ${shade ? `float nl = s2SunDir.y; if (nl > .03) self = mix(1., s2SelfShadow(uv + duv * t, t, vec2(s2SunDir.x, -s2SunDir.z) / max(nl, .2) * Dp * sc), pk * .8);` : ''}
+    ${shade ? `float nl = s2SunDir.y; if (nl > .03) self = mix(1., s2SelfShadow(uv + duv * t, t, vec2(s2SunDir.x, -s2SunDir.z) / max(nl, .2) * Dp * sc), pk * .6);` : ''}
   }
   s2Self = self;` : ''}
   vec2 sp = gp + shift;
@@ -229,7 +231,7 @@ vec3 tRecol(int i, vec3 t){ vec3 rel = min(t / max(s2TA[i], vec3(.004)), vec3(5.
   vec3 alb = vec3(0.); vec2 nb = vec2(0.); float rgh = 0., hgt = 0., wet = 0., sss = 0.;
   ${each((i, c) => `alb += col[${i}] * hw.${c}; nb += nr[${i}].xy * hw.${c}; hgt += hh[${i}] * hw.${c}; wet += s2TQ[${i}].x * hw.${c}; sss += s2TQ[${i}].y * hw.${c}; rgh += (s2TP[${i}].y + (.5 - hh[${i}]) * s2TQ[${i}].z * 1.5) * hw.${c};`)}
   float mac = s2TW.z;
-  alb *= 1. + ((n1.r - .5) * .5 + (n2.g - .5) * .3) * mac;
+  alb *= 1. + ((n1.r - .5) * .45 + (n2.g - .5) * .22) * mac;
   alb *= mix(vec3(1.), mix(vec3(1.12, 1.04, .82), vec3(.88, 1., 1.02), smoothstep(.3, .7, n1.g)), mac * .8);
   alb *= vTer.rgb;
   // snow and water
@@ -237,15 +239,17 @@ vec3 tRecol(int i, vec3 t){ vec3 rel = min(t / max(s2TA[i], vec3(.004)), vec3(5.
   alb = mix(alb, vec3(.82, .86, .92), snow); rgh = mix(rgh, .7, snow); nb *= 1. - snow * .7;
   float shore = 1. - smoothstep(0., .45, wp.y - s2TW.x + (n2.r - .5) * .3);
   wet = max(max(wet, s2TW.y), max(shore * .9, s2Env.y));
-  float pool = smoothstep(.6, .68, n2.r * .7 + n1.r * .4 + (1. - hgt) * .15 + (wet - .8) * .4) * smoothstep(.93, .99, gN.y) * step(.45, wet) * step(s2TW.x, wp.y);
-  alb *= mix(1., .55, s2Sat(wet) * (1. - snow));
+  // damp ground only sheens; standing water needs rain or a soaked shore
+  float soaked = max(max(s2TW.y, s2Env.y), shore * .8);
+  float pool = smoothstep(.62, .7, n2.r * .7 + n1.r * .4 + (1. - hgt) * .15 + (soaked - .8) * .4) * smoothstep(.93, .99, gN.y) * step(.6, soaked) * step(s2TW.x, wp.y);
+  alb *= mix(1., .6, s2Sat(wet) * (1. - snow));
   tWet = max(wet * .8, pool) * (1. - snow);
-  tRough = clamp(mix(rgh, mix(.35, .05, pool), tWet), .04, 1.);
+  tRough = clamp(mix(rgh, mix(mix(.6, .32, s2Sat(soaked)), .06, pool), tWet), .04, 1.);
   nb *= (1. - pool) * (1. - farK * .6);
   float l2 = dot(nb, nb); if (l2 > .9) nb *= sqrt(.9 / l2);
   tNrm = vec3(nb, sqrt(1. - dot(nb, nb)));
   diffuseColor.rgb = alb;
-  tOcc = mix(.55, 1., smoothstep(0., .8, hgt)) * vTer.a; tSss = sss;
+  tOcc = mix(.65, 1., smoothstep(0., .8, hgt)) * vTer.a; tSss = sss;
 }`;
   install(mat, {
     lite: 1, sss: 1,
@@ -255,6 +259,8 @@ vec3 tRecol(int i, vec3 t){ vec3 rel = min(t / max(s2TA[i], vec3(.004)), vec3(5.
     normal: `{ vec3 gN = inverseTransformDirection(normal, viewMatrix); vec3 T = normalize(vec3(1., 0., 0.) - gN * gN.x + vec3(0., 0., 1e-4)); vec3 B = cross(gN, T);
       normal = normalize((viewMatrix * vec4(normalize(T * tNrm.x + B * tNrm.y + gN * tNrm.z), 0.)).xyz); }`,
     emit: 's2Occ = tOcc; s2Sss = tSss;',
+    // rough earth scatters more than it mirrors
+    light: 'reflectedLight.indirectSpecular *= mix(.55, 1., 1. - smoothstep(.3, .7, tRough)); reflectedLight.directSpecular *= mix(.7, 1., 1. - smoothstep(.3, .7, tRough));',
   }, uni);
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'terrain'; mesh.receiveShadow = true; mesh.castShadow = d.castShadow ?? false;

@@ -12,7 +12,7 @@ function place3(g, [s, d, p], a, b, c) { s.place(a); d.leader = null; d.place(b)
 
 export function workers(g) {
   crowd(g, 40, { kind: 'elves', area: [-9, -30, -7.2, 28], mood: 'idle', face: E });
-  crowd(g, 24, { kind: 'elves', area: [5, -18, 12, 18], mood: 'walk' });
+  crowd(g, 24, { kind: 'elves', area: [4.5, -18, 7.4, 18], mood: 'walk' });
   for (let i = 0; i < 5; i++) g.spawn('w' + i, 'elf', [-7.4, 0, -18 + i * 9, E], { pose: i % 2 ? 'work' : 'stir' });
   patrol(g, g.spawn('w8', 'elf', [3, 0, 20]), [[3, 0, 20], [3, 0, -20]], { speed: 1.8 });
   patrol(g, g.spawn('w9', 'elf', [-3, 0, -10]), [[-3, 0, -10], [-3, 0, 25]], { speed: 1.6 });
@@ -23,17 +23,19 @@ export default chapter({
   scenes: [
     { id: 'arrive', title: 'A Quaint Little Cottage', film: [2400, 2447], stage: 'pot-works', async run(g) {
       const [shrek, donkey, puss] = trio(g, 'start');
-      g.music('travel', { level: 0.4 });
+      g.music('travel', { level: 0.4 }); g.hook('reveal', false);
       const B = banter(g); B.add(1.5, 'reveal.1', 'reveal.2');
       coinPath(g, [[1.5, 0, 50], 'bend', [0.5, 0, 28]], 6);
       await g.reach('edge', { text: 'Follow the trail to the Godmother\'s workshop', r: 3 });
       B.stop();
       await g.cinema(async () => {
         shrek.place([1, 0, 22, N]); donkey.leader = null; donkey.place([-1, 0, 22.5, N]);
-        cam(g, { pos: [3, 1.6, 27], look: [0, 2.5, -12], fov: 40 });
+        const c0 = { pos: [3.5, 2.2, 15], look: [-1.5, 3.2, -12], fov: 36 };
+        cam(g, c0);
         await g.say('reveal.3');
         g.music('wonder', { level: 0.8 }); g.sound('riser');
-        const cr = cam(g, { pos: [3, 1.6, 27], look: [0, 2.5, -12], fov: 40, to: { pos: [6, 16, 40], look: [0, 18, -40], fov: 55 }, dur: 6, blur: 0 });
+        g.hook('reveal', true);
+        const cr = cam(g, { ...c0, to: { pos: [8, 22, 36], look: [-4, 17, -60], fov: 62 }, dur: 6.5, blur: 0 });
         await g.wait(1.5); await g.say('reveal.4'); await cr;
         g.cam.frame(shrek, 'medium', { side: 1 }); await g.say('reveal.5', { move: 'thumbs_up' });
         await g.talk(['reveal.6', 'reveal.7'], { shots: ['close', 'close'] });
@@ -115,7 +117,7 @@ export default chapter({
       await g.reach('walk3', { text: 'Follow the catwalk', r: 2.5 });
       await g.cinema(async () => {
         shrek.place([-23, 8, -39]); shrek.turn([0, 0, -44], true);
-        cam(g, { pos: [-24.5, 10.6, -37], look: [0, 3, -43.5], fov: 40, dur: 3, to: { fov: 26 } });
+        cam(g, { pos: [-21.5, 11, -38.5], look: [0, 3.5, -43], fov: 45, dur: 3, to: { pos: [-9, 7, -30], fov: 36 } });
         await g.say('catwalk.2', { move: 'point' });
       });
       await g.reach([-15, 8, -42], { text: 'Keep looking for the Godmother', r: 2 });

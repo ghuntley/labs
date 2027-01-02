@@ -25,8 +25,8 @@ export class SunShadows {
     this.size = q.shadows || 512; this.force = true;
   }
   fit(l, center, R, dir, reach) {
-    const s = l.shadow, cam = s.camera, depth = reach + R * 1.5;
-    if (cam.right !== R || cam.far !== depth + R) { cam.left = -R; cam.right = R; cam.top = R; cam.bottom = -R; cam.near = 0.5; cam.far = depth + R; cam.updateProjectionMatrix(); }
+    const s = l.shadow, cam = s.camera, depth = reach;
+    if (cam.right !== R || cam.far !== depth + R * 1.5) { cam.left = -R; cam.right = R; cam.top = R; cam.bottom = -R; cam.near = 0.1; cam.far = depth + R * 1.5; cam.updateProjectionMatrix(); }
     // snap to texels in light space so edges hold still as the view moves
     M.lookAt(Z, V.copy(dir).negate(), Math.abs(dir.y) > 0.99 ? F.set(0, 0, 1) : UP); MI.copy(M).invert();
     const texel = 2 * R / this.size;
@@ -51,14 +51,16 @@ export class SunShadows {
     const dist = cam.position.distanceTo(focus);
     near = Math.max(near, Math.min(far * 0.6, Math.ceil(dist * 0.9 / 4) * 4));
     if (!two) near = Math.min(far, near * 2.2);
-    const reach = inside ? 30 : 90 * Math.min(k, 3);
+    // Indoors only nearby things cast shadows, so a roof or far wall never blacks out the room.
+    // With full shadow strength the whole building takes part.
+    const open = !inside || L.shadow >= 0.99, reach = open ? 90 * Math.min(k, 3) + near : L.shadowReach || 7;
     for (const l of [this.sun, this.far]) { l.shadow.intensity = L.shadow; l.shadow.radius = L.soft * (this.size / 2048) * 1.2 + 0.6; }
     const c = new THREE.Vector3().copy(cam.position).addScaledVector(fwd, Math.min(dist, near) * 0.5 + near * 0.25);
     c.lerp(focus, 0.35);
     this.fit(this.sun, c, near, dir, reach);
     if (two && (force || this.force || this.frame % GFX_TUNE.shadowFarEvery === 0 || !this.far.shadow.map)) {
       const f = new THREE.Vector3().copy(cam.position).addScaledVector(fwd, far * 0.55); f.y = focus.y;
-      this.fit(this.far, f, far, dir, reach * 1.5);
+      this.fit(this.far, f, far, dir, open ? reach + far : reach * 1.5);
     }
     this.force = false;
     this.reach = two ? far : near;
@@ -83,11 +85,11 @@ export class Lamp extends THREE.Object3D {
     super();
     const K = KINDS[d.kind] || (KINDS[d.type]) || {};
     this.isLamp = true; this.pool = pool; this.def = d;
-    this.spot = d.type === 'spot' || d.type === 'SpotLight';
+    this.spot = d.type === 'spot' || d.type === 'SpotLight' || d.type === 'spotlight' || (!d.type && !!d.target);
     this.color = toColor(d.color ?? K.color ?? 0xffd8a0);
     this.intensity = d.intensity ?? K.intensity ?? 20;
     this.distance = d.range ?? d.distance ?? K.range ?? (this.spot ? 20 : 15);
-    this.angle = d.angle ?? 0.6; this.penumbra = d.penumbra ?? 0.5; this.decay = d.decay ?? 2;
+    this.angle = d.angle > 1.6 ? d.angle * Math.PI / 180 : d.angle ?? 0.6; this.penumbra = d.penumbra ?? 0.5; this.decay = d.decay ?? 2;
     this.flicker = d.flicker === true ? 0.3 : +(d.flicker ?? K.flicker ?? 0) || 0;
     this.wantsShadow = !!d.shadow; this.haze = d.haze ?? 1; this.priority = d.priority ?? 1; this.fixedGain = d.gain === false || d.always;
     this.castShadow = false;
@@ -97,7 +99,8 @@ export class Lamp extends THREE.Object3D {
     else if (d.dir) this.target.position.copy(this.position).add(toVec3(d.dir).normalize().multiplyScalar(5));
     else this.target.position.copy(this.position).add(new THREE.Vector3(0, -5, 0));
     this.seed = (pool.serial++ * 7.31) % 100; this.w = 0; this.slot = null; this.world = new THREE.Vector3(); this.aim = new THREE.Vector3(); this.out = 0;
-    if (d.parent) { d.parent.add(this); d.parent.add(this.target); }
+    this.follow = d.follow || null;
+    if (d.parent?.isObject3D) { d.parent.add(this); d.parent.add(this.target); }
   }
   get range() { return this.distance; } set range(v) { this.distance = v; }
   set(p) {
@@ -128,7 +131,7 @@ export class LightPool {
     }
     this.since = 1;
   }
-  add(d) { const l = new Lamp(d || {}, this); this.lamps.push(l); this.since = 1; return l; }
+  add(d) { if (Array.isArray(d)) d = { pos: d }; const l = new Lamp(d || {}, this); this.lamps.push(l); this.since = 1; return l; }
   drop(l) { const i = this.lamps.indexOf(l); if (i >= 0) this.lamps.splice(i, 1); if (l.slot) { l.slot.lamp = null; l.slot.l.intensity = 0; l.slot = null; } this.since = 1; }
   take() { const all = this.lamps; for (const l of all) { if (l.slot) { l.slot.lamp = null; l.slot.l.intensity = 0; } l.slot = null; l.w = 0; } this.lamps = []; this.flashes = []; this.want = null; return all; }
   give(all) { this.lamps = all.filter(l => !l.dead); this.since = 1; }
@@ -144,6 +147,7 @@ export class LightPool {
   live(l) {
     if (!l.visible || l.intensity <= 0) return false;
     if (l.parent) { let o = l; while (o.parent) { if (!o.visible) return false; o = o.parent; } if (o !== this.scene) return false; l.getWorldPosition(l.world); }
+    else if (l.follow) { const o = l.follow.root || l.follow; if (o.isObject3D) { if (!o.visible) return false; o.getWorldPosition(l.world).add(l.position); } else if (o.pos) { if (o.visible === false || o.gone) return false; l.world.fromArray(o.pos).add(l.position); } }
     else l.world.copy(l.position);
     return true;
   }

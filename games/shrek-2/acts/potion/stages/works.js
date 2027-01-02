@@ -8,11 +8,13 @@ export const streamZ = x => 8 + 1.6 * Math.sin(x / 9) * smooth(Math.abs(x) / 8);
 export const COTTAGE = { x: 0, z: -14, w: 9, d: 7, h: 4 };
 export const WHEEL = [6.2, -12.5];
 export const WILLOW = [-12, -9];
-export const FACTORY = { x0: -70, x1: 70, z: -34, h: 26 };
+export const FACTORY = { x0: -60, x1: 60, z: -78, h: 28 };
+// Chimney tops [x, y, z, smoke colour].
+export const STACKS = [[-34, 58, -90, '#ff70c0'], [-24, 60, -90, '#70d0ff'], [-14, 58, -90, '#ffe060'], [-4, 59, -90, '#b080ff'], [30, 52, -96, '#90ff80'], [44, 48, -104, '#ff9060']];
 const CLEAR = [-20, -28, 20, 24];
 
 export function terrain(x, z) {
-  const out = Math.min(rectDist(x, z, CLEAR), lineDist(x, z, TRAIL) - 5, rectDist(x, z, [-90, -120, 90, -26]));
+  const out = Math.min(rectDist(x, z, CLEAR), lineDist(x, z, TRAIL) - 5, rectDist(x, z, [-120, -200, 120, -26]));
   let y = out > 0 ? smooth(out / 20) * (1.5 + 6 * fbm(x / 30 + 3, z / 30, 3, 21)) : 0;
   const s = Math.abs(z - streamZ(x));
   if (s < 3.2 && Math.abs(x) < 60) y -= 0.7 * smooth(1 - s / 3.2);
@@ -24,6 +26,7 @@ export const TREES = (() => {
   for (let i = 0; i < 1500 && out.length < 110; i++) {
     const x = r.range(-60, 60), z = r.range(-28, 90), rad = r.range(0.5, 1.2);
     if (rectDist(x, z, [-17, -30, 17, 20]) < 1 || lineDist(x, z, TRAIL) < 4 + rad || Math.abs(z - streamZ(x)) < 4) continue;
+    if (Math.abs(x - 3) < 12 + Math.max(0, 40 - z) * 0.25 && z < 44) continue; // keeps the reveal crane clear
     if (out.some(t => Math.hypot(t[0] - x, t[1] - z) < 6)) continue;
     out.push([+x.toFixed(1), +z.toFixed(1), +rad.toFixed(2), r.int(0, 2)]);
   }
@@ -46,14 +49,13 @@ export default {
   ],
   marks: {
     start: [1.5, 0, 54, N], bend: [-2, 0, 38, N], edge: [1, 0, 24, N], bridge: [0, 0.25, 8, N],
-    lawn: [0, 0, -1, N], door: [0, 0, -9.3, N], wheel: [8.2, 0, -12, W], willow: [-10.2, 0, -7.5, W],
+    lawn: [0, 0, -1, N], door: [0, 0, -9.0, N], wheel: [8.2, 0, -12, W], willow: [-10.2, 0, -7.5, W],
   },
-  props: { door: { kind: 'door', pos: [0, 0, -10.45], yaw: S, size: [1.5, 2.4, 0.1], state: 0 } },
+  props: { door: { kind: 'door', pos: [0, 0.1, -10.25], yaw: S, size: [1.5, 2.4, 0.1], state: 0 } },
   emitters: [
     { fx: 'pollen', pos: [0, 2, 20], size: 24 },
-    { fx: 'chimney', pos: [-30, 52, -50], color: '#ff70c0', scale: 6 }, { fx: 'chimney', pos: [-18, 54, -50], color: '#70e0ff', scale: 6 },
-    { fx: 'chimney', pos: [-6, 52, -50], color: '#ffe060', scale: 6 }, { fx: 'chimney', pos: [34, 48, -56], color: '#90ff80', scale: 6 },
   ],
   env: { sun: { dir: [-0.6, 0.65, 0.45] }, wind: [0.8, 0, 0.2], reverb: 'outdoor' },
+  assets: ['assets/potion/works.glb', 'assets/potion/nature.glb'],
   view: () => import('../view/works.js'),
 };

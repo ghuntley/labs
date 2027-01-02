@@ -1,4 +1,5 @@
-// Props whose look is driven every frame: crowds and ropes.
+// Props whose look is driven every frame: crowds, ropes and a few procedural effects.
+import { THREE, halos, free, rng } from './base.js';
 export async function crowd(V, p) {
   const d = p.data, n = Math.max(1, Math.round(d.n * (V.q.crowd ?? 1)));
   const c = await V.people.crowd(n, { kind: d.kind, area: d.area, y: d.y || 0, mood: d.mood, face: d.face });
@@ -24,4 +25,97 @@ export function rope(V, p) {
   };
   g.userData.update();
   return g;
+}
+
+// ------------------------------------------------------------ procedural props
+
+const owned = (g, ...o) => { for (const x of o) { x.userData.own = true; g.add(x); } g.addEventListener('removed', () => free(g)); return g; };
+const OUT = `
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>`;
+
+// Pinocchio's growing nose, running along +Z for data.len metres.
+export function nose(V, p) {
+  const g = new THREE.Group(), m = V.R.material('wood_light', { tint: '#c89868', scale: 0.3 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1, 10).rotateX(Math.PI / 2).translate(0, 0, 0.5), m);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), m);
+  shaft.userData.keepUv = true; shaft.castShadow = tip.castShadow = true; g.add(shaft, tip);
+  g.userData.update = (dt, d) => { const l = Math.max(0.02, d.len || 0.1); shaft.scale.z = l; tip.position.z = l; };
+  g.userData.update(0, p.data); return g;
+}
+
+// A checked cloth stretched between two holders and drawn back by data.pull metres.
+export function blanket(V, p) {
+  const g = new THREE.Group(), [w, , d] = p.size3 || [3, 0.1, 1], geo = new THREE.PlaneGeometry(w, d, 16, 4), base = geo.attributes.position.array.slice();
+  const m = V.R.material('fabric', { tint: '#c04848', double: true }), mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; mesh.frustumCulled = false; mesh.userData.keepUv = true; g.add(mesh);
+  g.addEventListener('removed', () => geo.dispose());
+  let last = -1;
+  g.userData.update = (dt, data) => {
+    const k = data.pull || 0; if (Math.abs(k - last) < 0.005) return; last = k;
+    const a = geo.attributes.position;
+    for (let i = 0; i < a.count; i++) { const x = base[i * 3], y = base[i * 3 + 1], u = 1 - Math.abs(x) / (w / 2); a.setXYZ(i, x, y * (0.5 + 0.5 * u) - 0.1 * u, 0.03 * Math.sin(x * 9 + y * 5) - k * Math.min(1, u * 1.25)); }
+    a.needsUpdate = true; geo.computeVertexNormals();
+  };
+  g.userData.update(0, p.data); return g;
+}
+
+// A falling column of scalding milk.
+export function milkfall(V, p) {
+  const [w, h] = p.size3 || [3, 20, 3], g = new THREE.Group(), R = V.R;
+  const geo = new THREE.CylinderGeometry(w * 0.32, w * 0.5, h, 24, 16, true).translate(0, h / 2, 0);
+  const m = new THREE.ShaderMaterial({
+    uniforms: { ...R.uniforms, uH: { value: h } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: `uniform float s2Time; uniform float uH; varying vec2 vU; varying float vF; void main(){ vU = vec2(uv.x, position.y / uH); vec3 p = position;
+      float a = uv.x * 6.2832; p.xz *= 1. + .12 * sin(a * 5. + p.y * .9 + s2Time * 9.) + .08 * sin(a * 3. - p.y * 1.7 - s2Time * 13.);
+      vec4 mv = modelViewMatrix * vec4(p, 1.); vF = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `${R.glsl.uniforms} varying vec2 vU; varying float vF; void main(){
+      float n = texture2D(s2Noise, vec2(vU.x * 3., vU.y * .6 + s2Time * 1.6)).r, n2 = texture2D(s2Noise, vec2(vU.x * 7., vU.y * 1.3 + s2Time * 2.4)).g;
+      float a = smoothstep(.15, .7, vF + (n - .5) * .6) * smoothstep(0., .15, vU.y) * smoothstep(1., .92, vU.y);
+      vec3 c = vec3(1., .97, .92) * (s2Ambient * 1.6 + s2SunColor * .35 + .25) * (.75 + .5 * n2);
+      gl_FragColor = vec4(c, a * .92);${OUT}
+    }`,
+  });
+  const mesh = new THREE.Mesh(geo, m); mesh.userData.gfx = true; mesh.renderOrder = 15;
+  return owned(g, mesh);
+}
+
+// A roiling ball of enchanted fire.
+export function fireball(V, p) {
+  const R = V.R, g = new THREE.Group(), col = new THREE.Color(p.data.color || '#a070ff'), r = (p.size3?.[0] || 3) / 2;
+  const m = new THREE.ShaderMaterial({
+    uniforms: { ...R.uniforms, uC: { value: col } },
+    vertexShader: `uniform float s2Time; varying vec3 vP; varying float vF; void main(){ vP = position; vec3 p = position * (1. + .1 * sin(position.x * 4. + s2Time * 14.) * sin(position.y * 5. + s2Time * 11.));
+      vec4 mv = modelViewMatrix * vec4(p, 1.); vF = max(dot(normalize(normalMatrix * normal), normalize(-mv.xyz)), 0.); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `${R.glsl.uniforms} uniform vec3 uC; varying vec3 vP; varying float vF; void main(){
+      float n = texture2D(s2Noise, vP.xy * .25 + vec2(s2Time * .7, -s2Time * 1.1)).r + texture2D(s2Noise, vP.zy * .4 - s2Time).g;
+      vec3 c = mix(uC * (1.2 + n), mix(uC, vec3(1.), .6) * 4., smoothstep(.8, 1.4, vF * n * 1.2)); gl_FragColor = vec4(c, 1.);${OUT}
+    }`,
+  });
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(r * 0.8, 3), m); core.userData.gfx = true;
+  g.add(halos(R, [[0, 0, 0, r * 3.5, col]], { k: 0.8 }));
+  return owned(g, core);
+}
+
+// Soft puffs gathered into a heart.
+export function heartcloud(V, p) {
+  const R = V.R, g = new THREE.Group(), r = rng(77), n = 150, pos = [], cor = [], dat = [], idx = [];
+  const edge = t => [16 * Math.sin(t) ** 3, 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)];
+  for (let i = 0; i < n; i++) {
+    const [x, y] = edge((i / n) * 6.2832), k = i % 4 ? r.range(0.92, 1.04) : r.range(0.3, 0.8), s = r.range(0.45, 0.8) * (i % 4 ? 1 : 1.3), ph = r() * 6.28, z = r.range(-0.3, 0.3);
+    for (let j = 0; j < 4; j++) { pos.push((x * k) / 16 * 2.8, 2.5 + ((y + 2) * k) / 16 * 2.6, z); cor.push(j & 1 ? 1 : -1, j & 2 ? 1 : -1); dat.push(s, ph, i % 4 ? 0.5 : 0.15); }
+    const b = i * 4; idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3);
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('cor', new THREE.Float32BufferAttribute(cor, 2)); geo.setAttribute('dat', new THREE.Float32BufferAttribute(dat, 3)); geo.setIndex(idx);
+  const m = new THREE.ShaderMaterial({
+    uniforms: { ...R.uniforms, uC: { value: new THREE.Color(p.data.color || '#ff9cc8') } }, transparent: true, depthWrite: false,
+    vertexShader: `uniform float s2Time; attribute vec2 cor; attribute vec3 dat; varying vec2 vU; varying vec3 vD; void main(){ vU = cor; vD = dat;
+      vec3 p = position + vec3(sin(s2Time + dat.y), cos(s2Time * .8 + dat.y * 2.), 0.) * .08; vec4 mv = modelViewMatrix * vec4(p, 1.);
+      mv.xy += cor * dat.x * length(modelMatrix[0].xyz); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `${R.glsl.uniforms} uniform vec3 uC; varying vec2 vU; varying vec3 vD; void main(){
+      float n = texture2D(s2Noise, vU * .2 + vD.y + s2Time * .02).r; float a = smoothstep(1., .1, length(vU) + (n - .5) * .5) * vD.z;
+      gl_FragColor = vec4(uC * (.9 + .5 * vU.y * .5 + n * .4), a);${OUT}
+    }`,
+  });
+  const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.userData.gfx = true; mesh.renderOrder = 16;
+  return owned(g, mesh);
 }

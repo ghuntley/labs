@@ -44,14 +44,36 @@ float s2SelfShadow(vec2 uv, float t, vec2 luv){
 }
 `;
 
+// Declares the shared uniforms a custom vertex piece uses without declaring them.
+const VSHARED = { s2Time: 'float', s2Wind: 'vec4', s2SunDir: 'vec3', s2SunColor: 'vec3', s2Ambient: 'vec3', s2Env: 'vec4', s2Misc: 'vec4', s2Air: 'vec4', s2Noise: 'sampler2D', s2Fog: 'vec4', s2FogP: 'vec4' };
+function sharedFor(code, have) {
+  if (!code || code.includes('S2_UNIFORMS')) return '';
+  return Object.keys(VSHARED).filter(k => !have.includes(k) && new RegExp(`\\b${k}\\b`).test(code) && !new RegExp(`uniform[^;]*\\b${k}\\b`).test(code)).map(k => `uniform ${VSHARED[k]} ${k};`).join(' ');
+}
 const VERT_PARS = (f) => /* glsl */`
 varying vec3 vS2W;
 ${f.lite ? '' : `varying vec2 vS2Uv; uniform vec4 s2A;`}
 ${f.form ? 'attribute vec4 s2Edge; attribute vec4 s2EdgeDir; attribute vec4 s2Form; varying vec4 vS2E; varying vec4 vS2D; varying vec4 vS2F;' : ''}
 ${f.sway ? 'uniform float s2Time; uniform vec4 s2Wind; uniform vec4 s2Sway;' : ''}
+${sharedFor((f.vpars || '') + (f.vbegin || '') + (f.vworld || ''), f.sway ? ['s2Time', 's2Wind'] : [])}
 ${f.vpars || ''}
 `;
 
+const SWAY = `{
+  mat4 sm = modelMatrix;
+  #ifdef USE_INSTANCING
+  sm = modelMatrix * instanceMatrix;
+  #endif
+  vec3 o = sm[3].xyz, w = (sm * vec4(transformed, 1.)).xyz;
+  float hgt = clamp(w.y - o.y - s2Sway.y, 0., 14.);
+  float ph = dot(o.xz, vec2(.37, .21)) + dot(w.xz, vec2(.11, .07));
+  float gust = .6 + .4 * sin(s2Time * .7 + ph) ;
+  float amp = s2Sway.x * s2Wind.z * hgt * hgt / (hgt + 2.);
+  vec2 d = s2Wind.xy * (gust + .35 * sin(s2Time * 1.9 + ph * 1.7)) * amp;
+  vec3 fl = vec3(sin(s2Time * 5.3 + w.x * 3.1 + w.y), sin(s2Time * 4.1 + w.z * 2.7), cos(s2Time * 4.7 + w.y * 3.3)) * s2Sway.z * s2Wind.z * min(hgt, 1.);
+  vec3 dw = vec3(d.x, -length(d) * .2, d.y) + fl;
+  transformed += inverse(mat3(sm)) * dw;
+}`;
 const VERT_BEGIN = (f) => /* glsl */`
 ${f.lite ? '' : `vS2Uv = uv * s2A.x;`}
 ${f.form ? `vS2E = s2Edge; vS2D = s2EdgeDir; vS2F = s2Form;
@@ -60,21 +82,7 @@ ${f.form ? `vS2E = s2Edge; vS2D = s2EdgeDir; vS2F = s2Form;
   sc *= length(instanceMatrix[0].xyz);
   #endif
   vS2F.x = s2Form.x / max(sc, 1e-5); }` : ''}
-${f.sway ? `{
-  mat4 sm = modelMatrix;
-  #ifdef USE_INSTANCING
-  sm = modelMatrix * instanceMatrix;
-  #endif
-  vec3 o = sm[3].xyz, w = (sm * vec4(transformed, 1.)).xyz;
-  float hgt = max(w.y - o.y - s2Sway.y, 0.);
-  float ph = dot(o.xz, vec2(.37, .21)) + dot(w.xz, vec2(.11, .07));
-  float gust = .6 + .4 * sin(s2Time * .7 + ph) ;
-  float amp = s2Sway.x * s2Wind.z * hgt * hgt / (hgt + 2.);
-  vec2 d = s2Wind.xy * (gust + .35 * sin(s2Time * 1.9 + ph * 1.7)) * amp;
-  vec3 fl = vec3(sin(s2Time * 5.3 + w.x * 3.1 + w.y), sin(s2Time * 4.1 + w.z * 2.7), cos(s2Time * 4.7 + w.y * 3.3)) * s2Sway.z * s2Wind.z * min(hgt, 1.);
-  vec3 dw = vec3(d.x, -length(d) * .2, d.y) + fl;
-  transformed += inverse(mat3(sm)) * dw;
-}` : ''}
+${f.sway ? SWAY : ''}
 ${f.vbegin || ''}
 `;
 const VERT_WORLD = (f) => /* glsl */`
@@ -89,44 +97,50 @@ const VERT_WORLD = (f) => /* glsl */`
 ${f.vworld || ''}
 `;
 
-// Lighting shared by world and character surfaces.
-const LIGHT_GLOBALS = `float s2Sss = 0., s2Sheen = 0., s2Coat = 0., s2Occ = 1., s2Self = 1.;
+// Lighting shared by world and character surfaces. Custom code may set any of these per pixel in `emit`.
+const LIGHT_GLOBALS = `float s2Sss = 0., s2Sheen = 0., s2Coat = 0., s2Occ = 1., s2Self = 1., s2Thin = 0., s2Aniso = 0., s2RimK = 1., s2FillK = 1.;
 vec3 s2SunFull = vec3(0.);
-vec3 s2Scatter = vec3(0.);
+vec3 s2Scatter = vec3(0.), s2ScatterC = vec3(1.), s2Tan = vec3(0.);
 `;
+const LIGHT_INIT = 's2Sss = s2L.x; s2Sheen = s2L.y; s2Coat = s2L.z; s2RimK = s2L.w; s2FillK = s2L2.x; s2Thin = s2L2.y; s2Aniso = s2L2.w; s2ScatterC = s2SssC;';
 const LIGHT_PARS = (f) => /* glsl */`
 uniform vec4 s2L;      // sss, sheen, coat, rim scale
 uniform vec4 s2L2;     // fill scale, translucency, bounce scale, anisotropy
 uniform vec3 s2SssC;
 void s2Direct(const in IncidentLight L, const in vec3 P, const in vec3 N, const in vec3 V, const in vec3 CN, const in PhysicalMaterial m, inout ReflectedLight R){
   RE_Direct_Physical(L, P, N, V, CN, m, R);
-  ${f.sss || f.sheen || f.coat ? `float nl = dot(N, L.direction);` : ''}
+  ${f.sss || f.sheen || f.coat || f.aniso || f.direct ? 'float nl = dot(N, L.direction);' : ''}
   ${f.sss ? `if (s2Sss > 0.) {
     // light bleeds past the terminator, reddened by its path under the surface
-    vec3 w = s2Sss * (.35 + .65 * s2SssC);
+    vec3 w = s2Sss * (.35 + .65 * s2ScatterC);
     vec3 wrapped = clamp((vec3(nl) + w) / (1. + w), 0., 1.);
     wrapped = wrapped * wrapped * (3. - 2. * wrapped) * .5 + wrapped * .5;
     vec3 extra = max(wrapped - vec3(saturate(nl)), 0.);
     vec3 H = normalize(L.direction + N * .35);
-    float tr = pow(saturate(dot(V, -H)), 3.) * s2L2.y + saturate(-nl) * .25 * s2L2.y;
-    s2Scatter += L.color * (extra * .8 + tr * s2SssC * s2Sss) * m.diffuseColor * RECIPROCAL_PI;
+    float tr = pow(saturate(dot(V, -H)), 3.) * s2Thin + saturate(-nl) * .25 * s2Thin;
+    s2Scatter += L.color * (extra * .8 + tr * s2ScatterC * s2Sss) * m.diffuseColor * RECIPROCAL_PI;
   }` : ''}
-  ${f.sheen ? `{
+  ${f.sheen ? `if (s2Sheen > 0.) {
     float nv = saturate(dot(N, V));
     float rimv = pow(1. - nv, 3.5);
     vec3 sc = mix(m.diffuseColor, vec3(1.), .35);
     R.directDiffuse += L.color * sc * rimv * s2Sheen * saturate(nl * .6 + .4) * .5;
   }` : ''}
-  ${f.coat ? `{
+  ${f.coat ? `if (s2Coat > 0.) {
     vec3 H = normalize(L.direction + V); float nh = saturate(dot(N, H));
     float fr = .04 + .96 * pow(1. - saturate(dot(V, H)), 5.);
     R.directSpecular += L.color * min(pow(nh, 400.) * 60., 40.) * fr * s2Coat * saturate(nl);
   }` : ''}
-  ${f.aniso ? `{
-    vec3 T = normalize(cross(N, vec3(0., 1., .01)));
-    vec3 H = normalize(L.direction + V); float th = dot(T, H);
-    R.directSpecular += L.color * mix(m.diffuseColor, vec3(1.), .5) * pow(sqrt(max(1. - th * th, 0.)), 60.) * .25 * s2L2.w * saturate(nl);
+  ${f.aniso ? `if (s2Aniso > 0.) {
+    vec3 T = dot(s2Tan, s2Tan) > 0. ? s2Tan : ${f.hair ? 'normalize(vec3(0., 1., .05) - N * dot(N, vec3(0., 1., .05)) + 1e-4)' : 'normalize(cross(N, vec3(0., 1., .01)))'};
+    vec3 H = normalize(L.direction + V);
+    ${f.hair ? `// two shifted lobes along the strand: a pale one and a broader one in the hair's colour
+    float a1 = dot(normalize(T + N * .1), H), a2 = dot(normalize(T - N * .12), H);
+    float vis = smoothstep(-.1, .4, nl) * s2Aniso;
+    R.directSpecular += L.color * vis * (pow(sqrt(max(1. - a1 * a1, 0.)), 90.) * .12 + m.diffuseColor * pow(sqrt(max(1. - a2 * a2, 0.)), 20.) * .5);` : `float th = dot(T, H);
+    R.directSpecular += L.color * mix(m.diffuseColor, vec3(1.), .5) * pow(sqrt(max(1. - th * th, 0.)), 60.) * .25 * s2Aniso * saturate(nl);`}
   }` : ''}
+  ${f.direct || ''}
 }
 #undef RE_Direct
 #define RE_Direct s2Direct
@@ -145,30 +159,33 @@ const LIGHT_POST = (f) => /* glsl */`
   // bounce from the ground, strongest near the floor and on faces turned down
   float near = exp(-max(vS2W.y - s2Env.x, 0.) * .12);
   reflectedLight.indirectDiffuse += alb * s2Bounce * saturate(.55 - wN.y * .55) * (.35 + .65 * near) * s2Occ * s2L2.z;
-  ${f.sss ? `reflectedLight.indirectDiffuse += alb * s2SssC * s2Ambient * s2Sss * .12 * s2Occ;` : ''}
+  ${f.sss ? `reflectedLight.indirectDiffuse += alb * s2ScatterC * s2Ambient * s2Sss * .12 * s2Occ;` : ''}
   ${f.sheen ? `reflectedLight.indirectDiffuse += mix(alb, vec3(1.), .3) * s2Ambient * pow(1. - nv, 3.) * s2Sheen * .45 * s2Occ;` : ''}
   ${f.coat ? `#if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
-  reflectedLight.indirectSpecular += getIBLRadiance(V, nonPerturbedNormal, .08) * (.04 + .96 * pow(1. - nv, 5.)) * s2Coat * s2Occ;
+  if (s2Coat > 0.) reflectedLight.indirectSpecular += getIBLRadiance(V, nonPerturbedNormal, .08) * (.04 + .96 * pow(1. - nv, 5.)) * s2Coat * s2Occ;
   #endif` : ''}
   ${f.char ? `
   // character fill: a soft key from beside the lens keeps faces readable in any light
-  vec3 fd = normalize(vec3(-.45, .55, .7));
-  float fl = saturate(dot(normal, fd) * .6 + .4);
-  reflectedLight.indirectDiffuse += (alb + material.specularColor * metalnessFactor * .25) * s2Fill * fl * fl * s2L2.x;
+  vec3 fd = normalize(vec3(-.55, .55, .62));
+  float fl = saturate(dot(normal, fd) * .7 + .35);
+  reflectedLight.indirectDiffuse += (alb + material.specularColor * metalnessFactor * .25) * s2Fill * fl * fl * s2FillK * mix(.5, 1., s2Occ);
+  ${f.eye ? `// a steady catchlight keeps eyes alive
+  float glint = smoothstep(.985, .995, dot(reflect(-V, nonPerturbedNormal), normalize(vec3(-.4, .5, .75))));
+  reflectedLight.directSpecular += (s2Fill * 6. + s2Ambient * 2. + .15) * glint * s2FillK;` : `
   // rim, brighter on the side the key light comes from
   vec3 sv = normalize((viewMatrix * vec4(s2SunDir, 0.)).xyz);
-  float rim = pow(1. - nv, 3.);
-  float sideK = .35 + .65 * saturate(dot(normal, sv) * .7 + .5);
-  float back = .6 + .8 * saturate(-dot(V, sv));
-  reflectedLight.directDiffuse += s2Rim * rim * sideK * back * (.25 + alb * 1.5 + material.specularColor * .5) * s2L.w * saturate(wN.y * .6 + .8);` : `
+  float rim = smoothstep(.45, 1., 1. - nv); rim *= rim;
+  float sideK = .3 + .7 * saturate(dot(normal, sv) * .8 + .5);
+  float back = .7 + 1. * saturate(-dot(V, sv));
+  reflectedLight.directDiffuse += s2Rim * rim * sideK * back * (.3 + alb * 1.8 + material.specularColor * .5) * s2RimK * saturate(wN.y * .6 + .8) * mix(.4, 1., s2Occ);`}` : `
   float rim = pow(1. - nv, 4.);
-  reflectedLight.indirectDiffuse += s2Rim * rim * (.15 + alb) * .25 * s2L.w * s2Occ * saturate(wN.y * .5 + .6);`}
+  reflectedLight.indirectDiffuse += s2Rim * rim * (.15 + alb) * .25 * s2RimK * s2Occ * saturate(wN.y * .5 + .6);`}
 }
 `;
 
 const SUN_HOOK = (f) => (`#define S2_SUN_HOOK s2SunFull = directionalLight.color; if (s2Air.x > 0.) { vec2 dq = vS2W.xz - s2SunDir.xz / max(s2SunDir.y, .2) * vS2W.y; float dp = textureLod(s2Noise, dq * .045, 0.).g * .75 + textureLod(s2Noise, dq * .21 + s2Time * .004, 0.).g * .25; float dk = mix(1., .25 + .95 * smoothstep(.42, .6, dp), s2Air.x); directLight.color *= dk; s2SunVis *= min(dk, 1.); } ${f.sss ? `{
   vec3 sv = directLight.direction; float bk = pow(saturate(dot(geometryViewDir, -normalize(sv + geometryNormal * .4))), 4.);
-  s2Scatter += s2SunFull * (1. - s2SunVis) * bk * s2L2.y * .35 * s2Sss * s2SssC * material.diffuseColor * RECIPROCAL_PI; }` : ''} ${f.sunHook || ''}`).replace(/\n/g, ' ') + '\n';
+  s2Scatter += s2SunFull * (1. - s2SunVis) * bk * s2Thin * .35 * s2Sss * s2ScatterC * material.diffuseColor * RECIPROCAL_PI; }` : ''} ${f.sunHook || ''}`).replace(/\n/g, ' ') + '\n';
 
 // ---------------------------------------------------------------- full surface
 function fragPars(f) {
@@ -252,7 +269,7 @@ if (s2ok && s2A.y > 0.) {
     vec3 vt = vec3(dot(s2V, s2T), dot(s2V, s2Bt), dot(s2V, s2N));
     float facing = clamp(vt.z, 0., 1.);
     float n = max(4., floor(mix(float(S2_STEPS), max(4., float(S2_STEPS) * .3), facing) * (.5 + .5 * s2K) * s2Misc.w));
-    vec2 duv = -vt.xy / max(facing, .12) * D * s2PerM;
+    vec2 duv = -vt.xy / max(facing, .2) * D * s2PerM;
     float tMax = 2.;
     ${f.clip && f.form ? `if (s2E.y > 0.) {
       vec4 rate = -(s2Ex * duv.x + s2Ey * duv.y);
@@ -260,7 +277,7 @@ if (s2ok && s2A.y > 0.) {
       tMax = max(min(min(lim.x, lim.y), min(lim.z, lim.w)), 0.);
     }
     float cr = vS2F.x;
-    if (s2E.y > 0. && cr > .2 && facing < .6 && facing * facing / (2. * cr) < D) {
+    if (s2E.y > 0. && cr > .2 && cr < 12. && facing < .6 && facing * facing / (2. * cr) < D) {
       // follow the chord through a rounded shell; a ray that comes out the far side is cut away
       float len = min(2. * facing / cr, D * 10.), t0 = 0., g0 = (1. - s2H(s2Uv0)) * D; bool found = g0 <= D * .004; float sHit = 0.;
       vec2 st = -vt.xy * s2PerM;
@@ -342,7 +359,7 @@ vec2 s2Bend = vec2(0.); float s2Pool = 0.;
   float halfM = s2Half > 0. ? s2Half / max(s2PerM.x, 1e-4) : 1.;
   float bw = clamp(halfM * .3, .004, .025);
   vec4 bev = 1. - smoothstep(vec4(0.), vec4(bw), ed);
-  s2Bend = -(vec2(dot(bev, s2Ex), dot(bev, s2Ey))) * .9 * nearK;
+  s2Bend = -(vec2(dot(bev, s2Ex), dot(bev, s2Ey))) * .6 * nearK;
   float ww = clamp(halfM * .5, .01, .09) * (.4 + s2B.x);
   s2WearK = max(1. - smoothstep(0., ww, eMin + (s2wr.b - .5) * ww * 1.6 + (fine - .5) * ww * .5), vS2F.y * smoothstep(.25, .6, s2wr.b + vS2F.y * .3));
   s2Cav = max(s2Cav, vS2F.z * .6);` : ''}
@@ -456,7 +473,8 @@ ${f.lava ? `{
   diffuseColor.rgb *= .35;
 }` : ''}
 totalEmissiveRadiance *= s2Misc.y;
-s2Sss = s2L.x * (1. - s2MossK * .5); s2Sheen = s2L.y; s2Coat = s2L.z * (1. - s2GrimeK);
+${LIGHT_INIT}
+s2Sss *= 1. - s2MossK * .5; s2Coat *= 1. - s2GrimeK;
 ${f.lib ? 's2Occ = mix(1., s2MT.r, .6) * mix(1., .85 + .15 * s2Hit, s2K);' : 's2Occ = mix(1., .65 + .35 * s2Hit, s2K);'}
 s2Occ *= 1. - s2Seam * .4;
 `;
@@ -485,42 +503,60 @@ ${f.out || ''}
 `;
 }
 
-const swap = (src, inc, code) => src.replace(`#include <${inc}>`, () => code);
+// Replaces a chunk. If an earlier patch already expanded the chunk, the code goes around its text.
+const swap0 = (src, inc, code, prev) => {
+  const tag = `#include <${inc}>`;
+  if (src.includes(tag)) return src.replace(tag, () => code);
+  const body = prev && THREE.ShaderChunk[inc];
+  if (body && src.includes(body)) return src.replace(body, () => code.replace(tag, () => body));
+  return src;
+};
 function hashKey(s) { let a = 0x811c9dc5, b = 5381; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = (Math.imul(b, 33) + c) | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); }
 
 // Installs the surface shader on a standard material. `f` selects features; `uni` holds its own uniforms.
 // An onBeforeCompile the material already had runs first.
-export function install(mat, f, uni) {
-  const prev = mat.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? mat.onBeforeCompile : null;
-  const prevKey = prev ? mat.customProgramCacheKey() : '';
+// `hook` lets a later change reach callers who wrapped onBeforeCompile in the meantime.
+export function install(mat, f, uni, hook) {
+  const prev = hook ? hook.prev : mat.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? mat.onBeforeCompile : null;
+  const prevKey = hook ? hook.prevKey : prev ? mat.customProgramCacheKey() : '';
   const key = 's2|' + hashKey(Object.keys(f).sort().map(k => `${k}=${f[k]}`).join(',')) + '|' + prevKey;
-  const state = { f, uni, prev, prevKey };
-  mat.onBeforeCompile = function (sh, r) {
+  if (!hook) {
+    hook = { prev, prevKey };
+    const h = hook;
+    mat.onBeforeCompile = h.outer = function (sh, r) { h.run.call(this, sh, r); };
+    mat.customProgramCacheKey = () => h.key;
+  }
+  const state = { f, base: f, uni, prev, prevKey, hook, ext: null };
+  const swap = (src, inc, code) => swap0(src, inc, code, prev);
+  hook.key = key;
+  hook.run = function (sh, r) {
     if (prev) prev.call(this, sh, r);
     Object.assign(sh.uniforms, U, uni);
     let v = sh.vertexShader, s = sh.fragmentShader;
     v = swap(v, 'common', '#include <common>\n' + VERT_PARS(f));
     v = swap(v, 'begin_vertex', '#include <begin_vertex>\n' + VERT_BEGIN(f));
     v = swap(v, 'project_vertex', '#include <project_vertex>\n' + VERT_WORLD(f));
-    const pars = f.lite ? f.fpars || '' : fragPars(f);
+    const pars = (f.lite ? f.fpars || '' : fragPars(f)).replace(GLSL_UNIFORMS, '');
     s = swap(s, 'common', `#include <common>\n${GLSL_UNIFORMS}\n${GLSL_COMMON}\nvarying vec3 vS2W;\n${LIGHT_GLOBALS}`);
     s = swap(s, 'clipping_planes_pars_fragment', '#include <clipping_planes_pars_fragment>\n' + pars);
     // a shader that brings its own lighting model keeps it
     const own = prev && /RE_Direct|lights_fragment_begin/.test(s.replace('#include <lights_fragment_begin>', ''));
-    s = swap(s, 'lights_physical_pars_fragment', '#include <lights_physical_pars_fragment>\n' + (own ? LIGHT_PARS({}).replace(/#undef RE_Direct\n#define RE_Direct s2Direct/, '') : LIGHT_PARS(f) + SUN_HOOK(f)));
+    s = swap(s, 'lights_physical_pars_fragment', '#include <lights_physical_pars_fragment>\n' + (own ? LIGHT_PARS({}).replace(/#undef RE_Direct\n#define RE_Direct s2Direct/, '') + SUN_HOOK({ sunHook: f.sunHook }) : LIGHT_PARS(f) + SUN_HOOK(f)));
     if (f.lite) {
       if (f.map) s = swap(s, 'map_fragment', f.map);
       if (f.color) s = swap(s, 'color_fragment', '#include <color_fragment>\n' + f.color);
       if (f.rough) s = swap(s, 'roughnessmap_fragment', '#include <roughnessmap_fragment>\n' + f.rough);
       if (f.metal) s = swap(s, 'metalnessmap_fragment', '#include <metalnessmap_fragment>\n' + f.metal);
-      if (f.normal) s = swap(s, 'normal_fragment_maps', '#include <normal_fragment_maps>\n' + f.normal);
-      s = swap(s, 'emissivemap_fragment', `#include <emissivemap_fragment>\ns2Sss = s2L.x; s2Sheen = s2L.y; s2Coat = s2L.z;\n${f.emit || ''}`);
+      if (f.normal || f.keepN) s = swap(s, 'normal_fragment_maps', (f.keepN ? '#ifndef FLAT_SHADED\nnormal = normalize(vNormal);\n#endif\n' : '') + '#include <normal_fragment_maps>\n' + (f.normal || ''));
+      s = swap(s, 'emissivemap_fragment', `#include <emissivemap_fragment>\n${LIGHT_INIT}\n${f.weather ? `if (s2Env.y + s2Env.z > 0.) { float up = inverseTransformDirection(normal, viewMatrix).y;
+  diffuseColor.rgb = mix(diffuseColor.rgb * (1. - s2Env.y * .3), vec3(.8, .85, .92), s2Env.z * smoothstep(.3, .8, up) * .8); roughnessFactor = mix(roughnessFactor, min(roughnessFactor, .35), s2Env.y); }` : ''}\n${f.emit || ''}`);
       if (f.out) s = swap(s, 'opaque_fragment', f.out + '\n#include <opaque_fragment>');
     } else {
-      s = swap(s, 'map_fragment', surfaceBegin(f) + (f.lib ? surfaceColor(f) : '#include <map_fragment>') + (f.color || ''));
+      s = swap(s, 'map_fragment', surfaceBegin(f) + (f.lib ? surfaceColor(f) : '#include <map_fragment>'));
+      if (f.color) s = swap(s, 'color_fragment', '#include <color_fragment>\n' + f.color);
       s = swap(s, 'alphamap_fragment', '#include <alphamap_fragment>\n' + weather(f));
       s = swap(s, 'metalnessmap_fragment', '');
-      s = swap(s, 'roughnessmap_fragment', roughMetal(f) + (f.rough || ''));
+      s = swap(s, 'roughnessmap_fragment', roughMetal(f) + (f.rough || '') + '\n' + (f.metal || ''));
       s = swap(s, 'normal_fragment_maps', (f.keepNormal ? '#include <normal_fragment_maps>' : normalsChunk(f)) + (f.normal || ''));
       s = swap(s, 'emissivemap_fragment', emissive(f) + (f.emit || ''));
       s = swap(s, 'opaque_fragment', output(f) + '\n#include <opaque_fragment>');
@@ -529,7 +565,6 @@ export function install(mat, f, uni) {
     s = swap(s, 'aomap_fragment', '#include <aomap_fragment>\n' + (f.pre || '') + LIGHT_POST(f) + (f.lite ? '' : afterLight(f)) + (f.light || ''));
     sh.vertexShader = v; sh.fragmentShader = s;
   };
-  mat.customProgramCacheKey = () => key;
   Object.defineProperty(mat, 's2', { value: state, configurable: true, writable: true, enumerable: false });
   mat.needsUpdate = true;
   return mat;
@@ -537,16 +572,55 @@ export function install(mat, f, uni) {
 
 export function uninstall(mat) {
   const st = mat.s2; if (!st) return;
-  if (st.prev) { mat.onBeforeCompile = st.prev; mat.customProgramCacheKey = () => st.prevKey; }
-  else { delete mat.onBeforeCompile; delete mat.customProgramCacheKey; }
+  st.hook.run = function (sh, r) { st.prev?.call(this, sh, r); }; st.hook.key = st.prevKey;
+  if (mat.onBeforeCompile === st.hook.outer) {
+    if (st.prev) { mat.onBeforeCompile = st.prev; mat.customProgramCacheKey = () => st.prevKey; }
+    else { delete mat.onBeforeCompile; delete mat.customProgramCacheKey; }
+  }
   delete mat.s2;
 }
 
+// Installs again with other features, keeping whatever `extend` added.
+export function reinstall(mat, f, uni) {
+  const st = mat.s2;
+  install(mat, f, uni, st?.hook);
+  if (st?.ext) return extend(mat, st.ext.code, st.ext.uni);
+  if (st && mat.onBeforeCompile !== st.hook.outer) mat.dispose();
+  return mat;
+}
+
 // Adds shader pieces to a material that already carries the surface shader.
-export function extend(mat, extra, uni) {
+export function extend(mat, extra, uni = {}) {
   const st = mat.s2; if (!st) return mat;
-  const f = { ...st.f };
-  for (const k in extra) f[k] = typeof extra[k] === 'string' ? (f[k] || '') + '\n' + extra[k] : extra[k];
-  uninstall(mat);
-  return install(mat, f, { ...st.uni, ...uni });
+  const f = { ...st.f }, code = { ...st.ext?.code };
+  for (const k in extra) {
+    const v = extra[k]; if (v === undefined || v === null || v === '') continue;
+    const join = o => (typeof v === 'string' && o[k] ? o[k] + '\n' + v : v);
+    f[k] = join(f); code[k] = join(code);
+  }
+  // per-pixel controls switch on the lighting they drive
+  const all = [f.emit, f.color, f.normal, f.rough, f.pre, f.map].join('\n');
+  for (const [v, k] of [['s2Sss', 'sss'], ['s2Thin', 'sss'], ['s2Sheen', 'sheen'], ['s2Coat', 'coat'], ['s2Aniso', 'aniso']]) if (new RegExp(`\\b${v}\\s*[*+-]?=`).test(all)) f[k] = 1;
+  if (/\bs2Tan\s*=/.test(all)) f.hair = f.aniso = 1;
+  install(mat, f, { ...st.uni, ...uni }, st.hook);
+  mat.s2.base = st.base; mat.s2.ext = { code, uni: { ...st.ext?.uni, ...uni } };
+  if (mat.onBeforeCompile !== st.hook.outer) mat.dispose(); // a wrapper may hold a stale cache key
+  return mat;
+}
+
+// Shadow caster that sways with its material.
+const depths = new WeakMap();
+export function swayDepth(mat) {
+  if (!mat.s2?.f.sway) return null;
+  let d = depths.get(mat);
+  if (!d) {
+    d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: mat.map, alphaMap: mat.alphaMap, alphaTest: mat.alphaTest });
+    d.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, { s2Time: U.s2Time, s2Wind: U.s2Wind, s2Sway: mat.s2.uni.s2Sway });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float s2Time; uniform vec4 s2Wind; uniform vec4 s2Sway;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + SWAY);
+    };
+    d.customProgramCacheKey = () => 's2sway';
+    depths.set(mat, d);
+  }
+  return d;
 }

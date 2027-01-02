@@ -52,8 +52,8 @@ export default {
       const DESK = { pos: [0.35, 1.45, 14.0], look: [0, 0.92, 14.7] };
       shot(g, DESK.pos, DESK.look, { fov: 40, blend: 0.6 });
       await pour(g, { text: 'Hold {act} to pour the tea. Stop at the mark.', cups: [{ label: "Fiona's cup", at: 0.7 }, { label: 'Your cup', at: 0.6 }],
-        onCup: i => { pot.set({ pos: up(set.cups[i].pos, 0.25) }); k.play('give', { dur: 2 }); },
-        update: (v, on, i) => { set.cups[i].data.fill = v; pot.rot[2] = damp(pot.rot[2], on ? 0.9 : 0.2, 8, 1 / 60); } });
+        onCup: i => { const c = set.cups[i].pos; pot.set({ pos: [c[0] + 0.2, c[1] + 0.12, c[2]], rot: [0, 0, 0.2] }); k.play('give', { dur: 2 }); },
+        update: (v, on, i) => { set.cups[i].data.fill = v; pot.rot[2] = damp(pot.rot[2], on ? 0.8 : 0.2, 8, 1 / 60); } });
       pot.set({ pos: [0.6, 0.85, 14.6], rot: [0, W, 0] });
       await g.cinema(async () => { g.cam.frame(k, 'close', { angle: 0.3 }); k.hold('vial'); vial.show(false); k.play('look_hands'); g.music('tension', { level: 0.4 }); await g.wait(1.6); });
       shot(g, [0.1, 1.3, 14.15], up(set.cups[0].pos, 0.12), { fov: 36, blend: 0.5 });

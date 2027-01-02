@@ -372,7 +372,7 @@ export function climb(g, o) {
       for (const sp of s.spills) if (o.where) {
         const a = U.at(g, o.where(sp.x - T.spillWidthM / 2, s.y + 5), w, h), b = U.at(g, o.where(sp.x + T.spillWidthM / 2, s.y - 3), w, h); if (!a || !b) continue;
         const x = Math.min(a[0], b[0]), ww = Math.abs(b[0] - a[0]), y = Math.min(a[1], b[1]), hh = Math.abs(b[1] - a[1]);
-        c.fillStyle = sp.on ? 'rgba(255,255,250,0.75)' : `rgba(255,90,60,${0.15 + 0.25 * (sp.t / sp.warn)})`; c.fillRect(x, y, ww, hh);
+        c.fillStyle = sp.on ? o.spill || 'rgba(255,255,250,0.75)' : `rgba(255,90,60,${0.15 + 0.25 * (sp.t / sp.warn)})`; c.fillRect(x, y, ww, hh);
         c.strokeStyle = sp.on ? '#fff' : U.RED; c.lineWidth = 3; c.setLineDash?.([10, 8]); c.strokeRect(x, y, ww, hh); c.setLineDash?.([]);
         if (!sp.on) U.arrow(c, x + ww / 2, Math.max(h * 0.25, y + 30), 16, Math.PI / 2, U.RED);
       }

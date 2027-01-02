@@ -46,6 +46,7 @@ Bevel visible edges by 1–3 cm. The renderer finds convex edges, including beve
 ## Look development
 - `node tests/shrek-2/tools/serve.mjs 8420`, then `/tests/shrek-2/gfx/lookdev.html?scene=village&light=golden&q=high`. Scenes: village hall materials relief water coast decals flora, `model&glb=<path>`, or any stage id.
 - `node tests/shrek-2/gfx/shoot.mjs village hall:tavern --lights day,night --q high --measure --out /tmp/dev`
+- `node tests/shrek-2/gfx/survey.mjs [all|act|stage|chapter] --built --q medium` shoots every stage through its chapter's camera and compares brightness and saturation with the film.
 
 ## Rebuilding assets
 `pip install numpy pillow scipy opencv-python-headless`. Downloads are cached in `$S2_CACHE` (default `/tmp/s2-src`).

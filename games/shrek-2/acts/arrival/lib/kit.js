@@ -102,8 +102,8 @@ export function crowd(g, id, n, o) {
 
 // Vehicles with fixed seats [r,u,f].
 export const SEATS = {
-  onion: { size: [2.8, 3.4, 3.6], seats: { driver: [0, 1.5, 1.9], a: [0.55, 1.05, -0.2], b: [-0.55, 1.05, -0.2], back: [0, 1.5, -1.9] } },
-  fairy: { size: [2.6, 3.2, 5], seats: { driver: [0, 1.6, 2.6], a: [0.5, 1, -0.8], b: [-0.5, 1, -0.8], c: [0, 1, 0.6] } },
+  onion: { size: [2.8, 3.4, 3.6], seats: { driver: [0, 1.5, 1.9], a: [0.5, 1.05, -0.4], b: [-0.5, 1.05, -0.4], back: [0, 1.5, -1.95] } },
+  fairy: { size: [2.6, 3.2, 5], seats: { driver: [0, 1.5, 2.05], a: [0.45, 1.3, -1.35], b: [-0.45, 1.3, -1.35], c: [0, 1.3, 0.75] } },
 };
 export function vehicle(g, id, kind, where, o = {}) {
   const v = prop(g, id, kind, where, { size: SEATS[kind].size, seats: SEATS[kind].seats, ...o });
@@ -134,15 +134,14 @@ export const diff = g => T.easyMul[g.difficulty] ?? 1;
 export const lenient = g => T.windowMul[g.difficulty] ?? 1;
 export const sfx = (g, name, o = {}) => g.sound(name, { rate: 0.94 + g.rand() * 0.12, ...o });
 
-// g.cam.shot throws in core when `dur` is missing, so every scene of this act goes through a guard.
-export function guard(g) {
-  const c = g.cam; if (c.guarded) return; c.guarded = true; const raw = c.shot.bind(c);
-  c.shot = o => { if (o.dur) return raw(o); raw({ ...o, dur: 1e-4 }); const s = c.shotState; if (s) { s.t = 1; c.update(0, 0); } return g.promise(r => r(true)); };
-}
-// Wrap a chapter so each scene installs the guard first.
-export const chapter = def => ({ ...def, scenes: def.scenes.map(sc => ({ ...sc, run: g => { guard(g); return sc.run(g); } })) });
+export const chapter = def => def;
 // npc(g, ref, where, o) or npc(g, id, ref, where, o); safe with bare mark names.
 export function npc(g, a, b, c, d) {
   if (typeof c === 'string' || Array.isArray(c) || (c && c.pos)) return g.spawn(a, b, c, d || {});
   return g.spawn(a.split(':')[0], a, b, c || {});
 }
+
+// The warm late-afternoon light of the kingdom.
+export const GOLDEN = { sun: { color: '#ffd09a', intensity: 3.6 }, sky: { top: '#3f6cb8', mid: '#8aa4d0', horizon: '#f6d0a8', glow: '#ffc080', cloudColor: '#ffe0c0', cloudShade: '#9a90b0' },
+  ambient: { color: '#b8b8d8', intensity: 0.55 }, fog: { color: '#e8c8b0', density: 0.0016 }, vol: 0.6 };
+export const golden = g => g.light('golden', GOLDEN);

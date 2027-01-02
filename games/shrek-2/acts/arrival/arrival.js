@@ -1,5 +1,5 @@
 import lines from './lines/arrival.js';
-import { chapter, npc, P, at, up, prop, say, chat, bark, banter, line, converse, face, glide, cut, secret, vehicle, travel, crowd, T, N, S, E, W, lerp, mix, clamp, damp } from './lib/kit.js';
+import { chapter, golden, npc, P, at, up, prop, say, chat, bark, banter, line, converse, face, glide, cut, secret, vehicle, travel, crowd, T, N, S, E, W, lerp, mix, clamp, damp } from './lib/kit.js';
 import { drive, game } from './lib/games.js';
 import { route } from './lib/geo.js';
 import { C, mark } from './lib/hud.js';
@@ -67,10 +67,10 @@ async function stroll(g, lead, mate, z0, z1, list, o = {}) {
 export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'], cast: ['shrek', 'fiona', 'donkey', 'harold', 'lillian', 'herald:announcer', 'guard', 'guard:traffic', 'servant', 'townswoman', 'dove', 'horse:white', 'dwarf:driver'], fx: ['doves', 'feathers'],
   scenes: [
     { id: 'gate', title: 'The Kingdom Ahead', film: [672, 683], stage: 'city', variant: 'day', async run(g) {
-      const { v, d } = party(g, [0, 0, 195, N]); g.music('kingdom'); g.light('golden');
+      const { v, d } = party(g, [0, 0, 195, N]); g.music('kingdom'); golden(g);
       await g.cinema(async () => {
         travel(g, v, [[0, 0, 180], [0, 0, 165]], 5);
-        g.cam.shot({ pos: [3, 3, 200], look: [0, 3, 170], fov: 45, dur: 5, to: { pos: [10, 14, 215], look: [0, 20, 0] } });
+        g.cam.shot({ pos: [3, 3, 200], look: [0, 4, 170], fov: 45, dur: 5, to: { pos: [14, 48, 225], look: [10, 30, -150] } });
         await g.wait(1); await say(g, 'gate.1'); await g.wait(0.5);
       });
       const R = road(v.pos[2], 112);
@@ -78,7 +78,7 @@ export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'],
     } },
 
     { id: 'cruise', title: 'The Boulevard', film: [683, 715], stage: 'city', variant: 'day', async run(g) {
-      const { v, d } = party(g, [2, 0, 112, N]); g.music('kingdom', { level: 0.7 }); g.light('golden');
+      const { v, d } = party(g, [2, 0, 112, N]); g.music('kingdom', { level: 0.7 }); golden(g);
       folk(g, 30, 115, 40);
       const R = route([[2.5, 0, 112], [2.5, 0, 70], [2.5, 0, 32]], 2), B = banter(g);
       traffic(g, v, 2);
@@ -104,7 +104,7 @@ export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'],
     } },
 
     { id: 'parade', title: 'An Adoring Crowd', film: [715, 746], stage: 'city', variant: 'day', async run(g) {
-      const { v, d } = party(g, [0, 0, 30, N]); g.music('kingdom', { level: 0.9 }); g.light('golden');
+      const { v, d } = party(g, [0, 0, 30, N]); g.music('kingdom', { level: 0.9 }); golden(g);
       const fans = [0, 1, 2].map(i => npc(g, 'fan' + i, 'townswoman', [9.5, 0, 8 + i * 1.3, W]));
       await g.cinema(async () => {
         g.cam.shot({ pos: [5, 1.8, 6], look: fans[0], fov: 40 }); fans[0].play('point'); await say(g, 'crowd.1', { actor: 'fan0' });
@@ -122,11 +122,13 @@ export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'],
         action: () => { if (cool > 0) return; cool = 1; waves++; gauges[0].v = clamp(0.2 + waves * 0.12); g.sound('crowd_cheer', { vol: 0.5 }); g.fx('confetti', { pos: up(v.pos, 3) }); g.fx('petals', { pos: v.at(waves % 2 ? 5 : -5, 3, 2) }); g.score(30); d.play('cheer'); },
         update: (s, dt, i) => { cool -= dt; if (g.auto && cool <= -1) i.tap('act'); } });
       void cr; void tail;
-      await B.done(4); await g.fadeOut(0.4);
+      await B.done(4);
+      await g.cinema(async () => { travel(g, v, [[0, 0, -136]], 6); await g.cam.shot({ pos: [2, 6, v.pos[2] + 12], look: [0, 8, -160], fov: 50, dur: 3, to: { pos: [4, 14, v.pos[2] + 16], look: [30, 55, -320] } }); });
+      await g.fadeOut(0.4);
     } },
 
     { id: 'palace', title: 'The Palace', film: [746, 787], stage: 'palace-front', variant: 'day', async run(g) {
-      const { v } = party(g, [14, 0, 70, -2.8]); const Q = square(g); g.music('kingdom', { level: 1 }); g.light('golden');
+      const { v } = party(g, [14, 0, 70, -2.8]); const Q = square(g); g.music('kingdom', { level: 1 }); golden(g);
       await g.cinema(async () => {
         await g.cam.shot({ pos: [40, 30, 80], look: [0, 25, -40], fov: 45, dur: 4, to: { pos: [15, 16, 60], look: [0, 18, -40] } });
       });
@@ -142,7 +144,7 @@ export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'],
     } },
 
     { id: 'reveal', title: 'Here We Go', film: [787, 822], stage: 'palace-front', variant: 'day', async run(g) {
-      const v = vehicle(g, 'cart', 'onion', [0, 0, 28, W]), Q = square(g); g.light('golden'); g.music('tension', { level: 0.5 });
+      const v = vehicle(g, 'cart', 'onion', [0, 0, 28, W]), Q = square(g); golden(g); g.music('tension', { level: 0.5 });
       const sh = g.hero('shrek', [0.8, 0, 25.5, N], { control: 'none' }), fi = npc(g, 'fiona', [-0.8, 0, 25.5, N]), d = npc(g, 'donkey', [2.6, 0, 26, N]);
       for (const a of [sh, fi, d]) a.show(false);
       await g.cinema(async () => {
@@ -171,7 +173,7 @@ export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'],
     } },
 
     { id: 'walk', title: 'The Long Walk', film: [822, 876], stage: 'palace-front', variant: 'quiet', async run(g) {
-      vehicle(g, 'cart', 'onion', [0, 0, 28, W]); const Q = square(g, 'idle'); g.light('golden'); g.music('awkward');
+      vehicle(g, 'cart', 'onion', [0, 0, 28, W]); const Q = square(g, 'idle'); golden(g); g.music('awkward');
       const sh = g.hero('shrek', [0.8, 0, 20, N]), fi = npc(g, 'fiona', [-0.8, 0, 20, N]);
       for (let i = 0; i < 4; i++) npc(g, 'pf' + i, 'villager', [(i % 2 ? 1 : -1) * 3.6, 0, 14 - i * 4, i % 2 ? W : E], { held: { hand_r: i % 2 ? 'torch' : 'pitchfork' } });
       await stroll(g, sh, fi, 20, 14, g.group('walk1'), {});
@@ -195,7 +197,7 @@ export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'],
     } },
 
     { id: 'meet', title: 'Meet the Parents', film: [876, 901], stage: 'palace-front', variant: 'quiet', async run(g) {
-      vehicle(g, 'cart', 'onion', [0, 0, 28, W]); const Q = square(g, 'idle'); g.light('golden'); g.music('awkward', { level: 0.3 });
+      vehicle(g, 'cart', 'onion', [0, 0, 28, W]); const Q = square(g, 'idle'); golden(g); g.music('awkward', { level: 0.3 });
       const sh = g.hero('shrek', [0.8, 0, 3, N], { kit: 'stroll' }), fi = npc(g, 'fiona', [-0.8, 0, 1.5, N]);
       Q.k.place([-0.8, 0, -2.5, S]); Q.q.place([0.8, 0, -2.5, S]);
       await g.reach([0.8, 0, 0.5], { text: 'Meet your in-laws', r: 1 });
