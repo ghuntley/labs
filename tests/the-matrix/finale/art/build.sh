@@ -7,7 +7,7 @@ set -e
 cd "$(dirname "$0")/../../../.."
 A=tests/the-matrix/finale/art
 if [ $# -eq 0 ]; then
-  for t in tex_machines tex_atlas tex_city tex_world; do python3 $A/$t.py; done
+  for t in tex_machines tex_atlas tex_atlas_maps tex_walls tex_street tex_city tex_world tex_detail; do python3 $A/$t.py; done
   set -- neb sentinel sewer hotel subway street tenement city
 fi
 for m in "$@"; do blender -b --python-exit-code 1 --python $A/$m.py; done

@@ -4,7 +4,7 @@
 Every `.glb` in this folder (`hotel`, `sewer`, `neb`, `sentinel`, `subway`, `street`, `tenement`, `city`) was modelled procedurally in Blender by the scripts in `tests/the-matrix/finale/art/`. No third-party models are included.
 
 ## Scanned surfaces
-These textures are resized, colour graded and weathered from scans published by [Poly Haven](https://polyhaven.com) under [CC0 1.0](https://polyhaven.com/license). `tex_world.py` builds them.
+These textures are resized, colour graded and weathered from scans published by [Poly Haven](https://polyhaven.com) under [CC0 1.0](https://polyhaven.com/license). `tex_world.py`, `tex_machines.py` and `tex_detail.py` build them, and pack the scans' displacement into the blue channel of the normal maps.
 
 | Files | Source | Licence |
 | --- | --- | --- |
@@ -32,9 +32,18 @@ These textures are resized, colour graded and weathered from scans published by 
 | `tex/gravel_*` | [Bicolour Gravel](https://polyhaven.com/a/bicolour_gravel) | CC0 1.0 |
 | `tex/slab_*` | [Large Floor Tiles 02](https://polyhaven.com/a/large_floor_tiles_02) | CC0 1.0 |
 | `tex/block_*` | [Concrete Block Wall](https://polyhaven.com/a/concrete_block_wall) | CC0 1.0 |
+| `tex/cobble_*` | [Square Cobblestone](https://polyhaven.com/a/square_cobblestone) | CC0 1.0 |
+| `tex/ashlar_*` | [Concrete Wall 008](https://polyhaven.com/a/concrete_wall_008) | CC0 1.0 |
+| `tex/bark_*` | [Tree Bark 03](https://polyhaven.com/a/tree_bark_03) | CC0 1.0 |
+| `tex/cavern_*` | [Concrete Wall 006](https://polyhaven.com/a/concrete_wall_006) | CC0 1.0 |
+| `tex/rock_*` | [Rock Face 03](https://polyhaven.com/a/rock_face_03) | CC0 1.0 |
+| `tex/dmatte_*` | [Grey Plaster](https://polyhaven.com/a/grey_plaster) | CC0 1.0 |
+| `tex/dpaint_*` | [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) | CC0 1.0 |
+| `tex/diron_*` | [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) | CC0 1.0 |
+| `tex/dgrain_*` | [Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01) | CC0 1.0 |
 
 ## Procedural textures
-`tile`, `fac1`–`fac4`, `roof`, `grate`, `fence`, `awning` (`tex_world.py`), `roofs`, `sprawl` (`tex_city.py`), `hull`, `skin`, `tent`, `cavern`, `rock`, `water` (`tex_machines.py`) and the `decal` and `signs` atlases (`tex_atlas.py`) are generated in code. All signage and graffiti text is original.
+`tile`, `fac1`–`fac4`, `roof`, `grate`, `fence`, `awning` (`tex_world.py`), `roofs`, `sprawl` (`tex_city.py`), `leaves`, `shops`, `net` (`tex_street.py`), `walls` (`tex_walls.py`), `hull`, `skin`, `tent`, `water` (`tex_machines.py`), `dgloss`, `dsack`, `dmetal`, `dcard`, `dsheet`, `dcanvas` (`tex_detail.py`) and the `decal` and `signs` atlases (`tex_atlas.py`, `tex_atlas_maps.py`) are generated in code. All signage and graffiti text is original.
 
 ## Fonts rasterised into the atlases
 No font files ship with the game. Lettering in `tex/signs_c.webp` and `tex/decal_c.webp` was drawn with:

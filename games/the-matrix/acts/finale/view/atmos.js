@@ -29,12 +29,16 @@ export function mist(box, n, o = {}) {
   return mesh;
 }
 
+// Open water: a dark, smooth dielectric that reflects by Fresnel. The renderer's screen-space reflections
+// carry the lights on it; a planar reflection would draw the whole cavern again for little more.
 export async function water(R, w, d, o = {}) {
   const n = (await R.assets.texture(A + 'tex/water_n.webp', { repeat: true })).clone(); n.needsUpdate = true; n.repeat.set(w / (o.tile || 20), d / (o.tile || 20));
-  const m = new THREE.MeshStandardMaterial({ color: o.color ?? 0x0a1014, roughness: o.rough ?? 0.12, metalness: o.metal ?? 0.6, normalMap: n, normalScale: new THREE.Vector2(o.bump ?? 0.5, o.bump ?? 0.5) });
+  const m = new THREE.MeshStandardMaterial({ color: o.color ?? 0x0a1014, roughness: o.rough ?? 0.1, metalness: 0, normalMap: n, normalScale: new THREE.Vector2(o.bump ?? 0.5, o.bump ?? 0.5) });
+  m.name = 'water'; m.userData.finish = false;
   if (o.env) { m.envMap = o.env; m.envMapIntensity = o.envK ?? 0.4; }
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); mesh.rotation.x = -Math.PI / 2; mesh.receiveShadow = true;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); mesh.rotation.x = -Math.PI / 2; mesh.receiveShadow = true; mesh.name = 'water';
   mesh.userData.update = dt => { n.offset.x += dt * 0.01; n.offset.y += dt * 0.03; };
+  mesh.userData.dispose = () => { n.dispose(); m.dispose(); mesh.geometry.dispose(); };
   return mesh;
 }
 
@@ -64,28 +68,7 @@ export function fall(from, dir, drop, width, o = {}) {
   const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 4; mesh.userData.noAO = true; mesh.userData.update = dt => { m.uniforms.t.value += dt; }; return mesh;
 }
 
-// Jagged electric arcs between points, rebuilt a few times a second.
-export function arcs(n = 12, o = {}) {
-  const SEG = 10, pos = new Float32Array(n * SEG * 6), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const m = new THREE.LineBasicMaterial({ color: new THREE.Color(o.color ?? 0x88bbff).multiplyScalar(o.k ?? 4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-  const l = new THREE.LineSegments(g, m); l.frustumCulled = false; l.visible = false; l.userData.noAO = true;
-  let acc = 0;
-  // gen(i) -> [a, b] or null
-  l.userData.update = (dt, gen, jit = 1) => {
-    l.visible = !!gen; if (!gen) return; acc -= dt; if (acc > 0) return; acc = 0.05;
-    for (let i = 0; i < n; i++) {
-      const s = gen(i); let p = s ? s[0] : [0, 0, 0];
-      for (let j = 1; j <= SEG; j++) {
-        let q = p; if (s) { const t = j / SEG, e = j === SEG ? 0 : jit; q = [0, 1, 2].map(c => s[0][c] + (s[1][c] - s[0][c]) * t + (Math.random() - 0.5) * e); }
-        pos.set([...p, ...q], (i * SEG + j - 1) * 6); p = q;
-      }
-    }
-    g.attributes.position.needsUpdate = true;
-  };
-  return l;
-}
-
-// Expanding shell for shockwaves and the EMP.
+// Expanding shell for bursts.
 export function shell(color = 0x88bbff) {
   const m = new THREE.ShaderMaterial({
     uniforms: { color: { value: new THREE.Color(color) }, k: { value: 0 }, t: { value: 0 } },

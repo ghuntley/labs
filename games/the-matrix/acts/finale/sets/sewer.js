@@ -12,10 +12,11 @@ export default {
     mouth_n: [0, 8, -90, S], mouth_s: [0, 8, 90, N], deep_n: [0, 8, -300, S], deep_s: [0, 8, 300, N], vault: [0, 50, 0, S] },
   props: { ship: ship(0) },
   // Sized for a 150 m cavern: thin haze, a shadowless key from above, no bounce grid.
-  env: { interior: true, sky: 'black', gi: false, autoLight: false, reverb: 'cave',
+  // Haze takes no light from the sun, which would otherwise bring its shadow maps back.
+  env: { interior: true, finish: { imperfect: 1.2, weather: 1.4, wear: 1.3 }, sky: 'black', gi: false, autoLight: false, reverb: 'cave',
     sun: { dir: [0.35, 0.9, 0.3], color: '#8cc8e0', intensity: 1.6, shadow: false },
     ambient: { sky: '#5a90a8', ground: '#1a2228', intensity: 0.7 },
-    fog: { color: '#0c2228', density: 0.0055, falloff: 0 }, vol: { density: 0.004, dist: 160, lights: 0.4, sun: 0.2 },
+    fog: { color: '#0c2228', density: 0.0055, falloff: 0 }, vol: { density: 0.004, dist: 160, lights: 0.4, sun: 0 },
     key: 0.08, ev: [-1, 1.2], grade: { balance: [0.86, 1.04, 1.1] } },
   variants: {
     landed: { anchors: { ship: [0, -12, 0, S] }, props: { ship: ship(-12, { power: 0.15, hover: 0 }) } },

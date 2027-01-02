@@ -23,9 +23,9 @@ export function polyline(g, pts) {
   };
 }
 
-// A pursuer that runs the trail the player leaves.
+// A pursuer that runs the trail the player leaves. While `hold` (seconds) lasts it neither moves nor attacks.
 export function pursuer(g, a, o = {}) {
-  const p = g.player, C = { a, trail: [[...a.pos]], t: 0, shots: 0, cool: T.chaseShotEverySec, hitCool: 0, on: true, gap: o.gap ?? 10, hold: 0 };
+  const p = g.player, C = { a, trail: [[...a.pos]], t: 0, shots: 0, cool: T.chaseShotEverySec, hitCool: 0, on: true, gap: o.gap ?? 10, hold: 0, pace: 0 };
   a.data.chaser = true; a.solid = false; a.mode = 'fixed'; a.team = 'foe';
   if (o.via) C.trail.push(...o.via.map(v => [...g.where(v).pos]));
   C.trail.push([...p.pos]);
@@ -35,14 +35,15 @@ export function pursuer(g, a, o = {}) {
     if (a.removed || !C.on) return;
     const last = C.trail[C.trail.length - 1] || a.pos;
     if (dist(last, p.pos) > T.crumbStepM) C.trail.push([...p.pos]);
-    if (g.cine || !g.free) { a.speed = 0; return; }
+    if (g.cine || !g.free) { a.speed = C.pace = 0; return; }
     C.t += dt; C.hitCool -= dt; C.hold -= dt;
     const d = len(), k = clamp((d - T.chaseNearM) / (T.chaseFarM - T.chaseNearM), 0, 1);
     let sp = lerp(o.slow ?? T.chaseSlowMps, o.fast ?? T.chaseFastMps, k) * diff(g, 0.85, 1, 1.08) * (o.mul ?? 1);
     if (C.t < (o.grace ?? T.chaseGraceSec)) sp *= 0.5;
-    if (C.hold > 0) sp = 0;
+    const held = C.hold > 0;
+    if (held) sp = 0;
     // keep up when far behind and out of sight
-    if (d > 45 && C.trail.length > 20) { C.trail.splice(0, 10); a.place(C.trail[0]); }
+    if (!held && d > 45 && C.trail.length > 20) { C.trail.splice(0, 10); a.place(C.trail[0]); }
     let step = sp * dt;
     while (step > 0) {
       const t = C.trail[0] || p.pos, l = dist(a.pos, t);
@@ -51,7 +52,9 @@ export function pursuer(g, a, o = {}) {
       if (l <= step) { a.pos = [...t]; step -= l; if (C.trail.length) C.trail.shift(); else break; }
       else { for (let i = 0; i < 3; i++) a.pos[i] += (t[i] - a.pos[i]) / l * step; step = 0; }
     }
-    a.speed = damp(a.speed, sp, 10, dt); a.moveDir = [Math.sin(a.yaw), 0, Math.cos(a.yaw)];
+    // core brakes a.speed whenever there is no goal, so the smoothed pace is kept here
+    a.speed = C.pace = damp(C.pace, sp, 10, dt); a.moveDir = [Math.sin(a.yaw), 0, Math.cos(a.yaw)];
+    if (held) return;
     const near = dist(a.pos, p.pos);
     if (near < T.chaseCatchM + 0.3 && C.hitCool <= 0) {
       C.hitCool = T.chaseHitCoolSec; C.hold = 1.2; a.anim('cross'); impact(g, p.chest, 0.5); hurt(g, T.chaseHitDmg, o.failText); o.onCatch?.(C);
@@ -66,7 +69,7 @@ export function pursuer(g, a, o = {}) {
       }
     }
   });
-  C.end = () => { C.on = false; C.stop(); a.speed = 0; };
+  C.end = () => { C.on = false; C.stop(); a.speed = C.pace = 0; };
   return C;
 }
 const turn = (a, b, d) => { let x = (b - a) % (Math.PI * 2); if (x > Math.PI) x -= Math.PI * 2; if (x < -Math.PI) x += Math.PI * 2; return a + clamp(x, -d, d); };
@@ -74,7 +77,9 @@ const turn = (a, b, d) => { let x = (b - a) % (Math.PI * 2); if (x > Math.PI) x 
 export function hurt(g, n, why = 'The Agents caught up with you.') {
   const p = g.player; if (!p) return;
   n *= diff(g, 0.5, 1, 1.4); if (g.auto) n *= 0.2;
-  p.hp = Math.max(g.auto ? 1 : 0, p.hp - n); p.data.hurtT = g.time;
+  // a fight that cannot be lost keeps its floor, as combat's own damage does
+  const floor = Math.max(g.auto ? 1 : 0, Math.min(p.hpFloor || 0, p.hp));
+  p.hp = Math.max(floor, p.hp - n); p.data.hurtT = g.time;
   g.post.damage = 0.7; g.postTarget.damage = 0; g.shake(0.25); sfx(g, 'hurt');
   if (p.hp <= 0) { p.anim('death_front', { hold: true }); g.fail(why); }
 }

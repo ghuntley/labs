@@ -4,7 +4,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 
 Lo = layout(); S = Lo['SHAFT']; C = S['car']
-b = B('shaft'); R = random.Random(21)
+b = B('shaft', micro=0.006, least=0.014); R = random.Random(21)
+SOFT = T('marks', 1, '#707878', tag='soft', ao=False, noocc=1, opacity=0.7)
 X, Z0, Z1, STEP = S['x'], S['z0'], S['z1'], S['lightStep']
 CX, CZ = S['cable']; WX, WZ = S['weight']; HX, HZ, HS = S['hatch']; DW = S['door']
 
@@ -57,6 +58,11 @@ def module(detail):
                     for u in (-0.2, 0.2): b.box(u, 0, 0.09, 0.03, 0.03, 0.02, STEEL)
                 b.box(s * (X - 0.04), y + 0.3, -0.71, 0.08, 0.04, 0.3, STEEL); b.box(s * (X - 0.04), y + 0.3, 0.35, 0.08, 0.04, 0.2, STEEL)
             b.box(s * (X - 0.07), 3.4, -1.85, 0.14, 0.3, 0.26, PAINT, bev=0.01)
+            b.wmark('warning', s * (X - 0.14), 3.4, -1.85, ry, 0.18, m=SOFT)
+            for y in (0.6, 2.9): b.wmark('rust', s * X, y - 0.4, CZ + 0.12, ry, 0.5, 0.7, SOFT)
+            b.wmark('leak', s * X, 3.3 if s > 0 else 1.0, 1.2 if s > 0 else -1.55, ry, 0.6, 1.2, SOFT)
+            # fishplate joining rail lengths
+            b.box(s * (X - 0.085), 1.8, CZ, 0.02, 0.4, 0.16, DARK)
     # counterweight rails on the back wall
     for s in (-1, 1):
         vrun([(-0.05, 0), (0.05, 0), (0.05, 0.2), (0.01, 0.22), (0.01, 0.3), (-0.01, 0.3), (-0.01, 0.22), (-0.05, 0.2)], s * 0.98, Z0, RAIL, 0, seg)
@@ -66,6 +72,8 @@ def module(detail):
     if detail:
         for u in (-0.22, 0.22): b.box(u, STEP / 2, Z0 + 0.06, 0.04, STEP, 0.04, RAIL, skip='yY')
         for k in range(12): b.box(0, 0.15 + k / 3, Z0 + 0.06, 0.44, 0.025, 0.025, RAIL, skip='xX')
+        b.wmark('vent', 0.62, 3.4, Z0, 0, 0.5, m=SOFT); b.wmark('leak', -0.6, 1.8, Z0, 0, 0.7, 1.6, SOFT)
+        for s in (-1, 1): b.wmark('rust', s * 0.98, 2.4, Z0, 0, 0.4, 0.8, SOFT)
     # landing entrance on the front wall
     with b.at(0, 0, Z1, ry=PI):
         b.mm(-0.95, -0.12, 0, 0.95, 0.0, 0.14, STEEL, skip='z')
@@ -79,6 +87,11 @@ def module(detail):
         if detail:
             b.box(0.95, 3.2, 0.06, 0.3, 0.4, 0.12, PAINT, bev=0.01, skip='z')
             b.box(0, 3.1, 0.005, 0.6, 0.4, 0.01, P('#b8b8a8', 'matte'), skip='z')
+            b.mark('warning', 0.95, 3.2, 0.124, 0.2, m=SOFT)
+            b.mark('hazard', 0, 2.56, 0.104, 1.2, 0.3, SOFT)
+            for s in (-1, 1):
+                for u in (-0.08, 0.08):
+                    with b.at(s * 0.3 + u, 2.5, 0.1, rx=PI / 2): b.cyl(0, 0, 0, 0.035, 0.02, DARK, 10)   # hanger rollers
     vpipe(-0.95, Z1 - 0.05, 0.03, DARK, seg)
     # continuous vertical members that converge toward the vanishing point
     for sx in (-1, 1):
@@ -110,7 +123,9 @@ def lampshade(v, n):
 
 
 b.part('storey', solo=1, noshadow=1); module(True); b.shade('storey', lampshade)
-b.part('storeyfar', solo=1, noao=1, noshadow=1); module(False); b.shade('storeyfar', lambda v, n: 0.4)
+b.part('storeyfar', solo=1, noao=1, noshadow=1, nopom=1)
+with b.sharp(): module(False)
+b.shade('storeyfar', lambda v, n: 0.4)
 
 # machine deck at the top and buffers in the pit
 b.part('head', solo=1, noshadow=1)
@@ -144,7 +159,11 @@ def carwall(a, c):
         b.mm(0, 0, -0.03, Ln, 0.12, 0.005, BRUSH, bev=0.004, skip='zy')
         b.mm(0, ch - 0.08, -0.03, Ln, ch, 0.01, BRUSH, skip='zY')
         b.rod((0.15, 0.92, 0.06), (Ln - 0.15, 0.92, 0.06), 0.018, BRUSH, 10)
-        for u in (0.25, Ln / 2, Ln - 0.25): b.rod((u, 0.92, 0), (u, 0.92, 0.06), 0.01, STEEL, 6)
+        for u in (0.25, Ln / 2, Ln - 0.25):
+            b.rod((u, 0.92, 0), (u, 0.92, 0.06), 0.01, STEEL, 6)
+            with b.at(u, 0.92, 0, rx=PI / 2): b.cyl(0, 0, 0, 0.03, 0.008, STEEL, 12)
+        for i in range(n):
+            if (i + int(Ln * 10)) % 2: b.mark('scuff', (i + 0.5) * w, 0.4, 0.003, w * 0.8, 0.45, SOFT)
 
 
 carwall((-cx, cz1), (-cx, cz0)); carwall((-cx, cz0), (cx, cz0)); carwall((cx, cz0), (cx, cz1))
@@ -167,6 +186,11 @@ with b.at(0, 0, cz1, ry=PI):   # local +x is world -x
     b.box(px, 1.52, 0.02, 0.2, 0.1, 0.006, BLACK)
     for k in range(6): b.box(px, 1.485 + k * 0.014, 0.024, 0.18, 0.006, 0.004, STEEL)
     b.box(0.95, 1.4, 0.004, 0.16, 0.22, 0.008, P('#6a6e68', 'matte'))
+    b.mark('paper', 0.95, 1.4, 0.011, 0.27, 0.27, SOFT)
+    for i in (-1, 1):
+        for j in (-1, 1): b.bolt(px + i * 0.13, 1.25 + j * 0.38, 0.016, 0.007, STEEL)
+    b.mark('vent', 0.95, 0.35, 0.003, 0.4, m=SOFT)
+    for k in (-0.04, -0.07): b.box(0, 0.009, k, DW * 2, 0.002, 0.008, BLACK)   # sill grooves
 
 # ceiling with the hatch opening
 hx0, hx1, hz0, hz1 = HX - HS / 2, HX + HS / 2, HZ - HS / 2, HZ + HS / 2
@@ -194,6 +218,10 @@ for (a, c) in (((-cx - o, cz1 + o), (cx + o, cz1 + o)), ((cx + o, cz1 + o), (cx 
         for y in (0.6, 1.8): b.box(Ln / 2, y, 0.015, Ln, 0.08, 0.03, PAINT.k(0.8), skip='z')
 around(-cx - o, cz0 - o, cx + o, cz1 + o, cr, T('tread', 1.0, '#b0b4b4'), False)
 b.floor(-cx - o, cz0 - o, cx + o, cz1 + o, -0.3, DARK, down=True)
+with b.sharp():   # joints between the tread plates
+    for x in (-0.45, 0.45): b.floor(x - 0.006, cz0 - o, x + 0.006, hz0 - 0.05 if x > 0 else cz1 + o, cr + 0.002, DARK)
+    b.floor(-cx - o, 0.5, cx + o, 0.512, cr + 0.002, DARK)
+b.fmark('damp', -0.7, cr + 0.004, 0.2, 0.9, 0.9, 1.0, SOFT); b.fmark('scuff', 0.5, cr + 0.004, 0.7, 0.8, 0.8, 0.3, SOFT)
 # sling: stiles and crosshead
 for s in (-1, 1):
     b.box(s * (cx + 0.11), 1.4, CZ, 0.08, 3.9, 0.24, RAIL, bev=0.01)
@@ -215,12 +243,21 @@ for y in (0.5, 0.95): b.rod((-1.25, cr + y, cz0 - 0.04), (1.25, cr + y, cz0 - 0.
 b.box(0, cr + 0.06, cz0 - 0.06, 2.6, 0.12, 0.02, YEL)
 b.blk(-1.0, cr, -0.95, 0.4, 0.3, 0.25, PAINT.k(1.4), bev=0.015)
 for k in range(4): b.cyl(-1.12 + k * 0.08, cr + 0.3, -0.95, 0.02, 0.03, [RED, P('#208040'), BLACK, YEL][k], 8)
+b.mark('warning', -1.0, cr + 0.15, -0.822, 0.18, m=SOFT)
+for i in (-1, 1):
+    for j in (-1, 1): b.bolt(CX + i * 0.17, cr + 0.18, CZ + j * 0.12, 0.014, DARK, '+y')
+for x in (-1.25, -0.4, 0.4, 1.25): b.cyl(x, cr, cz0 - 0.04, 0.04, 0.015, DARK, 8)
 b.lathe([(0.18, 0), (0.18, 0.08), (0.12, 0.14), (0, 0.15)], STEEL, 16, -1.05, cr, 0.95)
 b.blk(0, cr, cz1 - 0.12, 1.6, 0.16, 0.22, DARK, bev=0.01)
-with b.at(0.4, cr + 0.26, cz1 - 0.12, rz=PI / 2): b.cyl(0, -0.15, 0, 0.09, 0.3, P('#3a4a5a', 'satin'), 12)
+with b.at(0.4, cr + 0.26, cz1 - 0.12, rz=PI / 2):
+    b.cyl(0, -0.15, 0, 0.09, 0.3, P('#3a4a5a', 'satin'), 12)
+    for k in range(5): b.cyl(0, -0.1 + k * 0.05, 0, 0.1, 0.012, P('#3a4a5a', 'satin'), 12)
+    b.cyl(0, 0.15, 0, 0.02, 0.08, STEEL, 8); b.cyl(0, 0.2, 0, 0.07, 0.03, DARK, 12)
+b.wmark('hazard', -0.3, cr + 0.08, cz1 - 0.23, PI, 0.5, 0.4, SOFT)
 b.box(-0.3, cr + 0.2, cz1 - 0.12, 0.8, 0.03, 0.03, BLACK)
 # work lamp on a post
 b.rod((-1.2, cr, 1.2), (-1.2, cr + 0.5, 1.2), 0.012, DARK, 6); b.ball(-1.2, cr + 0.55, 1.2, 0.05, P('#ffe8b0', 'glow'), 8)
+for k in range(3): b.tube([( -1.2 + 0.065 * math.sin(t / 8 * 2 * PI) * math.cos(k * PI / 3), cr + 0.56 + 0.075 * math.cos(t / 8 * 2 * PI), 1.2 + 0.065 * math.sin(t / 8 * 2 * PI) * math.sin(k * PI / 3)) for t in range(8)], 0.004, DARK, 3, closed=True)
 for k in range(3): b.tube(spline([(-0.6, cr + 0.1, -0.6 + k * 0.05), (-0.3, cr + 0.02, -0.4 + k * 0.04), (0.1, cr + 0.02, -0.28), (0.9, cr + 0.02, -0.27), (1.2, cr + 0.02, 0.5), (0.8, cr + 0.08, 1.1)], 4), 0.012, BLACK, 5)
 # hatch rim
 for (x, z, w, d) in ((HX, hz0 - 0.02, HS + 0.08, 0.04), (HX, hz1 + 0.02, HS + 0.08, 0.04), (hx0 - 0.02, HZ, 0.04, HS), (hx1 + 0.02, HZ, 0.04, HS)): b.blk(x, cr, z, w, 0.05, d, YEL)

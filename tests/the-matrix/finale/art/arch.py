@@ -7,14 +7,15 @@ from kit import *
 PI = math.pi
 SCALE = {'board': 2.0, 'timber': 1.4, 'ply': 1.6, 'floor': 3.0, 'conc': 3.0, 'plaster': 2.6, 'paint': 3.0, 'peel': 2.4, 'brick': 1.6, 'brick2': 1.8, 'asphalt': 4, 'pave': 3.2,
          'rust': 1.5, 'plate': 0.8, 'shutter': 2.0, 'corr': 2.0, 'paper': 2.5, 'wood': 2.5, 'carpet': 1.5, 'lino': 2.0, 'cloth': 0.8, 'gravel': 2.0, 'slab': 3.0,
-         'block': 2.4, 'tile': 1.6, 'fac1': 14, 'fac2': 24, 'fac3': 14, 'fac4': 12, 'roof': 30, 'grate': 0.6, 'fence': 0.5, 'awning': 1.2}
+         'block': 2.4, 'tile': 1.6, 'fac1': 14, 'fac2': 24, 'fac3': 14, 'fac4': 12, 'roof': 30, 'grate': 0.6, 'fence': 0.5, 'awning': 1.2,
+         'cobble': 2.0, 'ashlar': 3.6, 'bark': 1.0}
 
 
 class Arch(Kit):
     def __init__(self, name, seed=1):
-        super().__init__(name, seed); self.cols = []; self.lights = []; self.data = {}; self.layer = 'base'; self.cheap = False
-        self.tex('decal', 'decal', alpha='blend', rough=1.0, tint='#c8c4b8')
-        self.tex('sign', 'signs', rough=0.6)
+        super().__init__(name, seed); self.cols = []; self.lights = []; self.data = {}; self.layer = 'base'; self.cheap = False; self.nocast = set(); self.mute = False
+        self.tex('decal', 'decal', alpha='blend', tint='#c8c4b8')
+        self.tex('sign', 'signs')
         self.tex('lit', 'signs', emit_k=1.2, rough=0.5)
         self.tex('dim', 'signs', emit_k=0.2, rough=0.25, tint='#a0a0a0')
         self.tex('neon', 'decal', alpha='blend', unlit=1, gain=2.5)
@@ -24,16 +25,18 @@ class Arch(Kit):
                          ('red', '#8a2420', 'satin'), ('green', '#2e5040', 'satin'), ('blue', '#2a4468', 'satin'), ('yellow', '#c8a020', 'satin'), ('cable', '#161616', 'satin'),
                          ('void', '#0a0a0a', 'matte'), ('paperw', '#9a9688', 'matte'), ('copper', '#8a5a3a', 'metal'), ('olive', '#55583e', 'satin')]:
             self.col(k, c, cl)
+        self.surf_of.update({'card': 'dcard', 'card2': 'dcard', 'timberc': 'dgrain', 'dwood': 'dgrain', 'rubber': 'dsack', 'sleeper': 'dgrain'})
+        self.bev = 0.012; self.bev_min = 0.018; self.plain = ('void',); self.fine = None   # windows below this height get extra trim
 
     def m(self, key, name=None, tint=None, s=1.0, **ex):
         name = name or key
-        if name in ('grate', 'fence'): ex.setdefault('alpha', 'test'); ex.setdefault('double', 1); ex.setdefault('metal', 0.5); ex.setdefault('rough', 0.6)
-        if name == 'awning': ex.setdefault('double', 1); ex.setdefault('rough', 0.9)
+        if name in ('grate', 'fence'): ex.setdefault('alpha', 'test'); ex.setdefault('double', 1)
+        if name == 'awning': ex.setdefault('double', 1)
         return self.tex(key, name, 1 / (SCALE.get(name, 2) * s), tint=tint, box=True, **ex)
 
-    def c(self, hexcol, cl='matte'):
-        key = hexcol + cl
-        if key not in self.mats: self.col(key, hexcol, cl)
+    def c(self, hexcol, cl='matte', surf=None):
+        key = hexcol + cl + (surf or '')
+        if key not in self.mats: self.col(key, hexcol, cl, surf)
         return key
 
     # ------------------------------------------------------------ layout export
@@ -228,7 +231,7 @@ class Arch(Kit):
         g = g_ball(1, 9, 6); v = g.v.copy(); v[:, 1] = np.maximum(v[:, 1], -0.6)
         top = v[:, 1] > 0.6; v[top, 0] *= 0.35; v[top, 2] *= 0.35; v[top, 1] *= 1.25
         g = displace(Geo(v, g.n, g.uv, g.f), 0.16, 2.2, self.r(0, 50))
-        self.add(mat, g, T(p[0], p[1] + s * 0.55, p[2]) @ R(self.r(0, 6)) @ S(s * self.r(.9, 1.2), s, s * self.r(.8, 1.1)))
+        with self.on('dsack'): self.add(mat, g, T(p[0], p[1] + s * 0.55, p[2]) @ R(self.r(0, 6)) @ S(s * self.r(.9, 1.2), s, s * self.r(.8, 1.1)))
 
     def carton(self, p, s=(0.5, 0.4, 0.4), yaw=None, open_=False):
         with self.at(*p, self.r(0, 6) if yaw is None else yaw):
@@ -257,12 +260,33 @@ class Arch(Kit):
                 for z in (-0.45, 0.45): self.cyl('black', (s * .8, 0.08, z - .03), (s * .8, 0.08, z + .03), 0.08, n=8)
                 self.box(mat, (s * 1.0, 0.8, 0), (0.1, 0.2, 0.9))
             self.sgn('waste', (0, 0.75, 0.665), 0.7, pitch=0.087)
+            with self.trimwork():
+                for x in (-.75, -.5, .5, .75):
+                    for s in (-1, 1): self.beam(mat, (x, .2, s * .62), (x, 1.1 if s < 0 else 1.25, s * .71), .06, .04, -1)
+                self.cyl('iron', (-.95, 1.17, -.72), (.95, 1.17, -.72), .025, n=5)
             self.solid(-0.95, 0, -0.65, 0.95, 1.3, 0.65, 'metal', tag='cover')
 
     def pallet(self, p, yaw=0):
         with self.at(*p, yaw):
             for i in range(3): self.box('timberc', (-0.5 + i * 0.5, 0.06, 0), (0.08, 0.1, 1.0))
             for i in range(6): self.box('timberc', (0, 0.125, -0.45 + i * 0.18), (1.2, 0.025, 0.12))
+
+    def tray(self, p, s, yaw=0, mat='timberc', fill=None, lod=0, back=False):
+        """Lighter crate for repeated dressing."""
+        with self.at(*p, yaw):
+            x, y, z = s
+            if lod:
+                self.box(mat, (0, y / 2, 0), s, -1, skip='y' + ('' if not fill else 'Y') + ('z' if back else ''))
+            elif y < 0.2:
+                g = g_box(x, y, z, skip='yY'); M = T(0, y / 2, 0); self.add(mat, g, M); self.add(mat, Geo(g.v, -g.n, g.uv, g.f[:, ::-1]), M)
+            else:
+                for k in (-1, 1):
+                    for j in range(2):
+                        yy = y * (0.3 + 0.5 * j); hh = y * 0.36
+                        self.box(mat, (0, yy, k * z / 2), (x, hh, 0.015), skip='xXyY'); self.box(mat, (k * x / 2, yy, 0), (0.015, hh, z), skip='zZyY')
+                self.box(mat, (0, y / 2, 0), (x - .03, y, z - .03), skip='yY', tint=tuple(rgb('#3a3024')))
+                if not fill: self.box(mat, (0, 0.02, 0), (x, 0.02, z), skip='yxXzZ')
+            if fill: self.heap((0, y * 0.75, 0), x * .9, z * .9, fill, lod)
 
     def crate(self, p, s=(0.6, 0.3, 0.4), yaw=0, mat='timberc', fill=None):
         with self.at(*p, yaw):
@@ -276,10 +300,14 @@ class Arch(Kit):
                     for q in (-1, 1): self.box(mat, (k * (x / 2 - .02), y / 2, q * (z / 2 - .02)), (0.035, y, 0.035), skip='yY')
             if fill: self.heap((0, y * 0.75, 0), x * .9, z * .9, fill)
 
-    def heap(self, p, w, d, kind='apple'):
-        col, r = {'apple': ('#8a1c14', .04), 'orange': ('#d07a18', .042), 'lemon': ('#d8c030', .036), 'lime': ('#5a8a20', .032), 'melon': ('#2e5a24', .13), 'cabbage': ('#7a9a50', .09),
-                  'tomato': ('#b02a18', .036), 'potato': ('#8a6c48', .04), 'onion': ('#a07a50', .04), 'plum': ('#3a1a3a', .03), 'banana': ('#d0b030', .05)}[kind]
+    FRUITC = {'apple': ('#8a1c14', .04), 'orange': ('#d07a18', .042), 'lemon': ('#d8c030', .036), 'lime': ('#5a8a20', .032), 'melon': ('#2e5a24', .13), 'cabbage': ('#7a9a50', .09),
+                  'tomato': ('#b02a18', .036), 'potato': ('#8a6c48', .04), 'onion': ('#a07a50', .04), 'plum': ('#3a1a3a', .03), 'banana': ('#d0b030', .05)}
+
+    def heap(self, p, w, d, kind='apple', lod=None):
+        """Produce piled in a tray. lod 0 is a lighter near version, lod 1 a single mound."""
+        col, r = self.FRUITC[kind]
         m = self.c(col, 'satin'); r = max(r, 0.055)
+        if lod is not None: return self._heap(p, w, d, col, r, m, lod)
         self.add(m, g_box(w, r * 1.2, d, skip='y'), T(p[0], p[1] - r * .6, p[2]), tint=tuple(rgb(col) * .6))
         nx, nz = max(1, int(w / (r * 2.3))), max(1, int(d / (r * 2.3)))
         g = g_lathe([(r * 1.15, 0), (r * .8, r * .75), (0, r)], 5, hard=None)
@@ -289,10 +317,37 @@ class Arch(Kit):
                 v = self.r(.75, 1.2); c = np.clip(rgb(col) * v, 0, 1)
                 self.add(m, g, T(*q) @ R(self.r(0, 1)), tint=tuple(c))
 
+    def _heap(self, p, w, d, col, r, m, lod):
+        base = rgb(col)
+        if lod:
+            # a lumpy mound: alternating light and dark facets read as fruit from afar
+            n = 4; P = np.zeros((n, n, 3)); C = np.ones((n, n, 3)) * lin(np.clip(base, 0, 1))
+            for i in range(n):
+                for j in range(n):
+                    u, v = j / (n - 1) - .5, i / (n - 1) - .5; inner = 0 < i < n - 1 and 0 < j < n - 1
+                    P[i, j] = (p[0] + u * w, p[1] + (r * 1.0 if inner else -r * .1), p[2] - v * d)
+                    C[i, j] *= (1.25 if (i + j) % 2 else .8) if inner else (.95 if (i + j) % 2 else .6)
+            g = grid(P); c = C.reshape(-1, 3)
+            return self.add(m, g, tint=np.minimum(c, 1))
+        self.add(m, g_box(w, r * 1.2, d, skip='yxXzZ'), T(p[0], p[1] - r * .6, p[2]), tint=tuple(base * .6))
+        nx, nz = max(1, int(w / (r * 2.4))), max(1, int(d / (r * 2.4)))
+        # eight-sided dome: four corners on the tray, four turned 45 degrees above them
+        a = np.arange(4) * PI / 2; R0 = r * 1.3
+        V = np.vstack([np.c_[np.cos(a) * R0, np.zeros(4), -np.sin(a) * R0], np.c_[np.cos(a + PI / 4) * R0 * .6, np.full(4, r * .9), -np.sin(a + PI / 4) * R0 * .6]])
+        F = [[4, 5, 6], [4, 6, 7]]
+        for i in range(4):
+            j = (i + 1) % 4; F += [[i, j, 4 + i], [j, 4 + j, 4 + i]]
+        N = norm((V - (0, -r * .1, 0)) * (1, 1.1, 1)); g = Geo(V, N, np.zeros((8, 2)), F)
+        for i in range(nx):
+            for j in range(nz):
+                q = (p[0] + (i + .5) / nx * w - w / 2 + self.r(-.2, .2) * r, p[1] - r * .2 + self.r(0, .4) * r, p[2] + (j + .5) / nz * d - d / 2 + self.r(-.2, .2) * r)
+                c = lin(np.clip(base * self.r(.75, 1.2), 0, 1)) * np.array([.85] * 4 + [1.05] * 4)[:, None]
+                self.add(m, g, T(*q) @ R(self.r(0, 1.5)), tint=np.minimum(c, 1))
+
     def rubble(self, p, r=0.6, n=14, mat='grey', s=0.08):
         for _ in range(n):
             a, d = self.r(0, 6.3), abs(self.rnd.gauss(0, r * .5)); q = s * self.r(.4, 1.6)
-            self.box(mat, (p[0] + math.cos(a) * d, p[1] + q * .3 + max(0, (r * .5 - d)) * .25, p[2] + math.sin(a) * d), (q * 1.5, q * .8, q), yaw=self.r(0, 3), pitch=self.r(-.4, .4), roll=self.r(-.4, .4), skip='y')
+            self.box(mat, (p[0] + math.cos(a) * d, p[1] + q * .3 + max(0, (r * .5 - d)) * .25, p[2] + math.sin(a) * d), (q * 1.5, q * .8, q), -1, yaw=self.r(0, 3), pitch=self.r(-.4, .4), roll=self.r(-.4, .4), skip='y')
 
     def planks(self, p, n=5, mat='timberc', L=1.6):
         for i in range(n): self.box(mat, (p[0] + self.r(-.3, .3), p[1] + 0.02 + i * 0.035, p[2] + self.r(-.3, .3)), (L * self.r(.6, 1.2), 0.03, 0.14), yaw=self.r(-.6, .6), roll=self.r(-.05, .05))
@@ -335,40 +390,28 @@ class Arch(Kit):
         for i in range(n): self.dec('base', ((i + .5) * L / n, y + h / 2, z), L / n * 1.08, h)
 
     # ------------------------------------------------------------ street furniture
-    def car(self, p, yaw=0, col='#5a6064', kind='sedan', wreck=False, collide=True):
-        with self.at(*p, yaw):
-            body = self.c(col, 'dull' if wreck else 'gloss'); L = 4.6 if kind != 'van' else 5.0; hw = 0.9
-            if kind == 'van':
-                self.hull(body, [(-2.5, .9, .35, 2.0, 6), (-2.4, .98, .3, 2.1, 6), (1.3, .98, .3, 2.1, 6), (1.9, .95, .3, 1.3, 5), (2.5, .85, .35, 1.0, 4)], 16)
-                self.box('black', (0, 1.65, 1.62), (1.7, 0.6, 0.05), pitch=-0.75)
-            elif kind == 'bus':
-                L, hw = 11, 1.25; self.box(body, (0, 1.75, 0), (2.5, 2.7, 11), 0.15); self.box(self.c('#10181a', 'gloss'), (0, 2.0, 0), (2.52, 1.0, 10.2)); self.box(self.c('#10181a', 'gloss'), (0, 1.8, 5.5), (2.3, 1.5, 0.04))
-                for i in range(8): self.box(body, (0, 2.0, -4.5 + i * 1.3), (2.54, 1.0, 0.1))
-                self.sgn('bus', (0, 2.8, 5.51), 1.8, 0.35, mat='lit'); self.box('white', (0, 1.2, 0), (2.53, 0.25, 10.9))
-            else:
-                self.hull(body, [(-2.3, .78, .38, .82, 4), (-2.15, .88, .28, .92, 5), (-1.2, .9, .26, .95, 5), (1.0, .9, .26, .92, 5), (2.1, .86, .28, .8, 5), (2.3, .76, .36, .7, 4)], 16)
-                gl = 'void' if wreck else self.c('#141c1e', 'gloss')
-                self.hull(gl, [(-1.55, .74, .9, .93, 4), (-0.95, .68, .9, 1.38, 4), (0.35, .68, .9, 1.38, 4), (1.05, .76, .88, .93, 4)], 12)
-                self.box(body, (0, 1.385, -0.3), (1.2, 0.04, 1.3), 0.02)
-                for s in (-1, 1):
-                    self.box(body, (s * .69, 1.14, -0.3), (0.05, 0.48, 0.1)); self.box('black', (s * .95, 1.0, 0.8), (0.14, 0.1, 0.08))
-                    self.box(self.c('#d8d8c8', 'gloss'), (s * .55, 0.68, 2.29), (0.36, 0.13, 0.05)); self.box('red', (s * .58, 0.75, -2.3), (0.36, 0.13, 0.05))
-                self.box('dgrey', (0, 0.42, 2.3), (1.6, 0.16, 0.12), 0.03); self.box('dgrey', (0, 0.42, -2.3), (1.6, 0.16, 0.12), 0.03)
-                if kind == 'taxi': self.box('yellow', (0, 1.5, -0.2), (0.6, 0.2, 0.25)); self.sgn('taxi', (0, 1.5, -0.07), 0.5, 0.18, mat='lit')
-            for z in ((-1.4, 1.4) if kind != 'bus' else (-3.5, 3.5)):
-                for s in (-1, 1):
-                    self.cyl('black', (s * (hw - .22), 0.33, z), (s * (hw + .01), 0.33, z), 0.33 if kind != 'bus' else .48, n=12); self.cyl('steel', (s * hw, 0.33, z), (s * (hw + .02), 0.33, z), 0.19, n=8)
+    def car(self, p, yaw=0, col='#5a6064', kind='sedan', wreck=False, collide=True, lite=False):
+        import cars
+        with self.at(*p, yaw), self.sharp():
+            L = 4.6 if kind != 'van' else 5.0; hw = 0.9
+            if kind == 'van': cars.van(self, col, lite)
+            elif kind == 'bus': L, hw = 11, 1.25; cars.bus(self, col, lite)
+            else: cars.sedan(self, col, kind, wreck, lite)
             if collide: self.solid(-hw, 0, -L / 2, hw, 1.4 if kind in ('sedan', 'taxi') else 2.5, L / 2, 'metal', tag='cover')
 
     def streetlamp(self, p, yaw=0, glow='sodium', h=7):
         with self.at(*p, yaw):
-            self.cyl('iron', (0, 0, 0), (0, h, 0), 0.1, 0.06, n=8); self.cyl('iron', (0, 0, 0), (0, 0.8, 0), 0.16, 0.13, n=8)
+            self.cyl('iron', (0, 0, 0), (0, h, 0), 0.1, 0.06, n=8)
+            self.lathe('iron', [(.2, 0), (.16, .1), (.13, .75), (.15, .82), (.1, .9)], n=8)
+            self.box('iron', (0, .45, -.14), (.1, .25, .04), -1, skip='Z')
             self.tube('iron', spline([(0, h - .3, 0), (0, h + .2, .5), (0, h + .2, 1.8)], 6), 0.04, n=5)
-            self.box('iron', (0, h + .2, 2.0), (0.3, 0.12, 0.7), 0.03); self.box(glow, (0, h + .13, 2.0), (0.22, 0.03, 0.5))
+            self.hull('iron', [(1.65, .08, h + .14, h + .24), (1.95, .17, h + .14, h + .3), (2.36, .08, h + .14, h + .2)], 6); self.box(glow, (0, h + .13, 2.05), (0.22, 0.03, 0.4))
 
     def hydrant(self, p):
         with self.at(*p):
             self.lathe('red', [(0, 0), (.16, 0), (.16, .05), (.11, .08), (.11, .55), (.14, .57), (.14, .6), (.1, .62), (.06, .72), (0, .74)], n=10); self.cyl('red', (-.2, .42, 0), (.2, .42, 0), .05, n=6)
+            self.cyl('red', (0, .38, .08), (0, .38, .2), .07, n=8); self.cyl('steel', (0, .72, 0), (0, .78, 0), .025, n=5)
+            for s in (-1, 1): self.cyl('steel', (s * .2, .42, 0), (s * .23, .42, 0), .025, n=5)
 
     def mailbox(self, p, yaw=0):
         with self.at(*p, yaw):
@@ -435,7 +478,7 @@ class Arch(Kit):
 
     def city_mats(self):
         for f in ('fac1', 'fac2', 'fac3', 'fac4'): self.m(f)
-        self.m('roof', rough=0.9)
+        self.m('roof')
 
     # ------------------------------------------------------------ props and toggles
     def prop(self, pid, **ex):
@@ -528,7 +571,12 @@ class Arch(Kit):
                     self.fwin(u, win[0], y, y + win[1], pane, frame)
                     if self.r() < ac: self.acunit(u + 0.1, y - 0.5)
             if cornice:
-                self.span('conc' if 'conc' in self.mats else 'grey', 0, y1 - 0.5, 0, L, y1, 0.35, skip='z'); self.span('dgrey', 0, y1 - 0.7, 0, L, y1 - 0.5, 0.15, skip='z')
+                cm = 'conc' if 'conc' in self.mats else 'grey'
+                if self.cheap: self.span(cm, 0, y1 - 0.5, 0, L, y1, 0.35, skip='z'); self.span('dgrey', 0, y1 - 0.7, 0, L, y1 - 0.5, 0.15, skip='z')
+                else:
+                    import clutter
+                    with self.trimwork(): clutter.cornice(self, cm, L, y1, 1.0); self.span('dgrey', 0, y1 - 0.75, 0, L, y1 - 0.6, 0.08, -1, skip='zxX')
+                    self.caster(xf(g_box(L, .5, .35, skip='z'), T(L / 2, y1 - .25, .175)))
         return L
 
     def fwin(self, u, w, y0, y1, pane='win0', frame='dgrey', sill='grey'):
@@ -541,11 +589,19 @@ class Arch(Kit):
         self.span(frame, a - t, y0, 0, a, y1, 0.08, skip='zyY'); self.span(frame, b, y0, 0, b + t, y1, 0.08, skip='zyY')
         self.span(sill, a - t - .05, y1, 0, b + t + .05, y1 + .16, 0.1, skip='z'); self.span(sill, a - t - .05, y0 - .1, 0, b + t + .05, y0, 0.14, skip='z')
         self.span(frame, a, (y0 + y1) / 2 - .03, 0, b, (y0 + y1) / 2 + .03, 0.04, skip='zxXY')
+        if self.fine is not None and y0 < self.fine:
+            with self.trimwork():
+                self.span(sill, a - t - .08, y1 + .16, 0, b + t + .08, y1 + .21, .14, -1, skip='z')
+                self.span(frame, u - .02, y0, 0, u + .02, y1, .035, -1, skip='zyY')
+                for x in (a + .1, b - .1): self.span(sill, x - .05, y0 - .24, 0, x + .05, y0 - .1, .1, -1, skip='zY')
 
     def fdoor(self, u, y=0, w=1.1, h=2.2, pane='door0', frame='dgrey'):
         self.sgn(pane, (u, y + h / 2, 0), w, h, off=0.012)
         self.span(frame, u - w / 2 - .1, y, 0, u - w / 2, y + h, .1, skip='zy'); self.span(frame, u + w / 2, y, 0, u + w / 2 + .1, y + h, .1, skip='zy')
         self.span(frame, u - w / 2 - .1, y + h, 0, u + w / 2 + .1, y + h + .12, .12, skip='z')
+        with self.trimwork():
+            self.span(frame, u - w / 2 - .14, y + h + .12, 0, u + w / 2 + .14, y + h + .17, .16, -1, skip='z')
+            self.box('steel', (u + w / 2 - .12, y + 1.05, .04), (.03, .16, .05), -1, skip='z')
 
     def block_(self, x0, z0, x1, z1, y0, y1, mat='brick', sides='nsew', col=True, roof='roof', **kw):
         """Exterior building mass. sides lists the faces that get windows; others are plain."""
@@ -564,7 +620,7 @@ class Arch(Kit):
         lights: list of (pos, '#hex', intensity, range). Result multiplies vertex colour (0..1)."""
         def opaque(mn):
             d = self.byname[mn]; return d['kind'] not in ('glow', 'glass') and not d.get('ex', {}).get('alpha')
-        gs = [g for n in (occl or groups) if n in self.groups for mn, parts in self.groups[n]['parts'].items() if opaque(mn) for g, _ in parts]
+        gs = [g for n in (occl or groups) if n in self.groups for mn, parts in self.groups[n]['parts'].items() if opaque(mn) for g, _ in parts if id(g) not in self.raw]
         A = merge(gs); bvh = BVHTree.FromPolygons(A.v.tolist(), A.f.tolist())
         i = np.arange(rays) + .5; ph = np.arccos(1 - i / rays * .9); th = i * 2.39996
         D = np.c_[np.cos(th) * np.sin(ph), np.sin(th) * np.sin(ph), np.cos(ph)]
@@ -578,6 +634,9 @@ class Arch(Kit):
             V = np.vstack([g.v for _, g in parts]); N = np.vstack([g.n for _, g in parts])
             key = np.round(np.c_[V / 0.08, N * 1.5]).astype(np.int64); _, idx, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
             res = np.ones((len(idx), 3)); rc = bvh.ray_cast
+            if self.raw:
+                need = np.concatenate([np.full(len(g.v), id(g) not in self.raw) for _, g in parts]); idx = np.where(need)[0]
+                _, first, inv2 = np.unique(key[idx], axis=0, return_index=True, return_inverse=True); inv = np.zeros(len(V), int); inv[idx] = inv2.ravel(); idx = idx[first]; res = np.ones((len(idx), 3))
             for q, k in enumerate(idx):
                 n = N[k]; t = np.cross(n, (0, 1, 0) if abs(n[1]) < .9 else (1, 0, 0)); t /= np.linalg.norm(t) + 1e-9; b = np.cross(n, t)
                 o = V[k] + n * 0.02; org = Vector(o); occ = 0.
@@ -608,6 +667,94 @@ class Arch(Kit):
             return out
         return fn
 
+    # ------------------------------------------------------------ zones and shadow stand-ins
+    def caster(self, g, double=False):
+        """Extra geometry for the shadow stand-in, in the current frame."""
+        w = xf(g, self.M[-1]); self.casters = getattr(self, 'casters', []); self.casters.append((w, double))
+        if self.zone: self.zoned[id(w)] = self.zone
+
+    def zones(self, pick, min_cast=0.35, skip=('signs', 'decal', 'grate', 'fence'), ground=None):
+        """Split 'static' into groups zone_<name>, named by k.zone while building or else by pick(centre, lo, hi), and give each one merged
+        shadow stand-in (shade_<name>) holding only the parts large enough to matter. Returns a post hook."""
+        def post(ao):
+            G = self.groups.pop('static'); a = ao('static', G) if ao else None; o = 0
+            self.mats['_shade'] = dict(kind='glow', name='shade_only', c='#000000', k=0, ex={}, uv=1.0); self.byname['shade_only'] = self.mats['_shade']
+            shade = {}
+            def cast(z, g, double):
+                L = shade.setdefault(z, []); L.append(g)
+                if double: L.append(Geo(g.v - g.n * 0.02, -g.n, g.uv, g.f[:, ::-1]))  # offset, or Blender drops the twin faces
+            for mn, parts in G['parts'].items():
+                d = self.byname[mn]; ex = d.get('ex', {})
+                solid = d['kind'] not in ('glow', 'glass') and not ex.get('alpha') and d.get('tex') not in skip
+                for g, c in parts:
+                    if a is not None:
+                        if id(g) not in self.raw: c = (np.ones((len(g.v), 3)) if c is None else c) * a[o:o + len(g.v)]
+                        o += len(g.v)
+                    lo, hi = g.v.min(0), g.v.max(0); z = self.zoned.get(id(g)) or pick((lo + hi) / 2, lo, hi)
+                    self.group('zone_' + z, noshadow=1); self.groups['zone_' + z]['parts'].setdefault(mn, []).append((g, c))
+                    if not solid or id(g) in self.nocast: continue
+                    ext = np.sort(hi - lo)
+                    if (ext[1] < min_cast or ext[2] < min_cast * 1.5) and not (ext[2] > 3 and ext[0] > 0.08): continue
+                    if ground is not None and hi[1] < ground: continue
+                    px = self.proxy.get(id(g))
+                    if px: g = xf(g_box(*px[1][0], 0, px[1][1]), px[2])
+                    cast(z, g, bool(ex.get('double')))
+            for g, double in getattr(self, 'casters', []):
+                lo, hi = g.v.min(0), g.v.max(0); cast(self.zoned.get(id(g)) or pick((lo + hi) / 2, lo, hi), g, double)
+            for z, L in shade.items():
+                m = merge(L); key = np.round(m.v * 200).astype(np.int64); _, idx, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+                f = inv.ravel()[m.f]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
+                self.group('shade_' + z, shade=1); self.groups['shade_' + z]['parts']['shade_only'] = [(Geo(m.v[idx], m.n[idx], m.uv[idx], f), None)]
+        return post
+
+    def standins(self, groups, skip=('signs', 'decal', 'grate', 'fence'), ground=None):
+        """Give each named group one merged shadow stand-in and stop the group itself casting.
+        groups: {name: dict(wide, long, thin)}. Parts at least `wide` across cast, and so do slimmer ones
+        longer than `long`; inside the box `thin` (x0, y0, z0, x1, y1, z1) every bar over half a metre casts."""
+        self.mats['_shade'] = dict(kind='glow', name='shade_only', c='#000000', k=0, ex={}, uv=1.0); self.byname['shade_only'] = self.mats['_shade']
+        cur = self.cur
+        for name, o in groups.items():
+            G = self.groups[name]; L = []; wide, long_, thin = o.get('wide', .3), o.get('long', 3), o.get('thin')
+            for mn, parts in G['parts'].items():
+                d = self.byname[mn]; ex = d.get('ex', {})
+                if d['kind'] in ('glow', 'glass') or ex.get('alpha') or d.get('tex') in skip: continue
+                for g, _ in parts:
+                    if id(g) in self.nocast: continue
+                    lo, hi = g.v.min(0), g.v.max(0); ext = np.sort(hi - lo)
+                    if ground is not None and hi[1] < ground: continue
+                    if ext[1] < wide and ext[2] < long_:
+                        c = (lo + hi) / 2
+                        if not (thin and ext[2] > .5 and (c > thin[:3]).all() and (c < thin[3:]).all()): continue
+                    px = self.proxy.get(id(g))
+                    if px: g = xf(g_box(*px[1][0], 0, px[1][1]), px[2])
+                    elif len(g.f) > 60 and ext[2] < 2.5 and ext[0] > .15 and d['kind'] == 'col':
+                        # sacks, bins and other rounded clutter cast as a box drawn in a little
+                        s = (hi - lo) * (.8, .95, .8); g = xf(g_box(*s, 0, 'y'), T(*((lo + hi) / 2)))
+                    L.append(g)
+                    if ex.get('double'): L.append(Geo(g.v - g.n * 0.02, -g.n, g.uv, g.f[:, ::-1]))
+            m = merge(L); key = np.round(m.v * 200).astype(np.int64); _, idx, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+            f = inv.ravel()[m.f]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
+            G['ex']['noshadow'] = 1
+            self.group('shade_' + name, shade=1); self.groups['shade_' + name]['parts']['shade_only'] = [(Geo(m.v[idx], m.n[idx], m.uv[idx], f), None)]
+            print(f'   shade_{name}: {len(f)}')
+        self.cur = cur
+
+    def flatten(self, pred=lambda n: True, into='static', raw=True):
+        """Bake instances into a static group. raw keeps them out of the occlusion bake."""
+        keep = []
+        for n, m, p in self.insts:
+            if not pred(n): keep.append((n, m, p)); continue
+            for mn, parts in self.groups['proto_' + n]['parts'].items():
+                for g, c in parts:
+                    w = self.moved(g, m); self.groups[into]['parts'].setdefault(mn, []).append((w, c))
+                    if id(g) in self.nocast: self.nocast.add(id(w))
+                    if raw: self.raw.add(id(w))
+                    if self.zone: self.zoned[id(w)] = self.zone
+        self.insts = keep
+        used = {n for n, _, _ in keep}
+        for n in list(self.protos):
+            if n not in used: del self.groups['proto_' + n]; del self.protos[n]
+
     # ------------------------------------------------------------ streets
     SHOPS = ['deli', 'liquor', 'laundry', 'pawn', 'cafe', 'noodle', 'shoes', 'bank', 'books', 'hardware', 'pharmacy', 'flowers']
 
@@ -623,21 +770,65 @@ class Arch(Kit):
                 if self.r() < shut:
                     self.span('shutter', a, y, 0, b, y + 3.0, .1, skip='zy', tint=self.vary(.85, .15))
                     if self.r() < .5: self.dec(f'graf{self.rnd.randint(0, 3)}', (c, y + 1.4, .11), min(3, sw))
+                    if not self.cheap:
+                        with self.trimwork():
+                            self.span('iron', a - .05, y + 2.85, 0, b + .05, y + 3.1, .3, skip='z'); self.span('iron', a, y, .1, b, y + .07, .14, -1, skip='zy')
+                            for x in (a, b - .06): self.span('iron', x, y, .1, x + .06, y + 2.85, .15, -1, skip='zyY')
+                            self.box('steel', (c, y + .2, .13), (.12, .08, .04), -1, skip='z')
                 else:
                     dw = 1.1; self.sgn('door3', (b - dw / 2, y + 1.2, .07), dw, 2.4)
                     k = max(1, round((sw - dw) / 3)); pw = (sw - dw - .1) / k
                     for j in range(k): self.sgn(f'shop{self.rnd.randint(0, 3)}', (a + (j + .5) * pw, y + 1.75, .07), pw - .1, 2.3, mat='dim')
                     self.span(wall, a, y, 0, b - dw - .1, y + .6, .16, skip='zy')
                     self.span('dgrey', a, y + 2.4 + .5, 0, b, y + 3.0, .12, skip='z')
+                    if not self.cheap:
+                        with self.trimwork():
+                            # mullions, a sill and a door surround give the glazing depth
+                            for j in range(k + 1): x = a + j * pw; self.span('dgrey', x - .05, y + .6, .06, x + .05, y + 2.9, .2, -1, skip='zyY')
+                            self.span('dgrey', a, y + 2.4, .06, b, y + 2.48, .18, -1, skip='zxX')
+                            self.span('dgrey', a - .02, y + .58, .06, b - dw - .08, y + .64, .24, -1, skip='z')
+                            self.span('dgrey', a, y + 2.88, .06, b, y + 3.1, .24, -1, skip='z')
+                            self.span('dgrey', b - .05, y, .06, b + .05, y + 2.9, .2, -1, skip='zyY')
+                            self.span('void', b - dw, y + 2.48, .06, b, y + 2.9, .08, -1, skip='zxXyY')
+                            self.box('steel', (b - .2, y + 1.05, .12), (.03, .4, .03), -1); self.span('grey', b - dw, y, .06, b, y + .14, .3, -1, skip='zy')
                 name = self.pick(self.SHOPS); colr = self.c(self.pick(['#3a4a40', '#5a2a24', '#2a3444', '#4a4438', '#26282a']), 'satin')
                 self.span(colr, a - .15, y + 3.1, 0, b + .15, y + 4.0, .25, 0.02, skip='z')
                 self.sgn(name, (c, y + 3.55, .25), min(sw, 4.0), min(sw, 4.0) / 5.12)
+                if not self.cheap:
+                    with self.trimwork():
+                        for x in (a - .3, b): self.span(colr, x, y, 0, x + .3, y + 3.1, .3, skip='zyY'); self.span('dgrey', x - .02, y, 0, x + .32, y + .3, .33, -1, skip='zy')
+                        self.span(colr, a - .22, y + 4.0, 0, b + .22, y + 4.1, .36, -1, skip='z')
                 if 'awning' in self.mats and self.r() < awn:
                     t = self.pick(['#5a8a60', '#a04840', '#48688a', '#b09050'])
-                    self.add('awning', g_quad(sw, 1.6), T(c, y + 2.85, .95) @ R(0, -1.15), tint=t)
-                    self.add('awning', g_quad(sw, .3), T(c, y + 2.38, 1.68), tint=t)
+                    self.awning(c, sw, (y + 3.18, .22), (y + 2.53, 1.68), t, not self.cheap)
             u = g1
         self.span(wall, 0, y + h, 0, L, y + h + .3, .3, skip='z')
+        if not self.cheap: self.span(wall, 0, y + h + .3, 0, L, y + h + .38, .38, -1, skip='z')
+
+    def awning(self, c, w, hi, lo, tint, full=True, drop=.3, cheeks=False, arms=True):
+        """Canvas awning on a face frame from (y, z) at the wall to (y, z) at the front, sagging between its arms."""
+        (y0, z0), (y1, z1) = hi, lo
+        if not full:
+            L = math.hypot(z1 - z0, y0 - y1); self.add('awning', g_quad(w, L), T(c, (y0 + y1) / 2, (z0 + z1) / 2) @ R(0, -PI / 2 + math.atan2(y0 - y1, z1 - z0)), tint=tint)
+            self.add('awning', g_quad(w, drop), T(c, y1 - drop / 2, z1), tint=tint)
+        else:
+            nb = max(1, round(w / 1.8)); nx = nb * 2; P = np.zeros((3, nx + 1, 3)); V = np.zeros((2, nx + 1, 3))
+            for i in range(nx + 1):
+                u = i / nx; x = c - w / 2 + u * w; s = i % 2
+                for j in range(3):
+                    t = j / 2; P[2 - j, i] = (x, y0 + (y1 - y0) * t - .05 * s * math.sin(t * PI) - .015 * s * t, z0 + (z1 - z0) * t)
+                V[1, i] = P[0, i]; V[0, i] = (x, y1 - drop - .03 * s, z1)
+            for G, want in ((P, (0, 1, 0)), (V, (0, 0, 1))):
+                g = grid(G)
+                if (g.n @ want).mean() < 0: g = grid(G, flip=True)
+                self.add('awning', g, tint=tint)
+            if arms:
+                with self.trimwork():
+                    self.cyl('iron', (c - w / 2, y1, z1 - .02), (c + w / 2, y1, z1 - .02), .015, n=4, caps=False)
+                    for s in (-1, 1): self.beam('iron', (c + s * (w / 2 - .05), y1 - .3, z0), (c + s * (w / 2 - .05), y1, z1 - .03), .025, bev=-1)
+        if cheeks:
+            for s in (-1, 1):
+                x = c + s * w / 2; self.add('awning', flat(np.array([(x, y0, z0), (x, y1, z1), (x, y1, z0)]), [[0, 1, 2]]), tint=tint)
 
     def cityblock(self, x0, z0, x1, z1, h, sides, mat=None, y=0, shops=True, col=True, **kw):
         """Street block: detailed shopfronts and windows on `sides`."""
@@ -647,10 +838,11 @@ class Arch(Kit):
             L = math.dist(a, b)
             if s in sides:
                 self.cheap = kw.get('cheap', False)
-                self.facade(a, b, y, y + h, mat, start=5.4 if shops else 1.2, fh=3.5, bay=kw.get('bay', 3.4), win=(1.4, 1.9)); self.cheap = False
+                self.facade(a, b, y, y + h, mat, start=5.4 if shops else 1.2, fh=3.5, bay=kw.get('bay', 3.4), win=(1.4, 1.9))
                 with self.face(a, b):
                     if shops: self.shopfront(L, y, gaps=kw.get('gaps', ()))
                     else: self.skirt(L, y, 1.2)
+                    self.cheap = False
                     self.grime(L, y + 4, y + h, int(L / 6), ('leak0', 'leak1'), s=(2, 4))
                     for f in range(2, int(h / 3.5), 3): self.span('conc', 0, y + f * 3.5 + 1.2, 0, L, y + f * 3.5 + 1.4, .12, skip='z')
             else: self.wall(mat, a, b, y, y + h)
@@ -659,10 +851,17 @@ class Arch(Kit):
 
     def trafficlight(self, p, yaw=0, arm=5):
         with self.at(*p, yaw):
-            self.cyl('iron', (0, 0, 0), (0, 6, 0), .12, .09, n=8); self.cyl('iron', (0, 5.6, 0), (0, 5.8, arm), .06, n=6)
+            self.cyl('iron', (0, 0, 0), (0, 6, 0), .12, .09, n=8); self.cyl('iron', (0, 5.6, 0), (0, 5.8, arm), .07, .045, n=6)
+            with self.trimwork():
+                self.lathe('iron', [(.22, 0), (.22, .08), (.16, .14), (.14, .6), (.12, .7)], n=8); self.cyl('iron', (0, 4.9, 0), (0, 5.68, arm * .35), .03, n=4, caps=False)
+                self.box('yellow', (.14, 1.1, 0), (.08, .16, .1), -1)
             for z in (arm * .55, arm):
                 self.box('dgrey', (0, 5.2, z), (.3, 1.0, .35), .02)
-                for i, c in enumerate(('#c02010', '#403010', '#103020')): self.box(self.c(c, 'gloss'), (.16, 5.5 - i * .3, z), (.03, .2, .2))
+                with self.trimwork():
+                    self.box('black', (-.1, 5.2, z), (.02, 1.25, .6), -1)
+                    for i, c in enumerate(('#c02010', '#403010', '#103020')):
+                        yy = 5.5 - i * .3; self.cyl(self.c(c, 'gloss'), (.15, yy, z), (.17, yy, z), .11, n=8)
+                        self.box('black', (.25, yy + .13, z), (.2, .02, .26), -1, skip='x')
 
     def zebra(self, x, z, w, n=8, along='x', y=0.01):
         for i in range(n):
@@ -675,15 +874,43 @@ class Arch(Kit):
         while t < n:
             c = a + d * (t + L / 2); self.box(mat, (c[0], y, c[1]), (.14, .01, L), yaw=yaw, skip='yxzXZ'); t += L + gap
 
-    def parked(self, kind, col):
+    def parked(self, kind, col, lite=False):
         """Instanced background car."""
-        name = f'car_{kind}_{col[1:]}'
+        name = f'car_{kind}_{col[1:]}' + ('_l' if lite else '')
         if name not in self.protos:
-            with self.proto(name): self.car((0, 0, 0), 0, col, kind, collide=False)
+            with self.proto(name): self.car((0, 0, 0), 0, col, kind, collide=False, lite=lite)
         return name
 
-    def place_car(self, p, yaw, kind='sedan', col='#5a6064', collide=True):
-        self.inst(self.parked(kind, col), *p, yaw)
+    def car_far(self, p, yaw, col, kind='sedan', mat=None):
+        """Blocky car for the distance, or for casting shadows when mat is None."""
+        L, hw, h = {'bus': (11, 1.25, 3.1), 'van': (5, .95, 2.1)}.get(kind, (4.6, .9, 1.4))
+        with self.at(*p, yaw):
+            if mat is None:
+                if h > 2: self.caster(xf(g_box(hw * 1.9, h - .3, L * .98, skip='y'), T(0, (h + .3) / 2, 0)))
+                else:
+                    self.caster(xf(g_box(hw * 1.9, .6, L * .96, skip='y'), T(0, .6, 0))); self.caster(xf(g_box(1.3, .48, 1.9, skip='y'), T(0, 1.14, -.3)))
+                    self.caster(xf(g_box(hw * 1.6, .3, L * .75, skip='y'), T(0, .15, 0)))
+                return
+            body = self.c(col, 'gloss'); gl = self.c('#141c1e', 'gloss')
+            self.hull(body, [(-2.3, .8, .36, .84, 4), (-2.1, .9, .28, .94, 5), (1.0, .9, .26, .92, 5), (2.1, .86, .28, .8, 5), (2.3, .78, .36, .7, 4)], 8)
+            self.hull(gl, [(-1.55, .74, .9, .93, 4), (-0.95, .68, .9, 1.38, 4), (0.35, .68, .9, 1.38, 4), (1.05, .76, .88, .93, 4)], 8)
+            self.box(body, (0, 1.385, -0.3), (1.2, 0.04, 1.3), -1, skip='y')
+            for z in (-1.4, 1.4): self.box('black', (0, .32, z), (1.8, .62, .6), -1, skip='yY')
+
+    def place_car(self, p, yaw, kind='sedan', col='#5a6064', collide=True, lite=None):
+        if lite is None: lite = bool(getattr(self, 'lite_cars', None) and self.lite_cars(p))
+        if getattr(self, 'flatcars', False):
+            self.car_far(p, yaw, col, kind)
+            if not collide and kind == 'sedan':
+                self.mute = True; self.car_far(p, yaw, col, kind, 'far'); self.mute = False
+            else:
+                self.inst(self.parked(kind, col, lite), *p, yaw)
+                n, m, _ = self.insts.pop()
+                for mn, parts in self.groups['proto_' + n]['parts'].items():
+                    for g, c in parts:
+                        w = self.moved(g, m); self.groups['static']['parts'].setdefault(mn, []).append((w, c)); self.raw.add(id(w)); self.nocast.add(id(w))
+                        if self.zone: self.zoned[id(w)] = self.zone
+        else: self.inst(self.parked(kind, col, lite), *p, yaw)
         if collide:
             L, hw, h = {'bus': (11, 1.25, 3), 'van': (5, .95, 2.1)}.get(kind, (4.6, .9, 1.4))
             with self.at(*p, yaw): self.solid(-hw, 0, -L / 2, hw, h, L / 2, 'metal', tag='cover')
