@@ -99,6 +99,7 @@ mxUvM = mxM[10].y > 0.5 ? mxPl : vec2(vMxUv.x, vMxUv.y * mxM[0].z);
 if (mxM[9].z != 0.0) { float cs = cos(mxM[9].z), sn = sin(mxM[9].z); mxUvM = mat2(cs, sn, -sn, cs) * mxUvM; }
 mxUvM += mxM[9].xy;
 vec2 tuv = mxUvM * mxM[0].xy;
+/*mx:uv*/
 float mxDist = length(vViewPosition);
 vec4 alb = vec4(1.0); vec3 orm = vec3(1.0, mxM[2].y, 0.0); vec3 nrm = vec3(0.0, 0.0, 0.5);
 vec3 nz = vec3(0.5), nz2 = vec3(0.5);
@@ -162,6 +163,7 @@ float metalnessFactor = mxM[2].w >= 0.0 ? metalness : clamp(orm.b + metalness - 
 float metalnessFactor = metalness;
 #endif
 nrm.xy *= mxM[0].w;
+/*mx:surface*/
 #ifdef MX_VBAKE
 mxVBake = vMxCol.rgb * mxM[8].w;
 #endif

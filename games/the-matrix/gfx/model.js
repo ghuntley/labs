@@ -1,10 +1,11 @@
+import { LIB_KEYS } from '../relief/index.js';
 // glTF loading: library material swap, lightmaps, vertex bakes and authored markers.
 import * as THREE from '../vendor/three.module.min.js';
 import { clone as cloneSkinned } from '../vendor/addons/utils/SkeletonUtils.js';
 import { resolveMaterial } from './matlib.js';
 import { evictable, forget, eachTexture } from './residency.js';
 
-const MAT_KEYS = ['tint', 'color', 'rough', 'metal', 'scale', 'wet', 'grime', 'emit', 'emit_k', 'wear', 'macro', 'glow', 'bump', 'rot', 'double', 'opacity', 'dirt', 'lit', 'glowK', 'mode', 'scroll', 'sss', 'sheen', 'puddles', 'uv', 'reflect', 'seed', 'depth', 'anti', 'keepHue', 'mul', 'wettable', 'fit'];
+const MAT_KEYS = [...LIB_KEYS, 'tint', 'color', 'rough', 'metal', 'scale', 'wet', 'grime', 'emit', 'emit_k', 'wear', 'macro', 'glow', 'bump', 'rot', 'double', 'opacity', 'dirt', 'lit', 'glowK', 'mode', 'scroll', 'sss', 'sheen', 'puddles', 'uv', 'reflect', 'seed', 'depth', 'anti', 'keepHue', 'mul', 'wettable', 'fit'];
 const parse = v => { if (typeof v !== 'string') return v; try { return JSON.parse(v); } catch { return null; } };
 const dirOf = p => p.slice(0, p.lastIndexOf('/') + 1);
 const beside = (path, f) => (f.startsWith('assets/') ? f : dirOf(path) + f);
