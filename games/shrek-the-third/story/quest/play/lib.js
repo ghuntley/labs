@@ -123,13 +123,6 @@ const settleTurn = (g, a) => { if (a.faceTarget != null && typeof a.faceTarget !
 // Frame an actor, swinging round anyone in the way.
 export function frame(g, a, kind = 'medium', o = {}) {
   a = g.actor(a); if (!a) return;
-  // Cross-legged people sit taller than the simulation guesses. Lift the guess while the shot is worked out.
-  const low = [a, g.actor(o.from)].filter((x, i, l) => x && l.indexOf(x) === i && x.base === 'sit_floor' && x.body !== 'quad' && x.body !== 'ogre' && !x.data.seat);
-  if (!low.length) return frame1(g, a, kind, o);
-  for (const x of low) x.data.seat = x.height * 0.1;
-  try { return frame1(g, a, kind, o); } finally { for (const x of low) x.data.seat = 0; }
-}
-function frame1(g, a, kind, o) {
   const base = { dur: 4, push: 0.05, ...o }, side = base.side ?? 1, from = g.actor(base.from);
   // Riders and carried actors have their origin at the pelvis, so frame them by hand.
   if (a.mount || a.base === 'ride' || a.base === 'carried' || a.base === 'ride_gallop') {

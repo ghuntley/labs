@@ -5,6 +5,9 @@ import { damp, dist2, turnTo, wrap, yawTo, local, approach, clamp } from './math
 
 export const clipMeta = (name, extra) => extra?.[name] || CLIPS[name] || { dur: 1, loop: false, hold: false, upper: false, hits: [0.4], missing: true };
 let uid = 0;
+// Eye height and forward reach, as fractions of height, in low poses.
+const LOW = { kneel: [0.7, 0], cower: [0.52, 0.2], crawl: [0.35, 0.3] };
+const PERCH = { ride: [0.45, 0], ride_gallop: [0.44, 0.15], broom_ride: [0.41, 0.17], carried: [0.45, 0] };
 
 export class Actor {
   constructor(g, id, cast, o = {}) {
@@ -50,21 +53,25 @@ export class Actor {
     const B = BODIES[this.body], b = this.base, h = this.height, seat = this.data.seat;
     if (b === 'lie' || b === 'lie_front') return local(this.pos, this.yaw, 0, (seat ?? 0.5) + 0.12 * h, -0.38 * h);
     if (b === 'down' || b === 'swoon') return local(this.pos, this.yaw, 0, 0.12 * h, -0.38 * h);
-    let y = h * B.eye;
+    let y = h * B.eye, f = B.fwd * (this.body === 'quad' || this.body === 'dragon' || this.body === 'dronkey' ? h : this.frame);
     if (this.body !== 'quad' && this.body !== 'dragon' && this.body !== 'frog') {
-      if (b === 'sit_floor' || b === 'meditate') y = (seat ?? 0) + 0.45 * h;
-      else if (b.startsWith('sit')) y = (seat ?? Math.min(0.45, h * 0.26)) + 0.45 * h;
-      else if (b === 'kneel' || b === 'cower' || b === 'crawl') y = 0.62 * h;
+      const up = this.cast === 'shrek' ? 0.08 : this.body === 'small' || this.body === 'ogre' ? 0.05 : 0, P = PERCH[b], L = LOW[b];
+      if (b === 'sit_floor' || b === 'meditate') y = (seat ?? 0) + (0.45 + up) * h;
+      else if (b.startsWith('sit')) y = (seat ?? Math.min(0.45, h * 0.26)) + (0.45 + (this.cast === 'shrek' ? 0.06 : 0)) * h;
+      else if (P) { y = (seat ?? 0) + (P[0] + up) * h; f += P[1] * h; }
+      else if (L) { y = L[0] * h; f += L[1] * h; }
       else if (this.sneak || b.startsWith('sneak')) y = 0.72 * h;
-    } else if (b.startsWith('sit') || b === 'lie') y *= 0.85;
-    return local(this.pos, this.yaw, 0, y, B.fwd * (this.body === 'quad' || this.body === 'dragon' || this.body === 'dronkey' ? h : this.frame));
+    } else if (this.body === 'quad' && (b === 'sit_floor' || b === 'meditate')) { y = (seat ?? 0) + 0.95 * h; f = 0.28 * h; }
+    else if (b.startsWith('sit')) y *= 0.85;
+    return local(this.pos, this.yaw, 0, y, f);
   }
   get chest() { const e = this.eye; return [lerpTo(e[0], this.pos[0]), Math.max(this.pos[1] + this.height * 0.1, e[1] - this.height * 0.25), lerpTo(e[2], this.pos[2])]; }
   get top() { return [this.pos[0], this.pos[1] + this.height, this.pos[2]]; }
   at(r, u, f) { return local(this.pos, this.yaw, r, u, f); }
   distTo(t) { return dist2(this.pos, this.g.where(t).pos); }
 
-  place(t, yaw) { const w = this.g.where(t); this.pos = [...w.pos]; this.vel = [0, 0, 0]; if (yaw !== undefined) this.yaw = yaw; else if (w.yaw !== undefined) this.yaw = w.yaw; this.stop(); this.teleported++; return this; }
+  // Placing with a facing drops any turn still under way.
+  place(t, yaw) { const w = this.g.where(t), y = yaw ?? w.yaw; this.pos = [...w.pos]; this.vel = [0, 0, 0]; if (y !== undefined) { this.yaw = y; this.faceTarget = null; } this.stop(); this.teleported++; return this; }
   stop() { if (this.goal) { const d = this.goal.done; this.goal = null; this.path = null; d?.(false); } this.speed = 0; return this; }
   // o: {speed, run, within, direct, yaw, gait}
   go(t, o = {}) {

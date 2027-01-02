@@ -4,9 +4,10 @@ import { SETS, MODELS, loadChapter } from './registry.js';
 import * as play from '../play/sim.js';
 import * as beasts from '../beasts/meta.js';
 import * as people from '../people/meta.js';
+import * as motion from '../motion/meta.js';
 import { checkIds } from './known.js';
 
-export const makeEnv = (o = {}) => ({ sets: SETS, models: MODELS, play, clips: { ...people.CLIP_META, ...beasts.CLIP_META }, ...o });
+export const makeEnv = (o = {}) => ({ sets: SETS, models: MODELS, play, clips: { ...people.CLIP_META, ...beasts.CLIP_META, ...motion.CLIP_META }, ...o });
 
 export async function autoplay(id, o = {}) {
   const ch = typeof id === 'string' ? await loadChapter(id) : id;

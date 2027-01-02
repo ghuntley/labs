@@ -1,7 +1,7 @@
 // DOM heads-up display. Everything with words lives in the edge stacks.
 import { SCREENS, drawActivity, hasDrawing } from './overlay.js';
 import { T } from '../core/tuning.js';
-import { shapeOf, thumbH, clearZone } from '../core/layout.js';
+import { shapeOf, thumbH } from '../core/layout.js';
 
 const $ = id => document.getElementById(id);
 export const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -20,6 +20,8 @@ export class Hud {
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) s.addEventListener(t, () => { this.skipHeld = false; });
     s.addEventListener('click', e => { if (e.detail === 0) this.g?.skip(); });
     addEventListener('resize', () => { this.dirty = true; });
+    // A tap that opened the choices must not also answer them when they appear under the finger.
+    addEventListener('pointerdown', e => { this.armed = e.composedPath().includes($('choices')) ? this.choices : null; }, true);
   }
   reset() { this.c = {}; this.shown = 0; this.lag = 1; this.choices = null; this.sel = 0; this.skipT = 0; this.dirty = true; this.lastSub = null; $('feed').replaceChildren(); $('crew').replaceChildren(); $('choices').hidden = true; }
   set(id, v, fn) { if (this.c[id] === v) return false; this.c[id] = v; fn(v); return true; }
@@ -76,8 +78,8 @@ export class Hud {
       $('qtering').style.strokeDashoffset = 276.5 * (1 - Math.max(0, Math.min(1, q.kind === 'press' ? 1 - q.p : q.p)));
     }
     if (u.choices !== this.choices) {
-      this.choices = u.choices; const c = $('choices'); c.hidden = !u.choices; this.sel = 0; this.dirty = true; body.toggle('choosing', !!u.choices);
-      if (u.choices) { c.children[0].textContent = u.choices.prompt; c.children[1].replaceChildren(...u.choices.items.map((t, i) => { const b = el('button'); b.append(el('kbd', '', String(i + 1)), el('span', '', t)); b.onclick = () => { g.input.choice = i; }; return b; })); this.markSel(); }
+      this.choices = u.choices; this.armed = null; const c = $('choices'); c.hidden = !u.choices; this.sel = 0; if (!u.choices) c.children[1].replaceChildren(); this.dirty = true; body.toggle('choosing', !!u.choices);
+      if (u.choices) { c.children[0].textContent = u.choices.prompt; c.children[1].replaceChildren(...u.choices.items.map((t, i) => { const b = el('button'); b.append(el('kbd', '', String(i + 1)), el('span', '', t)); b.onclick = e => { if (this.armed === this.choices || (!e.detail && !e.pointerType)) g.input.choice = i; }; return b; })); this.markSel(); }
     }
     if (u.choices) $('choices').children[2].style.transform = `scaleX(${u.choices.limit ? Math.max(0, 1 - u.choices.t / u.choices.limit) : 0})`;
     const canSkip = g.cine && !g.skipping && !u.choices; this.show('skip', canSkip);
@@ -116,21 +118,42 @@ export class Hud {
     if (g.cine || u.choices) list = [];
     list = [...new Set(list)];
     this.set('still', !g.free && (!u.activity || (u.pointer && g.ctrl === 'none') || (u.tap && g.ctrl === 'none')), v => document.body.classList.toggle('still', v));
-    if (dev.device === 'touch') dev.setPads(list, u.prompt?.action || (h?.ready ? 'special' : ''));
+    if (dev.device === 'touch') { const was = dev.sig; dev.setPads(list, u.prompt?.action || (h?.ready ? 'special' : '')); if (was !== dev.sig) this.dirty = true; }
     const keys = this.prefs.hints && dev.device !== 'touch' && (fight || u.touch) && !g.cine ? list.slice(0, 6) : [];
     this.set('keys', keys.map(a => dev.label(a) + dev.short(a)).join(), () => $('keys').replaceChildren(...keys.map(a => { const d = el('div'); d.append(dev.short(a) + ' ', el('kbd', '', dev.label(a))); return d; })));
   }
+  // Keeps the stacks clear of each other, of the thumb controls and of the middle of the screen.
   measure(g) {
     if (!this.dirty && g.ui.frame) return; this.dirty = false;
-    const w = innerWidth, h = innerHeight, touch = this.dev.device === 'touch', thumbs = touch && !g.cine, tall = shapeOf(w, h) === 'tall', bc = $('bc'), tc = $('tc');
-    const R = id => $(id).getBoundingClientRect();
-    if (tall) document.body.style.setProperty('--corners', Math.round(Math.max(R('tl').bottom, R('tr').bottom, 60)) + 'px');
-    const lift = thumbs && tall ? (hasDrawing(g.ui.activity) || g.ui.screen ? thumbH(h) : Math.max(this.dev.padTop || 0, this.c.still ? 0 : 150)) : 0;
+    const w = innerWidth, h = innerHeight, touch = this.dev.device === 'touch', thumbs = touch && !g.cine, tall = shapeOf(w, h) === 'tall', bc = $('bc'), tc = $('tc'), B = document.body.classList;
+    const R = id => $(id).getBoundingClientRect(), drawn = hasDrawing(g.ui.activity) || !!this.V.play.draw?.[g.ui.activity?.kind] || !!g.ui.screen;
+    const corners = Math.max(R('tl').bottom, R('tr').bottom, 60);
+    if (tall) document.body.style.setProperty('--corners', Math.round(corners) + 'px');
+    const lift = thumbs && tall ? (drawn ? thumbH(h) : Math.max(this.dev.padTop || 0, this.c.still ? 0 : 150)) : 0;
     bc.style.setProperty('--lift', lift + 'px');
-    const Z = clearZone(w, h, thumbs); document.body.classList.remove('tight');
-    let b = R('bc'); if (b.height && b.top < Z.b) { document.body.classList.add('tight'); b = R('bc'); }
-    const t = R('tc'), topEdge = Math.max(t.height ? t.bottom : 0, tall ? Math.max(R('tl').bottom, R('tr').bottom) : 0);
-    g.ui.frame = { w, h, touch, top: Math.max(0, topEdge - 8), bottom: b.height ? Math.max(0, (thumbs && tall ? h - thumbH(h) : h - 12) - b.top + 6) : 0 };
+    if (!tall) {
+      // Fit the bottom stack between whatever sits in the lower corners.
+      let l = 0, r = 0;
+      if (thumbs) { if (!this.c.still) l = w < 760 ? 150 : 170; for (const p of this.dev.pads?.children || []) r = Math.max(r, w - p.getBoundingClientRect().left); }
+      else if (!g.cine) { const v = R('bl'), k = R('keys'); if (v.height) l = v.right; if (k.width && k.height) r = w - k.left; }
+      const room = Math.min(760, w - l - r - 24);
+      if ((l || r) && !this.choices) { bc.style.width = Math.max(180, room) + 'px'; bc.style.left = (room > 180 ? (l + w - r) / 2 : w / 2) + 'px'; } else { bc.style.width = bc.style.left = ''; }
+    } else bc.style.width = bc.style.left = '';
+    B.remove('tight', 'tighter', 'high');
+    const lo = h * 0.63, hi = h * 0.37;
+    let b = R('bc'), t = R('tc');
+    const over = () => b.height > 0 && b.top < lo;
+    if (over() && tall && thumbs && !drawn) { B.add('tight'); b = R('bc'); }
+    if (over() && tall && thumbs) {
+      // No room above the thumbs in portrait: read along the top edge instead.
+      B.remove('tight'); B.add('high'); bc.style.setProperty('--drop', Math.round((t.height ? t.bottom : corners) + 6) + 'px'); b = R('bc');
+      if (b.bottom > hi) { B.add('tight'); t = R('tc'); bc.style.setProperty('--drop', Math.round((t.height ? t.bottom : Math.max(R('tl').bottom, R('tr').bottom, 60)) + 4) + 'px'); b = R('bc'); }
+      if (b.bottom > hi) { B.add('tighter'); t = R('tc'); bc.style.setProperty('--drop', Math.round((t.height ? t.bottom : Math.max(R('tl').bottom, R('tr').bottom, 60)) + 4) + 'px'); b = R('bc'); }
+    } else if (over()) { B.add('tight'); b = R('bc'); if (over()) { B.add('tighter'); b = R('bc'); } }
+    if (t.height && t.bottom > hi && !B.contains('tight')) { B.add('tight'); t = R('tc'); }
+    const up = B.contains('high');
+    const topEdge = Math.max(t.height ? t.bottom : 0, tall ? corners : 0, up && b.height ? b.bottom : 0);
+    g.ui.frame = { w, h, touch, top: Math.max(0, topEdge - 8), bottom: b.height && !up ? Math.max(0, (thumbs && tall ? h - thumbH(h) : h - 12) - b.top + 6) : 0 };
   }
   overlay(g) {
     const u = g.ui, s = u.screen, paint = s && (this.V.set?.screens?.[s.kind] || s.paint || SCREENS[s.kind]), a = hasDrawing(u.activity) || (u.activity && this.V.play.draw?.[u.activity.kind]) ? u.activity : null;

@@ -12,7 +12,9 @@ export class Camera {
     this.dist = T.camDistM; this.trauma = 0; this.shake = [0, 0, 0]; this.handheld = 0; this.cuts = 0; this.idleLook = 9;
     this.reset();
   }
-  reset() { Object.assign(this, { opts: {}, assist: null, handheld: 0, trauma: 0, custom: null, s: null, mode: 'follow', target: null, group: null, zoom: 1, fovAdd: 0, blend: null, pivot: null }); }
+  reset() { Object.assign(this, { opts: {}, assist: null, handheld: 0, trauma: 0, custom: null, s: null, mode: 'follow', target: null, group: null, zoom: 1, fovAdd: 0, blend: null, pivot: null, subject: null, light: undefined, kind: '' }); }
+  // Who a shot is about and how to light them. `light` is free-form data for the renderer, or false.
+  aim(o, who, kind) { this.subject = (o.subject !== undefined ? (o.subject && this.g.actor(o.subject)) : who) || null; this.light = o.light; this.kind = kind; }
   get forward() { return norm(sub(this.look, this.pos)); }
   transition(sec) { if (sec > 0) this.blend = { from: { pos: [...this.pos], look: [...this.look], fov: this.fov, roll: this.roll }, t: 0, dur: sec }; else { this.blend = null; this.cuts++; } }
   pt(t, up) { const w = this.g.where(t); if (w.actor) return up === undefined ? w.actor.eye : [w.pos[0], w.pos[1] + up, w.pos[2]]; return [w.pos[0], w.pos[1] + (up || 0), w.pos[2]]; }
@@ -25,7 +27,7 @@ export class Camera {
     const a = this.target || this.g.player;
     const k = a ? clamp(0.45 + a.height * 0.3, 0.5, 3) : 1;
     this.dist = o.dist ?? T.camDistM * k; this.height = o.height ?? (a ? Math.max(0.35, a.height * T.camHeightFrac) : 1.5); this.baseFov = o.fov ?? T.camFov;
-    this.mode = 'follow'; this.s = this.custom = null; this.aperture = 0; this.roll = 0;
+    this.mode = 'follow'; this.s = this.custom = null; this.aperture = 0; this.roll = 0; this.aim(o, null, 'follow');
     if (a && (o.snap || was !== 'follow')) { this.yaw = o.yaw ?? o.fixedYaw ?? a.yaw; this.pitch = o.pitch ?? T.camPitch; this.pivot = null; }
     else if (o.yaw !== undefined) this.yaw = o.yaw;
     this.transition(o.blend ?? 0);
@@ -40,8 +42,9 @@ export class Camera {
     this.endShot();
     this.mode = 'shot'; this.custom = null; this.aperture = o.aperture ?? 0.4; this.focusOverride = o.focus;
     this.transition(o.blend ?? 0);
-    const tr = o.track ?? o.look;
-    const s = this.s = { from, to, t: 0, dur: o.dur ?? 0, ease: o.ease || (o.linear ? t => t : easeInOut), track: tr != null && o.track !== false ? this.g.where(tr).actor || this.g.where(tr).prop || null : null, trackUp: o.trackUp, attach: o.attach ? this.g.actor(o.attach) : null, rel: o.rel, path: o.path?.map(p => this.pt(p)) };
+    const tr = o.track === true ? o.look : o.track ?? o.look;
+    const s = this.s = { from, to, t: 0, dur: o.dur ?? 0, ease: o.ease || (o.linear ? t => t : easeInOut), track: tr != null && o.track !== false ? this.g.where(tr).actor || this.g.where(tr).prop || null : null, trackUp: o.trackUp, trackOff: o.trackOff, attach: o.attach ? this.g.actor(o.attach) : null, rel: o.rel, path: o.path?.map(p => this.pt(p)) };
+    this.aim(o, (o.look != null && !Array.isArray(o.look) && this.g.where(o.look).actor) || (s.track?.uid ? s.track : null), o.kind || 'shot');
     const pr = this.g.promise(done => { s.done = done; });
     this.update(0, 0);
     if (!s.dur) { s.done = null; return this.g.promise(r => r(true)); }
@@ -70,7 +73,7 @@ export class Camera {
     const dir = sub(pos, look), l = Math.hypot(...dir), hit = this.g.world.raycast(look, norm(dir), l, 'cam');
     if (hit && !o.noclip) pos = madd(look, norm(dir), Math.max(0.3, hit.t - 0.15));
     const push = o.push ?? (o.dur ? 0.08 : 0);
-    return this.shot({ pos, look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, aperture: o.aperture ?? (kind === 'wide' || kind === 'full' ? 0.2 : 0.6), to: push ? { pos: mix3(pos, look, push) } : undefined, track: o.track ?? false, linear: true });
+    return this.shot({ pos, look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, aperture: o.aperture ?? (kind === 'wide' || kind === 'full' ? 0.2 : 0.6), to: push ? { pos: mix3(pos, look, push) } : undefined, track: o.track === true ? a : o.track ?? false, trackOff: o.track === true ? sub(look, eye) : undefined, linear: true, subject: o.subject ?? a, light: o.light, kind });
   }
   // Frame several actors or points at once.
   frameAll(list, o = {}) {
@@ -79,16 +82,17 @@ export class Camera {
     const r = Math.max(1.5, ...pts.map(p => dist(p, c) + 1)), yaw = o.yaw ?? this.yaw + Math.PI;
     const d = r / Math.tan((o.fov ?? 42) * Math.PI / 360) * (this.g.aspect < 1 ? 1.5 : 1.05);
     const pos = local(c, yaw, 0, (o.up ?? 0.25) * d, d);
-    return this.shot({ pos, look: [c[0], c[1] - 0.3, c[2]], fov: o.fov ?? 42, dur: o.dur, blend: o.blend, aperture: 0.2 });
+    return this.shot({ pos, look: [c[0], c[1] - 0.3, c[2]], fov: o.fov ?? 42, dur: o.dur, blend: o.blend, aperture: 0.2, subject: o.subject, light: o.light, kind: 'group' });
   }
   orbit(subject, o = {}) {
     this.endShot(); const w = this.g.where(subject);
+    this.aim(o, w.actor, 'orbit');
     this.mode = 'orbit'; this.custom = null; this.aperture = o.aperture ?? 0.25; this.focusOverride = undefined; this.transition(o.blend ?? 0);
     const base = o.abs ? 0 : w.yaw || 0, h = w.actor?.height || 1.8;
     const s = this.s = { w, t: 0, dur: o.dur ?? 3, a0: base + (o.from ?? 0), a1: base + (o.to ?? Math.PI), r0: o.radius ?? 4, r1: o.radiusTo ?? o.radius ?? 4, h0: o.height ?? h, h1: o.heightTo ?? o.height ?? h, up: o.up ?? h * 0.6, fov: o.fov ?? 48, fov1: o.fovTo ?? o.fov ?? 48, ease: o.ease || easeInOut };
     const pr = this.g.promise(done => { s.done = done; }); this.update(0, 0); return pr;
   }
-  drive(fn, o = {}) { this.endShot(); this.mode = 'custom'; this.custom = fn; this.s = null; this.aperture = o.aperture ?? 0; this.focusOverride = o.focus; this.transition(o.blend ?? 0); this.update(0, 0); return this; }
+  drive(fn, o = {}) { this.endShot(); this.aim(o, null, 'drive'); this.mode = 'custom'; this.custom = fn; this.s = null; this.aperture = o.aperture ?? 0; this.focusOverride = o.focus; this.transition(o.blend ?? 0); this.update(0, 0); return this; }
   addTrauma(v) { this.trauma = clamp(this.trauma + v); }
 
   update(dt, rdt = dt) {
@@ -127,7 +131,7 @@ export class Camera {
       const s = this.s; s.t += rdt; const u = s.dur ? s.ease(clamp(s.t / s.dur)) : 1;
       pos = s.path ? spline(s.path, u) : mix3(s.from.pos, s.to.pos, u); look = mix3(s.from.look, s.to.look, u); fov = lerp(s.from.fov, s.to.fov, u); roll = lerp(s.from.roll, s.to.roll, u);
       if (s.attach && s.rel) pos = s.attach.at(...s.rel);
-      if (s.track) { const tp = this.pt(s.track, s.trackUp); look = s.sm && rdt ? damp3(s.sm, tp, 8, rdt) : tp; s.sm = look; }
+      if (s.track) { let tp = this.pt(s.track, s.trackUp); if (s.trackOff) tp = madd(tp, s.trackOff, 1); look = s.sm && rdt ? damp3(s.sm, tp, 8, rdt) : tp; s.sm = look; }
       this.finish(s);
     } else if (this.mode === 'orbit' && this.s) {
       const s = this.s; s.t += rdt; const u = s.ease(clamp(s.t / s.dur)), c = (s.w.actor || s.w.prop || s.w).pos, an = lerp(s.a0, s.a1, u), r = lerp(s.r0, s.r1, u);
