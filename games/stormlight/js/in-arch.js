@@ -114,7 +114,7 @@ export function windowBay(room, side, a, y, w, h, color, o = {}) {
     if (st.tracery) {
       for (let i = 0; i < nl; i++) { const px = x - w / 2 + (i + 0.5) * lw; f.sweep(bm, archPts(lw, Math.min(lw * 0.6, rise * 0.5), 'point', 8).map(p => [px + p[0], y + hs + p[1]]), PROF.plain(t * 0.8, 0.08), bc, { z: bz - 0.04 }); }
       const rr = Math.min(w * 0.2, rise * 0.28), cy = y + hs + rise * 0.62; f.sweep(bm, circle(x, cy, rr, 16), PROF.plain(t * 0.8, 0.08), bc, { z: bz - 0.04, closed: true });
-    } else if (st.fan !== false) for (let i = 1; i < 6; i++) { const p = head[Math.round((i / 6) * n)]; f.tube(bm, [[x, y + hs, bz], [x + p[0], y + hs + p[1], bz]], t * 0.3, bc, { n: 4 }); }
+    } else if (st.fan !== false) { for (let i = 1; i < 4; i++) { const p = head[Math.round((i / 4) * n)]; f.tube(bm, [[x + p[0] * 0.4, y + hs + p[1] * 0.4, bz], [x + p[0], y + hs + p[1], bz]], t * 0.35, bc, { n: 4 }); } f.sweep(bm, head.map(p => [x + p[0] * 0.4, y + hs + p[1] * 0.4]), PROF.plain(t * 0.7, 0.07), bc, { z: bz - 0.035 }); }
   }
   if (st.shutters) for (const k of [-1, 1]) { const sw = w / 2, g = f.at(x + k * (ow / 2 + fw + sw / 2 + 0.05), y, 0.06); g.box('timber', sw, hs, 0.05, 0, 0, 0, st.shutters); for (let i = 0; i < 3; i++) g.box('timber', sw - 0.16, hs / 3 - 0.14, 0.03, 0, 0.07 + (i * hs) / 3, 0.03, shade(st.shutters, 0.85)); }
   if (st.grille) for (let i = 1; i < 5; i++) f.box('iron', 0.035, h, 0.035, x - w / 2 + (i * w) / 5, y, -depth * 0.5, '#ffffff', { bevel: 0 });

@@ -5,9 +5,10 @@ import * as Fu from './furnish.js';
 import { rng, hash } from '../core/util.js';
 import { DRESS } from '../core/dress.js';
 import { groundMat } from './models.js';
-import { loadSurfaces, mats, matOf, variant, ART, PROF, RUN, archPts, archY, opening, rect, spandrel, shade, mix, col, colourway, crop, lib } from './in-kit.js';
+import { loadFurniture, loadSurfaces, mats, matOf, variant, ART, PROF, RUN, archPts, archY, opening, rect, spandrel, shade, mix, col, colourway, crop, lib } from './in-kit.js';
 import { Room, windowBay, porthole, corbel, trim, panels, pier, column, grown, rib, vault, ceiling, door, niche, border, balustrade, circle, cut, pierced } from './in-arch.js';
 import * as S from './in-soft.js';
+import * as F from './in-rooms.js';
 
 Room.prototype.bay = function (...a) { return windowBay(this, ...a); };
 Room.prototype.port = function (...a) { return porthole(this, ...a); };
@@ -34,9 +35,6 @@ const K_ = (room, f, x, y, z, c, I, d) => room.lamp(f, x, y, z, c, I, d, true);
 /** Glowing stained glass for one scene. */
 const stained = (k = 1.2) => { const m = new THREE.MeshBasicMaterial({ map: mats.art.map, vertexColors: true }); m.color.setScalar(k); return m; };
 
-/** Stands a model with its back to the wall. */
-function against(f, name, x, gap = 0.1, s = 1, tint, y = 0) { const M = lib.P.models[name]; f.put(name, x, y, -M[6] * s + gap, 0, s, tint); return (M[9]) * s + gap; }
-
 // ------------------------------------------------------------------ chambers
 const CHAMBER = {
   manor: { h: 4.2, wall: 'plaster', wc: '#cdbfa8', floor: 'parquet', fc: '#b0a090', ground: 'planks', wood: '#8a6450', trimM: 'plaster', tc: '#d8ccb8', view: 1, win: { kind: 'round', mat: 'plaster', col: '#d8ccb8', bars: 'timber', bc: '#5a4030' } },
@@ -51,94 +49,80 @@ const CHAMBER = {
 async function chamber(W, L, B, K, G) {
   const kind = W.site.kind || ['manor', 'tower', 'barrack'][L.seed % 3], tower = kind === 'tower' || (kind !== 'manor' && W.site.tower), C = { ...(CHAMBER[kind] || CHAMBER.manor) };
   if (tower && kind !== 'tower') Object.assign(C, { wall: 'strata', wc: '#d8d0c8', floor: 'flags', fc: '#b8a898', trimM: 'strata', tc: '#c8b8a8', view: 0, win: { ...C.win, mat: 'strata', col: '#d0c4b8' } });
-  await loadSurfaces([...BASE, C.floor, ...(C.wall === 'blocks' ? ['blocks'] : []), ...(tower ? ['strata'] : []), 'boards']);
-  const rich = kind === 'manor' || kind === 'tower' || kind === 'spren', R = G.R;
-  const room = open(W, L, B, K, G, { ...C, vault: tower || kind === 'barrack' }), { X, Z, h, k, s } = room;
-  const swap = { barrack: { bed: 'cot', shelf: 'weapon', desk: 'map' }, infirmary: { bed: 'cot' }, tent: { bed: 'cot', hearth: 'brazier', shelf: 'crates' }, cabin: { hearth: 'shelf' }, spren: { hearth: 'crystals' } }[kind] || {};
+  await loadSurfaces([...BASE, C.floor, 'blocks', ...(tower ? ['strata'] : []), 'boards']);
+  const rich = kind === 'manor' || kind === 'tower' || kind === 'spren', R = G.R, set = F.ROOMS[kind] || F.ROOMS.manor;
+  const room = open(W, L, B, K, G, { ...C, grow: 0.5, vault: tower || kind === 'barrack', breast: tower ? ['strata', C.tc] : kind === 'manor' ? ['plaster', C.wc] : ['blocks', '#a8a098'] }), { X, Z, h, k, s } = room;
 
+  const spot = (side, x, half) => room.near(side, x, half, 7);
   // the furniture the layout fixes
+  const fixed = [];
   for (const o of L.solids) {
-    const [side, x] = room.sideOf(o), f = room.wall(side), n = swap[o.model] || o.model, M = lib.P.models[n];
-    const d = against(f, n, x, 0.15, 1, G.cloth); room.take(side, x, M[7] / 2 + 0.5);
-    if (n === 'hearth') fire(room, f, x, 0.4, 0.9, { s: 1.3 });
-    if (n === 'crystals') K_(room, f, x, 1.5, 1.2, '#80a0ff', 10, 14);
-    if (n === 'table') for (const q of [-1, 1]) f.put('chair', x + q * 1.2, 0, 0.7, -q * 1.4);
-    if (n === 'desk') f.put('chair', x - 0.2, 0, d + 0.4, Math.PI + 0.3);
-    if (rich && (n === 'table' || n === 'desk')) S.painting(f, x, 1.9, 1.5, R.pick(ART.land), { z: 0.03 });
-    if (rich && n === 'bed') S.tapestry(f, x, 1.7, 1.5, ART.tap[G.way], { h: 1.9 });
+    const [side, x0] = room.sideOf(o); let g = set.fixed[o.model] || set.fill[0]; if (tower && g === 'hearth2') g = 'heater';
+    const half = F.GROUP[g][0], len = side < 2 ? Z : X; let x = Math.max(-len + half + 0.3, Math.min(len - half - 0.3, x0));
+    room.take(side, x, half * 0.9); fixed.push({ side, x, g });
   }
-  // door
-  const dx = room.near(2, R.pick([-4, 0, 4]), 1.6) ?? 0;
-  door(room, 2, dx, { w: rich ? 1.8 : 1.4, h: Math.min(3.1, h - 0.9), kind: kind === 'manor' || kind === 'cabin' || kind === 'infirmary' ? 'flat' : 'round', m: C.trimM === 'plaster' ? 'timber' : C.trimM, c: C.trimM === 'plaster' ? C.wood : C.tc, lc: C.wood, fit: rich ? 'gilt' : 'iron' });
+  const dx = spot(2, R.pick([-4, 0, 4]), 1.6) ?? 0;
+  door(room, 2, dx, { w: rich ? 1.8 : 1.4, h: Math.min(3.0, h - 0.9), kind: kind === 'manor' || kind === 'cabin' || kind === 'infirmary' ? 'flat' : 'round', m: C.trimM === 'plaster' ? 'timber' : C.trimM, c: C.trimM === 'plaster' ? C.wood : C.tc, lc: C.wood, fit: rich ? 'gilt' : 'iron' });
 
-  // structure
-  const bays = [-Z / 2, 0, Z / 2];
+  let ceil = h;
   if (tower) {
-    const rise = 1.6, top = vault(room, 'strata', '#a89c90', rise); W.box.h = h + 0.6;
-    for (const z of bays) { rib(k.at(0, 0, z), 'strata', 0, h - 0.6, X * 2 - 0.8, rise + 0.6, 0.6, C.tc, { top, t: 0.3, prof: 'ogee' }); for (const sd of [0, 1]) { const f = room.wall(sd), x = room.lx(sd, z); grown(f, x, 0.1, 0.35, h - 0.5, 'strata', C.tc, { flare: 1.6, lobes: 5 }); room.take(sd, x, 0.6); } }
+    const rise = 1.6, top = vault(room, 'strata', '#a89c90', rise); W.box.h = h + 0.6; ceil = h + rise;
+    for (const z of [-Z / 2, 0, Z / 2]) { rib(k.at(0, 0, z), 'strata', 0, h - 0.6, X * 2 - 0.8, rise + 0.6, 0.6, C.tc, { top, t: 0.3, prof: 'ogee' }); for (const sd of [0, 1]) { const f = room.wall(sd), x = room.lx(sd, z); if (room.free(sd, x, 0.45)) { grown(f, x, 0.1, 0.35, h - 0.5, 'strata', C.tc, { flare: 1.6, lobes: 5 }); room.take(sd, x, 0.5); } else corbel(f, 'strata', x, h - 0.6, 0.6, 0.7, 0.45, C.tc); } }
     trim(room, 'strata', C.tc, { skirt: [0.35, 0.12], cornice: [0.3, 0.2], cove: true, sides: [0, 1] }); trim(room, 'strata', C.tc, { skirt: [0.35, 0.12], cornice: null, sides: [2, 3] });
   } else if (kind === 'barrack') {
-    const rise = 1.8, top = vault(room, 'blocks', '#a8a098', rise); W.box.h = h + 0.6;
-    for (const z of [-7.5, -2.5, 2.5, 7.5]) { rib(k.at(0, 0, z), 'blocks', 0, h - 0.5, X * 2 - 0.8, rise + 0.5, 0.7, '#b8b0a0', { top, t: 0.25, prof: 'plain' }); for (const sd of [0, 1]) { const x = room.lx(sd, z); if (room.free(sd, x, 0.4)) { room.wall(sd).box('blocks', 0.7, h - 0.5, 0.45, x, 0, 0.22, '#b8b0a0', { bevel: 0.05 }); room.take(sd, x, 0.5); } else corbel(room.wall(sd), 'blocks', x, h - 0.5, 0.6, 0.6, 0.45, '#b8b0a0'); } }
+    const rise = 1.8, top = vault(room, 'blocks', '#a8a098', rise); W.box.h = h + 0.6; ceil = h + rise;
+    for (const z of [-6.5, 0, 6.5]) { rib(k.at(0, 0, z), 'blocks', 0, h - 0.5, X * 2 - 0.8, rise + 0.5, 0.7, '#b8b0a0', { top, t: 0.25, prof: 'plain' }); for (const sd of [0, 1]) { const x = room.lx(sd, z); if (room.free(sd, x, 0.4)) { room.wall(sd).box('blocks', 0.7, h - 0.5, 0.45, x, 0, 0.22, '#b8b0a0', { bevel: 0.05 }); room.take(sd, x, 0.45); } else corbel(room.wall(sd), 'blocks', x, h - 0.5, 0.6, 0.6, 0.45, '#b8b0a0'); } }
   } else if (kind === 'spren') {
-    ceiling(room, 'marble', '#9098b0', { coffer: [3.2, 3.2], bm: 'marble', bc: '#b8c0d8', along: ['gilt'] });
-    trim(room, 'marble', C.tc, { cornice: [0.5, 0.4] });
+    ceiling(room, 'marble', '#9098b0', { coffer: [3.2, 3.2], bm: 'marble', bc: '#b8c0d8', along: ['gilt'] }); trim(room, 'marble', C.tc, { cornice: [0.5, 0.4] });
   } else if (kind === 'tent') {
-    vault(room, 'cloth', '#8a7c68', 2.2, { kind: 'point', n: 2 });
+    vault(room, 'cloth', '#8a7c68', 2.2, { kind: 'point', n: 2 }); ceil = h + 2.1;
     for (let z = -Z + 0.2; z <= Z; z += (Z * 2 - 0.4) / 5) { for (const q of [-1, 1]) { k.tube('timber', [[q * (X - 0.15), 0, z], [q * (X - 0.15), h, z]], 0.09, C.wood); k.tube('timber', [[q * (X - 0.15), h, z], [0, h + 2.1, z]], 0.07, C.wood); } }
     k.tube('timber', [[0, h + 2.1, -Z], [0, h + 2.1, Z]], 0.1, C.wood);
+  } else if (kind === 'cabin') {
+    ceiling(room, 'boards', '#907860', { coffer: [0, 1.8], bc: C.wood, bw: 0.28, bd: 0.32 });
+    const n = Math.round((Z * 2) / 1.8); for (let i = 1; i < n; i++) { const z = -Z + (i * 2 * Z) / n; for (const q of [-1, 1]) k.tube('timber', [[q * (X - 0.1), h - 1.2, z], [q * (X - 0.2), h - 0.7, z], [q * (X - 0.6), h - 0.4, z], [q * (X - 1.3), h - 0.3, z]], 0.1, C.wood, { n: 6 }); }
   } else {
     const manor = kind === 'manor';
-    ceiling(room, manor ? 'plaster' : 'boards', manor ? '#b8ac98' : '#907860', { coffer: manor ? [3.8, 3.6] : [0, kind === 'cabin' ? 1.8 : 3], bc: C.wood, bw: manor ? 0.4 : 0.28, bd: manor ? 0.4 : 0.32, along: manor ? ['plaster', '#e8dcc8'] : null });
-    if (kind === 'cabin') for (let z = -Z + 1.8; z < Z - 1; z += 22 / 12) for (const q of [-1, 1]) k.tube('timber', [[q * (X - 0.1), h - 1.4, z], [q * (X - 0.2), h - 0.8, z], [q * (X - 0.6), h - 0.4, z], [q * (X - 1.3), h - 0.3, z]], 0.1, C.wood, { n: 6 });
+    ceiling(room, manor ? 'plaster' : 'boards', manor ? '#b8ac98' : '#907860', { coffer: manor ? [3.4, 3.4] : [0, 3], bc: C.wood, bw: manor ? 0.4 : 0.28, bd: manor ? 0.4 : 0.32, along: manor ? ['plaster', '#d8ccb8'] : null });
   }
 
   // windows
-  if (kind === 'cabin') { for (const sd of [0, 1]) for (const z of [-7, -2.5, 2.5, 7]) { const x = room.near(sd, z, 0.7, 2); if (x !== null) Fu.porthole(B, W.room, sd, room.lx(sd, x), 2.1, 0.4); } }
+  const curtain = mix(G.cloth, '#4a4038', 0.35);
+  if (kind === 'cabin') { for (const sd of [0, 1]) for (const z of [-7, -2.5, 2.5, 7]) { const x = room.near(sd, z, 0.7, 2); if (x !== null) Fu.porthole(B, W.room, sd, room.lx(sd, x), 2.0, 0.4); } }
   else if (kind !== 'tent') {
-    const small = kind === 'barrack', [ww, wh, wy] = small ? [1.1, 1.2, 1.9] : tower ? [2.0, 2.7, 1.0] : [1.6, 2.5, 1.1];
-    for (const sd of [0, 1]) for (const z of [-Z * 0.5, Z * 0.5]) {
-      const x = room.near(sd, z + (tower ? -Z / 4 * Math.sign(z) : 0), ww / 2 + (rich ? 1.0 : 0.5), 6); if (x === null) continue;
-      room.window(A, sd, x, wy, ww, wh, kind === 'spren' ? '#90a8ff' : '#ffe8c8', { pad: rich ? 1.0 : 0.45 });
-      if (rich) S.curtains(room.wall(sd), x, ww + 0.5, Math.min(h - 0.55, wy + wh + 0.45), G.cloth, { z: 0.35 });
+    const small = kind === 'barrack', [ww, wh, wy] = small ? [1.2, 1.2, 1.8] : tower ? [2.0, 2.6, 1.0] : [1.6, 2.4, 1.05];
+    if (tower) { const x = spot(3, 0, 2.3); if (x !== null) room.window(A, 3, x, 0.5, 3.4, 3.6, '#ffe8c8', { lights: 3, rise: 1.4, pad: 0.5, k: 0.03 }); }
+    for (const sd of [0, 1]) for (const z of [-Z * 0.4, Z * 0.4]) {
+      const pad = rich ? 0.9 : 0.4, x = spot(sd, z, ww / 2 + pad + 0.15); if (x === null || room.wins.some(w => w.side === sd && Math.abs(w.x - x) < 5)) continue;
+      room.window(A, sd, x, wy, ww, wh, kind === 'spren' ? '#90a8ff' : '#ffe8c8', { pad });
+      const f = room.wall(sd);
+      if (rich) { S.curtains(f, x, ww + 0.5, Math.min(h - 0.5, wy + wh + 0.35), curtain, { z: 0.32, cw: 0.7 }); f.put('chest', x, 0, 0.75, 0, 0.95); }
+      else if (kind === 'infirmary') f.put('bench', x, 0, 0.6); else f.put('chest', x, 0, 0.6);
     }
-    if (tower) { const x = room.near(3, 0, 2.6, 6); if (x !== null) room.window(A, 3, x, 0.5, 3.6, 3.6, '#ffe8c8', { lights: 3, rise: 1.4, pad: 0.6, k: 0.03 }); }
   }
-  if (kind === 'manor') { trim(room, 'plaster', C.tc, { skirt: null, cornice: [0.45, 0.4], rail: [1.15, 0.1, 0.12, 'timber', C.wood] }); panels(room, 'timber', C.wood, { h: 1.15 }); trim(room, 'timber', shade(C.wood, 0.8), { skirt: [0.25, 0.12], cornice: null });
-    for (const sd of room.sides) for (const [a, b] of room.gaps(sd, 2.4, 0.8)) { const n = Math.floor((b - a) / 3) || 1; for (let i = 0; i < n; i++) { const w = (b - a) / n, x = a + (i + 0.5) * w; room.wall(sd).sweep('plaster', rect(x, 1.6, w - 0.6, 2.0), PROF.bead(0.07, 0.04), C.tc, { closed: true }); } } }
+  if (kind === 'manor') { trim(room, 'plaster', C.tc, { skirt: null, cornice: [0.45, 0.4], rail: [1.15, 0.1, 0.12, 'timber', C.wood] });
+    // silk hung between timber stiles above the dado
+    const silk = mix(G.cloth, '#b0a088', 0.55);
+    for (const sd of room.sides) { const f = room.wall(sd, true), n = Math.round((f.len * 2) / 1.6), w = (f.len * 2) / n; for (let i = 0; i < n; i++) { const x = -f.len + (i + 0.5) * w; if (room.holes[sd].some(q => x + w / 2 > q.x0 && x - w / 2 < q.x1)) continue; for (let j = 0; j < 2; j++) f.pic(ART.damask, x, 1.25 + j * 1.25, 0.01, w, 1.25, silk); } } panels(room, 'timber', C.wood, { h: 1.15 }); trim(room, 'timber', shade(C.wood, 0.8), { skirt: [0.25, 0.12], cornice: null }); }
   if (kind === 'infirmary' && !tower) { panels(room, 'timber', C.wood, { h: 1.1 }); trim(room, 'timber', C.wood, { skirt: [0.25, 0.12], cornice: [0.3, 0.25], rail: [1.1, 0.08, 0.12] }); }
   if (kind === 'spren') panels(room, 'marble', C.tc, { h: 1.1, inset: 'marble', ic: '#707890' });
 
-  // light
-  for (const sd of [0, 1]) for (const z of [-3, 3]) { const f = room.wall(sd), x = room.near(sd, z, 0.3, 4); if (x !== null) { f.put('sconce', x, 2.5, 0.08, 0, 1.5); room.take(sd, x, 0.3); } K_(room, f, x ?? z, 2.9, 1.1, kind === 'spren' ? '#90a8ff' : '#ffc080', 20, 18); }
-  if (rich) { k.put('chandelier', 0, h - 1.5 + (tower ? 0.6 : 0), 0, 0, 0.45); K_(room, k, 0, h - 1.6, 0, '#ffd0a0', 16, 18); } else K_(room, k, 0, h - 1.2, 2, '#ffc890', 14, 16);
+  // light, on the posts of the frame
+  const lc = kind === 'spren' ? '#90a8ff' : '#ffc890';
+  for (const sd of [0, 1]) for (const z of [-3.5, 3.5]) { const f = room.wall(sd), x = room.near(sd, z, 0.25, 5); if (x !== null) { F.sconce(room, f, x, 2.3, [lc, 16, 18], 0.08); room.take(sd, x, 0.25); } else K_(room, f, z, 2.9, 1.8, lc, 14, 16); }
+  if (rich) F.hang(room, 'chandelier', 0, tower ? 3.6 : 3.25, tower ? -Z / 4 : 0, ceil, 0.7, ['#ffd8b0', 16, 18]);
+  else for (const z of [-4, 4]) F.hang(room, 'lantern', 0, 3.1, z, ceil, 1.4, ['#ffc890', 14, 16]);
 
-  // floor
-  if (rich) { rug(room, 0, -0.5, 6.4, 8.8); for (const o of L.solids) if (o.model === 'hearth' || o.model === 'desk') { const [sd, x] = room.sideOf(o), [wx, , wz] = room.wall(sd).w(x, 0, 3.2); S.rug(room, wx, wz, 1.8, 2.5, { way: (G.way + 1) % 4, ry: sd < 2 ? 0 : Math.PI / 2 }); } }
-  else if (kind !== 'infirmary') { S.rug(room, 0, 0, 3.6, 4.6, { cell: ART.kilim }); if (kind === 'tent') for (const q of [-1, 1]) S.rug(room, q * 4.5, -2, 3.4, 4.6, { way: q > 0 ? 1 : 3 }); }
-  if (tower) border(s, 'marble', 0, 0, X * 2 - 3, Z * 2 - 3, 0.4, '#8a7464');
-
-  // walls
-  let n = R.int(0, 5);
-  for (const sd of [3, 0, 1, 2]) for (const [a, b] of room.gaps(sd, 2.2)) {
-    const cnt = Math.max(1, Math.floor((b - a) / 3.6)), f = room.wall(sd);
-    for (let i = 0; i < cnt; i++) {
-      const x = a + ((i + 0.5) * (b - a)) / cnt, wa = room.lx(sd, x), t = n++ % 5;
-      if (rich) {
-        if (t === 0) S.tapestry(f, x, 1.4, 1.7, ART.tap[G.way], { h: 2.3 });
-        else if (t === 1) { Fu.settle(B, W.room, sd, wa, G.cloth); S.painting(f, x, 1.9, 1.8, R.pick(ART.land), { z: 0.03 }); }
-        else if (t === 2) Fu.cupboard(B, W.room, sd, wa);
-        else if (t === 3) { S.painting(f, x - 0.6, 1.7, 1.4, R.pick(ART.port), { z: 0.03 }); S.painting(f, x + 0.7, 1.9, 1.0, R.pick(ART.port), { z: 0.03 }); f.put('planter', x, 0, 0.8, 0, 0.8); }
-        else if (tower) { niche(f, x, 0.9, 1.6, 2.6, 'strata', C.tc, { cell: crop(n % 2 ? ART.fresco : ART.relief, 0.2, 0, 0.8, 1), d: 0.2 }); }
-        else against(f, 'shelf', x);
-      } else if (kind === 'barrack') { if (t < 2) Fu.bunk(B, W.room, sd, wa, R); else if (t === 2) { against(f, 'weapon', x); S.banner(f, x, 3.5, 1.0, 1.3, G.way, null, { z: 0.1 }); } else if (t === 3) f.put('crates', x - 0.5, 0, 0.8, 0, 0.9); else { against(f, 'bench', x, 0.3); S.painting(f, x, 1.5, 1.3, ART.map, { frame: 'timber', fc: C.wood }); } }
-      else if (kind === 'infirmary') { if (t < 3) { Fu.cot(B, W.room, sd, wa - 0.3); Fu.screen(B, W.room, sd, wa + 1.2); } else if (t === 3) { Fu.worktable(B, W.room, sd, wa, R); Fu.jars(B, W.room, sd, wa, 1.6, 2.2, R); } else Fu.cupboard(B, W.room, sd, wa, 1.4, 2.1, '#b09878'); }
-      else if (kind === 'cabin') { if (t < 2) f.put('barrels', x - 0.4, 0, 0.6, 0, 0.9); else if (t === 2) Fu.cupboard(B, W.room, sd, wa, 1.5, 2.1, '#907050'); else if (t === 3) { against(f, 'map', x, 0.2); S.painting(f, x, 1.4, 1.4, ART.map, { frame: 'timber', fc: C.wood }); } else Fu.jars(B, W.room, sd, wa, 1.1, 1.8, R, 2); }
-      else { if (t === 0) f.put('crates', x - 0.5, 0, 0.9, 0, 0.9); else if (t < 3) S.tapestry(f, x, 0.8, 1.8, ART.tap[(G.way + t) % 4], { h: 2.4 }); else if (t === 3) f.put('bedroll', x, 0, 1.3); else against(f, 'weapon', x); }
-    }
-  }
-  dressAs(W, rich ? { age: [0.2, 0.2, 0, 0.4], floor: ['stain', 'gouge'], n: 6, flat: [], pile: ['books', 'pot', 'basket'] } : { age: [0.5, 0.4, 0, 0.6] });
-  W.skipDress = (x, z) => Math.abs(x) > X - 1.6 || Math.abs(z) > Z - 1.6;
+  // floor and furniture
+  if (rich) rug(room, 0, -0.5, 7, 9.6);
+  else if (kind !== 'infirmary') { S.rug(room, 0, 0, 4.4, 5.6, { cell: ART.kilim }); if (kind === 'tent') for (const q of [-1, 1]) S.rug(room, q * 4.8, -2, 3.4, 4.6, { way: q > 0 ? 1 : 3 }); }
+  if (tower || kind === 'barrack') border(s, 'marble', 0, 0, X * 2 - 7, Z * 2 - 7, 0.35, '#6a584a', 0.003);
+  for (const q of fixed) F.GROUP[q.g][1](room, room.wall(q.side), q.x);
+  if (rich) for (const sd of room.sides) { const len = sd < 2 ? Z : X; room.take(sd, len - 0.8, 0.8); room.take(sd, -len + 0.8, 0.8); }
+  F.fill(room, set.fill, { space: rich ? 0.5 : 0.3 });
+  if (rich) for (const q of [-1, 1]) for (const e of [-1, 1]) k.put(tower ? 'pot' : 'planter', q * (X - 0.9), 0, e * (Z - 0.9), q + e, tower ? 1.3 : 1);
+  dressAs(W, rich ? { age: [0.2, 0.2, 0, 0.4], floor: ['stain', 'gouge'], n: 5, flat: [], pile: [] } : { age: [0.5, 0.4, 0, 0.6], pile: [] });
+  W.skipDress = (x, z) => Math.abs(x) > X - 2 || Math.abs(z) > Z - 2;
   room.close();
 }
 const rug = (room, x, z, w, d, o) => S.rug(room, x, z, w, d, { way: room.G.way, ...o });
@@ -208,7 +192,8 @@ async function palace(W, L, B, K, G) {
   for (const q of [-1, 1]) k.box(T.m, 1.2, 3, 1.2, q * 5.4, 9, -Z + 0.9, T.c);
   S.hanging(nf, 0, 10.5, 9, 10.5, shade(G.cloth, 0.8), { z: 0.2, folds: 22, depth: 0.12 });
   for (let i = 0; i < 3; i++) k.box(T.m, 10 - i * 1.2, 0.2, 3.6 - i * 0.5, 0, i * 0.2, -Z + (3.6 - i * 0.5) / 2, i % 2 ? T.c : shade(T.c, 0.9));
-  k.put('throne', 0, 0.6, -Z + 1.5, 0, 1.1, G.cloth);
+  k.put('throne', 0, 0.6, -Z + 1.6, 0, 1.5, G.cloth);
+  for (const q of [-1, 1]) { k.put('armchair', q * 2.4, 0.6, -Z + 1.5, -q * 0.2, 1.3, G.cloth); F.stand(room, k, q * 3.6, -Z + 2.2, ['#ffd8b0', 20, 14]); }
   // entrance
   door(room, 2, 0, { w: 4, h: 6.5, kind: kindA, m: T.m, c: T.c, lc: '#6a4a38' });
   for (const q of [-1, 1]) { S.tapestry(room.wall(2), q * 6, 3, 3, ART.tap[G.way], { h: 5.5 }); column(k, q * 3.6, Z - 0.8, 0.45, 7.5, T.m, T.c); }
@@ -220,14 +205,25 @@ async function palace(W, L, B, K, G) {
   border(s, 'marble', 0, 0, nw - 4, Z * 2 - 8, 0.5, T.c2);
   S.runner(room, 0, -Z + 3.6, -6.6, 3.4, G.way); S.runner(room, 0, 6.6, Z - 0.5, 3.4, G.way);
 
-  for (const z of [-pitch, 0, pitch]) { k.put('chandelier', 0, 9, z, 0, 1.5); k.tube('iron', [[0, 14.5, z], [0, h + nrise, z]], 0.04); K_(room, k, 0, 8.5, z, '#ffd8a0', 60, 30); }
+  for (const z of [-pitch, 0, pitch]) F.hang(room, 'chandelier', 0, 9, z, h + nrise, 2.2, ['#ffd8a0', 60, 30]);
   for (const o of L.solids) {
     if (o.model === 'statue') k.put('statue', o.x, 0, o.z, o.ry);
-    if (o.model === 'brazier') { k.put('brazier', o.x, 0, o.z); fire(room, k.at(o.x, 0, o.z), 0, 1.2, 0, { d: 16 }); }
+    if (o.model === 'brazier') { k.put('brazier', o.x, 0, o.z, 0, 1.2); fire(room, k.at(o.x, 0, o.z), 0, 1.35, 0, { d: 16 }); }
   }
-  if (kind === 'feast' || (!L.site && L.seed % 3 === 1)) for (const q of [-1, 1]) for (const z of [-pitch, 0, pitch]) { k.put('feast', q * (X - 1.6), 0, z, Math.PI / 2); if (z) S.swag(k, [q * px, spring + 1, z - pitch / 2], [-q * px, spring + 1, z - pitch / 2], 2, 1.2, G.cloth); }
-  for (const q of [-1, 1]) for (const z of rows) k.put('planter', q * (X - 1.6), 0, z + 1.8, z, 1.1);
-  dressAs(W, { floor: ['stain'], n: 4, pile: ['urn'] });
+  const feast = kind === 'feast' || (!L.site && L.seed % 3 === 1);
+  for (const sd of [0, 1]) {
+    const f = room.wall(sd);
+    for (const z of [-pitch, 0, pitch]) {
+      const x = room.lx(sd, z);
+      if (feast) { f.put('feast', x, 0, 2.2, 0, 1, G.cloth); for (let i = 0; i < 5; i++) f.put('chair', x - 1.8 + i * 0.9, 0, 1.2, 0, 1, G.cloth); }
+      else { f.put('sofa', x, 0, 1.0, 0, 1.15, G.cloth); for (const e of [-1, 1]) f.put('sidetable', x + e * 1.8, 0, 0.9, 0, 1.2); }
+      for (const e of [-1, 1]) f.put('planter', x + e * 3.6, 0, 1.0, e, 1.3);
+    }
+    for (const z of [-(Z + rows[3]) / 2, (Z + rows[3]) / 2]) { const x = room.lx(sd, z); f.put('statue', x, 0, 1.4); for (const e of [-1, 1]) f.put('urn', x + e * 2.4, 0, 0.9, 0, 1.2); }
+  }
+  if (feast) for (const z of rows) S.swag(k, [-px, spring + 0.5, z], [px, spring + 0.5, z], 2.2, 1.4, G.cloth);
+  for (const q of [-1, 1]) { k.put('statue', q * 7.4, 0, -Z + 1.6); k.put('planter', q * 6, 0, Z - 1.5, 0, 1.4); }
+  dressAs(W, { floor: ['stain'], n: 4, pile: [] });
   W.skipDress = (x, z) => Math.abs(x) < px + 1.5;
   room.close();
 }
@@ -282,11 +278,19 @@ async function tower(W, L, B, K, G) {
   for (const z of [-pitch, pitch]) { s.ring('medallion', 0, 0.008, z, 5.5, '#a89c90', { cell: ART.medallion, k: 0.975, n: 64 }); s.ring('marble', 0, 0.008, z, 6.1, '#6a5444', { r0: 5.5, n: 64 }); W.rugs.push([0, z, 5.5, 5.5]); }
   s.floor('inlay', 0, 0.005, 0, 5, Z * 2, '#8a7a6c');
   for (const q of [-1, 1]) { s.floor('marble', q * 2.7, 0.006, 0, 0.4, Z * 2, '#6a5444'); s.floor('marble', q * px, 0.006, 0, 3, Z * 2, '#7a6454'); }
-  for (const o of L.solids) { if (o.model === 'planter') k.put('planter', o.x, 0, o.z, o.ry, 1.2); if (o.model === 'brazier') { k.put('brazier', o.x, 0, o.z); fire(room, k.at(o.x, 0, o.z), 0, 1.2, 0); } }
+  for (const o of L.solids) { if (o.model === 'planter') k.put('planter', o.x, 0, o.z, o.ry, 1.4); if (o.model === 'brazier') { k.put('brazier', o.x, 0, o.z, 0, 1.2); fire(room, k.at(o.x, 0, o.z), 0, 1.35, 0); } }
+  // the tower is being settled again: stores, lamps and places to rest along the walls
+  for (const sd of [0, 1]) mids.forEach((z, i) => {
+    if (i === 0 || i === 4) return; const f = room.wall(sd), x = room.lx(sd, z), t = (i + sd + G.v) % 3;
+    for (const e of [-1, 1]) F.stand(room, f, x + e * 5.2, 0.8);
+    if (t === 0) { f.put('supplies', x + 3.8, 0, 1.0); f.put('sacks', x - 3.9, 0, 0.9, 0.5); }
+    else if (t === 1) { for (const e of [-1, 1]) f.put('planter', x + e * 4.2, 0, 1.0, e, 1.3); }
+    else { f.put('stonebench', x - 1.3, 0, 1.0); f.put('stonebench', x + 1.3, 0, 1.0); S.rug(room, ...(([a, , b]) => [a, b])(f.w(x, 0, 2.6)), 2.4, 3.4, { way: G.way }); }
+  });
   for (const q of [-1, 1]) K_(room, k, q * 8, 6, 0, '#ffd0a0', 40, 30);
 
   const far = await groundMat('cliff', null, { far: true }); K.mountains(W, far, { r0: 150, h: 260, seed: 8, base: -160, color: '#a8a8b8' }); K.mist(W, -60, 3000, 0.9, 0.002);
-  dressAs(W, { floor: ['crack2', 'stain'], n: 8, flat: [], pile: ['urn', 'box', 'sack'] });
+  dressAs(W, { floor: ['crack2', 'stain'], n: 8, flat: [], pile: [] });
   W.skipDress = (x, z) => Math.abs(x) < 12;
   room.close();
 }
@@ -317,7 +321,7 @@ async function library(W, L, B, K, G) {
   const tw = W.site.kind === 'tower', R = G.R;
   await loadSurfaces([...BASE, 'books', tw ? 'strata' : 'parquet', ...(tw ? ['flags'] : [])]);
   const T = tw ? { wall: 'strata', wc: '#d0c4b8', floor: 'flags', fc: '#b0a090', m: 'strata', c: '#c8b8a8', wood: '#6a5040' } : { wall: 'plaster', wc: '#c8b8a0', floor: 'parquet', fc: '#a89888', m: 'timber', c: '#7a5a44', wood: '#7a5a44' };
-  const h = 9.5, room = open(W, L, B, K, G, { h, wall: T.wall, wc: T.wc, floor: T.floor, fc: T.fc, ground: tw ? 'ashlar' : 'planks', vault: true, view: 3, win: { kind: 'round', mat: T.m, col: T.c, bars: 'timber', bc: '#4a3828', lights: 4, tracery: !tw, depth: 0.7, splay: 0.25, fw: 0.4 } });
+  const h = 9.5, room = open(W, L, B, K, G, { h, grow: 1.6, wall: T.wall, wc: T.wc, floor: T.floor, fc: T.fc, ground: tw ? 'ashlar' : 'planks', vault: true, view: 3, win: { kind: 'round', mat: T.m, col: T.c, bars: 'timber', bc: '#4a3828', lights: 4, tracery: !tw, depth: 0.7, splay: 0.25, fw: 0.4 } });
   const { X, Z, k, s } = room, rise = 4.5, top = vault(room, T.wall, T.wc, rise), gy = 4.4; W.box.h = h + 1.5;
   const fill = tw ? 'drawers' : 'books', st = { m: tw ? 'strata' : 'timber', c: T.c, R, fill };
   const ribs = [-12, -4, 4, 12];
@@ -339,11 +343,18 @@ async function library(W, L, B, K, G) {
   // freestanding cases on the layout's solids
   for (const o of L.solids) {
     if (o.model === 'shelf') { for (const r of [0, Math.PI]) stacks(k.at(o.x, 0, o.z, o.ry + r), -1.3, 1.3, 0, 3, { ...st, fill: 'books', m: 'timber', c: T.wood, d: 0.4, bay: 1.3 }); W.feet.push({ x: o.x, z: o.z, hx: 0.45, hz: 1.3, k: 0.6 }); }
-    else { k.put(o.model, o.x, 0, o.z, o.ry); k.at(o.x, 0, o.z, o.ry).put('chair', 0, 0, 0.9, Math.PI); }
+    else { const f = k.at(o.x, 0, o.z, o.ry); f.put(o.model === 'desk' ? (tw ? 'workbench' : 'desk') : 'reading', 0, 0, 0, 0, 1, G.cloth); f.put('chair', -0.2, 0, 0.95, Math.PI + 0.2, 1, G.cloth); f.put('chair', 0.5, 0, -0.95, 0.1, 1, G.cloth); f.put('books', 1.35, 0, 0.2, 0.5); }
   }
-  for (const z of [-10, 0, 10]) { k.put('chandelier', 0, 6.8, z, 0, 1.1); k.tube('iron', [[0, 11, z], [0, h + rise, z]], 0.03); K_(room, k, 0, 6.3, z, '#ffd0a0', 40, 24); }
+  for (const o of L.solids) if (o.model === 'shelf') { const f = k.at(o.x, 0, o.z, o.ry); f.put(R() < 0.5 ? 'books' : 'scrolls', 1.75, 0, 0.1, R() * 3); if (R() < 0.5) f.put('lectern', -1.9, 0, 0.3, 0.4); }
+  for (const sd of [0, 1]) {
+    const f = room.wall(sd);
+    for (const z of [-8, 0, 8]) { const x = room.lx(sd, z); f.put('ladder', x + 1.5, 0, 0.45); f.put('desk', x - 1, 0, 1.9, 0); f.put('chair', x - 1, 0, 2.8, Math.PI, 1, G.cloth); f.put('books', x - 2.6, 0, 1.0, z); }
+    for (const z of ribs) F.stand(room, f, room.lx(sd, z), 1.4, Math.abs(z) < 5 ? ['#ffd0a0', 18, 14] : null);
+  }
+  for (const q of [-1, 1]) { k.put('armillary', q * 3.4, 0, -Z + 1.6, 0, 1.4); k.put('scrolls', q * 5, 0, -Z + 1.2, 0, 1.2); }
+  for (const z of [-10, 0, 10]) F.hang(room, 'chandelier', 0, 6.8, z, h + rise, 1.5, ['#ffd0a0', 40, 24]);
   rug(room, 0, 0, 5.5, 7.5, { way: tw ? 0 : 1 }); S.runner(room, 0, 5, Z - 1, 2.6, tw ? 0 : 1); S.runner(room, 0, -Z + 4, -5, 2.6, tw ? 0 : 1);
-  dressAs(W, { floor: ['stain'], n: 5, pile: ['books', 'scrolls'] });
+  dressAs(W, { floor: ['stain'], n: 5, pile: ['books'] });
   W.skipDress = (x, z) => Math.abs(x) > X - 1.2 || Math.abs(z) > Z - 1.2;
   room.close();
 }
@@ -357,6 +368,7 @@ function gallery(f, a, b, y, T) {
 const wrap = fn => async (W, L, R, B, K, was) => {
   if (!W.q.detail) return was();
   W.inner = true; await was(); delete W.inner;
+  await loadFurniture();
   await fn(W, L, B, K, setting(W, L));
 };
 export const SETS = {};

@@ -2,15 +2,16 @@
 import { ART, PROF, RUN, rect, shade, mix, col, colourway, crop } from './in-kit.js';
 
 /** A woven rug with thickness, a slight ripple and fringed ends. Its long side runs along local z. */
-export function rug(room, x, z, w, d, { way = 0, ry = 0, cell, c = '#b8b0a8', y = 0.004, fringe = true } = {}) {
-  const cl = cell || ART.rug[way], k = room.s.at(x, y, z, ry), n = k.fine ? 8 : 2, t = 0.018, ph = x * 3.1 + z;
-  const lift = (u, v) => t + 0.006 * Math.sin(u * 9 + ph) * Math.sin(v * 7 + ph * 2) * Math.sin(u * Math.PI) * Math.sin(v * Math.PI);
+export function rug(room, x, z, w, d, { way = 0, ry = 0, cell, c = '#b8b0a8', y, fringe = true } = {}) {
+  room.laid = (room.laid || 0) + 1; y ??= room.laid > 1 ? 0.02 + 0.002 * (room.laid % 4) : 0.004;
+  const cl = cell || ART.rug[way], k = room.s.at(x, y, z, ry), n = k.fine ? 8 : 2, t = 0.012, ph = x * 3.1 + z;
+  const lift = (u, v) => t + 0.003 * Math.sin(u * 9 + ph) * Math.sin(v * 7 + ph * 2) * Math.sin(u * Math.PI) * Math.sin(v * Math.PI);
   k.grid(cl.m, n, n, (i, j) => { const u = i / n, v = j / n; return [(u - 0.5) * w, lift(u, v), (0.5 - v) * d, cl.u0 + (cl.u1 - cl.u0) * u, cl.v1 + (cl.v0 - cl.v1) * v, 1]; }, c, { raw: true });
   const e = crop(cl, 0.02, 0.02, 0.98, 0.03);
   for (const s of [-1, 1]) {
     k.grid(cl.m, 1, 1, (i, j) => [(i - 0.5) * w * s, j * t, (s * d) / 2 + (j ? 0 : s * 0.015), i ? e.u1 : e.u0, j ? e.v0 : e.v1, 0.6], shade(c, 0.6), { raw: true });
     k.grid(cl.m, 1, 1, (i, j) => [(s * w) / 2 + (j ? 0 : s * 0.015), j * t, -(i - 0.5) * d * s, i ? e.u1 : e.u0, j ? e.v0 : e.v1, 0.6], shade(c, 0.6), { raw: true });
-    if (fringe) { const m = k.fine ? Math.floor(w * 14) : 1; for (let i = 0; i < m; i++) { const fx = -w / 2 + ((i + 0.5) * w) / m, fw = k.fine ? (w / m) * 0.55 : w; k.floor('cloth', fx, 0.004, s * (d / 2 + 0.06), fw, 0.1 + ((i * 7) % 3) * 0.01, '#b8ac94'); } }
+    if (fringe) { const m = k.fine ? Math.floor(w * 14) : 1; for (let i = 0; i < m; i++) { const fx = -w / 2 + ((i + 0.5) * w) / m, fw = k.fine ? (w / m) * 0.55 : w; k.floor('cloth', fx, 0.002, s * (d / 2 + 0.06), fw, 0.1 + ((i * 7) % 3) * 0.01, '#b8ac94'); } }
   }
   const sw = Math.abs(Math.sin(ry)) > 0.7; room.W.rugs.push([x, z, (sw ? d : w) / 2, (sw ? w : d) / 2]);
 }
@@ -18,7 +19,7 @@ export function rug(room, x, z, w, d, { way = 0, ry = 0, cell, c = '#b8b0a8', y 
 /** A long runner made of lengths of one weave. */
 export function runner(room, x, z0, z1, w, way = 0, c = '#a8a098') {
   const cl = ART.rug[way], n = Math.max(1, Math.round((z1 - z0) / (w / cl.aspect))), d = (z1 - z0) / n;
-  for (let i = 0; i < n; i++) rug(room, x, z0 + (i + 0.5) * d, w, d, { cell: cl, c, fringe: false });
+  for (let i = 0; i < n; i++) rug(room, x, z0 + (i + 0.5) * d, w, d, { cell: cl, c, fringe: false, y: 0.006 });
   for (const s of [-1, 1]) room.s.floor('cloth', x + s * (w / 2 + 0.04), 0.012, (z0 + z1) / 2, 0.08, z1 - z0, '#8a7450');
 }
 
@@ -63,8 +64,8 @@ export function curtains(f, x, w, top, c, { z = 0.3, cw = 0.8, bottom = 0.02, ro
   if (valance) {
     const n = Math.max(2, Math.round(span)), W2 = span * 2 + 0.1;
     f.grid('cloth', n * 8, 4, (i, j) => { const u = i / (n * 8), v = j / 4, q = Math.sin(((u * n) % 1) * Math.PI), drop = 0.18 + 0.3 * q;
-      return [x + (u - 0.5) * W2, top + 0.12 - (1 - v) * drop, z + 0.1 + 0.04 * q * (1 - v) + 0.015 * Math.sin(v * 12), u * W2, -v * 0.5, 0.75 + 0.25 * v]; }, shade(c, 0.85));
-    f.box('timber', W2 + 0.1, 0.08, z + 0.16, x, top + 0.1, (z + 0.16) / 2, '#6a5040');
+      return [x + (u - 0.5) * W2, top + 0.12 - (1 - v) * drop, z + 0.12 + 0.04 * q * (1 - v) + 0.015 * Math.sin(v * 12), u * W2, -v * 0.5, 0.75 + 0.25 * v]; }, shade(c, 0.85));
+    f.box('timber', W2 + 0.1, 0.06, 0.08, x, top + 0.1, z + 0.12, '#5a4434');
   }
 }
 

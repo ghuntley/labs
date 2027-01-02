@@ -1,6 +1,6 @@
 // Surfaces, artwork and modelled shapes for interiors: swept mouldings, arches, vaults, turned columns and draped cloth.
 import * as THREE from './three.js';
-import { image } from './assets.js';
+import { image, pack } from './assets.js';
 import { Batch, lib, surface, variant, model, loadTex } from './models.js';
 import { FAR } from '../core/relief.js';
 
@@ -18,10 +18,10 @@ const STONE = { wear: 0.5, wearC: [1.15, 1.13, 1.1], age: 0.35, imp: 0.5, grow: 
 // name -> [metres per tile, relief depth, options]
 const SURF = {
   timber: [1.4, 0.004, { ...WOOD, rough: 1.4 }],
-  parquet: [3.4, 0.008, { ...WOOD, base: -50, rough: 2.4, matte: 0.3 }],
-  boards: [2.4, 0.012, { ...WOOD, base: -50, rough: 1.8, matte: 0.3 }],
+  parquet: [3.4, 0.006, { ...WOOD, imp: 0.15, age: 0.1, base: -50, rough: 3, matte: 0.25 }],
+  boards: [2.4, 0.012, { ...WOOD, imp: 0.2, age: 0.15, base: -50, rough: 2.5, matte: 0.25 }],
   plaster: [3, 0.006, { ...STONE, wear: 0.3, cav: 0.2, matte: 0.4 }],
-  flags: [3.6, 0.02, { ...STONE, base: -50, rough: 1.1, matte: 0.5 }],
+  flags: [3.6, 0.02, { ...STONE, imp: 0.3, age: 0.2, base: -50, rough: 1.3, matte: 0.4 }],
   blocks: [3, 0.04, { ...STONE, age: 0.6, matte: 0.4 }],
   marble: [2.5, 0, { ...STONE, wear: 0.3, imp: 0.8, polish: 1, rough: 1.3, sss: [0.2, 0.15, 0.1] }],
   inlay: [5, 0.008, { ...STONE, base: -50, rough: 1.6, imp: 0.6, matte: 0.5 }],
@@ -48,6 +48,27 @@ export async function loadSurfaces(names) {
   }));
 }
 function keep(n, m) { m.name = 'in:' + n; lib.mats[m.name] = m; mats[n] = m; }
+// ------------------------------------------------------------------ furniture modelled in Blender
+let FURN = null;
+export async function loadFurniture() {
+  await loadSurfaces(['timber', 'marble', 'gilt', 'glaze', 'leather']);
+  FURN ||= await pack('indoors/props');
+  if (!mats.dressed) { const m = variant('marble', { rough: 2.2, matte: 0.5 }); keep('dressed', m); }
+  if (!mats.joinery) { const m = variant('in:timber', { rough: 1.2 }); m.color.setScalar(1.9); keep('joinery', m); }
+}
+const FSWAP = { wood: 'joinery', marble: 'marble', gold: 'gilt', moss: 'glaze', bark: 'leather', roof: 'dressed' };
+/** Bounds of a piece of furniture: [x0, y0, z0, w, h, d]. */
+export const bounds = n => (FURN?.models['in_' + n] || lib.P.models[n]).slice(4);
+function furniture(n) {
+  const key = 'in_' + n; if (!FURN?.models[key]) return null;
+  if (lib.models[key]) return lib.models[key];
+  const P = lib.P; lib.P = FURN; let M; try { M = model(key); } finally { lib.P = P; }
+  // fine timber is mapped at its own scale; cloth that keeps its colour is set apart
+  const k = lib.mats.wood.userData.tile / mats.timber.userData.tile, km = lib.mats.marble.userData.tile / mats.marble.userData.tile, wi = P.mats.indexOf('wood'), mi = P.mats.indexOf('marble');
+  for (let i = 0; i < M.nv; i++) { const q = M.mat[i] === wi ? k : M.mat[i] === mi ? km : 1; M.uv[i * 2] *= q; M.uv[i * 2 + 1] *= q; }
+  M.own = M.part.some(v => v === 1); M.swap = Object.fromEntries(Object.entries(FSWAP).map(([a, b]) => [a, mats[b]]));
+  return M;
+}
 export const matOf = m => (typeof m === 'string' ? mats[m] || lib.mats[m] : m);
 
 /** Cells of the artwork sheets: [material, u0, v0, u1, v1, aspect]. */
@@ -90,7 +111,12 @@ export class Kit {
   box(m, w, h, d, x, y, z, c = '#ffffff', o) { const [wx, wy, wz] = this.w(x, y, z); this.B.box(matOf(m), w, h, d, wx, wy, wz, col(c), this.f.ry + (o?.ry || 0), o); return this; }
   /** A Blender model. */
   put(name, x = 0, y = 0, z = 0, ry = 0, s = 1, tint = null, swap) {
-    const [wx, wy, wz] = this.w(x, y, z), sw = this.root.swap; this.B.add(name, wx, wy, wz, this.f.ry + ry, s, tint && col(tint), null, swap ? { ...sw, ...swap } : sw); return this;
+    const [wx, wy, wz] = this.w(x, y, z), r = this.f.ry + ry, M = furniture(name), t = tint && col(tint);
+    if (!M) { const sw = this.root.swap; this.B.add(name, wx, wy, wz, r, s, t, null, swap ? { ...sw, ...swap } : sw); return this; }
+    const sw = swap ? { ...M.swap, ...swap } : M.swap;
+    if (!M.own) { this.B.add(M, wx, wy, wz, r, s, t, null, sw); return this; }
+    this.B.add(M, wx, wy, wz, r, s, t, (v, m) => m.part[v] !== 1, sw); const n = this.B.placed.length;
+    this.B.add(M, wx, wy, wz, r, s, null, (v, m) => m.part[v] === 1, sw); this.B.placed.length = n; return this;
   }
 
   /**
