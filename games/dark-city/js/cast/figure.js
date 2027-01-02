@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.js';
 import { clamp, damp, lerp, smooth, rng, wrap } from '../core/util.js';
 import { TUNE as T } from './tuning.js';
 import { CAST } from '../core/vocab.js';
-import { MOODS, CARRIAGE } from './moods.js';
+import { MOODS, CARRIAGE, GAIN } from './moods.js';
 import { blendFrom } from './anim.js';
 import { morph, setLod, headGeometry } from './build.js';
 import { clothMaterial, headMaterial, hairMaterial, figureUniforms, shared } from './shade.js';
@@ -818,7 +818,7 @@ export class Figure {
     const M = asleep ? MOODS.asleep : MOODS[mood] || MOODS.calm, k = (asleep ? 1 : mk) * T.faceGain * (this.def.faceK ?? 1);
     const rate = fresh ? 1 : 1 - Math.exp(-T.facePerSec * dt), W = this.w;
     const strain = this.tuneK * (this.def.alien ? 0.3 : 0.8), SM = MOODS.strain;
-    for (let i = 0; i < W.length; i++) { const n = this.kit.shapes[i]; W[i] += (Math.min(1.1, (M[n] || 0) * k + (SM[n] || 0) * strain) - W[i]) * rate; }
+    for (let i = 0; i < W.length; i++) { const n = this.kit.shapes[i]; W[i] += (Math.min(1.1, (M[n] || 0) * k * (GAIN[n] || 1) + (SM[n] || 0) * strain) - W[i]) * rate; }
     for (const n of CARRIAGE) { const d = n === 'gaze' ? 1 : 0, v = M[n] ?? d; this.carry[n] += ((n === 'gaze' ? lerp(1, v, k) : v * k) - this.carry[n]) * rate; }
     if (this.asset.shared) return;
 

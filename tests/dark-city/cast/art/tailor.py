@@ -224,7 +224,7 @@ def seat_w(f, p):
 
 
 # ------------------------------------------------------------------ shirts
-def tie(g, b, y0, y1, zone=2, mat='satin', w=.045, loose=0., x=0., paint=None):
+def tie(g, b, y0, y1, zone=2, mat='satin', w=.045, loose=0., x=0., paint=None, loop=0.):
     """A four-in-hand: a tapered knot under the collar and a broad blade."""
     f = g.f; u = f.u; n = 14; t = np.linspace(0, 1, n)
     y0 = y0 - loose * .025 * u
@@ -240,6 +240,12 @@ def tie(g, b, y0, y1, zone=2, mat='satin', w=.045, loose=0., x=0., paint=None):
     ca, sa = np.cos(a), np.sin(a); sq = lambda v: np.sign(v) * np.abs(v) ** .75
     G = c + e2 * ((.015 - .034 * k) * u)[..., None] + e1 * (sq(ca) * hw)[..., None] + nn * (sq(sa) * hd + .003 * u)[..., None]
     g.grid(G, wfn(g)(c[None])[0], zone, mat, True, out=c + nn * .003 * u, dens=1., paint=stripes(.03, .006, .5, ang=.5))
+    if loop:   # a loosened tie: both ends run up from the knot and in under the collar
+        for sg in (1, -1):
+            s = np.linspace(0, 1, 6)[:, None]; a = c + e2 * .006 * u + e1 * sg * .004 * u
+            e = f.collar(sg * loop, .003 * u, .006 * u)
+            Q = np.concatenate([mix(a, e, s) + [0, 0, .002 * u] * np.sin(s * np.pi), f.collar(sg * (loop + np.array([.2, .4])), .004 * u, .0055 * u)])
+            ribbon(g, Q, .013, zone, mat, nrm=norm((Q - f.nc) * [1, 0, 1] + [0, .3, 0]), thick=.002, W=lambda p: wfn(g)(c[None])[0])
 
 
 def bowtie(g, b, y, zone=2, mat='satin'):

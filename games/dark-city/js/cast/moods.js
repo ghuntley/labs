@@ -16,12 +16,12 @@ export const MOODS = {
   warm: M({ smile: 0.45, browIn: 0.15, squint: 0.15, tilt: 0.05 }),
   hopeful: M({ smile: 0.3, browUp: 0.35, browIn: 0.3, wide: 0.2, nod: -0.05 }),
   relieved: M({ smile: 0.35, browIn: 0.4, blink: 0.25, aa: 0.12, nod: -0.06 }),
-  smile: M({ smile: 0.75, squint: 0.2 }),
+  smile: M({ smile: 0.8, squint: 0.25, browUp: 0.1 }),
   amused: M({ smile: 0.6, smileL: 0.15, browUp: 0.25, squint: 0.25, aa: 0.08 }),
   playful: M({ smile: 0.55, smileR: 0.25, browUpR: 0.6, tilt: 0.12, squint: 0.1 }),
   wry: M({ smileL: 0.6, smileR: 0.1, browUpL: 0.55, browDown: 0.15, squint: 0.2, press: 0.15 }),
   smug: M({ smileR: 0.6, smileL: 0.25, blink: 0.25, browUpR: 0.35, nod: -0.1 }),
-  joy: M({ smile: 1, squint: 0.35, browUp: 0.4, aa: 0.3 }),
+  joy: M({ smile: 1, squint: 0.35, browUp: 0.35, aa: 0.25, ee: 0.3 }),
   tender: M({ smile: 0.3, browIn: 0.4, blink: 0.18, tilt: 0.1 }),
   whisper: M({ browIn: 0.25, browDown: 0.15, oo: 0.15, nod: 0.08, squint: 0.15 }),
   wistful: M({ smile: 0.18, browIn: 0.55, blink: 0.15, tilt: 0.08, gaze: 0.5, turn: 0.12 }),
@@ -44,9 +44,9 @@ export const MOODS = {
   anxious: M({ browIn: 0.7, wide: 0.3, press: 0.3, stretch: 0.2, gaze: 0.3 }),
   tense: M({ browDown: 0.35, browIn: 0.35, press: 0.6, wide: 0.25, stretch: 0.15 }),
   urgent: M({ browUp: 0.4, browIn: 0.5, wide: 0.5, aa: 0.15, nod: 0.05 }),
-  fear: M({ browIn: 0.9, browUp: 0.5, wide: 0.9, stretch: 0.6, aa: 0.2, nod: -0.04 }),
+  fear: M({ browIn: 0.9, browUp: 0.45, wide: 0.85, stretch: 0.55, aa: 0.2, nod: -0.04 }),
   panic: M({ browIn: 1, browUp: 0.8, wide: 1, stretch: 0.9, jaw: 0.6, gaze: 0.2 }),
-  surprise: M({ browUp: 1, wide: 0.8, jaw: 0.45, oh: 0.2 }),
+  surprise: M({ browUp: 1, wide: 0.75, jaw: 0.4, oh: 0.25 }),
   awe: M({ browUp: 0.7, browIn: 0.25, wide: 0.5, jaw: 0.35, smile: 0.12, nod: -0.1, still: 0.7 }),
   proud: M({ smile: 0.35, browUp: 0.2, press: 0.2, blink: 0.1, nod: -0.12 }),
   solemn: M({ frown: 0.25, browIn: 0.25, browDown: 0.15, press: 0.35, blink: 0.12, nod: 0.06, still: 0.6 }),
@@ -57,4 +57,6 @@ export const MOODS = {
   asleep: M({ blink: 1, aa: 0.08, still: 1 }),
   strain: M({ browDown: 0.9, squint: 0.6, sneer: 0.5, stretch: 0.7, press: 0.3 }),
 };
+// How far each shape is carried in a mood: smiles read faintly on these faces, and wide eyes soon stare.
+export const GAIN = { smileL: 1.3, smileR: 1.3, wide: 0.7, browDown: 1.1, browIn: 1.1, stretch: 0.85 };
 export const CARRIAGE = ['nod', 'tilt', 'turn', 'gaze', 'down', 'still'];

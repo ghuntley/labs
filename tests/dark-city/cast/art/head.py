@@ -237,7 +237,7 @@ class HeadKit:
         luv, lt, o = [], [], 0
         for i, t in self.lids:
             luv.append(np.stack([np.tile(t, 3), np.repeat([0, .5, 1.], len(t))], 1)); lt.append(_gt(3, len(t)) + o); o += len(t) * 3
-        luv, lt = np.concatenate(luv), np.concatenate(lt)
+        luv, lt = np.concatenate(luv), np.concatenate(lt); lt = np.concatenate([lt, lt[:, ::-1]])   # seen from either side
         o = 0; self.off = {}
         for k, n in self.parts: self.off[k] = o; o += n
         self.n = o
@@ -300,9 +300,11 @@ class HeadKit:
     def lashes(self, v, k, L=.0055):
         out = []
         for (i, t), sg in zip(self.lids, (1, -1)):
-            q = v[i] + [0, .0006 * k, .0004 * k]; ln = (L * k * (.35 + .65 * np.sin(np.pi * np.clip(t * .9 + .05, 0, 1)) ** .7))[:, None]
-            d = norm(np.stack([sg * (t - .4) * .9, np.full_like(t, .15), np.ones_like(t)], 1))
-            out.append(np.concatenate([q, q + d * ln * .55, q + d * ln + [0, 1, 0] * ln * .45]))
+            # the loop lies at the back of the lid's margin; lashes grow from its front edge
+            bow = np.sin(np.pi * np.clip(t * .9 + .05, 0, 1)) ** .7
+            q = v[i] + np.stack([0 * t, .0005 * k + 0 * t, (.002 + .0022 * bow) * k], 1); ln = (L * k * (.35 + .65 * bow))[:, None]
+            d = norm(np.stack([sg * (t - .4) * .9, np.full_like(t, -.05), np.ones_like(t)], 1))
+            out.append(np.concatenate([q, q + d * ln * .55, q + d * ln + [0, 1, 0] * ln * .4]))
         return np.concatenate(out)
 
 

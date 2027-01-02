@@ -25,7 +25,7 @@ export function figureUniforms() {
 const COMMON = `
 uniform vec4 uCFx; uniform vec3 uCRim, uCFill, uCGlow, uCBrow; uniform float uCClock;
 varying vec3 vRest; varying vec3 vW;
-float cSkin = 0.0, cSheen = 0.0, cHair = 0.0, cAO = 1.0; vec3 cTan = vec3(0.0, 1.0, 0.0);
+float cSkin = 0.0, cSheen = 0.0, cHair = 0.0, cAO = 1.0, cEye = 0.0, cGlint = 0.0, cRimK = 1.0; vec3 cEyeC = vec3(1.0); vec3 cTan = vec3(0.0, 1.0, 0.0);
 float cHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float cNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(cHash(i), cHash(i + vec3(1, 0, 0)), f.x), mix(cHash(i + vec3(0, 1, 0)), cHash(i + vec3(1, 1, 0)), f.x), f.y),
@@ -38,11 +38,16 @@ void cExtra(const in IncidentLight l, const in vec3 N, const in vec3 V, const in
   float nl = dot(N, l.direction);
   if (cSkin > 0.0) {
     // light carried under the skin past the terminator, reddest furthest
-    vec3 w = vec3(0.36, 0.2, 0.14) * cSkin;
+    vec3 w = mix(vec3(0.2, 0.2, 0.24), vec3(0.32, 0.2, 0.15), smoothstep(0.5, 0.9, cSkin)) * cSkin;   // the Strangers' skin carries no blood
     vec3 sc = max((vec3(nl) + w) / ((1.0 + w) * (1.0 + w)), 0.0) - max(nl, 0.0);
     o.directDiffuse += l.color * max(sc, 0.0) * m.diffuseColor * RECIPROCAL_PI * 1.1 * cAO;
     float back = pow(saturate(dot(V, -normalize(l.direction + N * 0.4))), 5.0);
-    o.directDiffuse += l.color * back * cSkin * vec3(0.4, 0.14, 0.09) * m.diffuseColor * RECIPROCAL_PI;
+    o.directDiffuse += l.color * back * cSkin * cSkin * vec3(0.4, 0.14, 0.09) * m.diffuseColor * RECIPROCAL_PI;
+  }
+  if (cEye > 0.0) {
+    // the cornea holds a small bright image of each lamp
+    float h = max(dot(N, normalize(l.direction + V)), 0.0);
+    o.directSpecular += min(l.color, vec3(8.0)) * (pow(h, 600.0) * 1.2 + pow(h, 60.0) * 0.03) * cEye;
   }
   if (cSheen > 0.0) {
     float f = pow(1.0 - saturate(dot(N, V)), 3.5);
@@ -77,17 +82,25 @@ const GLOW = `
     float near = exp(-d * 16.0), edge = pow(1.0 - saturate(dot(nonPerturbedNormal, V)), 4.0);
     totalEmissiveRadiance += uCGlow * uCFx.y * ${TUNE.tuneGlow.toFixed(2)} * (near * (0.5 + 0.5 * sp) * 0.6 + edge * (0.4 + 0.6 * sp) * (0.15 + 0.85 * exp(-d * 2.2)));
   }`;
+// A glint that stays in the eye whatever the lamps do, as bright as the light the eye stands in.
+// It rides on the iris, so that it shows from any side. The eye is lit as plain grey so that this light is known even over the pupil, and takes its colour back here.
+const GLINT = `
+  if (cEye > 0.0) {
+    float lit = dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3(0.3, 0.59, 0.11)) * 2.0;
+    reflectedLight.directDiffuse *= cEyeC; reflectedLight.indirectDiffuse *= cEyeC; diffuseColor.rgb *= cEyeC;
+    reflectedLight.indirectSpecular += vec3(1.0, 0.98, 0.95) * cGlint * min(lit, 2.0) * ${TUNE.eyeGlint.toFixed(2)};
+  }`;
 const FINISH = `
-{
+{${GLINT}
   reflectedLight.indirectDiffuse *= cAO; reflectedLight.indirectSpecular *= cAO * cAO; reflectedLight.directSpecular *= mix(0.4, 1.0, cAO);
   vec3 V = normalize(vViewPosition); float fr = pow(1.0 - saturate(dot(normal, V)), 3.0);
   vec3 got = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
-  reflectedLight.indirectDiffuse += (uCRim + got * 0.6) * fr * (0.25 + diffuseColor.rgb) * cAO * (cHair > 0.0 ? 0.35 : 1.0);
+  reflectedLight.indirectDiffuse += (uCRim + got * 0.6) * fr * (0.25 + diffuseColor.rgb) * cAO * (cHair > 0.0 ? 0.35 : 1.0) * cRimK;
   reflectedLight.indirectDiffuse += uCFill * diffuseColor.rgb * (0.65 + 0.35 * dot(normal, V)) * cAO;${GLOW}
 }
 `;
 const FINISH_G = `
-{
+{${GLINT}
   reflectedLight.directSpecular *= mix(0.4, 1.0, cAO);
   vec3 V = normalize(vViewPosition);${GLOW}
 }
@@ -125,7 +138,7 @@ function extend(R, m, key, U, fn, o = {}) {
     fn(s);
     if (host) {
       s.fragmentShader = patch(s.fragmentShader, 'transmission_pars_fragment', DIRECT_G, 'before');
-      s.fragmentShader = patch(s.fragmentShader, 'lights_fragment_begin', `gAO = cAO; gRimK = ${(o.rim ?? 1).toFixed(2)} * mix(0.3, 1.0, cAO); gFill = ${(o.fill ?? 1).toFixed(2)} * cAO;`, 'before');
+      s.fragmentShader = patch(s.fragmentShader, 'lights_fragment_begin', `gAO = cAO; gRimK = ${(o.rim ?? 1).toFixed(2)} * mix(0.3, 1.0, cAO) * cRimK; gFill = ${(o.fill ?? 1).toFixed(2)} * cAO;`, 'before');
       s.fragmentShader = patch(s.fragmentShader, 'aomap_fragment', FINISH_G);
     } else if (s.fragmentShader.includes('#include <lights_physical_pars_fragment>')) {
       s.fragmentShader = patch(s.fragmentShader, 'lights_physical_pars_fragment', DIRECT);
@@ -213,24 +226,33 @@ export function headMaterial(R, face, weave, U, o = {}) {
   const m = new THREE.MeshStandardMaterial({ map: face.map, normalMap: face.nrm, roughness: 0.5, metalness: 0 });
   m.normalScale.set(1, -1);
   const L = face.head.lash;
-  const uni = { ...U, tWeave: { value: weave }, uLash: { value: new THREE.Vector4(L[0], L[1], L[2], L[3]) }, uSkinK: { value: o.alien ? 0.45 : 1 } };
+  const uni = { ...U, tWeave: { value: weave }, uLash: { value: new THREE.Vector4(L[0], L[1], L[2], L[3]) }, uSkinK: { value: o.alien ? 0.45 : 1 }, uLashK: { value: o.alien ? 0.3 : { f: 0.85, k: 0.55 }[face.meta.fr] ?? 0.4 } };
   return extend(R, m, `head${lvl}`, uni, (s) => {
     s.vertexShader = patch(s.vertexShader, 'common', `attribute float aKind; varying float vKind;`);
     s.vertexShader = patch(s.vertexShader, 'begin_vertex', `vKind = aKind;`);
     let f = s.fragmentShader;
-    f = patch(f, 'common', `uniform sampler2D tWeave; uniform vec4 uLash; uniform float uSkinK; varying float vKind;`);
+    const lit = f.includes('#include <aomap_fragment>') && ((f.includes('void gDirect(') && f.includes('gRimK')) || f.includes('#include <lights_physical_pars_fragment>'));
+    f = patch(f, 'common', `uniform sampler2D tWeave; uniform vec4 uLash; uniform float uSkinK; uniform float uLashK; varying float vKind;`);
     f = patch(f, 'map_fragment', `
       float kind = floor(vKind + 0.5);
-      if (kind == 4.0) { vec2 l = (vMapUv - uLash.xy) / uLash.zw; float n = fract(sin(floor(l.x * 70.0) * 12.9898) * 43758.5453);
-        float x = abs(fract(l.x * 70.0) - 0.5) * 2.0; if (l.y > 0.45 + 0.55 * n || x > 1.0 - l.y * 0.9) discard; }
+      vec2 l = (vMapUv - uLash.xy - 0.004) / (uLash.zw - 0.008); float ls = l.x * 64.0 - l.y * 3.0, lfar = smoothstep(0.5, 1.2, fwidth(ls));
+      if (kind == 4.0) {
+        // a solid line at the root breaking into fine strands; from afar only the line is kept
+        float n = fract(sin(floor(ls) * 12.9898) * 43758.5453), x = abs(fract(ls) - 0.5) * 2.0;
+        float len = uLashK * smoothstep(0.05, 0.4, l.x) * smoothstep(1.0, 0.9, l.x), far = lfar;
+        float y = l.y / max(len, 0.01);
+        if (y > mix(0.6 + 0.4 * n, 0.45, far) || (far < 0.5 && x > 1.3 - y * 1.2)) discard;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.035, 0.025), 1.0 - uLashK);
+      }
       vec3 cB = texture2D(normalMap, vNormalMapUv).xyz;
       cSkin = kind == 0.0 ? uSkinK : 0.0;
       float cdist = length(vViewPosition); float nearK = (1.0 - smoothstep(0.6, 2.5, cdist)) * step(kind, 0.5);
       vec3 pv = vec3(0.5);
       ${lvl >= 2 ? `if (nearK > 0.01) { vec2 w = vMapUv * 22.0; pv = textureGrad(tWeave, (vec2(0.0, 2.0) + 0.02 + fract(w) * 0.96) * 0.25, dFdx(w) * 0.24, dFdy(w) * 0.24).rgb; }` : ''}
-      if (kind == 2.0) { cAO = 0.25; diffuseColor.rgb *= 0.5; }
-      if (kind == 3.0) { cAO = 0.5; diffuseColor.rgb *= 0.8; }
-      if (kind == 1.0) cAO = 0.8;
+      if (kind == 2.0) { cAO = 0.25; diffuseColor.rgb *= 0.5; cRimK = 0.0; }
+      if (kind == 3.0) { cAO = 0.5; diffuseColor.rgb *= 0.8; cRimK = 0.0; }
+      if (kind == 1.0) { cAO = 0.85; cEye = 1.0; cGlint = smoothstep(0.0038, 0.0022, length(vMapUv - vec2(0.6665, 0.898))) * smoothstep(0.2, 0.5, dot(normalize(vNormal), normalize(vViewPosition))); cRimK = 0.2; ${lit ? 'cEyeC = diffuseColor.rgb * 2.0; diffuseColor.rgb = vec3(0.5);' : ''} }
+      if (kind == 4.0) cRimK = 0.0;
       float wet = uCFx.x * step(kind, 0.5);
       if (wet > 0.001) { float bead = smoothstep(0.62, 0.8, cNoise(vRest * vec3(160.0, 60.0, 160.0))); wet *= 0.6 + 0.4 * bead; diffuseColor.rgb *= 1.0 - 0.1 * wet; }`);
     f = patch(f, 'roughnessmap_fragment', `float roughnessFactor = clamp(mix(cB.b + (pv.b - 0.5) * 0.8 * nearK, 0.22, wet * 0.8), 0.06, 1.0);`, 'replace');

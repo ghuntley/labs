@@ -152,7 +152,7 @@ def sat(c, k): l = lum(c)[..., None]; return l + (c - l) * k
 
 
 # ------------------------------------------------------------------ eyes and teeth
-def eye_tex(n, iris='#4a3020', white='#b4aca4', pupil=.4, size=1.08, red=0., seed=0, ring=.55):
+def eye_tex(n, iris='#4a3020', white='#b8b0a6', pupil=.42, size=1.1, red=0., seed=0, ring=.5):
     y, x = (np.mgrid[0:n, 0:n] + .5) / n - .5; r = np.hypot(x, y) * 2 * 2.3; th = np.arctan2(y, x)
     rng = np.random.default_rng(seed)
     R = .47 * size; t = r / R
@@ -160,22 +160,23 @@ def eye_tex(n, iris='#4a3020', white='#b4aca4', pupil=.4, size=1.08, red=0., see
     i = ((th + np.pi) / (2 * np.pi) * 719).astype(int)
     ic = hexc(iris)
     f = 1 + .3 * fib[i] + .35 * fib2[i]
-    col = ic * (f * (.75 + .5 * sstep(.9, .4, t)))[..., None]
+    # light gathers in the lower half of the iris
+    col = ic * (f * (.85 + .5 * sstep(.9, .4, t)) * (1 + .35 * sstep(-.02, .08, y)))[..., None]
     col = col * (1 - ring * sstep(.72, 1., t))[..., None]
     col = over(col, ic * [1.3, 1.1, .8] + .03, g(t, pupil + .15, .1) * .5)
     col = over(col, [.015, .012, .012], sstep(pupil + .05, pupil - .03, t))
     sc = np.ones((n, n, 3)) * hexc(white)
     vn = noise(n, n / 40, seed); vn = np.exp(-(vn / .12) ** 2) * sstep(1.5, 2.6, t) * (.08 + red)
     sc = over(sc, [.6, .2, .18], np.clip(vn, 0, 1) * .6)
-    sc = over(sc, [.62, .45, .42], sstep(1.8, 3.2, t) * (.4 + red * .4))
-    sc = sc * (1 - .4 * sstep(1.1, 2.8, t))[..., None]
+    sc = over(sc, [.62, .47, .44], sstep(1.9, 3.2, t) * (.3 + red * .4))
+    sc = sc * (1 - .4 * sstep(1.2, 2.8, t))[..., None]
     out = over(sc, col, sstep(1.06, .96, t))
     # shade under the upper lid
-    out = out * (1 - .5 * sstep(.0, -.16, y) - .2 * sstep(.08, .22, y))[..., None]
+    out = out * (1 - .5 * sstep(.0, -.14, y) - .2 * sstep(.08, .22, y))[..., None]
     return out.astype(np.float32)
 
 
-def teeth_tex(w, h, col='#cfc4ac', gum='#7a3a38', gap=0.):
+def teeth_tex(w, h, col='#c8bca6', gum='#6e3634', gap=0.):
     out = np.zeros((h, w, 3), np.float32); hh = h // 2
     y, x = (np.mgrid[0:hh, 0:w] + .5); u = x / w; v = y / hh
     a = (u - .5) * 3.8
@@ -187,10 +188,10 @@ def teeth_tex(w, h, col='#cfc4ac', gum='#7a3a38', gap=0.):
     gl = .24 + .1 * (1 - np.sin(t * np.pi)) ** 2
     crown = sstep(gl - .02, gl + .03, v)
     c = np.ones((hh, w, 3)) * hexc(col)
-    c = c * (.55 + .45 * sstep(gap, .22 + gap, edge))[..., None]
+    c = c * (.74 + .26 * sstep(gap, .3 + gap, edge))[..., None]
     c = over(c, hexc(col) * [.95, .85, .7], sstep(.45, .25, v) * .6)
     c = over(np.ones((hh, w, 3)) * hexc(gum), c, crown)
-    c = c * (1 - .75 * sstep(.5, 1.5, aa))[..., None] * (1 - .6 * sstep(.75, 1, v))[..., None] * (.6 + .4 * sstep(0, .4, v))[..., None]
+    c = c * (1 - .8 * sstep(.4, 1.3, aa))[..., None] * (1 - .6 * sstep(.7, 1, v))[..., None] * (.6 + .4 * sstep(0, .4, v))[..., None]
     out[:hh] = c; out[hh:2 * hh] = c * .8
     return out
 
@@ -212,6 +213,9 @@ def shape(A, spec):
         e = np.concatenate([B.b.groups['helper-l-eye'], B.b.groups['helper-r-eye']]); d -= d[e].mean(0)
     for name, w in spec.get('donors', []):
         _, sh = A.donor(name); sh = sh * spec.get('dk', .7) * w
+        ds = spec.get('ds', 4 if spec.get('alien') else 6)
+        if ds:   # the transfer leaves small lumps
+            full = np.zeros_like(A.v); full[H.weld] = sh; full[:NB] = smooth(full[:NB], B.adj, ds); sh = full[H.weld]
         if ('Child' in name) != (A.fr == 'k'): sh = sh * (A.k / atlas('m').k)
         full = np.zeros_like(A.v); full[H.weld] = sh
         # carry helpers (eyes, teeth) along with the nearest skin
@@ -293,11 +297,24 @@ def skin(A, spec):
         if spec.get('bearded'): feat = np.maximum(feat, sstep(-.03, -.045, y))
         b1 = blur(c.astype(np.float32), 2.5 * px); b2 = blur(c.astype(np.float32), 16 * px)
         c = c - (b1 - b2) * (even * (1 - blur(feat.astype(np.float32), 4 * px)))[..., None]
-    # clean the rim of the lids, where the photograph smears
+    # clean the rim of the lids, where the photograph smears, and lift the shade it baked into the sockets
     rim = sstep(.004, .001, A.dlid)
-    lidz = sstep(.009, .004, A.dlid) * sstep(A.ey + .002, A.ey - .003, A.y)
-    c = mix(c, blur(c.astype(np.float32), 3 * px), lidz[..., None] * .8)
-    c = over(c, tone * [.62, .52, .5], rim * .5)
+    below = sstep(A.ey + .002, A.ey - .003, A.y)
+    lidz = sstep(.012, .005, A.dlid) * below
+    c = mix(c, blur(c.astype(np.float32), 4 * px), lidz[..., None] * .9)
+    clear = spec.get('clear', (.6 if A.fr != 'm' else .4) * (1 - .4 * min(spec.get('age', 0), 1))) * (0 if spec.get('alien') else 1)
+    if clear:
+        sock = sstep(.024, .008, A.dlid) * (1 - np.clip(brow_mask(A, {'bw': 1.3, 'bl': 1.1}) * 2, 0, 1) * (1 - below))
+        sock = blur(sock.astype(np.float32), 3 * px)
+        Lt = lum(tone)
+        # keep the fine grain, draw colour and brightness toward the skin's own
+        soft_ = blur(c.astype(np.float32), 5 * px); grain = c / (soft_ + 1e-3)
+        want = tone * (.8 + .06 * below)[..., None] * [1.0, .97, .97]
+        Ls = lum(soft_)[..., None]
+        tgt = mix(soft_, want, (.8 * sstep(1.05, .9, Ls / lum(want)[..., None])))
+        tgt = mix(tgt, tone * (lum(tgt) / Lt)[..., None], .6) * np.clip(grain, .8, 1.2)
+        c = mix(c, tgt, (sock * clear)[..., None])
+    c = over(c, tone * [.66, .58, .56], rim * .45)
 
     # ---- tone
     if 'tone' in spec:
@@ -412,7 +429,7 @@ def skin(A, spec):
         c = c * mix(np.ones(3), np.array([1.08, .86, .86]), (blob(A, .043, -.03, .016, .012) * spec['blush'])[..., None])
     liner = spec.get('liner', .2)
     upper = sstep(A.ey - .003, A.ey + .002, y)
-    ln = sstep(.002 + .0015 * liner, .0006, A.dlid) * (.25 + .75 * upper)
+    ln = sstep(.002 + .0015 * liner, .0006, A.dlid) * (.15 + .85 * upper)
     c = over(c, [.08, .055, .05], np.clip(ln * (.4 + liner), 0, 1))
     # the wet line and the seam of the mouth
     c = c * (1 - .5 * sstep(.002, 0, A.dlip))[..., None]
@@ -464,6 +481,11 @@ def alien_skin(A, spec, c, tone, hgt, rough, seed):
     S = A.S; px = S / 1024; k = spec['alien']
     chalk = hexc(spec.get('chalk', '#c9c8c0'))
     L = lum(c); rel = np.clip(L / lum(tone), .3, 1.4)
+    # the donor's mottling is calmed away from the features
+    feat = np.clip(sstep(.03, .012, A.dlid) + sstep(.02, .006, A.dlip) + blob(A, 0, A.ny, .025, .03) * 1.5, 0, 1)
+    feat = blur(feat.astype(np.float32), 5 * px)
+    calm = blur(rel.astype(np.float32), 6 * px); calm = 1 + (calm - 1) * .6 + (rel - blur(rel.astype(np.float32), 1.5 * px)) * .7
+    rel = mix(calm, rel, feat); hgt = hgt * (.4 + .6 * feat)
     rel = 1 + (rel - 1) * spec.get('keep', .8)
     out = chalk * rel[..., None]
     n1 = fbm3(A.q * 25, seed + 20, 4); n2 = fbm3(A.q * 90, seed + 21, 3)
@@ -493,7 +515,7 @@ def alien_skin(A, spec, c, tone, hgt, rough, seed):
         w = np.exp(-(noise3(A.q * [14, 60, 14] + n1[..., None] * .3, seed + 8) / .08) ** 2) * sstep(.2, 1.2, n1) * np.clip(sstep(.0, .03, A.y) + sstep(-.1, -.13, A.y), 0, 1)
         w = blur(w.astype(np.float32), .6 * px + .2) * cr
         hgt = hgt - w * 2; out = out * (1 - .25 * w)[..., None]
-    rough = rough * 0 + .5 + .08 * n2
+    rough = rough * 0 + .52 + .04 * n2
     return out.astype(np.float32), hgt, rough
 
 
@@ -510,11 +532,29 @@ def compose(A, spec):
     return c, hgt, rough, neckc
 
 
+def soften(A, P, N, spec):
+    """Eases the shading normals about the eyes, so that the sockets do not fall into black under a high lamp."""
+    k = spec.get('ease', 0 if spec.get('alien') else (.6 if A.fr != 'm' else .4) * (1 - .4 * min(spec.get('age', 0), 1)))
+    if not k: return N
+    K, H = A.K, A.H
+    w = np.zeros((len(H.weld), 3)); w[H.wi] = P[:H.n]; n = normals(w, H.WT)
+    if not hasattr(A, '_adj'):
+        A._adj = adjacency(H.WT, len(w)); q = (A.v[H.weld] - A.F.eye) / A.k
+        dl = cKDTree(A.v[np.concatenate([H.elid, H.elidR])]).query(A.v[H.weld])[0] / A.k
+        dm = cKDTree(A.v[H.mlip]).query(A.v[H.weld])[0] / A.k
+        cheek = .35 * sstep(.015, .035, dm) * sstep(.03, .045, np.abs(q[:, 0])) * sstep(-.11, -.08, q[:, 1]) * sstep(.0, -.02, q[:, 1]) * sstep(-.06, -.03, q[:, 2])
+        A._soft = np.maximum(cheek, sstep(.03, .01, dl)) * sstep(.001, .005, dl)
+    sm = norm(smooth(n, A._adj, 12))
+    sm = norm(sm + np.array([0, .1, .5]))
+    N = N.copy(); N[:H.n] = norm(mix(n, sm, (A._soft * k)[:, None]))[H.wi]
+    return N
+
+
 def build_face(spec, out=None):
     A = atlas(spec.get('fr', 'm')); K = A.K; H = A.H
     v = shape(A, spec); P = K.place(v); eyes = [e for e, _ in K.eyes]
     if spec.get('lash', 1) != 1: P[K.sl('lash')] = K.lashes(v, K.eyes[0][1] / .0134, .0055 * spec['lash'])
-    N = K.normals(P)
+    N = soften(A, P, K.normals(P), spec)
     c, hgt, rough, neckc = compose(A, spec)
     res = spec.get('res', 512); nres = spec.get('nres', 256 if res <= 512 else 512)
     nm = bump(ndimage.gaussian_filter(hgt, .7), 1.6)

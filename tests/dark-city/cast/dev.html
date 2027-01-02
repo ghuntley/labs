@@ -89,7 +89,7 @@ function draw() {
   r.setScissorTest(false); figs.forEach((g) => (g.root.visible = true));
 }
 if (P.has('lookat')) for (const c of cells) c.s.look = P.get('lookat').split(',').map(Number);
-if (P.has('ahead')) cells.forEach((c, i) => (c.s.look = [figs[i].root.position.x, figs[i].height * 0.93, 5]));
+if (P.has('ahead')) cells.forEach((c, i) => { c.s.look = [figs[i].root.position.x, figs[i].height * 0.93, 5]; figs[i].blinkT = figs[i].glanceT = 1e9; });
 step(num('warm', 45));
 figs.forEach((f, i) => { const a = cells[i].act; if (a) { const d = f.act(a, { hold: true }); const n = Math.round((d * num('at', 0.45)) * 30); for (let k = 0; k < n; k++) f.update(1 / 30, cells[i].s); } });
 wide(); draw();

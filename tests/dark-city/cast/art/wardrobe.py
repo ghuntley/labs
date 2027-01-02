@@ -66,8 +66,8 @@ def _(g):
     gp = opening(inner, [(.6, .03), (1.0, 0), (1.2, 0), (ytop, .06), (9, .06)])
     sh = Bodice(f, 1.0, ease=.005, drape=.5, neck=(0, .006), skirt=0)
     dress(g, sh, 1, 'cotton', a0=-1.2, a1=1.2, cols=16, rows=16, edges='', main=False, W=g.W, paint=chain(cloth(1.4, hem=False), placket(0, 0, 9)))
-    tie(g, sh, ytop + .008, 1.08, 2, loose=1.)
-    shirt_collar(g, sh, 1, 'cotton', gap=.14, soft=.4, spread=.6, C=24)
+    tie(g, sh, ytop + .01, 1.08, 2, loose=.8, loop=.16)
+    shirt_collar(g, sh, 1, 'cotton', gap=.12, soft=.4, spread=.6, C=24)
     for sg in (1, -1):
         dress(g, inner, 5, 'wool', a0=(lambda t: gp(t)) if sg > 0 else -1.5, a1=1.5 if sg > 0 else (lambda t: -gp(t)), cols=12, rows=22, edges='l' if sg > 0 else 'r', main=False, W=g.W,
               paint=chain(cloth(1.5, seed=3), edge_stitch(1, .006, 'lr')))

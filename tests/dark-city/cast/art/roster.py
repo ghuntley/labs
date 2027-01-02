@@ -27,21 +27,21 @@ HERO = dict(res=1024, nres=512, q=84)
 BROWN, DARK, HAZEL, BLUE, GREY, GREEN = ({'iris': c} for c in ('#3e2818', '#2a1a10', '#463624', '#3e5468', '#565c5e', '#3c4234'))
 
 # ------------------------------------------------------------------ principals
-JOHN = 'chin-prominent=.3 chin-width=.1 cheek-bones=.4 cheek-volume=-.3 nose-hump=.2 nose-scale-vert=.15 eyebrows-trans-forward=.3 head-rectangular=.3 mouth-lowerlip-volume=.15'
+JOHN = 'chin-prominent=.3 chin-width=.1 cheek-bones=.4 cheek-volume=-.3 nose-hump=.2 nose-scale-vert=.15 eyebrows-trans-forward=.3 head-rectangular=.3 mouth-lowerlip-volume=.15 eye-bag=-.4'
 face('john', donors=D('Male_Adult_08', .55, 'Male_Adult_01', .45), shape=JOHN, dk=.6,
-     hairc='#1e1612', recede=.1, stubble=.25, bags=.35, ruddy=.15, sat=.9, browk=.35, eye=HAZEL, **HERO)
-EMMA = 'head-oval=.5 chin-width=-.4 chin-height=-.2 cheek-bones=.4 cheek-volume=-.1 mouth-upperlip-volume=.3 mouth-lowerlip-volume=.3 mouth-cupidsbow=.4 nose-scale-horiz=-.3 nose-point=.2 nose-scale-vert=-.15 eye-scale=.3 ear-wing=-.5'
+     hairc='#1e1612', recede=.1, stubble=.25, bags=.2, ruddy=.15, sat=.9, brow='#2e221a', bi=9, bk=.85, bw=1.05, clear=.6, lash=.7, eye=HAZEL, **HERO)
+EMMA = 'head-oval=.5 chin-width=-.4 chin-height=-.2 cheek-bones=.3 cheek-volume=.2 cheek-trans-up=.2 mouth-upperlip-volume=.3 mouth-lowerlip-volume=.3 mouth-cupidsbow=.4 nose-scale-horiz=-.3 nose-point=.2 nose-scale-vert=-.15 eye-scale=.3 ear-wing=-.5 eye-bag=-.5 eye-push1=.3 head-age=-.3'
 face('emma', 'f', D('Female_Adult_05', .5, 'Female_Adult_17', .3, 'Business_Female_04', .2), shape=EMMA, dk=.5,
-     hairc='#1e1510', lipstick='#7e1420', liner=.6, shadow='#5a4040', sk=.25, blush=.3, brow='#33241c', bi=10, bw=.95, bk=.8, eye=GREEN, lash=1.3, ruddy=.1, **HERO)
+     hairc='#1e1510', lipstick='#7e1420', liner=.55, shadow='#5a4040', sk=.18, blush=.3, brow='#2e2018', bi=1, bw=.9, bk=.85, eye=GREEN, lash=1.1, ruddy=.1, clear=.8, **HERO)
 face('bumstead', donors=D('Male_Adult_14', .5, 'Male_Adult_03', .5), macro=dict(old=.4), shape='head-rectangular=.5 chin-height=.3 chin-prominent=.3 nose-scale-vert=.4 nose-hump=.4 cheek-volume=-.3 eye-bag=.5 mouth-upperlip-volume=-.3',
-     hairc='#7a756f', recede=.5, age=.6, bags=.45, stubble=.12, brow='#6a645e', bi=9, bk=.8, eye=GREY, **HERO)
+     hairc='#7a756f', recede=.5, age=.6, bags=.45, stubble=.12, brow='#5e5852', bi=9, bk=.9, bw=1.15, clear=.5, eye=GREY, **HERO)
 face('schreber', donors=D('Male_Adult_13', .5, 'Male_Adult_16', .5), macro=dict(old=.25, weight=-.5), shape='head-oval=.4 chin-width=-.3 chin-prominent=-.3 cheek-volume=-.5 nose-scale-vert=.3 nose-point-width=.3 eye-bag=.6 ear-wing=.3 forehead-scale-vert=.3',
-     hairc='#8a7454', recede=.9, scalp=.85, age=.5, bags=.6, pallor=.2, stubble=.15, brow='#8a7658', bi=9, bk=.7, eye=BLUE, **HERO)
+     hairc='#8a7454', recede=.9, scalp=.85, age=.5, bags=.6, pallor=.2, stubble=.15, brow='#7a6648', bi=9, bk=.85, clear=.5, eye=BLUE, **HERO)
 
 ALIEN = dict(alien=1, brow=False, liner=.5, lash=.5, dk=.5, eye=dict(iris='#6d7a80', pupil=.3, white='#a09c98', size=1.05), teeth=dict(col='#a8a294', gum='#4a3a40'))
 GAUNT = 'head-fat=-1 cheek-volume=-1 cheek-inner=-.6 cheek-bones=1 forehead-temple=-.8 eye-push1=-.6 mouth-upperlip-volume=-.6 mouth-lowerlip-volume=-.6'
-face('hand', donors=D('Business_Male_04', .7, 'Male_Adult_14', .3), shape=GAUNT + ' head-invertedtriangular=.6 chin-height=.6 chin-width=-.5 chin-prominent=.6 chin-triangle=.6 nose-scale-vert=.6 nose-scale-horiz=-.5 nose-hump=.5 nose-point=-.4 eye-height2=-.2',
-     sculpt=[push((.045, -.06, -.01), .022, -.006), push((.062, .015, -.03), .02, -.004)], age=.6, **{**HERO, **ALIEN})
+face('hand', donors=D('Business_Male_04', .7, 'Male_Adult_14', .3), shape=GAUNT.replace('cheek-bones=1', 'cheek-bones=.7') + ' head-invertedtriangular=.6 chin-height=.6 chin-width=-.5 chin-prominent=.6 chin-triangle=.6 nose-scale-vert=.6 nose-scale-horiz=-.5 nose-hump=.5 nose-point=-.4 eye-height2=-.2',
+     sculpt=[push((.045, -.06, -.01), .022, -.006), push((.062, .015, -.03), .02, -.004)], age=.6, keep=.7, skull=.8, **{**HERO, **ALIEN})
 
 MID = dict(res=768, nres=384, q=82)
 LOW = dict(res=512, nres=256, q=78)
@@ -51,19 +51,19 @@ def like(n, base, **kw): FACES[n] = {**FACES[base], **kw}
 
 
 def man(n, a, b, hair, seed, old=0., res=LOW, **kw):
-    o = dict(donors=D(a, .6, b, .4), vary=seed, vk=.45, dk=.6, hairc='#' + hair, eye=[BROWN, HAZEL, BLUE, GREY, DARK][seed % 5], stubble=.15, **res)
+    o = dict(donors=D(a, .6, b, .4), vary=seed, vk=.45, dk=.6, hairc='#' + hair, eye=[BROWN, HAZEL, BLUE, GREY, DARK][seed % 5], stubble=.15, lash=.7, **res)
     if old: o.update(macro=dict(old=old * .7), age=old, bags=.2 + old * .4)
     o.update(kw); face(n, 'm', **o)
 
 
 def woman(n, a, b, hair, seed, old=0., res=LOW, **kw):
-    o = dict(donors=D(a, .6, b, .4), vary=seed, vk=.3, dk=.5, hairc='#' + hair, eye=[BROWN, HAZEL, BLUE, GREEN, DARK][seed % 5], lipstick='#8a2a2c', lk=.7, liner=.45, blush=.25, lash=1.2, ruddy=.15, **res)
+    o = dict(donors=D(a, .6, b, .4), vary=seed, vk=.3, dk=.5, hairc='#' + hair, eye=[BROWN, HAZEL, BLUE, GREEN, DARK][seed % 5], lipstick='#8a2a2c', lk=.7, liner=.45, blush=.25, lash=1.0, ruddy=.15, **res)
     if old: o.update(macro=dict(old=old * .7), age=old * .8, bags=.15 + old * .3)
     o.update(kw); face(n, 'f', **o)
 
 
 def kid(n, girl, hair, seed, **kw):
-    o = dict(donors=D('Female_Child_01' if girl else 'Male_Child_01'), vary=seed, vk=.25, dk=.6, hairc='#' + hair, eye=BROWN, ruddy=.2, blush=.2, pores=.4, liner=.1, **MID)
+    o = dict(donors=D('Female_Child_01' if girl else 'Male_Child_01'), vary=seed, vk=.25, dk=.6, hairc='#' + hair, eye=BROWN, ruddy=.2, blush=.2, pores=.4, liner=.1, lash=.8, **MID)
     if girl: o['macro'] = dict(sex=0)
     o.update(kw); face(n, 'k', **o)
 
@@ -77,8 +77,8 @@ def alien(n, a, b, shape, fr='m', res=MID, **kw):
 face('johnny', 'k', D('Male_Child_01'), shape='chin-prominent=.2 cheek-bones=.2 nose-hump=.1 mouth-lowerlip-volume=.2', dk=.6, hairc='#241a14', eye=HAZEL, freckles=.4, ruddy=.25, pores=.4, **MID)
 face('johnny2', donors=D('Male_Adult_16', .5, 'Male_Adult_08', .5), shape='chin-prominent=.1 cheek-bones=.2 cheek-volume=.2 nose-scale-vert=-.2 nose-hump=.1 head-age=-.8 mouth-lowerlip-volume=.2', dk=.5,
      hairc='#1e1612', eye=HAZEL, ruddy=.2, pores=.6, **MID)
-like('emma2', 'emma', lipstick='#9a4a48', lk=.6, liner=.3, shadow=None, blush=.35, **MID)
-like('emma3', 'emma', lipstick='#a04a44', lk=.7, liner=.4, sk=.15, blush=.4, hairc='#3a2418', **MID)
+like('emma2', 'emma', lipstick='#9a4a48', lk=.6, liner=.3, shadow=None, blush=.35, lash=.9, **MID)
+like('emma3', 'emma', lipstick='#a04a44', lk=.7, liner=.4, sk=.12, blush=.4, hairc='#3a2418', lash=1.0, **MID)
 
 # ---- Strangers
 alien('book', 'Business_Male_07', 'Male_Adult_05', 'head-age=1 chin-jaw-drop=.6 nose-scale-vert=.7 nose-point=-.6 nose-hump=.6 eye-bag=1 ear-scale=.6 ear-lobe=.8 mouth-laugh-lines=.8 eyebrows-trans-forward=.6 forehead-scale-vert=.4',
