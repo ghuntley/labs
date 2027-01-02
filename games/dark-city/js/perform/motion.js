@@ -237,12 +237,12 @@ export class Motion {
     if (this.seatK > 0) { const ref = P[e + 1] * this.anims.hip; y = lerp(y, (ref - 0.105) / this.scale + 0.105 * (this.hip / this.anims.hip), this.seatK); }
     else if (c?.water != null) y += c.water / this.scale - c.water * (this.hip / this.anims.hip); // every swimmer meets the same surface
     bones[0].position.set(P[e] * this.hip + this.rest[0].x, y, P[e + 2] * this.hip + this.rest[0].z);
+    // how the root itself is moving
+    this.root.updateWorldMatrix(true, false);
     this.closeIn(dt, fresh);
     this.seize(dt, s, fresh);
     if (this.ride) this.aboard();
-
-    // how the root itself is moving
-    this.root.updateWorldMatrix(true, false);
+    if (s.touch != null || this.fit) this.seatFit(dt, s, fresh);
     const wp = va.setFromMatrixPosition(this.root.matrixWorld), me = this.root.matrixWorld.elements, yaw = Math.atan2(me[8], me[10]);
     let turn = 0;
     if (fresh) { this.vel.set(0, 0, 0); }
@@ -301,6 +301,7 @@ export class Motion {
     const talk = this.talk, nod = (this.stress - 0.2 * talk) * T.nodRad;
     if (!c?.lie || !s.asleep) this.rot(B.head, C.nod * (1 - lw * 0.5) + nod + Math.sin(t * 1.9) * 0.012 * talk, C.turn * (1 - lw) + Math.sin(t * 1.3) * 0.04 * talk, C.tilt + Math.sin(t * 0.9 + 1) * 0.03 * talk);
 
+    if (this.fit) this.touchFit(dt, s, fresh);
     this.fingers(dt, fresh);
     if (this.pan) this.swing(dt, s, fresh);
     if (this.hair) this.hairSwing(dt, s, fresh);
@@ -602,6 +603,7 @@ export class Motion {
       const shape = src && (src.hand === 'temple' || src.hand === 'point' ? (i ? HANDS[src.hand] : src.hand === 'temple' ? HANDS.spread : null) : HANDS[src.hand]);
       if (shape) [th, ix, ot, sp] = shape;
       if (i && src?.gripR && HANDS[src.gripR]) [th, ix, ot, sp] = HANDS[src.gripR];
+      if (this.handShape?.[i]) [th, ix, ot, sp] = this.handShape[i];
       for (const k in this.slots) {
         const sl = this.slots[k];
         if (sl.bone === 'hand' + sd) { th = sl.curl * 0.7; ix = sl.mode === 'gun' ? 0.5 : sl.curl; ot = sl.mode === 'pinch' ? 0.7 : sl.curl; sp = 0; }
