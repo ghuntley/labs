@@ -54,3 +54,24 @@ export function backdrop() {
     await new Promise(() => {});
   } }] };
 }
+// A bench of every kind of interaction, for automated browser checks (?bench=1).
+export function bench() {
+  const L = (id, who, text, o = {}) => ({ id, who, mood: 'wry', k: 2, text, key: id, ...o });
+  const lines = { hi: [L('hi.1', 'barf', 'Welcome to the rehearsal, boss. Mind the cables, watch the lights and try not to trip over the scenery again.'), L('hi.2', 'starr', 'Rehearsals are for amateurs.', { beat: 1 })],
+    ask: [L('ask.1', 'starr', 'All right. One million spacebucks.'), L('ask.2', 'starr', 'How about a million, and you throw in a car wash.'), L('ask.3', 'starr', 'A million bucks. Small bills. Unmarked.')] };
+  const idle = () => new Promise(() => {});
+  const S = (id, run) => ({ id, title: id, set: 'arena', run: async g => { g.hero('starr', [0, -5]); g.spawn('barf', 'barf', [1.5, -3], { face: 'player' }); await run(g); g.vars.done = id; await idle(); } });
+  const act = (id, panel) => ({ id, control: 'walk', stick: true, buttons: { a: 'Fire', b: 'Roll', c: 'Zap' }, hint: 'Steer through the rings and dodge trouble.', init(g, s) { s.hits = 0; s.panel = panel; }, update(g, s, dt, I) { if (I.take('a')) s.hits++; s.held = I.down.a; s.x = I.x; s.y = I.y; s.bars = [{ label: 'Hull', v: 0.7 }, { label: 'Distance', v: 0.3 }]; s.count = '3/10'; }, bot() {} });
+  const ch = { id: 'bench', i: 3, title: 'Rehearsal', cast: ['starr', 'barf'], scenes: [
+    S('talk', g => g.chat('hi')),
+    S('walk', g => g.use([0, -3.5], 'Pull the lever', { text: 'Find the emergency brake before the ship overshoots' })),
+    S('choose', g => g.cut(async () => { g.vars.pick = await g.pick('ask', { prompt: 'Name your price' }); })),
+    S('act', g => g.play(act('benchAct'), { text: 'Hold off the troopers while Barf fixes the door' })),
+    S('meter', g => g.play(act('benchMeter', { kind: 'meter', v: 0.5, lo: 0.3, hi: 0.7, label: 'Balance' }), { text: 'Keep the luggage level' })),
+    S('lanes', g => g.play(act('benchLanes', { kind: 'lanes', n: 3, btn: ['b', 'a', 'c'], notes: [], lead: 1.4 }), { text: 'Keep the beat' })),
+    S('keys', g => g.play('keypad', { text: 'Enter the code', code: '12345' })),
+    S('press', g => g.press({ kind: 'hold', label: 'Force the door', dur: 0.8 })),
+    S('fail', g => { g.title('Rehearsal', 'Chapter 4', 100); g.countdown(90, () => {}, 'Self destruct'); g.screen({ kind: 'radar', mode: 'planet' }); g.toast('Merch! Spaceballs: the lunchbox', 'merch'); g.bark('hi.1'); }),
+  ] };
+  return { chapter: ch, lines };
+}

@@ -26,7 +26,7 @@ export class Controls {
     if (this.capture && down) { e.preventDefault(); const f = this.capture; this.capture = null; f(e.code); return; }
     const a = this.find(e.code);
     if (!down) { if (a) this.held.delete(a); return; }
-    if (e.target instanceof Element && e.target.closest('dialog,input,select,textarea')) return;
+    if (e.target instanceof Element && e.target.closest('dialog,input,select,textarea') && !(e.code === 'Escape' && !this.on && !e.target.closest('dialog'))) return;
     if (!this.on) { if (e.code === 'Escape' && !e.repeat) this.onMenu?.('back'); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     this.setDevice('keys');

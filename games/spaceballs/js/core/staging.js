@@ -193,6 +193,11 @@ export const STAGING = {
     }
     this.ui.count = null;
   },
+  // Merch for scenes without walking: offer it once with a press, or hand it over from an activity.
+  merchHere() { return !this.found.has('*') && ![...this.found].some(k => k.startsWith(this.ch.id + ':')); },
+  grabMerch(name, at) { if (!this.merchHere()) return; const z = this.merch('m', at || this.player || this.cam.at, name); if (z) this.collect(z); },
+  // A fleeting chance to snag merch during a directed scene.
+  async merchChance(name, label = 'Snag the merch', at) { if (!this.merchHere() || this.skipping) return; const r = await this.press({ kind: 'now', label, limit: 2.5, pass: true, quiet: true, at }); if (r !== 'pass') this.grabMerch(name, at); },
   // Fade through black around a change.
   async dip(fn, d = 0.25) { await this.fadeOut(d); await fn(); await this.fadeIn(d); },
   // A held sound from the audio module, e.g. an engine or a hum.

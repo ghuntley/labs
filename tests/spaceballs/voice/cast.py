@@ -82,3 +82,15 @@ CAST = {
     'alien': ('m', 30, 150, 'A cheerful old-time vaudeville entertainer in his thirties with a smooth, bright, medium-pitched male crooner voice. Charming showbiz patter at a relaxed pace.',
         "Well, good evening, everybody. Isn't this a swell little room? Save your applause, folks, because the best part is still to come."),
 }
+
+# A third round for leads whose earlier auditions missed; numbered from 20.
+AGAIN = {
+    'helmet': ("An adult man in his late thirties with a medium-high, slightly nasal, reedy tenor voice and a brisk New York delivery. A nerdy, uptight middle manager, fussy and self-important, with an edge of irritation.",
+        "I had the thermostat set exactly where I like it. Somebody moved it. Look, I'm in charge around here, and I expect a little respect."),
+    'starr': ("A confident, charming man in his early thirties with a warm, rich, slightly husky baritone and an easy American drawl. A roguish leading man with a grin in his voice, lively and self-assured.",
+        "Relax. I've flown out of tighter spots than this. Well, one tighter spot. Okay, it was about the same size, and honestly it didn't go great."),
+    'skroob': ("A jovial, gravel-voiced older man in his sixties with a raspy, characterful baritone and a thick Brooklyn accent. A blustery, self-satisfied showman, amused with himself.",
+        "Of course there's plenty of air. I breathe all day long, look at me. Now if you'll excuse me, I have a very important nap on my schedule."),
+    'roland': ("A warm, fatherly older man in his sixties with a mellow, slightly worn, medium-pitched voice. Kindly, a bit fussy and anxious, speaking with gentle concern.",
+        "Sweetheart, please, just smile for the photographers. And be careful with that gown. Do you have any idea what your father paid for it?"),
+}
