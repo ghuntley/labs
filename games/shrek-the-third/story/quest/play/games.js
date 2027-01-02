@@ -146,7 +146,7 @@ export function hushGame(g, o) {
 // The load pulls the hero sideways; steer against it. {goal, r, text, pull}
 export function carry(g, o) {
   const p = g.player, prev = { ...g.heroOpts }, goal = [...g.where(o.goal).pos], d0 = dist2(p.pos, goal) || 1;
-  g.kit(g.play.kitName, { speed: (prev.speed || 1) * T.carrySpeedMul, noJump: true, noFight: true });
+  g.kit(g.play.kitName, { speed: (prev.speed || 1) * T.carrySpeedMul, noJump: true, noFight: true, base: o.base || prev.base });
   g.objective(o.text, o.goal);
   return activity(g, 'carry', { ...o, text: undefined }, {
     control: 'walk', touch: ['attack'], labels: { attack: o.label || 'Steady' }, hint: o.hint || 'Keep moving. Press {attack} to steady your load',
@@ -164,7 +164,7 @@ export function carry(g, o) {
       if (d < (o.r || 2.2)) return clamp(1 - s.miss * 0.15, 0.5, 1);
     },
     bot(s, i, g, t) { g.botWalk(goal, t, false); if (Math.abs(s.v) > 0.45) i.tap('attack'); },
-    end() { g.objective(''); g.heroOpts = prev; g.play.possess(p, prev); },
+    end() { g.objective(''); if (o.base && p.base === o.base) p.pose('idle'); g.heroOpts = prev; g.play.possess(p, prev); },
   });
 }
 

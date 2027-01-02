@@ -45,7 +45,7 @@ export async function build(ctx) {
       g.use('trim').extrude(A.archBand(6.4, 9, 0.5, 'pointed'), 0.5, 0, 0, 0.2); g.extrude(A.archBand(7.4, 9.5, 0.3, 'pointed'), 0.7, 0, 0, 0.3);
       // portcullis
       g.use('iron'); for (let i = -4; i <= 4; i++) g.box(0.1, 3.4 - Math.abs(i) * 0.45, 0.1, i * 0.55, 5.6, -1, { bev: 0 }); for (let y = 5.9; y < 8; y += 0.6) g.box(5.6 - (y - 5.9) * 1.8, 0.1, 0.1, 0, y, -1, { bev: 0 });
-      if (s > 0) { g.use('carved', '#5a3420').box(11, 2.4, 0.3, 0, 10.4, 0.15); S.atlas.on(g, name, 0, 11.6, 0.32, 10.6, 2.07); S.atlas.on(g, crestW, 0, 9.75, 0.75, 1.1, 1.3); A.rose(g, 0, 15.2, 1.2, { glow: 0.1 }); for (const x of [-5, 5]) A.win(g, x, 14.2, 1, 2); A.ivy(g, -6, 0, 4, 9); }
+      if (s > 0) { g.use('carved', '#5a3420').box(11, 2.4, 0.3, 0, 13.6, 0.15); S.atlas.on(g, name, 0, 14.8, 0.32, 10.6, 2.07); S.atlas.on(g, crestW, 0, 11.8, 0.1, 1.8, 2.1); for (const x of [-5.5, 5.5]) A.win(g, x, 10.6, 1, 2); A.ivy(g, -6, 0, 4, 9); }
       else { S.atlas.on(g, crestW, 0, 12, 0.1, 2.4, 2.8); for (const x of [-5.5, 5.5]) S.atlas.hang(g, x < 0 ? ban1 : ban2, x, 15, 0.2, 1.8, 4.5); }
     });
     for (const s of [-1, 1]) A.tower(g, s * 9.5, 1.5, 3.6, 21, { col: STONE, rcol: ROOF, spire: 11, rows: 2 });
@@ -67,7 +67,7 @@ export async function build(ctx) {
     for (const x of [-3.3, 3.3]) { b.use('wood', '#4a3020'); for (let z = 0.5; z < 12.4; z += 2.8) b.box(0.18, 1.1, 0.18, x, 0, z); b.box(0.14, 0.14, 12, x, 1.05, 6.1); }
   });
   const bp = new THREE.Group(); bp.add(bridge); S.prop('drawbridge', bp);
-  bp.userData.set = s => { bridge.rotation.x = -s * 1.45; };
+  bp.userData.set = s => { bridge.rotation.x = -s * 1.3; };
 
   // ------------------------------------------------------------ courtyard ranges
   g.at(-37, 0, 0, PI / 2, () => A.hall(g, 54, 14, { ...hallO, arcade: true, kind: 'round', chimneys: 4, dormers: 2, pots: 2.4 }));
@@ -75,7 +75,7 @@ export async function build(ctx) {
   // great hall frontispiece
   g.at(0, 0, -28, () => {
     g.use('stone', STONE).box(12, 20, 3, 0, 0, -1.2, { skip: 'b' });
-    g.at(0, 0, 0.3, () => { A.doorway(g, 0, 4, 6.5, { grand: true, t: 0.45, col: '#5a2a20' }); A.rose(g, 0, 12.5, 3, { glow: 0.15 }); for (const x of [-4.3, 4.3]) S.atlas.hang(g, ban1, x, 10, 0.25, 1.6, 4.5, { ph: x }); g.use('trim').poly([[-6.3, 20], [6.3, 20], [0, 27]], 0, 0, 0.05); g.use('stone', STONE).extrude([[-6, 20], [6, 20], [0, 26.5]], 3, 0, 0, -1.5); S.atlas.on(g, crestW, 0, 22, 0.1, 2, 2.3); });
+    g.at(0, 0, 0.3, () => { A.doorway(g, 0, 4, 6.5, { grand: true, t: 0.45, col: '#5a2a20' }); A.rose(g, 0, 12.5, 3, { glow: 0.15 }); for (const x of [-3.3, 3.3]) S.atlas.hang(g, ban1, x, 10, 0.25, 1.6, 4.5, { ph: x }); g.use('trim').poly([[-6.3, 20], [6.3, 20], [0, 27]], 0, 0, 0.05); g.use('stone', STONE).extrude([[-6, 20], [6, 20], [0, 26.5]], 3, 0, 0, -1.5); S.atlas.on(g, crestW, 0, 22, 0.1, 2, 2.3); });
     for (const s of [-1, 1]) A.tower(g, s * 6.8, -0.5, 1.6, 23, { col: STONE, rcol: ROOF, spire: 9, windows: 1, rows: 2, seg: 12 });
     g.at(0, 0, 1.5, () => A.stairs(g, 8, 0.3, 1.2, { n: 2 }));
   });
@@ -133,11 +133,12 @@ export async function build(ctx) {
     g.use('wood').box(0.14, 0.14, TILT * 2, 0, 1.35, 0);
     for (let i = 0; i < 20; i++) { const z = -TILT + i * 2.6; g.use('cloth', i % 2 ? RED : '#e8dcc0').grid(4, 2, (u, v) => [Math.sin(u * 12) * 0.03, 1.35 - v * 0.9, z + u * 2.6]); }
   });
-  for (const s of [-1, 1]) for (let z = -30; z < 30; z += 6) { if (s < 0 && Math.abs(z + 3) < 7) continue; g.at(FIELD[0] + s * 9, 0, z + 3, PI / 2, () => P.fence(g, 6, { h: 1 })); }
+  for (let z = -30; z < 30; z += 6) g.at(FIELD[0] + 9, 0, z + 3, PI / 2, () => P.fence(g, 6, { h: 1 }));
+  for (let z = -30; z <= 30; z += 6) if (Math.abs(z) > 6) g.at(FIELD[0] - 7, 0, z, () => P.flag(g, { h: 3.5, col: z % 12 ? RED : GOLD, pennant: true }));
   for (let i = 0; i < 8; i++) { const z = -28 + i * 8; g.at(FIELD[0] + 11, 0, z, () => P.flag(g, { h: 6, col: [RED, BLUE, GOLD][i % 3], pennant: true })); }
   g.use('stone', STONE).box(1, 4.5, 32, 100.5, 0, 0); for (let i = 0; i < 8; i++) g.at(99.95, 0, -14 + i * 4, -PI / 2, () => S.atlas.on(g, i % 2 ? crestS : crestW, 0, 3.6, 0.02, 1.1, 1.3));
   for (const z of [-34, 34]) for (const s of [-1, 1]) g.at(FIELD[0] + s * 7, 0, z, () => P.flag(g, { h: 5, col: z < 0 ? BLUE : RED }));
-  g.at(56, 0, -20, 1.2, () => P.target(g)); g.at(55, 0, -14, 1.4, () => P.target(g)); g.at(57, 0, 18, 1.8, () => P.dummy(g)); g.at(58, 0, 14, 1.6, () => P.dummy(g));
+  g.at(45, 0, -20, 1.2, () => P.target(g)); g.at(45, 0, -14, 1.4, () => P.target(g)); g.at(45, 0, 18, 1.8, () => P.dummy(g)); g.at(45.5, 0, 13, 1.6, () => P.dummy(g));
   g.at(88, 0, 36, 0.4, () => P.cart(g)); g.at(52, 0, -36, () => P.clutter(g, { k: 0 }));
 
   forest(S, [tree(S, 'oak', { seed: 4, h: 11 }), tree(S, 'pine', { seed: 5, h: 13 }), tree(S, 'oak', { seed: 8, h: 10, pal: PAL.deep[0] })], TREES.map(([x, z, a, s]) => [x, -0.2, z, a, s]));
@@ -153,8 +154,8 @@ export async function build(ctx) {
 
   // ------------------------------------------------------------ students about the grounds
   const spots = (cx, cz, n, rad, face) => Array.from({ length: n }, () => { const a = r() * 6.28, d = Math.sqrt(r()) * rad, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d; return [x, 0, z, face ?? Math.atan2(cx - x, cz - z)]; });
-  const yard = S.crowd('students', [...spots(-10, 8, 6, 2.5), ...spots(10, -8, 6, 2.5), ...spots(-22, -22, 5, 2), ...spots(20, -12, 5, 2), ...spots(-14, 22, 4, 2), ...spots(4, -18, 5, 2.5)], 'idle');
+  const yard = S.crowd('students', [...spots(-10, 8, 6, 2.5), ...spots(10, -8, 6, 2.5), ...spots(-22, -14, 5, 2), ...spots(20, -12, 5, 2), ...spots(-10, 17, 4, 2), ...spots(-5, -20, 5, 2)], 'idle');
   const seats = []; for (let b = 0; b < 4; b++) for (let i = 0; i < 5; i++) for (let k = 0; k < 5; k++) if (r() < 0.6) seats.push([96 + i * 0.8, 0.05 + i * 0.45, -12 + b * 8 - 2.4 + k * 1.2, -PI / 2]);
-  const fans = S.crowd('students', seats, 'cheer', { seed: 5 });
-  return S.done({ ao: { bounds: [-50, -1, -50, 115, 30, 40], cell: 0.6 }, chunk: 60, update() { const c = S.ctl; yard.go?.(c.yard || 'idle'); fans.go?.(c.fans || 'idle'); if (yard.object) yard.object.visible = !c.empty; } });
+  const fans = S.crowd('students', seats, 'sit', { seed: 5 });
+  return S.done({ ao: { bounds: [-50, -1, -50, 115, 30, 40], cell: 0.6 }, chunk: 60, update() { const c = S.ctl; yard.go?.(c.yard || 'idle'); fans.go?.(c.fans || 'sit'); if (yard.object) yard.object.visible = !c.empty; } });
 }

@@ -107,6 +107,14 @@ function blocked(g, subj, skip) {
 // Frame an actor, swinging round anyone in the way.
 export function frame(g, a, kind = 'medium', o = {}) {
   a = g.actor(a); if (!a) return; const base = { dur: 4, push: 0.05, ...o }, side = base.side ?? 1, from = g.actor(base.from);
+  // Riders and carried actors have their origin at the pelvis, so frame them by hand.
+  if (a.mount || a.base === 'ride' || a.base === 'carried' || a.base === 'ride_gallop') {
+    const e = a.at(0, a.height * 0.42, 0), k = a.frame, d = ({ ecu: 0.8, close: 1.5, medium: 2.8, low: 3, high: 4, full: 5, wide: 9 }[kind] || 2.8) * k * (o.zoom ?? 1);
+    const yaw = (from && from !== a ? yawTo(a.pos, from.pos) : a.yaw) + (o.angle ?? 0.4 * side), look = up(e, kind === 'close' || kind === 'ecu' ? -0.05 : -0.3 * k);
+    return shot(g, local(look, yaw, 0, kind === 'low' ? -0.8 : kind === 'high' ? 1.5 : 0.1, d), look, { fov: 36, dur: base.dur, push: base.push, aperture: 0.5 });
+  }
+  if (kind === 'ots' && from && (from.frame > a.frame * 1.2 || from.mount)) kind = 'medium';
+  if (base.zoom === undefined) base.zoom = kind === 'close' ? (a.body === 'quad' ? 1.6 : a.body === 'ogre' ? 1.3 : 1.15) : a.body === 'quad' && kind === 'medium' ? 1.25 : undefined;
   let p = g.cam.frame(a, kind, base);
   const skip = kind === 'ots' || kind === 'two' ? from : null;
   if (o.angle !== undefined || !blocked(g, a, skip)) return p;

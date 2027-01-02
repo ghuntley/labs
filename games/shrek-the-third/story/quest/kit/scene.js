@@ -127,9 +127,9 @@ export class Scene {
   decal(kind, pos, o = {}) { try { const d = this.world.decal?.(kind, { pos, normal: [0, 1, 0], size: 2, ...o }); if (d) this.root.add(d); return d; } catch { return null; } }
   // Background crowd. spots: [[x,y,z,yaw]]
   crowd(kind, spots, anim = 'idle', o = {}) {
-    const n = Math.max(1, Math.round(spots.length * Math.min(1, (this.q.crowd ?? 1) * (o.k || 1))));
+    const n = Math.max(1, Math.round(spots.length * Math.min(1, (0.35 + 0.65 * (this.q.crowd ?? 1)) * (o.k || 1))));
     const pick = n >= spots.length ? spots : Array.from({ length: n }, (_, i) => spots[Math.floor(i * spots.length / n)]);
-    let c; try { c = this.ctx.cast.crowd(pick.length, { kind, anim, seed: o.seed || 3, ...o }); } catch (e) { console.warn('crowd', e); return { play() {}, object: new THREE.Group() }; }
+    let c; try { c = this.ctx.cast.crowd(pick.length, { kind, anim, seed: o.seed || 3, scaled: true, ...o }); } catch (e) { console.warn('crowd', e); return { play() {}, object: new THREE.Group() }; }
     pick.forEach((s, i) => c.set(i, [s[0], s[1], s[2]], s[3] || 0)); c.play(anim); c.anim0 = c.now = anim; c.spots = pick;
     this.root.add(c.object); this.crowds.push(c);
     c.go = a => { if (a && a !== c.now) { c.now = a; c.play(a); } };
@@ -161,7 +161,7 @@ export const SHARED = {};
 const sharedCache = new Map();
 export function sharedGeo(name, data = {}, lod = 1) {
   const key = name + JSON.stringify(data.v ?? '') + lod; let g = sharedCache.get(key);
-  if (!g) { g = hasModel(name) ? model(name) : SHARED[name] ? (g => (SHARED[name](g, data), g))(new Geo({ lod, seed: 3 })) : null; if (g) sharedCache.set(key, g); }
+  if (!g) { g = hasModel(name) ? model(name) : SHARED[name] ? (g => (SHARED[name](g, typeof data.v === 'object' ? data.v : {}), g))(new Geo({ lod, seed: 3 })) : null; if (g) sharedCache.set(key, g); }
   return g;
 }
 export { damp, clamp, rgb };

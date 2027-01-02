@@ -27,16 +27,18 @@ L.put('rack', 13, -20.5, 0, { w: 1.8, h: 1.5, d: 0.5, mat: 'wood' });
 
 const M = (...a) => L.mark(...a);
 M('start', 0, 60, N); M('hallMid', 0, 46, N); M('door', 0, 22.5, N); M('monitor', 0.8, 21.3, S);
-M('gymIn', 0, 16, N); M('center', 0, 0, N); M('floor', 0, -6, S); M('principal', 3.6, -11, -0.3);
-M('under', 0, -16.5, S); M('front', 0, -13, N); M('jocks', 8.8, -6, W); M('jocks2', 8.8, -4.6, W); M('nerds', -8.8, -4, E); M('nerds2', -8.8, -2.8, E);
-M('gwen', -8.8, 4, E); M('band', -6, -18, 0.5); M('speech', 0, -4, S);
+M('gymIn', 0, 16, N); M('center', 0, 0, N); M('floor', 0, -6, S); M('principal', 4.8, -12.7, -0.4);
+M('under', 0, -16.8, S); M('front', 0, -14, N); M('jocks', 10.5, -6, W); M('jocks2', 10.5, -4.8, W); M('nerds', -10.5, -4, E); M('nerds2', -10.5, -2.8, E);
+M('gwen', -10.5, 4, E); M('tiff', -10.5, 5.1, E); M('band', -6, -18, 0.5); M('speech', 0, -4, S);
 export const LAYOUT = L;
+// Front-row seats kept free for named students.
+export const RESERVED = ['jocks', 'jocks2', 'nerds', 'nerds2', 'gwen', 'tiff'].map(k => L.marks[k]);
 
 export default {
   id: 'q-school', look: 'school', ambience: 'school', floor: 0, floorMat: (x, z) => (z < 20 ? 'wood' : 'stone'), bounds: [-16, -5, -22, 16, 20, 64],
   colliders: L.cols, marks: L.marks,
   props: { lockerdoor: { kind: 'door', pos: [-2.5, 0, 38.97], yaw: E, size: [1.1, 2.3, 0.1] }, gymdoor: { kind: 'door_grand', pos: [0, 0, 20], size: [5, 5, 0.3] } },
-  assets: ['assets/quest/academy.glb'], env: { interior: true, sun: { el: 40, az: 70, intensity: 2 }, shadowRange: 22 },
+  assets: ['assets/quest/academy.glb'], env: { interior: true, sun: { el: 40, az: 70, intensity: 1.6 }, shadowRange: 22, grade: { exposure: 1.0, vignette: 0.5 } },
   shots: [[1.5, 2.4, 60, -1, 2, 30], [0, 5, 17, 0, 3, -15], [6, 2.5, -4, -2, 2.5, -18], [-6, 3, -14, 8, 3, 8]],
   view: () => import('./school.view.js'),
 };

@@ -12,7 +12,7 @@ export const TILT = 26;                // half length of the tilt barrier
 
 const B = (x0, z0, x1, z1, h = 12, o) => L.slab(x0, 0, z0, x1, h, z1, o);
 // approach and bridge
-L.slab(-3.4, -1, 33, 3.4, 0, 47, { mat: 'wood' });
+L.slab(-3.4, -1, 33, 3.4, 0, 47, { mat: 'wood' }); L.slab(-4, 0, 46, 4, 6, 47, { id: 'bridgegate', off: true, clip: true });
 L.slab(-9, -5, 46, -8, 10, 80, { clip: true }); L.slab(8, -5, 46, 9, 10, 80, { clip: true });
 L.slab(-4, 0, 33, -3.2, 1.2, 47, { mat: 'wood', cam: false }); L.slab(3.2, 0, 33, 4, 1.2, 47, { mat: 'wood', cam: false });
 // south wall and gatehouse
@@ -42,18 +42,18 @@ L.solid(FIELD[0], 0, { w: 0.4, h: 1.4, d: TILT * 2 }, { mat: 'wood', cam: false,
 for (let i = 0; i < 4; i++) L.put('bleacher', 96, -12 + i * 8, -E, null);
 L.slab(95.5, 0, -15, 100, 3, 15, { mat: 'wood' });
 for (const [x, z, c] of [[60, -36, '#9a2a24'], [70, -40, '#2a4a8a'], [100, -34, '#c89a2a'], [104, 32, '#9a2a24'], [62, 36, '#2a4a8a']]) L.put('tent', x, z, yaw(x, z, 78, 0), { r: 2.4, h: 3, mat: 'wood' }, { c });
-L.put('rack', 66, 30, 2.6, { w: 1.8, h: 1.5, d: 0.5, mat: 'wood' }); L.put('rack', 90, -30, -0.5, { w: 1.8, h: 1.5, d: 0.5, mat: 'wood' });
-for (const [x, z] of [[58, 28], [59.5, 29], [92, 30], [64, -30]]) L.put('hay', x, z, x, { w: 1.3, h: 0.7, d: 0.8, mat: 'grass' });
+L.put('rack', 46, 23, 1.6, { w: 1.8, h: 1.5, d: 0.5, mat: 'wood' }); L.put('rack', 90, -30, -0.5, { w: 1.8, h: 1.5, d: 0.5, mat: 'wood' });
+for (const [x, z] of [[46, 28], [47, 29.5], [92, 30], [47, -30]]) L.put('hay', x, z, x, { w: 1.3, h: 0.7, d: 0.8, mat: 'grass' });
 L.put('stand', 108, 0, -E, { w: 8, h: 8, d: 6 });
 for (const z of [-40, 40]) L.put('archway', FIELD[0], z, 0, null);
 for (const z of [-40, 40]) for (const s of [-1, 1]) L.solid(FIELD[0] + s * 5, z, { r: 0.5, h: 6 });
 
 const M = (...a) => L.mark(...a);
 M('start', 0, 62, N); M('road', 0, 54, N); M('bridge', 0, 40, N); M('gate', 0, 30, N); M('yard', 0, 20, N); M('center', 0, 12, N);
-M('cheer', 12, 20, -1.2); M('lot', -17, 8, -E); M('gwen', -12, -12, 0.6); M('moatside', -17.5, -6, yaw(-17.5, -6, -20, -8));
+M('cheer', 12, 20, -1.2); M('lot', -17, 8, -E); M('gwen', -12, -12, 0.6); M('moatside', -6.5, 25, W);
 M('gamers', 16, 14.5, N); M('hallDoor', 0, -25, N); M('passage', 28, 0, E); M('fieldGate', 44, 0, E);
 M('lists', 66, 4, E); M('fallen', 70, 6, E); M('knights', 86, -20, -2.2); M('rideStart', FIELD[0] - 2.2, 34, N); M('rideEnd', FIELD[0] - 2.2, -34, N);
-M('foeStart', FIELD[0] + 2.2, -34, S); M('stable', 68, 26, 2.4);
+M('foeStart', FIELD[0] + 2.2, -34, S); M('stable', 52, 14, 2.8);
 export const TREES = scatter(80, [44, -110, 200, 110], { seed: 3, gap: 8, ok: (x, z) => x > 122 || Math.abs(z) > 50, size: [1, 1.6] });
 export const LAYOUT = L;
 

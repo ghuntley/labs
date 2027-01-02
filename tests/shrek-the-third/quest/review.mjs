@@ -1,6 +1,6 @@
 // Review renders for the quest sets and chapters, several per browser session.
 //   node review.mjs set <id> [--variant v] [--look l] [--cams "x,y,z,lx,ly,lz;..."] [--cast shrek,donkey] [--at mark]
-//   node review.mjs ch <chapter> [--beats 0,2] [--at 3,10] [--play] [--hud full]
+//   node review.mjs ch <chapter> [--beats 0,2] [--at 3,10] [--play] [--lines n] [--hud full]
 //   node review.mjs model <file> [names]
 // Common: --q medium --size 960x540 --out /tmp/rev --sheet
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -61,6 +61,21 @@ try {
     for (const bt of beats) {
       await p.evaluate(([id, bt, hud]) => window.capture.load(id, { beat: bt, hud }), [id, bt, a.hud || 'full']);
       let now = 0;
+      if (a.lines) {
+        // one picture per spoken line and per activity, in order
+        const seen = []; let k = 0;
+        for (;;) {
+          const tag = await p.evaluate(async ([bt, seen, every]) => {
+            const C = window.capture, key = g => (g.ui.activity ? 'act:' + g.ui.activity.kind + ':' + g.ui.objective : g.play.enc ? 'brawl' : g.line ? g.line.id : null);
+            await C.until(g => g.beat !== bt || (key(g) && !seen.includes(key(g))), 150);
+            if (C.g.beat !== bt || !key(C.g) || seen.includes(key(C.g))) return null;
+            const t = key(C.g); await C.seek(t.startsWith('act') || t === 'brawl' ? 2 : every, 0.3); return t;
+          }, [bt, seen, 0.8]);
+          if (!tag) break; seen.push(tag);
+          if (k++ % (+a.lines || 1) === 0) await snap(`${id}-${bt}-${String(k).padStart(2, '0')}-${tag.replace(/[^a-z0-9.-]+/gi, '_').slice(0, 24)}`);
+        }
+        continue;
+      }
       if (!a.only) for (const t of times) { await p.evaluate(d => window.capture.seek(d, 0.3), t - now); now = t; const i = await snap(`${id}-${bt}-${t}`); if (i.beat !== bt) break; }
       if (a.play || a.only) {
         // step through successive interactive moments

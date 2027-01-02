@@ -169,4 +169,4 @@ export const P = {
 };
 
 // Run-time props: g.addProp(id, { data: { make: 'barrel' } })
-for (const k of Object.keys(P)) SHARED[k] = (g, d) => P[k](g, typeof d.v === 'object' ? d.v : d.v ?? {});
+for (const k of Object.keys(P)) SHARED[k] = (g, d) => P[k](g, d);
