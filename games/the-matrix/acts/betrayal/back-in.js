@@ -1,11 +1,11 @@
 // Chapter 16: Back Inside (4028–4248 s).
 import lines from './lines/back-in.js';
-import { TUNE, talk, CREW, COAT, SHIP, castOf, chapter, hero, npc, crew, seat, walk, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, sfx, glitch, award, secret, ring, notice, explore, optional, lead, deck, chair, beside, tankShot, hardline, clearSpot, caption, aim, isTall } from './lib.js';
+import { TUNE, talk, CREW, COAT, SHIP, castOf, chapter, hero, npc, crew, seat, walk, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, sfx, glitch, award, secret, ring, notice, explore, optional, lead, deck, chair, beside, tankShot, hardline, clearSpot, caption, aim, isTall, mark } from './lib.js';
 import { phoneDrop, lookAround } from './play.js';
 import { D } from './draw.js';
 import { LANDMARKS, landmarkPos } from './sets/drive.js';
 import { UP } from './sets/tenement.js';
-import { approach } from '../../core/util.js';
+import { approach, yawTo } from '../../core/util.js';
 
 const LINE = ['cypher', 'mouse', 'trinity', 'morpheus', 'neo', 'switch', 'apoc'];
 
@@ -121,9 +121,10 @@ export default chapter({
       g.banner('Cypher', 'Nobody can see this', 2.2);
       await g.interact('bin_at', 'Lean over the bin', { text: 'Get rid of the phone', r: 1.4 });
       g.control('none'); cy.place('bin_at');
-      // A narrow screen lines Morpheus up behind Cypher, so both stay in view.
-      if (isTall(g)) A.morpheus.place([7.4, 0, -1.5, -1.57]);
-      shot(g, [12.6, 2.3, -1.2], [7.5, 1.0, -3.2], { fov: 55, aperture: 0.1, tall: { pos: [13.2, 2.5, -3.9], look: [8.2, 1.1, -2.1], fov: 50 } });
+      // Morpheus stays in view on any screen; a narrow one lines him up behind Cypher.
+      const dc = [12.6, 2.3, -1.2], dl = [7.5, 1.0, -3.2];
+      A.morpheus.place(isTall(g) ? [7.4, 0, -1.5] : mark(g, dc, yawTo(dc, dl), 55, 3.0, -0.72), -1.57);
+      shot(g, dc, dl, { fov: 55, aperture: 0.1, tall: { pos: [13.2, 2.5, -3.9], look: [8.2, 1.1, -2.1], fov: 50 } });
       const r = await phoneDrop(g, [A.apoc, A.morpheus], cy);
       if (!r.caught) award(g, TUNE.scoreClean, 'Unseen');
       const ph = g.prop('phone');
