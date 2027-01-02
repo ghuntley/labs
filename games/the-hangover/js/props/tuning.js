@@ -33,11 +33,16 @@ export const PT = {
   lookPerSec: 5,
   settleSec: 0.7,              // blend between standing, sitting and lying
   tigerRunAtMps: 2.8,
-  tigerJawShut: -0.21,
-  tigerJawOpen: 0.62,
+  tigerTurnRadPerSec: 2.2,          // how fast a planted tiger swings round to face someone
+  tigerTurnFastRadPerSec: 6,
+  tigerWatchM: 7,              // people nearer than this draw its eye
+  tigerRoarM: 14,
+  tigerJawShut: -0.22,
+  tigerJawOpen: 0.72,
   tigerCarScale: 0.82,         // a full-grown tiger is squeezed a little to fit a back seat
+  tigerShareScale: 0.76,       // and a little more when someone sits beside it
   chickenRunAtMps: 1.4,
-  furShells: [0, 5, 9, 14, 18],
+  furShells: [0, 5, 8, 12, 16],
   furFadeM: 14,
 
   // models

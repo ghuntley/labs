@@ -67,17 +67,18 @@ export function coatMat(M, key, map, nrm, o = {}) {
   });
 }
 
-// Shell fur drawn as instances of the coat. Returns { mesh, set(count, fade) }.
+// Shell fur drawn as instances of a coat mesh. Returns { mesh, set(count, fade) }.
+// Shells are blended from the inside out, so the outline stays soft.
 export function furShells(M, src, map, o = {}) {
   const g = new THREE.InstancedBufferGeometry();
   for (const k in src.geometry.attributes) g.setAttribute(k, src.geometry.attributes[k]);
   g.setIndex(src.geometry.index); g.instanceCount = 1;
   const u = { uFur: U(new THREE.Vector4(o.len ?? 0.04, 8, o.density ?? 60, 1)), uComb: U(new THREE.Vector4(o.comb ?? 1.2, o.droop ?? 0.3, 0, 0)), tStrand: U(strandTex()) };
-  const m = plain({ map });
+  const m = plain({ map, transparent: true, depthWrite: false });
   M.treat(m, { kind: 'fur', scatter: o.scatter ?? 0.4, trans: o.trans ?? 0.15, scatterColor: o.scatterColor || '#ffb080', rim: 1,
     hook: { key: 'shell', uniforms: u, pre: FURSSS,
       vhead: VH + 'uniform vec4 uFur; uniform vec4 uComb; varying float vLayer; varying vec3 vRestP; varying vec3 vRestN;',
-      vbegin: `vLayer = (float(gl_InstanceID) + 1.0) / uFur.y; vRestP = position; vRestN = normal;
+      vbegin: `vLayer = (float(gl_InstanceID) + 0.7) / uFur.y; vRestP = position; vRestN = normal;
         { float L = _srf.x * uFur.x * uFur.w; vec3 comb = _col.rgb * 2.0 - 1.0;
           transformed += normal * L * vLayer + comb * L * uComb.x * vLayer * vLayer - vec3(0.0, 1.0, 0.0) * L * uComb.y * vLayer * vLayer; }`,
       vmain: 'vCol = _col; vSrf = _srf;',
@@ -86,32 +87,63 @@ export function furShells(M, src, map, o = {}) {
         vec3 an = abs(vRestN); vec2 fuv = (an.x > an.y && an.x > an.z ? vRestP.zy : an.y > an.z ? vRestP.xz : vRestP.xy) * uFur.z;
         vec3 st = texture2D(tStrand, fuv).rgb;
         // far away single strands vanish; keep the average cover
-        float far = smoothstep(0.003, 0.015, sPx * uFur.z * 0.25);
-        float hgt = mix(st.r, 0.6 + (st.b - 0.5) * 0.7 + (hgDither(gl_FragCoord.xy) - 0.5) * 0.25, far);
-        if (hgt < vLayer * 0.92 + 0.04) discard;
-        diffuseColor.rgb *= mix(0.78, 1.06, vLayer) * (0.93 + 0.14 * mix(st.g, 0.5, far));
+        float far = smoothstep(0.004, 0.02, sPx * uFur.z * 0.25);
+        float hgt = st.r * (0.8 + 0.4 * st.b);
+        float near = smoothstep(vLayer - 0.12, vLayer + 0.12, hgt);
+        float avg = (1.0 - vLayer) * (0.75 + 0.5 * st.b) * clamp(6.0 / uFur.y, 0.5, 1.5);
+        float cov = mix(near, avg, far) * smoothstep(0.04, 0.14, vSrf.x) * mix(1.0, 0.6, vLayer);
+        if (cov < 0.03) discard;
+        diffuseColor.a = cov;
+        diffuseColor.rgb *= mix(0.86, 1.08, vLayer) * (0.94 + 0.12 * mix(st.g, 0.5, far));
         diffuseColor.rgb *= mix(1.0, vCol.a, 0.45);
-        sRough = 0.85; sOcc = mix(0.25, 1.0, vCol.a) * mix(0.85, 1.0, vLayer);`,
+        sRough = 0.85; sOcc = mix(0.25, 1.0, vCol.a) * mix(0.88, 1.0, vLayer);`,
       phys: 'material.specularColor *= 0.3; material.specularF90 *= 0.3;' } });
   const mesh = new THREE.SkinnedMesh(g, m);
   mesh.bind(src.skeleton, src.bindMatrix); mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.renderOrder = 1;
+  mesh.name = 'fur'; directOnly(mesh, M.R.camera);
   src.parent.add(mesh); mesh.position.copy(src.position); mesh.quaternion.copy(src.quaternion); mesh.scale.copy(src.scale);
   return { mesh, u, set(n, k) { mesh.visible = n > 0 && k > 0.02; g.instanceCount = Math.max(1, n); u.uFur.value.y = Math.max(1, n); u.uFur.value.w = k; }, dispose() { mesh.removeFromParent(); m.dispose(); for (const k in g.attributes) g.deleteAttribute(k); g.setIndex(null); g.dispose(); } };
 }
 
+// Fine detail that reflections can do without.
+export function directOnly(mesh, camera) {
+  if (!camera) return mesh;
+  const g = mesh.geometry;
+  mesh.onBeforeRender = (r, s, cam) => { g.drawRange.count = cam === camera ? Infinity : 0; };
+  mesh.onAfterRender = () => { g.drawRange.count = Infinity; };
+  return mesh;
+}
+
+// Turns a coarse mesh into one that only casts shadows.
+export function shadowCaster(mesh) {
+  const g = new THREE.BufferGeometry();
+  for (const k in mesh.geometry.attributes) g.setAttribute(k, mesh.geometry.attributes[k]);
+  g.setIndex(mesh.geometry.index); g.setDrawRange(0, 0);
+  mesh.geometry = g; mesh.material = shadowMat ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  mesh.castShadow = true; mesh.receiveShadow = false;
+  mesh.onBeforeShadow = () => { g.drawRange.count = Infinity; }; mesh.onAfterShadow = () => { g.drawRange.count = 0; };
+  return () => { for (const k in g.attributes) g.deleteAttribute(k); g.setIndex(null); g.dispose(); };
+}
+let shadowMat = null;
+
 // Hair cards coloured from the coat. _srf: along, across, seed.
 export function tuftMat(M, key, map, o = {}) {
   return M.get('tuft|' + key, () => {
-    const m = plain({ map, side: THREE.DoubleSide });
+    const m = plain({ map, side: THREE.DoubleSide, transparent: true, depthWrite: false }); m.forceSinglePass = true;
     return M.treat(m, { kind: 'fur', scatter: 0.4, trans: 0.2, scatterColor: o.scatterColor || '#ffb080', rim: 1,
       hook: { key: 'tuft', pre: FURSSS, vhead: VH, vmain: 'vCol = _col; vSrf = _srf;', fhead: FH + 'float tH(float n){ return fract(sin(n * 91.345) * 47453.5453); }',
-        sample: `float n = ${o.strands || 12}.0; float cx = vSrf.y * n + sin(vSrf.x * 3.0 + vSrf.z * 20.0) * 0.6; float id = floor(cx) + floor(vSrf.z * 255.0) * 7.0;
-          float len = 0.45 + 0.55 * tH(id); float w = (1.0 - vSrf.x / len);
+        sample: `float n = ${o.strands || 11}.0; float across = vSrf.y * 2.0 - 1.0;
+          float cx = (across / (1.0 - 0.5 * vSrf.x) * 0.5 + 0.5) * n + sin(vSrf.x * 3.0 + vSrf.z * 20.0) * 0.5; float id = floor(cx) + floor(vSrf.z * 255.0) * 7.0;
+          float len = (0.55 + 0.45 * tH(id)) * (1.0 - 0.45 * across * across); float w = clamp(1.0 - vSrf.x / len, 0.0, 1.0);
           float edge = abs(fract(cx) - 0.5) * 2.0;
-          float cover = (1.0 - abs(vSrf.y * 2.0 - 1.0)) ;
-          if (w <= 0.0 || edge > w * 1.3 + 0.15 * (1.0 - vSrf.x) || cover < vSrf.x * 0.5) discard;
-          diffuseColor.rgb *= mix(0.85, 1.05, vSrf.x) * (0.94 + 0.12 * tH(id + 3.0)) * mix(1.0, vCol.a, 0.4);
-          sRough = 0.8; sOcc = vCol.a;`,
+          float strand = 1.0 - smoothstep(w * 0.6, w * 0.6 + 0.7, edge);
+          float soft = (1.0 - smoothstep(0.3, 1.0, abs(across))) * (1.0 - smoothstep(0.2, 1.0, vSrf.x));
+          float far = smoothstep(0.0015, 0.006, sPx);
+          float cov = mix(strand * smoothstep(0.0, 0.6, w) * 0.85, soft * 0.6, 0.25 + far * 0.6) * smoothstep(1.0, 0.7, abs(across)) * smoothstep(0.0, 0.15, vSrf.x);
+          if (cov < 0.04) discard;
+          diffuseColor.a = cov * 0.9;
+          diffuseColor.rgb *= mix(0.9, 1.06, vSrf.x) * (0.95 + 0.1 * tH(id + 3.0)) * mix(1.0, vCol.a, 0.4);
+          sRough = 0.85; sOcc = vCol.a;`,
         normal: 'if (!gl_FrontFacing) normal = -normal;',
         phys: 'material.specularColor *= 0.3; material.specularF90 *= 0.3;' } });
   });
@@ -122,7 +154,7 @@ export function tuftMat(M, key, map, o = {}) {
 export function eyeMat(M, o = {}) {
   const c = h => { const k = new THREE.Color(h); return U(new THREE.Vector3(k.r, k.g, k.b)); };
   const u = { uEye: U(new THREE.Vector4(0, 0, 0, 0.4)), uIris: c(o.iris || '#c8902a'), uIris2: c(o.iris2 || '#6a4010'), uWhite: c(o.white || '#b8a890'), uLid: c(o.lid || '#3a2a20'), uLid2: c(o.lid2 || '#120c08'),
-    uShape: U(new THREE.Vector4(o.size ?? 0.62, o.open ?? 0.6, o.glow ?? 0, o.side ?? 1)) };
+    uShape: U(new THREE.Vector4(o.size ?? 0.62, o.open ?? 0.6, o.glow ?? 0, o.glint ?? 0.5)) };
   const m = plain({ color: M.full ? 0xffffff : o.iris || '#c8902a', roughness: 0.08 });
   if (M.full) M.treat(m, { kind: 'character', rim: 0,
     hook: { key: 'eye', uniforms: u, vhead: VH, vmain: 'vCol = _col; vSrf = _srf;',
@@ -139,12 +171,12 @@ export function eyeMat(M, o = {}) {
         float cl = uEye.z; float arc = sqrt(max(0.0, 1.0 - e.x * e.x * 0.8));
         float top = mix(uShape.y, -uShape.y * 0.55, cl) * arc + (1.0 - arc) * -0.1, bot = mix(-uShape.y, -uShape.y * 0.5, cl) * arc;
         float lid = max(smoothstep(top - 0.03, top + 0.03, e.y), 1.0 - smoothstep(bot - 0.03, bot + 0.03, e.y));
-        float shade = smoothstep(top, top - 0.35, e.y);
-        ec *= mix(0.35, 1.0, shade);
+        float shade = smoothstep(top, top - 0.3, e.y);
+        ec *= mix(0.55, 1.0, shade);
         float rimL = 1.0 - smoothstep(0.0, 0.14, min(abs(e.y - top), abs(e.y - bot)));
         diffuseColor.rgb = mix(ec, mix(uLid, uLid2, rimL), lid);
         sRough = mix(0.06, 0.7, lid); sOcc = mix(0.8, 1.0, lid);
         float eGlow = (1.0 - lid) * (1.0 - smoothstep(0.8, 1.0, r)) * uShape.z;`,
-      emit: 'totalEmissiveRadiance += diffuseColor.rgb * eGlow + (1.0 - lid) * 0.5 * smoothstep(0.13, 0.08, length(e - vec2(0.25 * (vSrf.x * 2.0 - 1.0), 0.28))) * (hgEnvK * 0.25 + 0.02);' } });
+      emit: 'totalEmissiveRadiance += diffuseColor.rgb * eGlow * (hgEnvK * 0.5 + hgCharFill * 0.3 + 0.05) + (1.0 - lid) * uShape.w * smoothstep(0.14, 0.07, length(e - vec2(0.22 * (vSrf.x * 2.0 - 1.0), 0.2))) * (hgEnvK * 0.25 + hgCharFill * 0.2 + 0.02);' } });
   m.userData.u = u; return m;
 }

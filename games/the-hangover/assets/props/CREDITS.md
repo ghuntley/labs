@@ -3,7 +3,7 @@
 Vehicles, items, shared models, effects, lettering and the tiger's coat, rig and motion were made for this game by the scripts in `tests/the-hangover/props/`. Outside sources are listed below with their licences.
 
 ## Models
-- `tiger.glb`: body rebuilt from [African Lioness](https://mint.gg/free-3d-models/african-lioness), Mint, CC0. Reshaped, given a new jaw, eyes, teeth, fur, skeleton and coat.
+- `tiger.glb`: body rebuilt from [Bengal Tiger](https://mint.gg/free-3d-models/bengal-tiger), Mint, CC0. Reshaped, given a new jaw, eyes, teeth, fur, skeleton and coat.
 - `chicken.glb`: rebuilt from `Bird_Chicken_White_01` in the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) 2020 Microsoft, MIT License. Smoothed, repainted and given a new comb, tail feathers and wings.
 - `baby.glb`: built from the [MakeHuman](http://www.makehumancommunity.org) base mesh, shape targets, skeleton and system assets (via [MPFB2](https://github.com/makehumancommunity/mpfb2)), CC0. Reshaped, dressed and repainted.
 - `statue` in `models.glb`: figure from [Zeus Marble Statue](https://mint.gg/free-3d-models/zeus-marble-statue), Mint, CC0. Simplified, recoloured and given a laurel wreath and plinth.

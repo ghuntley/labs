@@ -3,15 +3,15 @@ import * as THREE from '../../vendor/three.js';
 import { CREATURES, VEHICLES } from '../core/catalog.js';
 import { CREATURE_ALIAS } from './clips.js';
 import { Rig, blend, clamp, damp, smooth, mix } from './rig.js';
-import { hardMat, coatMat, furShells, tuftMat, eyeMat } from './skin.js';
+import { hardMat, coatMat, furShells, tuftMat, eyeMat, shadowCaster, directOnly } from './skin.js';
 import { PT } from './tuning.js';
 import * as tiger from './tiger.js';
 import * as baby from './baby.js';
 import * as chicken from './chicken.js';
 
 const KINDS = {
-  tiger: { mod: tiger, coat: { fur: true, scatter: 0.35, trans: 0.1, scatterColor: '#ffb070', sheen: 0.5, under: 0.84, spec: 0.3, bump: 0.6 }, fur: { len: 0.04, density: 11, comb: 1.6, droop: 0.25 },
-    eye: { iris: '#b89a48', iris2: '#6e5a24', white: '#7a6c58', lid: '#2a201a', lid2: '#0c0806', size: 0.8, open: 0.6, glow: 0.03 },
+  tiger: { mod: tiger, coat: { fur: true, scatter: 0.35, trans: 0.1, scatterColor: '#ffb070', sheen: 0.4, under: 0.9, spec: 0.3, bump: 0.6 }, fur: { len: 0.05, density: 9, comb: 1.3, droop: 0.3 },
+    eye: { iris: '#e0b040', iris2: '#a8701c', white: '#5a4430', lid: '#6a4424', lid2: '#140c08', size: 0.66, open: 0.56, glow: 0.5, glint: 1.4 },
     sockets: { head: ['head', [0, 0.16, 0.08]], R: ['jaw', [0, -0.03, 0.14]], L: ['jaw', [0, -0.03, 0.14]], mouth: ['jaw', [0, -0.03, 0.14]], back: ['chest', [0, 0.2, 0]], chest: ['chest2', [0, -0.2, 0.15]] } },
   chicken: { mod: chicken, coat: { fur: true, scatter: 0.4, trans: 0.15, scatterColor: '#fff0e0', sheen: 0.4, spec: 0.5, bump: 0.8, rim: 0.7 }, eye: {},
     mats: { feather: (M, cr, f) => coatMat(M, 'chicken-feather', f.map.tex, f.nrm.tex, { fur: true, double: true, scatter: 0.5, trans: 0.4, scatterColor: '#fff0e0', spec: 0.4, bump: 0.6, rim: 0.5 }) },
@@ -21,7 +21,8 @@ const KINDS = {
     sockets: { head: ['head', [0, 0.1, 0]], R: ['handR', [0, -0.02, 0.02]], L: ['handL', [0, -0.02, 0.02]], chest: ['chest', [0, 0, 0.08]], back: ['chest', [0, 0, -0.06]] } },
 };
 
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _g = new THREE.Vector3();
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Creatures {
   constructor(R, store, mats) { this.R = R; this.store = store; this.mats = mats; this.live = new Set(); }
@@ -66,10 +67,16 @@ export class Creatures {
       const g = o.userData.group; o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true;
       if (g === 'coat') { o.material = coatMat(M, id, f.map.tex, f.nrm.tex, { ...K.coat, under: this.shells() ? K.coat.under : 1 }); cr.coat = o; }
       else if (g === 'eye') { o.material = cr.eye; o.castShadow = false; }
-      else if (g === 'tuft') { if (M.rich) { o.material = tuftMat(M, id, f.map.tex, K.tuft || K.coat); o.castShadow = false; cr.tuft = o; } else o.visible = false; }
+      else if (g === 'tuft') { if (M.rich) { o.material = tuftMat(M, id, f.map.tex, K.tuft || K.coat); o.castShadow = false; o.renderOrder = 2; cr.tuft = directOnly(o, this.R.camera); } else o.visible = false; }
+      else if (g === 'shell') cr.shell = o;
+      else if (g === 'whisker') { o.material = hardMat(M, K.hard); o.castShadow = false; directOnly(o, this.R.camera); }
       else o.material = K.mats?.[g]?.(M, cr, f) || hardMat(M, K.hard);
     }
-    if (K.fur && M.rich && cr.coat && this.shells()) cr.fur = furShells(M, cr.coat, f.map.tex, K.fur);
+    if (K.fur && M.rich && cr.coat && this.shells()) cr.fur = furShells(M, cr.shell || cr.coat, f.map.tex, K.fur);
+    if (cr.shell) { // the coarse twin casts the shadow for the whole body
+      cr.dropShell = shadowCaster(cr.shell);
+      for (const o of cr.meshes) if (o !== cr.shell) o.castShadow = false;
+    }
     cr.rig = new Rig(model); cr.solver = new K.mod[Object.keys(K.mod).find(k => k.endsWith('Rig'))](cr.rig, cr);
     const C = K.mod.controls; cr.cur = C.make(); cr.from = C.make(); cr.A = C.view(C.make()); cr.B = C.view(C.make()); cr.out = C.view(cr.cur);
     for (const n in cr.socks) this.pin(cr, n);
@@ -90,11 +97,14 @@ export class Creatures {
     const snap = cr.snap; cr.snap = false;
     cr.time += dt; cr.bt += dt; cr.actor = a;
     const host = a.ride?.host; cr.car = !!host?.vehicle; cr.held = !!a.ride?.socket; cr.seated = !!host && !cr.held; cr.seat = a.seat || 0;
-    cr.across = false;
+    const g = ctx?.g || a.g; cr.across = false; cr.shared = false;
     if (cr.car && mod.inCar) {
       // re-seat inside the cabin: undo the mount, then apply the fitted placement
-      const r = a.ride, P = mod.inCar(r, host.def?.seats || VEHICLES[host.model]?.seats || []);
-      cr.across = P.across;
+      const r = a.ride, seats = host.def?.seats || VEHICLES[host.model]?.seats || [], rear = seats[seats.length - 1];
+      let mate = null;
+      if (g?.actors && rear) for (const o of g.actors.values()) if (o !== a && !o.creature && o.ride?.host === host && o.visible !== false && Math.abs(o.ride.off[2] - rear[2]) < 0.4) mate = o;
+      const P = mod.inCar(r, seats, mate ? mate.ride.off[0] : null);
+      cr.across = P.across; cr.shared = !!P.shared;
       const mx = -r.off[0], my = r.off[1], mz = r.off[2], t0 = r.turn || 0, dx = P.x - mx, dz = P.z - mz, cs = Math.cos(-t0), sn = Math.sin(-t0);
       cr.inner.position.set(dx * cs + dz * sn, P.y - my, -dx * sn + dz * cs); cr.inner.rotation.y = P.turn - t0;
       cr.inner.scale.set(P.mirror ? -P.scale : P.scale, P.scale, P.scale);
@@ -121,32 +131,52 @@ export class Creatures {
     if (gait) { const v = cr.speed > 0.15 ? cr.speed : cr.base === 'stalk' ? 0 : gait.cycle * 0.8; cr.ph = (cr.ph + v * dt / gait.cycle) % 1; if (cr.base !== 'stalk') cr.moving = 1; }
 
     // gaze
-    let ty = 0, tp = 0; const gp = a.gazePoint?.();
+    const act = a.act, an = act && this.clip(cr, act.clip);
+    let ty = 0, tp = 0, gp = a.gazePoint?.(), has = !!gp;
+    if (mod.target) {
+      const cam = ctx?.camera || this.R.camera, T = mod.target(cr, a, g, an, gp, cam);
+      gp = T?.p || null; has = !!gp; cr.watch = T?.k || 0;
+      // the body comes round to face what a fixed actor was told to face, or what it roars at
+      let turn = 0;
+      if (!a.ride && T?.turn !== undefined && T.turn !== null && cr.speed < 0.15) turn = wrap(T.turn - a.heading);
+      else if (!a.ride && a.fixed && cr.turn && cr.speed < 0.15 && cr.base !== 'sleep') turn = cr.turn;
+      if (snap && !(T?.turn != null)) turn = 0;
+      const t0 = cr.turn || 0, rate = (an ? PT.tigerTurnFastRadPerSec : PT.tigerTurnRadPerSec) * dt;
+      cr.turn = snap ? turn : t0 + clamp(wrap(turn - t0) * (1 - Math.exp(-8 * dt)), -rate, rate);
+      cr.turning = dt > 0 ? Math.abs(cr.turn - t0) / dt : 0;
+      if (!a.ride && cr.turn) { // pivot about the shoulders so the head stays near its mark
+        const pz = 0.3; cr.inner.rotation.y = cr.turn; cr.inner.position.set(-Math.sin(cr.turn) * pz, cr.seat, pz - Math.cos(cr.turn) * pz);
+      }
+      if (gp) { cr.inner.updateWorldMatrix(true, false); _g.set(gp[0], gp[1], gp[2]); cr.inner.worldToLocal(_g); (cr.aim ||= new THREE.Vector3()).copy(_g); }
+    }
+    cr.hasAim = has;
     if (gp) {
-      cr.root.updateWorldMatrix(true, false); _v.set(gp[0], gp[1], gp[2]); cr.root.worldToLocal(_v);
-      const e = cr.X.eye || [0, 0.8, 0.5]; _v.x -= e[0]; _v.y -= e[1] + cr.seat; _v.z -= e[2] * 0.7;
+      if (mod.target) _v.copy(_g); else { cr.root.updateWorldMatrix(true, false); _v.set(gp[0], gp[1], gp[2]); cr.root.worldToLocal(_v); _v.y -= cr.seat; }
+      const e = cr.X.eye || [0, 0.8, 0.5]; _v.x -= e[0]; _v.y -= e[1]; _v.z -= e[2] * 0.7;
       ty = clamp(Math.atan2(_v.x, _v.z), -1.3, 1.3); tp = clamp(-Math.atan2(_v.y, Math.hypot(_v.x, _v.z)), -0.6, 0.6);
     }
-    cr.lookY = snap ? ty : damp(cr.lookY, ty, PT.lookPerSec, dt); cr.lookP = snap ? tp : damp(cr.lookP, tp, PT.lookPerSec, dt);
+    const lk = an ? PT.lookPerSec * 2.5 : PT.lookPerSec;
+    cr.lookY = snap ? ty : damp(cr.lookY, ty, lk, dt); cr.lookP = snap ? tp : damp(cr.lookP, tp, lk, dt);
+    cr.watchK = snap ? (cr.watch || 0) : damp(cr.watchK || 0, cr.watch || 0, 3, dt);
 
     // evaluate
     const st = cr.st ||= {};
-    Object.assign(st, { ph: cr.ph, speed: cr.speed, moving: cr.moving, car: cr.car, across: cr.across, held: cr.held, seated: cr.seated, time: cr.time, lookY: cr.lookY, lookP: cr.lookP, bt: cr.time, base: 'idle', a, cr });
+    Object.assign(st, { ph: cr.ph, speed: cr.speed, moving: cr.moving, car: cr.car, across: cr.across, shared: cr.shared, watch: cr.watchK, aim: has ? cr.aim : null, snap, held: cr.held, seated: cr.seated, time: cr.time, lookY: cr.lookY, lookP: cr.lookP, bt: cr.time, base: 'idle', a, cr });
     const A = cr.A.clear(); mod.CLIPS[cr.base](A, cr.time, st);
     if (cr.fade < 1 && !snap) { cr.fade = Math.min(1, cr.fade + dt / cr.fadeSec); blend(cr.cur, cr.from, A.arr, smooth(0, 1, cr.fade)); }
     else { cr.fade = 1; cr.cur.set(A.arr); }
 
-    const act = a.act, an = act && this.clip(cr, act.clip);
     if (an) {
-      if (act.n !== cr.actN) { cr.actN = act.n; cr.actBase = mod.BASES?.[cr.base] ? cr.base : 'idle'; cr.actT0 = act.t; cr.actSnap = snap; }
+      if (act.n !== cr.actN) { cr.actN = act.n; cr.actBase = mod.BASES?.[cr.base] ? cr.base : 'idle'; cr.actT0 = act.t; cr.actAge = 0; cr.actSnap = snap; }
+      cr.actAge += dt;
       cr.actHold = act.hold || act.loop;
       st.base = cr.actBase; const B = cr.B.clear(); mod.CLIPS[an](B, act.t, st);
       // actions that replace the whole pose ease in and out; overlays carry their own envelope
       let w = 1;
       if (!mod.OVER?.[an]) {
-        if (!cr.actSnap && !(an === 'wake' && cr.base === 'sleep')) w = smooth(0, 0.2, act.t - cr.actT0);
+        if (!cr.actSnap && !(an === 'wake' && cr.base === 'sleep')) w = smooth(0, 0.2, Math.max(act.t - cr.actT0, cr.actAge));
         if (!cr.actHold) w *= 1 - smooth(act.sec - 0.25, act.sec, act.t);
-      } else if (cr.actT0 > 0.05 && !cr.actSnap) w = smooth(0, 0.08, act.t - cr.actT0);
+      } else if (cr.actT0 > 0.05 && !cr.actSnap) w = smooth(0, 0.08, Math.max(act.t - cr.actT0, cr.actAge));
       blend(cr.cur, cr.cur, B.arr, w); cr.lastAct = (cr.lastAct || mod.controls.make()); cr.lastAct.set(cr.cur); cr.wasAct = true;
     } else if (cr.wasAct) {
       cr.wasAct = false; cr.actN = -1;
@@ -157,7 +187,8 @@ export class Creatures {
     cr.solver.pose(cr.out, st, dt);
 
     const c = cr.out, u = cr.eye.userData.u.uEye.value;
-    u.set(clamp(cr.lookY * 0.5 + Math.sin(cr.time * 0.7) * 0.08, -0.6, 0.6), clamp(-cr.lookP * 0.5, -0.4, 0.4), clamp(c.lids ?? 0), c.pupil ?? 0.4);
+    const eg = cr.solver.eye; if (eg) u.set(eg[0], eg[1], clamp(c.lids ?? 0), c.pupil ?? 0.4);
+    else u.set(clamp(cr.lookY * 0.5 + Math.sin(cr.time * 0.7) * 0.08, -0.6, 0.6), clamp(-cr.lookP * 0.5, -0.4, 0.4), clamp(c.lids ?? 0), c.pupil ?? 0.4);
 
     if (cr.fur || cr.tuft) {
       const cam = ctx?.camera || this.R.camera; cr.root.getWorldPosition(_v);
@@ -170,6 +201,6 @@ export class Creatures {
   dispose(cr) {
     cr.gone = true; this.live.delete(cr); cr.root.removeFromParent();
     if (cr.stub) { cr.stub.geometry.dispose(); cr.stub.material.dispose(); }
-    cr.fur?.dispose(); cr.eye?.dispose(); cr.meshes?.[0]?.skeleton.dispose();
+    cr.fur?.dispose(); cr.dropShell?.(); cr.eye?.dispose(); cr.meshes?.[0]?.skeleton.dispose();
   }
 }
