@@ -290,8 +290,12 @@ try {
     await p2.click('#light'); await wait(p1, () => S5.game.revealT > 0);
     await wait(p1, () => S5.link.world.glow > 0 || S5.link.world.windows > 0);
     await p2.keyboard.press('KeyT'); await wait(p1, () => [...S5.link.peers.values()].some(q => q.say));
-    await go(p2, 'glacier'); await wait(p1, () => S5.link.here.length < S5.link.peers.size);
-    await p1.click('#pause'); await p1.click('#follow button'); await playing(p1, 'glacier');
+    await go(p2, 'glacier'); await wait(p2, () => S5.link.status === 'live');
+    // Other visitors may share the public room, so wait for this traveller in particular.
+    const seat = await ev(p2, () => S5.link.seat), there = await ev(p2, () => S5.game.idx);
+    await wait(p1, ([s, i]) => S5.link.peers.get(s)?.at === i, [seat, there]);
+    const who = await ev(p1, s => S5.link.peers.get(s).name, seat);
+    await p1.click('#pause'); await p1.click(`#follow button:has-text("${who}")`); await playing(p1, 'glacier');
     await wait(p2, () => S5.link.here.length >= 1);
     await p2.keyboard.press('Escape'); await screen(p2, 'paused');
     if (!live) { await wait(p1, () => S5.link.here.length === 0); await p2.click('#resume'); await wait(p1, () => S5.link.here.length === 1); }
