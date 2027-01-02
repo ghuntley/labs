@@ -111,7 +111,7 @@ export default S.chapter({
     { id: 'market', title: 'Through the market', film: [7181, 7201], set: 'fin-street', stage: { ambience: 'market' }, async run(g) {
       const F = begin(g); g.music('chase', { level: 0.9 });
       const neo = phone(runner(g, [10, Y, -22, PI])); neo.effect('blood', 0.3);
-      const L = walkers(g, 4, [6.2, -54, 7.4, -34, Y], { id: 'pl' }), R = walkers(g, 4, [12.6, -74, 13.8, -56, Y], { id: 'pr', seed: 50 });
+      const L = walkers(g, 3, [6.2, -54, 7.4, -34, Y], { id: 'pl' }), R = walkers(g, 3, [12.6, -74, 13.8, -56, Y], { id: 'pr', seed: 50 });
       const V = walkers(g, 2, [8, -90, 12, -78, Y], { id: 'pv', seed: 90, kinds: ['civilian:vendor', 'civilianf:vendor', 'civilian:old', 'civilianf:suit'] });
       const chasers = [];
       const turn = async (at, id, cast, o = {}) => {

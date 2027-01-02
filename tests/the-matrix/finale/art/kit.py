@@ -419,14 +419,14 @@ def displace(g, amp, freq=1.0, seed=0):
 
 
 PALETTE = {  # class: (rough, metal)
-    'matte': (0.85, 0.0), 'satin': (0.5, 0.0), 'gloss': (0.22, 0.0), 'metal': (0.38, 0.85), 'dull': (0.6, 0.6), 'chrome': (0.15, 1.0),
+    'matte': (0.85, 0.0), 'semi': (0.68, 0.0), 'satin': (0.5, 0.0), 'gloss': (0.22, 0.0), 'metal': (0.38, 0.85), 'dull': (0.6, 0.6), 'chrome': (0.15, 1.0),
 }
 
 
 class Kit:
     def __init__(self, name, seed=1):
         mxb.reset(); self.name = name; self.mats = {}; self.groups = {}; self.M = [np.eye(4)]; self.rnd = random.Random(seed)
-        self.shade = None; self.protos = {}; self.insts = []; self.atlas = {}; self.marks = {}
+        self.shade = None; self.protos = {}; self.insts = []; self.atlas = {}; self.marks = {}; self.zone = None; self.zoned = {}; self.raw = set()
         ap = os.path.join(HERE, 'atlas.json')
         if os.path.exists(ap): self.atlas = json.load(open(ap))
         self.group('static')
@@ -467,6 +467,32 @@ class Kit:
         self.protos[name] = True
         with self.part('proto_' + name, **ex): yield self
 
+    @contextlib.contextmanager
+    def ghost(self):
+        """Run builders only for their effect on the random stream."""
+        with self.part('_ghost'): yield self
+        del self.groups['_ghost']
+
+    @contextlib.contextmanager
+    def own(self, seed):
+        """A private random stream, so edits inside leave the rest of the layout alone."""
+        keep, self.rnd = self.rnd, random.Random(seed)
+        try: yield self
+        finally: self.rnd = keep
+
+    def fold(self, mapping):
+        """Merge palette classes to save draw calls: {'satin': 'semi', ...}."""
+        self.folded = mapping
+
+    def _fold(self):
+        for G in self.groups.values():
+            out = {}
+            for mn, parts in G['parts'].items():
+                d = self.byname[mn]; to = self.folded.get(d.get('cls')) if d['kind'] == 'col' else None
+                if to: mn = f'pal_{to}'; self.byname.setdefault(mn, dict(kind='col', name=mn, cls=to, c=np.ones(3), uv=1.0))
+                out.setdefault(mn, []).extend(parts)
+            G['parts'] = out
+
     def inst(self, name, x=0, y=0, z=0, yaw=0, s=1, pitch=0, roll=0, m=None):
         m = self.M[-1] @ (m if m is not None else T(x, y, z) @ R(yaw, pitch, roll) @ (S(*s) if hasattr(s, '__len__') else S(s)))
         self.insts.append((name, m, self.cur))
@@ -501,7 +527,10 @@ class Kit:
         if self.shade is not None and d['kind'] in ('col', 'tex'):
             k = self.shade(w.v, w.n); k = k[:, None] if np.ndim(k) == 1 else k
             c = (np.ones((len(w.v), 3)) if c is None else c) * k
-        self.groups[self.cur]['parts'].setdefault(d['name'], []).append((Geo(w.v, w.n, uv, w.f), c))
+        w = Geo(w.v, w.n, uv, w.f)
+        if self.zone: self.zoned[id(w)] = self.zone
+        if getattr(self, 'mute', False): self.nocast.add(id(w))
+        self.groups[self.cur]['parts'].setdefault(d['name'], []).append((w, c))
         self.byname = getattr(self, 'byname', {}); self.byname.setdefault(d['name'], d)
         return w
 
@@ -674,6 +703,9 @@ class Kit:
         """ao: occlusion distance in metres for vertex AO (only sensible on non-lib materials)."""
         C = np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1.]]); Ci = np.linalg.inv(C)
         meshes = {}; tris = 0; calls = 0; objs = {}
+        if getattr(self, 'folded', None): self._fold()
+        post = kw.pop('post', None)
+        if post: post(ao); ao = None
         for name, G in self.groups.items():
             a = None
             if callable(ao): a = ao(name, G) if G['parts'] else None

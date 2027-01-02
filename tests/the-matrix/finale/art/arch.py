@@ -12,7 +12,7 @@ SCALE = {'board': 2.0, 'timber': 1.4, 'ply': 1.6, 'floor': 3.0, 'conc': 3.0, 'pl
 
 class Arch(Kit):
     def __init__(self, name, seed=1):
-        super().__init__(name, seed); self.cols = []; self.lights = []; self.data = {}; self.layer = 'base'; self.cheap = False
+        super().__init__(name, seed); self.cols = []; self.lights = []; self.data = {}; self.layer = 'base'; self.cheap = False; self.nocast = set(); self.mute = False
         self.tex('decal', 'decal', alpha='blend', rough=1.0, tint='#c8c4b8')
         self.tex('sign', 'signs', rough=0.6)
         self.tex('lit', 'signs', emit_k=1.2, rough=0.5)
@@ -264,6 +264,23 @@ class Arch(Kit):
             for i in range(3): self.box('timberc', (-0.5 + i * 0.5, 0.06, 0), (0.08, 0.1, 1.0))
             for i in range(6): self.box('timberc', (0, 0.125, -0.45 + i * 0.18), (1.2, 0.025, 0.12))
 
+    def tray(self, p, s, yaw=0, mat='timberc', fill=None, lod=0, back=False):
+        """Lighter crate for repeated dressing."""
+        with self.at(*p, yaw):
+            x, y, z = s
+            if lod:
+                self.box(mat, (0, y / 2, 0), s, skip='y' + ('' if not fill else 'Y') + ('z' if back else ''))
+            elif y < 0.2:
+                g = g_box(x, y, z, skip='yY'); M = T(0, y / 2, 0); self.add(mat, g, M); self.add(mat, Geo(g.v, -g.n, g.uv, g.f[:, ::-1]), M)
+            else:
+                for k in (-1, 1):
+                    for j in range(2):
+                        yy = y * (0.3 + 0.5 * j); hh = y * 0.36
+                        self.box(mat, (0, yy, k * z / 2), (x, hh, 0.015), skip='xXyY'); self.box(mat, (k * x / 2, yy, 0), (0.015, hh, z), skip='zZyY')
+                self.box(mat, (0, y / 2, 0), (x - .03, y, z - .03), skip='yY', tint=tuple(rgb('#3a3024')))
+                if not fill: self.box(mat, (0, 0.02, 0), (x, 0.02, z), skip='yxXzZ')
+            if fill: self.heap((0, y * 0.75, 0), x * .9, z * .9, fill, lod)
+
     def crate(self, p, s=(0.6, 0.3, 0.4), yaw=0, mat='timberc', fill=None):
         with self.at(*p, yaw):
             x, y, z = s; self.box(mat, (0, 0.01, 0), (x, 0.02, z))
@@ -276,10 +293,14 @@ class Arch(Kit):
                     for q in (-1, 1): self.box(mat, (k * (x / 2 - .02), y / 2, q * (z / 2 - .02)), (0.035, y, 0.035), skip='yY')
             if fill: self.heap((0, y * 0.75, 0), x * .9, z * .9, fill)
 
-    def heap(self, p, w, d, kind='apple'):
-        col, r = {'apple': ('#8a1c14', .04), 'orange': ('#d07a18', .042), 'lemon': ('#d8c030', .036), 'lime': ('#5a8a20', .032), 'melon': ('#2e5a24', .13), 'cabbage': ('#7a9a50', .09),
-                  'tomato': ('#b02a18', .036), 'potato': ('#8a6c48', .04), 'onion': ('#a07a50', .04), 'plum': ('#3a1a3a', .03), 'banana': ('#d0b030', .05)}[kind]
+    FRUITC = {'apple': ('#8a1c14', .04), 'orange': ('#d07a18', .042), 'lemon': ('#d8c030', .036), 'lime': ('#5a8a20', .032), 'melon': ('#2e5a24', .13), 'cabbage': ('#7a9a50', .09),
+                  'tomato': ('#b02a18', .036), 'potato': ('#8a6c48', .04), 'onion': ('#a07a50', .04), 'plum': ('#3a1a3a', .03), 'banana': ('#d0b030', .05)}
+
+    def heap(self, p, w, d, kind='apple', lod=None):
+        """Produce piled in a tray. lod 0 is a lighter near version, lod 1 a single mound."""
+        col, r = self.FRUITC[kind]
         m = self.c(col, 'satin'); r = max(r, 0.055)
+        if lod is not None: return self._heap(p, w, d, col, r, m, lod)
         self.add(m, g_box(w, r * 1.2, d, skip='y'), T(p[0], p[1] - r * .6, p[2]), tint=tuple(rgb(col) * .6))
         nx, nz = max(1, int(w / (r * 2.3))), max(1, int(d / (r * 2.3)))
         g = g_lathe([(r * 1.15, 0), (r * .8, r * .75), (0, r)], 5, hard=None)
@@ -288,6 +309,33 @@ class Arch(Kit):
                 q = (p[0] + (i + .5) / nx * w - w / 2 + self.r(-.2, .2) * r, p[1] - r * .2 + self.r(0, .4) * r, p[2] + (j + .5) / nz * d - d / 2 + self.r(-.2, .2) * r)
                 v = self.r(.75, 1.2); c = np.clip(rgb(col) * v, 0, 1)
                 self.add(m, g, T(*q) @ R(self.r(0, 1)), tint=tuple(c))
+
+    def _heap(self, p, w, d, col, r, m, lod):
+        base = rgb(col)
+        if lod:
+            # a lumpy mound: alternating light and dark facets read as fruit from afar
+            n = 4; P = np.zeros((n, n, 3)); C = np.ones((n, n, 3)) * lin(np.clip(base, 0, 1))
+            for i in range(n):
+                for j in range(n):
+                    u, v = j / (n - 1) - .5, i / (n - 1) - .5; inner = 0 < i < n - 1 and 0 < j < n - 1
+                    P[i, j] = (p[0] + u * w, p[1] + (r * 1.0 if inner else -r * .1), p[2] - v * d)
+                    C[i, j] *= (1.25 if (i + j) % 2 else .8) if inner else (.95 if (i + j) % 2 else .6)
+            g = grid(P); c = C.reshape(-1, 3)
+            return self.add(m, g, tint=np.minimum(c, 1))
+        self.add(m, g_box(w, r * 1.2, d, skip='yxXzZ'), T(p[0], p[1] - r * .6, p[2]), tint=tuple(base * .6))
+        nx, nz = max(1, int(w / (r * 2.4))), max(1, int(d / (r * 2.4)))
+        # eight-sided dome: four corners on the tray, four turned 45 degrees above them
+        a = np.arange(4) * PI / 2; R0 = r * 1.3
+        V = np.vstack([np.c_[np.cos(a) * R0, np.zeros(4), -np.sin(a) * R0], np.c_[np.cos(a + PI / 4) * R0 * .6, np.full(4, r * .9), -np.sin(a + PI / 4) * R0 * .6]])
+        F = [[4, 5, 6], [4, 6, 7]]
+        for i in range(4):
+            j = (i + 1) % 4; F += [[i, j, 4 + i], [j, 4 + j, 4 + i]]
+        N = norm((V - (0, -r * .1, 0)) * (1, 1.1, 1)); g = Geo(V, N, np.zeros((8, 2)), F)
+        for i in range(nx):
+            for j in range(nz):
+                q = (p[0] + (i + .5) / nx * w - w / 2 + self.r(-.2, .2) * r, p[1] - r * .2 + self.r(0, .4) * r, p[2] + (j + .5) / nz * d - d / 2 + self.r(-.2, .2) * r)
+                c = lin(np.clip(base * self.r(.75, 1.2), 0, 1)) * np.array([.85] * 4 + [1.05] * 4)[:, None]
+                self.add(m, g, T(*q) @ R(self.r(0, 1.5)), tint=np.minimum(c, 1))
 
     def rubble(self, p, r=0.6, n=14, mat='grey', s=0.08):
         for _ in range(n):
@@ -564,7 +612,7 @@ class Arch(Kit):
         lights: list of (pos, '#hex', intensity, range). Result multiplies vertex colour (0..1)."""
         def opaque(mn):
             d = self.byname[mn]; return d['kind'] not in ('glow', 'glass') and not d.get('ex', {}).get('alpha')
-        gs = [g for n in (occl or groups) if n in self.groups for mn, parts in self.groups[n]['parts'].items() if opaque(mn) for g, _ in parts]
+        gs = [g for n in (occl or groups) if n in self.groups for mn, parts in self.groups[n]['parts'].items() if opaque(mn) for g, _ in parts if id(g) not in self.raw]
         A = merge(gs); bvh = BVHTree.FromPolygons(A.v.tolist(), A.f.tolist())
         i = np.arange(rays) + .5; ph = np.arccos(1 - i / rays * .9); th = i * 2.39996
         D = np.c_[np.cos(th) * np.sin(ph), np.sin(th) * np.sin(ph), np.cos(ph)]
@@ -578,6 +626,9 @@ class Arch(Kit):
             V = np.vstack([g.v for _, g in parts]); N = np.vstack([g.n for _, g in parts])
             key = np.round(np.c_[V / 0.08, N * 1.5]).astype(np.int64); _, idx, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
             res = np.ones((len(idx), 3)); rc = bvh.ray_cast
+            if self.raw:
+                need = np.concatenate([np.full(len(g.v), id(g) not in self.raw) for _, g in parts]); idx = np.where(need)[0]
+                _, first, inv2 = np.unique(key[idx], axis=0, return_index=True, return_inverse=True); inv = np.zeros(len(V), int); inv[idx] = inv2.ravel(); idx = idx[first]; res = np.ones((len(idx), 3))
             for q, k in enumerate(idx):
                 n = N[k]; t = np.cross(n, (0, 1, 0) if abs(n[1]) < .9 else (1, 0, 0)); t /= np.linalg.norm(t) + 1e-9; b = np.cross(n, t)
                 o = V[k] + n * 0.02; org = Vector(o); occ = 0.
@@ -607,6 +658,59 @@ class Arch(Kit):
                 o += len(g.v)
             return out
         return fn
+
+    # ------------------------------------------------------------ zones and shadow stand-ins
+    def caster(self, g, double=False):
+        """Extra geometry for the shadow stand-in, in the current frame."""
+        w = xf(g, self.M[-1]); self.casters = getattr(self, 'casters', []); self.casters.append((w, double))
+        if self.zone: self.zoned[id(w)] = self.zone
+
+    def zones(self, pick, min_cast=0.35, skip=('signs', 'decal', 'grate', 'fence'), ground=None):
+        """Split 'static' into groups zone_<name>, named by k.zone while building or else by pick(centre, lo, hi), and give each one merged
+        shadow stand-in (shade_<name>) holding only the parts large enough to matter. Returns a post hook."""
+        def post(ao):
+            G = self.groups.pop('static'); a = ao('static', G) if ao else None; o = 0
+            self.mats['_shade'] = dict(kind='glow', name='shade_only', c='#000000', k=0, ex={}, uv=1.0); self.byname['shade_only'] = self.mats['_shade']
+            shade = {}
+            def cast(z, g, double):
+                L = shade.setdefault(z, []); L.append(g)
+                if double: L.append(Geo(g.v - g.n * 0.02, -g.n, g.uv, g.f[:, ::-1]))  # offset, or Blender drops the twin faces
+            for mn, parts in G['parts'].items():
+                d = self.byname[mn]; ex = d.get('ex', {})
+                solid = d['kind'] not in ('glow', 'glass') and not ex.get('alpha') and d.get('tex') not in skip
+                for g, c in parts:
+                    if a is not None:
+                        if id(g) not in self.raw: c = (np.ones((len(g.v), 3)) if c is None else c) * a[o:o + len(g.v)]
+                        o += len(g.v)
+                    lo, hi = g.v.min(0), g.v.max(0); z = self.zoned.get(id(g)) or pick((lo + hi) / 2, lo, hi)
+                    self.group('zone_' + z, noshadow=1); self.groups['zone_' + z]['parts'].setdefault(mn, []).append((g, c))
+                    if not solid or id(g) in self.nocast: continue
+                    ext = np.sort(hi - lo)
+                    if (ext[1] < min_cast or ext[2] < min_cast * 1.5) and not (ext[2] > 3 and ext[0] > 0.08): continue
+                    if ground is not None and hi[1] < ground: continue
+                    cast(z, g, bool(ex.get('double')))
+            for g, double in getattr(self, 'casters', []):
+                lo, hi = g.v.min(0), g.v.max(0); cast(self.zoned.get(id(g)) or pick((lo + hi) / 2, lo, hi), g, double)
+            for z, L in shade.items():
+                m = merge(L); key = np.round(m.v * 200).astype(np.int64); _, idx, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+                f = inv.ravel()[m.f]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
+                self.group('shade_' + z, shade=1); self.groups['shade_' + z]['parts']['shade_only'] = [(Geo(m.v[idx], m.n[idx], m.uv[idx], f), None)]
+        return post
+
+    def flatten(self, pred=lambda n: True, into='static', raw=True):
+        """Bake instances into a static group. raw keeps them out of the occlusion bake."""
+        keep = []
+        for n, m, p in self.insts:
+            if not pred(n): keep.append((n, m, p)); continue
+            for mn, parts in self.groups['proto_' + n]['parts'].items():
+                for g, c in parts:
+                    w = xf(g, m); self.groups[into]['parts'].setdefault(mn, []).append((w, c))
+                    if raw: self.raw.add(id(w))
+                    if self.zone: self.zoned[id(w)] = self.zone
+        self.insts = keep
+        used = {n for n, _, _ in keep}
+        for n in list(self.protos):
+            if n not in used: del self.groups['proto_' + n]; del self.protos[n]
 
     # ------------------------------------------------------------ streets
     SHOPS = ['deli', 'liquor', 'laundry', 'pawn', 'cafe', 'noodle', 'shoes', 'bank', 'books', 'hardware', 'pharmacy', 'flowers']
@@ -682,8 +786,35 @@ class Arch(Kit):
             with self.proto(name): self.car((0, 0, 0), 0, col, kind, collide=False)
         return name
 
+    def car_far(self, p, yaw, col, kind='sedan', mat=None):
+        """Blocky car for the distance, or for casting shadows when mat is None."""
+        L, hw, h = {'bus': (11, 1.25, 3.1), 'van': (5, .95, 2.1)}.get(kind, (4.6, .9, 1.4))
+        with self.at(*p, yaw):
+            if mat is None:
+                if h > 2: self.caster(xf(g_box(hw * 1.9, h - .3, L * .98, skip='y'), T(0, (h + .3) / 2, 0)))
+                else:
+                    self.caster(xf(g_box(hw * 1.9, .6, L * .96, skip='y'), T(0, .6, 0))); self.caster(xf(g_box(1.3, .48, 1.9, skip='y'), T(0, 1.14, -.3)))
+                    self.caster(xf(g_box(hw * 1.9, .3, L * .7, skip='yY'), T(0, .15, 0)))
+                return
+            body = self.c(col, 'gloss'); gl = self.c('#141c1e', 'gloss')
+            self.hull(body, [(-2.3, .8, .36, .84, 4), (-2.1, .9, .28, .94, 5), (1.0, .9, .26, .92, 5), (2.1, .86, .28, .8, 5), (2.3, .78, .36, .7, 4)], 8)
+            self.hull(gl, [(-1.55, .74, .9, .93, 4), (-0.95, .68, .9, 1.38, 4), (0.35, .68, .9, 1.38, 4), (1.05, .76, .88, .93, 4)], 8)
+            self.box(body, (0, 1.385, -0.3), (1.2, 0.04, 1.3), skip='y')
+            for z in (-1.4, 1.4): self.box('black', (0, .32, z), (1.8, .62, .6), skip='yY')
+
     def place_car(self, p, yaw, kind='sedan', col='#5a6064', collide=True):
-        self.inst(self.parked(kind, col), *p, yaw)
+        if getattr(self, 'flatcars', False):
+            self.car_far(p, yaw, col, kind)
+            if not collide and kind == 'sedan':
+                self.mute = True; self.car_far(p, yaw, col, kind, 'far'); self.mute = False
+            else:
+                self.inst(self.parked(kind, col), *p, yaw)
+                n, m, _ = self.insts.pop()
+                for mn, parts in self.groups['proto_' + n]['parts'].items():
+                    for g, c in parts:
+                        w = xf(g, m); self.groups['static']['parts'].setdefault(mn, []).append((w, c)); self.raw.add(id(w)); self.nocast.add(id(w))
+                        if self.zone: self.zoned[id(w)] = self.zone
+        else: self.inst(self.parked(kind, col), *p, yaw)
         if collide:
             L, hw, h = {'bus': (11, 1.25, 3), 'van': (5, .95, 2.1)}.get(kind, (4.6, .9, 1.4))
             with self.at(*p, yaw): self.solid(-hw, 0, -L / 2, hw, h, L / 2, 'metal', tag='cover')

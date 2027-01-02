@@ -1,6 +1,7 @@
 // Browser-side helpers shared by the finale sets and models.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { RoomEnvironment } from '../../../vendor/addons/environments/RoomEnvironment.js';
+import { asShadow } from './lod.js';
 
 export const A = 'assets/finale/';
 // Which maps each runtime texture ships. c colour, n normal, o ao/rough/metal, e emissive.
@@ -110,6 +111,7 @@ export async function load(R, file, o = {}) {
     const sm = srcMat.get(n.geometry) || n.material, name = sm.name || '', ex = sm.userData || {};
     const flags = { ...(n.parent?.userData || {}), ...n.userData };
     if (n.name.startsWith('col_')) { n.visible = false; continue; }
+    if (flags.shade) { asShadow(n); if (!R.q.shadows) n.visible = false; continue; }
     if (isBare) { n.castShadow = !flags.noshadow; n.receiveShadow = true; }
     if (flags.noshadow) n.castShadow = false;
     if (flags.detail && R.q.detail < flags.detail) n.visible = false;
