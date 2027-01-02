@@ -43,3 +43,7 @@ Grids are `{ x0, z0, step, nx, nz }` with x fastest and sample `(i, j)` at `(x0 
 ## Saves
 
 `baseline-save.json` holds saves written by the build before the overhaul. `record-save.mjs` made it; `../v2.test.mjs` and `ONLY=oldsave node tests/wrinkle-in-time/browser.mjs` load it.
+
+## Hero models
+
+`hero/brain.py` sculpts IT and `hero/blender_brain.py` bakes it to a game mesh. `it_m.png` holds occlusion, roughness and the mask for the inner glow.
