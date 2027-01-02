@@ -1,6 +1,6 @@
 """Vehicles, street furniture, militaria and dockside props."""
 from common import *
-from nature import rock, log, endcap, clump, tuft, rdir, limb
+from nature import rock, log, endcap, tuft, rdir, limb
 from fixtures import shield, heater, lantern, pic_poly, coals
 
 def out(name, variants=None, **kw): return model(name, 'outdoor', variants, **kw)

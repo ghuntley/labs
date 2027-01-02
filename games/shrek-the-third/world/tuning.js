@@ -24,6 +24,7 @@ export const GRASS = {
   windK: 1,
   maxSlopeDeg: 42,
   refreshM: 3,
+  nearK: 0.6,                            // share of the fade distance drawn with full clumps
 };
 
 export const DECAL = { liftM: 0.012, drapeCellM: 0.5, maxDrape: 10 };
@@ -39,6 +40,7 @@ export const CLUTTER = {
   flatM: 0.22,                           // anything lower than this may lie in the open
   maxStepM: 0.35,
   batchCellM: 32,
+  neatGapM: 3.5,                         // spacing between pieces in tidy rooms
 };
 
 export const DRESS = {
@@ -46,8 +48,13 @@ export const DRESS = {
   markClearM: 1.8, pathClearM: 1.3, propClearM: 0.8,
   maxAreaM: 70,                          // half extent dressed around the marks
   scanCellM: 0.4, maxScan: 256,
-  reachM: 1.6,                           // how far from the walkable floor dressing may stray
+  reachM: 6,                             // how far wild growth strays past invisible fences
   decalsPerM2: 0.025, maxDecals: 40,
   grassK: 0.7,
   wallDecalY: 1.6,
+  amountK: 1.3,                          // scales the requested density
+  maxGroups: [6, 16, 24, 32, 40], maxDecals: 24, trisK: 0.5,
+  gapM: 1.6,                             // spacing between groups
+  folkClearM: 1.3,                       // room left around crowd members
+  frontM: 1.0,                           // open floor needed in front of a piece against a wall
 };

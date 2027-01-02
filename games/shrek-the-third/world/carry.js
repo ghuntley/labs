@@ -6,11 +6,16 @@ export const CARRY = {
   reachK: 0.55,        // hands further apart than this share of body height are not holding one thing
   readTiltRad: 0.75,   // how far a page leans back toward the reader's eyes
   readAheadK: 0.05,    // page sits this far ahead of the hand, as a share of height
-  shieldOutRad: 0.35,  // shields turn a little outward
+  shieldOutRad: 0.6,   // shields turn outward
+  shieldDropK: 0.06, shieldSideK: 0.05,
   aimDropRad: 0.12,
-  blendRate: 10,
+  blendRate: 10, grabRate: 30,
+  rest: /^(idle|walk|run|talk|listen|strut|sneak|sad|proud|happy)/, chatty: /^(nod|shake_head|laugh|sigh|gasp|shrug|talk|cough|yawn|startle|recoil|hit)/,
   release: /throw|slash|swing|overhead|punch|kick|roll|fall|trip|stumble|drink|toss|cheer/,
 };
+
+// Blades held at rest point ahead instead of across the body.
+export const REST = { sword: 'blade', rapier: 'blade', cutlass: 'blade', axe: 'blade', club: 'blade', hammer: 'blade', greatsword: 'heavy' };
 
 const _p = new THREE.Vector3(), _o = new THREE.Vector3(), _t = new THREE.Vector3(), _f = new THREE.Vector3(), _s = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _sc = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _rq = new THREE.Quaternion(), _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), ID = new THREE.Quaternion();
@@ -60,6 +65,7 @@ export function carry(R, st, dt) {
     const c = Math.cos(CARRY.readTiltRad), s = Math.sin(CARRY.readTiltRad);
     _z.set(-_f.x * c, s, -_f.z * c); facing(_q, _o.copy(_z)).multiply(UPRIGHT);
   } else if (kind === 'shield') {
+    _t.y -= H * CARRY.shieldDropK; _t.addScaledVector(_s, sgn * H * CARRY.shieldSideK);
     _o.copy(_f).applyAxisAngle(_y.set(0, 1, 0), sgn * CARRY.shieldOutRad); facing(_q, _o);
   } else if (kind === 'aim') {
     if (has) { _o.sub(_p); const l = _o.length(); if (l > H * 0.08 && _o.divideScalar(l).dot(_f) > 0.5) facing(_q, _o); else facing(_q, _o.copy(_f).setY(-CARRY.aimDropRad)); }
@@ -67,12 +73,19 @@ export function carry(R, st, dt) {
   } else if (kind === 'blow') {
     const act = a.act?.clip || a.base || '', up = /horn|play|shout|yell|sing|talk/.test(act);
     facing(_q, _o.copy(_f).setY(up ? 0.15 : -0.35));
+  } else if (kind === 'blade') {
+    _o.copy(_f).addScaledVector(_s, sgn * 0.3).setY(-0.45); facing(_q, _o);
+  } else if (kind === 'heavy') {
+    // guard held high, the blade leaning out over the shoulder side
+    if (has) _t.lerp(_o, 0.25);
+    _o.copy(_f).multiplyScalar(0.45).addScaledVector(_s, sgn * 0.25).setY(1); facing(_q, _o, _f.x, 0, _f.z);
   } else return;
   // into the socket's frame
   g.matrixWorld.decompose(_o, _pq, _sc);
   _inv.copy(g.matrixWorld).invert(); _t.applyMatrix4(_inv);
   _q.premultiply(_pq.invert());
-  const clip = a.act?.clip || '', want = CARRY.release.test(clip) ? 0 : 1;
-  st.cw = st.cw === undefined ? want : st.cw + (want - st.cw) * (1 - Math.exp(-CARRY.blendRate * dt));
+  const clip = a.act?.clip || '', calm = kind === 'blade' || kind === 'heavy';
+  const want = calm ? ((!clip || CARRY.chatty.test(clip)) && CARRY.rest.test(a.base || 'idle') ? 1 : 0) : CARRY.release.test(clip) ? 0 : 1;
+  st.cw = st.cw === undefined ? want : st.cw + (want - st.cw) * (1 - Math.exp(-(calm && !want ? CARRY.grabRate : CARRY.blendRate) * dt));
   host.position.copy(_t).multiplyScalar(st.cw); host.quaternion.slerpQuaternions(ID, _q, st.cw);
 }

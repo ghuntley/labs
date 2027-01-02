@@ -69,6 +69,7 @@ def mat(spec):
         elif k == 'e': m.emit = f
         elif k == 'l': m.emit = f; m.flags |= 16
         elif k == 'f': m.flags |= 32   # foliage: keeps its colour in autumn
+        elif k == 'x': m.flags |= 64   # foliage: card dissolves when seen edge-on
         elif k == 'w': m.wind = f
         elif k == 'u': m.uvs = f
         elif k == 'a': m.amt = int(f * 255)
@@ -452,7 +453,7 @@ class Model:
         uv = [cell_uv(mm, 0, 0), cell_uv(mm, 1, 0), cell_uv(mm, 1, 1), cell_uv(mm, 0, 1)] if mm.layer in ('leaf', 'pic') else [(p[0] / mm.uvs, p[1] / mm.uvs) for p in v]
         return s.add(v, [(0, 1, 2, 3)], mm, uv=uv, T=xform(x, y, z, rx, ry, rz), smooth=False, **kw)
 
-    def leafcard(s, p, nrm, size, m, centre=None, spin=None, up=None, ao=0., wind=1., aspect=1., anchor=0.):
+    def leafcard(s, p, nrm, size, m, centre=None, spin=None, up=None, ao=0., wind=1., aspect=1., anchor=0., shade=None, dome=0.):
         """Foliage quad at p facing nrm, shaded as if part of a ball around `centre`."""
         p, n = V(p), V(nrm).normalized(); mm = mat(m)
         ref = V(up) if up else (V((0, 1, 0)) if abs(n.y) < .95 else V((1, 0, 0)))
@@ -463,10 +464,14 @@ class Model:
         v = [o - t * hw - b * hh, o + t * hw - b * hh, o + t * hw + b * hh, o - t * hw + b * hh]
         fl = s.r.random() < .5
         uv = [cell_uv(mm, (1 - u) if fl else u, w) for u, w in ((0, 0), (1, 0), (1, 1), (0, 1))]
-        if centre is not None: nr = [((q - V(centre)).normalized() * .8 + n * .2 + V((0, .25, 0))).normalized() for q in v]
+        A = [ao] * 4; F = [(0, 1, 2, 3)]
+        if dome:  # a raised middle gives the card some body
+            v.append(o + n * size * dome); uv.append(cell_uv(mm, .5, .5)); F = [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)]; A = [ao] * 5
+        if shade is not None: nr, A = zip(*(shade(q, n) for q in v)); nr, A = list(nr), list(A)
+        elif centre is not None: nr = [((q - V(centre)).normalized() * .8 + n * .2 + V((0, .25, 0))).normalized() for q in v]
         else: nr = [(n + V((0, .6, 0))).normalized()] * 4
-        wl = [wind * .6, wind * .6, wind, wind] if anchor else [wind] * 4
-        return s.add(v, [(0, 1, 2, 3)], mm, uv=uv, nrm=nr, ao=[ao] * 4, wind=wl, noao=True)
+        wl = [wind * .6, wind * .6, wind, wind] if anchor else [wind] * len(v)
+        return s.add(v, F, mm, uv=uv, nrm=nr, ao=A, wind=wl, noao=True)
 
     def deform(s, fn, start=0):
         for P in s.pieces[start:]: P.v = [V(fn(p)) for p in P.v]

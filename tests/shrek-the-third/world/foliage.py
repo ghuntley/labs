@@ -16,7 +16,7 @@ class Cv:
         s.im = Image.new('RGBA', (W, W), (0, 0, 0, 0)); s.d = ImageDraw.Draw(s.im); s.r = random.Random(seed)
     def col(s, l, warm=.5, var=None):
         warm = max(.15, min(.85, warm))
-        var = s.r.random() * .9 if var is None else var
+        var = s.r.random() * .9 if var is None else var * .9
         return (int(max(0, min(1, l)) * 255), int(max(0, min(1, warm)) * 255), int(var * 255), 255)
     def poly(s, pts, c): s.d.polygon([(x * W, y * W) for x, y in pts], fill=c)
     def line(s, pts, c, w): s.d.line([(x * W, y * W) for x, y in pts], fill=c, width=max(1, int(w * W)), joint='curve')
@@ -27,49 +27,87 @@ class Cv:
         ca, sa = math.cos(a), math.sin(a); bend = s.r.uniform(-.15, .15)
         def P(t, o):
             o += bend * t * t * L; return (x + ca * t * L - sa * o, y + sa * t * L + ca * o)
-        n = 10; left, right, mid = [], [], []
+        n = 14 if shape == 'oak' else 8; left, right, mid = [], [], []
         for i in range(n + 1):
             t = i / n
             if shape == 'oval': w = math.sin(math.pi * t ** .8) ** .8
-            elif shape == 'oak': w = math.sin(math.pi * t ** 1.2) * (.72 + .28 * math.cos(t * 22))
+            elif shape == 'oak': w = math.sin(math.pi * t ** 1.1) * (.84 + .16 * math.cos(t * 19))
             elif shape == 'lance': w = math.sin(math.pi * t ** .7) ** 1.2
             elif shape == 'heart': w = math.sin(math.pi * min(1, t * .9 + .1) ** .6) ** 1.1
             elif shape == 'round': w = math.sqrt(max(0, 1 - (2 * t - 1) ** 2))
             elif shape == 'blade': w = (1 - t) ** .7
             else: w = math.sin(math.pi * t)
             w *= wd * L * .5; left.append(P(t, w)); right.append(P(t, -w)); mid.append(P(t, 0))
-        s.poly(left + right[::-1], s.col(l * .88, warm, var))
-        s.poly(left + mid[::-1], s.col(l, warm, var))
-        if vein and L > .05: s.line(mid[:-2], s.col(l * 1.12, warm, var), .004)
+        if L < .06 or not vein:
+            s.poly(left + right[::-1], s.col(l * .88, warm, var)); s.poly(left + mid[::-1], s.col(l, warm, var)); return
+        # brighter toward the tip, one half in shade
+        q = n // 2
+        for i0, i1, g in ((0, q, .82), (q, n, 1.0)):
+            A, B, M = left[i0:i1 + 1], right[i0:i1 + 1], mid[i0:i1 + 1]
+            s.poly(B + M[::-1], s.col(l * .8 * g, warm, var)); s.poly(A + M[::-1], s.col(l * 1.02 * g, warm, var))
+        s.line(mid[:-2], s.col(l * 1.1, warm, var), .003)
+        if L > .12:
+            for i in range(2, n - 2, 2):
+                for side in (left, right): s.line([mid[i - 1], side[min(n, i + 1)]], s.col(l * 1.0, warm, var), .0025)
 
 
-def cluster(c, n, L, wd, shape, R=.4, lobes=6):
-    """A rounded clump of leaves, dark inside and lighter toward the lit top."""
-    r = c.r
-    a0 = r.random() * 6; cs = [(.5 + math.cos(a0 + i * 6.283 / lobes) * R * r.uniform(.45, .7), .5 + math.sin(a0 + i * 6.283 / lobes) * R * r.uniform(.45, .7)) for i in range(lobes)] + [(.5, .5)]
-    for x, y in cs: c.line([(.5, .62), (x, y)], c.col(.3, .9, .5), .012)
-    items = []
-    for i in range(n):
-        cx, cy = r.choice(cs); a = r.uniform(0, 6.283); d = math.sqrt(r.random()) * R * .42
-        x, y = cx + math.cos(a) * d, cy + math.sin(a) * d
-        k = math.hypot(x - .5, y - .5); lim = .47 - L * .9
-        if k > lim: x, y = .5 + (x - .5) / k * lim, .5 + (y - .5) / k * lim
-        items.append((x, y, cx, cy))
-    for i, (x, y, cx, cy) in enumerate(items):
-        depth = i / n; a = math.atan2(y - cy + (y - .5) * .5, x - cx + (x - .5) * .5) + r.uniform(-.8, .8)
-        l = (.5 + .38 * depth ** .8) * (1.03 - (y - .5) * .3) * r.uniform(.9, 1.1)
-        c.leaf(x - math.cos(a) * L * .3, y - math.sin(a) * L * .3, a, L * r.uniform(.8, 1.2), wd, l, shape, warm=.5 + (r.random() - .5) * .5 + (.5 - y) * .5)
+class Layers:
+    """Paints leaves in depth layers; each layer throws a soft shadow on those beneath."""
+    def __init__(s, c, n=6):
+        s.c = c; s.L = []
+        for i in range(n):
+            k = Cv(0); k.r = c.r; s.L.append(k)
+    def at(s, d): return s.L[max(0, min(len(s.L) - 1, int(d * len(s.L))))]
+    def done(s, shadow=.55, blur=10):
+        acc = np.asarray(s.c.im, np.float32) / 255
+        for k in s.L:
+            a = np.asarray(k.im, np.float32) / 255; al = a[..., 3:]
+            sh = ndimage.gaussian_filter(np.roll(a[..., 3], 8, 0), blur)[..., None]
+            acc[..., :1] *= 1 - shadow * np.clip(sh * 1.4, 0, 1)
+            out = al + acc[..., 3:] * (1 - al)
+            acc = np.concatenate([(a[..., :3] * al + acc[..., :3] * acc[..., 3:] * (1 - al)) / np.maximum(out, 1e-4), out], -1)
+        s.c.im = Image.fromarray((np.clip(acc, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA'); s.c.d = ImageDraw.Draw(s.c.im)
 
 
-def oak(c): cluster(c, 420, .085, .62, 'oak', .46, 7)
-def birch(c): cluster(c, 380, .07, .72, 'heart', .46, 8)
-def bush(c): cluster(c, 520, .075, .6, 'oval', .46, 7)
-def broad(c): cluster(c, 110, .15, .6, 'oval', .42, 6)
+def cluster(c, sprays, per, L, wd, shape, R=.4, spread=1.1, droop=0., twig=.008):
+    """A loose mass of leafy sprays fanning out from the middle, with gaps and a ragged edge."""
+    r = c.r; S = Layers(c, 6)
+    a0 = r.random() * 6.283
+    # a few lobes give the outline its lumps
+    lobes = [(a0 + i * 6.283 / 5 + r.uniform(-.4, .4), r.uniform(.8, 1.08)) for i in range(5)]
+    for i in range(sprays):
+        d = i / sprays
+        la, lk = lobes[i % 5]; a = la + r.gauss(0, .5)
+        reach = R * lk * r.uniform(.6, 1.0) * (1 - d * .2)
+        ox, oy = .5 + r.gauss(0, .05), .5 + r.gauss(0, .05)
+        k = S.at(d); bend = r.uniform(-.5, .5)
+        pts = []
+        for j in range(per + 1):
+            t = .15 + .85 * j / per; aa = a + bend * t
+            pts.append((ox + math.cos(aa) * reach * t, oy + math.sin(aa) * reach * t + droop * t * t, aa))
+        if d < .6: k.line([(x, y) for x, y, _ in pts[:-1]], k.col(.28, .85, .5), twig)
+        tone = r.uniform(.88, 1.1); warm0 = r.uniform(.3, .7)
+        for j in range(1, per + 1):
+            x, y, aa = pts[j]; t = j / per
+            for sg in ((-1, 1) if j < per else (-.4, .4)):
+                b = aa + sg * spread * r.uniform(.5, 1.3) + r.uniform(-.3, .3)
+                ll = L * r.uniform(.75, 1.25) * (.8 + .3 * t)
+                ex, ey = x + math.cos(b) * ll, y + math.sin(b) * ll
+                if not (.02 < ex < .98 and .02 < ey < .98): continue
+                l = (.5 + .42 * d) * tone * (.88 + .2 * t) * r.uniform(.88, 1.12)
+                k.leaf(x, y, b, ll, wd * r.uniform(.8, 1.15), l, shape, warm=warm0 + r.uniform(-.15, .15))
+    S.done(.45)
+
+
+def oak(c): cluster(c, 70, 6, .1, .66, 'oak', .4)
+def birch(c): cluster(c, 75, 6, .085, .78, 'heart', .41, droop=.04, twig=.006)
+def bush(c): cluster(c, 95, 6, .085, .64, 'oval', .41)
+def broad(c): cluster(c, 40, 4, .14, .6, 'oval', .36, spread=1.0)
 
 def blossom(c):
-    cluster(c, 380, .08, .55, 'oval', .46, 7)
+    cluster(c, 75, 6, .085, .6, 'oval', .41)
     # petals are marked with var=1 and drawn bright; the shader keeps them pale
-    for i in range(110):
+    for i in range(70):
         a = c.r.uniform(0, 6.283); d = math.sqrt(c.r.random()) * .36; x, y = .5 + math.cos(a) * d, .5 + math.sin(a) * d; s = c.r.uniform(.02, .032)
         for k in range(5): c.disc(x + math.cos(k * 1.2566 + i) * s * .6, y + math.sin(k * 1.2566 + i) * s * .6, s * .55, (255, 255, 255, 255))
         c.disc(x, y, s * .3, (255, 0, 255, 255))
@@ -126,15 +164,22 @@ def palm(c):
     c.line([(.5, 1), (.5, .04)], c.col(.95, .9), .014)
 
 def fern(c):
-    r = c.r; n = 22
+    """An open frond of toothed leaflets."""
+    r = c.r; n = 16
     for i in range(n):
-        t = .08 + i / n * .88; y = .98 - t * .94; L = .3 * math.sin(math.pi * min(1, t * .85 + .15)) ** .8 * (1.1 - t * .5)
+        t = .1 + i / n * .86; y = .98 - t * .94; L = .33 * math.sin(math.pi * min(1, t * .8 + .2)) ** .8 * (1.05 - t * .5)
         for sg in (-1, 1):
-            a = -math.pi / 2 + sg * 1.25
-            for k in range(6):
-                u = k / 6; px, py = .5 + math.cos(a) * L * u, y + math.sin(a) * L * u
-                for s2 in (-1, 1): c.leaf(px, py, a + s2 * .9, .05 * (1 - u * .5), .5, .6 + .35 * u + r.uniform(-.05, .05), 'oval', vein=False)
-    c.line([(.5, 1), (.5, .05)], c.col(.8, .8), .01)
+            a = -math.pi / 2 + sg * (1.3 - t * .5) + r.uniform(-.05, .05); yy = y + sg * .01
+            ca, sa = math.cos(a), math.sin(a); m = 12; l0 = r.uniform(.85, 1.05)
+            wd = .05 * (.55 + .45 * min(1, L * 4))
+            for k in range(m):
+                u0, u1 = k / m, (k + 1) / m
+                w0 = wd * math.sin(math.pi * min(1, u0 * .85 + .12)) ** .7 * (1 - u0 * .5); w1 = wd * math.sin(math.pi * min(1, u1 * .85 + .12)) ** .7 * (1 - u1 * .5)
+                P = lambda u, o: (.5 + ca * L * u - sa * o, yy + sa * L * u + ca * o)
+                l = (.5 + .45 * u0) * l0
+                for s2, g in ((1, 1.), (-1, .82)):
+                    c.poly([P(u0, 0), P(u0, w0 * .6 * s2), P((u0 + u1) / 2 + .02, (w0 + w1) * .62 * s2), P(u1, w1 * .6 * s2), P(u1, 0)], c.col(l * g, .4 + u0 * .3, (i * .37) % 1))
+    c.line([(.5, 1), (.5, .05)], c.col(.75, .8), .012)
 
 def grass(c):
     r = c.r

@@ -5,9 +5,9 @@ import { SIZES } from './sizes.js';
 import { loadBundle, getModel, merged, mergeGeos } from './kit.js';
 import { leafMaterial, leafDepthMaterial, picMaterial, glassMaterial, loadAtlases } from './mats.js';
 import { hash, rng } from '../core/math.js';
-import { carry } from './carry.js';
+import { carry, REST } from './carry.js';
 
-export const TUNE = { lodNearM: 38, lodPerM: 5, cullSmallM: 70, cullPerM: 60, hysteresis: 0.1, openRate: 6, rebucketM: 2, maxCloth: 24, pickupM: 0.6, unseenS: 30, maxChimneys: 8 };
+export const TUNE = { lodNearM: 30, lodPerM: 3, cullSmallM: 70, cullPerM: 60, hysteresis: 0.1, openRate: 6, rebucketM: 2, maxCloth: 24, pickupM: 0.6, unseenS: 30, maxChimneys: 8 };
 // Kinds whose variants are interchangeable, so a row of them mixes by position.
 const MIXED = /^(oak|pine|birch|apple_tree|cypress|palm|fern|reeds|rocks|stump|house|shopfront|sign_hanging|painting|stall)$/;
 // Kinds that look wrong when mixed at random in one field.
@@ -120,7 +120,7 @@ export function createProps(R) {
       host.position.set(cx, cy, cz).applyEuler(host.rotation).multiplyScalar(-k);
       if (mode === 'item') host.position.y += (Math.abs(host.rotation.x + Math.PI / 2) < 0.1 ? m.hi[2] - m.lo[2] : m.hi[1] - m.lo[1]) * k / 2;
       g.add(host);
-    } else if (mode === 'held' && m.meta.carry && o.carry !== false) { host = new THREE.Group(); g.add(host); st.carry = m.meta.carry; }
+    } else if (mode === 'held' && (m.meta.carry || REST[g.name]) && o.carry !== false) { host = new THREE.Group(); g.add(host); st.carry = m.meta.carry || REST[g.name]; }
     else if (o.fit && Array.isArray(o.size) && SIZES[st.kind]) { const s = SIZES[st.kind]; host = new THREE.Group(); host.scale.set(o.size[0] / s[0], o.size[1] / s[1], o.size[2] / s[2]); g.add(host); }
     st.host = host;
     if (m.meta.surface) g.userData.surface = m.meta.surface;

@@ -186,7 +186,7 @@ function terrainMaterial(S, A, o) {
     col *= mix(1., .8 + .4 * mac, var) * mix(1., .9 + .2 * n1.r, var);
     vec3 lush = vec3(.82, 1.02, .9), dry = vec3(1.28, 1.02, .62);
     col *= mix(vec3(1.), mix(lush, dry, smoothstep(.3, .75, n1.r * .6 + mac * .5)), green * var * .8);
-    if (uAutumn > 0.) col = mix(col, vec3(luma(col)) * vec3(1.9, 1.05, .35), green * uAutumn * (.35 + .4 * n1.g));
+    if (uAutumn > 0.) col = mix(col, vec3(luma(col)) * vec3(1.7, 1.1, .45), green * uAutumn * (.4 + .4 * n1.g));
     else col *= mix(vec3(1.), uLeaf, green * .6);
 
     float hollow = (1. - hh) * (1. - hh);
@@ -226,8 +226,7 @@ export function createTerrain(R) {
     const layered = o.layers || o.materials || o.mats || o.preset || o.biome || o.paint || o.weights || o.splat || o.paths || o.path || typeof o.mat === 'function' || o.color || o.colors;
     let res = o.res || o.segments || Math.ceil(Math.max(W, D) / (o.cell || T.cellM));
     if (Array.isArray(res)) res = Math.max(...res);
-    res = Math.max(1, Math.min(Math.round(res), o.res ? Math.max(T.maxRes[lvl], lvl ? 256 : 96) : T.maxRes[lvl]));
-    if (o.res && lvl === 0) res = Math.min(res, 96);
+    res = Math.max(1, Math.min(Math.round(res), o.res ? Math.max(T.maxRes[lvl], [96, 128, 160, 256, 320][lvl]) : T.maxRes[lvl]));
     if (flat && !o.color) res = 1;
     const nx = W >= D ? res : Math.max(1, Math.round(res * W / D)), nz = D >= W ? res : Math.max(1, Math.round(res * D / W));
     const F = new Field(b, hf, nx, nz);
@@ -280,7 +279,7 @@ export function createTerrain(R) {
       mat = terrainMaterial(S, A, { ...opts, _steep: steep, _vcol: !!C });
     }
     const mesh = new THREE.Mesh(geo, mat); mesh.name = 'terrain';
-    mesh.receiveShadow = true; mesh.castShadow = o.shadow ?? (!flat && F.hi - F.lo > 4 && lvl >= 2);
+    mesh.receiveShadow = true; mesh.castShadow = o.shadow ?? (!flat && F.hi - F.lo > 8 && lvl >= 3);
     mesh.userData.s3skip = !!A;
     const only = baseId || 'grass';
     Object.assign(mesh.userData, {

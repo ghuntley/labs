@@ -9,5 +9,6 @@ i=0; pids=""
 while [ $i -lt $N ]; do blender -b --python "$D/build.py" -- shard=$i/$N "$@" > "$OUT/log$i.txt" 2>&1 & pids="$pids $!"; i=$((i+1)); done
 bad=0; for p in $pids; do wait $p || bad=1; done
 cat "$OUT"/log*.txt | grep -E '^KIT .* tris' | sort -k3 -n -r | head -${TOP:-8}
-if [ $bad = 1 ]; then cat "$OUT"/log*.txt | grep -A14 -E '^FAIL|Error' | head -80; exit 1; fi
+grep -q "^KIT done" "$OUT/log0.txt" || bad=1
+if [ $bad = 1 ]; then cat "$OUT"/log*.txt | grep -A14 -E "^FAIL|Error|Traceback" | head -80; exit 1; fi
 node "$D/pack.mjs"

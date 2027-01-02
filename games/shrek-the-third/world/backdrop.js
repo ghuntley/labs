@@ -12,17 +12,17 @@ export const BACKDROP_KINDS = ['hills', 'forest', 'mountains', 'city', 'sea', 'a
 const ALIAS = { hill: 'hills', meadow: 'hills', countryside: 'hills', fields: 'hills', woods: 'forest', trees: 'forest', mountain: 'mountains', peaks: 'mountains', town: 'city', farfaraway: 'city', skyline: 'city', ocean: 'sea', islands: 'sea', coast: 'cliffs', cliff: 'cliffs', desert: 'dunes', marsh: 'swamp' };
 
 const PAL = {
-  hills: { ground: '#5a7a34', ground2: '#8a8a44', rock: '#8a7a68', trees: ['#3e6a2a', '#4e7a30', '#5a7a2a', '#36602c'], far: '#6a7a8a' },
-  forest: { ground: '#3e5a2a', ground2: '#5a6a30', rock: '#7a7068', trees: ['#2e5428', '#3a622c', '#2a4a2a', '#4a6a2a'], far: '#5a6a80' },
-  autumn: { ground: '#7a6a30', ground2: '#9a7a3a', rock: '#8a7060', trees: ['#c8501e', '#e08a2a', '#d8a830', '#a83a1e', '#6a7a2a'], far: '#7a6a80' },
-  mountains: { ground: '#4e6a34', ground2: '#6a7a40', rock: '#7a7480', trees: ['#2e4e2c', '#36582e', '#2a4430'], far: '#7a84a0', snow: '#f4f6fa' },
+  hills: { ground: '#62743a', ground2: '#8a8648', rock: '#8a7a68', trees: ['#46602e', '#546c34', '#5e6e30', '#3e5832'], far: '#6a7a8a' },
+  forest: { ground: '#44562e', ground2: '#5c6634', rock: '#7a7068', trees: ['#36502c', '#405a30', '#32462e', '#4e6430'], far: '#5a6a80' },
+  autumn: { ground: '#7a6a38', ground2: '#94783e', rock: '#8a7060', trees: ['#a85a2c', '#bc7a34', '#b89640', '#8e4430', '#6a7034'], far: '#7a6a80' },
+  mountains: { ground: '#54663a', ground2: '#6c7644', rock: '#7a7480', trees: ['#344c32', '#3c5434', '#304234'], far: '#7a84a0', snow: '#f4f6fa' },
   snow: { ground: '#dfe6f0', ground2: '#c8d4e4', rock: '#6a6a78', trees: ['#2e4a3a', '#3a5444'], far: '#8a94b0', snow: '#ffffff' },
-  city: { ground: '#5e7a38', ground2: '#8a8450', rock: '#9a8a78', trees: ['#3e6a2a', '#4e7a30'], far: '#7a7a90' },
-  village: { ground: '#6a8a38', ground2: '#b0a050', rock: '#8a7a68', trees: ['#3e6a2a', '#5a8a30', '#4a7a2a'], far: '#6a7a8a' },
-  sea: { ground: '#5a7a40', ground2: '#c8b088', rock: '#8a8078', trees: ['#3a6a34', '#4a7a3a'], far: '#7a8498' },
-  cliffs: { ground: '#5a7a3a', ground2: '#7a8a48', rock: '#a89880', trees: ['#3a6a34', '#4a7a3a'], far: '#7a8498' },
+  city: { ground: '#62743c', ground2: '#8a8450', rock: '#9a8a78', trees: ['#46602e', '#546c34'], far: '#7a7a90' },
+  village: { ground: '#6c7e3e', ground2: '#aa9a54', rock: '#8a7a68', trees: ['#46602e', '#5e7a36', '#506c30'], far: '#6a7a8a' },
+  sea: { ground: '#5e7444', ground2: '#c8b088', rock: '#8a8078', trees: ['#42623a', '#506e3e'], far: '#7a8498' },
+  cliffs: { ground: '#5e7440', ground2: '#7c844c', rock: '#a89880', trees: ['#42623a', '#506e3e'], far: '#7a8498' },
   swamp: { ground: '#4a4a2a', ground2: '#5a5a30', rock: '#5a5448', trees: ['#3e4a28', '#4a5a2c', '#5a5a30', '#36442a'], far: '#6a6a60' },
-  dunes: { ground: '#d0a870', ground2: '#c09060', rock: '#a87050', trees: ['#5a7a3a'], far: '#b09888' },
+  dunes: { ground: '#d0a870', ground2: '#c09060', rock: '#a87050', trees: ['#5e7440'], far: '#b09888' },
 };
 
 class Geo {
@@ -86,28 +86,31 @@ function material(o) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide, fog: false,
     uniforms: { uFogC: G.uFogC, uFogS: G.uFogS, uSunD: G.uSunD, uFogP: G.uFogP, uFogStart: G.uFogStart, uSunC: G.uSunC, uAmb: G.uAmb, uAmbG: G.uAmbG, uEnvK: G.uEnvK, uAutumn: G.uAutumn, tNoise: G.tNoise,
-      uB: { value: new THREE.Vector4(o.haze ?? 1, o.y0, o.R, o.autumn ? 1 : 0) }, uSky: { value: new THREE.Color() }, uHor: { value: new THREE.Color() } },
+      uB: { value: new THREE.Vector4(o.haze ?? 1, o.y0, o.R, o.autumn ? 1 : 0) }, uLeaf: G.uLeaf, uSky: { value: new THREE.Color() }, uHor: { value: new THREE.Color() } },
     vertexShader: `attribute vec3 color; attribute vec3 bA; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying vec3 vA;
       void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vC = color; vA = bA; gl_Position = projectionMatrix * viewMatrix * w; gl_Position.z = min(gl_Position.z, gl_Position.w * .99995); }`,
     fragmentShader: `precision highp float; ${COMMON} ${FOG}
-      uniform vec3 uSunC, uAmb, uAmbG, uSky, uHor; uniform vec4 uEnvK, uB; uniform float uAutumn; uniform sampler2D tNoise;
+      uniform vec3 uSunC, uAmb, uAmbG, uSky, uHor, uLeaf; uniform vec4 uEnvK, uB; uniform float uAutumn; uniform sampler2D tNoise;
       varying vec3 vW; varying vec3 vN; varying vec3 vC; varying vec3 vA;
       void main(){
         vec3 N = normalize(vN); vec3 rd = normalize(vW - cameraPosition);
         vec2 q = vW.xz + vW.y * .7;
         float s = uB.z / 450.;
         vec3 n1 = texture2D(tNoise, q * .004 / s).rgb, n2 = texture2D(tNoise, q * .03 / s).rgb;
-        vec3 c = vC * (.72 + .56 * n1.r) * (.8 + .4 * n2.g);
-        float au = max(uAutumn, uB.w) * vA.z;
-        if (au > 0.) c = mix(c, vec3(luma(c)) * mix(vec3(2.6, .8, .25), vec3(2.3, 1.5, .3), n2.r), au * .85);
-        N = normalize(N + (vec3(n2.r, n1.g, n2.g) - .5) * .6);
+        vec3 n3 = texture2D(tNoise, (q + vW.yx * .3) * .11 / s).rgb;
+        float crown = step(.5, vA.z);
+        vec3 c = vC * (.72 + .56 * n1.r) * (.8 + .4 * n2.g) * mix(1., .7 + .6 * n3.r, crown);
+        float au = max(uAutumn, uB.w) * step(.8, vA.z);
+        if (au > 0.) c = mix(c, vec3(luma(c)) * mix(vec3(2.2, .95, .4), vec3(2., 1.4, .45), n2.r), au * .85);
+        else c *= mix(vec3(1.), uLeaf, vA.z);
+        N = normalize(N + (vec3(n2.r, n1.g, n2.g) - .5) * .6 + (n3 - .5) * .8 * crown);
         float nl = sat(dot(N, uSunD) * .9 + .1);
         vec3 amb = mix(uAmbG, uAmb, N.y * .5 + .5) * 1.8;
         vec3 lit = c * (uSunC * nl + amb) * .3183;
         // windows and lamps wake at dusk
         lit += vec3(1., .62, .25) * vA.y * uEnvK.w * 2.5;
         // aerial perspective: each layer carries its own haze, thicker toward the foot
-        float hgt = (vW.y - uB.x) / uB.z;
+        float hgt = (vW.y - uB.y) / uB.z;
         float hz = vA.x;
         hz = sat((hz + (1. - smoothstep(-.02, .1, hgt)) * .18 * step(.01, vA.x)) * uB.x);
         float real = fogAmt(vW);
@@ -155,7 +158,7 @@ export function createBackdrop(R, P) {
         return h * H * hk * (mask ? mask(a) : 1); };
       const shape = v => (prof === 'peak' ? Math.max(0, 1 - Math.abs(v - 0.55) / 0.55) ** 1.5 : prof === 'cliff' ? smooth(v / 0.12) * (1 - smooth((v - 0.7) / 0.3)) : Math.sin(Math.min(1, v) * Math.PI) ** 1.2);
       const hAt = (a, v) => { const u = (a - a0) / span, base = crest(a) * shape(v) * taper(u); const [x, z] = at(a, d0 + v * depth); return base + (prof === 'peak' ? Math.abs(noise2(x * 0.02 / S, z * 0.02 / S, seed + s)) * H * 0.25 * shape(v) : noise2(x * 0.01 / S, z * 0.01 / S, seed + s) * H * 0.06 * shape(v)) - 4 * S * (1 - shape(v)); };
-      g.haze = haze; g.leaf = 0;
+      g.haze = haze; g.leaf = kind === 'autumn' || kind === 'snow' || kind === 'dunes' ? 0 : 0.4;
       const nr = prof === 'peak' ? rows + 6 : rows, ns = prof === 'peak' ? Math.round(seg * 1.5) : seg;
       g.surf(ns, nr, (u, v) => {
         const a = a0 + u * span, vv = prof === 'cliff' ? [0, 0.04, 0.1, 0.14, 0.4, 0.7, 1][Math.min(6, Math.round(v * 6))] : v * (prof === 'peak' ? 0.75 : 0.8);
@@ -168,7 +171,7 @@ export function createBackdrop(R, P) {
     const alpine = (far = 0) => (h, v, x, z) => { const n = noise2(x * 0.03 / S, z * 0.03 / S, seed + 9) * 0.2; let c = mixc(pal.ground, pal.rock, smooth((h + n - 0.3) * 5)); if (pal.snow) c = mixc(c, pal.snow, smooth((h + n - (kind === 'snow' ? 0.6 : 0.95)) * 6)); return mixc(c, pal.far, far); };
 
     const tree = (p, h, pine, haze) => {
-      g.haze = haze; g.leaf = kind === 'autumn' ? 0 : 1; const c = r.pick(pal.trees).map(v => v * r.range(0.85, 1.15));
+      g.haze = haze; g.leaf = kind === 'autumn' || pine ? 0.6 : 1; const c = r.pick(pal.trees).map(v => v * r.range(0.85, 1.15));
       if (pine) { g.cone(p[0], p[1] - h * 0.1, p[2], h * 0.28, h * 0.75, c, 5, r() * 3); if (lvl >= 2) g.cone(p[0], p[1] + h * 0.35, p[2], h * 0.2, h * 0.65, c, 5, r() * 3); }
       else if (kind === 'swamp') { g.cyl(p[0], p[1] - 1, p[2], h * 0.12, h * 0.6, rgb('#4a3a2a'), 5, h * 0.05); g.blob(p[0], p[1] + h * 0.62, p[2], h * 0.5, h * 0.32, c, 7, r); g.blob(p[0] + h * 0.3, p[1] + h * 0.5, p[2], h * 0.32, h * 0.25, c, 6, r); }
       else { g.blob(p[0], p[1] + h * 0.45, p[2], h * 0.48, h * 0.5, c, lvl >= 2 ? 7 : 5, r); if (lvl >= 2) g.blob(p[0] + h * 0.3, p[1] + h * 0.35, p[2] + h * 0.1, h * 0.34, h * 0.34, c, 5, r); }

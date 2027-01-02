@@ -33,8 +33,8 @@ export function setShadeQuality(q) {
 // Per-tree autumn colour, picked from where the tree stands.
 export const AUTUMN = /* glsl */`
 uniform float uAutumn;
-vec3 autumnOf(float h){ vec3 a = vec3(.62, .07, .02), b = vec3(.78, .26, .03), c = vec3(.8, .52, .05), d = vec3(.36, .05, .03);
-  return h < .3 ? mix(a, b, h / .3) : h < .6 ? mix(b, c, (h - .3) / .3) : h < .8 ? mix(c, a, (h - .6) / .2) : mix(a, d, (h - .8) / .2); }
+vec3 autumnOf(float h){ vec3 a = vec3(.36, .11, .035), b = vec3(.46, .2, .045), c = vec3(.46, .31, .07), d = vec3(.25, .08, .04);
+  return h < .35 ? mix(a, b, h / .35) : h < .65 ? mix(b, c, (h - .35) / .3) : h < .85 ? mix(c, b, (h - .65) / .2) : mix(b, d, (h - .85) / .15); }
 float treeHash(){ vec3 org = modelMatrix[3].xyz;
   #ifdef USE_INSTANCING
   org = (modelMatrix * instanceMatrix)[3].xyz;

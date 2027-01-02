@@ -1,7 +1,7 @@
 // Chooses where clutter and decals go. Pure logic over a small description of the ground.
 import { clamp } from '../core/math.js';
 import { CLUTTER as T, DRESS as D } from './tuning.js';
-import { THEMES, themeOf, parseList, parseDecals, pickWeighted, LEANING, FACING } from './themes.js';
+import { THEMES, themeOf, parseList, parseDecals, pickWeighted, LEANING, FACING, RARE } from './themes.js';
 import { rand, n01, seedOf } from './layout.js';
 
 // E: { b, ground(x, z) -> y|null, free(x, z, r) -> bool, wall(x, z, max) -> { d, nx, nz, x, z }|null, out(x, z, pad) -> bool,
@@ -19,16 +19,21 @@ export function lists(o) {
 export function planClutter(o, E) {
   const L = lists(o), th = L.th, r = rand(o.seed, 11), lvl = o.level ?? 3, [x0, z0, x1, z1] = E.b;
   const area = E.area ?? (x1 - x0) * (z1 - z0), dens = o.density ?? 1;
-  const want = Math.min(o.max ?? T.maxGroups[lvl], Math.round(o.count ?? area * T.perM2 * dens * (L.custom ? 1 : th.k)));
+  const want = Math.min(o.max ?? T.maxGroups[lvl], Math.round(o.count ?? Math.max(o.min || 0, area * T.perM2 * dens * (L.custom ? 1 : th.k))));
   const budget = o.maxTris ?? T.maxTris[lvl] * (o.trisK || 1);
   const items = [], taken = []; let tris = 0, groups = 0;
   const wild = !!th.wild && !L.custom, seed = seedOf(o.seed, 11);
   const maxH = o.maxHeight ?? 99;
   const clear = (x, z, rad) => { for (const t of taken) if ((t[0] - x) ** 2 + (t[1] - z) ** 2 < (t[2] + rad) ** 2) return false; return true; };
+  const used = {}, heads = [], gap = o.spacing ?? (th.neat ? T.neatGapM : 0);
+  const limit = e => (L.custom || wild ? Infinity : RARE.has(e.kind) ? Math.max(1, Math.round(want / 12)) : Math.max(3, Math.ceil(want * 0.3)));
 
-  const choose = list => {
-    for (let i = 0; i < 4 && list.length; i++) {
-      const e = pickWeighted(list, r), S = E.size(e.kind, e.variant ?? Math.floor(r() * 997));
+  const choose = (list, x, z) => {
+    for (let i = 0; i < 5 && list.length; i++) {
+      const e = pickWeighted(list, r);
+      if ((used[e.kind] || 0) >= limit(e)) continue;
+      if (E.suits && !L.custom && !E.suits(e.kind, x, z)) continue;
+      const S = E.size(e.kind, e.variant ?? Math.floor(r() * 997));
       if (S && S.h <= maxH && tris + S.tris <= budget) return { e, S };
     }
     return null;
@@ -36,6 +41,7 @@ export function planClutter(o, E) {
   const put = (c, x, z, yaw, s, mode) => {
     const { e, S } = c, rad = Math.max(S.w, S.d) * 0.5 * s, flat = S.h * s < T.flatM;
     const y = E.ground(x, z); if (y == null) return false;
+    if (E.suits && !L.custom && !E.suits(e.kind, x, z)) return false;
     if (flat ? E.out(x, z, 0, true) : E.out(x, z, rad * 0.8)) return false;
     if (!clear(x, z, flat ? rad * 0.4 : rad * 0.85)) return false;
     if (E.free && !E.free(x, z, flat ? rad * 0.3 : Math.min(rad, Math.min(S.w, S.d) * 0.5 * s + 0.1) * 0.9, y, flat)) return false;
@@ -47,23 +53,24 @@ export function planClutter(o, E) {
     // centre the footprint on the chosen spot
     const ox = (S.cx * cs + S.cz * sn) * s, oz = (-S.cx * sn + S.cz * cs) * s;
     items.push({ kind: e.kind, variant: S.vi, x: x - ox, y: (flat ? (lo + y) / 2 : lo + (y - lo) * 0.3) - (wild ? 0.02 : 0), z: z - oz, yaw, s, shadow: !flat && S.h > 0.3, lod: e.kind.startsWith('c_') ? 0 : 1, mode });
-    taken.push([x, z, flat ? rad * 0.5 : rad * 0.85]); tris += S.tris;
+    taken.push([x, z, flat ? rad * 0.5 : rad * 0.85]); tris += S.tris; used[e.kind] = (used[e.kind] || 0) + 1;
     return true;
   };
   const scale = e => e.s ?? (wild || L.custom ? r.range(0.8, 1.25) : r.range(0.92, 1.08));
 
-  for (let tries = 0; tries < want * 12 && groups < want && tris < budget; tries++) {
+  for (let tries = 0; tries < want * (E.nearWall ? 30 : 12) && groups < want && tris < budget; tries++) {
     let x = r.range(x0, x1), z = r.range(z0, z1);
     if (!wild && E.nearWall && r() < 0.8) { const p = E.nearWall(r); if (p) [x, z] = p; }
     if (E.ground(x, z) == null) continue;
     if (o.mask && r() > (+o.mask(x, z) || 0)) continue;
+    if (gap && heads.some(h => (h[0] - x) ** 2 + (h[1] - z) ** 2 < gap * gap)) continue;
     const W = E.wall ? E.wall(x, z, 4) : null;
     let mode;
     if (wild) { if (r() > 0.35 + n01(x * 0.15, z * 0.15, seed, 2)) continue; mode = r() < 0.5 ? 'edge' : 'floor'; }
-    else if (W && W.d < 2.5) mode = L.wall.length && r() < 0.4 ? 'wall' : r() < 0.75 ? 'edge' : 'floor';
+    else if (W && W.d < 2.5) mode = L.wall.length && r() < (th.neat ? 0.7 : 0.4) ? 'wall' : r() < 0.75 ? 'edge' : 'floor';
     else if (L.custom || o.anywhere) mode = 'edge';
-    else { if (r() > (th.neat ? 0.1 : E.nearWall ? 0.6 : 0.3)) continue; mode = 'floor'; }
-    const c = choose(L[mode].length ? L[mode] : L.edge); if (!c) continue;
+    else { if (!L.floor.length || r() > (th.neat ? 0.1 : th.lawn ? 0.8 : E.nearWall ? 0.6 : 0.3) * (o.openK ?? 1)) continue; mode = 'floor'; }
+    const c = choose(L[mode].length ? L[mode] : L.edge, x, z); if (!c) continue;
     const s = scale(c.e), { S } = c, k = c.e.kind;
     let px = x, pz = z, yaw = r() * 6.283;
     if (!wild && W && mode !== 'floor') {
@@ -72,20 +79,21 @@ export function planClutter(o, E) {
       if (k === 'c_handcart') yaw = face + Math.PI / 2;
       const depth = (aligned ? S.d : Math.max(S.w, S.d)) * 0.5 * s + T.wallGapM + (mode === 'edge' && !aligned ? r() * 0.5 : 0);
       px = W.x + W.nx * depth; pz = W.z + W.nz * depth;
+      if (W.ok === false) continue;
     } else if (LEANING.has(k)) continue;
-    else if (!wild && !L.custom && !o.anywhere && S.h * s > T.flatM + 0.15) continue;
+    else if (!wild && !L.custom && !o.anywhere && S.h * s > (th.lawn ? 0.8 : T.flatM + 0.15)) continue;
     if (!put(c, px, pz, yaw, s, mode)) continue;
-    groups++;
+    groups++; heads.push([px, pz]);
     // companions
-    const n = th.neat ? 0 : r.int(0, wild ? 3 : 2), rad = Math.max(S.w, S.d) * 0.5 * s;
+    const n = th.neat ? 0 : r.int(0, wild ? 3 : mode === 'floor' && o.openK ? 1 : 2), rad = Math.max(S.w, S.d) * 0.5 * s;
     for (let i = 0; i < n; i++) {
-      const c2 = choose(mode === 'floor' ? L.floor : r() < 0.7 ? L.edge : L.floor.length ? L.floor : L.edge); if (!c2 || LEANING.has(c2.e.kind)) continue;
+      const c2 = choose(mode === 'floor' ? L.floor : r() < 0.7 ? L.edge : L.floor.length ? L.floor : L.edge, px, pz); if (!c2 || LEANING.has(c2.e.kind) || (!wild && !L.custom && RARE.has(c2.e.kind))) continue;
       const s2 = scale(c2.e), r2 = Math.max(c2.S.w, c2.S.d) * 0.5 * s2, gap = rad + r2 + r.range(0, 0.25);
       let qx, qz, qy = r() * 6.283;
       if (!wild && W && mode !== 'floor') {
         const side = r() < 0.5 ? -1 : 1, al = FACING.has(c2.e.kind), dep = (al ? c2.S.d : Math.max(c2.S.w, c2.S.d)) * 0.5 * s2 + T.wallGapM + r() * 0.3;
         qx = W.x + W.nz * gap * side + W.nx * dep; qz = W.z - W.nx * gap * side + W.nz * dep; if (al) qy = Math.atan2(W.nx, W.nz) + r.range(-0.2, 0.2);
-      } else { const a = r() * 6.283; qx = px + Math.cos(a) * gap; qz = pz + Math.sin(a) * gap; if (!wild && !L.custom && !o.anywhere && c2.S.h * s2 > T.flatM + 0.15) continue; }
+      } else { const a = r() * 6.283; qx = px + Math.cos(a) * gap; qz = pz + Math.sin(a) * gap; if (!wild && !L.custom && !o.anywhere && c2.S.h * s2 > (th.lawn ? 0.8 : T.flatM + 0.15)) continue; }
       put(c2, qx, qz, qy, s2, mode);
     }
   }
@@ -97,16 +105,16 @@ export function planDecals(o, E) {
   const L = lists(o), r = rand(seedOf(o.seed, 11) + 101), [x0, z0, x1, z1] = E.b, out = [];
   const area = E.area ?? (x1 - x0) * (z1 - z0), dens = o.density ?? 1;
   const floor = o.decalKinds ? parseDecals(o.decalKinds) : L.decals, walls = o.wallDecalKinds ? parseDecals(o.wallDecalKinds) : L.wallDecals;
-  const n = Math.min(D.maxDecals, Math.round(area * D.decalsPerM2 * dens * 1.5 * (L.th.k || 1)));
+  const n = Math.min(o.maxDecals ?? D.maxDecals, Math.round(area * D.decalsPerM2 * dens * 1.5 * (L.th.k || 1)));
   const far = (x, z, d) => out.every(q => Math.hypot(q.pos[0] - x, q.pos[2] - z) > d);
   if (floor.length) for (let i = 0; i < n * 8 && out.length < n; i++) {
     const x = r.range(x0, x1), z = r.range(z0, z1), y = E.ground(x, z); if (y == null || !far(x, z, 2.5)) continue;
     const kind = pickWeighted(floor, r).kind, k = r.range(0.7, 1.3);
-    if (E.flat && !E.flat(x, z, 1.2 * k, y)) continue;
+    if (E.flat && !E.flat(x, z, 1.2 * k, y, kind)) continue;
     out.push({ kind, pos: [x, y, z], normal: [0, 1, 0], scale: k, opacity: 0.85 });
   }
   if (walls.length && E.wallAt) {
-    const m = Math.min(14, Math.ceil(n * 0.6)); let made = 0;
+    const m = Math.min(o.maxDecals ? 8 : 14, Math.ceil(n * 0.6)); let made = 0;
     for (let i = 0; i < m * 10 && made < m; i++) {
       const [x, z] = (E.nearWall && E.nearWall(r)) || [r.range(x0, x1), r.range(z0, z1)], y = E.ground(x, z); if (y == null) continue;
       const W = E.wall(x, z, 3); if (!W) continue;

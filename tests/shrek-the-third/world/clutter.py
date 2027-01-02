@@ -1,6 +1,6 @@
 """Small scatter pieces for themed dressing. Kept light because many are drawn at once."""
 from common import *
-from nature import rock, tuft, shroom, rdir, bough
+from nature import rock, tuft, shroom, rdir, fronds, Canopy
 from furniture import basket, BOOKC
 from outdoor import bucket, pot, fish
 from tabletop import onion, scroll_roll, gift, drumstick, PASTEL, BRIGHT
@@ -132,12 +132,11 @@ def pedestal(M, v):
 def plant(M, v):
     M.lathe([(0, 0), (.14, 0), (.2, .32), (.22, .33), (.22, .38), (0, .36)], m=CLAY if v != 'palm' else 'ceramic:#e8e4dc', n=12)
     if v == 'flowers':
-        M.blob(.22, 0, .5, 0, 'leaves', sq=(1, .8, 1), sub=2)
-        for i in range(10): d = rdir(M, .8); p = V((0, .5, 0)) + d * .23; blossom(M, p.x, p.y, p.z, .06, ('#e83a5a', '#f4f0f0')[i % 2], 5, d, .1)
+        K = Canopy(M, 'broad', '#46682c:t:f', size=.36, dens=2.4, wind=.1, blend=0., lift=.4); K.pad((0, .5, 0), .22, (1, .8, 1)); K.build()
+        for i in range(10): d = rdir(M, .8); p = V((0, .5, 0)) + d * .27; blossom(M, p.x, p.y, p.z, .06, ('#e83a5a', '#f4f0f0')[i % 2], 5, d, .1)
         return
-    for i in range(9):
-        a = i * 2.4; el = M.rnd(.7, 1.3) + (.2 if v == 'palm' else 0)
-        bough(M, (0, .35, 0), (math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el)), .6 if v == 'fern' else 1.1, .35 if v == 'fern' else .5, f'leaf:{v}:#3a6a24:t', droop=.5, segs=3, centre=(0, .2, 0))
+    if v == 'fern': fronds(M, (0, .35, 0), 11, .6, .55, 'leaf:fern:#46682c:t:f')
+    else: fronds(M, (0, .35, 0), 9, 1.05, .6, 'leaf:palm:#46682c:t:f', rise=1.3)
 
 @cl('books', ['a', 'fallen'], surface='paper')
 def books(M, v):
@@ -234,10 +233,13 @@ def handcart(M, v):
 @cl('planter', ['box', 'round'])
 def planter_(M, v):
     if v == 'box':
-        M.box(1.2, .4, .45, m='wood_painted:#4a6a5a:t', b=.02); M.box(1.1, .15, .38, 0, .38, 0, 'leaves', b=.05)
+        M.box(1.2, .4, .45, m='wood_painted:#4a6a5a:t', b=.02); M.box(1.1, .08, .38, 0, .38, 0, 'leaves:#3a5424', b=.03)
+        K = Canopy(M, 'broad', '#4c6a2c:t:f', size=.4, dens=2.2, wind=.1, blend=.3, lift=.5)
+        for i in range(4): K.pad((-.42 + i * .28, .46, 0), .2, (1, .6, 1))
+        K.build()
         for i in range(14): blossom(M, M.rnd(-.52, .52), .55 + M.rnd(0, .05), M.rnd(-.16, .16), .07, ('#e83a4a', '#f0c040', '#f4f0f0', '#c060d0')[i % 4], 5, (M.rnd(-.3, .3), 1, M.rnd(-.3, .3)), .1)
     else:
-        M.lathe([(0, 0), (.3, 0), (.38, .45), (.42, .47), (.42, .55), (0, .53)], m=TRIM, n=12); M.blob(.36, 0, .62, 0, 'leaves', sq=(1, .6, 1), sub=2)
+        M.lathe([(0, 0), (.3, 0), (.38, .45), (.42, .47), (.42, .55), (0, .53)], m=TRIM, n=12); K = Canopy(M, 'broad', '#4c6a2c:t:f', size=.45, dens=2.4, wind=.1, blend=0., lift=.5); K.pad((0, .62, 0), .36, (1, .6, 1)); K.build()
         for i in range(14): d = rdir(M, 1.); p = V((0, .6, 0)) + V((d.x * .37, d.y * .25, d.z * .37)); blossom(M, p.x, p.y, p.z, .07, ('#f08ab0', '#f4f0f0')[i % 2], 5, d, .1)
 
 @cl('sandwich_board')
@@ -323,7 +325,7 @@ def twigs(M, v):
 
 @cl('leafpile', ['autumn', 'green'], noshadow=1, surface='leaves')
 def leafpile(M, v):
-    cs = ['#c8501a', '#e08a20', '#d8b030', '#8a3a1a'] if v == 'autumn' else ['#5a7a2a', '#7a8a3a', '#8a7a3a']
+    cs = ['#a8502a', '#b87830', '#b89a40', '#7a4028'] if v == 'autumn' else ['#56662c', '#6e7034', '#7e6c38']
     for i in range(40): x, z = around(M, .6); leafbit(M, x, z, M.rnd(.05, .08), M.pick(cs), .01 + max(0, .08 - math.hypot(x, z) * .15))
 
 @cl('pebbles', ['a', 'b'], noshadow=1, surface='stone')
@@ -345,8 +347,8 @@ def branch(M, v):
 def weeds(M, v):
     for i in range(3):
         x, z = around(M, .25)
-        if v == 'clover': M.leafcard((x, .08, z), (0, 1, .1), .45, 'leaf:broad:#3e6e2a:t', wind=.2)
-        else: tuft(M, x, 0, z, .5, M.rnd(.3, .55), 'leaf:grass:' + ('#5a8a2a' if v == 'a' else '#a8984a') + ':t', 2, .6)
+        if v == 'clover': M.leafcard((x, .06, z), (M.rnd(-.3, .3), 1, .1), .4, 'leaf:broad:#46602c:t', wind=.2, ao=.2)
+        else: tuft(M, x, 0, z, .5, M.rnd(.3, .55), 'leaf:grass:' + ('#56702e' if v == 'a' else '#a09050') + ':t', 2, .6)
 
 @cl('roots')
 def roots(M, v):

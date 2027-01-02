@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { LIB } from '../gfx/library.js';
 
-export const SURF = { none: 0, hard: 1, green: 2, earth: 3, sand: 4, soft: 5, wood: 6, water: 7 };
+export const SURF = { none: 0, hard: 1, unknown: 8, green: 2, earth: 3, sand: 4, soft: 5, wood: 6, water: 7 };
 export function surfClass(id, c) {
   if (!id) return SURF.hard;
   if (id === 'grass' || id === 'meadow' || id === 'moss' || id === 'leaves') {
@@ -19,6 +19,20 @@ export function surfClass(id, c) {
   return SURF.hard;
 }
 
+// What a vertical face is made of, for deciding whether things may lean on it or be stuck to it.
+export const FACE = { none: 0, masonry: 1, timber: 2, other: 3, plain: 4, drape: 5 };
+export function faceClass(id, kind) {
+  if (!id) return kind === 'cloth' ? FACE.drape : kind === 'metal' || kind === 'glass' ? FACE.other : FACE.plain;
+  if (/^bark/.test(id)) return FACE.plain;
+  if (id === 'books') return FACE.drape;
+  const k = LIB[id]?.k;
+  if (id === 'wood_painted' || k === 'wood') return FACE.timber;
+  if (k === 'stone' || k === 'polish' || k === 'paint') return FACE.masonry;
+  if (k === 'glass' || k === 'metal') return FACE.other;
+  return k === 'cloth' ? FACE.drape : FACE.plain;
+}
+
+const RANK = [0, 2, 3, 5, 1, 4];
 const _m = new THREE.Matrix4(), _i = new THREE.Matrix4(), _v = new THREE.Vector3();
 
 export class Scan {
@@ -26,7 +40,7 @@ export class Scan {
   constructor(b, cell, ref) {
     this.b = b; this.cell = cell; this.nx = Math.max(1, Math.ceil((b[2] - b[0]) / cell)); this.nz = Math.max(1, Math.ceil((b[3] - b[1]) / cell));
     const n = this.nx * this.nz;
-    this.ref = new Float32Array(n).fill(NaN); this.vis = new Float32Array(n).fill(NaN); this.occ = new Uint8Array(n); this.surf = new Uint8Array(n); this.tall = new Uint8Array(n); this.under = new Uint8Array(n);
+    this.ref = new Float32Array(n).fill(NaN); this.vis = new Float32Array(n).fill(NaN); this.occ = new Uint8Array(n); this.surf = new Uint8Array(n); this.tall = new Uint8Array(n); this.under = new Uint8Array(n); this.face = new Uint8Array(n); this.low = new Float32Array(n).fill(NaN); this.people = [];
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) { const y = ref(b[0] + (i + 0.5) * cell, b[1] + (j + 0.5) * cell); if (y != null) this.ref[j * this.nx + i] = y; }
     this.tris = 0; this.walls = [];
   }
@@ -35,8 +49,19 @@ export class Scan {
   add(root, kitIds, limit = 600000) {
     root.updateMatrixWorld(true);
     const list = [];
+    // crowds and figures, hidden ones too, since they may appear later
+    const folk = new Set();
+    root.traverse(n => {
+      if (!n.isMesh) return;
+      const m = Array.isArray(n.material) ? n.material[0] : n.material;
+      if (!(n.isSkinnedMesh || m?.userData?.s3shade?.fig || m?.userData?.s3shade?.p?.character || /^crowd/.test(n.name) || m?.name === 'crowd')) return;
+      folk.add(n);
+      if (n.isInstancedMesh) { for (let i = 0; i < n.count; i++) { n.getMatrixAt(i, _i); if (!_i.elements[0] && !_i.elements[1] && !_i.elements[2]) continue; _m.multiplyMatrices(n.matrixWorld, _i); this.people.push([_m.elements[12], _m.elements[13], _m.elements[14]]); } }
+      else { let p = n; while (p.parent && p.parent !== root) p = p.parent; _v.setFromMatrixPosition(p.matrixWorld); this.people.push([_v.x, _v.y, _v.z]); }
+    });
     root.traverseVisible(n => {
-      if (!n.isMesh || n.isSkinnedMesh || !n.geometry?.attributes?.position) return;
+      if (!n.isMesh || n.isSkinnedMesh || !n.geometry?.attributes?.position || folk.has(n)) return;
+      if (n.geometry.isInstancedBufferGeometry) return;
       const u = n.userData; if (u.grass || u.noScan || n.name === 'decal' || n.name === 'decals' || n.name.startsWith('decal:')) return;
       for (let p = n; p && p !== root; p = p.parent) if (p.userData.grass || p.userData.noScan || p.name?.startsWith('backdrop:')) return;
       const m = Array.isArray(n.material) ? n.material[0] : n.material; if (!m || m.visible === false) return;
@@ -47,8 +72,9 @@ export class Scan {
       if (this.tris > limit) break;
       const g = n.geometry, m = Array.isArray(n.material) ? n.material[0] : n.material;
       if (!g.boundingBox) g.computeBoundingBox();
-      const leafy = m.name === 'leaf' || m.alphaTest > 0 || m.userData?.s3shade?.p?.kind === 'foliage';
-      const info = { g, cls: surfClass(m.userData?.lib), lib: m.userData?.lib, leafy, kit: m.userData?.kit && g.attributes.s3m ? kitIds : null, terrain: n.userData.terrain ? n.userData : null };
+      const kind = m.userData?.s3shade?.p?.kind, lib = m.userData?.lib;
+      const leafy = m.name === 'leaf' || m.alphaTest > 0 || kind === 'foliage' || lib === 'leaves';
+      const info = { g, face: faceClass(lib, kind), cls: !lib ? (kind === 'cloth' ? SURF.soft : SURF.unknown) : surfClass(lib), lib: m.userData?.lib, leafy, kit: m.userData?.kit && g.attributes.s3m ? kitIds : null, terrain: n.userData.terrain ? n.userData : null };
       if (n.isInstancedMesh) {
         for (let i = 0; i < n.count; i++) { n.getMatrixAt(i, _i); _m.multiplyMatrices(n.matrixWorld, _i); this.mesh(info, _m, true); }
       } else this.mesh(info, n.matrixWorld, false);
@@ -74,8 +100,8 @@ export class Scan {
     const col = [0, 0, 0];
     for (let t = 0; t + 2 < cnt; t += stride) {
       const a = ia ? ia[t] : t, c = ia ? ia[t + 1] : t + 1, d = ia ? ia[t + 2] : t + 2;
-      let cls = info.cls;
-      if (K) cls = surfClass(info.kit[K.array[a * 4]]);
+      let cls = info.cls; this.fc = info.face;
+      if (K) { const id = info.kit[K.array[a * 4]]; cls = surfClass(id); this.fc = faceClass(id); }
       else if (C && cls === SURF.green) { col[0] = C.getX(a); col[1] = C.getY(a); col[2] = C.getZ(a); cls = surfClass(info.lib, col); }
       this.tri(W, a * 3, c * 3, d * 3, cls, info);
     }
@@ -105,16 +131,16 @@ export class Scan {
       return;
     }
     // steep faces and foliage block the cells they pass through
-    if (!info.leafy && up < 0.2 && nl > 0.3 && this.walls.length < 20000 && (maxy - miny > 0.3 || Math.max(maxx - minx, maxz - minz) > 0.5)) this.walls.push([ax, ay, az, bx, by, bz, cx, cy, cz, nx / nl, nz / nl]);
+    if (!info.leafy && up < 0.2 && nl > 0.3 && this.walls.length < 20000 && (maxy - miny > 0.3 || Math.max(maxx - minx, maxz - minz) > 0.5)) this.walls.push([ax, ay, az, bx, by, bz, cx, cy, cz, nx / nl, nz / nl, this.fc]);
     const steps = Math.min(200, Math.ceil(Math.max(maxx - minx, maxz - minz) / (cell * 0.7)));
-    const mark = (x, z, lo, hi) => { const k = this.idx(x, z); if (k < 0) return; const r = this.ref[k]; if (r !== r) return; if (hi > r + 0.25 && lo < r + 1.6) this.occ[k] = 1; if (!info.leafy) { if (hi > r + 1.0 && lo < r + 0.6) this.tall[k] |= 1; if (hi > r + 2.0 && lo < r + 1.6) this.tall[k] |= 2; } };
+    const mark = (x, z, lo, hi) => { const k = this.idx(x, z); if (k < 0) return; const r = this.ref[k]; if (r !== r) return; if (hi > r + 0.25 && lo < r + 1.6) this.occ[k] = 1; if (!info.leafy) { if (hi > r + 1.0 && lo < r + 0.6) this.tall[k] |= 1; if (hi > r + 2.0 && lo < r + 1.6) this.tall[k] |= 2; if (hi > r + 1.5 && lo < r + 1.9) { const f = this.face[k]; if (RANK[this.fc] > RANK[f]) this.face[k] = this.fc; } } };
     if (steps <= 1) { mark((ax + bx + cx) / 3, (az + bz + cz) / 3, miny, maxy); return; }
     const edge = (px, py, pz, qx, qy, qz) => { const n = Math.min(400, Math.ceil(Math.hypot(qx - px, qz - pz) / (cell * 0.7))); for (let s = 0; s <= n; s++) { const t = n ? s / n : 0; mark(px + (qx - px) * t, pz + (qz - pz) * t, miny, maxy); } };
     edge(ax, ay, az, bx, by, bz); edge(bx, by, bz, cx, cy, cz); edge(cx, cy, cz, ax, ay, az);
   }
   floorHit(k, y, cls) {
     const r = this.ref[k]; if (r !== r) return;
-    if (y < r - 0.45) { this.under[k] = 1; return; }
+    if (y < r - 0.45) { this.under[k] = 1; if (!(this.low[k] >= y)) this.low[k] = y; return; }
     if (y <= r + 0.3) { if (!(this.vis[k] >= y)) { this.vis[k] = y; this.surf[k] = cls; } }
     else if (y < r + 2.2) this.occ[k] = 1;
   }

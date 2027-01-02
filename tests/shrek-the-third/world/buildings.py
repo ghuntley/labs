@@ -1,6 +1,6 @@
 """Houses, shops, towers, the distant castle and a sailing ship."""
 from common import *
-from nature import clump, rock, tuft
+from nature import rock, tuft
 from fixtures import door_frame, shield, pic_poly, lantern
 from outdoor import awning
 
@@ -428,7 +428,7 @@ def keep_tower(M, v):
 def castle_far(M, v):
     """Fairy-tale castle for the horizon. The gate faces +Z."""
     M.aoR = 14; M.bev = 0
-    wall, trim, roof = 'castle_stone:#e0d0b4:u4', 'stone_trim:#ece0c8:u4', 'roof_tile:#9a5a3a:u4'
+    wall, trim, roof = 'castle_stone:#e0d0b4:u4', 'stone_trim:#ece0c8:u4', 'roof_tile:#8a6044:u4'
     win = 'glow:#ffc070:l2.5'
     base = 0.
     if v == 'hill':
@@ -436,15 +436,15 @@ def castle_far(M, v):
         def hf(u, t):
             a = u * TAU; r = 1 - t; k = smooth(min(1, t * 2.3)); n = noise.fractal(V((math.cos(a) * 1.5 * (1 + r), math.sin(a) * 1.5 * (1 + r), r * 2)), 1, 2, 3)
             R = 78 * r * (1 + .12 * n); return (math.sin(a) * R * 1.1, -8 + (base + 8) * k + n * 7 * math.sin(min(1, t * 2.3) * PI), math.cos(a) * R * .85)
-        M.grid(hf, 40, 10, 'grass:#4a6a2a:u6')
+        M.grid(hf, 40, 10, 'grass:#56683a:u6')
         for i in range(7 if M.hi else 3):
             a = i * .9 + .3; p = hf((a / TAU) % 1, .22); rock(M, 10, p[0], p[1] - 3, p[2], (1.4, .9, 1), 'cliff:#9a8c78:u2', seed=i, sub=2)
         for i in range(70 if M.hi else 20):
             a = M.rnd(0, 1); t = M.rnd(.1, .42); p = hf(a, t)
             if abs(p[0]) < 10 and p[2] > 0: continue
             s = M.rnd(3, 5.5)
-            if i % 4 == 0: M.lathe([(0, 0), (s * .4, s * .6), (s * .3, s * 1.8), (0, s * 3)], p[0], p[1] - 1, p[2], 'leaves:#2e4a22:u3', n=6)
-            else: M.blob(s, p[0], p[1] + s * .5, p[2], 'leaves:' + M.pick(['#3e6424', '#4e7028', '#36582a']) + ':t:u3', sq=(1, .85, 1), amp=.25, sub=2 if M.hi else 1)
+            if i % 4 == 0: M.lathe([(0, 0), (s * .4, s * .6), (s * .3, s * 1.8), (0, s * 3)], p[0], p[1] - 1, p[2], 'leaves:#34482c:u3', n=6)
+            else: M.blob(s, p[0], p[1] + s * .5, p[2], 'leaves:' + M.pick(['#46602e', '#566a32', '#3e5630']) + ':t:u3', sq=(1, .85, 1), amp=.25, sub=2 if M.hi else 1)
         # winding road
         M.grid(lambda u, t: V(hf(.06 * math.sin(t * 7) + (u - .5) * .012, lerp(.02, .43, t))) + V((0, .8, 0)), 1, 14, 'dirt:#b8a080:u3', two=True)
     def W(x, y, z, w, h, a=0, kind=.5):
