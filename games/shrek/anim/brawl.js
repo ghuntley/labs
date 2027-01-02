@@ -12,6 +12,8 @@ export const BRAWL_FEEL = {
   leanRad: 0.25,
   weaponM: { weapon: 0.75, pole: 1.1, two: 0.5, upright: 0.3 },
   findM: 3,
+  giveRad: 0.12,                      // extra lean along the line of a blow taken
+  riseSec: 0.12,
 };
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
@@ -108,3 +110,46 @@ export function warpBlow(pup, P, a, act, src, u, space, PUPPETS) {
     v3.copy(S.P[B[b]]).add(v2); S.bend(pole, name); S.reach(P, name, v3, pole, 1, true, true);
   }
 }
+
+// ------------------------------------------------------------------ taking a blow
+const takes = (n, k) => [n, ...Array.from({ length: k - 1 }, (_, i) => `${n}_${i + 2}`)];
+const LOW = /^(kick|shove|sweep|belly_bump|grab|thrust|body)/, SIDEWAYS = /^(punch2|swing_prop|chop|kick_high|spin_kick|swat|clothesline)/;
+
+// Remember which way the last blow travelled and what dealt it. Read once, when the reaction starts.
+export function sense(pup, a) {
+  const c = pup.c, f = a.f, b = f?.blow;
+  let x = 0, z = -1, by = '';
+  if (b) { x = b[0]; z = b[1]; by = b[2] || ''; }
+  else if (!f) {
+    // In a scene: from whoever just struck nearby.
+    for (const o of a.g?.actors?.values?.() || []) {
+      if (o === a || !o.act || o.act.t > o.act.dur) continue;
+      const dx = a.pos[0] - o.pos[0], dz = a.pos[2] - o.pos[2], d = Math.hypot(dx, dz);
+      if (d < 4 && d > 0.1 && STRIKES.test(o.act.clip)) { x = dx / d; z = dz / d; by = o.act.clip; break; }
+    }
+    if (!by) { c.from = 'front'; c.by = ''; c.bx = 0; c.bz = -1; return; }
+  }
+  const cs = Math.cos(a.yaw), sn = Math.sin(a.yaw);
+  c.bx = x * cs - z * sn; c.bz = x * sn + z * cs; c.by = by;
+  c.from = Math.abs(c.bz) > Math.abs(c.bx) * 0.8 ? (c.bz < 0 ? 'front' : 'back') : c.bx > 0 ? 'left' : 'right';
+}
+const STRIKES = /punch|haymaker|shove|kick|chop|swing_prop|smash|thrust|headbutt|belly_bump|clothesline|uppercut|sweep|swat|buck|tail_swipe|bonk|hurl|toss/;
+
+export function reaction(c, big) {
+  if (c.from === 'back') return takes('hit_back', 2);
+  if (c.from === 'left') return 'hit_left';
+  if (c.from === 'right') return 'hit_right';
+  if (big) return takes('hit_big', 4);
+  if (LOW.test(c.by)) return [...takes('hit_gut', 2), 'hit_chest'];
+  if (SIDEWAYS.test(c.by)) return takes('hit_side', 3);
+  return c.by ? takes('hit_head', 3) : ['hit_head', 'hit_gut', 'hit_side', 'hit_head_2', 'hit_chest', 'hit_side_2', 'hit_gut_2', 'hit_head_3'];
+}
+
+// A little extra give along the exact line of the blow.
+export function give(pup, P, u, k = 1) {
+  const c = pup.c, e = sm(0, 0.15, u) * (1 - sm(0.2, 0.9, u)) * k * BRAWL_FEEL.giveRad; if (e < 1e-3 || c.bx === undefined) return;
+  P.add(B.spine, c.bz * e * 0.5, 0, -c.bx * e * 0.5).add(B.chest, c.bz * e * 0.5, 0, -c.bx * e * 0.5);
+}
+
+export const felling = c => (c.from === 'back' ? takes('knockdown_front', 2) : takes('knockdown', 6));
+export const rising = c => (c.down === 'front' ? takes('get_up_front', 2) : takes('get_up', 5));

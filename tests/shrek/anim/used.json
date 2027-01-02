@@ -29,6 +29,9 @@
 "blow_kiss": [
 "blowkiss.2"
 ],
+"bonk": [
+"x_bonk.1"
+],
 "bow": [
 "bow.1"
 ],
@@ -77,6 +80,15 @@
 "clutch": [
 "clutch.3"
 ],
+"collapse": [
+"collapse.3"
+],
+"collapse_2": [
+"collapse.1"
+],
+"collapse_3": [
+"fallfront.5"
+],
 "cover_ears": [
 "ears.3"
 ],
@@ -107,6 +119,12 @@
 "dismiss_2": [
 "dismiss2.5"
 ],
+"dizzy": [
+"pm:cmu-137-15"
+],
+"dizzy_2": [
+"x_dizzy.5"
+],
 "dodge": [
 "dodge.4"
 ],
@@ -127,6 +145,9 @@
 ],
 "facepalm_2": [
 "facepalm.4"
+],
+"faint": [
+"collapse.1"
 ],
 "fist_pump": [
 "fistpump.0"
@@ -157,6 +178,27 @@
 ],
 "gasp_2": [
 "gasp.1"
+],
+"get_up": [
+"g_getup2.9"
+],
+"get_up_2": [
+"g_getup2.8"
+],
+"get_up_3": [
+"g_getup4.5"
+],
+"get_up_4": [
+"g_getup3.3"
+],
+"get_up_5": [
+"g_getup4.7"
+],
+"get_up_front": [
+"g_getupf2.3"
+],
+"get_up_front_2": [
+"g_getupf.1"
 ],
 "give": [
 "x_give.0"
@@ -215,6 +257,57 @@
 "high_five": [
 "highfive.0"
 ],
+"hit_back": [
+"pm:push-0009"
+],
+"hit_back_2": [
+"pm:push-0029"
+],
+"hit_big": [
+"hitbig.7"
+],
+"hit_big_2": [
+"hitbig.2"
+],
+"hit_big_3": [
+"x_hit.6"
+],
+"hit_big_4": [
+"x_hit.3"
+],
+"hit_chest": [
+"hitchest.0"
+],
+"hit_gut": [
+"hitgut.0"
+],
+"hit_gut_2": [
+"hitgut.2"
+],
+"hit_head": [
+"x_hit.4"
+],
+"hit_head_2": [
+"x_hit.0"
+],
+"hit_head_3": [
+"hitface.3"
+],
+"hit_left": [
+"pm:push-0001"
+],
+"hit_right": [
+"pm:push-0005"
+],
+"hit_side": [
+"x_hit.5"
+],
+"hit_side_2": [
+"x_hit.5"
+],
+"hit_side_3": [
+"x_hit.1"
+],
 "hop": [
 "hop.3"
 ],
@@ -257,6 +350,48 @@
 "kneel": [
 "kneel.0"
 ],
+"knockdown": [
+"x_knock.4"
+],
+"knockdown_2": [
+"fallback.2"
+],
+"knockdown_3": [
+"cmu:90_18"
+],
+"knockdown_4": [
+"slip.5"
+],
+"knockdown_5": [
+"x_knock.1"
+],
+"knockdown_6": [
+"fallback.6"
+],
+"knockdown_front": [
+"fallfront.4"
+],
+"knockdown_front_2": [
+"fallfront.0"
+],
+"ko": [
+"x_ko.0"
+],
+"ko_2": [
+"x_ko.3"
+],
+"ko_3": [
+"x_ko.5"
+],
+"ko_4": [
+"x_ko.1"
+],
+"ko_5": [
+"x_kof.3"
+],
+"ko_6": [
+"x_kof.1"
+],
 "laugh": [
 "laugh2.0"
 ],
@@ -277,6 +412,25 @@
 ],
 "laugh_loop_3": [
 "laughloop.4"
+],
+"launched": [
+"x_knock.5"
+],
+"launched_2": [
+"x_knock.0"
+],
+"launched_3": [
+"x_knock.6"
+],
+"launched_air": [
+"x_knock.5"
+],
+"launched_air_2": [
+"x_knock.6"
+],
+"launched_air_3": [
+"cmu:90_17",
+"x_knock.4"
 ],
 "lie": [
 "lie.2"
@@ -464,8 +618,21 @@
 "sit_ground_2": [
 "sitground.4"
 ],
+"slammed": [
+"x_knock.1"
+],
 "sleep": [
 "sleep.1"
+],
+"slip": [
+"cmu:90_17",
+"x_knock.4"
+],
+"slip_2": [
+"slip.5"
+],
+"slip_3": [
+"cmu:90_18"
 ],
 "smash_prop": [
 "x_chop.0"
@@ -490,6 +657,15 @@
 ],
 "spin_kick_3": [
 "pm:solo-0019"
+],
+"stagger": [
+"hitbig.2"
+],
+"stagger_2": [
+"hitbig.3"
+],
+"stagger_3": [
+"hitbig.7"
 ],
 "startle": [
 "x_startle.4"

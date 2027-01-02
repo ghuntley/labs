@@ -10,6 +10,7 @@
 // Sources ending in F serve feminine bodies and those ending in H heavy ones.
 import { DEFS } from './clips.js';
 import { sm, env, bump } from './poser.js';
+import { reaction, felling, rising } from './brawl.js';
 
 const S = Math.sin;
 const v = (n, k = 2) => [n, ...Array.from({ length: k - 1 }, (_, i) => `${n}_${i + 2}`)];
@@ -28,6 +29,8 @@ const gown = c => c.skirt, bulk = c => c.heavy || c.skirt;
 const hit = (n, o) => ({ src: n, fight: true, fit: { head: 0, pair: 0.5, bend: 0 }, face: (u, t, c) => (Math.abs(u - c.h) < 0.15 ? ['shout', 0.7, 0.35] : ['angry', 0.8]), ...o });
 const big = (u, t, c) => (u > c.h * 0.8 && u < c.h + 0.3 ? ['shout', 1, 0.7] : ['angry', 1]);
 const ranged = c => c.grip === 'bow' || c.grip === 'gun';
+const ouch = (n, o) => ({ src: n, hurt: true, lay: 'A', in: 0.02, out: 0.3, legs: 0.7, fit: false, face: ['pain'], ...o });
+const down = (n, o) => ({ src: n, falls: true, nolook: true, fit: false, face: u => (u < 0.6 ? ['shock', 1, 0.5] : ['pain']), ...o });
 const ha = (u, t) => ['laugh', 1, 0.45 + 0.3 * S(t * 22)];
 
 export const PERFORMED = {
@@ -149,4 +152,19 @@ export const PERFORMED = {
   dodge: hit(v('dodge'), { face: null }),
   dash: hit('dash', { face: null }),
   taunt: F(c => (c.nimble ? null : c.heavy ? 'taunt' : ['taunt', 'taunt_old']), { face: (u, t, c) => (c.heavy ? ['shout', 0.8, 0.4] : ['smirk']) }),
+
+  // taking blows
+  hit: ouch(c => reaction(c)),
+  hit_big: ouch(c => reaction(c, true), { other: 0.8, legs: 1, face: ['pain', 1, 0.5] }),
+  stagger: ouch(v('stagger', 3), { other: 0.7, legs: 1, face: ['confused', 1, 0.3] }),
+  bonk: F('bonk', { hurt: true, nolook: true, face: ['pain'], fn: (p, u) => p.squashBy(0.2 * bump(u, 0, 0.35)) }),
+  dizzy: L(v('dizzy'), { nolook: true, face: ['confused', 1, 0.3] }),
+  knockdown: down(felling),
+  launched: down(c => (c.borne ? v('launched_air', 3) : v('launched', 3)), { face: u => (u < 0.8 ? ['shock', 1, 0.7] : ['pain']) }),
+  slip: down(v('slip', 3), { raw: true }),
+  slammed: down('slammed', { face: ['pain'], fn: (p, u) => p.squashBy(0.25 * bump(u, 0.15, 0.5)) }),
+  collapse: down(v('collapse', 3), { face: ['pain', 0.7] }),
+  faint: down('faint', { face: u => [u < 0.4 ? 'dreamy' : 'sleep'] }),
+  knocked_out: L(c => (c.heavy ? v('ko', 4) : v('ko', 6)), { lie: true, nolook: true, fit: false, face: ['sleep'] }),
+  get_up: F(rising, { rises: true, nolook: true, fit: false, face: ['effort', 0.6] }),
 };

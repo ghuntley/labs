@@ -11,7 +11,7 @@ import { fitHands, ease as easeBend, REF } from './fit.js';
 import { CLIP_INFO } from './info.js';
 import { measureShape } from './shape.js';
 import { PUPPETS, contact } from './contact.js';
-import { warpBlow, coming } from './brawl.js';
+import { warpBlow, coming, sense, give, BRAWL_FEEL } from './brawl.js';
 import { ACTING, REST, MOOD, FACE_MOOD, BEATS, ONE_HAND, REACT, habitsOf, planBeats, stressAt } from './acting.js';
 
 export { decode, merge };
@@ -205,6 +205,7 @@ class Puppet {
       if (d.aim) this.aim(P, d.aim, sm(0.1, c.h * 0.8, u) * (1 - sm(0.7, 0.95, u)));
       if (d.face) { const F = typeof d.face === 'function' ? d.face(u, t, c) : d.face; if (F) { this.wantFace = F[0]; this.wantFaceW = F[1] ?? 1; this.wantMouth = Math.max(this.wantMouth, F[2] || 0); } }
       if (d.floor) this.onFloor(P, d.floor, u);
+      else if (src.lie) this.settleOn(P, src.lie);
       else if (d.seat) {
         const k = d.seat === 'in' ? sm(0.2, 0.9, u) : d.seat === 'out' ? 1 - sm(0.1, 0.7, u) : 1;
         const natural = (src.l ? 0.65 : 0.59) * this.S.unit;
@@ -242,6 +243,12 @@ class Puppet {
     const want = how === 'lie' ? S.rest : how === 'front' ? S.front * (S.shape ? 0.85 : 1) : S.seatDrop + S.lift;
     const base = (how === 'lie' || how === 'front' ? 0.13 : 0.14) * S.unit + S.lift;
     P.h.y += (c.seat + Math.max(0, want - base)) * k;
+  }
+  // Bodies going down or getting up rest on their own bulk once low.
+  settleOn(P, how) {
+    const S = this.S, k = 1 - sm(0.2, 0.65, P.h.y / S.unit); if (k <= 0) return;
+    const want = how === 'front' ? S.front * (S.shape ? 0.85 : 1) : S.rest;
+    P.h.y += Math.max(0, want - (0.13 * S.unit + S.lift)) * k;
   }
   // Swing a pointing arm toward what the actor looks at.
   aim(P, s, w) {
@@ -486,7 +493,16 @@ class Puppet {
     // --- action layer
     let act = a.act, full = false, keepGaze = 0; c.next = coming(a);
     // A held pose gives way once the script moves on to another stance or walks off.
-    if (act !== this.act) { this.act = act; this.actStance = null; this.dropped = false; }
+    if (act !== this.act) {
+      this.act = act; this.actStance = null; this.dropped = false;
+      if (act) {
+        const nd = defOf(act.clip);
+        // Which way up the body lay, so it gets up from there.
+        S.fk(this.cur, 0, 6); c.down = this.cur.h.y < S.J[0].y * 0.6 + c.seat && v1.set(0, 0, 1).applyQuaternion(S.W[B.chest2]).y < -0.3 ? 'front' : 'back';
+        c.borne = a.mode === 'fixed';
+        if (nd?.hurt || nd?.falls) sense(this, a);
+      }
+    }
     if (act?.ended) {
       this.actStance ??= stance;
       if (stance !== this.actStance || (a.speed > 0.3 && a.up !== false && !a.mount)) this.dropped = true;
@@ -512,7 +528,8 @@ class Puppet {
           if (w <= 0.001) [this.wantFace, this.wantFaceW] = saved;
           P.blend(this.C, w); full = w > 0.5;
           key = 'act' + act.n; fadeT = Math.min(act.fade ?? 0.15, ad.fight || ad.hurt ? FEEL.fightFadeSec : 1);
-          if (ad.air || ad.lie || ad.seat || /knock|fall|getup|roll/.test(c.src?.name || '') || !ad.src) grounded = false;
+          if (ad.falls) fadeT = Math.min(fadeT, FEEL.fightFadeSec); else if (ad.rises) fadeT = BRAWL_FEEL.riseSec;
+          if (ad.air || ad.lie || ad.seat || c.src?.lie || /knock|fall|getup|roll/.test(c.src?.name || '') || !ad.src) grounded = false;
           if (ad.nolook || ad.fight || ad.hurt) nolook = true; if (ad.lie) lying = true; if (ad.perf) keepGaze = w;
         } else {
           if (!act.hold && !act.loop) w *= sm(0, fi, u); else if (act.hold || act.loop) w *= sm(0, 0.15, act.t / (act.rate || 1));
@@ -522,6 +539,7 @@ class Puppet {
           if (busy && SWAP.has(name)) this.layer(ad, am, P, act.t, u, act.n, w, m2, loop, true);
           else this.layer(ad, am, P, act.t, u, act.n, w, SPARE.has(name) && (gR || gL) && gR !== 'small' ? KEEP[gR ? 'R' : 'L'] : m2, loop);
           if (ad.perf) keepGaze = w;
+          if (ad.hurt) { give(this, P, u, w); nolook = true; }
           if (ad.nolook && w > 0.3) nolook = true;
         }
       }

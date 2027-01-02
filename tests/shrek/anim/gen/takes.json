@@ -59,6 +59,16 @@
 "prompt": "A person clasps their hands together in front of their chest.",
 "score": 0.7765
 },
+"collapse.1": {
+"model": "ardy",
+"prompt": "A person faints and falls to the ground.",
+"score": 0.769
+},
+"collapse.3": {
+"model": "ardy",
+"prompt": "A person collapses to their knees and then falls over.",
+"score": 0.9028
+},
 "cower.1": {
 "model": "ardy",
 "prompt": "A person crouches down and covers their head in fear.",
@@ -124,6 +134,31 @@
 "prompt": "A person facepalms with the right hand.",
 "score": 0.6648
 },
+"fallback.2": {
+"model": "ardy",
+"prompt": "A person falls backward and lands flat on their back.",
+"score": 0.9214
+},
+"fallback.6": {
+"model": "ardy",
+"prompt": "A person gets knocked down and falls on their back.",
+"score": 0.9144
+},
+"fallfront.0": {
+"model": "ardy",
+"prompt": "A person falls forward onto the ground.",
+"score": 0.8064
+},
+"fallfront.4": {
+"model": "ardy",
+"prompt": "A person falls forward onto the ground.",
+"score": 0.8719
+},
+"fallfront.5": {
+"model": "ardy",
+"prompt": "A person collapses forward onto the floor.",
+"score": 0.8204
+},
 "fistpump.0": {
 "model": "ardy",
 "prompt": "A person pumps their right fist in the air in celebration.",
@@ -148,6 +183,41 @@
 "model": "ardy",
 "prompt": "A person throws a rapid flurry of punches.",
 "score": 0.6867
+},
+"g_getup2.8": {
+"model": "ardy",
+"prompt": "A person stands up quickly from lying down.",
+"score": 0.7861
+},
+"g_getup2.9": {
+"model": "ardy",
+"prompt": "A person gets up quickly from lying on their back.",
+"score": 0.8619
+},
+"g_getup3.3": {
+"model": "ardy",
+"prompt": "A person gets up from lying on the back.",
+"score": 0.8288
+},
+"g_getup4.5": {
+"model": "ardy",
+"prompt": "A person gets up quickly after falling.",
+"score": 0.8733
+},
+"g_getup4.7": {
+"model": "ardy",
+"prompt": "A person gets up quickly after falling.",
+"score": 0.8669
+},
+"g_getupf.1": {
+"model": "ardy",
+"prompt": "A person pushes up off the floor and stands.",
+"score": 0.632
+},
+"g_getupf2.3": {
+"model": "ardy",
+"prompt": "A person gets up quickly from lying face down.",
+"score": 0.9081
 },
 "gasp.1": {
 "model": "ardy",
@@ -208,6 +278,41 @@
 "model": "ardy",
 "prompt": "A person gives a high five with the right hand.",
 "score": 0.9368
+},
+"hitbig.2": {
+"model": "ardy",
+"prompt": "A person stumbles backward several steps after being hit.",
+"score": 0.8846
+},
+"hitbig.3": {
+"model": "ardy",
+"prompt": "A person takes a heavy hit and staggers backward.",
+"score": 0.7812
+},
+"hitbig.7": {
+"model": "ardy",
+"prompt": "A person gets hit hard and nearly falls backward.",
+"score": 0.8158
+},
+"hitchest.0": {
+"model": "ardy",
+"prompt": "A person gets hit in the chest and recoils.",
+"score": 0.7664
+},
+"hitface.3": {
+"model": "ardy",
+"prompt": "A person gets punched in the face and recoils.",
+"score": 0.8748
+},
+"hitgut.0": {
+"model": "ardy",
+"prompt": "A person gets punched in the stomach and doubles over.",
+"score": 0.7982
+},
+"hitgut.2": {
+"model": "ardy",
+"prompt": "A person gets punched in the stomach and doubles over.",
+"score": 0.8187
 },
 "holdup.1": {
 "model": "ardy",
@@ -399,6 +504,11 @@
 "prompt": "A person lies on their back asleep with a hand on their stomach.",
 "score": 0.699
 },
+"slip.5": {
+"model": "ardy",
+"prompt": "A person has their legs swept out and falls on their back.",
+"score": 0.9022
+},
 "snap.2": {
 "model": "ardy",
 "prompt": "A person snaps the fingers of their right hand.",
@@ -499,6 +609,11 @@
 "prompt": "A person wipes their mouth with the back of their right hand.",
 "score": 0.5775
 },
+"x_bonk.1": {
+"model": "ardy",
+"prompt": "A person rubs the top of their head with both hands.",
+"score": 0.7281
+},
 "x_brawl.4": {
 "model": "ardy",
 "prompt": "A person shifts from foot to foot with fists raised.",
@@ -544,6 +659,11 @@
 "prompt": "A person leaps forward in a quick dash.",
 "score": 0.6709
 },
+"x_dizzy.5": {
+"model": "ardy",
+"prompt": "A person sways dizzily holding their head.",
+"score": 0.2653
+},
 "x_give.0": {
 "model": "ardy",
 "prompt": "A person extends the right arm forward to hand over an object.",
@@ -558,6 +678,36 @@
 "model": "ardy",
 "prompt": "A person stands in a sword fighting stance.",
 "score": 0.6494
+},
+"x_hit.0": {
+"model": "ardy",
+"prompt": "A person gets hit hard in the face and snaps their head back.",
+"score": 0.6584
+},
+"x_hit.1": {
+"model": "ardy",
+"prompt": "A person is punched in the jaw and twists away.",
+"score": 0.4807
+},
+"x_hit.3": {
+"model": "ardy",
+"prompt": "A person gets hit from the side and staggers.",
+"score": 0.7577
+},
+"x_hit.4": {
+"model": "ardy",
+"prompt": "A person gets hit hard in the face and snaps their head back.",
+"score": 0.9124
+},
+"x_hit.5": {
+"model": "ardy",
+"prompt": "A person is punched in the jaw and twists away.",
+"score": 0.4902
+},
+"x_hit.6": {
+"model": "ardy",
+"prompt": "A person gets hit in the chest and stumbles back.",
+"score": 0.731
 },
 "x_hook.2": {
 "model": "ardy",
@@ -578,6 +728,61 @@
 "model": "ardy",
 "prompt": "A person performs a judo throw.",
 "score": 0.6694
+},
+"x_knock.0": {
+"model": "ardy",
+"prompt": "A person is blasted backward and falls on their back.",
+"score": 0.7754
+},
+"x_knock.1": {
+"model": "ardy",
+"prompt": "A person is thrown backward through the air and lands on their back.",
+"score": 0.6033
+},
+"x_knock.4": {
+"model": "ardy",
+"prompt": "A person is blasted backward and falls on their back.",
+"score": 0.8698
+},
+"x_knock.5": {
+"model": "ardy",
+"prompt": "A person is thrown backward through the air and lands on their back.",
+"score": 0.6724
+},
+"x_knock.6": {
+"model": "ardy",
+"prompt": "A person gets hit hard and spins and falls to the ground.",
+"score": 0.7421
+},
+"x_ko.0": {
+"model": "ardy",
+"prompt": "A person lies knocked out on their back with arms spread.",
+"score": 0.8784
+},
+"x_ko.1": {
+"model": "ardy",
+"prompt": "A person lies unconscious on the ground.",
+"score": 0.8185
+},
+"x_ko.3": {
+"model": "ardy",
+"prompt": "A person lies knocked out on their back with arms spread.",
+"score": 0.8678
+},
+"x_ko.5": {
+"model": "ardy",
+"prompt": "A person lies sprawled on their back.",
+"score": 0.8607
+},
+"x_kof.1": {
+"model": "ardy",
+"prompt": "A person lies sprawled face down on the ground.",
+"score": 0.6731
+},
+"x_kof.3": {
+"model": "ardy",
+"prompt": "A person lies sprawled face down on the ground.",
+"score": 0.7164
 },
 "x_pound.4": {
 "model": "ardy",

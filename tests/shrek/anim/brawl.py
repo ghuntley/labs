@@ -155,3 +155,85 @@ def footing(c, wide=.08, stride=.18, low=.08, k=.5, feet=.4, lead='L'):
         t = np.array([g * (.1 + wide), .095, stride if s == lead else -stride]) + d; t[:, 1] = np.maximum(t[:, 1], .095)
         o = ik(o, 'leg' + s, t, pole=[g * .25, 0, 1])
     return flatfeet(o, .2)
+
+
+def departure(c):
+    """How far the trunk and head have moved from the first frame."""
+    return gaussian_filter1d(np.linalg.norm(vec(c.W['head'] @ c.W['head'][0].T), axis=1) * .5 + np.linalg.norm(vec(c.W['chest2'] @ c.W['chest2'][0].T), axis=1), 1.5)
+
+
+def react(name, src, at=.22, k=.8, ka=.8, span=1.1, keep=.4, most=.25, like=None, g=.5, post_fn=None, sig=departure, within=1.2, lim=.3, **meta):
+    """Fit a reaction: the blow tells at once, peaks `at` of the way through, and ebbs."""
+    if not wanted(name): return
+    CUR[0] = name; d, _ = timing(name, like)
+    c = face(take(src)); e = energy(c); i0 = max(0, int(np.argmax(e > e.max() * .25)) - 3); c = c.cut(i0)
+    v = sig(c); p = int(np.argmax(v[:int(within * c.fps)])) / c.fps; p = max(p, .1)
+    c = place(c, 0, keep, most); t = d * at
+    o = curve(c, [(0, 0), (t, p), (d, min(c.dur, p + span))])
+    o = amp(o, k, ['hips'] + TRUNK + HEAD, ref=0); o = amp(o, ka, ARMS, ref=0)
+    o = tame(tame(o, .45), lim, TRUNK)
+    o = blend(still(o, 0), o, 1 - ramp(o, d * .55, d))
+    o = grip(o, g, g)
+    if post_fn: o = post_fn(o, t)
+    return put(name, settle_feet(o), **meta)
+
+
+def lying(c, f=-1):
+    """Which way up a body lies: 'back' or 'front'."""
+    return 'back' if (c.W['chest2'][f] @ [0, 0, 1.])[1] > 0 else 'front'
+
+
+def align(c, f=-1, k=1.):
+    """Turn so a lying body has its head behind the hips (on its back) or ahead (face down)."""
+    r = (c.P['head'] - c.P['hips'])[f]; a = np.arctan2(r[0], r[2]) - (np.pi if lying(c, f) == 'back' else 0)
+    return c.yaw(-np.angle(np.exp(1j * a)) * k)
+
+
+def rest_on(c, y=.13):
+    """Set a lying body on the floor."""
+    r = c.root.copy(); w = np.clip((.6 - r[:, 1]) / .35, 0, 1); r[:, 1] += (y - r[-1 if r[-1, 1] < r[0, 1] else 0, 1]) * w
+    return refit(c, root=r)
+
+
+def above(c, y=.05):
+    """Keep hands and feet out of the floor."""
+    for s in 'LR':
+        for limb, b, lo in (('arm', 'hand', y), ('leg', 'foot', .08)):
+            p = c.P[b + s]
+            if p[:, 1].min() < lo: c = ik(c, limb + s, np.stack([p[:, 0], np.maximum(p[:, 1], lo), p[:, 2]], 1))
+    return c
+
+
+def fall(name, src, thud=.5, lead=.35, tail=.9, keep=.35, most=.5, like=None, post_fn=None, turn=1., g=.2, start=None, land=None, tip=None, **meta):
+    """Fit a fall: the body hits the floor `thud` of the way through and comes to rest."""
+    if not wanted(name): return
+    CUR[0] = name; d, _ = timing(name, like)
+    c = take(src); y = c.root[:, 1]; lo = y[-10:].mean()
+    i = int(np.argmax(y < lo + .12)) if land is None else int(land * c.fps)
+    j = i
+    while j > 0 and y[j] < y[:i + 1].max() - .12 and y[j] < .85: j -= 1
+    a = start if start is not None else max(0, j / c.fps - lead); t = i / c.fps
+    c = align(c, -1, turn); c = place(c, int(a * c.fps), keep, most)
+    m = [(d * thud * tip, a + (t - a) * .6)] if tip else []
+    o = curve(c, [(0, a), *m, (d * thud, t), (d, min(c.dur, t + tail))])
+    o = rest_on(grip(o, g, g))
+    if post_fn: o = post_fn(o, d * thud)
+    o = above(o)
+    return put(name, o, lie=lying(o), **meta)
+
+
+def getup(name, src, keep=.5, most=.4, like='get_up', post_fn=None, **meta):
+    if not wanted(name): return
+    CUR[0] = name; d, _ = timing(name, like)
+    c = take(src); y = c.root[:, 1]; e = energy(c)
+    a = max(0, int(np.argmax(e > e.max() * .15)) - 3); b = int(np.argmax(y > y.max() - .04)); b = min(len(c) - 1, b + 8)
+    c = c.cut(a, b + 1); g = lying(c, 0)
+    # Start lying as falls end, and finish facing forward over the origin.
+    r = (c.P['head'] - c.P['hips'])[0]; a0 = -np.angle(np.exp(1j * (np.arctan2(r[0], r[2]) - (np.pi if g == 'back' else 0))))
+    a1 = -heading(c)[-1]; a1 = a0 + np.angle(np.exp(1j * (a1 - a0)))
+    o = fit(rest_on(c), d); w = ramp(o, d * .3, d * .9); R_ = ry(a0 + (a1 - a0) * w)
+    o = refit(o, {q: R_ @ v for q, v in o.W.items()}, np.einsum('fij,fj->fi', R_, o.root))
+    r = o.root.copy(); r[:, [0, 2]] -= r[0, [0, 2]]; r[:, [0, 2]] = most * np.tanh(r[:, [0, 2]] * keep / most); r[:, [0, 2]] -= r[-1, [0, 2]] * w[:, None]
+    o = refit(o, root=r)
+    if post_fn: o = post_fn(o)
+    return put(name, above(o), lie=g, **meta)

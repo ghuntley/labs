@@ -1,0 +1,6 @@
+# Takes that begin or end in a chosen pose. See guide.py.
+g_getupf|3|6|fallfront.5@-1|-|gets up from lying face down|pushes up off the floor and stands
+g_getup2|2.2|10|fallback.5@-1|brawl.2@0|gets up quickly from lying on their back|springs up from the ground|stands up quickly from lying down
+g_getup3|3|8|fallback.2@-1|fallback.2@0|stands up from the ground|gets up from lying on the back
+g_getupf2|2.2|8|fallfront.5@-1|brawl.2@0|pushes up off the floor and stands|gets up quickly from lying face down
+g_getup4|2.2|8|slip.2@-1|slip.2@0|stands up from the ground|gets up quickly after falling

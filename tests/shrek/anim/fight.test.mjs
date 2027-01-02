@@ -54,3 +54,36 @@ test('a telegraph shows the coming move', async () => {
   X.a.play('windup'); X.run(0.6); assert.equal(X.an.c.src.name, 'windup_over'); assert.ok(world(X, 'handR').y > world(X, 'armR').y);
   X.drop();
 });
+
+test('reactions follow the direction and kind of the blow', async () => {
+  const X = await S.make('merryman'); X.a.stance = 'brawl_idle'; X.run(0.5);
+  const struck = (blow, clip = 'hit') => {
+    X.a.halt(); X.run(0.5); const h0 = world(X, 'head');
+    X.a.f = { st: 'reel', blow }; X.a.play(clip); X.run(ALL[clip].dur * 0.25, 1 / 60);
+    return { src: X.an.c.src.name, d: world(X, 'head').sub(h0) };
+  };
+  let r = struck([0, -1, 'punch']); assert.match(r.src, /head/); assert.ok(r.d.z < -0.05, String(r.d.z));
+  r = struck([0, -1, 'kick']); assert.match(r.src, /gut|chest/);
+  r = struck([0, 1, 'punch']); assert.match(r.src, /back/); assert.ok(r.d.z > 0.05, String(r.d.z));
+  r = struck([1, 0, 'punch']); assert.equal(r.src, 'hit_left'); assert.ok(r.d.x > 0.05, String(r.d.x));
+  r = struck([-1, 0, 'punch']); assert.equal(r.src, 'hit_right'); assert.ok(r.d.x < -0.05, String(r.d.x));
+  r = struck([0, -1, 'punch'], 'hit_big'); assert.ok(r.d.z < -0.1, String(r.d.z));
+  X.drop();
+});
+
+test('every fall ends on the floor and every get-up on its feet', async () => {
+  for (const who of ['knight', 'shrek']) {
+    const X = await S.make(who); X.run(0.3); const stand = X.an.S.P[0].y;
+    for (const [blow, way] of [[[0, -1, ''], 'back'], [[0, 1, ''], 'front']]) for (let i = 0; i < (way === 'back' ? 6 : 2); i++) {
+      X.a.f = { st: 'down', blow }; X.a.play('knockdown', { hold: true }); X.run(0.7, 1 / 30);
+      const src = X.an.c.src; assert.equal(src.lie, way); assert.ok(X.an.S.P[0].y < stand * 0.6, `${who} ${src.name} down by 0.7 s`);
+      X.run(0.5); assert.ok((X.an.S.P[B.head].z - X.an.S.P[0].z) * (way === 'back' ? -1 : 1) > 0.2, `${who} ${src.name} lies along the body`);
+      X.a.play('get_up'); X.run(0.1); assert.equal(X.an.c.src.lie, way);
+      X.run(1.2); assert.ok(X.an.S.P[0].y > stand * 0.75, `${who} ${X.an.c.src.name} stands`); X.run(0.5);
+    }
+    for (const c of ['launched', 'slip', 'slammed', 'collapse', 'faint']) for (let i = 0; i < 3; i++) {
+      X.a.f = null; X.a.play(c, { hold: true }); X.run(ALL[c].dur + 0.1); assert.ok(X.an.S.P[0].y < stand * 0.6, `${who} ${X.an.c.src.name}`); X.a.halt(); X.run(0.4);
+    }
+    X.drop();
+  }
+});
