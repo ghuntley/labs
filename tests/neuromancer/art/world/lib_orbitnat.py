@@ -219,7 +219,7 @@ G = dict(lit='p', ground=False)
 family('ob_grass0', _grass, 1, (0,), 1.0, 24, 0.16, 2.2, **G); family('ob_grass1', _grass, 2, (0, 1), 1.0, 20, 0.24, 1.8, **G)
 family('ob_grass2', _grass, 3, (1, 1, 0), 0.7, 12, 0.45, 1.2, 0.7, **G)
 family('ob_flow0', _grass, 4, (2, 2, 0), 0.8, 16, 0.4, 1.1, 0.6, **G); family('ob_flow1', _grass, 5, (3, 3, 1), 0.8, 16, 0.45, 1.1, 0.6, **G); family('ob_flow2', _grass, 6, (4, 2, 0), 0.8, 16, 0.4, 1.1, 0.6, **G)
-family('ob_dry0', _grass, 7, (6, 5), 1.0, 18, 0.4, 1.3, 0.4, **G); family('ob_dry1', _grass, 8, (5,), 0.5, 8, 0.7, 1.0, 0.5, **G)
+family('ob_dry0', _grass, 7, (6, 6, 5), 1.0, 18, 0.26, 1.6, 0.4, 0.7, 1.0, **G); family('ob_dry1', _grass, 8, (5,), 0.5, 8, 0.45, 1.1, 0.5, 0.7, 1.0, **G)
 family('ob_reed', _grass, 9, (7,), 0.5, 10, 1.1, 0.9, 0.7, **G)
 
 def frond(base, d, L, w, rise, droop, uv, segs=5, fold=0.1, twist=0.0):

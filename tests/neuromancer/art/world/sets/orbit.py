@@ -97,7 +97,7 @@ def garvey(s):
         leds(s, 7, 0, 0, 0.058, 0.12, 0.3)
     loom(s, [(-0.6, 2.95, -4.4), (-0.9, 2.7, -4.8), (-1.1, 2.3, -5.0), (-1.2, 1.7, -5.05)], 5, 0.012, 0.04, 11, ties=2)
     loom(s, [(0.6, 2.95, -4.4), (1.0, 2.75, -4.7), (1.3, 2.3, -4.9), (1.45, 1.7, -4.8)], 5, 0.012, 0.04, 12, ties=2)
-    s.put('ob_seat', -0.85, 0, -3.8, N_ + 0.45, 1.0)
+    s.put('ob_seat', -1.05, 0, -3.85, N_ + 0.8, 0.85, tint='#8a8078')
     # key on the pilot's station from the side
     with s.ondrum(0.75, -3.3, r - 0.05, cy): worklight(s, 0, 0, 0, 3000, 0.01)
     s.key((1.25, 2.45, -3.0), (0, 1.6, -3.2), 3200, 2.2, 70, vol=0.5)
@@ -151,7 +151,7 @@ def garvey(s):
     with s.at(-1.88, 0, 2.75, E_):
         s.box(Mat('sheet', '#5a5c58'), -0.6, 0.9, -0.1, 0.6, 2.1, 0.06, 0.01)
         s.panel(oa.M('ob_mural0'), 0, 1.5, 0.065, 1.1, 1.1); s.put('ob_tools', 0.0, 0.62, 0.25)
-    s.put('ob_rack0', -1.5, 0, 3.85, E_, 1.0); s.put('ob_bag4', -1.75, 1.85, 3.85, E_)
+    s.put('ob_suit', -1.85, 1.45, 3.85, E_, 0.95); s.put('ob_bag4', -1.7, 2.25, 3.9, E_, 0.8)
     s.put('cargo3', -1.35, 0, 2.75, 1.4, 0.9)
 
     # ---- starboard side
@@ -197,16 +197,20 @@ def garvey(s):
     with s.ondrum(0.95, 1.4, r - 0.3, cy): s.put('ob_lamp', 0, 0, 0)
     with s.at(0.2, 3.0, -1.0, rx=PI / 2): worklight(s, 0, 0, 0, '#a0d0ff', 0.01)
     s.key((0.2, 2.8, -1.0), (0.4, 0, -1.4), '#a8c8ff', 1.3, 80)
-    s.fill(0, 1.6, -1.5, '#8090a0', 0.5, 6); s.fill(0, 1.6, 2.5, '#a09080', 0.5, 6)
+    s.fill(0, 1.6, -1.5, '#8090a0', 0.5, 6); s.fill(0, 1.6, 2.5, '#a09080', 0.9, 6)
     with s.at(-0.3, 3.0, 3.6, rx=PI / 2): worklight(s, 0, 0, 0, 2600, 0.01)
-    s.key((-0.3, 2.8, 3.6), (0.3, 0.5, 3.4), 2600, 1.8, 90)
+    s.key((-0.3, 2.8, 3.6), (0.3, 0.5, 3.4), 2600, 3.0, 95)
+    s.key((0.3, 2.7, 3.4), (-1.6, 1.2, 3.9), '#ffd0a0', 1.6, 60); s.key((-0.2, 2.6, 3.2), (0, 1.3, 5.0), '#ffc890', 1.4, 70, key=False)
+    s.key((-0.9, 2.6, 0.3), (1.5, 1.3, 2.4), '#a8c8ff', 1.3, 70, key=False)
+    with s.at(0.1, 3.0, 0.3, rx=PI / 2): worklight(s, 0, 0, 0, 3000, 0.01)
+    s.key((0.7, 2.7, 0.2), (-0.4, 1.5, 0.6), '#ffe0c0', 1.6, 65); s.key((0.8, 2.6, 0.6), (0.2, 0, 0.2), 3000, 1.5, 90, key=False)
     with s.ondrum(0.5, -0.9, r - 0.3, cy): s.put('ob_lamp', 0, 0, 0)
     s.lamp(1.2, 2.2, -0.9, 2800, 0.8, r=3); s.wash((0.6, 2.3, 0.2), 1.6, 0.4, (1, -0.8, 0), 3200, 1.4, key=False); s.lamp(0.6, 2.2, 2.6, '#ffc890', 0.7, r=3.5, key=False)
 
     # ---- aft lock
     with s.at(0, cy, z1, N_):
         s.bulkhead(oa.tile('ob_hull', '#c8c4bc'), r + 0.05, (), 0.2, 48); s.put('hatch', 0, 0, 0, 0, 0.95)
-        s.box(dark, -0.25, 1.15, 0, 0.25, 1.32, 0.06, 0.01); s.box(lampglow('#ff3020', 6), -0.2, 1.19, 0.06, 0.2, 1.28, 0.1, 0); s.lamp(0, 1.15, 0.45, '#ff4028', 1.0, r=4)
+        s.box(dark, -0.25, 1.15, 0, 0.25, 1.32, 0.06, 0.01); s.box(lampglow('#ff3020', 6), -0.2, 1.19, 0.06, 0.2, 1.28, 0.1, 0); s.lamp(0, 1.15, 0.45, '#ff4028', 0.6, r=4)
         text(s, 'LOCK 2', 0, 1.5, 0.01, 0.16, '#d8c060')
         s.put('ob_unit2', 1.4, 0.3, 0.02, 0, 0.8); s.put('ob_unit0', 1.4, -0.2, 0.02, 0, 0.8); s.put('ob_coil', -1.4, 0.6, 0.02)
         s.put('extinguisher', 1.35, -1.0, 0.25, 0, 0.8)
@@ -313,8 +317,17 @@ def zion(s):
             for i in range(n):
                 x = -Ln / 2 + (i + 0.5) * sw; t = (i + 0.5) / n; sag = 0.18 * 4 * t * (1 - t)
                 hh = R.uniform(2.45, 2.65); uv = (0, 0, 1, 1) if i % 2 else (1, 0, 0, 1)
-                m = hanging(sw + 0.12, hh, bi * 7 + i, folds=3, depth=0.07, sag=0.1, nx=16, ny=8, pins=2, uv=uv, rag=0.06)
-                two(s, oa.M('ob_sheet', ['#ffffff', '#f4ecd8', '#fff4e0'][i % 3], e=0.12), m, xf(x, top - sag - hh, (i % 2) * 0.05, R.uniform(-0.03, 0.03)))
+                v_ = (bi * 2 + i + 4) % 5; hh = hh - (0.25 if v_ == 3 else 0)
+                m = hanging(sw + 0.12, hh, bi * 7 + i, folds=4 + i % 3, depth=0.1, sag=0.14, nx=20, ny=10, pins=2, uv=uv, rag=0.1, flare=0.04)
+                two(s, oa.M('ob_sheet', ['#f0e8d8', '#d8c8a0', '#e8e0c8', '#c8c0b0', '#e0c890'][v_], e=0.05), m, xf(x, top - sag - hh, (i % 2) * 0.06, R.uniform(-0.03, 0.03)))
+                if v_ in (1, 4):
+                    # a woven cloth thrown over the cable
+                    cloth_hang(s, oa.M(f'ob_cloth{(bi + i) % 4}', '#ffffff', mode='cloth', e=0.1), x + 0.2, top - sag + 0.02, 0.24, sw * 0.55, 1.5, bi * 5 + i, folds=4, depth=0.04, sag=0.06, nx=14, ny=6)
+                    cloth_hang(s, oa.M(f'ob_cloth{(bi + i) % 4}', '#ffffff', mode='cloth', e=0.1), x + 0.2, top - sag + 0.02, -0.2, sw * 0.55, 1.1, bi * 5 + i + 1, folds=4, depth=0.04, sag=0.06, nx=14, ny=5)
+                elif v_ == 2:
+                    for sg in (-1, 1):
+                        with s.at(x, 0, 0.03, 0 if sg > 0 else PI):
+                            for j, c in enumerate(RASTA): s.panel(oa.dec('ob_scrawl', 0.8, c), -0.5 + j * 0.5, 1.7 - (j % 2) * 0.5, 0.16, 0.7, 0.7, 0, art.sub((bi * 3 + j) % 8, 4, 2))
                 for o in (-0.45, 0, 0.45): s.cc(steel(), x + o * sw, top - sag - 0.03, 0.03, 0.04, 0.08, 0.04, 0)
             s.cable(wire(), (-Ln / 2 - 0.1, top, 0), (Ln / 2 + 0.1, top, 0), 0.18, 0.012)
             droop(s, (-Ln / 2, top + 0.05, 0), (Ln / 2, top + 0.1, 0), 2, 0.3, 0.01, 0.05, bi)
@@ -393,10 +406,10 @@ def zion(s):
     for i in range(3):
         x = 4.0 + i * 2.3; s.put('ob_grow', x, 0, -13.2, 0)
         for y in (0.35, 1.15, 1.95):
-            for j in range(4): s.put(R.choice(['fern2', 'fern2', 'bush3']) if y < 1.9 else 'fern2', x - 0.72 + j * 0.48, y, -13.2, R.uniform(0, 6), R.uniform(0.5, 0.7), lod=1 if j % 2 else 0, lit='p')
+            for j in range(4): s.put(R.choice(['fern2', 'ob_tropic4', 'ob_shrub0']) if y < 1.9 else 'fern2', x - 0.72 + j * 0.48, y, -13.2, R.uniform(0, 6), R.uniform(0.4, 0.55), lod=1 if j % 2 else 0, lit='p')
         s.strip((x - 0.9, 2.4, -12.7), (x + 0.9, 2.4, -12.7), '#ffb0e0', 2.5 * LK * max(k, 0.4), d=(0, -1, 0.5))
     for i in range(6):
-        x = 3.4 + i * 1.2; s.put(R.choice(['barrel', 'barrel3']), x, 0, -12.45, i, 0.7) if i % 2 == 0 else s.put('palmlet', x, 0, -12.5, i, 0.9)
+        x = 3.4 + i * 1.2; s.put(R.choice(['barrel', 'barrel3']), x, 0, -12.45, i, 0.7) if i % 2 == 0 else s.put('ob_tropic0', x, 0, -12.5, i, 1.0)
         if i % 2 == 0: s.put('fern', x, 0.6, -12.45, i, 0.8)
     s.put('scrubber', 9.6, 0, -12.9, -0.6, 1.0, tint='#a0b0a0')
 
@@ -441,7 +454,7 @@ def zion(s):
     for z in (-10, 0, 8.5): s.stringlights((-9.7, 4.4, z), (9.7, 4.4, z + 1.5), 26, 0.8, 2300, 2.5 * kk)
     s.fill(0, 4, -1, '#a0a8b8', 3 * k, 16)
     if night:
-        s.lamp(0, 3, -12.2, '#ff3020', 5, r=10); s.lamp(-6, 4, -2, '#4060c0', 4, r=12); s.lamp(4, 4, 4, '#4060c0', 3, r=12); s.lamp(-5, 3.5, -9, '#5070d0', 3, r=10)
+        s.lamp(0, 3, -12.2, '#ff3020', 5, r=10); s.lamp(-6, 4, -2, '#4060c0', 4, r=12); s.lamp(4, 4, 4, '#4060c0', 3, r=12); s.lamp(-5, 3.5, -9, '#5070d0', 3, r=10); s.lamp(-3, 2.5, 6, '#4060c0', 2.5, r=10); s.key((-8.6, 3.2, 0.8), (-7.2, 1.4, -0.8), '#ffb070', 2.5, 50); s.lamp(-8.6, 2.2, -4.5, 2300, 1.8, r=5); s.key((-9, 3.0, 3.5), (-7.5, 1.4, 1.6), '#7090ff', 2.5, 60)
     for _ in range(14): s.fdecal(R.choice(['oil', 'stain', 'ruststain', 'dirt']), R.uniform(-9, 9), R.uniform(-12, 10), R.uniform(1, 2.5), y=0.03, ry=R.uniform(0, 6), a=0.5)
     s.litter(-9, -11, 9, 10, 24, y=0.03, kinds=('paper', 'can'))
     s.probe(0, 2, -1, (-X, 0, Z0, X, H, Z1))
@@ -483,9 +496,9 @@ def founders(s):
     s.shaft((0, ty, 0), '#ffe0b0', 4.5, 11, 0.05, top=1.6, to=(0, -1, -1.0))
     s.lamp(0, 6.5, 0, 3800, 10, rad=1.0, key=False)
     # coloured bounce off the mural and a side key for the speakers
-    s.key((3.0, 4.5, 2.5), (-1, 2.2, -2), '#ffd8b0', 12, 45); s.key((-4.5, 3.5, 0.5), (1, 2.2, -2), '#80c0ff', 5, 50)
+    s.key((3.0, 4.5, 2.5), (-1, 2.2, -2), '#ffd8b0', 18, 45); s.key((-4.5, 3.5, 0.5), (1, 2.2, -2), '#80c0ff', 6, 50)
     s.key((2, 4.5, -1), (0, 2.2, 2.5), '#ffc890', 6, 55)
-    s.fill(0, 1.0, 0, '#d0c0c0', 5, 12); s.xk = 1.2
+    s.fill(0, 1.0, 0, '#d0c0c0', 4, 12); s.xk = 1.25
     for i in range(5):
         a = (i + 0.5) / n * TAU + 3.4; p = sp(a, -0.6, Rr - 1.2); s.key(p, sp(a, 0.2), ['#ffd0a0', '#ffc0d0', '#ffd8b0', '#c0f0e0', '#ffd0a0'][i], 9, 90, key=False)
         s.ball(lampglow('#ffc080', 6), *p, 0.08, 6)
