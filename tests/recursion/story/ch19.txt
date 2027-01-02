@@ -1,0 +1,111 @@
+# 19 | Apart | Book Five | A life on the Maine coast, a life alone in New York, and one clue carried between them.
+
+== cove | The Maine coast | April 16, 2019
+set cove mist
+music tender
+play barry start
+game run kayak | Paddle into the cove
+pages 271-272
+cfg {"mode":"kayak","course":"cove","len":300}
+tip Steer toward the gray house above the shore.
+cue 0.1 271 n:calm/misty and still | Salt air. Mist over cold water. Spruce along the shore like dark handwriting.
+cue 0.6 272 helena@echo:joke/young and bold | You look like you want to buy me a drink.
+end
+
+== study | The study | April 16, 2019
+set home maine
+music mystery
+play barry start
+explore Whose life is this?
+need board | The blackboard | Barry's own equations: forking timelines and wormholes.
+273 n:wonder/sudden clarity | Equations he can't read. Then, all at once, he can. He wrote them.
+done
+need window | Writing on the glass | "What is the radius of a memory?"
+274 barry@inner:think/obsessive | What if a collapsing memory folds space, and opens a door to an earlier self?
+done
+need desk | Letters from Geneva
+274 n:think/wry | He wanted to test it beside a particle collider. She refused to risk another leak.
+done
+end
+talk
+! enter helena/helena6 door
+275 n:grief/gentle | The woman in the doorway is gaunt. For two years the weight of it has been pulling her under, and he has been the only one she could tell.
+275 barry:tender/deeply moved | You're the bravest person I know.
+275-276 helena:weary/bitter | The unraveling has started again. Relax. It hasn't reached Maine.
+276 n:sad/reflective | For him each life is new. She has lived eighty-seven years with the same man.
+277 helena:grief/anguished | Every time I go back, I erase that girl walking out to her truck.
+277 barry:tender/steadfast | Then I'll do the hoping for the two of us.
+end
+game deduce clue | What did Slade mean?
+pages 277-278
+tip Recall his last words in the hotel.
+ask 277 slade@echo:eerie/cryptic | You'll never see the whole picture. Not unless you travel the way I have. | He found another way to use the chair | He was raving | He meant more money
+ask 278 helena:scorn/tired skepticism | And how do you propose we find out, Detective? | Ask Slade himself | Build a bigger collider | Give up
+end
+talk
+! sfx rumble
+279 helena:dry/bleak | Ready to send me back again, darling?
+end
+
+== alone | Without her | April 16, 2019
+set precinct chaos
+music dread
+play barry desk
+talk
+279-280 n:confused/disoriented | His old desk. The same ink stain. All around him, detectives sit frozen, lost in memories of a burning world.
+281 barry@inner:grief/stricken | She never came to the bar. She lived this one without me.
+end
+explore Find Slade before the end
+need monitor | Search for Marcus Slade | Slade died last Christmas in San Francisco.
+281 barry@inner:cross/cursing | Dead since Christmas. Damn it.
+done
+need desk | Search for Jee-woon | Jee-woon Chercover runs Apex Venture, across the park.
+281 barry@inner:urgent/seizing on it | Chercover. Right across the park.
+done
+then door | Go
+282 n:dread/rising | Sirens. Crowds pouring underground. Half an hour of the same ending, forever.
+done
+end
+game run park | Cut across Central Park
+pages 282-283
+cfg {"mode":"car","course":"park","len":900,"car":"cruiser","siren":1}
+tip Race across the park while the phone rings.
+cue 0.5 283 jee@phone:weary/resigned | Barry? I wondered if you'd call.
+end
+
+== meadow | North Meadow | April 16, 2019
+set park doom
+music dread
+play barry start
+talk
+283-284 barry:urgent/desperate | Slade hinted there was a way to undo dead memories. Tell me!
+284 jee@phone:solemn/quietly | He believed there was a clean reset. He even did it once. That's all I know. I want to hear my parents' voices. Please, put this right.
+284-285 n:sad/still | A bird lands in the grass and watches him.
+! flash
+! freeze
+285-286 n:eerie/suspended in awe | The light reaches the meadow and holds there, while the color drains out of the world. Somewhere, Helena is in the chair.
+end
+
+== scotland | The Highlands | April 16, 2019
+set highlands dawn
+music tender
+play barry start
+cast helena/helena4 near
+talk
+286-287 n:tender/soft rain | Rain on a seventeenth-century roof in the Scottish Highlands.
+287 helena:sad/vulnerable confession | When you remember, you may feel I abandoned you. I only wanted you to have one free life. I missed you every day.
+! shift
+288 barry:joy/sudden, electrified | I was right! Slade knew how to stop dead memories!
+288 barry:firm/urgent | I won't remember this next time. You have to carry it.
+289 helena:firm/a vow | I will.
+end
+explore Walk out to the lab at dawn
+follow helena
+go path | The gravel path
+289 n:tender/loving farewell | Wet earth, moss on stone walls, sheep in the gray light. Of all their homes, he loved this one most.
+done
+then door | The guesthouse
+290 helena:tender/through tears | The chair's ready inside. Stay out here a moment longer. Look at the fields.
+290 comp:cold/serene | Deep recall standing by.
+done
+end

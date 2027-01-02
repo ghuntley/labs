@@ -218,6 +218,8 @@ buildNpmPackage {
     # Neuromancer's shared link and co-op raid rules.
     mkdir -p $out/games/neuromancer/core
     cp ${../games/neuromancer/core/net.js} $out/games/neuromancer/core/net.js
+    mkdir -p $out/games/recursion/core
+    cp ${../games/recursion/core/net.js} $out/games/recursion/core/net.js
     # Hammer's Slammers regiment net and joint operation rules.
     mkdir -p $out/games/hammers-slammers/core
     cp ${../games/hammers-slammers/core/net.js} $out/games/hammers-slammers/core/net.js

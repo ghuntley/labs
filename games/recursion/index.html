@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Recursion · Play the novel</title>
+<meta name="description" content="Play through Blake Crouch's Recursion in 23 fully voiced chapters. Investigate false memories, map a mind in the memory chair, and solve a case across two timelines with other players.">
+<meta name="theme-color" content="#07090d">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="stylesheet" href="style.css?v=fb375eb6">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/case.js":"./core/case.js?v=3ba5637d",
+"./core/cast.js":"./core/cast.js?v=090cb636",
+"./core/engines.js":"./core/engines.js?v=c97cff3c",
+"./core/game.js":"./core/game.js?v=ae62a3d9",
+"./core/layouts.js":"./core/layouts.js?v=bab3e470",
+"./core/nav.js":"./core/nav.js?v=12e5c2ff",
+"./core/net.js":"./core/net.js?v=2afa0bfc",
+"./core/tuning.js":"./core/tuning.js?v=6f20d645",
+"./core/util.js":"./core/util.js?v=e6d9bb04",
+"./js/audio.js":"./js/audio.js?v=9acd3d0f",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=fdc6b7c9",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=7fa1d971",
+"./js/gfx/course.js":"./js/gfx/course.js?v=c2fec914",
+"./js/gfx/dress.js":"./js/gfx/dress.js?v=109475b5",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=11c00f4f",
+"./js/gfx/geo.js":"./js/gfx/geo.js?v=d531c717",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=f4e41ee0",
+"./js/gfx/looks.js":"./js/gfx/looks.js?v=d09961d8",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=0928c5ef",
+"./js/gfx/models.js":"./js/gfx/models.js?v=6b5c126d",
+"./js/gfx/people.js":"./js/gfx/people.js?v=91dd1b09",
+"./js/gfx/pom.js":"./js/gfx/pom.js?v=fa512514",
+"./js/gfx/post.js":"./js/gfx/post.js?v=08b8e738",
+"./js/gfx/quality.js":"./js/gfx/quality.js?v=b6bd108c",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=af1d6357",
+"./js/gfx/sets.js":"./js/gfx/sets.js?v=1477a490",
+"./js/gfx/sets1.js":"./js/gfx/sets1.js?v=f9b8485e",
+"./js/gfx/sets2.js":"./js/gfx/sets2.js?v=5607c08f",
+"./js/gfx/sets3.js":"./js/gfx/sets3.js?v=aee405c7",
+"./js/gfx/sight.js":"./js/gfx/sight.js?v=f1917f95",
+"./js/gfx/signs.js":"./js/gfx/signs.js?v=d9313238",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=e046c23c",
+"./js/gfx/surface.js":"./js/gfx/surface.js?v=feff9517",
+"./js/gfx/three.js":"./js/gfx/three.js?v=2edd75c9",
+"./js/gfx/view.js":"./js/gfx/view.js?v=3c37fa74",
+"./js/hud.js":"./js/hud.js?v=54930c15",
+"./js/input.js":"./js/input.js?v=06981f60",
+"./js/live.js":"./js/live.js?v=14d7a432",
+"./js/main.js":"./js/main.js?v=c7dd0e9a",
+"./js/synth.js":"./js/synth.js?v=4122e45b",
+"./js/trailer.js":"./js/trailer.js?v=ce316bc5",
+"./story/ch0.js":"./story/ch0.js?v=8dced517",
+"./story/ch1.js":"./story/ch1.js?v=30ddbc7b",
+"./story/ch10.js":"./story/ch10.js?v=63a27332",
+"./story/ch11.js":"./story/ch11.js?v=bc773458",
+"./story/ch12.js":"./story/ch12.js?v=6ebb86b5",
+"./story/ch13.js":"./story/ch13.js?v=4f9580cc",
+"./story/ch14.js":"./story/ch14.js?v=ee9f4fe4",
+"./story/ch15.js":"./story/ch15.js?v=68e6c273",
+"./story/ch16.js":"./story/ch16.js?v=cb8efafe",
+"./story/ch17.js":"./story/ch17.js?v=82edbeab",
+"./story/ch18.js":"./story/ch18.js?v=b504a6ac",
+"./story/ch19.js":"./story/ch19.js?v=ccdca7eb",
+"./story/ch2.js":"./story/ch2.js?v=526318a0",
+"./story/ch20.js":"./story/ch20.js?v=6696c795",
+"./story/ch21.js":"./story/ch21.js?v=7152836b",
+"./story/ch22.js":"./story/ch22.js?v=0f694dbe",
+"./story/ch23.js":"./story/ch23.js?v=d47edcfd",
+"./story/ch3.js":"./story/ch3.js?v=6a77dd0a",
+"./story/ch4.js":"./story/ch4.js?v=fb09f8d3",
+"./story/ch5.js":"./story/ch5.js?v=c52202e2",
+"./story/ch6.js":"./story/ch6.js?v=03ae31bd",
+"./story/ch7.js":"./story/ch7.js?v=5df80b1e",
+"./story/ch8.js":"./story/ch8.js?v=ae8df5a1",
+"./story/ch9.js":"./story/ch9.js?v=f73f0749",
+"./story/index.js":"./story/index.js?v=ec0ff606"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=c7dd0e9a"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="view" aria-label="Game view"></canvas>
+  <div id="surface"></div>
+
+  <div id="hud" hidden>
+    <div id="tl">
+      <div id="where"><span id="chap"></span><span id="date"></span></div>
+      <div id="card" hidden><div id="cardk" class="lbl"></div><div id="cardt"></div><div id="cards"></div></div>
+      <div id="goal" hidden>
+        <div id="goalt"></div>
+        <div id="meter" class="bar" hidden><i></i></div>
+        <div id="goaln"></div>
+        <ol id="todo"></ol>
+      </div>
+      <div id="toast" hidden aria-live="polite"><div id="toastk" class="lbl"></div><div id="toastt"></div></div>
+    </div>
+    <div id="tr">
+      <div id="trtop">
+        <div id="stats"><div id="score">0</div><div id="net"></div></div>
+        <button id="pauseb" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+      </div>
+      <div id="pop"></div>
+      <div id="linkbox" hidden><span id="linkl"></span><div id="linkbar" class="bar"><i></i></div></div>
+      <ul id="crew"></ul>
+    </div>
+    <div id="compass" hidden></div>
+
+    <div id="bottom">
+      <div id="hint"></div>
+      <div id="caption"></div>
+      <button id="prompt" hidden><kbd>E</kbd><span id="promptt"></span></button>
+      <div id="gauge" hidden>
+        <div id="gaugel"></div>
+        <div id="track"><i id="zone"></i><b id="needle"></b></div>
+      </div>
+      <div id="sub" hidden aria-live="polite"><div id="who"></div><div id="line"></div></div>
+      <div id="ask" hidden>
+        <div id="askw"></div>
+        <div id="askq"></div>
+        <div id="timer" class="bar" hidden><i></i></div>
+        <div id="opts"></div>
+      </div>
+    </div>
+    <button id="skip" hidden aria-label="Next line"><span id="skipt">Next</span></button>
+    <div id="side">
+      <button id="echob" hidden><kbd>Q</kbd><span id="echot">Echo</span></button>
+      <button id="nameb" hidden><kbd>N</kbd><span>Accuse</span></button>
+      <button id="sigb" hidden><kbd>G</kbd><span>Signal</span></button>
+    </div>
+    <div id="touch" data-game-controls hidden>
+      <div id="stick"><i></i></div>
+      <button id="t-act">Use</button>
+    </div>
+  </div>
+
+  <section id="title" class="screen" hidden>
+    <div class="panel">
+      <div class="kicker">After the novel by Blake Crouch</div>
+      <h1>Recursion</h1>
+      <p class="tag">Some memories belong to a life that never happened.</p>
+      <nav class="menu">
+        <button id="play" class="primary"><b id="playt">Begin</b><small id="plays"></small></button>
+        <button id="chapters"><b>Chapters</b><small id="chaps"></small></button>
+        <button id="coop"><b>Echoes</b><small>Co-op investigation across two timelines</small></button>
+        <div class="row"><button id="settings">Settings</button><button id="about">About</button></div>
+      </nav>
+      <div class="foot"><span id="host"></span><a href="../">All games</a></div>
+    </div>
+  </section>
+
+  <section id="pausemenu" class="screen" hidden>
+    <div class="panel">
+      <div class="kicker" id="pausek">Paused</div>
+      <h2 id="pauset"></h2>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="skipg"><b>Skip this challenge</b></button>
+        <button id="restart"><b>Restart scene</b></button>
+        <div class="row"><button id="recap">Recap</button><button id="psettings">Settings</button></div>
+        <button id="quit"><b>Save and quit</b></button>
+      </nav>
+      <p id="pausenote"></p>
+      <div id="clues"></div>
+    </div>
+  </section>
+
+  <section id="result" class="screen" hidden>
+    <div class="panel">
+      <div class="kicker" id="resk"></div>
+      <h2 id="rest"></h2>
+      <p id="resn"></p>
+      <div id="ress"></div>
+      <dl id="resd"></dl>
+      <nav class="menu">
+        <button id="next" class="primary"><b>Next chapter</b><small id="nexts"></small></button>
+        <button id="again"><b>Play again</b></button>
+        <button id="home"><b>Main menu</b></button>
+      </nav>
+    </div>
+  </section>
+
+  <section id="sheet" class="screen" hidden>
+    <div class="sheet">
+      <header><h2 id="sheett"></h2><button id="close" aria-label="Close">✕</button></header>
+      <div id="sheetb" class="scroll"></div>
+    </div>
+  </section>
+
+  <div id="loading"><div class="spin"></div><div id="loadtext">Remembering</div></div>
+  <div id="error" hidden><h2>Something slipped</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p style="color:#fff;padding:2em">Recursion needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

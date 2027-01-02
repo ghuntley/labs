@@ -25,6 +25,7 @@ import { rendezvousWithRama } from './rendezvous-with-rama.mjs';
 import { templeos } from './templeos.mjs';
 import { wrinkleInTime } from './wrinkle-in-time.mjs';
 import { neuromancer } from './neuromancer.mjs';
+import { recursion } from './recursion.mjs';
 import { hammersSlammers } from './hammers-slammers.mjs';
 import { readyPlayerOne } from './ready-player-one.mjs';
 import { howlingDark } from './howling-dark.mjs';
@@ -717,6 +718,7 @@ export const registry = new Map([
   ['templeos', templeos(exact, integer)],
   ['wrinkle-in-time', wrinkleInTime(exact, integer)],
   ['neuromancer', neuromancer(exact, integer)],
+  ['recursion', recursion(exact, integer)],
   ['hammers-slammers', hammersSlammers(exact, integer)],
   ['ready-player-one', readyPlayerOne(exact, integer)],
   ['howling-dark', howlingDark(exact, integer)],

@@ -1,0 +1,128 @@
+# 15 | Save Point | Book Three | Beneath Midtown and up through Hotel Memory, every failed attempt becomes a map for the next.
+
+== cellar | The Diplomat | November 7, 2018
+set tunnel brick
+music tense
+play barry start
+cast helena/helena2 near
+follow helena
+talk
+172 n:noir/sly | A flash of Barry's badge in a Midtown dive buys them the cellar door.
+172 carla:dry/bored | No lights down there. Oh, you brought one. Good for you.
+end
+explore Find the way under the hotel
+need j1@echo | Remember the route | Helena scouted this in the future: second junction, then the far door.
+173 helena:whisper/focused | Second junction. We walked this together, in the future.
+done
+then door | Force the door
+done
+end
+game hold pry | Pry open the boiler room
+pages 173-174
+cfg {"mode":"force","time":4,"label":"Pry"}
+tip Press in rhythm to lever the door open.
+cue 0.5 174 helena:whisper/low | Servers on sixteen. Lab on seventeen. Slade on twenty-four.
+end
+
+== room | Room 825 | November 7, 2018
+set hall default
+music tense
+play barry hall
+cast helena/helena2 hall2
+cast guest door
+talk
+174-175 n:tense/whispering | A light sweeps down the stairwell. They duck onto the eighth floor, straight into a guest carrying an ice bucket.
+175-176 guest:fear/pleading | Please. I only came to undo one mistake. I stayed with him fifteen years too long.
+176 helena:calm/reassuring | Nobody's going to hurt you.
+! leave guest
+! put barry inside
+! put helena inside2
+176-177 n:tense/curious | On the table, a journal holding the memory the woman meant to return to. Helena takes a small silver disc from her pocket.
+177 barry:confused/alarmed | What is that?
+177 helena:firm/brisk | A mnemonic flare. It burns this second in deep. I'm making a save point.
+! sfx flare
+! flash
+177 n:eerie/quick | A blink, and the same room. Somewhere in between, Helena reached the chair.
+177-178 helena:surprise/gasping, fierce relief | You're alive!
+end
+game deduce loop | Learn from the attempt that failed
+pages 178-179
+tip Use what Helena saw in the dead timeline.
+ask 178 helena:urgent/rapid | Slade was waiting in the penthouse. You never made it out of the elevator. | Skip the penthouse | Take the stairs to the penthouse | Wait here
+ask 178 helena:tense/rapid | Jee-woon was heading for the pod to overwrite us. | Go straight to seventeen and stop him | Cut the power | Call Gwen
+ask 178 helena:dread/grim | In twelve minutes everyone in this building remembers that attempt. | We have twelve minutes | We have all night | They already know
+end
+talk
+179-180 n:eerie/hushed | In the elevator's smoked mirrors, endless copies of them curve away into the dark.
+180 barry:warm/quiet | Thanks for coming back for me.
+180 helena:dry/tight smile | Try to stay in one piece this time.
+end
+
+== floor | The seventeenth floor | November 7, 2018
+set floor default
+music chase
+play barry start
+cast helena/helena2 near
+follow helena
+game sneak floor17 | Reach the lab before Jee-woon crosses
+pages 180-184
+cfg {"route":"floor17","guards":4,"loop":1,"limit":75}
+tip If you're caught, Helena rewinds to the save point. Gray echoes show where you were seen.
+cue 0.1 180 helena:whisper/urgent whisper | The lab's at the end. Stay low.
+cue 0.5 181-182 n:urgent/driving | In one attempt the guards catch Barry in the corridor, and Helena reaches the chair to try again.
+cue 0.8 183 helena@echo:firm/strained | We'll get the next one right.
+end
+
+== lab17 | Slade's lab | November 7, 2018
+set lab hotel
+music dread
+play barry meet
+cast helena/helena2 meet2
+cast slade/slade2 down
+talk
+! shift
+184-185 n:urgent/breathless | On the third pass they break through. Slade goes down. Barry hauls Jee-woon out of the pod seconds too early for him, and Jee-woon does not get up.
+185 helena:angry/shaking with fury | I'm wiping every line of it.
+185-186 slade:weary/pained, amused | Thirteen years for you. For me? Lifetimes. So many my mind is cracking. This hotel is my last project.
+186 slade:cross/to Barry, bitter | Strange way to thank the man who gave you back your daughter.
+186 barry:angry/raw | She's gone again because of you!
+end
+game deduce debate | Answer Slade
+pages 186-187
+tip Hold your ground.
+ask 186 slade:grand/fevered conviction | Why accept tragedy when you can undo it? What you defend is a prison. | One man's cure erased another woman's son | Progress is always good | Nobody gets hurt
+ask 187 helena:cold/cutting | You skipped the part in San Francisco where you betrayed me. | That life came back to me | I forgive you | It doesn't matter
+ask 187 slade:sly/tempting | Go back. Save your mother's memories. | Once the world knows, there's no way back | Maybe you're right | Tell me how
+end
+talk
+188 slade:eerie/cryptic smile | You'll never see the whole picture. Not unless you travel the way I have.
+! dark
+188 n:dread/abrupt | The hum dies. Every light goes out.
+end
+
+== blackout | Blackout | November 7, 2018
+set floor dark
+music chase
+play barry start
+talk
+188-189 n:tense/breathless | Slade bolts into the dark. Gunfire rattles down the hall, and then he is silent on the floor.
+189 barry:urgent/shouting | Detective Sutton! NYPD!
+! enter gwen ahead
+190 gwen:surprise/shocked | Barry? What are you doing here?
+190 barry:urgent/desperate | Get your team out!
+190 gwen:tense/strained | It's not my team.
+! enter soldier flank
+190 soldier:cold/barking | Heat signature in the room behind you.
+end
+game hold last | Buy Helena time
+pages 190-191
+cfg {"mode":"steady","time":6,"label":"Hold the corridor","alarm":1,"still":1}
+tip Keep the corridor covered while Helena reaches the chair.
+cue 0.2 190 barry:urgent/screaming | Helena, run!
+cue 0.7 190 gwen:angry/anguished | Barry, get down!
+end
+talk
+! flash
+191 n:solemn/fading | The strike team floods the hall. White light, then darkness. This time, no one is coming back for him.
+! fade
+end

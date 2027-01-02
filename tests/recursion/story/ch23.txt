@@ -1,0 +1,87 @@
+# 23 | Lived Forwards | Epilogue | Back on the first timeline, Barry has one day to stop the man who started everything.
+
+== brunch | The first timeline | November 4, 2018
+set cafe day
+music tender
+play barry seatA sit
+cast julia seatB sit
+talk
+319 julia:curious/concerned | Are you all right?
+319 n:calm/settling | No Ann Voss Peters. No Hotel Memory. No Helena. For everyone on Earth but him, the past happened once.
+320 julia:warm/pleasantly surprised | You seem better.
+end
+explore Notice what is here
+need river | The river
+320-321 n:calm/peaceful | Tour boats on the Hudson. Contrails overhead. Nothing threatens to shift.
+done
+need empty@echo | A fading echo
+320 n:tender/bittersweet | He could tell Julia exactly who their daughter became. It aches, and it no longer breaks him.
+done
+end
+talk
+! put barry seatA
+! pose barry sit
+321 barry:tender/open and sincere | I was angry with you for years. I think we were only ever meant for a season. And I wouldn't give back one second of it.
+321-322 julia:grief/tearful relief | All this time I thought you wished we'd never met.
+322 barry:tender/gently | I was just hurting.
+322 julia:warm/squeezing his hand | I'm sorry too, Barry.
+end
+
+== dogpatch | Unit 7 | November 5, 2018
+set loft dogpatch
+music noir
+play barry start
+cast slade/slade3 host
+talk
+322-323 n:noir/fog-bound | Fog over the San Francisco shipyards. A third-floor loft. The man who opens the door is forty-six and frightened.
+end
+explore See what Slade has been studying
+need table | A sports almanac | Final scores of the 1990s, underlined.
+323 barry:dry/dry | Light reading?
+done
+need shelf | Decades of stock charts | Thirty-five years of share prices.
+323 slade:tense/nervous | I'm a research assistant. At Ion.
+done
+need papers | Printed lottery numbers | Old winning numbers, page after page.
+323 slade:cross/snatching them away | That's private. Why are you here?
+done
+end
+game deduce arrest | Confront Marcus Slade
+pages 323-324
+tip Lay out the case he hasn't committed yet.
+ask 323 slade:tense/defensive | What crime are you investigating? | One planned for tonight | One from last year | Nobody's
+ask 324 slade:fear/faltering | What does that have to do with me? | You mean to steal your boss Helena Smith's work | Nothing at all | You're a witness
+ask 324 slade:angry/desperate | I don't know what you're talking about. | Your plan works. And it ends the world | Then forget I came | Tell me about Ion
+end
+talk
+! sfx buzz
+324 n:tense/tightening | His phone lights up. A message from Helena. She can meet him in two hours.
+! sfx click
+324 n:cold/stark | Three steps toward the door, Barry hears the hammer fall on an empty chamber. Then again.
+324-325 barry:cold/calm and final | I was here this afternoon, Marcus. I needed to see it for myself.
+325 n:solemn/closing a door | Barry takes him in. Whatever else might have been ends in this room. The chair will never leave the lab at Ion.
+end
+
+== kettle | Monk's Kettle | November 5, 2018
+set bar kettle
+music tender
+play barry start
+cast helena/helena7 seatB sit
+explore Find her
+go seatA | Take the stool beside her
+325 n:tender/nervous and warm | A wood-paneled bar in the Mission. At the far end, alone with her laptop, in smudged glasses and a worn gray sweater.
+done
+end
+talk
+! pose barry sit
+325-326 n:tender/swelling gently | Six lifetimes. Every goodbye. Every hello. She has no idea who he is.
+326 barry@inner:hope/trembling with hope | Will you know me? Will you believe me?
+326 n:hope/suspended on the edge | He turns to her. She looks up. And he says...
+? And he says...
+* You look like you want to buy me a drink.
+326 barry:joke/nervous, warm, smiling | You look like you want to buy me a drink.
+* Let the moment speak for itself.
+326 n:tender/a smile in the voice | Some moments don't need remembering. Only living.
+end?
+! fade
+end

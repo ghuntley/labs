@@ -1,0 +1,123 @@
+# 7 | Hotel Memory | Book One | A midnight confession leads Barry through the snow to a hotel that doesn't exist.
+
+== back | The last train | November 5, 2018
+set train night
+music noir
+play barry seatA sit
+cast oldman aisle
+talk
+55 oldman:warm/courtly and gentle | Ticket, please. Forgive me for waking you, Mr. Sutton.
+! leave oldman
+! sfx buzz
+55 joe@phone:plead/shaky voicemail | It's Joe Behrman. Please call me back. I have to talk to you.
+56 joe@phone:grief/sobbing | They swore nobody would ever know. I had a good life. A beautiful boy. But I wasn't there for Franny.
+56 barry:firm/pressing | Did you know Ann?
+56 joe@phone:sad/broken | I was married to her.
+end
+game deduce call | Get answers before the line drops
+pages 56-57
+tip Ask what matters.
+cfg {"mode":"talk"}
+ask 56 joe@phone:weary/ashamed | There was an ad in the classifieds. Would you like a do-over? | What is FMS, Joe? | Which newspaper? | How much did it cost?
+ask 57 joe@phone:fear/hushed | It's people like me. You have to see it yourself. | Where do I go? | Are you drunk? | Turn yourself in.
+end
+talk
+57 joe@phone:urgent/hurried whisper | A hotel on East Fiftieth, between Lexington and Third. By an all-night diner. The only way in is the garage.
+57 joe@phone:fear/terrified | These people are powerful. When Franny remembered, they came for us.
+! sfx hangup
+58 barry@inner:tense/steadying himself | You are Barry Sutton. You're on a train. The past can't change. It's just a puzzle.
+end
+
+== snow | East Fiftieth Street | November 6, 2018
+set street snow
+music noir
+play barry start
+talk
+58-59 n:noir/hushed and wintry | After midnight, snow pours from a pink sky and muffles Manhattan.
+end
+explore Find the way into the hotel
+need neon | The red neon sign | McLachlan's: open 24 hours.
+59 barry@inner:think/low | McLachlan's. Open all night. This is the block.
+done
+see shops | The shuttered storefronts
+59 n:calm/passing | A bodega, a liquor store, a boutique, a bank. All dark.
+done
+then ramp | The dark driveway
+59 n:dread/slow build | A ramp slopes under a gothic tower wedged between two glass giants. A steel door. A camera.
+! sfx gate
+60 n:tense/startled | Then the gears turn, and the door rises on its own.
+done
+end
+
+== lobby | HM | November 6, 2018
+set hotel default
+music jazz
+play barry start
+cast tonya bar
+cast amor seatB sit
+cast man seatC sit
+talk
+60-61 n:eerie/languid and strange | An empty elevator carries him up into slow jazz, dark wood and cigar smoke. Above the old mail slots, two letters. H. M.
+end
+explore Listen in at the bar
+need seatA | Take a stool
+61 tonya:sly/velvety | What are you drinking?
+61 barry:dry/wary | Dealer's choice.
+done
+need listen | Overhear the two guests | Amor, an architect, goes back tomorrow to build his masterpiece.
+61-62 man:curious/nervous | Have they given you a date, Amor?
+62 amor:proud/frail satisfaction | Tomorrow. I was an architect. There's a building I never dared to chase. My masterpiece.
+62 man:shy/guilty | Isn't this selfish?
+62 amor:firm/genteel certainty | They're our memories. Who else has a claim on them?
+done
+need napkin | The napkin | Gold letters: HOTEL MEMORY.
+62 barry@inner:dread/realizing | Hotel Memory.
+done
+end
+talk
+! warp
+62 barry:confused/slurring, alarmed | Tonya. What is this place?
+63 tonya:cold/smooth | Vince will see you to your room.
+! enter vince near
+63 barry:weary/struggling | I'm a cop.
+63 vince:cold/flat | So was I.
+63-64 n:eerie/drifting away | Room fourteen fourteen, its number drifting in light across the door. Through the snow, the crown of the Chrysler Building. Then nothing.
+end
+
+== session | The session | November 6, 2018
+set lab hotel
+music dread
+play barry seat recline
+cast stranger/slade2 near
+talk
+64 n:dread/cold | He wakes strapped into a black leather chair. In an alcove waits a smooth white pod, shaped like an egg.
+64 stranger:sly/soft and courteous | You're a fortunate man, Detective. What I'm about to give you is beyond anything you've wished for.
+65 stranger:cold/interrogating | Did you tell anyone about Ann Voss Peters?
+? Barry told Gwen on Sunday.
+* Lie.
+65 barry:firm/steady lie | No one.
+* Say nothing.
+65 stranger:sly/amused | I'll take that as a no.
+end?
+66 stranger:cold/precise | Describe the last evening you spent with your daughter.
+66 barry:angry/roaring, straining | Get away from me!
+66-67 stranger:cold/icy calm | Answer, or this ends badly for you. Computer, start session.
+67 comp:cold/serene machine | New session beginning.
+end
+game map lastnight | The last night
+pages 71-73
+cfg {"goal":120,"dark":1}
+tip The chair pulls the night out of him. Gather what is true.
+bit October 25, 2007 | 71 barry:weary/hollow | October twenty-fifth. Eleven years ago. Game two of the World Series.
+bit A turquoise sweater | 72 barry:sad/trembling | Meghan in the doorway. Jeans. That turquoise sweater. Ten days short of sixteen.
+bit Ice cream with friends | 72 barry:sad/strained | She wanted to meet her friends for ice cream. I told her home by ten.
+bit The words he may not have said | 73 barry:grief/breaking down | I think I called out that I loved her. I don't know. I think I just kept watching the game.
+fake A summer afternoon
+fake Julia beside him
+end
+talk
+73 stranger:tender/unsettling gentleness | Thank you, Barry.
+73 barry:grief/shattered | What was the point of that?
+73 stranger:sly/whisper | I'll show you.
+! fade
+end

@@ -1,0 +1,105 @@
+# 11 | A Second Life | Book Two | Barry lives eleven stolen years, and Helena runs to the edge of the map.
+
+== home | The morning after | October 26, 2007
+set home morning
+music tender
+play barry/barry2 counter
+cast julia/julia2 kitchen
+talk
+109-110 julia:tease/playful | She knew exactly which parent to ask. Honey, what's wrong? You look haunted.
+110-111 n:tender/overwhelmed | He lies beside her while she reads, hiding his tears, terrified it will all vanish.
+end
+explore Walk through the museum of your old life
+need hall | Check on Meghan
+112 n:wonder/reverent whisper | Morning. Through the gap in her door, he hears his daughter breathing.
+done
+need kitchen | Make coffee
+113 barry@inner:warm/disbelieving joy | Same mug. Same cabinet. I forgot all of this.
+done
+need table@echo | The other eleven years
+112 n:sad/receding | The gray years are already fading, like a nightmare after waking.
+done
+see desk | The roll-top desk
+113 n:calm/fond | The desk where he paid the bills. The corner where the Christmas tree stood.
+done
+then door | Sit on the porch
+113-114 barry:whisper/a prayer | If you can hear me, don't take this away. I'll do anything.
+done
+end
+
+== offer | The offer, again | October 22, 2007
+set office default
+music mystery
+play helena desk
+cast jee guest
+talk
+124-125 jee:sly/smooth and smiling | My employer is very impressed with your work.
+125 helena@inner:joy/stunned exhilaration | It worked. I'm back.
+126 jee:curious/expectant | So. Will you come and work for Marcus Slade?
+126 helena:sly/perfectly pleasant | I'd love to.
+end
+
+== road | North | October 2007
+set coast day
+music road
+play helena start
+talk
+127 n:hope/liberated | She empties her accounts, packs six beloved books and a photograph of her parents, and flips a dime. Tails. North.
+end
+game run coast | Disappear up the coast
+pages 127-129
+cfg {"mode":"car","course":"coast","len":1400,"car":"jeep"}
+tip Keep the Jeep on the coast road.
+cue 0.1 128 n:calm/wistful travelogue | Cliffs and fog. A fire at Timber Cove. She crushes her phone under her boot so he can never use her parents to find her.
+cue 0.5 129 n:wonder/sweeping | Black sand on the Lost Coast. Redwoods. Then north into Canada, into the first snow.
+end
+
+== chess | Queens | December 2007
+set flat queens
+music tender
+play barry/barry2 watch
+cast bmom seatA sit
+cast meg seatB sit
+talk
+119-120 n:warm/contented | Every dinner feels like a pardon. Julia watches him sometimes, like a picture hanging crooked.
+122 n:calm/easy | He turns down a promotion. He runs. He stops smoking.
+123 n:sad/bittersweet | His mother has five good years left. Knowing that, he finds, is its own kind of gift.
+123 bmom:tease/fondly curious | Since when are you so thoughtful?
+123 barry:joke/smiling | Must be turning forty.
+124-126 n:eerie/musing | Parties he's been to. Cases he's solved. Is déjà vu only the shadow of a life that was undone? And then the days run together, and it is simply life.
+end
+
+== yukon | Marie Iden | 2008–2010
+set bar tavern
+music tender
+play helena/marie bar
+talk
+129-130 n:calm/lonely | In Haines Junction, Yukon, she pours drinks as Marie Iden. Later, in Anchorage, she records the fading memories of strangers under another borrowed name.
+130-131 helena@inner:solemn/resolute | The chair stays unbuilt. And the only copy left is locked in my head.
+end
+
+== care | Room 117 | August 2010
+set care day
+music tender
+play helena/marie start
+cast dorothy/dorothy2 chair sit
+talk
+131-132 clerk@intercom:warm/kindly | Room one seventeen, hon. End of the hall.
+132 n:sad/gentle | Her mother sits by the window, facing the Rockies. She does not know her.
+133 dorothy:confused/frail and slow | Have you seen Nance?
+133 helena:grief/confessing through tears | Mama, I built the chair for you. And I made something terrible. I'm so sorry.
+end
+explore Share the photographs
+need photo | The old photographs
+134 n:tender/softly | She holds up each picture and says the names. She can't choose her mother's memories for her. Only offer her own.
+done
+need window | Storm over the peaks
+134 dorothy:wonder/drifting, serene | We used to hike to Lost Lake. Freezing water and warm rocks. The sky was nearly purple.
+! sfx thunder
+done
+end
+talk
+135 dorothy:tender/suddenly clear and fierce | I have always been so proud of you. Nothing I ever made comes close.
+135 helena:grief/weeping | I'm sorry I couldn't save you.
+135 n:sad/barely above a whisper | When she lets go, the stranger is back.
+end

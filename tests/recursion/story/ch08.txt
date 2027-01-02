@@ -1,0 +1,90 @@
+# 8 | Deep Recall | Book One | Slade runs the test Helena refused to sanction, and the same morning happens twice.
+
+== storm | Day 515 | March 29, 2009
+set rig storm
+music storm
+play helena door
+talk
+67-68 n:tense/over a howling gale | Eighty-mile gusts. Helena clips her harness to the safety line. Her whole team has resigned rather than follow Slade. Only Sergei stayed.
+end
+game hold gale | Cross the deck in the gale
+pages 68
+cfg {"mode":"steady","time":7,"label":"Lean into the wind","to":"edge"}
+tip Keep your balance against the gusts.
+cue 0.2 68 helena@inner:cross/through gritted teeth | He wouldn't let me leave even if I asked.
+cue 0.75 68 n:angry/raw release | Clipped to the rail at the northwest corner, she screams back at the sky.
+end
+
+== knock | Day 598 | June 20, 2009
+set suite day
+music dread
+play helena start
+cast slade door
+talk
+! sfx knock
+68-69 slade:warm/false concern | Sorry I woke you. They tell me you aren't eating.
+69 helena:angry/hoarse and furious | My mother's in a care home and you won't let me call my father. Let me go.
+70 slade:sly/persuasive | The pod is ready. We test in ten minutes. Come and finish what we started, or be on the helipad at noon with nothing.
+end
+
+== test | The test | June 20, 2009
+set lab pod
+music dread
+play helena console
+cast slade console2
+cast wilson console3
+cast sergei console4 work
+cast reed pod
+cast jee door
+talk
+73-74 n:tense/clinical unease | Behind the glass stands Reed King, gaunt and shivering. On his shoulder, a fresh tattoo. Miranda.
+74 jee:whisper/oily whisper | Good to have you back.
+75 slade@intercom:calm/coaxing | Reed, next time we meet, remind me that my mother was called Susan.
+75 reed@intercom:fear/nervous | Okay. Okay, I'm in.
+76 helena:cross/sharp | Why a tattoo?
+76 slade:cold/matter-of-fact | Pain encodes. If this works, we'll be toasting it with champagne before the hour is out.
+end
+game hold monitor | Watch the deep recall
+pages 77-79
+cfg {"mode":"steady","time":8,"label":"Track the signal","alarm":1}
+tip Follow Reed's signal as it is driven past the limit.
+cue 0.1 77 wilson:tense/clinical | Isolation sealed. Coherence climbing past the safe threshold.
+cue 0.4 78 sergei:firm/terse | Firing the stimulators.
+cue 0.65 78 wilson:urgent/alarmed | Marcus, his pattern is destabilizing. We have to pull him out.
+cue 0.85 79 slade:cold/unmoved | Run it again.
+end
+talk
+79 helena:angry/shouting | Pull him out!
+79 slade:cold/calm | The door is locked. This is what changing the world feels like.
+80 n:urgent/rising to a cut | Helena seizes a chair and hurls it at the glass.
+! freeze
+end
+
+== again | Day 598, again | June 20, 2009
+set suite day
+music mystery
+play helena start
+cast slade door
+talk
+! sfx knock
+! deja
+88-89 n:eerie/uncanny repetition | A knock at the door. Nine fifty. The same morning. Only now Slade is holding champagne and a disc.
+90 slade:proud/barely contained glee | We did it. But we can't drink until ten fifteen. Watch this first.
+end
+explore Find what changed
+need tv | Watch the recording | Yesterday Reed stopped the tattoo halfway: "M-i-r-a-n".
+90-91 reed@tv:joy/overwhelmed, gasping | Stop! I'm back. It worked. Your mother's name is Susan!
+done
+need clock | The clock | Slade is waiting for 10:15.
+91 helena@inner:weary/fed up | Whatever this is, I'm done with this rig. I'll go home to Colorado and just be with her.
+done
+need table@echo | Something that hasn't happened | A gray memory: Reed in the pod, the tattoo complete.
+92 helena@inner:confused/dizzy | There's another version of this morning. Pressing in.
+done
+end
+talk
+! shift
+91-92 n:fear/sudden | Blood runs from both their noses. A gray half hour crashes into place.
+92 helena:fear/shaken | What just happened?
+92 slade:grand/triumphant, reverent | You didn't build a chair for reliving memories, Helena. You built a door back into them.
+end
