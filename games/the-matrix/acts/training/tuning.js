@@ -54,6 +54,10 @@ export const TUNE = {
   readRounds: 3, readSpeed: 0.35,
   readRepeatSec: 0.14, readFirstSec: 0.3, // stick stepping: a flick moves one column, holding runs on
   readDragRad: 0.16,          // drag per column (about 25 px of finger travel)
+  // staging
+  jackReachM: 0.66,           // how far ahead `pull_plug` grips
+  jackGripSec: 0.5, jackPullSec: 0.85,
+  biteSec: 1.2, sipSec: 1.6,  // until the hand has left the mouth again
   // safety timeouts so nobody is ever stuck
   activityMaxSec: 90, struggleMaxSec: 40, gaugeMaxSec: 60,
 };

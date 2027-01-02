@@ -266,6 +266,17 @@ export async function to(g, set, o = {}) {
 }
 export function black(g, c = [0, 0, 0]) { g.post.fade = 1; g.post.fadeColor = c; }
 export const WHITE = [1, 1, 1];
+// Stand `a` beside the head of whoever lies in the jack chair `body` occupies, within reach of the jack.
+export function atJack(a, body, side = -1) {
+  const jack = body.at(0, 0.95, -0.8), p = body.at(side * TUNE.jackReachM, 0, -0.72);
+  stand(a, [...p, yawTo(p, jack)]); a.solid = false; a.ik = { handR: jack };
+  return jack;
+}
+// Pull that jack: the hand holds it until the clip draws back.
+export async function pullJack(g, a) {
+  a.anim('pull_plug');
+  await W(g, TUNE.jackPullSec); a.ik = {}; g.sfx('jack_out');
+}
 export async function jackIn(g, a) { g.sfx('jack_in'); g.fx('jack_in', { pos: a.eye, actor: a }); a.anim('spasm'); shake(g, 0.3); await W(g, 0.8); g.grade({ whiteout: 1 }); await g.fadeOut(0.4, WHITE); g.grade({ whiteout: 0 }, true); }
 
 // Intercut to the crew watching on the main deck, then return.

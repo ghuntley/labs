@@ -259,7 +259,7 @@ export default {
       const neo = hero(g, 'neo:ship', [4.5, 0, 5, -2.4], { walkOnly: true, cam: TUNE.deckCam });
       const tank = npc(g, 'tank:ship', [3.6, 0, 5.6, 1.2], { held: { handR: 'disk' } }); face(neo, tank);
       g.music('ship', { level: 0.4 });
-      await cut(g, () => talk(g, ['load.1', () => tank.anim('give'), 'load.2'], { kinds: ['medium', 'close'] }));
+      await cut(g, () => talk(g, ['load.1', () => tank.anim('shrug'), 'load.2'], { kinds: ['medium', 'close'] }));
       tank.walk([0, 0, -5.6, Math.PI], { speed: 2.4 });
       await use(g, 'beside0', 'Jack in', 'Get in the chair');
       g.control('none');
