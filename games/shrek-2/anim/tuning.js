@@ -68,7 +68,7 @@ export const ANIM = {
   // pairs
   pairRangeBodies: 1.25, pairMaxShiftFrac: 0.45,
   // contact, as shares of body height (ballGap of both arms together)
-  hugPress: 0.01, kissGap: 0.006, slowGap: 0.03, ballGap: 0.2,
+  hugPress: 0.01, kissGap: 0.006, slowGap: 0.03, ballGap: 0.2, lapCloth: 0.012,
 
   // quadrupeds
   quadWalkDuty: 0.65, quadTrotDuty: 0.42, quadGallopDuty: 0.3,

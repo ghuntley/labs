@@ -3,7 +3,7 @@ import { clamp, lerp, smooth, damp } from '../core/math.js';
 import { MOVES } from '../core/ids.js';
 import { HANDLE, idleHold, idleBody, dine } from './handle.js';
 import { V } from './skel.js';
-import { mkHit } from './proxy.js';
+import { mkHit, segDist } from './proxy.js';
 import { UP, DOWN } from './contact.js';
 import { ease, seg, sin } from './pose.js';
 import { ANIM as T } from './tuning.js';
@@ -103,7 +103,7 @@ export const TOUCH = {
         return;
       }
       K.theirLips(d2); toward(p, d1); d2.addScaledVector(d1, -kissGap(K));
-      K.seek(d2, d1, { max: B.H * 0.35, press: 0.04 * B.H, lat: 0.15, full: true, sink: 0.45 });
+      K.seek(d2, d1, { max: B.H * 0.35, press: 0.03 * B.H, lat: 0.15, full: true, sink: 0.45 });
       K.want.multiplyScalar(deep); K.wantDrop *= deep; K.wantBend[0] *= deep; K.wantBend[1] *= deep;
       return;
     }
@@ -303,7 +303,12 @@ function carry(K, ph, c) {
     th.joint(p1, 'shin_l'); th.joint(p2, 'shin_r');
     const sfx = p1.z < p2.z ? '_l' : '_r';
     th.joint(p1, 'shin' + sfx); th.joint(e2, 'thigh' + sfx);
-    for (let u = 0.8; u > -0.01; u -= 0.1) { m1.lerpVectors(e2, p1, u); m1.y -= th.B.legR * th.k * 0.8; if (K.reachOf(lk, m1) < 0.92) break; }
+    for (let u = 0.8; u > -0.01; u -= 0.1) {
+      th.limb('thigh' + sfx, 'shin' + sfx, u, DOWN, th.B.legR, H);
+      // A hand sinks a little into what it holds up.
+      m1.copy(H.p).addScaledVector(H.n, -H.r * 0.15);
+      if (K.reachOf(lk, m1) < 0.92) break;
+    }
     K.palm(lk, m1, DOWN, f1.set(side(lk) * -0.3, 0.2, 1), 1, { pole: e1.set(side(lk) * 0.5, -1, -0.4) });
     return;
   }
@@ -345,22 +350,50 @@ function ride(K, ph, c) {
   if (!F) return;
   if (ph === 'body') return;
   O.posed();
-  // The barrel under the rider, from the mount's own volume.
-  let bar = null, bd = Infinity;
-  for (const q of O.torso) { const d = Math.abs((q.A.z + q.B.z) / 2 - B.legs[0].a.p.z); if (d < bd) { bd = d; bar = q; } }
-  if (!bar) return;
-  const g = (bar.r + bar.r2) / 2, cx = (bar.A.x + bar.B.x) / 2, cy = (bar.A.y + bar.B.y) / 2;
+  // The barrel under the rider, from every capsule of the mount's volume that reaches this far along it.
+  const z0 = B.legs[0].a.p.z, span = B.legs[0].l1 * 0.4;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, near = null, nd = Infinity;
+  for (const q of O.torso) {
+    const r = Math.max(q.r, q.r2), lo = Math.min(q.A.z, q.B.z) - r, hi = Math.max(q.A.z, q.B.z) + r;
+    const d = Math.max(lo - (z0 + span), z0 - hi, 0);
+    if (d < nd) { nd = d; near = q; }
+    if (d > 0) continue;
+    // Only the part of a long capsule that lies under the rider.
+    for (let i = 0; i <= 4; i++) {
+      const u = i / 4, z = lerp(q.A.z, q.B.z, u), rr = lerp(q.r, q.r2, u), off = Math.max(z0 - z, z - z0 - span, 0);
+      if (off >= rr) continue;
+      const w = Math.sqrt(rr * rr - off * off), x = lerp(q.A.x, q.B.x, u), y = lerp(q.A.y, q.B.y, u);
+      x0 = Math.min(x0, x - w); x1 = Math.max(x1, x + w); y0 = Math.min(y0, y - w); y1 = Math.max(y1, y + w);
+    }
+  }
+  if (!near) return;
+  if (x0 > x1) { const r = (near.r + near.r2) / 2; m1.lerpVectors(near.A, near.B, 0.5); x0 = m1.x - r; x1 = m1.x + r; y0 = m1.y - r; y1 = m1.y + r; }
+  const g = (x1 - x0) / 2, gh = (y1 - y0) / 2, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const X = K.D.proxy; X.posed();
   // Legs drape round it: the knee just outside the flank, the shin hanging below.
   for (const k of [L, R]) {
-    const s = side(k), Lg = B.legs[k], hip = Lg.a.p, R0 = g + B.legR * 0.9, fz = Lg.l1 * 0.4, l1 = Math.sqrt(Lg.l1 * Lg.l1 - fz * fz);
+    const s = side(k), Lg = B.legs[k], hip = Lg.a.p, fz = Lg.l1 * 0.4, l1 = Math.sqrt(Lg.l1 * Lg.l1 - fz * fz), len = Lg.l2 * 0.97;
+    const th = X.on[Lg.a.n]?.[0], sh = X.on[Lg.b.n]?.[0];
+    const rt = th ? (th.r + th.r2) / 2 : B.legR * 0.875, rs = sh ? (sh.r + sh.r2) / 2 : B.legR * 0.61;
+    const pad = Math.max(rt, B.legR * 0.85), press = B.legR * 0.3;
+    const gap = (a, b, r) => { let m = Infinity; for (const q of O.torso) m = Math.min(m, segDist(a, b, q.A, q.B) - r - (q.r + q.r2) / 2); return m; };
     let a = 0.4;
-    for (; a < 1.6; a += 0.05) if (Math.hypot(cx + s * Math.sin(a) * R0 - hip.x, cy + Math.cos(a) * R0 - hip.y) >= l1) break;
-    p1.set(cx + s * Math.sin(a) * R0, cy + Math.cos(a) * R0, hip.z + fz);
-    p1.sub(hip).setLength(Lg.l1).add(hip);
-    // Shin: down and slightly back, clear of the flank.
-    const len = Lg.l2 * 0.97;
-    p2.set(cx + s * Math.max(Math.abs(p1.x - cx) * 0.95, R0 * 0.92), p1.y - len, p1.z - Lg.l2 * 0.12);
-    p2.sub(p1).setLength(len).add(p1);
+    for (; a < 1.6; a += 0.05) if (Math.hypot(cx + s * Math.sin(a) * (g + pad) - hip.x, cy + Math.cos(a) * (gh + pad) - hip.y) >= l1) break;
+    // Angle of the thigh out from straight down.
+    const base = Math.atan2(Math.max(0.01, (cx + s * Math.sin(a) * (g + pad) - hip.x) * s), hip.y - (cy + Math.cos(a) * (gh + pad)));
+    const drape = ang => {
+      p1.set(hip.x + s * Math.sin(ang) * l1, hip.y - Math.cos(ang) * l1, hip.z + fz);
+      // Shin: down and slightly back, clear of the flank.
+      p2.set(cx + s * Math.max(Math.abs(p1.x - cx) * 0.95, (g + pad) * 0.92), p1.y - len, p1.z - Lg.l2 * 0.12);
+      p2.sub(p1).setLength(len).add(p1);
+    };
+    // Open the hip further while the thigh still sinks into the barrel. Its root always sits in the saddle.
+    let open = 0;
+    for (; open < 0.6; open += 0.05) { drape(base + open); if (gap(m1.lerpVectors(hip, p1, 0.4), p1, rt) > -press) break; }
+    const st = (K.splay ||= [0, 0]);
+    st[k] = K.fresh || K.w < 0.05 ? open : damp(st[k], open, 8, K.dt);
+    drape(base + st[k]);
+    for (let i = 0; i < 6 && gap(p1, p2, rs) < -press; i++) { p2.x += s * B.legR * 0.3; p2.sub(p1).setLength(len).add(p1); }
     e1.subVectors(p2, hip).normalize(); d2.subVectors(p1, hip); e1.multiplyScalar(d2.dot(e1)); e1.subVectors(d2, e1).normalize();
     K.leg(k, p2, e1);
   }
@@ -378,7 +411,7 @@ function ride(K, ph, c) {
     // Reins held just above the withers, following the mount's stride.
     const nk = F.S.j.neck; O.to(m1, nk.p);
     const S0 = B.arms[k].a.p;
-    m1.set(cx + s * Math.min(g * 0.4, B.sh.x * 0.6), Math.max(cy + g, m1.y) + B.armR * 1.6, Math.min(m1.z - g * 0.2, S0.z + B.arm * (0.55 + gal * 0.15)));
+    m1.set(cx + s * Math.min(g * 0.4, B.sh.x * 0.6), Math.max(cy + gh, m1.y) + B.armR * 1.6, Math.min(m1.z - g * 0.2, S0.z + B.arm * (0.55 + gal * 0.15)));
     m1.y = Math.max(m1.y, S0.y - B.arm * 0.62);
     d1.subVectors(m1, S0); const far = d1.length(), max = B.arm * 0.88;
     if (far > max) m1.copy(S0).addScaledVector(d1, max / far);
@@ -395,14 +428,24 @@ function frontRider(c) {
 // Palms on the thighs.
 function lap(K, c, k, u = 0.6, w = 1, out = 0.5) {
   const B = K.B, sfx = k ? '_r' : '_l', s = side(k);
-  K.me.joint(p1, 'thigh' + sfx); K.me.joint(p2, 'shin' + sfx);
+  const t0 = 'thigh' + sfx, t1 = 'shin' + sfx, X = K.D.proxy; X.posed();
+  K.me.joint(p1, t0); K.me.joint(p2, t1);
   f1.subVectors(p2, p1).normalize();
-  K.me.limb('thigh' + sfx, 'shin' + sfx, u, n1.set(s * 0.25, 1, 0).normalize(), B.legR * lerp(1, 0.75, u) * (B.skirt ? 1.15 : 1), H);
-  m1.copy(H.p);
+  // A round belly covers the upper lap.
+  u = Math.min(0.9, u + B.stout * 0.25);
+  d1.set(s * (0.25 + B.stout * 0.2), 1, 0).normalize();
+  K.me.limb(t0, t1, u, d1, B.legR * lerp(1, 0.75, u), H, X.legs);
   // Short arms rest nearer the hip.
-  for (let i = 0; i < 5 && K.reachOf(k, m1) > 0.95; i++) { u -= 0.1; K.me.limb('thigh' + sfx, 'shin' + sfx, u, n1, B.legR * lerp(1, 0.75, u), H); m1.copy(H.p); }
+  for (let i = 0; i < 5 && K.reachOf(k, H.p) > 0.95; i++) { u -= 0.1; K.me.limb(t0, t1, u, d1, B.legR * lerp(1, 0.75, u), H, X.legs); }
+  m1.copy(H.p); n1.copy(H.n);
+  // Cloth lies over the lap, far closer than a skirt stands off a standing leg.
+  let cloth = B.skirt ? B.legR * 0.15 : 0;
+  if (X.skirts.length) {
+    X.exit(m2.copy(m1).addScaledVector(d1, -H.r), d1, B.leg * 1.5, H, X.skirts);
+    if (H.c) cloth = clamp((H.d - m1.distanceTo(m2)) * 0.25, 0, B.H * T.lapCloth);
+  }
   f1.x -= s * 0.25;
-  return K.palm(k, m1, n1.copy(H.n), f1, w * free(K, c, k), { pole: e1.set(s * out, -0.3, -1) });
+  return K.palm(k, m1, n1, f1, w * free(K, c, k), { pole: e1.set(s * out, -0.3, -1), lift: cloth });
 }
 // How free a hand is of gestures.
 const free = (K, c, k) => (busy(c, k) ? 0 : (1 - clamp(K.D.act.took[k] * 1.6)) * (1 - (K.over || 0)));

@@ -34,3 +34,14 @@ export function propPoint(S, a, local, socket = 'hand_r') { const o = S.figs.get
 // World position of the lips and of a grip point.
 export function lipsAt(S, a) { const D = S.driver(a); proxyOf(D).moved(); D.fig.root.updateMatrixWorld(true); return world(D, frameOf(D).lips); }
 export function gripAt(S, a, k) { const D = S.driver(a); D.fig.root.updateMatrixWorld(true); return world(D, D.B.gripOf(new THREE.Vector3(), k)); }
+// Gap between a rider's legs and the mount. The root of each thigh sits in the saddle, so it is judged from `from` along the thigh.
+export function astrideGap(S, a, b, from = 0.4) {
+  const { A, O } = seen(S, a, b); let m = Infinity;
+  for (const x of A.proxy.posed()) {
+    if (x.part !== 'leg') continue;
+    const p = x.A.clone(), q = x.B.clone();
+    if (/^thigh/.test(x.bone)) { const hip = A.B.S.j[x.bone].p; if (p.distanceTo(hip) < q.distanceTo(hip)) p.lerp(q, from); else q.lerp(p, from); }
+    for (const y of O.caps) if (y.part === 'torso') m = Math.min(m, segDist(p, q, y.A, y.B) - (x.r + x.r2 + y.r + y.r2) / 2);
+  }
+  return m;
+}

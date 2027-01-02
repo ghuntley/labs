@@ -22,6 +22,13 @@ export function frameOf(D) {
   D.proxy.posed();
   const sk = skullOf(B), h = B.S.j.head;
   B.onHead(F.head, sk.c.x, sk.c.y, sk.c.z); F.hr = sk.r; F.hq.copy(h.q); F.nose = sk.nose;
+  // The volume two heads keep apart: the supplied capsules, hair and all, when there are any.
+  F.crown ||= V(); F.cr = sk.r; F.crown.copy(F.head);
+  if (D.proxy.given && D.proxy.heads.length) {
+    let r = 0; F.crown.set(0, 0, 0);
+    for (const c of D.proxy.heads) { F.crown.add(c.A).add(c.B); r += (c.r + c.r2) / 2 + c.A.distanceTo(c.B) * 0.25; }
+    F.crown.divideScalar(D.proxy.heads.length * 2); F.cr = Math.max(sk.r, r / D.proxy.heads.length);
+  }
   B.onHead(F.lips, B.mouth.x, B.mouth.y, B.mouth.z + sk.lip); F.face.set(0, 0, 1).applyQuaternion(h.q);
   return F;
 }
@@ -60,13 +67,23 @@ class Seen {
     out.p.copy(this.head).addScaledVector(s2, this.hr); out.n.copy(s2); out.d = 0; out.c = null; return out;
   }
   // Surface of a limb between two joints, on the side facing `dir`.
-  limb(b0, b1, u, dir, r, out) {
+  // Follows the limb's own capsules, or those in `list`; `r` serves when it has none.
+  limb(b0, b1, u, dir, r, out, list) {
     this.joint(s4, b0); this.joint(s3, b1); s1.lerpVectors(s4, s3, u); s3.sub(s4).normalize();
     s2.copy(dir).addScaledVector(s3, -dir.dot(s3)).normalize();
-    out.p.copy(s1).addScaledVector(s2, r * this.k); out.n.copy(s2); out.d = 0; out.c = null; return out;
+    this.X.posed(); const own = this.X.on[b0];
+    if (own) {
+      // Start on the capsule's axis, which may sit off the bone.
+      const c = own[0]; s5.subVectors(c.B, c.A); const L = s5.dot(s3);
+      if (Math.abs(L) > 1e-5) { const t = clamp(s6.subVectors(s1, c.A).dot(s3) / L); s1.copy(c.A).addScaledVector(s5, t); }
+      this.X.exit(s1, s2, r * this.k * 4, out, list || own);
+      if (!out.c && list) this.X.exit(s1, s2, r * this.k * 4, out, own);
+      if (out.c) { out.r = out.d; out.n.lerp(s2, 0.6).normalize(); out.d = 0; return out; }
+    }
+    out.p.copy(s1).addScaledVector(s2, r * this.k); out.n.copy(s2); out.d = 0; out.c = null; out.r = r * this.k; return out;
   }
 }
-const KEYS = ['lo', 'hi', 'up', 'fwd', 'left', 'head', 'lips', 'face'], s1 = V(), s2 = V(), s3 = V(), s4 = V();
+const KEYS = ['lo', 'hi', 'up', 'fwd', 'left', 'head', 'lips', 'face'], s1 = V(), s2 = V(), s3 = V(), s4 = V(), s5 = V(), s6 = V(), s7 = V();
 
 // ---------------------------------------------------------------- the solver
 export class Contact {
@@ -141,7 +158,7 @@ export class Contact {
     const X = this.D.proxy, F = frameOf(this.D); X.posed();
     if (this.raw.length !== X.torso.length) this.raw = X.torso.map(() => ({ A: V(), B: V(), r: 0 }));
     X.torso.forEach((c, i) => { const r = this.raw[i]; r.A.copy(c.A); r.B.copy(c.B); r.r = (c.r + c.r2) / 2; });
-    this.rawLips.copy(F.lips); this.rawHead.copy(F.head); this.hasRaw = true;
+    this.rawLips.copy(F.lips); this.rawHead.copy(F.crown); this.hasRaw = true;
   }
   // The partner's uncorrected trunk in my space.
   theirRaw() {
@@ -204,8 +221,9 @@ export class Contact {
   // Lean aside so two heads pass rather than meet.
   part(p, share) {
     const K = this.with.touch; if (!K?.hasRaw) return;
-    this.O.to(a1, K.rawHead); a2.copy(this.me.head);
-    const need = (this.me.hr + this.them.hr) * 0.95, sx = p.uz, sz = -p.ux;
+    const F = frameOf(this.D), G = frameOf(this.with);
+    this.O.to(a1, K.rawHead); a2.copy(F.crown);
+    const need = (F.cr + G.cr * this.O.k) * 0.95, sx = p.uz, sz = -p.ux;
     a2.x += this.want.x / share; a2.z += this.want.z / share;
     const dx = a2.x - a1.x, dy = a2.y - a1.y, dz = a2.z - a1.z, lat = dx * sx + dz * sz, along = dx * p.ux + dz * p.uz;
     const rest = need * need - dy * dy - along * along; if (rest <= 0) return;
@@ -290,6 +308,8 @@ export class Contact {
       // Still out of reach: settle for the nearest part of them.
       const S = this.B.arms[k].a.p; a1.subVectors(H1.p, S).setLength(this.B.arm * 0.8).add(S);
       who.X.near(a1, H1, who.torso);
+      // Among overlapping capsules the nearest surface may lie buried in another.
+      if (H1.c && H1.d < 0) { a2.subVectors(a1, s7.lerpVectors(who.lo, who.hi, U)); if (a2.lengthSq() > 1e-8) { who.X.exit(s7, a2.normalize(), who.B.H * who.k, H2, who.torso); if (H2.c) { H1.p.copy(H2.p); H1.n.copy(H2.n); } } }
       if (this.reachOf(k, H1.p) > lim + 0.12) return false;
     }
     const p = (this._p ||= V()).copy(H1.p), n = (this._n ||= V()).copy(H1.n);

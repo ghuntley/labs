@@ -8,20 +8,31 @@ const vec = a => (a.isVector3 ? a.clone() : V(a[0], a[1], a[2]));
 
 export class Proxy {
   constructor(fig, S, build) {
-    this.fig = fig; this.S = S; this.build = build; this.src = undefined; this.caps = this.core = this.torso = this.heads = []; this.stamp = -1; this.n = 0;
+    this.fig = fig; this.S = S; this.build = build; this.src = undefined; this.caps = this.core = this.torso = this.heads = this.legs = this.skirts = []; this.on = {}; this.stamp = -1; this.n = 0;
   }
   load() {
     const given = Array.isArray(this.fig.proxy) && this.fig.proxy.length ? this.fig.proxy : null;
     if (given === this.src) return;
     this.src = given; this.given = !!given;
-    this.caps = [];
-    for (const c of given || this.build()) {
-      const j = this.S.j[c.bone]; if (!j || !(c.r > 0)) continue;
-      const a = vec(c.a), b = vec(c.b || c.a);
-      this.caps.push({ name: c.name || c.bone, part: c.part || 'torso', bone: c.bone, j, a, b, r: c.r, r2: c.r2 ?? c.r, A: V(), B: V(), ra: V().addVectors(j.rest, a), rb: V().addVectors(j.rest, b) });
+    const H = this.fig.height || 1.8;
+    const make = (c, own) => {
+      const j = c && this.S.j[c.bone]; if (!j || !c.a || !(c.r > 0)) return null;
+      const a = vec(c.a), b = vec(c.b || c.a), r2 = c.r2 ?? c.r;
+      if (!own && !(Number.isFinite(a.x + a.y + a.z + b.x + b.y + b.z + r2) && r2 > 0 && Math.max(c.r, r2) < H && a.length() < H * 1.5 && b.length() < H * 1.5)) return null;
+      return { name: c.name || c.bone, part: c.part || 'torso', bone: c.bone, j, a, b, r: c.r, r2, A: V(), B: V(), ra: V().addVectors(j.rest, a), rb: V().addVectors(j.rest, b) };
+    };
+    this.caps = given ? given.map(c => make(c, false)).filter(Boolean) : [];
+    // Parts a supplied proxy leaves out come from the built-in one.
+    const have = new Set(this.caps.map(c => c.part));
+    if (!given || !have.has('torso') || !have.has('head') || !have.has('leg') || (this.S.j.hand_l && !have.has('arm'))) {
+      for (const c of this.build()) if (!have.has(c.part)) { const m = make(c, true); if (m) this.caps.push(m); }
     }
+    if (given) for (const s of ['_l', '_r']) mendKnee(this.caps, this.S, s);
     this.core = this.caps.filter(c => c.part === 'torso' || c.part === 'head' || c.part === 'neck');
     this.torso = this.caps.filter(c => c.part === 'torso'); this.heads = this.caps.filter(c => c.part === 'head');
+    this.legs = this.caps.filter(c => c.part === 'leg'); this.skirts = this.caps.filter(c => c.part === 'skirt');
+    this.on = {};
+    for (const c of this.caps) if (c.part === 'leg' || c.part === 'arm') (this.on[c.bone] ||= []).push(c);
     this.stamp = -1;
   }
   // Mark the skeleton as changed.
@@ -67,6 +78,17 @@ export class Proxy {
   }
 }
 
+// A tunic hem fitted as part of the thigh leaves the knee far thicker than the shin below it.
+// Taper such a thigh down to meet its shin.
+function mendKnee(caps, S, s) {
+  const th = caps.filter(c => c.part === 'leg' && c.bone === 'thigh' + s), sh = caps.find(c => c.part === 'leg' && c.bone === 'shin' + s);
+  if (th.length !== 1 || !sh) return;
+  const c = th[0], knee = S.j['shin' + s].rest;
+  if (c.rb.distanceTo(knee) > c.ra.distanceTo(knee) || c.r2 <= sh.r * 1.55) return;
+  c.r2 = sh.r * 1.15; c.r = Math.min(c.r, c.r2 * 1.35);
+  c.rb.lerp(knee, 0.8); c.b.subVectors(c.rb, c.j.rest); c.mended = true;
+}
+
 export const mkHit = () => ({ d: Infinity, p: V(), n: V(), c: null });
 const hit = mkHit();
 
@@ -79,17 +101,26 @@ export function capDist(p, A, B, r, r2, out) {
   out.p.copy(t3).addScaledVector(out.n, R);
   return (out.d = l - R);
 }
-// Distance along the ray at which it leaves the capsule (approximated by spheres along the axis), or -1.
+// Distance along the ray at which it leaves the capsule, or -1.
+// Sampled by spheres along the axis, then refined about the best of them.
 function rayExit(o, d, A, B, r, r2) {
   t1.subVectors(B, A); const len = t1.length(), n = Math.min(8, Math.ceil(len / Math.max(1e-4, Math.min(r, r2) * 0.5)));
-  let best = -1;
-  for (let i = 0; i <= n; i++) {
-    const u = n ? i / n : 0, R = lerp(r, r2, u);
-    t2.copy(A).addScaledVector(t1, u).sub(o);
-    const s = t2.dot(d), h2 = t2.lengthSq() - s * s, q = R * R - h2;
-    if (q > 0) { const t = s + Math.sqrt(q); if (t > best) best = t; }
+  let best = -1, at = 0;
+  for (let i = 0; i <= n; i++) { const t = ballExit(o, d, A, n ? i / n : 0, r, r2); if (t > best) { best = t; at = i; } }
+  if (n && best >= 0) {
+    let lo = Math.max(0, (at - 1) / n), hi = Math.min(1, (at + 1) / n);
+    for (let i = 0; i < 8; i++) {
+      const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3, a = ballExit(o, d, A, m1, r, r2), b = ballExit(o, d, A, m2, r, r2);
+      if (a > best) best = a; if (b > best) best = b;
+      if (a < b) lo = m1; else hi = m2;
+    }
   }
   return best;
+}
+function ballExit(o, d, A, u, r, r2) {
+  const R = lerp(r, r2, u); t2.copy(A).addScaledVector(t1, u).sub(o);
+  const s = t2.dot(d), q = R * R - (t2.lengthSq() - s * s);
+  return q > 0 ? s + Math.sqrt(q) : -1;
 }
 // Closest distance between segments.
 export function segDist(p1, q1, p2, q2) {
@@ -203,7 +234,7 @@ export function quadCaps(F, fig) {
 // ---------------------------------------------------------------- another body, seen from this one
 // Maps points between the model spaces of two drivers, using where each root is now.
 export class Other {
-  constructor() { this.q = Q(); this.qi = Q(); this.o = V(); this.k = 1; this.caps = []; this.core = []; this.torso = []; this.heads = []; this.D = null; this.stamp = -1; }
+  constructor() { this.q = Q(); this.qi = Q(); this.o = V(); this.k = 1; this.caps = []; this.core = []; this.torso = []; this.heads = []; this.legs = []; this.skirts = []; this.on = {}; this.D = null; this.stamp = -1; }
   set(me, D) {
     const a = me.fig.root, b = D.fig.root;
     this.D = D; this.X = D.proxy; this.S = D.B ? D.B.S : D.F.S;
@@ -235,6 +266,9 @@ export class Other {
       this.capsOf = src; this.caps = src.map(c => ({ name: c.name, part: c.part, bone: c.bone, src: c, A: V(), B: V(), r: 0, r2: 0 }));
       this.core = this.caps.filter(c => c.part === 'torso' || c.part === 'head' || c.part === 'neck');
       this.torso = this.caps.filter(c => c.part === 'torso'); this.heads = this.caps.filter(c => c.part === 'head');
+      this.legs = this.caps.filter(c => c.part === 'leg'); this.skirts = this.caps.filter(c => c.part === 'skirt');
+      this.on = {};
+      for (const c of this.caps) if (c.part === 'leg' || c.part === 'arm') (this.on[c.bone] ||= []).push(c);
     }
     for (const c of this.caps) { this.to(c.A, c.src.A); this.to(c.B, c.src.B); c.r = c.src.r * this.k; c.r2 = c.src.r2 * this.k; }
     return this.caps;

@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import * as THREE from '../../../games/shrek-2/vendor/three.module.min.js';
 import { MOVES } from '../../../games/shrek-2/core/ids.js';
 import { ANIM } from '../../../games/shrek-2/anim/tuning.js';
-import { bipedCaps } from '../../../games/shrek-2/anim/proxy.js';
+import { bipedCaps, quadCaps } from '../../../games/shrek-2/anim/proxy.js';
 import { shapeOf } from '../../../games/shrek-2/anim/hold.js';
 import { nodeStage } from './node.mjs';
-import { handGap, bodyGap, lipGap, palmGap, selfGap, palm, propPoint, lipsAt, gripAt } from './measure.mjs';
+import { handGap, bodyGap, lipGap, palmGap, selfGap, palm, propPoint, lipsAt, gripAt, astrideGap } from './measure.mjs';
 
 const PAIRS = [['shrek', 'fiona'], ['charming', 'fiona:human'], ['shrek:human', 'fiona:ball'], ['harold', 'lillian']];
 const { S } = await nodeStage([...new Set([...PAIRS.flat(), 'fiona:white', 'puss', 'donkey', 'donkey:stallion', 'guard', 'servant', 'herald:trumpeter'])], { props: true });
@@ -82,7 +82,7 @@ test('riders sit astride the mount', () => {
     S.clear(); const b = S.add(m), a = S.add(r); a.ride(b, 'saddle', { pose: 'ride' }); run(1);
     const g = S.driver(b).F.girth, kl = S.at(a, 'shin_l'), kr = S.at(a, 'shin_r');
     within(kl.x - kr.x, g * 1.8, g * 2 + a.height * 0.5, `${r} knees outside the barrel`);
-    within(bodyGap(S, a, b, ['leg'], ['torso']), -0.1, 0.1, `${r} legs`);
+    within(astrideGap(S, a, b), -0.08, 0.1, `${r} legs`);
     assert.ok(S.at(a, 'foot_l').y < kl.y - 0.1, `${r} shins hang`);
   }
 });
@@ -155,6 +155,34 @@ test('a supplied fig.proxy is what bodies touch', () => {
   assert.ok(S.driver(b).proxy.given);
   assert.ok(S.at(a, 'hips').z < z0 - 0.01, 'backs off a broader body');
   both(a, b, -0.04, 0.04, 'given proxy');
+});
+
+test('limbs follow supplied capsules, however they are laid out', () => {
+  const move = (p, x, y, z) => [p[0] + x, p[1] + y, p[2] + z];
+  // Thicker thighs set off the bone, and a skirt over them.
+  let a = one('charming', { pose: 'sit' }), B = S.driver(a).B;
+  const caps = bipedCaps(B).filter(c => c.part !== 'skirt').map(c => (c.bone.startsWith('thigh') ? { ...c, a: move(c.a, 0.01, 0, 0.02), b: move(c.b, 0.01, 0, 0.02), r: c.r * 1.3, r2: c.r2 * 1.2 } : c));
+  S.fig(a).proxy = caps; run(0.6);
+  for (const k of [0, 1]) within(selfGap(S, a, k), -0.01, 0.01, `thick thigh ${k}`);
+  S.fig(a).proxy = [...caps, ...['_l', '_r'].map(s => ({ name: 'skirt' + s, part: 'skirt', bone: 'thigh' + s, a: [0, -0.2, 0], b: [0, -0.7, 0], r: 0.2, r2: 0.3 }))]; run(0.3);
+  for (const k of [0, 1]) within(selfGap(S, a, k), 0.005, 0.035, `over a skirt ${k}`);
+  // A knee swollen by a tunic hem is tapered to its shin.
+  S.fig(a).proxy = caps.map(c => (c.bone.startsWith('thigh') ? { ...c, r2: c.r2 * 2 } : c)); run(0.3);
+  const X = S.driver(a).proxy; assert.ok(X.on.thigh_l[0].r2 < X.on.shin_l[0].r * 1.3);
+  within(selfGap(S, a, 0), -0.01, 0.01, 'tapered thigh');
+  // Missing and broken parts fall back to the built-in shape.
+  S.fig(a).proxy = [{ name: 'bad', part: 'torso', bone: 'hips', a: [0, NaN, 0], b: [0, 0, 0], r: 0.1 }, ...caps.filter(c => c.part === 'leg')]; run(0.2);
+  assert.ok(X.torso.length && X.heads.length && X.on.upperarm_l);
+
+  // A barrel made of upright capsules side by side.
+  S.clear(); const m = S.add('donkey:stallion'), r = S.add('shrek:human'), F = S.driver(m).F, g = F.girth;
+  S.fig(m).proxy = quadCaps(F, S.fig(m)).flatMap(c => (c.part !== 'torso' ? [c] : [-1, 1].map(s => {
+    const mid = c.a.map((v, i) => (v + c.b[i]) / 2);
+    return { ...c, name: c.name + s, a: move(mid, s * g * 0.25, -g * 0.3, 0), b: move(mid, s * g * 0.25, g * 0.3, 0), r: g * 0.8, r2: g * 0.8 };
+  })));
+  r.ride(m, 'saddle', { pose: 'ride' }); run(1);
+  within(astrideGap(S, r, m), -0.08, 0.1, 'legs round a split barrel');
+  within(Math.abs(S.at(r, 'shin_l').x + S.at(r, 'shin_r').x), 0, 0.06, 'evenly astride');
 });
 
 test('contact eases in and out', () => {
