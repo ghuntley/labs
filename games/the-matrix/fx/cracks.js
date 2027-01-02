@@ -9,15 +9,17 @@ const N = 512, SPAN = 2.2, RANGE = 0.07; // texels, metres covered, metres of di
 // Routes of the main fissures through the joints, in the order they open.
 // Each stop is [joint, dx, dy] in metres on a 1.8 m body. `w` scales the width, `t` is when it starts.
 const ROUTES = [
-  { t: 0, w: 1.15, p: [['upperChest', 0.01, -0.08], ['upperChest', -0.015, 0.07], ['neck', 0.012, 0.03], ['head', 0.04, 0.0], ['head', 0.012, 0.09], ['head', -0.01, 0.22]] },
-  { t: 0.1, w: 1.1, p: [['upperChest', 0, -0.05], ['upperArmL', -0.07, 0.03], ['upperArmL', 0.02, -0.01], ['foreArmL', 0, 0.012], ['handL', 0, 0]] },
-  { t: 0.18, w: 1.0, p: [['upperChest', 0, -0.03], ['upperArmR', 0.06, -0.01], ['upperArmR', -0.02, 0.015], ['foreArmR', 0, -0.012], ['handR', 0, 0]] },
-  { t: 0.22, w: 1.1, p: [['upperChest', 0.02, -0.07], ['chest', 0.1, -0.03], ['spine', 0.08, -0.02], ['hips', 0.12, -0.02], ['thighL', 0.01, -0.2], ['shinL', 0, 0], ['footL', 0, 0.15]] },
-  { t: 0.3, w: 1.0, p: [['upperChest', -0.02, -0.08], ['chest', -0.11, 0.0], ['spine', -0.12, 0.0], ['hips', -0.08, -0.04], ['thighR', -0.01, -0.25], ['shinR', 0.01, 0]] },
+  { t: 0, w: 1.15, p: [['heart', 0.01, -0.1], ['heart', -0.015, 0.04], ['neck', 0.012, 0.0], ['head', 0.04, 0.0], ['head', 0.012, 0.09], ['head', -0.01, 0.22]] },
+  { t: 0.1, w: 1.2, limb: 1, p: [['heart', 0, 0.0], ['upperArmL', -0.08, -0.02], ['upperArmL', 0.0, -0.015], ['foreArmL', 0, 0.008], ['handL', 0, 0]] },
+  { t: 0.18, w: 1.15, limb: 1, p: [['heart', 0, 0.02], ['upperArmR', 0.07, -0.04], ['upperArmR', -0.01, -0.01], ['foreArmR', 0, -0.008], ['handR', 0, 0]] },
+  { t: 0.22, w: 1.1, p: [['heart', 0.02, -0.03], ['chest', 0.1, 0.03], ['spine', 0.08, -0.02], ['hips', 0.12, -0.02], ['thighL', 0.01, -0.2], ['shinL', 0, 0], ['footL', 0, 0.15]] },
+  { t: 0.3, w: 1.0, p: [['heart', -0.02, -0.04], ['chest', -0.11, 0.05], ['spine', -0.12, 0.0], ['hips', -0.08, -0.04], ['thighR', -0.01, -0.25], ['shinR', 0.01, 0]] },
   { t: 0.35, w: 0.7, p: [['head', 0.03, 0.05], ['head', -0.02, 0.065], ['head', -0.1, 0.03]] },
-  { t: 0.45, w: 0.7, p: [['chest', -0.01, -0.02], ['spine', 0.02, -0.04], ['hips', -0.01, -0.06]] },
-  { t: 0.5, w: 0.7, p: [['upperChest', 0.03, -0.1], ['chest', 0.17, 0.04]] },
-  { t: 0.55, w: 0.7, p: [['chest', -0.03, -0.02], ['chest', -0.17, -0.1]] },
+  { t: 0.45, w: 0.8, p: [['heart', 0.0, -0.08], ['chest', -0.01, -0.02], ['spine', 0.02, -0.04], ['hips', -0.01, -0.06]] },
+  { t: 0.4, w: 0.75, p: [['heart', 0.03, -0.06], ['chest', 0.17, 0.1]] },
+  { t: 0.45, w: 0.75, p: [['heart', -0.03, -0.1], ['chest', -0.17, -0.04]] },
+  { t: 0.5, w: 0.65, p: [['upperArmL', -0.08, -0.02], ['upperArmL', -0.06, -0.2]] },
+  { t: 0.55, w: 0.65, p: [['upperArmR', 0.07, -0.04], ['upperArmR', 0.05, -0.22]] },
   { t: 0.6, w: 0.55, p: [['head', 0.035, 0.0], ['head', 0.06, -0.06], ['head', 0.03, -0.11]] },
 ];
 
@@ -35,9 +37,15 @@ function jag(a, b, R, amp, out, step = 0.035) {
   out.push(b);
 }
 
+// The middle of the chest, a hand below the shoulders. Rigs differ in where the spine joints sit.
+export function heartOf(J, k = 1) {
+  const c = J.upperChest || J.chest, a = J.upperArmL || J.upperArmR;
+  return [c[0], a ? Math.max(c[1], a[1] - 0.15 * k) : c[1]];
+}
+
 // J: name -> [x, y] in bind space. Returns polylines [{pts, w, t0, t1}].
-export function crackLayout(J, k = 1, seed = 7) {
-  const R = makeRng(seed), lines = [];
+export function crackLayout(J0, k = 1, seed = 7) {
+  const R = makeRng(seed), lines = [], J = { ...J0, heart: heartOf(J0, k) };
   const branch = (L, n, len, depth) => {
     for (let i = 0; i < n; i++) {
       const u = R.range(0.25, 0.85), s = Math.floor(u * (L.pts.length - 2)), a = L.pts[s], b = L.pts[Math.min(L.pts.length - 1, s + 2)];
@@ -48,12 +56,18 @@ export function crackLayout(J, k = 1, seed = 7) {
     }
   };
   for (const r of ROUTES) {
-    const stops = r.p.filter(s => J[s[0]]).map(([j, x, y]) => [J[j][0] + x * k, J[j][1] + y * k]);
+    const stops = r.p.filter(s => J[s[0]]).map(([j, x, y]) => {
+      let p = [J[j][0] + x * k, J[j][1] + y * k];
+      // sleeves hang a little below the bone
+      const s = r.limb && /foreArm|hand/.test(j) ? j.slice(-1) : null, a = s && J['upperArm' + s], b = s && J['hand' + s];
+      if (a && b) { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, sg = dx > 0 ? -1 : 1; p = [p[0] - (dy / l) * sg * 0.018 * k, p[1] + (dx / l) * sg * 0.018 * k]; }
+      return p;
+    });
     if (stops.length < 2) continue;
     const pts = [stops[0]]; let total = 0;
-    for (let i = 1; i < stops.length; i++) { const l = Math.hypot(stops[i][0] - stops[i - 1][0], stops[i][1] - stops[i - 1][1]) / k; total += l; jag(stops[i - 1], stops[i], R, 0.22, pts, (r.p[i][0] === 'head' ? 0.022 : 0.04) * k); }
-    const L = { pts, w: r.w, t0: r.t, t1: Math.min(1, r.t + 0.35), main: true };
-    lines.push(L); branch(L, Math.round(total * 3.5), 0.13 * k, 3);
+    for (let i = 1; i < stops.length; i++) { const l = Math.hypot(stops[i][0] - stops[i - 1][0], stops[i][1] - stops[i - 1][1]) / k; total += l; jag(stops[i - 1], stops[i], R, r.limb && i > 2 ? 0.08 : 0.22, pts, (r.p[i][0] === 'head' ? 0.022 : 0.04) * k); }
+    const L = { pts, w: r.w, t0: r.t, t1: Math.min(1, r.t + 0.35), main: true, taper: r.limb ? 0.2 : 0.5 };
+    lines.push(L); if (r.limb) branch(L, 2, 0.06 * k, 2); else branch(L, Math.round(total * 3.5), 0.13 * k, 3);
   }
   return lines;
 }
@@ -66,7 +80,7 @@ export function crackField(lines, k = 1, neck = 1e9) {
   for (const L of lines) {
     const n = L.pts.length - 1;
     for (let i = 0; i < n; i++) {
-      const a = L.pts[i], b = L.pts[i + 1], u = i / n, t = L.t0 + (L.t1 - L.t0) * u, w = L.w * (1 - 0.45 * clamp((a[1] - neck) / (0.06 * k) + 0.5)) * (1 - 0.5 * u * u);
+      const a = L.pts[i], b = L.pts[i + 1], u = i / n, t = L.t0 + (L.t1 - L.t0) * u, w = L.w * (1 - 0.45 * clamp((a[1] - neck) / (0.06 * k) + 0.5)) * (1 - (L.taper ?? 0.5) * u * u);
       const ax = (a[0] - x0) / px, ay = (a[1] - y0) / px, ex = (b[0] - a[0]) / px, ey = (b[1] - a[1]) / px, steps = Math.max(1, Math.ceil(Math.hypot(ex, ey) * 2));
       for (let s = 0; s <= steps; s++) {
         const x = ax + (ex * s) / steps, y = ay + (ey * s) / steps, q = Math.floor(x), j = Math.floor(y);
@@ -161,8 +175,8 @@ export function bodySkin(ctx, fig, shade, uniforms) {
   if (!J.chest || !J.upperChest || !J.head || !J.hips) return null;
   const k = (J.head[1] - J.hips[1]) / 0.63;
   if (!(k > 0.3 && k < 4) || Math.abs(J.head[0]) > 0.3 * k) return null;
-  const F = fieldFor(J, k);
-  const U = { ...uniforms, uField: { value: F.tex }, uMap: { value: new THREE.Vector4(-SPAN * k / 2, -0.1 * k, SPAN * k, k) }, uLift: { value: 0.012 }, uHeart: { value: new THREE.Vector3((J.upperChest[0] + SPAN * k / 2) / (SPAN * k), (J.upperChest[1] - 0.06 * k + 0.1 * k) / (SPAN * k), k) } };
+  const F = fieldFor(J, k), H = heartOf(J, k);
+  const U = { ...uniforms, uField: { value: F.tex }, uMap: { value: new THREE.Vector4(-SPAN * k / 2, -0.1 * k, SPAN * k, k) }, uLift: { value: 0.012 }, uHeart: { value: new THREE.Vector3((H[0] + SPAN * k / 2) / (SPAN * k), (H[1] - 0.03 * k + 0.1 * k) / (SPAN * k), k) } };
   const mat = new THREE.ShaderMaterial({
     ...PREMUL, side: THREE.DoubleSide, uniforms: U, vertexShader: VS,
     fragmentShader: `uniform sampler2D uField; uniform vec3 uHeart; varying vec3 vB; varying vec3 vN; varying vec3 vV; varying float vF;
@@ -171,7 +185,7 @@ export function bodySkin(ctx, fig, shade, uniforms) {
         vec3 f = texture2D(uField, vB.xy).rgb;
         // Filtering an unsigned distance never quite reaches zero between texels; take that off so thin fissures stay unbroken.
         // Where the projection grazes the surface, fissures widen a little.
-        gl_FragColor = crackShade(max(f.r * ${RANGE.toFixed(3)} - ${(0.6*2.2/512).toFixed(4)}, 0.0), f.g, f.b * 1.6 * (1.0 + 0.8 * (1.0 - smoothstep(0.1, 0.5, vF))), (vB.xy - uHeart.xy) * ${SPAN.toFixed(2)}, vB.xy * ${SPAN.toFixed(2)}, normalize(vN), normalize(vV));
+        gl_FragColor = crackShade(max(f.r * ${RANGE.toFixed(3)} - ${((0.6 * SPAN) / N).toFixed(4)}, 0.0), f.g, f.b * 1.6 * (1.0 + 0.8 * (1.0 - smoothstep(0.1, 0.5, vF))), (vB.xy - uHeart.xy) * ${SPAN.toFixed(2)}, vB.xy * ${SPAN.toFixed(2)}, normalize(vN), normalize(vV));
       }`,
   });
   ctx.exposure.bind(mat);
