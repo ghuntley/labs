@@ -109,4 +109,6 @@ def credit(src):
         x, y = a.get('dimensionX') or 0, a.get('dimensionY') or 0
         return dict(source=f'ambientCG: {a["displayName"]}', author='Lennart Demes (ambientCG)', licence='CC0 1.0',
                     url=f'https://ambientcg.com/a/{i}', sizeM=[x / 100, (y or x) / 100] if x else None)
+    if kind == 'art':
+        return dict(source=f'Generated image ({i}), library/surface/art.tar', author='ghuntley/labs', licence='CC0 1.0', url='', sizeM=None)
     return dict(source='Authored for book-kit', author='ghuntley/labs', licence='CC0 1.0', url='', sizeM=None)

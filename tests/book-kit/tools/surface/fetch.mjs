@@ -15,7 +15,13 @@ for (let i = 0; i < args.length; i++) {
   if (!args[i].startsWith('--')) { pats.push(...args[i].split(',').filter(Boolean)); continue; }
   const k = args[i].slice(2); opt[k] = VAL.includes(k) ? args[++i] : true;
 }
-const cat = JSON.parse(fs.readFileSync(path.join(KIT, 'py/surface/catalog.json'), 'utf8')).items;
+const own = JSON.parse(fs.readFileSync(path.join(KIT, 'py/surface/catalog.json'), 'utf8')), cat = own.items;
+// the shared library may hold surfaces published after this checkout
+const pubFile = path.join(STORE, 'catalog.json');
+if (fs.existsSync(pubFile)) {
+  const pub = JSON.parse(fs.readFileSync(pubFile, 'utf8'));
+  for (const [k, s] of Object.entries(pub.items)) if (!cat[k] || (s.ready && (!cat[k].ready || (pub.rev || 0) > (own.rev || 0)))) cat[k] = s;
+}
 const glob = p => new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
 const match = (id, p) => p.startsWith('#') ? cat[id].tags.includes(p.slice(1)) : glob(p).test(id);
 

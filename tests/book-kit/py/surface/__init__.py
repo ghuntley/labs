@@ -27,6 +27,15 @@ def catalog():
     if _cat is None:
         with open(os.path.join(HERE, 'catalog.json')) as f:
             _cat = json.load(f)
+        # the shared library may hold surfaces published after this checkout
+        pub = os.path.join(STORE, 'catalog.json')
+        if os.path.exists(pub):
+            with open(pub) as f:
+                P = json.load(f)
+            for k, s in P['items'].items():
+                o = _cat['items'].get(k)
+                if o is None or (s.get('ready') and (not o.get('ready') or P.get('rev', 0) > _cat.get('rev', 0))):
+                    _cat['items'][k] = s
     return _cat['items']
 
 
