@@ -21,7 +21,7 @@ ADJ = {
     'bark': (1024, .9, 1, None), 'shingle': (1024, .7, 1, None), 'path': (1024, .9, 1, None), 'mud': (1024, .9, 1, None),
     'wood': (512, .7, 1, None), 'marble': (512, .3, 1.15, None), 'velvet': (256, 0, 1.6, None), 'linen': (256, 0, 1.3, None), 'tweed': (512, 0, 1.5, None),
     'knit': (256, 0, 1.8, None), 'fleece': (256, 0, 1.2, None), 'carpet': (512, 0, 2.2, None), 'leather': (512, .6, 1.2, None),
-    'plaster': (512, .5, 1.05, None), 'siding': (512, .3, 1.1, None), 'iron': (512, .5, 1, None), 'path': (512, .9, 1, None), 'forest': (512, 1, 1, None), 'mud': (512, .9, 1, None), 'boards': (512, .9, 1, None), 'flag': (512, .8, 1, None), 'slab': (512, .7, 1, None),
+    'plaster': (512, .5, 1.05, None), 'siding': (512, .3, 1.1, None), 'iron': (512, .5, 1, None), 'path': (512, .9, 1, None), 'forest': (512, 1, 1, None), 'mud': (512, .9, 1, None), 'boards': (512, .9, 1, None), 'flag': (512, .8, 1, None),
     'wool': (512, 0, 1.6, None), 'dressed': (512, .5, 1, None),
 }
 
@@ -29,7 +29,7 @@ ADJ = {
 # Scans arrive with whatever range their author chose; these bring them to plausible values.
 FINISH = {
     'parquet': (.36, .05, .02), 'checker': (.38, .05, .02), 'marble': (.24, .04, .012), 'wood': (.46, .05, .012), 'oak': (.5, .05, .012),
-    'panel': (.5, .06, .05), 'boards': (.62, .07, .04), 'leather': (.5, .07, .04), 'flag': (.68, .08, .06), 'slab': (.6, .08, .03),
+    'panel': (.5, .06, .05), 'boards': (.62, .07, .04), 'leather': (.5, .07, .04), 'flag': (.68, .08, .06),
     'plaster': (.86, .04, .022), 'dressed': (.82, .05, .04), 'velvet': (.9, .03, .03), 'tweed': (.88, .04, .04), 'linen': (.88, .04, .035),
     'knit': (.92, .03, .04), 'fleece': (.95, .02, .03), 'wool': (.9, .04, .035), 'carpet': (.95, .02, .06),
     'rust': (.72, .1, .03), 'iron': (.48, .08, .1), 'gravel': (.85, .05, .08), 'siding': (.6, .06, .03), 'planks': (.8, .07, .05),
@@ -40,7 +40,7 @@ METALLIC = {'rust', 'iron'}
 # name: (swell removed above 1/n of the tile, share of the occlusion map, height of the median face)
 RELIEF = {
     'ashlar': (10, .3, .8), 'rubble': (14, .8, .75), 'oldstone': (16, 1.0, .72), 'brick': (24, .8, .8), 'cobble': (24, .8, .7),
-    'paving': (10, .3, .8), 'flag': (8, .3, .78), 'drystone': (24, .5, .65), 'mossstone': (20, .6, .68), 'slab': (10, .3, .8),
+    'paving': (10, .3, .8), 'flag': (8, .3, .78), 'drystone': (24, .5, .65), 'mossstone': (20, .6, .68),
     'planks': (12, .3, .8), 'blackwood': (12, .3, .8), 'panel': (8, .2, .7), 'siding': (10, .2, .65),
     'slate': (24, .6, .65), 'tiles': (16, .4, .62), 'thatch': (20, 1.0, .65), 'bark': (16, 1.0, .65), 'bark2': (12, .5, .65), 'decay': (16, .5, .8),
 }

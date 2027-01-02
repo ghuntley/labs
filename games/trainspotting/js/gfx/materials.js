@@ -555,7 +555,7 @@ export function fabric(name) {
   return using(`f:${t}:${matQuality.level}`, async () => {
     const T = tier(), o = { srgb: false, repeat: true, max: T.nmax };
     const [map, normal, height] = await Promise.all([tex(`tex/${t}.webp`, { repeat: true, max: colorSize({ tex: t }) }), matQuality.level ? tex(`tex/${t}_n.webp`, o) : null, matQuality.level ? tex(`tex/${t}_h.webp`, o) : null]);
-    return draws({ map, normal, height, gain: t === 'wool' ? 0.6 / META.tex[t][1] : Math.min(2.6, 0.85 / META.tex[t][1]) }, map, normal, height);
+    return draws({ map, normal, height, avg: META.tex[t][1], gain: t === 'wool' ? 0.6 / META.tex[t][1] : Math.min(2.6, 0.85 / META.tex[t][1]) }, map, normal, height);
   });
 }
 export const avgColor = n => META.tex[SURF[n]?.tex] || [0.5, 0.5, 0.5];

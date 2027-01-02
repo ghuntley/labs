@@ -17,7 +17,7 @@ def surf(fn): BUILD[fn.__name__] = fn; return fn
 
 
 # Colour size kept for each surface; the rest are 512. Fine grain is costly, so maps are held to a budget in kilobytes.
-KEEP = dict(sandstone=1024, sootstone=1024, tenement=1024, trainpaper=1024, peeling=1024, walltile=1024, heather=1024, goods=1024, videos=1024,
+KEEP = dict(slab=1024, sandstone=1024, sootstone=1024, tenement=1024, trainpaper=1024, peeling=1024, walltile=1024, heather=1024, goods=1024, videos=1024,
             pubcarpet=768, concrete=768, wallpaper=768, wallpaper2=768, wallpaper3=768, flock=768, setts=768, astroturf=768, stockbrick=768, lino2=768, redcarpet=768)
 
 
@@ -184,6 +184,39 @@ def concrete():
     col = mix(col, col * np.array([.62, .6, .56]), ss(.5, .95, streaks(S, 7, 30) * .6 + noise(S, 3, 8) * .5) * .7)
     col *= (1 - .5 * joint - .6 * hole - .4 * pits)[..., None]
     emit('concrete', col, h, .86 + .05 * d, k=3)
+
+
+@surf
+def slab():
+    """A city pavement: sawn sandstone flags in a half bond, laid level with narrow joints. One tile is 3 m."""
+    S = 1024; D, I, U, V, n = courses(S, 5, 31, fixed=4)  # flags of 75 x 60 cm
+    sc = scan('stoneface', S); cf = scan('concrete2', S); dt = scan('dirt', S)
+    ox, oy = per(I, n, 32, 0, S), per(I, n, 33, 0, S)
+    det = warp(sc.det(10), ox, oy); fine = warp(cf.det(16), oy, ox); hd = warp(cf.hdet(16), ox, oy)
+    bed = warp(noise(S, 3, 34, 3, fy=40), oy, ox)
+    g = grain(S, 35, 1.)
+    nz = noise(S, 50, 36, 3)
+    # joints about 8 mm wide, with a worn arris and the odd nick
+    nick = ss(.78, .9, noise(S, 30, 37, 3)) * .0025
+    d2 = D + (nz - .5) * .0008
+    face = ss(.0008, .0035 + nick, d2)
+    lvl = per(I, n, 38, .84, .9) + (U - .5) * per(I, n, 39, -.03, .03) + (V - .5) * per(I, n, 40, -.03, .03)
+    h = .3 + face * (lvl - .3 + hd * .012 + g * .006)
+    base = mix(fill(S, '#7d786f'), '#6f6c68', per(I, n, 41))
+    base = mix(base, '#857a6a', ss(.7, 1, per(I, n, 42)) * .6)
+    col = base * (1 + det[..., None] * .045 + fine[..., None] * .05 + (bed[..., None] - .5) * .08 + g[..., None] * .02)
+    col *= (.94 + .12 * per(I, n, 43))[..., None]
+    # trodden-in dirt, darker toward the joints
+    stain = ss(.6, 2.2, z(dt.L) * .7 + z(noise(S, 4, 44, 5)) * .7)
+    col = mix(col, col * np.array([.72, .7, .67]), stain * .7)
+    col *= (1 - (1 - ss(0, .012, D)) * .1)[..., None]
+    # flattened chewing gum
+    d1, _, gi = cells(S, 500, 45)
+    gum = (1 - ss(.0022, .0034, d1 + (nz - .5) * .0015)) * (per(gi, 500, 46) > .9) * per(gi, 500, 47, .3, .8)
+    col = mix(col, col * .5, gum)
+    col = mix(tone('#4c4842', g, .1), col, ss(.15, .75, face))
+    rough = .78 + .04 * hd - .06 * stain + .1 * (1 - face)
+    emit('slab', col, h, rough, k=1.2, ao=1 - (1 - face) * .35)
 
 
 @surf

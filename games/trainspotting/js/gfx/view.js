@@ -8,7 +8,7 @@ import { Sky } from './sky.js';
 import { Post } from './post.js';
 import { LOOKS, INSIDE, insideFor } from './looks.js';
 import { META } from './meta.js';
-import { actorQuality, actorLight } from '../cast/actor.js';
+import { actorQuality, actorLight, crowdDetail } from '../cast/actor.js';
 import { buildLand, signMesh } from './land.js';
 import { buildBackdrop } from './backdrop.js';
 import { buildTrees, leafMaterial } from './flora.js';
@@ -344,6 +344,7 @@ export class View {
     if (!this.indoor) G.uWear.value.z = this.focus.y;
     this.updateLights();
     this.land?.update(dt); this.flora?.update(dt); this.fx.update(dt);
+    this.cam.updateMatrixWorld(); crowdDetail(this.dyn, this.cam, !!this.fixed);
     const g = this.grade;
     if (this.post) {
       const u = this.post.u, L = this.look || LOOKS.day;
