@@ -87,7 +87,7 @@ spud!wistful: The tide comes in, the tide goes out,
 spud!wistful: and you were the one I could count on, pal.
 spud!sad: So save me a place at the end of the pier,
 spud!sad: and I'll bring the ball, and I'll meet you there.`,
-  afterSong: `begbie!solemn: Beautiful, Spud. That was beautiful.`,
+  applause: `begbie!solemn: Beautiful, Spud. That was beautiful.`,
 
   // ---- the lockup
   toast: `
