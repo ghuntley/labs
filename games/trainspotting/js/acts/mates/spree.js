@@ -6,16 +6,20 @@ import { painted } from './fx.js';
 const rng = seed => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 // Shifts the light baked into a room while a scene runs. st: { k, tint: [r, g, b], exp, sat }.
+// `fill` lifts the people in the room without lifting the room itself, and `rim` edges them.
 export function dimmer(g, st) {
   return g.gfx(kit => {
     const { G, view } = kit, b0 = G.uBake.value.clone(), l0 = G.uBake2.value.clone(), e0 = view.grade.exp ?? 1, s0 = view.grade.sat ?? 1;
+    let A = null, f0, r0, k0, gone = false;
+    if (st.fill || st.rim) import('../../cast/actor.js').then(({ actorLight }) => { if (gone) return; A = actorLight; f0 = A.uFill.value.clone(); r0 = A.uRim.value.clone(); k0 = A.uFillK.value; });
     return {
       update() {
         const k = st.k ?? 1, t = st.tint || [1, 1, 1];
         G.uBake.value.setRGB(b0.r * k * t[0], b0.g * k * t[1], b0.b * k * t[2]); G.uBake2.value.setRGB(l0.r * k * t[0], l0.g * k * t[1], l0.b * k * t[2]);
         view.grade.exp = e0 * (st.exp ?? 1); view.grade.sat = s0 * (st.sat ?? 1);
+        if (A) { const f = st.fill || [0, 0, 0], r = st.rim || [0, 0, 0]; A.uFill.value.setRGB(f0.r + f[0], f0.g + f[1], f0.b + f[2]); A.uRim.value.setRGB(r0.r + r[0], r0.g + r[1], r0.b + r[2]); A.uFillK.value = k0 * (st.fillK ?? 1); }
       },
-      dispose() { G.uBake.value.copy(b0); G.uBake2.value.copy(l0); view.grade.exp = e0; view.grade.sat = s0; },
+      dispose() { gone = true; G.uBake.value.copy(b0); G.uBake2.value.copy(l0); view.grade.exp = e0; view.grade.sat = s0; if (A) { A.uFill.value.copy(f0); A.uRim.value.copy(r0); A.uFillK.value = k0; } },
     };
   });
 }
@@ -36,20 +40,99 @@ export function juggle(g, who, st) {
   });
 }
 
-// Something gripped in the right fist, its +Y running out past the thumb. st: { off, tilt }.
+// A bar gripped across the right fist, its +Y running out past the thumb. It rides on the hand bone itself,
+// so it stays in the fist whatever the arm is doing. st: { off, tilt, slide }.
 export function fist(g, who, prop, st = {}) {
   return g.gfx(kit => {
-    const { THREE } = kit, m = kit.prop(prop, false), p = new THREE.Vector3(), q = new THREE.Quaternion(), d = new THREE.Vector3(), n = new THREE.Vector3(), a = new THREE.Vector3(), x = new THREE.Vector3(), M = new THREE.Matrix4();
+    const { THREE } = kit, m = kit.prop(prop, false); let on = null;
+    // in the T-pose the right fingers run along -X, the palm faces -Y and the thumb points +Z
+    const d = new THREE.Vector3(-1, 0, 0), n = new THREE.Vector3(0, -1, 0), a = new THREE.Vector3(0, 0, 1).lerp(d, st.tilt ?? 0.15).normalize();
+    const z = d.clone().addScaledVector(a, -d.dot(a)).normalize(), x = new THREE.Vector3().crossVectors(a, z);
+    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, a, z));
+    m.position.copy(d).multiplyScalar(0.1).addScaledVector(n, 0.026).addScaledVector(a, st.slide ?? 0.14);
+    m.removeFromParent();
     return { update() {
-      const f = kit.figure(who), w = g.who(who); m.visible = !!f?.fk && !w.hidden && !st.off; if (!m.visible) return;
-      f.fk('handR', p, q); d.set(-1, 0, 0).applyQuaternion(q); n.set(0, -1, 0).applyQuaternion(q); a.set(0, 0, 1).applyQuaternion(q);
-      p.addScaledVector(d, 0.08).addScaledVector(n, 0.03);
-      a.lerp(d, st.tilt ?? 0.35).normalize(); d.addScaledVector(a, -d.dot(a)).normalize(); x.crossVectors(a, d);
-      f.body.localToWorld(p); m.position.copy(p);
-      m.quaternion.setFromRotationMatrix(M.makeBasis(x, a, d)).premultiply(f.root.quaternion);
-      f.clasp = 1.2;
-    } };
+      const f = kit.figure(who); if (!f?.hold) return;
+      if (on !== f) { on = f; f.bones.find(b => b.name === 'handR').add(m); }
+      m.visible = !st.off; f.clasp = st.off ? 0 : 1.5;
+    }, dispose() { m.removeFromParent(); if (on) on.clasp = 0; } };
   });
+}
+
+// Chips of ice and frozen meat knocked loose by a blow. They skitter across the table and stay there.
+// Call st.hit(x, y, z, n).
+export function chips(g, st, { floor = 0, box = null, under = 0 } = {}) {
+  const q = []; st.hit = (x, y, z, n = 14, k = 1) => { q.push([x, y, z, n, k]); };
+  return g.gfx(kit => {
+    const { THREE } = kit, max = kit.q.mat < 2 ? 60 : 120, R = rng(17);
+    const geo = new THREE.TetrahedronGeometry(1, 0); geo.scale(1.3, 0.5, 0.8);
+    const mesh = kit.add(new THREE.InstancedMesh(geo, kit.mat({ color: 0xffffff, roughness: 0.25 }), max)); mesh.frustumCulled = false; mesh.count = 0;
+    const C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
+    const bits = []; let next = 0;
+    const pal = [0xb8ccda, 0xd0dce4, 0x9fb4c4, 0x6a1c22, 0x8a2a2c, 0xc8b0a0];
+    return { update(dt) {
+      while (q.length) {
+        const [x, y, z, n, k] = q.shift();
+        for (let i = 0; i < n; i++) {
+          const a = R() * 6.283, s = (0.5 + R() * 1.3) * k, j = next++ % max;
+          bits[j] = { x: x + Math.cos(a) * 0.05, y, z: z + Math.sin(a) * 0.04, vx: Math.cos(a) * s, vy: (0.8 + R() * 1.6) * k, vz: Math.sin(a) * s, r: 0.004 + R() * R() * 0.011, rx: R() * 6, ry: R() * 6, sp: 10 + R() * 15, still: false };
+          mesh.setColorAt(j, C.set(pal[Math.floor(R() * pal.length)]));
+        }
+        mesh.count = Math.min(next, max); if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      }
+      bits.forEach((b, i) => {
+        if (!b.still) {
+          b.vy -= 9.8 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.rx += b.sp * dt; b.ry += b.sp * 0.7 * dt;
+          const top = !box || b.x > box[0] && b.x < box[2] && b.z > box[1] && b.z < box[3] ? floor : under;
+          if (b.y < top + b.r * 0.4 && b.vy < 0) {
+            b.y = top + b.r * 0.4;
+            if (b.vy < -1) { b.vy *= -0.3; b.vx *= 0.5; b.vz *= 0.5; } else { b.still = true; b.rx = 0; }
+          }
+        }
+        mesh.setMatrixAt(i, M.compose(P.set(b.x, b.y, b.z), Q.setFromEuler(E.set(b.rx, b.ry, 0)), S.setScalar(b.r)));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    }, dispose: () => { mesh.dispose(); dispose(kit); } };
+  });
+}
+
+// Tenements, parked cars and oncoming traffic going by the windows of a cab that faces -Z.
+export const STREET = ['n_street', 'n_street2', 'hatch', 'hatch2', 'saloon', 'estate', 'saloon2', 'hatch3', 'whitevan'];
+export function street(g, { speed = 8, left = -8, right = 12, ground = -0.42, light = 0.55, sweep = 0.35 } = {}) {
+  const st = { speed, z: 0 }, L = g.light([-2, 2.4, -3], '#c8d4e8', sweep, 7);
+  g.every(dt => { st.z += st.speed * dt; const u = (st.z % 20) / 20; L.p = [-2.2, 2.4, -5 + u * 10]; L.i = sweep * (0.4 + 0.6 * Math.sin(u * Math.PI) ** 2); });
+  g.gfx(kit => {
+    const { THREE } = kit, made = new Map(), LEN = 40, N = kit.q.mat < 2 ? 3 : 4, span = LEN * N, R = rng(5);
+    // outside the cabin there is no baked light, so these carry their own daylight
+    const day = o => { o.traverse(c => {
+      if (!c.isMesh || !c.geometry.attributes.bake) return;
+      c.castShadow = false; c.receiveShadow = false;
+      let geo = made.get(c.geometry);
+      if (!geo) {
+        geo = new THREE.BufferGeometry(); for (const k in c.geometry.attributes) geo.setAttribute(k, c.geometry.attributes[k]); geo.setIndex(c.geometry.index);
+        const B = c.geometry.attributes.bake, Nn = c.geometry.attributes.normal, a = new Float32Array(B.count * 4);
+        for (let i = 0; i < B.count; i++) { const ao = B.getX(i); a[i * 4] = ao; a[i * 4 + 1] = Math.max(0.01, Math.min(1, light * ao * (0.72 + 0.28 * Nn.getY(i) + 0.1 * Nn.getZ(i)))); a[i * 4 + 3] = B.getW(i); }
+        geo.setAttribute('bake', new THREE.BufferAttribute(a, 4)); geo.computeBoundingSphere(); made.set(c.geometry, geo);
+      }
+      c.geometry = geo;
+    }); return o; };
+    const items = [], add = (name, x, y, z, ry, v = 1) => { const o = day(kit.prop(name, false)); o.position.set(x, y, z); o.rotation.y = ry; items.push({ o, z, v }); return o; };
+    for (let i = 0; i < N; i++) {
+      const z = i * LEN;
+      add(i % 2 ? 'n_street2' : 'n_street', left, ground + 0.14, z, Math.PI / 2);
+      add(i % 2 ? 'n_street' : 'n_street2', right, ground + 0.14, z + 13, -Math.PI / 2);
+      const cars = STREET.slice(2);
+      for (let k = 0; k < 4; k++) if (R() < 0.75) add(cars[Math.floor(R() * cars.length)], left + 4.4, ground, z + k * 10 + R() * 3, Math.PI);
+      for (let k = 0; k < 3; k++) if (R() < 0.7) add(cars[Math.floor(R() * cars.length)], right - 4.4, ground, z + k * 13 + R() * 4, 0);
+      if (i % 2 === 0) add(cars[(i * 3 + 1) % cars.length], 3.4, ground, z + 7, 0, 2.1);
+    }
+    // lane markings
+    const dash = new THREE.PlaneGeometry(0.12, 3).rotateX(-Math.PI / 2), dm = new THREE.MeshBasicMaterial({ color: 0x8a8a84 });
+    for (let i = 0; i < span / 9; i++) { const o = kit.add(new THREE.Mesh(dash, dm)); o.position.set(1.7, ground + 0.01, 0); items.push({ o, z: i * 9, v: 1 }); }
+    return { update() { for (const it of items) it.o.position.z = (((it.z + st.z * it.v) % span) + span) % span - span / 2; },
+      dispose() { for (const geo of made.values()) geo.dispose(); dash.dispose(); dm.dispose(); } };
+  });
+  return st;
 }
 
 // A car alarm: four amber lamps and their glow. st.on.

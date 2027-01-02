@@ -6,8 +6,7 @@ import { Sneak, Carry, Search } from '../../play/sneak.js';
 import lines from './lines/relapse.js';
 import { M, PI, ask, over, cuts, cover, camAt, end, cast, clamp, lerp, damp, dist2, dur, quiet, narrate, forms, face, single, group, singles, traffic } from './kit.js';
 import { telly, pictures, vignette } from '../leith/fx.js';
-import { passing } from '../fall/fx.js';
-import { dimmer, juggle, fist, hazards, glassLight, festival, ledger, underDoor, inHand, passport } from './spree.js';
+import { dimmer, juggle, fist, chips, street, STREET, hazards, glassLight, festival, ledger, underDoor, inHand, passport } from './spree.js';
 
 const ROOM = { set: 'swanney', look: 'overcast', inside: 'squalid', amb: 'flat', grade: { haze: 0.25, grain: 0.2 }, place: "Swanney's, Leith" };
 const MAT = { dy: 0.13 };
@@ -97,22 +96,38 @@ class Haul extends Carry {
   static id = 'carry';
   start() {
     super.start(); this.R = routeTo(this.g, this.to); this.done = new Set(); this.help = 'Carry it out together. Keep it level with the two buttons.';
-    // a raised camera off to one side, so the load shows between them
-    const f = { x: this.me.x, z: this.me.z }; let yaw = this.me.ry;
-    this.g.cam({ mode: 'fn', yaw: this.o.yaw ?? 1.4, fn: dt => {
-      const me = this.me, w = this.g.w, [x0, z0, x1, z1] = w.b;
+    // One camera for each room, cutting between them at the doorway so that neither passes through its frame.
+    // In the day room it looks east across the pair. In the corridor it hangs high and off to one side,
+    // and the pair crab along half sideways, so the television and Spud both show past Renton.
+    const f = { x: this.me.x, z: this.me.z }; this.hall = false; this.crab = 0; this.heading = this.me.ry;
+    this.g.cam({ mode: 'fn', yaw: 1.25, fn: dt => {
+      const me = this.me, [x0, z0, , z1] = this.g.w.b;
       f.x = damp(f.x, me.x + Math.sin(me.ry) * 0.6, 5, dt); f.z = damp(f.z, me.z + Math.cos(me.ry) * 0.6, 5, dt);
-      // in the day room look east across the pair; in the corridor follow behind
-      const hall = clamp((f.x - 0.5) / 3.5, 0, 1); yaw = lerp(1.25, PI / 2, hall); this.g.camState.yaw = yaw;
-      const x = clamp(f.x - lerp(2.6, 3.6, hall), x0 + 0.3, x1 - 0.3), z = lerp(clamp(f.z + 1.3, z0 + 0.4, z1 - 0.4), clamp(f.z + 0.75, 1.0, 3.0), hall);
-      return { pos: [x, lerp(2.7, 2.35, hall), z], at: [f.x + 0.5, 0.8, f.z], fov: 58 };
+      const hall = this.hall ? me.x > 3.6 : me.x > 4.3;
+      if (hall !== this.hall) { this.hall = hall; this.g.camN++; }
+      this.g.camState.yaw = hall ? PI / 2 : 1.25;
+      if (hall) {
+        const x = Math.max(3.35, f.x - M.haulCamBackM), z = clamp(f.z + M.haulCamSideM, 0.95, 3.15);
+        return { pos: [x, M.haulCamUpM, z], at: [f.x + 0.5, 0.7, lerp(f.z, 2, 0.3)], fov: 64 };
+      }
+      // nearing the doors it drops and swings in behind, to watch them through
+      const near = clamp((f.x - 0.5) / 2.5, 0, 1);
+      const x = clamp(f.x - 2.6, x0 + 0.3, 1.2), z = lerp(clamp(f.z + 1.3, z0 + 0.4, z1 - 0.4), 2.5, near);
+      return { pos: [x, lerp(2.7, 1.9, near), z], at: [f.x + 0.5, lerp(0.8, 1.0, near), lerp(f.z, 2, near * 0.5)], fov: 58 };
     } });
   }
   hold() { super.hold(); const b = this.me.b, f = M.haulGapM / 2; Object.assign(this.load, { x: b.x + b.fx * f, z: b.z + b.fz * f, ry: b.ry - PI / 2 }); }
   tick(dt, inp) {
-    const g = this.g, was = this.drops;
+    const g = this.g, was = this.drops, b = this.me.b;
+    if (this.crab) b.ry = this.heading;
     super.tick(dt, inp);
-    if (this.helper && this.down <= 0) { const b = this.me.b, h = this.helper.b; h.x = b.x + b.fx * M.haulGapM; h.z = b.z + b.fz * M.haulGapM; }
+    this.heading = b.ry;
+    if (this.down <= 0) {
+      const want = b.x > 4.0 && b.x < 10.8 ? M.haulCrabRad : 0;
+      this.crab = damp(this.crab, want, 2.5, dt); if (!want && this.crab < 0.01) this.crab = 0;
+      b.ry = this.heading + this.crab; this.hold();
+    }
+    if (this.helper && this.down <= 0) { const h = this.helper.b; h.x = b.x + b.fx * M.haulGapM; h.z = b.z + b.fz * M.haulGapM; h.ry = b.ry + PI; }
     if (this.drops > was) g.over(this.o.dropLines[(this.drops - 1) % this.o.dropLines.length], { now: true });
     (this.o.beats || []).forEach((b, i) => {
       if (this.done.has(i) || dist2(this.me, b.at) > (b.r || 1.8)) return;
@@ -129,6 +144,13 @@ class Kitchen extends Search {
     this.o = { ...this.o, need: 1, spots: this.o.spots.map(s => ({ ...s, has: false })) };
     super.start(); this.luck = false; this.list.forEach(i => { i.has = false; }); this.need = 1; this.g.count(0, 1, 'found');
     this.help = 'Turn the kitchen over.';
+    // a camera that keeps inside the kitchen walls
+    const [x0, z0, x1, z1] = this.o.room, f = { x: this.me.x, z: this.me.z };
+    this.g.cam({ mode: 'fn', yaw: PI, fn: dt => {
+      f.x = damp(f.x, this.me.x, 4, dt); f.z = damp(f.z, this.me.z, 4, dt);
+      const x = clamp(f.x * 0.8 + (f.x > 0 ? -0.6 : 0.6), x0 + 0.3, x1 - 0.3);
+      return { pos: [x, 2.45, z1 - 0.25], at: [lerp(f.x, x, 0.2), 0.8, Math.min(f.z - 0.5, z1 - 1.4)], fov: 66 };
+    } });
   }
   say(ref) { return this.g.over(ref); }
   work(...a) {
@@ -139,33 +161,41 @@ class Kitchen extends Search {
   }
 }
 
-// Break open something frozen solid.
+// Break open something frozen solid. Every miss loosens it: the band widens and the marker slows,
+// and after a few misses the next blow lands wherever it falls.
 class Crack extends Play {
   static id = 'crack';
   start() {
     const g = this.g, o = this.o, me = this.mine();
     this.controls = { move: false, act: 'Smash' }; this.help = 'Bring the bar down as the marker crosses the band.';
-    this.n = 0; this.miss = 0; this.ph = 0; this.v = 0; this.cool = 0; this.k = 0; this.q = 0; this.roll();
+    this.n = 0; this.miss = 0; this.slip = 0; this.ph = 0; this.v = 0; this.cool = 0; this.k = 0; this.q = 0; this.roll();
     me.form = 'smash'; me.formK = 0; this.own({ remove: () => { me.form = null; me.formK = 0; } });
     g.cam(o.cam); g.count(0, M.crackN, 'cracks');
   }
-  roll() { const z = Math.min(0.5, this.easier(M.crackZone)); this.lo = this.r(0.45, 0.95 - z); this.hi = this.lo + z; this.ph = 0; this.v = 0; }
+  get zone() { return this.slip >= M.crackGiveWay ? 1 : Math.min(M.crackZoneMax, this.easier(M.crackZone) + this.slip * M.crackMissWiden + this.miss * 0.01); }
+  get period() { return this.easier(M.crackPeriodSec) * (1 + this.slip * M.crackMissSlow); }
+  band() { const z = this.zone; this.lo = clamp(this.mid - z / 2, 0, 1 - z); this.hi = this.lo + z; }
+  roll() { this.slip = Math.min(this.slip, 1); this.mid = this.r(0.5, 0.8); this.band(); this.ph = 0; this.v = 0; }
   tick(dt, inp) {
     const g = this.g, o = this.o, me = this.me;
     this.k = damp(this.k, 0, 7, dt); me.formK = this.k;
     if (o.obj) { o.obj.rz = Math.sin(this.t * 50) * 0.08 * this.k; }
     if (this.cool > 0) this.cool -= dt;
     else {
-      this.ph += dt / this.easier(M.crackPeriodSec); const u = this.ph % 1; this.v = u < 0.5 ? u * 2 : 2 - u * 2;
+      this.ph += dt / this.period; const u = this.ph % 1; this.v = u < 0.5 ? u * 2 : 2 - u * 2;
       if (this.pressed() && this.t > 0.3) {
         this.cool = M.crackCoolSec; this.k = 1; me.formK = 1;
-        if (this.v >= this.lo && this.v <= this.hi) {
+        const grace = M.crackGraceSec * 2 / this.period;
+        if (this.v >= this.lo - grace && this.v <= this.hi + grace) {
           const c = (this.lo + this.hi) / 2; this.q += Math.abs(this.v - c) < (this.hi - this.lo) / 4 ? 1 : 0.75; this.n++;
           g.sfx('thud', 1, 0.8 + this.n * 0.1); g.sfx('crunch', 0.9, 1.2); g.hitstop(this.n === M.crackN ? P.heavyStopMs : P.lightStopMs); g.shake(0.25 + this.n * 0.06);
-          g.burst('glass', o.at, 14, 1); g.burst('steam', o.at, 3, 0.4); g.count(this.n, M.crackN, 'cracks');
-          if (this.n >= M.crackN) { this.finish(clamp(this.q / M.crackN - this.miss * 0.1, 0.4, 1), {}, 0.25); }
+          o.chips?.hit(...o.at, 10 + this.n * 2); g.burst('steam', o.at, 2, 0.25); g.count(this.n, M.crackN, 'cracks');
+          if (this.n >= M.crackN) { this.finish(clamp(this.q / M.crackN - this.miss * 0.08, 0.4, 1), {}, 0.25); }
           else this.roll();
-        } else { this.miss++; g.sfx('clack', 0.8, 0.7); g.shake(0.1); g.toast('Glanced off', 'bad'); }
+        } else {
+          this.miss++; this.slip++; this.band(); g.sfx('clack', 0.8, 0.7); g.shake(0.1); o.chips?.hit(...o.at, 3, 0.6);
+          g.toast(this.slip >= M.crackGiveWay ? "It's about to go. Hit it anywhere" : this.slip > 1 ? "It's loosening. Go again" : 'Glanced off', 'bad');
+        }
       }
     }
     g.show({ k: 'timing', v: this.v, lo: this.lo, hi: this.hi, label: 'Smash it open' });
@@ -252,11 +282,12 @@ export default chapter({ id: 'relapse', lines, games: { lift: Lift, snoop: Snoop
       sick.form = null; sick.hold(null); swan.hold('cash'); g.sfx('cash');
       g.fade(1, 0); g.music(null); yield 0.8;
       // afterwards
-      jump(g, () => { swan.hold(null); swan.place('host', 'arms'); me.place([0.2, 1.3, 0], 'lie'); sick.place([-1.0, 0.9, 0.5], 'recline'); spud.place([1.4, 0.7, -0.5], 'sprawl'); me.eyes = sick.eyes = spud.eyes = true; });
-      g.grade({ haze: 0.55, drain: 0.3 }, 0); g.music('spree'); g.intensity = 0.4;
+      jump(g, () => { swan.hold(null); swan.place('host', 'arms'); me.place([0.2, 1.3, 0], 'lie'); sick.place([-1.0, 0.9, 0.5], 'recline'); spud.place([1.7, 1.5, 0.6], 'sprawl'); me.eyes = sick.eyes = spud.eyes = true; });
+      g.grade({ haze: 0.4, drain: 0.25 }, 0); g.music('spree'); g.intensity = 0.4;
+      g.light([-0.6, 1.9, 0.3], '#ffe0c0', 0.55, 4); dimmer(g, { k: 1.15, fill: [0.05, 0.045, 0.04] });
       g.cam(camAt([0.2, 1.3, 0.9], [0.2, 0.1, 0.65], 55, { to: [0.6, 3.1, 1.6], atTo: [0.4, 0, 0.2], dur: 8, dof: 0 }));
       yield g.fade(0, 1.0);
-      yield montage(g, 'business.1', [null, camAt([0.3, 0.75, 3.3], [0.2, 0.35, 0.6], 48, { to: [0.9, 0.7, 3.0], dur: 4, dof: 0.3 }), () => { me.eyes = false; return camAt([0.25, 1.0, 0.75], [0.2, 0.2, 0.6], 40, { push: 0.2 }); }], { keep: true });
+      yield montage(g, 'business.1', [null, camAt([0.3, 0.75, 3.3], [0.2, 0.35, 0.6], 48, { to: [0.9, 0.7, 3.0], dur: 4, dof: 0.3 }), () => { me.eyes = false; return single(g, me, { a: 0.1, d: 0.3, h: 1.0, size: 0.75, drop: 0.12, push: 0.15, hide: [spud, sick] }); }], { keep: true });
     } }),
 
   scene({ id: 'shop', title: 'Acquisitions', place: 'Caledonian Stores, morning', set: 'shop', look: 'overcast', inside: 'day', ins: { bake: [1, 1, 1.02], bakeI: 1.2, lampI: 1.1, lamp: [1, 0.97, 0.9], amb: 0.25 }, amb: 'room', music: 'spree', card: false,
@@ -266,8 +297,8 @@ export default chapter({ id: 'relapse', lines, games: { lift: Lift, snoop: Snoop
     *run(g) {
       forms(g); const me = g.me, [spud, guard] = cast(g, 'spud', 'guard'), jug = { on: false }; juggle(g, 'spud', jug);
       g.card('Acquisitions', 'Mornings');
-      me.walk([1.3, 4.0], { speed: 1.4 }); spud.walk([0.5, 4.3], { speed: 1.4 });
-      yield over(g, 'shop.0', camAt([2.6, 0.6, 2.9], [0.4, 1.3, 5.0], 55, { dof: 0.3 }));
+      me.walk([1.0, 4.4], { speed: 1.2 }); spud.walk([0.2, 4.7], { speed: 1.2 });
+      yield over(g, 'shop.0', group(g, [me, spud], { from: [1.7, 0.9, 1.9], min: 2.0, pad: 0.6, drop: 0.24, k: 5, push: 0.05, dof: 0.3 }));
       jump(g, () => { me.place([1.5, 3.6, 0], 'idle'); spud.place([1.5, 4.7, 0], 'idle'); face(me, spud); });
       const cv = singles(g, { renton: -0.55, spud: 0.55 });
       yield cover(g, 'shop.1-3', cv, { on: { 2: () => spud.act('yes') } });
@@ -426,7 +457,7 @@ export default chapter({ id: 'relapse', lines, games: { lift: Lift, snoop: Snoop
     *run(g) {
       forms(g); const me = g.me, [beg, sick] = cast(g, 'begbie', 'sickboy');
       const door = g.prop('n_door', 'hinge'), bar = { off: false }, bar2 = { off: true };
-      fist(g, 'begbie', 'n_crowbar', bar); fist(g, me.id, 'n_crowbar', bar2);
+      fist(g, 'begbie', 'n_crowbar', bar); fist(g, me.id, 'n_crowbar', bar2, { tilt: 0.5 });
       const clock = g.prop('n_clock', 'clock'), joint = g.prop('n_joint', 'joint');
       // the door comes in
       g.cam(camAt([0.2, 1.0, 1.6], [1.6, 1.1, 4.5], 50, { dof: 0.2 })); yield 0.8;
@@ -435,33 +466,38 @@ export default chapter({ id: 'relapse', lines, games: { lift: Lift, snoop: Snoop
       g.sfx('smash', 0.7, 0.6); g.sfx('slam'); g.shake(0.6); g.burst('debris', [2.0, 1.0, 4.5], 16); g.burst('dust', [1.6, 1.0, 4.3], 8);
       beg.act('kick', 0.6); g.tween(0.35, u => { door.ry = u * 1.75; }, 'out');
       g.music('heist'); g.intensity = 0.6; yield 0.9;
-      beg.gait = 'swagger'; beg.walk([[1.6, 4.2], [1.3, 2.6]], { speed: 1.3 }); sick.walk([[1.6, 4.4], [2.2, 3.3]], { speed: 1.3 }); me.walk([[1.6, 4.4], [0.7, 3.4]], { speed: 1.3 });
+      beg.form = 'tote'; beg.gait = 'swagger'; beg.walk([[1.6, 4.2], [1.3, 2.6]], { speed: 1.3 }); sick.walk([[1.6, 4.4], [2.2, 3.3]], { speed: 1.3 }); me.walk([[1.6, 4.4], [0.7, 3.4]], { speed: 1.3 });
       yield 2.2;
       jump(g, () => { beg.place([1.2, 2.2, 0], 'idle'); me.place([0.5, 3.2, 0], 'nervous'); sick.place([1.9, 3.0, 0], 'arms'); face(beg, me); sick.face(me, true); });
       const cv = { ...singles(g, { begbie: 0.45, spud: -0.5, sickboy: -0.4 }), '*': group(g, [beg, me, sick], { from: [-1.2, 1.6, 1.4] }) };
-      yield cover(g, 'burgle', cv, { on: { 0: () => { beg.form = 'point'; }, 1: () => { beg.form = null; }, 2: () => sick.act('shrug') } });
-      beg.form = null;
+      yield cover(g, 'burgle', cv, { at: { 0: single(g, beg, { a: -0.4, d: 1.9, size: 1.4, drop: 0.22 }) }, on: { 0: () => { beg.form = 'brandish'; }, 1: () => { beg.form = 'tote'; }, 2: () => sick.act('shrug') } });
+      beg.form = null; bar.off = true;
       beg.walk('mantel', { speed: 1.4, anim: 'work' }); sick.walk('bureau', { speed: 1.4, anim: 'work' });
+      // Spud trudges through to the kitchen
+      jump(g, () => { me.place([0.6, 0.6, PI], 'idle'); me.walk([[0.9, -0.8], [1.3, -1.8]], { speed: 2.2 }); });
+      g.cam(camAt([-1.6, 1.9, -3.4], [0.6, 1.2, -1.4], 55, { dof: 0.2 })); yield g.until(() => !me.walker, 2);
+      me.place([1.3, -1.8, -2.4], 'idle');
       let clocked = false; const aside = g.fork(function* () { yield 4; yield quiet(g, 6); clocked = true; clock.remove(); sick.hold('n_clock'); g.over('b4'); yield 5; sick.hold(null); });
       const racket = g.fork(function* () { for (;;) { yield 2.5 + g.rand() * 2; g.sfx(['drawer', 'rattle', 'thud', 'clink'][Math.floor(g.rand() * 4)], 0.3); } });
       const K = (at, label, x = {}) => ({ at, label, r: 1.2, h: 1.2, ...x });
       yield g.play('kitchen', { goal: 'Do the kitchen, Spud', verb: 'Rummage', sec: 60, time: M.rummageSec, soft: true, after: 2, weight: 0.6,
-        cam: { mode: 'follow', dist: 2.6, pitch: 0.35, shoulder: 0.5 },
+        room: [-3.5, -4.5, 3.5, -1.26],
         spots: [K('fridge', 'The freezer', { h: 1.5 }), K('cutlery', 'The cutlery drawer', { start: 'drawer' }), K('larder', 'The larder'), K('dresser', 'The biscuit tin'), K('sink', 'Under the sink', { act: 'pick', h: 0.7 })],
         duds: [{ over: 'b1', text: 'Peas', sfx: 'rattle', fn: it => { for (let i = 0; i < 3; i++) { const p = g.prop('n_peas', me, { dy: 1.1 }); g.glide(p, { x: me.x + (g.rand() - 0.5) * 1.6, y: 0.01, z: me.z + (g.rand() - 0.5) * 1.6, ry: g.rand() * 6 }, 0.5 + i * 0.1, { arc: 0.5 }); } } },
           { text: 'Teabags. Hundreds of teabags.', sfx: 'rattle' }],
         prize: { over: 'b2', text: 'A very suspicious joint of beef', sfx: 'thud', fn: () => { joint.remove(); } } });
       joint.remove(); aside.cancel(); racket.cancel(); clock.remove();
-      g.cam(single(g, me, { a: 0.6, d: 1.8, size: 1.3 }));
+      g.cam(single(g, me, { from: [clamp(me.x + (me.x > 0 ? -1.6 : 1.6), -3, 2.6), 1.7, -1.6], size: 1.3 }));
       if (!clocked) g.over('b4');
       yield quiet(g, 9);
       // open it
       const B = g.pos('board');
       jump(g, () => { me.place('chop', 'idle'); sick.place('chop2', 'arms'); sick.hold(null); sick.face(B, true); beg.place([-0.9, -3.3, 0], 'arms'); beg.face(B, true); bar.off = true; bar2.off = false; });
-      const J = g.prop('n_joint', B, { s: 1.2 });
+      const J = g.prop('n_joint', B, { s: 1.3, ry: PI + 0.3 }), ice = {};
+      chips(g, ice, { floor: 0.762, box: [B.x - 0.65, B.z - 0.45, B.x + 0.65, B.z + 0.35] });
       g.light([B.x + 0.3, 2.0, B.z - 0.4], '#fff0e0', 0.35, 3);
-      yield g.play('crack', { goal: 'Crack open the frozen joint', obj: J, at: [B.x, B.y + 0.15, B.z], cam: camAt([B.x - 0.9, 1.6, B.z - 0.9], [B.x, 1.1, B.z + 0.35], 55, { dof: 0.2 }), weight: 0.5 });
-      J.remove(); g.prop('n_split', B, { s: 1.15, ry: PI }); g.sfx('glass', 0.6, 0.7); g.burst('glint', [B.x, B.y + 0.1, B.z], 30); g.burst('glass', [B.x, B.y + 0.1, B.z], 20);
+      yield g.play('crack', { goal: 'Crack open the frozen joint', obj: J, chips: ice, at: [B.x, B.y + 0.18, B.z], cam: camAt([B.x - 0.9, 1.6, B.z - 0.9], [B.x, 1.1, B.z + 0.35], 55, { dof: 0.2 }), weight: 0.5 });
+      J.remove(); g.prop('n_split', B, { s: 1.25, ry: PI }); g.sfx('crunch', 0.9, 0.7); g.sfx('clink', 0.6); g.burst('glint', [B.x, B.y + 0.1, B.z], 16, 0.6); ice.hit(B.x, B.y + 0.15, B.z, 24, 1.1);
       g.slowmo(0.3, 0.8); g.cam(camAt([B.x + 0.2, B.y + 0.6, B.z - 0.6], [B.x, B.y + 0.05, B.z], 42, { push: 0.2, dof: 0.6 })); yield 1.6;
       bar2.off = true; me.pose('cheer'); sick.pose('idle');
       yield cuts(g, 'b3', [single(g, me, { a: 0.35, d: 1.8, h: -0.1, size: 1.5 }), single(g, sick, { a: 0.4, d: 1.3 })], { on: { 1: () => { me.pose('proud'); sick.act('shrug'); } } });
@@ -520,7 +556,7 @@ export default chapter({ id: 'relapse', lines, games: { lift: Lift, snoop: Snoop
       // Sick Boy holds forth one more time
       sick.place([0.6, -0.6, -2.4], 'talk'); me.place([-0.6, -0.2, 1.9], 'sitGround'); swan.place('host', 'arms');
       yield cuts(g, 'persona', [single(g, sick, { a: 0.3, d: 2.8, h: -0.5, size: 2.2, dof: 0.3 }), single(g, sick, { a: -0.3, d: 1.5, h: -0.2, size: 0.9 }),
-        () => { sick.place([0.8, 0.4, 2.6], 'sprawl'); sick.eyes = true; return camAt([0.9, 2.8, 0.9], [0.6, 0.1, 0.9], 50, { to: [0.9, 2.2, 0.95], dur: 7, dof: 0 }); }], { keep: true });
+        () => { sick.place([0.75, 1.35, 1.0], 'sprawl'); sick.eyes = true; return camAt([0.8, 2.8, 1.9], [0.7, 0.1, 1.4], 52, { to: [0.7, 2.3, 1.8], dur: 7, dof: 0 }); }], { keep: true });
       // the inventory
       jump(g, () => { me.hide(); });
       const [cat] = g.lines('cat2'), total = g.durOf(cat), parts = cat.text.split('. ');
@@ -579,45 +615,50 @@ export default chapter({ id: 'relapse', lines, games: { lift: Lift, snoop: Snoop
     } }),
 
   scene({ id: 'taxi', title: 'Ohio', place: 'The back of a cab', set: 'taxi', look: 'overcast', inside: 'day', ins: { bakeI: 1.3, lampI: 0.3, sun: 0.3 }, amb: 'coach', music: null, card: false, grade: { drain: 0.25, grain: 0.2 },
-    me: ['renton', 'r3', 'sit', { fixed: true }], cast: { tommy: ['tommy', 'r2', 'sit', { fixed: true, mood: 'guilty' }], begbie: ['begbie', 'r1', 'sit', { fixed: true }], sickboy: ['sickboy', 'j1', 'sit', { fixed: true }],
+    need: STREET, me: ['renton', 'r3', 'sit', { fixed: true }], cast: { tommy: ['tommy', 'r2', 'sit', { fixed: true, mood: 'guilty' }], begbie: ['begbie', 'r1', 'sit', { fixed: true }], sickboy: ['sickboy', 'j1', 'sit', { fixed: true }],
       spud: ['spud', 'j2', 'sit', { fixed: true }], cabbie: ['man', 'driver', 'drive', { extra: true }] },
     *run(g) {
       forms(g); const me = g.me, [tom, beg, sick, spud] = cast(g, 'tommy', 'begbie', 'sickboy', 'spud');
-      passing(g, { speed: 10, night: false, sweep: 0.5, glass: 0.2 });
+      street(g, { speed: 7 });
       g.every(() => { const b = Math.sin(g.time * 11) * 0.003; for (const p of [me, tom, beg, sick, spud]) p.dy = b; });
       const coat = g.prop('n_anorak', [-0.46, 0.6, 0.4, 2.6], { s: 0.7, rx: 0.12 }); g.prop('n_specs', [-0.44, 0.67, 0.36, 2.9], { s: 1.2 });
       sick.form = 'peruse';
       const back = camAt([0, 1.3, -0.78], [0, 1.0, 0.7], 68, { dof: 0.1 });
-      const F = (p, x, z, size = 0.6) => single(g, p, { from: [x, 1.18, z], size, dof: 0.5, clear: 0.4 });
-      const cv = { sickboy: F(sick, 0.1, 0.25), spud: F(spud, -0.1, 0.25), begbie: F(beg, -0.25, -0.15), tommy: F(tom, 0.12, -0.2), renton: F(me, 0.25, -0.15) };
+      const all5 = [me, tom, beg, sick, spud];
+      const F = (p, x, z, size = 0.78) => single(g, p, { from: [x, 1.3, z], size, drop: 0.07, push: 0.04, dof: 0.25, clear: 0.4, hide: all5.filter(o => o !== p && (o.z > 0) !== (p.z > 0)) });
+      const cv = { sickboy: F(sick, 0.15, 0.4), spud: F(spud, -0.15, 0.4), begbie: F(beg, -0.15, -0.35), tommy: F(tom, 0.15, -0.4), renton: F(me, 0.15, -0.35) };
       g.sfx('slam', 0.7); g.sfx('engine', 0.5);
       const pp = g.prop('n_passport', [-0.4, 0.95, -0.12, 0], { s: 1.3, rx: 0.6, hidden: true }); passport(g, pp);
       const onCoat = camAt([-0.2, 1.25, -0.05], [coat.x, coat.y + 0.05, coat.z], 45, { dof: 0.7, push: 0.15 });
       yield cover(g, 'taxi1', cv, { keep: true, at: { 0: () => { pp.hidden = false; return camAt([-0.38, 1.2, 0.08], [-0.4, 0.96, -0.12], 42, { dof: 0.8, push: 0.1 }); } },
         on: { 1: () => { pp.hidden = true; sick.hold('passport2'); }, 2: () => { sick.form = null; sick.hold(null); g.after(1.6, () => { if (g.talk?.line.id === 'taxi1.2') g.cam(onCoat); }); } } });
       pp.remove(); sick.form = null; sick.hold(null);
-      yield cover(g, 'taxi2', cv, { keep: true, at: { 0: F(tom, 0.3, -0.15, 0.55) }, on: { 0: () => tom.look(me), 1: () => me.look([2, 1.2, 0.6]) } });
+      yield cover(g, 'taxi2', cv, { keep: true, at: { 0: F(tom, 0.35, -0.3, 0.7) }, on: { 0: () => tom.look(me), 1: () => me.look([2, 1.2, 0.6]) } });
       tom.look(null); me.look(null);
       yield cover(g, 'split', cv, { keep: true, on: { 0: () => { beg.hold('cash'); beg.form = 'offer'; beg.formK = 0.8; }, 1: () => { beg.hold(null); beg.form = null; me.hold('cash'); g.sfx('cash', 0.5); } } });
       beg.hold(null); beg.form = null;
       g.music('numb'); g.intensity = 0.2;
-      yield montage(g, 'last', [{ ...back, to: [0, 1.28, -0.6], dur: 4 }, { ...onCoat }, F(me, 0.1, 0.0, 0.5)], { keep: true });
+      yield montage(g, 'last', [{ ...back, to: [0, 1.28, -0.6], dur: 4 }, { ...onCoat }, F(me, 0.05, -0.2, 0.68)], { keep: true });
       yield end(g, 1.5);
     } }),
 
   // Dawn. Nothing is played and nothing is scored. The door stays shut.
-  scene({ id: 'dawn', title: 'Dawn', ...ROOM, inside: 'dim', ins: { bake: [0.7, 0.78, 0.9], bakeI: 0.9, lampI: 0.35, lamp: [0.8, 0.8, 0.9], sun: 0.3 }, lookMod: { sat: 0.6, con: 1.08 }, grade: { drain: 0.45, grain: 0.25, haze: 0.2 },
+  scene({ id: 'dawn', title: 'Dawn', ...ROOM, inside: 'dim', ins: { bake: [0.7, 0.78, 0.9], bakeI: 1.0, lampI: 0.35, lamp: [0.8, 0.8, 0.9], sun: 0.3 }, lookMod: { sat: 0.6, con: 1.06 }, grade: { drain: 0.4, grain: 0.25, haze: 0.15 },
     music: null, amb: 'drone', card: false, solemn: true, me: ['renton', [0.3, 1.0, 0.4], 'lie', { eyes: true }],
     cast: { sickboy: ['sickboy', [-1.0, -0.6, 1.0], 'recline', { eyes: true }], spud: ['spud', 'f0', 'lieSide', { ...MAT, eyes: true }], tommy: ['tommy', 'f1', 'recline', { eyes: true }], allison: ['allison', 'back', 'mourn', { hidden: true }] },
     *run(g) {
       forms(g); const me = g.me, [sick, spud, tom, ali] = cast(g, 'sickboy', 'spud', 'tommy', 'allison');
-      const DOOR = [-3.8, 1.2, -2.5], under = { k: 0.5 }; dimmer(g, { k: 1, tint: [0.82, 0.95, 1.1], sat: 0.75 }); underDoor(g, { x: -3.78, z: -2.5, w: 0.95, ry: PI / 2 }, under);
-      const vig = { k: 0.5 }; vignette(g, vig);
+      const DOOR = [-3.8, 1.2, -2.5], under = { k: 0.5 }; const dim = { k: 1, tint: [0.82, 0.95, 1.1], sat: 0.75, fill: [0.04, 0.045, 0.055], rim: [0.03, 0.035, 0.045] }; dimmer(g, dim); underDoor(g, { x: -3.78, z: -2.5, w: 0.95, ry: PI / 2 }, under);
+      const vig = { k: 0.35 }; vignette(g, vig);
+      // grey daylight over the floor while we look down on it
+      const sky = g.light([0.4, 2.6, 0.2], '#b8c8e8', 0, 6);
+      const above = on => { sky.i = on ? 0.9 : 0; dim.k = on ? 1.5 : 1; dim.fill = on ? [0.12, 0.13, 0.16] : [0.04, 0.045, 0.055]; dim.rim = on ? [0.08, 0.09, 0.12] : [0.03, 0.035, 0.045]; };
+      above(true);
       const door = (d = 3, o = {}) => camAt([-3.8 + d, 1.3, -2.5 + d * 0.35], DOOR, 40, { dof: 0.3, ...o });
       g.fade(1, 0); g.cam(camAt([0.6, 2.9, 1.6], [0.1, 0.1, 0.4], 50, { to: [0.5, 2.3, 1.3], dur: 10, dof: 0 }));
       yield 1.0; yield g.fade(0, 2.5);
-      yield cuts(g, 'd1', [null, door(3.6, { to: [-1.0, 1.3, -1.5], dur: 9 })], { keep: true, gap: 1.0 });
-      g.ungrade(0.5); g.grade({ drain: 0.5 }, 1);
+      yield cuts(g, 'd1', [null, door(3.6, { to: [-1.0, 1.3, -1.5], dur: 9 })], { keep: true, gap: 1.0, on: { 1: () => above(false) } });
+      above(false); g.ungrade(0.5); g.grade({ drain: 0.45 }, 1);
       yield cuts(g, 'd2', [camAt([-2.2, 0.3, -1.8], [-3.8, 0.3, -2.5], 40, { push: 0.1 }), () => { sick.eyes = false; sick.place([-1.2, -0.9, -2.3], 'kneelUp'); sick.face('back', true); return single(g, sick, { a: 0.5, d: 1.5, size: 0.9 }); }], { keep: true });
       jump(g, () => { for (const p of [me, spud, tom]) { p.eyes = false; p.dy = 0; } sick.place([-2.7, -2.3, 0], 'idle'); sick.face(DOOR, true); spud.place([-1.7, -1.6, 0], 'nervous'); spud.face(DOOR, true); me.place([0.2, 0.6, 0], 'sitGround'); me.face(DOOR, true); tom.place([1.6, 0.2, 0], 'sitGround'); tom.face(DOOR, true); });
       yield cuts(g, 'd3', [single(g, spud, { a: 0.6, d: 1.5, size: 1.0 }), () => { sick.walk([-3.3, -2.5], { speed: 0.8, direct: true }); return camAt([1.4, 1.0, 1.6], [-3.4, 1.2, -2.4], 40, { push: 0.15, dof: 0.2 }); }], { keep: true });
@@ -639,12 +680,13 @@ export default chapter({ id: 'relapse', lines, games: { lift: Lift, snoop: Snoop
       jump(g, () => { ali.show(); ali.place([-2.6, -2.4, 0], 'sad'); ali.mood('grief'); me.place([-1.5, -1.7, 0], 'idle'); face(ali, me); sick.place([-2.6, -0.9, 2.0], 'sitGround'); sick.form = 'weep'; spud.place([-0.9, -3.0, 0], 'mourn'); spud.face(ali, true); });
       yield cuts(g, 'd9', [single(g, ali, { a: 0.4, d: 1.3, size: 0.85 }), single(g, me, { a: -0.4, d: 1.3, size: 0.75, push: 0.1 })], { keep: true, gap: 0.8 });
       yield g.fade(1, 1.0);
-      jump(g, () => { me.place([0.3, 1.0, 0.4], 'lie'); me.eyes = true; ali.place([-0.8, 0.9, -0.3], 'lieSide'); ali.eyes = true; ali.mood(''); spud.form = null; spud.place('f4', 'sitGround'); spud.form = 'hunch'; tom.place('sofa', 'sit'); tom.form = 'hunch'; });
-      g.cam(camAt([-0.3, 3.1, 1.9], [-0.3, 0, 0.9], 58, { to: [-0.3, 2.8, 1.7], dur: 9, dof: 0 }));
+      jump(g, () => { me.place([0.7, 1.3, 0.3], 'lie'); me.eyes = true; ali.place([-0.2, 1.3, 0.2], 'lieSide'); ali.eyes = true; ali.mood(''); spud.form = null; spud.place('f4', 'sitGround'); spud.form = 'hunch'; tom.place('sofa', 'sit'); tom.form = 'hunch'; sky.p = [0.3, 2.6, 0.9]; above(true); });
+      g.cam(camAt([0.25, 3.1, 2.2], [0.25, 0, 1.2], 58, { to: [0.25, 2.8, 2.0], dur: 9, dof: 0 }));
       yield 0.8; yield g.fade(0, 1.5);
       yield g.say('d10', { cam: false, gap: 0.8 });
       g.music('grief');
       sick.form = null; sick.form = 'hunch'; sick.mood('grief'); sick.look([-1.5, 0.2, -0.2]);
+      above(false);
       yield over(g, 'd11', single(g, sick, { a: 0.3, d: 2.2, h: 0.1, size: 1.3, push: 0.3, dur: 9, dof: 0.6 }), { keep: true });
       yield 2.0; g.tween(3, u => { under.k = 0.5 * (1 - u); });
       yield end(g, 3); yield 1.0;

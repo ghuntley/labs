@@ -126,7 +126,7 @@ def build():
         m.m('lamp', '#ffc080'); m.cbox(d, 2.8, -.8, .2, .1, .2, bev=-1); m.light(d, 2.5, -.6, '#ffc080', 1, 6)
         for x in (a + 1.6, b - 1.6): owin(m, x, 1.0, 1.2, 2.0, .5)
 
-    special = {1: [(10, 10, pub), (-40, 9, bookie), (-8, 9, snooker)], -1: [(20, 9, video), (-10, 9, closeup), (-55, 10, club)]}
+    special = {1: [(10, 10, pub), (-40, 9, bookie), (58, 9, snooker)], -1: [(20, 9, video), (-10, 9, closeup), (-55, 10, club)]}
     k = [0]
 
     def filler(m, a, b):
@@ -205,7 +205,7 @@ def build():
     s.paths['run'] = [[7, 60], [6.6, 46], [6.4, 40], [7, 32], [7, -62]]
     s.paths['road'] = [[-1.5, 120], [-1.5, -120]]
     s.paths['west'] = [[-7, 60], [-7, -62]]
-    A(s, 'phone', 7.1, 40, ry=E); A(s, 'mikey', -9.2, 50, ry=W_); A(s, 'decks', -7.5, 62, ry=N); A(s, 'snooker', 7.5, -8, ry=E)
+    A(s, 'phone', 7.1, 40, ry=E); A(s, 'mikey', -9.2, 50, ry=W_); A(s, 'decks', -7.5, 62, ry=N); A(s, 'snooker', 7.5, 58, ry=E)
     A(s, 'corner', 7.5, -15, ry=N); A(s, 'crossing', 6, -1.5, ry=W_); A(s, 'queue', -7.8, -50, ry=N); A(s, 'cardoor', 5.6, 25, ry=W_)
     s.meta['neglect'] = .75
     return planned(s)
