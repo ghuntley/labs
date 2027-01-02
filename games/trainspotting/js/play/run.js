@@ -54,7 +54,7 @@ export class Chase extends Play {
         else if (kind === 1) add('g_stall', s, mid + side * Math.min(1.6, width / 4), BLOCKS.g_stall);
         else if (kind === 2) { const m = this.one(['g_aboard', 'g_trolley', 'g_keg']); add(m, s, mid - 1.3, BLOCKS[m]); add(this.one(['g_aboard', 'g_trolley']), s + 1, mid + 1.3, BLOCKS.g_trolley); }
         else { add('g_stall', s, mid + side * 1.8, BLOCKS.g_stall); add('g_crates', s + 0.5, mid - side * 1.2, HURDLES.g_crates); }
-        if (o.loot !== false) for (let j = 0; j < 3; j++) { const ls = s + 5 + j * 1.8, lo2 = clamp(mid - side * 1.5 * (kind ? 1 : 0.3), lo + 0.3, hi - 0.3), q = R.at(ls, lo2); this.loot.push({ s: ls, off: lo2, p: this.prop(Array.isArray(o.loot) ? this.one(o.loot) : `g_loot${Math.floor(this.r(0, 5))}`, [q.x, q.z], { dy: 0.8, s: 1.8 }) }); }
+        if (o.loot !== false && i % 2 === 0) for (let j = 0; j < 2; j++) { const ls = s + 5 + j * 2.4, lo2 = clamp(mid - side * 1.5 * (kind ? 1 : 0.3), lo + 0.3, hi - 0.3), q = R.at(ls, lo2); this.loot.push({ s: ls, off: lo2, p: this.prop(Array.isArray(o.loot) ? this.one(o.loot) : `g_loot${Math.floor(this.r(0, 5))}`, [q.x, q.z], { dy: 0.8, s: Array.isArray(o.loot) ? 1.4 : 1.8 }) }); }
         i++;
       }
       s += lerp(P.chaseGapM, P.chaseGapMinM, u) * k + this.r(0, 5);
@@ -130,7 +130,7 @@ export class Chase extends Play {
     }
     for (const l of this.loot) {
       if (l.done) continue; l.p.ry += dt * 4; l.p.y = g.w.height(l.p.x, l.p.z) + 0.8 + Math.sin(this.t * 5 + l.s) * 0.08;
-      if (Math.abs(l.s - this.s) < 1 && Math.abs(l.off - this.off) < P.chaseLootM) { l.done = true; l.p.remove(); this.got++; this.streak = (this.streak || 0) + 1; g.sfx('pickup', 0.6, 1 + Math.min(this.streak, 12) * 0.04); g.burst('glint', { x: l.p.x, y: l.p.y, z: l.p.z }, 6); this.stam = Math.min(1, this.stam + 0.08); }
+      if (Math.abs(l.s - this.s) < 1 && Math.abs(l.off - this.off) < P.chaseLootM) { l.done = true; l.p.remove(); this.got++; this.streak = (this.streak || 0) + 1; g.sfx('pickup', 0.6, 1 + Math.min(this.streak, 12) * 0.04); g.burst('glint', { x: l.p.x, y: l.p.y, z: l.p.z }, 6); this.stam = Math.min(1, this.stam + 0.2); this.lead = Math.min(this.maxLead, this.lead + 0.5); }
       else if (l.s < this.s - 2) { l.done = true; this.streak = 0; }
     }
     // pursuit

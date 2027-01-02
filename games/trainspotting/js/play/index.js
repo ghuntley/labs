@@ -61,7 +61,7 @@ export const GAMES = {
   keepy: Keepy,
   // { calls: n | [numbers], need, every, rigged: true | text, lines: { number: ref }, hints, onCall(n, i), onWin, barks }
   bingo: Bingo,
-  // { at (facing the wall), n, height, to (land there), stay, slips, holds: false, onStep, barks }
+  // { at (facing the wall), n, height (how far the feet rise; keep it about 1.5 m under the wall top), to (land there), stay, slips, holds: false, onStep, barks }
   climb: Climb,
   // { props: [model | at | { at, prop, dy, hp, tag, show, fx, sfx, label, fn }], n, sec, leave, onSmash, barks }
   wreck: Wreck,
