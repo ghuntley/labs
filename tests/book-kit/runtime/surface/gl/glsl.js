@@ -20,8 +20,9 @@
 //     17 layer tint, layer amount          18 layer uv scale xy, by, sharpness
 //     19 layer rough shift, metal, mean height, metal in aux
 //     20 mean roughness, depth offset reach, cut reach, bevel
-//     21 nominal depth (kept when relief is off), rustiness of exposed metal, flank unrolling, spare
-//     22 bays per tile, three cuts across v (2 = unused)
+//     21 nominal depth (kept when relief is off), rustiness of exposed metal, flank unrolling, cells rotate
+//     22 bays per tile (0 = plain tiling), three cuts across v (2 = unused)
+//     21.w 1 when stochastic cells rotate
 //     18 holds layer uv per base uv
 
 import { f, v3 } from './common.js';
@@ -118,7 +119,7 @@ float sfShadow(vec3 L){ return 1.0; }
 
 // ---------------------------------------------------------------- full
 export function fullPars(T, K, o) {
-  const L = T.level, bays = o.stoch === 3, stoch = o.stoch && !bays && T.stochastic > 0 ? o.stoch : 0, hi = L >= 2;
+  const L = T.level, stoch = o.stoch && T.stochastic > 0 ? 1 : 0, hi = L >= 2;
   return VARY(o) + COMMON + /* glsl */`
 uniform sampler2D sfT, sfH, sfD, sfNoise;
 varying vec4 vSf0; varying vec4 vSf1; varying vec4 vSf2;
@@ -150,7 +151,7 @@ vec2 sfPlane(vec3 p, vec3 n){ vec3 a = abs(n); return a.y > max(a.x, a.z) ? p.xz
 ${stoch ? `// Hex tiling (after Mikkelsen 2022), keeping the two strongest cells.
 mat2 sfRa = mat2(1.0), sfRb = mat2(1.0); vec2 sfOa = vec2(0.0), sfOb = vec2(0.0); float sfWb = 0.0;
 void sfCell(vec2 id, out mat2 R, out vec2 O){
-  ${stoch === 2 ? 'float a = sfHash2(id + sfM[11].y * 91.7).x * 6.2831853, c = cos(a), s = sin(a); R = mat2(c, s, -s, c);' : 'R = mat2(1.0);'}
+  float a = sfHash2(id + sfM[11].y * 91.7).x * 6.2831853 * sfM[21].w, c = cos(a), s = sin(a); R = mat2(c, s, -s, c);
   O = sfHash2(id * 1.37 + 17.3 + sfM[11].y * 7.0);
 }
 void sfHex(vec2 uv){
@@ -173,7 +174,7 @@ float sfRawH(vec2 uv, float lod){
   ${T.stochastic > 1 ? 'if (sfWb > 0.02) { float b = textureLod(sfH, sfRb * uv + sfOb, lod).r; return mix(a, b, sfHexMix(a, b)); }' : ''}
   return a;
 }
-` : bays ? `// Interchangeable bays of a panelled wall, reshuffled cell by cell. Cells meet on structural seams.
+` : `// Interchangeable bays of a panelled wall, reshuffled cell by cell. Cells meet on structural seams.
 vec2 sfBay(vec2 uv){
   float n = sfM[22].x, b = floor(uv.x * n), v = fract(uv.y);
   float row = step(sfM[22].y, v) + step(sfM[22].z, v) + step(sfM[22].w, v);
@@ -183,8 +184,8 @@ vec2 sfBay(vec2 uv){
   float pick = row == 1.0 ? (h.x < 0.62 ? 0.0 : 1.0 + floor(fract(h.x * 13.7) * (n - 1.0))) : floor(h.x * n);
   return vec2((pick - mod(b, n)) / n, h.y);
 }
-float sfRawH(vec2 uv, float lod){ return textureLod(sfH, uv + vec2(sfBay(uv).x, 0.0), lod).r; }
-` : 'float sfRawH(vec2 uv, float lod){ return textureLod(sfH, uv, lod).r; }'}
+float sfRawH(vec2 uv, float lod){ if (sfM[22].x > 0.5) uv.x += sfBay(uv).x; return textureLod(sfH, uv, lod).r; }
+`}
 
 void sfFetch(vec2 uv, vec2 dx, vec2 dy, out vec4 A, out vec4 N, out vec3 H){
 ${stoch ? `  vec2 ua = sfRa * uv + sfOa, ax = sfRa * dx, ay = sfRa * dy;
@@ -197,11 +198,10 @@ ${stoch ? `  vec2 ua = sfRa * uv + sfOa, ax = sfRa * dx, ay = sfRa * dy;
     float w = sfHexMix(H.r, G.r);
     A = mix(A, B, w); N.zw = mix(N.zw, M.zw, w); H = mix(H, G, w); n = normalize(mix(n, m, w));
   }
-  N.xy = n.xy;` : bays ? `  vec2 by = sfBay(uv); uv.x += by.x;
+  N.xy = n.xy;` : `  vec2 by = sfM[22].x > 0.5 ? sfBay(uv) : vec2(0.0, 0.5); uv.x += by.x;
   A = textureGrad(sfA, uv, dx, dy); N = textureGrad(sfT, uv, dx, dy); H = textureGrad(sfH, uv, dx, dy).rgb;
   N.xy = N.xy * 2.0 - 1.0;
-  A.rgb *= 0.94 + 0.12 * by.y; N.z += (fract(by.y * 7.3) - 0.5) * 0.08;` : `  A = textureGrad(sfA, uv, dx, dy); N = textureGrad(sfT, uv, dx, dy); H = textureGrad(sfH, uv, dx, dy).rgb;
-  N.xy = N.xy * 2.0 - 1.0;`}
+  if (sfM[22].x > 0.5) { A.rgb *= 0.94 + 0.12 * by.y; N.z += (fract(by.y * 7.3) - 0.5) * 0.08; }`}
 }
 
 ${o.pom ? reliefPars(T, K, o) : ''}
@@ -284,16 +284,25 @@ void sfEval(vec3 V, float face){
   float up = sfN0.y;
 
   float cover = 0.0, shore = -1.0, deepK = smoothstep(0.006, 0.02, sfM[21].x);
+  float hollow = 0.5, lobes = 0.5, flatK = 0.0;
   if (wet > 0.01) {
     // Where water stands: broad hollows of the ground, sampled in world xz so puddles ignore UV seams.
     vec2 wq = P.xz + sfM[11].y * 13.1;
     const float PS = ${f(1 / K.puddleM)};
-    ${hi ? `vec2 warp = textureGrad(sfNoise, wq * 0.13 + 0.5, g0.xz * 0.13, g1.xz * 0.13).gr - 0.5;
-    float basin = textureGrad(sfNoise, RM * (wq + warp * 0.5) * PS, RM * g0.xz * PS + vec2(0.012, 0.0), RM * g1.xz * PS + vec2(0.0, 0.012)).r;` : 'float basin = textureGrad(sfNoise, wq * PS, g0.xz * PS, g1.xz * PS).r;'}
-    basin += (zd.r - 0.5) * 0.12;
+    // the same on every tier, so puddles stay where they are when quality changes
+    vec2 warp = textureGrad(sfNoise, wq * 0.13 + 0.5, g0.xz * 0.13, g1.xz * 0.13).gr - 0.5;
+    float basin = textureGrad(sfNoise, RM * (wq + warp * 0.7) * PS, RM * g0.xz * PS + vec2(0.012, 0.0), RM * g1.xz * PS + vec2(0.0, 0.012)).r;
+    // smaller dips break the outline into lobes and leave islands
+    const float LS = PS * 2.6;
+    vec3 lb = textureGrad(sfNoise, (wq + warp * 0.5) * LS + 0.71, g0.xz * LS + vec2(0.012, 0.0), g1.xz * LS + vec2(0.0, 0.012)).rgb;
+    float fineL = textureGrad(sfNoise, wq * PS * 1.3 + 0.23, g0.xz * PS * 1.3 + vec2(0.01, 0.0), g1.xz * PS * 1.3 + vec2(0.0, 0.01)).g;
+    lobes = mix(lb.r, fineL, 0.4);
+    hollow = basin;
+    basin += (lb.r - 0.5) * 0.18 + (fineL - 0.5) * 0.1;
     float gate = smoothstep(0.93, 0.99, up) * sfSat(sfM[8].y);
-    float fillK = smoothstep(0.3, 1.0, wet) * sfM[8].y;
-    shore = ((basin - mix(1.08, 0.62, sfSat(fillK))) * 1.6) * gate - (1.0 - gate);   // > 0 inside a puddle
+    flatK = gate;
+    float fillK = smoothstep(0.15, 1.0, wet) * sfM[8].y;
+    shore = ((basin - mix(0.98, 0.6, sfSat(fillK))) * 1.6) * gate - (1.0 - gate);   // > 0 inside a puddle
     if (mb == 0 && mB > 0.0) shore = max(shore, (mB - 0.6) * gate);
     // deep relief holds water in its joints well before puddles form
     float joints = deepK * 0.3 * smoothstep(0.2, 0.8, wet) * smoothstep(0.2, 0.7, zd.g + (basin - 0.5)) * gate;
@@ -345,18 +354,31 @@ void sfEval(vec3 V, float face){
   ${o.flank ? `if (sfFlankK > 0.01) {
     float iso = min(length(sfDx), length(sfDy));
     vec2 fx = vec2(iso, 0.0), fy = vec2(0.0, iso);
-    ${stoch ? 'vec2 cu = sfRa * sfCuv + sfOa;' : 'vec2 cu = sfCuv;'}
-    vec4 A1 = textureGrad(sfA, cu, fx, fy);
-    vec3 N1 = textureGrad(sfT, cu, fx, fy).xyz;
-    vec2 n1 = N1.xy * 2.0 - 1.0, nb = textureLod(sfT, cu, sfLod + 3.0).xy * 2.0 - 1.0;
-    vec2 fine = n1 - nb;
+    ${stoch ? 'vec2 cu = sfRa * sfCuv + sfOa, cv = sfRa * sfCuv2 + sfOa, ci = sfRa * sfTin + sfOa;' : 'vec2 cu = sfCuv, cv = sfCuv2, ci = sfTin;'}
+    float tl = max(sfLod + 2.0, 2.5);
+    vec3 c1 = vec3(0.0), n1 = vec3(0.0); float r1f = 0.0;
+    if (sfCw < 0.97) {
+      vec3 t = textureGrad(sfT, cu, fx, fy).xyz, lo = textureLod(sfA, cu, tl).rgb;
+      c1 += (textureGrad(sfA, cu, fx, fy).rgb / max(lo, vec3(0.01))) * (1.0 - sfCw);
+      n1.xy += (t.xy - textureLod(sfT, cu, tl).xy) * 2.0 * (1.0 - sfCw); r1f += t.z * (1.0 - sfCw);
+    }
+    if (sfCw > 0.03) {
+      vec3 t = textureGrad(sfT, cv, fx, fy).xyz, lo = textureLod(sfA, cv, tl).rgb;
+      c1 += (textureGrad(sfA, cv, fx, fy).rgb / max(lo, vec3(0.01))) * sfCw;
+      n1.xy += (t.xy - textureLod(sfT, cv, tl).xy) * 2.0 * sfCw; r1f += t.z * sfCw;
+    }
+    float tw = sfCw < 0.03 ? 1.0 - sfCw : sfCw > 0.97 ? sfCw : 1.0;
+    c1 /= tw; n1.xy /= tw; r1f /= tw;
+    // tone from just inside the face above, grain from the sheared lookups
+    float foot = 1.0 - smoothstep(sfM[10].x, mix(sfM[10].x, sfM[10].z, 0.45), sfHit);
+    vec3 tone = mix(textureLod(sfA, ${stoch ? 'sfRa * sfUv + sfOa' : 'sfUv'}, tl + 0.5).rgb, textureLod(sfA, ci, tl).rgb, mix(0.85, 0.35, foot));
+    vec2 fine = n1.xy;
     ${stoch ? 'fine = vec2(fine.x, -fine.y) * sfRa; fine.y = -fine.y;' : ''}
-    // broad slope from the field, fine grain from the unrolled lookup
     vec3 gw = -(sfX * sfFlank.x + sfY * sfFlank.y);
     vec2 gs = vec2(dot(gw, T0), dot(gw, B0));
-    vec2 fn = gs * inversesqrt(1.0 + dot(gs, gs)) + fine * 1.3;
-    A.rgb = mix(A.rgb, A1.rgb, sfFlankK);
-    Nm.xy = mix(Nm.xy, fn, sfFlankK * 0.85); Nm.z = mix(Nm.z, N1.z, sfFlankK * 0.7);
+    vec2 fn = gs * inversesqrt(1.0 + dot(gs, gs)) + fine * 1.1;
+    A.rgb = mix(A.rgb, tone * clamp(c1, 0.65, 1.5), sfFlankK);
+    Nm.xy = mix(Nm.xy, fn, sfFlankK * mix(0.5, 0.9, smoothstep(0.3, 1.0, length(sfFlank)))); Nm.z = mix(Nm.z, r1f, sfFlankK * 0.7);
   }` : ''}
   ${o.alpha ? 'sfAlpha = A.a; if (A.a < 0.5) discard;' : ''}
   vec3 tn = vec3(Nm.xy * sfM[2].z, 0.0); tn.z = sqrt(max(1.0 - dot(Nm.xy, Nm.xy), 0.02));
@@ -461,20 +483,26 @@ void sfEval(vec3 V, float face){
     float reachK = 0.85 + 0.35 * max(1.0 - smoothstep(0.1, 0.5, abs(above)), 1.0 - smoothstep(0.2, 0.6, abs(above - 1.1)));
     float tops = smoothstep(0.6, 1.3, k) * sfSat(rel * 3.0) * 0.5 * (mmap || sfM[21].x > 0.004 ? 1.0 : 0.0);
     // stray knocks on open faces of heavily worn paint
-    float knock = hardChip && sfM[7].y > 0.5 ? smoothstep(0.6, 1.4, k) * 0.2 : 0.0;
+    float knock = hardChip && sfM[7].y > 0.5 ? smoothstep(0.6, 1.4, k) * 0.12 : 0.0;
     float rub = max((1.0 - sfSat(edge / (wdt * 4.0))), vSfMask.r * 0.6) * min(k, 1.0);
     if (edge < wdt * 2.2 || other + tops + knock > 0.001) {
       // an oblique projection keeps chips continuous around a corner
       const vec3 OA = vec3(0.7887, -0.2113, -0.5774), OB = vec3(-0.2113, 0.7887, -0.5774);
       vec2 op = vec2(dot(Q, OA), dot(Q, OB)) + sfM[11].y * 9.1, ox = vec2(dot(g0, OA), dot(g0, OB)), oy = vec2(dot(g1, OA), dot(g1, OB));
       vec3 pz = textureGrad(sfNoise, op * 0.7, ox * 0.7, oy * 0.7).rgb;
-      float fs = hardChip ? 1.5 : 1.1;
-      ${hi ? 'float fine = textureGrad(sfD, op.yx * fs, ox.yx * fs, oy.yx * fs).b;' : 'float fine = dt.b;'}
+      float fs = hardChip ? 2.2 : 1.1;
+      // the fine pattern lies flat on each face, so flakes keep their shape
+      vec2 fp = pl + 0.41, fdx = pdx, fdy = pdy;
+      ${hi ? `float fine = textureGrad(sfD, fp * fs, fdx * fs, fdy * fs).b, grit = 0.5;
+      if (hardChip) {
+        grit = textureGrad(sfD, fp.yx * fs * 3.1 + 0.3, fdx.yx * fs * 3.1, fdy.yx * fs * 3.1).b;
+        fine = sfSat(0.5 + ((fine - 0.5) * 0.8 + (grit - 0.5) * 0.35) * 1.2);
+      }` : 'float fine = dt.b, grit = pz.b;'}
       float both = (1.0 - sfSat(edge2 / (wdt * 2.5))) * step(wdt * 4.0, span);
       // most of an edge survives; damage gathers in stretches, and the worst stretches bite deepest
       float gate = smoothstep(0.8 - 0.6 * k, 1.1 - 0.6 * k, pz.g * 0.75 + pz.r * 0.35 + both * 0.3);
-      float bite = wdt * mix(0.3, 1.7, gate * gate);
-      float e = max(chamfer ? 0.55 : 1.0 - sfSat(edge / bite), other);
+      float bite = wdt * mix(0.3, hardChip ? 1.35 : 1.7, gate * gate);
+      float e = max(chamfer ? 0.3 + 0.5 * pz.b : 1.0 - sfSat(edge / bite), other);
       float v = max(max(e * reachK, tops) * mix(0.35, 1.1, gate), knock * smoothstep(0.75, 1.0, pz.r)) + both * 0.15 + rel * 0.3;
       float th = 1.0 - v * (0.6 + 0.4 * k);
       bool soft = style > 0.5 && style < 1.5;
@@ -484,11 +512,20 @@ void sfEval(vec3 V, float face){
       if (mmap) worn *= 1.0 - H.b;
       vec3 wc; float wr, wm = metal, amt = 1.0;
       if (sfM[6].w > 0.5) {
-        wc = sfM[6].rgb * (0.85 + 0.25 * pz.b); wr = sfM[7].x + dt.r * 0.15 + (pz.b - 0.5) * 0.15; wm = sfM[7].y;
+        wc = sfM[6].rgb * (0.8 + 0.3 * pz.b); wr = sfM[7].x + dt.r * 0.12 + (pz.b - 0.5) * 0.2 - dt.g * 0.15; wm = sfM[7].y;
         if (wm > 0.5) {
-          // bare steel dulls and browns in the older, outer part of a chip
-          float old = (1.0 - smoothstep(th, th + 0.12, fine)) * 0.5 + smoothstep(0.6, 0.95, zd.r) * 0.5 * min(dirt * 2.0, 1.0);
-          wc = mix(wc, vec3(0.16, 0.075, 0.04), sfSat(old) * 0.55 * sfM[21].y); wr = mix(wr, 0.7, sfSat(old) * 0.6 * sfM[21].y); wm = mix(wm, 0.3, sfSat(old) * 0.6 * sfM[21].y);
+          // Bare steel outdoors rusts within days. Only a thin line on the arris, in stretches that are
+          // handled, stays rubbed bright.
+          float fresh = (1.0 - smoothstep(0.0, 0.35, edge / wdt)) * smoothstep(0.35, 0.7, pz.r) * 0.65;
+          float age2 = sfM[21].y * 1.05 - 0.15 + (zd.r - 0.5) * 0.6 + (pz.b - 0.5) * 0.5 + (grit - 0.5) * 0.25 - fresh;
+          float old = smoothstep(0.35, 0.55, age2) * step(0.01, sfM[21].y);
+          float hue = sfSat(pz.b * 0.6 + (fine - 0.5) * 0.5 + (grit - 0.5) * 0.35 + 0.15);
+          vec3 oxide = mix(${v3(K.rustDark)}, ${v3(K.rustColor)}, smoothstep(0.15, 0.6, hue));
+          oxide = mix(oxide, ${v3(K.rustBright)}, smoothstep(0.6, 1.0, hue));
+          oxide *= 0.85 + 0.3 * grit;
+          wc = mix(wc * 0.85, oxide, old);
+          wr = mix(wr, 0.82 + (grit - 0.5) * 0.2, old); wm = mix(wm, 0.0, old);
+          bump += (grit - 0.5) * 0.0006 * old * worn;
         }
       }
       else if (metal > 0.5) { wc = min(col * 1.2 + 0.06, vec3(0.95)); wr = max(rough * 0.7, 0.18); amt = 0.8; }
@@ -497,7 +534,13 @@ void sfEval(vec3 V, float face){
       if (hardChip) {
         // primer shows in a thin lip around each chip, and the broken paint edge casts a hairline shadow
         float lip = smoothstep(th - 0.06 - aa, th - 0.03, fine) * smoothstep(0.1, 0.3, v) * (1.0 - worn);
-        vec3 primer = sfM[7].y > 0.5 ? mix(col * 0.5, vec3(0.14, 0.07, 0.05), 0.6 * sfM[21].y) : col * 0.6;
+        float rusty = sfM[7].y > 0.5 ? sfM[21].y : 0.0;
+        vec3 primer = mix(col * 0.6, ${v3(K.rustDark)}, 0.8 * rusty);
+        // scuffed, chalky paint around the damage, stained by rust that creeps out under the film
+        float scuff = smoothstep(th - 0.35, th - 0.05, fine) * smoothstep(0.05, 0.3, v) * (1.0 - worn);
+        col = mix(col, mix(col, vec3(lum), 0.4) * 1.25 + 0.01, scuff * 0.35); rough += scuff * 0.12;
+        float stain = smoothstep(th - 0.22, th, fine) * smoothstep(0.1, 0.4, v) * rusty * (0.5 + 0.5 * pz.g);
+        col = mix(col, mix(col, ${v3(K.rustColor)}, 0.6), stain * 0.4); rough += stain * 0.1;
         col = mix(col, primer, lip * 0.7); rough = mix(rough, 0.7, lip * 0.7);
         bump -= (worn + lip * 0.4) * 0.0005;
       } else if (!soft) bump -= worn * 0.0008;
@@ -505,6 +548,12 @@ void sfEval(vec3 V, float face){
     }
     col *= 1.0 + rub * (lum > 0.4 ? -0.05 : 0.12) * (1.0 - worn);
     rough -= rub * 0.08 * (1.0 - worn);
+    if (hardChip && sfM[21].y > 0.3) {
+      // weathered paint chalks unevenly: paler, greyer and duller in broad patches
+      float chalk = smoothstep(0.35, 0.95, zd.g * 0.6 + zm.r * 0.5 + (dt.r - 0.2) * 0.4) * sfSat(k * 1.2) * (1.0 - worn);
+      col = mix(col, mix(col, vec3(lum), 0.35) * 1.3 + 0.012, chalk * 0.5);
+      rough += chalk * 0.15;
+    }
   }
 
   // dirt: in cavities and corners, splashed up from the ground, washed down from ledges
@@ -518,12 +567,12 @@ void sfEval(vec3 V, float face){
     float crn = max(1.0 - smoothstep(0.0, ${f(K.cornerM)} * (0.4 + 1.2 * zd.r), corner), vSfMask.g);
     float run = 0.0;
     ${hi ? `if (streak > 0.001 && wall > 0.01) {
-      vec2 ss = vec2(0.9, 0.07);
+      vec2 ss = vec2(0.9, 0.11);
       float s1 = textureGrad(sfNoise, pl * ss + 0.21, pdx * ss, pdy * ss).g;
       float s2 = textureGrad(sfNoise, pl * ss * vec2(2.7, 1.3) + 0.6, pdx * ss * 2.0, pdy * ss * 2.0).b;
       float len = ${f(K.streakM)} * (0.3 + 1.4 * s1 * s1 + 0.4 * zm.r);
       float from = below < 29.0 ? 1.0 - smoothstep(0.0, len, below) : smoothstep(0.55, 0.85, zm.g) * 0.6;
-      run = from * smoothstep(0.35, 0.8, s1 * 0.65 + s2 * 0.45) * smoothstep(0.25, 0.6, zm.r + 0.15) * wall * streak;
+      run = from * smoothstep(0.45, 0.85, s1 * 0.7 + s2 * 0.4) * smoothstep(0.35, 0.7, zm.r + 0.1) * wall * streak;
     }` : ''}
     float settle = cav * (0.45 + 0.9 * zd.g);
     grime = sfSat(dirt * (settle * 0.9 + crn * 1.1 + base * 1.3 + smoothstep(0.6, 1.0, zm.g) * 0.25) + run * 1.1);
@@ -561,21 +610,31 @@ void sfEval(vec3 V, float face){
 
   // ---- water
   if (wet > 0.001) {
-    float w = sfSat(wet * 1.25 - 0.1 + (zd.g - 0.5) * 0.45 + (zm.g - 0.5) * 0.3 + cav * 0.25);
-    w = max(w, smoothstep(-0.25, -0.02, shore));
+    // Ground dries from its high spots down. Below full wetness the raised parts are dry and a broad
+    // soaked halo, with a fairly sharp front, holds on around every hollow.
+    float patchy = (hollow - 0.5) * 0.9 + (lobes - 0.5) * 0.25 + (zd.b - 0.5) * 0.03 - rel * 0.05 + cav * 0.04;
+    float front = (wet - 0.55) * 1.7 + patchy;
+    float dry = smoothstep(-0.12, 0.18, front);
+    float even = sfSat(wet * 1.3 - 0.1 + (zd.g - 0.5) * 0.3 + cav * 0.25);
+    float w = mix(even, max(dry * 0.95, 0.45 * smoothstep(0.2, 0.8, wet)), flatK * (1.0 - deepK * 0.6));
+    w = max(w, smoothstep(0.85, 1.0, wet));
+    w = max(w, smoothstep(-0.3, -0.1, shore + (lobes - 0.5) * 0.12));
+    w *= smoothstep(0.0, 0.15, wet);
     w *= mix(0.7, 1.0, smoothstep(-0.2, 0.6, up));
     // soaked pores darken and saturate (Lagarde)
     float por = porous * mix(0.7, 1.0, smoothstep(0.3, 0.8, rough));
-    vec3 soaked = col * mix(1.0, 0.36, por);
+    vec3 soaked = pow(max(col, vec3(1e-4)), vec3(1.0 + 0.15 * por)) * mix(1.0, 0.45, por);
     soaked = max(mix(vec3(sfLum(soaked)), soaked, 1.0 + 0.25 * por), 0.0);
     col = mix(col, soaked, w);
     float film = smoothstep(0.25, 1.0, w);
-    float soakedR = mix(${f(K.wetRough)}, ${f(K.wetRough + 0.22)}, por) + (zd.g - 0.5) * 0.16 + (Nm.z - sfM[20].x) * 0.5;
+    // porous ground drinks the film and stays satin; sealed ground keeps a sheen
+    float soakedR = mix(${f(K.wetRough)}, ${f(K.wetRough + 0.34)}, por) + (zd.g - 0.5) * 0.1 + (Nm.z - sfM[20].x) * 0.6 - cav * 0.12;
     rough = mix(rough, min(rough, soakedR), film * mix(0.55, 1.0, smoothstep(0.0, 0.8, up)));
-    N = normalize(mix(N, sfNg, film * 0.2));
+    sfSpec = mix(1.0, 0.6, film * por);
     // glossy margin of saturated ground around each puddle
-    float margin = smoothstep(-0.22, 0.0, shore + (zd.g - 0.5) * 0.08);
-    rough = mix(rough, min(rough, 0.16), margin * 0.85);
+    float margin = smoothstep(-0.12, 0.0, shore + (zd.g - 0.5) * 0.06);
+    rough = mix(rough, min(rough, 0.2), margin * 0.8);
+    sfSpec = mix(sfSpec, 0.8, margin);
     N = normalize(mix(N, sfNg, margin * 0.5 * (1.0 - deepK)));
     if (cover > 0.0 || shore > -0.1) {
       float band = 0.015 + (sfM[10].w - sfM[10].x) * 0.06;
@@ -595,7 +654,7 @@ void sfEval(vec3 V, float face){
       if (rain > 0.01 && pool > 0.01) { vec2 rr = sfRings(P.xz, sfG[0].x, rain) * 0.35 * rain * (1.0 - smoothstep(8.0, 25.0, dist)); wn = normalize(vec3(rr.x, 1.0, rr.y)); }` : ''}
       N = normalize(mix(N, wn, pool));
       ao = mix(ao, 1.0, pool * 0.6);
-      sfWaterK = pool; sfSpec = mix(1.0, 0.5, pool);   // water reflects 2% head on
+      sfWaterK = pool; sfSpec = mix(sfSpec, 0.5, pool);   // water reflects 2% head on
       bump *= 1.0 - pool;
     }
   }
@@ -632,7 +691,7 @@ void sfEval(vec3 V, float face){
   sfAlb = col; sfRough = clamp(rough, 0.03, 1.0); sfMetal = sfSat(metal); sfN = N;
   sfAO = ao * vSfMask.a;
   sfP = P + D * sfTravel;
-  ${o.emit ? `sfEmit = textureGrad(sfE, sfUv${bays ? ' + vec2(sfBay(sfUv).x, 0.0)' : ''}, sfDx, sfDy).rgb * sfM[12].rgb;` : 'sfEmit = A.rgb * sfM[12].rgb;'}
+  ${o.emit ? `sfEmit = textureGrad(sfE, sfUv${stoch ? '' : ' + vec2(sfM[22].x > 0.5 ? sfBay(sfUv).x : 0.0, 0.0)'}, sfDx, sfDy).rgb * sfM[12].rgb;` : 'sfEmit = A.rgb * sfM[12].rgb;'}
 }
 `;
 }

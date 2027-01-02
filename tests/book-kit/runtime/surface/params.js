@@ -39,11 +39,13 @@ export function resolveParams(info, o = {}) {
   if (o.emissive != null) emissive = (typeof o.emissive === 'number' && o.emissive < 64 ? [1, 1, 1].map(v => v * o.emissive) : rgb(o.emissive)).map(v => v * ei);
   else if (info.emit) emissive = [3, 3, 3].map(v => v * ei);
   const maskB = MASKB.includes(o.maskB) ? o.maskB : layer && layer.by === 'mask' ? 'layer' : moss > 0 ? 'moss' : 'wet';
+  const uvScale = tile ? [o.uv === 'trim' ? 1 / info.sizeM : 1 / su, o.uv === 'trim' ? 1 : 1 / sv] : [1 / (info.sizeM * su), 1 / (info.sizeM * sv)];
+  if (o.flipV) uvScale[1] = -uvScale[1];   // the tangent frame follows the derivatives, so normals stay right
   return {
     id: info.id, kind: info.kind,
     tint, avg: info.avg.map((v, i) => Math.min(1, v * tint[i])),
     // uv units -> tiles
-    uvScale: tile ? [o.uv === 'trim' ? 1 / info.sizeM : 1 / su, o.uv === 'trim' ? 1 : 1 / sv] : [1 / (info.sizeM * su), 1 / (info.sizeM * sv)],
+    uvScale,
     worldScale: 1 / (info.sizeM * su),
     rotate: num(o.rotate, 0), offset: o.offset || [0, 0],
     roughShift: o.rough != null ? o.rough - info.rough : 0, rough: o.rough ?? info.rough,
@@ -51,7 +53,7 @@ export function resolveParams(info, o = {}) {
     normal: num(o.normal, 1), ao: num(o.ao, 1),
     depth, nominal, shadow: num(o.shadow, TUNE.shadow),
     silhouette: o.silhouette ?? null, depthOffset: o.depthOffset ?? null,
-    wear: aged('wear', K.wear), dirt, streak: num(o.streak, dirt * 0.6), dust: aged('dust', K.dust, 0.6), imperfect: aged('imperfect', K.imperfect, 1.2),
+    wear: aged('wear', K.wear), dirt, streak: num(o.streak, dirt * (K.streak ?? 0.6)), dust: aged('dust', K.dust, 0.6), imperfect: aged('imperfect', K.imperfect, 1.2),
     style, under, chip: num(o.chip, K.chip), rust: num(o.rust, K.rust || 0), flank: num(o.flank, K.flank || 0),
     porous: num(o.porous, K.porous), mossy: K.mossy, sheen: num(o.sheen, K.sheen), scatter: num(o.scatter, K.scatter),
     wet: num(o.wet, 0), puddles: num(o.puddles, 1), rain: o.rain ?? -1, snow: num(o.snow, 0), moss, weather: o.weather ?? -1,

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Batch captures for look development. Keeps one browser for many pages.
 //   node tools/surface/shoot.mjs <scene.js> <outdir> "name:tier:shot:query" ... [--size 1280x720] [--settle frames]
+//   "name:tier:shot|query" lets the shot hold colons, for live edits.
 // Prints surface stats and the time each frame took.
 import { createRequire } from 'node:module';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
@@ -21,7 +22,11 @@ const b = await chromium.launch({ executablePath: process.env.CHROME_BIN || '/us
 fs.mkdirSync(out, { recursive: true });
 const pages = new Map(); let code = 0;
 for (const j of jobs) {
-  const [name, tier = 'high', shot = '', ...qs] = j.split(':'), query = qs.join(':'), key = tier + query;
+  const [name, tier = 'high', ...rest] = j.split(':');
+  let shot = rest.join(':'), query = '';
+  const bar = shot.indexOf('|');   // "name:tier:shot|query" when the shot holds colons
+  if (bar >= 0) { query = shot.slice(bar + 1); shot = shot.slice(0, bar); } else { query = rest.slice(1).join(':'); shot = rest[0] || ''; }
+  const key = tier + query;
   try {
     let p = pages.get(key);
     if (!p) {
@@ -35,9 +40,11 @@ for (const j of jobs) {
         const k = t.slice(t.indexOf('ERROR'), t.indexOf('ERROR') + 80) + (t.includes('ERROR') ? '' : t.slice(0, 80));
         if (seen.has(k) || seen.size > 4) return; seen.add(k); console.error(m.type(), t.slice(0, 2500));
       });
+      const t0 = performance.now();
       await p.goto(`http://localhost:${srv.address().port}/tests/book-kit/harness/index.html?fixed&scene=${encodeURIComponent(scene)}&tier=${tier}&gfx=webgl&${query}`);
       await p.waitForFunction(() => window.KIT?.ready || window.KIT?.error, null, { timeout: 300000 });
       const err = await p.evaluate(() => window.KIT.error); if (err) throw new Error(err);
+      if (process.env.VERBOSE) console.log('load', Math.round(performance.now() - t0) + 'ms', await p.evaluate(() => [...KIT.engine.services.surface._ctx.recs].flatMap(r => r.states.map(s => s.key)).join(' ')));
       pages.set(key, p);
     }
     const r = await p.evaluate(async ([shot, settle]) => {

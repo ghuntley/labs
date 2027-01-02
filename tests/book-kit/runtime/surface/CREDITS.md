@@ -15,7 +15,7 @@ Surfaces marked "Authored for book-kit" and the shared detail textures are origi
 | wood_oak | [Poly Haven: Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01) | Jenelle van Heerden | CC0 1.0 |
 | planks_floor | [Poly Haven: Wood Floor](https://polyhaven.com/a/wood_floor) | Dimitrios Savva | CC0 1.0 |
 | planks_weathered | [Poly Haven: Weathered Planks](https://polyhaven.com/a/weathered_planks) | Dario Barresi, Dimitrios Savva | CC0 1.0 |
-| cobble_grey | [Poly Haven: Cobblestone Floor 08](https://polyhaven.com/a/cobblestone_floor_08) | Rob Tuytel | CC0 1.0 |
+| cobble_grey | [ambientCG: Paving Stones 070](https://ambientcg.com/a/PavingStones070) | Lennart Demes (ambientCG) | CC0 1.0 |
 | paving_slabs | [Poly Haven: Large Grey Tiles](https://polyhaven.com/a/large_grey_tiles) | Rob Tuytel | CC0 1.0 |
 | asphalt | [Poly Haven: Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | CC0 1.0 |
 | soil | [Poly Haven: Forest Ground 04](https://polyhaven.com/a/forest_ground_04) | Rob Tuytel, Rico Cilliers | CC0 1.0 |

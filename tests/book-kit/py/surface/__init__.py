@@ -288,7 +288,7 @@ def ship(want, dest, res=1024, hero=(), budget_mb=None):
     return total
 
 
-def prepare(arrays, **opts):
-    """Adds relief data for silhouette parallax to a dict of CONTRACT arrays. See relief.py."""
+def prepare(mesh, depth=None, **opts):
+    """Adds relief data for silhouette parallax and edge wear to a kitgeo.Mesh or a dict of CONTRACT arrays. See relief.py."""
     from .relief import prepare as p
-    return p(arrays, **opts)
+    return p(mesh, depth, **opts)

@@ -26,6 +26,7 @@ function shell(g) {
   const o = new THREE.BufferGeometry();
   o.name = g.name; o.userData = { ...g.userData };
   o.groups = g.groups.map(x => ({ ...x }));
+  o.drawRange = { ...g.drawRange };
   if (!g.boundingSphere) g.computeBoundingSphere();
   if (!g.boundingBox) g.computeBoundingBox();
   o.boundingSphere = g.boundingSphere.clone(); o.boundingBox = g.boundingBox.clone();
@@ -39,6 +40,24 @@ export function eligible(g) {
   return true;
 }
 
+// Analyses the full-detail range of an index buffer. Triangles outside it (lower LODs) get their own
+// vertices with neutral data, since edge sets chosen for one tessellation do not fit another.
+export function analyzeRange(pos, nrm, I, range, o) {
+  const [a, n] = range && (range[0] > 0 || range[1] < I.length) ? range : [0, I.length];
+  const r = analyze(pos, nrm, n === I.length ? I : I.subarray(a, a + n), o);
+  if (!r || n === I.length) return r;
+  const map = new Map(), extra = [];
+  const index = new Uint32Array(I.length); index.set(r.index, a);
+  for (let i = 0; i < I.length; i++) {
+    if (i >= a && i < a + n) continue;
+    let v = map.get(I[i]); if (v === undefined) { v = r.count + extra.length; map.set(I[i], v); extra.push(I[i]); }
+    index[i] = v;
+  }
+  const count = r.count + extra.length, src = new Int32Array(count); src.set(r.src); src.set(extra, r.count);
+  const grow = (x, fill) => { const y = new Float32Array(count * 4); y.set(x); for (let i = r.count; i < count; i++) y.set(fill, i * 4); return y; };
+  return { ...r, src, index, count, r0: grow(r.r0, [30, 30, 30, 30]), r1: grow(r.r1, [8, 8, 8, 8]), r2: grow(r.r2, [30, 30, 30, 1.5]) };
+}
+
 // Returns a copy of g carrying relief attributes, or g itself when there is nothing to add.
 // o: { depth, cut=true, open, floor, up, scale (object -> metres), blocked }
 export function prepareGeometry(g, o = {}) {
@@ -47,8 +66,10 @@ export function prepareGeometry(g, o = {}) {
   const s = o.scale || 1;
   const pos = read(g.attributes.position, 3, [s, s, s]);
   const nrm = g.attributes.normal ? read(g.attributes.normal, 3) : null;
-  const floor = typeof o.floor === 'number' ? o.floor * s : o.floor;
-  const r = analyze(pos, nrm, indices(g), { cut: true, ...o, floor, depth: o.depth || 0.02 });
+  const floor = typeof o.floor === 'number' ? o.floor * s : typeof o.floor === 'function' && s !== 1 ? (x, y, z) => o.floor(x / s, y / s, z / s) * s : o.floor;
+  const I = indices(g), lods = g.userData.lods;
+  const range = lods?.length > 1 ? lods[0] : g.drawRange && (g.drawRange.start > 0 || g.drawRange.count < I.length) ? [g.drawRange.start, Math.min(g.drawRange.count, I.length - g.drawRange.start)] : null;
+  const r = analyzeRange(pos, nrm, I, range, { cut: true, ...o, floor, depth: o.depth || 0.02 });
   if (!r) return g;
   if (s !== 1) rescale(r, 1 / s);
   const out = shell(g);

@@ -190,15 +190,12 @@ def shape_height(h, n, o, seg=None):
         i = high(height_from_normal(n))
         h = (h - h.mean()) / (h.std() + 1e-6) * (1 - mix) + (i - i.mean()) / (i.std() + 1e-6) * mix
     h = blur(h, o.get('soft', 0.8) * N / 1024)
-    if level:
-        # soft shoulders instead of clipped plateaus and pits
-        p0, p1 = np.percentile(h[::4, ::4], [o.get('lo', 1), o.get('hi', 96)])
-        v = (h - p0) / max(p1 - p0, 1e-6)
-        v = np.where(v > 0.8, 0.8 + 0.2 * np.tanh((v - 0.8) / 0.2), v)
-        v = np.where(v < 0.2, 0.2 - 0.2 * np.tanh((0.2 - v) / 0.2), v)
-        out = np.clip(v, 0, 1).astype(np.float32) ** o.get('gamma', 1.0)
-    else:
-        out = norm01(h, o.get('lo', 1), o.get('hi', 96)) ** o.get('gamma', 1.0)
+    # soft shoulders instead of clipped plateaus and pits
+    p0, p1 = np.percentile(h[::4, ::4], [o.get('lo', 1), o.get('hi', 96)])
+    v = (h - p0) / max(p1 - p0, 1e-6)
+    v = np.where(v > 0.8, 0.8 + 0.2 * np.tanh((v - 0.8) / 0.2), v)
+    v = np.where(v < 0.2, 0.2 - 0.2 * np.tanh((0.2 - v) / 0.2), v)
+    out = np.clip(v, 0, 1).astype(np.float32) ** o.get('gamma', 1.0)
     if o.get('top'):
         # move the median face height toward `top`, keeping both ends fixed
         med = float(np.clip(np.median(out[::4, ::4]), 0.05, 0.97))
@@ -247,8 +244,6 @@ def build(id, n=2048):
     if e['h'].get('stones') and usable(M.get('h')):
         from . import masonry as lay
         seg = lay.segment(M['h'], nrm, M.get('r'), M.get('ao'), e['h']['stones'])
-        if seg is not None and e.get('tone'):
-            c = np.clip(lay.tone(c, seg, e['tone'], e.get('spread', 0.0)), 0, 1)
 
     r = M.get('r')
     r = full(0.7) if r is None else r
@@ -263,14 +258,31 @@ def build(id, n=2048):
             else:
                 r = rr[0] + (rr[1] - rr[0]) * np.clip((r - lo) / (hi - lo), 0, 1)
 
-    if e['h'].get('crisp') and usable(M.get('h')):
+    traced = []
+    o = e['h']
+    if o.get('dress') and usable(M.get('h')):
         from . import masonry as lay
-        h = lay.crisp(masonry(M['h'], dict(e['h'], keep=0.0)), nrm, M['c'], M.get('ao'), e['h']['stones'], e['h']['crisp'], e['h'].get('keep', 0.2), seg=seg)
+        h = lay.dress(M['h'], nrm, seg, o['stones'], M.get('r'), M.get('ao'), o['dress'], o.get('keep', 0.25), o.get('scan', 0.5), o.get('crown', 0.08),
+                      grow=o.get('grow', 0.0), hull=o.get('hull', 0.0), c=M['c'], shape=o.get('shape', 0.0), out_seg=traced)
+    elif o.get('crisp') and usable(M.get('h')):
+        from . import masonry as lay
+        h = lay.crisp(masonry(M['h'], dict(o, keep=0.0)), nrm, M['c'], M.get('ao'), o['stones'], o['crisp'], o.get('keep', 0.2), seg=seg,
+                      grow=o.get('grow', 0.0), nick=o.get('nick', 0.0), out_seg=traced)
     else:
-        h = shape_height(M.get('h'), nrm, e['h'], seg)
+        h = shape_height(M.get('h'), nrm, o, seg)
+    seg = traced[0] if traced else seg
+    if seg is not None and e.get('tone'):
+        c = np.clip(lay.tone(c, seg, e['tone'], e.get('spread', 0.0), hue=e.get('hue', 0.0)), 0, 1)
     depth_px = max(e['depth'], e['size'] * 0.004) / e['size'] * n
+    if kind == 'gen' and e['depth'] >= 0.008:
+        h = limit_slope(h, depth_px, e['h'].get('slope', 3.0))   # normals keep the crisp authored edges
     if kind != 'gen' and e['depth'] >= 0.008:
         h = limit_slope(h, depth_px, e['h'].get('slope', 2.2))
+        if e['h'].get('crisp') or e['h'].get('dress'):
+            from . import masonry as lay
+            c = lay.bleed(c, h, depth_px * 1.2)
+            if e.get('joint'):
+                c = lay.joints(c, h, e['joint'])
         fit = e['h'].get('fit', 0.6 if e['h'].get('level') else 0.0)
         if fit:
             nrm = fit_normal(nrm, h, depth_px, fit)
@@ -281,6 +293,9 @@ def build(id, n=2048):
         ao = own if ao is None or ao.std() < 0.01 else np.minimum(own, 0.35 + 0.65 * ao) * 0.5 + own * 0.5
     elif ao is None or ao.std() < 0.01:
         ao = ao_from_height(h, depth_px, n / 40) if e['depth'] > 0 else full(1)
+    if kind != 'gen' and e['depth'] < 0.008:
+        # a few millimetres of relief hide little of the sky, whatever the scan's occlusion claims
+        ao = 1 - np.minimum(1 - ao, 0.6) * 0.45
     ao = np.clip(1 - (1 - ao) * e.get('ao', 1.0), 0, 1)
 
     out = dict(c=c.astype(np.float32), n=nrm.astype(np.float32), r=np.clip(r, 0.03, 1).astype(np.float32), ao=ao.astype(np.float32), m=m, h=h.astype(np.float32))
@@ -355,7 +370,7 @@ def write(id, M, folder, n, suffix=''):
     total = 0
     for k, a in P.items():
         size = n
-        if k == 'h' and e['depth'] < 0.015 and n >= 1024:
+        if k == 'h' and e['depth'] < 0.015 and n >= 1024 and not (e['h'].get('crisp') or e['h'].get('dress')):
             size = n // 2
         if k == 'e':
             size = min(n, 512)

@@ -91,16 +91,16 @@ def scifi_wall(n, seed=11, wear=0.35, grime=0.35):
             S.bolts(cx, cy, hw, hh, 0.025, 0.007, STEEL)
             # conduit chase
             px0, px1 = x0 + 0.62, x1
-            S.plate(px0, 0.42, px1, 1.62, 0.006, C, bev=0.004)
+            S.plate(px0, 0.42, px1, 1.62, 0.012, C, bev=0.008)
             for y in np.arange(0.5, 1.6, 0.12):
-                S.add((px0 + px1) / 2, y, (px1 - px0) / 2 - 0.01, 0.012, lambda x, y, w=(px1 - px0) / 2 - 0.01: box(x, y, w, 0.012), 0.004, 0.004, GUN, mode='rel')
+                S.add((px0 + px1) / 2, y, (px1 - px0) / 2 - 0.01, 0.012, lambda x, y, w=(px1 - px0) / 2 - 0.01: box(x, y, w, 0.012), 0.002, 0.004, GUN, mode='rel')
             S.pipe(px0 + 0.09, 0.425, px0 + 0.09, 1.615, 0.02, 0.012, STEEL, GUN, 0.4)
             S.pipe(px0 + 0.16, 0.425, px0 + 0.16, 1.615, 0.014, 0.016, Mat('#b07a58', 0.35, 1.0), GUN, 0.4)
             for i, col in enumerate(('#2a2a2a', '#3a3d42', '#7a3a22', '#2a2a2a')):
                 S.pipe(px0 + 0.23 + i * 0.026, 0.425, px0 + 0.23 + i * 0.026, 1.615, 0.011, 0.014 + 0.003 * (i % 2), Mat(col, 0.6, 0, 0), None)
             S.pipe(px0 + 0.40, 0.425, px0 + 0.40, 1.615, 0.022, 0.011, B, GUN, 0.6)
             for y in (0.72, 1.32):
-                S.add((px0 + px1) / 2, y, (px1 - px0) / 2, 0.03, lambda x, y, w=(px1 - px0) / 2: box(x, y, w, 0.03, 0.004), D - 0.002, 0.006, C)
+                S.add((px0 + px1) / 2, y, (px1 - px0) / 2, 0.03, lambda x, y, w=(px1 - px0) / 2: box(x, y, w, 0.03, 0.004), D - 0.003, 0.012, C)
                 S.bolt(px0 + 0.03, y, 0.007, STEEL); S.bolt(px1 - 0.03, y, 0.007, STEEL)
         # waist rail
         cx, cy, hw, hh = S.plate(x0, 1.62, x1, 1.74, D - 0.003, GUN, bev=0.008, var=0.02)
@@ -127,7 +127,7 @@ def scifi_wall(n, seed=11, wear=0.35, grime=0.35):
     y = v * Z
     S.wear = (0.35 + 0.9 * np.exp(-((y - 1.5) / 0.35) ** 2) + 0.9 * sstep(1.9, 2.3, y)).astype(np.float32)
     S.soil = (0.5 * sstep(1.8, 2.4, y)).astype(np.float32)
-    return S.finish(wear=wear, grime=grime, streak=0.35)
+    return S.finish(wear=wear, grime=grime, streak=0.2)
 
 
 @gen('hull')

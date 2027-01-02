@@ -22,7 +22,7 @@ export async function install(engine, options = {}) {
   const ctx = {
     engine, options, base, items: man.items, T: TIERS[engine.q.name] || TIERS.high,
     tex: new Map(), shared: {}, recs: new Set(), bytes: 0, prepMs: 0, prepared: 0,
-    g: { wear: 1, dirt: 1, dust: 1, streak: 1, imperfect: 1, wet: 0, snow: 0, moss: 0, rain: 0, relief: 1, macro: 1, groundY: null,
+    g: { wear: 1, dirt: 1, dust: 1, streak: 1, imperfect: 1, wet: 0, snow: 0, moss: 0, rain: 0, relief: 1, macro: 1, emissive: 1, groundY: null,
          dustColor: TUNE.dustColor, dirtColor: TUNE.dirtColor, debug: 0 },
   };
   const backend = engine.backend === 'gl' ? (await import('./gl/index.js')).create(ctx) : fallbackBackend(ctx);
@@ -200,7 +200,8 @@ export async function install(engine, options = {}) {
   }
 
   // ---- automatic preparation of meshes that show up in the scene
-  let scanT = 0, budget = ctx.T.prepTris; const queue = [], seen = new WeakSet();
+  const prepBudget = () => (ctx.T.prepTris ? options.prepTris ?? ctx.T.prepTris : 0);
+  let scanT = 0, budget = prepBudget(); const queue = [], seen = new WeakSet();
   function scan() {
     engine.scene.traverse(c => {
       if (!c.isMesh || seen.has(c) || c.isSkinnedMesh || c.userData.relief === false) return;
@@ -231,7 +232,7 @@ export async function install(engine, options = {}) {
     },
     beforeRender() { backend.frame?.(0); },
     setTier(q) {
-      const was = ctx.T; ctx.T = TIERS[q.name] || TIERS.high; budget = ctx.T.prepTris;
+      const was = ctx.T; ctx.T = TIERS[q.name] || TIERS.high; budget = prepBudget();
       if (was === ctx.T) return;
       backend.setTier?.();
       for (const r of ctx.recs) backend.update(r, true);
@@ -261,7 +262,11 @@ export async function install(engine, options = {}) {
       if (ctx.T.prepTris && po !== false) prepOne(m, po); else backend.prepared?.(m, geometry);
       return m;
     },
-    set(g) { for (const k in g) ctx.g[k] = /Color$/.test(k) ? rgb(g[k]) : g[k]; backend.frame?.(0); return api; },
+    set(g) {
+      for (const k in g) ctx.g[k] = /Color$/.test(k) ? rgb(g[k]) : g[k];
+      if ('emissive' in g) backend.glow?.(ctx.g.emissive);
+      backend.frame?.(0); return api;
+    },
     globals: ctx.g,
     decal: (...a) => backend.decal?.(...a) || new THREE.Group(),
     decals: (...a) => backend.decals?.(...a) || new THREE.Group(),
@@ -291,6 +296,8 @@ export async function install(engine, options = {}) {
     },
   };
 
+  ctx.stretched = stretched;
+
   if (engine.backend === 'gl') {
     registerMaterial('gl', 'surface', (p, eng) => {
       const s = eng.services.surface || api;
@@ -308,7 +315,18 @@ export async function install(engine, options = {}) {
   return api;
 }
 
-const OWN = new Set(['scale', 'sizeM', 'recolor', 'age', 'relief', 'emissiveIntensity', 'under', 'uv', 'seed', 'bevel']);
+const OWN = new Set(['scale', 'sizeM', 'recolor', 'age', 'relief', 'emissiveIntensity', 'under', 'uv', 'seed', 'bevel', 'flipV']);
+
+// True when UVs fill 0..1 once over a mesh several tiles across.
+function stretched(mesh, sizeM) {
+  const g = mesh.geometry, uv = g.attributes.uv;
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  mesh.updateWorldMatrix(true, false);
+  const r = g.boundingSphere.radius * new THREE.Vector3().setFromMatrixScale(mesh.matrixWorld).x;
+  if (r < sizeM * 1.5) return false;
+  for (let i = 0, n = uv.count, s = Math.max(1, (n / 2000) | 0); i < n; i += s) { const u = uv.getX(i), v = uv.getY(i); if (u < -0.001 || u > 1.001 || v < -0.001 || v > 1.001) return false; }
+  return true;
+}
 
 // True when UVs look like a 0..1 unwrap stretched over something much larger than one tile.
 function needsUv(mesh) {
