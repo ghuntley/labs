@@ -294,7 +294,7 @@ export class Game {
   // Speak one line. opts: {actor, vo, radio, wait:false, cam, gesture, gap}
   say(id, o = {}) {
     const l = this.lineDef(id);
-    if (this.skipping) return this.promise(r => r(true));
+    if (this.skipping) { this.tap?.({ type: 'lineSkipped', line: { ...l, name: l.name || speakerName(l.who) } }); return this.promise(r => r(true)); }
     if (this.line) this.endLine();
     const a = l.vo || o.vo ? null : this.speaker(l, o);
     const dur = this.quick ? Math.min(0.15, this.lineDur(l)) : this.lineDur(l);
