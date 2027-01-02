@@ -106,7 +106,7 @@ export class Stage {
     for (const c of this.cleanups || []) try { c(); } catch (e) { console.warn(e); }
     this.hooks = []; this.cleanups = []; this.figs.clear(); this.things.clear(); this.rocks.clear(); this.extra = [];
     this.cityView?.dispose(); this.cityView = null; this.vistas = [];
-    this.beam?.stop(); this.beam = null; this.beam2?.stop(); this.beam2 = null; this.aura?.stop(); this.aura = null; this.ward?.stop(); this.ward = null;
+    this.beam?.stop(); this.beam = null; this.beam2?.stop(); this.beam2 = null; this.aura?.stop(); this.aura = null; this.ward?.stop(); this.ward = null; this.guard?.stop(); this.guard = null;
     for (const l of Object.values(this.loops)) l?.stop(); this.loops = {}; this.cityVoice?.stop(); this.cityVoice = null;
     this.fx.clear?.();
     if (this.root) { this.root.traverse(o => { if (o.userData.own) o.geometry.dispose(); if (o.userData.ownMat) { o.material.map?.dispose(); o.material.dispose(); } }); this.root.removeFromParent(); }
@@ -288,7 +288,7 @@ export class Stage {
     const g = this.g, A = this.audio;
     switch (e.type) {
       case 'sfx': A.sfx(e.id, { pos: e.pos || undefined, vol: e.vol ?? 1, rate: e.rate || (A.city ? 1 : 1 + (Math.random() - 0.5) * 2 * F.pitchJitter) }); break;
-      case 'fx': this.fx.burst(e.name, { ...(e.o || {}), pos: e.pos, scale: e.scale, color: e.color, dir: e.dir, to: e.to }); if (e.name === 'tuneShieldHit') this.ward?.hit?.(e.pos, 1); break;
+      case 'fx': this.fx.burst(e.name, { ...(e.o || {}), pos: e.pos, scale: e.scale, color: e.color, dir: e.dir, to: e.to }); if (e.name === 'tuneShieldHit') (this.ward || this.guard)?.hit?.(e.pos, 1); break;
       case 'act': { const f = this.figs.get(e.a?.id)?.fig; f?.act(e.name, { hold: !!e.hold, rate: e.rate }); break; }
       case 'debris': this.fx.debris({ pos: e.pos, count: Math.ceil(e.count * Math.max(0.3, this.R.q.particles)), kind: e.kind, size: e.size, spread: 1.5, ...(e.o || {}) }); break;
       case 'shatter': { const r = this.things.get(e.id); if (r) { const c = r.g.clone(); c.visible = true; this.root.add(c); c.updateMatrixWorld(true); try { this.fx.shatter(c, { point: g.aim(e.id), kind: e.kind, force: e.force ?? 1.5, ...(e.o || {}) }); } catch { c.removeFromParent(); } } break; }
@@ -385,6 +385,17 @@ export class Stage {
     return [v.x * 0.5 + 0.5, 0.5 - v.y * 0.5];
   }
 
+  // A shell of force around a body, sized to the body whatever its meshes measure.
+  shield(key, a, o) {
+    const { THREE } = this;
+    if (!a) { if (this[key]) { this[key].stop(); this[key] = null; } return; }
+    let m = this[key + 'Body'];
+    if (!m) { m = this[key + 'Body'] = new THREE.Mesh(this.bodyGeo ||= new THREE.BoxGeometry(0.6, 1.8, 0.6).translate(0, 0.9, 0), this.bodyMat ||= new THREE.MeshBasicMaterial({ visible: false })); }
+    if (!m.parent) this.root.add(m);
+    m.position.set(a.p[0], a.p[1], a.p[2]); m.updateMatrixWorld(true);
+    this[key] ||= this.fx.aura(m, { kind: 'shield', power: 1, ...o });
+  }
+
   effects(dt) {
     const g = this.g, T = g.tuner, task = g.task, { THREE } = this;
     const setBeam = (key, b) => {
@@ -400,8 +411,8 @@ export class Stage {
     const tid = T.held?.th?.name || T.target?.th?.name || (task?.b.k === 'tune' && g.things[task.b.at] ? task.b.at : null) || task?.cur?.at;
     const rec = tid && this.things.get(tid), kind = T.holding ? 'held' : 'tunable', ak = rec && g.gift === 'tune' ? tid + kind : null;
     if (ak !== this.auraK) { this.aura?.stop(); this.aura = ak ? this.fx.aura(rec.g, { kind, power: 1 }) : null; this.auraK = ak; }
-    const ward = task?.ward && g.me ? this.figs.get(g.me.id)?.fig : null;
-    if (!!ward !== !!this.ward) { if (ward) this.ward = this.fx.aura(ward.root, { kind: 'shield', power: 1 }); else { this.ward.stop(); this.ward = null; } }
+    this.shield('ward', task?.ward ? g.me : null, {});
+    this.shield('guard', task?.guard > 0 ? task.foe : null, { color: 0x80b0ff, ...(g.me?.fly ? { radius: 2.6 } : {}) });
 
     // ghost of the goal while shaping
     const h = task?.b.k === 'shape' ? (T.held || T.target || task.handles.find(x => !x.done)) : null;
@@ -415,7 +426,8 @@ export class Stage {
     const rock = (o, make) => { live.add(o); let m = this.rocks.get(o); if (!m) { m = make(); this.root.add(m); this.rocks.set(o, m); } m.position.set(o.p[0], o.p[1], o.p[2]); return m; };
     for (const o of task?.bolts || []) rock(o, () => M.bolt());
     for (const o of task?.rocks || []) M.moveRock(rock(o, () => M.rock(o)), o, dt, this.time);
-    for (const o of task?.rings || []) M.moveRing(rock(o, () => M.ring()), o, this.time, big);
+    for (const o of Array.isArray(task?.rings) ? task.rings : []) // the maze counts its rings
+      M.moveRing(rock(o, () => M.ring()), o, this.time, big);
     for (const o of task?.motes || []) { const m = rock(o, () => M.mote()); m.position.y += Math.sin(this.time * 2 + o.p[0]) * 0.15; m.rotation.y = this.time; }
     for (const [o, m] of this.rocks) if (!live.has(o)) { M.drop(m); this.rocks.delete(o); }
   }

@@ -60,7 +60,7 @@ export class Hud {
       this.text('pkey', key); this.text('ptext', (p.hold && dev !== 'touch' && !/hold|forward|back|Keep|Hold/i.test(p.text) ? 'Hold · ' : p.mash ? 'Tap · ' : '') + p.text);
       const alt = p.key === 'use' ? 'tune' : 'use';
       this.text('palt', p.alt ? (k === 'watch' ? (dev === 'touch' ? '' : `← → ${p.alt}`) : `${this.key(alt, dev)} ${p.alt}`.trim()) : '');
-      this.cls('prompt', 'tune', p.key === 'tune');
+      this.cls('prompt', 'tune', p.key === 'tune'); this.cls('prompt', 'urgent', !!t.heaving);
     }
 
     // subtitles
@@ -144,17 +144,17 @@ export function hintFor(g, dev) {
     case 'go': return touch ? 'Left thumb to walk, push far to run. Drag on the right to look.' : '';
     case 'find': return b.items.some(i => i.hidden) ? `Hold ${key('tune')} to ${GIFT[g.gift].toLowerCase()} and reveal what is hidden.` : '';
     case 'tune': return b.kind === 'mash' ? `Tap ${key('tune')} rapidly.` : b.kind === 'pulse' ? `Hold ${key('tune')}, and let go when the pressure surges.` : `Hold ${key('tune')}.`;
-    case 'shape': return b.targets.every(x => x.guided) || g.o.assist ? `Face the spiral and hold ${key('tune')}.` : touch ? 'Hold Tune, then slide your thumb up or down to reshape it.' : `Hold ${key('tune')} and push forward or back until it fits the outline.`;
-    case 'oppose': return `Face a seized building and hold ${key('tune')} until their grip breaks.`;
+    case 'shape': return b.targets.every(x => x.guided) || g.o.assist ? `Face the spiral and hold ${key('tune')}.` : touch ? `Hold Tune, then slide your thumb up or down to reshape it.` : `Hold ${key('tune')} and push forward or back until it fits the outline.`;
+    case 'oppose': return `Face a seized building and hold ${key('tune')} until their grip breaks.${g.o.assist ? '' : ` ${touch ? 'Counter' : key('use')} answers a surge.`}`;
     case 'fight': return b.noStrike ? `Hold ${key('tune')} on the surroundings to turn them against your attackers. ${key('jump')} dodges.` : `${key('use')} strikes. Hold ${key('tune')} to ${b.traps?.length ? 'spring traps or ' : ''}ward. ${key('jump')} dodges.`;
     case 'sneak': return 'Stay low and out of their sight.';
     case 'chase': return 'Run!';
     case 'follow': return b.tail ? 'Keep your distance. Step out of sight when they look back.' : '';
-    case 'clash': return `Hold ${key('tune')} and tap ${key('use')} to push harder.`;
+    case 'clash': return g.o.assist ? `Hold ${key('tune')} and tap ${key('use')} to push harder.` : `Hold ${key('tune')}. When their will surges, ${touch ? 'tap Counter' : `press ${key('use')}`} to turn it.`;
     case 'rhythm': return `Press ${key('use')} as each note reaches the mark.`;
     case 'balance': return 'Steer against the drift to stay in the band.';
     case 'maze': return `Steer around the ring. At a gap, press ${key('use')}.`;
-    case 'duel': return `${key('use')} hurls debris. Hold ${key('tune')} to seize what he throws, or to ward.${g.me?.fly ? (touch ? ' Jump rises.' : ' Space rises, C descends.') : ''}`;
+    case 'duel': return `${key('use')} hurls debris. Hold ${key('tune')} to seize what he throws, break his guard or ward.${g.me?.fly ? (touch ? ' Jump rises.' : ' Space rises, C descends.') : ''}`;
     case 'watch': return b.any ? (touch ? 'Tap to watch.' : `${key('use')} to watch, arrow keys to look elsewhere.`) : '';
     case 'shift': return `Hold ${key('tune')} on seized buildings. ${key('use')} drives off Strangers.`;
     case 'travel': return b.kind === 'boat' ? `Forward to row. ${key('use')} for a stronger stroke.` : '';
