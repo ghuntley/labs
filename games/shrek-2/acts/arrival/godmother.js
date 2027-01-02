@@ -1,7 +1,8 @@
 import lines from './lines/godmother.js';
-import { chapter, npc, P, at, up, prop, say, chat, bark, banter, line, converse, sit, stand, face, hover, glide, cut, door, shut, opened, secret, pick, appear, vanish, zap, vehicle, travel, ids, N, S, E, W, lerp, mix, clamp, flatDist, aim, fit } from './lib/kit.js';
+import { chapter, npc, P, at, up, prop, say, chat, bark, banter, line, converse, sit, stand, face, hover, glide, cut, door, shut, opened, secret, pick, appear, vanish, zap, vehicle, travel, ids, N, S, E, W, lerp, mix, clamp, flatDist, aim, fit, over } from './lib/kit.js';
 import { evade, crank, strike, catcher, nerve, game } from './lib/games.js';
 import { C } from './lib/hud.js';
+import { TEMPO } from '../../audio/extra.js';
 
 const CAM = { dist: 3.8, fov: 60 };
 const fairy = (g, where) => { const f = npc(g, 'godmother', where, { mode: 'fly', pose: 'hover', held: { hand_r: 'wand' } }); hover(f); return f; };
@@ -20,15 +21,15 @@ export default chapter({ id: 'godmother', lines, stages: ['fiona-room', 'arr-sho
       secret(g, 'dollhouse', 'Peek in the dollhouse', 'Hidden sweets', 'secret.1');
       g.coins([[-3, 0, -2], [1.5, 0, 2.5], [-2.5, 0, 2.5]]);
       await g.gather({
-        plush: { at: [-1.8, 0, 3.6], label: 'Greet the plush dragon', r: 1.4, run: () => g.cinema(async () => { fi.place([-2.6, 0, 3.8, 1.1]); fi.lookAt([-1.8, 1.7, 4.4]); fi.play('pat'); g.cam.shot({ pos: [-0.9, 1.9, 3.3], look: [-2.2, 1.65, 4.1], fov: fit(g, 48, 1.8, 1.5) }); await say(g, 'room.2'); fi.lookAt(null); }) },
+        plush: { at: [-1.8, 0, 3.6], label: 'Greet the plush dragon', r: 1.4, run: () => g.cinema(async () => { fi.place([-2.6, 0, 3.8, 1.1]); fi.lookAt([-1.8, 1.7, 4.4]); fi.play('pat'); g.cam.shot({ pos: [-0.7, 1.95, 2.9], look: [-2.25, 1.7, 4.1], fov: fit(g, 48, 2, 2) }); await say(g, 'room.2'); fi.lookAt(null); }) },
         box: { at: [-0.4, 0, 3.6], label: 'Wind the music box', r: 1.4, run: async () => {
-          fi.place([-1.4, 0, 3.8, 1.0]); fi.lookAt(mb.pos); fi.play('interact', { loop: true, upper: true }); g.cam.shot({ pos: [0.5, 2.0, 3.2], look: [-1.0, 1.65, 4.1], fov: fit(g, 50, 2, 1.8), blend: 0.4 });
+          fi.place([-1.4, 0, 3.8, 1.0]); fi.lookAt(mb.pos); fi.play('interact', { loop: true, upper: true }); g.cam.shot({ pos: [0.7, 2.0, 2.8], look: [-1.05, 1.6, 4.1], fov: fit(g, 50, 2.1, 2.2), blend: 0.4 });
           await crank(g, { dur: 1.5, text: 'Wind it up: circle {move} or tap {act}', label: 'Wind', gauge: 'Spring', sound: 'tick' });
           fi.stopMove(); fi.lookAt(null); mb.set({ state: 1 }); g.sound('music_box'); g.fx('sparkle', { pos: up(mb.pos, 0.3), scale: 0.5 }); await g.wait(1.5); g.cam.follow({ ...CAM, blend: 0.4 }); } },
         tiara: { at: 'vanity', label: 'Try on the tiny tiara', r: 1.5, run: () => g.cinema(async () => {
-            fi.place([4, 0, 3.6, -2.2]); tiara.set({ pos: fi.at(0.16, 1.3, 0.6), scale: 1 }); fi.play('give', { dur: 4 });
-            aim(g, fi, [2.4, 1.8, 2.6], { fov: 40, dur: 3, drop: 0.22 }); await say(g, 'room.3');
-            fi.stopMove(); tiara.set({ pos: [4, 0.9, 4.4], scale: 1 }); }) },
+            fi.place([4, 0, 3.6, -2.2]); over(fi, 'read'); tiara.set({ pos: fi.at(0, 1.21, 0.52), yaw: fi.yaw, scale: 0.75 });
+            aim(g, fi, [2.4, 1.8, 2.6], { fov: 42, dur: 3, drop: 0.2 }); await say(g, 'room.3');
+            over(fi, null); tiara.set({ pos: [4, 0.9, 4.4], yaw: N, scale: 1 }); }) },
       }, { text: 'Look around your childhood room', counter: 'Memories' });
       await g.use('window', 'Open the balcony doors', { text: 'Get some air on the balcony' });
       await door(g, 'balcony_doors');
@@ -69,12 +70,13 @@ export default chapter({ id: 'godmother', lines, stages: ['fiona-room', 'arr-sho
 
     { id: 'show', title: 'The Makeover Number', film: [1208, 1272], stage: 'arr-show', async run(g) {
       const fi = g.hero('fiona', 'start', { control: 'none' }), gm = fairy(g, 'hover'); g.music('showtune', { level: 0.8 });
-      const camShow = () => { g.cam.yaw = N; let live = false; g.cam.drive((cam, dt, rdt) => { const want = [fi.pos[0] * 0.6, 5.2, fi.pos[2] * 0.6 + 8.5]; cam.pos = rdt && live ? mix(cam.pos, want, 1 - Math.exp(-4 * rdt)) : want; live = true; cam.look = [fi.pos[0] * 0.6, 1.0, fi.pos[2] * 0.6 - 2]; cam.fov = fit(g, 55, 9, 11); }); };
+      const camShow = () => { g.cam.yaw = N; let live = false; g.cam.drive((cam, dt, rdt) => { const want = [fi.pos[0] * 0.6, 5.4, fi.pos[2] * 0.7 + 8.8]; cam.pos = rdt && live ? mix(cam.pos, want, 1 - Math.exp(-4 * rdt)) : want; live = true; cam.look = [fi.pos[0] * 0.6, 0.6, fi.pos[2] * 0.7 - 1]; cam.fov = fit(g, 55, 9, 11); }); };
       camShow();
       const B = banter(g); let n = 0;
       const dancers = [];
-      // One hop per beat of the show tune (132 bpm).
-      const dance = g.every(() => dancers.forEach((p, i) => { const t = g.time * (132 / 60) * Math.PI + i * Math.PI / 2; p.pos = [p.home2[0] + Math.sin(t * 0.5) * 0.4, Math.abs(Math.sin(t)) * 0.35, p.home2[2]]; p.rot[1] = p.yaw = Math.sin(t * 0.5) * 0.6; p.rot[2] = Math.sin(t) * 0.12; }));
+      // One hop per beat of the show tune.
+      const bpm = TEMPO.showtune || 132;
+      const dance = g.every(() => dancers.forEach((p, i) => { const t = g.time * (bpm / 60) * Math.PI + i * Math.PI / 2; p.pos = [p.home2[0] + Math.sin(t * 0.5) * 0.4, Math.abs(Math.sin(t)) * 0.35, p.home2[2]]; p.rot[1] = p.yaw = Math.sin(t * 0.5) * 0.6; p.rot[2] = Math.sin(t) * 0.12; }));
       const summon = (m, x, z, size) => { const p = prop(g, 'f' + n++, m, [x, 0, z], { size }); p.home2 = [x, 0, z]; appear(g, p); dancers.push(p); return p; };
       const bolts = (dur, text, extra = {}) => evade(g, { center: [0, 0, 1.5], r: 5.5, dur, text, yaw: N, gauge: 'Patience with fairies', color: C.pink, warnColor: C.pink, gap: 0.8,
         make: (p, z) => { if (z.k % 2) { gm.play('flick'); g.sound('zap', { vol: 0.3 }); } z.from = gm.at(0.5, 1.6, 0.3); return prop(g, 'z' + n++, 'orb', z.from, { size: [0.5, 0.5, 0.5] }); },
@@ -93,7 +95,7 @@ export default chapter({ id: 'godmother', lines, stages: ['fiona-room', 'arr-sho
       B('show.3');
       // Keep the beat while the furniture dances.
       g.cam.shot({ pos: [0, 2.4, 6.5], look: [0, 0.0, -0.5], fov: fit(g, 55, 9, 7.4), blend: 0.5 });
-      await g.challenge('rhythm', { bpm: 132, beats: 8, lanes: ['act', 'jump'], labels: { act: 'Twirl', jump: 'Hop' }, moves: ['twirl', 'cheer'], text: 'The furniture wants a dance! Keep the beat',
+      await g.challenge('rhythm', { bpm, beats: 8, lanes: ['act', 'jump'], labels: { act: 'Twirl', jump: 'Hop' }, moves: ['twirl', 'cheer'], text: 'The furniture wants a dance! Keep the beat',
         onBeat: (i, ok) => { if (ok) g.fx('glitter', { actor: fi }); } });
       const coach = vehicle(g, 'coach', 'fairy', [4.5, 0, -7.5, -0.9]); coach.show(false);
       const kyle = npc(g, 'kyle', [3.2, 0, -5, -0.5], { visible: false });
@@ -138,9 +140,10 @@ export default chapter({ id: 'godmother', lines, stages: ['fiona-room', 'arr-sho
         await say(g, 'enter.2');
         fi.place([0.7, 0, 0.8]); sh.place([-1.3, 0, 1.5]); d.place([2.4, 0, 2.8]); pup.place([1.6, 0, 3.2, E]); gm.place([-0.8, 0.4, -1.6]); face(sh, gm); gm.turn(fi, true); fi.turn(gm, true); d.turn(pup, true);
         await converse(g, ids(g, 'enter', 3, 9), {
-          fiona: [{ pos: [1.6, 1.95, -1.6], on: fi, fov: 38 }, { pos: [1.3, 1.9, -1.1], on: fi, fov: 34 }],
+          'enter.3': { pos: [0.9, 1.95, -1.9], on: [fi, sh], fov: 44 },
+          fiona: [{ pos: [1.3, 1.95, -1.2], on: fi, fov: 40 }, { pos: [1.0, 1.9, -1.0], on: fi, fov: 38 }],
           godmother: [{ pos: [1.4, 1.95, -0.8], on: gm, fov: 40 }, { pos: [1.0, 1.9, -0.7], on: gm, fov: 36 }],
-          shrek: [{ pos: [0.2, 2.0, -0.8], on: sh, fov: 40 }, { pos: [-0.2, 2.0, -0.5], on: sh, fov: 38 }] }, { from: { fiona: 'godmother', godmother: 'fiona', shrek: 'godmother' } });
+          shrek: [{ pos: [-0.2, 2.0, -0.4], on: sh, fov: 48 }, { pos: [-0.5, 2.0, -0.3], on: sh, fov: 46 }] }, { from: { fiona: 'godmother', godmother: 'fiona', shrek: 'godmother' } });
       });
       const card = prop(g, 'card', 'card', [...gm.at(0, 1.2, 0.6), gm.yaw + E], { size: [0.3, 0.2, 0.02], visible: false });
       await g.cinema(async () => {
@@ -193,10 +196,10 @@ export default chapter({ id: 'godmother', lines, stages: ['fiona-room', 'arr-sho
 
     { id: 'after', title: 'Either Side of the Door', film: [1396, 1424], stage: 'fiona-room', variant: 'evening', async run(g) {
       const sh = g.hero('shrek', [-1, 0, 1, W], { cam: CAM }), d = npc(g, 'donkey', [1.5, 0, 2, W]), fi = npc(g, 'fiona', [-8, 0, 2, W]); shut(g, 'door'); g.music('sorrow');
-      await g.cinema(async () => { sh.turn(d, true); d.turn(sh, true); d.lookAt(sh); aim(g, d, [-0.4, 1.6, 3.2], { fov: 42, dur: 3 }); await say(g, 'after.1'); d.lookAt(null); });
+      await g.cinema(async () => { sh.turn(d, true); d.turn(sh, true); d.lookAt(sh); aim(g, d, [-0.1, 1.6, 2.6], { fov: 50, dur: 3 }); await say(g, 'after.1'); d.lookAt(null); });
       await g.use('door', 'Reach for the door', { text: 'Go after Fiona?', r: 1.6 });
       await g.cinema(async () => {
-        sh.place([-5, 0, 2, W]); sh.play('reach'); aim(g, sh, [-5.3, 2.0, 4.0], { fov: 46 }); await g.wait(1.5);
+        sh.place([-4.8, 0, 2, W]); sh.play('reach'); aim(g, sh, [-5.6, 2.0, 3.7], { fov: 50 }); await g.wait(1.5);
         fi.place([-8.6, 0, 2, E]); aim(g, fi, [-6.7, 1.9, 2.8], { fov: 42 }); fi.emote('sad'); await g.wait(1.8);
         fi.walk('corridor_far'); await g.wait(1.2);
         sh.idle('idle_sad'); sh.turn(E, true);

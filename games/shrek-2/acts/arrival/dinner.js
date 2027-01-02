@@ -16,7 +16,7 @@ const A = {
   harold: [{ pos: [-0.8, 1.65, 1.8], on: 'harold', fov: 30 }, { pos: [0.9, 1.6, 2.6], on: 'harold', fov: 32 }],
   fiona: [{ pos: [1.0, 1.7, -1.5], on: 'fiona', fov: 32 }, { pos: [0.6, 1.65, -3.0], on: 'fiona', fov: 32 }],
   lillian: [{ pos: [-0.9, 1.65, 1.5], on: 'lillian', fov: 30 }, { pos: [-0.4, 1.6, 3.0], on: 'lillian', fov: 30 }],
-  donkey: [{ pos: [-1.0, 1.75, -0.8], on: 'donkey', fov: 40 }, { pos: [-0.9, 1.8, 0.9], on: 'donkey', fov: 42 }],
+  donkey: [{ pos: [-1.0, 1.85, -0.5], on: 'donkey', fov: 40 }, { pos: [-0.9, 1.9, 0.6], on: 'donkey', fov: 42 }],
   '*': { pos: [7, 2.4, 0], look: [0, 1.2, 0], fov: 55 },
 };
 const WIDE = { pos: [-6.8, 2.6, 3], look: [0, 1.2, -0.5], fov: 55 };
@@ -35,7 +35,7 @@ export default chapter({ id: 'dinner', lines, stages: ['arr-dining'], cast: ['sh
       const z = -3.5, names = ['Tiny fork', 'Soup spoon', 'Fish knife', 'Butter knife', 'Your hands'];
       const items = names.map((label, i) => { const x = (i - 2) * 0.38, p = [x, TOP, z]; if (i < 4) prop(g, 'cut' + i, 'cutlery', p, { size: [0.08, 0.03, 0.3], scale: 1.5, data: { v: i } }); return { label, pos: up(p, 0.05) }; });
       const esc = prop(g, 'esc', 'escargot', [0, TOP, -3.0], { size: [0.4, 0.1, 0.4] });
-      g.cam.shot({ pos: [0, 3.0, -2.1], look: [0, TOP, -3.4], fov: fit(g, 42, 2.1, 2.45) });
+      g.cam.shot({ pos: [0, 3.1, -2.2], look: [0, TOP, -3.6], fov: fit(g, 44, 2.2, 2.6) });
       await choose3(g, { items, any: true, label: 'Use', pause: 1, rounds: [
         { want: 0, text: 'Which utensil for escargot?' }, { want: 1, text: 'And for the soup?' }, { want: 3, text: 'Now butter the roll.' }],
         onPick: (it, ok, r, i) => { if (ok) { g.toast('Fiona nods approvingly', 1.2); g.sound('glass_clink'); } else { g.toast(i === 4 ? 'Classic ogre technique' : 'The king winces', 1.2); g.sound(i === 4 ? 'munch' : 'sting_comic', { vol: 0.5 }); } } });
@@ -80,7 +80,7 @@ export default chapter({ id: 'dinner', lines, stages: ['arr-dining'], cast: ['sh
       view(g, 'shrek');
       await g.use(null, 'Sip the lovely broth');
       await g.cinema(async () => {
-        view(g, 'shrek', 1, {}); sh.play('drink'); await bowl.to({ pos: sh.at(0.1, 1.58, 0.5), rot: [-0.7, 0, 0] }, 0.6); g.sound('slurp'); await g.wait(0.6); await bowl.to({ pos: [0, TOP, -3.75], rot: [0, 0, 0] }, 0.5);
+        view(g, 'shrek', 0, {}); sh.play('drink'); await bowl.to({ pos: sh.at(0.12, 1.6, 0.5), rot: [-0.7, 0, 0] }, 0.5); g.sound('slurp'); await g.wait(0.6); await bowl.to({ pos: [0, TOP, -3.75], rot: [0, 0, 0] }, 0.5);
         await talk(g, ['soup.1', 'soup.2', 'soup.3', 'home.1', 'home.2']);
         view(g, 'shrek'); await pick(g, 'pick', { prompt: 'Describe your estate', frame: false });
         await talk(g, 'swamp');
@@ -104,7 +104,7 @@ export default chapter({ id: 'dinner', lines, stages: ['arr-dining'], cast: ['sh
       const { sh, d } = table(g); shut(g, 'kdoors');
       const chef = npc(g, 'chef', 'kitchen'), crew = [0, 1, 2].map(i => npc(g, 'crew' + i, 'servant', [11.5, 0, -1.2 + i * 1.2, W], { held: { hand_r: 'tray' } }));
       await g.cinema(async () => {
-        g.cam.shot({ pos: [-1.5, 2.4, -0.8], look: [8, 1.8, 0], fov: 46 });
+        g.cam.shot({ pos: [-1.5, 2.6, -3.6], look: [8, 1.8, 0], fov: 46 });
         g.music('fanfare', { level: 0.6 }); door(g, 'kdoors', 1, 0.4);
         chef.go([5, 0, -1.6, W], { speed: 3 }); crew.forEach((c, i) => c.run([[2.4, 0, -3.4, W], [2.3, 0, 3.4, W], [3.4, 0, 0.9, W]][i]));
         await g.wait(0.8); await say(g, 'feast.1'); await talk(g, ['feast.2']);
@@ -113,7 +113,7 @@ export default chapter({ id: 'dinner', lines, stages: ['arr-dining'], cast: ['sh
       });
       // Donkey samples the spread.
       g.possess(d, { control: 'none' }); g.music('comedy', { level: 0.5 });
-      g.cam.shot({ pos: [-1.2, 3.6, 0], look: [0.95, TOP, 0], fov: fit(g, 50, 3.3, 3.45) });
+      g.cam.shot({ pos: [0.1, 4.4, 0], look: [1.1, TOP + 0.1, 0], fov: fit(g, 52, 3.4, 3.5) });
       // Looking toward +x: screen right = +z.
       const dishes = [['Oysters', 'food'], ['Lobster', 'lobster'], ['Mystery jelly', 'pie'], ['Fancy tacos', 'food'], ['Roast', 'roast']].map(([label, m], i) => { const p = [0.7, TOP, (i - 2) * 0.6]; prop(g, 'dish' + i, m, p, { size: [0.35, 0.25, 0.35], data: { v: i } }); return { label, pos: up(p, 0.2) }; });
       let found = false;
@@ -133,7 +133,7 @@ export default chapter({ id: 'dinner', lines, stages: ['arr-dining'], cast: ['sh
       stand(sh); stand(k); sh.idle('fight_idle'); k.idle('fight_idle'); g.music('fight', { level: 0.9 });
       // Seen from behind Shrek looking +z: screen right = -x.
       const X = l => -(l - 1) * 1.1;
-      g.cam.shot({ pos: [0, 4.8, -9.4], look: [0, 0.6, 0.4], fov: fit(g, 54, 5, 6), blend: 0.5 });
+      g.cam.shot({ pos: [0, 5.6, -9.6], look: [0, 0.2, -1.2], fov: fit(g, 58, 5, 7), blend: 0.5 });
       const B = banter(g); let n = 0;
       const beats = { 2: 'fight.8', 4: 'hit.2', 5: 'fight.9', 7: 'fight.10', 9: 'fight.11' };
       await duel(g, { me: sh, foe: k, hp: 10, foeName: "Harold's dignity", meName: "Shrek's shirt", kinds: ['food', 'pie', 'lobster', 'food'],

@@ -1,5 +1,6 @@
 import lines from './lines/prologue.js';
-import { chapter, P, at, up, prop, say, chat, line, converse, sit, glide, door, secret, coinArc, N, S, E, W, lerp, mix, clamp, aim, over } from './lib/kit.js';
+import { chapter, P, at, up, prop, say, chat, line, converse, sit, glide, door, secret, coinArc, N, S, E, W, lerp, mix, clamp, aim, over, fit, narrow, frame } from './lib/kit.js';
+import { mark as ringAt } from './lib/hud.js';
 import { drive, charge, steady, strike, crank } from './lib/games.js';
 import { ROADS } from './stages/arr-ride.js';
 import { ROPE } from './stages/arr-keep.js';
@@ -28,12 +29,12 @@ export default chapter({ id: 'prologue', lines, stages: ['arr-book', 'arr-ride',
   scenes: [
     { id: 'book', title: 'The Storybook', film: [40, 88], stage: 'arr-book', async run(g) {
       const book = g.prop('book'); g.music('storybook');
-      g.cam.shot({ pos: [0, 9, 7], look: [1.5, 0.4, 0], fov: 40, blur: 0.2 });
+      g.cam.shot({ pos: [0, 9, 7], look: [1.5, 0.4, 0], fov: fit(g, 40, 7, 11), blur: 0.2 });
       await g.cinema(async () => {
-        g.cam.shot({ pos: [1.5, 3, 9], look: [1.5, 1.5, 0], fov: 40, dur: 3.5, to: { pos: [0.8, 7.5, 4.5], look: [0.8, 0.3, 0] } });
+        g.cam.shot({ pos: [1.5, 3, 9], look: [1.5, 1.5, 0], fov: fit(g, 40, 6, 8.5), dur: 3.5, to: { pos: [0.8, 7.5, 4.5], look: [0.8, 0.3, 0] } });
         await g.wait(2); g.sound('page_turn'); g.fx('glitter', { pos: [1.5, 1, 0], color: '#ffd76a' }); await book.to({ state: 1 }, 1.6);
       });
-      g.cam.shot({ pos: [0, 7.2, 3.6], look: [0, 0.3, 0.1], fov: 44, blur: 0.1 });
+      g.cam.shot({ pos: [0, 7.2, 3.6], look: [0, 0.3, 0.1], fov: fit(g, 44, 7.4, 7.8), blur: 0.1 });
       const pages = [['book.1'], ['book.2'], ['book.3'], ['book.4', 'book.5'], ['book.6']];
       for (let k = 0; k < pages.length; k++) {
         if (k > 0) {
@@ -41,8 +42,8 @@ export default chapter({ id: 'prologue', lines, stages: ['arr-book', 'arr-ride',
           if (k === 2) g.music('mystery', { fade: 2 });
           await book.to({ state: k + 1 }, 0.9);
         }
-        const side = k % 2 ? -1.2 : 1.2;
-        g.cam.shot({ pos: [side * 0.4, 6.4, 3.0], look: [side * 0.4, 0.4, 0.15], fov: 44, dur: 6, ease: 'linear', blend: 0.8, blur: 0.1, to: { pos: [side * 0.6, 5.6, 2.4] } });
+        const side = (k % 2 ? -1.2 : 1.2) * (narrow(g) ? 0.3 : 1);
+        g.cam.shot({ pos: [side * 0.4, 6.4, 3.0], look: [side * 0.4, 0.4, 0.15], fov: fit(g, 44, 7.2, 6.2), dur: 6, ease: 'linear', blend: 0.8, blur: 0.1, to: { pos: [side * 0.6, 5.6, 2.4] } });
         await g.talk(pages[k], { cam: false });
       }
       await g.cinema(async () => {
@@ -58,7 +59,7 @@ export default chapter({ id: 'prologue', lines, stages: ['arr-book', 'arr-ride',
     } },
 
     { id: 'snow', title: 'Through the Blizzard', film: [91, 95], stage: 'arr-ride', variant: 'snow', async run(g) {
-      await gallop(g, 'snow', 'snow.1', { to: 200, low: 'snowdrift', high: 'rock', fx: 'frost', tune: { camBackM: 5.5, camUpM: 2.6 }, bumpFx: 'snow_puff', text: 'Brave the blizzard', level: 0.85 });
+      await gallop(g, 'snow', 'snow.1', { to: 200, low: 'snowdrift', high: 'rock', fx: 'frost', tune: { camBackM: 6, camUpM: 2.7 }, bumpFx: 'snow_puff', text: 'Brave the blizzard', level: 0.85 });
       await g.fadeOut(0.3, [0.8, 0.85, 1]);
     } },
 
@@ -80,10 +81,11 @@ export default chapter({ id: 'prologue', lines, stages: ['arr-book', 'arr-ride',
       ch.place('edge'); g.setControl('none');
       const target = [1.6, 12, -1.5]; let draw = 0;
       ch.turn(target, true); ch.hold('bow', 'hand_l'); ch.idle('bow_aim');
-      const eye = ch.at(1.6, 2.2, -3.0), mark = mix(ch.at(0.5, 1.1, 0), target, 0.2);
-      g.cam.drive(cam => { cam.pos = eye; cam.look = mark; cam.fov = 52 - draw * 8; cam.roll = 0; }, { blend: 0.5 });
+      // Over the shoulder: the archer fills the left third and the post sits right of centre.
+      const eye = ch.at(narrow(g) ? 0.8 : 1.5, 2.3, -3.6), mark = mix(ch.at(narrow(g) ? 0.3 : 0.9, 0.9, 0), target, 0.2);
+      g.cam.drive(cam => { cam.pos = eye; cam.look = mark; cam.fov = 50 - draw * 6; cam.roll = 0; }, { blend: 0.5 });
       await say(g, 'rope.1');
-      await charge(g, { text: 'Hold {act} to draw the bow, release in the green', label: 'Draw', gauge: 'Draw', sound: 'bow_draw',
+      await charge(g, { text: 'Hold {act} to draw the bow, release in the green', label: 'Draw', gauge: 'Draw', sound: 'bow_draw', cues: (c, w, h, s) => ringAt(c, g, w, h, target, 34 - s.v * 18, s.v > 0.68 && s.v < 0.9 ? '#9ccc3c' : '#ffd76a'),
         update: v => { draw = v; }, onWeak: () => { g.toast('Not enough draw!', 1.2); } });
       await g.cinema(async () => {
         ch.play('bow_fire'); g.sound('bow_fire');
@@ -97,9 +99,9 @@ export default chapter({ id: 'prologue', lines, stages: ['arr-book', 'arr-ride',
       say(g, 'rope.2', { wait: false });
       ch.mode = 'fixed'; ch.idle('zipline'); ch.yaw = N;
       // Hands on the rope; the body swings about them.
-      const hang = (u, roll = 0) => { const p = mix(A, B, u), h = 2.08; ch.roll = roll; ch.pos = [p[0] - Math.sin(roll) * h, p[1] - Math.cos(roll) * h, p[2]]; };
+      const hang = (u, roll = 0) => { const p = mix(A, B, u), h = 2.04; ch.roll = roll; ch.pos = [p[0] - Math.sin(roll) * h, p[1] - Math.cos(roll) * h, p[2]]; };
       hang(0.03);
-      g.cam.drive(cam => { cam.pos = [ch.pos[0] + 5.5, ch.pos[1] + 1.6, ch.pos[2] - 3]; cam.look = up(ch.pos, 0.8); cam.fov = 50; });
+      g.cam.drive(cam => { cam.pos = [ch.pos[0] + 4.4, ch.pos[1] + 1.4, ch.pos[2] - 3.6]; cam.look = up(ch.pos, 0.45); cam.fov = 50; });
       g.sound('whoosh_heavy');
       await steady(g, { dur: 5, text: 'Hold on! Balance with {move}', gauge: 'Grip', goal: 'Across the lava',
         update: (off, p) => hang(lerp(0.03, 0.92, p), off * 0.4), onWobble: () => { g.sound('grunt', { at: ch }); g.fx('sparks', { pos: up(ch.pos, 2.1) }); } });
@@ -109,13 +111,14 @@ export default chapter({ id: 'prologue', lines, stages: ['arr-book', 'arr-ride',
     } },
 
     { id: 'reveal', title: 'The Handsomest', film: [107, 127], stage: 'arr-keep', async run(g) {
-      const ch = g.hero('charming:helmet', [0, 8, -5, N]); g.music('pompous'); g.ambience('keep');
+      const ch = g.hero('charming:helmet', [0, 8, -5, N], { control: 'none' }); g.music('pompous'); g.ambience('keep');
       await g.cinema(async () => {
         ch.walk('court');
         g.cam.shot({ pos: [0, 8.6, -16], look: [0, 10.5, -8], fov: 50, dur: 3, to: { pos: [0, 9.5, -15] } });
         await say(g, 'reveal.1');
       });
       ch.place('court');
+      frame(g, ch, 'medium', { angle: 0.3, zoom: 1.1 });
       await g.use(null, 'Remove helmet');
       await g.cinema(async () => {
         g.cam.frame(ch, 'medium', { angle: 0.3 });
@@ -133,7 +136,7 @@ export default chapter({ id: 'prologue', lines, stages: ['arr-book', 'arr-ride',
       ch.hold('spray'); over(ch, 'eat');
       await crank(g, { dur: 1.5, text: 'Freshen your breath: tap {act}', label: 'Spritz', gauge: 'Freshness', sound: 'hiss', color: '#7cc4ff', update: (v, dt, s) => { if (Math.floor(v * 4) > (s.q || 0)) { s.q = Math.floor(v * 4); g.fx('sneeze', { actor: ch, scale: 0.35, color: '#bfe8ff' }); } } });
       over(ch, null); ch.hold(null);
-      await g.cinema(() => line(g, 'reveal.4', 'close', { angle: 1.1 }));
+      await g.cinema(() => line(g, 'reveal.4', 'close', { angle: 0.7, zoom: 1.2 }));
     } },
 
     { id: 'climb', title: 'The Loftiest Spire', film: [127, 130], stage: 'arr-keep', async run(g) {
@@ -175,10 +178,10 @@ export default chapter({ id: 'prologue', lines, stages: ['arr-book', 'arr-ride',
         await g.prop('veil').to({ state: 1 }, 1.2);
         g.music('none', { fade: 0.1 }); g.sound('record_scratch');
         ch.place([0.7, 0.5, -2.6, -2.9]); over(wolf, null); wolf.lookAt(ch); ch.lookAt(wolf);
-        const A = { wolf: [{ pos: [-0.5, 2.4, -2.4], look: wolf, fov: 38 }, { pos: [-0.6, 2.3, -3.4], look: wolf, fov: 34 }], charming: [{ pos: [-0.3, 2.3, -4.8], look: ch, fov: 36 }, { pos: [0.1, 2.3, -4.2], look: ch, fov: 32 }] };
+        const A = { wolf: [{ pos: [-0.5, 2.3, -2.6], look: wolf, fov: 30, drop: 0.12 }, { pos: [-0.6, 2.2, -3.4], look: wolf, fov: 32, drop: 0.1 }], charming: [{ pos: [-0.3, 2.3, -4.8], look: ch, fov: 36 }, { pos: [0.1, 2.3, -4.2], look: ch, fov: 32 }] };
         await converse(g, ['wolf.1', 'wolf.2', 'wolf.3', 'wolf.4', 'wolf.5', 'wolf.6', 'wolf.7'], A);
         g.music('comedy'); g.sound('sting_drama'); ch.emote('rage');
-        aim(g, ch, [0.2, 2.2, -4.6], { fov: 34, dur: 0.4, ease: 'out', to: [0.35, 2.2, -4.0] });
+        aim(g, ch, [0.2, 2.2, -4.6], { fov: 34, dur: 0.4, ease: 'out', to: [0.3, 2.2, -4.25] });
         await say(g, 'wolf.8'); await g.wait(0.6);
         await g.fadeOut(0.5);
       });

@@ -53,11 +53,11 @@ export default chapter({ id: 'poison-apple', lines, stages: ['tavern'], cast: ['
 
     { id: 'sneak', title: 'Den of Villains', film: [1664, 1681], stage: 'tavern', variant: 'night', async run(g) {
       const k = king(g, 'door'); shut(g, 'frontdoor'); shut(g, 'backdoor'); const p = patrons(g); g.music('tavern', { level: 0.6 });
-      npc(g, 'cyclops', 'doorman');
+      npc(g, 'cyclops', [2.6, 0, 5.8, W - 0.4]);
       await g.cinema(async () => {
-        await g.cam.shot({ pos: [1.5, 2.2, 6.6], look: [-2, 1.3, -3], fov: 60, dur: 2.5, to: { pos: [1, 2.6, 6] } });
-        aim(g, p.hook, [-7.5, 1.5, 1.9], { fov: 42, roll: 0.12, dur: 4 }); await say(g, 'tavern.1');
-        await line(g, 'tavern.2', 'close', { angle: 0.5 });
+        await g.cam.shot({ pos: [1.2, 2.3, 6.7], look: [-2, 1.3, -3], fov: 60, dur: 2.5, to: { pos: [0.8, 2.7, 6] } });
+        aim(g, p.hook, [-7.7, 1.6, 1.5], { fov: 36, roll: 0.1, dur: 4, drop: 0.1 }); await say(g, 'tavern.1');
+        aim(g, k, [0.9, 1.75, 4.4], { fov: 40, dur: 3 }); await say(g, 'tavern.2');
       });
       p.pirate.place([-2.4, 0, 3.6, E]); p.extra3.place([6.8, 0, -1.8, W]); p.witch.place([2.8, 0, 1.2, W]); p.pirate2.place([-2, 0, -0.5, E]);
       secret(g, [-5.5, 0, 5], 'Eavesdrop on the pirates', 'Three-headed tall tale', 'secret.1');
@@ -72,7 +72,7 @@ export default chapter({ id: 'poison-apple', lines, stages: ['tavern'], cast: ['
 
     { id: 'bar', title: 'Asking for Doris', film: [1681, 1724], stage: 'tavern', variant: 'night', async run(g) {
       const k = king(g, [0, 0, -1, N]); shut(g, 'frontdoor'); shut(g, 'backdoor'); const p = patrons(g); g.music('tavern', { level: 0.4 });
-      const frog = npc(g, 'frog:lady', [-0.1, 1.1, -3.85, 1.0], { mode: 'fixed', name: 'Lady Frog', size: 1.6 });
+      const frog = npc(g, 'frog:lady', [-0.3, 1.1, -3.85, 1.1], { mode: 'fixed', name: 'Lady Frog', size: 1.6 });
       p.horse.place([3.8, 0, -3, N]);
       await g.use('bar2', 'Get the bartender\'s attention', { text: 'Step up to the bar', r: 1.5 });
       k.place([0.9, 0, -3.05, N]);
@@ -81,13 +81,13 @@ export default chapter({ id: 'poison-apple', lines, stages: ['tavern'], cast: ['
       const on = (s, dur = 3) => aim(g, s.on, s.pos, { fov: s.fov, dur });
       await g.cinema(async () => {
         on(A.harold[0]); k.play('wave'); await say(g, 'bar.1');
-        g.sound('ribbit'); k.lookAt(frog); g.cam.shot({ pos: [0.6, 1.45, -3.45], look: up(frog.pos, 0.16), fov: 36 }); await say(g, 'bar.2');
-        k.turn(frog, true); aim(g, k, [-0.6, 1.75, -4.6], { fov: 38 });
+        g.sound('ribbit'); k.lookAt(frog); g.cam.shot({ pos: [0.45, 1.45, -3.45], look: up(frog.pos, 0.16), fov: 36 }); await say(g, 'bar.2');
+        k.turn(frog, true); aim(g, k, [-0.7, 1.8, -4.8], { fov: 38 });
         await pick(g, 'pick', { prompt: 'Deny everything', frame: false });
         k.turn(N, true); k.lookAt(p.doris);
         aim(g, [k, p.doris], [3.3, 2.0, -3.4], { fov: 48, dur: 3 }); await say(g, 'doris.1');
         on(A.doris[0]); p.doris.turn(S); p.doris.lookAt(k); await g.wait(0.8); g.sound('sting_comic');
-        k.play('startle'); await converse(g, ['doris.2'], { harold: A.harold[1] }, F);
+        aim(g, k, A.harold[0].pos, { fov: 46, drop: 0.06 }); k.play('startle'); await g.wait(0.7); await converse(g, ['doris.2'], { harold: A.harold[1] }, F);
         await converse(g, ['doris.3', 'doris.4'], { harold: A.harold[0], doris: A.doris[0] }, F);
       });
       on(A.harold[0]);
@@ -100,7 +100,7 @@ export default chapter({ id: 'poison-apple', lines, stages: ['tavern'], cast: ['
         g.music('mystery', { level: 0.4 });
         await converse(g, 'tip', { doris: [A.doris[1], A.doris[0]], harold: A.harold[0] }, F);
         p.doris.turn(1.0); p.doris.play('point'); on(A.doris[0]); await g.wait(0.7);
-        g.cam.shot({ pos: [2, 2, -2.5], look: [9, 1.5, -1], fov: 40, dur: 1.5, to: { pos: [3, 1.9, -2.3] } }); await g.wait(1.5);
+        g.cam.shot({ pos: [2, 2.1, -2.9], look: [9, 1.5, -1], fov: 40, dur: 1.5, to: { pos: [3.2, 2.0, -2.6] } }); await g.wait(1.5);
       });
     } },
 
@@ -126,7 +126,7 @@ export default chapter({ id: 'poison-apple', lines, stages: ['tavern'], cast: ['
         await say(g, 'back.5'); k.play('throw', { dur: 0.6 }); await g.wait(0.3); k.hold(null);
         const purse = prop(g, 'purse', 'purse', k.at(0.1, 1.1, 0.7), { size: [0.3, 0.3, 0.3] });
         await g.arc(purse, [12.5, 0.9, -1], 0.6, { height: 0.5 }); g.sound('coin'); g.sound('thud', { vol: 0.5 });
-        g.cam.shot({ pos: [11.6, 1.4, -0.3], look: [13.1, 1.12, -1.02], fov: 42 }); await g.wait(0.8);
+        g.cam.shot({ pos: [11.7, 1.45, -0.1], look: [13.3, 1.12, -1.0], fov: fit(g, 46, 2.2, 1.8) }); await g.wait(0.8);
         puss.play('claw'); g.sound('claw'); g.fx('claw_marks', { pos: up(purse.pos, 0.15), scale: 0.5 }); purse.set({ state: 1 }); g.fx('coins', { pos: up(purse.pos, 0.15), scale: 0.6 }); g.sound('cash');
         await say(g, 'back.6');
         g.cam.shot({ pos: [13, 1.23, -1], look: [14.15, 1.23, -1], fov: 30, dur: 3, to: { pos: [13.5, 1.23, -1] } });

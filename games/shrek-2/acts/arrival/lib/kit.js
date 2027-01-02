@@ -48,21 +48,21 @@ export function aim(g, who, pos, o = {}) {
   const mid = [0, 1, 2].map(i => (Math.min(...E.map(e => e[i])) + Math.max(...E.map(e => e[i]))) / 2);
   const d = Math.max(0.2, dist(pos, mid)), fov0 = o.fov || 40, asp = g.aspect || 16 / 9;
   const across = (Math.tan((viewFov(fov0, asp) * RAD) / 2) / Math.tan((fov0 * RAD) / 2)) * asp;
-  const face = Math.max(...B.map(b => b.face)), crown = Math.max(...B.map(b => b.crown || (b.quad ? b.face * 0.3 : 0)));
+  const face = Math.max(...B.map(b => b.face)), crown = Math.max(...B.map((b, i) => b.crown || b.face * (b.quad || list[i].look === 'nightshirt' ? 0.45 : 0.12)));
   let size = o.size ?? 2 * d * Math.tan((fov0 * RAD) / 2), look;
   if (list.length === 1) {
     const b = B[0];
-    size = Math.max(size * (o.zoom ?? 1), b.face * 1.75 + crown, (b.face * 1.6) / across);
+    size = Math.max(size * (o.zoom ?? 1), b.face * 1.8 + crown, (b.face * 1.6) / across);
     const drop = o.drop ?? clamp(0.2 - (crown / size) * 0.5, 0.08, 0.2) * clamp(size / (face * 3), 0.75, 1);
     look = up(mid, -size * drop);
   } else {
     const f = norm(sub(mid, pos)), r = norm(cross(f, [0, 1, 0]));
     const xs = E.map(e => dot(sub(e, mid), r)), ys = E.map(e => e[1]);
-    const w = Math.max(...xs) - Math.min(...xs) + face * 2.4, h = Math.max(...ys) - Math.min(...ys) + face * 3 + crown;
+    const w = Math.max(...xs) - Math.min(...xs) + face * 2.7, h = Math.max(...ys) - Math.min(...ys) + face * 3.1 + crown;
     size = Math.max(size * (o.zoom ?? 1), h, w / across);
     look = up(mid, -size * (o.drop ?? 0.14));
     // Keep the highest head inside the letterbox.
-    look[1] = Math.max(look[1], Math.max(...ys) + crown * 0.5 - size * 0.26);
+    look[1] = Math.max(look[1], Math.max(...ys) + crown * 0.6 - size * 0.24);
   }
   const fov = clamp((2 * Math.atan(size / 2 / d)) / RAD, 14, 80), k = o.push ?? (o.dur ? 0.05 : 0);
   const to = o.to ? { pos: o.to } : k ? { pos: mix(pos, look, k) } : undefined;

@@ -11,9 +11,9 @@ export const T = {
 
   // road driving and galloping
   ride: { cruiseMps: 13, boostMps: 19, accelPerSec: 2.2, steerMps: 9, steerRespPerSec: 9, jumpHeightM: 1.8, jumpApexSec: 0.42, coyoteSec: 0.12, bufferSec: 0.15,
-    bumpSlowMul: 0.45, bumpSec: 0.7, hurtHalfM: 0.7, pickHalfM: 1.8, camBackM: 7, camUpM: 3.2, camLookM: 10, camFovDeg: 58, camFovBoostDeg: 8, leanRad: 0.25 },
+    bumpSlowMul: 0.45, bumpSec: 0.7, hurtHalfM: 0.7, pickHalfM: 1.8, camBackM: 6.4, camUpM: 2.9, camLookM: 10, camLookUpM: 0.9, camFovDeg: 58, camFovBoostDeg: 8, leanRad: 0.25 },
   cart: { cruiseMps: 12, boostMps: 16, accelPerSec: 1.4, steerMps: 6.5, steerRespPerSec: 6, jumpHeightM: 1.2, jumpApexSec: 0.38, coyoteSec: 0.12, bufferSec: 0.15,
-    bumpSlowMul: 0.5, bumpSec: 0.8, hurtHalfM: 1.0, pickHalfM: 2.2, camBackM: 10, camUpM: 4.4, camLookM: 12, camLookUpM: 0.4, camFovDeg: 56, camFovBoostDeg: 6, leanRad: 0.08 },
+    bumpSlowMul: 0.5, bumpSec: 0.8, hurtHalfM: 1.0, pickHalfM: 2.2, camBackM: 10.5, camUpM: 4.4, camLookM: 12, camLookUpM: 0, camFovDeg: 56, camFovBoostDeg: 6, leanRad: 0.08 },
 
   // timing gauge
   gauge: { sweepPerSec: 0.9, zone: 0.2, perfect: 0.07, missPauseSec: 0.35, growPerMiss: 0.05 },

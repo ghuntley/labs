@@ -43,7 +43,7 @@ Doors (`door`, `balcony_doors`, `frontdoor`, `backdoor`) take state 0 closed, 1 
 
 ## Models
 
-`{ model: 'arr-<name>' }` for every name in `lib/models.js`. `onion` and `fairy` have turning wheels; seat offsets are in `SEATS` in `lib/kit.js`. `arr-crowd` wraps the shared crowd (`data: { n, kind, area, mood, face, follow, back, bias }`). `arr-sign` takes `data.text` and `data.sub`.
+`{ model: 'arr-<name>' }` for every name in `lib/models.js`. `onion` and `fairy` have turning wheels; seat offsets are in `SEATS` in `lib/kit.js`. `arr-crowd` wraps the shared crowd (`data: { n, kind, area, mood, face, follow, back, bias, wrap }`). `arr-sign` takes `data.text` and `data.sub`.
 
 ## Minigames
 

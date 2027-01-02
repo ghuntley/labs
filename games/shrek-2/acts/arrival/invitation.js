@@ -16,12 +16,12 @@ export default chapter({ id: 'invitation', lines, stages: ['swamp'], cast: ['shr
       for (const t of list) t.idle('play_trumpet');
       await g.cinema(async () => {
         g.music('fanfare'); g.sound('fanfare');
-        await g.cam.shot({ pos: [0, 2.2, -7.5], look: [0, 1.5, 8], fov: 50, dur: 3.5, to: { pos: [0, 1.8, -2] } });
+        await g.cam.shot({ pos: [0, 3.4, -4.5], look: [0, 1.3, 8], fov: 50, dur: 3.5, to: { pos: [0, 2.0, 0.5] } });
         g.music('none', { fade: 0.2 }); for (const t of list.slice(1)) t.idle('idle');
       });
       // Let the player be the over-eager soloist for a moment.
       g.possess(list[0], { control: 'none' });
-      aim(g, list[0], [-1.4, 1.8, 3.0], { fov: 48, drop: 0.1 });
+      aim(g, list[0], [-1.2, 1.8, 3.2], { fov: 48, drop: 0.2 });
       await crank(g, { dur: 2, text: 'You are Percival. Keep that solo going! Tap {act}', label: 'Toot', gauge: 'Solo', sound: 'fanfare_fail', color: '#ffd76a',
         update: (v, dt, s) => { const q = Math.floor(v * 5); if (q > (s.q || 0)) { s.q = q; g.fx('sound_rings', { pos: list[0].at(0, 1.55, 0.7), to: list[0].at(0, 1.7, 3), scale: 0.3 }); } } });
       g.possess(sh);
@@ -53,7 +53,7 @@ export default chapter({ id: 'invitation', lines, stages: ['swamp'], cast: ['shr
       let heat = 0;
       const jab = async grp => { await pick(g, grp, { prompt: 'Shrek digs in his heels', from: fi }); heat++; g.meter('Hot water', heat / 3, { color: '#e8604a' }); g.intensity(0.4 + heat * 0.2); g.score(25); fi.emote('angry'); };
       await g.cinema(async () => {
-        await line(g, 'react.1', 'close', { angle: -0.3 }); await line(g, 'react.2', 'close', { angle: 0.3 }); d.turn(-0.3, true); aim(g, d, [3.6, 1.6, 0.4], { fov: 42, dur: 3 }); await say(g, 'react.3');
+        await line(g, 'react.1', 'close', { angle: -0.3 }); await line(g, 'react.2', 'close', { angle: 0.3 }); d.turn(-0.3, true); aim(g, d, [3.3, 1.6, 0.0], { fov: 46, dur: 3 }); await say(g, 'react.3');
         aim(g, [fi, sh, d], [1.6, 2, 2.6], { fov: 45, dur: 2 }); await say(g, 'react.4');
         face(sh, fi); await line(g, 'react.5', 'close', { from: fi });
         g.music('argument', { level: 0.4 });
@@ -70,7 +70,7 @@ export default chapter({ id: 'invitation', lines, stages: ['swamp'], cast: ['shr
       await crank(g, { dur: 1.5, text: 'Put your foot down! Tap {act}', label: 'Insist', gauge: 'Stubbornness', color: '#e8604a', sound: 'grunt' });
       await g.cinema(async () => {
         act(sh, 'stomp', () => { g.shake(0.4); g.sound('thud'); g.fx('dust', { pos: sh.pos }); });
-        await line(g, 'argue4.4', 'close', { from: fi, push: 0.2 }); g.music('none', { fade: 0.05 });
+        await line(g, 'argue4.4', 'close', { from: fi, push: 0.1, zoom: 1.15 }); g.music('none', { fade: 0.05 });
       });
     } },
 

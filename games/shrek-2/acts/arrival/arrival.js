@@ -13,7 +13,7 @@ function party(g, where) {
   return { v, sh, fi, d };
 }
 const CITY = { ...T.cart, cruiseMps: 9, boostMps: 13, camBackM: 10, camUpM: 4.6 };
-const folk = (g, z0, z1, n = 60, mood = 'walk') => { const o = s => (mood === 'walk' ? {} : { face: -s * E, bias: [0, -s] }); return [crowd(g, 'e', n, { kind: 'town', area: [8.6, z0, 11.5, z1], mood, ...o(1) }), crowd(g, 'w', n, { kind: 'town', area: [-11.5, z0, -8.6, z1], mood, ...o(-1) })]; };
+const folk = (g, z0, z1, n = 60, mood = 'walk') => [crowd(g, 'e', n, { kind: 'town', area: [8.6, z0, 11.5, z1], mood }), crowd(g, 'w', n, { kind: 'town', area: [-11.5, z0, -8.6, z1], mood })];
 
 // Traffic coming the other way, purely scenic on the far lane.
 function traffic(g, v, n = 3) {
@@ -70,7 +70,7 @@ export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'],
       const { v, d } = party(g, [0, 0, 195, N]); g.music('kingdom'); golden(g);
       await g.cinema(async () => {
         travel(g, v, [[0, 0, 180], [0, 0, 165]], 5);
-        g.cam.drive(cam => { cam.pos = v.at(2.6, 2.7, -5.8); cam.look = v.at(0.3, 2.4, -1.4); cam.fov = fit(g, 45, 4, 4.5); });
+        g.cam.drive(cam => { cam.pos = v.at(2.0, 2.9, -6.4); cam.look = v.at(0.1, 2.5, -2.0); cam.fov = fit(g, 45, 3.6, 4.8); });
         d.play('cheer'); await say(g, 'gate.1');
         await g.cam.shot({ pos: [...g.cam.pos], look: [...g.cam.look], fov: 45, dur: 3.5, to: { pos: [14, 48, 225], look: [10, 30, -150] } });
       });
@@ -98,7 +98,7 @@ export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'],
       await g.cinema(async () => {
         g.cam.frame(cop, 'medium', { angle: -0.3 }); g.sound('whistle'); cop.play('point'); await say(g, 'halt.1'); g.sound('carriage_stop');
       });
-      g.cam.shot({ pos: [-3, 4.5, 43], look: [2, 1.5, 20], fov: 52, blend: 0.5 });
+      g.cam.shot({ pos: [-4, 5.2, 46], look: [1.5, 1.2, 22], fov: 54, blend: 0.5 });
       limo.set({ pos: [26, 0, 18] }); limo.drive([[-60, 0, 18]], 11);
       await g.wait(2.2); chat(g, ['halt.2']);
       await g.timing({ action: 'act', label: 'Gawk at the limo', window: 3, retry: false });
@@ -113,14 +113,15 @@ export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'],
         aim(g, fans, [5.4, 1.7, -7.6], { fov: 40, dur: 3 }); fans[0].play('point'); fans[1].play('gasp'); fans[2].play('cheer'); await say(g, 'crowd.1', { actor: 'fan0' });
         g.sound('crowd_cheer');
       });
-      folk(g, -115, 8, 110, 'cheer');
-      crowd(g, 'tail', 40, { kind: 'town', area: [-5, 0, 5, 14], mood: 'cheer', follow: 'cart', back: 15 });
+      // Spectators crowd the kerbs just ahead of the carriage.
+      for (const s of [1, -1]) crowd(g, s > 0 ? 'e' : 'w', 130, { kind: 'town', area: s > 0 ? [7.3, 0, 10.5, 70] : [-10.5, 0, -7.3, 70], mood: 'cheer', face: -s * E, bias: [0, -s], wrap: 'cart' });
+      crowd(g, 'tail', 30, { kind: 'town', area: [-5, 0, 5, 12], mood: 'cheer', follow: 'cart', back: 16 });
       fans.forEach(f => f.remove());
       const R = road(30, -112), B = banter(g);
       g.coins([R.side(70, -3.5)], { kind: 'star', value: 5, lift: 1.3, onGet: () => { g.secret('Fashion police'); B('secret.2'); } }); g.pickups.at(-1).hidden = true;
       let waves = 0, cool = 0;
       const gauges = [{ label: 'Adoring fans', v: 0.2, color: C.pink }];
-      await drive(g, v, { route: R, tune: { ...CITY, cruiseMps: 8 }, half: 5, gauges, text: 'Lead the parade! {act} to wave at your fans', noJump: true, actionLabel: 'Wave', boostLabel: 'Giddy up', botBoost: false,
+      await drive(g, v, { route: R, tune: { ...CITY, cruiseMps: 8, camFovDeg: 60 }, half: 4.5, gauges, text: 'Lead the parade! {act} to wave at your fans', noJump: true, actionLabel: 'Wave', boostLabel: 'Giddy up', botBoost: false,
         marks: [[10, () => B('crowd.2')], [80, () => B('crowd.3')]],
         action: () => { if (cool > 0) return; cool = 1; waves++; gauges[0].v = clamp(0.2 + waves * 0.12); g.sound('crowd_cheer', { vol: 0.5 }); g.fx('confetti', { pos: up(v.pos, 3) }); g.fx('petals', { pos: v.at(waves % 2 ? 5 : -5, 3, 2) }); g.score(30); d.play('wave'); },
         update: (s, dt, i) => { cool -= dt; if (g.auto && cool <= -1) i.tap('act'); } });
@@ -171,7 +172,7 @@ export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'],
         Q.k.emote('shock'); Q.q.emote('shock'); aim(g, [Q.k, Q.q], [0, 4.7, -24.4], { fov: 40, dur: 1.6 }); await g.wait(1.6);
         sh.place([0.8, 0, 22, N]); fi.place([-0.8, 0, 22, N]); d.place([2.6, 0, 23, N]);
         aim(g, [fi, sh, d], [0.9, 1.9, 16.5], { fov: 42 }); await g.wait(1.2);
-        d.turn(N + 0.5, true); d.lookAt(sh); aim(g, d, [3.4, 1.6, 19.8], { fov: 42, dur: 3 }); await say(g, 'park.1');
+        d.place([3.4, 0, 22.4, N + 0.2]); d.lookAt(sh); aim(g, d, [3.0, 1.6, 20.0], { fov: 50, dur: 3 }); await say(g, 'park.1');
         d.run([12, 0, 34]); await g.wait(1.2);
       });
     } },
@@ -194,7 +195,7 @@ export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'],
           const u = i / seq.length, zs = lerp(7, 1.2, u), zk = lerp(-11, -3, u);
           sh.place([0.8, 0, zs, N]); fi.place([-0.8, 0, zs, N]); Q.k.place([-0.8, 0, zk, S]); Q.q.place([0.8, 0, zk, S]);
           const a = g.speaker(g.lineDef(seq[i]));
-          g.cam.frame(a, i < 3 ? 'medium' : 'close', { angle: (a.pos[0] > 0) === (a.pos[2] > 0) ? -0.25 : 0.25, zoom: lerp(1.2, 0.95, u) });
+          g.cam.frame(a, i < 3 ? 'medium' : 'close', { angle: (a.pos[0] > 0) === (a.pos[2] > 0) ? -0.25 : 0.25, zoom: lerp(1.25, 1.12, u) });
           await g.say(seq[i], { gap: 0.05 });
         }
       });
@@ -206,17 +207,17 @@ export default chapter({ id: 'arrival', lines, stages: ['city', 'palace-front'],
       Q.k.place([-0.8, 0, -2.5, S]); Q.q.place([0.8, 0, -2.5, S]);
       await g.reach([0.8, 0, 0.5], { text: 'Meet your in-laws', r: 1 });
       await g.cinema(async () => {
-        sh.place([1, 0, 1.2, N]);
-        g.cam.shot({ pos: [4.2, 2.0, -1.6], look: [0.3, 1.4, -1.6], fov: fit(g, 50, 4.5, 3.9) });
+        sh.place([1.4, 0, 1.8, N]);
+        g.cam.shot({ pos: [4.4, 2.0, -2.4], look: [0.3, 1.4, -2.0], fov: fit(g, 46, 3.6, 4.1) });
         await fi.walk([0.8, 0, -1.5, N], { timeout: 3, speed: 2.6 }); fi.place([0.8, 0, -1.5, N]); fi.play('hug'); Q.q.play('hug'); await g.wait(1.8);
-        fi.stopMove(); Q.q.stopMove(); fi.place([-0.7, 0, 0.8, N]); sh.turn(Q.k, true); Q.k.turn(sh, true);
-        aim(g, fi, [-0.1, 1.8, -1.7], { fov: 42, dur: 3 }); fi.lookAt(Q.k); await say(g, 'meet.1');
+        fi.stopMove(); Q.q.stopMove(); fi.place([-0.9, 0, 0.4, N]); sh.place([1.4, 0, 1.6, N]); sh.turn(Q.k, true); Q.k.turn(sh, true);
+        aim(g, fi, [-0.6, 1.8, -1.7], { fov: 44, dur: 3 }); fi.lookAt(Q.k); await say(g, 'meet.1');
         aim(g, Q.k, [0.2, 1.7, -0.6], { fov: 34, dur: 1 }); await g.wait(1);
       });
-      aim(g, sh, [-0.3, 1.9, -1.5], { fov: 44 });
+      aim(g, sh, [0.4, 1.9, -1.3], { fov: 46, drop: 0.16 });
       await g.timing({ action: 'act', label: 'Say something charming', window: 3 });
       await g.cinema(async () => {
-        sh.turn(Q.q, true); sh.lookAt(Q.q); sh.play('present'); aim(g, sh, [0.1, 1.9, -1.5], { fov: 42, dur: 4 }); await say(g, 'meet.2');
+        sh.turn(Q.q, true); sh.lookAt(Q.q); sh.play('present'); aim(g, sh, [0.7, 1.9, -1.3], { fov: 44, dur: 4 }); await say(g, 'meet.2');
         g.sound('sting_comic'); Q.k.emote('disgust'); Q.q.emote('surprise'); Q.k.turn(S, true);
         aim(g, [Q.k, Q.q], [0.1, 1.75, 0.6], { fov: 42, dur: 2.5, push: 0.12 }); await g.wait(2.5);
         await g.fadeOut(0.6);

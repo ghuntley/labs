@@ -6,7 +6,7 @@ import { FLIGHT, STOP } from './stages/arr-sky.js';
 import { MENU } from './stages/arr-coach.js';
 
 const CAM = { dist: 3.8, fov: 60 };
-const LEAN = [0.6, 1.42, -0.3]; // seat at the middle window of the carriage
+const LEAN = [0.45, 0.95, -0.3]; // standing at the middle window of the carriage
 function chamber(g, where = 'start') {
   const k = g.hero('harold:nightshirt', where, { cam: CAM });
   const q = sit(npc(g, 'lillian:nightgown', [4.6, 0.3, 1.25, S], { mode: 'fixed', held: { hand_r: 'book' } }), null, 0.72); over(q, 'read');
@@ -59,21 +59,21 @@ export default chapter({ id: 'deal', lines, stages: ['arr-royal', 'arr-sky', 'ar
     } },
 
     { id: 'visit', title: 'An Uninvited Guest', film: [1474, 1506], stage: 'arr-royal', async run(g) {
-      const { k, q } = chamber(g, [2.0, 0, 2.4, 2.0]); g.music('comedy', { level: 0.5 });
+      const { k, q } = chamber(g, [1.6, 0, 1.6, N - 0.4]); g.music('comedy', { level: 0.5 });
       chat(g, ['pond.4']);
       await g.reach('balcony', { text: 'Flounce out onto the balcony', r: 1.3 });
       await g.until(() => !g.line, 3);
       k.place([-2, 0, -8, S]);
-      g.cam.shot({ pos: [-1.4, 2.2, -4.2], look: [-2, 1.8, -11], fov: 50 });
+      aim(g, k, [-1.5, 1.9, -4.6], { fov: 48 });
       await strike(g, { n: 2, text: 'Sarcastic little dance! {act} on the beat', label: 'Prance', sound: 'boing', onHit: () => k.play('twirl', { dur: 0.6 }) });
       const coach = vehicle(g, 'coach', 'fairy', [-2, -8, -13, E]);
-      const gm = npc(g, 'godmother', coach.pos); gm.ride(coach, LEAN, { yaw: -Math.PI / 2 });
+      const gm = npc(g, 'godmother', coach.pos); gm.ride(coach, LEAN, { yaw: -Math.PI / 2, pose: 'idle' });
       npc(g, 'kyle', coach.pos).ride(coach, 'driver', { pose: 'sit_drive' });
       await g.cinema(async () => {
         g.music('scheme'); g.sound('shimmer');
         await coach.to({ pos: [-2, 0.2, -13] }, 2.5, 'out');
         aim(g, gm, [-1.2, 2.5, -9.6], { fov: 34 }); await say(g, 'visit.1');
-        aim(g, k, [-1.6, 1.8, -6.6], { fov: 42 }); k.play('startle'); g.sound('sting_drama'); await g.wait(0.6);
+        aim(g, k, [-1.6, 1.8, -6.4], { fov: 50, drop: 0.08 }); k.play('startle'); g.sound('sting_drama'); await g.wait(0.6);
         await say(g, 'visit.2', { vo: true });
         await pick(g, 'excuse', { prompt: 'Make an excuse', frame: false });
         door(g, 'doors', 0); k.place([-2.6, 0, -8.6]); k.turn(gm, true);
@@ -98,7 +98,7 @@ export default chapter({ id: 'deal', lines, stages: ['arr-royal', 'arr-sky', 'ar
         marks: [[20, () => B(['ride.1', 'ride.2'])], [130, () => B(['ride.3', 'ride.4'])]] });
       await B.done(8);
       await g.cinema(async () => {
-        g.cam.shot({ pos: [-13, 3.5, -460], look: [-1, 9, -486], fov: 60, dur: 3, to: { pos: [-11, 3, -463], look: [-1, 8, -487] } });
+        g.cam.shot({ pos: [-9, 5, -458], look: [-1, 6, -486], fov: 64, dur: 3, to: { pos: [-8, 4, -462], look: [-1, 5, -487] } });
         await travel(g, v, [[2, 6, -455], [0, 1, -472], STOP], 20, { dur: 3, ease: 'out' });
         g.sound('carriage_stop'); await g.fadeOut(0.3);
       });
@@ -153,8 +153,8 @@ export default chapter({ id: 'deal', lines, stages: ['arr-royal', 'arr-sky', 'ar
     } },
 
     { id: 'drop', title: 'Be Creative', film: [1613, 1637], stage: 'arr-royal', async run(g) {
-      const k = g.hero('harold:nightshirt', [-2, 0, -8.6, N], { cam: CAM }); shut(g, 'doors'); g.music('scheme', { level: 0.5 }); g.light('moonlit');
-      const coach = vehicle(g, 'coach', 'fairy', [-2, 0.2, -13, E]); const gm = npc(g, 'godmother', coach.pos); gm.ride(coach, LEAN, { yaw: -Math.PI / 2 });
+      const k = g.hero('harold:nightshirt', [-2, 0, -8.6, N], { cam: CAM, control: 'none' }); shut(g, 'doors'); g.music('scheme', { level: 0.5 }); g.light('moonlit');
+      const coach = vehicle(g, 'coach', 'fairy', [-2, 0.2, -13, E]); const gm = npc(g, 'godmother', coach.pos); gm.ride(coach, LEAN, { yaw: -Math.PI / 2, pose: 'idle' });
       const kyle = npc(g, 'kyle', coach.pos); kyle.ride(coach, 'driver', { pose: 'sit_drive' });
       k.place([-2.6, 0, -8.8]); k.turn(gm, true);
       g.cam.shot({ pos: [0.6, 2.3, -6.9], look: [-2.2, 1.9, -12], fov: 50 });
@@ -164,7 +164,7 @@ export default chapter({ id: 'deal', lines, stages: ['arr-royal', 'arr-sky', 'ar
         aim(g, gm, [-1.0, 2.4, -9.6], { fov: 34, dur: 2 }); await say(g, 'drop.2');
         g.cam.shot({ pos: [0.8, 2.3, -7.4], look: [-2.4, 1.9, -11], fov: fit(g, 50, 5, 4.8) });
         const axe = prop(g, 'axe', 'axe', gm.at(0, 1.1, 0.6), { size: [0.6, 0.6, 0.1], scale: 0.7 }); k.play('take'); await g.arc(axe, k.at(0.2, 1.2, 0.5), 0.6, { height: 0.8 }); axe.remove(); k.hold('axe');
-        g.cam.shot({ pos: [-4.4, 2.1, -7.0], look: [-2, 2, -11], fov: 55 });
+        g.cam.shot({ pos: [-4.6, 2.3, -6.9], look: [-1.5, 2.2, -11], fov: 60, dur: 2.2, to: { look: [2, 4.5, -14] } });
         for (let i = 0; i < 3; i++) g.fx('smoke_puff', { pos: [-4.5 - i * 0.6, 1.2, -13], color: '#ff9ad0', scale: 1.5 });
         g.emit('magic_trail', { pos: coach.pos, color: '#ff8fc8' });
         g.sound('whoosh_cine'); await coach.to({ pos: [30, 30, -60] }, 2.2, 'in'); coach.show(false); gm.show(false); kyle.show(false);

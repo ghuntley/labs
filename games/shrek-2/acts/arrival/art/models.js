@@ -35,6 +35,14 @@ function crowd(V, p) {
   g.userData.update = (dt, d) => {
     if (d.mood !== mood) { mood = d.mood; c.mood?.(mood); }
     if (d.follow) { const t = V.g?.props.get(d.follow); if (t) { const tx = t.pos[0] - Math.sin(t.yaw) * (d.back || 6), tz = t.pos[2] - Math.cos(t.yaw) * (d.back || 6); if (!g.userData.init) { g.position.set(tx, 0, tz); g.userData.init = 1; for (let i = 0; i < cnt; i++) c.set?.(i, [spots[i][0], 0, spots[i][2]], Math.PI); } g.position.x += (tx - g.position.x) * Math.min(1, dt * 3); g.position.z += (tz - g.position.z) * Math.min(1, dt * 3); g.rotation.y = t.yaw + Math.PI; } }
+    // `wrap`: keep the crowd dense along a northbound route by moving those left behind to the far end ahead.
+    if (d.wrap) {
+      const t = V.g?.props.get(d.wrap);
+      if (t) for (let i = 0; i < cnt; i++) {
+        const s = spots[i], len = z1 - z0, rel = (((t.pos[2] + 16 - s[2]) % len) + len) % len, z = t.pos[2] + 16 - rel;
+        if (Math.abs(z - (s[5] ?? 1e9)) > 1) { s[5] = z; c.set?.(i, [s[0], s[1], z], s[3]); }
+      }
+    }
     c.update?.(dt);
   };
   return g;

@@ -182,12 +182,16 @@ export function drive(g, body, o) {
   return game(g, { kind: o.kind || 'drive', buttons: [...(o.action ? ['act'] : []), ...(o.noJump ? [] : ['jump']), 'sprint'], labels: { jump: o.jumpLabel || 'Jump', sprint: o.boostLabel || 'Faster', act: o.actionLabel || 'Go' }, tap: false,
     state: { text: o.text || (o.noJump ? 'Steer with {move}' : 'Steer with {move}, {jump} to hop'), d: from, x: 0, vx: 0, y: 0, vy: 0, v: Q.cruiseMps * 0.6, slow: 0, buf: 0, coy: 0, bumps: 0, inv: 0, gauges: o.gauges || [{ label: '', v: 0, color: C.gold }], cues: o.cues },
     init: s => {
-      put(s); let cp = null;
+      put(s); let cp = null, was = null;
       g.cam.drive((cam, dt, rdt) => {
         if (o.cam && o.cam(cam, s, dt) !== false) { if (cp || !s.cut) cam.cut(); s.cut = true; cp = null; return; }
         if (s.cut) { s.cut = false; cam.cut(); }
         const want = R.side(s.d - Q.camBackM, s.x * 0.7, Q.camUpM + s.y * 0.4), look = R.side(s.d + Q.camLookM, s.x * 0.8, Q.camLookUpM ?? 1.4);
         if (s.d < Q.camBackM) { const y = R.yaw(s.d); want[0] -= Math.sin(y) * (Q.camBackM - s.d); want[2] -= Math.cos(y) * (Q.camBackM - s.d); }
+        // Carry the lens along with the body's travel, so speed doesn't stretch the distance; only steering and hops are eased.
+        const here = R.at(s.d);
+        if (cp && was && rdt) cp = [cp[0] + here[0] - was[0], cp[1] + here[1] - was[1], cp[2] + here[2] - was[2]];
+        was = here;
         cp = cp && rdt ? mix(cp, want, 1 - Math.exp(-10 * rdt)) : want; cam.pos = [...cp]; cam.look = look; cam.roll = 0;
         cam.fov = damp(cam.fov || Q.camFovDeg, Q.camFovDeg + Q.camFovBoostDeg * clamp((s.v - Q.cruiseMps) / (Q.boostMps - Q.cruiseMps)), 4, rdt || 1);
       });
