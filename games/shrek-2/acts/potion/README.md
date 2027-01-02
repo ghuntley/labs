@@ -5,9 +5,13 @@ Chapters 11–19 (`diary`, `ambush`, `teardrop`, `morning`, `factory`, `heist`, 
 ## Layout
 
 - `<chapter>.js`: scenes. `lines/<chapter>.js`: dialogue.
-- `lib/`: pure simulation helpers. `kit.js` staging, `games.js` minigames, `climb.js` shelf climbing, `room.js` spots inside `fiona-room`, `tuning.js` feel values, `ui.js` and `pages.js` canvas drawing.
+- `lib/`: pure simulation helpers. `kit.js` staging, `director.js` conversation coverage over `core/director.js`, `games.js` minigames, `climb.js` shelf climbing, `room.js` spots inside `fiona-room`, `tuning.js` feel values, `ui.js` and `pages.js` canvas drawing.
 - `stages/`: collision, marks, props and lighting for each stage. The header of each file describes its layout.
 - `view/`: browser-side assembly. `kit.js` loads models and builds stages, `mats.js` materials, `land.js` outdoor helpers, `fx.js` smoke, halos, bubbles and beams, `props.js` loose props, `dress.js` scene-scoped crowds.
+
+## Staging
+
+`g.talk(ids, { shots, side, keep, cheat })` covers a conversation. Speakers standing close open toward the camera (`cheat: false` stops that), and `keep` pins the camera to `side`. `cover(g, actor, kind, o)` and `twoShot(g, a, b, o)` frame one beat. `cam(g, { ...shot, on: actor | [actors] })` settles an authored shot onto drawn faces. `strike(a, move, at)` freezes a move partway through.
 
 ## Shared stages
 
@@ -40,6 +44,7 @@ Doors take state 0 (closed) to 1 (open) and step aside for anyone walking throug
 - `sidetable`: `data.h` sets the height.
 - `clock`: state 0..1 moves the hand, 1..2 brings out the figures. `musicbox`: state opens the lid, `data.lift`, `data.tilt`.
 - `cart`: state opens the flap. `pane`: `data.cut` 0..1, state 1 drops the disc. `pail`: state 1 shows the reflection.
+- `quilt`: a coverlet over someone lying down. `data.w len h top color trim`.
 - `dresser armchair wardrobe lamp`: state 1 brings them to life; bump `data.hit` for a flinch.
 
 ## Rebuilding
@@ -53,4 +58,4 @@ Needs Blender and python3 with numpy, scipy and pillow. Each stage has a builder
 
 Models carry colour in vertex RGB and baked occlusion in alpha. Lights, volumes, water, decals and instances travel in the scene extras.
 
-Review tools: `tests/shrek-2/potion/look.mjs` (stage cameras), `tour.mjs` (autoplayed scenes), `gallery.mjs` (props).
+Review tools: `tests/shrek-2/potion/look.mjs` (stage cameras), `tour.mjs` (autoplayed scenes), `beats.mjs` (chosen moments), `gallery.mjs` (props), `audit.mjs` and `spacing.mjs` (headless framing and blocking checks).

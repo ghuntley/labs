@@ -62,7 +62,7 @@ export default {
     front_doors: { kind: 'door', pos: [0, 0, 16.15], yaw: N, size: [5, 6, 0.2], state: 0 },
   },
   emitters: [{ fx: 'fire', pos: [-11.3, 0.3, -4], size: 1.2 }],
-  env: { interior: true, reverb: 'hall', outside: 'day', bounce: { intensity: 0.45 }, sun: { dir: [0.7, 0.55, 0.3], intensity: 3.4, shadow: 0.92 }, ambient: { intensity: 0.8 }, fog: { color: '#b8c8d8', density: 0.0008, max: 0.7 }, shadowRange: 40 },
+  env: { interior: true, reverb: 'hall', outside: 'day', bounce: { intensity: 0.45 }, sun: { dir: [0.7, 0.55, 0.3], intensity: 3.4, shadow: 0.92 }, ambient: { intensity: 0.55 }, fog: { color: '#b8c8d8', density: 0.0008, max: 0.7 }, shadowRange: 40 },
   variants: {
     day: {},
     night: { lighting: 'palace_night', ambience: 'palace_night', env: { outside: 'night', fog: { color: '#3a2c30', density: 0.003, max: 0.7 }, sun: { dir: [0.7, 0.55, 0.3], intensity: 1.2, shadow: 0.6 }, ambient: { intensity: 0.4 } } },

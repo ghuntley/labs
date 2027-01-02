@@ -36,7 +36,7 @@ export default {
     brew: { kind: 'brew', pos: [0, 1.54, -11.2], size: [2.4, 0.1, 2.4], state: 0 },
   },
   emitters: [{ fx: 'cauldron', pos: [0, 1.4, -11.2], size: 1.4, color: '#ff50c8' }, { fx: 'sparkles', pos: [0, 3, -11], size: 5, color: '#ff90e0' }],
-  env: { interior: true, reverb: 'magic', hdri: 'palace', sun: { dir: [0.8, 0.6, 0.2], color: '#ffd8e8', intensity: 1.8, shadow: 0.6 }, ambient: { color: '#d8b8d8', intensity: 0.55 }, fog: { color: '#6a4a70', density: 0.006 }, rim: { color: '#ffa0e0', intensity: 0.8 } },
+  env: { interior: true, reverb: 'magic', hdri: 'palace', sun: { dir: [0.8, 0.6, 0.2], color: '#fff0e4', intensity: 1.8, shadow: 0.6 }, ambient: { color: '#c8c4dc', intensity: 0.45, ground: '#706878' }, fog: { color: '#5c5870', density: 0.006 }, rim: { color: '#ffd0ec', intensity: 0.6 }, fill: { color: '#fff4f0' }, bounce: { color: '#c8b0d8', intensity: 0.25 }, haze: 0.9 },
   assets: ['assets/potion/study.glb'],
   view: () => import('../view/study.js'),
 };

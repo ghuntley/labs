@@ -788,7 +788,7 @@ export const STAMPS = {
 "assets/potion/tex/rubble.webp":"63c2de3c",
 "assets/potion/tex/rubble_n.webp":"f090f1fa",
 "assets/potion/tex/rubble_r.webp":"820215a9",
-"assets/potion/vault.glb":"366551cb",
+"assets/potion/vault.glb":"62bd1b45",
 "assets/potion/works.glb":"f48f9f71",
 "icon.svg":"c017dedd"
 };

@@ -3,7 +3,7 @@ import { stage, swap } from './kit.js';
 import { potionMat } from './mats.js';
 
 export async function build(ctx) {
-  const S = await stage(ctx, { kit: 'reception', lamp: 0.9 });
+  const S = await stage(ctx, { kit: 'reception', lamp: 0.9, lightK: 0.8 });
   const ic = S.props.intercom, glow = potionMat({ vc: false, color: '#ff70d0', glow: 0.2 });
   swap(ic, 'potion', glow);
   const lamp = S.light({ pos: [0.8, 1.5, -1.8], color: '#ff70d0', intensity: 0.01, range: 4 });

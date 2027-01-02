@@ -11,7 +11,10 @@ export default {
   id: 'pot-chamber', lighting: 'palace', ambience: 'palace', floor: 0, surface: 'wood', bounds: [-8, -2, -8, 8, 8, 10],
   surfaceAt: (x, z) => (Math.abs(x) < 3.5 && Math.abs(z) < 3.5 ? 'carpet' : 'wood'),
   solids: [
-    ...walls(-6, -6, 6, 6, ROOM.h, { doors: [{ side: 's', at: -3, w: 2, h: 3.2 }] }),
+    ...walls(-6, -6, 6, 6, ROOM.h, { doors: [{ side: 's', at: -3, w: 2, h: 3.2 }, { side: 'n', at: WINDOW.x, w: WINDOW.w, h: WINDOW.y1 }] }),
+    // The glazing stops bodies and the follow camera but lets shots see through.
+    B(WINDOW.x - WINDOW.w / 2, 0, -6.3, WINDOW.x + WINDOW.w / 2, WINDOW.y0, -6, { tag: 'wall' }),
+    B(WINDOW.x - WINDOW.w / 2, WINDOW.y0, -6.3, WINDOW.x + WINDOW.w / 2, WINDOW.y1, -6, { tag: 'window', surface: 'glass', shot: false }),
     ...walls(-4.4, 6.3, -1.6, 9, 3.6, { skip: ['n'] }),
     block(4.6, -3.6, 2.6, 0.7, 3.2, { surface: 'fabric', tag: 'bed', cam: false }),
     block(-5.5, -2, 0.8, 1, 2.2, { surface: 'wood', tag: 'vanity', cam: false }),

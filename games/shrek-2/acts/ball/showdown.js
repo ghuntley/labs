@@ -286,7 +286,7 @@ export default {
         shot(g, [1, 4.5, 6.5], gm, { fov: 40 }); await say(g, 'blast.1');
         g.grade({ vignette: 0.5 }); push(g, [0.5, 5, 7], gm.eye, 3, 0.3, { fov: 36 }); await say(g, 'blast.2', { move: 'cast' });
       }, { keepCamera: true });
-      two(g, s, f, { side: 1, dist: 4, angle: 0.6 });
+      two(g, f, s, { side: -1, dist: 4, angle: 0.6 });
       await g.timing({ action: 'dodge', label: 'Push Fiona clear!', window: 1.8, slow: 0.25 });
       await g.cinema(async () => {
         s.play('shove'); g.sound('whoosh'); f.play('knockdown'); await g.arc(f, [3.5, 0, -1], 0.5, { height: 0.3, face: false }); if (f.move) f.move.t = Math.max(f.move.t, f.move.dur * 0.6);
