@@ -1,6 +1,7 @@
-import { cut, walk, move, place, face, look, pose, act, hold, show, hide, set, sfx, fx, music, all, seq, side, fadeOut, fadeIn, shake, post } from '../../../core/dsl.js';
-import { on, ots, two, shot, push, cam, talk, direct, beats, items, after, turn, mood, upper } from '../lib/stage.js';
+import { cut, walk, move, place, look, pose, act, hold, show, hide, set, sfx, fx, music, all, seq, fadeOut, fadeIn, shake, debris } from '../../../core/dsl.js';
+import { on, ots, two, shot, cam, talk, direct, beats, items, after, turn, mood } from '../lib/stage.js';
 import { STREET } from '../sets/home.js';
+import { TOP, ROUTE, DOORWAY } from '../sets/stairwell.js';
 
 // At the kitchen table John sits facing south and Emma stands across from him.
 const EM = [-1.35, 0, -0.15, -2.95];
@@ -13,6 +14,14 @@ const john = (s = 'mcu', o = {}) => on('me', s, { abs: -1.2, exact: true, ...o }
 const emma = (s = 'mcu', o = {}) => on('emma', s, { abs: 1.2, exact: true, ...o });
 const both = (o = {}) => two('emma', 'me', { a: -1.57, d: 2.5, drop: 0.25, ...o });
 const [cx, cy, cz] = STREET.car;
+
+// On the top landing Bumstead comes out of the corridor to the east.
+const T = (x, y, z) => [x, TOP + y, z];
+const cop = (s = 'mcu', o = {}) => on('bumstead', s, { abs: -2.0, exact: true, ...o });
+const quarry = (s = 'mcu', o = {}) => on('me', s, { abs: 2.0, exact: true, ...o });
+const wife = (s = 'mcu', o = {}) => on('emma', s, { abs: 2.1, exact: true, ...o });
+const [dx, , dz] = DOORWAY, SPOT = [dx + 0.2, 1.2, dz];
+const wallCam = (o = {}) => shot([dx + 3.9, 1.6, dz + 0.9], [dx, 1.2, dz - 0.1], { fov: 52, ap: 0.2, ...o });
 
 export default {
   'homecoming/home': sc => {
@@ -71,5 +80,52 @@ export default {
           3: [on('emma', 'mcu', { abs: -2.0, exact: true, d: 1.3, push: 0.15 }), mood('emma', 'anxious'), act('emma', 'gasp')],
         })),
     });
+  },
+
+  'homecoming/stairs': sc => {
+    const B = sc.beats;
+    return {
+      ...beats(sc, {
+        0: cut(place('me', [0.6, TOP, 2.2, 1.7], { pose: 'handsUp' }), place('emma', [0.3, TOP, 1.3, 1.4]), place('bumstead', [4.6, TOP, 1.9, -1.57], { pose: 'aim' }),
+          cam(shot(T(-2.2, 1.8, 3.0), T(3.5, 1.3, 1.7), { to: T(-1.8, 1.75, 2.9), dur: 4, fov: 46, ap: 0.3 })), walk('bumstead', [3.3, TOP, 1.9], { speed: 1.2, yaw: -1.57, pose: 'aim' }),
+          talk('halt:1-8', {
+            1: [after(1.2, cam(cop('mcu', { up: -0.2 })))],
+            2: [place('bumstead', [3.3, TOP, 1.9, -1.57], { pose: 'aim' }), place('emma', [1.4, TOP, 1.4, 1.35]), wife('mcu'), act('emma', 'give')],
+            3: [cop('mcu', { abs: -1.9, d: 1.5 }), act('bumstead', 'point')],
+            4: [quarry('mcu')],
+            5: [shot(T(-1.6, 2.3, 0.4), T(2.2, 1.2, 2.0), { to: T(-1.2, 2.2, 0.6), dur: 5, fov: 50, ap: 0.2 })],
+            6: [quarry('cu', { push: 0.12 }), act('me', 'shake')],
+            7: [cop('cu', { push: 0.1 })],
+            8: [quarry('cu', { abs: 1.3, push: 0.2, roll: 0.05, dur: 5 }), { actor: ['me', { tremble: 0.4 }] }],
+          }), pose('me'), { actor: ['me', { tremble: 0 }] },
+          talk('halt:9-10', {
+            1: [ots('me', 'bumstead', { s: -1 }), act('me', 'shrug')],
+            2: [place('emma', [2.2, TOP, 1.7, 1.45]), shot(T(4.8, 1.8, 1.2), T(1.8, 1.4, 1.9), { to: T(4.6, 1.75, 1.3), dur: 3, fov: 46, ap: 0.4 })],
+          }),
+          cam(shot(T(1.6, 1.3, 3.1), T(2.9, 1.3, 1.9), { fov: 52, roll: -0.08, ap: 0.3 })), place('emma', [2.7, TOP, 1.85, 1.57]), act('emma', 'shove'), pose('bumstead'), act('bumstead', 'stumble'), sfx('punch', 'bumstead', 0.5), shake(0.25),
+          talk('halt:11', { 1: [music('chase'), turn('emma', -2.2), wife('cu', { abs: -1.9, d: 1.0, roll: 0.08 }), walk('me', [1.8, TOP, 0.3], { gait: 'run', speed: 4 })] }),
+          place('me', [1.8, TOP - 0.8, -1.6, Math.PI]), place('emma', [1.2, TOP, 2.8, 2.4]), place('bumstead', [2.4, TOP, 1.6, -2.9]),
+          cam(shot(T(0.2, 2.6, -3.6), T(1.8, -0.4, -1.6), { fov: 60, roll: 0.2, ap: 0 })), walk('me', [1.8, TOP - 2.2, -5.0], { gait: 'run', speed: 4.5 }), 0.5,
+          talk('halt:12', { 1: [cop('mcu', { abs: -2.5 }), act('bumstead', 'sigh')] }),
+          place('me', [1.8, TOP - 1.5, -3.0, Math.PI]), place('bumstead', [2.6, TOP, 1.6, -2.6])),
+        1: { via: ROUTE, r: 1.8, dy: 1.5, speed: 3.8 },
+        2: cut(place('me', 'store'), place('bumstead', 'l2'), cam(shot([dx + 0.6, 1.9, dz - 1.2], [dx + 3.5, 1.2, dz + 0.3], { to: [dx + 0.8, 1.8, dz - 1.0], dur: 4, fov: 55, ap: 0.3, roll: 0.06 })),
+          act('me', 'lookAround'), mood('me', 'panic'), talk('dead:1', { 1: [on('me', 'mcu', { abs: -1.1, exact: true, d: 1.5, push: 0.15 })] })),
+        3: { drive: 'strain', scale: 0.8, steps: [[fx('grit', SPOT, 0.6), sfx('grind', SPOT, 0.4)], [fx('dust', SPOT, 0.8, { normal: [1, 0, 0] }), sfx('groan', SPOT, 0.5)], [fx('pulse', SPOT, 0.6), debris(SPOT, 'brick', 6, 0.08)]] },
+        4: cut(place('me', [dx + 2.3, 0, dz - 0.75, -1.9]), set('strain', 0, 0.1), cam(wallCam({ to: [dx + 3.5, 1.5, dz + 0.8], dur: 4 })),
+          show(['exitdoor', 'exitglow']), sfx('grind'), sfx('transform', SPOT, 0.8), shake(0.35), pose('me', 'tune'),
+          all(set('form', 1, 3.2, { ease: 'linear' }), seq(0.3, fx('dust', SPOT, 0.7, { normal: [1, 0, 0] }), debris(SPOT, 'brick', 8, 0.08), 0.9, sfx('rise', SPOT, 0.7), fx('riseDust', [dx + 0.3, 0, dz], 0.6), 1.2, sfx('settle', SPOT), fx('grit', SPOT, 0.8))),
+          pose('me'), mood('me', 'awe'),
+          talk('door', { 1: [on('me', 'cu', { abs: -1.3, exact: true, d: 1.1, push: 0.12 })] }),
+          cam(wallCam({ pos: [dx + 3.6, 1.4, dz + 0.7], to: [dx + 3.1, 1.4, dz + 0.5], dur: 3 })), sfx('door'), set('exitdoor', 1, 0.8), B[4].cmds[7]),
+        5: b => ({ ...b, then: [hide('me'), show('cardDrop'), { control: null }, cam(wallCam({ pos: [dx + 3.8, 1.6, dz - 0.8] })),
+          sfx('doorClose'), set('exitdoor', 0, 0.3), sfx('grind', SPOT, 0.7), all(set('form', 0, 1.4, { ease: 'linear' }), seq(0.8, fx('dust', SPOT, 1, { normal: [1, 0, 0] }), sfx('thud', SPOT))), hide(['exitdoor', 'exitglow']),
+          cam(shot([dx + 0.5, 2.3, dz + 1.4], [dx + 4.5, 1.2, dz], { fov: 55, ap: 0.2 })), place('bumstead', 'storeIn', { pose: 'aim' }), move('bumstead', 'store', { speed: 2.5 }), pose('bumstead'), act('bumstead', 'lookAround'),
+          talk('empty:1', { 1: [on('bumstead', 'mcu', { abs: -1.2, exact: true })] }),
+          cam(shot([-5.2, 0.6, 2.8], [-6.1, 0.6, 1.6], { fov: 46, ap: 0.4 })), act('bumstead', 'pickUp', { dur: 0.8 }), hide('cardDrop'), hold('bumstead', 'card'),
+          talk('empty:2', { 1: [on('bumstead', 'cu', { abs: -1.1, exact: true, up: -0.1, push: 0.15 })] }), 0.6] }),
+      }),
+      init: [],
+    };
   },
 };

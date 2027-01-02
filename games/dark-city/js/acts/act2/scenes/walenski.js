@@ -25,7 +25,7 @@ export default {
       sfx('buzzer'), fadeIn(0.8), turn('kate', 'me'),
       talk('kate', {
         1: [walk('me', [0.3, 0, 2.7], { speed: 0.9, yaw: -2.2 })],
-        2: [place('me', [0.3, 0, 2.7, -2.2]), on('me', 'mcu', { to: 'kate', a: 0.45 })],
+        2: [place('me', [0.3, 0, 2.7, -2.2]), on('me', 'mcu', { to: 'kate', a: -0.45 })],
         3: [on('kate', 'cu', { to: 'me', a: 0.45, push: 0.12 }), act('kate', 'shake')],
       }), walk('kate', [-0.9, 0, 0.9], { speed: 1.2, yaw: 1.2 })),
     1: b => items(b, { 0: it => ({ ...it, cmds: [place('me', [0.15, 0, 0.85, Math.PI]), place('kate', [-0.85, 0, 0.75, 1.9]),
