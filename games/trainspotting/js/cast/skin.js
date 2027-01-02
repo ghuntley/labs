@@ -7,6 +7,7 @@ import { fileFor } from './roster.js';
 import { merge } from './lod.js';
 import { mouthParts, mouthLight, showTeeth } from './mouth.js';
 import { expand, reduce, CHANNELS } from './channels.js';
+import { Shape } from './look/shape.js';
 
 function geometry(d, p, morphs) {
   const v = d.v, k = p.k, g = new THREE.BufferGeometry();
@@ -239,6 +240,7 @@ export function dress(f, asset) {
   });
   f.hasShape = Object.fromEntries(asset.parts.flatMap(p => p.names).map(n => [n, true]));
   f.hasCloth = asset.parts.some(p => p.kind === 'cloth'); f.tether = asset.d.tether || null;
+  f.shape = new Shape(f);
 }
 
 // Shows a face. W holds weights by the names in channels.js (or by the older mixed names); f.gaze holds where the eyes look.
