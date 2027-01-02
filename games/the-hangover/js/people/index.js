@@ -2,21 +2,23 @@
 import * as THREE from '../../vendor/three.js';
 import { PEOPLE } from '../core/catalog.js';
 import { unpack } from './pack.js';
-import { B, NB, NT, SIDE, BONES, Frame, clamp, damp, hash, rng, qrot, qmul, qbasis, qeuler, qinvmul } from './rig.js';
+import { B, NB, NT, SIDE, BONES, Frame, clamp, damp, hash, rng, qinvmul } from './rig.js';
 import { Library } from './motion.js';
 import { Animator } from './anim.js';
 import { Face, S as SH, SHAPES, EXPR, measureMouth } from './face.js';
-import { holdOf } from './acting.js';
+import { holdOf, learnGrip, HOLDS } from './holds.js';
 import { decodeMesh, geometry, setLevel, cheapShadow, morph, skeleton, skinned, shrink, lapDepth } from './model.js';
 import { findTable, findWheel } from './around.js';
 import { budget } from './detail.js';
 import { makeShading, figureUniforms, hairDepth } from './shade.js';
 import { FEEL } from './tuning.js';
-import { buildGear, palette, GEAR } from './gear.js';
+import { buildGear, palette, GEAR, chestFit } from './gear.js';
+import { measureBaby } from './drape.js';
 import { resolve, wanted, voiceOf, GENERIC } from './casting.js';
 import { makeCrowd, crowdKit } from './crowd.js';
 
 const DIR = 'assets/people/';
+let babyFit = null; // measured once from the baby model in use
 const LEADS = new Set(['phil', 'stu', 'alan', 'doug']);
 const srgb = a => new THREE.Color().setRGB(a[0], a[1], a[2], THREE.SRGBColorSpace);
 
@@ -111,7 +113,14 @@ export async function createPeople(R) {
       live.add(this); this.wear(a.look);
     }
     socket(n) { return this.sockets[n] || this.root; }
-    attach(n, obj) { this.socket(n).add(obj); this.items[n] = obj; }
+    attach(n, obj) {
+      const u = obj.userData || {};
+      if (u.grip && HOLDS[u.item || obj.name.slice(6)]?.grip !== u.grip) {
+        const id = u.item || obj.name.replace(/^item:/, '') || this.a.hands?.[n];
+        if (id) { const b = new THREE.Box3().setFromObject(obj); learnGrip(id, u.grip, u.radius, b.isEmpty() ? null : [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z]); }
+      }
+      this.socket(n).add(obj); this.items[n] = obj;
+    }
     wear(look) {
       this.look = look; const gen = ++this.gen;
       const go = () => {
@@ -170,8 +179,7 @@ export async function createPeople(R) {
       const pin = (n, bone, x, y, z) => { const s = this.sockets[n]; bones[bone].add(s); s.position.set(x - J[bone * 3], y - J[bone * 3 + 1], z - J[bone * 3 + 2]); s.quaternion.identity(); };
       for (const S of SIDE) { const s = this.sockets[S.s]; bones[S.hand].add(s); s.position.set(S.sg * F.palm, -0.03 * F.k, 0); }
       pin('head', B.head, 0, fit.eye[1], fit.skull[2]);
-      const cy = 0.95 * F.k + 0.05, cz = Math.max(0.28 * 0.8, Math.max(F.depth(cy, 1), F.depth(cy + 0.2, 1), F.depth(cy + 0.35, 1)) + 0.11);
-      this.chestAt = [0, cy, cz]; pin('chest', B.upperChest, 0, cy, cz);
+      this.anim = null; this.exact = false; bones[B.upperChest].add(this.sockets.chest); this.fitChest(false);
       pin('back', B.upperChest, 0, J[B.upperChest * 3 + 1] - 0.1, -F.back - 0.05); this.sockets.back.rotation.y = Math.PI;
       const old = this.anim;
       this.anim = new Animator(lib, F, { who: this.who, fem: e.f ?? this.def.build === 'f', build: this.def.build, seed: this.seed, glasses: !!e.glasses, manner: e.manner });
@@ -192,6 +200,12 @@ export async function createPeople(R) {
       this.update(0, this.a, this.ctx || {});
       evict(FEEL.keepUnused[level()] + 8);
     }
+    // Seats whatever is carried on the chest snugly against it.
+    fitChest(exact) {
+      const J = this.F.J, b = B.upperChest * 3, s = this.sockets.chest, at = (this.chestAt = chestFit(this.F, exact ? this.body.meshes[0] : null, babyFit || undefined));
+      s.position.set(at[0] - J[b], at[1] - J[b + 1], at[2] - J[b + 2]); s.rotation.set(-at.tilt, 0, 0);
+      this.fitted = babyFit; this.exact = exact; if (this.anim) this.anim.chestAt = at; this.gearKey = null;
+    }
     dropGear() { if (this.gear) { this.gear.geometry.dispose(); this.gear.material.dispose(); this.gear.removeFromParent(); this.gear = null; } }
     // Rebuilds worn gear when what is worn changes.
     dress(a) {
@@ -199,6 +213,12 @@ export async function createPeople(R) {
       let shades = M('shades');
       // putting shades on or taking them off in a gesture sticks until the mark itself changes
       if (an.latch) { if (an.latch.was !== shades) an.latch = null; else shades = an.latch.on; }
+      const held = this.sockets.chest.children[0];
+      if (held || M('carrier')) {
+        // measured once the baby has been posed
+        if (held && !babyFit && (this.tries = (this.tries || 0) + 1) > 3) babyFit = measureBaby(held);
+        if (!this.exact || this.fitted !== babyFit) this.fitChest(true);
+      }
       const hood = M('hood'); let key = '';
       const want = this.want || (this.want = {});
       for (const g of GEAR) {
@@ -209,7 +229,7 @@ export async function createPeople(R) {
       if (key === this.gearKey) return;
       this.gearKey = key; this.dropGear();
       if (!key) return;
-      const g = buildGear(this.F, want, this.chestAt); if (!g) return;
+      const g = buildGear(this.F, want, this.chestAt, this.body.meshes[0]); if (!g) return;
       const P = palette(); this.gear = skinned(g, shading.body(P.map, P.nrm, this.U), this.skel); this.bulky = !!(want.carrier || want.satchel || want.hood); this.gear.castShadow = this.casts && !this.lod && this.bulky; this.group.add(this.gear);
     }
     reset() { this.anim?.reset(); this.face.snap = true; }
@@ -272,22 +292,20 @@ export async function createPeople(R) {
     }
     // Turn a held item to suit how it is gripped.
     orient(s, id) {
-      const S = SIDE[s], sock = this.sockets[S.s], H = holdOf(id), sg = S.sg;
+      const S = SIDE[s], sock = this.sockets[S.s], H = holdOf(id), sg = S.sg, F = this.F, an = this.anim, two = an.itemAt;
+      if (two && two.w > 0.5 && two.s === s && H.grip !== 'hang' && (H.both || H.grip === 'flat')) { sock.position.fromArray(two.lp); sock.quaternion.fromArray(two.lq); return; }
       // hand space: fingers along sg*X, palm faces -Y, thumb toward +Z
-      let y, z; // item up and forward in hand space
-      switch (H.grip) {
-        case 'up': y = [0, 0, 1]; z = [sg, 0, 0]; break;
-        case 'tool': y = [0, 0, 1]; z = [sg, 0, 0]; break;
-        case 'aim': y = [0, 0, 1]; z = [sg, 0, 0]; break;
-        case 'flat': y = [0, -1, 0]; z = [sg, 0, 0]; break;
-        case 'tray': y = [0, -1, 0]; z = [sg, 0, 0]; break;
-        case 'hang': case 'mid': { // stays upright in the world
-          qinvmul(_q, 0, this.anim.rig.wq, S.hand * 4, _i, 0); sock.quaternion.fromArray(_q); return;
-        }
-        default: y = [0, 0, 1]; z = [sg, 0, 0];
+      const o = H.off; sock.position.set(sg * (F.palm + o[0]), -0.025 * F.k - o[1], o[2]);
+      if (!H.ax) { // stays upright in the world
+        qinvmul(_q, 0, an.rig.wq, S.hand * 4, _i, 0); sock.quaternion.fromArray(_q);
+        if (H.turn) sock.rotateY(Math.PI / 2);
+        return;
       }
-      const x = [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]];
-      qbasis(_q, 0, x[0], x[1], x[2], y[0], y[1], y[2], z[0], z[1], z[2]); sock.quaternion.fromArray(_q);
+      const [u, f] = H.ax;
+      _y.set(u[0] * sg, -u[1], u[2]).normalize(); _z.set(f[0] * sg, -f[1], f[2]); _z.addScaledVector(_y, -_z.dot(_y)).normalize(); _x.crossVectors(_y, _z);
+      sock.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
+      if (H.flutter) sock.rotateX((Math.sin(an.t * 2.3) * 0.03 + Math.sin(an.t * 5.1) * 0.012 + an.sway[2] * 3) * H.flutter);
+      if (H.shift) sock.position.add(_v.fromArray(H.shift).applyQuaternion(sock.quaternion));
     }
     dispose() { this.dead = true; this.clear(); live.delete(this); turn.delete(this); this.root.removeFromParent(); }
   }
@@ -308,4 +326,4 @@ export async function createPeople(R) {
     feel: FEEL,
   };
 }
-const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _f = new THREE.Frustum(), _s = new THREE.Sphere(), _q = new Float32Array(4), _i = new Float32Array([0, 0, 0, 1]);
+const _v = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _m = new THREE.Matrix4(), _f = new THREE.Frustum(), _s = new THREE.Sphere(), _q = new Float32Array(4), _i = new Float32Array([0, 0, 0, 1]);

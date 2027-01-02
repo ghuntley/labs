@@ -3,7 +3,7 @@
 `createPeople(R)` supplies the human cast, their animation and background crowds.
 
 - `load(ids, clips)` preloads looks such as `'stu:rough'`. `create(actor)` returns at once and fills in when its files arrive. `ready()` settles when everything asked for so far has arrived. `trim()` frees whatever no figure is using.
-- A figure has `root`, `height`, `socket(name)`, `attach(name, obj)`, `wear(look)`, `update(dt, actor, ctx)`, `reset()` and `dispose()`. Sockets are `R L head chest back`. `chest` sits at the base of a carried baby and faces forward.
+- A figure has `root`, `height`, `socket(name)`, `attach(name, obj)`, `wear(look)`, `update(dt, actor, ctx)`, `reset()` and `dispose()`. Sockets are `R L head chest back`. `chest` sits at the base of a carried baby, snug against the body and facing forward.
 - Generic `man`, `woman`, `kid` and `teen` vary with `actor.seed`.
 
 ## Animation
@@ -13,17 +13,23 @@ Every clip in `CLIPS` is defined in `acting.js`. Captured motion (`anims.bin`) i
 - Locomotion blends by speed and follows `actor.gait`. `push`, `drag`, `carry_walk` and `sneak` work as a pose or a gait.
 - Upper-body gestures layer over any pose. Speaking adds gestures that suit the line's mood.
 - Seated, lying and fallen poses keep the eyes near `Actor.eye`. `get_up` after `fall_front` or `lie_front` rises from face down.
+- Seated hands rest on the lap, on the table found in the scenery in front of the sitter, or on the steering wheel of the car being driven (`seated.js`, `around.js`). A sitter leans and slides forward a little to reach; when the table is out of reach the hands go to the lap. Seated speakers lift one hand now and then.
+- Held items follow `userData.grip` (`upright flat point swing hang tray palm wear`). `holds.js` keeps a copy of the props table so hands are ready at once. Broad items and bouquets take both hands.
 - `hug`, `kiss`, `handshake` and `high_five` close the gap to whoever stands in front.
 - `clips.js` restates the lengths and contact times of the strike clips.
-- Faces follow `actor.face`, blink, glance about and lip-sync from `actor.mouth` with `actor.line.viseme` or the line's text.
+- Faces follow `actor.face`, blink, glance about and lip-sync from `actor.mouth` with `actor.line.viseme` or the line's text. Each head's mouth shapes are measured so that every face opens about `mouthOpenM`.
 
 ## Marks
 
-Every entry in `MARKS` shows. `sweat dirt sunburn bruise tooth flash` are drawn in the shader; the rest are fitted geometry. `shades_on` and `shades_off` put sunglasses on or take them off until the `shades` mark next changes or the actor is moved.
+Every entry in `MARKS` shows. `sweat dirt sunburn bruise tooth flash` are drawn in the shader; the rest are fitted geometry. Straps and the baby carrier are laid on the clothes of the body wearing them, and the carrier is sized to the baby model in use. `shades_on` and `shades_off` put sunglasses on or take them off until the `shades` mark next changes or the actor is moved.
 
 ## Crowds
 
-`crowd(n, { kind, area: [x0, z0, x1, z1], y, seed, seat, walk })` returns `{ root, set, update, dispose }`. `kind` is `tourist`, `street`, `casino`, `wedding` or `school`. Loose extras stroll and chat inside the area, avoiding collision where the area lies inside the place. `set(i, [x, y, z], heading, clip)` pins one extra and plays any clip. Seats are 0.6 m in a casino and 0.45 m elsewhere unless `seat` says otherwise; `walk` is the share of loose extras that stroll. A crowd draws in at most two batches.
+`crowd(n, { kind, area: [x0, z0, x1, z1], y, seed, seat, walk })` returns `{ root, set, update, dispose }`. `kind` is `tourist`, `street`, `casino`, `wedding`, `school`, `staff` (waiters and valets), `waiter` or `valet`. A known `dress` overrides `kind`. Loose extras stroll and chat inside the area, avoiding collision where the area lies inside the place. `set(i, [x, y, z], heading, clip)` pins one extra and plays any clip. Seats are 0.6 m in a casino and 0.45 m elsewhere unless `seat` says otherwise; `walk` is the share of loose extras that stroll. A crowd draws in at most two batches.
+
+## Cost
+
+`detail.js` shares a budget among the figures on screen. The nearest and most important keep full detail, shadows and blended hair; extras drop to the cheaper level sooner. Shadows are cast by the cheaper level, and only near the camera.
 
 ## Tuning
 

@@ -1,7 +1,7 @@
 // Drives one body: locomotion, held poses, talk, one-off actions, gaze, held things, reach and grounding.
 import { B, NT, SIDE, NF, Pose, Rig, clamp, mix, smooth, damp, wrap, rng, wobble, qrot, qinvrot, qeuler, qmul, qlerp, qaxis, qfrom } from './rig.js';
 import { Poser, GRIP, ease } from './poser.js';
-import { ACTS, MANNER, TALK, FIDGETS, holdOf, phoneUp, toMouth } from './acting.js';
+import { ACTS, MANNER, TALK, FIDGETS, holdOf, phoneUp, toMouth, bothHands } from './acting.js';
 import * as Seat from './seated.js';
 import { HITS, clipOf } from './clips.js';
 import { FEEL } from './tuning.js';
@@ -193,6 +193,7 @@ export class Animator {
     this.talkW = snap ? (line && chatty ? 1 : 0) : damp(this.talkW, this.talkHold > 0 && chatty ? 1 : 0, this.talkHold > 0 ? FEEL.talkInPerSec : FEEL.talkOutPerSec, dt);
     this.talkT += dt;
 
+    if (this.itemAt) this.itemAt.w = 0;
     let busy = 0, look = 1; this.face = null; this.faceW = 0; this.prop = null; this.propW = 0; this.air = false;
     if (this.moveW < 0.999) {
       this.build(d, name, this.stateT, (this.stateT / (clipOf(name)?.sec || 2)) % 1, a, null);
@@ -428,16 +429,17 @@ export class Animator {
       const w = this.holdW[s] * (0.3 + 0.7 * free);
       if (id === 'phone' && kind === 'sit' && this.ctx?.g?.line?.phone) this.phoneHold = 4;
       if (id === 'phone' && this.phoneHold > 0) { this.phoneHold -= dt; c.w = w; phoneUp(c, s, this.t); c.w = 1; continue; }
-      if (H.at && !(H.both && c.busy)) {
-        const bob = Math.sin(this.phase * Math.PI * 4) * 0.008 * this.moveW;
-        if (kind === 'sit' && H.hang) continue;
-        c.reach(s, 'c', H.at[0], H.at[1] + bob + (kind === 'sit' ? -0.05 : 0), H.at[2], { f: H.f, n: H.n, e: H.e, w: w * (H.w ?? 1) });
-        if (H.both && !a.hands[SIDE[1 - s].s]) c.reach(1 - s, 'c', H.both[0], H.both[1] + bob, H.both[2], { f: H.f, n: H.n, e: H.e, g: H.g, w });
-      } else if (H.hang) c.arm(s, 0.05 * w, (H.out || 0.12) * w);
+      const bob = Math.sin(this.phase * Math.PI * 4) * 0.008 * this.moveW, low = kind === 'sit' ? -0.05 : 0;
+      if (H.both) {
+        if (!c.busy && !a.hands?.[SIDE[1 - s].s]) bothHands(c, s, H, w, bob + low);
+        else if (H.up) c.reach(s, 'c', 0.17, -0.3 + bob + low, 0.3, { f: ONE_UP.f, n: ONE_UP.n, w });
+        else c.reach(s, 'c', 0.15, -0.3 + bob + low, 0.3, { f: ONE_FLAT.f, n: ONE_FLAT.n, w });
+      } else if (H.at) c.reach(s, 'c', H.at[0], H.at[1] + bob + low, H.at[2], { f: H.f, n: H.n, e: H.e, w: w * (H.w ?? 1) });
+      else if (H.hang && kind !== 'sit') c.arm(s, 0.05 * w, (H.out || 0.12) * w);
     }
     const bw = a.marks?.carrier && kind !== 'lie' && !(c.busy & 1) && free > 0.5 && !a.hands?.L ? 1 : 0;
     this.babyW = this.snap ? bw : damp(this.babyW, bw, 5, dt);
-    if (this.babyW > 0.02 && this.chestAt) { const p = this.chestAt; this.rig.at(v2, B.upperChest, p[0] + 0.14, p[1] + 0.1, p[2] + 0.03); c.solveHand(0, 'c', v2[0], v2[1], v2[2], BABY, this.babyW); }
+    if (this.babyW > 0.02 && this.chestAt) { const p = this.chestAt, m = p.baby || BABY_SIZE; this.rig.at(v2, B.upperChest, p[0] + m.w + 0.035, p[1] + 0.13, p[2] + 0.02); c.solveHand(0, 'c', v2[0], v2[1], v2[2], BABY, this.babyW); }
   }
 
   gaze(dt, a, ctx, kind, allow) {
@@ -541,7 +543,8 @@ export class Animator {
 }
 const UPPER_FULL = mask(i => (i === 0 || i >= B.thighL ? 0 : 1));
 const REACH = { g: 'open' };
-const BABY = { f: [-0.6, 0.3, 0.7], n: [-0.5, 0.6, -0.5], g: 'relax' };
+const ONE_UP = { f: [-0.3, 0, 1], n: [-1, 0, -0.2] }, ONE_FLAT = { f: [-0.5, 0.4, 1], n: [-0.3, 1, -0.5] };
+const BABY = { f: [-0.45, 0.1, 1], n: [-1, 0.3, -0.3], g: 'relax', e: [0.8, -1, -0.3] }, BABY_SIZE = { w: 0.085 };
 
 export function talkStyle(l) {
   switch (l.mood) {

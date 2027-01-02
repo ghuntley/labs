@@ -3,6 +3,7 @@
 import * as THREE from '../../vendor/three.js';
 import { B, SIDE, clamp, mix, smooth } from './rig.js';
 import { KIND } from './shade.js';
+import { surface, drape, BABY } from './drape.js';
 
 // ------------------------------------------------------------------ palette
 const PAL = {
@@ -13,6 +14,7 @@ const PAL = {
   white: ['#ecebe6', 'cloth', 0.8], band: ['#f2f2ee', 'gloss', 0.45], blue: ['#3a6ab0', 'gloss', 0.5], tape: ['#e2d6c0', 'cloth', 0.7],
   sack: ['#8a7656', 'knit', 0.95], sack2: ['#6e5c42', 'knit', 0.95], rope: ['#b8a078', 'cloth', 0.9],
   red: ['#8a2028', 'gloss', 0.3], canvas: ['#6a6450', 'cloth', 0.9], strap: ['#2a2c30', 'cloth', 0.8],
+  carrier: ['#232c40', 'cloth', 0.9], carrier2: ['#3a4560', 'knit', 0.95], carrier3: ['#2b3650', 'knit', 0.95], tab: ['#b8b0a0', 'cloth', 0.8],
 };
 const NAMES = Object.keys(PAL), PN = 8;
 let pal = null;
@@ -136,7 +138,8 @@ function torso(F) {
   const on = (a, y, pad = 0.008) => { const r = F.girth(y, a) + pad; return [Math.sin(a) * r, y, cz + Math.cos(a) * r]; };
   const out = p => { const x = p[0], z = p[2] - cz, l = Math.hypot(x, z) || 1; return [x / l, 0, z / l]; };
   const sh = F.fit.sh, shX = J[B.upperArmL * 3], shZ = J[B.upperArmL * 3 + 2];
-  const top = x => { if (!sh) return J[B.upperArmL * 3 + 1] + 0.06; const f = clamp((Math.abs(x) - 0.04) / (shX - 0.04), 0, 1) * (sh.length - 1), i = Math.min(sh.length - 2, Math.floor(f)); return mix(sh[i], sh[i + 1], f - i); };
+  const shY = J[B.upperArmL * 3 + 1], shAt = i => (sh[i] > shY - 0.1 ? sh[i] : shY + 0.08);
+  const top = x => { if (!sh) return shY + 0.06; const f = clamp((Math.abs(x) - 0.04) / (shX - 0.04), 0, 1) * (sh.length - 1), i = Math.min(sh.length - 2, Math.floor(f)); return mix(shAt(i), shAt(i + 1), f - i); };
   // front or back surface at a given x
   const face = (x, y, sg, pad = 0.008) => { let a = 0; for (let i = 0; i < 4; i++) { const r = F.girth(y, sg > 0 ? a : Math.PI - a); a = Math.asin(clamp(x / r, -0.98, 0.98)); } const p = on(sg > 0 ? a : Math.PI - a, y, pad); return p; };
   return { skin, on, out, top, face, cz, shZ };
@@ -182,8 +185,19 @@ function strapOver(T, F, sg, x, y0, y1 = y0, pad = 0.01) {
   const k = F.k, shY = F.J[B.upperArmL * 3 + 1], top = T.top(x) + pad;
   return [T.face(sg * x, y0, 1, pad), T.face(sg * x, mix(y0, shY, 0.6), 1, pad), T.face(sg * x, shY + 0.01, 1, pad), [sg * x, top - 0.012 * k, T.shZ + 0.05 * k], [sg * x, top, T.shZ], [sg * x, top - 0.012 * k, T.shZ - 0.05 * k], T.face(sg * x, shY + 0.01, -1, pad), T.face(sg * x, mix(y1, shY, 0.6), -1, pad), T.face(sg * x, y1, -1, pad)];
 }
+const shoulderUp = (T, F) => p => { const o = T.out(p), y = F.J[B.upperArmL * 3 + 1], hi = smooth(y - 0.05, y + 0.06, p[1]); return [o[0] * (1 - hi), hi, o[2] * (1 - hi)]; };
+// A point inside the trunk from which cloth is pushed outward.
+const inside = (S, k) => p => { const y = Math.min(p[1], S.shY - 0.1 * k), hi = smooth(S.shY - 0.2 * k, S.shY - 0.05 * k, p[1]); return [p[0] * hi * 0.85, y, mix(S.cz, S.shZ, hi)]; };
+const follow = (S, T) => (x, y, z) => S.skin(x, y, z) || T.skin(x, y);
+// Lays a strap along a rough path over the clothes.
+function band(K, S, T, F, pts, n, width, thick, col, closed = false, pad = 0.004, centre = inside(S, F.k), ends = null) {
+  const path = curve(pts, n, closed), d = drape(S, path, centre, pad + thick, closed, 4);
+  if (ends) { d.P.unshift(ends[0]); d.P.push(ends[1]); d.N.unshift(d.N[0]); d.N.push(d.N[d.N.length - 1]); }
+  K.use(col, follow(S, T)).tube(d.P, width, 8, closed, thick / (typeof width === 'function' ? width(0.5) : width), (p, i) => d.N[i]);
+  return d;
+}
 
-function satchel(K, F) {
+function satchel(K, F, S) {
   const T = torso(F), k = F.k, J = F.J, hip = F.hip, shY = J[B.upperArmL * 3 + 1], x = 0.11 * k, pad = 0.012;
   // over the left shoulder, across the chest to the right hip
   const yb = hip + 0.02 * k, a0 = -1.35, pts = [];
@@ -192,48 +206,110 @@ function satchel(K, F) {
   for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(T.on(mix(a0 + 0.15, aF, t), mix(yb + 0.08 * k, shY - 0.06 * k, t), pad + 0.006)); }
   pts.push(...over.slice(3, 6));
   for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(T.on(mix(aB, a0 + Math.PI * 2 - 0.15, t), mix(shY - 0.06 * k, yb + 0.08 * k, t), pad + 0.006)); }
-  const up = p => { const o = T.out(p), hi = smooth(shY - 0.05, shY + 0.06, p[1]); return [o[0] * (1 - hi), hi, o[2] * (1 - hi)]; };
-  K.use('leather2', T.skin).tube(curve(pts, 48), 0.022 * k, 6, false, 0.22, up);
-  const c = T.on(a0, yb, 0.05 * k), rot = [0, a0, 0], sk = [[B.hips, 0.8], [B.spine, 0.2]];
+  let c = T.on(a0, yb, 0.05 * k);
+  if (S) {
+    const r = S.girth(yb, a0) + 0.04 * k; c = [Math.sin(a0) * r, yb, S.cz + Math.cos(a0) * r];
+    // a taut loop in the plane through shoulder and opposite hip
+    const sx = Math.max(x, S.shX * 0.6), top = [sx, (S.height(sx, S.shZ) ?? shY + 0.08), S.shZ], low = [c[0] * 0.85, yb + 0.1 * k, c[2]];
+    const C = [(top[0] + low[0]) / 2, (top[1] + low[1]) / 2, S.cz], U = new THREE.Vector3(top[0] - C[0], top[1] - C[1], 0).normalize(), loop = [];
+    for (let i = 0; i <= 40; i++) { const t = mix(-2.45, 2.45, i / 40), s = Math.sin(t), q = Math.cos(t); loop.push([C[0] + U.x * q * 0.4, C[1] + U.y * q * 0.4, C[2] + s * 0.4]); }
+    const end = d => [c[0] + Math.cos(a0) * d, c[1] + 0.1 * k, c[2] - Math.sin(a0) * d];
+    band(K, S, T, F, loop, 60, 0.021 * k, 0.004, 'leather2', false, 0.005, () => C, [end(-0.11 * k), end(0.11 * k)]);
+  } else K.use('leather2', T.skin).tube(curve(pts, 48), 0.022 * k, 6, false, 0.22, shoulderUp(T, F));
+  const rot = [0, a0, 0], sk = [[B.hips, 0.8], [B.spine, 0.2]];
   const off = (dx, dy, dz) => [c[0] + Math.cos(a0) * dx + Math.sin(a0) * dz, c[1] + dy, c[2] - Math.sin(a0) * dx + Math.cos(a0) * dz];
   K.use('leather', sk).box(c, [0.15 * k, 0.12 * k, 0.045 * k], 0.35, rot, 16);
   K.use('leather2').box(off(0, 0.04 * k, 0.012 * k), [0.155 * k, 0.085 * k, 0.042 * k], 0.35, rot, 16);
   for (const s of [-1, 1]) { K.use('leather2').box(off(s * 0.08 * k, -0.03 * k, 0.052 * k), [0.014 * k, 0.05 * k, 0.006], 0.4, rot, 8); K.use('brass').box(off(s * 0.08 * k, -0.035 * k, 0.058 * k), [0.018 * k, 0.014 * k, 0.005], 0.4, rot, 8); }
 }
 
-function carrier(K, F, at) {
-  const T = torso(F), k = F.k, [, cy, cz] = at, sk = [[B.upperChest, 0.75], [B.chest, 0.25]], pad = 0.012;
-  const front = T.face(0, cy + 0.2, 1, 0.01)[2];
-  // shoulder straps and waist belt
-  for (const sg of [1, -1]) {
-    const pts = [[sg * 0.1, cy + 0.24, cz - 0.04], ...strapOver(T, F, sg, 0.11 * k, cy + 0.3, cy + 0.02, pad)];
-    const up = p => { const o = T.out(p), hi = smooth(F.J[B.upperArmL * 3 + 1] - 0.05, F.J[B.upperArmL * 3 + 1] + 0.06, p[1]); return [o[0] * (1 - hi), hi, o[2] * (1 - hi)]; };
-    K.use('navy', T.skin).tube(curve(pts, 28), 0.03, 6, false, 0.3, up);
-    // side strap holding the pouch to the chest
-    K.use('strap', sk).tube(curve([[sg * 0.13, cy + 0.16, cz + 0.06], [sg * 0.15, cy + 0.16, cz - 0.02], T.on(sg * 1.0, cy + 0.15, pad)], 8), 0.014, 6, false, 0.3, [sg, 0, 0]);
-  }
-  const belt = []; for (let i = 0; i < 32; i++) belt.push(T.on((i / 32) * Math.PI * 2, cy + 0.01, pad + 0.004));
-  K.use('navy', T.skin).tube(belt, 0.03, 6, true, 0.2, T.out);
-  // back panel against the chest
-  K.use('navy', sk).box([0, cy + 0.16, Math.min(front + 0.02, cz - 0.08)], [0.13, 0.16, 0.02], 0.4, null, 12);
-  // the pouch the baby sits in: a cupped seat with a front panel and openings for the legs
-  const G = [], rows = 10, cols = 20;
+// Where a carried baby sits: snug against the chest, leaning back with it. Returns [x, y, z] with `tilt` and `baby`.
+export function chestFit(F, mesh, baby = BABY) {
+  const S = surface(mesh, F), T = torso(F), k = F.k, shY = F.J[B.upperArmL * 3 + 1];
+  const y = Math.min(0.95 * k + 0.04, shY - baby.top + 0.1);
+  const front = (dy) => { let z = -9; for (const x of [-0.07, 0, 0.07]) z = Math.max(z, (S && S.depth(x, y + dy, 1)) ?? T.face(x, y + dy, 1, 0)[2]); return z; };
+  const lo = front(0.08), hi = front(baby.arm);
+  const tilt = clamp(Math.atan2(lo - hi, baby.arm - 0.08) * 0.9, 0, 0.25);
+  let z = -9;
+  for (let dy = 0.04; dy <= baby.top - 0.04; dy += 0.04) { const b = dy > baby.neck ? baby.head : baby.back; z = Math.max(z, front(dy) - b + Math.sin(tilt) * dy + (dy > baby.neck ? 0 : 0.012)); }
+  const at = [0, y, z]; at.tilt = tilt; at.baby = baby; return at;
+}
+
+function carrier(K, F, at, S) {
+  const T = torso(F), k = F.k, [, cy, cz] = at, M = at.baby || BABY, tilt = at.tilt || 0, ct = Math.cos(tilt), st = Math.sin(tilt);
+  const shY = F.J[B.upperArmL * 3 + 1], shX = F.J[B.upperArmL * 3], sk = [[B.upperChest, 1]];
+  // baby space -> figure space
+  const P = (x, y, z) => [x, cy + y * ct + z * st, cz - y * st + z * ct];
+  const chestZ = (x, y) => (S && S.depth(x, y, 1, 0.03)) ?? T.face(x, y, 1, 0)[2];
+  const H = M.arm, mid = (M.front + M.back) / 2, gap = 0.018;
+  // half width and depths of the baby's trunk by height
+  const prof = y => {
+    const u = clamp((y - M.low) / (H - M.low), 0, 1.2);
+    const w = M.w * 1.05 * mix(1, 0.9, smooth(0.7, 1, u));
+    const f = mix(M.front * 0.8, M.front, smooth(0.15, 0.45, u)) - (M.front - M.chest) * smooth(0.55, 0.9, u);
+    return [w + gap, f + gap, M.back - gap];
+  };
+  const ring = (a, y, grow = 0) => {
+    const [w, f, b] = prof(y), c = (f + b) / 2, d = (f - b) / 2 + grow, sq = v => Math.sign(v) * Math.abs(v) ** 0.85;
+    return [sq(Math.sin(a)) * (w + grow), y, c + sq(Math.cos(a)) * d];
+  };
+  // top edge: high bib in front, dipped under the arms, rising again behind
+  const topAt = a => { const s = Math.abs(Math.sin(a)); return mix(M.rim, Math.min(M.rim, H - 0.085), smooth(0.55, 0.97, s)) + (Math.cos(a) < 0 ? (H + 0.02 - M.rim) * smooth(0.95, 0.5, s) : 0); };
+  // bottom edge: down between the legs, up over the thighs
+  const botAt = a => { const s = Math.abs(Math.sin(a)); return mix(M.low - 0.02, M.knee - 0.025, smooth(0.3, 0.8, s)); };
+  const cols = 36, rows = 12, G = [];
   for (let r = 0; r <= rows; r++) {
     const t = r / rows, row = [];
-    for (let c = 0; c <= cols; c++) {
-      const u = c / cols * 2 - 1;
-      // narrow at the crotch, wide at the chest
-      const span = mix(0.9, 1.75, smooth(0.15, 0.6, t)), a = u * span;
-      const rad = mix(0.03, 0.135, smooth(0, 0.35, t)) * mix(1, 0.95, smooth(0.7, 1, t));
-      const y = cy - 0.03 + t * 0.3 - 0.03 * Math.abs(u) * t;
-      row.push([Math.sin(a) * rad * 1.05, y, cz + Math.cos(a) * rad * 0.95 - 0.01]);
+    for (let c = 0; c < cols; c++) {
+      const a = (c / cols) * Math.PI * 2, y = mix(botAt(a), topAt(a), t), q = ring(a, y, 0.006 * Math.sin(t * Math.PI) + 0.002 * Math.sin(a * 7 + t * 4));
+      // the seat tucks under
+      const tuck = (1 - smooth(0, 0.3, t)) * (1 - smooth(0.3, 0.7, Math.abs(Math.sin(a))));
+      q[2] = mix(q[2], mid, tuck * 0.45);
+      const p = P(...q);
+      if (Math.cos(a) < -0.2) p[2] = Math.min(p[2], Math.max(chestZ(p[0], p[1]) + 0.006, p[2] - 0.05));
+      row.push(p);
     }
     G.push(row);
   }
-  K.use('navy', sk).grid(G, false, true);
-  K.use('grey').tube(G[rows], 0.012, 6);
-  K.use('grey').box([0, cy + 0.17, cz + 0.118], [0.06, 0.05, 0.012], 0.4, null, 10);
-  K.use('navy').box([0, cy - 0.015, cz - 0.03], [0.07, 0.025, 0.09], 0.6, null, 10);
+  K.use('carrier', sk).hull(G, P(0, H * 0.5, mid), true, true);
+  // seat under the baby
+  const seat = [];
+  for (let r = 0; r <= 8; r++) { const t = r / 8, row = []; for (let c = 0; c <= 6; c++) { const u = (c / 6) * 2 - 1; row.push(P(u * 0.05, M.low - 0.012 + 0.03 * (2 * t - 1) ** 2 + 0.01 * u * u, mix(M.back, M.front * 0.75, t))); } seat.push(row); }
+  K.hull(seat, P(0, 0.1, mid), false, true);
+  // padded binding round both edges
+  K.use('carrier2', sk).tube(G[rows], 0.011, 6, true).tube(G[0], 0.009, 6, true);
+  // a stitched front panel and a small tab
+  const panel = [];
+  for (let r = 0; r <= 6; r++) { const t = r / 6, row = []; for (let c = 0; c <= 8; c++) { const a = ((c / 8) * 2 - 1) * mix(0.5, 0.62, t), y = mix(botAt(a) + 0.05, topAt(a) - 0.03, t); row.push(P(...ring(a, y, 0.011 + 0.004 * Math.sin(t * Math.PI) * Math.cos(a * 2)))); } panel.push(row); }
+  K.use('carrier3', sk).hull(panel, P(0, H * 0.5, mid));
+  K.use('carrier2').tube([...panel[0], ...panel.slice(1).map(r => r[8]), ...panel[6].slice(0, 8).reverse(), ...panel.slice(1, 6).reverse().map(r => r[0])], 0.003, 4, true);
+  K.use('tab').box(P(0.03, M.rim - 0.06, ring(0.3, M.rim - 0.06, 0.016)[2]), [0.016, 0.009, 0.003], 0.4, [-tilt, 0.25, 0], 8);
+
+  // back pad between baby and chest
+  const pad = [];
+  for (let r = 0; r <= 8; r++) { const t = r / 8, y = mix(M.low, H, t), row = []; for (let c = 0; c <= 8; c++) { const u = (c / 8) * 2 - 1, p = P(u * mix(0.09, 0.115, smooth(0, 0.6, t)), y, M.back - 0.012); p[2] = Math.max(chestZ(p[0], p[1]) + 0.012, mix(chestZ(p[0], p[1]) + 0.012, p[2], 1 - Math.abs(u) * 0.6)); row.push(p); } pad.push(row); }
+  K.use('carrier', sk).hull(pad, [0, cy + 0.15, S ? S.cz : T.cz], false, true);
+
+  const beltY = Math.max(F.hip + 0.06 * k, cy + 0.03), x = clamp(shX * 0.62, 0.1, 0.14);
+  for (const sg of [1, -1]) {
+    // broad padded shoulder straps, crossing on the back
+    const start = P(sg * 0.09, H - 0.02, M.back - 0.01);
+    const over = strapOver(T, F, sg, x, Math.min(start[1], shY - 0.06), beltY + 0.02, 0.012);
+    const path = [...over.slice(0, 7), T.face(sg * x * 0.7, shY - 0.1 * k, -1), T.face(0, mix(shY, beltY, 0.5), -1), T.face(-sg * x, beltY + 0.03, -1)];
+    let d;
+    if (S) d = band(K, S, T, F, path, 44, u => mix(0.034, 0.022, smooth(0.55, 0.8, u)), 0.009, 'carrier', false, sg > 0 ? 0.004 : 0.008);
+    else { d = { P: curve(path, 36) }; K.use('carrier', T.skin).tube(d.P, 0.032, 8, false, 0.28, shoulderUp(T, F)); }
+    K.use('carrier', sk).tube(curve([P(sg * 0.08, H - 0.1, M.back - 0.012), start, d.P[2]], 6), 0.026, 8, false, 0.3, [0, 0.3, 1]);
+    // short straps from the bib, under the arms, back to the wearer's sides
+    const a = sg * 1.3, from = P(...ring(a, topAt(a) - 0.02, 0.002)), back = P(...ring(sg * 2.1, topAt(a) - 0.03, 0.004));
+    const to = [sg * (Math.abs(from[0]) + 0.025), from[1] - 0.02, 0]; to[2] = Math.min(back[2], chestZ(to[0], to[1]) + 0.01);
+    K.use('strap', sk).tube(curve([from, back, to], 8), 0.015, 6, false, 0.3, [sg, 0, 0.2]);
+    K.use('black', sk).box([back[0] + sg * 0.006, back[1], back[2]], [0.007, 0.019, 0.014], 0.4, null, 8);
+  }
+  // waist belt
+  const belt = []; for (let i = 0; i < 16; i++) belt.push(T.on((i / 16) * Math.PI * 2, beltY, 0.01));
+  if (S) band(K, S, T, F, belt, 48, 0.032, 0.008, 'carrier', true, 0.006);
+  else K.use('carrier', T.skin).tube(curve(belt, 32, true), 0.03, 6, true, 0.25, T.out);
 }
 
 // ------------------------------------------------------------------ small things
@@ -282,15 +358,16 @@ function bandage(K, F) {
 export const GEAR = ['glasses', 'shades', 'satchel', 'carrier', 'cuffs', 'ring', 'bracelet', 'hood', 'bandage'];
 
 // want: { glasses: style, shades: style, satchel: 1, ... }
-export function buildGear(F, want, chestAt) {
-  const K = new Kit();
+// mesh: the decoded body, which straps are laid on.
+export function buildGear(F, want, chestAt, mesh = null) {
+  const K = new Kit(), S = want.satchel || want.carrier ? surface(mesh, F) : null;
   if (want.hood) hood(K, F);
   else {
     if (want.shades) eyewear(K, F, want.shades, true); else if (want.glasses) eyewear(K, F, want.glasses, false);
     if (want.bandage) bandage(K, F);
   }
-  if (want.satchel) satchel(K, F);
-  if (want.carrier) carrier(K, F, chestAt);
+  if (want.satchel) satchel(K, F, S);
+  if (want.carrier) carrier(K, F, chestAt, S);
   if (want.ring) ring(K, F);
   if (want.bracelet) { const w = cuff(K, F, 1, 0.022, 0.003, 'band', 0.004); K.use('blue', w.bone).box([w.c[0], w.c[1] + w.ry + 0.003, w.c[2]], [0.006, 0.002, 0.015], 0.4, null, 8); }
   if (want.cuffs) for (const s of [0, 1]) { const w = cuff(K, F, s, 0.012, 0.008, 'steel', 0.0); K.box([w.c[0], w.c[1] - w.ry - 0.015, w.c[2]], [0.006, 0.014, 0.012], 0.5, null, 8); }

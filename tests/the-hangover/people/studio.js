@@ -45,6 +45,7 @@ window.__studio = {
     const sp = s.speed || 0;
     a.drive = (b, dt) => { b.speed = sp; if (s.travel) { b.pos[0] += Math.sin(b.heading) * sp * dt; b.pos[2] += Math.cos(b.heading) * sp * dt; } return true; };
     a.speed = sp;
+    if (s.baby) { const b = g.add('baby', 'baby', a.pos); b.carriedBy(a); if (s.baby !== true) b.setPose(s.baby); if (s.bare) a.mark('carrier', 0); }
     if (s.say) a.line = { text: s.say, mood: s.mood || 'neutral', power: 2, t: 0, sec: 30, viseme: s.viseme };
     if (s.mouth != null) { a.line = { text: 'aaaa', mood: 'neutral', power: 2, t: 0, sec: 30, viseme: s.viseme || 'aa' }; g.host.mouth = () => s.mouth; } else if (!s.keepMouth) g.host.mouth = null;
     return a;
@@ -65,6 +66,7 @@ window.__studio = {
   async stage(list) {
     this.clear(); const g = c.g, V = c.view;
     await V.people.load(list.map(s => s.who || 'phil'));
+    if (list.some(s => s.baby)) await V.props.load(['baby']);
     const actors = list.map(s => this.add(s));
     for (const [i, s] of list.entries()) {
       const a = actors[i], p = s.pose || '';

@@ -1,5 +1,6 @@
 // Every clip in CLIPS: captured motion, authored motion, or one shaped by the other.
-import { B, SIDE, clamp, mix, smooth, wobble, qlerp, qeuler } from './rig.js';
+import { B, SIDE, clamp, mix, smooth, wobble, qlerp, qeuler, qbasis, qinvmul, qinvrot } from './rig.js';
+import { holdOf } from './holds.js';
 import { L, R, ease, out3, in3, env, hit, pulse, keys, osc, sin, cos, TAU } from './poser.js';
 
 // ------------------------------------------------------------ manner
@@ -35,30 +36,7 @@ export const MANNER = {
 };
 export const TALK = { talk: ['talk', 'talk2', 'talk3'], calm: 'talkCalm', excited: ['talkExcited', 'talkExcited2'], angry: ['talkAngry', 'talkAngry2'], nervous: 'talkNervous', sad: 'talkSad', proud: 'talkProud', drunk: 'talkDrunk', sing: 'talkExcited' };
 
-// ------------------------------------------------------------ held things
-// at: palm in chest space; f fingers, n palm. rot turns the item in the grip.
-const CUP = { at: [0.17, -0.3, 0.3], f: [-0.3, 0, 1], n: [-1, 0, -0.2], g: 'hold', grip: 'up' };
-const SMALL = { at: [0.18, -0.36, 0.24], f: [-0.3, -0.1, 1], n: [-0.8, 0.5, 0], g: 'pinch', grip: 'pinch', w: 0.8 };
-const FLAT = { at: [0.14, -0.3, 0.3], f: [-0.4, 0.3, 1], n: [-0.3, 1, -0.3], g: 'loose', grip: 'flat' };
-const HANG = { hang: true, g: 'hold', grip: 'hang', out: 0.14 };
-const TOOL = { at: [0.22, -0.42, 0.2], f: [0, -0.6, 1], n: [-1, 0, 0], g: 'fist', grip: 'tool' };
-const AIM = { at: [0.18, -0.32, 0.3], f: [0, 0, 1], n: [-1, 0, 0], g: 'trigger', grip: 'aim' };
-const TRAY = { at: [0.2, -0.25, 0.32], f: [-0.2, 0, 1], n: [0, 1, 0], g: 'flat', grip: 'tray' };
-const BOX = { at: [0.16, -0.3, 0.32], both: [0.16, -0.3, 0.32], f: [0, 0.1, 1], n: [-1, 0.2, 0], g: 'loose', grip: 'mid' };
-export const HOLDS = {};
-const hold = (H, ids, o) => { for (const i of ids.split(' ')) HOLDS[i] = { ...H, ...o }; };
-hold(CUP, 'bottle beer champagne shot_glass cocktail coffee mug water juice soda glass_wine pepper extinguisher bottle_baby');
-hold(SMALL, 'keys cash card ticket receipt ring ringbox tooth chips chip dice cards almonds candy gum lighter bracelet shades cigar');
-hold(FLAT, 'phone wallet cash_stack envelope paper notepad photo pager remote map pizza steak cake_slice');
-hold(HANG, 'suitcase duffel satchel money_bag garment_bag shoes jacket rope cuffs');
-hold(TOOL, 'bat crowbar tongs');
-hold(AIM, 'taser flashlight');
-hold(TRAY, 'tray plate');
-hold(BOX, 'clipboard book frame calendar pillow teddy camera');
-hold(CUP, 'bouquet radio');
-hold(SMALL, 'pen marker');
-hold(HANG, 'cap');
-export const holdOf = id => HOLDS[id] || SMALL;
+export { HOLDS, holdOf } from './holds.js';
 
 // ------------------------------------------------------------ clips
 export const ACTS = {};
@@ -95,16 +73,60 @@ function cuffs(c) {
 }
 export function phoneUp(c, s, t) {
   c.head(0.05, 0, sg(s) * 0.1);
-  c.reach(s, 'h', 0.1, -0.04, -0.06, H([0, 0.8, -0.6], [-1, 0, 0], 'hold', [0.5, -1, 0.3]));
+  c.reach(s, 'h', 0.1, -0.1, -0.01, H([0, 0.85, -0.5], [-1, 0, 0], 'loose', [0.5, -1, 0.3]));
+}
+// Holds a broad or two-handed thing in front of the chest. The item's frame is left on the animator.
+const hold2 = { f: [0, 0, 1], n: [0, 1, 0], g: 'loose', e: [0.6, -1, -0.3], w: 1, of: 'w', ef: 'c' };
+const ctr = [0, 0, 0], fw = [0, 0, 0];
+export function bothHands(c, s, Hd, w, dy = 0, dz = 0, read = false) {
+  const an = c.anim, b = Hd.b;
+  c.point(ctr, 'c', -1, 0, Hd.at[1] + dy, Hd.at[2] + dz);
+  c.vec(fw, 'c', -1, [0, 0, 1]); let fx = fw[0], fz = fw[2]; const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l;
+  const rx = fz, rz = -fx; // the figure's left
+  // keep clear of the belly
+  const need = (Hd.up ? -b[2] : 0.02) + 0.06; ctr[0] += fx * need * 0.5; ctr[2] += fz * need * 0.5;
+  // item up (Y) and face (Z)
+  let Y, Z;
+  if (Hd.up) { Y = [fx * 0.25, 1, fz * 0.25]; Z = [fx, -0.25, fz]; }
+  else { const out = Hd.face && !read, t = out ? 0.25 : 0.75, d = out ? 1 : -1; Z = [fx * Math.cos(t) * d, Math.sin(t), fz * Math.cos(t) * d]; Y = [-fx * Math.sin(t) * d, Math.cos(t), -fz * Math.sin(t) * d]; }
+  const n3 = v => { const m = Math.hypot(v[0], v[1], v[2]); v[0] /= m; v[1] /= m; v[2] /= m; return v; }; n3(Y); n3(Z);
+  const X = [Y[1] * Z[2] - Y[2] * Z[1], Y[2] * Z[0] - Y[0] * Z[2], Y[0] * Z[1] - Y[1] * Z[0]];
+  const my = (b[1] + b[4]) / 2, mx = (b[0] + b[3]) / 2;
+  const o = (an.itemAt ||= { p: [0, 0, 0], lp: [0, 0, 0], q: new Float32Array(4), lq: new Float32Array(4), s: 0, w: 0 });
+  for (let i = 0; i < 3; i++) o.p[i] = ctr[i] - Y[i] * my - X[i] * mx;
+  qbasis(o.q, 0, X[0], X[1], X[2], Y[0], Y[1], Y[2], Z[0], Z[1], Z[2]);
+  o.s = s; o.w = w * c.w;
+  hold2.w = w; hold2.g = Hd.g;
+  for (const h of [L, R]) {
+    const g = sg(h);
+    if (Hd.up) {
+      const d = (h === s ? 0.02 : -0.04), side = Math.min(0.09, (b[3] - b[0]) * (Hd.id === 'bouquet' ? 0.1 : 0.4));
+      hold2.f = [fx - g * rx * 0.5, 0, fz - g * rz * 0.5]; hold2.n = [-g * rx, 0.2, -g * rz];
+      // solveHand mirrors by side
+      hold2.f[0] *= g; hold2.n[0] *= g;
+      c.to(h, o.p[0] + rx * g * side + Y[0] * d, o.p[1] + d, o.p[2] + rz * g * side + Y[2] * d, hold2);
+    } else {
+      // which edge of the item is on this side
+      const e = (X[0] * rx + X[2] * rz) * g > 0 ? b[3] - 0.03 : b[0] + 0.03, v = mix(b[1], b[4], 0.35);
+      const px = o.p[0] + X[0] * e + Y[0] * v - Z[0] * 0.01, py = o.p[1] + X[1] * e + Y[1] * v - Z[1] * 0.01, pz = o.p[2] + X[2] * e + Y[2] * v - Z[2] * 0.01;
+      const inw = [-g * rx, 0, -g * rz];
+      hold2.f = [(Y[0] + inw[0] * 0.6) * g, Y[1], Y[2] + inw[2] * 0.6]; hold2.n = [(Z[0] + inw[0] * 0.5) * g, Z[1], Z[2] + inw[2] * 0.5];
+      c.to(h, px, py, pz, hold2);
+    }
+  }
+  // remembered in the hand's frame, so that it follows later turns of the chest
+  const r = c.rig, hb = SIDE[s].hand;
+  qinvrot(o.lp, 0, r.wq, hb * 4, o.p[0] - r.wp[hb * 3], o.p[1] - r.wp[hb * 3 + 1], o.p[2] - r.wp[hb * 3 + 2]);
+  qinvmul(o.lq, 0, r.wq, hb * 4, o.q, 0);
 }
 function carryBox(c) { c.both('c', 0.2, -0.3, 0.36, H([0, 0, 1], [-1, 0.3, 0], 'loose')); }
 function pushArms(c) { for (const s of [L, R]) c.to(s, sg(s) * 0.22 * c.k, 1.05 * c.k, c.hipZ + 0.75 * c.k, H([0, 1, 0.3], [0, -0.3, 1], 'flat', [0.6, -1, 0])); }
 // Tips the whole trunk forward over the feet.
 function tip(c, a, drop = 0) { const r = c.rig; c.plant(); r.wp[1] -= drop * c.k; r.bend(B.hips, a, 0, 0); c.settle(); }
 function baby(c, t, rock = 0) {
-  const p = c.anim.chestAt || [0, 1, 0.28];
-  c.on(L, B.upperChest, p[0] + 0.03, p[1] - 0.01, p[2] + 0.02, H([-1, 0, 0.4], [0, 1, 0], 'relax', [0.6, -1, -0.2]));
-  c.on(R, B.upperChest, p[0] - 0.06, p[1] + 0.2 + rock * 0.01, p[2] + 0.12, H([-1, 0.2, 0], [0, 0, -1], 'relax', [0.8, -1, 0]));
+  const p = c.anim.chestAt || [0, 1, 0.28], m = p.baby || { w: 0.085, front: 0.12 }, pad = c.a?.marks?.carrier ? 0.02 : 0.005;
+  c.on(L, B.upperChest, p[0] + 0.02, p[1] - 0.005 - pad, p[2] + 0.04, H([-1, 0, 0.5], [0, 1, 0], 'relax', [0.7, -1, -0.2]));
+  c.on(R, B.upperChest, p[0] - m.w * 0.55, p[1] + 0.12 + rock * 0.01, p[2] + m.front * 0.85 + pad, H([-1, 0.2, 0.35], [-0.4, 0, -1], 'relax', [0.8, -1, 0]));
 }
 function guard(c, t = 0) {
   c.reach(L, 'c', 0.1, 0.08 + osc(t, 1.5) * 0.01, 0.36, GUARD); c.reach(R, 'c', 0.1, 0.06, 0.24, GUARD);
@@ -244,7 +266,12 @@ A('rock_baby', { carry: (c, t) => baby(c, t), face: 'smile', faceW: 0.6, look: 0
 A('search', { look: 0.3, fn(c, t) { const s = wobble(t * 0.8, c.seed); c.spine(0.4, s * 0.3); c.head(0.3, s * 0.4); c.reach(R, 'c', 0.15 + s * 0.1, -0.25, 0.5, o(DN, { g: 'loose' })); c.reach(L, 'c', 0.2, -0.28, 0.45, DN); } });
 A('rummage', { look: 0.2, fn(c, t) { c.spine(0.45, osc(t, 0.8) * 0.1); c.head(0.3); for (const s of [L, R]) c.reach(s, 'c', 0.12 + osc(t, 1.7, s * 0.4) * 0.06, -0.3 + Math.max(0, osc(t, 2.3, s * 0.5)) * 0.1, 0.48 + osc(t, 1.3, s * 0.7) * 0.06, o(DN, { g: osc(t, 2.3, s * 0.5) > 0 ? 'hold' : 'claw' })); } });
 A('pace', { look: 0.5, fn(c, t) { const s = osc(t, 0.33); shift(c, s * 0.12, -0.02, 0, 0, cos(t * 0.33 * TAU) * 0.3); c.spine(0.08); c.head(0.2); c.reach(R, 'h', 0.02, -0.12, 0.04, H([-0.3, 1, -0.2], [-0.3, 0, -1], 'loose')); c.reach(L, 'c', -0.08, -0.25, 0.24, H([-1, 0, 0], [0, 1, 0], 'relax')); } });
-A('read', { look: 0.2, walkKeep: true, fn(c, t) { c.head(0.35, osc(t, 0.5) * 0.06); c.both('c', 0.13, -0.2, 0.34, H([-0.3, 0.5, 0.8], [-0.3, 0.7, -0.6], 'loose')); } });
+const PAGE = { id: 'page', at: [0, -0.3, 0.32], b: [-0.11, -0.04, 0, 0.11, 0.24, 0.01], g: 'loose' };
+A('read', { look: 0.2, walkKeep: true, fn(c, t) {
+  c.head(0.35, osc(t, 0.5) * 0.06);
+  const Hd = c.item && holdOf(c.item);
+  bothHands(c, c.hand, Hd && Hd.grip === 'flat' ? Hd : PAGE, 1, 0.06, 0.02, true);
+} });
 A('count_cash', { look: 0.2, fn(c, t) { const f = cyc(t, 0.5); c.head(0.4); c.reach(L, 'c', 0.05, -0.28, 0.32, o(UP, { g: 'loose' })); c.reach(R, 'c', 0.02 + f * 0.1, -0.24 + sin(f * Math.PI) * 0.05, 0.33, o(DN, { g: 'pinch' })); } });
 A('write', { look: 0.3, fn(c, t) { c.head(0.4); c.reach(L, 'c', 0.06, -0.26, 0.32, H([-0.4, 0.3, 1], [-0.2, 1, -0.3], 'loose')); c.reach(R, 'c', 0.02 - cyc(t, 2.5) * -0.08 + 0.02, -0.21 + osc(t, 5) * 0.008, 0.32 + osc(t, 3.3) * 0.01, H([-0.5, -0.5, 0.7], [-0.6, -0.6, 0], 'pen')); } });
 A('measure', { look: 0.3, fn(c, t) { const p = cyc(t, 6), w = 0.15 + 0.2 * (0.5 + 0.5 * osc(t, 0.33)), hi = smooth(0.4, 0.6, p) * (1 - smooth(0.9, 1, p)); c.spine(0.12); c.head(0.2); c.reach(L, 'c', mix(w, 0.05, hi), mix(-0.1, 0.05, hi), 0.45, o(IN, { g: 'pinch' })); c.reach(R, 'c', mix(w, -0.02, hi), mix(-0.1, -0.45, hi), 0.45, o(IN, { g: 'pinch' })); } });

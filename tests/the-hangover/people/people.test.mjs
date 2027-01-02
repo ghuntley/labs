@@ -251,3 +251,39 @@ test('crowded scenes spend detail and shadows on the nearest and most important'
   assert.ok(L.filter(f => f.wantSoft).length <= FEEL.softHairMax[2]);
   budget(L, 0); assert.ok(L.every(f => !f.wantCast && !f.wantSoft));
 });
+
+test('the carrier and satchel fit the body that wears them', async () => {
+  const { decodeMesh } = await import('../../../games/the-hangover/js/people/model.js');
+  const { buildGear, chestFit } = await import('../../../games/the-hangover/js/people/gear.js');
+  for (const who of ['alan', 'assistant', 'phil']) {
+    const e = entries.find(x => x.who === who), pk = read(`b/${[].concat(e.b)[0]}.bin`), m = decodeMesh(pk, pk.mesh[0]), F = frame(who), at = chestFit(F, m);
+    assert.ok(at[2] > F.front - 0.05 && at[2] < Math.max(F.front, F.belly) + 0.12, `${who}: chest socket at ${at[2]}`);
+    for (const g of ['carrier', 'satchel']) {
+      const geo = buildGear(F, { [g]: 1 }, at, m);
+      assert.ok(geo.attributes.position.array.every(Number.isFinite) && geo.index.count > 300, `${who} ${g}`);
+    }
+  }
+});
+
+test('hands follow the grip each item declares', async () => {
+  const { GRIPS, holdOf, learnGrip } = await import('../../../games/the-hangover/js/people/holds.js');
+  const src = new URL('../../../games/the-hangover/js/props/itemdata.js', import.meta.url);
+  if (existsSync(src)) { const { ITEM_DATA } = await import(src); for (const id in ITEM_DATA) if (GRIPS[id]) assert.equal(GRIPS[id][0], ITEM_DATA[id][0], `grip of ${id}`); }
+  assert.equal(learnGrip('mystery', 'hang', 0.02, [-0.1, -0.4, -0.2, 0.1, 0, 0.2]).hang, true);
+  assert.equal(holdOf('mystery').grip, 'hang'); delete HOLDS.mystery;
+  const an = new Animator(lib, frame('phil'), { who: 'phil', seed: 1 });
+  run(an, actor({ hands: { R: 'map' } }), 0.5);
+  const l = an.rig.grip([0, 0, 0], 0), r = an.rig.grip([0, 0, 0], 1);
+  assert.ok(an.itemAt.w > 0.9 && Math.abs(l[0] - r[0] - 0.34) < 0.06, 'both hands on the edges of a map');
+});
+
+test('crowds: staff wear one livery and keep to their posts', async () => {
+  const { Throng } = await import('../../../games/the-hangover/js/people/extras.js');
+  for (const kind of ['staff', 'waiter', 'valet']) {
+    const T = new Throng(8, { kind, area: [0, 0, 20, 20], seed: 4 });
+    assert.equal(T.kind, kind);
+    assert.ok(T.list.every(e => /wait|valet|deal/.test(e.fig) && !e.lead));
+    assert.ok(new Set(T.list.filter(e => /valet/.test(e.fig)).map(e => e.t1)).size <= 1);
+  }
+  assert.equal(new Throng(1, { kind: 'tourist', dress: 'valet' }).kind, 'valet');
+});

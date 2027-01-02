@@ -21,6 +21,12 @@ export const KINDS = {
   casino: { seat: FEEL.crowdStoolM, walk: 0.3, staff: 'm_deal', wear: [['m_suit', SUITS, TIES], ['m_suit2', SUITS, SHIRTS], ['m_suit3', SUITS, TIES], ['m_long', MUTED, LEGS], ['f_dress', NIGHT], ['f_dress2', NIGHT], ['f_dress3', NIGHT], ['f_blouse', MUTED, LEGS]] },
   wedding: { seat: FEEL.crowdSeatM, walk: 0.1, wear: [['m_suit', SUITS, TIES], ['m_suit3', SUITS, TIES], ['m_suit2', SUITS, SHIRTS.slice(0, 2)], ['f_dress', PARTY], ['f_dress2', PARTY], ['f_dress3', PARTY], ['f_suit', PARTY]] },
 };
+// Waiters and valets. One crowd wears one livery.
+const LIVERY = ['#7a1c22', '#1e2a44', '#2a3a30', '#5a1a2a'];
+const ON_DUTY = ['idle', 'idle', 'arms_crossed', 'hands_hips', 'write', 'look_out'];
+KINDS.staff = { seat: FEEL.crowdSeatM, walk: 0.5, alone: true, idle: ON_DUTY, wear: [['m_wait'], ['f_wait'], ['m_deal'], ['m_valet', LIVERY], ['f_valet', LIVERY], ['m_valet2', LIVERY]] };
+KINDS.waiter = { ...KINDS.staff, wear: [['m_wait'], ['f_wait'], ['m_deal']] };
+KINDS.valet = { ...KINDS.staff, wear: [['m_valet', LIVERY], ['f_valet', LIVERY], ['m_valet2', LIVERY]] };
 KINDS.school = { ...KINDS.street, walk: 0.5, wear: [['m_tee', BRIGHT], ['m_long', BRIGHT.concat(MUTED), LEGS], ['f_tee', BRIGHT], ['f_knit', BRIGHT, LEGS]] };
 
 // ------------------------------------------------------------------ baked motion
@@ -104,9 +110,9 @@ export class Bakery {
 const pick = (r, a) => a[Math.floor(r() * a.length)];
 
 export class Throng {
-  // o: { kind, area: [x0, z0, x1, z1], y, seed, seat, walk }
+  // o: { kind, dress, area: [x0, z0, x1, z1], y, seed, seat, walk }
   constructor(n, o = {}) {
-    this.n = Math.max(0, Math.floor(n) || 0); this.kind = KINDS[o.kind] ? o.kind : 'street'; this.K = KINDS[this.kind];
+    this.n = Math.max(0, Math.floor(n) || 0); this.kind = KINDS[o.dress] ? o.dress : KINDS[o.kind] ? o.kind : 'street'; this.K = KINDS[this.kind];
     const r = (this.r = rng(hash('crowd' + (o.seed ?? 1) + this.kind)));
     const A = o.area || [-10, -10, 10, 10];
     this.area = [Math.min(A[0], A[2]), Math.min(A[1], A[3]), Math.max(A[0], A[2]), Math.max(A[1], A[3])];
@@ -115,10 +121,10 @@ export class Throng {
     this.along = w >= d ? 0 : 2; this.len = Math.max(w, d); this.wide = Math.min(w, d);
     this.long = this.len > FEEL.crowdWrapM * 2.5;
     const order = this.K.wear.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-    this.list = [];
+    this.list = []; const livery = this.K.alone ? r() : 0;
     for (let i = 0; i < this.n; i++) {
       const [fig, c1, c2] = this.K.wear[order[i % order.length]];
-      this.list.push({ i, fig, fr: fig[0], t1: pick(r, c1), t2: c2 ? pick(r, c2) : '#808080', pos: [mix(x0, x1, r()), this.y, mix(z0, z1, r())], heading: r() * 6.283,
+      this.list.push({ i, fig, fr: fig[0], t1: !c1 ? '#808080' : this.K.alone ? c1[Math.floor(livery * c1.length)] : pick(r, c1), t2: c2 ? pick(r, c2) : '#808080', pos: [mix(x0, x1, r()), this.y, mix(z0, z1, r())], heading: r() * 6.283,
         clip: 'idle', pinned: false, scale: 0.95 + r() * 0.09, v: Math.floor(r() * 3), t: r() * 20, rate: 0.9 + r() * 0.2, mode: 'stand', goal: null, wait: 0, speed: 0, pace: 0.85 + r() * 0.25, prev: null, prevT: 0, fade: 1, lead: null });
     }
     this.scatter();
@@ -135,7 +141,7 @@ export class Throng {
     const r = this.r, L = this.list.filter(e => !e.pinned), narrow = this.wide < 2.5, lane = this.len > this.wide * 3;
     for (let i = 0; i < L.length;) {
       const walker = r() < (this.long ? 0.9 : this.walk);
-      const size = Math.min(L.length - i, walker ? (r() < 0.3 && !narrow ? 2 : 1) : narrow ? 1 + (r() < 0.4) : r() < 0.15 ? 1 : 2 + (r() < 0.35));
+      const size = this.K.alone ? 1 : Math.min(L.length - i, walker ? (r() < 0.3 && !narrow ? 2 : 1) : narrow ? 1 + (r() < 0.4) : r() < 0.15 ? 1 : 2 + (r() < 0.35));
       let c = this.spot(walker ? 0.4 : 0.9);
       if (this.long) c[this.along] = (r() * 2 - 1) * FEEL.crowdWrapM + (this.centre || 0);
       const g = L.slice(i, i + size); i += size;
@@ -151,7 +157,7 @@ export class Throng {
         const a0 = r() * 6.283, rad = size > 2 ? 0.65 : 0.5;
         g.forEach((e, k) => {
           e.mode = 'stand'; e.lead = null; e.goal = null;
-          if (size === 1) { e.pos = [...c]; e.heading = r() * 6.283; e.clip = pick(r, ['idle', 'idle', 'phone', 'arms_crossed', 'look_out']); return; }
+          if (size === 1) { e.pos = [...c]; e.heading = r() * 6.283; e.clip = pick(r, this.K.idle || ['idle', 'idle', 'phone', 'arms_crossed', 'look_out']); return; }
           const a = a0 + (k / size) * 6.283;
           if (narrow) { e.pos = [...c]; e.pos[this.along] += (k - 0.5) * 1.0; e.heading = Math.atan2(c[0] - e.pos[0], c[2] - e.pos[2]); }
           else { e.pos = [c[0] + Math.sin(a) * rad, this.y, c[2] + Math.cos(a) * rad]; e.heading = a + Math.PI; }

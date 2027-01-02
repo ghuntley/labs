@@ -7,6 +7,7 @@ from mesh import *
 from closet import *
 import roster as R
 import groom
+from bathrobe import bathrobe, slippers
 
 
 def jitter(name, k=.45):
@@ -110,9 +111,8 @@ def chow_suit(o):
 
 
 def chow_robe(o):
-    shorts(o, '#2a3a6a', long=.16)
-    robe(o, '#ecebe6', '#b89a50', to=.55, flare=.2, under='#f4f4f0', rumple=.6, crease=.8, wear=.5, stains=1)
-    shoes(o, 'toigo_mj_cloth_shoes', '#f0f0f0', None, 'knit')
+    bathrobe(o, '#e4e2dc', '#b89a50', under='#b9bec6', legs='#2a3a6a', rumple=.7, stains=1)
+    slippers(o, '#e4e2dc')
 
 
 dress_('chow', 'suit', chow_suit, **CHOW)

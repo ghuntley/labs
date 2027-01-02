@@ -459,6 +459,17 @@ def robe(o, col, belt=None, to=.45, under='#d8d4cc', kind='knit', weave='terry_c
     return finish(c, o, crease, **k)
 
 
+def apron(o, col='#1c1c20', length=.6, **k):
+    """A waiter's apron tied at the waist."""
+    c = o.skirt('apron', None, top=.1, length=length, flare=.02, folds=6, amp=.005, off=.02, gap=2.0, stiff=.3)
+    # the skirt opens at the front; turn it round
+    p = c.p; p.v[:, 0] *= -1; p.v[:, 2] = 2 * o.cz - p.v[:, 2] + .02 * o.u; p.n = seamnorm(p.v, p.t)
+    p.W = o.hang(p.v, o.b.J['hips'][1] + .1 * o.u, .3)
+    colour(c, col, contrast=.3); c.budget = 900
+    o.belt(col, y=.1, h=.03, buckle=None)
+    return finish(c, o, .3, **k)
+
+
 def undershirt(o, col, neck=-.05, bottom=.15, kind='knit', off=.004):
     """A plain layer seen through an opening."""
     c = o.shell('under', o.region(bottom=bottom, neck=neck), None, off=off, loose=4, kind=kind, px=200, hem=False)
