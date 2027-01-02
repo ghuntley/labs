@@ -145,6 +145,11 @@ try {
     await m.tap('#pause svg'); await screen(m, 'paused');
     await m.tap('#settings2'); await m.tap('#o-toggle'); assert.equal(await ev(m, () => __MX__.settings.toggle), true);
     await m.tap('#dlg-settings [data-close]'); await m.tap('#resume'); await screen(m, 'play');
+    // A phone browser with toolbars leaves little room above the thumbs.
+    await m.setViewportSize({ width: 390, height: 664 });
+    await ev(m, () => { const g = __MX__.g; g.hint('Strike as they wind up, then step aside before the next blow lands.', 20); g.ui.sub = { who: 'Morpheus', id: 'morpheus', text: 'This is the last door back. After this there is no turning around and no waking up at home as if none of this had ever happened to you.' }; });
+    await wait(m, () => document.querySelector('#spill #hint')); await edges(m, 'crowded short phone'); await snap(m, 'm-crowded');
+    await ev(m, () => { const g = __MX__.g; g.hint(''); g.ui.sub = null; }); await wait(m, () => document.querySelector('#bc #hint'));
     await m.setViewportSize({ width: 844, height: 390 }); await m.waitForTimeout(500); await snap(m, 'm-land'); await edges(m, 'landscape fight');
     for (const id of ['[data-act=attack]', '[data-act=dodge]', '#pause']) { const [x, y] = await mid(id); assert.ok(await ev(m, ([id, x, y]) => document.querySelector(id).contains(document.elementFromPoint(x, y)), [id, x, y]), `${id} reachable in landscape`); }
     await finish(m); await screen(m, 'result'); assert.ok(await m.isHidden('#touch'));

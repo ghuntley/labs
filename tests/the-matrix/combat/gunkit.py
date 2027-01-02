@@ -57,14 +57,22 @@ def spline(pts, n=6):
 
 
 class Part:
-    def __init__(self, bm, mat, group):
-        self.bm, self.mat, self.group = bm, mat, group
+    def __init__(self, bm, mat, group, tag=None, tex=1.0):
+        self.bm, self.mat, self.group, self.tag, self.tex = bm, mat, group, tag, tex
+        self.round = False
+
+    def on(self, tag, tex=None):
+        """Name this part for engraved detail; `tex` scales its share of the atlas."""
+        self.tag = tag
+        if tex is not None: self.tex = tex
+        return self
 
 
 class Gun:
     def __init__(self, name):
         self.name = name; self.parts = []; self.group = 'body'; self.mat = 'steel'
         self.marks = {}; self.pivots = {}; self.extras = {}
+        self.etch = None; self.k = 1.0; self.wear = 1.0
 
     def on(self, group, pivot=(0, 0, 0)):
         self.group = group; self.pivots.setdefault(group, pivot); return self
@@ -72,8 +80,12 @@ class Gun:
     def mark(self, k, x, y, z):
         self.marks[k] = (x, y, z)
 
-    def _add(self, bm, mat, bevel=0.0, seg=1, angle=40):
+    def _add(self, bm, mat, bevel=0.0, seg=1, angle=40, soft=True):
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        if bevel == 0 and soft and (mat or self.mat) not in ('void', 'glow', 'white'):
+            # no hard edge is left knife sharp
+            ext = sorted(max(v.co[i] for v in bm.verts) - min(v.co[i] for v in bm.verts) for i in range(3))
+            bevel = min(0.5 * self.k, ext[0] / S * 0.25)
         if bevel > 0:
             edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(angle)]
             if edges:
@@ -97,8 +109,8 @@ class Gun:
         o = fillet(pts, r, n)
         return self._prism(o, lambda a, b: (x - w / 2, b, a), lambda a, b: (x + w / 2, b, a), mat, bevel, seg)
 
-    def both(self, pts, w, x, **kw):
-        self.side(pts, w, x, **kw); return self.side(pts, w, -x, **kw)
+    def both(self, pts, w, x, tag=None, **kw):
+        a = self.side(pts, w, x, **kw); b = self.side(pts, w, -x, **kw); a.tag = b.tag = tag; return b
 
     def sect(self, pts, z0, z1, mat=None, r=1.5, bevel=0.8, seg=1, n=3):
         """Extrude a cross-section [(x, y[, r])] along Z."""
@@ -125,7 +137,7 @@ class Gun:
         if caps:
             bm.faces.new(R[0][::-1]); bm.faces.new(R[-1])
         bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-7)
-        return self._add(bm, mat, bevel, seg, angle)
+        return self._add(bm, mat, bevel, seg, angle, soft=False)
 
     def zloft(self, stations, mat=None, r=1.5, n=3, bevel=0.0, seg=1):
         """stations: [(z, [(x, y[, r])...])]; every outline needs the same point count."""
@@ -151,7 +163,7 @@ class Gun:
                 elif axis == 'x': ring.append((t, at[0] + c, at[1] + s))
                 else: ring.append((at[0] + c, t, at[1] + s))
             rings.append(ring)
-        return self.loft(rings, mat, bevel, caps=caps)
+        p = self.loft(rings, mat, bevel, caps=caps); p.round = n > 8; return p
 
     def rod(self, z0, z1, r, x=0, y=0, n=14, mat=None, ch=0.6):
         ch = min(ch, r * 0.4, (z1 - z0) * 0.3)
@@ -159,8 +171,9 @@ class Gun:
 
     def barrel(self, z0, z1, r, bore, x=0, y=0, n=16, mat=None, depth=12):
         """Tube with an open, dark muzzle."""
-        self.lathe([(z0, r), (z1 - 0.8, r), (z1, r - 0.8), (z1, bore + 0.5), (z1 - 0.5, bore), (z1 - depth, bore)], x, y, n, mat)
-        self.lathe([(z1 - depth - 0.5, bore * 1.02), (z1 - depth + 0.6, bore * 1.02)], x, y, n, 'void')
+        p = self.lathe([(z0, r), (z1 - 0.8, r), (z1, r - 0.8), (z1, bore + 0.5), (z1 - 0.5, bore), (z1 - depth, bore)], x, y, n, mat)
+        self.lathe([(z1 - depth - 0.5, bore * 1.02), (z1 - depth + 0.6, bore * 1.02)], x, y, n, 'void').on(None, 0.3)
+        return p
 
     def pin(self, z, y, r, w, x=0, mat='bright', n=10):
         return self.lathe([(x - w / 2, r * 0.8), (x - w / 2 + 0.4, r), (x + w / 2 - 0.4, r), (x + w / 2, r * 0.8)], n=n, mat=mat, axis='x', at=(y, z))
@@ -179,7 +192,7 @@ class Gun:
             prev = a; b = t.cross(a)
             rr = r(i / (len(P) - 1)) if callable(r) else r
             rings.append([tuple(p + (a * math.cos(k * 2 * math.pi / n) + b * math.sin(k * 2 * math.pi / n)) * rr) for k in range(n)])
-        return self.loft(rings, mat)
+        t = self.loft(rings, mat); t.round = True; return t
 
     def strap(self, path, w, th, x=0, mat=None, smooth=5):
         """Flat band following [(z, y)], for trigger guards."""
@@ -196,11 +209,14 @@ class Gun:
     def trigger(self, z, y, L=20, mat='dark', w=6):
         return self.side([(z - 4, y + 2), (z + 3, y + 2), (z + 1, y - L * 0.5, 8), (z + 6, y - L, 1.5), (z + 3, y - L - 1, 1.5), (z - 4, y - L * 0.55, 10)], w, mat=mat, bevel=0.6)
 
-    def ribs(self, z0, count, step, y0, y1, w, depth=1.6, slant=0, mat='void', th=1.4):
-        """Serration grooves suggested by thin dark slats on both sides."""
-        for i in range(count):
-            z = z0 + i * step
-            self.side([(z, y0), (z + th, y0), (z + th + slant, y1), (z + slant, y1)], w + 0.3, mat=mat, r=0, bevel=0)
+    def notch(self, part, outlines, w, depth=1.5, x=0, bevel=0.0):
+        """Mill side outlines into both faces of a part `w` wide."""
+        cut = bmesh.new()
+        for s in (-1, 1):
+            for o in outlines:
+                c = self.side(o, depth * 2 + 4, x + s * (w / 2 + 2), r=0, bevel=-1)
+                self.parts.remove(c); me = bpy.data.meshes.new('c'); c.bm.to_mesh(me); c.bm.free(); cut.from_mesh(me); bpy.data.meshes.remove(me)
+        return self.cut(part, Part(cut, part.mat, part.group), bevel)
 
     def ring(self, z, r, th, x=0, y=0, n=20, m=6, mat=None):
         prof = [(z + th * math.sin(k * 2 * math.pi / m), r + th * math.cos(k * 2 * math.pi / m)) for k in range(m + 1)]
@@ -214,7 +230,7 @@ class Gun:
     # ------------------------------------------------------------ booleans
     def cut(self, part, cutter, bevel=0.0):
         """Subtract cutter from part (both returned by the builders)."""
-        self.parts.remove(cutter)
+        if cutter in self.parts: self.parts.remove(cutter)
         def mk(bm, nm):
             me = bpy.data.meshes.new(nm); bm.to_mesh(me); o = bpy.data.objects.new(nm, me); bpy.context.scene.collection.objects.link(o); return o
         a, b = mk(part.bm, 'a'), mk(cutter.bm, 'b')
@@ -253,3 +269,48 @@ def rake(y0, y1, z0, z1, d0, d1, w, n=7, bulge=1.0, swell=0.0):
         st.append((y, z - d - swell * k, z + d, w + bulge * k))
     st.append((y1 - 3, z1 - d1 / 2 + 3, z1 + d1 / 2 - 3, w - 3))
     return st
+
+
+def weighted_normals(me, power=1.5):
+    """Custom normals that favour large faces, so flats stay flat and the bevels between them
+    roll smoothly from one to the next. Sharp edges still split."""
+    bm = bmesh.new(); bm.from_mesh(me); bm.normal_update(); bm.faces.ensure_lookup_table()
+    out = [None] * len(me.loops)
+    # bmesh loops come out in the same order as mesh loops
+    idx = {}; n = 0
+    for f in bm.faces:
+        for l in f.loops: idx[l] = n; n += 1
+    # triangles of one flat face count together
+    area = {}
+    for f0 in bm.faces:
+        if f0 in area: continue
+        reg, stack = [f0], [f0]; area[f0] = 0
+        while stack:
+            f = stack.pop()
+            for e in f.edges:
+                for o in e.link_faces:
+                    if o not in area and o.normal.dot(f0.normal) > 0.9995: area[o] = 0; reg.append(o); stack.append(o)
+        a = sum(f.calc_area() for f in reg)
+        for f in reg: area[f] = a
+    for v in bm.verts:
+        left = set(v.link_loops)
+        while left:
+            l0 = left.pop(); fan = [l0]; stack = [l0]
+            while stack:
+                l = stack.pop()
+                for e, side in ((l.edge, l), (l.link_loop_prev.edge, l.link_loop_prev)):
+                    if not e.smooth: continue
+                    for r in e.link_loops:
+                        if r.face is l.face: continue
+                        o = r if r.vert is v else r.link_loop_next
+                        if o in left: left.remove(o); fan.append(o); stack.append(o)
+            if len(fan) == 1:
+                out[idx[l0]] = l0.face.normal.copy(); continue
+            big = max(area[l.face] for l in fan) or 1e-12
+            acc = Vector()
+            for l in fan: acc += l.face.normal * ((area[l.face] / big) ** power * l.calc_angle() + 1e-4)
+            acc = acc.normalized() if acc.length > 1e-9 else l0.face.normal.copy()
+            for l in fan: out[idx[l]] = acc
+    bm.free()
+    me.normals_split_custom_set([tuple(n) for n in out])
+    return me

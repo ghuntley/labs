@@ -343,3 +343,19 @@ body.still #stick { opacity: 0; } body.still #stick.on { opacity: 1; }
   #hint { padding: 3px 10px; }
 }
 body[data-screen="title"] #scene { visibility: hidden; }
+/* Short viewports: app/hud.js tightens the lower stack, rests it nearer the controls and moves parts up. */
+body.tall.touch:not(.cine):not(.choosing) #hud #bc { bottom: calc(var(--sb) + var(--ledge, 250px)); }
+#hud .shed { display: none !important; }
+#spill { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; flex: 0 0 100%; } #spill:empty { display: none; }
+#hud.tight #bc { gap: 4px; }
+#hud.tight #qte { padding: 2px 14px 2px 2px; gap: 8px; } #hud.tight #qte i { width: 52px; height: 52px; } #hud.tight #qte span { font-size: 16px; } #hud.tight #qte b { font-size: 17px; } #hud.tight #qte b.long { font-size: 11px; }
+#hud.tight #hint { padding: 3px 10px; line-height: 1.25; }
+#hud.tight #sub { padding: 3px 10px 4px; line-height: 1.25; }
+@media (max-width: 760px), (max-height: 520px) { #hud.tight #sub { font-size: calc(15px * var(--u) * var(--subs, 1)); } }
+#hud.tight #sub b { display: inline; margin-right: 8px; }
+#hud.tight #caption { padding: 1px 10px; line-height: 1.3; }
+#hud.tight #prompt { padding: 4px 12px 4px 6px; }
+#hud.tight #choices p { margin-bottom: 2px; } #hud.tight #choices div { gap: 4px; } #hud.tight #choices button { padding: 3px 10px; line-height: 1.2; font-size: calc(15px * var(--u)); }
+#hud.tight #choices > i { margin-top: 3px; }
+body.choosing:not(.cine) #hud.tight #bc { bottom: calc(var(--sb) + 8px); }
+body:not(.tall) #hud.tight #choices div:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); }

@@ -139,3 +139,36 @@ test('simulated players finish a fight and skill shows', async () => {
   for (const who of ['expert', 'novice']) { took[who] = 0; for (const seed of [1, 2, 3]) { const r = await play(ch, who, { seed, limit: 120, story: true }); assert.equal(r.fights.length, 1); took[who] += r.fights[0].taken; } }
   assert.ok(took.expert < took.novice, JSON.stringify(took));
 });
+
+test('striking at a foe behind low cover vaults over it and lands the blow', async () => {
+  const set = { colliders: [{ box: [0, 0.35, 0.8, 4, 0.7, 0.7] }] };
+  for (const [k, z] of [['attack', 2.8], ['heavy', 3.4], ['attack', 2.1]]) {
+    const h = await setup({ set, fight: open({ duel: false }) }), e = h.dummy({ at: [0, 0, z] });
+    await h.tap(k); assert.equal(h.of('vault').length, 1);
+    assert.ok(await h.until(() => e.hp < 500, 2), `${k} at ${z}`); assert.ok(h.p.pos[2] > 1.15);
+  }
+  // a finisher too
+  const h = await setup({ set, fight: open({ duel: false }) }), e = h.dummy({ at: [0, 0, 2.8] }); e.hp = 50;
+  await h.tap('special'); assert.ok(await h.until(() => !e.alive, 4));
+  // nothing in the way, no vault
+  const o = await setup({ fight: open({ duel: false }) }); o.dummy({ at: [0, 0, 3] }); await o.tap('attack', 0.5); assert.equal(o.of('vault').length, 0);
+});
+
+test('the last kill slows time only when it ends the fight', async () => {
+  const slowed = h => !!h.c.slowmo;
+  let h = await setup({ fight: { foes: [{ type: 'thug', at: [0, 0, 5] }] } });
+  h.c.kill(h.c.enemies[0], h.p, { kind: 'bullet' }); assert.ok(slowed(h));
+  h = await setup({ fight: { foes: [{ type: 'thug', at: [0, 0, 5] }, { type: 'thug', at: [0, 0, 8], after: 5 }] } });
+  h.c.kill(h.c.enemies[0], h.p, { kind: 'bullet' }); assert.ok(!slowed(h), 'more are coming');
+  h = await setup({ fight: open({ foes: [{ type: 'thug', at: [0, 0, 5] }] }) });
+  h.c.kill(h.c.enemies[0], h.p, { kind: 'bullet' }); await h.run(0.1); assert.ok(!slowed(h), 'the fight goes on');
+  h = await setup({ fight: { foes: [{ type: 'thug', at: [0, 0, 5] }], until: (g, e) => !e.alive().length } });
+  h.c.kill(h.c.enemies[0], h.p, { kind: 'bullet' }); await h.run(0.1); assert.ok(slowed(h));
+});
+
+test('allies leave a foe in the middle of a finisher alone', async () => {
+  const h = await setup({ fight: open({ alliesKill: true, allies: [{ type: 'ally', at: [1.2, 0, 1.4] }] }) });
+  const e = h.dummy({ at: [0, 0, 1.2], hp: 100 }), al = h.c.fighters.find(x => x.team === 'hero' && x !== h.p); e.hp = 10;
+  beginAttack(h.c, al, e, 'kick_high'); ML.startFinisher(h.c, h.p, e, 'finisher_c');
+  assert.ok(await h.until(() => !e.alive, 4)); assert.equal(h.of('kill')[0].src, h.p);
+});
