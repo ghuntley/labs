@@ -1,17 +1,25 @@
-// Draws a City. Placeholder.
+// Draws a City.
+import * as THREE from '../vendor/three.js';
+import { useTextures, releaseTextures } from './textures.js';
+import { signAtlas } from './signs.js';
+import { cityUniforms, refreshUniforms } from './material.js';
+import { Buildings } from './buildings.js';
+import { TUNE } from './tuning.js';
+
 export async function createCityView(R, city, o = {}) {
-  const { THREE } = R, root = new THREE.Group();
+  const T = await useTextures(R), signs = signAtlas(T, R.q.level);
+  const root = new THREE.Group(); root.name = 'city';
   (o.parent || R.world).add(root);
-  const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  const meshes = city.list.map(b => { const m = new THREE.Mesh(geo, R.material(b.tunable ? 'brick' : 'stone')); root.add(m); return m; });
-  if (city.ground !== null) { const g = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000).rotateX(-Math.PI / 2), R.material('asphalt')); g.position.y = city.ground; root.add(g); }
+  const U = cityUniforms(R), S = { time: 0, day: 0, wet: TUNE.wetDefault, ground: city.ground || 0 };
+  refreshUniforms(R, U, S);
+  const bld = new Buildings(R, city, root, T, U, signs, o);
   const view = {
-    root,
-    update() { city.list.forEach((b, i) => { const m = meshes[i]; m.position.set(b.x, b.y, b.z); m.scale.set(b.w, Math.max(0.01, b.h), b.d); m.rotation.y = b.yaw; m.visible = b.h > 0.05; }); },
-    set() {},
-    dispose() { root.removeFromParent(); geo.dispose(); },
+    root, bld, S,
+    update(dt = 0, camera = R.camera) { S.time += dt; refreshUniforms(R, U, S); bld.update(dt, camera); },
+    set(p) { if (p.daylight !== undefined) S.day = +p.daylight; },
+    dispose() { bld.dispose(); root.removeFromParent(); releaseTextures(R); },
   };
-  view.update();
+  view.update(0, R.camera);
   return view;
 }
 export async function vehicle(R, kind = 'sedan') {

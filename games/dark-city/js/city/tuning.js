@@ -1,0 +1,81 @@
+// Every number that shapes how the city looks and moves. Units are in the names.
+export const TUNE = {
+  // switches
+  on: { telescope: true, slide: true, wobble: true, tremor: true, sprout: true, grind: true, dust: true, glow: true, cityLight: true, reflections: true, beacons: true, flicker: true },
+
+  // layout
+  storeyM: 3.4,
+  storeyMinM: 2.9,
+  storeyMaxM: 4.3,
+  rebuildWidthRatio: 0.28, // width change that triggers a fresh bay layout
+  spareStoreys: 6,
+
+  // distance levels, metres at q.city = 1
+  nearM: 70,
+  midM: 170,
+  farM: 900,
+  lodHysteresis: 0.12,
+  maxNear: [0, 4, 7, 12, 16],
+  maxMid: [6, 18, 30, 48, 64],
+
+  // transformation
+  energyRiseHz: 5,
+  energyFallHz: 1.6,
+  telescopeDepthM: 0.55, // how far an emerging storey sits inside the one above
+  telescopeSpanStoreys: 1.6,
+  telescopeOvershoot: 0.12,
+  slideM: 0.9, // travel of sliding facade panels
+  slideHz: 0.7,
+  rippleM: 0.18, // breathing of storeys while moving
+  rippleHz: 1.3,
+  twistStep: 0.35, // 0 smooth helix .. 1 each storey turns as a block
+  twistLeadRad: 0.05,
+  wobbleHz: 1.1,
+  wobbleDamp: 0.28,
+  wobblePerAccel: 0.012,
+  wobbleMaxM: 0.9,
+  tremorM: 0.035,
+  tremorHz: 17,
+  sproutS: 2.6,
+  sproutStagger: 0.55,
+  sproutOvershoot: 1.5,
+  morphBandM: 5, // depth of the zone where one style consumes another
+  morphSwellM: 0.35,
+  restyleS: 3,
+  grindGapM: 0.6,
+  grindEveryS: 0.22,
+
+  // dust
+  dustEveryS: 0.35,
+  dustMaxPerS: 14,
+  dustRangeM: 140,
+  ownDust: 220,
+
+  // light
+  windowK: 1.7,
+  shopK: 2.2,
+  signK: 3.2,
+  glowK: 1.0,
+  glowColor: [1.0, 0.78, 0.46],
+  strainColor: [1.0, 0.62, 0.32],
+  glowPulseHz: 0.45,
+  streetGlowK: 0.55, // warm light thrown up the walls from the street
+  streetGlowM: 9,
+  skyFillK: 0.10,
+  floodK: 0.9,
+  lampK: 26,
+  lampRangeM: 20,
+  maxLamps: [0, 6, 10, 16, 24],
+
+  // streets and traffic
+  kerbM: 0.14,
+  walkM: 3.2,
+  lampSpacingM: 26,
+  trafficPerKm: 9,
+  trafficMax: [3, 6, 10, 16, 22],
+  trafficSpeed: 9, // m/s
+  trafficAccel: 2.2,
+  trafficBrake: 5,
+  freezeS: 1.2,
+  wetDefault: 0.75,
+};
