@@ -5,17 +5,17 @@ import { clamp, lerp, ss, gauss, add, sub, mul, madd, mix, norm, col, shade, tin
 // Human / stylised head. Every number has a default; characters override what makes them distinct.
 export const HUMAN = {
   cw: 0.72, ch: 0.8, cd: 0.88, cy: 0.2, cz: -0.1,         // cranium
-  fw: 0.6, fh: 0.66, fd: 0.6, fy: -0.2, fz: 0.2,          // face mass
-  jw: 0.44, jy: -0.6, jz: 0.05, jr: 0.2,                  // jaw angle
-  chw: 0.19, chy: -0.84, chz: 0.6, chr: 0.16, chd: 0.17,  // chin
-  ckw: 0.42, cky: -0.2, ckz: 0.5, ckr: 0.19,              // cheekbones
-  jowl: 0, muzzle: 0.3, muz: 0.6, muy: -0.5,
-  nw: 0.07, nl: 0.36, np: 0.17, ny: -0.3, nbridge: 0.065, ntip: 0.095, nhook: 0, nup: 0, // nose
-  brow: 0.07, browY: 0.19, browZ: 0.72, browW: 0.46,
-  ex: 0.28, ey: 0.0, er: 0.13, esink: 0.72, socket: 0.5,
+  fw: 0.62, fh: 0.66, fd: 0.62, fy: -0.2, fz: 0.2,        // face mass
+  jw: 0.4, jy: -0.56, jz: 0.05, jr: 0.21,                 // jaw angle
+  chw: 0.19, chy: -0.83, chz: 0.6, chr: 0.165, chd: 0.17, // chin
+  ckw: 0.38, cky: -0.2, ckz: 0.5, ckr: 0.21,              // cheekbones
+  jowl: 0, apple: 0.12, muzzle: 0.32, muz: 0.6, muy: -0.5,
+  nw: 0.075, nl: 0.36, np: 0.16, ny: -0.3, nbridge: 0.07, ntip: 0.105, nhook: 0, nup: 0, // nose
+  brow: 0.065, browY: 0.2, browZ: 0.72, browW: 0.46,
+  ex: 0.29, ey: -0.01, er: 0.145, esink: 0.64, socket: 0.4,
   my: -0.56, mw: 0.23, lipU: 0.045, lipD: 0.055, full: 0.028,
   neck: 0.36, neckZ: -0.12, ear: 1, earY: -0.1, earZ: -0.1, earOut: 0.4, earPoint: 0,
-  fem: 0, age: 0, k: 0.2,
+  fem: 0, age: 0, k: 0.26,
 };
 
 export function humanSculpt(P) {
@@ -65,7 +65,7 @@ export function skinPaint(P, base) {
     if (P._tip) o = mix(o, blush, gauss(dist(p, P._tip), P.ntip * 1.6) * bk * (P.noseRed ?? 0.9));
     // eye socket warmth / shadow
     const so = gauss(Math.hypot(ax - P.ex, (p[1] - P.ey) * 1.2), P.er * 1.7) * ss(0.2, 0.5, p[2]);
-    o = mix(o, P.socketCol ? col(P.socketCol) : shade(mix(c, blush, 0.4), 0.7), so * (P.socketK ?? 0.3));
+    o = mix(o, P.socketCol ? col(P.socketCol) : shade(mix(c, blush, 0.4), 0.7), so * (P.socketK ?? 0.22));
     if (P.stubble) { const sb = ss(P.ny - 0.02, P.ny - 0.15, p[1]) * ss(-0.1, 0.25, p[2]) * (1 - gauss(Math.hypot(p[0] * 0.8, p[1] - P.my), P.mw * 0.9) * 0.7); const sb2 = Math.max(sb, ss(0.1, -0.2, p[1]) * ss(P.jw * 0.8, P.jw * 1.2, ax) * ss(0.0, 0.2, p[2]) * ss(0.6, 0.3, p[2])); o = mix(o, col(P.stubble), clamp(sb2) * (P.stubbleK ?? 0.35)); }
     if (P.paint) o = P.paint(p, n, o) || o;
     return o;
@@ -79,7 +79,7 @@ export function humanHead(over, at) {
   const fem = P.fem;
   return {
     P, S: at.S, O: at.O, sculpt: sc, skin, center: P.center || [0, -0.12, 0.05], paint: skinPaint(P, skin.c), det: P.det,
-    eye: P.noEyes ? null : { x: P.ex, y: P.ey, z: P.ez, r: P.er, sink: P.esink, out: P.eout ?? 0.06, aw: P.aw ?? 1.05, au: P.au ?? 0.42, al: P.al ?? 0.3, tilt: P.tilt ?? 0.04, iris: P.iris || '#5b3b22', iris2: P.iris2,
+    eye: P.noEyes ? null : { x: P.ex, y: P.ey, z: P.ez, r: P.er, sink: P.esink, out: P.eout ?? 0.06, aw: P.aw ?? 1.05, au: P.au ?? 0.48, al: P.al ?? 0.34, tilt: P.tilt ?? 0.04, iris: P.iris || '#5b3b22', iris2: P.iris2,
       lashes: P.lashes ?? (fem ? 0.55 : 0), lash: P.lash || '#24160f', lashK: P.lashK ?? (fem ? 1 : 0.7), lidCol: P.lidCol, lidK: P.lidK, crease: P.crease, one: P.one, peak: P.peak, pu: P.pu, qu: P.qu, ...(P.eye || {}) },
     mouth: P.noMouth ? null : { y: P.my, w: P.mw, z0: 0.1, lipU: P.lipU, lipD: P.lipD, full: P.full, smile: P.smile ?? 0.015, col: P.lipCol || (fem ? '#b0504c' : shade(mix(skin.c, col('#a04a40'), 0.55), 0.9)), colK: P.lipK ?? (fem ? 0.9 : 0.6), ...(P.mouth || {}) },
     jaw: P.jaw || [0, lerp(P.ey, P.my, 0.55), 0.05], under: P.under ?? P.chy - 0.12,
@@ -124,7 +124,7 @@ export function brows(A, o = {}) {
   for (const e of A.eyes) {
     if (e.one) continue;
     const k = e.k, r = e.r, n = M.seg(8, 4);
-    const x0 = o.x0 ?? 0.95, x1 = o.x1 ?? 1.35, y0 = (o.y ?? 1.45), arch = o.arch ?? 0.35, th = (o.th ?? 0.32) * r, lift = o.lift ?? 0.25, slope = o.slope ?? 0;
+    const x0 = o.x0 ?? 0.95, x1 = o.x1 ?? 1.35, y0 = (o.y ?? 1.38), arch = o.arch ?? 0.3, th = (o.th ?? 0.28) * r, lift = o.lift ?? 0.25, slope = o.slope ?? 0;
     const pts = [];
     for (let i = 0; i <= n; i++) {
       const t = i / n, x = e.c[0] + k * lerp(-x0, x1, t) * r, y = e.c[1] + (y0 + arch * Math.sin(t * PI * 0.9 + 0.2) - 0.2 + slope * (t - 0.5) + lift * 0) * r;
@@ -134,7 +134,7 @@ export function brows(A, o = {}) {
     M.grid(n, 4, (u, v, i) => {
       const p = pts[i], nn = norm(mix(A.nrm(p), [k * 0.25, 0.1, 1], 0.5)), a = lerp(-1, 1, v), tt = thick(u) * (0.25 + 0.75 * ss(1.0, 0.8, u) * ss(-0.05, 0.12, u) + 0.0);
       const sp = A.front(p[0], p[1] + a * tt, 0);
-      const q = madd(sp, nn, (o.depth ?? 0.45) * th * Math.sqrt(Math.max(0, 1 - a * a)) + th * 0.08 - (Math.abs(a) > 0.9 ? th * 0.25 : 0));
+      const q = madd(sp, nn, (o.depth ?? 0.38) * th * Math.sqrt(Math.max(0, 1 - a * a)) + th * 0.08 - (Math.abs(a) > 0.9 ? th * 0.25 : 0));
       return { p: A.W(q), w: A.faceW(p), uv: [v * 0.02, u * 0.08], c: shade(m.c, 0.8 + 0.3 * (1 - Math.abs(a))) };
     }, { flip: k < 0 });
   }
@@ -183,36 +183,92 @@ export function makeHead(who, at) {
 export function dressHead(A, H) { if (H.P.ogre) ogreEars(A, H.P.ogre); else humanEars(A, H.P); brows(A, H.P.brows || {}); }
 
 export function shrekHead(at, over = {}) {
-  const P = { ...HUMAN, skin: '#8c9a2c', blush: '#a08a30', blushK: 0.35, ex: 0.3, ey: 0.2, er: 0.125, esink: 0.62, ckw: 0.5, cky: -0.05, ckz: 0.6,
-    ny: -0.1, nw: 0.13, np: 0.13, ntip: 0.15, ntw: 1.35, nth: 0.85, nbridge: 0.1, nz: 0.74, ala: 1.25, my: -0.43, mw: 0.4, lipU: 0.06, lipD: 0.085, full: 0.04,
-    lipCol: '#8a6a3a', lipK: 0.55, iris: '#6a3a1a', au: 0.36, al: 0.26, aw: 1.0, tilt: 0.0, socketCol: '#5e6420', socketK: 0.45, chy: -0.85, jw: 0.6,
-    ogre: { at: [0.6, 0.42, -0.12], len: 0.62, r: 0.07, bell: 0.19, dir: [1, 0.5, -0.05] },
-    brows: { col: '#4a3a1c', th: 0.42, y: 1.55, arch: 0.3, x0: 1.25, x1: 1.5, slope: 0.25, depth: 0.7 },
+  const P = { ...HUMAN, skin: '#8a9a30', blush: '#a08434', blushK: 0.35, ex: 0.31, ey: 0.16, er: 0.14, esink: 0.6, ckw: 0.52, cky: -0.1, ckz: 0.6,
+    ny: -0.14, nw: 0.14, np: 0.14, ntip: 0.165, ntw: 1.3, nth: 0.88, nbridge: 0.11, nz: 0.76, ala: 1.25, my: -0.47, mw: 0.4, lipU: 0.055, lipD: 0.085, full: 0.04,
+    lipCol: '#8a6a3a', lipK: 0.55, iris: '#6a3a1a', au: 0.4, al: 0.28, aw: 1.0, tilt: 0.0, socketCol: '#5e6420', socketK: 0.45, chy: -0.8, jw: 0.6,
+    ogre: { at: [0.62, 0.4, -0.12], len: 0.6, r: 0.075, bell: 0.2, dir: [1, 0.45, -0.05] },
+    brows: { col: '#4a3a1c', th: 0.45, y: 1.45, arch: 0.3, x0: 1.2, x1: 1.45, slope: 0.2, depth: 0.7 },
     ...over };
   P.sculpt = P => {
     const s = new Sculpt();
-    s.ell([0, 0.3, -0.08], [0.66, 0.72, 0.78], { k: 0.2 });          // dome
-    s.ell([0, -0.05, 0.05], [0.74, 0.7, 0.78], { k: 0.3 });
-    s.ell([0, -0.45, 0.08], [0.86, 0.58, 0.8], { k: 0.3 });          // jowls mass
-    s.both([0.5, -0.42, 0.3], [0.36, 0.4, 0.42], { k: 0.25 });       // jowls
-    s.both([0.42, -0.12, 0.55], [0.24, 0.2, 0.22], { k: 0.18 });     // cheeks
-    s.ell([0, -0.42, 0.55], [0.5, 0.3, 0.36], { k: 0.2 });           // muzzle
-    s.ell([0, -0.74, 0.6], [0.36, 0.2, 0.26], { k: 0.16 });          // chin
-    s.ell([0, -0.95, 0.2], [0.7, 0.4, 0.65], { k: 0.25 });           // neck
-    s.cap([0, -0.8, 0.0], [0, -1.8, -0.1], 0.68, 0.75, { k: 0.2 });
-    // brow
-    s.bothCap([0.1, 0.36, 0.74], [0.5, 0.42, 0.56], 0.1, 0.09, { k: 0.12 });
-    s.ell([0, 0.36, 0.74], [0.14, 0.1, 0.1], { k: 0.1 });
-    s.both([P.ex, P.ey, 0.86], [0.19, 0.13, 0.14], { k: 0.1, sub: true });
-    s.both([P.ex, P.ey - 0.15, 0.72], [0.14, 0.05, 0.08], { k: 0.08 }); // under-eye
+    s.ell([0, 0.28, -0.08], [0.7, 0.72, 0.8], { k: 0.2 });           // dome
+    s.ell([0, -0.08, 0.05], [0.8, 0.7, 0.8], { k: 0.3 });
+    s.ell([0, -0.45, 0.08], [0.9, 0.55, 0.8], { k: 0.3 });           // jowls mass
+    s.both([0.52, -0.42, 0.3], [0.37, 0.38, 0.42], { k: 0.25 });     // jowls
+    s.both([0.44, -0.14, 0.56], [0.25, 0.2, 0.22], { k: 0.18 });     // cheeks
+    s.ell([0, -0.46, 0.56], [0.5, 0.3, 0.36], { k: 0.2 });           // muzzle
+    s.ell([0, -0.76, 0.62], [0.38, 0.2, 0.26], { k: 0.16 });         // chin
+    s.ell([0, -0.88, 0.0], [0.7, 0.32, 0.58], { k: 0.25 });          // neck
+    s.cap([0, -0.8, -0.12], [0, -1.8, -0.2], 0.66, 0.72, { k: 0.2 });
+    s.bothCap([0.1, 0.34, 0.76], [0.52, 0.4, 0.58], 0.11, 0.1, { k: 0.12 });
+    s.ell([0, 0.34, 0.76], [0.14, 0.1, 0.1], { k: 0.1 });
+    s.both([P.ex, P.ey, 0.9], [0.2, 0.14, 0.14], { k: 0.1, sub: true });
+    s.both([P.ex, P.ey - 0.16, 0.74], [0.15, 0.05, 0.08], { k: 0.08 });
     nose(s, P);
-    // nasolabial
-    s.bothCap([0.27, -0.12, 0.86], [0.47, -0.45, 0.74], 0.025, 0.03, { k: 0.07, sub: true });
-    s.ell([0, -0.6, 0.9], [0.25, 0.03, 0.06], { k: 0.08, sub: true });
+    s.bothCap([0.3, -0.2, 0.92], [0.5, -0.5, 0.8], 0.04, 0.05, { k: 0.1, sub: true });
+    s.ell([0, -0.63, 0.92], [0.25, 0.03, 0.06], { k: 0.08, sub: true });
+    if (P.extra) P.extra(s, P);
     return s;
   };
-  return humanHead({ ...P, jaw: [0, -0.1, 0.0], under: -1.0, center: [0, -0.05, 0.1], neckCut: [-1.35, -0.05, 0.7],
-    skinMat: mat('skin', P.skin, { scale: 12, bump: 0.3, rough: 0.55 }),
-    mouth: { depth: 0.5, hgt: 0.2, nTeeth: 8, teethH: 0.085, up: 0.13, dn: 0.3, padA: 0.2, smile: 0.03, ...(over.mouth || {}) },
-    head: { cheek: [0.5, -0.15, 0.68], cheekR: 0.28, browR: 1.5, ...(over.head || {}) } }, at);
+  return humanHead({ ...P, jaw: [0, -0.12, 0.0], under: -0.98, center: [0, -0.05, 0.1], neckCut: [-1.2, -0.15, 0.68],
+    skinMat: P.skinMat || mat('skin', P.skin, { scale: 12, bump: 0.3, rough: 0.55 }),
+    mouth: { depth: 0.5, hgt: 0.2, nTeeth: 8, teethH: 0.09, up: 0.13, dn: 0.3, padA: 0.2, smile: 0.03, toothCol: '#e6d8a8', ...(over.mouth || {}) },
+    head: { cheek: [0.52, -0.18, 0.7], cheekR: 0.28, browR: 1.5, ...(over.head || {}) } }, at);
+}
+
+export function fionaHead(at, over = {}) {
+  const P = { ...HUMAN, fem: 1, skin: '#93a03a', blush: '#b08a40', blushK: 0.4, ex: 0.3, ey: 0.08, er: 0.15, esink: 0.6, ckw: 0.46, cky: -0.18, ckz: 0.55,
+    ny: -0.22, nw: 0.1, np: 0.11, ntip: 0.135, ntw: 1.25, nth: 0.9, nbridge: 0.085, nz: 0.72, nup: 0.3, ala: 1.15, my: -0.53, mw: 0.32, lipU: 0.07, lipD: 0.09, full: 0.045,
+    lipCol: '#a8604a', lipK: 0.75, iris: '#3a6a9a', iris2: '#90b8d0', au: 0.46, al: 0.32, aw: 1.02, tilt: 0.05, lashes: 0.45, lidCol: '#7a7a40', lidK: 0.5, socketCol: '#6a6a28', socketK: 0.4, chy: -0.82, jw: 0.5,
+    ogre: { at: [0.72, 0.02, 0.0], len: 0.6, r: 0.065, bell: 0.17, dir: [1, 0.1, 0.1], sag: 0.3 },
+    brows: { col: '#7a3418', th: 0.24, y: 1.5, arch: 0.4, x0: 1.05, x1: 1.4, depth: 0.5 },
+    ...over };
+  P.sculpt = P => {
+    const s = new Sculpt();
+    s.ell([0, 0.25, -0.08], [0.7, 0.74, 0.8], { k: 0.2 });
+    s.ell([0, -0.15, 0.1], [0.7, 0.68, 0.72], { k: 0.3 });
+    s.ell([0, -0.48, 0.12], [0.68, 0.46, 0.66], { k: 0.3 });
+    s.both([0.38, -0.32, 0.44], [0.27, 0.25, 0.25], { k: 0.3 });     // round cheeks
+    s.both([0.4, -0.55, 0.22], [0.26, 0.25, 0.3], { k: 0.3 });
+    s.ell([0, -0.5, 0.55], [0.38, 0.26, 0.3], { k: 0.2 });
+    s.ell([0, -0.8, 0.58], [0.24, 0.17, 0.2], { k: 0.18 });
+    s.cap([0, -0.5, -0.08], [0, -1.8, -0.12], 0.48, 0.52, { k: 0.2 });
+    s.bothCap([0.1, 0.3, 0.72], [0.48, 0.33, 0.55], 0.06, 0.05, { k: 0.12 });
+    s.both([P.ex, P.ey, 0.86], [0.2, 0.15, 0.13], { k: 0.1, sub: true });
+    nose(s, P);
+    if (P.extra) P.extra(s, P);
+    return s;
+  };
+  return humanHead({ ...P, jaw: [0, -0.2, 0.0], under: -0.95, center: [0, -0.1, 0.08], neckCut: [-1.25, -0.1, 0.49],
+    skinMat: P.skinMat || mat('skin', P.skin, { scale: 12, bump: 0.2, rough: 0.52 }),
+    mouth: { depth: 0.45, hgt: 0.18, nTeeth: 8, teethH: 0.075, up: 0.14, dn: 0.28, smile: 0.03, ...(over.mouth || {}) },
+    head: { cheek: [0.42, -0.25, 0.65], cheekR: 0.26, browR: 1.3, ...(over.head || {}) } }, at);
+}
+
+// Round baby ogre head.
+export function babyHead(at, over = {}) {
+  const P = { ...HUMAN, skin: '#94a43a', blush: '#c09050', blushK: 0.45, ex: 0.33, ey: -0.05, er: 0.19, esink: 0.55, ckw: 0.5, cky: -0.3, ckz: 0.55,
+    ny: -0.3, nw: 0.1, np: 0.08, ntip: 0.14, ntw: 1.3, nth: 0.85, nbridge: 0.07, nz: 0.8, nup: 0.5, my: -0.56, mw: 0.24, lipU: 0.05, lipD: 0.07, full: 0.04,
+    lipCol: '#a87848', lipK: 0.6, iris: '#5a3a1a', au: 0.62, al: 0.42, aw: 1.0, tilt: 0.03, socketCol: '#7a7a30', socketK: 0.25, chy: -0.8, jw: 0.5,
+    ogre: { at: [0.7, 0.35, -0.1], len: 0.45, r: 0.08, bell: 0.2, dir: [1, 0.5, 0] },
+    brows: { col: '#5a4a20', th: 0.2, y: 1.5, arch: 0.4 },
+    ...over };
+  P.sculpt = P => {
+    const s = new Sculpt();
+    s.ell([0, 0.15, -0.05], [0.86, 0.85, 0.88], { k: 0.2 });
+    s.ell([0, -0.35, 0.15], [0.8, 0.6, 0.75], { k: 0.3 });
+    s.both([0.42, -0.38, 0.5], [0.3, 0.27, 0.28], { k: 0.25 });
+    s.ell([0, -0.55, 0.6], [0.32, 0.22, 0.28], { k: 0.2 });
+    s.ell([0, -0.78, 0.55], [0.25, 0.16, 0.2], { k: 0.2 });
+    s.cap([0, -0.6, -0.05], [0, -1.8, -0.1], 0.5, 0.55, { k: 0.2 });
+    s.both([P.ex, P.ey, 0.95], [0.24, 0.2, 0.14], { k: 0.1, sub: true });
+    nose(s, P);
+    if (P.extra) P.extra(s, P);
+    return s;
+  };
+  return humanHead({ ...P, jaw: [0, -0.3, 0.05], under: -0.95, center: [0, -0.1, 0.1], neckCut: [-1.2, -0.08, 0.5],
+    skinMat: P.skinMat || mat('skin', P.skin, { scale: 30, bump: 0.15 }),
+    mouth: { depth: 0.4, hgt: 0.18, teeth: false, up: 0.12, dn: 0.25, smile: 0.04, inner: '#7a2a2a', ...(over.mouth || {}) },
+    eye: { padD: 0.9, ...(over.eye || {}) },
+    head: { cheek: [0.45, -0.38, 0.7], cheekR: 0.3, ...(over.head || {}) } }, at);
 }

@@ -13,6 +13,7 @@ for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) opt[argv[i].
 const [w, h] = (opt.size || '320x400').split('x').map(Number);
 const all = {}; for (const k of ['frame', 'base', 'face', 'clip']) if (opt[k]) all[k] = opt[k];
 for (const k of ['yaw', 'pitch', 'zoom', 'speed', 't', 'u', 'seed', 'lod']) if (opt[k] !== undefined) all[k] = +opt[k];
+if (opt.pre) {}
 if (opt.fx) all.fx = Object.fromEntries(opt.fx.split(',').map(f => [f, 1]));
 if (opt.held) all.held = { handR: opt.held };
 if (opt.turn) { const ids = opt.turn.split(','), yaws = (opt.yaws || '0,0.7,1.57,3.14').split(',').map(Number); jobs.push([{ cols: +opt.cols || yaws.length, w, h, all, cells: ids.flatMap(cast => yaws.map(yaw => ({ cast, yaw }))) }, rest[0]]); }
@@ -22,6 +23,7 @@ else if (opt.clips) { const [cast, list] = opt.clips.split('@'); const n = +opt.
 else if (opt.lineup) { let ids = opt.lineup === 'all' ? Object.keys(CAST) : opt.lineup === 'costumes' ? Object.entries(CAST).flatMap(([k, v]) => v[3].map(c => k + ':' + c)) : opt.lineup.split(','); jobs.push([{ cols: +opt.cols || 6, w, h, all, cells: ids.map(cast => ({ cast })) }, rest[0]]); }
 else for (let i = 0; i < rest.length; i += 2) jobs.push([JSON.parse(existsSync(rest[i]) ? readFileSync(rest[i], 'utf8') : rest[i]), rest[i + 1]]);
 
+if (opt.pre) for (const [j] of jobs) j.pre = opt.pre;
 const srv = await serve(0, { '/__studio/': here, '/__tmp/': '/tmp/' });
 const b = await browser();
 const p = await page(b, srv.url.replace(/\/games.*/, '/__studio/studio.html'), { verbose: true });

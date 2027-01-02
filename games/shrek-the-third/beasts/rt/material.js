@@ -7,7 +7,7 @@ import { KIND } from '../build/geo.js';
 // kind -> [layer, variation, sheen, pattern mode]
 // pattern: 0 variation only, 1 mask->c2, 2 plaid, 3 stripes, 4 tabby, 5 spots, 6 darken by mask
 const K = {
-  skin: ['skin', 0.10, 0.15, 0], cloth: ['weave', 0.16, 0.5, 0], leather: ['leather', 0.3, 0.1, 0], metal: ['metal', 0.18, 0, 0], hair: ['hair', 0.45, 0.6, 0], fur: ['fur', 0.35, 0.7, 0],
+  skin: ['skin', 0.10, 0.15, 0], cloth: ['weave', 0.16, 0.5, 0], leather: ['leather', 0.3, 0.1, 0], metal: ['metal', 0.18, 0, 0], hair: ['hair', 0.35, 0.5, 0], fur: ['fur', 0.35, 0.7, 0],
   eye: ['noise', 0, 0, 0], gloss: ['noise', 0.04, 0, 0], scales: ['scales', 0.6, 0.1, 6], wood: ['wood', 0.35, 0, 0], cookie: ['cookie', 0.35, 0.1, 0], mail: ['mail', 1, 0, 6],
   brocade: ['brocade', 1, 0.5, 1], velvet: ['wool', 0.12, 1.2, 0], feather: ['feather', 0.4, 0.4, 0], glow: ['noise', 0, 0, 0], mouth: ['noise', 0.1, 0, 0], knit: ['knit', 0.4, 0.6, 0],
   plaid: ['weave', 1, 0.4, 2], stripes: ['weave', 1, 0.4, 3], leaf: ['leaf', 0.6, 0.2, 1], horn: ['wood', 0.25, 0, 0], bark: ['bark', 0.8, 0, 6], quilt: ['quilt', 0.5, 0.4, 6],
@@ -111,7 +111,7 @@ if (kind == ${KIND.eye}) {
   cNrm = (dt.rg * 2.0 - 1.0) * vM0.w; cH = dt.b;
   float vary = vM2.y;
   if (pat == 0) cAlb *= 1.0 + (dt.a - 0.5) * vary * 1.6;
-  else if (pat == 1) { cAlb = mix(cAlb, vM1.rgb, dt.a * vary); if (kind == ${KIND.brocade} || kind == ${KIND.trim}) { cMetal = mix(cMetal * 0.2, max(cMetal, 0.55), dt.a); cRough = mix(cRough, 0.35, dt.a); } }
+  else if (pat == 1) { cAlb = mix(cAlb, vM1.rgb, dt.a * vary); if ((kind == ${KIND.brocade} || kind == ${KIND.trim}) && cMetal >= 0.0) { cMetal = mix(cMetal * 0.2, max(cMetal, 0.55), dt.a); cRough = mix(cRough, 0.35, dt.a); } cMetal = max(cMetal, 0.0); }
   else if (pat == 6) cAlb *= mix(1.0, 0.25 + 0.95 * dt.a, vary);
   else {
     vec2 q = duv; float m = 0.0; float w = fwidth(q.x) + fwidth(q.y);
@@ -138,7 +138,7 @@ if (kind == ${KIND.eye}) {
   // blush
   cAlb = mix(cAlb, cAlb * vec3(1.25, 0.55, 0.55), uFx1.w * vAux.y);
   // mud and soot
-  if (uFx1.x > 0.0) { float m = smoothstep(0.0, 0.12, uFx1.x * 1.3 - (nz.a * 0.8 + rp.y * 0.45) + 0.1); cAlb = mix(cAlb, vec3(0.16, 0.10, 0.05) * (0.7 + 0.6 * nz.b), m); cRough = mix(cRough, 0.45, m); cMetal *= 1.0 - m; cNrm = mix(cNrm, nz.rg * 2.0 - 1.0, m); cSss *= 1.0 - m; }
+  if (uFx1.x > 0.0) { float m = smoothstep(0.0, 0.1, uFx1.x * 1.05 - (nz.a * 0.9 + rp.y * 0.5) + 0.05); cAlb = mix(cAlb, vec3(0.16, 0.10, 0.05) * (0.7 + 0.6 * nz.b), m); cRough = mix(cRough, 0.45, m); cMetal *= 1.0 - m; cNrm = mix(cNrm, nz.rg * 2.0 - 1.0, m); cSss *= 1.0 - m; }
   if (uFx1.y > 0.0) { float m = clamp(uFx1.y * 1.4 - nz.a * 0.6, 0.0, 1.0); cAlb = mix(cAlb, vec3(0.025, 0.022, 0.02), m * 0.92); cRough = mix(cRough, 1.0, m); cMetal *= 1.0 - m; }
   if (uFx0.w > 0.0) { cAlb *= mix(1.0, 0.6, uFx0.w); cRough = mix(cRough, 0.12, uFx0.w * 0.85); }
   if (uFx2.z > 0.0) cAlb = mix(cAlb, cAlb * vec3(0.8, 1.1, 0.5), uFx2.z * 0.5);

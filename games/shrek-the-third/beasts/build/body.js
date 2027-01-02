@@ -9,7 +9,7 @@ export const BUILD = {
   chestW: 0.088, chestD: 0.062, waistW: 0.075, waistD: 0.055, pelW: 0.088, pelD: 0.062,
   belly: 0, bellyY: 0.3, bust: 0, pec: 0, butt: 0.15, trap: 0.5, hunch: 0,
   neck: 0.03, neckLen: 0.045, arm: 1, armR: 0.027, foreR: 0.022, wristR: 0.016, legR: 0.047, kneeR: 0.03, calfR: 0.031, ankR: 0.02,
-  hand: 1, foot: 1, fingers: 4, aPose: 0.75, shDrop: 0, stance: 1, fem: 0,
+  hand: 1, foot: 1, fingers: 4, aPose: 1.0, shDrop: 0, stance: 1, fem: 0,
 };
 
 export class Body {
@@ -50,8 +50,8 @@ export class Body {
       [0.04, pw, pd, pd * 1.02],
       [0.36, ww, wd, wd * 0.92],
       [0.68, cw, cd, cd * 0.95],
-      [0.86, Math.max(cw, shX * 0.98) * 1.0, cd * 0.9, cd * 0.92],
-      [0.97, lerp(cw, shX, 0.6) * (B.yoke ?? 0.86), cd * 0.66, cd * 0.74],
+      [0.86, Math.max(cw, shX * 1.0 + B.armR * H * 0.1), cd * 0.9, cd * 0.92],
+      [0.97, Math.max(lerp(cw, shX, 0.6) * (B.yoke ?? 0.86), shX * (B.yoke ?? 0.93)), cd * 0.66, cd * 0.74],
       [1 + top * 0.6, lerp(nr, shX, 0.25 + 0.3 * B.trap) , Math.max(nr * 1.15, cd * 0.42), Math.max(nr * 1.2, cd * 0.5)],
       [1 + top + 0.06, nr * 1.02, nr * 1.0, nr * 1.02],
     ];
@@ -69,7 +69,7 @@ export class Body {
     this.fl = (B.fl ?? 0.14) * H * B.foot;
     for (const [s, k] of [['L', 1], ['R', -1]]) {
       const sz = spineZ(shY) + (B.shZ || 0) * H;
-      const S0 = [shX * k, shY - (B.shY || 0.012) * H, sz];
+      const S0 = [shX * k, shY - (B.shY ?? 0.002 + B.armR * 0.6) * H, sz];
       const d = [this.armDir[0] * k, this.armDir[1], 0];
       const E0 = madd(S0, d, ua); E0[2] -= 0.004 * H; const W0 = madd(E0, d, fa); W0[2] += 0.004 * H;
       M.bone('shoulder' + s, 'chest', [shX * 0.25 * k, shY - 0.01 * H, sz]);
@@ -159,22 +159,27 @@ export class Body {
   // Arm parameter t: 0 shoulder, 1 elbow, 2 wrist. a: 0 = front (+Z), PI/2 = top (back of hand).
   armC(s, t) {
     const M = this.M, S0 = M.at('upperArm' + s), E0 = M.at('foreArm' + s), W0 = M.at('hand' + s);
+    if (t < 0) { // root runs back into the torso rather than up past the shoulder
+      const k = s === 'L' ? 1 : -1; return [S0[0] + k * t * this.ua * 0.9, S0[1] - t * this.ua * 0.3, S0[2]]; }
     return t < 1 ? madd(S0, sub(E0, S0), t) : madd(E0, sub(W0, E0), t - 1);
   }
   armR(t) {
     const B = this.B, H = this.H;
-    this._ar ||= curve1([[-0.3, B.armR * 0.7], [0, B.armR * 1.12], [0.2, B.armR * (B.delt ?? 1.15)], [0.55, B.armR], [1, B.foreR * 1.02], [1.25, B.foreR * 1.1], [1.7, lerp(B.foreR, B.wristR, 0.6)], [2, B.wristR], [2.3, B.wristR]]);
+    this._ar ||= curve1([[-0.4, B.armR * 0.7], [-0.15, B.armR * 0.92], [0.02, B.armR * 1.05], [0.22, B.armR * (B.delt ?? 1.1)], [0.55, B.armR], [1, B.foreR * 1.02], [1.25, B.foreR * 1.08], [1.7, lerp(B.foreR, B.wristR, 0.6)], [2, B.wristR], [2.3, B.wristR]]);
     return this._ar(t) * H;
   }
   armFrame(s) { const k = s === 'L' ? 1 : -1; return { k, d: [this.armDir[0] * k, this.armDir[1], 0], up: [this.armUp[0] * k, this.armUp[1], 0], f: [0, 0, 1] }; }
   arm(s, t, a, off = 0, rk = 1) {
     const F = this.armFrame(s), r = this.armR(t) * rk + off, c = this.armC(s, t);
-    const flat = lerp(1, 0.72, ss(1.3, 2, t));
-    return madd(madd(c, F.f, Math.cos(a) * r), F.up, Math.sin(a) * r * flat);
+    const flat = lerp(1, 0.72, ss(1.3, 2, t)), sa = Math.sin(a);
+    // flatten the deltoid crown so lowered arms don't hump above the shoulder line
+    const crown = sa > 0 ? 1 - (this.B.delFlat ?? 0.2) * ss(0.3, -0.1, t) : 1;
+    const up = t < 0.15 ? norm(mix(F.up, [0.3 * F.k, 1, 0], ss(0.15, -0.25, t))) : F.up;
+    return madd(madd(c, F.f, Math.cos(a) * r), up, sa * r * flat * crown);
   }
   armW(s, t) {
     const b = n => this.M.bi[n + s];
-    if (t < 0.25) { const k = ss(-0.25, 0.22, t); return wmix(wmix([this.M.bi.chest, 1], [b('shoulder'), 1], 0.6), [b('upperArm'), 1], 0.35 + 0.65 * k); }
+    if (t < 0.3) { const k = ss(-0.3, 0.28, t); return wmix(wmix([this.M.bi.chest, 1], [b('shoulder'), 1], 0.6), [b('upperArm'), 1], 0.1 + 0.9 * k); }
     if (t < 1.6) return wmix([b('upperArm'), 1], [b('foreArm'), 1], ss(0.82, 1.18, t));
     return wmix([b('foreArm'), 1], [b('hand'), 1], ss(1.85, 2.1, t));
   }
