@@ -30,12 +30,21 @@ for (const file of process.argv.slice(2)) {
     foff += Math.ceil(count * stride / 4) * 4; nv.push(v); na.push({ ...acc, bufferView: nv.length - 1 }); return na.length - 1;
   };
   for (const mesh of J.meshes) for (const p of mesh.primitives) {
+    // Vertex colours travel only with materials that ask for them.
+    const mx = J.materials?.[p.material]?.extras; if (p.attributes.COLOR_0 !== undefined && !mx?.vcol) delete p.attributes.COLOR_0;
     const ia = J.accessors[p.indices], ir = read(p.indices);
     const idx = Uint32Array.from(ia.componentType === 5125 ? new Uint32Array(ir.buffer) : ia.componentType === 5123 ? new Uint16Array(ir.buffer) : ir);
     const [remap, count] = Enc.reorderMesh(idx, true, true);
     const attrs = {};
     for (const [k, i] of Object.entries(p.attributes)) {
-      const a = J.accessors[i]; if (a.componentType !== 5126) throw new Error('unexpected ' + k);
+      const a = J.accessors[i];
+      if (k === 'COLOR_0') {
+        const n = NC[a.type], raw = read(i), src = a.componentType === 5126 ? new Float32Array(raw.buffer) : a.componentType === 5123 ? new Uint16Array(raw.buffer) : raw, sc = a.componentType === 5126 ? 255 : a.componentType === 5123 ? 255 / 65535 : 1;
+        const dst = new Uint8Array(count * 4).fill(255);
+        for (let q = 0; q < remap.length; q++) if (remap[q] !== 0xffffffff) for (let c = 0; c < 3; c++) dst[remap[q] * 4 + c] = Math.max(0, Math.min(255, Math.round(src[q * n + c] * sc)));
+        attrs[k] = add({ componentType: 5121, normalized: true, count, type: 'VEC4' }, dst, count, 4, 'ATTRIBUTES', null, 34962); continue;
+      }
+      if (a.componentType !== 5126) throw new Error('unexpected ' + k);
       const n = NC[a.type], src = new Float32Array(read(i).buffer), dst = new Float32Array(count * n);
       for (let q = 0; q < remap.length; q++) if (remap[q] !== 0xffffffff) for (let c = 0; c < n; c++) dst[remap[q] * n + c] = src[q * n + c];
       if (k === 'NORMAL') {

@@ -46,3 +46,5 @@ export const world_is_drawn_with_a_sane_camera = playing(u => u.loading || (u.sa
 export const track_is_whole_around_the_craft = playing(u => u.loading || u.track === 0 || (u.track === 1 && u.world.startsWith('run:')));
 export const world_textures_fit_the_tier = playing(u => u.tex >= 0 && u.tex <= (TEX_MB[u.tier] ?? 0));
 export const people_and_craft_are_present = playing(u => u.loading || (u.world.startsWith('run:') ? u.cast >= 0 && u.cast <= 8 : u.cast >= 1));
+// Every conversation shot so far kept the speaker's face in frame and lit.
+export const speaker_stays_framed_and_lit = playing(u => u.shot === 0 || u.shot === 1);

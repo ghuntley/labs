@@ -129,7 +129,7 @@ export function createProbes(R, globals) {
         for (let i = 0; i < 6; i++) { r3.setRenderTarget(cubeRT, i); r3.render(photoScene, cubeCam.children[i]); }
         r3.setRenderTarget(null); r3.autoClear = ac;
       }
-      if (p.rt && p.rt.width !== 3 * Math.max(size, 112)) { if (p.rt === P.rt) P.rt = null; p.rt.dispose(); p.rt = null; }
+      if (p.rt && p.rt.width !== Math.max(64, 2 ** Math.floor(Math.log2(size)))) { if (p.rt === P.rt) P.rt = null; p.rt.dispose(); p.rt = null; }
       p.rt = pmrem.fromCubemap(cubeRT.texture, p.rt);
       return p;
     },

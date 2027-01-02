@@ -17,6 +17,9 @@ import { Aliens } from './alien.js';
 import { Waters } from './water.js';
 import { Weather } from './weather.js';
 import { caustics } from './caustics.js';
+import { Fields } from './fields.js';
+import { will, groundOf } from './will.js';
+import { Scene } from './scene.js';
 import { makeRng, vec, dirOf, col, hex, num, clamp, isVec, wob, norm, NONE } from './util.js';
 
 export { TUNING, PALETTE };
@@ -116,7 +119,9 @@ export async function createFx(R) {
   fx.K = kit(fx);
   const K = fx.K, rnd = fx.rand;
   const lamps = new Lamps(fx);
-  root.add(env.grab.group, Dz.mesh, P.mesh, Rb.mesh);
+  fx.F = new Fields(fx);
+  fx.W = will(fx);
+  root.add(env.grab.group, fx.F.group, Dz.mesh, P.mesh, Rb.mesh);
   env.grab.wantDepth = level >= 1;
 
   // ------------------------------------------------------------ services for the recipes
@@ -363,6 +368,8 @@ export async function createFx(R) {
   fx.auras = new Auras(fx);
   fx.aliens = new Aliens(fx);
   fx.weather = new Weather(fx);
+  fx.scene = new Scene(fx);
+  fx.actorAt = (p, r) => fx.scene.actorAt(p, r);
 
   const _f = new THREE.Vector3(), _c = new THREE.Vector3();
   function see(cam) {
@@ -391,6 +398,7 @@ export async function createFx(R) {
       for (const t of due) t.fn();
     }
     for (let i = fx.blasts.length - 1; i >= 0; i--) { const b = fx.blasts[i]; b.t += dt; const k = b.t / b.dur; if (k >= 1) { fx.blasts.splice(i, 1); continue; } b.r = b.R * (1 - (1 - k) ** 2.5); P.blasts.push(b); }
+    fx.scene?.update(dt);
     fx.waters.update(dt);
     fx.weather.update(dt);
     fx.emitters.update(dt);
@@ -401,9 +409,9 @@ export async function createFx(R) {
     lamps.update(dt);
     env.update(dt, cam);
     P.update(dt); P.blasts.length = 0;
-    Dz.update(dt); Rb.update(dt);
-    Dz.u.fxBend.value = T.on.distortion ? fx.motionK() : 0;
-    const nd = Dz.draw();
+    Dz.update(dt); Rb.update(dt); fx.F.update(dt);
+    Dz.u.fxBend.value = env.u.fxBendK.value = T.on.distortion ? fx.motionK() : 0;
+    const nd = Dz.draw() + fx.F.draw() + (fx.wantsGrab ? 1 : 0); fx.wantsGrab = false;
     if (!T.on.distortion && !T.on.shimmer) Dz.mesh.visible = false;
     P.draw(cam); Rb.draw();
     const early = level >= 1 && fx.waters.refracts;
@@ -420,6 +428,7 @@ export async function createFx(R) {
   function clear() {
     fx.timers.length = 0; fx.blasts.length = 0; fx.flashLog.length = 0; fx.load = 0; fx.lastCurtain = null; fx.lastShot = null;
     fx.emitters.clear(); fx.beams.clear(); fx.auras.clear(); fx.aliens.clear(); fx.waters.clear(); fx.weather.clear(); fx.debris.clear();
+    fx.F.clear(); fx.scene?.clear(); fx.ctx = null; fx.W.ground = groundOf(null, null);
     P.clear(); Dz.clear(); Rb.clear(); lamps.clear();
     fx.decals.forEach(dropDecal); fx.decals.length = 0;
     fx.debris.world.boxes.length = 0; fx.debris.world.collide = null;
@@ -448,7 +457,7 @@ export async function createFx(R) {
       // compile the programs now rather than on the first shot
       if (R.renderer?.compile && R.camera && level > 0) {
         const warm = new THREE.Group(), tmp = [];
-        const show = [P.mesh, Dz.mesh, Rb.mesh]; const was = show.map(m => m.visible); show.forEach(m => (m.visible = true));
+        const show = [P.mesh, Dz.mesh, Rb.mesh, ...fx.F.group.children]; const was = show.map(m => m.visible); show.forEach(m => (m.visible = true));
         try {
           if (has(/beam|clash|tune/)) tmp.push(api.beam({ from: [0, -900, 0], to: [0, -900, 1] }));
           if (has(/aura|tunable|held|shield/)) tmp.push(api.aura(null, { pos: [0, -900, 0], kind: 'shield' }));
@@ -468,6 +477,10 @@ export async function createFx(R) {
       }
       return api;
     },
+
+    // Called by the stage before a set is built, and again once it stands.
+    load: info => fx.scene.load(info),
+    attach: ctx => fx.scene.attach(ctx),
 
     // Returns false for a name it does not know.
     burst(name, o = {}) {
@@ -541,7 +554,7 @@ export async function createFx(R) {
     update, clear,
     dispose() {
       clear();
-      for (const s of [fx.debris, fx.beams, fx.auras, fx.aliens, fx.weather, lamps, P, Dz, Rb]) s.dispose();
+      for (const s of [fx.debris, fx.F, fx.beams, fx.auras, fx.aliens, fx.weather, lamps, P, Dz, Rb]) s.dispose();
       fx.surf.dispose(); env.dispose(); tex.dispose(); root.removeFromParent();
     },
   };

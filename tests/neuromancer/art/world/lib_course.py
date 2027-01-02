@@ -67,45 +67,48 @@ def arcband(r0, r1, d, a0, a1, n=12, bev=0.0):
 
 
 # ------------------------------------------------------------------ gates and pickups
-@piece(aor=1)
+@piece(aor=0.6)
 def c_gate(g):
-    """Matrix gate of radius 5: six armoured arcs around a ring of light."""
-    dk = Mat('hull2', '#30343e', sc=0.8); sh = Mat('clean', '#a8b0bc', sc=0.8)
-    for i in range(6):
-        a = i * TAU / 6
-        g.add(dk, arcband(5.15, 5.75, 0.7, a + 0.08, a + TAU / 6 - 0.08, 8, 0.06))
-        g.add(sh, arcband(5.7, 6.0, 0.4, a + 0.25, a + TAU / 6 - 0.25, 6, 0.05))
-        g.add(lit(6), arcband(4.98, 5.15, 0.3, a + 0.1, a + TAU / 6 - 0.1, 8))
-        g.add(lit(3), arcband(5.35, 5.45, 0.74, a + 0.2, a + 0.5, 4))
+    """Matrix gate of radius 5: a slender machined hoop with four clamp nodes and a hairline of light."""
+    dk = Mat('brushed', '#2c3038', 0.3, 1.0); sh = Mat('clean', '#b4bac4', sc=0.6)
+    g.add(dk, arcband(5.06, 5.2, 0.22, 0, TAU, 72))
+    g.add(lit(3), arcband(5.02, 5.06, 0.08, 0, TAU, 72))
+    for i in range(4):
+        a = i * TAU / 4 + PI / 4
+        g.add(sh, arcband(5.24, 5.36, 0.3, a + 0.12, a + 0.62, 8, 0.02))
+        g.add(dk, arcband(5.3, 5.34, 0.12, a + 0.75, a + 1.45, 10))
+        g.add(lit(2.5), arcband(5.4, 5.43, 0.06, a + 0.8, a + 1.1, 6))
         with g.at(rz=a):
-            g.add(sh, prism([(4.9, 0), (5.6, -0.45), (6.9, -0.15), (7.3, 0), (6.9, 0.15), (5.6, 0.45)], 0.9, 0.08))
-            g.add(lit(6), prism([(5.7, -0.12), (6.8, 0), (5.7, 0.12)], 0.94))
-            g.add(dk, prism([(6.0, -0.1), (6.6, -0.1), (6.6, 0.1), (6.0, 0.1)], 1.8, 0.04))
+            g.add(dk, prism([(4.92, 0), (5.15, -0.2), (5.75, -0.12), (6.05, 0), (5.75, 0.12), (5.15, 0.2)], 0.5, 0.04))
+            g.add(sh, prism([(5.3, -0.16), (5.8, -0.08), (5.8, 0.08), (5.3, 0.16)], 0.62, 0.03))
+            g.add(lit(5), prism([(5.0, 0), (5.2, -0.07), (5.2, 0.07)], 0.54))
+            g.cc(dk, 5.5, 0, 0, 0.12, 0.1, 1.3, 0.02)
+            for s in (-1, 1): g.cc(lit(4), 5.5, 0, s * 0.66, 0.08, 0.06, 0.04, 0)
 
 
-@piece(aor=1)
+@piece(aor=0.6)
 def c_ring(g):
-    """Navigation ring of radius 5 built from floating buoys."""
-    sh = enamel('#d8d8d0'); dk = iron('#30343a')
-    for i in range(8):
-        a = i * TAU / 8
+    """Navigation ring of radius 5: four compact beacons holding a faint hoop."""
+    sh = enamel('#c8c8c0'); dk = iron('#30343a')
+    for i in range(4):
+        a = i * TAU / 4 + PI / 4
         with g.at(rz=a):
-            g.add(sh, hard([sec(z, [(0, 1), (1, 0.3), (0.8, -1), (0, -1)], w, w, 0, 5.5) for z, w in ((-0.6, 0.12), (-0.3, 0.3), (0.3, 0.3), (0.6, 0.15))], 0.04))
-            g.cc(dk, 5.85, 0, 0, 0.3, 0.2, 0.5, 0.03); g.add(lit(8), arcband(5.1, 5.25, 0.5, -0.05, 0.05, 2))
-            g.rod(dk, (5.9, 0, 0), (6.6, 0, 0.3), 0.03, 4); g.ball(lit(8), 6.6, 0, 0.3, 0.09, 6)
-        g.add(lit(4), arcband(5.42, 5.52, 0.1, a + 0.1, a + TAU / 8 - 0.1, 8))
+            g.add(sh, hard([sec(z, [(0, 1), (1, 0.3), (0.8, -1), (0, -1)], w, w, 0, 5.3) for z, w in ((-0.4, 0.06), (-0.2, 0.16), (0.2, 0.16), (0.4, 0.08))], 0.02))
+            g.add(dk, arcband(5.12, 5.2, 0.16, -0.16, 0.16, 6)); g.add(lit(5), arcband(5.07, 5.12, 0.1, -0.14, 0.14, 6))
+            g.rod(dk, (5.45, 0, 0), (5.9, 0, 0.2), 0.02, 4); g.ball(lit(6), 5.9, 0, 0.2, 0.06, 6)
+        g.add(lit(2), arcband(5.13, 5.16, 0.04, a + 0.25, a + TAU / 4 - 0.25, 14))
 
 
-@piece(aor=1)
+@piece(aor=0.6)
 def c_sqgate(g):
     """Square docking gate, half width 5."""
-    dk = Mat('hull2', '#50545a'); sh = enamel('#c8a020')
+    dk = Mat('hull2', '#50545a'); sh = enamel('#b89030')
     for i in range(4):
         with g.at(rz=i * PI / 2):
-            g.add(sh, prism([(5.0, 2.6), (5.0, 5.0), (2.6, 5.0), (2.6, 5.6), (5.6, 5.6), (5.6, 2.6)], 0.6, 0.06))
-            g.add(lit(7), prism([(4.85, 2.8), (4.85, 4.85), (2.8, 4.85), (2.8, 5.0), (5.0, 5.0), (5.0, 2.8)], 0.3))
-            g.cc(dk, 5.3, 0, 0, 0.25, 5.2, 0.25, 0.03); g.cc(lit(4), 5.15, 0, 0, 0.08, 4.6, 0.1, 0)
-            g.cc(dk, 5.8, 5.8, 0, 0.7, 0.7, 1.2, 0.08); g.ball(lit(8), 5.8, 5.8, 0.65, 0.2, 8)
+            g.add(sh, prism([(5.0, 3.4), (5.0, 5.0), (3.4, 5.0), (3.4, 5.25), (5.25, 5.25), (5.25, 3.4)], 0.3, 0.03))
+            g.add(lit(4), prism([(4.92, 3.5), (4.92, 4.92), (3.5, 4.92), (3.5, 5.0), (5.0, 5.0), (5.0, 3.5)], 0.14))
+            g.cc(dk, 5.12, 0, 0, 0.1, 6.8, 0.1, 0.02); g.cc(lit(2), 5.06, 0, 0, 0.03, 6.0, 0.05, 0)
+            g.cc(dk, 5.35, 5.35, 0, 0.4, 0.4, 0.7, 0.05); g.ball(lit(5), 5.35, 5.35, 0.38, 0.1, 8)
 
 
 @piece(aor=0.3, nolod=1)

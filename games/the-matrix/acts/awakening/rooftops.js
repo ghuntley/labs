@@ -45,7 +45,7 @@ export default {
         frame(g, t2, 'cu', { ang: 50, el: -15, x: -0.3, clip: false }); await g.say('alley.1');
       }, { keep: true });
       const lx = -96 - ESCAPE.out - 0.3; t2.look(null); t2.place([lx, ESCAPE.y, 12, Math.PI / 2]);
-      st.lit = { who: 'trinity', h: 2, key: 0.8, rim: 2.2, ang: 50 };
+      st.lit = { who: 'trinity', h: 2, key: 0.6, rim: 2.4, ang: 70 };
       // From above and along the wall, so the stairs and the alley drop away behind her.
       const tall = tallness(aspectOf(g));
       g.cam.drive(c => {
@@ -60,13 +60,13 @@ export default {
     } },
 
     { id: 'chase', title: 'Across the rooftops', film: [242, 274], set: 'awk-roofs', async run(g) {
-      start(g, { lit: { who: 'trinity', h: 2.4, key: 0.75, rim: 2.2, follow: true } }); g.music('chase', { level: 0.9 });
+      start(g, { lit: { who: 'trinity', h: 2.4, key: 0.6, rim: 2.4, follow: true } }); g.music('chase', { level: 0.9 });
       const tr = hero(g, 'trinity', 'start', OUT);
       const br = npc(g, 'brown', 'brown', [-95.5, 1, 12, Math.PI / 2], { visible: false, held: { handR: 'deagle' } });
       const C = [1, 2, 3].map(i => { const c = armed(g, 'cop' + i, [-95.5, 1, 12, Math.PI / 2], i); c.show(false); return c; });
       await scene(g, async () => {
         tr.run([-86, 1, 12], { direct: true });
-        await shot(g, [-83, 4.2, 13], [-92, 2, 12], { fov: 45, dur: q(g, 2), to: { pos: [-81, 3.4, 12.5] }, track: tr, trackUp: 1.1, aperture: 'wide' });
+        await shot(g, [-84, 2.1, 14.6], [-92, 2, 12], { fov: 38, dur: q(g, 2), to: { pos: [-82.5, 2.4, 14.2] }, track: tr, trackUp: 1.2, aperture: 0.2 });
         br.show(); br.place([-95.4, 1, 13, Math.PI / 2]); C[0].show(); C[0].place([-95.2, 1, 11.4, Math.PI / 2]);
         frame(g, C[0], 'ms', { at: [-92.3, 1.6, 12.6], h: 1.6, x: -0.2 }); await g.say('chase.1');
       });
@@ -90,13 +90,13 @@ export default {
         g.music('bullet_time', { level: 1 }); g.sfx('whoosh_cine'); g.slowmo(0.45, 0, { now: true });
         tr.anim('leap', { dur: 2.2, hold: true });
         const fly = g.leap(tr, [3, -3, 171], 2.2, { arc: 4.5, stay: true });
-        st.lit = { who: 'trinity', h: 2.2, key: 1.3, rim: 2.4, color: '#ffd8b0', ang: 60, el: 10 }; st.chasm = 0.8;
+        st.lit = { who: 'trinity', h: 2.2, key: 1.0, rim: 2.8, color: '#d8e8c8', rimColor: '#60f0d0', ang: 70, el: 10, spec: 0.8 }; st.chasm = 0.8;
         // The rolled tracking shot: looking steeply down the canyon, with a facade dropping away beneath her
         // to the traffic. Upright screens need no roll.
         const roll = lerp(1.45, 0.15, tallness(aspectOf(g)));
         g.cam.drive(c => {
           const u = clamp((tr.pos[2] - 150) / 20, 0, 1), p = tr.pos;
-          c.pos = [p[0] + 1.7, p[1] + 3.3, p[2] + lerp(1.3, -1.3, u)]; c.look = [p[0], p[1] + 0.85, p[2] + 0.3]; c.fov = 58; c.roll = roll; softLens(c);
+          c.pos = [p[0] + 2.0, p[1] + 3.6, p[2] + lerp(1.3, -1.3, u)]; c.look = [p[0], p[1] + 0.85, p[2] + 0.3]; c.fov = 50; c.roll = roll; softLens(c);
         });
         await fly; st.lit = null; st.chasm = 0; g.slowmo(1); g.cam.roll = 0; g.music('chase', { level: 0.8 });
         shot(g, [6, -2.5, 176.5], [3, -2.3, 171.5], { fov: 45, aperture: 0.1 }); g.sfx('land_hard'); g.fx('land_dust', { pos: [...tr.pos], scale: 1.5 }); g.shake(0.4);
@@ -139,8 +139,8 @@ export default {
         g.slowmo(1); g.cam.roll = 0; st.beacon = 0; mood(g, INSIDE);
         g.prop('glass').destroy({ dir: [0, 0, 1], force: 8 }); g.sfx('glass_break'); g.sfx('wood_break'); g.shake(0.8); g.freeze(0.08);
         shot(g, [5.5, 2.5, 216.5], [2, -3, 211], { fov: 65, aperture: 'wide' });
-        tr.anim('roll', { dur: 1 }); await g.leap(tr, [0, -3, 212], 0.5, { arc: 0.3, stay: true }); g.sfx('body_fall');
-        await g.leap(tr, [2, -6, 213.5], 0.6, { arc: 0.4, stay: true }); g.sfx('body_fall'); g.shake(0.4);
+        tr.anim('roll', { dur: 1.15 }); await g.leap(tr, [2, -3, 211], 0.5, { arc: 0.3, stay: true }); g.sfx('body_fall');
+        await g.leap(tr, [2, -6, 214.5], 0.6, { arc: 0.4, stay: true }); g.sfx('body_fall'); g.shake(0.4);
         tr.stopAnim(); tr.pose('down'); tr.yaw = Math.PI; await hold(g, 0.6);
       }, { keep: true });
     } },
@@ -149,14 +149,14 @@ export default {
       start(g, { inside: 1, mood: { key: 0.6, rim: 1.2, color: '#ffd8b0', rimColor: '#60d0d0' } }); mood(g, INSIDE);
       g.prop('glass').show(false); g.music('none');
       // On her back with her feet toward the window, both pistols trained on it.
-      const at = [2.6, -6, 214, Math.PI];
+      const at = [2.3, -6, 215, Math.PI];
       const tr = seat(hero(g, 'trinity', at, { kit: 'awakened', control: 'none' }), at, 'down');
       tr.hold('pistol'); tr.hold('pistol', 'handL'); tr.aim = { to: STAIR.win, w: 1 }; tr.effect('blood', 0.3); tr.emote('pain', 0.6);
       g.emit('dust_motes', { pos: [2, -2, 210], size: [3, 4, 4] });
-      const eye = [2.6, -5.6, 214.6];
+      const eye = [2.1, -5.5, 215.6];
       await scene(g, async () => { tr.show(false); shot(g, eye, STAIR.win, { fov: 50, dur: 2, to: { fov: 44 }, aperture: 'wide' }); g.sfx('breath'); await hold(g, 1.2); }, { keep: true });
       // Cover the window until it is clear nobody followed.
-      await lookAround(g, eye, Math.PI + 0.25, [{ at: STAIR.win, label: 'Hold your aim on the window', r: 0.2 }], { label: 'Cover the window', limit: 0.8, pitch: 0.3, dwell: 1.6, fov: 50 });
+      await lookAround(g, eye, Math.PI + 0.2, [{ at: STAIR.win, label: 'Hold your aim on the window', r: 0.2 }], { label: 'Cover the window', limit: 0.8, pitch: 0.45, dwell: 1.6, fov: 50 });
       tr.show();
       await scene(g, async () => { frame(g, tr, 'cu', { yaw: 180, ang: 25, el: 35, h: 0.6, x: 0.2, y: 0.1, dur: 3 }); await g.say('stair.1'); }, { keep: true });
       tr.aim = null; tr.hold(null); tr.hold(null, 'handL');
@@ -176,9 +176,10 @@ export default {
       await scene(g, async () => {
         reveal(g, 0.4); tr.place([8.6, 0, -0.3, -0.8]); tr.walk([7.4, 0, 2.5], { direct: true });
         await shot(g, [8.6, 1.5, -3.2], [7.6, 1.4, 4], { fov: 42, dur: q(g, 1.8), aperture: 0.2 });
-        g.sfx('skid'); g.sfx('engine'); truck.set({ pos: [-7, 0, 96], yaw: Math.PI });
-        shot(g, [3.5, 1.0, 70], [-3, 2.2, 84], { fov: 45, aperture: 'wide' });
-        await drive(g, truck, [[-6, 0, 86], [-3, 0, 80], [0, 0, 76]], 10, { from: 8 });
+        g.sfx('skid'); g.sfx('engine'); truck.set({ pos: [-4, 0, 92], yaw: Math.PI }); st.beams = 0.3; st.head = 0.6;
+        // Low and off to one side, so the truck swings out from under the viaduct in three-quarter view.
+        shot(g, [-9.5, 0.9, 66], [-4, 2.2, 84], { fov: 42, dur: 2.2, to: { look: [0.5, 1.8, 75] }, aperture: 'wide' });
+        await drive(g, truck, [[-4, 0, 84], [-2, 0, 78.5], [2, 0, 75]], 10, { from: 9 }); st.beams = 0.6; st.head = 1;
         st.ring = 1; g.sfx('phone_ring', { pos: BOOTH });
         truck.set({ pos: [-1, 0, 110], yaw: Math.PI }); shot(g, [3.2, 1.5, 57.5], [5.8, 1.4, 62], { fov: 34, dur: 1.6, to: { fov: 26 } }); await hold(g, 1.3);
         shot(g, [5.75, 1.5, 61.8], [6.15, 1.4, 62], { fov: 30, dur: 1, to: { fov: 26 } }); g.sfx('phone_ring', { pos: BOOTH }); await hold(g, 0.8);
@@ -217,7 +218,7 @@ export default {
     } },
 
     { id: 'wreck', title: 'The next target', film: [351, 402], set: 'awk-booth', async run(g) {
-      const st = start(g, { glare: 0, head: 0.25, beams: 0.4, mood: { key: 0.55, rim: 1.8, color: '#c0e0e8', rimColor: '#a0f0ff' } }); g.music('dread', { level: 0.4 });
+      const st = start(g, { glare: 0, head: 0.35, beams: 0.5, backlight: 1, mood: { key: 0.55, rim: 1.8, color: '#c0e0e8', rimColor: '#a0f0ff' } }); g.music('dread', { level: 0.4 });
       g.prop('booth').show(false); g.prop('wreck').show(); const hs = g.prop('handset').show(); g.prop('truck').set({ pos: [2.4, 0, 66.5], yaw: Math.PI });
       g.emit('smoke', { pos: [3.2, 1.2, 70.5], scale: 0.8, opacity: 0.3, color: [0.1, 0.1, 0.1] });
       const sm = hero(g, 'smith', [4.2, 0, 63.5, -2.6], { walkOnly: true, outdoor: true });
@@ -232,9 +233,9 @@ export default {
       ] });
       sm.show();
       const jo = npc(g, 'jones', 'jones', [0.5, 0, 53, 0]), br = npc(g, 'brown', 'brown', [4.5, 0, 52, 0]);
-      const S3 = [[3.0, 0, 59.6, Math.PI], [1.9, 0, 60.0, Math.PI], [4.1, 0, 60.0, Math.PI]];
-      const three = (a, o, i, d) => { st.lit = { who: 'smith', h: 2.2, key: 0.5, rim: 1.8 }; shot(g, [3.0, 1.15, 55.6], [3.0, 1.45, 60], { fov: 36, dur: d, to: { pos: [3.0, 1.2, 56] }, linear: true, aperture: 0.2, span: 3.2 }); };
-      const one = (ang, x) => (a, o, i, d) => frame(g, a, 'mcu', { ang, x, el: -5, dur: d + 1 });
+      const S3 = [[3.3, 0, 59.6, Math.PI], [1.7, 0, 60.5, Math.PI - 0.15], [4.3, 0, 60.2, Math.PI + 0.15]];
+      const three = (a, o, i, d) => { st.lit = { who: 'smith', h: 2.2, key: 0.35, rim: 2.4, ang: 80 }; shot(g, [3.1, 1.3, 55.2], [3.0, 1.45, 60], { fov: 30, dur: d, to: { pos: [3.08, 1.32, 55.6] }, linear: true, aperture: 0.3, span: 3.2 }); };
+      const one = (ang, x) => (a, o, i, d) => frame(g, a, 'cu', { ang, x, el: -5, h: 0.48, dur: d + 1 });
       await scene(g, async () => {
         sm.walk(S3[0]); jo.walk(S3[1]); br.walk(S3[2]); three(0, 0, 0, 2); await hold(g, 1.5);
         sm.place(S3[0]); jo.place(S3[1]); br.place(S3[2]);

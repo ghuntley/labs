@@ -477,7 +477,7 @@ The architecture, the rooms behind the windows, the grime, the billboards and ev
 
 ## fx assets
 
-All textures here are generated procedurally by `tests/dark-city/fx/bake.py`. No third-party assets.
+All textures here are generated procedurally by `tests/dark-city/fx/bake.py` and the scripts in `tests/dark-city/fx/art/`. No third-party assets.
 
 ---
 

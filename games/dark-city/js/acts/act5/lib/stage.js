@@ -1,5 +1,5 @@
 // Cameras and small commands for restaging scenes.
-import { clamp, lerp, smooth, yawTo, dist2 } from '../../../core/util.js';
+import { clamp, lerp, smooth, damp, wrap, yawTo, dist2 } from '../../../core/util.js';
 import { T } from './tuning.js';
 export * from '../../../core/dsl.js';
 
@@ -7,65 +7,155 @@ const L = c => (c == null ? [] : Array.isArray(c) ? c.flat(Infinity).filter(x =>
 export const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const who = (g, id) => (id === 'me' ? g.me : g.actors.get(id));
 
-// A fixed or travelling shot.
-export const shot = (pos, at, o = {}) => ({ pos, at, fov: 45, ap: 0.25, ...o });
+const RAD = Math.PI / 180;
+const ASPECT = 16 / 9;
+
+// What a shot carries besides its camera: `ref` (the second of the film it answers), `cue` (how its faces are lit),
+// `subject` (the person it favours), `focus` and `exp` (a trim on exposure).
+const carried = (v, o, who) => {
+  if (o.ref) v.ref = o.ref;
+  if (o.cue !== undefined) v.cue = o.cue;
+  if (o.subject !== undefined || who) v.subject = o.subject !== undefined ? o.subject : who;
+  if (o.focus !== undefined) v.focus = o.focus;
+  if (o.tag) v.tag = o.tag;
+  if (o.exp !== undefined) v.exp = o.exp;
+  if (o.light !== undefined) v.light = o.light;
+  return v;
+};
+export const carry = carried;
+
+// A fixed or travelling shot. o.x, o.y move the subject off centre (-1..1 across and up the frame).
+export const shot = (pos, at, o = {}) => {
+  const s = { pos, at, fov: 40, ap: 0.25, ...o };
+  if (o.ref || o.cue !== undefined || o.subject !== undefined || o.focus !== undefined || o.tag || o.exp !== undefined || o.x || o.y || o.drift) {
+    const plain = { ...s };
+    s.fn = (g, t, rig) => {
+      const v = rig.authored(g, plain, t);
+      if (o.x || o.y) { v.focus = Math.hypot(v.at[0] - v.pos[0], v.at[1] - v.pos[1], v.at[2] - v.pos[2]); v.at = compose(v.pos, v.at, o.x || 0, o.y || 0, v.fov, g.aspect); }
+      if (o.drift) drift(v, t, o.drift * (g.motionK ?? 1));
+      return carried(v, o);
+    };
+  }
+  return s;
+};
 // One that creeps toward its subject.
 export const push = (pos, at, k = 0.12, o = {}) => shot(pos, at, { to: mix(pos, at, k), dur: T.pushSec, ...o });
 
+// Where to aim from `pos` so that `p` falls at (sx, sy) in the frame.
+export function compose(pos, p, sx, sy, vfov, aspect = ASPECT) {
+  const dx = p[0] - pos[0], dy = p[1] - pos[1], dz = p[2] - pos[2], L = Math.hypot(dx, dy, dz) || 1e-3;
+  const ty = Math.tan(vfov * RAD / 2), tx = ty * aspect;
+  const yaw = Math.atan2(dx, dz), pitch = Math.asin(clamp(dy / L, -1, 1));
+  const ox = sx * tx, oy = sy * ty, n = Math.hypot(ox, oy, 1), a = Math.atan(oy), k = Math.hypot(1, oy) / n;
+  const pt = Math.asin(clamp(Math.sin(pitch) / k, -1, 1)) - a, y = yaw + Math.atan2(ox, Math.cos(pt) - oy * Math.sin(pt));
+  return [pos[0] + Math.sin(y) * Math.cos(pt) * L, pos[1] + Math.sin(pt) * L, pos[2] + Math.cos(y) * Math.cos(pt) * L];
+}
+// The lens that shows `h` metres of height at distance d.
+export const lens = (h, d) => 2 * Math.atan(h / 2 / Math.max(0.05, d)) / RAD;
+// The faint wander of a camera on an operator's shoulder.
+export function drift(v, t, k = 1) {
+  const a = T.driftRad * k, d = Math.hypot(v.at[0] - v.pos[0], v.at[1] - v.pos[1], v.at[2] - v.pos[2]) * a;
+  v.at = [v.at[0] + (Math.sin(t * 0.9) + Math.sin(t * 2.3 + 1) * 0.4) * d, v.at[1] + (Math.sin(t * 1.3 + 2) + Math.sin(t * 3.1) * 0.3) * d * 0.7, v.at[2] + Math.sin(t * 0.7 + 4) * d];
+  return v;
+}
+
 // Corrections to where the director guesses the head is: [up, forward].
 const POSED = { cower: [0.22, 0.3], kneel: [0, 0.15], crouch: [-0.12, 0.3], sitGround: [0, -0.05], sitSlump: [-0.18, 0.3], sleepSlump: [-0.2, 0.3], leanWall: [-0.05, -0.1], recline: [-0.15, -0.3], hover: [0.2, 0.1], tuneStrain: [-0.1, 0.2] };
-export function head(a) {
+// Where someone's eyes are: measured from the figure when one is drawn, guessed otherwise.
+export function head(a, g) {
+  const seen = g?.eyes?.(a); if (seen) return seen;
   const h = a.head(), p = a.pose || '', k = a.h / 1.8, [up, fw] = /^lie/.test(p) ? [-0.1, -0.6] : POSED[p] || [0, 0];
   h[0] += Math.sin(a.yaw) * fw * k; h[1] += up * k; h[2] += Math.cos(a.yaw) * fw * k; return h;
 }
-const SIZES = { ecu: [0.8, 0.02, 32, 0.9], cu: [1.2, 0.05, 34, 0.8], mcu: [1.65, 0.15, 36, 0.65], ms: [2.4, 0.35, 40, 0.5], mls: [3.4, 0.65, 42, 0.35], fs: [4.8, 0.8, 45, 0.2], ws: [8, 0.6, 50, 0.1] };
-const memo = () => { let m = null; return (g, t, make) => { if (!m || m.g !== g || t < m.t) m = { g, ...make() }; m.t = t; return m; }; };
-const ease = (t, o) => (o.linear ? clamp(t / (o.dur || T.pushSec), 0, 1) : smooth(t / (o.dur || T.pushSec)));
-const rollOf = (o, u) => lerp(o.roll || 0, o.roll2 ?? o.roll ?? 0, u);
+// The way a face points.
+export const facing = (a, g) => {
+  const f = g?.eyes?.(a)?.yaw; if (f !== undefined) return f;
+  const y = a.faceTo ?? a.yaw;
+  return a.look ? y + clamp(wrap(yawTo(a.p, a.look) - y), -1.1, 1.1) : y;
+};
 
-// A composed shot of one person. o: a (off their facing), to (face from the line to someone), abs, d, up, drop, fov, roll, push, swing, side, track.
+// [metres of height in frame, where the eyes sit up the frame, lens in degrees, aperture]
+export const SIZES = {
+  ecu: [0.36, 0.12, 20, 1.0], cu: [0.5, 0.2, 22, 0.9], mcu: [0.72, 0.3, 26, 0.75], ms: [1.08, 0.4, 30, 0.6],
+  mls: [1.6, 0.46, 34, 0.4], fs: [2.6, 0.5, 38, 0.25], ws: [5, 0.3, 44, 0.1],
+};
+const memo = () => { let m = null; return (g, t, make) => { if (!m || m.g !== g || t < m.t) m = { g, t, ...make() }; m.dt = Math.max(0, t - m.t); m.t = t; return m; }; };
+const ease = (t, o) => (o.linear ? clamp(t / (o.dur || T.pushSec), 0, 1) : smooth(t / (o.dur || T.pushSec)));
+const rollOf = (o, u, g) => lerp(o.roll || 0, o.roll2 ?? o.roll ?? 0, u) * (0.3 + 0.7 * (g?.motionK ?? 1));
+// Holds a framing, giving way slowly when the subject shifts.
+const hold = (m, key, now, o) => {
+  if (o.track) return now;
+  const h = m[key]; if (o.lock) return h;
+  for (let i = 0; i < 3; i++) h[i] = damp(h[i], now[i], m.t < 0.25 ? 12 : T.frameFollowPerSec, m.dt);
+  return h;
+};
+// Room before a face: the subject sits away from the side they look toward.
+const lead = (face, yaw, k = T.leadRoom) => -clamp(Math.sin(wrap(face - yaw)) * 1.6, -1, 1) * k;
+
+// A composed shot of one person.
+// o: a (off their facing), to (face from the line to someone), abs, back (a point to keep behind them), d, h (metres in frame), up, x, y, fov, roll, push, swing, track.
 export function on(id, size = 'ms', o = {}) {
-  const [d0, drop, fov, ap] = SIZES[size] || SIZES.ms, M = memo();
-  return { fn(g, t, rig) {
+  const [h0, y0, fov0, ap] = SIZES[size] || SIZES.ms, M = memo();
+  return { ref: o.ref, fn(g, t, rig) {
     const a = who(g, id); if (!a) return { pos: [0, 2, 5], at: [0, 1, 0], fov: 50 };
-    const m = M(g, t, () => ({ h: head(a), yaw: o.abs ?? ((o.to ? yawTo(a.p, g.pos(o.to)) : a.faceTo ?? a.yaw) + (o.a ?? 0.4)) }));
-    const h = o.track ? head(a) : m.h, u = ease(t, o), d = (o.d || d0) * (1 - (o.push ?? 0.08) * u), yaw = m.yaw + (o.swing || 0) * u;
-    const c = [h[0], h[1] - (o.drop ?? drop), h[2]];
-    let pos = [c[0] + Math.sin(yaw) * d, c[1] + (o.up || 0) + (o.rise || 0) * u, c[2] + Math.cos(yaw) * d];
-    if (o.fit !== false) pos = rig.fit(g, c, pos, 0.2);
-    pos[1] = Math.max(pos[1], a.p[1] + 0.25);
-    const s = o.side || 0;
-    return { pos, at: [c[0] + Math.cos(yaw) * s, c[1], c[2] - Math.sin(yaw) * s], fov: lerp(o.fov || fov, o.fov2 || o.fov || fov, u), ap: o.ap ?? ap, roll: rollOf(o, u) };
+    const m = M(g, t, () => {
+      const h = head(a, g).slice(), yaw = o.abs ?? (o.back ? yawTo(g.pos(o.back), h) + (o.a || 0) : (o.to ? yawTo(a.p, g.pos(o.to)) : a.faceTo ?? a.yaw) + (o.a ?? 0.4));
+      const face = o.to ? yawTo(a.p, g.pos(o.to)) : facing(a, g);
+      return { h, yaw, x: o.x ?? lead(face, yaw, h0 > 2 ? 0.1 : T.leadRoom) };
+    });
+    const h = hold(m, 'h', head(a, g), o), u = ease(t, o), yaw = m.yaw + (o.swing || 0) * u;
+    const H = (o.h || h0) * (1 - (o.push ?? 0.06) * u), d = o.d || (o.h || h0) / 2 / Math.tan((o.fov || fov0) * RAD / 2);
+    let pos = [h[0] + Math.sin(yaw) * d, h[1] - (o.drop || 0) + (o.up || 0) + (o.rise || 0) * u, h[2] + Math.cos(yaw) * d];
+    if (o.fit !== false) pos = rig.fit(g, h, pos, 0.2);
+    pos[1] = Math.max(pos[1], a.p[1] + 0.2);
+    const D = Math.hypot(pos[0] - h[0], pos[1] - h[1], pos[2] - h[2]);
+    const fov = clamp(o.fov && o.d ? lerp(o.fov, o.fov2 || o.fov, u) : lens(H, D), 10, 70);
+    const v = { pos, at: compose(pos, h, m.x, o.y ?? y0, fov, g.aspect), fov, ap: o.ap ?? ap, roll: rollOf(o, u, g), focus: D };
+    if (o.drift) drift(v, t, o.drift * (g.motionK ?? 1));
+    return carried(v, o, a.id);
   } };
 }
-// Over the shoulder of `from` onto `id`.
+// Over the shoulder of `from` onto `id`. The near shoulder fills one edge of the frame.
 export function ots(id, from, o = {}) {
   const M = memo();
-  return { fn(g, t, rig) {
-    const A = who(g, id), B = who(g, from), m = M(g, t, () => ({ h: head(A), k: head(B) }));
-    const h = o.track ? head(A) : m.h, k = o.track ? head(B) : m.k, yaw = yawTo(h, k), gap = dist2(h, k), u = ease(t, o);
-    const back = (o.back ?? 0.9) * (1 - 0.25 * u), side = (o.side ?? 0.5) * (o.s ?? 1), at = [h[0], h[1] - (o.drop ?? 0.1), h[2]];
-    const pos = rig.fit(g, at, [k[0] + Math.sin(yaw) * back + Math.cos(yaw) * side, k[1] + (o.up ?? 0.06), k[2] + Math.cos(yaw) * back - Math.sin(yaw) * side], 0.2);
-    return { pos, at, fov: o.fov || clamp(2 * Math.atan((o.frame || 0.6) / (gap + back)) * 57.3, 14, 46), ap: o.ap ?? 0.7, roll: rollOf(o, u) };
+  return { ref: o.ref, fn(g, t, rig) {
+    const A = who(g, id), B = who(g, from), m = M(g, t, () => ({ h: head(A, g).slice(), k: head(B, g).slice() }));
+    const h = hold(m, 'h', head(A, g), o), k = hold(m, 'k', head(B, g), o), yaw = yawTo(h, k), gap = dist2(h, k), u = ease(t, o), s = o.s ?? 1;
+    const back = (o.back ?? 1.0) * (1 - 0.2 * u), drop = k[1] - h[1];
+    // looking down past someone standing, stand wider to clear their body
+    const side = (o.side ?? 0.42 + clamp(drop - 0.2, 0, 1) * 0.5) * s;
+    let pos = [k[0] + Math.sin(yaw) * back + Math.cos(yaw) * side, k[1] + (o.up ?? 0.02), k[2] + Math.cos(yaw) * back - Math.sin(yaw) * side];
+    if (o.fit !== false) pos = rig.fit(g, h, pos, 0.2);
+    const D = Math.hypot(pos[0] - h[0], pos[1] - h[1], pos[2] - h[2]);
+    const fov = o.fov || clamp(lens(o.h || (o.frame ? o.frame * 1.6 : 0.8), D), 12, 46);
+    // the subject stands off toward the open side
+    return carried({ pos, at: compose(pos, h, o.x ?? s * 0.3, o.y ?? 0.25, fov, g.aspect), fov, ap: o.ap ?? 0.8, roll: rollOf(o, u, g), focus: D }, o, A.id);
   } };
 }
 // Two people together.
 export function two(a, b, o = {}) {
   const M = memo();
-  return { fn(g, t, rig) {
-    const A = who(g, a), B = who(g, b), m = M(g, t, () => ({ h: head(A), k: head(B) }));
-    const h = o.track ? head(A) : m.h, k = o.track ? head(B) : m.k, gap = Math.max(1, dist2(h, k)), u = ease(t, o);
-    const yaw = (o.abs ?? yawTo(h, k) + (o.a ?? 1.57)) + (o.swing || 0) * u, d = (o.d || gap * 1.2 + 2) * (1 - (o.push ?? 0.08) * u);
-    const c = mix(h, k, o.bias ?? 0.5), at = [c[0], c[1] - (o.drop ?? 0.35), c[2]];
+  return { ref: o.ref, fn(g, t, rig) {
+    const A = who(g, a), B = who(g, b), m = M(g, t, () => ({ h: head(A, g).slice(), k: head(B, g).slice() }));
+    const h = hold(m, 'h', head(A, g), o), k = hold(m, 'k', head(B, g), o), gap = Math.max(1, dist2(h, k)), u = ease(t, o);
+    const yaw = (o.abs ?? yawTo(h, k) + (o.a ?? 1.57)) + (o.swing || 0) * u, d = (o.d || gap * 1.2 + 2) * (1 - (o.push ?? 0.06) * u);
+    const c = mix(h, k, o.bias ?? 0.5), at = [c[0], c[1] - (o.drop ?? 0.3), c[2]];
     const pos = rig.fit(g, at, [at[0] + Math.sin(yaw) * d, Math.max(0.3, at[1] + (o.up || 0)), at[2] + Math.cos(yaw) * d], 0.2);
-    return { pos, at, fov: o.fov || 42, ap: o.ap ?? 0.4, roll: rollOf(o, u) };
+    const fov = o.fov || 34;
+    return carried({ pos, at: o.x || o.y ? compose(pos, at, o.x || 0, o.y || 0, fov, g.aspect) : at, fov, ap: o.ap ?? 0.45, roll: rollOf(o, u, g) }, o, (o.bias ?? 0.5) > 0.5 ? B.id : A.id);
   } };
 }
 // A camera standing (or travelling) at `pos` that keeps someone in view.
-export const watchOn = (pos, id, o = {}) => ({ fn(g, t) {
-  const u = ease(t, o), p = o.to ? mix(pos, o.to, u) : pos, a = who(g, id), h = a ? head(a) : g.aim(id), off = o.off || [0, -0.3, 0];
-  return { pos: p, at: [h[0] + off[0], h[1] + off[1], h[2] + off[2]], fov: lerp(o.fov || 40, o.fov2 || o.fov || 40, u), ap: o.ap ?? 0.3, roll: rollOf(o, u) };
-} });
+export const watchOn = (pos, id, o = {}) => {
+  const M = memo();
+  return { ref: o.ref, fn(g, t) {
+    const u = ease(t, o), p = o.to ? mix(pos, o.to, u) : pos, a = who(g, id), off = o.off || [0, -0.3, 0];
+    const now = a ? head(a, g) : g.aim(id), m = M(g, t, () => ({ h: now.slice() }));
+    for (let i = 0; i < 3; i++) m.h[i] = damp(m.h[i], now[i], o.lag ?? 6, m.dt);
+    const at = [m.h[0] + off[0], m.h[1] + off[1], m.h[2] + off[2]], fov = lerp(o.fov || 36, o.fov2 || o.fov || 36, u);
+    return carried({ pos: p, at: compose(p, at, o.x || 0, o.y || 0, fov, g.aspect), fov, ap: o.ap ?? 0.3, roll: rollOf(o, u, g), focus: Math.hypot(at[0] - p[0], at[1] - p[1], at[2] - p[2]) }, o, a?.id);
+  } };
+};
 // Several shots cut in turn.
 export const cuts = (list, every = 4) => ({ fn(g, t, rig) {
   let i = 0, t0 = 0; const len = k => (Array.isArray(every) ? every[k] ?? 1e9 : every);
@@ -101,10 +191,23 @@ export const after = (s, ...c) => g => {
 // Turns someone at once.
 export const turn = (id, to) => ({ now: g => { const a = g.actor(id); a.yaw = typeof to === 'number' ? to : yawTo(a.p, g.pos(to)); a.faceTo = null; } });
 export const now = fn => ({ now: fn });
+// Directs the eyes before the cut.
+export const eyes = (id, to) => now(g => { const a = g.actor(id); a.lookAt = to || null; a.look = !to ? null : Array.isArray(to) ? to : g.actors.has(to) || to === 'me' ? g.actor(to).face() : g.aim(to); });
 function fix(c) { return c && c.now ? c.now : c; }
 export const upper = (id, p = null) => ({ upper: [id, p] });
 export const mood = (id, m) => ({ mood: [id, m] });
 export const prop = (id, o) => ({ prop: [id, o] });
+// Lays a hand on a surface: `at` in the world, `n` the way the surface faces, `up` the way the fingers run.
+// o.to slides the hand there over o.over seconds; o.tap knocks. `lay(id, 'R')` lets go.
+export const lay = (id, hand, at = null, o = {}) => g => {
+  const a = g.actor(id), T_ = (a.hands ||= {});
+  if (!at) { if (T_[hand]) { T_[hand].off = true; T_[hand].out = o.out ?? T.touchOutSec; } return; }
+  const was = T_[hand];
+  T_[hand] = { at, n: o.n || [0, 0, 1], up: o.up || [0, 1, 0], to: o.to, over: o.over || 1.5, tap: o.tap || 0, curl: o.curl ?? 0.15, t0: g.time, in: o.in ?? T.touchInSec, w: was && !was.off ? was.w : 0 };
+};
+export const release = id => g => { const a = g.actor(id); for (const k in a.hands || {}) { a.hands[k].off = true; a.hands[k].out = T.touchOutSec; } a.bend = null; };
+// Bends the upper body: [forward, twist to the left, lean to the right] in radians.
+export const bend = (id, b = null) => g => { g.actor(id).bend = b; };
 export const bg = c => ({ ...c, bg: true });
 export const live = fn => g => { if (!g.fast) fn(g); };
 // Walks straight through points, ignoring collision.
