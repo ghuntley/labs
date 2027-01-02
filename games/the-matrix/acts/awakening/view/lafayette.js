@@ -113,13 +113,13 @@ export async function build(ctx) {
     props.opschair = take(W, 'opschair'); leads = take(W, 'leads'); props.opschair.add(leads); leads.visible = false;
     const mf = props.mirror = take(W, 'mirrorframe');
     glass = chevalGlass(ctx, 0.9, 1.7); glass.mesh.position.set(0, 1.2, 0); mf.add(glass.mesh);
-    web = strands(ctx, 5);
+    web = strands(ctx, 2);
     scope = screen(0.64, 0.5, 384, drawScope, { k: 1 }); place(scope, LY.scope || [7.6, 1.32, -3.24], 0, root);
     const [vx, vy, vz, va] = LY.vitals || [11, 1.4, 2, -2.3];
     vitals = screen(0.44, 0.34, 256, drawVitals, { k: 1 }); place(vitals, [vx + Math.sin(va) * 0.01, vy, vz + Math.cos(va) * 0.01], va, root);
     alarm = halo(0xff2010, 2.5, 0, [9.5, 3.2, 0.5]); root.add(alarm);
     pillcase = take(W, 'pillcase'); lid = pillcase.getObjectByName('pillcase_lid'); pillcase.visible = false; root.add(pillcase);
-    keyL = spot(0xffe2c4, { only: 'chars', specular: 0.2 }); fillL = spot(0xcfe8e8, { specular: 0.4 }); alarmL = spot(0xff2a14, { range: 9, flicker: 'pulse', rate: 1.2 });
+    keyL = spot(0xffe2c4, { only: 'chars', specular: 0.2, fxShare: 0 }); fillL = spot(0xcfe8e8, { specular: 0.4 }); alarmL = spot(0xff2a14, { range: 9, flicker: 'pulse', rate: 1.2 });
   }
 
   // ---- the pills and their reflection in Morpheus's lenses
@@ -130,7 +130,7 @@ export async function build(ctx) {
 
   let bolt = 0, fl = 0, dim = 0, lastScope = -1, lastVitals = -1, age = 0;
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), nrm = new THREE.Vector3();
-  const TIPS = ['index3R', 'middle3R', 'ring3R', 'pinky3R', 'thumb3R'];
+  const TIPS = ['index3R', 'middle3R'];
   const aim = (l, p, k, d) => { if (!l) return; if (!p) { l.intensity = 0; return; } l.position.set(p[0], p[1], p[2]); l.intensity = lux(R, k, d); l.distance = d * 4; };
 
   return view(ctx, { props,
@@ -177,12 +177,12 @@ export async function build(ctx) {
         nrm.set(0, 0, 1).transformDirection(glass.mesh.matrixWorld);
         const pull = s.pull || 0;
         TIPS.forEach((n, i) => {
-          const b = nf.bones[n]; if (b) b.localToWorld(v2.set(-0.018, 0, 0)); else pointOf(nf, 'handR', v2);
-          // Each strand leaves the glass near the point of contact and snaps in its own time.
-          glass.local(v2, v3); v3.x = lerp(v3.x, U.touch.value.x, 0.5); v3.y = lerp(v3.y, U.touch.value.y, 0.5); v3.z = 0;
+          const b = nf.bones[n]; if (b) b.localToWorld(v2.set(-0.012, -0.002, 0)); else pointOf(nf, 'handR', v2);
+          // Each strand leaves the glass near the point of contact, sags a little and snaps in its own time.
+          glass.local(v2, v3); v3.x = lerp(v3.x, U.touch.value.x, 0.5); v3.y = lerp(v3.y, U.touch.value.y, 0.2) - 0.006 * pull; v3.z = 0.001;
           glass.mesh.localToWorld(v1.copy(v3));
-          const life = clamp(1 - (pull - i * 0.08) / (0.75 + (i % 2) * 0.2), 0, 1);
-          web.set(i, v1, v2, (i === 1 ? 0.011 : 0.007) * life * (0.9 + 0.1 * Math.sin(t * 9 + i)));
+          const life = clamp(1.15 - (pull - [0.15, -0.05][i]) / 0.95, 0, 1);
+          web.set(i, v1, v2, [0.012, 0.009][i] * life * (0.95 + 0.05 * Math.sin(t * 7 + i)));
         });
       } else web.hide();
 
@@ -215,6 +215,7 @@ export async function build(ctx) {
       }
       pillcase.visible = !!s.pillcase;
       if (s.pillcase) { pillcase.position.fromArray(s.pillcase); pillcase.rotation.y = Math.PI / 2; if (lid) lid.rotation.x = -1.9 * (s.caseOpen || 0); }
+      if (keyL) keyL.color.set(s.reflect ? 0xc8e0d8 : 0xffe2c4);
       aim(keyL, s.keyL, s.keyK ?? 0.6, 1.6); aim(fillL, s.fillL, s.fillK ?? 0.4, 1.2);
     },
     late(dt, rdt, g, s) {

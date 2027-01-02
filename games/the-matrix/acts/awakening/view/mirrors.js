@@ -1,6 +1,7 @@
 // Live reflections for the Lafayette: the cheval glass that heals and turns liquid, and Morpheus's lenses.
 import { THREE, feed, clamp, damp, lerp, canvasTex, rng, liveGain } from './kit.js';
 import { viewFov } from '../../../core/layout.js';
+import { LENS, lensFrame } from '../hud.js';
 
 const TAIL = `
       #include <tonemapping_fragment>
@@ -9,7 +10,7 @@ const TAIL = `
 // ---------------------------------------------------------------- cheval glass
 const GLASS = {
   vertexShader: `varying vec2 vP; void main(){ vP=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-  fragmentShader: `uniform sampler2D map; uniform sampler2D grime; uniform vec2 size; uniform vec2 hit; uniform vec2 touch; uniform float time, heal, ripple, age, k, dent, lit;
+  fragmentShader: `uniform sampler2D map; uniform sampler2D grime; uniform vec2 size; uniform vec4 win; uniform vec2 hit; uniform vec2 touch; uniform float time, heal, ripple, age, k, dent, lit;
     varying vec2 vP;
     float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
     vec2 h2(vec2 p){ p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))); return fract(sin(p)*43758.5453); }
@@ -46,14 +47,14 @@ const GLASS = {
         vec2 q=p-touch; float d=length(q);
         float w=0.;
         for(int i=0;i<4;i++){ float t0=mod(age+float(i)*.9,3.6); if(age>float(i)*.9||age>3.6) w+=wave(d,t0); }
-        w+=sin(d*80.-time*9.)*exp(-d*14.)*.8;
+        w+=sin(d*110.-time*7.)*exp(-d*16.)*1.2;
         w+=sin(p.y*11.+time*1.3+sin(p.x*8.+time))*.18+sin(p.x*13.-time*1.1+p.y*5.)*.12;
         w*=ripple;
         off+=q/(d+1e-3)*w*.004;
         off-=q*dent*exp(-d*d*120.)*.5;
-        glint+=max(w,0.)*.08;
+        glint+=max(w,0.)*.08; shade*=1.+w*.18;
       }
-      vec2 uv=vec2(1.-vP.x,vP.y)+vec2(-off.x,off.y)/size;
+      vec2 uv=(vec2(1.-vP.x,vP.y)+vec2(-off.x,off.y)/size-win.xy)/win.zw;
       vec3 c=texture2D(map,clamp(uv,.002,.998)).rgb*vec3(.9,.95,.93)*k*shade;
       float gr=texture2D(grime,vP).r;
       vec2 e=min(vP,1.-vP)*size; float rim=smoothstep(.0,.12,min(e.x,e.y));
@@ -68,7 +69,7 @@ const GLASS = {
 // the glass, so all of its resolution lands on the pane.
 export function chevalGlass(ctx, w, h) {
   const { R, q } = ctx;
-  const H = [256, 512, 1024, 1024, 1536][q.detail] ?? 1024, W = Math.round(H * w / h / 8) * 8;
+  const H = [256, 448, 768, 1024, 1280][q.detail] ?? 768, W = H;
   const F = feed(R, W, H, 50, 0.05, 40);
   const grime = canvasTex(128, 256, (c, cw, ch) => {
     const r = rng(8); c.fillStyle = '#000'; c.fillRect(0, 0, cw, ch);
@@ -78,12 +79,27 @@ export function chevalGlass(ctx, w, h) {
     }
   });
   const U = { map: { value: F.tex }, grime: { value: grime }, size: { value: new THREE.Vector2(w, h) }, hit: { value: new THREE.Vector2(-0.12, 0.12) }, touch: { value: new THREE.Vector2() },
-    time: { value: 0 }, heal: { value: 0 }, ripple: { value: 0 }, age: { value: 0 }, k: { value: 1 }, dent: { value: 0 }, lit: { value: 1 } };
+    time: { value: 0 }, heal: { value: 0 }, ripple: { value: 0 }, age: { value: 0 }, k: { value: 1 }, dent: { value: 0 }, lit: { value: 1 }, win: { value: new THREE.Vector4(0, 0, 1, 1) } };
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms: U, ...GLASS }));
   mesh.userData.noGI = mesh.userData.noAO = true; mesh.userData.tex = grime;
   const inv = new THREE.Matrix4(), e = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), N = new THREE.Vector3(), C = new THREE.Vector3(), m = new THREE.Matrix4();
   const fr = new THREE.Frustum(), sph = new THREE.Sphere(new THREE.Vector3(), Math.hypot(w, h) / 2);
   let acc = 1, drawn = false;
+  const q0 = new THREE.Vector3(), box = [0, 0, 0, 0];
+  // The part of the glass the camera sees, so a close-up spends the whole reflection on it.
+  function seen(cam) {
+    box[0] = box[1] = 1e9; box[2] = box[3] = -1e9;
+    const n = 16;
+    for (let j = 0; j <= n * 2; j++) for (let i = 0; i <= n; i++) {
+      const x = (i / n - 0.5) * w, y = (j / (n * 2) - 0.5) * h;
+      q0.set(x, y, 0).applyMatrix4(mesh.matrixWorld).project(cam);
+      if (q0.z > 1 || Math.abs(q0.x) > 1.25 || Math.abs(q0.y) > 1.25) continue;
+      box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
+    }
+    if (box[2] < box[0]) return false;
+    box[0] -= w / n; box[2] += w / n; box[1] -= h / (n * 2); box[3] += h / (n * 2);
+    return true;
+  }
   return { mesh, U,
     // Local coordinates of a world point on the glass.
     local(p, out) { mesh.updateWorldMatrix(true, false); return out.copy(p).applyMatrix4(inv.copy(mesh.matrixWorld).invert()); },
@@ -98,19 +114,32 @@ export function chevalGlass(ctx, w, h) {
       const d = e.z, fc = F.cam;
       fc.position.copy(C).addScaledVector(X, e.x).addScaledVector(Y, e.y).addScaledVector(N, -d);
       m.makeBasis(X.negate(), Y, N.negate()); fc.quaternion.setFromRotationMatrix(m);
-      fc.near = d; fc.far = d + 30; fc.fov = 2 * Math.atan(h / 2 / d) * 180 / Math.PI; fc.aspect = w / h;
-      fc.projectionMatrix.makePerspective(-w / 2 + e.x, w / 2 + e.x, h / 2 - e.y, -h / 2 - e.y, d, fc.far);
+      let x0 = -w / 2, x1 = w / 2, y0 = -h / 2, y1 = h / 2;
+      if (d < 1.5 && seen(cam)) {
+        // Stretch the target over the seen rectangle, with a margin for ripples.
+        const hw = clamp((box[2] - box[0]) * 0.55, 0.08, w / 2), hh = clamp((box[3] - box[1]) * 0.55, 0.08, h / 2);
+        const cx = clamp((box[0] + box[2]) / 2, -w / 2 + hw, w / 2 - hw), cy = clamp((box[1] + box[3]) / 2, -h / 2 + hh, h / 2 - hh);
+        x0 = cx - hw; x1 = cx + hw; y0 = cy - hh; y1 = cy + hh;
+      }
+      U.win.value.set(0.5 - x1 / w, 0.5 + y0 / h, (x1 - x0) / w, (y1 - y0) / h);
+      fc.near = d; fc.far = d + 30; fc.fov = 2 * Math.atan((y1 - y0) / 2 / d) * 180 / Math.PI; fc.aspect = (x1 - x0) / (y1 - y0);
+      fc.projectionMatrix.makePerspective(-x1 + e.x, -x0 + e.x, y1 - e.y, y0 - e.y, d, fc.far);
       fc.projectionMatrixInverse.copy(fc.projectionMatrix).invert();
       F.draw([mesh, ...hide]);
     },
     dispose() { F.dispose(); } };
 }
 
-// Strands of liquid metal stretched between the glass and the fingertips.
-export function strands(ctx, n = 5) {
-  const mat = new THREE.MeshStandardMaterial({ color: 0xdfe4e6, metalness: 1, roughness: 0.07 });
-  const prof = []; for (let j = 0; j <= 16; j++) { const u = j / 16, v = 2 * u - 1; prof.push(new THREE.Vector2(0.28 + (u < 0.5 ? 3.2 : 1.1) * Math.abs(v) ** 5, u)); }
-  const geo = new THREE.LatheGeometry(prof, 12), up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3();
+// Strands of liquid metal stretched between the glass and the fingertips: a flared foot on the glass, a
+// drawn-out neck and a bead that clings to the finger.
+export function strands(ctx, n = 2) {
+  const mat = new THREE.MeshStandardMaterial({ color: 0xd8dee0, metalness: 1, roughness: 0.1 });
+  const prof = [];
+  for (let j = 0; j <= 28; j++) {
+    const u = j / 28, foot = 1.5 * (1 - u) ** 5, bead = 0.45 * Math.exp(-(((u - 0.9) / 0.1) ** 2)), neck = 0.7 + 0.4 * (2 * u - 1.1) ** 2;
+    prof.push(new THREE.Vector2(j === 28 ? 0.01 : neck + foot + bead, u));
+  }
+  const geo = new THREE.LatheGeometry(prof, 20), up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3();
   const list = Array.from({ length: n }, () => { const s = new THREE.Mesh(geo, mat); s.visible = false; s.userData.noGI = true; ctx.root.add(s); return s; });
   return { list,
     hide() { for (const s of list) s.visible = false; },
@@ -119,27 +148,52 @@ export function strands(ctx, n = 5) {
 
 // ---------------------------------------------------------------- Morpheus's lenses
 // Each lens shows the real room from just behind one of his hands: the pill low in the glass and Neo beyond it.
-// For that one pass Neo and his chair are brought closer, as the film's composite did.
+// For that one pass Neo and his chair are brought closer, as the film's composite did. The cast's own glasses
+// give way to a pair built for this extreme close-up.
+function lensGeo() {
+  const N = 64, M = 10, P = [], I = [];
+  for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) {
+    const r = j / M, t = i / N * Math.PI * 2;
+    P.push(Math.cos(t) * r, Math.sin(t) * r, (1 - r * r) * 0.12);
+  }
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; I.push(a, b, b + 1, a, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+}
+const wire = (pts, r, mat, closed = false) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), closed), closed ? 64 : 20, r, 8, closed), mat);
+
 export function lenses(ctx, o) {
-  const { V, R, root, q } = ctx, size = q.detail > 1 ? 512 : 256;
+  const { V, R, root, q } = ctx, size = [192, 320, 448, 640, 768][q.detail] ?? 448, ratio = LENS.ry / LENS.rx;
   const group = new THREE.Group(); group.visible = false; root.add(group);
+  // Everything below is in units of half the distance between the lenses; `pair` scales it to the face.
+  const pair = new THREE.Group(); group.add(pair);
+  const geo = lensGeo(), metal = new THREE.MeshStandardMaterial({ color: 0x5a6462, metalness: 0.85, roughness: 0.38 });
   const items = [-1, 1].map(k => {
-    const F = feed(R, size, size, 62, 0.03, 30);
-    const geo = new THREE.SphereGeometry(1, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.16);
-    const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: F.tex }, k: { value: 1 }, glow: { value: 0 } },
+    const F = feed(R, size, Math.round(size * ratio), 56, 0.03, 30);
+    const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: F.tex }, k: { value: 1 }, glow: { value: 0 }, sel: { value: 0 }, tint: { value: new THREE.Color(k > 0 ? 0xff3020 : 0x3070ff) } },
       vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `uniform sampler2D map; uniform float k, glow; varying vec2 v;
-        void main(){ float r=length(v); vec2 p=v*(.78+.3*r*r); p.x=-p.x;
-          vec3 c=texture2D(map,clamp(p*.5+.5,.001,.999)).rgb*vec3(.92,1.,.96)*k;
-          c*=mix(1.,.35,smoothstep(.72,1.,r));
-          c+=vec3(.8,.9,.9)*smoothstep(.22,0.,length((v-vec2(-.45,.55))*vec2(1.,1.8)))*.12*glow;
+      fragmentShader: `uniform sampler2D map; uniform float k, glow, sel; uniform vec3 tint; varying vec2 v;
+        void main(){ float r=length(v); vec2 p=v*(.8+.22*r*r); p.x=-p.x;
+          vec3 c=texture2D(map,clamp(p*.5+.5,.001,.999)).rgb*vec3(.86,1.,.93)*k;
+          c*=mix(1.,.3,smoothstep(.7,1.,r));
+          // A cool sheen over the upper glass and a fine bright edge.
+          c+=vec3(.35,.6,.62)*smoothstep(-.1,1.,v.y+v.x*.3)*.05*glow;
+          c+=vec3(.8,.9,.9)*smoothstep(.25,0.,length((v-vec2(-.5,.55))*vec2(1.,1.8)))*.1*glow;
+          c+=vec3(.6,.75,.75)*smoothstep(.93,.99,r)*(.04+.12*max(v.y,0.))*glow;
+          c+=tint*smoothstep(.9,1.,r)*.3*sel*glow;
           gl_FragColor=vec4(c,1.);${TAIL}
         }` });
-    const m = new THREE.Mesh(geo, mat); m.userData.noGI = m.userData.noAO = true; group.add(m);
+    const m = new THREE.Mesh(geo, mat); m.userData.noGI = m.userData.noAO = true;
+    m.position.x = k; m.scale.set(LENS.rx, LENS.ry, LENS.rx); pair.add(m);
+    const ring = []; for (let i = 0; i < 32; i++) { const t = i / 32 * Math.PI * 2; ring.push([k + Math.cos(t) * LENS.rx, Math.sin(t) * LENS.ry, 0]); }
+    pair.add(wire(ring, 0.014, metal, true));
     return { k, F, m, sel: 0 };
   });
+  pair.add(wire([[-0.23, 0.16, 0], [-0.13, 0.21, 0.08], [0, 0.23, 0.12], [0.13, 0.21, 0.08], [0.23, 0.16, 0]], 0.028, metal));
+  pair.traverse(m => { if (m.isMesh) { m.castShadow = false; m.userData.noGI = true; } });
+
   const a = new THREE.Vector3(), b = new THREE.Vector3(), hand = new THREE.Vector3(), eye = new THREE.Vector3(), fwd = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3();
-  let fit = null, fitFor = null, turn = 0, fresh = true, zoom = 0, pan = 0;
+  let fit = null, fitFor = null, turn = 0, fresh = true, zoom = 0, pan = 0, worn = [];
+  const dress = () => { for (const m of worn) m.visible = true; worn = []; };
   function measure(f) {
     const m = f.root.getObjectByName('glassesLens'), head = f.bones.head; if (!m?.isSkinnedMesh || !head) return null;
     const bi = m.skeleton.bones.indexOf(head); if (bi < 0) return null;
@@ -147,21 +201,20 @@ export function lenses(ctx, o) {
     const box = [new THREE.Box3(), new THREE.Box3()];
     for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(M); box[v.x > 0 ? 1 : 0].expandByPoint(v); }
     if (box[0].isEmpty() || box[1].isEmpty()) return null;
-    const c0 = box[0].getCenter(new THREE.Vector3()), c1 = box[1].getCenter(new THREE.Vector3()), sz = box[1].getSize(new THREE.Vector3());
-    return { mesh: m, c: c0.clone().lerp(c1, 0.5).setZ(Math.max(box[0].max.z, box[1].max.z) - 0.001), dx: (c1.x - c0.x) / 2, r: Math.max(sz.x, sz.y) / 2 };
+    const c0 = box[0].getCenter(new THREE.Vector3()), c1 = box[1].getCenter(new THREE.Vector3());
+    return { c: c0.clone().lerp(c1, 0.5).setZ(Math.max(box[0].max.z, box[1].max.z) + 0.003), dx: (c1.x - c0.x) / 2 };
   }
   const moveBy = (obj, dx, dy, dz) => { obj.position.x += dx; obj.position.y += dy; obj.position.z += dz; obj.updateMatrixWorld(true); };
   return { group,
     update(s, g, mo, fig, rdt) {
       const on = !!s.reflect && !!fig?.bones?.head;
       if (on && fitFor !== fig) {
-        fitFor = fig; fit = measure(fig);
-        // A touch larger than life, so the reflection reads on a small screen.
-        for (const it of items) { it.m.position.x = it.k * (fit ? fit.dx * 1.04 : 0.033); it.m.scale.setScalar(fit ? fit.r * 1.16 : 0.022); }
+        dress(); fitFor = fig; fit = measure(fig);
+        pair.scale.setScalar(fit ? clamp(fit.dx, 0.028, 0.036) : 0.033);
       }
-      if (group.visible !== on) { group.visible = on; fresh = true; zoom = pan = 0; if (!on && fit) fit.mesh.visible = true; }
+      if (group.visible !== on) { group.visible = on; fresh = true; zoom = pan = 0; if (!on) dress(); }
       if (!on) return;
-      if (fit) fit.mesh.visible = false;
+      for (const m of fig.meshes || fig.root.children) if (m.visible && (m.userData.glasses || /^glasses/.test(m.name))) { m.visible = false; if (!worn.includes(m)) worn.push(m); }
       fig.root.updateMatrixWorld(true);
       const head = fig.bones.head;
       if (fit) group.position.copy(head.localToWorld(a.copy(fit.c)));
@@ -171,19 +224,17 @@ export function lenses(ctx, o) {
       if (!fit) group.translateZ(0.03);
       group.updateMatrixWorld(true);
 
-      // Hold the camera square on the lenses, whatever the pose.
+      // Hold the camera square on the lenses, whatever the pose, so that the pair fills the width.
       const cam = R.camera, dt = rdt || 1 / 60;
       pan = damp(pan, s.sel || 0, 5, dt); zoom = damp(zoom, s.pick || 0, 12, dt);
       if (g.cam.mode === 'custom') {
         fwd.set(Math.sin(mo.yaw), 0, Math.cos(mo.yaw)); side.set(fwd.z, 0, -fwd.x);   // side = screen right
-        const span = (fit ? fit.dx * 2 + fit.r * 2.3 : 0.11) * 1.9, asp = cam.aspect;
-        const fov = asp < 1 ? 30 : 24, vf = viewFov(fov, asp) * Math.PI / 180;
-        const tall = clamp((1.3 - asp) / 0.8, 0, 1);
-        // In landscape the lenses stay between the two cards beside them.
-        const across = fit ? (fit.dx + fit.r * 1.16) * 2 / 0.5 : 0;
-        const dist = Math.max(0.15 / 2 / Math.tan(vf / 2), Math.max(span * lerp(1.1, 0.85, tall), asp > 0.95 ? across : 0) / 2 / (Math.tan(vf / 2) * asp)) * (1 - zoom * 0.35);
-        at.copy(group.position).addScaledVector(side, pan * (0.008 + zoom * 0.024));
-        at.y -= lerp(0.016, 0.025, tall) * (1 - zoom);
+        const asp = cam.aspect, u = pair.scale.x, L = lensFrame(asp);
+        const vf = viewFov(asp < 1 ? 30 : 24, asp) * Math.PI / 180, t = Math.tan(vf / 2);
+        const across = 2 * (1 + LENS.rx) * u / L.fill, high = across / asp;
+        const dist = high / 2 / t * (1 - zoom * 0.25);
+        at.copy(group.position).addScaledVector(side, pan * u * (0.04 + zoom * 0.6));
+        at.y -= (0.5 - L.cy) * high * (1 - zoom * 0.6);
         cam.position.copy(at).addScaledVector(fwd, dist); cam.up.set(0, 1, 0); cam.lookAt(at);
         if (Math.abs(cam.fov - vf * 180 / Math.PI) > 1e-3) { cam.fov = vf * 180 / Math.PI; cam.updateProjectionMatrix(); }
         cam.updateMatrixWorld(); g.cam.focus = dist; g.cam.aperture = 0;
@@ -195,19 +246,19 @@ export function lenses(ctx, o) {
       turn ^= 1;
       for (const it of items) {
         it.sel = damp(it.sel, s.sel === it.k ? 1 : s.sel ? -1 : 0, 8, dt);
-        const u = it.m.material.uniforms; u.k.value = 1.7 + it.sel * 0.5 + (it.sel > 0 ? zoom * 0.4 : 0); u.glow.value = gain;
+        const u = it.m.material.uniforms; u.k.value = 1.7 + it.sel * 0.5 + (it.sel > 0 ? zoom * 0.4 : 0); u.glow.value = gain; u.sel.value = Math.max(0, it.sel);
         if (!fresh && (it.k > 0 ? 1 : 0) !== turn) continue;
         const pill = o.pill(it.k); if (!pill) continue;
         hand.copy(pill.position);
         // Compose each reflection: Neo's face a little above centre, the pill below it and toward the outer edge.
-        const fc = it.F.cam, reach = 0.26 - zoom * Math.max(0, it.sel) * 0.04, tilt = 0.42, drop = 0.3, out = 0.16;
+        const fc = it.F.cam, reach = 0.28 - zoom * Math.max(0, it.sel) * 0.04, tilt = 0.42, drop = 0.26, out = 0.2;
         // The image is mirrored on the lens, so the outer edge of the lens is the inner side of this view.
         const look = fwd.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(up, -Math.sin(tilt)), cup = up.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(fwd, Math.sin(tilt));
         eye.copy(hand).addScaledVector(look, -reach).addScaledVector(cup, reach * Math.tan(drop)).addScaledVector(side, it.k * reach * Math.tan(out));
         fc.position.copy(eye);
         const moved = [];
         if (nf) {
-          const far = 1.2, face = eye.clone().addScaledVector(look, far).addScaledVector(cup, far * 0.2).addScaledVector(side, it.k * 0.16);
+          const far = 1.05, face = eye.clone().addScaledVector(look, far).addScaledVector(cup, far * 0.17).addScaledVector(side, it.k * 0.12);
           const np = nf.root.position, dx = face.x - np.x, dz = face.z - np.z, dy = face.y - 1.3;
           for (const ob of [nf.root, o.chair]) if (ob) { moveBy(ob, dx, dy, dz); moved.push([ob, dx, dy, dz]); }
         }
@@ -221,5 +272,5 @@ export function lenses(ctx, o) {
       }
       fresh = false;
     },
-    dispose() { for (const it of items) it.F.dispose(); } };
+    dispose() { dress(); for (const it of items) it.F.dispose(); } };
 }

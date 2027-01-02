@@ -164,12 +164,12 @@ export default {
       for (;;) {
         // Reflected in his lenses. Neo stays in the room so that the glass can hold him.
         st.reflect = 1; st.sel = 0; st.pick = 0; still(mo); mo.look(null);
-        bend(mo, { head: [4, 0, 0], reach: { R: { at: [-0.86, 0.95, -0.26], elbow: [0.5, -1, -0.5] }, L: { at: [-0.86, 0.95, -0.74], elbow: [-0.5, -1, -0.5] } }, hand: { R: { dir: [-0.1, 0.1, 1], palm: [0, 1, 0] }, L: { dir: [0.1, 0.1, 1], palm: [0, 1, 0] } }, curl: { R: [0.15, 0.15, 0.2, 0.25], L: [0.15, 0.15, 0.2, 0.25] } });
-        st.lit = { who: 'morpheus', ...DARK, key: 0.5, ang: 50 }; st.keyL = [-0.2, 1.7, 0.3]; st.keyK = 0.7; st.fillL = [-0.7, 1.6, -0.5]; st.fillK = 0.15;
+        bend(mo, { head: [4, 0, 0], reach: { R: { at: [-0.86, 0.95, -0.26], elbow: [0.5, -1, -0.5] }, L: { at: [-0.86, 0.95, -0.74], elbow: [-0.5, -1, -0.5] } }, hand: { R: { dir: [-0.35, 0.1, 1], palm: [0, 1, -0.15] }, L: { dir: [0.35, 0.1, 1], palm: [0, 1, -0.15] } }, curl: { R: [0.22, 0.25, 0.3, 0.35], L: [0.22, 0.25, 0.3, 0.35] } });
+        st.lit = { who: 'morpheus', ...DARK, key: 0.45, rim: 0.5, ang: 65, el: 35, color: '#90c8d8', spec: 0.4 }; st.keyL = [-0.2, 1.7, 0.3]; st.keyK = 0.9; st.fillL = [-0.7, 1.6, -0.5]; st.fillK = 0.2; g.grade({ exposure: -0.4 }, true);
         camSet(g, [-0.6, 1.33, -0.5], [-1.1, 1.33, -0.5], 24);
         const promise = aside(g, 'pills.4');
         const pick = await pills(g, { talk: promise, onStep: (sel, p) => { st.sel = sel; st.pick = p; } });
-        await promise; st.reflect = 0; st.lit = st.keyL = st.fillL = null; unbend(mo, true); mo.look(neo);
+        await promise; st.reflect = 0; g.grade({ exposure: 0 }, true); st.lit = st.keyL = st.fillL = null; unbend(mo, true); mo.look(neo);
         if (pick === 'red') break;
         await scene(g, async () => { FRONT.neo(neo, mo, 0, 2); neo.anim('swallow'); g.sfx('gulp'); await g.fadeOut(q(g, 1), [0.02, 0.05, 0.2]); overlay(g, 'card', { text: 'Mr. Anderson', sub: 'Employee of the month. Every month.', bg: '#040a1c', color: '#8fb4ff' }); await g.say('blue.1'); await hold(g, 1.5); g.screen(null); g.post.fadeColor = [0, 0, 0]; FRONT.morpheus(mo, neo, 0, 3); await reveal(g, 0.6); await g.say('blue.2'); }, { keep: true });
       }
@@ -261,19 +261,34 @@ export default {
 
       // Reach out and touch it.
       const T = [0.1, 1.16], touch = G(T[0], T[1], 0); st.touchAt = touch;
-      const into = inActor(neo, MIRROR_N.map(v => -v));
-      const reachTo = (d, lift = 0) => { B.reach = { R: { at: G(T[0] + 0.01, T[1] + lift, d + 0.1), elbow: [0.6, -1, 0] } }; B.hand = { R: { dir: [into[0], 0.12, into[2]], palm: [0, -1, 0] } }; };
-      neo.hands.R = 'point'; reachTo(0.22, -0.15);
-      // Side on, so fingertip meets fingertip.
-      const side = (k = 0, fov = 30) => camSet(g, G(-0.62 + k * 0.12, 1.2, 0.36), G(T[0], T[1] - 0.01, 0.06), fov, 0, 0.4);
-      side();
-      await swipe(g, { label: 'Push left to touch the glass', dir: [-1, 0], sec: 1.1, sfx: 'cloth', color: SILVER, onStep: v => { st.reach = v; reachTo(lerp(0.22, -0.01, v), lerp(-0.15, 0, Math.min(1, v * 1.5))); side(v * 0.6); } });
+      const into = inActor(neo, MIRROR_N.map(v => -v)), across = inActor(neo, [MIRROR_N[2], 0, -MIRROR_N[0]]);
+      // Two fingers lead and the others trail beneath them, apart, so the hand has depth from the side.
+      const reachTo = (d, lift = 0, open = 0) => {
+        B.reach = { R: { at: G(T[0] + 0.01, T[1] + lift, d + 0.1), elbow: [0.6, -1, 0] } };
+        B.hand = { R: { dir: [into[0], 0.06, into[2]], palm: [-across[0] * 0.45, -1, -across[2] * 0.45] } };
+        B.grip = { R: [0.4, 0.05 + open * 0.08, 0.33 + open * 0.06, 0.52 - open * 0.06, 0.62 - open * 0.08, 0.9, 0.8, 0.6] };
+      };
+      neo.hands.R = 'relaxed'; reachTo(0.14, -0.06);
+      // Close and oblique: fingertip meets fingertip with the glass running away behind them.
+      const tall = tallness(aspectOf(g));
+      let wide = false;
+      const side = (d, k = 0) => {
+        const at = G(T[0], T[1] - 0.025, 0.035 + d * 0.65 + tall * 0.02);
+        const pos = wide ? G(T[0] - lerp(0.38, 0.24, tall), T[1] + 0.11, 0.36 + d * 0.5) : G(T[0] - lerp(0.36, 0.24, tall) + k * 0.04, T[1] + 0.06, 0.27 + d * 0.5);
+        camSet(g, pos, at, 32, 0, 0.28); g.cam.aperture = 0.02;
+      };
+      st.keyL = null; st.lit = { who: 'neo', part: 'handR', h: 0.6, key: 0.15, rim: 0.8, ang: 80, el: 55, side: -1, color: '#e0ece8', rimColor: '#90d8e0', spec: 0.5 };
+      g.grade({ exposure: -0.6 }, true);
+      side(0.14);
+      await swipe(g, { label: 'Push left to touch the glass', dir: [-1, 0], sec: 1.1, sfx: 'cloth', color: SILVER, onStep: v => { const d = lerp(0.14, -0.01, v); st.reach = v; reachTo(d, lerp(-0.06, 0, Math.min(1, v * 1.5))); side(d, v * 0.6); } });
       reachTo(-0.01); st.touch = 1; g.sfx('splash', { vol: 0.6 }); g.sfx('goo');
       neo.emote('surprise');
-      const dream = chatter(g, [['dream.1', 'dream.2']], { onLine: (id) => { if (id === 'dream.2') { const k = tallness(aspectOf(g)); camSet(g, mix3(G(-0.7, 1.3, 0.75), G(-0.75, 1.55, 0.95), k), G(T[0] + 0.05, T[1] + 0.05, lerp(0.25, 0.27, k)), 38, 0, 0.9); } } });
+      // A second angle from further behind the knuckles.
+      const dream = chatter(g, [['dream.1', 'dream.2']], { onLine: (id) => { if (id === 'dream.2') { wide = true; side(lerp(-0.01, 0.18, st.pull || 0)); } } });
       await hold(g, 0.6);
       await swipe(g, { talk: dream, label: 'Pull right to draw your hand away', dir: [1, 0], sec: 3, drain: 0.15, sfx: 'goo', color: SILVER,
-        onStep: v => { st.pull = v; reachTo(lerp(-0.01, 0.2, v), v * 0.04); if (v > 0.3) neo.hands.R = 'open'; neo.effect('chrome', v > 0.02 ? 0.06 + v * 0.08 : 0); } });
+        onStep: v => { const d = lerp(-0.01, 0.18, v); st.pull = v; reachTo(d, v * 0.03, v); side(d, 0.6); neo.effect('chrome', v > 0.5 ? (v - 0.5) * 0.28 : 0); } });
+      st.lit = null; st.keyL = G(-0.5, 1.8, 0.9); delete B.grip; g.grade({ exposure: 0 }, true); neo.effect('chrome', 0.14);
       st.touch = 0; g.fx('goo', { pos: G(T[0], T[1], 0.25), kind: 'chrome', scale: 0.4 }); g.sfx('goo', { rate: 1.3 }); thunder(g, 0.7);
       await dream;
       // He stares at the silvered hand.
