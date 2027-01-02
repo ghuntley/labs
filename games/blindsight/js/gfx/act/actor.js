@@ -59,8 +59,8 @@ export class Actor {
     this.st = {};
     if (this.P.prop === 'ball' && !this.suit && !o.ghost) this.ball = makeBall(body);
     if (this.P.prop === 'cigarette' && !this.suit && !o.ghost && !meta.props?.cigarette) {
-      this.cig = makeCigarette(body); body.bone('idxR').add(this.cig.o);
-      this.cig.o.position.set(-0.02, 0.012, -0.01);
+      this.cig = makeCigarette(body); body.bone('handR').add(this.cig.o);
+      const d = V(-0.15, -1, 0.1).normalize(); this.cig.o.position.copy(this.M.filter).addScaledVector(d, 0.035); this.cig.o.quaternion.setFromUnitVectors(Y, d);
     }
     this.smokes = this.P.prop === 'cigarette' && !this.suit;
   }
@@ -732,18 +732,19 @@ export class Actor {
     let lift = 0;
     if (w > 0.01) {
       const toss = B.kind === 'toss';
+      if (!toss && !sit) { const bob = Math.sin(u * Math.PI * 2) * 0.5 + 0.5; S.bend(K.spine, (0.1 + bob * 0.03) * w, 0.12 * w, -0.04 * w); S.bend(K.chest, 0.06 * w, 0.08 * w, 0); }
       S.getMid(v4);
-      const hx = -0.24 * k, hy = (sit ? v4.y + 0.28 : v4.y + 0.12) * 1, hz = v4.z + (sit ? 0.36 : 0.3) * k;
-      const flick = Math.sin(clamp(u / 0.25, 0, 1) * Math.PI) * 0.05 + (u > 0.8 ? -Math.sin((u - 0.8) / 0.2 * Math.PI) * 0.02 : 0);
-      if (toss) { v1.set(hx * 0.8, hy + flick, hz); place(S, M, 'R', v1, v2.set(0.2, 0.1, 1), v3.set(0, 1, 0), v5.set(-0.5, -1, -0.3), w); lift = 4 * 0.28 * u * (1 - u); }
-      else { v1.set(hx, hy - flick * 1.4, hz); place(S, M, 'R', v1, v2.set(0.1, -0.15, 1), v3.set(0, -1, 0), v5.set(-0.6, -0.3, -1), w); }
-      this.lookDown = toss ? 0 : 0.25 * w;
+      const hx = -0.3 * k, hy = v4.y + (sit ? 0.3 : toss ? 0.15 : 0.1) * k, hz = v4.z + (sit ? 0.38 : 0.36) * k;
+      const flick = Math.sin(clamp(u / 0.5, 0, 1) * Math.PI) * (toss ? 0.05 : 0.09) + (u > 0.8 ? -Math.sin((u - 0.8) / 0.2 * Math.PI) * 0.02 : 0);
+      if (toss) { v1.set(hx * 0.8, hy + flick, hz); place(S, M, 'R', v1, v2.set(0.2, 0.1, 1), v3.set(0, 1, 0), v5.set(-0.5, -1, -0.3), w); lift = 4 * 0.2 * u * (1 - u); }
+      else { v1.set(hx, hy - flick * 1.4, hz); place(S, M, 'R', v1, v2.set(0.15, -0.35, 1), v3.set(0, -1, -0.3), v5.set(-0.5, 0.2, -1), w); }
+      this.lookDown = toss ? 0.1 * w : 0.3 * w;
     } else this.lookDown = 0;
     // squeeze
     const sq = 0.5 + 0.5 * Math.sin(this.t * 2.2) * Math.max(0, Math.sin(this.t * 0.5));
-    const c = this.curl[1], grip = lerp(0.5 + sq * 0.12, 0.35, w);
-    c[0] = 0.35; for (let j = 1; j < 5; j++) c[j] = grip + j * 0.02;
-    const g = M.grip[1]; S.at(K.handR, g.x, g.y - BALL_R * 0.55, g.z, ball.position);
+    const c = this.curl[1], grip = lerp(0.42 + sq * 0.1, 0.3, w);
+    c[0] = 0.3; for (let j = 1; j < 5; j++) c[j] = grip + j * 0.02;
+    const g = M.grip[1]; S.at(K.handR, g.x - 0.01, g.y - BALL_R * 0.45, g.z, ball.position);
     ball.scale.set(1, 1 - sq * 0.06 * (1 - w), 1);
     if (active && B.t > lead) {
       if (B.kind === 'toss') ball.position.y += lift;
@@ -765,19 +766,19 @@ export class Actor {
     }
     B.w = snap ? +free : damp(B.w, free ? 1 : 0, 4, dt);
     const w = smooth(B.w); if (w < 0.01) return;
-    // held at the waist, or before the chest when seated
-    S.at(K.chest2, -0.13 * k, M.chestY - (sit ? 0.2 : 0.24) * k, M.front + 0.16 * k, v1);
-    S.dir(K.chest2, 0.5, 0.35, 0.8, v2).normalize(); S.dir(K.chest2, 0.6, 0.6, -0.4, v3).normalize();
+    // held before the waist, elbow in, ember up and out
+    S.at(K.chest2, -0.16 * k, M.chestY - (sit ? 0.16 : 0.2) * k, M.front + 0.14 * k, v1);
+    S.dir(K.chest2, 0.45, 0.55, 0.7, v2).normalize(); S.dir(K.chest2, 0.75, 0.55, 0.1, v3).normalize();
     if (up > 0) {
-      // the filter sits behind the knuckles, so the palm faces away from the lips
-      S.at(K.head, M.mouth.x - 0.005, M.mouth.y - 0.035, M.mouth.z + 0.045, v4);
+      // the filter sits on the back of the hand, so the palm faces away from the lips
+      S.at(K.head, M.mouth.x - 0.004, M.mouth.y - 0.004, M.mouth.z + 0.004, v4);
       v1.lerp(v4, up);
-      v2.lerp(S.dir(K.head, 0.75, 0.65, 0.1, v5).normalize(), up).normalize();
-      v3.lerp(S.dir(K.head, -0.1, -0.25, 1, v5).normalize(), up).normalize();
+      v2.lerp(S.dir(K.head, 0.85, 0.4, 0.35, v5).normalize(), up).normalize();
+      v3.lerp(S.dir(K.head, -0.45, -0.35, 0.8, v5).normalize(), up).normalize();
     }
-    place(S, M, 'R', v1, v2, v3, v5.set(-0.5, -1, -0.1), w);
+    place(S, M, 'R', v1, v2, v3, v5.set(-0.35, -1, 0.1), w, M.filter);
     const c = this.curl[1], tap = !up && Math.sin(this.t * 0.9) > 0.7 ? Math.max(0, Math.sin(this.t * 18)) * 0.15 : 0;
-    const want = [0.3 + tap, 0.05, 0.12, 0.6, 0.7];
+    const want = [0.35 + tap, 0.05, 0.1, 0.75, 0.85];
     for (let j = 0; j < 5; j++) c[j] = lerp(c[j], want[j], w);
     this.spread[1] = 0.5 * w;
   }

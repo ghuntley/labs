@@ -21,7 +21,8 @@ const key = new THREE.DirectionalLight(0xfff0e0, 2.4); key.position.set(2.5, 5, 
 Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(key, key.target);
 const rim = new THREE.PointLight(0xc0d0ff, 20); rim.position.set(-2, 2, -3); scene.add(rim);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x55585e, roughness: 0.9 })); floor.receiveShadow = true; scene.add(floor);
-const grid = new THREE.GridHelper(40, 80, 0x777777, 0x666666); grid.position.y = 0.002; scene.add(grid);
+const gc = document.createElement('canvas'); gc.width = gc.height = 64; const gx = gc.getContext('2d'); gx.fillStyle = '#bbb'; gx.fillRect(0, 0, 64, 64); gx.fillStyle = '#888'; gx.fillRect(0, 0, 64, 2); gx.fillRect(0, 0, 2, 64);
+const gt = new THREE.CanvasTexture(gc); gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(80, 80); floor.material.map = gt; const grid = floor;
 const prop = new THREE.MeshStandardMaterial({ color: 0x6a5a4a, roughness: 0.7 });
 const seat = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1, 0.45), prop), table = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.04, 0.7), prop);
 seat.receiveShadow = table.receiveShadow = true; scene.add(seat, table);

@@ -22,17 +22,21 @@ export function measure(S, meta = {}) {
     chin: meta.marks?.chin ? V(...meta.marks.chin).sub(S.bind[K.head]) : V(0, eye.y - 0.11, eye.z + 0.03),
     grip: [sock('handL', 'handL', V(palm * 0.8, -0.025, 0)), sock('handR', 'handR', V(-palm * 0.8, -0.025, 0))],
     suit: !!meta.suit || !!meta.sockets?.lamp,
+    // fingertip of the middle finger, from the wrist
+    tip: ['L', 'R'].map(s => { const a = S.J('fing2' + s), b = S.J('fing3' + s); return b.clone().addScaledVector(b.clone().sub(a), 0.9).sub(S.bind[K['hand' + s]]); }),
+    // the filter end of a built-in cigarette, from the wrist
+    filter: (() => { const a = S.J('idxR').lerp(S.J('idx2R'), 0.6), b = S.J('fingR').lerp(S.J('fing2R'), 0.6); return a.add(b).multiplyScalar(0.5).add(V(0.15, 1, -0.1).normalize().multiplyScalar(0.03)).sub(S.bind[K.handR]); })(),
   };
 }
 
 // Put the grip point of a hand at `at`.
-export function place(S, M, s, at, along, palm, pole, w) {
+export function place(S, M, s, at, along, palm, pole, w, off) {
   if (w <= 0.001) return;
   const i = s === 'L' ? 0 : 1, L = S.limbs['arm' + s];
   // wrist = grip target minus the grip offset in the wanted hand frame
   const ku = _qu.copy(S.lq[L.u]), kl = _ql.copy(S.lq[L.l]), kh = _qh.copy(S.lq[L.e]);
   S.hand(s, along, palm, 1); _want.copy(S.wq[L.e]);
-  _w.copy(M.grip[i]).applyQuaternion(_want); _w.subVectors(at, _w);
+  _w.copy(off || M.grip[i]).applyQuaternion(_want); _w.subVectors(at, _w);
   S.reach('arm' + s, _w, pole, 1, false);
   // share the roll of the wrist with the forearm
   _f.subVectors(S.wp[L.e], S.wp[L.l]).normalize();
@@ -54,17 +58,17 @@ const set = (curl, i, v, w) => { for (let j = 0; j < 5; j++) curl[i][j] += (v[j]
 export const HOLDS = {
   // fingertips together in front of the chest
   steeple(S, M, w, o) {
-    const y = M.chestY + (o.sit ? -0.1 : -0.2) * M.k, z = M.front + 0.13 * M.k;
+    const y = M.chestY + (o.sit ? -0.02 : -0.1) * M.k, z = M.front + 0.2 * M.k;
     for (const [s, g, i] of SIDES) {
-      inC(S, g * 0.062 * M.k, y, z, t);
-      place(S, M, s, t, dC(S, -g * 0.62, 0.62, 0.48, a), dC(S, -g * 0.75, -0.55, -0.35, n), dC(S, g, -1, -0.3, p), w);
-      set(o.curl, i, [0.05, 0.08, 0.08, 0.1, 0.12], w); o.spread[i] = 0.9 * w;
+      inC(S, g * 0.006, y, z, t);
+      place(S, M, s, t, dC(S, -g * 0.5, 0.72, 0.48, a), dC(S, -g * 0.85, -0.45, -0.2, n), dC(S, g * 0.8, -1, -0.4, p), w, M.tip[i]);
+      set(o.curl, i, [0.0, 0.06, 0.05, 0.06, 0.08], w); o.spread[i] = 0.7 * w;
     }
   },
   behind(S, M, w, o) {
     for (const [s, g, i] of SIDES) {
-      S.at(K.hips, g * 0.03, 0.06 * M.k, -(M.depth + 0.05 + i * 0.03), t);
-      place(S, M, s, t, S.dir(K.hips, -g, -0.3, -0.1, a), S.dir(K.hips, 0, 0, -1, n), S.dir(K.hips, g, 0, -0.6, p), w);
+      S.at(K.hips, g * 0.035, 0.1 * M.k + i * 0.02, -(Math.max(M.depth, M.back) + 0.06 + i * 0.035), t);
+      place(S, M, s, t, S.dir(K.hips, -g, -0.35, -0.05, a), S.dir(K.hips, 0, 0.1, -1, n), S.dir(K.hips, g, 0.2, -0.5, p), w);
       set(o.curl, i, [0.4, 0.5, 0.55, 0.6, 0.6], w);
     }
   },
@@ -83,8 +87,8 @@ export const HOLDS = {
   },
   self(S, M, w, o) { // arms wrapped around the body
     for (const [s, g, i] of SIDES) {
-      inC(S, -g * (M.chestW * 0.75), M.chestY - 0.1 * M.k + i * 0.07, M.front * 0.75 + 0.04 + i * 0.03, t);
-      place(S, M, s, t, dC(S, -g, 0.35, -0.5, a), dC(S, g * 0.5, 0, -1, n), dC(S, g * 0.4, -1, 0.5, p), w);
+      inC(S, -g * (M.chestW * 0.85), M.chestY - 0.08 * M.k + i * 0.06, M.front * 0.55 + 0.02 + i * 0.035, t);
+      place(S, M, s, t, dC(S, -g * 0.6, 0.3, -0.75, a), dC(S, g * 0.8, 0, -0.6, n), dC(S, g * 0.3, -1, 0.6, p), w);
       set(o.curl, i, [0.4, 0.5, 0.55, 0.6, 0.65], w);
     }
   },

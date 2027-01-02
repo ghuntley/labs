@@ -2,7 +2,7 @@
 import * as THREE from '../three.js';
 import { bind } from '../core/lighting.js';
 
-export const BALL_R = 0.032;
+export const BALL_R = 0.028;
 
 function lit(mesh, body) {
   const h = bind(mesh.material, { mode: 'object', kind: 'prop' });
@@ -11,7 +11,7 @@ function lit(mesh, body) {
 }
 
 export function makeBall(body) {
-  const m = lit(new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 20, 14), new THREE.MeshStandardMaterial({ color: 0x9a2a22, roughness: 0.55 })), body);
+  const m = lit(new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 20, 14), new THREE.MeshStandardMaterial({ color: 0x7a2620, roughness: 0.6 })), body);
   m.name = 'ball'; body.root.add(m);
   return { o: m, sync: m.userData.sync, dispose() { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } };
 }
