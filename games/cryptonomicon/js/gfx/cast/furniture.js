@@ -112,6 +112,16 @@ export function survey(S, lib) {
       if (out.tables.some(t => overTable(t, x, z))) continue;
       out.tables.push(tableAt(x, z, ry, hw, hd, h, { name: 'box', y, on: items.filter(q => q.y > y + 0.3 && Math.abs(q.y - b.hi[1]) < 0.1 && Math.hypot(q.x - x, q.z - z) < hi).map(q => ({ x: q.x, z: q.z, r: Math.max(q.size[0], q.size[2]) * q.s / 2, h: q.size[1] * q.s, name: q.name })) }));
     } else if (h > 0.04 && h < 0.2 && lo > 0.22 && hi < 0.4) raw.push({ x, z, y, h, yaw: null, floor: true, name: 'cushion' });
+    else if (S.name === 'plane' && h > 0.4 && h < 0.62 && lo > 0.2 && lo < 0.4 && hi > 1 && S.cols.some(c => c.r === undefined && Math.hypot(c.x - x, c.z - z) < 0.05)) {
+      // bench seats along the walls of a carriage, facing the aisle
+      const t = tableAt(x, z, ry, hw, hd, h), along = hw > hd, n = Math.floor(hi * 2 / 0.9);
+      for (let i = 0; i < n; i++) {
+        const o = (i - (n - 1) / 2) * 0.9, p = along ? toWorld(t, o, 0) : toWorld(t, 0, o);
+        let yaw = ry + (along ? 0 : Math.PI / 2); const mx = (B.x0 + B.x1) / 2 - x, mz = (B.z0 + B.z1) / 2 - z;
+        if (Math.sin(yaw) * mx + Math.cos(yaw) * mz < 0) yaw += Math.PI;
+        raw.push({ ...p, y, h, yaw, name: 'bench' });
+      }
+    }
   }
   for (const q of raw) {
     let best = null;

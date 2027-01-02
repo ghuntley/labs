@@ -114,3 +114,27 @@ test('conversations use the furniture a set provides', async () => {
     assert.ok(!k || !k.pieces.some(p => /table|desk/.test(p[0])), `${mode} ${theme}`);
   }
 });
+
+test('walkers ease off, arrive, and match their gait to their speed', async () => {
+  const G = await import('../../games/cryptonomicon/js/gfx/cast/gait.js');
+  const { readActs } = await import('../../games/cryptonomicon/js/gfx/cast/acting.js');
+  const { CROWD_BUDGET, crowdSize, typesOf } = await import('../../games/cryptonomicon/js/gfx/cast/crowd.js');
+  const { TYPES } = await import('../../games/cryptonomicon/core/cast.js');
+  const C = readActs(pack('ext/cast/act.bin')), jog = { v: 3.4 };
+  for (const f of [0, 1]) {
+    const l = G.gaits(C, f); assert.ok(l.length >= 3);
+    for (let v = 0; v < 3.4; v += 0.05) { const [a, b, k] = G.pickGait(l, jog, v); assert.ok(a && b && k >= 0 && k <= 1 && a.v <= b.v); }
+    for (const n of ['note', 'glass', 'drink', 'bench']) assert.ok(C[n + (f ? 'F' : '')], n);
+  }
+  const a = { x: 0, y: 0, z: 0, yaw: 0, goto: [{ x: 0, z: 4 }, { x: 3, z: 4 }] };
+  G.stride(a, 0.05, 1.4, () => 0); assert.ok(a.speed > 0 && a.speed < 0.5, 'sets off gently');
+  let done = false, top = 0; for (let i = 0; i < 600 && !done; i++) { done = G.stride(a, 1 / 30, 1.4, () => 0); top = Math.max(top, a.speed); }
+  assert.ok(done && !a.goto && a.speed === 0 && top <= 1.4 + 1e-9 && Math.hypot(a.x - 3, a.z - 4) < 0.1);
+  assert.equal(G.footing({ height: () => 0, floorAt: () => 0.15 }, 0, 0), 0.15);
+  assert.equal(G.footing({ height: () => 0, floorAt: () => 2 }, 0, 0), 0);
+  const S = { name: 'shanghai', v: {}, era: 40, extras: ['porter'] };
+  assert.ok(crowdSize(S, 'low') <= CROWD_BUDGET.low.n && crowdSize(S, 'high') > crowdSize(S, 'low'));
+  assert.equal(crowdSize({ name: 'study', v: {}, extras: [] }, 'high'), 0);
+  for (const name of ['shanghai', 'london', 'manila', 'modern', 'intramuros', 'docks', 'bar', 'hall', 'plane']) for (const era of [40, 90])
+    for (const t of typesOf({ name, v: { kind: name === 'plane' ? 'air' : '' }, era, extras: [] })) assert.ok(TYPES[t], t);
+});

@@ -1,5 +1,5 @@
 const BASE = new URL('../../assets/', import.meta.url).href;
-const REV = '23d00dff'; // content hash written by tests/cryptonomicon/stamp.mjs
+const REV = 'cf88b1b4'; // content hash written by tests/cryptonomicon/stamp.mjs
 export const assetUrl = p => `${BASE}${p}?v=${REV}`;
 
 async function get(p) {

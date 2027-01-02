@@ -28,27 +28,26 @@ BOTH = {
   'nod': ('gestic_listen_accept_01', 5), 'nod2': ('gestic_listen_accept_03', 5), 'deny': ('gestic_listen_deny_01', 5), 'deny2': ('gestic_listen_deny_03', 5),
   'stand': ('idle_neutral_01', 8), 'stand2': ('idle_neutral_03', 8), 'stand3': ('idle_neutral_05', 8), 'stand4': ('idle_neutral_07', 8),
   'wait': ('idle_waiting_01', 8), 'look': ('idle_look_around_01', 8), 'look2': ('idle_look_around_02', 8),
-  'seethe': ('idle_angry_01', 8), 'fret': ('idle_nervous_01', 8), 'scratch': ('idle_scratch_head_01', 5), 'chin': ('idle_touch_face_01', 5),
+  'scratch': ('idle_scratch_head_01', 5), 'chin': ('idle_touch_face_01', 5),
   'seat': ('sit_chair_idle_neutral_01', 8), 'seat2': ('sit_chair_idle_neutral_02', 8), 'lounge': ('sit_chair_idle_relaxed_01', 8),
   'seatWait': ('sit_chair_idle_waiting_01', 8), 'seatSay': ('sit_chair_gestic_shrug_01', 6), 'seatSay2': ('sit_chair_gestic_shrug_02', 6), 'seatThink': ('sit_chair_gestic_thoughtful', 6),
-  'table': ('sit_table_idle_neutral_01', 8), 'table2': ('sit_table_idle_neutral_02', 8), 'tableCalm': ('sit_table_idle_relaxed_01', 8),
+  'table': ('sit_table_idle_neutral_01', 8), 'table2': ('sit_table_idle_neutral_02', 8),
   'tableSay': ('sit_table_gestic_shrug_01', 6), 'tableSay2': ('sit_table_gestic_shrug_02', 6), 'tableThink': ('sit_table_gestic_thoughtful', 6),
   'squat': ('crouch_idle', 6), 'squatSay': ('crouch_gestic', 6),
-  'toil': ('work_mid', 6), 'bench': ('work_table', 6), 'check': ('documents_check', 6), 'note': ('documents_note', 6),
-  'drink': ('drink_drinking', 6), 'glass': ('drink_idle', 6), 'dance': ('dancing_neutral', 6), 'clap': ('claphands_01', 4),
+  'bench': ('work_table', 6), 'note': ('documents_note', 6),
+  'drink': ('drink_drinking', 6), 'glass': ('drink_idle', 6),
   'stroll': ('walk_stroll_01', 4), 'amble': ('walk_slow_01', 4), 'stride': ('walk_neutral_01', 4), 'brisk': ('walk_fast_01', 4),
 }
 ONLY = {
   'sayProud': 'm_gestic_talk_self_assured_01', 'sayProud2': 'm_gestic_talk_self_assured_02',
   'sayProudF': 'f_gestic_talk_self-assured_01', 'sayProud2F': 'f_gestic_talk_self-assured_02',
   'seatFret': 'm_sit_chair_idle_nervous_01', 'tableFret': 'm_sit_table_idle_nervous_01',
-  'weary': 'm_walk_bruised',
 }
 CLIPS = {}
 for k, (s, n) in BOTH.items(): CLIPS[k] = ('m_' + s, n); CLIPS[k + 'F'] = ('f_' + s, n)
 for k, s in ONLY.items(): CLIPS[k] = (s, 10 if k.startswith('say') else 6)
 
-ONCE = ('laugh', 'shrug', 'nod', 'deny', 'look', 'scratch', 'chin', 'seatSay', 'tableSay', 'drink', 'clap')
+ONCE = ('laugh', 'shrug', 'nod', 'deny', 'look', 'scratch', 'chin', 'seatSay', 'tableSay', 'drink')
 
 def fetch(work):
     os.makedirs(f'{work}/anim', exist_ok=True)

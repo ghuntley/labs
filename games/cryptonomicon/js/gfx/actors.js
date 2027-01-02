@@ -12,6 +12,7 @@ import { Face, loadLips, performance } from './cast/face.js';
 import { STAGE, keyLight } from './cast/light.js';
 import { driveEyes } from './cast/eyes.js';
 import { groom } from './cast/hair.js';
+import { gaits, pickGait } from './cast/gait.js';
 import { Acting, ACT, loadActs } from './cast/acting.js';
 
 const A = { clips: null };
@@ -175,6 +176,30 @@ export class Actor {
     if (on && !this.load) { this.load = model('goldbar'); this.load.scale.setScalar(1.5); this.load.rotation.y = Math.PI / 2; this.inner.add(this.load); }
     if (this.load) this.load.visible = !!on;
   }
+  // Something small in the hands of a bystander: 'glass', 'board' or 'crate'.
+  carryProp(kind, o) { this.thing = { kind, o }; this.inner.add(o); }
+  holdProp() {
+    const { kind, o } = this.thing, b = this.bones, hip = b[0].position;
+    this.root.updateMatrixWorld(true);
+    const at = (n, v) => this.inner.worldToLocal(b[B[n]].getWorldPosition(v));
+    const hand = (side, sx, x, y, z, k = 1) => {
+      _t.set(x, y, z); this.inner.localToWorld(_t); _g.set(sx * 0.7, -0.6, -0.4).transformDirection(this.inner.matrixWorld);
+      reach(b[B['ua' + side]], b[B['fa' + side]], b[B['hand' + side]], _t, _g, k);
+    };
+    if (kind === 'crate') {
+      o.position.set(hip.x, hip.y - 0.02, hip.z + 0.34);
+      hand('L', 1, hip.x + 0.26, hip.y + 0.1, hip.z + 0.28); hand('R', -1, hip.x - 0.26, hip.y + 0.1, hip.z + 0.28);
+      return;
+    }
+    if (kind === 'glass') {
+      at('handR', _t); at('fingR', _u); o.position.lerpVectors(_t, _u, 0.8); o.position.x += 0.03; o.position.y += 0.02;
+      o.rotation.x = -clamp((o.position.y - hip.y - 0.4) * 4, 0, 0.9); return;
+    }
+    // a clipboard in the left hand, tilted up to the eyes, with the right hand writing on it
+    const x = hip.x + 0.03, y = hip.y + 0.27, z = hip.z + 0.34, w = Math.sin(this.t * 9) * 0.012, row = ((this.t * 0.4) % 1 - 0.5) * 0.08;
+    o.position.set(x, y, z); o.rotation.set(-0.75, 0, 0);
+    hand('L', 1, x + 0.1, y - 0.04, z - 0.06); hand('R', -1, x - 0.1 + row, y + 0.07 + w, z - 0.04 + w);
+  }
   // Seated: feet stay on the floor and forearms rest on the table.
   contact() {
     const m = this.perch, b = this.bones, s = this.look.h || 1; if (m.pose === 'squat') return;
@@ -252,7 +277,7 @@ export class Actor {
   // Take a place: { x, z, yaw, pose, seat } from staging.js, or null to stand up where one is.
   settle(m) {
     this.perch = m?.pose ? m : null; this.goto = null; this.speed = 0; this.move = 0;
-    if (m) { this.x = m.x; this.z = m.z; this.yaw = m.yaw; this.lookA = this.lookT = this.lookP = this.lookPT = 0; }
+    if (m) { this.x = m.x; this.z = m.z; if (m.seat) this.y = m.seat.y; this.yaw = m.yaw; this.lookA = this.lookT = this.lookP = this.lookPT = 0; }
     this.act?.sit(this.perch?.pose);
     if (this.ready) { this.key = ''; this.update(0); }
   }
@@ -272,7 +297,9 @@ export class Actor {
     const v = this.speed / (this.def.leg * (L.h || 1));
     const walk = C[F ? 'walkF' : 'walk'], jog = C[F ? 'jogF' : 'jog'], run = C[F ? 'runF' : 'run'];
     let a = walk, b = jog, k;
-    if (v > jog.v) { a = jog; b = run; k = clamp((v - jog.v) / (run.v - jog.v), 0, 1); } else k = clamp((v - walk.v * 1.3) / (jog.v * 0.85 - walk.v * 1.3), 0, 1);
+    if (v > jog.v) { a = jog; b = run; k = clamp((v - jog.v) / (run.v - jog.v), 0, 1); }
+    else if (this.act && (this.gaits ||= gaits(C, F)).length) [a, b, k] = pickGait(this.gaits, jog, v);
+    else k = clamp((v - walk.v * 1.3) / (jog.v * 0.85 - walk.v * 1.3), 0, 1);
     this.phase += dt * Math.min(v, 10) / lerp(a.v * a.d, b.v * b.d, k);
     if (this.act) {
       this.act.update(dt, P);
@@ -286,16 +313,20 @@ export class Actor {
       }
  if (Math.abs(ac.lean) + Math.abs(ac.bow) > 0.004) { rot(P, 'spine', 1, 0, 0, ac.lean * 0.5); rot(P, 'chest', 1, 0, 0, ac.lean * 0.5); rot(P, 'neck', 1, 0, 0, ac.bow - ac.lean * 0.4); }
     } else sample(C[this.idle || (this.armed === 'melee' ? 'guard' : F ? 'idleF' : L.idle || 'idle')] || C.idle, this.t, P);
-    this.move = damp(this.move, clamp((this.speed - 0.1) / 0.6, 0, 1), 14, dt);
-    if (this.move > 0.01) { sample(a, this.phase * a.d, T1); if (k > 0.01) blend(T1, sample(b, this.phase * b.d, T2), k); blend(P, T1, this.move); }
+    this.move = damp(this.move, clamp((this.speed - 0.1) / 0.6, 0, 1), this.act ? 10 : 14, dt);
+    if (this.move > 0.01) { sample(a, this.phase * a.d, T1); if (k > 0.01) blend(T1, sample(b, this.phase * b.d, T2), k); blend(P, T1, this.move); if (this.bank) rot(P, 'spine', 0, 0, 1, this.bank * this.move); }
     if (this.crouch) { sample(C.crouch, this.t, T1); blend(P, T1, 1 - this.move * 0.6); }
     if (this.armed === 'gun') { sample(this.aim > 0.5 ? C.aim : C.gun, this.t, T1); blend(P, T1, 0.95, UPPER); }
-    if (this.load?.visible) rot(P, 'spine', 1, 0, 0, -0.08);
+    if (this.load?.visible || this.thing?.kind === 'crate') rot(P, 'spine', 1, 0, 0, -0.08);
   }
 
   update(dt) {
     this.root.position.set(this.x, this.y, this.z); this.root.rotation.y = this.yaw;
     if (!this.ready) return;
+    // distant bystanders move at a lower rate
+    if (this.look.extra && this.act && dt > 0 && STAGE.on && Math.hypot(STAGE.cam.x - this.x, STAGE.cam.z - this.z) > T.crowdFarM) {
+      this.lag = (this.lag || 0) + dt; if (this.lag < 0.05) return; dt = this.lag; this.lag = 0;
+    }
     this.t += dt; this.st += dt;
     const C = A.clips, P = this.tgt; let key = this.state + (this.clip || '') + (this.state === 'move' ? '' : this.n), ft = 0.18;
     switch (this.state) {
@@ -356,6 +387,7 @@ export class Actor {
     const pa = this.inner.rotation.x; this.inner.position.set(0, pa ? leg * (1 - Math.cos(pa)) : 0, pa ? -leg * Math.sin(pa) : 0);
     this.grip(dt);
     if (this.perch?.seat) this.contact();
+    if (this.thing) this.holdProp();
     if (this.item && GUNS[this.held]) {
       this.item.visible = this.state !== 'down' && this.state !== 'roll';
       this.root.updateMatrixWorld(true); this.bones[B.handR].getWorldPosition(_h); this.root.worldToLocal(_h);

@@ -150,9 +150,10 @@ export class Acting {
       else if (this.mode === 'say') this.speak(this.line, false);
       else this.left = 5;
     }
-    if (this.mode === 'idle' && !this.posture && !this.busy && !this.then && (this.next -= dt) <= 0) {
-      this.next = T.actFidgetS * (0.6 + r());
-      if (r() < 0.65) this.go(pick(FIDGET, r), { then: 'rest' }); else { this.home = pick(STAND, r, this.home); this.go(this.home, { fade: 1 }); }
+    if (this.mode === 'idle' && !this.posture && (!this.busy || this.fidgets?.length) && !this.then && (this.next -= dt) <= 0) {
+      this.next = T.actFidgetS * (0.6 + r()) * (this.fidgets ? 0.6 : 1);
+      if (this.fidgets) this.go(pick(this.fidgets, r), { then: 'rest' });
+      else if (r() < 0.65) this.go(pick(FIDGET, r), { then: 'rest' }); else { this.home = pick(STAND, r, this.home); this.go(this.home, { fade: 1 }); }
     }
     const [ln, bw] = this.mode === 'idle' ? CARRY.plain : CARRY[manner(this.mood)], ck = (this.mode === 'say' ? 1 : 0.5) * (this.posture ? 0.6 : 1) * T.actCarryK;
     this.lean = damp(this.lean, ln * ck, 3, dt); this.bow = damp(this.bow, bw * ck, 3, dt);

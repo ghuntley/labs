@@ -28,6 +28,7 @@ export const T = {
   skinScatterK: 1, poreK: 1, skinSpecK: 1, irisM: 0.0058, eyeGlintK: 3, hairSheenK: 1, hairRangeM: 9,
   actBlendS: 0.5, actOpenS: 0.4, actSettleS: 0.8, actHoldS: 0.6, actAnswerK: 0.45, actFidgetS: 14, actFaceK: 0.6, actCarryK: 1,
   stageOpenK: 0.35, seatTwistRad: 0.6, seatHipM: 0.1, talkGapM: 1.7,
+  walkAccelMps2: 2.2, walkBrakeMps2: 2.5, walkTurnPerS: 6, crowdWalkMps: 1.25, crowdFarM: 22, crowdShadowM: 16,
 
   // faces
   lipLeadS: 0.04, lipGain: 1.0, exprGain: 1, moodHoldS: 2.5, blinkS: 0.16, blinkGapS: 1.6, faceRangeM: 14, faceKeyK: 1,

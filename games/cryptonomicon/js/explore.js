@@ -1,15 +1,17 @@
 // Walking a scene of the book: stations, cast, bystanders and loose notes.
 import { THREE, model } from './world.js';
 import { walker, walk } from '../core/games/arena.js';
-import { heroLook, lookFor, extraLook } from '../core/cast.js';
+import { heroLook, lookFor } from '../core/cast.js';
 import { T } from '../core/tuning.js';
-import { rng, dampAngle, clamp } from '../core/util.js';
+import { rng, hash, dampAngle, clamp } from '../core/util.js';
 import * as Save from '../core/save.js';
 import { POV } from '../core/story.js';
 import { LIB } from './gfx/build.js';
 import { themeFor } from './gfx/dress.js';
 import { survey } from './gfx/cast/furniture.js';
 import { plan, huddle, facing, twist } from './gfx/cast/staging.js';
+import { Crowd } from './gfx/cast/crowd.js';
+import { stride, footing } from './gfx/cast/gait.js';
 
 
 // moods that call for a closer shot
@@ -31,10 +33,10 @@ export class Explore {
     let pts = S.spots.length >= n ? S.spots.slice(0, n).map(s => S.nav.snap(s.x, s.z)) : S.nav.spread(n, r, { maxD: clamp(span * 0.4, 5, 16), margin: this.tight ? 0.5 : 1.3 });
     pts.sort((a, b) => Math.hypot(a.x - sp.x, a.z - sp.z) - Math.hypot(b.x - sp.x, b.z - sp.z));
     this.cast = new Map();
-    const castAt = this.castAt = (name, x, z) => { if (this.cast.has(name)) return this.cast.get(name); const a = world.actor(lookFor(name, ch.era, ch.id), x, z, Math.atan2(sp.x - x, sp.z - z)); a.name = name; a.home = { x, z }; this.cast.set(name, a); if (S.swim) a.root.visible = false; else a.perform('idle'); return a; };
+    const castAt = this.castAt = (name, x, z) => { if (this.cast.has(name)) return this.cast.get(name); const a = world.actor(lookFor(name, ch.era, ch.id), x, z, Math.atan2(sp.x - x, sp.z - z)); a.name = name; a.home = { x, z }; a.y = footing(S, x, z); this.cast.set(name, a); if (S.swim) a.root.visible = false; else a.perform('idle'); return a; };
     this.furn = S.furn ||= survey(S, LIB.models);
     const plans = plan(S, this.furn, sc, pts, { hero: POV[ch.pov].name, era: ch.era, theme: themeFor(S.name, S.v), tight: this.tight });
-    pts = plans.map(q => ({ x: q.x, z: q.z }));
+    const pts0 = pts; pts = plans.map(q => ({ x: q.x, z: q.z }));
     this.stations = sc.stations.map((st, i) => {
       const P = plans[i], o = { st, x: P.x, z: P.z, who: P.host, plan: P };
       if (P.kit) for (const [n, x, y, z, ry, s, tilt] of P.kit.pieces) {
@@ -63,10 +65,10 @@ export class Explore {
       const o = this.stations[0], h = o.wait || o, a = Math.atan2(sp.x - h.x, sp.z - h.z), me = S.nav.snap(h.x + Math.sin(a) * 2, h.z + Math.cos(a) * 2);
       huddle(S, me, h, idle.length, [...this.cast.values()]).forEach((m, i) => { castAt(idle[i], m.x, m.z).yaw = m.yaw; });
     }
-    // bystanders
-    this.extras = [];
+    // bystanders; the draws of the old wanderers are kept so that notes lie where they always did
     const lite = world.R.q.lite || world.R.tier === 'low';
-    if (!this.tight) S.extras.slice(0, lite ? 2 : 4).forEach((t, i) => { const [q] = S.nav.spread(1, r, { avoid: [...pts, sp], maxD: 20 }); const a = world.actor(extraLook(t, i + ch.id, ch.era), q.x, q.z, r() * 6); a.wait = r() * 4; a.goal = null; this.extras.push(a); });
+    if (!this.tight) S.extras.slice(0, lite ? 2 : 4).forEach(() => { S.nav.spread(1, r, { avoid: [...pts0, sp], maxD: 20 }); r(); r(); });
+    this.crowd = new Crowd(this, rng(hash(`crowd${sc.seed}${ch.id}`))); this.extras = this.crowd.list;
     // notes: one loose page per beat that has any
     const beats = sc.stations.flatMap(s => s.steps).filter(s => s.t === 'b' && s.notes.some(n => !Save.hasNote(save, n.id)));
     const pick = beats.length > 5 ? beats.filter((_, i) => i % Math.ceil(beats.length / 5) === 0) : beats;
@@ -81,7 +83,7 @@ export class Explore {
     });
     this.r = r; world.snapCam(sp.x, sp.z, sp.yaw, true);
   }
-  y(x, z) { return this.w.h(x, z) + this.lift; }
+  y(x, z) { return footing(this.set, x, z) + this.lift; }
   get cur() { return this.stations[this.idx]; }
   focus(i) {
     this.idx = i; this.w.remove(this.beacon); this.beacon = null; this.path = null;
@@ -131,7 +133,8 @@ export class Explore {
     else walk(this.set, p, mx, mz, top, dt, face !== null && this.group ? facing(p, other || s, this.group) : face);
     // don't walk through people
     for (const a of this.cast.values()) { const dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz); if (d < 0.7 && d > 0.01 && !this.tight && !this.me.perch) { p.x = a.x + dx / d * 0.7; p.z = a.z + dz / d * 0.7; } }
-    Object.assign(this.me, { x: p.x, z: p.z, y: this.y(p.x, p.z), yaw: p.yaw, speed: p.speed });
+    const gy = this.me.perch?.seat ? this.me.perch.seat.y : this.y(p.x, p.z), step = gy - this.me.y;
+    Object.assign(this.me, { x: p.x, z: p.z, y: !this.lift && dt > 0 && Math.abs(step) < 0.3 ? this.me.y + step * Math.min(1, dt * 16) : gy, yaw: p.yaw, speed: p.speed });
     if (p.speed > 1 && !this.lift && (this.stepT -= dt * p.speed) <= 0) { this.stepT = 1.7; this.sound?.play('step', { vol: 0.8 }); }
     this.w.fovAdd = p.speed > 5.5 ? T.sprintFovDeg : 0;
 
@@ -140,7 +143,7 @@ export class Explore {
     if (mine && this.me.state === 'move') { this.me.offset = this.r() * 4; this.me.play('clip', 'talk'); } else if (!mine && this.me.state === 'clip') this.me.play('move');
     if (talking && other && !this.set.swim) this.me.gaze(other.x, eyeY(other), other.z); else this.me.gaze(null);
     for (const a of this.cast.values()) {
-      this.stroll(a, dt, 2.2);
+      this.stroll(a, dt, 1.9);
       const d = Math.hypot(p.x - a.x, p.z - a.z), to = Math.atan2(p.x - a.x, p.z - a.z), active = talking && (s?.actor === a || other === a);
       if (!a.goto) {
         // listeners watch whoever is speaking
@@ -154,10 +157,7 @@ export class Explore {
       a.act?.set(want && !a.goto ? 'say' : talking && this.shot && d < 6 && !a.goto ? 'hear' : 'idle');
       if (!this.set.swim) { if (want && a.state === 'move' && !a.goto) { a.offset = this.r() * 4; a.play('clip', 'talk'); } else if (!want && a.state === 'clip') a.play('move'); }
     }
-    for (const a of this.extras) {
-      if (!a.goto && (a.wait -= dt) <= 0) { a.wait = 3 + this.r() * 6; const [q] = this.set.nav.spread(1, this.r, { from: a, maxD: 10 }); a.goto = this.set.nav.path(a, q); }
-      this.stroll(a, dt, 1.3);
-    }
+    this.crowd.update(dt, talking);
     for (const n of this.notes) {
       if (n.got) continue; const d = Math.hypot(n.x - p.x, n.z - p.z);
       if (n.fly < 0 && d < T.noteMagnetM && !talking) n.fly = 0;
@@ -170,10 +170,8 @@ export class Explore {
     return out;
   }
   stroll(a, dt, sp) {
-    if (!a.goto) { a.speed = 0; return; }
-    const q = a.goto[0], d = q ? Math.hypot(q.x - a.x, q.z - a.z) : 0;
-    if (d < 0.15) { a.goto.shift(); if (!a.goto.length) { a.goto = null; a.speed = 0; const m = a.next; a.next = null; if (m?.pose) { a.y = this.w.h(m.x, m.z); a.settle(m); } else if (m) a.yaw = m.yaw; } return; }
-    const k = Math.min(d, sp * dt); a.x += (q.x - a.x) / d * k; a.z += (q.z - a.z) / d * k; a.y = this.w.h(a.x, a.z); a.yaw = dampAngle(a.yaw, Math.atan2(q.x - a.x, q.z - a.z), 8, dt); a.speed = sp; a.lookT = 0;
+    if (!a.goto) { a.speed = a.pace = 0; a.bank = 0; return; }
+    if (stride(a, dt, sp, (x, z) => footing(this.set, x, z))) { const m = a.next; a.next = null; if (m?.pose) { a.y = footing(this.set, m.x, m.z); a.settle(m); } else if (m) a.yaw = m.yaw; }
   }
   // Bring everyone who speaks in this passage into the conversation.
   gather(names) {
@@ -193,7 +191,7 @@ export class Explore {
     this.centre();
     if (this.shot && !this.shot.cover && !this.cuts) this.frame(s.actor, false);
   }
-  put(a, m) { a.next = null; a.y = this.w.h(m.x, m.z); a.settle(m); }
+  put(a, m) { a.next = null; a.y = footing(this.set, m.x, m.z); a.settle(m); }
   centre() {
     const all = [this.p, ...(this.party || [])];
     this.group = all.length > 2 ? { x: all.reduce((t, a) => t + a.x, 0) / all.length, z: all.reduce((t, a) => t + a.z, 0) / all.length } : null;
@@ -252,7 +250,7 @@ export class Explore {
     this.party = this.group = null;
     if (!on) { this.w.R.fx.dof = 0; this.w.talkFov = 0; return; }
     const s = this.cur; if (!s) return;
-    if (s.actor?.goto) { const e = s.actor.goto[s.actor.goto.length - 1]; if (e) Object.assign(s.actor, { x: e.x, z: e.z, y: this.w.h(e.x, e.z) }); s.actor.goto = null; s.actor.next = null; }
+    if (s.actor?.goto) { const e = s.actor.goto[s.actor.goto.length - 1]; if (e) Object.assign(s.actor, { x: e.x, z: e.z, y: footing(this.set, e.x, e.z) }); s.actor.goto = null; s.actor.next = null; }
     this.arrange();
     this.frame(s.actor, false);
   }
@@ -316,7 +314,7 @@ export class Explore {
       if (S.cover) this.w.R.focus.set(S.on.x, S.on.y + 0.6, S.on.z);
       const cp = this.w.cpos, close = o2 => Math.hypot(cp.x - o2.x, cp.z - o2.z);
       if (S.cover) {
-        for (const a of [this.me, ...this.cast.values(), ...this.extras]) a.root.visible = a === S.on || !(close(a) < 0.7 || (a === S.mate && S.hideMate) || this.extras.includes(a) && close(a) < S.d + 0.5);
+        for (const a of [this.me, ...this.cast.values(), ...this.extras]) a.root.visible = a === S.on || !(close(a) < 0.7 || (a === S.mate && S.hideMate) || (a.job && (close(a) < S.d + 0.5 || close(a) < 1.5)));
       } else this.me.root.visible = this.w.cam.aspect > 1 && close(this.p) > 1.3;
       for (const n of this.notes) n.g.visible = false;
       if (this.beacon) this.beacon.visible = false; return;
@@ -326,5 +324,5 @@ export class Explore {
     this.w.follow({ ...this.p, y: this.y(this.p.x, this.p.z) }, dt, { auto: auto || this.path ? 1 : 0, shoulder: 0.45 });
     this.me.root.visible = this.w.cur > 1;
   }
-  destroy() { this.w.fovAdd = 0; this.w.talkFov = 0; this.w.clearDyn(); }
+  destroy() { this.crowd.dispose(); this.w.fovAdd = 0; this.w.talkFov = 0; this.w.clearDyn(); }
 }
