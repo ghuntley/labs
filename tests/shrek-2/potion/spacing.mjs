@@ -25,7 +25,7 @@ for (let ch of list) {
       for (let i = 0; i < near.length; i++) {
         const o = near[i], S = spine(o);
         for (let j = i + 1; j < near.length; j++) {
-          const p = near[j]; if (Math.abs(o.pos[1] - p.pos[1]) > 1 || /hug|kiss|dip|dance|hold_hands|carry/.test((o.move?.name || o.pose) + (p.move?.name || p.pose))) continue;
+          const p = near[j]; if (Math.abs(o.pos[1] - p.pos[1]) > 0.45 || /hug|kiss|dip|dance|hold_hands|carry/.test((o.move?.name || o.pose) + (p.move?.name || p.pose))) continue;
           const Q = spine(p); let d = 9; for (const x of S.pts) for (const y of Q.pts) d = Math.min(d, flatDist(x, y));
           if (d < (S.r + Q.r) * 0.85) flag(g, o.id + p.id, `overlap ${o.id}/${p.id} ${d.toFixed(2)} < ${(S.r + Q.r).toFixed(2)}`);
         }

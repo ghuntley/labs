@@ -124,9 +124,9 @@ export default chapter({
       await B.flush(5);
       await g.reach([-21.5, 0, 19], { text: 'Find the hedge shaped like Mother Hubbard', r: 3 });
       await g.cinema(async () => {
-        donkey.leader = null; shrek.place([-21.6, 0, 20.6]); donkey.place([-22.2, 0, 15.6]); shrek.turn(HEDGE, true); donkey.turn(HEDGE, true);
-        cam(g, { pos: [-18.2, 2.0, 18.6], look: up(HEDGE, 1.4), fov: 50, dur: 3, to: { pos: [-19.4, 1.9, 18.4] } });
-        await g.say('lost.7', { move: 'point' });
+        donkey.leader = null; shrek.place([-21.6, 0, 20.6]); donkey.place([-22.6, 0, 15.8, 0.5]); shrek.turn(HEDGE, true);
+        cam(g, { pos: [-18.2, 2.0, 18.6], look: g.aspect < 1 ? mix(up(HEDGE, 1.4), up(donkey.pos, 1.3), 0.6) : up(HEDGE, 1.4), fov: 50, dur: 3, to: { pos: [-19.4, 1.9, 18.4] } });
+        await g.say('lost.7', { move: 'present' });
         shrek.turn(donkey, true); cover(g, shrek, 'close', { from: donkey }); await g.say('lost.8', { move: 'facepalm' });
       });
       off();

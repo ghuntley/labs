@@ -71,7 +71,7 @@ export default chapter({
         jill.place([1.4, 0, 0.1]); m2.place([-1.8, 0, -0.2]); m3.place([-0.9, 0, -2.0]); faceAll([jill, m2, m3], shrek);
         await g.talk(L('mirror', 4, 7), { shots: ['close', 'medium', 'close', 'close'] });
         shrek.turn(S, true); jill.place([0.9, 0, -0.6, -0.8]); m2.place([-1.5, 0, -0.6, 0.8]); m3.place([0.3, 0, -1.9, S]);
-        cam(g, { pos: [-0.3, 1.65, 2.6], look: [-0.3, 1.4, -0.6], fov: 46 });
+        cam(g, { pos: [-0.3, 1.65, 2.6], look: [-0.3, 1.4, -0.6], fov: 46, on: [shrek, jill, m2] });
         m2.play('reach'); await g.say('mirror.8'); jill.play('shove'); await g.say('mirror.9'); await g.say('mirror.10', { move: 'look_around' });
       });
     } },
@@ -144,7 +144,7 @@ export default chapter({
         await g.talk(['fineprint.10'], { shots: ['high'] });
         await g.talk(L('fineprint', 11, 14), { shots: ['medium', 'close', 'close', 'close'] });
       }, { keepCamera: true });
-      shrek.place([0, 0, 3.2, S]); puss.place([-1.3, 0, 3.8]); puss.turn(shrek, true); donkey.place([3.2, 0, 3.6]); donkey.turn(shrek, true);
+      shrek.place([0, 0, 3.2, S]); puss.place([-1.3, 0, 3.8]); puss.turn(shrek, true); donkey.place([2.9, 0, 3.4]); donkey.turn(shrek, true);
       cam(g, { pos: [-0.6, 1.2, 7.4], look: [-0.2, 1.15, 3.3], fov: 42 });
       await g.use(null, 'Strike a heroic pose');
       await g.cinema(async () => {
@@ -184,7 +184,7 @@ export default chapter({
       await g.until(() => !g.line, 4);
       await g.cinema(async () => {
         await g.talk(['sting.4'], { shots: ['low'] });
-        donkey.idle('lie'); const hd = donkey.at(-0.55, 0.35, 1.1); cam(g, { pos: offset(hd, donkey.yaw + 0.5, 0, 1.0, 2.0), look: hd, fov: 40, on: donkey, kind: 'close' }); donkey.emote('sly'); await g.say('sting.5'); lord.lookAt(null);
+        donkey.idle('lie'); await g.wait(0.5); const hd = donkey.at(-0.55, 0.35, 1.1); cam(g, { pos: offset(hd, donkey.yaw + 0.6, 0, 0.9, 2.1), look: hd, fov: 42 }); donkey.emote('sly'); await g.say('sting.5'); lord.lookAt(null);
       }, { keepCamera: true });
       puss.place(road(-3, -25.5)); puss.turn(donkey, true); take(g, puss, { kit: 'walk', control: 'none' }); puss.hold('rapier');
       cam(g, { pos: up(road(1.5, -30), 2.2), look: up(road(-0.6, -23.8), 0.9), fov: 52 });
@@ -223,7 +223,7 @@ export default chapter({
         g.music('heroic', { level: 0.8 }); g.fadeIn(0.4);
         cam(g, { pos: up(road(5, -29.5), 1.4), look: up(donkey.pos, 1.9), fov: 48 });
         donkey.play('rear'); g.sound('whinny'); await g.say('fit.4', { move: 'wave' });
-        cover(g, shrek, 'medium', { angle: 1.1 }); await g.say('fit.5', { move: 'wink' }); donkey.turn(N, true);
+        cam(g, { pos: donkey.at(-2.3, 2.4, 1.2), look: donkey.at(0, 2.1, 0.3), fov: 38, on: shrek }); await g.say('fit.5', { move: 'wink' }); donkey.turn(N, true);
       });
       const B = banter(g); puss.follow(donkey, { gap: 3, speed: 11.5 }); B.add(1.5, 'fit.6');
       const path = [-40, -50, -60, -70, -82].map(z => road(0, z));

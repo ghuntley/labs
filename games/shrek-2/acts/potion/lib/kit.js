@@ -1,7 +1,8 @@
 // Staging helpers shared by the act 2 chapters. Pure simulation.
-import { clamp, offset, yawTo, flatDist, mix, lerp } from '../../../core/math.js';
+import { offset, yawTo, flatDist, mix, angle } from '../../../core/math.js';
+import { viewFov } from '../../../core/layout.js';
 import { T } from './tuning.js';
-import { direct, vantage, fitting, cover, duo } from './director.js';
+import { direct, vantage, fitting, cover, duo, eyes } from './director.js';
 export { cover };
 import { card } from './ui.js';
 export * from '../../../core/math.js';
@@ -193,8 +194,18 @@ export const vary = g => 0.93 + g.rand() * 0.14;
 export const cam = (g, o) => {
   if (!o.on) return g.cam.shot(o);
   const { on, ...rest } = o, list = [].concat(on);
+  if (g.aspect < 1 && list.length > 1 && Array.isArray(rest.pos) && Array.isArray(rest.look)) Object.assign(rest, widen(g, rest, list));
   return g.cam.shot({ ...rest, fit: fitting(list, list.length > 1 ? 'two' : rest.kind || 'medium') });
 };
+// On tall screens, open the lens until every face of an authored group shot fits.
+function widen(g, o, list) {
+  const fov = o.fov ?? 40, axis = yawTo(o.pos, o.look), k = viewFov(fov, g.aspect) / fov;
+  let half = 0; for (const a of list) { const e = eyes(a); half = Math.max(half, Math.abs(angle(yawTo(o.pos, e) - axis)) + Math.atan(0.25 / Math.max(0.5, flatDist(o.pos, e)))); }
+  const need = (2 * Math.atan(Math.tan(Math.min(half, 1.2)) / g.aspect) * 180) / Math.PI / k;
+  if (need <= fov) return {};
+  const f = Math.min(need, 100 / k, fov * 1.6);
+  return { fov: f, to: o.to?.fov ? { ...o.to, fov: o.to.fov * (f / fov) } : o.to };
+}
 // A cut or move that swings round to a clear view if the asked-for position is blocked.
 // `on` names the actor or actors the shot is composed around, so it settles onto their drawn faces.
 export function view(g, pos, look, o = {}) {

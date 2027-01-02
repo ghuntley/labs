@@ -26,14 +26,15 @@ export function direct(g) {
       if (b && a && (b === a || flatDist(a.pos, b.pos) > 12)) b = null;
       if (a && b && o.look !== false) {
         a.lookAt(b); b.lookAt(a);
-        if (o.turn !== false) { square(a, b, o.turn); square(b, a, o.turn); if (o.keep) pin(g, a, b, o.side ?? 1); if (o.cheat !== false) cheat(g, a, b, o.side); }
+        if (o.turn !== false) { square(a, b, o.turn); square(b, a, o.turn); if (o.keep) sideFor(g, a, b, o.side ?? 1, true); if (o.cheat !== false) cheat(g, a, b, o.side); }
       }
       if (a && a.visible) {
         let k = l.shot || shots[n % shots.length];
         if ((k === 'ots' || k === 'two') && (!b || dist(a.pos, b.pos) > 6)) k = 'medium';
         // The same speaker carrying on in the same framing holds the shot.
         if (!(held && held.a === a && held.k === k && g.cam.shotState === held.s)) {
-          cover(g, a, k, { from: b, side: o.keep && b ? pin(g, a, b, o.side ?? 1) : o.side ?? 1, dur: g.lineDur(l) + 0.5, push: 0.05 });
+          if (o.keep && b) sideFor(g, a, b, o.side ?? 1, true);
+          cover(g, a, k, { from: b, side: o.keep ? 1 : o.side ?? 1, dur: g.lineDur(l) + 0.5, push: 0.05 });
           held = { a, k, s: g.cam.shotState };
         }
       }
@@ -62,28 +63,51 @@ export function cover(g, a, kind = 'medium', o = {}) {
     // Crowns and tall hair need headroom.
     else if (kind === 'close' && /^(harold|lillian|fiona)$/.test(a.char)) x.zoom = 1.15;
   }
-  if (kind === 'two') x.angle = lean(g, x.angle ?? 0.3);
+  if (kind === 'two') {
+    const b = o.from && g.actor(o.from);
+    if (b && g.aspect < 1 && leanSignOf() < 0 && flatDist(a.pos, b.pos) < 8) {
+      // Tall screens need a steeper lean than the shared director allows this way round, so swap the pair.
+      sideFor(g, a, b, o.side ?? 1);
+      const r = g.cam.frame(b, 'two', { ...x, from: a, side: 1, angle: 0.3, drop: x.drop ?? a.height * 0.35 });
+      if (g.cam.shotState) g.cam.shotState.subject = a;
+      return r;
+    }
+    x.angle = lean(g, x.angle ?? 0.3);
+  }
   return g.cam.frame(a, kind, x);
 }
 
 // Two-shot leaning `angle` radians toward a's face.
-export const duo = (g, a, b, o = {}) => twoShot(g, a, b, { ...o, angle: lean(g, o.angle ?? 0.25) });
+export function duo(g, a, b, o = {}) {
+  if (g.aspect < 1 && leanSignOf() < 0) {
+    const side = o.side ?? sideFor(g, a, b);
+    const r = twoShot(g, b, a, { ...o, side: -side, angle: 0.3, drop: o.drop ?? a.height * 0.35 });
+    if (g.cam.shotState) g.cam.shotState.subject = a;
+    return r;
+  }
+  return twoShot(g, a, b, { ...o, angle: lean(g, o.angle ?? 0.25) });
+}
 
 // core/director.js adds its own lean and may apply it the other way round, so measure it once.
 let leanSign = 0;
-function lean(g, want) {
+const lean = (g, want) => leanSignOf() * want - (g.aspect < 1 ? 0.6 : 0.2);
+function leanSignOf() {
   if (!leanSign) {
     const open = { aspect: 1.7, actors: new Map(), cam: {}, world: { ray: () => null, near: () => [], ground: () => null } };
     const body = z => ({ char: 'servant', look: '', rig: 'biped', height: 1.8, pos: [0, 0, z], yaw: z ? Math.PI : 0, pose: 'idle', data: {}, facing: null, g: open });
     leanSign = pair(open, body(0), body(2), { side: 1, angle: 0.5 }, []).pos[2] < 1 ? -1 : 1;
   }
-  return leanSign * want - (g.aspect < 1 ? 0.6 : 0.2);
+  return leanSign;
 }
 
-function pin(g, a, b, s) {
-  const key = [a.uid, b.uid].sort().join(':'), D = g.cam.director;
-  if (!D || D.key !== key) g.cam.director = { key, gen: g.gen, first: a.uid, s, asked: 1 };
-  return 1;
+// The side of the pair the camera keeps to, chosen as core/director.js would unless `force`d.
+function sideFor(g, a, b, s = 1, force = false) {
+  const key = [a.uid, b.uid].sort().join(':'); let D = g.cam.director;
+  if (!D || D.key !== key || D.gen !== g.gen) {
+    if (s === 1 && !force) { const rel = angle(yawTo(mix(a.pos, b.pos, 0.5), g.cam.pos) - yawTo(a.pos, b.pos)); if (Math.abs(rel) > 0.05 && Math.abs(rel) < 3.09 && dist(g.cam.pos, a.pos) < 15) s = Math.sign(rel); }
+    D = g.cam.director = { key, gen: g.gen, first: a.uid, s, asked: 1 };
+  }
+  return D.first === a.uid ? D.s : -D.s;
 }
 
 const free = a => !(a.mount || a.trip || a.mode === 'fixed' || isDown(a) || isSeated(a) || a.move?.hold || a.data.still);

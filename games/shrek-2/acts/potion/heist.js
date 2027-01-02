@@ -132,7 +132,7 @@ export default chapter({
         // on the side clear of the shelf uprights.
         const bay = (2 * Math.PI * CLIMB_R) / TOWER.bays, gapTo = u => Math.abs(((u / bay) % 1 + 1.5) % 1 - 0.5) * bay, side = gapTo(t.u - 0.5) < gapTo(t.u + 0.5) ? -1 : 1, u0 = st.u, u1 = t.u + side * 0.5, y0 = st.y; st.row = t.row; st.y = rowY(t.row);
         g.tween(0.3, k => { st.u = u0 + (u1 - u0) * k; puss.pos = shelfAt(st.u, y0 + (st.y - y0) * k, CLIMB_R + 0.3); puss.yaw = shelfAngle(st.u) + side * 2.4 * k; });
-        cam(g, { pos: shelfAt(u1 + side * 0.3, st.y + 0.5, CLIMB_R - 1.5), look: shelfAt(t.u + side * 0.25, st.y + (g.aspect > 1 ? 0.62 : 0.9), CLIMB_R + 0.3), fov: 42, blend: 0.4 });
+        cam(g, { pos: shelfAt(u1 + side * 0.3, st.y + 0.5, CLIMB_R - 1.5), look: shelfAt(t.u + side * 0.25, st.y + (g.aspect > 1 ? 0.55 : 0.5), CLIMB_R + 0.3), fov: 42, blend: 0.4 });
         B.add(t.say); await g.wait(g.quick ? 0.1 : 1.8); g.overlay(null);
       }
       const near = { u: PRIZE.u - 0.9, row: PRIZE.row };
@@ -148,7 +148,7 @@ export default chapter({
         // The lookout.
         donkey.place([0.5, 0, 3.4, N - 0.25]); g.prop('door').set({ state: 1 }); shrek.lookAt(null);
         const jer = g.spawn('jerome', [-0.6, 0, 17, N]); jer.go([-0.6, 0, 10], { speed: 1.6 });
-        cam(g, { pos: [-1.1, 1.45, 0.9], look: [0.2, 1.25, 5], fov: 42 });
+        cam(g, { pos: [-1.1, 1.45, 0.9], look: g.aspect < 1 ? mix(eyes(donkey), [-0.6, 1.1, 10], 0.12) : [0.2, 1.25, 5], fov: 42 });
         await g.say('lookout.1');
         shrek.place([1.6, 0, -0.8]); shrek.turn(donkey, true); cover(g, shrek, 'close', { from: donkey }); await g.say('lookout.2');
         jer.place([-0.4, 0, 9.5, N]); cam(g, { pos: [0.3, 1.2, 6.9], look: up(eyes(jer), -0.15), fov: 36, on: jer }); jer.play('point'); g.sound('sting_drama'); await g.say('lookout.3');
@@ -319,7 +319,7 @@ export default chapter({
       const trol = prop(g, 'trolley', 'trolley', [10.5, DECK_Y + 4.4, -26, yaw], { size: [0.6, 1, 0.6] });
       shrek.ride(trol, ZIP.shrek, { pose: 'zipline' }); donkey.ride(trol, ZIP.donkey, { pose: 'hang' }); puss.ride(trol, ZIP.puss, { pose: 'hang' });
       g.setControl('none'); g.sound('chain');
-      g.cam.drive(c => { c.pos = offset(trol.pos, yaw, 2.4, -2.0, -6.8); c.look = offset(trol.pos, yaw, 0.3, -2.3, 4); c.fov = 60; }, { blend: 0.5 });
+      g.cam.drive(c => { c.pos = offset(trol.pos, yaw, 1.6, -2.2, -7); c.look = offset(trol.pos, yaw, 0, -2.0, 4); c.fov = 60; }, { blend: 0.5 });
       await trol.to({ pos: A }, 1.4, 'inOut');
       const B = banter(g); B.add('ride.1', 1.2, 'ride.2');
       // Obstacles hang on alternating sides of the line.

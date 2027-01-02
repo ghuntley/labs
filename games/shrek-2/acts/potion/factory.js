@@ -73,7 +73,7 @@ export default chapter({
       const rev = () => { const e = eyes(shrek); return cam(g, { pos: [e[0] - 1.2, e[1] - 0.2, e[2] - 2.9], look: up(e, -0.3), fov: 38, on: shrek }); };
       const both = () => cam(g, { pos: [3.4, 2.0, -3.2], look: [-0.3, 1.25, -1.3], fov: 52 });
       await g.cinema(async () => {
-        place3(g, [shrek, donkey, puss], rel(g, 'desk', 0, -0.15), [-2.4, 0, 0.5, 2.5], [1.5, 0, -0.5, -2.4]);
+        place3(g, [shrek, donkey, puss], rel(g, 'desk', 0, -0.15), [-2.2, 0, 0.0, 2.5], [1.5, 0, -0.5, -2.4]);
         jer.lookAt(shrek); shrek.lookAt(jer); donkey.lookAt(jer); puss.lookAt(jer);
         both(); await g.say('jerome.1'); desk(); await g.say('jerome.2');
         const ic = g.prop('intercom'); ic.set({ state: 1 }); g.sound('intercom'); g.fx('sound_rings', { pos: up(ic.pos, 0.4) });

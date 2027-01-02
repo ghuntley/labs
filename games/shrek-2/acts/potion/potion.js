@@ -48,7 +48,7 @@ export default chapter({
         donkey.lookAt(shrek); puss.lookAt(shrek);
         // Shrek lifts the bottle to read it.
         shrek.play('present', { hold: true, fade: 0 }); shrek.lookAt(shrek.at(0.3, 1.4, 0.8));
-        cam(g, { pos: shrek.at(0.9, 1.9, 3.0), look: shrek.at(0.1, g.aspect > 1 ? 1.85 : 2.3, 0.4), fov: 46, dur: 4, to: { fov: 43 }, blur: 0.6 });
+        cam(g, { pos: shrek.at(1.0, 2.0, 3.3), look: shrek.at(0.1, g.aspect > 1 ? 1.95 : 1.7, 0.4), fov: 50, dur: 4, to: { fov: 47 }, blur: 0.6 });
         label(g, 'Happily Ever After', 'One draught for two sweethearts. Beauty most divine, guaranteed.*');
         await g.say('label.1'); g.overlay(null);
         shrek.stopMove(); shrek.lookAt(donkey);
@@ -81,7 +81,7 @@ export default chapter({
       // Donkey's muzzle meets the bottle in Shrek's outstretched hand.
       donkey.place(shrek.at(0.3, 0, 1.85)); donkey.turn(shrek.yaw + Math.PI, true); puss.turn(donkey, true);
       strike(shrek, 'give', 0.4); donkey.play('eat', { loop: true });
-      cam(g, { pos: shrek.at(-4.2, 1.8, 1.3), look: shrek.at(0.2, 0.95, 1.1), fov: g.aspect < 1 ? 62 : 52 });
+      cam(g, g.aspect < 1 ? { pos: shrek.at(-2.6, 2.0, 4.2), look: shrek.at(0.2, 1.2, 1.0), fov: 48 } : { pos: shrek.at(-4.2, 1.8, 1.3), look: shrek.at(0.2, 0.95, 1.1), fov: 52 });
       await steady(g, { text: 'Pour Donkey a sip. Keep it level with {move}', bar: 'Pour', goal: 'Sip', dur: 2.5, color: '#6ac8ff', slipSound: 'splash', onSlip: () => g.fx('potion_splash', { pos: shrek.at(0.3, 1.1, 0.8), scale: 0.3, color: '#40a0ff' }) });
       await g.cinema(async () => {
         g.sound('gulp'); donkey.effect('wet', 0.4); await g.wait(0.8);
@@ -207,7 +207,7 @@ export default chapter({
       await g.reach([-5.5, 0, 1], { text: 'Go and tell your parents', r: 2 });
       off();
       const onF = (o = {}) => cam(g, { pos: [-8.3, 1.6, -3.9], look: up(eyes(fiona), -0.22), fov: 34, on: fiona, ...o });
-      const onP = () => cam(g, { pos: [-6.4, 1.6, -4], look: [-8.6, 1.15, -4], fov: 64, on: [hal, lil] });
+      const onP = () => g.aspect < 1 ? cover(g, hal, 'medium', { from: fiona }) : cam(g, { pos: [-6.4, 1.6, -4], look: [-8.6, 1.15, -4], fov: 64, on: [hal, lil] });
       await g.cinema(async () => {
         fiona.place([-5.8, 0, -0.6]); fiona.turn([-8.6, 0, -4], true);
         cam(g, { pos: [-4.0, 2.1, -2.6], look: [-8.5, 1.1, -4.2], fov: 50, dur: 4, to: { pos: [-4.5, 2.0, -2.8] } });

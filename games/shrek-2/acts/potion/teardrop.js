@@ -89,7 +89,7 @@ export default chapter({
       const [shrek, donkey, puss] = trio(g);
       shrek.hold('card'); g.music('comedy', { level: 0.4 });
       await g.cinema(async () => {
-        shrek.idle('read'); cam(g, { pos: shrek.at(0.9, 1.9, 3.4), look: shrek.at(0, g.aspect > 1 ? 2.15 : 2.6, 0), fov: 44, on: shrek }); label(g, 'The Fairy Godmother', 'Wishes, wonders and weddings. Joy is only one teardrop away.');
+        shrek.idle('read'); cam(g, { pos: shrek.at(0.9, 1.9, 3.4), look: shrek.at(0, g.aspect > 1 ? 2.15 : 2.1, 0), fov: 44, on: shrek }); label(g, 'The Fairy Godmother', 'Wishes, wonders and weddings. Joy is only one teardrop away.');
         await g.say('tears.1'); g.overlay(null); shrek.idle('idle');
         await g.talk(['tears.2'], { shots: ['two'] });
       });
