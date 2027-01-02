@@ -9,7 +9,7 @@ export function shared(R) {
   const own = {
     tAtlas: u(null), tNoise: u(null),
     uTime: u(0),
-    uGain: u(new THREE.Vector4(1, 0.2, 1, 1)), // glow gain, floor for lit particles, flash, 1 when drawn without post
+    uGain: u(new THREE.Vector4(1, 0.2, 1, 0.2)), // glow gain, floor for lit particles, flash, how much pure light covers
     uCam: u(new THREE.Vector4(0, 0, 0, 1)),    // camera position, tan(fov/2)
   };
   const fallback = {
@@ -51,10 +51,14 @@ export const OUT = `
 vec4 fxOut(vec3 c, float a, float add, vec4 fog){
   a = clamp(a, 0., 1.);
   c = mix(c, fog.rgb, fog.a * (1. - add)) * (1. - fog.a * add);
+  // light keeps its hue as it brightens, and holds a little colour against bright backgrounds
+  float top = max(max(c.r, c.g), c.b);
+  if (add > 0. && top > 1.) { vec3 held = c / (1. + (top - 1.) * .45); c = mix(c, mix(held, vec3(top / (1. + (top - 1.) * .45)), clamp((top - 3.) * .12, 0., .5)), add); }
+  float cover = a * (1. - add * (1. - uGain.w));
 #ifndef FX_LAYER
   c = pow(max(c * 1.6 / (1. + c * 1.3), 0.), vec3(.4545));
 #endif
-  return vec4(c * a, a * (1. - add));
+  return vec4(c * a, cover);
 }
 `;
 

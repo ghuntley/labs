@@ -770,7 +770,7 @@ def royal_crown(P, up, h=0.07, band_h=0.025, points=8, flare=0.25, style='king',
     n = len(P); cen = P.mean(0); out = norm(P - cen); a = np.linspace(0, 1, n, endpoint=False)
     # phase so a point sits at the front (index n//2)
     ph = ((a - 0.5) * points) % 1; tri = np.abs(ph * 2 - 1)          # 1 at points, 0 between
-    if style == 'king': top = band_h + (h - band_h) * tri ** 1.8
+    if style == 'king': top = band_h + (h - band_h) * (0.12 + 0.88 * tri ** 1.25)
     elif style == 'queen': top = band_h + (h - band_h) * (tri ** 2.5) * (0.6 + 0.4 * np.cos((a - 0.5) * 2 * np.pi))
     else: top = band_h + (h - band_h) * tri
     rows = []
@@ -784,9 +784,9 @@ def royal_crown(P, up, h=0.07, band_h=0.025, points=8, flare=0.25, style='king',
     for j in range(points):
         i = int(round((0.5 + j / points) * n)) % n
         tip = G[0, i]; ms.append(sphere(tip + up * 0.004, 0.006 if style == 'king' else 0.004, 8, 5))
-        J.append((P[i] + up * band_h * 0.5 + out * (flare * band_h * 0.5 + 0.004), out[i], band_h * 0.3))
+        J.append((P[i] + up * band_h * 0.5 + out[i] * (flare * band_h * 0.5 + 0.004), out[i], band_h * 0.3))
         i2 = int(round((0.5 + (j + 0.5) / points) * n)) % n
-        J.append((P[i2] + up * band_h * 0.5 + out * (flare * band_h * 0.5 + 0.004), out[i2], band_h * 0.2))
+        J.append((P[i2] + up * band_h * 0.5 + out[i2] * (flare * band_h * 0.5 + 0.004), out[i2], band_h * 0.2))
     return merge(ms), J
 
 

@@ -73,7 +73,7 @@ def beard(fp, th=0.012, length=0.0, width=1.0, top=0.0, cheek=1.0, point=0.3, ma
     amax = 84 * side
     az = np.linspace(-amax, amax, n); aa = np.abs(az) / amax
     ca = min(math.degrees(math.atan2(l.mw * 1.1, 0.105)) / amax, 0.4)
-    ytop = pchip([(0, l.my - l.ll - 0.007), (ca * 0.7, l.my - l.ll - 0.006), (ca * 1.2, l.my - 0.002 + top), (0.62, lerp(l.my - 0.004, -0.040, cheek) + top), (0.85, lerp(l.my, -0.022, cheek)), (1.0, lerp(l.my, -0.004, cheek))], aa)
+    ytop = pchip([(0, l.my - l.ll - 0.010), (ca * 0.9, l.my - l.ll - 0.009), (ca * 1.5, l.my - 0.004 + top), (0.62, lerp(l.my - 0.004, -0.040, cheek) + top), (0.85, lerp(l.my, -0.022, cheek)), (1.0, lerp(l.my, -0.004, cheek))], aa)
     # lower edge of the jaw
     yjaw = pchip([(0, l.chin + 0.004), (0.4, lerp(l.chin, l.jy, 0.45)), (0.75, l.jy - 0.004), (1.0, l.jy + 0.012)], aa)
     front = (1 - sstep(0.05, 0.75, aa)) ** (0.6 + point * 1.5)

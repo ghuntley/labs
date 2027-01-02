@@ -65,10 +65,11 @@ for (const p of man.parts) {
   const [remap, nu] = E.reorderMesh(idx, true, false);
   if (!p.keepOrder) {
     // vertices unused by lod0 but used by others: keep them all if any dropped
-    if (nu === nv) {
-      for (const k in A) { const { d, c } = A[k], o = new d.constructor(d.length); for (let i = 0; i < nv; i++) for (let j = 0; j < c; j++) o[remap[i] * c + j] = d[i * c + j]; A[k].d = o; }
+    // vertices no triangle uses are dropped
+    if (lods.every(l => l.every(i => remap[i] !== 0xffffffff))) {
+      for (const k in A) { const { d, c } = A[k], o = new d.constructor(nu * c); for (let i = 0; i < nv; i++) if (remap[i] !== 0xffffffff) for (let j = 0; j < c; j++) o[remap[i] * c + j] = d[i * c + j]; A[k].d = o; }
       for (const l of lods) for (let i = 0; i < l.length; i++) l[i] = remap[l[i]];
-      p.remap = remap;
+      p.remap = remap; nv = nu;
     } else idx = get(p.idx);
   } else idx = get(p.idx);
 
@@ -97,7 +98,7 @@ for (const p of man.parts) {
     ex.morphs = []; const ind = [], del = []; let off = 0;
     for (const m of p.morphs) {
       const I = get(m.i), D = get(m.d); let mx = 1e-9; for (const v of D) mx = Math.max(mx, Math.abs(v));
-      const sc = mx / 127, list = Array.from(I, (v, i) => [p.remap ? p.remap[v] : v, i]).sort((a, b) => a[0] - b[0]);
+      const sc = mx / 127, list = Array.from(I, (v, i) => [p.remap ? p.remap[v] : v, i]).filter(e => e[0] !== 0xffffffff).sort((a, b) => a[0] - b[0]);
       let prev = 0;
       for (const [v, i] of list) { ind.push(v - prev, 0); del.push(Math.round(D[i * 3] / sc), Math.round(D[i * 3 + 1] / sc), Math.round(D[i * 3 + 2] / sc), 0); prev = v; }
       ex.morphs.push([m.name, off, list.length, sc]); off += list.length;

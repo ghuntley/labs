@@ -13,7 +13,7 @@ void main(){
   gl_Position = projectionMatrix * mv;
   vUv = rUv.xy; vP = rP; vZ = -mv.z; vFog = s2FogAt(position);
   vCol = rCol;
-  vCol.rgb = rP.x > 2.5 && rP.x < 3.5 ? mix(rCol.rgb * uGain.x, rCol.rgb * fxLight(position), rP.w) : rCol.rgb * uGain.x;
+  vCol.rgb = rP.x > 2.5 && rP.x < 3.5 ? mix(rCol.rgb * uGain.x * 1.3, rCol.rgb * fxLight(position), rP.w) : rCol.rgb * uGain.x;
 }`;
 const FRAG = `
 varying vec2 vUv; varying vec4 vCol, vP, vFog; varying float vZ;
@@ -21,15 +21,16 @@ void main(){
   float x = abs(vUv.y), style = vP.x, u = vUv.x;
   vec3 c = vCol.rgb; float a = 0., top = max(max(c.r, c.g), c.b);
   if (style < .5) {
-    float core = exp(-x * x * 18.), halo = max(1. - x, 0.); halo *= halo;
-    a = halo * .7 + core * .6;
+    float core = exp(-x * x * 14.), halo = max(1. - x, 0.); halo *= halo;
+    a = halo * .6 + core * .6;
     c = mix(c, vec3(top) * 1.3, core * vP.w);
   } else if (style < 1.5) {
-    float n = texture2D(tNoise, vec2(u * .35 - uTime * vP.w, vUv.y * .25 + vP.z)).r;
-    float m = texture2D(tNoise, vec2(u * .8 - uTime * vP.w * 1.7, vUv.y * .4 - vP.z)).g;
-    float body = max(1. - x, 0.);
-    a = smoothstep(.15, .9, body * (.5 + n * .9 + m * .5)) * body;
-    c = mix(c, vec3(top) * 1.2, smoothstep(.5, 1., a) * .5);
+    // silky strands running along the strip
+    float n = texture2D(tNoise, vec2(vUv.y * .3 + vP.z, u * .12 - uTime * vP.w * .3)).b;
+    float m = texture2D(tNoise, vec2(u * .3 - uTime * vP.w * .5, vUv.y * .3 - vP.z)).r;
+    float body = max(1. - x * x, 0.);
+    a = body * body * smoothstep(.2, 1., n * .8 + m * .6) * 1.3;
+    c = mix(c, vec3(top) * 1.2, smoothstep(.6, 1.2, a) * .35);
   } else if (style < 2.5) {
     // a blade's sweep: bright outer edge, fading inward
     float e = vUv.y * .5 + .5;
@@ -45,9 +46,9 @@ void main(){
     c *= .55 + .5 * rnd + .35 * (m - .5) + .3 * smoothstep(.55, .8, n);
     c += c * .5 * smoothstep(.75, .95, n * m * 1.6);
   } else if (style < 4.5) {
-    float core = smoothstep(.3, .05, x), halo = max(1. - x, 0.);
-    a = halo * halo * halo * .8 + core;
-    c = mix(c, vec3(top) * 1.6, core * .85);
+    float core = smoothstep(.22, .04, x), halo = max(1. - x, 0.);
+    a = halo * halo * halo * .9 + core;
+    c = mix(c, vec3(top) * 1.8, core * .8);
   } else {
     float n = texture2D(tNoise, vec2(vUv.y * .5 + vP.z, u * .15 - uTime * .05)).b;
     float body = max(1. - x * x, 0.);

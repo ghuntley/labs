@@ -30,14 +30,14 @@ void main(){
 
   float size = uF.x * (.6 + .8 * s3);
   vec3 toCam = cameraPosition - p; float dist = length(toCam); toCam /= max(dist, 1e-4);
-  float px = dist * uCam.w * .003;
-  if (size < px) { a *= max(size / px, .2); size = px; }
+  float px = dist * uCam.w * .004;
+  if (size < px) { a *= max(size / px, .35); size = px; }
   a *= smoothstep(.2, 1.2, dist);
   vec2 q = position.xy; vec3 w; float shade = 1.;
   vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), upv = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
   if (uG.z > .5 && uG.z < 1.5) {
     vec3 ax = normalize(vel); vec3 sd = normalize(cross(ax, toCam) + 1e-5);
-    w = p + sd * q.x * size + ax * q.y * uG.w * (.7 + .6 * s);
+    w = p + sd * q.x * size * 1.6 + ax * q.y * uG.w * (.7 + .6 * s);
   } else {
     float r = ph + t * uH.w * (s2 - .5) * 2.;
     vec2 k = q;
@@ -56,9 +56,9 @@ void main(){
     // motes show where light catches them
     float sh = s2ShadowAt(p);
     float fwd = pow(max(dot(-toCam, s2SunDir), 0.), 3.);
-    c *= mix(vec3(1.), (.25 + sh * (.8 + 2.5 * fwd)) * (s2SunColor * .3 + s2Ambient), uI.z);
+    c *= mix(vec3(1.), (.3 + sh * (.9 + 2.5 * fwd)) * (s2SunColor * .3 + s2Ambient + .15), uI.z);
     vCol = vec4(c * shade, a);
-  } else vCol = vec4(mix(c * uGain.x, c * l, uH.x) * shade, a);
+  } else vCol = vec4(mix(c * uGain.x * (uH.y < .5 ? 1.4 : 1.2), c * l, uH.x) * shade, a);
   vFog = s2FogAt(p);
 }`;
 const FRAG = `
@@ -66,7 +66,7 @@ uniform vec4 uH, uJ;
 varying vec2 vUv; varying vec4 vCol, vFog; varying float vZ;
 void main(){
   vec3 t = texture2D(tAtlas, vUv).rgb;
-  float a = t.r * vCol.a;
+  float a = min(t.r * uJ.w, 1.) * vCol.a;
   vec3 c = vCol.rgb * mix(1., .4 + 1.2 * t.g, uJ.x) + vCol.rgb * t.b * uJ.y;
 #ifdef FX_SOFT
   a *= clamp((s2SceneDepth() - vZ) / uJ.z, 0., 1.);
@@ -98,13 +98,13 @@ export class Field {
       uColA: v3(o.colorA), uColB: v3(o.colorB || o.colorA),
       uF: v4(o.size, o.wobble ?? 0.3, o.twinkle ?? 0, 0), uG: v4(o.cell, o.cells || 1, o.mode || 0, o.stretch || 0.3),
       uH: v4(o.lit ?? 0, o.add ?? 1, o.rainbow || 0, o.spin || 0), uI: v4(o.edge ?? 0.25, o.cycle || 0, o.sun || 0, 0),
-      uJ: v4(o.shaded || 0, o.core ?? 0.5, o.soft || 0.05, 0),
+      uJ: v4(o.shaded || 0, o.core ?? 0.5, o.soft || 0.05, o.thick || 1),
     };
     const g = this.geo = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
     g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('fSeed', seedAttr());
     this.n = g.instanceCount = Math.max(1, Math.min(4096, Math.round(o.n)));
-    this.mesh = new THREE.Mesh(g, material(R, U, tier, { vert: VERT, frag: FRAG }));
+    this.mesh = new THREE.Mesh(g, material(R, this.u, tier, { vert: VERT, frag: FRAG }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 19; this.mesh.name = 'fx:field'; this.mesh.userData.gfx = true;
     this.t = (o.phase || 0) * 100; this.k = 0;
   }
@@ -115,6 +115,7 @@ export class Field {
     const ahead = o.ahead ?? 0.35;
     const c = [cam.x + fwd[0] * b[0] * ahead, cam.y + (o.lift || 0), cam.z + fwd[2] * b[2] * ahead];
     if (o.ground !== undefined && ground !== undefined) c[1] = Math.max(ground, Math.min(cam.y - 1, ground + 30)) + b[1] / 2 + o.ground;
+    else if (o.above !== undefined && ground !== undefined) c[1] = Math.max(c[1], ground + b[1] / 2 - o.above);
     const lo = [0, 1, 2].map(i => {
       let v = c[i] - b[i] / 2;
       if (o.lo) v = Math.min(Math.max(v, o.lo[i]), o.hi[i] - b[i]);

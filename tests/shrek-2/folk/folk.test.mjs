@@ -24,6 +24,10 @@ for (const f of readdirSync(DIR)) if (f.endsWith('.glb')) packs[f.slice(0, -4)] 
 const finite = v => Number.isFinite(v.x + v.y + v.z);
 const all = Object.entries(CHARACTERS).filter(([, c]) => c.owner === 'folk').flatMap(([id, c]) => c.looks.map(l => `${id}:${l}`));
 
+test('every folk look is covered', () => {
+  assert.deepEqual(all.filter(r => !refs.includes(r)), []);
+});
+
 test('assets fit the budget and nothing failed to load', () => {
   const size = readdirSync(DIR).reduce((s, f) => s + statSync(join(DIR, f)).size, 0);
   assert.ok(size < 12 * 2 ** 20, `${(size / 2 ** 20).toFixed(1)} MB`);

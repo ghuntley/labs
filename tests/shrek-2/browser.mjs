@@ -228,6 +228,23 @@ try {
     }
   }
 
+  if (want('voice')) {
+    const a = await open(desk, { offline: true, query: '?nolock&q=min&solo' });
+    await a.click('#play'); await screen(a, 'play');
+    await wait(a, () => __S2__.audio.debug().stats.lines > 0 && __S2__.g.line?.words?.length > 0, null, 90000);
+    assert.ok(await ev(a, () => __S2__.voiced(__S2__.g)), 'the line is voiced');
+    // Sound really leaves the voice bus.
+    await ev(a, () => { const D = __S2__.audio.debug(), m = D.ctx.createAnalyser(); D.N.voiceVol.connect(m); window.__meter = m; });
+    await wait(a, () => { const d = new Float32Array(2048); __meter.getFloatTimeDomainData(d); return d.some(v => Math.abs(v) > 0.01); });
+    await a.waitForSelector('.sub:not([hidden])');
+    await a.keyboard.press('Escape'); await screen(a, 'paused'); assert.ok(await ev(a, () => __S2__.audio.debug().paused));
+    await a.click('#settings2'); await a.click('[data-tab=Sound]'); await a.click('#o-subtitles'); await a.click('#dlg-settings .close');
+    await a.click('#resume'); await screen(a, 'play');
+    await wait(a, () => __S2__.g.line && document.querySelector('.sub').hidden);
+    await a.context().close();
+    console.log('voice: recorded dialogue plays, pauses and honours the subtitle setting OK');
+  }
+
   if (want('capture')) {
     const c = await open(desk, { query: '?trailer=1&q=min', at: null });
     await wait(c, () => window.__TRAILER__?.ready);
