@@ -114,3 +114,11 @@ test('choices and marks survive a resume, and a restart takes them back', async 
   while (d.mode !== 'end') d.update(0.1, {}); while (e.mode !== 'end') e.update(0.1, {});
   assert.equal(e.rating(), d.rating()); assert.ok(e.rating() > 6000);
 });
+
+test('holding the button stands in for rapid pressing', async () => {
+  class Mash extends Game { start() { this.controls = { move: false, act: 'Go' }; this.help = 'Press again and again.'; this.n = 0; } update(dt, i) { if (i.act) this.n++; if (this.n > 8) this.win(); } }
+  const ch = mk(function* (g) { yield g.play(Mash); yield 9; });
+  const d = new Director(ch, {}, { layouts: await layoutsFor(ch) }); d.start();
+  for (let i = 0; i < 150; i++) d.update(1 / 60, { held: true, act: i === 0 });
+  assert.equal(d.game, null);
+});
