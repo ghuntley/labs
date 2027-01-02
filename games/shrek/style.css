@@ -122,13 +122,18 @@ pre { white-space: pre-wrap; font: 12px/1.5 var(--sans); overflow-wrap: anywhere
 @media (orientation: portrait) { .touch #bc { bottom: calc(200px + var(--sb)); } .touch.still #bc { bottom: calc(110px + var(--sb)); } .touch.choosing #bc { bottom: calc(24px + var(--sb)); } }
 @media (max-height: 480px) { .choosing #bc, .touch.choosing #bc { left: auto; right: calc(14px + var(--sr)); transform: none; width: min(360px, 46vw); bottom: calc(12px + var(--sb)); } #choice { gap: 6px; } #choice button { padding: 4px 12px; font-size: 15px; } }
 #menu.art { background: linear-gradient(90deg, rgba(20, 14, 6, .55), transparent 45%), var(--art) center / cover, var(--bark); }
-.live #menu { background: linear-gradient(90deg, rgba(20, 14, 6, .45), transparent 45%); }
-@media (orientation: portrait) { #menu.art { background: var(--art-tall) center / cover, var(--bark); } .live #menu { background: none; } #menu.art, .live #menu { align-items: flex-end; } #menu.art .page, .live #menu .page { margin-bottom: 0; } }
+.live #menu { background: linear-gradient(90deg, rgba(20, 14, 6, .45), transparent 45%); isolation: isolate; }
+.live #menu.art::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgba(20, 14, 6, .55), transparent 45%), var(--art) center / cover; animation: unveil 1.2s ease forwards; }
+@keyframes unveil { to { opacity: 0; visibility: hidden; } }
+@media (orientation: portrait) { #menu.art { background: var(--art-tall) center / cover, var(--bark); } .live #menu { background: none; } .live #menu.art::before { background: var(--art-tall) center / cover; } #menu.art, .live #menu { align-items: flex-end; } #menu.art .page, .live #menu .page { margin-bottom: 0; } }
 /* several equal buttons read left to right, in the same order as the activity draws them */
 .lanes #buttons { flex-direction: row; flex-wrap: nowrap; width: auto; } .lanes .tb, .lanes .tb.main { width: 64px; height: 64px; font-size: 13px; background: rgba(43, 29, 16, .7); border-width: 3px; }
 .lanes .tb[data-i="0"] { border-color: #f6c945; } .lanes .tb[data-i="1"] { border-color: #8fd14f; } .lanes .tb[data-i="2"] { border-color: #6fc3ff; } .lanes .tb[data-i="3"] { border-color: #ff8a7a; }
+.lanes .tb[data-n]::before { content: attr(data-n); display: block; font-size: 16px; margin-bottom: 1px; }
 .lanes .tb.down { background: rgba(233, 185, 60, .8); }
 @media (orientation: portrait) { .lanes #buttons { right: 0; left: 0; justify-content: center; } }
 @media (max-height: 480px) { .lanes #buttons { flex-wrap: wrap; width: 140px; justify-content: center; } .lanes .tb, .lanes .tb.main { width: 60px; height: 60px; } }
 .choosing #stick { display: none; }
 @media (min-aspect-ratio: 1/1) and (min-height: 481px) { .choosing #bc { bottom: calc(14px + var(--sb)); } #choice { gap: 6px; } #choice button { padding: 5px 14px; } }
+body.halves.lanes #buttons { left: calc(16px + var(--sl)); right: calc(16px + var(--sr)); width: auto; justify-content: space-between; } body.halves.lanes .tb { width: 80px; height: 80px; font-size: 16px; }
+@media (max-height: 480px) and (min-width: 700px) { #menu.art .page, .live #menu .page { width: min(460px, 56vw); } }

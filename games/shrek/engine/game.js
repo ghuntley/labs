@@ -55,7 +55,7 @@ export class Game {
     this.actors = new Map(); this.guests = new Map(); this.props = new Map(); this.emitters = new Map(); this.player = null;
     this.jobs = []; this.gen = 0; this.seq = 0; this.warnings = [];
     this.vars = {}; this.memory = o.memory || {};
-    this.stats = { score: 0, bonks: 0, falls: 0, time: 0, perfect: 0, combo: 0, found: 0 };
+    this.stats = { score: 0, bonks: 0, falls: 0, time: 0, perfect: 0, combo: 0, found: 0, tries: 0 };
     this.post = { ...POST, tint: [0, 0, 0] }; this.postGoal = {};
     this.ui = this.blankUi(); this.state = 'idle'; this.index = 0; this.chapter = null; this.lines = {}; this.line = null;
     this.setId = null; this.set = null; this.variant = ''; this.lightId = 'neutral'; this.lightOver = {}; this.musicId = 'none'; this.energyNow = 0.5; this.ambId = 'none';
@@ -364,7 +364,12 @@ export class Game {
         // Keep every shot of one conversation on the same side of the line between the speakers.
         if (!axis && b) {
           axis = offset([0, 0, 0], heading(a.pos, b.pos), -(o.side ?? 1), 0, 0);
-          if (o.side === undefined) { const m = mix3(a.pos, b.pos, 0.5), to = [this.cam.pos[0] - m[0], this.cam.pos[2] - m[2]]; if (axis[0] * to[0] + axis[2] * to[1] < 0) axis = axis.map(v => -v); }
+          if (o.side === undefined) {
+            const m = mix3(a.pos, b.pos, 0.5), to = [this.cam.pos[0] - m[0], this.cam.pos[2] - m[2]];
+            // Side by side, the camera belongs in front of them.
+            const ya = this.cam.facing(a), yb = this.cam.facing(b), front = (Math.sin(ya) + Math.sin(yb)) * axis[0] + (Math.cos(ya) + Math.cos(yb)) * axis[2];
+            if ((Math.abs(front) > 0.8 ? front : axis[0] * to[0] + axis[2] * to[1]) < 0) axis = axis.map(v => -v);
+          }
         }
         if (k + a.id === lastShot && !l.shot) k = k === 'close' ? 'medium' : 'close';
         lastShot = k + a.id;
@@ -481,13 +486,13 @@ export class Game {
   async prompt(o = {}) {
     this.unskip();
     const kind = o.kind || 'press', action = o.action || 'use', ease_ = [1.6, 1, 0.8][this.level] ?? 1;
-    const win = (o.window ?? TUNE.promptWindowSec * (kind === 'press' || kind === 'timing' ? 1 : 2.2)) * ease_, need = o.count ?? TUNE.mashCount;
-    const P = this.ui.prompt = { kind, action, label: o.label || '', t: 0, dur: win, v: 0, zone: o.zone || [0.62, 0.86] };
+    const tries = o.tries || 0, win = (o.window ?? TUNE.promptWindowSec * (kind === 'press' || kind === 'timing' ? 1 : 2.2)) * ease_ * (kind === 'timing' ? 1 : 1 + Math.min(tries, 4) * 0.4), need = Math.max(3, (o.count ?? TUNE.mashCount) - tries * 2);
+    const z0 = o.zone || [0.62, 0.86], P = this.ui.prompt = { kind, action, label: o.label || '', t: 0, dur: win, v: 0, zone: [...z0] };
     this.sound('prompt'); if (o.slow) this.slow(o.slow);
     const r = await this.job((dt, j) => {
       P.t = j.t; const hit = this.input.take(action), inp = this.input;
       if (kind === 'press') { P.v = j.t / win; if (hit && j.t > 0.08) return { v: j.t < Math.max(0.6, win * 0.4) ? 'perfect' : 'good' }; }
-      else if (kind === 'timing') { P.v = (j.t / win) % 1; if (hit && j.t > 0.1) { const [a, b] = P.zone, m = (a + b) / 2; if (P.v >= a && P.v <= b) return { v: Math.abs(P.v - m) < (b - a) * 0.22 ? 'perfect' : 'good' }; if (o.strict) return { v: 'miss' }; this.sound('prompt_miss'); P.miss = j.t; } if (!o.limit || j.t < o.limit) return false; }
+      else if (kind === 'timing') { P.v = (j.t / win) % 1; if (hit && j.t > 0.1) { const [a, b] = P.zone, m = (a + b) / 2; if (P.v >= a && P.v <= b) return { v: Math.abs(P.v - m) < (b - a) * 0.22 ? 'perfect' : 'good' }; if (o.strict) return { v: 'miss' }; this.sound('prompt_miss'); P.miss = j.t; if (this.level < 2) P.zone = [Math.max(0.3, a - 0.04), Math.min(0.98, b + 0.03)]; } if (!o.limit || j.t < o.limit) return false; }
       else if (kind === 'mash') { if (hit) P.v += 1 / need; if (inp.assist && inp.held[action]) P.v += dt * 0.7; P.v = clamp(P.v - dt * 0.06); if (P.v >= 0.999) return { v: j.t < win * 0.55 ? 'perfect' : 'good' }; }
       else { P.v = clamp(P.v + (inp.held[action] ? dt / (o.hold ?? TUNE.holdSec) : -dt)); if (P.v >= 1) return { v: 'good' }; }
       o.during?.(P.v, this);
@@ -495,8 +500,8 @@ export class Game {
     }, { real: true, kind: 'prompt',
       bot: (i, j) => { if (this.o.miss && o.optional) return; if (kind === 'hold') i.press(action); else if (kind === 'mash') { if (Math.floor(j.t * 10) !== j.k) { j.k = Math.floor(j.t * 10); i.tap(action); } } else if (kind === 'timing') { if (Math.abs(P.v - (P.zone[0] + P.zone[1]) / 2) < 0.04) i.tap(action); } else if (j.t > 0.4) i.tap(action); },
       end: () => { this.ui.prompt = null; this.input.release(action); if (o.slow) this.slow(1); } });
-    if (r === 'miss') { this.sound('prompt_miss'); if (o.fail) return this.fail(o.fail); if (o.onMiss) await o.onMiss(this); return o.optional ? r : this.prompt(o); }
-    this.sound('prompt_hit'); this.score(r === 'perfect' ? 100 : 50, 'prompt'); if (r === 'perfect') this.stats.perfect++;
+    if (r === 'miss') { this.sound('prompt_miss'); if (o.fail) return this.fail(o.fail); if (o.onMiss) await o.onMiss(this); return o.optional ? r : this.prompt({ ...o, tries: tries + 1 }); }
+    this.sound('prompt_hit'); this.score(r === 'perfect' ? 100 : 50, 'prompt'); if (kind !== 'hold') this.stats.tries++; if (r === 'perfect') this.stats.perfect++;
     return r;
   }
   // Custom mechanic. { state, control, buttons, labels, init(s,g), update(s,dt,g,input) -> result, bot(s,input,g,dt), end(s,g), draw }
@@ -506,10 +511,10 @@ export class Game {
     const s = { t: 0, ...(def.state || {}) }, before = this.control; if (def.draw) s.draw = def.draw; s.kind = def.kind || 'custom';
     this.control = def.control ?? 'none'; if (this.control === 'none' && this.player) this.player.speed = 0;
     Object.assign(this.ui, { game: s, buttons: def.buttons || ['use'], labels: def.labels || null });
-    this.input.cx = this.input.cy = 0; def.init?.(s, this);
+    this.input.cx = this.input.cy = 0; def.init?.(s, this); const had = this.stats.tries;
     return this.job((dt, j) => { s.t = j.t; if (!this.auto) this.input.steer(dt); const r = def.update(s, dt, this, this.input); return r === undefined || r === null || r === false ? false : { v: r }; },
       { kind: 'minigame', real: def.real, voice: def.voice, bot: (i, j) => (def.bot ? def.bot(s, i, this, this.rdt || TUNE.stepSec) : j.t > 0.5 && j.stop(def.result ?? true)),
-        end: () => { def.end?.(s, this); Object.assign(this.ui, { game: null, buttons: null, labels: null, use: null }); this.control = before; for (const b of def.buttons || ['use']) this.input.release(b); } });
+        end: (j, v) => { if (v && typeof v.q === 'number' && this.stats.tries === had) this.stats.tries++; def.end?.(s, this); Object.assign(this.ui, { game: null, buttons: null, labels: null, use: null }); this.control = before; for (const b of def.buttons || ['use']) this.input.release(b); } });
   }
   // Shared mechanics from play/.
   brawl(spec) { this.unskip(); return this.sys.brawl(spec); }

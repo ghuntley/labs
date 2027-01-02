@@ -12,7 +12,7 @@ export const CAST = {
   // heroes
   shrek: C('Shrek', 2.2, 'heroes', 'vest helmet groom bath', { r: 0.55, eye: [1.98, 0.16], head: 0.42, build: 'ogre' }),
   fiona: C('Fiona', 1.68, 'heroes', 'gown bride ogre ogrebride', { eye: [1.55, 0.09], head: 0.25, build: 'f' }),
-  farquaad: C('Lord Farquaad', 1.12, 'heroes', 'royal groom crowned nightshirt', { r: 0.25, eye: [0.93, 0.1], head: 0.3, build: 'short' }),
+  farquaad: C('Lord Farquaad', 1.12, 'heroes', 'royal groom crowned nightshirt armor', { r: 0.25, eye: [0.93, 0.1], head: 0.3, build: 'short' }),
   // beasts
   donkey: C('Donkey', 1.45, 'beasts', 'plain party', { r: 0.4, eye: [1.25, 0.55], head: 0.4, rig: 'own', build: 'quad', seat: [0.95, -0.05] }),
   dragon: C('Dragon', 9, 'beasts', 'plain chained party', { r: 3.5, eye: [8, 7], head: 3, rig: 'own', build: 'dragon', seat: [5, 0.9], seats: { seat2: [4.8, -1], mouth: [7.3, 9.1] },

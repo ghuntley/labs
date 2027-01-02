@@ -102,7 +102,7 @@ class Puppet {
     this.beats = []; this.beatT = 0; this.beatW = 1; this.heard = null; this.react = null; this.lastBeat = null;
     this.base = new Pose(); this.cur = new Pose(); this.from = new Pose(); this.A = new Pose(); this.Bp = new Pose(); this.C = new Pose(); this.out = new Pose();
     this.poser = new Poser(this.S);
-    this.c = { g: this.S.girth, fem: this.style === 'f', nimble: a.who === 'fiona' && this.style === 'f' || a.who === 'peterpan', style: this.style, who: a.who, phase: 0, seat: 0, seatH: 0, h: 0.45, gaze: null, held: null, grip: null, moving: false, mounted: false, src: null };
+    this.c = { g: this.S.girth, fem: this.style === 'f', nimble: a.who === 'fiona' && this.style === 'f' || a.who === 'peterpan', style: this.style, who: a.who, seed: this.seed, skirt: this.S.skirt, heavy: this.S.girth > 0.6 || this.S.broad > 0.4, phase: 0, seat: 0, seatH: 0, h: 0.45, gaze: null, held: null, grip: null, moving: false, mounted: false, src: null };
     const pick = l => l[Math.floor(this.seed * l.length) % l.length];
     this.idle = this.style === 'f' ? pick(['idleF', 'idle2F']) : pick(['idle', 'idle2', 'idle3']);
     this.gaits = (this.style === 'f' ? ['strollF', 'walkF', 'jogF', 'runF', 'sprintF'] : this.style === 'short' ? ['walk', 'jog', 'run', 'sprint'] : ['stroll', 'walk', 'jog', 'run', 'sprint']).map(n => lib.clips[n]);
@@ -125,10 +125,10 @@ class Puppet {
   }
   take(c, t, P) {
     const S = this.S; S.adapt(sample(this.lib, c, t, P, S));
-    if (S.chibi > 0) {
+    if (S.proud > 0) {
       // Big heads keep their faces up: soften the forward bow of captured motion.
       S.fk(P, 0, 6); v1.set(0, 0, 1).applyQuaternion(S.W[B.head]); const up = v2.set(0, 1, 0).applyQuaternion(S.W[0]).y;
-      if (up > 0.7 && v1.y < -0.1) { const k = (Math.asin(Math.min(1, -v1.y)) - 0.1) * 0.7 * S.chibi; P.add(B.neck, -k * 0.4); P.add(B.head, -k * 0.6); }
+      if (up > 0.7 && v1.y < -0.1) { const k = (Math.asin(Math.min(1, -v1.y)) - 0.1) * 0.7 * S.proud; P.add(B.neck, -k * 0.4); P.add(B.head, -k * 0.6); }
     }
     return P;
   }

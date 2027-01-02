@@ -195,3 +195,27 @@ test('Dragon and a small partner share a frame', async () => {
   assert.ok(g.cam.spread(D, g.cam.pos, g.cam.look, g.cam.fov) < 1 && g.cam.spread(d, g.cam.pos, g.cam.look, g.cam.fov) < 1, 'watch keeps both in view');
   g.cam.watch(null); assert.equal(g.cam.opts.watch, null);
 });
+test('narrow courses leave room to pass and repeated prompts ease off', async () => {
+  const r = await autoplay(one(g => { g.hero('shrek', [0, 0, 0]); return g.games.course({ path: [[0, 0, 0], [0, 0, 60]], speed: 8, width: 1.6, every: 5 }).then(x => { g.vars.hits = x.hits; }); }, 'meadow'));
+  assert.equal(r.g.vars.hits, 0);
+  const g = await manual(g => { g.hero('shrek', [0, 0, 0]); return g.prompt({ label: 'Go' }); });
+  const d0 = g.ui.prompt.dur; await g.advance(Math.ceil(d0 * 60) + 10); assert.ok(g.ui.prompt.dur > d0);
+});
+test('a clumsy player gets through a brawl and a hazard run', async () => {
+  const { playtest } = await import('./tools/playtest.mjs');
+  const r = await playtest(one(async g => { g.hero('shrek', [0, 0, -30]); const stop = g.games.hazard({ lives: 5, every: 1.5 }); await g.reach([0, 0, 30], 'Run'); stop(); await g.brawl({ foes: [{ type: 'knight', n: 3, at: [0, 0, 38] }] }); }, 'meadow'));
+  assert.equal(r.state, 'done'); assert.deepEqual(r.out, []);
+});
+test('quiet chapters can earn three stars and overflow keeps named flags', async () => {
+  const r = await autoplay(one(async g => { g.hero('shrek', [0, 0, 0]); await g.prompt({ label: 'Go' }); await g.prompt({ kind: 'hold', label: 'Hold' }); await g.minigame({ update: () => ({ q: 1 }) }); await g.games.search({ spots: { a: { at: [0, 0, 1], label: 'A', right: true } } }); }));
+  assert.equal(r.g.stats.tries, 3);
+  const s = { perfect: 0, found: 0, combo: 0, falls: 0 };
+  assert.equal(Save.rate({ ...s, tries: 0 }), 3); assert.equal(Save.rate({ ...s, tries: 2, perfect: 1 }), 3); assert.equal(Save.rate({ ...s, tries: 12, perfect: 1 }), 2); assert.equal(Save.rate({ ...s, tries: 12, perfect: 3 }), 3);
+  const m = { kept: 'yes' }; for (let i = 0; i < 200; i++) m[`chapter.scene${i}`] = i;
+  const d = Save.complete(Save.blank(), 0, 3, 10, m, 27); assert.ok(Save.valid(d)); assert.equal(d.memo.m.kept, 'yes');
+});
+test('an idle hero turns when asked and lets go when steered', async () => {
+  const g = await manual(g => { g.hero('shrek', [0, 0, 0], { yaw: 0 }); return forever(g); });
+  const a = g.player; a.yaw = 0; a.turn(2); await g.advance(60); assert.ok(Math.abs(a.yaw - 2) < 0.01); assert.equal(a.facing, null);
+  const b = g.add('donkey', [3, 0, 0]); a.turn(b); await g.advance(10); g.input.y = 1; await g.advance(5); assert.equal(a.facing, null);
+});

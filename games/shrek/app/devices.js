@@ -6,7 +6,7 @@ const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 
 export const TOUCH_NAMES = { use: 'Use', jump: 'Jump', hit: 'Hit', heavy: 'Smash', grab: 'Grab', dodge: 'Dodge', roar: 'Roar', run: 'Run', sneak: 'Sneak', skip: 'Skip' };
 // Activities played with one button and no stick: a touch anywhere presses it.
 export const ONE_BUTTON = /^(charge|steady|tug|rhythm|creep|hush|pluck|pour)$/;
-export const NO_STICK = /^(charge|steady|tug|rhythm|echo|cook|creep|hush|pluck|pour)$/;
+export const NO_STICK = /^(charge|steady|tug|rhythm|echo|cook|creep|hush|pluck|pour|evade)$/;
 export const keyName = k => ({ Mouse0: 'Click', Mouse1: 'Middle click', Mouse2: 'Right click', ShiftLeft: 'Shift', ShiftRight: 'R Shift', ControlLeft: 'Ctrl', Space: 'Space', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Enter' }[k] || k.replace(/^(Key|Digit)/, ''));
 
 export class Devices {
@@ -21,7 +21,7 @@ export class Devices {
       const g = this.g; if (!g) return;
       if (g.ui.prompt && !g.ui.choice) { this.mouseAct = g.ui.prompt.action; this.send(this.mouseAct, true); return; }
       if (g.cine || g.still) { const a = g.ui.use?.action || 'use'; this.send(a, true); this.send(a, false); return; }
-      if (g.ui.game && g.control === 'none') { this.aimAt(e); const L = g.ui.buttons || [], m = this.map['Mouse' + e.button], b = e.button && L.includes(m) ? m : L[0]; if (b) { this.mouseAct = b; this.send(b, true); } return; }
+      if (g.ui.game && g.control === 'none') { this.aimAt(e); const L = g.ui.buttons || [], m = this.map['Mouse' + e.button], b = this.half(e) || (e.button && L.includes(m) ? m : L[0]); if (b) { this.mouseAct = b; this.send(b, true); } return; }
       if (!this.locked && !prefs.dragLook && g.free && canvas.requestPointerLock) { try { canvas.requestPointerLock()?.catch?.(() => {}); } catch {} this.lockTry = true; return; }
       const a = this.map['Mouse' + e.button]; if (a) this.send(a, true);
     });
@@ -50,12 +50,14 @@ export class Devices {
     return keyName(ks[0]);
   }
   // Minigames with several buttons answer to 1, 2, 3, 4 as well.
-  lanes() { const u = this.g?.ui; return u?.game && this.g.control === 'none' && u.buttons?.length > 1 && u.buttons.length <= 4 && u.game.kind !== 'course' ? u.buttons : null; }
+  lanes() { const u = this.g?.ui; return u?.game && this.g.control === 'none' && u.buttons?.length > 1 && u.buttons.length <= 4 && u.game.kind !== 'course' && u.game.kind !== 'evade' ? u.buttons : null; }
+  // Dodging left and right: each half of the screen is a direction.
+  half(e) { const u = this.g?.ui; return u?.game?.kind === 'evade' && u.buttons?.length === 2 ? u.buttons[e.clientX < innerWidth / 2 ? 0 : 1] : null; }
   // What a press means right now.
   route(a) {
     const G = this.g.ui;
     if (G.prompt && (a === 'use' || a === 'jump')) return G.prompt.action;
-    if (G.game && (a === 'use' || a === 'jump') && G.buttons?.length && !G.buttons.includes(a)) return G.buttons[0];
+    if (G.game && G.game.kind !== 'evade' && (a === 'use' || a === 'jump') && G.buttons?.length && !G.buttons.includes(a)) return G.buttons[0];
     if (G.use && !G.game && (a === 'use' || (a === 'jump' && this.g.still))) return G.use.action;
     return a;
   }
@@ -107,8 +109,8 @@ export class Devices {
     if (g.auto) { this.queue = []; return; }
     for (const [a, d] of this.queue) { if (a === 'pick') { i.pick = d; this.sel = 0; } else if (d) i.press(a); else i.release(a); }
     this.queue = [];
-    const K = a => (this.keys.has(a) ? 1 : 0);
-    let x = K('right') - K('left'), y = K('up') - K('down');
+    // With opposite keys down, the newest wins.
+    let x = 0, y = 0; for (const k of this.keys) { if (k === 'left') x = -1; else if (k === 'right') x = 1; else if (k === 'up') y = 1; else if (k === 'down') y = -1; }
     if (this.padMove && (this.padMove[0] || this.padMove[1])) [x, y] = this.padMove;
     if (this.device === 'touch') { [x, y] = this.stick; i.held.run = Math.hypot(x, y) > 0.97 && !g.ui.game; }
     if (this.prefs.toggleRun && this.device !== 'touch') { if (i.hit.run) this.runOn = !this.runOn; i.held.run = !!this.runOn; }
@@ -131,7 +133,9 @@ export class Devices {
       if (g.ui.prompt && !g.ui.choice) { this.send(g.ui.prompt.action, true); looks.set(e.pointerId, { act: g.ui.prompt.action }); return; }
       if (g.cine || g.still) { const a = g.ui.use?.action || 'use'; this.send(a, true); this.send(a, false); return; }
       if (still && ONE_BUTTON.test(g.ui.game.kind) && g.ui.buttons?.length === 1) { const a = g.ui.buttons[0]; this.send(a, true); looks.set(e.pointerId, { act: a }); return; }
+      if (still && this.half(e)) { const a = this.half(e); this.send(a, true); looks.set(e.pointerId, { act: a }); return; }
       if (still && NO_STICK.test(g.ui.game.kind)) return;
+      if (g.ui.game?.kind === 'scrub') { looks.set(e.pointerId, { rub: true, x: e.clientX, d: 0 }); return; }
       if (g.ui.game?.cursor) { this.aimAt(e); looks.set(e.pointerId, { aim: true, t: performance.now(), x: e.clientX, y: e.clientY }); return; }
       if (sid === null && (still || (e.clientX < innerWidth * 0.45 && e.clientY > innerHeight * 0.35))) { sid = e.pointerId; ox = e.clientX; oy = e.clientY; pad.style.left = ox + 'px'; pad.style.top = oy + 'px'; pad.classList.add('on'); moveStick(e); }
       else looks.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -140,6 +144,7 @@ export class Devices {
       if (e.pointerId === sid) return moveStick(e);
       const l = looks.get(e.pointerId); if (!l || l.act) return;
       if (l.aim) return this.aimAt(e);
+      if (l.rub) { const dx = e.clientX - l.x; if (Math.abs(dx) > 24) { const d = Math.sign(dx); if (d !== l.d) { const b = this.g?.ui.buttons?.[0] || 'use'; this.send(b, true); this.send(b, false); } l.d = d; l.x = e.clientX; } return; }
       this.look(e.clientX - l.x, e.clientY - l.y, 1.8); l.x = e.clientX; l.y = e.clientY;
     });
     const up = e => { this.touched = performance.now(); if (e.pointerId === sid) { sid = null; this.stick = [0, 0]; knob.style.transform = ''; pad.classList.remove('on'); pad.style.left = pad.style.top = ''; } const l = looks.get(e.pointerId); looks.delete(e.pointerId);

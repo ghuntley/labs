@@ -12,10 +12,12 @@ const copy = o => { try { return JSON.parse(JSON.stringify(o || {})); } catch { 
 function fit(m) {
   const size = () => JSON.stringify(m).length;
   if (size() > 2400) delete m.v;
+  // Automatic records of passing choices go first.
+  if (m.m) for (const k of Object.keys(m.m)) { if (size() <= 2400) break; if (k.includes('.')) delete m.m[k]; }
   while (size() > 2400 && m.m?.found?.length) m.m.found.splice(0, 10);
   return size() > 2400 ? {} : m;
 }
-export const STAT_KEYS = ['score', 'bonks', 'falls', 'time', 'perfect', 'combo', 'found'];
+export const STAT_KEYS = ['score', 'bonks', 'falls', 'time', 'perfect', 'combo', 'found', 'tries'];
 export function checkpoint(d, ch, sc, { vars, memory, stats, from = 0 } = {}) {
   return { ...d, ch, sc: Math.min(63, sc), memo: fit({ v: copy(vars), m: copy(memory ?? d.memo.m), s: [...STAT_KEYS.map(k => Math.round(stats?.[k] || 0)), from] }) };
 }
@@ -25,7 +27,9 @@ export function resumeAt(d, ch, sc) {
 }
 // Three stars for a clean, lively run.
 export function rate(stats, { skips = 0, scenes = 1 } = {}) {
-  const merit = 2 + Math.min(1.5, stats.perfect * 0.25 + stats.found * 0.5 + stats.combo / 20) - stats.falls * 0.5 - skips;
+  // Three perfect moments, or a third of the chances in a quieter chapter, earn the last star.
+  const need = stats.tries === undefined ? 3 : Math.min(3, Math.ceil(Math.max(stats.tries, stats.perfect) / 3));
+  const merit = 2 + Math.min(1.5, (need ? stats.perfect / need * 0.75 : 0.75) + stats.found * 0.5 + stats.combo / 20) - stats.falls * 0.5 - skips;
   return skips > scenes / 2 ? 1 : merit >= 2.75 ? 3 : merit >= 1.25 ? 2 : 1;
 }
 export function complete(d, ch, stars, score, memory, total) {

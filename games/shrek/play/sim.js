@@ -31,6 +31,10 @@ class Play {
     const busy = f.st !== 'idle';
     let top = a.sneaking ? TUNE.sneakMps : this.walkOnly ? TUNE.walkMps * 1.35 : inp.held.run && g.can('run') ? TUNE.runMps : TUNE.jogMps;
     top *= a.pace * this.speedMul * mag * (busy ? (f.st === 'carry' ? 0.8 : 0) : 1);
+    if (a.facing !== null) {
+      if (mag > 0.05 || busy) a.facing = null;
+      else { const y = typeof a.facing === 'number' ? a.facing : heading(a.pos, g.spot(a.facing).pos); a.yaw = turn(a.yaw, y, 6 * dt); a.dir = ahead(a.yaw); if (typeof a.facing === 'number' && Math.abs(angle(y - a.yaw)) < 1e-3) a.facing = null; }
+    }
     if (f.st === 'dodge') { a.speed = B.dodgeMps * a.pace * (1 - f.t / B.dodgeSec * 0.6); }
     else {
       const ctl = a.grounded ? 1 : TUNE.airControl, full = TUNE.jogMps * a.pace;
@@ -122,12 +126,13 @@ class Play {
     this.set(a, 'strike', { move: { clip, dmg, knock, on, heavy, hit: c.hit / rate, dur: c.dur / rate } });
   }
   land(a, m) {
-    const g = this.g, reach = this.style.reach + (a.f.prop ? 0.8 : 0); let any = false;
-    for (const f of this.foes(a)) {
+    const g = this.g, reach = this.style.reach + (a.f.prop ? 0.8 : 0); let any = false, n = 0;
+    const list = this.foes(a); if (m.on) list.sort((p, q) => (q === m.on) - (p === m.on));
+    for (const f of list) {
       const d = flat(a.pos, f.pos) - f.r, off = Math.abs(angle(heading(a.pos, f.pos) - a.yaw));
       if (d > reach || (off > (m.heavy ? 1.5 : 1.1) && f !== m.on)) continue;
-      if (f !== m.on && !m.heavy && any) continue;
-      any = true; this.hurt(f, m.dmg, a, { knock: m.knock, heavy: m.heavy });
+      if (any && n > (m.heavy ? B.cleaveMax : 0)) break;
+      any = true; this.hurt(f, m.dmg * (n++ ? B.cleaveMul : 1), a, { knock: m.knock, heavy: m.heavy });
     }
     for (const p of g.props.values()) if (p.breakable && !p.broken && p.visible && flat(a.pos, p.pos) < reach + Math.max(p.size[0], p.size[2]) / 2 && Math.abs(angle(heading(a.pos, p.pos) - a.yaw)) < 1.2) { p.smash({ dir: ahead(a.yaw) }); g.score(20); g.shake(0.2); }
     if (any && a.f.prop && --a.f.prop <= 0) { a.hold(null); g.fx('splinters', { pos: a.at(0, 1.2, 1) }); g.sound('wood_break'); }
@@ -213,7 +218,14 @@ class Play {
     if (src === g.player) { this.combo++; this.comboT = B.comboResetSec; g.stats.combo = Math.max(g.stats.combo, this.combo); this.gain(B.spiritPerHit); g.score(5 + Math.min(20, this.combo)); if (o.heavy) g.shake(0.25); }
     if (t.hp <= 0) { this.knockOut(t, src, o); return dmg; }
     if (t.f.st === 'flying' || t.f.st === 'held') return dmg;
-    if (o.heavy || o.launch) { this.release_(t); t.play(o.launch ? 'launched' : 'knockdown', { dur: 0.8 }); this.set(t, 'down', { dur: 1.3 }); }
+    const F = t.f, foe = t.side !== 'hero' && g.level > 0 && F.def?.moves.length;
+    if (foe && !o.heavy && !o.launch) {
+      F.hits = g.clock - (F.hitAt ?? -9) < B.poiseSec ? (F.hits || 0) + 1 : 1; F.hitAt = g.clock;
+      // Committed blows carry through light hits, and nobody stays pinned by them forever.
+      if ((F.st === 'windup' && F.t > F.dur * B.commitFrac) || F.st === 'swing' && !F.done) { F.knock = [0, 0]; return dmg; }
+      if (F.hits > B.poiseHits && F.st === 'reel' && src?.up) { F.hits = 0; F.token = true; F.knock = [0, 0]; t.yaw = heading(t.pos, src.pos); this.windup(t, 0.8); return dmg; }
+    }
+    if (o.heavy || o.launch) { F.hits = 0; this.release_(t); t.play(o.launch ? 'launched' : 'knockdown', { dur: 0.8 }); this.set(t, 'down', { dur: 1.3 }); }
     else if (!(t.f.def?.armor && t.f.st === 'windup') && t.f.st !== 'down') { this.release_(t); t.play('hit', { dur: 0.4 }); if (t.f.st !== 'stun') this.set(t, 'reel', { dur: 0.4 }); }
     return dmg;
   }
@@ -247,10 +259,10 @@ class Play {
     let a = d.actor && g.actor(d.actor);
     if (!a) a = g.add(d.who || def.who, d.at || [0, 0], { id: d.id || `${type}_${this.wave}_${i}_${g.seq++}`, name: d.name });
     a.attach(null); a.halt(); a.mode = 'walk'; a.leader = null; a.stop();
-    a.side = d.side || (type === 'ally' ? 'hero' : 'foe'); a.type = type; a.hp = a.maxHp = d.hp || def.hp; a.up = true; a.stance = 'brawl_idle';
+    a.side = d.side || (type === 'ally' ? 'hero' : 'foe'); a.type = type; const tough = a.side !== 'hero' && !d.puppet && type !== 'dummy' && type !== 'chaser'; a.hp = a.maxHp = (d.hp || def.hp) * (tough ? B.foeHpMul[g.level] ?? 1 : 1); a.up = true; a.stance = 'brawl_idle';
     if (a.side === 'hero' && a.who !== 'donkey' && !d.stats) { const M = styleOf(a); def.moves = [...M.chain.map(m => m[0]), M.heavy[0]]; }
     const held = d.held === undefined ? def.held : d.held; if (held) a.hold(held, held === 'bow' || held === 'shield' ? 'handL' : undefined);
-    a.f = { st: 'idle', t: 0, def, knock: [0, 0], wait: 0.8 + g.rand() * 1.5, floor: (d.floor || 0) * a.maxHp, puppet: !!d.puppet, orbit: g.rand() < 0.5 ? 1 : -1, dmgMul: d.dmgMul || 1, spec: d };
+    a.f = { st: 'idle', t: 0, def, knock: [0, 0], wait: 0.8 + g.rand() * 1.5, floor: (d.floor || 0) * a.maxHp, puppet: !!d.puppet, orbit: g.rand() < 0.5 ? 1 : -1, dmgMul: (d.dmgMul || 1) * (tough ? B.foeDmgMul[g.level] ?? 1 : 1), spec: d };
     if (!d.puppet) a.brain = (x, dt) => this.think(x, dt);
     if (!this.fighters.includes(a)) this.fighters.push(a);
     if (d.boss) g.ui.boss = { name: d.name || a.name, actor: a };
@@ -305,11 +317,13 @@ class Play {
     if (a.speed && !this.footing(a, a.dir[0], a.dir[2])) { a.speed = 0; f.orbit = -f.orbit; }
     a.pos[0] += a.dir[0] * a.speed * dt; a.pos[2] += a.dir[2] * a.speed * dt;
     for (const o of this.fighters) if (o !== a && o.up && !o.mount) separate(a, o, 0.5);
-    if (f.token && gap < (D.charge ? 5 : D.reach) + 0.2) {
-      f.clip = g.rand.pick(D.moves); const dur = B.windupSec * (B.windupMul[g.level] ?? 1) * (D.armor ? 1.3 : 1);
-      this.set(a, 'windup', { dur }); a.play('windup', { dur }); g.emitEvent('windup', { actor: a, dur }); if (this.fight?.spec.barks !== false) g.bark(a, voiceOf(a) + '_hit', a.side === 'hero' ? 0.3 : 0.2); g.sound('cloth', { pos: a.pos, vol: 0.7 });
-    }
+    if (f.token && gap < (D.charge ? 5 : D.reach) + 0.2) this.windup(a);
     return end();
+  }
+  windup(a, k = 1) {
+    const g = this.g, f = a.f, D = f.def;
+    f.clip = g.rand.pick(D.moves); const dur = B.windupSec * (B.windupMul[g.level] ?? 1) * (D.armor ? 1.3 : 1) * k;
+    this.set(a, 'windup', { dur }); a.play('windup', { dur }); g.emitEvent('windup', { actor: a, dur }); if (this.fight?.spec.barks !== false) g.bark(a, voiceOf(a) + '_hit', a.side === 'hero' ? 0.3 : 0.2); g.sound('cloth', { pos: a.pos, vol: 0.7 });
   }
   shoot(a, t, dmg, o = {}) {
     const from = a.at(0, a.h * 0.75, 0.5), to = o.to || t.chest, sp = o.speed || 22;

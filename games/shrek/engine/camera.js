@@ -17,7 +17,7 @@ export class Camera {
     if (this.mode === 'follow') this.follow(opts); else { this.opts = opts; if (this.back) this.back.opts = { ...this.back.opts, ...opts, blend: this.back.opts.blend }; }
     return this;
   }
-  reset() { Object.assign(this, { mode: 'follow', opts: {}, target: null, shotNow: null, blendNow: null, driver: null, pivot: null, trauma: 0, sway: 0, shake: [0, 0, 0], idle: 0, group: null, cur: undefined, back: null, brawling: 0, pal: null, palT: 0, lean: 0, tilt: 0 }); this.stroll.reset(); }
+  reset() { Object.assign(this, { mode: 'follow', opts: {}, target: null, shotNow: null, blendNow: null, driver: null, pivot: null, trauma: 0, sway: 0, shake: [0, 0, 0], idle: 0, group: null, cur: undefined, back: null, brawling: 0, pal: null, palT: 0, lean: 0, tilt: 0, watchSd: 1, watchT: 0 }); this.stroll.reset(); }
   get forward() { return unit(sub(this.look, this.pos)); }
   snap() { return { pos: [...this.pos], look: [...this.look], fov: this.fov, roll: this.roll }; }
   cut(sec = 0) { if (sec > 0) this.blendNow = { from: this.snap(), t: 0, dur: sec }; else { this.blendNow = null; this.cuts++; } }
@@ -61,12 +61,22 @@ export class Camera {
     const b = o.with ? this.g.actor(o.with) : null, hs = Math.max(0.05, a.headSize);
     let side = o.side ?? 1;
     if (b && o.axis) { const l = offset([0, 0, 0], heading(a.pos, b.pos), -1, 0, 0); side = l[0] * o.axis[0] + l[2] * o.axis[2] >= 0 ? 1 : -1; }
+    if (b && !o.axis && o.side === undefined && kind === 'two') { const l = offset([0, 0, 0], heading(a.pos, b.pos), -1, 0, 0), ya = this.facing(a), yb = this.facing(b); if ((Math.sin(ya) + Math.sin(yb)) * l[0] + (Math.cos(ya) + Math.cos(yb)) * l[2] < -0.8) side = -1; }
     let best = this.compose(a, b, kind, side, o);
     if (!o.noclip && o.angle === undefined && best.cost > 0.25) {
-      const tries = kind === 'over' || kind === 'two' ? [['two', side, 1.0], ['two', side, 1.9], ['medium', side], ['medium', side, 0.9], ['medium', side, 1.3], ['close', side], ['medium', -side]] : [[kind, side, 0.95], [kind, side, 1.3], [kind, side, 1.6], [kind, -side], [kind, -side, 1.2], [kind, side, 0.2], [kind, side, 2.1], [kind, -side, 2.1]];
+      const tries = kind === 'over' || kind === 'two' ? [['two', side, 1.0], ['two', side, 1.9], ['medium', side], ['medium', side, 0.9], ['medium', side, 1.3], ['close', side], ['medium', -side]] : [[kind, side, 0.95], [kind, side, 1.3], [kind, side, 1.6], [kind, -side], [kind, -side, 1.2], [kind, side, 0.2], [kind, -side, 0.2], ...(b && kind === 'medium' ? [['close', side], ['close', side, 0.8]] : []), [kind, side, 2.1], [kind, -side, 2.1]];
       if (kind === 'over') tries.splice(0, 2);
       if (b && /full|wide|high|low/.test(kind)) tries.push(['two', side], ['medium', side, 1.3]);
-      for (const [k, sd, an] of tries) { const c = this.compose(a, b, k, sd, { ...o, angle: an === undefined ? undefined : an * sd }); c.cost += (sd === side ? 0.05 : 0.2) + (k !== kind && tries.length > 6 ? 0.15 : 0); if (c.cost < best.cost) best = c; if (best.cost < 0.25) break; }
+      for (const [k, sd, an] of tries) { const c = this.compose(a, b, k, sd, { ...o, angle: an === undefined ? undefined : an * sd }); c.cost += (sd === side ? 0.05 : 0.2) + (k !== kind && tries.length > 6 ? 0.15 : 0);
+        if (k !== 'two' && !a.info?.neck) c.cost += Math.max(0, Math.abs(angle(heading(a.pos, c.pos) - this.facing(a))) - 1.3) * 1.6; if (c.cost < best.cost) best = c; if (best.cost < 0.25) break; }
+    }
+    // A chosen angle gives way when something stands in front of it.
+    else if (!o.noclip && !o.fixed && o.angle !== undefined && best.cost > TUNE.angleYieldCost && !a.info?.neck) {
+      const A = o.angle, was = best.cost;
+      for (const an of [A + Math.sign(A || 1) * 0.4, -A, A - Math.sign(A || 1) * 0.4, -A - Math.sign(A || 1) * 0.4, A + Math.sign(A || 1) * 0.7, -A - Math.sign(A || 1) * 0.7]) {
+        const c = this.compose(a, b, kind, side, { ...o, angle: an }); c.cost += 0.25 + (Math.sign(an) !== Math.sign(A) ? 0.1 : 0);
+        if (c.cost < best.cost && c.cost < was) best = c; if (best.cost < 0.5) break;
+      }
     }
     let { pos, look, fov } = best;
     if (!o.noclip) {
@@ -77,6 +87,8 @@ export class Camera {
     const push = o.push ?? (o.dur ? 0.08 : 0);
     return this.shot({ from: pos, at: look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, ease: 'linear', to: push ? { from: mix3(pos, look, push) } : undefined, track: o.track, on: best.kind === 'two' && b ? [a, b] : a, blur: o.blur ?? (/wide|full/.test(kind) ? 0.2 : 0.6) });
   }
+  // The way someone faces, or is turning to face.
+  facing(a) { const F = a.facing; return F === null || F === undefined || a.goal ? a.yaw : typeof F === 'number' ? F : heading(a.pos, this.g.spot(F).pos); }
   compose(a, b, kind, side, o) {
     const eye = a.eye, hs = Math.max(0.05, a.headSize), quad = a.info?.rig === 'own';
     let yaw = b ? heading(a.pos, b.pos) : a.yaw;
@@ -216,6 +228,25 @@ export class Camera {
     }
     return { pos, look, fov, cost, kind };
   }
+  // How much bystanders block or crowd a view, 0..1. `mine(c)` names those who belong in it.
+  crowd(pos, look, fov, mine) {
+    const dir = sub(look, pos), l = Math.hypot(dir[0], dir[2]); if (l < 0.1) return 0;
+    const fx = dir[0] / l, fz = dir[2] / l, tan = Math.tan(fov / 114.6) * Math.min(1.8, this.g.aspect || 1.78); let worst = 0;
+    for (const c of this.g.actors.values()) {
+      if (!c.visible || c.h * c.size < 0.5 || c.info.neck || c.mount || mine(c)) continue;
+      const rad = c.r * c.size, long = c.info.build === 'quad' ? c.info.eye[1] * c.k * c.size : 0;
+      for (const s of long ? [-0.8, 0, 0.9] : [0]) {
+        const x0 = c.pos[0] + Math.sin(c.yaw) * long * s - pos[0], z0 = c.pos[2] + Math.cos(c.yaw) * long * s - pos[2], z = x0 * fx + z0 * fz;
+        if (Math.hypot(x0, z0) < rad + 0.5 && pos[1] < c.pos[1] + c.h * c.size + 0.3 && pos[1] > c.pos[1] - 0.5) return 1;
+        if (z < -rad || z > l - rad * 0.5) continue;
+        const x = Math.abs(x0 * fz - z0 * fx), half = tan * Math.max(z, 0.1), y = pos[1] + dir[1] * clamp(z / l), ch = c.h * c.size;
+        if (y < c.pos[1] - half * 0.4 || y > c.pos[1] + ch + half * 0.4) continue;
+        if (x < rad + 0.15) return 1;
+        if (z < l * 0.7 && x - rad < half * 0.85) worst = Math.max(worst, 0.35 + 0.5 * clamp((half - (x - rad)) / (half + rad)));
+      }
+    }
+    return worst;
+  }
   // Fit several subjects (actors or points) into one clear shot, trying angles round `yaw` (from the subjects toward the lens).
   // { yaw, spread, fov, zoom, lift, blend, dur, push, body } Returns the shot's promise.
   cover(list, o = {}) {
@@ -242,7 +273,7 @@ export class Camera {
       if (hit) { const nd = Math.max(0.4, hit.t - 0.25); pos = along(look, dir, nd); fv = clamp(2 * Math.atan(Math.tan(fov / 114.6) * l / nd) * 57.3, fov, 68); cost += 0.3 + 2.5 * (1 - nd / l); }
       const gy = W.base(pos[0], pos[2]); if (gy !== null && pos[1] < gy + 0.3) pos[1] = gy + 0.3;
       for (const s of S) { if (!W.clear(s.e, pos, true)) cost += 0.8; cost += (W.veiled?.(s.e, pos) || 0) * 0.6; }
-      for (const c of g.actors.values()) { if (!c.visible || S.some(s => s.a === c) || c.h < 0.5) continue; const q = toSegment(c.pos[0], c.pos[2], look, pos); if (q.t > 0.1 && q.d < c.r + 0.3) cost += 0.7; }
+      cost += this.crowd(pos, look, fv, c => S.some(s => s.a === c || s.a?.mount?.on === c || c.mount?.on === s.a && s.a)) * 0.9;
       if (!best || cost < best.cost) best = { pos, look, fov: fv, cost };
       if (cost < 0.25) break;
     }
@@ -311,7 +342,13 @@ export class Camera {
         const W = o.watch && !o.watch.gone && o.watch.visible && o.watch !== a && !this.group ? o.watch : null;
         let tilt = 0, widen = 0;
         if (W) {
-          const to = heading(a.pos, W.pos) + (o.watchSide ?? 1) * TUNE.watchSideRad;
+          if (o.watchSide === undefined && (this.watchT = (this.watchT || 0) - rdt) <= 0) {
+            // Keep to whichever side has room for the lens.
+            this.watchT = 0.5; const h0 = heading(a.pos, W.pos), piv = [a.pos[0], a.pos[1] + h * TUNE.camHeightFrac, a.pos[2]], len = o.watchDist ?? (o.dist ?? TUNE.camDistM * Math.pow(k, 0.8)) * TUNE.watchBackMul;
+            const room = sd => { const y = h0 + sd * TUNE.watchSideRad, b = [-Math.sin(y), 0.15, -Math.cos(y)], hit = g.world.ray(piv, b, len, true); return (hit ? hit.t / len : 1) - (g.world.veiled?.(piv, along(piv, b, len)) || 0) * 0.6; };
+            const now = this.watchSd || 1, here = room(now); if (here < 0.7 && room(-now) > here + 0.35) this.watchSd = -now;
+          }
+          const to = heading(a.pos, W.pos) + (o.watchSide ?? this.watchSd ?? 1) * TUNE.watchSideRad;
           if (!this.pivot) this.yaw = to; else if (this.idle > 1 || g.auto) this.yaw = followAngle(this.yaw, to, TUNE.watchTurnRate, rdt);
         }
         if (o.fixedYaw !== undefined) this.yaw = followAngle(this.yaw, o.fixedYaw, 4, rdt);
@@ -326,7 +363,7 @@ export class Camera {
           // Drift round to keep the fight in front when the player isn't steering the camera.
           if (this.idle > 1 && sp > 1.5 && o.fixedYaw === undefined && o.autoTurn !== false && !g.auto) { const off = angle(Math.atan2(cx - a.pos[0], cz - a.pos[2]) - this.yaw); if (Math.abs(off) > 0.6 && Math.abs(off) < 2.6) this.yaw += (off - Math.sign(off) * 0.6) * Math.min(1, TUNE.fightTurnRate * rdt); }
         }
-        if (W) far = o.watchDist ?? far * TUNE.watchBackMul;
+        if (W) far = o.watchDist ?? far * (W.info.neck ? TUNE.watchBackMul : TUNE.watchSmallBackMul);
         // Lean toward whoever is talking with the hero, and step aside when the hero hides them.
         const sp = g.line?.by && g.line.by !== a ? g.line.by : g.line?.by === a ? a.glance : null;
         if (TUNE.talkLean && sp && !W && !this.group && !sp.gone && sp.visible && !sp.mount && !sp.info.neck && flat(sp.pos, a.pos) < 10) { this.pal = sp; this.palT = 1.5; } else this.palT = (this.palT || 0) - rdt;
