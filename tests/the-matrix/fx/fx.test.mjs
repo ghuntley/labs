@@ -19,7 +19,7 @@ const actor = (p = [0, 0, 0], o = {}) => ({ id: 'a', pos: [...p], yaw: 0, height
 const finite = (arr, n, what) => { for (let i = 0; i < n; i++) if (!Number.isFinite(arr[i])) assert.fail(`${what}: non-finite value at ${i}`); };
 function sane(fx, what) {
   const c = fx.ctx;
-  for (const B of [c.vol.batch, c.spr.batch, c.dist.batch, c.bullets.wake, c.eruption.cards, c.eruption.shards]) for (const k in B.a) finite(B.a[k], B.n * 4, `${what} ${k}`);
+  for (const B of [c.vol.batch, c.spr.batch, c.dist.batch, c.bullets.wake, c.eruption.cards, c.eruption.shards, c.wreck.dust.batch, c.wreck.grit.batch]) for (const k in B.a) finite(B.a[k], B.n * 4, `${what} ${k}`);
   finite(c.rib.P, c.rib.n * 3, `${what} ribbons`); finite(c.rib.C, c.rib.n * 4, `${what} ribbons`); finite(c.bolts.P, c.bolts.n * 3, `${what} bolts`); finite(c.bolts.A, c.bolts.n * 4, `${what} bolts`);
   for (const b of c.phys.bodies) finite([...b.p, ...b.q, ...b.v], 10, `${what} body`);
 }
@@ -93,7 +93,7 @@ test('every emitter runs, updates and stops cleanly', async () => {
     hs[0].set({ pos: [1, 2, 0], intensity: 0.5 }); assert.equal(hs[0].object.position.x, 1);
     hs[1].set({ on: false }); run(0.2, 1 / 30); hs.forEach(h => h.stop()); run(0.6, 1 / 30);
     assert.equal(fx.stats().emitters, 0, n); assert.equal(fx.ctx.light.held.length, 0, n);
-    assert.equal(fx.group.children.filter(c => !/^fx:(rock|flake|splinter|shell|shard|paper)$/.test(c.name)).length, base, `${n} leaked objects`);
+    assert.equal(fx.group.children.filter(c => !/^fx:(rock|flake|chip|slab|lump|splinter|shell|shard|paper)$/.test(c.name)).length, base, `${n} leaked objects`);
     fx.clear();
   }
 });
@@ -275,8 +275,9 @@ test('a broken pillar keeps its top only under a ceiling; impacts throw single g
   assert.equal(hanging(-10), 0); assert.ok(hanging(10) > 0);
   fx.clear();
   fx.spawn('impact', { pos: [0, 1.5, 0], normal: [0, 0, 1], surface: 'stone' }); run(0.1);
-  const grains = fx.ctx.spr.pool.live.filter(p => p.lit && !p.add && p.mode !== 3);
-  assert.ok(grains.length > 10 && grains.every(p => p.s0 < 0.05));
+  const G = fx.ctx.wreck.grit, A = G.batch.a.iA;
+  assert.ok(G.count > 10);
+  for (let i = 0; i < G.count; i++) assert.ok(A[(G.amb + i) * 4] < 0.05);
 });
 
 test('EMP discharges branch, wander unevenly and fade out', async () => {

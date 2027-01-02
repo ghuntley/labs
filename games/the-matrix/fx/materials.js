@@ -1,6 +1,7 @@
 // Materials for solid fx geometry. They ride on MeshStandardMaterial so they pick up the renderer's lighting.
 import * as THREE from '../vendor/three.module.min.js';
-import { makeRng } from './util.js';
+import { makeRng, unit } from './util.js';
+import { boxHull, clip, hullMesh } from './fracture.js';
 import { halfTexture } from './compat.js';
 
 let envTex = null;
@@ -108,4 +109,22 @@ export function paperGeo() {
   const g = new THREE.PlaneGeometry(1, 1.35, 2, 2), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setZ(i, Math.abs(p.getX(i)) * 0.18 + (p.getY(i) > 0.1 ? 0.05 : 0));
   g.rotateX(-Math.PI / 2); g.computeVertexNormals(); return g;
+}
+
+// A broken piece of stone: a block sheared by oblique fracture planes into a wedge or slab.
+// Vertex colour darkens the one face that kept its finished skin.
+export function chipGeo(seed, shape = [1, 0.45, 0.8], cuts = 7, rough = false) {
+  const r = makeRng(seed); let hull = boxHull(...shape);
+  for (let i = 0; i < cuts; i++) {
+    const a = (i / cuts) * 6.283 + r.sym(0.5), y = i % 3 === 2 ? -r.range(0.5, 0.9) : r.sym(0.45);
+    const n = unit([Math.cos(a), y, Math.sin(a)]);
+    const ext = Math.abs(n[0]) * shape[0] + Math.abs(n[1]) * shape[1] + Math.abs(n[2]) * shape[2];
+    const c = clip(hull, n, ext * r.range(0.3, 0.6)); if (c) hull = c;
+  }
+  for (const f of hull) f.inner = f.n[1] < 0.99;
+  const m = hullMesh(hull, rough ? r : null), g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.nor, 3));
+  const col = []; for (let i = 0; i < m.inner.length; i += 3) { const v = m.inner[i] ? 0.8 + 0.35 * Math.abs(Math.sin(m.nor[i * 3] * 12.9 + m.nor[i * 3 + 1] * 78.2 + m.nor[i * 3 + 2] * 37.7)) : 0.6; for (let k = 0; k < 3; k++) col.push(v, v, v); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
 }

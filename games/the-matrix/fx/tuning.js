@@ -88,6 +88,39 @@ export const TUNE = {
   impactDust: 3,
   impactDustOpacity: 0.75,
   dustBuildup: 24,              // recent impacts' worth of dust in the air that halves each new cloud
+  // masonry breaking up (wreck.js)
+  maxDustClouds: 360,
+  maxGrit: 16000,               // grains in flight at once
+  ambientGrit: 3000,            // grains hanging in the haze around the camera
+  impactSpray: 200,             // grains thrown by one hit on masonry
+  gritShutterSec: 0.006,
+  gritLight: 1.5,
+  dustLight: 0.85,
+  dustContrast: 1.3,
+  maxDustTrails: 6,
+  chipFill: 0.5,               // light the surrounding dust throws back onto flying chips
+  hazeAuto: 0.5,                // build-up of haze on sets that do not ask for it
+  hazeFull: 1,                  // standing haze of a fully wrecked set
+  hazeExtinction: 0.036,        // per metre at full standing haze
+  hazePerHit: 0.16,
+  hazeSettleSec: 14,
+  hazeSpread: 1.2,
+  hazeLight: 2.5,
+  hazeLampShare: 0.85,           // how far the room's lamps shape the light in the haze
+  hazeFlash: 1,
+  hazeNoiseM: 11,
+  hazeContrast: 1.7,
+  hazeClearM: 3.5,
+  hazeMaxCover: 0.5,
+  cratersAuto: 0,               // how readily craters open on plain walls of sets that do not ask for them
+  craterAfterHits: 4,
+  craterCellM: 0.018,            // spacing of the carved field; the mesh follows every third sample
+  craterBump: 0.45,
+  craterGrain: 1.4,             // contrast of the scanned relief inside a break
+  craterShade: 1.15,             // strength of the shading baked into each facet
+  craterDust: 0.45,
+  craterFacets: 0.4,            // how far the slope of a hollow tilts its normal
+  craterBreakup: 0.035,          // how ragged the outline of a break is, metres
   holeSizeM: 0.11,
   chipEvery: 3,                 // impacts on one breakable before a chunk breaks off
   bloodDrops: 14,

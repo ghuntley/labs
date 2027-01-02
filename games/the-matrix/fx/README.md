@@ -27,7 +27,7 @@ Everything here is cosmetic. Simulation code calls `g.fx` and `g.emit`; view cod
 | `tracer` | `to` or `dir`, `speed` (m/s), `length`, `hostile`, `wake: false`. |
 | `shell` | `dir` is the ejection direction, `weapon` picks the casing. |
 | `brass_rain` | `count` (40), `dur` (1.5), `size`. |
-| `impact` | `normal`, `dir`, `surface`, `prop` (id), `obj` (Object3D to chip), `chip: true/false`, `decal: false`. Leaves a hole. Flesh bleeds, water splashes. Repeated hits chip breakable masonry props. Dust thins out as sustained fire fills the air. |
+| `impact` | `normal`, `dir`, `surface`, `prop` (id), `obj` (Object3D to chip), `chip: true/false`, `decal: false`. Leaves a hole. Flesh bleeds, water splashes. Repeated hits chip breakable masonry props. Dust thins out as sustained fire fills the air. On stone, concrete, brick and plaster see [Masonry](#masonry). |
 | `bullet_hole` | `normal`, `surface`. Merged with an `impact` at the same point. |
 | `sparks` | `dir` or `normal`, `count`, `speed`, `spread` 0..1, `dur`, `omni`. |
 | `blood` | `dir` of the shot. `kind: 'pool'` spreads a pool on the floor over `dur`. `decal: false`. |
@@ -39,7 +39,8 @@ Everything here is cosmetic. Simulation code calls `g.fx` and `g.emit`; view cod
 | --- | --- |
 | `dust` | `dir`/`normal`, `surface`, `size`, `count`, `dur`, `opacity`. |
 | `land_dust`, `footstep` | Read the floor material. Splash when the ground is wet. `footstep` takes `wet`, `force`. |
-| `debris` | `surface`, `size`, `dir`, `count` (rigid chunks), `speed`, `chunks: false`. |
+| `debris` | `surface`, `size`, `dir`, `count` (chunks), `speed`, `chunks: false`, `decal: false` (no crater). |
+| `crater` | Opens one crater in masonry. `normal`, `radius` (0.25 m), `depth`, `surface`, `color`, `fx: false` (no debris). Also `g.fx('debris', {kind: 'crater'})`. |
 | `splinters` | `dir`, `size`, `count`. |
 | `glass_shatter` | `size` or `w`/`h`, `normal`, `dir`, `point`, `force`, `pane: false` (no large shards), `obj` to shatter a real object. Panes over 60 m² burst into a glittering cloud. |
 | `ground_crack` | `radius`, `surface`, `normal` (for walls), `decal: false`. |
@@ -97,6 +98,7 @@ Common: `pos`/`at`, `size` (box centred on `pos`), `dir`, `to`, `scale`, `color`
 | `bubbles` | `size`, `count`, `speed`. |
 | `flies` | `count`, `radius`. |
 | `fog` | `size` box (settles onto the floor), `density` (0.5), `wind`, `wisps: false`. |
+| `haze` | Drifting haze of pulverised stone with suspended grit, lit by the room's lamps and by flashes. `size` box centred on `pos`; surrounds the camera without `pos`. `density` 0..1 (0.6), `color`, `grit` (multiplier or false). Also `g.emit('fog', {kind: 'haze'})` and `fx.haze(o)`. |
 | `sprinkler` | `pos` at the head. `size` lays out a grid of heads, or give `points`. `radius`, `perSec`. |
 | `drip` | `interval`, `size`, `floorY`. |
 | `waterfall` | `pos` at the lip. `width`, `height`, `dir`/`yaw`, `speed`, `floorY`. |
@@ -124,6 +126,21 @@ Common: `pos`/`at`, `size` (box centred on `pos`), `dir`, `to`, `scale`, `color`
 - `fx.restore(obj)` undoes it. `fx.chip(obj, {point, normal, dir, surface, amount, now, scale})` adds damage.
 - `fx.body(obj, {vel, spin, mass, size | radius, bounce, friction, drag, gravity, ghost, life, onHit})` → `{pos, vel, sleeping, push(dv, at), wake(), remove()}`.
 - `fx.blast(pos, radius, force)` shoves debris, bodies, cloth and ropes.
+
+## Masonry
+
+Hits on stone, concrete, brick and plaster throw a jet of powder, hundreds of grains and angular chips. Heavier chunks trail dust. The dust left behind hangs in the air, spreads and settles over several seconds.
+
+**Per set.** `env.fx = {haze, craters, follow, level, debris, color, chip, interior, box, drift, grit, light, lamps}` tunes the automatic build-up. `haze` and `craters` are multipliers. Sets without `env.fx` get a little haze (`TUNE.hazeAuto`) and no craters on plain walls (`TUNE.cratersAuto`); sets with it default to 1 and 0.6. `follow` names a prop whose `state` (0..1) sets the standing haze, so it survives fast-forwarding; `level` fixes it instead. `debris` scales chips and grit. `color` tints dust, `chip` loose pieces and `interior` broken stone. `box` is `[x0, y0, z0, x1, y1, z1]` for the haze. `env.fx = false` turns the build-up off. `gov-lobby` has settings built in, and on desktop `high` and `ultra` its damaged pillars and panels are replaced by carved blocks (`takeover: false` keeps the set's own).
+
+**Carved blocks.** `fx.craters({pos, size, yaw, shape, surface, color, material, depth, prop})` → `{object, hit(point, {radius, depth, fx}), set(level), reset(), depthAt(point), remove(), level}`. A block of masonry whose craters accumulate and merge, and whose corners break away. Impacts and `debris` landing on it carve it too.
+
+- `shape: 'box'` stands on `pos` (centre of the base). `shape: 'wall'` is centred on `pos` and faces +Z before `yaw`.
+- `material` is the cladding: a `MeshStandardMaterial` or a library id. `from` (an Object3D) takes the cladding and the layout of its slabs from that mesh and hides it.
+- `prop` supplies `pos`, `size`, `yaw` and `surface` and drives the damage from the prop's `state`. `level` sets it directly. `facing` (direction most fire comes from) and `band` (`[lo, hi]`) shape where it gathers.
+- `depth` limits how deep craters go. `interior` colours broken stone. `seams: [spacing, ...heights]` or `{u, v}` draws joints. `uvScale`, `dust`, `shadow`, `cap: false`, `seed`.
+
+On other walls `crater` lays a crater over the surface with parallax depth. On sets whose `env.fx` asks for it, repeated hits and heavy `debris` open such craters by themselves on box colliders; use that only where colliders match the visible walls.
 
 ## Decals
 
@@ -176,4 +193,4 @@ Helpers created inside a set's `build()` live with the set. Helpers created late
 
 ## Development
 
-`node --test tests/the-matrix/fx/*.test.mjs`. Screenshots: `node tests/the-matrix/fx/shoot.mjs all --out /tmp/fxshots` (`--args hdr=1` renders through an HDR target with bloom). `replay.mjs <chapter>` feeds a chapter's real events through fx headless; `ingame.mjs --ch <id> --beat n --on <effect>` captures them in the game. `WEBKIT=1` renders in WebKit and `--legacy` hides float render targets. Textures rebuild with the scripts in `tests/the-matrix/fx/art/`; `pack_fire.py` and `build_volumes.py` need the CC0 sources listed in `assets/fx/CREDITS.md`.
+`node --test tests/the-matrix/fx/*.test.mjs`. Screenshots: `node tests/the-matrix/fx/shoot.mjs all --out /tmp/fxshots` (`--args hdr=1` renders through an HDR target with bloom). `replay.mjs <chapter>` feeds a chapter's real events through fx headless; `ingame.mjs --ch <id> --beat n --on <effect>` captures them in the game. `WEBKIT=1` renders in WebKit and `--legacy` hides float render targets. Textures rebuild with the scripts in `tests/the-matrix/fx/art/`; `pack_fire.py`, `build_volumes.py` and `pack_stone.py` need the CC0 sources listed in `assets/fx/CREDITS.md`.

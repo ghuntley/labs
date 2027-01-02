@@ -2,11 +2,15 @@
 // Cheap ballistic bodies that bounce off the collision world, settle and persist within a budget.
 import * as THREE from '../vendor/three.module.min.js';
 import { TUNE } from './tuning.js';
-import { rockGeo, prismGeo, splinterGeo, latheZ, paperGeo, reflective, patch, fixWinding } from './materials.js';
+import { chipGeo, rockGeo, prismGeo, splinterGeo, latheZ, paperGeo, reflective, patch, fixWinding } from './materials.js';
 
 const KINDS = {
   rock: { geo: () => rockGeo(5), rough: 0.9, bounce: 0.3, fric: 0.6, rest: 0.55, share: 0.6 },
   flake: { geo: () => fixWinding(prismGeo([[1, 0.1], [0.3, 0.8], [-0.7, 0.6], [-1, -0.2], [-0.2, -0.8], [0.6, -0.6]], 0.35, 0.8)), rough: 0.85, bounce: 0.25, fric: 0.6, rest: 0.17, flat: true, share: 0.5 },
+  // broken masonry: sharp wedges and slabs of cladding
+  chip: { geo: () => chipGeo(11, [1, 0.4, 0.7], 6), stone: true, rough: 0.85, bounce: 0.3, fric: 0.6, rest: 0.32, flat: true, share: 0.8 },
+  slab: { geo: () => chipGeo(23, [1, 0.22, 0.65], 7, true), stone: true, rough: 0.85, bounce: 0.22, fric: 0.55, rest: 0.2, flat: true, share: 0.6 },
+  lump: { geo: () => chipGeo(37, [1, 0.6, 0.8], 11, true), stone: true, rough: 0.9, bounce: 0.2, fric: 0.5, rest: 0.5, share: 0.2 },
   splinter: { geo: () => splinterGeo(), rough: 0.8, bounce: 0.3, fric: 0.6, rest: 0.5, flat: true, share: 0.4 },
   shell: { geo: () => latheZ([[0, -0.5], [0.16, -0.5], [0.16, -0.44], [0.13, -0.42], [0.15, -0.38], [0.15, 0.5], [0.12, 0.5], [0.12, 0.3]], 8), metal: 1, rough: 0.28, bounce: 0.45, fric: 0.75, rest: 0.15, flat: true, budget: 'maxShells', life: 'shellLifeSec' },
   shard: { geo: () => fixWinding(prismGeo([[1, 0], [-0.6, 0.55], [-0.3, -0.1], [-0.8, -0.5]], 0.06)), glass: true, bounce: 0.2, fric: 0.7, rest: 0.04, flat: true, budget: 'maxShards', life: 'shardLifeSec' },
@@ -32,14 +36,27 @@ export function glassMaterial(ctx, o = {}) {
   return reflective(ctx, m, 1.6);
 }
 
-class Bit { constructor() { this.x = this.y = this.z = this.vx = this.vy = this.vz = 0; this.q = new THREE.Quaternion(); this.wx = this.wy = this.wz = 0; this.sx = this.sy = this.sz = 1; this.r = this.g = this.b = 1; this.age = 0; this.life = 10; this.rest = false; this.rad = 0.02; this.floor = 0; this.seed = 0; this.hits = 0; this.drag = 0.1; } }
+class Bit { constructor() { this.x = this.y = this.z = this.vx = this.vy = this.vz = 0; this.q = new THREE.Quaternion(); this.wx = this.wy = this.wz = 0; this.sx = this.sy = this.sz = 1; this.r = this.g = this.b = 1; this.age = 0; this.life = 10; this.rest = false; this.rad = 0.02; this.floor = 0; this.seed = 0; this.hits = 0; this.drag = 0.1; this.gen = 0; this.land = null; } }
 
 class Layer {
   constructor(ctx, kind, max) {
     const K = this.K = KINDS[kind]; this.ctx = ctx; this.kind = kind; this.max = max; this.bits = []; this.free = []; this.next = 0; this.dirty = true;
     let m;
     if (K.glass) m = glassMaterial(ctx);
-    else { m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: K.rough, metalness: K.metal || 0, side: K.double ? THREE.DoubleSide : THREE.FrontSide, flatShading: !K.metal && !K.double }); if (K.metal) reflective(ctx, m, 1.2); }
+    else { m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: K.rough, metalness: K.metal || 0, side: K.double ? THREE.DoubleSide : THREE.FrontSide, flatShading: !K.metal && !K.double }); if (K.metal) reflective(ctx, m, 1.2);
+      if (K.stone) {
+        m.vertexColors = true;
+        m.userData.finish = false;
+        patch(m, 'stone', sh => {
+          sh.uniforms.uGrainT = ctx.wreck?.craters?.U.tInC || { value: ctx.tex.noise };
+          sh.uniforms.uFill = ctx.stoneFill ||= { value: new THREE.Vector3() };
+          sh.vertexShader = 'varying vec3 vGrain;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrain = position;');
+          sh.fragmentShader = 'uniform sampler2D uGrainT; uniform vec3 uFill; varying vec3 vGrain;\n' + sh.fragmentShader
+            .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.4 + 1.2 * texture2D(uGrainT, vGrain.xz * 0.12 + vGrain.y * 0.09).r;')
+            // powder-covered chips in flight pick up light scattered by the dust around them
+            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFill;');
+        });
+      } }
     this.mesh = new THREE.InstancedMesh(K.geo(), m, max);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
@@ -54,7 +71,7 @@ class Layer {
     else { b = this.free.pop() || new Bit(); this.bits.push(b); }
     const r = this.ctx.rng;
     b.x = x; b.y = y; b.z = z; b.vx = vx; b.vy = vy; b.vz = vz; b.sx = b.sy = b.sz = size; b.rad = size * this.K.rest;
-    b.r = col[0]; b.g = col[1]; b.b = col[2]; b.age = 0; b.life = TUNE[this.K.life || 'debrisLifeSec'] * (0.7 + 0.6 * r()); b.rest = false; b.hits = 0; b.seed = r() * 100; b.drag = this.K.flutter ? 3 : 0.15;
+    b.r = col[0]; b.g = col[1]; b.b = col[2]; b.age = 0; b.life = TUNE[this.K.life || 'debrisLifeSec'] * (0.7 + 0.6 * r()); b.rest = false; b.hits = 0; b.gen++; b.land = null; b.seed = r() * 100; b.drag = this.K.flutter ? 3 : 0.15;
     _e.set(r() * 6.28, r() * 6.28, r() * 6.28); b.q.setFromEuler(_e);
     const sp = this.K.flutter ? 6 : 18; b.wx = r.sym(sp); b.wy = r.sym(sp); b.wz = r.sym(sp);
     this.dirty = true; return b;
@@ -79,6 +96,7 @@ class Layer {
         const vn = b.vx * c.nx + b.vy * c.ny + b.vz * c.nz;
         if (vn < 0) {
           if (b.hits === 0 && this.onHit && -vn > 1.5) this.onHit(b, -vn);
+          if (b.hits === 0 && b.land) { const f = b.land; b.land = null; f(b, -vn); }
           b.hits++;
           const tx = b.vx - vn * c.nx, ty = b.vy - vn * c.ny, tz = b.vz - vn * c.nz, e = -vn > 0.8 ? K.bounce : 0;
           b.vx = tx * K.fric - vn * e * c.nx; b.vy = ty * K.fric - vn * e * c.ny; b.vz = tz * K.fric - vn * e * c.nz;
@@ -100,14 +118,16 @@ class Layer {
     else { _ax.set(0, 1, 0).applyQuaternion(b.q); _q.setFromUnitVectors(_ax, _p.set(0, _ax.y < 0 ? -1 : 1, 0)); }
     _q2.identity().slerp(_q, k); b.q.premultiply(_q2);
   }
-  settle(b) { b.rest = true; b.vx = b.vy = b.vz = 0; if (this.K.flat) this.flatten(b, 1); }
-  remove(i) { const B = this.bits; this.free.push(B[i]); B[i] = B[B.length - 1]; B.pop(); if (this.next >= B.length) this.next = 0; }
+  settle(b) { b.rest = true; b.vx = b.vy = b.vz = 0; if (this.K.flat) this.flatten(b, this.K.stone ? 0.85 : 1); }
+  remove(i) { const B = this.bits; B[i].gen++; B[i].land = null; this.free.push(B[i]); B[i] = B[B.length - 1]; B.pop(); if (this.next >= B.length) this.next = 0; }
   draw() {
     if (!this.dirty) return; this.dirty = false;
-    const B = this.bits, M = this.mesh.instanceMatrix.array, Cc = this.mesh.instanceColor.array; let n = 0;
+    const B = this.bits, M = this.mesh.instanceMatrix.array, Cc = this.mesh.instanceColor.array, near = this.K.stone ? this.ctx.camPos : null; let n = 0;
     for (let i = 0; i < B.length; i++) {
       const b = B[i]; if (b.age < 0) continue;
-      const f = b.age > b.life ? Math.max(0, 1 - (b.age - b.life) / TUNE.debrisFadeSec) : 1;
+      let f = b.age > b.life ? Math.max(0, 1 - (b.age - b.life) / TUNE.debrisFadeSec) : 1;
+      // chips flying past the lens would fill the frame
+      if (near && !b.rest) { const dc = Math.hypot(b.x - near[0], b.y - near[1], b.z - near[2]); if (dc < 1.6) f *= Math.max(0, (dc - 0.5) / 1.1); }
       _m.compose(_p.set(b.x, b.y, b.z), b.q, _s.set(b.sx * f, b.sy * f, b.sz * f)); _m.toArray(M, n * 16);
       Cc[n * 3] = b.r; Cc[n * 3 + 1] = b.g; Cc[n * 3 + 2] = b.b; n++;
     }
@@ -120,7 +140,7 @@ class Layer {
       const k = F * (1 - d / R) / (d || 1); b.vx += dx * k; b.vy += Math.abs(dy * k) + F * 0.3 * (1 - d / R); b.vz += dz * k; b.rest = false; b.hits = 1; b.wx = dx * 9; b.wz = dz * 9; b.y += 0.02;
     }
   }
-  clear() { for (const b of this.bits) this.free.push(b); this.bits.length = 0; this.next = 0; this.dirty = true; this.draw(); }
+  clear() { for (const b of this.bits) { b.gen++; b.land = null; this.free.push(b); } this.bits.length = 0; this.next = 0; this.dirty = true; this.draw(); }
 }
 
 export class Debris {
@@ -137,6 +157,7 @@ export class Debris {
     const r = this.ctx.rng;
     if (kind === 'splinter') { b.sx = size * r.range(2, 4); b.sy = size * r.range(0.25, 0.45); b.sz = size * r.range(0.3, 0.7); b.rad = b.sy * 0.5; }
     else if (kind === 'rock') { b.sx *= r.range(0.7, 1.3); b.sy *= r.range(0.6, 1.2); b.sz *= r.range(0.7, 1.3); }
+    else if (KINDS[kind].stone) { b.sx *= r.range(0.7, 1.5); b.sy *= r.range(0.7, 1.4); b.sz *= r.range(0.6, 1.2); b.rad *= b.sy / size; }
     else if (kind === 'shard' || kind === 'flake') { b.sx *= r.range(0.6, 1.5); b.sz *= r.range(0.5, 1.2); }
     return b;
   }

@@ -2,6 +2,7 @@
 import { TUNE } from './tuning.js';
 import { SPR } from './textures.js';
 import { HOT, WARM } from './kit.js';
+import { MASONRY } from './wreck.js';
 import { SURF, surfaceOf, add, mul, mix, unit, sub, len, cross, dot, clamp, hex } from './util.js';
 
 const UP = [0, 1, 0];
@@ -106,7 +107,10 @@ export function effects(ctx, K) {
       if (S.spark > 0.5 || R() < 0.5) { K.glow(q[0], q[1], q[2], 0.16 * k * (0.5 + S.spark * 0.5), HOT, 6, 0.07, { tile: SPR.star1 }); K.glow(q[0], q[1], q[2], 0.4 * k, WARM, 0.8 * Math.min(1, S.spark + 0.2), 0.08); }
       if (s === 'metal') { K.light(add(p, n, 0.2), WARM, 5, 0.08, 4); const g = K.glow(q[0], q[1], q[2], 0.025 * k, [1, 0.4, 0.1], 5, 0.8, { tile: SPR.dot }); K.flat(g, n); }
     }
-    if (S.dusty > 0.05) {
+    if (MASONRY.has(s)) {
+      ctx.wreck.impact(s, p, n, out, k, lod, ctx.haze(S.dusty), e.color);
+      if (ctx.wreck.craters.strike(h, p, n, d, k, e.o)) return;
+    } else if (S.dusty > 0.05) {
       // fast jet of pulverised material, then a slower hanging cloud
       const air = ctx.haze(S.dusty), dk = Math.sqrt(k), body = Math.min(1, 0.4 + S.dusty * 0.5);
       const jet = K.mote(SPR.jet, q[0], q[1], q[2], 0.28, 0.1 * k, 0.24 * k, dust, { a: 0.7 * Math.min(1, S.dusty) * (0.5 + 0.5 * air), grow: 2, fout: 0.8, k: 1.15 });
@@ -121,7 +125,7 @@ export function effects(ctx, K) {
         K.grit(q, out, TUNE.impactGrit * S.dusty * dk * lod * (0.4 + 0.6 * air), mix(chip, dust, 0.6).map(v => v * 1.6), { speed: 5 * dk, spread: 0.4 });
       }
     }
-    if (S.chips > 0 && s !== 'fabric' && s !== 'carpet') {
+    if (S.chips > 0 && s !== 'fabric' && s !== 'carpet' && !MASONRY.has(s)) {
       const big = s === 'stone' ? 1.8 : s === 'glass' ? 1.6 : 1;
       K.chips(chipKind(s), q, out, TUNE.impactChips * S.chips * k * lod, chip, { speed: 4.5, spread: 0.5, size: (s === 'paper' ? 0.05 : 0.016) * big * Math.sqrt(k), up: 0.8 });
     }
@@ -141,10 +145,13 @@ export function effects(ctx, K) {
     for (let i = K.n(4 * k); i > 0; i--) { const v = R.cone(d, 0.7); K.ember(x, y, z, v[0] * 2, v[1] * 2, v[2] * 2, { grav: 3, life: R.range(0.6, 1.4), color: c }); }
   };
 
+  E.crater = e => ctx.wreck.craters.open(e);
   E.dust = e => {
+    if (e.o.kind === 'crater') return E.crater(e);
     const k = e.scale, s = surfaceOf(e.o.surface, 'concrete'), c = e.color || SURF[s].dust, d = e.dir || e.normal;
     const fl = ctx.floorAt(e.pos[0], e.pos[1] + 0.1, e.pos[2]), low = e.pos[1] - fl < 0.3;
     const air = e.o.opacity != null ? 1 : ctx.haze(2 * k);
+    if (MASONRY.has(s)) return ctx.wreck.puff(e, s, air);
     for (let i = K.n1((e.o.count || 5) * Math.sqrt(k) * (0.5 + 0.5 * air)); i > 0; i--) {
       let v = d ? R.cone(d, 0.5) : R.dir(); if (!d && low) v = unit([v[0], Math.abs(v[1]) * 0.4, v[2]]);
       const j = e.size ? [R.sym(e.size[0] / 2), R.sym(e.size[1] / 2), R.sym(e.size[2] / 2)] : [R.sym(0.15 * k), R.sym(0.1 * k), R.sym(0.15 * k)];
@@ -193,6 +200,7 @@ export function effects(ctx, K) {
     }
     if (s === 'water') return E.splash({ pos: p, scale: k, o: {} });
     const air = o.shattered ? 1 : ctx.blazing(p) ? 0 : ctx.haze(o.chip ? 0.7 : 1 + area * 2);
+    if (MASONRY.has(s)) return ctx.wreck.burst(s, { ...o, size: box }, air);
     const nd = clamp(3 + area * 4, 3, 22) * S.dusty * (o.chip ? 0.35 : 1) * (o.chip ? ctx.crowd(p) : 1) * (0.5 + 0.5 * air);
     for (let i = K.n(nd); i > 0; i--) {
       const q = at(), sz = clamp(0.35 + area * 0.35, 0.35, 2.2) * (o.chip ? 0.6 : 1);
@@ -208,10 +216,16 @@ export function effects(ctx, K) {
   ctx.thud = (p, s, k) => { if (!ctx.throttle('thud', 0.06)) return; const S = SURF[s] || SURF.concrete; if (S.dusty < 0.4) return; for (let i = K.n(2); i > 0; i--) K.puff(p[0], p[1], p[2], { seq: 'wisp', v: [R.sym(1), 0.3, R.sym(1)], speed: 1.2 * k + 0.5, life: R.range(1, 1.8), s0: 0.15 * k + 0.05, s1: 0.5 * k + 0.2, color: S.dust, a: 0.3, drag: 3, dust: 1 }); };
 
   E.debris = e => {
+    if (e.o.kind === 'crater') return E.crater(e);
     const s = surfaceOf(e.o.surface, 'concrete'), k = e.scale, d = e.dir || e.normal;
     if (s === 'glass') return E.glass_shatter(e);
     const box = e.size || [0.5 * k, 0.5 * k, 0.5 * k];
     burst(s, { pos: e.pos, size: box, dir: d, scale: k, color: e.color });
+    if (MASONRY.has(s)) {
+      if (e.o.chunks !== false) ctx.wreck.chunks(s, add(e.pos, d || UP, 0.1), d || UP, Math.min(12, (e.o.count || 3.5) * k * (e.o.count ? 1 : ctx.wreck.crowd ?? 1)), 0.036 * clamp(Math.sqrt(k), 0.6, 1.8), { speed: e.o.speed || 4, spread: d ? 0.5 : 1, box });
+      if (d) ctx.wreck.craters.blow(e.pos, e.normal || d, k, s, e.o);
+      return;
+    }
     if (e.o.chunks !== false && !['paper', 'fabric', 'carpet', 'water', 'flesh'].includes(s)) {
       const n = Math.min(24, K.nd((e.o.count || 7) * Math.sqrt(k)));
       ctx.destr.chunks(add(e.pos, d || UP, 0.1), d || UP, n, 0.055 * clamp(k, 0.4, 2.5), SURF[s].chip, s, e.o.speed || 4.5, d ? 0.5 : 1, box);

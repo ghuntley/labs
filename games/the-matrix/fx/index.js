@@ -30,6 +30,7 @@ import { rope, cloth } from './soft.js';
 import * as surfaces from './surfaces.js';
 import { gpuCaps } from './compat.js';
 import { FireVolumes } from './volume.js';
+import { Wreck, MASONRY } from './wreck.js';
 
 export { TUNE, CODE_GLSL };
 
@@ -135,6 +136,7 @@ export async function createFx(R) {
   ctx.bullets = new Bullets(ctx);
   ctx.blobs = new Blobs(ctx);
   ctx.vfx = new FireVolumes(ctx);
+  ctx.wreck = new Wreck(ctx);
   ctx.codeRain = o => codeRain(ctx, o);
   ctx.waterSheet = () => surfaces.waterSheet(ctx);
 
@@ -157,6 +159,7 @@ export async function createFx(R) {
     const key = `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)},${Math.round(p[2] * 2)}`, c = (wear.get(key) || 0) + 1; wear.set(key, c);
     if (wear.size > 400) wear.clear();
     if (c === TUNE.chipEvery * 2 || o.chip === true) {
+      if (ctx.wreck.craters.gain > 0 && ctx.wreck.cfg.overlays !== false && MASONRY.has(h.surf) && h.col.type === 'box' && Math.abs(n[1]) <= 0.7) { if (ctx.throttle('lump', 0.25)) ctx.wreck.chunks(h.surf, add(p, n, 0.08), n, 2, 0.03, { speed: 3, spread: 0.4 }); return; }
       ctx.decals.add('spall', p, n, { size: 0.4, color: S.chip.map(v => v * 1.3) });
       if (ctx.throttle('lump', 0.25)) ctx.destr.chunks(add(p, n, 0.08), n, 2, 0.05, S.chip, h.surf, 3, 0.4);
     }
@@ -336,14 +339,14 @@ export async function createFx(R) {
     if (dt > 0) { ctx.vol.update(dt); ctx.spr.update(dt); ctx.dist.update(dt); ctx.phys.update(dt); }
     ctx.debris.update(dt); ctx.destr.update(dt); ctx.decals.update(dt); ctx.blobs.update(dt);
     ctx.bullets.draw();
-    ctx.vfx.update(dt);
+    ctx.vfx.update(dt); ctx.wreck.update(dt, rdt); ctx.wreck.draw();
     ctx.vol.draw(ctx.cam || FALLBACK_CAM); ctx.light.fireGrade?.update(ctx.vol.burning > 0 || ctx.vfx.burning > 0, rdt, !!R.capture); ctx.spr.draw(); ctx.dist.draw(); ctx.rib.flush(); ctx.bolts.flush(); ctx.eruption.draw(); ctx.debris.draw();
     ctx.screen.update(dt, rdt);
   }
 
   function clearTransient() {
     for (const t of ctx.tasks) finish(t); ctx.tasks = []; deferred.length = 0; marks.length = 0; gates.clear(); wear.clear(); heat = 0; haze = 0; ctx.blaze = null;
-    ctx.vfx.clear(); ctx.vol.clear(); ctx.spr.clear(); ctx.dist.clear(); ctx.debris.clear(); ctx.bullets.clear(); ctx.blobs.clear(); ctx.screen.clear(); ctx.light.clear(); ctx.decals.clear(false);
+    ctx.vfx.clear(); ctx.wreck.clear(); ctx.vol.clear(); ctx.spr.clear(); ctx.dist.clear(); ctx.debris.clear(); ctx.bullets.clear(); ctx.blobs.clear(); ctx.screen.clear(); ctx.light.clear(); ctx.decals.clear(false);
     ctx.rib.begin(); ctx.rib.flush(); ctx.bolts.begin(); ctx.bolts.flush(); ctx.eruption.clear();
     for (const h of [...ctx.tracked]) if (!h.persist) drop(h);
     ctx.destr.clear(false);
@@ -407,6 +410,7 @@ export async function createFx(R) {
       ctx.baseWet = ctx.wet = +(env.wet ?? env.wetness ?? 0) || 0;
       ctx.light.setWorld(def); ctx.exposure.reset(); ctx.reflDirty = true; ctx.light.look = game()?.lookId || def?.look || 'neutral';
       ctx.rng.seed(hashStr(String(def?.id || 'world')) ^ 1999); ctx.resets = 0;
+      ctx.wreck.setWorld(def);
       if (env.fx?.volumes || VOLUME_SETS.test(def?.id || '')) ctx.vfx.load();
       readCam(R.camera);
     },
@@ -424,6 +428,8 @@ export async function createFx(R) {
     facade: (o = {}) => surfaces.facade(ctx, o),
     rubber: (o = {}) => surfaces.rubber(ctx, o),
     liquid: (o = {}) => surfaces.liquid(ctx, o),
+    haze: (o = {}) => emit('haze', o),
+    craters: (o = {}) => { try { return ctx.wreck.craters.create(o || {}); } catch (e) { warn('craters', e); const h = { object: new THREE.Group(), hit: () => 0, set: () => h, reset: () => h, depthAt: () => 0, remove() {}, dispose() {}, level: 0 }; return h; } },
     blast(pos, radius = 5, force = 10) { const p = vec(pos); if (p) ctx.blast(p, radius, force); },
     // Low-level access for bespoke set pieces.
     distort: o => ctx.dist.add({ ...o, pos: vec(o.pos) || [0, 0, 0], ...(o.color != null ? { color: color(o.color) } : {}), ...(o.normal ? { normal: unit(o.normal) } : {}), ...(o.axis ? { axis: unit(o.axis) } : {}) }),
@@ -432,7 +438,7 @@ export async function createFx(R) {
     setWind(w) { ctx.wind = typeof w === 'number' ? [w, 0, 0] : vec(w) || [0, 0, 0]; },
     setLighting(o) { ctx.light.override = o; ctx.light.scanT = 0; },
     register(name, fn) { E[name] = e => fn(e, K, ctx); },
-    stats: () => ({ volumes: ctx.vol.count, marched: ctx.vfx.groups.length, sprites: ctx.spr.count, distortions: ctx.dist.count, debris: ctx.debris.count, bodies: ctx.phys.bodies.length, awake: ctx.phys.awake, decals: ctx.decals.count, emitters: live.size, tasks: ctx.tasks.length, bullets: ctx.bullets.map.size, grab: { color: ctx.grab.colorOk, depth: ctx.grab.depthOk } }),
+    stats: () => ({ volumes: ctx.vol.count, dust: ctx.wreck.dust.count, grit: ctx.wreck.grit.count, marched: ctx.vfx.groups.length, sprites: ctx.spr.count, distortions: ctx.dist.count, debris: ctx.debris.count, bodies: ctx.phys.bodies.length, awake: ctx.phys.awake, decals: ctx.decals.count, emitters: live.size, tasks: ctx.tasks.length, bullets: ctx.bullets.map.size, grab: { color: ctx.grab.colorOk, depth: ctx.grab.depthOk } }),
     update(dt, rdt, cam) { try { update(dt, rdt, cam); } catch (e) { warn('frame', e); } },
     clear() {
       clearTransient();
@@ -442,12 +448,12 @@ export async function createFx(R) {
     // Frees memory that only matters while a chapter is on screen. Safe to call between chapters.
     trim() {
       clearTransient(); for (const s of ctx.stashed.values()) s.forEach(drop); ctx.stashed.clear();
-      ctx.destr.clear(true); ctx.grab.release(); ctx.glitterSeeds = null; ctx.eruption.trim(); ctx.light.fireGrade?.restore(); ctx.vfx.trim();
+      ctx.destr.clear(true); ctx.grab.release(); ctx.glitterSeeds = null; ctx.eruption.trim(); ctx.light.fireGrade?.restore(); ctx.vfx.trim(); ctx.wreck.trim();
       for (const P of [ctx.vol.pool, ctx.spr.pool]) P.free.length = 0;
     },
     dispose() {
       clearTransient(); for (const h of [...ctx.tracked]) drop(h); for (const s of ctx.stashed.values()) s.forEach(drop); ctx.stashed.clear();
-      for (const em of [...live]) em.kill(); ctx.destr.clear(true); ctx.vfx.dispose(); ctx.grab.dispose(); ctx.exposure.dispose(); ctx.light.dispose();
+      for (const em of [...live]) em.kill(); ctx.destr.clear(true); ctx.vfx.dispose(); ctx.wreck.dispose(); ctx.grab.dispose(); ctx.exposure.dispose(); ctx.light.dispose();
       group.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); o.material?.dispose?.(); if (o.isInstancedMesh) o.dispose(); } }); group.removeFromParent();
       ctx.reflMats.clear(); ctx.glitterSeeds = null; ctx.blobs.geo.dispose(); ctx.eruption.trim();
       for (const k in tex) if (tex[k]?.isTexture && k !== 'glyphs') { tex[k].dispose(); tex[k].image?.close?.(); }

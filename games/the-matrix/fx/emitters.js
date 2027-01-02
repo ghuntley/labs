@@ -134,8 +134,11 @@ export function emitters(ctx, K) {
     }, stop: () => L.remove() };
   };
 
+  M.haze = em => ctx.wreck.emitter(em);
+
   // ------------------------------------------------------------ fog
   M.fog = em => {
+    if (em.o.kind === 'haze') return M.haze(em);
     const follow = !em.o.pos, size = em.size || (follow ? [60, 1.5, 60] : [16, 1.2, 16]), f = fogLayer(ctx);
     f.U.uSize.value.set(size[0], size[1], size[2]); let acc = 0;
     return { update(dt) {

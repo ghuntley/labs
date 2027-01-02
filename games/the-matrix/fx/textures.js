@@ -42,7 +42,7 @@ function redChannel(img) {
 const freeImage = im => { im.close?.(); if (im.getContext) im.width = im.height = 1; };
 
 // Decode without premultiplying. `o.scale` and `o.max` bound the decoded size. `o.red` keeps one channel.
-async function loadRaw(assets, path, o = {}) {
+export async function loadRaw(assets, path, o = {}) {
   if (assets.buffer && (typeof createImageBitmap === 'function' || typeof Image !== 'undefined')) {
     const buf = await assets.buffer(path), dim = webpSize(buf); let size = null;
     if (dim) { const k = Math.min(o.scale || 1, (o.max || 8192) / Math.max(dim[0], dim[1])); if (k < 0.99) size = [Math.max(1, Math.round(dim[0] * k)), Math.max(1, Math.round(dim[1] * k))]; }
@@ -124,6 +124,7 @@ function fallback() {
     decals: dataTex(mk((x, y) => [0.1, 0.1, 0.1, blob(x, y)]), n, n),
     decalsN: dataTex(mk(() => [0.5, 0.5, 0.8, 1]), n, n),
     noise: dataTex(nz, n, n, { repeat: true }),
+    dust: dataTex(mk((x, y) => [blob(x, y), 0.5, 0.5, 1]), n, n),
   };
 }
 
@@ -142,9 +143,9 @@ export async function loadTextures(R, caps = gpuCaps(R)) {
       const detail = R.q?.detail ?? 3, release = detail < 3 && !R.capture;
       const L = (n, o) => loadRaw(assets, `assets/fx/${n}.webp`, { max: caps.maxTex, release, ...o });
       const big = detail <= 1 ? 0.6 : detail === 2 ? 0.8 : 1;
-      const [volA, volB, sprites, decals, decalsN, noise, fire, flame, fireFlow] = await Promise.all([L('vol_a'), L('vol_b'), L('sprites'), L('decals', { srgb: true }), L('decals_n', { scale: detail <= 1 ? 0.5 : 1 }), L('noise', { repeat: true }),
-        L('fire', { scale: big }), L('flame', { scale: detail <= 1 ? 0.75 : 1, red: true }), L('fire_flow', { mip: false })]);
-      T = { fallback: false, volA, volB, sprites, decals, decalsN, noise, fire, flame, fireFlow };
+      const [volA, volB, sprites, decals, decalsN, noise, fire, flame, fireFlow, dust] = await Promise.all([L('vol_a'), L('vol_b'), L('sprites'), L('decals', { srgb: true }), L('decals_n', { scale: detail <= 1 ? 0.5 : 1 }), L('noise', { repeat: true }),
+        L('fire', { scale: big }), L('flame', { scale: detail <= 1 ? 0.75 : 1, red: true }), L('fire_flow', { mip: false }), L('dust', { scale: detail < 3 ? 0.5 : 1 })]);
+      T = { fallback: false, volA, volB, sprites, decals, decalsN, noise, fire, flame, fireFlow, dust };
       if (release) R.renderer.domElement?.addEventListener?.('webglcontextrestored', () => { for (const k in T) if (T[k]?.image?.released) T[k].userData.reload().catch(() => {}); });
     } catch (e) { console.warn('fx: textures failed to load, using stand-ins', e); T = fallback(); }
   }

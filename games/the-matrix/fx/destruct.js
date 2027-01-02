@@ -60,7 +60,7 @@ function guessSurface(obj, fr, given) {
   return surfaceOf(name, m.metalness > 0.5 ? 'metal' : 'concrete');
 }
 
-function baseColor(m, surf) {
+export function baseColor(m, surf) {
   const c = m.color ? [m.color.r, m.color.g, m.color.b] : [1, 1, 1];
   if (m.userData?.mx?.kind === 'emissive' && m.emissive) return [m.emissive.r, m.emissive.g, m.emissive.b];
   const tint = m.userData?.tint || m.userData?.avg || m.userData?.average;
