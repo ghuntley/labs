@@ -13,11 +13,12 @@ export async function openDev({ w = 1280, h = 720, q = 'high', extra = '' } = {}
   const browser = await playwright().chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: glArgs() });
   const page = await browser.newPage({ viewport: { width: w, height: h } }), errors = [];
   const B = { page, browser, base, close: async () => { await browser.close(); srv.close(); } };
-  page.on('pageerror', e => { errors.push('ERROR ' + e); console.log('[pageerror]', e.stack || e); });
+  let fail; const failed = new Promise((_, rej) => { fail = rej; }); failed.catch(() => {});
+  page.on('pageerror', e => { errors.push('ERROR ' + e); console.log('[pageerror]', e.stack || e); fail(e); });
   page.on('response', r => { if (r.status() >= 400 && !r.url().endsWith('favicon.ico')) console.log('[http]', r.status(), r.url()); });
   B.page.on('console', m => { if (/favicon|404/.test(m.text())) return; if (m.type() === 'error' || (m.type() === 'warning' && !/GPU stall|ReadPixels|does not belong to this context|too many errors/.test(m.text()))) { errors.push(m.text()); if (errors.length < 12) console.log(`[${m.type()}]`, m.text().slice(0, 3000)); } });
   await B.page.goto(`${B.base}/tests/shrek-2/gfx/lookdev.html?still&q=${q}${extra}`);
-  await B.page.waitForFunction(() => window.dev?.ready, null, { timeout: 120000 });
+  try { await Promise.race([failed, page.waitForFunction(() => window.dev?.ready, null, { timeout: 120000 })]); } catch (e) { await B.close(); throw e; }
   return { ...B, errors };
 }
 export async function grab(page, file) {

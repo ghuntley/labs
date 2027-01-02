@@ -64,7 +64,7 @@ export class Post {
     const P = (f, un, x) => { const m = pass(f, un, x); this.mats.push(m); return m; };
     this.scene = T({ ...hdr, depthBuffer: true, samples: q.msaa || 0 });
     this.scene.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
-    this.lit = T(); this.ldr = T(ldr);
+    this.lit = T(); this.ldr = T(ldr); this.fxRT = T(); this.drawVolumes = null;
     this.mips = Array.from({ length: q.bloom || 0 }, () => T());
     this.aoRT = q.ao ? [T(ldr), T(ldr)] : null;
     this.giRT = q.gi && q.ao ? [T(), T()] : null;
@@ -195,7 +195,7 @@ export class Post {
             sum += l * h * (.55 + .9 * textureLod(s2Noise, w.xz * .03 + w.y * .02 + s2Time * .004, 0.).r);
           }
           float mu = dot(rd, s2SunDir), g = .6;
-          float ph = min((1. - g * g) / pow(1. + g * g - 2. * g * mu, 1.5), 5.) * .1 + .1;
+          float ph = min((1. - g * g) / pow(1. + g * g - 2. * g * mu, 1.5), 5.) * .12 + .06;
           acc += uSunL * sum * st * uAir.x * ph;
         }
         if (uOcc.w > 0.) acc += lamps(uCamP, rd, dist) * uOcc.w;
@@ -213,7 +213,7 @@ export class Post {
     // ---- everything that happens between surface and lens
     const defs = {}; if (this.aoRT) defs.AO = 1; if (this.giRT) defs.GI = 1; if (this.volRT) defs.VOL = 1;
     this.atmos = P(DEPTH + GLSL_FOG + (this.volRT ? '' : LAMPS(NL)) + `
-      uniform sampler2D tSrc, tAO, tGI, tVol; uniform mat4 uCamW; uniform vec3 uCamP, s2FogSun, s2SunDir; uniform vec4 s2Fog, s2FogP, uOcc, uUnder;
+      uniform sampler2D tSrc, tAO, tGI, tVol, tFx; uniform float uFxOn; uniform mat4 uCamW; uniform vec3 uCamP, s2FogSun, s2SunDir; uniform vec4 s2Fog, s2FogP, uOcc, uUnder;
       void main(){
         vec3 c = safe(texture2D(tSrc, vUv).rgb);
         float d = texture2D(tDepth, vUv).x; vec3 vp = vdir(vUv) * linZ(d); vec3 rd = normalize(mat3(uCamW) * vp); float dist = length(vp);
@@ -237,9 +237,10 @@ export class Post {
         #else
         if (uOcc.w > 0.) c += lamps(uCamP, rd, dist) * uOcc.w;
         #endif
+        if (uFxOn > 0.) { vec4 v = texture2D(tFx, vUv); c = c * (1. - v.a) + v.rgb; }
         if (uUnder.a > 0.) c = mix(c * uUnder.rgb * 2., uUnder.rgb, 1. - exp(-min(dist, 200.) * uUnder.a));
         gl_FragColor = vec4(c, 1.);
-      }`, { ...C, ...G, tSrc: u(this.scene.texture), tAO: u(null), tGI: u(null), tVol: u(null) }, { defines: defs });
+      }`, { ...C, ...G, tSrc: u(this.scene.texture), tAO: u(null), tGI: u(null), tVol: u(null), tFx: u(this.fxRT.texture), uFxOn: u(0) }, { defines: defs });
 
     // ---- depth of field
     const DN = q.dof || 8;
@@ -460,6 +461,7 @@ export class Post {
     this.w = w; this.h = h;
     const S = (t, k) => t.setSize(Math.max(2, Math.round(w / k)), Math.max(2, Math.round(h / k)));
     for (const t of [this.scene, this.lit, this.ldr]) t.setSize(w, h);
+    S(this.fxRT, 2);
     this.mips.forEach((m, i) => S(m, 2 << i));
     this.aoRT?.forEach(t => S(t, this.q.ao > 2 ? 1.5 : 2));
     this.giRT?.forEach(t => S(t, 4));
@@ -483,6 +485,8 @@ export class Post {
       else { this.gi.uniforms.uPx.value.set(1 / this.w, 1 / this.h); this.draw(this.gi, this.giRT[0]); A.tGI.value = this.soften(this.giRT, 1.5); }
     }
     if (this.volRT) { this.draw(this.vol, this.volRT[0]); A.tVol.value = this.soften(this.volRT, 1.2); }
+    A.uFxOn.value = this.drawVolumes ? 1 : 0;
+    if (this.drawVolumes) { r.setRenderTarget(this.fxRT); r.setClearColor(0, 0); r.clear(); this.drawVolumes(this.fxRT); r.setClearColor(0, 1); }
     this.draw(this.atmos, this.lit);
 
     this.draw(this.meter, this.lumRT);

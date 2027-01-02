@@ -25,8 +25,8 @@ export class SunShadows {
     this.size = q.shadows || 512; this.force = true;
   }
   fit(l, center, R, dir, reach) {
-    const s = l.shadow, cam = s.camera, depth = reach + R * 1.5;
-    if (cam.right !== R || cam.far !== depth + R) { cam.left = -R; cam.right = R; cam.top = R; cam.bottom = -R; cam.near = 0.5; cam.far = depth + R; cam.updateProjectionMatrix(); }
+    const s = l.shadow, cam = s.camera, depth = reach;
+    if (cam.right !== R || cam.far !== depth + R * 1.5) { cam.left = -R; cam.right = R; cam.top = R; cam.bottom = -R; cam.near = 0.1; cam.far = depth + R * 1.5; cam.updateProjectionMatrix(); }
     // snap to texels in light space so edges hold still as the view moves
     M.lookAt(Z, V.copy(dir).negate(), Math.abs(dir.y) > 0.99 ? F.set(0, 0, 1) : UP); MI.copy(M).invert();
     const texel = 2 * R / this.size;
@@ -51,14 +51,16 @@ export class SunShadows {
     const dist = cam.position.distanceTo(focus);
     near = Math.max(near, Math.min(far * 0.6, Math.ceil(dist * 0.9 / 4) * 4));
     if (!two) near = Math.min(far, near * 2.2);
-    const reach = inside ? 30 : 90 * Math.min(k, 3);
+    // Indoors only nearby things cast shadows, so a roof or far wall never blacks out the room.
+    // With full shadow strength the whole building takes part.
+    const open = !inside || L.shadow >= 0.99, reach = open ? 90 * Math.min(k, 3) + near : L.shadowReach || 7;
     for (const l of [this.sun, this.far]) { l.shadow.intensity = L.shadow; l.shadow.radius = L.soft * (this.size / 2048) * 1.2 + 0.6; }
     const c = new THREE.Vector3().copy(cam.position).addScaledVector(fwd, Math.min(dist, near) * 0.5 + near * 0.25);
     c.lerp(focus, 0.35);
     this.fit(this.sun, c, near, dir, reach);
     if (two && (force || this.force || this.frame % GFX_TUNE.shadowFarEvery === 0 || !this.far.shadow.map)) {
       const f = new THREE.Vector3().copy(cam.position).addScaledVector(fwd, far * 0.55); f.y = focus.y;
-      this.fit(this.far, f, far, dir, reach * 1.5);
+      this.fit(this.far, f, far, dir, open ? reach + far : reach * 1.5);
     }
     this.force = false;
     this.reach = two ? far : near;

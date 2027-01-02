@@ -5,12 +5,12 @@ import { U, GLSL_UNIFORMS, GLSL_COMMON, GLSL_FOG, Textures, loadShared, patchChu
 import { Materials, resolveId } from './materials.js';
 import { LIBRARY } from './library.js';
 import { PRESETS } from './presets.js';
-import { resolve, blend, untone, luma } from './look.js';
+import { resolve, blend, sceneLevel, luma } from './look.js';
 import { Sky } from './sky.js';
 import { SunShadows, LightPool } from './lights.js';
 import { Post } from './post.js';
 import { Contacts } from './contacts.js';
-import { makeVolume, Mirrors } from './effects.js';
+import { makeVolume, Mirrors, VOLUME_LAYER, volumeView } from './effects.js';
 import { makeTerrain } from './terrain.js';
 import { makeWater, WATERS } from './water.js';
 import { makeScatter, SCATTER } from './scatter.js';
@@ -69,7 +69,7 @@ export async function createRenderer(canvas, o = {}) {
   let focusD = 5, dofK = 0, bolt = 0;
 
   const groundAt = (x, z) => (stage.terrain ? stage.terrain.userData.heightAt(x, z) : stage.def.terrain ? stage.def.terrain(x, z) : stage.def.floor ?? 0);
-  const ctx = () => ({ mats, q, def: stage.def, mirrors, ripples, terrain: stage.terrain, groundAt: stage.terrain?.userData.heightAt || stage.def.terrain || null, groundBounds: stage.terrain?.userData.bounds, time: () => time, addLight: d => R.addLight(d), assets: o.assets });
+  const ctx = () => ({ mats, q, camera, def: stage.def, mirrors, ripples, terrain: stage.terrain, groundAt: stage.terrain?.userData.heightAt || stage.def.terrain || null, groundBounds: stage.terrain?.userData.bounds, time: () => time, addLight: d => R.addLight(d), assets: o.assets });
   const own = obj => { stage.owned.push(obj); return obj; };
 
   // ------------------------------------------------------------ applying a look
@@ -95,10 +95,9 @@ export async function createRenderer(canvas, o = {}) {
       const g = post.g;
       g.uLook.value.set(L.sat, L.con, L.vig, L.grain); setV(g.uShade.value, L.shade); setV(g.uHigh.value, L.high); setV(g.uGain.value, L.gain); g.uLift.value = L.lift;
       g.uBloom.value = L.bloom; g.uThr.value.set(L.thr, 0.6);
-      const tl = L.target <= 0.04045 ? L.target / 12.92 : ((L.target + 0.055) / 1.055) ** 2.4;
-      g.uAdapt.value.x = untone(tl) * 0.8; g.uAdapt.value.y = L.adapt;
+      g.uAdapt.value.x = sceneLevel(L.target * 255); g.uAdapt.value.y = L.adapt;
       setV(g.uSunL.value, L.sun);
-      const air = (L.interior ? 0.012 : 0.004 + Math.min(L.fogD, 0.02) * 0.5) * L.vol;
+      const air = (L.interior ? 0.012 : 0.0022 + Math.min(L.fogD, 0.02) * 0.3) * L.vol;
       g.uAir.value.set(air, L.interior ? 30 : 70, fl, L.interior ? 0.01 : 0.06);
       g.uDapple.value = L.dapple;
       g.uOcc.value.set(1, q.shadows ? clamp(luma(L.sun) / 3) * 0.5 * L.shadow : 0, L.gi, 0.0016 * L.haze);
@@ -179,6 +178,14 @@ export async function createRenderer(canvas, o = {}) {
     stage.group.removeFromParent(); return stage;
   }
   function enter(S) { stage = S; scene.add(S.group); pool.give(S.lamps); pool.warm = false; mirrors.list = S.mirrors; contacts.fixed = S.contacts; S.lamps = []; S.mirrors = []; S.contacts = []; snap = true; }
+
+  const drawVolumes = rt => {
+    volumeView.tDepth.value = post.scene.depthTexture; volumeView.uView.value.set(1 / rt.width, 1 / rt.height, camera.near, camera.far);
+    const bg = scene.background, mask = camera.layers.mask, sm = renderer.shadowMap.autoUpdate, mu = scene.matrixWorldAutoUpdate;
+    scene.background = null; camera.layers.set(VOLUME_LAYER); renderer.shadowMap.autoUpdate = false; scene.matrixWorldAutoUpdate = false;
+    renderer.render(scene, camera);
+    scene.background = bg; camera.layers.mask = mask; renderer.shadowMap.autoUpdate = sm; scene.matrixWorldAutoUpdate = mu;
+  };
 
   const R = {
     THREE, renderer, scene, camera, sun, hemi, assets: o.assets, settings, capture, q, tier, lighting: 'neutral', look, hdr,
@@ -343,6 +350,10 @@ export async function createRenderer(canvas, o = {}) {
         if (stage.root && (cut || frame % 60 === 0)) scan(stage.root, 20000);
       }
       for (let n = 30000; later.length && n > 0;) { const m = later.pop(), b = { left: n, later: [] }; prepare(m, q, b); n = b.left; }
+
+      let layered = false;
+      for (const v of stage.volumes) if (!v.dead && v.layer(!!post) && v.object.visible) layered = true;
+      if (post) post.drawVolumes = layered ? drawVolumes : null; else { volumeView.uView.value.w = 0; volumeView.tDepth.value = null; }
 
       renderer.info.reset();
       mirrors.update(camera, camera.aspect);

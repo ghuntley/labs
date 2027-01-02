@@ -121,7 +121,7 @@ const SCENES = {
     build(c) {
       const { R, root } = c, K = kit(c), kinds = ['sea', 'lake', 'swamp', 'moat', 'river', 'lava', 'potion', 'milk'];
       K.floor('flagstone', 60, 60, { y: -1.2 });
-      kinds.forEach((k, i) => { const x = (i % 4 - 1.5) * 5, z = (i >> 2) * 5 - 2.5; K.cyl('stone_castle', x, -1.2, z, 2.3, 1.25, { n: 40 }); root.add(R.water({ kind: k, pos: [x, 0.08, z], radius: 2.1, depth: 1.5, waves: k === 'sea' ? 0.08 : undefined })); });
+      kinds.forEach((k, i) => { const x = (i % 4 - 1.5) * 5, z = (i >> 2) * 5 - 2.5; K.cyl('stone_castle', x, -1.2, z, 2.3, 1.25, { n: 40 }); K.add(new c.THREE.CylinderGeometry(2.3, 2.3, 0.3, 40, 1, true), 'stone_castle', x, 0.15, z, { p: { double: true } }); root.add(R.water({ kind: k, pos: [x, 0.2, z], radius: 2.1, depth: 1.5, waves: k === 'sea' ? 0.08 : undefined })); });
     },
   },
   coast: {

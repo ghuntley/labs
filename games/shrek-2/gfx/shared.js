@@ -210,5 +210,5 @@ export function patchChunks(soft = 12) {
 
   // Practical lights fall off a little more gently up close, so a candle never burns a white hole in the wall beside it.
   C.lights_pars_begin = C.lights_pars_begin.replace('float distanceFalloff = 1.0 / max( pow( lightDistance, decayExponent ), 0.01 );',
-    'float distanceFalloff = 1.0 / ( pow( lightDistance, decayExponent ) + 0.35 );');
+    'float distanceFalloff = 1.0 / ( pow( lightDistance, decayExponent ) + 0.8 );');
 }

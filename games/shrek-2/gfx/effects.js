@@ -4,75 +4,79 @@ import { U, GLSL_UNIFORMS, GLSL_COMMON, toColor, toVec3 } from './shared.js';
 import { extend, install } from './surface.js';
 
 const u = value => ({ value });
-const VERT = `varying vec3 vW; varying vec3 vL; varying vec3 vN;
-void main(){ vL = position; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
+const VERT = `varying vec3 vW; varying vec3 vL;
+void main(){ vL = position; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+// Volumes are drawn after the scene, premultiplied, and stop at whatever stands inside them.
 const HEAD = `${GLSL_UNIFORMS}${GLSL_COMMON}
-uniform vec3 uColor; uniform vec4 uP; uniform mat4 uInv; uniform vec3 uCamL;
-varying vec3 vW; varying vec3 vL; varying vec3 vN;
+uniform vec3 uColor; uniform vec4 uP; uniform vec3 uCamL;
+varying vec3 vW; varying vec3 vL;
+uniform sampler2D tDepth; uniform vec4 uView; // 1/size, near, far (far 0: no depth available)
+float reach(){ if (uView.w <= 0.) return 1e3; float z = texture2D(tDepth, gl_FragCoord.xy * uView.xy).x * 2. - 1.; float n = uView.z, f = uView.w;
+  float lin = 2. * n * f / (f + n - z * (f - n)); float here = -(viewMatrix * vec4(vW, 1.)).z; return lin / max(here, 1e-4); }
 `;
 const TAIL = `
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`;
+const OUT_ADD = 'gl_FragColor = vec4(uColor * k * uP.y, 0.);' + TAIL;
 
-// Beam in local space: starts at y=0 with radius 1 (scaled), runs to y=-1.
+// Beam in local space: starts at y=0 with radius 1 and runs to y=-1.
 const BEAM = steps => HEAD + `
 uniform vec4 uB; // end radius / start radius, squareness, streaks, softness
-float inside(vec3 p){
-  float t = clamp(-p.y, 0., 1.), r = mix(1., uB.x, t);
-  vec2 q = p.xz / r;
-  float d = mix(length(q), max(abs(q.x), abs(q.y)), uB.y);
-  return (1. - smoothstep(1. - uB.w, 1., d)) * step(0., -p.y) * step(-p.y, 1.);
-}
 void main(){
-  // march through the bounding cylinder in local space
-  vec3 ro = uCamL, rd = normalize(vL - uCamL);
+  vec3 ro = uCamL, rd = vL - uCamL; float far = length(rd); rd /= far;
   float R = max(1., uB.x) * (1. + uB.y * .42);
   vec2 o = ro.xz, d = rd.xz; float a = dot(d, d), b = dot(o, d), c = dot(o, o) - R * R;
-  float t0 = 0., t1 = 1e5;
+  float t0 = 0., t1 = far * reach();
   if (a > 1e-8) { float h = b * b - a * c; if (h < 0.) discard; h = sqrt(h); t0 = max(t0, (-b - h) / a); t1 = min(t1, (-b + h) / a); } else if (c > 0.) discard;
-  if (abs(rd.y) > 1e-6) { float ta = (0. - ro.y) / rd.y, tb = (-1. - ro.y) / rd.y; t0 = max(t0, min(ta, tb)); t1 = min(t1, max(ta, tb)); } else if (ro.y > 0. || ro.y < -1.) discard;
+  if (abs(rd.y) > 1e-6) { float ta = -ro.y / rd.y, tb = (-1. - ro.y) / rd.y; t0 = max(t0, min(ta, tb)); t1 = min(t1, max(ta, tb)); } else if (ro.y > 0. || ro.y < -1.) discard;
   if (t1 <= t0) discard;
   float st = (t1 - t0) / ${steps}., j = s2Ign(gl_FragCoord.xy), sum = 0.;
   for (int i = 0; i < ${steps}; i++) {
     vec3 p = ro + rd * (t0 + (float(i) + j) * st);
-    float m = inside(p); if (m <= 0.) continue;
-    float t = -p.y; vec2 q = p.xz / mix(1., uB.x, t);
-    float streak = mix(1., .35 + 1.3 * textureLod(s2Noise, q * .35 + vec2(s2Time * .01, uP.w), 0.).g, uB.z);
-    float dust = .7 + .6 * textureLod(s2Noise, q * .2 + vec2(t * 1.5 - s2Time * .02, uP.w), 0.).r;
-    sum += m * streak * dust * smoothstep(0., .08, t) * (1. - smoothstep(.45, 1., t)) / (1. + t * (uB.x - 1.) * .5);
+    float t = clamp(-p.y, 0., 1.); vec2 q = p.xz / mix(1., uB.x, t);
+    float r = mix(length(q), max(abs(q.x), abs(q.y)), uB.y);
+    float m = 1. - smoothstep(1. - uB.w, 1., r); if (m <= 0.) continue;
+    float streak = mix(1., .3 + 1.4 * textureLod(s2Noise, q * .3 + vec2(s2Time * .008, uP.w), 0.).g, uB.z);
+    float dust = .75 + .5 * textureLod(s2Noise, q * .2 + vec2(t * 1.5 - s2Time * .02, uP.w), 0.).r;
+    sum += m * streak * dust * smoothstep(0., .06, t) * (1. - smoothstep(.55, 1., t)) / (1. + t * max(uB.x - 1., 0.) * .35);
   }
-  // path length in start radii
   float len = sum * st * length(rd * vec3(1., uP.z, 1.));
-  float k = (1. - exp(-len * uP.x * .5));
-  gl_FragColor = vec4(uColor * k * uP.y, 1.);` + TAIL;
+  float k = 1. - exp(-len * uP.x * 1.2);` + OUT_ADD;
 
 const FOG = steps => HEAD + `
 void main(){
-  vec3 ro = uCamL, rd = normalize(vL - uCamL);
-  // unit box -1..1
-  vec3 inv = 1. / (rd + vec3(1e-6) * step(abs(rd), vec3(1e-6)));
+  vec3 ro = uCamL, rd = vL - uCamL; float far = length(rd); rd /= far;
+  vec3 inv = 1. / mix(rd, vec3(1e-5), step(abs(rd), vec3(1e-5)));
   vec3 ta = (-1. - ro) * inv, tb = (1. - ro) * inv, tn = min(ta, tb), tf = max(ta, tb);
-  float t0 = max(max(tn.x, tn.y), max(tn.z, 0.)), t1 = min(min(tf.x, tf.y), tf.z);
+  float t0 = max(max(tn.x, tn.y), max(tn.z, 0.)), t1 = min(min(min(tf.x, tf.y), tf.z), far * reach());
   if (t1 <= t0) discard;
+  float wl = length(vW - cameraPosition) / far;
   float st = (t1 - t0) / ${steps}., j = s2Ign(gl_FragCoord.xy), sum = 0.;
-  for (int i = 0; i < ${steps}; i++) {
-    float t = t0 + (float(i) + j) * st; vec3 p = ro + rd * t;
-    vec3 w = mix(cameraPosition, vW, t / max(length(vL - uCamL), 1e-4));
-    float edge = 1. - smoothstep(.45, 1., length(p.xz));
-    float h = 1. - smoothstep(-1., 1., p.y);
-    vec2 dr = s2Wind.xy * s2Time * .01 * (.3 + s2Wind.z);
-    float n = textureLod(s2Noise, w.xz * .06 + dr + p.y * .05, 0.).r * .65 + textureLod(s2Noise, w.xz * .17 - dr * 1.7 + w.y * .1, 0.).g * .35;
-    sum += edge * h * smoothstep(.25, .75, n + h * .2);
-  }
-  float len = sum * st * length(vW - cameraPosition) / max(length(vL - uCamL), 1e-4);
-  float a = 1. - exp(-len * uP.x * .12);
   vec3 V = normalize(vW - cameraPosition);
-  vec3 c = uColor * (s2Ambient * 1.2 + s2SunColor * (.12 + .25 * pow(max(dot(V, s2SunDir), 0.), 4.)));
-  gl_FragColor = vec4(c, a * uP.y);` + TAIL;
+  vec2 dr = s2Wind.xy * s2Time * .006 * (.3 + s2Wind.z);
+  for (int i = 0; i < ${steps}; i++) {
+    float t = t0 + (float(i) + j) * st; vec3 p = ro + rd * t, w = cameraPosition + V * t * wl;
+    float edge = 1. - smoothstep(.4, 1., length(p.xz));
+    float h = 1. - smoothstep(-.8, 1., p.y);
+    float n = textureLod(s2Noise, w.xz * .05 + dr + p.y * .04, 0.).r * .65 + textureLod(s2Noise, w.xz * .16 - dr * 1.7 + w.y * .08, 0.).g * .35;
+    sum += edge * h * (.25 + smoothstep(.3, .7, n));
+  }
+  float a = (1. - exp(-sum * st * wl * uP.x * .1)) * uP.y;
+  vec3 c = uColor * (s2Ambient * 1.1 + s2SunColor * (.1 + .2 * pow(max(dot(V, s2SunDir), 0.), 4.)));
+  gl_FragColor = vec4(c, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  gl_FragColor = vec4(gl_FragColor.rgb * a, a); }`;
 
 const GLOW_V = `uniform vec4 uP; varying vec2 vQ; void main(){ vQ = position.xy; vec4 mv = modelViewMatrix * vec4(0., 0., 0., 1.); mv.xy += position.xy * uP.z; mv.z += min(uP.z * .5, 1.); gl_Position = projectionMatrix * mv; }`;
-const GLOW_F = `uniform vec3 uColor; uniform vec4 uP; varying vec2 vQ; void main(){ float r = length(vQ); float a = exp(-r * r * 5.) * (1. - smoothstep(.6, 1., r)) + exp(-r * 9.) * .5 * (1. - smoothstep(.8, 1., r)); gl_FragColor = vec4(uColor * a * uP.x * uP.y, 1.);` + TAIL;
+const GLOW_F = `uniform vec3 uColor; uniform vec4 uP; varying vec2 vQ; void main(){ float r = length(vQ); float a = (exp(-r * r * 5.) + exp(-r * 9.) * .5) * (1. - smoothstep(.6, 1., r)); gl_FragColor = vec4(uColor * a * uP.x * uP.y, 1.);` + TAIL;
+
+// Layer and shared inputs for volumes drawn after the scene.
+export const VOLUME_LAYER = 7;
+export const volumeView = { tDepth: u(null), uView: u(new THREE.Vector4()) };
+const volumeMaterial = (uni, frag) => new THREE.ShaderMaterial({ uniforms: { ...uni, ...volumeView }, vertexShader: VERT, fragmentShader: frag, transparent: true, depthWrite: false, side: THREE.BackSide,
+  blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
 
 let serial = 0;
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -81,13 +85,13 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 export function makeVolume(d, q) {
   const kind = d.kind || d.type || 'shaft';
   const steps = [4, 6, 10, 14, 18][q.level] ?? 10;
-  const uni = { ...U, uColor: u(new THREE.Color(1, 1, 1)), uP: u(new THREE.Vector4(1, 1, 1, (serial++ * 0.37) % 1)), uB: u(new THREE.Vector4(1, 0, 0.6, 0.5)), uInv: u(new THREE.Matrix4()), uCamL: u(new THREE.Vector3()) };
+  const uni = { ...U, uColor: u(new THREE.Color(1, 1, 1)), uP: u(new THREE.Vector4(1, 1, 1, (serial++ * 0.37) % 1)), uB: u(new THREE.Vector4(1, 0, 0.6, 0.5)), uCamL: u(new THREE.Vector3()) };
   const size = d.size, arr = Array.isArray(size) ? size : null;
   let mesh, follow = d.color === undefined || d.color === 'sun';
   const pos = toVec3(d.pos || [0, 0, 0]);
   if (kind === 'fog' || kind === 'mist') {
     const s = arr ? (arr.length === 2 ? [arr[0], 2, arr[1]] : arr) : [size || 20, d.height || Math.max(1.5, (size || 20) * 0.12), size || 20];
-    const mat = new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VERT, fragmentShader: FOG(steps), transparent: true, depthWrite: false, side: THREE.BackSide });
+    const mat = volumeMaterial(uni, FOG(steps));
     mesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
     mesh.scale.set(s[0] / 2, s[1] / 2, s[2] / 2); mesh.position.copy(pos); mesh.position.y += s[1] / 2 - 0.2; mesh.rotation.y = d.yaw || 0;
     uni.uColor.value = toColor(d.color ?? '#ffffff'); uni.uP.value.x = d.density ?? 1; follow = false;
@@ -99,12 +103,12 @@ export function makeVolume(d, q) {
     const cone = kind === 'cone' || kind === 'spot' || kind === 'beam';
     let dir = d.to ? toVec3(d.to).sub(pos) : d.dir ? toVec3(d.dir) : U.s2SunDir.value.clone().negate();
     if (!d.to && !d.dir && cone) dir.set(0, -1, 0);
-    const len = d.length ?? (d.to ? dir.length() : arr ? (arr.length === 3 ? arr[1] : arr[1]) : d.height ?? (cone ? 10 : 12));
+    const len = d.length ?? (d.to ? dir.length() : arr ? arr[1] : d.height ?? (cone ? 10 : 12));
     const r0 = d.radius ?? (arr ? arr[0] / 2 : typeof size === 'number' ? size / 2 : cone ? 0.3 : 1.2);
     const r1 = d.radius2 ?? d.spread ?? (cone ? (d.angle ? Math.tan(d.angle) * len : arr?.[2] ? arr[2] / 2 : r0 + len * 0.3) : r0 * 1.25);
     const ratio = Math.max(0.05, r1 / r0), R = Math.max(1, ratio) * 1.45;
     const g = new THREE.CylinderGeometry(R, R, 1, 16, 1).translate(0, -0.5, 0);
-    const mat = new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VERT, fragmentShader: BEAM(steps), transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending });
+    const mat = volumeMaterial(uni, BEAM(steps));
     mesh = new THREE.Mesh(g, mat); mesh.position.copy(pos); mesh.scale.set(r0, len, r0);
     mesh.quaternion.setFromUnitVectors(DOWN, dir.normalize());
     uni.uB.value.set(ratio, d.square || d.shape === 'box' ? 0.8 : 0, d.streaks ?? (cone ? 0.25 : 0.7), d.soft ?? 0.6);
@@ -112,12 +116,15 @@ export function makeVolume(d, q) {
     if (!follow) uni.uColor.value = toColor(d.color).multiplyScalar(d.intensity ?? 1);
   }
   mesh.renderOrder = 20; mesh.name = 'gfx:volume'; mesh.userData.gfx = true;
+  const solid = mesh.material.uniforms.tDepth !== undefined;
+  const inv = new THREE.Matrix4();
   mesh.onBeforeRender = (r, s, cam) => {
-    uni.uInv.value.copy(mesh.matrixWorld).invert(); uni.uCamL.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(uni.uInv.value);
-    if (follow) uni.uColor.value.copy(U.s2SunColor.value).multiplyScalar(0.35 * (d.intensity ?? 1));
+    inv.copy(mesh.matrixWorld).invert(); uni.uCamL.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv);
+    if (follow) uni.uColor.value.copy(U.s2SunColor.value).multiplyScalar(0.45 * (d.intensity ?? 1));
   };
   const h = {
     object: mesh, mesh, def: d,
+    layer(on) { if (!solid) return false; mesh.layers.set(on ? VOLUME_LAYER : 0); mesh.material.depthTest = !on; return on; },
     set opacity(v) { uni.uP.value.y = v; mesh.visible = v > 0.001; }, get opacity() { return uni.uP.value.y; },
     set(p) {
       if (p.color !== undefined) { follow = false; toColor(p.color, uni.uColor.value).multiplyScalar(p.intensity ?? d.intensity ?? 1); }
@@ -166,7 +173,7 @@ export class Mirrors {
     if (!mesh?.isMesh) { let f = null; mesh?.traverse?.(n => { if (!f && n.isMesh) f = n; }); if (!f) return mesh; mesh = f; }
     const src = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
     const clear = o.kind === 'floor' ? false : o.kind === 'mirror' || src.userData?.lib === 'mirror' || (o.strength === undefined && src.metalness > 0.5 && src.roughness < 0.15) || o.kind === undefined && o.strength === undefined && !o.floor && src.roughness < 0.1;
-    const e = this.entry(mesh, { normal: o.normal, strength: o.strength ?? (clear ? 1 : 0.6), distort: o.distort ?? (clear ? 0 : 0.04), fresnel: clear ? 0 : 1 });
+    const e = this.entry(mesh, { normal: o.normal, strength: o.strength ?? (clear ? 1 : 0.5), distort: o.distort ?? (clear ? 0 : 0.03), fresnel: clear ? 0 : 1 });
     let m;
     if (clear) {
       m = new THREE.MeshStandardMaterial({ color: toColor(o.tint ?? '#e4e8ea'), metalness: 1, roughness: o.rough ?? 0.03 });
@@ -174,9 +181,14 @@ export class Mirrors {
     } else {
       m = src.s2 ? this.mats.clone(src) : this.mats.shade(src.clone(), { lite: true });
       if (o.rough !== undefined) m.roughness = o.rough;
-      extend(m, { fpars: MIRROR_PARS, maps2: `if (s2MirrorP.z > 0.) {
+      // polished floors read glossier than bare physics gives a rough dielectric, so the reflection is laid on directly
+      extend(m, { fpars: MIRROR_PARS, light: `if (s2MirrorP.z > 0.) {
         vec4 mc = s2MirrorM * vec4(vS2W, 1.); vec2 muv = mc.xy / mc.w + (normal.xy - nonPerturbedNormal.xy) * s2MirrorP.y;
-        radiance = mix(radiance, textureLod(s2Mirror, muv, clamp(material.roughness * 9., 0., 6.)).rgb, s2MirrorP.x * (1. - smoothstep(.35, .7, material.roughness))); }` }, e.uni);
+        float gloss = 1. - smoothstep(.3, .75, material.roughness), fr = .25 + .75 * pow(1. - s2Sat(dot(nonPerturbedNormal, geometryViewDir)), 3.);
+        float k = s2Sat(s2MirrorP.x * fr * gloss * 1.4);
+        vec3 refl = textureLod(s2Mirror, muv, clamp(material.roughness * 8., 0., 5.)).rgb;
+        reflectedLight.indirectSpecular *= 1. - k; reflectedLight.directDiffuse *= 1. - k * .5; reflectedLight.indirectDiffuse *= 1. - k * .5;
+        reflectedLight.indirectSpecular += refl * k; }` }, e.uni);
     }
     m.userData.gfx = true; mesh.material = m; mesh.userData.mirror = e; e.mat = m;
     return mesh;
@@ -196,7 +208,7 @@ export class Mirrors {
       let side = cp.clone().sub(e.center).dot(e.n);
       if (side < 0 && e.auto && !e.water) { e.n.negate(); e.center.addScaledVector(e.n, (e.thick || 0) * sc); side = -side; }
       if (side <= 0.01 || !fr.intersectsSphere(new THREE.Sphere(e.center, e.radius))) continue;
-      const score = e.radius / (cp.distanceTo(e.center) + 1) * (e.water ? 0.5 : 1);
+      const score = (e.mesh.userData.mirrorPriority ?? 1) * Math.min(1.5, e.radius / (cp.distanceTo(e.center) + 1)) * (e.water ? 0.6 : e.on.value.w ? 0.8 : 2);
       if (score > bs) { bs = score; best = e; }
     }
     if (!best) return;
@@ -217,8 +229,9 @@ export class Mirrors {
     vc.projectionMatrixInverse.copy(vc.projectionMatrix).invert();
     const hidden = [best.mesh, ...this.hide].filter(o => o.visible); for (const o of hidden) o.visible = false;
     const prev = this.r.getRenderTarget(), sm = this.r.shadowMap.autoUpdate; this.r.shadowMap.autoUpdate = false;
+    this.uni.s2Mirror.value = null;
     this.r.setRenderTarget(this.rt); this.r.clear(); this.r.render(this.scene, vc);
-    this.r.setRenderTarget(prev); this.r.shadowMap.autoUpdate = sm;
+    this.r.setRenderTarget(prev); this.r.shadowMap.autoUpdate = sm; this.uni.s2Mirror.value = this.rt.texture;
     for (const o of hidden) o.visible = true;
     best.on.value.z = 1;
   }

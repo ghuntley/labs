@@ -71,13 +71,13 @@ vec3 skyBase(vec3 d){
   float s = max(dot(d, L), 0.), k = uP.w;
   // broad glow that hugs the horizon, and a tighter halo
   float band = exp(-h * 5. / k) * pow(max(dot(normalize(vec3(d.x, 0., d.z) + 1e-5), normalize(vec3(L.x, 0., L.z) + 1e-5)) * .5 + .5, 0.), 3.) * (1. - smoothstep(.1, .6, L.y));
-  c += uGlowC * uP.z * (pow(s, 6. / k) * .35 + pow(s, 40. / k) * .5 + band * .45);
+  c += uGlowC * uP.z * (pow(s, 8. / k) * .22 + pow(s, 60. / k) * .4 + band * .35);
   return c;
 }
 vec3 skyFog(vec3 c, vec3 d){
   if (uFog.a <= 0.) return c;
   vec3 ro = vec3(0., uFogP.x + 2., 0.);
-  float a = s2FogAmount(ro, d, 2500., uFog, uFogP) * (1. - smoothstep(-.02, .4, d.y));
+  float a = s2FogAmount(ro, d, 2500., uFog, uFogP) * exp(-max(d.y, 0.) * 9.);
   return mix(c, s2FogColor(d, uFog.rgb, uFogSun, uFogD), a);
 }
 // clouds live in an azimuth / elevation map with more texels near the horizon
@@ -90,56 +90,59 @@ precision highp sampler3D;
 varying vec2 vUv;
 ${SKY_PARS}
 uniform sampler3D tN3;
-const float R0 = 14., B0 = 1.2, B1 = 2.1;
+const float R0 = 22., B0 = 1., B1 = 1.75;
 float cover(vec2 p){
-  vec2 q = p * .03 / uC.x + uC.zw;
-  float n = textureLod(tNoise, q, 0.).r * .6 + textureLod(tNoise, q * 3.1 + .3, 0.).g * .4;
-  n = s2Sat((n - .5) * 2.2 + .5);
+  vec2 q = p * .022 / uC.x + uC.zw;
+  float n = textureLod(tNoise, q, 0.).r * .6 + textureLod(tNoise, q * 2.3 + .3, 0.).g * .4;
+  n = s2Sat((n - .5) * 2.4 + .5);
   float k = uQ.w;
-  return s2Sat((n - (1. - k)) * 2.2 + .1 + max(k - .75, 0.) * 3.);
+  return s2Sat((n - (1. - k) * .95 + .1) * 3. + max(k - .7, 0.) * 3.) * smoothstep(0., .1, k);
 }
-float dens(vec3 p, float h, bool fine){
+float dens(vec3 p, float h, int fine){
+  if (h < 0. || h > 1.) return 0.;
   float cv = cover(p.xz);
   if (cv <= 0.) return 0.;
-  float top = mix(.35, 1., sqrt(cv));
-  float prof = smoothstep(0., .15, h) * (1. - smoothstep(top * .25, top, h));
-  vec3 q = p * .2 / uC.x + vec3(uC.z, .3, uC.w);
-  float n = texture(tN3, q).r;
-  float d = s2Sat((cv * prof * 1.1 - (1. - n) * .8) * 2.2);
-  if (fine && d > 0. && d < .9) d = s2Sat(d - (1. - texture(tN3, q * 3.3).g) * .3 * (1. - d));
+  float top = mix(.45, 1., cv);
+  float prof = smoothstep(0., .12, h) * (1. - smoothstep(top * .2, top, h));
+  vec3 q = p * .32 / uC.x + vec3(uC.z, .3, uC.w);
+  float n = textureLod(tN3, q, 0.).r;
+  float d = s2Sat((cv * prof * 1.25 - (1. - n) * .95) * 3.);
+  if (fine > 0 && d > 0. && d < 1.) d = s2Sat((d - (1. - textureLod(tN3, q * 3.7, 0.).g) * .4) * 1.5);
   return d;
 }
 float shell(vec3 ro, vec3 rd, float r){ float b = dot(ro, rd), c = dot(ro, ro) - r * r; return -b + sqrt(max(b * b - c, 0.)); }
+float hgt(vec3 p){ return (length(p) - R0 - B0) / (B1 - B0); }
 void main(){
   vec3 d = domeDir(vUv);
   vec3 S = uQ.y > 0. && uP.x <= 0. ? uMoonD : uDiscD;
-  vec3 L = normalize(vec3(S.x, max(S.y, .25), S.z));
+  vec3 L = normalize(vec3(S.x, max(S.y, .3), S.z));
   vec3 ro = vec3(0., R0, 0.);
-  float t0 = shell(ro, d, R0 + B0), t1 = min(shell(ro, d, R0 + B1), t0 + 6.);
+  float t0 = shell(ro, d, R0 + B0), t1 = min(shell(ro, d, R0 + B1), t0 + 4.5);
   float st = (t1 - t0) / ${steps}.;
-  float j = .25 + .5 * s2Ign(gl_FragCoord.xy);
-  float T = 1.; vec3 acc = vec3(0.);
+  float j = s2Ign(gl_FragCoord.xy);
+  float T = 1., tHit = 0., wHit = 0.; vec3 acc = vec3(0.);
   float mu = max(dot(d, S), 0.);
   for (int i = 0; i < ${steps}; i++) {
-    vec3 p = ro + d * (t0 + (float(i) + j) * st);
-    float h = (length(p) - R0 - B0) / (B1 - B0);
-    float dn = dens(p, h, ${steps > 16 ? 'true' : 'false'});
+    float t = t0 + (float(i) + j) * st;
+    vec3 p = ro + d * t; float h = hgt(p);
+    float dn = dens(p, h, ${steps > 16 ? 1 : 0});
     if (dn > .01) {
       float od = 0.;
-      for (int k = 0; k < 4; k++) { float s = .08 + float(k * k) * .09; vec3 q = p + L * s; od += dens(q, (length(q) - R0 - B0) / (B1 - B0), false) * (.12 + float(k) * .12); }
-      float lit = exp(-od * 2.6);
-      float amb = .25 + .75 * s2Sat(h * 1.3);
-      vec3 c = mix(uCloudS * (.7 + .5 * amb), uCloudC, s2Sat(lit * (.55 + .6 * amb)));
-      c += uGlowC * uP.z * (pow(mu, 10.) * .5 + pow(mu, 3.) * .12) * (.3 + lit);
-      float a = 1. - exp(-dn * st * 7.);
-      acc += T * a * c; T *= 1. - a;
+      for (int k = 0; k < 5; k++) { float s = .05 * exp2(float(k)); vec3 q = p + L * s; od += dens(q, hgt(q), 0) * s * .7; }
+      float lit = max(exp(-od * 5.), exp(-od * 1.2) * .35);
+      float amb = s2Sat(h * 1.6);
+      vec3 c = mix(uCloudS * (.75 + .45 * amb), uCloudC * 1.1, s2Sat(lit * (.6 + .5 * amb) + amb * .12));
+      c += uGlowC * uP.z * (pow(mu, 12.) * .6 * (1. - dn * .6) + pow(mu, 3.) * .1) * (.25 + lit);
+      float a = 1. - exp(-dn * st * 14.);
+      acc += T * a * c; tHit += T * a * t; wHit += T * a; T *= 1. - a;
       if (T < .03) break;
     }
   }
   float a = 1. - T;
-  float far = smoothstep(.0, .22, d.y);
-  acc = mix(skyBase(d) * a, acc, .35 + .65 * far);
-  gl_FragColor = vec4(acc, a) * smoothstep(.0, .06, d.y);
+  float dist = wHit > 0. ? tHit / wHit : t0;
+  float haze = 1. - exp(-max(dist - 2., 0.) * .09);
+  acc = mix(acc, skyBase(d) * a, haze * .75);
+  gl_FragColor = vec4(acc, a) * smoothstep(.0, .05, d.y);
 }`;
 
 const DOME_VERT = 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }';
@@ -173,10 +176,9 @@ void main(){
       c += vec3(.02, .025, .05) * mw * uQ.x * up;
     }
     if (uC.y > 0. && d.y > 0.) {
-      vec2 p = mat2(.8, .6, -.6, .8) * (d.xz / (d.y + .25));
-      float w = texture2D(tNoise, p * .2).r;
-      float n = texture2D(tNoise, p * vec2(.25, .6) + w * .3 + uC.zw).r * .6 + texture2D(tNoise, p * vec2(.5, 1.6) + w).g * .4;
-      c = mix(c, uCloudC + uGlowC * uP.z * .3 * pow(max(dot(d, uDiscD), 0.), 4.), smoothstep(.5, .8, n) * uC.y * .5 * smoothstep(.05, .4, d.y));
+      vec2 p = mat2(.8, .6, -.6, .8) * (d.xz / (d.y + .3));
+      float n = texture2D(tNoise, p * vec2(.18, .4) + uC.zw).r * .6 + texture2D(tNoise, p * vec2(.35, 1.1)).g * .4;
+      c = mix(c, uCloudC, smoothstep(.52, .85, n) * uC.y * .45 * smoothstep(.08, .4, d.y));
     }
     // sun
     if (uP.x > 0.) {
@@ -184,8 +186,8 @@ void main(){
       float disc = 1. - smoothstep(r * .92, r, a);
       float limb = 1. - .3 * smoothstep(0., r, a);
       float big = smoothstep(.04, .1, r);
-      c = mix(c, uDiscC * mix(30., 3.2, big) * limb * max(uP.x, .3), disc * smoothstep(-.02, .01, d.y));
-      c += uDiscC * uP.x * exp(-max(a - r, 0.) / (r * 1.5 + .01)) * .6;
+      c += uDiscC * uP.x * exp(-max(a - r, 0.) / (r * .8 + .01)) * mix(.8, .5, big);
+      c = mix(c, mix(uDiscC, vec3(1.2, 1.1, .8), .6 * big) * mix(16., 4., big) * limb * max(uP.x, .5), disc * smoothstep(-.02, .01, d.y));
     }
     // moon
     if (uQ.y > 0.) {
@@ -201,13 +203,17 @@ void main(){
           float mare = smoothstep(.42, .62, texture2D(tNoise, q * .35 + .2).r);
           float cr = texture2D(tNoise, q * 1.3).g, fine = texture2D(tNoise, q * 2.1).b;
           float v = mix(1., .55, mare) * (.85 + .3 * cr) * (.92 + .16 * fine) * (.75 + .25 * z);
-          vec3 mc = vec3(.75, .85, 1.1) * v * 1.5;
+          vec3 mc = vec3(.72, .84, 1.1) * v * 1.25;
           c = mix(c, mc, (1. - smoothstep(.97, 1., l)) * uQ.y * smoothstep(-.02, .03, d.y));
         }
       }
     }
     #ifdef CLOUDS
-    if (uQ.w > 0. && d.y > 0.) { vec4 cl = textureLod(tClouds, domeUv(d), 0.); c = c * (1. - cl.a) + cl.rgb; }
+    if (uQ.w > 0. && d.y > 0.) { vec4 cl = textureLod(tClouds, domeUv(d), 0.);
+      // a storybook sun or moon is never hidden
+      float hero = uQ.y > 0. ? uQ.z * step(.5, uQ.y) : uP.y * step(.5, uP.x);
+      if (hero > .05) { float o = acos(clamp(dot(d, uQ.y > 0. ? uMoonD : uDiscD), -1., 1.)); cl *= mix(.15, 1., smoothstep(hero * .8, hero * 2.2, o)); }
+      c = c * (1. - cl.a) + cl.rgb; }
     #else
     if (uQ.w > 0. && d.y > 0.) {
       vec2 p = d.xz / (d.y + .1) * .08 / uC.x + uC.zw;
@@ -217,8 +223,8 @@ void main(){
     }
     #endif
   }
-  c = mix(c, uGround, smoothstep(0., -.12, d.y));
   c = skyFog(c, d);
+  c = mix(c, mix(uGround, c, .35), smoothstep(-.01, -.25, d.y));
   c += uFlash * vec3(.6, .7, 1.);
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>

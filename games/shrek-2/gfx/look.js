@@ -95,12 +95,20 @@ export function measured(id) {
   const span = (m.p90 - m.p10) / Math.max(m.luma, 20);
   return {
     // the reference frames run dark; keep their order but lift the low end so play stays readable
-    target: 34 + m.luma * 0.82,
+    target: 40 + m.luma * 0.78,
     saturation: clamp(1.04 + (m.sat - 0.48) * 0.4, 0.9, 1.14),
-    contrast: clamp(1.06 + (span - 1.3) * 0.08, 1.02, 1.14),
+    contrast: clamp(1.1 + (span - 1.3) * 0.08, 1.05, 1.18),
     shade: soft(m.shade, 0.15), high: soft(m.high, 0.18),
-    lift: clamp((m.p10 - 20) / 255 * 0.15, 0, 0.015),
+    lift: clamp((m.p10 - 25) / 255 * 0.1, 0, 0.01),
   };
+}
+
+// Scene-linear mean that displays at about `target` (0..255).
+export const sceneLevel = target => { const t = target / 255; return untone(t <= 0.04045 ? t / 12.92 : ((t + 0.055) / 1.055) ** 2.4); };
+function balance(P, target) {
+  const energy = num(P.ambient.intensity, 0.5) * luma(mix3(norm3(linear(P.ambient.color)), [1, 1, 1], 0.3)) + num(P.sun.intensity, 3) * luma(mix3(linear(P.sun.color), [1, 1, 1], 0.15)) / Math.PI * 0.5;
+  const typical = P.interior ? 0.3 : 0.2; // share of that energy a typical frame returns
+  return clamp((sceneLevel(target) / (energy * typical)) ** 0.85, 0.3, 1.6);
 }
 
 export function resolve(id, env = {}, over = {}) {
@@ -128,14 +136,18 @@ export function resolve(id, env = {}, over = {}) {
   } else { top = seen(S.zenith || S.top, gain); hor = seen(S.horizon, gain); mid = S.mid ? seen(S.mid, gain) : mix3(hor, top, 0.5); }
 
   const sunDir = unit(vec(P.sun.dir) || dirFrom(num(P.sun.az, 35), num(P.sun.el, 45)));
-  const sunC = mix3(linear(P.sun.color), [1, 1, 1], 0.15), sunI = num(P.sun.intensity, 3);
+  const sunC = mix3(linear(P.sun.color), [1, 1, 1], 0.15);
+  // Presets are balanced so that a typical scene lands near the brightness measured in the film.
+  // The balance comes from the preset alone, so overrides keep their relative effect.
+  const M0 = measured(base.grade.from || id), goal = base.grade.target ?? M0?.target, bal = base.balance ?? (goal ? balance(base, goal) : 1);
+  const sunI = num(P.sun.intensity, 3) * bal;
   // the disc in the sky follows the key light unless told otherwise
   let discDir = vec(S.sunDir) ? unit(vec(S.sunDir)) : borrow && !vec(P.sun.dir) ? dirFrom(skySun.az, skySun.el) : sunDir;
   const moon = num(S.moon, 0);
   const moonDir = vec(S.moonDir) ? unit(vec(S.moonDir)) : discDir;
   const keyDir = sunDir[1] < 0.12 ? unit([sunDir[0], Math.max(0.12, 0.2 * Math.hypot(sunDir[0], sunDir[2])), sunDir[2]]) : sunDir;
 
-  const A = P.ambient, ambC = mix3(norm3(linear(A.color)), [1, 1, 1], 0.25), ambI = num(A.intensity, 0.5);
+  const A = P.ambient, ambC = mix3(norm3(linear(A.color)), [1, 1, 1], 0.3), ambI = num(A.intensity, 0.5) * bal;
   const amb = mul(ambC, ambI), groundAlb = linear(A.ground || '#706050');
   const sunL = mul(sunC, sunI);
   const lit = [0, 1, 2].map(i => groundAlb[i] * (sunL[i] * Math.max(keyDir[1], 0.2) / Math.PI + amb[i]));
@@ -156,8 +168,8 @@ export function resolve(id, env = {}, over = {}) {
   const clouds = num(S.clouds, 0.3);
 
   return {
-    id: PRESETS[id] ? id : 'day', interior, hdri: HDRI[P.hdri] ? P.hdri : base.hdri, skyOff: !!S.off, shadowRange: num(P.shadowRange ?? P.sun.range, 0),
-    dir: keyDir, sun: sunL, shadow: clamp(num(P.sun.shadow, 1)), soft: num(P.sun.soft, 1.6),
+    id: PRESETS[id] ? id : 'day', interior, hdri: HDRI[P.hdri] ? P.hdri : base.hdri, skyOff: !!S.off, shadowRange: num(P.shadowRange ?? P.sun.range, 0), shadowReach: num(P.sun.reach, 0),
+    dir: keyDir, sun: sunL, shadow: clamp(num(interior && !base.interior && O.sun?.shadow === undefined && E.sun?.shadow === undefined ? 0.8 : P.sun.shadow, 1)), soft: num(P.sun.soft, 1.6),
     discDir, disc: moon > 0 && !S.moonDir ? 0 : num(skySun.disc, 1) * (S.sun === false ? 0 : 1), discSize: num(S.sunSize ?? skySun.size, 1.6) * Math.PI / 180,
     discC: norm3(linear(skySun.color)), glowC: seen(S.glow, gain), glow: num(S.glowStrength ?? skySun.glow, 0.5), glowSize: num(S.glowSize, 1),
     top, mid, hor, ground: seen(S.ground, gain), stars: num(S.stars, 0), moon, moonDir, moonSize: num(S.moonSize, 5) * Math.PI / 180,
@@ -171,7 +183,7 @@ export function resolve(id, env = {}, over = {}) {
     lift: num(G.lift, M.lift), target: num(G.target, M.target) / 255, adapt: num(G.adapt, 0.6),
     vol: num(P.vol, 0.5), rays: num(P.rays, 0.3), haze: num(P.haze, 0.5), dapple: num(P.dapple, 0), wet: num(P.wet, 0), snow: num(P.snow, 0),
     age: num(P.age ?? P.weathering, 1), windX: wind[0], windZ: wind[1], lightning: num(P.lightning, 0), pulse: num(P.pulse, 0), cycle: num(P.cycle, 0),
-    tv: num(P.tv, 0), glowK: num(P.glow, 1), lamps: num(P.lamps, 1), contact: num(P.contact, 1), gi: num(P.gi, 0.6),
+    tv: num(P.tv, 0), glowK: num(P.glow, 1), lamps: num(P.lamps, 1) * (0.5 + 0.5 * Math.min(bal, 1.2)), contact: num(P.contact, 1), gi: num(P.gi, 0.6),
   };
 }
 

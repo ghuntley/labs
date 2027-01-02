@@ -20,8 +20,8 @@ const OUT = {
 };
 const IN = {
   ...OUT, interior: true, hdri: 'room', outside: 'day',
-  sun: { az: 50, el: 42, color: '#ffd8a8', intensity: 1.8, shadow: 0.7, soft: 2.6, size: 1.6, glow: 0.5, disc: 1 },
-  ambient: { color: '#c8a888', intensity: 0.4, ground: '#6a4a30', hdriMix: 0.85 },
+  sun: { az: 50, el: 42, color: '#ffd8a8', intensity: 1.8, shadow: 0.8, soft: 2.4, size: 1.6, glow: 0.5, disc: 1 },
+  ambient: { color: '#c8a888', intensity: 0.32, ground: '#6a4a30', hdriMix: 0.85 },
   fog: { color: '#3a2c20', density: 0.006, falloff: 0.02, height: 0, max: 0.6, start: 6, sun: 0.2 },
   bounce: { intensity: 0.3 }, rim: { color: '#ffc890', intensity: 0.5 }, fill: { color: '#ffe8d0', intensity: 0.35 },
   grade: { exposure: 1, bloom: 0.08, threshold: 1.1, vignette: 0.38, grain: 0.016, warmth: 0, adapt: 0.7 },
@@ -56,7 +56,7 @@ export const PRESETS = {
     grade: { vignette: 0.45, bloom: 0.05, grain: 0.02 }, vol: 0.2, rim: { intensity: 0.3 } }),
 
   day: out({ sun: { az: 35, el: 50, color: '#fff0d6', intensity: 3.8 },
-    sky: { top: '#2a70b8', mid: '#5c9ed4', horizon: '#bcd8e4', clouds: 0.42 }, ambient: { color: '#b0cce0', intensity: 0.48, ground: '#6a7048' },
+    sky: { top: '#2a70b8', mid: '#5c9ed4', horizon: '#bcd8e4', clouds: 0.45 }, ambient: { color: '#b0c8e8', intensity: 0.42, ground: '#6a7048' },
     fog: { color: '#a8c4d4', density: 0.0018 } }),
 
   morning: out({ sun: { az: 80, el: 24, color: '#ffe0b8', intensity: 3.0, glow: 0.8 },
@@ -65,17 +65,17 @@ export const PRESETS = {
     vol: 1.1, rays: 0.6, rim: { color: '#ffd8a8', intensity: 0.5 } }),
 
   golden: out({ hdri: 'golden', sun: { az: 110, el: 15, color: '#ffc088', intensity: 3.4, glow: 1, size: 2.2 },
-    sky: { top: '#4a68b0', mid: '#a898c0', horizon: '#f4b898', glow: '#ffb070', glowSize: 1.4, clouds: 0.35, cloudColor: '#ffc0a0', cloudShade: '#7a6a98', cirrus: 0.4 },
+    sky: { top: '#4a68b0', mid: '#a898c0', horizon: '#f4b898', glow: '#ffb070', glowSize: 1.4, clouds: 0.35, cloudColor: '#ffc0a0', cloudShade: '#7a6a98', cirrus: 0.2 },
     ambient: { color: '#a8a0d0', intensity: 0.55, ground: '#8a6040' }, fog: { color: '#d8a898', density: 0.003, falloff: 0.02, sun: 1 },
     rim: { color: '#ffb870', intensity: 0.7 }, vol: 1.2, rays: 0.7, grade: { bloom: 0.08 }, lamps: 0.8 }),
 
-  sunset: out({ hdri: 'golden', sun: { az: 160, el: 9, color: '#ffa860', intensity: 3.0, glow: 1.2, size: 5, disc: 0.6 },
-    sky: { top: '#8a5a50', mid: '#e08a40', horizon: '#f4b050', glow: '#ffe080', glowSize: 1.6, clouds: 0.25, cloudColor: '#ffb060', cloudShade: '#8a4a48', cirrus: 0.3, ground: '#6a3a20' },
+  sunset: out({ hdri: 'golden', sun: { az: 160, el: 9, color: '#ffa860', intensity: 3.0, glow: 1.0, size: 5, disc: 0.8 },
+    sky: { top: '#7a5a78', mid: '#e08a48', horizon: '#f8b858', glow: '#ffd070', glowSize: 1.5, clouds: 0.3, cloudColor: '#ffb868', cloudShade: '#8a5058', cirrus: 0.2, ground: '#6a3a20' },
     ambient: { color: '#c8a0a0', intensity: 0.5, ground: '#8a5028', hdriMix: 0.3 }, fog: { color: '#d89060', density: 0.0025, falloff: 0.02, sun: 1.2 },
     rim: { color: '#ffa850', intensity: 1 }, fill: { color: '#ffc8a0', intensity: 0.3 }, vol: 1.2, rays: 0.8, grade: { bloom: 0.1 }, lamps: 1 }),
 
   dusk: out({ hdri: 'dusk', sun: { az: 200, el: 8, color: '#ff9060', intensity: 1.5, glow: 1.2, size: 3, disc: 0.4, shadow: 0.8 },
-    sky: { top: '#2e2c58', mid: '#7a5a80', horizon: '#e0906a', glow: '#ff9a60', glowSize: 1.8, clouds: 0.4, cloudColor: '#c88080', cloudShade: '#3e3458', stars: 0.25, cirrus: 0.4, ground: '#2a2028' },
+    sky: { top: '#2e2c58', mid: '#7a5a80', horizon: '#e0906a', glow: '#ff9a60', glowSize: 1.8, clouds: 0.4, cloudColor: '#c88080', cloudShade: '#3e3458', stars: 0.25, cirrus: 0.2, ground: '#2a2028' },
     ambient: { color: '#a088b8', intensity: 0.45, ground: '#7a4a38' }, fog: { color: '#8a6478', density: 0.003, falloff: 0.015, sun: 0.8 },
     rim: { color: '#ffa070', intensity: 0.8 }, fill: { color: '#ffd0b0', intensity: 0.35 }, vol: 0.8, rays: 0.4, haze: 1.2, glow: 1.2, lamps: 1.2, grade: { bloom: 0.09, vignette: 0.35 } }),
 
@@ -116,16 +116,16 @@ export const PRESETS = {
     ambient: { color: '#a8d0f0', intensity: 0.65, ground: '#b09870' }, fog: { color: '#a0d0e0', density: 0.0012 },
     bounce: { color: '#ffe0b0', intensity: 0.35 }, wind: 1.3 }),
 
-  swamp: out({ hdri: 'woods', sun: { az: -50, el: 28, color: '#ffc080', intensity: 3.0, glow: 0.9 },
+  swamp: out({ hdri: 'woods', sun: { az: -50, el: 28, color: '#ffcc98', intensity: 3.2, glow: 0.9 },
     sky: { top: '#5a7890', mid: '#a8a890', horizon: '#e0b880', glow: '#ffb060', clouds: 0.3, cloudColor: '#ffd8a0', cloudShade: '#8a7868', ground: '#3a3020' },
     ambient: { color: '#b0a898', intensity: 0.5, ground: '#6a4a28', hdriMix: 0.7 }, fog: { color: '#a08c70', density: 0.007, falloff: 0.06, start: 5, sun: 1 },
     bounce: { color: '#c08850', intensity: 0.3 }, rim: { color: '#ffb868', intensity: 0.8 }, fill: { color: '#ffd8b0', intensity: 0.3 },
     vol: 1.6, rays: 0.7, dapple: 0.5, wind: 0.6, lamps: 0.8 }),
 
-  forest: out({ hdri: 'forest', sun: { az: -40, el: 42, color: '#ffe0a0', intensity: 3.0 },
+  forest: out({ hdri: 'forest', sun: { az: -40, el: 42, color: '#ffe8b8', intensity: 3.4 },
     sky: { top: '#4a80b0', mid: '#88b0c0', horizon: '#c8d0b0', ground: '#30381c' },
-    ambient: { color: '#a8b088', intensity: 0.5, ground: '#5a5028', hdriMix: 0.8 }, fog: { color: '#8a9060', density: 0.009, falloff: 0.04, start: 6, sun: 1 },
-    bounce: { color: '#b0a050', intensity: 0.3 }, rim: { color: '#ffd890', intensity: 0.7 }, fill: { color: '#fff0d0', intensity: 0.3 },
+    ambient: { color: '#a8b8a8', intensity: 0.42, ground: '#5a5028', hdriMix: 0.8 }, fog: { color: '#84907a', density: 0.008, falloff: 0.04, start: 6, sun: 1 },
+    bounce: { color: '#a8a070', intensity: 0.25 }, rim: { color: '#ffd890', intensity: 0.7 }, fill: { color: '#fff0d0', intensity: 0.3 },
     vol: 1.8, rays: 0.7, dapple: 0.6, wind: 0.7, lamps: 0.8 }),
 
   forest_dark: out({ hdri: 'woods', sun: { az: -40, el: 45, color: '#c8d0b0', intensity: 1.3, shadow: 0.9 },
@@ -140,7 +140,7 @@ export const PRESETS = {
     vol: 0.3, rays: 0, wind: 1.5, grade: { bloom: 0.1 }, gi: 1 }),
 
   keep: inn({ hdri: 'hall', outside: 'overcast', sun: { az: 40, el: 40, color: '#c8dcf0', intensity: 2.0 },
-    ambient: { color: '#90a8c0', intensity: 0.6, ground: '#505860' }, fog: { color: '#5a6c80', density: 0.012 },
+    ambient: { color: '#90a8c0', intensity: 0.5, ground: '#505860' }, fog: { color: '#5a6c80', density: 0.012 },
     rim: { color: '#b0d0ff', intensity: 0.6 }, fill: { color: '#e0ecff', intensity: 0.3 }, vol: 1.4 }),
 
   city: out({ hdri: 'city', sun: { az: 45, el: 34, color: '#ffdcb0', intensity: 3.4, glow: 0.7 },
@@ -151,32 +151,32 @@ export const PRESETS = {
   city_night: night({ hdri: 'city_night', ambient: { color: '#6878b8', intensity: 0.32, ground: '#6a4a38', hdriMix: 0.6 },
     sky: { horizon: '#3a3c60', stars: 0.6 }, bounce: { color: '#ff9a50', intensity: 0.25 }, fill: { color: '#e0c8c0', intensity: 0.32 }, lamps: 1.3, wind: 0.6 }),
 
-  cottage: inn({ hdri: 'cottage', outside: 'swamp', sun: { az: -40, el: 35, color: '#ffc080', intensity: 2.4 },
-    ambient: { color: '#c89868', intensity: 0.42, ground: '#6a4424' }, fog: { color: '#4a3420', density: 0.01 },
+  cottage: inn({ hdri: 'cottage', outside: 'swamp', sun: { az: -40, el: 35, color: '#ffcc98', intensity: 2.6 },
+    ambient: { color: '#c0a890', intensity: 0.36, ground: '#6a4424' }, fog: { color: '#4a3420', density: 0.01 },
     rim: { color: '#ffb060', intensity: 0.7 }, vol: 1.6 }),
 
   palace: inn({ hdri: 'palace', outside: 'city', sun: { az: 60, el: 35, color: '#ffe4c0', intensity: 2.6 },
-    ambient: { color: '#d8c0b0', intensity: 0.7, ground: '#907058' }, fog: { color: '#8a7868', density: 0.004 },
+    ambient: { color: '#d0c4c0', intensity: 0.55, ground: '#907058' }, fog: { color: '#8a7868', density: 0.004 },
     rim: { color: '#ffe0b8', intensity: 0.45 }, fill: { intensity: 0.25 }, vol: 1.2, lamps: 0.7, grade: { vignette: 0.3 } }),
 
-  palace_night: inn({ hdri: 'ballroom', outside: 'night', sun: { az: 50, el: 50, color: '#ffa860', intensity: 1.7 },
-    ambient: { color: '#d08850', intensity: 0.36, ground: '#6a3018' }, fog: { color: '#3a2010', density: 0.008 },
+  palace_night: inn({ hdri: 'ballroom', outside: 'night', sun: { az: 50, el: 50, color: '#ffb878', intensity: 1.9 },
+    ambient: { color: '#c89878', intensity: 0.3, ground: '#6a3018' }, fog: { color: '#3a2010', density: 0.008 },
     rim: { color: '#ffa050', intensity: 0.9 }, fill: { color: '#ffc898', intensity: 0.38 }, vol: 0.5, glow: 1.2, lamps: 1.2, grade: { bloom: 0.1 } }),
 
   bedroom_night: inn({ hdri: 'room', outside: 'moonlit', sun: { az: 180, el: 30, color: '#90c8d0', intensity: 1.8 },
     ambient: { color: '#60908f', intensity: 0.32, ground: '#304040' }, fog: { color: '#1e3438', density: 0.01 },
     rim: { color: '#90d8e0', intensity: 1 }, fill: { color: '#b0d8d8', intensity: 0.32 }, vol: 1.6, glow: 1.2 }),
 
-  tavern: inn({ hdri: 'tavern', outside: 'night', sun: { az: 30, el: 55, color: '#ff9a58', intensity: 1.4 },
-    ambient: { color: '#c08058', intensity: 0.3, ground: '#4a2a18' }, fog: { color: '#2e1c12', density: 0.016 },
-    rim: { color: '#ff9048', intensity: 1 }, fill: { color: '#ffc090', intensity: 0.4 }, vol: 0.6, haze: 1.6, lamps: 1.3, glow: 1.2, grade: { bloom: 0.1, vignette: 0.45 } }),
+  tavern: inn({ hdri: 'tavern', outside: 'night', sun: { az: 30, el: 55, color: '#ffb078', intensity: 1.7 },
+    ambient: { color: '#b09078', intensity: 0.26, ground: '#4a2a18' }, fog: { color: '#2e1c12', density: 0.016 },
+    rim: { color: '#ff9048', intensity: 1 }, fill: { color: '#ffc090', intensity: 0.4 }, vol: 0.6, haze: 1.6, lamps: 1.1, glow: 1.2, grade: { bloom: 0.1, vignette: 0.45 } }),
 
   factory: inn({ hdri: 'factory', outside: 'day', sun: { az: 30, el: 60, color: '#ffe0b0', intensity: 2.2 },
     ambient: { color: '#b8a080', intensity: 0.45, ground: '#6a5030' }, fog: { color: '#4a4030', density: 0.01 },
     rim: { color: '#ffd090', intensity: 0.7 }, vol: 1.4, glow: 1.2 }),
 
-  alarm: inn({ hdri: 'factory', outside: 'day', sun: { az: 30, el: 60, color: '#ff5030', intensity: 2.0 },
-    ambient: { color: '#e05038', intensity: 0.4, ground: '#601810' }, fog: { color: '#4a140c', density: 0.012 },
+  alarm: inn({ hdri: 'factory', outside: 'day', sun: { az: 30, el: 60, color: '#ff7050', intensity: 2.0 },
+    ambient: { color: '#d06858', intensity: 0.32, ground: '#601810' }, fog: { color: '#4a140c', density: 0.012 },
     rim: { color: '#ff6040', intensity: 1.2 }, fill: { color: '#ffb0a0', intensity: 0.4 }, pulse: 1, vol: 0.8, glow: 1.3, grade: { bloom: 0.1, vignette: 0.45 } }),
 
   magic: inn({ hdri: 'magic', outside: 'night', sun: { az: 40, el: 50, color: '#ffa8e0', intensity: 2.0 },
@@ -189,10 +189,10 @@ export const PRESETS = {
     rim: { color: '#90c0d0', intensity: 1 }, fill: { color: '#c0d0d8', intensity: 0.38 }, vol: 1.6, wet: 0.35, lamps: 1.2, grade: { vignette: 0.45 } }),
 
   barn: inn({ hdri: 'barn', outside: 'morning', sun: { az: 60, el: 32, color: '#ffd090', intensity: 3.0, shadow: 0.8 },
-    ambient: { color: '#c0a080', intensity: 0.45, ground: '#806038' }, fog: { color: '#6a5034', density: 0.014 },
+    ambient: { color: '#b8a898', intensity: 0.36, ground: '#806038' }, fog: { color: '#6a5034', density: 0.014 },
     rim: { color: '#ffc880', intensity: 0.9 }, vol: 2.2 }),
 
-  forge: inn({ hdri: 'forge', outside: 'dusk', sun: { az: 40, el: 40, color: '#ffb070', intensity: 2.0 },
+  forge: inn({ hdri: 'forge', outside: 'dusk', sun: { az: 40, el: 40, color: '#ffc090', intensity: 2.2 },
     ambient: { color: '#a89088', intensity: 0.4, ground: '#804020' }, fog: { color: '#3a2a24', density: 0.014 },
     bounce: { color: '#ff7030', intensity: 0.6 }, rim: { color: '#ff9040', intensity: 1 }, vol: 1.2, haze: 1.5, lamps: 1.3, glow: 1.2 }),
 
@@ -211,8 +211,8 @@ export const PRESETS = {
     grade: { contrast: 1.15, vignette: 0.35, grain: 0.03, bloom: 0.05 }, tv: 0.5, vol: 0.2, rays: 0 }),
 
   // ---- beyond core/ids.js
-  evening: inn({ hdri: 'room', outside: 'night', sun: { az: 40, el: 45, color: '#ffb070', intensity: 1.9 },
-    ambient: { color: '#c08878', intensity: 0.42, ground: '#6a3a28' }, fog: { color: '#3a2420', density: 0.008 },
+  evening: inn({ hdri: 'room', outside: 'night', sun: { az: 40, el: 45, color: '#ffc088', intensity: 2.0 },
+    ambient: { color: '#b89890', intensity: 0.36, ground: '#6a3a28' }, fog: { color: '#3a2420', density: 0.008 },
     rim: { color: '#ffa868', intensity: 0.8 }, fill: { color: '#ffd0b0', intensity: 0.36 }, vol: 0.6, glow: 1.2 }),
   tv_night: night({ sun: { intensity: 1.6, color: '#d0d8e8', soft: 1 }, fill: { color: '#f0f0ff', intensity: 0.7 }, grade: { saturation: 0.8, contrast: 1.15, grain: 0.04 }, tv: 0.5 }),
   blizzard: out({ hdri: 'snow', sun: { az: 60, el: 40, color: '#a8c0ff', intensity: 1.2, shadow: 0.5, soft: 4, disc: 0, glow: 0.2 },
@@ -220,7 +220,7 @@ export const PRESETS = {
     ambient: { color: '#7090e0', intensity: 0.7, ground: '#6080c0' }, fog: { color: '#5070b0', density: 0.03, falloff: 0.008, start: 2, sun: 0 },
     rim: { color: '#a0c0ff', intensity: 0.8 }, snow: 1, wind: 3.5, vol: 0, rays: 0, lamps: 1, grade: { saturation: 1, contrast: 1.05 } }),
   sunrise: out({ hdri: 'golden', sun: { az: 100, el: 9, color: '#ffb888', intensity: 2.8, glow: 1.3, size: 3 },
-    sky: { top: '#4a70b8', mid: '#b0a8d0', horizon: '#ffc8a0', glow: '#ffc080', glowSize: 1.6, clouds: 0.35, cloudColor: '#ffc8b0', cloudShade: '#8078a8', cirrus: 0.4 },
+    sky: { top: '#4a70b8', mid: '#b0a8d0', horizon: '#ffc8a0', glow: '#ffc080', glowSize: 1.6, clouds: 0.35, cloudColor: '#ffc8b0', cloudShade: '#8078a8', cirrus: 0.2 },
     ambient: { color: '#b0b0d8', intensity: 0.55 }, fog: { color: '#e8c0b0', density: 0.006, falloff: 0.06, start: 4, sun: 1.2 },
     rim: { color: '#ffc090', intensity: 0.8 }, vol: 1.5, rays: 0.8 }),
 };

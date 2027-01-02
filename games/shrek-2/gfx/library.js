@@ -17,11 +17,11 @@ const K = {
 const M = (k, tex, size, o = {}) => ({ ...K[k], tex, size, ...o });
 
 export const LIBRARY = {
-  stone_wall: M('stone', 'stone_wall', 2.2, { pom: 0.045, nrm: 0.8 }),
+  stone_wall: M('stone', 'stone_wall', 2, { pom: 0.04, nrm: 0.8 }),
   stone_castle: M('stone', 'stone_castle', 2.8, { pom: 0.035, grime: 0.3, rough: 0.78 }),
   stone_dark: M('stone', 'stone_dark', 2.4, { pom: 0.04, nrm: 0.8, rough: 0.75 }),
-  stone_mossy: M('stone', 'stone_wall', 2.2, { pom: 0.045, nrm: 0.8, moss: 0.7, grime: 0.6, color: '#8f8a78', keep: 0.6 }),
-  cobble: M('stone', 'cobble', 2.4, { pom: 0.04, rough: 0.72, macro: 0.7 }),
+  stone_mossy: M('stone', 'stone_wall', 2, { pom: 0.04, nrm: 0.8, moss: 0.7, grime: 0.6, color: '#8f8a78', keep: 0.6 }),
+  cobble: M('stone', 'cobble', 2.2, { pom: 0.03, rough: 0.72, macro: 0.7 }),
   flagstone: M('stone', 'flagstone', 3.5, { pom: 0.035, rough: 0.7 }),
   brick: M('stone', 'brick', 2, { pom: 0.02 }),
   marble: M('slab', 'marble', 2.5, { rough: 0.2, sss: 0.35, nrm: 0.4, seam: 1.25 }),

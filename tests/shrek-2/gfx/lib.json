@@ -1,9 +1,9 @@
 {
-  "stone_wall": {"tex":"stone_wall","size":2.2,"color":"#988c7a","rough":0.82,"metal":0,"kind":"stone"},
+  "stone_wall": {"tex":"stone_wall","size":2,"color":"#988c7a","rough":0.82,"metal":0,"kind":"stone"},
   "stone_castle": {"tex":"stone_castle","size":2.8,"color":"#c7b9a2","rough":0.78,"metal":0,"kind":"stone"},
   "stone_dark": {"tex":"stone_dark","size":2.4,"color":"#55514f","rough":0.75,"metal":0,"kind":"stone"},
-  "stone_mossy": {"tex":"stone_wall","size":2.2,"color":"#8f8a78","rough":0.82,"metal":0,"kind":"stone"},
-  "cobble": {"tex":"cobble","size":2.4,"color":"#a09282","rough":0.72,"metal":0,"kind":"stone"},
+  "stone_mossy": {"tex":"stone_wall","size":2,"color":"#8f8a78","rough":0.82,"metal":0,"kind":"stone"},
+  "cobble": {"tex":"cobble","size":2.2,"color":"#a09282","rough":0.72,"metal":0,"kind":"stone"},
   "flagstone": {"tex":"flagstone","size":3.5,"color":"#a39585","rough":0.7,"metal":0,"kind":"stone"},
   "brick": {"tex":"brick","size":2,"color":"#93543a","rough":0.82,"metal":0,"kind":"stone"},
   "marble": {"tex":"marble","size":2.5,"color":"#d7ccba","rough":0.2,"metal":0,"kind":"stone"},

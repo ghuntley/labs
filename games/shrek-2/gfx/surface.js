@@ -252,7 +252,7 @@ if (s2ok && s2A.y > 0.) {
     vec3 vt = vec3(dot(s2V, s2T), dot(s2V, s2Bt), dot(s2V, s2N));
     float facing = clamp(vt.z, 0., 1.);
     float n = max(4., floor(mix(float(S2_STEPS), max(4., float(S2_STEPS) * .3), facing) * (.5 + .5 * s2K) * s2Misc.w));
-    vec2 duv = -vt.xy / max(facing, .12) * D * s2PerM;
+    vec2 duv = -vt.xy / max(facing, .2) * D * s2PerM;
     float tMax = 2.;
     ${f.clip && f.form ? `if (s2E.y > 0.) {
       vec4 rate = -(s2Ex * duv.x + s2Ey * duv.y);
@@ -260,7 +260,7 @@ if (s2ok && s2A.y > 0.) {
       tMax = max(min(min(lim.x, lim.y), min(lim.z, lim.w)), 0.);
     }
     float cr = vS2F.x;
-    if (s2E.y > 0. && cr > .2 && facing < .6 && facing * facing / (2. * cr) < D) {
+    if (s2E.y > 0. && cr > .2 && cr < 12. && facing < .6 && facing * facing / (2. * cr) < D) {
       // follow the chord through a rounded shell; a ray that comes out the far side is cut away
       float len = min(2. * facing / cr, D * 10.), t0 = 0., g0 = (1. - s2H(s2Uv0)) * D; bool found = g0 <= D * .004; float sHit = 0.;
       vec2 st = -vt.xy * s2PerM;
@@ -342,7 +342,7 @@ vec2 s2Bend = vec2(0.); float s2Pool = 0.;
   float halfM = s2Half > 0. ? s2Half / max(s2PerM.x, 1e-4) : 1.;
   float bw = clamp(halfM * .3, .004, .025);
   vec4 bev = 1. - smoothstep(vec4(0.), vec4(bw), ed);
-  s2Bend = -(vec2(dot(bev, s2Ex), dot(bev, s2Ey))) * .9 * nearK;
+  s2Bend = -(vec2(dot(bev, s2Ex), dot(bev, s2Ey))) * .6 * nearK;
   float ww = clamp(halfM * .5, .01, .09) * (.4 + s2B.x);
   s2WearK = max(1. - smoothstep(0., ww, eMin + (s2wr.b - .5) * ww * 1.6 + (fine - .5) * ww * .5), vS2F.y * smoothstep(.25, .6, s2wr.b + vS2F.y * .3));
   s2Cav = max(s2Cav, vS2F.z * .6);` : ''}
