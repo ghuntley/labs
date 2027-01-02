@@ -26,7 +26,7 @@ class Leg extends Chase {
   start() {
     super.start();
     const g = this.g, o = this.o;
-    this.cutT = 0; this.cut = null; this.nextCut = o.firstCut ?? 6; this.cuts = (o.cuts || []).slice(); this.rush = 0;
+    this.cutT = 0; this.cut = null; this.nextCut = o.firstCut ?? 6; this.cuts = (o.cuts || []).slice();
     const all = g.lines(o.lines), heard = (g.flags[g.sc.id] ||= new Set()), rest = all.filter(l => !heard.has(l.id)), on = {};
     rest.forEach((l, i) => { on[i] = () => { heard.add(l.id); o.on?.[all.indexOf(l)]?.(this); }; });
     this.voice = g.over(rest, { on });
@@ -57,8 +57,6 @@ class Leg extends Chase {
     if (this.cut) { this.cutT -= dt; if (this.cutT <= 0) { this.cut = null; g.camN++; } }
     else if ((this.nextCut -= dt) <= 0 && this.cuts.length && left > 30 && !this.obs.some(b => !b.done && b.s > this.s - 1 && b.s < this.s + 18)) this.insert(this.cuts.shift(), N.chaseCutSec);
     super.tick(dt, this.cut ? { ...inp, altHeld: false } : inp);
-    const rush = this.v > 7.4 * this.pace * 1.1 ? N.chaseRush : 0;
-    if (rush !== this.rush) { this.rush = rush; g.grade({ rush }, 4); }
   }
   insert(c, sec) { this.cut = c; this.cutT = sec; this.nextCut = N.chaseCutEverySec; this.g.camN++; }
   hit(ob) { if (!this.cut) super.hit(ob); }
@@ -120,7 +118,9 @@ export default chapter({ id: 'chase', lines, games: { leg: Leg }, scenes: [
         items: [item('a9', 'Lift the sunglasses', 'g_loot0', 0), item('a5', 'Lift the cufflinks', 'g_wallet', 1), item('a4', 'Lift the tie', 'g_loot3', 2), item('a6', 'Lift the aftershave', 'g_loot2', 3), item('a8', 'Lift the radio', 'g_stereo', 4)],
         guards: [{ id: 'guard', route: [[4.2, -5.5], [1.5, -5.5], [1.5, 2.5], [4.2, 2.5]], sight: 5, speed: 0.9 }], barks: { huh: 'slip' } });
       g.hush();
-      yield g.cut(() => { spud.unfollow(); g.me.place([-1.5, 3.2, 0]); spud.place([-1.2, 2.2, 0], 'idle'); shopper.place([-0.6, 4.3, PI + 0.6]); }, 0.2);
+      yield g.cut(() => { spud.unfollow(); g.me.place([-1.5, 3.2, PI]); spud.place([-1.2, 2.2, 0], 'idle'); shopper.place([-0.6, 4.3, PI + 0.6]); }, 0.2);
+      yield g.say('haul.1-3', { on: { 1: () => spud.hold('g_loot4') } });
+      spud.hold(null); g.me.face(shopper, true);
       yield g.say('browse');
       // rumbled
       guard.place([1.5, -1, 0]).show(); guard.face(g.me, true); g.music(null); g.sfx('sting');
