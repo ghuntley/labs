@@ -13,7 +13,7 @@ const marks = {
 const walls = [
   low(1.35, -0.55, 0.6, 2.3, 0.95), box(1.35, 0.95, 0.6, 0.7, 2.4), low(1.35, -3.65, 0.6, 2.4, 0.5),
   low(-1.35, -2.9, 0.6, 2.8, 0.5), low(-1.4, -0.8, 0.5, 1.2, 0.9), low(0, -5.05, 3.2, 0.4, 0.8),
-  box(1.3, 1.6, 0.7, 0.15, 2.4, { cam: false }), box(-1.3, 1.6, 0.7, 0.15, 2.4, { cam: false }),
+  box(1.28, 1.6, 0.75, 0.15, 2.4, { cam: false }), box(-1.28, 1.6, 0.75, 0.15, 2.4, { cam: false }),
   seatc(0.68, 3.15, 0.28), seatc(-0.68, 3.15, 0.28), low(0, 3.75, 0.36, 0.8, 0.8),
 ];
 const props = {
@@ -25,7 +25,7 @@ const props = {
   fx: { at: [0, 0, 0], size: [1, 1, 1], st: { warp: 0, plaid: 0, alarm: 0, lights: 1, curtains: 0, tv: 1 } },
 };
 const shots = {
-  est: shot([0.3, 1.7, -4.7], [0, 1.2, 3], 55), cab: shot([0, 1.36, 4.7], [0, 1.14, 3], 62), wind: shot([0, 1.5, 1.9], [0, 1.45, 12], 50),
+  est: shot([0.3, 1.7, -4.7], [0, 1.2, 3], 55), cab: shot([0, 1.3, 4.8], [0, 1.22, 3], 40), wind: shot([0, 1.5, 1.9], [0, 1.45, 12], 50),
   rear: shot([0, 1.65, 1.3], [0, 1.0, -3.5], 58), tv: shot([0, 1.6, 2.6], [0, 2.05, 4.25], 42), feed: shot([0.08, 1.9, 3.4], [0.08, 2.12, 4.25], 40),
   // additions
   lounge: shot([0.9, 1.7, -4.6], [-0.3, 1.0, -1], 58), galley: shot([-0.9, 1.6, 0.3], [1.2, 1.1, -0.6], 50), door: shot([0.8, 1.5, -0.4], [-1.6, 1.2, 0.6], 50),
@@ -38,9 +38,9 @@ const shots = {
 const sky = s => ({ sky: s, noSky: false, fogSky: 0, flare: 0, rays: 0, dens: 0.0004, fogStart: 30 });
 
 export const rv = {
-  look: { base: 'rv', sat: 0.95, exp: 1.15 }, amb: 'rv', env: { ...sky('space'), neb1: [0.02, 0.025, 0.05], neb2: [0.03, 0.02, 0.04] }, outside: 'space',
+  look: { base: 'rv', sat: 0.95 }, amb: 'rv', env: { ...sky('space'), neb1: [0.02, 0.025, 0.05], neb2: [0.03, 0.02, 0.04] }, outside: 'space',
   bounds: [-1.6, -5.2, 1.6, 3.9], room: [-1.5, 0.2, -5.0, 1.5, 2.3, 4.6],
-  cam: { dist: 2.6, height: 1.5, shoulder: 0.2, pitch: 0.15 }, place: { ground: 0x6a4a2a, age: 0.6 },
+  cam: { dist: 2.6, height: 1.5, shoulder: 0.2, pitch: 0.15 }, place: { ground: 0x5e4c3a, age: 0.6 },
   walls, marks, props, shots,
   variants: {
     desert: { env: sky('day'), outside: 'desert' }, night: { env: sky('night'), outside: 'night' },

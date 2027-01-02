@@ -26,7 +26,7 @@ def load_layers(path):
 
 
 LAYERS = load_layers(os.path.join(GAME, 'js/fleet/layers.js'))
-KIND = {'std': 0, 'soft': 1, 'lit': 2, 'coat': 3, 'blink': 4, 'pulse': 5, 'flat': 6, 'glass': 7}
+KIND = {'std': 0, 'soft': 1, 'lit': 2, 'coat': 3, 'blink': 4, 'pulse': 5, 'flat': 6, 'glass': 7, 'scan': 8, 'cut': 9}
 
 
 def rgb(c):
@@ -887,10 +887,15 @@ def merge(items, layers):
     for g, m in items:
         n = len(g.P)
         P.append(g.P); N.append(g.N); UV.append(g.UV); C.append(g.C); E.append(g.E); I.append(g.I + off); off += n
-        A.append(np.tile([layers[m.layer], m.rough * 255, m.metal * 255, min(255, m.emit / 8 * 255)], (n, 1)))
+        a = np.tile([layers[m.layer], m.rough * 255, m.metal * 255, min(255, m.emit / 8 * 255)], (n, 1)).astype(float)
+        if getattr(m, 'vmetal', None) is not None: a[:, 2] = m.vmetal * 255
+        A.append(a)
         F.append(np.tile([m.wear * 255, m.grime * 255, m.chan, KIND[m.kind]], (n, 1)))
     cat_ = np.concatenate
-    return dict(P=cat_(P), N=cat_(N), UV=cat_(UV), C=cat_(C), A=cat_(A), F=cat_(F), E=cat_(E), I=cat_(I))
+    d = dict(P=cat_(P), N=cat_(N), UV=cat_(UV), C=cat_(C), A=cat_(A), F=cat_(F), E=cat_(E), I=cat_(I))
+    SK = list(dict.fromkeys(m.scan for _, m in items if getattr(m, 'scan', None)))
+    if SK: d['SK'] = SK; d['S'] = cat_([np.full(len(g.P), SK.index(m.scan) if getattr(m, 'scan', None) else -1) for g, m in items])
+    return d
 
 
 _DIRS = None
@@ -954,18 +959,25 @@ def dedup(d):
 def delta16(a): return np.diff(np.asarray(a, np.int64).T, axis=1, prepend=0).astype('<i2')
 
 
+COMPACT = [0.]  # when set, positions are stored to this many metres and normals more coarsely
+
+
 def write_mesh(pk, d, origin=(0, 0, 0)):
     d = dedup(d); P = d['P'] - np.asarray(origin)
     lo = P.min(0); ext = np.maximum(P.max(0) - lo, 1e-5)
+    if COMPACT[0]: ext = np.maximum(ext, COMPACT[0] * 65535)
     q = np.round((P - lo) / ext * 65535)
     # uv: keep within int16 range by shifting whole tiles per... global shift is unsafe across seams, so scale
     uv = d['UV']; span = max(np.abs(uv).max(), 1e-3); us = min(1024., 32000 / span)
+    nq = np.round(d['N'] * 127); C = np.round(np.clip(d['C'], 0, 1) * 255)
+    if COMPACT[0]:
+        us = min(us, 384.); nq = np.round(d['N'] * 63) * 2; C = np.minimum(255, np.round(C / 4) * 4)
     E = d['E']; fin = E[E < FAR * .5]; es = (max(fin.max(), 1e-3) if len(fin) else 1.) / 65000
     eq = np.where(E < FAR * .5, np.round(E / es), 65535)
     n = len(P); I = d['I'].ravel()
     out = {'n': n, 'lo': [float(v) for v in lo], 'ext': [float(v) for v in ext], 'us': us, 'es': float(es),
-           'p': pk.add(delta16(q)), 'nr': pk.add(np.round(d['N'] * 127).T, 'i1'), 'uv': pk.add(delta16(np.round(uv * us))),
-           'c': pk.add(np.round(np.clip(d['C'], 0, 1) * 255).T, 'u1'), 'a': pk.add(np.round(d['A']).T, 'u1'), 'f': pk.add(np.round(d['F']).T, 'u1'),
+           'p': pk.add(delta16(q)), 'nr': pk.add(nq.T, 'i1'), 'uv': pk.add(delta16(np.round(uv * us))),
+           'c': pk.add(C.T, 'u1'), 'a': pk.add(np.round(d['A']).T, 'u1'), 'f': pk.add(np.round(d['F']).T, 'u1'),
            'e': pk.add(delta16(eq))}
     if n < 65536: out['i'] = pk.add(delta16(I[:, None]))
     else: out['i'] = pk.add(np.diff(I, prepend=0).astype('<i4')); out['big'] = 1
@@ -984,12 +996,36 @@ def prepare(m):
     return meshes, lo, hi
 
 
+def scan_atlas(models, path, meta):
+    """Lay out and write the atlas of scanned props used by these models. Returns a function that remaps a merged mesh."""
+    if not any(getattr(m, 'scans', None) for m in models):
+        for s in ('_sa.webp', '_sn.webp'):
+            if os.path.exists(path + s): os.remove(path + s)
+        return lambda d: d
+    import scan
+    A = scan.Atlas()
+    for m in models: A.collect(m)
+    A.layout(); meta['scan'] = A.write(path)
+    return A.remap
+
+
 def export(build, name, owner='fleet', lods=(0, 1), lib=None, path=None, **kw):
     """build(model) is run once per level of detail."""
     t0 = time.time(); pk = Pack(); meta = {'parts': {}, 'lods': len(lods)}; report = []
+    path = path or f'{GAME}/assets/{owner}/{name}.bin'
+    built = []
+    for lod in lods:
+        m = Model(name, lod, **kw); build(m); built.append(m)
+    libs = {}
+    for key, f in (lib or {}).items():
+        libs[key] = []
+        for lod in lods:
+            lm = Model(key, lod, ao=kw.get('ao', 1), reach=None); f(lm); libs[key].append(lm)
+    remap = scan_atlas(built + [lm for l in libs.values() for lm in l], path[:-4], meta)
     for li, lod in enumerate(lods):
-        m = Model(name, lod, **kw); build(m)
+        m = built[li]
         meshes, lo, hi = prepare(m); tris = 0
+        for d in meshes.values(): remap(d)
         if li == 0:
             meta.update(lo=r3(lo), hi=r3(hi), marks=m.marks, decals=m.decals, glows=m.glows, **m.meta)
             for k, p in m.parts.items():
@@ -1009,12 +1045,10 @@ def export(build, name, owner='fleet', lods=(0, 1), lib=None, path=None, **kw):
         meta['lib'] = {}
         for key, f in lib.items():
             ent = []
-            for lod in lods:
-                lm = Model(key, lod, ao=kw.get('ao', 1), reach=None); f(lm)
+            for lm in libs[key]:
                 if not lm.cur.items: ent.append(None); continue
-                ms, _, _ = prepare(lm); ent.append(write_mesh(pk, ms['body'])[0])
+                ms, _, _ = prepare(lm); ent.append(write_mesh(pk, remap(ms['body']))[0])
             meta['lib'][key] = ent
-    path = path or f'{GAME}/assets/{owner}/{name}.bin'
     pk.save(path, meta)
     print(f'MODEL {name}: tris {report} {os.path.getsize(path) // 1024}K {time.time() - t0:.1f}s  lo {meta["lo"]} hi {meta["hi"]}', flush=True)
     return meta

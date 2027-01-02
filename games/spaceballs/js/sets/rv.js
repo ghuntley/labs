@@ -1,30 +1,29 @@
 // Inside Eagle 5.
-import { F, ON, bank, built, emitting, mood, alarmOf, swing, shown } from './stage.js';
+import { THREE, F, ON, bank, built, emitting, mood, alarmOf, swing, shown } from './stage.js';
 import { sign, ink, poster, text, fill, grad, disc, ringc, poly, scan, vignette, sweep, feedScreen, mirror, rnd } from './art.js';
 import { outside } from './outside.js';
 
-const hand = (lines, o = {}) => sign(lines, { bg: '#f2ead2', fg: '#2a2a50', f: 'marker', px: 256, ...o });
+const FWD = new THREE.Vector3();
+const hand = (lines, o = {}) => sign(lines, { bg: '#cfc6ae', fg: '#2a2a50', f: 'marker', px: 256, ...o });
 
 export const art = {
   glove: ink('GLOVES (NONE INSIDE)', '#3a3028', { px: 256 }),
   switches: ink('AUDIO   VIDEO   WIPERS', '#111', { px: 256 }),
-  secret: sign(['SECRET', 'JETS'], { bg: '#e8c020', fg: '#111', px: 160 }),
-  home: sign('Home Sweet Hyperdrive', { bg: '#e8dcc0', fg: '#8a3a20', f: 'script', border: '#6a4428', px: 512 }),
+  secret: sign(['SECRET', 'JETS'], { bg: '#b89a28', fg: '#111', px: 160 }),
+  home: ink('Home Sweet Hyperdrive', '#4a3420', { f: 'script', px: 512 }),
   mind: ink('MIND YOUR EARS', '#3a2a1a', { f: 'retro', px: 384 }),
-  biscuits: sign(['GOOD BOY', 'BISCUITS'], { bg: '#f0e0b0', fg: '#a02010', f: 'retro', px: 160, r: 0.2 }),
-  cereal: poster(['MOG', 'CRUNCH'], { cols: ['#e8b020', '#d06010', '#fff'], kind: 1, sub: 'NOW WITH GRAVY', px: 160 }),
-  chow: poster(['SPACE', 'CHOW'], { cols: ['#3060a0', '#102040', '#f0c040'], kind: 0, sub: 'FAMILY SIZE', px: 160 }),
+  biscuits: sign(['GOOD BOY', 'BISCUITS'], { bg: '#cfc09a', fg: '#a02010', f: 'retro', px: 160, r: 0.2 }),
+  cereal: poster(['MOG', 'CRUNCH'], { cols: ['#b08a30', '#a05820', '#e0d8c8'], kind: 1, sub: 'NOW WITH GRAVY', px: 160 }),
+  chow: poster(['SPACE', 'CHOW'], { cols: ['#3a5070', '#18243a', '#c8a850'], kind: 0, sub: 'FAMILY SIZE', px: 160 }),
   dishes: hand(['Dishes rota:', 'Mon - Starr', 'Tue - Starr', 'Wed - also Starr']),
   iou: hand(['OWED TO P.H.', '$1,000,000', '', 'saved: $16', '(getting there)'], { fg: '#a01818' }),
-  photo: { px: 160, draw(c, w, h) { fill(c, w, h, '#f4f0e8'); grad(c, w * 0.06, h * 0.08, w * 0.88, h * 0.7, ['#f0a050', '#c05070']); disc(c, w * 0.3, h * 0.62, w * 0.12, '#5a3a20'); disc(c, w * 0.62, h * 0.64, w * 0.12, '#c8a070'); poly(c, [[w * 0.52, h * 0.6], [w * 0.54, h * 0.38], [w * 0.6, h * 0.52]], '#c8a070'); poly(c, [[w * 0.72, h * 0.6], [w * 0.7, h * 0.38], [w * 0.64, h * 0.52]], '#c8a070'); text(c, 'best pals', 0, h * 0.8, w, h * 0.18, { f: 'marker', fill: '#334', size: 1 }); } },
+  photo: { px: 160, draw(c, w, h) { fill(c, w, h, '#cfc8b8'); grad(c, w * 0.06, h * 0.08, w * 0.88, h * 0.7, ['#f0a050', '#c05070']); disc(c, w * 0.3, h * 0.62, w * 0.12, '#5a3a20'); disc(c, w * 0.62, h * 0.64, w * 0.12, '#c8a070'); poly(c, [[w * 0.52, h * 0.6], [w * 0.54, h * 0.38], [w * 0.6, h * 0.52]], '#c8a070'); poly(c, [[w * 0.72, h * 0.6], [w * 0.7, h * 0.38], [w * 0.64, h * 0.52]], '#c8a070'); text(c, 'best pals', 0, h * 0.8, w, h * 0.18, { f: 'marker', fill: '#334', size: 1 }); } },
   jamnote: hand(['AMMO INVENTORY', 'Raspberry: 1', 'Grape: eaten', 'Marmalade: never']),
-  airlock: sign('CHECK FOR SPACE BEFORE OPENING', { bg: '#e8c020', fg: '#111', px: 384, haz: '#e8c020' }),
-  hatchl: ink(['FLOOR HATCH', 'MIND THE DROP'], '#e8c020', { px: 256, worn: true }),
-  tankl: ink(['RESERVE', 'TANK'], '#e8e0c8', { px: 192 }),
-  poster1: poster(['VISIT', 'JUPITER TWO'], { cols: ['#1a1040', '#e06030', '#f8d080'], kind: 0, sub: 'TWICE THE JUPITER', worn: true }),
-  poster2: poster(['MAWG', 'MONTHLY'], { cols: ['#204060', '#60a0c0', '#f0e0c0'], kind: 3, sub: 'FETCH OF THE YEAR', f: 'retro' }),
-  peg: { px: 192, draw(c, w, h) { fill(c, w, h, '#cfc6b0'); for (let i = 0; i < 16; i++) for (let j = 0; j < 20; j++) disc(c, (i + 0.5) * w / 16, (j + 0.5) * h / 20, 1.6, '#5a5040'); c.strokeStyle = 'rgba(40,40,40,.5)'; c.lineWidth = 2; c.strokeRect(w * 0.1, h * 0.7, w * 0.3, h * 0.08); c.strokeRect(w * 0.2, h * 0.78, w * 0.08, h * 0.15); } },
-  pizza: { px: 160, draw(c, w, h) { fill(c, w, h, '#d8b888'); disc(c, w / 2, h / 2, w * 0.42, '#b02018'); text(c, ['PIZZA', 'THE', 'HUTT'], w * 0.2, h * 0.22, w * 0.6, h * 0.56, { f: 'retro', fill: '#f8e0a0', size: 1 }); } },
+  airlock: sign('CHECK FOR SPACE BEFORE OPENING', { bg: '#b89a30', fg: '#111', px: 384, haz: '#b89a30' }),
+  hatchl: ink(['FLOOR HATCH', 'MIND THE DROP'], '#a89040', { px: 256, worn: true }),
+  tankl: ink(['RESERVE', 'TANK'], '#a8a090', { px: 192 }),
+  peg: { px: 192, draw(c, w, h) { fill(c, w, h, '#a89c84'); for (let i = 0; i < 16; i++) for (let j = 0; j < 20; j++) disc(c, (i + 0.5) * w / 16, (j + 0.5) * h / 20, 1.6, '#5a5040'); c.strokeStyle = 'rgba(40,40,40,.5)'; c.lineWidth = 2; c.strokeRect(w * 0.1, h * 0.7, w * 0.3, h * 0.08); c.strokeRect(w * 0.2, h * 0.78, w * 0.08, h * 0.15); } },
+  pizza: { px: 160, draw(c, w, h) { fill(c, w, h, '#a88c68'); disc(c, w / 2, h / 2, w * 0.42, '#802018'); text(c, ['PIZZA', 'THE', 'HUTT'], w * 0.2, h * 0.22, w * 0.6, h * 0.56, { f: 'retro', fill: '#f8e0a0', size: 1 }); } },
 };
 
 function tvIdle(c, w, h) {
@@ -38,12 +37,12 @@ function tvIdle(c, w, h) {
   scan(c, w, h); vignette(c, w, h, 0.6);
 }
 
-export default built('rv', { art, sky: 0xa08870, gnd: 0x604030, amb: 0.22, gain: 1.05, direct: 0.45, surf: { grime: 0.8, amb: 0.7, unit: 0.6 }, decalAmb: 0.2, atlas: 1024 }, (S, B, def) => {
+export default built('rv', { art, sky: 0x9c9684, gnd: 0x665a48, amb: 0.2, gain: 1.1, direct: 0.3, env: 0.6, wrap: 0.1, surf: { grime: 0.6, amb: 0.7, unit: 0.6, rim: 0.3 }, decalAmb: 0, litDecals: true, atlas: 1024 }, (S, B, def) => {
   const P = S.P, kind = def.outside || 'space';
   const out = outside(B, kind, { y: -0.7 });
   const st = bank({ door: F.doorS, hatch: F.hatchS, lever: [F.leverS, 0.1], scope: 1, tank: 0.5, glow: 1.2, glove: [0.4, 0.08], auto: 0.2, warp: 0.8, plaid: 0.5, alarm: 0.5, lights: 0.4, curtains: F.curtainS, tv: 0.3 });
   const light = mood(S), dice = swing(F.dangleK, F.dangleDamp);
-  const win = S.lights.filter(l => l.ch === 7); for (const l of win) l.base.copy(out.win).multiplyScalar(l.i * 1.5 * out.winK);
+  const win = S.lights.filter(l => l.ch === 7); for (const l of win) l.base.copy(out.win).multiplyScalar(l.i * (out.winK > 1 ? 2.2 * out.winK : 1.2 * out.winK));
   S.dim(l => l.ch === 7, 1);
   const feed = feedScreen(S, tvIdle, ['radar', 'readout', 'card', 'news', 'photo', 'shield', 'tape']);
   const mon = B.screens.main;
@@ -68,7 +67,10 @@ export default built('rv', { art, sky: 0xa08870, gnd: 0x604030, amb: 0.22, gain:
       S.chan[6] = Math.max(st.glow, st.glove * (gb.empty ? 0 : 0.6)) * (0.85 + 0.15 * Math.sin(S.t * 4));
       S.dim(l => l.ch === 6, st.glow * (0.85 + 0.15 * Math.sin(S.t * 4)));
       S.show('mess', shown(g, 'mess') && (S.st(g, 'mess').on ?? 1) > 0);
-      for (const n of ['curtainL', 'curtainR']) P[n].scale.x = 1 + st.curtains * 2;
+      // strike the dash while the lens sits over it looking aft
+      const eye = B.V.R.cam.position, fwd = B.V.R.cam.getWorldDirection(FWD), struck = !S.inFeed() && (g.cam.mode !== 'follow' || B.V.cine) && eye.z > 3.95 && fwd.z < -0.5;
+      S.show('dash', !struck);
+      for (const n of ['curtainL', 'curtainR']) P[n].scale.x = 1 + st.curtains * 1.0;
       const sh = (g.trauma || 0) * (B.V.opts?.shake ?? 1);
       P.dice.rotation.z = dice.step(dt, Math.sin(S.t * 17) * sh * F.dangleShake + Math.sin(S.t * 1.3) * 0.6);
       P.dice.rotation.x = st.warp * 0.5 + Math.sin(S.t * 1.1) * 0.03;

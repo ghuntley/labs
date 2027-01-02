@@ -2,7 +2,7 @@
 import * as THREE from '../gfx/three.js';
 import { pack } from '../app/assets.js';
 import { undelta, interleave } from '../core/pack.js';
-import { loadPack, surface, geometry, tier } from './surf.js';
+import { loadPack, loadScans, surface, geometry, tier } from './surf.js';
 import { Atlas, Quads, decalMaterial, loadFonts } from './decal.js';
 import { glows } from './glow.js';
 import { F, ON } from './feel.js';
@@ -55,8 +55,9 @@ export async function rig(path, o = {}) {
   const T = tier();
   let mat = o.mat;
   if (!mat) {
-    if (o.own) mat = surface(pk, o.surf);
-    else { const k = path + '|' + JSON.stringify(o.surf || {}) + T.detail + T.maps + T.pom; if (!sharedMats.has(k)) sharedMats.set(k, surface(pk, o.surf)); mat = sharedMats.get(k); }
+    const so = md.meta.scan ? { ...o.surf, scan: await loadScans(path, md.meta.scan) } : o.surf;
+    if (o.own) mat = surface(pk, so);
+    else { const k = path + '|' + JSON.stringify(o.surf || {}) + T.detail + T.maps + T.pom; if (!sharedMats.has(k)) sharedMats.set(k, surface(pk, so)); mat = sharedMats.get(k); }
   }
   const root = new THREE.Group(), parts = {}, levels = [], trash = [];
   const base = o.lod ?? (T.maps ? (T.detail ? 0 : 1) : 1);

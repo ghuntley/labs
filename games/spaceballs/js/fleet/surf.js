@@ -5,7 +5,7 @@
 import * as THREE from '../gfx/three.js';
 import { adopt } from '../gfx/seams.js';
 import * as GFX from '../gfx/materials.js';
-import { image, cfg } from '../app/assets.js';
+import { image, cfg, tex } from '../app/assets.js';
 import { LAYERS } from './layers.js';
 
 const GU = GFX.U || {};
@@ -71,6 +71,14 @@ export function loadPack(base = 'fleet/surf', meta = LAYERS, relief = RELIEF) {
   return packs.get(key);
 }
 
+// The atlas of scanned props that belongs to one model.
+export async function loadScans(path, info) {
+  if (!info) return null;
+  const T = tier();
+  const [a, n] = await Promise.all([tex(path + '_sa.webp', { repeat: false }), T.maps ? tex(path + '_sn.webp', { srgb: false, repeat: false }) : null]);
+  return { a, n, cut: !!info.cut };
+}
+
 const VHEAD = `
 attribute vec4 aCol; attribute vec4 aMat; attribute vec4 aFx; attribute vec4 aEdge;
 varying vec4 vCol; varying vec4 vMat; varying vec4 vFx; varying vec4 vEdge; varying vec2 vSUv; varying vec3 vO; varying vec3 vON; varying vec3 vW;
@@ -104,6 +112,9 @@ uniform vec4 uK3;     // ground height, ground grime, dust, direct-light occlusi
 uniform vec3 uTint, uDustC, uAmb, uHeat;
 varying vec4 vCol; varying vec4 vMat; varying vec4 vFx; varying vec4 vEdge; varying vec2 vSUv; varying vec3 vO; varying vec3 vON; varying vec3 vW;
 float sssK = 0.;
+#ifdef SSCAN
+uniform sampler2D tSA, tSN;
+#endif
 float sHash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 #if ${steps} > 0
 float sH(vec2 p, float l, vec2 dx, vec2 dy){ return textureGrad(tN, vec3(p, l), dx, dy).b; }
@@ -173,14 +184,29 @@ if (D > 0. && kind != 6) {
   }
 }
 #endif
-vec3 alb = textureGrad(tA, vec3(sUv, sL), dux, duy).rgb * LP.x;
-vec3 nT = vec3(.5, .5, 1.), rT = vec3(.5, 0., 0.);
-#ifdef SMAPS
-nT = textureGrad(tN, vec3(sUv, sL), dux, duy).rgb; rT = textureGrad(tR, vec3(sUv, sL), dux, duy).rgb;
+vec3 alb = vec3(1.), nT = vec3(.5, .5, 1.), rT = vec3(.5, 0., 0.), vTint = vCol.rgb;
+#ifdef SSCAN
+if (kind >= 8) {
+  vec2 auv = sUv * .125, adx = dux * .125, ady = duy * .125;
+  vec4 sa = textureGrad(tSA, auv, adx, ady); alb = sa.rgb; vTint = vec3(1.);
+  #ifdef SCUT
+  if (kind == 9 && sa.a < .45) discard;
+  #endif
+  #ifdef SMAPS
+  vec3 sn = textureGrad(tSN, auv, adx, ady).rgb; nT.xy = sn.xy; rT.x = sn.z;
+  #endif
+  LP.z = 1.;
+} else
 #endif
+{
+  alb = textureGrad(tA, vec3(sUv, sL), dux, duy).rgb * LP.x;
+  #ifdef SMAPS
+  nT = textureGrad(tN, vec3(sUv, sL), dux, duy).rgb; rT = textureGrad(tR, vec3(sUv, sL), dux, duy).rgb;
+  #endif
+}
 if (kind == 6 || kind == 7) { alb = vec3(1.); nT = vec3(.5, .5, 1.); rT.x = .5; rT.z = 0.; }
 float sRough = vMat.y + (rT.x - .5), sMetal = vMat.z, sEmit = vMat.w * vFx.z * uK.w, sAO = vCol.a;
-vec3 base = alb * vCol.rgb * uTint;
+vec3 base = alb * vTint * uTint;
 vec3 emis = vec3(0.);
 float unitS = uK.x;
 vec3 an = abs(vON); vec2 oUv = (an.x > an.y && an.x > an.z ? vO.zy : an.y > an.z ? vO.xz : vO.xy) / unitS;
@@ -248,7 +274,7 @@ if (kind == 6) {
 }
 sRough = clamp(sRough, .05, 1.);
 diffuseColor.rgb = base;
-sssK = kind == 1 ? 1. : 0.;
+sssK = kind == 1 || kind == 9 ? 1. : 0.;
 `;
 
 const FNORMAL = `
@@ -334,8 +360,10 @@ export function surface(pack, o = {}) {
     ...(x.uniforms || {}),
   };
   mat.userData.u = u; mat.userData.relief = steps > 0; mat.userData.chan = u.uChan.value;
-  const defs = `#define NL ${pack.n}\n${T.maps ? '#define SMAPS' : ''}\n${T.detail ? '#define SFULL' : ''}\n${x.defs || ''}\n`;
-  const key = `wsurf${pack.n}|${tierId()}|${steps}${shade}${+!!cut}|${x.key || ''}`;
+  const sc = o.scan;
+  if (sc) { u.tSA = { value: sc.a }; u.tSN = { value: sc.n || sc.a }; }
+  const defs = `#define NL ${pack.n}\n${T.maps ? '#define SMAPS' : ''}\n${T.detail ? '#define SFULL' : ''}\n${sc ? '#define SSCAN' : ''}\n${sc?.cut ? '#define SCUT' : ''}\n${x.defs || ''}\n`;
+  const key = `wsurf${pack.n}|${tierId()}|${steps}${shade}${+!!cut}|${sc ? (sc.cut ? 'c' : 's') : ''}|${x.key || ''}`;
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + defs + VHEAD + (x.vhead || ''))

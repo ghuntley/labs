@@ -102,22 +102,27 @@ export class Quads {
 }
 
 // Lit paint and self-lit panels in one transparent pass.
-export function decalMaterial(tex, { rough = 0.55, amb = 0, side = THREE.FrontSide } = {}) {
+export function decalMaterial(tex, { rough = 0.55, amb = 0, side = THREE.FrontSide, extra = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: tex, roughness: rough, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side });
-  const u = { sGlow: SU.sGlow, uQ: { value: new THREE.Vector4(1, 1, amb, 0) } };
+  const u = { sGlow: SU.sGlow, uQ: { value: new THREE.Vector4(1, 1, amb, 0) }, ...(extra?.uniforms || {}) };
   m.userData.u = u;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aQ; varying vec4 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ = aQ;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vQ; uniform vec4 uQ; uniform float sGlow;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aQ; varying vec4 vQ;' + (extra ? ' varying vec3 vW;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ = aQ;');
+    if (extra) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vQ; uniform vec4 uQ; uniform float sGlow;\n' + (extra ? `${extra.defs}\nvarying vec3 vW; ${extra.fhead}` : ''))
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 qc = diffuseColor.rgb * vQ.rgb; float qg = max(vQ.a, 0.);
         if (vQ.a < 0.) diffuseColor.a *= -vQ.a;
         diffuseColor.a *= uQ.y; if (diffuseColor.a < .01) discard;
         diffuseColor.rgb = qg > 0. ? qc * .15 : qc;`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += qc * (qg * uQ.x * sGlow + (qg > 0. ? 0. : uQ.z));');
+    if (extra) sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', `{ float sAO = 1., pomZ = 0.; vec3 rT = vec3(0.), base = diffuseColor.rgb, wN = inverseTransformDirection(normal, viewMatrix);
+      reflectedLight.indirectDiffuse *= ${extra.amb.toFixed(3)}; reflectedLight.indirectSpecular *= ${extra.amb.toFixed(3)};
+      ${extra.light}
+      if (qg > 0.) { reflectedLight.indirectDiffuse *= .3; reflectedLight.directDiffuse *= .3; } }`);
   };
-  m.customProgramCacheKey = () => 'wdecal';
+  m.customProgramCacheKey = () => 'wdecal' + (extra ? extra.key + extra.amb : '');
   adopt(m, 'surf');
   return m;
 }
