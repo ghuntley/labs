@@ -62,7 +62,7 @@ export async function createAnim(R) {
 // Figures without a full skeleton still speak and emote.
 function plain(fig) {
   return {
-    update(dt, a) { fig.face?.(a.face && a.face !== 'neutral' ? { [a.face]: a.faceW ?? 1 } : {}); fig.mouth?.(a.mouth || 0, a.line?.viseme); },
+    update(dt, a) { fig.face?.(a.face && a.face !== 'neutral' ? { [a.face]: a.faceW ?? 1 } : {}); const L = a.line; if (L?.visemes) fig.mouth?.(a.mouth || 0, L.viseme, L.visemes, L.stress); else fig.mouth?.(a.mouth || 0, L?.viseme); },
     reset() {}, dispose() {},
   };
 }

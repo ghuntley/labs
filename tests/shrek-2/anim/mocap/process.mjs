@@ -195,7 +195,7 @@ export async function cut(src, from, to, o = {}) {
   if (frames.length < 3) throw new Error(`${src}: empty span ${from}-${to}`);
   const { heading, origin } = anchor(mo, frames, o);
   const floor = o.floor ?? X.floorOf(mo, o.floorAll ? mo.frames : frames);
-  let fr = X.extract(mo, frames, { heading, origin, floor, root: o.root || (o.free ? 'full' : 'yaw'), free: o.free, grip: o.grip, hands: o.hands, lean: o.lean, rootMix: o.rootMix });
+  let fr = X.extract(mo, frames, { heading, origin, floor, root: o.root || (o.free ? 'full' : 'yaw'), free: o.free, grip: o.grip, hands: o.hands, lean: o.lean, rootMix: o.rootMix, even: o.evenArms });
   if (mo.kind === 'cmu' || o.smooth) X.smoothAll(fr, o.smooth ?? 1);
   const meta = {};
   let dur = (fr.length - 1) / mo.fps;

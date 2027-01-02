@@ -38,6 +38,8 @@ export async function run(ch = 'prologue') {
     ok(N.music.gain.value < 0.6, 'music not ducked ' + N.music.gain.value);
     let open = 0; const P = { ...L }; for (let t = 0; t < L.dur; t += 0.05) { P.t = t; open = Math.max(open, A.mouth(P)); }
     ok(open > 0.4 && L.words?.length > 2, 'no lip sync');
+    ok(L.beats?.length && L.visemes && P.stress >= 0, 'no blended lip sync');
+    const ahead = A.lips(L, L.beats[0][0]); ok(ahead.stress > 0.1 && Object.values(ahead.visemes).some(w => w > 0.2), 'lips(line, t)');
     ok(A.bark(bark, { pos: [0, 0, 0] }) === false, 'bark talked over a story line'); ok(D().voice.line === L && !D().voice.cut, 'story line was cut');
     A.pause(true); ok(D().voice.held, 'pause did not hold'); await sleep(200); A.pause(false); ok(D().voice.s && !D().voice.held, 'did not resume');
     A.hush(L); ok(D().voice.cut, 'hush did not cut'); return `rms ${v.toFixed(3)}`;
@@ -80,7 +82,7 @@ export async function run(ch = 'prologue') {
   await step('a real chapter drives the runtime', async () => {
     const g = new Game(makeEnv({ voice: (c, l) => A.duration(c, l), mouth: l => A.mouth(l) }), { auto: true, seed: 1 });
     const s0 = { ...D().stats }; await A.load(ch); await g.start(await loadChapter(ch), 0);
-    let mouth = 0, top = 0; const vis = new Set();
+    let mouth = 0, top = 0, stress = 0; const vis = new Set();
     for (let i = 0; i < 60 * 14; i++) {
       g.step(1 / 60); await flush();
       for (const e of g.drain()) {
@@ -88,10 +90,10 @@ export async function run(ch = 'prologue') {
         else if (e.type === 'ambience') A.ambience(e.id, e); else if (e.type === 'line') A.say(e.chapter, e.line); else if (e.type === 'lineEnd' || e.type === 'hush') A.hush(e.line);
       }
       A.update(1 / 60, { pos: g.cam.pos, fwd: g.cam.forward }, { scale: g.timeScale, g });
-      if (g.line) { mouth = Math.max(mouth, A.mouth(g.line) || 0); vis.add(g.line.viseme); }
+      if (g.line) { mouth = Math.max(mouth, A.mouth(g.line) || 0); vis.add(g.line.viseme); stress = Math.max(stress, g.line.stress || 0); }
       if (i % 6 === 0) { top = Math.max(top, M.all()); await sleep(100); }
     }
-    const s = D().stats; ok(s.lines > s0.lines, 'no lines'); ok(mouth > 0.3, 'mouth shut'); ok(top > 0.02, 'silent mix');
+    const s = D().stats; ok(s.lines > s0.lines, 'no lines'); ok(mouth > 0.3, 'mouth shut'); ok(stress > 0.1, 'no stress'); ok(top > 0.02, 'silent mix');
     g.stop(); A.stopAll(); A.unload(ch);
     return `${s.lines - s0.lines} lines, ${s.sounds - s0.sounds} sounds, visemes ${[...vis].join('')}, mix rms ${top.toFixed(3)}`;
   });

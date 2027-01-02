@@ -7,6 +7,7 @@ import { Pose, ease, seg, env, frac } from './pose.js';
 import { mix } from './body.js';
 import { L, R, breathe, sway, palmDown, palmFwd, lowElbows, outElbows, crossed, clasped, behind, guardUp, vee, onKnees, together, seated, lap, floorSit, supine, prone, kneel, squat, sprawl, astride, clamp, lerp, sin, cos, nz, TAU, C } from './shapes.js';
 import { GESTURES } from './talk.js';
+import { chatter } from './act.js';
 import { gripOf } from './hold.js';
 import { slide, grasp } from './pairs.js';
 import { clip, layer, play, MASK } from './motion.js';
@@ -174,17 +175,20 @@ function vary(P, t, every, fn, fade = 0.35) {
   ALT ||= new Pose(P.B); ALT.B = P.B; ALT.copy(P);
   fn(ALT, i - 1); fn(P, i); mix(P.v, ALT.v, P.v, ease(w));
 }
-const talker = (set, rate, extra) => (P, t, c) => {
+const babble = t => Math.max(0, sin(t * 11) * sin(t * 3.1) + sin(t * 17) * 0.2) * 0.4;
+const talker = (fam, set, rate, extra) => (P, t, c) => {
   idle(P, t, c); const b = Math.max(0, sin(t * 7)) * 0.8;
-  vary(P, t, rate, (Q, i) => GESTURES[set[i % set.length]](Q, i % 3 === 2 ? L : R, b, t)); P.nod(b * 0.05); P.jaw(c.a.line ? 0 : Math.max(0, sin(t * 11) * sin(t * 3.1)) * 0.4); extra?.(P, t, c);
+  if (c.a.line && c.me.act && T.on.talk) { extra?.(P, t, c); return; }   // a real line is performed by act.js
+  if (!chatter(P, t, c, fam, Math.max(1.3, rate * 1.2))) { vary(P, t, rate, (Q, i) => GESTURES[set[i % set.length]](Q, i % 3 === 2 ? L : R, b, t, ease(frac(t / rate) / 0.3))); P.nod(b * 0.05); }
+  P.jaw(c.a.line ? 0 : babble(t)); extra?.(P, t, c);
 };
-const TALK = { walk: 'walk', talk: 0, props: false };
-def('talk', talker(['offer', 'explain', 'open', 'offer'], 1.6), TALK);
-def('talk_calm', talker(['offer', 'self', 'rest'], 2.2), TALK);
-def('talk_excited', talker(['wide', 'open', 'raise'], 1, (P, t) => P.shift(0, Math.abs(sin(t * 6)) * 0.04, 0)), { ...TALK, face: 'grin', faceW: 0.7 });
-def('talk_angry', talker(['point', 'fist', 'chop'], 1, P => P.bend(0.1)), { ...TALK, face: 'angry', faceW: 0.8 });
-def('talk_explain', talker(['explain', 'count', 'chop', 'open'], 1.5), TALK);
-def('listen', (P, t, c) => { idle(P, t, c); P.nod(Math.max(0, sin(t * 2.5)) * 0.08 * (sin(t * 0.8) > 0.3 ? 1 : 0)); P.tilt(0.06); }, { ...STAND, free: false, talk: 1 });
+const TALK = { walk: 'walk', talk: 1, props: false };
+def('talk', talker('calm', ['offer', 'explain', 'open', 'offer'], 1.6), TALK);
+def('talk_calm', talker('warm', ['offer', 'self', 'rest'], 2.2), TALK);
+def('talk_excited', talker('bright', ['wide', 'open', 'raise'], 1, (P, t) => P.shift(0, Math.abs(sin(t * 6)) * 0.04, 0)), { ...TALK, face: 'grin', faceW: 0.7 });
+def('talk_angry', talker('angry', ['point', 'fist', 'chop'], 1, P => P.bend(0.1)), { ...TALK, face: 'angry', faceW: 0.8 });
+def('talk_explain', talker('urgent', ['explain', 'count', 'chop', 'open'], 1.5), TALK);
+def('listen', (P, t, c) => { idle(P, t, c); if (!c.life.listen) P.nod(Math.max(0, sin(t * 2.5)) * 0.08 * (sin(t * 0.8) > 0.3 ? 1 : 0)); P.tilt(0.06); }, { ...STAND, free: false, talk: 1, listen: true });
 def('arms_crossed', (P, t, c) => { P.feet(0.1, 0, 0); crossed(P); P.spine(-0.05); P.head(-0.05); if (!live(P, t, c, idleClip(c), 1, 0)) sway(P, t, c, 0.6); }, { ...UPPER, talk: 0, bear: true });
 def('hands_hips', (P, t, c) => { P.feet(0.12, 0, 0); P.akimbo(L).akimbo(R); P.spine(-0.05); if (!live(P, t, c, idleClip(c), 1, 0)) sway(P, t, c, 0.6); }, { ...UPPER, talk: 0.5 });
 def('think', (P, t, c) => { GESTURES.chin(P, R, 0, t); P.mid(L, -0.3, -0.5, 0.2); P.elbow(L, 0.6, -0.6, 0.3); P.aim(L, -1, 0, 0, 0, 1, 0); P.head(-0.1, 0.2, 0.1); P.look(0.2); sway(P, t, c, 0.5); }, { ...UPPER, face: 'focus', faceW: 0.5 });
@@ -196,15 +200,20 @@ def('read', (P, t, c) => {
 
 // ------------------------------------------------------------ sitting
 const sitAlt = (c, a) => (!a.mount && (a.data?.seat ?? 1) < c.B.leg * 0.3 ? 'sit_floor' : null);
-function chair(P, t, c, o) { seated(P, c.seat, c.mounted ? { dangle: false, floor: -P.B.legs[0].l2 * 0.9, ...o } : o); lap(P); breathe(P, t, c, 0.8); }
-def('sit', (P, t, c) => { chair(P, t, c); P.spine(0.04 + c.st.stoop * 0.5); }, { ...SEAT, alt: sitAlt });
-def('sit_talk', (P, t, c) => { chair(P, t, c); talkArms(P, t); }, { ...SEAT, talk: 0 });
+function chair(P, t, c, o, life = 'listen_seat') {
+  seated(P, c.seat, c.mounted ? { dangle: false, floor: -P.B.legs[0].l2 * 0.9, ...o } : o); lap(P); breathe(P, t, c, 0.8);
+  c.seatLife = life;
+}
+// Captured shifts of a seated body, added after the pose is set.
+const settle = (P, t, c, w = 0.8, arms = 0.12) => { if (c.seatLife && !c.life.listen) live(P, t, c, c.seatLife === 'listen_seat' && c.v % 2 ? 'listen_seat2' : c.seatLife, w, arms, true); };
+def('sit', (P, t, c) => { chair(P, t, c); P.spine(0.04 + c.st.stoop * 0.5); settle(P, t, c); }, { ...SEAT, alt: sitAlt });
+def('sit_talk', (P, t, c) => { chair(P, t, c); if (c.a.line && c.me.act && T.on.talk) return; if (!chatter(P, t, c, 'calm', 2)) talkArms(P, t); P.jaw(c.a.line ? 0 : babble(t)); }, { ...SEAT, talk: 1 });
 function talkArms(P, t) { vary(P, t, 1.7, (Q, i) => GESTURES[['offer', 'explain', 'open'][i % 3]](Q, R, Math.max(0, sin(t * 7)), t)); }
 const table = (P, c, k = 0) => { P.mids(0.85, -0.5, 0.42 + k); P.elbows(0.7, -0.6, -0.2); P.aims(-0.3, 0, 1, 0, -1, 0); P.grips(0.35); };
-def('sit_table', (P, t, c) => { chair(P, t, c); table(P, c); P.spine(0.1); }, SEAT);
+def('sit_table', (P, t, c) => { chair(P, t, c, undefined, 'listen_table'); table(P, c); P.spine(0.1); settle(P, t, c, 0.7, 0.1); }, SEAT);
 def('sit_eat', (P, t, c) => { chair(P, t, c); table(P, c); const u = frac(t / 3), k = env(u, 0.2, 0.7, 0.2); if (k > 0) { P.face(R, 0.3, lerp(-2.5, -0.5, k), lerp(1.8, 0.7, k)); P.aim(R, -0.3, 0.6, 0.6, -0.5, 0.3, -1); P.grip(R, 0.7); } P.spine(0.15); P.jaw(u > 0.5 ? Math.abs(sin(t * 10)) * 0.3 : k * 0.5); }, { ...SEAT, talk: 0.3 });
-def('sit_slump', (P, t, c) => { chair(P, t, c, { fwd: 0.15, spread: 0.18 }); P.rot(-0.18); P.spine(0.3); P.head(0.25); P.hunch(0.15); P.shrug(-0.05); P.arms(0.15, -0.8, 0.4); }, { ...SEAT, props: true, talk: 0.6 });
-def('sit_throne', (P, t, c) => { chair(P, t, c, { spread: 0.14 }); P.arms(0.3, -0.55, 0.4); P.elbows(0.6, -0.3, -1); P.aims(0, -0.2, 1, 0, -1, 0); P.spine(-0.06); P.head(-0.06); }, { ...SEAT, talk: 0.7 });
+def('sit_slump', (P, t, c) => { chair(P, t, c, { fwd: 0.15, spread: 0.18 }); P.rot(-0.18); P.spine(0.3); P.head(0.25); P.hunch(0.15); P.shrug(-0.05); P.arms(0.15, -0.8, 0.4); settle(P, t, c, 0.5); }, { ...SEAT, props: true, talk: 0.6 });
+def('sit_throne', (P, t, c) => { chair(P, t, c, { spread: 0.14 }); P.arms(0.3, -0.55, 0.4); P.elbows(0.6, -0.3, -1); P.aims(0, -0.2, 1, 0, -1, 0); P.spine(-0.06); P.head(-0.06); settle(P, t, c, 0.5, 0.05); }, { ...SEAT, talk: 0.7 });
 def('sit_drive', (P, t, c) => { chair(P, t, c, { fwd: 0.1 }); const j = sin(t * 9) * 0.015 * clamp(c.speed / 4); P.mids(0.6, -0.42 + j, 0.55); lowElbows(P); P.aims(0, 0, 1, -1, 0, 0); P.fists(); P.spine(0.12); P.v[C.hy] += j * P.B.leg; }, { ...SEAT, talk: 0.3 });
 def('sit_floor', (P, t, c) => {
   floorSit(P, c.mounted ? 0 : c.seat); P.spine(0.15);
@@ -370,7 +379,7 @@ def('shackled', (P, t, c) => {
   if (need > 0) P.v[C.hy] = Math.min(need, B.H * 0.2);
   P.arms(0.5, 0.8, 0); P.reach(L, x, y, 0.02 * B.H).reach(R, -x, y, 0.02 * B.H); P.elbows(1, -0.5, 0); P.grips(0.6);
   P.leg(L, 0.08 + w * 0.05, 0.1, 0.2, 0.8).leg(R, 0.12 - w * 0.05, 0.1, 0.3, 0.8); P.shrug(0.2); P.head(0.1); breathe(P, t, c);
-}, { lock: true });
+}, { lock: true, still: true });
 def('struggle', (P, t, c) => {
   const a = t * 11, w = sin(a), w2 = sin(a * 0.73 + 1);
   P.spine(0.05, w * 0.4, w2 * 0.15); P.shrug(0.15 + w * 0.1, 0.15 - w * 0.1); P.head(-0.1 + w2 * 0.1, -w * 0.4, 0);

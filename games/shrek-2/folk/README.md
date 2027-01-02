@@ -46,12 +46,15 @@ The runtime is a copy of the one in `cast/`, so figures behave the same way: `id
 
 ## Crowds
 
-`crowd(n, { kind, area, y, mood, face, seed })` returns `{ object, count, set(i, pos, yaw), mood(name), update(dt), dispose() }` at once. Nothing is downloaded.
+`crowd(n, { kind, area, y, mood, face, seed })` returns `{ object, count, total, set(i, pos, yaw), at(i), mood(name), look(p), update(dt), dispose() }` at once. Bodies and motion stream in; `folk.ready()` waits for them and `folk.preload(['crowd:town'])` starts early.
 
 - Kinds: `town gala elves` (hazmat suits) `workers` (elves in overalls) `mob guards tavern`. Unknown kinds use `town`.
-- Moods: `idle walk cheer gasp dance panic applaud bow`. Changes blend over about half a second, staggered per member.
-- Members fill `area` (`[x0, z0, x1, z1]`) on their own. `face` is a yaw in radians or a point `[x, y, z]`.
+- Moods: `idle walk cheer gasp dance panic applaud bow`. Each member picks among several clips, keeps its own timing and reacts a moment after its neighbours.
+- Members fill `area` (`[x0, z0, x1, z1]`) on their own, packing toward what they watch. `face` is a yaw in radians or a point `[x, y, z]`; without it a strip of onlookers turns to the open side.
 - `walk` strolls along the long side of the area and `panic` dashes around near home. A crowd whose parent group moves runs along with it.
+- With the game context that `V.people.crowd` passes (`g`, `world`, `stage`), members stand clear of scenery, step aside for actors, watch whoever holds the scene and stay out of close shots. Where the film is packed, more people appear than asked for on `medium` and above; `count` stays `n` and `total` tells how many stand there.
+- Extra options: `density` (multiplier), `look` (a point to watch), `exact` (keep every `set` position and never hide members), `props: false`, `clear: false` (do not clear the line of sight).
+- `set` before the first update on nearly every member inside `area` is read as a scatter and replaced by the arranged layout when game context is present. Pass `exact: true` to keep it.
 
 ## Cost
 
@@ -60,13 +63,13 @@ The runtime is a copy of the one in `cast/`, so figures behave the same way: `id
 | Figure, close-up | 6k–14k (median 10k) | 1–3 |
 | Figure, middle level | 3k–7k (median 5k) | 1–3 |
 | Figure, far | 1.2k–2.9k (median 2k) | 1–3 |
-| Crowd member | 300–650 | 1–2 per crowd |
+| Crowd member | 2400 / 1000 / 450 by distance | 1 for all crowds of a kind, plus shadows |
 
 Full detail is kept for close-ups. Distant faces blend less often, cloth stops simulating and eyes are hidden. Low quality tiers start at a coarser level. Thresholds live in `runtime/tuning.js`.
 
 ## Rendering
 
-One `MeshStandardMaterial` per texture atlas, extended through `onBeforeCompile`, with the same skin, cloth, hair and metal response as cast. Baked colour, normal, roughness and occlusion maps, tiled detail normals, and per-figure dye. Both eyes share one draw. Crowds are instanced and posed in the vertex shader. Rim, fill and bounce light come from the game renderer through `R.shade` and `R.extend`.
+One `MeshStandardMaterial` per texture atlas, extended through `onBeforeCompile`, with the same skin, cloth, hair and metal response as cast. Baked colour, normal, roughness and occlusion maps, tiled detail normals, and per-figure dye. Both eyes share one draw. Crowds share one draw per pack: poses are evaluated on the CPU for visible members and skinned in the vertex shader. The `min` tier, and any failed load, uses the older instanced figures. Rim, fill and bounce light come from the game renderer through `R.shade` and `R.extend`.
 
 ## Building and testing
 
@@ -74,7 +77,8 @@ One `MeshStandardMaterial` per texture atlas, extended through `onBeforeCompile`
 python3 tests/shrek-2/folk/build.py [family ...]          # needs numpy scipy pillow xatlas fast_simplification, g++, meshoptimizer
 node --test tests/shrek-2/folk/folk.test.mjs
 node tests/shrek-2/folk/shoot.mjs doris,guard@2 /tmp/a.jpg --set lineup
-node tests/shrek-2/folk/shoot.mjs crowd /tmp/c.jpg --views town:20:cheer,gala:20:dance
+python3 tests/shrek-2/folk/crowd/build.py [pack ...]      # derives crowd packs from the built folk packs
+node tests/shrek-2/folk/crowd/shoot.mjs town /tmp/c.jpg --lineup --clips idle,cheer
 ```
 
 Families live in `tests/shrek-2/folk/fam/`. `lib/bases.py` defines bodies and faces, `lib/garb.py` and `lib/roles.py` hold costume recipes, and `lib/gear.py` holds hair, beards and hats.

@@ -85,56 +85,66 @@ def blur(a, r):
 
 # ------------------------------------------------------------------ dance floor
 def medallion():
-    S = 2048; c = S / 2
-    y, x = np.mgrid[0:S, 0:S].astype(np.float32); x = (x - c) / c; y = (y - c) / c
-    r = np.hypot(x, y); a = np.arctan2(y, x)
-    aa = 1.5 / c
-    band = lambda r0, r1: np.clip((r - r0) / aa, 0, 1) * np.clip((r1 - r) / aa, 0, 1)
-    cream, sand, rose, terra, slate, umber = arr('#cdbfa8'), arr('#b3a48e'), arr('#a8907c'), arr('#8c7466'), arr('#7a726c'), arr('#6e6058')
-    col = np.zeros((S, S, 3), np.float32) + cream
-    seam = np.zeros((S, S), np.float32); hgt = np.ones((S, S), np.float32); tone = np.zeros((S, S), np.float32)
+    """Inlay masks for the crest in the middle of the dance floor, read by view/paving.js.
+    R: the shield. G: the device on it (keep, towers, river). B: the sun's rays. Each is softened so the
+    shader can find its edge. The square spans 8 m, its top toward the palace."""
+    S = 1024; k = 2; N = S * k; c = N / 2; u = N / 8.0
+    P = lambda x, y: (c + x * u, c - y * u)
 
-    def put(m, k):
-        nonlocal col
-        col = col * (1 - m[..., None]) + k * m[..., None]
-    rng = np.random.default_rng(4)
-    rings = [(0.0, 0.12, 8, cream), (0.12, 0.22, 16, cream), (0.22, 0.32, 24, cream), (0.32, 0.42, 32, cream * 0.97), (0.42, 0.47, 48, sand),
-             (0.47, 0.73, 24, terra), (0.73, 0.78, 64, sand), (0.78, 0.86, 56, rose), (0.86, 0.94, 64, sand * 0.95), (0.94, 1.2, 72, umber)]
-    for j, (r0, r1, n, k) in enumerate(rings):
-        seg = (a / TAU + 0.5) * n + (j % 2) * 0.5; i = np.floor(seg).astype(int) % n; f = seg - np.floor(seg)
-        m = band(r0 - (1 if r0 == 0 else 0), r1)
-        put(m, k)
-        tone += m * (rng.random(n)[i] - 0.5) * 0.14
-        seam = np.maximum(seam, m * np.clip(1 - np.minimum(f, 1 - f) * (TAU / n) * r / (aa * 2.0), 0, 1) * (r > 0.03))
-        seam = np.maximum(seam, np.clip(1 - np.abs(r - r1) / (aa * 2), 0, 1))
-    n = 12; seg = (a / TAU + 0.5) * n; f = (seg - np.floor(seg) - 0.5) * (TAU / n) * 0.60
-    d = np.hypot(f, r - 0.60)
-    dm = np.clip((0.085 - d) / aa, 0, 1); put(dm, cream * 0.95); put(np.clip((0.06 - d) / aa, 0, 1), sand * 1.05)
-    seam = seam * (1 - dm)
-    for rr in (0.085, 0.06):
-        seam = np.maximum(seam, np.clip(1 - np.abs(d - rr) / (aa * 2), 0, 1))
-    # faint compass in the centre
-    k = 8; seg = (a / TAU + 0.5) * k; f = seg - np.floor(seg); t = np.abs(f - 0.5) * 2
-    edge = 0.08 + 0.2 * (1 - t) ** 2.0
-    sm = np.clip((edge - r) / aa, 0, 1)
-    put(sm * (f < 0.5) * 0.8, rose); put(sm * (f >= 0.5) * 0.8, sand)
-    seam = np.maximum(seam * (1 - sm * 0.7), np.clip(1 - np.abs(r - edge) / (aa * 2), 0, 1))
-    mar = tiled('marble', S, S, 3).mean(2); mar = (mar - mar.mean()) * 2.2
-    big = noise(S, S, 6, 3) - 0.5
-    col = col * (1 + mar[..., None] * 0.6 + tone[..., None] + big[..., None] * 0.16)
-    col *= (1 - seam[..., None] * 0.4)
-    save('medallion', img(col).filter(ImageFilter.GaussianBlur(0.8)))
-    hgt = 1 - blur(seam, 1.2) * 0.9 - (noise(S, S, 64, 9, 2) * 0.08)
-    save('medallion_h', hgt[::2, ::2])
-    rough = 0.3 + (noise(S // 2, S // 2, 10, 5) - 0.5) * 0.25 + blur(seam, 1)[::2, ::2] * 0.5
-    save('medallion_r', rough)
+    def layer(fn, soft=5):
+        m = Image.new('L', (N, N), 0); fn(ImageDraw.Draw(m))
+        return m.resize((S, S), Image.LANCZOS).filter(ImageFilter.GaussianBlur(soft))
+
+    def shield(d, s=1.0, fill=255):
+        w, top, mid, tip = 2.75 * s, 2.55 * s, 0.5 * s, -3.45 * s
+        side = []
+        for i in range(41):
+            t = i / 40
+            side.append((w * (1 - t ** 2.2) ** 0.85, mid + (tip - mid) * t))
+        crown = [(w * (1 - 2 * i / 20), top + 0.12 * s * math.cos((i / 20 - 0.5) * math.pi)) for i in range(21)]
+        d.polygon([P(x, y) for x, y in crown + [(-x, y) for x, y in side] + side[::-1]], fill=fill)
+
+    def tower(d, x, w, y0, y1, merlons=3):
+        d.rectangle([*P(x - w / 2, y1), *P(x + w / 2, y0)], fill=255)
+        cw = w * 1.22; d.rectangle([*P(x - cw / 2, y1 + 0.16), *P(x + cw / 2, y1 - 0.04)], fill=255)
+        mw = cw / (merlons * 2 - 1)
+        for i in range(merlons):
+            x0 = x - cw / 2 + i * 2 * mw; d.rectangle([*P(x0, y1 + 0.34), *P(x0 + mw, y1 + 0.1)], fill=255)
+
+    def arch(d, x, w, y0, y1, fill=0):
+        d.rectangle([*P(x - w / 2, y1 - w / 2), *P(x + w / 2, y0)], fill=fill)
+        d.ellipse([*P(x - w / 2, y1), *P(x + w / 2, y1 - w)], fill=fill)
+
+    def device(d):
+        y0 = -1.25
+        tower(d, 0, 2.3, y0, -0.45, 7)
+        tower(d, 0, 0.78, y0, 0.85, 3)
+        for q in (-1, 1):
+            tower(d, q * 0.85, 0.5, y0, 0.2, 3); tower(d, q * 1.45, 0.42, y0, -0.6, 3)
+            arch(d, q * 0.85, 0.13, -0.35, -0.05)
+        arch(d, 0, 0.62, y0 - 0.1, -0.55); arch(d, 0, 0.16, 0.2, 0.58)
+        for j, (yy, th) in enumerate(((-1.75, 0.17), (-2.3, 0.13))):
+            xs = np.linspace(-3, 3, 80); wave = lambda x: yy + 0.1 * math.sin(x * 2.6 + j * 0.8)
+            d.polygon([P(x, wave(x) + th) for x in xs] + [P(x, wave(x) - th) for x in xs[::-1]], fill=255)
+
+    def rays(d):
+        ox, oy = 0, -0.9
+        # broad wedges fanning out behind the keep
+        for i in range(6):
+            a = math.radians(15 + i * 30); h = math.radians(7.5)
+            d.polygon([P(ox, oy), P(ox + math.cos(a - h) * 6, oy + math.sin(a - h) * 6), P(ox + math.cos(a + h) * 6, oy + math.sin(a + h) * 6)], fill=255)
+
+    inner = layer(lambda d: shield(d, 0.9), 0)
+    R_ = layer(shield); G_ = ImageChops.multiply(layer(device, 0), inner).filter(ImageFilter.GaussianBlur(5))
+    B_ = ImageChops.multiply(layer(rays, 0), inner).filter(ImageFilter.GaussianBlur(5))
+    Image.merge('RGB', (R_, G_, B_)).save(os.path.join(SHARED, 'crest.webp'), quality=90)
 
 
 # ------------------------------------------------------------------ clock
 def clock():
     S = 1024; c = S / 2
     y, x = np.mgrid[0:S, 0:S].astype(np.float32); r = np.hypot(x - c, y - c) / c
-    base = arr('#f2dcae')[None, None] * (1.05 - 0.35 * r[..., None] ** 2) * (0.94 + 0.12 * noise(S, S, 8, 2)[..., None])
+    base = arr('#e8c48c')[None, None] * (1.05 - 0.35 * r[..., None] ** 2) * (0.94 + 0.12 * noise(S, S, 8, 2)[..., None])
     im = img(base).convert('RGBA'); d = ImageDraw.Draw(im); ink = C('#2a1c14'); g = C('#9a6a28')
     for rr, w, k in ((0.97, 14, ink), (0.90, 5, ink), (0.60, 6, g), (0.57, 2, g)):
         d.ellipse([c - rr * c, c - rr * c, c + rr * c, c + rr * c], outline=k, width=w)
@@ -188,58 +198,6 @@ def strokes(im, n=4000, seed=1, L=18, w=5, amt=0.25):
         an = rng.uniform(-0.5, 0.5); l = L * rng.uniform(0.5, 1.5)
         d.line([x, y, x + math.cos(an) * l, y + math.sin(an) * l], fill=c, width=w)
     return out
-
-
-def backdrop():
-    W, H = 1536, 1024
-    y = np.linspace(0, 1, H)[:, None, None]; x = np.linspace(0, 1, W)[None, :, None]
-    stops = [(0, '#3a2c6a'), (0.3, '#7a4a8a'), (0.52, '#d0708a'), (0.66, '#f4a070'), (0.75, '#ffd090')]
-    col = np.zeros((H, W, 3), np.float32)
-    for (a, ca), (b, cb) in zip(stops, stops[1:]):
-        t = np.clip((y - a) / (b - a), 0, 1); m = ((y >= a) & (y <= b + (1 if b == stops[-1][0] else 0)))
-        col = np.where(m, arr(ca) * (1 - t) + arr(cb) * t, col)
-    col = np.broadcast_to(col, (H, W, 3)).copy()
-    sun = np.exp(-(((x - 0.42) * 1.5) ** 2 + (y - 0.68) ** 2) * 9)
-    col += sun * arr('#ffb070') * 0.5
-    cl = noise(W, H // 4, 5, 11, 5); cl = np.asarray(img(cl).resize((W, H), Image.BICUBIC), np.float32)[..., None] / 255
-    cm = np.clip((cl - 0.5) * 4, 0, 1) * np.clip(1.2 - y * 1.6, 0, 1)
-    col = col * (1 - cm * 0.7) + cm * 0.7 * (arr('#ff9a90') * (0.5 + y) + arr('#402050'))
-    im = img(col).convert('RGBA'); d = ImageDraw.Draw(im, 'RGBA')
-    rng = random.Random(5)
-
-    def hills(base, amp, f, ph, c):
-        pts = [(0, H)] + [(i, H * (base + amp * math.sin(i / W * f + ph) + amp * 0.4 * math.sin(i / W * f * 2.7 + ph * 2))) for i in range(0, W + 16, 16)] + [(W, H)]
-        d.polygon(pts, fill=C(c))
-    hills(0.66, 0.04, 7, 1, '#8a6a90'); hills(0.71, 0.05, 5, 3, '#5e6a78'); hills(0.78, 0.05, 4, 5, '#4a6a58')
-    # lake
-    d.polygon([(0, H * 0.80), (W, H * 0.79), (W, H * 0.9), (0, H * 0.92)], fill=C('#c88a90'))
-    for _ in range(160):
-        yy = rng.uniform(0.8, 0.9) * H; xx = rng.gauss(0.42, 0.12) * W; l = rng.uniform(10, 70)
-        d.line([xx, yy, xx + l, yy], fill=C('#ffd8a0', 150), width=3)
-    # hill with a temple
-    d.ellipse([W * 0.52, H * 0.70, W * 1.1, H * 1.1], fill=C('#3e5a44'))
-    tx, ty = W * 0.72, H * 0.715; s = 150; st = C('#e8c8b0'); sh = C('#a07a80')
-    d.rectangle([tx - s * 0.62, ty - 14, tx + s * 0.62, ty + 10], fill=sh); d.rectangle([tx - s * 0.55, ty - 26, tx + s * 0.55, ty - 12], fill=st)
-    for i in range(6):
-        cx = tx - s * 0.45 + i * s * 0.18; d.rectangle([cx - 7, ty - s * 0.95, cx + 7, ty - 24], fill=st); d.rectangle([cx + 2, ty - s * 0.95, cx + 7, ty - 24], fill=sh)
-    d.rectangle([tx - s * 0.56, ty - s * 1.08, tx + s * 0.56, ty - s * 0.93], fill=st)
-    d.pieslice([tx - s * 0.52, ty - s * 1.5, tx + s * 0.52, ty - s * 0.62], 180, 360, fill=st)
-    d.pieslice([tx - s * 0.1, ty - s * 1.42, tx + s * 0.52, ty - s * 0.7], 270, 360, fill=sh)
-    d.ellipse([tx - 9, ty - s * 1.6, tx + 9, ty - s * 1.47], fill=C('#f0c060'))
-    hills(0.9, 0.04, 6, 2, '#2e4a34')
-
-    def tree(x0, y0, h, c1, c2):
-        d.polygon([(x0 - h * 0.04, y0), (x0 + h * 0.04, y0), (x0 + h * 0.02, y0 - h * 0.6), (x0 - h * 0.02, y0 - h * 0.6)], fill=C('#3a2a28'))
-        for _ in range(70):
-            a = rng.uniform(0, TAU); rr = rng.random() ** 0.6 * h * 0.3; px, py = x0 + math.cos(a) * rr, y0 - h * 0.72 + math.sin(a) * rr * 0.9; q = h * rng.uniform(0.05, 0.1)
-            d.ellipse([px - q, py - q, px + q, py + q], fill=C(c2 if (py < y0 - h * 0.8 and rng.random() < 0.6) else c1))
-    for tx_, h in ((0.08, 620), (0.2, 380), (0.93, 640), (0.86, 300), (0.3, 160), (0.56, 130)):
-        tree(W * tx_, H * (0.98 if h > 300 else 0.86), h, '#26382e', '#5a6a48')
-    for _ in range(500):
-        px, py = rng.uniform(0, W), rng.uniform(0.9, 1) * H; q = rng.uniform(2, 6)
-        d.ellipse([px - q, py - q, px + q, py + q], fill=C(rng.choice(['#e88aa0', '#f0d080', '#f0e8e0', '#c06080'])))
-    im = strokes(im.filter(ImageFilter.GaussianBlur(1.5)), 9000, 3, 22, 6, 0.35)
-    save('backdrop', im)
 
 
 # ------------------------------------------------------------------ foliage atlas
@@ -551,7 +509,9 @@ def proptex():
     save('gingham', (arr('#f0e8d8') * (1 - a[..., None] / 2) + arr('#b02a2a') * (a[..., None] / 2)) * (0.6 + 0.4 * t))
 
 
-JOBS = dict(medallion=medallion, clock=clock, banner=banner, backdrop=backdrop, foliage=foliage, window=window, gallery=gallery, tapestry=tapestry, crest=crest, keys=keys, signs=all_signs, proptex=proptex)
+JOBS = dict(medallion=medallion, clock=clock, banner=banner, foliage=foliage, window=window, gallery=gallery, tapestry=tapestry, crest=crest, keys=keys, signs=all_signs, proptex=proptex)
 if __name__ == '__main__':
+    sys.modules['paint'] = sys.modules[__name__]
+    import paint2; JOBS.update(paint2.JOBS)
     for j in sys.argv[1:] or JOBS:
         JOBS[j](); print('painted', j)

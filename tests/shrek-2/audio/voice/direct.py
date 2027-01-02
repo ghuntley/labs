@@ -526,6 +526,7 @@ def job(ch, l, refs, voice=None, salt=0, extra=''):
     takes.append(take(6, '', unstutter(bare), **{'if': 'last'}, opt={'temperature': 0.8, 'top_p': 0.85}))
 
     want = list(dict.fromkeys([unstutter(tidy(l['text'])), unstutter(text), text]))
+    if re.search(r'\brawr\b', text, re.I): want.append(re.sub(r'\brawr\b', 'raw', text, flags=re.I))
     j = dict(id=jid, ch=ch, line=l['id'], who='narr' if narr else l['who'], voice=v, mood=mood, gm=gm, k=k, want=want, words=words, exp=round(exp, 2), takes=takes, min=n0,
              dir=d1, plain=text, g=f'{v}{zlib.crc32(jid.encode()) % 6}', db=round(max(-5, min(3.5, db)), 1))
     j['own'] = bool(P['note'])
@@ -552,9 +553,9 @@ def job(ch, l, refs, voice=None, salt=0, extra=''):
         j['wild'] = True; j['simadj'] = -0.08; j['mosadj'] = -0.5
         if mood == 'sing': bump += 0.1; j['slack'] = 5; j['cap'] = round(min(40, exp * 2.8 + 4), 1)
     if noise or P.get('retch'): j['noise'] = True; j['cap'] = round(exp * 2.5 + 2.5, 1)
-    if noise: j.update(tol=1.0, slack=20)
+    if noise: j.update(tol=9, slack=99)
     if P.get('retch'): j.update(wild=True, simadj=-0.15, mosadj=-1.2); bump += 0.5
-    if bump: j['tol'] = round(min(0.6, tol + bump), 2)
+    if bump and not noise: j['tol'] = round(min(0.6, tol + bump), 2)
     if mood in TYPICAL and words > 2 and not bark and not j.get('noise') and ((lead and mood in STRONG and power >= 0.5) or power >= 0.75):
         j['floor'] = round(max(-0.3, min(0.4, TYPICAL[mood] * k - 0.95)), 2)
     j['max'] = 3 if bark else 5 if lead or big else 4

@@ -8,7 +8,7 @@ import { smooth } from '../../../core/math.js';
 const SPAN = 120;
 
 export async function build(ctx) {
-  const S = await setup(ctx, ['arr-cabin', 'city']);
+  const S = await setup(ctx, ['arr-cabin', 'kingdom']);
   placeAll(S.kit, S.root);
   await sky(S);
   // The world slides away northward behind the carriage.
