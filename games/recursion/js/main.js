@@ -255,7 +255,7 @@ async function caseEvents() {
       case 'ready': cues.push(side[5]); cues = cues.filter(Boolean); break;
       case 'warn': bark(Math.random() < 0.5 ? 4 : 11, true); break;
       case 'wrong': hud.toast('Wrong person', 'Twenty seconds lost.', 'bad', 3); bark(6, true); break;
-      case 'echo': hud.pop(SIDE[c.side]); break;
+      case 'echo': hud.pop(SIDE[c.side]); if (!c.hinted) { c.hinted = true; bark(9); } break;
       case 'over': {
         const s = cap('kase', e.score), d = bookmark();
         hud.card(e.won ? 'Case closed' : 'Too late', NAMES[K_.names[K_.who]], e.won ? `${fmt(s)} points` : 'used the chair and rewrote the past.', 8);
