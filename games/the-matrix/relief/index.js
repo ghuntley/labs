@@ -138,10 +138,10 @@ export async function install(R) {
     const f = finishOf({ lib: c.id, name: c.id, raw, sss: c.P?.[23] || 0, double: m.side === THREE.DoubleSide });
     if (!f) return null;
     const saved = c.relief || {}, o = parse(raw), given = k => o && typeof o === 'object' && o[k] !== undefined;
-    f.keepG = 0.35; f.keepW = 0.3;
-    // Grime and wear an author set through the library's own parameters steer this layer.
-    if (saved.grime !== undefined && !given('weather')) { f.keepG = 0.5; f.weather = saved.grime > 0 ? clamp(f.weather * 0.5 + saved.grime) : 0; }
-    if (saved.wear !== undefined && !given('wear')) { f.keepW = 0.5; f.wear = saved.wear > 0 ? clamp(Math.max(f.wear * 0.7, saved.wear * 1.2)) : 0; }
+    f.keepG = TUNE.keepGrime[0]; f.keepW = TUNE.keepWear[0];
+    // Grime and wear an author set through the library's own parameters stay, and steer this layer.
+    if (saved.grime !== undefined && !given('weather')) { f.keepG = TUNE.keepGrime[1]; f.weather = saved.grime > 0 ? clamp(f.weather * 0.5 + saved.grime * 0.7) : 0; }
+    if (saved.wear !== undefined && !given('wear')) { f.keepW = TUNE.keepWear[1]; f.wear = saved.wear > 0 ? clamp(Math.max(f.wear * 0.7, saved.wear * 1.2)) : 0; }
     if (def.wearColor) { f.wearColor = [c.P[16], c.P[17], c.P[18]]; if (def.wearMetal) f.style = 1; }
     if (def.porous !== undefined) f.porous = def.porous;
     if (c.masks) { f.keepG = f.keepW = 1; }
@@ -164,10 +164,11 @@ export async function install(R) {
     if (!pom) return;
     const key = MATLIB[c.id]?.tex;
     // Sets without a cleaned height map fall back on the height in their normal map.
+    a.set([0.3, 0.5, 0.7, 0.9], 32);
     if (HEIGHTS[key] === undefined) { r.blue = true; a[7] = 0.6; a[28] = 1; a[31] = 1; return; }
     const h = r.hm = tex.height(key, T.heightPx);
     a[1] = 1; a[2] = 0; a[7] = HEIGHTS[key];
-    r.onH = () => { a[0] = h.ready ? pom.depth : 0; a[31] = h.ready ? 1 : 0; };
+    r.onH = () => { a[0] = h.ready ? pom.depth : 0; a[31] = h.ready ? 1 : 0; if (h.ready && h.levels) a.set(h.levels, 32); };
     h.users.add(r.onH); r.onH();
   }
 

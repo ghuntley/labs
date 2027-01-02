@@ -81,6 +81,8 @@ def scratches():
     im = Image.new('L', (N * S, N * S), 0)
     dr = ImageDraw.Draw(im)
 
+    grip = None
+
     def line(pts, w, v):
         for ox in (-1, 0, 1):
             for oy in (-1, 0, 1):
@@ -90,26 +92,27 @@ def scratches():
                     continue
                 n = len(q) - 1
                 for i in range(n):
-                    t = np.sin((i + 0.5) / n * np.pi) ** 0.6
+                    t = np.sin((i + 0.5) / n * np.pi) ** 0.8 * grip[i]
                     dr.line([q[i], q[i + 1]], fill=int(255 * v * t), width=w)
 
     def scratch(x, y, ang, L, bend, w, v):
-        n = max(4, int(L / 8))
+        nonlocal grip
+        n = max(4, int(L / 5))
+        # pressure wavers along the stroke, so no scratch is one even line
+        grip = np.clip(0.65 + 0.35 * np.sin(np.arange(n) * rng.uniform(0.3, 1.1) + rng.uniform(0, 6.28)) + rng.normal(0, 0.15, n), 0.15, 1)
         pts = []
         for i in range(n + 1):
             pts.append((x, y))
-            ang += bend / n + rng.normal(0, 0.01)
+            ang += bend / n + rng.normal(0, 0.02)
             x += np.cos(ang) * L / n; y += np.sin(ang) * L / n
         line(pts, w, v)
 
-    for _ in range(150):
-        scratch(*rng.uniform(0, N, 2), rng.uniform(0, 6.28), rng.uniform(20, 160), rng.normal(0, 0.5), int(rng.choice([2, 2, 3])), rng.uniform(0.3, 1))
-    for _ in range(14):  # long gouges
-        scratch(*rng.uniform(0, N, 2), rng.uniform(0, 6.28), rng.uniform(180, 380), rng.normal(0, 0.6), 3, rng.uniform(0.6, 1))
-    for _ in range(22):  # scuffed clusters
+    for _ in range(260):  # 2 to 14 cm
+        scratch(*rng.uniform(0, N, 2), rng.uniform(0, 6.28), 12 + 78 * rng.random() ** 2, rng.normal(0, 0.35), int(rng.choice([2, 2, 3])), rng.uniform(0.3, 1))
+    for _ in range(30):  # scuffed clusters
         cx, cy = rng.uniform(0, N, 2); a = rng.uniform(0, 6.28)
-        for _ in range(rng.integers(8, 22)):
-            scratch(cx + rng.normal(0, 22), cy + rng.normal(0, 22), a + rng.normal(0, 0.12), rng.uniform(15, 70), rng.normal(0, 0.2), 2, rng.uniform(0.15, 0.6))
+        for _ in range(rng.integers(8, 20)):
+            scratch(cx + rng.normal(0, 16), cy + rng.normal(0, 16), a + rng.normal(0, 0.15), rng.uniform(10, 50), rng.normal(0, 0.2), 2, rng.uniform(0.2, 0.7))
     im = im.resize((N, N), Image.LANCZOS)
     return np.clip(np.asarray(im).astype(np.float32) / 255 * 1.3, 0, 1)
 

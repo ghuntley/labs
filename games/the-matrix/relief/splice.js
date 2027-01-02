@@ -86,7 +86,7 @@ function tail(fs, T, o, world) {
 function lib(fs, T, o) {
   if (!fs.includes('/*mx:uv*/') || !fs.includes('/*mx:surface*/')) return null;
   o = { ...o, lib: true, anti: T.level >= 2 };
-  fs = head(fs, pars(T, o) + 'float rlFill = 0.0, rlCurv = 0.0;\n' + (o.sss ? '#undef mxSSS\n#define mxSSS 0.0\n' : ''));
+  fs = head(fs, pars(T, o) + 'float rlFill = 0.0, rlCurv = 0.0, rlCover = 0.0;\n' + (o.sss ? '#undef mxSSS\n#define mxSSS 0.0\n' : ''));
   let code = START + (o.cut ? EDGES : '');
   if (o.finish) code += CURV('vMxN', 'dFdx(vMxW)', 'dFdy(vMxW)') + (o.anchor ? FRAME() : '');
   let surf = '';
@@ -122,11 +122,12 @@ ${hasNoise ? 'vec3 rlNz = texture(mxNoise, mxPl * 0.043 + 0.17).rgb, rlNz2 = tex
       float gate = smoothstep(0.85, 0.97, mxNw.y) * smoothstep(0.2, 0.6, wet);
       float over = lvl - cover - 0.025;
       // water stands in the joints just outside a puddle and covers the tops inside it
-      rlWater = clamp(rlM[1].w + over / ${f(TUNE.puddleFill)}, 0.0, 1.0) * smoothstep(-0.12, -0.04, over) * gate;
+      rlCover = smoothstep(${f(-TUNE.puddleFill[0])}, ${f(TUNE.puddleFill[1])}, over) * gate;
+      rlWater = rlLevel(rlCover);
       rlFill = gate;
     }` : ''}
     tuv += rlMarch(tuv, D, c);
-    if (rlWater > 0.0) rlShK *= 1.0 - smoothstep(0.3, 0.9, rlWater);
+    if (rlCover > 0.0) rlShK *= 1.0 - smoothstep(0.3, 0.9, rlCover);
   }
 }`;
     fs = fs.replace('vec2 dx = dFdx(tuv), dy = dFdy(tuv);', 'vec2 dx = rlDx, dy = rlDy;');
@@ -134,7 +135,7 @@ ${hasNoise ? 'vec3 rlNz = texture(mxNoise, mxPl * 0.043 + 0.17).rgb, rlNz2 = tex
     if (puddles) {
       const at = 'mxPuddle = smoothstep(cover, cover + 0.05, 1.0 - lvl + 0.0) * smoothstep(0.85, 0.97, up) * smoothstep(0.2, 0.6, wet);';
       fs = fs.replace(at, `${at}
-      if (rlFill > 0.0) { float hh = rlNorm(rlRaw(tuv, rlLod)); mxPuddle = mix(mxPuddle, smoothstep(-0.03, 0.05, rlWater - hh) * step(0.001, rlWater) * rlFill, rlAmt); }`);
+      if (rlFill > 0.0) { float hh = rlNorm(rlRaw(tuv, rlLod + 0.5)), band = 0.012 + (rlM[8].w - rlM[8].x) * 0.08; mxPuddle = mix(mxPuddle, max(smoothstep(-band, band, rlWater - hh), smoothstep(0.9, 1.0, rlCover)) * smoothstep(0.0, 0.04, rlCover) * rlFill, rlAmt); }`);
     }
   }
   fs = fs.replace('/*mx:uv*/', () => code);
@@ -154,7 +155,7 @@ ${hasNoise ? 'vec3 rlNz = texture(mxNoise, mxPl * 0.043 + 0.17).rgb, rlNz2 = tex
     // The library's own grime and wear step back where this layer takes over.
     const at = 'float grime = mxM[3].y, wear = mxM[3].w, wetM = mxM[3].z;';
     fs = fs.replace(at, `${at}
-  { float k = saturate(rlG[3].y * rlO.z); grime *= mix(1.0, rlM[7].y, k * step(0.001, rlG[1].y)); wear *= mix(1.0, rlM[7].z, k * step(0.001, rlG[1].z)); }`);
+  { float k = saturate(rlG[3].y * rlO.z) * (1.0 - smoothstep(rlG[3].w * 0.6, rlG[3].w, mxDist)); grime *= mix(1.0, rlM[7].y, k * step(0.001, rlG[1].y)); wear *= mix(1.0, rlM[7].z, k * step(0.001, rlG[1].z)); }`);
     if (T.level >= 2) fs = before(fs, inc('clearcoat_normal_fragment_begin'), BUMP);
   }
   fs = fs.replace('/*mx:surface*/', () => surf);

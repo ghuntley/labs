@@ -43,3 +43,13 @@ export function reachOf(depth, T) {
   const cap = T.fadeM * clamp(depth / TUNE.deepM, 1, TUNE.deepReach);
   return clamp(depth * TUNE.depthReach, Math.min(TUNE.minReachM, T.fadeM), cap);
 }
+
+// Shares of a surface lying below each of the levels `levelsOf` returns.
+export const LEVEL_SHARES = [0.1, 0.35, 0.65, 0.95];
+// Heights below which those shares of a map lie. `d` holds bytes, 255 being the top.
+export function levelsOf(d) {
+  const hist = new Uint32Array(256), step = Math.max(1, Math.floor(d.length / 16384)); let n = 0;
+  for (let i = 0; i < d.length; i += step) { hist[d[i]]++; n++; }
+  let i = 0, acc = hist[0];
+  return LEVEL_SHARES.map(s => { while (acc < s * n && i < 255) acc += hist[++i]; return i / 255; });
+}

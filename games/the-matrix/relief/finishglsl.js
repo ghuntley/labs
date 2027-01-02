@@ -115,10 +115,10 @@ void rlFinish(inout vec3 col, inout float rough, inout float metal, vec3 W, vec3
     col *= 1.0 - sm * 0.06 * metal;
     ${L >= 2 ? `float sc = d0.g * smoothstep(0.35, 0.7, macro) * rlM[3].y * k * near;
     if (sc > 0.002) {
-      float s = saturate(sc * 2.0);
-      rough = mix(rough, metal > 0.5 ? (rough > 0.3 ? rough - 0.12 : rough + 0.15) : min(rough + 0.25, 1.0), s);
-      col = mix(col, metal > 0.5 ? min(col * 1.25 + 0.03, vec3(1.0)) : (lum > 0.4 ? col * 0.8 : mix(col, vec3(lum), 0.5) * 1.35 + 0.02), s * 0.5);
-      rlBump -= s * 0.0002;
+      float s = saturate(sc * 1.6);
+      rough = mix(rough, metal > 0.5 ? (rough > 0.3 ? rough - 0.1 : rough + 0.12) : min(rough + 0.2, 1.0), s);
+      col = mix(col, metal > 0.5 ? min(col * 1.2 + 0.02, vec3(1.0)) : (lum > 0.4 ? col * 0.85 : mix(col, vec3(lum), 0.4) * 1.25 + 0.01), s * 0.45);
+      rlBump -= s * 0.00012;
     }` : ''}
   }
 

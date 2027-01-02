@@ -1,7 +1,7 @@
 // node --test tests/the-matrix/relief/relief.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pomOf, libPom, parse, worthMarching, reachOf } from '../../../games/the-matrix/relief/config.js';
+import { pomOf, libPom, parse, worthMarching, reachOf, levelsOf } from '../../../games/the-matrix/relief/config.js';
 import { rippleOf } from '../../../games/the-matrix/relief/ripple.js';
 import { LIB } from '../../../games/the-matrix/relief/library.js';
 import { existsSync } from 'node:fs';
@@ -118,4 +118,12 @@ test('fine ripple in a height field is measured, sparse joints are not', () => {
   const bricks = rippleOf((x, y) => ((x + (y >> 5) * 32) % 64 < 4 || y % 32 < 4 ? 0 : 1), N, N);
   assert.equal(bricks, null);
   assert.equal(rippleOf(() => 0.5, N, N), null);
+});
+
+test('water levels follow the spread of heights', () => {
+  const d = new Uint8Array(10000); for (let i = 0; i < d.length; i++) d[i] = i < 2000 ? 0 : 230;
+  const l = levelsOf(d);
+  assert.equal(l[0], 0); assert.ok(Math.abs(l[1] - 230 / 255) < 1e-6 && l[3] === l[1]);
+  const ramp = levelsOf(Uint8Array.from({ length: 256 }, (_, i) => i));
+  assert.ok(ramp.every((v, i) => !i || v > ramp[i - 1]) && Math.abs(ramp[2] - 0.65) < 0.02);
 });

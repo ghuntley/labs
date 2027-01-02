@@ -10,7 +10,8 @@
 //   2 imperfect, weather, wear, sss       3 smudge, scratch, grain, wear style
 //   4 grime, dust, streak, damp           5 rust, porosity, thin, seed
 //   6 wear colour, has wear colour        7 height in blue, library grime kept, library wear kept, has height
-//   8 period in texels and height of fine ripple along u, then along v
+//   8 period in texels and height of fine ripple along u, then along v;
+//     on library materials, the heights below which 10, 35, 65 and 95% of the surface lies
 
 export const f = v => { const s = (+v).toFixed(5).replace(/0+$/, ''); return s.endsWith('.') ? s + '0' : s; };
 
@@ -85,6 +86,15 @@ ${o.anti ? `  float a = ${rd('rlRa * uv + rlOa')};
 }
 float rlNorm(float h){ return clamp((h - rlM[0].z) * rlM[0].y, 0.0, 1.0); }
 float rlH(vec2 uv){ return max(rlNorm(rlRaw(uv, rlLod)), rlWater); }
+${o.lib ? `// Water level that covers this share of the surface.
+float rlLevel(float s){
+  vec4 q = rlM[8];
+  if (s < 0.1) return q.x * s * 10.0;
+  if (s < 0.35) return mix(q.x, q.y, (s - 0.1) * 4.0);
+  if (s < 0.65) return mix(q.y, q.z, (s - 0.35) * 3.3333);
+  if (s < 0.95) return mix(q.z, q.w, (s - 0.65) * 3.3333);
+  return mix(q.w, 1.1, (s - 0.95) * 20.0);
+}` : ''}
 vec2 rlMap(vec3 o){ return vec2(dot(rlJu, o), dot(rlJv, o)); }
 
 // Maps world offsets on the surface to uv offsets. P is the view-space position, q0 q1 and

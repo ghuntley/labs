@@ -37,7 +37,7 @@ export const TUNE = {
   shadowFade: 0.6,         // share of the fade distance over which self-shadowing runs
   scaleFollow: [0.6, 1.6], // how far library depth follows a material's texture scale
   cavity: 0.25,            // extra occlusion in deep recesses of custom materials without an aoMap
-  puddleFill: 0.3,         // how strongly low areas collect water
+  puddleFill: [0.07, 0.05], // how far outside and inside a puddle's rim water rises from the joints over the tops
   stepTexels: 1.5,         // log2 of the texels one march step may span before the height is blurred
   ripplePx: [5, 11],       // pixels per period of fine ripple between which it is filtered out
   rippleShift: [0.12, 0.3], // shift of that ripple, as a share of its period, at which filtering sets in
@@ -59,6 +59,9 @@ export const TUNE = {
   sssWrap: 1.3,            // light carried past the terminator
   sssThrough: 0.45,        // light passing through thin surfaces
   sssForward: 0.6,         // forward scattering when looking toward the light
+
+  keepGrime: [0.35, 0.8],  // share of the library's own grime kept under this layer: default, authored
+  keepWear: [0.3, 1],      // the same for its wear, which vanishes when merely halved
 
   heightWaitMs: 4000,      // longest a set waits for its height maps
 };

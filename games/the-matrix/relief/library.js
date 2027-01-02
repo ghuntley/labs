@@ -12,7 +12,7 @@ export const LIB = {
   asphalt_wet: L(7, 0.12, 0.92, { shadow: 0.5 }),
   pavement: L(12, 0.25, 0.86),
   brick: L(16, 0.1, 0.86),
-  brick_dark: L(20, 0.08, 0.88),
+  brick_dark: L(16, 0.08, 0.88),
   brick_painted: L(14, 0.15, 0.9),
   plaster: L(3, 0.25, 0.78, { shadow: 0.4 }),
   plaster_peeling: L(10, 0.45, 0.94),
@@ -34,14 +34,14 @@ export const LIB = {
   metal_diamond: L(3, 0.03, 0.88),
   corrugated: L(14, 0.04, 0.93),
   roof_tar: L(12, 0.12, 0.64),
-  roof_gravel: L(20, 0.24, 0.82),
+  roof_gravel: L(10, 0.24, 0.82),
   curtain: L(25, 0.03, 0.92, { shadow: 0.4, cut: false }),
   rock: L(45, 0.1, 0.9),
   dirt: L(25, 0.08, 0.74),
   scorched: L(20, 0.04, 0.9),
   organic: L(30, 0.03, 0.76),
   flesh_pod: L(10, 0.09, 0.54, { shadow: 0.3, cut: false }),
-  foliage: L(25, 0.04, 0.94, { shadow: 0.6, cut: false }),
+  foliage: L(16, 0.04, 0.94, { shadow: 0.6, cut: false }),
 };
 
 // Fallback range for library materials that only get relief when an author asks for it.

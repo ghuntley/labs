@@ -20,7 +20,7 @@ Keeping `pom` set always decodes the packed normal. Relief shallower than the ti
 All maps on the material follow the same offset. Texture repeat, offset and rotation, mirrored UVs, `normalScale` signs, instancing and quantized attributes are handled. Leave the stock `#include <map_fragment>`, `<normal_fragment_begin>` and `<normal_fragment_maps>` chunks in any `onBeforeCompile` hook. Code added after `<metalnessmap_fragment>` runs before surface finish.
 
 ### Library materials
-On automatically, with cleaned height maps from `assets/relief/h/`. `R.material('brick', { pom: 0.03 })` sets a depth and `{ pom: false }` turns it off. glTF extras named `pom` work too, as a number or JSON text. Depths per material are in `library.js`. Puddles on wet library floors fill the low parts of the relief.
+On automatically, with cleaned height maps from `assets/relief/h/`. `R.material('brick', { pom: 0.03 })` sets a depth and `{ pom: false }` turns it off. glTF extras named `pom` work too, as a number or JSON text. Depths per material are in `library.js`. Puddles on wet library floors fill the joints around their rims first and cover the tops inside.
 
 ### Silhouettes
 Convex edges, narrow bevels and curvature are found in ordinary geometry while the set loads. Outlines are cut on single-sided opaque materials within a few metres of the camera. Open borders, material borders, T-junctions, inner corners, thin slabs and edges that touch other geometry or lie under decals stay whole.
@@ -42,7 +42,7 @@ R.material('metal_dark', { finish: { wear: 0.8 } });
 - `wear`: chipped paint, bare metal, rubbed wood and leather, worn stone on convex edges and bevels.
 - `sss`: subsurface scattering from the sun and lamps. Cloth, paper and leaves let light through; wax and flesh carry it around the terminator. `thin: 0..1` overrides that choice.
 
-Amounts are 0..1. Characters, effects, emissive and transparent surfaces, screens, decals, mirrors and hand-built shaders that replace the stock surface chunks are skipped unless they set `finish`. A transparent material that sets `sss` explicitly gets scattering only.
+Amounts are 0..1. `grime` and `wear` set through the library's own parameters are kept and steer this layer. Characters, effects, emissive and transparent surfaces, screens, decals, mirrors and hand-built shaders that replace the stock surface chunks are skipped unless they set `finish`. A transparent material that sets `sss` explicitly gets scattering only.
 
 ### Per set
 `env.finish = { imperfect, weather, wear }` scales each layer for the whole set, where 1 is the neutral amount. `env.finish = false` turns it off. Without it, each set gets a scale that suits its look: less in the interrogation room, offices and the lobby, more on the ship, in alleys and the subway, none in the Construct. Optional `damp` and `dust` (0..1) tune those two.

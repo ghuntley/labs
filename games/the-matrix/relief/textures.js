@@ -1,6 +1,7 @@
 // Loads and holds the height maps and the detail texture.
 import * as THREE from '../vendor/three.module.min.js';
 import { rippleOf } from './ripple.js';
+import { levelsOf } from './config.js';
 
 let scratch = null;
 function pixels(img, w, h) {
@@ -92,7 +93,7 @@ export function createTextures(R) {
       for (let y = 0; y < s; y++) { const a = (s - 1 - y) * s * 4, b = y * s; for (let x = 0; x < s; x++) out[b + x] = d[a + x * 4]; }
       t.dispose();
       const tex = new THREE.DataTexture(out, s, s, THREE.RedFormat, THREE.UnsignedByteType); tex.unpackAlignment = 1;
-      h.u.value = setup(tex, 1); h.bytes = (s * s * 4) / 3; h.ready = true;
+      h.levels = levelsOf(out); h.u.value = setup(tex, 1); h.bytes = (s * s * 4) / 3; h.ready = true;
       for (const fn of h.users) fn(h);
     }).catch(e => { if (h.promise !== p) return; h.failed = true; console.warn('relief: height map', h.key, e?.message || e); for (const fn of h.users) fn(h); })
       .finally(() => { pending.delete(p); if (!pending.size) dropScratch(); });
