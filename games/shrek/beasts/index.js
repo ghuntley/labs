@@ -3,13 +3,16 @@ import { castModule } from '../heroes/shared/index.js';
 import { BeastAnimator } from './animator.js';
 import { STYLES } from './styles.js';
 
-const BUILT = { donkey: ['plain'], dragon: ['plain'], horse: ['white', 'brown'] };
+// Costumes either have a model each or share one model whose optional parts are tagged with the costume.
+const BUILT = { donkey: ['plain', 'party'], dragon: ['plain', 'chained', 'party'], horse: ['white', 'brown'] };
+const SHARED = { donkey: true, dragon: true };
 
 export function beast(id, look) {
   const have = BUILT[id]; if (!have?.length) return null;
   const S = STYLES[id] || {};
   return {
-    model: `assets/beasts/${id}_${have.includes(look) ? look : have[0]}.glb`,
+    model: SHARED[id] ? `assets/beasts/${id}.glb` : `assets/beasts/${id}_${have.includes(look) ? look : have[0]}.glb`,
+    show: [look],
     ...S.def?.(look),
     setup(fig) {
       const an = fig.animator = new BeastAnimator(fig, S);

@@ -2,11 +2,12 @@
 import * as THREE from '../../vendor/three.module.min.js';
 
 export const LAYERS = ['skin', 'cloth', 'linen', 'velvet', 'leather', 'croc', 'metal', 'hammered', 'hair', 'fur', 'scale', 'wood', 'pores', 'membrane', 'mail', 'brocade',
-  'straw', 'cookie', 'rope', 'horn', 'knit', 'plaid', 'lace', 'mud', 'feather', 'stone', 'grime'];
+  'straw', 'cookie', 'rope', 'horn', 'knit', 'plaid', 'lace', 'mud', 'feather', 'stone', 'grime', 'hide'];
 const Ly = Object.fromEntries(LAYERS.map((n, i) => [n, i]));
 
 // name: [layer, tiles per metre, bump, albedo breakup, roughness, metalness, scatter, sheen, mode]
 // mode: 0 plain, 1 skin, 2 hair, 3 cloth, 4 metal, 5 pattern (second colour), 6 scales, 7 glow, 8 wet, 9 membrane
+// 10 dragon hide (vS.x softens the tiled relief), 11 the same for a face (vS.x fades relief and sheen), 12 wing membrane (vS.x thinness)
 export const CLASSES = {
   skin: ['skin', 14, 0.25, 0.04, 0.5, 0, 1, 0.1, 1],
   cloth: ['cloth', 10, 0.5, 0.12, 0.88, 0, 0, 0.4, 3],
@@ -49,7 +50,7 @@ function classTable(over = {}) {
   for (let i = 0; i < NC; i++) {
     const n = CLASS_NAMES[i] || 'plain', [l, s, bump, alb, r, m, sss, sheen, mode] = [...CLASSES[n]];
     const o = { layer: l, scale: s, bump, alb, rough: r, metal: m, sss, sheen, mode, ...(over[n] || {}) };
-    a.push(new THREE.Vector4(Ly[o.layer], o.scale, o.bump, o.alb)); b.push(new THREE.Vector4(o.rough, o.metal, o.sss, o.sheen)); c.push(new THREE.Vector4(o.mode, o.rv ?? 0.15, o.glow ?? 2.5, 0));
+    a.push(new THREE.Vector4(Ly[o.layer], o.scale, o.bump, o.alb)); b.push(new THREE.Vector4(o.rough, o.metal, o.sss, o.sheen)); c.push(new THREE.Vector4(o.mode, o.rv ?? 0.15, o.glow ?? 2.5, o.fill ?? (n === 'teeth' ? 0.6 : 0)));
   }
   return { a, b, c };
 }
@@ -88,6 +89,9 @@ flat varying float vClass;
 attribute vec2 uv1; varying vec2 vUv1;
 #endif
 uniform vec4 uTint[8];
+#ifdef C_SHELL
+uniform vec4 uShell; varying float vFur;
+#endif
 `;
 const VERT_MAIN = /* glsl */`
 vC = vec4(pow(cCol.rgb, vec3(2.2)), cCol.a);
@@ -99,6 +103,32 @@ vBind = position; vBindN = normal; vCUv = uv;
 #if defined(C_ATLAS) || defined(C_CARDS)
 vUv1 = uv1;
 #endif
+`;
+
+// Fur shells: each layer is pushed out along the normal by the fur length stored per vertex, and combed down and back.
+const SHELL_VERT = /* glsl */`
+vFur = cSurf.y / 255.0;
+transformed += objectNormal * uShell.x * uShell.y * vFur;
+`;
+const SHELL_BEND = /* glsl */`
+transformed += vec3(0.0, -0.45, -0.35) * uShell.x * uShell.x * uShell.y * vFur;
+`;
+const SHELL_FRAG = /* glsl */`
+if (vFur < 0.04) discard;
+{
+  vec3 fp = vBind * uShell.z; vec3 fi = floor(fp), ff = fract(fp) - 0.5;
+  float r1 = cHash(fi), r2 = cHash(fi + 7.1), r3 = cHash(fi + 3.7);
+  float len = 0.4 + 0.6 * r1;
+  vec3 off = (vec3(r2, r3, r1) - 0.5) * 0.35;
+  float rad = 0.8 * (1.0 - uShell.x / len) + 0.1;
+  float cov = saturate((rad - length(ff - off)) * 4.0) * step(uShell.x, len) * smoothstep(0.04, 0.4, vFur);
+  // far away the strands merge into an even veil
+  float px = length(fwidth(fp));
+  cov = mix(cov, (1.0 - uShell.x) * 0.7 * vFur, smoothstep(0.5, 1.5, px));
+  if (cov < 0.05) discard;
+  diffuseColor.a = cov * (1.0 - 0.5 * uShell.x);
+  cShellTone = mix(0.9, 1.06, uShell.x) * (0.95 + 0.1 * r2);
+}
 `;
 
 const FRAG_PARS = /* glsl */`
@@ -118,6 +148,11 @@ uniform sampler2D uAtlas; uniform sampler2D uAtlasN; varying vec2 vUv1;
 #ifdef C_CARDS
 uniform sampler2D uCards; varying vec2 vUv1;
 #endif
+#ifdef C_SHELL
+uniform vec4 uShell; varying float vFur;
+#endif
+float cShellTone = 1.0;
+float cTrans = 0.0, cFilm = 0.0;
 float cSss, cThin, cSheen, cHair, cIrid, cSpec; vec3 cScatterCol; vec3 cTan; vec3 cGeoN;
 
 float cHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -160,7 +195,17 @@ void RE_Direct_Cast(const in IncidentLight L, const in vec3 P, const in vec3 N, 
     float vis = smoothstep(-0.1, 0.4, nl) * (1.0 - m.roughness);
     o.directSpecular += (s1 * 0.10 + s2 * m.diffuseColor * 0.5) * vis * L.color * cHair;
     o.directSpecular += irr * BRDF_GGX(L.direction, V, N, m) * (1.0 - cHair * 0.7);
+  } else if (cIrid > 1.5) {
+    // thin-film sheen on the tops of scales
+    float vh = saturate(dot(V, normalize(L.direction + V)));
+    vec3 film = 0.55 + 0.45 * cos(6.2832 * (vh * 0.9 + cFilm + vec3(0.0, 0.12, 0.3)));
+    o.directSpecular += irr * BRDF_GGX(L.direction, V, N, m) * cSpec * mix(vec3(1.0), film * vec3(1.5, 0.9, 1.4), 0.6 * (cIrid - 2.0));
   } else o.directSpecular += irr * BRDF_GGX(L.direction, V, N, m) * cSpec;
+  if (cTrans > 0.0) {
+    // light passing through a membrane from behind
+    float back = saturate(-nl * 0.8 + 0.2), thru = pow(saturate(dot(V, -L.direction)), 4.0);
+    o.directDiffuse += (back * 0.55 + thru * 0.6) * cTrans * L.color * BRDF_Lambert(m.diffuseColor) * cScatterCol;
+  }
   if (cSheen > 0.0) {
     float f = pow(1.0 - saturate(dot(N, V)), 4.0);
     o.directDiffuse += f * cSheen * saturate(nl * 0.6 + 0.4) * L.color * (m.diffuseColor * 0.8 + 0.04) * 0.35;
@@ -187,6 +232,10 @@ diffuseColor.a = saturate(cAlpha * 1.15);
 if (cAlpha < 0.4) discard;
 #endif
 albedo *= 0.55 + cd.r * 0.9;
+#endif
+#ifdef C_SHELL
+${SHELL_FRAG}
+albedo *= cShellTone;
 #endif
 float cRough = cb.x, cMetal = cb.y;
 vec3 bp = vBind * uBody.z;
@@ -229,6 +278,20 @@ else if (mode == 5) { float pm = smoothstep(0.45, 0.7, dt.z); if (ci == 26) pm =
 else if (mode == 6) { cIrid = 1.0; cThin = vS.x * 0.5; cSss = cb.z; }
 else if (mode == 8) { cSpec = 1.2; }
 else if (mode == 9) { cThin = 0.6 + vS.x; cSss = 0.8; cScatterCol = vec3(1.2, 0.6, 0.6); }
+else if (mode == 10 || mode == 11) {
+  float relief = 1.0 - vS.x; dn *= relief; albedo /= 1.0 + h * 2.0 * ca.w;
+  float crev = smoothstep(0.1, -0.45, h) * relief;
+  albedo *= 1.0 + h * 2.0 * ca.w * relief; albedo = mix(albedo, albedo * vec3(0.62, 0.5, 0.62), crev * 0.6);
+  float film = mode == 10 ? relief : 0.6;
+#ifdef C_ATLAS
+  cRough = cb.x + (an3.z - 0.5) * baked;
+#else
+  cRough = cb.x;
+#endif
+  cRough = clamp(cRough + crev * 0.3 - max(h, 0.0) * 0.2 * relief + (mode == 10 ? vS.x * 0.15 : 0.0), 0.1, 1.0);
+  cAO *= 1.0 - crev * 0.3; cIrid = 2.0 + film; cFilm = cNoise(vBind * 1.7) * 0.8 + h * relief; cSpec = (1.0 - crev * 0.7) * mix(0.6, 1.0, film);
+}
+else if (mode == 12) { cTrans = vS.x * (1.0 - max(h, 0.0)); cSss = 0.5; cScatterCol = vec3(1.6, 0.75, 0.6); cSpec = 0.6; }
 #ifdef C_DETAIL
 if (mode == 1 || mode == 3 || mode == 0 || mode == 4) { float macro = cNoise(bp * 14.0 + uBody.w) - 0.5; cRough = clamp(cRough + macro * 0.12, 0.05, 1.0); albedo *= 1.0 + macro * 0.08; }
 #endif
@@ -272,7 +335,8 @@ const EMIT = /* glsl */`
 {
   vec3 V0 = normalize(vViewPosition); float fr0 = 1.0 - saturate(dot(normal, V0));
   if (mode == 7) totalEmissiveRadiance += albedo * cc.z;
-  if (cIrid > 0.0) { vec3 ir = 0.5 + 0.5 * cos(6.2832 * (fr0 * 1.2 + h + vec3(0.0, 0.33, 0.67))); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.6 + ir * 0.9), 0.35 * fr0 + 0.1); }
+  if (cIrid > 1.5) { vec3 ir = 0.5 + 0.5 * cos(6.2832 * (fr0 * 0.8 + cFilm + vec3(0.0, 0.15, 0.35))); diffuseColor.rgb *= mix(vec3(1.0), 0.75 + ir * vec3(0.6, 0.35, 0.7), (0.15 + 0.5 * fr0) * (cIrid - 2.0)); }
+  else if (cIrid > 0.0) { vec3 ir = 0.5 + 0.5 * cos(6.2832 * (fr0 * 1.2 + h + vec3(0.0, 0.33, 0.67))); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.6 + ir * 0.9), 0.35 * fr0 + 0.1); }
   if (uFx2.x > 0.001) {
     vec3 q = vBind * uBody.x * 60.0; vec3 id = floor(q); float r = cHash(id);
     float tw = pow(0.5 + 0.5 * sin(uTime * (3.0 + r * 5.0) + r * 40.0), 6.0) * step(1.0 - 0.12 * uFx2.x, r);
@@ -285,18 +349,21 @@ const EMIT = /* glsl */`
   }
   totalEmissiveRadiance += vec3(1.0, 0.95, 0.9) * uFx1.w * (0.35 + fr0 * 0.8);
   totalEmissiveRadiance += albedo * uFx3.z;
-if (uGlow > 0.001) totalEmissiveRadiance += vec3(1.0, 0.35, 0.06) * uGlow * (ci == 12 ? 3.0 : mode == 6 || ci == 23 ? vS.y * (1.2 - h) * 0.8 : 0.0);
+if (uGlow > 0.001) totalEmissiveRadiance += vec3(1.0, 0.35, 0.06) * uGlow * (ci == 12 ? 3.0 : mode == 6 || ci == 23 ? vS.y * (1.2 - h) * 0.8 : mode == 10 || mode == 11 ? vS.y * (0.5 - h) * 1.6 : 0.0);
 }
 `;
 
 const LIGHT_END = /* glsl */`
 {
   float occ = cAO;
+  // teeth sit in the shadow of the lips; a little fill keeps them readable
+  if (cc.w > 0.0) reflectedLight.indirectDiffuse += (reflectedLight.indirectDiffuse * 1.6 + albedo * 0.03) * cc.w;
   reflectedLight.indirectDiffuse *= occ * mix(vec3(1.0), vec3(1.0) + cScatterCol * 0.25 * (1.0 - occ), cSss);
   reflectedLight.directDiffuse *= mix(1.0, occ, 0.45);
   reflectedLight.directSpecular *= mix(1.0, occ, 0.7);
   float nv = saturate(dot(normal, geometryViewDir));
   reflectedLight.indirectSpecular *= saturate(pow(nv + occ, exp2(-16.0 * material.roughness - 1.0)) - 1.0 + occ) * cSpec * (1.0 - cHair * 0.5);
+  if (cTrans > 0.0) reflectedLight.indirectDiffuse += reflectedLight.indirectDiffuse * cTrans * 0.5 * cScatterCol;
   float rim = pow(1.0 - nv, 3.0);
   reflectedLight.indirectDiffuse += reflectedLight.indirectDiffuse * rim * (cSheen * 1.2) + (reflectedLight.indirectDiffuse + 0.02) * rim * uBody.y * occ;
   #ifdef C_SHEER
@@ -366,15 +433,17 @@ export function bodyMaterial(R, U, o = {}) {
   const tk = JSON.stringify(o.classes || {}); if (!tables.has(tk)) tables.set(tk, classTable(o.classes));
   const T = tables.get(tk);
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0, side: o.cards || o.sheer ? THREE.DoubleSide : o.side ?? THREE.FrontSide });
-  if (o.cards === 'soft' || o.sheer) Object.assign(mat, { transparent: true, depthWrite: false });
+  if (o.cards === 'soft' || o.sheer || o.shell) Object.assign(mat, { transparent: true, depthWrite: false });
   mat.name = 'cast_body';
   const uni = { ...U, uDetail: shared.uDetail, uTime: shared.uTime, uCA: { value: T.a }, uCB: { value: T.b }, uCC: { value: T.c } };
   if (o.atlas) { uni.uAtlas = { value: o.atlas.map }; uni.uAtlasN = { value: o.atlas.normal }; }
   if (o.cards) uni.uCards = cardsUniform;
-  const defs = (det ? '#define C_DETAIL\n' : '') + (o.atlas ? '#define C_ATLAS\n' : '') + (o.cards ? '#define C_CARDS\n' : '') + (o.cards === 'soft' ? '#define C_SOFT\n' : '') + (o.sheer ? '#define C_SHEER\n' : '') + '#define cPatched 1\n';
+  if (o.shell) uni.uShell = { value: new THREE.Vector4(0, o.shell.len, o.shell.density, 0) };
   if (o.rig) Object.assign(uni, o.rig.uniforms);
-  return patch(R, mat, `cast1|${det ? 1 : 0}|${o.atlas ? 1 : 0}|${o.cards || ''}${o.sheer ? 's' : ''}${o.rig ? '|' + o.rig.key : ''}`, uni, sh => {
-    sh.vertexShader = defs + inject(inject(sh.vertexShader, '#include <common>', VERT_PARS), '#include <begin_vertex>', VERT_MAIN);
+  const defs = (o.shell ? '#define C_SHELL\n' : '') + (det ? '#define C_DETAIL\n' : '') + (o.atlas ? '#define C_ATLAS\n' : '') + (o.cards ? '#define C_CARDS\n' : '') + (o.cards === 'soft' ? '#define C_SOFT\n' : '') + (o.sheer ? '#define C_SHEER\n' : '') + '#define cPatched 1\n';
+  const out = patch(R, mat, `cast1|${det ? 1 : 0}|${o.atlas ? 1 : 0}|${o.cards || ''}${o.sheer ? 's' : ''}${o.shell ? 'f' : ''}${o.rig ? '|' + o.rig.key : ''}`, uni, sh => {
+    sh.vertexShader = defs + inject(inject(sh.vertexShader, '#include <common>', VERT_PARS), '#include <begin_vertex>', VERT_MAIN + (o.shell ? SHELL_VERT : ''));
+    if (o.shell) sh.vertexShader = inject(sh.vertexShader, '#include <skinning_vertex>', SHELL_BEND);
     if (o.rig) sh.vertexShader = o.rig.vertex(sh.vertexShader);
     let f = sh.fragmentShader;
     f = inject(f, '#include <common>', FRAG_PARS);
@@ -391,4 +460,6 @@ export function bodyMaterial(R, U, o = {}) {
     f = inject(f, '#include <opaque_fragment>', OUT, true);
     sh.fragmentShader = defs + f;
   });
+  if (o.shell) out.userData.shell = uni.uShell.value;
+  return out;
 }

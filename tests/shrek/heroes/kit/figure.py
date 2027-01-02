@@ -281,6 +281,7 @@ def split_face(M, F, eye, rigid=None, n_eye=24, lods=(0.45, 0.18), extra=()):
     fm = merge([F.mesh(), *extra])
     moving = np.zeros(len(fm), bool)
     for d in fm.k.values(): moving |= np.linalg.norm(d, axis=1) > H.size * 2e-4
+    moving[len(skin):] = True      # teeth and other attachments always travel with the face
     isf = moving[fm.f].any(1)
     head, body = fm.sub(isf), fm.sub(~isf); body.k = {}
     c = H.eye.c

@@ -232,10 +232,28 @@ def grime():
     return fbm(3, 5)
 
 
+@layer
+def hide():
+    # Dragon hide: plump, slightly irregular overlapping scales with a soft keel. Rows advance along v.
+    k = 8; w = warp(0.012, 4); u, v = (x + w[..., 0]) * k, (y + w[..., 1]) * k
+    out = np.zeros((N, N)); done = np.zeros((N, N), bool); row = np.floor(v)
+    for dj in (-1, 0, 1):
+        r = row + dj; off = (r % 2) * 0.5; cidx = np.floor(u - off + 0.5)
+        for di in (-1, 0, 1):
+            idv = ((cidx + di) % k * 7.13 + (r % k) * 3.71) % 1; idw = (idv * 13.7) % 1
+            cx = cidx + di + off + (idw - 0.5) * 0.15; cy = r + (idv - 0.5) * 0.15
+            dx, dy = u - cx, v - cy; R_ = 0.74 + 0.08 * (idw - 0.5)
+            d = np.hypot(dx, np.maximum(dy, 0) * 0.9 + np.minimum(dy, 0) * 0.35)
+            ins = (d < R_) & (dy > -0.7) & ~done
+            dome = np.sqrt(np.clip(1 - (d / R_) ** 2.5, 0, 1))
+            val = dome * 0.55 + 0.35 * np.clip(dy + 0.4, 0, 1.1) + 0.12 * idv + 0.06 * np.exp(-(dx / 0.12) ** 2)
+            out = np.where(ins, val, out); done |= ins
+    return blur(out, 1.0) + 0.03 * fbm(20, 2)
+
 ORDER = ['skin', 'cloth', 'linen', 'velvet', 'leather', 'croc', 'metal', 'hammered', 'hair', 'fur', 'scale', 'wood', 'pores', 'membrane', 'mail', 'brocade',
-         'straw', 'cookie', 'rope', 'horn', 'knit', 'plaid', 'lace', 'mud', 'feather', 'stone', 'grime']
+         'straw', 'cookie', 'rope', 'horn', 'knit', 'plaid', 'lace', 'mud', 'feather', 'stone', 'grime', 'hide']
 STRENGTH = dict(skin=1.2, cloth=1.5, linen=2.0, velvet=0.8, leather=1.6, croc=5, metal=2.5, hammered=2, hair=2.5, fur=2.5, scale=5, wood=1.5, pores=1, membrane=2.5,
-                mail=5, brocade=2, straw=2.5, cookie=3, rope=5, horn=2, knit=4, plaid=0.8, lace=2, mud=3, feather=3, stone=3, grime=1)
+                mail=5, brocade=2, straw=2.5, cookie=3, rope=5, horn=2, knit=4, plaid=0.8, lace=2, mud=3, feather=3, stone=3, grime=1, hide=4.5)
 
 
 def build(out):

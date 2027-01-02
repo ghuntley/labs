@@ -7,7 +7,7 @@
 // --rider farquaad [--socket seat2] mounts someone; --held sword puts a prop in the right hand.
 // --wip name shows /tmp/cast/wip/name.glb in place of the character; --gfx <light> uses the game renderer.
 // node tests/shrek/heroes/snap.mjs one shrek --yaw 0.5 --pitch 0.1 --mode face --face smile --clip idle --size 800x800
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { serve } from '../tools/serve.mjs';
 import { launch } from '../tools/browser.mjs';
@@ -19,7 +19,7 @@ if (A.wip) {
   // scratch models are served beside the viewer
   const { mkdtempSync, readdirSync, symlinkSync } = await import('node:fs'); const t = mkdtempSync('/tmp/snap-');
   for (const f of readdirSync(dir)) symlinkSync(resolve(dir, f), resolve(t, f));
-  symlinkSync(process.env.CAST_WIP || '/tmp/cast/wip', resolve(t, 'wip')); dir = t;
+  symlinkSync(process.env.CAST_WIP || '/tmp/cast/wip', resolve(t, 'wip')); dir = t; process.on('exit', () => rmSync(t, { recursive: true, force: true }));
 }
 const srv = await serve(0, dir), browser = await launch(), page = await browser.newPage({ viewport: { width: 640, height: 480 } });
 let errors = 0;
@@ -86,7 +86,7 @@ const url = await page.evaluate(async A => {
     if (A.kind === 'one') { if (A.fx) F().fig.setFx(A.fx, 1); if (A.vis) { S.manualFace = true; S.vis = A.vis; S.open = num('open', 0.8); } S.step(1 / 30, Math.round(num('t', 1) * 30)); cells.push({ run: () => {} }); cols = 1; }
     if (A.kind === 'face') {
       S.mode = A.mode || 'face'; S.manualFace = true; S.yaw = num('yaw', 0.3); S.step(1 / 30, 20); cols = num('cols', 6);
-      for (const f of (A.faces ? A.faces.split(',') : V.FACES)) cells.push({ label: f, run: () => { S.face = f; S.step(1 / 30, 1); F().fig.face.fresh = true; F().fig.fresh = true; S.step(1 / 30, 2); } });
+      for (const f of (A.faces ? A.faces.split(',') : V.FACES)) cells.push({ label: f, run: () => { S.face = f; S.step(1 / 30, 1); F().fig.face.fresh = true; F().fig.fresh = true; S.step(1 / 30, 1); F().fig.motion2?.reset(); S.step(1 / 30, 2); } });
     }
     if (A.kind === 'shapes') {
       S.mode = 'face'; S.manualFace = true; S.yaw = num('yaw', 0.3); S.step(1 / 30, 10); cols = num('cols', 8);

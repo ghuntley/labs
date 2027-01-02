@@ -90,7 +90,7 @@ export class FaceDriver {
     this.blinkIn = null; this.blinkT = this.rand.range(...TUNE.blinkEverySec); this.blink = 0;
     this.gaze = null; this.yaw = 0; this.pitch = 0; this.dart = [0, 0]; this.dartT = 1; this.fresh = true; this.extra = {};
     this.manual = null; this.eyeMax = o.eyeMax || [TUNE.eyeYawMaxRad, TUNE.eyePitchMaxRad];
-    this.mouthGain = o.mouthGain ?? 1;
+    this.mouthGain = o.mouthGain ?? 1; this.visemes = o.visemes || {};
   }
   recipe(name) {
     let r = this.cache[name];
@@ -142,7 +142,11 @@ export class FaceDriver {
     for (const k in VISEME_SHAPES) { if (k === 'rest') continue; const g = k === vis ? amt : 0, c = ease(this.vis[k] || 0, g, TUNE.visemeRate); if (c < 0.003 && !g) delete this.vis[k]; else this.vis[k] = c; }
 
     const W = this.W = {};
-    if (this.rest) for (const k in this.rest) W[k] = this.rest[k];
+    if (this.rest) {
+      // a resting smile gives way to frowns and other strong feeling
+      const sour = clamp(Math.max(C.frownL || 0, C.frownR || 0, (C.browDownL || 0) * 0.8, (C.wideL || 0) * 0.8) * 2);
+      for (const k in this.rest) W[k] = this.rest[k] * (/^(smile|cheek)/.test(k) ? 1 - sour : 1);
+    }
     for (const k in this.ch) this.ch[k] = 0;
     const duck = 1 - (1 - TUNE.talkDuck) * this.talk;
     for (const k in C) {
@@ -151,7 +155,7 @@ export class FaceDriver {
       if (this.talk > 0.01 && MOUTH.test(k)) w *= k === 'jawOpen' ? (speaking ? 1 - 0.75 * this.talk : 1) : /pucker|funnel|press/.test(k) ? 1 - 0.8 * this.talk : duck;
       W[k] = (W[k] || 0) + w;
     }
-    for (const k in this.vis) { const r = (this.vcache ||= {})[k] ||= this.fold(expand(VISEME_SHAPES[k])); for (const s in r) W[s] = (W[s] || 0) + r[s] * this.vis[k]; }
+    for (const k in this.vis) { const r = (this.vcache ||= {})[k] ||= this.fold(expand({ ...VISEME_SHAPES[k], ...this.visemes[k] })); for (const s in r) W[s] = (W[s] || 0) + r[s] * this.vis[k]; }
 
     // blinks
     let b = this.blinkIn;

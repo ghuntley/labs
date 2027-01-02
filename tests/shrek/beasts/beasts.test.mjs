@@ -40,3 +40,23 @@ test('donkey plants hooves on a slope and turns to look', async () => {
   a.gaze = [5, 1.2, 2]; run(1.5);
   assert.ok(fig.animator.lookY > 0.5);
 });
+
+test('costumes show their own pieces and fur scales with the tier', async () => {
+  const { make } = await stage(3);
+  for (const id of ['donkey', 'dragon']) for (const look of CAST[id].looks) {
+    const { fig, run } = await make(`${id}:${look}`); run(0.3);
+    const tags = fig.meshes.map(m => m.userData.part.tag).filter(Boolean);
+    assert.deepEqual(tags, look === 'plain' ? [] : [look], `${id}:${look}`);
+    assert.equal(finite(fig), null);
+    if (id === 'donkey') assert.ok(fig.shells.length > 0);
+    if (id === 'dragon') assert.ok(fig.hasSocket('collar') && fig.hasSocket('seat2'));
+    fig.dispose();
+  }
+  const low = await (await stage(1)).make('donkey'); assert.ok(!low.fig.shells);
+});
+
+test('a resting smile gives way to sadness', async () => {
+  const { make } = await stage(1), { fig } = await make('donkey');
+  const f = fig.face, show = n => { f.setFace(n); f.fresh = true; f.update(0.1); return f.W.smileL || 0; };
+  assert.ok(show('neutral') > 0.2); assert.ok(show('sad') < 0.05);
+});
