@@ -1,6 +1,7 @@
 // Refinements for act 4. See contract in tests/dark-city/ACTS.md.
 import edge from './edge.js';
 import canal from './canal.js';
+import sky from './sky.js';
 import scenes from './scenes.js';
 
 const rebuild = build => base => ({ ...base, build });
@@ -10,6 +11,7 @@ export default {
   sets: {
     edge: rebuild(edge),
     canal: rebuild(canal),
+    sky: rebuild(sky),
   },
   dress: {
   },

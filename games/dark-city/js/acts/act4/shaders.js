@@ -92,3 +92,26 @@ export function glowMat(c, col, k = 1) {
     vertexShader: 'varying vec2 vU; void main(){ vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform vec3 uC; uniform float uK; varying vec2 vU; void main(){ float r = max(1.0 - length(vU), 0.0); gl_FragColor = vec4(uC * uK * r * r, 1.0); }' });
 }
+
+// A wheeling storm over the city, lit from beneath.
+export function storm(c, o = {}) {
+  const u = { tN: U(noiseTex(c)), uT: U(0), uK: U(o.k ?? 1), uFlash: U(0), uDark: U(new THREE.Color(...(o.dark || [0.004, 0.007, 0.01]))), uLit: U(new THREE.Color(...(o.lit || [0.05, 0.08, 0.1]))), uCore: U(new THREE.Color(...(o.core || [0.1, 0.25, 0.4]))), uGlow: U(o.glow ?? 1) };
+  const m = shader(c, { uniforms: u, side: THREE.BackSide, transparent: true, depthWrite: false,
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform sampler2D tN; uniform float uT, uK, uFlash, uGlow; uniform vec3 uDark, uLit, uCore; varying vec3 vW;
+    void main(){
+      vec3 d = normalize(vW - cameraPosition); float h = max(d.y, 0.0);
+      vec2 p = d.xz / (h + 0.12); float r = length(p), a = atan(p.y, p.x) + uT * 0.02 + 1.5 / (r + 0.6);
+      vec2 q = vec2(cos(a), sin(a)) * r * 0.12;
+      float n = texture2D(tN, q).r * 0.55 + texture2D(tN, q * 2.6 + uT * 0.004).g * 0.3 + texture2D(tN, q * 6.0).b * 0.15;
+      float l = texture2D(tN, q * 0.97).r - texture2D(tN, q).r;
+      float cover = smoothstep(0.3, 0.65, n);
+      vec3 c = mix(uDark, uLit, clamp(n * 1.2 - 0.2 + l * 6.0, 0.0, 1.0));
+      c += uCore * uGlow * exp(-r * 1.2) * (0.4 + n);
+      c += uLit * uFlash * (0.5 + n * 2.0);
+      gl_FragColor = vec4(c, uK * mix(0.55, 1.0, cover) * smoothstep(-0.02, 0.1, d.y));
+    }` });
+  const me = new THREE.Mesh(new THREE.SphereGeometry(o.r || 1500, 32, 16), m);
+  me.userData.own = true; me.renderOrder = -5; me.frustumCulled = false; c.root.add(me);
+  return { mesh: me, u };
+}

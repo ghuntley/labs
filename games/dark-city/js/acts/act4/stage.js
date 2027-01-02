@@ -16,6 +16,15 @@ export const shot = (pos, at, o = {}) => ({ pos, at, fov: 45, ap: 0.3, ...o });
 export const push = (pos, at, k = 0.15, o = {}) => ({ pos, at, to: pos.map((v, i) => lerp(v, at[i], k)), dur: 6, fov: 42, ap: 0.4, ...o });
 
 const who = (g, id) => (id === 'me' ? g.me : g.actors.get(id));
+// Where the head really is in poses the director only approximates: [up, forward] in metres for a 1.8 m figure.
+const POSED = { float: [0.45, 0.1], floatTune: [0.52, 0.25], hover: [0.22, 0.15], cower: [0.25, 0.3], leanRail: [-0.22, 0.55], kneel: [0, 0.25], row: [0, -0.18] };
+export function headOf(a) {
+  const h = a.head(), p = a.pose || '', k = a.h / 1.8;
+  let up = 0, fw = 0;
+  if (/^lie/.test(p)) { up = -0.1; fw = -0.62; } else if (POSED[p]) [up, fw] = POSED[p];
+  h[0] += Math.sin(a.yaw) * fw * k; h[1] += up * k; h[2] += Math.cos(a.yaw) * fw * k;
+  return h;
+}
 // Frames a person wherever they stand. o: ang (from their facing, or from the line to `from`), dist, up, drop, fov, roll,
 // push (fraction closed over dur), orbit (rad over dur), side (shifts the subject across the frame), from (another actor), abs (world yaw).
 export function frame(id, o = {}) {
@@ -23,7 +32,7 @@ export function frame(id, o = {}) {
   return { fn(g, t, rig) {
     const a = who(g, id);
     if (!a) return { pos: [0, 2, 5], at: [0, 1, 0], fov: 50 };
-    const h = a.head();
+    const h = headOf(a);
     if (base === null || t < last || o.track) {
       const f = o.from && who(g, o.from);
       base = o.abs ?? ((f ? yawTo(a.p, f.p) : a.faceTo ?? a.yaw) + (o.ang ?? 0.4));
@@ -48,7 +57,7 @@ export function ots(a, b, o = {}) {
   return { fn(g, t, rig) {
     const A = who(g, a), B = who(g, b);
     if (!A || !B) return { pos: [0, 2, 5], at: [0, 1, 0], fov: 50 };
-    const h = A.head(), k = B.head(), yaw = yawTo(h, k), s = o.side ?? 1, u = smooth(t / (o.dur || 6));
+    const h = headOf(A), k = headOf(B), yaw = yawTo(h, k), s = o.side ?? 1, u = smooth(t / (o.dur || 6));
     const back = (o.back ?? 0.8) * (1 - (o.push ?? 0.1) * u), off = (o.off ?? 0.5) * s;
     const at = [h[0], h[1] - 0.12, h[2]];
     let pos = [k[0] + Math.sin(yaw) * back + Math.cos(yaw) * off, k[1] + (o.up ?? 0.06), k[2] + Math.cos(yaw) * back - Math.sin(yaw) * off];
@@ -62,7 +71,7 @@ export function two(a, b, o = {}) {
   return { fn(g, t, rig) {
     const A = who(g, a), B = who(g, b);
     if (!A || !B) return { pos: [0, 2, 5], at: [0, 1, 0], fov: 50 };
-    const h = A.head(), k = B.head(), u = smooth(t / (o.dur || 6)), d = Math.max(1, dist2(h, k));
+    const h = headOf(A), k = headOf(B), u = smooth(t / (o.dur || 6)), d = Math.max(1, dist2(h, k));
     const at = [(h[0] + k[0]) / 2, (h[1] + k[1]) / 2 - (o.drop ?? 0.35), (h[2] + k[2]) / 2];
     let ang = o.abs ?? yawTo(h, k) + (o.ang ?? 1.57) * (o.side ?? 1); const D0 = o.dist ?? d * 1.1 + 2.2;
     if (o.seek && rig?.around) { if (base === null || t < last) { const s = o.side ?? 1; base = yawTo(at, rig.around(g, at, yawTo(h, k), D0, o.up ?? 0.2, [1.57, 1.2, 1.9, -1.57, -1.2, -1.9, 0.7, -0.7, 2.4, -2.4].map(v => v * s * rig.side))); } ang = base; }
@@ -74,7 +83,7 @@ export function two(a, b, o = {}) {
 }
 // Circles a point.
 export const orbit = (at, r, h, a0, a1, o = {}) => ({ fn(g, t) {
-  const u = (o.linear ? clamp(t / (o.dur || 8), 0, 1) : smooth(t / (o.dur || 8))), c = typeof at === 'function' ? at(g) : Array.isArray(at) ? at : g.aim(at);
+  const u = (o.linear ? clamp(t / (o.dur || 8), 0, 1) : smooth(t / (o.dur || 8))), c = typeof at === 'function' ? at(g) : Array.isArray(at) ? at : who(g, at) ? headOf(who(g, at)) : g.aim(at);
   const a = lerp(a0, a1, u), R = Array.isArray(r) ? lerp(r[0], r[1], u) : r, y = Array.isArray(h) ? lerp(h[0], h[1], u) : h;
   return { pos: [c[0] + Math.sin(a) * R, c[1] + y, c[2] + Math.cos(a) * R], at: c, fov: o.fov ?? 50, ap: o.ap ?? 0.15, roll: o.roll || 0 };
 } });
@@ -181,3 +190,19 @@ export const actor = (who, props) => ({ actor: [who, props] });
 export const unfollow = (...w) => w.map(id => ({ follow: [id, null] }));
 export const followMe = (...w) => w.map(id => ({ follow: [id, 'me'] }));
 export const later = (t, ...c) => D.side(t, ...c);
+
+// A shot hung off an actor in their own frame: [right-ish x, up, forward]. Follows them.
+export const track = (id, off, look = [0, 1.4, 0], o = {}) => ({ fn(g, t) {
+  const a = who(g, id); if (!a) return { pos: [0, 2, 5], at: [0, 1, 0], fov: 50 };
+  const u = smooth(t / (o.dur || 6)), yaw = o.yaw ?? a.yaw, c = Math.cos(yaw), s = Math.sin(yaw);
+  const P = p => [a.p[0] + p[0] * c + p[2] * s, a.p[1] + p[1], a.p[2] - p[0] * s + p[2] * c];
+  const L3 = (p, q) => (q ? p.map((v, i) => lerp(v, q[i], u)) : p);
+  return { pos: P(L3(off, o.to)), at: typeof look === 'string' ? (who(g, look) ? headOf(who(g, look)) : g.aim(look)) : P(L3(look, o.look2)), fov: o.fov ?? 50, ap: o.ap ?? 0.2, roll: o.roll || 0 };
+} });
+// Keeps two fighters in frame from the side, wherever they are.
+export const duelCam = (a, b, o = {}) => ({ fn(g, t) {
+  const A = who(g, a), B = who(g, b), h = A.head(), k = B.head(), d = Math.max(2, Math.hypot(h[0] - k[0], h[1] - k[1], h[2] - k[2]));
+  const v = o.bias ? lerp(0.35, 0.65, g.task?.v ?? 0.5) : 0.5, at = h.map((x, i) => lerp(x, k[i], v) - (i === 1 ? 0.3 : 0));
+  const ang = yawTo(h, k) + (o.ang ?? 1.3) + Math.sin(t * 0.2) * (o.sway ?? 0.25), dist = d * (o.k ?? 1.05) + 2;
+  return { pos: [at[0] + Math.sin(ang) * dist, at[1] + (o.up ?? 1), at[2] + Math.cos(ang) * dist], at, fov: o.fov ?? 55, ap: 0.1, roll: o.roll || 0 };
+} });
