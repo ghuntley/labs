@@ -11,7 +11,7 @@ export const STAMPS = {
 "assets/arrival/arr-chamber.glb":"04eda75f",
 "assets/arrival/arr-coach.glb":"d8495705",
 "assets/arrival/arr-cottage.glb":"4138118c",
-"assets/arrival/arr-dining.glb":"704106a6",
+"assets/arrival/arr-dining.glb":"26319a23",
 "assets/arrival/arr-glade.glb":"ed6d903c",
 "assets/arrival/arr-keep.glb":"46e688d8",
 "assets/arrival/arr-road.glb":"003c2eab",
