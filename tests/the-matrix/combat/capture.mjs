@@ -22,7 +22,7 @@ const SCENES = {
     S.eval((g, V) => {
       const ids = ['pistol', 'deagle', 'smg', 'rifle', 'shotgun', 'minigun', 'lightning_rifle'];
       const at = [[-0.9, 2.6], [-0.5, 2.6], [0.1, 2.6], [-0.6, 2.0], [0.7, 2.0], [-0.7, 1.3], [0.7, 1.3]];
-      ids.forEach((id, i) => { const m = V.combat.weapon(id); if (!m.userData.muzzle?.isObject3D || !m.userData.state.parts.body) throw new Error('no model ' + id); m.position.set(at[i][0], at[i][1], -10); m.rotation.y = Math.PI / 2 - 0.25; V.scene.add(m); });
+      ids.forEach((id, i) => { const m = V.combat.weapon(id); if (!m.userData.muzzle?.isObject3D || !m.userData.state.parts.body) throw new Error('no model ' + id); m.position.set(at[i][0], at[i][1], -10); m.rotation.y = Math.PI / 2 - 0.25; V.root.add(m); });
     });
     await S.cam([0, 2.1, -7.4], [0, 1.95, -10], 45); await S.shot('weapons');
   },
@@ -74,7 +74,7 @@ const SCENES = {
   moves: async S => {
     for (const [name, at, d] of [['flying_kick', 0.25, 6], ['uppercut', 0.8, 1.1], ['kick_side', 0.2, 1.2]]) {
       await S.stage('dojo', g => { g.hero('neo', [0, 0, -3, 0], { kit: 'hero' }); g.player.invulnerable = true; g.fight({ foes: [{ type: 'thug', at: [0, 0, 2], hp: 400 }], until: () => false, hints: false, barks: false, cineCam: false }); }, { hud: false });
-      await S.eval((g, V, [name, d]) => { const e = g.combat.enc.list[0]; e.f.t = 99; e.f.anchored = true; g.player.place([0, 0, 2 - d, 0]); g.cam.shot({ pos: [5.5, 1.8, 0.5], look: [0, 1.5, 0.5], fov: 55 }); g.combat.perform(g.player, name, e); }, [name, d]);
+      await S.eval((g, V, [name, d]) => { const e = g.combat.enc.list[0]; e.f.t = 99; e.f.anchored = true; g.player.place([0, 0, 2 - d, 0]); g.cam.shot({ pos: [4.4, 1.6, -0.6], look: [0, 1.4, 1], fov: 55 }); g.combat.perform(g.player, name, e); }, [name, d]);
       await S.step(at); await S.shot(`move-${name}`);
     }
   },

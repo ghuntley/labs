@@ -262,3 +262,12 @@ test('checkpoints restart the current wave in place', async () => {
   h.c.kill(h.p, h.c.enc.list[0]); await h.run(2);
   assert.ok(h.p.alive); assert.equal(h.g.state, 'play'); assert.equal(h.c.enc.wave, 1); assert.equal(h.c.enemies.length, 1);
 });
+
+test('the lock-on camera moves to the side with a clear view', async () => {
+  const h = await setup({ fight: open(), set: { colliders: [{ cyl: [-1.3, 0, -1.2, 0.45, 5] }] } });
+  const e = h.dummy({ type: 'sparring', at: [0, 0, 3] });
+  h.c.lockOn(e); h.g.cam.yaw = 0.8; h.c.camera.side = 1;
+  await h.run(2);
+  assert.equal(h.c.camera.side, -1);
+  assert.ok(h.g.world.clear(h.g.cam.pos, e.chest, 'cam'));
+});
