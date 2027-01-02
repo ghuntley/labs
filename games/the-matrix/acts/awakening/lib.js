@@ -24,11 +24,13 @@ function adapt(g) {
     if (F.tall?.pos) c.pos = mix3(c.pos, F.tall.pos, k);
     if (F.tall?.look) c.look = mix3(c.look, F.tall.look, k);
     if (F.tall?.fov) c.fov = lerp(c.fov, F.tall.fov, k);
-    const span = F.tall?.span ?? F.span;
+    const span = Math.max(F.tall?.span ?? F.span ?? 0, F.need || 0);
     if (span) c.fov = fitFov(c.fov, span, Math.hypot(c.pos[0] - c.look[0], c.pos[1] - c.look[1], c.pos[2] - c.look[2]), asp);
   };
 }
 export const fit = (g, span, tall) => { const c = g.cam, t = c.mode === 'shot' ? c.s : c.custom; if (t) { t.awkFit = { span, tall }; c.update(0, 0); } };
+// Widen the current shot, keeping its composition, until `span` metres fit across the frame.
+export const widen = (g, span) => { const c = g.cam, t = c.mode === 'shot' ? c.s : c.custom; if (t) { (t.awkFit ||= {}).need = span; c.update(0, 0); } };
 export const q = (g, s) => (g.quick ? Math.min(s, 0.1) : s);
 export const hold = (g, s) => g.wait(q(g, s));
 export const diff = (g, easy, normal, hard) => [easy, normal, hard][g.difficulty] ?? normal;

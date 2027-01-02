@@ -252,7 +252,7 @@ export function pillBox(w, h, g) {
   const L = layout(w, h, g), k = clamp(Math.min(w, h) / 9, 40, 80);
   // Upright, the cards sit low and leave his face clear.
   if (L.tall) return { dx: Math.min(w * 0.24, 150), y: Math.max(L.clear.b - k * 0.7, h - L.safe.b - Math.max(40, h * 0.06) - k * 0.75 - L.px * 2.6), k, bw: Math.min(w * 0.42, 240) };
-  const bw = Math.min(L.left.w, 220), dx = w / 2 - (L.left.x + L.left.w / 2);
+  const bw = Math.min(L.left.w, 180), dx = w / 2 - (L.left.x + Math.min(L.left.w / 2, bw / 2 + 20));
   return { dx, y: L.thumbs ? Math.min(h * 0.45, h - thumbH(h) - k * 0.75 - L.px * 2.6 + 60) : h * 0.5, k, bw };
 }
 export function traceBox(w, h, s) {
@@ -547,7 +547,7 @@ export const DRAW = {
     s.aspect = w / h; s.view = [w, h]; s.back?.(c, w, h, s, g); flat(c); c.globalAlpha = 1;
     const L = lay(w, h, g, true), P = (x, y) => [w / 2 + x * w / 2, h / 2 - y * h / 2];
     for (const t of s.list) {
-      let xy = t.xy; if (t.at) { const [px, py, z] = project(g, t.wp || t.at, w, h); if (z <= 0) continue; xy = [px / w * 2 - 1, 1 - py / h * 2]; }
+      let xy = t.xy; if (t.at) { const [px, py, z] = project(g, t.wp || t.at, w, h); if (z <= 0) continue; const m = 36; xy = [clamp(px, m, w - m) / w * 2 - 1, 1 - clamp(py, m, h - m) / h * 2]; }
       if (!xy) continue; const [x, y] = P(...xy), r = clamp((t.r || 0.16) * h / 2, 24, 70), on = s.cur === t;
       if (t.done) { c.strokeStyle = 'rgba(77,255,160,0.6)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x - 7, y); c.lineTo(x - 2, y + 6); c.lineTo(x + 8, y - 6); c.stroke(); continue; }
       c.strokeStyle = on ? G : `rgba(232,255,240,${(DIRECT ? 0.6 : 0.4) + 0.2 * Math.sin(s.t * 3 + x)})`; c.lineWidth = on ? 3 : 2;

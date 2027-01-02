@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { flush } from '../../../games/the-matrix/core/game.js';
+import { autoplay } from '../../../games/the-matrix/core/headless.js';
 import { chapters } from '../../../games/the-matrix/acts/awakening/index.js';
 import * as play from '../../../games/the-matrix/acts/awakening/play.js';
 import { makeFinger, feed } from '../../../games/the-matrix/acts/awakening/touch.js';
@@ -155,6 +156,24 @@ test('upright screens keep framed subjects near the centre', async () => {
     shot(g, [0, 1, -6], [0, 1, 0], { fov: 30, span: 3 }); await g.advance(1);
     const [l] = project(g, [-1.4, 1, 0], w, h); assert.ok(l > 0 && l < w || viewFov(g.cam.fov, w / h) >= A.tallMaxFov - 1, 'span fits');
   }
+});
+
+test('every target to inspect lies inside the picture on upright screens', async () => {
+  for (const [w, h] of [[390, 844], [820, 1180]]) for (const [ch, beat] of [['rooftops', 6], ['white-rabbit', 1], ['interrogation', 1], ['adams-street', 4]]) {
+    let seen = 0;
+    await autoplay(ch, { beat, single: true, quick: true, aspect: w / h, each(g) {
+      const s = g.ui.activity; if (s?.kind !== 'spots') return;
+      s.view = [w, h]; if (s.fitted === undefined) return;
+      seen++;
+      for (const t of s.list) { const [x, y, z] = project(g, t.at, w, h); assert.ok(z > 0 && x > 20 && x < w - 20 && y > 60 && y < h - 60, `${ch} ${w}x${h}: ${t.label} at ${Math.round(x)},${Math.round(y)}`); }
+    } });
+    assert.ok(seen, `${ch} has targets`);
+  }
+  // Fitting targets keeps the composition chosen for upright screens.
+  const T = await phone(); T.g.aspect = 390 / 844;
+  shot(T.g, [0, 1.6, 0], [0, 1.6, 5], { fov: 40, tall: { pos: [1, 2, 0], look: [0, 1.6, 5] } });
+  await T.ready(play.spots(T.g, { spots: [{ at: [0.5, 1.6, 5] }] }));
+  assert.ok(Math.abs(T.g.cam.pos[0] - 1) < 0.01);
 });
 
 test('in portrait, direct-touch prompts sit below the picture where the corner controls would be', async () => {

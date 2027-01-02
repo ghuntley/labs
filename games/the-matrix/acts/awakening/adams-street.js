@@ -183,7 +183,7 @@ export default {
       }, { keep: true });
       ex.set({ pos: P(-0.3, 0.8, -1.0), rot: [1.0, -PI / 2, 0] }); st.press = 0.01;
       // Over the device, with his face beyond it. The instrument panel takes the right of a wide screen and the foot of an upright one.
-      frame(g, neo, 'ms', { part: 'navel', off: [0, 0.08, -0.12], at: P(0.05, 1.36, -0.2), h: 0.86, x: -0.3, y: -0.15, span: 0.8, soft: 0.15, tall: { at: P(0.2, 1.45, -0.3), h: 1.1, x: 0, y: 0.22, span: 0.85 }, light: { ...LIT, key: 0.5, world: true } });
+      frame(g, neo, 'ms', { part: 'navel', off: [0, 0.08, -0.12], at: P(0.05, 1.36, -0.2), h: 0.86, x: aspectOf(g) < 1.6 ? -0.15 : -0.3, y: -0.15, span: 0.8, soft: 0.15, tall: { at: P(0.2, 1.45, -0.3), h: 1.1, x: 0, y: 0.22, span: 0.85 }, light: { ...LIT, key: 0.5, world: true } });
       await swipe(g, { label: 'Push down to seat the extractor', dir: [0, -1], sec: 0.6, sfx: 'servo', color: '#7cc4ff', onStep: v => { st.press = Math.max(0.01, v); } });
       st.press = 1; g.sfx('goo', { vol: 0.5 });
       const calls = chatter(g, ['hunt.1'], { gap: 0.1 });

@@ -1,6 +1,6 @@
 // Bespoke mechanics for act 1. Each has an autopilot and works with a stick and one button.
-import { A, clamp, damp, lerp, diff, pressed, held, sfx, q, bodyPoint, chatter, fit } from './lib.js';
-import { project as toPx } from '../../core/layout.js';
+import { A, clamp, damp, lerp, diff, pressed, held, sfx, q, bodyPoint, chatter, widen } from './lib.js';
+import { project as toPx, viewFov } from '../../core/layout.js';
 import { DRAW, SCREENS, DIEGETIC, device, huntBox, signBox, pillBox, traceBox } from './hud.js';
 import { finger, dropFinger, attachTouch } from './touch.js';
 
@@ -425,11 +425,11 @@ export function spots(g, o) {
     update(s, dt, g, inp, f) {
       const [vw, vh] = viewOf(s), asp = s.aspect = vw / vh, half = vh / 2;
       // On a narrow screen, widen the shot until every target is inside it.
-      if (asp < 1.3 && s.fitted !== asp) {
+      if (asp < 1.3 && s.fitted !== asp && !g.cam.blend) {
         s.fitted = asp; const C = g.cam, d0 = Math.hypot(C.look[0] - C.pos[0], C.look[1] - C.pos[1], C.look[2] - C.pos[2]); let span = 0;
-        const t0 = Math.tan(C.fov * Math.PI / 360);
-        for (const t of list) if (t.at) { const [x] = project({ cam: { pos: C.pos, look: C.look, fov: C.fov } }, pointOf(g, t.at), 1.6); span = Math.max(span, Math.abs(x) * 1.6 * t0 * d0 * 2 * 1.35); }
-        if (span) fit(g, span);
+        const t0 = Math.tan(viewFov(C.fov, asp) * Math.PI / 360);
+        for (const t of list) if (t.at) { const [x] = project(g, pointOf(g, t.at), asp); span = Math.max(span, Math.abs(x) * asp * t0 * d0 * 2 * 1.3); }
+        if (span) widen(g, span);
       }
       if ((inp.lookX || inp.lookY) && inp.device === 'keys' && !inp.mx && !inp.my && !g.auto) { s.cx = inp.ax; s.cy = inp.ay; }
       else { s.cx = clamp(s.cx + (inp.mx * A.cursorSpeed * dt) / asp + inp.lookX * 1.5, -0.97, 0.97); s.cy = clamp(s.cy + inp.my * A.cursorSpeed * dt - inp.lookY * 1.5, -0.95, 0.95); }
@@ -437,7 +437,8 @@ export function spots(g, o) {
       if (touch) { s.cx = f.nx; s.cy = f.ny; }
       let cur = null, best = 9;
       for (const t of list) {
-        if (t.at) { t.wp = pointOf(g, t.at); t.xy = project(g, t.wp, asp); }
+        // A target the lens cannot reach waits at the edge of the screen.
+        if (t.at) { t.wp = pointOf(g, t.at); const [x, y] = project(g, t.wp, asp), m = A.touchTargetPx / half; t.xy = [clamp(x, -1 + m / asp, 1 - m / asp), clamp(y, -1 + m, 1 - m)]; }
         if (t.done) continue;
         // Targets are never smaller than a fingertip.
         const r = Math.max(t.r || 0.16, (touch ? A.touchTargetPx : 22) / half), d = Math.hypot((t.xy[0] - s.cx) * asp, t.xy[1] - s.cy);

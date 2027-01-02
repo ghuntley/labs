@@ -109,7 +109,7 @@ export function solve(s, S, O, u = 0, asp = 16 / 9) {
   // A composition made for upright screens places its subject exactly; others are drawn in toward the centre.
   const hh = d * Math.tan((s.exact ? viewFov(fov, asp) : fov) * RAD / 2);
   const x = lerp(s.x, s.x1, e) * (s.exact ? 1 : 1 - 0.7 * tall), y = lerp(s.y, s.y1, e) * (s.exact ? 1 : 1 - 0.3 * tall);
-  const hw = tall ? d * Math.tan(viewFov(fov, asp) * RAD / 2) * asp : hh * 1.78;
+  const hw = tall ? d * Math.tan(viewFov(fov, asp) * RAD / 2) * asp : hh * Math.min(1.78, asp);
   const look = madd(madd(P, r, -x * hw), up, -y * hh);
   if (s.slide) { const m = madd(madd([0, 0, 0], r, s.slide[0] * e), up, s.slide[1] * e); for (let i = 0; i < 3; i++) { pos[i] += m[i]; look[i] += m[i]; } }
   return { pos, look, fov, focus: dist(pos, S), roll: lerp(s.roll, s.roll1, e) };
