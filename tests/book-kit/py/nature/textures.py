@@ -108,8 +108,45 @@ def process(id, spec=None, res=1024, root=None):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('ids', nargs='*'); ap.add_argument('--res', type=int, default=1024); ap.add_argument('--out')
     a = ap.parse_args()
-    for i in a.ids or T:
-        m = process(i, res=a.res, root=a.out); print(i, m['avg'], m['bytes'] // 1024, 'KB')
+    for i in a.ids or [*T, *PROC]:
+        m = procedural(i, a.out) if i in PROC else process(i, res=a.res, root=a.out); print(i, m['avg'], m['bytes'] // 1024, 'KB')
+
+
+
+
+PROC = ('bark_birch', 'cactus_skin')
+
+
+def procedural(id, root=None, res=512):
+    """Bark-like surfaces with no scan available."""
+    from .common import tile_noise
+    r = np.random.default_rng(3)
+    y, x = np.mgrid[0:res, 0:res] / res
+    if id == 'bark_birch':
+        base = tile_noise(res, 4, 1, 5); fine = tile_noise(res, 32, 2, 3)
+        col = np.ones((res, res, 3), np.float32) * [0.62, 0.6, 0.56] * (0.8 + 0.3 * base[..., None]) * (0.92 + 0.16 * fine[..., None])
+        h = 0.6 + 0.1 * fine; dark = np.zeros((res, res), np.float32)
+        for _ in range(260):   # lenticels
+            cx, cy, w, t = r.integers(res), r.integers(res), r.integers(6, 40), r.integers(1, 4)
+            cv2.ellipse(dark, (int(cx), int(cy)), (int(w), int(t)), 0, 0, 360, float(r.uniform(0.5, 1)), -1)
+        patch = np.clip((tile_noise(res, 3, 7, 5) - 0.62) * 6, 0, 1)
+        dark = np.maximum(cv2.GaussianBlur(dark, (0, 0), 0.8), patch)
+        col = col * (1 - dark[..., None]) + np.array([0.04, 0.035, 0.03]) * dark[..., None] * (0.7 + 0.6 * fine[..., None])
+        h = h - dark * 0.3; rough = 0.6 + 0.3 * dark
+    else:  # cactus_skin: 8 ribs across u
+        rib = 0.5 + 0.5 * np.cos(x * 2 * np.pi * 8); fine = tile_noise(res, 16, 4, 4); streak = tile_noise(res, 6, 5, 4)
+        col = np.ones((res, res, 3), np.float32) * [0.07, 0.11, 0.045] * (0.65 + 0.5 * rib[..., None]) * (0.8 + 0.4 * streak[..., None])
+        ar = ((np.abs(((x * 8 + 0.5) % 1) - 0.5) < 0.07) & (np.abs(((y * 14 + (x * 8).round() * 0.5) % 1) - 0.5) < 0.12)).astype(np.float32)
+        col = col * (1 - ar[..., None]) + np.array([0.3, 0.27, 0.2]) * ar[..., None]
+        h = rib * 0.8 + fine * 0.2; rough = np.full((res, res), 0.55, np.float32)
+    h = h.astype(np.float32); n = normal_from_height(blur_wrap(h, 1), 6)
+    b = save(out_path(f'tex/{id}_a.webp', root), lin_to_srgb(col), 82)
+    b += save(out_path(f'tex/{id}_n.webp', root), np.dstack([n[..., :2] * .5 + .5, rough]), 75)
+    b += save(out_path(f'tex/{id}_h.webp', root), resize(np.dstack([h, 0.6 + 0.4 * h, np.zeros_like(h)]).astype(np.float32), 256), 80)
+    meta = dict(id=id, kind='ground', sizeM=1.0, depthM=0.02, avg=[round(float(v), 4) for v in col.reshape(-1, 3).mean(0)], rough=0.7, surface='wood', res=res, tile='none', aux='cavity', bytes=b,
+                files=[f'tex/{id}_{k}.webp' for k in 'anh'], credits=[])
+    json.dump(meta, open(out_path(f'tex/{id}.json', root), 'w'))
+    return meta
 
 
 if __name__ == '__main__':

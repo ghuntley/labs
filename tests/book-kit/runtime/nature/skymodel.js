@@ -3,7 +3,7 @@ import { atmosphere, sampleView, EARTH } from './atmosphere.js';
 import { TUNING } from './tuning.js';
 import { clamp, lerp, smooth, D2R, dirArr, anglesOf, rgb, kelvin, merge, lum, equirectDir, shFromEquirect } from './util.js';
 
-const CLOUDS = { coverage: 0.4, type: 'cumulus', baseM: 1400, thicknessM: 1600, density: 1, cirrus: 0.25, speedMps: 8, shadows: true, tint: [1, 1, 1], seed: 1, scale: 1 };
+const CLOUDS = { coverage: 0.4, type: 'cumulus', baseM: 1400, thicknessM: 1600, density: 1, cirrus: 0.12, speedMps: 8, shadows: true, tint: [1, 1, 1], seed: 1, scale: 1 };
 export const CLOUD_TYPES = {
   cumulus: { baseM: 1300, thicknessM: 1500, density: 1, shape: 0.8 },
   stratocumulus: { baseM: 900, thicknessM: 900, density: 1, shape: 0.45 },

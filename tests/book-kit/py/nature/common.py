@@ -63,6 +63,8 @@ def resize(a, size):
     if a.shape[1] == w and a.shape[0] == h:
         return a
     interp = cv2.INTER_AREA if w < a.shape[1] else cv2.INTER_CUBIC
+    if a.ndim == 3 and a.shape[2] > 4:
+        return np.dstack([cv2.resize(np.ascontiguousarray(a[..., i:i + 4]), (w, h), interpolation=interp) for i in range(0, a.shape[2], 4)])
     return cv2.resize(a, (w, h), interpolation=interp)
 
 

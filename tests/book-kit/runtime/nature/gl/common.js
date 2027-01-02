@@ -27,3 +27,54 @@ vec3 nPerturb(vec3 N, vec3 P, vec2 uv, vec2 t) {
   return normalize(N * sqrt(max(1.0 - dot(t, t), 0.05)) + (T * t.x - B * t.y) * k);
 }
 `;
+
+// Wind shared by trees and grass. uWindN: xy direction, z speed m/s, w time.
+export const WIND = /* glsl */`
+uniform vec4 uWindN;
+uniform vec4 uPush[8];
+float nGust(vec2 p) {
+  vec2 q = p / 38.0 - uWindN.xy * uWindN.w * 0.12;
+  float a = sin(q.x * 1.7 + sin(q.y * 1.3 + uWindN.w * 0.3) * 1.5) * sin(q.y * 1.1 - q.x * 0.7 + uWindN.w * 0.21);
+  return 0.55 + 0.45 * a + 0.2 * sin(dot(p, uWindN.xy) * 0.35 - uWindN.w * 2.2);
+}
+vec3 nPush(vec3 root, float k) {
+  vec3 o = vec3(0.0);
+  for (int i = 0; i < 8; i++) {
+    if (uPush[i].w <= 0.0) break;
+    vec2 d = root.xz - uPush[i].xz; float l = length(d);
+    float f = (1.0 - smoothstep(uPush[i].w * 0.3, uPush[i].w + 0.4, l)) * step(abs(root.y - uPush[i].y), 2.0);
+    o.xz += d / max(l, 1e-3) * f * k; o.y -= f * k * 0.5;
+  }
+  return o;
+}
+`;
+
+// Leaf lighting: wrapped diffuse, light leaking through the canopy and forward-scattered transmission.
+// s.custom0: x translucency, y openness (1 on the outer shell), z visibility cap, w leak amount.
+export const LEAF_LIGHT = {
+  direct: /* glsl */`
+float NoL = dot(s.N, l.L);
+float open_ = s.custom0.y;
+float leak = l.shadow + (1.0 - l.shadow) * s.custom0.w * (0.08 + 0.3 * open_ * nSat(NoL * 0.5 + 0.6));
+vec3 lc = l.type == 0 ? l.unshadowed * min(max(leak, l.shadow), s.custom0.z) : l.color;
+float wrap = nSat((NoL + 0.5) / 1.5);
+diffuse += s.albedo * lc * (wrap * wrap * 1.15) / 3.14159 * l.diffuse;
+float tr = s.custom0.x;
+if (tr > 0.0) {
+  float VoL = nSat(dot(s.V, -l.L));
+  float back = nSat(0.5 - NoL * 0.5);
+  float v2 = VoL * VoL;
+  vec3 tc = s.albedo * vec3(1.35, 1.4, 0.45);
+  diffuse += tc * lc * (tr * back * (0.35 + 2.2 * v2 * v2)) / 3.14159;
+}
+vec3 H = normalize(s.V + l.L); float nh = nSat(dot(s.N, H)); float a = max(s.rough * s.rough, 0.1);
+specular += l.color * min(kitD_GGX(nh, a), 8.0) * 0.25 * nSat(NoL) * 0.04 * s.specular * (1.0 + 4.0 * pow(1.0 - nSat(dot(s.V, H)), 5.0));
+`,
+  indirect: /* glsl */`
+vec3 E = mix(i.E, kitIrradiance(s.P, vec3(0.0, 1.0, 0.0)), 0.35);
+diffuse += s.albedo * E * (i.ao / 3.14159) * 1.15;
+diffuse += s.albedo * vec3(1.2, 1.3, 0.6) * kitIrradiance(s.P, -s.N) * (s.custom0.x * 0.35 * i.ao / 3.14159);
+vec3 F = kitEnvBRDF(vec3(0.04), s.rough, nSat(dot(s.N, s.V)));
+specular += i.radiance * F * i.specOcc * s.specular * 0.35;
+`,
+};

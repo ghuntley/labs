@@ -27,6 +27,7 @@ export const TUNING = {
   shoreBandM: 1.6,
 
   // vegetation
+  leafAlbedoGain: 1.5,            // stands in for light bounced between leaves
   windDefaultMps: 3,
   windGustM: 38,
   windGustSpeed: 1.4,
