@@ -27,6 +27,16 @@ export const MT = {
   styleRunMul: 0.45,         // share of a character's own gait kept while running
   locoArmMul: 1.3, locoBobMul: 1.3, runStrideMul: 1.12, runLiftMul: 1.25, runLeanRad: 0.1, runPump: 0.2,
 
+  // blending and weight
+  blendSec: 0.3, blendActSec: 0.2, blendOutSec: 0.28, blendHitSec: 0.07, blendTalkSec: 0.35,
+  leanPerAcc: 0.02, leanMaxRad: 0.1, startLeanRad: 0.08,
+  turnLagRad: 0.45, turnLagHeroRad: 0.25,
+
+  // feet, in leg lengths
+  lockMax: 0.4, releaseK: 14,
+  stepMin: 0.16, stepFight: 0.3, stepYawRad: 0.6, settleSec: 0.5,
+  stepSec: 0.3, stepQuickSec: 0.18, stepLift: 0.1,
+
   // acting
   talkInSec: 0.25, talkOutSec: 0.45,
   gestureLeadSec: 0.06,      // strokes land slightly ahead of the stressed syllable

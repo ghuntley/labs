@@ -39,7 +39,8 @@ const { guessLips } = await import(G + 'audio/lips.js');
 const K = await (await import(G + 'app/cast.js')).createCast(R);
 await K.ready();
 const saved = { ...HOOKS };
-const use = on => { for (const k of Object.keys(HOOKS)) delete HOOKS[k]; if (on) Object.assign(HOOKS, saved); };
+const TUNE0 = { ...(K.motion.tune?.on || {}) };
+const use = (on, off) => { for (const k of Object.keys(HOOKS)) delete HOOKS[k]; if (on) Object.assign(HOOKS, saved); if (K.motion.tune) { Object.assign(K.motion.tune.on, TUNE0); for (const k of off || []) K.motion.tune.on[k] = false; } K.motion.enable?.(on); if (on && off) for (const k of off) K.motion.tune.on[k] = false; };
 // checker floor so sliding shows
 { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#8a8f96'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#7c8188'; x.fillRect(0, 0, 32, 32); x.fillRect(32, 32, 32, 32);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(120, 120); t.colorSpace = THREE.SRGBColorSpace; floor.material.map = t; floor.material.color.set('#ffffff'); }
@@ -64,7 +65,7 @@ window.run = async job => {
   };
   for (const r0 of rows) {
     const r = { ...job.all, ...r0 }, N = r.n || n;
-    use(r.on !== false);
+    use(r.on !== false, r.off); const tag = r.on === false ? 'old ' : r.off ? 'prev ' : '';
     const holder = new THREE.Group(); scene.add(holder);
     const dt = 1 / 30;
     if (r.crowd) {
@@ -72,7 +73,7 @@ window.run = async job => {
       for (let t = 0; t < (r.warm ?? 1.5); t += dt) cr.update(dt);
       if (r.then) cr.play(r.then);
       light(8); aim(r.target || [0, 0.9, 0], r.dist || 14, r.yaw ?? 0.4, r.pitch ?? 0.2, r.fov || 40);
-      for (let i = 0; i < N; i++) { shoot(i ? `${(i * (r.gap ?? 0.25)).toFixed(2)}` : `${r.on === false ? 'old ' : ''}${r.label || r.crowd + ' ' + (r.then || r.anim || '')}`); for (let t = 0; t < (r.gap ?? 0.25); t += dt) cr.update(dt); }
+      for (let i = 0; i < N; i++) { shoot(i ? `${(i * (r.gap ?? 0.25)).toFixed(2)}` : `${tag}${r.label || r.crowd + ' ' + (r.then || r.anim || '')}`); for (let t = 0; t < (r.gap ?? 0.25); t += dt) cr.update(dt); }
       stats.push({ crowd: r.crowd, count: cr.count, drawn: cr.drawn, tris: cr.tris, calls: renderer.info.render.calls });
       cr.dispose(); scene.remove(holder); continue;
     }
@@ -80,12 +81,13 @@ window.run = async job => {
     await K.preload(defs.map(d => d.cast));
     const g = { actors: new Map(), line: null, player: null, t: 0 }, V = { figs: new Map() };
     const cx = { ground: () => 0, camera: cam, dist: 2, held: {}, V, g };
+    if (r.wall) { const { Collide } = await import(G + 'core/collide.js'); cx.world = g.world = new Collide({ colliders: r.wall.map(box => ({ box })) }); for (const b of r.wall) { const m = new THREE.Mesh(new THREE.BoxGeometry(b[3], b[4], b[5]), new THREE.MeshStandardMaterial({ color: '#8d7f70' })); m.position.set(b[0], b[1], b[2]); m.receiveShadow = true; holder.add(m); } }
     const figs = defs.map((d, i) => { const a = actor(d.cast, { ...d, id: d.cast + i, seed: d.seed || i + 1 }); const f = K.create(d.cast, { seed: a.seed, hero: true, actor: a, lod: 0 }); holder.add(f.root); g.actors.set(a.id, a); V.figs.set(a, { fig: f }); return { a, f, d }; });
     await K.ready();
     for (const { a, f, d } of figs) {
-      if (d.held) for (const [s] of Object.entries(d.held)) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.8), new THREE.MeshStandardMaterial({ color: '#ccc', metalness: 1, roughness: 0.3 })); m.position.z = 0.3; const o = new THREE.Group(); o.add(m); f.attach(s, o); }
+      if (d.held) for (const [s, id] of Object.entries(d.held)) { if (/crate|cake|tray|chest|barrel/.test(id)) { const sz = id === 'cake' || id === 'tray' ? [0.4, 0.4, 0.15] : [0.5, 0.4, 0.4]; const m = new THREE.Mesh(new THREE.BoxGeometry(...sz), new THREE.MeshStandardMaterial({ color: '#a07040' })); const o = new THREE.Group(); o.add(m); f.attach(s, o); (d._held ||= {})[s] = { id, obj: o }; continue; } const m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.8), new THREE.MeshStandardMaterial({ color: '#ccc', metalness: 1, roughness: 0.3 })); m.position.z = 0.3; const o = new THREE.Group(); o.add(m); f.attach(s, o); }
       if (d.box) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.5 * f.height / 1.7, d.box, 0.45 * f.height / 1.7), new THREE.MeshStandardMaterial({ color: '#6b4a32' })); b.position.set(a.pos[0], d.box / 2, a.pos[2] - 0.05); holder.add(b); }
-      if (d.mount) { const host = figs[d.mount.on].a; a.mount = { on: host, socket: d.mount.socket || 'carry', off: d.mount.off || [0, 0, 0], yaw: 0 }; a.mode = 'fixed'; }
+      if (d.mount) { const host = figs[d.mount.on].a; a.mount = { on: host, socket: d.mount.socket === undefined ? 'carry' : d.mount.socket, off: d.mount.off || [0, 0, 0], yaw: d.mount.yaw || 0 }; a.mode = 'fixed'; }
     }
     const A = figs[0];
     if (r.raw) { const B = K.motion.bank, c = B.clip(r.raw); if (!c) throw new Error('no raw clip ' + r.raw); const F = B.frame(); A.rawT = 0; HOOKS.pose = (f, P) => { B.fit(P, B.sample(c, A.rawT, F), f.rig); }; r.dur = c.d; }
@@ -94,13 +96,14 @@ window.run = async job => {
       for (const { a, f, d } of figs) {
         if (a.act) a.act.t = Math.min(a.act.dur, a.act.t + s);
         if (a.speaking) { a.speaking.t += s; guessLips(a.speaking); a.talk = a.speaking.lips.open; if (a.speaking.t > a.speaking.dur) { a.speaking = null; a.talk = 0; if (g.line?.actorRef === a) g.line = null; } }
-        if (d.script) for (const e of d.script) if (!e.done && g.t >= e.at) { e.done = 1; if (e.base) a.base = e.base; if (e.speed !== undefined) a.speed = e.speed; if (e.clip) play(a, e.clip, { hold: false }); if (e.turn !== undefined) d.turnTo = e.turn; }
+        if (d.script) for (const e of d.script) if (!e.done && g.t >= e.at) { e.done = 1; if (e.base) a.base = e.base; if (e.speed !== undefined) { if (d.accel) d.want = e.speed; else a.speed = e.speed; } if (e.clip) play(a, e.clip, { hold: !!e.hold }); if (e.stop) a.act = null; if (e.turn !== undefined) d.turnTo = e.turn; if (e.dir !== undefined) d.dir = e.dir; if (e.say) a.speaking = g.line = { id: e.say, t: 0, dur: 3, emo: e.say, int: 0.9, text: 'I really cannot believe you did that again. What were you thinking?', actorRef: a }; }
+        if (d.want !== undefined) { const df = d.want - a.speed; a.speed += Math.sign(df) * Math.min(Math.abs(df), s * d.accel); }
         if (d.turnTo !== undefined) { const df = d.turnTo - a.yaw; a.yaw += Math.sign(df) * Math.min(Math.abs(df), s * (d.turnRate || 8)); }
         if (a.act && !a.act.hold && a.act.t >= a.act.dur) a.act = null;
-        if (a.speed && !r.inplace) { const dir = a.yaw + (d.dir || 0); a.moveDir = [Math.sin(dir), 0, Math.cos(dir)]; a.pos[0] += a.moveDir[0] * a.speed * s; a.pos[2] += a.moveDir[2] * a.speed * s; }
-        if (a.mount) { const hf = V.figs.get(a.mount.on).fig; hf.root.updateMatrixWorld(true); const p = hf.socket(a.mount.socket).getWorldPosition(new THREE.Vector3()); a.pos = [p.x, p.y, p.z]; }
+        if (a.speed && !r.inplace && !a.mount) { const dir = (d.heading ?? a.yaw) + (d.dir || 0); a.moveDir = [Math.sin(dir), 0, Math.cos(dir)]; a.pos[0] += a.moveDir[0] * a.speed * s; a.pos[2] += a.moveDir[2] * a.speed * s; }
+        if (a.mount) { const h = a.mount.on, hf = V.figs.get(h).fig; hf.root.updateMatrixWorld(true); const [rr, u, ff] = a.mount.off, c = Math.cos(h.yaw), sn = Math.sin(h.yaw); a.pos = [h.pos[0] - rr * c + ff * sn, h.pos[1] + u, h.pos[2] + rr * sn + ff * c]; if (a.mount.socket) { const p = hf.socket(a.mount.socket).getWorldPosition(new THREE.Vector3()); a.pos = [p.x, p.y, p.z]; } a.yaw = h.yaw + a.mount.yaw; a.speed = h.speed; }
         f.root.position.fromArray(a.pos); f.root.rotation.set(0, a.yaw, 0);
-        f.update(s, a, cx);
+        cx.held = d._held || {}; f.update(s, a, cx);
       }
       if (r.on !== false) K.frame(g, s, s, V);
     };
@@ -117,9 +120,9 @@ window.run = async job => {
     const t0 = g.t; for (let t = 0; t < warm; t += dt) tick();
     A.rawT = 0;
     for (const { a, d } of figs) {
-      if (d.clip) play(a, d.clip);
-      if (d.say) { a.speaking = { id: d.say.id || 'x', t: 0, dur: d.say.dur || 4, emo: d.say.emo || 'neutral', int: d.say.int ?? 0.7, text: d.say.text || 'I really cannot believe you did that again. What were you thinking?' }; g.line = { ...a.speaking, actorRef: a }; }
-      if (d.lookAt !== undefined) a.lookAt = figs[d.lookAt].a.eye;
+      if (d.clip) play(a, d.clip, d.hold === undefined ? {} : { hold: d.hold });
+      if (d.say) { a.speaking = g.line = { id: d.say.id || 'x', t: 0, dur: d.say.dur || 4, emo: d.say.emo || 'neutral', int: d.say.int ?? 0.7, text: d.say.text || 'I really cannot believe you did that again. What were you thinking?', actorRef: a }; }
+      if (d.lookAt !== undefined) { const o = figs[d.lookAt].a; a.lookAt = o; a.lookPoint = () => o.eye; }
     }
     const m = r.clip ? (CLIPS[r.clip] || K.beasts.clipMeta(r.clip)) : null;
     const dur = r.dur || (m ? m.dur : r.say ? (r.say.dur || 4) : r.speed ? 1.0 : 3);
@@ -128,7 +131,7 @@ window.run = async job => {
     times.forEach((T, i) => {
       while (t < T - 1e-4) { const s = Math.min(dt, T - t); tick(s); t += s; }
       frameCam();
-      shoot(i ? T.toFixed(2) : `${r.on === false ? 'old ' : ''}${r.label || `${r.cast} ${r.clip || r.raw || r.base || (r.say ? r.say.emo : r.speed ? 'v' + r.speed : 'idle')}`}`);
+      shoot(i ? T.toFixed(2) : `${tag}${r.label || `${r.cast} ${r.clip || r.raw || r.base || (r.say ? r.say.emo : r.speed ? 'v' + r.speed : 'idle')}`}`);
     });
     for (const x of figs) x.f.dispose();
     scene.remove(holder);

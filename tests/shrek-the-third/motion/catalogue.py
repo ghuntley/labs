@@ -345,3 +345,7 @@ reg('jump', once, 'u:Jump_Start', 0.05, 0.7, facing=None, keep=0.3, fps=30, head
 reg('air', loop, 'u:Jump_Loop', fps=15, facing=None, look=None, keep=1, head=0.0, floor=None)
 reg('stop', once, 'rb:m_run_stop', fps=30, keep=0.0, head=0.0)
 reg('stop2', once, 'rb:m_walk_stop', fps=24, keep=0.0, head=0.0)
+reg('start', once, 'rb:m_run_start', fps=30, keep=0.0, head=0.0)
+reg('start2', once, 'rb:m_walk_start', fps=24, keep=0.0, head=0.0)
+reg('stopF', once, 'rb:f_run_stop', fps=30, keep=0.0, head=0.0)
+reg('stop2F', once, 'rb:f_walk_stop', fps=24, keep=0.0, head=0.0)
