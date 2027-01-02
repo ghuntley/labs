@@ -1,5 +1,5 @@
 // Loads content-stamped assets: .slk packs (gzip JSON header + typed arrays), textures and data.
-const REV = 'b104d055';
+const REV = 'e8955477';
 const VREV = '0f0fd0e7';
 export const url = p => `${p}?v=${p.startsWith('voice/') ? VREV : REV}`;
 const T = { f32: Float32Array, i16: Int16Array, u16: Uint16Array, u8: Uint8Array, i8: Int8Array, u32: Uint32Array };
