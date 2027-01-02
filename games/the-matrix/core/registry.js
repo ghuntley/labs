@@ -8,7 +8,7 @@ import * as extra from '../combat/modes.js';
 
 const acts = [awakening, training, betrayal, rescue, finale, extra];
 export const SETS = Object.assign({}, core, ...acts.map(a => a.sets));
-export const LOADERS = Object.assign({}, ...acts.map(a => a.chapters));
+export const LOADERS = Object.assign({ range: () => import('./range.js') }, ...acts.map(a => a.chapters));
 export async function loadChapter(id) {
   const l = LOADERS[id]; if (!l) throw new Error(`unknown chapter ${id}`);
   const m = await l(); return m.default;
