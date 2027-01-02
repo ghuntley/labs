@@ -85,12 +85,12 @@ const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a
 function material(o) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide, fog: false,
-    uniforms: { uFogC: G.uFogC, uFogS: G.uFogS, uSunD: G.uSunD, uFogP: G.uFogP, uFogStart: G.uFogStart, uSunC: G.uSunC, uAmb: G.uAmb, uAmbG: G.uAmbG, uEnvK: G.uEnvK, uAutumn: G.uAutumn, tNoise: G.tNoise,
+    uniforms: { uFogC: G.uFogC, uFogS: G.uFogS, uSunD: G.uSunD, uFogP: G.uFogP, uFogStart: G.uFogStart, uMist: G.uMist, uSunC: G.uSunC, uAmb: G.uAmb, uAmbG: G.uAmbG, uEnvK: G.uEnvK, uAutumn: G.uAutumn, tNoise: G.tNoise,
       uB: { value: new THREE.Vector4(o.haze ?? 1, o.y0, o.R, o.autumn ? 1 : 0) }, uLeaf: G.uLeaf, uSky: { value: new THREE.Color() }, uHor: { value: new THREE.Color() } },
     vertexShader: `attribute vec3 color; attribute vec3 bA; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying vec3 vA;
       void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vC = color; vA = bA; gl_Position = projectionMatrix * viewMatrix * w; gl_Position.z = min(gl_Position.z, gl_Position.w * .99995); }`,
     fragmentShader: `precision highp float; ${COMMON} ${FOG}
-      uniform vec3 uSunC, uAmb, uAmbG, uSky, uHor, uLeaf; uniform vec4 uEnvK, uB; uniform float uAutumn; uniform sampler2D tNoise;
+      uniform vec3 uSunC, uAmb, uAmbG, uSky, uHor, uLeaf, uMist; uniform vec4 uEnvK, uB; uniform float uAutumn; uniform sampler2D tNoise;
       varying vec3 vW; varying vec3 vN; varying vec3 vC; varying vec3 vA;
       void main(){
         vec3 N = normalize(vN); vec3 rd = normalize(vW - cameraPosition);
@@ -116,7 +116,8 @@ function material(o) {
         float real = fogAmt(vW);
         vec3 air = mix(fogCol(rd), uHor, .35);
         air = mix(air, uSky, sat(hgt * 1.5) * .35);
-        float f = vA.x <= .01 ? min(real, .5) : max(hz, min(real, .15 + hz * .9));
+        hz *= uMist.z;
+        float f = vA.x <= .01 ? min(real, .5 * uMist.z) : max(hz, min(real, .15 * uMist.z + hz * .9));
         gl_FragColor = vec4(mix(lit, air, clamp(f, 0., .96)), 1.);
       }`,
   });

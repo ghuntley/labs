@@ -40,7 +40,7 @@ export default {
       const standin = (i, cast) => g.spawn('standin' + i, cast, at(1.8, 2.6, -1.9));
       const s1 = standin(1, 'actor:ogre');
       g.music('villain_comic', { level: 0.5 });
-      await Q.opening(g, 'intro.1', [-14, 8, 26], [0, 4, -2], [4, 3, 12], { look2: [0, 2, 1] });
+      await Q.opening(g, 'intro.1', [-9, 4.5, 20], [0, 3.5, -4], [3, 2.4, 11], { fov: 44, look2: [0, 2.2, 0] });
       
       const smite = async (s, text) => {
         await g.use(s, 'Take your mark', { text, r: 2.6 });

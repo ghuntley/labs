@@ -172,7 +172,7 @@ export class Sky {
           vec3 d = normalize(vDir);
           c = mix(c, skyGrad(d), .08 + .45 * (1. - smoothstep(0., .16, d.y)));
           gl_FragColor = vec4(c, smoothstep(0., 1., t.a) * vL.w * .96); }` });
-    this.puffs = new THREE.Mesh(g, m); this.puffs.frustumCulled = false; this.puffs.renderOrder = -100; this.puffs.name = 'clouds';
+    this.puffs = new THREE.Mesh(g, m); this.puffs.frustumCulled = false; this.puffs.renderOrder = -100; this.puffs.name = 'clouds'; this.puffs.userData.reactive = false;
     this.group.add(this.puffs);
   }
 

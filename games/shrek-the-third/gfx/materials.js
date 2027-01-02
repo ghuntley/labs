@@ -608,7 +608,7 @@ export function shade(mat, p = {}) {
     #endif` : ''}
     diffuseColor.rgb *= 1. - sWet * .35;`;
   const spec = {
-    chain: true, fig: !!d.fig, key: 'sh' + (hasPom ? 'p' : '') + (wind ? 'w' : '') + (aged ? 'a' : '') + (leaf ? 'l' : '') + (flipN ? 'f' : '') + (p.hair || d.hair ? 'h' : ''), uniforms: uni,
+    chain: true, fig: !!d.fig, dither: p.dither === undefined ? undefined : !!p.dither, key: 'sh' + (hasPom ? 'p' : '') + (wind ? 'w' : '') + (aged ? 'a' : '') + (leaf ? 'l' : '') + (flipN ? 'f' : '') + (p.hair || d.hair ? 'h' : ''), uniforms: uni,
     vHead: 'uniform vec4 uShW;' + (aged ? 'varying vec2 vSP;' : ''),
     vWorld: (aged ? '{ vec3 an = abs(normal); vSP = an.y > max(an.x, an.z) ? position.xz : an.x > an.z ? position.zy : position.xy; }' : '') + (wind ? 's3w.xyz += windAt(s3w.xyz, uShW.x * (uShW.y > 0. ? clamp(position.y / uShW.y, 0., 1.5) : 1.));' : ''),
     fHead: SHADE_F + (aged ? 'varying vec2 vSP;' : '') + (hasPom ? 'vec2 sGx, sGy; float sLod;' : ''),

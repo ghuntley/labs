@@ -1,6 +1,7 @@
 // Run-time models for props added by chapters: g.addProp(id, { model: 'q', data: { make, v } }).
 import * as THREE from '../../../vendor/three.module.min.js';
-import { toObject, claimSlots, sharedGeo, lodOf, SHARED, loadModels, hasModel } from './scene.js';
+import { liveRig, toObject, claimSlots, sharedGeo, lodOf, SHARED, loadModels, hasModel } from './scene.js';
+import { heroPack, loadPack, heroMat } from './hero.js';
 import './props.js';
 import './things.js';
 
@@ -64,6 +65,14 @@ export const SPECIAL = { ring: (V, p) => ringMesh(p), rope: ropeMesh };
 export async function build(V, p) {
   const d = p.data || {};
   if (SPECIAL[d.make]) return SPECIAL[d.make](V, p);
+  const hp = heroPack(d.hero || (d.file ? d.make : ''));
+  if (hp) {
+    const pack = await loadPack(V.R, hp), rig = liveRig(), key = hp + (rig ? rig.key : '');
+    let e = heroMats.get(hp);
+    if (!e || e.rig !== rig || e.a !== pack.a) { e?.mat.dispose(); heroMats.set(hp, e = { rig, a: pack.a, key, mat: heroMat(V.R, pack, {}, rig) }); }
+    const mesh = new THREE.Mesh(pack.models.get(d.hero || d.make).geo, e.mat); mesh.castShadow = mesh.receiveShadow = true;
+    return dress(mesh, d);
+  }
   if (d.file && !hasModel(d.make)) await loadModels(V.R, d.file);
   const lod = lodOf(V.q), g = sharedGeo(d.make, d, lod);
   if (!g) { console.warn('no model', d.make); return new THREE.Group(); }
@@ -71,6 +80,11 @@ export async function build(V, p) {
   let proto = geos.get(key);
   if (!proto) geos.set(key, proto = toObject(V.R, g, { map }));
   const ob = proto.clone(); ob.traverse(n => { n.userData.own = false; });
+  liveRig()?.apply(ob);
+  return dress(ob, d);
+}
+const heroMats = new Map();
+function dress(ob, d) {
   const grp = new THREE.Group(); grp.add(ob);
   if (d.off) ob.position.fromArray(d.off); if (d.rot) ob.rotation.set(...d.rot); if (d.s) Array.isArray(d.s) ? ob.scale.fromArray(d.s) : ob.scale.setScalar(d.s);
   if (d.spin || d.bob) { let t = 0; grp.userData.update = (dt, dd) => { t += dt; if (dd.spin) ob.rotation[dd.axis || 'y'] += dt * dd.spin; if (dd.bob) ob.position.y = (dd.off?.[1] || 0) + Math.sin(t * 3) * dd.bob; }; }

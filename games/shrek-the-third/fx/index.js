@@ -26,7 +26,7 @@ export async function createFx(R) {
     rib: new Ribbons(R, TUNE.maxRibbonVerts), tasks: [], emitters: new Set(), soft: new Set(), bodies: new Set(), cam: R.camera.position, quad: new THREE.PlaneGeometry(1, 1),
     world: null, def: null,
   };
-  const dmat = mat.clone(); dmat.uniforms = mat.uniforms; dmat.polygonOffset = true; dmat.polygonOffsetFactor = -2; dmat.polygonOffsetUnits = -4; F.decals.mesh.material = dmat;
+  const dmat = mat.clone(); dmat.uniforms = mat.uniforms; dmat.polygonOffset = true; dmat.polygonOffsetFactor = -2; dmat.polygonOffsetUnits = -4; F.decals.mesh.material = dmat; F.decals.mesh.userData.reactive = false;
   root.add(F.decals.mesh, F.smoke.mesh, F.fx.mesh, F.rib.mesh); R.noReflect?.(F.decals.mesh);
   const K = makeKit(F); K.F = F;
   const debris = new Debris(F), models = shotModels(R);
@@ -378,7 +378,7 @@ export async function createFx(R) {
   function lighting() {
     F.flashK = R.settings?.flash ?? 1; F.density = R.q.particles ?? 1;
     const L = R.look; if (!L?.amb) return;
-    F.gain = 1 / Math.pow(L.exposure || 1, 0.75);
+    F.gain = 1 / Math.pow((L.exposure || 1) * 2 ** (L.fitEv || 0), 0.75);
     const amb = L.ambient * (0.5 + 0.2 * L.interior) * 1.5, u = mat.uniforms, sunK = (L.power / Math.PI) * (L.interior > 0.5 ? 0.45 : 0.75);
     u.uLit.value.setRGB((L.amb[0] + L.ambGround[0] * 0.3) * amb, (L.amb[1] + L.ambGround[1] * 0.3) * amb, (L.amb[2] + L.ambGround[2] * 0.3) * amb);
     u.uSunL.value.setRGB(L.sun[0] * sunK, L.sun[1] * sunK, L.sun[2] * sunK);

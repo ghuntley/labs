@@ -1,6 +1,6 @@
 // Staging shared by the finale chapters: shackles, gates, the theatre's machinery and the two crowds on stage.
 import * as Q from './lib.js';
-import { TRAP, TOWER, HOUSE, BIG, TK, FALL, CLAM, GROUND, CATWALK } from '../sets/theatre.js';
+import { KEY, TRAP, TOWER, HOUSE, BIG, TK, FALL, CLAM, GROUND, CATWALK } from '../sets/theatre.js';
 
 export const at = (x, z, yaw = 0, y = 0) => [x, y, z, yaw];
 
@@ -12,12 +12,18 @@ export function shackle(g, a, o = {}) {
     if (o.posts) {
       const foot = a.at(s * R, 0, o.f ?? -0.3), yaw = Q.yawTo(foot, a.pos);
       links.push(Q.thing(g, 'stake', [...foot, yaw]));
-      links.push(Q.rope(g, Q.local(foot, yaw, 0, 2.3, 0.3), a.id, { chain: true, bs: s > 0 ? 'handR' : 'handL', bo: [s * 0.9, a.height * 0.8, 0], sag: 0.25, w: 0.06 }));
+      links.push(Q.rope(g, Q.local(foot, yaw, 0, 2.3, 0.3), a.id, { chain: true, bs: s > 0 ? 'handR' : 'handL', bo: [s * 0.9, a.height * 0.8, 0], sag: 0.25, w: 0.035, col: '#4a4a50' }));
       continue;
     }
+    if (o.loop) continue;
     const foot = a.at(s * R, 0, o.f ?? 0.2);
-    links.push(Q.rope(g, Q.up(foot, 0.1), a.id, { chain: true, bs: s > 0 ? 'handR' : 'handL', bo: [s * 0.5, a.height * 0.5, 0.3], sag: 0.5, w: o.w || 0.045 }));
-    links.push(Q.thing(g, 'anchor', foot));
+    links.push(Q.rope(g, Q.up(foot, 0.12), a.id, { chain: true, bs: s > 0 ? 'handR' : 'handL', bo: [s * 0.5, a.height * 0.5, 0.3], sag: o.sag ?? 0.5, w: o.w || 0.03, col: '#6a6a70' }));
+    links.push(Q.thing(g, 'anchor', [...foot, s], { data: { hero: 'anchor' } }));
+  }
+  if (o.loop) { // both wrists hang from one ring between the feet, so the irons fall in a U before the legs
+    const foot = a.at(0, 0, o.f ?? 0.45);
+    for (const s of [-1, 1]) links.push(Q.rope(g, Q.up(foot, 0.14), a.id, { chain: true, bs: s > 0 ? 'handR' : 'handL', bo: [s * 0.5, a.height * 0.5, 0.3], sag: o.sag ?? 0.5, w: o.w || 0.04, col: '#7a7a80' }));
+    links.push(Q.thing(g, 'anchor', [...foot, 0.4], { data: { hero: 'anchor' } }));
   }
   return () => { for (const l of links) l.remove(); a.effect('chained', 0); a.pose('idle'); g.sfx('chain'); g.fx('sparks', { pos: a.chest, scale: 1.5 }); g.fx('clang', { pos: a.chest }); };
 }
@@ -36,7 +42,7 @@ export const gallery = (g, t, col) => Q.ctl(g, { gallery: t?.id || t || null, ga
 export const FLATS = { waves: [9, 3], tree: [4, 6], dunes: [8, 4], deer: [2, 2], hills: [12, 4], rocks: [8, 8], griffin: [2.6, 2.6], cactus: [1.4, 1.75], sun: [5, 5], wave: [2.2, 1.75] };
 export const flat = (g, kind, x, z, yaw = 0, s = 1, o = {}) => { const { y = 0, flip, ...rest } = o, [w, h] = FLATS[kind]; return g.addProp(o.id || `flat${kind}${++g.seq}`, { kind: 'flat', model: 'q', pos: [x, y, z], yaw, size: [w * s, h * s, 0.3], data: { make: 'flat_' + kind, s, flip }, ...rest }); };
 // House lights down (0..1) for a darker stage.
-export function dim(g, v, dur = 1) { Q.ctl(g, { dim: v }); g.look('stage-night', v ? { sun: { intensity: Q.lerp(1.3, 0.2, v) }, ambient: Q.lerp(0.9, 0.35, v) } : {}, dur); g.grade({ exposure: -1.1 * v, vignette: 0.4 * v }, !dur); }
+export function dim(g, v, dur = 1) { Q.ctl(g, { dim: v }); g.look('stage-night', v ? { sun: { intensity: Q.lerp(KEY.intensity, 0.3, v) }, ambient: Q.lerp(KEY.ambient, 0.55, v) } : {}, dur); g.grade({ exposure: -0.35 * v, vignette: 0.15 * v }, !dur); }
 export const arena = (g, on = true) => g.world.enable('arena', on);
 export const horde = (g, mood) => Q.ctl(g, { horde: mood || null });
 // Cheer, laugh or gasp from the house, settling back afterwards.
@@ -60,11 +66,12 @@ export const BRAID = towerAt(2.05, SILL + 0.1, 0.55);
 export const braid = g => Q.thing(g, 'braid', BRAID, { yaw: TOWER[2], v: { len: SILL - 0.1 }, id: 'braid' });
 export const GAL = (z, yaw = Q.E, dx = 0) => [CATWALK.x + dx, CATWALK.y, z, yaw];
 export const floor = (x, z, yaw = 0) => [x, GROUND, z, yaw];
-// Shrek chained beside the trapdoor.
+// Shrek chained beside the trapdoor, irons running from his wrists to the boards.
 export const MARK = at(1.5, 0.5, -0.5);
+export const IRONS = { loop: true, f: 0.5, base: 'idle', sag: 0.35, w: 0.042 };
 export function prisoner(g, p = MARK, o = {}) {
   const a = o.npc ? g.spawn('shrek', 'shrek:chained', p) : g.hero('shrek:chained', p, { control: 'none' });
-  a.unchain = shackle(g, a, { r: 2.1, f: -0.4, posts: true, base: 'chained', ...o }); return a;
+  a.unchain = shackle(g, a, { ...IRONS, ...o }); return a;
 }
 // Cherubs dangling on ropes. Returns {all, set(y)}.
 export function cherubs(g, y = 7, spots = [[-3, -3], [3.5, -4], [-0.5, -6.5]]) {

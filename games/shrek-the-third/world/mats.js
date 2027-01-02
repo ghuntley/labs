@@ -62,7 +62,7 @@ export function leafMaterial(o = {}) {
         keep = max(keep, smoothstep(60., 120., camD) * .5);
         cutA = mix(1.05, .5, keep); boost = mix(1., boost, keep);
       }
-      if (lt.a * boost < cutA) discard;
+      s3Cut(lt.a * boost, cutA);
       gWN = transformDirectionByInverseViewMatrix(normalize(vNormal), viewMatrix);
       float L = lt.r, warm = lt.g - .5, vr = lt.b / .9 - .5;
       vec3 col = vLC * (.28 + L * 1.2);

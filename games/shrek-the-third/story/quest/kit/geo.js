@@ -485,7 +485,12 @@ export class Geo {
   // Append a THREE.BufferGeometry with the current material. Vertex colours, if any, darken as occlusion.
   add(g, o = {}) {
     this.piece(); const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, c = g.attributes.color, i0 = this.b.count, k = o.uvScale || 1;
-    for (let i = 0; i < p.count; i++) this.vert(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), uv ? uv.getX(i) * k : p.getX(i), uv ? (o.flipV ? -uv.getY(i) : uv.getY(i)) * k : p.getY(i), c ? c.getX(i) : 1);
+    const vc = o.vc && c?.itemSize === 4, pc = this.pc;
+    for (let i = 0; i < p.count; i++) {
+      if (vc) this.pc = [b8(c.getX(i)), b8(c.getY(i)), b8(c.getZ(i)), 255];
+      this.vert(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), uv ? uv.getX(i) * k : p.getX(i), uv ? (o.flipV ? -uv.getY(i) : uv.getY(i)) * k : p.getY(i), vc ? c.getW(i) : c ? c.getX(i) : 1);
+    }
+    this.pc = pc;
     if (g.index) for (let i = 0; i < g.index.count; i++) { const I = this.b.i; I.grow(1); I.a[I.n++] = i0 + g.index.getX(i); } else for (let i = 0; i < p.count; i++) { const I = this.b.i; I.grow(1); I.a[I.n++] = i0 + i; }
     return this;
   }
