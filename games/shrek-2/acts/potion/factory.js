@@ -1,6 +1,6 @@
 // Chapter 15: The Potion Factory.
 import lines from './lines/factory.js';
-import { npc, chapter, cam, L, T, N, S, E, W, rel, pos, up, face, faceAll, clear, prop, banter, pals, gatherAt, settle, hop, bonk, poof, zap, cheer, shotOn, twoShot, extras, note, coinPath, coinRing, patrol, crowd, fairy, glide, perch, offset, yawTo, mix, flatDist, clamp, lerp } from './lib/kit.js';
+import { npc, chapter, cam, L, T, N, S, E, W, rel, pos, up, face, faceAll, clear, prop, banter, pals, gatherAt, settle, hop, bonk, poof, zap, cheer, twoShot, extras, note, coinPath, coinRing, patrol, crowd, fairy, glide, perch, offset, yawTo, mix, flatDist, clamp, lerp } from './lib/kit.js';
 import { survive, sweet, charge } from './lib/games.js';
 
 function trio(g, at, o = {}) {

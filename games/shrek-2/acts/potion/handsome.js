@@ -1,6 +1,6 @@
 // Chapter 18: The New Shrek.
 import lines from './lines/handsome.js';
-import { npc, chapter, cam, L, T, N, S, E, W, rel, pos, up, face, faceAll, clear, prop, banter, pals, gatherAt, settle, hop, bonk, cheer, shotOn, twoShot, extras, note, coinPath, coinRing, perch, take, attach, offset, yawTo, mix, flatDist, clamp, lerp, damp } from './lib/kit.js';
+import { npc, chapter, cam, L, T, N, S, E, W, rel, pos, up, face, faceAll, clear, prop, banter, pals, gatherAt, settle, hop, bonk, cheer, twoShot, extras, note, coinPath, coinRing, perch, take, attach, offset, yawTo, mix, flatDist, clamp, lerp, damp } from './lib/kit.js';
 import { sweet, steady, roam, route, wiggle } from './lib/games.js';
 import { roadX } from './stages/forest.js';
 import * as U from './lib/ui.js';

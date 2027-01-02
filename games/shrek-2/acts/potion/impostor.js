@@ -1,6 +1,6 @@
 // Chapter 19: The Impostor.
 import lines from './lines/impostor.js';
-import { npc, chapter, cam, L, T, N, S, E, W, rel, pos, up, face, faceAll, clear, prop, banter, pals, gatherAt, settle, hop, bonk, poof, zap, cheer, shotOn, twoShot, extras, note, coinPath, coinRing, crowd, fairy, glide, perch, attach, brawl, take, cutTo, offset, yawTo, mix, flatDist, clamp, lerp, damp } from './lib/kit.js';
+import { npc, chapter, cam, L, T, N, S, E, W, rel, pos, up, face, faceAll, clear, prop, banter, pals, gatherAt, settle, hop, bonk, poof, zap, cheer, twoShot, extras, note, coinPath, coinRing, crowd, fairy, glide, perch, attach, brawl, take, cutTo, offset, yawTo, mix, flatDist, clamp, lerp, damp } from './lib/kit.js';
 import { route, charge, resist } from './lib/games.js';
 import * as U from './lib/ui.js';
 

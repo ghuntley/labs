@@ -1,7 +1,7 @@
 // Loose props of act 2 (pot_<id>), built by tests/shrek-2/potion/art/props.py.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { loadKit, model, swap, ownMat } from './kit.js';
-import { G, potionMat, flowMat, glassMat, lit } from './mats.js';
+import { G, potionMat, flowMat, glassMat, lit, material, initShade } from './mats.js';
 import { halo, bubbleMat } from './fx.js';
 import { label, reflection } from './paint.js';
 
@@ -33,6 +33,29 @@ export async function make(id, V, p) {
       P.setXYZ(i, x * k, r > 0.99 ? -0.01 : 0.012 + 0.02 * Math.max(0, (r - 0.7) / 0.25), -y * k); U.setXY(i, (a / 6.283) * 40, r * 12);
     }
     g.computeVertexNormals(); const m = new THREE.Mesh(g, floodMat); root.add(m);
+    return root;
+  }
+
+  if (id === 'quilt') {
+    // A coverlet draped over someone lying on their back, feet toward +Z.
+    initShade(R);
+    const { w = 1.6, len = 1.75, h = 0.62, top = -0.5, color = '#8a3a5a', trim = '#e8dcc8' } = d, nx = 28, nz = 24;
+    const g = new THREE.PlaneGeometry(1, 1, nx, nz), P = g.attributes.position, U = g.attributes.uv, C = new Float32Array(P.count * 3);
+    const c0 = new THREE.Color(color), c1 = new THREE.Color(trim), c2 = c0.clone().lerp(c1, 0.25);
+    for (let i = 0; i < P.count; i++) {
+      const u = P.getX(i) * 2, v = 0.5 - P.getY(i), z = top + v * len, x = u * w / 2;
+      const body = Math.exp(-((Math.abs(x) / (0.52 + 0.06 * v)) ** 3)) * (1 - 0.3 * v) * Math.min(1, (1 - v) * 4 + 0.1);
+      const legs = Math.exp(-(((Math.abs(x) - 0.16) / 0.14) ** 2)) * Math.max(0, v - 0.4) * 0.5 * Math.min(1, (1 - v) * 6);
+      const fold = 0.018 * Math.sin(x * 11 + z * 4) * Math.sin(z * 7 + x * 3) + 0.012 * Math.sin(z * 17 + x * 9);
+      const edge = Math.min(1, (1 - Math.abs(u)) * 6, (1 - v) * 8);
+      const cuff = v < 0.12 ? 0.04 * Math.sin((v / 0.12) * Math.PI) : 0;
+      P.setXYZ(i, x, 0.02 + (h * Math.min(1, body + legs) + fold + cuff) * Math.max(0, edge) + (v < 0.12 ? 0.02 : 0), z);
+      U.setXY(i, x, z);
+      const c = v < 0.12 ? c1 : (Math.floor((x + z) * 5) + Math.floor((x - z) * 5)) % 2 ? c2 : c0; C.set([c.r, c.g, c.b], i * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, await material('velvet')); m.castShadow = m.receiveShadow = true; root.add(m);
+    tick = () => { m.scale.y = 1 + 0.025 * Math.sin(t * 1.4); };
     return root;
   }
 

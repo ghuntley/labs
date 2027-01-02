@@ -1,6 +1,6 @@
 // Chapter 17: Happily Ever After.
 import lines from './lines/potion.js';
-import { label, npc, chapter, cam, L, T, N, S, E, W, rel, pos, up, face, faceAll, clear, prop, banter, pals, gatherAt, settle, hop, bonk, cheer, shotOn, twoShot, extras, note, coinPath, coinRing, cutTo, offset, yawTo, mix, flatDist, clamp, lerp, damp } from './lib/kit.js';
+import { label, npc, chapter, cam, L, T, N, S, E, W, rel, pos, up, face, faceAll, clear, prop, banter, pals, gatherAt, settle, hop, bonk, cheer, twoShot, extras, note, coinPath, coinRing, cutTo, offset, yawTo, mix, flatDist, clamp, lerp, damp } from './lib/kit.js';
 import { charge, steady, roam, route, hazards } from './lib/games.js';
 import { MUSHROOM, STORM } from './stages/farm.js';
 import { room, inBed } from './lib/room.js';

@@ -1,6 +1,6 @@
 // Chapter 16: The Great Potion Heist.
 import lines from './lines/heist.js';
-import { label, npc, chapter, cam, L, T, N, S, E, W, rel, pos, up, face, faceAll, clear, prop, banter, pals, gatherAt, settle, hop, bonk, poof, zap, cheer, shotOn, twoShot, extras, note, coinPath, coinRing, patrol, crowd, fairy, glide, perch, attach, brawl, take, offset, yawTo, mix, flatDist, clamp, lerp, damp, angle } from './lib/kit.js';
+import { label, npc, chapter, cam, L, T, N, S, E, W, rel, pos, up, face, faceAll, clear, prop, banter, pals, gatherAt, settle, hop, bonk, poof, zap, cheer, twoShot, extras, note, coinPath, coinRing, patrol, crowd, fairy, glide, perch, attach, brawl, take, offset, yawTo, mix, flatDist, clamp, lerp, damp, angle } from './lib/kit.js';
 import { trace, hazards, roam, charge, wiggle, route } from './lib/games.js';
 import { climb, shelfCoins, JARS, STOPS } from './lib/climb.js';
 import { ease, harm } from './lib/tuning.js';

@@ -1,6 +1,6 @@
 // Chapter 14: Where Is Shrek?
 import lines from './lines/morning.js';
-import { npc, chapter, cam, L, T, N, S, E, W, rel, pos, up, face, faceAll, clear, prop, banter, gatherAt, settle, hop, bonk, cheer, shotOn, twoShot, extras, note, coinPath, coinRing, patrol, crowd, offset, yawTo, mix, flatDist, clamp } from './lib/kit.js';
+import { npc, chapter, cam, L, T, N, S, E, W, rel, pos, up, face, faceAll, clear, prop, banter, gatherAt, settle, hop, bonk, cheer, twoShot, extras, note, coinPath, coinRing, patrol, crowd, offset, yawTo, mix, flatDist, clamp } from './lib/kit.js';
 import { room, inBed, outOfBed } from './lib/room.js';
 import { eyes } from './lib/director.js';
 import { pursue, wiggle, route } from './lib/games.js';
