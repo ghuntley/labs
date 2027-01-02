@@ -56,7 +56,7 @@ static inline V sphere(float u, float v) { float z = 1 - 2 * u, r = sqrtf(std::m
 static inline float frac(float x) { return x - floorf(x); }
 
 // ------------------------------------------------------------------ scene
-enum { L_POINT = 0, L_SPOT = 1, L_RECT = 2, L_TUBE = 3 };
+enum { L_POINT = 0, L_SPOT = 1, L_RECT = 2, L_TUBE = 3, L_BEAM = 4 };
 enum { LF_NOSHADOW = 1, LF_TWO = 2, LF_VISIBLE = 4, LF_MIXED = 8, LF_NOKEY = 16 };
 struct Light {              // 28 floats
   float type, px, py, pz;
@@ -65,7 +65,7 @@ struct Light {              // 28 floats
   float ux, uy, uz, cosOut; // rect/tube half axis u; spot outer cosine
   float vx, vy, vz, cosIn;  // rect half axis v; spot inner cosine
   float flags, soft, near_, bounce;
-  float decay, clear, p0, p1; // clear: distance before the source that shadow rays ignore
+  float decay, clear, p0, p1; // clear: distance before the source that shadow rays ignore. beam: p0, p1 panes across and up
 };
 enum { M_TWO = 1, M_VISONLY = 2, M_NOSHADOW = 4, M_SKY = 8, M_INVIS = 16, M_CUT = 32 };
 struct Mat {                // 16 floats
@@ -158,15 +158,40 @@ static inline float falloff(const Light& L, float d2) {
   return 1 / powf(d2 + r2m, L.decay * 0.5f);
 }
 
+// Shaping of a rect light's emission. `out` points away from the light.
+// soft: narrows the spread. p0: daylight through a window, brighter from above than from below.
+static inline float rectShape(const Light& L, V out, float cs) {
+  float k = 1;
+  if (L.soft > 0) { float e = L.soft * 6; k *= powf(cs, e) * (1 + e * 0.5f); }
+  if (L.p0 > 0) { float sky = std::max(0.08f, 1 - out.y * 1.6f); k *= 1 + (sky - 1) * L.p0; }
+  return k;
+}
+
 static bool sampleLight(const Light& L, V p, float r1, float r2, LS& s) {
   V c = {L.px, L.py, L.pz}, col = {L.r, L.g, L.b};
   V dc = c - p; float d2c = dot(dc, dc);
+  if (L.type == L_BEAM) {
+    // parallel light through a rectangle: sunlight through a painted window
+    V dir = {L.dx, L.dy, L.dz}, u = {L.ux, L.uy, L.uz}, v = {L.vx, L.vy, L.vz}, n = norm(cross(u, v));
+    if (L.radius > 0) { Frame F(dir); float r = sqrtf(r1) * L.radius, a = r2 * 2 * PI; dir = norm(F.w(r * cosf(a), r * sinf(a), 1)); }
+    float dn = dot(dir, n); if (fabsf(dn) < 1e-4f) return false;
+    float t = dot(dc, n) / dn; if (t >= 0 || -t > L.range) return false;
+    V q = p + dir * t - c; float a = dot(q, u) / dot(u, u), b = dot(q, v) / dot(v, v);
+    if (fabsf(a) > 1 || fabsf(b) > 1) return false;
+    if (L.p0 > 1 || L.p1 > 1) {
+      float fa = (a * 0.5f + 0.5f) * std::max(L.p0, 1.f), fb = (b * 0.5f + 0.5f) * std::max(L.p1, 1.f);
+      float ea = fabsf(fa - roundf(fa)) * 2 * len(u) / std::max(L.p0, 1.f), eb = fabsf(fb - roundf(fb)) * 2 * len(v) / std::max(L.p1, 1.f);
+      if ((roundf(fa) > 0 && roundf(fa) < L.p0 && ea < 0.025f) || (roundf(fb) > 0 && roundf(fb) < L.p1 && eb < 0.025f)) return false;
+    }
+    s.d = dir * -1; s.dist = -t; s.e = col; return true;
+  }
   if (L.type == L_RECT) {
     float w = window_(d2c, L.range); if (w <= 0) return false;
     V u = {L.ux, L.uy, L.uz}, v = {L.vx, L.vy, L.vz}; float A = 4 * len(cross(u, v));
     V q = c + u * (r1 * 2 - 1) + v * (r2 * 2 - 1); V d = q - p; float d2 = dot(d, d), dist = sqrtf(d2); d = d * (1 / std::max(dist, 1e-6f));
     float cs = -dot(d, {L.dx, L.dy, L.dz}); if ((int)L.flags & LF_TWO) cs = fabsf(cs); if (cs <= 0) return false;
-    s.d = d; s.dist = dist; s.e = col * std::min(PI, cs * A * w / std::max(d2, A * 0.02f + 1e-4f)); return true;
+    float k = rectShape(L, d * -1, cs);
+    s.d = d; s.dist = dist; s.e = col * std::min(PI, cs * k * A * w / std::max(d2, A * 0.02f + 1e-4f)); return true;
   }
   V q = c; float pdfw = 1;
   if (L.type == L_TUBE) {
@@ -208,6 +233,14 @@ static V lightPoint(const Light& L, V p) {
 
 static float estimate(const Light& L, V p, const V* n) {
   V c = {L.px, L.py, L.pz};
+  if (L.type == L_BEAM) {
+    V dir = {L.dx, L.dy, L.dz}, u = {L.ux, L.uy, L.uz}, v = {L.vx, L.vy, L.vz}, nn = norm(cross(u, v));
+    float dn = dot(dir, nn); if (fabsf(dn) < 1e-4f) return 0;
+    float t = dot(c - p, nn) / dn; if (t >= 0 || -t > L.range) return 0;
+    V q = p + dir * t - c; float m = -t * L.radius + 0.02f, lu = len(u), lv = len(v);
+    if (fabsf(dot(q, u)) / lu > lu + m || fabsf(dot(q, v)) / lv > lv + m) return 0;
+    return lum({L.r, L.g, L.b}) * (n ? sat(-dot(*n, dir) + 0.05f) : 1.f);
+  }
   if (L.type == L_TUBE) {
     V u = {L.ux, L.uy, L.uz}; float hl = len(u);
     if (hl > 1e-4f) {
@@ -241,7 +274,7 @@ static float estimate(const Light& L, V p, const V* n) {
 
 static inline bool lit(const Scene* S, const Light& L, V o, const LS& s) {
   if ((int)L.flags & LF_NOSHADOW) return true;
-  float tf = s.dist - std::max(std::max(0.01f, L.clear), L.type == L_RECT ? 0.01f : L.radius); if (tf <= 0) return true;
+  float tf = s.dist - std::max(std::max(0.01f, L.clear), L.type == L_RECT || L.type == L_BEAM ? 0.01f : L.radius); if (tf <= 0) return true;
   return visible(S, o, s.d, tf);
 }
 static void lightsAt(const Scene* S, V p, const int*& idx, int& n) {
@@ -581,7 +614,7 @@ void bk_lights(void* h, int n, const float* L, const float* box, float cell) {
   S->gc = cell; S->gx = std::max(1, (int)ceilf(e.x / cell)); S->gy = std::max(1, (int)ceilf(e.y / cell)); S->gz = std::max(1, (int)ceilf(e.z / cell));
   std::vector<std::vector<int>> cells((size_t)S->gx * S->gy * S->gz);
   for (int i = 0; i < n; i++) {
-    const Light& l = S->lights[i]; V c = {l.px, l.py, l.pz}; float r = l.range + (l.type == L_TUBE ? len({l.ux, l.uy, l.uz}) : 0);
+    const Light& l = S->lights[i]; V c = {l.px, l.py, l.pz}; float r = l.range + (l.type == L_TUBE || l.type == L_BEAM ? len({l.ux, l.uy, l.uz}) + len({l.vx, l.vy, l.vz}) : 0);
     auto cl = [](float v, int m) { return std::max(0, std::min(m - 1, (int)floorf(v))); };
     int x0 = cl((c.x - r - S->g0.x) / cell, S->gx), x1 = cl((c.x + r - S->g0.x) / cell, S->gx), y0 = cl((c.y - r - S->g0.y) / cell, S->gy), y1 = cl((c.y + r - S->g0.y) / cell, S->gy), z0 = cl((c.z - r - S->g0.z) / cell, S->gz), z1 = cl((c.z + r - S->g0.z) / cell, S->gz);
     for (int z = z0; z <= z1; z++) for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {

@@ -295,6 +295,7 @@ class World:
         face = ax * 2 + (fn[np.arange(len(fn)), ax] > 0)
         idx = np.nonzero(near)[0]
         out = []
+        dedupe = self.S.get('emitDedupe', 0.8 if self.C.relight else 0)
         if len(idx):
             cell = self.S.get('emitCell', cell)
             while True:
@@ -319,6 +320,8 @@ class World:
                 k = math.sqrt(min(1, tot / (4 * hu * hv)))
                 hu, hv = hu * k, hv * k
                 c = c + n * (0.03 + float(np.percentile(pts @ n, 90)))
+                if dedupe and any(np.linalg.norm(np.asarray(l[1:4]) - c) < dedupe + max(hu, hv) * 0.5 for l in self.C.records):
+                    continue
                 two = T.L_TWO if (fl[mi[q[0]]] & T.TWO) else 0
                 out.append(T.light(T.RECT, c, flux / (4 * hu * hv), float(np.clip(math.sqrt(flux.max() / 0.01), 1.5, 30)), n, 0, u * hu, v * hv, flags=two))
         self.tm[on, 7] = fl[on] | T.VISONLY
@@ -785,8 +788,32 @@ def trace(C, S, L, W):
 
 
 # ------------------------------------------------------------------ finishing
+def host_level(C):
+    """Area-weighted level of the irradiance the host used, when it was captured. Averaged in sqrt so hot spots count less."""
+    tot = area = 0.0
+    b = C.bounds
+    for it in C.items:
+        e = it.mesh.a.get('hostE')
+        if e is None:
+            continue
+        p = it.mesh.pos[it.mesh.idx]
+        a = 0.5 * np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
+        c = p.mean(1)
+        a = a * np.all((c > b[:3] - 0.2) & (c < b[3:] + 0.2), 1)
+        tot += float((np.sqrt(np.maximum(e.reshape(-1)[it.mesh.idx].mean(1), 0)) * a).sum()); area += float(a.sum())
+    return (tot / area) ** 2 if area > 0 else None
+
+
 def exposure_gain(C, S, R):
     bias = 2.0 ** float(S['exposureBias'])
+    if S['exposure'] == 'match':
+        want = host_level(C)
+        if want and 'lm' in R:
+            o = R['lm'][(R['lm'][:, 11] < 0.25) & (R['lm'][:, 17] < 0.9)]
+            have = float(np.sqrt(np.maximum((o[:, 0:3] + o[:, 3:6]) @ LUM, 0)).mean() ** 2) if len(o) else 0
+            if have > 1e-6:
+                return float(np.clip(want / have, 0.05, 40)) * bias
+        return exposure_gain(C, {**S, 'exposure': 'auto'}, R)
     if S['exposure'] != 'auto':
         return float(S['exposure']) * bias
     E = []
@@ -1021,11 +1048,13 @@ def key_record(W, C, li, X):
     l = np.array(W.records[li])
     t = int(l[0])
     src = C.rec_src[li] if li < len(C.rec_src) else {}
-    o = {'id': src.get('id', f'e{li}'), 'type': ['point', 'spot', 'area', 'tube'][t], 'pos': r(l[1:4], 3)}
-    if t in (T.RECT, T.TUBE):
+    o = {'id': src.get('id', f'e{li}'), 'type': ['point', 'spot', 'area', 'tube', 'area'][t], 'pos': r(l[1:4], 3)}
+    if t in (T.RECT, T.TUBE, T.BEAM):
         o['u'] = r(l[12:15], 3)
-    if t == T.RECT:
+    if t in (T.RECT, T.BEAM):
         o['v'] = r(l[16:19], 3)
+    if t == T.BEAM:
+        o['beam'] = r(-l[8:11], 3)
     if src.get('group'):
         o['group'] = src['group']
     return o

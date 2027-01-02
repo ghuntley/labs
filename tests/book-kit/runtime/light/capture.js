@@ -108,6 +108,24 @@ export function thumb(t, size = 64) {
   return v;
 }
 
+// Multiplies vertex colours by the texture seen around each vertex's triangles.
+function sampleAtlas(t, uv, idx, c) {
+  const n = c.length / 4, acc = new Float32Array(n * 4), lut = Float32Array.from({ length: 256 }, (_, i) => toLin(i / 255));
+  const at = (u, v) => { u -= Math.floor(u); v -= Math.floor(v); return (Math.min(t.h - 1, (v * t.h) | 0) * t.w + Math.min(t.w - 1, (u * t.w) | 0)) * 4; };
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i], b = idx[i + 1], d = idx[i + 2];
+    const cu = (uv[a * 2] + uv[b * 2] + uv[d * 2]) / 3, cv = (uv[a * 2 + 1] + uv[b * 2 + 1] + uv[d * 2 + 1]) / 3;
+    for (let k = 0; k < 3; k++) {
+      const j = idx[i + k];
+      for (const s of [0.35, 0.7, 1]) {
+        const p = at(uv[j * 2] + (cu - uv[j * 2]) * s, uv[j * 2 + 1] + (cv - uv[j * 2 + 1]) * s);
+        acc[j * 4] += lut[t.data[p]]; acc[j * 4 + 1] += lut[t.data[p + 1]]; acc[j * 4 + 2] += lut[t.data[p + 2]]; acc[j * 4 + 3]++;
+      }
+    }
+  }
+  for (let i = 0; i < n; i++) if (acc[i * 4 + 3]) for (let k = 0; k < 3; k++) c[i * 4 + k] *= acc[i * 4 + k] / acc[i * 4 + 3];
+}
+
 const rgb = c => c ? [c.r, c.g, c.b] : [1, 1, 1];
 const r4 = a => a.map(x => Math.round(x * 1e4) / 1e4);
 const mul = (a, b) => [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
@@ -183,7 +201,9 @@ export function describe(m) {
 /**
  * captureScene(root, opts) -> { desc, bytes, report }
  * opts: id, mode, bounds, indoor, lights, hostLights, lightRoot, sun, sky, portals, probes, volumes, marks, cameras, bake, variants,
- *       filter(obj), material(mat, obj, guess), key(obj), vertexColor, emissiveAttr, extra, maxInstances, textures
+ *       filter(obj), material(mat, obj, guess), key(obj), vertexColor, emissiveAttr, extra, maxInstances, textures,
+ *       hostLight { attr, scale, add }: the host's own per-vertex irradiance, for bake.exposure 'match'
+ * material() may return { atlas: true } to carry an atlas texture's colours per vertex.
  */
 export async function captureScene(root, o = {}) {
   const pk = new PackWriter(), keys = meshKeys(root, o.key);
@@ -201,7 +221,8 @@ export async function captureScene(root, o = {}) {
     let id = null;
     if (d) {
       const src = d._map || (d.map?.isTexture ? d.map : null); delete d._map;
-      if (src) {
+      if (d.atlas) { delete d.atlas; atlasOf.set(m, thumb(src || m.map, 512)); d.avg = rgb(m.color); delete d.map; delete d.color; }
+      if (src && !atlasOf.has(m)) {
         const t = thumb(src, 128);
         if (t && (d.kind === 'cutout' || d.kind === 'foliage' || o.textures)) {
           const name = 'tex' + (texName.get(src) ?? texName.size); if (!texName.has(src)) { texName.set(src, texName.size); pk.add(name, t.data, 4); }
@@ -217,7 +238,7 @@ export async function captureScene(root, o = {}) {
     matIds.set(m, id);
     return id;
   };
-  const texName = new Map();
+  const texName = new Map(), atlasOf = new Map();
 
   const geoId = (g, mats, obj) => {
     const ids = mats.map(m => matId(m, obj));
@@ -231,17 +252,35 @@ export async function captureScene(root, o = {}) {
     put('pos', pos, 3);
     if (A.normal) put('nrm', readAttr(A.normal, 3), 3);
     if (A.uv) put('uv', readAttr(A.uv, 2), 2);
-    const ca = A[vc.attr];
-    if (ca && vc.attr && (mats.some(m => m?.vertexColors) || o.vertexColor)) {
-      const c = readAttr(ca, 4), q = new Uint8Array(n * 4);
-      for (let i = 0; i < n * 4; i++) q[i] = i % 4 === 3 ? 255 : Math.max(0, Math.min(255, Math.round(c[i] * (vc.scale ?? 1) * 255)));
+    const ca = A[vc.attr], atlas = atlasOf.get(mats[0]); let gain = 1;
+    const hasCol = ca && vc.attr && (mats.some(m => m?.vertexColors) || o.vertexColor);
+    if (hasCol || (atlas && A.uv)) {
+      const c = hasCol ? readAttr(ca, 4) : new Float32Array(n * 4).fill(1), q = new Uint8Array(n * 4);
+      if (hasCol && vc.scale !== undefined) for (let i = 0; i < n * 4; i++) c[i] *= vc.scale;
+      if (atlas && A.uv) sampleAtlas(atlas, readAttr(A.uv, 2), idx, c);
+      // colours above 1 move their excess into the material
+      let top = 1; for (let i = 0; i < n * 4; i++) if (i % 4 !== 3 && c[i] > top) top = c[i];
+      if (top > 1.01 && ids.length === 1 && ids[0]) {
+        const d = desc.materials[ids[0]], k = Math.min(top, 8), nd = { ...d, avg: r4((d.avg || [1, 1, 1]).map(v => v * k)) };
+        if (d.color) nd.color = r4(d.color.map(v => v * k));
+        const j = JSON.stringify(nd); let nid = matByJson.get(j);
+        if (!nid) { nid = 'm' + matByJson.size; matByJson.set(j, nid); desc.materials[nid] = nd; report.materials++; }
+        ids[0] = nid; gain = k;
+      }
+      for (let i = 0; i < n * 4; i++) q[i] = i % 4 === 3 ? 255 : Math.max(0, Math.min(255, Math.round(c[i] / gain * 255)));
       put('col', q, 4);
     }
     const ea = o.emissiveAttr && A[o.emissiveAttr.attr];
     if (ea && (!o.emissiveAttr.when || o.emissiveAttr.when(obj))) {
-      const e = new Float32Array(n); let anyE = false; const ch = o.emissiveAttr.channel ?? 0, k = o.emissiveAttr.scale ?? 1;
-      for (let i = 0; i < n; i++) { e[i] = Math.max(0, comp(ea, i, ch)) * k; if (e[i] > 0.02) anyE = true; }
+      const e = new Float32Array(n); let anyE = false; const ch = o.emissiveAttr.channel ?? 0, k = (o.emissiveAttr.scale ?? 1) * gain, min = o.emissiveAttr.min ?? 0;
+      for (let i = 0; i < n; i++) { const v = comp(ea, i, ch); e[i] = v > min ? v * k : 0; if (e[i] > 0.02) anyE = true; }
       if (anyE) put('emit', e, 1);
+    }
+    const ha = o.hostLight && A[o.hostLight.attr];
+    if (ha) {
+      const e = new Float32Array(n), k = o.hostLight.scale ?? 1, add = o.hostLight.add ?? 0;
+      for (let i = 0; i < n; i++) e[i] = (0.2126 * ha.getX(i) + 0.7152 * ha.getY(i) + 0.0722 * ha.getZ(i)) * k + add;
+      put('hostE', e, 1);
     }
     // groups must tile the index buffer in order for rebinding to hold
     let groups = [{ start: 0, count: idx.length, material: ids[0] || 'skip' }];

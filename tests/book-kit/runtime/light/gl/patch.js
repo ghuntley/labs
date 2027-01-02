@@ -136,13 +136,14 @@ for (int i = 0; i < 4; i++) { if (float(i) >= klS.z) break;
     if (o.spec && o.mode !== 'sample') s += `
   float klLen = length(klD);
   if (klLen > 0.05 && klK2.w > 0.0) {
-    vec3 L = klD / klLen; float share = clamp(klLen * 1.4 - 0.3, 0.0, 1.0);
+    vec3 L = klD / klLen; float share = clamp(klLen * 1.6 - 0.5, 0.0, 1.0), nl = dot(klNg, L);
     IncidentLight kl; kl.direction = klToView(L); kl.visible = true;
-    kl.color = klAmb / max(dot(klNg, L), 0.35) * share * klK2.w * klMix;
-    PhysicalMaterial km = material; km.roughness = clamp(max(material.roughness, 0.75 - klLen * 0.6), 0.2, 1.0);
+    // grazing dominant light is mostly broad fill, so hold the lobe back there
+    kl.color = klAmb / max(nl, 0.5) * share * smoothstep(0.05, 0.4, nl) * klK2.w * klMix;
+    PhysicalMaterial km = material; km.roughness = clamp(max(material.roughness, 0.8 - klLen * 0.55), 0.25, 1.0);
     ReflectedLight kr = ReflectedLight(vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0));
     RE_Direct_Physical(kl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, km, kr);
-    reflectedLight.indirectSpecular += min(kr.directSpecular, klAmb * 4.0);
+    reflectedLight.indirectSpecular += min(kr.directSpecular, klAmb * 1.5);
   }`;
   }
   return s + '\n}\n';

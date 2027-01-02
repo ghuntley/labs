@@ -50,7 +50,7 @@ def ptr(a):
 TWO, VISONLY, NOSHADOW, SKY, INVIS, CUT = 1, 2, 4, 8, 16, 32
 # light flags
 L_NOSHADOW, L_TWO, L_VISIBLE, L_MIXED, L_NOKEY = 1, 2, 4, 8, 16
-POINT, SPOT, RECT, TUBE = 0, 1, 2, 3
+POINT, SPOT, RECT, TUBE, BEAM = 0, 1, 2, 3, 4
 NL = 28
 
 
@@ -63,11 +63,11 @@ def auto_range(peak):
 
 
 def light(kind, pos, col, rng=None, d=(0, -1, 0), radius=0.05, u=(0, 0, 0), v=(0, 0, 0), cos_out=0.0, cos_in=0.0,
-          flags=0, soft=0.0, near=0.2, bounce=1.0, decay=2.0, clear=0.0):
+          flags=0, soft=0.0, near=0.2, bounce=1.0, decay=2.0, clear=0.0, panes=(0, 0)):
     col = np.asarray(col, float)
     if not rng:
         rng = auto_range(float(col.max()) * (4 * np.linalg.norm(np.cross(u, v)) if kind == RECT else 1))
-    return [kind, *pos, *col, rng, *unit(d), radius, *u, cos_out, *v, cos_in, flags, soft, near, bounce, decay, clear, 0, 0]
+    return [kind, *pos, *col, rng, *unit(d), radius, *u, cos_out, *v, cos_in, flags, soft, near, bounce, decay, clear, *panes]
 
 
 class Tracer:

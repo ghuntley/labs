@@ -321,9 +321,9 @@ def light_frame(L):
         else:
             ax = unit(L.get('axis', (1, 0, 0))) * float(L.get('length', 1.0)) / 2
         o['u'] = ax
-    if t == 'area':
+    if t in ('area', 'beam'):
         w, h = L.get('size', (1, 1))
-        u, v = basis(d, L.get('up'))
+        u, v = basis(direction(L.get('normal'), d) if t == 'beam' else d, L.get('up'))
         o['u'], o['v'] = u * w / 2, v * h / 2
     return o
 
@@ -336,8 +336,11 @@ def compile_light(L):
         (T.L_MIXED if L.get('mode') == 'mixed' else 0) | (0 if L.get('key', True) else T.L_NOKEY) | (T.L_VISIBLE if L.get('visible') else 0)
     kw = dict(rng=L.get('range') or None, d=f['dir'], flags=flags, bounce=float(L.get('bounce', 1.0)), decay=float(L.get('decay', 2.0)),
               clear=float(L.get('clear', 0.0)))
+    if t == 'beam':
+        kw['rng'] = L.get('range') or 20.0
+        return T.light(T.BEAM, f['pos'], col, radius=L.get('angularRadius', 0.012), u=f['u'], v=f['v'], panes=L.get('panes', (0, 0)), **kw)
     if t == 'area':
-        return T.light(T.RECT, f['pos'], col, radius=0, u=f['u'], v=f['v'], **kw)
+        return T.light(T.RECT, f['pos'], col, radius=0, u=f['u'], v=f['v'], soft=L.get('focus', 0.0), panes=(L.get('daylight', 0.0), 0), **kw)
     if t == 'tube':
         return T.light(T.TUBE, f['pos'], col, radius=L.get('radius', 0.03), u=f['u'], soft=L.get('focus', 0.0), near=L.get('near', 0.2), **kw)
     near, rad = L.get('near', 0.2), L.get('radius', 0.05)
@@ -357,6 +360,8 @@ def runtime_light(L, gain, tint=1.0):
          'range': round(rec[7], 2), 'radius': L.get('radius', 0.05)}
     mode = L.get('mode', 'baked')
     o['baked'] = mode == 'baked'
+    if f['type'] == 'beam':
+        o.update(type='spot', dir=r(f['dir'], 4), angle=0.5, penumbra=0.5, baked=True, specular=0)
     if f['type'] in ('spot', 'area'):
         o['dir'] = r(f['dir'], 4)
     if f['type'] == 'spot':

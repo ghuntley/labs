@@ -106,6 +106,7 @@ export class Field {
         const e = val - floor; if (e <= 1e-5) continue;
         aim(L, x, y, z, _p);
         let dx = _p[0] - x, dy = _p[1] - y, dz = _p[2] - z; const dist = Math.hypot(dx, dy, dz) || 1e-3; dx /= dist; dy /= dist; dz /= dist;
+        if (L.beam) [dx, dy, dz] = L.beam;
         const k = L.group && this.groups[L.group] !== undefined ? this.groups[L.group] : 1;
         const col = [L.color[0] * e, L.color[1] * e, L.color[2] * e];
         for (let c = 0; c < 3; c++) used[c] += col[c] * 0.25;

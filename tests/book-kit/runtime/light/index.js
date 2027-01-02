@@ -158,3 +158,14 @@ export async function install(engine, options = {}) {
   engine.services.light = api;
   return api;
 }
+
+// Lighting for a host that keeps its own renderer, without the kit engine:
+//   const light = await embed({ renderer, scene, camera, tier: 'high' });
+//   await light.relight('flat', root, { three: THREE });
+export async function embed({ renderer, scene, camera, tier = 'high', base, ...options } = {}) {
+  const { Engine } = await import('../core/engine.js');
+  const engine = new Engine({ backend: 'gl', embedded: true, renderer, scene, camera, tier, base, impl: {} });
+  const api = await install(engine, { shading: 'own', ...options });
+  api.update = dt => engine.update(dt);
+  return api;
+}
