@@ -5,6 +5,7 @@ import { atYear, advanceCanon, addStats, act, ACT_INDEX } from './sim.js';
 import { newRun, applyChoice, grade, guessScore, order, chapterYear, SIM_KEYS } from './story.js';
 import { readJournal, writeJournal } from './journal.js';
 import { siteKey } from './site.js';
+import { PIECES } from './pieces.js';
 
 // ---- staging: which set or orbital shot stands behind each beat
 const CH = {
@@ -28,7 +29,7 @@ const PAGE = {
   '1.3:13': 'hall', '1.3:14': 'hall',
   '3.6:102': { space: 'approach', kind: 'terra', ship: 'escort' },
   '3.6:108': { plate: 'palace', dark: 0.85 }, '3.6:110': { plate: 'palace', dark: 0.8 },
-  '3.7:111': { space: 'fleet', kind: 'terra' }, '3.7:112': { space: 'fleet', kind: 'terra', power: 0.05 }, '3.7:113': { plate: 'bridge', dark: 0.8 }, '3.7:114': { space: 'fleet', kind: 'terra', power: 0.3 },
+  '3.7:111': { space: 'fleet', kind: 'terra' }, '3.7:112': { space: 'fleet', kind: 'terra' }, '3.7:113': { plate: 'bridge', dark: 0.8 }, '3.7:114': { space: 'fleet', kind: 'terra', power: 0.3 },
   '3.8:115': { plate: 'palace', dark: 0.6 }, '3.8:116': { plate: 'palace', dark: 0.5 },
   '4.1:122': { space: 'trade', kind: 'ice' }, '4.2:123': { space: 'trade', kind: 'terra', escort: true },
   '4.6:135': { space: 'trade', kind: 'terra', escort: true }, '4.6:137': port(7, 'terra', 'kingdom', '#d8c070', { dev: 0.5, tech: 0.4, trade: 1, ship: 'trader', sky: 'day', flip: -1, air: 3, landmark: 'none' }),
@@ -64,6 +65,8 @@ export function makeTask(t) {
   if (t.kind === 'proj') { const f = t.args[0] || '', P = PROJ_TASKS[f]; Object.assign(k, { focus: f, series: P.series, reach: !!P.reach, label: P.label, note: P.done }); }
   if (t.kind === 'guess') { const [v, lo, hi] = t.args.map(Number); Object.assign(k, { target: v, lo, hi, value: (lo + hi) / 2 }); }
   k.view = t.kind === 'proj' ? 'radiant' : t.kind === 'guess' ? 'scene' : 'map';
+  k.after = !!t.after;
+  if (t.kind === 'play') { const P = PIECES[t.args[0]]; Object.assign(k, { piece: t.args[0], view: P.view, at: (P.at || []).map(i => BY_ID[i]) }); }
   return k;
 }
 
@@ -137,19 +140,21 @@ export class Chronicle {
       if (k) { this.note(); this.enter(v.from + k); }
       const p = v.pages[k], t = this.task;
       for (let i = 0; i < this.beat.details.length; i++) if (p.seen & (1 << i)) this.look(i);
+      if (t?.after && p.pick >= 0) this.choose(this.choices.indexOf(this.beat.choices[p.pick]));
       if (t) {
         if (half && k === n - 1) {
           if (t.kind === 'guess' && half.value) t.value = Math.max(t.lo, Math.min(t.hi, half.value));
           if (p.task === -2) { t.misses = half.misses; if (t.kind === 'route') t.got = t.ids.filter((_, i) => half.got & (1 << i)).slice(0, t.ids.length - 1); }
         }
-        if (p.task === -1) this.skip();
+        // A page already passed without a result was saved before its task existed.
+        if (p.task === -1 || (p.task === -2 && (k < n - 1 || v.over || (p.pick >= 0 && !t.after)))) this.skip();
         else if (p.task >= 0) {
           if (t.got) t.got = t.ids.slice();
           if (t.kind === 'act') this.intervene(t.act, t.ids[0]);
           this.finish(p.task);
         }
       }
-      if (p.pick >= 0) this.choose(this.choices.indexOf(this.beat.choices[p.pick]));
+      if (p.pick >= 0 && !t?.after) this.choose(this.choices.indexOf(this.beat.choices[p.pick]));
     }
     this.note();
     if (v.over && this.b === ch.beats.length - 1) this.close();
@@ -165,6 +170,10 @@ export class Chronicle {
     if (!this.sim) { this.forget(); return false; }
     return true;
   }
+  // The task that stands open now, if any.
+  get due() { const t = this.task; return t && !t.done && (!t.after || this.chosen || !this.choices.length) ? t : null; }
+  // The backdrop for this moment: a finished set piece can leave the scene changed.
+  get scene() { const t = this.task, A = t?.done && PIECES[t.piece]?.after; return A ? { ...this.stage, ...A } : this.stage; }
   get ready() { return (!this.task || this.task.done) && (!this.choices.length || !!this.chosen); }
   get date() { return this.part.n === 1 ? '12,067 G.E.' : `${this.sim.year} F.E.`; }
   get lastOfPart() { return this.ch.n === this.part.chapters.length; }
@@ -181,7 +190,7 @@ export class Chronicle {
   }
   choose(i) {
     const c = this.choices[i];
-    if (!c || this.chosen || (this.task && !this.task.done)) return null;
+    if (!c || this.chosen || this.due) return null;
     this.chosen = c; this.pick = i;
     applyChoice(this.run, c); applyChoice(this.crun, c);
     addStats(this.sim, c.fx);
@@ -217,7 +226,25 @@ export class Chronicle {
     t.q = guessScore(t.value, t.target, t.hi - t.lo);
     return this.finish(t.q);
   }
-  finish(q) { this.task.done = true; this.task.q = q; this.award(q, [20, 60, 100][q], [0, 2, 4][q]); return 'done'; }
+  // Set pieces: count a slip, then settle the piece by how many there were.
+  slip() { const t = this.due; if (t?.kind === 'play') t.misses = Math.min(99, t.misses + 1); }
+  win() {
+    const t = this.due; if (t?.kind !== 'play') return '';
+    return this.finish(t.misses <= T.trialCleanSlips ? 2 : t.misses <= T.trialFairSlips ? 1 : 0);
+  }
+  finish(q) {
+    const fx = this.task.kind === 'play' && q > 0 && PIECES[this.task.piece].fx;
+    if (fx) {
+      const share = Object.fromEntries(Object.entries(fx).map(([k, v]) => [k, q === 2 ? v : Math.ceil(v / 2)]));
+      for (const r of [this.run, this.crun]) {
+        ['a', 'b', 'c'].forEach((k, i) => { if (share[k]) r.m[i] = Math.min(T.meterMax, r.m[i] + share[k]); });
+        for (const k of SIM_KEYS) if (share[k]) r.fx[k] = (r.fx[k] || 0) + share[k];
+      }
+      addStats(this.sim, share);
+    }
+    this.task.done = true; this.task.q = q; this.award(q, [20, 60, 100][q], [0, 2, 4][q]);
+    return 'done';
+  }
   skip() { if (this.task && !this.task.done) { this.task.done = true; this.task.q = -1; this.task.skipped = true; } }
 
   // Advance one beat. Returns 'beat', 'chapter' or ''.
@@ -234,8 +261,9 @@ export class Chronicle {
   }
   // One automatic move, for tests and demonstrations.
   auto() {
-    const t = this.task;
-    if (t && !t.done) {
+    const t = this.due;
+    if (t) {
+      if (t.kind === 'play') return this.win();
       if (t.kind === 'proj') return this.inspect();
       if (t.kind === 'guess') return this.guess(t.target);
       if (t.kind === 'act') { this.visit(t.ids[0]); return this.perform(t.act, t.ids[0]); }

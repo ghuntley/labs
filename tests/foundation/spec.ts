@@ -13,7 +13,7 @@ export const wander = actions(() => {
   if (u.screen === 'title') return some(c.chronicle, c.chronicle, c.solo, c.solo, c.live, c.parts, c.codex, c.settings, c.help);
   if (u.screen === 'chronicle') {
     if (u.done) return some(c.dnext, c.dnext, c.dgal, c.dagain, c.dquit);
-    if (u.view !== 'scene') return some(c.taskdo, c.taskdo, c.taskhint, c.taskskip, c.taskback, u.want, u.acts, u.series, u.whatifs, u.modes);
+    if (u.view !== 'scene') return some(c.taskdo, c.taskdo, c.taskhint, c.taskskip, c.taskback, u.moves, u.move, u.want, u.acts, u.series, u.whatifs, u.modes);
     return some(c.next, c.next, c.next, u.choices, u.choices, u.details, c.taskgo, c.taskgo, c.guessgo, c.smap, c.srad, c.smenu, c.vreplay, c.vauto, c.fold, c.vmute, key(13), 'Wait');
   }
   if (u.ending) return some(c.enext, c.eon, c.equit);

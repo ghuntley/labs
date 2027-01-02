@@ -48,7 +48,7 @@
 110: menace | rage | tense | command > shock
 @Aporat
 111: tense | tense | rite > wonder | regret
-112: rite | hush | epic | regret
+112: rite | hush
 113: hush | rage | tense | command > epic | regret
 114: grave | command
 @Hardin

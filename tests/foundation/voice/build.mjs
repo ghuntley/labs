@@ -13,6 +13,7 @@ import SOURCE from '../../../games/foundation/core/book.js';
 import { loadBook } from '../../../games/foundation/core/story.js';
 import { beatItems, detailItems, taskLine, EPILOGUE, VERDICTS, GALAXY_LINES, blurb } from '../../../games/foundation/core/cues.js';
 import { makeTask } from '../../../games/foundation/core/chronicle.js';
+import { PIECES } from '../../../games/foundation/core/pieces.js';
 import { SECTORS } from '../../../games/foundation/core/galaxy.js';
 import { CRISES, ACTS } from '../../../games/foundation/core/sim.js';
 
@@ -71,8 +72,9 @@ export function script() {
         });
         const t = makeTask(b.task);
         if (t) {
-          const mood = t.kind === 'proj' ? DONE[t.focus] || 'wonder' : t.kind === 'act' ? ['hush', 'triumph', 'grave'][P.n - 3] : t.kind === 'goto' ? 'tell' : 'calm';
+          const mood = t.kind === 'play' ? PIECES[t.piece].mood : t.kind === 'proj' ? DONE[t.focus] || 'wonder' : t.kind === 'act' ? ['hush', 'triumph', 'grave'][P.n - 3] : t.kind === 'goto' ? 'tell' : 'calm';
           add(pack, `${bi}.done`, 0, 'N', mood, taskLine(t, SECTORS, ACTS), { kind: 'outcome' });
+          if (t.kind === 'play') for (const [k, [who, m, line]] of Object.entries(PIECES[t.piece].say)) add(pack, `${bi}.s_${k}`, 0, who, m, line, { kind: 'dialogue' });
         }
         const page = out.find(o => o.pack === pack && o.key.startsWith(bi + '.l') && o.who === 'N') || out.find(o => o.pack === pack && o.key.startsWith(bi + '.'));
         for (const it of detailItems(b)) it.segs.forEach((s, i) => {

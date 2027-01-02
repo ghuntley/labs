@@ -22,7 +22,7 @@
 56: pomp | ask | smug | Dorwin:scorn cold
 57: wry | guide
 58: ominous | worry | probe > Pirenne:cold | regret
-59: tell | firm | ask | Hardin:smug Pirenne:sigh | wry
+59: tell | firm | guide | ask | Hardin:smug Pirenne:sigh | wry
 60: tell | triumph | probe | shock | regret
 61: irked | worry | calm > Hardin:firm | firm > regret
 62: rite | tense | scorn > Fara:calm | Fara:warm
@@ -34,4 +34,4 @@
 67: wonder | calm | wonder | Seldon:warm | Seldon:joke
 68: triumph | shock | calm | regret
 69: grave | guide
-70: smug | sigh | epic | triumph | sad | sad
+70: smug | sigh | tense | epic | triumph | sad | sad
