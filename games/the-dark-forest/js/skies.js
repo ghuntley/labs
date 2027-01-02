@@ -111,9 +111,9 @@ export const SPACE_SETS = {
 
   jupiter(L, o) {
     space(L);
-    if (o.kind === 'escape') jupiter(L, -2600, -1500, -2400, 2200, { face: 0.7 });
-    else if (o.kind === 'launch') jupiter(L, 1500, 1300, -4500, 1500);
-    else jupiter(L, -1700, -900, -3800, 1600, { side: -1, gain: 0.65 });
+    if (o.kind === 'escape') jupiter(L, -2600, -1500, -2400, 2200, { face: 0.3, storms: 1 });
+    else if (o.kind === 'launch') jupiter(L, 1500, 1300, -4500, 1500, { face: 0.2 });
+    else jupiter(L, -1700, -900, -3800, 1600, { side: -1, gain: 0.75, face: 0.25, storms: 0.6 });
   },
   neptune(L) { space(L); L.extra('planet', { tex: 'neptune', x: 2200, y: -600, z: -3500, r: 1300, halo: 0x4070ff }); L.extra('nebula', { color: 0x6080c0, n: 60, z0: -800, z1: -4800, spread: 700, a: 0.12 }); },
 

@@ -9,6 +9,7 @@ import { FIELD } from '../modes/command.js';
 import { MODELS } from '../manifest.js';
 import { clamp, damp, dampA, lerp, rng, smooth } from '../util.js';
 import { battle, drift } from '../areas/space/battle.js';
+import { planetMesh } from '../areas/space/planet.js';
 
 const at = o => V3(o.x, o.y, o.z);
 const F = (yaw, pitch) => V3(...fwd(yaw, pitch));
@@ -122,7 +123,7 @@ export class SpaceView {
       this.hulks = new Debris(v, H); this.hulks.heat = 0.7; this.debris.heat = 0.8;
     }
     if (f.moons) {
-      [[-900, 300, -2600, 160, 0xd8c060], [1400, -200, -3400, 120, 0xc8d0e0], [-500, -500, -4200, 200, 0x908070]].forEach(([x, y, z, rad, c]) => v.moon(x, y, z, rad, c));
+      [[-900, 300, -2600, 160, 0xd8c060], [1400, -200, -3400, 120, 0xc8d0e0], [-500, -500, -4200, 200, 0x908070]].forEach(([x, y, z, rad, c]) => { const g = new THREE.Group(); g.position.set(x, y, z); v.root.add(g); const P = planetMesh(v, { tex: 'moon', x, y, z, r: rad, tint: c, spin: x }, g); P.u.uSun.value.copy(v.R.sunDir); });
     }
     this.pods = m.pods.map(q => craft(v, 'lifeboat', 3, false));
     this.gates = m.gates.map(q => { const o = makeGate(0x60c0ff, m.gateR); o.position.set(q.x, q.y, q.z); o.lookAt(q.x + q.dir.x, q.y + q.dir.y, q.z + q.dir.z); v.root.add(o); return o; });

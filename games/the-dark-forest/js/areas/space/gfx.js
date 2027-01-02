@@ -2,9 +2,11 @@
 import { MODELS } from './models.js';
 import { hullMaterial, HULL } from './hull.js';
 import { loadBattle, battle } from './battle.js';
+import { loadSky, makeSky, galaxy } from './sky.js';
+import { loadPlanets, planet } from './planet.js';
 import { isSpaceScene } from '../../gfx/space.js';
 
-export const build = {};
+export const build = { planet };
 export const models = {};
 export const surfaces = {};
 for (const k in MODELS) if (!k.startsWith('space_') && !/^(far|wreck|shard)/.test(k)) surfaces['space_' + k] = hullMaterial;
@@ -12,8 +14,15 @@ if (MODELS.wreck1) surfaces.space_wrecks = hullMaterial;
 export const modes = {};
 export const ground = {};
 const USES = new Set(['ship', 'five', 'ark', 'escorts']);
-export async function fetch(v, g) { if (isSpaceScene(g) || g.m.L.extras.some(e => USES.has(e.k))) await loadBattle(); }
+const deep = env => env.sky === 'space' && !env.bodies && !env.noSky;
+export async function fetch(v, g) { const L = g.m.L; await Promise.all([(isSpaceScene(g) || L.extras.some(e => USES.has(e.k))) && loadBattle(), (deep(L.env) || L.extras.some(e => e.tag === 'orbit' || e.tag === 'dissolve')) && loadSky(), loadPlanets(L)]); }
+function sky(v, env) {
+  if (v.deepSky) { v.deepSky.removeFromParent(); v.deepSky.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); v.deepSky = null; }
+  if (deep(env) && galaxy()) v.deepSky = makeSky(v, env);
+}
+export function relit(v, env) { sky(v, env); }
 export function setup(v, g) {
+  v.deepSky = null; sky(v, v.sc.env);
   if (g.m.L.extras.some(e => USES.has(e.k))) battle(v);
   const p = g.m.L.extras.find(e => e.k === 'planet' && !e.tag);
   HULL.uFill.value.w = 0;
