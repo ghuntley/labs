@@ -56,8 +56,9 @@ export function schoolTunic(k, o = {}) {
 }
 export function schoolDress(k, o = {}) {
   const { B } = k, blue = o.m || M.wool('#3e4a6a', { wear: 0.3 }), sl = o.sm || M.plaid('#6a3a44', '#3a3a5a', { scale: 16 }), tr = M.braid('#7a2e34', '#b08a50');
-  k.top(blue, { neck: 'square', depth: 0.28, u0: 0.2, sm: sl, sleeve: 1.95, trim: tr, trimW: 0.05, sl: { cuff: tr, cuffL: 0.1 } });
-  for (const a of [-0.2, 0.2]) W.strip(B, tr, a, { u0: 0.3, u1: 0.8, w: 0.04 });
+  k.top(M.linen('#cfc8b8'), { neck: 'scoop', depth: 0.1, u0: 0.7, sleeve: 0, off: 0.002 });
+  k.top(blue, { neck: 'scoop', depth: 0.2, u0: 0.2, off: 0.006, sm: sl, sleeve: 1.95, trim: tr, trimW: 0.05, sl: { cuff: tr, cuffL: 0.1 } });
+  for (const a of [-0.2, 0.2]) W.strip(B, tr, a, { u0: 0.3, u1: 0.87, w: 0.04, off: 0.01 * k.H });
   k.skirt(blue, { u0: 0.3, hem: 0.03, flare: 0.09, folds: 9, foldA: 0.01, trim: tr, trimH: 0.04 });
   k.belt(tr, { u: 0.3, w: 0.05, off: 0.016, buckle: false });
   k.shoes('#3a2a24');
@@ -242,3 +243,5 @@ export function backWings(k, m, o = {}) {
       Mo.tube([root, b, madd(b, d, L * 0.6)], u => [s * 0.16 * Math.sin(Math.min(1, u * 0.9 + 0.1) * PI) + 0.002, s * 0.03], { nu: 6, nv: 6, up: [0, 0, 1], c: u => shade(mm.c, 0.8 + 0.25 * u), w: u => wmix(Mo.w('chest'), w, ss(0, 0.3, u)) }); }
   }
 }
+// Base values so `vary` jitters around the feminine defaults.
+export const FEM = { jw: 0.37, jr: 0.19, chw: 0.14, chr: 0.145, np: 0.13, ntip: 0.085, nw: 0.055, mw: 0.215, er: 0.162, apple: 0.15, ckw: 0.39, chy: -0.82 };

@@ -358,13 +358,23 @@ const STYLES = {
       for (let j = 0; j <= 5; j++) { const th = lerp(0.62 + Math.abs(x) * -0.3 + 0.05, 3.3, j / 5), d = norm([x * 1.1, Math.sin(th), Math.cos(th)]); const a = Math.atan2(d[0], d[2]), b = Math.asin(d[1]); pts.push(K.at(a, b, 0.05 + 0.1 * (st.quiff ?? 1) * gauss(j - 1, 0.8) * (1 - Math.abs(x)) + 0.02)); }
       lock(A, pts, { w: 0.16, th: 0.045, ...lc(0.95 + 0.1 * R()), hold: 0.75, n: 9 }); } },
   // Farquaad bowl / pageboy
-  bowl(X) { const { A, K, st, M, c } = X; const low = st.low ?? -0.55;
-    M.grid(M.seg(28, 12), M.seg(12, 6), (u, v) => { const a = lerp(-PI, PI, u), x = Math.abs(a), cut = lerp(st.front ?? 0.32, 0, ss(0.7, 1.1, x));
-      let p; const t = v; if (x < 0.9 || t > 0.4) { }
-      const bEdge = lerp(cut, -0.1, ss(0.75, 1.05, x)); const hang = ss(0.75, 1.05, x);
-      const s = clamp(t / 0.6), b = lerp(PI / 2, Math.max(bEdge, 0.0), s); p = K.at(a, b, 0.1 + 0.03 * s);
-      if (t > 0.6) { const q = (t - 0.6) / 0.4, e = K.at(a, Math.max(bEdge, 0), 0.13); const dn = lerp(0.02, -low + 0.0, hang) ; const rr = 1 + 0.12 * Math.sin(q * PI * 0.8) - 0.1 * ss(0.8, 1, q); p = [e[0] * rr, e[1] - dn * q - (1 - hang) * 0.0, K.C[2] + (e[2] - K.C[2]) * rr]; if (q > 0.99) p = [p[0] * 0.85, p[1] + 0.03, K.C[2] + (p[2] - K.C[2]) * 0.85]; }
-      return { p: A.W(p), c: shade(c, (0.85 + 0.2 * Math.sin(a * 40)) * (t > 0.97 ? 0.5 : 1)), uv: [a * A.S, t * A.S * 2] }; }, { wrap: true, flip: true }); },
+  bowl(X) { const { A, K, st, M, c } = X; const low = st.low ?? -0.55, fr = st.front ?? 0.32, vol = st.vol ?? 0.12, a0 = st.a0 ?? 0.85, bulge = st.bulge ?? 0.06;
+    const nu = Math.round(M.seg(40, 20) / 4) * 4, nd = M.seg(8, 4), nh = M.seg(5, 3), nv = nd + nh + 2;
+    const cols = [];
+    for (let i = 0; i <= nu; i++) {
+      const a = lerp(-PI, PI, i / nu), x = Math.abs(a), hang = ss(a0 - 0.08, a0 + 0.08, x), bE = lerp(fr + 0.1, 0.05, hang);
+      const e = K.at(a, bE, vol * 1.15), r0 = Math.hypot(e[0], e[2] - K.C[2]), dx = e[0] / r0, dz = (e[2] - K.C[2]) / r0;
+      const yEnd = lerp(e[1] - 0.13, low, hang), pts = [];
+      for (let j = 0; j <= nd; j++) { const s = j / nd; pts.push([K.at(a, lerp(PI / 2, bE, s), vol * (0.85 + 0.3 * s)), 0.9 + 0.15 * Math.sin(s * PI)]); }
+      for (let j = 1; j <= nh; j++) { const q = j / nh, rr = r0 * (1 + bulge * hang * Math.sin(q * PI * 0.85) + (st.flare || 0) * hang * q) - 0.03 * ss(0.7, 1, q); pts.push([[dx * rr, lerp(e[1], yEnd, q), K.C[2] + dz * rr], 1.0 - 0.12 * q]); }
+      const last = pts[pts.length - 1][0], rl = Math.hypot(last[0], last[2] - K.C[2]);
+      pts.push([[dx * (rl - vol * 0.7), yEnd + 0.02, K.C[2] + dz * (rl - vol * 0.7)], 0.55]);
+      pts.push([[dx * (rl - vol * 1.6), yEnd + 0.2, K.C[2] + dz * (rl - vol * 1.6)], 0.4]);
+      cols.push({ a, pts });
+    }
+    M.grid(nu, nv, (u, v, i, j) => { const { a, pts } = cols[i], [p, k] = pts[j]; return { p: A.W(p), c: shade(c, k * (i % 2 ? 0.9 : 1.05)), ao: j > nd + nh ? 0.6 : 1, uv: [a * A.S * 1.5, v * A.S * 2] }; }, { wrap: true, flip: true });
+    const cc = shade(c, 0.7), ln = hairline({ front: fr + 0.05, side: -0.3, back: -0.8, temple: 0 });
+    for (let i = A.base; i < A.base + A.count; i++) { const q = sub(A.L(M.pos(i)), K.C), a = Math.atan2(q[0], q[2]), b = Math.atan2(q[1], Math.hypot(q[0], q[2])); const k = ss(ln(a) - 0.03, ln(a) + 0.06, b); if (k > 0) for (let j = 0; j < 3; j++) M.C[i * 3 + j] = lerp(M.C[i * 3 + j], cc[j], k); } },
   tuft(X) { const { A, K, st, lc } = X; for (let i = 0; i < (st.n || 5); i++) { const a = (i - 2) * 0.5, p = K.at(a, 1.2, 0); lock(A, [p, add(p, [a * 0.1, 0.25, 0.1]), add(p, [a * 0.25, 0.3, 0.35]), add(p, [a * 0.3, 0.12, 0.45])], { w: 0.09, th: 0.05, ...lc() }); } },
   custom(X) { X.st.fn(X, LIB); },
 };
