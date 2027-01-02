@@ -55,19 +55,19 @@ export async function install({ R, stage, audio, voices, hud, SETS, STORY, Game,
   };
 
   const api = {
-    R, stage, audio, hud, voices, shot, STORY, get game() { return g; },
+    R, stage, audio, hud, voices, shot, STORY, SETS, get game() { return g; },
     // o: { beat, to: kind or goal text, line, skip, cam, hud: true | 'subs', idle, seed, mute, pick, bars }
     async scene(ch, si = 0, o = {}) {
       Math.random = rng(o.seed || 7);
       Object.assign(api, { script: null, each: null, idle: !!o.idle });
-      const chapter = ch === 'shift' ? shiftChapter : STORY[ch];
+      const chapter = typeof ch === 'object' ? ch : ch === 'shift' ? shiftChapter : STORY[ch]; // or a chapter made up on the spot
       if (typeof si === 'string') si = chapter.scenes.findIndex(s => s.id === si);
       let beat = o.beat || 0;
       if (o.to) { const B = chapter.scenes[si].beats; let i = B.findIndex((b, n) => n >= beat && b.k === o.to); if (i < 0) i = B.findIndex((b, n) => n >= beat && b.goal?.includes(o.to)); if (i < 0) throw new Error(`no beat ${o.to}`); beat = i; }
       audio.stopAll?.(0); stage.silence(); stage.time = 0; stage.warp = 0; stage.bars = 0; stage.flashK = 0; stage.hurtK = 0; stage.rig.override = null; stage.rig.t = 0; stage.rig.side = 1; stage.rig.talkN = 0; stage.rig.mode = 'follow';
       clips.clear(); cur = null; spoken = []; clock = 0; mute = !!o.mute;
-      await voices.load(chapter.id, 30);
-      g = new Game({ sets: SETS, lines, voice, seed: o.seed || 7 }); g.botPick = o.pick || 0;
+      if (STORY[chapter.id] || ch === 'shift') await voices.load(chapter.id, 30); else { voices.stop(); voices.pack = null; }
+      g = new Game({ sets: SETS, lines, voice, seed: o.seed || 7, deft: true }); g.botPick = o.pick || 0;
       quiet = true; g.start(chapter, { scene: si, beat });
       if (o.line) for (let n = 0; n < 6000 && !g.leaving && !g.line?.l.text.includes(o.line); n++) { const i = botInput(g); if (g.line && !g.line.over) { g.line.t = g.line.dur; } g.update(1 / 30, i); g.events.length = 0; }
       for (let n = 0; n < (o.skip || 0) * 30; n++) tick(1 / 30);
@@ -84,6 +84,7 @@ export async function install({ R, stage, audio, voices, hud, SETS, STORY, Game,
       await stage.load(g);
       stage.fadeIn = 0; stage.noFade = o.fade !== true; stage.noBars = !o.bars;
       showHud = !!o.hud; $('hud').hidden = !showHud; $('hud').classList.toggle('subsonly', o.hud === 'subs'); hud.quiet = o.hud !== true; hud.reset();
+      if (o.setup) await o.setup(g, api);
       if (o.cam) stage.rig.override = typeof o.cam === 'function' ? o.cam : shot(o.cam);
       quiet = false; t0 = api.audioT || 0; audio.intensity?.(g.intensity > 0.05 ? g.intensity : null);
       if (g.line && !mute) spoken.push({ t: -g.line.t, key: g.line.l.key, id: g.line.l.id, text: g.line.l.text, ch: chapter.id });
