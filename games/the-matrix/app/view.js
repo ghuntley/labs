@@ -73,7 +73,7 @@ export async function createView(canvas, o = {}) {
   async function addProp(pr) {
     let obj = V.set?.props?.[pr.id] || V.set?.prop?.(pr) || V.root?.getObjectByName('prop_' + pr.id) || V.root?.getObjectByName(pr.id);
     if (obj instanceof Promise) obj = await obj;
-    if (!obj && pr.model) obj = await V.model(pr.model, pr);
+    if (!obj && pr.model) obj = await V.model(pr.model, pr).catch(e => { console.error(e); V.g?.warn(`model ${pr.model} failed: ${e.message}`); return null; });
     if (!obj && pr.glb) obj = await R.loadModel(pr.glb);
     if (!obj) { if (pr.hidden3d || (V.set?.noPlaceholders && !pr.temp)) return; obj = placeholder(pr); }
     if (!obj.parent) V.root.add(obj);
@@ -99,6 +99,10 @@ export async function createView(canvas, o = {}) {
     }
     return f;
   }
+  // One broken effect or set hook must not freeze the picture.
+  const faults = new Set();
+  function safe(what, fn) { try { fn(); } catch (e) { const k = what + (e?.message || e); if (!faults.has(k)) { faults.add(k); console.error(`${what}:`, e); V.faults.push(k); } } }
+  V.faults = [];
   function handle(e, g) {
     const A = V.audio;
     switch (e.type) {
@@ -124,7 +128,7 @@ export async function createView(canvas, o = {}) {
   const ground = (x, y, z) => V.g.world.ground(x, y, z)?.y ?? y;
   function frame(g, dt, rdt, noDraw) {
     V.g = g;
-    for (const e of g.drain()) handle(e, g);
+    for (const e of g.drain()) safe('event ' + e.type, () => handle(e, g));
     if (g.loading) return;
     const c = g.cam, cam = R.camera, sh = V.settings.shake ?? 1, sw = V.settings.motion ?? 1;
     cam.position.set(c.pos[0] + c.shake[0] * sh, c.pos[1] + c.shake[1] * sh, c.pos[2]);
@@ -151,12 +155,12 @@ export async function createView(canvas, o = {}) {
       f.an.update(adt, a, ctx); fig.update(adt, ctx);
     }
     for (const [id, e] of V.props) { if (g.props.get(id) !== e.pr) { e.obj.removeFromParent(); V.props.delete(id); } else { syncProp(e); e.obj.userData.update?.(dt, e.pr.data, e.pr); } }
-    if (g.combat) fx.bullets(g.combat.bullets, g);
-    V.combat.update(g, dt, rdt);
-    V.set?.update?.(dt, rdt, g);
-    for (const h of V.hooks) h(dt, rdt, g);
-    fx.update(dt, rdt, cam);
-    V.audio?.update(rdt, { pos: c.pos, fwd: c.forward }, { scale: g.scale, paused: false });
+    if (g.combat) safe('bullets', () => fx.bullets(g.combat.bullets, g));
+    safe('combat view', () => V.combat.update(g, dt, rdt));
+    if (V.set?.update) safe('set ' + g.setId, () => V.set.update(dt, rdt, g));
+    for (const h of V.hooks) safe('view hook', () => h(dt, rdt, g));
+    safe('fx', () => fx.update(dt, rdt, cam));
+    if (V.audio) safe('audio', () => V.audio.update(rdt, { pos: c.pos, fwd: c.forward }, { scale: g.scale, paused: false, g }));
     if (!noDraw) R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: c.aperture, cut, g });
   }
   return V;

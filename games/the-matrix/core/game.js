@@ -294,7 +294,7 @@ export class Game {
   // Speak one line. opts: {actor, vo, radio, wait:false, cam, gesture, gap}
   say(id, o = {}) {
     const l = this.lineDef(id);
-    if (this.skipping) return this.promise(r => r(true));
+    if (this.skipping) { this.tap?.({ type: 'lineSkipped', line: { ...l, name: l.name || speakerName(l.who) } }); return this.promise(r => r(true)); }
     if (this.line) this.endLine();
     const a = l.vo || o.vo ? null : this.speaker(l, o);
     const dur = this.quick ? Math.min(0.15, this.lineDur(l)) : this.lineDur(l);
@@ -477,13 +477,15 @@ export class Game {
     if (this.combat) this.combat.update(dt, rdt);
     for (const a of [...this.actors.values()]) if (!a.removed) a.update(dt);
     for (const a of this.remotes.values()) a.update(rdt);
-    const gen = this.gen;
+    const gen = this.gen; let spoke = false;
     for (const t of [...this.tasks]) {
       if (gen !== this.gen) break; if (!this.tasks.includes(t)) continue;
+      // Let whoever was speaking start the next line before `until(() => !g.line)` looks.
+      if (spoke && t.kind === 'until') { t.t += t.real && !this.skipping ? rdt : dt; continue; }
       t.t += t.real && !this.skipping ? rdt : dt;
       if (this.skipping && t.kind === 'wait') t.t = 1e9;
       let r; try { r = t.fn(dt, rdt, t); } catch (e) { this.crash(e); return; }
-      if (r) this.endTask(t, r === true ? true : r.value);
+      if (r) { if (t.kind === 'line') spoke = true; this.endTask(t, r === true ? true : r.value); }
     }
     // skipping fast-forwards movement and animation
     if (this.skipping) { for (const a of this.actors.values()) { if (a.goal && a.path) { a.pos = [...a.path[a.path.length - 1]]; const G = a.goal; a.goal = a.path = null; if (G.yaw !== undefined) a.yaw = G.yaw; G.done?.(true); } if (a.act && !a.act.loop) a.act.t = a.act.dur; } if (this.cam.s) this.cam.s.t = 1e6; }
