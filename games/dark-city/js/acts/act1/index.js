@@ -7,6 +7,7 @@ import office from './office.js';
 import precinct from './precinct.js';
 import billboard from './billboard.js';
 import may from './may.js';
+import street from './street.js';
 import automatScenes from './scenes/automat.js';
 import billboardScenes from './scenes/billboard.js';
 import clubScenes from './scenes/club.js';
@@ -15,12 +16,13 @@ import lobbyScenes from './scenes/lobby.js';
 import mayScenes from './scenes/may.js';
 import officeScenes from './scenes/office.js';
 import precinctScenes from './scenes/precinct.js';
+import streetScenes from './scenes/street.js';
 import images from './images.js';
 
 export default {
-  sets: { hotel, automat, club, lobby, office, precinct, billboard, may },
+  sets: { hotel, automat, club, lobby, office, precinct, billboard, may, street },
   dress: {},
-  scenes: { ...automatScenes, ...billboardScenes, ...clubScenes, ...hotelScenes, ...lobbyScenes, ...mayScenes, ...officeScenes, ...precinctScenes },
+  scenes: { ...automatScenes, ...billboardScenes, ...clubScenes, ...hotelScenes, ...lobbyScenes, ...mayScenes, ...officeScenes, ...precinctScenes, ...streetScenes },
   images,
   extra: [],
 };

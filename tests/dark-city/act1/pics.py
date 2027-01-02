@@ -102,5 +102,34 @@ def wallet():
     save('wallet', grain(vignette(a, 0.5), 0.012), 86)
 
 
+@pic
+def fingertips():
+    W, H = 1024, 768; X, Y = grid(H, W)
+    a = solid(H, W, '#14181a') * (0.6 + 0.8 * noise(H, W, 300, 2, 4, False))[..., None]
+    a = a + (sstep(700, 0, np.hypot(X - 800, Y - 100)) * 0.12)[..., None] * col('#c8b080')
+    skinN = noise(H, W, 8, 3, 3, False)
+    for i, (cx, cy, R, tilt) in enumerate([(250, 330, 120, -0.22), (512, 250, 132, -0.04), (775, 320, 122, 0.16)]):
+        c, s_ = math.cos(tilt), math.sin(tilt)
+        u = (X - cx) * c + (Y - cy) * s_; v = -(X - cx) * s_ + (Y - cy) * c
+        wd = R * (1 + 0.06 * np.clip(v / 400, 0, 1))
+        d = np.where(v < 0, np.hypot(u, v * 0.85), np.abs(u)) - wd
+        m = sstep(2, -2, d)
+        a = a * (1 - 0.6 * sstep(60, -10, d))[..., None]
+        q = np.clip(u / wd, -1, 1); qv = np.clip(np.minimum(v, 0) / (R / 0.85), -1, 0)
+        nz = np.sqrt(np.clip(1 - q * q - qv * qv, 0, 1))
+        lam = np.clip(0.25 + 0.75 * (q * 0.45 - qv * 0.35 + nz * 0.8), 0, 1.2)
+        # spiral ridges
+        ru, rv = u - 6, (v - 30) * 0.8
+        rr = np.hypot(ru, rv) + (noise(H, W, 80, 10 + i, 2, False) - 0.5) * 10; th = np.arctan2(rv, ru)
+        ridge = np.sin(rr / 8 * 6.2832 - th)
+        pad = sstep(R * 1.9, R * 0.9, v) * sstep(1.0, 0.6, np.abs(q))
+        crease = np.exp(-((v - R * 2.2 - 8 * np.cos(u / 40)) / 5) ** 2) + np.exp(-((v - R * 2.4) / 4) ** 2) * 0.7
+        base = mix(solid(H, W, '#b07a62'), col('#c88a78'), sstep(R * 1.5, 0, rr))
+        f = base * lam[..., None] * (1 + 0.11 * ridge * pad - 0.35 * crease + (skinN - 0.5) * 0.1)[..., None]
+        f = f + (np.clip(ridge, 0, 1) * pad * np.clip(lam - 0.75, 0, 1) * 0.35)[..., None]
+        a = mix(a, f, m)
+    save('fingertips', grain(vignette(blur(a, 0.8), 0.7), 0.015), 86)
+
+
 if __name__ == '__main__':
     for n in sys.argv[1:] or PICS: PICS[n]()

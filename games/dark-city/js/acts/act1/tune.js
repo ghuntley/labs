@@ -14,7 +14,7 @@ export const T = {
   // cloth and beads
   beadSwingRad: 0.5, beadReachM: 0.7, beadDampPerSec: 2.5, drapeSwayM: 0.012,
   // steam, smoke and drifting things
-  driftMps: 0.25,
+  driftMps: 0.25, trainEverySec: 40, trainMps: 14,
   // camera
   pushMps: 0.06, pushMaxFrac: 0.18, handM: 0.006, handHz: 0.4, tiltRad: 0.07, tiltHardRad: 0.13,
   closeM: 1.25, midM: 2.1, fullM: 3.3, overBackM: 0.8, overSideM: 0.45,

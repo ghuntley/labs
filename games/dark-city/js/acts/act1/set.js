@@ -203,6 +203,7 @@ export class Stage {
       const S = F.map((f, i) => { const [x, y, z, yaw, pose, more] = list[i]; f.root.position.set(x, y, z); f.root.rotation.y = yaw; const st = { speed: 0, pose, asleep: false, ...(more || {}) }; for (let j = 0; j < 4; j++) f.update(0.4 + i * 0.13, st); f.teleport?.(); return st; });
       c.root.add(cr.root); this.live.extras = F;
       let tick = 0;
+      if (o.frozen) return { dispose: () => cr.dispose() };
       return { update(dt) { tick++; F.forEach((f, i) => { if ((tick + i) % 2) return; const st = S[i], p = f.root.position;
         if ((tick + i) % 20 === 0 || tick < 3) { let taken = false; for (const a of c.game.actors.values()) if (a.show && Math.abs(a.p[0] - p.x) < 0.45 && Math.abs(a.p[2] - p.z) < 0.45) taken = true; f.root.visible = !taken; }
         if (!f.root.visible) return; st.asleep = !!c.game.frozen; o.each?.(f, st, i, c); f.update(dt * 2, st); }); }, dispose: () => cr.dispose() };
