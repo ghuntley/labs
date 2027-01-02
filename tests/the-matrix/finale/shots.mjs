@@ -42,7 +42,8 @@ for (const s of list) {
       const T = window.__TRAILER__, g = T.app.g, V = T.app.V;
       T.hud(!!s.hud);
       if (d > 0) await T.skip(d);
-      if (s.until) { const f = new Function('g', `return (${s.until})`); for (let i = 0; i < 600 && !f(g); i++) await T.skip(0.25); if (s.after) await T.skip(s.after); }
+      if (s.until) { const f = new Function('g', `return (${s.until})`); for (let i = 0; i < 9000 && !f(g); i++) { await g.advance(1, 1 / 30); if (g.loading) await g.loading; if (i % 15 === 0) { g.events = g.events.filter(e => !/^(fx|sfx|shake|hit|score)$/.test(e.type)); V.frame(g, 0.5, 0.5, true); } }
+      await T.skip(s.after || 0.05, Math.min(0.5, s.after || 0)); }
       if (s.eval) await new Function('g', 'V', 'T', `return (async()=>{${s.eval}})()`)(g, V, T);
       if (s.cam) T.camera(s.cam.slice(0, 3), s.cam.slice(3, 6), s.cam[6] || 50);
       await T.step(1 / 30, s.settle ?? 2);

@@ -318,9 +318,9 @@ with k.part('car1'): car(False)
 
 # ------------------------------------------------------------------ anchors
 A = k.anchor
-A('start', -1.5, 0, -34, 0); A('start2', -0.3, 0, -35.5, 0); A('start3', -2.6, 0, -36, 0); A('entry', WX - 4, 0, -38.2, PI / 2)
+A('start', -1.5, 0, -32, 0); A('start2', -0.3, 0, -33.5, 0); A('start3', -2.6, 0, -34, 0); A('entry', WX - 4, 0, -38.2, PI / 2)
 A('mid', -1.2, 0, 0, 0); A('north', -1.2, 0, -24, 0); A('south', -1.2, 0, 20, 0)
-A('oldman', AX + 1.1, 0, -13.2, PI / 2); A('alcove_out', WX + 1.2, 0, -13, -PI / 2)
+A('sleeper', AX + 1.1, 0, -13.2, PI / 2); A('alcove_out', WX + 1.2, 0, -13, -PI / 2)
 A('talk_a', -1.6, 0, 28.6, 0.6); A('talk_b', -0.9, 0, 29.7, 0.6 + PI)
 A('stand_neo', -2.6, 1.29, Z1 + 2.0, PI); A('stand_smith', -1.2, 0, 14, 0); A('duel_neo', -1.2, 0, 27, PI)
 A('wall_a', WX + .45, 0, 16.5, PI / 2); A('wall_b', WX + .45, 0, CRZ, PI / 2); A('kiosk', WX + .6, 0, 10, PI / 2)

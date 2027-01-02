@@ -1,0 +1,310 @@
+// Staging helpers shared by the finale chapters. Pure simulation code.
+import { T } from './tuning.js';
+import { clamp, lerp, damp, dist, dist2, mix3, add, sub, norm, madd, local, yawTo, fwd, smooth, easeOut, easeInOut, turnTo, wrap } from '../../../core/util.js';
+export { T, clamp, lerp, damp, dist, dist2, mix3, add, sub, norm, madd, local, yawTo, fwd, smooth, easeOut, easeInOut, turnTo, wrap };
+
+// ------------------------------------------------------------------ state and time
+// Per-beat presentation state read by the set views.
+export function begin(g, o = {}) {
+  g.fin = { gen: g.gen, rounds: [], rings: [], bursts: [], ...o };
+  for (const c of g.world.cols) if (c.src) c.off = !!c.src.off;
+  g.carry.finale ||= {};
+  return g.fin;
+}
+export const carry = g => (g.carry.finale ||= {});
+export const q = (g, s) => (g.quick ? Math.max(T.quickWaitSec, s * T.quickScale) : s);
+export const hold = (g, s) => g.wait(q(g, s));
+export const diff = (g, a, b, c) => [a, b, c][g.difficulty] ?? b;
+export const sfx = (g, name, o = {}) => g.sfx(name, { rate: 1 + (g.rand() - 0.5) * 2 * T.pitchJitter, ...o });
+export const P = (g, t, x = 0, y = 0, z = 0) => { const p = g.where(t).pos; return [p[0] + x, p[1] + y, p[2] + z]; };
+export const has = (g, a) => !!g.setDef?.anchors?.[a];
+export const anc = (g, a, fb) => g.setDef?.anchors?.[a] || fb;
+export const burst = (g, pos, o = {}) => { const F = g.fin; F.bursts = F.bursts.filter(b => g.time - b.t < (b.dur || 1.2)); F.bursts.push({ pos, t: g.time, ...o }); };
+
+// ------------------------------------------------------------------ actors
+export function hero(g, cast, at, o = {}) {
+  const a = g.hero(cast, at, { kit: 'runner', ...o });
+  if (o.base) a.pose(o.base);
+  if (o.mode) a.mode = o.mode;
+  return a;
+}
+export const runner = (g, at, o = {}) => hero(g, 'neo:black', at, { kit: ['vault', 'slide'], speed: T.chaseSpeedMul, glasses: false, cam: { dist: 3.2, fov: 60 }, ...o });
+export const npc = (g, id, cast, at, o = {}) => g.spawn(id, cast, at, { team: 'neutral', ...o });
+export function seat(a, at, clip = 'sit', s) { a.place(at); a.mode = 'fixed'; a.pose(clip); if (s !== undefined) a.data.seat = s; return a; }
+export function stand(a, at) { a.stopAnim(); a.pose(null); a.mode = 'ground'; delete a.data.seat; a.pitch = a.roll = 0; if (at) a.place(at); return a; }
+export const face = (a, b) => { a.turn(b, true); b.turn(a, true); };
+export const arm = (a, w = 'pistol') => { a.hold(w); return a; };
+export const disarm = (g, a) => { if (a === g.player || a.f) g.arm(a, 'fists'); a.hold(null); a.hold(null, 'handL'); a.aim = null; return a; };
+export const dur = (g, clip) => g.clip(clip).dur;
+export const hitAt = (g, clip, i = 0) => { const m = g.clip(clip); return m.hits?.[i] ?? m.dur * 0.45; };
+
+// Move an actor there, snapping if it takes too long.
+export async function go(g, a, to, o = {}) {
+  const pts = Array.isArray(to) && typeof to[0] !== 'number' ? to : [to];
+  let L = 0, p = a.pos; for (const t of pts) { const w = g.where(t).pos; L += dist(p, w); p = w; }
+  const speed = o.speed || (o.run ? 5.6 : 1.6);
+  if (g.quick && !o.keep) { await g.wait(0.05); a.place(pts[pts.length - 1]); return; }
+  await a.go(to, { ...o, speed, timeout: o.timeout || L / speed + 2.5 });
+}
+// Knock an actor down and leave them lying.
+export async function floor(g, a, clip = 'knockdown', rest = 'down') { a.pose(rest); await a.anim(clip, { hold: false }); }
+export async function rise(g, a, clip = 'get_up') { const p = a.anim(clip); a.pose(null); await p; }
+
+// ------------------------------------------------------------------ camera
+export function shot(g, pos, look, o = {}) {
+  const d = o.dur ? q(g, o.dur) : 0;
+  let to = o.to;
+  if (!to && o.push) to = { pos: mix3(pos, g.cam.pt(look), o.push) };
+  return g.cam.shot({ fov: 40, ...o, pos, look, to, dur: d || (to ? q(g, 4) : 0) });
+}
+// Camera placed in an actor's frame: [right, up from eye, forward].
+export function on(g, a, off, o = {}) {
+  const e = a.eye, yaw = o.yaw ?? a.yaw, l = o.look || [0, -0.05, 0];
+  let pos = local(e, yaw, off[0], off[1], off[2]); const look = local(e, yaw, l[0], l[1], l[2]);
+  if (!o.noclip) pos = safe(g, look, pos);
+  return shot(g, pos, look, { fov: 35, aperture: 0.6, ...o, look, to: o.to || (o.push ? { pos: mix3(pos, look, o.push) } : undefined) });
+}
+export function safe(g, from, pos) {
+  const d = sub(pos, from), l = Math.hypot(...d); if (l < 0.01) return pos;
+  const n = norm(d), h = g.world.raycast(from, n, l, 'cam');
+  return h ? madd(from, n, Math.max(0.3, h.t - 0.2)) : pos;
+}
+export const frame = (g, a, kind = 'close', o = {}) => g.cam.frame(a, kind, { ...o, dur: o.dur ? q(g, o.dur) : o.dur });
+export const orbit = (g, a, o = {}) => g.cam.orbit(a, { ...o, dur: q(g, o.dur ?? 3) });
+export const follow = (g, o = {}) => g.cam.follow({ ...(g.cam.followOpts || {}), blend: T.cutBlendSec, ...o });
+export const lineDur = (g, id) => g.lineDur(g.lineDef(id));
+
+// Cutscene wrapper. `keep` leaves the camera where the scene put it.
+export async function scene(g, fn, o = {}) {
+  await g.scene(fn, { keepCamera: !!o.keep, blend: o.blend ?? T.cutBlendSec });
+  if (o.keep) g.grade({ letterbox: 1 });
+}
+// Speak lines with hand-picked coverage. cover: {actorId: (a, dur, i) => void} or per line id.
+export async function talk(g, ids, cover = {}, o = {}) {
+  if (typeof ids === 'string') ids = Object.keys(g.lines).filter(k => k.startsWith(ids + '.'));
+  let i = 0;
+  for (const id of ids) {
+    if (typeof id === 'function') { await id(); continue; }
+    if (typeof id === 'number') { await hold(g, id); continue; }
+    const l = g.lineDef(id), a = l.vo ? null : g.speaker(l, {}), c = cover[id] || cover[l.actor || l.who] || cover['*'];
+    const d = lineDur(g, id) + 0.4;
+    if (a && o.pair) { const b = o.pair.find(x => x !== a); if (b) { a.look(b); b.look(a); } }
+    if (typeof c === 'function') c(a, d, i); else if (c && a) frame(g, a, c, { from: o.pair?.find(x => x !== a), dur: d, push: T.pushFrac, side: o.side });
+    await g.say(id, { gap: g.quick ? 0 : o.gap ?? 0.25 }); i++;
+  }
+  if (o.pair && !o.keepLook) for (const a of o.pair) a.look(null);
+}
+// Lines spoken over gameplay without blocking. Calls queue; `now` drops whatever is waiting.
+export function chatter(g, ...ids) {
+  const F = g.fin; let now = false; if (ids[0] === '!') { now = true; ids.shift(); }
+  const Q = F.chat ||= { list: [], busy: false, done: Promise.resolve() };
+  if (now) { Q.list.length = 0; g.endLine(); }
+  Q.list.push(...ids.flat());
+  if (!Q.busy) {
+    Q.busy = true;
+    Q.done = (async () => {
+      while (Q.list.length && g.fin === F) { const id = Q.list.shift(); if (typeof id === 'number') await hold(g, id); else if (typeof id === 'function') id(); else await g.say(id, { gap: g.quick ? 0 : 0.15 }); }
+      Q.busy = false;
+    })();
+  }
+  return Q.done;
+}
+export const bark = (g, ...ids) => chatter(g, '!', ...ids);
+export const hush = g => { g.endLine(); };
+// Offer spoken replies. Returns the chosen index.
+export async function reply(g, ids, o = {}) {
+  const cine = g.cine; if (cine) g.cutscene(false);
+  g.grade({ letterbox: 1 });
+  const prev = g.ctrl; g.control('none');
+  const v = await g.choose(ids.map((line, i) => ({ line, value: i })), { prompt: o.prompt || '', limit: o.limit, timeout: o.timeout ?? 0, key: o.key });
+  g.control(prev); if (cine) g.cutscene(true); else g.grade({ letterbox: 0 });
+  return v;
+}
+export const black = g => { g.post.fade = 1; g.post.fadeColor = [0, 0, 0]; };
+export const reveal = (g, d = 0.6) => { g.fadeIn(q(g, d)); };
+
+// ------------------------------------------------------------------ interaction
+export function qte(g, o) { return g.qte({ ...o, window: g.quick ? 0.4 : o.window ?? 1.8, ...(g.quick ? { count: 2, holdSec: 0.1 } : {}) }); }
+
+// Optional things to examine while heading for the goal. extras: {key: {at, label, text|fn}}
+export async function explore(g, goal, extras = {}) {
+  const left = { ...extras }; play(g);
+  g.objective(goal.text, goal.at, { hint: goal.hint });
+  const r = await g.task((dt, rdt, t) => {
+    const p = g.player; if (!p) return false;
+    g.ui.markers = Object.values(left).map(e => ({ target: e.at, label: e.label }));
+    let best = null, bd = 2.2;
+    for (const k in left) { const d = dist2(p.pos, g.where(left[k].at).pos); if (d < bd) { bd = d; best = k; } }
+    const gd = dist2(p.pos, g.where(goal.at).pos), near = gd <= (goal.r ?? 2);
+    if (near && !goal.label) return { value: true };
+    if (near) { g.ui.prompt = { action: 'interact', label: goal.label }; if (g.input.consume('interact')) return { value: true }; }
+    else if (best) { g.ui.prompt = { action: 'interact', label: left[best].label }; if (g.input.consume('interact')) { const e = left[best]; delete left[best]; g.sfx('ui_ok'); g.stats.secrets++; g.score(50, 'secret'); if (e.text) g.toast(e.text, 4); e.fn?.(); } }
+    else g.ui.prompt = null;
+    return false;
+  }, { kind: 'reach', bot: (inp, t) => { if (dist2(g.player.pos, g.where(goal.at).pos) > (goal.r ?? 2) * 0.8) g.botWalk(goal.at, t); else inp.tap('interact'); },
+    init: t => { t.end = () => { g.ui.prompt = null; g.ui.markers = []; g.objective(''); }; } });
+  return r;
+}
+
+// ------------------------------------------------------------------ action
+export function impact(g, pos, k = 0.4, o = {}) {
+  g.shake(k); g.freeze(k > 0.35 ? T.hitStopHeavySec : T.hitStopLightSec);
+  g.fx(k > 0.35 ? 'hit_heavy' : 'hit', { pos, dir: o.dir });
+  sfx(g, o.sfx || (k > 0.35 ? 'punch_heavy' : 'punch'), { pos });
+  if (o.slow) g.slowmo(T.slowScale, o.slow === true ? T.slowSec : o.slow);
+}
+export const muzzle = a => a.at(0.18, 1.45, 0.6);
+// One scripted gunshot.
+export function fire(g, a, to, o = {}) {
+  const from = muzzle(a), tgt = Array.isArray(to) ? to : to.chest, dir = norm(sub(tgt, from)), w = o.w || a.held.handR || 'pistol';
+  g.fx('muzzle', { pos: from, dir, weapon: w, actor: a }); if (o.tracer !== false) g.fx('tracer', { pos: from, to: tgt, weapon: w });
+  sfx(g, w === 'deagle' ? 'deagle' : w.includes('smg') ? 'smg' : w.includes('rifle') ? 'rifle' : 'pistol', { pos: from, vol: o.vol });
+  if (o.anim !== false) a.anim(o.clip || 'pistol_fire', { upper: true });
+  if (o.shell) g.fx('shell', { pos: from, dir: a.at(1, 0, 0).map((v, i) => v - a.pos[i]), weapon: w });
+  if (o.hit) g.fx('impact', { pos: tgt, normal: o.normal || dir.map(v => -v), surface: o.surface, dir });
+  else if (!Array.isArray(to) && o.blood) g.fx('blood', { pos: tgt, dir });
+}
+export async function volley(g, a, to, n = 4, gap = 0.18, o = {}) {
+  for (let i = 0; i < n; i++) { const t = Array.isArray(to) ? to : to.chest; fire(g, a, o.spread ? add(t, [g.rand.range(-1, 1) * o.spread, g.rand.range(-1, 1) * o.spread, g.rand.range(-1, 1) * o.spread]) : to, o); await g.wait(gap); }
+}
+// A scripted blow: attacker strikes, victim reacts at contact.
+export async function blow(g, a, b, clip, react = 'hit_face', o = {}) {
+  a.turn(b, true); if (o.face !== false) b.turn(a, true);
+  const d = o.gap ?? 1.0; if (dist2(a.pos, b.pos) > d + 0.3 && o.close !== false) { const p = madd(b.pos, norm([a.pos[0] - b.pos[0], 0, a.pos[2] - b.pos[2]]), d); await g.leap(a, p, 0.15); }
+  const m = g.clip(clip), sp = o.speed || 1; const done = a.anim(clip, { speed: sp });
+  const hits = m.hits?.length ? m.hits : [m.dur * 0.45]; let t = 0;
+  for (const [i, h] of hits.entries()) {
+    await g.wait((h - t) / sp); t = h; const last = i === hits.length - 1;
+    if (react) b.anim(last ? react : o.mid || 'hit_face', { hold: last && !!o.hold });
+    impact(g, o.high ? b.eye : b.chest, last ? o.k ?? 0.3 : 0.15, { dir: fwd(a.yaw), sfx: o.sfx || (/kick|knee/.test(clip) ? (last && o.k > 0.35 ? 'kick_heavy' : 'kick') : undefined), slow: last && o.slow });
+  }
+  if (o.wait !== false) await g.race(done, g.wait(0.5));
+}
+// Send an actor flying to a point.
+export async function hurl(g, a, to, o = {}) {
+  const p = g.where(to).pos; a.turn(a.pos.map((v, i) => v * 2 - p[i]), true);
+  a.anim(o.clip || 'launched', { hold: true }); sfx(g, 'whoosh_heavy', { pos: a.pos });
+  await g.leap(a, p, o.dur ?? 0.5, { arc: o.arc ?? 0.5, face: false, ease: easeOut });
+  g.fx('dust', { pos: p, scale: 1.5 }); g.fx('land_dust', { pos: p }); sfx(g, 'body_fall', { pos: p }); g.shake(o.k ?? 0.45);
+  if (o.wall) { g.fx('debris', { pos: add(p, [0, 1.3, 0]), normal: o.wall, surface: 'plaster' }); g.fx('ground_crack', { pos: add(p, [-o.wall[0] * 0.4, 1.4, -o.wall[2] * 0.4]), normal: o.wall, surface: 'plaster' }); sfx(g, 'wall_break', { pos: p }); }
+}
+// Leave through a hardline.
+export async function jackOut(g, a) {
+  a.anim('phone_answer'); await hold(g, 0.7); g.sfx('phone_pickup', { pos: a.pos });
+  g.fx('jack_out', { actor: a, dur: T.jackSec }); g.sfx('jack_out', { pos: a.pos });
+  await g.tween(q(g, T.jackSec), u => a.effect('dissolve', u)); a.show(false); a.remove();
+}
+// An Agent takes over a bystander.
+export async function morph(g, civ, id, cast = 'smith', o = {}) {
+  const d = q(g, o.dur ?? T.morphSec); civ.stop(); civ.leader = null;
+  g.fx('agent_morph', { actor: civ, dur: d }); g.sfx('morph', { pos: civ.pos });
+  civ.anim('spasm', { dur: d }); await g.tween(d * 0.5, u => civ.effect('morph', u));
+  const a = npc(g, id, cast, [...civ.pos, civ.yaw], { team: 'foe', ...o.spawn }); civ.remove();
+  g.fx('glitch', { actor: a, dur: 0.4 });
+  g.tween(d * 0.5, u => a.effect('morph', 1 - u));
+  return a;
+}
+
+// One phase of a boss duel. Ends when the foe has lost `take` of its health, the hero is worn down to
+// `lose`, or time runs out. Works with both the placeholder and the full combat system.
+export async function duel(g, foe, o = {}) {
+  // `sec` is how long a capable player should need; health is derived from it.
+  const p = g.player, take = 0.5, sec = o.sec ?? 20, max = o.max ?? Math.max(T.phaseMaxSec, sec * 2.5), min = g.quick ? 0 : o.min ?? sec * 0.6;
+  const hp = (sec * T.duelDps) / take; let dealt = 0, res = 'time';
+  stand(foe); stand(p); foe.solid = true;
+  p.hpFloor = (o.floor ?? 0.05) * p.maxHp; if (o.heal !== false) p.hp = p.maxHp;
+  const off = g.on('hit', e => { if (e.target === foe) dealt += e.dmg || 0; });
+  const spec = { text: o.text, music: o.music, keep: true, weapon: o.weapon || 'fists', kit: o.kit, playerFloor: o.floor ?? 0.05, damageTaken: o.taken ?? 1, duel: true, drops: false, barks: o.barks ?? false,
+    foes: [{ type: o.type || 'boss_smith', actor: foe, hp, floor: 0.05, boss: true, name: o.name || foe.name, weapon: o.foeWeapon || 'fists', phases: false, style: o.foeWeapon ? 'gun' : 'melee', dmgMul: o.dmg, drop: false, noFinish: true, ...(o.foe || {}) }],
+    until: (g, enc) => {
+      const lost = Math.max(dealt, foe.maxHp - foe.hp) / foe.maxHp;
+      if (o.meter !== false) g.meter(o.meter || 'Pressure', clamp(Math.min(lost / take, min ? enc.t / min : 1), 0, 1));
+      if (g.quick) return enc.t > 1.5;
+      if (o.lose && p.hp <= p.maxHp * o.lose && enc.t > min) { res = 'lost'; return true; }
+      if (lost >= take && enc.t > min) { res = 'won'; return true; }
+      return enc.t > max || !!o.until?.(enc);
+    },
+    update: (g, enc, dt) => {
+      if (enc.t > (o.mercy ?? sec)) dealt += foe.maxHp * take / sec * 0.8 * dt;
+      if (o.wear && !g.quick) p.hp = Math.max(p.hpFloor, p.hp - p.maxHp * o.wear * dt);
+      if (o.bounds) for (const a of [p, foe]) { a.pos[0] = clamp(a.pos[0], o.bounds[0], o.bounds[2]); a.pos[2] = clamp(a.pos[2], o.bounds[1], o.bounds[3]); }
+      o.update?.(enc, dt);
+    } };
+  if (!spec.kit) delete spec.kit;
+  await g.fight(spec); off();
+  g.meter(null); p.hpFloor = 0; g.slowmo(1); g.control('none');
+  for (const a of [p, foe]) { a.stopAnim(); a.stop(); a.ragdoll = null; a.timeScale = 1; a.alive = true; if (a.mode !== 'ground') a.mode = 'ground'; const gr = g.world.ground(a.pos[0], a.pos[1] + 1, a.pos[2]); if (gr) a.pos[1] = gr.y; }
+  foe.ctrl = null; foe.hpFloor = 0;
+  return res;
+}
+
+// ------------------------------------------------------------------ the ship
+// Cut to another set inside a beat and start fresh presentation state there.
+export async function cut(g, set, variant = '', o = {}) {
+  if (o.fade) await g.fadeOut(q(g, o.fade));
+  g.endLine(); g.ui.screen = null;
+  await g.stage(set, { variant, fadeIn: o.fade ? q(g, o.fade) : false, ...(o.stage || {}) });
+  if (!o.fade) g.post.fade = 0;
+  return begin(g, o.state || {});
+}
+// Crew on the main deck. Each entry: 'chair' | 'head' (beside Neo's head) | 'watch' (at the console) | a target | false.
+const WATCH = { tank: [0, 0, -5.75, Math.PI], trinity: [1.15, 0, -5.0, -2.7], morpheus: [-1.15, 0, -5.0, 2.7] };
+export function deck(g, who = {}) {
+  const C = {}, W = { neo: 'chair', trinity: 'head', morpheus: 'watch', tank: 'watch', ...who };
+  const cast = { neo: 'neo:ship', trinity: 'trinity:ship', morpheus: 'morpheus:ship', tank: 'tank' };
+  const chair = { neo: 'chair0', morpheus: 'chair1', trinity: 'chair2' };
+  for (const k in W) {
+    const w = W[k]; if (!w) continue;
+    if (w === 'chair') { C[k] = seat(npc(g, k, cast[k], chair[k], { solid: false }), chair[k], 'lie_chair'); C[k].emote('sleep'); C[k].data.gestures = false; continue; }
+    const at = w === 'head' ? headOf(g) : w === 'watch' ? WATCH[k] : w;
+    C[k] = npc(g, k, cast[k], at, { base: k === 'tank' && w === 'watch' ? 'operate' : 'idle' });
+  }
+  return C;
+}
+// Standing spot beside the head of Neo's chair, facing him.
+export function headOf(g) {
+  if (has(g, 'head0')) return g.anchor('head0');
+  const c = g.anchor('chair0'), p = local(c, c[3], -1.0, 0, -0.4), h = local(c, c[3], 0, 0, -0.5);
+  return [p[0], 0, p[2], yawTo(p, h)];
+}
+// Point in a chair's frame (r = occupant's right, f = toward the feet).
+export const chairCam = (g, r, u, f, chair = 'chair0') => { const c = g.anchor(chair); return local(c, c[3], r, u, f); };
+// Coverage on the deck.
+export const deckShot = {
+  face: (g, a, d = 4, chair = 'chair0') => shot(g, chairCam(g, 0.55, 1.75, 0.15, chair), a.eye, { fov: 34, dur: d, push: 0.1 }),
+  two: (g, a, b, d = 5) => shot(g, chairCam(g, 1.5, 1.55, 0.9), mix3(a.eye, b.eye, 0.5), { fov: 40, dur: d, push: 0.08 }),
+  over: (g, a, b, d = 4) => shot(g, chairCam(g, 0.7, 1.05, 0.1), b.eye, { fov: 36, dur: d, push: 0.08 }),
+  wide: (g, d = 6) => shot(g, [2.6, 1.7, -6.0], [-0.3, 1.4, -4.8], { fov: 48, dur: d, to: { pos: [2.3, 1.65, -5.9] } }),
+  tank: (g, a, d = 4) => shot(g, [0.95, 1.75, -6.05], a.eye, { fov: 40, dur: d }),
+  one: (g, a, d = 4) => on(g, a, [a.pos[0] > 0 ? 0.45 : -0.45, 0, 1.05], { fov: 36, dur: d, push: 0.08 }),
+};
+export const deckCover = g => ({ tank: (a, d) => (a.pos[2] < -5.4 && Math.abs(a.pos[0]) < 0.5 ? deckShot.tank(g, a, d) : deckShot.one(g, a, d)), '*': (a, d) => a && deckShot.one(g, a, d) });
+export const shipSet = (g, o) => g.call('set', o);
+export function sparks(g, n = 3) {
+  const spots = [[-5, 4.5, -3], [5, 4.8, 2], [-2, 5, 6], [4, 4, -5], [-6, 3.5, 3]];
+  for (let i = 0; i < n; i++) g.emit('sparks', { pos: spots[i % spots.length], dir: [0, -1, 0] });
+}
+export function zap(g, pos) { g.fx('sparks', { pos, count: 30 }); g.fx('electric', { pos, kind: 'crackle' }); sfx(g, 'zap', { pos }); }
+// Hand control back to the player.
+export function play(g, o) { g.control('walk'); g.grade({ letterbox: 0 }); if (o || g.cam.mode !== 'follow') follow(g, o); }
+// reach() that gives up after `max` seconds.
+export function reach(g, at, text, o = {}) {
+  play(g); g.objective(text, at, { hint: o.hint });
+  return g.task((dt, rdt, t) => { const p = g.where(at).pos, a = g.player; if (dist2(a.pos, p) <= (o.r ?? 2) && Math.abs(a.pos[1] - p[1]) < 2.5) return { value: true }; return o.max && t.t > q(g, o.max) ? { value: false } : false; },
+    { kind: 'reach', bot: (inp, t) => g.botWalk(at, t), init: t => { t.end = () => g.objective(''); } });
+}
+export function use(g, at, label, o = {}) { play(g); return g.interact(at, label, o); }
+// Companions who run a route alongside the player, waiting when they get too far ahead.
+export function escort(g, a, pts, o = {}) {
+  const P = pts.map(t => g.where(t).pos); let i = 0, on = true; const lead = o.lead ?? 5;
+  const off = g.every(() => {
+    if (!on || a.removed || !g.player) return;
+    const p = g.player.pos;
+    while (i < P.length - 1 && (dist2(a.pos, P[i]) < 1 || dist2(p, P[i]) < dist2(a.pos, P[i]) - 2 && dist2(p, P[i + 1]) < dist2(a.pos, P[i + 1]))) { i++; a.stop(); }
+    const ahead = dist2(a.pos, P[P.length - 1]) < dist2(p, P[P.length - 1]) - lead;
+    if (ahead && i < P.length) { if (a.goal) { a.stop(); a.turn(g.player); } return; }
+    if (!a.goal && dist2(a.pos, P[i]) > 0.6) a.go(P[i], { speed: dist2(a.pos, p) > 8 && !ahead ? 8 : o.speed ?? 6.5, direct: o.direct ?? true });
+    else if (!a.goal) a.turn(g.player);
+  });
+  return () => { on = false; off(); a.stop(); };
+}
