@@ -88,9 +88,14 @@ const trouble = scene('trouble', 'Bleeps, sweeps and creeps', 22, [1291, 1361], 
   const demo = k => async () => { g.cam.frame(radar, 'close'); g.sfx(noise[k]); radar.do(k === 'creeps' ? 'twirl' : 'point'); g.fx('notes', { at: radar.head, scale: 0.5 }); await g.wait(1); };
   await g.chat('bleeps', { upto: 8, bleeps: demo('bleeps'), sweeps: demo('sweeps') });
   await demo('creeps')();
-  g.group([radar, helmet, sandurz], { yaw: 3.0 });
+  // an open arc, so the performer and his audience all face the house
+  const marks = [radar, helmet, sandurz].map(a => [a, [a.x, a.y, a.z, a.yaw]]);
+  radar.place([4.3, 0, 9.6]); helmet.place([2.9, 0, 9.3]); sandurz.place([2.0, 0, 10.0]);
+  radar.face(Math.PI + 0.75, true); helmet.face(2.3, true); sandurz.face(2.2, true); helmet.look(radar); sandurz.look(radar);
+  g.perform(radar, { with: [helmet, sandurz], yaw: 3.0, span: 2.0, below: 1.3, room: 0.55 });
   await g.play('rhythm', { text: 'Demonstrate the bleeps, the sweeps and the creeps', style: 'radar', act: ['point', 'wave', 'twirl'],
     onBeat: (g, s, i, r) => { if (i % 4 === 3) helmet.do('facepalm'); } });
+  helmet.look(null); sandurz.look(null); for (const [a, m] of marks) a.place(m); g.cam.frame(radar, 'medium');
   await g.cut(async () => {
     await g.say('bleeps.9');
     await g.wait(0.4);

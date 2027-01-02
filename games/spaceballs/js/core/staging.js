@@ -1,6 +1,7 @@
 // Shorthand for staging scenes. Every method here is available on `g`.
 import { lerp, v3, vadd, vsub, vnorm, vmix } from './util.js';
 import { fitHeads, headOf } from './camera.js';
+import { perform, leadWalk, faceThreat } from './perform.js';
 
 let uid = 0;
 const id = p => `${p}~${++uid}`;
@@ -143,6 +144,10 @@ export const STAGING = {
     this.cam.shot({ pos, at: r.at, fov: o.d ? o.fov || 45 : f, to: { pos: vmix(pos, r.at, o.push ?? 0.06) }, dur: o.dur || 5, ease: 'out', blend: o.blend, light: o.light, dof: o.dof ?? 0.2 }); Object.assign(this.cam.s, { auto: true, on: L[0], group: true });
     return this.wait(o.wait ?? 0);
   },
+  // A held shot for a set piece, and one that walks ahead of its performer. See perform.js.
+  perform(a, o) { return perform(this, a, o); },
+  leadWalk(a, o) { return leadWalk(this, a, o); },
+  faceThreat(a, src, o) { return faceThreat(this, a, src, o); },
   // A shot placed relative to a thing: [right, up, forward].
   rel(t, pos, at = [0, 1.2, 0], o = {}) { const p = this.cam.shot({ rel: t, pos, at, fov: o.fov || 40, ...o }); if (!o.dur) this.cam.s.auto = true; return p; },
 

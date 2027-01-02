@@ -60,15 +60,19 @@ async function startBackdrop() {
 function stop() { run++; if (S) { S.close(); S = null; } if (bg) { bg.close(); bg = null; } mix.hush(); mix.stopLoops(); mix.pause(false); live?.leave(); }
 
 function sceneList() {
-  const box = $('sceneList'), d = progress.data; box.textContent = '';
+  const box = $('sceneList'), d = progress.data; box.textContent = ''; let opening = null; delete box.dataset.opening;
   for (const a of ACTS) {
     box.append(el('div', 'act', a.title)); const grid = el('div', 'grid'); box.append(grid);
     for (const c of CHAPTERS.filter(c => c.act === a.id)) {
       const b = el('button', 'chap' + (save.bit(d.done, c.i) ? ' done' : '') + (save.started(d) && d.ch === c.i ? ' here' : '')); b.dataset.ch = c.id;
       b.append(el('span', 'n', `${c.i + 1}${save.bit(d.done, c.i) ? ' ✓' : ''}${save.bit(d.merch, c.i) ? ' ★ merch' : ''}`), el('b', '', c.title), el('small', '', c.blurb));
       b.onclick = async () => {
-        mix.sfx('click'); const was = box.querySelector('.subscenes'); const same = was?.dataset.ch === c.id; was?.remove(); if (same) return;
-        const { ch } = await loadChapter(c.id);
+        if (opening === c.id) return;
+        mix.sfx('click'); const was = box.querySelector('.subscenes'); const same = was?.dataset.ch === c.id; was?.remove(); opening = null; delete box.dataset.opening; if (same) return;
+        // only the last chapter asked for opens, however long it takes to load
+        opening = box.dataset.opening = c.id;
+        let ch; try { ({ ch } = await loadChapter(c.id)); } catch (e) { if (opening === c.id) { opening = null; delete box.dataset.opening; } throw e; }
+        if (opening !== c.id) return; opening = null; delete box.dataset.opening;
         if (ch.scenes.length < 2) return launch(c.id, 0);
         const sub = el('div', 'subscenes'); sub.dataset.ch = c.id;
         ch.scenes.forEach((s, i) => { const k = el('button', i ? '' : 'big', i ? `${i + 1}. ${s.title || s.id}` : `▶ ${s.title || 'Play'}`); k.onclick = () => launch(c.id, i); sub.append(k); });
@@ -225,7 +229,9 @@ function frame(now) {
       if (b.state !== st) b.state = st; const sc = `${g.ch.id}/${g.scene?.id}`; if (b.scene !== sc) b.scene = sc; if (b.score !== String(g.score)) b.score = g.score;
       const ch = String(g.ch.i ?? -1), si = String(g.sceneI); if (b.ch !== ch) b.ch = ch; if (b.si !== si) b.si = si;
       const C = V.R.cam, lens = Number.isFinite(C.matrixWorld.elements[12] + C.matrixWorld.elements[13] + C.matrixWorld.elements[14] + C.matrixWorld.elements[0]) ? String(Math.round(C.fov)) : 'bad'; if (b.lens !== lens) b.lens = lens;
-      const shot = g.cam.mode === 'shot' ? g.cam.s?.kind || 'script' : g.cam.mode; if (b.shot !== shot) b.shot = shot;
+      const shot = g.cam.mode === 'shot' ? g.cam.s?.kind || 'script' : g.cam.mode === 'drive' && g.cam.s?.kind || g.cam.mode; if (b.shot !== shot) b.shot = shot;
+      // whether a set-piece shot still holds its performer
+      const who = st === 'act' && shot === 'perform' && g.activity.s.t > 1 && !g.cam.from && g.cam.s.on, q = who?.isActor && who.visible && g.cam.project(who.chest), held = !q ? '' : q.z > 0 && Math.abs(q.x) < 1.1 && Math.abs(q.y) < 1.1 ? '1' : '0'; if ((b.held || '') !== held) b.held = held;
     } else if (bg && !S) { bg.frame(dt, () => ({})); if (!bg.g.loading && screen !== 'loading') V.render(dt); mix.update(dt, null); }
     else if (S && screen === 'results') V.render(0);
   } catch (e) { console.error(e); document.body.dataset.errors = String(+(document.body.dataset.errors || 0) + 1); }

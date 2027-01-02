@@ -69,7 +69,7 @@ const sweep = scene('sweep', 'Operation Clean Sweep', 66, [3968, 4033], 'bridge'
   command(g, { visor: 1 });
   const drummer = g.spawn('drummer', 'drummer', 'drums', { pose: 'drums', solid: false });
   await g.chat('maid', { upto: 1, house: 0 });
-  g.possess(drummer, { control: 'none' }); g.cam.frame(drummer, 'medium', { angle: 0.5 });
+  g.possess(drummer, { control: 'none' }); g.perform(drummer, { with: [drummer.rel(0, 1.0, 0.8)], angle: 0.6, span: 2.0, below: 1.2, lift: 0.4 });
   await g.play('rhythm', { text: 'Roll the timpani for the big reveal', bpm: 120, pattern: 'a.a.b.b.aaaab', names: ['Boom', 'Bam'], sfx: ['timpani', 'timpani'], onBeat: (g, s, i, r) => { if (r !== 'miss') g.shake(0.1); } });
   await g.cut(async () => {
     await g.talk('maid', { after: 1, house: 0, drums: async () => { g.sfx('drumroll'); g.cam.frame(drummer, 'medium'); await g.wait(1.2); } });

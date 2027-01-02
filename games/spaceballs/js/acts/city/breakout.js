@@ -45,7 +45,7 @@ const pipe = scene('pipe', 'Return to sender', 57, [3690, 3712], 'innerhall', as
   await g.use('pipes', 'Grab the plumbing', { text: 'Barf has a notion. Get to the pipes!', r: 2.2 });
   barf.place('pipes'); barf.face(1.57, true);
   await g.chat('empty', { after: 3 });
-  g.cam.frame(barf, 'medium', { angle: 1.2 }); barf.pose('pull');
+  barf.place([8.9, 0, -6.5]); barf.face([9.8, -5.9], true); barf.pose('pull'); g.perform(barf, { with: [[9.8, 1.3, -6]], yaw: -0.45, span: 2.0, below: 1.3, drop: 0.1 });
   await g.play('mash', { text: 'Wrench the pipes off the wall', label: 'Heave', goalLabel: 'Plumbing', need: 12, sfx: 'clang', onPress: () => { g.fx('steam', { at: [9.8, 1.2, -6], scale: 0.6 }); g.shake(0.1); } });
   fire(); g.prop('pipes').hide(); g.sfx('crash'); g.fx('steam', { at: [9.8, 1.2, -6], scale: 2 });
   barf.pose('idle');

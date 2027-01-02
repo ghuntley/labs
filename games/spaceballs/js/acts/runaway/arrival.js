@@ -137,7 +137,9 @@ const coffee = scene('coffee', 'Mister Mocha', 3, [345, 433], 'bridge', async g 
     sandurz.do('give'); g.sfx('pour', { vol: 0.5 }); await g.wait(0.5); helmet.hold('mug');
   });
   sandurz.hurry(g.at('radar', -1.3, -0.4));
-  await g.play('balance', { text: 'Carry your scalding coffee over to the radar', hint: 'Lean against the tilt. Do not spill a drop.', style: 'tray', load: null, pose: 'carry', path: [g.free(g.at('coffee', -1, -2.5)), g.free(g.at('front', 0, -1.5)), g.free('radar')], speed: 1.8, label: 'Coffee', goalLabel: 'To the radar', sfx: 'splash', fx: 'steam' });
+  const route = [g.free(g.at('coffee', -1, -2.5)), g.free(g.at('front', 0, -1.5)), g.free('radar')];
+  g.leadWalk(helmet, { to: route[0], angle: 0.6, dist: 3.6, up: 1.45, look: 1.1 });
+  await g.play('balance', { text: 'Carry your scalding coffee over to the radar', hint: 'Lean against the tilt. Do not spill a drop.', style: 'tray', load: null, pose: 'carry', keepCam: true, path: route, speed: 1.8, label: 'Coffee', goalLabel: 'To the radar', sfx: 'splash', fx: 'steam' });
   helmet.hold('mug');
   await g.cut(async () => {
     helmet.place('radar'); sandurz.place(g.at('radar', -1.3, -0.3)); g.pair(helmet, sandurz, true);

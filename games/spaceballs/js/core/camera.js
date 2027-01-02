@@ -186,9 +186,9 @@ export class Camera {
       if (uneven && o.soft && eye.y < e2.y) return this.frame(a, 'medium', { ...o, angle: undefined });
       // faces deep inside guard helmets vanish in profile
       if (o.soft && !abreast && a.costume === 'guard' && (a.kind === 'starr' || a.kind === 'barf') && !a.st.hatless) return this.frame(a, 'mcu', { ...o, angle: undefined });
-      const lean = o.angle ?? (uneven ? (eye.y > e2.y ? 0.5 : -0.5) : sep > 1.8 ? 0.3 : sep > 1.1 ? 0.22 : 0.15);
+      const lean = o.angle ?? (uneven ? (eye.y > e2.y ? 0.75 : -0.5) : sep > 1.8 ? 0.3 : sep > 1.1 ? 0.22 : 0.15);
       const ang = o.yaw ?? (abreast ? Math.atan2(fx, fz) + side * (o.angle ?? 0.3) : base + side * (Math.PI / 2 - lean));
-      const opts = uneven ? { min: 1.2 * (o.size || 1), side: 0.4 * (o.size || 1), above: 0.32, below: 0.5 * (o.size || 1) } : { min: 1.05 * kk * (o.size || 1), side: (0.48 + clamp(sep - 1.1, 0, 1.2) * 0.2) * (o.size || 1), above: 0.4 + clamp(sep - 1.3, 0, 1) * 0.12, below: 0.66 * (o.size || 1) }, T0 = Math.tan(this.shown(fov) * RAD / 2);
+      const opts = uneven ? { min: 1.2 * (o.size || 1), side: 0.34 * (o.size || 1), above: 0.28, below: 0.42 * (o.size || 1) } : { min: 1.05 * kk * (o.size || 1), side: (0.48 + clamp(sep - 1.1, 0, 1.2) * 0.2) * (o.size || 1), above: 0.4 + clamp(sep - 1.3, 0, 1) * 0.12, below: 0.66 * (o.size || 1) }, T0 = Math.tan(this.shown(fov) * RAD / 2);
       const lift = o.lift ?? (uneven ? -0.05 : 0.05), c = V(mid.x, mid.y - 0.1, mid.z);
       const solve = (q, max = 14) => {
         let d = Math.min(max, reach(1.4 * kk, fov)), r, p;
@@ -219,9 +219,9 @@ export class Camera {
         if (Math.abs(wrap(q - ang)) > 0.01) { const w2 = solve(q); if (w2.d < got || got > want.d * 0.98) { pos = this.pull(c, w2.p); if (this.g.world.base !== null) pos.y = Math.max(pos.y, this.g.world.ground(pos.x, pos.z, c.y) + 0.25); } }
       }
       const r = fitHeads(pos, H, asp, opts);
-      if (o.tried && (Math.abs(wrap(Math.atan2(pos.x - a.x, pos.z - a.z) - gaze)) > 1.9 || this.crowd(eye, pos, [a, other]))) return this.frame(a, 'medium', { ...o, angle: undefined, soft: true, solo: true });
+      if (o.tried && (Math.abs(wrap(Math.atan2(pos.x - a.x, pos.z - a.z) - gaze)) > 1.9 || (other.isActor && Math.abs(wrap(Math.atan2(pos.x - other.x, pos.z - other.z) - y2)) > 2.1) || this.crowd(eye, pos, [a, other]))) return this.frame(a, 'medium', { ...o, angle: undefined, soft: true, solo: true });
       at = r.at; fov = clamp(2 * Math.atan(r.t) / RAD / (this.shown(40) / 40), o.fov ? o.fov * 0.7 : 20, 64);
-      if (o.soft && (this.intrude(eye, pos, [a, other], r.t * asp * 0.7) > 0.6 || this.crowd(eye, pos, [a, other]) || this.crowd(e2, pos, [a, other]) || Math.abs(wrap(Math.atan2(pos.x - a.x, pos.z - a.z) - facing)) > (uneven ? 2.5 : 1.9) || (!uneven && !abreast && other.isActor && Math.abs(wrap(Math.atan2(pos.x - other.x, pos.z - other.z) - y2)) > 2.3) || ((sep > 1.6 || uneven) && 2 * r.t * Math.hypot(pos.x - eye.x, pos.z - eye.z) > (uneven ? 2.3 : 2.1 * kk) || (!uneven && !abreast && sep > T.twoMaxM)) || (uneven && (sep > 1.9 || this.intrude(eye, pos, [a, other], r.t * asp * 0.8) > 0.2)))) return this.frame(a, 'medium', { ...o, angle: undefined });
+      if (o.soft && (this.intrude(eye, pos, [a, other], r.t * asp * 0.7) > 0.6 || this.crowd(eye, pos, [a, other]) || this.crowd(e2, pos, [a, other]) || Math.abs(wrap(Math.atan2(pos.x - a.x, pos.z - a.z) - facing)) > (uneven ? 2.5 : 1.9) || (!uneven && !abreast && other.isActor && Math.abs(wrap(Math.atan2(pos.x - other.x, pos.z - other.z) - y2)) > 2.15) || ((sep > 1.6 || uneven) && 2 * r.t * Math.hypot(pos.x - eye.x, pos.z - eye.z) > (uneven ? 2.3 : 2.1 * kk) || (!uneven && !abreast && sep > T.twoMaxM)) || (uneven && (sep > 1.9 || this.intrude(eye, pos, [a, other], r.t * asp * 0.8) > 0.2)))) return this.frame(a, 'medium', { ...o, angle: undefined });
       // open both bodies a little toward the lens, as actors do on a set, so neither shows only a back
       if (o.soft && !uneven && !abreast && other.isActor) for (const [p, q] of [[a, other], [other, a]]) {
         if (p.fixed || p.path || p.attach || p.driven || p.loop !== 'idle' || p.st?.backwards) continue;
@@ -370,6 +370,7 @@ export class Camera {
       if (w <= 0 || h <= 0) continue;
       const m = b.a.o.extra ? 0.6 : 1;
       if (z < depth - 0.3) fg += w * h / 4 * m * (z < depth * 0.8 ? 1.3 : 1);
+      else if (y >= 1 && z < depth + 2.5 && Math.abs(x) < 0.85) stack += 0.8 * m; // a pair of legs behind a short speaker
       else if (Math.abs(y) < 1) {
         if (Math.abs(x) > 1 - hw * 0.7 && Math.abs(x) < 1 + hw * 0.5) edge += m;
         if (Math.abs(x - (skip.sx || 0)) < hw + 0.15 / (depth * th) && z < depth + 3) stack += m;

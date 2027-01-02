@@ -76,7 +76,8 @@ const inside = scene('inside', 'Pleasant dreams', 80, [4280, 4337], 'vault', asy
   const can = g.item('shaving', 'shelf', { scale: 1.3 });
   await g.chat('inside', { upto: 1, turn: false });
   g.possess(starr, { control: 'none' });
-  g.cam.shot({ pos: [2.5, 2.4, -9], at: [-5, 1.3, -3], fov: 55 });
+  starr.place([-4.0, 0, -3.6]); starr.face(can, true);
+  g.perform(starr, { with: [can, guard], yaw: 1.35, span: 2.4, below: 1.2, room: 1.0, fov: 46 });
   const to = starr.rel(0.2, 1.3, 0.5);
   await g.play('focus', { text: 'Summon the shaving cream with the Schwartz', style: 'schwartz', dur: 4, stages: 1, slide: { thing: can, to }, button: 'Summon' });
   starr.place([-1.5, 0, -5.5]); starr.face(guard, true);

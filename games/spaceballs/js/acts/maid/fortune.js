@@ -19,7 +19,7 @@ const cookie = scene('cookie', 'Check the cookie', 98, [5108, 5186], 'rv', async
   g.music('sad');
   const { starr, barf } = cab(g), cover = cabin(g), o = { cover, turn: false };
   await g.chat('hungry', { ...o, upto: 5, each: L => { if (L.id === 'hungry.3') { starr.do('give', { upper: true }); barf.hold('cookie'); } } });
-  g.possess(barf, { control: 'none' }); g.cam.frame(barf, 'close');
+  g.possess(barf, { control: 'none' }); g.cam.frame(barf, 'medium', { yaw: 0.45, size: 0.95, x: 0 });
   await g.play('mash', { text: 'Crack open the fortune cookie', label: 'Squeeze', goalLabel: 'Cracking', need: 14, sfx: 'crunch', onPress: (g, s, n) => { if (n % 3 === 1) barf.do('bump', { upper: true }); g.fx('crumbs', { at: barf.chest, scale: 0.2 }); } });
   let yogurt, aura;
   await g.cut(async () => {
@@ -53,7 +53,7 @@ const fuel = scene('fuel', 'Liquid Schwartz', 98, [5186, 5226], 'rv', async g =>
   g.merch('m', g.free('rear'), 'Spaceballs: the Schwartz air freshener');
   await g.use('tank', 'Open the reserve tank', { text: 'Pour the liquid Schwartz into the reserve tank', r: 1.5 });
   const tank = g.prop('tank'); tank.tween({ open: 1 }, 0.4);
-  barf.pose('kneel'); g.cam.frame(barf, 'medium', { angle: 1.2 });
+  barf.place([tank.x, 0, tank.z + 0.65], Math.PI); barf.pose('kneel'); g.perform(barf, { with: [[tank.x, 0.5, tank.z]], angle: 0.55, span: 1.8, below: 0.8, lift: 0.4, fov: 44 });
   const glow = g.emitter('glitter', tank, { color: 0xffc040 });
   await g.play('mash', { text: 'Fill her up', label: 'Pour', goalLabel: 'Reserve tank', need: 12, sfx: 'pour', decay: 0.03, onK: (g, s, k) => { tank.set('glow', k); glow.k = k; } });
   await g.cut(async () => {
@@ -83,7 +83,7 @@ const apes = scene('apes', 'So much for the neighborhood', 100, [5226, 5285], 'b
   });
   // Gallop up the beach.
   g.possess(A.a, { control: 'none' });
-  g.cam.drive(c => { c.at = v3(lead.x, lead.y + 2, lead.z + 4); c.pos = v3(lead.x + 5, lead.y + 3, lead.z - 8); c.fov = 55; });
+  g.cam.drive(c => { c.at = v3(lead.x - 1.2, lead.y + 2.4, lead.z + 3); c.pos = v3(lead.x + 4.5, lead.y + 2.0, lead.z - 6.5); c.pos.y = Math.max(c.pos.y, g.world.ground(c.pos.x, c.pos.z) + 1); c.fov = 52; }, 0, { subject: A.a });
   const z0 = lead.z, z1 = g.mark('stop').z;
   for (const r of riders) r.horse.set('gallop', 1);
   await g.play('mash', { text: 'Ride out to investigate the wreck', label: 'Gallop', goalLabel: 'Beach', need: 16, decay: 0, sfx: 'gallop', par: 6,

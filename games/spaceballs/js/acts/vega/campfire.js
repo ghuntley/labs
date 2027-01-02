@@ -41,7 +41,7 @@ const past = scene('past', 'The medallion', 36, [2290, 2350], 'desert', async g 
   const { c, starr, vespa, barf, dot } = camp(g, true);
   // Keep the fire going first.
   g.possess(starr, { control: 'none' });
-  g.cam.shot({ pos: [c.x + 2.2, c.y + 1.5, c.z - 1.6], at: [c.x, c.y + 0.85, c.z + 1.5], fov: 44 });
+  g.cam.shot({ pos: [c.x + 2.6, c.y + 1.25, c.z - 0.9], at: [c.x + 0.1, c.y + 0.8, c.z + 1.3], fov: 40, subject: starr }); g.cam.s.with = vespa;
   await g.play('rhythm', { text: 'Feed the campfire', hint: 'Toss on kindling in time.', bpm: 80, pattern: 'x.x.xx.x', names: ['Toss'], sfx: ['fire'], onBeat: (g, s, i, r) => { if (r !== 'miss') { starr.do('toss', { upper: true }); g.fx('sparks', { at: v3(c.x, c.y + 0.4, c.z), scale: 0.8 }); } } });
   await g.chat('past', { medallion: async () => { starr.hold('medallion'); starr.do('give'); const m = g.item('medallion', starr.rel(0.1, 1.0, 0.45), { scale: 1.5, yaw: Math.PI }); g.insert(m, { yaw: Math.PI, d: 0.5 }); g.fx('glitter', { at: m, scale: 0.3 }); g.sfx('chime', { vol: 0.4 }); await g.wait(1.8); m.remove(); } });
   starr.hold(null);
@@ -61,7 +61,7 @@ const closer = scene('closer', 'The chaperone alarm', 36, [2350, 2446], 'desert'
   const lean = k => { starr.x = c.x + lerp(0.55, 0.3, k); vespa.x = c.x - lerp(0.55, 0.3, k); starr.yaw = Math.PI + k * 1.1; vespa.yaw = Math.PI - k * 1.1; };
   await g.chat('closer', { upto: 8, turn: false, each: (L, i) => lean(i / 16) });
   g.possess(starr, { control: 'none' });
-  g.cam.shot({ pos: [c.x, c.y + 1.3, c.z - 0.6], at: [c.x, c.y + 1.1, c.z + 2.2], fov: 38, dof: 0.5 });
+  g.perform(starr, { with: vespa, yaw: Math.PI + 0.15, span: 1.25, below: 0.75, lift: 0.25, push: 0.15, dur: 6, dof: 0.5 });
   await g.play('focus', { text: 'Lean in. Slowly.', label: 'Romance', color: '#ff7ab0', dur: 5, drift: 0.6, r: 0.4, button: 'Lean in', onK: (g, s, k) => lean(0.5 + k * 0.4) });
   let siren;
   await g.cut(async () => {

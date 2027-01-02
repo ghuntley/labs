@@ -50,7 +50,8 @@ const wake = scene('wake', 'Yogurt?', 41, [2680, 2768], 'temple', async g => {
   g.music('action'); g.take(P.starr);
   all.slice(1).forEach((a, i) => { a.stop(); a.place([[-4.5, -6], [4.5, -6], [-3.5, -8]][i]); a.face(idol, true); a.pose('cower'); });
   const eye = g.prop('eyes', { shape: 'none', at: idol.mark('eyeL') });
-  await g.play('dodge', { text: 'Dodge the statue’s fire!', hint: 'Keep out of the marked spots. Dive to escape.', from: eye, n: 6, fx: 'explode', sfx: 'flamer', color: 0xff7020, patterns: ['one', 'line', 'one', 'rain', 'lead', 'cross'], soft: true });
+  g.faceThreat(P.starr, eye, { high: 5, toward: 0.3, dist: 5.6, up: 3.2, fov: 58 });
+  await g.play('dodge', { keepCam: true, text: 'Dodge the statue’s fire!', hint: 'Keep out of the marked spots. Dive to escape.', from: eye, n: 6, fx: 'explode', sfx: 'flamer', color: 0xff7020, patterns: ['one', 'line', 'one', 'rain', 'lead', 'cross'], soft: true });
   await g.cut(async () => {
     all.forEach(a => a.pose('idle')); gather(g, P, true);
     // close enough to the little sage for one picture to hold them

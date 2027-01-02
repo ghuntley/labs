@@ -7,7 +7,7 @@ const riddle = scene('riddle', 'A frog in the throat', 44, [2883, 2925], 'temple
   g.music('temple');
   statue(g);
   const starr = g.spawn('starr', 'starr', 'train', { held: 'medallion' }), yogurt = g.spawn('yogurt', 'yogurt', 'coach');
-  yogurt.place(g.at('train', -1.3, 0.6)); g.pair(starr, yogurt, true);
+  yogurt.place(g.at('train', -1.0, 0.5)); g.pair(starr, yogurt, true);
   await g.chat('riddle', { upto: 2 });
   g.possess(starr, { control: 'none' });
   await g.act('Hand over the medallion');
@@ -49,7 +49,7 @@ const lift = scene('lift', 'Mind the foot', 44, [2925, 2995], 'temple', async g 
   g.possess(yogurt, { control: 'none' });
   await g.act('Take the ring back', async () => { await g.give('ring', starr, yogurt); starr.hold(null); yogurt.face(idol); });
   await g.cut(async () => {
-    await g.talk('rescue', { after: 1, each: L => { if (L.id === 'rescue.2') yogurt.look(v3(idol.x, 4, idol.z)); if (L.id === 'rescue.3') { yogurt.look(null); starr.face(barf, true); } }, free: async () => {
+    await g.talk('rescue', { after: 1, each: L => { if (L.id === 'rescue.2') { yogurt.look(v3(idol.x, 4, idol.z)); starr.place([0.6, 0, 3.6]); starr.face(yogurt, true); } if (L.id === 'rescue.3') { yogurt.look(null); starr.face(barf, true); } }, free: async () => {
       yogurt.pose('castHold'); g.cam.shot({ pos: [4.5, 1.5, 1.5], at: [-1, 2.2, 8], fov: 50, subject: barf }); g.sfx('magic');
       const e = g.emitter('schwartzGold', yogurt, { to: target, off: [0.1, 0.7, 0.3] }); await idol.move({ y: 1.5 }, 1); barf.pose('hop'); await barf.go(g.at('under', -1.6, 4.4), { speed: 1.8, face: starr }); await idol.move({ y: 0 }, 0.8); e.stop(); yogurt.pose('idle'); g.sfx('thud');
       const f = barf.rel(-0.15, 0.1, 0.1); g.cam.shot({ pos: barf.rel(-0.9, 0.9, 1.5), at: f, fov: 40, dof: 0.5 }); await g.wait(1.2);

@@ -78,7 +78,8 @@ const aboard = scene('aboard', 'A genuine Druish princess', 25, [1431, 1530], 'r
   const barf = g.spawn('barf', 'barf', 'mid', { pose: 'carryHeavy' });
   const vespa = g.spawn('vespa', 'vespa', g.at('mid', 0.3, -1.2), { visible: false }), dot = g.spawn('dot', 'dot', g.at('mid', -0.4, -2), { visible: false });
   g.possess(barf, { walk: true });
-  g.cam.shot({ pos: [0.9, 2.05, 2.4], at: [0, 1.3, -0.6], fov: 60 });
+  // from the side and above, so his face clears the stack
+  g.cam.drive(cam => { cam.at = v3(barf.x, 1.3, barf.z + 0.25); cam.pos = v3(-1.3, 1.85, Math.min(2.4, barf.z + 1.05)); cam.fov = 60; }, 0, { subject: barf, light: { wide: [3.5, 7] } });
   await g.play('balance', { text: 'Carry the luggage without dropping it', style: 'luggage', keepCam: true, path: ['hatch', 'aisle'], speed: 0.7, tip: 1.2, label: 'Luggage', barks: { drop: 'haul' } });
   await g.cut(async () => {
     vespa.show(); dot.show(); barf.hold('suitcase'); barf.hold('suitcase', 'L');
@@ -124,7 +125,7 @@ const speech = scene('speech', 'The car is empty', 26, [1530, 1609], 'space', as
     await g.talk('speech', { upto: 5, guard: async () => { g.cam.shot('est'); g.react(guards, null, { pose: 'aim' }); await guard.hurry('carSide', { face: car2 }); guard.do('reach'); } });
     guard.go('lead'); await helmet.go('carSide', { face: car2 });
   });
-  g.cam.shot({ pos: [-1.5, 1.5, 0.5], at: [-1.9, 1.1, 3.6], fov: 40, subject: helmet, light: { wide: true } });
+  g.cam.shot({ pos: [-1.45, 1.45, 1.3], at: [-1.85, 1.15, 3.6], fov: 44, subject: helmet, light: { wide: true } });
   await g.play('tug', { text: 'Tear the door clean off', label: 'Wrench!', pull: true, style: 'strain', dur: 5, sfx: 'creak', winSfx: 'rip', act: 'flex', onK: (g, s, k) => { car2.roll = Math.sin(s.t * 30) * 0.015 * k; } });
   car2.roll = 0;
   await g.cut(async () => {

@@ -21,6 +21,7 @@ export const ui = extract(({ document: d, window: w }) => {
     clicks.gunners = click(d.querySelector('.chap[data-ch="gunners"]'));
     clicks.deal = click(d.querySelector('.chap[data-ch="deal"]'));
     clicks.beam = click(d.querySelector('.chap[data-ch="beam"]'));
+    clicks.opening = el('sceneList')?.dataset.opening ? 'Wait' : undefined;
     clicks.first = click(d.querySelector('.subscenes button'));
     clicks.last = click(d.querySelector('.subscenes button:last-child'));
     clicks.choice = click(d.querySelector('#choices button'));
@@ -49,7 +50,7 @@ export const ui = extract(({ document: d, window: w }) => {
     locked: !here || !canvas || w.getComputedStyle(canvas).touchAction === 'none',
     chapters: d.querySelectorAll('.chap').length, settings: d.querySelectorAll('#setList .set').length,
     state: b.state ?? '', ch: b.ch === undefined ? -1 : n('ch'), si: n('si'), score: n('score'), live: n('live'), errors: n('errors'), wrapped: n('wrapped'), final: n('final'),
-    lens: b.lens ?? '', shot: b.shot ?? '',
+    lens: b.lens ?? '', shot: b.shot ?? '', held: b.held ?? '',
     subs, line: text('subText'), choices: shown('choices') ? d.querySelectorAll('#choices button').length : 0, cue: shown('cue'), slate: shown('slate'),
     bucks: text('bucks'), title: text('rTitle'), stars: text('rStars'), loadMsg: text('lBlurb'), canContinue: shown('mContinue'),
   };

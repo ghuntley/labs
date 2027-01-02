@@ -17,7 +17,7 @@ const hunt = scene('hunt', 'How I loathe Yogurt', 45, [2995, 3062], 'desert', as
   g.take(helmet); sandurz.follow(helmet, 2.5, 1);
   g.merch('m', g.by(start, -10, 4), 'Spaceballs: the desert pith helmet');
   const nag = g.nag('sense', 6, 1);
-  await g.play('search', { text: 'Sense where the Schwartz is hiding', style: 'sense', items: [{ at: 'temple', hidden: true, label: 'Here!' }], scan: true, scanR: 30, scanLabel: 'Schwartz tingle', r: 3 });
+  await g.play('search', { cam: { yaw: Math.atan2(g.mark('temple').x - helmet.x, g.mark('temple').z - helmet.z), dist: 4.8, pitch: 0.28 }, text: 'Sense where the Schwartz is hiding', style: 'sense', items: [{ at: 'temple', hidden: true, label: 'Here!' }], scan: true, scanR: 30, scanLabel: 'Schwartz tingle', r: 3 });
   nag(); sandurz.follow(null);
   await g.cut(async () => {
     helmet.place(g.at('temple', 2.3, 0.6, Math.PI + 0.8)); sandurz.place(g.at('temple', -1.9, 0.8, Math.PI - 0.7));

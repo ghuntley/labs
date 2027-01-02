@@ -8,7 +8,7 @@ export const finish_a_chapter_and_resume = actions(() => {
   if (!u.ready || u.screen === 'loading') return ['Wait'];
   if (u.dialog) return [or(u.close)];
   if (u.screen === 'menu') return u.wrapped ? ['Wait'] : [or(c.mScenes)];
-  if (u.screen === 'scenes') return [or(c.first || c.gunners)];
+  if (u.screen === 'scenes') return [or(c.first || c.opening || c.gunners)];
   if (u.screen === 'results') return [or(c.rNext)];
   if (u.screen === 'paused') return [or(c.pQuit)];
   if (u.screen === 'play') return u.wrapped && u.ch === 5 && u.si >= 1 ? [or(c.pauseBtn)] : ['Wait'];

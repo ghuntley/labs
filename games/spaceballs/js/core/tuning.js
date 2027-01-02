@@ -9,6 +9,7 @@ export const T = {
   // camera
   camDistM: 4.2, camHeightM: 1.5, camShoulderM: 0.45, camLagPerS: 9, camFov: 50, camTurnPerS: 2.4, camAutoPerS: 1.2, camBlendS: 0.6,
   camPitchMin: -0.5, camPitchMax: 1.1, shakeDecayPerS: 1.6, shakeM: 0.12, shakeRad: 0.03, dofK: 0.55, refitPerS: 2.5, gazeMaxRad: 1.2, seatGazeRad: 0.8, cheatRad: 0.45, openRad: 0.4, twoMaxM: 2.05, heldMaxM: 3.2,
+  performSpanM: 1.9, performLagPerS: 5, leadDistM: 3.4, leadTurnPerS: 2.2, threatDistM: 5.2, threatUpM: 3.0, threatTurnPerS: 1.6,
 
   // talking and comic timing
   gapS: 0.22, cutGapS: -0.12, slowGapS: 0.85, holdAfterBeatS: 0.55, readCharsPerS: 15, minLineS: 0.9,

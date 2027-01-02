@@ -392,7 +392,7 @@ export class Game {
     return rating;
   }
   listener(L, a, o) {
-    const D = DIRECTION[this.ch.id]?.[L.id], t = o.to || D?.to || L.to; if (t) { if (t === 'cam' || t === 'camera') return 'cam'; const r = this.thing(t, true); if (!r && D?.to && this.set.marks?.[t]) return this.point(t); return r && a && r.feed !== a.feed ? (a.feed ? 'cam' : null) : r && a?.feed && !o.to ? 'cam' : r; }
+    const D = DIRECTION[this.ch.id]?.[L.id], t = o.to || D?.to || L.to; if (t) { if (t === 'cam' || t === 'camera') return 'cam'; const r = this.thing(t, true); if (!r && D?.to && this.set.marks?.[t]) return this.point(t); return r && a && r.feed !== a.feed ? (a.feed ? 'cam' : null) : r && a?.feed && !o.to ? 'cam' : r?.isProp && a && !a.feed && !r.attach ? this.point(t) : r; }
     if (!a) return null;
     // callers speak into their own camera
     if (a.feed) return 'cam';
@@ -414,7 +414,11 @@ export class Game {
     return best;
   }
   // A fixed point someone can speak to. A mark on the floor is addressed at eye height.
-  point(t) { const p = this.pos(t), floor = typeof t === 'string' && this.set.floor !== null && Math.abs(p.y - this.world.ground(p.x, p.z, p.y + 0.5)) < 0.3; return { id: typeof t === 'string' ? t : 'point', x: p.x, y: p.y + (floor ? 1.6 : 0), z: p.z, yaw: p.yaw || 0 }; }
+  point(t) {
+    const p = this.pos(t), th = this.thing(t, true), floor = (typeof t === 'string' || th) && this.set.floor !== null && Math.abs(p.y - this.world.ground(p.x, p.z, p.y + 0.5)) < 0.3;
+    const lift = !floor ? 0 : th ? clamp(th.size[1] * th.scale * 0.6, 0.8, 1.6) : 1.6;
+    return { id: typeof t === 'string' ? t : th?.id || 'point', x: p.x, y: p.y + lift, z: p.z, yaw: th ? th.yaw : p.yaw || 0 };
+  }
   // Choose coverage for a line.
   // Coverage written for one line in direction.js. Returns true when it took the camera.
   direct(a, L, o, pre) {
@@ -467,7 +471,7 @@ export class Game {
     const together = pair && sep < 2.6 && Math.abs(pair.eye.y - a.eye.y) < 1.0 && !a.path && !pair.path;
     // is the speaker still well placed in the shot we hold?
     const seen = (lim = 0.7, back = 1.8) => { const q = this.cam.project(a.eye), off = Math.abs(wrap(Math.atan2(this.cam.pos.x - a.x, this.cam.pos.z - a.z) - (a.faceTo ?? a.yaw) - (a.st?.backwards ? Math.PI : 0))); return q.z > 0 && Math.abs(q.x) < lim && q.y < 0.75 && q.y > -0.5 && off < back; };
-    if (!kind && !pre && S?.on === a && held < 6 && S.kind !== 'two' && (!a.isActor || S.name || (S.group && (held < 0.3 || seen(0.85, 1.4))) || (!S.group && seen(0.8, 1.9) && (S.kind || 2 * this.cam.project(a.eye).z * Math.tan(this.cam.fov * Math.PI / 360) < T.heldMaxM)))) return;
+    if (!kind && !pre && S?.on === a && held < 6 && S.kind !== 'two' && S.kind !== 'perform' && (!a.isActor || S.name || (S.group && (held < 0.3 || seen(0.85, 1.4))) || (!S.group && seen(0.8, 1.9) && (S.kind || 2 * this.cam.project(a.eye).z * Math.tan(this.cam.fov * Math.PI / 360) < T.heldMaxM)))) return;
     // quick exchanges and short replies stay in the two-shot
     if (!kind && !pre && S?.auto && S.kind === 'two' && (S.on === a || S.with === a) && (held < T.shotMinS || dur < 1.3) && held < 7 && seen(0.8, 1.6) && (S.on === a ? S.with : S.on)?.loop !== 'faint' && !(S.with?.isActor && S.on?.isActor && Math.abs(S.with.eye.y - S.on.eye.y) > 0.5 && a.eye.y < (S.on === a ? S.with : S.on).eye.y)) return;
     if (!kind && !pre && S?.auto && held < 0.8 && dur < 1 && S.with === a && S.kind === 'ots') return;

@@ -30,9 +30,16 @@ export class Actor {
     this.gait = o.gait || null; this.pace = o.pace || 1; this.seed = o.seed ?? g.rand();
     if (kind === 'helmet' && this.st.visor === undefined) this.st.visor = 0; // 0 down, 1 up
   }
-  get eye() { return { x: this.x, y: this.y + this.h * 0.93 * (LOW[this.loop] || 1) + (this.seat || 0), z: this.z }; }
-  get chest() { return { x: this.x, y: this.y + this.h * 0.72 * (LOW[this.loop] || 1) + (this.seat || 0), z: this.z }; }
-  get head() { return { x: this.x, y: this.y + this.h * (LOW[this.loop] || 1) + (this.seat || 0), z: this.z }; }
+  get eye() { return this.along(0.93); }
+  get chest() { return this.along(0.72); }
+  get head() { return this.along(1); }
+  // A point up the body, leaning back with positive pitch.
+  along(k) {
+    const u = this.h * k * (LOW[this.loop] || 1) + (this.seat || 0);
+    if (!this.pitch) return { x: this.x, y: this.y + u, z: this.z };
+    const b = u * Math.sin(this.pitch);
+    return { x: this.x - Math.sin(this.yaw) * b, y: this.y + u * Math.cos(this.pitch), z: this.z - Math.cos(this.yaw) * b };
+  }
   // A point relative to the body: right, up, forward.
   rel(r = 0, u = 0, f = 0) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); return { x: this.x + s * f - c * r, y: this.y + u, z: this.z + c * f + s * r }; }
   dist(t) { const p = this.g.pos(t); return Math.hypot(p.x - this.x, p.z - this.z); }

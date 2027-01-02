@@ -22,3 +22,4 @@ export const slate_only_after_a_ruined_take = live(u => u.slate === (u.state ===
 export const audience_holds_at_most_eight = ok(u => u.live >= 0 && u.live <= 8);
 export const words_keep_to_the_edges = live(u => !u.crowded);
 export const camera_stays_finite_with_a_usable_lens = live(u => !u.lens || (Number(u.lens) >= 5 && Number(u.lens) <= 120));
+export const set_piece_shots_keep_their_performer = live(u => u.held !== '0');

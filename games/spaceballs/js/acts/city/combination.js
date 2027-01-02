@@ -27,7 +27,7 @@ const threat = scene('threat', 'The original nose', 52, [3343, 3405], 'office', 
   g.music('villain');
   const { table, vespa, doc, nurse, arnold } = surgery(g), { helmet, sandurz } = villains(g), cover = slabCam(g, vespa);
   king(g);
-  await g.cut(async () => { await g.push('wide', 2); await g.talk('threat', { upto: 4, cover, toward: 'wall', each: L => { if (L.id === 'threat.2') helmet.do('present'); if (L.id === 'threat.3') { doc.face('wall', true); doc.do('bow'); } } }); });
+  await g.cut(async () => { await g.push('wide', 2); await g.talk('threat', { upto: 4, cover, toward: 'wall', each: L => { if (L.id === 'threat.2') helmet.do('present'); if (L.id === 'threat.3') { doc.face(-1.95, true); doc.do('bow'); } } }); });
   g.take(helmet);
   g.merch('m', g.free(g.at('mid', -5, -3)), 'Spaceballs: the novelty nose');
   await g.use(nurse, 'Take the incriminating photo', { text: 'Collect the evidence from the nurse', r: 2.2 });
@@ -113,13 +113,13 @@ const luggage = scene('luggage', 'Same as my suitcase', 52, [3475, 3503], 'offic
   await g.cut(async () => {
     skroob.place(g.free(g.at('door', 0.3, 0.6))); sandurz.place(g.free(g.at('door', -0.5, 1.4))); helmet.place(g.free(g.at('door', 0.6, 3.0))); skroob.face(helmet, true); sandurz.face(skroob, true); helmet.face(skroob, true);
     const D = g.prop('door');
-    const doorway = () => g.cam.shot({ pos: g.cam.pull(g.pos(g.at('door', 0, 1)), D.rel(2.2, 1.6, 4.2)), at: D.rel(0, 1.2, 0.5), fov: 42, subject: helmet });
+    const doorway = () => g.cam.shot({ pos: D.rel(1.5, 1.35, 3.3), at: D.rel(0, 1.0, 0.8), fov: 42, subject: helmet, light: { preset: 'soft', key: 1.3, wide: true } });
     await g.talk('skroob', { after: 9, cams: { 11: 'hold' }, turn: false,
       each: L => { if (L.id === 'skroob.11') helmet.do('groin'); },
       slam: async () => {
         doorway(); skroob.go(['door', 'outside'], { speed: 3 }).then(() => skroob.hide()); sandurz.go(['door', 'outside'], { speed: 3.2 }).then(() => sandurz.hide()); await g.wait(0.5);
         skroob.hide(); sandurz.hide(); await helmet.hurry('door');
-        g.sfx('doorSlam'); await D.tween({ open: 0.15 }, 0.15, 'in'); g.shake(0.5); g.hitStop(); helmet.tween({ squash: 0.6 }, 0.1); g.fx('bonk', { at: helmet.head });
+        g.sfx('doorSlam'); await D.tween({ open: 0.15 }, 0.15, 'in'); g.shake(0.5); g.hitStop(); helmet.tween({ squash: 0.3 }, 0.1); g.fx('bonk', { at: helmet.head });
       } });
     await g.wait(0.8);
   });

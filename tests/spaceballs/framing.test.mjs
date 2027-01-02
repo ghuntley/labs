@@ -3,11 +3,11 @@ import './tools/fresh.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../../games/spaceballs/js/core/game.js';
-import { flush } from '../../games/spaceballs/js/core/run.js';
+import { flush, autoplay } from '../../games/spaceballs/js/core/run.js';
 import { FRAMES, fitHeads } from '../../games/spaceballs/js/core/camera.js';
 import { DIRECTION, called } from '../../games/spaceballs/js/core/direction.js';
 import { CHAPTERS, loadChapter, content } from '../../games/spaceballs/js/core/content.js';
-import { survey } from './tools/survey.mjs';
+import { survey, setup } from './tools/survey.mjs';
 
 const sets = { room: { look: 'studio', bounds: [-20, -20, 20, 20], marks: { a: [0, 0, 0, 0] } } };
 async function game(run, o = {}) {
@@ -174,4 +174,52 @@ test('callers on a video screen fill it and are covered line by line', async () 
   assert.ok(seen['x.1'].span < 1.4 && seen['x.1'].span > 0.5, JSON.stringify(seen));
   assert.ok(seen['x.3'].span < seen['x.1'].span, JSON.stringify(seen));
   assert.ok(seen['x.4'].group);
+});
+
+test('set-piece shots hold the performer and what they act on, from the front', async () => {
+  for (const aspect of [16 / 9, 0.6]) {
+    const g = await game(g => { g.spawn('starr', 'starr', 'a'); g.spawn('helmet', 'helmet', [0, 0, 1.8, Math.PI]); }, { aspect });
+    const a = g.actor('starr'), b = g.actor('helmet'), off = () => Math.abs(Math.atan2(Math.sin(Math.atan2(g.cam.pos.x - a.x, g.cam.pos.z - a.z) - a.yaw), Math.cos(Math.atan2(g.cam.pos.x - a.x, g.cam.pos.z - a.z) - a.yaw)));
+    g.perform(a, { push: 0 });
+    assert.ok(inside(g.cam.project(a.eye)) && off() < 1 && g.cam.focusOn === a);
+    g.perform(a, { with: b, push: 0 });
+    assert.ok(inside(g.cam.project(a.eye)) && inside(g.cam.project(b.eye)) && off() < 1.8);
+    const p = { x: 2.5, y: 1.2, z: 1.5 }; a.face(p, true);
+    g.perform(a, { with: [p], push: 0 });
+    assert.ok(inside(g.cam.project(a.eye)) && inside(g.cam.project(p), 0.95));
+  }
+});
+
+test('a wall in front of a performer sends the lens round to open floor', async () => {
+  const room = { look: 'studio', bounds: [-10, -10, 10, 10], marks: { a: [0, 0, 0, 0] }, walls: [{ box: [0, 1, 8, 0.4], y0: -1, y1: 4 }] };
+  const g = await game(g => { g.spawn('barf', 'barf', 'a'); }, { sets: { room } });
+  const a = g.actor('barf'); g.perform(a, { push: 0 });
+  assert.ok(Math.hypot(g.cam.pos.x - a.x, g.cam.pos.z - a.z) > 1.5 && inside(g.cam.project(a.eye)));
+});
+
+test('walking and dodging cameras keep their subjects in frame', async () => {
+  const g = await game(g => { g.spawn('starr', 'starr', 'a'); g.spawn('helmet', 'helmet', [0, 0, 7, Math.PI]); });
+  const a = g.actor('starr'), b = g.actor('helmet');
+  g.leadWalk(a, { to: [0, 0, 5] }); a.go([0, 0, 5]);
+  await step(g, 2, g => assert.ok(inside(g.cam.project(a.eye))));
+  assert.ok(g.cam.pos.z > a.z);
+  a.stop(); g.faceThreat(a, b, { blend: 0 }); a.go([3, 0, 2]);
+  await step(g, 2, g => assert.ok(inside(g.cam.project(a.eye)) && inside(g.cam.project(b.chest), 1)));
+});
+
+test('the eyes of a body leaning back follow it', async () => {
+  const g = await game(g => { g.spawn('vespa', 'vespa', 'a'); });
+  const a = g.actor('vespa'), h = a.eye.y; a.pitch = Math.PI / 2;
+  assert.ok(Math.abs(a.eye.y) < 1e-6 && Math.abs(a.eye.z + h) < 1e-6);
+});
+
+test('performers stay in the picture through their set pieces', async () => {
+  for (const [id, i] of [['jam', 3], ['duel', 1], ['infiltrate', 3], ['breakout', 1], ['arrival', 4], ['finale', 1], ['temple', 1]]) {
+    const { ch, o } = await setup(id); let n = 0, out = 0;
+    await autoplay(ch, { ...o, scene: i, stopAt: i, input: g => {
+      const A = g.activity; if (!A || A.s.t < 1 || !['rhythm', 'tug', 'focus', 'mash', 'balance', 'dodge'].includes(A.def.id)) return {};
+      n++; if (!inside(g.cam.project(g.player.eye), 1)) out++; return {};
+    } });
+    assert.ok(n > 0 && out / n < 0.05, `${id}/${i}: ${out}/${n}`);
+  }
 });

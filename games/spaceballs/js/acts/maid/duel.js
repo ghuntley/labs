@@ -60,12 +60,15 @@ const knot = scene('knot', 'Schwartzes in a knot', 80, [4392, 4500], 'vault', as
     square(g, starr, helmet, 1.6);
     await g.talk('twist', { upto: 4, turn: false, cover: (a, L, pre) => { if (!a || a.loop !== 'strain') return false; if (g.cam.s?.kind !== 'two' || g.cam.s.t > 5) g.cam.frame(a, 'two', { from: a === starr ? helmet : starr, angle: 0.25, side: a === starr ? -1 : 1, size: 1.15 }); return true; }, twist: async () => { side(g, starr, helmet, 4); starr.do('slash'); helmet.do('slash2'); await g.wait(0.3); g.sfx('clash'); g.sfx('boing'); g.fx('sparks', { at: [0, 1.4, 0], scale: 1.5 }); starr.pose('strain'); helmet.pose('strain'); await g.wait(0.6); } });
   });
-  await g.play('tug', { text: 'Pull your Schwartzes apart', foe: helmet, preset: 'knot' });
+  g.perform(starr, { with: helmet, angle: 1.35, side: -1, span: 3.0, above: 0.8, below: 1.6, room: 1.0, hold: true });
+  await g.play('tug', { text: 'Pull your Schwartzes apart', foe: helmet, preset: 'knot', keepCam: true });
   await g.cut(async () => {
     await g.talk('twist', { after: 4, apart: async () => { side(g, starr, helmet, 6); g.sfx('saberOff'); g.sfx('pop'); disarm(starr, helmet); starr.do('bump'); helmet.do('bump'); await g.all(g.slide(starr, [0, 2.5], 0.4), g.slide(helmet, [0, -2.5], 0.4)); } });
     arm(starr, helmet); g.sfx('saberOn');
   });
-  await g.play('tug', { text: 'Overpower his blade', foe: helmet, preset: 'lock' });
+  square(g, starr, helmet, 1.5);
+  g.perform(starr, { with: helmet, angle: 1.3, side: -1, span: 3.0, above: 0.8, below: 1.6, room: 1.0, hold: true });
+  await g.play('tug', { text: 'Overpower his blade', foe: helmet, preset: 'lock', keepCam: true });
   await g.cut(async () => {
     square(g, starr, helmet, 1.3); disarm(helmet);
     await g.talk('bonk', { upto: 1, turn: false, clank: async () => { side(g, starr, helmet, 4); for (let i = 0; i < 2; i++) { starr.do('slash'); await g.wait(0.25); g.sfx('clang'); g.fx('clang', { at: helmet.head }); g.shake(0.15); await g.wait(0.45); } } });
@@ -104,7 +107,8 @@ const truce = scene('truce', 'The handshake swipe', 80, [4500, 4545], 'vault', a
     await g.talk('cornered');
   });
   g.take(starr);
-  await g.play('dodge', { text: 'Dodge Dark Helmet’s blasts', from: helmet, n: 8, barks: { dodged: 'dodgeBarks' }, soft: true });
+  g.faceThreat(starr, helmet, { toward: 0.4, dist: 4.6, up: 2.8 });
+  await g.play('dodge', { keepCam: true, text: 'Dodge Dark Helmet’s blasts', from: helmet, n: 8, barks: { dodged: 'dodgeBarks' }, soft: true });
   await g.chat('cornered2');
 });
 
@@ -120,7 +124,8 @@ const within = scene('within', 'The Schwartz within', 80, [4545, 4590], 'vault',
   await g.cut(async () => { await g.talk('within', { after: 3 }); await g.merchChance('Spaceballs: the cereal box prize ring', 'Fish a spare ring from the grate'); });
   g.music('duel');
   await g.chat('mirror', { upto: 1 });
-  g.cam.shot({ pos: [1, 2.2, -8], at: [6.5, 1.4, -5.5], fov: 50 });
+  starr.place([5.0, 0, -6.8]); starr.face(mirror, true);
+  g.perform(starr, { with: mirror, angle: 0.7, side: -1, span: 2.1, below: 1.2, room: 0.7, fov: 42 });
   await g.play('focus', { text: 'Summon the mirror', style: 'schwartz', dur: 3.5, stages: 1, slide: { thing: mirror, to: starr.rel(0.1, 1, 0.5) }, button: 'Summon' });
   await g.cut(async () => {
     await g.talk('mirror', { after: 1, turn: false, away: () => g.cam.shot('button'),
