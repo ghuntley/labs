@@ -17,7 +17,7 @@ const freeCanvas = c => { if (c) { c.width = c.height = 1; } };
 export class Textures {
   constructor(assets, q = {}, renderer = null) {
     this.assets = assets; this.q = q; this.cache = new Map(); this.pending = new Set(); this.arrays = []; this.epoch = 0;
-    this.flat = { white: solid(255, 255, 255), black: solid(0, 0, 0), normal: solid(128, 128, 255), grey: solid(128, 128, 128), mask: solid(255, 128, 128), clear: solid(0, 0, 0, 0) };
+    this.flat = { white: solid(255, 255, 255), black: solid(0, 0, 0), normal: solid(128, 128, 255), grey: solid(128, 128, 128), mask: solid(255, 128, 128), clear: solid(0, 0, 0, 0), surf: solid(140, 0, 230) };
     this.hasDOM = typeof document !== 'undefined' || typeof createImageBitmap !== 'undefined';
     this.own = this.hasDOM && typeof fetch !== 'undefined' && typeof Image !== 'undefined' && typeof assets?.url === 'function';
     this.gl = renderer?.isWebGLRenderer && renderer.copyTextureToTexture ? renderer : null;
@@ -65,7 +65,7 @@ export class Textures {
     const key = this.key(path, o);
     let e = this.cache.get(key);
     if (!e) {
-      e = { path, o, max: o.max || 0, lo: o.max || 0, hi: o.hi || 0, sharp: 0, keep: !!o.keep, refs: 0, fill: this.flat[o.fill || 'white'] }; e.u = { value: e.fill, e };
+      e = { path, o, max: o.max || 0, lo: o.max || 0, hi: o.hi > o.max && o.max ? o.hi : 0, sharp: 0, keep: !!o.keep, refs: 0, fill: this.flat[o.fill || 'white'] }; e.u = { value: e.fill, e };
       e.p = this.hasDOM && this.assets ? this.load(e, o).catch(err => { console.warn('cast texture', path, err); }) : Promise.resolve();
       this.cache.set(key, e); this.track(e.p);
     }
@@ -263,7 +263,17 @@ export function poreLayer(T, detail) { return (T.pore ||= layerSet(T, ['skin/por
 
 // Longest side of per-character textures by tier: [lead, everyone else, lead in close-up], and how many may be sharp at once.
 const CAPS = [[256, 256, 0], [512, 512, 1280], [512, 512, 1280], [1280, 512, 0], [0, 0, 0]];
-const SHARP = [0, 4, 8, 0, 0];
+const SHARP = [0, 4, 8, 6, 0];
+// Faces with maps of their own (skin/<name>.webp, _n, _s): [lead, everyone else, in close-up].
+const OWN = [[256, 256, 0], [512, 512, 1024], [512, 512, 1024], [2048, 1024, 2048], [0, 0, 0]];
+/** The textures one face needs. */
+export function skinMaps(rec, K, detail) {
+  const t = rec.skin?.tex || 'm_fair', own = K.heads[rec.head]?.own === t;
+  return own && detail >= 1 ? [`skin/${t}.webp`, `skin/${t}_n.webp`, `skin/${t}_s.webp`] : [`skin/${t}.webp`];
+}
+export const ownSkin = (rec, K) => !!rec.skin?.tex && K.heads[rec.head]?.own === rec.skin.tex;
+/** Whether a face's maps load at full size. Preloading and building must agree, or the face starts grey. */
+export const skinLead = (rec, K, detail) => !!(ownSkin(rec, K) && detail >= 3 ? rec.hero : rec.lead || rec.hero);
 const SHARED = {
   'fx/noise.png': { repeat: true, fill: 'grey' }, 'fx/fur.webp': { repeat: true, fill: 'grey' }, 'fx/tuft.webp': { fill: 'clear' }, 'skin/body.webp': { fill: 'grey' }, 'skin/body_n.webp': { fill: 'normal' },
   'skin/eye.webp': { fill: 'grey' }, 'skin/lash.webp': { fill: 'clear' }, 'skin/mouth.webp': { srgb: true, fill: 'grey' },
@@ -271,6 +281,12 @@ const SHARED = {
 /** Options for a cast texture. `lead` marks characters the camera lingers on. */
 export function texOpts(path, detail, lead = true) {
   if (SHARED[path]) return { ...SHARED[path], keep: true, max: detail <= 1 ? 512 : 0 };
+  if (/^skin\/(?![mfc]_)/.test(path)) {
+    const c = OWN[detail] || OWN[4], kind = /_([ns])\.webp$/.exec(path)?.[1];
+    // the lowest tiers keep to what a shared skin cost; relief arrives with the close-up
+    const k = kind === 's' ? 0.5 : kind === 'n' && detail < 3 ? 0.5 : 1;
+    return { srgb: !kind, fill: kind === 'n' ? 'normal' : kind ? 'surf' : 'grey', max: c[lead ? 0 : 1] * k, hi: c[2] * (kind === 's' ? 0.5 : 1), aniso: 8 };
+  }
   const c = CAPS[detail] || CAPS[4], skin = path.startsWith('skin/');
   const k = skin ? 1 : 1.25; // groomed hair maps carry a strip of strand tiles below the square
   return { srgb: skin, fill: skin ? 'grey' : 'clear', max: c[lead ? 0 : 1] * k, hi: c[2] };

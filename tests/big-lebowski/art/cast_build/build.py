@@ -9,16 +9,18 @@ def kit():
     bodies = {n: people.get_body(n) for n in people.BODIES}
     import faces, multiprocessing
     faces.morphs()
-    import inspect, re
-    src = inspect.getsource(people)
-    keys = {m.group(1): people.hash_s(m.group(0)) for m in re.finditer(r"'(\w+)':\s*H_\(.*", src)}
+    keys = {n: people.head_key(n) for n in people.HEADS}
     todo = [n for n in people.HEADS if not os.path.exists(f'{CACHE}/head_{n}_{keys[n]}.pkl')]
     with multiprocessing.get_context('fork').Pool(4) as pool:
         for n, h in zip(todo, pool.map(people.make_head, todo)): cached(f'head_{n}_{keys[n]}', lambda: h)
-    heads = {n: cached(f'head_{n}_{keys[n]}', None) for n in people.HEADS}
+    heads = {n: people.head(n) for n in people.HEADS}
     pk = kit.build(bodies, heads)
     import skin
     pk.meta['skins'] = {n: r4(hexc(t), 3) for n, (_, t, _) in skin.SKINS.items()}
+    import portrait
+    for n in portrait.LOOKS:
+        if not os.path.exists(f'{OUT}/skin/{n}.webp'): portrait.build(n)
+        pk.meta['skins'][n] = r4(portrait.tone_of(n), 3)
     pk.save('kit.bin')
     lashes.texture()
 

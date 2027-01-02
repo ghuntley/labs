@@ -6,7 +6,7 @@ import { buildSkeleton, updateHelpers } from './skeleton.js';
 import { Face } from './face.js';
 import { castMaterial, makeFx, FX_SLOTS } from './shaders.js';
 import { TUNING as T } from './tuning.js';
-import { headLayers, poreLayer } from './textures.js';
+import { headLayers, poreLayer, skinMaps, skinLead, ownSkin } from './textures.js';
 import { lodIndex, useLod, tuckNeck } from './assemble.js';
 import { BodyShape, measure } from './shape.js';
 import { meterUniforms, roomUniforms, meter, syncHost } from './host.js';
@@ -166,13 +166,19 @@ export class Figure {
     const mk = rec.makeup || {};
     const sc = this.asm.scalp;
     this.headU = {
-      tAlb: tx.get(`skin/${sk.tex || 'm_fair'}.webp`, rec.lead || this.hero), tHead: headLayers(tx, this.detail), tPore: poreLayer(tx, this.detail),
+      tAlb: tx.get(`skin/${sk.tex || 'm_fair'}.webp`, skinLead(rec, K, this.detail)), tHead: headLayers(tx, this.detail), tPore: poreLayer(tx, this.detail),
       uTint: { value: tint }, uSkinAvg: { value: tone }, uHairC: col(hairC), uBeardC: col(g.beardColor || hairC), uBrowC: col(g.browColor || hairC),
       uLipC: col(mk.lip || '#802020'), uEyeC: col(mk.eye || '#100c0c'), uShadowC: col(mk.shadow || mk.eye || '#2a1c1c'),
       uBrowSel: v4(...brow), uBrowP: v4(bi >= 4 ? 1 : 0, g.browY || 0, sc ? 1 : 0, mk.blush ?? 0), uWr: v3(0, 0, 0),
       uGroom: v4(g.scalp ?? (sc ? 0.85 : 0), g.beard ?? 0, g.goatee ?? 0, g.tache ?? 0), uGroom2: v4(g.recede ?? 0, g.bald ?? 0, 0, 0),
       uMake: v4(mk.lipK ?? (mk.lip ? 0.8 : 0), mk.eyeK ?? (mk.eye ? 0.6 : 0), sk.age ?? 0, sk.flush ?? 0), uMake2: v4(mk.shadowK ?? (mk.shadow ? 0.5 : mk.eye ? 0.25 : 0), 0, sk.define ?? 1, sk.bare ?? 0), uSkinP: skinP,
     };
+    // a face of its own brings its brows, relief, roughness and occlusion
+    const own = ownSkin(rec, K), maps = skinMaps(rec, K, this.detail), defs = {};
+    if (own) {
+      this.headU.uGroom2.value.z = 1;
+      if (maps.length > 1) { const lead = skinLead(rec, K, this.detail); this.headU.tOwnN = tx.get(maps[1], lead); this.headU.tOwnS = tx.get(maps[2], lead); defs.C_OWN = 1; }
+    }
     const P = this.face.P; faceNormals(K, P, this.faceN, this.headDef); this.face.gain = rec.express ?? 1;
     this.seamN = this.asm.seamN; this.fixSeam();
     const mkPart = part => {
@@ -185,7 +191,7 @@ export class Figure {
     };
     const hp = headPart(K, 'head', this.headMin), H = this.headPart = mkPart(hp);
     H.geo.setAttribute('aScalp', attr(sc ? expand(hp.src, sc, 1) : new Uint8Array(hp.src.length), 1, true));
-    this.headMesh = this.mesh(H.geo, this.mat('skin', this.headU), 'head');
+    this.headMesh = this.mesh(H.geo, this.mat('skin', this.headU, { defines: defs }), 'head');
 
     const rigid = (n, bone) => rigidSkin(n, bone);
     if (this.headMin < 2) {
@@ -313,7 +319,7 @@ export class Figure {
       this.lodInit = true; this.wantLod = n;
       const lod = Math.max(this.minLod, n), close = dist < T.closeDist * (this.headLod === 0 ? h : 1);
       this.applyLod(lod, close ? Math.min(lod, this.headMin) : lod);
-      if (close && this.headMin === 0 && this.detail < 3) for (const t of this.texHeld.tex) if (t.hi) this.C.tex.sharpen(t.u);
+      if (close && this.headMin === 0) for (const t of this.texHeld.tex) if (t.hi) this.C.tex.sharpen(t.u);
     }
     updateHelpers(this.S);
     this.updateFace(dt, dist < T.faceDist * (this.hero ? 1.5 : this.rec.extra ? 0.5 : 1) * (this.detail <= 1 ? 0.7 : 1) && this.headLod < 2);

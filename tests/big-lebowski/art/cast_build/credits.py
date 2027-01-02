@@ -5,9 +5,10 @@ from geo import HERE, SRC, OUT
 
 HEAD = """# Cast credits
 
-The files in `assets/cast/` and `assets/anims.bin` are modified derivatives built by `tests/big-lebowski/art/cast_build/` and `tests/big-lebowski/art/build_anims.py`. Garments, hair and skins were refitted, decimated and retextured; motion was retargeted and trimmed. Faces are original statistical faces.
+The files in `assets/cast/` and `assets/anims.bin` are modified derivatives built by `tests/big-lebowski/art/cast_build/` and `tests/big-lebowski/art/build_anims.py`. Garments, hair and skins were refitted, decimated and retextured; motion was retargeted and trimmed. Faces are original: statistical faces, or faces fitted to generated portraits of invented people.
 
 - **Google GNM v4** (head, body and OpenXR expression models), Copyright 2026 Google LLC, Apache-2.0. https://github.com/google/GNM. Meshes were decimated, re-rigged and reshaped. Licence text: `assets/cast/LICENSE-APACHE-2.0.txt`.
+- **GNM Prediction** (GLR and GMR models and fitter), Copyright 2026 Google LLC, Apache-2.0. https://github.com/google/GNM/tree/main/gnm/prediction. Used offline to fit head shapes to generated portraits of invented adults, from which the individual face textures (`skin/dude*`, `skin/walter*`) were projected and de-lit.
 - **TrueGaze** `skin_transfer.npz` (UV lookup used to move skin textures), Apache-2.0. https://github.com/akshat333-debug/TrueGaze
 - **Microsoft Rocketbox** motion capture, MIT. https://github.com/microsoft/Microsoft-Rocketbox
 - **Quaternius Universal Animation Library 1 and 2**, CC0. https://quaternius.com

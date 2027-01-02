@@ -161,7 +161,7 @@ export const SKIN_LIGHT = /* glsl */`
     #if defined(C_EYE)
     // eyes sit in the shade of the brow and take an even share of the light on the face
     vec3 tot = amb + fill;
-    ind = tot * mix(0.85, 0.6 + 0.4 * min(live, 1.6), 0.5);
+    ind = tot * mix(0.95, 0.6 + 0.4 * min(live, 1.6), 0.5);
     dir *= 0.9;
     #elif defined(C_MOUTH)
     // inside the mouth the light is soft and even, a share of what falls on the face
@@ -195,7 +195,8 @@ export const SKIN_LIGHT = /* glsl */`
     // a soft sheen from the key, so skin lit by ambient light alone still has a surface
     vec3 Hh = normalize(cKeyV + V);
     float nh = saturate(dot(N, Hh)), rg = material.roughness;
-    float sp = pow(nh, mix(60.0, 10.0, rg)) * mix(1.6, 0.5, rg);
+    // two lobes, as for direct light
+    float sp = (0.8 * pow(nh, mix(60.0, 10.0, rg)) + 0.2 * pow(nh, mix(160.0, 30.0, rg)) * 1.8) * mix(1.6, 0.5, rg);
     reflectedLight.directSpecular += (amb + fill) * sp * cSpec * ${f(T.skinSheen)} * shapeK * smoothstep(0.6, 1.5, m) * cAO * (1.0 - cIn);
     #endif
     ind *= cSkinAO(cAO);

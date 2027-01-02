@@ -45,3 +45,23 @@ test('every kind of body has a shape', () => {
     f.dispose();
   }
 });
+
+test('faces of their own load the maps that were preloaded, on every tier', async () => {
+  const fs = await import('node:fs'), { GAME } = await import('./harness.mjs');
+  const { createCast, ROSTER } = await mod('cast/fig/index.js');
+  const { ownSkin, skinMaps } = await mod('cast/fig/textures.js');
+  const own = Object.keys(ROSTER).filter(id => ownSkin(ROSTER[id], K.K));
+  assert.ok(own.includes('dude') && own.includes('walter'));
+  for (const id of own) for (const p of skinMaps(ROSTER[id], K.K, 3)) assert.ok(fs.existsSync(`${GAME}/assets/cast/${p}`), p);
+  for (const detail of [0, 2, 3]) {
+    const C = await createCast({ assets: K.ctx.assets, q: { detail } });
+    for (const id of ['dude', 'doctor', 'walter_camo']) {
+      await C.preload(id);
+      const before = new Set(C.ctx.tex.cache.keys()), f = C.create(id);
+      for (const k of C.ctx.tex.cache.keys()) if (k.startsWith('skin/')) assert.ok(before.has(k), `${id} asks for ${k} at detail ${detail}`);
+      assert.equal(!!f.headMesh.material.defines.C_OWN, id !== 'doctor' && detail > 0);
+      f.dispose();
+    }
+    C.dispose();
+  }
+});

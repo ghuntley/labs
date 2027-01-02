@@ -1,5 +1,5 @@
 """Body and head recipes for the cast. Faces are original statistical faces, not likenesses."""
-import functools
+import functools, sys
 import numpy as np
 from geo import *
 import gnm, shape, faces, mh, lids
@@ -132,11 +132,20 @@ def H_(male, eth, seed, var=0.8, gain=1.2, post=None, rest=None, lash=None, eyes
     return (lambda: F(male, eth, seed, var, gain, **adj), ex)
 
 
+def P_(name, gain=1.0, expr=0.6, post=None, rest=None, lash=0.85, eyes=(0.18, -0.38), fit=0.5, socket=0.25, even=0.25, tuck=0.0, wide=0.3, **adj):
+    """A head fitted to the portrait of that name (portrait.py). Its skin is assets/cast/skin/<name>.webp."""
+    import portrait
+    ex = dict(lash=lash, eyes=eyes, fit=fit, socket=socket, calm=0.0, tuck=tuck, even=even, wide=wide, own=name, expr=expr, meta={'own': name})
+    if post: ex['post'] = post
+    if rest: ex['rest'] = rest
+    return (lambda: portrait.coef(name, gain, **adj), ex)
+
+
 # name: (coefficients fn, extras)
 HEADS = {
     # leads
-    'dude':     H_(1, WH, 305, 0.7, 1.3, post=aged(0.35), width=0.4, jaw=0.6, chinw=0.4, cheek=0.2, noseout=0.5, nosew=0.5, browh=-0.2, browout=0.4, eyes=(0.15, -0.35), calm=0.3, even=0.6, rest={'lip_corner_puller': 0.08}),
-    'walter':   H_(1, WH, 412, 0.7, 1.3, post=aged(0.4), width=0.9, jaw=1.0, chinw=0.8, cheek=0.7, jowl=0.8, dblchin=0.8, neckw=0.9, nosew=0.6, browh=-0.5, browout=0.5, skullw=0.3, corner=-0.4, eyes=(0.19, -0.36)),
+    'dude':     P_('dude', 1.1, eyes=(0.17, -0.37), fit=0.7, width=0.2, cheek=0.2, rest={'lip_corner_puller': 0.05}),
+    'walter':   P_('walter', 1.2, post=aged(0.3), eyes=(0.21, -0.37), fit=0.7, width=0.7, jaw=0.9, chinw=0.6, cheek=0.6, jowl=0.8, dblchin=0.6, neckw=0.8, browh=-0.3, corner=-0.3),
     'donny':    H_(1, WH, 517, 0.7, 1.2, width=-0.7, length=0.8, jaw=-0.5, chin=-0.3, chinw=-0.6, chinout=-0.7, cheek=-0.6, noseout=0.9, nosel=0.5, browh=0.6, eyeh=0.6, eyew=0.4, ears=0.4, corner=0.2, eyes=(0.27, -0.38)),
     'stranger': H_(1, WH, 623, 0.7, 1.3, post=aged(0.8), width=-0.2, length=0.9, jaw=0.6, cheek=-1.0, cheekb=1.0, noseout=0.8, nosel=0.6, hump=0.5, browh=-0.5, browout=0.7, philtrum=0.5, eyes=(0.17, -0.35)),
     'lebowski': H_(1, WH, 731, 0.7, 1.3, post=aged(1.1), width=1.0, cheek=0.8, jowl=1.3, dblchin=1.2, neckw=1.2, nosew=0.6, browh=-0.5, lips=-0.7, corner=-0.8, ears=0.6, eyes=(0.17, -0.36)),
@@ -261,7 +270,10 @@ def make_head(name):
     if 'post' in ex: V, J = ex['post'](V, J)
     if ex['calm']: V = calm(V, ex['calm'])
     if ex['tuck']: V = tuck(V, ex['tuck'])
-    V = open_eyes(V, J, 1.1 if ex['socket'] < 0.7 else 0.9)
+    if 'own' in ex:
+        import portrait
+        V = portrait.seat_teeth(V + portrait.expression(ex['own']) * ex['expr'])
+    V = open_eyes(V, J, ex.get('wide', 1.1 if ex['socket'] < 0.7 else 0.9))
     V = lids.socket(V, J, ex['socket'])
     if 'rest' in ex: V = V + gnm.xr().xr(ex['rest'])
     own = (lids.opening(V, J[2], 1) + lids.opening(V, J[3], -1)) / 2
@@ -271,3 +283,19 @@ def make_head(name):
     out = dict(V=V, J=J, N=shading_normals(V, ex['even']), lash=ex.get('lash', 1.0), meta={**ex.get('meta', {}), 'lids': r4(op, 3)})
     out['blink'] = lids.close(V, J, gnm.xr().xr({'eyes_closed': 1.0})) - faces.morphs()['blink']
     return out
+
+
+@functools.lru_cache(None)
+def _keys():
+    import inspect, re
+    return {m.group(1): hash_s(m.group(0)) for m in re.finditer(r"'(\w+)':\s*[HP]_\(.*", inspect.getsource(sys.modules[__name__]))}
+
+
+def head_key(name):
+    k = _keys()[name]; own = HEADS[name][1].get('own')
+    if own:
+        import portrait; k = f'{k}_{portrait.stamp(own)}_2'
+    return k
+
+
+def head(name): return cached(f'head_{name}_{head_key(name)}', lambda: make_head(name))

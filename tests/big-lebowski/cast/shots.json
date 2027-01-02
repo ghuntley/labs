@@ -1,0 +1,14 @@
+[
+ {"name":"dude-alley","by":"cast","tags":["face"],"ref":1640,"ch":"quintana","s":1,"line":"Twenty grand, man.","skip":0.6,"on":"dude","a":0.35},
+ {"name":"walter-alley","by":"cast","tags":["face"],"ref":2300,"ch":"tied","s":1,"line":"That was a cherished rug","skip":0.8,"on":"walter","a":-0.35},
+ {"name":"dude-day","by":"cast","tags":["face","out"],"ref":2944,"ch":"limo","s":1,"line":"My what now?","skip":0.3,"on":"dude","a":0.4},
+ {"name":"walter-day","by":"cast","tags":["face","out"],"ref":6424,"ch":"abides","s":1,"line":"Donny rolled a fine ball","skip":0.8,"on":"walter","a":-0.3,"h":-0.1},
+ {"name":"dude-fire","by":"cast","tags":["face","night"],"ref":1380,"ch":"ransom","s":1,"line":"Sure, that. That and a really so","skip":0.8,"on":"dude","keep":true},
+ {"name":"walter-fire","by":"cast","tags":["face","night"],"ref":5956,"ch":"showdown","s":5,"line":"Easy, Walter. We know the case w","skip":0.8,"on":"walter","a":0.4},
+ {"name":"dude-night","by":"cast","tags":["face","night"],"ref":1172,"ch":"over-the-line","s":2,"line":"Just... could you ease off a lit","skip":0.8,"on":"dude","a":-0.4,"d":0.9},
+ {"name":"walter-night","by":"cast","tags":["face","night"],"ref":1990,"ch":"ringer","s":3,"line":"Ask yourself why we should make","skip":1,"on":"walter","a":0.4,"d":0.9},
+ {"name":"walter-diner","by":"cast","tags":["face"],"ref":3175,"ch":"marmot","s":0,"line":"Relax, Dude. That toe never belo","skip":1,"on":"walter","a":0.4},
+ {"name":"walter-bare","by":"cast","tags":["face"],"ref":5956,"ch":"abides","s":0,"line":"An urn? Won't be needing that","skip":0.8,"on":"walter","a":0.2,"glasses":false},
+ {"name":"dude-doctor","by":"cast","tags":["face"],"ref":3895,"ch":"autobahn","s":1,"line":"Uh, no, see, she clocked me righ","skip":0.8},
+ {"name":"dude-candle","by":"cast","tags":["face","night"],"ref":5322,"ch":"morning","s":1,"line":"Aw, there's not a whole lot to it","skip":0.8,"on":"dude","a":0.4}
+]

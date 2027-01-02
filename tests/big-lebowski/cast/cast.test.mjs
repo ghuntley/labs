@@ -147,7 +147,7 @@ test('effects asked for at run time reach the shaders', async () => {
 });
 
 test('a returning character gets back the textures let go between scenes', async () => {
-  const tex = K.ctx.tex, has = () => [...tex.cache.values()].some(e => e.path.includes('skin/m_mid'));
+  const tex = K.ctx.tex, has = () => [...tex.cache.values()].some(e => e.path.includes(`skin/${ROSTER.dude.skin.tex}.webp`));
   A.trimActors(['dude'], 99); await A.loadActor('dude'); assert.ok(has());
   for (let i = 0; i < 3; i++) A.trimActors([], 99);
   assert.ok(!has());
