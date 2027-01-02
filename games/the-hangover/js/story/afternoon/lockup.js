@@ -11,7 +11,7 @@ function bench(g) {
 function table(g, cops = true) {
   const f = k.crew(g, ['phil', 'stu', 'alan'], 'idoor', 'rough', { swap: false });
   k.sit(f.alan, 'i1', 'sit_table'); k.sit(f.phil, 'i2', 'sit_table'); k.sit(f.stu, 'i3', 'sit_table');
-  if (cops) { f.fr = k.sit(g.add('franklin', 'o1'), 'o1', 'sit_table'); f.ga = k.sit(g.add('garden', 'o2'), 'o2', 'sit_table'); }
+  if (cops) { g.thing('door3').open = 0; f.fr = k.sit(g.add('franklin', 'o1'), 'o1', 'sit_table'); f.ga = k.sit(g.add('garden', 'o2'), 'o2', 'sit_table'); }
   return f;
 }
 const RECRUITS = ['man:casual', 'woman:casual', 'man:worker', 'woman:tourist', 'man:clerk', 'man:tourist', 'woman:guest', 'man:casual'];
@@ -141,7 +141,7 @@ export default {
       const fr = g.add('franklin', 'idoor', { hold: 'clipboard' }), ga = g.add('garden', [-4.2, 0, 0.8, k.N]);
       await g.cut(async () => {
         k.cam(g, [-9.4, 1.9, -6.4], [-6, 1.1, -3], { fov: 50 });
-        g.sound('door_open'); await k.go(g, { franklin: 'o_stand', garden: [-5.4, 0, -2.2, k.N] });
+        g.sound('door_open'); await k.go(g, { franklin: 'o_stand', garden: [-5.4, 0, -2.2, k.N] }); k.door(g, 'door3', 0);
         await k.talk(g, ['news.1', 'news.2']);
         k.sit(fr, 'o1', 'sit_table'); k.sit(ga, 'o2', 'sit_table'); fr.hold(null); k.item(g, 'board', 'clipboard', [-7.1, 0.765, -3.45, 0.3]);
         await k.talk(g, 'news.3'); g.clue('towed');

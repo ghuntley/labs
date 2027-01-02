@@ -31,7 +31,7 @@ export default {
         await k.establish(g, [0, 2.6, 10], [-12, 1.3, 1], [-6.5, 1.9, 4.5], { at2: [-11.2, 1.3, 1.4], sec: 3.5 });
         k.put(g, HALL);
         const three = [[-7.6, 1.6, 2.45], [-11.0, 1.35, 1.2], 34];
-        await k.talk(g, 'hall', { shots: ['medium', 'close', 'medium', 'two'], by: { 'hall.1': three, 'hall.4': three } });
+        await k.talk(g, 'hall', { shots: ['medium', 'close', 'medium', 'two'], turn: false, by: { 'hall.1': three, 'hall.4': three } });
       });
       g.photo('veil', 'photo');
       g.hint('Check the door numbers. {use} to knock', 5);

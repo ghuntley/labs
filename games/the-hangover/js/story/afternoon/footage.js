@@ -7,6 +7,7 @@ function den(g, withAlan = true) {
   k.sit(f.phil, 'd2'); k.sit(f.stu, 'd1'); if (f.alan) k.sit(f.alan, 'd3');
   f.ch = k.sit(g.add('champ', 'champ', { hold: 'remote' }), 'champ');
   f.le = g.add('leonard', 'leo', { pose: 'arms_crossed' });
+  k.axis(g, -2.3); // from the open side of the room
   g.loop('tv_glow', { pos: [10, 2, -11.2], scale: 1.2 });
   return f;
 }
