@@ -238,23 +238,75 @@ class Tune extends Task {
   bot(inp) { if (!this.inRange() || (!this.self && !this.b.stay && dist2(this.g.pos(this.b.at), this.me.p) > this.range * 0.8 && !this.started)) return steer(this.g, inp, this.g.pos(this.b.stand || this.b.at), this.st); if (this.b.kind === 'mash') { if ((this.k = (this.k || 0) + 1) % 6 === 0) press(inp, 'tune'); return; } inp.tune = !this.surge; inp.tuneP = true; }
 }
 
+// A point on the face of a building turned toward the player, and its outward normal.
+function face(g, b, y) {
+  const me = g.me?.p || [b.x, 0, b.z + 50]; let [lx, lz] = b.local(me[0], me[2]);
+  const hw = b.w / 2, hd = b.d / 2; let n;
+  if (Math.abs(lx) / hw > Math.abs(lz) / hd) { n = [Math.sign(lx) || 1, 0]; lx = n[0] * (hw + 0.3); lz = clamp(lz, -hd * 0.7, hd * 0.7); }
+  else { n = [0, Math.sign(lz) || 1]; lz = n[1] * (hd + 0.3); lx = clamp(lx, -hw * 0.7, hw * 0.7); }
+  const [x, z] = b.world(lx, lz), [nx, nz] = b.world(n[0], n[1]);
+  return { pos: [x, clamp(y ?? me[1] + 1, b.y + 0.5, Math.max(b.y + 0.5, b.top - 0.5)), z], normal: [nx - b.x, 0, nz - b.z] };
+}
+function shed(g, h, name, k = 1) {
+  if (!h.b) return;
+  const b = h.b, f = face(g, b, name === 'crumble' || name === 'grit' ? b.top - 1 : undefined), s = clamp(h.size / 4, 1, 4) * k;
+  g.emit('fx', { name, pos: f.pos, scale: s, o: { normal: f.normal } });
+}
+
 // Reshape buildings or objects until each sits at its goal.
-// targets: [{ b | th, key, to, tol, guided, ride }]
+// targets: [{ b | th, key, to, tol, guided, ride, secs, snag, drag }]
+// A lone building has weight: it takes its time, catches partway, and yields at once to a heave.
 class Shape extends Task {
-  start() { this.handles = this.b.targets.map(s => handle(this.g, s)); for (const h of this.handles) { h.from = h.get(); if (h.b) { h.b.keep = true; h.b.tunable = true; } } this.st = {}; this.moves = !!this.b.stay; if (this.b.cam) this.g.exec({ cam: this.b.cam }); }
-  update(dt) {
+  start() {
+    this.handles = this.b.targets.map(s => handle(this.g, s)); const many = this.handles.length > 1;
+    for (const h of this.handles) {
+      h.from = h.get(); h.span = Math.abs(h.spec.to - h.from); h.snag = 0; h.boost = 0; h.shedT = 0;
+      if (h.b) {
+        h.b.keep = true; h.b.tunable = true;
+        if (h.span > h.tol) {
+          const secs = h.spec.secs || clamp((many ? F.shapeManySec : F.shapeMinSec) + (h.span / h.rate - 1.5) * 0.6, many ? F.shapeManySec : F.shapeMinSec, F.shapeMaxSec);
+          h.rate = h.span / secs;
+          h.snags = h.spec.snag ?? (!many && !h.spec.guided && !this.g.o.assist);
+        }
+      }
+    }
+    this.st = {}; this.moves = !!this.b.stay; if (this.b.cam) this.g.exec({ cam: this.b.cam });
+  }
+  get heaving() { return this.g.tuner.held?.snag > 0; }
+  loosen(h, clean) {
+    const g = this.g, at = h.aim(); h.snag = 0;
+    g.sfx('brickHit', at); g.sfx(clean ? 'tunePush' : 'grind', at); g.shake(clean ? 0.4 : 0.25); shed(g, h, 'impact', 1); shed(g, h, 'crumble', 0.8);
+    if (clean) { h.boost = F.heaveBoostSec; this.bonus += F.scorePerfect; g.hitStop(); g.emit('act', { a: this.me, name: 'tuneBurst' }); g.emit('fx', { name: 'shockwave', pos: at, scale: 3 }); g.note('Torn free', 1.2); }
+  }
+  update(dt, inp) {
     if (this.busy(dt)) return false;
-    this.t += dt; const T = this.g.tuner;
+    this.t += dt; const T = this.g.tuner, g = this.g;
     for (const h of this.handles) {
       if (h.done) continue;
       if (h.b && T.target !== h && T.held !== h) h.b.glow = 0.45;
+      const held = T.held === h, way = Math.sign(h.spec.to - h.from);
+      if (h.b && h.span > 0) {
+        h.boost = Math.max(0, h.boost - dt);
+        if (held) {
+          const on = T.dir * way > 0.1;
+          if (h.snags && (h.get() - h.from) * way > h.span * F.snagAt) { h.snags = false; h.snag = 1; g.sfx('groan', h.aim()); g.sfx('thud', h.aim()); g.shake(0.3); shed(g, h, 'grit'); }
+          if (h.snag > 0) {
+            g.cam.shake = Math.max(g.cam.shake, 0.22);
+            if (inp?.useP) this.loosen(h, true);
+            else if (on) { h.snag -= dt * (1 + g.ease + T.extra) / F.snagSec; if (h.snag <= 0) this.loosen(h, false); }
+          }
+          if ((h.shedT -= dt) <= 0 && Math.abs(T.vel) > h.rate * 0.4) { h.shedT = 0.9; shed(g, h, (h.shedN = (h.shedN || 0) + 1) % 2 ? 'riseDust' : 'grit', 0.7); }
+        } else if (h.spec.drag && !g.o.assist && !h.ok) {
+          const back = (h.get() - h.from) * way; if (back > 0) h.put(h.get() - way * Math.min(back, h.span * F.dragPerSec * h.spec.drag * dt));
+        }
+      }
       const err = Math.abs(h.get() - h.spec.to);
       h.ok = err <= h.tol;
       h.okT = h.ok ? (h.okT || 0) + dt : 0;
       if (h.ok && (h.okT > 0.35 || T.held !== h)) {
         h.done = true; if (T.held === h) T.drop();
         const v0 = h.get(); this.g.tweens.push(this.g.tween(0.4, u => h.put(lerp(v0, h.spec.to, u))));
-        if (h.b) h.b.glow = 0;
+        if (h.b) { h.b.glow = 0; h.snag = 0; g.sfx('settle', h.aim()); g.sfx('thud', h.aim(), 0.8); g.shake(0.3); shed(g, h, 'riseDust'); }
         this.g.stats.tuned++; this.g.sfx('tuneLift', h.aim()); this.g.sfx('found', null, 0.6); this.g.emit('fx', { name: 'pulse', pos: h.aim(), scale: h.b ? 5 : 1 });
         this.play(h.spec.then, true);
       }
@@ -264,16 +316,17 @@ class Shape extends Task {
   end() { super.end(); for (const h of this.handles || []) if (h.b) { h.b.glow = 0; h.b.held = 0; } if (this.b.cam) this.g.cam.shot = null; }
   prompt() {
     const T = this.g.tuner;
+    if (T.held?.snag > 0) return { key: 'tune', hold: true, text: 'It has caught. Keep pushing', alt: 'Heave' };
     if (T.held) { const h = T.held, up = h.spec.to > h.get(); return { key: 'tune', hold: true, text: h.spec.guided || this.g.o.assist ? 'Keep holding' : h.spec.words ? h.spec.words[up ? 0 : 1] : up ? 'Push forward to raise' : 'Pull back to lower', dir: up ? 1 : -1 }; }
     return T.target ? { key: 'tune', hold: true, text: T.target.spec.label || this.b.label || 'Take hold' } : null;
   }
   marks() { return this.handles.filter(h => !h.done).map(h => ({ p: h.b ? [h.b.x, h.b.top + 1, h.b.z] : h.aim(), kind: 'tune', h })); }
-  meter() { const h = this.g.tuner.held || this.handles.find(x => !x.done); if (!h) return null; const span = Math.abs(h.spec.to - h.from) || 1; return { label: this.handles.length > 1 ? `Shaped ${this.handles.filter(x => x.done).length} / ${this.handles.length}` : 'Shape', v: clamp(1 - Math.abs(h.get() - h.spec.to) / span, 0, 1) }; }
+  meter() { const h = this.g.tuner.held || this.handles.find(x => !x.done); if (!h) return null; const span = Math.abs(h.spec.to - h.from) || 1; return { warn: h.snag > 0, label: h.snag > 0 ? 'Caught fast' : this.handles.length > 1 ? `Shaped ${this.handles.filter(x => x.done).length} / ${this.handles.length}` : 'Shape', v: clamp(1 - Math.abs(h.get() - h.spec.to) / span, 0, 1) }; }
   skip() { for (const s of this.b.targets) { const h = handle(this.g, s); h.put(s.to); if (s.ride && h.b && this.me) { if (!h.b.contains(this.me.p[0], this.me.p[2])) this.me.place([h.b.x, h.b.top, h.b.z]); this.me.p[1] = h.b.top; this.g.settle(this.me); } if (s.also) for (const [k, f] of Object.entries(s.also)) h.b[k] = f(s.to, h.b); this.g.runNow(s.then); } }
   bot(inp) {
     const h = this.handles.find(x => !x.done); if (!h) return;
     const T = this.g.tuner;
-    if (T.held) { inp.tune = true; inp.my = Math.sign(T.held.spec.to - T.held.get()) * (T.held.spec.flip ? -1 : 1); return; }
+    if (T.held) { inp.tune = true; if (T.held.snag > 0 && T.held.snag < 0.6) inp.useP = true; inp.my = Math.sign(T.held.spec.to - T.held.get()) * (T.held.spec.flip ? -1 : 1); return; }
     const p = h.aim(), R = h.spec.range || (h.b ? F.tuneRangeOutM : F.tuneRangeM);
     if (!this.moves && dist2(p, this.me.p) - h.size * 0.7 > R * 0.8) return steer(this.g, inp, h.spec.stand ? this.g.pos(h.spec.stand) : p, this.st);
     aimBot(this.g, inp, p);
@@ -285,7 +338,7 @@ class Shape extends Task {
 // until its drive is spent. fronts: [{ b | th, key, to, time, delay }]
 class Oppose extends Task {
   start() {
-    this.fronts = this.b.fronts.map((s, i) => { const h = handle(this.g, { range: 200, cone: 0.5, ...s }); h.from = h.get(); h.u = 0; h.life = 1; h.delay = s.delay ?? i * (this.b.gap ?? 5); h.off = true; if (h.b) h.b.keep = true; return h; });
+    this.fronts = this.b.fronts.map((s, i) => { const h = handle(this.g, { range: 200, cone: 0.5, ...s }); h.from = h.get(); h.u = 0; h.life = 1; h.age = 0; h.surge = 0; h.surges = s.surge ?? (this.b.surge ?? !this.g.o.assist); h.delay = s.delay ?? i * (this.b.gap ?? 5); h.off = true; if (h.b) h.b.keep = true; return h; });
     this.handles = this.fronts; this.lost = 0; this.saved = 0; this.allow = this.b.allow ?? 1; this.st = {}; this.moves = !!this.b.stay;
     this.g.intensity = 0.8;
   }
@@ -294,11 +347,19 @@ class Oppose extends Task {
     if (down && h && !h.done && T.will > 1) {
       if (T.held !== h) T.grab(h);
       T.spend(F.opposeWillPerSec * dt);
-      const k = (1 + this.g.ease) * (1 + T.extra * 0.5);
-      h.life -= dt * k / (h.spec.hold || this.b.hold || 2.6);
-      h.u = Math.max(0, h.u - dt * 0.25 * k);
-      T.exert(dt, h.aim(), 1, 'tuneStrain'); if (T.beam) { T.beam.kind = 'clash'; T.beam.clash = 0.4 + 0.5 * (1 - h.life); }
-      this.g.cam.shake = Math.max(this.g.cam.shake, 0.18);
+      const k = (1 + this.g.ease) * (1 + T.extra * 0.5), g = this.g;
+      const hold = (h.spec.hold || this.b.hold || 2.6) * F.opposeHoldMul;
+      if (h.surges && h.life < F.surgeAt) { h.surges = false; h.surge = F.surgeSec * (1 - g.ease * 0.5); g.sfx('tuneCharge', h.aim()); g.sfx('groan', h.aim()); g.shake(0.3); shed(g, h, 'crumble', 0.8); }
+      if (h.surge > 0) {
+        // the machines bear down; a counter breaks the surge, patience outlasts it
+        h.surge -= dt; h.life -= dt * k * F.surgeMul / hold; h.u = Math.min(0.9, h.u + dt * 0.06);
+        if (inp.useP) { h.surge = 0; h.life -= 0.2; h.u = Math.max(0, h.u - 0.1); this.bonus += F.scorePerfect; g.sfx('tunePush', h.aim()); g.sfx('impact', h.aim(), 0.7); g.hitStop(); g.shake(0.35); g.emit('act', { a: this.me, name: 'tuneBurst' }); g.emit('fx', { name: 'shockwave', pos: h.aim(), scale: h.b ? 3 : 1 }); g.note('Thrown back', 1.2); }
+      } else {
+        h.life -= dt * k / hold;
+        h.u = Math.max(0, h.u - dt * 0.12 * k);
+      }
+      T.exert(dt, h.aim(), 1, 'tuneStrain'); if (T.beam) { T.beam.kind = 'clash'; T.beam.clash = h.surge > 0 ? 0.25 : 0.4 + 0.5 * (1 - h.life); }
+      this.g.cam.shake = Math.max(this.g.cam.shake, h.surge > 0 ? 0.3 : 0.18);
       if (h.life <= 0) { h.done = true; this.saved++; T.drop(); T.will = Math.min(F.willMax, T.will + 30); this.g.stats.tuned++; this.g.sfx('clash', h.aim()); this.g.emit('fx', { name: 'shockwave', pos: h.aim(), scale: h.b ? 4 : 1 }); this.g.shake(0.4); this.g.hitStop(); const u0 = h.u; this.g.tweens.push(this.g.tween(1.2, u => h.put(lerp(h.from, h.spec.to, u0 * (1 - u))))); this.play(h.spec.then || (this.saved === 1 ? this.b.first : null), true); this.bonus += F.scorePerfect; }
     } else if (T.held) T.drop();
     return true;
@@ -309,7 +370,15 @@ class Oppose extends Task {
       if (h.done) continue;
       if (this.t < h.delay) continue;
       if (h.off) { h.off = false; this.g.sfx('groan', h.aim()); this.play(h.spec.begin, true); if (h.spec.style2 && h.b) h.b.style2 = h.spec.style2; }
-      if (this.g.tuner.held !== h) h.u += dt / ((h.spec.time || this.b.time || 16) * (1 + this.g.ease));
+      const time = (h.spec.time || this.b.time || 16) * (1 + this.g.ease);
+      if (h.age === 0) shed(this.g, h, 'riseDust');
+      h.age += dt;
+      if (this.g.tuner.held !== h) {
+        h.u += dt / time; h.surge = Math.max(0, h.surge - dt);
+        // seized buildings lurch at first, so that the threat can be seen; the whole span is unchanged
+        if (h.age < F.opposeLurchSec && time > 8) h.u += dt * F.opposeLurch / F.opposeLurchSec;
+        else if (time > 8) h.u -= dt / time * F.opposeLurch;
+      }
       h.put(lerp(h.from, h.spec.to, clamp(h.u, 0, 1)));
       if (h.b) { h.b.glow = this.g.tuner.target === h ? 1 : 0.5; h.b.strain = Math.max(h.b.strain, 0.3); }
       if (h.u >= 1) { h.done = true; h.lostIt = true; this.lost++; if (h.b) h.b.glow = 0; this.g.sfx('crash', h.aim()); this.g.shake(0.4); this.play(h.spec.lost, true); if (this.lost > this.allow) { this.g.fail(this.b.lost || 'The machines had their way.'); return false; } }
@@ -317,11 +386,12 @@ class Oppose extends Task {
     return this.fronts.every(h => h.done);
   }
   end() { super.end(); for (const h of this.fronts || []) if (h.b) { h.b.glow = 0; h.b.held = 0; } this.g.intensity = 0.3; }
-  prompt() { const T = this.g.tuner; return T.held ? { key: 'tune', hold: true, text: 'Hold it back' } : T.target ? { key: 'tune', hold: true, text: T.will < 5 ? 'Gather your will' : 'Resist the machines' } : null; }
+  get heaving() { return this.g.tuner.held?.surge > 0; }
+  prompt() { const T = this.g.tuner; return T.held ? (T.held.surge > 0 ? { key: 'tune', hold: true, text: 'They push back. Hold on', alt: 'Counter' } : { key: 'tune', hold: true, text: 'Hold it back' }) : T.target ? { key: 'tune', hold: true, text: T.will < 5 ? 'Gather your will' : 'Resist the machines' } : null; }
   marks() { return this.fronts.filter(h => !h.done && !h.off).map(h => ({ p: h.b ? [h.b.x, h.b.top + 2, h.b.z] : h.aim(), kind: 'danger', v: h.u })); }
-  meter() { const h = this.g.tuner.held; return h ? { label: 'Their grip', v: h.life, warn: true } : { label: 'Held', v: this.saved / this.fronts.length, text: `${this.saved} / ${this.fronts.length}` }; }
+  meter() { const h = this.g.tuner.held; return h ? { label: h.surge > 0 ? 'They surge' : 'Their grip', v: h.life, warn: true } : { label: 'Held', v: this.saved / this.fronts.length, text: `${this.saved} / ${this.fronts.length}` }; }
   skip() { for (const s of this.b.fronts) this.g.runNow(s.then); this.g.runNow(this.b.first); }
-  bot(inp) { const h = this.g.tuner.held || this.fronts.filter(f => !f.done && !f.off).sort((a, b) => b.u - a.u)[0]; if (!h) return; aimBot(this.g, inp, h.aim()); if (this.g.tuner.target === h || this.g.tuner.held) press(inp, 'tune'); }
+  bot(inp) { const h = this.g.tuner.held || this.fronts.filter(f => !f.done && !f.off).sort((a, b) => b.u - a.u)[0]; if (!h) return; aimBot(this.g, inp, h.aim()); if (this.g.tuner.target === h || this.g.tuner.held) press(inp, 'tune'); if (h.surge > 0 && h.surge < F.surgeSec * 0.6) inp.useP = true; }
 }
 
 export const TASKS = { cut: Cut, do: Do, choose: Choose, go: Go, find: Find, tune: Tune, shape: Shape, oppose: Oppose };

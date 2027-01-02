@@ -24,12 +24,17 @@ export const F = {
   willMax: 100, willRegenPerSec: 14, willRegenDelaySec: 0.8,
   chargeSec: 1.6, chargeDecayPerSec: 0.35, tuneRangeM: 9, tuneRangeOutM: 70, tuneConeRad: 0.6,
   shapeMps: 7, shapeAccelSec: 0.35, shapeTolM: 1.2, shapeWillPerSec: 0,
-  opposeWillPerSec: 9,
+  // a building shaped toward a goal takes about this long to travel, snags on the way and can be heaved free
+  shapeMinSec: 3.4, shapeMaxSec: 6, shapeManySec: 2, snagAt: 0.45, snagSec: 1.3, snagMul: 0.12, heaveBoost: 1.7, heaveBoostSec: 1.2, dragPerSec: 0.08,
+  opposeWillPerSec: 9, opposeHoldMul: 1.5, opposeLurch: 0.16, opposeLurchSec: 1.4, surgeAt: 0.55, surgeSec: 1.4, surgeMul: 0.2,
   shoveCost: 18, shoveRangeM: 9, shoveConeRad: 0.9, shoveMps: 11, shoveCooldownSec: 0.45, shoveDamage: 34,
   hurlCost: 7, hurlCooldownSec: 0.55, hurlMps: 28, hurlDamage: 14, hurlRadiusM: 1.4, seizeCost: 15, returnDamage: 45,
   duelRockMps: 14, duelRockDamage: 12, duelWindupSec: 0.9, duelGapSec: 3.4, duelWaveDamage: 16, duelFlyMul: 1.9,
   shieldWillPerSec: 10, parryWindowMs: 280,
-  clashPushPerSec: 0.32, clashPerPress: 0.035,
+  clashPushPerSec: 0.32, clashPerPress: 0.012, clashPressGapSec: 0.25, clashPace: 0.7,
+  clashSurgeGapSec: 3.2, clashGatherSec: 0.7, clashSurgeSec: 1.1, clashSurgeMul: 2, clashCounter: 0.13,
+  duelGuardSec: 9, duelGuardMul: 0.25, duelBreakSec: 2.2, duelOpenSec: 2.5, duelOpenMul: 1.5,
+  foeBraceSec: 1.1, foeBraceMul: 0.5, foeCounterMul: 1.5,
 
   // fighting
   healthMax: 100, mercySec: 1.0, lastSliver: 0.2, lastSliverMul: 0.5, regenPerSec: 6, regenDelaySec: 4,

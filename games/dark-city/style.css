@@ -104,6 +104,7 @@ select { font: inherit; font-size: 16px; background: #1a1f19; color: var(--pale)
 #caption { font-family: Type, monospace; background: rgba(8, 10, 8, .6); padding: 6px 12px; } #hint { color: var(--cold); }
 #prompt { display: flex; align-items: center; gap: 10px; background: var(--glass); border: 1px solid var(--line); padding: 7px 14px; font-weight: 600; }
 #prompt.tune { border-color: var(--cold); color: #d8e8f8; } #palt { color: var(--dim); font-weight: 400; font-size: .88em; } #palt:empty, #pkey:empty { display: none; }
+#prompt.urgent { border-color: #ffb060; box-shadow: 0 0 18px rgba(255, 160, 70, .45); } #prompt.urgent #palt { color: #ffc878; font-weight: 600; font-size: 1em; }
 #subs { background: rgba(5, 7, 6, .62); padding: 6px 16px 8px; font-size: calc(1.2em); line-height: 1.35; max-width: 100%; }
 #who { display: block; font: 600 .62em/1.6 Geo, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); } #who:empty { display: none; }
 #subs.inner #line { font-style: italic; color: #d6dcea; }

@@ -100,7 +100,14 @@ class Fight extends Task {
     g.emit('act', { a: me, name: this.b.melee ? 'punch' : 'tuneBurst' });
     g.sfx(this.b.melee ? 'whoosh' : 'tunePush', me.p);
     if (!this.b.melee) { const h = me.head(); g.emit('fx', { name: 'shockwave', pos: [h[0] + Math.sin(me.yaw), h[1] - 0.3, h[2] + Math.cos(me.yaw)], dir: [Math.sin(me.yaw), 0, Math.cos(me.yaw)], scale: 0.8 }); me.tune = 1; T.strain = 1; }
-    if (best) { if (this.b.melee) g.sfx('punch', best.a.p); this.damage(best, (this.b.dmg || F.shoveDamage) * (weak ? 0.5 : 1) * (best.armor && !this.b.melee ? best.armor : 1), me.p); }
+    if (best) {
+      if (this.b.melee) g.sfx('punch', best.a.p);
+      // a blow that meets an attack lands hard; blows hammered into a bracing foe do less
+      const open = best.s === 'wind' || best.s === 'cast', mul = g.o.assist || this.b.spare ? 1 : open ? F.foeCounterMul : best.brace > 0 ? F.foeBraceMul : 1;
+      if (open && mul > 1) { this.bonus += 10; g.note('Caught off guard', 1); }
+      best.brace = F.foeBraceSec;
+      this.damage(best, (this.b.dmg || F.shoveDamage) * mul * (weak ? 0.5 : 1) * (best.armor && !this.b.melee ? best.armor : 1), me.p);
+    }
   }
   hitMe(n, f) {
     const g = this.g;
@@ -119,7 +126,7 @@ class Fight extends Task {
     let tokens = this.foes.filter(f => f.s === 'wind' || f.s === 'cast').length;
     const maxTok = this.b.tokens || F.foeTokens;
     for (const f of this.foes) {
-      const a = f.a; f.t -= dt; f.cd -= dt;
+      const a = f.a; f.t -= dt; f.cd -= dt; f.brace = (f.brace || 0) - dt;
       if (f.s === 'dead') { f.downT = (f.downT || 0) + dt; if (Math.abs(a.knock[0]) + Math.abs(a.knock[1]) > 0.1) drive(a, g.world, 0, 0, dt, { keepYaw: true }); a.speed = 0; if (f.downT > 0.9 && a.down) { a.pose = 'lie'; a.down = false; } continue; }
       if (f.s === 'wait') { if (f.t <= 0 || (!this.alive.length)) { f.s = 'stalk'; a.show = true; a.warped++; g.emit('fx', { name: 'ripple', pos: a.head() }); g.sfx('alienClick', a.p); } continue; }
       const d = dist2(a.p, me.p), sp = (f.speed || F.foeSpeedMps) * (1 - g.ease * 0.4);
@@ -324,21 +331,36 @@ class Follow extends Task {
 
 // ---------------------------------------------------------------- a contest of wills
 class Clash extends Task {
-  start() { this.moves = true; this.v = this.b.from ?? 0.4; this.foe = this.b.foe ? this.g.actor(this.b.foe) : null; this.n = 0; if (this.b.cam) this.g.exec({ cam: this.b.cam }); this.g.intensity = 1; this.g.sfx('clash'); if (this.me && !this.b.keepPose) this.me.pose = this.me.fly ? 'floatTune' : 'tuneStrain'; if (this.foe) { this.foe.pose = this.foe.fly ? 'floatTune' : 'tunePush'; this.foe.tuning = 1; } }
+  start() { this.moves = true; this.v = this.b.from ?? 0.4; this.foe = this.b.foe ? this.g.actor(this.b.foe) : null; this.n = 0; this.next = 2; this.gather = 0; this.surge = 0; this.gap = 0; this.kick = 0; if (this.b.cam) this.g.exec({ cam: this.b.cam }); this.g.intensity = 1; this.g.sfx('clash'); if (this.me && !this.b.keepPose) this.me.pose = this.me.fly ? 'floatTune' : 'tuneStrain'; if (this.foe) { this.foe.pose = this.foe.fly ? 'floatTune' : 'tunePush'; this.foe.tuning = 1; } }
   tune(dt, inp, down) {
     const g = this.g, T = g.tuner, k = (1 + g.ease) * (1 + T.extra * 0.5);
-    const surge = 0.75 + 0.5 * Math.max(0, Math.sin(this.t * 1.7));
-    const push = (this.b.push || 0.11) * surge * (1 - g.ease * 0.5);
-    let gain = down ? F.clashPushPerSec * 0.62 * k : 0;
-    if (inp.useP || inp.tuneP) { gain = 0; this.v += F.clashPerPress * k; }
-    this.v = clamp(this.v + (gain - push * (this.t < 1 ? 0.3 : 1)) * dt, 0, 1);
-    const to = this.foe ? this.foe.head() : g.aim(this.b.at);
+    const to = this.foe ? this.foe.head() : g.aim(this.b.at), from = this.me.head();
+    const mid = () => from.map((c, i) => c + (to[i] - c) * (0.15 + this.v * 0.7));
+    // Now and then the other will gathers and surges. Answer the surge to turn it.
+    if (!g.o.assist) {
+      if (this.surge > 0) { this.surge -= dt; if (this.surge <= 0) { this.next = F.clashSurgeGapSec; g.shake(0.3); } }
+      else if (this.gather > 0) { this.gather -= dt; if (this.gather <= 0) { this.surge = F.clashSurgeSec * (1 + g.ease); g.sfx('clash', to, 0.7); g.shake(0.4); g.emit('fx', { name: 'arc', pos: to, to: mid(), scale: this.me.fly ? 3 : 1 }); } }
+      else if ((this.next -= dt) <= 0) { this.gather = F.clashGatherSec; g.sfx('tuneCharge', to, 0.8); if (this.foe) this.foe.tremble = 1; }
+      if (this.foe) this.foe.tremble = this.gather > 0 || this.surge > 0 ? 1 : 0;
+    }
+    const wave = 0.75 + 0.5 * Math.max(0, Math.sin(this.t * 1.7));
+    const push = (0.11 + ((this.b.push || 0.11) - 0.11) * 0.5) * wave * (1 - g.ease * 0.5) * (this.surge > 0 ? F.clashSurgeMul : 1);
+    const gain = down ? F.clashPushPerSec * 0.62 * k : 0;
+    this.gap -= dt; this.kick = damp(this.kick, 0, 6, dt);
+    if (inp.useP || inp.tuneP) {
+      if (this.surge > 0 || this.gather > 0 && this.gather < 0.15) {
+        this.surge = this.gather = 0; this.next = F.clashSurgeGapSec; this.v += F.clashCounter * k; this.kick = 1; this.bonus += F.scorePerfect / 2;
+        g.sfx('tunePush'); g.sfx('impact', null, 0.6); g.hitStop(); g.shake(0.45); g.emit('fx', { name: 'shockwave', pos: mid(), scale: this.me.fly ? 4 : 1.5 }); g.note('Turned against them', 1.2);
+      } else if (this.gap <= 0) { this.gap = F.clashPressGapSec; this.v += F.clashPerPress * k; this.kick = Math.max(this.kick, 0.3); }
+    }
+    const net = gain - push * (this.t < 1 ? 0.3 : 1);
+    this.v = clamp(this.v + net * (net > 0 ? F.clashPace : 1) * dt, 0, 1);
     T.busy = true; T.exert(dt, to, 1, 'tuneStrain'); if (this.me.pose) this.me.overlay = null;
-    T.beam = { from: this.me.head(), to, power: 1, kind: 'clash', clash: 0.15 + this.v * 0.7 };
+    T.beam = { from, to, power: 1, kind: 'clash', clash: clamp(0.15 + this.v * 0.7 + this.kick * 0.08 - (this.surge > 0 ? 0.08 : 0), 0.05, 0.95) };
     return true;
   }
   update(dt) {
-    const g = this.g; this.t += dt; g.cam.shake = Math.max(g.cam.shake, 0.25);
+    const g = this.g; this.t += dt; g.cam.shake = Math.max(g.cam.shake, this.surge > 0 ? 0.4 : 0.25);
     if (this.b.drive) { const t = g.thing(this.b.drive); t.v = this.v; syncThing(t); }
     this.b.each?.(g, this.v, dt);
     const steps = this.b.steps || []; if (this.n < steps.length && this.v > 0.4 + 0.6 * (this.n + 1) / (steps.length + 1)) this.play(steps[this.n++], true);
@@ -346,11 +368,12 @@ class Clash extends Task {
     if (this.v >= 1) { g.sfx('clash'); g.shake(0.8); g.hitStop(F.killStopMs); g.emit('fx', { name: 'shockwave', pos: this.foe ? this.foe.head() : g.aim(this.b.at), scale: 3 }); g.emit('flash', { k: 0.5 }); g.stats.tuned++; return true; }
     return false;
   }
-  end() { super.end(); if (this.me && !this.b.keepPose) this.me.pose = this.me.fly ? 'float' : null; if (this.foe) { this.foe.tuning = 0; this.foe.pose = this.foe.fly ? 'float' : null; } if (this.b.cam) this.g.cam.shot = null; }
+  end() { super.end(); if (this.me && !this.b.keepPose) this.me.pose = this.me.fly ? 'float' : null; if (this.foe) { this.foe.tuning = 0; this.foe.tremble = 0; this.foe.pose = this.foe.fly ? 'float' : null; } if (this.b.cam) this.g.cam.shot = null; }
   skip() { if (this.b.drive) { const t = this.g.thing(this.b.drive); t.v = 1; syncThing(t); } for (const s of this.b.steps || []) this.g.runNow(s); }
-  prompt() { return { key: 'tune', hold: true, text: this.b.label || 'Overpower', alt: 'Push harder' }; }
-  meter() { return { label: this.b.unit || 'Clash of wills', v: this.v, clash: true }; }
-  bot(inp) { inp.tune = true; if ((this.k = (this.k || 0) + 1) % 8 === 0) inp.useP = true; }
+  get heaving() { return this.surge > 0; }
+  prompt() { return this.surge > 0 ? { key: 'tune', hold: true, text: 'Hold fast', alt: 'Counter now!' } : { key: 'tune', hold: true, text: this.b.label || 'Overpower', alt: this.gather > 0 ? 'Get ready' : 'Push harder' }; }
+  meter() { return { label: this.surge > 0 ? 'Counter!' : this.gather > 0 ? 'Their will gathers' : this.b.unit || 'Clash of wills', v: this.v, clash: true, warn: this.surge > 0 || this.gather > 0 }; }
+  bot(inp) { inp.tune = true; if (this.surge > 0 ? this.surge < F.clashSurgeSec * 0.7 : this.gather <= 0 && (this.k = (this.k || 0) + 1) % 16 === 0) inp.useP = true; }
 }
 
 Object.assign(TASKS, { fight: Fight, sneak: Sneak, chase: Chase, follow: Follow, clash: Clash });
