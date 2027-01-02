@@ -143,7 +143,7 @@ function writeCheque(g) {
     update(dt, inp, g, G) {
       const on = !!(inp.held || inp.press);
       if (on) { G.v = Math.min(1, G.v + (inp.held ? dt / K.chequeSec : 0.06) * g.ease); if ((G.k -= dt) <= 0) { G.k = 0.4; g.sfx('pen', 0.5, 0.9 + g.rand() * 0.2); } }
-      c.data.v = G.v; c.data.on = on;
+      c.data.v = G.v;
       while (G.i < steps.length && G.v >= steps[G.i][0]) { G.i++; if (G.i < steps.length) g.sfx('tick', 0.5); }
       const q = Math.round(G.v * 30);
       g.hud.panel = panel('chq' + q, 'Cheque no. 199', (x, w, h) => art.cheque(x, w, h, q / 30));
@@ -151,7 +151,7 @@ function writeCheque(g) {
       if (G.v >= 1) { G.hit(G.t < K.chequeSec + 2 ? 2 : 1, 'Signed'); return G.result(); }
     },
     auto: () => ({ held: true }),
-    end() { c.data.v = 1; c.data.on = false; },
+    end() { c.data.v = 1; },
   });
 }
 
@@ -214,6 +214,7 @@ function dunk(g, n) {
       }
       g.hud.track = { kind: 'bar', label: G.under > 0 ? 'Glub' : 'Push up for air', v: G.v, pips: [n, 3] };
       if (G.v >= 1) { G.hit(G.t < 5 ? 2 : 1, 'Air!'); return G.result(); }
+      if (G.t > K.dunkMaxSec) { G.miss('Hauled up'); return G.result(); }
     },
     auto: (g, G) => ({ held: true, press: Math.floor(G.t * 6) !== Math.floor((G.t - g.dt) * 6) }),
     end() {
@@ -332,7 +333,7 @@ export default {
         g.mark('walk');
         say(g, part(g, 'market', 2));
         yield g.go([-1.9, 6.6], 'Take it to the checkout', { r: 1.5, mul: 0.85 });
-        yield cut(g, () => { me.place([-1.95, 8.6, -PI / 2 - 0.2]).hold(null); g.p('c' + RIGHT).place([-3.0, 0.88, 7.3, 1.2]).show(); g.camera(view(g, 'till')); });
+        yield cut(g, () => { me.place([-2.03, 8.6, -PI / 2 - 0.1]).hold(null); g.p('c' + RIGHT).place([-3.0, 0.88, 7.3, 1.2]).show(); g.camera(view(g, 'till')); });
         g.p('c' + RIGHT).move([-3.0, 0.905, 8.45, 1.2], { sec: 1.6 });
         yield 1.2; clerk.act('pick', 0.8); yield 0.5; g.sfx('beep', 0.6); g.sfx('register', 0.5);
         yield heard(g, 12); g.quiet();
@@ -345,11 +346,11 @@ export default {
         yield talk(g, part(g, 'lazy', 0, 1), { 0: [view(g, 'till', 0.12, 8), act('me', 'stretch', 1.4)], keep: true });
         g.mark('cheque');
         const chq = g.p('cheque'); chq.place([-2.48, 0.962, 8.57, PI / 2]).show(); g.sfx('paper', 0.6);
-        me.pose('write');
+        me.pose('signCheque');
         say(g, part(g, 'lazy', 1)); say(g, part(g, 'lost', 0, 1));
-        me.hide(); g.camera(cam([-2.12, 1.4, 8.57], [-2.46, 0.97, 8.57], 45, { dof: 0.3 }));
+        g.camera(cam([-3.3, 1.75, 10.3], [-2.35, 1.3, 8.6], 50, { to: [-3.15, 1.7, 10.1], sec: 8, dof: 0.3 }));
         yield writeCheque(g);
-        yield 0.6; me.show().pose('idle'); g.camera(D);
+        yield 0.6; me.pose('idle'); g.camera(D);
         yield heard(g, 12); g.quiet();
         yield talk(g, part(g, 'lost', 1), { 0: [CL, later(1.2, () => clerk.act('shrug', 1))], 1: [view(g, 'till', 0.1, 4), act('me', 'shrug')], keep: true });
         me.look([tx, ty, tz, 0]); bed(g, 'chopper', 0.12, 1.2);

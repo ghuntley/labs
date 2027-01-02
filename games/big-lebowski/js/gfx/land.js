@@ -60,7 +60,7 @@ async function terrainMaterial(layers, splat, meta, o) {
         if (w.y > 0.01) s += textureGrad(b, p * uTile.y, gdx * uTile.y, gdy * uTile.y).rgb * w.y;
         if (w.z > 0.01) s += textureGrad(c, p * uTile.z, gdx * uTile.z, gdy * uTile.z).rgb * w.z;
         if (w.w > 0.01) s += textureGrad(d, p * uTile.w, gdx * uTile.w, gdy * uTile.w).rgb * w.w; return s; }` : ''}`,
-    frag: `vec2 tp = vWPos.xz; vec2 suv = (tp - uHF.xy) / uHF.z; gdx = dFdx(tp); gdy = dFdy(tp);
+    frag: `vec2 tp = vWPos.xz; vec2 suv = (tp - uHF.xy) / uHF.z; gdx = dFdx(tp) * gfxT.w; gdy = dFdy(tp) * gfxT.w;
       vec4 sp = texture2D(tSplat, suv); float inside = step(0.0, suv.x) * step(suv.x, 1.0) * step(0.0, suv.y) * step(suv.y, 1.0); sp = mix(vec4(0., 0., 0., 1.), sp, inside);
       vec3 nz = texture2D(uNoise, tp * 0.021).rgb, nz2 = texture2D(uNoise, mat2(0.6, 0.8, -0.8, 0.6) * tp * 0.19).rgb;
       vec3 toEye = cameraPosition - vWPos; float tDist = length(toEye); toEye /= tDist;

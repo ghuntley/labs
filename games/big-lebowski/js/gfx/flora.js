@@ -359,7 +359,7 @@ export async function buildGrass(view, land, density, season, frost, ground) {
   extend(m, s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);')
     .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${DIRECT}`)
     .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\ngSSS = vec3(0.2, 0.25, 0.1); gTrans = 0.25;'); });
-  const mesh = new THREE.InstancedMesh(geo, m, N); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData.own = true; mesh.userData.ownMat = true;
+  const mesh = new THREE.InstancedMesh(geo, m, N); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData.own = true; mesh.userData.velocity = false; mesh.userData.ownMat = true;
   const base = ground;
   const R = rng(3), seeds = []; for (let i = 0; i < N; i++) seeds.push([R() * RAD * 2, R() * RAD * 2, R() * 6.28, 0.7 + R() * 0.8, R()]);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = V(), S = V(), C = new THREE.Color(), Y = V(0, 1, 0), F = new THREE.Color(0.42, 0.46, 0.5);

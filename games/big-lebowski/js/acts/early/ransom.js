@@ -1,7 +1,7 @@
 // 5. What Makes a Man
 import lines from './lines/ransom.js';
 import { BAR, PI, act, attach, bed, cam, cover, cut, endure, fadeIn, fadeOut, heard, key, look, near, one, part, pick, pose, pour, rel, roam, roll, say, sip,
-  talk, toward, two, view } from './lib.js';
+  talk, toward, shot, two, view } from './lib.js';
 import * as art from './art.js';
 
 const gfx = () => import('./gfx/common.js');
@@ -72,9 +72,9 @@ export default {
         g.camera(cam([-3.4, 5.6, 15.4], g => [g.me.x, 1.0, g.me.z - 0.4], 50));
         fadeIn(g, 1.2); br.walk([0.5, 12], { speed: 1.9, direct: true }); me.walk([-0.5, 12.8], { speed: 1.9, direct: true });
         yield 3.4;
-        br.place([0.5, 9.5, PI]); me.place([-0.4, 10.4, PI]);
-        g.camera(cam([0.6, 1.5, 2.5], [0, 1.4, 9], 45, { to: [0.4, 1.5, 1.2], sec: 8 }));
-        br.walk('studydoor@-0.5,-0.6', { speed: 1.7, direct: true }); me.walk('studydoor@0.4,-1.4', { speed: 1.7, direct: true });
+        br.place([0.5, 11.5, PI]); me.place([-0.4, 12.3, PI]);
+        g.camera(shot((dt, g) => ({ pos: [0.6, 1.55, Math.max(-0.8, br.z - 4)], at: [0, 1.4, br.z + 0.4], fov: 45 })));
+        br.walk('studydoor@-0.5,-1.6', { speed: 1.5, direct: true }); me.walk('studydoor@0.4,-2.4', { speed: 1.5, direct: true });
         const fire = g.pos('fire');
         const byFire = { ...g.rel(fire, 0, -0.3), ry: fire.ry };
         leb.place(byFire);

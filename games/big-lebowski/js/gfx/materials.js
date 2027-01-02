@@ -5,6 +5,7 @@ import * as THREE from './three.js';
 import { tex, using, draws } from './assets.js';
 import { META } from './meta.js';
 import { SURF, KINDS } from './surfaces.js';
+import { SHARED, TEMPORAL_PARS } from './hooks.js';
 export { SURF };
 
 const blank3 = (() => { const t = new THREE.Data3DTexture(new Uint8Array([0, 0, 128, 255]), 1, 1, 1); t.needsUpdate = true; return t; })();
@@ -138,6 +139,7 @@ vFogDepth = - mvPosition.z; vFogW = (mvPosition.xyz - vec3(0.0)) * mat3(viewMatr
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor + fogSun * s, f); }
 #endif`;
   for (const k in THREE.ShaderLib) Object.assign(THREE.ShaderLib[k].uniforms, fogU);
+  Object.assign(SHARED, fogU);
   const add = THREE.Object3D.prototype.add;
   THREE.Object3D.prototype.add = function (...objs) {
     for (const o of objs) o?.traverse?.(c => { if (c.material) [].concat(c.material).forEach(linkFog); });
@@ -159,7 +161,7 @@ export function linkFog(m) {
 // Hooks shared light and custom code into a built-in material.
 export function patch(m, { key = '', vert = '', vhead = '', frag = '', fhead = '', light = '', pre = '', uniforms = {}, bake = true, vol = false } = {}) {
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, G, fogU, uniforms);
+    Object.assign(s.uniforms, G, fogU, { gfxT: SHARED.gfxT }, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${COMMON}\n${VOL_PARS}\n${bake ? 'attribute vec4 bake;' : ''}\n${vhead}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvBake = ${bake ? 'bake' : 'vec4(1.0, 0.0, 0.0, 0.0)'}; vLDir = vec3(0.0);\n${vert}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -171,7 +173,7 @@ export function patch(m, { key = '', vert = '', vhead = '', frag = '', fhead = '
       ${vol ? `if (uWear.w > 0.5) { vec3 q = volAt(vWPos + inverseTransformDirection(transformedNormal, viewMatrix) * 0.25);
         vLDir = texture(tDir, q).xyz * 2.0 - 1.0;
         if (vBake.y + vBake.z <= 0.0) vBake.yz = texture(tVol, q).xy * vBake.x; }` : ''} }`);
-    let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${COMMON}\n${fhead}`)
+    let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${TEMPORAL_PARS}\n${COMMON}\n${fhead}`)
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${IND_PARS}`);
     f = f.replace('#include <color_fragment>', `#include <color_fragment>\n${frag}`);
     f = f.replace('#include <lights_fragment_end>', `vec3 gP = vWPos; vec3 gE = uBake * vBake.y + uBake2 * vBake.z; vec3 gL = vLDir; float gAO = vBake.x;
@@ -283,9 +285,10 @@ function surfMain(o) {
     }
     uv = uv0 + offM * gs;
   }` : ''}
-  ${o.pom ? `vec4 sampledDiffuseColor = textureGrad(map, uv, gx, gy);
-  vec3 pk = textureGrad(normalMap, uv, gx, gy).xyz;
-  vec3 hm = textureGrad(tH, uv, gx, gy).xyz;` : `vec4 sampledDiffuseColor = texture2D(map, uv);
+  ${o.pom ? `vec2 bx = gx * gfxT.w, by = gy * gfxT.w;
+  vec4 sampledDiffuseColor = textureGrad(map, uv, bx, by);
+  vec3 pk = textureGrad(normalMap, uv, bx, by).xyz;
+  vec3 hm = textureGrad(tH, uv, bx, by).xyz;` : `vec4 sampledDiffuseColor = texture2D(map, uv);
   vec3 pk = texture2D(normalMap, uv).xyz;
   vec3 hm = texture2D(tH, uv).xyz;`}
   float sRough = pk.b;

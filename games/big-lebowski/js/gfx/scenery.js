@@ -199,6 +199,7 @@ export function sparkMaterial(light, scale = 400) {
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` });
+  m.userData.reactive = false; // points of light ride with the scenery they belong to
   return m;
 }
 

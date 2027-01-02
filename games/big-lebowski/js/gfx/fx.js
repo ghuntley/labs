@@ -47,6 +47,7 @@ class Pool {
     g.setAttribute('aCol', this.col); g.setAttribute('aSR', this.sr);
     const m = new THREE.ShaderMaterial({ vertexShader: PVS, fragmentShader: PFS, fog: true, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
       uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...fogU, uNoise: G.uNoise, uTime: G.uTime, uAdd: { value: add ? 1 : 0 } } });
+    m.userData.reactive = add ? true : 0.4;
     this.mesh = new THREE.InstancedMesh(g, m, max); this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.renderOrder = add ? 6 : 5;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   }
@@ -100,6 +101,7 @@ export class FX {
         void main(){ float f = pow(abs(dot(normalize(vN), normalize(vV))), 2.0); float l = smoothstep(0.0, 0.5, vUv.y) * (1.0 - smoothstep(0.85, 1.0, vUv.y));
         float n = texture2D(uNoise, vec2(vUv.x * 2.0 + uTime * 0.01, vUv.y * 0.5 - uTime * 0.02)).r;
         gl_FragColor = vec4(uC * f * l * (0.4 + n) * smoothstep(1.0, 5.0, length(vV)), 1.0); }` });
+    m.userData.reactive = false;
     const o = new THREE.Mesh(g, m); o.position.set(...e.p); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d); o.renderOrder = 7; o.visible = e.on;
     if (e.sun && (this.v.look.night || this.v.look.sunI < 1.5 || (this.v.ins && !this.v.ins.sun))) o.visible = false;
     this.v.world.add(o); this.objs.push(o); e.obj = o;
@@ -110,6 +112,7 @@ export class FX {
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uC: { value: c }, uS: { value: e.s } },
       vertexShader: 'uniform float uS; varying vec2 vUv; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(0.,0.,0.,1.); mv.xy += position.xy * uS; gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'uniform vec3 uC; varying vec2 vUv; void main(){ float r = max(0.0, 1.0 - length(vUv - .5) * 2.0); gl_FragColor = vec4(uC * r * r * r, 1.0); }' });
+    m.userData.reactive = false;
     const o = new THREE.Mesh(g, m); o.position.set(...e.p); o.frustumCulled = false; o.renderOrder = 7; o.visible = e.on; this.v.world.add(o); this.objs.push(o); e.obj = o;
   }
 

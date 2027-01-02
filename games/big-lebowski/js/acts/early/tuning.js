@@ -9,7 +9,7 @@ export const K = {
   weedPickMul: 1.8, weedBumpKeep: 0.45, weedCamDistM: 3.8, weedCamHeightM: 1.9, weedCamDropM: 1.6, weedCamPerSec: 5, weedStreetMps: 10, weedSandMul: 0.75, weedWaitMul: 0.75,
 
   // the dunking
-  dunkHoldSec: 1.2, dunkRisePerSec: 0.22, dunkSinkPerSec: 0.35, dunkPerPress: 0.05, dunkDriftPerSec: 0.1, rushMps: 2.3, braceWindowM: 1.1, chequeSec: 7,
+  dunkHoldSec: 1.2, dunkRisePerSec: 0.22, dunkSinkPerSec: 0.35, dunkPerPress: 0.05, dunkDriftPerSec: 0.1, dunkMaxSec: 10, rushMps: 2.3, braceWindowM: 1.1, chequeSec: 7,
 
   // keeping cool under a tirade
   coolDrainPerSec: 0.07, coolGainPerSec: 0.3, coolJab: 0.22, coolJabHeld: 0.07,

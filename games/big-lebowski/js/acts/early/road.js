@@ -8,10 +8,10 @@ export class Cruise {
     Object.assign(this, { x: o.x, z: o.z, lo: o.lo, hi: o.hi, cruise: o.cruise || K.driveCruiseMps, max: o.max || K.driveMaxMps, ease: o.ease || 1, traffic: o.traffic || [] });
     this.v = o.v ?? this.cruise; this.vx = 0; this.mercy = 0; this.events = [];
   }
-  // inp: { x, y, held }
+  // inp: { x, y, held, run, thumb }. A thumb on the glass always pushes forward a little; a pad's trigger sets `run`.
   step(dt, inp = {}) {
     this.events = []; this.mercy -= dt;
-    const y = inp.y || 0, boost = inp.held || (!inp.thumb && y > 0.5);
+    const y = inp.y || 0, boost = inp.held || ((!inp.thumb || inp.run) && y > 0.5);
     let want = y < -0.3 ? this.cruise * K.driveBrakeMul : boost ? this.max : this.cruise;
     this.v = damp(this.v, want, want < this.v ? K.driveBrakePerSec : K.driveAccelPerSec, dt);
     this.vx = damp(this.vx, (inp.x || 0) * K.driveSteerMps, K.driveSteerPerSec, dt);

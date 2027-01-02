@@ -26,16 +26,10 @@ export default chapter((S, g, B) => {
         // only the printed slip of the drawing
         tex.repeat.set(1, 0.75); tex.offset.set(0, 0.125);
         const slip = mesh(new THREE.PlaneGeometry(0.18, 0.09).rotateX(-Math.PI / 2), lit('#ffffff', { map: tex, roughness: 0.8 }), 0, 0.013, 0);
-        const pen = B.group(B.cyl(0.005, 0.005, 0.13, '#2050c0', 0, 0.075, 0, {}, 8), B.cyl(0.001, 0.005, 0.012, '#dddddd', 0, 0.006, 0, {}, 8));
-        pen.rotation.set(0.35, 0, -0.3); pen.scale.setScalar(0.8);
-        G.add(book, slip, pen); let seen = -1;
+        G.add(book, slip); let seen = -1;
         G.userData.update = (dt, p) => {
           const v = Math.round((p.data.v || 0) * 40);
           if (v !== seen) { seen = v; tex.redraw((c, w, h) => cheque(c, w, h, v / 40)); }
-          const u = p.data.v || 0, t = S.v.time;
-          pen.visible = u < 1;
-          const row = u < 0.3 ? [0.05, -0.03] : u < 0.5 ? [-0.03, 0] : u < 0.6 ? [-0.02, 0.012] : [0.005 + (u - 0.6) / 0.4 * 0.07, 0.028];
-          pen.position.set(row[0] + Math.sin(t * 17) * 0.006, 0.014 + (p.data.on ? 0 : 0.01), row[1] + Math.cos(t * 13) * 0.004);
         };
         return B.keep(G);
       },
