@@ -163,7 +163,10 @@ def finish(q, script, dst):
         c = CAST[p['who']]; fx = c.get('fx') or CAST[voice(p['who'])].get('fx')
         st = c.get('shift', 0)
         if c.get('top') and r.get('f0'): st = max(st / 2, min(st, 12 * math.log2(c['top'] / r['f0'])))   # keep raised takes from squeaking
-        sf.write(f'{dst}/{jid}.wav', F.finish(x, j['db'], fx, most=j['gap'], st=round(st, 1), fx2=l.get('filter') or None), F.OUT)
+        dry = [] if i == 0 and (st or fx or l.get('filter')) else None
+        sf.write(f'{dst}/{jid}.wav', F.finish(x, j['db'], fx, most=j['gap'], st=round(st, 1), fx2=l.get('filter') or None, dry=dry), F.OUT)
+        if dry: sf.write(f'{dst}/{jid}.dry.wav', dry[0], F.OUT)
+        elif os.path.exists(f'{dst}/{jid}.dry.wav'): os.remove(f'{dst}/{jid}.dry.wav')
         return dict(id=jid, who=p['who'], emo=p['emo'], k=p['k'], takes=len(takes), take=f'{ph}:{k}', **{a: b for a, b in r.items() if a not in ('attr', 'at', 'n')})
     with ThreadPoolExecutor(6) as ex: report = [r for r in ex.map(one, parts(script)) if r]
     json.dump(report, open(f'{dst}/report.json', 'w'))

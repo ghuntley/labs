@@ -22,3 +22,4 @@ export const first_chapter_is_finished = eventually(() => ui.current.done === 'd
 export const second_chapter_follows = eventually(() => ui.current.ch === 'royal-duties' && ui.current.beat >= 1).within(85, 'seconds');
 export const chapter_chosen_from_the_list = eventually(() => ui.current.ch === 'frog-king').within(100, 'seconds');
 export const live_brawl_begins = eventually(() => ui.current.ch === 'brawl-v1' && ui.current.net === 'live' && ui.current.act === 'brawl').within(115, 'seconds');
+export const cast_appears_on_stage = eventually(() => ui.current.figs > 0).within(60, 'seconds');

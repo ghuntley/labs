@@ -22,7 +22,7 @@ def longest_gap(a):
     for q in quiet: run = run + 1 if q else 0; best = max(best, run)
     return best / 100
 
-def squeeze(a, most=0.9):
+def squeeze(a, most=0.9, mask=False):
     """Shortens dead air inside a take."""
     e = envelope(a); quiet = e < np.percentile(e, 95) - 38; keep = np.ones(len(a), bool); i = 0
     while i < len(e):
@@ -33,7 +33,7 @@ def squeeze(a, most=0.9):
                 h = int(most * 50); keep[(i + h) * 441:(j - h) * 441] = False
             i = j
         else: i += 1
-    return a[keep]
+    return keep if mask else a[keep]
 
 def loudness(a):
     x = a if len(a) > SR * 0.5 else np.tile(a, int(SR * 0.6 / max(1, len(a))) + 1)
@@ -61,12 +61,12 @@ def double(a, ms, hz, depth=3):
     n = np.arange(len(a)); d = (ms + depth * np.sin(2 * np.pi * hz * n / SR)) * SR / 1000
     return np.interp(n - d, n, a, left=0).astype(np.float32)
 
-def shift(a, st):
+def shift(a, st, dry=False):
     """Moves pitch and timbre together, keeping most of the original pace."""
     if not st: return a
     import subprocess
     k = 2 ** (st / 12); tempo = k ** 0.3
-    af = f'asetrate={int(SR * k)},aresample={SR},rubberband=tempo={tempo / k:.4f}'
+    af = f'rubberband=tempo={tempo:.4f}' if dry else f'asetrate={int(SR * k)},aresample={SR},rubberband=tempo={tempo / k:.4f}'
     b = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', af, '-f', 'f32le', '-ar', str(SR), '-'], input=a.astype('<f4').tobytes(), capture_output=True, check=True).stdout
     return np.frombuffer(b, np.float32).copy()
 
@@ -80,10 +80,15 @@ def effect(a, fx):
     if fx == 'megaphone': return np.tanh(filt(a, 'band', [500, 3500], 2) * 4) / 4
     return a
 
-def finish(a, db=0.0, fx=None, most=1.0, st=0, fx2=None):
-    a = np.nan_to_num(np.asarray(a, np.float32))
-    a = shift(filt(a, 'high', 70), st)
-    s, e = bounds(a); a = squeeze(a[s:e], most)
+def finish(a, db=0.0, fx=None, most=1.0, st=0, fx2=None, dry=None):
+    """dry: a list that receives the uncoloured voice on the same timeline, for alignment."""
+    a = filt(np.nan_to_num(np.asarray(a, np.float32)), 'high', 70)
+    d = shift(a, st, True) if dry is not None and st else a
+    a = shift(a, st)
+    s, e = bounds(a); keep = squeeze(a[s:e], most, True); a = a[s:e][keep]
+    if dry is not None:
+        d = np.pad(d, (0, max(0, e - len(d))))[s:e][keep]
+        d = signal.resample_poly(d * (0.5 / max(1e-4, np.abs(d).max())), 80, 147).astype(np.float32)
     a = a * 10 ** (np.clip(TARGET - loudness(a), -20, 32) / 20)
     a = compress(a)
     if fx: a = effect(a, fx)
@@ -96,4 +101,7 @@ def finish(a, db=0.0, fx=None, most=1.0, st=0, fx2=None):
     o = signal.resample_poly(a, 80, 147).astype(np.float32)
     f, g = int(0.01 * OUT), int(0.04 * OUT)
     o[:f] *= np.linspace(0, 1, f); o[-g:] *= np.linspace(1, 0, g)
-    return np.concatenate([np.zeros(int(0.03 * OUT), np.float32), o, np.zeros(int(0.05 * OUT), np.float32)])
+    o = np.concatenate([np.zeros(int(0.03 * OUT), np.float32), o, np.zeros(int(0.05 * OUT), np.float32)])
+    if dry is not None:
+        d = np.concatenate([np.zeros(int(0.03 * OUT), np.float32), d]); dry.append(np.pad(d, (0, max(0, len(o) - len(d))))[:len(o)])
+    return o

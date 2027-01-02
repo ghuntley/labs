@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Force-aligns every finished take to its phonemes and writes lip sync tracks for pack.py.
 
-  align.py script.json PARTS_DIR [--only REGEX] [--show]
+  align.py script.json PARTS_DIR [--only REGEX] [--show] [--shard 0/4]
 
 Writes PARTS_DIR/<id>.lips.json: {v, s, p, w, b, conf}. The format is described in games/shrek-the-third/audio/lips.js.
 Phoneme posteriors every 10 ms come from Charsiu's frame classifier (MIT, https://github.com/lingjzhu/charsiu),
@@ -108,9 +108,9 @@ def pronounce(w): return known(w) or guess(w)
 def ids(ph): return [ID[p.rstrip('012')] for p in ph]
 
 
-def fit(L, toks):
+def fit(L, toks, **kw):
     """Align, then swap in whichever dictionary variant of each word suits this take."""
-    path = viterbi(L, [ids(t[1]) for t in toks]); D = cmu(); changed = False
+    path = viterbi(L, [ids(t[1]) for t in toks], **kw); D = cmu(); changed = False
     for w, (word, ph, emph, end) in enumerate(toks):
         alts = D.get(word, [])[:4]
         if len(alts) < 2: continue
@@ -123,7 +123,7 @@ def fit(L, toks):
             return sum(seg[t, k[o[1]]] if o[0] >= 0 else -5 for t, o in enumerate(viterbi(seg, [k])))
         best = max(alts, key=score)
         if best != ph: toks[w] = (word, best, emph, end); changed = True
-    return viterbi(L, [ids(t[1]) for t in toks]) if changed else path
+    return viterbi(L, [ids(t[1]) for t in toks], **kw) if changed else path
 
 
 def tokens(said):
@@ -157,11 +157,11 @@ def posteriors(a):
     return l - np.log(np.exp(l).sum(1, keepdims=True))
 
 
-def viterbi(L, words, fill=2.5, enter=8.0):
+def viterbi(L, words, fill=2.5, enter=8.0, edgefill=1.2):
     """L: [T, 40] log posteriors. words: [[phoneme ids]]. -> per frame (word, phone) or (-1, -1) for a gap."""
     T = len(L); n = sum(map(len, words))
     least = 3 if T > n * 4 else 2 if T > n * 2.6 else 1
-    gap = np.maximum(L[:, 0], L[:, 1:].max(1) - fill); edge = np.maximum(L[:, 0], L[:, 1:].max(1) - 1.2)
+    gap = np.maximum(L[:, 0], L[:, 1:].max(1) - fill); edge = np.maximum(L[:, 0], L[:, 1:].max(1) - edgefill)
     # states: (emission column, owner, may loop, may skip)
     col, own, loop, skip, cost = [], [], [], [], []
     def add(c, o, lp, sk, e=0.0): col.append(c); own.append(o); loop.append(lp); skip.append(sk); cost.append(e)
@@ -220,6 +220,7 @@ def q(x): return ''.join(B36[int(round(v * 35))] for v in np.clip(x, 0, 1))
 
 
 def track(a, said, shown=None):
+    """a: the finished take, or its uncoloured twin."""
     m = max(1, len(a) // (SR // FPS))
     L = posteriors(a); T = len(L)
     toks = tokens(said)
@@ -228,12 +229,15 @@ def track(a, said, shown=None):
     ref = np.median(f0[voiced]) if voiced.sum() > 5 else 150.0
     st = np.where(voiced, 12 * np.log2(np.maximum(f0, 1) / ref), np.nan)
     n = sum(len(t[1]) for t in toks)
-    path = fit(L, toks) if n and T > n + 2 else [(-1, -1)] * T
-    words = [ids(t[1]) for t in toks]
-    spans = {}
-    for t, o in enumerate(path):
-        if o[0] >= 0: spans.setdefault(o, [t, t])[1] = t + 1
-    conf = float(np.mean([np.exp(L[s:e, words[w][p]]).mean() for (w, p), (s, e) in spans.items()])) if spans else 0.0
+    def run(**kw):
+        path = fit(L, toks, **kw) if n and T > n + 2 else [(-1, -1)] * T
+        words = [ids(t[1]) for t in toks]; spans = {}
+        for t, o in enumerate(path):
+            if o[0] >= 0: spans.setdefault(o, [t, t])[1] = t + 1
+        return path, spans, float(np.mean([np.exp(L[s:e, words[w][p]]).mean() for (w, p), (s, e) in spans.items()])) if spans else 0.0
+    path, spans, conf = run()
+    if spans and conf < 0.6:   # whispers and song: trust the words over the model's own guess
+        path, spans, c2 = run(fill=8.0, edgefill=5.0); conf = max(conf, c2)
     if conf < 0.12: spans, path = {}, [(-1, -1)] * T   # the words do not fit: follow the sound alone
 
     vis = ['rest'] * T
@@ -311,13 +315,15 @@ def track(a, said, shown=None):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('script'); ap.add_argument('src'); ap.add_argument('--only'); ap.add_argument('--show', action='store_true'); ap.add_argument('--force', action='store_true')
+    ap = argparse.ArgumentParser(); ap.add_argument('script'); ap.add_argument('src'); ap.add_argument('--only'); ap.add_argument('--show', action='store_true'); ap.add_argument('--force', action='store_true'); ap.add_argument('--shard', default='0/1')
     A = ap.parse_args()
     R = {r['id']: r for r in json.load(open(f'{A.src}/report.json'))}
     confs = []
-    for l in json.load(open(A.script)):
+    k, of = map(int, A.shard.split('/'))
+    for l in json.load(open(A.script))[k::of]:
         jid = l['id'] + '_0'; f = f'{A.src}/{jid}.wav'; o = f'{A.src}/{jid}.lips.json'
         if not os.path.exists(f) or (A.only and not re.search(A.only, jid)): continue
+        if os.path.exists(f'{A.src}/{jid}.dry.wav'): f = f'{A.src}/{jid}.dry.wav'
         raw = open(f, 'rb').read(); h = hashlib.sha1(raw).hexdigest()[:12]
         if os.path.exists(o) and not A.force and json.load(open(o)).get('h') == h: tr = json.load(open(o))
         else:
