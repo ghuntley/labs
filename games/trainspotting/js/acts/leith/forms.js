@@ -78,14 +78,15 @@ export const FORMS = {
   },
   // ---- hauling on something held in both hands
   haul(t, k) { return { level: true, over: { spine: [-0.25 - k * 0.15, 0, S(t * 8) * 0.03], chest: [-0.1, 0, 0], head: [0.2, 0, 0] }, reach: both([[0.1, -0.12, 0.42 - k * 0.1], [1, -0.8, -0.3], [-0.2, 0, 1], [-1, 0, 0], 1.3]) }; },
-  // ---- hauling back on whoever stands in front (`formOn`): one arm hooked over their shoulder, the other round their ribs. k: how hard they pull.
+  // ---- hanging on to the left arm of whoever is in front (`formOn`), both fists round it. k: how hard they pull.
   bearhug(t, k, p) {
-    const c = p.on?.('upperChest', [0.06, 0.1, 0.15]) || [0.06, 1.4, 0.45], w = p.on?.('spine', [-0.1, 0.12, 0.17]) || [-0.1, 1.15, 0.45], j = S(t * 9) * 0.01;
-    return { body: true, over: { spine: [-0.04 - k * 0.08, 0.1, S(t * 8) * 0.03], chest: [0.02, 0, 0], head: [0.1, 0, 0.12] },
-      reach: { L: [[c[0] + 0.06, c[1] + 0.06 + j, c[2] - 0.02], [1, 0.3, 0], [-0.6, -0.7, 0.3], [0, -0.3, -1], 0.8], R: [[w[0] - 0.08, w[1] - j, w[2]], [-1, -0.5, 0], [1, 0, 0.2], [0, 0, -1], 0.8] } };
+    const u = p.on?.('upperArmL') || [-0.05, 1.4, 0.45], e = p.on?.('foreArmL') || [0.05, 1.2, 0.4], w = p.on?.('handL') || [0.1, 1.05, 0.3], j = S(t * 9) * 0.008;
+    const at = (a, b, s, dx, dy, dz) => [lerp(a[0], b[0], s) + dx, lerp(a[1], b[1], s) + dy + j, lerp(a[2], b[2], s) + dz];
+    return { body: true, over: { spine: [-0.1 - k * 0.1, 0, S(t * 8) * 0.03], chest: [-0.06, 0, 0], head: [0.12, 0, 0] },
+      reach: { L: [at(e, w, 0.75, 0.07, 0.02, -0.03), [1, -0.8, -0.2], [-0.9, -0.1, 0.4], [-0.4, -0.3, -0.9], 1.3], R: [at(e, w, 0.15, -0.07, 0.02, -0.03), [-1, -0.8, -0.2], [0.9, -0.1, 0.4], [0.4, -0.3, -0.9], 1.3] } };
   },
-  // ---- straining forward against someone holding on
-  lunge(t, k) { const a = S(t * 11) * (0.4 + k); return { level: true, over: { spine: [0.08 + k * 0.12, a * 0.12, 0], chest: [0.05, 0, a * 0.05] }, reach: { L: [[0.2, 0.0 + a * 0.08, 0.5], [1, -1, 0], [-0.2, 0.2, 1], [-1, 0, 0], 1.2], R: [[-0.2, 0.05 - a * 0.08, 0.5], [-1, -1, 0], [0.2, 0.2, 1], [1, 0, 0], 1.2] } }; },
+  // ---- straining forward against someone holding the left arm back
+  lunge(t, k) { const a = S(t * 11) * (0.4 + k); return { level: true, over: { spine: [0.12 + k * 0.1, 0.15 + a * 0.06, 0], chest: [0.06, 0.15, a * 0.04], head: [-0.15, -0.3, 0] }, reach: { L: [[0.26, -0.22, -0.4], [1, 0.2, -0.2], [0.1, -0.5, -0.9], [-1, 0, 0], 1.2], R: [[-0.22, 0.02 - a * 0.1, 0.5], [-1, -1, 0], [0.2, 0.2, 1], [1, 0, 0], 1.2] } }; },
   // ---- a careless flick over the right shoulder. k 0..1
   flick(t, k) { return { level: true, over: { chest: [0, -0.3 * k, 0] }, reach: { R: [[lerp(-0.15, -0.4, k), lerp(-0.1, 0.45, k), lerp(0.3, -0.2, k)], [-1, -0.6, 0.2], [-0.2, 1, -0.3 * k], [1, 0, 0.3], lerp(1, 0.3, k)] } }; },
   // ---- arms thrown wide
