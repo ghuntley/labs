@@ -31,6 +31,10 @@ class Play {
     const busy = f.st !== 'idle';
     let top = a.sneaking ? TUNE.sneakMps : this.walkOnly ? TUNE.walkMps * 1.35 : inp.held.run && g.can('run') ? TUNE.runMps : TUNE.jogMps;
     top *= a.pace * this.speedMul * mag * (busy ? (f.st === 'carry' ? 0.8 : 0) : 1);
+    if (a.facing !== null) {
+      if (mag > 0.05 || busy) a.facing = null;
+      else { const y = typeof a.facing === 'number' ? a.facing : heading(a.pos, g.spot(a.facing).pos); a.yaw = turn(a.yaw, y, 6 * dt); a.dir = ahead(a.yaw); if (typeof a.facing === 'number' && Math.abs(angle(y - a.yaw)) < 1e-3) a.facing = null; }
+    }
     if (f.st === 'dodge') { a.speed = B.dodgeMps * a.pace * (1 - f.t / B.dodgeSec * 0.6); }
     else {
       const ctl = a.grounded ? 1 : TUNE.airControl, full = TUNE.jogMps * a.pace;

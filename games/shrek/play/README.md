@@ -56,7 +56,8 @@ For anything else write `g.minigame({...})`.
 - Talk over play makes speaker and listener glance at each other. `actor.look()` overrides it.
 - `g.cam.cover([actors or points], { yaw, fov, zoom, lift, body, blend })` finds a clear angle that fits them all, widening the lens in tight rooms. `g.cam.fit(...)` returns `{ pos, look, fov, cost }` without cutting.
 - Shots with `on: actor | [actors]` pan after subjects who wander and open up when they don't fit. `hold: false` pins the shot.
-- Framed shots look round `nocam` furniture, trunks and boulders. Mark see-through colliders such as cages with `see: true`.
+- Framed shots look round `nocam` furniture, trunks and boulders. Mark see-through colliders such as cages with `see: true`. A chosen `angle` also gives way when blocked; `fixed: true` insists on it. Pairs sitting side by side are filmed from the front.
+- `actor.turn()` works on an idle hero too, until the player steers.
 - Walkers step round bystanders and stop beside an occupied destination. `go(t, { avoid: false })` or `data.ghost = true` opts out.
 - `node tests/shrek/tools/playtest.mjs <chapter|realm>` plays like a slow first-timer, with damage on, and reports dead ends, falls and activities that drag.
 - `node tests/shrek/tools/staging.mjs <chapter|realm>` reports speakers out of frame, blocked walks, overlapping bodies and overlong activities.

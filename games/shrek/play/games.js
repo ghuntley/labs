@@ -8,7 +8,7 @@ export function makeGames(g, sys) {
   const soft = () => [0.7, 1, 1.25][g.level] ?? 1;
   const lim = (sec, q = 1.5) => (g.quick ? Math.min(sec, q) : sec);
   const tick = (s, key, every) => { const k = Math.floor(s.t / every); if (s[key] === k) return false; s[key] = k; return true; };
-  const award = (q, base = 200) => { g.score(Math.round(base * (0.5 + q))); if (q > 0.85) g.stats.perfect++; return q; };
+  const award = (q, base = 200) => { g.score(Math.round(base * (0.5 + q))); g.stats.tries++; if (q > 0.85) g.stats.perfect++; return q; };
   const pts = list => list.map(p => g.pos(p));
 
   const G = {

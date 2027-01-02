@@ -254,9 +254,12 @@ export class Stroll {
     if (Math.abs(angle(h - fw)) > 1.2) h = fw + Math.sign(angle(h - fw)) * 0.4;
     const axis = heading(p.pos, o.pos), flip = who === p ? 1 : -1;
     const pref = S.flip ? S.flip * flip : (angle(heading(p.pos, c.pos) - axis) >= 0 ? 1 : -1) * flip;
+    // Look a little way ahead when following someone on the move.
+    const dest = S.loose === 'after' && o.goal && o.path?.at(-1), run = dest ? flat(o.pos, dest) : 0, soon = run > 1 ? ahead(heading(o.pos, dest)).map(v => v * Math.min(run, 3.5)) : null;
     let best = null;
     search: for (let k = 0; k < CHAT.length; k++) for (const sd of [pref, -pref]) {
       const i = (this.n + k) % CHAT.length, [an, z, lift] = CHAT[i], V = this.place(cast, h + an * sd, z, lift);
+      if (soon) { let w = 0; for (const u of [0.5, 1]) { const F = this.place(cast, h + an * sd, z, lift, soon.map(v => v * u)); w = Math.max(w, this.cam.crowd(F.pos, F.look, F.fov, c => cast.includes(c) || c.leader?.a === p)); } V.cost += w * 0.7; }
       const seen = (a, y) => Math.cos(heading(a.pos, V.pos) - y);
       const cost = k * 0.1 + (sd === pref ? 0 : 0.5) + V.cost + Math.max(0, 0.2 - seen(who, fw)) * 1.2 + Math.max(0, -0.2 - seen(other, fo)) * 0.5;
       if (!best || cost < best.cost) best = { cost, an, z, lift, sd, i };
@@ -301,6 +304,7 @@ export class Stroll {
       const rr = Math.max(q.size[0], q.size[2]) * q.scale * 0.5, s = toSegment(q.pos[0], q.pos[2], look, pos);
       if (s.t > 0.1 && s.d < rr + 0.6 && q.pos[1] + q.size[1] * q.scale > look[1] - 0.8) cost += 0.8;
     }
+    if (this.on?.loose) cost += this.cam.crowd(pos, look, fv, c => cast.includes(c) || c.leader?.a === cast[0]) * 0.9;
     // one walker hiding another
     for (let i = 0; i < E.length; i++) for (let j = 0; j < E.length; j++) if (i !== j) {
       const di = dist(E[i], pos), dj = dist(E[j], pos); if (dj > di) continue;
