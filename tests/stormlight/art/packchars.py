@@ -64,11 +64,13 @@ def far_head(v, t, uv, eye):
     return np.concatenate([used[np.array(out)], t[front]])
 
 
+# Triangles each rebuilt piece may keep at a distance.
+FAR = dict(shirt=600, tunic=520, tails=220, trousers=360, boots=300, belt=280, coat=1700, vest=1100, gown=2100, robe=1500, skirt=520, sash=260, cape=580, bracers=140)
 FIELDS = ('v', 't', 'n', 'uv', 'w', 'slot', 'layer', 'shade', 'ao')
 SKIN = ('head', 'hands', 'handR', 'forearms', 'upperarms')
 # Pieces the builder makes for every body that nobody of that build wears.
-UNUSED = {'m': {'gloves', 'gown', 'handR', 'jerkin', 'skirt'}, 'f': {'gloves', 'cryptic', 'jerkin'},
-          'c': {'belt', 'bracers', 'cape', 'coat', 'crown', 'cryptic', 'fez', 'forearms', 'gloves', 'hat', 'hood', 'jerkin', 'mask', 'robe', 'suit', 'upperarms', 'vest'}}
+UNUSED = {'m': {'gown', 'handR', 'skirt'}, 'f': {'cryptic'},
+          'c': {'belt', 'bracers', 'cape', 'coat', 'crown', 'cryptic', 'fez', 'forearms', 'hat', 'hood', 'mask', 'robe', 'suit', 'upperarms', 'vest'}}
 HEADB, NECKB, CHESTB = 5, 4, 3
 BONES = 40  # 22 animated, 10 for cloth, 8 for fingers
 
@@ -89,9 +91,9 @@ def parts_of(key):
     """Every part of one body: the Blender kit plus eyes, lashes and grown hair."""
     z = np.load(f'{CH}/{key}.npz'); h = hd.Head(key); out = {}
     for n in sorted({k.split('|')[0] for k in z.files} - UNUSED[key]):
-        g = {f: z[f'{n}|{f}'] for f in FIELDS}
+        g = {f: z[f'{n}|{f}'] for f in FIELDS}; g['cut'] = z[f'{n}|cut'] if f'{n}|cut' in z.files else np.zeros(len(g['v']))
         g['w'] = np.pad(g['w'], ((0, 0), (0, BONES - g['w'].shape[1])))
-        m = M(g['v'], g['t'], g['n'], **{f: g[f] for f in FIELDS[3:]})
+        m = M(g['v'], g['t'], g['n'], **{f: g[f] for f in (*FIELDS[3:], 'cut')})
         if n in SKIN:
             m = m.sub(m.a['layer'][m.t[:, 0]] == 0); m.a['uv'] = hd.remap(m.a['uv'], m.t, n == 'head')
         out[n] = m
@@ -122,7 +124,7 @@ def chars(which='mfc'):
     for key in which:
         meta = json.load(open(f'{CH}/{key}.json')); h, parts = parts_of(key)
         meta['eye'] = [round(float(x), 5) for x in (*h.eye, h.eye_r)]
-        cols = {f: [] for f in ('v', 't', 'n', 'uv', 'w', 'm', 'tan')}; vo = io = 0
+        cols = {f: [] for f in ('v', 't', 'n', 'uv', 'w', 'm', 'tan', 'cut')}; vo = io = 0
         for n in sorted(parts):
             m = parts[n]; g = lambda f: getattr(m, f) if f in ('v', 't', 'n') else m.a[f]
             v, t = g('v'), g('t'); card = int(g('layer')[0] >= 10)
@@ -135,12 +137,15 @@ def chars(which='mfc'):
             elif card and n == 'lashes': lo = t[:0]
             elif not card and len(t) > 500 and n != 'head':
                 uv = g('uv') if n in SKIN else np.zeros((len(v), 2)); grp = (g('slot') * 16 + g('layer'))[t[:, 0]]
-                lo = np.concatenate([lod(v, t[grp == k], uv, 0.35) if (grp == k).sum() > 300 and k != 9 * 16 + 6 else t[grp == k] for k in dict.fromkeys(grp.tolist())])
+                # distant figures keep to a budget however finely the near ones are made
+                frac, least = (min(0.35, FAR.get(n, 1500) / len(t)), 120) if n in FAR else (0.35, 300)
+                lo = np.concatenate([lod(v, t[grp == k], uv, frac) if (grp == k).sum() > least and k != 9 * 16 + 6 else t[grp == k] for k in dict.fromkeys(grp.tolist())])
             assert len(v) < 65536, n
             meta['parts'][n] = [vo, len(v), io, t.size, card, io + t.size, lo.size]
             t = np.concatenate([t, lo])
             cols['v'].append(v); cols['t'].append(t); cols['n'].append(g('n')); cols['uv'].append(g('uv')); cols['w'].append(g('w'))
             cols['m'].append(np.stack([g('slot'), g('layer'), np.clip(g('ao'), 0, 1) * 255, np.clip(g('shade') / 2, 0, 1) * 255], 1))
+            cols['cut'].append(m.a['cut'] if 'cut' in m.a else np.zeros(len(v)))
             cols['tan'].append(m.a['tan'] if 'tan' in m.a else np.zeros((len(v), 3)))
             vo += len(v); io += t.size
         C = {f: np.concatenate(x) for f, x in cols.items()}
@@ -150,7 +155,7 @@ def chars(which='mfc'):
         pk = Pack(kind='chars', **meta)
         pk.add('pos', np.round(C['v'] * 8000), 'i2'); pk.add('nrm', np.round(C['n'] * 127), 'i1'); pk.add('tan', np.round(C['tan'] * 127), 'i1')
         pk.add('uv', np.round(np.clip(C['uv'], 0, 1) * 65535), 'u2'); pk.add('j', top, 'u1'); pk.add('w', wq, 'u1'); pk.add('m', np.round(C['m']), 'u1')
-        pk.add('idx', C['t'], 'u2')
+        pk.add('cut', C['cut'], 'u1'); pk.add('idx', C['t'], 'u2')
         pk.save(f'{OUT}/body_{key}.slk')
         np.savez(f'{CH}/{key}.parts.npz', **{f'{n}|{f}': (getattr(m, f) if f in ('v', 't', 'n') else m.a[f]) for n, m in parts.items() if n in ('head', 'lashes') or n in hair.BEARDS for f in ('v', 't', 'n', 'layer', 'src', 'uv') if f in ('v', 't', 'n') or f in m.a})
 

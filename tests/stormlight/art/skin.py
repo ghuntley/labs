@@ -134,7 +134,7 @@ def brows(F, thick, arch, tilt, n, seed, lift=0.0, length=1.0, fill=0.6):
     s = strokes(F, paths, 0.8)
     t = (F.x - x0) / (x1 - x0); o = (F.y - mid(t)) / half(t)
     body = np.exp(-o ** 2 * 1.3) * sstep(-0.05, 0.25, t) * sstep(1.08, 0.8, t) * F.front
-    return np.clip(gblur(s, 0.6) * (0.35 + 0.65 * np.clip(body * 1.6, 0, 1)) * 0.8 + body * fill, 0, 1)
+    return np.clip(gblur(s, 0.6) * (0.35 + 0.65 * np.clip(body * 1.6, 0, 1)) * 1.0 + body * fill, 0, 1)
 
 
 def beard_mask(F):
@@ -144,13 +144,13 @@ def beard_mask(F):
 
 
 def hair_masks(Fm, Ff, lips):
-    bm = brows(Fm, 0.0044, 0.003, 0.003, 1600, 1, fill=0.5)
-    bf = brows(Ff, 0.0032, 0.005, 0.003, 1300, 2, lift=0.0005, fill=0.45)
-    edge = Fm.line + 0.0008 * fbm(Fm.y.shape, 3, 7, 3)
-    scalp = sstep(-0.004, 0.012, edge) * sstep(-0.13, -0.1, Fm.y) * (1 - sstep(0.1, 0.5, gblur(mask('ears'), 3)))
+    bm = brows(Fm, 0.0046, 0.003, 0.003, 2200, 1, fill=0.42)
+    bf = brows(Ff, 0.0034, 0.0045, 0.003, 1800, 2, lift=0.0005, fill=0.4)
+    edge = Fm.line + 0.0015 * fbm(Fm.y.shape, 6, 7, 3) + 0.0012 * noise(Fm.y.shape, 0.8, 8)
+    scalp = sstep(-0.006, 0.016, edge) ** 1.3 * sstep(-0.13, -0.1, Fm.y) * (1 - sstep(0.1, 0.5, gblur(mask('ears'), 3)))
     dx, dy, w, h = isle_rect(HEAD); keep = np.zeros((AH, AW)); keep[dy:dy + h, dx:dx + w] = 1
     st = beard_mask(Fm)
-    grain = np.clip(0.9 + 0.15 * noise((AH, AW), 0.6, 5), 0.5, 1.1)
+    grain = np.clip(0.85 + 0.22 * noise((AH, AW), 0.7, 5) + 0.1 * fbm((AH, AW), 8, 6, 2), 0.3, 1.15)
     return np.stack([bm, bf, scalp * keep * gblur(Fm.hit * 1.0, 2), np.clip(st * grain, 0, 1)], -1)
 
 

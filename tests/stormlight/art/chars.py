@@ -115,6 +115,7 @@ class Fig:
         # On cloth the uv channel tells the shader how freely it hangs and how near a hem it is.
         if 'hang' in m.a: m.a['uv'] = m.a.pop('hang')
         elif layer != 'skin': m.a['uv'] = np.zeros((n, 2))
+        m.a.setdefault('cut', np.zeros(n))
         s.parts.setdefault(name, []).append(m); return m
 
     def shell(s, field, off=0.01, sm=6, cuts=(), base=None, ratio=0.5, flare=None, keep=None):
@@ -173,9 +174,10 @@ class Fig:
             prev = rad
             # folds of uneven width that wander a little on the way down
             a2 = ang + 0.12 * np.sin(ang * 3 + ph[2]) + 0.05 * t * np.sin(ang * 2 + ph[3])
-            wave = np.sin(a2 * folds + ph[0]) + 0.45 * np.sin(a2 * round(folds * 1.7) + ph[1]) + 0.35 * np.sin(a2 * 3 + ph[3])
-            wave = np.sign(wave) * np.abs(wave) ** 0.8 / 1.5
-            f = amp * s.k * t ** 1.1 * wave
+            wave = np.sin(a2 * folds + ph[0]) + 0.45 * np.sin(a2 * round(folds * 1.7) + ph[1]) * t + 0.35 * np.sin(a2 * 3 + ph[3])
+            # broad rounded ridges over narrow valleys
+            wave = wave / 1.5; wave = np.where(wave > 0, wave ** 0.7, -((-np.minimum(wave, 0)) ** 1.3) * 1.2)
+            f = amp * s.k * t ** 0.9 * wave
             rr = rad + f + 0.004 + amp * s.k * 0.5 * t
             yy = y + (hem(ang) * t ** 2 * s.k if hem else 0) + 0 * ang
             P[r] = np.stack([np.sin(ang) * rr, yy, cz + np.cos(ang) * rr * (1 + (depth - 1) * t) - back * s.k * t], -1)
@@ -185,7 +187,7 @@ class Fig:
             H[r, :, 0] = np.clip(t * L / 0.9, 0.02, 1); H[r, :, 1] = np.clip(1 - np.minimum(edge, side_) / 0.2, 0, 1)
         m = grid(P, close=closed).flip()
         m.outward(np.array([0, (y0 + y1) / 2, cz]))
-        m.a['shade'] = 1 + 0.16 * F.ravel() * min(1, amp / 0.02); m.a['hang'] = H.reshape(-1, 2)
+        m.a['shade'] = 1 + 0.22 * F.ravel() * min(1, amp / 0.02); m.a['hang'] = H.reshape(-1, 2)
         s.skirt_w(m, y0, y1, follow)
         return m
 
@@ -286,125 +288,10 @@ def skin(s):
 
 
 # ------------------------------------------------------------------ clothing
-def clothing(s):
-    k = s.k; ax = lambda v: np.abs(v[:, 0])
-    armw = gw(*side('upperArm', 'foreArm', 'hand')); headw = gw('head'); legw = gw(*side('thigh', 'shin', 'foot', 'toe'))
-    neck_cut = ((0, s.necky + 0.035 * k, s.J['neck'][2]), tuple(norm([0, 1, 0.35])))
-    wrist = lambda d=0.0: [((sg * (s.wr[0] - d * k), 0, 0), (sg, 0, 0)) for sg in (1, -1)]
-    elbow = lambda d=0.0: [((sg * (s.el[0] + d * k), 0, 0), (sg, 0, 0)) for sg in (1, -1)]
-    below = lambda y: ((0, y, 0), (0, -1, 0)); above = lambda y: ((0, y, 0), (0, 1, 0))
-    upper = lambda lo: (lambda v: (v[:, 1] > lo - 0.06) & (headw < 0.5) & (gw(*side('hand')) < 0.6))
-    hips = s.hipy - 0.02 * k
-
-    def wrinkle(amp=0.004, f=30):
-        amp *= 0.6
-        def fn(v):
-            n = np.sin(v[:, 1] * f + np.sin(v[:, 0] * 20) * 2 + v[:, 2] * 9) * np.sin(v[:, 0] * f * 0.8 + v[:, 1] * 7)
-            return v + norm(v - [0, 0, 0] ) * 0 + s.n[s.tree.query(v)[1]] * (n * amp * k)[:, None]
-        return fn
-
-    # underlayer: a plain full suit so nothing is ever bare
-    s.add('suit', s.shell(lambda v: (headw < 0.5) & (gw(*side('hand')) < 0.5), 0.006, 8, [neck_cut] + wrist(), ratio=0.22), 'under', 'cloth', 0.8)
-
-    # shirts
-    s.add('shirt', s.shell(upper(hips), lambda v: 0.014 + 0.01 * sstep(s.waist + 0.1, hips, v[:, 1]), 10, [neck_cut, below(hips)] + wrist(0.01), ratio=0.3, flare=wrinkle()), 'second', 'cloth')
-    s.add('tunic', s.shell(upper(hips), 0.016, 10, [((0, s.necky + 0.01 * k, s.J['neck'][2]), tuple(norm([0, 1, 0.5]))), below(hips)] + elbow(0.06), ratio=0.3, flare=wrinkle(0.005)), 'second', 'rough')
-    s.add('tails', s.drape(s.waist - 0.02, s.hipy - 0.2 * k, 0.12, 0.03, 48, 7, 9, 0.014, seed=1), 'second', 'rough')
-    s.add('jerkin', s.drape(s.waist - 0.02, s.hipy - 0.24 * k, 0.14, 0.035, 32, 6, 8, 0.008, gap=0.25, gap0=0.05, seed=1), 'leather', 'leather')
-
-    # trousers and boots
-    legs = lambda v: (v[:, 1] < s.waist + 0.06) & (v[:, 1] > s.ankle) & (armw < 0.1)
-    s.add('trousers', s.shell(legs, lambda v: 0.012 + 0.012 * sstep(s.hipy, s.knee, v[:, 1]) * sstep(s.ankle, s.knee - 0.1, v[:, 1]), 10,
-                              [above(s.waist), below(s.ankle + 0.08 * k)], ratio=0.3, flare=wrinkle(0.005, 40)), 'under', 'cloth')
-    s.add('boots', boots(s), 'leather', 'leather')
-
-    # belt with buckle and pouch
-    s.add('belt', belt(s, s.waist - 0.01, 0.035), 'leather', 'leather')
-
-    # --- Alethi officer's coat: fitted, high collar, knee-length split skirts
-    coat = s.shell(upper(s.hipy), 0.02, 14, [neck_cut, below(s.waist - 0.06 * k)] + wrist(0.0), ratio=0.32)
-    s.add('coat', coat, 'main', 'cloth')
-    hem = s.knee - 0.04 * k
-    sk = s.drape(s.waist + 0.01, hem, 0.13, 0.032, 56, 12, 9, 0.016, gap=0.38, gap0=0.02, seed=2, hem=lambda a: 0.05 * np.maximum(np.cos(a), 0) ** 2)
-    s.add('coat', sk, 'main', 'cloth')
-    P = sk.v.reshape(12, 57, 3)
-    for e in (P[:, 0], P[:, -1], P[-1]): s.add('coat', s.skirt_w(tube(e, 0.0045 * k, 4), s.waist, hem), 'trim', 'cloth')
-    s.add('coat', collar(s, 0.062, 0.012, 0.5), 'main', 'cloth')
-    s.add('coat', collar(s, 0.007, 0.0135, 0.5, lift=0.057), 'trim', 'cloth')
-    s.add('coat', placket(s, s.waist, s.necky - 0.02, 0.024, 0.007), 'trim', 'cloth')
-    for i in range(6):
-        y = s.waist + 0.06 * k + i * (s.necky - s.waist - 0.14 * k) / 5
-        for sg in (1, -1):
-            s.add('coat', sphere(0.007 * k, 6, 4).xf(o=front(s, sg * 0.045 * k, y, 0.024)), 'trim', 'metal')
-    cuff = s.fit('foreArm', s.el, s.wr, [(0.74, 1, 0.016), (0.76, 1, 0.024), (0.98, 1, 0.026), (1.0, 1, 0.018)], seg=12)
-    s.add('coat', both(s, cuff, 'foreArm'), 'second', 'cloth')
-    top = s.v[np.abs(s.v[:, 0] - (s.sh[0] - 0.05 * k)) < 0.015][:, 1].max()
-    ep = box(0.11 * k, 0.014 * k, 0.06 * k, 0.005).xf(rotm([0, 0, 1], -18), (s.sh[0] - 0.045 * k, top + 0.022 * k, s.sh[2]))
-    s.add('coat', both(s, ep, 'shoulder'), 'trim', 'metal')
-
-    # --- bridgeman vest
-    vest = s.shell(lambda v: upper(hips)(v) & (armw < 0.5), 0.03, 14, [((0, s.necky - 0.01, s.J['neck'][2]), tuple(norm([0, 1, 0.6]))), below(s.hipy + 0.02)] +
-                   [((sg * (s.sh[0] - 0.02 * k), s.sh[1], 0), (sg, -0.15, 0)) for sg in (1, -1)], ratio=0.4)
-    halves = []
-    for sg in (1, -1):
-        h_ = bisect(vest, [((0, 0, 0), (-sg, 0, 0))])
-        h_ = bisect(h_, [((sg * 0.025 * k, s.waist, 0), (-sg, 0, 0), lambda c: c[2] > 0.02 and c[1] < s.necky - 0.02)])
-        halves.append(solidify(h_, 0.01 * k))
-    s.add('vest', join(halves), 'leather', 'leather')
-    pad = sphere(1, 12, 6, (0.07 * k, 0.022 * k, 0.09 * k)).xf(rotm([0, 0, 1], -22), (s.sh[0] - 0.05 * k, top + 0.028 * k, s.sh[2]))
-    s.add('vest', both(s, pad, 'shoulder'), 'leather', 'rough', 1.25)
-
-    # --- havah: high-collared gown, long sleeves, covered safehand
-    bod = s.shell(upper(s.hipy), 0.012, 14, [neck_cut, below(s.waist - 0.05 * k)] + wrist(0.0), ratio=0.32)
-    s.add('gown', bod, 'main', 'brocade')
-    g = s.drape(s.waist + 0.01, 0.03 * k, 0.11, 0.022, 72, 16, 12, 0.03, seed=3, follow=0.75, back=0.04)
-    s.add('gown', g, 'main', 'brocade')
-    s.add('gown', s.skirt_w(rim(g, 16, 72, True, 14, 0.006 * k), s.waist, 0.03, 0.75), 'trim', 'cloth')
-    s.add('gown', collar(s, 0.058, 0.009, 0.0), 'main', 'brocade')
-    s.add('gown', collar(s, 0.007, 0.0105, 0.0, lift=0.053), 'trim', 'cloth')
-    s.add('gown', placket(s, s.waist - 0.02, s.necky - 0.02, 0.016, 0.006, x=0.045), 'trim', 'cloth')
-    pep = s.drape(s.waist + 0.02, s.hipy - 0.16 * k, 0.16, 0.036, 56, 6, 10, 0.012, gap=0.7, gap0=0.1, seed=4, hem=lambda a: -0.1 * np.maximum(np.cos(a), 0))
-    s.add('gown', pep, 'second', 'brocade')
-    s.add('gown', s.skirt_w(rim(pep, 6, 57, False, -1, 0.004 * k), s.waist, s.hipy - 0.1 * k), 'trim', 'cloth')
-    safe = s.limb(s.wr - [0.05 * k, 0, 0], s.wr + [0.17 * k, -0.015, 0], [(0, 0.036), (0.25, 0.045), (0.6, 0.052), (0.85, 0.045), (1.0, 0.02), (1.03, 0.003)], 12, sq=0.75)
-    s.add('gown', s.rigid(safe, 'handL'), 'main', 'brocade')
-
-    # --- robe
-    s.add('robe', s.shell(upper(s.hipy), 0.024, 14, [neck_cut, below(s.waist - 0.06 * k)] + wrist(0.02), ratio=0.3, flare=wrinkle(0.006, 22)), 'main', 'rough')
-    s.add('robe', s.drape(s.waist + 0.02, 0.08 * k, 0.13, 0.036, 64, 14, 11, 0.03, seed=5, follow=0.75), 'main', 'rough')
-    sl = s.fit('foreArm', s.el, s.wr, [(0.1, 1, 0.02), (0.5, 1, 0.035), (0.95, 1, 0.06), (0.95, 1, 0.05)], seg=14)
-    s.add('robe', both(s, sl, 'foreArm'), 'main', 'rough')
-    s.add('robe', s.drape(s.waist + 0.05 * k, s.waist - 0.05 * k, 0.0, 0.045, 32, 3, 5, 0.004), 'second', 'cloth')
-    s.add('robe', mantle(s), 'second', 'rough')
-
-    # --- commoner skirt and sash
-    s.add('skirt', s.drape(s.waist, 0.14 * k, 0.15, 0.03, 64, 12, 11, 0.03, seed=6, follow=0.75), 'main', 'rough')
-    s.add('sash', s.drape(s.waist + 0.04 * k, s.waist - 0.05 * k, 0.0, 0.04, 32, 4, 6, 0.005), 'accent', 'cloth')
-    tab = grid(np.array([[[x * (1 + 0.3 * -y), y, 0.01 * math.sin(x * 80)] for x in np.linspace(-0.035, 0.035, 5)] for y in np.linspace(0, -0.32, 8)]) * k)
-    z0 = front(s, 0.08 * k, s.hipy, 0.07)[2]; tab.v += [0.09 * k, s.waist - 0.03, z0]; tab.v[:, 2] += (s.waist - tab.v[:, 1]) * 0.12
-    s.add('sash', s.skirt_w(tab.outward([0, s.hipy, -1]), s.waist, s.knee), 'accent', 'cloth')
-
-    # --- cape
-    s.add('cape', cape(s), 'accent', 'cloth')
-    for sg in (1, -1): s.add('cape', s.rigid(sphere(0.025 * k, 8, 5, (1, 1, 0.5)).xf(o=front(s, sg * 0.12 * k, s.necky - 0.07 * k, 0.04)), 'upperChest'), 'trim', 'metal')
-
-    # --- gloves, bracers, wraps
-    gl = s.shell(lambda v: gw(*side('hand')) + gw(*side('foreArm')) * (ax(v) > s.wr[0] - 0.12 * k) > 0.5, 0.005, 2, ratio=0.12)
-    s.add('gloves', gl, 'leather', 'leather')
-    br = s.fit('foreArm', s.el, s.wr, [(0.35, 1, 0.012), (0.4, 1, 0.022), (0.9, 1, 0.022), (0.95, 1, 0.014)], seg=10)
-    s.add('bracers', both(s, br, 'foreArm'), 'leather', 'leather')
-
-
 def front(s, x, y, off=0.02):
     m = (np.abs(s.v[:, 0] - x) < 0.02) & (np.abs(s.v[:, 1] - y) < 0.02) & s.torso_m
     z = s.v[m][:, 2].max() if m.any() else 0.12
     return np.array([x, y, z + off * s.k])
-
-
-def placket(s, y0, y1, off, w, x=0.0):
-    ys = np.linspace(y0, y1 - 0.02, 12); zs = np.array([front(s, x * s.k, y, off)[2] for y in ys])
-    zs = np.convolve(np.pad(zs, 2, mode='edge'), np.ones(5) / 5, 'valid'); zs = np.maximum.accumulate(zs[::-1])[::-1] * 0 + zs
-    return tube(np.stack([np.full(12, x * s.k), ys, zs], 1), np.stack([np.full(12, w * s.k), np.full(12, 0.006 * s.k)], 1), 6, up=(0, 0, 1))
 
 
 def collar(s, h, pad, gap, lift=0.0):
@@ -421,16 +308,6 @@ def collar(s, h, pad, gap, lift=0.0):
     m = grid(np.array(P), close=closed).outward([0, s.necky, cz])
     w = np.zeros((len(m.v), NT)); w[:, TI['neck']] = 0.5; w[:, TI['upperChest']] = 0.5; m.a['w'] = w
     return m
-
-
-def belt(s, y, pad, h=0.05):
-    k = s.k; r, cz = s.ring(y, 32, pad); ang = np.linspace(0, 2 * math.pi, 32, endpoint=False)
-    P = np.array([np.stack([np.sin(ang) * (r + e * k), np.full(32, y + d * k), cz + np.cos(ang) * (r + e * k)], -1) for d, e in ((-h / 2, -0.01), (-h / 2, 0.008), (h / 2, 0.008), (h / 2, -0.01))])
-    b = tag(grid(P, True).outward([0, y, cz]), 'leather', 'leather')
-    bk = tag(box(0.06 * k, 0.065 * k, 0.02 * k, 0.006, (0, y, cz + r[0] + 0.012 * k)), 'trim', 'metal')
-    a = 1.1; i = int(a / (2 * math.pi) * 32)
-    po = tag(box(0.09 * k, 0.11 * k, 0.05 * k, 0.015).xf(rotm([0, 1, 0], math.degrees(a)), (math.sin(a) * (r[i] + 0.03), y - 0.05 * k, cz + math.cos(a) * (r[i] + 0.03))), 'leather', 'leather', 0.8)
-    return s.rigid(join([b, bk, po]), 'hips')
 
 
 def boots(s, bulk=1.0):
@@ -454,15 +331,6 @@ def boots(s, bulk=1.0):
     return join([m, r_])
 
 
-def mantle(s, drop=0.2, pad=0.045):
-    k = s.k
-    m = s.shell(lambda v: (v[:, 1] > s.necky - (drop + 0.1) * k) & (gw('head') < 0.5) & (np.abs(v[:, 0]) < s.sh[0] + 0.16 * k),
-                lambda v: pad * (0.6 + 0.8 * sstep(s.necky, s.necky - drop * k, v[:, 1])), 20,
-                [((0, s.necky + 0.04 * k, s.J['neck'][2]), tuple(norm([0, 1, 0.35]))), ((0, s.necky - drop * k, 0), (0, -1, 0.25))] +
-                [((sg * (s.sh[0] + 0.07 * k), s.sh[1], 0), (sg, -0.5, 0)) for sg in (1, -1)], ratio=0.4)
-    return m
-
-
 def cape_pivot(s):
     back = s.v[s.torso_m & (np.abs(s.v[:, 1] - s.J['upperChest'][1]) < 0.05)][:, 2].min()
     return np.array([0, s.necky - 0.06 * s.k, back - 0.04 * s.k])
@@ -470,7 +338,7 @@ def cape_pivot(s):
 
 def cape(s):
     """A cloak gathered at the collar, lying over the shoulder blades and falling in folds."""
-    k = s.k; rows, cols = 18, 33; P = np.zeros((rows, cols, 3)); F = np.zeros((rows, cols)); H = np.zeros((rows, cols, 2))
+    k = s.k; rows, cols = 22, 49; P = np.zeros((rows, cols, 3)); F = np.zeros((rows, cols)); H = np.zeros((rows, cols, 2))
     piv = cape_pivot(s); back = piv[2] + 0.04 * k
     y0, y1 = s.necky - 0.015 * k, 0.3 * k
     nv = s.v[(gw('neck') > 0.5)]; ncz = (nv[:, 2].max() + nv[:, 2].min()) / 2; nr = np.percentile(np.hypot(nv[:, 0], nv[:, 2] - ncz), 80) + 0.04 * k
@@ -480,7 +348,7 @@ def cape(s):
         # over the shoulders the cloth wraps the body; below, it hangs as a shallow arc
         wrap = sstep(0.16, 0.0, t)
         wd = (0.17 + 0.2 * t ** 0.6) * k
-        wave = np.sin(u * 9.5 + 0.6 + t) * 0.7 + np.sin(u * 17 + 2) * 0.3
+        wave = np.sin(u * 11 + 0.6 + t) * 0.65 + np.sin(u * 19 + 2 + t * 2) * 0.3 + np.sin(u * 5 + 1) * 0.25
         fold = (0.004 + 0.035 * t) * k * wave
         x = u * wd; z = back - (0.06 + 0.16 * t) * k + (0.04 + 0.06 * (1 - t)) * k * u * u - fold
         a = math.pi + u * 2.0; rr = nr + 0.02 * k
@@ -694,6 +562,12 @@ def headgear(s):
     H('cryptic', join(ms), 'dark', 'metal')
 
 
+# Tailored garments and armour live in files of their own and share these helpers.
+for _f in ('tailor.py', 'armoury.py'):
+    _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), _f)
+    if os.path.exists(_p): exec(compile(open(_p, encoding='utf8').read(), _p, 'exec'), globals())
+
+
 # ------------------------------------------------------------------ output
 def build(key):
     s = Fig(key)
@@ -713,7 +587,7 @@ def build(key):
             occlusion(m, join([occ_body, m]), 0.25, 12, strength=0.9)
         out[name] = m
         print(f'  {key}.{name}: {len(m.t)} tris', flush=True)
-    np.savez(f'{OUT}/{key}.npz', **{f'{n}|{f}': getattr(m, f) if f in 'vtn' else m.a[f] for n, m in out.items() for f in ('v', 't', 'n', 'uv', 'w', 'slot', 'layer', 'shade', 'ao')})
+    np.savez(f'{OUT}/{key}.npz', **{f'{n}|{f}': getattr(m, f) if f in 'vtn' else m.a[f] for n, m in out.items() for f in ('v', 't', 'n', 'uv', 'w', 'slot', 'layer', 'shade', 'ao', 'cut')})
     json.dump(meta, open(f'{OUT}/{key}.json', 'w'))
     return s, out
 

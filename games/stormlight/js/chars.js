@@ -2,7 +2,7 @@
 import * as THREE from './three.js';
 import { pack, image } from './assets.js';
 import { LIGHT, LIGHT_PARS, litShader, BOUNCE, KEY, rim } from './light.js';
-import { EYE, CAST_PARS, CAST_LIGHT, reliefOf, skinTint, castUniforms, dressUniforms } from './cast.js';
+import { EYE, CAST_PARS, CAST_LIGHT, TAILOR_PARS, TAILOR, RELIEF, reliefOf, skinTint, castUniforms, dressUniforms } from './cast.js';
 
 const SLOTS = ['skin', 'main', 'second', 'trim', 'leather', 'metal', 'hair', 'glow', 'under', 'eye', 'shell', 'dark', 'accent'];
 // layer -> [roughness, metalness, detail cell, detail scale]
@@ -37,13 +37,13 @@ function wearSkin(mat, name) {
 
 export async function loadKit(low = false, coarse = low) {
   const names = low ? SKINS.slice(0, 2) : SKINS.slice(0, 10);
-  const [m, f, c, anims, faces, hair, detail, nrm, rel, fuzz, fuzz2, wear, ...skins] = await Promise.all([pack('body_m'), pack('body_f'), pack('body_c'), pack('anims'), pack('faces').catch(() => null), image('tex/hair'), image('tex/detail'),
-    image('tex/skin_n'), low ? [] : Promise.all(RELIEFS.map(n => image('tex/' + n))), image('tex/skin_h'), image('tex/skin_h2'), image('tex/wear'), ...names.map(n => image('tex/' + n))]);
+  const [m, f, c, anims, faces, hair, detail, nrm, rel, tailor, fuzz, fuzz2, wear, ...skins] = await Promise.all([pack('body_m'), pack('body_f'), pack('body_c'), pack('anims'), pack('faces').catch(() => null), image('tex/hair'), image('tex/detail'),
+    image('tex/skin_n'), low ? [] : Promise.all(RELIEFS.map(n => image('tex/' + n))), coarse ? null : image('tex/tailor'), image('tex/skin_h'), image('tex/skin_h2'), image('tex/wear'), ...names.map(n => image('tex/' + n))]);
   kit.bodies = { m, f, c }; kit.anims = anims; kit.faces = faces; kit.low = low; kit.coarse = coarse; kit.texK = low ? 0.5 : 1;
   anims.q = new Float32Array(anims.v.rot.length); for (let i = 0; i < anims.q.length; i++) anims.q[i] = anims.v.rot[i] / 32767;
   names.forEach((n, i) => { kit.skins[n] = skinTex(skins[i]); });
   kit.skinN = skinTex(nrm, false); kit.relief = { skin_n: kit.skinN }; rel.forEach((img, i) => { kit.relief[RELIEFS[i]] = skinTex(img, false); }); kit.fuzz = tex(fuzz, false); kit.fuzz2 = tex(fuzz2, false);
-  kit.wear = tex(wear, false); kit.wear.wrapS = kit.wear.wrapT = THREE.RepeatWrapping;
+  kit.tailor = tailor ? tex(tailor, false) : null; kit.wear = tex(wear, false); kit.wear.wrapS = kit.wear.wrapT = THREE.RepeatWrapping;
   for (const k in kit.bodies) kit.bodies[k].wear = convexity(kit.bodies[k]);
   const px = pixels(detail), C = 256, NC = 11, arr = new Uint8Array(C * C * 4 * NC);
   for (let i = 0; i < NC; i++) for (let y = 0; y < C; y++) {
@@ -87,19 +87,19 @@ function bodyMaterial(skin) {
   wearSkin(mat, skin);
   const U = v => ({ value: v });
   const u = mat.userData.u = { uDetail: U(kit.detail), uSkinN: U(kit.relief[reliefOf(skin)] || kit.skinN), tFuzz: U(kit.fuzz), tFuzz2: U(kit.fuzz2), uFuzz2: U(new THREE.Vector3()), uGlow: U(new THREE.Color(0, 0, 0)), uFlash: U(new THREE.Color(0, 0, 0)), uMarble: U(0), uFade: U(1), tWear: U(kit.wear), uDirt: U(1),
-    uFuzz: U(new THREE.Vector4()), uHairC: U(new THREE.Color()), uGaze: U(new THREE.Vector4()), uHeadInv: U(new THREE.Matrix3()), uEyeGlow: U(0), uBrow: U(1.6), uWeave: U(0), uClock: CLOCK, ...castUniforms() };
+    uFuzz: U(new THREE.Vector4()), uHairC: U(new THREE.Color()), uGaze: U(new THREE.Vector4()), uHeadInv: U(new THREE.Matrix3()), uEyeGlow: U(0), uBrow: U(1.6), uWeave: U(0), uClock: CLOCK, tTailor: U(kit.tailor), ...castUniforms() };
   // Figure builds its geometry just before asking for the material.
-  dressUniforms(u, lastLook);
+  dressUniforms(u, lastLook, kit.bodies[lastLook?.body || 'm']);
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, LIGHT, u);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 surf; attribute vec2 fin; varying vec4 vSurf; varying vec2 vFin; varying vec3 vRest; varying vec3 vRestN; varying vec3 vPX; varying vec3 vPY; uniform vec3 uSunW;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf; vFin = fin; vRest = position; vRestN = normal;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 surf; attribute vec4 fin; varying vec4 vSurf; varying vec2 vFin; varying vec2 vCut; varying vec3 vRest; varying vec3 vRestN; varying vec3 vPX; varying vec3 vPY; uniform vec3 uSunW;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf; vFin = fin.xy; vCut = fin.zw; vRest = position; vRestN = normal;')
       .replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\nvPX = mat3(modelViewMatrix) * mat3(skinMatrix) * vec3(1.0, 0.0, 0.0); vPY = mat3(modelViewMatrix) * mat3(skinMatrix) * vec3(0.0, 1.0, 0.0);')
       .replace('#include <shadowmap_vertex>', SHADOW_V);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler2DArray; uniform sampler2DArray uDetail; uniform sampler2D uSkinN; uniform sampler2D tWear; uniform sampler2D tFuzz, tFuzz2; uniform vec3 uFuzz2; uniform vec3 uGlow, uFlash, uHairC; uniform vec3 uKeyC; uniform float uWeave, uClock, uMarble, uFade, uDirt, uEyeGlow, uBrow;
 uniform vec4 uFuzz, uGaze; uniform mat3 uHeadInv;
-varying vec4 vSurf; varying vec2 vFin;${LIGHT_PARS} varying vec3 vRest; varying vec3 vRestN; varying vec3 vPX; varying vec3 vPY;${CAST_PARS}${EYE}`)
+varying vec4 vSurf; varying vec2 vFin;${LIGHT_PARS} varying vec3 vRest; varying vec3 vRestN; varying vec3 vPX; varying vec3 vPY;${CAST_PARS}${EYE}${kit.coarse ? '' : TAILOR_PARS}`)
       .replace('#include <map_fragment>', `
 float lay = floor(vSurf.z + 0.5); vec3 tx = texture2D(map, vMapUv).rgb; vec3 dn = vec3(0.0); float isSkin = lay < 0.5 ? 1.0 : 0.0; float rgh = vSurf.x;
 bool isEye = lay > 5.5 && lay < 6.5; float fuzz = 0.0, inIris = 0.0; vec3 sn = vec3(0.5, 0.5, 0.55);
@@ -128,8 +128,9 @@ if (lay < 0.5) {
     base *= 1.0 + uFace.z * (drift.r * vec3(0.03, 0.08, 0.08) + drift.b * vec3(0.03, 0.05, 0.06));`}
     fuzz = clamp(max(max(fz.r, fz.g), fz.b), 0.0, 1.0); float stub = clamp(max(fz2.r, fz2.g), 0.0, 1.0);
     base *= mix(vec3(1.0), vec3(0.62, 0.55, 0.5), fz2.b);
-    base = mix(base, mix(base * vec3(0.5, 0.52, 0.58), uHairC, 0.35 + 0.6 * stub), stub);
-    base = mix(base, uHairC * (0.7 + 0.6 * vFin.x), fuzz);
+    base = mix(base, mix(base * vec3(0.55, 0.56, 0.6), uHairC * 1.1, 0.3 + 0.5 * stub), stub * 0.92);
+    // thin hair lets the skin beneath show through
+    base = mix(base, mix(base * 0.45 + uHairC * 0.4, uHairC * (0.7 + 0.6 * vFin.x), smoothstep(0.2, 0.9, fuzz)), fuzz);
     rgh = mix(rgh, 0.75, max(fuzz, max(stub, fz2.b)));
   }
 } else if (isEye) { base = eyeColor(vMapUv * 2.0 - 1.0, vColor.rgb, normalize(uHeadInv * normalize(vViewPosition)), -sign(vRest.x), inIris) * vFin.x; }
@@ -157,7 +158,7 @@ ${kit.coarse ? '' : `if (isCloth || isHide) {
   bool arm = abs(vRest.x) > uBrow * 0.14 && vRest.y > uBrow * 0.7 && hang <= 0.0;
   vec2 f1 = arm ? vRest.yx : vRest.xy, f2 = vRest.zy; float sc = loose > 0.3 ? 1.3 : 2.2, fc = loose > 0.3 ? 9.0 : 8.0;
   vec3 fa = texture(uDetail, vec3(f1 * sc, fc)).rgb - 0.5, fb = texture(uDetail, vec3(f2 * sc + 0.37, fc)).rgb - 0.5;
-  float amt = (isHide ? 0.5 : lay > 8.5 ? 1.15 : lay > 7.5 ? 0.8 : 1.0) * (1.0 - smoothstep(0.6, 0.9, an.y)) * (loose > 0.0 ? 0.3 + loose * 0.5 : 0.6);
+  float amt = (isHide ? 0.5 : lay > 8.5 ? 1.15 : lay > 7.5 ? 0.8 : 1.0) * (1.0 - smoothstep(0.6, 0.9, an.y)) * (loose > 0.0 ? 0.3 + loose * 0.5 : vCut.x > 0.5 ? 0.25 : 0.6);
   float fh = mix(fa.z, fb.z, wx);
   dn += mix(arm ? vec3(-fa.y, fa.x, 0.0) : vec3(fa.x, -fa.y, 0.0), vec3(0.0, -fb.y, fb.x), wx) * amt;
   base *= 1.0 + fh * 0.7 * amt;
@@ -168,7 +169,7 @@ ${kit.coarse ? '' : `if (isCloth || isHide) {
     float seam = 1.0 - smoothstep(0.0008, 0.0008 + w * 1.5, abs(e - 0.028));
     base *= (1.0 - 0.35 * seam) * (e < 0.028 ? 0.9 : 1.0);
   }
-}`}
+}${TAILOR}`}
 float worn = 0.0, dirt = 0.0;
 if (isSkin > 0.5 || isMetal || isHide || isShell || isCloth) {
   vec3 an = abs(vRestN); vec2 wq = an.x > an.z ? vRest.zy : vRest.xy; wq += vRest.y*an.y;
@@ -212,12 +213,14 @@ if (isSkin > 0.5) {
   // the cornea bulges over the iris
   vec2 cq = (vMapUv * 2.0 - 1.0 - uGaze.xy) / 0.4; float bulge = (1.0 - smoothstep(0.6, 1.3, length(cq))) * 0.45;
   normal = normalize(normal + posed * vec3(cq * bulge, 0.0));
-} else normal = normalize(normal + (posed * dn) * 0.9);`)
+}
+${RELIEF}
+if (isSkin < 0.5 && !isEye) normal = normalize(normal + (posed * dn) * 0.9);`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 if (isSkin > 0.5) { material.specularColor = vec3(0.028); material.specularF90 = 0.7; }
 if (isEye) material.specularColor = vec3(0.03);
 if (gMouth > 0.5) { material.specularColor = vec3(0.03); material.specularF90 = 0.3; }
-if (isCloth) { material.specularColor = vec3(0.02); material.specularF90 = 0.4; }
+if (isCloth) { material.specularColor = vec3(0.02); material.specularF90 = 0.4; ${kit.coarse ? '' : 'if (gilt > 0.0) { material.specularColor = mix(material.specularColor, diffuseColor.rgb * 0.8 + 0.05, gilt); material.specularF90 = mix(0.4, 1.0, gilt); material.roughness = mix(material.roughness, 0.45, gilt); }'} }
 material.specularColorBlended = mix(material.specularColor, diffuseColor.rgb, metalnessFactor);`)
       .replace('#include <emissivemap_fragment>', `
 float fr = pow(1.0 - clamp(dot(nonPerturbedNormal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
@@ -280,12 +283,14 @@ const HAIR_LIGHT = `
 vec3 gT = vec3(0.0, 1.0, 0.0); float gShift = 0.0; float gOcc = 1.0; float gGlint = 1.0;
 float strand(vec3 T, vec3 H, float e) { float th = dot(T, H); return pow(sqrt(max(1.0 - th * th, 0.0)), e) * smoothstep(-1.0, 0.0, th); }
 void RE_Direct_Hair(const in IncidentLight L, const in vec3 P, const in vec3 N, const in vec3 V, const in vec3 CN, const in PhysicalMaterial m, inout ReflectedLight out_) {
-  float nl = dot(N, L.direction), d = clamp(nl * 0.7 + 0.3, 0.0, 1.0);
-  vec3 c = L.color * RECIPROCAL_PI;
-  out_.directDiffuse += c * m.diffuseContribution * d * d * (3.0 - 2.0 * d) * gOcc;
+  float nl = dot(N, L.direction), d = clamp(nl * 0.75 + 0.25, 0.0, 1.0);
+  vec3 c = L.color * RECIPROCAL_PI, alb = m.diffuseContribution;
+  // light bouncing between strands deepens their colour
+  vec3 deep = alb * (0.6 + 0.8 * alb / max(max(alb.r, max(alb.g, alb.b)), 0.01));
+  out_.directDiffuse += c * mix(deep * 0.8, alb, d) * d * d * (3.0 - 2.0 * d) * gOcc;
   vec3 H = normalize(L.direction + V); float vis = smoothstep(-0.1, 0.5, nl) * gOcc * gGlint;
-  out_.directSpecular += c * vis * (strand(normalize(gT + N * (gShift - 0.1)), H, 160.0) * 0.045 + strand(normalize(gT + N * (gShift + 0.12)), H, 30.0) * (min(m.diffuseContribution, vec3(0.25)) * 0.6 + 0.003));
-  out_.directDiffuse += c * m.diffuseContribution * pow(clamp(dot(V, -L.direction), 0.0, 1.0), 3.0) * 0.6 * gOcc;
+  out_.directSpecular += c * vis * (strand(normalize(gT + N * (gShift - 0.1)), H, 120.0) * 0.05 + strand(normalize(gT + N * (gShift + 0.14)), H, 24.0) * (min(deep, vec3(0.25)) * 0.7 + 0.004));
+  out_.directDiffuse += c * (deep + 0.004) * pow(clamp(dot(V, -L.direction), 0.0, 1.0), 3.0) * 0.9 * gOcc;
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Hair
@@ -307,16 +312,17 @@ function hairMaterial(color, u, fringe = false, soft = false) {
 // keep thin strands from vanishing in the smaller mips
 vec2 tq = vMapUv * vec2(2240.0, 1344.0), tdx = dFdx(tq), tdy = dFdy(tq); float mip = max(0.0, 0.5 * log2(max(max(dot(tdx, tdx), dot(tdy, tdy)), 1e-6)));
 diffuseColor.a = clamp(hx.a * (1.0 + mip * 0.2) * vFin.w, 0.0, 1.0);
-diffuseColor.rgb *= (0.45 + 1.1 * hx.r) * vFin.y;`)
+diffuseColor.rgb *= (0.4 + 1.2 * hx.r) * vFin.y * mix(vec3(0.92, 0.97, 1.04), vec3(1.08, 1.02, 0.95), hx.g);`)
       .replace('#include <alphatest_fragment>', fringe ? 'if (diffuseColor.a < alphaTest || diffuseColor.a >= 0.6) discard; diffuseColor.a = min(diffuseColor.a / 0.6, 1.0) * 0.9;' : '#include <alphatest_fragment>')
-      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); nonPerturbedNormal = normal; gT = normalize(vTan); gShift = (hx.g - 0.5) * 0.5; gGlint = 0.3 + 1.4 * hx.r * hx.r; gOcc = vFin.x;')
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); nonPerturbedNormal = normal; gT = normalize(vTan); gShift = (hx.g - 0.5) * 0.6; gGlint = 0.3 + 1.4 * hx.r * hx.r; gOcc = vFin.x;')
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
 vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); vec3 irr0 = irradiance; ${BOUNCE} irradiance = mix(irr0, irradiance, 0.3);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 reflectedLight.indirectDiffuse *= vFin.x * 0.85; reflectedLight.indirectSpecular *= 0.08 * vFin.x;
 { float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0); totalEmissiveRadiance += uGlow * (0.03 + fr * 1.2); }
 ${KEY.replace('reflectedLight.directDiffuse +=', 'reflectedLight.directDiffuse += vFin.x *')}
-${rim(0.5).replace('reflectedLight.directDiffuse +=', 'reflectedLight.directDiffuse += vFin.x *')}`);
+{ vec3 lit0 = reflectedLight.directDiffuse; ${rim(0.5)}
+  reflectedLight.directDiffuse = lit0 + (reflectedLight.directDiffuse - lit0) * vFin.x * (material.diffuseContribution * 2.5 + 0.06) / (0.25 + material.diffuseContribution * 1.5); }`);
   };
   mat.customProgramCacheKey = () => 'hair' + fringe;
   return mat;
@@ -329,7 +335,7 @@ const nameOf = p => (typeof p === 'string' ? p : p[0]);
 
 /** Hair albedo from the colour a look names: never pure black, never chalk white. */
 export function hairColor(c, out = new THREE.Color()) {
-  out.set(c || DEFAULT.hair); const k = c => 0.55 * c / (1 + 0.5 * c); return out.setRGB(0.009 + k(out.r), 0.0075 + k(out.g), 0.0065 + k(out.b));
+  out.set(c || DEFAULT.hair); const l = (out.r + out.g + out.b) / 3, k = c => { c = Math.max(0, l + (c - l) * 0.85); return 0.55 * c / (1 + 0.5 * c); }; return out.setRGB(0.011 + k(out.r), 0.009 + k(out.g), 0.0078 + k(out.b));
 }
 
 /** Dyed cloth is never as pure or as bright as the swatch that names it. */
@@ -366,7 +372,7 @@ function build(look, low) {
     const I = low ? 5 : 2; let nv = 0, ni = 0; for (const [n] of parts) { nv += B.parts[n][1]; ni += B.parts[n][I + 1]; }
     if (!ni) return null;
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4);
-    const fin = new Float32Array(nv * (card ? 4 : 2)), c = new Float32Array(nv * 3), surf = card ? null : new Float32Array(nv * 4), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni);
+    const fin = new Float32Array(nv * 4), c = new Float32Array(nv * 3), surf = card ? null : new Float32Array(nv * 4), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni);
     let o = 0, io = 0; const moving = [], chin = B.eye ? B.eye[1] - 0.11 * B.height / 1.8 : 1.5;
     for (const [n, over, overLayer] of parts) {
       const P = B.parts[n], v0 = P[0], cnt = P[1], i0 = P[I], icnt = P[I + 1]; const first = V.m[v0 * 4];
@@ -387,7 +393,7 @@ function build(look, low) {
         if (oc && slot === first) { col.copy(oc); if (overLayer !== undefined) layer = overLayer; }
         if (isClothLayer(layer) && !look.kind) dye(col, slot === 3);
         if (look.kind === 'spren' && layer !== 6) col.multiplyScalar(look.scale > 0.5 ? 0.5 : 0.8);
-        const lit = layer !== 5 && layer !== 6, f = (lit ? (layer === 0 ? 0.7 + 0.3 * ao : 0.4 + 0.6 * ao) : 1) * shade; fin[d * 2] = lit ? 0.55 + 0.45 * ao : layer === 6 ? ao : 1; fin[d * 2 + 1] = B.wear[s];
+        const lit = layer !== 5 && layer !== 6, f = (lit ? (layer === 0 ? 0.7 + 0.3 * ao : 0.4 + 0.6 * ao) : 1) * shade; fin[d * 4] = lit ? 0.55 + 0.45 * ao : layer === 6 ? ao : 1; fin[d * 4 + 1] = B.wear[s]; fin[d * 4 + 2] = V.cut && !look.kind ? V.cut[s] : 0;
         c[d * 3] = col.r * f; c[d * 3 + 1] = col.g * f; c[d * 3 + 2] = col.b * f;
         const L = LAYERS[layer]; surf[d * 4] = L[0]; surf[d * 4 + 1] = L[1]; surf[d * 4 + 2] = layer; surf[d * 4 + 3] = L[2] < 0 ? 0 : L[2] * 16 + L[3];
       }
@@ -399,7 +405,7 @@ function build(look, low) {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
     if (card) { g.setAttribute('tan', new THREE.BufferAttribute(c, 3)); g.setAttribute('fin', new THREE.BufferAttribute(fin, 4)); }
-    else { g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('surf', new THREE.BufferAttribute(surf, 4)); g.setAttribute('fin', new THREE.BufferAttribute(fin, 2)); }
+    else { g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('surf', new THREE.BufferAttribute(surf, 4)); g.setAttribute('fin', new THREE.BufferAttribute(fin, 4)); }
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.8); g.userData.moving = moving;
     return g;
@@ -429,7 +435,7 @@ function faceRig(src, key, teeth, face) {
     g.setAttribute('skinWeight', grow('skinWeight', each((a, o, i) => { a[o + i * 4] = 1; })));
     g.setAttribute('color', grow('color', each((a, o, i) => { for (let k = 0; k < 3; k++) a[o + i * 3 + k] = (tc[i * 3 + k] / 255) ** 2.2; })));
     g.setAttribute('surf', grow('surf', each((a, o, i) => { a[o + i * 4] = 0.3; a[o + i * 4 + 2] = 10; })));
-    g.setAttribute('fin', grow('fin', each((a, o, i) => { a[o + i * 2] = 0.9; })));
+    g.setAttribute('fin', grow('fin', each((a, o, i) => { a[o + i * 4] = 0.9; })));
     const idx = new Uint32Array(src.index.count + ti.length); idx.set(src.index.array); for (let i = 0; i < ti.length; i++) idx[src.index.count + i] = ti[i] + n0;
     g.setIndex(new THREE.BufferAttribute(idx, 1)); parts.push(['teeth', n0]);
   } else { for (const k in src.attributes) if (k !== 'position') g.setAttribute(k, src.attributes[k]); g.setIndex(src.index); }

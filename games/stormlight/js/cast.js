@@ -1,4 +1,4 @@
-// Shading for the cast: living skin, wet eyes and the inside of the mouth.
+// Shading for the cast: living skin, wet eyes, the inside of the mouth and tailored cloth.
 // js/chars.js splices these pieces into the body material.
 import * as THREE from './three.js';
 
@@ -14,17 +14,22 @@ export function skinTint(c, base) {
 
 /** Uniforms that differ from person to person. */
 export function castUniforms() {
-  return { uFace: { value: new THREE.Vector4(0, 0, 0, 1) } };
+  return { uFace: { value: new THREE.Vector4(0, 0, 0, 1) }, uBody: { value: new THREE.Vector4(1.126, 1.443, 0.2226, 0.488) }, uBody2: { value: new THREE.Vector4(0.76, 0.113, 0.525, 0.97) }, uTrim: { value: new THREE.Color(0.5, 0.4, 0.2) } };
 }
-/** Fills them for one look. uFace: x seed, z 1 for people of flesh, w strength of relief. */
-export function dressUniforms(u, look) {
+/** Fills them for one look. uFace: x seed, y 1 when fine tailoring is worn, z 1 for people of flesh, w strength of relief. */
+export function dressUniforms(u, look, B) {
   if (!look) return;
   const seed = Math.abs((look.face || []).reduce((a, w, i) => a + w * (i * 7.31 + 1.7), 0.37) * 3.1) % 1;
-  u.uFace.value.set(seed, 0, look.kind || look.lurk ? 0 : 1, look.body === 'c' ? 0.4 : 1);
+  const fine = look.parts.some(p => p === 'coat' || p === 'gown');
+  u.uFace.value.set(seed, fine ? 1 : 0, look.kind || look.lurk ? 0 : 1, look.body === 'c' ? 0.4 : 1);
+  const J = B.joints, k = B.height / 1.8;
+  u.uBody.value.set(J[1][1] + 0.06 * k, J[7][1], J[7][0], J[8][0]);
+  u.uBody2.value.set(J[9][0], J[14][0], J[15][1], J[14][1]);
+  u.uTrim.value.set(look.trim || '#c9a24a').multiplyScalar(0.6);
 }
 
 export const CAST_PARS = `
-uniform vec4 uFace;
+uniform vec4 uFace, uBody, uBody2; uniform vec3 uTrim; uniform sampler2D tTailor; varying vec2 vCut;
 float gSkin = 0.0, gThin = 0.0, gCav = 1.0, gMouth = 0.0; vec3 gSoft = vec3(0.0, 0.0, 1.0);
 `;
 
@@ -92,3 +97,80 @@ void RE_Direct_Cast(const in IncidentLight L, const in vec3 P, const in vec3 N, 
 #undef RE_Direct
 #define RE_Direct RE_Direct_Cast
 `;
+
+/** Reads the tailoring atlas (tests/stormlight/art/weave.py) at a point of the body. */
+export const TAILOR_PARS = `
+float seg(float x, float a, float b, float c, float d) { return c + (x - a) / (b - a) * (d - c); }
+// x fold height, y fitted seams, z plain seams; gq is the point in metres on the unrolled cloth
+vec3 tailor(vec3 p, vec3 n, float kind, float px, out vec2 gq) {
+  float ax = abs(p.x), k = uBody.y / 1.443; vec2 t, o;
+  if (kind == 5.0 || kind == 6.0 || (p.y < uBody2.w - 0.08 * k && ax < 0.4 * k)) {
+    float y = p.y < uBody2.z ? seg(p.y, 0.0, uBody2.z, 0.0, 0.525) : seg(p.y, uBody2.z, uBody2.w, 0.525, 0.97);
+    float a = atan(ax - uBody2.x, p.z + 0.01) / 6.2832;
+    gq = vec2(a * 0.5, y); t = vec2(a + 0.5, (y - 0.1) / 0.95); o = vec2(0.5, 0.5);
+  } else if (ax > uBody.z + 0.01 * k && p.y > uBody.x) {
+    float x = ax < uBody.w ? seg(ax, uBody.z, uBody.w, 0.2226, 0.488) : seg(ax, uBody.w, uBody2.x, 0.488, 0.76);
+    float a = atan(p.y - uBody.y, p.z - 0.015 * k) / 6.2832;
+    gq = vec2(x, a * 0.36); t = vec2((x - 0.18) / 0.62, a + 0.5); o = vec2(0.0, 0.5);
+  } else {
+    float y = seg(p.y, uBody.x, uBody.y, 1.126, 1.443), x = p.x / uBody.z * 0.2226;
+    gq = vec2(x, y); t = vec2((x + 0.3) / 0.6, (y - 0.95) / 0.65); o = vec2(n.z < -0.05 || (p.z < -0.02 && n.z < 0.3) ? 0.5 : 0.0, 0.0);
+  }
+  t = clamp(t, 0.004, 0.996);
+  return textureLod(tTailor, o + vec2(t.x, 1.0 - t.y) * 0.5, clamp(log2(max(px * 900.0, 1.0)), 0.0, 4.0)).rgb;
+}
+// A running scroll of embroidery, one repeat per unit of x, across y in -1..1.
+float scroll(vec2 q, float aa) {
+  vec2 c = vec2(fract(q.x) * 2.0 - 1.0, q.y); float s = mod(floor(q.x), 2.0) * 2.0 - 1.0; c.y *= s;
+  float stem = abs(c.y - 0.45 * cos(c.x * 3.1416));
+  vec2 d = c - vec2(0.0, -0.25); float r = length(d), a = atan(d.y, d.x);
+  float curl = abs(r - 0.32 - 0.06 * a);
+  float w = 0.1 + aa;
+  return max(1.0 - smoothstep(w * 0.6, w * 1.4, min(stem, curl)), 1.0 - smoothstep(w * 0.5, w, abs(abs(q.y) - 0.92)));
+}
+`;
+
+export const TAILOR = `
+float kind = floor(vCut.x + 0.5), relief = 0.0, gilt = 0.0, px = length(fwidth(vRest));
+if (kind > 0.5 && (isCloth || isHide)) {
+  float hang = vMapUv.x, hem = vMapUv.y; bool fine = kind < 2.5 || (kind == 5.0 && uFace.y > 0.5);
+  if (kind == 9.0) {
+    // braid: a twisted cord of metal thread
+    float tw = sin((vRest.x + vRest.y + vRest.z) * 900.0) * 0.5 + 0.5, fade = 1.0 - smoothstep(1.5, 4.0, vViewPosition.z);
+    base *= 0.85 + 0.3 * mix(0.5, tw, fade); relief = tw * 0.0004 * fade; gilt = 0.45; rgh = 0.55;
+  } else if (hang > 0.0) {
+    float e = (1.0 - hem) * 0.2, around = atan(vRest.x, vRest.z) * 0.22;
+    if (kind == 2.0 || kind == 4.0) {
+      // an embroidered border above the hem
+      float y = (e - 0.11) / 0.025;
+      if (abs(y) < 1.0 && hem > 0.0) { float m = scroll(vec2(around / 0.05, y), px / 0.025); gilt = m * (kind == 2.0 ? 0.6 : 0.0); base = mix(base, kind == 2.0 ? uTrim : base * 1.5 + 0.02, m * 0.7); relief = m * 0.0012; }
+    }
+    if (kind == 1.0 || kind == 2.0 || kind == 4.0 || kind == 8.0) {
+      // gores: the seams between the panels of a skirt
+      float g = abs(fract(atan(vRest.x, vRest.z) / 6.2832 * 8.0 + 0.5) - 0.5) * 0.785 * length(vRest.xz), w = max(px, 0.001);
+      float sm = 1.0 - smoothstep(0.001, 0.001 + w * 1.5, g); base *= 1.0 - 0.3 * sm; relief -= sm * 0.001;
+    }
+  } else {
+    vec2 gq; vec3 tl = tailor(vRest, vRestN, kind, px, gq);
+    float fh = tl.r - 0.5, amt = kind == 1.0 ? 1.0 : kind == 2.0 ? 0.8 : kind == 6.0 ? 0.5 : kind == 7.0 ? 0.3 : kind == 4.0 ? 0.8 : 1.1;
+    amt *= 1.0 - smoothstep(0.75, 0.95, abs(vRestN.y)) * step(abs(vRest.x), uBody.z);
+    relief = fh * 0.016 * amt; base *= 1.0 + fh * 0.7 * amt;
+    float sm = fine ? tl.g : tl.b;
+    if (kind < 5.5) { base *= 1.0 - (fine ? 0.5 : 0.4) * sm; relief -= sm * 0.002; }
+    if (kind == 2.0) { gilt = smoothstep(0.3, 0.8, tl.g) * 0.4; base = mix(base, uTrim, gilt * 0.5); }
+    if (kind == 7.0 || kind == 10.0) {
+      // quilting
+      vec2 d = vec2(gq.x + gq.y, gq.x - gq.y) / (kind == 7.0 ? 0.07 : 0.045); vec2 c = abs(fract(d) - 0.5) * 2.0; float puff = 1.0 - max(c.x, c.y);
+      float line = smoothstep(0.0, 0.2, puff); base *= 0.75 + 0.28 * line; relief += sqrt(puff) * 0.004;
+    }
+  }
+}
+`;
+
+/** Bends the normal by the slope of `relief`, a height in metres. */
+export const RELIEF = `
+vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec2 dh = clamp(vec2(dFdx(relief), dFdy(relief)), -0.004, 0.004);
+if (kind > 0.5) {
+  vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1) * faceDirection;
+  vec3 g = sign(det) * (dh.x * r1 + dh.y * r2); normal = normalize(abs(det) * normal - g);
+}`;
