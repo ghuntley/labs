@@ -128,3 +128,10 @@ test('knack reveals hidden things', async () => {
   assert.equal(g.ui.pins.length, 0); g.input.tap('clue'); await g.run(2); assert.equal(g.ui.pins.length, 1);
   await g.run(Math.ceil(P.searchPulseSec * 60) + 5); assert.equal(g.ui.pins.length, 0);
 });
+
+test('the autopilot never stalls in traffic', async () => {
+  for (const seed of [3, 11, 42, 99]) for (const [place, spec] of [['strip', { car: 'car', distance: 900, traffic: 0.7, siren: 'on', sidewalk: true, hazards: 4, maxSpeed: 30 }], ['outskirts', { car: 'car', distance: 700, traffic: 0.8, hazards: 5 }]]) {
+    const r = await autoplay(chapter(place, 'drive', spec), { seed, limit: 120 });
+    assert.equal(r.state, 'done', `${place} seed ${seed}`);
+  }
+});

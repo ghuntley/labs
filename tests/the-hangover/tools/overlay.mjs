@@ -23,7 +23,7 @@ function recorder(found) {
     getLineDash: () => [], isPointInPath: () => false,
   };
   fns.fillText = fns.strokeText = (s, x, y, max) => {
-    s = String(s); if (!s.trim() || st.globalAlpha < 0.05) return;
+    s = String(s); if (!s.trim() || st.globalAlpha < 0.05 || st.object) return;
     const w = Math.min(width(s), max ?? Infinity), h = size();
     const x0 = x - (st.textAlign === 'center' ? w / 2 : /right|end/.test(st.textAlign) ? w : 0), y0 = y - (st.textBaseline === 'middle' ? h / 2 : st.textBaseline === 'top' || st.textBaseline === 'hanging' ? 0 : h * 0.8);
     const P = (a, b) => [st.m[0] * a + st.m[2] * b + st.m[4], st.m[1] * a + st.m[3] * b + st.m[5]], c = [P(x0, y0), P(x0 + w, y0 + h), P(x0, y0 + h), P(x0 + w, y0)];

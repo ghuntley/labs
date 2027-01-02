@@ -101,7 +101,7 @@ export async function drive(g, spec) {
     const n = spec.hazards ?? (spec.traffic === 0 ? 0 : Math.floor(total / 220));
     for (let i = 0; i < n; i++) {
       const z = p0[2] + dir * total * (i + 0.7) / (n + 0.5), lanes = dir < 0 ? road.lanes : road.oncoming, x = g.rand.pick(lanes);
-      if (spec.hazard === 'barrier' || i % 2) addProp('barrier', [x, 0, z, 0], { hard: true });
+      if (spec.hazard === 'barrier' || (!spec.hazard && i % 2)) addProp('barrier', [x, 0, z, 0], { hard: true });
       for (let k = 0; k < 4; k++) addProp(spec.hazard && spec.hazard !== 'barrier' ? spec.hazard : 'cone', [x + (k % 2 ? 0.8 : -0.8), 0, z - dir * (4 + k * 3)]);
     }
   }
@@ -230,7 +230,10 @@ export async function drive(g, spec) {
         }
         aim = [s.lane, 0, car.pos[2] + dir * (10 + car.speed * 0.3)];
         const room = blocked(car.pos[0]);
-        if (room < 8 + car.speed * 0.5) inp.y = room < 8 ? -1 : 0.35;
+        // Ease off for traffic, but never sit still: hazards give way.
+        const near = traffic.cars.some(c => { const d = (c.t.pos[2] - car.pos[2]) * dir - c.t.size[2] / 2; return d > -c.t.size[2] - 4 && d < 8 && Math.abs(c.t.pos[0] - car.pos[0]) < 2.8; });
+        if (near) inp.y = car.speed > 6 ? -1 : 0.3;
+        else if (room < 8 + car.speed * 0.5) inp.y = 0.5;
       }
       inp.x = clamp(-wrapAngle(headingTo(car.pos, aim) - car.heading) * 3, -1, 1);
     },

@@ -6,14 +6,15 @@
 //   clue  use the current friend's knack
 //   run   hurry
 //   board open the case board
-export const ACTIONS = ['use', 'alt', 'back', 'swap', 'clue', 'run', 'board', 'skip'];
+//   cheer back up friends online
+export const ACTIONS = ['use', 'alt', 'back', 'swap', 'clue', 'run', 'board', 'skip', 'cheer'];
 export const KEYS = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   use: ['KeyE', 'Space', 'Enter'], alt: ['KeyF'], back: ['KeyC', 'KeyX'], swap: ['KeyQ', 'Tab'], clue: ['KeyR'],
-  run: ['ShiftLeft', 'ShiftRight'], board: ['KeyB', 'KeyJ'], skip: ['KeyV'],
+  run: ['ShiftLeft', 'ShiftRight'], board: ['KeyB', 'KeyJ'], skip: ['KeyV'], cheer: ['KeyG'], turnL: ['KeyZ'], turnR: ['KeyN'],
 };
-export const PAD = { use: 0, back: 1, alt: 2, swap: 3, clue: 4, run: 7, board: 8, skip: 5 };
-export const ACTION_NAMES = { up: 'Forward', down: 'Back', left: 'Left', right: 'Right', use: 'Use', alt: 'Second action', back: 'Third action', swap: 'Switch friend', clue: 'Knack', run: 'Hurry', board: 'Case board', skip: 'Skip scene' };
+export const PAD = { use: 0, back: 1, alt: 2, swap: 3, clue: 4, run: 7, board: 8, skip: 5, cheer: 6 };
+export const ACTION_NAMES = { up: 'Forward', down: 'Back', left: 'Left', right: 'Right', use: 'Use', alt: 'Second action', back: 'Third action', swap: 'Switch friend', clue: 'Knack', run: 'Hurry', board: 'Case board', skip: 'Skip scene', cheer: 'Back up friends', turnL: 'Turn camera left', turnR: 'Turn camera right' };
 
 export class Input {
   constructor() { this.device = 'keys'; this.namer = null; this.clear(); }
