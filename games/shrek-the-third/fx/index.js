@@ -27,7 +27,7 @@ export async function createFx(R) {
     world: null, def: null,
   };
   const dmat = mat.clone(); dmat.uniforms = mat.uniforms; dmat.polygonOffset = true; dmat.polygonOffsetFactor = -2; dmat.polygonOffsetUnits = -4; F.decals.mesh.material = dmat;
-  root.add(F.decals.mesh, F.smoke.mesh, F.fx.mesh, F.rib.mesh);
+  root.add(F.decals.mesh, F.smoke.mesh, F.fx.mesh, F.rib.mesh); R.noReflect?.(F.decals.mesh);
   const K = makeKit(F); K.F = F;
   const debris = new Debris(F), models = shotModels(R);
   let g = null, acc = 0, lastFlash = -9, sky = 0, pendingBreak = [], shotList = null, ended = [];
@@ -209,7 +209,9 @@ export async function createFx(R) {
       p = [p[0], p[1], p[2]];
       if (O.offset) { p[0] += O.offset[0] || 0; p[1] += O.offset[1] || 0; p[2] += O.offset[2] || 0; }
       let gy = F.ground(p[0], p[1] + 0.5, p[2]) ?? F.water(p[0], p[2]) ?? p[1];
-      if (def.follow && (!e.sized || O.follow === true || O.follow === 'camera')) { // weather travels with the camera
+      // rain laid over a whole outdoor set in a gale is weather too
+      const sb = F.def?.bounds, wide = e.sized && def.rain && O.follow !== false && R.look?.gale > 0.5 && sb && e.box[0] >= sb[3] - sb[0] && e.box[2] >= sb[5] - sb[2];
+      if (def.follow && (!e.sized || wide || O.follow === true || O.follow === 'camera')) { // weather travels with the camera
         const f = F.fwd(), l = Math.hypot(f[0], f[2]) || 1, x = F.cam.x + (f[0] / l) * 7, z = F.cam.z + (f[2] / l) * 7;
         gy = F.ground(F.cam.x, F.cam.y, F.cam.z) ?? F.water(x, z) ?? F.cam.y - 10; const w = F.water(x, z); if (w != null && w > gy) gy = w;
         p = [x, Math.max(F.cam.y + 3, gy + e.box[1] / 2), z];

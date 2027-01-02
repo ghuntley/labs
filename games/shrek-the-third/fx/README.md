@@ -29,7 +29,7 @@ Other options: `lightning` takes `from` and `height`; `fireworks` takes `height`
 
 - `rate` multiplies the emission rate. `dur` stops the emitter by itself.
 - `size: [x, y, z]` is the volume for area effects (`fog mist dust_motes fireflies magic_motes pollen embers falling_* confetti_rain butterflies birds mud_bubbles rain snow`). Given at floor level, the volume rests on the floor. On `fire`, `smoke` and `steam` it spreads the source over that patch. A single number scales point effects.
-- `rain`, `snow` and `storm` travel with the camera unless given a `size` box.
+- `rain`, `snow` and `storm` travel with the camera unless given a `size` box. In the `storm` look, rain sized to cover the whole set travels with the camera as well.
 - `fire`, `torch`, `candle`, `fire_breath`, `magic_beam` and `magic_aura` add their own light, except where the set already has a light within 2.5 m. `light: false`, a multiplier, or an `addLight` options object overrides that.
 - In a view, `follow` (Object3D, actor or function) or parenting `emitter.object` moves the emitter with something.
 - Any one-shot id also works as an emitter and repeats every `every` seconds.

@@ -131,7 +131,7 @@ All 31 looks in `LOOKS` are defined in `looks.js`. `def.env` and the `over` argu
 | `wind` | strength number (1 is a breeze, 3 a storm), `[x, z]` vector, or `{ strength, dir }` |
 | `rim` | number or `{ intensity, color }` |
 | `grade` | `{ exposure, bloom, saturation, contrast, vignette, grain, shadows:[r,g,b], highlights:[r,g,b], lift, gain }` (also accepted at top level) |
-| weather and mood | `wet wind clouds stars lightning waves volumetrics rays bounce fill lamps lampGlow windows dream sepia soft ao gi contact cloudShadow` |
+| weather and mood | `wet wind clouds stars lightning gale waves volumetrics rays bounce fill lamps lampGlow windows dream sepia soft ao gi contact cloudShadow` |
 | ageing | `age moss dust soot` (0..1) applied to every library surface |
 | `autumn` / `leaf` | 0..1 autumn shift, or an `[r,g,b]` multiplier for foliage |
 | `lights`, `volumes` | arrays passed to `addLight` and `addVolume` |

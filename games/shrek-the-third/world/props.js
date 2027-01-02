@@ -292,6 +292,7 @@ export function createProps(R) {
       const lo = getModel(k, vi, 1), size = Math.max(m.hi[0] - m.lo[0], m.hi[1] - m.lo[1], m.hi[2] - m.lo[2]);
       const S = { its, size, lods: [], near: o.near ?? Math.max(TUNE.lodNearM * 0.5, Math.min(120, TUNE.lodNearM * 0.4 + size * TUNE.lodPerM)) * [0.4, 0.6, 0.8, 1, 1.3][R.q.detail ?? 3], far: o.far ?? (size > 6 || m.meta.tree ? 1e9 : TUNE.cullSmallM * 0.5 + size * TUNE.cullPerM) * [0.5, 0.7, 0.85, 1, 1.3][R.q.detail ?? 3] };
       if (R.q.detail === 0 && lo !== m) S.near = 0;
+      if (size < 1.2) R.noReflect?.(g);
       const tinted = its.some(i => i.tint != null);
       for (const it of its) { _e.set(it.tilt ? it.tilt[0] : 0, it.yaw, it.tilt ? it.tilt[1] : 0, 'YXZ'); it.m = new THREE.Matrix4().compose(_v.set(it.x, it.y, it.z), _q.setFromEuler(_e), _s.setScalar(it.s)); it.lod = -1; if (tinted) it.c = new THREE.Color(it.tint ?? o.tint ?? '#ffffff'); }
       [m, lo].forEach((mm, li) => {

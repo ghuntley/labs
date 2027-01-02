@@ -100,7 +100,7 @@ export function createWater(R, d = {}, home) {
     uP: U(new THREE.Vector4(d.ripple ?? K.ripple, K.scale * (d.scale ? 1 / d.scale : 1), d.foam ?? K.foam, d.opacity ?? K.alpha)),
     uP2: U(new THREE.Vector4(K.clarity, K.sss, d.scum ?? K.scum ?? 0, K.rings || 0)), uFlow: U(new THREE.Vector2(flow[0], flow[flow.length - 1])),
     uC: U(new THREE.Vector4(cx, cz, size[0] / 2, size[1] / 2)), tDepth: U(dtex), uDM: U(new THREE.Vector4(dm ? dm.cx : 0, dm ? dm.cz : 0, ext || 1, 0)),
-    tRefl: U(null), uReflM: U(new THREE.Matrix4()), uRefl: U(0), uEdge: U(d.edge ?? (round || d.soft ? 1 : 0)) };
+    tRefl: U(null), uReflM: U(new THREE.Matrix4()), uRefl: U(0), uGale: U(new THREE.Vector4(0, 1, 0.8, 0.6)), uEdge: U(d.edge ?? (round || d.soft ? 1 : 0)) };
   const defs = { NL: Math.min(4, Q.lights) }; if (waveK > 0 || d.waves !== undefined) defs.WAVES = 1; if (dtex) defs.DEPTHMAP = 1; if (Q.level > 0) defs.RICH = 1; if (round) defs.ROUND = 1;
   const transparent = !infinite && (u.uP.value.w < 1 || !!dtex || u.uEdge.value > 0);
   const mat = new THREE.ShaderMaterial({ uniforms: u, defines: defs, transparent, depthWrite: !transparent || kind === 'sea', side: THREE.FrontSide,
@@ -114,7 +114,7 @@ export function createWater(R, d = {}, home) {
         #endif
         vW = w.xyz; vN = n; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: COMMON + FOG + SKY_GLSL + `
-      uniform float uTime, uGain, uRefl, uEdge; uniform vec3 uSunC, uAmb, uDeep, uShal; uniform vec4 uP, uP2, uC, uDM; uniform vec2 uFlow;
+      uniform float uTime, uGain, uRefl, uEdge; uniform vec3 uSunC, uAmb, uDeep, uShal; uniform vec4 uP, uP2, uC, uDM, uGale; uniform vec2 uFlow;
       uniform sampler2D tWaves, tNoise, tDepth, tRefl; uniform mat4 uReflM; uniform int uLN; uniform vec4 uLP[${Q.lights}]; uniform vec4 uLC[${Q.lights}];
       varying vec3 vW; varying vec3 vN; varying float vH;
       void main(){
@@ -145,12 +145,20 @@ export function createWater(R, d = {}, home) {
         float body = 1. - exp(-max(depth, 0.) / uP2.x);
         vec3 lightIn = uAmb * .6 + uSunC * (.08 + .17 * sat(uSunD.y));
         vec3 c = mix(uShal, uDeep, body) * lightIn;
+        float gale = uGale.x, rough = smoothstep(1.3, 2.4, uGain);
+        if (gale > 0.) { // churned, slate-coloured water that mirrors less of the sky
+          vec3 gN2 = normalize(vN);
+          c = mix(c, vec3(.018, .034, .036) * lightIn * 2.2, gale * .8);
+          F *= 1. - .45 * gale; refl *= 1. - .25 * gale;
+          c *= 1. + gale * (dot(gN2, uSunD) - uSunD.y) * 4.;
+        }
         // light through the crests
         float crest = sat(vH / max(uGain * .5, .05) * .5 + .5);
         c += uShal * uSunC * pow(sat(dot(V, -normalize(vec3(uSunD.x, .2, uSunD.z)))), 3.) * crest * .25 * uP2.y * step(.01, uGain);
+        c += vec3(.03, .09, .08) * lightIn * crest * crest * gale * 1.5;
         c = mix(c, refl, F);
         vec3 H = normalize(V + uSunD); float sp = pow(sat(dot(N, H)), 600.) * 30. + pow(sat(dot(N, H)), 80.) * .4;
-        c += uSunC * sp;
+        c += uSunC * sp * uGale.y;
         #ifdef RICH
         for (int i = 0; i < NL; i++) { if (i >= uLN) break; vec3 l = uLP[i].xyz - vW; float dl = length(l); if (dl > uLP[i].w * 1.5) continue; l /= dl;
           float att = (1. - smoothstep(uLP[i].w * .5, uLP[i].w * 1.5, dl)) / (1. + dl * dl * .15);
@@ -164,6 +172,16 @@ export function createWater(R, d = {}, home) {
         }
         float foamN = a.z * .6 + b.z * .6;
         float foam = smoothstep(.85, 1.15, crest + (uGain - 1.) * .12) * smoothstep(.55, .95, foamN) * uP.z * sat(uGain * .8) * 1.4;
+        if (rough > 0.) { // whitecaps on the crests and streaks drawn out along the wind
+          vec2 wd = uGale.zw, wq = vec2(dot(vW.xz, wd), dot(vW.xz, vec2(-wd.y, wd.x)));
+          float far = smoothstep(60., 300., dist);
+          float cap = texture2D(tNoise, wq * vec2(.06, .1) - vec2(uTime * .03, 0.)).r;
+          float streak = texture2D(tNoise, wq * vec2(.012, .11) - vec2(uTime * .02, 0.) + rip * .02).g;
+          float lace = smoothstep(.35, .9, foamN + (texture2D(tWaves, p * 4.1 + fl).z - .5) * .5);
+          float top = smoothstep(.84, 1.12, crest + (cap - .46) * .9 + (foamN - .65) * .3);
+          float f2 = top * (.15 + .85 * lace) + smoothstep(.68, .9, streak + (crest - .5) * .3) * lace * .3;
+          foam = mix(foam, mix(f2, top * .3, far) * uP.z * 1.8, rough);
+        }
         if (uGain < .01) foam = smoothstep(.7, 1., foamN) * uP.z;
         #ifdef DEPTHMAP
         float shore = 1. - smoothstep(0., .08 + .5 * uGain, depth);
@@ -187,8 +205,32 @@ export function createWater(R, d = {}, home) {
   let mirror = null;
   const wantRefl = d.reflect ?? (kind === 'pond' || kind === 'river' || (kind === 'sea' && R.q.detail >= 3));
   if (wantRefl && R.q.reflect) { mirror = new Mirror(R, R.q.reflect); u.tRefl.value = mirror.rt.texture; u.uReflM.value = mirror.matrix; }
+  // Distance to the nearest water in view, or Infinity when none shows.
+  let wet = null, wetY = NaN; const box = new THREE.Box3();
+  function reach(frustum, eye) {
+    mesh.updateWorldMatrix(true, false); const e = mesh.matrixWorld.elements, wy = e[13];
+    if (eye.y < wy) return Infinity;
+    if (dm) {
+      if (wetY !== wy) { // coarse cells that hold water
+        wetY = wy; wet = []; const n = 16, per = dm.n / n, ts = (dm.ext * 2) / dm.n, pad = 0.3 + u.uGain.value * 0.5;
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+          let x0 = 1e9, x1 = -1, z0 = 1e9, z1 = -1;
+          for (let b = j * per; b < (j + 1) * per; b++) for (let a = i * per; a < (i + 1) * per; a++) if (dm.hs[b * dm.n + a] < wy + 0.1) { if (a < x0) x0 = a; if (a > x1) x1 = a; if (b < z0) z0 = b; z1 = b; }
+          if (x1 >= 0) wet.push(new THREE.Box3(new THREE.Vector3(dm.cx - dm.ext + x0 * ts, wy - pad, dm.cz - dm.ext + z0 * ts), new THREE.Vector3(dm.cx - dm.ext + (x1 + 1) * ts, wy + pad, dm.cz - dm.ext + (z1 + 1) * ts)));
+        }
+      }
+      if (infinite && (!wet.length || Math.abs(eye.x - dm.cx) > dm.ext || Math.abs(eye.z - dm.cz) > dm.ext)) return eye.y - wy;
+      let best = Infinity;
+      for (const b of wet) { const dd = b.distanceToPoint(eye); if (dd < best && frustum.intersectsBox(b)) best = dd; }
+      return best;
+    }
+    if (infinite) return eye.y - wy;
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    box.copy(geo.boundingBox).applyMatrix4(mesh.matrixWorld); box.min.y -= 1; box.max.y += 1;
+    return frustum.intersectsBox(box) ? box.distanceToPoint(eye) : Infinity;
+  }
   const W = {
-    object: mesh, kind, uniforms: u, mirror, base: waveK, userWaves: typeof d.waves === 'number' || d.waves === false,
+    object: mesh, kind, uniforms: u, mirror, base: waveK, reach, userWaves: typeof d.waves === 'number' || d.waves === false,
     heightAt(x, z) { const g = u.uGain.value; return mesh.position.y + (g > 0 ? waveHeight(waves, x, z, G.uTime.value, g) : 0); },
     set(o = {}) {
       if (o.y !== undefined) { mesh.position.y = o.y; }
@@ -202,6 +244,7 @@ export function createWater(R, d = {}, home) {
     update(look) {
       if (infinite) { mesh.position.x = Math.round(R.camera.position.x / 4) * 4; mesh.position.z = Math.round(R.camera.position.z / 4) * 4; }
       if (!W.userWaves && kind === 'sea') u.uGain.value = W.base * (look?.waves ?? 1);
+      if (look && kind === 'sea') u.uGale.value.set(d.color ? 0 : look.gale || 0, look.gale > 0 ? 1 - 0.85 * look.gale : 1, look.windDir[0], look.windDir[1]);
     },
     remove() { mesh.removeFromParent(); if (!d.geometry) geo.dispose(); mat.dispose(); dtex?.dispose(); mirror?.dispose(); R._drop?.(W); },
   };

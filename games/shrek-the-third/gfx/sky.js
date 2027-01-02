@@ -36,7 +36,7 @@ uniform vec3 uSunCol, uClLit, uClDark, uFogC, uFogS, uProbeN, uPAmb, uPGnd;
 uniform vec4 uDisc;   // strength, size, moon, stars
 uniform vec4 uCl;     // cover, gain, swirl, drift
 uniform vec4 uProbe;  // mix, rotation, room, capture
-uniform float uTime, uFlash, uHaze;
+uniform float uTime, uFlash, uHaze, uGale;
 float cl(vec2 p){ return texture2D(tCloud, p).r * .6 + texture2D(tCloud, p * 2.3 + .37).g * .4; }
 vec3 stars(vec3 d){
   vec3 c = vec3(0.);
@@ -101,17 +101,22 @@ void main(){
       #else
       float lit = 1. - den * .6;
       #endif
+      float reach = .18;
+      if (uGale > .01) { // a heavy deck lit through its thinner parts, reaching down to the horizon
+        float big = texture2D(tCloud, q * .45 + .6).r, thin = 1. - smoothstep(.2, .85, n * .6 + big * .4), lump = smoothstep(.2, .8, cl(q * 1.3 + .21));
+        lit = mix(lit, sat(thin * .8 + lump * .2) * mix(1.15, .7, sat(d.y * 1.5)), uGale); den = mix(den, 1., uGale); reach = mix(.18, .1, uGale);
+      }
       vec3 cc = mix(uClDark, uClLit, lit) * uCl.y;
       cc += uGlow * uSkyP.y * pow(max(sd, 0.), 8.) * (1. - den * .6) * 1.2;
-      float fade = smoothstep(.0, .18, d.y);
+      float fade = smoothstep(.0, reach, d.y);
       // high wisps
       float wisp = smoothstep(.6, .95, texture2D(tCloud, p * vec2(.04, .1) + .5).b) * .25 * (1. - uCl.x);
       sky = mix(sky, uClLit * uCl.y, wisp * fade);
-      sky = mix(sky, mix(cc, c, (1. - fade) * .7), den * fade * .95);
+      sky = mix(sky, mix(cc, c, (1. - fade) * .7), den * fade * mix(.95, 1., uGale));
     }
     sky += uFlash * vec3(.6, .65, .9) * (.4 + .6 * texture2D(tNoise, d.xz / (d.y + .3) * .3).r);
     float fs = max(sd, 0.);
-    sky = mix(sky, uFogC + uFogS * (pow(fs, 6.) * .7 + pow(fs, 32.) * .6), uHaze * (1. - smoothstep(-.02, .14, d.y)));
+    sky = mix(sky, uFogC + uFogS * (pow(fs, 6.) * .7 + pow(fs, 32.) * .6), uHaze * (1. - smoothstep(-.02, mix(.14, .07, uGale), d.y)));
     c = mix(sky, c, uSkyP.z);
   }
   gl_FragColor = vec4(c, 1.);
@@ -122,7 +127,7 @@ export class Sky {
     this.r = renderer;
     this.u = { ...S, tCloud: U(GREY), tNoise: G.tNoise, tProbe: U(GREY), uSunCol: C(), uClLit: C(), uClDark: C(), uFogC: G.uFogC, uFogS: G.uFogS,
       uProbeN: U(new THREE.Vector3(2, 2, 2)), uPAmb: C(), uPGnd: C(), uDisc: U(new THREE.Vector4()), uCl: U(new THREE.Vector4()), uProbe: U(new THREE.Vector4()),
-      uTime: G.uTime, uFlash: U(0), uHaze: U(0.5) };
+      uTime: G.uTime, uFlash: U(0), uHaze: U(0.5), uGale: U(0) };
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.BackSide, depthWrite: false, depthTest: true, defines: { CLOUDS: 2 },
       vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }', fragmentShader: DOME });
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), this.mat);
@@ -185,7 +190,7 @@ export class Sky {
     // fair-weather cover is carried by the puffs; heavy cover by the deck
     const deck = L.clouds > 0.6 ? L.clouds : L.clouds * 0.45;
     u.uCl.value.set(this.puffsOK && L.swirl < 0.1 ? deck : L.clouds, L.cloudK, L.swirl, u.uCl.value.w);
-    u.uHaze.value = Math.min(1, 0.3 + L.fogD * 50) * (L.fogD > 0 ? 1 : 0);
+    u.uHaze.value = Math.min(1, 0.3 + L.fogD * 50) * (L.fogD > 0 ? 1 : 0); u.uGale.value = L.gale || 0;
     this.puffU.uAmt.value = L.clouds < 0.05 ? 0 : Math.min(1.1, L.clouds * 1.6);
     this.puffs.visible = !!this.puffsOK && L.backdrop < 0.5 && !L.flat && L.clouds > 0.05 && L.clouds < 0.9 && L.swirl < 0.1;
     this.drift = 0.002 * (0.5 + L.wind);

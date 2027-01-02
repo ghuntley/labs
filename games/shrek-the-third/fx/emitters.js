@@ -108,8 +108,8 @@ export const E = {
   falling_petals: falling('petal', (K, e) => (e.o.variant === 'blossom' ? PAL.blossom : PAL.petals), 24, 0.09, 0.9),
   confetti_rain: (() => { const d = falling('confetti', () => PAL.confetti, 90, 0.07, 1.6), f = d.emit; d.emit = (K, e) => { const q = f(K, e); q.flip = K.rr(6, 12); q.spin = K.rr(-6, 6); q.lit = 0.6; }; return d; })(),
   snow: { box: [24, 10, 24], follow: true, rate: e => 400 * areaK(e), warm: 6, emit(K, e) { const p = inBox(K, e); p[1] = e.p[1] + e.box[1] / 2; const big = K.r() < 0.08; const q = K.sp(big ? 'snow' : 'disc', p, 9).s((big ? 0.07 : K.rr(0.035, 0.065)) * e.k).c(K.col(e.o, '#ffffff'), 1.2); q.lit = 0.7; q.vy = -K.rr(0.9, 1.6); q.turb = 0.5; q.wind = 0.8; q.spin = 1; q.floor = e.gy; q.bounce = -1; q.fin = 0.05; q.fout = 0.05; q.a = 0.9; } },
-  rain: { box: [26, 12, 26], follow: true, rate: e => 700 * areaK(e), warm: 1, emit: rainDrop },
-  storm: { box: [30, 14, 30], follow: true, rate: e => 1300 * areaK(e), warm: 1, init(K, e) { e.next = 1.5; e.slant = 2.5; },
+  rain: { box: [26, 12, 26], follow: true, rain: true, rate: e => 700 * areaK(e), warm: 1, emit: rainDrop },
+  storm: { box: [30, 14, 30], follow: true, rain: true, rate: e => 1300 * areaK(e), warm: 1, init(K, e) { e.next = 1.5; e.slant = 2.5; },
     emit(K, e) { rainDrop(K, e); if (K.r() < 0.012) { const p = inBox(K, e); p[1] = e.gy + K.rr(0.5, 3); const q = K.bk('wisp', p, 1.6).s(3, 5).c(C('#a8b4c4')); q.a = 0.12; q.lit = 1; q.asp = 2.5; q.wind = 5; q.fin = 0.4; } },
     tick(K, e, dt) { if (e.o.lightning === false || (e.next -= dt) > 0) return; e.next = K.rr(3, 8) / (e.o.lightning || 1); const f = K.F.fwd(), a = Math.atan2(f[0], f[2]) + K.rr(-0.7, 0.7), d = K.rr(35, 80), c = K.F.cam; const x = c.x + Math.sin(a) * d, z = c.z + Math.cos(a) * d; K.F.spawn('lightning', { pos: [x, K.F.ground(x, c.y + 50, z) ?? e.gy, z], scale: 2.5, height: 70 }); } },
 
@@ -240,9 +240,9 @@ const auraR = e => e.rad || (e.actor ? e.actor.radius + 0.25 : 0.7 * e.k);
 
 function rainDrop(K, e) {
   const p = inBox(K, e); p[1] = e.p[1] + e.box[1] * K.rr(0.2, 0.5);
-  const w = K.F.R.wind, sl = (e.slant || 1) * (0.6 + w.z), gy = Math.max(K.F.water(p[0], p[2]) ?? -1e9, e.gy);
+  const w = K.F.R.wind, sl = (e.slant || 1) * (0.6 + w.z), gy = K.F.surface(p[0], p[1], p[2]) ?? e.gy;
   const q = K.sp('streak', p, 1.5).s(0.022 * e.k).c(K.col(e.o, '#c8d8f0'), 1.4).v(w.x * sl * 1.5, -K.rr(16, 20), w.y * sl * 1.5);
-  q.mode = STRETCH; q.asp = 0.03; q.a = 0.55; q.lit = 0.4; q.add = 0.3; q.fin = 0; q.fout = 0; q.floor = gy; q.bounce = -1;
+  q.mode = STRETCH; q.asp = 0.03; q.a = 0.45; q.lit = 0.4; q.add = 0.3; q.fin = 0; q.fout = 0; q.floor = gy; q.bounce = -1;
   q.x -= q.vx * 0.4; q.z -= q.vz * 0.4;
   if (K.r() < 0.12) q.onLand = z => { const r = K.sp('ring', [z.x, z.y + 0.03, z.z], 0.3).s(0.03, 0.18).c(WHITE); r.axis(FLAT, 0, 1, 0); r.a = 0.35; r.lit = 0.8; r.fin = 0; };
 }

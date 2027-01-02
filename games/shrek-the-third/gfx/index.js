@@ -298,9 +298,12 @@ export async function createRenderer(canvas, o = {}) {
       for (const L of [...lights]) L.remove();
       for (const t of [...things]) t.remove();
       things.clear(); home.clear(); flashes.length = 0;
+      for (const o of unmirrored) { let p = o; while (p.parent) p = p.parent; if (p !== scene) unmirrored.delete(o); }
       G.uSee.value.w = 0; G.uPush.value.w = 0;
     },
     _drop(t) { things.delete(t); },
+    // Fine ground detail (grass, decals) is left out of water and floor reflections.
+    noReflect(obj) { unmirrored.add(obj); return obj; },
 
     setLook(id, over = {}, dur = 0) {
       if (id && typeof id === 'object') { dur = typeof over === 'number' ? over : 0; over = id; id = to?.id || 'neutral'; }
@@ -405,19 +408,33 @@ export async function createRenderer(canvas, o = {}) {
   }
 
   let mirrorI = 0;
+  const frustum = new THREE.Frustum(), fm = new THREE.Matrix4(), mbox = new THREE.Box3(), unmirrored = new Set();
+  function mirrorReach(t) {
+    if (t.reach) return t.reach(frustum, camera.position);
+    t.frame(); const g = t.object.geometry;
+    if (!g) return t.p.distanceTo(camera.position);
+    if (!g.boundingBox) g.computeBoundingBox();
+    mbox.copy(g.boundingBox).applyMatrix4(t.object.matrixWorld).expandByScalar(0.2);
+    return frustum.intersectsBox(mbox) ? mbox.distanceToPoint(camera.position) : Infinity;
+  }
   function drawMirrors() {
     const list = []; for (const t of things) if (t.mirror && t.object.visible && t.object.parent) list.push(t);
     if (!list.length) return;
     const hide = list.map(t => t.hide || t.object);
-    // one or two mirrors a frame, nearest first
-    for (const t of list) { if (t.frame) t.frame(); t.d = t.frame ? t.p.distanceTo(camera.position) : Math.abs(camera.position.y - t.object.position.y) + (t.object.frustumCulled ? t.object.position.distanceTo(camera.position) * 0.5 : 5); }
+    // one or two mirrors a frame, nearest first; surfaces out of view cost nothing
+    frustum.setFromProjectionMatrix(fm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (const t of list) t.d = mirrorReach(t);
     list.sort((a, b) => a.d - b.d);
+    let plain = null;
     const budget = R.capture ? 4 : R.q.detail >= 4 ? 2 : 1;
     list.forEach((t, i) => {
       const on = i < budget + (R.capture ? 0 : 1) && t.d < 80;
       const draw = on && (R.capture || i === mirrorI % Math.min(list.length, budget + 1) || budget > 1 && i < budget);
-      if (draw) {
-        const ok = t.frame ? t.mirror.render(t.p, t.n, hide) : t.mirror.render(tmp.set(camera.position.x, t.object.getWorldPosition(tmp).y, camera.position.z), YAX, hide);
+      if (!on) t.ok = false; else if (!t.ok && !draw && i === 0) t.stale = true;
+      if (draw || t.stale) {
+        t.stale = false;
+        if (!t.frame || t.n.y > 0.9) plain ||= [...hide, ...[...unmirrored].filter(o => o.parent)];
+        const ok = t.frame ? t.mirror.render(t.p, t.n, t.n.y > 0.9 ? plain : hide) : t.mirror.render(tmp.set(camera.position.x, t.object.getWorldPosition(tmp).y, camera.position.z), YAX, plain);
         t.ok = ok;
       }
       const live = on && t.ok;

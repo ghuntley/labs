@@ -278,6 +278,7 @@ export function createGrass(R, ctx) {
     };
     F.dispose = () => { if (!fields.delete(F)) return; for (const ch of F.chunks.values()) drop(ch); F.chunks.clear(); protos.forEach(p => p.dispose()); if (cheap !== protos) cheap.forEach(p => p.dispose()); mat.dispose(); g.removeFromParent(); };
     g.userData.dispose = F.dispose; g.userData.kind = kind; g.userData.grass = true;
+    if (K.h * size < 1) R.noReflect?.(g);
     fields.add(F);
     // small fields are filled at once
     if (ncx * ncz <= 16) { for (let j = 0; j < ncz; j++) for (let i = 0; i < ncx; i++) F.chunks.set(i + ',' + j, build(i, j)); F.update(R.camera.position); }

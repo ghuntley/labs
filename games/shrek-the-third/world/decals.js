@@ -132,7 +132,7 @@ class Builder {
 
 export function createDecals(R, ctx) {
   const made = new Set();
-  const keep = m => { made.add(m); const d = m.userData.dispose; m.userData.dispose = () => { made.delete(m); d(); }; return m; };
+  const keep = m => { made.add(m); R.noReflect?.(m); const d = m.userData.dispose; m.userData.dispose = () => { made.delete(m); d(); }; return m; };
   return {
     clear() { for (const m of [...made]) { let p = m; while (p.parent) p = p.parent; if (!p.isScene) m.userData.dispose(); } },
     // decal(kind, { pos, normal, size, rot, opacity, tint, variant })
