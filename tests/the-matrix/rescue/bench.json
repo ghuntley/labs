@@ -16,7 +16,7 @@
 {"id": "a15-hate5", "act": "rescue", "ch": "plan", "beat": 8, "ref": 6045, "line": "hate.5", "at": 1.0},
 {"id": "a16-ship", "act": "rescue", "ch": "plan", "beat": 2, "ref": 5616, "at": 2.6},
 {"id": "a17-neo-ship", "act": "rescue", "ch": "plan", "beat": 4, "ref": 5790, "line": "believe.1", "at": 2.0},
-{"id": "a18-guns-wide", "act": "rescue", "ch": "plan", "beat": 7, "ref": 5935, "line": "guns.2", "at": 2.4},
+{"id": "a18-guns-wide", "act": "rescue", "ch": "plan", "beat": 7, "ref": 5935, "until": "g.props.has(\"armoury\")", "at": 1.0},
 {"id": "a19-guns-aisle", "act": "rescue", "ch": "plan", "beat": 7, "ref": 5942, "until": "g.props.has(\"pick_rifle\")", "at": 0.3},
 {"id": "b01-boots", "act": "rescue", "ch": "lobby", "beat": 0, "ref": 6068, "at": 1.5},
 {"id": "b02-detector", "act": "rescue", "ch": "lobby", "beat": 0, "ref": 6080, "until": "g.prop(\"detector\").state>0", "at": 0.6},

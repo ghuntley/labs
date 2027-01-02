@@ -53,13 +53,38 @@ function cards(S, list, gain) {
     vertexShader: `attribute vec3 cell; varying vec2 vU; varying vec3 vC; varying vec3 vP; varying float vD;
       void main(){ vU = uv; vC = cell; vP = position; vec4 mv = modelViewMatrix*vec4(position,1.); vD = -mv.z; gl_Position = projectionMatrix*mv; }`,
     fragmentShader: `uniform sampler2D map; uniform float smear, gain, span, fogK, front; uniform vec2 hole; varying vec2 vU; varying vec3 vC; varying vec3 vP; varying float vD;
-      vec4 tap(float u, float bias){ vec2 cc = vC.xy; if (smear > 0.) { float k = mod(floor(u) + floor(vP.z/1.8+0.5), 3.); cc = vec2(mod(k,2.), floor(k/2.))*0.5; } return texture2D(map, cc + vec2(0.25 + (fract(u)-0.5)*span*0.5, (1.-vU.y)*0.498+0.001), bias); }
+      vec4 tap(float u, float bias){ return texture2D(map, vC.xy + vec2(0.25 + (fract(u)-0.5)*span*0.5, (1.-vU.y)*0.498+0.001), bias); }
+      float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
+      float n1(float x, float s){ float i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(h1(i+s*17.3), h1(i+1.+s*17.3), f); }
+      float n2(vec2 p){ float i = floor(p.y), f = fract(p.y); f = f*f*(3.-2.*f); return mix(n1(p.x, i), n1(p.x, i+1.), f); }
+      float sq(float v){ return v*v; }
       void main(){
         if (vP.z < front) discard;
         if (vC.z > 0.5 && (smear > 0. || front > -1e3)) discard;
         if (smear <= 0. && vC.z < 0.5 && vP.z > hole.x && vP.z < hole.y) discard;
         vec4 c;
-        if (smear > 0.) { c = vec4(0.); float j = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233)))*43758.5453);
+        if (smear > 0. && front < -1e3) {
+          // Rushing past the lens: ranks of guns drawn out into streaks, ghosts of the uprights, light through the gaps.
+          float z = vP.z, y = vP.y, L = 0.1 + smear*1.0;
+          float post = abs(fract(z/1.8+0.5)-0.5)*1.8;
+          float ghost = exp(-post*post/(0.002+L*L*0.04));
+          float band = smoothstep(0.05, 0.15, y)*(1.-smoothstep(2.25, 2.32, y));
+          // ranks of guns, each rank with its own rhythm along the row
+          float tier = floor(y/0.55), ty = fract(y/0.55);
+          float guns = n1(z/(0.07+L*0.25), tier*3.1);
+          float clump = n1(z/(0.25+L*0.6)+5., tier*7.7);
+          float prof = smoothstep(0.0, 0.1, ty)*(1.-smoothstep(0.75, 1.0, ty));
+          float row = floor(y*220.);
+          float fine = n2(vec2(z/(L*1.4), y*260.))*0.5 + n1(z/(L*(0.5+h1(row)*2.)), row+40.)*0.5;
+          float mid = n2(vec2(z/(L*1.1)+3., y*70.));
+          float rail = exp(-sq((ty-0.06)/0.03));
+          float dens = guns*0.4 + clump*0.5 + mid*0.3 + prof*0.3 + rail*0.5 + ghost*0.6 + (fine-0.5)*0.3;
+          float cover = smoothstep(0.42, 0.8, dens);
+          float glint = smoothstep(0.62, 0.95, fine*0.65+mid*0.5);
+          float body = 0.004 + 0.02*mid*guns + 0.2*glint*(0.3+guns) + 0.06*rail*fine + 0.03*ghost*fine;
+          c = vec4(vec3(body*0.95, body, body*1.05)/gain, band*(0.72+0.28*cover));
+        }
+        else if (smear > 0.) { c = vec4(0.); float j = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233)))*43758.5453);
           for (int i = 0; i < 16; i++) { float w = 1. - abs((float(i)+0.5)/8.-1.)*0.8; vec4 t = tap(vU.x + ((float(i)+j)/16.-0.5)*smear, 0.5); c += vec4(t.rgb*t.a, t.a)*w; }
           c /= 9.6; c.rgb /= max(c.a, 1e-3); if (c.a < 0.02) discard; }
         else { c = tap(clamp(vU.x, 0.001, 0.999), 0.); if (c.a < 0.4) discard; c.a = 1.; }
