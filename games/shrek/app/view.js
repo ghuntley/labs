@@ -169,7 +169,14 @@ export async function createView(canvas, o = {}) {
     for (const fn of V.painters) guard('paint', () => fn(dt, g));
     guard('fx', () => fx.update(dt, rdt, cam));
     if (V.audio) guard('audio', () => V.audio.update(rdt, { pos: c.pos, fwd: c.forward }, { speed: g.speedNow, g }));
-    if (!skipDraw) R.render({ dt, rdt: V.frameDt ?? rdt, time: g.time, clock: g.clock, post: g.post, focus: c.focus, blur: (g.ui.game && !g.cine ? Math.min(c.blur || 0, TUNE.playBlur) : c.blur || 0) * (V.settings.dof ?? 1), cut, g, figures: V.figures });
+    if (!skipDraw) R.render(V.last = { dt, rdt: V.frameDt ?? rdt, time: g.time, clock: g.clock, post: g.post, focus: c.focus, blur: (g.ui.game && !g.cine ? Math.min(c.blur || 0, TUNE.playBlur) : c.blur || 0) * (V.settings.dof ?? 1), cut, g, figures: V.figures, shot: guard('staging', () => staging(g)) });
+  }
+  // The shot in progress with figures attached, for per-shot lighting.
+  function staging(g) {
+    const o = V.lensShot, S = g.cam.staging(!!o);
+    if (o) { S.kind = o.kind || 'lens'; S.light = o.light !== undefined ? o.light : g.cam.sceneLight; if (o.subject !== undefined) S.subjects = g.cam.cast(o.subject) || []; }
+    S.subject = S.subjects[0] || null; S.figures = S.subjects.map(a => V.figures.get(a)?.fig).filter(Boolean); S.figure = S.subject ? V.figure(S.subject) : null;
+    return S;
   }
   return V;
 }

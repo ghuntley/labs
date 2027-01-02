@@ -4,6 +4,7 @@ import { World } from './world.js';
 import { Actor, clipInfo } from './actor.js';
 import { Camera } from './camera.js';
 import { Input } from './input.js';
+import { speak, legacyViseme } from './speech.js';
 import { KITS, MOOD_FACE, speakerName } from './vocab.js';
 import { clamp, mix, mix3, follow, flat, dist, random, hash, ease, heading, offset } from './math.js';
 
@@ -62,7 +63,7 @@ export class Prop {
 }
 
 export class Game {
-  // env: { sets, models, play, clips, voice(chapter, id) -> sec, mouth(line) -> 0..1, load(g, def) }
+  // env: { sets, models, play, clips, voice(chapter, id) -> sec, mouth(line) -> 0..1, speech(line) -> track data, load(g, def) }
   constructor(env = {}, o = {}) {
     this.env = env; this.o = o; this.seed = o.seed ?? 7; this.rand = random(this.seed);
     this.level = o.level ?? 1;            // 0 relaxed, 1 normal, 2 tough
@@ -311,7 +312,16 @@ export class Game {
     return (id && this.env.voice?.(this.chapter?.id, id)) || l.dur || lineLength(l.text);
   }
   speaker(l, o = {}) { if (l.vo || o.vo) return null; return this.actor(o.actor || l.actor || l.who) || [...this.actors.values()].find(a => a.who === l.who) || null; }
-  mouthOf(L) { const m = this.env.mouth?.(L); if (m != null) return m; const t = L.t * 14; return L.t > L.dur - 0.15 ? 0 : clamp(0.45 + 0.55 * Math.sin(t) * Math.sin(t * 0.41 + 1)); }
+  // How far the mouth is open. Also keeps L.speech and L.lips current (engine/speech.js).
+  mouthOf(L) {
+    const m = this.env.mouth?.(L);
+    if (!this.record && !this.o.lips) return m ?? 0;
+    let src = L.speechSrc;
+    if (src === undefined) { try { src = this.env.speech?.(L) || null; } catch (e) { src = null; this.warn(`speech for ${L.id}: ${e.message}`); } }
+    const o = speak(L, src, m);
+    if (m != null) return m;
+    L.viseme = legacyViseme(o.shape); return clamp(o.jaw * 1.3);
+  }
   // say(id, { to, actor, vo, wait: false, anim, gap })
   say(id, o = {}) {
     const l = this.lineOf(id);
@@ -391,7 +401,7 @@ export class Game {
         }
         if (k + a.id === lastShot && !l.shot) k = k === 'close' ? 'medium' : 'close';
         lastShot = k + a.id;
-        const back = this.cam.back; this.cam.frame(a, k, { with: b, side: o.side ?? 1, axis, dur: this.lengthOf(l) + 0.4 }); this.cam.back = back;
+        const back = this.cam.back; this.cam.frame(a, k, { with: b, side: o.side ?? 1, axis, dur: this.lengthOf(l) + 0.4, light: l.light ?? o.light }); this.cam.back = back;
       } else if (cover && l.cam) this.cam.shot(l.cam);
       n++; await this.say(id, { gap: this.quick ? 0 : o.gap ?? TUNE.lineGapSec });
       if (a) prev = a;

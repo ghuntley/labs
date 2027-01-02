@@ -33,7 +33,7 @@ for (const t of times) {
     const T = window.__TRAILER__; if (d > 0) await T.skip(d, Math.min(d, +(A.warm || 0)));
     if (A.eval) await new Function('g', 'V', 'T', `return (async()=>{${A.eval}})()`)(T.app.g, T.V, T);
     if (A.cam) { const c = A.cam.split(',').map(Number); T.camera(c.slice(0, 3), c.slice(3, 6), c[6] || 50); }
-    await T.settle(); await T.step(1 / 60, +(A.frames || 2));
+    await T.settle(); await T.step(1 / 60, +(A.frames || 2)); await T.converge();
   }, { d: t - now, A });
   now = t; const f = times.length > 1 ? `${out}-${t}.png` : `${out}.png`;
   await page.screenshot({ path: f, timeout: 240000 });

@@ -101,8 +101,14 @@ class Play {
       if (q === 'dodge' && g.can('dodge') && f.cool <= 0) { use(); return this.dodge(a, dir); }
       if (!g.can('brawl')) { if (q === 'hit' && g.can('roar') && !this.fight) { use(); this.poke(a); } return; }
       if (q === 'grab' && g.can('grab')) { use(); return this.grab(a, dir); }
-      if (q === 'heavy') { use(); if (this.spirit >= 1) return this.special(a); return this.strike(a, a.held.handR && f.prop ? ['smash_prop', 40, 12] : S.heavy, dir, true); }
-      if (q === 'hit') { use(); if (this.comboT <= 0) f.chain = 0; const m = f.prop ? ['swing_prop', 24, 8] : S.chain[f.chain % S.chain.length]; f.chain++; return this.strike(a, m, dir, f.chain % S.chain.length === 0); }
+      if (q === 'heavy') { use(); if (this.spirit >= 1) return this.special(a); const H = [S.heavy, ...(S.heavies || [])]; f.heavies = (f.heavies ?? -1) + 1; return this.strike(a, a.held.handR && f.prop ? ['smash_prop', 40, 12] : H[f.heavies % H.length], dir, true); }
+      if (q === 'hit') {
+        use(); if (this.comboT <= 0) f.chain = 0;
+        if (S.dash && !f.prop && f.chain % S.chain.length === 0 && a.speed > TUNE.jogMps * a.pace * 1.2) { f.chain++; return this.strike(a, S.dash, dir, true); }
+        const n = S.chain.length, i = f.chain % n; if (i === 0) f.round = (f.round ?? -1) + 1;
+        const C = f.round % ((S.more?.length || 0) + 1), chain = C ? S.more[C - 1] : S.chain;
+        const m = f.prop ? ['swing_prop', 24, 8] : chain[i]; f.chain++; return this.strike(a, m, dir, i === n - 1);
+      }
       return;
     }
     if (f.st === 'strike') {
@@ -122,6 +128,7 @@ class Play {
   strike(a, [clip, dmg, knock], dir, heavy) {
     const g = this.g, c = g.clip(clip), rate = this.style.rate, on = this.target(a, B.magnetM, dir) || this.target(a, 2.2);
     if (dir && !on) a.yaw = Math.atan2(dir[0], dir[2]);
+    if (a.f.counter > g.clock) { dmg *= B.counterMul; knock = Math.max(knock, 9); heavy = true; a.f.counter = 0; }
     a.play(clip, { rate, fade: 0.06 }); g.sound(heavy ? 'whoosh_big' : 'whoosh', { pos: a.pos, vol: 0.6 });
     this.set(a, 'strike', { move: { clip, dmg, knock, on, heavy, hit: c.hit / rate, dur: c.dur / rate } });
   }
@@ -132,11 +139,11 @@ class Play {
       const d = flat(a.pos, f.pos) - f.r, off = Math.abs(angle(heading(a.pos, f.pos) - a.yaw));
       if (d > reach || (off > (m.heavy ? 1.5 : 1.1) && f !== m.on)) continue;
       if (any && n > (m.heavy ? B.cleaveMax : 0)) break;
-      any = true; this.hurt(f, m.dmg * (n++ ? B.cleaveMul : 1), a, { knock: m.knock, heavy: m.heavy });
+      any = true; this.hurt(f, m.dmg * (n++ ? B.cleaveMul : 1), a, { knock: m.knock, heavy: m.heavy, launch: m.heavy && m.clip === 'uppercut', clip: m.clip });
     }
     for (const p of g.props.values()) if (p.breakable && !p.broken && p.visible && flat(a.pos, p.pos) < reach + Math.max(p.size[0], p.size[2]) / 2 && Math.abs(angle(heading(a.pos, p.pos) - a.yaw)) < 1.2) { p.smash({ dir: ahead(a.yaw) }); g.score(20); g.shake(0.2); }
     if (any && a.f.prop && --a.f.prop <= 0) { a.hold(null); g.fx('splinters', { pos: a.at(0, 1.2, 1) }); g.sound('wood_break'); }
-    if (any) g.hitstop((m.heavy ? B.heavyStopMs : B.lightStopMs) / 1000);
+    if (any) { g.hitstop((m.heavy ? B.heavyStopMs : B.lightStopMs) / 1000); if (m.heavy && g.cam.ring) g.cam.ring.push = TUNE.fightPunchM; }
   }
   dodge(a, dir) { const d = dir || ahead(a.yaw + Math.PI); a.dir = [...d]; if (dir) a.yaw = Math.atan2(d[0], d[2]); a.play(dir ? (this.style === MOVES.kungfu ? 'dash' : 'roll') : 'dodge', { dur: B.dodgeSec + 0.1, fade: 0.05 }); this.set(a, 'dodge'); a.f.safe = B.dodgeSafeSec; a.f.dodged = false; this.g.sound('whoosh', { vol: 0.5 }); this.g.fx('dust', { pos: [...a.pos], surface: a.surface, scale: 0.7 }); }
   roar(a) {
@@ -144,7 +151,7 @@ class Play {
     if (this.roarCool > 0) { g.sound('ui_no', { vol: 0.4 }); return; }
     this.roarCool = this.fight ? B.roarCoolSec : 1.5;
     this.busy(a, S.roar, this.fight ? 1.0 : 1.4, 0.25, () => {
-      g.sound(S.sound, { pos: a.pos }); if (S.roar === 'roar') g.fx('roar_wave', { pos: a.eye, dir: ahead(a.yaw), actor: a, scale: 0.7 }); else g.fx('shockwave', { pos: [...a.pos], scale: 0.6 }); g.shake(S.roar === 'roar' ? 0.35 : 0.15);
+      g.sound(S.sound, { pos: a.pos }); if (S.roar === 'roar') g.fx('roar_wave', { pos: a.eye, dir: ahead(a.yaw), actor: a, scale: 0.7 }); else g.fx('shockwave', { pos: [...a.pos], scale: 0.6, surface: a.surface }); g.shake(S.roar === 'roar' ? 0.35 : 0.15);
       g.emitEvent('roar', { actor: a });
       for (const f of this.foes(a)) if (flat(a.pos, f.pos) < B.roarRadiusM) { this.hurt(f, B.roarDmg, a, { knock: 5 }); if (f.up) this.stun(f, B.roarStunSec); }
     });
@@ -153,8 +160,9 @@ class Play {
   }
   special(a) {
     const g = this.g; this.spirit = 0; a.f.safe = 1.2;
+    if (this.style.special === 'flurry') for (let i = 1; i < 5; i++) g.after(i * 0.1, () => { const t = this.target(a, 3); if (t && a.f?.st === 'busy') { a.turn(t, true); this.impact(t, a, {}); } });
     this.busy(a, this.style.special, 1.0, 0.5, () => {
-      g.fx('shockwave', { pos: [...a.pos], scale: 1.5 }); g.sound('land_heavy'); g.sound('explosion_small', { vol: 0.6 }); g.shake(0.7); g.hitstop(0.12);
+      g.fx('shockwave', { pos: [...a.pos], scale: this.style.special === 'flurry' ? 0.9 : 1.3, surface: a.surface }); g.sound('land_heavy'); g.sound('explosion_small', { vol: 0.6 }); g.shake(0.7); g.hitstop(0.12);
       for (const f of this.foes(a)) if (flat(a.pos, f.pos) < B.specialRadiusM) this.hurt(f, B.specialDmg, a, { knock: 14, heavy: true, launch: true });
     });
   }
@@ -167,9 +175,38 @@ class Play {
     if (!t) { g.sound('whoosh', { vol: 0.4 }); a.play('grab', { dur: 0.4 }); return; }
     if (t.f.puppet) { this.strike(a, ['hurl', 30, 12], dir, true); return; }
     if (t.f.def.armor && t.f.st !== 'stun') { g.toast('Too heavy! Stun them first.'); this.hurt(t, 4, a, { knock: 2 }); return; }
-    a.turn(t, true); a.play('lift', { dur: 0.4 }); this.release_(t);
+    a.turn(t, true); this.release_(t);
+    if (this.style === MOVES.kungfu) return this.toss(a, t, dir);
+    a.play('lift', { dur: 0.4 });
     t.attach(a, t.info.rig === 'biped' ? { at: [0, a.h * 0.95, 0.1], yaw: Math.PI / 2, pose: 'hoisted' } : { at: [0, a.h * 0.95, 0.3], pose: 'struggle' }); t.halt(); this.set(t, 'held');
     this.set(a, 'carry', { held: t }); a.stance = 'hold_up';
+  }
+  // A lighter fighter throws from the hip without lifting.
+  toss(a, t, dir) {
+    const g = this.g, on = this.foes(a).filter(f => f !== t).sort((p, q) => flat(p.pos, a.pos) - flat(q.pos, a.pos))[0];
+    const yaw = dir ? Math.atan2(dir[0], dir[2]) : on ? heading(a.pos, on.pos) : a.yaw + Math.PI;
+    this.set(t, 'flying'); t.halt(); t.play('hit_big', { dur: 0.4 });
+    this.busy(a, 'hurl', 0.6, 0.3, () => {
+      if (!t.up || !t.f) return;
+      a.yaw = yaw; a.dir = ahead(yaw); g.sound('whoosh_big');
+      this.sail(a, t, this.landing(a, yaw, on && !dir ? clamp(flat(on.pos, a.pos), 3, 8) : 5), 0.5, 1.4, B.hurlDmg * 0.8);
+    });
+  }
+  // The furthest clear spot up to `far` metres along a heading.
+  landing(a, yaw, far) {
+    const w = this.g.world, v = ahead(yaw), from = [a.pos[0], a.pos[1] + 1, a.pos[2]], hit = w.ray(from, v, far + 0.5);
+    let d = hit ? Math.max(0, hit.t - 0.7) : far, to = along(a.pos, v, d), gr = w.ground(to[0], a.pos[1] + 1, to[2]);
+    while (d > 0.5 && (!gr || Math.abs(gr.y - a.pos[1]) > 1)) { d = Math.max(0, d - 1); to = along(a.pos, v, d); gr = w.ground(to[0], a.pos[1] + 1, to[2]); }
+    to[1] = gr ? gr.y : a.pos[1]; return to;
+  }
+  sail(a, t, to, dur, height, dmg) {
+    const g = this.g; this.set(t, 'flying'); t.yaw = heading(to, a.pos); t.play('launched', { dur: dur + 0.1 });
+    return g.arc(t, to, dur, { height, turn: false }).then(() => {
+      g.world.push(t.pos, t.r); g.fx('land', { pos: [...t.pos], scale: 2, surface: t.surface }); g.sound('crash_body', { pos: t.pos }); g.shake(0.4);
+      if (!t.f) { if (t.up) t.play('get_up'); return; }
+      for (const f of this.foes(a)) if (f !== t && flat(f.pos, t.pos) < B.hurlSplashM) this.hurt(f, dmg * 0.7, a, { knock: 8, heavy: true });
+      this.set(t, 'idle'); this.hurt(t, dmg, a, { knock: 3, heavy: true });
+    });
   }
   drop(a) { const t = a.f.held; a.f.held = null; a.stance = this.fight ? 'brawl_idle' : 'idle'; if (t) { t.attach(null); t.mode = 'walk'; t.stance = 'brawl_idle'; t.pos = a.at(0, 0, 1.2); this.set(t, 'idle'); } return t; }
   hurl(a, dir) {
@@ -177,14 +214,9 @@ class Play {
     const on = this.foes(a).filter(f => f !== t).sort((p, q) => flat(p.pos, a.pos) - flat(q.pos, a.pos))[0];
     if (dir) a.yaw = Math.atan2(dir[0], dir[2]); else if (on) a.turn(on, true);
     a.play('toss', { dur: 0.5 }); this.set(a, 'busy', { dur: 0.4, fn: null });
-    const v = ahead(a.yaw), far = on && !dir ? clamp(flat(on.pos, a.pos), 3, 10) : 8, to = along(a.pos, v, far);
-    const gr = g.world.ground(to[0], a.pos[1] + 1, to[2]); to[1] = gr ? gr.y : a.pos[1];
-    this.set(t, 'flying'); t.play('launched', { dur: 0.6 }); g.sound('whoosh_big');
-    g.arc(t, to, 0.55, { height: 1.5, turn: false }).then(() => {
-      g.world.push(t.pos, t.r); g.fx('land', { pos: [...t.pos], scale: 2 }); g.sound('crash_body', { pos: t.pos }); g.shake(0.4);
-      for (const f of this.foes(a)) if (f !== t && flat(f.pos, t.pos) < B.hurlSplashM) this.hurt(f, B.hurlDmg * 0.7, a, { knock: 8, heavy: true });
-      this.set(t, 'idle'); this.hurt(t, B.hurlDmg, a, { knock: 3, heavy: true });
-    });
+    const far = on && !dir ? clamp(flat(on.pos, a.pos), 3, 10) : 8, to = this.landing(a, a.yaw, far);
+    t.pos = a.at(0, a.h * 0.9, 0.3); g.sound('whoosh_big');
+    this.sail(a, t, to, 0.55, 1.5, B.hurlDmg);
   }
 
   // ------------------------------------------------------------ damage
@@ -194,7 +226,7 @@ class Play {
     if (!o.remote) {
       if (hero) {
         if (t.f.safe > 0) {
-          if (t.f.st === 'dodge' && !t.f.dodged && src) { t.f.dodged = true; this.gain(B.perfectDodgeSpirit); g.score(30, 'dodge'); g.sound('whoosh_big', { vol: 0.7, rate: 1.2 }); if (!g.arena) g.slow(B.perfectDodgeSlow, B.perfectDodgeSec); g.emitEvent('dodged', { src }); }
+          if (t.f.st === 'dodge' && !t.f.dodged && src) { t.f.dodged = true; t.f.counter = g.clock + B.counterSec; this.gain(B.perfectDodgeSpirit); g.score(30, 'dodge'); g.sound('whoosh_big', { vol: 0.7, rate: 1.2 }); if (!g.arena) g.slow(B.perfectDodgeSlow, B.perfectDodgeSec); g.emitEvent('dodged', { src }); }
           return 0;
         }
         n *= (B.takenMul[g.level] ?? 1) * this.mods.take * (g.auto ? 0.15 : 1);
@@ -225,15 +257,19 @@ class Play {
       if ((F.st === 'windup' && F.t > F.dur * B.commitFrac) || F.st === 'swing' && !F.done) { F.knock = [0, 0]; return dmg; }
       if (F.hits > B.poiseHits && F.st === 'reel' && src?.up) { F.hits = 0; F.token = true; F.knock = [0, 0]; t.yaw = heading(t.pos, src.pos); this.windup(t, 0.8); return dmg; }
     }
-    if (o.heavy || o.launch) { F.hits = 0; this.release_(t); t.play(o.launch ? 'launched' : 'knockdown', { dur: 0.8 }); this.set(t, 'down', { dur: 1.3 }); }
-    else if (!(t.f.def?.armor && t.f.st === 'windup') && t.f.st !== 'down') { this.release_(t); t.play('hit', { dur: 0.4 }); if (t.f.st !== 'stun') this.set(t, 'reel', { dur: 0.4 }); }
+    if (o.heavy || o.launch) { F.hits = 0; this.release_(t); if (src && t.info.rig === 'biped') t.yaw = heading(t.pos, src.pos); t.play(o.launch ? 'launched' : o.clip === 'sweep' || o.clip === 'clothesline' ? 'slip' : 'knockdown', { dur: 0.8, hold: true }); this.set(t, 'down', { dur: 1.3 }); }
+    else if (!(t.f.def?.armor && t.f.st === 'windup') && t.f.st !== 'down') { this.release_(t); t.play((F.hits || 0) % 3 === 0 ? 'hit_big' : 'hit', { dur: 0.45, fade: 0.05 }); if (t.f.st !== 'stun') this.set(t, 'reel', { dur: 0.4 }); }
     return dmg;
   }
   impact(t, src, o) {
     const g = this.g, d = src ? unit([t.pos[0] - src.pos[0], 0, t.pos[2] - src.pos[2]]) : [0, 0, 1], metal = /knight|guard|captain/.test(t.who);
-    g.fx(metal ? 'clang' : o.heavy ? 'hit_big' : 'hit', { pos: t.chest, dir: d });
+    const c = t.chest, at = [c[0] - d[0] * t.r * 0.7, c[1], c[2] - d[2] * t.r * 0.7];
+    g.fx(metal ? 'clang' : o.heavy ? 'hit_big' : 'hit', { pos: at, dir: d, scale: B.impactScale * (metal && o.heavy ? 1.5 : 1) });
+    if (metal && o.heavy) g.fx('hit', { pos: at, dir: d, scale: B.impactScale * 1.2 });
+    if (o.heavy) g.fx('dust', { pos: [...t.pos], surface: t.surface, scale: 0.9 });
     g.sound(metal ? 'clang' : o.heavy ? 'smack' : g.rand() < 0.5 ? 'punch' : 'slap', { pos: t.pos, vol: o.remote ? 0.4 : 0.8 });
-    t.fx('flash', 1); g.after(0.08, () => t.fx('flash', 0));
+    if (metal && o.heavy) g.sound('smack', { pos: t.pos, vol: 0.6 });
+    t.fx('flash', o.heavy ? B.flashHeavy : B.flash); g.after(0.06, () => t.fx('flash', 0));
     if (t.f.puppet && src === g.player) { this.combo++; this.comboT = B.comboResetSec; g.stats.combo = Math.max(g.stats.combo, this.combo); this.gain(B.spiritPerHit); if (o.heavy) g.shake(0.25); }
   }
   stun(t, sec) { if (t.f?.puppet) { this.g.emitEvent('stun', { target: t }); return; } if (!t.f || t === this.g.player) return; this.release_(t); this.set(t, 'stun', { dur: sec }); t.halt(); t.stance = 'dizzy'; t.fx('dizzy', 1); }
@@ -241,7 +277,15 @@ class Play {
   knockOut(t, src, o = {}) {
     const g = this.g; if (!t.up) return; t.up = false; t.hp = 0; t.speed = 0; this.release_(t);
     if (t.mount) t.attach(null);
-    t.play(o.launch || o.heavy ? 'launched' : 'knockdown', { hold: true }); t.fx('dizzy', 1); t.emote('sleep');
+    const big = o.launch || o.heavy, F = this.fight, last = F && src === g.player && t.side !== 'hero' && !F.queue.length && F.wave === F.waves.length - 1 && !F.spec.until && !F.spec.survive && !F.list.some(f => f.up);
+    t.play(big ? 'launched' : g.rand() < 0.3 ? 'collapse' : 'knockdown', { hold: true }); t.fx('dizzy', 1); t.emote('sleep');
+    if (big && src && t !== g.player && t.f && !g.quick && t.mode === 'walk') {
+      // Sent sailing.
+      const yaw = heading(src.pos, t.pos), w = t.f.def?.weight || 1; t.yaw = yaw + Math.PI; t.f.knock = [0, 0];
+      const to = this.landing(t, yaw, B.koFlyM / Math.sqrt(w) * (last ? 1.4 : 1));
+      g.arc(t, to, B.koFlySec, { height: B.koFlyUpM / Math.sqrt(w) * (o.launch ? 1.6 : 1), turn: false }).then(() => { g.fx('land', { pos: [...t.pos], scale: 1.5, surface: t.surface }); g.sound('crash_body', { pos: t.pos, vol: 0.7 }); });
+    }
+    if (last && !g.quick) g.cam.ring?.admire(t, 1);
     g.emitEvent('ko', { target: t, src, remote: !!o.remote }); g.sound('body_fall', { pos: t.pos }); g.sound('bonk', { pos: t.pos, vol: 0.7, rate: 0.8 }); g.fx('stars', { pos: t.eye });
     if (t === g.player) { if (t.f.held) this.drop(t); if (!this.fight?.spec.noFail) { const why = this.fight?.spec.failText || 'You got knocked flat.'; g.after(1.2, () => g.fail(why)); } return; }
     if (t.side !== 'hero') { g.stats.bonks++; g.score(100, 'ko'); g.hitstop(B.koStopMs / 1000); this.gain(0.1); if (src === g.player && !o.remote && this.fight) this.cheer(t); }
@@ -311,7 +355,15 @@ class Play {
     }
     const want = D.ranged ? 9 : f.token ? D.reach * 0.7 : B.circleM + a.r;
     let mx = 0, mz = 0; const ux = (t.pos[0] - a.pos[0]) / (d || 1), uz = (t.pos[2] - a.pos[2]) / (d || 1);
-    if (gap > want + 0.3) { mx = ux; mz = uz; } else if (gap < want - 1 && !f.token) { mx = -ux * 0.6; mz = -uz * 0.6; } else if (!f.token) { mx = -uz * f.orbit * 0.35; mz = ux * f.orbit * 0.35; }
+    // Waiting foes work round into view of the camera.
+    const staged = !f.token && t === g.player && g.cam.mode === 'follow' && gap < 10 && !g.quick, off = staged ? angle(yaw + Math.PI - g.cam.yaw) : 0;
+    if (staged && Math.abs(off) > B.stageArcRad) f.orbit = off > 0 ? -1 : 1;
+    if (staged && Math.abs(off) > B.stageArcRad && gap < want + 3) { const r = gap > want + 0.3 ? 0.5 : gap < want - 1 ? -0.5 : 0; mx = -uz * f.orbit * B.stagePace + ux * r; mz = ux * f.orbit * B.stagePace + uz * r; }
+    else if (gap > want + 0.3) { mx = ux; mz = uz; } else if (gap < want - 1 && !f.token) { mx = -ux * 0.6; mz = -uz * 0.6; }
+    else if (!f.token) {
+      if ((f.jeer = (f.jeer ?? g.rand.range(...B.tauntEverySec)) - dt) < 0) { f.jeer = g.rand.range(...B.tauntEverySec); if (!ally && !a.act) { a.play(g.rand.pick(['taunt', 'beckon', 'fist_pump']), { dur: 1 }); f.pause = 0.9; } else f.orbit = -f.orbit; }
+      if ((f.pause -= dt) > 0) { mx = mz = 0; } else { mx = -uz * f.orbit * 0.35; mz = ux * f.orbit * 0.35; }
+    }
     a.speed = toward(a.speed, Math.hypot(mx, mz) * D.mps, 20 * dt);
     if (mx || mz) { const l = Math.hypot(mx, mz); a.dir = [mx / l, 0, mz / l]; }
     if (a.speed && !this.footing(a, a.dir[0], a.dir[2])) { a.speed = 0; f.orbit = -f.orbit; }
@@ -377,7 +429,7 @@ class Play {
   bot(inp) {
     const g = this.g, p = g.player; if (!p?.f) return;
     const t = this.foes(p).sort((a, b) => flat(a.pos, p.pos) - flat(b.pos, p.pos))[0]; if (!t) return;
-    const d = flat(p.pos, t.pos); g.cam.yaw = followAngle(g.cam.yaw, heading(p.pos, t.pos), 3, g.rdt);
+    const d = flat(p.pos, t.pos); if (!g.cam.group?.includes(t)) g.cam.yaw = followAngle(g.cam.yaw, heading(p.pos, t.pos), 3, g.rdt);
     if (d - t.r > this.style.reach * 0.8) g.steerTo((t.pos[0] - p.pos[0]) / d, (t.pos[2] - p.pos[2]) / d);
     else { const k = Math.floor(g.clock * 6); if (k !== this.bk) { this.bk = k; inp.tap(this.spirit >= 1 || k % 7 === 0 ? 'heavy' : k % 23 === 0 ? 'roar' : 'hit'); } }
     this.bt = (this.bt || 0) + g.rdt; if (this.bt > 12 && !t.f.puppet) { this.bt = 0; t.hp = Math.max(t.f.floor, t.hp - t.maxHp * 0.5); if (t.hp <= 0) this.knockOut(t, p); }

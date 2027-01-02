@@ -19,12 +19,20 @@ export const BRAWL = {
   offscreenWaitSec: 1.2, hurtTokenFrac: 0.3,
   easePerFall: 0.12, easeMax: 0.36, // gentler blows after repeated falls in one scene
   ledgeDropM: 1.5,
+  // staging: waiting foes keep to the side of the hero the camera sees
+  stageArcRad: 1.5, stagePace: 0.8, tauntEverySec: [4, 9],
+  koFlyM: 3.2, koFlyUpM: 1.1, koFlySec: 0.6,   // a heavy knockout sends the foe sailing
+  counterSec: 1.2, counterMul: 1.5,            // the blow after a perfect dodge
+  flash: 0.35, flashHeavy: 0.55, impactScale: 0.6,
 };
 export const MOVES = {
-  ogre: { chain: [['punch', 12, 3], ['punch2', 12, 3], ['haymaker', 22, 9]], heavy: ['belly_bump', 26, 12], reach: 1.9, rate: 1.25, special: 'ground_pound', roar: 'roar', sound: 'roar', label: 'Roar' },
-  kungfu: { chain: [['chop', 10, 2], ['kick', 12, 3], ['kick_high', 14, 4], ['spin_kick', 22, 9]], heavy: ['flip_kick', 26, 10], reach: 1.8, rate: 1.4, special: 'flurry', roar: 'taunt', sound: 'whoosh_big', label: 'Kiai' },
+  // `more` holds further chains of the same length, used in turn; `heavies` alternate with `heavy`; `dash` opens from a run.
+  ogre: { chain: [['punch', 12, 3], ['punch2', 12, 3], ['haymaker', 22, 9]], more: [[['punch2', 12, 3], ['shove', 12, 4], ['headbutt', 22, 9]], [['punch', 12, 3], ['kick', 12, 3], ['clothesline', 22, 10]]],
+    heavy: ['belly_bump', 26, 12], heavies: [['clothesline', 26, 12], ['uppercut', 26, 8]], dash: ['clothesline', 18, 9], reach: 1.9, rate: 1.25, special: 'ground_pound', roar: 'roar', sound: 'roar', label: 'Roar' },
+  kungfu: { chain: [['chop', 10, 2], ['kick', 12, 3], ['kick_high', 14, 4], ['spin_kick', 22, 9]], more: [[['chop', 10, 2], ['chop', 11, 2], ['kick', 14, 4], ['axe_kick', 22, 8]], [['kick', 10, 2], ['chop', 12, 3], ['uppercut', 14, 4], ['sweep', 22, 7]]],
+    heavy: ['flip_kick', 26, 10], heavies: [['sweep', 26, 8], ['spin_kick', 26, 10]], dash: ['kick_high', 18, 8], reach: 1.8, rate: 1.4, special: 'flurry', roar: 'taunt', sound: 'whoosh_big', label: 'Kiai' },
   folk: { chain: [['punch', 10, 3], ['punch2', 10, 3], ['kick', 16, 8]], heavy: ['shove', 22, 10], reach: 1.7, rate: 1.25, special: 'ground_pound', roar: 'taunt', sound: 'cheer', label: 'Taunt' },
-  hooves: { chain: [['headbutt', 13, 4], ['buck', 20, 9]], heavy: ['buck', 26, 12], reach: 1.7, rate: 1.35, special: 'rear', roar: 'bray', sound: 'bray', label: 'Bray' },
+  hooves: { chain: [['headbutt', 13, 4], ['buck', 20, 9]], more: [[['kick', 13, 4], ['buck', 20, 9]]], heavy: ['buck', 26, 12], heavies: [['belly_bump', 26, 12]], dash: ['belly_bump', 18, 9], reach: 1.7, rate: 1.35, special: 'rear', roar: 'bray', sound: 'bray', label: 'Bray' },
 };
 export const HAZARD = { directChance: [0.15, 0.3, 0.5], sideMin: 0.7, sideMax: 1.3, mercySec: 1.5, easePerFall: 1 };
 export const COURSE = { maxBlockFrac: 0.5, minGapSec: 0.75, bodyFrac: 0.5 };
