@@ -456,8 +456,9 @@ export class Game {
   // Optional background interaction that lives until used or the scene ends. Returns cancel().
   extra(at, label, fn, o = {}) {
     let busy = false, on = false; const r = o.r ?? TUNE.useRadiusM * clamp(this.player?.pace || 1, 0.4, 3);
-    const stop = this.every(() => {
-      if (busy || !this.free) return;
+    const home = this.world, stop = this.every(() => {
+      if (this.world !== home) return stop();
+      if (busy || !this.free || !this.player) return;
       const mine = this.ui.use?.owner === stop;
       if (this.near(at, r) && (!this.ui.use || mine)) {
         this.ui.use = { action: 'use', label, owner: stop }; on = true;
@@ -472,7 +473,7 @@ export class Game {
     if (found.includes(key)) return;
     const e = this.emit('sparkles', { at, scale: 0.6, up: 0.6 });
     const p = o.model === null ? null : this.addProp('secret_' + id, { model: o.model || 'keepsake', at, size: [0.3, 0.3, 0.3] });
-    const stop = this.every(() => { if (this.free && this.near(at, o.r ?? 1.4 * clamp(this.player.pace, 0.4, 3))) { stop(); e.stop(); if (p) this.removeProp(p); if (found.length < 120) found.push(key); this.stats.found++; this.score(150, 'secret'); this.sound('secret'); this.fx('sparkle', { at, up: 0.6 }); this.toast(`Found: ${text}`, 3.5); o.then?.(this); } });
+    const home = this.world, stop = this.every(() => { if (this.world !== home) return stop(); if (this.free && this.player && this.near(at, o.r ?? 1.4 * clamp(this.player.pace, 0.4, 3))) { stop(); e.stop(); if (p) this.removeProp(p); if (found.length < 120) found.push(key); this.stats.found++; this.score(150, 'secret'); this.sound('secret'); this.fx('sparkle', { at, up: 0.6 }); this.toast(`Found: ${text}`, 3.5); o.then?.(this); } });
   }
 
   // Timed prompt. { kind: 'press'|'mash'|'hold'|'timing', action, label, window, count, hold, slow, optional, fail }
@@ -529,7 +530,7 @@ export class Game {
     }
   }
   steerTo(x, z) { const y = this.cam.steerYaw, s = Math.sin(y), c = Math.cos(y); this.input.y = x * s + z * c; this.input.x = -x * c + z * s; }
-  moveDir() { const w = this.cam.steerYaw, s = Math.sin(w), c = Math.cos(w); let { x, y } = this.input; if (this.cam.stroll.on) { if (y > 0 && this.cam.stroll.arrived()) y = 0; x *= 0.6; } let mx = s * y - c * x, mz = c * y + s * x; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } return [mx, 0, mz]; }
+  moveDir() { const w = this.cam.steerYaw, s = Math.sin(w), c = Math.cos(w); let { x, y } = this.input; if (this.cam.stroll.guided) { if (y > 0 && this.cam.stroll.arrived()) y = 0; x *= 0.6; } let mx = s * y - c * x, mz = c * y + s * x; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } return [mx, 0, mz]; }
 
   // ---------------------------------------------------------------- step
   step(rdt = TUNE.stepSec) {

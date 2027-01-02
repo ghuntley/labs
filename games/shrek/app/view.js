@@ -163,27 +163,17 @@ export async function createView(canvas, o = {}) {
   return V;
 }
 // Trunks and boulders have no colliders, but the camera should still look round them.
-const girths = new Map();
+// [radius, height] at scale 1. Nature may supply its own list as `screens`.
+const GIRTH = { oak: [0.45, 8], elm: [0.4, 8], sycamore: [0.8, 10], willow: [0.75, 6], swamp_tree: [1, 8], birch: [0.25, 8], pine: [0.4, 10], redwood: [1.5, 14], dead_tree: [0.4, 4], cypress: [0.9, 8],
+  boulder: [1.2, 1.7], spire: [1.8, 8], slab: [2.2, 2.2], stump: [0.5, 0.8], stook: [0.6, 1.5] };
+const CROP = { sunflowers: 2.4, corn: 2.2, wheat: 1.1, bush: 1.3, bush_red: 1.3, bush_flower: 1.3, hedge: 1.5, bramble: 1.2, reeds: 1.6, cattail: 1.6 };
 function trunks(D) {
+  if (Array.isArray(D?.screens)) return D.screens;
   const out = [], cells = new Set();
-  for (const S of D?.grove?.sets?.values?.() || []) {
-    // Tall crops and bushes: one coarse post per patch.
-    if (/^(sunflowers|corn|wheat|bush|bush_red|bush_flower|hedge|bramble|reeds|cattail)$/.test(S.k)) {
-      for (const it of S.items) { const h = S.h * it.s, k = Math.floor(it.x / 1.5) + ',' + Math.floor(it.z / 1.5); if (h < 1 || cells.has(k)) continue; cells.add(k); out.push([it.x, it.y, it.z, 0.7, h * 0.9]); }
-      continue;
-    }
-    if (S.o?.far || !(S.tree || /^(boulder|spire|slab|stump)$/.test(S.k)) || S.k === 'sapling') continue;
-    const key = S.k + S.v; let G = girths.get(key);
-    if (!G) {
-      const rs = [], lo = S.tree ? 0.8 : S.h * 0.2, hi = S.tree ? 2.6 : S.h * 0.7;
-      for (const im of S.lods?.[S.minL] || []) {
-        if (im.userData.giWeight < 1) continue;
-        const P = im.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y > lo && y < hi) rs.push(Math.hypot(P.getX(i), P.getZ(i))); }
-      }
-      rs.sort((a, b) => a - b);
-      girths.set(key, G = { r: Math.min(S.tree ? 2 : 3, rs.length ? rs[Math.floor(rs.length * 0.6)] : 0.4), h: S.tree ? Math.min(S.h, 12) : S.h });
-    }
-    for (const it of S.items) if (G.r * it.s > 0.15) out.push([it.x, it.y, it.z, G.r * it.s, G.h * it.s]);
+  for (const [k, items] of D?.placed || []) {
+    const G = GIRTH[k], c = CROP[k];
+    if (G) for (const it of items) out.push([it.x, it.y, it.z, G[0] * it.s, G[1] * it.s]);
+    else if (c) for (const it of items) { const q = Math.floor(it.x / 1.5) + ',' + Math.floor(it.z / 1.5); if (c * it.s < 1 || cells.has(q)) continue; cells.add(q); out.push([it.x, it.y, it.z, 0.7, c * it.s * 0.9]); }
   }
   return out;
 }

@@ -172,3 +172,26 @@ test('line lengths come from recordings even without an id', async () => {
   const g = new Game(makeEnv({ voice: () => 7.5 }), { headless: true, quiet: true }); await g.start(one(forever, 'glade', TALK));
   assert.equal(g.lengthOf(g.lines['a.1']), 7.5); assert.equal(g.lengthOf('a.2'), 7.5);
 });
+test('keepsakes and extras stay behind when the scene moves to another set', async () => {
+  const g = await manual(async g => { g.hero('shrek', [0, 0, 0]); g.secret('k', [5, 0, 5], 'x'); g.extra([5, 0, 5], 'x', () => {}); await g.go('meadow'); g.hero('shrek', [5, 5]); await forever(g); });
+  await g.advance(10); assert.equal(g.state, 'play'); assert.equal(g.stats.found, 0);
+});
+test('talk in one place gets a two-shot and keeps ordinary steering', async () => {
+  const g = new Game(makeEnv(), { headless: true, quiet: true });
+  await g.start(one(async g => { const p = g.hero('shrek', [0, 0, 0, 0]); g.add('fiona', [0, 0, 3, Math.PI]).turn(p); g.chatter('w'); await forever(g); }, 'meadow', Object.fromEntries(Object.entries(LONG).map(([k, v]) => [k, { ...v, who: v.who === 'donkey' ? 'fiona' : 'shrek' }]))));
+  await g.advance(60 * 8);
+  assert.ok(g.cam.stroll.active && !g.cam.stroll.guided, 'chat camera engaged');
+  for (const a of g.actors.values()) assert.ok(g.cam.spread(a, g.cam.pos, g.cam.look, g.cam.fov) < 1);
+  const f = g.cam.forward, p0 = [...g.player.pos]; g.input.y = -1; await g.advance(30);
+  assert.ok((g.player.pos[0] - p0[0]) * f[0] + (g.player.pos[2] - p0[2]) * f[2] < -0.3, 'back moves toward the lens');
+  await g.advance(120); assert.ok(!g.cam.stroll.active, 'wandering off hands the camera back');
+});
+test('Dragon and a small partner share a frame', async () => {
+  const g = await manual(g => { const d = g.hero('donkey', [0, 0, 4, Math.PI]), D = g.add('dragon', [0, 0, -7, 0], { mode: 'fixed' }); D.look(d); D.data.head = [0, 2.8, -0.5]; return forever(g); }, 'meadow');
+  const d = g.player, D = g.actor('dragon');
+  for (const [a, b] of [[D, d], [d, D]]) { g.cam.frame(a, 'two', { with: b }); for (const w of [a, b]) assert.ok(g.cam.spread(w, g.cam.pos, g.cam.look, g.cam.fov) < 1); }
+  g.cam.frame(D, 'close', { with: d }); assert.ok(g.cam.spread(D, g.cam.pos, g.cam.look, g.cam.fov) < 0.8);
+  g.cam.follow({ snap: true, yaw: 0 }); g.cam.watch(D); await g.advance(180);
+  assert.ok(g.cam.spread(D, g.cam.pos, g.cam.look, g.cam.fov) < 1 && g.cam.spread(d, g.cam.pos, g.cam.look, g.cam.fov) < 1, 'watch keeps both in view');
+  g.cam.watch(null); assert.equal(g.cam.opts.watch, null);
+});
