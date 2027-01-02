@@ -91,7 +91,7 @@ export class Game {
 
   // ------------------------------------------------------------ chapter flow
   async start(chapter, beat = 0) {
-    this.chapter = chapter; this.lines = chapter.lines || {}; this.vars = { ...(chapter.vars || {}) };
+    this.chapter = chapter; this.lines = chapter.lines || {}; this.vars = { ...(chapter.vars || {}), ...(this.opts.vars || {}) }; this.opts.vars = null;
     this.rand = rng(this.seed ^ hash(chapter.id));
     this.runBeat(clamp(beat, 0, chapter.beats.length - 1));
     await flush();
@@ -254,6 +254,8 @@ export class Game {
     if (skipped) { this.post.fade = Math.max(this.post.fade, 0.6); this.fadeIn(0.3); }
   }
   skip() { if (this.cine && !this.skipping) { this.skipping = true; this.event('lineStop', {}); } }
+  // Skipping runs only up to the next thing the player must do.
+  unskip() { if (this.skipping) { this.skipping = false; this.post.fade = Math.max(this.post.fade, 0.5); this.fadeIn(0.25); } }
   look(id, over = {}, dur = 0) { if (typeof id === 'object') { over = id; id = this.lookId; } this.lookId = id; this.lookOver = over; this.event('look', { id, over, dur }); }
   // Set post-processing channels, immediately or eased.
   grade(o, now = false) { for (const k in o) { if (now) { this.post[k] = o[k]; delete this.postTarget[k]; } else this.postTarget[k] = o[k]; } }
@@ -288,7 +290,7 @@ export class Game {
   }
   lineDur(l) { return (l.id && this.env.voice?.(this.chapter?.id, l.id)) || l.dur || lineSeconds(l.text); }
   speaker(l, o) { return this.actor(o.actor || l.actor || l.who) || [...this.actors.values()].find(a => a.cast === l.who && !l.vo) || null; }
-  mouth(a) { const L = this.line; if (!L) return 0; if (this.env.mouth) { const m = this.env.mouth(L); if (m != null) return m; } const t = L.t * 13; return clamp(0.5 + 0.5 * Math.sin(t) * Math.sin(t * 0.37 + 1), 0, 1) * (L.t < L.dur - 0.2 ? 1 : 0); }
+  mouth(a) { const L = a?.speaking || this.line; if (!L) return 0; if (this.env.mouth) { const m = this.env.mouth(L); if (m != null) return m; } const t = L.t * 13; return clamp(0.5 + 0.5 * Math.sin(t) * Math.sin(t * 0.37 + 1), 0, 1) * (L.t < L.dur - 0.2 ? 1 : 0); }
   // Speak one line. opts: {actor, vo, radio, wait:false, cam, gesture, gap}
   say(id, o = {}) {
     const l = this.lineDef(id);
@@ -340,6 +342,7 @@ export class Game {
   }
   // Offer choices. Each: string | {text, line, value}. Resolves with value (or index).
   choose(opts, o = {}) {
+    this.unskip();
     const list = opts.map((c, i) => { c = typeof c === 'string' ? { text: c } : c; const text = c.text || this.lineDef(c.line).text; return { ...c, text, value: c.value ?? i }; });
     this.ui.choices = { prompt: o.prompt || '', items: list.map(c => c.text), t: 0, limit: o.limit || 0 };
     this.event('choices', {});
@@ -404,6 +407,7 @@ export class Game {
   // Timed prompt. kind: 'press' | 'mash' | 'hold'. Resolves 'perfect' | 'good' | 'miss'.
   // By default a miss retries (retry:false to accept it, or fail:'reason').
   qte(o = {}) {
+    this.unskip();
     const kind = o.kind || 'press', action = o.action || 'interact';
     const win = (o.window ?? T.qteWindowSec) * (this.difficulty === 0 ? 1.6 : this.difficulty === 2 ? 0.8 : 1) * (kind === 'press' ? 1 : 2);
     const need = o.count ?? 8;
@@ -426,6 +430,7 @@ export class Game {
   // Custom mechanic. def: {init(s,g), update(s,dt,g,input) -> undefined | result, bot(s,input,g), end(s,g), touch:[actions]}
   // While active, s is exposed as g.ui.activity for the HUD or a view painter.
   activity(def) {
+    if (this.skipping && def.bot !== undefined) this.unskip();
     const s = { t: 0, ...(def.state || {}) }; const prev = this.ctrl;
     if (def.control !== undefined) this.control(def.control); 
     this.ui.activity = s; s.kind = def.kind || 'custom'; if (def.touch) this.ui.touch = def.touch;
@@ -435,7 +440,7 @@ export class Game {
         init: t => { t.end = () => { def.end?.(s, this); this.ui.activity = null; this.ui.touch = null; this.ui.prompt = null; if (def.control !== undefined) this.control(prev); }; } });
   }
   // Combat encounter, implemented by combat/. See combat/README.md.
-  fight(spec) { if (!this.combat) throw new Error('no combat module'); return this.combat.fight(spec); }
+  fight(spec) { if (!this.combat) throw new Error('no combat module'); this.unskip(); return this.combat.fight(spec); }
 
   // Autopilot steering toward a target.
   botWalk(target, t, run = true) {
