@@ -22,13 +22,14 @@ const parking = scene('parking', 'No parking', 54, [3521, 3555], 'yard', async g
   g.music('sneak');
   const ship = camper(g), door = beside(g, ship, 0.6);
   const guard = g.spawn('guard', 'trooper:black', 'guard1', { held: 'rifle' }), guard2 = g.spawn('guard2', 'trooper2', 'guard2', { held: 'rifle' });
-  await g.chat('parked', { cams: { 1: 'guards', 2: 'guards' }, each: L => { if (L.id === 'parked.3') guard.do('point'); if (L.id === 'parked.4') guard2.do('point'); } });
+  guard.place([0.7, 0, 11.5, Math.PI + 0.2]); guard2.place([-0.7, 0, 11.3, Math.PI - 0.2]);
+  await g.chat('parked', { toward: [0, 1.6, -8], cover: (a, L) => { if (L.id !== 'parked.1') return false; g.cam.frame(guard, 'two', { from: guard2, angle: 0.2, side: 1, size: 1.2 }); return true; }, each: L => { if (L.id === 'parked.3') guard.do('point'); if (L.id === 'parked.4') guard2.do('point'); } });
   const barf = g.spawn('barf', 'barf', door, { face: guard });
   await g.cut(async () => {
     g.sfx('door'); await ship.tween({ door: 1 }, 0.4); g.cam.frame(barf, 'medium');
     const k = await g.pick('taunt', { prompt: 'Get under their helmets', free: true });
     barf.do(['taunt', 'spit', 'smooch'][k]); await g.wait(0.8);
-    await g.talk('arrest', { upto: 2, stomp: async () => { barf.hide(); g.cam.shot('park'); await g.all(guard.run(beside(g, ship, 2.6, 0.7), { face: ship }), guard2.run(beside(g, ship, 2.8, -0.7), { face: ship })); guard.pose('aim'); guard2.pose('aim'); } });
+    await g.talk('arrest', { upto: 2, toward: [ship.x, 1.6, ship.z], stomp: async () => { barf.hide(); g.cam.shot('park'); await g.all(guard.run(beside(g, ship, 2.6, 0.7), { face: ship }), guard2.run(beside(g, ship, 2.8, -0.7), { face: ship })); guard.pose('aim'); guard2.pose('aim'); } });
   });
   // The fight happens inside the camper.
   g.possess(barf, { control: 'none' }); barf.hide();
@@ -42,9 +43,10 @@ const parking = scene('parking', 'No parking', 54, [3521, 3555], 'yard', async g
   await g.cut(async () => {
     await g.talk('arrest', { after: 2, brawl: async () => { g.sfx('crash'); g.fx('stars', { at: ship.rel(0, 2.2, 0), scale: 2 }); await g.wait(1); } });
     await ship.tween({ door: 1 }, 0.4); g.sfx('door');
-    barf.wear('guard'); barf.show(); barf.place(beside(g, ship, 2.2, -0.8));
-    const starr = g.spawn('starr', DISGUISE.starr, beside(g, ship, 2.2, 0.8)); g.pair(starr, barf, true);
-    await g.talk('suited', { each: L => { if (L.id === 'suited.3') { barf.face(barf.yaw + Math.PI); barf.set('wag', 1); } } });
+    barf.wear('guard'); barf.show(); barf.place(beside(g, ship, 3.2, -0.8));
+    const starr = g.spawn('starr', DISGUISE.starr, beside(g, ship, 3.2, 0.8)); g.pair(starr, barf, true);
+    // Barf turns side-on to show off the tail
+    await g.talk('suited', { house: 0, each: L => { if (L.id === 'suited.3') { barf.face(barf.yaw + 1.9, true); barf.set('wag', 1); g.cam.frame(barf, 'two', { from: starr, yaw: 0.2, size: 1.4 }); } if (L.id === 'suited.4') barf.face(starr, true); } });
     barf.set('wag', 0);
   });
   const starr = g.actor('starr');
@@ -77,7 +79,7 @@ const cells = scene('cells', 'A baritone princess', 56, [3580, 3654], 'cellblock
   const starr = g.spawn('starr', DISGUISE.starr, 'start'), barf = g.spawn('barf', DISGUISE.barf, g.at('start', 1, -0.8));
   const vespa = g.spawn('vespa', 'vespa', 'vespa', { pose: 'sit', solid: false }), dot = g.spawn('dot', 'dot', 'dot', { pose: 'sit', solid: false, st: { sleep: 1 } });
   const cell = g.prop('cell');
-  await g.cut(async () => { g.cam.shot('sign'); await g.wait(1.5); await g.talk('cells'); });
+  await g.cut(async () => { g.cam.shot('sign'); await g.wait(1.5); starr.place([-0.5, 0, -10.5]); barf.place([0.5, 0, -9.4]); g.pair(starr, barf, true); await g.talk('cells', { house: 0.8 }); });
   g.take(starr); tag(g, [barf], starr, 1.5);
   // Three wrong cells, whichever the player tries first.
   let n = 0; const left = {};
@@ -91,23 +93,24 @@ const cells = scene('cells', 'A baritone princess', 56, [3580, 3654], 'cellblock
   }
   halt([barf]);
   const song = { away: () => { g.cam.shot({ pos: [0.5, 1.8, starr.z - 3], at: [-2, 1.5, 10], fov: 50 }); g.fx('notes', { at: [-1.8, 1.6, 10] }); } };
+  barf.place(g.free(g.by(starr, 1.3, 0.3))); g.pair(starr, barf, true);
   await g.chat('song', { ...song, upto: 3 });
   tag(g, [barf], starr, 1.5);
   let ht = 0; const hum = g.every(dt => { if ((ht -= dt) <= 0) { ht = 1.5; g.fx('notes', { at: [-1.8, 1.6, 10] }); } });
   await g.use('outside', 'Open the slot', { text: 'Follow that foghorn', act: 'reach' });
   hum(); halt([barf]);
   await g.cut(async () => {
-    starr.place([-1.3, 0, 9.6, -Math.PI / 2]); barf.place([-0.6, 0, 11, -Math.PI / 2]);
-    await g.talk('song', { after: 3, turn: false, away: () => g.cam.frame(starr, 'medium'),
+    starr.place([-0.8, 0, 9.4, -Math.PI / 2]); barf.place([-0.6, 0, 10.8, -Math.PI / 2 - 0.3]);
+    await g.talk('song', { after: 3, turn: false, house: 1.57, away: () => g.cam.frame(starr, 'medium', { yaw: -2.3 }),
       peek: async () => { g.sfx('clang', { vol: 0.5 }); cell.set('slot', 1); g.cam.shot('slot'); g.fx('notes', { at: vespa.head }); await g.wait(1.2); },
-      cover: a => { if (a !== vespa) return false; g.cam.shot('slot'); g.fx('notes', { at: vespa.head }); return true; } });
+      cover: a => { if (a !== vespa) { if (a) g.pair(starr, barf, true); return false; } g.cam.shot('slot'); g.fx('notes', { at: vespa.head }); return true; } });
   });
   await g.act('Swipe the keycard', null, { kind: 'hold', dur: 0.6, quiet: false });
   await g.cut(async () => {
     await g.talk('freed', {
       door: async () => { g.sfx('unlock'); g.cam.shot({ pos: [1.5, 1.8, 7], at: [-2.5, 1.3, 10], fov: 55 }); await g.door('cell', 1); starr.go([-4, 0, 10.8], { speed: 2.5 }); await barf.go([-3, 0, 9.6], { speed: 2.5 }); },
-      tailpinch: async () => { g.cam.shot('cell'); g.sfx('doorSlam'); await cell.tween({ open: 0.1 }, 0.2, 'in'); barf.do('jump'); g.shake(0.3); cell.tween({ open: 1 }, 0.4); vespa.pose('idle'); vespa.place([-4.9, 0, 10.8, Math.PI / 2]); starr.place([-3.6, 0, 10.9, -Math.PI / 2]); },
-      each: L => { if (L.id === 'freed.3') { starr.set('hatless', 1); starr.do('visor'); } if (L.id === 'freed.4') { barf.set('hatless', 1); dot.set('sleep', 0); dot.pose('idle'); dot.place([-4.8, 0, 9.2, Math.PI / 2]); } },
+      tailpinch: async () => { g.cam.shot('cell'); g.sfx('doorSlam'); await cell.tween({ open: 0.1 }, 0.2, 'in'); barf.do('jump'); g.shake(0.3); cell.tween({ open: 1 }, 0.4); vespa.pose('idle'); vespa.place([-5.0, 0, 10.9]); starr.place([-3.6, 0, 10.6]); barf.place([-3.4, 0, 9.2]); g.pair(starr, vespa, true); barf.face(vespa, true); }, house: 2.6,
+      each: L => { if (L.id === 'freed.3') { starr.set('hatless', 1); starr.do('visor'); } if (L.id === 'freed.4') { barf.set('hatless', 1); dot.set('sleep', 0); dot.pose('idle'); dot.place([-5.3, 0, 9.6]); dot.face(barf, true); } if (L.id === 'freed.8') barf.face(dot, true); },
     });
     g.music('chase'); g.cam.shot({ pos: [1, 2, -4], at: [-1, 1.3, 10], fov: 50 });
     [starr, vespa, barf, dot].forEach((a, i) => a.run([[0, 10], [(i % 2) - 0.5, -6 - i]]));

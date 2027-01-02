@@ -34,7 +34,7 @@ try {
         C.cam(s ? [...s.pos, ...s.at, s.fov] : c); V.cineDof = 0;
         await C.step(1 / 30, 2);
         const i = V.R.r.info; i.autoReset = false; i.reset(); await C.step(1 / 30, 1);
-        const o = { calls: i.render.calls, ktris: Math.round(i.render.triangles / 1000), err: (V.errors || 0) + g.errors.length, built: !!V.B.out.stage, mb: Math.round(V.B.out.stage?.bank.mb || 0) }; i.autoReset = true;
+        const o = { calls: i.render.calls, ktris: Math.round(i.render.triangles / 1000), err: (V.errors || 0) + g.errors.length, built: !!V.B.out.built, mb: Math.round(V.B.out.built?.bank.mb || 0) }; i.autoReset = true;
         if (save) { V.settle?.(); V.R.cut = false; if (V.shot) V.shot.cut = false; const src = V.R.canvas, cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; if (V.R.grab) await V.R.grab(cv); else { V.R.render(0, V.focus); cv.getContext('2d').drawImage(src, 0, 0); } o.img = cv.toDataURL('image/jpeg', 0.9); }
         return o;
       }, [c, !A.quiet]);

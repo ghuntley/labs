@@ -15,12 +15,13 @@ export { THREE, F, ON, bank, seg };
 
 const RELIEF = {
   paint: [0, 0.5], wall: [0.006, 1], deck: [0.004, 0.8], greeble: [0.03, 1, 1], brushed: [0, 0.5], vent: [0.03, 1], tread: [0.008, 1], grate: [0.03, 1],
-  grid: [0.01, 0.8], buttons: [0.012, 1], ribs: [0.012, 1], circuit: [0, 0.3], rubber: [0, 0.6], carpet: [0.01, 1], panelwood: [0.008, 1], retro: [0, 0.7],
+  grid: [0.01, 0.8], buttons: [0.012, 1], ribs: [0.012, 1], rubber: [0, 0.6], carpet: [0.01, 1], panelwood: [0.008, 1],
   wood: [0, 0.6], walnut: [0, 0.6], cloth: [0, 0.8], leather: [0, 0.8], velvet: [0, 0.8], tuft: [0.04, 1], plaster: [0, 0.7], marble: [0, 0.4], checker: [0.002, 0.6],
-  damask: [0, 0.8], rug: [0, 0.7], coffer: [0.025, 1], gilt: [0.04, 1.1], stained: [0, 0.6], books: [0.03, 1], tapes: [0.02, 1], tiles: [0.008, 1], gingham: [0, 0.6],
+  damask: [0, 0.8], rug: [0, 0.7], coffer: [0.025, 1], gilt: [0.04, 1.1], stained: [0, 0.6], books: [0.03, 1], tapes: [0.02, 1], tiles: [0.008, 1],
   brick: [0.02, 1, 1], planks: [0.006, 1], stone: [0.02, 1, 1], cobble: [0.02, 1], roof: [0.025, 1, 1], leaves: [0.04, 1.1, 1], bark: [0.03, 1], rock: [0.035, 1.1, 1],
-  sand: [0.01, 1], concrete: [0, 0.7], city: [0, 0.5], hull: [0.01, 1],
+  sand: [0.01, 1], concrete: [0, 0.7],
   vinyl: [0, 0.6], cord: [0, 1], velour: [0, 0.8], weave: [0, 0.9], shag: [0.02, 1.1], quilt: [0.04, 1.1], hide: [0, 0.9], console: [0.01, 1], lightbox: [0.008, 0.6], walkway: [0.03, 1],
+  prism: [0.02, 0.8], satin: [0, 0.5], nappa: [0, 0.9], terrazzo: [0.002, 0.6], smudge: [0, 0.5],
 };
 export const setPack = () => loadPack('sets/surf', LAYERS, RELIEF);
 
@@ -37,15 +38,14 @@ function fillLights(n, mirror, spot) {
       uSky: { value: new THREE.Color(0, 0, 0) }, uGnd: { value: new THREE.Color(0, 0, 0) }, uFill: { value: new THREE.Vector4(1, 1, 1, 1) }, uOff: { value: new THREE.Vector3() },
       uDirK: { value: new THREE.Vector4(1, 0, 0, 0) }, uShape: { value: new THREE.Vector4(0.2, 1, 1, 1) },
     },
-    fhead: `uniform vec4 uFA[${Math.max(1, n)}], uFB[${Math.max(1, n)}], uFC[${Math.max(1, n)}]; uniform vec3 uSky, uGnd, uOff; uniform vec4 uFill, uDirK, uShape;`,
+    // The lines marked below are the ones js/gfx/light.js rewrites to balance a set and hand it to baked light. Keep them verbatim.
+    fhead: `uniform vec4 uFA[${Math.max(1, n)}], uFB[${Math.max(1, n)}], uFC[${Math.max(1, n)}]; uniform vec3 uSky, uGnd, uOff; uniform vec4 uFill, uDirK; uniform vec4 uShape;`,
     light: `{
       vec3 lp = vW - uOff, nW = inverseTransformDirection(normal, viewMatrix), vWd = inverseTransformDirection(normalize(vViewPosition), viewMatrix);
-      // uDirK.y: how far hand-made fill has given way to baked light
-      float keep = 1. - uDirK.y;
-      // uShape: x how far lamps wrap round forms, y and z scale the renderer's ambient and reflections, w the glint left on floors, until a bake (uDirK.w) arrives
-      float gk0 = uDirK.w;
+      // uShape: x how far lamps wrap round forms, y and z scale the renderer's ambient and reflections, w the glint left on floors, until a bake arrives
+      float gk0 = max(uDirK.w, sGi);
       reflectedLight.indirectDiffuse *= mix(uShape.y, 1., gk0); reflectedLight.indirectSpecular *= mix(uShape.z, 1., gk0);
-      vec3 dif = mix(uGnd, uSky, nW.y * .5 + .5) * keep, spc = vec3(0.);
+      vec3 dif = mix(uGnd, uSky, nW.y * .5 + .5), spc = vec3(0.);
       float gl = mix(90., 6., roughnessFactor), gk = (1. - roughnessFactor) * (1. - roughnessFactor);
       for (int i = 0; i < ${n}; i++) {
         vec3 a = uFA[i].xyz, ab = uFB[i].xyz - a; float L2 = dot(ab, ab);
@@ -57,18 +57,20 @@ function fillLights(n, mirror, spot) {
         #ifdef FSPOT
         if (uFD[i].w > -1.5) att *= smoothstep(uFD[i].w, mix(uFD[i].w, 1., .6), dot(-d, uFD[i].xyz));
         #endif
-        vec3 c = uFC[i].rgb * att * mix(1., keep, uFC[i].a);
-        dif += c * clamp(dot(nW, d) * (1. - uShape.x) + uShape.x, 0., 1.);
+        vec3 c = uFC[i].rgb * att;
+        vec3 dif0 = dif;
+        dif += c * clamp(dot(nW, d) * .8 + .2, 0., 1.);
+        if (uShape.x != .2) { float nl = dot(nW, d), w0 = clamp(nl * .8 + .2, 0., 1.), w1 = clamp(nl * (1. - uShape.x) + uShape.x, 0., 1.); dif = dif0 + (dif - dif0) * min(w1 / max(w0, .02), 2.); }
         #ifdef SFULL
         vec3 hv = normalize(d + vWd); spc += c * pow(max(dot(nW, hv), 0.), gl) * gk * (gl * .06 + .5);
         #endif
       }
       float oc = sAO * (1. - pomZ * .3) * (1. - rT.z * .3);
-      float dk0 = mix(uDirK.x, 1., uDirK.z); reflectedLight.directDiffuse *= dk0; reflectedLight.directSpecular *= dk0;
+      reflectedLight.directDiffuse *= uDirK.x; reflectedLight.directSpecular *= uDirK.x;
       if (uShape.w < 1.) {
         // broad fixtures leave no hard glint on a floor
         float fl = (1. - uShape.w) * smoothstep(.7, .95, wN.y) * (1. - gk0); vec3 sp = reflectedLight.directSpecular; float sl = max(sp.r, max(sp.g, sp.b));
-        reflectedLight.directSpecular = sp * mix(1., .25 / (1. + sl * 2.), fl); spc *= 1. - fl * .7;
+        reflectedLight.directSpecular = sp * mix(1., .2 / (1. + sl * 3.), fl); spc *= 1. - fl * .8; reflectedLight.indirectSpecular *= 1. - fl * .5;
       }
       reflectedLight.indirectDiffuse += material.diffuseContribution * dif * uFill.rgb * uFill.w * oc;
       reflectedLight.indirectSpecular += spc * mix(vec3(.5), material.diffuseContribution + base * metalnessFactor, metalnessFactor) * uFill.rgb * uFill.w * oc;
@@ -148,7 +150,7 @@ export async function stage(B, name, o = {}) {
     if (p.userData.meta.nobake) for (const c of p.children) c.userData.bake = false;
   }
   if (mirror) B.refl = { y: mirror.y || 0, k: mirror.k ?? 0.8, blur: mirror.blur ?? 0.5, hide: [] };
-  const trash = [mat];
+  const trash = [mat, ...(mat.userData.depth ? [mat.userData.depth] : [])];
 
   // labels, including those carried by instanced pieces
   const decals = [...(meta.decals || [])], gl = [], scr = [...(meta.screens || [])];
@@ -189,11 +191,13 @@ export async function stage(B, name, o = {}) {
     // current level of the room's steady lamps (1 = as baked), for scaling a bake when the lights dim
     get level() { let a = 0, b = 0; for (const l of L) if (!l.live) { a += l.u.x + l.u.y + l.u.z; b += l.base.r + l.base.g + l.base.b; } return b ? a / b : 1; },
     // share of hand-made fill kept under a full bake, and whether the renderer's direct light then applies unscaled
-    keep: o.keep ?? 0, directK: 1,
+    keep: o.keep ?? 0, directK: o.directK ?? 0,
   };
+  // The renderer fades the fill itself (sbGi). This eases the set's own trims of direct light and ambient.
   const handoff = () => {
-    const G_ = SEAMS.gi, k = S.inFeed() ? 0 : Math.min(1, Math.max(0, G_.k?.value || 0)), keep = G_.fill ?? B.bake.keep;
-    U.uDirK.value.y = k * (1 - keep); U.uDirK.value.z = k * (G_.direct ?? B.bake.directK); U.uDirK.value.w = k;
+    const G_ = SEAMS.gi, k = S.inFeed() ? 0 : Math.min(1, Math.max(0, G_.k?.value || 0)), dk = k * (G_.direct ?? B.bake.directK), D = U.uDirK.value;
+    if (dk !== D.z) D.x = B.bake.direct + (1 - B.bake.direct) * dk;
+    D.y = k * (1 - (G_.fill ?? B.bake.keep)); D.z = dk; D.w = k;
   };
 
   const art = { ...COMMON, ...(o.art || {}) };

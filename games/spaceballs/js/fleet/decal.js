@@ -2,7 +2,7 @@
 import * as THREE from '../gfx/three.js';
 import { adopt } from '../gfx/seams.js';
 import { assetUrl } from '../app/assets.js';
-import { SU } from './surf.js';
+import { SU, GI } from './surf.js';
 
 const FALLBACK = { wide: '"Arial Black", sans-serif', cond: '"Arial Narrow", Impact, sans-serif', marker: '"Comic Sans MS", cursive', serif: 'Georgia, serif', retro: '"Trebuchet MS", sans-serif', term: 'monospace', script: 'cursive' };
 let fonts = null;
@@ -110,7 +110,7 @@ export function decalMaterial(tex, { rough = 0.55, amb = 0, side = THREE.FrontSi
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aQ; varying vec4 vQ;' + (extra ? ' varying vec3 vW;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ = aQ;');
     if (extra) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vQ; uniform vec4 uQ; uniform float sGlow;\n' + (extra ? `${extra.defs}\nvarying vec3 vW; ${extra.fhead}` : ''))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vQ; uniform vec4 uQ; uniform float sGlow;\n' + (extra ? `${extra.defs}\n${GI}\nvarying vec3 vW; ${extra.fhead}` : ''))
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 qc = diffuseColor.rgb * vQ.rgb; float qg = max(vQ.a, 0.);
         if (vQ.a < 0.) diffuseColor.a *= -vQ.a;
@@ -118,7 +118,7 @@ export function decalMaterial(tex, { rough = 0.55, amb = 0, side = THREE.FrontSi
         diffuseColor.rgb = qg > 0. ? qc * .15 : qc;`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += qc * (qg * uQ.x * sGlow + (qg > 0. ? 0. : uQ.z));');
     if (extra) sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', `{ float sAO = 1., pomZ = 0.; vec3 rT = vec3(0.), base = diffuseColor.rgb, wN = inverseTransformDirection(normal, viewMatrix);
-      reflectedLight.indirectDiffuse *= ${extra.amb.toFixed(3)}; reflectedLight.indirectSpecular *= ${extra.amb.toFixed(3)};
+      float ambK = mix(${extra.amb.toFixed(3)}, 1., sGi); reflectedLight.indirectDiffuse *= ambK; reflectedLight.indirectSpecular *= ambK;
       ${extra.light}
       if (qg > 0.) { reflectedLight.indirectDiffuse *= .3; reflectedLight.directDiffuse *= .3; } }`);
   };

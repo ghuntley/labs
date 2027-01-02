@@ -80,3 +80,52 @@ def _bars2():
     crown = 1 - 0.35 * sstep(0.44, 0.36, a) * (1 - cross)
     n = pnoise(S, 8, 4); f = pnoise(S, (8, 96), 5, 2)
     return dict(c=grey((0.2 + h * 0.45 * crown) * (0.85 + 0.3 * n) * (0.92 + 0.16 * f)), h=blur(h, 2.5), bump=7, r=np.where(h > 0.5, 0.45 + 0.15 * n, 0.9))
+
+def stone_grain(src, S=1024):
+    """Neutral luminance and height of a scanned stone."""
+    M = scan(src, S); l = rel(M['c']); h = M.get('h', l); h = (h - h.min()) / (np.ptp(h) + 1e-6)
+    return l, h, M['r']
+
+@gen('courses', 2.0, n=0.7, d=0.02, uses='ph:worn_rock_natural_01', q=60, nq=60, v=1)
+def _courses():
+    """Coursed ashlar for column shafts: eight courses to the tile, each block its own tone."""
+    S = 1024; x, y = uv(S); l, h0, r0 = stone_grain('ph:worn_rock_natural_01'); R = rnd(7)
+    rows = 8; row = (y * rows).astype(int); fy = (y * rows) % 1
+    tone = np.ones((S, S), np.float32); jx = np.ones((S, S), np.float32); sh = np.zeros((S, S), np.int32)
+    for i in range(rows):
+        n = 4; cuts = np.sort((np.arange(n) + R.uniform(-0.25, 0.25, n)) / n + R.uniform(0, 1)) % 1
+        xs = x[0]; idx = np.searchsorted(cuts, xs) % n
+        dist = np.min(np.abs(((xs[:, None] - cuts[None] + 0.5) % 1) - 0.5), 1)
+        t = R.uniform(0.9, 1.08, n)[idx]; o = R.integers(0, S, n)[idx]
+        m = row[:, 0] == i; tone[m] = t; jx[m] = dist * S; sh[m] = o
+    yy, xx = np.mgrid[0:S, 0:S]; g = l[(yy + sh // 2) % S, (xx + sh) % S]; hh = h0[(yy + sh // 2) % S, (xx + sh) % S]
+    wob = (pnoise(S, 32, 3, 2) - 0.5) * 5
+    jy = np.minimum(fy, 1 - fy) * S / rows
+    j = np.minimum(jx, jy) + wob
+    face = sstep(1.0, 7.0, j)
+    H = face * (0.75 + 0.25 * hh)
+    v = 0.7 * tone * (1 + (g - 1) * 0.8) * (0.62 + 0.38 * sstep(0, 6, j))
+    return dict(c=grey(v), h=blur(H.astype(np.float32), 1.0), bump=9, r=np.clip(0.75 + 0.2 * (r0 - r0.mean()) + (1 - face) * 0.1, 0, 1))
+
+@gen('fleece', 0.8, n=0.8, res=512, mode='fur', uses='ph:curly_teddy_natural', q=70, nq=50, v=2)
+def _fleece():
+    """Long sheep's wool seen from above. Colour follows the scanned curls; alpha holds how tall each strand stands."""
+    from scipy.spatial import cKDTree
+    S = 512; R = rnd(21); M = scan('ph:curly_teddy_natural', S); l = rel(M['c'])
+    y, x = np.mgrid[0:S, 0:S].astype(np.float32)
+    def near(C, jit, wx, wy, k=1):
+        cs = S / C; pts = (np.stack(np.meshgrid(np.arange(C), np.arange(C)), -1).reshape(-1, 2) + R.uniform(0.5 - jit, 0.5 + jit, (C * C, 2))) * cs
+        q = np.c_[((x + wx) % S).ravel(), ((y + wy) % S).ravel()].astype(np.float64) % S; q[q >= S] = 0
+        d, j = cKDTree(pts, boxsize=S).query(q, k); return (d.reshape(S, S, -1) / cs).astype(np.float32), j.reshape(S, S, -1)
+    # locks of uneven size, each gathering its strands toward a wandering centre
+    wx = (pnoise(S, 6, 3, 4) - 0.5) * 70; wy = (pnoise(S, 6, 4, 4) - 0.5) * 70
+    d, j = near(11, 0.48, wx, wy, 2); d0, j0 = d[..., 0], j[..., 0]
+    tall = R.uniform(0.6, 1.0, 121)[j0]; tone = R.uniform(0.84, 1.12, 121)[j0]
+    lock = np.clip((d[..., 1] - d0) * 1.6, 0, 1) ** 0.5 * np.clip(1.25 - d0, 0, 1) * tall
+    d2, j2 = near(110, 0.4, wx * 0.8, wy * 0.8); d2, j2 = d2[..., 0], j2[..., 0]
+    r2 = R.uniform(0.5, 1.0, 110 * 110)[j2]
+    strand = np.clip(1 - d2 * 1.05, 0, 1) ** 0.6
+    broad = pnoise(S, 3, 8, 3)
+    o = np.clip((0.3 + 0.7 * lock) * r2 * (0.4 + 0.7 * strand) * (0.8 + 0.45 * broad), 0.02, 1)
+    v = 0.8 * blur(tone.astype(np.float32), 4) * (1 + (l - 1) * 0.8) * (0.78 + 0.3 * lock) * (0.9 + 0.2 * r2) * (0.9 + 0.2 * broad)
+    return dict(c=grey(np.clip(v, 0, 1)), o=o.astype(np.float32), h=blur((lock * 0.7 + strand * 0.3).astype(np.float32), 1.5), bump=12, r=0.95)

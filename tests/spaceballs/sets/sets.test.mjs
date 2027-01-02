@@ -82,3 +82,17 @@ test('built sets have lights, two levels of detail and their moving parts', () =
   const need = { bridgemaid: ['pod1', 'hatch4'], bridge: ['brake', 'cancel', 'doorL', 'doorR'], office: ['drawer', 'surgery'], car: ['roof', 'ladder'], grounds: ['ramp', 'lift'], desert: ['hatchL', 'hatchR', 'fire'], rv: ['door', 'hatch', 'lever'] };
   for (const [b, parts] of Object.entries(need)) for (const p of parts) assert.ok(M[b].parts[p], `${b}.${p}`);
 });
+
+test('the renderer still finds the fill lights of built sets', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(`${G}js/sets/stage.js`, 'utf8');
+  for (const s of ['uniform vec4 uFill, uDirK;', 'vec3 dif = mix(uGnd, uSky, nW.y * .5 + .5), spc = vec3(0.);', 'vec3 c = uFC[i].rgb * att;', 'dif += c * clamp(dot(nW, d) * .8 + .2, 0., 1.);', 'spc += c * pow(', 'reflectedLight.directDiffuse *= uDirK.x; reflectedLight.directSpecular *= uDirK.x;']) assert.ok(src.includes(s), s);
+});
+
+test('walkers leave prints in the sand', async () => {
+  const { Prints } = await import(`${G}js/sets/sand.js`);
+  const p = new Prints(), a = { x: 0, y: 0, z: 0, h: 1.8, visible: true }, g = { actors: new Map([['a', a]]), set: { terrain: () => 0 } };
+  for (let i = 0; i < 100; i++) { a.z += 0.05; p.track(g); }
+  const n = p.data.reduce((s, v) => s + (v > 0), 0); assert.ok(n > 20 && n < 2000, String(n));
+  p.follow(100, 100); assert.ok(p.data.every(v => v === 0));
+});

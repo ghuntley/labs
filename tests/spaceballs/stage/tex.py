@@ -189,13 +189,30 @@ T('leaves', 'ph:forest_leaves_02', 3)
 T('moon', 'ph:moon_dusted_01', 6, n=0.6)
 
 # chosen for the act sets
-T('cave', 'ph:rock_wall', 5.0, n=0.65, keep=0.35, k=1.3, d=0.08, con=0.9, q=55, nq=55)
+T('cave', 'ph:rock_wall', 6.0, n=0.65, keep=0.35, k=1.2, d=0.08, con=0.75, q=55, nq=55)
 T('gnarl', 'ph:bark_willow', 4.0, n=0.65, keep=0.2, k=1.2, d=0.12, con=0.8, q=50, nq=50, res=768)
 T('hewn', 'ph:worn_rock_natural_01', 2.5, n=0.7, keep=0.3, k=1.2, d=0.03, con=0.9, q=55, nq=55, res=768)
-T('earth', 'ph:dirt_floor', 4.0, n=0.65, keep=0.3, k=1.0, d=0.02, con=0.7, r=(0.8, 1.0), q=50, nq=55)
-T('courses', 'ph:seaworn_sandstone_brick', 2.2, n=0.7, keep=0.3, k=1.3, d=0.03, con=1.1, q=60, nq=60)
+T('earth', 'ph:dirt_floor', 5.0, n=0.65, keep=0.3, k=0.8, d=0.015, con=0.5, ao=0.4, r=(0.8, 1.0), q=50, nq=55)
 T('clay', 'ph:clay_plaster', 1.0, n=0.75, k=1.0, res=256)
-T('shag', 'ph:curly_teddy_natural', 0.9, n=0.8, k=1.3, mode='cloth', res=512, q=55, nq=55)
+
+# Layers borrowed from the renderer's shared library (assets/gfx/tex). They cost no bytes here.
+# sat and con are applied when the game loads them; n makes the tint the mean colour.
+def X(name, size, **o): T('x_' + name, 'gfx:' + name, size, **o)
+for _n, _s, _d in (('rock', 4, 0.06), ('cliff', 8, 0.2), ('blocks', 2.2, 0.02), ('old', 2.5, 0.04), ('castle', 2.5, 0.04), ('flag', 2.5, 0.02), ('pale', 2.5, 0.02), ('adobe', 2.5, 0.02),
+                   ('cobble', 2, 0.03), ('gravel', 2.5, 0.03), ('sand', 3, 0.02), ('mud', 3, 0.03), ('cracked', 2.5, 0.02), ('bark', 2, 0.03), ('grass', 3, 0.02), ('dirt', 2.5, 0.03), ('ash', 2, 0.02),
+                   ('brick', 1.8, 0.015), ('cinder', 2.5, 0.015), ('concrete', 3, 0.01), ('floor', 4, 0.005), ('asphalt', 4, 0.01), ('plaster', 2.5, 0), ('planks', 2, 0.02), ('deck', 2, 0.01),
+                   ('wood', 1.5, 0), ('veneer', 1.2, 0), ('metal', 2, 0.005), ('rust', 1.5, 0.005), ('iron', 2, 0.03), ('cloth', 0.6, 0), ('fabric', 0.6, 0), ('leather', 0.8, 0), ('marble', 2.5, 0),
+                   ('ivory', 3, 0), ('tiles', 3, 0), ('subway', 1.2, 0.006), ('checker', 1.6, 0), ('formica', 1, 0), ('vinyl', 0.8, 0), ('carpet', 1.5, 0), ('shag', 1.2, 0.02), ('tufted', 0.9, 0.03),
+                   ('rug', 2, 0), ('plaid', 0.6, 0), ('tread', 1, 0.01), ('vent', 1.2, 0.03), ('ribs', 2, 0.02), ('rivet', 3, 0.03), ('panel', 4, 0.03), ('deckplate', 5, 0.03), ('hull', 8, 0.08),
+                   ('greeble', 6, 0.15), ('grate', 1.6, 0.04), ('ceiling', 1.2, 0.01), ('wainscot', 2.6, 0.03), ('slate', 2.5, 0.03), ('roof', 3, 0.05), ('thatch', 2, 0.04), ('snow', 3, 0.03),
+                   ('carved', 3.5, 0.05), ('sandstone', 4, 0.05), ('dune', 4, 0.05), ('regolith', 8, 0.1), ('brushed', 1.2, 0), ('paint', 3, 0)):
+    X(_n, _s, **({'d': _d} if _d else {}))
+for _n in ('cloth', 'fabric', 'carpet', 'shag', 'rug', 'plaid'): L['x_' + _n]['mode'] = 'cloth'
+for _n in ('tread', 'brushed', 'metal', 'grate'): L['x_' + _n]['m'] = 0.8
+# neutral layers take their colour from the tint
+for _n in ('cloth', 'fabric', 'carpet', 'shag', 'vinyl', 'formica', 'tufted', 'tread', 'vent', 'ribs', 'rivet', 'panel', 'deckplate', 'hull', 'greeble', 'grate', 'ceiling', 'wainscot', 'subway', 'regolith', 'brushed', 'paint', 'floor', 'plaster'): L['x_' + _n]['n'] = 1
+L['x_rust'].update(n=1, sat=0.35); L['x_leather'].update(n=1, sat=0.3); L['x_wood'].update(n=1, sat=0.5); L['x_metal'].update(n=1, sat=0.3)
+for _n in ('checker', 'marble', 'tiles', 'ivory', 'floor'): L['x_' + _n]['mode'] = 'floor'
 
 # Relief depth in metres for parallax occlusion mapping.
 DEPTH = dict(asphalt=0.012, asphalt2=0.015, paving=0.015, pavement=0.012, pavers=0.015, cobble=0.05, cobble2=0.03, tactile=0.006, cfloor2=0.008, garage=0.006,
@@ -210,8 +227,18 @@ DEPTH = dict(asphalt=0.012, asphalt2=0.015, paving=0.015, pavement=0.012, pavers
 for _k, _v in DEPTH.items(): L[_k]['d'] = _v
 
 
+GFX = f'{ASSETS}/gfx/tex'
+def _gfx(i):
+    from PIL import Image
+    S = Image.open(f'{GFX}/{i}.webp').size[0]; S = min(S, 1024)
+    c = load_img(f'{GFX}/{i}.webp', 'RGB', S); n = load_img(f'{GFX}/{i}_n.webp', 'RGB', S)
+    out = dict(c=c, n=np.dstack([n[..., :2], np.ones((S, S), np.float32)]), r=n[..., 2], ao=np.ones((S, S), np.float32), m=np.zeros((S, S), np.float32))
+    if os.path.exists(f'{GFX}/{i}_h.webp'): out['h'] = load_img(f'{GFX}/{i}_h.webp', 'L', S)
+    return out
+
 def _maps(src):
     kind, i = src.split(':', 1)
+    if kind == 'gfx': return _gfx(i)
     if kind == 'ph': f = fetch.ph_tex(i)
     elif kind == 'acg': f = fetch.acg(i)
     else:
@@ -240,6 +267,13 @@ def resize(a, s):
 def process(name):
     """Build the finished maps of a layer: c (sRGB), n (xy -1..1, GL), r, m."""
     d = L[name]; M = _maps(d['src'])
+    if d['src'].startswith('gfx:'):
+        # the same arithmetic the loader runs (js/stage/textures.js)
+        c = srgb2lin(M['c']); l = (c @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]; mean = float(l.mean())
+        c = l + (c - l) * d.get('sat', 1.0); c = mean + (c - mean) * d.get('con', 1.0)
+        out = dict(c=lin2srgb(np.clip(c, 0, 1)), n=M['n'][..., :2] * 2 - 1, r=M['r'], m=np.full_like(M['r'], float(d.get('m', 0))))
+        if 'h' in M and d.get('d'): out['h'] = M['h']
+        return {k: v.astype(np.float32) for k, v in out.items()}
     c, n, r, ao, m = M['c'].copy(), M['n'][..., :2] * 2 - 1, M['r'].copy(), M.get('ao', np.ones_like(M['r'])), M.get('m', np.zeros_like(M['r'])).copy()
     h = M.get('h')
     if h is not None and d.get('d'):
@@ -284,7 +318,7 @@ def layer(name):
     f = f'{CACHE}/{name}.{key}.npz'
     if os.path.exists(f): return dict(np.load(f))
     os.makedirs(CACHE, exist_ok=True)
-    M = process(name); res = d.get('res', 1024)
+    M = process(name); res = d.get('res', M['c'].shape[0] if d['src'].startswith('gfx:') else 1024)
     M = {k: resize(v, res).astype(np.float16) for k, v in M.items()}
     np.savez(f + '.tmp.npz', **M); os.replace(f + '.tmp.npz', f)
     return M
@@ -304,6 +338,7 @@ def info(name):
     i = dict(**{k: d[k] for k in ('q', 'nq') if k in d}, size=d['size'], avg=[round(float(x), 4) for x in small.mean((0, 1))], r=round(float(M['r'].mean()), 3), m=round(float(M['m'].mean()), 3),
              mmap=bool(M['m'].std() > 0.08), neutral='n' in d, mode=d.get('mode', 'std'), cut='o' in M, atlas=bool(d.get('atlas')), res=M['c'].shape[0])
     if 'h' in M: i['d'] = d['d']
+    if d['src'].startswith('gfx:'): i.update(gfx=d['src'][4:], neutral='n' in d, sat=d.get('sat', 1.0), con=d.get('con', 1.0))
     if 'o' in M:
         o = resize(M['o'], 64); small = np.dstack([small, o]); i['avg'] = [round(float(x), 4) for x in (small[..., :3] * o[..., None]).sum((0, 1)) / max(o.sum(), 1e-3)]
     else: small = np.dstack([small, np.ones((64, 64), np.float32)])

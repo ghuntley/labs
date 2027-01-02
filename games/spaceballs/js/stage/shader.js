@@ -156,8 +156,49 @@ if (!gl_FrontFacing) sN0 = -sN0;
 #endif
 vec2 sUv = stUv; vec2 sGx = dFdx(sUv), sGy = dFdy(sUv);
 vec4 sPar = texelFetch(tPar, ivec2(int(sLayer),0), 0);
-mat3 sT = stTBN(sN0, stW, sUv);
-float sPz = 0.0, sRelief = 0.0;
+mat3 sT; float sPz = 0.0, sRelief = 0.0; vec4 sTx; vec3 sAlb;
+float sRough = stS.y/254.0, sMetal = stS.z/254.0; vec3 sN = sN0; float sCav = 1.0;
+#ifdef ST_TRI
+if (sMode==24){
+  // projected from three sides in world space
+  float k = stUv.x; vec3 tp = stW*k; vec3 gx = dFdx(tp), gy = dFdy(tp);
+  vec3 w = abs(sN0); w = max(w-0.25, 0.0); w *= w; w *= w; w /= max(w.x+w.y+w.z, 1e-5);
+  vec3 sg = vec3(sN0.x<0.0?-1.0:1.0, sN0.y<0.0?-1.0:1.0, sN0.z<0.0?-1.0:1.0);
+  // tangent frames of the three projections
+  vec3 Tx = vec3(0,0,-sg.x), Bx = vec3(0,1,0), Ty = vec3(1,0,0), By = vec3(0,0,-sg.y), Tz = vec3(sg.z,0,0), Bz = vec3(0,1,0);
+  vec2 ux = vec2(dot(tp,Tx), tp.y), uy = vec2(tp.x, dot(tp,By)), uz = vec2(dot(tp,Tz), tp.y);
+  vec2 gxx = vec2(dot(gx,Tx), gx.y), gyx = vec2(dot(gy,Tx), gy.y), gxy = vec2(gx.x, dot(gx,By)), gyy = vec2(gy.x, dot(gy,By)), gxz = vec2(dot(gx,Tz), gx.y), gyz = vec2(dot(gy,Tz), gy.y);
+  int dom = w.x>w.y ? (w.x>w.z?0:2) : (w.y>w.z?1:2);
+  sT = dom==0 ? mat3(Tx,Bx,vec3(sg.x,0,0)) : dom==1 ? mat3(Ty,By,vec3(0,sg.y,0)) : mat3(Tz,Bz,vec3(0,0,sg.z));
+  sUv = dom==0?ux:dom==1?uy:uz;
+  #ifdef ST_LITE
+  sTx = textureGrad(tAlb, vec3(sUv,sLayer), dom==0?gxx:dom==1?gxy:gxz, dom==0?gyx:dom==1?gyy:gyz);
+  #else
+  #ifdef ST_POM
+  if (sPar.y > 0.0 && sDist < ST_PFAR){
+    sRelief = sPar.y*k; float fade = (1.0-smoothstep(ST_PFAR*0.5,ST_PFAR,sDist))*smoothstep(0.5,0.9,max(w.x,max(w.y,w.z)));
+    if (fade>0.02){
+      vec3 vt = vec3(dot(sV,sT[0]),dot(sV,sT[1]),dot(sV,sT[2]));
+      vec3 r = stParallax(sUv, sLayer, vt, sRelief, dom==0?gxx:dom==1?gxy:gxz, dom==0?gyx:dom==1?gyy:gyz, fade);
+      sUv = r.xy; sPz = r.z; if (dom==0) ux=sUv; else if (dom==1) uy=sUv; else uz=sUv;
+    }
+    sRelief *= fade;
+  }
+  #endif
+  sTx = vec4(0.0); vec4 dt = vec4(0.0); vec3 nn = vec3(0.0);
+  #define ST_PROJ(W, U, GX, GY, TT, BB) if (W>0.01){ vec4 c_ = textureGrad(tAlb, vec3(U,sLayer), GX, GY); vec4 d_ = textureGrad(tDat, vec3(U,sLayer), GX, GY); sTx += c_*W; dt += d_*W; vec2 q_ = d_.rg*2.0-1.0; nn += (TT*q_.x + BB*q_.y)*W; }
+  ST_PROJ(w.x, ux, gxx, gyx, Tx, Bx) ST_PROJ(w.y, uy, gxy, gyy, Ty, By) ST_PROJ(w.z, uz, gxz, gyz, Tz, Bz)
+  #undef ST_PROJ
+  if (stS.y>254.5) sRough = dt.b; else sRough += dt.b-sPar.x;
+  if (stS.z>254.5) sMetal = dt.a;
+  sN = normalize(sN0 + nn*1.1);
+  if (sPar.y>0.0) sCav = mix(0.7,1.0,smoothstep(0.0,0.6,sTx.a));
+  #endif
+  sAlb = sTx.rgb*stC.rgb;
+} else
+#endif
+{
+sT = stTBN(sN0, stW, sUv);
 #ifdef ST_POM
 vec3 sDpx = dFdx(stW), sDpy = dFdy(stW);
 if (sPar.y > 0.0 && sDist < ST_PFAR && (int(stX.w*255.0+0.5)&32)==0){
@@ -168,15 +209,24 @@ if (sPar.y > 0.0 && sDist < ST_PFAR && (int(stX.w*255.0+0.5)&32)==0){
   vec3 r = stParallax(sUv, sLayer, vt, sRelief, sGx, sGy, fade); sUv = r.xy; sPz = r.z; sRelief *= fade;
 }
 #endif
-vec4 sTx = textureGrad(tAlb, vec3(sUv,sLayer), sGx, sGy);
+sTx = textureGrad(tAlb, vec3(sUv,sLayer), sGx, sGy);
 #if defined(ST_CUT) || defined(ST_LEAF)
 diffuseColor.a = sTx.a;
+#endif
+#ifdef ST_FUR
+{ // one layer of a pelt: only strands taller than this layer survive
+  float h = stX.z; float fp = length(sGx)+length(sGy);
+  float soft = clamp(0.16+fp*30.0, 0.16, 0.5);
+  diffuseColor.a = h < 0.01 ? 1.0 : saturate((sTx.a-h)/soft+0.5);
+  if (diffuseColor.a<0.02) discard; }
 #endif
 #ifdef ST_DECAL
 diffuseColor.a = sTx.a*stX.x; if (diffuseColor.a<0.01) discard;
 #endif
-vec3 sAlb = sTx.rgb*stC.rgb;
-float sRough = stS.y/254.0, sMetal = stS.z/254.0; vec3 sN = sN0; float sCav = 1.0;
+sAlb = sTx.rgb*stC.rgb;
+#ifdef ST_FUR
+sAlb *= mix(0.6, 1.05, stX.z);
+#endif
 #ifndef ST_LITE
 vec4 sDt = textureGrad(tDat, vec3(sUv,sLayer), sGx, sGy);
 if (stS.y>254.5) sRough = sDt.b; else if (sLayer>0.5) sRough = sPar.z>0.5 ? sDt.b*(sRough*2.0) : sRough+(sDt.b-sPar.x);
@@ -189,6 +239,7 @@ if (sRelief>0.0) sCav = mix(0.55,1.0,smoothstep(0.0,0.7,sTx.a));
 #else
 if (stS.y>254.5) sRough = sPar.x; if (stS.z>254.5) sMetal = 0.5;
 #endif
+}
 sRough = clamp(sRough,0.03,1.0);
 
 vec3 sE = vec3(0.0), sD = vec3(0.0); float sSunV = 1.0;
@@ -210,7 +261,7 @@ float sFlat = 0.0, sRefl = 0.0;
 #ifndef ST_LITE
 vec3 sFn = normalize(cross(dFdx(stW),dFdy(stW)));
 #ifndef ST_NOWEAR
-if (sMode<=3 || sMode==20 || sMode==6){
+if (sMode<=3 || sMode==20 || sMode==6 || sMode==24){
   vec3 an = abs(sN0); vec2 wp = an.y>0.6 ? stW.xz : an.x>an.z ? stW.zy : stW.xy;
   vec4 g = texture(tGrime, wp*0.37); vec4 g2 = texture(tGrime, wp*0.083+0.31);
   float wear = stWear.x*stX.y*2.0, grime = stWear.y*(sMode==20?1.5:1.0)*(sPar.z>0.5?0.35:1.0), imp = stWear.z;
@@ -253,7 +304,9 @@ diffuseColor.rgb = sAlb;
 `;
 
 const FNORMAL = `normal = normalize((viewMatrix*vec4(sN,0.0)).xyz); nonPerturbedNormal = normalize((viewMatrix*vec4(sN0,0.0)).xyz);`;
-const FEMIT = `totalEmissiveRadiance = sAlb*stC.a*stEmit;`;
+const FEMIT = `vec3 sEm = sAlb*stC.a*stEmit;
+if (sMode==25){ float w = saturate(stUv.y); float k = w*w; k *= k; sEm *= mix(vec3(1.0,0.42,0.14), vec3(1.0,0.68,0.36), k)*(k*1.3+0.05*w); }
+totalEmissiveRadiance = sEm;`;
 
 // Live lights of the renderer. What this surface accepts is gathered apart from `reflectedLight`,
 // so that light the renderer adds for the rest of the scene never lands on top of the bake.
@@ -359,6 +412,9 @@ if (sDl>0.05 && stMisc.y>0.0){
   vec3 Ld = sE*k/max(dot(sN0,L),0.35);
   stRL.indirectSpecular += min(stGGX(sN,sV,L,max(sRough,mix(0.6,0.3,k)),f0)*Ld, vec3(8.0))*stMisc.y*smoothstep(0.15,0.5,sRough)*sAo*sBody*sDyn;
 }
+if (sMode==26){ float rim = pow(1.0-sNv,3.0); stRL.indirectSpecular *= 0.15; stRL.directSpecular *= 0.2;
+  stRL.indirectDiffuse = dif*mix(sE,sEd,0.5)/PI*mix(1.0,sAo,0.6)*sBody*sDyn*0.95 + sAlb*(sE/PI)*rim*0.35;
+  if (sDl>0.05) stRL.indirectDiffuse += sAlb*(sE/PI)*0.25*pow(saturate(dot(-sV,sD/sDl)),3.0); }
 if (sMode==3){ float sheen = pow(1.0-sNv,4.0); stRL.indirectDiffuse += sAlb*(sEd/PI)*sheen*0.8 + (sEd/PI)*sheen*0.03 + dif*sE/PI*0.08*vec3(1.0,0.8,0.7); }
 #ifdef ST_LEAF
 stRL.indirectDiffuse = dif*sE/PI*(0.7+0.3*sAo)*1.15; stRL.indirectSpecular *= 0.5;
@@ -381,7 +437,7 @@ stRL.indirectDiffuse += dif*stWash*(0.6+0.4*normal.y);
 reflectedLight = stRL;
 `;
 const FOUT = `
-outgoingLight = stRL.directDiffuse + stRL.indirectDiffuse + stRL.directSpecular + stRL.indirectSpecular + sAlb*stC.a*stEmit;
+outgoingLight = stRL.directDiffuse + stRL.indirectDiffuse + stRL.directSpecular + stRL.indirectSpecular + sEm;
 #ifdef ST_GLASS
 { float fr = 0.04+0.96*pow(1.0-sNv,5.0); float op = stX.x;
   outgoingLight = max(sEnv*mix(fr,1.0,0.03) + stRL.directSpecular*0.5 + sAlb*sE/PI*op*0.25 + sAlb*stC.a*stEmit, vec3(0.0));
@@ -431,7 +487,7 @@ function lightsBegin() {
     .replace('getSunLightInfo( sunLight, directLight );', FSUN)
     .replace('getDirectionalLightInfo( directionalLight, directLight );', FDIR)
     .replace(/directionalLightShadow = directionalLightShadows\[ i \];\s*directLight\.color \*=[^;]*;/, FSHADOW);
-  return s;
+  return s.replace('#if defined( RE_IndirectDiffuse )\n\tvec3 irradiance', m => 'stIn = false;\n' + m);
 }
 
 // kind: opaque | cut | leaf | decal | glass | unlit | add. lit: lm | vl | nl.
@@ -444,16 +500,19 @@ export function stageMaterial(kind, lit, U, q) {
   const d = [];
   if (lit === 'lm') d.push('ST_LM'); else if (lit === 'vl') d.push('ST_VL');
   if (q.lite) d.push('ST_LITE');
+  if (q.tri && kind === 'opaque') d.push('ST_TRI');
   if (q.sun) d.push('ST_SUN');
-  if (q.nowear || kind === 'decal' || kind === 'glass') d.push('ST_NOWEAR');
+  if (q.nowear || kind === 'decal' || kind === 'glass' || kind === 'fur') d.push('ST_NOWEAR');
   const pom = q.pom && lit === 'lm' && kind === 'opaque' ? q.pom : 0;
   if (pom) d.push(`ST_POM ${pom}`);
   const o = { roughness: 1, metalness: 0 };
+  if (kind === 'fur') { d.push('ST_FUR'); Object.assign(o, { side: THREE.DoubleSide, alphaTest: 0.5 }); }
   if (kind === 'cut' || kind === 'leaf') { d.push(kind === 'cut' ? 'ST_CUT' : 'ST_LEAF'); Object.assign(o, { side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: !!q.a2c }); }
   if (kind === 'glass') { d.push('ST_GLASS'); Object.assign(o, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }); }
   if (kind === 'decal') { d.push('ST_DECAL'); Object.assign(o, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); }
   const m = new THREE.MeshStandardMaterial(o); m.name = `stage-${kind}-${lit}`;
   Object.assign(m.userData, { baked: true, relief: pom > 0, sbOwnFill: true, bake: { albedo: q.albedo || [0.2, 0.2, 0.2] } });
+  if (kind === 'fur') m.userData.dither = 0.9;
   const defs = d.map(x => `#define ${x}`).join('\n') + '\n';
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
@@ -468,7 +527,7 @@ export function stageMaterial(kind, lit, U, q) {
       .replace('#include <normal_fragment_maps>', FNORMAL)
       .replace('#include <emissivemap_fragment>', FEMIT)
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + FDIRECT)
-      .replace('#include <lights_fragment_begin>', FPRE + lightsBegin() + '\nstIn = false;\n')
+      .replace('#include <lights_fragment_begin>', FPRE + lightsBegin())
       .replace('#include <lights_fragment_maps>', FMAPS)
       .replace('#include <aomap_fragment>', FLIGHT)
       .replace('#include <opaque_fragment>', FOUT + '#include <opaque_fragment>');

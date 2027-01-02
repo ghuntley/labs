@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { Game } from '../../games/spaceballs/js/core/game.js';
 import { flush } from '../../games/spaceballs/js/core/run.js';
 import { FRAMES, fitHeads } from '../../games/spaceballs/js/core/camera.js';
-import { DIRECTION } from '../../games/spaceballs/js/core/direction.js';
+import { DIRECTION, called } from '../../games/spaceballs/js/core/direction.js';
 import { CHAPTERS, loadChapter, content } from '../../games/spaceballs/js/core/content.js';
 import { survey } from './tools/survey.mjs';
 
@@ -113,4 +113,65 @@ test('singles keep a nearby listener out of the foreground', async () => {
     assert.ok(q.z < 0 || Math.abs(q.x) > 1.1, `${k}: listener at ${q.x.toFixed(2)}`);
     assert.ok(inside(g.cam.project(a.eye)), k);
   }
+});
+
+test('a host is addressed by everyone and uneven pairs are held in one frame', async () => {
+  const L = (i, who) => ({ id: `x.${i}`, key: `x.${i}`, who, mood: 'wry', k: 2, text: 'A line of dialogue that runs on for a while.' });
+  const g = await game(async g => {
+    const y = g.spawn('yogurt', 'yogurt', [0, 0, 0, 0]);
+    g.spawn('starr', 'starr', [0, 0, 1.4, Math.PI]); g.spawn('barf', 'barf', [1.6, 0, 1.2, -2.2]);
+    await g.cut(() => g.talk('x', { host: y }));
+  }, { lines: { x: [L(1, 'starr'), L(2, 'barf')] }, auto: true });
+  const seen = [];
+  await step(g, 8, g => { if (g.line && !seen.some(s => s[0] === g.line.L.id)) { seen.push([g.line.L.id, g.line.to?.id]); if (g.cam.s.kind === 'two') for (const k of ['starr', 'yogurt']) assert.ok(inside(g.cam.project(g.actor(k).eye)), k); } });
+  assert.deepEqual(seen, [['x.1', 'yogurt'], ['x.2', 'yogurt']]);
+});
+
+test('people called by name are addressed, and two-shots avoid standing behind the listener', async () => {
+  assert.equal(called('Lone Starr! How did you find me?', 'vespa'), 'starr');
+  assert.equal(called('I saw Lone Starr yesterday.', 'vespa'), null);
+  const g = await game(g => { g.spawn('starr', 'starr', 'a'); g.spawn('vespa', 'vespa', [0, 0, 1.6, Math.PI]); });
+  const a = g.actor('starr'), b = g.actor('vespa');
+  g.cam.frame(a, 'two', { from: b, soft: true, push: 0 });
+  assert.equal(g.cam.s.kind, 'two');
+  const off = Math.atan2(g.cam.pos.x - b.x, g.cam.pos.z - b.z) - b.yaw;
+  assert.ok(Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 1.9);
+});
+
+test('marks on the floor are addressed at eye height and passengers stay in the cab coverage', async () => {
+  const g = await game(g => { g.spawn('starr', 'starr', 'a'); });
+  assert.ok(g.point('a').y > 1.4);
+  assert.equal(g.point([1, 0.5, 2]).y, 0.5);
+  const rows = (await survey('reverse')).rows.filter(r => r.cut && r.set === 'rv' && (r.who === 'vespa' || r.who === 'dot'));
+  assert.ok(rows.length);
+  for (const r of rows) assert.ok(Math.abs(r.x) < 0.5 && r.span < 1.2, `${r.id} ${r.x} ${r.span}`);
+});
+
+test('tall hats keep their headroom and the altar is covered from the front', async () => {
+  const g = await game(g => { g.spawn('minister', 'minister', 'a'); });
+  const a = g.actor('minister');
+  g.cam.frame(a, 'close', { push: 0 });
+  assert.ok(g.cam.project({ x: a.x, y: a.eye.y + 0.44, z: a.z }).y < 1);
+  const rows = (await survey('finale')).rows.filter(r => r.cut && r.who === 'minister' && r.span !== undefined);
+  assert.ok(rows.length > 10);
+  for (const r of rows) assert.ok(r.off < 1.1 && r.span < 1.8, `${r.id} ${r.off} ${r.span}`);
+});
+
+test('callers on a video screen fill it and are covered line by line', async () => {
+  const L = (i, who, mood = 'wry') => ({ id: `x.${i}`, key: `x.${i}`, who, mood, k: 2, text: 'A line of dialogue that runs on for a while.' });
+  let f;
+  const g = await game(async g => {
+    g.spawn('starr', 'starr', 'a');
+    f = g.feed('main', 'lair', { zircon: 'host' }).close('zircon', 1.8);
+    await g.cut(() => g.talk('x'));
+  }, { lines: { x: [L(1, 'zircon'), L(2, 'starr'), L(3, 'zircon', 'anger'), L(4, 'pizza')] }, auto: true, sets: { ...sets, lair: content.sets.lair } });
+  const seen = {};
+  await step(g, 16, g => {
+    const id = g.line?.L.id; if (!id || seen[id]) return;
+    if (id === 'x.3') f.add('pizza', 'pizza', 'side');
+    const c = f.cam; seen[id] = { span: 2 * Math.hypot(c.pos[0] - c.at[0], c.pos[2] - c.at[2]) * Math.tan(c.fov * Math.PI / 360), group: !!c.group };
+  });
+  assert.ok(seen['x.1'].span < 1.4 && seen['x.1'].span > 0.5, JSON.stringify(seen));
+  assert.ok(seen['x.3'].span < seen['x.1'].span, JSON.stringify(seen));
+  assert.ok(seen['x.4'].group);
 });

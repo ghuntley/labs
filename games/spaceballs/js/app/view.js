@@ -169,13 +169,15 @@ export class View {
   // ------------------------------------------------------------ video feeds
   feedFor(F) {
     let f = this.feeds.get(F); if (f) return f;
-    const scr = this.B?.screens[F.screen], n = this.R.q.detail ? 512 : 256;
+    const q = this.R.q, scr = this.B?.screens[F.screen], n = q.dof > 1 ? 1024 : q.detail ? 768 : q.rig ? 384 : 256;
     const asp = scr ? scr.geometry.parameters.width / scr.geometry.parameters.height : 16 / 9;
-    f = { F, scr, scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(45, asp, 0.1, 200), rt: new THREE.WebGLRenderTarget(n, Math.round(n / asp), { type: this.R.floatOK ? THREE.HalfFloatType : THREE.UnsignedByteType }), t: 0 };
-    const L = resolveLook(F.def.look);
-    f.scene.environment = this.R.scene.environment; f.scene.environmentIntensity = 1; f.scene.background = new THREE.Color(L.fog ?? 0x101014);
-    const key = new THREE.DirectionalLight(L.sun ?? 0xffffff, 2.2); key.position.set(F.off.x + 2, F.off.y + 4, F.off.z + 4); key.target.position.set(F.off.x, F.off.y, F.off.z);
-    f.scene.add(key, key.target, new THREE.HemisphereLight(L.hemiC ?? 0xffffff, 0x302820, 1.2));
+    f = { F, scr, scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(45, asp, 0.1, 200), rt: new THREE.WebGLRenderTarget(n, Math.round(n / asp), { type: this.R.floatOK ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: q.detail ? 4 : 0 }), t: 0, off: V3() };
+    const L = resolveLook(F.def.look), O = F.off;
+    f.scene.environment = this.R.scene.environment; f.scene.environmentIntensity = 0.7; f.scene.background = new THREE.Color(L.fog ?? 0x101014);
+    // a portrait rig: key from one side and above, a soft fill opposite, a rim to lift callers off the backdrop
+    const lamp = (c, i, x, y, z) => { const l = new THREE.DirectionalLight(c, i); l.position.set(O.x + x, O.y + y, O.z + z); l.target.position.set(O.x, O.y + 1.4, O.z - 1); f.scene.add(l, l.target); return l; };
+    lamp(0xfff0e0, 2.6, -2.6, 3.6, 2.4); lamp(0xc8d8ff, 0.45, 3, 1.8, 2.5); lamp(0xffe8d0, 1.6, 2.2, 3.4, -4);
+    f.scene.add(new THREE.HemisphereLight(L.hemiC ?? 0xffffff, 0x302820, 0.8));
     this.feeds.set(F, f);
     this.buildSet(F.set, F.def, L).then(B => { if (f.dead) { B.dispose(); return; } f.B = B; B.root.position.set(F.off.x, F.off.y, F.off.z); f.scene.add(B.root); });
     if (scr) { scr.material.map = f.rt.texture; scr.material.needsUpdate = true; }
@@ -184,8 +186,14 @@ export class View {
   dropFeed(f) { f.dead = true; if (f.scr) { f.scr.material.map = f.scr.userData.idle; f.scr.material.needsUpdate = true; } f.B?.dispose(); f.rt.dispose(); }
   drawFeeds(dt) {
     for (const f of this.feeds.values()) {
-      f.t -= dt; if (f.t > 0 && dt > 0) continue; f.t = this.R.q.detail ? 1 / 30 : 1 / 15;
-      const c = f.F.cam; f.cam.position.set(c.pos[0], c.pos[1], c.pos[2]); f.cam.lookAt(c.at[0], c.at[1], c.at[2]);
+      const c = f.F.cam, fresh = f.seen !== c;
+      f.t -= dt; if (f.t > 0 && dt > 0 && !fresh) continue; f.t = this.R.q.detail ? 1 / 30 : 1 / 15;
+      // settle on the eyes of the caller as drawn
+      const want = (this._fo ||= V3()).set(0, 0, 0), b = c.on && !c.on.gone && this.body(c.on), so = b?.socket?.('eyes');
+      if (so && so !== b.root) { b.root.updateMatrixWorld(true); so.getWorldPosition(want); want.x -= c.eye.x; want.y -= c.eye.y; want.z -= c.eye.z; if (want.length() > 1) want.set(0, 0, 0); }
+      if (fresh) f.off.copy(want); else f.off.lerp(want, 1 - Math.exp(-T.refitPerS * Math.max(dt, 1 / 30)));
+      f.seen = c;
+      f.cam.position.set(c.pos[0], c.pos[1], c.pos[2]); f.cam.lookAt(c.at[0] + f.off.x, c.at[1] + f.off.y, c.at[2] + f.off.z);
       if (f.cam.fov !== c.fov) { f.cam.fov = c.fov; f.cam.updateProjectionMatrix(); }
       f.B?.out.update?.(dt, this.g); for (const t of f.B?.ticks || []) t(dt, this.g);
       const r = this.R.r, prev = r.getRenderTarget(); r.setRenderTarget(f.rt); r.setClearColor(0x000000, 1); r.clear(); r.render(f.scene, f.cam); r.setRenderTarget(prev);

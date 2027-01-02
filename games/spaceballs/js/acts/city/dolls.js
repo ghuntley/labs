@@ -23,7 +23,7 @@ function playCover(g, helmet, D) {
   return {
     turn: false,
     each: L => { const k = VOICE[+L.id.split('.')[1] - 1], a = D[k]; if (['s', 'b', 'd'].includes(k) && a.x < -0.45) { a.place([-0.3, TOP, 0.15, 1.4]); a.do('jump'); } waggle(g, a); if (k !== 'h') helmet.do('nod', { upper: true }); },
-    cover: (a, L, pre) => { const n = +L.id.split('.')[1], k = VOICE[n - 1]; if (pre || n % 4 === 3) return false; if (n % 4 === 1) { g.cam.shot('desk'); g.cam.s.auto = true; } else toyCam(g, D[k]); return true; },
+    cover: (a, L, pre) => { const n = +L.id.split('.')[1], k = VOICE[n - 1]; if (pre || n % 4 === 3) { g.cam.frame(helmet, pre ? 'close' : 'mcu', { angle: 0.3, side: n % 2 ? 1 : -1, lift: 0.15 }); return true; } if (n % 4 === 1) { g.cam.shot('desk'); g.cam.s.auto = true; } else toyCam(g, D[k]); return true; },
   };
 }
 async function zap(g, D, k) {
@@ -36,7 +36,7 @@ const playtime = scene('playtime', 'The dreaded Dark Helmet', 50, [3213, 3262], 
   await g.cut(() => pass(g, 'spaceball1', { cut: true, dur: 3, speed: 60, sfx: 'rumble', shot: { a: 1.3, a2: 1.5, d: 0.5, d2: 0.45, h: -0.12 } }));
   await g.stage('quarters');
   const { helmet, D } = toys(g), C = playCover(g, helmet, D);
-  await g.chat('play', { ...C, upto: 7, zap: () => {}, cover: (a, L, pre) => { if (L.id === 'play.1') { g.cam.frame(helmet, 'close', { angle: 0.2, push: 0.15 }); return true; } return C.cover(a, L, pre); },
+  await g.chat('play', { ...C, upto: 7, zap: () => {}, cover: (a, L, pre) => { if (L.id === 'play.1') { g.cam.frame(helmet, 'close', { angle: 0.2, push: 0.15, lift: 0.15 }); return true; } return C.cover(a, L, pre); },
     reveal: async () => { g.music('circus'); await g.cam.shot({ pos: { ...g.cam.pos }, at: { ...g.cam.at }, fov: g.cam.fov, to: { pos: [0.4, 1.5, -1.9], at: [0, 1.0, 0.5], fov: 45 }, dur: 1.6 }); await g.wait(0.4); } });
   // The player works the villain doll.
   g.possess(helmet, { control: 'none' }); g.cam.shot('toys');
@@ -96,7 +96,7 @@ const washroom = scene('washroom', 'The unlisted wall', 51, [3300, 3343], 'space
     await g.press({ kind: 'tap', label: 'Return the salute' });
     await g.talk('bathroom', { after: 5, turn: false, cover,
       salute: async () => { g.cam.shot('face'); await skroob.do('saluteOnce'); },
-      oops: async () => { g.cam.frame(skroob, 'close', { angle: 0.5 }); g.emote(skroob, 'panic', 2, 3); await g.wait(0.5); g.sfx('slideDown'); skroob.do('gasp'); g.emote(f.actors.zircon, 'smug'); g.cam.shot('feed'); await g.wait(0.9); f.end(); g.sfx('tvOff'); },
+      oops: async () => { g.cam.frame(skroob, 'close', { angle: 0.5 }); g.emote(skroob, 'panic', 2, 3); await g.wait(0.5); g.sfx('slideDown'); skroob.do('gasp'); g.emote(f.actors.zircon, 'smug'); f.frame('zircon', 'close'); g.cam.shot('feed'); await g.wait(0.9); f.end(); g.sfx('tvOff'); },
       flush: async () => { g.cam.shot('est'); skroob.do('press'); g.sfx('flush'); await g.wait(1.2); await skroob.hurry('door'); } });
   });
 });

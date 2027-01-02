@@ -4,9 +4,10 @@ import * as THREE from '../gfx/three.js';
 import { fetchAsset, decodeImage } from './assets.js';
 
 const blobs = new Map();
-function blob(name) {
-  if (!blobs.has(name)) { const p = fetchAsset(`tex/${name}.webp`); p.catch(() => blobs.delete(name)); blobs.set(name, p); }
-  return blobs.get(name);
+function blob(name, owner) {
+  const k = owner ? owner + name : name;
+  if (!blobs.has(k)) { const p = fetchAsset(`tex/${name}.webp`, owner); p.catch(() => blobs.delete(k)); blobs.set(k, p); }
+  return blobs.get(k);
 }
 export function trimBlobs(keep = 400) { for (const k of blobs.keys()) { if (blobs.size <= keep) break; blobs.delete(k); } }
 
@@ -15,13 +16,14 @@ function blitter() {
   if (blit) return blit;
   const mat = new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
-    uniforms: { tA: { value: null }, tB: { value: null }, rect: { value: new THREE.Vector4() }, inner: { value: new THREE.Vector4() }, mode: { value: new THREE.Vector4() }, dflt: { value: new THREE.Vector4() } },
+    uniforms: { tA: { value: null }, tB: { value: null }, rect: { value: new THREE.Vector4() }, inner: { value: new THREE.Vector4() }, mode: { value: new THREE.Vector4() }, dflt: { value: new THREE.Vector4() }, adj: { value: new THREE.Vector4(1, 1, 0, 0) } },
     vertexShader: `in vec3 position; uniform vec4 rect; out vec2 vP;
       void main(){ vP = mix(rect.xy, rect.zw, position.xy); gl_Position = vec4(vP*2.0-1.0, 0.0, 1.0); }`,
-    fragmentShader: `precision highp float; uniform sampler2D tA, tB; uniform vec4 inner, mode, dflt; in vec2 vP; out vec4 o;
+    fragmentShader: `precision highp float; uniform sampler2D tA, tB; uniform vec4 inner, mode, dflt, adj; in vec2 vP; out vec4 o;
       void main(){
         vec2 uv = (vP-inner.xy)/(inner.zw-inner.xy); uv = clamp(uv, 0.0, 1.0); uv.y = 1.0-uv.y;
         vec4 a = mode.x > 0.5 ? texture(tA, uv) : dflt; vec4 b = mode.y > 0.5 ? texture(tB, uv) : vec4(1.0, dflt.w, 0.0, 1.0);
+        if (mode.z < 0.5 && adj.w > 0.5) { float l = dot(a.rgb, vec3(0.2126,0.7152,0.0722)); a.rgb = max(adj.z + (mix(vec3(l), a.rgb, adj.x) - adj.z)*adj.y, 0.0); }
         if (mode.z < 0.5) o = vec4(a.rgb, mode.w > 0.5 ? a.a : b.r);       // albedo + height or opacity
         else o = vec4(a.rgb, mode.w > 0.5 ? b.g : dflt.w); }`,             // normal, roughness + metalness
   });
@@ -94,7 +96,7 @@ export async function buildBank(renderer, table, budget) {
   const want = v => v.cell ? Math.max(v.cell.w, v.cell.h) * size : size;
   const load = async ([n, v]) => {
     const e = v.e, s = Math.ceil(want(v)), ds = Math.ceil(s * (budget.data || 0.5));
-    const get = async (suf, m) => decodeImage(await blob(n + suf), Math.max(16, m));
+    const get = async (suf, m) => decodeImage(await (e.gfx ? blob(e.gfx + (suf === '_x' ? '_h' : suf), 'gfx') : blob(n + suf)), Math.max(16, m));
     const [a, b, x] = await Promise.all([get('', s), dsize && !e.flat ? get('_n', ds) : null, (e.d && budget.pom) || (e.mm && dsize) ? get('_x', ds) : null]);
     return { n, v, a, b, x };
   };
@@ -123,7 +125,7 @@ export async function buildBank(renderer, table, budget) {
       const { v, a, b, x } = await load(jobs[next++]); const e = v.e;
       const ta = tex(a, true), tb = b && tex(b, false), tx = x && tex(x, false);
       const st = begin();
-      U.tA.value = ta; U.tB.value = tx || white; U.dflt.value.set(1, 1, 1, e.m); U.mode.value.set(1, tx && e.d ? 1 : 0, 0, e.cut ? 1 : 0); draw(alb, v.layer, v, size);
+      U.tA.value = ta; U.tB.value = tx || white; U.dflt.value.set(1, 1, 1, e.m); U.mode.value.set(1, tx && e.d ? 1 : 0, 0, e.cut ? 1 : 0); if (e.adj) U.adj.value.set(e.adj[0], e.adj[1], e.adj[2], 1); draw(alb, v.layer, v, size); U.adj.value.w = 0;
       if (dat) { U.tA.value = tb || white; U.dflt.value.set(0.5, 0.5, e.r, e.m); U.mode.value.set(tb ? 1 : 0, tx ? 1 : 0, 1, tx && e.mm ? 1 : 0); draw(dat, v.layer, v, dsize); }
       end(st); free(ta, a); free(tb, b); free(tx, x);
     }

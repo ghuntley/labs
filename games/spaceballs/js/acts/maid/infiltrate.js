@@ -34,7 +34,7 @@ const scan = scene('scan', 'Scanning the skull', 77, [4168, 4212], 'rv', async g
     onScrub: (g, s, v) => { S.v = v; S.caption = Math.abs(v - 0.7) < 0.06 ? 'BIG RED BUTTON' : Math.abs(v - 0.35) < 0.06 ? 'LAUNDRY?' : 'SCANNING'; },
     onStop: (g, s, i) => { if (i === 0) g.bark('scanMiss.1', { force: true }); } });
   S.found = true; S.caption = 'SELF DESTRUCT';
-  await g.chat('scanFound', { ...o, each: L => { if (L.id === 'scanFound.3') g.screen(null); if (L.id === 'scanFound.5') { starr.pose('idle'); starr.place(g.free('aisle')); starr.go('hatch'); } } });
+  await g.chat('scanFound', { ...o, each: L => { if (L.id === 'scanFound.3') g.screen(null); if (L.id === 'scanFound.5') { starr.pose('idle'); starr.place([0.5, 0, 2.5, -0.3]); C.vespa.place([0.3, 0, 1.5, 0]); } if (L.id === 'scanFound.6') starr.go('hatch'); } });
 }, CANAL);
 
 const pinch = scene('pinch', 'The famous nerve pinch', 78, [4212, 4280], 'canal', async g => {
@@ -50,12 +50,12 @@ const pinch = scene('pinch', 'The famous nerve pinch', 78, [4212, 4280], 'canal'
   const hero = g.hero('starr', 'start', { walk: true });
   const guard = g.spawn('guard', 'trooper:black', 'guard', { pose: 'attention' });
   await g.play('sneak', { text: 'Creep up behind the guard', distract: true, to: [0.6, 8.5], r: 1.5, caught: 'reset', guards: [{ actor: guard, sweep: 1.6, rate: 0.7, range: 9, fov: 0.9 }] });
-  await g.cut(async () => { hero.place('behind'); guard.face(0, true); });
+  await g.cut(async () => { guard.place([0.6, 0, 10.5, 0]); hero.place([0.6, 0, 9.7, 0]); g.cam.frame(guard, 'two', { from: hero, yaw: -1.3, size: 1.2 }); });
   await g.act('Apply the famous nerve pinch');
-  await g.chat('pinch', { upto: 3, pinch: async () => { g.cam.frame(guard, 'two', { from: hero }); hero.do('pinch'); g.sfx('squeak'); await g.wait(0.8); guard.pose('idle'); guard.face(hero); await g.wait(0.6); } });
-  g.cam.frame(guard, 'two', { from: hero });
+  await g.chat('pinch', { upto: 3, house: -1.57, pinch: async () => { g.cam.frame(guard, 'two', { from: hero, yaw: -1.3, size: 1.2 }); hero.do('pinch'); g.sfx('squeak'); await g.wait(0.8); guard.pose('idle'); guard.face(hero); await g.slide(hero, [0.6, 0, 9.1], 0.4, 'inOut'); await g.wait(0.2); } });
+  g.cam.frame(guard, 'two', { from: hero, yaw: -1.57 });
   await g.play(timing, { text: 'Find the right spot on his shoulder', label: 'Pinch here', n: 1, soft: true, sfx: 'squeak', onGo: () => guard.do('point'), onHit: () => hero.do('pinch') });
-  await g.chat('pinch', { after: 3, turn: false, adjust: async () => { guard.face(0); await g.wait(0.4); hero.do('pinch'); await g.wait(0.5); }, drop: () => g.flatten(guard, { act: 'fall' }) });
+  await g.chat('pinch', { after: 3, turn: false, house: -1.57, adjust: async () => { guard.face(0.5); await g.slide(hero, [0.5, 0, 9.75], 0.4, 'inOut'); hero.face(guard, true); g.cam.frame(guard, 'two', { from: hero, yaw: -1.45, size: 1.2 }); hero.do('pinch'); await g.wait(0.5); }, drop: async () => { g.cam.frame(guard, 'full', { yaw: -1.3 }); await g.flatten(guard, { act: 'fall' }); } });
   await g.use('panel', 'Use the guard’s keycard', { text: 'Open the self-destruct room', act: 'press' });
   await g.cut(async () => { g.cam.shot('panel'); g.sfx('deny'); await g.talk('palm', { nocam: true }); });
   const nag = g.nag('palmLoop', 4, 1.5);
@@ -79,9 +79,10 @@ const inside = scene('inside', 'Pleasant dreams', 80, [4280, 4337], 'vault', asy
   g.cam.shot({ pos: [2.5, 2.4, -9], at: [-5, 1.3, -3], fov: 55 });
   const to = starr.rel(0.2, 1.3, 0.5);
   await g.play('focus', { text: 'Summon the shaving cream with the Schwartz', style: 'schwartz', dur: 4, stages: 1, slide: { thing: can, to }, button: 'Summon' });
+  starr.place([-1.5, 0, -5.5]); starr.face(guard, true);
   await g.chat('inside', { after: 1,
-    summon: async () => { can.remove(); starr.hold('shaving'); starr.do('catch'); guard.pose('idle'); await guard.hurry(starr, { near: 1.3, face: starr }); },
-    spray: async () => { g.cam.frame(guard, 'two', { from: starr }); starr.do('spray'); g.sfx('spray'); for (let i = 0; i < 4; i++) { g.fx('foam', { at: guard.eye, scale: 0.8 }); await g.wait(0.25); } guard.do('recoil'); await g.wait(0.4); await g.flatten(guard, { act: 'fall' }); starr.hold(null); } });
+    summon: async () => { can.remove(); starr.hold('shaving'); starr.do('catch'); guard.pose('idle'); await guard.hurry([-2.6, -4.6], { face: starr }); g.pair(starr, guard, true); },
+    spray: async () => { g.cam.frame(guard, 'two', { from: starr, angle: 0.15, size: 1.3 }); starr.do('spray'); g.sfx('spray'); for (let i = 0; i < 4; i++) { g.fx('foam', { at: guard.eye, scale: 0.8 }); await g.wait(0.25); } guard.do('recoil'); await g.wait(0.4); await g.flatten(guard, { act: 'fall' }); starr.hold(null); } });
   g.take(starr);
   await g.use('reader', 'Insert the keycard', { text: 'Lower the barrier around the button', act: 'press' });
   await g.cut(async () => { g.cam.shot('bars'); g.sfx('powerDown'); await g.prop('bars').tween({ open: 1 }, 1.5); });

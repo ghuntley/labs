@@ -187,9 +187,12 @@ def get(name):
         for old in glob.glob(f'{KIT}/{name}.*.pkl'): os.remove(old)
         if kind == 'scan': pc = Piece(name, load_scan(name, f, **meta), src='ph:' + f, **{k: v for k, v in meta.items() if k in ('cell', 'maxpts', 'ground', 'lit', 'tags')})
         else:
+            import sculpt; keep = set(sculpt.USED); sculpt.USED.clear()
             g = Geo(name); g.lights = []; r = f(g)
             geo = r if isinstance(r, Geo2) else clean(flatten(g.parts))
             pc = Piece(name, geo, **meta); pc.lights = g.lights; pc.marks = g.marks
+            if sculpt.USED: pc.meta['srcs'] = sorted(sculpt.USED)
+            sculpt.USED |= keep
         finish(pc); pc.stamp = st
         pickle.dump(pc, open(fn + '.tmp', 'wb')); os.replace(fn + '.tmp', fn)
     _mem[name] = pc; return pc

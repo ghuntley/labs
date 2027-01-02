@@ -438,24 +438,47 @@ def get(url, path=None):
         except Exception:
             if i == 3: raise
     if not path: return json.loads(data)
-    os.makedirs(os.path.dirname(path), exist_ok=True); open(path, 'wb').write(data)
+    import threading
+    os.makedirs(os.path.dirname(path), exist_ok=True); tmp = f'{path}.{os.getpid()}.{threading.get_ident()}'; open(tmp, 'wb').write(data); os.replace(tmp, path)
     return path
 
 
+ACG = {'Diffuse': 'Color', 'nor_gl': 'NormalGL', 'Displacement': 'Displacement', 'Rough': 'Roughness', 'AO': 'AmbientOcclusion', 'Metal': 'Metalness', 'Opacity': 'Opacity'}
+
+
+def maps(src, res='1k'):
+    """Paths of a scanned material's maps, keyed Diffuse, nor_gl, Displacement, arm or Rough, AO, Metal.
+    `src` is a Poly Haven id, or 'acg:<id>' for ambientCG. Both are CC0."""
+    if src.startswith('acg:'):
+        import zipfile, glob
+        i = src[4:]; d = f'{CACHE}/acg/{i}' + ('' if res == '1k' else '_' + res)
+        if not glob.glob(f'{d}/*_Color.jpg'):
+            z = get(f'https://ambientcg.com/get?file={i}_{res.upper()}-JPG.zip', d + '.zip')
+            with zipfile.ZipFile(z) as Z: Z.extractall(d, [n for n in Z.namelist() if n.endswith('.jpg') and '/' not in n])
+        return {k: g[0] for k, v in ACG.items() if (g := glob.glob(f'{d}/*_{v}.jpg'))}
+    f = json.load(open(get(f'https://api.polyhaven.com/files/{src}', f'{CACHE}/tex/{src}.json'))); out = {}
+    for k in ('Diffuse', 'nor_gl', 'arm', 'Displacement', 'Rough', 'AO', 'Metal'):
+        kk = k if k in f else (next((q for q in f if q.lower().startswith('col')), None) if k == 'Diffuse' else None)
+        if kk and res in f[kk]:
+            e = f[kk][res]; e = e.get('jpg') or e.get('png')
+            out[k] = get(e['url'], f'{CACHE}/tex/{src}_{kk}{"" if res == "1k" else "_" + res}.{e["url"].rsplit(".", 1)[1]}')
+    return out
+
+
 def scan(src, sat=0.0, contrast=1.0, rep=1, relief=1.0, drift=0, flat=False, keep=False, rot=False):
-    f = get(f'https://api.polyhaven.com/files/{src}')
+    f = maps(src)
     def m(k, mode='RGB'):
         if k not in f: return None
-        e = f[k]['1k']; e = e.get('jpg') or e.get('png')
-        im = Image.open(get(e['url'], f'{CACHE}/tex/{src}_{k}.{e["url"].rsplit(".", 1)[1]}')).convert(mode)
+        im = Image.open(f[k]).convert(mode)
         if rot: im = im.rotate(90)
         s = N // rep; a = np.asarray(im.resize((s, s), Image.LANCZOS), np.float32) / 255
         return np.tile(a, (rep, rep, 1) if a.ndim == 3 else (rep, rep))
-    D = m('Diffuse' if 'Diffuse' in f else next(k for k in f if k.lower().startswith('col'))); Nn = m('nor_gl'); A = m('arm'); H = m('Displacement', 'L')
+    D = m('Diffuse'); Nn = m('nor_gl'); A = m('arm'); H = m('Displacement', 'L')
     if A is None:
         R = m('Rough', 'L'); R = np.full((N, N), .7, np.float32) if R is None else R
         O = m('AO', 'L'); O = np.ones((N, N), np.float32) if O is None else O
-        A = np.stack([O, R, O * 0], -1)
+        Mt = m('Metal', 'L') if src.startswith('acg:') else None
+        A = np.stack([O, R, O * 0 if Mt is None else Mt], -1)
     lin = D ** 2.2 * (.5 + .5 * A[..., :1])
     g = (lin * [.3, .6, .1]).sum(-1, keepdims=True)
     mean = g.mean()

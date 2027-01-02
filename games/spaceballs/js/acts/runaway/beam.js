@@ -6,10 +6,10 @@ const office = scene('office', 'No shortage of air', 9, [826, 929], 'space', asy
   const w = planet(g, 'spaceballWorld', [0, -900, 900]);
   await g.cut(() => g.shipShot(w, { a: 0, a2: 0.1, d: 0.75, d2: 0.6, h: 0.5, dur: 3 }));
   await g.stage('office');
-  const skroob = g.spawn('skroob', 'skroob', 'chair', { pose: 'phone', held: 'phone' });
+  const skroob = g.spawn('skroob', 'skroob', 'chair', { pose: 'sit', solid: false, held: 'phone' });
   await g.cut(async () => {
     await g.push('est', 2.5);
-    await g.talk('phone', { hangup: async () => { skroob.pose('idle'); skroob.hold(null); g.sfx('thump', { vol: 0.5 }); await g.wait(0.5); } });
+    await g.talk('phone', { hangup: async () => { skroob.hold(null); g.sfx('thump', { vol: 0.5 }); await g.wait(0.5); } });
   });
   g.take(skroob);
   g.merch('m', g.free(g.at('mid', 5, -2.5)), 'Spaceballs: the air freshener');

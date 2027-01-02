@@ -37,7 +37,9 @@ def img(name):
 def aspect(name):
     if name in CAT: return CAT[name][1]
     i = surf.info(surf.safe(name)); return i['w'] / i['h']
-def M(name, c='#ffffff', **k): return surf.pic(img(name) if name in CAT else name, c, **k)
+def M(name, c='#ffffff', **k):
+    if isinstance(name, tuple): name = name[0]
+    return surf.pic(img(name) if name in CAT else name, c, **k)
 def lit(name, e=1.5, c='#ffffff', mode='emit', **k): return M(name, c, e=e, mode=mode, **k)
 def scr(name, e=1.6, **k): return M(name, e=e, mode='screen', **k)
 def dec(name, a=1.0, c='#ffffff', **k): return M(name, c, mode='decal', x=a, **k)

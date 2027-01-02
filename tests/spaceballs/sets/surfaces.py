@@ -535,16 +535,69 @@ def walkway():
     return L((.1 + .9 * h) * (1 + (n - .5) * .5 + (n2 - .5) * .2), h, (1 - h) * .3 + (n - .5) * .3, bump=5, cav=1 - h)
 
 
+def prismgrid():
+    """Backlit prismatic diffuser: eight by eight faceted cells, each catching the light unevenly."""
+    x, y = grid(); k = 8
+    u, v = (x * k) % 1 - .5, (y * k) % 1 - .5
+    d = .5 - np.maximum(np.abs(u), np.abs(v))
+    m = ss(.05, .11, d)
+    r = rng(531); var = r.uniform(.7, 1, (k, k))[(y * k).astype(int), (x * k).astype(int)]
+    facet = np.where(np.abs(u) > np.abs(v), np.where(u > 0, 1., .72), np.where(v > 0, .86, .62))
+    core = .55 + .45 * ss(.05, .45, d)
+    broad = .85 + .3 * (fbm(N, 2, 532, 2) - .5)
+    e = m * core * facet * var * broad
+    return L(.2 + .8 * m * facet, 1 - m * (.3 + d), m * -.25, np.clip(e * 1.25, 0, 1), bump=5, cav=m * 0)
+
+
+def satin():
+    """Satin-finished laminate panelling: almost flat, with faint smudges and a fine orange peel."""
+    l = scan('acg:Metal011', 0, .25, 1, .25, flat=True)
+    n = fbm(N, 4, 541); g = noise(N, 120, 542)
+    l.alb = l.alb * (1 + (n - .5) * .06 + (g - .5) * .03)[..., None]
+    l.rough = l.rough * .6 + (n - .5) * .12; l.cav = l.cav * 0
+    return l
+
+
+def terrazzo():
+    """Polished terrazzo laid in large slabs."""
+    l = scan('acg:Terrazzo004', .2, .3, 2, .4, flat=True)
+    x, y = grid(); u, v = (x * 2) % 1, (y * 2) % 1
+    d = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v)); j = ss(.006, .002, d)
+    r = rng(551); var = r.uniform(.95, 1.05, (2, 2))[(y * 2).astype(int), (x * 2).astype(int)]
+    l.alb = l.alb * (var * (1 - j * .5))[..., None]; l.h = 1 - j * .8; l.rough = l.rough * .5 + j * .3 + (fbm(N, 4, 552) - .5) * .1; l.cav = j * .5
+    l.nrm = None; l.bump = 2
+    return l
+
+
+def nappa():
+    """Smooth upholstery leather with soft creases."""
+    l = scan('acg:Leather030', 0, .8, 2, 1., flat=True)
+    # keep the grain and let go of the broad lumps
+    for i in (0, 1):
+        c = l.nrm[..., i]; c = c - blur(c, 10); l.nrm[..., i] = c * (.09 / (c.std() + 1e-6))
+    g = l.alb[..., 0]; g = g / (blur(g, 12) + 1e-4); g = 1 + (g - 1) * (.06 / (g.std() + 1e-6))
+    w = fbm(N, 3, 561, 2)
+    l.alb = gray(g * (1 + (w - .5) * .12)); l.rough = np.clip(l.rough, -.08, .08) * .5 + (w - .5) * .1; l.cav = l.cav * 0
+    return l
+
+
+def smudge():
+    """Handled metal: fingerprints and fine scratches in the roughness."""
+    l = scan('acg:Metal038', 0, .4, 1, .5, flat=True)
+    l.rough = l.rough * 1.5; l.cav = l.cav * 0
+    return l
+
+
 SETS = {
     'paint': paint, 'wall': wall, 'deck': deck, 'greeble': greeble, 'brushed': brushed, 'vent': vent, 'tread': tread, 'grate': grate,
-    'grid': lightgrid, 'buttons': buttons, 'ribs': ribs, 'circuit': circuit, 'rubber': rubber,
-    'carpet': carpet, 'panelwood': panelwood, 'retro': retro, 'wood': lambda: scan('oak_veneer_01', .5, 1.3, 1, 1.0, flat=True),
+    'grid': lightgrid, 'buttons': buttons, 'ribs': ribs, 'prism': prismgrid, 'rubber': rubber,
+    'carpet': carpet, 'panelwood': panelwood, 'satin': satin, 'wood': lambda: scan('oak_veneer_01', .5, 1.3, 1, 1.0, flat=True),
     'walnut': lambda: scan('american_walnut_veneer', .8, 1.2, 1, .8, flat=True),
     'cloth': lambda: scan('rough_linen', 0, 2.0, 1, 1.6, flat=True), 'leather': lambda: scan('leather_white', 0, 1.6, 1, 1.4, flat=True),
     'velvet': lambda: scan('velour_velvet', 0, 1.5, 1, 1.2, flat=True), 'tuft': tuft,
     'plaster': lambda: scan('white_plaster_02', 0, 1.0, 1, 1.0, flat=True),
     'marble': marble, 'checker': checker, 'damask': damask, 'rug': rug, 'coffer': coffer, 'gilt': gilt, 'stained': stained, 'books': books, 'tapes': tapes,
-    'tiles': tiles, 'gingham': gingham, 'brick': lambda: scan('brick_wall_001', .8, 1.0, 1, 1.2, drift=4),
+    'tiles': tiles, 'nappa': nappa, 'brick': lambda: scan('brick_wall_001', .8, 1.0, 1, 1.2, drift=4),
     'planks': lambda: scan('wood_floor', .6, 1.1, 1, 1.0, drift=6),
     'stone': lambda: scan('white_sandstone_blocks_02', .3, 1.2, 1, 1.2, drift=4),
     'cobble': lambda: scan('cobblestone_floor_08', .4, 1.0, 1, 1.2, drift=4),
@@ -552,7 +605,7 @@ SETS = {
     'leaves': leaves, 'bark': lambda: scan('bark_brown_02', .6, 1.0, 1, 1.2, drift=4),
     'rock': lambda: scan('rock_face_03', .3, 1.0, 1, 1.2, drift=3), 'sand': sand,
     'concrete': lambda: scan('hangar_concrete_floor', .3, 1.2, 1, 1.0, flat=True),
-    'city': city, 'hull': hull,
+    'terrazzo': terrazzo, 'smudge': smudge,
     'vinyl': vinyl, 'cord': cord, 'velour': velour, 'weave': weave, 'shag': shag, 'quilt': quilt, 'hide': hide2,
     'console': console_face, 'lightbox': lightbox, 'walkway': walkway,
 }

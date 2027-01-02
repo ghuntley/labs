@@ -1144,3 +1144,13 @@ def louvre_lamp(g, x, y, w, h, frame, glowm, z=0.0, bays=None, slats=5, d=0.05):
         bx = x - w / 2 + i * bw; g.box(frame, bx - t, y - h / 2, z, bx + t, y + h / 2, z + d, 0.006, skip='z')
     if glowm.tex == 'plain': glowm = art.M('louvreglow', glowm.c, e=glowm.e * 1.3, mode=glowm.mode, y=glowm.y, z=glowm.z)
     for i in range(bays): g.panel(glowm, x - w / 2 + (i + 0.5) * bw, y, z + 0.012, bw, h)
+
+def carton(g, pic, i, x, y, z, w, h, d, ry=0.0, side='#806040', grid_=(4, 4)):
+    """A printed box standing at (x, y, z) with cell i of an atlas on its front."""
+    uv = art.sub(i, *grid_)
+    with g.at(x, y, z, ry):
+        m = art.M(pic) if isinstance(pic, str) else pic
+        g.add(m, quad((-w / 2, 0, d / 2), (w, 0, 0), (0, h, 0), uv=uv))
+        # sides take a sliver of the same print
+        u0, v0, u1, v1 = uv; e = (u0 + 0.004, v0, u0 + 0.012, v1)
+        g.add(m, join([quad((w / 2, 0, d / 2), (0, 0, -d), (0, h, 0), uv=e), quad((-w / 2, 0, -d / 2), (0, 0, d), (0, h, 0), uv=e), quad((-w / 2, h, d / 2), (w, 0, 0), (0, 0, -d), uv=(u0, v1 - 0.01, u1, v1 - 0.004))]))

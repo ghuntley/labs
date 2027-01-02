@@ -17,3 +17,4 @@ node shoot.mjs vault --q low                  # render in a browser; WEBKIT=1 fo
 - `kit.py`, `lib_*.py`: shared pieces placed with `s.put`.
 - `bake.cpp`, `baker.py`, `lmap.py`, `build.py`: Embree path tracing, lightmaps, export.
 - `clear.mjs <set>=<chapters>` records where actors walk; the test keeps that space free.
+- `sculpt.py`: distance-field sculpting for rock and worn masonry, drawn with triplanar `rock()` materials. `fur()` grows layered pelts at runtime.
