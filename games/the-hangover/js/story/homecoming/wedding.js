@@ -2,6 +2,7 @@ import lines from './lines/wedding.js';
 import * as k from '../afternoon/kit.js';
 import * as C from '../afternoon/cards.js';
 import { photo, PHOTOS } from '../afternoon/photos.js';
+import { seatAt } from './places.js';
 
 const FOUR = ['phil', 'stu', 'alan', 'doug'];
 const PARTY = { variant: 'party' };
@@ -11,13 +12,13 @@ function altar(g) {
   f.min = g.add('minister', 'minister', { hold: 'book' });
   ['bm1', 'bm2', 'bm3'].forEach((m, i) => k.npc(g, 'bm' + i, 'woman:bridesmaid', m, { hold: 'bouquet' }));
   k.sit(g.add('linda', 'linda:gown', 'linda'), 'linda');
-  [[2.2, -1.5], [3.2, -1.5], [-4.2, -1.5], [2.6, 0.1], [-2.4, 0.1], [4.4, 0.1], [-3.6, 1.7], [3, 1.7]].forEach(([x, z], i) => k.sit(k.npc(g, 'seat' + i, guest(i), [x, 0, z, k.N]), [x, 0, z, k.N]));
+  [[1, 0, 0], [1, 0, 1], [-1, 0, 3], [1, 1, 1], [-1, 1, 0], [1, 1, 3], [-1, 2, 2], [1, 2, 1]].forEach((q, i) => { const at = seatAt(...q); k.sit(k.npc(g, 'seat' + i, guest(i), at), at); });
   return f;
 }
 function party(g) {
   const out = ['fl1', 'fl2', 'fl5', 'fl6', [30, 0, 1, 0.5], [31, 0, 8.5, 2.5]].map((m, i) => k.npc(g, 'dancer' + i, guest(i), m, { pose: i % 3 ? 'dance' : 'dance_silly', solid: false }));
   const s = k.npc(g, 'singer', 'man:guest', 'singer', { pose: 'sing', fixed: true }); s.place(g.spot('singer'));
-  [[22.5, -7.5], [40.5, -4.5], [22.6, 14.4], [40.6, 14.5]].forEach(([x, z], i) => k.npc(g, 'chat' + i, guest(i + 1), [x, 0, z, i * 1.7], { pose: 'talk', hold: 'glass_wine' }));
+  [[24.8, -8.4], [35.4, -5.2], [24.6, 10.6], [35.6, 11.4]].forEach(([x, z], i) => k.npc(g, 'chat' + i, guest(i + 1), [x, 0, z, i * 1.7], { pose: 'talk', hold: 'glass_wine' }));
   return out;
 }
 
@@ -63,7 +64,7 @@ export default {
       const st = g.add('stephanie', 'steph', { hold: 'glass_wine' }), son = g.add('son', 'kid:suit', 'son', { name: 'Phil’s son' });
       k.pal(g, 'doug', 'couple', 'tux'); g.add('tracy', 'tracy:bride', 'couple2');
       k.open(g, 'party', 'The reception');
-      await g.cut(() => k.establish(g, [16, 6, 20], [30, 1, 2], [20, 3, 14], { sec: 3 }));
+      await g.cut(() => k.establish(g, [24, 2.9, 15.5], [31, 1, 0], [23.5, 2.1, 11.5], { sec: 3 }));
       g.photo('conga', 'photo2'); g.photo('toast', 'photo');
       await g.gather({
         cake: { at: 'cake', label: 'Eye the cake', extra: true, run: () => k.card(g, { title: 'Five tiers', text: 'Fourteen hundred dollars of buttercream.' }) },

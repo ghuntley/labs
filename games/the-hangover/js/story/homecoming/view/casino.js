@@ -260,7 +260,7 @@ export async function build(ctx) {
   }, { glow: 0.7 });
   for (const [x, z, ry] of [[E - 0.02, -2, -PI / 2], [E - 0.02, -11, -PI / 2], [-E + 0.02, 0, PI / 2], [-11, E - 0.02, PI], [11, E - 0.02, PI], [-11, -E + 0.02, 0], [11, -E + 0.02, 0]])
     k.at(x, 0, z, ry, () => { k.box(gold, 0, 2.3, 0.03, 3.4, 1.9, 0.06); k.quad(mural, 0, 2.4, 0.07, 3.2, 1.7); });
-  for (const s of [-1, 1]) { k.model('urn', s * 3.4, 0, 16.8, 0, 0.9, { stone: gold }); blooms(k, s * 3.4, 1.5, 16.8, 0.45, 30, ['#c81e3a', '#f0e0d0', '#e86a8a']); }
+  for (const s of [-1, 1]) { k.model('urn', s * 3.4, 0, 16.8, 0, 0.9, { stone: gold }); blooms(k, s * 3.4, 1.5, 16.8, 0.45, 30, ['#e87080']); }
   // security domes
   for (const [x, z] of [[2.5, -2.5], [-3, 3], [-8, -7], [8, -7], [3, -12]]) k.ball(k.m('lacquer', '#0a0a0a'), x, H - 0.05, z, 0.16, 1, 10);
 

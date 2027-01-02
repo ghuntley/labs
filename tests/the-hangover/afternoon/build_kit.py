@@ -1,5 +1,6 @@
 """blender -b --python tests/the-hangover/afternoon/build_kit.py"""
 import os, sys, math, random
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from model import *
 from mathutils import Vector, noise
@@ -233,6 +234,24 @@ def palm(name, H, lean, seed):
 
 palm('palm0', 9, .6, 1); palm('palm1', 12, -.8, 2)
 
+# cheap palm for long roads
+m = Model('palm_lo'); rnd = random.Random(3); LEAF = S('hedge', 'frondleaf', color='#4a6a2a', relief=False, double=1)
+m.tube(S('palm_bark'), [(0, 0, 0), (.1, 5, 0), (.4, 10, 0)], .25, seg=6, radii=[.38, .24, .2], caps=False)
+m.ball(S('bark', 'skirt', color='#6a5a40'), .4, 9.6, 0, .5, (1, 1.4, 1), sub=1)
+top = Vector((.4, 10, 0))
+for k in range(11):
+    a = k * 2.4; up = .8 - (k / 11) * 1.1; d = Vector((math.cos(a), 0, math.sin(a))); side = Vector((-d.z, 0, d.x))
+    def f(u, v, d=d, side=side, up=up):
+        w = .6 * math.sin(PI * min(.97, v * .9 + .07)); q = (u - .5) * 2
+        return tuple(top + d * 3.3 * v + Vector((0, 3.3 * (up * v - .75 * v * v) - abs(q) * .3, 0)) + side * q * w)
+    m.grid(LEAF, 2, 4, f)
+m.build()
+
+# distant car
+m = Model('car_lo'); P = S('car_paint', 'paint'); G = S('lacquer', 'glass', color='#10161c', rough=.08)
+m.box(P, 0, .25, 0, 1.84, .68, 4.6, 0); m.box(G, 0, .93, -.2, 1.6, .48, 2.4, 0, taper=.8); m.box('rubber', 0, 0, 0, 1.7, .3, 3.6, 0)
+m.build()
+
 # desert shrub / yucca
 m = Model('yucca'); YL = S('hedge', 'frondleaf', color='#4a6a2a', relief=False, double=1)
 m.tube('bark', [(0, 0, 0), (.05, .8, 0), (0, 1.4, .05)], .12, seg=7, radii=[.16, .12, .1])
@@ -243,27 +262,38 @@ for i in range(40):
 m.build()
 
 # broadleaf tree
-def tree(name, seed, H=7, spread=3.2):
+def canopy(m, LEAF, rnd, c, rad, n, size, sy=.8):
+    for j in range(n):
+        d = Vector((rnd.gauss(0, 1), rnd.gauss(.25, 1), rnd.gauss(0, 1))).normalized()
+        q = rad * rnd.uniform(.45, 1.05)
+        p = c + Vector((d.x * q, d.y * q * sy, d.z * q))
+        jit = Vector((rnd.gauss(0, .5), rnd.gauss(.4, .5), rnd.gauss(0, .5)))
+        m.leafcard(LEAF, p, d + jit, size * rnd.uniform(.8, 1.25), rnd.uniform(0, 6))
+
+
+def tree(name, seed, H=7, spread=3.2, n=60):
     rnd = random.Random(seed); m = Model(name); LEAF = S('foliage')
     trunk = [(0, -.2, 0), (.1, H * .2, 0), (0, H * .42, .1)]
     m.tube('bark', trunk, .3, seg=10, radii=[.42, .3, .24], caps=False)
     top = Vector(trunk[-1])
-    for i in range(7):
-        a = i * 2.4 + seed; r = spread * rnd.uniform(.5, .9); c = Vector((math.cos(a) * r, H * rnd.uniform(.62, .9), math.sin(a) * r))
+    for i in range(8):
+        a = i * 2.4 + seed; r = spread * (rnd.uniform(.5, .9) if i else .1); c = Vector((math.cos(a) * r, H * (rnd.uniform(.6, .85) if i else .95), math.sin(a) * r))
         m.tube('bark', bez(top, top.lerp(c, .5) + Vector((0, .3, 0)), c, n=4), .12, seg=6, radii=[.18, .14, .1, .07, .04], caps=False)
-        m.ball(S('hedge', 'core', color='#2c4420', relief=False), c.x, c.y, c.z, 1.0, (1.1, .8, 1.1), sub=1)
-        for j in range(26):
-            n = Vector((rnd.gauss(0, 1), rnd.gauss(.3, 1), rnd.gauss(0, 1))).normalized()
-            m.leafcard(LEAF, c + Vector((n.x * 1.5, n.y * 1.1, n.z * 1.5)) * rnd.uniform(.8, 1.15), n + Vector((0, .5, 0)), rnd.uniform(1.1, 1.7), rnd.uniform(0, 6))
+        canopy(m, LEAF, rnd, c, 1.8, n, 1.05)
     return m.build()
 
 tree('tree0', 1); tree('tree1', 5, 8.5, 3.6)
 
+# tall cypress
+m = Model('cypress'); rnd = random.Random(8)
+m.tube('bark', [(0, 0, 0), (0, 3, 0)], .15, seg=6, caps=False)
+for i in range(9):
+    t = i / 8; rad = .75 * math.sin(PI * (.15 + t * .8)) + .1
+    canopy(m, S('foliage'), rnd, Vector((0, 1.0 + t * 6.5, 0)), rad, 12, .9 + rad * .5, 1.2)
+m.build()
+
 m = Model('bush'); LEAF = S('foliage')
-m.ball(S('hedge', 'core', color='#2c4420', relief=False), 0, .45, 0, .5, (1.2, .9, 1.2), sub=1)
-for j in range(22):
-    n = Vector((R.gauss(0, 1), abs(R.gauss(.4, .8)), R.gauss(0, 1))).normalized()
-    m.leafcard(LEAF, Vector((n.x * .65, .45 + n.y * .5, n.z * .65)), n, .7, R.uniform(0, 6))
+canopy(m, LEAF, R, Vector((0, .5, 0)), .7, 34, .75)
 m.build()
 
 # houseplant

@@ -4,15 +4,14 @@ import { VIEWS } from './views.js';
 const view = VIEWS;
 
 // ---------------------------------------------------------------- outskirts
-// 1.6 km north from the edge of town to the gated estates. The underpass spans z -620..-800.
+// 1.6 km north: strip malls, an underpass at z -420..-520, then walled estates up to the Champ's gate.
 const outskirts = {
   view: view('outskirts'),
   marks: {
-    underpass: M(5.5, -620, 'n'), underpass_mid: M(5.5, -700, 'n'), underpass_end: M(5.5, -800, 'n'),
-    pull: M(8.6, -720, 'n'), push_to: M(8.6, -760, 'n'), side1: M(11, -716, 'w'), side2: M(11.6, -719, 'w'), side3: M(11, -722, 'w'),
+    underpass: M(5.5, -420, 'n'), underpass_mid: M(5.5, -470, 'n'), underpass_end: M(5.5, -520, 'n'),
+    pull: M(6, -700, 'n'), push_to: M(6, -740, 'n'), side1: M(10, -716, 'w'), side2: M(10.8, -719, 'w'), side3: M(10.4, -722, 'w'),
     estates: M(5.5, -1250, 'n'), gate: M(5.5, -1560, 'n'),
   },
-  env: { underpass: [-800, -620] },
   variants: { night: {}, day: {}, dusk: { look: 'vegas_dusk', amb: 'strip_day' } },
 };
 
@@ -70,13 +69,13 @@ const station = plan({
   props: [
     ['bench', -6, 6.6, 'n', 4.2, 0.46, 0.55], ['bench', 6, 6.6, 'n', 3, 0.46, 0.55],
     ['counter', 9.5, 1.6, 's', 5, 1.1, 0.8, { style: 'station' }],
-    ['cabinet', -11.6, 2, 'e', 2.4, 1.4, 0.6], ['cooler', -1.8, 6.6, 'n', 0.4, 1.4, 0.4],
+    ['cabinet', -11.6, 1.5, 'e', 2.4, 1.4, 0.6], ['cooler', -1.8, 6.6, 'n', 0.4, 1.4, 0.4],
     ['plant', 12.4, 6.4, 0, 0.6, 1.4, 0.6, { round: true }],
     ['table', -6.5, -3.6, 's', 2.6, 0.76, 1.2, { style: 'station' }],
-    ['cabinet', -9.6, -6.2, 'e', 1.2, 1.4, 0.6],
+    ['cabinet', -3.4, -6.2, 'w', 1.2, 1.4, 0.6],
     ...desks,
     ['lectern', 10.5, -8.6, 's', 0.7, 1.2, 0.55], ['shelf', 12.7, -8.5, 'w', 3, 2.1, 0.45, { style: 'binders' }],
-    ['shelf', -0.7, -8.5, 'e', 3, 2.1, 0.45, { style: 'binders' }], ['cabinet', 1.2, -10.6, 's', 1.6, 1.3, 0.6],
+    ['shelf', -0.7, -8.5, 'e', 3, 2.1, 0.45, { style: 'binders' }], ['cabinet', -0.6, -4.5, 'e', 1.6, 1.3, 0.6],
   ],
   things: { door3: door(-4.2, -0.1, 's', 1.3, { style: 'station', num: '3', open: 1 }), classdoor: door(0.2, -0.1, 's', 1.4, { style: 'station', open: 1 }) },
   marks: {
@@ -152,7 +151,6 @@ const roadside = plan({
 // Grounds to the south: drive and fountain around (0, 16), pool to the west, enclosure to the east.
 const mansion = plan({
   look: 'mansion_night', amb: 'mansion', ground: 'hard', bounds: [-40, -2, -16, 40, 20, 50], view: view('mansion'),
-  env: { mixed: true },
   rooms: [
     { id: 'foyer', r: [-4, -8, 4, -0.2], h: 4.5, doors: [{ side: 's', at: 0, w: 2.2, h: 3 }, { side: 'e', at: -4.5, w: 2.4, h: 3 }], style: 'mansion' },
     { id: 'den', r: [4.2, -12, 16, -0.2], h: 4, skip: 'w', style: 'den' },
@@ -167,12 +165,13 @@ const mansion = plan({
     ['fountain', 0, 17, 0, 7, 0.7, 7, { round: true }],
     ['poolbasin', -22, 16, 0, 9, 0.5, 16, { ghost: true }],
     ['enclosure', 24, 18, 'w', 14, 3.2, 10],
-    ['urn', -3.2, 1.2, 0, 0.9, 1.4, 0.9, { round: true }], ['urn', 3.2, 1.2, 0, 0.9, 1.4, 0.9, { round: true }],
+    ['urn', -3.0, 1.0, 0, 0.9, 1.4, 0.9, { round: true }], ['urn', 3.0, 1.0, 0, 0.9, 1.4, 0.9, { round: true }],
+    ['column', -4.4, 3.2, 0, 0.8, 7, 0.8, { round: true }], ['column', 4.4, 3.2, 0, 0.8, 7, 0.8, { round: true }],
     ['lounger', -15.5, 12, 'w', 0.8, 0.4, 2], ['lounger', -15.5, 14.5, 'w', 0.8, 0.4, 2], ['lounger', -15.5, 20, 'w', 0.8, 0.4, 2],
   ],
   things: { frontdoor: door(0, -0.1, 's', 2.2, { h: 3, style: 'grand', double: true }) },
   marks: {
-    start: M(0, 6, 'n'), car: M(-7, 9, 2.6), steps: M(0, 1.6, 'n'), st1: M(0, 1.7, 'n'), st2: M(-1.2, 2.4, 2.8), st3: M(1.2, 2.5, -2.8),
+    start: M(0, 6, 'n'), car: M(-8, 10, 2.6), steps: M(0, 1.6, 'n'), st1: M(0, 1.7, 'n'), st2: M(-1.2, 2.4, 2.8), st3: M(1.2, 2.5, -2.8),
     leo_door: M(0, -1.0, 's'), foyer: M(0, -2.2, 'n'), den_door: M(5.4, -4.5, 'e'),
     d1: M(9.0, -3.1, 'n'), d2: M(10, -3.1, 'n'), d3: M(11, -3.1, 'n'), champ: M(12.9, -5.2, 'w'), champ_tv: M(12.8, -9.6, -0.5), leo: M(6.2, -8.5, 0.9),
     out: M(-1.5, -3, 0.4), trophies: M(14.6, -6, 'e'),
@@ -183,7 +182,7 @@ const mansion = plan({
     poolside: M(-16, 17, 'w'),
     photo: M(-12, 4, 'e'), photo2: M(17, 27, 'n'),
   },
-  loops: [{ fx: 'fountain', pos: [0, 2.6, 17], scale: 1.2 }],
+  loops: [{ fx: 'fountain', pos: [0, 3.7, 17], scale: 1.2 }],
 });
 
 export const places = { outskirts, 'aft-apartment': apartment, 'aft-station': station, 'aft-pool': pool, 'aft-impound': impound, 'aft-roadside': roadside, 'aft-mansion': mansion };

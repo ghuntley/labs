@@ -39,25 +39,45 @@ export function hedge(k, w, h, d) {
     k.quad(leaf, x, h - 0.35, k.rand.range(-0.2, 0.2), s, s * 0.7, { ry: k.rand() * 3 });
   }
 }
+// A window with glazing bars on a wall at z = 0.
+export function frenchWindow(k, x, y, w, h, glass, o = {}) {
+  const trim = o.trim || k.m('plaster', '#ece4d4'), frame = o.frame || k.m('painted_metal', '#1e1e1e'), z = o.z || 0;
+  k.quad(glass, x, y, z + 0.02, w, h);
+  for (const s of [-1, 1]) k.box(trim, x + s * (w / 2 + 0.1), y, z + 0.06, 0.2, h, 0.14);
+  k.box(trim, x, y + h, z + 0.08, w + 0.5, 0.22, 0.18); k.box(trim, x, y - 0.1, z + 0.1, w + 0.5, 0.1, 0.22);
+  const c = o.cols || Math.max(2, Math.round(w / 0.6)), rr = Math.max(2, Math.round(h / 0.55));
+  for (let j = 0; j <= c; j++) k.box(frame, x - w / 2 + w * j / c, y, z + 0.05, j % c ? 0.035 : 0.07, h, 0.04, { b: 0 });
+  for (let j = 0; j <= rr; j++) k.box(frame, x, y + h * j / rr - 0.02, z + 0.05, w, j % rr ? 0.03 : 0.07, 0.04, { b: 0 });
+}
 // The garden front of the Garner house, facing +Z with its face at z = 0.
 export function houseFront(k, w, o = {}) {
-  const wall = k.m('stucco', { color: '#d8ccb8', bump: 0.5, relief: 0.004 }), trim = k.m('limestone', { color: '#e4dccb', relief: false }), frame = k.m('painted_metal', '#1e1e1e');
-  const glass = o.lit ? k.glow('#ffb868', o.lit) : k.m('lacquer', { color: '#1a2024', rough: 0.08 });
-  const h = 7.5;
-  k.box(wall, 0, 0, -4, w, h, 8, { b: 0 });
-  k.trim(trim, 0, h - 0.5, 0, w, 'cornice', 0.4, 0.5); k.trim(trim, 0, 3.8, 0, w, 'ogee', 0.12, 0.2);
-  k.box(trim, 0, 0, 0.05, w, 0.5, 0.1);
-  k.box('roof_tile', 0, h + 0.6, -2.2, w + 1, 0.25, 6.2, { rx: 0.35, b: 0 });
-  const n = Math.floor(w / 4.5);
-  for (let i = 0; i < n; i++) {
-    const x = (i - (n - 1) / 2) * 4.5;
-    for (const [y, wh, ww] of [[0.1, 3.1, 2.2], [4.6, 2.0, 1.6]]) {
-      k.box(trim, x, y - 0.1, 0.04, ww + 0.4, wh + 0.3, 0.1); k.quad(glass, x, y, 0.1, ww, wh);
-      const c = 3, rr = Math.round(wh / 0.6);
-      for (let j = 0; j <= c; j++) k.box(frame, x - ww / 2 + ww * j / c, y, 0.12, 0.05, wh, 0.04, { b: 0 });
-      for (let j = 0; j <= rr; j++) k.box(frame, x, y + wh * j / rr, 0.12, ww, 0.04, 0.04, { b: 0 });
+  const wall = k.m('plaster', { color: '#d9cdb8', wear: 1.5, dirt: 1.5 }), trim = k.m('plaster', '#ece4d4'), stone = k.m('limestone', { color: '#cfc4b0' });
+  const glass = o.lit ? k.glow('#ffb868', o.lit) : k.m('lacquer', { color: '#1c2428', rough: 0.08 }), dim = o.lit ? k.glow('#ffb868', o.lit * 0.35) : glass;
+  const block = (x, bw, h, z, n) => k.at(x, 0, z, 0, () => {
+    k.box(wall, 0, 0, -5, bw, h, 10, { b: 0 });
+    k.box(stone, 0, 0, 0.04, bw + 0.1, 0.6, 0.12, { b: 0 });
+    k.trim(trim, 0, h - 0.45, 0, bw + 0.4, 'cornice', 0.45, 0.45); k.trim(trim, 0, 3.7, 0, bw, 'ogee', 0.1, 0.18);
+    for (const s of [-1, 1]) for (let i = 0; i < h / 0.5 - 1; i++) k.box(trim, s * (bw / 2 - (i % 2 ? 0.2 : 0.3)), 0.6 + i * 0.5, 0.03, i % 2 ? 0.44 : 0.64, 0.44, 0.08, { b: 0 });
+    // hipped roof
+    const rh = 2.6, e = 0.6, hw = bw / 2 + e, r0 = Math.max(0.5, hw - 5);
+    k.grid('roof_tile', 1, 1, (u, v) => [(u * 2 - 1) * (hw + (r0 - hw) * v), h + rh * v, e - (5 + e) * v], { su: bw, sv: 6 });
+    k.grid('roof_tile', 1, 1, (u, v) => [-(u * 2 - 1) * (hw + (r0 - hw) * v), h + rh * v, -10 - e + (5 + e) * v], { su: bw, sv: 6 });
+    for (const s of [-1, 1]) k.grid('roof_tile', 1, 1, (u, v) => [s * (hw + (r0 - hw) * v), h + rh * v, -5 - s * (u * 2 - 1) * (5 + e) * (1 - v)], { su: 10, sv: 6 });
+    for (let i = 0; i < n; i++) {
+      const u = (i - (n - 1) / 2) * (bw - 2) / n;
+      frenchWindow(k, u, 0.15, 2.0, 3.0, i % 3 === 1 ? dim : glass, { trim });
+      frenchWindow(k, u, 4.5, 1.4, 1.9, i % 2 ? dim : glass, { trim });
+      if (o.lit && i % 2 === 0) k.model('lantern', u + 1.7, 2.5, 0);
+      if (Math.abs(x + u - (o.door ?? 1e9)) > 2.5) { bush(k, u + (bw - 2) / n / 2, 0.9, 1.4); if (i % 2) k.model('cypress', u + (bw - 2) / n / 2, 0, 0.8, i, 0.55); }
     }
-    if (i < n - 1) { k.box(trim, x + 2.25, 0, 0.12, 0.5, 3.8, 0.24); if (Math.abs(x + 2.25) > 3) bush(k, x + 2.25, 0.8, 1.3); if (o.lit) k.model('lantern', x + 2.25, 2.6, 0.24); }
-  }
+  });
+  const mid = Math.min(22, w * 0.5), wing = (w - mid) / 2;
+  block(0, mid, 7.6, 0, Math.round(mid / 4.4));
+  for (const s of [-1, 1]) { block(s * (mid / 2 + wing / 2), wing, 6.9, -1.5, Math.max(1, Math.round(wing / 4.6))); k.box(stone, s * (mid / 2 - 3), 8, -5, 1.2, 3.6, 1, { b: 0 }); k.box(trim, s * (mid / 2 - 3), 11.6, -5, 1.5, 0.25, 1.3); }
+  // portico
+  for (const x of [-3.2, -1.4, 1.4, 3.2]) k.column(trim, x, 0, 2.2, 0.2, 3.7);
+  k.box(trim, 0, 3.7, 1.3, 7.4, 0.4, 2.8); k.box(stone, 0, 0, 1.4, 7.6, 0.08, 3, { b: 0 });
+  if (!k.min) for (let i = 0; i <= 20; i++) k.model('baluster', -3.5 + i * 0.35, 4.1, 2.5, 0, 1, { stone: trim });
+  k.box(trim, 0, 4.8, 2.5, 7.4, 0.1, 0.3);
 }
 export function treeLine(k, pts, s = 1.4) { for (const [x, z, q] of pts) tree(k, x, z, (q || s) * k.rand.range(0.85, 1.2)); }

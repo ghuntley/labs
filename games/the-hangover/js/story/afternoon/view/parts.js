@@ -262,12 +262,20 @@ export const FURN = {
 };
 
 // A cluster of flower heads.
-export function blooms(k, x, y, z, r, n = 20, pal = ['#fbf8f0', '#f4e8e0', '#f8dede', '#fff4dc'], leaf = true) {
-  if (leaf) k.ball(k.m('hedge', { color: '#3a5a2a', relief: false }), x, y, z, r * 0.8, 1, 8);
-  const N = k.min ? 4 : k.lo ? Math.ceil(n / 2) : n;
+export function blooms(k, x, y, z, r, n = 20, pal = ['#ffffff']) {
+  const mat = k.roses(pal[0]), N = k.min ? 5 : k.lo ? 8 : Math.max(8, Math.min(18, n));
+  k.ball(k.m('linen', { color: '#8a8a70', wear: 0, dirt: 0 }), x, y, z, r * 0.65, 1, 8);
   for (let i = 0; i < N; i++) {
-    const u = 1 - 2 * (i + 0.5) / N, a = i * 2.4, s = Math.sqrt(1 - u * u);
-    k.ball(k.vc('linen', pal[i % pal.length]), x + Math.cos(a) * s * r * 0.85, y + u * r * 0.8, z + Math.sin(a) * s * r * 0.85, r * (k.min ? 0.6 : 0.3), [1, 0.8, 1], 7);
+    const u = 1 - 1.7 * (i + 0.5) / N, a = i * 2.4, s = Math.sqrt(1 - u * u), q = r * 1.1;
+    k.at(x + Math.sin(a) * s * r * 0.8, y + u * r * 0.8, z + Math.cos(a) * s * r * 0.8, a, () => k.quad(mat, 0, -q / 2, 0, q, q), 1, -Math.asin(u));
+  }
+}
+// Leafy cards scattered over a box, to break up clipped hedges.
+export function leafy(k, x, y, z, w, h, d, n, size = 1) {
+  if (k.min) return; const leaf = k.m('foliage');
+  for (let i = 0; i < (k.lo ? n / 2 : n); i++) {
+    const s = size * k.rand.range(0.7, 1.3);
+    k.quad(leaf, x + k.rand.range(-w / 2, w / 2), y + k.rand.range(0, h) - s / 2, z + k.rand.range(-d / 2, d / 2), s, s, { ry: k.rand() * TAU, rx: k.rand.range(-0.6, 0.3) });
   }
 }
 
@@ -275,11 +283,12 @@ export function blooms(k, x, y, z, r, n = 20, pal = ['#fbf8f0', '#f4e8e0', '#f8d
 const PAINTS = ['#8a1c1c', '#1c2c4a', '#c8c8c8', '#2a2a2c', '#e8e8e4', '#5a6a5a', '#a89878', '#3a5a7a', '#6a6a70'];
 export function parked(k, w, h, d, o = {}) {
   const kind = { pickup: 'pickup', suv: 'suv', van: 'suv' }[o.car] || 'sedan', r = random((o.seed || 0) * 13 + 5);
-  k.model('car_' + kind, 0, 0, 0, r.range(-0.04, 0.04), 1, { paint: k.vc('car_paint', o.color || (o.car === 'van' ? '#e8e8e4' : r.pick(PAINTS))) });
+  k.model(o.cheap ? 'car_lo' : 'car_' + kind, 0, 0, 0, r.range(-0.04, 0.04), 1, { paint: k.vc('car_paint', o.color || (o.car === 'van' ? '#e8e8e4' : r.pick(PAINTS))) });
 }
 export const palm = (k, x, z, s = 1, y = 0) => k.model(k.rand() < 0.5 ? 'palm0' : 'palm1', x, y, z, k.rand() * TAU, s);
 export const tree = (k, x, z, s = 1, y = 0) => k.model(k.rand() < 0.5 ? 'tree0' : 'tree1', x, y, z, k.rand() * TAU, s);
 export const bush = (k, x, z, s = 1, y = 0) => k.model('bush', x, y, z, k.rand() * TAU, s);
+export const cypress = (k, x, z, s = 1, y = 0) => k.model('cypress', x, y, z, k.rand() * TAU, s);
 export const rock = (k, x, z, s = 1, y = 0, swap) => k.model('rock' + k.rand.int(0, 2), x, y, z, k.rand() * TAU, s, swap);
 
 export function chainlink(k) {
@@ -308,9 +317,12 @@ export function powerPole(k, h = 10) {
   k.cyl(w, 0, 0, 0, 0.17, h, { rt: 0.12, seg: 8 }); k.box(w, 0, h - 1, 0, 2.6, 0.12, 0.12); k.box(w, 0, h - 2, 0, 1.8, 0.1, 0.1);
   for (const x of [-1.2, -0.5, 0.5, 1.2]) k.cyl('ceramic', x, h - 0.88, 0, 0.04, 0.14, { seg: 6 });
 }
-export function wires(k, a, b, h = 10, sag = 0.8) {
-  const m = k.m('rubber'); const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L;
-  k.flat(() => { for (const o of [-1.2, -0.5, 0.5, 1.2]) { const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push([a[0] + dx * t + nx * o, h - 0.75 - Math.sin(t * PI) * sag, a[1] + dz * t + nz * o]); } k.tube(m, pts, 0.015, 3); } });
+export function wires(k, a, b, h = 10, sag = 0.8, n = 3) {
+  const m = k.m('plastic', { color: '#3a3a3a', rough: 0.9 }), dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L;
+  k.flat(() => { for (const o of [-1.2, 1.2, 0.5, -0.5].slice(0, k.lo ? 2 : n)) {
+    const at = t => [a[0] + dx * t + nx * o, h - 0.75 - 4 * t * (1 - t) * sag, a[1] + dz * t + nz * o];
+    for (let i = 0; i < 6; i++) k.rod(m, at(i / 6), at((i + 1) / 6), 0.02, 4);
+  } });
 }
 export function streetLamp(k, on, o = {}) {
   const m = k.m('painted_metal', '#5a5e62'), h = o.h || 8;
@@ -328,7 +340,7 @@ export function facade(k, i, night, o = {}) {
     const r = random(i * 31 + 1), base = tones[i % tones.length]; c.fillStyle = night ? '#15141a' : base; c.fillRect(0, 0, W, H);
     const cols = 8, rows = 16;
     for (let y = 0; y < rows; y++) { const lit = r(); for (let x = 0; x < cols; x++) {
-      if (night) { const on = r() < 0.25 + lit * 0.4; c.fillStyle = on ? r.pick(o.lights || ['#ffd890', '#ffe8b0', '#ffc070', '#c8e0ff']) : '#1e1e28'; }
+      if (night) { const on = r() < (o.lit ?? 0.25) + lit * 0.3; c.fillStyle = on ? r.pick(o.lights || ['#ffd890', '#ffe8b0', '#ffc070', '#c8e0ff']) : '#1e1e28'; }
       else c.fillStyle = r() < 0.5 ? '#4a5868' : '#5a6878';
       c.fillRect((x + 0.15) * W / cols, (y + 0.25) * H / rows, W / cols * 0.7, H / rows * 0.5);
     } }
@@ -364,46 +376,130 @@ export function noise2(seed = 1) {
   const n = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b; };
   return (x, y, oct = 4) => { let s = 0, amp = 0.5, f = 1, t = 0; for (let o = 0; o < oct; o++) { s += n(x * f, y * f) * amp; t += amp; amp *= 0.5; f *= 2.03; } return s / t; };
 }
-// A ring of mountains around the origin.
+// A ring of mountains around the origin. Give a vertex-coloured material (k.vc) to get shaded gullies and pale skirts.
 export function mountains(k, mat, o = {}) {
-  const r0 = o.r0 || 500, r1 = o.r1 || 1100, H = o.h || 160, N = k.lo ? 96 : 220, M = k.lo ? 8 : 16, nz = noise2(o.seed || 3), P = [], U = [], I = [];
-  const cx = o.x || 0, cz = o.z || 0;
+  const r0 = o.r0 || 500, r1 = o.r1 || 1100, H = o.h || 160, N = k.lo ? 128 : o.n || 320, M = k.lo ? 10 : o.m || 22, nz = noise2(o.seed || 3), P = [], U = [], I = [], C = [];
+  const cx = o.x || 0, cz = o.z || 0, sc = (o.scale || 1) * (r0 / 600);
   for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) {
     const a = (i % N) / N * TAU, t = j / M, r = r0 + (r1 - r0) * t, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const env = Math.sin(Math.min(1, t * 1.3) * PI * 0.5) * (t > 0.8 ? 1 - (t - 0.8) * 2 : 1);
-    const big = nz(x / 600 + 10, z / 600 + 10, 3), ridge = 1 - Math.abs(nz(x / 160, z / 160, 4) * 2 - 1);
-    const mask = o.mask ? o.mask(a) : 1;
-    const y = j === 0 ? -5 : H * env * mask * (0.25 + big * 1.1) * (0.55 + ridge * 0.6);
+    const env = Math.pow(Math.sin(Math.min(1, t / 0.75) * PI * 0.5), 1.6) * (t > 0.75 ? 1 - (t - 0.75) * 2.4 : 1);
+    const big = nz(x / (420 * sc) + 10, z / (420 * sc) + 10, 3);
+    let ridge = 0, amp = 0.55, f = 1 / (150 * sc);
+    for (let q = 0; q < 4; q++) { const v = 1 - Math.abs(nz(x * f + q * 7, z * f, 1) * 2 - 1); ridge += v * v * amp; amp *= 0.5; f *= 2.1; }
+    const mask = o.mask ? o.mask(a) : 1, mass = Math.max(0, (big - 0.3) * 2.2);
+    const y = j === 0 ? -4 : H * env * mask * (0.15 + mass) * (0.45 + ridge * 0.9);
     P.push(cx + x, y, cz + z); U.push(x / (o.uv || 20), (z + y) / (o.uv || 20));
+    const c = 0.62 + 0.5 * Math.min(1, ridge) + (1 - Math.min(1, t * 3)) * 0.35; C.push(c, c * 0.98, c * 0.97);
   }
   for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
-  k.flat(() => k.add(geo(P, null, U, I), mat));
+  const g = geo(P, null, U, I); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  k.flat(() => k.add(g, mat));
 }
-// Heightfield patch.
-export function terrain(k, mat, x0, z0, x1, z1, n, fn, m = n) {
-  const P = [], U = [], I = [];
-  for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * j / m; P.push(x, fn(x, z), z); U.push(x, -z); }
+// Heightfield patch. tint(x, z, y) -> [r, g, b] multiplies a vertex-coloured material.
+export function terrain(k, mat, x0, z0, x1, z1, n, fn, m = n, tint) {
+  const P = [], U = [], I = [], C = [];
+  for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * j / m, y = fn(x, z); P.push(x, y, z); U.push(x, -z); if (tint) C.push(...tint(x, z, y)); }
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
-  k.add(geo(P, null, U, I), mat);
+  const g = geo(P, null, U, I); if (tint) g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  k.add(g, mat);
 }
 export function ground(k, mat, size = 2000, y = 0, x = 0, z = 0) { k.flat(() => k.floor(mat, x - size / 2, z - size / 2, x + size / 2, z + size / 2, y)); }
 
 // Storefront strip. Front faces +Z.
-const SHOPS = [['LIQUOR', '#ff3a4a'], ['PAWN & GOLD', '#ffc030'], ['24H DONUTS', '#ff60c0'], ['CHECKS CASHED', '#40e080'], ['NAILS', '#c070ff'], ['TACO LOCO', '#ff8030'], ['LAUNDRY', '#40c0ff'], ['BAIL BONDS', '#ffe040'], ['SMOG CHECK', '#60ffa0'], ['VIDEO', '#ff5050']];
+export const SHOPS = [['LIQUOR', '#ff3a4a'], ['PAWN & GOLD', '#ffc030'], ['24H DONUTS', '#ff60c0'], ['CHECKS CASHED', '#40e080'], ['NAILS', '#c070ff'], ['TACO LOCO', '#ff8030'], ['LAUNDRY', '#40c0ff'], ['BAIL BONDS', '#ffe040'], ['SMOG CHECK', '#60ffa0'], ['VIDEO', '#ff5050'], ['MOTEL', '#ff4060'], ['COCKTAILS', '#40d0ff'], ['WEDDINGS', '#ff90d0'], ['PIZZA', '#ffb040'], ['TATTOO', '#a0ff40'], ['CASINO', '#ffd060']];
+export function shopSigns(k, night) {
+  return k.atlas('shops' + (night ? 'n' : 'd'), 2, 8, 256, 64, (c, W, H, i) => {
+    const [name, col] = SHOPS[i];
+    c.fillStyle = night ? '#0c0a10' : i % 3 ? '#f4f0e8' : '#2a3440'; c.fillRect(0, 0, W, H);
+    if (night) { c.strokeStyle = col; c.lineWidth = H * 0.05; c.strokeRect(H * 0.08, H * 0.08, W - H * 0.16, H * 0.84); }
+    label(c, name, W / 2, H * 0.54, H * 0.62, night || i % 3 === 0 ? col : ['#b01818', '#1a4a8a', '#1a6a3a'][i % 3], { font: SANS, weight: 900, max: W * 0.88, glow: night ? col : null });
+  }, night ? { glow: 2.4 } : { px: 1024 });
+}
 export function storefront(k, w, h, d, o = {}) {
-  const r = random((o.seed || 1) * 17 + 3), night = !!o.night, wall = k.m('stucco', r.pick(['#d8c4a4', '#c8b8a8', '#d0b090', '#b8b0a0']));
-  const trimM = k.m('stucco', r.pick(['#8a4a3a', '#3a6a6a', '#6a5a4a']));
-  k.box(wall, 0, 0, -0.5, w, h, d - 1); k.box(wall, 0, 3.2, d / 2 - 0.5, w, h - 3.2, 1); k.box(trimM, 0, h, 0, w + 0.3, 0.3, d + 0.3, { b: 0 });
-  k.box(trimM, 0, 3.0, d / 2 + 0.6, w, 0.25, 1.6, { b: 0.02 });
+  const r = random((o.seed || 1) * 17 + 3), night = !!o.night, cheap = o.cheap;
+  const wall = k.vc('stucco', r.pick(['#d8c4a4', '#c8b8a8', '#d0b090', '#b8b0a0']), { relief: false }), trimM = k.vc('stucco', r.pick(['#8a4a3a', '#3a6a6a', '#6a5a4a']), { relief: false });
+  const signs = shopSigns(k, night);
+  const lit = night ? k.sign('shopwin', 2, 1, (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#fff0d0'); g.addColorStop(1, '#806048'); c.fillStyle = g; c.fillRect(0, 0, W, H); const q = random(9); for (let s = 0; s < 4; s++) for (let b = 0; b < 14; b++) { c.fillStyle = `hsl(${q() * 360},50%,${25 + q() * 30}%)`; c.fillRect(b * W / 14, H * (0.35 + s * 0.16), W / 18, H * 0.12); } c.fillStyle = '#222'; c.fillRect(W * 0.48, 0, W * 0.04, H); c.fillRect(0, H * 0.25, W, H * 0.03); }, { glow: 0.8, px: 128 }) : k.m('lacquer', { color: '#26303a', rough: 0.08 });
+  k.box(wall, 0, 0, -0.5, w, h, d - 1, { b: 0 }); k.box(wall, 0, 3.2, d / 2 - 0.5, w, h - 3.2, 1, { b: 0 }); k.box(trimM, 0, h, 0, w + 0.3, 0.3, d + 0.3, { b: 0 });
+  k.box(trimM, 0, 3.0, d / 2 + 0.6, w, 0.25, 1.6, { b: 0 });
   const n = Math.max(1, Math.round(w / 7)), bw = w / n;
-  for (let i = 0; i <= n; i++) k.box(wall, -w / 2 + i * bw, 0, d / 2 - 0.5, 0.6, 3.2, 1);
+  for (let i = 0; i <= n; i++) k.box(wall, -w / 2 + i * bw, 0, d / 2 - 0.5, 0.6, 3.2, 1, { b: 0 });
   for (let i = 0; i < n; i++) {
-    const x = -w / 2 + bw * (i + 0.5), [name, col] = (o.shops || SHOPS)[(i + (o.seed || 0) * 3) % (o.shops || SHOPS).length];
-    const lit = night ? k.sign('shopwin' + (i % 3), 2, 1, (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#fff0d0'); g.addColorStop(1, '#a08060'); c.fillStyle = g; c.fillRect(0, 0, W, H); const q = random(i + 9); for (let s = 0; s < 4; s++) for (let b = 0; b < 14; b++) { c.fillStyle = `hsl(${q() * 360},50%,${30 + q() * 30}%)`; c.fillRect(b * W / 14, H * (0.35 + s * 0.16), W / 18, H * 0.12); } }, { glow: 0.9, px: 128 }) : k.m('lacquer', { color: '#26303a', rough: 0.08 });
-    k.quad(lit, x, 0.3, d / 2 - 0.98, bw - 0.6, 2.7);
-    k.box('brushed_metal', x, 0, d / 2 - 0.95, 0.06, 3, 0.06, { b: 0 }); k.box('brushed_metal', x, 2.3, d / 2 - 0.95, bw - 0.6, 0.06, 0.06, { b: 0 }); k.box(trimM, x, 0, d / 2 - 0.95, bw - 0.6, 0.35, 0.1, { b: 0 });
-    if (o.signs !== false) k.quad(k.text(name, 5, 1, night ? { fg: col, bg: '#120c10', neon: true, glow: 2.5, font: SANS, weight: 900, px: 256 } : { fg: col, bg: '#f4f0e8', font: SANS, weight: 900, px: 256 }), x, 3.5, d / 2 + 0.02, Math.min(bw - 1, 5.5), 1.1);
-    if (night && o.lights !== false && i % 2 === 0) k.light([x, 3.5, d / 2 + 2], col, 14, 14);
+    const x = -w / 2 + bw * (i + 0.5), id = o.shops ? o.shops[i % o.shops.length] : (i + (o.seed || 0) * 5) % 16, col = SHOPS[id][1];
+    k.quad(lit, x, 0.3, d / 2 - 0.98, bw - 0.6, 2.9);
+    if (!cheap) { k.box('brushed_metal', x, 0, d / 2 - 0.95, 0.06, 3, 0.06, { b: 0 }); k.box('brushed_metal', x, 2.3, d / 2 - 0.95, bw - 0.6, 0.06, 0.06, { b: 0 }); }
+    k.box(trimM, x, 0, d / 2 - 0.95, bw - 0.6, 0.35, 0.1, { b: 0 });
+    k.quad(signs.mat, x, 3.45, d / 2 + 0.03, Math.min(bw - 1, 5.2), Math.min(1.3, h - 3.55), { cell: signs.cell(id) });
+    if (night && o.lights !== false && i % (o.every || 2) === 0) k.light([x, 3.5, d / 2 + 2], col, o.power || 14, 14);
   }
 }
+// A tall roadside sign.
+export function pylon(k, h, ids, night, o = {}) {
+  const signs = shopSigns(k, night), post = k.m('painted_metal', '#4a4e54');
+  for (const s of [-1, 1]) k.cyl(post, s * 1.1, 0, 0, 0.15, h, { seg: 8 });
+  ids.forEach((id, i) => {
+    const y = h - 1.4 - i * 1.5; k.box(post, 0, y - 0.1, 0, 5.4, 1.5, 0.5, { b: 0 });
+    for (const f of [1, -1]) k.quad(signs.mat, 0, y, f * 0.27, 5.2, 1.3, { cell: signs.cell(id), ry: f > 0 ? 0 : PI });
+  });
+  if (night) { const c = k.neon(['#ff4060', '#40c0ff', '#ffc040'][ids[0] % 3], 4); k.box(c, 0, h, 0, 5.6, 0.1, 0.6, { b: 0 }); if (o.light !== false) k.light([0, h - 2, 2], SHOPS[ids[0]][1], 20, 16); }
+}
+// A suburban house facing +Z.
+export function house(k, w, d, o = {}) {
+  const r = random((o.seed || 1) * 7 + 1), h = o.h || (r() < 0.5 ? 3.4 : 6.2), wall = k.vc('stucco', r.pick(['#d8c8b0', '#c8b098', '#e0d4c0', '#b8a898']), { relief: false });
+  k.box(wall, 0, 0, 0, w, h, d, { b: 0 });
+  const e = 0.5, rh = Math.min(3, d * 0.28), hw = w / 2 + e, hd = d / 2 + e, r0 = Math.max(0.3, hw - hd);
+  for (const s of [1, -1]) {
+    k.grid('roof_tile', 1, 1, (u, v) => [s * (u * 2 - 1) * (hw + (r0 - hw) * v), h + rh * v, s * hd * (1 - v)], { su: w, sv: hd });
+    k.grid('roof_tile', 1, 1, (u, v) => [s * (hw + (r0 - hw) * v), h + rh * v, -s * (u * 2 - 1) * hd * (1 - v)], { su: d, sv: hd });
+  }
+  const off = k.m('lacquer', { color: '#26303a', rough: 0.08 }), on = k.glow('#ffb868', 1.1), n = Math.floor(w / 3.5);
+  for (let f = 0; f < (h > 5 ? 2 : 1); f++) for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * (w / n);
+    if (f === 0 && i === (n >> 1)) { k.quad(k.vc('wood_dark', '#806050'), x, 0, d / 2 + 0.03, 1.2, 2.3, { m: true }); continue; }
+    k.quad(o.night && r() < 0.55 ? on : off, x, 0.9 + f * 3, d / 2 + 0.03, 1.5, 1.5);
+  }
+  if (o.garage) k.quad(k.vc('stucco', '#e8e4dc', { relief: false }), w / 2 - 2.5, 0, d / 2 + 0.05, 4, 2.4, { m: true });
+}
 export { SANS, label, arcPts, canvasTex };
+
+// A soft-edged band lying on the ground (dirt tracks, worn paths, verges). pts: [[x, z], ...]
+export function band(k, pts, w, color = '#8a7458', o = {}) {
+  const mat = k.sign('band' + color, 1, 4, (c, W, H) => {
+    const r = random(4); c.fillStyle = color; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 1500; i++) { c.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.1)'; c.fillRect(r() * W, r() * H, 1 + r() * 3, 1 + r() * 3); }
+    if (o.ruts !== false) for (const u of [0.36, 0.64]) { c.fillStyle = 'rgba(40,25,10,.25)'; c.fillRect(W * u - W * 0.04, 0, W * 0.08, H); }
+    const im = c.getImageData(0, 0, W, H), nz = noise2(2);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const e = Math.min(x, W - 1 - x) / (W * 0.3), t = y / H * TAU, n = nz(x / W * 6 + Math.cos(t) * 2, Math.sin(t) * 2 + 5, 3);
+      im.data[(y * W + x) * 4 + 3] = 255 * Math.min(1, Math.max(0, (e + (n - 0.5) * 1.2) * 1.5));
+    }
+    c.putImageData(im, 0, 0);
+  }, { alpha: true, repeat: true, px: 512, rough: 1 });
+  mat.opacity = o.opacity ?? 0.8; mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -2;
+  const P = [], U = [], I = [], N = []; let d = 0;
+  pts.forEach((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), nx = -dz / L * w / 2, nz = dx / L * w / 2;
+    if (i) d += Math.hypot(p[0] - a[0], p[1] - a[1]);
+    const y = o.y ?? 0.02; P.push(p[0] - nx, y, p[1] - nz, p[0] + nx, y, p[1] + nz); N.push(0, 1, 0, 0, 1, 0); U.push(0, d / (w * 4), 1, d / (w * 4));
+    if (i) { const q = i * 2; I.push(q - 2, q - 1, q, q - 1, q + 1, q); }
+  });
+  k.flat(() => k.add(geo(P, N, U, I), mat));
+}
+
+// A sunken swimming pool. The caller lays the deck around it.
+export function poolBasin(k, x0, z0, x1, z1, o = {}) {
+  const D = o.depth || 1.6, tile = k.m('tile_pool', o.glow ? { glow: '#40c0e0', glowK: o.glow } : {}), cope = o.cope || k.m('limestone', { color: '#e0d6c4' });
+  k.floor(tile, x0, z0, x1, z1, -D);
+  const S = sides([x0, z0, x1, z1]);
+  for (const s of Object.values(S)) k.at(s.o[0], 0, s.o[1], s.ry, () => { k.quad(tile, 0, -D, 0, s.len, D, { m: true }); k.box(cope, 0, -0.05, -0.2, s.len + 0.8, 0.1, 0.45, { b: 0.01 }); });
+  for (let i = 0; i < 3; i++) k.box(tile, x0 + 1.2, -D, z1 - 0.2 - i * 0.4, 2.4, D - 0.35 - i * 0.35, 0.4, { b: 0 });
+  k.flat(() => k.floor(o.water || 'pool_water', x0, z0, x1, z1, -0.15));
+}
+// A deck around a rectangular hole.
+export function deckAround(k, mat, [X0, Z0, X1, Z1], [x0, z0, x1, z1], y = 0) {
+  k.flat(() => { k.floor(mat, X0, Z0, X1, z0, y); k.floor(mat, X0, z1, X1, Z1, y); k.floor(mat, X0, z0, x0, z1, y); k.floor(mat, x1, z0, X1, z1, y); });
+}
+export function parasol(k, x, z, color = '#e8dcc0') {
+  k.cyl('concrete', x, 0, z, 0.25, 0.08); k.cyl('wood_light', x, 0, z, 0.025, 2.5);
+  k.lathe(k.m('fabric', { color, double: true, scatter: 0.6, trans: 0.6 }), x, 2.0, z, [[1.5, 0], [1.5, 0.12], [0.8, 0.35], [0, 0.6]], 8);
+}

@@ -9,7 +9,7 @@ function den(g, withAlan = true) {
   f.le = g.add('leonard', 'leo', { pose: 'arms_crossed' });
   return f;
 }
-const DEN = [[6.2, 2.0, -9.8], [10.4, 1.0, -3.6]];
+const DEN = [[8.2, 1.9, -9.6], [10.4, 1.0, -3.6]];
 // The recording: doubles of the four friends on the grounds.
 function tape(g) {
   const T = {};
@@ -19,7 +19,7 @@ function tape(g) {
   T.all = [T.phil, T.stu, T.alan, T.doug];
   return T;
 }
-const CAMS = { drive: [[-12, 7, 30], [-5, 0.5, 18]], fountain: [[8, 6.5, 27], [0, 0.8, 19]], gate: [[8, 6, 6], [13, 0.8, 14]], lawn: [[4, 6, 34], [12, 0.8, 26]] };
+const CAMS = { drive: [[-13, 5, 12], [-7, 0.5, 21]], fountain: [[6, 5, 26], [1, 0.8, 20.5]], gate: [[5, 5.5, 8], [12.5, 0.8, 17]], lawn: [[7, 4.5, 32], [12, 0.8, 26]] };
 function onTape(g, which) { g.look('cctv'); g.grade({ cctv: 1, mono: 0.8 }, true); g.sound('switch'); const [a, b] = CAMS[which]; g.cam.shot({ from: a, at: b, fov: 55, blur: 0 }); }
 function offTape(g) { g.look('mansion_night'); g.grade({ cctv: 0, mono: 0 }, true); g.sound('switch'); k.cam(g, ...DEN, { fov: 50 }); }
 // Voice from the tape, mouthed by the double.
@@ -43,10 +43,10 @@ export default {
   scenes: [
     { id: 'door', title: 'Fashionably late', place: 'aft-mansion', script: [2050, 2058], film: [3927, 3948], async run(g) {
       const c = k.car(g, 'car', 'classic', 'car', 'wrecked');
-      const f = k.crew(g, ['phil', 'stu', 'alan'], [-5, 0, 11, 2.6], 'hurt', { spots: [[-6, 0, 12.4, 2.6], [-4.4, 0, 12.6, 2.6]] });
+      const f = k.crew(g, ['phil', 'stu', 'alan'], [-5.6, 0, 11, 2.6], 'hurt', { spots: [[-6.4, 0, 12.6, 2.6], [-5, 0, 12.6, 2.6]] });
       for (const a of f.all) { a.mark('sweat'); a.gait = 'walk_tired'; }
       k.open(g, 'menace', 'The Champ’s estate');
-      await g.cut(() => k.establish(g, [14, 5, 30], [0, 3, 0], [8, 2.5, 16], { at2: [0, 2.5, 0], sec: 3.5 }));
+      await g.cut(() => k.establish(g, [14, 5, 32], [0, 3.5, 0], [9, 2.5, 20], { at2: [0, 3, 0], sec: 3.5 }));
       g.photo('splash', 'photo');
       await g.use('steps', 'Ring the doorbell', { text: 'Ring the Champ’s doorbell', act: 'press', sound: 'doorbell', hint: 'The front doors are straight ahead' });
       for (const a of f.all) a.gait = '';
@@ -143,7 +143,7 @@ export default {
         k.pal(g, 'alan', [1.8, 0, 2.6, -0.8], 'hurt');
         g.fadeIn(0.4);
         k.go(g, { phil: [-3.6, 0, 7], stu: [-2.4, 0, 7.4], alan: [-1.4, 0, 8.2] }, { speed: 0.9 });
-        k.cam(g, [-6, 1.6, 11], [-1, 1.4, 4], { fov: 40, sec: 8 });
+        k.cam(g, [-5.5, 1.6, 12], [-1, 1.4, 4], { fov: 40, sec: 8 });
         await k.talk(g, 'out', { cam: false });
         await g.fadeOut(0.6);
       });

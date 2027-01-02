@@ -95,6 +95,35 @@ export function label(c, s, x, y, px, col, o = {}) {
 }
 
 // ---------------------------------------------------------------- Blender kit
+// Bend the normals of leaf and petal cards outward so that a cluster shades like one soft mass.
+function soften(g, petals) {
+  const p = g.attributes.position, n = g.attributes.normal; g.computeBoundingBox();
+  const c = g.boundingBox.getCenter(new THREE.Vector3()), sz = g.boundingBox.getSize(new THREE.Vector3()), one = Math.max(sz.x, sz.z) < 1.2 || !petals;
+  for (let i = 0; i < p.count; i++) {
+    if (one) _v.set(p.getX(i) - c.x, p.getY(i) - c.y + sz.y * 0.25, p.getZ(i) - c.z).normalize();
+    else { _v.set(n.getX(i), n.getY(i), n.getZ(i)); if (_v.y < 0) _v.negate(); _v.y += 0.8; _v.normalize(); }
+    n.setXYZ(i, _v.x, _v.y, _v.z);
+  }
+}
+// A painted cluster of roses and leaves.
+export function roseTex() {
+  return canvasTex('roses', 256, 256, (c, W) => {
+    const r = random(7);
+    for (let i = 0; i < 5; i++) { c.save(); c.translate(W / 2, W / 2); c.rotate(i * 1.3 + r()); c.fillStyle = i % 2 ? '#6a8a50' : '#7c9a5c'; c.beginPath(); c.ellipse(W * 0.38, 0, W * 0.09, W * 0.04, 0, 0, 7); c.fill(); c.restore(); }
+    for (const [x, y, q] of [[0.5, 0.24, 0.15], [0.76, 0.52, 0.15], [0.5, 0.78, 0.15], [0.24, 0.52, 0.15], [0.32, 0.34, 0.16], [0.68, 0.35, 0.16], [0.34, 0.68, 0.16], [0.67, 0.68, 0.16], [0.5, 0.5, 0.2]]) {
+      const R = q * W; c.save(); c.translate(x * W, y * W); c.rotate(r() * 6);
+      for (let l = 5; l >= 1; l--) {
+        const rr = R * l / 5, k = 4 + l;
+        for (let j = 0; j < k; j++) {
+          c.save(); c.rotate(j / k * TAU + l); const g = c.createRadialGradient(0, 0, 0, 0, 0, rr * 1.1);
+          g.addColorStop(0, '#d8c8b4'); g.addColorStop(0.6, '#f8f2ea'); g.addColorStop(1, '#fffdf8');
+          c.fillStyle = g; c.strokeStyle = 'rgba(150,130,110,.35)'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(rr * 0.45, 0, rr * 0.55, rr * 0.5, 0, 0, 7); c.fill(); c.stroke(); c.restore();
+        }
+      }
+      c.restore();
+    }
+  });
+}
 const kits = {};
 export async function loadKit(path) {
   if (kits[path]) return kits[path];
@@ -112,6 +141,7 @@ export async function loadKit(path) {
         g.applyMatrix4(_m.multiplyMatrices(inv, n.matrixWorld));
         if (!g.attributes.normal) g.computeVertexNormals();
         const m = /^srf_([a-z_0-9]+?)(?:__(.*))?$/.exec(n.material.name || '');
+        if (m?.[1] === 'foliage') soften(g, m[2] === 'petal');
         parts.push({ g, srf: m ? m[1] : null, tag: m?.[2] || n.material.name, p: { ...(n.material.userData || {}) }, mat: n.material });
       });
       out[node.name] = parts;
@@ -193,14 +223,15 @@ export class Kit {
     _e.set(rx, ry, rz, 'YXZ'); _q.setFromEuler(_e);
     _m.compose(_v.set(x, y, z), _q, Array.isArray(s) ? _s.set(...s) : _s.set(s, s, s)).premultiply(this.M);
     let key = mat.uuid + (this.noShadow ? 'n' : '');
-    if (this.chunk) key += ':' + Math.floor(_m.elements[12] / this.chunk) + ',' + Math.floor(_m.elements[14] / this.chunk);
+    if (this.chunk) key += ':' + Math.floor(_m.elements[14] / this.chunk);
     let b = this.batches.get(key); if (!b) this.batches.set(key, b = { mat, P: [], N: [], U: [], C: [], I: [], n: 0, cast: !this.noShadow });
-    const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, e = _m.elements; _n.getNormalMatrix(_m); const ne = _n.elements;
+    const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, gc = g.attributes.color, e = _m.elements; _n.getNormalMatrix(_m); const ne = _n.elements;
     for (let i = 0; i < p.count; i++) {
       const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i);
       b.P.push(e[0] * X + e[4] * Y + e[8] * Z + e[12], e[1] * X + e[5] * Y + e[9] * Z + e[13], e[2] * X + e[6] * Y + e[10] * Z + e[14]);
       const a = n.getX(i), c = n.getY(i), d = n.getZ(i), nx = ne[0] * a + ne[3] * c + ne[6] * d, ny = ne[1] * a + ne[4] * c + ne[7] * d, nz = ne[2] * a + ne[5] * c + ne[8] * d, l = Math.hypot(nx, ny, nz) || 1;
-      b.N.push(nx / l, ny / l, nz / l); b.U.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0); if (col) b.C.push(col[0], col[1], col[2]);
+      b.N.push(nx / l, ny / l, nz / l); b.U.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0);
+      if (col) { if (gc) b.C.push(col[0] * gc.getX(i), col[1] * gc.getY(i), col[2] * gc.getZ(i)); else b.C.push(col[0], col[1], col[2]); }
     }
     const flip = _m.determinant() < 0, idx = g.index, cnt = idx ? idx.count : p.count;
     for (let i = 0; i < cnt; i += 3) { const A = idx ? idx.getX(i) : i, B = idx ? idx.getX(i + 1) : i + 1, C = idx ? idx.getX(i + 2) : i + 2; if (flip) b.I.push(b.n + A, b.n + C, b.n + B); else b.I.push(b.n + A, b.n + B, b.n + C); }
@@ -269,7 +300,7 @@ export class Kit {
     const parts = this.models[name]; if (!parts || !list.length) return;
     if (list.length < 6 || this.min) { for (const [x, y, z, ry, s] of list) this.model(name, x, y, z, ry, s ?? 1, swap); return; }
     for (const p of parts) {
-      let mat = swap[p.tag] || swap[p.srf] || (p.srf ? this.m(p.srf, p.p) : p.mat); if (mat.vc) mat = mat.mat;
+      let mat = this.partMat(p, swap); if (mat.vc) mat = mat.mat;
       const g = p.g.clone(); g.userData.metres = true; g.computeBoundingBox(); g.computeBoundingSphere();
       const im = new THREE.InstancedMesh(g, mat, list.length);
       list.forEach(([x, y, z, ry = 0, s = 1], i) => { _q.setFromEuler(_e.set(0, ry, 0, 'YXZ')); im.setMatrixAt(i, _m.compose(_v.set(x, y, z), _q, Array.isArray(s) ? _s.set(...s) : _s.set(s, s, s))); });
@@ -288,8 +319,14 @@ export class Kit {
   // A model from a Blender kit. swap: { tag: material }
   model(name, x = 0, y = 0, z = 0, ry = 0, s = 1, swap = {}) {
     const parts = this.models[name]; if (!parts) return false;
-    for (const p of parts) this.add(p.g, swap[p.tag] || swap[p.srf] || (p.srf ? this.m(p.srf, p.p) : p.mat), x, y, z, ry, 0, 0, s);
+    for (const p of parts) this.add(p.g, this.partMat(p, swap), x, y, z, ry, 0, 0, s);
     return true;
+  }
+  partMat(p, swap) { return swap[p.tag] || (p.tag === 'petal' ? this.roses() : swap[p.srf]) || (p.srf ? this.m(p.srf, p.p) : p.mat); }
+  roses(color = '#ffffff') {
+    const key = 'roses' + color; let m = this.mats.get(key);
+    if (!m) { m = this.custom({ map: roseTex(), color, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8, emissive: new THREE.Color(color), emissiveMap: roseTex(), emissiveIntensity: 0.12 }, { kind: 'none', scatter: 0.6, trans: 0.5, scatterColor: '#ffe8d0' }); this.mats.set(key, m); }
+    return m;
   }
   async load(...paths) { for (const p of paths) Object.assign(this.models, await loadKit(p)); return this; }
   flat(fn) { const w = this.noShadow; this.noShadow = true; fn(this); this.noShadow = w; return this; }

@@ -7,7 +7,7 @@ export async function build(ctx) {
   const [living, nursery] = ctx.def.rooms;
   k.env({ indoor: false, sun: { az: 320, el: 24, power: 3.8 }, sky: 'clear', skyK: 1.1, ambient: 0.85, fog: { density: 0.0008, max: 0.9 }, ground: '#8a8070', shadowRange: 30, haze: 0.006,
     probes: [{ pos: [-1, 1.6, -3.5], color: '#ffe0c0', power: 0.6, radius: 7 }, { pos: [6, 1.6, -4.8], color: '#ffe8d8', power: 0.4, radius: 3 }], autoLight: false });
-  const stucco = k.m('stucco', '#ddd0bc'), white = k.m('plastic', { color: '#ece6da', rough: 0.5 }), wall = k.m('drywall', '#d8c8ac'), teal = k.m('drywall', '#3f6f78'), ceil = k.m('plaster', '#eee8dc');
+  const stucco = k.m('plaster', { color: '#d8c8b0', wear: 2, dirt: 2.5, bump: 1.5 }), white = k.m('plastic', { color: '#ece6da', rough: 0.5 }), wall = k.m('drywall', '#d8c8ac'), teal = k.m('drywall', '#3f6f78'), ceil = k.m('plaster', '#eee8dc');
   const iron = k.m('painted_metal', '#3a3a3c'), dark = k.m('lacquer', { color: '#2a3440', rough: 0.1 });
 
   // ---- inside
@@ -44,7 +44,7 @@ export async function build(ctx) {
   const G = -9, X0 = -34, X1 = 30;
   k.span(stucco, X0, G, -7.4, -5.2, 6, 0); k.span(stucco, 8.2, G, -7.4, X1, 6, 0);
   k.span(stucco, -5.2, G, -7.4, 8.2, -0.02, 0); k.span(stucco, -5.2, 3, -7.4, 8.2, 6, 0); k.span(stucco, 4.2, 0, -2.2, 8.2, 3, 0);
-  k.span('roof_tile', X0 - 0.5, 6, -8, X1 + 0.5, 6.4, 3.3);
+  k.span('roof_tile', X0 - 0.5, 6, -8, X1 + 0.5, 6.4, 3.3); k.box('roof_tile', (X0 + X1) / 2, 6.3, 1.5, X1 - X0 + 1, 0.2, 5, { rx: 0.3, b: 0 });
   const doorM = k.m('painted_metal', '#4a4e58');
   const fake = (x, y, num) => {
     k.box(white, x, y, 0.02, 1.2, 2.2, 0.05); k.box(doorM, x, y, 0.04, 1.02, 2.12, 0.05); k.ball('brass', x + 0.38, y + 1, 0.1, 0.035);
@@ -62,6 +62,7 @@ export async function build(ctx) {
     for (let x = X0 + 3; x < X1; x += 5) if (!(y === 0 && x > -5 && x < 8)) win(x, y, -7.42);
   }
   for (let x = X0 + 1; x <= X1; x += 7) k.box(stucco, x, G, 2.8, 0.35, 15, 0.35);
+  for (let x = X0 + 4; x < X1; x += 9) k.decal('leak', [x, 4.5, 0.01], [0, 0, 1], { opacity: 0.4 });
   for (const x of [-16.3, 12.3]) { k.box(stucco, x, 0, 1.45, 0.3, 2.75, 2.9); }
   k.quad(k.text('STAIRS', 0.8, 0.25, { fg: '#fff', bg: '#2a5a3a', px: 128 }), -16.14, 1.8, 1.4, 0.8, 0.25, { ry: PI / 2 });
   k.scatter(['stain', 'crack'], 6, [-15, 0.3, 11, 2.5], { opacity: 0.4 });
@@ -69,13 +70,14 @@ export async function build(ctx) {
   // ---- surroundings
   ground(k, 'asphalt_worn', 2400, G);
   for (let i = 0; i < 16; i++) if (i % 5 !== 3) k.at(-34 + i * 3.4 + (i > 7 ? 10 : 0), G, 13, i % 2 ? 0 : PI, () => parked(k, 2, 1.5, 4.6, { seed: i, car: i % 4 ? 'sedan' : 'suv' }));
-  for (let i = 0; i < 10; i++) { palm(k, -36 + i * 8 + k.rand.range(-2, 2), 7 + (i % 2) * 16, 1.5 + k.rand() * 0.4, G); palm(k, -36 + i * 8, -16 - (i % 3) * 6, 1.4 + k.rand() * 0.5, G); }
+  for (const [x, z] of [[-30, 7], [-22, 8], [8, 7], [16, 8], [24, 7], [-26, 24], [-10, 25], [4, 24], [20, 25]]) palm(k, x, z, 1.4 + k.rand() * 0.4, G);
+  for (let i = 0; i < 8; i++) palm(k, -34 + i * 9, -16 - (i % 3) * 6, 1.4 + k.rand() * 0.5, G);
   for (const z of [40, -60]) {
-    k.span(k.m('stucco', '#cbb89c'), -70, G, z - 6, 70, 2, z + 6); k.span('roof_tile', -71, 2, z - 7, 71, 2.5, z + 7);
+    k.span(k.m('plaster', '#cbb89c'), -70, G, z - 6, 70, 2, z + 6); k.span('roof_tile', -71, 2, z - 7, 71, 2.5, z + 7);
     const f = z > 0 ? -1 : 1; for (let x = -66; x < 68; x += 5) for (let y = G + 1; y < 1; y += 3) k.quad(dark, x, y, z + f * 6.05, 2, 1.4, { ry: f < 0 ? PI : 0 });
   }
   k.span('grass', -70, G, -50, 70, G + 0.05, -12);
   k.at(0, G, 0, 0, () => { skyline(k, 80, 520, { spread: 700, s: 1.4 }); skyline(k, -200, -600, { spread: 400, s: 1, n: 8, seed: 3 }); });
-  mountains(k, k.m('rock', { color: '#8a7a78', relief: false, scale: 4 }), { r0: 1000, r1: 1600, h: 240 });
+  mountains(k, k.vc('rock', '#8a7a78', { relief: false, scale: 10, mapping: 'world' }), { r0: 1000, r1: 1600, h: 240 });
   return k.done();
 }

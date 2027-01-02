@@ -36,15 +36,16 @@ const casino = plan({
 const lakebed = plan({
   view: view('lakebed'),
   props: [
-    ...Array.from({ length: 14 }, (_, i) => ['fencepost', 34 + (i % 2) * 0.2, -40 + i * 7, 0, 0.2, 1.3, 0.2, { round: true, ghost: true, seed: i }]),
-    ['boulder', -34, 30, 0.5, 3, 1.6, 2.4], ['boulder', 48, -30, 1.2, 4, 2.2, 3], ['boulder', -40, -30, 2, 2.2, 1.1, 1.8],
-    ['signpost', 30, 40, 'w', 0.3, 2.4, 0.3, { round: true }],
+    ...Array.from({ length: 22 }, (_, i) => ['fencepost', -15 + (i % 2) * 0.15, -40 + i * 5, 0, 0.2, 1.3, 0.2, { round: true, ghost: true, seed: i }]),
+    ['pole', -27, 4, 0, 0.4, 10, 0.4, { round: true }], ['pole', -27, 44, 0, 0.4, 10, 0.4, { round: true }], ['pole', -27, -36, 0, 0.4, 10, 0.4, { round: true }],
+    ['boulder', -40, 30, 0.5, 3, 1.6, 2.4], ['boulder', 70, -40, 1.2, 4, 2.2, 3], ['boulder', -42, -50, 2, 2.2, 1.1, 1.8],
+    ['signpost', -13, 48, 'e', 0.3, 2.4, 0.3, { round: true }],
   ],
   marks: {
     car_stop: M(0, 34, 'n'), walk_mid: M(0.5, 18, 'n'), trip: M(1.4, 12, 'n'),
     call_car: M(4, 12, 2.4), call_stu: M(7.5, 9.5, 1.2), call_alan: M(6.5, 14.5, 1.8), call_other: M(8.6, 12.2, -1.6),
     hostage: M(0.9, -6.6, 's'), toss_at: M(0, -4.2, 's'), chase: M(1.5, -7, 'n'),
-    photo: M(31, 20, 'w'), photo2: M(-30, 28, 'e'),
+    photo: M(-13, 20, 'e'), photo2: M(-36, 28, 'e'),
   },
   loops: [{ fx: 'tumbleweed', pos: [-20, 0, -20] }, { fx: 'heat_haze', pos: [0, 1.5, -80] }],
   variants: { dawn: {}, day: {} },
@@ -75,33 +76,36 @@ const crash = plan({
 // ---------------------------------------------------------------- wedding garden
 // Ceremony: aisle along x 0 from the house (south, z 22) to the arbor at z -6.
 // Reception to the east around (30, 4).
+// Seat i (0 nearest the aisle) of row j on side s.
+export const seatAt = (s, j, i) => [s * (2.0 + i * 0.7), 0, -1.5 + j * 1.6, PI];
 const rows = [];
-for (let i = 0; i < 7; i++) for (const s of [-1, 1]) rows.push(['chairrow', s * 4.1, -1.5 + i * 1.6, 'n', 5.4, 0.9, 0.5]);
-const tables = [[21, -6], [21, 13], [39, -6], [39, 13], [30, 16], [42, 4]];
+for (let i = 0; i < 7; i++) for (const s of [-1, 1]) rows.push(['chairrow', s * 4.1, -1.5 + i * 1.6, 'n', 5.0, 0.9, 0.5, { row: i, side: s }]);
+const tables = [[22.5, -6.5], [22.5, 12], [37.5, -6.5], [37.5, 12.5], [30, 14.5], [39.5, 3.5], [26, 15], [34, 15.5]];
 const garden = plan({
   look: 'golden', amb: 'garden', ground: 'grass', bounds: [-20, -2, -22, 52, 20, 28], view: view('garden'),
-  solids: [block(10, 27, 60, 9, 8, { tag: 'house' }), ...fence(-16, -18, 48, 23)],
+  solids: [block(10, 28, 64, 9, 8, { tag: 'house' }), ...fence(-16, -18, 48, 23)],
   props: [
     ...rows,
-    ['arborpost', -2.2, -6.5, 0, 0.5, 3.4, 0.5, { round: true }], ['arborpost', 2.2, -6.5, 0, 0.5, 3.4, 0.5, { round: true }],
+    ['arborpost', -2.75, -6.5, 0, 0.5, 3.4, 0.5, { round: true }], ['arborpost', 2.75, -6.5, 0, 0.5, 3.4, 0.5, { round: true }],
     ['hedge', 0, -14, 0, 30, 3, 1.4], ['hedge', -14, 2, 'e', 32, 3, 1.4],
-    ['flowers', -1.5, 10, 0, 0.6, 1.8, 0.6, { round: true }], ['flowers', 1.5, 10, 0, 0.6, 1.8, 0.6, { round: true }],
+    ['flowers', -1.7, 10.5, 0, 0.6, 1.8, 0.6, { round: true }], ['flowers', 1.7, 10.5, 0, 0.6, 1.8, 0.6, { round: true }],
+    ['flowers', -6.2, -6.5, 0, 0.6, 1.8, 0.6, { round: true }], ['flowers', 6.2, -6.5, 0, 0.6, 1.8, 0.6, { round: true }],
     ['stage', 30, -9, 's', 9, 0.5, 4],
     ...tables.map(([x, z], i) => ['banquet', x, z, 0, 1.9, 0.78, 1.9, { round: true, seed: i }]),
-    ['barcounter', 18, 4, 'e', 5, 1.1, 0.9, { style: 'wedding' }], ['caketable', 36, -11, 0, 1.4, 0.8, 1.4, { round: true }],
-    ['gifts', 24, -11, 's', 2.4, 0.8, 0.9],
-    ...[[19, -12], [41, -12], [19, 18], [41, 18]].map(([x, z]) => ['tentpost', x, z, 0, 0.4, 5, 0.4, { round: true }]),
+    ['barcounter', 20.2, 2.5, 'e', 5, 1.1, 0.9, { style: 'wedding' }], ['caketable', 36.5, -11.5, 0, 1.4, 0.8, 1.4, { round: true }],
+    ['gifts', 23.5, -11.5, 's', 2.4, 0.8, 0.9],
+    ...[[19, -13], [41, -13], [19, 18], [41, 18], [19, -3], [41, -3], [19, 8], [41, 8], [25.5, -13], [34.5, -13]].map(([x, z]) => ['tentpost', x, z, 0, 0.4, 5, 0.4, { round: true }]),
   ],
   marks: {
     start: M(0, 16, 'n'), groom: M(0.8, -5.2, 'w'), bride: M(-0.8, -5.2, 'e'), minister: M(0, -6.6, 's'),
     gm1: M(2.4, -5.0, -0.9), gm2: M(3.4, -4.6, -0.8), gm3: M(4.4, -4.2, -0.7), bm1: M(-2.4, -5.0, 0.9), bm2: M(-3.4, -4.6, 0.8), bm3: M(-4.4, -4.2, 0.7),
     aisle0: M(0, 14, 'n'), aisle1: M(0, 4, 'n'), aisle2: M(-0.4, -3.6, 'n'), prep: M(6, 14, -2.4), prep2: M(5, 12.8, 0.7), prep3: M(7.2, 13, -1.2),
-    linda: M(-2.2, -1.5, 'n'), sid_seat: M(-3.0, -1.5, 'n'),
-    r_start: M(22, 8, 1.9), floor: M(30, 4, 'n'), fl1: M(28.5, 3, 0.8), fl2: M(31.5, 3.5, -0.8), fl3: M(29.5, 6, 2.6), fl4: M(32, 6.5, -2.4), fl5: M(27, 6, 1.2), fl6: M(33.5, 1.5, -1),
+    linda: seatAt(-1, 0, 0), sid_seat: seatAt(-1, 0, 1),
+    r_start: M(22.5, 8, 1.9), floor: M(30, 4, 'n'), fl1: M(28.5, 3, 0.8), fl2: M(31.5, 3.5, -0.8), fl3: M(29.5, 6, 2.6), fl4: M(32, 6.5, -2.4), fl5: M(27, 6, 1.2), fl6: M(33.5, 1.5, -1),
     singer: [30, 0.5, -8, 0],
     steph: M(36.5, 10, -1.8), son: M(35.6, 11.2, -2.2), fam: M(35, 9.6, 1.3),
     mel: M(23.5, -2.5, 1.2), mel_stu: M(25, -1.9, -1.95), mel_alan: M(25.6, -3.4, -1.3),
-    bar: M(19.6, 4, 'w'), cake: M(36, -9.6, 'n'), gifts: M(24, -9.8, 'n'), couple: M(33, -3, -0.4), couple2: M(34, -3.2, -0.6),
+    bar: M(21.8, 2.5, 'w'), cake: M(36.5, -10, 'n'), gifts: M(23.5, -10.3, 'n'), couple: M(33, -3, -0.4), couple2: M(34, -3.2, -0.6),
     photo: M(-11, -10, 0.8), photo2: M(45, 18, -2.4),
   },
   variants: { vows: {}, party: { look: 'golden', amb: 'reception', env: { party: true } } },
@@ -114,7 +118,7 @@ const study = plan({
   props: [
     ['bookcase', -4.75, 0, 'e', 7, 3.1, 0.45], ['bookcase', -1.5, -4.25, 's', 5, 3.1, 0.45],
     ['bigdesk', 1.5, -1.8, 's', 2.4, 0.8, 1.1], ['armchair', -2.6, 1.2, 1.2, 1.0, 1.0, 1.0, { style: 'leather' }], ['armchair', -2.4, -1.2, 1.9, 1.0, 1.0, 1.0, { style: 'leather' }],
-    ['sidetable', -3.4, 0, 0, 0.6, 0.6, 0.6, { round: true }], ['globe', 4.2, -3.7, 0, 0.7, 1.2, 0.7, { round: true }], ['sideboard', 4.7, 1, 'w', 2.4, 0.95, 0.5],
+    ['sidetable', -3.4, 0, 0, 0.6, 0.6, 0.6, { round: true }], ['globe', 4.2, -3.7, 0, 0.7, 1.2, 0.7, { round: true }], ['hearth', -2, 4.3, 'n', 2.6, 1.4, 0.4], ['sideboard', 4.7, 1, 'w', 2.4, 0.95, 0.5],
   ],
   things: { studydoor: door(2.5, 4.6, 's', 1.3, { style: 'dark' }) },
   marks: { start: M(2.5, 6.2, 'n'), door: M(2.5, 5.4, 'n'), in: M(2.3, 3.2, 'n'), sid: M(1.5, -3.0, 's'), sid2: M(0.6, 0.2, 0.5), doug: M(1.4, 1.6, -2.6), desk: M(1.5, -0.6, 'n'), photo: M(-4, 3.8, 'e') },
@@ -123,7 +127,7 @@ const study = plan({
 // ---------------------------------------------------------------- patio at dusk
 const patio = plan({
   look: 'wedding_night', amb: 'garden', ground: 'hard', bounds: [-16, -2, -16, 16, 12, 12], view: view('patio'),
-  solids: [block(0, 11, 30, 8, 6, { tag: 'house' }), ...fence(-12, -10, 12, 8)],
+  solids: [block(0, 15, 40, 8, 6, { tag: 'house' }), ...fence(-12, -10, 12, 8)],
   props: [
     ['patiosofa', 0, -2.6, 's', 3.2, 0.8, 1.0], ['patiosofa', -3.0, 0.4, 'e', 2.6, 0.8, 1.0], ['patiosofa', 3.0, 0.4, 'w', 2.6, 0.8, 1.0],
     ['firebowl', 0, 0.4, 0, 1.3, 0.45, 1.3, { round: true }],

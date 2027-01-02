@@ -14,7 +14,7 @@ LACQ = S('lacquer', 'body', color='#1c1416'); GLOW = S('emissive', 'glow', color
 CRYSTAL = S('emissive', 'crystal', color='#ffd9a0', glowK=1.4); BULB = S('emissive', 'bulb', color='#ffc070', glowK=6)
 WHITE = S('plastic', 'white', color='#ece8de', rough=.45); CLOTH = S('linen', 'cloth', color='#f2ece0', double=1)
 DRAPE = S('linen', 'drape', color='#e8d6c0', double=1, scatter=.8, trans=.8)
-PETAL = S('wax', 'petal', color='#f6f2ea'); LEAF = S('hedge', 'leaf', color='#3a5a2a', relief=False)
+PETAL = S('foliage', 'petal'); CORE = S('linen', 'core', color='#d8d0c4', wear=0, dirt=0)
 CHIPS = [S('plastic', f'chip{i}', color=c, rough=.4) for i, c in enumerate(['#a82020', '#1e6a40', '#202024', '#e0b020', '#5a3a90', '#d8d4c8'])]
 
 
@@ -196,19 +196,54 @@ def boulder(m, mat, c, s, seed, sub=5, rough=.25, cuts=7, strata=.02):
 
 
 ROCK = S('rock', 'big', color='#8a7464', scale=3)
+
+
+def butte(m, mat, R0, H, seed, na=160, nh=48, stretch=1.35):
+    """A weathered desert butte: talus skirt, stepped cliffs, vertical joints."""
+    o = Vector((seed * 3.3, seed * 1.7, 0)); t = bmesh.new(); rings = []
+    for j in range(nh + 1):
+        v = j / nh; ring = []
+        for i in range(na):
+            a = TAU * i / na; d = Vector((math.cos(a), math.sin(a), 0))
+            outline = 1 + .35 * noise.fractal(d * 1.1 + o, 1, 2, 3)
+            # profile: wide skirt, steep cliff, shoulder, upper cliff, crown
+            if v < .3: prof = 1.35 - v * 1.3
+            elif v < .62: prof = .96 - (v - .3) * .25
+            elif v < .7: prof = .88 - (v - .62) * 3
+            elif v < .9: prof = .64 - (v - .7) * .5
+            else: prof = .54 * (1 - (v - .9) / .1)
+            q = Vector((d.x * 2.2, d.y * 2.2, v * 1.6)) + o
+            joint = noise.ridged_multi_fractal(Vector((d.x * 4, d.y * 4, v * .8)) + o, 1, 2, 3, 1, 2) - 1
+            ph = v * 7 + noise.noise(q * .7) * .8; ledge = .035 * (ph - math.floor(ph))
+            fade = min(1, (1 - v) * 6)
+            rr = R0 * prof * outline * (1 + .2 * noise.fractal(q, 1, 2.1, 5) + .1 * joint * (1 if v > .25 else .3) - (ledge if v > .3 else 0) * fade)
+            rr = max(rr, .05)
+            px, pz = d.x * rr / R0, d.y * rr / R0
+            top = H * (1 + .3 * noise.noise(Vector((px * .8, pz * .8, 0)) + o * 2) * min(1, v * 1.5))
+            y = -2 + (top + 2) * v + (noise.fractal(Vector((px * 3, pz * 3, v * 3)) + o, 1, 2, 3) * H * .06 if v > .2 else 0)
+            ring.append(t.verts.new((d.x * rr * stretch + v * R0 * .15, y, d.y * rr)))
+        rings.append(ring)
+    for A, B in zip(rings, rings[1:]):
+        for i in range(na): t.faces.new((A[i], B[i], B[(i + 1) % na], A[(i + 1) % na]))
+    bmesh.ops.remove_doubles(t, verts=t.verts, dist=.01)
+    bmesh.ops.recalc_face_normals(t, faces=t.faces)
+    t.normal_update()
+    if sum(f.normal.y for f in t.faces) < 0: bmesh.ops.reverse_faces(t, faces=t.faces)
+    m.raw(t, mat, smooth=True, angle=50)
+
+
 m = Model('bigrock')
-boulder(m, ROCK, (0, 6, 0), (17, 20, 14), 3, 6)
-boulder(m, ROCK, (5, 17, -3), (9, 13, 8), 8, 5)
-boulder(m, ROCK, (-12, 3, 5), (10, 10, 9), 5, 5)
-boulder(m, ROCK, (13, 2, 6), (8, 7, 8), 11, 5)
-boulder(m, ROCK, (-4, 2, 13), (7, 5, 6), 14, 4)
-for i in range(22):
-    a = R.uniform(0, TAU); d = R.uniform(16, 26); s = R.uniform(.6, 2.6)
-    boulder(m, ROCK, (math.cos(a) * d, s * .3, math.sin(a) * d), (s, s * .8, s * .9), 20 + i, 2, cuts=4)
+butte(m, ROCK, 16, 32, 4, 200, 56)
+with m.push(16, 0, 6, ry=1.2): butte(m, ROCK, 8, 15, 9, 80, 28, 1.1)
+with m.push(-17, 0, -4, ry=2.5): butte(m, ROCK, 7, 11, 12, 80, 24, 1.2)
+for i in range(18):
+    a = R.uniform(0, TAU); d = R.uniform(19, 27); s = R.uniform(.5, 2.2)
+    boulder(m, ROCK, (math.cos(a) * d * 1.3, s * .2, math.sin(a) * d), (s, s * .75, s * .9), 20 + i, 2, cuts=4, strata=0)
 m.build()
+m = Model('butte_lo'); butte(m, ROCK, 15, 30, 7, 64, 20, 1.6); m.build()
 
 for i in range(2):
-    m = Model(f'crag{i}'); boulder(m, S('rock', 'crag'), (0, .3, 0), (1.3, 1.0, 1.0), 40 + i, 4, cuts=6); m.build()
+    m = Model(f'crag{i}'); boulder(m, S('rock', 'crag'), (0, .3, 0), (1.3, 1.0, 1.0), 40 + i, 3, cuts=6, strata=0); m.build()
 
 # creosote bush
 for i in range(2):
@@ -224,8 +259,8 @@ for i in range(2):
             m.grid(SL, 1, 1, lambda u, v, p=p, s1=s1, s2=s2: tuple(p + s1 * (u - .5) * 2 + s2 * (v - .5) * 2 * (1 - u * .7)))
     m.build()
 
-m = Model('fencepost'); FW = S('wood_dark', 'post', color='#5a4a3c', wear=2, dirt=1.5)
-m.tube(FW, [(0, -.2, 0), (.02, .5, 0), (-.01, 1.0, .02), (.03, 1.35, .01)], .08, seg=7, radii=[.09, .08, .075, .065])
+m = Model('fencepost'); FW = S('wood_dark', 'post', color='#4a3a2e', wear=2, dirt=1.5)
+m.tube(FW, [(0, -.2, 0), (.02, .5, 0), (-.01, 1.0, .02), (.03, 1.45, .01)], .1, seg=7, radii=[.12, .11, .1, .09])
 m.build()
 
 # =================================================================== wedding
@@ -244,23 +279,15 @@ m.build()
 
 
 def roseball(m, c, r, n, seed=0, lo=-1.0, size=None):
-    rnd = random.Random(seed); size = size or r * .3
-    m.ball(LEAF, c[0], c[1], c[2], r * .82, sub=1 if r < .3 else 2)
+    """A ball of roses: a soft core under overlapping cards that the view paints with blooms."""
+    rnd = random.Random(seed)
+    m.ball(CORE, c[0], c[1], c[2], r * .8, sub=1 if r < .3 else 2)
+    n = max(6, int(n * .75)); card = max(r * .75, (size or r * .3) * 2.6)
     for i in range(n):
         u = 1 - (1 - lo) * (i + .5) / n; a = i * 2.4; s = math.sqrt(max(0, 1 - u * u))
-        d = Vector((math.cos(a) * s, u, math.sin(a) * s)); p = Vector(c) + d * r * .88
-        t1 = d.orthogonal().normalized(); t2 = d.cross(t1); k = size * rnd.uniform(.8, 1.2)
-        # a cupped bloom: outer ring, inner ring, centre
-        vs = [tuple(p + d * k * .45)]; N = 6
-        for j in range(N):
-            an = TAU * j / N; vs.append(tuple(p + (t1 * math.cos(an) + t2 * math.sin(an)) * k * .6 + d * k * .5))
-        for j in range(N):
-            an = TAU * (j + .5) / N; vs.append(tuple(p + (t1 * math.cos(an) + t2 * math.sin(an)) * k * (1.05 if j % 2 else .9)))
-        fs = [(0, 1 + j, 1 + (j + 1) % N) for j in range(N)]
-        for j in range(N): fs.append((1 + j, 1 + N + j, 1 + (j + 1) % N)); fs.append((1 + (j + 1) % N, 1 + N + j, 1 + N + (j + 1) % N))
-        t = bmesh.new(); bv = [t.verts.new(v) for v in vs]
-        for f in fs: t.faces.new([bv[q] for q in f])
-        m.raw(t, PETAL, smooth=True, angle=180)
+        d = Vector((math.cos(a) * s, u, math.sin(a) * s))
+        jit = Vector((rnd.gauss(0, .35), rnd.gauss(0, .35), rnd.gauss(0, .35)))
+        m.leafcard(PETAL, Vector(c) + d * r * rnd.uniform(.82, .95), d + jit, card * rnd.uniform(.85, 1.15), rnd.uniform(0, 6))
 
 
 m = Model('roseball'); roseball(m, (0, 0, 0), .3, 46, 1, size=.085); m.build()
@@ -329,7 +356,7 @@ for i in range(14):
 m.build()
 
 # wedding cake
-m = Model('cake'); ICE = S('wax', 'icing', color='#f8f4ec')
+m = Model('cake'); ICE = S('wax', 'icing', color='#f8f4ec', wear=0, dirt=0, imperfections=0)
 m.lathe(CHROME, [(0, 0), (.2, 0), (.05, .05), (.05, .12), (.36, .14), (.36, .16), (0, .16)], seg=24)
 y = .16
 for i, r in enumerate((.32, .26, .2, .15, .1)):
