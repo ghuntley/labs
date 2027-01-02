@@ -1,0 +1,1 @@
+{"man":{"cls":{"body":{"c":"phone_c.webp","n":"phone_n.webp","o":"phone_o.webp"}},"bones":[["root",-1,0.0,0.0,0.0],["handset",0,0.0,0.135,-0.035]],"marks":{},"box":[-0.157,-0.003,-0.114,0.126,0.17,0.11],"blob":0.5,"tris":[9520,4284,1761],"geo":"phone.bin"},"used":["acg:Fabric036","acg:Metal032","acg:SurfaceImperfections003","font:cond","font:type"]}
