@@ -9,7 +9,7 @@ import arch
 
 CHAMFER.update({'early_bamboo', 'early_terry', 'early_damask', 'early_serape'})
 CUT = dict(pothos=0, fern=1, leaf=2, spider=3, frond=4, shrub=5, crack=6, splat=7, hole=8, weed=9, grille=10, mesh=11, flowers=12, fringe=13, tuft=14, solid=15)
-GRID = dict(posters=(4, 2), awards=(4, 4), canvasart=(2, 2), goods=(8, 8), misc=(4, 4), cut=(4, 4), rugs=(2, 1))
+GRID = dict(posters=(4, 2), awards=(4, 4), canvasart=(2, 2), goods=(8, 8), misc=(4, 4), cut=(4, 4), rugs=(2, 1), shop=(4, 4))
 MISC = dict(page=6, news=7, keys=8, burger=9, label=10, pizza=11, stereo=12, cork=13, clock=14, map=15)
 
 

@@ -691,7 +691,61 @@ def glowwin():
     a[bar] = F('#1a1612'); extkit.surface('early', 'early_glowwin', img(a), tile=0, emit=1.1)
 
 
-JOBS = dict(glowwin=glowwin, posters=posters, awards=awards, canvasart=canvasart, floorart=floorart, goods=goods, dairy=dairy, serape=serape, wallpaper=wallpaper, lane=lane,
+def shop():
+    """4 x 4 cells for the supermarket and the road: carton fronts, price cards, magazines, notices."""
+    c = 256; A = Image.new('RGB', (1024, 1024)); r = random.Random(31)
+    def cell(i, im): A.paste(im.resize((c, c), Image.LANCZOS), (i % 4 * c, i // 4 * c))
+    for i, (bg, fg, a, b) in enumerate((('#c8282a', '#fff4e0', 'HALF', '& HALF'), ('#3a8ad8', '#ffffff', 'NON', 'FAT'), ('#d8a020', '#4a2a10', 'FARM', 'CREAM'), ('#6a3a20', '#f0d8b0', 'CHOC', 'MILK'))):
+        im = Image.new('RGB', (200, 400), (246, 244, 236)); d = ImageDraw.Draw(im)
+        d.rectangle([0, 0, 200, 70], fill=C(bg)); text(d, (100, 36), 'MEADOW', 'ital', 34, C(fg), fit=180)
+        d.rectangle([0, 120, 200, 290], fill=C(bg)); text(d, (100, 170), a, 'heavy', 62, C(fg), fit=180); text(d, (100, 240), b, 'heavy', 62, C(fg), fit=180)
+        d.ellipse([60, 80, 140, 112], fill=C(bg)); text(d, (100, 330), 'ONE PINT', 'sans', 26, (60, 60, 60)); d.rectangle([0, 370, 200, 400], fill=C(bg))
+        cell(i, im)
+    for i, (bg, fg, a, b) in enumerate((('#f8e040', '#c81818', 'SALE', '99¢'), ('#ffffff', '#c81818', 'SPECIAL', '2/$3'), ('#f07020', '#ffffff', 'SAVE', '$1.49'), ('#f8e040', '#1a1a1a', 'DEAL', '69¢'))):
+        im = Image.new('RGB', (c, c), C(bg)); d = ImageDraw.Draw(im); d.rectangle([8, 8, c - 8, c - 8], outline=C(fg), width=6)
+        text(d, (128, 70), a, 'heavy', 60, C(fg), fit=210); text(d, (128, 165), b, 'heavy', 96, C(fg), fit=215); cell(4 + i, im)
+    for i, (bg, fg, a) in enumerate((('#e8e0d0', '#c01818', 'WEEKLY'), ('#20407a', '#f0c020', 'STARS!'), ('#e85a90', '#ffffff', 'GLAM'), ('#2a6a40', '#f8f0d0', 'BOWL'))):
+        im = Image.new('RGB', (200, 260), C(bg)); d = ImageDraw.Draw(im)
+        person(d, 110, 330, 280, r.choice(['#3a5a8a', '#c8a040', '#8a2a2a']), hair=r.choice(['#3a2a1a', '#c8a060']), long=i % 2 == 0)
+        text(d, (100, 34), a, 'heavy', 50, C(fg), fit=185, stroke_width=2, stroke_fill=(0, 0, 0))
+        for k in range(3): d.rectangle([12, 110 + k * 26, 70 - k * 8, 124 + k * 26], fill=C(fg))
+        cell(8 + i, im)
+    im = Image.new('RGB', (c, c), (20, 20, 20)); d = ImageDraw.Draw(im)  # 12 register display
+    text(d, (128, 70), '0.69', 'mono', 90, (90, 255, 160))
+    for k in range(20): d.rounded_rectangle([20 + k % 5 * 45, 140 + k // 5 * 28, 55 + k % 5 * 45, 162 + k // 5 * 28], 4, fill=(200, 200, 190) if k % 5 < 4 else (220, 80, 60))
+    cell(12, im)
+    im = Image.new('RGB', (c, c), (150, 30, 24)); d = ImageDraw.Draw(im)  # 13 jerky
+    d.polygon([(0, 90), (128, 60), (256, 90), (256, 256), (0, 256)], fill=(90, 40, 20)); text(d, (128, 40), 'RANCH', 'heavy', 50, (250, 220, 150))
+    text(d, (128, 140), 'JERKY', 'heavy', 70, (250, 220, 150), fit=230); text(d, (128, 210), 'BEEF', 'serif', 40, (240, 180, 80)); cell(13, im)
+    im = Image.new('RGB', (c, c), (240, 190, 20)); d = ImageDraw.Draw(im)  # 14 warning
+    d.rectangle([10, 10, 246, 246], outline=(20, 20, 20), width=8); text(d, (128, 90), 'NARROW', 'heavy', 50, (20, 20, 20), fit=210); text(d, (128, 160), 'BRIDGE', 'heavy', 50, (20, 20, 20), fit=210); cell(14, im)
+    im = Image.new('RGB', (c, c), (240, 240, 235)); d = ImageDraw.Draw(im)  # 15 notice
+    text(d, (128, 50), 'CHECKS', 'heavy', 50, (180, 20, 20), fit=220); text(d, (128, 110), 'WELCOME', 'heavy', 46, (30, 30, 30), fit=220)
+    for k in range(5): d.rectangle([40, 150 + k * 18, 216 - (k % 2) * 40, 158 + k * 18], fill=(90, 90, 90))
+    cell(15, im)
+    flat('shop', grain(A, .03), .45, 'glaze')
+
+
+def shelves():
+    """Packed grocery shelving for the far aisles, 1024 x 512: four shelves."""
+    w, h = 1024, 512; r = random.Random(8); im = Image.new('RGB', (w, h), (40, 38, 36)); d = ImageDraw.Draw(im)
+    pal = ['#c02828', '#e0a820', '#2050a8', '#2a8a48', '#e06820', '#e8e4d8', '#70308a', '#2098a8', '#d85a88', '#6a3a20', '#e8d040', '#18306a']
+    for row in range(4):
+        y1 = (row + 1) * 128 - 12; x = 0
+        while x < w:
+            col, col2 = C(r.choice(pal)), C(r.choice(pal)); ww = r.choice([22, 28, 36, 48]); hh = r.randint(60, 108) if ww > 30 else r.randint(40, 52)
+            for _ in range(r.randint(3, 8)):
+                for s in range(1 if hh > 60 else 2):
+                    yb = y1 - s * (hh + 2); d.rectangle([x, yb - hh, x + ww - 2, yb], fill=col); d.rectangle([x + 3, yb - hh * .7, x + ww - 5, yb - hh * .4], fill=col2)
+                    d.rectangle([x + 5, yb - hh * .9, x + ww - 7, yb - hh * .8], fill=(250, 250, 245)); d.line([(x + ww - 2, yb - hh), (x + ww - 2, yb)], fill=(20, 20, 20), width=2)
+                x += ww
+        d.rectangle([0, y1, w, y1 + 12], fill=(220, 218, 210))
+        for t in range(0, w, 70): d.rectangle([t + 10, y1 + 2, t + 34, y1 + 10], fill=(250, 220, 60))
+    a = arr(im); y = (np.arange(h) % 128) / 128.; a = a * (.6 + .4 * np.clip(y * 2.5, 0, 1))[:, None, None]
+    flat('shelves', img(a), .5, 'glaze')
+
+
+JOBS = dict(shop=shop, shelves=shelves, glowwin=glowwin, posters=posters, awards=awards, canvasart=canvasart, floorart=floorart, goods=goods, dairy=dairy, serape=serape, wallpaper=wallpaper, lane=lane,
             swirl=marbleball, records=records, gauges=gauges, misc=misc, rugs=rugs, cut=cutouts, mirror=looking, scans=scans, photos=photos)
 if __name__ == '__main__':
     for k, f in JOBS.items():

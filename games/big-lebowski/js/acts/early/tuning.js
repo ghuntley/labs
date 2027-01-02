@@ -1,0 +1,40 @@
+// Feel values for the early chapters' set pieces. Units are in the names.
+export const K = {
+  // shared
+  bufferMs: 180, mercySec: 1.2, reactSec: 1.6, keyLight: 0.2,
+
+  // the tumbleweed
+  weedSpeedMps: 9, weedGustMps: 15, weedAccelPerSec: 1.6, weedSteerMps: 7, weedSteerPerSec: 6, weedRadiusM: 0.45,
+  weedHopM: 1.5, weedHopSec: 0.38, weedFallMul: 1.3, weedCutMul: 0.55, weedCoyoteMs: 120, weedBounce: 0.35,
+  weedHurtMul: 0.7, weedPickMul: 1.8, weedBumpKeep: 0.45, weedCamDistM: 4.2, weedCamHeightM: 1.5, weedCamPerSec: 5, weedStreetMps: 11,
+
+  // the dunking
+  dunkHoldSec: 1.6, dunkRisePerSec: 0.9, dunkSinkPerSec: 0.35, dunkPerPress: 0.09,
+
+  // keeping cool under a tirade
+  coolDrainPerSec: 0.07, coolGainPerSec: 0.3, coolJab: 0.22, coolJabHeld: 0.07,
+
+  // flight over the city
+  flySpeedMps: 34, flyBoostMps: 52, flyStrafeMps: 16, flyClimbMps: 11, flyRespPerSec: 3.2, flyBankRad: 0.6, flySpanM: 26, flyRiseM: 12,
+  flyRingM: 5.5, flyRingGapM: 85, flyRings: 12, flyLeadM: 30, flyCamDistM: 6.5, flyWeightMps: 5,
+
+  // inside the rolling ball
+  ballSpeedMps: 9, ballSteerMps: 4.5, ballHalfM: 3.2, ballLenM: 190, ballSpinPerM: 0.55, ballRadiusM: 1.6,
+
+  // the night drive
+  driveCruiseMps: 24, driveMaxMps: 34, driveLaneM: 3.6, driveSteerMps: 8, driveSteerPerSec: 5, driveNearM: 3.2,
+  throwLeadSec: 1.3, throwGoodMs: 320, throwPerfectMs: 120,
+  wrestleSec: 9, wrestlePullPerSec: 1.5, wrestlePushPerSec: 4.2, wrestleDampPerSec: 2.2, wrestleZone: 0.45, wrestleSpeedMps: 13,
+
+  // dodging the painter
+  swoopWarnSec: 1.1, swoopSec: 1.3, swoopLaneM: 1.5, swoopMoveSec: 0.16, swoopPasses: 5,
+
+  // the bluff
+  bluffSec: 7, bluffDriftPerSec: 0.9, bluffPushPerSec: 3.0, bluffZone: 0.38, bluffJoltPerSec: 1.1, bluffDrainPerSec: 0.25, bluffGainPerSec: 0.16,
+
+  // piecing it together
+  clueTries: 2, dialGapSec: 0.25,
+
+  // the stakeout walk and the Beetle
+  crankSec: 2.2,
+};
