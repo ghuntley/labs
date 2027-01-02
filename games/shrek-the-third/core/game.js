@@ -262,7 +262,7 @@ export class Game {
   spill(pos, n = 5) { for (let i = 0; i < n; i++) { const a = this.rand() * 6.283, s = this.rand.range(1.5, 3.5); this.pickup(pos, { pos, vel: [Math.sin(a) * s, this.rand.range(4, 7), Math.cos(a) * s], delay: 0.4, magnet: 4 }); } }
   collect(p) {
     if (p.got) return; p.got = true; this.pickups.delete(p.id);
-    if (p.kind === 'coin') { this.stats.coins++; this.streak = this.realTime - (this.coinAt ?? -9) < 0.8 ? Math.min(12, (this.streak || 0) + 1) : 0; this.coinAt = this.realTime; this.sfx('coin', { rate: 2 ** (this.streak / 12), vol: 0.6 }); this.score(p.value, 'coin'); }
+    if (p.kind === 'coin') { this.stats.coins++; this.streak = this.realTime - (this.coinAt ?? -9) < 0.8 ? Math.min(7, (this.streak || 0) + 1) : 0; this.coinAt = this.realTime; this.sfx('coin', { rate: 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][this.streak] / 12), vol: 0.6 }); this.score(p.value, 'coin'); }
     else if (p.kind === 'secret') { this.found.add(p.key); this.stats.secrets++; this.sfx('secret'); this.toast(p.text, 3); this.score(p.value, 'secret'); this.fx('sparkle', { pos: p.pos, scale: 1.5 }); }
     else if (p.kind === 'heart') { this.play?.heal(p.heal ?? 30); this.sfx('heal'); }
     else { this.sfx(p.sfx || 'pickup'); if (p.value) this.score(p.value, 'pickup'); }
@@ -332,8 +332,8 @@ export class Game {
   lineDur(l) { return (l.id && this.env.voice?.(l.pack || this.chapter?.id, l.id)) || l.dur || lineSeconds(l.text); }
   speaker(l, o = {}) {
     const want = o.actor || l.actor; if (want) return this.actor(want);
-    const a = this.actors.get(l.who); if (a) return a;
     for (const x of this.actors.values()) if (x.data.voice === l.who) return x;
+    const a = this.actors.get(l.who); if (a && !a.data.voice) return a;
     for (const x of this.actors.values()) if (x.cast === l.who && !x.data.voice) return x;
     return null;
   }

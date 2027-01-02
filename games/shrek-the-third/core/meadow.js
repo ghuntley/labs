@@ -1,8 +1,8 @@
 // A fixed test chapter used by automated checks. Not part of the story.
-const L = (who, text, emo = 'happy') => ({ who, text, emo, int: 0.6, dir: 'test' });
+import lines from '../play/lines/meadow.js';
 export default {
   id: 'meadow', mode: true, sets: ['meadow'], cast: ['shrek', 'donkey', 'pirate'],
-  lines: { 'm.1': L('donkey', 'Morning! Lovely day for a stroll through the meadow.'), 'm.2': L('shrek', 'It was lovely a minute ago.', 'annoyed') },
+  lines,
   beats: [
     { id: 'walk', title: 'Stroll', set: 'meadow', async run(g) {
       const s = g.hero('shrek', 'start'); g.spawn('donkey', 'friend', { follow: s });
