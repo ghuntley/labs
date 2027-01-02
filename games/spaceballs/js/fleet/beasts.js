@@ -40,7 +40,7 @@ function flames(spots, w, h) {
 export async function statue(V, p) {
   const R = await rig('fleet/statue', opts('statue', p, { surf: { unit: 2, grime: 1, dust: 0.4, dustC: 0x8a8070, low: 0.5, dao: 0.6, relief: 1 }, lodK: 12 }));
   const P = R.parts, M = R.md.meta.marks, S = bank({ door: F.idolDoorS, eyes: F.idolEyesS });
-  const fire = flames(['eyeL', 'eyeR'].map(k => [M[k][0], M[k][1] - 0.2, M[k][2] - 0.05]), 0.3, 1.1);
+  const fire = flames(['eyeL', 'eyeR'].map(k => [M[k][0], M[k][1] - 0.2, M[k][2] - 0.05]), 0.42, 1.7);
   R.root.add(fire);
   let light = null;
   const mid = new THREE.Vector3(0, M.eyeL[1], M.eyeL[2] + 1.2);
@@ -57,7 +57,7 @@ export async function statue(V, p) {
       R.chan[3] = seg(d, 0.1, 0.8);
       const e = S.eyes, k = 1 + F.flameK * fl * (Math.sin(t * F.flameHz) * 0.6 + Math.sin(t * F.flameHz * 2.3 + 1) * 0.4);
       P.eyes.visible = fire.visible = e > 0.01; R.chan[1] = e * k;
-      fire.userData.u.uF.value.z = e; fire.userData.u.uF.value.w = 1.5 * e * k;
+      fire.userData.u.uF.value.z = e; fire.userData.u.uF.value.w = 2.2 * e * k;
       if (e > 0.01 && !light && V.R?.fxLight) light = V.R.fxLight(0xff6020, 0, F.flameLightM * p.scale);
       if (light) { if (e <= 0.01) { light.off(); light = null; } else { light.i = F.flameLightK * e * k; R.root.localToWorld(light.pos.copy(mid)); } }
       R.lod(V, p);

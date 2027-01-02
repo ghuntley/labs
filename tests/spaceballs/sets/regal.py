@@ -235,8 +235,20 @@ def vestibule(m, w, h, d=4, fl=None, wl=None, c='#fff0d8', e=1.5):
     fl = fl or marble('#c8c0b0'); wl = wl or plaster('#d8ccb8')
     with m.shell():
         m.room(-w / 2, -d, w / 2, 0, h, fl, wl, wl, {'n': [(-w / 2, w / 2, 0, h)]})
-        m.rect(glow(c, e, chan=7), (0, h * .5, -d + .03), w * .8, h * .85)
-    m.light((0, h * .5, -d * .5), c, 1.5, d + 4, ch=7)
+        # a panelled antechamber with a sunlit window at its end
+        wood = OAK2
+        for (px, pz, yaw, L_) in ((0, -d, 0, w), (-w / 2, -d / 2, 90, d), (w / 2, -d / 2, -90, d)):
+            with m.at((px, 0, pz), (0, yaw, 0)):
+                wainscot(m, L_, 1.0, OAK, wood); moulding(m, wood, L_, h - .25, 'crown')
+                if yaw and d >= 3:
+                    picture(m, 'portrait', (0, min(2.2, h * .55), .02), .8, 1.05, frame=GILT, t=.08, v=3 if yaw > 0 else 4)
+                    sconce(m, (L_ * .3, 2.0, .02))
+        ww = min(w * .5, 1.8); wh = h - 1.6
+        archwin(m, (0, 1.25, -d + .05), ww, wh, 'round', glow(c, e, chan=7), wood, .12, 3, 4, wood)
+        if w > 3:
+            for s in (-1, 1): m.drape(VELV('#7a1424'), (s * (ww / 2 + .15), -d + .3), (s * (ww / 2 + .75), -d + .3), 0, h - .3, 4, .06)
+        m.floor(RUN(), -w * .25, -d, w * .25, 0, .012)
+    m.light((0, h * .5, -d * .5), c, 1.2, d + 4, ch=7)
 
 
 def bust(m, p, s=1., mt=None, yaw=0, seed=0):

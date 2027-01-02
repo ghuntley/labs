@@ -15,7 +15,7 @@ export const F = {
   // small craft and props
   lidS: 0.6, lidOpenRad: 1.85, hatchOpenRad: 1.9, flagHz: 9, flagRad: 0.25, wheelRM: 0.14, wheelMaxM: 2,
   // the idol
-  idolDoorS: 1.5, idolEyesS: 0.5, idolDoorM: 1.75, idolShakeM: 0.015, idolShakeHz: 31, flameHz: 11, flameK: 0.25, flameLightK: 14, flameLightM: 9,
+  idolDoorS: 1.5, idolEyesS: 0.5, idolDoorM: 1.75, idolShakeM: 0.015, idolShakeHz: 31, flameHz: 11, flameK: 0.25, flameLightK: 20, flameLightM: 9,
   // horse gait: the rider's bob in anim/loops.js runs at |sin(t * 7)|, so the stride keeps step with it
   gallopHz: 2.23, walkHz: 1.1, breathHz: 0.35, gaitS: 0.4, strideRad: 0.62, kneeRad: 1.1, gallopBobM: 0.05, gallopPitchRad: 0.06,
   nodRad: 0.12, tailRad: 0.3, walkMinMS: 0.4, gallopMinMS: 5,
