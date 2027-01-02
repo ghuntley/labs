@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, statSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BUDGET, OWNERS, ACTS, pathsOf } from './owners.mjs';
+import { BUDGET, OWNERS, ACTS, pathsOf, areasOf } from './owners.mjs';
 import * as C from '../../games/the-hangover/js/core/catalog.js';
 import { CHAPTERS } from '../../games/the-hangover/js/core/chapters.js';
 import shared from '../../games/the-hangover/js/core/shared.js';
@@ -15,7 +15,7 @@ import { GAMES } from '../../games/the-hangover/js/play/index.js';
 import { CLIP_INFO } from '../../games/the-hangover/js/people/clips.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const only = process.env.ONLY, mine = o => !only || only === o;
+const only = process.env.ONLY, mine = o => !only || areasOf(only).includes(o);
 const walk = d => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)])) : []);
 
 // Words that break the content rules for this adaptation.
