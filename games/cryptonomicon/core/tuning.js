@@ -21,6 +21,7 @@ export const T = {
   // light
 
   // rooms
+  artGlowK: 1.6, artAlbedoK: 0.85,
 
   // land
 
