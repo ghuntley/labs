@@ -123,8 +123,8 @@ export class Restrain extends Play {
     if (this.grip <= 0 && !this.spent) { this.spent = true; g.sfx('breath'); g.toast('Your grip gave. Let go for a moment', 'bad'); }
     this.v = clamp(this.v + d * dt, 0, 1);
     this.k = damp(this.k, this.v, 8, dt); this.place();
-    this.prompt = this.warn > 0 && !this.braced ? (inp.held ? 'Let go, grab again!' : 'Grab now!') : this.spent ? 'Let go' : inp.held ? '' : 'Hold on';
-    g.show({ k: 'power', v: this.v, lo: 0.97, hi: 1, label: this.braced ? 'Braced!' : this.warn > 0 ? 'He winds up. Brace!' : this.surge > 0 ? 'He lunges!' : 'Hold him back' });
+    this.prompt = this.warn > 0 && !this.braced ? (inp.held ? 'Let go, regrab!' : 'Grab now!') : this.spent ? 'Let go' : inp.held ? '' : 'Hold on';
+    g.show({ k: 'power', v: this.v, lo: 0.97, hi: 1, label: this.braced ? 'Braced!' : this.warn > 0 ? 'Brace now!' : this.surge > 0 ? 'He lunges!' : 'Hold him back' });
     g.meter('grip', 'Grip', this.grip, { kind: this.grip < 0.3 ? 'bad' : 'good' });
     if (this.v >= 1) { g.sfx('good'); this.finish(clamp(0.5 + 0.5 * (this.surges ? this.braces / this.surges : 1), 0.4, 1), {}, 0.3); }
     else if (this.v <= 0) this.lose(this.o.why || 'He got loose');

@@ -86,6 +86,8 @@ class Reach extends Play {
 // The dash, with narration riding over it. Cramps come round often enough to matter, and the clock is tighter.
 class Run extends Dash {
   static id = 'dash';
+  // Passers-by are always strangers: nobody already in the scene is borrowed for the crowd.
+  cast(who, at, o = {}) { return super.cast(who, at, o.extra ? { ...o, fresh: true } : o); }
   start() {
     super.start(); if (this.o.lines) narrate(this, this.o.lines);
     if (!this.o.sec) this.sec = this.left = this.easier(Math.ceil(this.len / this.speed * N.dashSlack + N.dashPadSec), 0.6);
@@ -233,7 +235,7 @@ export default chapter({ id: 'method', lines, games: { lay: Lay, reach: Reach, r
       const works = (x, z, ry) => { g.prop('g_barrier', [x, z, ry], { solid: [1.1, 0.25, 1] }); g.prop('cone', [x - 1.3 * Math.cos(ry), z + 1.3 * Math.sin(ry) + 0.6]); g.prop('cone', [x + 1.3 * Math.cos(ry), z - 1.3 * Math.sin(ry) - 0.6]); };
       works(7.9, 27, 0); works(6.2, 46, 0);
       yield g.play('run', { goal: 'Try the snooker club', to: 'snooker', stumble: true, stumbleText: 'Cramp!', meter: 'Pressure', crowd: 14, speed: N.dashMps, why: 'Too late. Far too late.', lines: 'dreamEnd', barks: { cramp: 'crampBarks', bump: 'streetFolk' } });
-      me.place([7.0, 58, PI / 2], 'nervous');
+      me.place([7.0, 58, PI / 2], 'nervous'); b.place([8.4, 58, -PI / 2], 'arms');
       yield cover(g, 'closed2', { man: [camOn(g, b, { a: 0.5, d: 1.5, h: -0.3, fov: 40 }), camOn(g, b, { a: 0.4, d: 1.1, fov: 34 })], renton: camOn(g, me, { a: -0.6, d: 1.3, fov: 38 }) });
       yield over(g, 'bookies', camAt([2.5, 1.8, -24], [9, 2.6, -40], 34, { fovTo: 18, to: [2.8, 1.8, -25], dur: 2.5, dof: 0 }));
       // the pavement ahead is dug up, so it is over the road and back again

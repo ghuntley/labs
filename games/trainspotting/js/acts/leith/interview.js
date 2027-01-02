@@ -70,20 +70,23 @@ class Patter extends Play {
     if (this.fill >= 1) { g.sfx('perfect'); this.finish(clamp(1 - this.out / this.sec, 0.4, 1), {}, 0.4); }
     else if (this.out > this.easier(N.patterGraceSec)) this.lose(this.v > this.hi ? 'Spud boiled over' : 'Spud lost the thread');
   }
-  word() { if (this.words.length < 4) { const n = this.n++; this.words.push({ i: (n + (this.o.cut || 0) * 3) % WORDS.length, t: 0, s: (n % 2 ? 1 : -1) * this.r(0.9, 1.1), u: [0.0, 0.25, -0.2, 0.12][(n >> 1) % 4] }); } }
+  word() { if (this.words.length < 4) { const n = this.n++; this.words.push({ i: (n + (this.o.cut || 0) * 3) % WORDS.length, t: 0, s: n % 2 ? 1 : -1, j: this.r(0, 0.06), u: [0.0, 0.3, -0.25, 0.15][(n >> 1) % 4] }); } }
   end_() { for (const p of this.o.panel || []) p.form = null; this.me.rate = 1; }
   auto() { const mid = (this.lo + this.hi) / 2; if (this.v < mid - 0.05) this.hold = true; else if (this.v > mid + 0.05) this.hold = false; return { held: !!this.hold, act: !!this.hold && !this.was ? (this.was = true) : (this.was = !!this.hold, false) }; }
   draw(kit) {
     const cols = ['#ffd23f', '#ff7a3d', '#7fe0ff', '#ff8ac0'];
-    const cards = WORDS.map((w, i) => { const s = label(kit, w, { w: 0.6, h: 0.15, fg: cols[i % 4], font: 'italic 900' }); s.mesh.visible = false; s.mesh.material.depthTest = false; return s.mesh; });
+    const cards = WORDS.map((w, i) => { const s = label(kit, w, { w: 0.6, h: 0.15, fg: cols[i % 4], font: 'italic 900', edge: 'rgba(20,10,10,0.85)', px: 384 }); s.mesh.visible = false; s.mesh.material.depthTest = false; return s.mesh; });
+    // pinned toward the left and right edges of the frame, whatever the shot
+    for (const c of cards) { c.frustumCulled = false; c.onBeforeRender = (r, s, cam) => {
+      const w = c.userData.w; if (!w) return;
+      const D = 1, hh = Math.tan(cam.fov * PI / 360) * D, hw = hh * cam.aspect, wide = Math.min(hw * 2 * N.patterWordWidth, hh), k = wide / 0.6;
+      const u = w.t / 1.6, x = w.s * (hw - wide * 0.55 - hw * (0.04 + w.j) + wide * 0.06 * (u - 0.5));
+      c.position.set(x, hh * (w.u + u * 0.15), -D).applyMatrix4(cam.matrixWorld); c.quaternion.copy(cam.quaternion); c.rotateZ(w.s * 0.1);
+      c.scale.setScalar(k * Math.min(1, w.t * 6) * (0.85 + u * 0.15)); c.updateMatrixWorld(true);
+    }; }
     return { update: () => {
       for (const c of cards) c.visible = false;
-      const me = this.me, cam = kit.camera.position, a = Math.atan2(cam.x - me.x, cam.z - me.z), rx = Math.cos(a), rz = -Math.sin(a);
-      for (const w of this.words) {
-        const c = cards[w.i], u = w.t / 1.6, side = w.s * (0.5 + u * 0.3);
-        c.visible = true; c.position.set(me.x + rx * side, 1.15 + w.u + u * 0.2, me.z + rz * side); c.lookAt(cam); c.rotateZ(w.s * 0.12);
-        c.scale.setScalar(Math.min(1, w.t * 6) * (0.8 + u * 0.4)); c.material.opacity = clamp((1 - u) * 3, 0, 1);
-      }
+      for (const w of this.words) { const c = cards[w.i]; c.visible = true; c.userData.w = w; c.material.opacity = clamp((1 - w.t / 1.6) * 3, 0, 1); }
     }, dispose: () => dispose(kit) };
   }
 }

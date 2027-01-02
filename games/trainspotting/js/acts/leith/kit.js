@@ -12,7 +12,7 @@ export const N = {
   chatterMinSec: 6, chatterMaxSec: 11,
   choiceSec: 8,
   // keeping a hundred worries at bay
-  worrySec: 22, worryEverySec: 1.0, worrySpeed: 0.42, worryZone: 0.2, worryCoolSec: 0.15, worryShutSec: 0.7,
+  worrySec: 22, worryEverySec: 1.0, worrySpeed: 0.42, worryZone: 0.2, worryCoolSec: 0.15, worryShutSec: 0.7, redGlareK: 0.4,
   // the goalkeeper's one save
   saveShots: 3, saveFlightSec: 1.1, saveReachM: 1.0, saveMps: 5.5,
   // bracing in the wall
@@ -29,7 +29,7 @@ export const N = {
   // Rex bolts
   boltMps: 6.5, leadM: 1.7,
   // Spud's runaway patter
-  patterSec: 8, patterTap: 0.07, patterRisePerSec: 0.42, patterDrainPerSec: 0.3, patterZone: 0.42, patterDrift: 0.14, patterCutSec: 2.8, patterGraceSec: 7, patterWordSec: 0.6, patterBarkGapSec: 0.8,
+  patterSec: 8, patterTap: 0.07, patterRisePerSec: 0.42, patterDrainPerSec: 0.3, patterZone: 0.42, patterDrift: 0.14, patterCutSec: 2.8, patterGraceSec: 7, patterWordSec: 0.6, patterWordWidth: 0.2, patterBarkGapSec: 0.8,
   // the tightrope of an interview
   ropeKeen: 0.45, ropeZone: 0.4, ropeChoiceSec: 14,
   // the falling glass
@@ -263,10 +263,11 @@ export const pickOne = (g, L) => L[Math.floor(g.rand() * L.length) % L.length];
 // ---- drawing helpers (browser only)
 export function dispose(kit) { kit.root.traverse(o => { if (o.isMesh && !o.userData.m) { o.geometry?.dispose(); const m = o.material; if (m) { m.map?.dispose(); m.dispose?.(); } } }); }
 // A flat card of text that always faces the camera.
-export function label(kit, text, { w = 1, h = 0.3, fg = '#ffffff', bg = 'rgba(0,0,0,0)', font = 'bold', px = 256 } = {}) {
+export function label(kit, text, { w = 1, h = 0.3, fg = '#ffffff', bg = 'rgba(0,0,0,0)', font = 'bold', px = 256, edge = null } = {}) {
   const s = kit.screen(w, h, px); const c = s.ctx, W = s.canvas.width, H = s.canvas.height;
   c.fillStyle = bg; c.fillRect(0, 0, W, H); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
   let f = H * 0.6; c.font = `${font} ${f}px Arial, sans-serif`; const m = c.measureText(text).width; if (m > W * 0.92) { f *= W * 0.92 / m; c.font = `${font} ${f}px Arial, sans-serif`; }
+  if (edge) { c.lineJoin = 'round'; c.lineWidth = f * 0.22; c.strokeStyle = edge; c.strokeText(text, W / 2, H / 2); }
   c.fillText(text, W / 2, H / 2); s.tex.needsUpdate = true; s.mesh.material.transparent = true; s.mesh.material.depthWrite = false; s.mesh.material.side = 2; s.mesh.renderOrder = 8;
   return s;
 }
