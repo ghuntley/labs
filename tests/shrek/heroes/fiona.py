@@ -1,28 +1,21 @@
 """Fiona: gown, bride, ogre and ogrebride."""
 import sys, os, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kit'))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'faces'))
 from hero import *
 from tailor import *
 from groom import *
 from scipy import ndimage
+from likeness import seat_on, graft, even_edge
+import locks
+import fiona_head as HD
+import fiona_hair
 
-SKIN, OSKIN = '#d6a084', '#7f8a2e'
+SKIN, OSKIN = HD.SKIN, '#7f8a2e'
 HAIR, HAIR2, HAIRD = '#5a2412', '#7c3a1c', '#34140c'
 GREEN, GOLD = '#1a4a20', '#a8843a'
 EYE = dict(iris='#4a6e62', iris2='#8a9c7c', pupil=0.42, white='#e4dccf')
 BROW = '#7a4024'
-
-SHAPE = '''
-head/head-invertedtriangular 0.5, head/head-oval 0.5, head/head-round 0.2, head/head-age -0.5,
-chin/chin-width -0.3, chin/chin-height -0.35, chin/chin-bones -0.3,
-cheek/*-cheek-bones 0.35, cheek/*-cheek-volume 0.5,
-nose/nose-scale-horiz -0.4, nose/nose-scale-vert -0.35, nose/nose-scale-depth -0.25, nose/nose-volume -0.4, nose/nose-point-up 0.25, nose/nose-hump -0.4,
-mouth/mouth-upperlip-volume 0.5, mouth/mouth-lowerlip-volume 0.6, mouth/mouth-cupidsbow 0.5, mouth/mouth-angles-up 0.25, mouth/mouth-trans-up 0.3,
-eyes/*-eye-scale 1.7, eyes/*-eye-height2 0.5, eyes/*-eye-corner2-up 0.5, eyes/*-eye-bag -0.6, eyes/*-eye-trans-out 0.5,
-eyebrows/eyebrows-trans-up 0.3,
-torso/measure-waist-circ -0.5, torso/measure-shoulder-dist -0.2, neck/measure-neck-circ -0.3,
-hands/*-hand-fingers-diameter -0.4
-'''
 
 OSHAPE = '''
 head/head-fat 1.0, head/head-round 1.0, head/head-age -1.0,
@@ -38,21 +31,30 @@ hands/*-hand-fingers-diameter 1.5, hands/*-hand-fingers-distance 0.5, hands/meas
 '''
 
 
+_seats = {}
+
+
+def seat(og=False):
+    if og not in _seats:
+        c, I = HD.clay(); K = I['K']
+        _seats[og] = seat_on(K.P, c, K.at, K.s, fade=(-0.165, -0.135), k=0.01, cell=0.004, box=0.2, low=-0.36)
+    return _seats[og]
+
+
+def yoke(H, og=False):
+    return seat(og).yoke(H, drop=0.035, rows=6, tuck=0.003, lift=0.001, spread=0.2)
+
+
 def human():
-    P = Person({**mh.macro(0, ideal=1, weight=-0.1), **mh.spec(SHAPE)}, h=1.68, prop=dict(head=1.08))
-    centre_trunk(P, 1.55)
-    tidy_ears(P)
-    k = P.hk; L = lambda n: (P.lm(n) - P.o) / k
-    b0 = P.v.copy(); W = P.head_warp()
-    shape_profile(W, [(0.12, 1.0), (0.04, 1.02), (0.0, 1.03), (-0.03, 1.04, 1, 1, 0.001), (-0.06, 1.01, 1, 1, 0.003), (-0.09, 0.96, 1, 1, 0.005), (-0.11, 0.95, 1, 1, 0.005), (-0.16, 1.0)], below=(-0.12, -0.2))
-    W.move(L('cheekin') + [0.012, 0.004, 0], (0.04, 0.035, 0.045), (0.002, 0.001, 0.003))
-    W.scale(L('seam') + [0, 0, -0.005], (0.05, 0.03, 0.04), (1.05, 1.03, 1.0))
-    head_only(P, W); rigid_eyes(P, b0, 1.2, 2.4)
-    soften_face(P, 0.8, 8)
-    settle_rig(P)
-    soft_frames(P); set_rest(P, {'eyeBlink%': 0.04, 'mouthSmile%': 0.08})
-    express(P, gain=dict(smile=0.95, browUp=1.0, browDown=1.0, browIn=1.0, wide=0.6, squint=0.7, sneer=0.6, jawOpen=0.9, stretch=0.7, upperUp=0.8, lowerDown=0.7, cheek=0.8))
+    P = HD.body(); settle_rig(P); S = seat()
+    y = S.at[1]
+    S.settle(P, y - 0.20, y - 0.115, 0.3, wide=(0.07, 0.12))
     return P, None
+
+
+def head(P, og=False):
+    S = seat(og)
+    return graft('fiona_head', P, S, lambda prep: HD.portrait(1.1, prep), lambda H: yoke(H, og), faceR=0.185, reach=0.2)
 
 
 def olayout():
@@ -123,8 +125,8 @@ def skin(P, og, scalp=None):
     if og:
         return Skin(P, OSKIN, tex='young_caucasian_female2', detail=0.4, chroma=0.15, warm=0.15, lip='#a8705a', lipw=0.75, blush='#b08a44', blushw=0.45,
                     lid='#8a7a40', lidw=0.4, liner='#2a1a10', linerw=0.75, lowliner=0.3, socket=0.12, browc=BROW, broww=0.85, nail='#c0b080', mottle=0.04, extra=ospots, rough=0.08, scalp=scalp)
-    return Skin(P, SKIN, tex='young_caucasian_female2', detail=0.35, chroma=0.4, warm=0.4, lip='#b4645c', lipw=0.65, blush='#dc7c6c', blushw=0.35,
-                lid='#b07a68', lidw=0.3, liner='#3a2014', linerw=0.6, lowliner=0.15, socket=0.05, freckles=0.35, freckc='#a06040', browc=BROW, broww=0.75, nail='#e0a8a0', mottle=0.02, scalp=scalp)
+    return Skin(P, SKIN, tex='young_caucasian_female2', detail=0.35, chroma=0.4, warm=0.4, lip=None, blush='#d47a6c', blushw=0.0, linerw=0, lowliner=0, socket=0,
+                nail='#dca49a', mottle=0.02, extra=even_edge(seat(), SKIN))
 
 
 def face(og):
@@ -133,10 +135,7 @@ def face(og):
                     teeth=dict(n=7, col='#ece2c8', size=1.0, jitter=0.04, square=0.55, drop=0.001, back=0.002),
                     lash=dict(length=0.6, col='#2a160c', lower=0.2, curl=0.6, liner=1.1),
                     brow=dict(pts=[(-0.022, 0.02), (-0.006, 0.027), (0.012, 0.029), (0.027, 0.019)], w=0.003, col=BROW, taper=(0.9, 1.0, 0.3), count=0, length=2.2, hairs=500))
-    return dict(eye=EYE, iris=0.52, look=dict(scatter=[1.0, 0.45, 0.32], accent=GOLD),
-                teeth=dict(n=7, col='#e8e0d0', size=1.0, square=0.6, width=1.1, back=0.0015),
-                lash=dict(length=0.6, col='#2a160c', lower=0.15, curl=0.6, flare=0.6, liner=0.9),
-                brow=dict(pts=[(-0.02, 0.017), (-0.006, 0.0215), (0.011, 0.0235), (0.026, 0.017)], w=0.0025, col=BROW, taper=(0.75, 1.0, 0.3), count=0, length=2.6, hairs=600, wild=0.06, angle=0.25))
+    return dict(look=dict(scatter=[1.0, 0.45, 0.32], accent=GOLD))
 
 
 # ------------------------------------------------------------------ hair
@@ -199,6 +198,41 @@ def tiara(g, col='#c8a040', gem='#2f8a58', s=1.0, el=1.15):
     return join([m, join(gems).paint(gem, 'gloss')])
 
 
+def coronet(g, col='#c8a040', gem='#2f8a58', s=1.0, el=1.12):
+    """Fiona's tiara: a band carrying three pointed arches of flat gilt, with curls inside them."""
+    sc = g.scalp
+    azs = np.linspace(-0.8, 0.8, 33); base = g.on(sc.dir(azs, el - 0.1 * (azs / 0.8) ** 2), 0.001)
+    base = ndimage.gaussian_filter1d(base, 2.5, axis=0, mode='nearest')
+    up = unit([0, 1, 0.22]); out = unit((base - g.c) * [1, 0, 1])
+    sec = np.array([(1, 0.5), (0.6, 1), (-0.6, 1), (-1, 0.5), (-1, -0.5), (-0.6, -1), (0.6, -1), (1, -0.5)])
+    def bar(C, w, th=0.0016, n=None):
+        C = np.asarray(C); n = unit((C - g.c) * [1, 0, 1]) if n is None else n
+        return sweep(C, np.broadcast_to(w, len(C)) * s, up=n, ry=th * s, prof=sec)
+    u = np.linspace(-1, 1, 33)
+    parts = [bar(base + up * 0.003 * s, 0.0035 * (1 - 0.5 * np.abs(u) ** 3), 0.002)]
+    def at(q): return np.array([np.interp(q, u, base[:, i]) for i in range(3)])
+    def arch(q0, q1, h, w=0.0032):
+        t = np.linspace(0, 1, 25); q = q0 + (q1 - q0) * t
+        B = np.array([at(v) for v in q]); x = np.abs(t * 2 - 1)
+        rise = (1 - x ** 1.6) ** 0.9 * 0.75 + 0.25 * np.sqrt(np.maximum(1 - x ** 2, 0))
+        C = B + up * (h * s * rise)[:, None]
+        return bar(C, w * (0.8 + 0.4 * (1 - x))), C[12]
+    a, top = arch(-0.42, 0.42, 0.05, 0.0036); parts.append(a)
+    parts.append(ball(top + up * 0.003 * s, (0.004 * s, 0.0055 * s, 0.003 * s), 10, 6))
+    for sg in (1, -1):
+        a, tp = arch(sg * 0.3, sg * 0.92, 0.03, 0.003); parts.append(a); parts.append(ball(tp + up * 0.002 * s, 0.0032 * s, 8, 5))
+        # curls
+        for q, h, r in ((0.17, 0.016, 0.008), (0.6, 0.011, 0.006)):
+            c = at(sg * q) + up * h * s; side = unit(at(sg * q + 0.05 * sg) - at(sg * q))
+            th = np.linspace(-1.6, 3.6, 16); rr = r * s * np.linspace(1.15, 0.35, 16)
+            parts.append(bar(c + np.outer(np.cos(th) * rr, side) + np.outer(np.sin(th) * rr, up), 0.0018, 0.0013))
+    c = at(0.0); parts.append(bar(np.array([c, c + up * 0.05 * s]), 0.0022))
+    m = join(parts).paint(col, 'gold')
+    f = unit((c - g.c) * [1, 0, 1])
+    gems = [ball(c + up * 0.02 * s + f * 0.002, (0.005 * s, 0.0075 * s, 0.004 * s), 10, 6)]
+    return join([m, join(gems).paint(gem, 'gloss')])
+
+
 def ear(P, g=None):
     k = P.hk; o = P.o
     base = P.skull().hit(o + [0.6, 0.01 * k, -0.07 * k], (-1, 0, 0), 1.0)
@@ -209,10 +243,13 @@ CLASSES = {'hair': {'scale': 9, 'rough': 0.5, 'bump': 0.5, 'alb': 0.25, 'sheen':
 
 
 def make_bust(form='human'):
-    og = form.startswith('ogre'); P, B = person(form)
+    og = form.startswith('ogre')
+    if not og:
+        F = HD.portrait(); F.bake(f'{WORK}/wip/th', 1024); F.meta['faceR'] = 0.17; F.bust('th', 1.0, 1.55); return
+    P, B = person(form)
     g = hair(P, og); g.solid.append(tiara(g))
     kw = g.place()
-    if og: kw['extra'].append(ear(P)[0].both())
+    kw['extra'].append(ear(P)[0].both())
     bust(P, 't' + form[0], skin(P, og, g.scalp_paint(amt=0.8, reach=0.004)), faceR=0.17 * P.hk, classes=CLASSES, **kw, **face(og))
 
 
@@ -333,17 +370,25 @@ def colliders(H, k):
 
 def braid_on(H, g, og, tie):
     F, M = H.F, H.M; k = 1.4 if og else 1.0
-    r0 = g.S.W(g.goal); r = 0.034 * k
+    r0 = g.S.W(g.goal); r = (0.029 if isinstance(g, locks.Locks) else 0.034) * k
     L = 0.46 if not og else 0.5
     ys = r0[1] - np.linspace(0.08, L, 6)
     bz = back_z(F, ys); bz = np.minimum.accumulate(np.minimum(bz, r0[2] + 0.03))
     path = [r0 + [0, 0.02 * k, 0.02 * k], r0 + [0, -0.025 * k, -0.008]] + [A([0, yy, min(z - r * 0.9, r0[2] - 0.005 if i == 0 else 0)]) for i, (yy, z) in enumerate(zip(ys, bz))]
     path = np.array(path); path[2:, 2] = np.minimum.accumulate(path[1:, 2])[1:]
-    br, cd = plait(path, r, HAIR, HAIR2, tie=tie, tuft=0.09 * k, taper=0.62, n=7)
     pts = resample(spline(path[1:], per=8), 6)
     names = M.chain('braid', 'head', pts, stiff=0.10, drag=0.12, grav=1.0, r=r * 0.8, limit=1.3, fall=0.9)
-    chain_w(br, names, pts, root='head'); chain_w(cd, names, pts, root='head')
     d = unit(path[2] - path[1])
+    if isinstance(g, locks.Locks):
+        L = locks.Locks(fiona_hair.AUBURN, fiona_hair.AUBURN2, seed=5, var=0.06)
+        c0, d0, rt = locks.plaited(L, path, r, taper=0.62, tuft=0.09 * k)
+        L.add(M, weigh=lambda m: chain_w(m, names, pts, root='head'), name='braid')
+        band = lambda c, d, rr, ln: sweep(np.array([c - d * ln, c - d * ln * 0.6, c, c + d * ln * 0.6, c + d * ln]), np.array([0.85, 1.0, 0.96, 1.0, 0.85]) * rr, 16).paint(tie, 'velvet')
+        end = band(c0, d0, rt * 0.95, rt * 0.55); chain_w(end, names, pts, root='head')
+        H.extra += [end, band(r0 + d * 0.014 * k, d, 0.028 * k, 0.016 * k).bind('head')]
+        return
+    br, cd = plait(path, r, HAIR, HAIR2, tie=tie, tuft=0.09 * k, taper=0.62, n=7)
+    chain_w(br, names, pts, root='head'); chain_w(cd, names, pts, root='head')
     cuff = sweep(np.array([r0 - d * 0.01 * k, r0 + d * 0.005 * k, r0 + d * 0.022 * k, r0 + d * 0.034 * k]), np.array([0.024, 0.031, 0.030, 0.026]) * k, 16).paint(tie, 'velvet').bind('head')
     H.extra += [br, cuff]; H.cards.append(cd)
 
@@ -395,14 +440,20 @@ def build(look='gown'):
     F = Frame(P, B, k=1.2 if og else 1.0)
     L = F.shoulder - F.hip
     taut(F, F.hip + 0.3 * L, F.hip + 0.78 * L, 0.8)
-    H = Hero('fiona_' + look, P, F); H.skin_density = (2.6, 0.8)
+    G = None if og else head(P, og)
+    H = Hero('fiona_' + look, P, F); H.skin_density = (2.6, 0.8 if og else 1.4); H.graft = G
     if og: H.tongue = dict(sink=0.005, col='#9a4a50')
     gown(H, og, bride)
-    g = hair(P, og)
-    g.solid.append(tiara(g, '#d8d4cc', '#e8eef4', 0.8) if bride else tiara(g))
-    scalp = g.scalp_paint(amt=0.8, reach=0.004)
-    g.hide(H.T)
-    g.place(H)
+    crown_ = lambda g, f=tiara: f(g, '#d8d4cc', '#e8eef4', 0.85) if bride else f(g)
+    if G:
+        S = G['seat']; g = G['F'].groom.fit(S.at, S.s, S.clay); scalp = None
+        H.extra.append(g.S.out(crown_(g, coronet)))
+    else:
+        g = hair(P, og)
+        g.solid.append(crown_(g))
+        scalp = g.scalp_paint(amt=0.8, reach=0.004)
+        g.hide(H.T)
+        g.place(H)
     k = 1.35 if og else 1.0
     colliders(H, k)
     if bride: veil(H, g, og)
@@ -416,7 +467,7 @@ def build(look='gown'):
             H.jiggle('jowl' + s, 'head', c, c, (0.07, 0.07, 0.08), 0.4, max=0.006, hz=5.0, gain=0.5)
     cl = dict(CLASSES); cl['silk'] = {'rough': 0.55, 'sheen': 0.8}; cl['velvet'] = {'sheen': 0.9, 'alb': 0.08}
     crown = P.v[:NB][:, 1].max()
-    return H.build(skin(P, og, scalp), girth=0.8 if og else 0.2, style='ogre' if og else 'f', headR=0.19 if og else 0.12, faceR=0.17 * P.hk * (1.05 if og else 1),
+    return H.build(skin(P, og, scalp), girth=0.8 if og else 0.2, style='ogre' if og else 'f', headR=0.19 if og else 0.12, faceR=0.17 * P.hk * 1.05 if og else None,
                    height=1.85 if og else 1.68, top=(0, crown + 0.02, P.J['head'][2]), classes=cl, **face(og))
 
 

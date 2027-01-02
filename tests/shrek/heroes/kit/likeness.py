@@ -19,6 +19,31 @@ def fair(V, M, free, w=1.0):
     return mix(V, out, np.broadcast_to(np.asarray(w, float), len(V))[:, None])
 
 
+def patch_over(m, cut, rings=8, lift=0.0, band=0.012, keep=None):
+    """Cut away the faces `cut` selects and close each hole with a smooth membrane continuing the skin round it."""
+    from scipy.interpolate import RBFInterpolator
+    m = m.sub(~cut); V, F = m.v, m.f
+    for l in loops(F):
+        R0 = V[l]
+        if len(l) < 6 or (keep is not None and not keep(R0.mean(0))): continue
+        c = R0.mean(0); d, _ = cKDTree(R0).query(V); near = V[d < band]
+        if len(near) > 500: near = near[np.random.default_rng(0).choice(len(near), 500, replace=False)]
+        near = np.vstack([R0, near])
+        f = RBFInterpolator(near[:, :2], near[:, 2], kernel='thin_plate_spline', smoothing=2e-6)
+        S = R0[:, :2].copy()
+        for _ in range(6): S = 0.5 * S + 0.25 * (np.roll(S, 1, 0) + np.roll(S, -1, 0))
+        err = R0[:, 2] - f(R0[:, :2])
+        newV, newF, prev, n0 = [], [], l, len(V)
+        for i in range(1, rings):
+            t = i / rings; q = mix(mix(R0[:, :2], S, min(1, t * 3)), c[:2], t)
+            z = f(q) + err * (1 - t) ** 2 + lift * math.sin(t * math.pi / 2) ** 1.5
+            ids = n0 + np.arange(len(l)); n0 += len(l); newV.append(np.column_stack([q, z]))
+            newF.append(strip_f(prev, ids)[:, ::-1]); prev = ids
+        newV.append(np.array([[c[0], c[1], f(c[None, :2])[0] + lift]])); newF.append(fan_f(prev, n0)[:, ::-1])
+        V = np.vstack([V, *newV]); F = np.vstack([F, *newF])
+    return Mesh(V, F)
+
+
 class Likeness:
     def __init__(self, P, s=1.0, back=0.07, below=0.30, reach=0.16):
         """P: a Person. s: world metres per head unit."""
@@ -30,7 +55,7 @@ class Likeness:
 
     def L(self, p): return (np.asarray(p, float) - self.at) / self.s
 
-    def clay(self, eye=(1.7, 1.25), lips=(1.35, 0.016), lipfill=1.0, cell=0.0016, k=0.012, soft=0, keep_nose=True, edit=None, blur=0.0):
+    def clay(self, eye=(1.7, 1.25), lips=(1.35, 0.016), lipfill=1.0, cell=0.0016, k=0.012, soft=0, keep_nose=True, edit=None, blur=0.0, muzzle=None):
         P, B = self.P, self.P.B; V = self.V.copy(); Q = V.copy(); Q[:, 0] = np.abs(Q[:, 0])
         inner = ~P.outer()
         de = np.linalg.norm((Q - self.eye) / (A([eye[0], eye[1], 3.0]) * self.er), axis=1)
@@ -61,7 +86,12 @@ class Likeness:
         nq = len(B.quads); ok = ~(P.region('mouth') | P.region('socket'))[:nq] & keep[B.quads].all(1)
         u, S, Q2 = mh.subdivide(B.quads[ok]); Vs = S @ V2[u]
         self.mesh = Mesh(Vs, mh.qtri(Q2)); self.V2 = V2
-        key = hashlib.md5(np.round(Vs, 5).tobytes() + repr((cell, blur)).encode()).hexdigest()[:16]; path = f'{WORK}/clay-{key}.npz'
+        if muzzle:
+            # (half width, up, down, lift): replace the mouth with one smooth barrel
+            hw, up, dn, lift = muzzle; C = self.mesh.centers(); dy = C[:, 1] - mc[1]
+            cut = (np.hypot(C[:, 0] / hw, dy / np.where(dy > 0, up, dn)) < 1) & (C[:, 2] > self.lm['corner'][2] - 0.05)
+            self.mesh = patch_over(self.mesh, cut, lift=lift, keep=lambda p: abs(p[1] - mc[1]) < 0.02 and abs(p[0]) < 0.01)
+        key = hashlib.md5(np.round(self.mesh.v, 5).tobytes() + repr((cell, blur)).encode()).hexdigest()[:16]; path = f'{WORK}/clay-{key}.npz'
         if os.path.exists(path): z = np.load(path); lo, G = z['lo'], z['G']
         else:
             lo, G = mesh_grid(self.mesh, cell, 0.04)
@@ -83,30 +113,6 @@ class Likeness:
         self.lm['nos'] = hit[rec.argmax()]
         return c
 
-    def relief(self, edits, box=((-0.09, -0.14), (0.09, 0.06)), step=0.001, depth=0.05):
-        """Rework the front of the face as a height field. edits: functions (X, Y, Z) -> new Z. Returns fresh clay."""
-        from scipy import ndimage
-        lo, cell, G, k = self.field
-        c = Clay(k); c.grid(lo, cell, G)
-        (x0, y0), (x1, y1) = box
-        xs, ys = np.arange(x0, x1 + step / 2, step), np.arange(y0, y1 + step / 2, step)
-        X, Y = np.meshgrid(xs, ys, indexing='ij'); Z0 = c.front(X.ravel(), Y.ravel())[:, 2].reshape(X.shape)
-        Z = Z0.copy()
-        for f in edits: Z = f(X, Y, Z)
-        # where the surface moved, the field follows the new height field itself
-        on = ndimage.gaussian_filter(ndimage.maximum_filter((np.abs(Z - Z0) > 2e-5).astype(float), 5), 2.0)
-        Z = mix(Z0, ndimage.gaussian_filter(Z, 1.0), on)
-        sx, sy = np.gradient(Z, step); nrm = 1 / np.sqrt(1 + sx ** 2 + sy ** 2)
-        gx, gy, gz = [lo[i] + cell * np.arange(G.shape[i]) for i in range(3)]
-        q = np.stack(np.meshgrid((gx - x0) / step, (gy - y0) / step, indexing='ij'), 0)
-        at = lambda F, mode='nearest': ndimage.map_coordinates(F, q, order=1, mode=mode)[..., None]
-        z, w, k_ = at(Z), at(on, 'constant'), at(nrm)
-        dz = gz[None, None, :] - z
-        w = w * sstep(-depth, -depth * 0.5, dz)
-        G2 = mix(G, np.clip(dz * k_, -0.04, 0.04), w).astype(np.float32)
-        self.field = (lo, cell, G2, k)
-        c = Clay(k); c.grid(lo, cell, G2); return c
-
     def warp(self, W, keep=None):
         """Reshape the body and this likeness with a Warp in head space. keep(V) may limit it."""
         P = self.P; V = self.L(P.v); D = W(V) - V
@@ -116,31 +122,6 @@ class Likeness:
         self.V = self.L(P.v[:NB]); self.eye = self.L(P.eye()[0])
         self.lm = {n: self.L(P.lm(n)) for n in LM}
         return self
-
-
-def barrel(y, w, up=0.012, down=0.018, bulge=0.002, wide=1.4):
-    """Edit for relief(): a smooth muzzle under the lips, spanning the skin above and below the mouth."""
-    from scipy import ndimage
-    def f(X, Y, Z):
-        xs, ys = X[:, 0], Y[0]; st = xs[1] - xs[0]
-        row = lambda yy: ndimage.gaussian_filter1d(Z[:, np.abs(ys - yy).argmin()], 0.004 / st, mode='nearest')
-        a, b = row(y + up), row(y - down)
-        t = np.clip((Y - (y - down)) / (up + down), 0, 1)
-        u = np.abs(X) / (w * wide)
-        span = mix(b[:, None], a[:, None], t) + bulge * np.sin(np.pi * t) ** 1.2 * np.clip(1 - u ** 2, 0, 1)
-        return mix(Z, span, sstep(1.3, 0.9, u) * sstep(0, 0.15, t) * sstep(1, 0.85, t))
-    return f
-
-
-def orbit(c, r, out=0.75, spread=(1.7, 1.35), tilt=0.25, amt=1.0):
-    """Edit for relief(): bring the flesh round each eye forward to meet a larger eyeball."""
-    c = A(c)
-    def f(X, Y, Z):
-        dx, dy = (np.abs(X) - c[0]) / r, (Y - c[1]) / r
-        d = np.hypot(dx / spread[0], dy / spread[1])
-        want = c[2] + r * (out - 0.35 * d ** 2) - tilt * np.maximum(dx, 0) * r
-        return Z + np.maximum(want - Z, 0) * sstep(1.5, 0.7, d) * amt
-    return f
 
 
 def seat_on(P, clay, at, s, fade=(-0.16, -0.12), k=0.02, cell=0.004, box=0.22, low=-0.4, blur=0.0, torso=None, cut=True):

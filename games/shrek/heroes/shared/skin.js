@@ -117,7 +117,12 @@ vec3 fNrm = fN;
 // curvature of the surface, relative to the size of the figure
 cCurv = 0.75 + 0.6 * saturate(length(fwidth(fN)) / max(length(fwidth(fP)), 1e-6) / uBody.x * 0.012);
 #ifdef C_MAPS
-vec3 fc = texture(uFC, vUv1).rgb, nm = texture(uFN, vUv1).rgb, mk = texture(uFM, vUv1).rgb, dt = texture(uPore, vUv1 * uLook2.z).xyz;
+#ifdef GFX_LODBIAS
+#define C_BIAS , GFX_LODBIAS
+#else
+#define C_BIAS
+#endif
+vec3 fc = texture(uFC, vUv1 C_BIAS).rgb, nm = texture(uFN, vUv1 C_BIAS).rgb, mk = texture(uFM, vUv1).rgb, dt = texture(uPore, vUv1 * uLook2.z).xyz;
 #ifdef C_WRINKLE
 vec3 ww = mix(uWr2.xyz, uWr.xyz, smoothstep(-0.01, 0.01, vBind.x));
 float wv = dot(texture(uFW, vUv1).rgb - 0.5, ww);

@@ -106,7 +106,7 @@ S.cam = () => {
   const y = S.yaw + (S.mode === 'face' ? a.yaw : 0);
   cam.position.set(at.x + Math.sin(y) * Math.cos(S.pitch) * d, at.y + Math.sin(S.pitch) * d, at.z + Math.cos(y) * Math.cos(S.pitch) * d); cam.lookAt(at); cam.updateMatrixWorld();
 };
-S.draw = () => { S.cam(); const f = { dt: 1 / 30, rdt: 1 / 30, time: g.time, post: {}, focus: S.dist || 3, blur: 0, cut: true, figures: new Map(S.figs.map(f => [f.a, f])) }; R.render(f); if (Q.get('gfx')) { R.render({ ...f, cut: false }); R.render({ ...f, cut: false }); } };
+S.draw = () => { S.cam(); const f = { dt: 1 / 30, rdt: 1 / 30, time: g.time, post: {}, focus: S.dist || 3, blur: 0, cut: true, figures: new Map(S.figs.map(f => [f.a, f])) }; R.render(f); if (Q.get('gfx')) { R.render({ ...f, cut: false }); R.render({ ...f, cut: false }); R.converge?.({ ...f, cut: false }, 8); } };
 // Contact sheet of setups, returned as a data URL.
 S.sheet = async (cells, cols, w, h) => {
   const out = document.createElement('canvas'); out.width = cols * w; out.height = Math.ceil(cells.length / cols) * h; const x = out.getContext('2d');

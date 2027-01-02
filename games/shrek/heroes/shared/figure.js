@@ -201,7 +201,7 @@ export class Figure {
       mesh.name = p.name; mesh.userData.part = p;
       mesh.castShadow = p.kind !== 'eye' && p.kind !== 'soft' && p.kind !== 'cards' && p.kind !== 'sheer' && !p.noshadow && lvl > 0; mesh.receiveShadow = lvl > 1 && !p.noreceive;
       if (p.kind === 'hull') { mesh.renderOrder = 3; mesh.receiveShadow = false; }
-      if (p.kind === 'hair' && p.fine) mesh.renderOrder = 1;
+      if (p.kind === 'hair' && p.fine && mat.transparent) mesh.renderOrder = 1;
       this.inner.add(mesh);
       if (p.joints) {
         mesh.bind(this.skeleton, new THREE.Matrix4());

@@ -63,7 +63,11 @@ vec4 ht = vec4(0.5, 0.5, 0.5, 1.0); float ha = 1.0;
 #ifdef H_MAP
 vec2 huv = kind == 1 ? vec2(fract(vHUv.x) * 0.245 + 0.7525, fract(vHUv.y) * 0.98 + 0.01) : vHUv;
 vec2 gx = dFdx(vHUv), gy = dFdy(vHUv); if (kind == 1) { gx *= vec2(0.245, 0.98); gy *= vec2(0.245, 0.98); }
+#ifdef GFX
+ht = textureGrad(uHairT, huv, gx * exp2(GFX_LODBIAS), gy * exp2(GFX_LODBIAS));
+#else
 ht = textureGrad(uHairT, huv, gx, gy);
+#endif
 vec2 tsz = vec2(textureSize(uHairT, 0));
 float mip = max(0.0, 0.5 * log2(max(max(dot(gx * tsz, gx * tsz), dot(gy * tsz, gy * tsz)), 1e-8)));
 if (kind == 0) ha = min(1.0, ht.a * (1.0 + mip * 0.2)) * vH.z;
@@ -75,6 +79,11 @@ if (kind == 2) { ht = vec4(0.6, vH.y, 0.8, 1.0); ha = vH.z * vH.w; }
 #ifdef H_FRINGE
 if (ha < 0.04) discard;
 diffuseColor.a = saturate(ha * 1.3);
+#elif defined(GFX) && defined(GFX_LODBIAS)
+// coverage spread over frames; each clump has its own pattern so layers fill one another's gaps
+vec2 hpx = gl_FragCoord.xy + floor(vH.y * 61.0) * vec2(7.0, 13.0);
+if (kind == 2) { if (!gCoverage(saturate(ha * 1.3), uHair2.w, hpx)) discard; }
+else if (!gSoftCut(ha, uHair2.w, 0.5, hpx)) discard;
 #else
 #ifdef H_A2C
 float hcov = saturate((ha - uHair2.w) / clamp(fwidth(ha), 0.12, 0.5) + 0.5);
@@ -122,8 +131,10 @@ export function loadHair(R) {
 
 // o: { gloss, spec, spec2, thru, sheen, root, contrast, ambient, cut, fill, env }
 export function hairMaterial(R, U, o = {}, fringe = false) {
-  // soft coverage where the renderer multisamples; single hairs are blended
-  const lvl = R?.q?.level ?? 3, map = !!tex.value, a2c = !fringe && lvl >= 3 && !!R?.surface && o.a2c !== false;
+  // Under temporal antialiasing coverage is spread over frames. Elsewhere single hairs are blended.
+  const lvl = R?.q?.level ?? 3, map = !!tex.value, temporal = !!R?.q?.taa;
+  if (temporal) fringe = false;
+  const a2c = !fringe && !temporal && lvl >= 3 && !!R?.renderer?.getContext?.().getContextAttributes?.()?.antialias;
   const h = R?.renderer?.domElement?.height || 800;
   const uni = { ...U, uTime: sharedUniforms.uTime, uHairT: tex,
     uHair: { value: new THREE.Vector4(o.gloss ?? 90, o.spec ?? 0.05, o.spec2 ?? 0.25, o.thru ?? 0.6) },
@@ -134,7 +145,7 @@ export function hairMaterial(R, U, o = {}, fringe = false) {
   if (fringe) Object.assign(mat, { transparent: true, depthWrite: false });
   if (a2c) mat.alphaToCoverage = true;
   const defs = (map ? '#define H_MAP\n' : '') + (fringe ? '#define H_FRINGE\n' : '') + (a2c ? '#define H_A2C\n' : '') + '#define cPatched 1\n';
-  const out = patch(R, mat, `castHair2|${map ? 1 : 0}${fringe ? 1 : 0}${a2c ? 1 : 0}`, uni, sh => {
+  const out = patch(R, mat, `castHair3|${map ? 1 : 0}${fringe ? 1 : 0}${a2c ? 1 : 0}`, uni, sh => {
     sh.vertexShader = inject(inject(inject(sh.vertexShader, '#include <common>', VERT_PARS), '#include <begin_vertex>', VERT_MAIN), '#include <skinning_vertex>', VERT_POST);
     let f = sh.fragmentShader;
     f = inject(f, '#include <common>', FRAG_PARS);
@@ -153,7 +164,7 @@ export function hairMaterial(R, U, o = {}, fringe = false) {
   });
   if (a2c) out.alphaToCoverage = true;
   if (fringe) { out.transparent = true; out.depthWrite = false; out.forceSinglePass = true; }
-  out.userData.hair = uni;
+  out.userData.hair = uni; out.userData.reactive = false;
   return out;
 }
 

@@ -215,7 +215,9 @@ class Locks:
         al = np.ones_like(q)
         if fade[0]: al *= sstep(0, fade[0], q)
         if fade[1]: al *= sstep(1, 1 - fade[1], q)
-        if sides: al *= sstep(0, sides, np.minimum(u, 1 - u))
+        s0, s1 = (sides, sides) if np.isscalar(sides) else sides
+        if s0: al *= sstep(0, s0, u)
+        if s1: al *= sstep(0, s1, 1 - u)
         r = lambda x: x.reshape(-1, x.shape[-1]) if x.ndim == 3 else x.ravel()
         col = np.tile(self.col * lift, (m * k, 1))
         me = self._mesh(r(P), _strip_faces(1, m, k), r(N), r(T), r(uv), 1, r(t), 0.5, r(al), col, r(ao * np.ones_like(t)))
@@ -375,6 +377,17 @@ class Locks:
             out.append(merge([m]))
         return out
 
+    def sway(self, M, at, s, spots, max=0.006, hz=3.5, gain=0.8, name='sway'):
+        """Let parts of the mass lag behind the head. spots: [(centre, radii, amount)] in head space. Returns weigh."""
+        at = A(at); bones = []
+        for i, (c, r, amt) in enumerate(spots):
+            b = M.jiggle(f'{name}{i}', 'head', A(c) * s + at, max=max * s, hz=hz * (1 + 0.07 * i), gain=gain)
+            bones.append((b, A(c), A(r), amt))
+        def weigh(m):
+            m.bind('head')
+            for b, c, r, amt in bones: m.blend(b, np.exp(-(((m.v - c) / r) ** 2).sum(1)) * amt)
+        return weigh
+
     def add(self, M, at=(0, 0, 0), s=1.0, weigh=None, name='hair', tag=None, **kw):
         a, b = self.meshes(at, s, weigh)
         extra = dict(tag=tag) if tag else {}
@@ -389,11 +402,11 @@ class Locks:
         return a
 
 
-def plaited(L, C, r, lobes=None, taper=0.6, tuft=0.08, up=(0, 0, -1), n=1.0, per=8):
+def plaited(L, C, r, lobes=None, taper=0.6, tuft=0.08, up=(0, 0, -1), n=1.0, per=6):
     """A three-strand plait along C, each lock a solid core wrapped in clumps. Returns (tie centre, direction, radius)."""
     rng = L.rng
     C = resample(spline(A(C), per=10), 160); tot = np.linalg.norm(np.diff(C, axis=0), axis=1).sum()
-    lobes = lobes or max(4, int(tot / (r * 1.9)))
+    lobes = lobes or max(4, int(tot / (r * 2.3)))
     _, X, Y = frames(C, up)
     def at(s):
         i = np.clip(np.asarray(s, float), 0, 1) * 159; j = np.minimum(i.astype(int), 158); f = (i - j)[..., None]
@@ -407,22 +420,22 @@ def plaited(L, C, r, lobes=None, taper=0.6, tuft=0.08, up=(0, 0, -1), n=1.0, per
         P = ndimage.gaussian_filter1d(P, 1.2, axis=0, mode='nearest')
         bulge = 1 + 0.14 * np.cos(2 * ph)
         ra, rb = rr * 0.56 * bulge, rr * 0.44 * bulge
-        depth = 0.55 + 0.45 * (0.5 + 0.5 * np.sin(2 * ph))
+        depth = 0.6 + 0.4 * (0.5 + 0.5 * np.sin(2 * ph))
         seg = 10; m = sweep(P, ra * 0.92, seg, up=y, ry=rb * 0.92, caps=(0.5, 0.5))
         m.a['ao'] = np.concatenate([np.repeat(depth, seg), [0.6, 0.6]]); m.a['t'] = np.full(len(m), 0.6)
         m.a['col'] = np.tile(mix(L.col, L.col2, q / 3), (len(m), 1))
-        L.solid(m, lift=0.85, tile=r * 1.2)
+        L.solid(m, lift=0.95, tile=r * 1.6)
         T_, X_, Y_ = frames(P, y)
         # clumps riding round each lock
         cnt = int(lobes * per * n); k = 7
-        i0 = rng.integers(0, K - 12, cnt); ln = rng.integers(8, 13, cnt)
+        i0 = rng.integers(0, K - 14, cnt); ln = rng.integers(10, 15, cnt)
         idx = np.minimum((i0[:, None] + np.linspace(0, 1, k)[None] * ln[:, None]).round().astype(int), K - 1)
-        th = rng.uniform(-0.5, math.pi + 0.5, (cnt, 1)) + rng.uniform(-0.5, 0.5, (cnt, 1)) * np.linspace(0, 1, k)
+        th = rng.uniform(-0.5, math.pi + 0.5, (cnt, 1)) + rng.uniform(-0.25, 0.25, (cnt, 1)) * np.linspace(0, 1, k)
         cs, sn = np.cos(th)[..., None], np.sin(th)[..., None]
         N = unit(X_[idx] * cs / ra[idx][..., None] + Y_[idx] * sn / rb[idx][..., None])
-        lift = (0.97 + 0.1 * np.sin(np.pi * np.linspace(0, 1, k)))[None, :, None]
+        lift = (0.9 + 0.1 * np.sin(np.pi * np.linspace(0, 1, k)))[None, :, None]
         Q = P[idx] + (X_[idx] * cs * ra[idx][..., None] + Y_[idx] * sn * rb[idx][..., None]) * lift
-        L.clumps(Q, N, (rr[idx] * 0.34), ['clump', 'dense'], across=3, cup=0.4, taper=(0.6, 1, 0.6), ao=depth[idx], along=0.6, v=(0.1, 0.8))
+        L.clumps(Q, N, (rr[idx] * 0.3), ['clump', 'dense'], across=2, taper=(0.4, 1, 0.4), ao=depth[idx], along=0.6, v=(0.1, 0.9))
         sel = np.arange(0, cnt, 4)
         L.strands(Q[sel] + N[sel] * (rr[idx[sel]] * 0.12)[..., None], N[sel], r * 0.006, along=0.6, alpha=0.8)
     c0, x0, y0 = (v[0] for v in at([body])); d = unit(C[-1] - c0); rt = r * taper
@@ -430,7 +443,7 @@ def plaited(L, C, r, lobes=None, taper=0.6, tuft=0.08, up=(0, 0, -1), n=1.0, per
         t = np.linspace(0, 1, 10)
         core = sweep(c0 + np.outer(t * tuft * 0.85, d), rt * np.interp(t, [0, 0.3, 1], [0.6, 0.85, 0.1]), 10)
         core.a['ao'] = np.full(len(core), 0.6); core.a['t'] = np.full(len(core), 0.8); L.solid(core, lift=0.8, tile=r)
-        cnt = int(70 * n); a = rng.uniform(0, TAU, cnt); o = np.outer(np.cos(a), x0) + np.outer(np.sin(a), y0)
+        cnt = int(50 * n); a = rng.uniform(0, TAU, cnt); o = np.outer(np.cos(a), x0) + np.outer(np.sin(a), y0)
         ln = tuft * rng.uniform(0.7, 1.15, cnt); sp = rt * rng.uniform(0.5, 1.25, cnt)
         prof = np.interp(t, [0, 0.35, 1], [0.45, 1.0, 0.75])
         Q = c0 + d * (ln[:, None] * t)[..., None] + o[:, None] * (sp[:, None] * prof)[..., None]
