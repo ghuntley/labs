@@ -94,7 +94,7 @@ export default chapter({
       g.control('none');
       for (const id in STAIR_CREW) A[id].follow(null).place(STAIR_CREW[id]);
       neo.place('cat_watch');
-      const pov = () => shot(g, [-0.1, 2.6, -4.2], [0.12, 2.22, -6.6], { fov: 27, aperture: 0.3, tall: { pos: [-0.1, 2.85, -3.8], look: [0.1, 2.25, -6.6] }, fit: 1.2 });
+      const pov = () => shot(g, [-0.1, 2.7, -4.0], [0.1, 2.2, -6.6], { fov: 28, aperture: 0.3, tall: { pos: [-0.1, 2.85, -3.8], look: [0.1, 2.25, -6.6] }, fit: 1.2 });
       neo.show(false);
       await scene(g, async () => { pov(); await catPass(g, cat); });
       // Look away, then back.

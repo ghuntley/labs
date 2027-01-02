@@ -191,6 +191,10 @@ const EXTRA = {
   },
   stairs(S) {
     const dark = S.dim < 1;
+    // Without spot shadows the renderer would hang a 30 m cone of haze on the skylight and flood the well.
+    // The shaft below already carries that light in the air.
+    const sky = S.lights.find(e => e.o.zone === 'sky');
+    if (sky && !S.fb && !S.q.spotShadows) sky.l.volumetric = 0;
     // Lamps within a storey of the camera or of what it looks at; the deep one only for views down the well.
     S.cull((o, c, g) => {
       const y = o.pos[1] - 1.2, ly = g.cam.look[1], down = c.y > 8 && ly < 4;

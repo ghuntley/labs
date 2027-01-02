@@ -10,15 +10,15 @@ whenTrimmed(() => { shared = null; });
 // ---------------------------------------------------------------- skeleton (rest pose, +Z forward, metres)
 const TAIL = 9, TAIL_LEN = 0.031, TZ = -0.165;
 const BONES = [   // name, parent, position
-  ['hips', null, [0, 0.2, -0.1]], ['spine', 'hips', [0, 0.205, -0.01]], ['chest', 'spine', [0, 0.2, 0.07]],
-  ['neck', 'chest', [0, 0.22, 0.125]], ['head', 'neck', [0, 0.265, 0.17]],
+  ['hips', null, [0, 0.225, -0.1]], ['spine', 'hips', [0, 0.23, -0.01]], ['chest', 'spine', [0, 0.225, 0.07]],
+  ['neck', 'chest', [0, 0.245, 0.125]], ['head', 'neck', [0, 0.29, 0.17]],
 ];
 for (const [s, k] of [[1, 'L'], [-1, 'R']]) {
-  BONES.push(['ear' + k, 'head', [s * 0.03, 0.31, 0.185]]);
-  BONES.push(['arm' + k, 'chest', [s * 0.034, 0.185, 0.1]], ['fore' + k, 'arm' + k, [s * 0.034, 0.115, 0.085]], ['paw' + k, 'fore' + k, [s * 0.032, 0.03, 0.098]]);
-  BONES.push(['thigh' + k, 'hips', [s * 0.04, 0.19, -0.11]], ['shin' + k, 'thigh' + k, [s * 0.042, 0.125, -0.068]], ['hock' + k, 'shin' + k, [s * 0.038, 0.068, -0.138]], ['toe' + k, 'hock' + k, [s * 0.037, 0.016, -0.128]]);
+  BONES.push(['ear' + k, 'head', [s * 0.03, 0.335, 0.185]]);
+  BONES.push(['arm' + k, 'chest', [s * 0.034, 0.21, 0.1]], ['fore' + k, 'arm' + k, [s * 0.034, 0.136, 0.085]], ['paw' + k, 'fore' + k, [s * 0.032, 0.03, 0.098]]);
+  BONES.push(['thigh' + k, 'hips', [s * 0.04, 0.215, -0.11]], ['shin' + k, 'thigh' + k, [s * 0.042, 0.149, -0.068]], ['hock' + k, 'shin' + k, [s * 0.038, 0.078, -0.138]], ['toe' + k, 'hock' + k, [s * 0.037, 0.016, -0.128]]);
 }
-for (let i = 0; i < TAIL; i++) BONES.push(['tail' + i, i ? 'tail' + (i - 1) : 'hips', [0, 0.225, TZ - i * TAIL_LEN]]);
+for (let i = 0; i < TAIL; i++) BONES.push(['tail' + i, i ? 'tail' + (i - 1) : 'hips', [0, 0.25, TZ - i * TAIL_LEN]]);
 const BI = Object.fromEntries(BONES.map((b, i) => [b[0], i])), BP = n => BONES[BI[n]][2];
 
 // ---------------------------------------------------------------- sculpture
@@ -28,26 +28,26 @@ function shapes() {
   const cap = (bone, a, b, r0, r1 = r0, o = {}) => S.push({ bone: BI[bone], a, b, r0, r1, k: o.k ?? 0.02, grp: o.grp || 0 });
   const ell = (bone, c, rx, ry, rz, o = {}) => S.push({ bone: BI[bone], c, r: [rx, ry, rz], rm: Math.min(rx, ry, rz), k: o.k ?? 0.02, grp: o.grp || 0 });
   // Torso: deep chest, rounded haunch, loose belly.
-  ell('hips', [0, 0.205, -0.105], 0.054, 0.064, 0.072, { k: 0.04 });
-  ell('spine', [0, 0.207, -0.015], 0.05, 0.06, 0.08, { k: 0.04 });
-  ell('spine', [0, 0.172, -0.045], 0.04, 0.04, 0.065, { k: 0.03 });
-  ell('chest', [0, 0.195, 0.07], 0.055, 0.07, 0.075, { k: 0.04 });
-  ell('chest', [0, 0.19, 0.125], 0.04, 0.052, 0.04, { k: 0.03 });
+  ell('hips', [0, 0.23, -0.105], 0.052, 0.06, 0.072, { k: 0.04 });
+  ell('spine', [0, 0.232, -0.015], 0.048, 0.055, 0.08, { k: 0.04 });
+  ell('spine', [0, 0.205, -0.045], 0.038, 0.034, 0.06, { k: 0.03 });
+  ell('chest', [0, 0.22, 0.07], 0.053, 0.066, 0.075, { k: 0.04 });
+  ell('chest', [0, 0.215, 0.125], 0.04, 0.052, 0.04, { k: 0.03 });
   // Neck and head.
-  cap('neck', [0, 0.215, 0.115], [0, 0.262, 0.172], 0.046, 0.04, { k: 0.03 });
-  ell('head', [0, 0.278, 0.195], 0.052, 0.045, 0.047, { k: 0.02 });
-  ell('head', [0, 0.266, 0.205], 0.057, 0.034, 0.038, { k: 0.015 });     // cheeks
-  ell('head', [0, 0.262, 0.236], 0.022, 0.018, 0.018, { k: 0.014 });     // muzzle
-  ell('head', [0, 0.274, 0.232], 0.013, 0.014, 0.017, { k: 0.012 });     // bridge
-  ell('head', [0, 0.246, 0.23], 0.013, 0.01, 0.014, { k: 0.01 });        // chin
+  cap('neck', [0, 0.24, 0.115], [0, 0.287, 0.172], 0.046, 0.04, { k: 0.03 });
+  ell('head', [0, 0.303, 0.195], 0.052, 0.045, 0.047, { k: 0.02 });
+  ell('head', [0, 0.291, 0.205], 0.057, 0.034, 0.038, { k: 0.015 });     // cheeks
+  ell('head', [0, 0.287, 0.236], 0.022, 0.018, 0.018, { k: 0.014 });     // muzzle
+  ell('head', [0, 0.299, 0.232], 0.013, 0.014, 0.017, { k: 0.012 });     // bridge
+  ell('head', [0, 0.271, 0.23], 0.013, 0.01, 0.014, { k: 0.01 });        // chin
   for (const [s, k] of [[1, 'L'], [-1, 'R']]) {
-    ell('head', [s * 0.012, 0.259, 0.243], 0.013, 0.012, 0.012, { k: 0.006 });
+    ell('head', [s * 0.012, 0.284, 0.243], 0.013, 0.012, 0.012, { k: 0.006 });
     const g1 = s > 0 ? 1 : 2, g2 = s > 0 ? 3 : 4;
-    ell('arm' + k, [s * 0.033, 0.205, 0.092], 0.024, 0.052, 0.038, { k: 0.025, grp: g1 });
+    ell('arm' + k, [s * 0.033, 0.23, 0.092], 0.024, 0.052, 0.038, { k: 0.025, grp: g1 });
     cap('arm' + k, BP('arm' + k), BP('fore' + k), 0.029, 0.021, { k: 0.02, grp: g1 });
     cap('fore' + k, BP('fore' + k), BP('paw' + k), 0.02, 0.0145, { k: 0.012, grp: g1 });
     ell('paw' + k, [s * 0.032, 0.014, 0.107], 0.018, 0.014, 0.022, { k: 0.01, grp: g1 });
-    ell('thigh' + k, [s * 0.037, 0.18, -0.1], 0.03, 0.062, 0.058, { k: 0.025, grp: g2 });
+    ell('thigh' + k, [s * 0.037, 0.205, -0.1], 0.03, 0.062, 0.058, { k: 0.025, grp: g2 });
     cap('thigh' + k, BP('thigh' + k), BP('shin' + k), 0.038, 0.023, { k: 0.02, grp: g2 });
     cap('shin' + k, BP('shin' + k), BP('hock' + k), 0.023, 0.014, { k: 0.012, grp: g2 });
     cap('hock' + k, BP('hock' + k), BP('toe' + k), 0.014, 0.013, { k: 0.008, grp: g2 });
@@ -55,7 +55,7 @@ function shapes() {
   }
   for (let i = 0; i < TAIL; i++) {
     const a = BP('tail' + i), r = t => 0.019 - 0.008 * (t / TAIL) ** 1.5;
-    cap('tail' + i, i ? a : [0, 0.222, TZ + 0.02], [0, 0.225, a[2] - TAIL_LEN], r(i), r(i + 1), { k: i ? 0.004 : 0.02, grp: 5 });
+    cap('tail' + i, i ? a : [0, 0.247, TZ + 0.02], [0, a[1], a[2] - TAIL_LEN], r(i), r(i + 1), { k: i ? 0.004 : 0.02, grp: 5 });
   }
   return S;
 }
@@ -73,7 +73,7 @@ const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; retu
 
 /** Surface nets over the blended field. */
 function sculpt(S, h) {
-  const lo = [-0.095, -0.012, TZ - TAIL * TAIL_LEN - 0.03], hi = [0.095, 0.345, 0.28];
+  const lo = [-0.095, -0.012, TZ - TAIL * TAIL_LEN - 0.03], hi = [0.095, 0.37, 0.28];
   const [nx, ny, nz] = lo.map((l, i) => Math.ceil((hi[i] - l) / h) + 1), F = new Float32Array(nx * ny * nz).fill(1);
   for (const s of S) {
     const m = s.k + h * 2, r = s.c ? s.r : [0, 1, 2].map(() => Math.max(s.r0, s.r1));
@@ -141,7 +141,7 @@ function body(h) {
     const ds = S.map(s => { const d = sdf(s, x, y, z); if (d < nd) { nd = d; near = s; } return d; });
     S.forEach((s, k) => {
       if (s.grp && near.grp && s.grp !== near.grp) return;
-      if (s.grp && s.grp < 5 && !near.grp && y > 0.25) return;
+      if (s.grp && s.grp < 5 && !near.grp && y > 0.275) return;
       const d = Math.max(0, ds[k] - nd), w = Math.exp(-d / (s.grp === 5 || near.grp === 5 ? 0.006 : 0.011));
       if (w > 0.01) acc[s.bone] = Math.max(acc[s.bone], w);
     });
@@ -174,7 +174,7 @@ function parts(detail) {
   const eyeGeo = new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2);
   { const p = eyeGeo.attributes.position, u = eyeGeo.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) * 0.5 + 0.5, p.getY(i) * 0.5 + 0.5); }
   const whisk = [];
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) whisk.push(s * 0.018, 0.26 - i * 0.002, 0.248, s * (0.075 + i * 0.004), 0.266 - i * 0.009, 0.252 - i * 0.012);
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) whisk.push(s * 0.018, 0.285 - i * 0.002, 0.248, s * (0.075 + i * 0.004), 0.291 - i * 0.009, 0.252 - i * 0.012);
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(whisk, 3));
   shared = {
     fur, geo: body(detail > 0 ? 0.0065 : 0.01), eyeGeo, wg,
@@ -189,7 +189,7 @@ function parts(detail) {
 }
 
 // ---------------------------------------------------------------- gait
-const STRIDE = 0.32, DUTY = 0.6;
+const STRIDE = 0.3, DUTY = 0.6;
 const seg = (a, b) => { const p = BP(a), q = BP(b); return { len: Math.hypot(q[1] - p[1], q[2] - p[2]), ang: Math.atan2(q[2] - p[2], p[1] - q[1]) }; };
 /** Two-bone solve in the YZ plane. Angles are measured from straight down toward +Z. Returns [upper, lower]. */
 function solve(dy, dz, l1, l2, bend) {
@@ -206,8 +206,8 @@ export function cat(V) {
   const skin = new THREE.SkinnedMesh(P.geo, P.fur); skin.add(B.hips); skin.updateMatrixWorld(true); skin.bind(new THREE.Skeleton(list));
   skin.castShadow = skin.receiveShadow = true; skin.frustumCulled = false; root.add(skin);
   const H = BP('head'), onHead = (o, x, y, z) => { o.position.set(x - H[0], y - H[1], z - H[2]); B.head.add(o); return o; };
-  for (const s of [-1, 1]) { const e = onHead(new THREE.Mesh(P.eyeGeo, P.eye), s * 0.022, 0.281, 0.2335); e.scale.set(0.0105, 0.0085, 0.006); e.rotation.set(0, s * 0.38, s * 0.18, 'YXZ'); }
-  onHead(new THREE.Mesh(P.eyeGeo, P.nose), 0, 0.269, 0.2525).scale.set(0.007, 0.005, 0.004);
+  for (const s of [-1, 1]) { const e = onHead(new THREE.Mesh(P.eyeGeo, P.eye), s * 0.022, 0.306, 0.2335); e.scale.set(0.0105, 0.0085, 0.006); e.rotation.set(0, s * 0.38, s * 0.18, 'YXZ'); }
+  onHead(new THREE.Mesh(P.eyeGeo, P.nose), 0, 0.294, 0.2525).scale.set(0.007, 0.005, 0.004);
   onHead(new THREE.LineSegments(P.wg, P.hair), 0, 0, 0);
 
   const legs = [];
@@ -239,8 +239,8 @@ export function cat(V) {
     B.spine.rotation.set(0.08 * walk + 0.18 * arch, -Math.sin(ph) * 0.06 * walk, -sh * 0.2);
     B.chest.rotation.set(0.08 * walk + 0.15 * arch - Math.sin(ph * 2) * 0.02 * walk, -Math.sin(ph) * 0.05 * walk, Math.sin(time * 48 + 1.5) * 0.22 * shake);
     const cp = pitchOf(B.chest);
-    B.neck.rotation.set(0.22 * walk - cp * 0.6 + 0.1 * arch, 0, 0);
-    B.head.rotation.set(-0.16 * walk - cp * 0.4 - 0.1 * arch + Math.cos(ph * 2) * 0.03 * walk, Math.sin(time * 0.8) * 0.35 * (1 - walk) * (1 - arch) + 0.25 * walk, Math.sin(time * 48 + 2.5) * 0.4 * shake, 'YXZ');
+    B.neck.rotation.set(0.1 * walk - cp * 0.6 + 0.1 * arch, 0, 0);
+    B.head.rotation.set(-0.08 * walk - cp * 0.4 - 0.1 * arch + Math.cos(ph * 2) * 0.03 * walk, Math.sin(time * 0.8) * 0.35 * (1 - walk) * (1 - arch) + 0.25 * walk, Math.sin(time * 48 + 2.5) * 0.4 * shake, 'YXZ');
     B.earL.rotation.z = -0.3 * arch; B.earR.rotation.z = 0.3 * arch;
 
     // Legs reach for feet that stay planted through each stance.
@@ -264,13 +264,13 @@ export function cat(V) {
       else l.end.rotation.x = -r2 + sw * 0.9 * walk;
     }
 
-    // Tail: low with a lifted tip on the move, upright when idle, bristling in the shiver.
+    // Tail: carried high with a curled tip on the move, upright when idle, bristling in the shiver.
     const hp = B.hips.rotation.x;
     tail.forEach((j, i) => {
       const t = i / (TAIL - 1);
       const idle = i === 0 ? 0.5 : i < 4 ? 0.3 : i > 6 ? -0.3 : 0.05;
-      const go = i === 0 ? -0.75 : i < 3 ? 0.05 : 0.12 + t * 0.14;
-      const up = i === 0 ? 0.7 : i < 3 ? 0.25 : -0.05;
+      const go = i === 0 ? 0.35 : i < 4 ? 0.3 : i > 5 ? -0.32 : 0.08;
+      const up = i === 0 ? 0.6 : i < 4 ? 0.22 : -0.06;
       let x = idle + (go - idle) * walk; x += (up - x) * arch;
       j.rotation.set(x - (i === 0 ? hp : 0), Math.sin(time * 2.6 - i * 0.6) * (0.05 + 0.08 * t) + Math.sin(time * 40 - i) * 0.12 * shake, 0);
     });

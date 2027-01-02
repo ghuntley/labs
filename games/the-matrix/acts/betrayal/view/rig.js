@@ -98,9 +98,10 @@ export function shotRig(S, o) {
         head(a, t); const depth = t.distanceTo(cam.position); if (depth > cfg.reach || depth < 0.25) continue;
         u.copy(t).project(cam); if (u.z > 1 || Math.abs(u.x) > 1.05 || Math.abs(u.y) > 1.3) continue;
         const off2 = t.distanceTo(aim), lying = isLying(a) || a.data.jacked;
+        const inside = Math.abs(u.x) < 0.9 && Math.abs(u.y) < 0.9;
         const away = facing(a, face).dot(u.subVectors(cam.position, t).normalize()) < -0.2;
         const s = off2 / Math.max(0.6, dist * half) - (a.speaking ? 0.5 : 0) + (lying ? 0.6 : 0) + (away ? 0.7 : 0) + (depth < dist * 0.6 ? 0.8 : 0);
-        near.push({ a, p: t.clone(), depth, lying, s, away, inside: Math.abs(u.x) < 0.9 && Math.abs(u.y) < 0.9 });
+        near.push({ a, p: t.clone(), depth, lying, s, away, inside });
         if (s < best && (off2 < 1.8 || s < 1.1)) { best = s; subj = a; }
       }
       // A wide shot of several people is lit as one group.

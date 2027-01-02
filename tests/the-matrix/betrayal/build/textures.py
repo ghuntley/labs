@@ -252,7 +252,7 @@ worn = ss(0.3, 0.85, noise(N, 3, 122, 5))
 orm('parquet', 0.6 + 0.4 * joint, (0.32 + 0.16 * worn + 0.08 * pr[..., 2] + 0.03 * gr) * joint + 0.85 * (1 - joint), n=512)
 
 # patterned hotel carpet: medallions on a trellis
-c1, c2 = (xx * 2) % 1 - 0.5, (yy * 2) % 1 - 0.5; c3, c4 = (xx * 2 + 0.5) % 1 - 0.5, (yy * 2 + 0.5) % 1 - 0.5
+c1, c2 = (xx * 3) % 1 - 0.5, (yy * 3) % 1 - 0.5; c3, c4 = (xx * 3 + 0.5) % 1 - 0.5, (yy * 3 + 0.5) % 1 - 0.5
 r1, t1 = np.hypot(c1, c2), np.arctan2(c2, c1); r2, t2 = np.hypot(c3, c4), np.arctan2(c4, c3)
 pet = r1 - 0.05 * np.cos(t1 * 8); dia = np.abs(c1) + np.abs(c2)
 a = np.ones((N, N, 3), np.float32) * C('#5a2420'); lay = np.zeros((N, N), np.float32)
@@ -265,9 +265,11 @@ paint(r2 - 0.03 * np.cos(t2 * 4) < 0.13, '#2e3a3c', 0.5); paint(r2 < 0.05, '#b08
 paint(pet < 0.27, '#a88050', 0.7); paint(pet < 0.23, '#34403c', 0.4); paint(r1 - 0.04 * np.cos(t1 * 6 + 0.5) < 0.13, '#7a3424', 0.6); paint(r1 < 0.05, '#c0a070', 1.0)
 paint((np.abs(np.sin(t1 * 8)) < 0.12) & (r1 > 0.3) & (r1 < 0.36), '#a07a48', 0.6)
 pile = noise(N, 128, 130, 2); fade = ss(0.3, 0.9, noise(N, 3, 131, 5))
-l = a.mean(-1, keepdims=True); a = (l + (a - l) * 0.6) * (0.8 + 0.35 * pile[..., None]) * (0.85 + 0.3 * noise(N, 8, 132, 4))[..., None]; a = a * (1 - 0.4 * fade[..., None]) + C('#6a5a48') * 0.4 * fade[..., None]
-save(a * 1.25, 'carpet2')
-nrm('carpet2', lay * 0.6 + pile * 0.5, 2.5, 512); orm('carpet2', 0.8 + 0.2 * pile * (0.5 + 0.5 * lay), 0.95 - 0.12 * fade + 0.05 * (pile - 0.5))
+# Worn toward one faded red, so the black cat that crosses it keeps a clean outline.
+l = a.mean(-1, keepdims=True); a = (l + (a - l) * 0.7) * 0.5 + C('#8a4a3a') * 0.5
+a = a * (0.85 + 0.28 * pile[..., None]) * (0.9 + 0.2 * noise(N, 8, 132, 4))[..., None]; a = a * (1 - 0.3 * fade[..., None]) + C('#7a6450') * 0.3 * fade[..., None]
+save(a * 1.35, 'carpet2')
+nrm('carpet2', lay * 0.4 + pile * 0.5, 2.0, 512); orm('carpet2', 0.8 + 0.2 * pile * (0.5 + 0.5 * lay), 0.95 - 0.12 * fade + 0.05 * (pile - 0.5))
 
 # leaf: midrib and side veins, u across and v along the blade
 lx, ly = np.abs(xx - 0.5) * 2, yy
