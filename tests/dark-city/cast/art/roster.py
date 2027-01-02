@@ -158,7 +158,7 @@ person('bumstead', 'bumstead', f'trench:9a8462,c8c4b8,2a3040,2a2018,4a4030,-,6a5
 person('bumstead_home', 'bumstead', f'waistcoat_rolled:3e3a36,c8c4b8,2a3040,1a1612,-,-,4a4a50 {tr("3e3a36")} {shoes("2a1c14")} forearms specs:a89878', 'thinning:8a8580', hero=1, girth=.2)
 
 # ---- Schreber
-DOC = dict(gait='limp', girth=-.5); DH = 'swept:8a7454'; GL = 'rounds:2e2018'
+DOC = dict(gait='limp', girth=-.5); DH = 'swept:8a7454'; GL = 'rounds:8c7c60,8a8070'
 SUIT = f'suit_worn:5a5044,b0a898,4a2a20,201a14,4e4638,54493e,6a6040 {tr("54493e", "trousers_worn", "2a2018")} {shoes("2e2018", "333333")} hands {GL}'
 person('schreber', 'schreber', SUIT, DH, hero=1, idle='stoop', **DOC)
 person('schreber_swim', 'schreber', f'swimsuit:2a2c34,-,b0a898,-,-,-,8a8478 feet {GL}', DH, hero=1, wet=.8, **DOC)

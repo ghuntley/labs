@@ -10,8 +10,8 @@ LOW = dict(res=512, nres=512, mres=256, q=80)
 def face(n, fr='m', photo=None, tier=MID, **kw): G[n] = dict(fr=fr, photo=photo, **{**tier, **kw})
 
 
-face('john', photo='b_id0053', tier=HERO, hairc='#1e1612', stubble=.2, lash=.75, lipk=.5, adj='chinout=.3 ears=-.8')
-face('schreber', photo='id0751', tier=HERO, hairc='#8a7454', scalp=.8, age=.4, crease=.6, bags=.4, pallor=.12, brow='#6e5a40', browk=.8, lash=.6, stubble=.08, adj='ears=.6')
+face('john', photo='b_id0053', tier=HERO, hairc='#1e1612', stubble=.08, lash=.7, lipk=.6, adj='chinout=.3 ears=-.8')
+face('schreber', photo='id0751', tier=HERO, hairc='#8a7454', scalp=.8, age=.4, crease=.6, bags=.25, pallor=.1, brow='#6e5a40', browk=.8, lash=.6, stubble=.05, adj='ears=.4 cheek=.6 jowl=.4')
 
 # The other route tried: the Vitruvian character, shaped by its morphs and wearing its own maps.
 ALT = {

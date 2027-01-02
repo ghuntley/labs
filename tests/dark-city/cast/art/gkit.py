@@ -225,11 +225,15 @@ class Mount:
         # keep the eyes near where the frame has them
         sh = (s.to(s.J0[2:]).mean(0) - Q[2:].mean(0)) * anchor * [0, 1, 1]; P = P + sh; Q = Q + sh
         f = s.free[:, None]
-        out = mix(s.ref, P, f)
+        # what sets this head apart is carried down the neck and dies away at its foot; outward it is held, for collars
+        de = s.edge / s.u; D = gnm.diffuse(P - s.ref, np.where(s.free > .95, 30., 0.), sstep(.05, 0, de) * 3 + .002, k=4.)
+        o = (D * s.refN).sum(1, keepdims=True); lim = .006 * s.u
+        D = D - s.refN * np.maximum(o - lim * np.tanh(np.maximum(o, 0) / lim), 0) * (o > 0)
+        out = mix(s.ref + D * sstep(0, .06, de)[:, None], P, f)
         out = mix(out, s.ref, (s.crown * skull)[:, None])
         # ease the join
         band = (4 * s.free * (1 - s.free))[:, None]
-        out = out + (smooth(out, gnm.adj(), 4) - out) * band * .5
+        out = out + (smooth(out, gnm.adj(), 6) - out) * band * .6
         return out, Q
 
 
@@ -254,15 +258,14 @@ def vfields():
         c = np.bincount(i, ((N[j] - N[i]) * d).sum(1) / L2, len(V)) / np.maximum(np.bincount(i, minlength=len(V)), 1)
         curv = smooth(np.clip(c, -200, 300), A, 4)
         ear = smooth(H.g('ears').astype(float), A, 3); x = np.abs(V[:, 0])
-        thin = np.maximum.reduce([ear * (.35 + .65 * sstep(.07, .084, x)), blob(V, [.016, .262, .13], [.008, .008, .012]) * .6, blob(V, [0, .266, .145], [.01, .009, .01]) * .3,
-                                  np.exp(-(gnm.lid_dist() / .006) ** 2) * .25]) * ext
+        thin = np.maximum.reduce([ear * (.35 + .65 * sstep(.07, .084, x)), blob(V, [.016, .262, .13], [.008, .008, .012]) * .6, blob(V, [0, .266, .145], [.01, .009, .01]) * .3]) * ext
         # creases: forehead, between the brows, cheeks and eye corners, lips and chin
         front = sstep(.04, .08, V[:, 2]) * ext
         cr = np.stack([blob(V, [.02, .352, .11], [.04, .018, .05]), blob(V, [0, .312, .125], [.014, .02, .03]),
                        np.clip(blob(V, [.05, .298, .1], [.014, .014, .03]) + blob(V, [.03, .285, .115], [.018, .01, .03]) + blob(V, [.026, .245, .12], [.014, .025, .03]), 0, 1),
                        blob(V, [0, .225, .13], [.03, .025, .03])], 1) * front[:, None]
         return {k: np.asarray(v, np.float32) for k, v in dict(ao=a, wide=w, curv=curv, thin=smooth(thin, A, 2), crease=cr).items()}
-    return cached('vfields1', make)
+    return cached('vfields2', make)
 
 
 # ------------------------------------------------------------------ output
@@ -283,6 +286,8 @@ def write(path=f'{OUT}/head_g.bin'):
     K = kit(); H = K.H; F = vfields(); Ms = {fr: mount(fr) for fr in 'mf'}
     kind = K.kind.copy(); kind[:K.nm][(K.kind[:K.nm] == SKIN) & (Ms['m'].free[K.src] < .5)] = NECK
     pk = Pack(nv=K.n, nw=K.nw, shapes=list(SHAPES), fix=[[n, c[0], c[1]] for n, c in CORRECTIVES.items()], lash=list(LASH), eye=list(EYE), frames={}, sc={})
+    # the middle of each lip's edge, for measuring how far the mouth opens
+    pk.meta['lips'] = [int(np.where(K.src == r[len(r) // 2])[0][0]) for r in gnm.lip_rings()]
     pk.add('uv', delta(np.round(K.uv * 32000))); pk.add('k', kind, 'u1'); pk.add('mw', delta((K.mw + 1)[:, None]))
     for n, L in zip(('i', 'mid', 'lo'), K.L): pk.add(n, delta(L.ravel()))
     # per vertex: occlusion, curvature, thinness, and how open to the room
@@ -293,7 +298,7 @@ def write(path=f'{OUT}/head_g.bin'):
     pk.add('x', np.round(ex * 255).T, 'u1')
     cr = np.zeros((K.n, 4)); cr[:K.nm] = F['crease'][K.src]
     # inside the mouth the same bytes carry colour
-    mc = cached('gteeth1', gteeth.colours)[K.src]; mouth = np.isin(K.kind[:K.nm], (TEETH, GUM, TONGUEK))
+    mc = cached('gteeth2', gteeth.colours)[K.src]; mouth = np.isin(K.kind[:K.nm], (TEETH, GUM, TONGUEK))
     cr[:K.nm][mouth] = np.c_[mc[mouth] ** (1 / 2.2), np.zeros(mouth.sum())]; pk.add('cr', np.round(np.clip(cr, 0, 1) * 255).T, 'u1')
     for fr, M in Ms.items():
         P = M.to(K.place(M.back(M.base), M.back(M.J))); qpos(pk, fr + '.p', P)

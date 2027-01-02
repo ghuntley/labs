@@ -519,13 +519,14 @@ def swept(fr):
 
     def thick(P, e):
         t = top(P, .035, .085)
-        v = .003 + .007 * t + .006 * g3(P, [-.012, .1, .05], [.05, .03, .04])
-        return v * (1 + .08 * fbm3(P * 16, 3, 2)) * ramp(e, .032) * (.4 + .6 * sstep(-.06, 0, P[:, 1]))
+        v = .003 + .006 * t + .004 * g3(P, [-.012, .1, .05], [.05, .03, .04])
+        return v * (1 + .06 * fbm3(P * 16, 3, 2)) * ramp(e, .036) * (.4 + .6 * sstep(-.06, 0, P[:, 1]))
 
-    def topf(x, y, z): return V3(-.7 + x * 3, .25 * one(x), -one(x))
+    def topf(x, y, z): return V3(-.8 + x * 3, .1 * one(x), -one(x))
     flow = comb(topf, (-.55, -1.), a=.035, b=.07)
-    return Groom(fr, line, thick, flow, lambda P, e: .025 + .05 * top(P), seed=3, clumps=380, clump=.4, jit=.035, wave=.05, wf=70, width=.00016, gloss=.7, body=.0015, lockw=.007,
-                 density=lambda P, e: 1 - .3 * top(P, .05, .09) * sstep(.03, 0, e), cards=140, cardmask=lambda P, e: .2 + .8 * top(P, .02, .07), fsmooth=4., rise=.5, fly=12, flyh=.0025, frizz=.6, gather=.4, deep=.4)
+    return Groom(fr, line, thick, flow, lambda P, e: .03 + .06 * top(P), seed=3, clumps=260, per=7, clump=.5, jit=.03, cjit=1., wave=.06, wf=60, width=.00016, gloss=.7, body=.0015, lockw=.009,
+                 density=lambda P, e: 1 - .3 * top(P, .05, .09) * sstep(.03, 0, e), cards=140, cardmask=lambda P, e: .2 + .8 * top(P, .02, .07), fsmooth=5., smooth=4., rise=.6, fall=.6, fly=6, flyh=.002, frizz=.4, gather=.5, deep=.3,
+                 contrast=.7, relief=.25, occ=.8, tone=.9)
 
 
 def make(fr, name): return STYLES[name](fr).grow()

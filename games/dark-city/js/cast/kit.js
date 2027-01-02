@@ -74,7 +74,7 @@ export class Kit {
   scanned(fr) {
     return this.get('head:g' + fr, async () => {
       const d = await this.get('ghead', () => load('head_g.bin')), v = d.v, n = d.nv, F = d.frames[fr];
-      const g = { g: true, headBone: this.B.head, n, r: F.r, k: F.k, eyes: F.eyes, lash: d.lash, eye: d.eye, pos: undelta(v[fr + '.p'], n, 3, 1 / 12000), ref: undelta(v[fr + '.ref'], n, 3, 1 / 12000), nor: inter(v[fr + '.rn'], n, 3, Float32Array, 1 / 127),
+      const g = { g: true, headBone: this.B.head, n, r: F.r, k: F.k, eyes: F.eyes, lash: d.lash, eye: d.eye, lips: d.lips, pos: undelta(v[fr + '.p'], n, 3, 1 / 12000), ref: undelta(v[fr + '.ref'], n, 3, 1 / 12000), nor: inter(v[fr + '.rn'], n, 3, Float32Array, 1 / 127),
         uv: undelta(v.uv, n, 2, 1 / 32000), j: inter(v[fr + '.j'], n, 4), w: inter(v[fr + '.w'], n, 4), kind: v.k, x: inter(v.x, n, 4), cr: inter(v.cr, n, 4),
         idx: unindex(this.level >= 3 ? v.i : v.mid), lo: unindex(v.lo) };
       const mw = undelta(v.mw, n, 1, 1), at = new Uint32Array(d.nw + 1); for (let i = 0; i < n; i++) if (mw[i] > 0) at[mw[i]]++;

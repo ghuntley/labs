@@ -76,8 +76,14 @@ function wide() {
   cam.updateProjectionMatrix();
 }
 function step(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) { t += dt; figs.forEach((f, k) => f.update(dt, cells[k].s)); crowd?.update(dt, { frozen: window.frozen ?? P.has('frozen') }); } }
+// ?rig=three lights the nearest face as a staged shot would
+function shotOf() {
+  if (!P.has('rig') || !figs.length) return undefined;
+  const f = figs[window.who ?? num('i', 0)], l = window.rig ?? P.get('rig');
+  return { mode: 'shot', key: `dev${figs.indexOf(f)}${JSON.stringify(l)}${live ? '' : cam.position.toArray().map((v) => v.toFixed(3)) + cam.fov}`, cine: 1, cut: true, fov: cam.fov, at: f.bone('head').toArray(), others: [], light: l || 'auto', subject: { a: { id: f.id }, id: f.id, model: f.id, fig: f, root: f.root, head: f.bone('head').toArray(), yaw: 0, fwd: [0, 0, 1], alien: !!f.def.alien, speaking: false } };
+}
 function draw() {
-  if (!sheet) { for (let i = 0; i < (real && !live ? num('passes', 4) : 1); i++) R.render({ dt: 1 / 30, time: t, post: {}, focus: 4, aperture: 0, cut: real && !live }); return; }
+  if (!sheet) { const still = real && !live, n = still ? Math.max(num('passes', 4), num('settle', R.settleFrames || 0)) : 1; for (let i = 0; i < n; i++) R.render({ dt: 1 / 30, time: t, post: {}, focus: 4, aperture: 0, shot: shotOf(), cut: still && (!R.taa || i === 0), still: still && !!R.taa }); return; }
   const n = figs.length, cols = num('cols', Math.ceil(Math.sqrt(n * innerWidth / innerHeight * (view === 'face' ? 1 : 0.7)))), rows = Math.ceil(n / cols), r = R.renderer;
   const W = r.domElement.width, H = r.domElement.height, w = W / cols, h = H / rows, lab = document.getElementById('labels'); lab.innerHTML = '';
   r.setScissorTest(true);
@@ -97,7 +103,7 @@ figs.forEach((f, i) => { const a = cells[i].act; if (a) { const d = f.act(a, { h
 const pose = (f, spec) => { const w = new Float32Array(f.kit.shapes.length); for (const t of spec.split(/[+,]/)) { const [n, k] = t.split(/[:=]/); if (f.kit.S[n] != null) w[f.kit.S[n]] = k == null ? num('k', 1) : +k; } f.face = () => {}; f.showFace(w); };
 figs.forEach((f, i) => { const sp = cells[i].shape || P.get('shape'); if (sp) pose(f, sp); });
 wide(); if (!P.has('cards')) for (const f of figs) f.nearHair?.(); else for (const f of figs) { f.nearHair = () => {}; if (f.stranded) f.strand(false); } draw();
-Object.assign(window, { R, cast, figs, cells, crowd, step, draw, frame, wide });
+Object.assign(window, { R, cast, figs, cells, crowd, step, draw, frame, wide, pose });
 
 if (live) {
   const ui = document.getElementById('ui');

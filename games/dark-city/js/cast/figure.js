@@ -3,9 +3,10 @@ import * as THREE from '../vendor/three.js';
 import { clamp, damp, lerp, smooth, rng, wrap } from '../core/util.js';
 import { TUNE as T } from './tuning.js';
 import { CAST } from '../core/vocab.js';
-import { morph, setLod, headGeometry } from './build.js';
-import { clothMaterial, headMaterial, hairMaterial, strandsMaterial, figureUniforms, shared } from './shade.js';
+import { morph, setLod, headGeometry, lashGeometry } from './build.js';
+import { clothMaterial, headMaterial, hairMaterial, strandsMaterial, glassMaterial, lashesMaterial, figureUniforms, shared } from './shade.js';
 import { strandView } from './strands.js';
+import { lensGeometry } from './lens.js';
 import { mixin } from '../perform/index.js';
 import { Proxy } from './proxy.js';
 import { driveSkin } from './skin.js';
@@ -64,10 +65,18 @@ export class Figure {
     this.cloth = add(shareMat ? asset.geo : own(cloneLods(asset.geo)), shareMat ? asset.mats.cloth : own(clothMaterial(R, kit, cast.atlas, cast.weave, this.U)), 'cloth');
     this.headGeo = shareMat ? asset.headGeo : own(headGeometry(asset.face, asset.face.head, asset.neck));
     this.head = add(this.headGeo, shareMat ? asset.mats.head : own(headMaterial(R, asset.face, cast.weave, this.U, { alien: this.def.alien })), 'head');
+    if (asset.face.parts && !shareMat && ((R.q?.level ?? 2) >= 3 || ((R.q?.level ?? 2) >= 2 && this.hero))) {
+      const g = lashGeometry(this.headGeo, asset.face);
+      if (g) { this.lashes = add(own(g), own(lashesMaterial(R, asset.face, this.U, { alien: this.def.alien })), 'lashes'); this.lashes.castShadow = false; this.lashes.renderOrder = 1; this.lashes.userData.noShadow = true; }
+    }
     if (asset.hair) {
       const hc = this.hairC = new THREE.Color('#' + (o.hairColor || this.def.hair[1])), lvl = R.q?.level ?? 2, soft = !shareMat && !!asset.hairTex && (lvl >= 3 || (lvl >= 2 && this.hero));
       this.hair = add(shareMat ? asset.hair : own(cloneLods(asset.hair)), shareMat ? asset.mats.hair : own(hairMaterial(R, asset.hairTex, hc, this.U, false, soft, asset.groom)), 'hair');
       if (soft) { this.fringe = add(this.hair.geometry, own(hairMaterial(R, asset.hairTex, hc, this.U, true, false, asset.groom)), 'fringe'); this.fringe.castShadow = false; this.fringe.renderOrder = 1; }
+    }
+    if (asset.lens && !shareMat && (R.q?.level ?? 2) >= 2) {
+      this.lens = new THREE.Mesh(own(lensGeometry(asset.lens, this.rest[B.head])), own(glassMaterial(R, this.U))); this.lens.name = 'lens'; this.lens.renderOrder = 2;
+      this.lens.userData.noShadow = this.lens.userData.noBatch = true; this.bones[B.head].add(this.lens);
     }
     this.meshes = [this.cloth, this.head, this.hair].filter(Boolean); this.hat = !!asset.hat;
     this.casts = this.meshes.filter((m) => m.castShadow); this.casting = true; this.rank = Infinity;
@@ -133,7 +142,7 @@ export class Figure {
       const casting = this.hero || dist < T.shadowM * k;
       if (casting !== this.casting && !this.ghost) { this.casting = casting; for (const m of this.casts) m.castShadow = casting; }
     }
-    if (lod !== this.lod && !this.asset.shared) { this.lod = lod; for (const m of this.meshes) setLod(m.geometry, lod); if (this.fringe) this.fringe.visible = !lod && !this.ghost; }
+    if (lod !== this.lod && !this.asset.shared) { this.lod = lod; for (const m of this.meshes) setLod(m.geometry, lod); if (this.fringe) this.fringe.visible = !lod && !this.ghost; for (const m of [this.lens, this.lashes]) if (m) m.visible = !lod && !this.ghost; }
     if (this.asset.strands) this.nearHair();
     if (!fresh && dt > 0 && dist > T.farM * 0.5 && !this.hero && !this.R.capture) {
       this.acc += dt; const every = dist > T.farM ? 4 : 2; if (++this.tick % every) return; dt = Math.min(this.acc, 0.15);
@@ -178,7 +187,7 @@ export class Figure {
     if (on && !this.strands) {
       const mat = strandsMaterial(this.R, this.hairC, this.U, this.asset.groom); this.own.push(mat);
       const m = this.strands = new THREE.SkinnedMesh(this.asset.strands(), mat); m.bind(this.skeleton, IDENT); m.name = 'strands';
-      m.boundingSphere = this.hair.boundingSphere; m.computeBoundingBox = () => { m.boundingBox ||= m.geometry.boundingBox.clone(); }; m.receiveShadow = this.hair.receiveShadow; m.userData.cast = 'hair'; m.userData.noBatch = true; m.userData.noShadow = true; this.body.add(m);
+      m.boundingSphere = this.hair.boundingSphere; m.computeBoundingBox = () => { m.boundingBox ||= m.geometry.boundingBox.clone(); }; m.receiveShadow = this.hair.receiveShadow; m.userData.cast = 'hair'; m.userData.noBatch = true; m.userData.noShadow = true; m.userData.velocity = mat.userData.move; this.body.add(m);
     }
     if (this.strands) this.strands.visible = on;
     if (on) this.cast.stranded.add(this); else this.cast.stranded.delete(this);
@@ -199,6 +208,7 @@ export class Figure {
     });
     for (const z of this.depth || []) z.visible = on;
     if (this.fringe) this.fringe.visible = !on && !this.lod;
+    for (const m of [this.lens, this.lashes]) if (m) m.visible = !on && !this.lod;
     for (const m of this.meshes) {
       const t = m.material; t.transparent = on; t.depthWrite = !on; t.forceSinglePass = true; t.needsUpdate = true;
       if (t.userData.a2c === undefined) t.userData.a2c = t.alphaToCoverage; t.alphaToCoverage = on ? false : t.userData.a2c;

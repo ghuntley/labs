@@ -260,6 +260,51 @@ def glasses(g, kind='wire', zone=0, r=.021, th=.0012, mat='metal'):
     g.tube(spline([[-i, cy + .003 * k, zf + .003 * k], [0, cy + .009 * k, zf + .006 * k], [i, cy + .003 * k, zf + .003 * k]], 6), th * k, 'head', zone, mat, 4)
 
 
+def spectacles(g, who, rx=.0195, ry=.018, th=.00065, sq=2., drop=.003, mat='metal', zone=0, tilt=8.):
+    """Wire spectacles made to sit on one scanned face: rims, saddle bridge, pads and temples that hook over the ears.
+    The lenses are drawn by js/cast/lens.js from `lens`."""
+    import gkit, gface, ghead as gnm
+    M = gkit.mount(g.name[0]); P, J = map(M.to, gface.seated(who)); H = gnm.head()
+    ext = H.g('skin_exterior'); ear = H.g('ears'); k = M.k; rx, ry, th = rx * k, ry * k, th * k
+    e = J[2].copy(); e[0] = abs(e[0]); e[1:] = J[2:, 1:].mean(0)
+    S = P[ext & ~ear]; S = np.c_[np.abs(S[:, 0]), S[:, 1:]]
+    cx, cy = e[0] + .001 * k, e[1] - drop * k
+    a = np.linspace(0, 2 * np.pi, 48, endpoint=False); ca, sa = np.cos(a), np.sin(a)
+    ox, oy = np.sign(ca) * np.abs(ca) ** (2 / sq) * rx, np.sign(sa) * np.abs(sa) ** (2 / sq) * ry
+    wrap_, lean = .12, np.tan(np.radians(tilt))
+    dz = lambda x, y: -wrap_ * x + lean * y
+    # far enough forward to clear brow and cheek
+    near = S[(np.abs(S[:, 0] - cx) < rx) & (np.abs(S[:, 1] - cy) < ry) & (S[:, 0] > .012 * k)]
+    zf = max(e[2] + gnm.EYE_R * k + .009 * k, (near[:, 2] - dz(near[:, 0] - cx, near[:, 1] - cy)).max() + .004 * k)
+    c = np.array([cx, cy, zf]); ring = c + np.stack([ox, oy, dz(ox, oy)], 1)
+    i0 = len(g.pieces); wire = lambda p, r=th, n=6, **kw: g.tube(p, r, 'head', zone, mat, n, **kw)
+    wire(ring, closed=True)
+    at = lambda deg: ring[int(round(deg / 360 * 48)) % 48]
+    # hinge and temple
+    o = at(8); hinge = o + [.004 * k, .0005, -.001]
+    E = P[ear & (P[:, 0] > 0)]; top = E[E[:, 1] > E[:, 1].max() - .012 * k]; root = np.array([top[:, 0].min() + .003 * k, E[:, 1].max() - .004 * k, top[:, 2].max() - .006 * k])
+    # a straight run from the hinge to the ear, swung out only as far as the temple of the head requires
+    u = np.linspace(0, 1, 7)[1:]; zs = mix(hinge[2], root[2], u); ys = mix(hinge[1], root[1], u); end = root[0]
+    for i in range(5):
+        q = S[(np.abs(S[:, 2] - zs[i]) < .008) & (np.abs(S[:, 1] - ys[i]) < .008)]
+        if len(q) and u[i] > .3: end = max(end, hinge[0] + (q[:, 0].max() + .003 * k - hinge[0]) / u[i])
+    end = min(end, root[0] + .008 * k); xs = mix(hinge[0], end, u)
+    path = np.concatenate([[o, hinge], np.c_[xs, ys, zs], [[end, root[1] - .008 * k, root[2] - .016 * k], [end - .003, root[1] - .024 * k, root[2] - .024 * k]]])
+    g.blob(hinge, np.array([.0022, .0016, .002]) * k, 'head', zone, mat, 8, 4, sq=.6)
+    sp = np.concatenate([path[:1], spline(path[1:], 23)]); wire(sp, th * np.linspace(1.15, 1.5, 24) * np.r_[np.ones(16), np.linspace(1, 1.3, 8)], 5, up=(0, 1, 0))
+    # bridge and pad
+    b = at(160); nose = S[(S[:, 0] < .004) & (np.abs(S[:, 1] - (b[1] + .004 * k)) < .004)][:, 2].max()
+    bz = max(nose + .003 * k, b[2] - .002)
+    wire(spline([b, [b[0] * .55, b[1] + .004 * k, mix(b[2], bz, .7)], [0, b[1] + .0055 * k, bz]], 8), th * 1.1, 5, caps=False)
+    p0 = at(195); q = S[(np.abs(S[:, 1] - p0[1]) < .004) & (S[:, 0] < .02) & (S[:, 2] > e[2] + .008 * k) & (S[:, 2] < e[2] + .016 * k)]
+    pad = (q[q[:, 0].argmax()] if len(q) else np.array([.01, p0[1], e[2] + .012])) + [.0015 * k, 0, .0005]
+    wire(spline([p0, mix(p0, pad, .5) + [-.001, .002, 0], pad], 6), th * .7, 4, caps=False)
+    g.blob(pad, np.array([.0009, .0045, .0028]) * k, 'head', 1, 'gloss', 8, 5, R=rot([0, 1, 0], -30))
+    g.mirror_from(i0)
+    for p in g.pieces[i0:]: p.occ = False; p.flat = True
+    g.meta['lens'] = [round(float(v), 5) for v in (cx, cy, zf, rx, ry, sq, wrap_, lean)]
+
+
 def sodahat(g):
     """The folded paper cap of a soda jerk or ice-cream seller."""
     H = HatFrame(g, .02, 4, 6, .012); t = np.linspace(0, 1, 8)[:, None]

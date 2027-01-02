@@ -81,7 +81,7 @@ export async function createCast(R, opts = {}) {
       const { geo, hem } = outfit(kit, parts, def, face, !!atlas);
       const hat = parts.find((q) => q.g.meta.hat)?.g.meta.hat;
       const neck = parts.some((q) => q.g.meta.neck);
-      const a = { key: ck, neck, hat: !!hat, id: key, def, face, fr: face.meta.fr, height: def.h || CAST[key]?.[2] || 1.75, geo, hem, hair: hair ? hairGeometry(hair, face, hat) : null, hairTex: hair?.tex || null, groom: hair?.groom || null, refs: 0, t: ++tick,
+      const a = { key: ck, lens: parts.find((q) => q.g.meta.lens)?.g.meta.lens || null, neck, hat: !!hat, id: key, def, face, fr: face.meta.fr, height: def.h || CAST[key]?.[2] || 1.75, geo, hem, hair: hair ? hairGeometry(hair, face, hat) : null, hairTex: hair?.tex || null, groom: hair?.groom || null, refs: 0, t: ++tick,
         slots: parts.filter((q) => q.slot).map((q) => q.g.id), deps: ['face:' + def.face, ...items.map(([w]) => 'wear:' + w), ...(hair ? ['hair:' + hair.id] : [])] };
       if (a.groom && !crowd && TUNE.strands[level] && a.hairTex) a.strands = () => {
         if (!a.strandGeo) { const { pos, keep } = fitGroom(a.groom, face, hat); a.strandGeo = strandGeometry(a.groom, pos, Math.round(TUNE.strands[level] * a.groom.count / 12000), kit.B.head, keep); }

@@ -107,20 +107,34 @@ export function groomColor(color, G) {
 }
 
 export const strandView = { value: new THREE.Vector2(1 / 1080, 0) };
+// Turns each ribbon to the camera, never much thinner than a pixel.
+const WIDEN = `
+  float dist = max(-mvPosition.z, 0.05), px = dist * 2.0 / projectionMatrix[1][1] * uView.x;
+  float w = uStrand.x * aS.w * 1.6 * (1.0 - 0.6 * aS.x * aS.x * aS.x), ww = max(w, px * uStrand.y * 0.5);
+  vec3 sd = normalize(cross(T, normalize(mvPosition.xyz)) + 1e-6);
+  mvPosition.xyz += sd * ww * aTan.w; gl_Position = projectionMatrix * mvPosition;`;
+const SPARS = `attribute vec4 aTan; attribute vec4 aS; uniform vec4 uStrand; uniform vec2 uView;`;
+const SMOVE = `#include <common>
+#include <skinning_pars_vertex>
+${SPARS}
+void main() {
+#include <skinbase_vertex>
+#include <begin_vertex>
+#include <skinning_vertex>
+#include <project_vertex>
+  vec3 T = normalize(normalMatrix * (skinMatrix * vec4(aTan.xyz, 0.0)).xyz);${WIDEN}
+}
+`;
 export function strandMaterial(R, color, U, G, { extend, patch }) {
   const a2c = (R.q?.msaa || 0) > 0 && !R.taa;
   const m = new THREE.MeshStandardMaterial({ color: groomColor(color, G), roughness: 0.5, metalness: 0, side: THREE.DoubleSide });
   m.alphaToCoverage = a2c;
   const uni = { ...U, uStrand: { value: new THREE.Vector4(G.width * TUNE.strandWidth, TUNE.strandMinPx, G.gloss ?? 1, 0) }, uView: strandView };
-  return extend(R, m, `strand${a2c ? 'a' : ''}`, uni, (s) => {
-    s.vertexShader = patch(s.vertexShader, 'common', `attribute vec4 aTan; attribute vec4 aS; uniform vec4 uStrand; uniform vec2 uView; varying vec4 vS; varying vec3 vTan; varying vec2 vCov;`);
+  const out = extend(R, m, `strand${a2c ? 'a' : ''}`, uni, (s) => {
+    s.vertexShader = patch(s.vertexShader, 'common', `${SPARS} varying vec4 vS; varying vec3 vTan; varying vec2 vCov;`);
     s.vertexShader = patch(s.vertexShader, 'project_vertex', `{
-      vec3 T = normalize(normalMatrix * (skinMatrix * vec4(aTan.xyz, 0.0)).xyz); vTan = T; vS = aS;
-      float dist = max(-mvPosition.z, 0.05), px = dist * 2.0 / projectionMatrix[1][1] * uView.x;
-      float w = uStrand.x * aS.w * 1.6 * (1.0 - 0.6 * aS.x * aS.x * aS.x), ww = max(w, px * uStrand.y * 0.5);
-      vCov = vec2(w / ww, aTan.w);
-      vec3 sd = normalize(cross(T, normalize(mvPosition.xyz)) + 1e-6);
-      mvPosition.xyz += sd * ww * aTan.w; gl_Position = projectionMatrix * mvPosition; }`);
+      vec3 T = normalize(normalMatrix * (skinMatrix * vec4(aTan.xyz, 0.0)).xyz); vTan = T; vS = aS;${WIDEN}
+      vCov = vec2(w / ww, aTan.w); }`);
     let fs = s.fragmentShader;
     fs = patch(fs, 'common', `uniform vec4 uStrand; varying vec4 vS; varying vec3 vTan; varying vec2 vCov;`);
     fs = patch(fs, 'map_fragment', `
@@ -137,4 +151,6 @@ export function strandMaterial(R, color, U, G, { extend, patch }) {
     fs = patch(fs, 'lights_physical_fragment', `material.specularColor = vec3(0.01); material.specularF90 = 0.15; hShift = (vS.y - 0.5) * 0.16; hOcc = mix(0.35, 1.0, vS.z); hGloss = (0.6 + 0.8 * fract(vS.y * 7.31)) * (1.0 + uCFx.x) * uStrand.z;`);
     s.fragmentShader = fs;
   }, { light: HAIR_LIGHT, rim: 0.3 });
+  out.userData.move = { vertexShader: SMOVE, uniforms: { uStrand: uni.uStrand, uView: strandView } };
+  return out;
 }

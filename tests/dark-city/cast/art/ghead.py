@@ -222,17 +222,20 @@ def _frame(V, ring, c, up, u):
 
 @functools.lru_cache(None)
 def lash_rows():
-    H = head(); V = H.V; skin = np.where(H.g('skin_exterior'))[0]; out = []
+    """Where lashes grow: skin vertices along the outer edge of each lid's rim."""
+    H = head(); V = H.V; out = []; t = np.linspace(0, 1, 200)
     for sg in (1, -1):
-        c = H.J[eye_of(sg)]
-        for up, ring in zip((1, -1), margins(sg)):
+        c = H.J[eye_of(sg)]; rings_ = margins(sg); C = [curve(V[r], t) for r in rings_]
+        D = [cKDTree(q).query(V) for q in C]
+        for k, (up, ring) in enumerate(zip((1, -1), rings_)):
             K = 16 if up > 0 else 12; u = np.linspace(.10 if up > 0 else .22, .95, K)
-            p, t, r, away = _frame(V, ring, c, up, u); depth = []
-            for j in range(K):
-                d = V[skin] - p[j]; along, o = d @ away[j], d @ r[j]
-                ok = (np.abs(d @ t[j]) < .0016) & (along > -.0015) & (along < .0008) & (o > 0) & (o < .0032)
-                depth.append(o[ok].max() if ok.any() else .0012)
-            out.append(dict(sg=sg, up=up, ring=ring, u=u, depth=np.clip(gaussian_filter1d(np.array(depth), 1.5, mode='nearest'), .001, .0017)))
+            (d, i), (d2, _) = D[k], D[1 - k]
+            want = .0026 if up > 0 else .0015
+            cand = np.where(H.g('skin_exterior') & (d < d2) & (np.abs(d - want) < .0005))[0]
+            ids = []
+            for x in u:
+                e = np.abs(t[i[cand]] - x) * .03 + np.abs(d[cand] - want) * 2; ids.append(cand[e.argmin()])
+            out.append(dict(sg=sg, up=up, ring=ring, u=u, ids=np.array(ids)))
     return out
 
 
@@ -240,15 +243,19 @@ def lashes(V, J, scale=1., shut=0.):
     """Three rows of points along each lid: root, middle, tip."""
     out = []
     for cv in lash_rows():
-        up, u = cv['up'], cv['u']; p, t, r, away = _frame(V, cv['ring'], J[eye_of(cv['sg'])], up, u)
+        up, u = cv['up'], cv['u']; c = J[eye_of(cv['sg'])]; p, t, r, away = _frame(V, cv['ring'], c, up, u)
         mid = np.sin(np.pi * np.clip(u, 0, 1) ** .85)
-        L = ((.0078 if up > 0 else .0038) * (.45 + .55 * mid) * scale)[:, None]
-        root = p + r * cv['depth'][:, None] + away * .0001; lean = np.tan(np.radians(-18 + 48 * u))[:, None]
-        a0, a1 = (np.radians(-10), np.radians(24)) if up > 0 else (np.radians(-8), np.radians(20))
+        L = ((.0075 if up > 0 else .004) * (.45 + .55 * mid) * scale)[:, None]
+        q = V[cv['ids']]; q = q * .5 + gaussian_filter1d(q, .8, axis=0, mode='nearest') * .5
+        # outward, mostly ahead
+        o = norm(mix(norm(q - c), np.array([0, 0, 1.]), .45)); o = norm(o - t * (o * t).sum(1, keepdims=True))
+        away = norm(np.cross(t, o)); away = away * np.sign(away[:, 1:2] + 1e-9) * up
+        root = q + o * .0001 - away * .0002; lean = np.tan(np.radians(-18 + 48 * u))[:, None]
+        a0, a1 = (np.radians(-6), np.radians(34)) if up > 0 else (np.radians(0), np.radians(28))
         s = shut[0 if cv['sg'] > 0 else 1] if np.ndim(shut) else shut
         if up > 0: a0, a1 = mix(a0, np.radians(-45), s), mix(a1, np.radians(-30), s); L = L * (1 - .2 * s)
         else: L = L * (1 - .7 * s)
-        d0 = norm(np.cos(a0) * r + np.sin(a0) * away + lean * .5 * t); d1 = norm(np.cos(a1) * r + np.sin(a1) * away + lean * t)
+        d0 = norm(np.cos(a0) * o + np.sin(a0) * away + lean * .5 * t); d1 = norm(np.cos(a1) * o + np.sin(a1) * away + lean * t)
         p1 = root + d0 * L * .5; out += [root, p1, p1 + d1 * L * .55]
     return np.concatenate(out)
 

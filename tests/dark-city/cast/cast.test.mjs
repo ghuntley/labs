@@ -260,3 +260,28 @@ test('the parts of a crowd figure can be loaded and spawned', async () => {
   cast.trim(); assert.equal(await cast.load('man', { crowd: true }), a, 'kept while held');
   cast.unload(a); cast.unload(a); cast.trim(); assert.notEqual(await cast.load('man', { crowd: true }), a);
 });
+
+test('speech opens the scanned mouths as far as perform expects', async () => {
+  const { lipsOf } = await import('./lips.mjs');
+  for (const id of ['john', 'schreber']) {
+    const f = await make(id), L = lipsOf(f), aa = L.of('aa');
+    assert.ok(aa > 17 && aa < 25, `${id} aa ${aa}`);
+    assert.ok(L.of('O') < aa && L.of('E') < aa && L.of('E') > L.of('I') && L.of('I') > L.of('SS'), id);
+    assert.ok(L.of('PP') < 0.5 && L.of('FF') < 5, id);
+    f.dispose();
+  }
+});
+
+test('lashes and the glass of spectacles can be drawn apart from the head', async () => {
+  const { lashGeometry, headGeometry } = await import('../../../games/dark-city/js/cast/build.js');
+  const { lensGeometry } = await import('../../../games/dark-city/js/cast/lens.js');
+  const { glassMaterial, lashesMaterial } = await import('../../../games/dark-city/js/cast/shade.js');
+  const f = await make('schreber'), face = { ...f.asset.face, map: new THREE.Texture(), parts: { parts: new THREE.Texture() } };
+  const g = headGeometry(face, face.head), n = g.userData.lod[0], l = lashGeometry(g, face);
+  assert.ok(l && l.drawRange.count > 100 && l.drawRange.start + l.drawRange.count === n && g.drawRange.count === l.drawRange.start);
+  assert.ok(lashesMaterial(R, face, f.U, {}).transparent && glassMaterial(R, f.U).transparent);
+  const lens = lensGeometry(f.asset.lens, f.rest[f.B.head]); lens.computeBoundingBox();
+  const eye = f.rest[f.B.eyeL].clone().sub(f.rest[f.B.head]), b = lens.boundingBox;
+  assert.ok(b.min.z > eye.z && b.min.z < eye.z + 0.05 && b.min.y < eye.y && b.max.y > eye.y && b.max.x > eye.x, 'lenses stand before the eyes');
+  f.dispose();
+});

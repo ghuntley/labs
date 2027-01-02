@@ -57,7 +57,7 @@ vKind = aKind; vX = aX; vE = vec4(0.0, 0.0, 1.0, 0.0); vEV = vec3(0.0, 0.0, 1.0)
 const FPARS = `${VARY}
 uniform sampler2D tParts, tLut; SAMPLERS
 uniform vec4 uIris, uIris2, uWhite, uOpen, uSkin; uniform vec3 uLashC;
-float sCurv = 0.0, sThin = 0.0, sCav = 1.0, sSpec = 1.0, sIn = 0.0, sOcc = 1.0, sIris = 0.0; vec3 sN = vec3(0.0, 0.0, 1.0), sAxis = vec3(0.0, 0.0, 1.0);
+float sCurv = 0.0, sThin = 0.0, sCav = 1.0, sSpec = 1.0, sIn = 0.0, sOcc = 1.0, sIris = 0.0, sGr = 0.1, sWet = 1.0, sGlint = 0.0, sLamp = 0.0; vec3 sC = vec3(0.0, 0.0, 1.0); vec3 sN = vec3(0.0, 0.0, 1.0), sAxis = vec3(0.0, 0.0, 1.0);
 vec2 eyeUv(vec3 d) { float th = acos(clamp(d.z, -1.0, 1.0)); float r = th < 0.5 ? th : 0.5 + min((th - 0.5) / 1.25, 1.0) * 0.5; vec2 q = d.xy / max(length(d.xy), 1e-5); return vec2(0.25) + vec2(q.x, -q.y) * r * 0.246; }
 float sGGX(float nh, float a) { float a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (PI * d * d); }
 vec3 sLut(float nl) { return textureLod(tLut, vec2((nl * 0.5 + 0.5) * 0.984 + 0.008, sCurv * 0.9375 + 0.031), 0.0).rgb; }
@@ -87,11 +87,18 @@ void cLight(const in IncidentLight l, const in vec3 N, const in vec3 V, const in
       o.directSpecular += l.color * min(D * F * vis, 16.0) * d * sSpec;
     }
   } else if (cEye > 0.0) {
-    // the iris is a shallow bowl: light gathers on the side away from the lamp
-    vec3 nI = normalize(mix(N, sAxis * 2.5 - N * 1.5, sIris));
-    o.directDiffuse += l.color * saturate(dot(nI, L) * 0.55 + 0.5) * m.diffuseColor * RECIPROCAL_PI * sOcc;
-    vec3 H = normalize(L + V); float nh = saturate(dot(N, H));
-    o.directSpecular += min(l.color, vec3(10.0)) * (sGGX(nh, 0.07) * 0.012 + sGGX(nh, 0.3) * 0.012) * saturate(nl + 0.3) * mix(0.4, 1.0, sOcc);
+    // light wraps through the white of the eye; through the cornea it gathers on the far side of the iris
+    float na = dot(sAxis, L);
+    vec3 off = N - sAxis * dot(N, sAxis), side = L - sAxis * na;
+    float far = dot(off, side) / max(length(side), 0.05) * 2.5;
+    float sc = saturate(nl * 0.55 + 0.5), ir = saturate(na * 0.5 + 0.62) * (1.0 + 0.6 * clamp(-far, -0.4, 1.0) * saturate(length(side) * 2.0));
+    o.directDiffuse += l.color * mix(sc, ir, sIris) * m.diffuseColor * RECIPROCAL_PI * sOcc;
+    // each lamp leaves its image on the cornea, drawn in toward the iris so that it shows
+    vec3 H = normalize(normalize(mix(L, V + vec3(0.0, 0.3, 0.0), 0.5)) + V); float nh = saturate(dot(sC, H));
+    float g = smoothstep(1.0 - sGr * sGr, 1.0 - sGr * sGr * 0.25, nh);
+    vec3 sp = min(l.color, vec3(6.0)) * saturate(na + 0.4) * mix(0.5, 1.0, sOcc) * sWet;
+    sLamp += dot(sp, vec3(0.33));
+    o.directSpecular += sp * (g * 1.8 + sGGX(nh, 0.3) * 0.012);
   } else {
     o.directDiffuse += l.color * saturate(nl * 0.6 + 0.4) * m.diffuseColor * RECIPROCAL_PI * sOcc;
     o.directSpecular += l.color * sGGX(saturate(dot(N, normalize(L + V))), 0.25) * 0.008 * sOcc * sIn;
@@ -123,45 +130,60 @@ if (kind < 0.5) {
   const mat2 tilt = mat2(0.9968, -0.08, 0.08, 0.9968);
   vec3 d = normalize(vE.xyz), v = normalize(vEV); d.yz = tilt * d.yz; v.yz = tilt * v.yz;
   const float IR = 0.41;
-  float th = acos(clamp(d.z, -1.0, 1.0)), lod = clamp(log2(max(pxm * 40000.0, 1.0)), 0.0, 4.0);
+  float th = acos(clamp(d.z, -1.0, 1.0)), lod = clamp(log2(max(pxm * 14000.0, 1.0)), 0.0, 4.0);
   vec3 ic = vec3(0.0);
-  if (th < IR * 1.3) {
+  if (th < IR * 1.4) {
     // through the cornea onto the plane of the iris
     vec3 rf = refract(-v, d, 0.73); float t = max((d.z - 0.86) / max(-rf.z, 0.25), 0.0); vec3 p = d + rf * t;
     float rr = length(p.xy) / 0.4, pu = uIris.w;
     float r2 = rr < pu ? rr / pu * 0.2 : 0.2 + (rr - pu) / (1.0 - pu) * 0.8;
     float a = min(r2, 1.2) * IR; vec3 q = vec3(p.xy / max(length(p.xy), 1e-5) * sin(a), cos(a));
     vec3 tx = textureLod(tParts, eyeUv(q), lod).rgb;
-    ic = mix(uIris.rgb, uIris2.rgb, tx.g) * tx.r * 2.0 * (1.0 - 0.4 * smoothstep(0.78, 1.0, rr)) * (1.0 + 0.35 * smoothstep(0.0, -0.3, p.y));
+    ic = mix(uIris.rgb, uIris2.rgb, tx.g) * tx.r * 2.0 * (1.0 - 0.25 * smoothstep(0.8, 1.0, rr)) * (1.0 + 0.3 * smoothstep(0.1, -0.35, p.y));
     float e = clamp(pxm * 170.0, 0.03, 0.4);
-    ic = mix(vec3(0.003), ic, smoothstep(pu - e * 0.5, pu + e * 0.5, rr));
-    sIris = 1.0 - smoothstep(1.0 - e * 0.5, 1.0 + e * 0.5, mix(rr, th / IR, 0.5));
+    ic = mix(vec3(0.004), ic, smoothstep(pu - e * 0.5, pu + e * 0.5, rr));
+    // the edge of the iris melts into the white
+    float e2 = max(e, 0.09);
+    sIris = 1.0 - smoothstep(1.0 - e2 * 0.6, 1.0 + e2 * 0.6, mix(rr, th / IR, 0.5));
   }
   float vein = textureLod(tParts, eyeUv(d), lod).b;
   vec3 white = uWhite.rgb * mix(vec3(1.0), vec3(0.85, 0.45, 0.42), clamp(vein * (0.3 + uWhite.w), 0.0, 1.0));
-  white = mix(white, white * vec3(0.95, 0.62, 0.58), smoothstep(0.6, 1.2, th) * (0.5 + 0.5 * uWhite.w));
-  cEyeC = mix(white, ic, sIris);
-  // shade of the lids and the corners
+  white *= mix(0.9, 1.0, smoothstep(IR, IR * 1.2, th));
+  white = mix(white, white * vec3(0.92, 0.66, 0.6), smoothstep(0.55, 1.1, th) * (0.55 + 0.45 * uWhite.w));
   float top = mix(uOpen.z, uOpen.w + 0.05, vE.w), bot = uOpen.w;
   float fx = clamp((vH.x - uOpen.x) / (uOpen.y - uOpen.x), 0.0, 1.0), bow = sin(fx * PI);
+  // the caruncle fills the inner corner
+  float car = 1.0 - smoothstep(0.03, 0.13, fx);
+  white = mix(white, vec3(0.36, 0.14, 0.11), car * 0.8);
+  cEyeC = mix(white, ic, sIris);
+  // shade of the lids and the corners
   float mid = mix(bot, top, 0.45), yt = mix(mid, top, pow(bow, 0.55)), yb = mix(mid, bot, pow(bow, 0.7));
-  float occ = mix(0.6, 1.0, smoothstep(0.0, 0.3, yt - vH.y)) * mix(0.8, 1.0, smoothstep(-0.02, 0.1, vH.y - yb)) * mix(0.65, 1.0, smoothstep(0.0, 0.22, min(fx, 1.0 - fx)));
+  float occ = mix(0.6, 1.0, smoothstep(0.0, 0.3, yt - vH.y)) * mix(0.78, 1.0, smoothstep(-0.02, 0.1, vH.y - yb)) * mix(0.65, 1.0, smoothstep(0.0, 0.22, min(fx, 1.0 - fx)));
   sOcc = occ; cAO = mix(occ, 1.0, 0.3);
-  // a glint that rides on the iris, never smaller than a pixel, and the tear line along the lower lid
-  float gr = max(0.075, pxm / 0.0146 * 0.8);
-  cGlint = smoothstep(gr, gr * 0.5, length(d.xy - vec2(-0.11, 0.1))) * min(1.0, 0.012 / (gr * gr) + 0.35) * smoothstep(0.2, 0.5, dot(N0, V0))
-    + smoothstep(0.06, 0.0, abs(vH.y - yb - 0.03)) * smoothstep(0.2, 0.5, bow) * 0.06;
+  // the cornea is a smaller ball set in the front of the eye
+  vec3 ax = normalize(vA);
+  sC = normalize(mix(N0, normalize(N0 - ax * 0.45), 1.0 - smoothstep(0.4, 0.6, th)));
+  sGr = clamp(pxm / 0.0146 * 1.1, 0.12, 0.25); sWet = mix(0.35, 1.0, 1.0 - smoothstep(0.4, 0.7, th));
+  // what the cornea mirrors of the room: brighter above, dark below; a faint glint that always shows; the tear line along the lower lid
+  vec3 rw = inverseTransformDirection(reflect(-V0, sC), viewMatrix);
+  float fr = 0.03 + 0.5 * pow(1.0 - saturate(dot(sC, V0)), 5.0);
+  float room = smoothstep(-0.1, 0.5, rw.y) * 0.5 + 0.5 * smoothstep(0.25, 0.4, rw.y) * smoothstep(0.9, 0.6, rw.y) * smoothstep(0.3, 0.6, abs(rw.x));
+  float gr = max(0.07, pxm / 0.0146 * 0.8);
+  vec2 gq = (d.xy - vec2(-0.12, 0.11)) * vec2(1.0, 0.85);
+  sGlint = smoothstep(gr, gr * 0.4, length(gq)) * min(1.0, 0.012 / (gr * gr) + 0.3) * smoothstep(0.2, 0.5, dot(N0, V0));
+  cGlint = room * fr * 1.6 * sWet * smoothstep(0.0, 0.15, yt - vH.y) * (1.0 - car)
+    + smoothstep(0.05, 0.0, abs(vH.y - yb - 0.03)) * smoothstep(0.2, 0.5, bow) * 0.07;
   GLINT
 } else if (kind > 3.5 && kind < 4.5) {
   float far = smoothstep(0.0005, 0.002, pxm);
   float a = textureGrad(tParts, vMapUv, dU, dV).r * uSkin.z * (1.0 + far);
-
+  float low = step(0.875, vMapUv.y);
 #ifdef G_TAA
-  if (!gCover(min(a, 1.0), 0.4)) discard;
+  if (!gCover(min(a, 1.0), 0.35)) discard;
 #else
-  if (a < 0.4) discard;
+  if (a < 0.35) discard;
 #endif
-  diffuseColor.rgb = uLashC; cRimK = 0.0; cAO = 0.6; sOcc = 0.5; rough = 0.8;
+  diffuseColor.rgb = uLashC * (1.0 + low * 1.5); cRimK = 0.0; cAO = 0.6; sOcc = 0.6; rough = 0.8;
 } else {
   // inside the mouth
   vec3 c = kind < 2.5 ? vec3(0.05, 0.014, 0.012) : pow(vH, vec3(2.2));
@@ -198,9 +220,28 @@ export function skinMaterial(R, face, U, o, { extend, patch, lift }) {
     fs = patch(fs, 'normal_fragment_maps', `sN = normal; sAxis = normalize(vA);
       if (cSkin > 0.0) { vec3 mapN; mapN.xy = bumpN * normalScale * ${f(TUNE.skinRelief)}; mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); }`, 'replace');
     fs = patch(fs, 'lights_physical_fragment', `if (cSkin > 0.0) { material.specularColor = vec3(0.028) * min(sSpec, 1.5); material.specularF90 = 0.35 * min(sSpec, 1.0); } else if (cEye > 0.0) material.specularColor = vec3(0.04); else { material.specularColor = vec3(0.01); material.specularF90 = 0.1; }`);
+    // the standing glint gives way where a lamp has left its own
+    fs = patch(fs, 'aomap_fragment', 'if (cEye > 0.0) cGlint += sGlint * mix(1.0, 0.5, smoothstep(0.2, 1.0, sLamp));', 'before');
     s.fragmentShader = fs;
   }, { light: LIGHT, rim: TUNE.skinRim, fill: TUNE.skinFill });
   out.userData.skin = uni;
+  return out;
+}
+
+// Lashes drawn softly over the face, for figures seen close.
+export function lashMaterial(R, face, U, o, { extend, patch }) {
+  const m = new THREE.MeshStandardMaterial({ map: face.parts.parts, color: o.alien ? 0x4a4440 : 0x140d0a, roughness: 0.7, metalness: 0, transparent: true, depthWrite: false });
+  const k = o.alien ? 0.3 : face.meta.fr === 'f' ? 1.2 : 0.8;
+  const out = extend(R, m, 'lash', { ...U, uLashK: { value: k } }, (s) => {
+    s.fragmentShader = patch(s.fragmentShader, 'common', 'uniform float uLashK;');
+    s.fragmentShader = patch(s.fragmentShader, 'map_fragment', `float la = texture2D(map, vMapUv).r * uLashK;
+      float far = smoothstep(0.0008, 0.003, length(fwidth(vRest)));
+      diffuseColor.a = clamp(la * (1.0 + 0.6 * far), 0.0, 1.0) * (1.0 - 0.6 * far);
+      if (diffuseColor.a < 0.02) discard;
+      diffuseColor.rgb *= 1.0 + step(0.875, vMapUv.y) * 1.2; cRimK = 0.0; cAO = 0.6;`, 'replace');
+    s.fragmentShader = patch(s.fragmentShader, 'lights_physical_fragment', 'material.specularColor = vec3(0.01); material.specularF90 = 0.05;');
+  }, { rim: 0, fill: 0.5 });
+  out.userData.noShadow = true;
   return out;
 }
 

@@ -171,6 +171,7 @@ export function outfit(kit, parts, def, face, textured) {
     pos.set(g.pos, o * 3); nor.set(g.nor, o * 3); J.set(g.j, o * 4); W.set(g.w, o * 4); M.set(g.m, o * 2);
     const P = pos.subarray(o * 3, (o + g.n) * 3);
     if (info.on === 'head') { const f = fitter(face.meta); for (let i = 0; i < g.n; i++) f(P, i * 3); }
+    else if (info.on === 'own') { /* made for this face */ }
     else if (info.on === 'face') for (let i = 0; i < g.n * 3; i++) P[i] += eyeShift[i % 3];
     else { if (info.neck) followNeck(P, g, face, skinI); if (warp) warp(P, g.j, g.w, g.n); }
     if (info.hem != null) hem = Math.min(hem ?? 9, info.hem);
@@ -277,6 +278,17 @@ export function headGeometry(face, shared, bareNeck = false) {
   const pick = (src) => { const k = []; for (let i = 0; i < src.length; i += 3) { const c = h.kind[src[i]]; if (bareNeck && c === 5 || !face.map && c !== 0 && c !== 5) continue; k.push(src[i], src[i + 1], src[i + 2]); } return Uint16Array.from(k); };
   const cut = bareNeck || !face.map;
   return withLods(geo, cut ? pick(h.idx) : h.idx, h.lo && bareNeck ? pick(h.lo) : h.lo);
+}
+
+// Takes the lashes, which close the index of a scanned head, out of `geo` into a geometry of their own that shares its buffers.
+export function lashGeometry(geo, face) {
+  const h = face.head;
+  if (h.lashAt == null) { let i = h.idx.length; while (i >= 3 && h.kind[h.idx[i - 3]] === 4) i -= 3; h.lashAt = i; }
+  const n = h.idx.length - h.lashAt; if (!n) return null;
+  geo.userData.lod = [h.lashAt, geo.userData.lod[1]]; geo.setDrawRange(0, h.lashAt);
+  const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']) g.setAttribute(k, geo.attributes[k]);
+  g.setIndex(geo.index); g.setDrawRange(h.lashAt, n); g.boundingSphere = geo.boundingSphere; g.boundingBox = geo.boundingBox;
+  return g;
 }
 
 export function morph(geo, face, w, normals = true) {

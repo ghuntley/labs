@@ -1,7 +1,8 @@
 // Surfaces of the cast: skin that scatters light, cloth with sheen and weave, wet cloth, hair, and the glow of tuning.
 import * as THREE from '../vendor/three.js';
 import { TUNE } from './tuning.js';
-import { skinMaterial } from './skin.js';
+import { skinMaterial, lashMaterial } from './skin.js';
+import { lensMaterial } from './lens.js';
 import { strandMaterial, HAIR_LIGHT, hairColor, groomColor } from './strands.js';
 
 // Per surface class, in the order of kit.mats: roughness, sheen, metal, weave repeats per metre, weave strength.
@@ -289,6 +290,9 @@ export function headMaterial(R, face, weave, U, o = {}) {
     s.fragmentShader = f;
   });
 }
+
+export const glassMaterial = (R, U) => lensMaterial(R, U, { extend, patch });
+export const lashesMaterial = (R, face, U, o) => lashMaterial(R, face, U, o, { extend, patch });
 
 // ------------------------------------------------------------------ hair
 // soft: the blended fringe drawn after the solid core, which softens edges and stray strands.

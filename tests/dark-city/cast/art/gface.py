@@ -4,7 +4,7 @@ import numpy as np, cv2
 from scipy.spatial import cKDTree
 from common import *
 from mesh import *
-import ghead as gnm, gkit, gexpr, gskin
+import ghead as gnm, gkit, gexpr, gskin, gteeth
 
 def face_measures():
     H = gnm.head(); V = H.V; n = len(V)
@@ -120,6 +120,18 @@ def lids(V, J, up=0., down=0.):
     return V + D
 
 
+def ease_lids(V, J, k=1.):
+    """Thins the roll of the lower lids and fills the hollow beneath them, which the model draws heavy."""
+    H = gnm.head(); ext = H.g('skin_exterior'); t = np.linspace(0, 1, 100); D = np.zeros_like(V)
+    for sg in (1, -1):
+        c = J[gnm.eye_of(sg)]; u, l = gnm.margins(sg)
+        du = cKDTree(gnm.curve(H.V[u], t)).query(H.V)[0]; dl, il = cKDTree(gnm.curve(H.V[l], t)).query(H.V)
+        low = smooth((dl < du).astype(float), gnm.adj(), 3); along = np.maximum(np.sin(np.pi * il / 99), 0) ** .7
+        amt = (-.0012 * np.exp(-((dl - .0035) / .003) ** 2) * sstep(0, .0015, dl) + .0012 * np.exp(-((dl - .0115) / .005) ** 2)) * along * low * ext * k
+        D += norm(mix(norm(V - c), np.array([0, 0, 1.]), .5)) * amt[:, None]
+    return V + smooth(D, gnm.adj(), 3)
+
+
 def shape(spec):
     """(V, J) of one face in model space."""
     H = gnm.head(); fr = spec.get('fr', 'm'); mean = gkit.mean_head(fr); extra = 0
@@ -144,7 +156,8 @@ def shape(spec):
     V = H.shape(c) + extra; J = H.joints(c)
     for fn in spec.get('sculpt', []): V = fn(V)
     if spec.get('xr'): d = gnm.xr().xr(spec['xr']); d[H.g('eyes')] = 0; V = V + d
-    V = gkit.tidy(V)
+    V = gteeth.seat(gkit.tidy(V))
+    V = ease_lids(V, J, max(spec.get('lidsoft', 1.1 - .6 * min(spec.get('age', 0), 1) - .5 * min(spec.get('bags', 0), 1)), 0))
     up, dn = spec.get('lids', (0, 0)); up += .0016; dn += .0003   # the lids rest a little lowered in the game
     if up or dn: V = lids(V, J, up, dn)
     return V, J
@@ -174,6 +187,15 @@ def soften(V, N, k):
     return norm(mix(N, sm, (w * k)[:, None]))
 
 
+def seated(fid):
+    """(V, J) of a built face in model space, as it sits on its frame."""
+    p = f'{WORK}/gface_{fid}.npz'
+    if os.path.exists(p): z = np.load(p); return z['V'].astype(float), z['J'].astype(float)
+    import people
+    spec = dict(people.G[fid], id=fid); M = gkit.mount(spec['fr']); P, Q = M.shape(*shape(spec), spec.get('skull', .6))
+    return M.back(P), M.back(Q)
+
+
 def build(spec, out=None):
     K = gkit.kit(); H = K.H; fr = spec.get('fr', 'm'); M = gkit.mount(fr); fid = spec['id']
     V, J = shape(spec); P, Q = M.shape(V, J, spec.get('skull', .6))
@@ -193,8 +215,8 @@ def build(spec, out=None):
     res = spec.get('res', 1024); S = max(1024, res); F = gskin.fields(S)
     col = conf = None
     if spec.get('photo'):
-        key = zlib.crc32(repr([spec['photo'], S, [(k, spec.get(k)) for k in ('ears', 'bearded', 'delight', 'sides')]]).encode())
-        col, conf = cached(f'gather1_{key:08x}', lambda: gskin.gather(F, spec['photo'], spec)[:2])
+        key = zlib.crc32(repr([spec['photo'], S, [(k, spec.get(k)) for k in ('ears', 'bearded', 'delight', 'sides', 'bald')]]).encode())
+        col, conf = cached(f'gather2_{key:08x}', lambda: gskin.gather(F, spec['photo'], spec)[:2])
     o = gskin.compose(F, spec, col, conf)
     rs = lambda a, n: a if n == S else cv2.resize(a, (n, n), interpolation=cv2.INTER_AREA)
     q = spec.get('q', 86)

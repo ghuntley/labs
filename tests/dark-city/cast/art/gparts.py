@@ -15,33 +15,44 @@ def eye(n):
     t = r / IRIS
     # the Vitruvian iris runs from .2 to .98 of its half width
     src = vit.tex('Iris_Color', 1024); hgt = vit.tex('Iris_Height', 1024)
-    P0 = .2; tt = np.clip((t - P0) / (1 - P0), 0, 1); q = .24 + .70 * tt
+    P0 = .2; tt = np.clip((t - P0) / (1 - P0), 0, 1); q = .30 + .62 * tt
     mx, my = f32((.5 + q * .5 * np.cos(th)) * 1024), f32((.5 - q * .5 * np.sin(th)) * 1024)
     col = cv2.remap(src, mx, my, cv2.INTER_LINEAR); h = cv2.remap(hgt, mx, my, cv2.INTER_LINEAR)
-    l = L_(col); ring = (t > .4) & (t < .95)
-    sh = (l / np.median(l[ring])) ** .6 * (.75 + .5 * (h - h[ring].mean()) / (h[ring].std() * 4) + .25)
-    sh = sh * (1 - .55 * ss(.78, 1., t)) * (.6 + .4 * ss(0, .1, tt))
-    inner = np.clip(1 - ss(.15, .5, tt + (h - h[ring].mean()) * 3), 0, 1)
+    l = np.log(L_(col) + .005); ring = (t > .3) & (t < .95)
+    # fibres, freed of the broad falloff of the source
+    fib = (l - blur(l, n / 40)) / (l[ring].std() * .5) * .6 + (h - blur(h, n / 40)) / (h[ring].std() * .7) * .6
+    fib = np.tanh(fib * .8)
+    # fine radial striations
+    rng = np.random.default_rng(11); K = 720; st = ndimage.gaussian_filter1d(rng.normal(size=K), 1.2, mode='wrap'); st /= st.std()
+    wob = ndimage.gaussian_filter1d(rng.normal(size=K), 8, mode='wrap'); wob /= wob.std()
+    ang = (th / (2 * np.pi) + .5) * K
+    ray = np.interp((ang + 6 * np.sin(tt * 7 + wob[ang.astype(int) % K])) % K, np.arange(K + 1), np.r_[st, st[0]])
+    # collarette, brighter ciliary zone, soft limbal ring
+    coll = .36 + .05 * wob[ang.astype(int) % K]
+    prof = .95 + .2 * np.exp(-((tt - .5) / .3) ** 2) - .1 * np.exp(-((tt - coll - .06) / .05) ** 2)
+    prof = prof * (.75 + .25 * ss(0, .1, tt)) * (1 - .5 * ss(.8, 1.02, t))
+    sh = prof * (1 + .26 * fib + .1 * ray * ss(.2, .5, tt))
+    inner = np.clip(1 - ss(coll - .12, coll + .2, tt + fib * .08), 0, 1)
     # veins of the sclera
-    sc = vit.tex('Sclera_Color', 1024); a = np.clip((r - IRIS) / (1.75 - IRIS), 0, 1); q = .17 + .25 * a
+    sc = vit.tex('Sclera_Color', 1024); a = np.clip((r - IRIS) / (1.75 - IRIS), 0, 1); q = .16 + .14 * a
     s = cv2.remap(sc, f32((.5 + q * np.cos(th)) * 1024), f32((.5 - q * np.sin(th)) * 1024), cv2.INTER_LINEAR)
-    red = -np.log(s[..., 1] + .01); vein = np.clip((red - blur(red, n / 30)) * 2.2, 0, 1) * ss(1.05, 1.5, t)
+    red = -np.log(s[..., 1] + .01); vein = np.clip((red - blur(red, n / 30)) * 3, 0, 1) * ss(1.1, 1.8, t)
     return np.dstack([np.clip(sh * .5, 0, 1), inner, vein])
 
 
 def lash(w, h):
     """Coverage of the lashes; upper lids in the top half, roots at the top of each."""
     S = 3; img = np.zeros((h * S, w * S), np.float32); rng = np.random.default_rng(2); W, Hh = w * S, h * S
-    def row(y0, L0, n, wmax, alpha, spread):
+    def row(y0, L0, n, wmax, alpha, spread, per):
         clump = cx = 0
         for i in range(n):
-            if i % 4 == 0: clump = rng.normal(0, spread * .6) * S; cx = (i + 2) / n * W
-            x = (i + rng.random()) / n * W; L = L0 * rng.uniform(.6, 1.); lean = clump + (cx - x) * .5 + rng.normal(0, spread * S); t = np.linspace(0, 1, 12)
-            xs = x + lean * t ** 1.4; ys = y0 + L * t
-            for k in range(11): cv2.line(img, (int(xs[k]), int(ys[k])), (int(xs[k + 1]), int(ys[k + 1])), float(alpha * (1 - .5 * t[k] ** 1.5)), max(1, int(round(wmax * S * (1 - t[k] ** 2 * .8)))), cv2.LINE_AA)
-    row(0, Hh * .48, 130, 2.2, 1., 5); row(Hh * .5, Hh * .46, 60, 1.6, .6, 8)
+            if i % per == 0: clump = rng.normal(0, spread * .6) * S; cx = (i + per / 2) / n * W
+            x = (i + rng.random()) / n * W; L = L0 * rng.uniform(.65, 1.); lean = clump + (cx - x) * .6 + rng.normal(0, spread * S); t = np.linspace(0, 1, 12)
+            xs = x + lean * t ** 1.4; ys = y0 + L * t; al = alpha * rng.uniform(.7, 1)
+            for k in range(11): cv2.line(img, (int(xs[k]), int(ys[k])), (int(xs[k + 1]), int(ys[k + 1])), float(al * (1 - .55 * t[k] ** 1.5)), max(1, int(round(wmax * S * (1 - t[k] ** 1.5 * .75)))), cv2.LINE_AA)
+    row(0, Hh * .48, 150, 2.4, 1., 4, 5); row(Hh * .5, Hh * .44, 70, 1.5, .55, 6, 3)
     yy = np.arange(Hh)[:, None] / Hh; xx = np.arange(W)[None] / W
-    img = np.maximum(img, ss(.07, 0, yy) * .8) * ss(.08, .25, xx) * ss(.97, .88, xx)
+    img = np.maximum(img, ss(.1, 0, yy) * .85) * ss(.08, .25, xx) * ss(.97, .88, xx)
     return cv2.resize(f32(img), (w, h), interpolation=cv2.INTER_AREA)
 
 

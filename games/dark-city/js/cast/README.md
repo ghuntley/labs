@@ -57,7 +57,11 @@ const fig = await cast.create('john', { hero: true });
 
 ## Scanned heads
 
-Faces marked `g` in `kit.json` share one topology taken from the Google GNM head (`head_g.bin`), seated on the `m` and `f` frames. Each has its own shape, lid closure, albedo (`f/<id>.webp`), normal and roughness (`_n`) and cavity, micro detail and oil (`_m`). `skin.js` shades them: pre-integrated scattering, two specular lobes, light through the ears, creases raised by expression, eyes with a refracted iris shaded by the lids, and teeth, gums and tongue. Other faces keep the older heads.
+Faces marked `g` in `kit.json` share one topology taken from the Google GNM head (`head_g.bin`), seated on the `m` and `f` frames. Each has its own shape, lid closure, albedo (`f/<id>.webp`), normal and roughness (`_n`) and cavity, micro detail and oil (`_m`). `skin.js` shades them: pre-integrated scattering, two specular lobes, light through the ears, creases raised by expression, eyes with a refracted iris shaded by the lids and holding the image of each lamp, and teeth, gums and tongue. On `high` and `ultra`, and for the hero on `medium`, lashes are blended in a pass of their own (`fig.lashes`). Other faces keep the older heads.
+
+Each viseme of these heads parts the lips by a set distance at full weight (`GAP` in `gexpr.py`): `aa` 20 mm, `O` 15, `E` 14, `I` 10, `U` 8, consonants 5.5 to 9.5. `node tests/dark-city/cast/lips.mjs [id,id]` measures them and what speech makes of them.
+
+Spectacles made for one face (`on: 'own'` in the kit) carry `lens`, from which `lens.js` draws their glass from `medium` up (`fig.lens`).
 
 ## Groomed hair
 
@@ -81,7 +85,7 @@ Hair built by `groom.py` carries guide locks beside its mesh. On `high` and `ult
 
 ## Files
 
-`kit.js` loading and the shared garment atlas, `build.js` assembly, `shade.js` materials, `skin.js` the scanned heads, `strands.js` groomed hair, `figure.js` the skeleton, meshes and swinging cloth, `expr.js` the face rig, `proxy.js`, `crowd.js`, `tuning.js`. Motion and expression live in `../perform/`.
+`kit.js` loading and the shared garment atlas, `build.js` assembly, `shade.js` materials, `skin.js` the scanned heads, `strands.js` groomed hair, `lens.js` spectacle glass, `figure.js` the skeleton, meshes and swinging cloth, `expr.js` the face rig, `proxy.js`, `crowd.js`, `tuning.js`. Motion and expression live in `../perform/`.
 
 ## Rebuilding and checking
 
@@ -105,6 +109,6 @@ python build.py ghead faces only=john,schreber   # fetches and fits the portrait
 `roster.py` says who is who and what they wear. `wardrobe.py` lists garments made with `tailor.py`, `garb.py`, `cut.py`, `skin.py` and `hats.py`. `face.py` and `head.py` make faces, `groom.py`, `coif.py` and `hair.py` hair.
 
 - `node --test tests/dark-city/cast/cast.test.mjs`
-- `tests/dark-city/cast/dev.html?ids=john,emma&pose=sit` shows any character, pose, act or mood. `?sheet=cast&view=bust` lays out a contact sheet, `?sheet=shapes&only=PP,aa,jaw%2BsmileL` face shapes.
+- `tests/dark-city/cast/dev.html?ids=john,emma&pose=sit` shows any character, pose, act or mood. `?sheet=cast&view=bust` lays out a contact sheet, `?sheet=shapes&only=PP,aa,jaw%2BsmileL` face shapes, and `?rig=three` lights the face as a staged shot would.
 - `node tests/dark-city/cast/shots.mjs /tmp/out 'ids=john&view=face'` renders stills, and `turn.mjs` several from one loading.
 - `Q=low node tests/dark-city/cast/cost.mjs` measures draw calls, triangles, CPU time and memory in crowded scenes of the game.

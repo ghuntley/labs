@@ -240,7 +240,7 @@ HAT('m_cap', lambda g: hats.cap(g, 'uniform', 'wool', badge=True))
 HAT('m_firehat', lambda g: hats.firehelmet(g))
 HAT('m_sodahat', lambda g: hats.sodahat(g))
 FACE('m_specs', lambda g: hats.glasses(g, 'wire'))
-FACE('m_rounds', lambda g: hats.glasses(g, 'round', r=.021, th=.0022, mat='gloss'))
+W('m_rounds', lambda g: hats.spectacles(g, 'schreber'), 128, on='own')
 FACE('f_specs', lambda g: hats.glasses(g, 'wire', r=.02))
 FACE('f_earrings', lambda g: hats.earrings(g))
 

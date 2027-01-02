@@ -8,8 +8,8 @@ export const TUNE = {
   // light
   rim: 0.22, fill: 0.05, tuneGlow: 0.45, eyeGlint: 1.2, sunShadowLiftM: 0.25,
   // skin and eyes of the scanned heads
-  skinCurveMm: [5, 1.1], skinScatter: 1, skinThrough: 0.8, skinSpec: 0.9, skinMicro: 0.22, skinRelief: 1, skinRim: 0.8, skinFill: 1, creaseGain: 1,
-  irisGain: 1.9, eyeWhite: 0.8, mouthLight: 0.5, teethGain: 0.85,
+  skinCurveMm: [5, 1.1], skinScatter: 1, skinThrough: 0.8, skinSpec: 0.8, skinMicro: 0.2, skinRelief: 0.85, skinRim: 0.8, skinFill: 1, creaseGain: 1,
+  irisGain: 2.1, eyeWhite: 0.8, mouthLight: 0.6, teethGain: 0.9, lensGlint: 0.6,
   // hair
   hairFloor: 0.02, hairGlint: 0.8, hairSheen: 0.16, hairThrough: 0.3, strandWidth: 1, strandMinPx: 1.2, strandM: 2.2, strandSegM: 0.011, strandUnder: 0.75, strands: [0, 0, 0, 10000, 18000], strandMax: [0, 0, 0, 2, 3],
   // distance

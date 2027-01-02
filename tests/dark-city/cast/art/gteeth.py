@@ -56,8 +56,18 @@ def colours():
     for i, o, n, t, up in teeth():
         P = V[i]; a = (P - o) @ t; a = a / max(np.abs(a).max(), 1e-4); f = (P[:, 1] - P[:, 1].min()) / np.ptp(P[:, 1]); f = 1 - f if up else f
         c = mix(np.array([.50, .40, .29]), np.array([.60, .54, .45]), sstep(.15, .6, f)[:, None]); c = mix(c, np.array([.50, .49, .47]), (sstep(.8, 1, f) * .5)[:, None])
-        c = c * (rng.uniform(.95, 1.03) * (1 - .22 * np.abs(a) ** 3) * (.9 if not up else 1))[:, None]
+        c = c * (rng.uniform(.95, 1.03) * (1 - .22 * np.abs(a) ** 3) * (.78 if not up else 1))[:, None]
         col[i] = c
-    tg = H.g('tongue'); col[tg] = [.36, .14, .13]
+    tg = H.g('tongue'); col[tg] = [.30, .11, .10]
     depth = sstep(.09, .122, V[:, 2]); side = 1 - .45 * sstep(.012, .028, np.abs(V[:, 0]))
     return col * ((.6 + .4 * occ) * (.25 + .75 * depth) * side)[:, None]
+
+
+def seat(V, upper=-.0034, lower=-.0018, back=.004):
+    """Sets the teeth of one face behind its lips, so that in speech the upper edge shows and the lower stays mostly hidden."""
+    H = gnm.head(); u, l = gnm.lip_rings(); m = (V[u[len(u) // 2]] + V[l[len(l) // 2]]) / 2
+    front = H.g('teeth') & (np.abs(H.V[:, 0]) < .008); U, L = H.g('upper_teeth_and_gums'), H.g('lower_teeth_and_gums')
+    dz = np.clip((m[2] - V[front & U, 2].max()) - back, -.003, .003)
+    du = np.clip(upper - (V[front & U, 1].min() - m[1]), -.004, .004); dl = np.clip(lower - (V[front & L, 1].max() - m[1]), -.004, .004)
+    V = V.copy(); V[U] += [0, du, dz]; V[L] += [0, dl, dz]; V[H.g('tongue')] += [0, dl, dz]
+    return V

@@ -133,6 +133,9 @@ def project(F, fit, img, seg=None, n=0, warp=1.):
     # the flanks of the nose and the skin about the eyes are trusted at steeper angles
     core = m.get(np.clip(H.G['nose_region'] + sstep(.016, .008, gnm.lid_dist()) + sstep(.012, .006, gnm.lip_dist()), 0, 1) * H.g('skin_exterior'))
     conf = np.maximum(conf, core * sstep(.02, .2, face) * vis)
+    # creases of the lids and flanks of the nose hide a little of themselves; the photograph there is still the best there is
+    inner = m.get(np.clip(H.G['nose_region'] + sstep(.014, .009, gnm.lid_dist()), 0, 1) * H.g('skin_exterior'))
+    conf = np.maximum(conf, inner * sstep(-.3, .1, face) * ((P[:, 2] - zmin[yi, xi]) < .008))
     uv2 = uv + o - .5
     X, Y = m.img(uv2[:, 0]), m.img(uv2[:, 1])
     col = remap(img, X, Y)
@@ -210,7 +213,7 @@ def zones(S):
     mt = .2515 - .006 * (x / .03) ** 2; mb = .2405 - .010 * (x / .03) ** 2.5
     tash = sstep(-.001, .0025, mt - y) * sstep(-.002, .002, y - mb) * sstep(.033, .027, x) * sstep(.10, .11, z) * clear
     upper = f32(sstep(.001, -.001, F.dup - F.dlo))
-    browz = np.maximum(np.clip(F.brow * 2.2, 0, 1), F.blob([.032, .318, .115], [.03, .009, .04]) * 1.6).clip(0, 1) * sstep(.006, .011, F.dlid) * F.front
+    browz = np.maximum(np.clip(F.brow * 2.2, 0, 1), F.blob([.031, .317, .115], [.034, .012, .05]) * 2.2).clip(0, 1) * sstep(.0045, .0075, F.dlid) * sstep(.004, .008, F.ax) * F.front
     tz = np.clip(F.nose + .6 * F.blob([0, .29, .13], [.008, .02, .03]) + .6 * F.blob([0, .345, .11], [.035, .015, .05]) + .4 * F.blob([0, .2, .125], [.015, .012, .03]) + .3 * F.blob([.045, .285, .105], [.015, .01, .04]), 0, 1)
     cheek = ((F.blob([.04, .272, .11], [.012, .01, .05]) > .5) | (F.blob([.02, .338, .12], [.015, .008, .05]) > .5)) & (F.front > .5)
     feat = np.clip(sstep(.014, .006, F.dlid) + sstep(.012, .006, F.dlip) + browz + F.blob([0, .262, .135], [.02, .012, .03]) * 1.5, 0, 1)
@@ -252,12 +255,14 @@ def gather(F, pid, spec):
     if spec.get('bearded'): keep = np.maximum(keep, np.clip(Z['beard'] * 2, 0, 1))
     odd = cv2.dilate(f32(odd * (1 - keep)), np.ones((int(7 * px) | 1,) * 2))
     conf = conf * (1 - blur(odd, 4 * px))
+    # the temples, where hair and its shadow gather
+    if not spec.get('bald'): conf = conf * (1 - f32(sstep(.058, .07, F.ax) * sstep(.29, .31, F.y)))
     plain = (1 - Z['feat']) * (1 - Z['beard'] * (1 if spec.get('bearded') else .5))
     col, _ = delight(F, col, conf, plain, spec.get('delight', .7))
     col = unshine(F, col, conf, tone)
     # the turned views lend the sides of the face, brought to the same colouring
     for n in range(1, len(fit['views'])):
-        if not spec.get('sides', 1): break
+        if not spec.get('sides', 0): break
         q = project(F, fit, load(portraits.path(pid, str(fit['views'][n]))), None, n)
         c2 = lin(q['col']); w2 = q['conf'] * F.ext * (1 - np.clip(F.ears * 1.5, 0, 1)) * sstep(.17, .19, F.y) * (1 - np.clip(F.face * 0 + Z['feat'], 0, 1))
         both = f32((conf > .6) & (w2 > .6))
@@ -268,7 +273,7 @@ def gather(F, pid, spec):
         bad = np.maximum(sstep(.6, .4, L_(c2) / L_(tone)), sstep(1.5, 2., L_(c2) / L_(tone))); bad = np.maximum(bad, sstep(.05, .09, np.abs(ch2 - tc).sum(-1)))
         if spec.get('bearded'): bad = bad * (1 - Z['beard'])
         w2 = w2 * (1 - blur(cv2.dilate(f32(bad), np.ones((int(9 * px) | 1,) * 2)), 5 * px))
-        w2 = blur(f32(w2), 3 * px) * .8 * sstep(.2, .23, F.y) * sstep(.335, .32, F.y)
+        w2 = blur(f32(w2), 4 * px) * .7 * sstep(.2, .23, F.y) * sstep(.30, .285, F.y)
         add = np.clip(w2 - conf, 0, 1)
         col = mix(col, c2, (add / (conf + add + 1e-4))[..., None] * (conf < .95)[..., None]); conf = np.maximum(conf, w2)
     return f32(col), f32(np.clip(conf, 0, 1)), p
@@ -358,13 +363,13 @@ def brow_hairs(F, dens, seed, n=2600, L=1.):
         co = np.polyfit(u[m], Y[m], 2, w=dens[y[m], x[m]]); cy[m] = np.polyval(co, u[m])
     w = np.clip((Y - cy) / .004, -1.3, 1.3)
     a = np.radians(72 - 62 * np.clip(u / .28, 0, 1) ** .8 - 26 * w - 16 * u + rng.normal(0, 8, n))
-    ln = .0065 * L * (.75 + .4 * np.sin(np.pi * u) - .25 * u) * rng.uniform(.6, 1.2, n); v = rng.uniform(.35, .9, n)
+    ln = .0055 * L * (.75 + .4 * np.sin(np.pi * u) - .25 * u) * rng.uniform(.6, 1.2, n); v = rng.uniform(.25, .8, n)
     t = np.linspace(-.3, .7, 5)
     for i in range(n):
         aa = a[i] - .3 * t; pts = np.stack([X[i] + sg[i] * np.cos(aa) * ln[i] * t, Y[i] + np.sin(aa) * ln[i] * t], 1)
         q = to_tex(S, pts)
         if (q < 0).any() or np.ptp(q, 0).max() > 60 * px: continue
-        cv2.polylines(out, [(q * 8).astype(np.int32)], False, float(v[i]), max(1, int(px * .8)), cv2.LINE_AA, 3)
+        cv2.polylines(out, [(q * 8).astype(np.int32)], False, float(v[i]), 1, cv2.LINE_AA, 3)
     return out
 
 
@@ -385,7 +390,7 @@ def lip_lines(S):
 def hc(h): return lin(hexc(h))
 
 
-def stock_skin(F, tone, even=.7):
+def stock_skin(F, tone, even=.9):
     """The stock skin brought to a tone. Away from the features its broad colouring is evened out."""
     st = stock(F.S); Z = zones(F.S); ck = Z['cheek'] > .5
     a, b = np.median(st['col'][ck], 0), np.median(st['dark'][ck], 0)
@@ -393,10 +398,126 @@ def stock_skin(F, tone, even=.7):
     c = f32(np.exp(mix(np.log(st['col'] + 1e-4), np.log(st['dark'] + 1e-4), t))); c = c * (tone / np.median(c[ck], 0))
     plain = f32((Z['feat'] < .3) & (F.ext > .5))
     broad = spread(c, plain, 20 * F.px)
-    k = np.clip(tone / (broad + 1e-4), .6, 1.8) ** (even * (1 - .6 * np.clip(blur(Z['feat'], 8 * F.px), 0, 1)))[..., None]
+    k = np.clip(tone / (broad + 1e-4), .5, 2.5) ** (even * (1 - .6 * np.clip(blur(Z['feat'], 8 * F.px), 0, 1)))[..., None]
     c = c * k
     # blood shows in the ears
     return f32(c * mix(np.ones(3), np.array([1.02, .86, .84]), np.clip(F.ears, 0, 1)[..., None]))
+
+
+def borrowed(F, col, good):
+    """The fine grain of the photographed cheeks, laid over the whole head as a factor about 1."""
+    S, px = F.S, F.px; Z = zones(S); n = int(48 * px)
+    L = np.log(L_(col) + .02); d = L - blur(L, 3 * px)
+    best, at = -1, None
+    ys, xs = np.nonzero(good[::8, ::8] > .5)
+    for y, x in zip(ys[::7] * 8, xs[::7] * 8):
+        if y < n or x < n or y > S - n or x > S - n or Z['beard'][y, x] > .2: continue
+        v = good[y - n // 2:y + n // 2:4, x - n // 2:x + n // 2:4].mean() + .1 * F.front[y, x]
+        if v > best: best, at = v, (y, x)
+    if at is None or best < .8: return np.ones((S, S, 1), np.float32)
+    y, x = at; t = d[y - n // 2:y + n // 2, x - n // 2:x + n // 2]; t = .05 * np.tanh(t / (t.std() + 1e-4) * .6)
+    t = np.block([[t, t[:, ::-1]], [t[::-1], t[::-1, ::-1]]]); t = np.tile(t, (S // t.shape[0] + 1,) * 2)[:S, :S]
+    return f32(np.exp(t * .7 * F.ext))[..., None]
+
+
+def own_lips(F, c, lips, ck):
+    """The lips as the photograph shows them, held near those of the template."""
+    px = F.px; red = (c[..., 0] - c[..., 1]) / (L_(c) + .02); red = blur(f32(red), 1. * px)
+    ring = (blur(lips, 10 * px) > .02) & (blur(lips, 10 * px) < .25); core = lips > .8
+    r0, r1 = np.median(red[ring]), np.median(red[core])
+    if r1 - r0 < .08: return lips
+    m = f32(sstep(.3, .7, (red - r0) / (r1 - r0)))
+    near = f32(sstep(.1, .4, blur(lips, 5 * px))); sure = f32(sstep(.6, .9, blur(lips, 6 * px)))
+    return f32(np.clip(blur(np.maximum(m * near, sure), .8 * px), 0, 1))
+
+
+def lid_rims(F, c, col, conf, tone):
+    """Cleans the rims of the lids. The dark line of the upper lashes is kept; the white of the eye smeared over the lower rim goes."""
+    px = F.px; Z = zones(F.S); upper = Z['upper']; ext = f32(F.ext > .5)
+    L = L_(col); ch = col / (col.sum(-1, keepdims=True) + 1e-4); tc = tone / tone.sum()
+    grey = f32(sstep(.03, .07, tc[0] - ch[..., 0]))
+    # upper lid: carry the lash line inward to the very edge
+    su = f32((upper > .5) & (F.dup > .0016) & (F.dup < .0036) & (conf > .3)) * ext * (1 - grey)
+    cu = spread(col, su, 2 * px)
+    # lower lid: skin from just outside the rim, without its specks
+    sl = f32((upper < .5) & (F.dlo > .0022) & (F.dlo < .006) & (conf > .3)) * ext * (1 - grey)
+    cl = spread(col, sl, 3.5 * px)
+    ru = f32(np.maximum(sstep(.0024, .0016, F.dup), grey * sstep(.0045, .0035, F.dup)))
+    rl = f32(np.maximum(sstep(.0028, .0016, F.dlo), blur(grey, px) * sstep(.005, .0035, F.dlo)))
+    fill = mix(cl, cu, upper[..., None]); rim = mix(rl, ru, upper)
+    return f32(mix(c, fill, np.clip(rim, 0, 1)[..., None]))
+
+
+def calm_lids(F, c, tone, k):
+    """Eases redness and blotches beneath the eyes, which light from above would double."""
+    if not k: return c
+    px = F.px; Z = zones(F.S)
+    m = blur(f32(sstep(.016, .006, F.dlo) * (1 - Z['upper']) * F.ext * sstep(.012, .02, F.ax)), 4 * px)
+    w = f32((F.ext > .5) & (F.dlid > .0015) & (F.dlo < .03))
+    soft = mblur(c, w, 5 * px)
+    L = L_(c)[..., None]; Ls = L_(soft)[..., None]
+    # chroma leans toward that of the cheek; fine blotches lose some contrast
+    ch = soft / (Ls + 1e-4); tc = tone / L_(tone)
+    ch = mix(ch, tc * np.array([1.03, .97, 1.0]), .55)
+    det = c / (soft + 1e-4); det = 1 + (det - 1) * .6
+    return f32(mix(c, ch * Ls * det, (m * k)[..., None]))
+
+
+def veins(F, seed, n=7):
+    """Branching veins over the temples and the skull, drawn in texture space."""
+    S, px = F.S, F.px; rng = np.random.default_rng(seed); out = np.zeros((S, S), np.float32)
+    ok = (F.ext > .5) & (F.ears < .1) & (((F.ax > .05) & (F.y > .29) & (F.z > .03)) | ((F.y > .335) & (F.ax > .025) & (F.z > .06)))
+    ys, xs = np.nonzero(ok[::6, ::6])
+    if not len(ys): return out
+    def walk(y, x, a, L, w, depth):
+        pts = [(x, y)]
+        for i in range(int(L)):
+            a += rng.normal(0, .22); x += np.cos(a) * 4 * px; y += np.sin(a) * 4 * px
+            if not (0 < x < S - 1 and 0 < y < S - 1) or F.ext[int(y), int(x)] < .5 or F.dlid[int(y), int(x)] < .012: break
+            f = 1 - i / L
+            cv2.line(out, (int(pts[-1][0] * 8), int(pts[-1][1] * 8)), (int(x * 8), int(y * 8)), float(.4 + .6 * f) * (.5 + .5 * w / 2.5), max(1, int(w * px * (.4 + .6 * f))), cv2.LINE_AA, 3)
+            pts.append((x, y))
+            if depth and rng.random() < .06: walk(y, x, a + rng.choice([-1, 1]) * rng.uniform(.4, .9), L * .5, w * .7, depth - 1)
+    for i in rng.choice(len(ys), n):
+        walk(ys[i] * 6., xs[i] * 6., -np.pi / 2 + rng.normal(0, .8), rng.uniform(25, 50), 2.5, 2)
+    return blur(out, 1.2 * px)
+
+
+def chalk(F, spec, c, h, rough, tone, seed, n1, n2, lips=None):
+    """The Strangers' skin: chalk powder over a bloodless face. The lines of the photograph stay; its colour goes."""
+    S, px = F.S, F.px; Z = zones(S); k = spec['alien']; lips = Z['lips'] if lips is None else lips
+    base = hc(spec.get('chalk', '#c4c2ba'))
+    L = np.log(L_(c) + .01) - np.log(L_(tone) + .01)
+    feat = blur(f32(np.clip(sstep(.03, .012, F.dlid) + sstep(.02, .008, F.dlip) + F.nose, 0, 1)), 6 * px)
+    broad = blur(L, 14 * px); mid = blur(L, 2 * px) - broad; fine = L - blur(L, 2 * px)
+    # stubble and freckles are powdered over
+    hairy = f32(np.clip(Z['beard'] * 1.3, 0, 1)) * (1 - feat * .5)
+    keep = spec.get('keep', .8)
+    rel = broad * mix(.45, .8, feat) + mid * mix(.8, 1.1, feat) * (1 - .5 * hairy) + fine * mix(.6, 1., feat) * (1 - .7 * hairy)
+    rel = np.clip(rel * keep, -1.6, .5)
+    out = base * np.exp(rel)[..., None]
+    # what shade remains is faintly cold
+    out = out * mix(np.ones(3), np.array([.93, .95, 1.04]), np.clip(-rel * 1.5 + .3 * n1, 0, 1)[..., None])
+    out = out * (1 + .025 * n1 + .015 * n2)[..., None]
+    h = h * (1 - .6 * hairy) * (1 + .5 * feat)
+    # powder gathers in the lines
+    lines = np.clip(-mid * 5, 0, 1) * (1 - hairy)
+    out = out * (1 - .25 * lines * spec.get('lines', 1.))[..., None]
+    v = veins(F, seed + 3) * spec.get('veins', .6)
+    out = out * mix(np.ones(3), np.array([.62, .68, .85]), np.clip(v, 0, 1)[..., None]); h = h + v * .8
+    # sockets
+    sock = np.exp(-(((F.ax - .031) / .021) ** 2 + ((F.y - .299) / .016) ** 2) ** 1.3) * F.front
+    sock = f32(np.clip(sock * 1.2 * spec.get('sockets', 1.) * (.9 + .15 * n1), 0, 1))
+    out = out * mix(np.ones(3), np.array([.30, .25, .30]), (sock * .85)[..., None])
+    inner = f32(sstep(.009, .002, F.dlid)); out = out * mix(np.ones(3), np.array([.45, .36, .42]), (inner * .7)[..., None])
+    hol = F.blob([.046, .245, .09], [.016, .022, .05]) + F.blob([.062, .315, .07], [.014, .022, .04]) * .8
+    out = out * mix(np.ones(3), np.array([.72, .72, .8]), np.clip(hol * k, 0, 1)[..., None])
+    out = out * mix(np.ones(3), np.array([.8, .7, .76]), (np.clip(F.ears, 0, 1) * .6)[..., None])
+    lm = L_(c); lm = np.clip((lm / (np.median(lm[lips > .5]) + 1e-4)) ** .9, .3, 1.5)
+    out = over(out, hc(spec.get('lipc', '#6a5c62')) * lm[..., None], blur(lips, 1.2 * px) * spec.get('lk', .8))
+    rough = .58 + .04 * n2 + .03 * n1 - .06 * feat + spec.get('rough', 0)
+    rough = mix(rough, .45, lips)
+    return f32(out), f32(h), f32(rough), base
 
 
 def compose(F, spec, col=None, conf=None):
@@ -415,74 +536,89 @@ def compose(F, spec, col=None, conf=None):
         lowf = L_(mblur(col, plainm, 24 * px)) / L_(tone)
         flank = f32(sstep(.035, .06, F.ax) * (1 - Z['feat']))
         col = col * mix(1, np.clip(lowf, .7, 1.3) ** -.6, flank)[..., None]
-        good = f32((conf > .6) & (Z['feat'] < .3) & (F.ears < .2))
+        good = f32((conf > .7) & (Z['feat'] < .3) & (F.ears < .2) & (L_(col) > .6 * L_(tone)))
+        good = f32(blur(good, 6 * px) > .8)
         if spec.get('bearded'): good = good * (1 - np.clip(Z['beard'] * 2, 0, 1))
-        r = np.log((mblur(col, good, 5 * px) + .01) / (blur(base, 5 * px) + .01))
-        far = blur(good, 50 * px)
-        r = spread(np.clip(r, -.45, .45), good, 10 * px) * sstep(0, .3, far)[..., None]
+        r = np.log((mblur(col, good, 8 * px) + .01) / (blur(base, 8 * px) + .01))
+        far = blur(good, 70 * px)
+        r = spread(np.clip(r, -.3, .3), good, 16 * px) * sstep(0, .25, far)[..., None]
         fillc = base * np.exp(r)
-        w = blur(f32(conf), 5 * px); w = mix(w * sstep(.1, .9, w), np.minimum(blur(f32(conf), 2 * px), blur(f32(conf), 1 * px) + .2), np.clip(blur(Z['feat'], 4 * px) * 1.5, 0, 1))
+        # the grain of the photograph is carried outward too, so that the two skins meet unseen
+        fillc = fillc * borrowed(F, col, good)
+        w = blur(f32(conf), 7 * px); w = mix(w * sstep(.15, .9, w), np.minimum(blur(f32(conf), 1.5 * px), blur(f32(conf), .7 * px) + .2), np.clip(blur(Z['feat'], 4 * px) * 1.5, 0, 1))
         c = mix(fillc, col, w[..., None])
         # lips take their own colour where the photograph could not see
-        seen = f32((lips > .6) & (conf > .6) & (F.dlip > .003))
+        seen = f32((lips > .6) & (conf > .6) & (F.dlip > .004))
         if seen.sum() > 50:
-            lc = spread(col, seen, 4 * px); inner = f32(np.clip(blur(F.lips, 1.5 * px) * 1.5, 0, 1) * sstep(.006, .003, F.dlip))
+            lc = spread(col, seen, 4 * px); inner = f32(np.clip(blur(F.lips, 1.5 * px) * 1.5, 0, 1) * sstep(.006, .0035, F.dlip))
             c = mix(c, lc, (inner * (1 - w))[..., None])
     c = f32(c)
-    # ---- the rims of the lids: the photograph's lashes and eyeball smear here
-    rim = f32(sstep(.0045, .0025, F.dlid)) if col is not None else f32(sstep(.003, .0015, F.dlid))
-    around = f32((F.dlid > .0045) & (F.dlid < .012))
-    lidc = spread(c, around * (1 - Z['browz']), 6 * px)
-    c = mix(c, lidc * .92, rim[..., None])
-    # lift some of the shade the studio left in the sockets
-    clear = spec.get('clear', .7)
-    if clear and col is not None:
-        sock = blur(f32(sstep(.024, .01, F.dlid) * (1 - .75 * sstep(.008, .014, F.dup) * upper)), 4 * px)
-        soft_ = blur(c, 5 * px); want = tone * .8
+    photo = col is not None
+    # ---- the rims of the lids: only where the photograph's eyeball smears over the margin
+    if photo: c = lid_rims(F, c, col, conf, tone)
+    else:
+        rim = f32(sstep(.003, .0015, F.dlid)); around = f32((F.dlid > .0026) & (F.dlid < .007))
+        lidc = spread(c, around * (1 - Z['browz']), 2.5 * px)
+        c = mix(c, lidc * .95, rim[..., None])
+    # lift some of the broad shade the studio left in the sockets, keeping every crease
+    clear = spec.get('clear', .65)
+    if clear and photo:
+        sock = blur(f32(sstep(.026, .01, F.dlid) * (1 - .8 * np.clip(Z['browz'] * 1.5, 0, 1) * sstep(.009, .013, F.dup) * upper)), 5 * px)
+        soft_ = mblur(c, f32((F.dlid > .003) & ((Z['browz'] < .5) | (F.dup < .009))), 9 * px); want = tone * .85
         k = np.clip(L_(want) / (L_(soft_) + 1e-4), 1, 3.) ** clear
         lifted = c * k[..., None]
-        # lifted shade keeps the hue of skin
-        lifted = mix(lifted, tone * (L_(lifted) / L_(tone))[..., None], (np.clip(k - 1, 0, 1) * .6)[..., None])
+        lifted = mix(lifted, tone * (L_(lifted) / L_(tone))[..., None], (np.clip(k - 1, 0, 1) * .4)[..., None])
+        sock = sock * mix(1, f32(sstep(.002, .0035, F.dup)), upper)
         c = mix(c, lifted, sock[..., None])
+    if photo: c = calm_lids(F, c, tone, spec.get('calm', .7))
     # ---- tone
-    if 'tone' in spec and col is not None:
+    if 'tone' in spec and photo:
         want = hc(spec['tone']); k = mix(np.ones(3), want / tone, spec.get('tk', 1.)); c = c * k; tone = tone * k
     else:
         # hold exposure near what the renderer expects of skin
         tgt = spec.get('expo', .34 if L_(tone) > .2 else None)
         if tgt: k = (tgt / L_(tone)) ** .7; c = c * k; tone = tone * k
-        if col is not None and L_(tone) > .2:
-            # studio portraits run cool; lean toward the warmth of the skin the renderer was lit for
-            ref = hc('#c09078'); k = (ref / L_(ref)) / (tone / L_(tone)); k = np.clip(k, .8, 1.25) ** spec.get('warm', .6); c = c * k; tone = tone * k
+        if photo and L_(tone) > .2:
+            # studio portraits run cool; lean a little toward the warmth of the skin the renderer was lit for
+            ref = hc('#c09078'); k = (ref / L_(ref)) / (tone / L_(tone)); k = np.clip(k, .8, 1.25) ** spec.get('warm', .4); c = c * k; tone = tone * k
     if 'sat' in spec: c = sat(c, spec['sat']); tone = sat(tone, spec['sat'])
-    # lips: the photograph's own, drawn toward a natural colour and given fine creasing
+    # lips: the photograph's own, eased toward a natural colour
     fem = spec.get('fr') == 'f'; lm_ = f32(lips > .6); deep = float(sstep(.25, .1, L_(tone)))
     mean = np.median(c[lm_ > .5], 0); want = tone * mix(np.array([.88, .62, .64] if fem else [.86, .68, .68]), np.array([.95, .78, .84]), deep)
-    want = mix(want, mean * np.clip(L_(want) / L_(mean), .85, 1.2), spec.get('lipk', .6))
+    want = mix(want, mean * np.clip(L_(want) / L_(mean), .85, 1.2), spec.get('lipk', .7))
     seam = .2322 - .0016 * (F.ax / .025) ** 2; inner = g(F.y, seam, .0025); upl = sstep(seam - .001, seam + .001, F.y)
     lines = lip_lines(S)
-    det = .18 * np.tanh((L_(c) / (L_(mblur(c, lm_, 8 * px)) + 1e-4) - 1) / .3)
-    lc = want * ((1 + det * .8 + .06 * lines - .18 * inner - .06 * upl) * (1 - .15 * sstep(.014, .026, F.ax)))[..., None]
-    soft = np.clip(blur(lips, (1.5 if fem else 2.2) * px) * (.6 + .55 * blur(lips, 6 * px)), 0, 1)
-    c = mix(c, lc, (soft * (.85 if fem else .75))[..., None])
+    if photo:
+        lipm = own_lips(F, c, lips, ck)
+        soft = blur(lipm, 1.5 * px)
+        # glints and grey patches of the photograph take the lips' own colour; their contrast is eased
+        lc = c * (want / mean); ll = L_(lc)[..., None]; lw = L_(want)
+        ch = mix(lc / (ll + 1e-4), want / lw, .65)
+        lc = ch * lw * np.clip(ll / lw, .2, 2.) ** .75 * (1 + .03 * lines)[..., None]
+        c = mix(c, lc, soft[..., None]); lips = lipm
+    else:
+        det = .18 * np.tanh((L_(c) / (L_(mblur(c, lm_, 8 * px)) + 1e-4) - 1) / .3)
+        lc = want * ((1 + det * .8 + .06 * lines - .18 * inner - .06 * upl) * (1 - .15 * sstep(.014, .026, F.ax)))[..., None]
+        soft = np.clip(blur(lips, (1.5 if fem else 2.2) * px) * (.6 + .55 * blur(lips, 6 * px)), 0, 1)
+        c = mix(c, lc, (soft * (.85 if fem else .75))[..., None])
     # ---- relief, in millimetres
     L = np.log(L_(c) + .02)
     d1 = L - blur(L, 2.5 * px); d2 = blur(L, 2.5 * px) - blur(L, 9 * px)
-    calm = f32(sstep(.004, .01, F.dlid) * sstep(.003, .007, F.dlip)) * (1 - .6 * Z['browz']) * F.ext * (1 - .6 * lips)
+    calm = f32(sstep(.003, .011, F.dlid) * sstep(.002, .005, F.dlip)) * (1 - .6 * Z['browz']) * F.ext * (1 - .5 * lips)
     rel = spec.get('relief', 1.)
     # the portrait is softer than the texture: bring its own detail forward
-    sharp = spec.get('sharp', .5) * conf * calm
-    c = c * np.exp(np.clip(d1, -.2, .2) * sharp)[..., None]
-    h = (np.clip(d1, -.2, .2) * .4 + np.clip(d2, -.15, .15) * .7) * calm * rel * (.35 + .65 * conf)
-    sh = st['h'] - blur(st['h'], 5 * px); sh = np.tanh(sh / .012) * (.5 + .5 * Z['tz'] + .3 * F.face) * spec.get('pores', 1.) * calm
-    h = h + sh * .07 + lines * lips * .12
+    sharp = spec.get('sharp', .45) * conf * f32(sstep(.003, .01, F.dlid)) * F.ext * (1 - .7 * lips)
+    c = c * np.exp(np.clip(d1, -.25, .25) * sharp)[..., None]
+    h = (np.clip(d1, -.2, .2) * .4 + np.clip(d2, -.15, .15) * .9) * calm * rel * (.35 + .65 * conf)
+    sh = st['h'] - blur(st['h'], 5 * px); sh = np.tanh(sh / .014) * (.55 + .3 * Z['tz'] + .3 * F.face) * (1 - .35 * np.clip(F.nose, 0, 1)) * spec.get('pores', 1.) * calm
+    h = h + sh * .07 + lines * lips * (.06 if photo else .12)
     # the stock grain shows faintly in the colour too
-    c = c * (1 + sh * .035)[..., None]
-    rough = .52 + (st['r'] - .42) * .4 - .08 * Z['tz'] + .015 * n2 + spec.get('rough', 0)
+    c = c * (1 + sh * .03)[..., None]
+    rough = .5 + (st['r'] - .42) * .4 - .08 * Z['tz'] + .015 * n2 + np.clip(-d1, -.04, .04) + spec.get('rough', 0)
     age = spec.get('age', 0)
     if age:
         cr = creases(S, 5 + seed % 3); wob = np.clip(.75 + .5 * n1, .2, 1.3)
-        wr = (cr[0] * .8 + cr[1] * .8 + cr[2] + cr[3] * .5) * wob * age * F.ext
+        wr = (cr[0] * .8 + cr[1] * .8 + cr[2] + cr[3] * .5) * wob * age * F.ext * spec.get('drawn', .6 if photo else 1.)
         h = h - wr * .9 + st['age'] * 6 * min(age, 1.2) * calm * spec.get('agek', .6)
         c = c * (1 - .22 * np.clip(wr, 0, 1))[..., None]
     # ---- complexion
@@ -504,7 +640,7 @@ def compose(F, spec, col=None, conf=None):
     bz = Z['browz']
     if col is not None:
         ref = spread(c, f32((bz < .05) & (F.dlid > .006) & (F.front > .5) & (F.y > .29)), 10 * px)
-        dens = f32(np.clip((1 - L_(c) / (L_(ref) + 1e-4)) * 1.8 - .3, 0, 1) * bz)
+        dens = f32(np.clip((1 - L_(c) / (L_(ref) + 1e-4)) * 1.8 - .35, 0, 1) * bz)
         dens = np.maximum(dens, spec.get('browmin', 0) * brow_shape(F, spec.get('bw', 1.)))
     else:
         ref = c.copy(); dens = brow_shape(F, spec.get('bw', 1.), spec.get('arch', 1.), spec.get('by', 0), spec.get('tilt', 0)) * .8
@@ -512,11 +648,15 @@ def compose(F, spec, col=None, conf=None):
         c = mix(c, ref * (1 + .02 * n2)[..., None], np.clip(blur(dens, 3 * px) * 2.5, 0, 1)[..., None]); h = h * (1 - np.clip(bz, 0, 1) * .7); dens = dens * 0
     else:
         sel = dens > .5
-        bc = hc(spec['brow']) if spec.get('brow') else (np.median(c[sel], 0) * .75 if sel.sum() > 50 else hc(spec.get('hairc', '#2a201a')))
-        if spec.get('brow') and col is not None: c = over(c, bc * 1.3, np.clip(dens * 1.1, 0, 1) * spec.get('browk', .7))
-        elif col is None: c = over(c, bc * 1.5, blur(dens, 2 * px) * .55)
-        hairs = brow_hairs(F, blur(dens, 1.5 * px), seed, int(1800 * spec.get('bd', 1.)), spec.get('bl', 1.))
-        c = over(c, bc, np.clip(hairs * spec.get('bk', .6), 0, 1)); h = h + hairs * .15; hairm = np.maximum(hairm, np.clip(dens + hairs, 0, 1))
+        own_ = np.median(c[sel], 0) if sel.sum() > 50 else hc(spec.get('hairc', '#2a201a'))
+        bc = hc(spec['brow']) if spec.get('brow') else own_ * .7
+        if spec.get('brow') and photo:
+            # recoloured, keeping the lie of every hair
+            k = np.clip(dens * 1.3, 0, 1) * spec.get('browk', .7); c = mix(c, bc * 1.2 * np.clip((L_(c) / L_(own_)) ** .8, .4, 2.5)[..., None], k[..., None])
+        elif not photo: c = over(c, bc * 1.5, blur(dens, 2 * px) * .55)
+        hairs = brow_hairs(F, blur(dens, 1.5 * px), seed, int((1400 if photo else 2400) * spec.get('bd', 1.)), spec.get('bl', .8 if photo else 1.))
+        if photo: hairs = hairs * np.clip(blur(dens, 2 * px) * 2, 0, 1)
+        c = over(c, bc, np.clip(hairs * spec.get('bk', .25 if photo else .7), 0, 1)); h = h + hairs * (.06 if photo else .12); hairm = np.maximum(hairm, np.clip(dens + hairs, 0, 1))
 
     # ---- beard
     bcol = hc(spec.get('beardc', spec.get('hairc', '#2a201a')))
@@ -534,30 +674,28 @@ def compose(F, spec, col=None, conf=None):
 
     # ---- lips and make-up
     if spec.get('lipstick'):
-        lm = lips
-        if col is not None:   # follow the lips of the photograph
-            red = (c[..., 0] - c[..., 1]) / (L_(c) + .02); r0 = np.median(red[ck]); near = blur(f32(F.lips), 4 * px)
-            lm = f32(np.clip(mix(lips, sstep(.25, .6, red - r0) * sstep(.05, .3, near), .5), 0, 1)); lm = blur(lm, .8 * px)
-        lc = hc(spec['lipstick']); mean = L_(c[lips > .5]).mean()
-        c = over(c, lc * np.clip((L_(c) / mean) ** .8, .5, 1.4)[..., None], lm * spec.get('lk', .85)); rough = mix(rough, .36, lm)
+        lm = lips; lc = hc(spec['lipstick']); mean = np.median(L_(c[lips > .5]))
+        c = over(c, lc * np.clip((L_(c) / mean) ** .9, .3, 1.5)[..., None], lm * spec.get('lk', .85)); rough = mix(rough, .36, lm)
     else: rough = mix(rough, .42, lips * .8)
     if spec.get('shadow'):
         m = blur(f32(np.exp(-(F.dup / .011) ** 2) * upper * F.ext * sstep(.012, .022, F.ax)), 3 * px); c = over(c, hc(spec['shadow']), m * spec.get('sk', .4))
     if spec.get('blush'): c = c * mix(np.ones(3), np.array([1.1, .8, .8]), (F.blob([.043, .272, .1], [.016, .012, .05]) * spec['blush'])[..., None])
 
-    if alien: c, h, rough, tone = chalk(F, spec, c, h, rough, tone, seed, n1, n2)
+    if alien: c, h, rough, tone = chalk(F, spec, c, h, rough, tone, seed, n1, n2, lips)
 
     # ---- lash line, wet rim, caruncle
     liner = spec.get('liner', .25); along = sstep(.002, .009, F.dcorner)
-    ln = f32(sstep(.0042 + .002 * liner, .0018, F.dup) * upper * along * F.ext)
-    ln2 = f32(g(F.dlo, .0024, .0011) * (1 - upper) * along * F.ext)
-    c = over(c, mix(tone * [.3, .23, .22], hc('#1a1210'), min(liner, 1)), np.clip(ln * (.45 + liner) + ln2 * (.12 + .4 * liner), 0, 1))
-    wetc = mix(tone, hc('#b36b63') * (.6 + .45 * srgb(tone).mean()), .55) if not alien else tone * .55
-    wet = f32(np.exp(-(F.dlo / .0014) ** 2) * (1 - upper)); c = over(c, wetc, wet * .55)
-    car = f32(np.exp(-(F.dcorner / .0028) ** 2)); c = over(c, wetc * .9, car * .6)
-    rough = mix(rough, .2, np.maximum(wet, car))
+    # the outer edge of the rim lies 2.6 mm from the margin above and 1.5 mm below
+    ln = f32(sstep(.0038 + .002 * liner, .0026, F.dup) * upper * along * F.ext)
+    ln2 = f32(g(F.dlo, .0019, .0008) * (1 - upper) * along * F.ext)
+    lnc = np.minimum(c, f32(mix(tone * [.16, .11, .10], hc('#1a1210'), min(liner, 1))))
+    c = mix(c, lnc, f32(np.clip(ln * (.3 + liner) + ln2 * (.12 + .4 * liner), 0, 1))[..., None])
+    wetc = mix(tone, hc('#a8685e') * (.6 + .45 * srgb(tone).mean()), .4) * .85 if not alien else tone * .55
+    wet = f32(np.exp(-(F.dlo / .0011) ** 2) * (1 - upper)); c = over(c, wetc, wet * .4)
+    car = f32(np.exp(-(F.dcorner / .003) ** 2)); c = over(c, wetc * .6, car * .6)
+    rough = mix(rough, .25, np.maximum(wet, car))
     # inside the lips and the nostrils
-    inl = f32(sstep(.002, .0003, F.dlip)); c = c * (1 - .35 * inl)[..., None]
+    inl = f32(sstep(.0035 if photo else .002, .0005, F.dlip)); c = c * (1 - .35 * inl)[..., None]
     nost = f32(sstep(.9, .6, F.ao) * F.blob([.008, .258, .13], [.008, .008, .012])); c = c * (1 - .6 * np.clip(nost * 1.5, 0, 1))[..., None]
 
     # ---- scalp
@@ -570,16 +708,16 @@ def compose(F, spec, col=None, conf=None):
     rough = mix(rough, .7, np.clip(hairm, 0, 1))
 
     # ---- finish
-    c = c * (1 - (1 - F.ao) * spec.get('aok', .4))[..., None]
+    c = c * (1 - (1 - F.ao) * spec.get('aok', .4) * (1 - .7 * conf))[..., None]
     neckc = tone * .95
     foot = f32(sstep(.175, .14, F.y)); c = mix(c, neckc, foot[..., None]); h = h * (1 - foot)
-    c = over(c, hc('#3a1514'), F.sock); c = over(c, wetc * .7, f32(F.inside) * (1 - F.sock) * .9)
+    c = over(c, hc('#3a1514'), F.sock); c = over(c, wetc * .45, f32(F.inside) * (1 - F.sock) * .9)
     # fine relief is kept for the face; elsewhere it would cost more than it shows
-    keepf = blur(f32(np.clip(F.face * 1.5 + F.front * .5, 0, 1)), 10 * px)
+    keepf = blur(f32(np.clip(F.face * 1.5 + F.front * .5 + (.6 if alien else 0), 0, 1)), 10 * px)
     h = f32(h * F.ext * (.35 + .65 * keepf) * (1 - .8 * np.clip(hairm - (bz > .1), 0, 1)))
     # slope from millimetres of height over metres of skin
     gy, gx = np.gradient(blur(h, .6)); kk = .001 / F.texel * spec.get('nk', 1.)
     nrm = norm(np.dstack([-gx * kk, gy * kk, np.ones_like(h)]))[..., :2]
     cav = np.clip(.5 + (h - blur(h, 3 * px)) * 1.4, 0, 1)
     micro = np.clip((1 - hairm) * (1 - lips * .8) * sstep(.002, .006, F.dlid) * F.ext * (.6 + .4 * Z['tz'] + .3 * F.face), 0, 1)
-    return dict(col=srgb(c), nrm=f32(nrm), rough=f32(np.clip(rough, .08, 1)), cav=f32(cav), micro=f32(micro), oil=f32(Z['tz'] * (1 - hairm)), neck=srgb(neckc), h=h)
+    return dict(col=srgb(c), nrm=f32(nrm), rough=f32(np.clip(rough, .08, 1)), cav=f32(cav), micro=f32(micro), oil=f32(Z['tz'] * (1 - hairm) * (.4 if alien else 1)), neck=srgb(neckc), h=h)
