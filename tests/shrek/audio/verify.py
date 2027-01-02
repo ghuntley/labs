@@ -4,7 +4,7 @@
   verify.py LINES [--sample N] [--reels DIR]
 
 Transcribes a sample of lines decoded from the packs (all of them without --sample) and measures loudness,
-peaks and whether each clip sits where locate() says it does. --reels writes short listening reels.
+peaks, whether each clip sits where locate() says it does and whether its speech track keeps time with it. --reels writes short listening reels.
 """
 import argparse, collections, glob, json, os, random, sys
 import numpy as np, pyloudnorm
@@ -38,6 +38,22 @@ def placed(blob, C):
     return worst
 
 
+def timing(V):
+    """How well the speech tracks sit on the decoded sound."""
+    import track, lips
+    cover, quiet, lags, beats, secs, voiced, size = [], [], np.zeros(11), 0, 0, 0, 0
+    for l, c, x in V.values():
+        v = np.array([lips.LEVELS.index(ch) / 31 for ch in c[4]]); W, X = track.decode(c[5]); m = np.zeros(len(v), bool)
+        for s, t, _ in [q for _, S in W for q in S] + X: m[int(round(s * 25)):int(round(t * 25))] = True
+        if (v > .3).any() and m.any(): cover.append(m[v > .3].mean()); quiet.append((v[m] < .05).mean())
+        beats += sum(st >= .55 for st, _ in W); secs += c[2]; voiced += any(ch != 'A' for ch in c[6]); size += len(c[4]) + len(c[5]) + len(c[6])
+        if not c[7] & 1 and len(v) > 60:
+            h = track.loudness(x[:int(c[2] * SR) + 2400], SR); n = min(len(h), len(v)) - 10
+            for k in range(-5, 6): lags[k + 5] += np.corrcoef(v[5:n], h[5 + k:n + k])[0, 1]
+    if cover: print(f'  speech tracks: {np.mean(cover):.0%} of loud moments covered, {np.mean(quiet):.0%} of covered moments silent, offset {(lags.argmax() - 5) * 40} ms, '
+                    f'{beats / secs:.2f} stressed words a second, pitch in {voiced / len(V):.0%} of lines, {size / secs:.0f} bytes a second')
+
+
 def reel(path, parts, gap=.6, kbps=96):
     z = np.zeros(int(gap * SR), np.float32)
     open(path, 'wb').write(packfile.mp3(np.concatenate([x for p in parts for x in (p, z)]), SR, kbps))
@@ -55,6 +71,7 @@ def main():
         for k, (c, x) in C.items():
             if k in L[ch]: V[(ch, k)] = (L[ch][k], c, x); secs += c[2]
     print(f'voices: {len(V)}/{total} lines, {secs / 60:.1f} min, worst locate() offset {worst * 1000:.0f} ms')
+    timing(V)
     keys = sorted(V); random.Random(1).shuffle(keys)
     if a.sample: keys = keys[:a.sample]
     by, loud, bad, peak = collections.defaultdict(list), [], [], 0

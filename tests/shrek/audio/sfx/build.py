@@ -48,7 +48,7 @@ def effect(name, S, src):
         if own and got:   # the character's own voice in front, the beast behind it
             v = dsp.level(dsp.filt(dsp.pitch(own[i % len(own)], -2), 'high', 70), to); a = dsp.level(dsp.balance(a, .4), to)
             a = dsp.mix((v, 1, 0), (dsp.fade(a[:len(v) + N(.4)], .05, .5), S['own'], 0))
-        if name in HIT or name.startswith(('step', 'hoof')): a = dsp.prompt(a, .02 if name.startswith(('step', 'hoof')) else .03, 12)
+        if name in HIT or name.startswith(('step', 'hoof', 'knock.')): a = dsp.prompt(a, .02 if name.startswith(('step', 'hoof')) else .03, 12)
         elif name in SWING: a = dsp.prompt(a, SWING[name], 10)
         elif S.get('cut') != 'bed': a = dsp.prompt(a, .08, 24)
         most = S['len'] * 1.15

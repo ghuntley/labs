@@ -16,6 +16,7 @@ Every voice is an original synthetic voice designed for this game from a written
 - Most reference voices designed with [Qwen3-TTS 1.7B VoiceDesign](https://github.com/QwenLM/Qwen3-TTS) by the Qwen team, Apache License 2.0. The rest were designed with Drama 3 itself.
 - Sung lines performed with [SoulX-Singer](https://github.com/Soul-AILab/SoulX-Singer) by Soul AI Lab, Apache License 2.0.
 - All run through [audio.cpp](https://github.com/0xShug0/audio.cpp).
+- Lip sync timed with [wav2vec2-xls-r-300m-english-phoneme](https://huggingface.co/mouthfool/wav2vec2-xls-r-300m-english-phoneme) by mouthfool, Apache License 2.0, and the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict).
 
 ## Music
 
@@ -31,19 +32,18 @@ Celesta, music box, choir and pads are synthesised.
 
 Interface chimes, stings, magic, cartoon noises and some room tones are synthesised or played on the instruments above. Shrek's roars and growls layer his synthetic voice over recordings.
 
-The recordings below come from [Freesound](https://freesound.org) and are dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They were cut, pitched, layered and levelled.
+The recordings below come from [Freesound](https://freesound.org) and are dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They were cut, pitched, layered and levelled. Each number is a Freesound id (`https://freesound.org/s/<id>/`); titles are listed in `tests/shrek/audio/sfx/sources.json`.
 
 """
 
 
 def main():
-    src = json.load(open(os.path.join(HERE, 'sfx/sources.json'))); seen = {}
-    for name, rs in src.items():
-        for r in rs: seen.setdefault(r['id'], (r, []))[1].append(name)
-    clean = lambda t: ' '.join(str(t).replace('[', '(').replace(']', ')').replace('|', '/').split())
-    rows = [f"- [{clean(r['title'])}](https://freesound.org/s/{i}/) by {clean(r['user'])} ({', '.join(ns)})" for i, (r, ns) in seen.items()]
-    open(os.path.join(packfile.OUT, 'CREDITS.md'), 'w').write(HEAD + '\n'.join(rows) + '\n')
-    print(len(rows), 'recordings')
+    src = json.load(open(os.path.join(HERE, 'sfx/sources.json'))); by = {}
+    for rs in src.values():
+        for r in rs: by.setdefault(r['user'], set()).add(r['id'])
+    rows = '; '.join(f"{u} {', '.join(map(str, sorted(ids)))}" for u, ids in sorted(by.items(), key=lambda x: x[0].lower()))
+    open(os.path.join(packfile.OUT, 'CREDITS.md'), 'w').write(HEAD + rows + '.\n')
+    print(sum(map(len, by.values())), 'recordings')
 
 
 if __name__ == '__main__': main()
