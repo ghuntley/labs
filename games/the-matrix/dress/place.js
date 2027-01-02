@@ -332,6 +332,9 @@ export class Placer {
     // floor given over to fights takes its share of standing clutter with it, so the rest does not crowd
     let fought = 0; for (const n of nodes) if (n.k & K.FIGHT) fought++;
     Z.room = Math.max(0.25, 1 - fought / nodes.length * 0.9);
+    // on a street with pavements, things stand on the pavement
+    const paved = (theme.family || theme.name) === 'street' && nodes.some(n => n.kerb && n.s.kind !== 'asphalt');
+    Z.offRoad = n => !paved || n.s.kind !== 'asphalt';
     // floor around whatever shed debris
     Z.near = reach => {
       const S = this.sources || []; if (!S.length) return null;
@@ -411,6 +414,7 @@ export class Placer {
     const mix = resolveMix(layer.mix, propIds, this.avoidP); if (!mix.length) return;
     for (const C of r.shuffle(this.L.corners.slice())) {
       if (Z.zone && !Z.zone(C.x + C.dx * 0.4, C.y, C.z + C.dz * 0.4)) continue;
+      if (!Z.offRoad(this.L.near(C.x + C.dx * 0.4, C.y, C.z + C.dz * 0.4, 1) || { s: {} })) continue;
       if (/office|home|hotel/.test(Z.theme.family || '') && (C.h < 1.9 || furniture(C.a) || furniture(C.b))) continue;
       if (!r.chance(layer.rate * Z.k.clutter * Z.room)) continue;
       for (let t = 0; t < 4; t++) {
@@ -433,7 +437,7 @@ export class Placer {
     const want = r.count(layer.rate * Z.wallLen / 10 * Z.k.clutter * Z.room);
     // candidate spots along the walls where something could stand
     const spots = [];
-    for (const w of walls) for (const n of w.nodes) if (!(n.k & NO_LOW)) spots.push({ w, n, u: n.x * w.tx + n.z * w.tz - w.u0, wt: Z.weight(n) * (n.k & NO_SOLID ? 0.3 : 1) });
+    for (const w of walls) for (const n of w.nodes) if (!(n.k & NO_LOW) && Z.offRoad(n)) spots.push({ w, n, u: n.x * w.tx + n.z * w.tz - w.u0, wt: Z.weight(n) * (n.k & NO_SOLID ? 0.3 : 1) });
     if (!spots.length) return;
     const len = Math.min(Z.wallLen, walls.reduce((s, w) => s + w.len, 0));
     const goal = Math.min(want, r.count(layer.rate * len / 10 * Z.k.clutter * 1.2 * Z.room));

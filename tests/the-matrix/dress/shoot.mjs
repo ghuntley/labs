@@ -3,8 +3,9 @@
 //   node tests/the-matrix/dress/shoot.mjs --ch back-in:2,ambush:1 --at 4,12 --out /tmp/dress
 //   --cam 'x,y,z,lx,ly,lz[,fov];...'  fixed cameras   --after   skip the "before" frame
 //   --state 'p*=1'               set the state of matching props first
+//   --cams file.json             {set: [[x,y,z,lx,ly,lz,fov], ...]} per set
 //   --sheet file.jpg             compose pairs into one sheet (needs python3 with Pillow)
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { launch, args } from './harness.mjs';
@@ -45,7 +46,9 @@ function views([n, fixed]) {
   const step = Math.max(1, Math.floor(items.length / 200));
   // stay near where play happens; far corners are often unlit
   const away = c => (anchors.length ? Math.min(...anchors.map(a => Math.hypot(a[0] - c[0], (a[1] - c[1]) * 2, a[2] - c[2]))) : 0);
-  const cands = items.filter((_, i) => i % step === 0).map(i => ({ c: i.c, s: score(i.c) / (1 + away(i.c) / 10) })).sort((a, b) => b.s - a.s);
+  // and on the storey where most of it happens
+  const ys = anchors.map(a => a[1]).sort((a, b) => a - b), mid = ys[ys.length >> 1] ?? 0;
+  const cands = items.filter((_, i) => i % step === 0).map(i => ({ c: i.c, s: score(i.c) / (1 + away(i.c) / 10) / (Math.abs(i.floor - mid) > 15 ? 8 : 1) })).sort((a, b) => b.s - a.s);
   const res = [], used = [];
   const stride = Math.max(1, Math.floor(L.nodes.length / 2500));
   let tries = 0;
@@ -93,6 +96,7 @@ function views([n, fixed]) {
 }
 
 const fixed = A.cam ? String(A.cam).split(';').map(c => c.split(',').map(Number)) : null;
+const cams = A.cams ? JSON.parse(readFileSync(A.cams, 'utf8')) : {};
 let count = 0;
 for (const key of A._.flatMap(s => s.split(','))) {
   if (++count % 8 === 0) await H.open();
@@ -108,7 +112,7 @@ for (const key of A._.flatMap(s => s.split(','))) {
   }, [id, variant, A.look || null, A.state || null]);
   const st = await H.page.evaluate(() => { const s = window.__TRAILER__.V.dressed?.stats; return s && `${s.theme} props=${s.props} decals=${s.decals} tris=${s.tris} calls=${s.batches} ${s.totalMs}ms`; });
   console.log(key, st || 'undressed');
-  const vs = await H.page.evaluate(views, [+(A.views || 1), fixed]);
+  const vs = await H.page.evaluate(views, [+(A.views || 1), fixed || cams[key] || null]);
   for (let i = 0; i < vs.length; i++) {
     const v = vs[i];
     await H.page.evaluate(async v => { const T = window.__TRAILER__; T.camera(v.slice(0, 3), v.slice(3, 6), v[6] || 60, { aperture: 0 }); await T.step(1 / 30, 6); }, v);
@@ -138,7 +142,7 @@ for p in P:
     b=Image.open(p['b']); h=int(W*b.height/b.width); b=b.resize((W,h),Image.LANCZOS)
     if p['a']:
         a=Image.open(p['a']).resize((W,h),Image.LANCZOS); im=Image.new('RGB',(W*2+4,h),(255,255,255)); im.paste(a,(0,0)); im.paste(b,(W+4,0))
-        d=ImageDraw.Draw(im); d.rectangle((0,0,330,16),fill=(0,0,0)); d.text((4,2),'before  '+p['label'][:40],fill=(255,255,255)); d.rectangle((W+4,0,W+50,16),fill=(0,0,0)); d.text((W+8,2),'after',fill=(255,255,0))
+        d=ImageDraw.Draw(im); lab='before  '+p['label'].split('  [')[0]; d.rectangle((0,0,10+6*len(lab),16),fill=(0,0,0)); d.text((4,2),lab,fill=(255,255,255)); d.rectangle((W+4,0,W+50,16),fill=(0,0,0)); d.text((W+8,2),'after',fill=(255,255,0))
     else:
         im=b; d=ImageDraw.Draw(im); d.rectangle((0,0,300,16),fill=(0,0,0)); d.text((4,2),p['label'][:48],fill=(255,255,255))
     ims.append(im)
