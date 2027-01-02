@@ -1,0 +1,101 @@
+# kanturk | The Kanturk War | Kanturk | 2739 | 4
+: veh=tank map=forest sky=rain allies=car,bear,bear camo=forest foe=Ruby Royal Cavalry
+@Barges=localf
+
+== brief
+narr (think) Kanturk sold its gold to the neighboring world of Ruby for generations. Then a bribery scandal sank the old Commerce Party, and the new Unity government seized everything Ruby owned.
+narr (tense) Ruby answered with four regiments of Royal Cavalry. Kanturk's militia had parade drill and hunting rifles. So President Huggins hired the Slammers.
+omalley (smug: booming bluster) Grand Marshal Wolf O'Malley! Don't need you, personally. My lads will have those perfumed pony soldiers swimming home by spring.
+brady (cold: stiff courtesy) Lieutenant Matthew Brady. Your liaison. My father commanded this militia until last month, in case nobody's told you. They will.
+Barges (dry) Bridge won't carry that beast. My barge will. Cash up front.
+
+== talk
+brady (tense) Crowd on the quay. Rubric families protesting you. And a bigger crowd coming to beat them for it.
+? The militia police are looking the other way.
+> Put your hull between the families and the mob [shield]
+brady (surprise: grudging respect) They were shouting at you a minute ago. You covered them anyway.
+> Have Brady talk both crowds down [talk]
+brady (resolve) Let me. Some of them know my face. A few even like it.
+<
+
+>> sky drone*5 | Down the Cavalry scout drones over the woods
+brady (urgent) Scout drones. Our guns can't reach that high. Yours can.
+
+>> fight rapier*4 | Ambush the vanguard in the forest narrows
+brady (sly) Only three trails through these woods. I used to hunt them. Wait at the bend.
+
+>> defend 40 rapier*4 laser*1 barrage*6 | Hold Fort Independence
+central (urgent) Cavalry artillery has found Fort Independence. Keep the roof on it.
+
+== after
+omalley (triumph: shameless) A fine Kanturk victory! Mention my name in the dispatch.
+brady (weary) We have perhaps two months of money. I hope you're as good as you're expensive.
+
+
+# eastport | The Battle of Eastport | Kanturk | 2739 | 4
+: veh=tank map=city sky=overcast allies=tank,car,car camo=urban foe=Ruby Royal Cavalry arcology=1
+@Mulholland=vet
+
+== brief
+narr (grim) Two Royal Cavalry regiments turned north for the mines of the Barrier Peaks. Whoever held Vestry's gold at the ceasefire would write the peace.
+Mulholland (disgust) Jethro Mulholland. I ran these hills before you were born, and I don't need a Brady telling me how.
+brady (calm: tightly controlled) Then tell your own patrols to answer their radios, Colonel.
+
+>> sweep cache*2 rapier*2 | Find the scattered mountain patrols
+central (command) Link up the guerrilla bands above the Blue Ridge pit.
+
+>> fight rapier*3 laser*2 | Deny the Cavalry the mine head
+Mulholland (excite: grudging) Ha! Right into the ore crushers with them!
+
+>> fight laser*3 rapier*3 | Eastport: hold the northern flank
+central (urgent) General engagement at Eastport. A full company of armor is hitting the north suburbs. Hold that flank.
+brady (tense) The arcologies are mostly empty. Mostly. Watch your backstops.
+
+>> take laser*2 rapier*2 | Secure the power station and Newburg Bridge
+rook (excite) Biggest tank fight of the war and we get the flank? I'll take it!
+
+== after
+caitlin (curious: pressing) Caitlin Jones, Mordun Evening Wire. Someone is bombing Unity offices, and the Marshal wants the Commerce Party blamed. Any comment?
+omalley (menace: low threat) Find me a link. Or make one. Otherwise I start asking why your liaison's daddy writes to a cabin behind enemy lines.
+brady (anger: quiet fury) My father is not a traitor.
+
+
+# acrington | Acrington Starport | Kanturk | 2739 | 4
+: veh=car map=coast sky=night allies=car,car,skimmer camo=standard foe=Ruby Royal Cavalry
+
+== brief
+central (tense) Three loose ends, Anvil. Trace the bombs in Mordun. Find out what Ruby is doing on neutral Faring Rock. Then be ready to jump.
+@Vagos=merc
+
+>> sweep cache*3 | Sweep Mordun for the bombers' transmitters
+caitlin (sly: conspiratorial) No one hurt, only party offices. Somebody wants a headline, not a massacre. Follow the money on the transmitters.
+
+>> run | Slip across the strait to Faring Rock in the dark
+Vagos (sly: suave) A modest trade proposal for the council. Fishing rights. Nothing more sinister, I promise.
+
+>> sky drone*4 boat*2 | Destroy the spy drones launched from the trawlers
+ai (tense) Trawlers in the harbor are emitting military radar. Drones launching.
+rook (wry) Funny looking fishing trip.
+
+>> take rapier*2 | Recover the records from the Brady cabin
+brady (plead: raw) The proof he's innocent is on that cabin's computer. I have no right to ask. I'm asking.
+
+== talk
+brady (relief: overwhelmed) Altered logs. O'Malley's own people. It's all here.
+caitlin (urgent) Give me that and the Marshal is finished. So, probably, is the government paying you.
+? Who gets the proof?
+> Hand it to the Wire [press]
+caitlin (triumph) Now that is a front page.
+> Send it through the Bonding Authority [bond]
+central (calm) Received. The Authority will want a word with the Marshal.
+<
+narr (tense) By morning crowds filled the capital. The Slammers were asked to clear them. They lifted the president out by another way and left the streets to the citizens.
+
+>> hold 45 laser*3 rapier*4 | Drop behind the lines and hold Acrington Starport
+brady (excite: alive for the first time) Militia drop pod, as promised! The whole Cavalry is retreating straight at us!
++20 central (triumph) Hold fast. Hammer's armor is ten minutes out. It's turning into a rout.
+
+== after
+brady (warm: hesitant) I thought you were one more way to ruin my country. I may have been partly wrong.
+rook (jokey) Put it in writing. We'll frame it next to the invoice.
+narr (solemn: closing the chronicle) Another world. Another contract closed. The ships lift, the lion flies from a new mast, and somewhere a quartermaster is already counting the cost of the next war.

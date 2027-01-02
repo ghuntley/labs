@@ -1,0 +1,119 @@
+# auerstadt | The Sharp End | Auerstadt | 2737 | 4
+: veh=car map=hills sky=day allies=car,apc,apc camo=standard foe=Auerstadt rebels
+@Bradkopf=noble
+
+== brief
+narr (think) Major Matthew Coke looked like nobody in particular. That was usually the last mistake people made about him.
+coke (dry: understated) The rebels will hit the supply road at the narrows. I've told the General twice.
+Bradkopf (disgust: haughty) General Marquis Bradkopf does not take lessons from a hired clerk. Advance in column!
+
+>> escort buzz*3 jeep*2 | Guard the National Army column
+coke (calm) Stay loose and watch the ridgeline. Here it comes.
+
+>> sweep bunker*2 buzz*2 | Root out the rebel nests above the narrows
+coke (resolve) Now we do it properly. Find them, fix them, finish them.
+
+>> fight t11*3 apc*1 | Relieve the General's headquarters
+central (urgent) Rebel raiders inside the headquarters perimeter!
++6 coke (grim) Too late for the Marquis. Not too late for his staff.
+
+== after
+tedeschi (annoy: grumbling respect) Coke! They're wasting you here. I want you running a survey on Cantilucca. Go find us the next war.
+narr (warm: faint amusement) Coke went to Cantilucca, a loud and lawless world, and liked it enough to resign and stay. He was betting the Slammers would come, and that something better would follow them.
+
+
+# trenches | Forty Days | Unnamed contract world | 2738 | 4
+: veh=car map=hills sky=rain allies=car,skimmer,skimmer camo=standard foe=Progressives
+@Warden=foe
+@Ellery=lt
+@Purser=captain
+
+== brief
+narr (wry) Most campaigns are remembered by their generals. This one was remembered by an infantry platoon, and it began with a broken-down freighter.
+Ellery (weary: frazzled) Day five. I've found us a ship. We'll be sharing the hold with thirty-two thousand unborn pigs.
+Purser (anger) Your jeep just flattened a rack of my embryos! Who pays for that?
+rook (jokey: stifling laughter) [laughs] I've been on worse flights. Can't name one, but still.
+Ellery (command) Day eleven. Change of orders. We're dropping straight into the combat zone.
+
+>> sky barrage*8 | Cover the freighter's landing
+Purser (fear) They're shooting at my ship! This is not in the charter!
+
+>> fight t11*2 inf*3 | Be the anvil: block the retreat to the firebase
+Ellery (excite) We're the anvil, the regiment's the hammer. Nobody gets past!
+
+>> defend 30 apc*3 inf*3 | Day 15: hold the captured firebase
+central (smug: complacent) Intelligence assesses no enemy within fifty kilometers.
++3 Ellery (dry) Then somebody tell the three platoons attacking me.
+
+>> defend 30 gladius*2 ecar*2 | Day 26: protect the engineers repairing the railway
+Ellery (urgent) The Progressives hired mercenaries and blew the maglev. Keep them off my engineers!
+rook (confuse) Who are the Progressives?
+Ellery (annoy) It was in the briefing cube!
+
+>> fight calliope*3 gladius*2 | Day 35: destroy the calliopes on Hill 554
+central (command) Knock out those calliopes and our guns can finish this.
+
+== after
+narr (calm) On day thirty-seven the Progressives surrendered. Their hired soldiers shrugged. Their own troops were terrified of what surrender meant.
+Warden (cold) These prisoners are mine now. I'll deal with them how I please.
+Ellery (anger: shaking but firm) You'll treat them decently. Every one. That's the law, and I'm standing right here.
+narr (warm: chuckling) On day forty the platoon shipped out to its next war with a few new recruits from the other side, and one piglet named Horace.
+
+
+# yansworld | Home Before the Hammer Falls | Yansworld | 2738 | 4
+: veh=car map=city sky=smoke allies=car camo=urban foe=Ardan rebels
+
+== brief
+captain (annoy) All passengers. We've been diverted to Ardan spaceport. Expect a hot landing. I want you off my ship yesterday.
+narr (grim) Yansworld. The city-state of Ardan had rebelled, its offworld backers had fled, and for two months the Slammers had hunted guerrillas through the ruins.
+hoster (annoy: bawling) Lords and martyrs, would you shift that cargo! You're late. This whole war's over by breakfast.
+hoster (command: rapid-fire) Thumbs on the firing plate. Green light means live. Only rebels left in these streets, so if it moves, drop it.
+rook (disgust: aside) Charming. Remind me to check before I drop anything.
+
+>> move | Ride out from the spaceport with Lieutenant Hoster
+hoster (smug) See that ugly fort? Bunker Hill. Few hours and our guns bring the hammer down. Just keep your heads...
+
+>> fight inf*3 buzz*2 sniper*1 | Survive the ambush in the suburbs
+drummond (alarm) Sniper! Hoster's gone. I've got the controls!
++8 ai (urgent) Buzzbomb team closing from the storm drain. Too near for reliable intercept.
+
+>> move | Push on toward the observation post
+central (urgent) All cars in sector three. Raiders overran our observation post and took prisoners. Get them back before they reach Bunker Hill. Two hours.
+
+>> take mines*1 | Reach the mined observation post
+ai (tense) Scattered mines in the rubble. Proceed carefully.
+
+== talk
+jacobs (pain: weak, urgent) Lieutenant Onnasit. Captain Coarbourg. They dragged them into the sewers. There's a map. They have to cross at Chancery Bridge.
+jacobs (plead) Leave me. Get them back. Please.
+
+? Alice Jacobs won't last the hour without surgery.
+> Stabilize her and call the medics [medics]
+drummond (tender) Patch is on. Medics are four minutes out. You hang on, kid.
+> Race ahead and trust the recovery team [haste]
+rook (guilt) Recovery team's coming, Alice. I'm sorry. We have to go.
+<
+
+>> fight t11*1 buzz*2 inf*2 | Fight up Chancery Boulevard
+central (command) One fire mission available. Use it on anything except the bridge.
+
+== talk
+@Meredith=elder
+Meredith (plead: frightened dignity) Soldiers, please. We've hidden in these tunnels for weeks. Nobody told us the city would be shelled.
+? A dozen civilians are sheltering directly beneath the bombardment zone.
+> Send them out along your cleared route [guide]
+Meredith (relief: tearful gratitude) Bless you. Take the culvert on the left. It comes up right behind the bridge.
+> Radio their position so the guns hold [mark]
+central (resolve) Position logged. Fire plan adjusted. Nothing lands on them.
+<
+
+>> fight gladius*1 jeep*2 inf*2 | Cut off the raiders at Chancery Bridge
+foe2 (anger) Get the prisoners across! Move!
+rook (urgent) That's a Gladius on the far bank. Call the guns!
+
+>> run t11*2 | Get the freed officers out before the hammer falls
+drummond (urgent) Both aboard. Hold tight!
+
+== after
+narr (awe: terrible awe) Then the sky over Bunker Hill turned black and blue, and the hammer came down.
+central (warm) Anvil Six, Central. Both officers safe. Captain Coarbourg sends his compliments. Welcome to the regiment.

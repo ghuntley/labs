@@ -1,0 +1,143 @@
+# falls | The Hammer Falls (Detached) | Dunstan | Contract | 5
+: veh=tank map=farm sky=golden allies=car camo=standard foe=Remnant brigade
+@Remnant=foe2
+@Colonel=omalley
+
+== brief
+Colonel (anger) Rebels hiding among the farms. Burn every barn until they come out. You have one hour.
+Remnant (weary: desperate) Slammer commander. My platoon wants to surrender. Our own colonel is hunting us for it.
+
+>> fight apc*2 t11*1 | Drive off the diehards hunting the surrendering platoon
+>> escort t11*2 buzz*2 | Escort the prisoners safely past the diehards
+Remnant (relief) Didn't think mercenaries kept their word.
+== after
+drummond (calm) Nobody's burning farms today. Rules are rules.
+
+
+# linefire | In the Line of Fire | New Kiev | Contract | 5
+: veh=car map=coast sky=storm allies=car camo=swamp foe=Coastal holdouts
+
+== brief
+central (tense) A dozen bunkers on this coast and a storm coming in. Find them before the lightning blinds us. One holds gas, upslope from a village.
+>> sweep bunker*3 | Locate the coastal bunkers
+>> fight bunker*2 buzz*3 apc*1 | Storm the bunker on the peninsula
+>> take inf*2 | Secure the gas bunker by hand, without shelling it
+rook (nervous) No fireworks on this one. There's a village right below.
+== after
+narr (calm) The storm broke as the last hatch was sealed. The village below never knew how close it had come.
+
+
+# yourback | We've Got Your Back | Green's World | Contract | 5
+: veh=car map=city sky=dusk allies=skimmer camo=urban foe=Fifth columnists
+@Depot=official
+
+== brief
+Depot (disgust) Protestors at my gate again. Disperse them with the tribarrels and be done with it.
+rook (cold) Or, wild idea, we look for the people actually planting the bombs.
+>> sweep cache*3 | Trace the saboteurs while the protest passes peacefully
+>> chase jeep*2 apc*1 | Run down the bomb crew's getaway
+>> defend 30 apc*3 buzz*3 t11*2 | Guard the supply depot
+== after
+Depot (confuse) The local staff tipped you off? Well. I suppose I owe them an apology.
+
+
+# fortress | The Fortress | Monument Reach | Contract | 5
+: veh=tank map=mesa sky=dusk allies=tank,tank,car camo=desert foe=Fortress garrison
+
+== brief
+central (grim) A mountain of ferrocrete with a commander who'd rather die than quit. Some of our people are prisoners inside.
+>> sweep cache*1 | Find the forgotten sally port in the old works
+>> fight calliope*2 bastion*1 gladius*2 | Silence the outer ramparts
+>> take gladius*2 inf*2 | Break out the captured Slammers
+>> fight bastion*1 sabre*1 m1*1 | Bring down the citadel guns
+== after
+rook (relief) All six of ours accounted for. Now you can knock it down.
+
+
+# grace | His Grace Inspects the Troops | Kerwi | Contract | 5
+: veh=car map=hills sky=day allies=car camo=standard foe=Kidnappers castle=1
+
+== brief
+@Grace=duke
+Grace (jokey: tipsy delight) What a cunning little boat! May I press something? Just the once?
+drummond (dry) No, Your Grace.
+>> escort jeep*2 | Tour the front with His Grace aboard
+Grace (excite) Oh, marvelous noise! Do it again!
+>> chase ecar*1 jeep*2 | A spy has snatched the Duke's car. Catch it
+Grace (fear: wailing) I've been abducted! This is not on the itinerary!
+== after
+Grace (relief: sheepish) I shall write your colonel a glowing letter. And possibly walk home.
+
+
+# relief | The Relief | Royce | Contract | 5
+: veh=car map=delta sky=fog allies=car camo=swamp foe=Swamp partisans
+
+== brief
+central (tense) Column ambushed in the swamp. Thirty wounded and a tank with a breached plenum. Get a repair truck through.
+>> escort hover*2 buzz*2 | Escort the repair and hospital trucks
+>> defend 35 hover*3 inf*3 | Cover the repairs
+>> fight bunker*2 hover*2 | With the tank running, smash the partisan stronghold
+== after
+drummond (warm) She floats again. Ugly, but she floats.
+
+
+# inquiry | Liberty Port Inquiry | Placida | Contract | 5
+: veh=car map=city sky=night allies= camo=urban foe=Rival mercenaries
+
+== brief
+caitlin (tense) One of your infantrymen is charged with murder, and a rival outfit is stirring up a mob outside the jail. Convenient for them.
+>> sweep cache*3 | Gather evidence across the port
+>> move | Reach the jail ahead of the mob without firing on civilians
+>> fight ecar*2 jeep*2 | Stop the rival crew sent to bury the evidence
+== after
+caitlin (resolve) An enemy agent did it, and here's the proof. Your man gets a fair hearing, in open court.
+
+
+# allies | Untrustworthy Allies | Kalan | Contract | 5
+: veh=car map=mountain sky=overcast allies=apc,apc camo=standard foe=Raiders
+
+== brief
+@Garrison=official
+Garrison (nervous) Our position is hopeless. I propose we sell the guns and evacuate. Separately.
+rook (command) Counterproposal. You sober up, we fix your radio, everybody stays.
+>> hold 25 t11*2 inf*2 | Repel the probing attack
+>> hold 30 gladius*2 apc*2 | Repel the second assault
+>> hold 35 m1*1 skorpion*2 | Survive the mercenary assault
+== after
+Garrison (surprise: delighted) We held! I shall accept a modest medal.
+
+
+# media | Embedded | Aurore | Contract | 5
+: veh=tank map=hills sky=day allies=car camo=standard foe=Separatist armor
+
+== brief
+caitlin (wry) My crew rides in your bustle rack today. Try to look heroic, and try not to get us killed.
+>> fight gladius*2 ecar*2 | Win the skirmish cleanly with reporters aboard
+caitlin (curious) And why exactly are we turning east, Commander?
+>> fight arty*2 t11*2 | Take out the battery before it fires on the town
+== after
+caitlin (warm: sincere) You pulled those farmers out on camera. I'll be honest, I didn't expect that story.
+
+
+# mice | The White Mice | Tanner's Moon | Contract | 5
+: veh=tank map=frost sky=night allies=tank,tank camo=tanner foe=Raider company
+
+== brief
+steuben (menace: soft) Someone in this platoon sells our movements. Find the leak. I'd so hate to question everyone.
+>> fight skorpion*2 ecar*2 | Fight through another suspiciously ready ambush
+>> sweep cache*2 | Isolate which tank is transmitting
+>> chase m1*1 | Stop the traitor's tank before it defects
+== after
+drummond (sad) Rode with him four years. Never knew.
+
+
+# anycost | Rolling Hot: The Long Night | Dar al-B'heed | Contract | 5
+: veh=tank map=desert sky=night allies=car camo=desert foe=Invasion force
+
+== brief
+central (urgent) Their damper guards the landing zone. You're the only unit close enough. Whatever it costs.
+>> run t11*3 | Break through the pickets
+>> fight sabre*1 gladius*2 | Smash the guard battalion
+>> fight bastion*1 depot*2 | Destroy the damper station
+== after
+rook (weary: proud) Whatever it costs. Send the bill to the regiment.

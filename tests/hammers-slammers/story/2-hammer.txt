@@ -1,0 +1,215 @@
+# pohwiel | Caught in the Crossfire | Pohwiel | 2712 | 2
+: veh=tank map=farm sky=golden allies=tank,car camo=standard foe=Trade Cartel mercenaries
+@Kruder=foe
+
+== brief
+narr (grim) Three years the farmers and the traders of Pohwiel had bled each other. Then the Trade Cartel hired five cheap regiments, and the Farm Bloc emptied its treasury for three months of the Slammers.
+Kruder (smug: sneering) Five regiments against one. Today we find out if Hammer's peacocks are worth the price.
+
+>> fight t11*4 apc*2 | Break the siege of the capital
+central (command) Anvil Six, the Cartel's ring around the capital breaks today. You are the spearhead.
++10 rook (jokey) Five regiments! Shame they bought the budget ones.
+
+>> fight gladius*2 arty*2 skorpion*1 | Drive the Cartel armor off the farmland
+drummond (bitter: low anger) This was wheat once. Good soil. Look what they've done to it.
+
+>> escort t11*2 buzz*2 | Escort the convoy toward the village
+central (tense) Convoy moving through the village ahead. Watch the barns. Something's off.
+margritte (urgent: fierce, over an open channel) Slammers! Guns in the hay barn, laid on your road! Get down!
+
+>> fight skorpion*2 buzz*2 apc*1 | Destroy the ambush hidden in the village
+rook (surprise) Who was that on our channel?
++6 margritte (cold: shaking with fury) That was for Georg.
+
+== after
+margritte (grief: numb, steady) My husband is dead. They killed him and set their guns among our homes. I took one of those guns and turned it around.
+margritte (resolve: hard) There's nothing left for me here. Wherever you're going, I'm coming. You can use someone like me.
+pritchard (tender: gentle respect) We can use a steady hand on the commo. Climb aboard, ma'am.
+narr (think) Margritte DiManzo rode out with the regiment. In time she became the finest communications tech Danny Pritchard ever had.
+
+
+# curwin | Under the Hammer | Curwin | 2713 | 2
+: veh=car map=farm sky=overcast allies= solo=1 hero=Jenne camo=standard foe=Curwin guerrillas
+@Worzer=vet
+
+== brief
+narr (wry) From Pohwiel to Curwin. Another farm world, another little war. Only here the enemy had gone underground, into bunkers beneath the fields.
+narr (warm) Rob Jenne had cut stone in the quarries of Burlage. On his first day with the Slammers, one combat car came to fetch him.
+Worzer (dry: gruff) You're the new man? Big one. Take the wing gun and try not to fall off.
+jenne (jokey: eager and cheerful) Yes, Sergeant! Beats hauling rock, I reckon.
+
+>> move | Ride out from the landing field
+Worzer (think: gravelly wisdom) Life's a forge, boy. The hammer beats you down to what's real. Then you get to decide if you like it.
+
+>> sweep bunker*1 | Find the bunker hidden in the gully
+Worzer (tense) Hold it. Magnetics just twitched. There's a bunker in that gully. Burn it out.
+
+>> fight inf*4 buzz*3 | Fight off the guerrillas in the cornfield
+Worzer (alarm) Satchel charges! They're coming out of the corn!
+jenne (fear) Via! They're everywhere!
+
+>> hold 35 inf*4 buzz*2 | Hold the crippled car and call in artillery
+Worzer (pain: badly wounded, forcing words out) Plenum's gone. We're stuck. Jenne... get on the horn. Call fire on the field.
+jenne (plead) Sergeant, stay with me!
+Worzer (command: last strength) Call it in, boy. That's an order.
++12 central (calm) Fire mission received. Rounds inbound. Keep your head down.
+
+== after
+narr (sad) The shells walked across the cornfield for a long time. When they stopped, Rob Jenne was the only one left alive.
+jenne (grief: quiet, stunned) First day. I didn't even learn all their names.
+narr (resolve) He asked for a transfer to tanks as soon as one came open. He wanted iridium around him after that.
+
+
+# sulewesi | Night March | Sulewesi | 2713 | 2
+: veh=car map=desert sky=night allies= solo=1 hero=Jonas camo=desert foe=Rebel mercenaries name=Hula_Girl
+@Jonas=sgt
+@Major=foe
+@Cortezar=lt
+@Panchin=drummond
+
+== brief
+narr (grim) Sulewesi. Desert, metal, and the biggest war since Weststar. The rebels' hired armor was every bit as good as Hammer's, and twice it slipped his traps.
+narr (wry: amused storyteller) But the story the regiment kept telling was about one lost combat car called Hula Girl.
+Jonas (annoy) Sceptre Base moved and took the beacon with it. No satellites, no bearings. Anybody seen a friendly column?
+Cortezar (hope) Headlights, Sarge! Tracked vehicles. They're waving us in.
+Major (warm: hearty, relieved) Ah, combat car! Excellent. My command vehicle is crippled. You will tow me to headquarters, yes?
+Jonas (sly: playing along slowly) Happy to oblige, Major. Hooking up now.
+
+>> tow | Tow the major's vehicle with the column
+Panchin (nervous: whisper) Sarge, these coordinates aren't on any of our maps.
+Jonas (sly: whisper through a smile) Smile and keep towing. I think we joined the wrong parade.
+
+>> move | Follow the column up to the gate
+Major (warm) No entry codes? Don't worry. I talk to the gate myself.
+Cortezar (alarm: whisper) That's a rebel firebase. Artillery, calliopes, the lot.
+Jonas (resolve: low and quick) Cut the cable. Put the major over the side, gently. Then everybody fires.
+
+>> fight depot*3 arty*2 calliope*1 | Blow the ammunition stacks
+Jonas (excite: shouting) Light it up! Hit the rocket stacks!
+
+>> run t11*3 apc*2 | Crash out the far side and run for home
+Jonas (urgent) Don't stop to admire it! Through and out!
+
+== after
+Cortezar (confuse: bewildered) We shook their hands, Sarge. They're just like us. Why are we killing each other?
+Panchin (weary: quiet) Maybe somewhere else people need a reason. Not out here.
+narr (weary) The rebel leader died, his cause split apart, and the war simply ended. The Slammers had won, and were worn down to the rivets.
+
+
+# placida | Liberty Port | Placida | 2714 | 2
+: veh=tank map=mountain sky=day allies=tank,car camo=standard foe=Kjorl Expeditionary Force
+@Ike=merc
+
+== brief
+narr (wry) So Hammer went looking for an easy job. The Kjorl had invaded Placida, and throwing them out looked like light work.
+rook (hope: dreamy) An easy ticket. I might learn to paint. Take up the lute.
+drummond (dry) You'll be scraping sand out of the fans.
+
+>> fight t11*3 apc*2 | Throw back the Kjorl landing force
+central (command) Kjorl armor on the plain. Push them off the approaches to Paradise Port.
+
+>> sweep bunker*2 buzz*2 | Dig the Kjorl out of the foothills
+central (annoy) They've gone to ground in the mountains. So much for a short contract.
+
+>> fight gladius*4 arty*2 skorpion*1 | Clear the pass
++4 drummond (weary) Third month of a two week war.
+
+== after
+narr (tense: discreet, measured) The real danger waited in the liberty ports. A six-fingered broker called Red Ike was running a cruel racket there, using androids to ruin lonely soldiers and billing their units for the damage.
+Ike (sly: oily charm) Accidents happen, my friends. Sign for the breakage, and we say no more.
+narr (cold) One night a mob of soldiers marched on Ike's house. Had a Slammer killed a civilian there, the Bonding Authority would have struck the regiment off.
+pritchard (command: urgent authority) Nobody touches him! You want to hand them the whole regiment? Guns down!
+narr (dry) In the end another civilian settled accounts with Red Ike. The easy ticket had cost more than anyone planned.
+
+
+# emporion | No Pay, No Play | Emporion | 2714 | 2
+: veh=tank map=mesa sky=dust allies=tank,car camo=desert foe=Democracy League
+@Treasurer=official
+
+== brief
+narr (wry) The King of Emporion had three troubles. Most of his people wanted him gone. His enemies held the badlands. And his treasurer was his cousin.
+Treasurer (smug: airy reassurance) The treasury is perfectly sound, Colonel. Fight on! Spare no expense!
+
+>> fight apc*3 t11*2 | Push into the badlands
+rook (annoy) Dust, mesas, and more dust. Can't see a thing.
+ai (calm) Visibility poor. Recommend sensor sweep.
+
+>> fight bastion*1 t11*2 | Crack the fortified plateau
+pritchard (command) Their fort's on that plateau. Work around the flank and hit it together.
+
+>> hold 30 t11*3 gladius*2 | Hold until relieved
+Treasurer (nervous: stammering) A trifling discrepancy in the accounts. Perhaps a few weeks' delay in payment?
++12 hammer (cold) All units, Hammer. The client is broke. We're leaving.
+
+>> run t11*3 apc*2 | Withdraw to the landing field
+rook (surprise) We're just going? We were winning!
+pritchard (dry) No pay, no play. It's the one rule that never changes.
+
+== after
+narr (grim) The League poured through the gap before the dust had settled. The Kingdom of Emporion did not outlive its credit.
+
+
+# thrush | The Butcher's Bill | Thrush | 2715 | 2
+: veh=tank map=frost sky=overcast allies=tank,tank,car camo=polar foe=Densonite Host shrine=1
+
+== brief
+narr (awe: hushed wonder) Seven hundred thousand years ago, on the frozen world of Thrush, the Gedel raised a place called Starhome. Then they vanished, and no one knows where.
+narr (grim) Now two sects claimed it. The Densonites held the shrines and swore no unbeliever would pass. Their rivals hired Hammer.
+pritchard (tense) Sergeant-Commander Pritchard. You've got my flank today, Anvil. Stay close.
+
+>> sky flyer*4 barrage*6 | Shoot down the Densonite air attack
+pritchard (surprise: disbelief) Aircraft? Against powerguns? Those are converted cargo haulers!
+ai (calm) Nuclear warheads inbound. Damper field is holding. Warheads inert.
++8 pritchard (dread: shaken) They threw atomics at a regiment with its dampers up. What kind of faith is that?
+
+>> fight m1*3 gladius*2 | Break the Densonite armor
+pritchard (command) Armor coming down the valley. Hold the line with me.
+
+>> fight bastion*1 m1*2 ecar*2 | Silence the guns dug in before Starhome
+central (cold) Densonite guns are firing from among the shrines. Level the position.
+pritchard (plead: anguished) Those are shrines. They're older than anything we've ever built.
+
+? The Densonite guns stand in front of the oldest spires.
+> Flank wide and take only the guns [spare]
+pritchard (relief) Thank you. We go the long way round.
+> Call the barrage onto the gun line [barrage]
+drummond (sad) Guns it is. I'll try to keep it off the spires.
+<
+
+>> fight skorpion*2 m1*2 | Hold off the last Densonite charge
+
+== after
+narr (grief: slow and mournful) Whoever held their fire that day, it was not enough. By nightfall the ground where Starhome had stood was burning, and what had waited out whole ages was gone in an afternoon.
+pritchard (grief: hoarse) Shut it off. Please. Just shut the screen off.
+drummond (tender: gentle) Kept a chip of that glass. Figured somebody ought to carry a piece away.
+
+
+# aberdeen | The Battle of Greyfriars | New Aberdeen | 2715 | 2
+: veh=tank map=industry sky=smoke allies=tank,tank camo=urban foe=Highland Cavaliers
+@General=official
+
+== brief
+narr (grim) The fighting spread from Placida to a dozen worlds. On New Aberdeen the factories were already ash when the Commerce Party hired the Slammers.
+central (urgent) The First Guards walked into the Greyfriars Chemical Works and found the Highland Cavaliers waiting. They're cut to pieces. Get them out.
+
+>> fight apc*3 gladius*1 | Advance down Lothian Road
+rook (alarm) Lead tank's hit! Snipers in the ruins, Apex Dragoons!
+central (command) Leave the road. Go straight through the buildings.
+drummond (resolve: grim satisfaction) Always wanted to try that.
+
+>> fight gladius*3 sabre*1 | Reach the trapped Guards through the ruins
+General (smug: blustering) Negative on the artillery. That chemical plant is a strategic asset!
+hammer (cold) Then my tanks will reduce its value. Fire on the works.
+
+>> fight depot*3 | Wreck the chemical works so the barrage is released
+rook (wry) Well, there's their objection gone up in smoke.
++3 General (annoy: defeated) Artillery... is released.
+
+>> hold 40 sabre*2 gladius*3 | Knife fight in the burning ruins
+drummond (tense) Ten meters. I can see the rivets on them.
++15 central (relief) Sealed cars coming up from the south. Hold on!
+
+== after
+narr (grim: grave) The Cavaliers broke and pulled north. Behind them a poisoned cloud rolled out of the burning works and over soldiers on both sides who had no sealed armor.
+narr (cold) An inquiry asked whether the Slammers had mixed gas into that barrage. It found nothing it could prove.
+rook (weary: subdued) Seven months of this. And they gave us a city made of rubble for it.

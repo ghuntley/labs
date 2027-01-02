@@ -1,0 +1,243 @@
+// Hammer's Slammers: script. Format is described in compile.mjs.
+
+# auxiliaries | The Auxiliary Regiment | Melpomone | 2704 | 1
+: veh=tank map=farm sky=rain allies=car,tank camo=standard foe=Army of Melpomone
+@Cornelisz=noble
+
+== brief
+narr (solemn: slow, weighty opening of a war chronicle) Humankind reached the stars and found the same old quarrels waiting there. Hundreds of worlds. Hundreds of wars. And too few who could afford an army.
+narr (awe) So the wars went to whoever could rent one. Iridium hulls. Fusion hearts. Guns that fire at the speed of light.
+narr (grim) In twenty-seven oh two, the farmers of Melpomone rose against Nieuw Friesland. They grew the bluebright crop. Friesland's companies kept the profit.
+Cornelisz (smug: pompous public broadcast) This is a question of loyalty, not commerce. Level the warehouse district. Let the insurgents see what defiance costs.
+narr (sad: quiet, restrained sorrow) The shells fell long, into the homes of South Landing. More than a thousand civilians died that first day. After that, the whole world was against the invaders.
+narr (wry) Friesland sent a dozen regiments. Its officers had fine uniforms, fine families, and no idea how to fight.
+narr (resolve) Alois Hammer was different. A commoner, son of a nurse and an insurance man. He offered to raise a regiment of offworld fighters.
+hammer (command: steady, addressing new recruits) You've been called the sweepings of the galaxy. I call you the First Auxiliary. Win this war, and Friesland has promised every one of you citizenship.
+drummond (think: slow, doubtful) Citizenship. On Friesland. You believe that, Commander?
+rook (jokey) Floyd, I'd sign for a hot shower. Spin her up. Anvil Six is open for business.
+
+>> move | Drive out of the firebase
+drummond (calm: unhurried instruction) Eight fans under us. She drifts, so lean into your turns.
+rook (wry) A hundred and seventy tons, floating on a cushion of air. Try not to park it in a ditch.
+
+>> fight t11*2 | Destroy the rebel tanks
+rook (urgent) Contact! Old Thyssen light tanks, coming through the fields.
+drummond (calm) Main gun's yours. Put the bolt where it counts.
++8 ai (calm) Barrel temperature rising. Nitrogen purge cycling.
+
+>> fight inf*2 buzz*2 jeep*1 | Clear the ambush in the treeline
+rook (alarm: sharp warning) Buzzbombs in the trees! Hear that droning? That's trouble.
+ai (calm) Automatic defence strips armed. Close launches are harder to intercept.
++6 drummond (urgent: gruff urgency) When they light you up, kick the fans and slide clear.
+
+>> sweep bunker*2 inf*2 | Sweep for hidden strongpoints and destroy them
+central (command) Anvil Six, Central. Rebels have dug in along this valley. Sweep with your sensors and flush them out.
++10 rook (excite) There they are. Call the rocket hogs if you want it done loud.
+
+>> fight t11*3 apc*2 arty*1 | Break the rebel counterattack
+hammer (command) All units, this is Hammer. Their armor is massing beyond the ridge. Break it here.
++12 drummond (resolve) Keep our nose toward them. The thick iron's in front.
+
+== after
+narr (grim: sober, without relish) By the rains, the Army of Melpomone was broken. It was a dirty war. Villages were gassed and families held hostage, and no victory has washed that off the record.
+drummond (sad: quiet, troubled) I keep a little wooden saint on my dash. Some nights I can't look at it.
+narr (wry) The regulars came out of their forts to take the credit. By then everyone had another name for the Auxiliaries. They called them Hammer's Slammers.
+
+
+# starport | Born in Fire | Melpomone Starport | 2705 | 1
+: veh=tank map=starport sky=night allies=tank,tank,car camo=standard foe=Guards of the Republic
+@Tromp=noble
+
+== brief
+narr (tense) One year to the day after the landing, Secretary Nicholas Tromp came down to Melpomone. President Smol held the title. Tromp held the power.
+Tromp (disgust: cold patrician contempt) Citizenship? For five thousand killers you trained yourself? I won't loose that pack on my world.
+hammer (calm: controlled, reasonable) Then keep us together and hire us out. Friesland earns, and my people keep a purpose.
+Tromp (cold) A regiment loyal only to its paymaster is a threat. They will be disarmed, one platoon at a time. Lives are cheap, Colonel.
+hammer (cold: quiet and final) Then hear me. We leave at seven with our equipment, and we'll pay for it. If the Guards at the port lay down their arms, they live.
+narr (tense) Hammer was cut off inside the port. The Guards had more guns, more tanks, more of everything. But Hammer had once been their executive officer. He knew every habit they had.
+
+>> move | Take position on the ridge above the port
+central (tense: hushed radio) Anvil Six, hold on the ridge. The hogs are about to knock on the door.
+
+>> sweep calliope*3 depot*2 | Mark the calliopes as they fire, then destroy them
+central (urgent) Their calliopes are shooting down our barrage. Every burst gives away a position. Mark them!
+rook (sly: gleeful) And look, they've parked the ammunition right beside the guns. Amateurs.
+
+>> fight m1*4 ecar*2 | Meet the Guards' tanks in the open
+central (excite) Air cover is down. Guards armor is fleeing the tarmac into the open.
+drummond (resolve) Here they come. Same tanks as ours. Different drivers.
++10 hammer (command) Keep pressing. They've never fought anyone who hits back.
+
+>> take ecar*2 inf*3 | Seize the starport with the combat cars
+rook (excite) Cars are racing ahead! Let's go claim that landing field.
+
+== after
+narr (grim: low and grave) Secretary Tromp died in the night. The report blamed Melpomone assassins. Few in the regiment believed it.
+steuben (sly: soft, lilting, amused) A tragic business. The Colonel's freighter is on approach, by the way. Do try to look presentable.
+rook (nervous: uneasy whisper) That's Joachim Steuben. The Colonel's aide. Don't stare at him.
+narr (triumph: rising, proud) At seven sharp the freighter settled among the wrecks. The First Auxiliary was finished. Hammer's Slammers lifted for the stars.
+
+
+# york | The Interrogation Team | York | 2708 | 1
+: veh=car map=jungle sky=dusk allies=car,skimmer,skimmer camo=jungle foe=Harvester militia
+@Griffiths=lt
+@Smokey=vet
+
+== brief
+narr (wry) The first paying contract looked a great deal like the last war. On York, the jungle grew the makings of a hundred medicines, and the Central Marketing Board wanted its cut.
+narr (think) The harvesters sold straight to passing traders. The Board objected. The harvesters shot back, and the Board hired the Slammers.
+drummond (annoy) Can't take a blower tank in there. Trees are too thick. It's combat cars today.
+rook (jokey) Thirty tons, three tribarrels, open roof. Lovely breeze. Occasional bullets.
+Smokey (cold: flat and clinical) We have a prisoner in the chair. Griffiths rides along inside his head. Follow every tunnel he remembers.
+Griffiths (fear: shaken, disoriented) It splits. Every fork, I'm in all of them at once. Get me out of this helmet.
+
+>> escort inf*2 jeep*2 | Escort the supply trucks through the jungle
+central (command) Anvil Six, walk the supply column up the valley track. Harvester militia are active.
+
+>> fight buzz*2 inf*3 jeep*1 | Repel the jungle ambush
+rook (alarm) Ambush, both sides! Burn back the brush!
++6 drummond (calm) First bolt clears the leaves. Second one gets through.
+
+>> sweep bunker*2 buzz*2 | Find the militia's hidden gun pits
+central (command) Militia gun pits are covering the ford. Sweep for them and knock them out.
+
+>> fight apc*2 hover*2 inf*2 | Stop the militia strike force at the river
+foe2 (anger: fierce defiance) You sold your guns to the Board! This jungle feeds our children!
+
+== after
+narr (sad: hushed, grave) What ended the war on York was not fought in the open. Guided by what the interrogation teams took from prisoners' minds, the guns fell on people who had no shelter from them.
+Griffiths (grief: hollow, barely holding together) I saw his little girl. In his memories. I can't stop seeing her.
+drummond (grief: low and heavy) Lord and martyrs. What are we doing out here.
+narr (dread) Hammer gave command of those teams to Joachim Steuben. In time they became the White Mice. The regiment drew its first pay, and learned what it had cost.
+
+
+# weststar | Rude Awakening | Weststar | 2709 | 1
+: veh=car map=river sky=dawn allies=car,car camo=weststar foe=Gorgon Hoplites
+@Gray=officerf
+
+== brief
+narr (tense: brisk) Weststar was rich, divided, and crawling with hired guns. One side brought in the Hoplites of the Gorgon Cluster. The elected government, with money from Hagener, brought in the Slammers.
+narr (sly) The regiment dropped on the night side and went straight to the front. The Hoplites never noticed.
+Gray (command: crisp briefing) Morag's Crossing. The only bridge on the Abbot River that will bear their tanks. Above it sits a fort called the South Rock.
+Gray (tense) Drones show Hoplite artillery moving up with gas rounds. They mean to poison the garrison and stroll across.
+Gray (resolve) Cars hide behind the hills south of the road. The tanks, Living Legend and Paper Doll, wait inside the fort.
+
+>> move | Slip across the river before dawn
+drummond (calm) Water's nothing to a car. Tracks have to use the bridge. Remember that.
+
+>> sky barrage*8 | Shoot down the gas rockets aimed at the South Rock
+Gray (urgent) Launch detected! Tribarrels on air defence. Not one of those rounds reaches the Rock!
++5 rook (triumph) Splash one! Keep them falling!
+
+>> run skorpion*3 | Lure the tank hunters back across the river
+Gray (urgent) They've spotted us. Tank hunters, and they're faster than we are. Run for the river!
+rook (fear: exhilarated panic) That is a lot of angry metal in my mirror!
+
+>> fight skorpion*4 | Trap the hunters on the bridge
+central (triumph) Living Legend and Paper Doll opening fire. Lead and rear vehicles are hit. The rest are trapped on the span!
++8 Gray (alarm) Living Legend's taken a bad hit. Pour it on!
+
+>> take arty*2 laser*2 | Circle south and capture the Hoplite battery
+Gray (command) Now swing around behind them. I want that battery and its command post.
+
+== after
+pritchard (weary: tired young soldier, hopeful) Name's Pritchard. Danny. My outfit didn't make it through the war. I hear your colonel's hiring.
+rook (warm) Can you drive, farm boy?
+pritchard (resolve: quiet pride) I can learn. And I won't be looking back.
+narr (warm) Few companies came out of Weststar whole. The Slammers did, and filled their empty seats with the survivors of those that hadn't.
+
+
+# squires | Cultural Conflict | Squire's World | 2710 | 1
+: veh=car map=jungle sky=overcast allies=car camo=jungle foe=none hold=1
+@Horthy=vet
+@Bonmarcher=lt
+
+== brief
+narr (wry) The settlers of Squire's World skipped straight from grumbling to hiring mercenaries. The Trident Federation took one look at the Slammers and decided to wait.
+Bonmarcher (nervous: anxious rush) Top, how long after we open up before their satellites trace us? This plastic cap won't hide a firebase forever.
+Horthy (weary: long-suffering sigh) [sighs] That's why we have combat cars, Bonmarcher.
+narr (wonder: gentle curiosity) In the southern jungle lived a people no one had asked about. Small, scaled climbers, bound to the great trees. They carried pollen from crown to crown, because the wind there never blew hard enough.
+Horthy (tense) Firebase Bolo's gone quiet. Take a car down the cut and bring our people out.
+
+>> move | Follow the cut toward Firebase Bolo
+rook (nervous: hushed) The canopy's moving. There's no wind, Floyd.
+drummond (tense) I know. Keep driving.
+
+>> sweep cache*3 | Search the overrun firebase for survivors
+ai (calm) Movement in the trees on every side. Weapons hold is in effect.
+rook (nervous) They're watching us. Hundreds of them. Just find our people.
+
+>> take | Pull the survivors from the wrecked bunker
+Horthy (urgent) Got three alive under the aid bunker. Hold still while we load them!
+
+>> run | Withdraw to the landing zone without firing
+drummond (urgent: strained) They're in the branches all around. Don't stop. Don't shoot. Just go.
++8 rook (plead: breathless) Almost there. Almost there!
+
+== after
+narr (grief: slow, sorrowful) Elsewhere on that continent, when the clans attacked in their thousands, the regiment answered with gas. Twenty-eight clans died. The forest they tended began to die with them.
+drummond (bitter) Wasn't their war. Wasn't even their quarrel.
+narr (wry: dry irony) Squire's World ran out of money soon after. The Slammers left, the Federation returned, and the only lasting casualties were the ones who had lived there first.
+
+
+# bailey | The Warrior | Bailey's World | 2711 | 1
+: veh=tank map=hills sky=night allies=tank,tank camo=standard foe=Republican Guard
+
+== brief
+narr (weary) Bailey's World was the kind of war soldiers hate. Two governments, both armed, both timid, and a client who scattered the Slammers along the line like fence posts.
+slick (cold: low, dangerous drawl) Lieutenant. Sitting here won't save those Federals. We ought to go out and finish this.
+broglie (command: firm, patient) A soldier follows orders, Slick. Heroes riding off alone went out four thousand years ago.
+slick (disgust: quiet contempt) Then it's a dull age we live in.
+narr (tense) That night the Republicans came up the east slope in force.
+
+>> hold 40 t11*3 apc*2 inf*2 | Hold the east slope
+broglie (command) Anvil Six, anchor the left with me. Steady volleys. Make every shot count.
++15 ai (calm) Three discharges from Broglie's tank. Interval exactly one second.
+
+>> fight gladius*3 skorpion*1 | Stop the second wave
+slick (excite: fierce joy) There goes their flank! I'm going through!
+broglie (anger) Des Grieux, hold your position! Slick!
+
+>> take depot*1 apc*2 inf*2 | Raid the firebase and seize its ammunition records
+central (sly) Since someone's opened a hole, use it. Seize that firebase. Intelligence wants to know who's supplying these guns.
+
+>> fight bastion*1 gladius*3 | Storm the gap in the ring of steel
+central (triumph) Their offworld supplier has been persuaded to sell to us instead. The ring of steel is running dry. Advance on the capital!
+
+== after
+broglie (think: reluctant admiration) If he'd once do as he's told, he'd be the finest soldier I ever served with.
+narr (dread: quiet foreshadowing) Slick Des Grieux was the best tank commander in the galaxy, and the worst soldier. He and Lucas Broglie would be measuring themselves against each other for years.
+
+
+# primavera | The Aphrodite Delta | Primavera | 2711 | 1
+: veh=car map=delta sky=fog allies=car,skimmer,skimmer camo=swamp foe=Delta rebels
+@Reedy=lt
+@Malloy=sgt
+
+== brief
+narr (warm: lyrical) In spring, Primavera's seas glitter like scattered jewels and the air smells of jasmine.
+narr (weary) The Slammers came in winter. Grey fog, twelve battalions of mercenaries, and a rising in the river deltas.
+Reedy (command) Fencing Master and Blue Steel, with you in support. We sweep twenty klicks up the western arm after one damaged rebel hovercraft.
+Reedy (calm) We've got a blower tank sitting on Baffin Island to cover our sky.
+
+>> move | Follow the fuel trail up the delta
+ai (calm) Traces of engine oil and fuel on the water. Trail confirmed.
+
+>> sweep cache*1 | Check the fouled jeep
+Malloy (annoy) Hold up! The jeep's fans are choked solid with copweed. It'll take hours to cut free.
+Reedy (command) Leave three skimmers with it. The rest of us push on.
+
+>> sweep cache*2 | Wait while the drone hunts for the ambush
+Malloy (tense: urgent whisper) Lieutenant, there's a whole column moving on a sunken road behind you. That leaking boat is bait.
+Reedy (think: working it out) One jaw behind, one ahead. Baffin, put a few rounds over the reeds. Let's see who flinches.
++6 rook (surprise) Look at them run! Right across the clearing.
+
+>> fight hover*3 jeep*2 inf*2 | Turn and smash the pursuing column
+Reedy (command) All cars, about face! Hit the ones behind us before the trap closes!
+
+>> take hover*2 buzz*2 | Capture the rebel hovercraft
+Reedy (excite) Now the boat. I want it in one piece.
+
+== after
+Malloy (jokey: laughing) [laughs] Loaded our broken jeep onto their boat and drove the pair home. Prize money!
+narr (sad: restrained) The rising in the deltas was crushed. The next spring the air was warm again, and in places it still carried the taint of gas.

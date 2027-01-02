@@ -1,0 +1,162 @@
+# yangtze | The Western Wing | Yangtze | 2716 | 2
+: veh=tank map=hills sky=overcast allies=tank,car,car camo=standard foe=Broglie's Legion
+
+== brief
+narr (weary) Yangtze was meant to be a lightning stroke across the empty Western Wing. Instead, one hired legion after another was thrown into the road.
+miezierk (think: polite concern) Our employers advance comfortably elsewhere while every elite company on the planet queues up to meet us. One does feel somewhat used.
+rook (jokey) Used is fine, Major. Used gets invoiced.
+
+>> fight gladius*3 ecar*2 | Break the first blocking force
+central (command) Thunderbolt elements astride the highway. Clear them.
+
+>> fight sabre*1 skorpion*2 apc*2 | Push through the second line
++5 drummond (weary) Different flag. Same hill.
+
+>> sweep skorpion*2 | Hunt the tank killers outside Morobad
+ai (tense) Concealed coilguns detected near Morobad. Broglie's Legion.
+
+>> chase m1*1 gladius*2 | Run down the Legion's command tank
+miezierk (urgent: restrained urgency) Their command vehicle is displacing. Catch it, and this whole front comes open.
+
+== after
+narr (resolve) With its command gone, the Legion reeled back, and the road to the capital lay open.
+narr (think) Far away, Friesland had begun to forgive. Two old Slammers went home as deserters and walked out pardoned. Soon young Frisian officers were serving tours under Hammer to learn their trade.
+
+
+# bamberia | The 48th Gets Schooled | Bamberia | 2717 | 2
+: veh=tank map=hills sky=dawn allies=tank,tank,skimmer camo=standard foe=48th Armoured
+
+== brief
+narr (dry) On Bamberia the miners rose, the owners hired Hammer, and bankers from Kronstad quietly paid for the miners' mercenaries.
+central (tense) The Forty-Eighth Armoured has iridium tanks and ground-skimming flyers. They're holding the flyers back until our guns are busy.
+slick (smug: lazy confidence) Let them come to Whenton. I've got a surprise buried in the mud.
+
+>> hold 25 m1*3 gladius*2 | Draw the 48th onto the minefield
+central (tense) Wait for it. Our infantry mined that field in the dark.
++10 rook (triumph) They drove right onto it! Look at them scatter!
+
+>> fight m1*3 gladius*2 | Smash the scattered armor
+slick (cold: absorbed) Two. Three. Keep them coming.
+
+>> sky flyer*6 | Swat the flyers out of the sky
+ai (urgent) Multiple low-flying contacts. Air defence priority.
+slick (excite) Too late, boys. My turret's free.
+
+== after
+narr (wry) The Forty-Eighth died in a morning without costing Hammer a single tank. The Kronstad money vanished by evening.
+? The contract has passed to one faction of the miners you were fighting.
+> Share the maintenance rota with them [allies]
+drummond (warm) Same folks we traded shots with in spring. Pass the wrench.
+> Keep your distance [apart]
+rook (dry) Professional courtesy. Emphasis on the professional distance.
+<
+narr (dry) The Slammers stayed six more months, guarding the very miners they had come to beat. Afterward came a forgettable season on Dar al-B'heed.
+
+
+# meridienne | The Notch | Meridienne | 2718 | 2
+: veh=tank map=desert sky=golden allies=tank,tank camo=desert foe=Thunderbolt Division
+
+== brief
+narr (tense) On scorched Meridienne, the northern Brotherhood bought the Thunderbolt Division cheap. The fractious south surprised everyone and bought the Slammers.
+narr (dread) Then the north found more money, and hired Broglie's Legion. Lucas Broglie had left to lead it, with Hammer's blessing.
+slick (cold: simmering) Broglie's out there. I asked for the forward slot. They gave me a repair bay.
+
+>> fight t11*4 ecar*3 | Punch through the Thunderbolt Division
+rook (excite) Big and cheap, just like advertised!
+
+>> fight m1*3 sabre*1 | Meet Broglie's Legion
+broglie (resolve: regretful, over an open channel) Hammer's people. I'd hoped it would be some other war. Good luck to you.
++10 drummond (grim) He shoots like one of us. Because he was.
+
+>> fight bastion*1 m1*2 skorpion*1 | Break the northern line below the escarpment
+hammer (command) All units. Leave the Notch in the escarpment open. I want them to have a road out, so they can surrender in good order.
+
+== after
+narr (dread: low) Slick Des Grieux had crippled his own tank on the heights above that Notch, and waited.
+central (alarm) Someone is firing into the Notch! They're retreating! Cease fire!
+slick (cold: empty) Second best, Lucas. You were always second best.
+narr (grief: grave) Broglie died in his tank with the men around him. It was no victory. The regiment remembered it as murder, done by one of its own.
+drummond (disgust: heavy) They were leaving. The Colonel gave them a road, and he closed it.
+
+
+# ambiorix | The Immovable Object | Ambiorix | 2718 | 2
+: veh=car map=mountain sky=dusk allies=car,skimmer camo=forest foe=Company of Death
+@Heth=vet
+@Franciscus=foe
+
+== brief
+narr (grim) In the mountains above Carcassone, the Mosite faithful fought a government run by the Church. The Slammers broke them in a season and moved on, leaving one damaged tank behind.
+Heth (annoy: gruff disbelief) Somebody stole Hoodoo. A local mechanic climbed in and drove off with my tank.
+lamartiere (nervous: earnest) I took her for my people. Her main gun is dead, but they will follow her anyway.
+
+>> chase apc*2 jeep*2 | Track the stolen tank into the western mountains
+Heth (command) Follow the fan wash. You can't hide a blower in pine forest.
+
+>> sweep cache*2 buzz*2 | Find where the trail splits
+rook (think) Two trails. One's a decoy. Clever kid.
+
+>> fight t11*2 buzz*3 inf*2 | Fight through Colonel Franciscus's zealots
+Franciscus (anger: fanatical) The tank is a sign from the Lord! No one reaches the shrine!
+
+>> take | Reach Hoodoo at the Shrine of the Blessed Catherine
+Heth (calm: coaxing) Come on out, son. Nobody's going to hurt you.
+
+== after
+lamartiere (grief: broken whisper) My sister Celine is dead. They spent her life so that I could steal this machine. They called it holy.
+Heth (tender: gruff kindness) Then quit spending yours on them. Regiment needs mechanics. There's a seat on the transport.
+narr (warm: quiet) Denis Lamartiere left Ambiorix with the Slammers. He never prayed to the old cause again, and he never let anyone near him raise a hand to a civilian.
+
+
+# beresford | The Hammer Falls | Beresford | 2719 | 2
+: veh=tank map=coast sky=dawn allies=tank,tank,car camo=standard foe=Coastal Republic drop=1
+@Brown=duke
+
+== brief
+narr (tense) Weeks before a dozen nations signed Beresford into one world, General Citizen Amadeus Brown seized the Coastal Republic and sold its spaceport to foreign money.
+Brown (smug: grandiose) The Accord is paper. My army is iron. Let the merchants bid for their precious Slammers!
+narr (sly) Both sides bid until the regiment was in orbit. The Accord won. And the freighter Amaranth came down hidden in the shadow of another ship.
+captain (nervous: gruff) Bay doors opening at two hundred meters. Try to get your tanks off my deck before somebody notices me!
+
+>> fight t11*3 apc*2 | Storm out of the freighter's hold
+rook (excite: whooping) Dropped out of the sky with the fans already screaming! Do that again!
+
+>> fight bastion*2 arty*1 | Destroy the coastal gun emplacements
+central (urgent) Silence those shore batteries before they find the Amaranth.
+
+>> fight sabre*1 gladius*3 | Break the Coastal armor reserve
+Brown (fear: bluster cracking) Where did they come from? Stop them! Somebody stop them!
+
+>> take ecar*2 inf*2 | Seize the palace approach
+hammer (command) Eight weeks, start to finish. Finish it.
+
+== after
+narr (triumph) Eight weeks after the drop, Slammers tanks crossed the gutted shell of the general's palace, and Beresford signed its Accord.
+
+
+# oltenia | Thunder in the Quartz | Oltenia | 2720 | 2
+: veh=car map=mountain sky=dusk allies=car,apc camo=oltenia foe=Molt war bands
+@Radescu=captain
+
+== brief
+narr (wonder) The Molts of Oltenia are horned, scaled, and older than any human claim. They step through space the way a man steps through a door.
+Radescu (bitter: controlled anger) The Tribunes say the Molts raid our ranches. My uncle wants a war that never ends. It keeps him in his chair.
+central (think) Each jump leaves an electric scar. Sweep for it and you'll see them before they arrive.
+
+>> sweep molt*4 | Detect the Molt hunters before they strike
+ai (tense) Electromagnetic disturbance. Arrival imminent.
+rook (alarm) It just appeared on top of us!
+
+>> defend 35 molt*5 | Guard the ranch station
+Radescu (command) Hold the station. My regulars are right behind you.
+
+>> sweep molt*5 | Clear the mouth of the quartz caves
+drummond (nervous) Air tastes like a thunderstorm.
+
+>> hold 30 molt*6 | Hold until the Molts break off
++15 Radescu (hope) They're pulling back. They want to talk.
+
+== after
+Radescu (resolve) The Molts have offered peace. The Tribunate refused it. So I have removed the Tribunate.
+narr (cold) Alexander Radescu had the Tribunes shot, his uncle among them, and took their powers for himself. Then he made peace with the Molts, and kept it.
+rook (confuse) So did we win one for the good side?
+drummond (think) We won one. Don't ask me the rest.

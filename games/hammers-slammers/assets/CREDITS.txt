@@ -1,0 +1,50 @@
+Hammer's Slammers: credits and licences
+
+An unofficial, non-commercial fan game based on the Hammer's Slammers stories
+by David Drake and on the Traveller sourcebook Hammer's Slammers by Gareth
+Hanrahan (Mongoose Publishing, 2009). The stories, characters and setting are
+theirs. This game is not affiliated with or endorsed by the authors or
+publishers. All text in the game was newly written. Some events are condensed,
+softened or left out.
+
+MODELS, MUSIC AND SOUND
+Vehicles, emplacements, figures, buildings and landmarks were modelled in
+Blender for this game. Terrain, city blocks, foliage, effects, camouflage,
+markings and decals are generated in code. Music and sound effects are
+synthesised in the browser. Rendered with three.js (MIT License).
+
+SCANNED MATERIALS AND SKIES
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aerial_rocks_02, aerial_sand, asphalt_02, belfast_sunset_puresky,
+brick_wall_001, brown_mud_02, burned_ground_01, clay_roof_tiles_02,
+cliff_side, coast_sand_01, concrete_wall_006, dirt_aerial_03,
+dry_ground_rocks, evening_road_01_puresky, farm_soil, forest_ground_04,
+forrest_ground_01, green_metal_rust, grey_plaster, hangar_concrete_floor,
+hessian_230, kloofendal_38d_partly_cloudy_puresky,
+kloofendal_misty_morning_puresky, kloppenheim_02_puresky,
+kloppenheim_03_puresky, kloppenheim_06_puresky, leafy_grass, metal_plate,
+metal_plate_02, overcast_soil_puresky, pine_bark, red_laterite_soil_stones,
+rock_face_03, roof_slates_02, rubble, rusty_metal_02, rusty_metal_04,
+scythian_tombs_puresky, snow_field_aerial, stone_wall, thatch_roof_angled,
+wasteland_clouds_puresky, wood_planks_grey, worn_asphalt,
+worn_corrugated_iron.
+
+VOICES
+Built with Fish Audio.
+
+Every voice is an original synthetic voice made for this game. None imitates
+a real actor, narrator or other person. Each character's reference voice was
+designed from a written description with Qwen3-TTS 12Hz 1.7B VoiceDesign by
+the Qwen team (Apache License 2.0), https://huggingface.co/Qwen.
+
+The performances were generated offline with drama-3-en-hi-gguf by ps-naman
+(https://huggingface.co/ps-naman/drama-3-en-hi-gguf), a pruned and compressed
+derivative of Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3),
+run with audio.cpp. These Fish Audio Materials are licensed under the Fish
+Audio Community License, Version 1.0. Copyright (c) 39 AI, INC. All Rights
+Reserved. Only the finished recordings ship with the game. Fish Audio does
+not sponsor or endorse it.
+
+FONTS
+Saira Stencil One and Barlow Semi Condensed, SIL Open Font License 1.1.
+See fonts/OFL-saira.txt and fonts/OFL-barlow.txt.

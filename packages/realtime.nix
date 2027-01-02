@@ -218,6 +218,9 @@ buildNpmPackage {
     # Neuromancer's shared link and co-op raid rules.
     mkdir -p $out/games/neuromancer/core
     cp ${../games/neuromancer/core/net.js} $out/games/neuromancer/core/net.js
+    # Hammer's Slammers regiment net and joint operation rules.
+    mkdir -p $out/games/hammers-slammers/core
+    cp ${../games/hammers-slammers/core/net.js} $out/games/hammers-slammers/core/net.js
     # The Player of Games: Azad rules and opponents run identically offline and on the hub.
     pog=$out/games/player-of-games/core
     mkdir -p "$pog"
