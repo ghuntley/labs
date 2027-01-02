@@ -4,6 +4,7 @@
 # Adapted from tests/xwing/art/bake.py.
 import sys, os, math, json, time, importlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(os.environ.get('DF_BPY', '/tmp/df/bpy'))
 import bpy
 import numpy as np
 from mathutils import Vector

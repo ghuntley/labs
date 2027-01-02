@@ -1,5 +1,17 @@
 // Written by tests/the-dark-forest/art/area.py.
 export const MODELS = {
+  "fighter": ["space/kit/craft",-5.0,-1.1,-6.21,5.0,1.97,6.5,"space_fighter_m"],
+  "space_fighter_m": ["space/kit/craft",-5.0,-1.1,-6.21,5.0,1.97,6.5],
+  "shuttle": ["space/kit/craft",-4.32,-1.25,-7.71,4.32,2.44,7.1,"space_shuttle_m"],
+  "space_shuttle_m": ["space/kit/craft",-4.32,-1.25,-7.71,4.32,1.76,7.1],
+  "mantis": ["space/kit/craft",-5.71,-4.08,-10.52,5.71,7.2,7.46,"space_mantis_m"],
+  "space_mantis_m": ["space/kit/craft",-5.65,-4.08,-10.52,5.65,5.8,7.46],
+  "claw": ["space/kit/craft",-1.69,-1.5,-9.02,1.69,1.5,1.19,"space_claw_m"],
+  "space_claw_m": ["space/kit/craft",-1.69,-1.5,-9.0,1.69,1.5,1.19],
+  "lifeboat": ["space/kit/craft",-1.54,-1.54,-2.2,1.54,1.54,2.63,"space_lifeboat_m"],
+  "space_lifeboat_m": ["space/kit/craft",-1.54,-1.54,-2.2,1.54,1.54,2.63],
+  "turret": ["space/kit/craft",-3.0,-3.0,-3.0,3.0,1.48,9.1,"space_turret_m"],
+  "space_turret_m": ["space/kit/craft",-3.0,-3.0,-3.0,3.0,1.48,9.1],
   "warship1": ["space/kit/fleet",-12.58,-6.19,-20.09,12.58,7.33,19.58,"space_warship1_m"],
   "space_warship1_m": ["space/kit/fleet",-12.58,-6.11,-20.09,12.58,6.11,19.58],
   "far1": ["space/kit/fleet",-13.09,-6.11,-19.32,11.96,6.11,19.09],
