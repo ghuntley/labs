@@ -19,15 +19,15 @@ function blaze({ w, h, rate, tongues, ember: em = 0, smoke: sm = 0, light, glowK
       const a = K.r() * 6.283, q = Math.sqrt(K.r()), x = E.x + Math.cos(a) * q * W, z = E.z + Math.sin(a) * q * D, kind = E.kind;
       const r = K.r();
       if (r < tongues) {
-        const sz = H * K.rr(.45, .8) * (1 - q * .4), p = flame(K, x, E.y - sz * .1, z, K.rr(.45, .8), sz, 1.35, glowK, kind);
-        v(p, (E.x - x) * .6, H * .5, (E.z - z) * .6);
+        const sz = H * K.rr(.75, 1.1) * (1 - q * .35), p = flame(K, x, E.y - sz * .12, z, K.rr(.5, .9), sz, 1.25, glowK, kind);
+        v(p, (E.x - x) * .5, H * .25, (E.z - z) * .5);
       } else {
-        const sz = H * K.rr(.35, .6), p = fire(K, x, E.y + H * .25, z, K.rr(.4, .75), sz, sz * .5, 1.1, glowK, kind);
-        v(p, (E.x - x) * 1.2, H * K.rr(1.2, 2), (E.z - z) * 1.2); p.turb = 2 * s; p.ease = 1;
+        const sz = H * K.rr(.5, .75), p = fire(K, x, E.y + H * .2, z, K.rr(.4, .7), sz, sz * .45, 1.3, glowK, kind);
+        v(p, (E.x - x) * 1.2, H * K.rr(1, 1.6), (E.z - z) * 1.2); p.turb = 1.5 * s; p.ease = 1; p.anim = .6;
       }
       if (K.r() < em) ember(K, x, E.y + H * .5, z, s, 1.5 + H);
       if (K.r() < sm) plume(K, x, E.y + H * 1.1, z, Math.max(.5, H), '#3a3634', .32, 1 + H * .6, 3.5, .8);
-      if (K.r() < .12) set(glow(K.p('glow', E.o.size ? x : E.x, E.y + H * .45, E.o.size ? z : E.z, .5, H * 2.6 + (E.o.size ? 0 : W * 2)), E.c || '#ff7a28', .5 * glowK, .5), { fin: .4, fout: .6 });
+      if (K.r() < .12) set(glow(K.p('glow', E.o.size ? x : E.x, E.y + H * .45, E.o.size ? z : E.z, .5, H * 2.6 + (E.o.size ? 0 : W * 2)), E.c || '#ff6a18', .4 * glowK, .5), { fin: .4, fout: .6 });
     },
   };
 }
@@ -73,22 +73,22 @@ function swarm({ rate, n, box, make, move, life = 8 }) {
 }
 
 export const EMITTERS = {
-  fire: blaze({ w: .45, h: 1.3, rate: 26, tongues: .55, ember: .25, smoke: .12, light: ['#ff8a30', TUNE.lightFire, 14, 1], haze: 1 }),
-  campfire: blaze({ w: .35, h: 1.15, rate: 28, tongues: .6, ember: .35, smoke: .14, light: ['#ff8a3a', TUNE.lightCampfire, 16, .9], haze: 1 }),
-  torch: blaze({ w: .07, h: .5, rate: 22, tongues: .6, ember: .12, smoke: .06, light: ['#ff9040', TUNE.lightTorch, 12, .35], glowK: .9 }),
-  hearth: blaze({ w: .5, h: .8, rate: 24, tongues: .65, ember: .15, smoke: 0, light: ['#ff9040', TUNE.lightHearth, 14, .7] }),
+  fire: blaze({ w: .45, h: 1.3, rate: 26, tongues: .65, ember: .25, smoke: .12, light: ['#ff7a20', TUNE.lightFire, 14, 1], haze: 1 }),
+  campfire: blaze({ w: .35, h: 1.15, rate: 26, tongues: .7, ember: .35, smoke: .14, light: ['#ff7a28', TUNE.lightCampfire, 16, .9], haze: 1 }),
+  torch: blaze({ w: .06, h: .55, rate: 20, tongues: .8, ember: .1, smoke: .04, light: ['#ff8028', TUNE.lightTorch, 12, .35], glowK: .9 }),
+  hearth: blaze({ w: .5, h: .8, rate: 24, tongues: .65, ember: .15, smoke: 0, light: ['#ff8028', TUNE.lightHearth, 14, .7] }),
   candle: {
     rate: 14, fire: true, warm: .5, far: 40, light: ['#ffa850', TUNE.lightCandle, 6, .12],
     emit(K, E) {
       const s = E.s * (.5 + .5 * E.k), h = .075 * s * K.rr(.9, 1.1);
       const p = K.p('candle', E.x + K.rr(-.002, .002) * s, E.y + h * .42, E.z, .22, h * .8, h * .7);
-      set(p, { shade: 2, r: 1.25, g: 3.2, b: E.kind, add: .7, face: UPRIGHT, asp: 1.25, fin: .3, fout: .5 });
+      set(p, { shade: 2, r: 1.5, g: 1.5, b: E.kind, add: .6, face: UPRIGHT, asp: 1.25, fin: .3, fout: .5 });
       if (K.r() < .3) set(glow(K.p('glow', E.x, E.y + h * .5, E.z, .5, .4 * s), E.c || '#ff9a40', .6, .5), { fin: .4, fout: .6 });
     },
   },
-  smoke: { rate: 5, warm: 4, far: 200, emit(K, E) { plume(K, E.x + K.rr(-.2, .2) * E.s, E.y, E.z + K.rr(-.2, .2) * E.s, E.s, E.c || '#5a5654', .5, 1.4 * Math.sqrt(E.s), 5); } },
-  chimney: { rate: 3, warm: 6, far: 250, emit(K, E) { const p = plume(K, E.x, E.y, E.z, E.s * 1.3, E.c || '#a8a4a0', .4, 1.1, 7); p.wind = .5; } },
-  steam: { rate: 9, warm: 1.5, emit(K, E) { const p = plume(K, E.x + K.rr(-.1, .1) * E.s, E.y, E.z + K.rr(-.1, .1) * E.s, E.s * .5, E.c || '#f0f4f8', .3, 1.3 * E.s, 1.6); p.turb = .8; p.drag = .6; } },
+  smoke: { rate: 7, warm: 4, far: 200, emit(K, E) { plume(K, E.x + K.rr(-.2, .2) * E.s, E.y, E.z + K.rr(-.2, .2) * E.s, E.s, E.c || '#5a5654', .45, 1.4 * Math.sqrt(E.s), 5); } },
+  chimney: { rate: 5, warm: 6, far: 250, emit(K, E) { const p = plume(K, E.x, E.y, E.z, E.s * 1.5, E.c || '#a8a4a0', .35, 1.1, 7); p.wind = .4; } },
+  steam: { rate: 12, warm: 1.5, emit(K, E) { const p = plume(K, E.x + K.rr(-.1, .1) * E.s, E.y, E.z + K.rr(-.1, .1) * E.s, E.s * .6, E.c || '#f0f4f8', .3, 1.4 * E.s, 1.8); p.turb = .8; p.drag = .6; } },
   embers: { rate: E => (E.o.size ? 14 * area(E) : E.o.follow ? 14 : 10), box: [1, .5, 1], wide: [18, 6, 18], warm: 2, emit(K, E) { const [x, y, z] = inBox(K, E); ember(K, x, y, z, E.s, 1.4, 3); } },
 
   fireflies: swarm({
@@ -98,10 +98,10 @@ export const EMITTERS = {
   }),
   dust_motes: motes('#fff0d0', { rate: 16, size: .035, k: 1.6, life: 6, box: [8, 5, 8], drift: .08, tw: 1.5, a: .8 }),
   pollen: motes('#fff4c0', { rate: 8, size: .05, k: 1.4, life: 7, box: [16, 4, 16], drift: .25, tw: 1, a: .8 }),
-  motes_gold: motes(GOLD, { rate: 14, size: .09, k: 4, spr: ['core', 'core', 'sparkle'] }),
-  motes_blue: motes('#70b8ff', { rate: 14, size: .09, k: 4, spr: ['core', 'core', 'sparkle'] }),
-  magic_motes: motes('#e0a0ff', { rate: 16, size: .12, k: 4, spr: ['sparkle', 'core', 'glint'], box: [6, 4, 6], drift: .3, tw: 6 }),
-  falling_leaves: falling('leaf', ['#6a8a2c', '#a8842c', '#8a5a28', '#c09a30']),
+  motes_gold: motes(GOLD, { rate: 16, size: .14, k: 4, spr: ['core', 'core', 'sparkle'] }),
+  motes_blue: motes('#70b8ff', { rate: 16, size: .14, k: 4, spr: ['core', 'core', 'sparkle'] }),
+  magic_motes: motes('#e0a0ff', { rate: 40, size: .2, k: 4, spr: ['sparkle', 'core', 'glint'], box: [6, 4, 6], drift: .3, tw: 6 }),
+  falling_leaves: falling('leaf', ['#6a8a2c', '#a8842c', '#8a5a28', '#c09a30'], { rate: 6, size: .16 }),
   falling_petals: falling('petal', ['#ffb0c8', '#fff0f0', '#ff88a8'], { rate: 8, size: .07, fall: .7 }),
   wind_leaves: falling('leaf', ['#6a8a2c', '#a8842c', '#8a5a28'], { rate: 8, blow: 1, box: [16, 3, 16] }),
   confetti_fall: falling('confetti', ['#ff4a5a', '#ffc830', '#40b0ff', '#60d060', '#c070ff'], { rate: 30, size: .07, fall: 1.4, box: [10, 7, 10] }),
@@ -110,8 +110,8 @@ export const EMITTERS = {
     emit(K, E) { const [x, y, z] = inBox(K, E); const hot = K.r() < .12, p = K.p(hot ? 'ember' : 'chip0', x, y, z, 6, K.rr(.025, .05) * E.s); if (hot) glow(p, '#ff7020', 4); else lit(p, E.c || '#8a8684', .8); v(p, 0, -.5, 0); set(p, { turb: 1, wind: .4, face: hot ? 0 : TUMBLE, bspin: 3, fin: .2, fout: .2 }); },
   },
   butterflies: swarm({
-    n: 5, box: [12, 1.5, 12], life: 14,
-    make: (K, E, x, y, z, life) => set(lit(K.p('butterfly', x, y + .5, z, life, .16 * E.s), E.c || K.pick(['#ffb030', '#ffffff', '#70a0ff', '#ffe060', '#ff8040'])), { face: TUMBLE, bspin: 22, fin: .1, fout: .1, soft: false }),
+    n: 6, box: [10, 1.5, 10], life: 14,
+    make: (K, E, x, y, z, life) => set(lit(K.p('butterfly', x, y + .5, z, life, .2 * E.s), E.c || K.pick(['#ffb030', '#ffffff', '#70a0ff', '#ffe060', '#ff8040'])), { face: TUMBLE, bspin: 22, fin: .1, fout: .1, soft: false }),
     move(q, dt) { const t = q.t * .7 + q.seed; q.vx = Math.sin(t) * 1.1 + (q.hx - q.x) * .15; q.vz = Math.cos(t * .7) * 1.1 + (q.hz - q.z) * .15; q.vy = Math.sin(q.t * 5 + q.seed) * .5 + (q.hy + .6 - q.y) * .8; q.rot = Math.sin(t) * .6; },
   }),
   flies: swarm({
@@ -139,9 +139,9 @@ export const EMITTERS = {
     emit(K, E) { const [x, y, z] = inBox(K, E), sz = K.rr(8, 14) * E.s; const p = lit(K.p('mist', x, y + 1, z, K.rr(9, 13), sz, sz * 1.2), E.c || '#c8ccd4', .3); v(p, .4, 0, 0); set(p, { face: UPRIGHT, asp: .5, fin: .35, fout: .4, wind: .3 }); },
   },
   bubbles: {
-    rate: E => 3 * (E.o.size ? Math.max(1, area(E) * 4) : 1), box: [1, 0, 1], warm: 1,
+    rate: E => 5 * (E.o.size ? Math.max(1, area(E) * 4) : 1), box: [1, 0, 1], warm: 1,
     emit(K, E) {
-      const [x, , z] = inBox(K, E), sz = K.rr(.08, .25) * E.s, mud = !!E.c;
+      const [x, , z] = inBox(K, E), sz = K.rr(.12, .3) * E.s, mud = !!E.c;
       const p = K.p(mud ? 'blob' : 'bubble', x, E.y, z, K.rr(.6, 1.4), sz * .2, sz);
       if (mud) { lit(p, E.c, 1); set(p, { fin: .1, fout: .05, soft: false }); }
       else { toon(p, '#d0ecff', .9, .8); set(p, { add: .4, fin: .1, fout: .05 }); v(p, 0, .6 * E.s, 0); p.turb = 1; p.life *= 1.8; }
@@ -179,13 +179,13 @@ export const EMITTERS = {
     rate: E => 260 * Math.min(1.5, area(E) / 2), box: [20, 12, 20], warm: 1, ambient: true,
     emit(K, E) {
       const [x, , z] = inBox(K, E), gy = E.gy, y = Math.max(E.y + E.box[1] * (E.o.size ? .5 : 1), gy + 6), sp = 16;
-      const p = set(v(toon(K.p('streak', x, y, z, (y - gy) / sp, .018, .018), E.c || '#b8c8e0', .7, .45), E.F.windX(), -sp, E.F.windZ()), { face: STRETCH, asp: .04, add: .5, fin: 0, fout: .01, soft: false });
+      const p = set(v(toon(K.p('streak', x, y, z, (y - gy) / sp, .035, .035), E.c || '#b8c8e0', .9, .5), E.F.windX(), -sp, E.F.windZ()), { face: STRETCH, asp: .05, add: .5, fin: 0, fout: .01, soft: false });
       if (K.r() < .25) p.end = b => set(glow(K.p('ring', b.x, gy + .03, b.z, .25, .05, .3), '#b8c8e0', .6, .5), { face: FLAT, fin: 0, fout: 1 });
     },
   },
   sparkles: {
-    rate: 14, box: [.8, .8, .8], warm: 1,
-    emit(K, E) { const d = K.ball(), q = .5 * E.s * K.r(), b = E.o.size ? inBox(K, E) : [E.x + d[0] * q, E.y + d[1] * q, E.z + d[2] * q]; const p = glow(K.p(K.r() < .6 ? 'sparkle' : 'core', b[0], b[1], b[2], K.rr(.6, 1.2), 0, K.rr(.12, .28) * Math.max(.6, E.s)), E.c || GOLD, 5); v(p, 0, .3, 0); set(p, { ease: 3, fin: 0, fout: .01, spin: 1.5 }); },
+    rate: 20, box: [.8, .8, .8], warm: 1,
+    emit(K, E) { const d = K.ball(), q = .5 * E.s * K.r(), b = E.o.size ? inBox(K, E) : [E.x + d[0] * q, E.y + d[1] * q, E.z + d[2] * q]; const p = glow(K.p(K.r() < .6 ? 'sparkle' : 'core', b[0], b[1], b[2], K.rr(.6, 1.2), 0, K.rr(.2, .42) * Math.max(.6, E.s)), E.c || GOLD, 5); v(p, 0, .3, 0); set(p, { ease: 3, fin: 0, fout: .01, spin: 1.5 }); },
   },
   magic_swirl: MAGIC_SWIRL,
   mirror_shimmer: {
@@ -195,7 +195,7 @@ export const EMITTERS = {
       const x = E.x + rx * u, y = E.y + E.box[1] / 2 + w, z = E.z + rz * u, c = E.c || '#b8c8ff';
       if (K.r() < .5) { const p = smoke(K, E.x + rx * u * .6, E.y + E.box[1] / 2 + w * .6, E.z + rz * u * .6, 1.6, .3 * E.s, .7 * E.s, '#8090b0', .25); v(p, -rx * Math.sin(a) * .3, Math.cos(a) * .3, -rz * Math.sin(a) * .3); }
       else set(glow(K.p('sparkle', x, y, z, .8, 0, .14 * E.s), c, 4), { ease: 3, fin: 0, fout: .01 });
-      if (K.r() < .08) set(glow(K.p('swirl', E.x, E.y + E.box[1] / 2, E.z, 1.5, E.box[0] * .6, E.box[0] * 1.1), c, 1.2, .5), { face: PLANE, bx: Math.sin(yaw), by: 0, bz: Math.cos(yaw), spin: 2, fin: .4 });
+      if (K.r() < .08) set(glow(K.p('swirl', E.x, E.y + E.box[1] / 2, E.z, 1.5, E.box[0] * .6, E.box[0] * 1.1), c, .8, .35), { face: PLANE, bx: Math.sin(yaw), by: 0, bz: Math.cos(yaw), spin: 2, fin: .4 });
     },
   },
   stink_cloud: {
@@ -216,7 +216,7 @@ export const EMITTERS = {
     start(K, E) { E.pool = 0; },
     emit(K, E) {
       const d = E.dir || [0, .1, 1], c = E.c || '#c08020', sp = 4.5 * E.s * (.4 + .6 * E.k);
-      const p = set(lit(vd(K.p('blob', E.x, E.y, E.z, 1.5, K.rr(.07, .13) * E.s, .16 * E.s), K.cone(d, .12), sp * K.rr(.85, 1.1)), c, .95), { face: STRETCH, asp: .03, grav: 9.8, floor: E.gy, hit: 2, fin: 0, fout: .05, soft: false });
+      const p = set(lit(vd(K.p('blob', E.x, E.y, E.z, 1.5, K.rr(.1, .18) * E.s, .22 * E.s), K.cone(d, .12), sp * K.rr(.85, 1.1)), c, .95), { face: STRETCH, asp: .03, grav: 9.8, floor: E.gy, hit: 2, fin: 0, fout: .05, soft: false });
       if (K.r() < .2) p.end = b => {
         const f = smoke(K, b.x, b.y + .1, b.z, .8, .2 * E.s, .6 * E.s, '#f4e8cc', .7); v(f, K.rr(-1, 1), .8, K.rr(-1, 1)); f.drag = 3;
         if (E.t - E.pool > 1.5 || !E.pool) { E.pool = E.t || .01; E.F.decal('spill', [b.x, b.y, b.z], [0, 1, 0], { size: 2.5 * E.s, color: '#8a5a18', opacity: .8 }); }
@@ -225,12 +225,17 @@ export const EMITTERS = {
     },
   },
   fountain: {
-    rate: 70, warm: 1.5,
+    rate: 110, warm: 1.5,
     emit(K, E) {
-      const c = E.c || '#d8ecff', d = E.dir || [0, 1, 0], sp = 5.5 * Math.sqrt(E.s);
-      const p = set(lit(vd(K.p('blob', E.x, E.y, E.z, 2.5, .05 * E.s, .07 * E.s), K.cone(d, E.o.spread ?? .2), sp * K.rr(.92, 1.05)), c, .7), { face: STRETCH, asp: .03, grav: 9.8, floor: E.o.floor ?? E.gy, hit: 2, fin: 0, fout: .05, soft: false });
+      const c = E.c || '#e0f0ff', d = E.dir || [0, 1, 0], sp = 5.5 * Math.sqrt(E.s);
+      // a ring of arcs around a central plume
+      let q;
+      if (E.o.spread !== undefined || E.dir) q = K.cone(d, E.o.spread ?? .15);
+      else if (K.r() < .4) q = K.cone(d, .08);
+      else { const a = Math.floor(K.r() * 8) / 8 * 6.283 + K.rr(-.04, .04); q = [.3 * Math.cos(a), .954, .3 * Math.sin(a)]; }
+      const p = set(lit(vd(K.p('blob', E.x, E.y, E.z, 2.5, .09 * E.s, .13 * E.s), q, sp * K.rr(.95, 1.03)), c, .8), { face: STRETCH, asp: .06, grav: 9.8, floor: E.o.floor ?? E.gy, hit: 2, fin: 0, fout: .05, soft: false });
       if (K.r() < .06) p.end = b => set(glow(K.p('ring', b.x, b.y + .02, b.z, .6, .1, .6 * E.s), c, .7, .5), { face: FLAT, ease: 2, fin: 0, fout: 1 });
-      if (K.r() < .05) { const m = smoke(K, E.x, E.y + .2, E.z, 1.2, .4 * E.s, 1.2 * E.s, c, .2); v(m, K.rr(-.5, .5), .6, K.rr(-.5, .5)); }
+      if (K.r() < .1) { const m = smoke(K, E.x, E.y + .2, E.z, 1.1, .25 * E.s, .8 * E.s, c, .3); vd(m, q, sp * .8); m.grav = 9.8; m.drag = .3; }
     },
   },
   will_o_wisp: {
@@ -239,8 +244,8 @@ export const EMITTERS = {
     tick(K, E) { const t = E.t * .6 + E.ph, R = (E.o.range ?? 1.5) * E.s; E.wx = E.x + Math.sin(t) * R + Math.sin(t * 2.3) * R * .3; E.wy = E.y + (E.y - E.gy < .3 ? 1.3 : 0) + Math.sin(t * 1.7) * .3 * E.s; E.wz = E.z + Math.cos(t * .8) * R; if (E.lamp) E.lamp.position.set(E.wx, E.wy, E.wz); },
     emit(K, E) {
       const c = E.c || '#70e0ff', s = E.s;
-      set(glow(K.p('core', E.wx, E.wy, E.wz, .25, .5 * s, .4 * s), c, 3), { fin: .3 });
-      if (K.r() < .4) set(glow(K.p('glow', E.wx, E.wy, E.wz, .5, 1.8 * s), c, .6, .6), { fin: .4 });
+      set(glow(K.p('core', E.wx, E.wy, E.wz, .2, .45 * s, .35 * s), c, 1.5), { fin: .3 });
+      if (K.r() < .3) set(glow(K.p('glow', E.wx, E.wy, E.wz, .4, 1.4 * s), c, .35, .6), { fin: .4 });
       const p = glow(K.p('core', E.wx + K.rr(-.1, .1), E.wy + K.rr(-.1, .1), E.wz + K.rr(-.1, .1), K.rr(.6, 1.2), .14 * s, 0), c, 3); v(p, 0, .2, 0); p.twinkle = 12;
     },
   },

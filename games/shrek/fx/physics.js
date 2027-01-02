@@ -29,7 +29,7 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quatern
 function chunkGeometry(shape, r) {
   let g;
   if (shape === 'plank') {
-    g = new THREE.BoxGeometry(.22, 1, .08, 1, 2, 1).toNonIndexed();
+    g = new THREE.BoxGeometry(.3, 1, .1, 1, 2, 1).toNonIndexed();
     const p = g.attributes.position, seen = new Map();
     for (let i = 0; i < p.count; i++) {
       const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(3)).join();
@@ -57,7 +57,7 @@ function chunkGeometry(shape, r) {
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return g;
 }
-const HALF = { plank: [.11, .5, .04], shard: [.4, .4, .06], rock: [.4, .3, .36] };
+const HALF = { plank: [.15, .5, .05], shard: [.4, .4, .06], rock: [.4, .3, .36] };
 
 // ---------------------------------------------------------------- simulation
 export class Body {
@@ -298,7 +298,7 @@ export function createPhysics(R, F, r) {
     const n = clamp(Math.round((o.pieces || 6 + dim * 6) * (B.few ? .5 : 1) * clamp(R.q.physics ?? 1, .4, 1.2)), 4, Math.min(28, Math.max(4, cap() >> 1)));
     room(n);
     // solid stone breaks into solid lumps; everything else keeps its own surface
-    const fr = R.q.level >= 1 && !(B.fill && !o.shell) ? fracture(obj, n, B, r, [0, 2500, 5000, 8000, 12000][R.q.level]) : null;
+    const fr = R.q.level >= 1 && !(B.fill && !o.shell) ? fracture(obj, n, B, r, [0, 5000, 7000, 10000, 14000][R.q.level]) : null;
     obj.visible = false;
     const force = o.force ?? 3.5, dir = o.dir ? new THREE.Vector3().fromArray(o.dir) : null;
     const from = o.point ? new THREE.Vector3().fromArray(o.point) : ctr.clone().setY(ctr.y - sz.y * .3);

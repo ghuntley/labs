@@ -5,10 +5,10 @@ import { TUNE } from './tune.js';
 
 const UP = [0, 1, 0];
 export const SURF = {
-  grass: { dust: '#8a8060', bits: ['#5a7a2a', '#7a8a3a'], spr: 'leaf', a: .35 },
-  dirt: { dust: '#9a8468', bits: ['#5a4430', '#6e5640'], spr: 'chip0', a: .55 },
+  grass: { dust: '#9a9070', bits: ['#5a7a2a', '#7a8a3a'], spr: 'leaf', a: .4 },
+  dirt: { dust: '#b09a7c', bits: ['#5a4430', '#6e5640'], spr: 'chip0', a: .65 },
   mud: { dust: '#5a4632', bits: ['#3e2e1e', '#4e3a26'], spr: 'blob', a: .2, wet: 1 },
-  stone: { dust: '#a09a90', bits: ['#7a746c', '#8e877b'], spr: 'chip1', a: .45 },
+  stone: { dust: '#b4aea4', bits: ['#7a746c', '#8e877b'], spr: 'chip1', a: .55 },
   wood: { dust: '#a08a6a', bits: ['#8a6440', '#6a4a2c'], spr: 'splinter', a: .35 },
   metal: { dust: '#8a8a8a', bits: ['#777777'], spr: 'chip2', a: .2, sparks: 1 },
   water: { dust: '#cfe4f0', bits: ['#cfe4f0'], spr: 'drop', a: .3, water: 1 },
@@ -43,7 +43,7 @@ function bits(K, e, n, spr, cols, speed, size, life = 1.2, o = {}) {
   const dir = o.dir || e.dir || UP, spread = o.spread ?? (e.dir ? .7 : 1.2);
   for (let i = 0, N = K.n(n); i < N; i++) {
     const d = K.cone(dir, spread); if (!e.dir && d[1] < 0) d[1] = -d[1];
-    const sz = size * e.s * K.rr(.6, 1.4), s = spr === 'chip' ? 'chip' + (i % 3) : spr;
+    const sz = size * 1.3 * e.s * K.rr(.6, 1.4), s = spr === 'chip' ? 'chip' + (i % 3) : spr;
     const p = lit(vd(K.p(s, e.x, e.y, e.z, life * K.rr(.7, 1.3), sz), d, speed * e.s * K.rr(.4, 1.1)), K.pick(cols), o.a ?? 1);
     set(p, { grav: o.grav ?? 9.8, drag: o.drag ?? .5, rot: K.r() * 6.28, spin: K.rr(-12, 12), fin: 0, fout: .25, floor: e.gy + .01, hit: o.hit ?? 1, soft: false });
     if (o.tumble) set(p, { face: TUMBLE, bx: K.r() * 6, bspin: K.rr(5, 12), spin: K.rr(-4, 4), turb: o.turb ?? 2 });
@@ -57,9 +57,9 @@ function flutter(K, e, n, spr, cols, speed, size, life = 2.5, o = {}) {
 function drops(K, e, n, c, speed, size, o = {}) {
   const dir = o.dir || e.dir || UP;
   for (let i = 0, N = K.n(n); i < N; i++) {
-    const d = K.cone(dir, o.spread ?? .8), sz = size * e.s * K.rr(.5, 1.4);
+    const d = K.cone(dir, o.spread ?? .8), sz = size * 1.4 * e.s * K.rr(.5, 1.4);
     const p = lit(vd(K.p('blob', e.x + d[0] * .1 * e.s, e.y, e.z + d[2] * .1 * e.s, o.life ?? 1.2, sz, sz * .7), d, speed * e.s * K.rr(.4, 1.1)), c, o.a ?? .9);
-    set(p, { face: STRETCH, asp: .025, grav: 9.8, drag: .3, fin: 0, fout: .2, floor: o.floor ?? e.gy, hit: 2, soft: false });
+    set(p, { face: STRETCH, asp: .03, grav: 9.8, drag: .3, fin: 0, fout: .2, floor: o.floor ?? e.gy, hit: 2, soft: false });
     if (o.glow) glow(p, c, o.glow);
   }
 }
@@ -71,19 +71,19 @@ function flashAt(K, e, size, c = '#fff0d0', k = 4, life = TUNE.flashSec, spr = '
   return set(glow(K.p(spr, e.x, e.y, e.z, life, size * e.s * .7, size * e.s), c, k * (.3 + .7 * f), .4 + .6 * f), { fin: 0, fout: .8, rot: K.r() * 6.28, ease: 2 });
 }
 function sparks(K, e, n, speed, c = '#ffb050', life = .4, k = 6) {
-  for (let i = 0, N = K.n(n); i < N; i++) { const p = spark(K, e.x, e.y, e.z, e.dir ? K.cone(e.dir, .8) : K.ball(), speed * e.s * K.rr(.4, 1.2), life * K.rr(.5, 1.3), c, k, .035 * e.s); p.floor = e.gy; p.hit = 1; }
+  for (let i = 0, N = K.n(n); i < N; i++) { const p = spark(K, e.x, e.y, e.z, e.dir ? K.cone(e.dir, .8) : K.ball(), speed * e.s * K.rr(.4, 1.2), life * K.rr(.5, 1.3), c, k, .06 * e.s); p.floor = e.gy; p.hit = 1; }
 }
 function twinkles(K, e, n, rad, c, life = 1, speed = .8, size = .18, k = 4) {
   for (let i = 0, N = K.n(n); i < N; i++) {
     const d = K.ball(), q = rad * e.s * Math.sqrt(K.r());
-    const p = glow(vd(K.p(i % 3 ? 'sparkle' : 'core', e.x + d[0] * q, e.y + d[1] * q, e.z + d[2] * q, life * K.rr(.6, 1.4), size * e.s * K.rr(.6, 1.5), 0), d, speed * e.s * K.rr(.3, 1.2)), c, k);
+    const p = glow(vd(K.p(i % 3 ? 'sparkle' : 'core', e.x + d[0] * q, e.y + d[1] * q, e.z + d[2] * q, life * K.rr(.6, 1.4), size * 1.4 * e.s * K.rr(.6, 1.5), 0), d, speed * e.s * K.rr(.3, 1.2)), c, k);
     set(p, { drag: 2, twinkle: 18, fin: .1, fout: .5, delay: K.r() * .15, grav: -.2 });
   }
 }
 function embers(K, e, n, speed, life = 1.5, rad = .3) {
   for (let i = 0, N = K.n(n); i < N; i++) {
     const d = K.ball(); d[1] = Math.abs(d[1]);
-    const p = glow(vd(K.p('ember', e.x + d[0] * rad * e.s, e.y + d[1] * rad * e.s, e.z + d[2] * rad * e.s, life * K.rr(.5, 1.4), .06 * Math.sqrt(e.s) * K.rr(.6, 1.5), .02), d, speed * e.s * K.rr(.3, 1.2)), '#ffa040', 6);
+    const p = glow(vd(K.p('ember', e.x + d[0] * rad * e.s, e.y + d[1] * rad * e.s, e.z + d[2] * rad * e.s, life * K.rr(.5, 1.4), .09 * Math.sqrt(e.s) * K.rr(.6, 1.5), .02), d, speed * e.s * K.rr(.3, 1.2)), '#ffa040', 6);
     col2(p, '#ff3010', 3); set(p, { drag: 1.8, grav: -1.2, turb: 5, twinkle: 20, fin: 0 });
   }
 }
@@ -94,15 +94,15 @@ function crown(K, e, c, a = .8, k = 1) {
 }
 function liquid(K, e, c, foam, decal) {
   const y = Math.max(e.y, e.gy + .05), E = { ...e, y, dir: e.dir || UP };
-  drops(K, E, 34, c, 4.5, .07, { spread: 1 });
+  drops(K, E, 40, c, 5, .08, { spread: 1 });
   drops(K, E, 10, c, 3, .13, { spread: .9 });
   if (foam) cloud(K, E, 5, .2, .5, .7, foam, .7, .3, 1.5);
-  crown(K, { ...E, wy: e.gy }, c, .85, .8);
+  crown(K, { ...E, wy: e.gy }, c, .85, 1.1);
   if (decal) e.F.decal('spill', [e.x, e.gy, e.z], UP, { size: 1.6 * e.s, color: decal, opacity: .85 });
 }
 function blast(K, e, k = 1, dark = '#3a3430') {
   const s = e.s * k;
-  flashAt(K, e, 5 * k, '#ffb060', 5, .25, 'glow');
+  flashAt(K, e, 5 * k, '#ff9030', 3, .25, 'glow');
   e.F.light([e.x, e.y + 1, e.z], '#ff8a30', 120 * s, .7, 18 * s);
   for (let i = 0, N = K.n(16); i < N; i++) {
     const d = K.ball(); d[1] = Math.abs(d[1]) * .9 + .1;
@@ -126,7 +126,7 @@ export const BURSTS = {
     if (S.wet) return drops(K, e, 8, S.bits[0], 2.5, .06);
     const c = e.c || S.dust;
     if (e.dir) for (let i = 0, N = K.n(6); i < N; i++) { const p = smoke(K, e.x, e.y + .15 * e.s, e.z, K.rr(.6, 1.1), .3 * e.s, K.rr(.8, 1.3) * e.s, c, S.a); vd(p, K.cone(e.dir, .5), K.rr(1, 3) * e.s); p.vy += .4; p.drag = 3; }
-    else dustRing(K, { ...e, gy: Math.abs(e.y - e.gy) < .5 ? e.gy : e.y }, 7, .15, 1.8, .8, .9, c, S.a);
+    else dustRing(K, { ...e, gy: Math.abs(e.y - e.gy) < .5 ? e.gy : e.y }, 9, .15, 2.2, 1, 1.1, c, S.a);
   },
   puff(K, e) { cloud(K, e, 6, .15, .7, .8, e.c || '#d8d0c4', .6, .4, 1.2); },
   land(K, e) {
@@ -147,16 +147,16 @@ export const BURSTS = {
   },
   splash(K, e) {
     const c = e.c || '#d8ecf8', y = e.wy ?? (Math.abs(e.y - e.gy) < .3 ? e.gy : e.y), E = { ...e, y, wy: y };
-    drops(K, E, 36, c, 5.5, .06, { spread: .7, floor: y, a: .75 });
-    drops(K, E, 12, c, 7, .08, { spread: .25, floor: y, a: .7 });
-    crown(K, E, c, .7, 1.2);
-    cloud(K, { ...E, y: y + .3 }, 5, .3, 1.1, .9, c, .35, 1, 1.5);
+    drops(K, E, 44, c, 5.5, .06, { spread: .7, floor: y, a: .8 });
+    drops(K, E, 14, c, 7, .09, { spread: .25, floor: y, a: .8 });
+    crown(K, E, c, .75, 1.4);
+    for (let i = 0, N = K.n(8); i < N; i++) { const p = smoke(K, e.x, y + .2, e.z, K.rr(.6, 1), .4 * e.s, 1 * e.s, c, .35); vd(p, K.cone(UP, .5), K.rr(2, 4) * e.s); p.grav = 5; p.drag = 1.5; }
     e.F.ripple([e.x, y, e.z], 2 * e.s);
   },
   mud_splash(K, e) {
-    const c = e.c || '#4a3622', E = { ...e, y: Math.max(e.y, e.gy) + .05 };
-    drops(K, E, 22, c, 4.5, .1, { spread: .9, a: 1 }); drops(K, E, 8, '#5a4430', 3, .17, { spread: 1, a: 1 });
-    set(lit(K.p('splash', e.x, e.gy + .3 * e.s, e.z, .45, .8 * e.s, 1.4 * e.s), c, .95), { face: UPRIGHT, ease: 2, fin: .05, fout: .6, soft: false });
+    const c = e.c || '#5e4430', E = { ...e, y: Math.max(e.y, e.gy) + .05 };
+    drops(K, E, 28, c, 5, .11, { spread: .9, a: 1 }); drops(K, E, 10, '#6a5036', 3.5, .18, { spread: 1, a: 1 });
+    set(lit(K.p('splash', e.x, e.gy + .4 * e.s, e.z, .55, 1 * e.s, 2 * e.s), c, .95), { face: UPRIGHT, ease: 2, fin: .05, fout: .6, soft: false });
     e.F.decal('mud_splat', [e.x, e.gy, e.z], UP, { size: 1.8 * e.s });
     e.F.ripple([e.x, e.y, e.z], 1.5 * e.s);
   },
@@ -173,12 +173,12 @@ export const BURSTS = {
       p.end = b => set(glow(K.p('ring', b.x, b.y, b.z, .15, sz, sz * 1.8), e.c || '#d0ecff', 1, .7), { fin: 0, fout: 1 });
     }
   },
-  leaves(K, e) { flutter(K, e, 22, 'leaf', e.c ? [e.c] : ['#5a7a2a', '#7a9a34', '#a8842c', '#4a6a24'], 4, .14); },
+  leaves(K, e) { flutter(K, e, 30, 'leaf', e.c ? [e.c] : ['#5a7a2a', '#7a9a34', '#a8842c', '#4a6a24'], 4, .14); },
   petals(K, e) { flutter(K, e, 30, 'petal', e.c ? [e.c] : ['#ffb0c8', '#fff0f0', '#ff7090', '#ffe0a0'], 3.5, .08, 3); },
   feathers(K, e) {
     const cols = e.c ? [e.c] : ['#f4f4f0', '#e0e4ec', '#ffffff'];
-    flutter(K, e, 26, 'feather', cols, 5, .2, 3.2, { grav: .9, drag: 3.5, turb: 3 });
-    cloud(K, e, 4, .2, .8, .6, cols[0], .5, .2, 1.5);
+    flutter(K, e, 34, 'feather', cols, 6, .24, 3.2, { grav: .9, drag: 3.5, turb: 3 });
+    cloud(K, e, 6, .3, 1, .8, cols[0], .55, .2, 2.5);
   },
   splinters(K, e) {
     bits(K, e, 18, 'splinter', e.c ? [e.c] : SURF.wood.bits, 5.5, .22, 1.6, { spread: 1 });
@@ -205,8 +205,9 @@ export const BURSTS = {
     e.F.light([e.x, e.y, e.z], '#ffd090', 16, .12, 6);
   },
   bonk(K, e) {
-    set(toon(K.p('bonk', e.x, e.y, e.z, .3, .5 * e.s, 1.3 * e.s), e.c || '#ffd23a', 1.6), { ease: 2, fin: 0, fout: .5, rot: K.r() * 6.28 });
-    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + K.r(), d = [Math.cos(a), .6 + K.r() * .5, Math.sin(a)]; set(toon(vd(K.p('star', e.x, e.y, e.z, .6, .26 * e.s, .12 * e.s), d, 3.2 * e.s), '#ffe060', 1.5), { drag: 3, grav: 3, spin: 8, fin: 0, fout: .4 }); }
+    set(toon(K.p('bonk', e.x, e.y, e.z, .35, .7 * e.s, 1.7 * e.s), e.c || '#ffb020', 1.5), { ease: 2, fin: 0, fout: .5, rot: K.r() * 6.28 });
+    set(toon(K.p('bonk', e.x, e.y, e.z, .3, .4 * e.s, 1 * e.s), '#fff6c0', 1.6), { ease: 2, fin: 0, fout: .5, rot: K.r() * 6.28 });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + K.r(), d = [Math.cos(a), .6 + K.r() * .5, Math.sin(a)]; set(toon(vd(K.p('star', e.x, e.y, e.z, .7, .4 * e.s, .2 * e.s), d, 4.5 * e.s), '#ffe060', 1.5), { drag: 3, grav: 3, spin: 8, fin: 0, fout: .4 }); }
     cloud(K, e, 3, .1, .5, .4, '#fff8e8', .5, .2, 2);
   },
   stars(K, e) { e.F.halo(e, TUNE.starsSec); },
@@ -214,7 +215,7 @@ export const BURSTS = {
   hit_big(K, e) { impact(K, e, 1.8); },
   shockwave(K, e) {
     const S = surfOf(e), s = e.s;
-    ring(K, e.x, e.gy + .08, e.z, 1 * s, 10 * s, .55, e.c || '#fff0d8', 1.4, .7, 'shock');
+    ring(K, e.x, e.gy + .08, e.z, 1 * s, 10 * s, .55, e.c || '#fff0d8', 1.2, .6, 'shock');
     set(ring(K, e.x, e.gy + .12, e.z, .5 * s, 7 * s, .7, e.c || '#ffe0b0', 1, .5, 'ring'), { delay: .08 });
     dustRing(K, e, 22, .6, 9, 1.6, 1.3, S.dust, .55);
     bits(K, { ...e, y: e.gy + .1, dir: null }, 14, 'chip', S.bits, 6, .1, 1.2);
@@ -230,9 +231,9 @@ export const BURSTS = {
     drops(K, e, 10, e.c || '#e0f0e8', 6, .035, { spread: .18, dir: e.dir || [0, 0, 1] });
   },
   stink(K, e) {
-    const c = e.c || '#8aa040';
-    cloud(K, e, 9, .4, 1.3, 2.2, c, .45, .5, .8);
-    for (let i = 0; i < 4; i++) { const d = K.ball(); set(v(lit(K.p('wisp', e.x + d[0] * .5 * e.s, e.y, e.z + d[2] * .5 * e.s, 1.6, .7 * e.s, 1.1 * e.s), '#a8c050', .6), 0, .8, 0), { asp: 1.6, delay: i * .15, fin: .3 }); }
+    const c = e.c || '#8a9a48';
+    cloud(K, e, 10, .4, 1.4, 2.2, c, .45, .5, 1);
+    for (let i = 0; i < 4; i++) { const d = K.ball(); set(v(lit(K.p('wisp', e.x + d[0] * .5 * e.s, e.y, e.z + d[2] * .5 * e.s, 1.6, .7 * e.s, 1.1 * e.s), '#a0b060', .45), 0, .8, 0), { asp: 1.6, delay: i * .15, fin: .3 }); }
   },
   breath_mist(K, e) {
     const d = e.dir || [0, 0, 1];
@@ -261,7 +262,7 @@ export const BURSTS = {
   },
   explosion(K, e) { blast(K, e, 1.2); bits(K, { ...e, dir: null }, 16, 'chip', SURF.stone.bits, 9, .12, 1.6); },
   embers_burst(K, e) { embers(K, e, 40, 4, 2); flashAt(K, e, 1.5, '#ff7020', 2, .3, 'glow'); },
-  confetti(K, e) { flutter(K, e, 70, 'confetti', e.c ? [e.c, '#ffffff'] : CONF, 7, .07, 3.5, { grav: 2.2, drag: 2.8, spread: .8 }); },
+  confetti(K, e) { flutter(K, e, 90, 'confetti', e.c ? [e.c, '#ffffff'] : CONF, 8, .09, 3.5, { grav: 2.2, drag: 2.8, spread: .8 }); },
   poof(K, e) {
     const c = e.c || '#e8e0f0';
     for (let i = 0, N = K.n(12); i < N; i++) {
@@ -274,21 +275,21 @@ export const BURSTS = {
   fairy_dust(K, e) {
     const c = e.c || '#ffe890';
     if (e.to) return stream(K, e, c, 50);
-    for (let i = 0, N = K.n(50); i < N; i++) {
-      const d = K.ball(), q = .5 * e.s * K.r();
-      const p = glow(K.p(i % 4 ? 'core' : 'sparkle', e.x + d[0] * q, e.y + d[1] * q * .5, e.z + d[2] * q, K.rr(1.2, 2.4), K.rr(.06, .16) * e.s, .02), i % 5 ? c : '#ffb0f0', 5);
-      v(p, d[0] * .6, K.rr(-.1, .5), d[2] * .6); set(p, { grav: .5, drag: 1.2, turb: 1.2, twinkle: 22, delay: K.r() * .5 });
+    for (let i = 0, N = K.n(80); i < N; i++) {
+      const d = K.ball(), q = .8 * e.s * K.r();
+      const p = glow(K.p(i % 4 ? 'core' : 'sparkle', e.x + d[0] * q, e.y + d[1] * q * .6, e.z + d[2] * q, K.rr(1.2, 2.4), K.rr(.12, .3) * e.s, .03), i % 5 ? c : '#ffb0f0', 5);
+      v(p, d[0] * 1.2, K.rr(-.1, .8), d[2] * 1.2); set(p, { grav: .5, drag: 1.2, turb: 1.2, twinkle: 22, delay: K.r() * .5 });
     }
+    set(glow(K.p('glow', e.x, e.y, e.z, 1.2, 1.5 * e.s, 2.5 * e.s), c, .6, .6), { fin: .2, fout: .8 });
     e.F.light([e.x, e.y, e.z], c, 8, 1, 6);
   },
   magic_burst(K, e) {
     const c = e.c || GOLD;
-    flashAt(K, e, 4, c, 4, .4, 'glow'); flashAt(K, e, 5, c, 2, .6, 'rays');
+    flashAt(K, e, 4, c, 3, .4, 'glow'); flashAt(K, e, 5, c, 1.5, .6, 'rays');
     e.F.light([e.x, e.y, e.z], c, 60 * e.s, .8, 14);
-    set(glow(K.p('shock', e.x, e.y, e.z, .5, .5 * e.s, 5 * e.s), c, 2.5, .8), { ease: 2, fin: 0, fout: .9 });
-    ring(K, e.x, e.gy + .1, e.z, .5 * e.s, 7 * e.s, .7, c, 2, .7, 'shock');
-    twinkles(K, e, 50, .4, c, 1.4, 5, .25, 5);
-    for (let i = 0, N = K.n(10); i < N; i++) { const d = K.ball(), p = fire(K, e.x, e.y, e.z, K.rr(.6, 1), .6 * e.s, 1.8 * e.s, 1, .6, 1); vd(p, d, 3 * e.s); p.drag = 3; p.add = 1; p.a = .6; }
+        ring(K, e.x, e.gy + .1, e.z, .5 * e.s, 7 * e.s, .7, c, 1.5, .6, 'shock');
+    twinkles(K, e, 70, .4, c, 1.4, 6, .25, 5);
+    for (let i = 0, N = K.n(10); i < N; i++) { const d = K.ball(), p = fire(K, e.x, e.y, e.z, K.rr(.6, 1), .6 * e.s, 1.8 * e.s, 1, 1, 1); vd(p, d, 3 * e.s); p.drag = 3; p.add = .6; p.a = .5; }
   },
   transform(K, e) {
     const dur = e.o.dur || TUNE.transformSec, kind = e.o.kind || (e.o.sunset ? 'sunset' : e.o.sunrise ? 'sunrise' : '');
@@ -303,18 +304,18 @@ export const BURSTS = {
     const d = e.dir || [0, .3, 1], c = e.c || '#c8b8c0', s = e.s * 1.6, sp = 2.2 * e.s;
     // a ring of puffs in the shape of a heart, facing along its travel
     let rx = d[2], rz = -d[0]; const l = Math.hypot(rx, rz) || 1; rx /= l; rz /= l;
-    const ux = rz * d[1], uy = rz * d[0] - rx * d[2], uz = -rx * d[1];
-    const N = Math.max(16, K.n(34));
+    const ux = -rz * d[1], uy = rx * d[2] - rz * d[0], uz = rx * d[1];
+    const N = Math.max(18, K.n(40));
     for (let i = 0; i < N; i++) {
       const t = i / N * 6.283, hx = 16 * Math.sin(t) ** 3 / 17, hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17;
       const ox = rx * hx + ux * hy, oy = uy * hy, oz = rz * hx + uz * hy;
-      const p = smoke(K, e.x + ox * .2 * s, e.y + oy * .2 * s, e.z + oz * .2 * s, 3.2, .25 * s, .6 * s, c, .55);
+      const p = smoke(K, e.x + ox * .2 * s, e.y + oy * .2 * s, e.z + oz * .2 * s, 3.2, .3 * s, .7 * s, c, .5);
       v(p, d[0] * sp + ox * .55 * s, d[1] * sp + oy * .55 * s + .2, d[2] * sp + oz * .55 * s); p.drag = .7; p.fin = .1; p.fout = .5; p.spin *= .5;
     }
   },
   notes(K, e) {
     for (let i = 0; i < 5; i++) {
-      const p = toon(K.p(i % 2 ? 'notes' : 'note', e.x + K.rr(-.3, .3) * e.s, e.y, e.z + K.rr(-.3, .3) * e.s, 1.8, .22 * e.s, .34 * e.s), e.c || K.pick(['#ffe080', '#a0e0ff', '#ffb0d0', '#ffffff']), 1.3);
+      const p = toon(K.p(i % 2 ? 'notes' : 'note', e.x + K.rr(-.3, .3) * e.s, e.y, e.z + K.rr(-.3, .3) * e.s, 1.8, .3 * e.s, .45 * e.s), e.c || K.pick(['#ffe080', '#a0e0ff', '#ffb0d0', '#ffffff']), 1.3);
       const d = e.dir || [0, 0, 0]; v(p, d[0] * 1.2 + K.rr(-.4, .4), 1 * e.s, d[2] * 1.2 + K.rr(-.4, .4)); set(p, { delay: i * .22, fin: .15, fout: .4 });
       p.fn = (q, dt) => { q.x += Math.sin(q.t * 5 + q.seed) * .6 * dt; q.rot = Math.sin(q.t * 4 + q.seed) * .3; };
     }
@@ -331,7 +332,7 @@ export const BURSTS = {
   paper(K, e) { flutter(K, e, 14, 'paper', ['#f0e6cc', '#e6d8b8'], 4.5, .24, 3.5, { grav: 1.4, drag: 3, turb: 3 }); },
   glass_break(K, e) {
     for (let i = 0, N = K.n(28); i < N; i++) {
-      const d = e.dir ? K.cone(e.dir, .9) : K.ball(), p = toon(vd(K.p('shard', e.x + d[0] * .2, e.y + d[1] * .2, e.z + d[2] * .2, K.rr(.8, 1.5), K.rr(.05, .16) * e.s), d, K.rr(2, 6) * e.s), e.c || '#c8e8ff', 1.1, .85);
+      const d = e.dir ? K.cone(e.dir, .9) : K.ball(), p = toon(vd(K.p('shard', e.x + d[0] * .2, e.y + d[1] * .2, e.z + d[2] * .2, K.rr(.8, 1.5), K.rr(.1, .26) * e.s), d, K.rr(2, 6) * e.s), e.c || '#c8e8ff', 1.2, .9);
       set(p, { add: .4, grav: 9.8, rot: K.r() * 6, spin: K.rr(-15, 15), floor: e.gy + .01, hit: 1, fin: 0, fout: .3, twinkle: 25, soft: false });
     }
     flashAt(K, e, 1.5, '#d0ecff', 2, .15, 'glint'); e.F.chunks('glass', [e.x, e.y, e.z], e.dir, 8, .1 * e.s);
@@ -356,7 +357,7 @@ export const BURSTS = {
   },
   roar_wave(K, e) {
     const d = e.dir || [0, 0, 1], c = e.c || '#fff4e0';
-    for (let i = 0; i < 6; i++) set(glow(vd(K.p(i % 2 ? 'ring_soft' : 'shock', e.x, e.y, e.z, .6, .4 * e.s, 4.5 * e.s), d, 11 * e.s), c, .9, .4), { face: PLANE, bx: d[0], by: d[1], bz: d[2], delay: i * .09, ease: 2, fin: .1, fout: .8, rot: K.r() * 6 });
+    for (let i = 0; i < 6; i++) set(glow(vd(K.p(i % 2 ? 'ring_soft' : 'shock', e.x, e.y, e.z, .6, .4 * e.s, 4.5 * e.s), d, 11 * e.s), c, .8, .35), { face: PLANE, bx: d[0], by: d[1], bz: d[2], delay: i * .09, ease: 2, fin: .1, fout: .8, rot: K.r() * 6 });
     for (let i = 0, N = K.n(16); i < N; i++) set(glow(vd(K.p('streak', e.x, e.y, e.z, .4, .04 * e.s), K.cone(d, .35), K.rr(10, 16) * e.s), c, 1, .5), { face: STRETCH, asp: .06, delay: K.r() * .4, drag: 1 });
     drops(K, e, 10, '#e8f4ff', 8, .03, { dir: d, spread: .3, life: .6 });
     for (let i = 1; i < 4; i++) { const E = { ...e, x: e.x + d[0] * i * 2 * e.s, z: e.z + d[2] * i * 2 * e.s }; if (e.y - e.gy < 4) for (let j = 0; j < 3; j++) { const p = smoke(K, E.x + K.rr(-1, 1), e.gy + .3, E.z + K.rr(-1, 1), 1, .5, 1.6 * e.s, surfOf(e).dust, .35); vd(p, d, 5); p.vy = .5; p.delay = i * .12; p.drag = 2.5; } }
@@ -374,15 +375,16 @@ export const BURSTS = {
 
 function impact(K, e, k) {
   const s = e.s * k, c = e.c || '#fff0c8', E = { ...e, s };
-  set(toon(K.p('bonk', e.x, e.y, e.z, .16, .45 * s, .95 * s), c, 1.8, .95), { ease: 2, fin: 0, fout: .6, rot: K.r() * 6.28, add: .3 });
+  set(toon(K.p('bonk', e.x, e.y, e.z, .18, .6 * s, 1.3 * s), e.c || '#ffc040', 1.6, .95), { ease: 2, fin: 0, fout: .6, rot: K.r() * 6.28, add: .15 });
+  set(toon(K.p('bonk', e.x, e.y, e.z, .14, .4 * s, .8 * s), '#ffffff', 1.8, .95), { ease: 2, fin: 0, fout: .6, rot: K.r() * 6.28 });
   flashAt(K, E, 1.6, '#ffd890', 2.5, .12, 'glow');
   for (let i = 0, N = K.n(k > 1 ? TUNE.hitBigCount : TUNE.hitCount); i < N; i++) {
     const d = e.dir && i % 3 ? K.cone(e.dir, .9) : K.ball();
-    set(glow(vd(K.p('streak', e.x, e.y, e.z, TUNE.hitSec * K.rr(.6, 1.2), .05 * s, .02 * s), d, K.rr(5, 10) * s), c, 2.5), { face: STRETCH, asp: .045, drag: 7, fin: 0, fout: .7 });
+    set(glow(vd(K.p('streak', e.x, e.y, e.z, TUNE.hitSec * K.rr(.6, 1.2), .09 * s, .03 * s), d, K.rr(6, 12) * s), c, 2.5), { face: STRETCH, asp: .06, drag: 7, fin: 0, fout: .7 });
   }
-  set(glow(K.p('ring', e.x, e.y, e.z, .22, .3 * s, 1.6 * s), c, 1.5, .6), { ease: 2, fin: 0, fout: 1 });
+  if (k > 1) set(glow(K.p('ring', e.x, e.y, e.z, .22, .4 * s, 2 * s), c, 1.2, .4), { ease: 2, fin: 0, fout: 1 });
   if (k > 1) {
-    for (let i = 0; i < 4; i++) set(toon(vd(K.p('star', e.x, e.y, e.z, .5, .22 * e.s, .1), K.ball(), 5), '#ffe060', 1.5), { drag: 4, spin: 10, fin: 0 });
+    for (let i = 0; i < 4; i++) set(toon(vd(K.p('star', e.x, e.y, e.z, .6, .35 * e.s, .15), K.ball(), 7), '#ffe060', 1.5), { drag: 4, spin: 10, fin: 0 });
     cloud(K, E, 4, .2, .7, .6, '#e8e0d0', .4, .3, 2.5);
     e.F.light([e.x, e.y, e.z], '#ffd8a0', 14, .15, 7);
   }

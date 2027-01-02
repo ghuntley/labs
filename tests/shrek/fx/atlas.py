@@ -1,5 +1,5 @@
 """Bakes the particle atlas assets/fx/atlas.webp and its index games/shrek/fx/atlas.js.
-    python3 tests/shrek/fx/atlas.py
+    python3 tests/shrek/fx/atlas.py [smoke|fire|flame ...]
 
 The atlas is a 16 x 16 grid of 128 px cells.
   smoke*  16-frame flipbooks ray-marched from a 3D density field. R, G, B = light arriving from the
@@ -103,18 +103,25 @@ def smoke(args):
 
 
 def fire(args):
+    """A rolling billow of flame: full body, soft lobes, bright filaments."""
     seed, i, n = args; t = i / (n - 1)
-    nx, ny, nz, fine, wor = fields(seed)
-    grow = .55 + .35 * (1 - (1 - t) ** 2.5)
-    sx, sy, sz = X * .45 + .5, Y * .45 + .5 - t * .25, Z * .45 + .5 + t * .15
-    w = .16 + .08 * t
+    nx, ny, nz, fine, wor = fields(seed); r = np.random.default_rng(seed)
+    grow = .72 + .25 * (1 - (1 - t) ** 2.5)
+    sx, sy, sz = X * .4 + .5, Y * .4 + .5 - t * .2, Z * .4 + .5 + t * .12
+    w = .1 + .08 * t
     qx = X + samp(nx, sx, sy, sz) * w; qy = Y + samp(ny, sx, sy, sz) * w; qz = Z + samp(nz, sx, sy, sz) * w
-    R = np.sqrt(qx ** 2 + qy ** 2 + qz ** 2) / grow
-    det = samp(wor, sx * 1.3, sy * 1.3, sz * 1.3); fil = np.clip(1 - np.abs(samp(fine, sx * 1.1, sy * 1.1, sz * 1.1)) * 1.3, 0, 1)
-    D = ss(0, .5, (1 - R) * 1.8 + (det - .45) * 1.4 - t * .45) * ss(.98, .8, RAD)
-    heat = np.clip(.85 - R * .5 + (fil - .5) * .6 + (det - .45) * 1.1, 0, 1.2) * (1.2 - .65 * t)
-    soot = np.clip(t * 1.4 - .5 + (R - .7) * .8, 0, 1)
-    ch, A = march(D, [heat, fil, soot], .09)
+    D = np.zeros_like(X)
+    for b in range(10):
+        a_ = b * 2.4 + r.uniform(0, .6); e = 1 - 2 * (b + .5) / 10; q_ = math.sqrt(1 - e * e)
+        d = np.array([q_ * math.cos(a_), e, q_ * math.sin(a_)]) * (0 if b == 0 else .36) * grow
+        rad = (r.uniform(.28, .38) if b else .5) * grow
+        D += np.exp(-((qx - d[0]) ** 2 + (qy - d[1]) ** 2 + (qz - d[2]) ** 2) / (rad * rad) * 1.6)
+    det = samp(wor, sx * 1.2, sy * 1.2, sz * 1.2)
+    fil = np.clip(1 - np.abs(samp(fine, qx * .5 + .5, qy * .5 + .5 - t * .2, qz * .5 + .5)) * 1.6, 0, 1) ** 2
+    body = ss(.2, .9, D * (.7 + .7 * det) - t * .35) * ss(.98, .8, RAD)
+    heat = np.clip(.25 + D * .35 + (det - .45) * .9 + fil * .35, 0, 1.2) * (1.15 - .55 * t)
+    soot = np.clip(t * 1.5 - .6, 0, 1) * np.clip(1.2 - D, 0, 1)
+    ch, A = march(body, [heat, fil, soot], .1)
     return fill(np.dstack([to_img(c) for c in ch] + [to_img(A)]))
 
 
@@ -123,16 +130,17 @@ def flame(args):
     seed, i, n = args; t = i / n
     nx, ny, nz, fine, wor = fields(seed)
     h = np.clip((Y + .92) / 1.84, 0, 1)
-    sx, sy, sz = X * .4 + .5, Y * .3 - t, Z * .4 + .5
-    w = .02 + .2 * h
-    qx = X + samp(nx, sx, sy, sz) * w; qz = Z + samp(nz, sx, sy, sz) * w; qy = h + samp(ny, sx, sy, sz) * .08 * h
+    sx, sy, sz = X * .35 + .5, Y * .3 - t, Z * .35 + .5
+    w = .02 + .22 * h ** 1.3
+    qx = X + samp(nx, sx, sy, sz) * w; qz = Z + samp(nz, sx, sy, sz) * w; qy = h + samp(ny, sx, sy, sz) * .07 * h
     q = np.clip(qy, 0, 1)
-    prof = .6 * np.sqrt(np.clip(q / .22, 0, 1) * (2 - np.clip(q / .22, 0, 1))) * np.clip(1 - (q - .15) / .85, 0, 1) ** .8
+    base = np.clip(q / .25, 0, 1)
+    prof = .62 * np.sqrt(base * (2 - base)) * np.clip(1 - (q - .2) / .8, 0, 1) ** .75
     R = np.sqrt(qx ** 2 + qz ** 2) / np.maximum(prof, 1e-3)
-    det = samp(fine, sx * 1.2, sy - t, sz * 1.2); fil = np.clip(1 - np.abs(det) * 1.3, 0, 1)
-    D = ss(0, .7, (1 - R) * 1.5 + det * .6 * h - h * .2) * ss(0, .08, h) * ss(1, .8, h)
-    heat = np.clip(1.15 - R * .55 - h * .85 + (fil - .5) * .4, 0, 1)
-    ch, A = march(D, [heat, fil, np.zeros_like(D)], .12)
+    det = samp(fine, sx, sy - t, sz); fil = np.clip(1 - np.abs(det) * 1.5, 0, 1)
+    D = ss(0, .8, (1 - R) * 1.8 + det * .5 * h - h * .15) * ss(0, .06, h) * ss(1, .75, h)
+    heat = np.clip(1.1 - R * .6 - h * .7 + (fil - .4) * .3, 0, 1)
+    ch, A = march(D, [heat, fil, np.zeros_like(D)], .14)
     return fill(np.dstack([to_img(c) for c in ch] + [to_img(A)]))
 
 
@@ -319,11 +327,14 @@ def job(a):
 
 if __name__ == '__main__':
     atlas = np.zeros((G * C, G * C, 4), np.float32); index = {}
-    with Pool(4) as p: frames = p.map(job, [(f, s, i) for _, f, s in SEQS for i in range(16)], chunksize=16)
+    only = sys.argv[1:]   # e.g. `fire flame` rebakes just those rows of an existing atlas
+    if only: atlas = np.asarray(Image.open(out('assets/fx/atlas.webp')).convert('RGBA'), np.float32) / 255
     def put(k, img): atlas[k // G * C:(k // G + 1) * C, k % G * C:(k % G + 1) * C] = img
-    for k, fr in enumerate(frames): put(k, fr)
+    todo = [(j * 16 + i, (f, s, i)) for j, (name, f, s) in enumerate(SEQS) if not only or name.rstrip('0123456789') in only for i in range(16)]
+    with Pool(4) as p: frames = p.map(job, [a for _, a in todo], chunksize=8)
+    for (k, _), fr in zip(todo, frames): put(k, fr)
     for j, (name, _, _) in enumerate(SEQS): index[name] = j * 16
-    k = len(frames)
+    k = len(SEQS) * 16
     for name, img in sprites().items():
         index[name] = k; put(k, fill(cv2.resize(img.astype(np.float32), (C, C), interpolation=cv2.INTER_AREA))); k += 1
     im = Image.fromarray((np.nan_to_num(atlas).clip(0, 1) * 255 + .5).astype(np.uint8))

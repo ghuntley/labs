@@ -13,14 +13,14 @@ export const TUNE = {
   starsSec: 2.2, stepEveryM: 1.1, stepMinSpeed: 3.2,
 
   // fire
-  fireGlow: 3.2, dragonSpeedMps: 26, dragonRangeM: 22, dragonSpread: .16, burstSec: .9,
+  fireGlow: 1, dragonSpeedMps: 28, dragonRangeM: 22, dragonSpread: .2, burstSec: .9,
   lightCandle: 2, lightTorch: 12, lightCampfire: 30, lightHearth: 22, lightFire: 20, lightDragon: 160,
 
   // lava
-  lavaGlow: 2.2, lavaCrust: .35,
+  lavaGlow: 1, lavaCrust: .3,
 
   // magic
-  transformSec: 2.6, magicGlow: 3,
+  transformSec: 2.6, magicGlow: 1.2,
 
   // physics
   stepSec: 1 / 60, maxSteps: 4, gravity: 9.8,

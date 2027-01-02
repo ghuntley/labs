@@ -78,7 +78,7 @@ The deck dips and sways a little around the resting curve, so walkers on `span()
 ## Lava
 
 `def.water: [{ kind: 'lava', y, area | disc | poly | ellipse }]` or `fx.lava(spec)`.
-Options: `path: [[x,y,z]…], width` for a river or fall, `flow: [x, z]` m/s, `scale`, `crust` 0..1 (default .35), `glow`, `color`, `rim: true` (crust along the edge of an `area`), `light: false`, `intensity`, `under: false`, `fx: false`, `rate`.
+Options: `path: [[x,y,z]…], width` for a river or fall, `flow: [x, z]` m/s, `scale`, `crust` 0..1 (default .3), `glow`, `color`, `rim: true` (crust along the edge of an `area`), `light: false`, `intensity`, `under: false`, `fx: false`, `rate`.
 Large bodies light the scene from below. Handle: `set({ y, glow, crust, flow })`, `burst(pos, k)`, `levelAt(x, z)`, `remove()`.
 
 ## Lifetime

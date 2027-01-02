@@ -5,7 +5,8 @@ import { hook, STATE } from './lighting.js';
 export function createReflections(R) {
   const items = []; let rt = null, cur = null;
   const vcam = new THREE.PerspectiveCamera(), plane = new THREE.Plane(), n = new THREE.Vector3(), p = new THREE.Vector3(), view = new THREE.Vector3(), look = new THREE.Vector3(), rot = new THREE.Matrix4(), clip = new THREE.Vector4(), q = new THREE.Vector4();
-  const texM = { value: new THREE.Matrix4() }, tex = { value: null }, on = { value: 0 };
+  const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
+  const texM = { value: new THREE.Matrix4() }, tex = { value: blank }, on = { value: 0 };
 
   // d: { strength, normal, distort, blur, y }
   function add(mesh, d = {}) {
@@ -50,7 +51,7 @@ export function createReflections(R) {
   const shown = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === R.scene) return true; } return false; };
 
   function render(w, h, before, after) {
-    on.value = 0; cur = null;
+    on.value = 0; cur = null; tex.value = blank;
     if (!items.length || R.q.level < 2) return;
     const cam = R.camera; fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     let best = -1;
@@ -83,6 +84,7 @@ export function createReflections(R) {
     for (const m of hide) m.visible = false;
     before?.(vcam);
     const r = R.renderer, prev = r.getRenderTarget(), au = r.shadowMap.autoUpdate;
+    // tex stays blank here: other reflectors in view must not sample the target being drawn
     r.shadowMap.autoUpdate = false; r.setRenderTarget(rt); r.clear(); r.render(R.scene, vcam); r.setRenderTarget(prev); r.shadowMap.autoUpdate = au;
     for (const m of hide) m.visible = true;
     after?.();
@@ -91,7 +93,7 @@ export function createReflections(R) {
   return {
     add, render, tex, texM, on, items,
     active: mesh => !!cur && on.value > 0 && (cur.mesh === mesh || (cur.d.y !== undefined && items.some(i => i.mesh === mesh && i.d.y === cur.d.y))),
-    clear() { items.length = 0; on.value = 0; cur = null; },
-    free() { rt?.dispose(); rt = null; tex.value = null; },
+    clear() { items.length = 0; on.value = 0; cur = null; tex.value = blank; },
+    free() { rt?.dispose(); rt = null; tex.value = blank; on.value = 0; },
   };
 }

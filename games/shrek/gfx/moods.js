@@ -76,9 +76,9 @@ export const MOODS = {
 
   volcano: D({ sun: [30, 140, '#c8cce8', 2.4], sky: ['#2c2e44', '#5c5c74', '#9090b0'], amb: ['#7a7c98', '#3a3034', .9], hdri: 'storm', hdriMix: .6,
     fog: ['#4a4e64', .005, .02], fogSun: .3, clouds: [.85, '#6a6c88', '#24243a'], cirrus: .2, key: .09, ev: [-.6, .7], sat: .9, contrast: 1.1, disc: 0, shadow: .8, soft: 1.8, rim: ['#a0a8d8', .7], fill: ['#9098b8', .2], vol: .3, vignette: .4 }),
-  lava: D({ sun: [35, 140, '#a8a0d0', 1.1], sky: ['#26223c', '#4a3448', '#a04830'], amb: ['#706890', '#a04018', .85], hdri: 'forge', hdriMix: .4,
-    fog: ['#5a3030', .006, .02], fogSun: .4, mist: ['#a04420', .02, 8], clouds: [.8, '#6a5878', '#221c34'], cirrus: 0, under: ['#ff5a18', 1.6, 14],
-    key: .13, sat: 1.1, contrast: 1.1, disc: 0, rim: ['#ff7a40', 1.0], fill: ['#c09090', .2], vol: .3, bloom: 1.6, halo: 1.3, vignette: .4, glow: 1.2 }),
+  lava: D({ sun: [35, 140, '#a8a0d0', 1.1], sky: ['#26223c', '#4a3448', '#a04830'], amb: ['#706890', '#803018', .7], hdri: 'forge', hdriMix: .4,
+    fog: ['#4a3040', .003, .02], fogSun: .3, mist: ['#7a3020', .012, 5], clouds: [.8, '#6a5878', '#221c34'], cirrus: 0, under: ['#ff5a18', 1.0, 14],
+    key: .1, sat: 1.1, contrast: 1.12, disc: 0, rim: ['#ff7a40', 1.0], fill: ['#c09090', .2], vol: .15, bloom: 1.2, halo: .8, vignette: .4, glow: 1.2 }),
   keep_dark: I({ sun: [55, 130, '#8090d0', 1.3], sky: ['#14142a', '#2a2a44', '#404878'], amb: ['#5868a0', '#40181a', .6], hdri: 'cave', hdriMix: .6, fog: ['#141626', .012, .02],
     under: ['#c02010', .5, 8], key: .07, ev: [-.5, .8], sat: 1.0, lift: [0, .002, .012], rim: ['#7890e0', 1.0], fill: ['#7080b8', .16], vol: 1.0, disc: 0, vignette: .45, clouds: [.7, '#404868', '#14142a'] }),
   tower_room: I({ sun: [30, 120, '#b8d0ff', 2.6], sky: ['#5878a8', '#b0c8e0', '#e0f0ff'], amb: ['#8098b8', '#3a3c40', .75], hdri: 'hall', fog: ['#2c3644', .01, .02], fogSun: .6,

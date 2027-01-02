@@ -60,14 +60,14 @@ export function smoke(K, x, y, z, life, s0, s1, c = '#8a8580', a = .6) {
 // heat ~1, kind 0 fire, 1 gold, 2 blue, 3 green
 export function fire(K, x, y, z, life, s0, s1, heat = 1, k = 1, kind = 0) {
   const p = K.p(SPR.fire0 + 16 * Math.floor(K.r() * 3), x, y, z, life, s0, s1);
-  p.shade = FIRE; p.r = heat; p.g = TUNE.fireGlow * k; p.b = kind; p.r1 = heat * .55; p.g1 = p.g * .8; p.b1 = kind;
-  p.add = .55; p.anim = 1; p.rot = K.r() * 6.283; p.spin = (K.r() - .5) * 2; p.ease = 2; p.fin = .08; p.fout = .45; p.a = .9;
+  p.shade = FIRE; p.r = heat; p.g = TUNE.fireGlow * k; p.b = kind; p.r1 = heat * .6; p.g1 = p.g * .8; p.b1 = kind;
+  p.add = .2; p.anim = 1; p.rot = K.r() * 6.283; p.spin = (K.r() - .5) * 2; p.ease = 2; p.fin = .08; p.fout = .45; p.a = .9;
   return p;
 }
 export function flame(K, x, y, z, life, s, asp = 1.3, k = 1, kind = 0) {
   const p = K.p(SPR.flame0 + 16 * Math.floor(K.r() * 2), x, y + s * asp * .42, z, life, s, s * .8);
-  p.shade = FIRE; p.r = 1.05; p.g = TUNE.fireGlow * k; p.b = kind; p.r1 = .7; p.g1 = p.g; p.b1 = kind;
-  p.add = .6; p.anim = 1.2; p.loop = 1; p.face = UPRIGHT; p.asp = asp; p.fin = .2; p.fout = .5; p.a = .9;
+  p.shade = FIRE; p.r = 1.75; p.g = TUNE.fireGlow * 1.2 * k; p.b = kind; p.r1 = 1.35; p.g1 = p.g; p.b1 = kind;
+  p.add = .3; p.anim = 1.3; p.loop = 1; p.face = UPRIGHT; p.asp = asp; p.fin = .2; p.fout = .5; p.a = .9;
   return p;
 }
 export function spark(K, x, y, z, d, speed, life, c = '#ffb050', k = 6, w = .03) {
@@ -76,14 +76,14 @@ export function spark(K, x, y, z, d, speed, life, c = '#ffb050', k = 6, w = .03)
 }
 
 export function ember(K, x, y, z, s, rise = 1.5, life = 2) {
-  const p = glow(K.p('ember', x, y, z, life * K.rr(.5, 1.3), .045 * Math.max(.6, Math.sqrt(s)) * K.rr(.6, 1.4), .015), '#ffa040', 6);
+  const p = glow(K.p('ember', x, y, z, life * K.rr(.5, 1.3), .07 * Math.max(.6, Math.sqrt(s)) * K.rr(.6, 1.4), .015), '#ffa040', 6);
   col2(p, '#ff3008', 3); v(p, K.rr(-.4, .4), rise * K.rr(.6, 1.4), K.rr(-.4, .4));
   return set(p, { turb: 4, twinkle: 16, drag: .4, wind: .3, fin: .05 });
 }
 export function plume(K, x, y, z, s, c, a, rise = 1.2, life = 4, size = 1) {
   const p = smoke(K, x, y, z, life * K.rr(.8, 1.2), .4 * size * s, 2.2 * size * s * K.rr(.8, 1.2), c, a);
   v(p, K.rr(-.15, .15), rise * K.rr(.8, 1.2), K.rr(-.15, .15));
-  return set(p, { drag: .15, wind: .35, turb: .3, fin: .15, fout: .7, ease: 1 });
+  return set(p, { drag: .12, wind: .3, turb: .25, fin: .12, fout: .7, ease: 2 });
 }
 
 export function spatter(K, x, y, z, s = 1) {
@@ -95,4 +95,3 @@ export function spatter(K, x, y, z, s = 1) {
   set(glow(K.p('glow', x, y + .4 * s, z, .6, 2.5 * s), '#ff6010', 1.2, .7), { fin: .1, fout: .9 });
   const b = fire(K, x, y + .3 * s, z, .6, .6 * s, 1.4 * s, 1, .8); v(b, 0, 1.5, 0);
 }
-

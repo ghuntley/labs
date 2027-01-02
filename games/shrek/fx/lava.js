@@ -15,9 +15,10 @@ export function loadLava(R) {
 const FRAG_HEAD = `uniform sampler2D lTex; uniform vec4 lA, lB; uniform vec3 lTint; uniform vec4 lBurst[4]; varying vec4 vL;
 vec3 lRamp(float h){
   h = clamp(h, 0., 1.3);
-  vec3 c = mix(vec3(.12, .005, 0.), vec3(.9, .08, .005), smoothstep(0., .35, h));
-  c = mix(c, vec3(1., .3, .02), smoothstep(.3, .7, h));
-  return mix(c, vec3(1., .7, .2), smoothstep(.7, 1.2, h));
+  vec3 c = mix(vec3(.08, .006, 0.), vec3(.4, .045, 0.), smoothstep(0., .35, h));
+  c = mix(c, vec3(1., .14, 0.), smoothstep(.3, .7, h));
+  c = mix(c, vec3(2.2, .45, 0.), smoothstep(.65, 1., h));
+  return mix(c, vec3(3.2, 1.1, .04), smoothstep(.95, 1.3, h));
 }`;
 
 export function createLava(R, F, K, o = {}) {
@@ -69,7 +70,7 @@ export function createLava(R, F, K, o = {}) {
   const bursts = Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, -99, 0));
   const crust = o.crust ?? TUNE.lavaCrust, glowK = (o.glow ?? 1) * TUNE.lavaGlow;
   const uni = {
-    lTex: tex, lA: { value: new THREE.Vector4(1 / (14 * scale), glowK, crust, Math.min(5, Math.min(W, D) * .2) * (o.rim === false ? 0 : 1)) },
+    lTex: tex, lA: { value: new THREE.Vector4(1 / (20 * scale), glowK, crust, Math.min(5, Math.min(W, D) * .2) * (o.rim === false ? 0 : 1)) },
     lB: { value: new THREE.Vector4(flow[0], flow[1], lvl >= 2 ? .08 * scale : 0, 0) }, lTint: { value: new THREE.Color(o.color ?? 0xffffff) }, lBurst: { value: bursts },
   };
   const mat = new THREE.MeshStandardMaterial({ color: 0x1a1412, roughness: .85, metalness: 0, side: P3 ? THREE.DoubleSide : THREE.FrontSide });
@@ -87,21 +88,24 @@ export function createLava(R, F, K, o = {}) {
         vec3 t1 = texture2D(lTex, lq - lf + lwarp).rgb;
         float heat = t1.r, plate = t1.g, rel = t1.b;
         ${lvl >= 2 ? `vec3 t2 = texture2D(lTex, lq * 2.3 - lf * 3.1 - lwarp * 1.5 + .5).rgb;
-        heat = heat * .7 + t2.r * .4; plate = min(plate, t2.g * 1.5 + .25); rel = rel * .7 + t2.b * .3;` : ''}
+        heat = heat * .75 + t2.r * .35; plate = min(plate, t2.g * 1.3 + .12); rel = rel * .7 + t2.b * .3;` : ''}
         float burst = 0.;
         for (int i = 0; i < 4; i++) { vec4 B = lBurst[i]; float age = lt - B.z; if (age < 0. || age > 3.) continue; float d = length(gWP.xz - B.xy) / B.w; burst += exp(-d * d * 2.) * (1. - age / 3.); }
-        float cover = lA.z + (macro - .5) * 1.1 + lshore * .5 - burst;
-        float crustK = smoothstep(1. - cover - .08, 1. - cover + .12, plate);
-        float h = .25 + heat * .75 + (macro - .5) * .3 + burst * .5;
-        h *= .9 + .1 * sin(lt * .8 + macro * 12.);
-        float edgeGlow = (1. - smoothstep(0., .35, plate - (1. - cover))) * crustK;
+        float cover = lA.z + (.5 - macro) * 1.3 + lshore * .6 - burst;
+        float crustK = smoothstep(1. - cover - .2, 1. - cover + .4, t1.g);
+        // molten skin: deep red with bright seams where plates pull apart
+        float zone = smoothstep(.42, .62, macro);
+        float seam = (1. - smoothstep(0., .2, plate)) * zone;
+        float h = .3 + heat * (.45 + .3 * zone) + seam * .55 + (macro - .5) * .5 + burst * .5;
+        h *= .92 + .08 * sin(lt * .8 + macro * 12.);
+        float edgeGlow = (1. - smoothstep(0., .3, plate - (1. - cover))) * crustK;
         diffuseColor.rgb = mix(vec3(.05, .01, 0.), vec3(.045, .035, .032) * (.5 + rel), crustK);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.4, .9, crustK);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.7, .95, crustK);')
       .replace('#include <normal_fragment_maps>', lvl >= 2 ? `{
-        float hh = (rel * .6 + crustK) * .25 / (lA.x * 14.);
+        float hh = (rel * .6 + crustK * .5) * .12 / (lA.x * 14.);
         vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
         vec3 gr = sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2); normal = normalize(abs(det) * normal - gr); }` : '')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = lRamp(h * (1. - crustK * .8) + edgeGlow * .3) * (1. - crustK * .85 + edgeGlow * .3) * lA.y * lTint * (.4 + h * 1.2);');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = lRamp(h * (1. - crustK * .6) + edgeGlow * .2) * (1. - crustK * .5) * lA.y * lTint;');
   }, uni);
   const mesh = new THREE.Mesh(g, mat); mesh.name = 'lava'; mesh.userData.noGi = true; mesh.receiveShadow = false;
   F.root.add(mesh);
@@ -139,7 +143,7 @@ export function createLava(R, F, K, o = {}) {
       if (P3) p = spline(P3, (i + .5) / n);
       else { const a = i * 2.4, q = n === 1 ? 0 : .3; p = [(box[0] + box[2]) / 2 + Math.cos(a) * W * q, y0, (box[1] + box[3]) / 2 + Math.sin(a) * D * q]; }
       const r = clamp(size / Math.sqrt(n), 8, 40);
-      lamps.push(R.addLight({ pos: [p[0], p[1] + Math.min(4, r * .2), p[2]], color: o.color ?? '#ff5a18', intensity: (o.intensity ?? 1) * r * r * .12, range: r * 1.6, flicker: .25, halo: 1.5 }));
+      lamps.push(R.addLight({ pos: [p[0], p[1] + Math.min(4, r * .2), p[2]], color: o.color ?? '#ff5a18', intensity: (o.intensity ?? 1) * r * r * .06, range: r * 1.6, flicker: .25, halo: .6 }));
     }
   }
   const hz = lvl >= 2 ? F.hazeHandle(6) : null;
@@ -168,7 +172,7 @@ export function createLava(R, F, K, o = {}) {
       const reach = 40 + Math.max(0, cam.y - H.y), area = clamp(W * D / 600, .25, 1.5), dy = mesh.position.y;
       K.keep = true;
       for (acc += dt * 16 * dens * area; acc >= 1; acc--) { const p = spot(reach); if (p) ember(K, p[0], p[1] + dy, p[2], 3 * S, 3, 4); }
-      for (sacc += dt * 1.6 * dens * area; sacc >= 1; sacc--) { const p = spot(reach * 1.5); if (p) { const m = plume(K, p[0], p[1] + dy + 1, p[2], 3.5 * S, '#4a3c3c', .22, 2, 8); m.r = .5; m.g = .16; m.b = .08; m.r1 = .07; m.g1 = .06; m.b1 = .065; } }
+      for (sacc += dt * 1.6 * dens * area; sacc >= 1; sacc--) { const p = spot(reach * 1.5); if (p) { const m = plume(K, p[0], p[1] + dy + 1, p[2], 3.5 * S, '#4a3c3c', .14, 2, 8); m.r = .5; m.g = .25; m.b = .2; m.r1 = .3; m.g1 = .25; m.b1 = .27; } }
       if ((bacc -= dt * dens * area) <= 0) { bacc = K.rr(.6, 2); K.keep = false; H.burst(spot(reach), K.rr(.6, 1.4)); }
       K.keep = false;
       if (hz) { const f = R.camera.getWorldDirection(tmp); hz.set([clamp(cam.x + f.x * 20, box[0], box[2]), H.y + 3, clamp(cam.z + f.z * 20, box[1], box[3])], Math.min(12, size * .4)); }

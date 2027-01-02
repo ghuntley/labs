@@ -106,7 +106,9 @@ export async function createRenderer(canvas, o = {}) {
     set3(U.gSun, [lightDir.x, lightDir.y, lightDir.z], R.time);
     U.gSunCol.value.set(sunCol.r, sunCol.g, sunCol.b, 1);
     set3(U.gAmb, amb.sky, L.wet); set3(U.gGnd, amb.ground, floorY);
-    set3(U.gFog, L.fogC, L.fogD); U.gFog2.value.set(floorY + L.fogH, L.fogK, L.fogStart, L.fogMax);
+    // fog thickens without bound below its base, so a lava pit lowers the base
+    const fogY = R.underY !== undefined && R.env.floor === undefined ? Math.min(floorY, R.underY) : floorY;
+    set3(U.gFog, L.fogC, L.fogD); U.gFog2.value.set(fogY + L.fogH, L.fogK, L.fogStart, L.fogMax);
     set3(U.gFogSun, L.glowC.map(v => v * L.fogSun * .6), 6);
     set3(U.gFog3, L.mistC, L.mistD); U.gFog4.value.set(L.mistH, .6, 0, 0);
     const ch = TUNE.on.rim ? 1 : 0;
@@ -384,6 +386,7 @@ export async function createRenderer(canvas, o = {}) {
 
       U.gSun.value.w = R.time; sky.tick(R.time);
       if (R.underY !== undefined && R.look.underY == null) U.gUnder.value.w = R.underY;
+      if (R.underY !== undefined && R.env.floor === undefined) U.gFog2.value.x = Math.min(floorY, R.underY) + R.look.fogH;
       camera.updateMatrixWorld();
       const cut = !!f.cut || fresh;
       const L = R.look;

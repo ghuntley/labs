@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { U, NOISE_GLSL, UNIFORMS_GLSL, FOG_GLSL } from '../gfx/shared.js';
 import { GRID, SPR } from './atlas.js';
 import { TUNE } from './tune.js';
+import { FIRE_GLSL } from './shared.js';
 
 // shading
 export const LIT = 0, SMOKE = 1, FIRE = 2, GLOW = 3;
@@ -80,12 +81,7 @@ void main(){
 const FRAG = /* glsl */`
 uniform sampler2D tAtlas, tDepth; uniform vec4 uSoft; uniform float uTime;
 varying vec4 vC; varying vec4 vUv; varying vec4 vK; varying vec3 vL0, vL1, vL2, vFogC; varying vec4 vS; varying vec2 vFloor;
-vec3 ramp(float h){
-  h = clamp(h, 0., 1.2);
-  vec3 c = mix(vec3(.25, .02, 0.), vec3(1., .22, .02), smoothstep(0., .35, h));
-  c = mix(c, vec3(1., .55, .08), smoothstep(.3, .65, h));
-  return mix(c, vec3(1., .85, .45), smoothstep(.65, 1.05, h));
-}
+${FIRE_GLSL}
 void main(){
   vec4 t = texture2D(tAtlas, vUv.xy); float sh = floor(vK.y + .5);
   if (vK.x > 0.) t = mix(t, texture2D(tAtlas, vUv.zw), vK.x);
@@ -102,12 +98,12 @@ void main(){
   vec3 col; float add = vK.z;
   if (sh == 1.) col = vC.rgb * (vL0 * (.55 + .45 * t.g) + vL1 * t.r + vL2 * t.g + vS.rgb * t.b);
   else if (sh == 2.) {
-    float h = t.r * vC.r + (t.g - .6) * .25;
-    col = ramp(h) * vC.g * (.25 + h * h * 1.6) * vL0;
-    if (vC.b > .5) col = vC.b < 1.5 ? mix(vec3(.9, .45, .08), vec3(1., .9, .6), smoothstep(.2, 1., h)) * vC.g * (.2 + h * 1.3) * vL0   // golden magic
+    float h = (t.r * 1.25 - .12 + (t.g - .2) * .4) * vC.r;
+    col = fireRamp(h) * vC.g * vL0;
+    if (vC.b > .5) col = vC.b < 1.5 ? mix(vec3(1., .3, .02), vec3(2.4, 1.2, .25), smoothstep(.2, 1., h)) * vC.g * (.3 + h * .7) * vL0   // golden magic
       : vC.b < 2.5 ? mix(vec3(.1, .3, 1.), vec3(.7, .9, 1.), smoothstep(.2, 1., h)) * vC.g * (.2 + h * 1.3) * vL0
       : mix(vec3(.2, .8, .1), vec3(.85, 1., .6), smoothstep(.2, 1., h)) * vC.g * (.2 + h * 1.3) * vL0;
-    col = mix(col, vec3(.03, .025, .02), t.b * (1. - smoothstep(.1, .4, h)) * .8);
+    col = mix(col, vec3(.03, .025, .02), t.b * (1. - smoothstep(.05, .3, h)) * .7);
   }
   else col = vC.rgb * t.rgb * vL0;
   col = mix(col, vFogC * (1. - add), vS.w);

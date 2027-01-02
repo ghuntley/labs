@@ -54,7 +54,7 @@ export function createBridge(R, F, K, o = {}) {
           if (vBurn.x > 0.) { float n = texture2D(gNoise, vSUv * vec2(3., .8) + vBurn.y).g; float c = smoothstep(n - .2, n + .2, vBurn.x * 1.3);
             diffuseColor.rgb *= 1. - c * .85;
             float hot = c * (1. - smoothstep(.8, 1.4, vBurn.x)) * smoothstep(.35, .7, n + .15 * sin(gSun.w * 6. + vBurn.y * 40.));
-            totalEmissiveRadiance += vec3(1., .3, .04) * hot * 4.; }`);
+            totalEmissiveRadiance += vec3(1., .12, 0.) * hot * 2.; }`);
     });
   }
   const deck = new THREE.InstancedMesh(pg, wood, NP); deck.frustumCulled = false; deck.castShadow = lvl >= 1; deck.receiveShadow = true; deck.userData.noGi = true;
@@ -63,7 +63,7 @@ export function createBridge(R, F, K, o = {}) {
 
   // ropes: two under the deck, two handrails, optional middle ropes
   const ropeMat = R.material('rope', { scale: 1.5, pom: 0, color: o.ropeColor || '#d8c0a0' });
-  const sides = lvl >= 2 ? 6 : 4, rr = o.rope || .035;
+  const sides = lvl >= 2 ? 6 : 4, rr = o.rope || .045;
   const lines = [];
   const line = (side, up, rad) => { for (const part of [0, 1]) { const tb = new Tube(M, sides, ropeMat); tb.mesh.castShadow = lvl >= 2; root.add(tb.mesh); lines.push({ tb, side, up, rad, part, pts: new Float32Array(M * 3) }); } };
   for (const s of [-1, 1]) { line(s * (half - .12), -.1, rr * 1.3); if (rail) { line(s * (half + .08), rail, rr); if (lvl >= 1) line(s * (half + .02), rail * .5, rr * .6); } }

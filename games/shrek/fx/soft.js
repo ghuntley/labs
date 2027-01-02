@@ -111,7 +111,11 @@ export function createRope(R, F, o = {}) {
     nl = clamp(Math.round(len / (W * 1.25)), 2, 400);
     links = new THREE.InstancedMesh(chainLink(), mat, nl); links.frustumCulled = false; links.castShadow = R.q.level >= 2; links.receiveShadow = true; links.userData.noGi = true; root.add(links);
   } else { tube = new Tube(n, R.q.level >= 2 ? 6 : 4, mat); tube.mesh.castShadow = R.q.level >= 2; root.add(tube.mesh); }
-  const loadOff = o.offset || [0, 0, 0];
+  let loadOff = o.offset;
+  if (load && !loadOff) { // hang it by its top
+    load.updateWorldMatrix(true, true); const bb = new THREE.Box3().setFromObject(load);
+    loadOff = [0, bb.isEmpty() ? 0 : -(bb.max.y - load.getWorldPosition(new THREE.Vector3()).y), 0];
+  }
   if (load && !load.parent) root.add(load);
 
   const sample = (t, out) => { const f = clamp(t) * (n - 1), i = Math.min(n - 2, Math.floor(f)), u = f - i, a = i * 3, b = a + 3, p = V.p; return out.set(p[a] + (p[b] - p[a]) * u, p[a + 1] + (p[b + 1] - p[a + 1]) * u, p[a + 2] + (p[b + 2] - p[a + 2]) * u); };
@@ -130,7 +134,7 @@ export function createRope(R, F, o = {}) {
     if (load) {
       sample(hang ? 1 : o.at ?? .5, _p);
       if (hang) { sample(.85, q2); _y.subVectors(q2, _p).normalize(); load.quaternion.setFromUnitVectors(_up, _y); }
-      load.position.set(_p.x + loadOff[0], _p.y + loadOff[1], _p.z + loadOff[2]);
+      load.position.fromArray(loadOff).applyQuaternion(load.quaternion).add(_p);
       if (load.parent && load.parent !== root) load.parent.worldToLocal(load.position);
     }
   }
@@ -198,7 +202,7 @@ const CLOTH = {
   tent: { w: 3, h: 2.4, pin: 'tent', wind: .35, grav: .6, color: '#c8b48a', mat: 'linen', tent: true },
   tablecloth: { w: 2.2, h: 1.6, pin: 'none', wind: .15, grav: 1, color: '#f2eee4', mat: 'linen', flat: 0 },
   tapestry: { w: 2, h: 2.6, pin: 'top', wind: .2, grav: 1.2, color: '#3a4a7a', mat: 'cloth', art: 'banner' },
-  bunting: { w: 6, h: .4, pin: 'top', wind: 1.2, grav: .7, color: '#e04a4a', mat: 'cloth', bunting: true },
+  bunting: { w: 6, h: .4, pin: 'top', wind: 1.2, grav: .7, color: '#e04a4a', mat: 'cloth', bunting: true, art: 'bunting' },
 };
 export const CLOTHS = Object.keys(CLOTH);
 
@@ -210,7 +214,8 @@ function art(kind, color, color2) {
   const base = '#' + new THREE.Color(color).getHexString(), ink = color2 ? '#' + new THREE.Color(color2).getHexString() : '#e0b040';
   g.fillStyle = base; g.fillRect(0, 0, W, H); g.fillStyle = g.strokeStyle = ink;
   const r = random(hash(key));
-  if (kind === 'stripes') { g.fillStyle = color2 ? ink : '#f2ead8'; for (let i = 0; i < 8; i += 2) g.fillRect(i * 32, 0, 32, H); }
+  if (kind === 'bunting') { for (let i = 0; i < 16; i++) { g.fillStyle = [base, '#f0c040', '#4a80d0', '#60b060', '#e080c0'][i % 5]; g.fillRect(i * 16, 0, 16, H); } }
+  else if (kind === 'stripes') { g.fillStyle = color2 ? ink : '#f2ead8'; for (let i = 0; i < 8; i += 2) g.fillRect(i * 32, 0, 32, H); }
   else if (kind === 'flag') {
     g.fillRect(0, 0, W, 28); g.fillRect(0, H - 28, W, 28);
     g.beginPath(); g.moveTo(0, 60); g.lineTo(90, 128); g.lineTo(0, 196); g.fill();
@@ -229,7 +234,7 @@ function clothMat(R, C, o, w, h) {
   if (o.material?.isMaterial) return o.material;
   const color = o.color ?? C.color, lib = typeof o.material === 'string' ? o.material : C.mat;
   const map = o.map || (o.art !== false && (o.art || C.art) ? art(o.art || C.art, color, o.color2) : null);
-  if (!map || !R.shade) return R.material(lib, { color, side: 'double', pom: 0, vertexColors: !!C.bunting });
+  if (!map || !R.shade) return R.material(lib, { color, side: 'double', pom: 0 });
   const key = map.uuid + lib + w.toFixed(2) + h.toFixed(2); if (artMats.has(key)) return artMats.get(key);
   const m = R.material(lib, { color: '#ffffff', side: 'double', pom: 0, weather: 0, _fx: ++artN });
   R.shade(m, 'fxcloth', sh => {
@@ -246,7 +251,7 @@ export function createCloth(R, F, o = {}) {
   const res = [.3, .25, .18, .13, .1][R.q.level] * Math.max(1, Math.sqrt(w * h) / 2);
   let nx = clamp(Math.round(w / res), 4, 24), ny = clamp(Math.round(h / res), 3, 24);
   if (C.tent) nx += nx % 2;
-  if (C.bunting) { nx = Math.max(4, Math.round(w / (h * 1.1))) * 2; ny = 2; }
+  if (C.bunting) { nx = 47; ny = 2; }
   if (C.folds) nx = Math.max(nx, C.folds * 4 > 24 ? 24 : C.folds * 4);
   const N = (nx + 1) * (ny + 1), id = (i, j) => j * (nx + 1) + i;
 
@@ -254,12 +259,13 @@ export function createCloth(R, F, o = {}) {
   const rest = new Float32Array(N * 3), pin = o.pin || C.pin;
   const hoist = (pin === 'left') && o.anchor !== 'center';
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-    const u = i / nx, v = j / ny; let x = (u - .5) * w, y = -v * h, z = 0;
+    let u = i / nx; const v = j / ny; if (C.bunting) u = (Math.floor(i / 3) + (i % 3) / 2) / 16;
+    let x = (u - .5) * w, y = -v * h, z = 0;
     if (hoist) x = u * w;
     if (C.taper) y = -h / 2 + (y + h / 2) * (1 - C.taper * u);
     if (tail) y += Math.min(h * .18, w * .35) * (1 - Math.abs(u * 2 - 1)) * clamp((v - .7) / .3);
-    if (C.folds) z = Math.sin(u * C.folds * 6.283) * Math.min(.08, w / C.folds * .25);
-    if (C.cape) { const a = (u - .5) * 2.6, r = w * (.28 + v * .4); x = Math.sin(a) * r; z = -Math.cos(a) * r * .7 + w * .1; }
+    if (C.folds) z = Math.sin(u * C.folds * 6.283 + .8) * Math.min(.14, w / C.folds * .35);
+    if (C.cape) { const a = (u - .5) * 2.8, r = w * (.3 + v * .45) * (1 + .08 * Math.sin(u * 25) * v); x = Math.sin(a) * r; z = -Math.cos(a) * r * .7 + w * .1; }
     if (C.billow) z = Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * C.billow * w;
     if (C.flat !== undefined) { z = (v - .5) * h; y = -v * h * C.flat; if (C.flat) z = v * h; }
     if (C.tent) { const s = u * 2 - 1; x = s * w / 2; y = -Math.abs(s) * h; z = (v - .5) * (o.d || w * 1.2); }
@@ -293,9 +299,10 @@ export function createCloth(R, F, o = {}) {
   place();
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
     const k = id(i, j); if (pinned(i, j)) V.w[k] = 0;
+    if (C.bunting && i % 3 === 2) { if (j < ny) V.link(k, k + nx + 1); continue; }
     if (i < nx) V.link(k, k + 1); if (j < ny) V.link(k, k + nx + 1);
     if (i < nx && j < ny) { V.link(k, k + nx + 2, undefined, .5); V.link(k + 1, k + nx + 1, undefined, .5); }
-    if (i < nx - 1) V.link(k, k + 2, undefined, C.folds ? .3 : .15); if (j < ny - 1) V.link(k, k + 2 * (nx + 1), undefined, .15);
+    if (i < nx - 1 && !(C.bunting && i % 3)) V.link(k, k + 2, undefined, C.folds ? .8 : .15); if (j < ny - 1) V.link(k, k + 2 * (nx + 1), undefined, .15);
   }
   if (C.billow || C.tent || C.flat) for (const l of V.links) l.len *= 1.02;
   // tethers keep hanging cloth from stretching
@@ -305,20 +312,19 @@ export function createCloth(R, F, o = {}) {
   const cols = [...(o.colliders || o.collide || [])];
   if (kind === 'tablecloth' && !cols.length) { const tw = o.table?.[0] ?? w * .7, td = o.table?.[1] ?? h * .65; cols.push({ box: [pos.x, pos.y - .4, pos.z, tw, .8, td], yaw }); }
 
-  const g = new THREE.BufferGeometry(), uv = new Float32Array(N * 2), idx = [], colr = C.bunting ? new Float32Array(N * 3) : null;
-  const pal = ['#e04a4a', '#f0c040', '#4a80d0', '#60b060', '#e080c0'].map(c => new THREE.Color(c));
+  const g = new THREE.BufferGeometry(), uv = new Float32Array(N * 2), idx = [];
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
     const k = id(i, j); uv[k * 2] = i / nx * w; uv[k * 2 + 1] = j / ny * h;
-    if (colr) pal[Math.floor(i / 2) % 5].toArray(colr, k * 3);
+    if (C.bunting) uv[k * 2] = (Math.floor(i / 3) + .3 + (i % 3) * .2) / 16 * w;
     if (i < nx && j < ny) {
       if (C.tent) nx += nx % 2;
-  if (C.bunting) { if (j === 0 && i % 2 === 0) idx.push(k, id(i + 1, ny), k + 2); continue; }
+  if (C.bunting) { if (j === 0 && i % 3 === 0) idx.push(k, id(i + 1, ny), k + 2); continue; }
       idx.push(k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2);
     }
   }
   g.setAttribute('position', new THREE.BufferAttribute(V.p, 3).setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); if (colr) g.setAttribute('color', new THREE.BufferAttribute(colr, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(idx);
   const mesh = new THREE.Mesh(g, clothMat(R, C, o, w, h)); mesh.name = 'cloth:' + kind; mesh.frustumCulled = false;
   mesh.castShadow = R.q.level >= 2; mesh.receiveShadow = true; mesh.userData.noGi = true;

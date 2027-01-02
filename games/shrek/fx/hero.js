@@ -4,11 +4,12 @@ import * as THREE from '../vendor/three.module.min.js';
 import { U, NOISE_GLSL, UNIFORMS_GLSL, FOG_GLSL } from '../gfx/shared.js';
 import { v, vd, set, glow, smoke, fire, spark, ember, real, rgb, STRETCH, FLAT } from './kit.js';
 import { TUNE } from './tune.js';
+import { FIRE_GLSL } from './shared.js';
 
 const blend = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 const HEAD = NOISE_GLSL + UNIFORMS_GLSL + FOG_GLSL;
 const TAIL = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
-const RAMP = `vec3 ramp(float h){ h = clamp(h, 0., 1.2); vec3 c = mix(vec3(.3, .03, 0.), vec3(1., .2, .01), smoothstep(0., .35, h)); c = mix(c, vec3(1., .5, .05), smoothstep(.3, .65, h)); return mix(c, vec3(1., .82, .35), smoothstep(.65, 1.05, h)); }`;
+const RAMP = FIRE_GLSL;
 
 // ---------------------------------------------------------------- dragon breath
 let tubeGeo = null;
@@ -49,7 +50,7 @@ function jetMesh(R) {
         float ends = smoothstep(0., .04, vQ.z) * smoothstep(1., .7, vQ.z + (n1 - .5) * .3);
         float al = body * ends * uJ.w * smoothstep(.25, .6, n1 * .6 + n2 * .6 + .1);
         float h = .35 + face * .35 + fil * fil * .45 - vQ.z * .25;
-        vec3 c = ramp(h) * uK.x * (.3 + h * h * 1.4);
+        vec3 c = fireRamp(h) * uK.x;
         vec4 f = gFogAt(cameraPosition, vW);
         gl_FragColor = vec4(c * al * (1. - f.a), al * .35);${TAIL}
       }`,
@@ -81,7 +82,7 @@ function jet(K, E, dt) {
   E.hz?.set([end[0], end[1] + W, end[2]], W * 2.5 + 1);
   if (E.vol) {
     E.vol.visible = E.reach > .3 && E.k > .02; E.vol.position.set(E.x, E.y, E.z); E.vol.lookAt(end[0], end[1], end[2]);
-    const u = E.vol.material.uniforms; u.uJ.value.set(Math.max(.3, E.reach), .3 * s, W * (.4 + .6 * E.reach / len) * .8, E.k); u.uK.value.set(TUNE.fireGlow * .6 * E.F.expo(), 0, 0, 0);
+    const u = E.vol.material.uniforms; u.uJ.value.set(Math.max(.3, E.reach), .35 * s, W * (.4 + .6 * E.reach / len) * .9, E.k * .8); u.uK.value.set(TUNE.fireGlow * E.F.expo(), 0, 0, 0);
   }
   const landed = (hit || E.to) && E.reach >= len - .01;
   const gy = hit ? hit.pos[1] : E.to ? E.F.ground(E.to[0], E.to[1], E.to[2]) : -1e4;
@@ -91,8 +92,8 @@ function jet(K, E, dt) {
   while (E.acc >= 1) {
     E.acc--;
     const c = K.cone(d, TUNE.dragonSpread * .7), off = K.r() * dt * sp, life = T * K.rr(.95, 1.15) + .25;
-    const p = fire(K, E.x + d[0] * off, E.y + d[1] * off, E.z + d[2] * off, life, .7 * s, W * K.rr(1.8, 2.8) * fat, 1.15, 1, E.kind);
-    vd(p, c, sp * K.rr(.9, 1.1)); p.ease = 1; p.turb = 8 * s; p.fin = .03; p.fout = .3; p.spin *= 2;
+    const p = fire(K, E.x + d[0] * off, E.y + d[1] * off, E.z + d[2] * off, life + .2, 1 * s, W * K.rr(2.2, 3.4) * fat, 1.3, 1.15, E.kind);
+    vd(p, c, sp * K.rr(.9, 1.1)); p.ease = 1; p.turb = 10 * s; p.fin = .03; p.fout = .35; p.spin *= 2; p.anim = .8;
     if (hit && real(p)) {
       const hp = hit.pos;
       p.floor = ground ? gy : -1e4;
@@ -103,15 +104,15 @@ function jet(K, E, dt) {
         else { b.vx = -b.vx * .1 + (b.x - hp[0]) * 4; b.vy = 3; b.vz = -b.vz * .1 + (b.z - hp[2]) * 4; }
       };
     }
-    if (K.r() < .3) set(glow(vd(K.p('streak', E.x, E.y, E.z, T * .7, .3 * s, .6 * s), K.cone(d, .05), sp * 1.2), '#ffb050', 2.5, .6), { face: STRETCH, asp: .08, fin: .1 });
-    if (K.r() < .3) { const e = spark(K, E.x, E.y, E.z, K.cone(d, .25), sp * K.rr(.6, 1.1), T + K.rr(.2, .8), '#ffa040', 6, .06 * s); e.grav = 1; e.drag = 1; }
+    if (K.r() < .15) set(glow(vd(K.p('streak', E.x, E.y, E.z, T * .7, .3 * s, .6 * s), K.cone(d, .06), sp * 1.2), '#ff9020', 1.5, .5), { face: STRETCH, asp: .08, fin: .1 });
+    if (K.r() < .3) { const e = spark(K, E.x, E.y, E.z, K.cone(d, .25), sp * K.rr(.6, 1.1), T + K.rr(.2, .8), '#ffa040', 6, .1 * s); e.grav = 1; e.drag = 1; }
     if (K.r() < .1) { const m = K.rr(.5, 1) * len, k = smoke(K, E.x + d[0] * m, E.y + d[1] * m + W * .6, E.z + d[2] * m, K.rr(1.5, 2.5), W, W * 3.5, '#2a2624', .4); vd(k, d, 4); k.vy += 2.5; k.drag = 1; k.delay = m / sp; }
     if (K.r() < .12) set(glow(K.p('glow', E.x + d[0] * .6 * s, E.y + d[1] * .6 * s, E.z + d[2] * .6 * s, .15, 3 * s), '#ff9030', 1.2, .7), { fin: .2 });
     if (landed && K.r() < .4) {
-      const a = K.r() * 6.283, g = fire(K, end[0], end[1] + .5 * s, end[2], K.rr(.5, 1), W, W * K.rr(2, 3.2), 1.1, 1, E.kind);
-      v(g, Math.cos(a) * 7 * s, K.rr(1, 5) * s, Math.sin(a) * 7 * s); g.drag = 2.5; g.grav = -2.5; if (ground) g.floor = gy;
+      const a = K.r() * 6.283, g = fire(K, end[0], end[1] + .6 * s, end[2], K.rr(.6, 1.2), W * 1.3, W * K.rr(2.5, 4), 1.25, 1.1, E.kind);
+      v(g, Math.cos(a) * 7 * s, K.rr(1, 6) * s, Math.sin(a) * 7 * s); g.drag = 2.5; g.grav = -2.5; if (ground) g.floor = gy;
       if (K.r() < .3) ember(K, end[0], end[1] + .5, end[2], s * 3, 4, 1.5);
-      if (K.r() < .1) set(glow(K.p('glow', end[0], end[1] + W * .6, end[2], .3, W * 6), '#ff7020', .8, .6), { fin: .3 });
+      if (K.r() < .06) set(glow(K.p('glow', end[0], end[1] + W * .6, end[2], .3, W * 5), '#ff6010', .5, .6), { fin: .3 });
     }
   }
   if (landed && ground && !E.dying && (E.scorchT -= dt) <= 0) { E.scorchT = .6; E.F.decal('scorch', [hit.pos[0], E.F.ground(hit.pos[0], hit.pos[1] + .2, hit.pos[2]), hit.pos[2]], [0, 1, 0], { size: W * 4 + 1 }); }
@@ -119,14 +120,14 @@ function jet(K, E, dt) {
 
 // ---------------------------------------------------------------- transformation vortex
 const PALETTE = {
-  gold: { c: '#ffc860', hot: [1, .92, .7], mid: [1, .62, .18], kind: 1 },
-  sunset: { c: '#ff9a50', hot: [1, .8, .55], mid: [1, .38, .16], kind: 1, alt: '#ff70a0' },
-  sunrise: { c: '#ffe0b0', hot: [1, .97, .9], mid: [1, .7, .45], kind: 1, alt: '#a8d0ff' },
+  gold: { c: '#ffb840', hot: [2.4, 1.1, .2], mid: [1, .3, .02], kind: 1 },
+  sunset: { c: '#ff8a40', hot: [2.4, .8, .2], mid: [1, .15, .04], kind: 1, alt: '#ff70a0' },
+  sunrise: { c: '#ffd090', hot: [2.4, 1.5, .7], mid: [1, .45, .15], kind: 1, alt: '#a8d0ff' },
 };
 export function paletteOf(E) {
   const k = E.o.kind || E.o.style || (E.o.sunset ? 'sunset' : E.o.sunrise ? 'sunrise' : '');
   if (PALETTE[k]) return PALETTE[k];
-  if (E.c) { const c = rgb(E.c); return { c: E.c, mid: c, hot: c.map(x => .5 + x * .5), kind: c[2] > c[0] ? 2 : c[1] > c[0] * 1.2 ? 3 : 1 }; }
+  if (E.c) { const c = rgb(E.c); return { c: E.c, mid: c, hot: c.map(x => .4 + x * 2), kind: c[2] > c[0] ? 2 : c[1] > c[0] * 1.2 ? 3 : 1 }; }
   return PALETTE.gold;
 }
 
@@ -134,7 +135,7 @@ let ribbonGeo = null;
 function ribbons() {
   if (ribbonGeo) return ribbonGeo;
   // several helical strips; position = (t along strip, side -1..1, strip index)
-  const P = [], I = [], N = 48, S = 7;
+  const P = [], I = [], N = 56, S = 12;
   for (let s = 0; s < S; s++) for (let i = 0; i <= N; i++) {
     const b = P.length / 3; P.push(i / N, -1, s, i / N, 1, s);
     if (i < N) I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
@@ -155,7 +156,7 @@ function vortex(R, pal, dir) {
         float a = s * 2.4 + t * turns * 6.283 * uD + tm * (3.2 + h * 2.);
         float prof = .75 + .45 * sin(t * 3.1416) + .25 * (1. - t) * (1. - t);
         float r = uV.x * prof * (.8 + h * .5) * (1. + .08 * sin(t * 9. + uV.w * 5. + s));
-        float w = uV.y * (.05 + .06 * fract(s * .37)) * sin(t * 3.1416);
+        float w = uV.y * (.04 + .1 * fract(s * .37)) * sin(t * 3.1416);
         vec3 p = vec3(cos(a) * (r + side * w * .4), t * uV.y + side * w, sin(a) * (r + side * w * .4));
         vQ = vec3(t, side, s);
         vec4 wp = modelMatrix * vec4(p, 1.); vW = wp.xyz;
@@ -167,10 +168,10 @@ function vortex(R, pal, dir) {
         vec2 q = vec2(vQ.x * 1.5 - uV.w * .9 + vQ.z * .31, vQ.y * .12 + vQ.z * .17);
         float n = texture2D(gNoise, q).r, n2 = texture2D(gNoise, q * vec2(2., 1.5) + n * .2).g;
         float edge = 1. - abs(vQ.y);
-        float al = smoothstep(.0, .8, edge) * smoothstep(.35, .75, n * .7 + n2 * .6) * smoothstep(0., .12, vQ.x) * smoothstep(1., .6, vQ.x) * uV.z;
-        vec3 c = mix(uA, uB, smoothstep(.3, 1., edge * n2 * 1.6)) * ${TUNE.magicGlow.toFixed(1)};
+        float al = edge * edge * smoothstep(.4, .85, n * .7 + n2 * .6) * smoothstep(0., .12, vQ.x) * smoothstep(1., .6, vQ.x) * uV.z;
+        vec3 c = mix(uA, uB, smoothstep(.3, 1., edge * n2 * 1.6)) * ${TUNE.magicGlow.toFixed(2)};
         vec4 f = gFogAt(cameraPosition, vW);
-        gl_FragColor = vec4(c * al * (1. - f.a), al * .15);${TAIL}
+        gl_FragColor = vec4(c * al * (1. - f.a), al * .4);${TAIL}
       }`,
   });
   const mesh = new THREE.Mesh(ribbons(), m); mesh.frustumCulled = false; mesh.renderOrder = 9; mesh.userData.noGi = true;
@@ -202,13 +203,13 @@ function swirl(K, E, dt) {
     const cc = pal.alt && K.r() < .35 ? pal.alt : c;
     let p, lift, shrink, ph, y0;
     if (r < .55) { p = glow(K.p(K.r() < .45 ? 'sparkle' : 'core', cx, cy, cz, K.rr(.8, 1.6), K.rr(.12, .3) * sc, .03), cc, 5); p.twinkle = 20; ph = K.r() * 6.283; y0 = K.r() * H * .5; lift = H * 1.3; shrink = .2; }
-    else if (r < .85) { p = fire(K, cx, cy, cz, K.rr(.7, 1.2), .6 * sc, 1.3 * sc, 1, .5, pal.kind); p.add = 1; p.a = .45 * grow; ph = arm + E.t * 5 * E.spin; y0 = .2; lift = H * 1.3; shrink = .35; }
+    else if (r < .85) { p = fire(K, cx, cy, cz, K.rr(.7, 1.2), .7 * sc, 1.5 * sc, 1, 1, pal.kind); p.add = .5; p.a = .5 * grow; ph = arm + E.t * 5 * E.spin; y0 = .2; lift = H * 1.3; shrink = .35; }
     else { p = glow(K.p('wisp', cx, cy, cz, 1, .7 * sc, 1 * sc), cc, 1.6, .5 * grow); p.asp = 1.8; ph = arm + E.t * 5 * E.spin; y0 = H * .2; lift = H; shrink = .2; }
     if (!real(p)) break;
     p.fn = (q, h, u) => { const an = ph + q.t * sp, rr = rad * (1 - shrink * u) * (1 + .25 * Math.sin(u * 3.14)); q.x = E.cx + Math.cos(an) * rr; q.z = E.cz + Math.sin(an) * rr; q.y = E.cy + y0 + u * lift; };
     p.fn(p, 0, 0);
     if (K.r() < .03) set(glow(K.p('ring_soft', cx, cy + .06, cz, 1, R, R * 5), c, 1.5, .6), { face: FLAT, ease: 2, fin: .1, fout: .8 });
-    if (K.r() < .06) set(glow(K.p('glow', cx, cy + H * .55, cz, .6, H * 2), c, .7 * grow, .6), { fin: .4, fout: .6 });
+    if (K.r() < .05) set(glow(K.p('glow', cx, cy + H * .55, cz, .6, H * 2), c, .4 * grow, .6), { fin: .4, fout: .6 });
     if (K.r() < .02) set(glow(K.p('rays', cx, cy + H * .55, cz, .8, H * 1.5, H * 2.6), c, .8 * grow, .5), { fin: .4, fout: .6, rot: K.r() * 6, spin: .5 });
     if (K.r() < .04) { const m = smoke(K, cx, cy + .3, cz, 1.6, .8 * sc, 2.2 * sc, '#fff0d0', .25); const an = K.r() * 6.283; v(m, Math.cos(an) * 2.5, .2, Math.sin(an) * 2.5); m.floor = cy; }
   }

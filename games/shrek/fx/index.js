@@ -110,9 +110,9 @@ export async function createFx(R) {
       if (a?.effects?.dizzy && figOf(a)?.fx?.dizzy) return;
       if (a && halos.get(a) > time) return;
       if (a) halos.set(a, time + sec * .8);
-      const hs = (a?.headSize || .3) * e.s, c = [e.x, e.y + hs * .6, e.z], n = 5;
+      const hs = Math.max(.22, a?.headSize || .3) * e.s, c = [e.x, e.y + hs * .6, e.z], n = 5;
       for (let i = 0; i < n; i++) {
-        const p = toon(K.p('star', c[0], c[1], c[2], sec, hs * .9), e.c || '#ffd83a', 1.4);
+        const p = toon(K.p('star', c[0], c[1], c[2], sec, hs * 1.1), e.c || '#ffd83a', 1.4);
         set(p, { fin: .08, fout: .2, spin: 4, soft: false });
         p.fn = q => { if (a && !a.gone) headOf(a, c); const t = q.t * 5 + i * 6.283 / n, pop = Math.min(1, q.t * 6); q.x = c[0] + Math.cos(t) * hs * 1.3 * pop; q.z = c[2] + Math.sin(t) * hs * 1.3 * pop; q.y = c[1] + hs * .3 + Math.sin(t * 2) * hs * .15; };
         p.fn(p);
@@ -174,7 +174,7 @@ export async function createFx(R) {
     if (E.o.light === undefined && E.D.fire && !E.o.actor && R.lights?.list?.some(l => l.flicker && !l.d.fx && Math.hypot(l.l.position.x - E.x, l.l.position.y - E.y - .5, l.l.position.z - E.z) < 1.8 * Math.max(1, E.s))) return;
     const c = E.c != null ? rgb(E.c) : rgb(L[0]), k = (typeof E.o.light === 'number' ? E.o.light : 1) * Math.min(4, E.s * E.s < 1 ? Math.max(.4, E.s) : E.s);
     E.lampI = L[1] * k;
-    E.lamp = R.addLight({ pos: [E.x, E.y + L[3] * E.s, E.z], color: new THREE.Color(...c), intensity: E.lampI, range: L[2] * clamp(Math.sqrt(E.s), .6, 2.5), flicker: E.D.fire ? (E.name === 'candle' ? .4 : 1) : .3, dynamic: !!(E.o.actor || E.o._timed || E.D.prio), priority: E.D.prio || 1, fx: true });
+    E.lamp = R.addLight({ pos: [E.x, E.y + L[3] * E.s, E.z], color: new THREE.Color(...c), intensity: E.lampI, range: L[2] * clamp(Math.sqrt(E.s), .6, 2.5), flicker: E.D.fire ? (E.name === 'candle' ? .4 : 1) : .3, dynamic: !!(E.o.actor || E.o._timed || E.D.prio), priority: E.D.prio || 1, halo: .5, fx: true });
   }
   function run(E, dt) {
     const D = E.D; K.keep = E.keep;
