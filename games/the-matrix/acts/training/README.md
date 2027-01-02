@@ -10,8 +10,11 @@ Chapters `pod`, `neb`, `construct`, `dojo`, `jump`, `red-dress`, `sentinel`, `cy
 | `hud.js` | Their HUD, arranged in the edge docks of `core/layout.js` |
 | `framing.js` | Recomposes scripted shots for portrait screens |
 | `crowd.js` | Deterministic pedestrian flow, and the scenery walkers that thicken it on screen |
+| `city.js`, `fields.js` | Generated scenery: the city around the jump towers, and the flight and layout of the fetus fields |
+| `broadcast.js` | Channels and timing of the Construct television |
+| `womb.js` | Solved poses for Neo's body inside the pod |
 | `sets/` | Pure set data. `own.js` holds the act's private sets |
-| `view/` | Set views. `kit.js` is the shared runtime |
+| `view/` | Set views. `kit.js` is the shared runtime, `pbr.js` the generated surfaces |
 | `models.js` | Small props and stand-ins for `neb` and `sentinel` |
 
 ## Shared sets
@@ -32,7 +35,7 @@ Steer a view for the current beat with `g.call('set', {...})`. Values reset at t
 
 ### `construct`
 - No fixed colliders. `chairs` adds two armchairs and a television; `guns` adds the non-solid `racks` prop with a clear aisle along Z (|x| < 1.6).
-- `tv` prop state: 0 off, 1 city, 2 ruins, 3 static, 4 towers. `g.call('set', { tv, appear: 0..1 })` overrides the channel and scales the furniture in.
+- `tv` prop state: 0 off, 1 city, 2 ruins, 3 static, 4 towers. `g.call('set', { tv, appear: 0..1 })` overrides the channel and scales the furniture in. `tvShot` holds one picture of the channel (city: 0 skyline, 1 crowd, 2 night traffic turning to code; towers: 0 towers, 1 fields).
 
 ### `dojo`
 - Hall x −11..9.5, z −7..7, ceiling 7 m, shrine in the +X wall. Posts at z = ±5, plus two flanking the shrine at x = 7. Extra anchors `shrine`, `entry`, `wall_n`, `wall_s`.
@@ -60,6 +63,15 @@ Mechanics in `play.js`: `struggle`, `steady`, `timing`, `lookAround`, `balance`,
 ### Portrait framing
 `framing.js` reads `g.aspect` and moves only the camera. Shots holding one to three people are reframed automatically: the camera swings round a pair, backs away and opens the lens. Two-shots from `cover()` become a deeper over-the-shoulder composition. To direct it, pass `{ tall: [a, b] }`, `{ tall: { keep, swing, pull, widen } }`, `{ tall: { pos, look, fov } }` or `{ tall: false }` to `shot()`, or call `hold(g, …)` after `g.cam.drive`.
 
+## Rendering
+
+- `view/pbr.js` bakes tileable PBR sets (chitin, hose, iron, plating, membrane, flesh, soil, gunk, asphalt, bark, leaf, paper, ripple). `surface(kind, { color, rough, metal, tile, pom, cut, finish, hook })` returns a standard material for UVs in metres. Kinds with relief pack height into the normal map's blue channel and set `userData.pom` for `relief/`. `extend()` adds shader code after the stock chunks and leaves those in place.
+- `finish.sss` or `scatter()` adds subsurface scattering. The shared finish does it where the renderer offers it; otherwise a pass of our own does.
+- Every set scales weathering, imperfections and edge wear with `env.finish`.
+- `S.beam(pos, target, o)` in `view/kit.js` places an `R.addVolume` shaft. List the most important first: lower tiers and phones keep only the first few.
+- `view/decals.js` draws the decal atlases. Builders place decals, seamed plating, trim and clutter with `dress.py`. Groups named `fine<tier>` and `clutter<tier>` appear from that tier up and are merged into the static meshes.
+- `spots.mjs` records anchors and props so builders keep clutter off them. Rerun it and rebuild after moving one.
+
 ## Tests and tools
 
 ```
@@ -71,5 +83,8 @@ node tests/the-matrix/training/shots.mjs list.json outdir [--size 390x844] [--to
 node tests/the-matrix/training/audit.mjs [chapter]        # obstructed or cramped shots
 node tests/the-matrix/training/spar.mjs novice 1 [touch]  # dojo lesson pacing
 sh tests/the-matrix/training/build.sh [core dojo ...]
+node tests/the-matrix/training/tv.mjs                     # recapture the television pictures
 node tests/the-matrix/training/occluders.mjs              # after rebuilding interiors
+node tests/the-matrix/training/spots.mjs                  # after moving anchors or props
+python3 tests/the-matrix/training/decals.py               # repaint the decal atlases (numpy, scipy, Pillow)
 ```

@@ -39,12 +39,14 @@ const out = await page.evaluate(async () => {
     ok(V.set.cache === true && typeof V.set.resume === 'function', `${id} opts into caching`);
     g.call('set', dirty); mess(g); await T.step(0.5, 6);
     if (Object.keys(dirty).length) ok(snap() !== before, `${id} reacts to g.call('set')`);
+    if (id === 'construct') { const u = V.set.S.mats.tv.uniforms; ok(u.tAtlas.value.image?.width > 256, 'television pictures are loaded'); ok(u.uState.value.x > 0.9, 'television is on'); }
     await g.stage('greybox'); await T.step(0.1, 1);
     ok(!root.parent, `${id} is stashed`);
     await g.stage(id, { variant }); await T.step(0.1, 2);
     ok(V.root === root, `${id} is reused`);
     const after = snap(); let d = 0; while (d < after.length && after[d] === before[d]) d++;
     ok(after === before, `${id} state is reset${after === before ? '' : `: ${before.slice(d - 40, d + 60)} -> ${after.slice(d - 40, d + 60)}`}`);
+    if (id === 'construct') ok(V.set.S.mats.tv.uniforms.uState.value.x === 0, 'television is off again');
     ok(others() === kids, `${id} leaves nothing behind in the scene`);
     // A call made in the same frame a new beat starts must survive the per-beat reset.
     if (Object.keys(dirty).length) { g.clearBeat(); g.call('set', dirty); await T.step(0.5, 6); ok(snap() !== before, `${id} keeps a call made at beat start`); }
