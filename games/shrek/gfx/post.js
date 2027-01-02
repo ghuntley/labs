@@ -63,7 +63,7 @@ void main(){
     vis += pl * .25 * ((cosN + 2. * h1 * sin(nA) - cos(2. * h1 - nA)) + (cosN + 2. * h2 * sin(nA) - cos(2. * h2 - nA)));
   }
   vis = clamp(vis / float(SLICES), 0., 1.);
-  vis = mix(1., pow(vis, 1.3), uAo.y * (1. - smoothstep(60., 140., z)));
+  vis = clamp(mix(1., pow(vis, 1.3), uAo.y * (1. - smoothstep(60., 140., z))), 0., 1.);
   gi *= 1. / float(SLICES * 4);
   // contact shadows toward the sun
   float cs = 1.;
@@ -122,7 +122,10 @@ void main(){
       s += v * gDappleAt(p) * den * (.4 + 1.2 * f);
     }
     s *= len / float(VSTEPS);
-    acc += uVolC * s * uVol.x * (phase(mu, .6) * 2.2 + .05);
+    // forward scattering is capped so that looking into a low sun never whites out the frame
+    vec3 sc2 = uVolC * s * uVol.x * (min(phase(mu, .6), .3) * 2.2 + .05);
+    float pk = max(sc2.r, max(sc2.g, sc2.b));
+    acc += sc2 / (1. + pk / ${TUNE.volMax.toFixed(2)});
   }
   #endif
   // authored shafts: soft cones integrated along the view ray
@@ -384,7 +387,7 @@ export function createPost(renderer) {
     const useAo = level >= 2 && on.ao;
     if (useAo) {
       const q = P.ao.uniforms; q.tColor.value = src;
-      q.uAo.value.set(TUNE.aoRadiusM, TUNE.aoStrength, on.contact ? .55 * L.shadow * Math.min(1, L.sunI / 2) : 0, TUNE.contactShadowM);
+      q.uAo.value.set(TUNE.aoRadiusM * (L.ao > 1 ? 1 + (L.ao - 1) : 1), TUNE.aoStrength * (L.ao ?? 1), on.contact ? .55 * L.shadow * Math.min(1, L.sunI / 2) : 0, TUNE.contactShadowM);
       q.uSunV.value.copy(f.sunDir).transformDirection(camera.matrixWorldInverse);
       draw(P.ao, T.ao); blur(T.ao, T.ao2);
     }
@@ -405,7 +408,7 @@ export function createPost(renderer) {
     const haze = level >= 2 && f.haze.length;
     if (useAo || useVol || haze) {
       const q = P.comp.uniforms; q.tColor.value = src; q.tAo.value = T.ao.texture; q.tVol.value = T.vol.texture;
-      q.uK.value.set(useAo ? 1 : 0, on.bounce ? TUNE.bounceStrength : 0, useVol ? 1 : 0, 0); q.uTime.value = f.time;
+      q.uK.value.set(useAo ? 1 : 0, on.bounce ? TUNE.bounceStrength * (L.bounce ?? 1) : 0, useVol ? 1 : 0, 0); q.uTime.value = f.time;
       for (let i = 0; i < 4; i++) { const h = f.haze[i]; if (h) q.uHaze.value[i].copy(h); else q.uHaze.value[i].set(0, 0, 0, 0); }
       draw(P.comp, T.comp); col = T.comp.texture;
     }

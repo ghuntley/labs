@@ -2,7 +2,7 @@
 import { castInfo, CLIPS } from './vocab.js';
 import { TUNE } from './tune.js';
 import { EYES } from '../anim/eyes.js';
-import { clamp, flat, dist, heading, turn, toward, follow, offset, ahead, angle, sub, unit, along, mix3, length } from './math.js';
+import { clamp, mix, flat, dist, heading, turn, toward, follow, offset, ahead, angle, sub, unit, along, mix3, length } from './math.js';
 
 let serial = 0;
 export const clipInfo = (name, extra) => extra?.[name] || CLIPS[name] || { dur: 1, loop: false, hold: false, upper: false, hit: 0.45, unknown: true };
@@ -168,15 +168,71 @@ export class Actor {
   pose(clip) { if (clip && this.g.clip(clip).unknown) clip = 'idle'; this.stance = clip || 'idle'; return this; }
   emote(face, w = 1) { this.face = face || 'neutral'; this.faceW = w; return this; }
   hold(prop, socket) { socket ||= this.info.rig === 'biped' ? 'handR' : 'mouth'; if (prop) this.held[socket] = prop; else delete this.held[socket]; return this; }
+  // Lay a hand on someone or something and keep it there. hand: 'handR' | 'handL' | 'both' | 'near'.
+  // target: an actor, a prop, a point, or null to let go. part: head brow cheek chin neck shoulder arm elbow hand chest belly waist back hip;
+  // on creatures head muzzle cheek chin neck back side chest belly tail; on props 'top'. { w, grip, at: [right, up, fwd], side, lean }
+  touch(hand, target, part, o = {}) {
+    if (part && typeof part === 'object') { o = part; part = o.part; }
+    const t = target == null ? null : Array.isArray(target) ? [...this.g.spot(target).pos] : typeof target === 'string' ? this.g.actor(target) || this.g.props?.get(target) : target;
+    if (hand === 'near') hand = t ? this.nearHand(t.pos || t) : 'both';
+    const R = { ...this.reach };
+    for (const h of hand === 'both' ? ['handL', 'handR'] : [hand]) {
+      if (R[h]?.link) { const b = R[h].on; b.reach = { ...b.reach }; delete b.reach['hand' + R[h].other]; }
+      if (!t) { delete R[h]; continue; }
+      R[h] = Array.isArray(t) ? t : { on: t, part, w: o.w ?? 1, grip: o.grip, at: o.at, side: o.side, lean: o.lean };
+    }
+    this.reach = R; return this;
+  }
+  nearHand(p) { return (p[0] - this.pos[0]) * Math.cos(this.yaw) - (p[2] - this.pos[2]) * Math.sin(this.yaw) > 0 ? 'handL' : 'handR'; }
+  // Hold hands with someone, or let go with clasp(null). { both, w, low }
+  clasp(other, o = {}) {
+    const R = { ...this.reach };
+    for (const h in R) if (R[h]?.part === 'clasp') { const b = R[h].on; if (b.reach) { b.reach = { ...b.reach }; delete b.reach['hand' + R[h].other]; } delete R[h]; }
+    this.reach = R; if (!other) return this;
+    const b = this.g.actor(other); if (!b) return this;
+    const mine = o.both ? ['handL', 'handR'] : [o.hand || this.nearHand(b.pos)];
+    b.reach = { ...b.reach };
+    const facing = Math.abs(angle(this.yaw - b.yaw)) > Math.PI / 2;
+    for (const h of mine) {
+      const k = o.both ? (facing ? (h === 'handL' ? 'handR' : 'handL') : h) : b.nearHand(this.pos);
+      // Both ends share one weight, so easing either eases the pair.
+      const link = { w: o.w ?? 1 }, G = { part: 'clasp', low: o.low, grip: 0.6, link, get w() { return link.w; }, set w(v) { link.w = v; } };
+      R[h] = Object.assign(Object.create(G), { on: b, other: k[4] }); b.reach[k] = Object.assign(Object.create(G), { on: this, other: h[4] });
+    }
+    return this;
+  }
+  // How far apart to stand, centre to centre, to lay hands on someone.
+  reachGap(other) {
+    const b = typeof other === 'string' ? this.g.actor(other) : other; let theirs = b.r;
+    // A four-legged body is longer than it is wide.
+    if (b.info.build === 'quad') { const c = Math.cos(heading(b.pos, this.pos) - b.yaw); theirs = mix(b.r * 0.7, c > 0 ? b.info.eye[1] * b.k + b.headSize * 0.3 : b.r * 1.2, Math.abs(c)); }
+    return (this.r + theirs) * 0.95 + this.h * this.size * 0.09;
+  }
+  // Walk up close enough to touch someone and face them.
+  closeIn(other, o = {}) {
+    const b = this.g.actor(other); if (!b) return Promise.resolve(false);
+    const gap = o.gap ?? this.reachGap(b), yaw = o.yaw ?? heading(b.pos, this.pos), to = offset(b.pos, yaw, 0, 0, gap);
+    if (flat(this.pos, to) < 0.15) { this.turn(b); return Promise.resolve(true); }
+    return this.go(to, { avoid: false, speed: o.speed, run: o.run, direct: o.direct }).then(ok => { this.turn(b); return ok; });
+  }
   fx(name, v = 1) { if (v) this.effects[name] = v; else delete this.effects[name]; return this; }
   show(v = true) { this.visible = v; return this; }
   wear(costume) { const info = castInfo(`${this.who}:${costume}`); if (!info.looks.includes(costume)) this.g.warn(`unknown costume ${this.who}:${costume}`); this.costume = costume; this.measure(info); return this; }
   // Ride on or be carried by another actor. at: [right, up, fwd] in the carrier's frame.
   attach(carrier, o = {}) {
-    if (!carrier) { if (this.mount) { this.mode = this.mount.mode; this.mount = null; this.pitch = this.roll = 0; } return this; }
+    if (!carrier) { if (this.mount) { const c = this.mount.on; for (const h in c.reach) if (c.reach[h]?.held && c.reach[h].on === this) { c.reach = { ...c.reach }; delete c.reach[h]; } this.mode = this.mount.mode; this.mount = null; this.pitch = this.roll = 0; } return this; }
     const c = this.g.actor(carrier); this.stop(); this.leader = null;
     const seat = c.info.seats?.[o.socket] || c.info.seat || [c.h * 0.8, 0];
-    this.mount = { on: c, at: o.at || [0, seat[0] * c.k, seat[1] * c.k], yaw: o.yaw || 0, socket: o.socket || 'seat', snap: !o.at || !!o.socket, mode: this.mount?.mode || this.mode };
+    let at = o.at || [0, seat[0] * c.k, seat[1] * c.k];
+    const held = (o.hold === 'arms' || o.hold === 'under') && this.info.rig !== 'biped';
+    if (held) {
+      // A creature cradled in front, or tucked under the right arm.
+      const ch = c.h * c.size, under = o.hold === 'under';
+      at = o.at || (under ? [c.r * 1.1, ch * 0.38, 0.05] : [0, ch * 0.46, c.r + this.r * 0.45]);
+      c.reach = { ...c.reach, ...(under ? { handR: { on: this, part: 'side', side: 'R', w: 1, grip: 0.5, lean: false, held: true } } : { handL: { on: this, part: 'belly', w: 1, grip: 0.4, lean: false, held: true }, handR: { on: this, part: 'belly', w: 1, grip: 0.4, lean: false, held: true } }) };
+      o = { yaw: under ? 0 : -Math.PI / 2, pose: 'carried', ...o };
+    }
+    this.mount = { on: c, at, yaw: o.yaw || 0, socket: o.socket || 'seat', snap: !(o.at || held) || !!o.socket, mode: this.mount?.mode || this.mode };
     this.mode = 'fixed'; if (o.pose) this.pose(o.pose); this.ride(); return this;
   }
   ride() { const m = this.mount; this.pos = m.socket === 'mouth' && m.on.info.neck && m.snap ? m.on.eye : m.on.at(...m.at); this.yaw = m.on.yaw + m.yaw; this.speed = 0; }
@@ -187,7 +243,7 @@ export class Actor {
     return a.loop ? Promise.resolve(true) : this.g.later(done => { a.done = done; });
   }
   halt() { this.act?.done?.(false); this.act = null; return this; }
-  remove() { this.stop(); this.halt(); this.gone = true; if (this.g.actors.get(this.id) === this) this.g.actors.delete(this.id); }
+  remove() { this.stop(); this.halt(); for (const p of [...(this.carried || [])]) p.carry(null); this.gone = true; if (this.g.actors.get(this.id) === this) this.g.actors.delete(this.id); }
 
   update(dt) {
     dt *= this.rate;

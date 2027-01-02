@@ -225,3 +225,24 @@ test('chasers in the way step aside and orbits work round a point', async () => 
   g.input.y = 1; g.input.press('run'); await g.advance(360);
   assert.equal(g.state, 'play'); assert.ok(g.vars.free); assert.ok(g.actor('guard').solid);
 });
+test('carried props follow their bearer until released', async () => {
+  const g = await manual(async g => { const s = g.add('shrek', [0, 0, 0, 0]); const p = g.addProp('box', { at: [3, 3], size: [0.5, 0.5, 0.5], solid: true }); p.carry(s); await s.closeIn(g.add('donkey', [0, 0, 6, Math.PI])); g.vars.there = true; return forever(g); }, 'meadow');
+  await g.advance(400); const s = g.actor('shrek'), p = g.props.get('box');
+  assert.ok(g.vars.there && !p.col && p.pos[2] > s.pos[2] && Math.abs(s.distTo('donkey') - s.reachGap('donkey')) < 0.3);
+  await Promise.all([p.to({ pos: [0, 0, 0] }, 0.2), g.advance(30)]); assert.equal(p.carrier, null); assert.ok(p.col);
+  const d = g.actor('donkey').attach(s, { hold: 'under' }); assert.ok(s.reach.handR); d.attach(null); assert.deepEqual(s.reach, {});
+});
+test('brawls are framed from the side, vary their blows and answer a dodge', async () => {
+  const g = await manual(g => { g.hero('shrek', [0, 0, 0, 0], { kit: 'ogre' }); return g.brawl({ foes: [{ type: 'dummy', at: [0, 0, 2], hp: 5000 }] }); }, 'meadow');
+  await g.advance(2); const p = g.player, f = g.sys.fighters[0]; g.cam.idle = 5; await g.advance(180);
+  const off = Math.abs(Math.atan2(f.pos[0] - p.pos[0], f.pos[2] - p.pos[2]) - g.cam.yaw); assert.ok(off > TUNE.fightSideRad * 0.7, String(off));
+  const seen = new Set(); for (let i = 0; i < 60; i++) { g.input.tap('hit'); await g.advance(8); if (p.f.move) seen.add(p.f.move.clip); }
+  assert.ok(seen.size >= 5, [...seen].join());
+  await g.advance(120); p.f.counter = g.clock + 1; g.input.tap('hit'); await g.advance(3); assert.ok(p.f.move.heavy);
+});
+test('a hip throw and a heavy knockout put foes back on the ground', async () => {
+  const g = await manual(g => { g.hero('fiona', [0, 0, 0, 0], { kit: 'kungfu' }); return g.brawl({ foes: [{ type: 'dummy', at: [0, 0, 1.5], hp: 500 }, { type: 'dummy', at: [6, 0, 6], hp: 500 }] }); }, 'meadow');
+  await g.advance(2); const [f, o] = g.sys.fighters, y = f.pos[1];
+  g.input.press('grab'); await g.advance(90); assert.ok(f.hp < f.maxHp && f.mode === 'walk' && Math.abs(f.pos[1] - y) < 0.1);
+  g.sys.hurt(o, 1e4, g.player, { heavy: true }); await g.advance(10); assert.ok(o.pos[1] > y + 0.2); await g.advance(60); assert.ok(Math.abs(o.pos[1] - y) < 0.1 && o.mode === 'walk');
+});

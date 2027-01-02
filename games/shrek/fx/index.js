@@ -105,6 +105,16 @@ export async function createFx(R) {
       S.timed('dragon_fire', { pos: from, to, scale: s, speed }, dur);
       S.after(.1, done);
     },
+    playing: () => !!R.g && !R.g.cine && !!R.g.player,
+    // How much of a fire burst to show at a spot: less on top of a jet or a burst that just happened.
+    burstShare(x, y, z) {
+      const near = (a, b, c) => Math.hypot(a - x, b - y, c - z) < 3;
+      let k = 1;
+      if (emitters.some(e => e.end && !e.dead && near(...e.end))) k = TUNE.fireBurstOnJet;
+      bursts = bursts.filter(b => time - b[3] < .8);
+      if (bursts.some(b => near(b[0], b[1], b[2]))) k = Math.min(k, .35);
+      bursts.push([x, y, z, time]); return k;
+    },
     halo(e, sec) {
       const a = e.o.actor || nearestActor(e.x, e.y, e.z);
       if (a?.effects?.dizzy && figOf(a)?.fx?.dizzy) return;
@@ -125,7 +135,7 @@ export async function createFx(R) {
     },
     lavaBurst(p, k) { for (const l of lavas) if (l.levelAt(p[0], p[2]) !== null) { l.burst([p[0], l.y, p[2]], k); return; } },
   };
-  let noChunks = false;
+  let noChunks = false, bursts = [], clearK = 0;
   const phys = createPhysics(R, S, rnd);
 
   // ------------------------------------------------------------ emitters
@@ -174,10 +184,10 @@ export async function createFx(R) {
     if (E.o.light === undefined && E.D.fire && !E.o.actor && R.lights?.list?.some(l => l.flicker && !l.d.fx && Math.hypot(l.l.position.x - E.x, l.l.position.y - E.y - .5, l.l.position.z - E.z) < 1.8 * Math.max(1, E.s))) return;
     const c = E.c != null ? rgb(E.c) : rgb(L[0]), k = (typeof E.o.light === 'number' ? E.o.light : 1) * Math.min(4, E.s * E.s < 1 ? Math.max(.4, E.s) : E.s);
     E.lampI = L[1] * k;
-    E.lamp = R.addLight({ pos: [E.x, E.y + L[3] * E.s, E.z], color: new THREE.Color(...c), intensity: E.lampI, range: L[2] * clamp(Math.sqrt(E.s), .6, 2.5), flicker: E.D.fire ? (E.name === 'candle' ? .4 : 1) : .3, dynamic: !!(E.o.actor || E.o._timed || E.D.prio), priority: E.D.prio || 1, halo: .5, fx: true });
+    E.lamp = R.addLight({ pos: [E.x, E.y + L[3] * E.s, E.z], color: new THREE.Color(...c), intensity: E.lampI, range: L[2] * clamp(Math.sqrt(E.s), .6, 2.5), flicker: E.D.fire ? (E.name === 'candle' ? .4 : 1) : .3, dynamic: !!(E.o.actor || E.o._timed || E.D.prio), priority: E.D.prio || 1, halo: E.D.halo ?? .5, fx: true });
   }
   function run(E, dt) {
-    const D = E.D; K.keep = E.keep;
+    const D = E.D; K.keep = E.keep; K.clear = !!D.clear || (!!D.fire && !E.o.fixed && !E.o.actor && !!E.o.size) || (!!D.fire && !E.o.actor && E.name !== 'candle' ? 2 : false);
     D.tick?.(K, E, dt);
     if (D.emit && !E.dying) {
       const rate = (typeof D.rate === 'function' ? D.rate(E) : D.rate) * (E.o.rate ?? 1) * Math.max(D.fire ? .5 : .3, K.q) * E.lod;
@@ -185,7 +195,7 @@ export async function createFx(R) {
       while (E.n >= 1 && guard--) { E.n--; D.emit(K, E); }
       if (guard <= 0) E.n = 0;
     }
-    K.keep = false;
+    K.keep = false; K.clear = false;
   }
   function begin(E) {
     E.live = true; place(E); lampFor(E);
@@ -317,6 +327,8 @@ export async function createFx(R) {
       if (o.actor && !o.pos) { E.x = o.actor.pos[0]; E.y = o.actor.pos[1] + (o.up || 0); E.z = o.actor.pos[2]; }
       if (o.actor && !o._timed && !o._auto) for (const e of [...emitters]) if (e.name === name && e.o.actor === o.actor && (e.o._timed || (e.o._auto && e.o.socket === o.socket))) finish(e);
       if (o.actor && o.socket && !o._auto) snuffed.get(o.actor)?.delete(o.socket);
+      // one mouth breathes one jet at a time
+      if (o.actor && D.solo) for (const e of emitters) if (e.name === name && e.o.actor === o.actor && !e.dying) { if (e.live) e.dying = true; else finish(e); }
       if (D.prio || o._timed) E.k = .05;
       obj.position.set(E.x, E.y, E.z); root.add(obj);
       emitters.push(E);
@@ -394,6 +406,19 @@ export async function createFx(R) {
         P.update(dt, time);
       }
       c.updateMatrixWorld();
+      // during play, big flames part in front of the hero
+      const hero = R.g?.player, want = TUNE.on.clear && hero && hero.visible !== false && !hero.gone && !R.g.cine ? 1 : 0;
+      clearK = dt > 0 && !R.capture ? clearK + clamp(want - clearK, -dt * TUNE.clearFadePerSec, dt * TUNE.clearFadePerSec) : want;
+      const U2 = P.uni.uClear.value;
+      let nk = 1;
+      if (hero && clearK > 0) {
+        const h = (hero.h || 1.8) * (hero.size || 1), m = hero.chest || [hero.pos[0], hero.pos[1] + h * .6, hero.pos[2]];
+        U2.set(m[0], (m[1] + hero.pos[1] + h * .5) / 2, m[2], Math.max(.15, h * TUNE.clearRadius));
+        // close cameras keep flame that is as far off as the hero
+        nk = clamp(Math.hypot(m[0] - c.position.x, m[1] - c.position.y, m[2] - c.position.z) * .8 / TUNE.clearNearM[1], .1, 1);
+        P.sight = { at: [U2.x, U2.y, U2.z], r: U2.w, k: clearK };
+      } else { U2.w = 0; P.sight = null; }
+      P.uni.uClear2.value.set(1 - (1 - TUNE.clearKeep) * clearK, TUNE.clearNearM[0] * nk, TUNE.clearNearM[1] * nk, 0);
       P.draw(c, time);
     },
 
@@ -402,7 +427,7 @@ export async function createFx(R) {
       for (const E of [...emitters]) if (!E.keep || E.dying) finish(E);
       for (const t of timers) t.cancel?.(); timers = [];
       for (const b of bodies.values()) b.held = {};
-      bodies.clear(); halos.clear();
+      bodies.clear(); halos.clear(); bursts = [];
       P.clear(false); phys.clear(false);
       for (const d of decals) d.userData.dispose?.(); decals = [];
       R.lights?.clearFlashes?.();

@@ -2,7 +2,7 @@
 // cascaded sun shadows, bounce-light volume, canopy dapple, character key/fill/rim,
 // translucency, underlight and height fog.
 import * as THREE from '../vendor/three.module.min.js';
-import { U, NOISE_GLSL, UNIFORMS_GLSL, FOG_GLSL, DAPPLE_GLSL, GI_GLSL } from './shared.js';
+import { U, NOISE_GLSL, UNIFORMS_GLSL, FOG_GLSL, DAPPLE_GLSL, GI_GLSL, STRATA_GLSL } from './shared.js';
 
 let installed = false;
 
@@ -48,7 +48,11 @@ const DIR = /* glsl */`
 	#endif
 	getDirectionalLightInfo( directionalLights[ 0 ], directLight );
 	#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+	#ifdef GFX_CHAR
+	if ( receiveShadow ) {
+	#else
 	if ( receiveShadow && ( dot( geometryNormal, directLight.direction ) > -.6 || gSss > 0. ) ) {
+	#endif
 		vec3 c0 = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w;
 		float e0 = gEdge( c0 ), sh = 1.;
 		directionalLightShadow = directionalLightShadows[ 0 ];
@@ -68,17 +72,84 @@ const DIR = /* glsl */`
 		gSunVis = mix( 1., sh, inten );
 	}
 	#endif
-	gSunVis *= gDappleAt( gWP );
+	gPool = gDappleAt( gWP );
+	gSunVis *= gPool;
+	#ifdef GFX_CHAR
+	directLight.color = gRig2.w > 0. ? gRigLight( directLight.color, gRig2.x ) : directLight.color * gChar.x;
+	#endif
 	gSunRaw = directLight.color * gSunVis;
 	directLight.color *= gSunVis * gSelf;
 	RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 	gExtra( directLight, gSunRaw, geometryNormal, geometryViewDir, material.diffuseColor, reflectedLight );
 #endif
+// Light carried by shafts inside closed rooms, where the sun itself cannot enter.
+if ( gShape.y > 0. ) {
+	for ( int i = 0; i < 4; i ++ ) {
+		if ( float( i ) >= gShape.y ) break;
+		vec3 A = gBeamA[ i ].xyz, ax = gBeamB[ i ].xyz - A; float L = length( ax ); ax /= L;
+		vec3 p = gWP - A; float t = dot( p, ax ), h = t / L;
+		if ( h < -.3 ) continue;
+		float r = mix( gBeamA[ i ].w, gBeamB[ i ].w, saturate( h ) );
+		vec3 off = ( p - ax * t ) / r;
+		float d = length( off ), bars = 1.;
+		if ( gShape2.y > 0. ) {
+			// hard beams are slabs thrown by a tall window, crossed by its mullions
+			vec3 sx = normalize( cross( ax, abs( ax.y ) < .99 ? vec3( 0., 1., 0. ) : vec3( 1., 0., 0. ) ) ), sy = cross( sx, ax );
+			vec2 q = vec2( dot( off, sx ), dot( off, sy ) / 1.3 );
+			d = mix( d, max( abs( q.x ), abs( q.y ) ), gShape2.y );
+			vec2 bar = abs( fract( q * vec2( 1.5, 1. ) + .5 ) - .5 );
+			bars = mix( 1., .25 + .75 * smoothstep( .03, .08, min( bar.x, bar.y * 1.5 ) ), gShape2.y );
+		}
+		float m = smoothstep( mix( 1.25, 1.05, gShape2.y ), mix( .45, .92, gShape2.y ), d ) * bars * smoothstep( -.1, .15, h ) * ( 1. - smoothstep( mix( 1.1, 1.6, gShape2.y ), mix( 1.8, 2.4, gShape2.y ), h ) );
+		// spill: soft light shed around the beam, arriving from its axis
+		vec3 src = A + ax * clamp( t - r * 1.5, r, L * .8 ), to = src - gWP; float sd = length( to ) / ( gBeamB[ i ].w * 2.5 + 1. );
+		float sp = gBeamC[ i ].w / ( 1. + sd * sd * 2. ) * ( 1. - smoothstep( 1.5, 3., sd ) );
+		if ( m + sp < .004 ) continue;
+		directLight.direction = mat3( viewMatrix ) * normalize( mix( normalize( to ), -ax, m / ( m + sp ) ) );
+		directLight.color = gBeamC[ i ].rgb * ( m + sp ); directLight.visible = true;
+		#ifdef GFX_CHAR
+		gLamp( directLight );
+		#endif
+		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+		gExtra( directLight, directLight.color, geometryNormal, geometryViewDir, material.diffuseColor, reflectedLight );
+	}
+}
 `;
 
 const EXTRA = /* glsl */`
-float gSss = 0., gSelf = 1., gSunVis = 1., gOcc = 1., gWrap = 0., gCharK = 1., gTrans = 0.;
+float gSss = 0., gSelf = 1., gSunVis = 1., gOcc = 1., gWrap = 0., gCharK = 1., gTrans = 0., gVis = 1., gEdgeK = 0., gEmberK = .12, gPool = 1., gUnderK = 0., gGlint = 0., gHeap = 0., gLift = 1.;
+vec3 gHeapN = vec3(0., 1., 0.);
 vec3 gSssCol = vec3(1., .6, .4), gWP = vec3(0.), gSunRaw = vec3(0.);
+vec2 gCov = vec2(1., 1e4);
+uniform vec4 gBeamA[4], gBeamB[4], gBeamC[4];
+// Brightness that also counts saturated reds, which plain luma underrates.
+float gMag(vec3 c){ return mix(gLuma(c), max(c.r, max(c.g, c.b)), .5); }
+#ifdef GFX_CHAR
+// In dim, strongly coloured scenes characters are lit like a film set: scene light is rescaled,
+// pulled toward the rig's own colour and held under a ceiling.
+vec3 gRigLight(vec3 c, float gain){
+  vec3 plain = c * gChar.x;
+  if (gRig2.w <= 0.) return plain;
+  c *= gain; float m = gMag(c);
+  if (m < 1e-6) return vec3(0.);
+  vec3 hue = mix(c / m, gRig.rgb, gRig.w);
+  float k = gRig2.z; m = m * k / sqrt(k * k + m * m);
+  return mix(plain, hue * m, gRig2.w);
+}
+#endif
+void gLamp(inout IncidentLight l){
+  #ifdef GFX_CHAR
+  if (gRig2.w > 0.) l.color = gRigLight(l.color, gRig2.y);
+  #endif
+}
+// A lamp down in a pit does not shine up through the floor above it.
+void gLampAt(inout IncidentLight l, vec3 lp){
+  if (gCov.y < 9e3 && gWP.y > gCov.y - .3) {
+    float ly = cameraPosition.y + (transpose(mat3(viewMatrix)) * lp).y;
+    l.color *= mix(1., .12, smoothstep(gCov.y - .5, gCov.y - 2.5, ly));
+  }
+  gLamp(l);
+}
 void gExtra(IncidentLight l, vec3 raw, vec3 n, vec3 v, vec3 alb, inout ReflectedLight o){
   float nl = dot(n, l.direction);
   #ifdef GFX_CHAR
@@ -96,13 +167,49 @@ void gExtra(IncidentLight l, vec3 raw, vec3 n, vec3 v, vec3 alb, inout Reflected
 }
 `;
 
+const BEFORE = /* glsl */`
+if (gCover2.z > 0.) gCov = gCoverAt(gWP);
+#ifdef GFX_CHAR
+if (gRig3.y > 0.) {
+  // pale cloth and skin come down toward the middle tones in dim scenes
+  float al = gLuma(material.diffuseColor);
+  material.diffuseColor *= mix(1., .32 * pow(max(al, .02) / .32, .6) / max(al, .02), gRig3.y);
+}
+#else
+if (gShape2.x != 1.) {
+  // Dark sets are lifted toward a workable albedo; their pale props are left alone.
+  float al = max(gLuma(material.diffuseColor), .004);
+  float lift = gShape2.x > 1. ? clamp(gShape2.z / al, 1., gShape2.x) : gShape2.x;
+  material.diffuseColor *= lift; gLift = lift;
+}
+if (gShape.x > 0. && metalnessFactor > .4) {
+  // Treasure: coins lie in drifts that share a tilt, and single coins flash as the eye moves.
+  float dist = length(vViewPosition), near = 1. - smoothstep(10., 40., dist);
+  vec3 drift = textureLod(gNoise, gWP.xz * .11 + gWP.y * .07, 0.).rgb - .5;
+  gHeap = gShape.x; gHeapN = normalize(nonPerturbedNormal + drift * vec3(.5, .2, .5));
+  float sc = dist < 14. ? 14. : 6.;
+  vec3 q = gWP * sc, cell = floor(q), rr = gHash33(cell);
+  vec3 fn = normalize(nonPerturbedNormal + (rr - .5) * 1.6);
+  float tw = pow(saturate(dot(fn, normalize(normalize(vViewPosition) + vec3(.3, .8, .2)))), 60.);
+  tw = max(tw, pow(saturate(dot(fn, normalize(normalize(vViewPosition) + vec3(-.6, .5, .4)))), 60.));
+  gGlint = tw * smoothstep(.5, .1, length(fract(q) - .5)) * (1. - smoothstep(25., 60., dist));
+  normal = normalize(mix(normal, gHeapN, .35 * gShape.x) + (rr - .5) * .35 * near * gShape.x);
+  material.roughness = mix(material.roughness, .3 + .25 * (drift.x + .5), gShape.x * .7);
+  totalEmissiveRadiance *= 1. - .8 * gShape.x;
+}
+#endif
+`;
+
 const INDIRECT = /* glsl */`
 {
   vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix);
   vec4 gi = gGiAt(gWP + wn * .4, wn);
   float vis = gi.a * gOcc;
   #ifdef GFX_CHAR
-  vis = mix(vis, 1., .45);
+  gVis = gi.a;
+  vis = mix(vis, 1., .3);
+  #else
+  if (gShape.w > 0.) vis *= mix(1., .35 + .65 * gPool, gShape.w);
   #endif
   iblIrradiance = iblIrradiance * vis * gUnder2.w + gi.rgb * gOcc;
   irradiance *= mix(1., vis, .7);
@@ -110,9 +217,25 @@ const INDIRECT = /* glsl */`
   #if !defined( USE_ENVMAP )
   irradiance += mix(gGnd.rgb, gAmb.rgb, wn.y * .5 + .5) * vis * PI;
   #endif
+  #ifdef GFX_CHAR
+  if (gRig2.w > 0.) {
+    vec3 e = gRigLight(iblIrradiance + irradiance, gRig2.x);
+    iblIrradiance = e; irradiance = vec3(0.);
+    radiance = gRigLight(radiance * PI, gRig2.x) * RECIPROCAL_PI;
+  } else { iblIrradiance *= gChar.x; irradiance *= gChar.x; radiance *= gChar.x; }
+  #endif
   if (gUnder.r + gUnder.g > 0.) {
     float k = exp(-max(gWP.y - gUnder.w, 0.) / gUnder2.x);
-    irradiance += gUnder.rgb * k * saturate(.55 - wn.y * .6) * PI * gOcc;
+    if (gEmber2.z > 0.) k *= 1. - .85 * smoothstep(gEmber2.z, gEmber2.z + gEmber2.w, length(gEmber2.xy - gWP.xz));
+    k *= gCov.x;
+    // over a built pit the glow climbs the walls in uneven tongues
+    if (gCover2.z > 0.) k *= .35 + 1.3 * smoothstep(.35, .7, textureLod(gNoise, (gWP.xz + gWP.y * .15) * .02, 0.).r);
+    #ifdef GFX_CHAR
+    gUnderK = k;
+    irradiance += gUnder.rgb * k * saturate(.55 - wn.y * .6) * PI * gOcc * mix(gChar.x, 0., gRig2.w);
+    #else
+    irradiance += gUnder.rgb * k * saturate(.55 - wn.y * .6) * PI * gOcc / (gCover2.z > 0. ? max(gLift, 1.) : 1.);
+    #endif
   }
   if (gSss > 0.) irradiance += (iblIrradiance + irradiance) * gSssCol * gSss * .12 * gMisc.y;
 }
@@ -123,14 +246,81 @@ const AFTER = /* glsl */`
   float nv = saturate(dot(geometryNormal, geometryViewDir));
   #ifdef GFX_CHAR
   vec3 alb = material.diffuseColor + material.specularColor * .25;
-  float key = saturate(dot(geometryNormal, gKey.xyz) * .6 + .4);
-  reflectedLight.indirectDiffuse += alb * gFill.rgb * (key * key * .8 + .2) * gKey.w * gCharK;
-  float rim = pow(1. - nv, gRim.w);
   vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix);
-  float side = .45 + .55 * saturate(dot(wn, gSun.xyz) * .7 + .5);
-  float up = saturate(wn.y * .8 + .75);
-  reflectedLight.indirectDiffuse += gRim.rgb * rim * side * up * (.35 + alb * 1.6) * gCharK * gOcc;
+  float rig = gRig2.w;
+  // fill follows the light that actually reaches this spot
+  float here = mix(gChar.z, 1., gSunVis) * mix(.6, 1., gVis);
+  vec3 local = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(alb, vec3(.04));
+  float key = saturate(dot(geometryNormal, gKey.xyz) * .7 + .3);
+  vec3 fill = gFill.rgb * (key * key * .9 + .1) * here + min(local, vec3(1.)) * .12 * key;
+  reflectedLight.indirectDiffuse += alb * fill * gKey.w * gCharK * (1. - rig);
+  float rim = pow(1. - nv, gRim.w);
+  float side = .25 + .75 * saturate(dot(wn, gSun.xyz) * .8 + .4);
+  float up = saturate(wn.y * .8 + .7);
+  if (rig > 0.) {
+    // a shaped key from above one shoulder of the camera, giving way where the scene already lights the face
+    float have = gMag(local);
+    float need = saturate(1. - have / max(gRig3.z * 2., 1e-4));
+    float k2 = saturate(dot(geometryNormal, gKey.xyz) * .85 + .15); k2 = k2 * k2 * (3. - 2. * k2);
+    float lift = mix(gRig3.w, 1., k2) * mix(.7, 1.1, saturate(wn.y * .5 + .5));
+    // dimmer where the set around is dark, so figures sit in the scene
+    float around = mix(.7, 1.15, smoothstep(0., gRig3.z * .5 + 1e-4, have));
+    reflectedLight.indirectDiffuse += alb * gRig.rgb * gRig3.z * lift * (.6 + .4 * need) * around * rig * gCharK * gOcc;
+    if (gUnderK > 0. && gRig3.x > 0.) {
+      // glow from below only grazes the underside and the silhouette
+      vec3 uc = gUnder.rgb / max(gMag(gUnder.rgb), 1e-4);
+      float low = saturate(-wn.y * 1.2) * .5 + pow(1. - nv, 3.) * saturate(.4 - wn.y) * .9;
+      reflectedLight.indirectDiffuse += alb * uc * low * min(1., gUnderK * 1.6) * gRig3.x * rig * gOcc;
+    }
+  }
+  reflectedLight.indirectDiffuse += gRim.rgb * rim * side * up * (.2 + alb * 1.5) * mix(gChar.w, 1., gSunVis) * gCharK * gOcc;
+  if (gChar.y > 0.) {
+    // pale cloth must not outshine a dim scene
+    vec3 tot = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; float l = mix(gLuma(tot), gMag(tot), rig);
+    float over = max(l - gChar.y, 0.); float k = (min(l, gChar.y) + over / (1. + over / gChar.y)) / max(l, 1e-5);
+    reflectedLight.directDiffuse *= k; reflectedLight.indirectDiffuse *= k;
+    if (rig > 0.) {
+      float s = gMag(reflectedLight.directSpecular + reflectedLight.indirectSpecular), lim = gChar.y * 2.;
+      float ks = mix(1., lim / sqrt(lim * lim + s * s), rig);
+      reflectedLight.directSpecular *= ks; reflectedLight.indirectSpecular *= ks;
+    }
+  }
   #else
+  if (gHeap > 0.) {
+    vec3 lit = reflectedLight.directSpecular + reflectedLight.indirectSpecular + reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+    // a broad sheen gives heaps their form; glints ride on whatever light falls there
+    vec3 wn = inverseTransformDirection(gHeapN, viewMatrix);
+    // hoards are picked out by warm light from above, in stretches, as if from unseen braziers
+    float pool = smoothstep(.45, .7, textureLod(gNoise, gWP.xz * .03 + gWP.y * .02 + .21, 0.).r);
+    vec3 kd = normalize(vec3(gSun.x, 1.1, gSun.z));
+    vec3 rv = inverseTransformDirection(reflect(-geometryViewDir, gHeapN), viewMatrix);
+    float form = pow(saturate(dot(wn, kd)), 3.) * .6 + pow(saturate(dot(rv, kd)), 8.) * 2.2;
+    float grain = .5 + gLuma(diffuseColor.rgb) * 1.6;
+    vec3 sheen = material.specularColor * vec3(1., .72, .38) * form * grain * (.08 + .92 * pool) * gShape2.w;
+    reflectedLight.indirectSpecular += sheen * gHeap;
+    reflectedLight.directSpecular += (min(lit + sheen, vec3(.8)) * 7. + material.specularColor * .04) * gGlint * gHeap;
+  } else totalEmissiveRadiance *= gShape.z;
+  if (gEmber.w > 0. && gEmberK > 0.) {
+    // glow from a crater rakes across the rock from one side and catches the crests of the relief
+    vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix);
+    vec3 ed = gEmber.xyz; float reach = 1.;
+    if (gEmber2.z > 0.) {
+      vec2 to = gEmber2.xy - gWP.xz; float d = length(to);
+      reach = 1. - smoothstep(gEmber2.z, gEmber2.z + gEmber2.w, d);
+      ed = normalize(ed + vec3(to.x, 0., to.y) / max(d, 1.) * .8 * smoothstep(0., gEmber2.z, d));
+    }
+    // whole faces turned to the glow take it, with the crests of the relief brightest
+    vec3 gn = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
+    float f = smoothstep(.15, .8, dot(normalize(mix(gn, wn, .6)), ed));
+    float crest = .45 + .9 * gEdgeK * gEdgeK + pow(1. - nv, 4.) * .25 * gEdgeK;
+    float up = max(gWP.y - gUnder.w, 0.);
+    reach *= .4 + .6 * exp(-up / max(gUnder2.x * 2., 20.));
+    // only some stretches of rock catch it
+    reach *= .3 + 1. * smoothstep(.38, .62, textureLod(gNoise, (gWP.xz + gWP.y * .6) * .008, 0.).r);
+    vec3 ec = mix(vec3(1., .07, .015), vec3(1., .17, .04), saturate(f * gEdgeK));
+    float alb = clamp(gLuma(material.diffuseColor), .03, .1);
+    reflectedLight.indirectDiffuse += ec * alb * 2.2 * f * crest * reach * gEmber.w * gEmberK * (.4 + .6 * gOcc);
+  }
   if (gUnder2.y > 0.) {
     float rim = pow(1. - nv, 4.) * saturate(dot(-geometryViewDir, directionalLights[0].direction) * .8 + .2);
     reflectedLight.indirectDiffuse += gSunCol.rgb * material.diffuseColor * rim * gUnder2.y * (.25 + .75 * gSunVis);
@@ -146,9 +336,12 @@ export function installLighting() {
   // Sun cascades apply to every lit material, hooked or not.
   const lb = C.lights_fragment_begin;
   const a = lb.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'), b = lb.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )');
-  const head = lb.slice(0, a).replaceAll('RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
-    'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n#ifdef GFX\ngExtra( directLight, directLight.color, geometryNormal, geometryViewDir, material.diffuseColor, reflectedLight );\n#endif');
-  C.lights_fragment_begin = head + '#ifdef GFX\n' + DIR + '\n#else\n' + lb.slice(a, b) + '\n#endif\n' + lb.slice(b);
+  const call = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
+  const sp = lb.indexOf('#if ( NUM_SPOT_LIGHTS > 0 )');
+  const tail = '\n#ifdef GFX\ngExtra( directLight, directLight.color, geometryNormal, geometryViewDir, material.diffuseColor, reflectedLight );\n#endif';
+  const head = lb.slice(0, sp).replace(call, '#ifdef GFX\ngLampAt( directLight, pointLight.position );\n#endif\n' + call + tail)
+    + lb.slice(sp, a).replace(call, '#ifdef GFX\ngLamp( directLight );\n#endif\n' + call + tail);
+  C.lights_fragment_begin = '#ifdef GFX\n' + BEFORE + '\n#endif\n' + head + '#ifdef GFX\n' + DIR + '\n#else\n' + lb.slice(a, b) + '\n#endif\n' + lb.slice(b);
 
   // Softer near falloff so torches do not burn out the hand that holds them.
   C.lights_pars_begin = C.lights_pars_begin.replace('float distanceFalloff = 1.0 / max( pow( lightDistance, decayExponent ), 0.01 );',
@@ -175,10 +368,11 @@ export function installLighting() {
   #endif`;
 }
 
-export const COMMON_GLSL = `#ifndef GFX_COMMON\n#define GFX_COMMON\n${NOISE_GLSL}${UNIFORMS_GLSL}${FOG_GLSL}\n#endif\n${DAPPLE_GLSL}${GI_GLSL}\n`;
+export const COMMON_GLSL = `#ifndef GFX_COMMON\n#define GFX_COMMON\n${NOISE_GLSL}${UNIFORMS_GLSL}${FOG_GLSL}\n#endif\n${DAPPLE_GLSL}${GI_GLSL}${STRATA_GLSL}\n`;
 
 // Per-material state lives off userData so cloning and JSON stay clean.
 export const STATE = new WeakMap();
+const HOOKS = new WeakMap();
 export const cfg = { level: 3, version: 0 };
 
 export function stateOf(m) { let s = STATE.get(m); if (!s) STATE.set(m, s = { defs: {}, uniforms: {}, patch: null, key: '' }); return s; }
@@ -190,6 +384,11 @@ export function hook(m) {
   if (!std && !(m.isMeshBasicMaterial || m.isPointsMaterial || m.isSpriteMaterial || m.isLineBasicMaterial)) return null;
   let s = STATE.get(m);
   if (s?.hooked && m.onBeforeCompile === s.fn) return s;
+  // Someone wrapped our hook to add to it: the inner hook still carries this state.
+  if (s?.hooked && m.customProgramCacheKey?.call(m).includes(s.cacheKey())) { s.fn = m.onBeforeCompile; return s; }
+  // A copy that borrowed another material's hook shares its shading.
+  const lent = HOOKS.get(m.onBeforeCompile);
+  if (lent && (!s || s.lent)) { STATE.set(m, s = { ...lent, lent: true, shared: false, fn: m.onBeforeCompile }); return s; }
   s = stateOf(m);
   const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
   const own = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') || prev !== THREE.Material.prototype.onBeforeCompile;
@@ -212,8 +411,8 @@ export function hook(m) {
     }
     s.patch?.(sh, r);
   };
-  m.onBeforeCompile = s.fn;
-  m.customProgramCacheKey = () => `g${cfg.level}|${ownKey}|${s.key}|${Object.keys(s.defs).filter(k => s.defs[k]).join()}|${m.blending === THREE.AdditiveBlending ? 1 : 0}`;
+  m.onBeforeCompile = s.fn; HOOKS.set(s.fn, s);
+  m.customProgramCacheKey = s.cacheKey = () => `g${cfg.level}|${ownKey}|${s.key}|${Object.keys(s.defs).filter(k => s.defs[k]).join()}|${m.blending === THREE.AdditiveBlending ? 1 : 0}`;
   m.needsUpdate = true;
   return s;
 }

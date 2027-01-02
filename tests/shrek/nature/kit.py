@@ -37,7 +37,8 @@ def cell(name, sub=None):
     i = CELLS.index(name); x, y = i % 8, i // 8
     a, b, c, d = sub or (0, 0, 1, 1); e = .004
     a, b, c, d = max(a, e), max(b, e), min(c, 1 - e), min(d, 1 - e)
-    return ((x + a) / 8, (y + b) / 4, (x + c) / 8, (y + d) / 4)
+    R = (len(CELLS) + 7) // 8
+    return ((x + a) / 8, (y + b) / R, (x + c) / 8, (y + d) / R)
 
 
 SOLID = cell('solid', (.1, .1, .4, .9))

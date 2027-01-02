@@ -7,19 +7,19 @@ import { TUNE } from './tune.js';
 
 // shallow, deep, clarity (m to mostly opaque), waves, scale, speed, foam, scum, reflect
 export const WATERS = {
-  swamp: { shallow: '#4a4a22', deep: '#141a0c', clarity: .7, waves: .12, scale: .16, speed: .15, foam: 0, scum: .6, scumCol: '#6a7a24', refl: 1, rough: .06 },
-  pond: { shallow: '#5a6a48', deep: '#16281e', clarity: 1.4, waves: .16, scale: .2, speed: .25, foam: .1, scum: .12, scumCol: '#5a7028', refl: 1, rough: .05 },
-  stream: { shallow: '#7a9a80', deep: '#1e4a44', clarity: 1.6, waves: .45, scale: .45, speed: 1.4, foam: .7, scum: 0, refl: .8, rough: .08, caustics: 1, flow: 1 },
-  river: { shallow: '#5a8070', deep: '#14343a', clarity: 2.4, waves: .4, scale: .22, speed: 1.6, foam: .5, scum: 0, refl: .9, rough: .08, caustics: .7, flow: 1 },
+  swamp: { shallow: '#3e4a1c', deep: '#101a0c', clarity: .7, waves: .12, scale: .16, speed: .15, foam: 0, scum: .6, scumCol: '#62782a', refl: 1, rough: .06 },
+  pond: { shallow: '#5a7a58', deep: '#14302a', clarity: 1.4, waves: .14, scale: .2, speed: .25, foam: .08, scum: .12, scumCol: '#5a7028', refl: 1, rough: .05, clear: 1 },
+  stream: { shallow: '#7aa890', deep: '#24584e', clarity: 2.2, waves: .32, scale: .3, speed: 1.3, foam: .6, scum: 0, refl: .8, rough: .1, caustics: 1, flow: 1, clear: 1 },
+  river: { shallow: '#5a8a78', deep: '#123a40', clarity: 2.4, waves: .32, scale: .2, speed: 1.6, foam: .45, scum: 0, refl: .85, rough: .09, caustics: .7, flow: 1, clear: 1 },
   puddle: { shallow: '#6a5a44', deep: '#3a3024', clarity: .25, waves: .05, scale: .6, speed: .2, foam: 0, scum: 0, refl: 1, rough: .04 },
   mud: { shallow: '#4a3620', deep: '#2e2012', clarity: .05, waves: .5, scale: .35, speed: .03, foam: 0, scum: 0, refl: .35, rough: .22, mud: 1 },
 };
 
-const MAXR = TUNE.maxRipples;
+const MAXR = TUNE.maxRipples, RIP_M = 40;
 
 export function createWater(R) {
-  const rip = { value: Array.from({ length: MAXR }, () => new THREE.Vector4(0, 0, -99, 0)) };
-  let ri = 0, tex = null, bodies = [];
+  const rip = Array.from({ length: MAXR }, () => new THREE.Vector4(0, 0, -99, 0));
+  let ri = 0, tex = null, bodies = [], lastRip = -99;
   const load = () => (tex ||= Promise.all([R.assets.texture('assets/nature/water_n.webp', { repeat: true }), R.assets.texture('assets/nature/scum.webp', { repeat: true })]));
   let T = [U.gNoise.value, U.gNoise.value];
   const ready = () => load().then(t => { T = t; for (const b of bodies) if (b.uni) { b.uni.wN.value = t[0]; b.uni.wS.value = t[1]; } }).catch(e => console.warn('water', e));
@@ -27,52 +27,89 @@ export function createWater(R) {
   function ripple(pos, k = 1) {
     if (!TUNE.on.ripples || !pos) return;
     const x = pos.x ?? pos[0], z = pos.z ?? pos[pos.length === 2 ? 1 : 2];
-    rip.value[ri] = rip.value[ri].set(x, z, R.time, clamp(k, .1, 4)); ri = (ri + 1) % MAXR;
+    rip[ri].set(x, z, R.time, clamp(k, .1, 4)); ri = (ri + 1) % MAXR; lastRip = R.time;
   }
 
+  // Ripples are drawn once per frame into a small map around the camera: rg slope, b crest.
+  const ripTex = { value: null }, ripBox = { value: new THREE.Vector4(0, 0, 1 / RIP_M, 0) };
+  let ripRT = null, ripQuad = null;
+  function drawRipples() {
+    ripBox.value.w = 0;
+    if (R.q.level < 1 || !R.hdr || !bodies.length || R.time - lastRip > TUNE.rippleLifeSec || R.time < lastRip) return;
+    if (!ripRT) {
+      const n = R.q.level >= 3 ? 512 : 256;
+      ripRT = new THREE.WebGLRenderTarget(n, n, { type: THREE.HalfFloatType, depthBuffer: false });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+      ripQuad = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { wRip: { value: rip }, box: ripBox, tm: { value: 0 } }, depthTest: false, depthWrite: false,
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }',
+        fragmentShader: `uniform vec4 wRip[${MAXR}]; uniform vec4 box; uniform float tm; varying vec2 vUv;
+          void main(){
+            vec2 wp = box.xy + vUv / box.z; vec3 o = vec3(0.);
+            for (int i = 0; i < ${MAXR}; i++) {
+              vec4 rp = wRip[i]; float age = tm - rp.z, life = ${TUNE.rippleLifeSec.toFixed(1)};
+              vec2 d = wp - rp.xy; float l = length(d), x = l - age * (.9 + rp.w * .5);
+              float env = exp(-x * x * 5.) * clamp(1. - age / life, 0., 1.) * step(0., age) * min(rp.w, 2.);
+              float w = sin(x * 16.);
+              o += vec3(d / max(l, 1e-3) * w * env * .5, env * max(0., w));
+            }
+            gl_FragColor = vec4(o, 1.);
+          }` }));
+      ripQuad.frustumCulled = false; ripTex.value = ripRT.texture;
+    }
+    const c = R.camera.position, f = R.camera.getWorldDirection(new THREE.Vector3()), snap = RIP_M / ripRT.width;
+    ripBox.value.set(Math.round((c.x + f.x * 12 - RIP_M / 2) / snap) * snap, Math.round((c.z + f.z * 12 - RIP_M / 2) / snap) * snap, 1 / RIP_M, 1);
+    ripQuad.material.uniforms.tm.value = R.time;
+    const r = R.renderer, prev = r.getRenderTarget(); r.setRenderTarget(ripRT); r.render(ripQuad, R.camera); r.setRenderTarget(prev);
+  }
+  R.beforeRender?.(drawRipples);
+
   function material(spec, W) {
-    const lvl = R.q.level, flow = !!spec.path;
+    const lvl = R.q.level, flow = !!spec.path, grab = R.grab || { tex: { value: null }, on: { value: 0 }, px: { value: new THREE.Vector4() } };
     const uni = {
-      wN: { value: T[0] }, wS: { value: T[1] }, wRip: rip,
+      wN: { value: T[0] }, wS: { value: T[1] }, wRip: ripTex, wRipB: ripBox,
       wA: { value: new THREE.Color(spec.shallow || spec.color || W.shallow) }, wB: { value: new THREE.Color(spec.deep || spec.color || W.deep) }, wC: { value: new THREE.Color(spec.scumColor || W.scumCol || '#5a7028') },
       wK: { value: new THREE.Vector4(spec.clarity ?? W.clarity, spec.waves ?? W.waves, W.scale * (spec.scale || 1), spec.speed ?? W.speed) },
       wF: { value: new THREE.Vector4(spec.foam ?? W.foam, spec.scum ?? W.scum, spec.reflect ?? W.refl, W.mud ? 1 : 0) },
       wDir: { value: new THREE.Vector2(...(spec.flow || [.8, .6])).normalize() },
       rTex: R.reflections.tex, rMat: R.reflections.texM, rOn: { value: 0 },
+      gTex: grab.tex, gOn: grab.on, gPx: grab.px,
     };
     if (spec.color && !spec.deep) uni.wB.value.multiplyScalar(.35);
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: spec.rough ?? W.rough, metalness: 0, transparent: true, depthWrite: false, premultipliedAlpha: true });
     m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
-    const nr = lvl >= 2 ? MAXR : lvl ? 6 : 0;
-    R.shade(m, `water${flow ? 'f' : ''}${W.mud ? 'm' : ''}`, sh => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aW; varying vec4 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = aW;');
+    R.shade(m, `water${flow ? 'f' : ''}${W.mud ? 'm' : ''}${W.clear ? 'c' : ''}`, sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aW; attribute vec4 aF; varying vec4 vW; varying vec4 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = aW; vF = aF;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec4 vW; uniform sampler2D wN, wS, rTex; uniform mat4 rMat; uniform float rOn; uniform vec3 wA, wB, wC; uniform vec4 wK, wF; uniform vec2 wDir; uniform vec4 wRip[${MAXR}];`)
+        varying vec4 vW; varying vec4 vF; uniform sampler2D wN, wS, rTex, wRip, gTex; uniform mat4 rMat; uniform float rOn, gOn; uniform vec3 wA, wB, wC; uniform vec4 wK, wF, wRipB, gPx; uniform vec2 wDir;`)
         .replace('#include <map_fragment>', `
-        float tm = gSun.w, depth = max(vW.x, 0.), edge = vW.y;
-        vec2 wp = gWP.xz;
+        float tm = gSun.w, depth = max(vW.x, 0.), edge = vW.y, dist = length(vViewPosition);
+        vec2 wp = gWP.xz, suv = gl_FragCoord.xy * gPx.xy;
+        float thick = depth * 1.5;
+        ${W.clear ? `if (gOn > 0.) {
+          // true thickness from the scene behind the surface
+          float vz = vViewPosition.z, bz = texture2D(gTex, suv).a;
+          thick = max(bz - vz, 0.) * dist / max(vz, 1e-3);
+          depth = thick * clamp((cameraPosition.y - gWP.y) / dist, .05, 1.);
+          ${flow ? '' : 'if (vF.w > 0.) depth = min(depth, vW.x + .2);'}
+        }` : ''}
         ${flow ? 'vec2 fdir = normalize(vW.zw + 1e-5);' : 'vec2 fdir = wDir;'}
-        float sp = wK.w * ${flow ? '(.6 + .8 * (1. - abs(edge)))' : '1.'};
-        vec2 q = wp * wK.z;
-        vec3 n1, n2; float foamT;
-        ${flow ? `// two-phase flow mapping
-        float p0 = fract(tm * .25), p1 = fract(tm * .25 + .5), bl = abs(p0 * 2. - 1.);
-        vec2 mv = fdir * sp * wK.z * 4.;
-        n1 = mix(texture2D(wN, q - mv * p0).xyz, texture2D(wN, q - mv * p1 + .37).xyz, bl);
-        n2 = mix(texture2D(wN, q * 2.3 - mv * 2.9 * p0 + .5).xyz, texture2D(wN, q * 2.3 - mv * 2.9 * p1 + .11).xyz, bl);`
-        : `n1 = texture2D(wN, q + fdir * tm * sp * .05).xyz; n2 = texture2D(wN, q * 1.9 - vec2(fdir.y, -fdir.x) * tm * sp * .06 + .3).xyz;`}
+        vec3 n1, n2; float foamT, streak = 0., riffle = 0.;
+        ${flow ? `// sampled along the course of the stream, so waves and streaks follow every bend
+        vec2 fc = vF.xy; float sp = wK.w;
+        vec2 q = vec2(fc.x * .8, fc.y) * wK.z;
+        n1 = texture2D(wN, q - vec2(tm * sp * wK.z * .8, 0.)).xyz;
+        n2 = texture2D(wN, q * vec2(1.8, 2.1) - vec2(tm * sp * wK.z * 1.8, .3)).xyz;
+        riffle = smoothstep(.45, .75, texture2D(wS, vec2(fc.x * .025, fc.y * .04) + .2).g) * (1. - smoothstep(.3, 1.2, depth) * .6) + clamp(vF.z * 8., 0., 1.);
+        vec2 wob = (n1.xy - .5) * .03;
+        float s1 = texture2D(wS, vec2(fc.x * .11 - tm * sp * .11, fc.y * .18) + wob).b, s2 = texture2D(wS, vec2(fc.x * .27 - tm * sp * .33, fc.y * .3 + .5) - wob).b;
+        streak = s1 * .6 + s2 * .4;`
+        : `vec2 q = wp * wK.z; float sp = wK.w;
+        n1 = texture2D(wN, q + fdir * tm * sp * .05).xyz; n2 = texture2D(wN, q * 1.9 - vec2(fdir.y, -fdir.x) * tm * sp * .06 + .3).xyz;`}
         foamT = n1.z * .6 + n2.z * .4;
-        float dist = length(vViewPosition);
-        vec2 dn = ((n1.xy + n2.xy) - 1.) * wK.y * 2. * mix(1., .45, smoothstep(20., 120., dist));
+        vec2 dn = ((n1.xy + n2.xy) - 1.) * wK.y * 2. * mix(1., .4, smoothstep(15., 100., dist));
+        ${flow ? 'dn *= .7 + riffle * 1.1; dn = fdir * dn.x + vec2(-fdir.y, fdir.x) * dn.y;' : ''}
         float ring = 0.;
-        ${nr ? '' : '#if 0\n'} for (int i = 0; i < ${Math.max(nr, 1)}; i++) {
-          vec4 rp = wRip[i]; float age = tm - rp.z; if (age < 0. || age > ${TUNE.rippleLifeSec.toFixed(1)} || rp.w <= 0.) continue;
-          vec2 d = wp - rp.xy; float l = length(d), front = age * (.9 + rp.w * .5) * ${W.mud ? '.35' : '1.'};
-          float x = l - front; if (abs(x) > 1.2) continue;
-          float env = exp(-x * x * 5.) * (1. - age / ${TUNE.rippleLifeSec.toFixed(1)}) * min(rp.w, 2.);
-          float w = sin(x * 16.) * env; dn += d / max(l, 1e-3) * w * .5; ring += env * max(0., sin(x * 16.));
-        }
-        ${nr ? '' : '#endif'}
+        ${lvl >= 1 ? `if (wRipB.w > 0.) { vec2 ru = (wp - wRipB.xy) * wRipB.z; if (ru.x > 0. && ru.y > 0. && ru.x < 1. && ru.y < 1.) { vec3 rp = texture2D(wRip, ru).xyz * ${W.mud ? '.4' : '1.'}; dn += rp.xy; ring = rp.z; } }` : ''}
         // scum and duckweed gather near banks
         float scum = 0.; vec3 scumC = wC;
         if (wF.y > 0.) {
@@ -88,58 +125,82 @@ export function createWater(R) {
         }
         float foam = 0.;
         if (wF.x > 0.) {
-          float shore = 1. - smoothstep(0., .35, depth);
-          float lap = .5 + .5 * sin(depth * 22. - tm * 2. + n1.x * 6.);
-          foam = smoothstep(.75 - wF.x * .35, .95 - wF.x * .3, foamT + shore * (.35 + lap * .25)) * wF.x;
-          ${flow ? 'float streak = texture2D(wS, vec2(dot(wp, fdir) * .08 - tm * sp * .08, edge * .6)).b; foam = max(foam, smoothstep(.72, .9, streak + foamT * .25) * wF.x * .6); foam = max(foam, smoothstep(.6, 1., abs(edge)) * smoothstep(.4, .7, foamT) * wF.x);' : ''}
+          float shore = 1. - smoothstep(0., .22, depth);
+          float lap = .5 + .5 * sin(depth * 30. - tm * 2. + n1.x * 6.);
+          foam = smoothstep(.8 - wF.x * .3, 1. - wF.x * .25, foamT + shore * (.3 + lap * .25)) * wF.x;
+          ${flow ? `foam = max(foam, smoothstep(.64, .9, streak * .8 + foamT * .35 + riffle * .22 - .1) * wF.x * (.4 + .6 * min(riffle, 1.)));` : ''}
         }
         foam = max(foam, smoothstep(.5, 1.2, ring) * foamT * ${W.mud ? '0.' : '.5'});
-        float absorb = 1. - exp(-depth / max(wK.x, .01) * 1.6);
-        vec3 bodyC = mix(wA, wB, absorb);
+        float absorb = 1. - exp(-${W.clear ? 'mix(depth, min(thick, 6.), .4)' : 'depth'} / max(wK.x, .01) * 1.4);
+        vec3 bodyC = mix(wA, wB, absorb) ${W.clear ? '* .6' : ''};
         ${W.mud ? 'float swirl = texture2D(wS, wp * .12 + dn * .3).g; bodyC = mix(wA, wB, smoothstep(.3, .7, swirl)); dn += (texture2D(wS, wp * .3).gb - .5) * .25;' : ''}
-        diffuseColor.rgb = mix(mix(bodyC, scumC, scum), vec3(.85), foam);`)
+        diffuseColor.rgb = mix(mix(bodyC, scumC, scum), vec3(.8), foam);`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(roughness, .8, scum), .6, foam);')
         .replace('#include <normal_fragment_maps>', `
         vec3 wnrm = normalize(vec3(dn.x, 1., dn.y) ); wnrm = normalize(mix(wnrm, vec3(0., 1., 0.), max(scum, foam) * .7));
         normal = normalize(mat3(viewMatrix) * wnrm);`)
         .replace('#include <lights_fragment_end>', `
-        if (rOn > 0.) { vec4 rc = rMat * vec4(gWP, 1.); vec2 ruv = rc.xy / rc.w + dn * vec2(.06, .1); radiance = textureLod(rTex, clamp(ruv, .002, .998), ${W.mud ? '3.' : '.5'} + scum * 3.).rgb; }
+        if (rOn > 0.) { vec4 rc = rMat * vec4(gWP, 1.); vec2 ruv = rc.xy / rc.w + dn * vec2(.06, .1); radiance = textureLod(rTex, clamp(ruv, .002, .998), ${W.mud ? '3.' : W.flow ? '1.5' : '.5'} + scum * 3.).rgb; }
+        ${W.flow ? 'else radiance *= .6;' : ''}
         radiance *= wF.z;
         #include <lights_fragment_end>`)
         .replace('#include <opaque_fragment>', `
         float cover = max(scum, foam);
         float fres = .02 + .98 * pow(1. - saturate(dot(normal, geometryViewDir)), 5.);
-        float soft = smoothstep(0., ${W.mud ? '.04' : '.12'}, depth) ${flow ? '* (1. - smoothstep(.85, 1., abs(edge)))' : '* (1. - smoothstep(.7, 1., edge))'};
-        float alpha = max(max(absorb, ${W.mud ? '1.' : '.25'}), cover);
-        vec3 spec = min(totalSpecular, vec3(30.));
+        float soft = smoothstep(0., ${W.mud ? '.04' : '.1'}, depth) ${flow ? '* (1. - smoothstep(.8, 1., abs(edge)))' : '* (1. - smoothstep(.7, 1., edge))'};
+        float alpha = max(max(absorb, ${W.mud ? '1.' : W.clear ? '.08' : '.25'}), cover);
+        vec3 spec = min(totalSpecular, vec3(${W.flow ? '6.' : '30.'}));
         // premultiplied: the bed shows through what the surface neither reflects nor absorbs
-        float A = 1. - (1. - alpha) * (1. - fres * wF.z);
+        float A = 1. - (1. - alpha) * (1. - fres * min(wF.z, 1.));
         vec3 C = totalDiffuse * alpha + spec * (1. - cover * .7);
+        vec4 gf = gFogAt(cameraPosition, gWP);
+        C = mix(C, gf.rgb * A, gf.a);
+        ${W.clear ? `if (gOn > 0.) {
+          vec2 off = (mat3(viewMatrix) * vec3(dn.x, 0., dn.y)).xy * .05 * clamp(thick, 0., 1.5) / (1. + dist * .08);
+          vec4 bg = texture2D(gTex, clamp(suv + off, .001, .999));
+          if (bg.a < vViewPosition.z) bg = texture2D(gTex, suv);
+          vec3 tint = mix(vec3(1.), wA / max(max(wA.r, wA.g), max(wA.b, 1e-3)), clamp(depth * 1.2, 0., .7));
+          ${flow ? 'tint *= .92 + .2 * smoothstep(.3, .8, streak);' : ''}
+          gl_FragColor = vec4(mix(texture2D(gTex, suv).rgb, C + bg.rgb * tint * (1. - A), soft), 1.);
+        } else` : ''}
         gl_FragColor = vec4(C * soft, A * soft);`)
         .replace('#include <premultiplied_alpha_fragment>', '')
-        .replace('#include <fog_fragment>', '{ vec4 gf = gFogAt(cameraPosition, gWP); gl_FragColor.rgb = mix(gl_FragColor.rgb, gf.rgb * gl_FragColor.a, gf.a); }');
+        .replace('#include <fog_fragment>', '');
     }, uni);
     return { m, uni };
   }
 
   function surfaceGeometry(spec, field, W) {
-    const lvl = R.q.level, pos = [], aw = [], idx = [];
+    const lvl = R.q.level, pos = [], aw = [], af = [], idx = [];
     const ground = (x, z) => (field ? field.height(x, z) : (spec.y ?? 0) - (spec.depth ?? 1));
     if (spec.path) {
       const P3 = spec.path.map(p => [p[0], p.length === 3 ? p[1] : spec.y ?? ground(p[0], p[1]) + (spec.lift ?? .15), p[p.length - 1]]);
       let len = 0; for (let i = 1; i < P3.length; i++) len += Math.hypot(P3[i][0] - P3[i - 1][0], P3[i][2] - P3[i - 1][2]);
-      const n = clamp(Math.ceil(len / (lvl >= 2 ? 1 : 2.5)), 4, 600), across = lvl >= 2 ? 8 : 4, w = (spec.width || 4) / 2;
-      let prevY = Infinity;
+      const n = clamp(Math.ceil(len / (lvl >= 2 ? .8 : 2)), 4, 800), across = lvl >= 2 ? 12 : 6, w = (spec.width || 4) / 2;
+      const real = !!field?.T && spec.depth === undefined;
+      let prevY = Infinity, run = 0, prev = null; const rows = [];
       for (let i = 0; i <= n; i++) {
         const t = i / n, c = spline(P3, t), a = spline(P3, Math.max(0, t - .5 / n)), b = spline(P3, Math.min(1, t + .5 / n));
         let dx = b[0] - a[0], dz = b[2] - a[2]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
         let y = c[1]; if (spec.y === undefined && spec.path[0].length !== 3) { y = Math.min(prevY, ground(c[0], c[2]) + (spec.lift ?? .15)); prevY = y; }
-        const ww = w * (1 + .12 * Math.sin(t * len * .3));
+        if (prev) run += Math.hypot(c[0] - prev[0], c[2] - prev[2]); prev = c;
+        const ww = w * (1 + .12 * Math.sin(t * len * .3)), bed = real && y - ground(c[0], c[2]) > .08;
+        // in a carved bed the water spreads until it meets the banks
+        const reach = sd => {
+          if (!bed) return ww * 1.15;
+          for (let r = ww * .5; r < ww * 1.8; r += .25) if (ground(c[0] - dz * r * sd, c[2] + dx * r * sd) > y + .05) return Math.max(ww * .6, r + .5);
+          return ww * 1.3;
+        };
+        rows.push({ c, dx, dz, y, run, bed, L: reach(-1), R: reach(1), slope: Math.max(0, (a[1] - b[1]) / l) });
+      }
+      for (let i = 0; i <= n; i++) {
+        const o = rows[i]; let L = 0, Rr = 0, k = 0;
+        for (let j = Math.max(0, i - 3); j <= Math.min(n, i + 3); j++) { L = Math.max(L, rows[j].L); Rr = Math.max(Rr, rows[j].R); k++; }
         for (let j = 0; j <= across; j++) {
-          const e = j / across * 2 - 1, x = c[0] - dz * e * ww * 1.15, z = c[2] + dx * e * ww * 1.15;
-          const d = field?.T ? Math.max(y - ground(x, z), 0) : (spec.depth ?? .6) * (1 - e * e);
-          pos.push(x, y, z); aw.push(spec.depth !== undefined || !field?.T ? (spec.depth ?? .6) * (1 - e * e * .9) : Math.max(d, .25 * (1 - Math.abs(e))), e, dx, dz);
-          if (i < n && j < across) { const k = i * (across + 1) + j, k2 = k + across + 1; idx.push(k, k + 1, k2, k + 1, k2 + 1, k2); }
+          const e = j / across * 2 - 1, off = e * (e < 0 ? L : Rr), x = o.c[0] - o.dz * off, z = o.c[2] + o.dx * off;
+          const d = o.bed ? y0(o.y - ground(x, z)) : (spec.depth ?? .5) * (1 - e * e * .95);
+          pos.push(x, o.y, z); aw.push(d, e, o.dx, o.dz); af.push(o.run, off, o.slope, 0);
+          if (i < n && j < across) { const q = i * (across + 1) + j, q2 = q + across + 1; idx.push(q, q + 1, q2, q + 1, q2 + 1, q2); }
         }
       }
     } else {
@@ -155,7 +216,7 @@ export function createWater(R) {
         if (!hasT) { e = spec.hard ? 0 : clamp(1 + rd / rim); if (spec.area && !spec.soft && Math.max(w, d) > 30) e = 0; dep *= 1 - e * .8; }
         else if (shaped) e = clamp(1 + rd / Math.min(rim, 1));
         if (spec.kind === 'puddle' && !hasT) { const wob = Math.sin(x * 3.1 + z * 1.7) * .5 + Math.sin(z * 4.3 - x * 2.3) * .3; e = clamp(1 + (rd + wob * rim * .5) / rim); }
-        pos.push(x, y, z); aw.push(dep, e, 0, 0);
+        pos.push(x, y, z); aw.push(dep, e, 0, 0); af.push(0, 0, 0, hasT ? 0 : 1);
       }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         const k = j * (nx + 1) + i, k2 = k + nx + 1, c4 = [k, k + 1, k2, k2 + 1];
@@ -163,10 +224,11 @@ export function createWater(R) {
         idx.push(k, k2, k + 1, k + 1, k2, k2 + 1);
       }
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(aw, 4));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(aw, 4)); g.setAttribute('aF', new THREE.Float32BufferAttribute(af, 4));
     const nr = new Float32Array(pos.length); for (let i = 1; i < nr.length; i += 3) nr[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(nr, 3));
     g.setIndex(idx); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   }
+  const y0 = d => Math.max(d, -.5);
 
   function waterfall(spec) {
     // { from:[x,y,z], to:[x,y,z] } or { pos, height, yaw }, width
@@ -219,7 +281,9 @@ export function createWater(R) {
       const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.renderOrder = 1; mesh.name = 'water:' + (spec.kind || 'pond'); mesh.userData.noGi = true;
       body = { mesh, spec, uni, W };
       const bb = g.boundingBox, size = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
-      if (!spec.path && TUNE.on.reflect && spec.mirror !== false && (spec.mirror || (size > 6 && !W.mud)) && g.index.count) {
+      const flat = !spec.path || (spec.y !== undefined && spec.path[0].length === 2);
+      if (W.clear && spec.refract !== false && R.late && size < 600) R.late.add(mesh);
+      if (flat && TUNE.on.reflect && spec.mirror !== false && (spec.mirror || (size > 6 && !W.mud)) && g.index.count) {
         R.addReflection(mesh, { external: true, y: spec.y ?? 0, min: spec.mirror ? 2 : W.flow ? 3 : 2, weight: () => { const c = R.camera.position, dx = Math.max(bb.min.x - c.x, 0, c.x - bb.max.x), dz = Math.max(bb.min.z - c.z, 0, c.z - bb.max.z), d = Math.hypot(dx, dz); return d > 80 ? 0 : Math.min(2, size / 20) / (1 + d / 10); } });
       }
       if (W.caustics && !spec.path && spec.caustics !== false) { U.gWater.value.x = spec.y ?? 0; U.gMisc.value.w = W.caustics; }
@@ -227,7 +291,7 @@ export function createWater(R) {
       mesh.onBeforeRender = () => { uni.rOn.value = R.reflections.active(mesh) ? 1 : 0; };
     }
     body.field = field; bodies.push(body);
-    body.mesh.userData.dispose = () => { body.mesh.geometry.dispose(); body.mesh.material.dispose(); body.mesh.userData.reflection?.remove(); bodies = bodies.filter(b => b !== body); body.mesh.removeFromParent(); };
+    body.mesh.userData.dispose = () => { R.late?.delete(body.mesh); body.mesh.geometry.dispose(); body.mesh.material.dispose(); body.mesh.userData.reflection?.remove(); bodies = bodies.filter(b => b !== body); body.mesh.removeFromParent(); };
     return body.mesh;
   }
   const levelAt = (x, z) => { for (const b of bodies) { if (b.fall) continue; const y = waterLevel(b.spec, x, z, b.field?.T); if (y !== null) return { y, body: b }; } return null; };
@@ -246,5 +310,5 @@ export function createWater(R) {
       if (d > TUNE.rippleEveryM * Math.max(.6, k) || s.t > TUNE.rippleIdleSec) { ripple(a.pos, d > .2 ? k : k * .5); s.x = a.pos[0]; s.z = a.pos[2]; s.t = 0; }
     }
   }
-  return { make, ripple, update, levelAt, ready, get bodies() { return bodies; }, clear() { for (const b of [...bodies]) b.mesh.userData.dispose(); track.clear(); for (const r of rip.value) r.w = 0; } };
+  return { make, ripple, update, levelAt, ready, get bodies() { return bodies; }, clear() { for (const b of [...bodies]) b.mesh.userData.dispose(); track.clear(); for (const r of rip) r.w = 0; lastRip = -99; } };
 }

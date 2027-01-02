@@ -8,6 +8,8 @@ import { SURF } from '../../../games/shrek/fx/bursts.js';
 import { SPR } from '../../../games/shrek/fx/atlas.js';
 import { CLOTHS } from '../../../games/shrek/fx/soft.js';
 import { span } from '../../../games/shrek/fx/span.js';
+import { sightClear } from '../../../games/shrek/fx/shared.js';
+import { jetWidth } from '../../../games/shrek/fx/hero.js';
 import { decalKind } from '../../../games/shrek/nature/decals.js';
 
 async function rig(level = 3) {
@@ -128,4 +130,28 @@ test('lava', async () => {
   assert.ok(R.underGlow); assert.equal(l.levelAt(0, 0), -5); assert.ok(fx.particles.list.length > 0);
   const d = fx.lava({ y: 0, disc: [0, 0, 3] }), p = fx.lava({ path: [[0, 5, 0], [10, 0, 0]], width: 3 }); run(.5);
   assert.equal(d.levelAt(5, 5), null); d.remove(); p.remove(); l.remove(); assert.equal(lights.size, 0); assert.equal(R.underGlow, null);
+});
+
+test('dragon fire keeps the hero in view during play', async () => {
+  const { R, fx, run } = await rig();
+  const hero = { pos: [0, 0, 0], h: 1.8, size: 1, visible: true }, D = { pos: [0, 0, -20], h: 8, size: 1, visible: true };
+  R.g.player = hero; R.g.actors.set('h', hero); R.g.actors.set('d', D);
+  assert.ok(jetWidth(80) <= TUNE.dragonWidthM);
+  fx.emit('dragon_fire', { actor: D, pos: [0, 6, -20], to: [2, 0, 0] }); run(.5);
+  assert.ok(fx.particles.uni.uClear.value.w > 0);
+  assert.ok(fx.particles.list.some(p => p.clear === true));
+  const n0 = fx.particles.list.length; fx.spawn('fire_burst', { pos: [2, 0, 0] }); const onJet = fx.particles.list.length - n0;
+  const n1 = fx.particles.list.length; fx.spawn('fire_burst', { pos: [30, 0, 0] }); assert.ok(fx.particles.list.length - n1 > onJet);
+  fx.emit('dragon_fire', { actor: D, pos: [0, 6, -20], to: [-3, 0, 0] }); run(.1);
+  assert.equal(fx.emitters.filter(e => e.name === 'dragon_fire' && !e.dying).length, 1);
+  R.g.cine = true; run(.1); assert.equal(fx.particles.uni.uClear.value.w, 0);
+  sane(fx);
+});
+
+test('standing fires dim only when well in front of the hero', () => {
+  const c = [0, 2, 10], h = [0, 1, 0];
+  assert.ok(sightClear(c, h, 1.3, [0, 1.5, 5], 1) < .5);
+  assert.equal(sightClear(c, h, 1.3, [0, 1, 1], 1), 1);
+  assert.equal(sightClear(c, h, 1.3, [6, 1.5, 5], 1), 1);
+  assert.equal(sightClear(c, h, 1.3, [0, 1, -5], 1), 1);
 });

@@ -61,9 +61,12 @@ vForm.x /= max(length(modelMatrix[0].xyz), 1e-4);
 // sC: rgb worn colour, w grime
 // sS: rgb subsurface colour, w transmission
 // sM: channel mask for height
+// sT: x sheen, y glow, z anti-tiling, w silhouette carving
+// sK: x rock strata, y share of crater glow, z strata scale
+// Optional features are switched by uniforms so that materials share programs.
 export const FRAG_HEAD = /* glsl */`
 varying vec4 vEdge; varying vec2 vForm; varying vec2 vSUv; varying vec3 vObj;
-uniform vec4 sA, sR, sF, sG, sC, sS, sM, sT;
+uniform vec4 sA, sR, sF, sG, sC, sS, sM, sT, sK;
 #ifdef S_LIB
 uniform sampler2D sCol, sDat;
 #endif
@@ -133,8 +136,8 @@ vec4 sN1 = texture(gNoise, (gWP.xz + gWP.y * vec2(.37, .61)) * .045);
 vec4 sN2 = texture(gNoise, sWp * .43 + .17);
 
 float sMixB = 0.; vec2 sOffB = vec2(0.);
-#ifdef S_ANTI
-{
+#if defined(S_LIB) && GFX_Q >= 2
+if (sT.z > 0.) {
   float k = sN1.g * 6. + sN2.r * .6, i = floor(k), f = fract(k);
   vec2 oa = sin(vec2(3., 7.) * i), ob = sin(vec2(3., 7.) * (i + 1.));
   sMixB = smoothstep(.3, .7, f);
@@ -150,9 +153,10 @@ if (sNear > .01 && sHasUv && gPom.x > 0.) {
   vec3 rd = -sV; float c = max(dot(sV, sN), .12);
   vec2 duv = vec2(dot(rd, sTu), dot(rd, sTv));
   float q = 0.; bool open = false; float tEnd = sD / c;
-  #ifdef S_CARVE
+  #if GFX_Q >= 3
   float curv = vForm.x;
-  if (curv > .2 && curv < 60.) {
+  if (sT.w <= 0.) {}
+  else if (curv > .2 && curv < 60.) {
     sD = min(sD, .25 / curv);
     q = .5 * curv * (1. - c * c);
     float disc = c * c - 4. * q * sD;
@@ -172,7 +176,7 @@ if (sNear > .01 && sHasUv && gPom.x > 0.) {
   float t = sMarch(sUv0, duv, c, q, sD, tEnd, open, n, sHit);
   if (t < 0.) { if (sNear > .6) discard; t = tEnd; }
   sUv = sUv0 + duv * t;
-  #if defined(S_SELF) && NUM_DIR_LIGHTS > 0
+  #if GFX_Q >= 3 && NUM_DIR_LIGHTS > 0
   vec3 L = directionalLights[0].direction; float lc = dot(L, sN);
   if (lc > .02) gSelf = mix(1., sShadow(sUv, vec2(dot(L, sTu), dot(L, sTv)), lc, sD, sHit), sNear);
   #endif
@@ -185,7 +189,7 @@ vec3 sAlb; vec2 sNm = vec2(0.); float sRough = roughness;
 {
   vec3 col = textureGrad(sCol, sUv + sOff, sGx, sGy).rgb;
   vec3 dat = textureGrad(sDat, sUv + sOff, sGx, sGy).rgb;
-  #ifdef S_ANTI
+  #if GFX_Q >= 2
   if (sMixB > .01) { col = mix(col, textureGrad(sCol, sUv + sOffB, sGx, sGy).rgb, sMixB); dat = mix(dat, textureGrad(sDat, sUv + sOffB, sGx, sGy).rgb, sMixB); }
   #endif
   sHgt = dat.b; sNm = (dat.xy * 2. - 1.) * sA.z; sNm.y *= sA.w;
@@ -289,7 +293,18 @@ roughnessFactor = sRough;
 }
 #endif
 roughnessFactor = clamp(roughnessFactor, .04, 1.);
-gSss = sG.y; gSssCol = sS.rgb; gTrans = sS.w;
+gSss = sG.y; gSssCol = sS.rgb; gTrans = sS.w; gEdgeK = smoothstep(.35, .85, sHgt) * .7; gEmberK = sK.y;
+vec3 sStrata = vec3(0.);
+#if defined(S_LIB) && GFX_Q >= 1
+if (sK.x > 0.) {
+  float steep = (1. - smoothstep(.55, .9, sAw.y)) * sK.x;
+  vec3 sn = sWN; float sh = gStrata(gWP, sn, steep, sK.z, sDist);
+  sStrata = (sn - sWN);
+  diffuseColor.rgb *= mix(1., .7 + .9 * sh, steep);
+  gEdgeK = mix(gEdgeK, smoothstep(.3, .8, sh) * (.7 + .5 * sHgt), steep);
+  gOcc *= mix(1., .55 + .45 * sh, steep);
+}
+#endif
 `;
 
 export const FRAG_NORMAL = /* glsl */`
@@ -322,6 +337,7 @@ if (sHasUv) { vec3 T = normalize(sTu), B = normalize(sTv); vec2 nm = sBend * .9 
 else normal = normalize(sN + (vec3(sN2.r, sN2.g, sN1.g) - .5) * .12 * sF.z);
 #endif
 #endif
+normal = normalize(normal + mat3(viewMatrix) * sStrata);
 vec3 nonPerturbedNormal = sN;
 `;
 
@@ -333,13 +349,11 @@ export const FRAG_LIGHT = /* glsl */`
   reflectedLight.directDiffuse *= mix(1., ao, .35);
 }
 #endif
-#ifdef S_SHEEN
-{ float f = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.);
+#if GFX_Q >= 1
+if (sT.x > 0.) { float f = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.);
   reflectedLight.indirectDiffuse += (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * f * sT.x + diffuseColor.rgb * gAmb.rgb * f * sT.x * .5; }
 #endif
-#ifdef S_GLOW
 totalEmissiveRadiance += sAlb * sT.y * gMisc.x;
-#endif
 #ifdef S_CAUSTIC
 if (gMisc.w > 0. && gWP.y < gWater.x) {
   float d = gWater.x - gWP.y; vec2 p = gWP.xz * .35;
