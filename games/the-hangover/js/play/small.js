@@ -293,11 +293,13 @@ export async function rhythm(g, spec) {
   const sung = spec.lines ? (typeof spec.lines === 'string' ? g.group(spec.lines) : [...spec.lines]) : [];
   const sungSec = sung.reduce((a, id) => a + g.length(g.lineOf(id)) + 0.3, 0);
   const count = g.quick ? 3 : spec.sec ? Math.floor(spec.sec / beat) : spec.beats || (sung.length ? Math.max(8, Math.floor(sungSec / beat)) : 16);
-  if (spec.song && spec.music !== false) g.music(spec.song, { energy: 0.7 });
   const end = begin(g, spec, '', lanes > 1 ? `Hit ${LANES.slice(0, lanes).map(l => `{${l[0]}}`).join(' ')} on the beat` : 'Hit {use} on the beat');
   const crew = (spec.crew || []).map(id => actor(g, id)).filter(Boolean), who = actor(g, spec.actor) || g.me;
   const notes = []; const gap = bpm > 130 ? 2 : 1;
-  for (let i = 0; i < count; i++) { if (i % 8 === 7 && !spec.dense) continue; notes.push({ t: (g.quick ? 0.1 : P.rhythmLeadSec + 0.4) + i * beat * gap * (g.quick ? 0.1 : 1), lane: i % 4 === 0 ? 0 : g.rand.int(0, lanes - 1), hit: 0 }); }
+  // Start the backing so that the first note lands on a downbeat.
+  const lead = Math.ceil((P.rhythmLeadSec + 0.4) / beat) * beat;
+  if (spec.song && spec.music !== false) g.music(spec.song, { energy: 0.7, sync: (beat * 64 - lead) % (beat * 16) });
+  for (let i = 0; i < count; i++) { if (i % 8 === 7 && !spec.dense) continue; notes.push({ t: (g.quick ? 0.1 : lead) + i * beat * gap * (g.quick ? 0.1 : 1), lane: i % 4 === 0 ? 0 : g.rand.int(0, lanes - 1), hit: 0 }); }
   const cols = ['#f2c14e', '#6fd3c7', '#ff8fa3'];
   let talking = sung.length > 0;
   if (talking) g.side(async () => { for (const id of sung) await g.say(id, { gap: 0.3 }); talking = false; });

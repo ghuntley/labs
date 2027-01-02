@@ -6,6 +6,7 @@ import { PLACES, loadChapter } from '../core/registry.js';
 import { Hud } from './hud.js';
 import { Controls } from './controls.js';
 import { sample } from '../play/samples.js';
+import { createSound } from '../sound/index.js';
 
 // A throwaway chapter for looking at a place, a cast or a set piece.
 export function sandbox(q) {
@@ -32,13 +33,14 @@ export async function bootCapture(q) {
   const controls = new Controls(document.getElementById('surface'), document.getElementById('pad'));
   const hud = new Hud(controls); hud.artUrl = view.assets.url;
   let g = null, camLock = null, log = [];
+  const lips = createSound({ assets: view.assets }); // timing and mouth shapes only
   const api = {
-    view, get g() { return g; }, PLACES, loadChapter,
+    view, sound: lips, get g() { return g; }, PLACES, loadChapter,
     async open(id, o = {}) {
       g?.stop(); hud.reset();
       if (o.hud !== undefined) api.hud(o.hud);
-      const ev = e => { if (/line|sound|music|ambience|effect|scene|shake|loop|energy|cut|game|piece|feat|clue/.test(e.type)) log.push({ type: e.type, t: g.clock, name: e.name || e.id || e.line?.id || e.kind, on: e.on, chapter: e.chapter, text: e.line?.text, who: e.line?.who, sec: e.line?.sec, phone: e.line?.phone, v: e.v, energy: e.energy, o: e.o && { vol: e.o.vol, rate: e.o.rate, audio: e.o.audio, id: e.id } }); };
-      g = await openSession(view, null, id, { auto: true, ...o, onEvent: ev });
+      const ev = e => { if (/line|sound|music|ambience|effect|scene|shake|loop|energy|cut|game|piece|feat|clue/.test(e.type)) log.push({ type: e.type, t: g.clock, name: e.name || e.id || e.line?.id || e.kind, on: e.on, chapter: e.chapter, text: e.line?.text, who: e.line?.who, sec: e.line?.sec, phone: e.line?.phone, radio: e.line?.radio, v: e.v, energy: e.energy, o: e.o && { vol: e.o.vol, rate: e.o.rate, audio: e.o.audio, id: e.id } }); };
+      g = await openSession(view, null, id, { auto: true, lips, ...o, onEvent: ev });
       g.artUrl = view.assets.url; controls.attach(g); if (o.touch) { controls.device = g.input.device = 'touch'; }
       await api.settle(); return api.state();
     },

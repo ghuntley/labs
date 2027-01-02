@@ -68,6 +68,16 @@ export const TUNE = {
   pointsPerfect: 120,
   maxChapterScore: 20000,
 
+  // live pack
+  netSendHz: 8,
+  netDelaySec: 0.15,
+  netRetryMs: 1500,
+  netRetryMaxMs: 30000,
+  packAssist: 0.25,
+  backBoost: 0.7,
+  backBoostSec: 10,
+  pointsBet: 300,
+
   // switches for individual feel patterns
   feel: { buffer: true, autoCamera: true, lateHints: true, bodyPush: true, shake: true, hitStop: true },
 };

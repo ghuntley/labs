@@ -19,7 +19,7 @@ export class Hud {
   // Run fn only when the value behind `k` changed.
   when(k, v, fn) { if (this.cache[k] !== v) { this.cache[k] = v; fn(v); } }
   text(id, v) { this.when(id, v, () => { const e = $(id); e.textContent = v || ''; e.hidden = !v; }); }
-  reset() { this.cache = {}; this.menu = null; $('menu').hidden = true; $('menu').replaceChildren(); }
+  reset() { this.cache = {}; this.shown = undefined; this.menu = null; $('menu').hidden = true; $('menu').replaceChildren(); }
   show(on) { this.root.hidden = !on; if (!on) this.ctx.clearRect(0, 0, this.cv.width, this.cv.height); }
   keys(s) { return s ? s.replace(/\{(\w+)\}/g, (m, a) => this.g.input.label(a)) : ''; }
 
@@ -40,7 +40,7 @@ export class Hud {
 
     this.text('goalText', g.cine ? '' : u.goal);
     this.when('goalOn', !!u.goal && !g.cine, v => { $('goal').hidden = !v; });
-    this.text('hint', this.keys(u.hint));
+    this.text('hint', x.hints === false ? '' : this.keys(u.hint));
     this.when('title', u.title, t => { $('title').hidden = !t; if (t) { $('title').replaceChildren(el('b', '', t.text), el('span', '', t.sub)); } });
     if (u.title) $('title').style.opacity = Math.min(1, u.title.t * 3, (u.title.sec - u.title.t) * 2);
     this.when('note', u.note, n => { const e = $('note'); e.hidden = !n; if (n) { e.className = n.kind; e.replaceChildren(...(n.kind ? [el('small', '', { clue: 'Clue', photo: 'Lost photo' }[n.kind] || n.kind)] : []), el('span', '', n.text)); } });
@@ -60,7 +60,7 @@ export class Hud {
     });
     // timed cue
     const q = u.cue;
-    this.when('cue', q, () => { const e = $('cue'); e.hidden = !q; if (q) { e.className = q.kind; e.querySelector('kbd').textContent = touch ? 'Tap' : g.input.label(q.action); e.querySelector('span').textContent = (q.kind === 'mash' ? 'Mash: ' : q.kind === 'hold' ? 'Hold: ' : '') + q.label; e.style.setProperty('--zone', q.zone); } });
+    this.when('cue', q, () => { const e = $('cue'); e.hidden = !q; if (q) { e.className = q.kind; e.querySelector('kbd').textContent = touch ? '●' : g.input.label(q.action); e.querySelector('span').textContent = (q.kind === 'mash' ? (g.holdToMash || g.easy ? 'Hold: ' : 'Tap fast: ') : q.kind === 'hold' ? (g.holdToMash ? 'Press: ' : 'Hold: ') : '') + q.label; e.style.setProperty('--zone', q.zone); } });
     if (q) $('cue').style.setProperty('--p', Math.min(1, q.p).toFixed(3));
     // timer and meters
     this.text('timer', u.timer ? `${u.timer.label ? u.timer.label + ' ' : ''}${Math.floor(Math.ceil(u.timer.left) / 60)}:${String(Math.ceil(u.timer.left) % 60).padStart(2, '0')}` : '');
@@ -93,7 +93,14 @@ export class Hud {
         return b;
       }));
     });
-    this.text('score', x.score === false ? '' : String(g.stats.score));
+    // score rolls up toward the real total
+    const target = g.stats.score;
+    if (this.shown === undefined || target < this.shown || x.instant) this.shown = target;
+    else if (target > this.shown) { if (this.target !== target) { const e = $('score'); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } this.shown = Math.min(target, this.shown + Math.max(2, Math.ceil((target - this.shown) * 0.12))); }
+    this.target = target;
+    this.text('score', x.score === false ? '' : this.shown.toLocaleString('en-US'));
+    if (g.input.held.skip) $('skip').style.setProperty('--p', Math.min(1, (g.input.heldFor.skip || 0) / 0.7).toFixed(2));
+    this.when('skipHeld', !!g.input.held.skip, v => { if (!v) $('skip').style.setProperty('--p', 0); });
     this.when('skip', g.cine && !g.skipping && !u.menu ? dev : '', v => { $('skip').hidden = !v; $('skip').textContent = v === 'touch' ? 'Skip ›' : `Hold ${g.input.label('skip')} to skip`; });
 
     // touch buttons
@@ -107,7 +114,7 @@ export class Hud {
       });
     }
     this.fit(g);
-    this.drawPins(g, view);
+    this.drawPins(g, view, x);
     this.drawOverlay(g, view, touch);
   }
   // Keep stacked text out of the middle of the screen.
@@ -119,17 +126,19 @@ export class Hud {
       const opts = low.querySelector('.opts'); if (opts) opts.style.maxHeight = '';
       let r = low.getBoundingClientRect();
       if (r.height && r.top < z.y1) {
-        const room = Math.max(0, h - r.bottom - 10), over = z.y1 - r.top;
+        const padUp = this.c.device === 'touch' && h > innerWidth && !g.cine && !g.ui.menu;
+        const room = padUp ? 0 : Math.max(0, h - r.bottom - 10), over = z.y1 - r.top;
         low.style.setProperty('--drop', Math.min(room, over) + 'px');
         r = low.getBoundingClientRect();
         if (r.top < z.y1) { low.classList.add('tight'); r = low.getBoundingClientRect(); }
+        if (padUp && r.top < z.y1) low.style.setProperty('--drop', Math.min(z.y1 - r.top, Math.max(0, h - r.bottom - 150)) + 'px');
         if (opts && r.top < z.y1) opts.style.maxHeight = Math.max(96, opts.clientHeight - (z.y1 - r.top)) + 'px';
       }
       if (top.getBoundingClientRect().bottom > z.y0) top.classList.add('tight');
     });
   }
-  drawPins(g, view) {
-    const list = g.cine || !g.ui.show ? [] : g.ui.pins, w = innerWidth, h = innerHeight, box = $('pins');
+  drawPins(g, view, x = {}) {
+    const list = g.cine || !g.ui.show ? [] : x.tags?.length ? g.ui.pins.concat(x.tags) : g.ui.pins, w = innerWidth, h = innerHeight, box = $('pins');
     while (this.pins.length < list.length) { const e = el('i', 'pin'); box.append(e); this.pins.push(e); }
     this.pins.forEach((e, i) => {
       const p = list[i]; if (!p) { e.hidden = true; return; }
@@ -137,6 +146,7 @@ export class Hud {
       let s = view.project(at); const d = g.me ? Math.hypot(at[0] - g.me.pos[0], at[2] - g.me.pos[2]) : 9;
       let edge = !s || s[0] < 0.04 || s[0] > 0.96 || s[1] < 0.08 || s[1] > 0.92;
       if (!s) { const f = g.cam.forward, rx = (at[0] - g.cam.pos[0]) * -f[2] + (at[2] - g.cam.pos[2]) * f[0]; s = [rx > 0 ? 0.96 : 0.04, 0.6]; }
+      if (p.tag) { e.hidden = edge; e.className = 'pin tag'; e.style.setProperty('--c', p.tag); e.style.transform = `translate(${s[0] * w}px, ${s[1] * h}px)`; return; }
       e.hidden = (edge && (p.extra || p.photo)) || d < 1.2;
       e.className = 'pin' + (edge ? ' edge' : '') + (p.extra ? ' extra' : '') + (p.photo ? ' photo' : '') + (g.pulse > 0 ? ' lit' : '');
       e.style.setProperty('--c', PEOPLE[p.need]?.color || '');
@@ -151,7 +161,7 @@ export class Hud {
     c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, w, h); this.dirty = !!s?.draw;
     if (!s?.draw) return;
     const top = $('top').getBoundingClientRect().bottom, low = $('low').getBoundingClientRect();
-    const ui = overlay(c, w, h, g, { touch, top: Math.max(16, top + 8), bottom: h - low.bottom + low.height + 8 - (touch && h > w ? 170 : 0), project: p => { const r = view.project(p); return r && [r[0] * w, r[1] * h]; } });
+    const ui = overlay(c, w, h, g, { touch, top: Math.max(16, top + 8), bottom: Math.max(h - low.top + 8, touch && h > w && !g.ui.menu ? 180 : 0), project: p => { const r = view.project(p); return r && [r[0] * w, r[1] * h]; } });
     try { c.save(); s.draw(c, w, h, s, ui); } catch (e) { if (!s.drawFailed) { s.drawFailed = true; console.error(e); } } finally { c.restore(); }
   }
 }
