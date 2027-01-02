@@ -377,7 +377,7 @@ export async function createMaterials(R) {
   };
 
   const glass = (kind) => {
-    const o = { g: [0.1, 0.06, 0.0], f: [0.62, 0.45, 0.5], w: [0.35, 0.04, 0.2] }[kind];
+    const o = { g: [0.1, 0.06, 0.0], f: [0.62, 0.45, 0.5], w: [0.22, 0.04, 0.12] }[kind];
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o[1], metalness: 0, transparent: true, depthWrite: false, side: kind === 'w' ? THREE.FrontSide : THREE.DoubleSide });
     m.name = 'props_glass_' + kind; m.userData.props = true; m.userData.noShadow = true; m.forceSinglePass = true;
     m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;

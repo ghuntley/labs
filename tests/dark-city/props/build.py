@@ -74,7 +74,9 @@ def make(name, v, lod):
 def fit(m, size, how, mount):
     """Stretches a model to its nominal size: how=True scales evenly, 'each' per axis."""
     allv = np.concatenate([p.v for p in m.pieces]); lo, hi = allv.min(0), allv.max(0); k = size / (hi - lo)
-    if how != 'each': k = np.full(3, k.min() if how is True else k['xyz'.index(how)])
+    if how == 'soft':  # evenly, then each axis the rest of the way to within tolerance
+        u = float(np.exp(np.log(k).mean())); k = k * np.clip(u / k, .95, 1.05)
+    elif how != 'each': k = np.full(3, k.min() if how is True else k['xyz'.index(how)])
     c = (lo + hi) / 2; src = np.array([c[0], hi[1] if mount == 'hang' else lo[1], lo[2] if mount == 'wall' else c[2]])
     dst = np.array([0, size[1] if mount == 'hang' else 0, 0])
     f = lambda p: (np.asarray(p, float) - src) * k + dst
@@ -112,7 +114,8 @@ def compile_(name, v, lod):
     for part in m.parts:
         sel = [p for p in P if p.part == part]
         if not sel: continue
-        bvh = bvh_for(static + (sel if part else []))
+        # a part that swings open is baked on its own, or its inner faces would stay black
+        bvh = bvh_for(sel if part and m.parts[part].get('solo') else static + (sel if part else []))
         groups = {}
         for p in sel: groups.setdefault(group(p.s), []).append(p)
         G = {}

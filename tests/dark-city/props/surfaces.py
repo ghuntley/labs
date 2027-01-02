@@ -50,7 +50,7 @@ SURF = {
     'porcelain': S('scuff', .6, .14, bump=.05, wear=.2, kind=PALE, vary=.08, tone=.1, sss=.3, imp=.4, grime=.4, coat=.5),
     'matte': S('tooth', .6, .85, bump=.5, depth=.001, wear=.4, kind=PALE, vary=.2, tone=.6, imp=.3),
     'paper': S('tooth', .4, .85, bump=.25, wear=.2, kind=PALE, vary=.15, tone=.35, sss=.4, imp=.2),
-    'pages': S('brushed', .08, .85, bump=.8, wear=.3, kind=PALE, vary=.1, tone=1.4, imp=.2),
+    'pages': S('brushed', .12, .85, bump=.3, wear=.3, kind=PALE, vary=.1, tone=.6, imp=.2),
     'card': S('tooth', .5, .9, bump=.6, depth=.0015, wear=.6, kind=PALE, vary=.15, tone=.8, imp=.3, grime=.7),
     'rubber': S('tooth', .4, .75, bump=.5, wear=.3, kind=PALE, vary=.2, tone=.4),
     'wax': S('scuff', .3, .4, bump=.2, wear=0, kind=NONE, vary=.15, tone=.2, sss=1),
@@ -60,12 +60,12 @@ SURF = {
     # metals
     'iron': S('hammered', .5, .55, metal=.8, bump=.7, depth=.002, wear=.7, kind=BARE, vary=.35, tone=.8, grime=.7),
     'steel': S('brushed', .5, .38, metal=1, bump=.4, wear=.6, kind=POLISH, vary=.3, tone=.5, imp=.7),
-    'zinc': S('hammered', .6, .45, metal=1, bump=.4, wear=.5, kind=POLISH, vary=.4, tone=.9, imp=.7, grime=.6),
+    'zinc': S('hammered', .5, .48, metal=.85, bump=.25, wear=.5, kind=POLISH, vary=.2, tone=.45, imp=.5, grime=.5),
     'brass': S('brushed', .4, .3, metal=1, bump=.25, wear=.6, kind=POLISH, vary=.3, tone=.4, imp=.7, grime=.7),
     'chrome': S('brushed', .5, .12, metal=1, bump=.1, wear=.3, kind=POLISH, vary=.15, tone=.15, imp=.6, grime=.4),
     'rust': S('rust', 1.0, .8, metal=.2, bump=1., depth=.005, wear=.5, kind=BARE, vary=.3, grime=.7),
-    'alien': S('alien', .8, .38, metal=1, bump=1., depth=.012, wear=.7, kind=POLISH, vary=.35, tone=1, imp=.6, grime=.7, clip=1),
-    'alienplain': S('brushed', .8, .35, metal=1, bump=.4, wear=.7, kind=POLISH, vary=.35, tone=.6, imp=.6, grime=.7, seams=.6),
+    'alien': S('alien', .8, .4, metal=.85, bump=1., depth=.012, wear=.7, kind=POLISH, vary=.35, tone=1, imp=.6, grime=.7, clip=1),
+    'alienplain': S('brushed', .8, .38, metal=.85, bump=.4, wear=.7, kind=POLISH, vary=.35, tone=.6, imp=.6, grime=.7, seams=.6),
     'alienstone': S('alienstone', 1.2, .6, bump=1.1, depth=.03, wear=.6, kind=PALE, vary=.3, grime=.8, clip=1),
     # mineral
     'marble': S('marble', 1.0, .2, bump=.15, wear=.4, kind=PALE, vary=.2, sss=.4, imp=.5, grime=.4, coat=.4),
@@ -77,7 +77,8 @@ SURF = {
     'glow': S('scuff', .5, .3, bump=0, wear=0, kind=NONE, vary=0, tone=0, imp=0, grime=0, emit=4, glow=1),
     'shade': S('linen', .3, .8, bump=.5, wear=0, kind=NONE, vary=.1, tone=.6, sss=1, imp=.1, grime=.2, emit=.9, glow=1),
     'opal': S('scuff', .5, .2, bump=.1, wear=0, kind=NONE, vary=.1, tone=.2, sss=1, imp=.3, grime=.2, emit=1.6, glow=1),
-    'lume': S('scuff', .5, .3, bump=0, wear=0, kind=NONE, vary=0, tone=.3, imp=0, grime=0, emit=2.2),
+    'lume': S('scuff', .5, .3, bump=0, wear=0, kind=NONE, vary=0, tone=.3, imp=0, grime=0, emit=1.3),
+    'fluid': S('scuff', .5, .15, bump=0, wear=0, kind=NONE, vary=0, tone=.2, sss=.6, imp=0, grime=0, emit=1.1, glow=1),  # luminous liquid
     'ember': S('stone', .4, .9, bump=1, wear=0, kind=NONE, vary=0, tone=1, imp=0, grime=0, emit=3, glow=1),
     # atlas
     'print': S(None, 1, .75, atlas=1, bump=.6, wear=0, kind=NONE, vary=1, sss=.2, imp=.2, grime=.3),

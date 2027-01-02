@@ -305,6 +305,12 @@ class M:
             E = np.c_[w * lv, (1 - w) * lv, (1 - u) * lu, u * lu] if sw else np.c_[u * lu, (1 - u) * lu, w * lv, (1 - w) * lv]
         return s.add(bl(a, b, c, d), gridtri(nv + 1, nu + 1), n, bl(*uv), e=E, lim=lim if lim is not None else min(.03, .25 * min(lu, lv)))
 
+    def face4(s, a, b, c, d, out, uv=None):
+        """A flat quad facing whichever way `out` points."""
+        a, b, c, d = map(V, (a, b, c, d))
+        if np.cross(c - a, d - b) @ V(out) < 0: a, b, c, d = b, a, d, c; uv = None if uv is None else [uv[1], uv[0], uv[3], uv[2]]
+        return s.quad(a, b, c, d, uv=uv, edges=uv is None, sub=0)
+
     def poly(s, pts, out=None, uv=None):
         p = np.asarray(pts, float); c0 = p.mean(0)
         n = nrm(sum(np.cross(p[i] - c0, p[(i + 1) % len(p)] - c0) for i in range(len(p))))
@@ -769,6 +775,69 @@ class M:
             with s.use(surf, c): s.grid(G, (0, 1, 0), tile=arect(tile, sub))
             if back:
                 with s.use(back): s.grid(G - [0, .0004, 0], (0, -1, 0))
+
+    def shape(s, tile, pts, z=0, surf='print', box=None, c=None):
+        """A picture cut to an outline in XY, facing +Z."""
+        p = np.asarray(pts, float)
+        if area(p) < 0: p = p[::-1]
+        x0, y0, x1, y1 = box or (*p.min(0), *p.max(0)); u0, v0, u1, v1 = arect(tile)
+        uv = np.c_[u0 + (p[:, 0] - x0) / (x1 - x0) * (u1 - u0), v0 + (p[:, 1] - y0) / (y1 - y0) * (v1 - v0)]
+        with s.use(surf, c): s.add(np.c_[p, np.full(len(p), z)], triangulate(p), (0, 0, 1), uv, lim=.004)
+
+    def skin(s, rings, caps='ab'):
+        """A faceted solid through a stack of rings, each side strip shaded flat."""
+        G = np.asarray(rings, float); r, k, _ = G.shape; ctr = G.mean(1)
+        for j in range(k):
+            q = G[:, [j, (j + 1) % k]]; v = q.reshape(-1, 3); t = gridtri(r, 2)
+            f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+            o = v[t].mean(1) - ctr[t.min(1) // 2]
+            if (f * o).sum() < 0: t = t[:, ::-1]
+            L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(ctr, axis=0), axis=1))]; wd = np.linalg.norm(q[:, 1] - q[:, 0], axis=1)
+            s.add(v, t, None, np.stack([np.c_[L, L], np.c_[L * 0, wd]], -1), lim=.003)
+        if 'a' in caps: s.poly(G[0], ctr[0] - ctr[1])
+        if 'b' in caps: s.poly(G[-1], ctr[-1] - ctr[-2])
+
+    def blade(s, secs):
+        """A blade along Z. secs: [(z, y_lo, y_hi, half_thickness[, ridge 0..1]), ...]."""
+        s.skin([[(0, a, z), (t, a + (b - a) * (k[0] if k else .5), z), (0, b, z), (-t, a + (b - a) * (k[0] if k else .5), z)] for z, a, b, t, *k in secs], 'a')
+
+    def heap(s, x, z, w, d, h, n=16, seed=None, k=1.5, rough=.35, y=0, ry=0, tile=None):
+        """A soft mound of cloth or debris lying on the floor."""
+        seed = s.rng.randrange(999) if seed is None else seed; n = s.n(n, 6)
+        u, v = np.meshgrid(np.linspace(-1, 1, n + 1), np.linspace(-1, 1, n + 1))
+        r = np.hypot(u, v); a = np.arctan2(v, u)
+        edge = 1 + .12 * np.sin(a * 3 + seed) + .07 * np.sin(a * 5 + seed * 2)
+        # map the square grid onto a disc so that no skirt is left
+        q = np.maximum(np.abs(u), np.abs(v)); sc = np.where(r > 1e-9, q / np.maximum(r, 1e-9), 0) * edge * .9
+        X, Z = u * sc * w / 2, v * sc * d / 2
+        f = rumple(X / max(w, .05) * .8, Z / max(w, .05) * .8, seed, k)
+        R_ = np.random.default_rng(seed); lumps = sum(np.exp(-(((X / w - R_.uniform(-.25, .25)) ** 2 + (Z / d - R_.uniform(-.25, .25)) ** 2) / R_.uniform(.01, .04))) for _ in range(4))
+        body = np.clip(1 - q ** 2.5, 0, 1) ** .7
+        Y = y + .002 + h * body * np.clip((1 - rough) * .8 + rough * (.9 * np.minimum(lumps, 1.2) + .5 * (f + .4)), .1, 1.2)
+        with s.at(x, 0, z, ry=ry): s.grid(np.stack([X, Y, Z], -1), (0, 1, 0), c=.8 + .25 * np.clip(Y / max(h, 1e-4), 0, 1), tile=tile)
+
+    def rag(s, x, z, w, d, under, lift=.01, n=12, ry=0, seed=None, fold=.02, tile=None, both=False):
+        """A loose rectangle of cloth thrown over whatever `under(x, z)` describes."""
+        seed = s.rng.randrange(999) if seed is None else seed; nu = s.n(n, 5); nv = max(3, int(nu * d / w))
+        u, v = np.meshgrid(np.linspace(-.5, .5, nu + 1), np.linspace(-.5, .5, nv + 1))
+        f = rumple(u * w * 1.6 + seed, v * d * 1.6, seed, 1.1); g = np.sin(u * 14 + v * 5 + seed + 2 * np.sin(v * 6 + seed))
+        lx, lz = u * w * (1 - .15 * np.abs(g)) * (1 - .25 * (2 * v) ** 4), v * d * (1 - .2 * (2 * u) ** 4)
+        c, sn = math.cos(ry), math.sin(ry); X, Z = x + lx * c + lz * sn, z - lx * sn + lz * c
+        Y = under(X, Z) + lift + fold * (.5 + .5 * g) * (.6 + .4 * np.sin(v * 4 + seed)) + fold * .5 * (f + .5)
+        s.grid(np.stack([X, np.maximum(Y, .002), Z], -1), (0, 1, 0), c=.82 + .18 * (.5 + .5 * g), tile=tile, both=both)
+
+    def coil(s, a, b, R, r, turns, seg=4, per=8, sag=0.):
+        """A coiled cord or spring from a to b."""
+        a, b = V(a), V(b); d = b - a; B = basis(d); n = int(turns * per)
+        if s.lo: return s.rod(a, b, R * .7, 5, caps='')
+        t = np.linspace(0, 1, n + 1); q = t * turns * TAU; e = np.minimum(1, np.minimum(t, 1 - t) * 12)
+        P = a + t[:, None] * d + (np.cos(q)[:, None] * B[:, 0] + np.sin(q)[:, None] * B[:, 2]) * (R * e)[:, None]
+        P[:, 1] -= sag * np.sin(t * PI); s.tube(P, r, seg, caps=False)
+
+    def strap(s, path, w, t=.003, across=(1, 0, 0)):
+        """A flat band along a path, `w` wide in the direction `across`."""
+        P = np.asarray(path, float); T = nrm(np.gradient(P, axis=0)); N = nrm(np.cross(T, V(across))); X = np.cross(N, T)
+        s.skin([[p + X[i] * w / 2 * a + N[i] * t / 2 * b for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for i, p in enumerate(P)])
 
     # ---- repetition
     def both(s):
