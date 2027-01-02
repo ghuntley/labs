@@ -4,6 +4,7 @@
 // returning null or throwing falls back to it.
 export const models = {
   sentinel: () => import('./sentinel.js').then(m => m.sentinel),
+  neb: () => import('./neb.js').then(m => m.neb),
   swarm: () => import('./swarm.js').then(m => m.swarmModel),
 };
 // createMachines(V) -> hooks, all optional: preload(chapter, sets), apply(ctx, S) -> {update, dispose},

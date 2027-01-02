@@ -399,7 +399,7 @@ class Out:
 
 
 def aux_of(p, n):
-    if p.kind == 'surf': return np.zeros((n, 4), np.uint8)
+    if p.kind == 'surf': return np.zeros((n, 4), np.uint8) if p.aux is None else np.tile(np.array(p.aux, np.uint8), (n, 1))
     ch, seed, gain = p.aux
     return np.tile(np.array([KIND[p.kind] * 16 + ch, int(seed * 255), int(np.clip(gain, 0, 2) * 127), 0], np.uint8), (n, 1))
 
@@ -428,7 +428,7 @@ def group_mesh(k, group, keep=None, expand=True):
             if i['group'] != group: continue
             for p in protos.get(i['proto'], []):
                 old = p.lod, p.aux; p.lod = max(p.lod, i['lod'])
-                if p.aux and 'seed' in i: p.aux = (i.get('ch', p.aux[0]), i['seed'], i.get('gain', p.aux[2]))
+                if p.aux and p.kind != 'surf' and 'seed' in i: p.aux = (i.get('ch', p.aux[0]), i['seed'], i.get('gain', p.aux[2]))
                 put(p, p.lo.xf(i['m'])); p.lod, p.aux = old
     if not V: return None
     return np.vstack(V), np.vstack(N), np.vstack(U), np.vstack(Fc), np.vstack(X)

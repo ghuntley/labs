@@ -3,7 +3,7 @@ import { updateEnv } from './material.js';
 import { FOG } from './fx.js';
 import { trim, useAssets, loadModel, loadMaps, loadDetail } from './kit.js';
 import { createSwarm, controls } from './swarm.js';
-import { TUNE } from './tuning.js';
+import { TUNE, budgetFor } from './tuning.js';
 import { windowStage, WINDOWS } from './window.js';
 
 const AUTO = new Set(['sewer']);
@@ -29,8 +29,10 @@ export function create(V) {
     drive(f) { driven.set(f, V.root); },
     undrive(f) { driven.delete(f); },
     async preload(ch, sets) {
-      if (!sets.some(s => s.id === 'sewer' || Object.values(s.props || {}).some(p => p.model === 'sentinel'))) return;
-      await Promise.all([loadModel(R, 'sentinel'), loadMaps(R, 'sentinel_far', { needN: true }), ...(R.q.detail ? [loadMaps(R, 'sentinel'), loadMaps(R, 'tent_a', { repeat: true }), loadDetail(R)] : [])]);
+      if (!sets.some(s => s.id === 'sewer' || Object.values(s.props || {}).some(p => p.model === 'sentinel' || p.model === 'neb'))) return;
+      const full = budgetFor(R.q).level < 2;
+      await Promise.all([loadModel(R, 'sentinel'), loadMaps(R, 'sentinel_far', { needN: true }), loadModel(R, 'neb'), loadMaps(R, full ? 'neb' : 'neb_far', { needN: true }),
+        ...(full ? [loadMaps(R, 'sentinel'), loadMaps(R, 'tent_a', { repeat: true }), loadDetail(R), loadDetail(R, 'plating')] : [])]);
     },
     async apply(ctx, S) {
       if (!WINDOWS[ctx.def.id]) return null;

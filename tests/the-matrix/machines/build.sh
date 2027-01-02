@@ -6,10 +6,10 @@ set -e
 cd "$(dirname "$0")"
 export PYTHONDONTWRITEBYTECODE=1
 [ -d /tmp/gt/node_modules/meshoptimizer ] || [ -n "$MESHOPT" ] || npm i --prefix /tmp/gt meshoptimizer
-[ $# -gt 0 ] || set -- detail tentacle sentinel
+[ $# -gt 0 ] || set -- detail plating tentacle sentinel neb
 for m in "$@"; do
   case $m in
-    tentacle|detail) "${PYTHON:-python3}" "build_$m.py" ;;
+    tentacle|detail|plating) "${PYTHON:-python3}" "build_$m.py" ;;
     *) "${BLENDER:-blender}" -b --python-exit-code 1 --python "build_$m.py" ;;
   esac
 done

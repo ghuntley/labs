@@ -1,0 +1,44 @@
+{
+"can_rusted": {
+"authors": [
+"Rahul Chaudhary"
+],
+"name": "Can Rusted"
+},
+"cardboard_box_01": {
+"authors": [
+"Rahul Chaudhary"
+],
+"name": "Cardboard Box 01"
+},
+"metal_trash_can": {
+"authors": [
+"GurJas Studios"
+],
+"name": "Metal Trash Can"
+},
+"plastic_bottle_gallon": {
+"authors": [
+"Rahul Chaudhary"
+],
+"name": "Plastic Bottle Gallon"
+},
+"trashbag": {
+"authors": [
+"Benny Weimer"
+],
+"name": "Trashbag"
+},
+"utility_box_01": {
+"authors": [
+"James Ray Cock"
+],
+"name": "Utility Box 01"
+},
+"vintage_suitcase": {
+"authors": [
+"Maximilian Schuster"
+],
+"name": "Vintage Suitcase"
+}
+}

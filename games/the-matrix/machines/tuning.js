@@ -85,8 +85,12 @@ export const TUNE = {
   // ship
   padGain: 3.2,
   padVolumeGain: 0.5,
-  padArcGain: 5,
+  padArcGain: 6,
+  padBoltGain: 6,           // long bolts between pads
   padLight: 60,             // light each group of pads throws on the hull
+  wakeFromMps: 8,           // speed at which discharge starts trailing astern
+  wakeFullMps: 13,
+  wakePerSec: 3,
   powerPerSec: 3,
   chargePerSec: 4,
 

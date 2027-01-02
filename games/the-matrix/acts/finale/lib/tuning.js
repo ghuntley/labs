@@ -6,6 +6,8 @@ export const T = {
   pitchJitter: 0.08, chatterGapSec: 0.15, morphSec: 1.2, jackSec: 1.3, tallMaxFovDeg: 58,
   // close-ups show at least this much height at the subject, from at least this far off the face's axis
   closeMinSpanM: 0.62, closeMinAngleRad: 0.42,
+  // composed shots: how quickly the camera follows a head, how far it may stray from the estimate, handheld drift
+  lensFollowK: 2.5, lensTrackK: 9, lensStrayM: 0.6, lensSettleSec: 0.15, handRad: 0.006, lensAperture: 0.7,
 
   // boss phases
   duelDps: 22, phaseMaxSec: 50,

@@ -561,6 +561,8 @@ export function createAudio(o = {}) {
   function lip(l, f, v) {
     const t = lineTime(l, v), m = envAt(f, t), s = visAt(f, t);
     if (s && l && typeof l === 'object') l.viseme = s === '-' ? 'sil' : s;
+    // seconds into the recording as heard, for lip sync
+    if (v && l && typeof l === 'object') l.clock = v.done ? v.dur + 1 : t;
     return m;
   }
 

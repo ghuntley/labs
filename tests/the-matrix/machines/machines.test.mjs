@@ -186,13 +186,26 @@ test('the Sentinel keeps its size and its levels of detail', () => {
 
 test('every model has its maps and credits', () => {
   const files = readdirSync(ASSETS);
-  for (const f of files.filter(f => f.endsWith('_c.webp'))) for (const s of f === 'detail_c.webp' ? ['o'] : ['o', 'n']) assert.ok(existsSync(join(ASSETS, f.replace('_c.', `_${s}.`))), f);
+  for (const f of files.filter(f => f.endsWith('_c.webp'))) for (const s of ['detail_c.webp', 'plating_c.webp'].includes(f) ? ['o'] : ['o', 'n']) assert.ok(existsSync(join(ASSETS, f.replace('_c.', `_${s}.`))), f);
   for (const f of files.filter(f => f.endsWith('.glb'))) assert.ok(existsSync(join(ASSETS, f.replace('.glb', '_c.webp'))), f);
   assert.ok(files.reduce((s, f) => s + statSync(join(ASSETS, f)).size, 0) < 12 * 2 ** 20);
-  assert.doesNotMatch(readFileSync(join(ASSETS, 'CREDITS.md'), 'utf8'), /Nothing here yet/);
+  const credits = readFileSync(join(ASSETS, 'CREDITS.md'), 'utf8'); assert.doesNotMatch(credits, /Nothing here yet/);
+  const scans = [...readFileSync(join(import.meta.dirname, 'scans.py'), 'utf8').matchAll(/^\s+'(\w+)': \('/gm)].map(m => m[1]);
+  assert.ok(scans.length > 2); for (const s of scans) assert.ok(credits.includes(s), `${s} is credited`);
 });
 
 test('the hull envelope matches the ship', () => {
   assert.ok(Math.abs(hullTop(0, 0) - 4.1) < 0.01); assert.equal(hullTop(10, 0), -Infinity); assert.equal(hullTop(0, 30), -Infinity);
   assert.ok(section(0)[0] > 3);
+});
+
+test('the Nebuchadnezzar keeps its size, pads and marks', () => {
+  const { meta, parts } = glb('neb'), h = parts.hull;
+  const L = h.max[2] - h.min[2], W = h.max[0] - h.min[0], H = h.max[1] - h.min[1];
+  assert.ok(L > 38 && L < 45 && W > 12 && W < 17 && H > 10 && H < 14, `${W} x ${H} x ${L}`);
+  assert.ok(h.min[1] > -6.5 && h.min[1] < -5, 'landing gear meets the base origin');
+  assert.ok(parts.hull_1.tris < 40000 && parts.far.tris <= 6000);
+  assert.equal(meta.pads.length, 16); assert.equal(meta.scales.length, 16);
+  for (const m of ['emp', 'top', 'belly', 'nose', 'cockpit']) assert.equal(meta.marks[m]?.length, 3, m);
+  for (const p of meta.pads) assert.ok(Math.abs(Math.hypot(p[3], p[4], p[5]) - 1) < 0.02 && p[0] * p[3] > 0);
 });

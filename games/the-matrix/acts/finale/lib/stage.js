@@ -1,20 +1,24 @@
 // Staging helpers shared by the finale chapters. Pure simulation code.
 import { T } from './tuning.js';
 import { viewFov } from '../../../core/layout.js';
+import * as Lens from './lens.js';
 import { clamp, lerp, damp, dist, dist2, mix3, add, sub, norm, madd, local, yawTo, fwd, smooth, easeOut, easeInOut, turnTo, wrap } from '../../../core/util.js';
 export { T, clamp, lerp, damp, dist, dist2, mix3, add, sub, norm, madd, local, yawTo, fwd, smooth, easeOut, easeInOut, turnTo, wrap };
 
 // View code shared by every finale chapter, including beats on other acts' sets. Loaded with the chapter in a browser.
 const viewKit = {};
-export const loadView = () => import('../view/portrait.js').then(m => { viewKit.portrait = m.portrait; }, err => console.warn(err));
+export const loadView = () => import('../view/operator.js').then(m => { viewKit.install = m.install; }, err => console.warn(err));
 
 // ------------------------------------------------------------------ state and time
 // Per-beat presentation state read by the set views.
 export function begin(g, o = {}) {
   if (g.fin?.chat) close(g, g.fin.chat);
   g.fin = { gen: g.gen, rounds: [], rings: [], bursts: [], ...o };
+  // light on the subjects of this beat's shots, for the renderer's rig
+  g.shotLight = o.light === undefined ? null : o.light === false ? false : { wide: false, ...Lens.shotLight(o.light) };
+  g.gradeTrim = o.grade ?? null;
   guardLines(g);
-  if (g.keepEvents && !g.finLit) { g.finLit = true; g.view(V => { if (V.finPortrait) return; if (viewKit.portrait) viewKit.portrait(V); else loadView().then(() => viewKit.portrait?.(V)); }); }
+  if (g.keepEvents && !g.finView) { g.finView = true; g.view(V => { if (V.finOperator) return; if (viewKit.install) viewKit.install(V); else loadView().then(() => viewKit.install?.(V)); }); }
   for (const c of g.world.cols) if (c.src) c.off = !!c.src.off;
   g.carry.finale ||= {};
   return g.fin;
@@ -82,12 +86,108 @@ export function shot(g, pos, look, o = {}) {
       ({ pos, look, fov } = A);
     }
   }
-  const { lit, ...rest } = o;
-  const p = g.cam.shot({ ...rest, fov, pos, look, to, dur: d || (to ? q(g, 4) : 0) });
-  // o.lit tunes the portrait light for this shot (see ../view/portrait.js); false turns it off
-  if (g.fin) g.fin.lit = lit === undefined ? null : { ...(lit || { off: true }), s: g.cam.s };
+  const rest = { ...o }, lit = o.lit; delete rest.lit; delete rest.grade;
+  for (const k of TRIM) delete rest[k];
+  const p = g.cam.shot({ ...rest, light: o.light ?? lightFor(g, lit, o.grade), fov, pos, look, to, dur: d || (to ? q(g, 4) : 0) });
+  // o.lit tunes the light on the subject for this shot; false turns it off
+  if (g.fin) g.fin.lit = lit === undefined ? null : { ...(lit ? own(lit) : { off: true }), s: g.cam.s };
+  trim(g, o);
   return p;
 }
+// What only this shot gets, applied by ../view/operator.js:
+//   grade   trim of the grade for this shot ({ev, contrast, sat, warm, ...}), where the renderer has it
+//   ev      exposure trim in stops.  post  other post channels, e.g. {vignette: 0.3}
+//   hand    handheld drift (1 is subtle); handRate speeds it up
+//   hide    actors kept out of frame.  focusOn, focusPart  focus on someone else
+//   nudge   [[actor, [dx, dy, dz]]] cheats where someone is drawn for this shot alone
+//   lamps   [{pos | at, target, color, intensity, range, ...}] lights for this shot alone. `at` is [right, up, toward camera]
+//           in metres from the subject; `to` likewise for the target. `lux` sets intensity from the exposed level wanted at the subject.
+//   dim     scale of the set's own lights, or {tag: scale, '*': scale}. g.fin.lampK does the same for the beat
+//   state   values the set view reads through S.cue (see ../view/set.js)
+const TRIM = ['ev', 'post', 'hand', 'handRate', 'hide', 'nudge', 'focusOn', 'focusPart', 'lamps', 'dim', 'state', 'near'];
+export function trim(g, o) {
+  let t = null;
+  for (const k of TRIM) if (o[k] !== undefined && o[k] !== null) (t ||= {})[k] = o[k];
+  if (t && g.cam.s) g.cam.s.trim = Object.assign(g.cam.s.trim || {}, t);
+  else if (t && g.fin) g.fin.trim = t;
+  return t;
+}
+// What the renderer's shot lighting is told. `lit` takes its fields (gfx/README.md, "Shot lighting") or a preset name.
+export function lightFor(g, lit, grade) {
+  let L = lit === undefined || lit === null ? undefined : Lens.shotLight(lit);
+  if (grade !== undefined) L = L === false ? { off: true, grade } : { ...(L === true ? {} : L), grade };
+  return L;
+}
+// Change the light of the beat's shots from here on.
+export function beatLight(g, lit) { if (g.fin) g.fin.light = lit; g.shotLight = lit === undefined || lit === null ? null : lit === false ? false : { wide: false, ...Lens.shotLight(lit) }; }
+const own = lit => (lit && typeof lit === 'object' ? lit : {});
+
+// A shot composed around someone's face.
+//   size   'ecu' 'bcu' 'cu' 'mcu' 'ms' 'mws' 'ws', or metres of height inside the letterbox
+//   a      degrees round from the way they face, toward their right (they then look to screen right)
+//   yaw    world direction from subject to camera instead; `from` a point the camera looks from
+//   up     degrees above eye level.  x, y  where the eyes sit in frame, -1..1
+//   with   a second actor, `mix` of the way toward them.  part 'chest' 'body' 'handR' ...
+//   push   share of the distance closed over `dur`; arc degrees swung; slide, crane metres travelled; end {x, y, fov}
+//   track  follow a moving subject; hold keeps the frame where it started
+//   face   [az, el] degrees in the head's own frame, for people lying down; level rolls their crown that many degrees off upright
+//   toward measure `a` from the direction of another actor.  off  world offset of the framed point.  d  fixed distance
+//   fov, span, roll, aperture, wide (metres kept across a tall frame), tall (overrides there), noclip, flip:false
+//   settle seconds over which the frame snaps onto the pose. Also takes lit and everything trim() takes.
+export function cover(g, a, size = 'cu', o = {}) {
+  if (narrow(g) && o.tall) { o = { ...o, ...o.tall, tall: undefined }; size = o.size || size; }
+  const L = { a, b: o.with || null, mix: o.mix ?? 0.5, part: o.part, partB: o.partB, off: o.off, face: o.face, level: o.level, hold: !!o.hold,
+    k: o.k ?? (o.track ? T.lensTrackK : T.lensFollowK), limit: o.track ? 0 : o.stray ?? T.lensStrayM, settle: o.settle ?? T.lensSettleSec };
+  let P0 = Lens.anchorOf(L, Lens.eyeOf);
+  let yaw = o.yaw ?? (o.from ? yawTo(P0, g.where(o.from).pos) : Lens.around(o.toward ? yawTo(a.pos, g.where(o.toward).pos) : a.yaw, o.a ?? 0));
+  let opt = o;
+  if (L.b && narrow(g) && !o.face && o.fit !== false) {
+    // two people side by side do not fit a tall frame: swing toward the line joining them, or favour the first
+    const A0 = Lens.eyeOf(a, L.part), B0 = Lens.eyeOf(L.b, L.partB), ax = yawTo(A0, B0);
+    const e = [ax, ax + Math.PI].map(v => wrap(v - yaw)).sort((p, r) => Math.abs(p) - Math.abs(r))[0];
+    if (dist2(A0, B0) > 0.35) yaw += clamp(e, -0.9, 0.9) * 0.75;
+    L.mix *= 0.6; P0 = Lens.anchorOf(L, Lens.eyeOf);
+  }
+  L.P0 = P0;
+  if (o.face) {
+    const { F, U } = Lens.facing(a), d = Lens.faceDir(F, U, o.face[0], o.face[1]); yaw = d.yaw;
+    opt = { ...o, up: d.up * 180 / Math.PI, roll: o.level !== undefined ? Lens.rollFor(d, U, o.level) : o.roll };
+  }
+  const s = L.spec = Lens.spec(size, opt, g.aspect || 16 / 9, yaw);
+  if (!o.noclip) {
+    // too little room: come closer on a wider lens, or try the other side
+    const room = sp => { let k = 1; for (const u of [0, 1]) { const c = Lens.compose({ ...sp, fit: 1, x: 0, y: 0, x1: 0, y1: 0 }, P0, u), v = sub(c.pos, P0), l = Math.hypot(...v), h = g.world.raycast(P0, norm(v), l + 0.15, 'cam'); if (h) k = Math.min(k, Math.max(0.35, h.t - 0.15) / l); } return Math.min(1, k); };
+    let k = room(s);
+    if (k < 0.7 && o.a && !o.yaw && !o.from && !o.face && o.flip !== false) {
+      const m = Lens.spec(size, { ...opt, x: -(o.x ?? 0), arc: -(o.arc ?? 0), end: o.end && { ...o.end, x: o.end.x !== undefined ? -o.end.x : undefined } }, s.aspect, yaw + 2 * o.a * Math.PI / 180), k2 = room(m);
+      if (k2 > k + 0.15) { Object.assign(s, m); k = k2; }
+    }
+    s.fit = k;
+  }
+  L.floor = o.floor ?? (o.noclip ? undefined : a.pos[1] + 0.06);
+  const A = Lens.compose(s, P0, 0), B = Lens.compose(s, P0, 1), d = o.dur ? q(g, o.dur) : 0;
+  const { lit } = o;
+  const p = g.cam.shot({ pos: A.pos, look: A.look, fov: A.fov, roll: A.roll, to: d ? B : undefined, dur: d, ease: o.ease || (o.linear === false ? easeInOut : u => u), blend: o.blend,
+    aperture: o.aperture ?? (s.span < 0.6 ? T.lensAperture : s.span < 1.4 ? 0.5 : 0.3), focus: o.focus, subject: o.subject || a, light: o.light ?? lightFor(g, lit, o.grade) });
+  const S = g.cam.s; S.lens = L;
+  if (g.fin) g.fin.lit = lit === undefined ? { who: a, s: S } : { on: a, ...(lit ? own(lit) : { off: true }), s: S };
+  trim(g, o);
+  L.owns = (c, s2) => Math.abs(c.fov - lerp(s2.from.fov, s2.to.fov, s2.dur ? s2.ease(clamp(s2.t / s2.dur, 0, 1)) : 1)) < 0.01 && dist(c.pos, mix3(s2.from.pos, s2.to.pos, s2.dur ? s2.ease(clamp(s2.t / s2.dur, 0, 1)) : 1)) < 0.01;
+  if (o.track) {
+    const off = g.every(() => {
+      if (g.cam.s !== S) { off(); return; }
+      const P = Lens.anchorOf(L, Lens.eyeOf), A2 = Lens.compose(s, P, 0), B2 = d ? Lens.compose(s, P, 1) : A2;
+      Object.assign(S.from, { pos: A2.pos, look: A2.look }); Object.assign(S.to, { pos: B2.pos, look: B2.look });
+    });
+  }
+  return p;
+}
+// Over `b`'s shoulder onto `a`. side 1 puts b on the right of frame.
+export function ots(g, a, b, size = 'mcu', o = {}) {
+  const side = o.side ?? 1, gap = dist2(a.pos, b.pos), deg = o.a ?? clamp(Math.atan2(0.42, gap + 0.8) * 180 / Math.PI, 10, 30);
+  return cover(g, a, size, { toward: b, x: -0.25 * side, d: gap + 0.9, ...o, a: deg * side, fov: o.fov ?? fovFor(size, gap + 0.9, g.aspect) });
+}
+const fovFor = (size, d, aspect) => { const span = typeof size === 'number' ? size : (Lens.SIZES[size] || Lens.SIZES.cu)[0]; return clamp(2 * Math.atan(span / (2 * d * Lens.open(aspect || 1.78))) * 180 / Math.PI, 12, 60); };
 // The people a 16:9 shot is about, when a narrow screen would crop them.
 function subjects(g, pos, look, fov) {
   const rad = Math.PI / 180, f = norm(sub(look, pos)), r = norm([-f[2], 0, f[0]]);
@@ -194,8 +294,10 @@ export function safe(g, from, pos) {
   const n = norm(d), h = g.world.raycast(from, n, l, 'cam');
   return h ? madd(from, n, Math.max(0.3, h.t - 0.2)) : pos;
 }
-export const frame = (g, a, kind = 'close', o = {}) => g.cam.frame(a, kind, { ...o, dur: o.dur ? q(g, o.dur) : o.dur });
-export const orbit = (g, a, o = {}) => g.cam.orbit(a, { ...o, dur: q(g, o.dur ?? 3) });
+export const frame = (g, a, kind = 'close', o = {}) => { const p = g.cam.frame(a, kind, { ...o, light: o.light ?? lightFor(g, o.lit, o.grade), dur: o.dur ? q(g, o.dur) : o.dur }); trim(g, o); return p; };
+export const orbit = (g, a, o = {}) => { if (g.fin) g.fin.trim = null; const p = g.cam.orbit(a, { ...o, light: o.light ?? lightFor(g, o.lit, o.grade), dur: q(g, o.dur ?? 3) }); trim(g, o); return p; };
+// A camera driven every frame: fn(cam, dt, rdt).
+export const drive = (g, fn, o = {}) => { if (g.fin) g.fin.trim = null; g.cam.drive(fn, { ...o, light: o.light ?? lightFor(g, o.lit, o.grade) }); trim(g, o); return g.cam; };
 export const follow = (g, o = {}) => g.cam.follow({ ...(g.cam.followOpts || {}), blend: T.cutBlendSec, ...o });
 export const lineDur = (g, id) => g.lineDur(g.lineDef(id));
 
@@ -486,6 +588,21 @@ export function lamps(g, list) {
     // view hooks end with the beat, so the cleanup watches from the renderer
     const off = R.onBeforeRender(() => { if (V.g !== g || g.gen !== gen) { for (const l of L) l.remove(); off?.(); } });
   });
+}
+// Effects that only newer builds of fx have. Older builds skip them, or play `fb` instead.
+export function fx2(g, name, o = {}, fb) {
+  g.view(V => { const n = V.fx?.names; if (n?.fx?.includes(name) || n?.emitters?.includes(name)) V.fx.spawn(name, o.actor ? { ...o, figure: V.figure(o.actor) } : o); else if (fb) V.fx.spawn(fb, o); });
+}
+export function emit2(g, name, o = {}, fb) {
+  const gen = g.gen, F = g.fin, h = { o: { ...o }, live: null, dead: false };
+  h.set = p => { Object.assign(h.o, p); h.live?.set(h.o); };
+  h.stop = () => { h.dead = true; h.live?.stop(); h.live = null; };
+  g.view(V => {
+    const n = V.fx?.names?.emitters, id = n?.includes(name) ? name : fb; if (!id || h.dead) return;
+    h.live = V.fx.emit(id, h.o);
+    const off = V.R.onBeforeRender?.(() => { if (h.dead || V.g !== g || g.gen !== gen || g.fin !== F) { h.stop(); off?.(); } });
+  });
+  return h;
 }
 // Quiet the alarm wash on the wrecked deck and light Neo's chair coolly from above.
 // `siege` keeps the beacons pulsing and lights the machines coming through the breach.

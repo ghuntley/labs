@@ -18,11 +18,12 @@ export const subway = {
   avoid: ['junction_box', 'fuse_board', 'hose_reel', 'sign_exit'],
   layers: { runs: 0.5 },
   keepOut: [
-    clear(-5.2, -0.2, -30, 4, 2, 33),      // the duelling ground
-    bare(-5.3, 0, -6.4, -4.2, 3.2, -3.2),  // where the crater opens
-    bare(-5.3, 0, 14.8, -4.2, 3.4, 18.2),  // and the first crack
-    clear(-11, -0.2, -39.4, -5, 2, -37.1), // the passage the crew arrive through
-    clear(-3.6, 5.8, 46, 2, 8, 51),        // the way out
+    clear(-7.8, -0.2, -30, 4, 2, 33),      // the duelling ground
+    bare(-7.9, 0, -4.6, -6.8, 3.2, -1.4),  // where the crater opens
+    bare(-7.9, 0, 13.3, -6.8, 3.4, 16.7),  // and the first crack
+    bare(-9.9, -0.2, -19.5, -4.6, 4, -8),  // the sleeper's corner, dressed by hand
+    clear(-14, -0.2, -39.4, -7.6, 2, -37.1), // the passage the crew arrive through
+    clear(-2.8, 5.8, 46, 0, 8, 51),        // the way out
     clear(4, -1.5, -42, 7.4, 3, 40),       // the train's path
   ],
 };

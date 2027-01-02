@@ -53,8 +53,24 @@ MACHINE = {
 }
 
 
-def shade(G, scale=1.0, wear=1.0, grime=1.0, oil=1.0, rust=1.0, streak=1.0, grime_col='#2a241e', rust_col='#5a3420', ao_floor=0.12, seed=1, flow=(0, 1, 0), zones=None, dust=0.0, dust_col='#6a645a'):
-    """scale: size of weathering features in metres (about the size of a major panel)."""
+def scanned(G, spec, scale):
+    """Weathering taken from scanned surfaces. spec: {base, chip, rust, streak, tile}. Each part
+    samples its own offset, so neighbouring plates differ."""
+    import scans
+    P, N = G['P'], G['LN'] if 'LN' in G else G['N']; tile = spec.get('tile', scale * 1.6)
+    size = int(np.clip(2 ** round(np.log2(tile / G['texel'])), 128, 1024))
+    sd = G['seed'][:, None]; Q = P + sd * np.array([37.1, 11.3, 23.7], F) * tile / 8
+    get = lambda key, d, k=1.0, o=0.0, q=Q: scans.tri_fast(scans.stack(spec.get(key, d), size), q, N, tile * k, o)
+    base = get('base', 'Metal063'); chip = get('chip', 'rusty_metal_04', 0.8, 0.3); rust = get('rust', 'rusty_metal_05', 1.3, 0.7)
+    # streaks keep their world direction and run on across plates
+    st = get('streak', 'rusty_metal_03', 2.2, 0.1, P)
+    rc = scans.tri_fast(unlin(scans.layers(spec.get('rustc', 'rust_coarse_01'), size)['c']), Q, N, tile * 0.9, 0.5)
+    return dict(tone=base[:, 0], rough=base[:, 1], h=base[:, 2], chip=chip[:, 3], chipt=chip[:, 0], rust=rust[:, 3], rusth=rust[:, 2], streak=st[:, 3], stt=st[:, 0], rc=rc)
+
+
+def shade(G, scale=1.0, wear=1.0, grime=1.0, oil=1.0, rust=1.0, streak=1.0, grime_col='#2a241e', rust_col='#5a3420', ao_floor=0.12, seed=1, flow=(0, 1, 0), zones=None, dust=0.0, dust_col='#6a645a', scan=None):
+    """scale: size of weathering features in metres (about the size of a major panel).
+    scan: a dict for scanned(); its layers then drive tone, chipping, rust and streaks."""
     P, N = G['P'], G['N']; n = len(P); px = G['texel']; s = scale
     g = max(px * 3, s * 0.012)
     broad = fbm(P, s * 0.9, 3, 0.5, seed); mid = fbm(P, s * 0.22, 4, 0.55, seed + 10); fine = fbm(P, g * 2, 2, 0.5, seed + 20)
@@ -66,6 +82,14 @@ def shade(G, scale=1.0, wear=1.0, grime=1.0, oil=1.0, rust=1.0, streak=1.0, grim
     q = P @ R1.T; w = max(px * 2.5, s * 0.01)
     sc1 = ss(0.93, 0.99, fbm(q, (w * 30, w, w), 1, 0.5, seed + 60, 1)); sc2 = ss(0.94, 0.995, fbm(q, (w, w * 1.2, w * 24), 1, 0.5, seed + 61, 1))
     scr = np.maximum(sc1, sc2) * ss(0.5, 0.62, fbm(P, s * 0.3, 2, 0.5, seed + 62))
+    S_ = scanned(G, scan, s) if scan else None
+    sk_ = scan.get('k', 1.0) if scan else 0
+    if S_:
+        # keep the broad procedural layout, replace its fine structure with measured surfaces
+        chip = np.clip(0.5 + (chip - 0.5) * 0.5 + S_['chip'] * 0.16 * sk_, 0, 1)
+        mid = np.clip(0.5 + (mid - 0.5) * 0.7 + S_['tone'] * 0.07 * sk_, 0, 1)
+        fine = np.clip(0.5 + S_['h'] * 0.15, 0, 1)
+        streakn = np.clip(0.5 + (streakn - 0.5) * 0.5 + S_['streak'] * 0.13 * sk_, 0, 1)
     f1, f2, cid = cells(P, max(s * 0.03, px * 5), seed + 70)
     pits = ss(0.3, 0.05, f1) * (cid > 0.85) * ss(0.45, 0.65, mid)
 
@@ -89,6 +113,10 @@ def shade(G, scale=1.0, wear=1.0, grime=1.0, oil=1.0, rust=1.0, streak=1.0, grim
         if m['tint'] is not None: c = mixc(c, m['tint'] * (0.8 + 0.4 * Md)[:, None], ss(0.5, 0.68, patch[i] + (sd - 0.5) * 0.3) * 0.7)
         r += (B - 0.5) * 0.14 + (Md - 0.5) * 0.16 + (Fn - 0.5) * 0.08
         h += (Fn - 0.5) * g * 0.07 * m['grain'] - pits[i] * g * 0.15 * m['grain']
+        if S_:
+            c *= np.clip(1 + S_['tone'][i] * 0.16 * sk_ + S_['chipt'][i] * 0.06 * sk_, 0.4, 1.8)[:, None]
+            r += S_['rough'][i] * 0.07 * sk_
+            h += S_['h'][i] * g * 0.05 * m['grain'] * sk_
         wk = m['wear'] * wear
         worn = ss(0.45, 0.7, near[i] * wk * (0.45 + 0.9 * patch[i]) + (Ch - 0.5) * 0.7) if wk > 0 else np.zeros(len(i), F)
         scuff = ss(0.62, 0.8, Md * 0.5 + Ch * 0.5 + edge2[i] * 0.2) * wk * 0.5
@@ -105,10 +133,22 @@ def shade(G, scale=1.0, wear=1.0, grime=1.0, oil=1.0, rust=1.0, streak=1.0, grim
             rn = fbm(P[i], s * 0.3, 5, 0.6, seed + 90)
             rs = ss(0.62 - rk * 0.25, 0.72 - rk * 0.25, rn + recess[i] * 0.15 + (streakn[i] - 0.5) * 0.4 + near[i] * 0.08)
             rcol = mixc(rc * 0.55, rc * 1.5, np.clip(Fn * 0.6 + Md * 0.6 - 0.1, 0, 1))
+            if S_:
+                # corrosion follows the shapes it has on real plate
+                f_ = S_['rust'][i] * 0.8 + S_['chip'][i] * 0.4 + (rn - 0.5) * 6 + recess[i] * 1.2 + near[i] * 0.6 + S_['streak'][i] * 0.3
+                th_ = 1.9 - rk * 3.2
+                rs = ss(th_, th_ + 0.5, f_)
+                rcol = S_['rc'][i] * (rc.mean() / 0.062); rcol = mixc(rcol, rcol.mean(1, keepdims=True) * np.ones(3, F), 0.35)
+                # a halo of stain around each spot
+                halo = ss(th_ - 1.0, th_, f_) * (1 - rs)
+                c = mixc(c, c * 0.6 + rcol * 0.25, halo * 0.6); r = r + halo * 0.1
             c = mixc(c, rcol, rs * 0.85); r = mix(r, 0.85, rs); mt = mix(mt, 0.0, ss(0.3, 0.7, rs)); h += rs * (Fn - 0.4) * g * 0.6
         # streaks running down
         sk = ss(0.52, 0.75, streakn[i]) * m['streak'] * streak * (1 - np.abs(N[i] @ fl))
         c *= (1 - 0.22 * sk)[:, None]; r += sk * 0.06
+        if S_:
+            run = np.clip(S_['streak'][i] - 0.6, 0, 2) * 0.5 * m['streak'] * streak * (1 - np.abs(N[i] @ fl))
+            c = mixc(c, c * np.array([0.75, 0.62, 0.52], F), np.clip(run, 0, 1) * 0.7)
         # grime in recesses
         gr = np.clip(recess[i] * m['grime'] * grime * (0.5 + 0.9 * Md), 0, 1)
         c = mixc(c, c * 0.45 + gc * 0.6, gr * 0.65); r = mix(r, 0.7, gr * 0.6); mt = mt * (1 - 0.6 * ss(0.4, 1, gr))
@@ -120,7 +160,7 @@ def shade(G, scale=1.0, wear=1.0, grime=1.0, oil=1.0, rust=1.0, streak=1.0, grim
         c *= (1 - 0.3 * ok)[:, None]; r = mix(r, 0.16 + (Fn - 0.5) * 0.06, ok * 0.85)
         col[i], rough[i], metal[i], bump[i] = c, r, mt, h
     out = dict(col=col, rough=rough, metal=metal, ao=ao_floor + (1 - ao_floor) * np.clip(ao * (0.55 + 0.45 * cav) * (1 - 0.3 * crease), 0, 1), bump=bump,
-               curv=np.clip(G['curv'] * 1.2 + G['curv2'] * 0.6, -1, 1), n=dict(broad=broad, mid=mid, fine=fine, chip=chip, streak=streakn, recess=recess, near=near, patch=patch))
+               curv=np.clip(G['curv'] * 1.2 + G['curv2'] * 0.6, -1, 1), n=dict(scan=S_, broad=broad, mid=mid, fine=fine, chip=chip, streak=streakn, recess=recess, near=near, patch=patch))
     if zones: zones(G, out)
     # a trace of occlusion in the colour keeps recesses legible under direct light
     out['col'] = out['col'] * (0.7 + 0.3 * out['ao'])[:, None]

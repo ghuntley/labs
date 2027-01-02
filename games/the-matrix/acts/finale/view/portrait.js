@@ -1,4 +1,4 @@
-// Portrait lighting for close shots. Whenever a staged camera frames someone closely, the light
+// Portrait lighting for close shots on renderers without shot lighting of their own (R.shotLight). Whenever a staged camera frames someone closely, the light
 // already on them is turned down and replaced by a key from one side, falling off across the face
 // and down the body, plus a rim from behind. It is evaluated inside the characters' own shaders,
 // so it costs no lights and leaves the set untouched.
@@ -166,7 +166,7 @@ export function portrait(V) {
   const st = V.finPortrait = { k: 0, who: null, side: 1, shot: null, cuts: -1, t: 0, U };
   // patch new figures before the renderer first sees them
   const C = V.cast, make = C?.create;
-  if (make) C.create = function (id, o) { const fig = make.call(this, id, o); if (o?.lod === undefined && V.g?.finLit) adopt(fig); return fig; };
+  if (make) C.create = function (id, o) { const fig = make.call(this, id, o); if (o?.lod === undefined && V.g?.finView) adopt(fig); return fig; };
   R.onBeforeRender(() => {
     const g = V.g; clearGlow(V, g);
     if (!g || !g.fin || g.fin.gen !== g.gen) { U.finP0.value.w = 0; st.k = 0; return; }
@@ -183,6 +183,7 @@ export function portrait(V) {
       e.fig.bones.head.getWorldPosition(_h); _n.copy(_h).project(cam);
       const d = _h.distanceTo(cam.position); if (_n.z > 1 || d < 0.2) continue;
       if (over?.on) { if (over.on === a) { best = e.fig; bs = d; } continue; }
+      if (over?.who && over.who !== a) continue;
       if (Math.abs(_n.x) > 0.95 || Math.abs(_n.y) > 1.1) continue;
       const s = d * span + Math.hypot(_n.x, _n.y) * 0.6 - (e.fig === st.who ? 0.15 : 0);
       if (s < bs) { bs = s; best = e.fig; }
@@ -196,7 +197,10 @@ export function portrait(V) {
     const fig = st.who;
     if (!fig || st.k < 0.01) { U.finP0.value.w = 0; return; }
 
-    const L = { ...BASE, ...(LOOKS[g.setId + '/' + g.variant] || LOOKS[g.setId]), ...(F.light || {}), ...(over || {}) };
+    const L = { ...BASE, ...(LOOKS[g.setId + '/' + g.variant] || LOOKS[g.setId]), ...(typeof F.light === 'object' ? F.light : {}), ...(over || {}) };
+    if (L.elevation !== undefined) L.up = Math.tan(L.elevation * Math.PI / 180);
+    if (L.side === 'left') L.side = -1; else if (L.side === 'right') L.side = 1; else if (typeof L.side !== 'number') L.side = undefined;
+    if (L.subject?.height && !L.on) L.on = L.subject;
     fig.bones.head.getWorldPosition(_h); fig.bones.head.getWorldQuaternion(_q);
     _f.set(0, 0, 1).applyQuaternion(_q); _u.set(0, 1, 0).applyQuaternion(_q);
     _h.addScaledVector(_u, 0.07).addScaledVector(_f, 0.05);
