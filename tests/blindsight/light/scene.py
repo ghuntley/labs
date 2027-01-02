@@ -265,6 +265,7 @@ def compile_light(l, groups):
     if t == 1:
         a = min(radians(l.get('angle', 0.6)), 1.55); pen = l.get('penumbra', 0.4)
         co, ci = math.cos(a), math.cos(a * (1 - max(pen, 0.02)))
+    elif t == 0 and l.get('dir') is not None: soft = l.get('focus', 0.6)
     elif t == 2:
         sz = l.get('size', (1, 1)); w, h = (sz, sz) if np.isscalar(sz) else sz[:2]
         up = np.array(l.get('up') or ((0, 0, -1) if abs(d[1]) > 0.95 else (0, 1, 0)), float)
@@ -284,7 +285,8 @@ def key_record(r, src):
     """What the runtime needs to evaluate a light again (mirrors analytic() in trace.cpp)."""
     r = np.array(r); t = int(r[0]); c = r[4:7]; A = 4 * np.linalg.norm(np.cross(r[12:15], r[16:19])) if t == 2 else 0
     k = dict(t=t, p=r3(r[1:4]), c=r3(c * (A if t == 2 else 1), 4), r=round(float(r[7]), 2), n=round(float(A * 0.3 + 1e-3 if t == 2 else max(r[11] ** 2, r[23] ** 2, 0.01)), 4))
-    if t in (1, 2) or (t == 3 and r[21] > 0): k['d'] = r3(r[8:11])
+    if t in (1, 2) or r[21] > 0: k['d'] = r3(r[8:11])
+    if t == 0 and r[21] > 0: k['f'] = round(float(r[21]), 2)
     if t == 1: k['k'] = r3([r[15], r[19]], 4)
     if t == 2 and int(r[20]) & T.F_TWO: k['two'] = 1
     if t == 3:
@@ -355,7 +357,7 @@ def load_hdr(name, mats):
 def build_env(S, V, mats):
     """-> (sun dict or None, sky image or None, whether the sun came from the game's look)"""
     sun, sky, fromlook = V['sun'], V['sky'], False
-    look = V['opts'].get('look') or (sky.get('look') if isinstance(sky, dict) else None)
+    look = V['opts'].get('env') or (sky.get('look') if isinstance(sky, dict) else None)
     if isinstance(sun, str): look, sun = sun, None
     if isinstance(sky, str): look, sky = sky, None
     auto = not S.d.get('indoor', True) and sun is None and sky is None and V['opts'].get('autoEnv', True)
