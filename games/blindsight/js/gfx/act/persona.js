@@ -33,7 +33,7 @@ export const PEOPLE = {
     say: { neutral: ['say3', 'say4', 'say5'], thinking: ['say3', 'say5', 'say2'], amused: ['say3', 'say5', 'sayExcited2'], warm: ['say3', 'sayCalm2'] },
     fidget: ['scratch', 'touch', 'shake'], sitFidget: ['sitTouch', 'sitLook'] },
 
-  sarasti: { expr: 0.65, lips: 0.9, gesture: 0, moves: ['beckon', 'point'], still: 1, tempo: 1, lean: 0.05, chin: 0.1, tilt: 0, spread: 0.04, blink: 0.15, avert: 0, saccade: 0.15, head: 0.5, breath: 0.3, snap: 1,
+  sarasti: { expr: 0.65, lips: 0.9, gesture: 0, still: 1, tempo: 1, lean: 0.05, chin: 0.1, tilt: 0, spread: 0.04, blink: 0.15, avert: 0, saccade: 0.15, head: 0.5, breath: 0.3, snap: 1,
     rest: 'cold', restK: 0.4, hold: 'steeple', nod: 0, empathy: 0, idle: ['still'], sit: ['sit3'], table: ['sit3'], listen: ['still'], fidget: [], sitFidget: [], walk: 'walk' },
   vamp: { expr: 0.3, gesture: 0, still: 1, blink: 0.1, avert: 0, saccade: 0.1, breath: 0.2, snap: 1, idle: ['still'], listen: ['still'], fidget: [], walk: 'stroll' },
   captain: { expr: 0.15, gesture: 0, still: 1, blink: 0, avert: 0, saccade: 0, head: 0.2, chin: 0, tilt: 0.1, hold: null, rest: 'cold', restK: 0.3, idle: ['still'], listen: ['still'] },
