@@ -2,14 +2,17 @@
 import s0 from './sets/bedroom.js';
 import s1 from './sets/docks.js';
 import s2 from './sets/hall.js';
-import s3 from './sets/pond.js';
-import s4 from './sets/rodeo.js';
-import s5 from './sets/salon.js';
-import s6 from './sets/tavern.js';
-import s7 from './sets/theatre.js';
-import s8 from './sets/woods.js';
+import s3 from './sets/hut.js';
+import s4 from './sets/pond.js';
+import s5 from './sets/rodeo.js';
+import s6 from './sets/salon.js';
+import s7 from './sets/stretch.js';
+import s8 from './sets/swamp.js';
+import s9 from './sets/tavern.js';
+import s10 from './sets/theatre.js';
+import s11 from './sets/woods.js';
 import { MODEL_IDS } from './lib/model-ids.js';
-const list = [['bedroom', s0], ['docks', s1], ['hall', s2], ['pond', s3], ['rodeo', s4], ['salon', s5], ['tavern', s6], ['theatre', s7], ['woods', s8]];
+const list = [['bedroom', s0], ['docks', s1], ['hall', s2], ['hut', s3], ['pond', s4], ['rodeo', s5], ['salon', s6], ['stretch', s7], ['swamp', s8], ['tavern', s9], ['theatre', s10], ['woods', s11]];
 export const sets = Object.fromEntries(list.map(([n, s]) => [s.id, { view: () => import(`./sets/${n}.view.js`), ...s }]));
 // Crown props usable on any set: g.addProp(id, { model: 'c-name' }).
 const load = name => async () => { const [{ modelCtx }, { MODELS }] = await Promise.all([import('./view/stage.js'), import('./view/models.js')]); return async (V, p) => { const o = MODELS[name](await modelCtx(V), p); await o.userData.ready; return o; }; };

@@ -59,5 +59,5 @@ export default {
   env: { interior: true, reverb: 'hall', sun: { dir: [0.3, 0.9, 0.5], intensity: 0.5 }, dress: { theme: 'theatre', density: 0.3, keepOut: [[0, -3.5, 6], [-11, -30, 4]] } },
   assets: ['assets/crown/stagetower.glb', 'assets/crown/vanity.glb'],
   view: () => import('./theatre.view.js'),
-  variants: { grad: { look: 'nightmare', ambience: 'audience', props: { tower: null, stardoor: null, hobby: null } } },
+  variants: { grad: { look: 'theatre', ambience: 'audience', env: { dream: 0.25, exposure: 1.3 }, props: { tower: null, stardoor: null, hobby: null } } },
 };

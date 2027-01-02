@@ -25,6 +25,8 @@ export const TUNE = {
   microSec: 7, microIntroSec: 1.1,
   // sneaking
   sneakAlertPerSec: 1.1, sneakCalmPerSec: 0.45,
+  // the stretching hallway
+  hallRunMps: 9, hallSteerMps: 6, hallStretchSec: 16, hallGapM: 6, hallGapMinM: 1.6, hallGapMaxM: 9, hallHitGapM: 2.5, hallHopSec: 0.65, hallHopM: 1.3,
   // fleeing pursuers
   fleeGapM: 9, fleeCatchM: 1.3, fleeStumbleSec: 0.7,
 };
