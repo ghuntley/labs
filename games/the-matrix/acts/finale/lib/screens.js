@@ -121,7 +121,7 @@ export const show = (g, paint, o = {}) => g.screen({ kind: 'fin', paint, ...o })
 // ------------------------------------------------------------------ activity HUD
 const KEY = { attack: 'Click / J', interact: 'E', jump: 'Space', counter: 'F', dodge: 'C', heavy: 'K', special: 'R', focus: 'Q', sprint: 'Shift' };
 const PAD = { attack: 'X', interact: 'Y', jump: 'A', counter: 'LB', dodge: 'B', heavy: 'RB', special: 'D-pad ↑', focus: 'RT', sprint: 'L3' };
-export const keyName = (g, a) => (g.input.device === 'touch' ? 'Tap' : g.input.device === 'pad' ? PAD[a] || a : KEY[a] || a);
+export const keyName = (g, a) => (g.input.device === 'touch' ? 'Act' : g.input.device === 'pad' ? PAD[a] || a : KEY[a] || a);
 
 export function caption(c, w, h, text, sub) {
   const px = Math.max(16, h / 30); c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#000'; c.shadowBlur = 8;
@@ -157,4 +157,18 @@ export const scope = (c, w, h, s, X, Y, S) => {
   if (gr) { gr.addColorStop(0, 'rgba(90,200,255,0.35)'); gr.addColorStop(0.15, 'rgba(90,200,255,0)'); gr.addColorStop(1, 'rgba(90,200,255,0)'); c.fillStyle = gr; c.beginPath(); c.arc(w / 2, h / 2, S * 1.15, 0, 7); c.fill(); }
   c.fillStyle = '#9fe0ff'; c.beginPath(); c.moveTo(w / 2, h / 2 - 12); c.lineTo(w / 2 + 8, h / 2 + 10); c.lineTo(w / 2 - 8, h / 2 + 10); c.fill();
   for (const [i, t] of (s.blips || []).entries()) for (let j = 0; j < 9; j++) { c.fillStyle = i < s.i ? '#ff5040' : 'rgba(255,90,70,0.55)'; c.beginPath(); c.arc(X(t.x + (hash(i * 9 + j) - 0.5) * 0.22 + Math.sin(s.t * 3 + j) * 0.01), Y(t.y + (hash(i * 5 + j * 3) - 0.5) * 0.22), 3, 0, 7); c.fill(); }
+};
+
+// Relay nodes of the trace program, drawn under the seek cursor.
+export const relays = (c, w, h, s, X, Y, S) => {
+  c.fillStyle = 'rgba(0,6,2,0.72)'; c.fillRect(0, 0, w, h);
+  c.strokeStyle = 'rgba(77,255,136,0.12)'; c.lineWidth = 1; c.beginPath();
+  for (let i = -8; i <= 8; i++) { c.moveTo(X(i / 4), 0); c.lineTo(X(i / 4), h); c.moveTo(0, Y(i / 4)); c.lineTo(w, Y(i / 4)); } c.stroke();
+  const L = s.blips || [];
+  glow(c, GREEN, 8); c.lineWidth = 2; c.beginPath(); c.moveTo(X(0), Y(0));
+  L.forEach((t, i) => { if (i < s.i) c.lineTo(X(t.x), Y(t.y)); }); c.stroke();
+  if (L[s.i]) { const p = s.i ? L[s.i - 1] : { x: 0, y: 0 }; c.setLineDash([4, 8]); c.lineDashOffset = -s.t * 40; c.beginPath(); c.moveTo(X(p.x), Y(p.y)); c.lineTo(X(L[s.i].x), Y(L[s.i].y)); c.stroke(); c.setLineDash([]); }
+  mono(c, Math.max(12, h / 48)); c.textAlign = 'left'; c.textBaseline = 'middle';
+  L.forEach((t, i) => { c.globalAlpha = i <= s.i ? 1 : 0.4; c.fillText(i < s.i ? `${t.name}  OVERRUN` : t.name, X(t.x) + S * 0.2, Y(t.y)); });
+  c.globalAlpha = 1; c.shadowBlur = 0;
 };

@@ -35,6 +35,9 @@ export function stand(a, at) { a.stopAnim(); a.pose(null); a.mode = 'ground'; de
 export const face = (a, b) => { a.turn(b, true); b.turn(a, true); };
 export const arm = (a, w = 'pistol') => { a.hold(w); return a; };
 export const disarm = (g, a) => { if (a === g.player || a.f) g.arm(a, 'fists'); a.hold(null); a.hold(null, 'handL'); a.aim = null; return a; };
+// Prefer an extended clip when the animation library has it.
+export const alt = (g, clip, fb) => (g.env.clips?.[clip] ? clip : fb);
+export const evAt = (g, clip, name, fb) => g.clip(clip).events?.find(e => e[1] === name)?.[0] ?? fb;
 export const dur = (g, clip) => g.clip(clip).dur;
 export const hitAt = (g, clip, i = 0) => { const m = g.clip(clip); return m.hits?.[i] ?? m.dur * 0.45; };
 

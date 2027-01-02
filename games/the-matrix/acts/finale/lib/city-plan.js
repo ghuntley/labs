@@ -26,3 +26,30 @@ export function cityPlan() {
   }
   return out;
 }
+
+// The four modelled towers around the origin, as [x0, y0, z0, x1, y1, z1].
+export const HERO_BOXES = [[23, 0, 23, 81, 72, 81], [-81, 0, 15, -15, 62, 81], [15, 0, -81, 81, 112, -15], [-81, 0, -81, -15, 54, -15]];
+
+// Highest roof within r of a point.
+export function roofAt(boxes, x, z, r = 0) {
+  let h = 0; for (const b of boxes) if (x > b[0] - r && x < b[3] + r && z > b[2] - r && z < b[5] + r && b[4] > h) h = b[4]; return h;
+}
+// Highest roof along a segment.
+export function roofAlong(boxes, a, b, r = 10) {
+  const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 6)); let h = 0;
+  for (let i = 0; i <= n; i++) h = Math.max(h, roofAt(boxes, a[0] + (b[0] - a[0]) * i / n, a[2] + (b[2] - a[2]) * i / n, r));
+  return h;
+}
+// A flight course: down the avenues between the towers, then out over the rooftops.
+// Waypoints are [street i, street j, height]; a height of 0 means "clear of whatever is below".
+export function course(plan) {
+  const boxes = [...HERO_BOXES, ...plan.map(p => p.b)];
+  const way = [[0, 1, 40], [0, 2.5, 32], [0, 4, 45], [1.5, 4, 55], [3, 4, 70], [3, 2.5, 60], [3, 1, 80], [3, -1, 100], [2, -2.5, 0], [0, -3, 0], [-2, -2, 0], [-2.5, 0, 0], [-1.5, 1.5, 0]];
+  const out = []; let prev = [0, 60, 0];
+  for (const [i, j, h] of way) {
+    const p = [i * PITCH, h, j * PITCH];
+    if (!h) p[1] = Math.max(prev[1] + 15, roofAlong(boxes, prev, p, 25) + 30);
+    out.push(p.map(Math.round)); prev = p;
+  }
+  return out;
+}

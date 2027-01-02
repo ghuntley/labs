@@ -87,7 +87,7 @@ export async function build(ctx) {
       });
       for (const f of fleet) f.instanceMatrix.needsUpdate = true;
       const cam = R.camera.position;
-      if (C) { C.object.visible = cam.y < 160; if (C.object.visible) C.update(dt, g.player ? [g.player.pos] : null); }
+      if (C) { C.gaze = F.gawk || null; C.object.visible = cam.y < 160; if (C.object.visible) C.update(dt, g.player ? [g.player.pos] : null); }
       // keep the stand-in sun's shadow frustum around the action
       const s = S.env?.sun;
       if (s) {

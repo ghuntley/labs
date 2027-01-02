@@ -2,7 +2,7 @@
 //   [{ out, set, variant, cast, ch, beat, at, cam:[x,y,z,lx,ly,lz,fov], eval, hud, settle }]
 // node tests/the-matrix/finale/shots.mjs list.json [--q high] [--size 1280x720] [--dir /tmp/s] [--only substr]
 import { createRequire } from 'node:module';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { serve } from '../tools/serve.mjs';
@@ -13,7 +13,7 @@ let list = av[0].endsWith('.json') ? JSON.parse(readFileSync(av[0], 'utf8')) : (
 if (A.only) list = list.filter(s => s.out.includes(A.only));
 const [w, h] = (A.size || '1280x720').split('x').map(Number), dir = A.dir || '/tmp/s';
 const srv = await serve(0), port = srv.address().port;
-const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'] });
+const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: !process.env.SWIFTSHADER && existsSync('/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0') ? ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'] });
 const page = await browser.newPage({ viewport: { width: w, height: h } });
 let errs = 0; const seen = new Set();
 const log = (...a) => { const s = a.join(' ').slice(0, 600); if (!seen.has(s)) { seen.add(s); console.log(s); } };

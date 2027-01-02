@@ -4,10 +4,17 @@ import { T, clamp, lerp, damp, diff, sfx } from './stage.js';
 import { caption, bar, ring, keyName, ecg } from './screens.js';
 
 const ANY = ['attack', 'interact', 'jump', 'heavy', 'counter'];
-const pressed = (inp, list = ANY) => { let hit = false; for (const a of list) if (inp.consume(a)) hit = true; return hit; };
+export const pressed = (inp, list = ANY) => { let hit = false; for (const a of list) if (inp.consume(a)) hit = true; return hit; };
 const held = (inp, list = ANY) => list.some(a => inp.down[a]);
-const ease = (g, s) => diff(g, 1.4, 1, 0.85) * (s.t > T.assistAfterSec ? 1.8 : 1) * (g.input.assist ? 1.3 : 1);
-const act = (g, def) => g.activity({ control: 'none', real: true, touch: ['attack'], ...def, update: (s, dt, g, inp) => { if (g.quick && s.t > 0.3) { def.finish?.(s); return def.quickResult ?? true; } return def.update(s, dt, g, inp); } });
+// Holding, with a latch for devices that only deliver taps.
+export function holding(s, inp, a) {
+  const list = [...ANY, a];
+  if (held(inp, list)) { pressed(inp, list); s.latch = false; return true; }
+  if (pressed(inp, list)) s.latch = !s.latch;
+  return !!s.latch;
+}
+export const ease = (g, s) => diff(g, 1.4, 1, 0.85) * (s.t > T.assistAfterSec ? 1.8 : 1) * (g.input.assist ? 1.3 : 1);
+export const act = (g, def) => g.activity({ control: 'none', real: true, touch: ['attack'], ...def, state: { ...def.state, draw: def.draw }, update: (s, dt, g, inp) => { if (g.quick && s.t > 0.3) { def.finish?.(s); return def.quickResult ?? true; } return def.update(s, dt, g, inp); } });
 
 // Tap repeatedly to fill a meter.
 export function struggle(g, o = {}) {
@@ -15,14 +22,16 @@ export function struggle(g, o = {}) {
   return act(g, { kind: 'struggle', touch: [a], state: { v: o.from ?? 0.15, n: 0, kick: 0 },
     update(s, dt, g, inp) {
       s.kick = damp(s.kick, 0, 10, dt);
-      if (pressed(inp)) { s.v += (o.gain ?? T.struggleGain) * ease(g, s); s.n++; s.kick = 1; g.sfx(o.sfx || 'cloth', { rate: 0.9 + s.v * 0.5, vol: 0.6 }); o.onTap?.(s); }
+      let tap = pressed(inp); if (!tap && g.opts.autoMash && held(inp) && (s.auto = (s.auto || 0) + dt) > 0.14) { s.auto = 0; tap = true; }
+      if (tap) { s.v += (o.gain ?? T.struggleGain) * ease(g, s); s.n++; s.kick = 1; g.sfx(o.sfx || 'cloth', { rate: 0.9 + s.v * 0.5, vol: 0.6 }); o.onTap?.(s); }
       s.v = clamp(s.v - (o.drain ?? T.struggleDrainPerSec) * dt * (s.t > T.assistAfterSec ? 0.3 : 1), 0, 1);
       o.step?.(s, dt);
+      if (o.until?.(s)) return true;
       if (s.v >= (o.to ?? 1) || s.t > T.giveUpSec) { g.sfx('qte_hit'); g.score(100); return true; }
     },
     finish(s) { s.v = o.to ?? 1; o.step?.(s, 0); },
     bot(s, inp) { const k = Math.floor(s.t * 9); if (k !== s.k) { s.k = k; inp.tap(a); } },
-    draw(c, w, h, s, g) { caption(c, w, h, o.text, `Tap ${keyName(g, a)} rapidly`); ring(c, w / 2, h * 0.68, h * 0.06 * (1 + s.kick * 0.15), s.v / (o.to ?? 1), keyName(g, a)); } });
+    draw(c, w, h, s, g) { caption(c, w, h, o.text, `Tap ${keyName(g, a)} rapidly`); ring(c, w / 2, h * 0.68, h * 0.06 * (1 + s.kick * 0.15), Math.min(1, s.v / (o.to ?? 1)), keyName(g, a), o.color); } });
 }
 
 // Hold a button to fill.
@@ -30,7 +39,7 @@ export function holdOn(g, o = {}) {
   const a = o.action || 'interact';
   return act(g, { kind: 'hold', touch: [a], state: { v: 0 },
     update(s, dt, g, inp) {
-      const on = held(inp); if (on && !s.on) g.sfx(o.sfx || 'riser', { vol: 0.5 }); s.on = on;
+      const on = holding(s, inp, a); if (on && !s.on) g.sfx(o.sfx || 'riser', { vol: 0.5 }); s.on = on;
       s.v = clamp(s.v + (on ? dt / (o.sec ?? T.holdFillSec) : -dt / T.holdDrainSec), 0, 1); o.step?.(s.v, dt);
       if (s.v >= 1) { g.sfx('qte_hit'); return true; }
     },
@@ -98,7 +107,7 @@ export function seek(g, o) {
       o.step?.(s, dt);
       if (s.lock >= 1 || s.t > T.giveUpSec * (s.i + 1) * 0.6) { g.sfx(o.sfx || 'beep', { rate: 1 + s.i * 0.12 }); g.score(50); o.found?.(s.i, t); s.i++; s.lock = 0; if (s.i >= tg.length) return true; }
     },
-    finish(s) { while (s.i < tg.length) o.found?.(s.i, tg[s.i++]); },
+    finish(s) { while (s.i < tg.length) { const i = s.i++; o.found?.(i, tg[i]); } },
     bot(s, inp) { const t = tg[s.i]; if (!t) return; inp.ax = damp(inp.ax, t.x, 6, 1 / 30); inp.ay = damp(inp.ay, t.y, 6, 1 / 30); },
     draw(c, w, h, s, g) {
       const S = Math.min(w, h) * 0.36, X = v => w / 2 + v * S, Y = v => h / 2 - v * S;
@@ -167,5 +176,36 @@ export function survey(g, a, o) {
       for (const m of marks) { if (m.seen) continue; const d = rel(m), x = w / 2 - clamp(d / 1.2, -1, 1) * w * 0.42, y = h * 0.5; c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.strokeStyle = '#4dff88'; c.lineWidth = 2; c.globalAlpha = Math.abs(d) < 1.2 ? 1 : 0.6; const r = 10 + (m === s.cur ? s.dwell * 14 : 0); c.strokeRect(-r, -r, r * 2, r * 2); c.restore();
         if (Math.abs(d) < 0.6) { c.fillStyle = '#dfffe8'; c.font = `600 ${Math.round(h / 38)}px system-ui`; c.textAlign = 'center'; c.shadowColor = '#000'; c.shadowBlur = 6; c.fillText(m.label, x, y + 40); c.shadowBlur = 0; } }
       if (s.noteT > 0 && s.note) { c.globalAlpha = Math.min(1, s.noteT); c.fillStyle = '#fff'; c.font = `italic 500 ${Math.round(h / 30)}px Georgia, serif`; c.textAlign = 'center'; c.shadowColor = '#000'; c.shadowBlur = 8; c.fillText(s.note, w / 2, h * 0.78, w * 0.9); }
+    } });
+}
+
+// Project a world point to 0..1 screen space through the simulation camera.
+export function project(g, p, aspect = 16 / 9) {
+  const c = g.cam, f = c.forward, r = [-f[2], 0, f[0] ], rl = Math.hypot(r[0], r[2]) || 1; r[0] /= rl; r[2] /= rl;
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  const d = [p[0] - c.pos[0], p[1] - c.pos[1], p[2] - c.pos[2]], z = d[0] * f[0] + d[1] * f[1] + d[2] * f[2];
+  const t = Math.tan(c.fov * Math.PI / 360);
+  return [0.5 + (d[0] * r[0] + d[2] * r[2]) / (z * t * aspect) / 2, 0.5 - (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (z * t) / 2, z];
+}
+
+// Shoot at targets in the world from a fixed camera. o.targets() -> [{pos, ...}], o.fire(t|null), o.step(s, dt), o.done(s)
+export function turret(g, o) {
+  return act(g, { kind: 'turret', touch: ['attack'], state: { x: 0.5, y: 0.5, cool: 0, hits: 0, aspect: 16 / 9, heat: 0 },
+    update(s, dt, g, inp) {
+      s.x = 0.5 + inp.ax * 0.5; s.y = 0.5 - inp.ay * 0.5; s.cool -= dt; s.heat = damp(s.heat, 0, 8, dt);
+      let best = null, bd = (o.r ?? 0.09) * ease(g, s);
+      for (const t of o.targets()) { const [x, y, z] = project(g, t.pos, s.aspect); t.sx = x; t.sy = y; const d = Math.hypot((x - s.x) * s.aspect, y - s.y); if (z > 0 && d < bd) { bd = d; best = t; } }
+      s.over = best;
+      if ((pressed(inp) || (inp.down.attack && o.auto)) && s.cool <= 0) { s.cool = o.cool ?? 0.35; s.heat = 1; if (best) { s.hits++; g.score(50); } o.fire(best, s); }
+      o.step?.(s, dt);
+      if (o.done(s) || s.t > (o.max ?? T.giveUpSec)) return true;
+    },
+    finish(s) { o.finish?.(s); },
+    bot(s, inp) { const t = o.targets()[0]; if (!t) return; const [x, y] = project(g, t.pos, s.aspect); inp.ax = damp(inp.ax, clamp((x - 0.5) * 2, -1, 1), 10, 1 / 30); inp.ay = damp(inp.ay, clamp((0.5 - y) * 2, -1, 1), 10, 1 / 30); if (s.over && s.cool <= 0) inp.tap('attack'); },
+    draw(c, w, h, s, g) {
+      s.aspect = w / h; caption(c, w, h, o.text, o.sub || `Aim and press ${keyName(g, 'attack')}`);
+      for (const t of o.targets()) { const [x, y, z] = project(g, t.pos, s.aspect); if (z <= 0) continue; c.strokeStyle = t === s.over ? '#fff' : '#ff5040'; c.lineWidth = 2; const r = h * 0.05, X = x * w, Y = y * h; c.beginPath(); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { c.moveTo(X + a * r, Y + b * r * 0.5); c.lineTo(X + a * r, Y + b * r); c.lineTo(X + a * r * 0.5, Y + b * r); } c.stroke(); }
+      const x = s.x * w, y = s.y * h, r = 12 + s.heat * 10; c.strokeStyle = s.over ? '#8fd0ff' : '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, r, 0, 7); c.moveTo(x - r - 8, y); c.lineTo(x - r + 2, y); c.moveTo(x + r + 8, y); c.lineTo(x + r - 2, y); c.moveTo(x, y - r - 8); c.lineTo(x, y - r + 2); c.moveTo(x, y + r + 8); c.lineTo(x, y + r - 2); c.stroke();
+      if (o.bar) { const [label, v, color] = o.bar(s); bar(c, w, h, v, label, { color, y: 0.86 }); }
     } });
 }

@@ -64,10 +64,10 @@ export function crowd(lanes, o = {}) {
   mesh.userData.noAO = true;
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
   const api = {
-    object: mesh, panic: 0,
+    object: mesh, panic: 0, gaze: null,
     update(dt, avoid) {
       for (let i = 0; i < P.length; i++) {
-        const p = P[i], sp = p.v * (1 + api.panic * 1.8);
+        const p = P[i]; let sp = p.v * (1 + api.panic * 1.8); if (api.gaze && p.x !== undefined && Math.hypot(p.x - api.gaze[0], p.z - api.gaze[2]) < 45) sp = 0;
         p.s += sp * p.dir * dt; if (p.s > p.len) { p.s = p.len; p.dir = -1; } if (p.s < 0) { p.s = 0; p.dir = 1; }
         const x = p.L.a[0] + p.ux * p.s - p.uz * (p.off + p.push), z = p.L.a[2] + p.uz * p.s + p.ux * (p.off + p.push);
         let want = 0;
@@ -77,7 +77,8 @@ export function crowd(lanes, o = {}) {
         }
         if (want) p.push = Math.max(-1.6, Math.min(1.6, p.push + want * Math.min(1, dt * 4))); else p.push *= 1 - Math.min(1, dt * 0.8);
         p.ph += sp * dt * 4.6;
-        if (p.v) { const t = Math.atan2(p.ux * p.dir, p.uz * p.dir); let d = (t - p.yaw) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; p.yaw = dt ? p.yaw + d * Math.min(1, dt * 5) : t; }
+        p.x = x; p.z = z; anim.setY(i, sp ? 1 : 0);
+        if (p.v || api.gaze) { const t = api.gaze && !sp ? Math.atan2(api.gaze[0] - x, api.gaze[2] - z) : Math.atan2(p.ux * p.dir, p.uz * p.dir); let d = (t - p.yaw) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; p.yaw = dt ? p.yaw + d * Math.min(1, dt * 5) : t; }
         q.setFromAxisAngle(Y, p.yaw); m.compose(v.set(x, p.L.a[1], z), q, s.setScalar(p.h));
         mesh.setMatrixAt(i, m); anim.setX(i, p.ph);
       }

@@ -151,13 +151,13 @@ export default {
         on(g, neo, [0.1, 0, 3], { fov: 30, dur: 2, push: 0.5 }); await hold(g, 1.6);
         // the western: low behind the hip
         shot(g, sm.at(0.55, 0.9, -1.1), neo.chest, { fov: 30, dur: 4, to: { pos: sm.at(0.7, 0.85, -0.9) } });
-        neo.anim('standoff', { hold: true }); sm.anim('standoff', { hold: true }); g.sfx('riser'); await hold(g, 2.2);
+        neo.pose('idle_tense'); sm.pose('idle_cool'); g.sfx('riser'); await hold(g, 2.2);
         on(g, neo, [0, 0.02, 0.6], { fov: 26 }); await hold(g, 0.8);
         on(g, sm, [0, 0.02, 0.6], { fov: 26 }); await hold(g, 0.8);
         shot(g, neo.at(-0.55, 0.9, -1.2), sm.chest, { fov: 32 });
       }, { keep: true });
       await qte(g, { action: 'attack', label: 'Draw', slow: 0.3 });
-      neo.stopAnim(); sm.stopAnim(); arm(neo, 'pistol'); arm(sm, 'deagle'); neo.anim('quickdraw'); sm.anim('quickdraw'); g.sfx('cock'); g.music('duel', { level: 1 });
+      arm(neo, 'pistol'); arm(sm, 'deagle'); neo.pose(null); sm.pose(null); neo.anim('quickdraw'); sm.anim('quickdraw'); g.sfx('cock'); g.music('duel', { level: 1 });
       await hold(g, 0.4);
     } },
 
@@ -185,7 +185,7 @@ export default {
       await scene(g, async () => {
         neo.place([-1.2, 0, 18, PI]); sm.place([-1.2, 0, 12, 0]);
         g.slowmo(0.2, 0, { now: true }); g.sfx('slow_in');
-        neo.anim('dive_shoot', { dur: 1.0 }); sm.anim('dive_shoot', { dur: 1.0 });
+        const dv = S.alt(g, 'dive_shoot_f', 'dive_shoot'); neo.anim(dv, { dur: 1.0 }); sm.anim(dv, { dur: 1.0 });
         const a = g.leap(neo, [-1.2, 0.5, 15.5], 0.9, { arc: 0.5, stay: true }), b = g.leap(sm, [-1.2, 0.5, 14.5], 0.9, { arc: 0.5, stay: true });
         g.bg(async () => { for (let i = 0; i < 4; i++) { fire(g, neo, sm.at(0.4, 1.3, 0), { anim: false, tracer: false }); fire(g, sm, neo.at(0.4, 1.2, 0), { anim: false, tracer: false });
           for (const [x, y] of [[neo, sm], [sm, neo]]) { const from = S.muzzle(x), dir = S.norm(S.sub(y.at(g.rand.range(-0.5, 0.5), 1.3, 0), from)); F.rounds.push({ pos: from, dir, trail: 0, s: 0.05 }); }
@@ -234,7 +234,7 @@ export default {
         sm.pose(null); sm.place([-4.0, 0, 16.5, PI / 2]); neo.place([-0.5, 0, 16.5, -PI / 2]);
         g.intensity(0.4); on(g, sm, [0.3, 0, 1.4], { fov: 34, dur: 6, push: 0.2 });
         await g.say('duel.2');
-        sm.anim('glasses_off'); await hold(g, 0.5); sm.wear('noglasses'); sm.glasses = false; await hold(g, 0.6);
+        sm.anim('glasses_off'); await hold(g, 0.6); sm.glasses = false; await hold(g, 0.5);
         sm.emote('rage', 0.6); await talk(g, ['threat.1', 'threat.2'], { smith: (a, d, i) => on(g, sm, [0.15, -0.05, 1.0 - i * 0.3], { fov: 30, dur: d, push: 0.1 }) });
       }, { keep: true });
     } },
@@ -284,7 +284,7 @@ export default {
       await scene(g, async () => {
         await rise(g, neo); neo.mode = 'ground'; neo.turn(sm, true);
         on(g, neo, [0.3, 0, 1.3], { fov: 34 }); neo.anim('wipe_blood'); await g.say('rise.2');
-        neo.pose('fight_idle'); on(g, neo, [-0.5, -0.2, 2.4], { fov: 38, dur: 2, push: 0.15 }); await g.say('rise.3');
+        neo.pose(S.alt(g, 'stance_wide', 'fight_idle')); on(g, neo, [-0.5, -0.2, 2.6], { fov: 40, dur: 2, push: 0.15 }); await hold(g, 0.8); neo.pose('fight_idle'); await g.say('rise.3');
       });
       g.music('action_big', { level: 1 }); g.combat.focus = 1;
       g.hint('{focus} slows time. Press the attack.', 5);
@@ -351,7 +351,8 @@ export default {
       const neo = neoAt(g, [5.75, -1.25, 3, PI], { control: 'none' }), sm = smithAt(g, [3.4, 0, 3, PI / 2], true); neo.effect('blood', 0.7);
       neo.pose('down'); neo.mode = 'fixed';
       const T = train(g, -185, 0);
-      const lock = () => { stand(neo, [5.75, -1.25, 3, PI]); stand(sm, [5.75, -1.25, 3.45, PI]); neo.mode = sm.mode = 'fixed'; neo.pose('choked'); sm.pose('choke'); neo.emote('effort'); };
+      const rear = !!g.env.clips?.choke_rear;
+      const lock = () => { stand(neo, [5.75, -1.25, 3, PI]); stand(sm, rear ? [5.75, -1.25, 3.35, PI] : [5.75, -1.25, 2.25, 0]); neo.mode = sm.mode = 'fixed'; neo.pose(rear ? 'choked_rear' : 'choked'); sm.pose(rear ? 'choke_rear' : 'choke'); neo.emote('effort'); };
       const two = (d, s = 1) => shot(g, [5.75 + s * 1.1, 0.45, 1.6], [5.75, 0.35, 3.2], { fov: 34, roll: 0.08 * s, dur: d, push: 0.1 });
       await scene(g, async () => {
         shot(g, [6.6, -0.9, 4.5], sm.eye, { fov: 40, roll: 0.25 }); await hold(g, 1.2);
@@ -364,7 +365,7 @@ export default {
       // the train closes in while Neo fights the hold; it never arrives early
       const grip = (from, to, text) => struggle(g, { text, gain: 0.06, drain: 0.2, sfx: 'grunt', from: 0.2,
         step: (s, dt) => { T.z = damp(T.z, lerp(from, to, clamp(s.t / 8, 0, 1)), 2, dt); g.grade({ vignette: 0.6 - s.v * 0.4, damage: (1 - s.v) * 0.5 }); g.cam.addTrauma(dt * 0.3); },
-        onTap: () => { neo.anim('struggle', { dur: 0.4, upper: true }); } });
+        onTap: () => { neo.flinch = { dir: [g.rand.range(-1, 1), 0, 0.5], k: 0.5, seq: (neo.flinch?.seq || 0) + 1 }; } });
       two(8); await grip(-150, -110, 'Fight the chokehold');
       await scene(g, async () => { two(4, -1); await g.say('tracks.3'); shot(g, [5.75, 0.5, 1.9], sm.eye, { fov: 30, dur: 3, push: 0.15 }); await g.say('tracks.4'); }, { keep: true });
       g.music('resolve', { level: 0.8 }); shot(g, [6.3, 0.3, 1.8], neo.eye, { fov: 30 });
@@ -376,7 +377,7 @@ export default {
         g.say('name.2', { wait: false }); g.music('action_big', { level: 1 }); await hold(g, 0.9);
         T.z = -60; T.v = 30; g.sfx('train');
         shot(g, [1.0, 1.0, 9], [5.75, 1.5, 3], { fov: 55 });
-        neo.pose('struggle'); sm.pose('struggle'); g.sfx('whoosh_heavy');
+        g.sfx('whoosh_heavy');
         await g.all(g.leap(neo, [5.75, 2.6, 3], 0.45, { stay: true, face: false }), g.leap(sm, [5.75, 2.6, 3.45], 0.45, { stay: true, face: false }));
         impact(g, [5.75, 4.6, 3.2], 0.8, { sfx: 'wall_break' }); g.fx('debris', { pos: [5.75, 4.7, 3.2], surface: 'concrete', scale: 2 }); g.fx('dust', { pos: [5.75, 4.5, 3.2], scale: 2 });
         await g.all(g.leap(neo, [5.75, -1.25, 3], 0.4, { stay: true, face: false }), g.leap(sm, [5.75, -1.25, 3.45], 0.4, { stay: true, face: false }));

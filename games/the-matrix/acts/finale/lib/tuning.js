@@ -23,6 +23,8 @@ export const T = {
   beatPeriodSec: 1.0, beatWindowSec: 0.22,
 
   // flight
-  flyCruiseMps: 38, flyBoostMps: 75, flyMinMps: 14, flyAccel: 1.6, flyTurnRad: 1.5, flyPitchRad: 1.1, flyMaxPitch: 1.2,
-  flyBank: 0.7, flyCamDistM: 7, flyCamUpM: 2.2, flyFov: 62, flyFovBoost: 14, flyRingM: 16, flyCeilM: 600, flyFloorM: 6, flyAssist: 0.9,
+  flyCruiseMps: 42, flyBoostMps: 78, flyMinMps: 18, flyAccelK: 1.8, flyTurnRadPerSec: 1.6, flyPitchRadPerSec: 1.3, flyMaxPitchRad: 1.15,
+  flySteerK: 6, flyMouseGain: 1.6, flyBankRad: 0.6, flyCamDistM: 6.5, flyCamUpM: 1.6, flyCamK: 7, flyFovDeg: 62, flyFovBoostDeg: 14,
+  flyRingM: 13, flyRingGrowPerSec: 0.6, flyCeilM: 620, flyFloorM: 7, flyEdgeM: 600, flyAssist: 0.7, flyAssistIdle: 1.6, flyAssistAfterSec: 14,
+  flyLookAheadM: 45, flyAvoidK: 3.5, flyBurstSec: 1.2, flyFreeMaxSec: 120, flyEndHoldSec: 1.0, flyRingScore: 150,
 };
