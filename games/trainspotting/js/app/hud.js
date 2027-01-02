@@ -147,7 +147,7 @@ export class Hud {
     else if (w.k === 'beats') {
       const n = w.lanes || 1, y = l => `${(l + 0.5) / n * 100}%`;
       if (this.wsig !== w.list) {
-        this.wsig = w.list; this.wb.textContent = ''; this.wb.style.height = `${Math.max(30, n * 22)}px`; this.wb.append(el('div', 'hit'));
+        this.wsig = w.list; this.wb.textContent = ''; this.wb.style.height = `${Math.max(28, n * (innerHeight < 500 ? 16 : 19))}px`; this.wb.append(el('div', 'hit'));
         for (let l = 0; l < n; l++) { const b = el('b', '', n > 1 ? ['←', '●', '→'][l] : '●'); b.style.top = y(l); this.wb.append(b); }
         this.dots = w.list.map(b => { const i = el('i'); i.dataset.l = b.lane; i.style.top = y(b.lane); this.wb.append(i); return i; });
       }
