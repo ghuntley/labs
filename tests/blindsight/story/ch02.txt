@@ -1,0 +1,162 @@
+# 2 | Firefall | A last visit to Heaven, a sky full of falling stars, and a call from the Moon.
+
+== ward | The gates of Heaven
+set heaven ward
+music memory
+play door
+cast jim jim bedside
+cast body helenbed bed lie
+file 32-33 | Heaven | A virtual afterlife for the Ascended. Residents set their own subjective clocks. Bodies are kept exercised and fed in deep storage. No confirmed returns. Rumors say nonessential parts are trimmed for packing.
+file 35 | Fidelity | An inhaled bonding agent. Jim Moore has taken it for years.
+talk
+32 n:sad/wistful and restrained | When the lights came down, I was leaving Heaven, mourning a father who thought he was still alive.
+end
+explore Say goodbye to your mother
+see beds | The other Ascendants
+32-33 n:cold/clinical, faintly bitter | Five hundred new Ascendants lay in state. Tomorrow their bodies went into storage. Nobody I knew had ever come back.
+done
+need jim | Join your father
+33 n:dry/dry | We pulled on the visitor hoods.
+done
+end
+
+== sphere | The visiting room
+set heaven sphere
+music memory
+play me
+cast jim jim jim
+cast helen helen helen
+talk
+33 n:cold/flat distaste | A blank beige sphere. No windows onto whatever paradise she'd built.
+34 jim:tender/soft and devoted | Helen.
+34 helen:warm/sugary brightness, then@Siri gushing delight | Jim. Siri! You actually came!
+34 n:bitter/quiet resentment | She always used my name. Never son.
+34 jim:warm/gentle concern | Are you still happy here?
+34 helen:proud/airy and pleased with herself | Wonderfully. I wish you'd join us.
+34 jim:joke/a tired, affectionate joke | Somebody has to keep the lights on.
+34 helen:sly/prying sweetness | And bring Chelsea. I'd love to finally meet her.
+34 siri:cold/clipped | Chelsea's gone, Helen.
+34 n:confused/unsettled | It struck me that I might never have told them.
+34 jim:tender/quiet, asking a favor | Son. Give us a moment?
+? How do you leave?
+* Say "until next time"
+35 n:dry/flat | We recited the usual lies. I even managed to hug her.
+* Leave without a word
+34-35 n:bitter/cold | I unplugged. Let them perform for each other.
+end?
+end
+
+== street | February 13, 2082
+set street
+music memory
+play gate
+cast jim jim jim
+cast vamp vamp across
+follow jim
+file 37-38 | Firefall | 10:35 GMT, 13 February 2082. 65,536 probes on an even latitude-longitude grid burned up together. Radio across the planet screamed. Iron-rich ash reddened sunrises for weeks. Consensus: Earth was photographed.
+talk
+35 siri:cross/impatient | You can stop taking that now. She's gone.
+35 jim:firm/calm and immovable | She's my wife.
+35 jim:tender/gentle but final | I don't blame her, son. Neither should you.
+36 n:bitter/low, private guilt | He knew she hadn't left because of him. She'd left because of me.
+end
+explore Leave Heaven with your father
+go plaza | Walk out into the street
+! view sky
+! fx firefall
+! sfx firefall
+! music cosmos
+36 n:wonder/hushed awe turning to fear | The stars were falling. A perfect grid of burning points, like a net closing over the world.
+done
+then vamp | The one who isn't looking up
+36-37 n:eerie/unsettled | A vampire crossed the street, a head taller than the crowd. She glanced at the sky and walked on, utterly indifferent.
+! move vamp away
+37 n:solemn/grave | Ten thirty-five, Greenwich time. February thirteenth, twenty eighty-two.
+done
+end
+game tune firefall | Measure the grid
+pages 37-38
+cfg {"n":3,"mode":"sky","label":"Fix"}
+tip Steer onto each burning point and hold it to fix the grid.
+cue 0.1 37 n:dread/ominous | They screamed as they burned. Every radio on Earth groaned at once.
+cue 0.6 37-38 n:dread/grim realization | Sixty-five thousand probes, spaced to miss nothing. Something had taken our picture.
+end
+
+== comet | Imagine you are a machine
+set space kuiper
+music void
+play eye
+file 40-42 | Comet survey probe | Nuclear-powered probe beyond Neptune. Intercepted an unknown transmission and traced it to a Kuiper object designated Burns-Caulfield. Estimated arrival: thirty-nine years.
+talk
+40 n:think/inviting, a little wry | Imagine you are a machine. It's an easier impersonation than most I'm asked for.
+40 comet:cold/even, precise machine report | Coasting beyond Neptune. Core warm. Surveying comets.
+! sfx static
+41 comet:confused/flat but puzzled | Unknown signal. Frequency incorrect. Handshake unrecognized.
+end
+game tune bearing | Trace the signal
+pages 41
+cfg {"n":4,"mode":"sweep","label":"Lock"}
+tip Sweep your antennae. Follow the pull to the signal and hold lock.
+cue 0.3 41 comet:cold/patient and exact | Sweeping all axes in five degree increments. I am infinitely patient.
+end
+talk
+41-42 comet:cold/even report | Source located. New destination designated Burns-Caulfield. Arrival in thirty-nine years.
+end
+
+== call | An encrypted call
+set flat night
+music tense
+play me
+opt {"holo":"news"}
+file 38-39 | After Firefall | Theories ranged from a nature safari to seeded plague. Siri found that he could not let it go, and that nobody would sit with him in person.
+file 42-43 | Kurzweil Institute | Research into the quantum-glial paradox and personality upload. Siri's contract was cancelled two months after Firefall.
+file 48-50 | Synthesis | Synthesists translate the findings of posthuman specialists for baseline decision makers. Street names: jargonaut, poppy. Method: rotate and flatten the topology of information without needing to understand it.
+talk
+38-39 n:sad/lonely | For weeks the world argued. Chelsea used to say virtual company was colorless. I'd never seen how real life was different.
+end
+explore Listen to the debate
+need w1 | Security feed
+43 log:cross/indignant pundit | A disgraceful collapse of global security. Satellites destroyed. Thousands dead.
+done
+need w2 | Defense feed
+43-44 log:tense/urgent analyst | They were stealthed. Technology implies belligerence.
+done
+need w3 | The public channel
+43-44 n:dread/whispered unease | Under it all, the same questions. Where are they? Are they coming back?
+done
+then call | Accept encrypted call: Jim Moore
+! sfx chime
+! holo call
+done
+end
+talk
+44 siri:surprise/surprised | Dad?
+44 jim:warm/after a pause, guarded | Son. Are you all right?
+44 siri:tense/probing | They're saying the Icarus Array is down.
+44 jim:firm/slipping, then@Ick reassuring | You know I can't discuss... Oh, that's nonsense. Icarus is fine.
+45 n:sly/suspicion sharpening | My father never called from the field, and never talked shop. And he paused before every answer.
+end
+game read delay | Time the delay
+pages 45
+cfg {"who":["call"],"tells":3,"mode":"signal"}
+tip Catch each pause in the transmission.
+words Pause before every reply | Talks about classified work | Calls from the field
+ask ? | A reply lag of nearly three seconds puts him where? | On the Moon | In low orbit | On Mars
+end
+talk
+45 siri:cold/certain | You're on the Moon.
+45 jim:dry/conceding | Close enough. You're going to get a call. They need a Synthesist.
+46 jim:solemn/heavy with regret | I hoped they'd choose someone else. But you're the best qualified.
+46 jim:tense/grave | We traced a radio signal from the Kuiper Belt. It wasn't meant for us.
+47 siri:tense/testing him | And if I refuse?
+47 jim:firm/quiet certainty | I know you, son. You won't.
+47 siri:bitter/realizing | You killed my contract.
+47 jim:solemn/unapologetic | That's the least of what we've done.
+47 jim:grief/voice thick with old guilt | If I could undo what made you this way, I would. In a heartbeat.
+47 jim:tender/softly | I love you, son.
+47-48 siri:cold/polite and empty | Thanks. That's good to know.
+! sfx hangup
+! holo off
+48 n:solemn/declarative, proud and hollow | That is my purpose. I span the gap between the frontier and ordinary people. I stand between the marvel and the machinery that makes it. I am the veil.
+49-50 n:dry/wry resignation | Maybe the Singularity came years ago. We just won't admit we were left behind.
+end
