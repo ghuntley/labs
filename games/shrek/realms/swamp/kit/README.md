@@ -56,6 +56,17 @@ await choose(g, 'How do you answer?', [
 `act(g, at, label, fn, { text, stand, face, on, with, pose, cam, ang, zoom, lines })` walks up, turns the hero and frames the work closely from a clear angle. `here(g, fn, o)` does it in place. `chores(g, text, { key: [at, label, fn, o] })`.
 Cameras: `camWork` and `camGroup` (built on `g.cam.cover`), `camOn`, `camThing`, `chase`, `settleTurns` (finish turns before an authored shot), `reveal`, `shot`, `clearShot` (a hand-placed shot that swings round obstructions), or `g.cam.frame(a, 'close')`. `g.cam.watch(pursuer)` keeps a chaser in view. Start scenes close to the action. A set can author a station's shot in `shots: { mark: { from, at, fov } }`.
 
+### Light and tighter framing
+Every camera helper takes `light` and `subject` and hands them to the engine (see "Light for a shot" in `play/README.md`). So do `act`, `here`, `cover(g, a, o)`, `staged(g, cam, fn, o)` and the activities built on them (`sneakUp`, `dodgeRun`, `haul`, `fry`, `peel` and the rest). `talk`, `chat`, `converse`, `finish`, `during` and `walkTalk` take `light` for their coverage. `film(g, fn, { light })`, `chat` and `choose` light every shot inside them that names none; `litFor(g, light, fn)` does the same anywhere.
+
+`zoom` below 1 brings `camOn`, `camWork`, `camGroup`, `camThing`, `chase`, `cover` and `act` closer. `camGroup` and `camWork` also take `fov` and `body` (head heights shown below the eyes). `tight: 0.8` on `talk`, `chat`, `converse` and the talk-over-play helpers tightens their automatic coverage.
+
+Composed shots (`lens.js`), sized by what shows: `eyes face close bust medium knees full wide`. They allow for letterbox bars and tall screens.
+- `frameOn(g, a, 'close', { ang, abs, toward, x, lift, fov, zoom, span, push, dur, fixed })`: one subject. `x` places the face across the frame (-1 left, 1 right); by default it leaves room on the side the face looks to. `lift` raises the lens in head heights. `span` sets the frame height in metres.
+- `frameAll(g, [a, b], { yaw, ang, side, size, x, lift, zoom })`: a snug group shot.
+- `frameOver(g, a, fore, { side, size, back, off })`: over a foreground shoulder.
+- `cams` on `talk`, `chat` and `converse` covers single lines: `{ 'a.1': onFace('close', { ang: 0.5 }), 'a.2': overShoulder(b), 'a.3': twoShot({ who: [a, b], yaw: 1 }), 'a.4': (g, speaker, listener, line, i) => g.cam.shot({...}) }`, or an engine framing name. `cams: coverage({ sizes: ['two', 'close', 'over', 'bust'], side, zoom })` covers a whole conversation in these sizes.
+
 Show the action in the world:
 
 | helper | shows |
@@ -80,6 +91,7 @@ Raw toys in `toys.js`: `scrub crank trace echo cook catcher creep hush evade plu
 - Outdoors use a `nature` biome. Keep play areas open with `clearings: [glade(x, z, r), lane(path)]`, not large `avoid` discs. Paint small worn patches with `worn` and `footpath`; `trailway` shapes a broad trail with a narrow painted path. Add `dress([...])` for clutter and `solid(kind, pts, r)` for trees that block.
 - `screen` and `pillar` block only the camera. `span` gives colliders for `look.bridge`.
 - `look` takes `glb inst props lights shafts decals cloth ropes lava bridge crowds signs` (see `view.js`).
+- `look.pools: [[x, z, r, glow]]` opens pools of sunlight in a closed canopy (`env: { canopy: { shade: 0.85, open: 0.15 } }`). `glow` adds a visible shaft. The eight pools nearest the subject are lit; turn off `nature.shafts` so they don't compete.
 - Runtime models `k_*` are in `live.view.js` and `things.view.js` (`k_rope` and `k_cloth` use fx simulation); `k_shape` and `k_plant` cover one-offs.
 
 ## Checks

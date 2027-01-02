@@ -200,7 +200,7 @@ export async function steps(g, list, o = {}) {
   if (o.todo) await fill(g, b, o);
   for (const a of pals) a.follow(null);
   g.sys.walkOnly = was;
-  await finish(g, b, { on, tail: o.tail, spill: o.spill });
+  await finish(g, b, { on, tail: o.tail, spill: o.spill, light: o.light, tight: o.tight, cams: o.cams });
 }
 
 // ------------------------------------------------------------------ walking and talking
@@ -301,7 +301,7 @@ export async function walkTalk(g, path, spec, o = {}) {
   g.sys.walkOnly = was.walk;
   if (b && o.finish !== false) {
     for (const [i, a] of pals.entries()) { if (a.distTo(p) > 5) a.run(S.freeSpot(g, p, 2.6, i % 2 ? -0.8 : 0.8), { speed: 5 }).then(() => a.turn(p)); else a.turn(p); }
-    await finish(g, b, { on: o.on, spill: o.spill, tail: o.tail }); S.unface(pals, p);
+    await finish(g, b, { on: o.on, spill: o.spill, tail: o.tail, light: o.light, tight: o.tight, cams: o.cams }); S.unface(pals, p);
   }
   return b;
 }

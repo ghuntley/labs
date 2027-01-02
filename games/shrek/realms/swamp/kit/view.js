@@ -6,6 +6,7 @@
 //   props: [{ model, at, yaw, size, data }],            // static shared props without simulation
 //   lights: [{ pos, color, intensity, range, flicker, type, target, angle, min }],
 //   shafts: [{ from, to, r, color, intensity }],
+//   pools: [[x, z, r, glow] | { at, r, glow, len }],   // openings in the canopy (env.canopy), `r` metres across the sun
 //   decals: [{ kind, pos, n, size }],
 //   cloth: [{ kind, pos, yaw, w, h, color }],
 //   ropes: [{ from, to, kind, sag }],
@@ -44,6 +45,7 @@ export async function build(ctx, extra = {}) {
   let nl = 0;
   for (const e of L.lights || []) { if (!shows(e, variant) || (e.min && q.level < e.min)) continue; if (nl++ >= Math.max(2, (q.lights || 4) * 2)) break; K.light(e); }
   if (q.level >= 1) for (const e of L.shafts || []) if (shows(e, variant)) K.safe(() => R.addShaft({ pos: e.from, ...e }));
+  if (L.pools) K.pools(L.pools.filter(e => shows(e, variant)));
   for (const e of L.decals || []) if (shows(e, variant)) K.safe(() => { const d = nature.decal(e.kind, pos3(world, e.pos), e.n || [0, 1, 0], e); if (d?.isObject3D && !d.parent) root.add(d); });
   for (const e of L.cloth || []) if (shows(e, variant)) K.safe(() => K.keep(fx.cloth(e)));
   for (const e of L.ropes || []) if (shows(e, variant)) K.safe(() => K.keep(fx.rope(e)));
@@ -143,6 +145,26 @@ export function kit(ctx) {
       let gen = ctx.g?.gen;
       K.tick((dt, g) => { if (g.gen !== gen) { gen = g.gen; reset(); } if (fall < 0) return; fall = Math.min(1, fall + dt * 0.8); stand.forEach((id, i) => props[id]?.children.forEach(c => { c.rotation.x = (i ? 1 : -1) * fall * fall * 1.4; })); });
       return null;
+    },
+    // Pools of sunlight under a closed canopy (env.canopy). The renderer opens the canopy under up to eight
+    // sun-coloured shafts, so the pools nearest what the lens looks at are handed to it. `glow` adds a visible shaft.
+    pools(list) {
+      const P = list.map(e => { const [at, r = 4, glow = 0, len = 18] = Array.isArray(e) ? [[e[0], e[1]], e[2], e[3], e[4]] : [e.at, e.r, e.glow, e.len]; return { p: pos3(world, at), r, glow, len, d: 0 }; });
+      const mk = o => { const h = K.safe(() => R.addShaft({ from: [0, 20, 0], to: [0, 0, 0], r: 2, intensity: 0, noise: 0.8, ...o })); return h?.shaft ? K.keep(h) : null; };
+      const open = P.slice(0, 8).map(() => mk({})).filter(Boolean), lit = q.level >= 1 ? P.filter(e => e.glow).slice(0, 6).map(() => mk({ color: '#ffffff' })).filter(Boolean) : [];
+      const f = new THREE.Vector3();
+      const aim = fr => {
+        const d = R.lightDir, L = R.look, c = R.camera; if (!d || !L || !c) return;
+        c.getWorldDirection(f); f.multiplyScalar(Math.min(fr?.focus || 8, 30)).add(c.position);
+        for (const e of P) e.d = Math.hypot(e.p[0] - f.x, e.p[2] - f.z) - e.r;
+        P.sort((a, b) => a.d - b.d);
+        open.forEach((h, i) => { const e = P[i], H = h.shaft; H.b.set(e.p[0], e.p[1], e.p[2]); H.a.copy(H.b).addScaledVector(d, 3000); H.r0 = H.r1 = e.r / 1.5; H.base = 1e-4; });
+        const k = Math.min(1.2, L.sunI / 3) * (L.stars > 0.3 ? 0.5 : 1); let n = 0;
+        for (const e of P) { if (n >= lit.length) break; if (!e.glow) continue; const H = lit[n++].shaft;
+          H.b.set(e.p[0], e.p[1] - 0.3, e.p[2]); H.a.copy(H.b).addScaledVector(d, e.len / Math.max(0.35, d.y)); H.r0 = Math.min(2.2, e.r * 0.25); H.r1 = Math.min(3, e.r * 0.35);
+          H.base = e.glow * k; H.col.setRGB(...L.sunCol).multiplyScalar(Math.min(3, 0.6 + L.sunI * 0.6)); }
+      };
+      const off = R.beforeRender?.(aim); if (off) K.keep({ remove: off }); else K.tick(() => aim());
     },
     light(e) { const l = K.safe(() => R.addLight({ type: 'point', color: 0xffb060, intensity: 12, range: 14, ...e, pos: pos3(world, e.pos) })); if (e.id) lights[e.id] = l; return l; },
     crowd(e) {
