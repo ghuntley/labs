@@ -32,6 +32,18 @@
 "cover_mouth": [
 "gasp.3"
 ],
+"cower": [
+"cower.1"
+],
+"cower_2": [
+"cower.3"
+],
+"cower_3": [
+"cower.2"
+],
+"cry": [
+"cry.1"
+],
 "curtsy": [
 "x_curtsy.2"
 ],
@@ -68,6 +80,9 @@
 "flex_2": [
 "flex.3"
 ],
+"folded": [
+"crossed.0"
+],
 "gasp": [
 "gasp.4"
 ],
@@ -83,8 +98,26 @@
 "grab_2": [
 "grab.5"
 ],
+"guard": [
+"rb:m_idle_neutral_04"
+],
+"guard_2": [
+"rb:m_idle_neutral_08"
+],
+"guard_3": [
+"guardpole.3"
+],
+"hands_hips": [
+"handships.3"
+],
+"hands_hips_2": [
+"handships.0"
+],
 "hands_out": [
 "handsout.3"
+],
+"held_back": [
+"heldback.2"
 ],
 "high_five": [
 "highfive.0"
@@ -94,6 +127,9 @@
 ],
 "hop_2": [
 "hop.0"
+],
+"kneel": [
+"kneel.0"
 ],
 "laugh": [
 "laugh2.0"
@@ -106,6 +142,51 @@
 ],
 "laugh_2F": [
 "laugh2.0"
+],
+"laugh_loop": [
+"laughloop.0"
+],
+"laugh_loop_2": [
+"laughloop.3"
+],
+"laugh_loop_3": [
+"laughloop.4"
+],
+"lie": [
+"lie.2"
+],
+"lie_2": [
+"lie.0"
+],
+"lie_front": [
+"liefront.3"
+],
+"life_calm": [
+"rb:m_sit_chair_breathe_01"
+],
+"life_carry": [
+"carry.0"
+],
+"life_fret": [
+"rb:m_sit_chair_idle_nervous_01"
+],
+"life_music": [
+"accordion.2"
+],
+"life_ride": [
+"ride.3"
+],
+"life_sit": [
+"rb:m_sit_chair_idle_waiting_01"
+],
+"life_stand": [
+"rb:m_idle_neutral_06"
+],
+"life_tense": [
+"rb:m_idle_angry_02"
+],
+"life_work": [
+"holdup.1"
 ],
 "lift": [
 "lift.0"
@@ -128,6 +209,9 @@
 "pick_up_2": [
 "pm:cmu-111-17"
 ],
+"plead": [
+"plead.2"
+],
 "pluck": [
 "x_give.0"
 ],
@@ -142,6 +226,12 @@
 ],
 "presentF": [
 "rb:f_gestic_presentation_right_01"
+],
+"pull": [
+"pull.1"
+],
+"pull_2": [
+"pull.5"
 ],
 "put_down": [
 "putdown.0"
@@ -161,11 +251,23 @@
 "scratchF": [
 "rb:f_idle_scratch_head_01"
 ],
+"scrub": [
+"scrub.3"
+],
+"search": [
+"search.2"
+],
 "shake_head": [
 "rb:m_gestic_listen_deny_01"
 ],
 "shake_headF": [
 "rb:f_gestic_listen_deny_01"
+],
+"shiver": [
+"shiver.0"
+],
+"shiver_2": [
+"shiver.1"
 ],
 "shrug": [
 "shrug.1"
@@ -182,6 +284,18 @@
 "sigh": [
 "rb:m_idle_breathe_01"
 ],
+"sing": [
+"sing.2"
+],
+"sit_ground": [
+"sitground.5"
+],
+"sit_ground_2": [
+"sitground.4"
+],
+"sleep": [
+"sleep.1"
+],
 "snap": [
 "snap.2"
 ],
@@ -194,6 +308,9 @@
 "startle_2": [
 "x_startle.0"
 ],
+"stir": [
+"pm:cmu-79-13"
+],
 "stomp_once": [
 "stomp2.0"
 ],
@@ -205,6 +322,12 @@
 ],
 "stretchF": [
 "rb:f_idle_stretch_arms_01"
+],
+"struggle": [
+"struggle.2"
+],
+"struggle_2": [
+"struggle.4"
 ],
 "swat": [
 "swat.0"
@@ -227,11 +350,17 @@
 "trip": [
 "trip.1"
 ],
+"tug": [
+"tug.2"
+],
 "wave": [
 "wave.1"
 ],
 "waveF": [
 "rb:f_wave_01"
+],
+"wave_loop": [
+"wave2.3"
 ],
 "whistle": [
 "whistle.3"

@@ -1,4 +1,9 @@
 {
+"accordion.2": {
+"model": "ardy",
+"prompt": "A person plays an accordion.",
+"score": 0.5773
+},
 "beckon.0": {
 "model": "ardy",
 "prompt": "A person beckons someone over with the right hand.",
@@ -29,6 +34,11 @@
 "prompt": "A person takes a theatrical bow.",
 "score": 0.9425
 },
+"carry.0": {
+"model": "ardy",
+"prompt": "A person stands holding a heavy box in both arms.",
+"score": 0.8922
+},
 "celebrate.0": {
 "model": "ardy",
 "prompt": "A person jumps up and down in celebration.",
@@ -43,6 +53,31 @@
 "model": "ardy",
 "prompt": "A person clasps their hands together in front of their chest.",
 "score": 0.7765
+},
+"cower.1": {
+"model": "ardy",
+"prompt": "A person crouches down and covers their head in fear.",
+"score": 0.7366
+},
+"cower.2": {
+"model": "ardy",
+"prompt": "A person crouches and trembles in fear.",
+"score": 0.8277
+},
+"cower.3": {
+"model": "ardy",
+"prompt": "A person cowers in fear with hands over their head.",
+"score": 0.6174
+},
+"crossed.0": {
+"model": "ardy",
+"prompt": "A person stands with arms crossed.",
+"score": 0.8843
+},
+"cry.1": {
+"model": "ardy",
+"prompt": "A person sobs covering their face with both hands.",
+"score": 0.8351
 },
 "dismiss.1": {
 "model": "ardy",
@@ -119,15 +154,40 @@
 "prompt": "A person grabs an object in front of them with both hands.",
 "score": 0.9017
 },
+"guardpole.3": {
+"model": "ardy",
+"prompt": "A person stands holding a staff upright in the right hand.",
+"score": 0.7023
+},
+"handships.0": {
+"model": "ardy",
+"prompt": "A person stands with hands on hips.",
+"score": 0.3131
+},
+"handships.3": {
+"model": "ardy",
+"prompt": "A person stands impatiently with both hands on the hips.",
+"score": 0.7236
+},
 "handsout.3": {
 "model": "ardy",
 "prompt": "A person spreads both hands out with palms up.",
 "score": 0.8599
 },
+"heldback.2": {
+"model": "ardy",
+"prompt": "A person tries to lunge forward while restrained.",
+"score": 0.1584
+},
 "highfive.0": {
 "model": "ardy",
 "prompt": "A person gives a high five with the right hand.",
 "score": 0.9368
+},
+"holdup.1": {
+"model": "ardy",
+"prompt": "A person struggles to hold something heavy overhead.",
+"score": 0.6089
 },
 "hop.0": {
 "model": "ardy",
@@ -138,6 +198,11 @@
 "model": "ardy",
 "prompt": "A person hops in place.",
 "score": 0.9619
+},
+"kneel.0": {
+"model": "ardy",
+"prompt": "A person kneels on one knee.",
+"score": 0.8844
 },
 "laugh.3": {
 "model": "ardy",
@@ -154,6 +219,36 @@
 "prompt": "A person giggles covering their mouth with one hand.",
 "score": 0.5085
 },
+"laughloop.0": {
+"model": "ardy",
+"prompt": "A person laughs uncontrollably holding their belly.",
+"score": 0.8389
+},
+"laughloop.3": {
+"model": "ardy",
+"prompt": "A person laughs uncontrollably holding their belly.",
+"score": 0.633
+},
+"laughloop.4": {
+"model": "ardy",
+"prompt": "A person laughs and points at someone.",
+"score": 0.5253
+},
+"lie.0": {
+"model": "ardy",
+"prompt": "A person lies on their back on the ground relaxing.",
+"score": 0.8528
+},
+"lie.2": {
+"model": "ardy",
+"prompt": "A person lies on their back on the ground relaxing.",
+"score": 0.8715
+},
+"liefront.3": {
+"model": "ardy",
+"prompt": "A person lies face down on the ground.",
+"score": 0.8871
+},
 "lift.0": {
 "model": "ardy",
 "prompt": "A person lifts a heavy object from the ground above their head.",
@@ -168,6 +263,11 @@
 "model": "ardy",
 "prompt": "A person bends down and picks something up from the floor with the right hand.",
 "score": 0.6485
+},
+"plead.2": {
+"model": "ardy",
+"prompt": "A person begs with hands clasped together.",
+"score": 0.7067
 },
 "point.0": {
 "model": "ardy",
@@ -184,15 +284,50 @@
 "prompt": "A person presents something to the right with an open hand.",
 "score": 0.6452
 },
+"pull.1": {
+"model": "ardy",
+"prompt": "A person leans back and pulls a heavy rope with both hands.",
+"score": 0.5635
+},
+"pull.5": {
+"model": "ardy",
+"prompt": "A person plays tug of war pulling a rope.",
+"score": 0.6103
+},
 "putdown.0": {
 "model": "ardy",
 "prompt": "A person bends down and puts an object on the floor.",
 "score": 0.7734
 },
+"ride.3": {
+"model": "ardy",
+"prompt": "A person rides a horse.",
+"score": 0.9191
+},
 "scoff.0": {
 "model": "ardy",
 "prompt": "A person scoffs and turns their head away.",
 "score": 0.0812
+},
+"scrub.3": {
+"model": "ardy",
+"prompt": "A person scrubs the floor on hands and knees.",
+"score": 0.5962
+},
+"search.2": {
+"model": "ardy",
+"prompt": "A person shades their eyes with one hand and looks around.",
+"score": 0.7267
+},
+"shiver.0": {
+"model": "ardy",
+"prompt": "A person shivers from the cold hugging themselves.",
+"score": 0.7336
+},
+"shiver.1": {
+"model": "ardy",
+"prompt": "A person rubs their arms and shivers in the cold.",
+"score": 0.9701
 },
 "shrug.1": {
 "model": "ardy",
@@ -203,6 +338,26 @@
 "model": "ardy",
 "prompt": "A person makes a shushing gesture with the right hand.",
 "score": 0.4628
+},
+"sing.2": {
+"model": "ardy",
+"prompt": "A person sings opera with one hand on the chest and the other outstretched.",
+"score": 0.5326
+},
+"sitground.4": {
+"model": "ardy",
+"prompt": "A person sits cross-legged on the floor.",
+"score": 0.9548
+},
+"sitground.5": {
+"model": "ardy",
+"prompt": "A person sits on the floor leaning back on their hands.",
+"score": 0.9638
+},
+"sleep.1": {
+"model": "ardy",
+"prompt": "A person lies on their back asleep with a hand on their stomach.",
+"score": 0.699
 },
 "snap.2": {
 "model": "ardy",
@@ -223,6 +378,16 @@
 "model": "ardy",
 "prompt": "A person stretches with both arms raised overhead.",
 "score": 0.8454
+},
+"struggle.2": {
+"model": "ardy",
+"prompt": "A person writhes and struggles to escape someone's grip.",
+"score": 0.394
+},
+"struggle.4": {
+"model": "ardy",
+"prompt": "A person struggles violently against restraints.",
+"score": 0.1255
 },
 "swat.0": {
 "model": "ardy",
@@ -249,10 +414,20 @@
 "prompt": "A person stumbles forward and regains balance.",
 "score": 0.7111
 },
+"tug.2": {
+"model": "ardy",
+"prompt": "A person tugs repeatedly on something stuck with both hands.",
+"score": 0.7107
+},
 "wave.1": {
 "model": "ardy",
 "prompt": "A person waves enthusiastically with the right hand.",
 "score": 0.9425
+},
+"wave2.3": {
+"model": "ardy",
+"prompt": "A person waves enthusiastically overhead.",
+"score": 0.6082
 },
 "whistle.3": {
 "model": "ardy",

@@ -99,7 +99,7 @@ export function fitHands(S, P, clip, t, o = {}) {
       e.copy(c).applyQuaternion(S.W[B.head]).add(S.P[B.head]).sub(g);
       out.lerp(e, wh);
     }
-    if (S.girth > 0.3 && body > 0) S.clear(out, S.arm * 0.08);
+    if (S.girth > 0.3 && body > 0 && o.trunk !== 0) S.clear(out, S.arm * 0.08);
   }
   for (let i = 0; i < 2; i++) {
     const s = i ? 'R' : 'L', [, sh, , hd] = ARM[s];

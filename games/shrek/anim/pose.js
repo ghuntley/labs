@@ -36,6 +36,19 @@ export async function decode(buf) {
 // Later packs add to or replace clips of earlier ones.
 export const merge = (...libs) => ({ ...libs[0], clips: Object.assign({}, ...libs.filter(Boolean).map(l => l.clips)) });
 
+// The average pose of a clip, for adding its restlessness onto another pose.
+export function meanOf(c) {
+  if (c.mean) return c.mean;
+  const { q, h } = c.lib, M = { q: BONES.map(Q), h: V3() };
+  for (let b = 0; b < NB; b++) {
+    let x = 0, y = 0, z = 0, w = 0; const o0 = (c.o * NB + b) * 4;
+    for (let i = 0; i < c.n; i++) { const o = o0 + i * NB * 4, s = q[o] * q[o0] + q[o + 1] * q[o0 + 1] + q[o + 2] * q[o0 + 2] + q[o + 3] * q[o0 + 3] < 0 ? -1 : 1; x += q[o] * s; y += q[o + 1] * s; z += q[o + 2] * s; w += q[o + 3] * s; }
+    M.q[b].set(x, y, z, w).normalize();
+  }
+  for (let i = 0; i < c.n; i++) { const o = (c.o + i) * 3; M.h.x += h[o] / c.n; M.h.y += h[o + 1] / c.n; M.h.z += h[o + 2] / c.n; }
+  Object.defineProperty(c, 'mean', { value: M }); return M;
+}
+
 export class Pose {
   constructor() { this.q = BONES.map(Q); this.h = V3(); this.g = [0.3, 0.3, 0.3, 0.3]; }
   copy(o) { for (let i = 0; i < NB; i++) this.q[i].copy(o.q[i]); this.h.copy(o.h); for (let i = 0; i < 4; i++) this.g[i] = o.g[i]; return this; }

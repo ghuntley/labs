@@ -3,11 +3,11 @@ import * as THREE from '../vendor/three.module.min.js';
 import { BONES as ALL, PARENT, FINGERS, REQUIRED } from '../engine/rig.js';
 import { CLIPS } from '../engine/vocab.js';
 import { random, hash, follow, angle } from '../engine/math.js';
-import { BONES, B, UPPER, LEGS, KEEP, ARMS, ARM, LEG, Pose, Skeleton, decode, merge, sample, euler } from './pose.js';
+import { BONES, B, UPPER, LEGS, KEEP, ARMS, ARM, LEG, Pose, Skeleton, decode, merge, meanOf, sample, euler } from './pose.js';
 import { Poser, clamp, sm, mix } from './poser.js';
 import { DEFS, ALIAS, SWAP, SPARE } from './clips.js';
 import { PERFORMED } from './performed.js';
-import { fitHands, ease as easeBend } from './fit.js';
+import { fitHands, ease as easeBend, REF } from './fit.js';
 import { CLIP_INFO } from './info.js';
 import { measureShape } from './shape.js';
 import { PUPPETS, contact } from './contact.js';
@@ -35,7 +35,7 @@ const restDef = {}; for (const k in REST) restDef[k] = { keep: true, fn: (p, u, 
 const BEAT_META = { dur: 1, hit: 0.3, loop: false };
 const TRUNK = BONES.map((b, i) => (i > 0 && i < 6 ? 1 : 0));
 const ARMS_ONLY = BONES.map((b, i) => (i >= 6 && i < 14 ? 1 : 0));
-const MASKS = { R: ARMS.R, L: ARMS.L, B: ARMS_ONLY, A: BONES.map(() => 0), U: UPPER, u: BONES.map((b, i) => (i < 6 ? UPPER[i] : ARMS.R[i])) };
+const MASKS = { G: LEGS, T: TRUNK, H: BONES.map((b, i) => (i === 4 || i === 5 ? 1 : 0)),  R: ARMS.R, L: ARMS.L, B: ARMS_ONLY, A: BONES.map(() => 0), U: UPPER, u: BONES.map((b, i) => (i < 6 ? UPPER[i] : ARMS.R[i])) };
 
 const GRIPS = {};
 for (const [k, list] of Object.entries({
@@ -180,7 +180,13 @@ class Puppet {
   // Evaluate a definition into P. u: 0..1 for one-shots, t: seconds.
   evalDef(d, meta, P, t, u, n, under, loop) {
     const c = this.c; c.n = n; const src = this.srcOf(d, n);
-    if (!src && d.was) return this.evalDef(d.was, meta, P, t, u, n, under, loop);
+    if (!src && d.was) return this.evalDef(d.alt || d.was, meta, P, t, u, n, under, loop);
+    if (d.life) {
+      // The authored pose, with the restlessness of a performed one.
+      this.evalDef(d.was, meta, P, t, u, n, under, loop);
+      const touched = this.poser.touched; this.enliven(P, src, t, d.life); c.src = src; this.poser.touched = touched;
+      return P;
+    }
     c.src = src; c.h = clamp(meta.hit / meta.dur, 0.1, 0.9);
     if (src) {
       let [t0, t1] = d.t || [0, src.d]; t1 = Math.min(t1, src.d); if (t0 >= t1) t0 = 0;
@@ -193,7 +199,8 @@ class Puppet {
       c.st = st; this.take(src, src.l && d.t ? Math.min(st, src.d - 1e-3) : st, P, d.perf ? d.fit ?? true : d.fit);
       if (d.aim) this.aim(P, d.aim, sm(0.1, c.h * 0.8, u) * (1 - sm(0.7, 0.95, u)));
       if (d.face) { const F = typeof d.face === 'function' ? d.face(u, t, c) : d.face; if (F) { this.wantFace = F[0]; this.wantFaceW = F[1] ?? 1; this.wantMouth = Math.max(this.wantMouth, F[2] || 0); } }
-      if (d.seat) {
+      if (d.floor) this.onFloor(P, d.floor, u);
+      else if (d.seat) {
         const k = d.seat === 'in' ? sm(0.2, 0.9, u) : d.seat === 'out' ? 1 - sm(0.1, 0.7, u) : 1;
         const natural = (src.l ? 0.65 : 0.59) * this.S.unit;
         P.h.y += (c.seatH + 0.1 * this.S.leg - natural) * k;
@@ -201,12 +208,35 @@ class Puppet {
       if (d.lie && this.S.girth > 0.3 && !this.S.shape) P.h.y += this.S.deep * 0.5 * this.S.girth;
     } else if (d.keep && under) P.copy(under);
     else { this.take(this.lib.clips[this.idle], this.t, P); if (!d.keep) { P.h.x = this.S.J[0].x; P.h.z = this.S.J[0].z; } }
+    if (d.mix && src) {
+      const keep = [this.wantFace, this.wantFaceW, this.wantMouth], D = this.D ||= new Pose();
+      this.evalDef(d.was, meta, D, t, u, n, under, loop); c.src = src; [this.wantFace, this.wantFaceW, this.wantMouth] = keep;
+      const m = typeof d.mix === 'function' ? d.mix(c, u) : d.mix; P.blend(D, m, d.mixMask ? MASKS[d.mixMask] : null);
+    }
     if (d.fn) {
       const p = this.poser.begin(P, c);
       d.fn(p, loop ? (t / meta.dur) % 1 : u, t, c);
       this.note(p, 1);
     }
     return P;
+  }
+  // life: { k, arms, legs, hips } scales of the motion added to each part.
+  enliven(P, src, t, L) {
+    const M = meanOf(src), D = sample(this.lib, src, t * (L.rate || 1), this.E ||= new Pose(), REF), k = L.k ?? 1;
+    for (let i = 0; i < BONES.length; i++) {
+      const s = i === 0 ? L.hips ?? 0 : i >= 14 ? L.legs ?? 0 : i >= 6 ? L.arms ?? k * 0.6 : k; if (!s) continue;
+      q1.copy(M.q[i]).invert().premultiply(D.q[i]);
+      q2.identity().slerp(q1, Math.min(1, s)); if (s > 1) q2.multiply(q3.identity().slerp(q1, Math.min(1, s - 1)));
+      P.q[i].premultiply(q2);
+    }
+    if (L.hips) { v1.copy(D.h).sub(v2.set(0, REF.lift, 0).applyQuaternion(D.q[0])).divideScalar(REF.unit).sub(M.h); P.h.addScaledVector(v1, L.hips * this.S.unit); }
+  }
+  // Bodies sitting or lying on the floor, or on whatever `seat` raises them to.
+  onFloor(P, how, u) {
+    const S = this.S, c = this.c, k = how === 'in' ? sm(0.2, 0.8, u) : how === 'out' ? 1 - sm(0.2, 0.8, u) : 1;
+    const want = how === 'lie' ? S.rest : how === 'front' ? S.front * (S.shape ? 0.85 : 1) : S.seatDrop + S.lift;
+    const base = (how === 'lie' || how === 'front' ? 0.13 : 0.14) * S.unit + S.lift;
+    P.h.y += (c.seat + Math.max(0, want - base)) * k;
   }
   // Swing a pointing arm toward what the actor looks at.
   aim(P, s, w) {
@@ -405,7 +435,7 @@ class Puppet {
         else { const tc = this.clip(d.talk); if (tc) P.blend(this.take(tc, (this.talkT % tc.d), this.Bp), this.talkW * 0.8, UPPER); }
       } else if (d.talk === 'still' && d.seat === 0 && this.talkW > 0.01) { this.talkLayer(P, 0.7, ARMS_ONLY); }
       if (d.seat !== undefined || d.lie || d.air) grounded = false;
-      if (d.seat && d.src) this.seatFeet(P);
+      if (d.seat && d.src && !d.floor && !d.life) this.seatFeet(P);
     }
     // gestures that ride on speech
     if (!a.data?.still && !lying && !d.air && (d.gait && !d.fn || d.talk)) {

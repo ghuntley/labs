@@ -313,6 +313,40 @@ def release(s='R'):
 def pullback(s='R'): return lambda c: -release(s)(c)
 
 
+def tilt(c, p=0, y=0, r=0):
+    """Turn the whole body about the hips."""
+    n = len(c); v = np.stack([np.broadcast_to(x, n) for x in (y, p, r)], 1)
+    return add(c, 'hips', Rot.from_euler('YXZ', v).as_matrix())
+
+
+def stance(c, wide=.08, stride=.25, lead='L'):
+    """Set the feet in a fixed stance under the hips."""
+    m = c.root.mean(0) * [1, 0, 1]
+    for s, g in (('L', 1), ('R', -1)):
+        c = ik(c, 'leg' + s, m + [g * (.1 + wide), .095, stride if s == lead else -stride], pole=[g * .2, 0, 1])
+    return flatfeet(c)
+
+
+def flatfeet(c, out=.15):
+    W = dict(c.W)
+    for s, g in (('L', 1), ('R', -1)): W['foot' + s] = W['toe' + s] = np.repeat(ry(g * out), len(c), 0)
+    return refit(c, W)
+
+
+def surge(c, b='chest2'):
+    """-1..1 following the main rhythm of a take."""
+    v = pitch(c, b) + (c.root[:, 2] - c.root[:, 2].mean()) * 3; v = gaussian_filter1d(v - v.mean(), 3)
+    return v / max(1e-3, np.abs(v).max())
+
+
+def upright(c, k=.5):
+    """Take some of the lean out of the trunk."""
+    return spine(c, -pitch(c) * k)
+
+
+def steady(c, most=.5): return tame(level(c, .4), most)
+
+
 if __name__ == '__main__':
     arg = lambda k: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else None
     sys.modules['perform'] = sys.modules['__main__']

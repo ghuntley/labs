@@ -390,21 +390,25 @@ def hold(c, sec, f=-1):
     s = still(c, f if f >= 0 else len(c) + f, int(sec * c.fps) + 1); return c.then(s)
 
 
-def ik(c, limb, target, w=1., keep=True):
-    """Two-bone reach for 'armL' 'legR' ... toward (F,3) targets, preserving twist."""
+def ik(c, limb, target, w=1., keep=True, pole=None):
+    """Two-bone reach for 'armL' 'legR' ... toward (F,3) targets, preserving twist.
+    With a pole direction the limb is rebuilt bending that way."""
     kind, s = limb[:3], limb[3]; u, l, e = (ARM[s][1:] if kind == 'arm' else LEG[s][:3])
     A, M, E = c.P[u], c.P[l], c.P[e]
     l1, l2 = np.linalg.norm(M - A, axis=1), np.linalg.norm(E - M, axis=1)
     tg = np.broadcast_to(target, E.shape); w = np.broadcast_to(w, (len(c),))[:, None]; tg = E + (tg - E) * w
     D = tg - A; d = np.linalg.norm(D, axis=1); D = D / np.maximum(d, 1e-6)[:, None]
     d = np.clip(d, np.abs(l1 - l2) + .05, (l1 + l2) * .999)
-    N = M - A; N = N - D * (N * D).sum(1, keepdims=True)
+    N = M - A if pole is None else np.broadcast_to(np.asarray(pole, float), A.shape); N = N - D * (N * D).sum(1, keepdims=True)
     fb = c.W[u] @ (np.array([0, 0, -1.]) if kind == 'arm' else np.array([0, 0, 1.]))
     fb = fb - D * (fb * D).sum(1, keepdims=True); N = norm(N + fb * .01)
     al = (l1 ** 2 - l2 ** 2 + d ** 2) / (2 * d); up = np.sqrt(np.maximum(0, l1 ** 2 - al ** 2))
     M2 = A + D * al[:, None] + N * up[:, None]; E2 = A + D * d[:, None]
     W = dict(c.W)
-    W[u] = swings(M - A, M2 - A) @ c.W[u]; W[l] = swings(E - M, E2 - M2) @ c.W[l]
+    if pole is None: W[u] = swings(M - A, M2 - A) @ c.W[u]; W[l] = swings(E - M, E2 - M2) @ c.W[l]
+    else:
+        H = np.cross(N, D); F = basis(cdir(s, kind), hinge(s, kind)).T
+        W[u] = slerp(c.W[u], basis(M2 - A, H) @ F, w[:, 0]); W[l] = slerp(c.W[l], basis(E2 - M2, H) @ F, w[:, 0])
     if not keep:
         R = W[l] @ T(c.W[l]); W[e] = R @ c.W[e]
         if kind == 'leg': W['toe' + s] = R @ c.W['toe' + s]

@@ -4,7 +4,11 @@
 //         'U' whole upper body, 'u' trunk and right arm. Whatever isn't replaced adds its change.
 //   amp   scale of what is added.  legs  share of leg motion kept when standing.  fit  see fit.js.
 //   face  [expression, weight, mouth] or (u, t, c) => that.
+//   life  keep the authored pose and add this take's restlessness: { k, arms, legs, hips }.
+//   mix   blend a share of the authored pose back in (mixMask limits it to some bones).
+//   floor 'sit' | 'lie' | 'front': rests on the ground or on actor.data.seat.
 // Sources ending in F serve feminine bodies and those ending in H heavy ones.
+import { DEFS } from './clips.js';
 import { sm, env, bump } from './poser.js';
 
 const S = Math.sin;
@@ -14,6 +18,12 @@ const B = (n, o) => R(n, { lay: 'B', ...o });
 const A = (n, o) => R(n, { lay: 'A', ...o });
 const U = (n, o) => R(n, { lay: 'U', ...o });
 const F = (n, o) => ({ src: n, ...o });
+const L = (n, o) => ({ src: n, ...o });
+// The authored pose, enlivened.
+const live = (n, src, life) => { const { src: _s, fn, t, ...rest } = DEFS[n]; return { ...rest, src, life }; };
+// Performed, except on bodies for which `unless` holds.
+const but = (n, unless, src, o, alt = 'life_sit', life = { k: 1.2, arms: 0.4 }) => L(c => (unless(c) ? null : src), { ...o, alt: { ...live(n, alt, life), was: DEFS[n], perf: true } });
+const gown = c => c.skirt, bulk = c => c.heavy || c.skirt;
 const ha = (u, t) => ['laugh', 1, 0.45 + 0.3 * S(t * 22)];
 
 export const PERFORMED = {
@@ -70,4 +80,46 @@ export const PERFORMED = {
   pluck: B('pluck'),
   spin: F('spin', { nolook: true, raw: true, face: ['grin'] }),
   yank: F(v('yank'), { face: (u, t, c) => [u > c.h ? 'surprise' : 'effort'] }),
+
+  // stances
+  guard_pose: L(v('guard', 3), { talk: 'still', face: ['determined', 0.6], fn: (p, u, t, c) => {
+    if (c.grip === 'pole' || c.grip === 'upright') p.arm('R', 0.35, -0.45, 0.35, { b: [0, 1, 0], k: [0, 0, 1], g: 0.9 });
+    else if (c.grip === 'weapon') p.arm('R', 0.3, -0.55, 0.4, { b: [0.05, 1, 0.25], k: [0, -0.2, 1], g: 0.9 });
+    else if (!c.grip) p.both(s => p.mid(s, 0.15, -0.75, 0.15, { f: [-1, -0.3, 0], n: [0, 0, -1], g: 0.5 }));
+  } }),
+  cower: L(v('cower', 3), { nolook: true, face: ['fear'] }),
+  struggle: L(v('struggle'), { over: 'legs', nolook: true, face: ['effort'] }),
+  held_back: L('held_back', { over: 'legs', fit: { trunk: 0, pair: 0 }, face: ['angry'], fn: (p, u, t, c) => { if (c.heavy) p.both((s, d) => p.out(s, 0.45, -0.6, -0.35 + 0.06 * S(t * 5) * d, { g: 1, e: [1, 0, -0.6], w: 0.85 })); } }),
+  pull: L(v('pull'), { over: 'legs', nolook: true, face: ['effort'] }),
+  tug: L('tug', { nolook: true, face: ['effort'] }),
+  shiver: L(v('shiver'), { over: true, face: (u, t) => ['worried', 0.8, 0.1 + 0.1 * S(t * 40)] }),
+  cry: L('cry', { over: true, nolook: true, face: ['cry'] }),
+  plead: L('plead', { over: true, talk: 'still', face: ['worried'] }),
+  wave_loop: L('wave_loop', { over: true, face: ['grin'] }),
+  laugh_loop: L(v('laugh_loop', 3), { over: true, nolook: true, face: ha }),
+  sing: L('sing', { over: true, talk: 'still', face: (u, t) => ['dreamy', 0.8, 0.4 + 0.3 * S(t * 5)] }),
+  search: L('search', { over: true, nolook: true }),
+  hands_hips: but('hands_hips', c => c.heavy, v('hands_hips'), { over: true, talk: 'still' }, 'life_stand', { k: 1.3, arms: 0.2 }),
+  arms_crossed: but('arms_crossed', c => c.g > 0.5, 'folded', { over: true, talk: 'still' }, 'life_stand', { k: 1.3, arms: 0.3 }),
+  stir: live('stir', 'stir', { k: 1.2, arms: 0.5 }),
+  scrub: but('scrub', gown, 'scrub', { nolook: true }),
+  kneel: but('kneel', gown, 'kneel', { talk: 'still' }),
+  sit_ground: but('sit_ground', bulk, v('sit_ground'), { seat: 0, floor: 'sit', talk: 'still' }),
+  lie: but('lie', c => c.heavy, v('lie'), { lie: true, floor: 'lie', talk: 'still', fit: false }, 'life_calm', { k: 1.6, arms: 0.6, legs: 0.6 }),
+  sleep: but('sleep', c => c.heavy, 'sleep', { lie: true, floor: 'lie', nolook: true, fit: false, face: (u, t) => ['sleep', 1, 0.15 + 0.15 * S(t * 1.6)] }, 'life_calm', { k: 1.6, arms: 0.4, legs: 0.5 }),
+  lie_front: but('lie_front', c => c.heavy, 'lie_front', { lie: true, floor: 'front', nolook: true, fit: false }, 'life_calm', { k: 1.6, arms: 0.6, legs: 0.6 }),
+  stargaze: live('stargaze', 'life_calm', { k: 1.6, arms: 0.5, legs: 0.6 }),
+  ride: live('ride', 'life_ride', { k: 0.8, arms: 0.3 }),
+  carry: live('carry', 'life_carry', { k: 1, arms: 0.3 }),
+  hold_up: live('hold_up', 'life_work', { k: 1, arms: 0.3, hips: 0.5 }),
+  carry_shoulder: live('carry_shoulder', 'life_stand', { k: 1.2, arms: 0.4 }),
+  play_music: live('play_music', 'life_music', { k: 1.2, arms: 0.2, hips: 0.5 }),
+  sit_edge: live('sit_edge', 'life_sit', { k: 1, arms: 0.3 }),
+  bathe: live('bathe', 'life_calm', { k: 1.5, arms: 0.5 }),
+  bound: live('bound', 'life_fret', { k: 1.2, arms: 0 }),
+  offer: live('offer', 'life_stand', { k: 1.2, arms: 0.4 }),
+  lean: live('lean', 'life_stand', { k: 1, arms: 0.3 }),
+  look_up: live('look_up', 'life_stand', { k: 1, arms: 0.8 }),
+  hover: live('hover', 'life_calm', { k: 1.5, arms: 1, legs: 1 }),
+  swoon: live('swoon', 'life_sit', { k: 1, arms: 0.4 }),
 };
