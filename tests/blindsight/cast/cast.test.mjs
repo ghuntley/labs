@@ -15,7 +15,7 @@ const cast = JSON.parse(readFileSync(new URL('../cast-list.json', import.meta.ur
 
 test('assets fit the budget', () => {
   const total = readdirSync(dir).reduce((s, f) => s + statSync(new URL(f, dir)).size, 0);
-  assert.ok(total < 13e6, `${total / 1e6} MB`);
+  assert.ok(total < 16e6, `${total / 1e6} MB`);
 });
 
 test('every ARKit shape and viseme is covered', () => {

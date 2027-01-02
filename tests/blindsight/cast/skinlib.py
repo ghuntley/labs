@@ -451,14 +451,14 @@ def wrinkle_canvas(seed=5):
 def pore_tile(n=256):
     """Tileable micro skin: R,G normal, B fine mottling, A stubble dots."""
     rng = np.random.default_rng(3)
-    d1, d2, i1 = worley2(n, 28, 3)
-    e1, e2, _ = worley2(n, 12, 4)
+    d1, d2, i1 = worley2(n, 40, 3)
+    e1, e2, _ = worley2(n, 18, 4)
     var = rng.uniform(0.3, 1.0, i1.max() + 1)[i1]
     pores = -np.exp(-(d1 / 0.2) ** 2) * var
     crease = -np.exp(-((e2 - e1) / 0.07) ** 2) * 0.22 * fbm2(n, 6, 2, 8)
     h = ndimage.gaussian_filter(pores + crease + (fbm2(n, 16, 3, 5) - 0.5) * 0.6, 0.9, mode='wrap')
     nr = height_to_normal(h, 1.4, True)
-    return np.stack([nr[..., 0], nr[..., 1], fbm2(n, 6, 4, 9)], -1)
+    return np.stack([nr[..., 0], nr[..., 1], np.clip(0.5 + h * 0.5 + (fbm2(n, 6, 4, 9) - 0.5) * 0.5, 0, 1)], -1)
 
 
 def eye_tex(n=512):
@@ -525,16 +525,16 @@ def mouth_tex(n=512):
     P = m.get(V, T); t = ss(0.25, 0.75, m.get(teeth, T)); oc = m.get(ao, T)
     ac, cr, tn = m.get(across, T), m.get(crown, T), m.get(tone, T)
     low = m.get(H.g('lower_teeth_and_gums').astype(float), T) > 0.5; tongue = m.get(H.g('tongue').astype(float), T) > 0.5
-    enamel = lerp(np.array([0.62, 0.53, 0.43]), np.array([0.66, 0.60, 0.52]), ss(0.1, 0.6, cr)[:, None])
-    enamel = lerp(enamel, np.array([0.59, 0.56, 0.52]), (ss(0.75, 1.0, cr) * 0.6)[:, None])
-    enamel = enamel * (tn * (1 - 0.14 * np.abs(ac) ** 2.5))[:, None]
-    col = lerp(np.array([0.46, 0.24, 0.22]), enamel, t[:, None])
-    col[tongue] = [0.50, 0.26, 0.24]
+    enamel = lerp(np.array([0.70, 0.60, 0.49]), np.array([0.77, 0.72, 0.64]), ss(0.1, 0.6, cr)[:, None])
+    enamel = lerp(enamel, np.array([0.70, 0.68, 0.65]), (ss(0.75, 1.0, cr) * 0.6)[:, None])
+    enamel = enamel * (tn * (1 - 0.25 * np.abs(ac) ** 2.5))[:, None]
+    col = lerp(np.array([0.60, 0.29, 0.28]), enamel, t[:, None])
+    col[tongue] = [0.56, 0.27, 0.26]
     # the lips shade the teeth toward the corners, under the upper lip and over the lower row
-    depth = ss(0.085, 0.122, P[:, 2])
-    side = 1 - 0.35 * ss(0.010, 0.028, np.abs(P[:, 0]))
-    lip = np.where(low, 0.78 * (0.85 + 0.15 * ss(0.0, 0.7, cr)), 0.82 + 0.18 * ss(0.1, 0.8, cr))
-    lip = np.where(tongue, 0.8, lip)
+    depth = ss(0.09, 0.124, P[:, 2])
+    side = 1 - 0.3 * ss(0.012, 0.03, np.abs(P[:, 0]))
+    lip = np.where(low, 0.72 * (0.85 + 0.15 * ss(0.0, 0.7, cr)), 0.85 + 0.15 * ss(0.1, 0.8, cr))
+    lip = np.where(tongue, 0.75, lip)
     col = col * ((0.86 + 0.14 * oc) * (0.3 + 0.7 * depth) * side * lip)[:, None]
     return m.img(col)
 

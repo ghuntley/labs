@@ -257,8 +257,8 @@ def hem(g, thick=0.004, lip=0.012, sel=None, slot=None):
     o.va = {k: ext(v) for k, v in g.va.items()}; o.meta = dict(g.meta); return o
 
 
-def solidify(g, thick=0.004, inner_slot=None):
-    """Full double-sided shell with closed rims."""
+def solidify(g, thick=0.004, inner_slot=None, back=True):
+    """Full double-sided shell with closed rims. back=False leaves out the hidden inner face."""
     N = g.N; n = len(g.V)
     inner = G(g.V - N * thick, g.T[:, ::-1] + 0, g.UV[:, ::-1], g.slot if inner_slot is None else inner_slot, g.W); inner.va = dict(g.va)
     be = boundary_edges(g.T)
@@ -269,6 +269,8 @@ def solidify(g, thick=0.004, inner_slot=None):
         a, b = be[:, 0], be[:, 1]
         T = np.concatenate([np.stack([b, a, a + n], 1), np.stack([b, a + n, b + n], 1)])
         o.T = np.concatenate([o.T, T]); o.UV = np.concatenate([o.UV, vuv[T % n]]); o.slot = np.concatenate([o.slot, vs[T[:, 0] % n]])
+    if not back:
+        k = np.ones(len(o.T), bool); k[len(g.T):2 * len(g.T)] = False; o = o.sub(k)
     return o
 
 
@@ -609,30 +611,53 @@ def tri_area(P): return 0.5 * np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2]
 
 
 def pack_uv(g, pad=0.012, scale_by_slot=None):
-    """Repack UV islands into the unit square with uniform texel density. Returns metres per uv unit."""
+    """Repack UV islands into the unit square with uniform texel density (skyline packing)."""
     isl = uv_islands(g); a3 = tri_area(g.V[g.T]); a2 = tri_area(g.UV)
+    UV = g.UV.copy(); order = np.argsort(isl, kind='stable'); cuts = np.flatnonzero(np.diff(isl[order])) + 1
     boxes = []
-    UV = g.UV.copy()
-    for i in np.unique(isl):
-        k = isl == i; s2 = a2[k].sum(); s3 = a3[k].sum()
+    for k in np.split(order, cuts):
+        s2 = a2[k].sum(); s3 = a3[k].sum()
         sc = np.sqrt(s3 / s2) if s2 > 1e-12 else 0
-        if scale_by_slot: sc *= scale_by_slot.get(int(g.slot[k][0]), 1.0)
-        q = UV[k] * sc; lo = q.reshape(-1, 2).min(0); q -= lo; ext = np.maximum(q.reshape(-1, 2).max(0), 1e-3)
-        UV[k] = q; boxes.append([i, k, ext])
-    boxes.sort(key=lambda b: -b[2][1])
-    total = sum(b[2][0] * b[2][1] for b in boxes)
-    side = max(np.sqrt(total) * 1.05, max(max(b[2]) for b in boxes) * 1.02)
+        if scale_by_slot: sc *= scale_by_slot.get(int(g.slot[k[0]]), 1.0)
+        q = UV[k] * sc; q -= q.reshape(-1, 2).min(0); ext = np.maximum(q.reshape(-1, 2).max(0), 2e-3)
+        if ext[1] > ext[0] * 1.2: q = q[..., ::-1].copy(); ext = ext[::-1]
+        UV[k] = q; boxes.append((k, ext))
+    boxes.sort(key=lambda b: -(b[1][1] + 0.2 * b[1][0]))
+    total = sum(b[1][0] * b[1][1] for b in boxes)
+    side = max(np.sqrt(total) * 1.02, max(max(b[1]) for b in boxes) * 1.03)
+    NB_ = 256
     while True:
-        p = pad * side; x = y = rowh = p; x = p; place = []; ok = True
-        for i, k, e in boxes:
-            if x + e[0] + p > side: x = p; y += rowh + p; rowh = 0
-            if y + e[1] + p > side: ok = False; break
-            place.append((k, np.array([x, y]))); x += e[0] + p; rowh = max(rowh, e[1])
+        p = pad * side; sky = np.zeros(NB_); place = []; ok = True; u = side / NB_
+        for k, e in boxes:
+            w = min(NB_, int(np.ceil((e[0] + p) / u)) + 1)
+            from numpy.lib.stride_tricks import sliding_window_view
+            hs = sliding_window_view(sky, w).max(1); i = int(np.argmin(hs)); y = hs[i]
+            if y + e[1] + 2 * p > side: ok = False; break
+            sky[i:i + w] = y + e[1] + p; place.append((k, np.array([i * u + p * 0.5, y + p * 0.5])))
         if ok: break
-        side *= 1.06
+        side *= 1.03
     for k, o in place: UV[k] = (UV[k] + o) / side
     g.UV = UV; g.meta['uvm'] = float(side)
     return g
+
+
+def unwrap(g, F=None):
+    """Fresh, undistorted UVs. With a form, the garment is first cut like a sewing pattern so that the torso
+    and limbs each lie in a few large pieces."""
+    import xatlas
+    if F is None: return auto_uv(g)
+    C = F.coords(g.V[g.T].mean(1), g.W[g.T].mean(1))
+    part = np.where(C['arm'] > 0.5, 1, np.where((C['leg'] > 0.5) & (C['tl'] > 0.25), 2, 0)) * 2 + (C['x'] > 0)
+    part = np.where(part < 2, 0, part)
+    part = part * 2 + np.where(part < 2, C['z'] > F.J['spine'][2], np.where(part < 4, C['aa'] > 0, C['al'] > 0))
+    UV = np.zeros_like(g.UV)
+    for i, p in enumerate(np.unique(part)):
+        k = part == p; vid, T = submesh(g.T[k])
+        co = xatlas.ChartOptions(); co.max_cost = 8.0; co.max_iterations = 2
+        at = xatlas.Atlas(); at.add_mesh(g.V[vid].astype(np.float32), T.astype(np.uint32)); at.generate(co)
+        _, idx, uv = at[0]
+        UV[k] = uv[idx].astype(float) * [at.width, at.height] + [i * 1e5, 0]
+    g.UV = UV; return g
 
 
 def uv_metres(g):
@@ -679,11 +704,11 @@ class Bake:
         a = np.abs(dist)
         groove = np.exp(-(a / width) ** 2) * where
         self.h -= groove * depth; self.h += np.exp(-((a - width * 3) / (width * 2.5)) ** 2) * depth * 0.35 * where
-        self.shade *= 1 - 0.35 * groove
+        self.shade *= 1 - 0.45 * groove
         if stitch:
             st = np.exp(-((a - stitch) / (width * 0.6)) ** 2) * where
             if along is not None: st = st * (np.sin(along * 2 * np.pi / 0.006) > -0.2)
-            self.h -= st * depth * 0.4; self.shade *= 1 - 0.18 * st
+            self.h -= st * depth * 0.4; self.shade *= 1 + 0.22 * st
         return self
 
     def edge_dist(self):
