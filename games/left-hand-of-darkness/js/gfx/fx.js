@@ -147,6 +147,30 @@ export class FX {
     this.root.add(b); this.flames.push(b); return m;
   }
 
+  // The jet beneath a descending ship: a sheet facing the camera that stops at the ground and spreads along it.
+  plume() {
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { uTime: U.uTime, tNoise: { value: noiseTexture() }, uK: { value: 1 }, uGround: { value: 0 } },
+      vertexShader: `varying vec2 vUv; varying float vY; void main(){ vUv=uv; vec3 o=modelMatrix[3].xyz;
+        vec3 toC=cameraPosition-o; toC.y=0.; vec3 rt=normalize(vec3(toC.z,0.,-toC.x)+1e-4);
+        vec3 p=o+rt*position.x*length(modelMatrix[0].xyz)-vec3(0.,position.y*length(modelMatrix[1].xyz),0.); vY=p.y;
+        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      fragmentShader: `uniform float uTime,uK,uGround; uniform sampler2D tNoise; varying vec2 vUv; varying float vY;
+        void main(){ float x=vUv.x*2.-1., y=vUv.y, t=uTime;
+          float n=texture2D(tNoise,vec2(x*.6,y*.8-t*2.2)).g*.6+texture2D(tNoise,vec2(x*1.4+.3,y*1.7-t*3.4)).b*.4;
+          float near=smoothstep(16.,0.,vY-uGround);
+          float w=mix(.3,.55,y)+near*.45, d=abs(x+(n-.5)*.3*y)/w;
+          float body=exp(-d*d*2.)*(.6+.8*n)*smoothstep(1.,.35,y)*smoothstep(0.,.05,y);
+          float core=exp(-d*d*7.)*smoothstep(.8,0.,y);
+          float halo=exp(-x*x*4.-y*y*3.)*.35*smoothstep(0.,.12,y)*smoothstep(1.,.5,y);
+          float f=(body+halo)*smoothstep(-.5,3.,vY-uGround)*smoothstep(1.,.65,abs(x));
+          vec3 c=mix(vec3(1.,.32,.07),vec3(1.,.62,.28),clamp(body,0.,1.))+vec3(1.,.85,.7)*core*1.5;
+          gl_FragColor=vec4(c*f*uK*3.2,1.); }` });
+    const m = new THREE.Mesh(this.flameGeo ||= new THREE.PlaneGeometry(2, 1).translate(0, 0.5, 0), mat);
+    m.renderOrder = 19; m.frustumCulled = false; this.root.add(m); (this.flames ||= []).push(m);
+    return m;
+  }
+
   setWeather(kind, o = {}) {
     if (this.weather) { this.root.remove(this.weather); this.weather.geometry.dispose(); this.weather.material.dispose(); this.weather = null; }
     this.kind = kind;

@@ -117,6 +117,8 @@ try {
     await m.tap('#help'); await m.waitForSelector('#dlg-help[open]');
     await touch('touchStart', [195, 650]); for (let y = 640; y > 250; y -= 20) await touch('touchMove', [195, y]); await touch('touchEnd');
     await wait(m, () => document.querySelector('#dlg-help .scroll').scrollTop > 50);
+    // a tap during a fling only stops the fling
+    await ev(m, () => new Promise(done => { const e = document.querySelector('#dlg-help .scroll'); let y = -1, still = 0; const f = () => { still = e.scrollTop === y ? still + 1 : 0; y = e.scrollTop; if (still > 5) done(); else setTimeout(f, 60); }; f(); }));
     await m.tap('#dlg-help [data-close]');
     await m.tap('#play'); await playing(m, '1.1');
     await wait(m, () => document.getElementById('net').textContent === 'Offline');
