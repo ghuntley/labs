@@ -99,6 +99,13 @@ class Wig:
         y, z = d[:, 1] * c - d[:, 2] * sn, d[:, 1] * sn + d[:, 2] * c
         s.v = s.S.o + np.stack([d[:, 0], y, z], 1); return s
 
+    def part(s, w=.055, k=1., y=.06):
+        """Sweeps hair clear of the face."""
+        q = s.rel(); x = np.abs(q[:, 0]); m = sstep(-.09, -.03, q[:, 2]) * sstep(y + .03, y - .02, q[:, 1]) * k
+        # compress the span [0, 1.8w] into [w, 1.8w]
+        R = w * 1.8; t = np.minimum(x / R, 1); tgt = np.where(x < R, w + (R - w) * t, x)
+        q[:, 0] = np.sign(q[:, 0] + 1e-6) * mix(x, tgt, m); s.put(q); return s
+
     def cut(s, fn):
         """Removes triangles whose centre fn(q) selects."""
         s.keep &= ~fn(s.rel()[s.T].mean(1)); return s
@@ -169,35 +176,36 @@ front = lambda q: sstep(-.1, -.02, q[:, 2]) * sstep(.03, .07, q[:, 1])
 STYLES = {
     # men
     'wavy': ('elvs_maxwell_hair', lambda w: w.volume(.6).recede(.25).mess(.0015, .05), 0),
-    'wavy2': ('elvs_maxwell_hair', lambda w: w.mirror().volume(.6), 0),
+    'wavy2': ('elvs_maxwell_hair', lambda w: w.mirror().volume(.5).recede(.4), 0),
     'parted': ('short02', lambda w: w.volume(1.1).lift(.005, (0, .1, -.03)), 0),
     'crop': ('short02', lambda w: w.volume(.75), 0),
     'slick': ('short04', lambda w: w.volume(1.2).lift(.005, (0, .1, -.03)), 0),
     'quiff': ('culturalibre_hair_02', lambda w: w.volume(1.1), 0),
     'wild': ('elvs_maxwell_hair', lambda w: w.volume(.95).mess(.005, .05, 4).lift(.012, (.02, .08, 0), d=(.2, -.6, .8)), 0),
-    'tousled': ('cortu_short_messy_hair', lambda w: w.volume(.9), 0),
     'receding': ('short04', lambda w: w.recede(.9).volume(1.3), 0),
     'thin': ('short04', lambda w: w.recede(1.3).volume(1.3), 0),
     'fringe': ('short04', lambda w: w.cut(lambda q: (q[:, 1] > .07 - .2 * np.maximum(q[:, 2] + .12, 0)) | ((q[:, 2] > -.06) & (np.abs(q[:, 0]) < .055))).volume(1.3), 0),
     'wet': ('elvs_maxwell_hair', lambda w: w.volume(.4).recede(.1).lift(.01, (0, .09, -.01), (.06, .05, .06), d=(0, -.8, .6)), 0),
     'boyish': ('short02', lambda w: w.volume(1.2).mess(.002, .05, 2), 0),
     # women
-    'shoulder': ('elvs_wavy_bob', lambda w: w.volume(.62).length(1.6, -.03).clear(body=.02), .8),
-    'sweep': ('elvs_adrienne_hair', lambda w: w.volume(.6).length(.55, -.08).waves(.006, 80).clear(body=.02), 1),
-    'waves': ('elvs_ashley_may_hair', lambda w: w.clear(body=.02), 1),
-    'curls': ('elvs_wavy_bob', lambda w: w.volume(.85), .5),
+    'shoulder': ('elvs_wavy_bob', lambda w: w.volume(.62).length(1.6, -.03).part(.055).clear(body=.02), .8),
+    'curls': ('elvs_wavy_bob', lambda w: w.mirror().volume(.75).part(.05), .5),
+    'sweep': ('elvs_adrienne_hair', lambda w: w.volume(.55).length(.55, -.08).part(.05).waves(.007, 80).clear(body=.02), 1),
+    'waves': ('elvs_ashley_may_hair', lambda w: w.volume(.85).part(.058).waves(.007, 90).clear(body=.02), 1),
     'pageboy': ('toigo_curled_under_bob', lambda w: w, .6),
     'bob': ('toigo_curled_under_bob_with_bangs', lambda w: w, .5),
-    'updo': ('elvs_50s_updo', lambda w: w, 0),
+    'updo': ('elvs_50s_updo', lambda w: w.volume(.8), 0),
     'bun': ('rehmanpolanski_hair_bun_brown', lambda w: w, 0),
-    'loose': ('elvs_short_daisy_hair', lambda w: w.clear(body=.02), 1),
-    'long': ('elvs_daisy_hair', lambda w: w.length(.7, -.1).clear(body=.02), 1),
+    'loose': ('elvs_short_daisy_hair', lambda w: w.waves(.006, 90).clear(body=.02), 1),
+    'long': ('elvs_daisy_hair', lambda w: w.length(.7, -.1).waves(.006, 80).clear(body=.02), 1),
     'ringlets': ('cortu_strawberry_cloud_hair', lambda w: w, .6),
     'tail': ('ponytail01', lambda w: w, 1),
 }
 
 
 def build(fr, style):
+    import coif
+    if style in coif.STYLES: return coif.build(fr, style)
     src, fn, sway = STYLES[style]
     tex = texture(src, HAIRS[src])
     w = Wig(fr, src).shell(); fn(w); w.shell(.003)

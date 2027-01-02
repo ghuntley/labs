@@ -53,7 +53,7 @@ class HatFrame:
         s.g = g; s.S = S = skull(g.f); s.k = S.k
         s.R = rot([1, 0, 0], tilt) @ rot([0, 0, 1], roll)
         s.c = S.c + np.array([0, lift, fwd]) * s.k; s.rx = S.rx + room * s.k; s.rz = S.rz + room * s.k
-        g.meta['hat'] = [round(float(x), 4) for x in (*s.c, *(s.R @ [0, 1, 0]))]
+        g.meta['hat'] = [round(float(x), 4) for x in (*s.c, *(s.R @ [0, 1, 0]), *(s.R @ [1, 0, 0]), s.rx, s.rz)]
 
     def ring(s, a, grow=0., y=0., sx=1., sz=1.):
         """Points round the head; grow and y in adult metres."""
@@ -137,7 +137,7 @@ def homburg(g): return fedora(g, .055, .12, .022, -.004, .02, .006, 5, taper=.86
 
 
 def bowler(g):
-    H = HatFrame(g, -.004, 5, 0, .011)
+    H = HatFrame(g, .004, 4, 0, .011)
     t = np.linspace(0, 1, 12)[:, None]; th = t * np.pi / 2
     G = H.ring(A_, .004 * np.sin(th), .125 * np.cos(th) ** .8, np.sin(th) ** .8 + .0, np.sin(th) ** .8)
     g.grid(G, 'head', 0, 'felt', True, out=H.c, paint=felt)
@@ -146,10 +146,10 @@ def bowler(g):
 
 def wideawake(g, width=.085, h=.12):
     """The Strangers' hat: tall round crown, broad flat brim."""
-    H = HatFrame(g, -.006, 7, 0, .008)
+    H = HatFrame(g, -.004, 7, 0, .013)
     t = np.linspace(0, 1, 12)[:, None]
     sc = np.interp(t, [0, .3, .42, .5, 1], [0, .7, .84, .88, 1.]); yy = np.interp(t, [0, .3, .42, .5, 1], [h, h * .97, h * .9, h * .78, 0])
-    G = gsmooth(H.ring(A_, 0, yy, sc, sc), 2, .4, True)
+    G = clear(H, gsmooth(H.ring(A_, 0, yy, sc, sc), 2, .4, True), .012)
     g.grid(G, 'head', 0, 'felt', True, out=H.c, paint=felt)
     brim(g, H, width, 0, .008, .012, thick=.005, paint=felt); hatband(g, H, .028, taper=.975, bow=False)
 
@@ -165,7 +165,7 @@ def tophat(g):
 def cap(g, kind='flat', mat='tweed', peak=1, badge=False):
     """Soft caps and uniform caps."""
     if kind in ('flat', 'newsboy'):
-        H = HatFrame(g, -.008, 10, 0, .012); big = 1.25 if kind == 'newsboy' else 1.1
+        H = HatFrame(g, .004, 6, 0, .014); big = 1.25 if kind == 'newsboy' else 1.1
         t = np.linspace(0, 1, 10)[:, None]; a = A_
         sc = np.interp(t, [0, .4, .6, .75, 1], [0, .8 * big, 1.08 * big, 1.1 * big, 1.]); yy = np.interp(t, [0, .4, .6, .75, 1], [.075, .068, .05, .03, 0])
         if kind == 'newsboy': sc = sc * (1 + .03 * np.cos(a * 8)); yy = yy * 1.15
@@ -175,15 +175,15 @@ def cap(g, kind='flat', mat='tweed', peak=1, badge=False):
             for i in range(8 if kind == 'newsboy' else 1): c.seam((c.u - (i / 8 if kind == 'newsboy' else .5)) * c.size[0], .8)
         g.grid(clear(H, gsmooth(G, 1, .4, True)), 'head', 0, mat, True, out=H.c, paint=pn)
         if kind == 'newsboy': g.stud(G[0, 0], H.R[:, 1], .01 * H.k, 'head', 0, mat)
-        visor(g, H, .05, .0, .5, 0, mat)
+        visor(g, H, .05, .0, .35, 0, mat)
     else:   # peaked uniform cap
-        H = HatFrame(g, -.004, 8, 0, .012); t = np.linspace(0, 1, 10)[:, None]; a = A_
+        H = HatFrame(g, .012, 3, 0, .013); t = np.linspace(0, 1, 10)[:, None]; a = A_
         sc = np.interp(t, [0, .4, .5, .56, .8, 1], [0, 1.1, 1.32, 1.32, 1.02, 1.]); yy = np.interp(t, [0, .4, .5, .56, .8, 1], [.085, .082, .078, .07, .035, 0])
         yy = yy + .03 * np.maximum(np.cos(a), -.3) * sstep(.85, .5, t)
         G = H.ring(a, 0, yy, sc, sc * .97 + .03)
         g.grid(G, 'head', 0, mat, True, out=H.c, paint=lambda c: c.seam((c.v - .53) * c.size[1], 1))
         hatband(g, H, .036, 1, 'wool' if kind != 'police' else 'gloss', grow=.004, taper=1.02, bow=False)
-        visor(g, H, .055, .002, .75, peak, 'gloss')
+        visor(g, H, .05, .002, .35, peak, 'gloss')
         aa = np.linspace(-1.3, 1.3, 12); g.tube(H.ring(aa, .008, .008), .004 * H.k, 'head', 3 if kind == 'police' else 2, 'metal' if kind == 'police' else 'leather', 5)
         if badge: g.blob(H.ring(0., .012, .062, 1.12, 1.12), np.array([.018, .022, .006]) * H.k, 'head', 3, 'metal', 8, 5, sq=.7)
 
@@ -195,17 +195,17 @@ def visor(g, H, L, y, drop, zone, mat, span=1.15):
     g.shell(G, 'head', zone, mat, .004 * H.k, edges='b', out=H.c - H.R[:, 1] * .3 + H.R[:, 2] * -.0 - [0, .2, 0], lip=L * H.k)
 
 
-def cloche(g, tilt=10, roll=8):
-    H = HatFrame(g, -.004, tilt, roll, .016); t = np.linspace(0, 1, 12)[:, None]; th = t * np.pi / 2
-    G = H.ring(A_, .0, .115 * np.cos(th) - .01, np.sin(th) ** .7, np.sin(th) ** .7)
+def cloche(g, tilt=-2, roll=7):
+    H = HatFrame(g, .014, tilt, roll, .016); t = np.linspace(0, 1, 12)[:, None]; th = t * np.pi / 2
+    G = H.ring(A_, .0, .11 * np.cos(th) - .004, np.sin(th) ** .7, np.sin(th) ** .7)
     g.grid(G, 'head', 0, 'felt', True, out=H.c, paint=felt)
-    brim(g, H, .05, -.01, 0, .0, droop=.03, shape=lambda a: .55 + .6 * np.maximum(np.cos(a - .5), 0) + .2)
-    hatband(g, H, .025, 1, y0=-.005, grow=.004, taper=.97)
+    brim(g, H, .042, -.004, 0, .0, droop=.014, shape=lambda a: .55 + .6 * np.maximum(np.cos(a - .5), 0) + .2)
+    hatband(g, H, .025, 1, y0=.0, grow=.004, taper=.97)
 
 
-def ladyhat(g, width=.11, tilt=12, roll=10, h=.1):
-    H = HatFrame(g, .0, tilt, roll, .016)
-    crown(g, H, h, .85, .006, .004, dome=.8, paint=felt); brim(g, H, width, 0, .01, .02, droop=.012, paint=felt, shape=lambda a: 1 + .15 * np.cos(a))
+def ladyhat(g, width=.09, tilt=-3, roll=8, h=.1):
+    H = HatFrame(g, .016, tilt, roll, .016)
+    crown(g, H, h, .85, .006, .004, dome=.8, paint=felt); brim(g, H, width, 0, .01, .004, droop=.004, paint=felt, shape=lambda a: 1 + .15 * np.cos(a))
     hatband(g, H, .028, 1, taper=.95)
     for i in range(3): g.blob(H.ring(1.2 + i * .25, .012, .03 + .01 * (i % 2)), np.array([.012, .02, .02]) * H.k, 'head', 2, 'satin', 8, 5)
 
@@ -223,7 +223,7 @@ def beret(g):
 
 
 def firehelmet(g):
-    H = HatFrame(g, -.005, 4, 0, .016); t = np.linspace(0, 1, 12)[:, None]; th = t * np.pi / 2
+    H = HatFrame(g, .006, 3, 0, .016); t = np.linspace(0, 1, 12)[:, None]; th = t * np.pi / 2
     G = H.ring(A_, .004 * (np.cos(A_ * 8) > .7), .12 * np.cos(th), np.sin(th) ** .8, np.sin(th) ** .8)
     g.grid(G, 'head', 0, 'gloss', True, out=H.c, paint=lambda c: c.seam(((c.u * 8) % 1 - .5) * .08, 1.5))
     brim(g, H, .06, 0, 0, 0, 0, 'gloss', .006, shape=lambda a: .7 + 1.3 * np.maximum(-np.cos(a), 0) ** 1.5, droop=.02)
@@ -236,7 +236,7 @@ def maidcap(g):
     # a frilled band across the top of the head
     base = np.stack([np.sin(a) * .1 * k, S.o[1] + np.cos(a) * .1 * k, np.full_like(a, S.o[2] + .04 * k)], -1)
     d = norm(base - S.o); az = np.arctan2(d[..., 0], d[..., 2]); el = np.arcsin(d[..., 1])
-    P = S.at(az, el, .018 * k); G = P + d * (.035 * k * (1 - t))[..., None] * (np.cos(a) ** .5)[..., None] + [0, 0, -.01 * k] * (1 - t)[..., None]
+    P = S.at(az, el, .012 * k); G = P + d * (.024 * k * (1 - t))[..., None] * (np.cos(a) ** .5)[..., None] + [0, 0, -.01 * k] * (1 - t)[..., None]
     g.shell(G, 'head', 0, 'cotton', .004, edges='t', out=S.o - [0, 0, .2], lip=.03, paint=ribs(.01))
 
 
@@ -255,6 +255,24 @@ def glasses(g, kind='wire', zone=0, r=.021, th=.0012, mat='metal'):
         g.tube(ring, th * k, 'head', zone, mat, 5, closed=True)
         o = c + [sg * r * sx, .004 * k, -.003 * k]
         ear = np.array([sg * (S.rx + .004 * k), S.e[1] + .004 * k, S.e[2] - .085 * k])
-        g.tube(spline([o, o + [sg * .012 * k, 0, -.012 * k], mix(o, ear, .5) * [0, 1, 1] + [ear[0], 0, 0], ear, ear + [0, -.02 * k, -.02 * k]], 10), th * k * .9, 'head', zone, mat, 4)
+        g.tube(spline([o, o + [sg * .012 * k, 0, -.012 * k], mix(o, ear, .5) * [0, 1, 1] + [ear[0], 0, 0], ear, ear + [0, -.02 * k, -.02 * k]], 10), min(th, .0018) * k * .9, 'head', zone, mat, 4)
     i = cx - r * (1.12 if kind == 'wire' else 1)
     g.tube(spline([[-i, cy + .003 * k, zf + .003 * k], [0, cy + .009 * k, zf + .006 * k], [i, cy + .003 * k, zf + .003 * k]], 6), th * k, 'head', zone, mat, 4)
+
+
+def sodahat(g):
+    """The folded paper cap of a soda jerk or ice-cream seller."""
+    H = HatFrame(g, .02, 4, 6, .012); t = np.linspace(0, 1, 8)[:, None]
+    G = H.ring(A_, .0, .085 * (1 - t), mix(.08, 1, t ** .8), mix(1.05, 1, t))
+    g.grid(clear(H, G, .012), 'head', 0, 'cotton', True, out=H.c, paint=lambda c: (c.seam((c.v - .55) * c.size[1], 1.2), setattr(c, 'z1', c.line((c.v - .7) * c.size[1], .008))))
+
+
+def ribbonbow(g):
+    S = skull(g.f); k = S.k; c = S.at(.7, .85, .02 * k); R = rot([0, 0, 1], -35)
+    g.blob(c, np.array([.012, .012, .012]) * k, 'head', 0, 'satin', 8, 4, R=R)
+    for sg in (1, -1): g.blob(c + R @ np.array([sg * .035, 0, 0]) * k, np.array([.032, .024, .01]) * k, 'head', 0, 'satin', 8, 5, R=R, sq=.7)
+
+
+def earrings(g):
+    S = skull(g.f); k = S.k
+    for sg in (1, -1): g.blob(np.array([sg * (S.rx + .002 * k), S.e[1] - .05 * k, S.e[2] - .08 * k]), np.array([.006, .009, .006]) * k, 'head', 0, 'gloss', 8, 5)

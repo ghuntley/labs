@@ -52,7 +52,7 @@ def do_wear(n):
         info['zones'] = sorted(set(int(z) for z in np.unique(d['zone'])))
         put('g', n, info)
         if os.environ.get('PREV'): show(d, f'{WORK}/prev_{n}.png', size=384)
-        return f'wear {n} {m["nt"]} tris ({m["nlo"]}) {time.time() - t:.0f}s'
+        return f'wear {n} {m["nt"]} tris ({m.get("nlo", 0)}) {time.time() - t:.0f}s'
     except Exception: return f'FAIL wear {n}\n{traceback.format_exc()}'
 
 
@@ -107,7 +107,7 @@ def do_kit():
     for n in roster.FACES:
         m = get('f', n)
         if m: kit['faces'][n] = m
-    for n in wardrobe.WEAR:
+    for n in wardrobe.used():
         m = get('g', n)
         if m: kit['wear'][n] = m
     kit['hair'] = {n: get('h', n)['tex'] for n in wardrobe.hair_list() if get('h', n)}
@@ -138,7 +138,7 @@ if __name__ == '__main__':
     with get_context('spawn').Pool(int(os.environ.get('JOBS', 4))) as pool:
         if 'heads' in what: pool.map(do_head, 'mfk')
         if 'tex' in what: do_tex()
-        for w, kind, fn, names in (('faces', 'f', do_face, list(roster.FACES)), ('wear', 'g', do_wear, list(wardrobe.WEAR)), ('hair', 'h', do_hair, wardrobe.hair_list())):
+        for w, kind, fn, names in (('faces', 'f', do_face, list(roster.FACES)), ('wear', 'g', do_wear, wardrobe.used()), ('hair', 'h', do_hair, wardrobe.hair_list())):
             if w in what:
                 for r in pool.imap_unordered(fn, pick(kind, names)): print(r, flush=True)
     if 'kit' in what or only: do_kit()

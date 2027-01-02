@@ -17,6 +17,7 @@ function geometry(v, key, n) {
     j: inter(g('j'), n, 4), w: inter(g('w'), n, 4), idx: unindex(g('i')), lo: g('lo') ? unindex(g('lo')) : null };
   if (g('k') && key) { d.m = undelta(g('m'), n, 2, 1 / 4000); d.k = inter(g('k'), n, 3); }
   if (g('ao')) d.ao = g('ao');
+  if (g('op')) d.op = g('op');
   if (g('tan')) d.tan = inter(g('tan'), n, 3, Float32Array, 1 / 127);
   return d;
 }
@@ -121,6 +122,7 @@ export class Atlas {
     }
     return null;
   }
+  fill() { let n = 0; for (const s of this.slots.values()) if (s.refs > 0) n += s.c * s.c; return n / 256; }
   mark(s, v) { for (let j = 0; j < s.c; j++) for (let i = 0; i < s.c; i++) this.used[(s.y + j) * this.n + s.x + i] = v; }
   alloc(c) {
     for (; c >= 1; c >>= 1) {

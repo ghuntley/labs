@@ -134,22 +134,24 @@ export function hairGeometry(g, face, hat) {
   let idx = g.idx;
   if (hat) {
     // under a hat, hair is pressed to the skull and whatever would pierce the crown is left out
-    const c = [hat[0], hat[1], hat[2]], up = [hat[3], hat[4], hat[5]], tmp = Float32Array.from(c); f(tmp, 0);
+    const tmp = Float32Array.from(hat.slice(0, 3)); f(tmp, 0);
+    const up = new THREE.Vector3(hat[3], hat[4], hat[5]), ax = new THREE.Vector3(hat[6], hat[7], hat[8]), az = new THREE.Vector3().crossVectors(ax, up);
+    const RX = hat[9] * face.meta.fit[6] * 0.93, RZ = hat[10] * face.meta.fit[8] * 0.93;
     const h = new Float32Array(n);
     for (let i = 0; i < n; i++) {
-      const x = pos[i * 3] - tmp[0], y = pos[i * 3 + 1] - tmp[1], z = pos[i * 3 + 2] - tmp[2], d = x * up[0] + y * up[1] + z * up[2]; h[i] = d;
-      const k = Math.min(1, Math.max(0, (d + 0.05) / 0.05)); if (k <= 0) continue;
-      const rx = x - up[0] * d, ry = y - up[1] * d, rz = z - up[2] * d, r = Math.hypot(rx, ry, rz) || 1;
-      const lim = Math.hypot((rx / r) * 0.07, (rz / r) * 0.095, (ry / r) * 0.08) * (face.meta.fr === 'k' ? 0.85 : 1) + 0.03 * (1 - k);
-      if (r > lim) { const s = lim / r; pos[i * 3] = tmp[0] + up[0] * d + rx * s; pos[i * 3 + 1] = tmp[1] + up[1] * d + ry * s; pos[i * 3 + 2] = tmp[2] + up[2] * d + rz * s; }
+      const x = pos[i * 3] - tmp[0], y = pos[i * 3 + 1] - tmp[1], z = pos[i * 3 + 2] - tmp[2], d = x * up.x + y * up.y + z * up.z; h[i] = d;
+      const k = Math.min(1, Math.max(0, (d + 0.06) / 0.055)); if (k <= 0) continue;
+      const a = x * ax.x + y * ax.y + z * ax.z, b = x * az.x + y * az.y + z * az.z;
+      const e = Math.hypot(a / RX, b / RZ), lim = 1 + 0.6 * (1 - k) * (1 - k);
+      if (e > lim) { const s = lim / e - 1; pos[i * 3] += (ax.x * a + az.x * b) * s; pos[i * 3 + 1] += (ax.y * a + az.y * b) * s; pos[i * 3 + 2] += (ax.z * a + az.z * b) * s; }
     }
-    const keep = []; for (let i = 0; i < idx.length; i += 3) if (Math.min(h[idx[i]], h[idx[i + 1]], h[idx[i + 2]]) < 0.01) keep.push(idx[i], idx[i + 1], idx[i + 2]);
+    const keep = []; for (let i = 0; i < idx.length; i += 3) if (Math.min(h[idx[i]], h[idx[i + 1]], h[idx[i + 2]]) < 0.004) keep.push(idx[i], idx[i + 1], idx[i + 2]);
     idx = Uint16Array.from(keep);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(g.nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(g.uv, 2));
   geo.setAttribute('skinIndex', new THREE.BufferAttribute(g.j, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(g.w, 4, true));
-  geo.setAttribute('aAO', new THREE.BufferAttribute(g.ao, 1, true)); geo.setAttribute('aTan', new THREE.BufferAttribute(g.tan, 3));
+  geo.setAttribute('aAO', new THREE.BufferAttribute(g.ao, 1, true)); geo.setAttribute('aOp', new THREE.BufferAttribute(g.op || new Uint8Array(n).fill(255), 1, true)); geo.setAttribute('aTan', new THREE.BufferAttribute(g.tan, 3));
   return withLods(geo, idx, g.lo && !hat ? g.lo : null);
 }
 

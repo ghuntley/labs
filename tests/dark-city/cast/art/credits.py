@@ -19,7 +19,7 @@ def write(hairs):
          '- Universal Animation Library 1 and 2 by Quaternius (quaternius.com). CC0.', '',
          '## Hair', '',
          'From the MakeHuman community asset packs, refitted, reshaped and recoloured.', '']
-    for h in sorted(hairs):
+    for h in sorted(h for h in hairs if h in info):
         i = info.get(h, {}); a = i.get('author', 'MakeHuman'); a = 'MakeHuman team' if a == 'makehuman_system' else a
         lic = i.get('license', 'CC0'); lic = 'Creative Commons Attribution (CC BY), via static.makehumancommunity.org/assets/assetpacks/hair02.html' if lic == 'CC-BY' else lic
         L.append(f"- {h} by {a}. {lic}." + (f" {i['source']}" if i.get('source') else ''))

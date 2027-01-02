@@ -90,7 +90,7 @@ class Bodice:
     """One sheet from the neckline over the shoulders to the hem.
     at(t, a): t 0..1 down the sheet, a the angle round the trunk (0 front, pi/2 the figure's left)."""
     def __init__(s, f, hem, ease=.012, drape=.6, flare=0., cinch=0., neck=(0., .008), pad=0., chest=0., belly=0., over=None,
-                 hang=None, skirt=1., boxy=0., hipw=0., nY=12, seg=.04, smooth_=2.):
+                 hang=None, skirt=1., boxy=0., hipw=0., nY=12, seg=.04, smooth_=2., tuck=None):
         s.f = f; u = s.u = f.u; s.hem = hem; f.yoke(0., 0.)
         A = s.A = np.linspace(0, TAU, NA, endpoint=False); ca, sa = np.cos(A)[None], np.sin(A)[None]
         low = min(hem, f.y0 - .1 * u)
@@ -113,6 +113,8 @@ class Bodice:
         L = np.clip((f.waist - Y) / max(f.waist - hem, .05), 0, 1.3)
         H = H + val(flare, A[None]) * u * L ** 1.2
         H = np.maximum(H, raw + min(.006, .5 * np.min(val(ease, Y, A[None]))) * u)
+        if tuck is not None:   # (outer bodice, height): below that height this cloth lies inside the outer
+            o, ty = tuck; H = mix(H, np.minimum(H, o.rad(Y, A[None]) - .012 * u), sstep(ty + .03 * u, ty - .015 * u, Y))
         s.H = ndimage.gaussian_filter(H, (1.2, 1.5), mode=('nearest', 'wrap'))
         # yoke: in each half-plane, cloth drawn taut from the neckline over the shoulder to the chest
         lift, out = neck
@@ -451,9 +453,9 @@ def belt(g, b, y, h=.045, zone=2, mat='leather', buckle=3, thick=.006, a0=0., a1
     p = wrapon(g, b, y + h / 2, y - h / 2, a0, a1, zone, mat, thick, R=4, prof=[(0, .3), (.12, 1), (.88, 1), (1, .3)], edges='', **kw)
     if buckle is not None:
         c, n = b.onto(b.front(0, y), thick * u + .002); w = wfn(g)(c[None])[0]
-        e1 = norm(np.cross([0, 1, 0], n)); e2 = np.cross(n, e1); bw, bh = h * .62, h * .62
+        e1 = norm(np.cross([0, 1, 0], n)); e2 = np.cross(n, e1); bw, bh = h * .5, h * .5
         ring = [c + e1 * x * bw + e2 * yy * bh for x, yy in ((-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0))]
-        g.tube(ring, .0035 * u, w, buckle, 'metal', 6, closed=True, up=n)
+        g.tube(ring, min(.0035 * u, h * .07), w, buckle, 'metal', 6, closed=True, up=n)
         g.tube([c - e1 * bw, c + e1 * bw * .3], .002 * u, w, buckle, 'metal', 5)
     return p
 
@@ -547,7 +549,7 @@ def lapels(g, b, y0, y1, w0=.0, w1=.06, width=.075, zone=0, mat='wool', kind='no
     inner = np.stack([mix(w1, w0, t) * u, mix(y1, y0, t)], 1)
     d = norm(inner[-1] - inner[0]); perp = np.array([-d[1], d[0]])
     if perp[0] < 0: perp = -perp
-    if kind == 'shawl': prof = np.interp(t, [0, .3, .7, 1], [.8, 1, .6, .02]); rise = [0, 0, 0]
+    if kind == 'shawl': prof = np.interp(t, [0, .3, .7, 1], [.7, 1, .6, .02]); rise = [.02, .004, 0]
     elif kind == 'peak': prof = np.interp(t, [0, .06, .5, 1], [1.1, 1.05, .65, .02]); rise = [.04, .012, 0]
     elif kind == 'wide': prof = np.interp(t, [0, .12, .55, 1], [.85, 1.1, .75, .02]); rise = [-.005, 0, 0]
     else: prof = np.interp(t, [0, .1, .5, 1], [.72, 1, .65, .02]); rise = [-.018, -.004, 0]

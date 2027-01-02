@@ -23,7 +23,8 @@ export async function createCast(R, opts = {}) {
     weave = await kit.shared('weave.webp', { max: level < 2 ? 512 : 1024 });
   }
   const assets = new Map(), live = new Set();
-  let propsP = opts.props ? Promise.resolve(opts.props) : null, tick = 0, clock = 0, clockBy = null;
+  const usable = (p) => (p?.held && !/R\.box\(0\.05, 0\.05, 0\.25/.test(String(p.held)) ? p : { held: () => null }); // placeholder boxes are no use in a hand
+  let propsP = opts.props ? Promise.resolve(usable(opts.props)) : null, tick = 0, clock = 0, clockBy = null;
 
   const cast = {
     R, kit, anims, atlas, weave, count: 0, lodK: [0.5, 0.7, 0.85, 1, 1.3][level],
@@ -52,9 +53,12 @@ export async function createCast(R, opts = {}) {
     p = (async () => {
       const cap = crowd ? [0, 128, 256, 256, 512][level] : hi ? [0, 512, 512, 1024, 1024][level] : [0, 256, 512, 512, 1024][level];
       const items = def.wear.filter(([w]) => kit.wearInfo[w]);
+      // the first garment is the one that shows; the rest make do with less when the atlas is small or filling
+      const size = (w, i) => { let c = Math.min(cap, kit.wearInfo[w].res); if (atlas && atlas.size <= 2048 && !crowd) { if (i > 0 || (!hi && atlas.fill() > 0.45)) c = Math.min(c, 256); } else if (atlas && !crowd && i > 0 && atlas.fill() > 0.6) c = Math.min(c, 256); return c; };
+      if (atlas && atlas.fill() > 0.6) evict();
       const [face, hair, ...parts] = await Promise.all([
         kit.face(def.face, hi), def.hair && kit.hair[def.hair[0]] ? kit.hairGeo(def.hair[0]) : null,
-        ...items.map(async ([w, cols]) => { const [g, slot] = await Promise.all([kit.wear(w), atlas ? atlas.acquire(w, Math.min(cap, kit.wearInfo[w].res)) : null]); return { g, cols, slot }; }),
+        ...items.map(async ([w, cols]) => { const [g, slot] = await Promise.all([kit.wear(w), atlas ? atlas.acquire(w, size(w, items.findIndex((q) => q[0] === w))) : null]); return { g, cols, slot }; }),
       ]);
       atlas?.flush();
       const { geo, hem } = outfit(kit, parts, def, face, !!atlas);
@@ -78,13 +82,17 @@ export async function createCast(R, opts = {}) {
     for (const s of a.slots) atlas.release(s); assets.delete(a.key);
   }
 
+  // Lets go of idle characters so that their share of the atlas can be reused.
+  function evict() { for (const p of [...assets.values()]) if (p.done && p.done.refs <= 0 && !p.done.wanted) free(p.done); }
+
   const api = {
     async preload(ids = []) {
       // the stage does not trim; let go of whoever the last scenes left behind
       const idle = [...assets.values()].filter((p) => p.done && p.done.refs <= 0).sort((a, b) => b.done.t - a.done.t);
       if (idle.length > [8, 3, 4, 8, 12][level]) api.trim([].concat(ids, idle.slice(0, [8, 2, 3, 6, 10][level]).map((p) => p.done.id)));
-      await Promise.all([].concat(ids).map((id) => load(id).catch((e) => console.warn(`cast: ${id}: ${e.message}`)))); },
-    async create(id, o = {}) { const a = await load(id, { hero: !!o.hero }); return spawn(id, a, o); },
+      for (const p of assets.values()) if (p.done) p.done.wanted = false;
+      await Promise.all([].concat(ids).map((id) => load(id).then((a) => { a.wanted = true; }).catch((e) => console.warn(`cast: ${id}: ${e.message}`)))); },
+    async create(id, o = {}) { const a = await load(id, { hero: !!o.hero }); a.wanted = false; if (o.hero) { const twin = assets.get(`${a.id}|0|0`)?.done; if (twin) twin.wanted = false; } return spawn(id, a, o); },
     crowd: (n, o = {}) => createCrowd(cast, n, o),
     // Frees whatever is not in use and not listed.
     trim(keep = []) {
@@ -96,7 +104,7 @@ export async function createCast(R, opts = {}) {
     has: (id) => !!kit.cast[id],
     ids: () => Object.keys(kit.cast),
     // Lets held things come from an existing prop library.
-    useProps(p) { propsP = Promise.resolve(p); },
+    useProps(p) { propsP = Promise.resolve(usable(p)); },
     // rim and fill light on every figure: { rim: [r,g,b] | colour, fill, glow }
     light(o = {}) { for (const [k, u] of [['rim', 'uCRim'], ['fill', 'uCFill'], ['glow', 'uCGlow']]) if (o[k] != null) Array.isArray(o[k]) ? shared[u].value.setRGB(...o[k]) : shared[u].value.set(o[k]); },
     dispose() {

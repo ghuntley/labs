@@ -3,16 +3,16 @@ import * as THREE from '../vendor/three.js';
 import { rng, damp, dampAngle, clamp } from '../core/util.js';
 
 const KINDS = {
-  street: ['man', 'man2', 'man3', 'woman', 'woman2', 'woman3', 'man', 'woman', 'cop', 'clerk2'],
-  night: ['man', 'man2', 'man3', 'woman', 'woman2', 'woman3'],
-  day: ['man', 'man2', 'man3', 'woman', 'woman2', 'woman3', 'mother', 'father'],
-  rich: ['jeremy_rich', 'sylvia_rich', 'man3', 'woman3', 'musician'],
-  club: ['man', 'man3', 'woman', 'woman2', 'woman3', 'sylvia_rich'],
-  work: ['man2', 'sweeper', 'cabbie', 'newsvendor', 'man'],
+  street: ['man', 'woman', 'folk1', 'folk8', 'folk2', 'folk5', 'man2', 'woman2', 'folk6', 'folk7', 'folk4', 'folk3'],
+  night: ['man', 'folk8', 'folk2', 'woman', 'folk7', 'folk5', 'man3', 'woman3', 'folk1', 'woman2'],
+  day: ['folk4', 'folk3', 'mother', 'father', 'folk1', 'folk5', 'man2', 'woman2', 'folk6', 'folk8'],
+  rich: ['jeremy_rich', 'sylvia_rich', 'man3', 'woman3', 'folk7', 'folk8', 'musician'],
+  club: ['folk4', 'woman3', 'man3', 'sylvia_rich', 'folk7', 'folk5', 'jeremy_rich', 'woman'],
+  work: ['folk6', 'jeremy', 'sweeper', 'cabbie', 'newsvendor', 'folk1'],
   police: ['cop', 'cop2'],
   strangers: ['stranger', 'stranger2', 'stranger3'],
   bath: ['bather'],
-  children: ['john_boy', 'jane', 'matthew', 'girl'],
+  children: ['jane', 'matthew'],
 };
 
 // area: [x0, z0, x1, z1] | [x0, y0, z0, x1, y1, z1] | { x, y, z, w, d } | { min, max }

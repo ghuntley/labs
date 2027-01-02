@@ -163,9 +163,17 @@ def dots(pitch=.03, r=.005, k=1., ch='z1'):
 
 
 def floral(k=1., scale=.05, seed=3):
+    """A scattered print of small five-petalled flowers and leaves."""
     def paint(c):
-        n = c.noise(scale, seed, 2); n2 = c.noise(scale * .6, seed + 1, 2)
-        c.z1 = np.maximum(c.z1, sstep(.7, .9, n) * k); c.z2 = np.maximum(c.z2, sstep(1., 1.2, n2) * k * (1 - c.z1))
+        p = scale * 1.3; row = np.floor(c.y / p); X = c.x / p + row * .5; col = np.floor(X)
+        h = np.sin(col * 12.9898 + row * 78.233 + seed) * 43758.5453; h = h - np.floor(h); h2 = (h * 7.31) % 1
+        x = (X - col - .5 - (h - .5) * .35) * p; y = (c.y / p - row - .5 - (h2 - .5) * .35) * p
+        r = np.hypot(x, y); a = np.arctan2(y, x) + h * 6
+        R = p * (.2 + .08 * h2) * (.72 + .28 * np.cos(a * 5))
+        m = c.inside(r - R) * (1 - .8 * c.inside(r - R * .3))
+        lx, ly = x * np.cos(h * 6) - y * np.sin(h * 6) - p * .3, x * np.sin(h * 6) + y * np.cos(h * 6)
+        leaf = c.inside((np.hypot(lx / 1.8, ly) - p * .07))
+        c.z1 = np.maximum(c.z1, m * k); c.z2 = np.maximum(c.z2, leaf * k * (1 - m))
     return paint
 
 
@@ -240,15 +248,23 @@ def bowtie(g, b, y, zone=2, mat='satin'):
     for sg in (1, -1): g.blob(c + [sg * .03 * u, 0, -.004 * u], np.array([.026, .02, .008]) * u, w, zone, mat, 8, 5, sq=.6)
 
 
+def chest_skin(g, low, w=.09):
+    """The skin that shows in an open neck, below where the head's own neck ends."""
+    f = g.f; u = f.u
+    bare(g, lambda R: (R['y'] > low - .03 * u) & (R['x'] < w * u) & (R['fr'] > .2) & (R['arm'] < .3), tris_=300, tuck=lambda R: .004 * sstep(.05 * u, w * u, R['x']), border=True)
+
+
 def shirt(g, zone=0, mat='cotton', hem=None, sleeves=1.97, tie_=None, bow=False, open_=0., rumple=1., ease=.01, paint=None, tucked=True, seed=0, rolled=False, under=None, collar_=True):
     """hem None: tucked in at the waist."""
     f = g.f; u = f.u; hem = hem or (f.waist - .08 * u if tucked else f.hip - .1 * u)
-    b = Bodice(f, hem, ease=ease, drape=.55, neck=(0, .006), skirt=0 if tucked else .6)
+    if tucked: b = Bodice(f, hem, ease=ease, drape=.55, neck=(0, .006), skirt=0, tuck=(Bodice(f, f.hip - .2 * u, ease=.0096, drape=.3, skirt=0), f.waist - .02 * u))
+    else: b = Bodice(f, hem, ease=lambda Y, A: ease + .024 * sstep(f.waist + .12 * u, f.waist, Y), drape=.6, neck=(0, .006), skirt=1.)
     gap = opening(b, [(f.neck - .02 * u - open_ * .12 * u, 0), (f.neck + .05 * u, .05 * open_ + .001)]) if open_ else 0.
     W = lambda p: body_w(f, p)
-    dress(g, b, zone, mat, gap=gap, W=W, cols=48, edges='lr' if open_ else ('b' if not tucked else ''),
+    dress(g, b, zone, mat, gap=gap, W=W, cols=48, edges=('lr' if tucked else 'lrb') if open_ else ('b' if not tucked else ''),
           paint=chain(cloth(rumple * 1.2, seed=seed, hem=not tucked), placket(0, hem, f.neck - open_ * .12 * u), pocket(.09, f.chest - .02 * u, .1, .11, 'patch', both=False), paint),
-          off=(lambda t, a: .006 * u * G_(t, .8, .1)) if tucked else 0.)
+          off=(lambda t, a: .006 * u * G_(t, .76, .06)) if tucked else 0.)
+    if open_ and not under: chest_skin(g, f.neck - .06 * u - open_ * .12 * u)
     if sleeves:
         sl = sleeve(g, zone, mat, ease * 1.1, sleeves, loose=.6, folds=.004 * rumple, seed=seed, paint=chain(sleeve_paint(rumple * 1.2, seed, 0 if rolled else .2), paint), gather=.004)
         if rolled: band(g, sleeves - .22, sleeves + .01, .012, zone, mat, prof=[(0, -.3), (.1, .8), (.3, 1), (.5, .7), (.7, 1.1), (.9, .9), (1, -.3)])
@@ -268,6 +284,8 @@ def front(g, b, y0, w1, zone=1, mat='cotton', vest=None, tie_=2, bow=False, dept
     def sp(c):
         coords(c); placket(0, 0, 9, .028, .07)(c); folds(c, c.Y + c.ax, c.x, 1., 1., .05, 3)
     g.W = W
+    if scarf is not None:   # a muffler fills the whole V
+        zone, mat = scarf, 'knit'; sp = chain(lambda c: coords(c), ribs(.008, 1.4), lambda c: folds(c, c.Y + c.sx * .8, c.x, 1., 2.5, .03, 4))
     dress(g, i, zone, mat, a0=-span, a1=span, cols=20, W=W, paint=sp, edges='', main=False, rows=14)
     if vest is not None:
         v = Bodice(f, y0 - .06 * u, ease=.011, drape=.6, neck=(-.01, .02), skirt=0); vy = vy or mix(y0, ytop, .45)
@@ -281,10 +299,11 @@ def front(g, b, y0, w1, zone=1, mat='cotton', vest=None, tie_=2, bow=False, dept
     if bow: bowtie(g, i, ytop + .002 * u, tie_ if tie_ is not None else 2)
     elif tie_ is not None: tie(g, i, ytop + .004 * u, y0 - .03 * u, tie_)
     if scarf is not None:
-        for sg in (1, -1):
-            t = np.linspace(0, 1, 10); P, N = i.onto(i.front(sg * mix(.05, .015, t) * u, mix(ytop, y0, t)), (.012 + .004 * sg) * u)
-            ribbon(g, P, .07, scarf, 'knit', nrm=N, thick=.006, paint=ribs(.008))
-        collar(g, i, scarf, 'knit', .05, up=True, a0=.25, flare=.012, thick=.012, paint=ribs(.008))
+        # a muffler wound once about the neck, its ends crossed in the V
+        t = np.linspace(0, 1, 12); P, N = i.onto(i.front(mix(.035, -.03, t) * u, mix(ytop + .005 * u, y0 - .03 * u, t)), .006 * u)
+        ribbon(g, P, mix(.07, .06, t), scarf, 'knit', nrm=N, thick=.004, paint=chain(ribs(.007), lambda c: folds(c, c.x, c.y, 1., 2., .02, 4)))
+        a = np.linspace(0, TAU, 25)[:-1]; P = f.collar(a, .008 * u, .012 * u)
+        g.tube(P, (.014 + .004 * np.maximum(np.cos(a), 0)) * u, lambda p: trunk_w(f, p, arms=0, neck=.3), scarf, 'knit', 8, closed=True, up=(0, 1, 0), flat=1.2, paint=ribs(.012), dens=1.)
     g.W = W0
     return i
 
@@ -294,7 +313,7 @@ def coat(g, hem=.42, zone=0, mat='wool', ease=.028, drape=.85, flare=.07, cinch=
          db=False, nbtn=3, open_=0., stance=None, col=(.028, .048), collar_up=0., belt_=None, lining=4, rumple=1., sleeves=1.93, sease=None,
          pockets='flap', breast=True, cuffs=0., vent=.3, paint=None, spaint=None, lpaint=None, lzone=None, lmat=None, czone=None, cmat=None,
          seed=0, fold=.012, btn=3, bmat='gloss', br=.013, split=None, over=None, skirt=1., strap=False, epaulet=False, flap=False, boxy=.2, cols=48,
-         half=False, chest=.005, sflare=0., rows=None, back=None, neck=(-.008, .018), **kw):
+         half=False, chest=.005, sflare=0., rows=None, back=None, neck=(-.008, .018), shut=False, cut=None, **kw):
     """A tailored coat or jacket. Heights in adult-male metres. v: where the fronts meet. open_: how far the fronts hang apart."""
     f = g.f; u = f.u; H = f.Y(hem); V = f.Y(v); ytop = f.collar(0., neck[0], neck[1])[1]
     b = Bodice(f, H, ease=ease, drape=drape, flare=flare, cinch=cinch, pad=pad, neck=neck, over=over, skirt=skirt, boxy=boxy, chest=chest, **kw)
@@ -304,8 +323,8 @@ def coat(g, hem=.42, zone=0, mat='wool', ease=.028, drape=.85, flare=.07, cinch=
     if open_:
         gap = opening(b, [(H - .1, open_ * 1.5), (f.hip, open_), (V, open_ * .8), (gorge, max(vw, open_)), (ytop + .1, max(vw, open_))])
     else:
-        cut = .05 if not long and not db else .012
-        gap = opening(b, [(H - .1, cut + (.03 if long else .02)), (H + .12 * u if not long else f.hip - .15 * u, .0 if not long else .004), (V, 0), (gorge, vw), (ytop + .1, vw)])
+        cut = cut if cut is not None else .05 if not long and not db else .012
+        gap = opening(b, [(H - .1, 0), (V, 0), (gorge, vw), (ytop + .1, vw)]) if shut else opening(b, [(H - .1, cut + (.03 if long else .02)), (H + .12 * u if not long else f.hip - .15 * u, .0 if not long else .004), (V, 0), (gorge, vw), (ytop + .1, vw)])
     lzone = zone if lzone is None else lzone; lmat = lmat or mat; czone = lzone if czone is None else czone; cmat = cmat or lmat
     pk = []
     py = f.hip + .0 * u
@@ -341,7 +360,7 @@ def coat(g, hem=.42, zone=0, mat='wool', ease=.028, drape=.85, flare=.07, cinch=
         buttons(g, b, [-.075, .075] if db else [.0], ys, r=br, zone=btn, mat=bmat)
     elif nbtn and open_:
         for k in range(nbtn): button(g, b, -(open_ + .03) * u, V - k * .11 * u, br, btn, bmat)
-    if belt_ is not None: belt(g, b, f.waist, .05, belt_, 'leather' if belt_ == 2 else mat, btn, .008)
+    if belt_ is not None: belt(g, b, f.waist, .05, belt_, 'leather' if belt_ == 2 else (lmat if shut else mat), None if shut else btn, .008)
     if epaulet:
         i0 = len(g.pieces); xs = np.linspace(.09, f.sh[0] / u + .01, 6) * u
         P = np.stack([xs, np.full(6, f.sh[1] + .1 * u), np.full(6, f.sh[2])], 1); P, N = b.onto(P, .004 * u)
@@ -355,10 +374,11 @@ def coat(g, hem=.42, zone=0, mat='wool', ease=.028, drape=.85, flare=.07, cinch=
     return b
 
 
-def vest(g, zone=0, mat='wool', back=1, v=1.3, paint=None, chain_=False):
-    """Waistcoat."""
+def vest(g, zone=0, mat='wool', back=1, v=1.3, paint=None, chain_=False, over=None):
+    """Waistcoat. `over` is the bodice of the shirt beneath, whose body is drawn in under it."""
     f = g.f; u = f.u; V = f.Y(v); ytop = f.collar(0., 0, 0)[1]
-    b = Bodice(f, f.hip - .02 * u, ease=.02, drape=.6, neck=(-.015, .03), skirt=.3, cinch=.004)
+    b = Bodice(f, f.hip - .02 * u, ease=.008 if over else .02, drape=.6, neck=(-.015, .03), skirt=.3, cinch=.004, over=over)
+    if over is not None: tuck_under(g.body, b, lambda p: sstep(.05 * u, .09 * u, np.abs(p[:, 0])) + (p[:, 2] < f.cz) + (p[:, 1] < V))
     gap = opening(b, [(f.hip - .2, .05), (f.hip + .02 * u, 0), (V, 0), (ytop, .06), (ytop + .1, .06)])
     def vp(c):
         coords(c); c.z1 = sstep(1.75, 1.85, c.ang)   # satin back
@@ -366,10 +386,17 @@ def vest(g, zone=0, mat='wool', back=1, v=1.3, paint=None, chain_=False):
         if chain_:
             x = c.sx; y = (c.Y - (f.waist - .03 * u)) / u + .03 * np.sin(np.clip(x / .1, 0, 1) * PI)
             m = c.line(y, .004) * (x > 0) * (x < .1) * c.fr; c.z2 = m; c.hgt += m * 2
-    dress(g, b, zone, mat, gap=gap, W=lambda p: trunk_w(f, p, arms=.15), hem=lambda a: f.hip + (.0 + .05 * sstep(0, 1.2, np.abs(wrap(a)))) * u - .03 * u,
+    dress(g, b, zone, mat, gap=gap, W=(lambda p: body_w(f, p)) if over else (lambda p: trunk_w(f, p, arms=.15)), hem=lambda a: f.hip + (.0 + .05 * sstep(0, 1.2, np.abs(wrap(a)))) * u - .03 * u,
           paint=chain(cloth(.6, hem=False), vp, pocket(.09, f.waist - .03 * u, .09, kind='welt'), pocket(.09, f.chest - .06 * u, .08, kind='welt'), overlap(-.012, V), edge_stitch(1, .006, 'lrb'), paint), thick=.004)
     buttons(g, b, [0], np.linspace(V - .01 * u, f.hip + .05 * u, 5), r=.007)
     return b
+
+
+def tuck_under(p, b, where, depth=.012):
+    """Draws an inner layer in beneath the bodice b wherever where(points) holds."""
+    c, n = b.onto(p.v, -depth * b.u); d = ((p.v - c) * n).sum(1)
+    k = np.clip(where(p.v), 0, 1) * (d > 0)
+    p.v = p.v - n * (np.maximum(d, 0) * k)[:, None]
 
 
 def suit(g, mat='wool', vest_=None, tie_=2, bow=False, **kw):
@@ -401,7 +428,7 @@ def skirt(g, hem=.42, zone=0, mat='wool', top=None, ease=.012, flare=.08, fold=.
 def dress_(g, hem=.42, zone=0, mat='cotton', ease=.01, flare=.1, fold=.014, n=11, neck_f=1.42, neck_b=1.47, v=0., sleeves=.5, puff=0., sease=.01, cinch=.006,
            belt_=None, paint=None, spaint=None, drape=.45, collar_=None, czone=1, seed=0, sflare=0., straps=False, sweetheart=0., cols=52, hang=None, **kw):
     f = g.f; u = f.u; H = f.Y(hem)
-    b = Bodice(f, H, ease=ease, drape=drape, flare=flare, cinch=cinch, neck=(-.005, .012), hang=hang, **kw)
+    b = Bodice(f, H, ease=ease, drape=drape, flare=flare, cinch=cinch, neck=kw.pop('neck', (-.005, .012)), hang=hang, **kw)
     if straps:
         def top(a):
             c = np.cos(a); y = f.Y(neck_f) * (c > 0) + f.Y(neck_b) * (c <= 0)
@@ -432,11 +459,11 @@ def gown(g, zone=0, mat='satin', **kw):
 def robe(g, hem=.2, zone=0, mat='satin', trim=1, tmat=None, **kw):
     f = g.f; u = f.u
     o = dict(hem=hem, ease=.022, drape=.7, flare=.07, cinch=.012, pad=0, v=1.2, vw=.06, lapel=.07, kind='shawl', nbtn=0, col=(.02, .05), belt_=trim, lining=zone,
-             pockets='patch', breast=False, vent=0, lzone=trim, lmat=tmat or mat, sflare=.03, sleeves=1.85, boxy=0, cuffs=.25, fold=.016)
+             pockets='patch', breast=False, vent=0, shut=True, split=.3, lzone=trim, lmat=tmat or mat, sflare=.03, sleeves=1.85, boxy=0, cuffs=.25, fold=.016)
     o.update(kw); b = coat(g, zone=zone, mat=mat, **o)
     # knot and hanging ends
     c, n = b.onto(b.front(.04 * u, f.waist), .015 * u); w = wfn(g)
-    g.blob(c, np.array([.025, .022, .015]) * u, w(c[None])[0], trim, tmat or mat)
+    g.blob(c, np.array([.02, .028, .012]) * u, w(c[None])[0], trim, tmat or mat, R=rot([0, 0, 1], 20), sq=.7)
     for sg in (-1, 1):
         t = np.linspace(0, 1, 8); P, N = b.onto(b.front(.04 * u + sg * .03 * u * t, f.waist - t * (.3 + .05 * sg) * u), .012 * u); ribbon(g, P, .04, trim, tmat or mat, nrm=N)
     return b
@@ -493,15 +520,15 @@ def stranger_coat(g, hem=.16, ornate=1., collar_h=.11, seed=0, flare=.09, mantle
 
 def book_robe(g):
     f = g.f; u = f.u; H = .04
-    b = stranger_coat(g, .1, 1.3, .15, 3, .12, mantle=False)
-    o = Bodice(f, H, ease=.03, drape=.95, flare=.2, over=b, pad=.03, neck=(-.01, .04), skirt=1)
-    gap = opening(o, [(0, .2), (f.hip, .13), (f.chest, .1), (f.neck + .1, .07)])
+    b = stranger_coat(g, .1, 1.3, .15, 3, .09, mantle=False)
+    o = Bodice(f, H, ease=.02, drape=.95, flare=.04, over=b, pad=.03, neck=(-.01, .04), skirt=1)
+    gap = opening(o, [(0, .13), (f.hip, .1), (f.chest, .09), (f.neck + .1, .07)])
     W = lambda p: body_w(f, p, split=1.)
-    dress(g, o, 2, 'velvet', gap=gap, W=W, cols=52, inner=2, imat='velvet', thick=.01, folds=pleats(10, .025, f.chest, 5), main=False,
+    dress(g, o, 2, 'velvet', gap=gap, W=W, cols=52, inner=2, imat='velvet', thick=.01, folds=pleats(10, .018, f.hip + .1, 5), main=False,
           paint=chain(cloth(.6, seed=8), tint(lambda c: sstep(.06, .05, np.minimum(c.x, c.size[0] - c.x)) * .9), lambda c: c.seam(np.minimum(c.x, c.size[0] - c.x) - .06, 1.5)))
     # heavy mantle over the shoulders
     g.W = W
-    m = Bodice(f, f.chest - .1, ease=.05, drape=1, over=o, pad=.04, neck=(0, .05))
+    m = Bodice(f, f.chest - .1, ease=.035, drape=1, over=o, pad=.03, neck=(0, .05))
     gp = opening(m, [(0, .09), (9, .07)], f.chest - .05 * u)
     dress(g, m, 1, 'leather', gap=gp, W=lambda p: trunk_w(f, p, arms=.6), hem=lambda a: f.chest - (.02 + .1 * np.maximum(-np.cos(a), 0)) * u, main=False, thick=.01, cols=44,
           paint=chain(carapace(1.2), lambda c: setattr(c, 'hgt', c.hgt + 3 * np.sin(c.u * TAU * 24))))
@@ -534,12 +561,12 @@ def tank(f, front_=1.40, back_=1.42, strap=(.07, .115), pit=.0, leg_=.4, v=0., l
     return field
 
 
-def clad(g, field, zone=0, mat='cotton', grow=.006, paint=None, show=None, smooth_=6, tris_=3000, stris=2400, margin=.025, **kw):
+def clad(g, field, zone=0, mat='cotton', grow=.006, paint=None, show=None, smooth_=6, tris_=3000, stris=2400, margin=.03, **kw):
     """A fitted garment together with the skin it leaves bare. show(R) bounds the skin (default: everything above the ankles)."""
     f = g.f; u = f.u
     fitted(g, field, zone, mat, grow, smooth_, tris_, paint, **kw)
     show = show or (lambda R: R['y'] - .05 * u)
-    bare(g, lambda R: (field(R) < margin * u) & ((show(R) > 0) | (R['arm'] > .5)), tris_=stris, tuck=lambda R: .014 * sstep(-.004 * u, .012 * u, field(R)))
+    bare(g, lambda R: (field(R) < margin * u) & ((show(R) > 0) | (R['arm'] > .5)), tris_=stris, tuck=lambda R: .012 * sstep(.0, .02 * u, field(R)))
 
 
 def knit_paint(k=1., seed=0):
@@ -565,7 +592,7 @@ def binding(w=.008, ch=None):
 def undershirt(g, zone=0, mat='cotton'):
     f = g.f; u = f.u
     fld = tank(f, 1.40, 1.47, (.075, .125), -.01, low=f.waist - .08 * u)
-    clad(g, fld, zone, mat, .006, knit_paint(1.2), show=lambda R: R['y'] - (f.waist - .02 * u))
+    clad(g, fld, zone, mat, .008, knit_paint(1.2), show=lambda R: R['y'] - (f.waist - .02 * u), tris_=2400, stris=3000)
 
 
 def swimsuit(g, zone=0, mat='knit', stripes_=True):
@@ -573,10 +600,14 @@ def swimsuit(g, zone=0, mat='knit', stripes_=True):
     f = g.f; u = f.u
     fld = tank(f, 1.40, 1.40, (.075, .125), -.02, leg_=.42)
     def paint(c):
-        knit_paint(.8)(c)
-        if stripes_: c.z1 = ((c.Y / (.05 * u)) % 1 < .5) * sstep(f.waist - .01, f.waist, c.Y) * .9
-        c.z2 = sstep(.02 * u, .017 * u, np.abs(c.Y - f.waist)) * 1.
-    clad(g, fld, zone, mat, .007, paint, tris_=3200, stris=3600)
+        knit_paint(.3)(c)
+        if stripes_: c.z1 = c.inside((np.abs((c.Y / (.06 * u)) % 1 - .5) - .25) * .06 * u, .003) * sstep(f.waist - .01, f.waist, c.Y) * .9
+    clad(g, fld, zone, mat, .009, paint, tris_=3600, stris=3600, show=lambda R: np.where(R['leg'] > .5, R['l'] - .3, R['y'] - f.waist))
+    # loose trunks and a short modesty skirt, as such suits had
+    trousers(g, zone, mat, top=f.waist, end=.5, ease=.012, width=.004, loose=.3, cuff=0, rumple=.6, crease=0)
+    b = Bodice(f, f.hip - .13 * u, ease=.022, drape=.8, flare=.012, skirt=1)
+    dress(g, b, zone, mat, top=lambda a: b.arc_at(f.waist + .01 * u, a), W=lambda p: body_w(f, p, follow=.7), cols=44, edges='b', thick=.004, main=False, paint=cloth(.5, seams=False))
+    g.W = lambda p: body_w(f, p); belt(g, b, f.waist, .035, 2, 'cotton', None, .005)
 
 
 def evening(g, zone=0, mat='satin', neck_f=1.39, neck_b=1.33, flare=.1, hem=.03, strap=(.09, .125), heart=.015, seed=0):
@@ -586,10 +617,9 @@ def evening(g, zone=0, mat='satin', neck_f=1.39, neck_b=1.33, flare=.1, hem=.03,
     def gp(c):
         coords(c); folds(c, c.Y + c.sx * .8, c.x, G_(c.Y, f.chest - .03 * u, .07 * u) * c.fr, 1.5, .035, 3)
         c.seam((c.ang - PI / 2) * .16, .7); binding(.006)(c)
-    clad(g, fld, zone, mat, .007, gp, show=lambda R: R['y'] - (yj + .0 * u), smooth_=8, tris_=3200, stris=3000)
-    b = Bodice(f, f.Y(hem), ease=lambda Y, A: .008 + .006 * sstep(yj - .15, yj, Y), drape=.3, flare=lambda a: flare + .05 * np.maximum(-np.cos(a), 0), hang=f.hip - .15 * u, skirt=.8)
+    clad(g, fld, zone, mat, .009, gp, show=lambda R: R['y'] - (yj + .0 * u), smooth_=8, tris_=3000, stris=3200)
+    b = Bodice(f, f.Y(hem), ease=lambda Y, A: .008 + .008 * sstep(yj - .15, yj - .03, Y), drape=.3, flare=lambda a: flare + .05 * np.maximum(-np.cos(a), 0), hang=f.hip - .15 * u, skirt=.8)
     dress(g, b, zone, mat, top=lambda a: b.arc_at(yj, a), cols=56, folds=pleats(9, .02, f.hip, seed), edges='b', thick=.003,
-          off=lambda t, a: .006 * u * sstep(.1, 0, t),
           paint=chain(cloth(.5, seed=seed), lambda c: folds(c, c.Y * .6 - c.sx, c.x, G_(c.Y, f.hip, .1), 1.2, .06, 5)))
-    wrapon(g, b, yj + .03 * u, yj - .02 * u, 0, TAU, zone, mat, .012, .004, R=3, paint=lambda c: folds(c, c.Y, c.x, 1., 1.5, .015, 2))
+    wrapon(g, b, yj + .025 * u, yj - .025 * u, 0, TAU, zone, mat, .012, .004, R=5, edges='', prof=[(0, -.9), (.2, .3), (.5, .5), (.8, .3), (1, -.1)], paint=lambda c: folds(c, c.Y, c.x, 1., 1.5, .015, 2))
     return b

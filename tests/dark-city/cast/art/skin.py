@@ -134,7 +134,7 @@ def fitted(g, field, zone=0, mat='cotton', grow=.006, smooth_=6, tris_=4000, pai
         if len(tt) < 8: continue
         u_, t3 = subset(tt); lock = np.zeros(len(u_))
         for lp in loops(t3): lock[lp] = 1
-        t3, Vs = decimate(V2[u_], t3, max(40, int(tris_ * len(tt) / len(t2))), lock, True); u2, t3 = subset(t3); u_ = u_[u2]
+        t3, Vs = decimate(V2[u_], t3, max(40, int(tris_ * len(tt) / len(t2))), lock, True, True); u2, t3 = subset(t3); u_ = u_[u2]
         p = mesh_piece(g, Vs[u2], N2[u_], t3, uv2[u_], W2[u_], zone, mat, paint, **kw); p.extra['s'] = s2[u_]; p.extra['edge'] = d2[u_]; out.append(p)
     if edge:
         # a turned hem along every cut
@@ -153,7 +153,7 @@ def fitted(g, field, zone=0, mat='cotton', grow=.006, smooth_=6, tris_=4000, pai
     return out
 
 
-def bare(g, sel, zone=5, mat='skin', tris_=1500, grow=0., paint=None, hide_head=True, smooth_=0, tuck=None, **kw):
+def bare(g, sel, zone=5, mat='skin', tris_=1500, grow=0., paint=None, hide_head=True, smooth_=0, tuck=None, border=False, **kw):
     """The part of the body where sel(regions) holds. tuck(R) sinks skin that lies under cloth."""
     from face import kit
     f = g.f; B = f.B; R = regions(f); m = sel(R)
@@ -162,7 +162,7 @@ def bare(g, sel, zone=5, mat='skin', tris_=1500, grow=0., paint=None, hide_head=
     if tuck is not None: V = V - f.F.n * (tuck(R) * f.u)[:, None]
     keep &= ~(H.sel['face'] | H.sel['mouth'] | H.sockets)
     if (keep & H.sel['neck']).sum() > H.sel['neck'].sum() * .8 and hide_head:
-        g.meta['neck'] = 1   # this skin supplies the whole neck; the head's own is left off
+        g.meta['neck'] = 1; keep |= H.sel['neck']; border = True   # this skin supplies the whole neck; the head's own is left off
     elif hide_head: keep &= ~H.sel['neck']
     T, TU = B.T[keep], B.TU[keep]
     if grow or smooth_:
@@ -174,13 +174,15 @@ def bare(g, sel, zone=5, mat='skin', tris_=1500, grow=0., paint=None, hide_head=
     src, uv, t = split(T, TU, B.b.vt)
     lab = components(t); tl = lab[t[:, 0]]; out = []
     paint = paint or (skin_paint(f.name) if mat == 'skin' else None)
+    # share the triangles by area, so that hands and feet do not starve the trunk
+    ar = areas(V[src], t); share = np.sqrt(np.bincount(tl, ar) / ar.sum() * np.bincount(tl) / len(t)); share /= share.sum()
     for l in np.unique(tl):
         tt = t[tl == l]
         if len(tt) < 8: continue
-        target = max(40, int(tris_ * len(tt) / len(t)))
+        target = max(40, int(tris_ * share[l]))
         lock = np.zeros(len(src))
         for lp in loops(tt): lock[lp] = 1
-        Vs = V[src]; tt, Vs = decimate(Vs, tt, target, lock, True)
+        Vs = V[src]; tt, Vs = decimate(Vs, tt, target, lock, True, border)
         u_, t2 = subset(tt)
         p = mesh_piece(g, Vs[u_], N[src[u_]], t2, uv[u_], B.W[src[u_]], zone, mat, paint, **kw)
         p.extra['s'] = R['s'][src[u_]]; p.src = src[u_]; out.append(p)

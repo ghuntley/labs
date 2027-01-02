@@ -1,0 +1,109 @@
+// node --test tests/dark-city/cast/cast.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import * as THREE from '../../../games/dark-city/js/vendor/three.js';
+import { CAST, POSES, ACTS, GAITS, MOODS as MOOD_IDS, HELD } from '../../../games/dark-city/js/core/vocab.js';
+import { tier } from '../../../games/dark-city/js/core/quality.js';
+import { createCast } from '../../../games/dark-city/js/cast/index.js';
+import { MOODS, CARRIAGE } from '../../../games/dark-city/js/cast/moods.js';
+import { GRIPS, IMPLIED } from '../../../games/dark-city/js/cast/held.js';
+
+globalThis.fetch = async (u) => { const p = fileURLToPath(String(u).split('?')[0]); return existsSync(p) ? new Response(readFileSync(p)) : new Response('', { status: 404 }); };
+const A = new URL('../../../games/dark-city/assets/cast/', import.meta.url);
+const kit = JSON.parse(readFileSync(new URL('kit.json', A)));
+const R = { THREE, q: tier('min'), capture: true, settings: { shake: 1, flash: 1, motion: 1 }, camera: new THREE.PerspectiveCamera(), scene: new THREE.Scene() };
+const cast = await createCast(R, { props: false });
+const run = (f, s, secs = 1) => { for (let i = 0; i < secs * 30; i++) f.update(1 / 30, s); return f; };
+const make = async (id, s = {}, o = {}) => { const f = await cast.create(id, { state: s, ...o }); R.scene.add(f.root); return run(f, s, 0.5); };
+const finite = (f, what) => { for (const b of f.bones) assert.ok(b.quaternion.toArray().every(Number.isFinite) && b.position.toArray().every(Number.isFinite), `${what}: ${b.name}`); };
+
+test('every character in the vocabulary is built, with all its parts', () => {
+  for (const id of Object.keys(CAST)) assert.ok(cast.has(id), `no ${id}`);
+  for (const [id, c] of Object.entries(kit.cast)) {
+    const face = kit.faces[c.face]; assert.ok(face, id);
+    for (const [w] of c.wear) assert.equal(kit.wear[w]?.fr, face.fr, `${id}: ${w}`);
+    if (c.hair) assert.ok(kit.hair[c.hair[0]] && c.hair[0][0] === face.fr, `${id}: ${c.hair[0]}`);
+  }
+  const need = (p) => assert.ok(existsSync(new URL(p, A)), p);
+  for (const f of Object.keys(kit.faces)) for (const x of ['.bin', '.webp', '_n.webp']) need(`f/${f}${x}`);
+  for (const w of Object.keys(kit.wear)) for (const x of ['.bin', '.webp', '_n.webp']) need(`g/${w}${x}`);
+  for (const [h, t] of Object.entries(kit.hair)) { need(`h/${h}.bin`); need(`h/${t}.webp`); }
+  need('CREDITS.md');
+});
+
+test('assets stay within 18 MB', () => {
+  const size = (d) => readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(new URL(e.name + '/', d)) : statSync(new URL(e.name, d)).size), 0);
+  assert.ok(size(A) < 18e6, `${(size(A) / 1e6).toFixed(1)} MB`);
+});
+
+test('every pose, act, gait, mood and held thing is known', async () => {
+  for (const id of ['john', 'emma']) {
+    const f = await make(id);
+    for (const p of POSES) { assert.ok(f.clip(p), p); run(f, { pose: p }, 0.2); finite(f, p); }
+    for (const a of ACTS) { assert.ok(f.duration(a) > 0, a); f.act(a, { hold: false }); run(f, {}, 0.3); finite(f, a); f.stop(); }
+    for (const g of GAITS) { assert.ok(f.clip(g, 'gait')?.speed > 0, g); run(f, { gait: g, speed: 1.5 }, 0.3); finite(f, g); }
+    f.dispose();
+  }
+  for (const m of MOOD_IDS) { assert.ok(MOODS[m], m); for (const k in MOODS[m]) assert.ok(kit.shapes.includes(k) || CARRIAGE.includes(k), `${m}: ${k}`); }
+  for (const h of [...HELD, ...Object.values(IMPLIED)]) assert.ok(GRIPS[h], h);
+});
+
+test('everyone can be made', async () => {
+  for (const id of cast.ids()) { const f = await cast.create(id); f.update(1 / 30, { speed: 1 }); finite(f, id); assert.ok(f.bone('head').y > f.height * 0.7, id); f.dispose(); }
+  const x = await cast.create('nobody_at_all'); assert.ok(x.root); x.dispose();
+  cast.trim();
+});
+
+test('sitters meet a 0.45 m seat and the lying lie along Z', async () => {
+  for (const id of ['john', 'emma', 'schreber', 'bumstead']) {
+    const f = await make(id, { pose: 'sit' }); const h = f.bone('hips');
+    assert.ok(h.y > 0.45 && h.y < 0.68, `${id} hips at ${h.y}`); f.dispose();
+  }
+  const f = await make('john', { pose: 'lie' }); const h = f.bone('head'), ft = f.bone('footL');
+  assert.ok(h.y < 0.4 && h.z < -0.4 && ft.z > 0.4, 'lies head to -Z'); f.dispose();
+});
+
+test('acts hold only when asked', async () => {
+  const f = await make('wall');
+  const d = f.act('knockdown', { hold: true }); run(f, {}, d + 1);
+  assert.ok(f.bone('head').y < 0.6, 'stays down');
+  run(f, { pose: 'idle2' }, 2); assert.ok(f.bone('head').y > 1.2, 'rises for the next pose');
+  f.act('knockdown', { hold: false }); run(f, { pose: 'idle2' }, d + 1.5);
+  assert.ok(f.bone('head').y > 1.2, 'recovers');
+  f.act('knockdown', { hold: true }); run(f, { pose: 'lie' }, d + 1.5);
+  assert.ok(f.bone('head').y < 0.6 && !f.acting, 'flows into lying');
+  f.dispose();
+});
+
+test('fade, gaze and speech', async () => {
+  const f = await make('stray', { fade: 0.45 });
+  assert.ok(f.ghost && f.cloth.material.transparent && f.U.uCFx.value.w === 1);
+  run(f, { fade: 1 }, 0.1); assert.equal(f.body.visible, false);
+  run(f, {}, 0.1); assert.ok(f.body.visible && !f.cloth.material.transparent);
+  const me = await make('john', { fade: 0.5 }, { hero: true }); assert.equal(me.U.uCFx.value.w, 0); me.dispose();
+  run(f, { look: [3, 1.6, 3] }, 1.5); assert.ok(f.lookYaw > 0.5);
+  run(f, { lips: { open: 1, round: 0, wide: 0, stress: 0 } }, 0.5); assert.ok(f.wOut[f.kit.S.aa] > 0.4);
+  f.dispose();
+});
+
+test('held things and those a pose implies', async () => {
+  const f = await make('john');
+  run(f, { overlay: 'holdPhone' }, 1); assert.equal(f.slots.implied?.id, 'phone');
+  const p = f.slots.implied.pivot.getWorldPosition(new THREE.Vector3()); assert.ok(p.distanceTo(f.bone('head')) < 0.2);
+  f.hold('suitcase'); run(f, { overlay: 'holdPhone' }, 0.2); assert.ok(!f.slots.implied && f.slots.handR);
+  for (const h of HELD) { f.hold(h); for (const pose of [null, 'read', 'sweep', 'sit', 'aim', 'playAccordion']) { run(f, { pose }, 0.4); finite(f, h); assert.ok(Number.isFinite(f.slots.handR.pivot.position.x), h); } }
+  f.hold(null); assert.equal(Object.keys(f.slots).length, 0); f.dispose();
+});
+
+test('crowds walk and fall asleep', async () => {
+  const c = await cast.crowd(6, { area: [-5, -5, 5, 5], seed: 2, still: 0 }); R.scene.add(c.root);
+  assert.equal(c.figures.length, 4);
+  const at = c.figures.map((f) => f.root.position.clone());
+  for (let i = 0; i < 60; i++) c.update(1 / 30, {});
+  assert.ok(c.figures.some((f, i) => f.root.position.distanceTo(at[i]) > 0.3));
+  for (let i = 0; i < 90; i++) c.update(1 / 30, { frozen: true });
+  assert.ok(c.figures.every((f) => f.state.asleep && /^sleep/.test(f.curName)));
+  c.dispose();
+});

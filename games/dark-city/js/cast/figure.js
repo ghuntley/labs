@@ -7,9 +7,9 @@ import { MOODS, CARRIAGE } from './moods.js';
 import { blendFrom } from './anim.js';
 import { morph, setLod, headGeometry } from './build.js';
 import { clothMaterial, headMaterial, hairMaterial, figureUniforms, shared } from './shade.js';
-import { GRIPS, standIn, freeStandIn } from './held.js';
+import { GRIPS, IMPLIED, standIn, freeStandIn } from './held.js';
 
-const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), Q_ = Q, bx = V(), by = V();
 const qa = Q(), qb = Q(), qc = Q(), qd = Q(), e3 = new THREE.Euler(), va = V(), vb = V(), vc = V(), vd = V(), m4 = new THREE.Matrix4();
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), DOWN = new THREE.Vector3(0, -1, 0);
 const IDENT = new THREE.Matrix4();
@@ -47,7 +47,8 @@ export class Figure {
     this.hip = this.rest[0].y; this.hipW = this.hip * this.scale;
 
     // meshes
-    this.U = figureUniforms(); this.U.uCFx.value.w = this.rand();
+    // the player's own figure fades only to clear the camera, so it does so plainly
+    this.U = figureUniforms(); this.U.uCFx.value.w = this.hero && !o.ghost ? 0 : 1;
     const shadows = (R.q?.shadows ?? 1) > 0 && o.shadows !== false;
     const add = (geo, mat, kind) => {
       const m = new THREE.SkinnedMesh(geo, mat); m.bind(this.skeleton, IDENT); m.name = kind;
@@ -62,7 +63,11 @@ export class Figure {
     this.cloth = add(shareMat ? asset.geo : own(cloneLods(asset.geo)), shareMat ? asset.mats.cloth : own(clothMaterial(R, kit, cast.atlas, cast.weave, this.U)), 'cloth');
     this.headGeo = shareMat ? asset.headGeo : own(headGeometry(asset.face, asset.face.head, asset.neck));
     this.head = add(this.headGeo, shareMat ? asset.mats.head : own(headMaterial(R, asset.face, cast.weave, this.U, { alien: this.def.alien })), 'head');
-    if (asset.hair) this.hair = add(shareMat ? asset.hair : own(cloneLods(asset.hair)), shareMat ? asset.mats.hair : own(hairMaterial(R, asset.hairTex, new THREE.Color('#' + (o.hairColor || this.def.hair[1])), this.U)), 'hair');
+    if (asset.hair) {
+      const hc = new THREE.Color('#' + (o.hairColor || this.def.hair[1])), lvl = R.q?.level ?? 2, soft = !shareMat && !!asset.hairTex && (lvl >= 3 || (lvl >= 2 && this.hero));
+      this.hair = add(shareMat ? asset.hair : own(cloneLods(asset.hair)), shareMat ? asset.mats.hair : own(hairMaterial(R, asset.hairTex, hc, this.U, false, soft)), 'hair');
+      if (soft) { this.fringe = add(this.hair.geometry, own(hairMaterial(R, asset.hairTex, hc, this.U, true)), 'fringe'); this.fringe.castShadow = false; this.fringe.renderOrder = 1; }
+    }
     this.meshes = [this.cloth, this.head, this.hair].filter(Boolean);
 
     // motion state
@@ -85,6 +90,8 @@ export class Figure {
     this.browOff = new THREE.Vector3(...asset.face.meta.brow).sub(this.rest[B.head]);
     this.mouthOff = new THREE.Vector3(...asset.face.meta.mouth).sub(this.rest[B.head]);
     this.faceOff = new THREE.Vector3().addVectors(this.rest[B.eyeL], this.rest[B.eyeR]).multiplyScalar(0.5).sub(this.rest[B.head]);
+    this.root.userData.dynamic = true;
+    if (R.contact && o.shadows !== false && (R.q?.level ?? 2) > 0) this.contact = R.contact(this.body, { radius: 0.42 * this.height / 1.8 });
     if (this.def.hold) for (const [slot, item] of Object.entries(this.def.hold)) this.hold(item, slot);
     this.update(0, o.state || {});
   }
@@ -96,8 +103,7 @@ export class Figure {
     const c = this.clip(name, 'act'); if (!c) return 0;
     if (this.acting && this.acting.w > 0.05) this.snapshot(T.actInSec);
     const keep = hold ?? !!c.hold;
-    this.acting = { c, name, t: 0, rate: rate || 1, hold: keep, w: 0, mask: c.mask && c.mask !== 'full' ? c.mask : null, out: false };
-    if (c.loop && hold === undefined) this.acting.hold = false;
+    this.acting = { c, name, t: 0, rate: rate || 1, hold: keep, w: 0, mask: c.mask && c.mask !== 'full' ? c.mask : null, out: false, into: !!c.hold }; // falls take the whole body
     return c.dur / (rate || 1);
   }
   stop() { if (this.acting) { this.acting.hold = false; this.acting.out = true; } }
@@ -123,7 +129,7 @@ export class Figure {
     if (slot && slot.isObject3D) [slot, obj] = ['handR', slot];
     slot = slot || 'handR';
     const old = this.slots[slot];
-    if (old) { old.pivot.removeFromParent(); if (old.obj?.userData.standIn) freeStandIn(old.obj); delete this.slots[slot]; }
+    if (old) { old.pivot.removeFromParent(); dropHeld(old); delete this.slots[slot]; }
     if (!obj) return null;
     const h = obj.userData.held; return this.mount(slot, obj, typeof h === 'string' ? h : obj.userData.id || obj.name);
   }
@@ -134,16 +140,19 @@ export class Figure {
     if (bn === 'handL' || bn === 'handR') {
       const sg = bn === 'handL' ? 1 : -1; this.gripPoint(bn, pivot.position);
       // in the T-pose fingers run along x*sg, the palm faces -Y and the thumb +Z
-      const f = new THREE.Vector3(sg, 0, 0), palm = new THREE.Vector3(0, -1, 0), th = new THREE.Vector3(0, 0, 1);
+      const f = new THREE.Vector3(sg, 0, 0), palm = new THREE.Vector3(0, -1, 0), th = new THREE.Vector3(0, 0, 1), k = this.hip / 0.98;
       let z, y;
-      if (mode === 'gun') { z = f.clone().addScaledVector(th, 0.25).normalize(); y = th.clone(); }
-      else if (mode === 'pinch') { z = f.clone().addScaledVector(th, 0.6).normalize(); y = new THREE.Vector3(0, 1, 0); pivot.position.x += sg * 0.03; pivot.position.z += 0.03; }
+      if (mode === 'gun') { z = f.clone().addScaledVector(th, 0.2).normalize(); y = th.clone(); }
+      else if (mode === 'pinch') { z = f.clone().addScaledVector(th, 0.5).normalize(); y = palm.clone(); pivot.position.x += sg * 0.02 * k; pivot.position.z += 0.02 * k; }
+      else if (mode === 'smoke') { z = f.clone().addScaledVector(palm, 0.5).addScaledVector(th, 0.3).normalize(); y = th.clone(); pivot.position.x += sg * 0.03 * k; pivot.position.z += 0.015 * k; }
       else if (mode === 'down') { z = th.clone().negate(); y = f.clone(); }
-      else if (mode === 'up') { z = f.clone(); y = th.clone(); }
+      else if (mode === 'up') { z = f.clone(); y = th.clone(); pivot.position.y -= 0.025 * k; }
+      else if (mode === 'ear') { z = th.clone(); y = palm.clone().negate(); }
+      else if (mode === 'staff') { z = th.clone().negate().addScaledVector(f, 0.5).normalize(); y = f.clone(); }
+      else if (mode === 'tool') { z = th.clone().addScaledVector(f, 1.1).normalize(); y = f.clone(); }
       else { z = th.clone().addScaledVector(f, 0.35).normalize(); y = f.clone(); }
-      const x = new THREE.Vector3().crossVectors(y, z).normalize(); y = new THREE.Vector3().crossVectors(z, x);
-      pivot.quaternion.setFromRotationMatrix(m4.makeBasis(x, y, z)); s.base = pivot.quaternion.clone();
-      if (mode === 'chest') { s.bone = 'upperChest'; pivot.position.set(0, -0.12, 0.3); pivot.quaternion.identity(); this.bones[this.B.upperChest].add(pivot); }
+      basis(pivot.quaternion, y, z); s.base = pivot.quaternion.clone(); s.at = pivot.position.clone();
+      if (mode === 'chest') { s.bone = 'upperChest'; pivot.position.set(0, -0.1 * k, 0.2 * k); pivot.quaternion.identity(); s.base.identity(); s.at.copy(pivot.position); this.bones[this.B.upperChest].add(pivot); }
       else bone.add(pivot);
     } else {
       if (slot === 'back') { pivot.position.set(0, 0, -0.16); pivot.rotation.y = Math.PI; }
@@ -161,22 +170,29 @@ export class Figure {
   hold(id, slot = 'handR') {
     slot = slot || 'handR';
     this.attach(slot, null); if (!id) return null;
-    const props = this.cast.props?.();
+    const props = id === 'pencil' ? null : this.cast.props?.();
     if (props) {
-      this.mount(slot, null, id); const s = this.slots[slot];
-      Promise.resolve(props).then((p) => p.held(id)).then((obj) => obj || standIn(this.R, id), () => standIn(this.R, id)).then((obj) => {
-        if (this.slots[slot] !== s || this.dead) { if (obj.userData.standIn) freeStandIn(obj); return; }
-        s.obj = obj; s.pivot.add(obj);
+      this.mount(slot, null, id); const s = this.slots[slot]; s.lent = true;
+      Promise.resolve(props).then((p) => p.held(id)).then((obj) => (obj && !obj.userData.missing ? obj : standIn(this.R, id)), () => standIn(this.R, id)).then((obj) => {
+        s.obj = obj; if (this.slots[slot] !== s || this.dead) { dropHeld(s); return; }
+        s.pivot.add(obj);
       });
       return s.pivot;
     }
     return this.mount(slot, standIn(this.R, id), id);
   }
+  // A pose that calls for something in the hand supplies it when the hand is empty.
+  imply(s) {
+    const name = s.asleep || this.o.imply === false ? null : s.overlay || this.curName;
+    const want = IMPLIED[name] && !this.slots.handR && !this.slots.handL && !this.def.alien ? IMPLIED[name] : null;
+    if (want === (this.slots.implied?.id || null)) return;
+    this.hold(want, 'implied');
+  }
 
   dispose() {
     if (this.dead) return; this.dead = true;
     for (const k in this.slots) this.attach(k, null);
-    this.root.removeFromParent(); this.skeleton.dispose();
+    this.contact?.remove(); this.root.removeFromParent(); this.skeleton.dispose();
     for (const x of this.own) x.dispose();
     this.cast.release(this);
   }
@@ -190,7 +206,7 @@ export class Figure {
     if (cam) { this.root.getWorldPosition(va); dist = va.distanceTo(cam.position); }
     this.dist = dist;
     const lod = !this.hero && dist > T.lodM * (this.cast.lodK || 1) ? 1 : 0;
-    if (lod !== this.lod && !this.asset.shared) { this.lod = lod; for (const m of this.meshes) setLod(m.geometry, lod); }
+    if (lod !== this.lod && !this.asset.shared) { this.lod = lod; for (const m of this.meshes) setLod(m.geometry, lod); if (this.fringe) this.fringe.visible = !lod && !this.ghost; }
     if (!fresh && dt > 0 && dist > T.farM * 0.5 && !this.hero && !this.R.capture) {
       this.acc += dt; const every = dist > T.farM ? 4 : 2; if (++this.tick % every) return; dt = Math.min(this.acc, 0.15);
     }
@@ -206,10 +222,35 @@ export class Figure {
       this.tuneK = fresh ? want : damp(this.tuneK, want, 6, dt);
       fx.x = clamp(Math.max(+s.wet || 0, this.def.wet || 0), 0, 1); fx.y = this.tuneK * (0.4 + 0.6 * (this.R.settings?.flash ?? 1)); fx.z = clamp(+s.fade || 0, 0, 1);
       this.body.visible = fx.z < 0.999;
+      if ((fx.z > 0.001) !== !!this.ghost) this.haunt(fx.z > 0.001);
+      if (this.ghost) for (const m of this.meshes) if (m.material.isMeshLambertMaterial) m.material.opacity = 1 - fx.z;
       if (this.tuneK > 0.001) this.bone('brow', this.U.uCBrow.value);
-      if (this.tuneK > 0.001) shared.uCClock.value = this.cast.clock(this, dt);
+      if (this.tuneK > 0.001 || this.ghost) shared.uCClock.value = this.cast.clock(this, dt);
+    }
+    if (this.contact) {
+      const k = this.cur?.air || this.ghost || s.air ? 0 : 0.55;
+      if (k !== this.contactK || !!this.cur?.lie !== this.contactLie) { this.contactK = k; this.contactLie = !!this.cur?.lie; this.contact.set({ k, size: this.contactLie ? [0.8 * this.scale, 1.9 * this.scale] : undefined }); }
     }
     this.fresh = false;
+  }
+
+  // Switches between solid and translucent. A depth-only pass first keeps inner layers from showing through.
+  haunt(on) {
+    this.ghost = on;
+    if (on && !this.depth) this.depth = this.meshes.map((m) => {
+      const src = m.material, d = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: src.side, map: m === this.hair ? src.map : null, alphaTest: m === this.hair ? src.alphaTest : 0 });
+      d.userData.gfx = false; this.own.push(d);
+      const z = new THREE.SkinnedMesh(m.geometry, d); z.bind(this.skeleton, IDENT); z.boundingSphere = m.boundingSphere; z.renderOrder = 5; z.userData.noBatch = true; z.userData.noShadow = true;
+      this.body.add(z); return z;
+    });
+    for (const z of this.depth || []) z.visible = on;
+    if (this.fringe) this.fringe.visible = !on && !this.lod;
+    for (const m of this.meshes) {
+      const t = m.material; t.transparent = on; t.depthWrite = !on; t.forceSinglePass = true; t.needsUpdate = true;
+      if (t.userData.a2c === undefined) t.userData.a2c = t.alphaToCoverage; t.alphaToCoverage = on ? false : t.userData.a2c;
+      if (on) { m.userData.shadow = m.castShadow; m.castShadow = false; } else { m.castShadow = !!m.userData.shadow; t.opacity = 1; }
+      m.renderOrder = on ? 6 : 0;
+    }
   }
 
   choose(s) {
@@ -237,7 +278,7 @@ export class Figure {
       if (this.started) this.snapshot(d);
       // getting up from a held fall flows straight into the next pose
       const held = this.acting?.hold && this.started ? this.acting : null;
-      if (held && next?.lie && held.c.hold) { held.hold = false; held.out = held.t >= held.c.dur; held.into = true; } // a fall flows on into lying
+      if (held && next?.lie && held.c.hold) { held.hold = false; held.out = held.t >= held.c.dur; } // a fall flows on into lying
       else if (held && (held.t >= held.c.dur || !held.c.hold)) this.acting = null;
       this.cur = next; this.curName = key; this.t = next ? (next.loop ? this.rand() * next.dur : 0) : this.t; this.started = true;
     }
@@ -259,7 +300,7 @@ export class Figure {
 
     // upper body laid over whatever the legs do
     const ov = s.overlay || over;
-    const oc = ov ? this.clip(ov) : null;
+    const oc = ov ? this.clip(ov) : null; if (oc) this.overName = ov;
     if (oc && oc !== this.overClip) { if (this.overClip && this.overW > 0.05) { this.overPrev = this.overClip; this.overMix = 0; this.overPrevT = this.overT; } else this.overMix = 1; this.overClip = oc; this.overT = 0; }
     const ow = oc ? 1 : 0; this.overW = fresh ? ow : clamp(this.overW + (ow ? 1 : -1) * dt / T.overlayFadeSec, 0, 1);
     if (this.overClip && this.overW > 0) {
@@ -272,12 +313,13 @@ export class Figure {
     const a = this.acting;
     if (a) {
       a.t += dt * a.rate; const end = a.c.dur;
-      if (!a.hold && a.t > end - T.actOutSec * a.rate) a.out = true;
-      a.w = fresh && a.hold ? 1 : clamp(a.w + (a.out ? -dt / T.actOutSec : dt / T.actInSec), 0, 1);
+      const outS = a.c.hold ? T.lieFadeSec : T.actOutSec;
+      if (!a.hold && a.t > end - (a.c.hold ? 0 : outS * a.rate)) a.out = true;
+      a.w = fresh && a.hold ? 1 : clamp(a.w + (a.out ? -dt / outS : dt / T.actInSec), 0, 1);
       let mask = a.mask ? A.masks[a.mask] : null;
       // a full-body act done on the move, seated or lying keeps to the upper body
       if (!a.into) {
-        if (!mask && !a.hold && (this.moveW > 0.5 && !this.cur || this.cur?.seat || this.cur?.lie || this.cur?.air || /^(kneel|crouch|cower|hang|sit)/.test(this.curName)) && !/^(getUp|wake|jump|land|vault|climbUp)$/.test(a.name)) mask = A.masks.upper;
+        if (!mask && !a.hold && (this.moveW > 0.5 && !this.cur || this.cur?.seat || this.cur?.lie || this.cur?.air || /^(kneel|crouch|cower|hang|sit)/.test(this.curName)) && !(/^(getUp|wake)$/.test(a.name) || /^(jump|land|vault|climbUp)$/.test(a.name) && !this.cur)) mask = A.masks.upper;
         if (!mask && (this.cur?.lie || this.curName === 'hang') && !a.hold) mask = A.masks.head;
       }
       A.sample(a.c, Math.min(a.t, end), P, smooth(a.w), mask);
@@ -390,7 +432,18 @@ export class Figure {
     this.fingers(dt, fresh);
     if (this.pan) this.swing(dt, s, fresh);
     if (this.hair) this.hairSwing(dt, s, fresh);
-    for (const k in this.slots) { const sl = this.slots[k]; if (sl.mode === 'hang' || sl.mode === 'up' || sl.mode === 'down') this.settle(sl); }
+    this.imply(s);
+    // an arm carrying a bag stands off from the body
+    for (const k in this.slots) {
+      const sl = this.slots[k]; if (!sl.base || this.cur || sl.mode !== 'hang' && sl.mode !== 'up' && sl.mode !== 'shade') continue;
+      const sd = sl.bone[4], sg = sd === 'L' ? 1 : -1, w = this.acting && !this.acting.mask ? 1 - this.acting.w : 1 - this.overW;
+      if (sl.mode === 'hang') this.rot(B['upperArm' + sd], 0, 0, sg * 0.16 * w);
+      else if (w > 0.01) { // cups and umbrellas are carried before the body
+        this.chain(B.upperChest, qc, vc); const o = (this._c ||= V()).set(sg * 0.2, sl.mode === 'shade' ? -0.02 : -0.2, 0.36).multiplyScalar(this.hip / 0.98).applyQuaternion(qc).add(vc);
+        this.reachTo(sd, o, w, (this._f ||= V()).set(-sg * 0.3, 0.05, 1).normalize(), (this._n ||= V()).set(-sg, 0, -0.3).normalize());
+      }
+    }
+    for (const k in this.slots) { const sl = this.slots[k]; if (sl.base) this.settle(sl); }
   }
 
   // Rotation and position of a bone in body space.
@@ -401,13 +454,94 @@ export class Figure {
     return q;
   }
 
-  // Bags hang plumb, cups stay level, canes find the floor.
+  // Where a bone's grip sits in body space.
+  palm(hand, out) { this.chain(this.B[hand], qa, out); return out.add(this.gripPoint(hand, vd).applyQuaternion(qa)); }
+
+  // Moves a palm to a point in body space, bending the elbow where it already bends. fwd and palm optionally turn the hand.
+  reachTo(sd, target, w = 1, fwd = null, palm = null) {
+    const B = this.B, bn = this.bones, u = B['upperArm' + sd], f = B['foreArm' + sd], h = B['hand' + sd], sg = sd === 'L' ? 1 : -1;
+    const I = this._ik ||= { qp: Q(), qu: Q(), qf: Q(), qh: Q(), a: V(), e: V(), t: V(), g: V(), d: V(), n: V(), x: V(), y: V(), z: V(), r: Q() };
+    this.chain(this.kit.parent[u], I.qp, I.a);
+    I.a.add(I.d.copy(bn[u].position).applyQuaternion(I.qp)); I.qu.copy(I.qp).multiply(bn[u].quaternion);
+    I.e.copy(bn[f].position).applyQuaternion(I.qu).add(I.a); I.qf.copy(I.qu).multiply(bn[f].quaternion);
+    I.t.copy(bn[h].position).applyQuaternion(I.qf).add(I.e); I.qh.copy(I.qf).multiply(bn[h].quaternion);
+    if (fwd) { // hand frame: fingers along x*sg, palm toward -y
+      I.x.copy(fwd).multiplyScalar(sg); I.y.copy(palm).negate(); I.z.crossVectors(I.x, I.y).normalize(); I.y.crossVectors(I.z, I.x);
+      I.qh.slerp(I.r.setFromRotationMatrix(m4.makeBasis(I.x, I.y, I.z)), w);
+    }
+    I.g.copy(this.gripPoint('hand' + sd, I.d)).applyQuaternion(I.qh).negate().add(target); I.g.lerp(I.t, 1 - w);
+    const l1 = bn[f].position.length(), l2 = bn[h].position.length();
+    I.d.subVectors(I.g, I.a); let L = I.d.length() || 1e-4; I.d.divideScalar(L); L = clamp(L, Math.abs(l1 - l2) + 0.01, (l1 + l2) * 0.995);
+    const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), y = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+    I.n.subVectors(I.e, I.a); I.n.addScaledVector(I.d, -I.n.dot(I.d)); I.n.x += sg * 0.03; I.n.y -= 0.05; I.n.z -= 0.02; I.n.addScaledVector(I.d, -I.n.dot(I.d)).normalize();
+    const E = I.x.copy(I.a).addScaledVector(I.d, x).addScaledVector(I.n, y), T = I.y.copy(I.a).addScaledVector(I.d, L);
+    I.r.setFromUnitVectors(I.z.subVectors(I.e, I.a).normalize(), I.n.subVectors(E, I.a).normalize()); I.qu.premultiply(I.r);
+    I.z.subVectors(I.t, I.e).normalize().applyQuaternion(I.r); I.qf.premultiply(I.r);
+    I.r.setFromUnitVectors(I.z, I.n.subVectors(T, E).normalize()); I.qf.premultiply(I.r);
+    bn[u].quaternion.copy(I.qp).invert().multiply(I.qu); bn[f].quaternion.copy(I.qu).invert().multiply(I.qf); bn[h].quaternion.copy(I.qf).invert().multiply(I.qh);
+  }
+
+  // Bags hang plumb, cups stay level, canes find the floor, papers turn to the reader, receivers meet the ear.
   settle(sl) {
-    this.chain(this.B[sl.bone], qc, vc);
-    if (sl.mode === 'hang') { qd.setFromEuler(e3.set(this.lean * 2 + clamp(this.vel.z, -3, 3) * 0.03, Math.PI / 2, 0, 'YXZ')); }
-    else if (sl.mode === 'down') { if (this.cur && this.curName !== this.idleClip || this.moveW > 0.5 && false) { sl.pivot.quaternion.copy(sl.base); return; } qd.setFromEuler(e3.set(Math.PI / 2 - 0.12, 0, 0)); if (this.acting) { sl.pivot.quaternion.slerp(sl.base, 0.2); return; } }
-    else { va.set(0, 0, 1).applyQuaternion(sl.base).applyQuaternion(qc); qd.setFromAxisAngle(Y, Math.atan2(va.x, va.z)); }
-    sl.pivot.quaternion.copy(qc).invert().multiply(qd);
+    const B = this.B, pv = sl.pivot, m = sl.mode, k = this.hip / 0.98;
+    const pose = this.overW > 0.5 && this.overName ? this.overName : this.curName;
+    this.chain(B[sl.bone], qc, vc);
+    const P = this._p ||= V(), Q = this._q ||= Q_(), Yd = this._y ||= V(), Zd = this._z ||= V(), O = this._o ||= V();
+    P.copy(sl.at).applyQuaternion(qc).add(vc); Q.copy(qc).multiply(sl.base);
+    const other = sl.bone === 'handL' ? 'handR' : 'handL', sg = sl.bone === 'handL' ? 1 : -1;
+    if (m === 'hang') Q.setFromEuler(e3.set(this.lean * 2 + clamp(this.vel.z, -3, 3) * 0.03, sg < 0 ? Math.PI : 0, 0, 'YXZ'));
+    else if (m === 'down') {
+      // upright whenever the hand hangs low enough to lean on it
+      const low = clamp((1.25 * k - P.y) / (0.2 * k), 0, 1) * (this.cur?.lie ? 0 : 1);
+      if (low > 0) { basis(qd, Zd.set(0, 0, 1), Yd.set(0, -1, 0.12 + clamp(this.vel.z, 0, 3) * 0.05).normalize()); Q.slerp(qd, low); }
+    } else if (m === 'up') { va.set(0, 0, 1).applyQuaternion(Q); Q.setFromAxisAngle(Y, Math.atan2(va.x, va.z)); }
+    else if (m === 'shade') { basis(Q, Yd.set(0, 0, 1), Zd.set(-sg * 0.15, 1, -0.22).normalize()); P.addScaledVector(Zd, 0.3 / this.scale); }
+    else if (m === 'gun') {
+      if (pose === 'aim') { basis(qd, Y, Z); Q.slerp(qd, this.acting ? 0.5 : 0.9); }
+      else if (pose === 'aimRifle') { this.palm(other, O); Zd.subVectors(O, P); Zd.y += 0.03; basis(Q, Y, Zd.normalize()); }
+      else if (sl.id === 'shotgun' && this.cur?.seat) { this.palm(other, O); P.lerp(O, 0.5); P.y -= 0.02; P.x -= 0.12 * k; basis(Q, Yd.set(0, 0.4, -1), Zd.set(1, 0.12, 0.25).normalize()); }
+    } else if (m === 'staff') {
+      if (pose === 'sweep') {
+        this.palm(other, O); Zd.subVectors(O, P).normalize();
+        const len = (sl.obj?.userData.anchors?.tip?.[2] ?? 1.15) / this.scale, reach = Math.max(0.3, (P.y - 0.02) / Math.max(0.2, -Zd.y));
+        P.addScaledVector(Zd, Math.min(0.25, reach - len)); basis(Q, Yd.set(0, 0.3, 1), Zd);
+      } else if (!this.cur && !this.acting && sl.id === 'broom') { basis(Q, Z, Zd.set(sg * 0.1, -1, 0.15).normalize()); P.y = Math.max(P.y, 0); P.addScaledVector(Zd, Math.min(0, P.y / 0.98 - 1.15 / this.scale)); }
+    } else if (m === 'ear') {
+      if (pose === 'holdPhone') {
+        this.chain(B.head, qb, O);
+        // earpiece at the ear, mouthpiece toward the mouth, cups facing the head
+        const ear = Yd.set(sg * 0.105 * k, this.faceOff.y - 0.015 * k, this.faceOff.z - 0.085 * k).applyQuaternion(qb).add(O);
+        const mo = Zd.set(sg * 0.07 * k, this.mouthOff.y - 0.01, this.mouthOff.z - 0.01).applyQuaternion(qb).add(O);
+        P.addVectors(ear, mo).multiplyScalar(0.5); Zd.subVectors(ear, mo).normalize();
+        basis(Q, Yd.set(sg, 0, 0.3).applyQuaternion(qb), Zd);
+        const w = this.overName === pose && this.overW > 0.5 ? this.overW : smooth(this.fade);
+        this.reachTo(sl.bone[4], O.copy(P).addScaledVector(Yd, 0.02), w); this.chain(B[sl.bone], qc, vc);
+      }
+    } else if (m === 'pinch') {
+      if (pose === 'read' || pose === 'examine' || pose === 'write') {
+        this.palm(other, O); P.lerp(O, 0.5);
+        this.chain(B.head, qb, O); O.add(vd.copy(this.faceOff).applyQuaternion(qb));
+        Yd.subVectors(O, P).normalize(); Zd.set(0, 1, 0).addScaledVector(Yd, -Yd.y).normalize();
+        const b = sl.obj?.userData.bounds, len = (b ? b[5] : 0.2) / this.scale, hw = (b ? (b[3] - b[0]) / 2 : 0.1) / this.scale;
+        P.addScaledVector(Zd, -len * 0.45).addScaledVector(Yd, 0.02); basis(Q, Yd, Zd);
+        if (pose === 'read') { // both hands take its edges
+          const w = this.overName === pose && this.overW > 0.5 ? this.overW : smooth(this.fade);
+          for (const sd of 'LR') { O.set((sd === 'L' ? -1 : 1) * Math.min(hw, 0.16) * 0.95, -0.015, len * 0.4).applyQuaternion(Q).add(P); this.reachTo(sd, O, w); }
+          this.chain(B[sl.bone], qc, vc);
+        }
+      } else if (pose === 'holdUp') basis(Q, Yd.set(0, 0.1, 1).normalize(), Y);
+    } else if (m === 'chest') {
+      if (pose === 'playAccordion') {
+        this.palm('handR', P); this.palm('handL', O);
+        // the keyboard stays in the right hand and the left draws the bellows out
+        const u = 1 / this.scale, open = clamp((P.distanceTo(O) * this.scale - 0.38) / 0.14, 0, 1) * 0.6, real = !sl.obj?.userData.standIn;
+        Q.setFromEuler(e3.set(-0.1, 0, 0.05));
+        P.add(Yd.set((real ? 0.2 : 0.22) * u, -0.02, -0.12 * u).applyQuaternion(Q));
+        sl.obj?.userData.set?.({ open });
+        O.set((real ? 0.24 + 0.22 * open : 0.22) * u, 0.02, 0.12 * u).applyQuaternion(Q).add(P); this.reachTo('L', O, smooth(this.fade));
+      } else if (this.cur?.seat) { this.chain(0, qb, O); P.set(0.42, O.y + 0.12, O.z); Q.identity(); } // set down beside the driver
+    }
+    qd.copy(qc).invert(); pv.quaternion.copy(qd).multiply(Q); pv.position.copy(P).sub(vc).applyQuaternion(qd);
   }
 
   fingers(dt, fresh) {
@@ -575,6 +709,10 @@ export class Figure {
     if (diff > 0.004) { morph(this.headGeo, this.asset.face, O, (this.R.q?.level ?? 2) >= 2 || this.hero); this.wLast.set(O); }
   }
 }
+
+// Orientation with +Z along z and +Y as near y as it can be.
+function basis(q, y, z) { bx.crossVectors(y, z); if (bx.lengthSq() < 1e-8) bx.crossVectors(Math.abs(z.y) < 0.9 ? Y : X, z); bx.normalize(); by.crossVectors(z, bx); return q.setFromRotationMatrix(m4.makeBasis(bx, by, z)); }
+function dropHeld(s) { const o = s.obj; if (!o) return; if (o.userData.standIn) freeStandIn(o); else if (s.lent) o.userData.dispose?.(); }
 
 // A geometry that shares its buffers but keeps its own level of detail.
 function cloneLods(g) {

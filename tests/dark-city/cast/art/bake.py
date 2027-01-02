@@ -207,7 +207,7 @@ def lowpoly(g, k=.3):
         elif len(t) > 80:
             lock = np.zeros(n)
             for l in loops(t): lock[l] = 1
-            out.append(decimate(p.v, t, max(20, int(len(t) * k)), lock) + o)
+            out.append(decimate(p.v, t, max(20, int(len(t) * k)), lock, border=True) + o)
         else: out.append(t + o)
         o += n
-    return np.concatenate(out)
+    return np.concatenate(out) if out else None

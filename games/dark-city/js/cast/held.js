@@ -1,16 +1,20 @@
 // How each held thing sits in the hand, and plain stand-ins for when the prop library has none.
-// Held things have their origin at the grip, +Z along the object and +Y up.
+// Frames follow the prop library: the origin is the grip; pointed things run along +Z with +Y up; flat things lie in XZ facing +Y;
+// bags hang toward -Y from a handle along Z; cups and the like stand upright facing +Z.
 import * as THREE from '../vendor/three.js';
 
 // grip: how the hand closes. mode: 'fist' (+Z leaves the fist on the thumb side), 'gun' (+Z along the fingers),
-// 'hang' (hangs plumb below the hand), 'palm' (rests in the palm, +Y out of it), 'up' (stays upright in the fist), 'pinch'.
+// 'hang' (hangs plumb below the hand), 'up' (stays upright in the fist), 'down' (a cane finding the floor),
+// 'pinch' (a flat thing held by its edge), 'ear' (a receiver), 'staff' (held in both hands), 'chest'.
 export const GRIPS = {
   knife: ['fist', 0.95], revolver: ['gun', 0.9], shotgun: ['gun', 0.9], cane: ['down', 0.9], syringe: ['fist', 0.8], postcard: ['pinch', 0.5], wallet: ['pinch', 0.6],
-  key: ['pinch', 0.7], card: ['pinch', 0.5], book: ['pinch', 0.6], notebook: ['pinch', 0.55], photo: ['pinch', 0.5], papers: ['pinch', 0.5], cup: ['up', 0.7],
-  cigarette: ['pinch', 0.45], phone: ['fist', 0.85], suitcase: ['hang', 1], doctorBag: ['hang', 1], crowbar: ['fist', 1], pipe: ['fist', 1], accordion: ['chest', 0.5],
-  clipboard: ['pinch', 0.55], flashlight: ['gun', 0.95], bottle: ['up', 0.8], oar: ['fist', 1], teddy: ['hang', 0.8], map: ['pinch', 0.5], magnifier: ['fist', 0.9],
-  umbrella: ['up', 1], briefcase: ['hang', 1], broom: ['fist', 1],
+  key: ['pinch', 0.7], card: ['pinch', 0.5], book: ['pinch', 0.6], notebook: ['pinch', 0.55], photo: ['pinch', 0.5], papers: ['pinch', 0.5], cup: ['up', 0.6],
+  cigarette: ['smoke', 0.45], phone: ['ear', 0.8], suitcase: ['hang', 1], doctorBag: ['hang', 1], crowbar: ['tool', 1], pipe: ['tool', 1], accordion: ['chest', 0.5],
+  clipboard: ['pinch', 0.55], flashlight: ['gun', 0.95], bottle: ['up', 0.7], oar: ['staff', 1], teddy: ['up', 0.6], map: ['pinch', 0.5], magnifier: ['fist', 0.9],
+  umbrella: ['shade', 1], briefcase: ['hang', 1], broom: ['staff', 1], pencil: ['smoke', 0.7],
 };
+// What a pose puts in an empty hand.
+export const IMPLIED = { holdPhone: 'phone', read: 'papers', write: 'pencil', smoke: 'cigarette', drink: 'cup', sweep: 'broom' };
 
 const mats = new Map();
 function mat(R, c, rough = 0.6, metal = 0) {
@@ -32,16 +36,16 @@ const SHAPES = {
   postcard: flat(0.14, 0.09, 0xc8b890), card: flat(0.09, 0.05), photo: flat(0.09, 0.12, 0x8a8478), papers: flat(0.21, 0.28, PAPER, 0.006), map: flat(0.4, 0.3, 0xc0b088),
   wallet: [B(0.1, 0.02, 0.09, 0, 0, 0.03, LEATHER)], key: [B(0.004, 0.02, 0.06, 0, 0, 0.03, BRASS, 1), B(0.006, 0.03, 0.05, 0, -0.03, 0, 0x7a1a1a)],
   book: [B(0.15, 0.035, 0.22, 0, 0, 0.08, 0x4a1e1a)], notebook: [B(0.09, 0.015, 0.14, 0, 0, 0.05, 0x1e1e22)], clipboard: [B(0.23, 0.008, 0.32, 0, 0, 0.13, WOOD), B(0.2, 0.004, 0.27, 0, 0.006, 0.13, PAPER)],
-  cup: [Y(0.04, 0.08, 0, 0, 0.04, 0xd8d4c8, 0, 0.03)], cigarette: [Z(0.004, 0.07, 0, 0, 0.02, 0xe8e4dc)],
-  phone: [Z(0.014, 0.18, 0, 0, 0, 0x111111), S(0.03, 0, -0.02, 0.1, 0x111111), S(0.03, 0, -0.02, -0.1, 0x111111)],
-  suitcase: [B(0.6, 0.4, 0.18, 0, -0.24, 0, LEATHER), B(0.12, 0.02, 0.02, 0, -0.02, 0, IRON)], briefcase: [B(0.42, 0.3, 0.09, 0, -0.19, 0, 0x2a1a12), B(0.1, 0.02, 0.02, 0, -0.02, 0, IRON)],
-  doctorBag: [B(0.42, 0.24, 0.2, 0, -0.17, 0, 0x1a1412), B(0.14, 0.02, 0.02, 0, -0.03, 0, IRON)],
+  cup: [Y(0.042, 0.085, 0, 0, 0, 0xd8d4c8, 0, 0.03)], cigarette: [Z(0.004, 0.07, 0, 0, 0.02, 0xe8e4dc)],
+  phone: [Z(0.014, 0.18, 0, 0, 0, 0x111111), S(0.03, 0, -0.025, 0.09, 0x111111), S(0.03, 0, -0.025, -0.09, 0x111111)],
+  suitcase: [B(0.18, 0.4, 0.6, 0, -0.24, 0, LEATHER), B(0.02, 0.02, 0.12, 0, -0.02, 0, IRON)], briefcase: [B(0.09, 0.3, 0.42, 0, -0.19, 0, 0x2a1a12), B(0.02, 0.02, 0.1, 0, -0.02, 0, IRON)],
+  doctorBag: [B(0.2, 0.24, 0.42, 0, -0.17, 0, 0x1a1412), B(0.02, 0.02, 0.14, 0, -0.03, 0, IRON)],
   crowbar: [Z(0.011, 0.7, 0, 0, 0.25, 0x3a2020, 1), B(0.02, 0.08, 0.02, 0, 0.03, 0.6, 0x3a2020, 1)], pipe: [Z(0.018, 0.7, 0, 0, 0.25, 0x55504a, 1)],
-  accordion: [B(0.3, 0.36, 0.18, 0, 0, 0, 0x1a1a1a), B(0.06, 0.38, 0.2, 0.17, 0, 0, 0x6a1418), B(0.06, 0.38, 0.2, -0.17, 0, 0, 0x6a1418)],
-  flashlight: [Z(0.018, 0.2, 0, 0, 0.05, IRON, 1), Z(0.028, 0.05, 0, 0, 0.17, STEEL, 1, 0.018)], bottle: [Y(0.038, 0.2, 0, -0.08, 0.03, 0x1e3020), Y(0.014, 0.1, 0, 0.06, 0.03, 0x1e3020)],
-  oar: [Z(0.02, 2.2, 0, 0, 0.9, WOOD), B(0.14, 0.015, 0.5, 0, 0, 2.1, WOOD)], teddy: [S(0.09, 0, -0.2, 0, 0x8a6038, 1.2), S(0.065, 0, -0.07, 0, 0x8a6038), S(0.025, 0.05, -0.02, 0, 0x8a6038), S(0.025, -0.05, -0.02, 0, 0x8a6038)],
-  magnifier: [Z(0.012, 0.11, 0, 0, 0, WOOD), Y(0.05, 0.01, 0, 0, 0.11, BRASS, 1)], umbrella: [Y(0.008, 0.85, 0, 0.35, 0, IRON), Y(0.02, 0.25, 0, 0.72, 0, 0x141416, 0, 0.5)],
-  broom: [Z(0.014, 1.4, 0, 0, 0.5, WOOD), B(0.3, 0.05, 0.25, 0, 0, 1.3, 0x9a8048)],
+  accordion: [B(0.3, 0.36, 0.18, 0, 0, 0.12, 0x1a1a1a), B(0.06, 0.38, 0.2, 0.17, 0, 0.12, 0x6a1418), B(0.06, 0.38, 0.2, -0.17, 0, 0.12, 0x6a1418)],
+  flashlight: [Z(0.018, 0.2, 0, 0, 0.05, IRON, 1), Z(0.028, 0.05, 0, 0, 0.17, STEEL, 1, 0.018)], bottle: [Y(0.038, 0.2, 0, 0, 0, 0x1e3020), Y(0.014, 0.08, 0, 0.14, 0, 0x1e3020)],
+  oar: [Z(0.02, 2.2, 0, 0, 0.9, WOOD), B(0.14, 0.015, 0.5, 0, 0, 2.1, WOOD)], teddy: [S(0.09, 0, -0.01, 0.03, 0x8a6038, 1.2), S(0.065, 0, 0.12, 0.03, 0x8a6038), S(0.025, 0.05, 0.17, 0.03, 0x8a6038), S(0.025, -0.05, 0.17, 0.03, 0x8a6038)],
+  magnifier: [Z(0.012, 0.11, 0, 0, 0, WOOD), Y(0.05, 0.01, 0, 0, 0.11, BRASS, 1)], umbrella: [Z(0.008, 0.9, 0, 0, 0.4, IRON), Z(0.02, 0.25, 0, 0, 0.75, 0x141416, 0, 0.5)],
+  broom: [Z(0.014, 1.2, 0, 0, 0.3, WOOD), B(0.28, 0.05, 0.3, 0, 0, 1.0, 0x9a8048)], pencil: [Z(0.004, 0.12, 0, 0, 0.01, 0x8a6a20)],
 };
 
 export function standIn(R, id) {

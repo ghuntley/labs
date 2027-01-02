@@ -124,8 +124,7 @@ for sx in 'mf':
     for n, src, t0, d, fps in (('idle', 'idle_neutral_01', 0, 8, 8), ('idle2', 'idle_neutral_02', 1, 8, 8), ('nervous', 'idle_nervous_01', 2, 7, 10),
                                ('listen', 'gestic_listen_neutral_01', 2, 7, 8), ('talk', 'gestic_talk_neutral_01', 1, 8, 12), ('talk2', 'gestic_talk_neutral_02', 3, 8, 12),
                                ('talkAngry', 'gestic_talk_angry_01', 2, 7, 12), ('talkSad', 'gestic_talk_sad_01', 2, 7, 10), ('talkNervous', 'gestic_talk_nervous_01', 2, 7, 12),
-                               ('think', 'gestic_thoughtful_01', 2, 6, 8), ('work', 'work_mid', 0, 6, 12), ('read', 'documents_idle', 0, 5, 8), ('write', 'documents_note', 0, 6, 10),
-                               ('examine', 'documents_check', 1, 6, 10), ('crouch', 'crouch_idle', 0, 5, 8), ('holdPhone', 'cell_phone_talk_01', 1, 6, 8),
+                               ('think', 'gestic_thoughtful_01', 2, 6, 8), ('work', 'work_mid', 0, 6, 12), ('crouch', 'crouch_idle', 0, 5, 8),
                                ('idle3', 'idle_waiting_01', 1, 7, 8), ('sadIdle', 'gestic_listen_sad_01', 2, 6, 8)):
         add(f'{sx}_{n}', lambda sx=sx, src=src, t0=t0, d=d, fps=fps: cap(f'{sx}_{src}', t0, d, fps))
     add(f'{sx}_sit', lambda sx=sx: seated(cap(f'{sx}_sit_chair_idle_neutral_01', 0, 7, 8)), seat=1)
@@ -137,6 +136,45 @@ add('armsCrossed', lambda: graft(live(5), U('Idle_FoldArms_Loop', 10), ARMS + ['
 add('leanRail', lambda: U('Idle_Rail_Loop', 8))
 add('dazed', lambda: cap('m_idle_drunk_01', 1, 7, 10))
 add('stagger_p', lambda: edit(cap('m_drunk_gestic_01', 1, 6, 10), lambda p, t, ph: p.bend(6 * S(ph), 0, 6 * S(ph, 1, .25))))
+
+
+def grasp(p, sd, at, pole, palm, point, grip=.5, **kw):
+    """As reach, but puts the palm itself at `at`."""
+    sg = 1 if sd == 'L' else -1; d = p.W['upperChest'] @ norm(np.asarray(point, float) * [sg, 1, 1])
+    return p.reach(sd, np.asarray(at) - d * .09, pole, palm, point, grip, **kw)
+
+
+def _read(p, t, ph):
+    """Something held up before the chest in both hands."""
+    p.bend(4); p.look(24 + 2 * S(ph, 2), 5 * S(ph, 3))
+    b = .006 * S(ph, 2)
+    for sd, sg in (('L', 1), ('R', -1)): grasp(p, sd, p.chest(sg * .1, -.12 + b, .42), (.5, -1, -.2), (-.5, .6, -.6), (-.3, .6, .75), .45)
+
+
+def _write(p, t, ph):
+    """Scribbling in a notebook held in the left hand."""
+    p.bend(5); p.look(26, 4 * S(ph, 2))
+    grasp(p, 'L', p.chest(.06, -.17, .4), (.5, -1, -.2), (-.3, .9, -.3), (-.5, .3, .8), .4)
+    x = -.02 + .05 * S(ph, 2) + .012 * S(ph, 17); z = .4 + .012 * S(ph, 13, .25) + .02 * S(ph, 2, .25)
+    grasp(p, 'R', p.chest(x, -.12, z), (.6, -1, -.2), (-.6, -.8, 0), (-.6, -.2, .8), .7)
+
+
+def _examine(p, t, ph):
+    """Studying one's own hands."""
+    p.bend(5); p.look(22, 6 * S(ph)); k = .5 + .5 * S(ph)
+    grasp(p, 'R', p.chest(-.07, -.06, .38), (.6, -1, -.2), (-.5 + .3 * k, .8, -.5), (-.5, .4, .75), .15 + .2 * k)
+    grasp(p, 'L', p.chest(.08, -.1, .36), (.6, -1, -.2), (-.6, .7, -.4), (-.6, .3, .7), .25)
+
+
+def _phone(p, t, ph):
+    """A receiver held to the right ear."""
+    p.look(4 + 2 * S(ph, 2), 3 * S(ph), 7)
+    grasp(p, 'R', p.headp(-.125, -.03, .035), (.5, -1, .4), (-1, 0, -.1), (-.1, 1, -.25), .8)
+
+
+for sx in 'mf':
+    for n, fn, d, fps in (('read', _read, 8, 8), ('write', _write, 6, 15), ('examine', _examine, 6, 8), ('holdPhone', _phone, 6, 8)):
+        add(f'{sx}_{n}', lambda sx=sx, fn=fn, d=d, fps=fps: over(fn, d, fps, f'{sx}_idle_neutral_01'))
 
 
 @clip('drink', gripR='cup')
@@ -436,7 +474,7 @@ def _():
 def _():
     def fn(t, ph):
         o = .5 + .5 * S(ph, 2); p = stand(ph, .5, .03, lean=-3, roll=4 * S(ph), nod=8, tilt=6 * S(ph), look=8 * S(ph, 1, .2))
-        p.reach('R', p.chest(-.17, -.1, .3), (.8, -1, 0), (-1, 0, 0), (0, .2, 1), .5); p.reach('L', p.chest(.14 + .2 * o, -.14 - .04 * o, .32), (.8, -1, 0), (-1, 0, 0), (0, .2, 1), .5)
+        grasp(p, 'R', p.chest(-.2, -.12, .32), (.8, -1, 0), (-1, 0, 0), (0, .2, 1), .5); grasp(p, 'L', p.chest(.2 + .14 * o, -.14 - .04 * o, .33), (.8, -1, 0), (-1, 0, 0), (0, .2, 1), .5)
         return p
     return bake(fn, 4, 12)
 
@@ -474,7 +512,7 @@ def _():
 def _():
     def fn(t, ph):
         s = S(ph, 2); p = stand(ph, 0, .07, lean=18, yaw=14 * s, nod=18, drop=.04, step=.1)
-        top = p.chest(-.12, -.12, .3); lo = p.chest(.12 + .12 * s, -.42, .5)
+        top = p.chest(-.14, -.1, .3); lo = p.chest(.1 + .14 * s, -.36, .52)
         p.reach('R', top, (.8, -.5, -.5), (-1, 0, 0), (-.5, -.3, 1), .9); p.reach('L', lo, (.8, -.5, -.3), (-1, 0, 0), (-.3, -.5, 1), .9)
         return p
     return bake(fn, 3, 12)

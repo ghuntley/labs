@@ -19,7 +19,7 @@ export const shared = {
 
 // Per-figure state read by every material of that figure.
 export function figureUniforms() {
-  return { uCFx: { value: new THREE.Vector4(0, 0, 0, 0) }, uCBrow: { value: new THREE.Vector3() } }; // wet, tune, fade, seed
+  return { uCFx: { value: new THREE.Vector4(0, 0, 0, 1) }, uCBrow: { value: new THREE.Vector3() } }; // wet, tune, fade, ghostliness
 }
 
 const COMMON = `
@@ -38,11 +38,11 @@ void cExtra(const in IncidentLight l, const in vec3 N, const in vec3 V, const in
   float nl = dot(N, l.direction);
   if (cSkin > 0.0) {
     // light carried under the skin past the terminator, reddest furthest
-    vec3 w = vec3(0.5, 0.22, 0.14) * cSkin;
+    vec3 w = vec3(0.36, 0.2, 0.14) * cSkin;
     vec3 sc = max((vec3(nl) + w) / ((1.0 + w) * (1.0 + w)), 0.0) - max(nl, 0.0);
-    o.directDiffuse += l.color * max(sc, 0.0) * m.diffuseColor * RECIPROCAL_PI * 1.4;
+    o.directDiffuse += l.color * max(sc, 0.0) * m.diffuseColor * RECIPROCAL_PI * 1.1 * cAO;
     float back = pow(saturate(dot(V, -normalize(l.direction + N * 0.4))), 5.0);
-    o.directDiffuse += l.color * back * cSkin * vec3(0.6, 0.15, 0.08) * m.diffuseColor * RECIPROCAL_PI;
+    o.directDiffuse += l.color * back * cSkin * vec3(0.4, 0.14, 0.09) * m.diffuseColor * RECIPROCAL_PI;
   }
   if (cSheen > 0.0) {
     float f = pow(1.0 - saturate(dot(N, V)), 3.5);
@@ -50,10 +50,10 @@ void cExtra(const in IncidentLight l, const in vec3 N, const in vec3 V, const in
   }
   if (cHair > 0.0) {
     vec3 H = normalize(l.direction + V);
-    vec3 t1 = normalize(cTan + N * 0.12), t2 = normalize(cTan - N * 0.18);
-    float a = dot(t1, H), b = dot(t2, H), vis = saturate(nl * 0.7 + 0.3);
-    o.directSpecular += l.color * vis * cHair * (pow(sqrt(max(0.0, 1.0 - a * a)), 90.0) * 0.035 + pow(sqrt(max(0.0, 1.0 - b * b)), 18.0) * 0.1 * (m.diffuseColor * 2.0 + 0.04));
-    o.directDiffuse += l.color * saturate((nl + 0.4) / 1.4) * 0.25 * m.diffuseColor * RECIPROCAL_PI * (1.0 - saturate(nl));
+    vec3 t1 = normalize(cTan + N * 0.1), t2 = normalize(cTan - N * 0.16);
+    float a = dot(t1, H), b = dot(t2, H), vis = saturate(nl * 0.8 + 0.2);
+    o.directSpecular += l.color * vis * cHair * (pow(sqrt(max(0.0, 1.0 - a * a)), 70.0) * 0.022 * mix(vec3(1.0), saturate(m.diffuseColor * 6.0 + 0.3), 0.5) + pow(sqrt(max(0.0, 1.0 - b * b)), 14.0) * 0.16 * (m.diffuseColor * 1.5 + 0.012));
+    o.directDiffuse += l.color * max(saturate((nl + 0.5) / 1.5) - saturate(nl), 0.0) * 0.6 * m.diffuseColor * RECIPROCAL_PI;
   }
 }
 `;
@@ -83,7 +83,7 @@ const FINISH = `
   reflectedLight.indirectDiffuse *= cAO; reflectedLight.indirectSpecular *= cAO * cAO; reflectedLight.directSpecular *= mix(0.4, 1.0, cAO);
   vec3 V = normalize(vViewPosition); float fr = pow(1.0 - saturate(dot(normal, V)), 3.0);
   vec3 got = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
-  reflectedLight.indirectDiffuse += (uCRim + got * 0.6) * fr * (0.25 + diffuseColor.rgb) * cAO;
+  reflectedLight.indirectDiffuse += (uCRim + got * 0.6) * fr * (0.25 + diffuseColor.rgb) * cAO * (cHair > 0.0 ? 0.35 : 1.0);
   reflectedLight.indirectDiffuse += uCFill * diffuseColor.rgb * (0.65 + 0.35 * dot(normal, V)) * cAO;${GLOW}
 }
 `;
@@ -94,7 +94,17 @@ const FINISH_G = `
 }
 `;
 
-const FADE = `if (uCFx.z > 0.001) { float dth = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (dth < uCFx.z) discard; }`;
+// A fading figure turns pale and thin, holding on longest at its edges and letting go from the feet up.
+const FADE = `if (uCFx.z > 0.001) {
+  float k = uCFx.z, g = smoothstep(0.0, 0.4, k) * uCFx.w;
+  float rimF = pow(1.0 - saturate(dot(nonPerturbedNormal, normalize(vViewPosition))), 2.0);
+  float lum = dot(outgoingLight, vec3(0.3, 0.59, 0.11));
+  float drift = cNoise(vRest * vec3(6.0, 14.0, 6.0) + vec3(0.0, -uCClock * 0.5, 0.0));
+  outgoingLight = mix(outgoingLight, mix(outgoingLight, vec3(lum), 0.8) * vec3(0.85, 0.95, 1.1) + uCGlow * (0.03 + 0.22 * rimF) * (0.7 + 0.6 * drift), g * 0.85);
+  float feet = mix(1.0, 0.35 + 0.65 * smoothstep(0.0, 1.1, vRest.y), g);
+  diffuseColor.a *= (1.0 - k) * mix(1.0, (0.75 + 0.9 * rimF) * (0.85 + 0.3 * drift), g) * feet;
+  diffuseColor.a = min(diffuseColor.a, 1.0);
+}`;
 
 const VERT_PARS = `varying vec3 vRest; varying vec3 vW;`;
 const VERT_MAIN = `vRest = position; vW = (modelMatrix * vec4(transformed, 1.0)).xyz;`;
@@ -112,7 +122,7 @@ function extend(R, m, key, U, fn, o = {}) {
     const host = s.fragmentShader.includes('void gDirect(') && s.fragmentShader.includes('gRimK');
     s.vertexShader = patch(patch(s.vertexShader, 'common', VERT_PARS), 'project_vertex', VERT_MAIN);
     s.fragmentShader = patch(s.fragmentShader, 'common', COMMON);
-    s.fragmentShader = patch(s.fragmentShader, 'clipping_planes_fragment', FADE);
+    s.fragmentShader = patch(s.fragmentShader, 'opaque_fragment', FADE, 'before');
     fn(s);
     if (host) {
       s.fragmentShader = patch(s.fragmentShader, 'transmission_pars_fragment', DIRECT_G, 'before');
@@ -225,7 +235,7 @@ export function headMaterial(R, face, weave, U, o = {}) {
       float wet = uCFx.x * step(kind, 0.5);
       if (wet > 0.001) { float bead = smoothstep(0.62, 0.8, cNoise(vRest * vec3(160.0, 60.0, 160.0))); wet *= 0.6 + 0.4 * bead; diffuseColor.rgb *= 1.0 - 0.1 * wet; }`);
     f = patch(f, 'roughnessmap_fragment', `float roughnessFactor = clamp(mix(cB.b + (pv.b - 0.5) * 0.8 * nearK, 0.22, wet * 0.8), 0.06, 1.0);`, 'replace');
-    f = patch(f, 'normal_fragment_maps', `{ vec3 mapN; mapN.xy = ((cB.xy * 2.0 - 1.0) + (pv.xy * 2.0 - 1.0) * 0.35 * nearK) * normalScale;
+    f = patch(f, 'normal_fragment_maps', `{ vec3 mapN; mapN.xy = ((cB.xy * 2.0 - 1.0) + (pv.xy * 2.0 - 1.0) * 0.2 * nearK) * normalScale;
       mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); }`, 'replace');
     f = patch(f, 'lights_physical_fragment', `if (kind == 0.0) material.specularColor = vec3(0.03); if (kind == 1.0) { material.specularColor = vec3(0.05); }`);
     s.fragmentShader = f;
@@ -233,25 +243,35 @@ export function headMaterial(R, face, weave, U, o = {}) {
 }
 
 // ------------------------------------------------------------------ hair
-export function hairMaterial(R, tex, color, U) {
+// soft: the blended fringe drawn after the solid core, which softens edges and stray strands.
+export function hairMaterial(R, tex, color, U, soft = false, core = false) {
   const lvl = R.q?.level ?? 2;
   if (!tex) return new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
-  const m = new THREE.MeshStandardMaterial({ map: tex, color, roughness: 0.55, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.4 });
-  m.alphaToCoverage = (R.q?.msaa || 0) > 0;
+  const cut = soft || core ? 0.6 : 0.4;
+  // the darkest hair still shows its form, and the fairest is not chalk
+  const l = color.r * 0.3 + color.g * 0.59 + color.b * 0.11; color = color.clone().multiplyScalar((0.012 + 0.75 * l ** 0.85) / Math.max(l, 1e-3));
+  const m = new THREE.MeshStandardMaterial({ map: tex, color, roughness: 0.55, metalness: 0, side: THREE.DoubleSide, alphaTest: soft ? 0.02 : cut });
+  if (soft) Object.assign(m, { transparent: true, depthWrite: false, forceSinglePass: true });
+  else m.alphaToCoverage = !core && (R.q?.msaa || 0) > 0;
   m.shadowSide = THREE.DoubleSide;
-  return extend(R, m, `hair${lvl}`, U, (s) => {
-    s.vertexShader = patch(s.vertexShader, 'common', `attribute float aAO; attribute vec3 aTan; varying float vAO; varying vec3 vTan;`);
-    s.vertexShader = patch(s.vertexShader, 'skinnormal_vertex', `vAO = aAO; vTan = normalize(normalMatrix * normalize((skinMatrix * vec4(aTan, 0.0)).xyz));`);
+  const alpha = soft ? `if (ha >= ${cut}) discard; diffuseColor.a = ha / ${cut};`
+    : m.alphaToCoverage ? `diffuseColor.a = clamp((ha - ${cut}) / max(fwidth(ha), 1e-3) + 0.5, 0.0, 1.0);` : `diffuseColor.a = ha;`;
+  return extend(R, m, `hair${lvl}${soft ? 's' : core ? 'c' : ''}`, U, (s) => {
+    s.vertexShader = patch(s.vertexShader, 'common', `attribute float aAO; attribute float aOp; attribute vec3 aTan; varying float vAO; varying float vOp; varying vec3 vTan;`);
+    s.vertexShader = patch(s.vertexShader, 'skinnormal_vertex', `vAO = aAO; vOp = aOp; vTan = normalize(normalMatrix * normalize((skinMatrix * vec4(aTan, 0.0)).xyz));`);
     let f = s.fragmentShader;
-    f = patch(f, 'common', `varying float vAO; varying vec3 vTan;`);
+    f = patch(f, 'common', `varying float vAO; varying float vOp; varying vec3 vTan;`);
     f = patch(f, 'map_fragment', `vec4 tx = texture2D(map, vMapUv);
-      diffuseColor = vec4(diffuse * tx.r * 2.0 * (0.85 + 0.3 * tx.g) * mix(0.55, 1.0, vAO), tx.a);
-      ${m.alphaToCoverage ? 'diffuseColor.a = clamp((tx.a - 0.4) / max(fwidth(tx.a), 1e-3) + 0.5, 0.0, 1.0);' : 'diffuseColor.a = tx.a * (1.0 + 0.25 * max(0.0, log2(max(length(fwidth(vMapUv)) * 1024.0, 1.0))));'}
-      cAO = mix(0.3, 1.0, vAO); cHair = vAO * (0.7 + 0.5 * uCFx.x); cTan = normalize(vTan + (tx.g - 0.5) * 0.3);
+      float lodB = 1.0 + 0.25 * max(0.0, log2(max(length(fwidth(vMapUv)) * 1024.0, 1.0)));
+      // thin edges break up along the strands
+      float ha = min(tx.a * lodB, 1.0) * clamp(vOp + (tx.b - 0.5 + (tx.g - 0.5) * 0.6) * 1.6 * vOp * (1.0 - vOp) * 2.0, 0.0, 1.0);
+      diffuseColor = vec4(diffuse * pow(tx.r * 2.0, 1.25) * (0.85 + 0.3 * tx.g) * mix(0.5, 1.0, vAO), tx.a);
+      ${alpha}
+      cAO = mix(0.3, 1.0, vAO); cHair = max(0.01, vAO * (0.7 + 0.5 * uCFx.x) * (0.6 + 0.8 * tx.b)); cTan = normalize(vTan + (tx.g - 0.5) * 0.25);
       diffuseColor.rgb *= 1.0 - 0.3 * uCFx.x;`, 'replace');
     f = patch(f, 'normal_fragment_begin', `float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;`, 'replace');
     f = patch(f, 'roughnessmap_fragment', `float roughnessFactor = mix(0.65, 0.45, uCFx.x);`, 'replace');
     f = patch(f, 'lights_physical_fragment', `material.specularColor = vec3(0.012); material.specularF90 = 0.25;`);
     s.fragmentShader = f;
-  });
+  }, { rim: 0.5 });
 }

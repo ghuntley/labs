@@ -152,7 +152,7 @@ def sat(c, k): l = lum(c)[..., None]; return l + (c - l) * k
 
 
 # ------------------------------------------------------------------ eyes and teeth
-def eye_tex(n, iris='#4a3020', white='#b8ada2', pupil=.4, size=1.08, red=0., seed=0, ring=.55):
+def eye_tex(n, iris='#4a3020', white='#b4aca4', pupil=.4, size=1.08, red=0., seed=0, ring=.55):
     y, x = (np.mgrid[0:n, 0:n] + .5) / n - .5; r = np.hypot(x, y) * 2 * 2.3; th = np.arctan2(y, x)
     rng = np.random.default_rng(seed)
     R = .47 * size; t = r / R
@@ -165,9 +165,9 @@ def eye_tex(n, iris='#4a3020', white='#b8ada2', pupil=.4, size=1.08, red=0., see
     col = over(col, ic * [1.3, 1.1, .8] + .03, g(t, pupil + .15, .1) * .5)
     col = over(col, [.015, .012, .012], sstep(pupil + .05, pupil - .03, t))
     sc = np.ones((n, n, 3)) * hexc(white)
-    vn = noise(n, n / 40, seed); vn = np.exp(-(vn / .12) ** 2) * sstep(1.3, 2.4, t) * (.25 + red)
+    vn = noise(n, n / 40, seed); vn = np.exp(-(vn / .12) ** 2) * sstep(1.5, 2.6, t) * (.08 + red)
     sc = over(sc, [.6, .2, .18], np.clip(vn, 0, 1) * .6)
-    sc = over(sc, [.6, .38, .34], sstep(1.5, 3., t) * .6)
+    sc = over(sc, [.62, .45, .42], sstep(1.8, 3.2, t) * (.4 + red * .4))
     sc = sc * (1 - .4 * sstep(1.1, 2.8, t))[..., None]
     out = over(sc, col, sstep(1.06, .96, t))
     # shade under the upper lid
@@ -286,9 +286,18 @@ def skin(A, spec):
         wide = resize(nblur(q4(col), q4(ok), 14 * px), S); near = resize(blur(q4(ok), 14 * px), S)
         plain = plain + (wide - tone) * (sstep(.0, .3, near) * .8)[..., None]
     c = mix(plain, col, trust[..., None])
+    # calm blotches of middling size, sparing the features
+    even = spec.get('even', .55 if A.fr != 'm' else .35)
+    if even and not spec.get('alien'):
+        feat = np.clip(sstep(.012, .004, A.dlid) + sstep(.01, .003, A.dlip) + brow_mask(A, {'bw': 2., 'bl': 1.15}) * 3 + blob(A, 0, A.ny - .005, .02, .012) * 1.5, 0, 1)
+        if spec.get('bearded'): feat = np.maximum(feat, sstep(-.03, -.045, y))
+        b1 = blur(c.astype(np.float32), 2.5 * px); b2 = blur(c.astype(np.float32), 16 * px)
+        c = c - (b1 - b2) * (even * (1 - blur(feat.astype(np.float32), 4 * px)))[..., None]
     # clean the rim of the lids, where the photograph smears
-    rim = sstep(.0035, .001, A.dlid)
-    c = over(c, tone * [.66, .5, .47], rim * .6)
+    rim = sstep(.004, .001, A.dlid)
+    lidz = sstep(.009, .004, A.dlid) * sstep(A.ey + .002, A.ey - .003, A.y)
+    c = mix(c, blur(c.astype(np.float32), 3 * px), lidz[..., None] * .8)
+    c = over(c, tone * [.62, .52, .5], rim * .5)
 
     # ---- tone
     if 'tone' in spec:
@@ -305,7 +314,7 @@ def skin(A, spec):
     rough = np.full((S, S), spec.get('rough', .52), np.float32)
     hgt = np.zeros((S, S), np.float32)
     L = lum(c); detail = L - blur(L, 5 * px)
-    hgt += detail * 6 * trust
+    hgt += detail * 3 * trust * sstep(.004, .012, A.dlid) * sstep(.002, .008, A.dlip)
 
     alien = spec.get('alien', 0)
     if alien:
@@ -316,7 +325,7 @@ def skin(A, spec):
     if rud:
         m = (blob(A, .042, -.032, .018, .014) + blob(A, 0, A.ny, .014) * .8 + A.ears * .7 + blob(A, 0, -.105, .02, .012) * .4) * np.clip(.8 + .4 * n1, 0, 1.5)
         c = c * mix(np.ones(3), np.array([1.06, .9, .88]), np.clip(m * rud, 0, 1)[..., None])
-    c = c * (1 + .025 * n1 + .015 * n2)[..., None]
+    c = c * (1 + .008 * n1 + .006 * n2)[..., None]
     if spec.get('freckles'):
         fr = sstep(2.0, 2.6, noise(S, 1.3 * px, seed + 3)) * np.clip(blob(A, .025, -.025, .04, .02) * 1.5, 0, 1) * front
         c = c * mix(np.ones(3), np.array([.8, .68, .6]), (fr * spec['freckles'])[..., None])
@@ -357,8 +366,8 @@ def skin(A, spec):
         c = mix(c, nblur(c, keep, 10 * px) * (1 + .02 * n2)[..., None], np.clip(zone * 1.5, 0, 1)[..., None])
         hgt *= 1 - np.clip(zone, 0, 1)
         if brow:
-            m = A.brows(spec.get('bi', 9 if A.fr == 'm' else 1), spec.get('by', 0), spec.get('bw', 1.))
-            m = np.clip(m * 1.3 + blur(m, 2 * px) * .3, 0, 1) * spec.get('bk', .85)
+            m = A.brows(spec.get('bi', 9 if A.fr == 'm' else 10), spec.get('by', 0), spec.get('bw', 1.))
+            m = np.clip(m * 1.15 + blur(m, 1.5 * px) * .25, 0, 1) * spec.get('bk', .85)
             c = over(c, hexc(brow), m); hgt += m * .5; rough += m * .15
     elif spec.get('browk'):   # deepen the donor's own brows
         zone = np.clip(brow_mask(A, {'bw': 1.8, 'bl': 1.15}) * 2, 0, 1); dark = np.clip((lum(tone) - lum(c)) / (lum(tone) * .4), 0, 1) * zone
@@ -394,8 +403,8 @@ def skin(A, spec):
     lip = np.clip(A.lips * 1.3, 0, 1)
     if spec.get('lipstick'):
         lc = hexc(spec['lipstick']); m = np.clip(blur(A.lips, 1.2 * px) * 1.5 - .25, 0, 1) * spec.get('lk', .85)
-        c = over(c, lc * np.clip(1. + (lum(c) - lum(c[lip > .5]).mean()) * 2., .6, 1.3)[..., None], m); rough = mix(rough, .36, m)
-    else: rough = mix(rough, .4, lip * .8)
+        c = over(c, lc * np.clip(1. + (lum(c) - lum(c[lip > .5]).mean()) * 2., .6, 1.3)[..., None], m); rough = mix(rough, .42, m)
+    else: rough = mix(rough, .46, lip * .8)
     if spec.get('shadow'):
         m = blob(A, A.ex + .002, A.ey + .008, .017, .007) * front
         c = over(c, hexc(spec['shadow']), m * spec.get('sk', .45))
@@ -411,17 +420,19 @@ def skin(A, spec):
     # ---- scalp
     hc = spec.get('hairc')
     if hc is not None:
-        m = sstep(.0, .03, hl + n1 * .003 + n2 * .001) * (1 - np.clip(A.ears * 2, 0, 1)) * spec.get('scalp', .85)
-        if spec.get('baldtop'): m = m * sstep(.085, .06, y + n1 * .005 - spec['baldtop'] * .03)
+        import coif
+        hm = coif.scalp(A, spec)
+        m = sstep(-.008, .014, hm + n1 * .0008 + n2 * .0012) * (1 - np.clip(A.ears * 2, 0, 1)) * spec.get('scalp', .9)
+        if spec.get('baldtop') and spec.get('style') != 'bald': m = m * sstep(.085, .06, y + n1 * .004 - spec['baldtop'] * .03)
         st = strands(A, seed + 9, .5)
         c = over(c, hexc(hc) * (.8 + .3 * st)[..., None], np.clip(m, 0, 1)); rough = mix(rough, .65, m); hgt += m * st * .6
     for fn in spec.get('paint', []): c, hgt, rough = fn(A, c, hgt, rough)
 
     # ---- finish
     tz = np.clip(blob(A, 0, .035, .03, .015) + blob(A, 0, -.02, .01, .03) + blob(A, .035, -.02, .012), 0, 1) * front
-    rough = rough - .1 * tz * (not alien) + .04 * n2
+    rough = rough - .08 * tz * (not alien) + .015 * n2
     pores = noise(S, .8 * px + .2, seed + 11)
-    hgt += pores * .12 * (1 - lip) * spec.get('pores', 1.)
+    hgt += pores * .07 * (1 - lip) * spec.get('pores', 1.) * sstep(.003, .01, A.dlid)
     ao = A.ao
     c = c * (1 - (1 - ao) * spec.get('aok', .35))[..., None]
     # the foot of the neck settles to one tone, shared with the body

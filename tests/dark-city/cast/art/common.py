@@ -177,12 +177,12 @@ def subset(T):
     u, inv = np.unique(T, return_inverse=True); return u, inv.reshape(-1, 3)
 
 
-def decimate(v, t, target, lock=None, move=False):
+def decimate(v, t, target, lock=None, move=False, border=False):
     """Fewer triangles over a subset of the same vertices. With move=True also returns where those vertices should sit."""
     import fast_simplification
     if len(t) <= target: return (t, v) if move else t
     used, tt = subset(t)
-    _, _, col = fast_simplification.simplify(v[used].astype(np.float32), tt.astype(np.int32), 1 - target / len(t), return_collapses=True)
+    _, _, col = fast_simplification.simplify(v[used].astype(np.float32), tt.astype(np.int32), 1 - target / len(t), return_collapses=True, preserve_border=border)
     sv, st, idx = fast_simplification.replay_simplification(v[used].astype(np.float32), tt.astype(np.int32), col)
     # representative original vertex for each survivor
     rep = np.full(len(sv), -1); d = np.linalg.norm(v[used] - sv[idx], axis=1)
@@ -194,3 +194,6 @@ def decimate(v, t, target, lock=None, move=False):
     w = v.copy(); free = np.ones(len(sv), bool) if lock is None else lock[rep] == 0
     w[rep[free]] = sv[free]
     return out[ok], w
+
+
+def areas(v, t): return np.linalg.norm(np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]), axis=1) / 2

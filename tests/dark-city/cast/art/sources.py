@@ -11,7 +11,7 @@ PACKS = {
 
 # Hairstyles taken from those packs, and the size of the texture kept for each.
 HAIRS = {
-    'elvs_maxwell_hair': 512, 'short02': 512, 'short04': 512, 'culturalibre_hair_02': 512, 'cortu_short_messy_hair': 512,
+    'elvs_maxwell_hair': 512, 'short02': 512, 'short04': 512, 'culturalibre_hair_02': 512,
     'elvs_adrienne_hair': 512, 'elvs_ashley_may_hair': 512, 'elvs_wavy_bob': 1024, 'toigo_curled_under_bob': 512,
     'toigo_curled_under_bob_with_bangs': 512, 'elvs_50s_updo': 512, 'rehmanpolanski_hair_bun_brown': 512,
     'elvs_short_daisy_hair': 512, 'elvs_daisy_hair': 512, 'cortu_strawberry_cloud_hair': 512, 'ponytail01': 512,

@@ -3,15 +3,16 @@
 #ui{position:fixed;left:8px;top:8px;display:flex;flex-wrap:wrap;gap:4px;max-width:900px}#ui select,#ui button{background:#222;color:#ddd;border:1px solid #444}#labels{position:fixed;inset:0;pointer-events:none}#labels div{position:absolute;transform:translateX(-50%);color:#ff0;text-shadow:0 0 3px #000}</style>
 <canvas></canvas><div id="labels"></div><div id="ui"></div>
 <script type="module">
-// ?ids=john,emma&pose=sit&act=nod&at=.5&gait=walk&speed=1.4&mood=angry&view=face|body|side|back&q=high&look=day&sheet=poses|acts|gaits|moods|cast&from=0&n=12&crowd=10
+// ?ids=john,emma&pose=sit&act=nod&at=.5&gait=walk&speed=1.4&mood=angry&view=face|body|side|back&q=high&look=day&sheet=poses|acts|gaits|moods|cast&from=0&n=12&crowd=10&angs=0,.7,1.57&hold=cane&each=key:v1,v2 (one value per cell)&fade=.45&ghost&cy=.5&lod=1
 const G = '/games/dark-city/js/', P = new URLSearchParams(location.search), num = (k, d) => (P.has(k) ? +P.get(k) : d);
 const [{ createRenderer }, { createCast }, V] = await Promise.all(['gfx/index.js', 'cast/index.js', 'core/vocab.js'].map((m) => import(G + m)));
 const live = !P.has('shot');
 const R = await createRenderer(document.querySelector('canvas'), { quality: P.get('q') || 'high', capture: !live, settings: { shake: 1, flash: 1, motion: 1 } });
 R.resize(innerWidth, innerHeight);
-const T = R.THREE, look = P.get('look') || 'studio';
+const T = R.THREE, real = !!R.contact, look = P.get('look') || (real ? 'interior' : 'studio');
 R.beginSet({ id: 'cast', look: look === 'studio' ? 'interior' : look, interior: true, bounds: [-30, 0, -30, 30, 10, 30] });
-R.setLook(look === 'studio' ? 'interior' : look, { fog: 0.001 });
+if (real) { R.light({ pos: [-1.5, 2.6, 2.2], color: 0xffd8a8, intensity: num('lamp', 14), range: 10, shadow: true }); R.light({ pos: [2, 2.4, -2], color: 0x90b0d0, intensity: 8, range: 8 }); }
+else R.setLook(look === 'studio' ? 'interior' : look, { fog: 0.001 });
 const floor = R.box(80, 0.1, 80, 'concrete'); floor.position.y = -0.05; R.world.add(floor);
 if (look === 'studio') {
   R.scene.background = new T.Color(0x23262a); R.scene.fog = null;
@@ -40,11 +41,15 @@ if (list) for (const n of (P.get('only')?.split(',') || list.slice(num('from', 0
   if (sheet === 'gaits') { c.s.gait = n; c.s.speed = SPEED[n]; c.s.gaitForce = true; }
   cells.push(c);
 } else if (!P.has('crowd') || P.has('ids')) cells = ids.map((id) => ({ id, s: { ...base }, act: P.get('act'), label: '' }));
+for (const e of P.getAll('each')) { const [k, vs] = e.split(':'); vs.split(',').forEach((v, i) => { const c = cells[i]; if (!c) return; c.label = (c.label ? c.label + ' ' : '') + v; if (k === 'hold' || k === 'act') c[k] = v; else c.s[k] = isNaN(+v) ? v : +v; }); }
 if (base.gait && !base.speed) for (const c of cells) c.s.speed = SPEED[base.gait] || 1.3;
 
-const figs = await Promise.all(cells.map((c) => cast.create(c.id, { hero: !sheet || view === 'face' })));
+const figs = await Promise.all(cells.map((c) => cast.create(c.id, { hero: !sheet || view === 'face' || view === 'bust' || P.has('hero'), hairColor: P.get('hc') || undefined, ghost: P.has('ghost') })));
+if (P.has('lod')) for (const f of figs) f.cast.lodK = num('lod', 1); else if (sheet) for (const f of figs) f.cast.lodK = 100;
 const gap = num('gap', view === 'face' ? 3 : 2.2);
-figs.forEach((f, i) => { f.root.position.set((i - (figs.length - 1) / 2) * (sheet ? 6 : gap), 0, 0); f.root.rotation.y = num('yaw', 0); R.world.add(f.root); if (P.get('hold')) f.hold(P.get('hold')); });
+figs.forEach((f, i) => { f.root.position.set((i - (figs.length - 1) / 2) * (sheet ? 6 : gap), 0, 0); f.root.rotation.y = num('yaw', 0); R.world.add(f.root); const h = cells[i].hold || P.get('hold'); if (h) f.hold(h); });
+figs.forEach((f, k) => f.update(0, cells[k].s));
+if (figs.some((f) => Object.keys(f.slots).length)) for (let i = 0; i < 100 && figs.some((f) => Object.values(f.slots).some((s) => !s.obj)); i++) await new Promise((r) => setTimeout(r, 50));
 let crowd = null;
 if (P.has('crowd')) { crowd = await cast.crowd(num('crowd', 10), { area: [-8, -8, 8, 4], seed: 3, kind: P.get('kind') || 'street', exact: true }); R.world.add(crowd.root); }
 if (/^sit/.test(base.pose || '') && !sheet) for (const f of figs) { const b = R.box(0.45, 0.45, 0.45, 'wood'); b.position.set(f.root.position.x, 0.225, -0.05); R.world.add(b); }
@@ -53,10 +58,12 @@ await R.endSet();
 let t = 0;
 const cam = R.camera;
 function frame(f, aspect) {
-  const yaw = { side: 1.57, back: 3.14, three: 0.6, left: -0.6 }[P.get('ang') || view] ?? num('ang', view === 'face' ? 0.25 : 0.35);
+  const angs = P.get('angs')?.split(',').map(Number);
+  const yaw = angs ? angs[figs.indexOf(f) % angs.length] : { side: 1.57, back: 3.14, three: 0.6, left: -0.6 }[P.get('ang') || view] ?? num('ang', view === 'face' ? 0.25 : 0.35);
   let c, d;
-  if (view === 'face' || view === 'bust') { c = f.bone('head'); c.y -= view === 'bust' ? 0.15 : 0.03; d = (view === 'bust' ? 1.5 : 0.75) * num('zoom', 1); cam.fov = 30; }
-  else { const h = Math.max(f.height, 1.5); c = f.root.position.clone(); c.y += h * 0.52; if (/float|hang/.test(f.curName)) c.y += 0.4; if (/lie/.test(f.curName) || f.acting?.hold) c.y = 0.5; d = h * 2.5 * num('zoom', 1); cam.fov = 30; }
+  if (view === 'hand') { c = f.bone('handR'); d = 1.2 * num('zoom', 1); cam.fov = 30; }
+  else if (view === 'face' || view === 'bust') { c = f.bone('head'); c.y -= view === 'bust' ? 0.15 : 0.03; d = (view === 'bust' ? 1.5 : 0.75) * num('zoom', 1); cam.fov = 30; }
+  else { const h = Math.max(f.height, 1.5); c = f.root.position.clone(); c.y += h * num('cy', 0.52); if (/float|hang/.test(f.curName)) c.y += 0.4; if (/lie/.test(f.curName) || f.acting?.hold) c.y = 0.5; d = h * 2.5 * num('zoom', 1); cam.fov = 30; }
   cam.aspect = aspect; cam.near = 0.05; cam.position.set(c.x + Math.sin(yaw) * d, c.y + d * num('el', 0.08), c.z + Math.cos(yaw) * d); cam.lookAt(c); cam.updateProjectionMatrix();
 }
 function wide() {
@@ -69,7 +76,7 @@ function wide() {
 }
 function step(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) { t += dt; figs.forEach((f, k) => f.update(dt, cells[k].s)); crowd?.update(dt, { frozen: window.frozen ?? P.has('frozen') }); } }
 function draw() {
-  if (!sheet) { R.render({ dt: 1 / 30, time: t, post: {}, focus: 4, aperture: 0 }); return; }
+  if (!sheet) { for (let i = 0; i < (real && !live ? 4 : 1); i++) R.render({ dt: 1 / 30, time: t, post: {}, focus: 4, aperture: 0, cut: real && !live }); return; }
   const n = figs.length, cols = num('cols', Math.ceil(Math.sqrt(n * innerWidth / innerHeight * (view === 'face' ? 1 : 0.7)))), rows = Math.ceil(n / cols), r = R.renderer;
   const W = r.domElement.width, H = r.domElement.height, w = W / cols, h = H / rows, lab = document.getElementById('labels'); lab.innerHTML = '';
   r.setScissorTest(true);
@@ -95,7 +102,7 @@ if (live) {
   sel('pose', V.POSES, (v) => each((s) => (s.pose = v))); sel('act', V.ACTS, (v) => each((s, f) => v && f.act(v, { hold: false })));
   sel('gait', V.GAITS, (v) => each((s) => { s.gait = v; s.speed = v ? SPEED[v] : 0; s.gaitForce = true; })); sel('mood', V.MOODS, (v) => each((s) => (s.mood = v)));
   sel('hold', V.HELD, (v) => each((s, f) => f.hold(v)));
-  for (const k of ['talk', 'asleep', 'tune', 'wet', 'wind', 'tremble']) { const b = document.createElement('button'); b.textContent = k; b.onclick = () => { each((s) => (s[k] = s[k] ? 0 : 1)); if (k === 'asleep') window.frozen = !window.frozen; }; ui.appendChild(b); }
+  for (const k of ['talk', 'asleep', 'tune', 'wet', 'wind', 'tremble', 'fade']) { const b = document.createElement('button'); b.textContent = k; b.onclick = () => { each((s) => (s[k] = s[k] ? 0 : k === 'fade' ? 0.45 : 1)); if (k === 'asleep') window.frozen = !window.frozen; }; ui.appendChild(b); }
   let last = performance.now();
   const loop = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!window.paused) { step(1, dt); draw(); } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 }

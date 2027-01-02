@@ -17,11 +17,13 @@ Characters, faces, costumes and most animation were made for this game. They bui
 
 From the MakeHuman community asset packs, refitted, reshaped and recoloured.
 
+- elvs_50s_updo by Elvaerwyn. Creative Commons Attribution (CC BY), via static.makehumancommunity.org/assets/assetpacks/hair02.html. http://www.makehumancommunity.org/node/2001
 - elvs_maxwell_hair by Elvaerwyn. Creative Commons Attribution (CC BY), via static.makehumancommunity.org/assets/assetpacks/hair02.html. http://www.makehumancommunity.org/node/1639
+- elvs_short_daisy_hair by Elvaerwyn. Creative Commons Attribution (CC BY), via static.makehumancommunity.org/assets/assetpacks/hair02.html. http://www.makehumancommunity.org/node/1860
 - elvs_wavy_bob by Elvaerwyn. Creative Commons Attribution (CC BY), via static.makehumancommunity.org/assets/assetpacks/hair02.html. http://www.makehumancommunity.org/node/1551
+- ponytail01 by MakeHuman team. CC0. http://www.makehumancommunity.org
+- rehmanpolanski_hair_bun_brown by RehmanPolanski. CC0. http://www.makehumancommunity.org/node/2477
 - short02 by MakeHuman team. CC0. http://www.makehumancommunity.org
-- short04 by MakeHuman team. CC0. http://www.makehumancommunity.org
-- toigo_curled_under_bob by MargaretToigo. CC0. http://www.makehumancommunity.org/node/1677
 
 ## Cloth
 
