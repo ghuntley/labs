@@ -1,7 +1,7 @@
 // Skinned characters: clip blending, head tracking, faces and cloth sway.
 import * as THREE from '../gfx/three.js';
 import { pack, hold, letGo, tex, once, using, draws, depsOf, bytes, forget, cached } from '../gfx/assets.js';
-import { fabric, G, VOL_PARS, IND_PARS, INDIRECT, matQuality, TIERS } from '../gfx/materials.js';
+import { fabric, G, VOL_PARS, IND_PARS, INDIRECT, matQuality, TIERS, RIG_PARS, RIG_SKIN, SHAPE } from '../gfx/materials.js';
 import { T as TUNE } from '../core/tuning.js';
 import { FACES } from '../core/moods.js';
 import { fileFor, ALIAS2, MORE_POSES, GRIP } from './roster.js';
@@ -76,7 +76,7 @@ function geometry(d, p, morphs) {
 }
 
 export const actorQuality = { simple: false, morphs: true, shadows: true };
-const shared = { uRim: { value: new THREE.Color(0, 0, 0) }, uFill: { value: new THREE.Color(0, 0, 0) }, uFillK: { value: 0.5 } };
+const shared = { uRim: { value: new THREE.Color(0, 0, 0) }, uRim2: { value: new THREE.Color(0, 0, 0) }, uFill: { value: new THREE.Color(0, 0, 0) }, uFillK: { value: 0.5 }, uKey: { value: 0 } };
 export const actorLight = shared;
 
 // Skin scatters red light past the terminator; cloth takes a soft sheen and a fine weave; eyes stay wet.
@@ -117,7 +117,8 @@ function skinShader(m, kind, o = {}) {
         vAE = (uBake * e.x + uBake2 * e.y) * uFillK; vAL = texture(tDir, q).xyz * 2.0 - 1.0; }`);
     let f = s.fragmentShader.replace('#include <common>', `#include <common>
       ${far ? 'uniform sampler2D tHead, tHair; varying float vSlot;' : ''}
-      uniform vec3 uRim; uniform vec3 uFill; uniform vec4 uWear; uniform float uAmb, uWet; uniform sampler2D tWeave, tH;
+      ${RIG_PARS}
+      uniform vec3 uRim, uRim2; uniform float uKey; uniform vec3 uFill; uniform vec4 uWear; uniform float uAmb, uWet; uniform sampler2D tWeave, tH;
       varying vec3 vAW; varying vec3 vAE; varying vec3 vAL; varying float vSkin; varying float vLow; varying float vHol;`)
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${IND_PARS}\n${SKIN_DIRECT}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness; float aAO = 1.0; vec3 pk = vec3(0.5, 0.5, roughness); vec2 weave = vec2(0.0);
@@ -146,8 +147,14 @@ function skinShader(m, kind, o = {}) {
           ${hair ? 'material.specularColor *= 0.5; material.specularF90 = 0.4;' : o.locks ? 'material.specularColor *= 1.0 - 0.5 * lockK; material.specularF90 *= 1.0 - 0.6 * lockK;' : ''} }`)
       .replace('#include <lights_fragment_end>', `vec3 gP = vAW; vec3 gL = vAL; float gAO = aAO * mix(0.6, 1.0, smoothstep(0.0, 0.7, vLow));
         vec3 gE = vAE + uFill * PI * (uWear.y > 0.5 ? 1.0 : 0.0);
+        { vec3 gE0 = gE; ${SHAPE} gE = mix(gE0, gE, 0.5); }
         ${INDIRECT}
         #include <lights_fragment_end>
+        ${RIG_SKIN}
+        // a soft key from beside the lens, so that faces read in a dim room; it fades where the room is bright enough
+        if (uKey > 0.0) { float kk = saturate(dot(normal, normalize(vec3(-0.45, 0.5, 0.75))) * 0.7 + 0.3);
+          vec3 kl = gE * RECIPROCAL_PI + uFill; float kn = 1.0 / (1.0 + dot(kl, vec3(0.3, 0.6, 0.1)) * 4.0);
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * (kl * 0.8 + 0.02) * kn * kk * uKey; }
       { float fr = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);
         if (uWear.y < 0.5) reflectedLight.indirectDiffuse += diffuseColor.rgb * uFill * (0.6 + 0.4 * normal.y);
         ${o.hollow ? `if (vHol > 0.0) { // shaded once, and never quite black: a share of the light on the face finds its way in
@@ -156,7 +163,9 @@ function skinShader(m, kind, o = {}) {
           reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * inK * 1.3 + diffuseColor.rgb * vec3(0.05, 0.04, 0.04) * vHol; }` : ''}
         // rim: strongest on the side the key light comes from
         vec3 wN = inverseTransformDirection(normal, viewMatrix); float side = uWear.y > 0.5 ? 0.5 + 0.8 * saturate(dot(wN, vAL) + 0.3) : 1.0;
-        reflectedLight.indirectDiffuse += uRim * fr * side * (0.35 + diffuseColor.rgb) + gE * RECIPROCAL_PI * fr * fr * 0.3 * side * (0.3 + diffuseColor.rgb); }`);
+        // the second rim comes from the other side of the frame
+        vec3 rim = uRim * (0.5 + 0.5 * saturate(0.5 - normal.x)) + uRim2 * saturate(normal.x * 1.2 + 0.1);
+        reflectedLight.indirectDiffuse += rim * fr * side * (0.35 + diffuseColor.rgb) + gE * RECIPROCAL_PI * fr * fr * 0.3 * side * (0.3 + diffuseColor.rgb); }`);
     if (far) f = f.replace('#include <map_fragment>', `if (vSlot < 0.5) diffuseColor *= texture2D(map, vMapUv);
         else if (vSlot < 1.5) diffuseColor *= texture2D(tHead, vMapUv);
         else if (vSlot < 2.5) { diffuseColor *= texture2D(tHair, vMapUv); if (diffuseColor.a < 0.35) discard; }
@@ -175,7 +184,7 @@ export function trimActors(keep, max = 16) {
   for (const id of gone) {
     used.delete(id); 
     for (const k of cached(`a:${id}:`)) {
-      once(k).then(a => { a.gone = true; if (a.far) { a.far.g.dispose(); a.far.m.dispose(); } if (a.far) { a.far.g.dispose(); a.far.m.dispose(); } for (const p of a.parts) { p.g.dispose(); if (p.kind !== 'cloth' && p.kind !== 'kit') { letGo(p.m.map); letGo(p.m.normalMap); } p.m.dispose(); } }).catch(() => {});
+      once(k).then(a => { a.gone = true; if (a.far) { a.far.g.dispose(); a.far.m.dispose(); } for (const p of a.parts) { p.g.dispose(); if (p.kind !== 'cloth' && p.kind !== 'kit') { letGo(p.m.map); letGo(p.m.normalMap); } p.m.dispose(); } }).catch(() => {});
       forget(k);
     }
   }

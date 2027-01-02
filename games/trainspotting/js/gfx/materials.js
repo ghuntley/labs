@@ -20,6 +20,12 @@ export const G = {
   uBounce: U(new THREE.Color(0, 0, 0)), uRimL: U(new THREE.Color(0, 0, 0)),
   uProbe: U(new THREE.Vector4(0, 0, 0, 0)), // centre, and 1 when a probe of the room is bound
   uProbeLo: U(new THREE.Vector3()), uProbeHi: U(new THREE.Vector3()), uProbeE: U(new THREE.Vector3(1, 1, 1)), uFillL: U(new THREE.Vector3()),
+  // staged light (see staging.js). uRig: mode (1 floodlights, 2 club, 3 under water, 4 passing lamps), strength, clock, spare
+  uRig: U(new THREE.Vector4()), uRigA: U(new THREE.Vector4()), uRigB: U(new THREE.Vector4()),
+  uRigC: U(new THREE.Color(0, 0, 0)), uRigD: U(new THREE.Color(0, 0, 0)), uRigE: U(new THREE.Color(0, 0, 0)),
+  uRigP: U([0, 1, 2, 3].map(() => new THREE.Vector4())), uRigK: U([0, 1, 2, 3].map(() => new THREE.Color(0, 0, 0))),
+  uGrime: U(0), uRain: U(0), uShape: U(new THREE.Vector4(0, 1, 0, 0)), // deepening of dim corners, the level left alone, spare, spare
+  uPull: U(new THREE.Vector4(0, -1, 0, 1)), uPullB: U(new THREE.Vector4()), // stretching a room: direction, start, scale | middle, squeeze, breathe, clock
 };
 // 0 flat shading for automated tests, 1 low, 2 medium, 3 high
 export const matQuality = { level: 3 };
@@ -105,6 +111,114 @@ export const INDIRECT = `
 #endif
 `;
 
+// Light staged for a scene and worked out per pixel, shared by every lit surface and every figure.
+export const CAUSTIC = `
+vec2 chash(vec2 p){ p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+// A web of focused light: the borders between drifting cells.
+float caustic(vec2 p, float t){
+  p.x += sin(p.y * 1.9 + t * 0.9) * 0.25; p.y += sin(p.x * 2.3 - t * 0.7) * 0.25;
+  vec2 i = floor(p), f = p - i; float d1 = 8.0, d2 = 8.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), h = chash(i + g);
+    vec2 o = g + 0.5 + 0.4 * vec2(sin(t + 6.283 * h.x), cos(t * 0.8 + 6.283 * h.y)) - f; float d = dot(o, o);
+    if (d < d1) { d2 = d1; d1 = d; } else d2 = min(d2, d); }
+  float e = sqrt(d2) - sqrt(d1); return exp(-e * 7.0) * (0.6 + 0.4 * sin(p.x * 1.3 + p.y * 0.9 + t)); }
+`;
+export const RIG_PARS = `
+uniform vec4 uRig, uRigA, uRigB, uShape; uniform vec3 uRigC, uRigD, uRigE; uniform vec4 uRigP[4]; uniform vec3 uRigK[4];
+${CAUSTIC}
+float rigMod = 1.0;
+float righ(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+// Irradiance arriving at P on a surface facing N. wrap softens the falloff round figures.
+vec3 rigLight(vec3 P, vec3 N, float wrap){
+  float mode = uRig.x, t = uRig.z; vec3 E = vec3(0.0);
+  if (mode < 1.5) { // floodlights on four masts, aimed at the middle of the ground
+    vec2 o = (P.xz - uRigA.xy) / uRigA.zw; float inside = 1.0 - smoothstep(0.85, 1.5, length(max(abs(o) - 0.55, 0.0) * 2.0));
+    for (int i = 0; i < 4; i++) { vec3 L = uRigP[i].xyz - P; float d = length(L); L /= d;
+      float aim = smoothstep(0.6, 0.97, dot(-L, normalize(vec3(uRigA.x, 0.0, uRigA.y) - uRigP[i].xyz)));
+      E += uRigK[i] * saturate((dot(N, L) + wrap) / (1.0 + wrap)) * mix(0.2, 1.0, aim) * uRigP[i].w / (1.0 + d * d * 0.004); }
+    E = E * mix(0.3, 1.0, inside) + uRigC * inside * (0.6 + 0.4 * N.y);
+    if (wrap > 0.0) { // players: one firm key over the lens's shoulder models them, so that they read from afar
+      vec3 V = normalize(cameraPosition - P); vec3 K = normalize(vec3(V.x - V.z * 0.6, 0.9, V.z + V.x * 0.6));
+      E = E * uRigB.x + uRigD * saturate(dot(N, K) * 0.75 + 0.25) * mix(0.5, 1.0, inside); }
+    else rigMod = 1.0 - uRigB.y * step(0.5, fract((P.z - uRigA.y) / 8.0)) * inside * step(0.8, N.y) * step(P.y, 0.1); // the lie of the turf in bands
+  } else if (mode < 2.5) { // coloured lamps sweeping a dance floor, and flecks off a mirror ball
+    for (int i = 0; i < 4; i++) { vec3 L = uRigP[i].xyz - P; float d = length(L); L /= d;
+      float f = float(i); vec3 to = vec3(uRigA.x + sin(t * (0.7 + f * 0.13) + f * 2.1) * uRigA.z, 0.0, uRigA.y + cos(t * (0.55 + f * 0.11) + f * 1.3) * uRigA.w);
+      vec3 A = normalize(to - uRigP[i].xyz); float c = dot(-L, A);
+      float spot = smoothstep(0.93, 0.975, c);
+      vec3 X = normalize(cross(A, vec3(0.0, 0.0, 1.0))), Y = cross(X, A); vec2 g = vec2(dot(-L, X), dot(-L, Y)) * 14.0;
+      float gobo = 0.55 + 0.45 * smoothstep(0.2, 0.8, sin(atan(g.y, g.x) * 6.0 + t * 1.5 + f) * 0.5 + 0.5);
+      E += uRigK[i] * (spot * mix(gobo, 1.0, wrap * 2.0) + smoothstep(0.6, 1.0, c) * 0.1) * saturate((dot(N, L) + wrap) / (1.0 + wrap)) * uRigP[i].w; }
+    E *= 1.0 - wrap * 1.5;
+    if (uRigB.w > 0.0) { vec3 r = P - uRigB.xyz; float rl = length(r); r /= rl; float a = atan(r.z, r.x) + t * 0.25;
+      vec2 g = vec2(a * 9.0, asin(clamp(r.y, -1.0, 1.0)) * 9.0); vec2 id = floor(g); float h = righ(id);
+      vec2 q = fract(g) - 0.5 - (vec2(h, fract(h * 7.3)) - 0.5) * 0.5;
+      E += uRigD * step(0.72, h) * (1.0 - smoothstep(0.08, 0.2, length(q))) * uRigB.w * saturate(dot(N, -r) + wrap); }
+    // a slow wash of two colours across the room
+    float w = sin(dot(P.xz - uRigA.xy, vec2(0.35, 0.25)) + t * 0.8) * 0.5 + 0.5;
+    E += mix(uRigC, uRigE, w) * (0.45 + 0.55 * dot(N, normalize(vec3(cos(t * 0.5), 0.6, sin(t * 0.5))))) * (1.0 - wrap);
+  } else if (mode < 3.5) { // caustics thrown down through moving water
+    float depth = max(uRigA.x - P.y, 0.0); vec2 q = P.xz + uRigA.zw * depth;
+    float far = 1.0 - smoothstep(20.0, 50.0, length(P - cameraPosition));
+    float c = far > 0.0 ? caustic(q * uRigA.y + P.y * 0.3, t) : 0.0;
+    float ck = far * saturate(N.y * 0.8 + 0.25 + wrap) * exp(-depth * uRigB.x);
+    // light gathered into the web is taken from between its strands
+    rigMod = mix(1.0, 0.8 + c * 1.3, saturate(ck * uRigB.y * uRig.y));
+    E = uRigC * (c * ck) + uRigD * (0.5 + 0.5 * N.y);
+  } else { // lamps going by outside a vehicle: bars of window light sliding along the cabin
+    float s = P.z * uRigA.x + uRig.w + abs(P.x - uRigA.y) * 0.6 + P.y * 0.5;
+    float u = fract(s / uRigA.z), id = floor(s / uRigA.z);
+    float bar = smoothstep(0.0, 0.1, u) * (1.0 - smoothstep(0.22, 0.38, u));
+    float side = righ(vec2(id, 3.0)) > 0.5 ? 1.0 : -1.0;
+    vec3 L = normalize(vec3(side, 0.7, (0.25 - u) * 3.0 * uRigA.x));
+    float box = step(abs(P.x - uRigA.y), uRigB.x) * step(P.y, uRigB.y) * step(-0.1, P.y) * step(uRigB.z, P.z) * step(P.z, uRigB.w);
+    E = mix(uRigC, uRigD, step(0.75, righ(vec2(id, 9.0)))) * bar * box * saturate((dot(N, L) + wrap + 0.2) / (1.2 + wrap)) * (1.0 - wrap * 1.2);
+  }
+  return E * uRig.y;
+}
+`;
+// After the built-in lights. Expects gP and gAO.
+const rigApply = wrap => `if (uRig.x > 0.5) { vec3 rN = inverseTransformDirection(normal, viewMatrix); vec3 rE = rigLight(gP, rN, ${wrap});
+  reflectedLight.directDiffuse *= rigMod; reflectedLight.indirectDiffuse *= rigMod;
+  #ifdef STANDARD
+  reflectedLight.directDiffuse += rE * material.diffuseColor * RECIPROCAL_PI * mix(1.0, gAO, 0.6);
+  reflectedLight.directSpecular += rE * material.specularColor * RECIPROCAL_PI * (1.5 - material.roughness) * gAO;
+  #else
+  reflectedLight.directDiffuse += rE * diffuseColor.rgb * RECIPROCAL_PI * gAO;
+  #endif
+}`;
+export const RIG = rigApply('0.0'), RIG_SKIN = rigApply('0.35');
+
+// Deepens the dim parts of a room and lifts the lit ones, for a harder, more modelled light.
+export const SHAPE = `if (uShape.x > 0.0) { float sl = dot(gE, vec3(0.3, 0.6, 0.1)) / uShape.y; gE *= mix(1.0, clamp(pow(max(sl, 0.02), 0.6), 0.55, 1.2), uShape.x); }`;
+
+// Draws a room out along one direction beyond a line across it. Every built-in material takes part (see installFog).
+export const PULL_PARS = `uniform vec4 uPull, uPullB;
+vec3 roomPull(vec3 p){
+  if (uPull.w <= 0.0 || uPull.w == 1.0) return p;
+  vec2 d = uPull.xy, s = vec2(-d.y, d.x); float a = dot(p.xz, d) - uPull.z, b = dot(p.xz, s);
+  if (a <= 0.0) return p;
+  float k = uPull.w - 1.0, e = smoothstep(0.0, 1.5, a) * clamp(k, 0.0, 1.0);
+  float w = uPullB.z * e * sin(a * 1.7 - uPullB.w * 2.0);
+  float c = uPullB.x; b = c + (b - c) * (1.0 - uPullB.y * e * smoothstep(0.0, 4.0, a) + w);
+  p.y += (p.y - 1.2) * w;
+  p.xz = d * (uPull.z + a * uPull.w) + s * b; return p; }
+`;
+
+// Where rain stands on hard ground. Shared with the reflections in post.js.
+export const PUDDLE = `
+float puddleAt(sampler2D nz, vec2 p, float wet){ float n = texture2D(nz, p * 0.09).g * 0.65 + texture2D(nz, p * 0.31 + 0.37).b * 0.35;
+  return smoothstep(0.64 - wet * 0.1, 0.7 - wet * 0.1, n) * min(1.0, wet * 1.5); }
+`;
+export const RIPPLE = `
+vec2 ripple(vec2 p, float t){ vec2 o = vec2(0.0);
+  for (int i = 0; i < 2; i++) { vec2 g = p * (3.0 + float(i) * 1.7) + float(i) * 7.1; vec2 id = floor(g); float h = righ(id);
+    float ph = fract(t * 1.3 + h * 7.0); vec2 q = fract(g) - 0.5 - (vec2(fract(h * 13.0), fract(h * 29.0)) - 0.5) * 0.4; float r = length(q);
+    float ring = sin((r - ph * 0.35) * 60.0) * (1.0 - smoothstep(0.0, 0.08, abs(r - ph * 0.35))) * (1.0 - ph);
+    o += q / max(r, 1e-3) * ring; }
+  return o; }
+`;
+
 // Height fog with sun in-scattering, shared by every lit material.
 export const FOG_PARS = `
 #ifdef USE_FOG
@@ -137,7 +251,21 @@ vFogDepth = - mvPosition.z; vFogW = (mvPosition.xyz - vec3(0.0)) * mat3(viewMatr
   float s = pow(max(dot(rd, fogSunDir), 0.0), 6.0);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor + fogSun * s, f); }
 #endif`;
-  for (const k in THREE.ShaderLib) Object.assign(THREE.ShaderLib[k].uniforms, fogU);
+  THREE.ShaderChunk.common += `\n${PULL_PARS}`;
+  THREE.ShaderChunk.project_vertex += `
+if (uPull.w > 0.0 && uPull.w != 1.0) {
+  vec4 pw = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+  pw = instanceMatrix * pw;
+  #endif
+  pw = modelMatrix * pw;
+  #ifdef USE_SKINNING
+  vec3 po = modelMatrix[3].xyz; pw.xyz += roomPull(po) - po; // a body travels whole
+  #else
+  pw.xyz = roomPull(pw.xyz);
+  #endif
+  mvPosition = viewMatrix * pw; gl_Position = projectionMatrix * mvPosition; }`;
+  for (const k in THREE.ShaderLib) Object.assign(THREE.ShaderLib[k].uniforms, fogU, PULL_U);
   const add = THREE.Object3D.prototype.add;
   THREE.Object3D.prototype.add = function (...objs) {
     for (const o of objs) o?.traverse?.(c => { if (c.material) [].concat(c.material).forEach(linkFog); });
@@ -145,6 +273,7 @@ vFogDepth = - mvPosition.z; vFogW = (mvPosition.xyz - vec3(0.0)) * mat3(viewMatr
   };
 }
 export const fogU = { fogX: { value: new THREE.Vector4(0, 0.05, 0, 1) }, fogSun: { value: new THREE.Color() }, fogSunDir: { value: new THREE.Vector3(0, 1, 0) } };
+const PULL_U = { uPull: G.uPull, uPullB: G.uPullB };
 
 // three clones ShaderLib uniforms per material; re-link ours so one write updates all.
 export function linkFog(m) {
@@ -152,7 +281,7 @@ export function linkFog(m) {
   m.userData.fogLinked = true;
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m);
   const k0 = m.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? prev.toString() : key();
-  m.onBeforeCompile = (s, r) => { Object.assign(s.uniforms, fogU); prev.call(m, s, r); };
+  m.onBeforeCompile = (s, r) => { Object.assign(s.uniforms, fogU, PULL_U); prev.call(m, s, r); };
   m.customProgramCacheKey = () => k0;
   return m;
 }
@@ -171,16 +300,18 @@ export function patch(m, { key = '', vert = '', vhead = '', frag = '', fhead = '
       ${vol ? `if (uWear.w > 0.5) { vec3 q = volAt(vWPos + inverseTransformDirection(transformedNormal, viewMatrix) * 0.25);
         vLDir = texture(tDir, q).xyz * 2.0 - 1.0;
         if (vBake.y + vBake.z <= 0.0) vBake.yz = texture(tVol, q).xy * vBake.x; }` : ''} }`);
-    let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${COMMON}\n${fhead}`)
+    let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${COMMON}\n${RIG_PARS}\n${fhead}`)
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${IND_PARS}`);
     f = f.replace('#include <color_fragment>', `#include <color_fragment>\n${frag}`);
     f = f.replace('#include <lights_fragment_end>', `vec3 gP = vWPos; vec3 gE = uBake * vBake.y + uBake2 * vBake.z; vec3 gL = vLDir; float gAO = vBake.x;
+      ${SHAPE}
       ${pre}
       ${INDIRECT}
       #include <lights_fragment_end>
       #ifndef STANDARD
       reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * gAO * uAmb + diffuseColor.rgb * gE * RECIPROCAL_PI;
       #endif
+      ${RIG}
       ${light}`);
     s.fragmentShader = f;
   };
@@ -212,11 +343,12 @@ void RE_Direct_X(const in IncidentLight directLight, const in vec3 geometryPosit
 `;
 export const LIGHTS_BEGIN = () => THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', 'gSun = true;\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )');
 
-const WET = new Set(['road', 'asphalt', 'cobble', 'paving', 'mud', 'path', 'slab']);
+const WET = new Set(['road', 'asphalt', 'cobble', 'paving', 'mud', 'path', 'slab', 'concretefloor', 'flag']);
 const OUTDOOR = new Set(['ground', 'tar', 'stone', 'roof', 'thatch', 'bark', 'plaster', 'turf']);
 
 const SURF_PARS = `
-uniform sampler2D tH, tGrime, tWeather; uniform vec4 uS0, uS1, uS2, uS3, uK, uF; uniform vec3 uAvg;
+uniform sampler2D tH, tGrime, tWeather; uniform vec4 uS0, uS1, uS2, uS3, uK, uF; uniform vec3 uAvg; uniform float uGrime, uRain;
+${PUDDLE}${RIPPLE}
 // What differs between surfaces travels in uniforms, so that they share a handful of programs.
 // uK: plain finish, metalness map, cavity, dullness of the specular. uS3.z: kind. uF: broad variation, moss, seams, puddles.
 #define K_STONE 1.0
@@ -227,6 +359,7 @@ uniform sampler2D tH, tGrime, tWeather; uniform vec4 uS0, uS1, uS2, uS3, uK, uF;
 #define K_CAR 6.0
 #define K_BARK 7.0
 #define K_GLAZE 8.0
+#define K_TURF 9.0
 bool isK(float k){ return abs(uS3.z - k) < 0.5; }
 varying vec4 vEdge;
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
@@ -310,6 +443,7 @@ function surfAge(o) {
     vec3 we = texture2D(tWeather, wUV * vec2(0.21, 0.16)).rgb;
     float broad = texture2D(uNoise, wUV * 0.047 + 0.11).r;
     float neglect = uWear.x, inside = uWear.y;
+    float dirt = uGrime * (0.35 + neglect) * uS1.w;
     float up = smoothstep(0.5, 0.9, wN.y), wall = 1.0 - smoothstep(0.3, 0.7, an.y);
     float cav = (1.0 - sAO) * uK.z; float crest = uK.y > 0.5 ? sH : hm.b;
 
@@ -330,13 +464,22 @@ function surfAge(o) {
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.3, 0.27), dust * 0.35); sRough = mix(sRough, 0.9, dust * 0.6); sMetal *= 1.0 - dust * 0.6;
 
     // weathering
-    float wx = uS1.w * (0.35 + neglect) * mix(1.0, 0.45, inside);
+    float wx = uS1.w * (0.35 + neglect) * mix(1.0, 0.45 + uGrime * 0.5, inside);
     float hgt = vWPos.y - uWear.z;
     float streak = smoothstep(0.45, 0.85, we.r) * wall * wx * (1.0 - inside * 0.8) * smoothstep(0.3, 0.6, broad + 0.1);
     diffuseColor.rgb *= 1.0 - 0.3 * streak; sRough += 0.1 * streak;
     float foot = (1.0 - smoothstep(0.0, 0.4 + we.g * 0.8, hgt)) * wall;
     float grime = saturate(((1.0 - vBake.x) * 1.1 + cav * 0.8) * wx * (0.4 + we.g * 0.8) + foot * wx * 0.6);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.57, 0.5), grime * 0.6); sRough = mix(sRough, 0.95, grime * 0.4);
+    if (dirt > 0.0) { // the grime of a hard-used place: tide marks, nicotine and trodden floors
+      float blot = smoothstep(0.5, 0.85, we.g * 0.55 + broad * 0.35 + we.b * 0.3 - 0.1);
+      float run = smoothstep(0.5, 0.9, we.r) * wall * smoothstep(1.0, 2.6, hgt);
+      float low = (1.0 - smoothstep(0.0, 0.5 + we.g * 0.9, hgt)) * wall;
+      float d = saturate((blot * 0.55 + run * 0.5 + low * 0.6) * dirt) * mix(0.6, 1.0, inside);
+      diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.62, 0.6, 0.57), vec3(0.6, 0.53, 0.42), inside), d); sRough = mix(sRough, 0.9, d * 0.5); }
+    if (isK(K_TURF)) { // a richer green than the sand dressed into it suggests
+      float tl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
+      diffuseColor.rgb = max(mix(vec3(tl), diffuseColor.rgb, 1.3), 0.0) * vec3(0.85, 0.95, 0.85); }
     if (uF.y > 0.5) { float ledge = up * smoothstep(0.4, 0.8, hgt);
     float moss = smoothstep(0.7, 0.9, we.g * 0.5 + broad * 0.25 + cav * 0.5 + foot * 0.35 + ledge * 0.2 + (we.b - 0.5) * 0.3 + (neglect - 0.5) * 0.35) * (1.0 - inside) * uS1.w * max(wall, ledge);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.07, 0.025) * (0.6 + 0.8 * we.b), moss * 0.65); sRough = mix(sRough, 0.95, moss); }
@@ -387,12 +530,13 @@ function surfAge(o) {
         } } }
     }
     if (uF.w > 1.5) { // always wet: broad pools over the soaked grain of the map
-    float wn = texture2D(uNoise, vWPos.xz * 0.23).g; sPud = max(smoothstep(0.68, 0.74, wn + (0.5 - sH) * 0.3), 1.0 - smoothstep(0.08, 0.2, sRough)) * up;
+    sPud = max(puddleAt(uNoise, vWPos.xz, 1.0), 1.0 - smoothstep(0.08, 0.2, sRough)) * up;
     diffuseColor.rgb *= 1.0 - 0.3 * sPud; sRough = mix(sRough, 0.05, sPud); sMap *= 1.0 - sPud; }
-    else if (uWet > 0.0 && uF.w > 0.5) { float wn = texture2D(uNoise, vWPos.xz * 0.08).g;
-    sPud = smoothstep(0.45, 0.6, wn + (0.5 - sH) * 0.15) * uWet * up; float w = max(sPud, uWet * 0.6 * up);
-    diffuseColor.rgb *= 1.0 - 0.45 * w; sRough = mix(sRough, 0.06, min(1.0, sPud * 0.95 + w * 0.3)); sMap *= 1.0 - sPud; }
-    else if (uWet > 0.0) { float w = uWet * (0.35 + 0.5 * up) * (1.0 - sMetal); diffuseColor.rgb *= 1.0 - 0.35 * w; sRough = mix(sRough, 0.25, w * 0.7); }
+    else if (uWet > 0.0 && uF.w > 0.5) {
+    sPud = puddleAt(uNoise, vWPos.xz, uWet) * up; float w = max(sPud, uWet * 0.75 * up);
+    diffuseColor.rgb *= 1.0 - 0.5 * w; sRough = mix(sRough, 0.05, min(1.0, sPud * 0.95 + w * (0.55 + 0.3 * (gr.r - 0.5)))); sMap *= 1.0 - sPud; }
+    else if (uWet > 0.0) { float w = uWet * (0.35 + 0.5 * up + 0.3 * streak) * (1.0 - sMetal); w = min(w, 1.0); diffuseColor.rgb *= 1.0 - 0.35 * w; sRough = mix(sRough, 0.25, w * 0.7); }
+    ${matQuality.level >= 2 ? 'if (uRain > 0.0 && sPud > 0.1 && sDist < 18.0) sMap += ripple(vWPos.xz, uTime) * 0.25 * uRain * sPud * (1.0 - smoothstep(8.0, 18.0, sDist));' : ''}
     // keep reflectance within what real matter returns
     float lmax = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
     if (lmax > 0.7 && sMetal < 0.5) diffuseColor.rgb *= (0.7 + 0.2 * (1.0 - exp(-(lmax - 0.7) / 0.2))) / lmax;
@@ -449,7 +593,7 @@ export function surface(name, { bake = true } = {}) {
     const uniforms = { tH: U(hgt), uAvg: U(new THREE.Vector3(...avg)),
       uS0: U(new THREE.Vector4(S.depth, S.bump, S.rough || 0, S.vary || 0)), uS1: U(new THREE.Vector4(S.tone || 0, S.tile, imp, wx)),
       uS2: U(new THREE.Vector4(wear, wk, sss * (S.kind === 'soft' ? 0.8 : S.kind === 'cloth' ? 0.5 : 0.15), S.f0 || 0.04)),
-      uS3: U(new THREE.Vector4(S.seams?.[0] || 1, S.seams?.[1] || 1, ['', 'stone', 'plaster', 'metal', 'gilt', 'glass', 'car', 'bark', 'glaze'].indexOf(S.kind), scale)),
+      uS3: U(new THREE.Vector4(S.seams?.[0] || 1, S.seams?.[1] || 1, ['', 'stone', 'plaster', 'metal', 'gilt', 'glass', 'car', 'bark', 'glaze', 'turf'].indexOf(S.kind), scale)),
       uK: U(new THREE.Vector4(S.plain ? 1 : 0, S.metalMap ? 1 : 0, S.depth > 0.01 ? 1 : 0.3, dull ? 0.6 : 1)),
       uF: U(new THREE.Vector4(OUTDOOR.has(S.kind) ? 1 : 0, ['stone', 'roof', 'bark', 'plaster'].includes(S.kind) || name === 'thatch' ? 1 : 0, S.seams ? 1 : 0, S.wet || (WET.has(name) ? 1 : 0))),
       uRimK: U(new THREE.Vector2(['cloth', 'bark', 'thatch'].includes(S.kind) ? 1 : 0, sss)) };

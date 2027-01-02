@@ -81,3 +81,20 @@ test('every model in the roster is built', async () => {
   const { BUILT } = await import('../../games/trainspotting/js/cast/roster.js');
   for (const id of MODELS) { assert.ok(BUILT.has(id) && has(`cast/${id}.bin`), `${id} is not built`); const d = await load(`cast/${id}.bin`); for (const k of [d.head, d.body]) if (k) assert.ok(has(`cast/${k}.bin`), `${id} borrows ${k}`); }
 });
+
+test('every promised look, treatment and burst is drawn', async () => {
+  const cues = await import('../../games/trainspotting/js/core/cues.js');
+  const { INSIDE, stockFor } = await import('../../games/trainspotting/js/gfx/looks.js');
+  const { gradeUniforms, applyGrades } = await import('../../games/trainspotting/js/gfx/grades.js');
+  const { BURSTS } = await import('../../games/trainspotting/js/gfx/bursts.js');
+  for (const k of cues.LOOKS) assert.ok(LOOKS[k], `look ${k}`);
+  for (const k of cues.INSIDE) { assert.ok(INSIDE[k], `inside ${k}`); const s = stockFor(LOOKS.night, INSIDE[k]); assert.ok(s.sat > 0 && s.con > 0.8 && s.con < 1.5, k); }
+  const read = f => { const u = gradeUniforms(THREE); applyGrades(u, f, { q: { mat: 2 } }, 0.016); return ['uFxA', 'uFxB', 'uFxC', 'uFxD'].map(k => u[k].value.toArray().join()).join(); };
+  for (const k of cues.GRADES) if (k !== 'stretch') assert.notEqual(read({ [k]: 1 }), read({}), `grade ${k}`);
+  for (const k of cues.BURSTS) {
+    const out = [];
+    BURSTS[k]({ x: 0, y: 1, z: 0, n: 12, s: 1, k: 1, floor: 0, flash: 1, lit: (r, g, b) => [r, g, b], many: Math.round, add: o => out.push(o), soft: o => out.push(o) });
+    assert.ok(out.length >= 6 && out.length < 200, `burst ${k}: ${out.length}`);
+    for (const o of out) assert.ok(o.life > 0 && o.s > 0 && [o.x, o.y, o.z, ...o.c].every(Number.isFinite), `burst ${k}`);
+  }
+});
