@@ -1,18 +1,20 @@
 // WebGL context, quality presets, lighting rig, reflections and post.
 import * as THREE from './three.js';
 import { Post } from './post.js';
-import { U, FACADE, setLook } from './mats.js';
+import { U, FACADE, setLook, refreshShared } from './mats.js';
 import { MOODS, makeSky, setSky } from './sky.js';
 import { texOpts } from './assets.js';
 import { actorLook } from './actors.js';
+import { RIG, LU } from './light-rig.js';
+import { lookFor } from './light-look.js';
 
 // look: surface tier (see relief.js). ao, contact, gi: screen-space occlusion, contact shadow and bounce samples. rays: volumetric light.
 export const QUALITY = {
   min: { name: 'Minimal', look: 0, scale: 0.5, maxPx: 0.3e6, msaa: 0, bloom: 0, ao: 0, rays: 0, flare: 0, blur: 0, shadow: 0, refl: 0, fx: 0.3, detail: 0, aniso: 1, fxaa: false, lights: 2, crowd: 0.3, tex: 256, dens: 0.4 },
-  low: { name: 'Low', look: 1, scale: 0.75, maxPx: 0.9e6, msaa: 0, bloom: 4, ao: 0, rays: 0, flare: 0, blur: 0, shadow: 1024, refl: 0, fx: 0.5, detail: 0, aniso: 2, lights: 3, crowd: 0.5, tex: 512, dens: 0.6 },
-  medium: { name: 'Medium', look: 2, scale: 1, maxPx: 1.5e6, msaa: 0, bloom: 5, ao: 1, contact: 0, gi: 0, rays: 1, flare: 1, blur: 1, dof: 8, shadow: 2048, refl: 0.35, fx: 0.8, detail: 1, aniso: 4, lights: 4, crowd: 0.8, tex: 1024, dens: 0.85 },
-  high: { name: 'High', look: 3, scale: 1, maxPx: 2.3e6, msaa: 4, bloom: 6, ao: 2, contact: 6, gi: 6, rays: 2, flare: 1, blur: 1, dof: 12, shadow: 2048, refl: 0.5, fx: 1, detail: 1, aniso: 8, lights: 6, crowd: 1, tex: 1024, dens: 1 },
-  ultra: { name: 'Ultra', look: 4, scale: 1.25, maxPx: 4.2e6, msaa: 4, bloom: 6, ao: 2, contact: 12, gi: 10, rays: 2, flare: 1, blur: 1, dof: 16, shadow: 4096, refl: 0.7, fx: 1.3, detail: 1, aniso: 16, lights: 8, crowd: 1.3, tex: 1024, dens: 1.2 },
+  low: { name: 'Low', meter: 1, look: 1, scale: 0.75, maxPx: 0.9e6, msaa: 0, bloom: 4, ao: 0, rays: 0, flare: 0, blur: 0, shadow: 1024, refl: 0, fx: 0.5, detail: 0, aniso: 2, lights: 3, crowd: 0.5, tex: 512, dens: 0.6 },
+  medium: { name: 'Medium', meter: 1, look: 2, scale: 1, maxPx: 1.5e6, msaa: 0, bloom: 5, ao: 1, contact: 0, gi: 0, rays: 1, flare: 1, blur: 1, dof: 8, shadow: 2048, refl: 0.35, fx: 0.8, detail: 1, aniso: 4, lights: 4, crowd: 0.8, tex: 1024, dens: 0.85 },
+  high: { name: 'High', meter: 1, look: 3, scale: 1, maxPx: 2.3e6, msaa: 4, bloom: 6, ao: 2, contact: 6, gi: 6, rays: 2, flare: 1, blur: 1, dof: 12, shadow: 2048, refl: 0.5, fx: 1, detail: 1, aniso: 8, lights: 6, crowd: 1, tex: 1024, dens: 1 },
+  ultra: { name: 'Ultra', meter: 1, look: 4, scale: 1.25, maxPx: 4.2e6, msaa: 4, bloom: 6, ao: 2, contact: 12, gi: 10, rays: 2, flare: 1, blur: 1, dof: 16, shadow: 4096, refl: 0.7, fx: 1.3, detail: 1, aniso: 16, lights: 8, crowd: 1.3, tex: 1024, dens: 1.2 },
 };
 export const LEVELS = Object.keys(QUALITY);
 export const HANDHELD = { look: 5, ao: 0, rays: 1 };
@@ -59,6 +61,7 @@ export class Renderer {
     this.level = level; const q = this.q = { ...QUALITY[level] };
     // phones on the middle preset keep the look but shed the costlier passes
     if (level === 'medium' && this.handheld) Object.assign(q, HANDHELD);
+    if (!this.floatOK) q.meter = 0;
     setLook(q.look ?? 0);
     texOpts.max = q.tex; texOpts.aniso = Math.min(q.aniso, this.r.capabilities.getMaxAnisotropy()); texOpts.detail = !!q.detail;
     this.post?.dispose(); this.reflRT?.dispose(); this.reflRT = null;
@@ -68,12 +71,69 @@ export class Renderer {
     U.tRefl.value = this.reflRT?.texture || U.tRefl.value;
     this.r.shadowMap.enabled = !!q.shadow; this.sun.castShadow = !!q.shadow;
     if (q.shadow) { this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04; this.sun.shadow.radius = 2; }
-    for (const l of this.lights) l.removeFromParent();
-    this.lights = Array.from({ length: q.lights }, () => { const l = new THREE.PointLight(0xffffff, 0, 20, 2); l.layers.enableAll(); this.scene.add(l); return l; });
+    this.dropRig();
+    this.makeLights(q.lights);
     this.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
     this.dyn = 1; this.w = 0;
     if (this.mood) this.applyGrade();
     if (this.cssW) this.resize(this.cssW, this.cssH, this.dpr);
+  }
+
+  makeLights(n) {
+    for (const l of this.lights) l.removeFromParent();
+    this.lights = Array.from({ length: n }, () => { const l = new THREE.PointLight(0xffffff, 0, 20, 2); l.layers.enableAll(); this.scene.add(l); return l; });
+  }
+  // Switches the materials between open-air and interior lighting.
+  useRig(on) {
+    if (RIG.on === on && this.rigTier === this.level) return;
+    RIG.on = on; this.rigTier = this.level;
+    // indoors the lamps live in the rig; two spare lights remain for flashes
+    this.makeLights(on ? 2 : this.q.lights);
+    this.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
+    refreshShared();
+  }
+  dropRig() {
+    if (this.rig) { this.rig.dispose(); this.rig = null; if (this.envRT) { this.scene.environment = this.envRT.texture; this.scene.environmentIntensity = this.mood?.env ?? 1; } }
+    LU.uFaceC.value.w = 0; this.useRig(false);
+  }
+  // Called once a set is built. `make` builds its interior rig when this preset affords one.
+  stage(S, make) {
+    this.dropRig(); this.set = S; this.look = lookFor(this.mood.name, S.id, S.inside);
+    this.post.cut = true;
+    if (this.mood) this.light(this.mood);
+    const rig = this.floatOK && S.inside ? make(this.look) : null;
+    if (rig) { this.rig = rig; this.rigTier = null; this.useRig(true); }
+  }
+  // Captures what each room reflects, the first time it is drawn.
+  warmRig() {
+    const G = this.rig; if (!G) return;
+    const added = !G.group.parent; if (added) this.scene.add(G.group);
+    this.placeLights(); G.upload(this.time); this.sun.castShadow = !!this.q.shadow && G.sunIn;
+    if (this.sun.castShadow) this.aimSun();
+    const keep = this.focus.clone();
+    for (const p of G.probes) { this.focus.copy(p.p); this.probeRoom(true); }
+    this.focus.copy(keep); G.cur = null;
+    if (added) this.scene.remove(G.group);
+  }
+  probeRoom(cut) {
+    const G = this.rig, f = this.focus;
+    let best = G.probes[0], bd = Infinity;
+    for (const p of G.probes) { const b = p.box, d = Math.hypot(Math.max(b[0] - f.x, 0, f.x - b[3]), Math.max(b[2] - f.z, 0, f.z - b[5])); if (d < bd) { bd = d; best = p; } }
+    if (!best.rt) {
+      const r = this.r, hidden = [];
+      for (const o of this.scene.children) if (o !== G.group && o !== this.sky && !o.isLight && o.visible) { o.visible = false; hidden.push(o); }
+      for (const o of G.group.children) if ((o === G.people || o.name === 'shafts') && o.visible) { o.visible = false; hidden.push(o); }
+      const pom = U.uPom.value.y, fk = LU.uFaceC.value.w, nb = LU.uBN.value; U.uPom.value.y = 0; LU.uFaceC.value.w = 0; LU.uBN.value = 0;
+      // while capturing, surfaces mirror the traced light alone
+      this.scene.environment = this.envRT.texture; LU.uVolB.value.set(1, 0, LU.uVolB.value.z, 0); LU.uPrb.value.w = 0;
+      r.shadowMap.needsUpdate = true;
+      best.rt = this.pmrem.fromScene(this.scene, 0.03, 0.1, this.cam.far, { position: best.p });
+      for (const o of hidden) o.visible = true;
+      U.uPom.value.y = pom; LU.uFaceC.value.w = fk; LU.uBN.value = nb;
+    } else if (!cut && G.cur && G.cur !== best && bd > 0) best = G.cur;
+    G.cur = best; this.scene.environment = best.rt.texture; this.scene.environmentIntensity = 1;
+    const b = best.box; LU.uPrb.value.set(best.p.x, best.p.y, best.p.z, G.vol.rooms.length ? 1 : 0.5); LU.uPrbA.value.set(b[0], b[1], b[2]); LU.uPrbB.value.set(b[3], b[4], b[5]);
+    LU.uVolB.value.x = Math.max(best.mean, 1e-3); LU.uVolB.value.y = G.look.refl;
   }
 
   resize(w, h, dpr = 1) {
@@ -92,27 +152,31 @@ export class Renderer {
 
   setMood(name, over = {}) {
     const M = { ...MOODS[name], ...over, name };
+    this.dropRig(); this.set = null; this.post.cut = true;
     this.light(M); this.capture();
   }
   // Light the scene from a mood without recapturing its reflections.
   light(M) {
     this.mood = M;
+    const K = this.look = lookFor(M.name, this.set?.id, !!M.inside);
     const el = THREE.MathUtils.degToRad(M.el), az = THREE.MathUtils.degToRad(M.az);
     U.uSunDir.value.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
     setSky(this.sky, M);
     // light from a low sun is lifted a little so shadows stay usable
     this.lightDir = (this.lightDir || new THREE.Vector3()).copy(U.uSunDir.value); if (this.lightDir.y < 0.3) { this.lightDir.y = 0.3; this.lightDir.normalize(); }
-    this.sun.color.set(M.sun); this.sun.intensity = M.sunK; U.uKey.value.copy(this.lightDir);
+    this.sun.color.set(M.sun); this.sun.intensity = M.sunK * K.sun; U.uKey.value.copy(this.lightDir);
     U.uRimW.value.set(M.rim[0], M.rim[1], M.rim[2], M.inside || M.sunK < 2 ? 1.2 : 0.6);
     const fog = new THREE.Color(M.hor).add(new THREE.Color(M.glow).multiplyScalar(M.glowK * 0.5));
     if (M.fogC) fog.set(M.fogC);
-    this.scene.fog.color.copy(fog); this.scene.fog.near = M.fog; this.scene.fog.far = M.fall;
+    this.scene.fog.color.copy(fog); this.scene.fog.near = M.fog * K.fog * (M.inside && this.floatOK && this.level !== 'min' && K.rig !== false ? 0.5 : 1); this.scene.fog.far = M.fall;
     U.uFogSun.value.set(...new THREE.Color(M.sun).multiplyScalar((M.disc ?? 1) * (M.rays ? 0.25 : 0)).toArray());
     this.hemi.color.set(M.inside ? M.sun : M.top).lerp(new THREE.Color(M.hor), 0.6).lerp(new THREE.Color(0xffffff), 0.3);
-    this.hemi.groundColor.set(M.gnd).lerp(new THREE.Color(0x404040), 0.5); this.hemi.intensity = M.amb;
+    this.hemi.groundColor.set(M.gnd).lerp(new THREE.Color(0x404040), 0.5); this.hemi.intensity = M.amb * K.amb;
     U.uFieldP.value.set(M.field, M.fieldH || 7, M.wet, 0);
     FACADE.uNight.value = M.night ?? 1;
-    actorLook.uRim.value.setRGB(...M.rim).multiplyScalar(0.6); actorLook.uFill.value = M.fill ?? (M.inside || M.sunK < 1.5 ? 0.08 : 0.03);
+    const roomy = M.inside && this.level !== 'min' && K.rig !== false;
+    actorLook.uRim.value.setRGB(...M.rim).multiplyScalar(roomy ? 0.25 : 0.6); actorLook.uFill.value = roomy ? 0.01 : M.fill ?? (M.inside || M.sunK < 1.5 ? 0.08 : 0.03);
+    if (roomy) U.uRimW.value.w *= 0.4;
     this.scene.environmentIntensity = M.env;
     this.applyGrade();
   }
@@ -124,9 +188,11 @@ export class Renderer {
     this.envRT = this.pmrem.fromScene(holder, 0.02, 0.1, 200);
     u.uQ.value.x = 0; this.scene.add(this.sky);
     this.scene.environment = this.envRT.texture; this.scene.environmentIntensity = M.env;
+    if (this.rig) { for (const p of this.rig.probes) { p.rt?.dispose(); p.rt = null; } this.warmRig(); }
   }
   applyGrade() {
-    const M = this.mood, g = this.post.grade;
+    const M = this.mood, g = this.post.grade, K = this.look || lookFor(M.name);
+    g.uMeter.value.set(K.target, this.set ? K.meter * (M.inside ? 1 : 0.6) : 0, K.ev, M.exp);
     g.uExp.value = M.exp; g.uBloom.value = Math.min(M.bloom, 0.1) * 0.85;
     g.uShadowTint.value.set(...M.tint[0]); g.uHighTint.value.set(...M.tint[1]);
     g.uLook.value.set(M.sat, M.contrast ?? 1.04, M.vig ?? 0.45, 0.022);
@@ -159,7 +225,7 @@ export class Renderer {
   placeLights() {
     const f = this.focus, n = this.lights.length;
     const near = [];
-    for (const s of this.sources) { const d = (s.x - f.x) ** 2 + (s.z - f.z) ** 2 + (s.y - f.y) ** 2; if (d < 3600 && !s.off) { s.d = d; near.push(s); } }
+    if (!this.rig) for (const s of this.sources) { const d = (s.x - f.x) ** 2 + (s.z - f.z) ** 2 + (s.y - f.y) ** 2; if (d < 3600 && !s.off) { s.d = d; near.push(s); } }
     for (const s of this.extra || []) { s.d = -1; near.push(s); }
     near.sort((a, b) => a.d - b.d);
     for (let i = 0; i < n; i++) {
@@ -198,11 +264,8 @@ export class Renderer {
     return true;
   }
 
-  render(dt = 0) {
-    const r = this.r, cam = this.cam, M = this.mood, g = this.post.grade, fx = this.fx;
-    this.time += dt; U.uTime.value = actorLook.uTime.value = this.time;
-    cam.updateMatrixWorld();
-    // shadow frustum follows the focus, snapped to texels
+  // shadow frustum follows the focus, snapped to texels
+  aimSun() {
     if (this.q.shadow) {
       const R = this.shadowR, sc = this.sun.shadow.camera;
       if (sc.right !== R) { sc.left = sc.bottom = -R; sc.right = sc.top = R; sc.near = 1; sc.far = R * 6; sc.updateProjectionMatrix(); }
@@ -212,9 +275,26 @@ export class Renderer {
       this.sun.target.position.copy(_v); this.sun.position.copy(_v).addScaledVector(this.lightDir, R * 3);
     } else this.sun.position.copy(this.lightDir);
     this.sun.target.updateMatrixWorld(); this.sun.updateMatrixWorld();
+  }
+
+  render(dt = 0) {
+    const r = this.r, cam = this.cam, M = this.mood, g = this.post.grade, fx = this.fx;
+    this.time += dt; U.uTime.value = actorLook.uTime.value = this.time;
+    cam.updateMatrixWorld();
+    this.aimSun();
     this.placeLights();
+    // a jump of the camera is a cut: metering and anything temporal start afresh
+    const cut = this.post.cut || this.lastCam === undefined || cam.position.distanceToSquared(this.lastCam) > 1.5 || cam.getWorldDirection(_w).dot(this.lastDir) < 0.9;
+    (this.lastCam ||= new THREE.Vector3()).copy(cam.position); cam.getWorldDirection(this.lastDir ||= new THREE.Vector3());
+    this.post.cut = cut; this.post.dt = dt;
     r.autoClear = true;
-    const refl = this.reflRT && this.reflY !== null && (M.wet > 0.05 || this.water) && this.renderRefl();
+    if (this.rig) {
+      this.rig.upload(this.time);
+      const sm = this.sun.castShadow; if (!this.rig.sunIn) this.sun.castShadow = false; else this.sun.castShadow = !!this.q.shadow;
+      if (sm !== this.sun.castShadow) this.sun.shadow.needsUpdate = true;
+      this.probeRoom(cut);
+    } else this.sun.castShadow = !!this.q.shadow;
+    const refl = this.reflRT && this.reflY !== null && (this.rig ? M.wet > 0.3 || this.water : M.wet > 0.05 || this.water) && this.renderRefl();
     U.uFieldP.value.w = refl ? 1 : 0;
     r.setRenderTarget(this.post.scene); r.render(this.scene, cam);
     const s = _v.copy(U.uSunDir.value).multiplyScalar(1000).add(cam.position), fwd = cam.getWorldDirection(_w).dot(U.uSunDir.value);
@@ -236,6 +316,10 @@ export class Renderer {
       _v.copy(this.lightDir).transformDirection(inv);
       P.ao.uniforms.uKeyV.value.set(_v.x, _v.y, _v.z, M.sunK > 0.3 ? (M.inside ? 0.35 : 0.45) : 0);
       P.ao.uniforms.uGi.value = V.gi ?? 0.5;
+      if (this.rig) {
+        P.ao.uniforms.uGi.value *= 0.5;
+        if (!this.rig.sunIn) { const k = this.rig.keyDir; if (k) { _v.copy(k).transformDirection(inv); P.ao.uniforms.uKeyV.value.set(_v.x, _v.y, _v.z, 0.3); } else P.ao.uniforms.uKeyV.value.w = 0; }
+      }
     }
     if (!P.rayRT) return;
     const u = P.vol, sm = this.sun.shadow.map, air = V.sun ?? 0;
@@ -245,6 +329,14 @@ export class Renderer {
     const c = this.sun.color; u.uVolSun.value.set(c.r * M.sunK, c.g * M.sunK, c.b * M.sunK, sunOn ? air : 0);
     u.uVolP.value.set(Math.min(60, this.shadowR * 1.8), V.lamps ?? 0, V.outside ?? 1, V.y ?? 0);
     let n = 0;
+    if (V.lamps > 0 && this.rig) for (const l of this.rig.lamps) {
+      if (n >= (this.q.rays > 1 ? 6 : 3)) break;
+      if (l.beam || !l.src || l.src.quiet || l.src.off || !(l.src.k > 0)) continue;
+      const I0 = l.src.k * (l.src.p ?? 30), I = I0 < 10 ? I0 : 10 * Math.sqrt(I0 / 10);
+      _v.set(l.x, l.y, l.z).applyMatrix4(inv);
+      u.uLP.value[n].set(_v.x, _v.y, _v.z, Math.min(l.src.r, 14));
+      u.uLC.value[n].set(l.src.c.r, l.src.c.g, l.src.c.b).multiplyScalar(Math.min(I, 40)); n++;
+    }
     if (V.lamps > 0) for (const l of this.lights) {
       if (n >= (this.q.rays > 1 ? 6 : 3) || l.intensity <= 0 || l.userData.quiet) continue;
       _v.copy(l.position).applyMatrix4(inv);

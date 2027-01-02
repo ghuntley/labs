@@ -4,6 +4,7 @@ import * as THREE from './three.js';
 import { loadTex, texOpts, pool } from './assets.js';
 import { loadDetail, tDetail } from './detail.js';
 import { RELIEF, FORM_V, LOOK, tier, surface, directChunk } from './relief.js';
+import { RIG, LU, rigKey, rigPars, rigDirect, rigIndirect, rigFace } from './light-rig.js';
 export { reliefOf, LOOK } from './relief.js';
 
 const blank = (r, g, b, a = 255) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
@@ -85,6 +86,15 @@ float gOpen = 1.0;
     gOpen = mix(1.0, gOpen, uOccP.y);
   }
 }`;
+// Indoors the traced volume carries bounce and broad occlusion; only the tight contact at the foot of things remains.
+const FIELD_RIG = `float gOpen = 1.0;
+if (uOccP.y > 0.0) {
+  float hy = max(vW.y - uOccP.z, 0.0) / uOccP.w;
+  vec2 ouv = (vW.xz + vWN.xz * 0.12 * uOccP.w - uOcc.xy) * uOcc.zw;
+  gOpen = mix(texture2D(tOcc, ouv).a, 1.0, smoothstep(0.0, OPEN_H * uOccP.w, hy * uOccP.w));
+  gOpen = mix(1.0, gOpen, uOccP.y);
+}`;
+const FACE_PARS = 'uniform vec4 uFace, uFaceC, uFaceD, uKick; uniform vec3 uKickC;\n';
 const OPEN = { ground: '1e4', surf: '0.9', model: '0.35', actor: '0.5', decal: '0.9', leaf: '1.2', facade: '2.0' };
 
 // Patch a standard material. kind: 'surf' | 'ground' | 'model' | 'actor' | 'facade' | 'leaf' | 'decal'
@@ -97,15 +107,28 @@ export function patch(m, kind = 'surf', o = {}) {
   const field = FIELD.replaceAll('OPEN_H', OPEN[kind] || '1.0');
   m.onBeforeCompile = s => {
     prev?.(s);
-    Object.assign(s.uniforms, U, own);
-    const S = build(), sss = !!(o.sss || S?.sss);
+    Object.assign(s.uniforms, U, LU, own);
+    const S = build(), sss = !!(o.sss || S?.sss), rig = RIG.on, body = kind === 'actor' && o.key !== 'flag';
     let v = PARS_V + (S ? FORM_V : '') + (o.vpars || '') + s.vertexShader, f = PARS_F + (S ? S.pars : '') + (o.fpars || '') + s.fragmentShader;
+    const fieldK = rig ? FIELD_RIG.replaceAll('OPEN_H', OPEN[kind] || '1.0') : field;
     if (o.vmain || S) v = v.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (S ? 'vEdge = aEdge; vForm = aForm;\n' : '') + (o.vmain || ''));
     v = v.replace('#include <fog_vertex>', `#include <fog_vertex>
       vW = cameraPosition + (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;
       vWN = inverseTransformDirection(transformedNormal, viewMatrix);`);
     if (sss || S?.shade) f = f.replace('#include <lights_physical_pars_fragment>', directChunk(THREE.ShaderChunk.lights_physical_pars_fragment, { sss, shade: S?.shade }));
-    if (S?.shade) f = f.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/(#if \( NUM_POINT_LIGHTS > 0 \) && defined\( RE_Direct \))/, 'float keepShade = gShade; gShade = 1.0;\n$1').replace(/(#if \( NUM_DIR_LIGHTS > 0 \) && defined\( RE_Direct \))/, 'gShade = keepShade;\n$1'));
+    if (rig) f = f.replace('#include <lights_physical_pars_fragment>', rigPars(body ? 'actor' : 'surf') + '#include <lights_physical_pars_fragment>').replace('float gShade = 1.0;\n', rigPars(body ? 'actor' : 'surf') + 'float gShade = 1.0;\n');
+    if (rig && !S?.shade && sss) f = f.replace('vec4 gSss = vec4(0.0);', rigPars(body ? 'actor' : 'surf') + 'vec4 gSss = vec4(0.0);');
+    if (!rig && body) f = f.replace(sss ? 'vec4 gSss = vec4(0.0);' : '#include <lights_physical_pars_fragment>', FACE_PARS + '$&');
+    if (S?.shade || rig || body) {
+      let L = THREE.ShaderChunk.lights_fragment_begin;
+      if (S?.shade) L = L.replace(/(#if \( NUM_POINT_LIGHTS > 0 \) && defined\( RE_Direct \))/, 'float keepShade = gShade; gShade = 1.0;\n$1').replace(/(#if \( NUM_DIR_LIGHTS > 0 \) && defined\( RE_Direct \))/, 'gShade = keepShade;\n$1');
+      if (rig) {
+        L = L.replace('IncidentLight directLight;', 'IncidentLight directLight;\n' + (S?.shade ? 'float rigShade = gShade; gShade = 1.0;\n' : '') + rigDirect(body ? 'actor' : 'surf', sss) + (S?.shade ? '\ngShade = rigShade;' : ''));
+        L = L.replace(/(getDirectionalLightInfo\( directionalLight, directLight \);)/, '$1 directLight.color *= mix(1.0, uVolB.z, rIn);');
+      } else if (body) L = L.replace('IncidentLight directLight;', 'IncidentLight directLight;\n' + rigFace(true));
+      f = f.replace('#include <lights_fragment_begin>', L);
+      if (rig) f = f.replace('#include <lights_fragment_maps>', rigIndirect(kind));
+    }
     if (S) {
       f = f.replace('#include <map_fragment>', S.pre).replace('#include <color_fragment>', '#include <color_fragment>\n' + S.post)
         .replace('#include <roughnessmap_fragment>', S.rough).replace('#include <metalnessmap_fragment>', S.metal)
@@ -146,9 +169,9 @@ export function patch(m, kind = 'surf', o = {}) {
           radiance = mix(radiance, rr * 1.5, wet * uFieldP.w);
         }
         #endif
-        ${field}
+        ${fieldK}
         #include <lights_fragment_end>`);
-    } else f = f.replace('#include <lights_fragment_end>', field + '\n#include <lights_fragment_end>');
+    } else f = f.replace('#include <lights_fragment_end>', fieldK + '\n#include <lights_fragment_end>');
     f = f.replace('#include <aomap_fragment>', `#include <aomap_fragment>
       reflectedLight.indirectDiffuse *= gOpen; reflectedLight.indirectSpecular *= gOpen * gOpen;
       reflectedLight.directDiffuse *= mix(1.0, gOpen, 0.45); reflectedLight.directSpecular *= mix(1.0, gOpen, 0.6);`);
@@ -159,7 +182,7 @@ export function patch(m, kind = 'surf', o = {}) {
       #endif`);
     s.vertexShader = v; s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => 'am-' + kind + (o.key || '') + (o.surf ? build().key : '') + (o.tiered ? LOOK.tier : '');
+  m.customProgramCacheKey = () => 'am-' + rigKey() + kind + (o.key || '') + (o.surf ? build().key : '') + (o.tiered ? LOOK.tier : '');
   return m;
 }
 
@@ -271,4 +294,5 @@ export function facade(style = 0) {
 }
 export const FACADE = { uNight: { value: 1 } };
 
+export function refreshShared() { for (const m of cache.values()) m.needsUpdate = true; }
 export function shared(key, make) { if (!cache.has(key)) { const m = make(); m.userData.shared = true; cache.set(key, m); } return cache.get(key); }
