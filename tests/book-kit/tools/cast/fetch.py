@@ -32,13 +32,22 @@ def save(p, m):
 
 
 if to:
-    src = os.path.join(dest, 'cast'); man = meta(os.path.join(src, 'cast.bin'))
-    ids = [a for a in args if a in man['figures']] or list(man['figures'])
     os.makedirs(to, exist_ok=True)
     out = meta(os.path.join(to, 'cast.bin')) if os.path.exists(os.path.join(to, 'cast.bin')) else {'kind': 'cast', 'v': 1, 'figures': {}, 'shared': {}}
-    for i in ids:
-        e = man['figures'][i]; out['figures'][i] = e
-        for f in [e['file'], *e.get('files', [])]:
-            os.makedirs(os.path.dirname(os.path.join(to, f)), exist_ok=True); shutil.copy(os.path.join(src, f), os.path.join(to, f))
-    if os.path.isdir(os.path.join(src, 'shared')): shutil.copytree(os.path.join(src, 'shared'), os.path.join(to, 'shared'), dirs_exist_ok=True)
+    done = []
+    for mf in sorted({e.get('manifest', 'cast/cast.bin') for e in cat['items'] if e['archive'] in want}):
+        if not os.path.exists(os.path.join(dest, mf)): continue
+        src = os.path.dirname(os.path.join(dest, mf)); man = meta(os.path.join(dest, mf))
+        ids = [a for a in args if a in man['figures']] or list(man['figures'])
+        for i in ids:
+            e = man['figures'][i]; out['figures'][i] = e; done.append(i)
+            for f in [e['file'], *e.get('files', [])]:
+                os.makedirs(os.path.dirname(os.path.join(to, f)), exist_ok=True); shutil.copy(os.path.join(src, f), os.path.join(to, f))
+        sh = os.path.join(src, 'shared')
+        for f in os.listdir(sh) if os.path.isdir(sh) else []:
+            a, b = os.path.join(sh, f), os.path.join(to, 'shared', f); os.makedirs(os.path.dirname(b), exist_ok=True)
+            # keep the rig that holds the finest levels
+            if f == 'rig.bin' and os.path.exists(b) and min(p['first'] for p in meta(b)['parts']) <= min(p['first'] for p in meta(a)['parts']): continue
+            shutil.copy(a, b)
+    ids = done
     save(os.path.join(to, 'cast.bin'), out); print('copied', ', '.join(ids), '->', to)

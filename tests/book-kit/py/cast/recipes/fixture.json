@@ -1,1 +1,4 @@
-{"cast":{"adult":{"preset":"base_m","tier":"extra"},"kid":{"preset":"base_c","tier":"extra"}}}
+{ "cast": {
+  "adult": { "preset": "base_m", "tier": "talk", "costumes": { "up": { "extent": "upper", "eyes": { "glow": 1 } } } },
+  "kid": { "preset": "base_k", "tier": "extra" }
+} }
