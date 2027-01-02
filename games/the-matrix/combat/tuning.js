@@ -8,7 +8,7 @@ export const TUNE = {
     hitStop: true, shake: true, hitFlash: true, magnetism: true, aimAssist: true, autoTarget: true,
     firstShotMiss: true, lastSliver: true, offscreenMercy: true, adaptive: true, finisherCam: true,
     killSlowmo: true, speedFov: true, autoVault: true, coyote: true, barks: true, hints: true, drops: true,
-    ragdoll: true, blood: true, musicIntensity: true, checkpoints: true, autoCounter: true, paired: true, ring: true, cover: true, pacing: true, camRoom: true,
+    ragdoll: true, blood: true, musicIntensity: true, checkpoints: true, autoCounter: true, paired: true, ring: true, cover: true, pacing: true, camRoom: true, hurdle: true,
   },
 
   // Player-facing options. The shell may write these.
@@ -48,6 +48,8 @@ export const TUNE = {
     reachM: 1.05, hitSlackM: 0.75, hitArcRad: 1.2, magnetConeRad: 1.05,
     flowM: 7.5, flowMinM: 2.6, flowMps: 15, flowMaxSec: 0.42, gapCloseM: 11, gapCloseMps: 20,
     duelMagnetM: 2.6, whiffStepM: 0.35,
+    // striking at someone behind low cover vaults over it
+    hurdleMinM: 1.6, hurdleMaxM: 6, hurdleSec: 0.4, hurdleSecPerM: 0.04,
     lightContactSec: 0.1, heavyContactSec: 0.2, maxClipSpeed: 2.2, minClipSpeed: 0.7,
     cancelAfterSec: 0.1, recoverFrac: 0.72, chainHoldSec: 0.32,
     knockDecayK: 9, knockFastMps: 6, knockFastDecayK: 3.2, launchMps: 4.4, juggleGravityMul: 0.36, jugglePopMps: 2.3, juggleMaxHits: 6,
@@ -124,6 +126,7 @@ export const TUNE = {
   one: {
     stopRangeM: 30, stopDistM: 1.3, stopConeRad: 1.3, stopHoldSec: 1.6, stopDecelK: 7, dropLifeSec: 2.5, dropGravity: 9.8,
     dmgMul: 2.2, takenMul: 0.25, absorbRangeM: 14, absorbSec: 0.45, absorbHoldSec: 1.1, absorbHpFrac: 0.6,
+    absorbFlash: 0.1,      // kept faint so the shattering body stays visible
     pushRadiusM: 7, pushDmg: 60, pushMps: 14, pushCoolSec: 5, autoStop: true,
     // against a boss: most blows stagger, every few send him flying, and he keeps coming back for more
     bossTakenMul: 0.45, bossFloorEvery: 8, bossStaggerMps: 4, bossGapSec: 0.4,
@@ -194,7 +197,7 @@ export const TUNE = {
 
   // Presentation only (combat/view.js and combat/cues.js).
   view: {
-    weaponLift: 2.2, weaponLiftLit: 2, weaponMetalMul: 0.7, lodM: 16, lodHystM: 2, kickModelMul: 0.6, kickPitchRad: 2.2, kickRecoverK: 22, slideSec: 0.09,
+    weaponLift: 1.4, weaponLiftLit: 1.35, weaponMetalMul: 0.6, weaponAO: 1, lodM: 16, lodHystM: 2, kickModelMul: 0.6, kickPitchRad: 2.2, kickRecoverK: 22, slideSec: 0.09,
     pumpDelaySec: 0.22, pumpSec: 0.32, magDropM: 0.16, spinRadPerSec: 38, glowIdle: 2.2, glowFlash: 9, glowPulseHz: 1.6,
     muzzleSnapM: 1.3, pickupHoverM: 0.9, pickupSpinRadPerSec: 1.4, pickupScale: 1.5, 
     cueAboveM: 0.12, cuePx: 20, barShowSec: 3.5, barLagSec: 0.4, barDrainPerSec: 0.9, barWidthPx: 64,

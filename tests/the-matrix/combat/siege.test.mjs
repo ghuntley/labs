@@ -31,6 +31,11 @@ test('arena.glb holds every piece', () => {
     const n = j.nodes.find(n => n.name === id); assert.ok(n, id);
     assert.ok(n.children.some(c => (j.nodes[c].extras?.part || j.nodes[c].name).endsWith('body')), `${id} body`);
   }
+  for (const m of j.materials) {
+    if (m.name === 'arena_screen' || m.name.startsWith('lib_emissive')) continue;
+    assert.ok(m.name.startsWith('lib_'), m.name);
+    const f = JSON.parse(m.extras.finish); assert.ok(f.kind && f.wear >= 0 && f.wear <= 1, `${m.name} finish`);
+  }
 });
 
 test('layouts keep the centre open, mix low and tall cover and stay inside the edge', () => {

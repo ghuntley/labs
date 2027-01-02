@@ -3,8 +3,8 @@
     npm i --prefix /tmp/gt gltfpack
     blender -b --python tests/the-matrix/combat/build_weapons.py -- [--size 2048] [--preview /tmp/w] [--only pistol]
 
-All weapons share one baked PBR atlas (base colour, occlusion/roughness/metal, normal), so each moving
-part is a single draw call. Each weapon is a root node named after its id with children `body`,
+All weapons share one PBR atlas (base colour, occlusion/roughness/metal, normal), so each moving
+part is a single draw call. gunsurf.py paints its wear, grime and engraved detail. Each weapon is a root node named after its id with children `body`,
 optional `slide`, `mag`, `pump`, `spin`, `glow`, a simplified `lod`, and marker empties `muzzle`, `eject`, `gripL`.
 """
 import bpy, bmesh, sys, os, math, argparse, shutil, subprocess, tempfile
@@ -15,207 +15,92 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '../tools'))
 sys.dont_write_bytecode = True
 import mxb
-from gunkit import G, S
-import guns_def
+from mathutils.bvhtree import BVHTree
+from gunkit import G, S, weighted_normals
+import guns_def, gunsurf
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--size', type=int, default=2048)
-ap.add_argument('--samples', type=int, default=16)
+ap.add_argument('--samples', type=int, default=32)
 ap.add_argument('--preview')
 ap.add_argument('--only')
-ap.add_argument('--draft', action='store_true', help='preview unbaked shapes only')
+ap.add_argument('--draft', action='store_true', help='preview untextured shapes only')
 ap.add_argument('--out', default='assets/combat/weapons.glb')
-ap.add_argument('--quality', type=int, default=80)
-ap.add_argument('--orm', type=int, default=1536, help='size of the occlusion/roughness/metal map')
+ap.add_argument('--quality', type=int, default=86)
+ap.add_argument('--orm', type=int, default=2048, help='size of the occlusion/roughness/metal map')
 ap.add_argument('--normal', type=int, default=2048, help='size of the normal map')
 ap.add_argument('--color', type=int, default=2048, help='size of the colour map')
 ap.add_argument('--cache', help='directory that keeps the baked atlas between runs')
 ap.add_argument('--views', default='rl')
 A = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
 
-# name: (srgb colour, roughness, metalness, wear, pattern)
-MATS = {
-    'steel':    ('#3a3d42', 0.42, 0.85, 0.8, 'grain'),
-    'blued':    ('#2c3038', 0.32, 0.9, 1.0, 'grain'),
-    'gunmetal': ('#5a5e64', 0.36, 0.9, 0.8, 'brush'),
-    'dark':     ('#1e2023', 0.45, 0.7, 0.5, 'grain'),
-    'park':     ('#34373a', 0.55, 0.6, 0.7, 'grain'),
-    'bright':   ('#9a9ea4', 0.28, 1.0, 0.3, 'brush'),
-    'alloy':    ('#7a8286', 0.5, 0.6, 1.0, 'rust'),
-    'worn':     ('#55524e', 0.5, 0.8, 1.0, 'rust'),
-    'polymer':  ('#17181a', 0.62, 0.0, 0.15, 'grain'),
-    'grip':     ('#1a1a1c', 0.6, 0.0, 0.2, 'check'),
-    'rubber':   ('#141414', 0.8, 0.0, 0.1, 'grain'),
-    'wood':     ('#5a2e18', 0.4, 0.0, 0.3, 'wood'),
-    'brass':    ('#c8a04a', 0.3, 1.0, 0.3, 'brush'),
-    'copper':   ('#c0703c', 0.32, 1.0, 0.3, 'brush'),
-    'red':      ('#521410', 0.55, 0.0, 0.2, 'grain'),
-    'olive':    ('#3a3f2e', 0.6, 0.2, 0.9, 'grain'),
-    'ceramic':  ('#8a8272', 0.35, 0.0, 0.1, 'grain'),
-    'tape':     ('#3c3a34', 0.85, 0.0, 0.0, 'check'),
-    'cable':    ('#5a1e16', 0.55, 0.0, 0.1, 'grain'),
-    'white':    ('#e8e8e0', 0.5, 0.0, 0.0, 'grain'),
-    'void':     ('#050505', 0.9, 0.0, 0.0, 'grain'),
-    'glow':     ('#60c8ff', 0.3, 0.0, 0.0, 'grain'),
-}
-
-
-def lin(h): return (*mxb._hex(h), 1)
-
-
 class NB:
     def __init__(self, m):
         m.use_nodes = True; self.t = m.node_tree; self.t.nodes.clear()
     def n(self, kind, **kw):
         n = self.t.nodes.new(kind)
-        for k, v in kw.items():
-            if k in n.inputs and not hasattr(n, k): self.set(n.inputs[k], v)
-            else: setattr(n, k, v)
+        for k, v in kw.items(): setattr(n, k, v)
         return n
     def set(self, sock, v):
         if isinstance(v, bpy.types.NodeSocket): self.t.links.new(v, sock)
         else: sock.default_value = v
-    def math(self, op, a, b=0.0, clamp=False):
-        n = self.n('ShaderNodeMath', operation=op, use_clamp=clamp); self.set(n.inputs[0], a); self.set(n.inputs[1], b); return n.outputs[0]
-    def mix(self, f, a, b):
-        n = self.n('ShaderNodeMix', data_type='RGBA'); self.set(n.inputs[0], f); self.set(n.inputs[6], a); self.set(n.inputs[7], b); return n.outputs[2]
-    def mixf(self, f, a, b):
-        n = self.n('ShaderNodeMix', data_type='FLOAT'); self.set(n.inputs[0], f); self.set(n.inputs[2], a); self.set(n.inputs[3], b); return n.outputs[0]
-    def ramp(self, v, a, b):
-        n = self.n('ShaderNodeMapRange', clamp=True); self.set(n.inputs[0], v); n.inputs[1].default_value = a; n.inputs[2].default_value = b; return n.outputs[0]
-    def noise(self, vec, scale, detail=4, rough=0.55):
-        n = self.n('ShaderNodeTexNoise'); self.set(n.inputs['Vector'], vec); n.inputs['Scale'].default_value = scale
-        n.inputs['Detail'].default_value = detail; n.inputs['Roughness'].default_value = rough; return n.outputs[0]
-    def scale(self, vec, s):
-        n = self.n('ShaderNodeVectorMath', operation='MULTIPLY'); self.set(n.inputs[0], vec); n.inputs[1].default_value = s; return n.outputs[0]
 
 
-def make_mat(name):
-    col, rough, metal, wear, pat = MATS[name]
-    m = bpy.data.materials.new(name); b = NB(m)
-    out = b.n('ShaderNodeOutputMaterial')
-    tc = b.n('ShaderNodeTexCoord').outputs['Object']
-    geo = b.n('ShaderNodeNewGeometry')
-    base = lin(col)
-    fine = b.noise(tc, 900, 3)
-    broad = b.noise(tc, 60, 4)
-    height = fine; strength = 0.12
-    tint = b.mix(b.ramp(broad, 0.35, 0.65), tuple(c * 0.88 for c in base[:3]) + (1,), tuple(min(1, c * 1.14) for c in base[:3]) + (1,))
-    r = b.math('ADD', rough, b.math('MULTIPLY', b.math('SUBTRACT', broad, 0.5), 0.25))
-    if pat == 'brush':
-        br = b.noise(b.scale(tc, (1, 0.03, 1)), 1500, 2)
-        height = br; strength = 0.15
-        r = b.math('ADD', r, b.math('MULTIPLY', b.math('SUBTRACT', br, 0.5), 0.3))
-    elif pat == 'check':
-        acc = None
-        for ang in (0.785, -0.785):
-            mp = b.n('ShaderNodeMapping'); b.set(mp.inputs[0], tc); mp.inputs['Rotation'].default_value = (ang, 0, 0)
-            w = b.n('ShaderNodeTexWave', wave_profile='TRI'); b.set(w.inputs['Vector'], mp.outputs[0]); w.bands_direction = 'Y'; w.inputs['Scale'].default_value = 110
-            acc = w.outputs['Fac'] if acc is None else b.math('MINIMUM', acc, w.outputs['Fac'])
-        height = acc; strength = 0.8
-        tint = b.mix(acc, tuple(c * 0.5 for c in base[:3]) + (1,), tuple(c * 1.6 for c in base[:3]) + (1,))
-    elif pat == 'wood':
-        w = b.n('ShaderNodeTexWave', wave_type='RINGS'); b.set(w.inputs['Vector'], b.scale(tc, (1, 1, 0.15)))
-        w.inputs['Scale'].default_value = 90; w.inputs['Distortion'].default_value = 12; w.inputs['Detail'].default_value = 4
-        tint = b.mix(w.outputs['Fac'], lin('#24120a'), lin('#4a2a18')); height = w.outputs['Fac']; strength = 0.15
-    elif pat == 'rust':
-        rs = b.ramp(b.noise(tc, 45, 6, 0.7), 0.62 if name == 'alloy' else 0.58, 0.72)
-        tint = b.mix(rs, tint, lin('#5a2c14')); r = b.mixf(rs, r, 0.85)
-    # edge wear from the difference between bevelled and true normals
-    bev = b.n('ShaderNodeBevel', samples=8); bev.inputs['Radius'].default_value = 0.0016
-    dot = b.n('ShaderNodeVectorMath', operation='DOT_PRODUCT'); b.set(dot.inputs[0], bev.outputs[0]); b.set(dot.inputs[1], geo.outputs['Normal'])
-    edge = b.ramp(dot.outputs['Value'], 0.995, 0.93)
-    edge = b.math('MULTIPLY', edge, b.ramp(b.noise(tc, 220, 4, 0.7), 0.38, 0.6))
-    edge = b.math('MULTIPLY', edge, wear, clamp=True)
-    worn = lin('#a8acb0') if metal > 0.15 else tuple(min(1, c * 2.2 + 0.02) for c in base[:3]) + (1,)
-    color = b.mix(edge, tint, worn)
-    r = b.mixf(edge, r, 0.3 if metal > 0.15 else rough)
-    met = b.mixf(edge, metal, 1.0 if metal > 0.15 else 0.0)
-    bump = b.n('ShaderNodeBump'); bump.inputs['Strength'].default_value = strength; bump.inputs['Distance'].default_value = 0.0006
-    b.set(bump.inputs['Height'], height); b.set(bump.inputs['Normal'], bev.outputs[0])
-    comb = b.n('ShaderNodeCombineColor'); comb.inputs[0].default_value = 1; b.set(comb.inputs[1], b.math('ADD', r, 0, clamp=True)); b.set(comb.inputs[2], met)
-    em = b.n('ShaderNodeEmission'); bsdf = b.n('ShaderNodeBsdfPrincipled')
-    b.set(bsdf.inputs['Base Color'], color); b.set(bsdf.inputs['Roughness'], r); b.set(bsdf.inputs['Metallic'], met); b.set(bsdf.inputs['Normal'], bump.outputs[0])
-    img = b.n('ShaderNodeTexImage'); b.t.nodes.active = img
-    b.t.links.new(bsdf.outputs[0], out.inputs[0])
-    return dict(m=m, t=b.t, out=out, em=em, bsdf=bsdf, color=color, orm=comb.outputs[0], img=img)
+# Every part of every gun: (gun index, material index, tag, round).
+PARTS = []
 
 
-def to_objects(g, mats, offset):
+def to_objects(g, gi, mats, offset):
     groups = {}
     for p in g.parts: groups.setdefault(p.group, []).append(p)
     objs = {}
     for name, parts in groups.items():
         bm = bmesh.new(); slots = []
+        lay = bm.faces.layers.int.new('pid'); tl = bm.faces.layers.float.new('tex')
         for p in parts:
             if p.mat not in slots: slots.append(p.mat)
+            pid = len(PARTS); PARTS.append((gi, gunsurf.NAMES.index(p.mat), p.tag, p.round))
             me = bpy.data.meshes.new('tmp'); p.bm.to_mesh(me); p.bm.free()
             for f in me.polygons: f.material_index = slots.index(p.mat)
+            a = me.attributes.new('pid', 'INT', 'FACE'); a.data.foreach_set('value', [pid] * len(me.polygons))
+            a = me.attributes.new('tex', 'FLOAT', 'FACE'); a.data.foreach_set('value', [p.tex] * len(me.polygons))
             bm.from_mesh(me); bpy.data.meshes.remove(me)
         bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-7)
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method='BEAUTY', ngon_method='BEAUTY')
         for f in bm.faces: f.smooth = True
         for e in bm.edges:
-            e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(3.2) < math.radians(38)
+            e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(3.2) < math.radians(50)
         me = bpy.data.meshes.new(f'{g.name}_{name}'); bm.to_mesh(me); bm.free()
-        for s in slots: me.materials.append(mats[s]['m'])
+        weighted_normals(me)
+        for s in slots: me.materials.append(mats[s])
         o = bpy.data.objects.new(f'{g.name}_{name}', me); bpy.context.scene.collection.objects.link(o)
         o.location = offset; objs[name] = o
     return objs
 
 
-def bake(objs, mats, size, samples):
-    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
-    sc.render.bake.margin = 6; sc.render.bake.use_clear = True
-    w = bpy.data.worlds.new('w'); sc.world = w; w.light_settings.distance = 0.04
-    mxb.select(objs)
-    def target(nm, data):
-        im = bpy.data.images.new(nm, size, size, alpha=False, float_buffer=False, is_data=data)
-        if data: im.colorspace_settings.name = 'Non-Color'
-        for M in mats.values(): M['img'].image = im; M['t'].nodes.active = M['img']
-        return im
-    def route(key):
-        for M in mats.values():
-            L = M['t'].links
-            if key: L.new(M[key], M['em'].inputs[0]); L.new(M['em'].outputs[0], M['out'].inputs[0])
-            else: L.new(M['bsdf'].outputs[0], M['out'].inputs[0])
-    res = {}
-    sc.cycles.samples = samples
-    for key, nm, data in (('color', 'wpn_color', False), ('orm', 'wpn_orm', True)):
-        res[key] = target(nm, data); route(key); bpy.ops.object.bake(type='EMIT'); print('baked', key, flush=True)
-    route(None)
-    sc.cycles.samples = max(8, samples // 2)
-    res['normal'] = target('wpn_normal', True); bpy.ops.object.bake(type='NORMAL'); print('baked normal', flush=True)
-    sc.cycles.samples = samples * 2
-    ao = target('ao', True); bpy.ops.object.bake(type='AO'); print('baked ao', flush=True)
-    def px(im):
-        a = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(a); return a.reshape(-1, 4)
-    o, a = px(res['orm']), px(ao)
-    o[:, 0] = a[:, 0]
-    # metalness is capped so guns stay readable in scenes with weak reflections
-    o[:, 2] *= 0.85
-    res['orm'].pixels.foreach_set(o.ravel())
-    c = px(res['color']); c[:, :3] *= (0.55 + 0.45 * a[:, :1]); res['color'].pixels.foreach_set(c.ravel())
-    for k, im in res.items():
-        im.pack()
-        if A.cache:
-            os.makedirs(A.cache, exist_ok=True); im.filepath_raw = os.path.join(A.cache, k + '.png'); im.file_format = 'PNG'; im.save()
-    return res
-
-
-def load_cache():
-    res = {}
-    for k in ('color', 'orm', 'normal'):
-        f = os.path.join(A.cache, k + '.png')
-        if not os.path.exists(f): return None
-        im = bpy.data.images.load(f); im.name = 'wpn_' + k
-        if k != 'color': im.colorspace_settings.name = 'Non-Color'
-        res[k] = im
-    return res
-
-
 # Handguns are seen closest and most often, so they get more texels per metre.
-DENSITY = {'pistol': 2.2, 'deagle': 2.0, 'smg': 1.6, 'rifle': 1.1, 'shotgun': 1.1, 'minigun': 0.7, 'lightning_rifle': 0.85}
+DENSITY = {'pistol': 2.4, 'deagle': 2.1, 'smg': 1.6, 'rifle': 1.15, 'shotgun': 1.15, 'minigun': 0.6, 'lightning_rifle': 0.75}
+
+
+def hidden(ob):
+    """Per object, the share of each face's surroundings that is open to view."""
+    bm = bmesh.new()
+    for k, o in ob.items():
+        if k != 'glow': bm.from_mesh(o.data)
+    tree = BVHTree.FromBMesh(bm); bm.free()
+    dirs = [Vector((math.cos(i * 2.4) * math.sqrt(1 - (1 - (i + .5) / 12) ** 2), math.sin(i * 2.4) * math.sqrt(1 - (1 - (i + .5) / 12) ** 2), 1 - (i + .5) / 12)) for i in range(24)]
+    out = {}
+    for k, o in ob.items():
+        if k == 'glow': continue
+        vis = []
+        for f in o.data.polygons:
+            n = f.normal; q = n.to_track_quat('Z', 'Y'); c = f.center + n * 0.0004; free = tot = 0
+            for d in dirs[::2]:
+                w = q @ d; tot += 1
+                if tree.ray_cast(c, w, 0.25)[0] is None: free += 1
+            vis.append(free / tot)
+        out[k] = vis
+    return out
 
 
 def unwrap(built):
@@ -226,12 +111,31 @@ def unwrap(built):
     bpy.ops.uv.average_islands_scale()
     bpy.ops.object.mode_set(mode='OBJECT')
     for g, ob in built:
+        vis = hidden(ob)
         for k, o in ob.items():
             if k == 'glow': continue
-            uv = o.data.uv_layers[0].data; a = np.empty(len(uv) * 2, np.float32); uv.foreach_get('uv', a)
-            uv.foreach_set('uv', a * DENSITY.get(g.name, 1.0))
+            bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table()
+            uv = bm.loops.layers.uv.active; tl = bm.faces.layers.float['tex']
+            seen = set()
+            for f0 in bm.faces:
+                if f0.index in seen: continue
+                isl, stack = [], [f0]; seen.add(f0.index)
+                while stack:
+                    f = stack.pop(); isl.append(f)
+                    for l in f.loops:
+                        r = l.link_loop_radial_next
+                        if r.face.index in seen or r.face is f: continue
+                        if (r[uv].uv - l.link_loop_next[uv].uv).length < 1e-6 and (r.link_loop_next[uv].uv - l[uv].uv).length < 1e-6:
+                            seen.add(r.face.index); stack.append(r.face)
+                area = sum(f.calc_area() for f in isl) or 1e-12
+                v = max(vis[k][f.index] for f in isl) if len(isl) < 4 else sum(vis[k][f.index] * f.calc_area() for f in isl) / area
+                # buried faces give their texels to the ones on show; moving parts keep more
+                s = DENSITY.get(g.name, 1.0) * f0[tl] * (1.0 if v > 0.3 else (0.6 if k != 'body' else 0.3) if v < 0.08 else 0.7)
+                for f in isl:
+                    for l in f.loops: l[uv].uv *= s
+            bm.to_mesh(o.data); bm.free()
     mxb.select(objs); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
-    bpy.ops.uv.pack_islands(margin=0.0025, rotate=True, shape_method='CONCAVE')
+    bpy.ops.uv.pack_islands(margin=0.0022, margin_method='FRACTION', rotate=True, shape_method='CONCAVE')
     bpy.ops.object.mode_set(mode='OBJECT')
     return objs
 
@@ -242,6 +146,116 @@ def proxy(objs):
     for o in objs:
         c = o.copy(); c.data = o.data.copy(); bpy.context.scene.collection.objects.link(c); copies.append(c)
     return mxb.join(copies, 'bake_proxy')
+
+
+def bake_ao(obj, size, samples):
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples
+    w = bpy.data.worlds.new('w'); sc.world = w; w.light_settings.distance = 0.035
+    m = bpy.data.materials.new('bake'); b = NB(m); out = b.n('ShaderNodeOutputMaterial'); d = b.n('ShaderNodeBsdfDiffuse'); b.set(out.inputs[0], d.outputs[0])
+    im = bpy.data.images.new('ao', size, size, alpha=False, float_buffer=True, is_data=True)
+    t = b.n('ShaderNodeTexImage'); t.image = im; b.t.nodes.active = t
+    obj.data.materials.clear(); obj.data.materials.append(m)
+    mxb.select([obj]); bpy.ops.object.bake(type='AO', margin=4, use_clear=True)
+    a = np.empty(size * size * 4, np.float32); im.pixels.foreach_get(a)
+    return a.reshape(-1, 4)[:, 0].copy()
+
+
+def gather(objs):
+    """Triangles in gun space (mm) and the convex edges wear starts from."""
+    UV, P, N, PID, E = [], [], [], [], {}
+    to_g = lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1)
+    for o in objs:
+        me = o.data; me.calc_loop_triangles(); nt, nl, nv = len(me.loop_triangles), len(me.loops), len(me.vertices)
+        co = np.empty(nv * 3, np.float32); me.vertices.foreach_get('co', co); co = to_g(co.reshape(-1, 3)) * 1000
+        cn = np.empty(nl * 3, np.float32); me.corner_normals.foreach_get('vector', cn); cn = to_g(cn.reshape(-1, 3))
+        uv = np.empty(nl * 2, np.float32); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+        tl = np.empty(nt * 3, np.int32); me.loop_triangles.foreach_get('loops', tl); tl = tl.reshape(-1, 3)
+        tv = np.empty(nt * 3, np.int32); me.loop_triangles.foreach_get('vertices', tv); tv = tv.reshape(-1, 3)
+        tp = np.empty(nt, np.int32); me.loop_triangles.foreach_get('polygon_index', tp)
+        pid = np.empty(len(me.polygons), np.int32); me.attributes['pid'].data.foreach_get('value', pid)
+        UV.append(uv[tl]); P.append(co[tv]); N.append(cn[tl]); PID.append(pid[tp])
+        bm = bmesh.new(); bm.from_mesh(me); lay = bm.faces.layers.int['pid']
+        for e in bm.edges:
+            if len(e.link_faces) != 2: continue
+            a = e.calc_face_angle_signed(0)
+            # facets of a turned part are not edges
+            if a < math.radians(65 if PARTS[e.link_faces[0][lay]][3] else 24): continue
+            # skip slivers left by triangulation
+            if min(f.calc_area() for f in e.link_faces) < 2e-8: continue
+            E.setdefault(e.link_faces[0][lay], []).append((e.verts[0].co[:], e.verts[1].co[:]))
+        bm.free()
+    E = {k: to_g(np.array(v, np.float32)) * 1000 for k, v in E.items()}
+    return np.concatenate(UV), np.concatenate(P), np.concatenate(N), np.concatenate(PID), E
+
+
+def image(name, arr, data):
+    size = arr.shape[0]
+    im = bpy.data.images.new(name, size, size, alpha=False, float_buffer=False, is_data=data)
+    if data: im.colorspace_settings.name = 'Non-Color'
+    px = np.ones((size, size, 4), np.float32); px[..., :3] = arr
+    im.pixels.foreach_set(px.ravel())
+    return im
+
+
+def bake(built, objs, size, samples):
+    import time; t0 = time.time()
+    log = lambda s: print(f'[{time.time() - t0:5.1f}s] {s}', flush=True)
+    uv, P3, N3, pid, E = gather(objs)
+    px_ = proxy(objs)
+    for o in objs: o.hide_render = True
+    ao = bake_ao(px_, size, samples); log('occlusion')
+    bpy.data.objects.remove(px_)
+    for o in objs: o.hide_render = False
+    on, T, A_ = gunsurf.raster(size, uv, {'p': P3, 'n': N3})
+    P, N = A_['p'], A_['n']; N /= np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]
+    log(f'raster, {len(on) / size / size:.0%} of the atlas used')
+    # position change per texel along u and v
+    e1, e2 = (P3[:, 1] - P3[:, 0]).astype(np.float64), (P3[:, 2] - P3[:, 0]).astype(np.float64)
+    t1, t2 = ((uv[:, 1] - uv[:, 0]) * size).astype(np.float64), ((uv[:, 2] - uv[:, 0]) * size).astype(np.float64)
+    det = t1[:, 0] * t2[:, 1] - t2[:, 0] * t1[:, 1]; det = np.where(np.abs(det) < 1e-12, 1e-12, det)[:, None]
+    du = ((e1 * t2[:, 1:] - e2 * t1[:, 1:]) / det).astype(np.float32); dv = ((e2 * t1[:, :1] - e1 * t2[:, :1]) / det).astype(np.float32)
+    # soften sampling noise in the occlusion
+    a2 = ao.reshape(size, size); ao = (a2 * 2 + np.roll(a2, 1, 0) + np.roll(a2, -1, 0) + np.roll(a2, 1, 1) + np.roll(a2, -1, 1))[on // size, on % size] / 6
+    info = np.array([(p[0], p[1]) for p in PARTS], np.int32)
+    tagid = {t: i for i, t in enumerate(sorted({p[2] for p in PARTS if p[2]}))}
+    tags = np.array([tagid.get(p[2], -1) for p in PARTS], np.int32)
+    part = pid[T]; gun, mat, tag = info[part, 0], info[part, 1], tags[part]
+    col = np.zeros((len(on), 3), np.float32); orm = np.zeros((len(on), 3), np.float32); H = np.zeros(len(on), np.float32)
+    for gi, (g, _) in enumerate(built):
+        i = np.nonzero(gun == gi)[0]
+        if not len(i): continue
+        px = float(np.median(np.linalg.norm(du[T[i]], axis=1)))
+        edge = gunsurf.edge_distance(P[i], part[i], {k: v for k, v in E.items() if PARTS[k][0] == gi}, 8 * g.k)
+        S_ = gunsurf.blank(len(i))
+        if g.etch:
+            gunsurf.apply_etch(g.etch, S_, P[i], N[i], tag[i], tagid, px); gunsurf.zones(g.etch, S_, P[i])
+        c, r, m, o, h = gunsurf.shade(P[i], N[i], mat[i], ao[i], edge, S_, g.k, px, gi * 13 + 1, g.wear)
+        col[i] = c; orm[i] = np.stack([o, r, m], 1); H[i] = h
+        log(f'{g.name}: {px:.2f} mm per texel')
+    nrm = gunsurf.normals(size, on, P, N, H, T, du, dv)
+    mask = np.zeros(size * size, bool); mask[on] = True; mask = mask.reshape(size, size)
+    def full(a, fill):
+        img = np.zeros((size * size, 3), np.float32); img[on] = a
+        return gunsurf.dilate(img.reshape(size, size, 3), mask, 8, fill)
+    res = {'color': image('wpn_color', full(gunsurf.srgb(col), (0.2, 0.2, 0.2)), False),
+           'orm': image('wpn_orm', full(orm, (1, 0.5, 0)), True),
+           'normal': image('wpn_normal', full(nrm * 0.5 + 0.5, (0.5, 0.5, 1)), True)}
+    log('atlas')
+    d = A.cache or tempfile.mkdtemp(); os.makedirs(d, exist_ok=True)
+    for k, im in res.items():
+        im.filepath_raw = os.path.join(d, k + '.png'); im.file_format = 'PNG'; im.save()
+    return load_cache(d)
+
+
+def load_cache(d):
+    res = {}
+    for k in ('color', 'orm', 'normal'):
+        f = os.path.join(d, k + '.png')
+        if not os.path.exists(f): return None
+        im = bpy.data.images.load(f); im.name = 'wpn_' + k
+        if k != 'color': im.colorspace_settings.name = 'Non-Color'
+        res[k] = im
+    return res
 
 
 def low_lod(g, ob, ratio=0.3):
@@ -301,22 +315,17 @@ def preview(built, path):
 
 def main():
     mxb.reset()
-    mats = {k: make_mat(k) for k in MATS}
+    mats = {k: mxb.mat(k, tuple(float(c) for c in m['col']), m['rough'], m['metal']) for k, m in gunsurf.MATS.items()}
     built = []
     for i, fn in enumerate(guns_def.ALL):
         if A.only and fn.__name__ not in A.only.split(','): continue
-        g = fn(); built.append((g, to_objects(g, mats, (i * 3.0, i * 3.0, 0))))
+        g = fn(); built.append((g, to_objects(g, len(built), mats, (i * 3.0, i * 3.0, 0))))
         print(g.name, mxb.tris(list(built[-1][1].values())), 'tris', flush=True)
     if A.draft:
         bpy.context.view_layer.update(); preview(built, A.preview or '/tmp/w'); return
     objs = unwrap(built)
-    tex = load_cache() if A.cache else None
-    if not tex:
-        px_ = proxy(objs)
-        for o in objs: o.hide_render = True
-        tex = bake([px_], mats, A.size, A.samples)
-        bpy.data.objects.remove(px_)
-        for o in objs: o.hide_render = False
+    tex = load_cache(A.cache) if A.cache else None
+    if not tex: tex = bake(built, objs, A.size, A.samples)
     for k, n in (('color', A.color), ('orm', A.orm), ('normal', A.normal)):
         if n < tex[k].size[0]:
             tex[k].scale(n, n)
@@ -327,6 +336,7 @@ def main():
     fm = final_mat(tex)
     glow = mxb.mat('weapons_glow', '#60c8ff', 0.3, 0, emit='#50c0ff', emit_k=4.0)
     for o in objs:
+        for k in ('pid', 'tex'): o.data.attributes.remove(o.data.attributes[k])
         o.data.materials.clear(); o.data.materials.append(fm)
         for f in o.data.polygons: f.material_index = 0
     for g, ob in built:

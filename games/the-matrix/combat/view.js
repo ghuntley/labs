@@ -45,9 +45,11 @@ export async function createCombatView(V) {
         templates[id] = t;
       }
       if (material && !material.userData.lifted) {
-        // dark blued steel disappears in dim scenes: lift it and lean less on reflections
-        material.userData.lifted = true; material.userData.character = true; material.color.multiplyScalar(lit ? W.weaponLiftLit : W.weaponLift); material.metalness *= lit ? 1 : W.weaponMetalMul; material.aoMapIntensity = 0.7;
-        if (material.map) material.map.anisotropy = 4;
+        // The atlas carries its own wear, grime and scratches. A small lift keeps dark steel readable in dim sets;
+        // renderers without reflections lean less on metal.
+        material.userData.lifted = true; material.userData.character = true; material.color.multiplyScalar(lit ? W.weaponLiftLit : W.weaponLift); material.metalness *= lit ? 1 : W.weaponMetalMul; material.aoMapIntensity = W.weaponAO;
+        material.userData.finish = { kind: 'metal', imperfect: 0.2, weather: 0, wear: 0 }; material.userData.pom = false;
+        for (const t of [material.map, material.normalMap, material.roughnessMap]) if (t) t.anisotropy = 4;
       }
       lightMetal();
       for (const g of waiting) fill(g);

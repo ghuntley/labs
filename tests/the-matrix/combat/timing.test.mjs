@@ -253,7 +253,9 @@ test('the One stops bullets, drops them and enters an Agent', async () => {
   assert.ok(await h.until(() => h.c.bullets.some(b => b.frozen), 8));
   await h.until(() => h.of('bulletsDropped').length, 5); assert.ok(h.of('bulletsDropped').length); assert.equal(h.p.hp, 100);
   await h.run(1); e.hp = e.maxHp * 0.4; await h.tap('special');
+  let flash = 0; const f0 = h.g.flash.bind(h.g); h.g.flash = v => { flash = Math.max(flash, v); f0(v); };
   assert.ok(await h.until(() => !e.alive, 5)); assert.equal(h.c.counts.absorb, 1); assert.ok(h.p.visible);
+  assert.ok(flash > 0 && flash <= 0.15, `burst flash ${flash}`);
 });
 
 test('checkpoints restart the current wave in place', async () => {
