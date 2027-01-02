@@ -4,7 +4,7 @@ export default {
   id: 'keep', lines, sets: ['meadow'], cast: ['donkey'],
   scenes: [{ id: 'start', title: "Looking for Stairs", film: [1810,2040], set: 'meadow', async play(g) {
     g.hero('donkey', 'start');
-    await g.say('intro.1');
+    await g.say('enter.1');
     await g.reach('c', 'Walk to the marker');
   } }],
 };
