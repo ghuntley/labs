@@ -2,7 +2,7 @@
 // Everything here is in model space with absolute directions.
 import { clamp } from './math.js';
 import { norm, cross, add, sub, dot, perp } from './holding.js';
-import { skinOf } from './skin.js';
+import { skinOf, TRUNK } from './skin.js';
 
 export const REST = {
   pressM: 0.004,     // how far a resting palm sinks into what it lies on
@@ -131,3 +131,20 @@ export function bearOn(P, i, at, dir, share = 0.5, most = 0.85) {
 
 /** How thick forearm i is `u` of the way down it, under its own weight. */
 export const foreAt = (K, u) => (u < 0.3 ? K.elbow + (K.fore - K.elbow) * u / 0.3 : K.fore + (K.wrist - K.fore) * (u - 0.3) / 0.7) * 0.92 - REST.giveM * 0.5;
+
+/** Arms folded across the chest, each hand tucked at the far elbow. */
+export function foldArm(P, i, low = 0.19) {
+  const K = skinOf(P), D = (x, y, z) => P.dir(3, x, y, z);
+  const fw = D(0, 0, 1), up = D(0, 1, 0), sd = D(1, 0, 0), r = K.fore;
+  const sh = mix(shoulder(P, 0), shoulder(P, 1), 0.5);
+  // just above the belly
+  let c = add(sh, up, -low * P.reach);
+  const h = K.near(P, add(c, fw, 0.5), TRUNK); c = h.p.slice();
+  const half = P.sh[0] * 0.8;
+  const at = (x, y, z) => add(add(add(c, sd, x), up, y), fw, z);
+  // the lower arm (0) lies against the chest, the upper (1) over and before it
+  const el = i ? at(-half, 0.0, -r * 0.6) : at(half, -0.05, -r * 1.2);
+  const w = i ? at(half * 0.85, 0.04, r * 1.3) : at(-half * 0.75, -0.03, r * 0.5);
+  const f = i ? norm(add(add([0, 0, 0], sd, 0.5), fw, -0.85)) : norm(add(add(add([0, 0, 0], sd, -0.6), fw, -0.5), up, 0.6));
+  prop(P, i, el, w, { f, p: i ? norm(add(add([0, 0, 0], sd, -1), fw, -0.5)) : add([0, 0, 0], fw, -1), g: 'relaxed', max: 1.2 });
+}

@@ -1,18 +1,32 @@
 // Where a body meets the world: feet that stay planted, and the seats, tables and floors found around it.
-import { clamp, smooth, qnlerp, qrot } from './math.js';
+import { clamp, smooth, qnlerp, qrot, qaxis, qmul } from './math.js';
 
-export const FOOT = { slipM: 0.07, twistRad: 0.5, stepSec: 0.32, liftM: 0.05, freeM: 0.05, maxM: 0.45 };
+export const FOOT = { slipM: 0.05, twistRad: 0.4, stepSec: 0.36, liftM: 0.045, freeM: 0.08, maxM: 0.45, jumpRad: 0.5, jumpM: 0.3 };
 const _v = new Float64Array(3), _q = new Float64Array(4);
 const yawOf = (q, i) => { qrot(_v, 0, q, i, 0, 0, 1); return Math.atan2(_v[0], _v[2]); };
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** Holds each foot where it was set down until the pose asks it too far away, then steps it over. */
+/** Holds each foot where it was set down until the pose asks it too far away, then steps it over.
+ * Given `root` [x, y, z, yaw] of the body in the world, feet also stay put while the body turns on the spot. */
 export class FootLock {
   constructor() { this.f = [0, 1].map(() => ({ on: false, p: [0, 0, 0], q: [0, 0, 0, 1], from: [0, 0, 0], fq: [0, 0, 0, 1], u: -1 })); this.w = 0; }
-  reset() { for (const f of this.f) { f.on = false; f.u = -1; } this.w = 0; }
-  apply(P, dt, on, floor = null) {
+  reset() { for (const f of this.f) { f.on = false; f.u = -1; } this.w = 0; this.at = null; }
+  /** Carries planted feet back against a movement of the root. */
+  follow(root) {
+    const a = this.at; this.at = root ? root.slice() : null;
+    if (!a || !root) return;
+    const dx = root[0] - a[0], dz = root[2] - a[2], da = wrapA(root[3] - a[3]);
+    if (!dx && !dz && !da) return;
+    if (Math.abs(da) > FOOT.jumpRad || Math.hypot(dx, dz) > FOOT.jumpM) { for (const f of this.f) { f.on = false; f.u = -1; } return; }
+    const c0 = Math.cos(a[3]), s0 = Math.sin(a[3]), c1 = Math.cos(root[3]), s1 = Math.sin(root[3]);
+    const mv = p => { const x = p[0] * c0 + p[2] * s0 - dx, z = p[2] * c0 - p[0] * s0 - dz; p[0] = x * c1 - z * s1; p[2] = z * c1 + x * s1; };
+    qaxis(_q, 0, 0, 1, 0, -da);
+    for (const f of this.f) if (f.on) { mv(f.p); mv(f.from); qmul(f.q, 0, _q, 0, f.q, 0); qmul(f.fq, 0, _q, 0, f.fq, 0); }
+  }
+  apply(P, dt, on, floor = null, root = null) {
     this.w = on ? Math.min(1, this.w + dt * 5) : Math.max(0, this.w - dt * 6);
     if (this.w <= 0) { if (!on) this.reset(); return; }
+    if (on) this.follow(root);
     const S = P.fk(), pose = P.pose;
     for (let i = 0; i < 2; i++) {
       const f = this.f[i], L = S.limbs[2 + i], e = L.e, o = this.f[1 - i];
@@ -23,7 +37,7 @@ export class FootLock {
       const d = Math.hypot(x - f.p[0], z - f.p[2]);
       if (d > FOOT.maxM) { f.on = false; continue; }
       if (f.u < 0 && (d > FOOT.slipM || Math.abs(wrapA(yawOf(S.wq, e * 4) - yawOf(f.q, 0))) > FOOT.twistRad || !down) && (o.u < 0 || d > 0.2)) {
-        f.u = 0; f.from = f.p.slice(); f.fq = f.q.slice(); f.len = d;
+        f.u = 0; f.from = f.p.slice(); f.fq = f.q.slice(); f.len = Math.max(d, 0.06);
       }
       if (f.u >= 0) {
         f.u = Math.min(1, f.u + dt / FOOT.stepSec); const s = smooth(f.u);

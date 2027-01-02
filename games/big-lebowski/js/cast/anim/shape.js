@@ -33,6 +33,17 @@ export function measure(c) {
   }) };
   return (c.gm = gm);
 }
+/** The share of an idle in which a hand is up off the side, and the moment both hang lowest. */
+export function fuss(c) {
+  if (c.fuss) return c.fuss;
+  const n = 40; let up = 0, low = 9, at = 0;
+  for (let k = 0; k < n; k++) {
+    const t = k / n * c.dur; sample(c, t, _p, REF.off[1], 1, false); REF.fk(_p, 0, 14);
+    const y = Math.max(REF.wp[B.handL * 3 + 1], REF.wp[B.handR * 3 + 1]) - REF.wp[B.upperChest * 3 + 1];
+    if (y > -0.25) up++; if (y < low) { low = y; at = t; }
+  }
+  return (c.fuss = { up: up / n, at });
+}
 /** The same for hand i of a phrase that may be mirrored. */
 export const handOf = (c, i, flip) => measure(c).hand[flip ? 1 - i : i];
 
@@ -46,7 +57,9 @@ export const SPACES = {
   // loose and economical: low, close, from the elbow
   loose: { at: [-0.02, -0.3, 0.27], pull: 0.8, size: 0.65, wide: 0.1, high: -0.12, low: -0.42 },
   lap: { at: [-0.03, -0.25, 0.29], pull: 0.8, size: 0.7, wide: 0.1, high: -0.08, low: -0.34 },
+  shrug: { at: [0.1, -0.27, 0.24], pull: 0.85, size: 0.8, wide: 0.18, high: -0.1, low: -0.42 },
   // emphatic: out in front, toward whoever is addressed
+  forthUp: { at: [-0.05, -0.12, 0.36], pull: 0.7, size: 0.9, wide: 0.14, high: 0.06, low: -0.3 },
   forth: { at: [-0.06, -0.17, 0.36], pull: 0.7, size: 0.9, wide: 0.12, high: 0.02, low: -0.34 },
 };
 
@@ -181,7 +194,7 @@ export function stroke(P, i, K, s, w, aim = 0, mean = null, keep = 0.35, lift = 
   const cur = [(dx * cx + dz * cz) * L.s / r, dy / r, (dz * cx - dx * cz) / r];
   const o = aimed([K.at[0] + K.go[0] * s, K.at[1] + K.go[1] * s + lift, K.at[2] + K.go[2] * s], aim, L.s);
   if (mean) { const mm = aimed(mean.slice(), aim, L.s); for (let j = 0; j < 3; j++) o[j] += clamp(cur[j] - mm[j], -0.15, 0.15) * keep; }
-  o[0] = -soft(-o[0], 0.2); o[1] = soft(o[1], 0.04 - 0.1 * smooth(clamp(-o[0] / 0.16, 0, 1)));
+  o[0] = -soft(-o[0], 0.2); o[1] = soft(o[1], 0.04 + Math.max(0, lift - 0.04) - 0.1 * smooth(clamp(-o[0] / 0.16, 0, 1)));
   const mx = o[0] * r * L.s, mz = o[2] * r + P.deep * 0.6;
   const t = [mx * cx - mz * cz, o[1] * r, mx * cz + mz * cx];
   const tilt = K.go[1] * s * 2;

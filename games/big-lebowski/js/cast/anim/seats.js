@@ -12,7 +12,7 @@ import { cupHold, heldAs, readHold, phoneHold, norm, cross, add, sub } from './h
 import { ROOMS } from './rooms.js';
 import { bearing } from './manner.js';
 import { skinOf, CORE, TRUNK } from './skin.js';
-import { UP, LIE, LIMP, DRAPE, LACED, dist, mix, shoulder, poleTo, elbowOn, elbowAlong, bearOn, foreAt, palm, prop, lap, lapLine, clearOf, shinOf } from './rest.js';
+import { UP, LIE, LIMP, DRAPE, LACED, dist, mix, shoulder, poleTo, elbowOn, elbowAlong, bearOn, foreAt, foldArm, palm, prop, lap, lapLine, clearOf, shinOf } from './rest.js';
 import { WAYS, FOR, ANY, TASTE } from './ways.js';
 import { cradle, BALL_R } from './bowl.js';
 
@@ -381,16 +381,42 @@ export class Seat {
     return F;
   }
 
-  build(P, p, A, S) {
-    const { way: W, flip, life, jit: j } = S, I = i => (flip ? 1 - i : i);
-    const C = this.context(P, W, flip, j), F = this.fit(C, S.style, flip);
-    C.F = F;
-    this.torso(C, F, true);
+  carry(C, F, live) {
+    const { P, W, jit: j } = C;
+    this.torso(C, F, live);
     // the head rides level, carried a little forward in a slump
     const slump = clamp(F.tilt - 0.15, 0, 0.4);
     P.level(0.9, (W.chin || 0) + slump * 0.1);
     P.rot(B.neck, slump * 0.5); P.rot(B.head, -slump * 0.5);
     P.head(0, -F.yaw * (this.name === 'sitTurned' ? 0.1 : 0.5), F.roll * 0.6 + (W.cock || 0) + j[3] * 0.05);
+  }
+
+  /** Where the arms of a posture come to rest, worked out once so that a hand never wavers between two places. */
+  rested(C, F, cupAt, armOf) {
+    const M = F.arms ||= {}; if (M[cupAt]) return M[cupAt];
+    const P = C.P, out = M[cupAt] = [null, null];
+    this.carry(C, F, false); legs(C, C.W.legs);
+    for (let i = 0; i < 2; i++) {
+      const a = armOf(i); if (!a) continue;
+      if (LIVE.has(a)) { out[i] = { live: a }; continue; }
+      (ARM[a] || ARM.lap)(C, i);
+      const b = 7 + i * 4, K = P.fk(), e = K.limbs[i].e;
+      out[i] = { q: P.pose.q.slice(b * 4, b * 4 + 12), c: P.pose.c.slice(i * 7, i * 7 + 7), pin: C.pin[i], w: [K.wp[e * 3], K.wp[e * 3 + 1], K.wp[e * 3 + 2], ...K.wq.subarray(e * 4, e * 4 + 4)] };
+    }
+    C.pin = [1, 1];
+    return out;
+  }
+
+  build(P, p, A, S) {
+    const { way: W, flip, life, jit: j } = S, I = i => (flip ? 1 - i : i);
+    const C = this.context(P, W, flip, j), F = this.fit(C, S.style, flip);
+    C.F = F;
+    const name = this.name, H = A.held;
+    const cupAt = H?.kind === 'cup' && H.c && this.kind !== 'car' && (!FIXED.has(name) || /sitHunch|sitDespair|sitTurned/.test(name)) ? I(1) : -1;
+    const arms = !BUSY.has(name) || name === 'sitRead';
+    const armOf = i => (cupAt < 0 ? W.arms[i] : i === cupAt ? null : PAIRED[W.arms[i]] || W.arms[i]);
+    const R = arms ? this.rested(C, F, cupAt, armOf) : null;
+    this.carry(C, F, true);
     // captured life
     if (life.c) {
       sample(life.c, life.t, _p, 1, 1, false);
@@ -402,17 +428,15 @@ export class Seat {
     P.head(noise(this.t * 0.35, 11) * 0.03, noise(this.t * 0.25, 12) * 0.07, 0);
 
     legs(C, W.legs);
-    const name = this.name, H = A.held;
-    const cupAt = H?.kind === 'cup' && H.c && this.kind !== 'car' && (!FIXED.has(name) || /sitHunch|sitDespair|sitTurned/.test(name)) ? I(1) : -1;
     if (name === 'sitLaugh') this.laugh(P);
     if (name === 'sitHunch' && p.slump) P.spine(clamp(p.slump, 0, 1) * 0.1);
-    if (!BUSY.has(name) || name === 'sitRead') for (let i = 0; i < 2; i++) {
-      let a = W.arms[i];
-      if (cupAt >= 0) {
-        if (i === cupAt) continue;
-        else if (PAIRED[a]) a = PAIRED[a];
-      }
-      (ARM[a] || ARM.lap)(C, i);
+    if (R) for (let i = 0; i < 2; i++) {
+      const r = R[i]; if (!r) continue;
+      if (r.live) { ARM[r.live](C, i); continue; }
+      const b = 7 + i * 4, o = P.pose;
+      o.q.set(r.q, b * 4); o.c.set(r.c, i * 7); P.dirty = true; P.held[i] = 1; C.pin[i] = r.pin;
+      // hands laid on something stay there while the torso breathes
+      if (r.pin) { const K = P.fk(), L = K.limbs[i]; K.ikSwing(o, i, r.w[0], r.w[1], r.w[2], false); K.setWorld(o, L.e, r.w, 3); K.fkLimb(o, L); }
     }
     if (flip) { P.pose.mirror(); P.dirty = true; P.held = [1, 1]; P.aim = [null, null]; }
     this.pin = flip ? [C.pin[1], C.pin[0]] : C.pin;
@@ -489,6 +513,7 @@ export class Seat {
 const BACKS = [['spine', 0.5], ['chest', 0.6], ['upperChest', 0.3], ['upperChest', 0.6]];
 const ZERO = new Pose(), LIFE = Float32Array.from({ length: 22 }, (_, i) => ((i >= 1 && i <= 6) || i === 10 ? 1 : 0));
 const ARMS_ONLY = Float32Array.from({ length: 22 }, (_, i) => (i >= 6 && i < 14 ? 1 : 0));
+const LIVE = new Set(['w10', 'w12', 'brow']);
 const PAIRED = { fold: 'lap', clasp: 'lap', stack: 'fore', lace: 'fore', steeple: 'rest', between: 'lap2' };
 
 /** Finds a steering wheel ahead of the driver among the triangles there: its centre, radius and tilt. */
@@ -604,11 +629,12 @@ function reachU(C, i, leg, u, turn = 0, k = 0.95) {
   for (let n = 0; n < 9 && u > 0.22; n++) { if (dist(s, lap(P, leg, u, turn).p) <= max) break; u -= 0.08; }
   return u;
 }
+const THIGHS = ['thighL', 'thighR'];
 function onLap(C, i, u, turn, a, o = {}, leg = top(C, i)) {
   const P = C.P, K = C.K, far = reachU(C, i, leg, 0.9, turn);
   u = Math.min(u, far);
   let q = lap(P, leg, u, turn), f = inward(P, leg, a);
-  const room = (q, f) => Math.min(K.dist(P, add(add(q.p, f, -P.m.palm[0]), q.n, 0.03), TRUNK) - 0.025, K.dist(P, q.p, TRUNK) - 0.03);
+  const room = (q, f) => { const wr = add(add(q.p, f, -P.m.palm[0]), q.n, 0.03); return Math.min(K.dist(P, wr, TRUNK) - 0.025, K.dist(P, q.p, TRUNK) - 0.03, K.dist(P, wr, THIGHS) - 0.005); };
   let r = room(q, f);
   if (r < 0) {
     // a belly overhangs the lap: slide out from under it, or round to the side
@@ -619,7 +645,7 @@ function onLap(C, i, u, turn, a, o = {}, leg = top(C, i)) {
       if (nr > r) { r = nr; q = nx; f = nf; }
       if (r >= 0) break;
     }
-    if (r < -0.03) return onBody(C, i, 'hips', 0.75, 0.1, [-1, -0.4], { g: o.g || LIE });
+    if (r < -0.02) return onBody(C, i, 'hips', 0.75, 0.1, [-1, -0.4], { g: o.g || LIE });
   }
   palm(P, i, q.p, q.n, f, { e: elbow(i), ...o });
 }
@@ -751,22 +777,7 @@ const ARM = {
   // the other hand, beside crossed legs
   shin: (C, i) => (C.rest[i] ? ARM.rest(C, i) : onShin(C, i, 0.92, 0.6, [-0.2, 1, -0.4], [0.3, 0, 1])),
   over2: (C, i) => (C.rest[i] ? ARM.rest(C, i) : onLap(C, i, 0.7, 0, -0.5, { g: 'relaxed' })),
-  fold: (C, i) => { // arms folded across the chest, each hand tucked at the far elbow
-    const P = C.P, K = C.K, s = sg(i); C.pin[i] = 0;
-    const D = (x, y, z) => P.dir(B.upperChest, x, y, z);
-    const fw = D(0, 0, 1), up = D(0, 1, 0), sd = D(1, 0, 0), r = K.fore;
-    const sh = mix(shoulder(P, 0), shoulder(P, 1), 0.5);
-    // just above the belly
-    let c = add(sh, up, -0.19 * P.reach);
-    const h = K.near(P, add(c, fw, 0.5), TRUNK); c = h.p.slice();
-    const half = P.sh[0] * 0.8;
-    const at = (x, y, z) => add(add(add(c, sd, x), up, y), fw, z);
-    // the lower arm (0) lies against the chest, the upper (1) over and before it
-    const el = i ? at(-half, 0.0, -r * 0.6) : at(half, -0.05, -r * 1.2);
-    const w = i ? at(half * 0.85, 0.04, r * 1.3) : at(-half * 0.75, -0.03, r * 0.5);
-    const f = i ? norm(add(add([0, 0, 0], sd, 0.5), fw, -0.85)) : norm(add(add(add([0, 0, 0], sd, -0.6), fw, -0.5), up, 0.6));
-    prop(P, i, el, w, { f, p: i ? norm(add(add([0, 0, 0], sd, -1), fw, -0.5)) : add([0, 0, 0], fw, -1), g: 'relaxed', max: 1.2 });
-  },
+  fold: (C, i) => { C.pin[i] = 0; foldArm(C.P, i); },
   chin: (C, i) => { C.pin[i] = 0; C.P.touch(i, 'chin', [0.0, -0.03, 0.03], { f: [-0.3, 1, -0.2], p: [0, 0.3, -1], e: [0.2, -1, 0.5], g: 'loose' }); },
   steeple: (C, i) => { const P = C.P; C.pin[i] = 0; P.arm(i, [0.03, -0.24, 0.3], { f: [-0.4, 0.7, 0.6], p: [-1, -0.2, 0], e: [1, -0.6, -0.2], g: 'flat' }); },
   // on a table

@@ -263,6 +263,7 @@ export class Actor {
     if (this.look) { _v.copy(this.look); this.root.updateWorldMatrix(true, false); this.root.worldToLocal(_v); an.target = _v.toArray(this.tgt); } else an.target = null;
 
     an.perf = this.perf; an.scene = this.scene;
+    { const o = this.root.position, r = an.root ||= [0, 0, 0, 0]; r[0] = o.x; r[1] = o.y; r[2] = o.z; r[3] = this.root.rotation.y; }
     if (this.scene && an.cur?.mv.seat) {
       const tags = this.scene.g?.tags; if (tags && (tags.size !== this.nTags || this.scene.jumped)) { this.nTags = tags.size; an.dressed = dressed(this); }
       // where this body sits; looked at again once it has come to rest somewhere else

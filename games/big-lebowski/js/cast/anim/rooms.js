@@ -20,13 +20,13 @@ set('talkNervous', { ...FULL, talk: 'anxious', fidget: null });
 set('proud', { ...FULL, bed: 'hear.proud', lean: 'proud', fidget: null });
 
 // attitudes held while standing
-set('slouch', { arms: [1, 1], one: true, level: 0.6 });
-set('arms', { torso: 0.8, head: 1, arms: [0.9, 0.9], one: true, hot: 0.75 });
-set('clasped guard', { torso: 0.7, head: 1, arms: [0.9, 0.9], one: true, hot: 0.7 });
-set('hips pockets', { torso: 0.8, head: 1, arms: [1, 1], one: true, hot: 0.6 });
+set('slouch', { full: true, arms: [1, 1], one: true, bed: 'hear.easy' });
+set('arms', { full: true, torso: 0.8, head: 1, arms: [0.9, 0.9], one: true, hot: 0.75 });
+set('clasped guard', { full: true, torso: 0.7, head: 1, arms: [0.9, 0.9], one: true, hot: 0.7 });
+set('hips pockets', { full: true, torso: 0.8, head: 1, arms: [1, 1], one: true, hot: 0.6 });
 set('think', { torso: 0.6, head: 0.8, arms: [0.8, 0.8], one: true, hot: 0.8 });
 set('look sad', { torso: 0.8, head: 0.8, arms: [0.9, 0.9], one: true, hot: 0.6 });
-set('menace', { torso: 0.8, head: 0.9, arms: [0.8, 0.8], one: true, hot: 0.85 });
+set('menace', { full: true, torso: 0.8, head: 0.9, arms: [0.8, 0.8], one: true, hot: 0.85, bed: 'idle.angry' });
 set('plead', { torso: 0.6, head: 0.9 });
 set('whisper', { torso: 0.4, head: 0.4, turn: 0 });
 set('phone phoneHold', { torso: 0.8, head: 0.8, arms: [1, 0] });

@@ -1,6 +1,6 @@
 // Finger poses. Each pose is 7 channels: curl of thumb, index, middle, ring, pinky (0 straight, 1 fist),
 // spread (0 together, 1 fanned) and thumb opposition (0 beside the palm, 1 across it).
-import { qaxis, qmul, qeuler, qexp } from './math.js';
+import { qaxis, qmul, qeuler, qexp, qfromto, qinvmul, qnlerp, clamp } from './math.js';
 import { HC } from './skeleton.js';
 
 export const HAND_POSES = {
@@ -43,6 +43,16 @@ const J = [1.45, 1.75, 1.15];           // full curl per joint, radians
 const SPREAD = [0, 0.22, 0.04, -0.12, -0.3];
 const _a = new Float64Array(4), _b = new Float64Array(4);
 
+// The thumb of a clenched hand, folded across the outside of the fingers. Given as the way each of its three
+// bones points in the frame of the left hand, against the way they point at rest.
+function folded(side, dirs) {
+  const s = side ? -1 : 1, rest = [[0.8, -0.12, 0.57], [0.86, 0, 0.51], [0.86, 0, 0.51]], out = new Float64Array(12), W = [0, 1, 2].map(() => new Float64Array(4));
+  const u = v => { const l = Math.hypot(...v); return [v[0] / l * s, v[1] / l, v[2] / l]; };
+  for (let j = 0; j < 3; j++) { qfromto(W[j], 0, ...u(rest[j]), ...u(dirs[j])); if (j) qinvmul(out, j * 4, W[j - 1], 0, W[j], 0); else out.set(W[0], 0); }
+  return out;
+}
+const CLENCH = [0, 1].map(i => folded(i, [[0.78, -0.5, 0.38], [0.6, -0.45, -0.66], [0.15, -0.1, -1]]));
+
 // Write 15 local rotations for one hand into out (60 floats). side 0 = left, 1 = right.
 export function fingerPose(out, c, at, side) {
   const s = side ? -1 : 1, spread = c[at + 5], opp = c[at + 6];
@@ -58,6 +68,8 @@ export function fingerPose(out, c, at, side) {
     const a = tc * (j === 1 ? 0.7 : 1.0);
     qexp(out, j * 4, 0.55 * a, 0.25 * a * s, -0.8 * a * s);
   }
+  const shut = clamp((Math.min(c[at + 2], c[at + 3]) - 0.75) / 0.2, 0, 1) * clamp((tc - 0.4) / 0.25, 0, 1);
+  if (shut > 0) for (let j = 0; j < 12; j += 4) qnlerp(out, j, out, j, CLENCH[side], j, shut);
   for (let f = 1; f < 5; f++) {
     const k = c[at + f];
     // claw-like partial curls bend the middle joint first

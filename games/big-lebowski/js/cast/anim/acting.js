@@ -9,7 +9,7 @@ import { sway, graft, turnChain } from './blend.js';
 import { readLine, styleOf, HEAR, STYLES } from './styles.js';
 import { actOf } from './manner.js';
 import { NONE } from './rooms.js';
-import { measure, handOf, SPACES, reshape, pivot, STROKES, stroke, strokeAt, pickBeats } from './shape.js';
+import { measure, fuss, handOf, SPACES, reshape, pivot, STROKES, stroke, strokeAt, pickBeats } from './shape.js';
 
 export const ACT = {
   inSec: 0.4, outSec: 0.7, swapSec: 0.5, bedSec: 0.9,
@@ -20,6 +20,7 @@ export const ACT = {
   turnShare: 0.35, turnMaxRad: 0.45,
   fidgetEverySec: 16, reactChance: 0.55,
   aimShare: 0.5, aimMaxRad: 0.6,   // how far gestures turn toward the listener
+  carry: 0.45,            // how much of a phrase's carriage a standing torso takes on
   armInPerSec: 3.2, armOutPerSec: 2.4,
   armAheadSec: 0.3,       // a hand sets off this long before its gesture
   armLingerSec: 0.5,      // and waits this long before dropping, longer in strong delivery
@@ -77,6 +78,8 @@ function blendSpace(a, b) {
   const A = SPACES[a], Bq = SPACES[b];
   return (spaces[k] = { at: A.at.map((v, j) => (v + Bq.at[j]) / 2), pull: Math.max(A.pull, Bq.pull), size: Math.min(A.size, Bq.size), wide: Math.min(A.wide, Bq.wide), high: Math.min(A.high, Bq.high), low: Math.max(A.low, Bq.low) });
 }
+const CARRY = Float32Array.from({ length: 22 }, (_, i) => (i >= 1 && i <= 5 ? 1 : i === 6 || i === 10 ? 0.5 : 0));
+const ARMS = Float32Array.from({ length: 22 }, (_, i) => (i >= 6 && i < 14 ? 1 : 0));
 const QUIET = /calm|warm|easy|cool|cold|low|flat|hush/;
 
 export class Acting {
@@ -208,7 +211,9 @@ export class Acting {
 
   setBed(key) {
     if (this.bedKey === key && this.bed.c) return;
-    const c = this.pick(key, this.bed.c) || this.pick(key.split('.')[0] + '.calm'); if (!c) return;
+    let c = this.pick(key, this.bed.c) || this.pick(key.split('.')[0] + '.calm'); if (!c) return;
+    // idles in which a hand wanders up to the face are for extras; the leads have fidgets of their own
+    if (this.room.stand && !this.an.scene?.extra && fuss(c).up > 0.02) { const L = bank(this.an.sex, key).filter(o => fuss(o).up <= 0.02); if (L.length) c = L[Math.floor(this.rand() * L.length)]; }
     this.bedKey = key;
     if (this.bed.c) { const o = this.bedPrev; this.bedPrev = this.bed; this.bed = o; this.bedMix = 0; }
     this.bed.start(c, this.rand() * c.dur, this.rand() < 0.4, this.tempo * lerp(1, this.me.pace, 0.6));
@@ -294,7 +299,8 @@ export class Acting {
     // a sitter who must gesture across the body turns further round to do it
     const across = speaking && room.seat && this.solo && this.lead !== undefined && (an.lookYaw > 0) !== (this.lead === 0) && Math.abs(an.lookYaw) > 0.5;
     const share = across ? ACT.turnShare * 1.5 : ACT.turnShare, most = across ? ACT.turnMaxRad * 1.35 : ACT.turnMaxRad;
-    spring(A, 8, engaged ? clamp(an.lookYaw * share, -most, most) * (speaking ? 1 : 0.7) : 0, 0.45, dt);
+    const rel = an.lookYaw - (room.stand && an.stance ? an.stance.face[0] : 0);
+    spring(A, 8, engaged ? clamp(rel * share, -most, most) * (speaking ? 1 : 0.7) : 0, 0.45, dt);
     spring(A, 10, state === 'ready' ? 1 : 0, 0.2, dt);
     wobble(this.pulse, 0, 0, 16, 0.55, dt); wobble(this.pulse, 4, 0, 9, 0.6, dt);
 
@@ -303,7 +309,7 @@ export class Acting {
     if (this.nodT >= 0) { this.nodT += dt; if (this.nodT > this.nodN / this.nodF + 0.2) this.nodT = -1; }
 
     // the bed under a standing body
-    if (room.full) {
+    if (room.full || room.stand) {
       const mood = P?.mood, st = mood ? styleOf(mood) : 'calm';
       let key;
       if (room.bed) key = room.bed === 'hear.calm' && this.bedHear ? 'hear.' + this.bedHear : room.bed;
@@ -359,7 +365,7 @@ export class Acting {
       if (!done) {
         // a few words in passing need no gesture at all
         const brief = (L.dur || 3) < 0.9 && R.amp < 0.9;
-        const spare = !brief && !room.talk && QUIET.test(R.name) && !R.hit && this.rand() < this.me.spare * ((L.dur || 3) > 4 ? 0.5 : 1);
+        const spare = !brief && !room.talk && QUIET.test(R.name) && !R.hit && (L.dur || 3) < 4.5 && this.rand() < this.me.spare * ((L.dur || 3) > 3 ? 0.6 : 1.2);
         if (brief) { if (/^\W*(no|nope|nah|never)\b/i.test(L.text || '')) this.nod(1, 0.8); else if (/^\W*(yes|yeah|yep|sure|right|okay|ok|uh-huh|mm)/i.test(L.text || '')) this.nod(0, 1); }
         else if (spare) { if (this.rand() < 0.5) this.nod(0, 0.6); }
         else if (room.none) this.pending = true;
@@ -415,6 +421,19 @@ export class Acting {
     if (!this.bed.c) return false;
     const B0 = this.bed; an.sample(B0.c, B0.t, out); if (B0.flip) out.mirror();
     if (this.bedPrev.c) { an.sample(this.bedPrev.c, this.bedPrev.t, _p); if (this.bedPrev.flip) _p.mirror(); _p.blend(out, smooth(this.bedMix)); out.copy(_p); }
+    if (this.an.stance?.on) {
+      // where every idle of a kind fusses, keep the arms down
+      const F = !an.scene?.extra && fuss(B0.c);
+      if (F && F.up > 0.02) { const R0 = B0.flip ? (B0.c.restM ||= sample(B0.c, F.at, new Pose(), 1).mirror()) : (B0.c.rest ||= sample(B0.c, F.at, new Pose(), 1)); out.blend(R0, 0.85, ARMS, false); }
+      // the stance carries the legs and the arms are laid on later; the torso takes up the phrase's carriage
+      if (!quiet && this.voice.c && this.w > 0.01) {
+        const v = this.voiced(), amp = clamp(this.amp, 0.35, 1.15);
+        const V = this.voice, m = this.prev.c ? smooth(this.mix) : 1, w = this.w * Math.min(1, 0.5 + amp * 0.7) * lerp(this.prev.c ? this.prev.amp : V.amp, V.amp, m);
+        out.blend(v, w * (V.c.sit ? 0 : V.c.group.startsWith('do') ? 1 : ACT.carry), CARRY, false);
+      }
+      out.c[CH.look] = 1;
+      return true;
+    }
     if (!quiet && this.voice.c && this.w > 0.01) {
       const v = this.voiced(), amp = clamp(this.amp, 0.35, 1.15);
       // keep what the head does for after it has turned to its listener
@@ -442,6 +461,7 @@ export class Acting {
     this.arm2[0] = this.arm2[1] = 0;
     if (room.none) { this.arm[0] = this.arm[1] = 0; qid(this.later); return; }
     const A = this.att, amp = this.amp, tw = room.torso, hw = room.head, yaw = room.yaw || 0;
+    this.hitNow = 0;
 
     // the attitude of the line, and a turn toward whoever is addressed
     const breath = A[10], jolt = this.pulse[4] * 0.6;
@@ -454,22 +474,21 @@ export class Acting {
     if (Math.abs(sh) > 0.002) P.shoulders(sh, sh * 0.4);
     P.dirty = true;
 
-    const V = this.voice, live = !room.full && V.c && this.w > 0.01;
-    let lead = -1, gain = 0, m = 1, special = false;
+    const layered = !room.full || room.stand, V = this.voice, live = layered && V.c && this.w > 0.01;
+    let lead = -1, gain = 0, m = 1;
     if (live) {
       m = this.prev.c ? smooth(this.mix) : 1;
       const k = this.w * amp * lerp(this.prev.c ? this.prev.amp : V.amp, V.amp, m);
-      const kt = ACT.torso * k * tw * (room.seat ? 0.8 : 1), kh = ACT.head * k * hw;
+      const kt = ACT.torso * k * tw * (room.seat ? 0.8 : room.stand ? 0.6 : 1), kh = ACT.head * k * hw;
       if (this.prev.c) this.gather(this.prev, kt * (1 - m), kh * (1 - m), out, ACT.maxSwayRad, yaw);
       this.gather(V, kt * m, kh * m, out, ACT.maxSwayRad, yaw);
       P.dirty = true;
       if (room.one || room.hot || this.solo) lead = busy[1] || !room.arms[1] ? 0 : busy[0] || !room.arms[0] ? 1 : this.lead;
-      special = V.c.group.startsWith('do');
       gain = room.hot && this.R.amp * this.me.amp < room.hot ? 0 : 1;
       this.armPose.copy(V.pose);
       if (this.prev.c) { _r.copy(this.prev.pose); _r.blend(V.pose, m); this.armPose.copy(_r); }
     }
-    if (!room.full) this.arms(P, dt, live && gain > 0, lead, m, special);
+    if (layered) this.arms(P, dt, live && gain > 0, lead, m);
     else this.arm[0] = this.arm[1] = 0;
 
     // accents: nods, chuckles, fidgets
@@ -494,9 +513,9 @@ export class Acting {
   }
 
   /** Brings the arms into the gesture and lets them go again. A hand is either in it or at rest, never left hovering between. */
-  arms(P, dt, live, lead, m, special) {
+  arms(P, dt, live, lead, m) {
     const room = this.room, busy = this.busy, out = P.pose, V = this.voice, an = this.an;
-    const aim = an.lookW > 0.2 ? clamp((an.lookYaw - this.att[8]) * ACT.aimShare, -ACT.aimMaxRad, ACT.aimMaxRad) * an.lookW : 0;
+    const aim = an.lookW > 0.2 ? clamp((an.lookYaw - this.att[8] - (room.stand ? an.stance.face[0] : 0)) * ACT.aimShare, -ACT.aimMaxRad, ACT.aimMaxRad) * an.lookW : 0;
     const base = room.table ? 'table' : room.wide ? 'car' : room.seat ? 'seat' : 'open';
     for (let i = 0; i < 2; i++) {
       let on = false;
@@ -527,15 +546,17 @@ export class Acting {
 
   form(P, i, V, w, aim, base, leads, m) {
     const one = (T, k) => {
+      if (T.c && k > 0.01 && this.room.stand && T.c.group === 'do.shrug') return reshape(P, i, SPACES.shrug, handOf(T.c, i, T.flip)?.m || null, k, aim * 0.5, this.me.size);
       if (!T.c || T.c.group.startsWith('do') || k <= 0.01) return;
       const g = handOf(T.c, i, T.flip), room = this.room;
-      const sp = T.space && (base === 'table' || base === 'car') ? blendSpace(T.space, base) : SPACES[base === 'seat' && T.space === 'loose' ? 'lap' : T.space || base];
+      const sp = T.space && (base === 'table' || base === 'car') ? blendSpace(T.space, base) : SPACES[base === 'seat' && T.space === 'loose' ? 'lap' : room.stand && T.space === 'forth' ? 'forthUp' : T.space || base];
       const size = this.me.size * clamp(0.55 + this.amp * 0.5, 0.6, 1.15) * (0.6 + 0.4 * room.arms[i]);
       if (room.busy?.[i] && !(T.hit && leads)) return pivot(P, i, this.restEl[i], g?.m || null, k, aim, size, clamp(this.pulse[0] * 8, -0.5, 1));
-      reshape(P, i, sp, g?.m || null, k, aim, size);
+      reshape(P, i, sp, g?.m || null, room.stand && !T.space && !this.solo ? k * 0.5 : k, aim, size);
       if (T.hit && leads) {
         const b = T.beats, c = T.clock ?? this.clock, s = strokeAt(b, c), env = smooth((c - b[0] + 0.7) / 0.4) * smooth((b[b.length - 1] + 0.7 - c) / 0.4);
-        stroke(P, i, T.hit, s * clamp(this.amp, 0.6, 1.2), k * env * 0.85, aim, sp.at, 0.4, room.table ? 0.04 : 0);
+        this.hitNow = s * k * env * clamp(this.amp, 0.6, 1.2);
+        stroke(P, i, T.hit, s * clamp(this.amp, 0.6, 1.2), k * env * 0.85, aim, sp.at, 0.4, room.table ? 0.04 : room.stand && T.space === 'forth' ? 0.07 : 0);
       }
     };
     if (this.prev.c && m < 1) one(this.prev, w * (1 - m));

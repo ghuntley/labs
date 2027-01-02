@@ -26,8 +26,8 @@ M('belly', (P, t) => {
   P.hand(1, P.belly(-0.08, -0.06, 0.04), { f: [1, 0.1, 0.2], p: [0, 0, -1], e: [-1, -0.6, -0.3], g: 'flat' });
 });
 M('handsUp', (P, t) => { P.shoulders(0.12); P.arms([0.32, 0.25 + wave(t, 3) * 0.005, 0.08], { f: [0.1, 1, 0], p: [0, 0, 1], e: [1, -0.6, 0], g: 'splay' }); P.emote('fear', 0.6); });
-M('guard', P => { P.keepFeet(); P.shift(0, -0.02, 0); P.spine(-0.05); P.putFeet(0.1); clasp(P); P.emote('focus', 0.5); });
-M('menace', (P, t, p, A) => { P.spine(0.15); P.head(-0.05); P.shoulders(0.1, 0.1); for (let i = 0; i < 2; i++) { P.hang(i, 0.12, 0.1); P.fingers(i, 'fist'); } P.emote('angry', 0.7); }, { clip: 'angry' });
+M('guard', P => { P.keepFeet(); P.shift(0, -0.02, 0); P.spine(-0.05); P.putFeet(0.1); clasp(P); P.emote('focus', 0.5); }, { face: ['focus', 0.5] });
+M('menace', (P, t, p, A) => { P.spine(0.15); P.head(-0.05); P.shoulders(0.1, 0.1); for (let i = 0; i < 2; i++) { P.hang(i, 0.12, 0.1); P.fingers(i, 'fist'); } P.emote('angry', 0.7); }, { clip: 'angry', face: ['angry', 0.7] });
 M('cower', (P, t) => {
   const sh = Math.sin(t * 40) * 0.004;
   P.keepFeet(); P.shift(sh, -0.12, -0.05); P.spine(0.45, 0.3); P.head(0.3, 0.4); P.shoulders(0.2, 0.2); P.putFeet();
@@ -45,7 +45,7 @@ M('rant', (P, t, p, A) => {
   else if (c === 1) P.arms([0.3 + b * 0.08, 0.1 + b * 0.15, 0.3], { f: [0.3, 1, 0.3], p: [-0.5, 0, 1], g: 'splay' });
   else { P.arm(1, [0.12, -0.05 - b * 0.12, 0.4], { f: [0, 0.2, 1], p: [-1, 0, 0], g: 'knife' }); P.arm(0, [0.15, -0.12, 0.36], { ...PALM_UP, g: 'flat' }); }
   P.emote('rage', 0.5);
-}, { clip: 'rant' });
+}, { clip: 'rant', face: ['rage', 0.5] });
 M('conduct', (P, t) => {
   const ph = t * 1.6, u = ph % 1, n = Math.floor(ph) % 4, d = Math.sin(u * Math.PI);
   const pts = [[0.1, -0.25], [0.0, -0.15], [0.4, -0.15], [0.2, 0.15]], a = pts[n], b = pts[(n + 1) % 4], q = mix3([a[0], a[1], 0], [b[0], b[1], 0], ss(0, 1, u));

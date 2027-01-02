@@ -19,4 +19,11 @@ export default [
   { name: 'armchair-side', ref: 2470, shot: 'armchair', on: 'me', yaw: 0.7, dist: 2.2, size: 1.6 },
   { name: 'sofa-side', ref: 4230, shot: 'goodcop', on: ['me', 'walter'], yaw: -0.4, size: 1.6 },
   { name: 'car-game', ref: 1990, shot: 'walter-car' },
+  // standing
+  { name: 'stand-rant', ref: 5880, ch: 'showdown', s: 5, line: 'A million dollars meant for', on: ['walter', 'me'], yaw: 0.2, dist: 3.2, size: 2.2 },
+  { name: 'stand-game', ref: 5880, ch: 'showdown', s: 5, line: 'A million dollars meant for' },
+  { name: 'stand-trio', ref: 2330, ch: 'shabbos', s: 0, line: 'Went fine. Car got a scratch' },
+  { name: 'stand-dude', ref: 1480, ch: 'ransom', s: 2, line: 'He figures the rug whizzers', on: 'me', yaw: 0.3, dist: 3.2, size: 2.3, y: 1.0 },
+  { name: 'stand-easy', ref: 880, ch: 'achiever', s: 1, line: 'Real well. He said pick out', on: 'me', yaw: 0.5, dist: 3, size: 2.2 },
+  { name: 'stand-fist', ref: 5880, ch: 'showdown', s: 5, line: "I'm the fella about to knock", warm: 0.1, gap: 0.2 },
 ];

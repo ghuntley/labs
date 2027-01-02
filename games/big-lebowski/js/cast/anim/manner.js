@@ -73,11 +73,11 @@ export const actOf = role => ({ ...PLAIN, ...(MANNER[role]?.act || {}) });
 const CALM = /^(idle|idle2|listen|look)$/;
 
 /** Lays a person's bearing over the pose. k scales it; standing says whether the feet are free. */
-export function bearing(P, M, t, k, { standing, walking, name, phase, free }) {
+export function bearing(P, M, t, k, { standing, walking, name, phase, free, hover }) {
   if (!M || k <= 0.01) return;
   const sl = (M.slump || 0) * k;
   if (standing && (M.wide || M.drop)) { P.keepFeet(); P.shift(0, -(M.drop || 0) * k, 0); P.putFeet((M.wide || 0) * k); }
-  if (M.hover && standing) P.spine(0.03 * wave(t, 0.5) * k, 0.05 * n1(t * 0.6) * k);
+  if (M.hover && (standing || hover)) P.spine(0.03 * wave(t, 0.5) * k, 0.05 * n1(t * 0.6) * k);
   // the curl sits high in the back, with the neck carried forward
   if (sl) { P.rot('chest', sl * 0.4); P.rot('upperChest', sl * 0.6); P.rot('neck', sl * 0.6); P.rot('head', -sl * 1.1); }
   if (M.chin || M.tilt) P.head((M.chin || 0) * k, 0, (M.tilt || 0) * k);

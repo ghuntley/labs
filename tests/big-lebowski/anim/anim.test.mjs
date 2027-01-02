@@ -178,6 +178,7 @@ test('sitters use the table in front of them and differ from one another', async
   for (let i = 0; i < 12; i++) { place(d, sofa(), { spot: 's' + i }); d.play('sit', 0, { restart: true }); d.update(0.03); seen.add(d.an.seat.style + d.an.seat.flip); }
   assert.ok(seen.size >= 4, `variety (${[...seen]})`);
   // left alone long enough, a sitter shifts smoothly
+  d.an.act.fidgetIn = 1e9; d.an.act.acc.c = null; d.an.act.accW = 0;
   d.an.seat.next = 0.1; const was = d.an.seat.style;
   const t = travel(d, e => run(d, 2.5, e));
   assert.notEqual(d.an.seat.style, was); assert.ok(t.jump < 0.08, `shifts smoothly (${t.jump})`);
@@ -247,4 +248,74 @@ test('gestures keep to one hand, land on beats and suit the speaker', async () =
   assert.ok(w.on > 0.6 && w.both < 0.25 && w.hits >= 2, `walter ${JSON.stringify(w)}`);
   assert.ok(d.on < w.on * 0.8 && d.high < w.high, `dude ${JSON.stringify(d)}`);
   assert.ok(w.inside > -0.02 && d.inside > -0.02, `hands stay out of the body ${w.inside} ${d.inside}`);
+});
+
+const { STANCES, HABIT } = await mod('cast/anim/stance.js');
+
+test('people stand with their weight on one leg and their hands at rest', async () => {
+  for (const r in HABIT) for (const n of HABIT[r]) assert.ok(STANCES[n], `${r} ${n}`);
+  const bad = [];
+  for (const id of ['dude', 'walter', 'donny', 'maude']) {
+    const f = await body(id), P = f.an.P, K = skinOf(P); f.an.act.fidgetIn = 1e9;
+    if (HABIT[id]) assert.ok(HABIT[id].includes(f.an.stance.cur.name));
+    for (const n in STANCES) {
+      f.params = { stance: n }; f.play('idle', 0, { restart: true }); run(f, 0.4, null, 0.1);
+      assert.ok(finite(f), n); assert.equal(f.an.stance.cur.name, n);
+      const S = STANCES[n], rise = P.at('thighL')[1] - P.at('thighR')[1];
+      if (S.load >= 0.8 && rise < 0.012) bad.push(`${id} ${n}: hips level (${rise.toFixed(3)})`);
+      if (Math.abs(P.at('footL')[1] - P.ankle) > 0.01) bad.push(`${id} ${n}: foot off the floor`);
+      f.an.stance.kind.forEach((k, i) => {
+        const d = K.dist(P, P.grip(i));
+        if (/hip|belly|thumb/.test(k) && (d > 0.035 || d < -0.04)) bad.push(`${id} ${n} ${k}: ${d.toFixed(3)}`);
+        if (k === 'hang' && d < -0.02) bad.push(`${id} ${n} hang: ${d.toFixed(3)}`);
+      });
+    }
+    f.dispose();
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('feet stay planted through talk and step when the weight shifts or the body turns', async () => {
+  fresh({}); const f = await body('walter'); const P = f.an.P; f.an.act.fidgetIn = 1e9; f.an.stance.next = 1e9;
+  f.params = { stance: 'planted' }; f.play('idle', 0, { restart: true }); hush(f, 0.5);
+  const a = P.at('footL'); let slide = 0, hips = [9, -9], on = 0, both = 0, n = 0;
+  for (let k = 0; k < 3; k++) speak(f, line('angry', undefined, { key: 's' + k }), () => {
+    slide = Math.max(slide, dist(a, P.at('footL'))); const z = P.at('hips')[2]; hips = [Math.min(hips[0], z), Math.max(hips[1], z)];
+    const up = f.an.act.arm.filter(v => v > 0.9).length; n++; if (up) on++; if (up > 1) both++;
+  });
+  assert.ok(slide < 0.005, `feet slide ${slide}`);
+  assert.ok(hips[1] - hips[0] > 0.01, 'the hips take part');
+  assert.ok(on / n > 0.6 && both / n < 0.3, `one hand leads (${on / n}, ${both / n})`);
+  hush(f, 1.5);
+  // shifting weight
+  f.params = {}; const st = f.an.stance; st.asked = undefined; st.take('slump', true, false);
+  let lift = 0; const t = travel(f, e => run(f, 2.5, g => { e(g); lift = Math.max(lift, P.at('footL')[1] - P.ankle, P.at('footR')[1] - P.ankle); }));
+  assert.ok(lift > 0.015 && t.jump < 0.1, `steps over (${lift}, ${t.jump})`);
+  assert.ok(P.at('thighR')[1] > P.at('thighL')[1]);
+  // turning on the spot
+  const world = () => { const p = P.at('footR'), c = Math.cos(f.root.rotation.y), s = Math.sin(f.root.rotation.y); return [p[0] * c + p[2] * s, p[1], p[2] * c - p[0] * s]; };
+  const w0 = world(); f.root.rotation.y = 0.1; run(f, 0.1);
+  assert.ok(dist(w0, world()) < 0.005, 'a small turn leaves the foot where it was');
+  for (let i = 0; i < 30; i++) { f.root.rotation.y += 0.04; f.update(1 / 30); }
+  run(f, 1.5); assert.ok(finite(f) && Math.abs(P.at('footR')[1] - P.ankle) < 0.05);
+  f.dispose();
+});
+
+test('called gestures aim at whoever is looked at and leave the eyes on them', async () => {
+  const THREE = await mod('gfx/three.js');
+  const f = await body('walter'), P = f.an.P; f.an.act.fidgetIn = 1e9;
+  f.look = new THREE.Vector3(2, 1.6, 2); hush(f, 1);
+  f.play('point', 0.15, { restart: true }); run(f, 0.5);
+  const g = P.grip(0), s = P.at('upperArmL');
+  assert.ok(g[0] - s[0] > 0.1 && g[2] - s[2] > 0.15, `points left with the left hand (${g})`);
+  run(f, 1); f.play('idle', 0.3); run(f, 0.5);
+  const d0 = P.dir('head', 0, 0, 1); let low = 0, side = 0;
+  f.play('nod', 0.15, { restart: true }); run(f, 1, () => { const d = P.dir('head', 0, 0, 1); low = Math.min(low, d[1] - d0[1]); side = Math.max(side, Math.abs(d[0] - d0[0])); });
+  assert.ok(low < -0.1 && side < 0.15, `nods while looking (${low}, ${side})`);
+  for (const base of ['idle', 'sit']) for (const n of ['point', 'fist', 'shrug', 'nod', 'no', 'headshake', 'clap', 'laughOnce', 'offerUp']) {
+    f.play(base, 0); run(f, 0.2, null, 0.1);
+    if (base === 'sit') f.setOverlay(n); else f.play(n, 0.15, { restart: true });
+    run(f, 1.2, null, 0.05); assert.ok(finite(f), `${base} ${n}`); f.setOverlay(null);
+  }
+  f.dispose();
 });
