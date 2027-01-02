@@ -345,7 +345,7 @@ export function dragon(c) {
         for (let i = 0; i <= 10; i++) M.tube(t => net(i / 10, t), 0.04, { nu: 4, nv: 12, w: (t, a, p) => nw(p) });
         for (let j = 0; j <= 10; j++) M.tube(t => net(t, j / 10), 0.04, { nu: 4, nv: 14, w: (t, a, p) => nw(p) });
       }
-      C.D.seat = outS(sc, mix(C.n0, C.chest, 0.3), [0, 1, -0.3], 3);
+      C.D.seat = outS(sc, mix(C.n0, C.chest, 0.3), [0, 1, -0.3], 3); C.D.seatBone = 'chest';
     },
     style: { cadence: 2.2, stride: 1.1, wag: 0.15 },
     info: { eye: [0.75, 0.45, 0.7, 1], flapHz: 1.1, flapA: 0.5, lift: 0, noGraze: 1, sitA: 0.35, sitDrop: 0.3, tailK: 0.5, tailUpK: 0.4, extent: 13, family: 'dragon', wingScale: 0.75, sss: '#ff6040', earK: 0.5, pawK: 0.7 },

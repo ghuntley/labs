@@ -1,6 +1,6 @@
 import lines from './lines/farewell.js';
-import { chapter, pin, fly, react, lookAll, idle, circle, hop, glide, prop, breakables, toss, pop, thud, chat, hush, shot, move, frame, line, scene, convo, intro, fix, unfix, beat, tryQte, mustQte, go, act, extra, trail, end, staged, take, pair, say, floor_, facing, local, ring, easeIn, N, S, E, W } from './lib/kit.js';
-import { herd, flee, timing, calls } from './lib/games.js';
+import { chapter, pin, fly, react, idle, circle, prop, breakables, toss, pop, chat, hush, shot, move, frame, line, intro, fix, unfix, beat, mustQte, go, act, extra, trail, end, staged, take, pair, say, facing, N, S, W } from './lib/kit.js';
+import { herd, flee, calls } from './lib/games.js';
 import { SHIP_AWAY, SEA } from './sets/docks.js';
 
 const DUSK = { variant: 'dusk' };
@@ -83,17 +83,17 @@ export default chapter({
       extra(g, [-8, 0, -14.5], 'Sniff the fish', async () => { sh.anim('sniff'); g.fx('stink', { pos: [-8, 1.2, -16] }); g.toast('Perfectly ripe.'); });
       idle(g, F.all, ['wave', 'nod', 'laugh']);
       await g.useAll({ f: { at: F.gingy, label: 'Say goodbye to your friends' }, q: { at: qu, label: 'Say goodbye to the Queen' } }, { text: 'Say your goodbyes', count: 'Goodbyes', r: 2.6, each: k => g.scene(async () => {
-        if (k === 'f') { sh.place(facing([-7.6, 0, -5], [-10, 0, -6])); shot(g, [-7.5, 1.3, -2.5], [-10, 0.7, -6], { fov: 45 }); react(F.all, 'cheer_once'); await line(g, 'friends.1', null, { to: sh }); }
+        if (k === 'f') { sh.place(facing([-7.4, 0, -6.6], [-10, 0, -6])); shot(g, [-7.8, 1.3, -2.6], [-10.4, 0.7, -5.8], { fov: 45 }); react(F.all, 'cheer_once'); await line(g, 'friends.1', null, { to: sh }); }
         else { sh.place(facing([-4.2, 0, -8.4], qu.pos)); qu.turn(sh, true); await line(g, 'friends.2', 'medium', { to: sh }); sh.anim('bow'); await beat(g, 0.8); }
       }) });
-      trail(g, [[-4, 0, -6], [0, 0, 5]], 6);
+      trail(g, [[-1, 0, -1], [0.5, 0, 5]], 4);
       await go(g, fi, 'Find Fiona on the pier', { r: 2.5 });
       await g.scene(async () => {
         sh.place([1, 0, 9.5, N]); fi.place([1, 0, 7.6, S]); g.music('tender', { level: 0.5 });
         await say(g, ['fiona.1', 'fiona.2'], { side: 1 });
       });
       sh.place([1, 0, 9.5, N]); fi.place([1, 0, 7.6, S]);
-      fix(g, [-2.8, 2.1, 8.5], [1, 1.6, 8.5], { fov: 50, tall: 1.3 });
+      fix(g, [-2.8, 2.1, 8.5], [1, 1.6, 8.5], { fov: 50, keep: [sh, fi] });
       await calls(g, { text: 'Show Fiona your diplomatic skills', labels: { attack: 'Persuasion', heavy: 'Reason' }, calls: [{ a: 'attack', text: 'Raise your right fist: Persuasion', clip: 'jab' }, { a: 'heavy', text: 'Raise your left fist: Reason', clip: 'jab2' }], onStep(g, i, ok, c) { sh.anim(c.clip); g.sfx('whoosh'); fi.emote('bored'); } });
       await g.scene(async () => {
         await line(g, 'fiona.3', 'medium', { to: fi, anim: 'laugh' });
@@ -119,7 +119,8 @@ export default chapter({
         a: { at: ropes[0], label: 'Cast off the bow line' }, b: { at: ropes[1], label: 'Cast off the stern line' }, c: { at: [0, 0, 6], label: 'Raise the anchor' }, d: { at: [1.2, 0, 1], label: 'Unfurl the mainsail' },
       }, { text: 'Get the ship under way', count: 'Chores', each: async k => {
         if (k === 'a' || k === 'b') { const r = ropes[k === 'a' ? 0 : 1]; sh.anim('throw'); g.sfx('rope'); await g.leap(r, [r.pos[0] * 3, -3, r.pos[2]], 0.6, { arc: 1.5 }); g.fx('splash', { pos: r.pos }); g.sfx('splash'); r.remove(); return; }
-        fix(g, sh.at(3, 2.6, -3.5), sh.at(0, 1.2, 0.8), { fov: 55, tall: 1 });
+        if (k === 'c') { sh.place([0, 0, 6, S]); fix(g, [3.0, 1.9, 3.6], [0, 1.1, 6.6], { fov: 55, keep: [sh, capstan] }); }
+        else { sh.place([1.3, 0, 1.2, W]); fix(g, [2.6, 2.0, -2.6], [0.8, 1.3, 1.4], { fov: 55 }); }
         if (k === 'c') { sh.pose('push'); await g.game('mash', { text: 'Heave up the anchor', label: 'Heave!', count: 14, sfx: 'chain', quiet: true, onStep(g, i) { capstan.state = i / 14; } }); sh.pose('idle'); }
         else { sh.pose('tug'); await g.game('sequence', { text: 'Work the rigging', steps: ['attack', 'jump', 'attack', 'heavy', 'jump'], labels: { attack: 'Haul', jump: 'Hoist', heavy: 'Tie off' }, quiet: true, onStep(g, i, ok) { g.sfx(ok ? 'rope' : 'creak'); sh.boing(0.3); if (ok) g.fx('dust', { pos: [0, 3 + i, 2] }); } }); sh.pose('idle'); g.sfx('wind_gust'); }
         unfix(g);
@@ -168,7 +169,7 @@ export default chapter({
         onF(); fi.anim('facepalm'); await beat(g, 1);
       });
       take(g, sh); sh.mode = 'fixed';
-      cap.pose('play_horn'); fix(g, [X + 2.5, D + 2.6, Z - 16.5], [X - 1, D + 1.4, Z - 10.5], { fov: 50 });
+      cap.pose('play_horn'); fix(g, [X + 2.5, D + 2.6, Z - 16.5], [X - 1, D + 1.4, Z - 10.5], { fov: 50, keep: [sh, cap] });
       await mustQte(g, 'Confiscate that horn!', { action: 'attack' });
       await g.scene(async () => {
         shot(g, [X + 3, D + 3, Z - 17], [X - 1, D + 1.5, Z - 11], { fov: 50 });
@@ -185,7 +186,7 @@ export default chapter({
         qu.place([1.3, 0, 34.6, -0.6]); shot(g, [2.5, 2, 40], [0.6, 1.5, 35], { fov: 40 }); fi.emote('love'); await beat(g, 1.5);
       });
       sh.emote('fear');
-      fix(g, [X + 1, D + 2.2, Z - 16.5], [X, D + 1.6, Z - 11.8], { fov: 45 });
+      fix(g, [X + 0.8, D + 2.4, Z - 15.2], [X, D + 1.75, Z - 11.8], { fov: 42 });
       await staged(g, 'balance', { text: 'Keep smiling. Just keep smiling.', label: 'Forced smile', dur: 5, drift: 0.7, quiet: true, onTick(g, s) { sh.roll = (s.v - 0.5) * 0.3; sh.emote(s.ok ? 'grin' : 'fear'); }, onStep(g, i, ok) { if (!ok) g.fx('sweat', { pos: sh.top }); } });
       await g.scene(async () => {
         sh.emote('dizzy');

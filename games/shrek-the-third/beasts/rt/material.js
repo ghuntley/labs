@@ -34,6 +34,9 @@ uniform vec3 uTint[4];
 varying vec4 vCol; varying vec2 vDuv; varying vec3 vRest; varying vec3 vRestN;
 flat varying vec4 vM0; flat varying vec4 vM1; flat varying vec4 vM2; flat varying vec4 vM3; flat varying float vKind;
 varying vec2 vAux;
+#ifdef CAST_FUR
+attribute float aFur; uniform vec4 uFur; varying float vShell; // length, shells, strand scale, droop
+#endif
 `;
 const VERT_MAIN = /* glsl */`
 { int row = int(aSurf.x + 0.5);
@@ -42,6 +45,12 @@ const VERT_MAIN = /* glsl */`
   vCol = vec4(aCol.rgb * aCol.rgb, aCol.a); vDuv = aUv; vRest = position; vRestN = normal;
   int slot = int(vM3.z + 0.5); if (slot > 0) vCol.rgb *= uTint[slot - 1];
   transformed += objectNormal * (uFx3.x * vM3.w * (0.6 + 0.8 * fract(sin(dot(floor(position * 60.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453)));
+  #ifdef CAST_FUR
+  vShell = (float(gl_InstanceID) + 1.0) / uFur.y;
+  float fl = (uFur.x + uFx3.x * 0.6) * aFur;
+  transformed += objectNormal * fl * vShell;
+  transformed.y -= fl * uFur.w * vShell * vShell * 0.6;
+  #endif
 }`;
 
 const FRAG_PARS = /* glsl */`
@@ -55,6 +64,9 @@ uniform vec3 uGlowCol; uniform vec3 uSss;
 varying vec4 vCol; varying vec2 vDuv; varying vec3 vRest; varying vec3 vRestN;
 flat varying vec4 vM0; flat varying vec4 vM1; flat varying vec4 vM2; flat varying vec4 vM3; flat varying float vKind;
 varying vec2 vAux;
+#ifdef CAST_FUR
+uniform vec4 uFur; uniform sampler2D uStrand; varying float vShell;
+#endif
 float cSss, cSheen, cAO, cHair, cEye; vec3 cSssCol; vec2 cNrm; float cH;
 float cHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 `;
@@ -66,6 +78,16 @@ int kind = int(vKind + 0.5);
 float hs = uFx2.w;
 vec3 rp = vRest / hs;
 vec4 nz = texture(uDetail, vec3(rp.xy * 1.7 + rp.z * 0.9, ${LAYER.noise}.0));
+#ifdef CAST_FUR
+vec3 an3 = abs(normalize(vRestN)); vec2 fq = (an3.x > an3.y && an3.x > an3.z ? vRest.zy : an3.y > an3.z ? vRest.xz : vRest.xy) * uFur.z;
+vec2 strand = texture(uStrand, fq).rg;
+float fpx = length(fwidth(fq)) * 32.0; // strands per pixel
+float fcover = strand.r * 1.35 - vShell * (0.8 + 0.3 * nz.a);
+// far away the strands blur together; thin the layers out with a dither instead of aliasing
+float ffar = smoothstep(0.6, 1.6, fpx);
+float fdith = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+if (mix(fcover, (0.55 - vShell) * 0.8 - fdith * 0.4 + 0.2, ffar) < 0.0) discard;
+#endif
 if (kind == ${KIND.eye}) {
   // Eyeball: vDuv is the offset from the gaze axis in eyeball radii. Iris sits below the cornea.
   cEye = 1.0;
@@ -143,6 +165,9 @@ if (kind == ${KIND.eye}) {
   if (uFx0.w > 0.0) { cAlb *= mix(1.0, 0.6, uFx0.w); cRough = mix(cRough, 0.12, uFx0.w * 0.85); }
   if (uFx2.z > 0.0) cAlb = mix(cAlb, cAlb * vec3(0.8, 1.1, 0.5), uFx2.z * 0.5);
 }
+#ifdef CAST_FUR
+cAlb *= mix(0.86, 1.08, vShell) * (0.95 + 0.1 * strand.g); cNrm *= 0.3; cAO *= mix(0.9, 1.0, vShell); cSheen *= 0.6 + 0.6 * vShell;
+#endif
 if (uFx1.z > 0.0) { // ghost: dithered translucency
   float dth = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   if (dth < uFx1.z * 0.55) discard;
@@ -265,8 +290,8 @@ export function castMaterial(R, U, o = {}) {
     if (hasPrev) prev.call(m, sh, r);
     Object.assign(sh.uniforms, U);
     const s3 = sh.fragmentShader.includes('gSssC') && sh.fragmentShader.includes('#include <emissivemap_fragment>');
-    const defs = (tier === 'hq' ? '#define CAST_HQ\n' : tier === 'lq' ? '#define CAST_LQ\n' : '') + (s3 ? '#define CAST_S3\n' : '');
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_MAIN);
+    const defs = (tier === 'hq' ? '#define CAST_HQ\n' : tier === 'lq' ? '#define CAST_LQ\n' : '') + (s3 ? '#define CAST_S3\n' : '') + (o.fur ? '#define CAST_FUR\n' : '');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + (o.fur ? '#define CAST_FUR\n' : '') + VERT_PARS).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_MAIN);
     let f = sh.fragmentShader;
     f = f.replace('#include <common>', '#include <common>\n' + defs + FRAG_PARS);
     f = f.replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG_COLOR);
@@ -278,6 +303,6 @@ export function castMaterial(R, U, o = {}) {
     f = f.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + FRAG_END);
     sh.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => 'cast1' + tier + (hasPrev && prevKey ? prevKey() : '');
+  m.customProgramCacheKey = () => 'cast1' + tier + (o.fur ? 'f' : '') + (hasPrev && prevKey ? prevKey() : '');
   return m;
 }

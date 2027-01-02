@@ -28,7 +28,7 @@ const BASE = {
   vol: 0.5, rays: 0.4, lamps: 1, lampGlow: 1, windows: 0,
   exposure: 1, bloom: 0.06, sat: 1.12, con: 1.06, vig: 0.32, grain: 0.008,
   shade: [0.97, 0.99, 1.05], high: [1.04, 1.0, 0.96], lift: [0.004, 0.004, 0.008], gain: [1, 1, 1],
-  wind: 1, wet: 0, age: 0.5, moss: 0, dust: 0, soot: 0, leaf: [1, 1, 1], cloudShadow: 0.25,
+  wind: 1, wet: 0, age: 0.5, moss: 0, dust: 0, soot: 0, leaf: [1, 1, 1], autumn: 0, cloudShadow: 0.25,
   dream: 0, sepia: 0, soft: 0, lightning: 0, waves: 1, ao: 1, gi: 1, contact: 0.5, backdrop: 0,
 };
 const IN = { interior: 1, shadow: 0.6, probe: 'hall', probeMix: 0.7, el: 50, az: 35, sun: '#ffd9a8', power: 1.6, zenith: '#2a2018', horizon: '#3a2c20', ground: '#201810', glowK: 0, skyK: 0.6, disc: 0, clouds: 0,
@@ -143,6 +143,7 @@ export function applyEnv(o, e) {
     for (const [key, to] of [['shadows', 'shade'], ['shade', 'shade'], ['highlights', 'high'], ['high', 'high'], ['lift', 'lift'], ['gain', 'gain']]) if (Array.isArray(src[key])) o[to] = [...src[key]];
   }
   if (typeof e.clouds === 'number') o.clouds = e.clouds;
+  if (e.autumn !== undefined) o.autumn = Math.max(0, Math.min(1, num(e.autumn, 1)));
   if (e.leaf !== undefined || e.autumn !== undefined) o.leaf = Array.isArray(e.leaf) ? [...e.leaf] : isCol(e.leaf) ? rgb(e.leaf) : mix3([1, 1, 1], [2.2, 0.75, 0.35], num(e.autumn, 1));
   o.shadowR = num(e.shadowRange, o.shadowR); o.far = num(e.far, o.far); o.near = num(e.near, o.near);
   return o;

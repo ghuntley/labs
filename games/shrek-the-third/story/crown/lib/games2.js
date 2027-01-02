@@ -4,6 +4,7 @@ import { activity, hit, held, tapper } from './games.js';
 import { GOLD, GREEN, RED, reticle, ringAt } from './draw.js';
 import { clamp } from '../../../core/math.js';
 import { project } from '../../../core/layout.js';
+import { keepInView } from './portrait.js';
 
 // ---------------------------------------------------------------- act while nobody looks, freeze when they do
 // {n, label, go, stop, warn, onStep(g,v), onPhase(g,'safe'|'warn'|'watch'), onCaught(g,n)}
@@ -62,6 +63,7 @@ export function whack(g, o) {
   const mid = m => (m.th.uid ? m.th.chest : [m.th.pos[0], m.th.pos[1] + (o.lift ?? 0.5), m.th.pos[2]]);
   const scr = m => { const [x, y, z] = project(g, mid(m), VW, VH); return [x / VW, y / VH]; };
   const kill = m => { m.done = true; if (!m.keep) m.th.remove(); };
+  keepInView(g, spots.map(p => [p[0], p[1] + (o.lift ?? 0.5), p[2]]), { pad: 0.6 });
   return activity(g, 'whack', { hint: 'Aim and press {attack} to bop them as they pop up', ...o }, {
     touch: ['attack'], pointer: true, tap: true, labels: { attack: o.button || 'Bop' },
     state: { cx: 0.5, cy: 0.5, made: 0, all: 0, got: 0, miss: 0, oops: 0, next: 0.5, list: [], paint(c, w, h, s) { for (const m of s.list) if (!m.done) ringAt(c, g, w, h, mid(m), Math.max(18, R * h * 0.7), m.bad ? RED : m === s.lock ? GREEN : GOLD, 4); reticle(c, s.cx * w, s.cy * h, s.lock ? GREEN : '#fff'); } },

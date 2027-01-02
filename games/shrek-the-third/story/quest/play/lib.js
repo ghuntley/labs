@@ -1,6 +1,7 @@
 // Staging helpers shared by the quest chapters. Pure simulation code.
 import { clamp, lerp, mix3, dist, dist2, local, yawTo, damp, damp3, spline, linear } from '../../../core/math.js';
 import { TUNE } from './tune.js';
+import { KNOWN } from '../../../core/known.js';
 export * from '../../../core/math.js';
 export const N = Math.PI, S = 0, E = Math.PI / 2, W = -Math.PI / 2;
 
@@ -242,8 +243,10 @@ export async function become(g, a, o = {}) {
 export async function blink(g, fn, d = 0.3) { await g.fadeOut(d); await fn?.(); g.fadeIn(d + 0.1); }
 export async function outro(g, d = 1) { await g.wait(0.4); await g.fadeOut(d); }
 // A prompt that never blocks the story: returns whether it was hit.
-export const tryQte = async (g, label, o = {}) => (await g.qte({ label, action: 'attack', retry: false, window: 2.2, ...o })) !== 'miss';
-export const mustQte = (g, label, o = {}) => g.qte({ label, action: 'attack', window: 2.4, ...o });
+// Control is held while a prompt is up, or the fighter would swallow the press.
+async function prompt(g, o) { const was = g.ctrl; if (!g.cine) g.control('none'); const r = await g.qte(o); if (!g.cine && g.ctrl === 'none') g.control(was); return r; }
+export const tryQte = async (g, label, o = {}) => (await prompt(g, { label, action: 'attack', retry: false, window: 2.2, ...o })) !== 'miss';
+export const mustQte = (g, label, o = {}) => prompt(g, { label, action: 'attack', window: 2.4, ...o });
 // Wait until the player does anything or time passes; used for gentle beats.
 export const beat = (g, s = 0.6) => g.wait(g.quick ? 0.05 : s);
 
@@ -299,3 +302,8 @@ export const moveAll = (g, map, o = {}) => g.all(Object.entries(map).map(([id, t
 // Run fn once when the player comes near.
 export function when(g, at, r, fn) { const stop = g.every(() => { if (g.near(at, r)) { stop(); g.bg(fn); } }); return stop; }
 export const burst = (g, fx, at, sfx, o = {}) => { g.fx(fx, { pos: Array.isArray(at) && at.length === 3 ? at : pos(g, at), ...o }); if (sfx) g.sfx(sfx, { at, vol: o.vol }); };
+// Richer effects where the effects library has them, a plain stand-in otherwise.
+const SPARE = { high_note: 'music_notes', teleport: 'magic_burst', fizzle: 'smoke_puff', spell_cast: 'magic_bolt', alert: 'idea' };
+export const flourish = (g, name, o = {}) => g.fx(KNOWN.FX.has(name) ? name : SPARE[name] || 'sparkle', o);
+// Fireworks that keep going until the beat ends.
+export function display(g, c = [0, 18, 0], every = 1.1) { if (KNOWN.EMITTERS.has('fireworks')) return g.emit('fireworks', { pos: [c[0], 0, c[2]] }).stop; let t = 0; return g.every(dt => { if ((t -= dt) <= 0) { t = every; g.fx('fireworks', { pos: [c[0] + g.rand.range(-14, 14), c[1] + g.rand.range(-3, 4), c[2]] }); } }); }

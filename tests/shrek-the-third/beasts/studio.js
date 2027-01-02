@@ -41,7 +41,7 @@ function fakeActor(id, o = {}) {
     lookAt: o.look || null, lookPoint() { return this.lookAt; }, face: o.face || 'neutral', faceW: o.faceW ?? 1, talk: o.talk || 0, speaking: o.speaking || null, fx: o.fx || {}, squash: o.squash || 0, ik: o.ik || {}, flinch: null, scale: 1, data: o.data || {}, held: o.held || {}, seed: o.seed || 1, alive: true, timeScale: 1 };
 }
 
-// job: {cols, w, h, cells:[{cast, yaw, pitch, frame, clip, t, base, face, speed, label, ...}]}
+// job: {cols, w, h, cells:[{cast, yaw, pitch, frame, clip, t, base, face, speed, held, fx, rider:{cast, socket, base}, label, ...}]}
 window.run = async job => {
   const cols = job.cols || 4, w = job.w || 320, h = job.h || 400, rows = Math.ceil(job.cells.length / cols);
   out.width = cols * w; out.height = rows * h; renderer.setSize(w, h, false); cam.aspect = w / h;
@@ -90,8 +90,15 @@ window.run = async job => {
         label = c.label ?? `${c.clip} ${T.toFixed(2)}`;
       } else if (c.t) { for (let t = 0; t < c.t; t += dt) f.update(dt, a, cx); }
       if (fr !== 'full') { place(); f.update(0, a, cx); }
+      let rider = null;
+      if (c.rider) { // {cast, socket, base}
+        const { CAST } = await import(G + 'core/vocab.js'), sock = c.rider.socket || 'seat', ra = fakeActor(c.rider.cast, { base: c.rider.base || (sock === 'carry' ? 'carried' : 'ride') });
+        a.body = CAST[a.cast][2]; ra.mount = { on: a, socket: sock }; ra.mode = 'fixed';
+        rider = K.create(c.rider.cast, { seed: 2, actor: ra, lod: 0 }); holder.add(rider.root); f.root.updateMatrixWorld(true); f.socket(sock).getWorldPosition(rider.root.position);
+        for (let t = 0; t < 0.6; t += dt) rider.update(dt, ra, cx);
+      }
       stats.push({ cast: c.cast, ms: Math.round(performance.now() - t0), ...(f.stats?.() || {}) });
-      dispose = () => f.dispose();
+      dispose = () => { f.dispose(); rider?.dispose(); };
     }
     renderer.render(scene, cam);
     const x = (i % cols) * w, y = Math.floor(i / cols) * h; ctx2.drawImage(gl, x, y);

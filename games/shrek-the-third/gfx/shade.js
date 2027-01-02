@@ -17,7 +17,7 @@ export const G = {
   uAmb: U(new THREE.Color(0.3, 0.3, 0.35)), uAmbG: U(new THREE.Color(0.1, 0.1, 0.1)), uBounce: U(new THREE.Color()), uRimC: U(new THREE.Color()), uFill: U(new THREE.Color()),
   uEnvK: U(new THREE.Vector4(1, 0, 0, 0)), // x: ibl diffuse share, y: ground height, z: cloud shadow, w: window glow
   uAge: U(new THREE.Vector4(0.5, 0, 0, 0)), // weathering, moss, dust, soot
-  uWet: U(0), uLeaf: U(new THREE.Color(1, 1, 1)), uPom: U(new THREE.Vector4(16, 24, 6, 0.8)),
+  uWet: U(0), uAutumn: U(0), uLeaf: U(new THREE.Color(1, 1, 1)), uPom: U(new THREE.Vector4(16, 24, 6, 0.8)),
   uPush: U(new THREE.Vector4(0, -100, 0, 0)), // player position and push radius for foliage
   uSee: U(new THREE.Vector4(0, 0, 0, 0)), // keep foliage between camera and this point see-through
   tNoise: U(GREY), tWear: U(NOW),
@@ -29,6 +29,19 @@ export function setShadeQuality(q) {
   Q.level = q.detail; Q.pom = q.pom[0]; Q.pomSh = q.pom[2]; Q.lights = Math.max(1, q.lights); Q.lite = q.detail === 0;
   G.uPom.value.set(...q.pom); Q.key = `${Q.level}.${Q.pom}.${Q.pomSh}.${Q.lights}`;
 }
+
+// Per-tree autumn colour, picked from where the tree stands.
+export const AUTUMN = /* glsl */`
+uniform float uAutumn;
+vec3 autumnOf(float h){ vec3 a = vec3(.36, .11, .035), b = vec3(.46, .2, .045), c = vec3(.46, .31, .07), d = vec3(.25, .08, .04);
+  return h < .35 ? mix(a, b, h / .35) : h < .65 ? mix(b, c, (h - .35) / .3) : h < .85 ? mix(c, b, (h - .65) / .2) : mix(b, d, (h - .85) / .15); }
+float treeHash(){ vec3 org = modelMatrix[3].xyz;
+  #ifdef USE_INSTANCING
+  org = (modelMatrix * instanceMatrix)[3].xyz;
+  #endif
+  return fract(sin(dot(floor(org.xz * 2.), vec2(12.9898, 78.233))) * 43758.5453); }
+float autumnK(float h){ return clamp(uAutumn * 1.4 - fract(h * 3.7) * .4, 0., 1.); }
+`;
 
 // Wind shared by vertex and shadow shaders. Returns a world-space offset.
 export const WIND = /* glsl */`

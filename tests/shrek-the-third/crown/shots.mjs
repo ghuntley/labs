@@ -1,6 +1,8 @@
 // Batch review screenshots in one browser.
 //   node shots.mjs set <id> [--variant v] [--cams "x,y,z,lx,ly,lz;..."] [--cast shrek]
 //   node shots.mjs ch <chapter> [--beats 0,2] [--every 8] [--max 6] [--size 390x844] [--q low] [--out dir]
+//   node shots.mjs tour <chapter[,chapter]> [--beats 0,2] [--lines 2] [--only act|cine] [--match regex] [--out dir]
+//     one frame per activity and task, and one for every nth spoken line
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { args, serve, browser, page } from '../tools/lib.mjs';
 
@@ -33,6 +35,48 @@ if (mode === 'set') {
       await snap(id.includes(',') ? `${sid.replace('c-', '')}${v ? '_' + v : ''}-${i}` : String(i));
     }
     console.log(one, JSON.stringify((await check()).stats));
+  }
+} else if (mode === 'tour') {
+  for (const ch of id.split(',')) {
+    const dir = `${a.out || '/tmp/tours'}/${ch}`; mkdirSync(dir, { recursive: true });
+    const info = await p.evaluate(id => window.capture.load(id, { hud: 'full' }), ch);
+    const beats = a.beats !== undefined ? String(a.beats).split(',').map(Number) : info.beats.map((_, i) => i);
+    for (const bi of beats) {
+      await p.evaluate(([id, bi, hud, o]) => window.capture.load(id, { beat: bi, hud }).then(() => { window.tour = { ...o, seen: new Set(), n: 0, k: 0 }; }), [ch, bi, a.hud || 'full', { every: +a.lines || 2, only: a.only || '', match: a.match || '' }]);
+      for (let k = 0; k < (+a.max || 40); k++) {
+        const r = await p.evaluate(async bi => {
+          const C = window.capture, T = window.tour; let hit = null;
+          await C.until(g => {
+            if (g.beat !== bi) return true;
+            if (g.post.fade > 0.3) return false;
+            const s = g.ui.activity, L = g.line;
+            let key = null, wait = 0;
+            if (s && s.t > 1.3) key = 'a:' + s.kind + ':' + g.ui.objective;
+            else if (!s && g.cine && L && L.t > Math.min(0.7, L.dur * 0.5)) key = 'l:' + L.id;
+            else if (!s && !g.cine && g.ui.choices) key = 'c:' + g.ui.choices.prompt;
+            else if (!s && !g.cine && g.ui.objective) { if (T.obj !== g.ui.objective) { T.obj = g.ui.objective; T.since = g.realTime; } if (g.realTime - T.since > 1.5) key = 't:' + g.ui.objective; }
+            if (!key || T.seen.has(key)) return false;
+            T.seen.add(key);
+            const kind = key[0];
+            if (T.match) { if (!new RegExp(T.match).test(key)) return false; }
+            else if (T.only === 'act' && kind === 'l') return false;
+            else if (T.only === 'cine' && kind !== 'l') return false;
+            else if (kind === 'l' && T.n++ % T.every) return false;
+            else if (kind === 'c' && T.c) return false;
+            if (kind === 'c') T.c = 1;
+            hit = key; return true;
+          }, 120);
+          if (!hit) return null;
+          await C.seek(0.25, 0.25); await C.step(1 / 30); return { key: hit, ...C.info() };
+        }, bi);
+        if (!r) break;
+        const name = `${bi}-${info.beats[bi]}-${String(k).padStart(2, '0')}-${r.key.replace(/[^a-z0-9.]+/gi, '_').slice(0, 28)}`;
+        await p.screenshot({ path: `${dir}/${name}.jpg`, type: 'jpeg', quality: 80 });
+        if (r.error || r.faults.length || r.warnings.length) { await check(); break; }
+      }
+      await check();
+    }
+    console.log('toured', ch);
   }
 } else {
   const info = await p.evaluate(id => window.capture.load(id, { hud: 'full' }), id);

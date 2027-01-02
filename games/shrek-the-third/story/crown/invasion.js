@@ -1,5 +1,5 @@
 import lines from './lines/invasion.js';
-import { chapter, sit, stand, pin, fly, react, lookAll, turnAll, idle, circle, hop, vanish, glide, mount, prop, breakable, breakables, toss, pop, wobble, thud, chat, hush, shutUp, shot, move, frame, line, scene, intro, fix, unfix, beat, mustQte, go, act, extra, trail, end, exit, scatterProps, facing, local, yawTo, mix3, linear, N, S, E, W } from './lib/kit.js';
+import { chapter, sit, pin, fly, react, idle, glide, mount, prop, breakable, breakables, pop, wobble, thud, chat, hush, shot, move, frame, line, fix, unfix, beat, mustQte, go, act, extra, trail, exit, scatterProps, local, yawTo, mix3, linear, N, S, E, W } from './lib/kit.js';
 import { ferry, micro, fling, timing } from './lib/games.js';
 import { PARTY_CAST, ladies, critters, tell } from './lib/party.js';
 import { FLIGHT } from './sets/sky.js';
@@ -8,7 +8,7 @@ const CAM = { cam: { dist: 4.8 } }, SIEGE = { variant: 'siege' };
 // A broom carrying riders: [[actor, forward offset]].
 function broom(g, id, at, riders, big) {
   const b = prop(g, id, big ? 'c-bigbroom' : 'c-broom', at, { scale: big ? 1 : 1.5, size: [1, 1, 4] });
-  riders.forEach(([a, f, u = -0.75]) => a.attach(b, [0, u, f], { base: u < -2 ? 'hang' : 'broom_ride' }));
+  riders.forEach(([a, f, u = 0.02]) => a.attach(b, [0, u, f], { base: u < -2 ? 'hang' : 'broom_ride' }));
   return b;
 }
 const at = (b, r, u, f) => local(b.pos, b.rot[1], r, u, f);
@@ -23,7 +23,7 @@ export default chapter({
       const P0 = FLIGHT[0], ch = g.hero('charming', P0), w1 = g.spawn('witch1', 'witch:hag', P0, { name: 'Witch' });
       const b = broom(g, 'broom', [...P0, N], [[w1, 0.7], [ch, -0.6]]);
       const t1 = g.spawn('tree1', 'tree:ed', P0, { name: 'Evil Tree', scale: 0.8 }), t2 = g.spawn('tree2', 'tree:steve', P0, { scale: 0.8 });
-      const carriers = [t1, t2].map((t, i) => { const w = g.spawn('cw' + i, 'witch:crone', P0); return broom(g, 'big' + i, at(b, i ? 9 : -9, 3, -6), [[w, 1.5], [t, -1, -4.2]], true); });
+      const carriers = [t1, t2].map((t, i) => { const w = g.spawn('cw' + i, 'witch:crone', P0); return broom(g, 'big' + i, at(b, i ? 9 : -9, 3, -6), [[w, 1.5, 0.1], [t, -1, -3.6]], true); });
       const swarm = prop(g, 'swarm', 'c-swarm', at(b, 0, 4, -35), { data: { n: 40, r: 30 } });
       const escorts = [0, 1, 2, 3].map(i => prop(g, 'esc' + i, 'c-flywitch', P0, { scale: 1.3, data: { i } }));
       const follow = g.every(dt => {
@@ -37,12 +37,12 @@ export default chapter({
       await g.scene(async () => {
         g.cam.drive(c => { c.pos = at(b, 14, 6, 22); c.look = at(b, 0, 2, -20); c.fov = 55; });
         await g.say('sky.1');
-        g.cam.drive(c => { c.pos = at(b, 2.6, 0.9, 2.2); c.look = at(b, 0, 0.5, -0.4); c.fov = 45; });
+        g.cam.drive(c => { c.pos = at(b, 3.0, 1.1, 0.6); c.look = at(b, 0, 0.6, -0.5); c.fov = 45; });
         await line(g, 'sky.2', null, { anim: 'fist_pump' });
         const bug = prop(g, 'bug', 'c-beetle', at(b, 0, 0.8, 8), { scale: 2 });
         await g.tween(0.5, u => { bug.pos = mix3(at(b, 0.5, 1, 8), ch.eye, u); }); bug.remove();
         g.sfx('gulp'); ch.anim('cough'); await line(g, 'sky.3');
-        g.cam.drive(c => { c.pos = at(b, 3, 1, 4); c.look = at(b, 0, 0.5, 0); c.fov = 50; });
+        g.cam.drive(c => { c.pos = at(b, 3, 1.1, 4); c.look = at(b, 0, 0.5, 0.1); c.fov = 50; });
         await line(g, 'sky.4', null, { anim: 'point' });
       });
       await g.scene(async () => {
@@ -82,13 +82,13 @@ export default chapter({
         folk.forEach((f, i) => exit(g, f, [i % 2 ? 4 : -4, 0, 20], { speed: 7, gait: 'panic_run' }));
         await beat(g, 1);
         b.set({ pos: [0, 6, -40], yaw: S }); flyTo(g, b, [0, 6, -10], 6);
-        g.cam.drive(c => { c.pos = at(b, 2.5, 0.8, 3); c.look = at(b, 0, 0.5, -0.4); c.fov = 45; });
+        g.cam.drive(c => { c.pos = at(b, 3.0, 1.1, 0.6); c.look = at(b, 0, 0.6, -0.5); c.fov = 45; });
         await line(g, 'street.1', null, { anim: 'present' });
         h1.walk([0.5, 0, -40], { speed: 4 }); h2.walk([-2.5, 0, -41], { speed: 4 });
         shot(g, [-4.5, 1, -34.5], [-0.5, 2.6, -40], { fov: 50 }); g.sfx('neigh'); await beat(g, 1.6);
-        shot(g, [-1.8, 2.4, -37.5], hk, { fov: 40 }); await line(g, 'street.2', null, { to: kid });
+        h1.place([0.5, 0, -40, -0.5]); h2.place([-3.2, 0, -42.5, 0.3]); shot(g, [-1.6, 2.6, -36.8], [0.4, 2.0, -39.8], { fov: 50 }); await line(g, 'street.2', null, { to: kid });
         await tell(g, 'street.3', 'medium', { to: hk });
-        shot(g, [-1.8, 2.4, -37.5], hk, { fov: 40 }); await line(g, 'street.4', null, { to: mom, anim: 'point' });
+        h1.place([0.5, 0, -40, -0.5]); h2.place([-3.2, 0, -42.5, 0.3]); shot(g, [-1.6, 2.6, -36.8], [0.4, 2.0, -39.8], { fov: 50 }); await line(g, 'street.4', null, { to: mom, anim: 'point' });
         g.sfx('scream', { rate: 1.2 }); exit(g, mom, [-16, 0, -40], { speed: 6, gait: 'panic_run' }); exit(g, kid, [-16, 0, -41], { speed: 6, gait: 'panic_run' });
         await beat(g, 1);
       });
@@ -113,7 +113,7 @@ export default chapter({
             await line(g, 'street.5', null, { anim: 'laugh' });
           });
         } else if (k === 'boot') {
-          hk.place([6.5, 0, 4.5, 1]); fix(g, [2, 2.6, 8.5], [10, 2.2, 8.5], { fov: 50, tall: 1.2 });
+          hk.place([6.5, 0, 4.5, 1]); fix(g, [2, 2.6, 8.5], [10, 2.2, 8.5], { fov: 50, fit: 6 });
           await micro(g, { verb: 'Pry!', text: 'Pry the T off the Bootery sign', kind: 'alt', n: 8, sfx: 'creak', label: 'Wiggle left and right', onStep() { dw.forEach(d => d.boing(0.4)); } });
           g.prop('bootery').set({ state: 1 }); g.sfx('tada'); g.fx('poof', { pos: [9.5, 2.4, 8.5] }); react(dw, 'cheer_once'); g.toast('"Ye Olde Boo-ery." Business is booming.'); await beat(g, 2); unfix(g);
         } else {
@@ -138,7 +138,7 @@ export default chapter({
       await doIt('bake', 'Pay the bakery a visit');
       await g.scene(async () => {
         b.set({ pos: [0, 6, hk.pos[2] + 6], yaw: S });
-        g.cam.drive(c => { c.pos = at(b, 2.4, 0.6, 3.2); c.look = at(b, 0, 0.5, -0.4); c.fov = 45; });
+        g.cam.drive(c => { c.pos = at(b, 3.0, 1.1, 0.6); c.look = at(b, 0, 0.6, -0.5); c.fov = 45; });
         await line(g, 'street.6', null, { anim: 'point' });
         flyTo(g, b, [0, 14, 90], 4); trees.forEach(t => t.run([t.pos[0], 0, 68])); cyc.run([2, 0, 68]); hk.run([0, 0, 68]);
         move(g, [3, 3, hk.pos[2] - 8], [2, 6, hk.pos[2] - 4], [0, 14, 90], 3, { fov: 55, aperture: 0 }); g.sfx('cheer'); await beat(g, 2.8);
@@ -150,7 +150,7 @@ export default chapter({
       const L = ladies(g, [[-4, 0, -2, W], [-5, 0, 1.5, W], [-3.5, 0, 0, W], [-7, 0, -1.5, W], [-3, 0, 3, W]]);
       const dr = pin(g.spawn('dragon', [-20, 6, 0, E], { base: 'hover' }));
       const ws = [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const w = prop(g, 'w' + i, 'c-flywitch', [-20, 12, 0], { scale: 1.4, data: { i }, size: [1.5, 1.5, 1.5] }); return w; });
-      let ang = 0; const orbit = g.every(dt => { ang += dt * 0.5; ws.forEach((w, i) => { const a = ang + i * 0.785; w.pos = [-30 + Math.sin(a) * 5, 8 + (i % 3) * 3 + Math.sin(ang * 3 + i), Math.cos(a) * 10]; w.rot[1] = w.yaw = a + 1.57; }); });
+      let ang = 0; const orbit = g.every(dt => { ang += dt * 0.5; ws.forEach((w, i) => { const a = ang + i * 0.785; w.pos = [-36 + Math.sin(a) * 4, 7 + (i % 3) * 3.2 + Math.sin(ang * 3 + i), Math.cos(a) * 10]; w.rot[1] = w.yaw = a + 1.57; }); });
       g.music('invasion', { level: 0.7 });
       await g.scene(async () => { await tell(g, 'window.1', 'medium', { to: fi }); g.sfx('dragon_roar'); react(L.all, 'gasp', 'fear'); });
       await go(g, 'window', 'Run to the window');
@@ -159,9 +159,9 @@ export default chapter({
         fi.place('window'); shot(g, [-36, 8, 12], [-22, 9, 0], { fov: 60, aperture: 0 });
         dr.anim('breathe_fire'); g.fx('fire_breath', { actor: dr, to: ws[0].pos }); g.sfx('fire_breath'); await beat(g, 1.2);
       });
-      dr.place([-16, 0, -3, W]); dr.pose('idle');
-      fix(g, [-13, 16, 8], [-30, 10, 0], { fov: 60, tall: 1 });
-      await fling(g, { text: 'Help Dragon scorch the circling witches', hint: 'Aim and press {attack} to breathe fire', targets: ws, need: 6, from: [-20, 6, -3], kind: 'c-ember', scale: 2, anim: null, arc: 0.2, flight: 0.4, fx: 'explosion', sfx: 'fire_whoosh', button: 'Fire', count: 'Scorched', radius: 0.12,
+      dr.place([-22, 0, -4, W]); dr.pose('idle');
+      fix(g, [-12.5, 9.5, 5], [-34, 8.5, 0], { fov: 62, keep: [[-36, 7, -10], [-36, 13, 10], [-36, 7, 10], [-36, 13, -10]], swing: false });
+      await fling(g, { text: 'Help Dragon scorch the circling witches', hint: 'Aim and press {attack} to breathe fire', targets: ws, need: 6, from: [-26, 6, -4], kind: 'c-ember', scale: 2, anim: null, arc: 0.2, flight: 0.4, fx: 'explosion', sfx: 'fire_whoosh', button: 'Fire', count: 'Scorched', radius: 0.12,
         onHit(g, i) { dr.anim('breathe_fire', { speed: 2 }); ws[i].show(false); } });
       orbit();
       await g.scene(async () => {
@@ -169,7 +169,7 @@ export default chapter({
         dr.place([-20, 0, 0, E]); dr.pose('idle');
         const net = prop(g, 'net', 'c-net', [-20, 16, 0], { scale: 1.1 });
         shot(g, [-34, 6, 14], [-20, 6, 0], { fov: 60, aperture: 0 });
-        await net.to({ pos: [-20, 0, 0] }, 1.2); g.sfx('chain'); g.shake(0.5); dr.wear('netted'); dr.pose('struggle'); g.sfx('dragon_roar'); await beat(g, 1.2);
+        await net.to({ pos: [-20, 0, 0] }, 1.2); net.remove(); g.sfx('chain'); g.shake(0.5); dr.wear('netted'); dr.pose('struggle'); g.sfx('dragon_roar'); await beat(g, 1.2);
         await tell(g, 'window.2', 'close', { angle: 0.5 });
         await tell(g, 'window.3', 'medium', { to: fi, anim: 'beckon' });
       });
@@ -183,9 +183,9 @@ export default chapter({
       g.music('invasion', { level: 0.8 });
       await g.scene(async () => {
         shot(g, [3, 2.5, -2], [11, 2.2, 0], { fov: 55 }); bash(g); await beat(g, 0.7); bash(g);
-        L.snow.pose('idle_nervous'); shot(g, [2.6, 1.7, 4.6], L.snow, { fov: 42 }); await line(g, 'barricade.1', null, { to: L.doris, anim: 'tantrum' });
+        L.snow.pose('idle_nervous'); shot(g, [1.9, 1.7, 5.0], [1.6, 1.35, 2.6], { fov: 48, keep: [L.snow, L.doris] }); await line(g, 'barricade.1', null, { to: L.doris, anim: 'tantrum' });
       });
-      fix(g, [1.6, 2, 6.2], [1.7, 1.4, 2.7], { fov: 50, tall: 1 });
+      fix(g, [1.6, 2, 6.2], [1.7, 1.4, 2.7], { fov: 50, keep: [L.snow, L.doris] });
       await mustQte(g, 'Have Doris calm Snow down', { action: 'attack' });
       await g.scene(async () => {
         shot(g, [1.6, 1.8, 6], [1.7, 1.4, 2.7], { fov: 45 }); L.doris.anim('slap'); await beat(g, 0.25); g.sfx('slap'); g.fx('bonk', { pos: L.snow.top }); L.snow.pose('idle'); L.snow.anim('hit');
@@ -204,7 +204,7 @@ export default chapter({
       L.cinderella.follow(null); L.doris.follow(null); g.kit('explore'); knocks();
       await act(g, 'hearth', 'Shove the fireplace aside', 'Open the secret passage');
       fi.place([6.2, 0, -7.6, W]); fi.pose('push');
-      fix(g, [5, 3, -2.5], [3.5, 2, -8.5], { fov: 55, tall: 1 });
+      fix(g, [5, 3, -2.5], [3.5, 2, -8.5], { fov: 55, keep: [fi, [3, 2, -8.5]] });
       const hearth = g.prop('hearth');
       await g.game('mash', { text: 'Heave!', label: 'Heave', count: 14, sfx: 'crumble', quiet: true, onTick(g, s) { hearth.state = s.v * 0.8; } });
       hearth.set({ state: 1 }); fi.pose('idle'); g.sfx('gate'); unfix(g);
@@ -255,11 +255,11 @@ export default chapter({
         await beat(g, 1.8);
         shot(g, [-5, 2.2, 2.5], [-7, 1, 6.5], { fov: 50 }); g.music('princess', { level: 0.35 }); all.forEach(a => a.anim('drink')); await beat(g, 1.5);
       });
-      const place = () => { ch.place([-6.6, 0, 3.6, 0]); hk.place([-5.2, 0, 3.4, -0.3]); cyc.place([-8.6, 0, 3.2, 0.3]); mob.forEach((m, i) => m.place([-8 + i * 1.3, 0, 1.2, 0])); g.prop('doors').set({ state: 1 }); };
+      const place = () => { ch.place([-6.6, 0, 3.6, 0]); hk.place([-5.2, 0, 3.4, -0.3]); cyc.place([-9.4, 0, 2.2, 0.4]); mob.forEach((m, i) => m.place([-8 + i * 1.3, 0, 1.2, 0])); g.prop('doors').set({ state: 1 }); };
       place();
       const onG = () => shot(g, [-6.8, 1.25, 5.5], gi, { fov: 40 }), onC = () => shot(g, [-7.2, 1.3, 5.9], ch, { fov: 40 });
       fix(g, [-6.3, 1.5, 5.3], [-6.9, 1.05, 6.25], { fov: 45, tall: 1 });
-      await timing(g, { text: 'Dunk your biscuit with perfect innocence', rounds: 3, label: 'The perfect dunk', button: 'Dunk', onStep(g, i, ok) { gi.anim('bow', { dur: 0.5 }); g.sfx(ok ? 'drip' : 'splat'); g.fx('splash', { pos: [-6.75, 1.05, 6.15], scale: 0.15 }); } });
+      await timing(g, { text: 'Dunk your biscuit with perfect innocence', rounds: 3, label: 'The perfect dunk', button: 'Dunk', onStep(g, i, ok) { gi.anim('bow', { dur: 0.5 }); g.sfx(ok ? 'drip' : 'splat'); g.fx('sparkle', { pos: [-6.75, 1.05, 6.15], scale: 0.15 }); } });
       await g.scene(async () => {
         onG(); await g.say('tea.1');
         g.music('villain', { level: 0.5 });

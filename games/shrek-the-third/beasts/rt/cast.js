@@ -2,17 +2,18 @@
 import { CAST } from '../../core/vocab.js';
 import '../../core/known.js';
 import { Figure } from './figure.js';
-import { prepare, release } from './mesh.js';
+import { prepare, release, lodJob } from './mesh.js';
 import { detailTexture } from './detail.js';
 import { buildModel, variantsOf } from '../build/index.js';
 import { meta } from './clips.js';
 import { createCrowd } from './crowd.js';
+import { prepareFur } from './fur.js';
 
 const systems = new WeakMap();
 
 export function getSystem(R) {
   let s = systems.get(R); if (s) return s;
-  const cache = new Map(); let epoch = 0;
+  const cache = new Map(), jobs = []; let epoch = 0, lastWork = 0;
   const det = R?.q?.detail ?? 3;
   detailTexture(det >= 2 ? 256 : 128);
   s = {
@@ -25,7 +26,14 @@ export function getSystem(R) {
       e.used = epoch; return e;
     },
     crowd: (n, o) => createCrowd(R, n, o),
-    async load(id, costume) { this.get(id, costume, 1); },
+    // LODs are built a slice at a time so a crowd of new figures never stalls a frame.
+    queueLod(m) { if (!m.lods && !m.lodJob) { m.lodJob = lodJob(m); jobs.push(m); } },
+    work() {
+      if (!jobs.length) return; const t0 = performance.now(); if (t0 - lastWork < 8) return;
+      while (jobs.length && performance.now() - t0 < 1.5) { const m = jobs[0]; if (!m.lodJob || m.lodJob.next().done) { m.lodJob = null; jobs.shift(); } }
+      lastWork = performance.now();
+    },
+    async load(id, costume) { prepareFur(R, this.get(id, costume, 1).model); },
     release(fig) { if (fig.entry) { fig.entry.refs--; fig.entry = null; } },
     trim() { epoch++; for (const [k, e] of cache) if (e.refs <= 0 && epoch - e.used > 1) { release(e.model); cache.delete(k); } },
   };
@@ -39,6 +47,7 @@ export function parse(id) {
 
 export function createShared(R, owner) {
   const sys = getSystem(R);
+  if (owner === 'people') sys.shared = true;
   return {
     sys,
     async preload(ids = []) { for (const id of ids) { const [b, c] = parse(id); try { await sys.load(b, c); } catch (e) { console.error('cast preload ' + id, e); } await new Promise(r => setTimeout(r, 0)); } },

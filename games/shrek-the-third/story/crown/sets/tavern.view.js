@@ -88,7 +88,7 @@ export const build = stage(async S => {
   const spots = []; for (let i = 0; i < 60; i++) { const x = R.range(-12, 12), z = R.range(-5, 9.3); if (Math.abs(x) < 5 || (Math.abs(x) < 10.5 && z > -5.5 && z < 8.5)) continue; if (Math.hypot(x + 12, z - 3) < 3) continue; spots.push([x, 0, z, Math.atan2(-x, -z)]); }
   S.crowd(16, 'villains', spots, 'idle', { name: 'crowd' });
 
-  S.light([0, 3.8, -5], '#ffa050', 28, 16); S.light([-10.5, 1.5, 3], '#ff7020', 30, 14, { flicker: 'fire' }); S.light([-8, 2.5, -3], '#ffc070', 16, 8);
+  S.light([0, 3.6, -3.6], '#ffb070', 40, 16); S.light([-10.5, 1.5, 3], '#ff7020', 30, 14, { flicker: 'fire' }); S.light([-8, 2.5, -3], '#ffc070', 16, 8);
   S.light([9, 5, -4], '#ff90a0', 60, 14, { type: 'spot', target: [9, 1, -7.2], angle: 0.4, beam: 0.6 });
   S.light([6, 4, 4], '#ff9040', 18, 14); S.light([-6, 4, 4], '#ff9040', 18, 14); S.light([0, 4, 6], '#ff9a50', 14, 14);
 });

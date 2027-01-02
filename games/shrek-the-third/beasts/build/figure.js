@@ -34,7 +34,7 @@ export function biped(D, detail = 1) {
     const P = spec.P || {};
     if (!D.noEars) { if (D.ears) D.ears(A, C); else if (P.ogre) ogreEars(A, P.ogre); else if (spec.P && !spec.noEars) humanEars(A, P); }
     const bc = D.brows || P.brows || {};
-    if (D.brows !== false && !spec.noBrows) brows(A, { col: D.browCol || (D.hair && D.hair.col) || (D.beard && D.beard.col) || '#3a2618', ...(P.fem ? { th: 0.17, arch: 0.4, y: 1.42 } : {}), ...bc });
+    if (D.brows !== false && !spec.noBrows) brows(A, { col: D.browCol || (D.hair && D.hair.col) || (D.beard && D.beard.col) || '#3a2618', ...(P.fem ? { th: 0.18, arch: 0.42, y: 1.48 } : {}), ...bc });
   }
   // neck joining head to torso
   if (A && D.neck !== false) neck(C);
@@ -58,7 +58,7 @@ export function biped(D, detail = 1) {
     if (!cover.feet) { if (D.feet) D.feet(C); else W.bareFeet(B, skin, D.footO || {}); }
   }
   if (A) {
-    if (D.beard) beard(A, D.beard);
+    if (D.beard) beard(A, { push: beardPush(C), ...D.beard });
     if (D.hair) hair(A, { push: hairPush(C), ...D.hair });
     for (const h of [].concat(D.hat || [])) W.hat(A, h.k || h[0], h.k ? h : h[1] || {});
     if (D.glasses) W.glasses(A, D.glasses);
@@ -70,8 +70,12 @@ export function biped(D, detail = 1) {
 }
 function femDefaults(D) {
   const f = D.fem ?? D.build?.fem;
-  const base = f ? { fem: 1, jw: 0.35, jy: -0.53, jr: 0.18, chw: 0.135, chr: 0.14, chd: 0.15, chy: -0.82, brow: 0.035, er: 0.16, ex: 0.3, nw: 0.055, ntip: 0.085, np: 0.13, nbridge: 0.058, nup: 0.3, lipU: 0.06, lipD: 0.072, full: 0.036, neck: 0.3, au: 0.56, al: 0.38, mw: 0.21, ckw: 0.38, ckr: 0.21, apple: 0.13, blushK: 0.2, fw: 0.6, muzzle: 0.29, muz: 0.6, tilt: 0.08, k: 0.28 } : {};
+  const base = f ? { fem: 1, jw: 0.37, jy: -0.54, jr: 0.19, chw: 0.14, chr: 0.145, chd: 0.15, chy: -0.82, brow: 0.025, er: 0.162, ex: 0.3, esink: 0.61, socket: 0.25, socketK: 0.15, nw: 0.055, ntip: 0.085, np: 0.13, nbridge: 0.056, nup: 0.3, lipU: 0.06, lipD: 0.074, full: 0.038, neck: 0.3, au: 0.53, al: 0.36, aw: 1.08, lashes: 0.5, mw: 0.215, my: -0.56, muy: -0.51, smile: 0.025, ckw: 0.39, cky: -0.19, ckz: 0.52, ckr: 0.21, apple: 0.15, blushK: 0.2, fw: 0.61, muzzle: 0.3, muz: 0.6, tilt: 0.1, k: 0.3 } : {};
   return base;
+}
+function beardPush(C) { // keep long beards in front of the chest
+  const { A, B } = C;
+  return p => { const w = A.W(p), u = B.u(w[1]); if (u > 1.2) return p; const z = B.torso(clamp(u, 0.1, 1.05), 0, 0.04 * B.H)[2]; return A.L([w[0], w[1], Math.max(w[2], z)]); };
 }
 function hairPush(C) { // keep long hair outside the shoulders and back (head units)
   const { A, B } = C;
@@ -118,7 +122,7 @@ export function finishBiped(C) {
   M.socket('chest', 'chest', B.torso(0.68, 0, 0.01 * H));
   M.socket('seat', 'chest', [0, B.y(1.08), B.torso(1.0, PI)[2] + 0.01 * H]);
   const frontZ = Math.max(B.torso(0.4, 0)[2], B.torso(0.6, 0)[2]);
-  M.socket('carry', 'chest', [0, B.y(0.42), frontZ + 0.07 * H]);
+  M.socket('carry', 'chest', [0, Math.min(B.y(0.5), M.at('upperArmL')[1] - (B.ua + B.fa) * 0.5), frontZ + (B.ua + B.fa) * 0.4]);
   const eye = M.info.face?.eyes?.[0];
   Object.assign(M.info, {
     rig: 'biped', height: H, legLen: B.th + B.sn, hipY: B.hipY, ankY: B.ankY, armLen: B.ua + B.fa, shX: B.shX, shY: B.shY, hipX: B.hipX, footLen: B.fl, handLen: B.hl,
@@ -127,5 +131,5 @@ export function finishBiped(C) {
     ...(D.info || {}),
   });
   if (D.faceK && M.info.face) M.info.face.k = { ...(M.info.face.k || {}), ...D.faceK };
-  if (D.sockets) for (const [n, [b, p, q]] of Object.entries(D.sockets(C))) M.socket(n, b, p, q);
+  if (D.sockets) for (const [n, [b, p, q]] of Object.entries(D.sockets(C))) { M.socket(n, b, p, q); if (n === 'carry') M.info.fixedCarry = 1; }
 }

@@ -56,6 +56,29 @@ export const flatArt = kind => (c, w, h, r) => {
   } else if (kind === 'hills') {
     hills(c, w, h, h * 0.4, h * 0.2, 0.012, 2, '#5a8a5a'); hills(c, w, h, h * 0.65, h * 0.12, 0.02, 4, '#6e9a4a');
     for (let i = 0; i < 40; i++) circ(c, r() * w, h * (0.75 + r() * 0.22), 5, ['#f0e080', '#f0a0b0', '#ffffff'][i % 3]);
+  } else if (kind === 'griffin') { // faces right
+    const gold = '#c8903a', dark = '#8a5a24';
+    c.strokeStyle = dark; c.lineWidth = 14; c.lineCap = 'round'; c.beginPath(); c.moveTo(w * 0.3, h * 0.6); c.quadraticCurveTo(w * 0.05, h * 0.7, w * 0.1, h * 0.4); c.stroke(); circ(c, w * 0.1, h * 0.38, 18, '#5a3a1a');
+    for (const [x, a] of [[0.36, 0.4], [0.62, -0.4]]) ell(c, w * x, h * 0.78, 16, 44, dark, a);
+    ell(c, w * 0.48, h * 0.6, w * 0.24, h * 0.14, gold);
+    for (let i = 0; i < 6; i++) ell(c, w * (0.3 + i * 0.05), h * (0.36 - i * 0.02), 20, 80 - i * 6, i % 2 ? '#7a4a8a' : '#9a6aaa', -0.9 + i * 0.18);
+    ell(c, w * 0.72, h * 0.42, w * 0.1, h * 0.16, '#f0e8d8', 0.3); circ(c, w * 0.78, h * 0.3, w * 0.11, '#f8f0e0');
+    poly(c, [[w * 0.86, h * 0.26], [w * 0.99, h * 0.33], [w * 0.86, h * 0.37]], '#f0b020'); circ(c, w * 0.8, h * 0.28, 9, '#201008');
+    c.strokeStyle = '#201008'; c.lineWidth = 7; c.beginPath(); c.moveTo(w * 0.74, h * 0.22); c.lineTo(w * 0.85, h * 0.26); c.stroke();
+  } else if (kind === 'cactus') {
+    c.strokeStyle = '#3e7a44'; c.lineCap = 'round'; c.lineJoin = 'round';
+    const arm = (pts, lw) => { c.lineWidth = lw; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(w * x, h * y) : c.moveTo(w * x, h * y))); c.stroke(); };
+    arm([[0.5, 1.1], [0.5, 0.14]], w * 0.24); arm([[0.5, 0.62], [0.2, 0.62], [0.2, 0.36]], w * 0.16); arm([[0.5, 0.5], [0.8, 0.5], [0.8, 0.28]], w * 0.16);
+    c.strokeStyle = 'rgba(200,240,160,.4)'; arm([[0.45, 1], [0.45, 0.15]], 6); arm([[0.55, 1], [0.55, 0.15]], 6);
+    for (let i = 0; i < 6; i++) circ(c, w * 0.5 + Math.cos(i) * 14, h * 0.07 + Math.sin(i) * 10, 12, '#f06a90');
+  } else if (kind === 'sun') {
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, R = w * (i % 2 ? 0.4 : 0.49); poly(c, [[w / 2 + Math.cos(a - 0.15) * w * 0.26, h / 2 + Math.sin(a - 0.15) * w * 0.26], [w / 2 + Math.cos(a) * R, h / 2 + Math.sin(a) * R], [w / 2 + Math.cos(a + 0.15) * w * 0.26, h / 2 + Math.sin(a + 0.15) * w * 0.26]], i % 2 ? '#f08a20' : '#f0b030'); }
+    circ(c, w / 2, h / 2, w * 0.29, '#f8d050'); for (const s of [-1, 1]) { ell(c, w / 2 + s * w * 0.1, h * 0.45, 10, 16, '#7a3a10'); circ(c, w / 2 + s * w * 0.17, h * 0.56, 16, 'rgba(240,110,60,.5)'); }
+    c.strokeStyle = '#7a3a10'; c.lineWidth = 9; c.beginPath(); c.arc(w / 2, h * 0.52, w * 0.13, 0.3, 2.84); c.stroke();
+  } else if (kind === 'wave') {
+    c.fillStyle = grad(c, 0, 0, 0, h, ['#6ab0e0', '#1e4a8a']); c.beginPath(); c.moveTo(0, h); c.bezierCurveTo(w * 0.3, h * 0.9, w * 0.3, h * 0.05, w * 0.7, h * 0.1); c.bezierCurveTo(w * 0.95, h * 0.12, w, h * 0.4, w * 0.85, h * 0.45); c.bezierCurveTo(w * 0.85, h * 0.3, w * 0.65, h * 0.35, w * 0.7, h * 0.6); c.bezierCurveTo(w * 0.75, h * 0.85, w * 0.9, h * 0.9, w, h); c.fill();
+    c.strokeStyle = '#f0f8ff'; c.lineWidth = 16; c.lineCap = 'round'; c.beginPath(); c.moveTo(w * 0.4, h * 0.35); c.bezierCurveTo(w * 0.5, h * 0.1, w * 0.85, h * 0.05, w * 0.9, h * 0.38); c.stroke();
+    for (let i = 0; i < 12; i++) circ(c, w * (0.45 + r() * 0.45), h * (0.08 + r() * 0.15), 8 + r() * 8, '#f0f8ff');
   } else if (kind === 'rocks') {
     poly(c, [[0, h], [w * 0.1, h * 0.5], [w * 0.3, h * 0.15], [w * 0.45, h * 0.35], [w * 0.6, h * 0.05], [w * 0.85, h * 0.45], [w, h]], '#6a6070');
     poly(c, [[w * 0.3, h * 0.15], [w * 0.45, h * 0.35], [w * 0.35, h]], '#4a4458'); poly(c, [[w * 0.6, h * 0.05], [w * 0.85, h * 0.45], [w, h], [w * 0.65, h]], '#4a4458');
@@ -65,6 +88,16 @@ export const flatArt = kind => (c, w, h, r) => {
   c.globalCompositeOperation = 'source-atop'; brush(c, w, h, r, 200); c.restore();
 };
 
+// A monstrous ogre silhouette for shadow play.
+export const ogreShadow = (c, w, h) => {
+  const k = '#000';
+  ell(c, w / 2, h * 0.72, w * 0.3, h * 0.3, k); ell(c, w / 2, h * 0.3, w * 0.15, h * 0.15, k);
+  for (const s of [-1, 1]) {
+    c.strokeStyle = k; c.lineCap = 'round'; c.lineWidth = w * 0.04; c.beginPath(); c.moveTo(w / 2 + s * w * 0.12, h * 0.26); c.lineTo(w / 2 + s * w * 0.22, h * 0.17); c.stroke(); ell(c, w / 2 + s * w * 0.23, h * 0.16, w * 0.04, h * 0.03, k, s);
+    c.lineWidth = w * 0.12; c.beginPath(); c.moveTo(w / 2 + s * w * 0.22, h * 0.58); c.lineTo(w / 2 + s * w * 0.38, h * 0.5); c.lineTo(w / 2 + s * w * 0.4, h * 0.3); c.stroke();
+    for (let i = -1; i <= 1; i++) { c.lineWidth = w * 0.03; c.beginPath(); c.moveTo(w / 2 + s * w * 0.4, h * 0.3); c.lineTo(w / 2 + s * w * 0.4 + i * w * 0.06, h * 0.18); c.stroke(); }
+  }
+};
 // A stylised bust of the self-styled star. o: {hair, coat, bg, crown, mood}
 export function bust(c, x, y, s, o = {}) {
   const skin = o.skin || '#f0c8a0', hair = o.hair || '#e8c060', coat = o.coat || '#2a4a9a';

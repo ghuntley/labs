@@ -56,7 +56,7 @@ export const build = stage(async S => {
   A.balustrade(G, trim, -26, -38, 26, -38, H(0, -38) - 0.2, 1.2);
   // mourners
   const spots = []; for (let i = 0; i < 160; i++) { const x = R.range(-12, 12), z = R.range(1, 7.5); if (Math.abs(x) < 2.2 || Math.hypot(x + 10, z + 1.5) < 4.5 || (Math.abs(x) < 7 && z < 3)) continue; spots.push([x, 0.03, z, PI + x * 0.03]); }
-  S.crowd(70, 'nobles', spots, 'idle', { name: 'crowd' });
+  S.crowd(70, 'nobles', spots, 'mourn', { name: 'crowd', colors: ['#1c1a20', '#2a2630', '#24222a', '#332c38'], colors2: ['#4a4450', '#6a6470', '#3a3640'] });
   // bluff, castle, hills
   for (let i = 0; i < 10; i++) { const a = i * 0.7; A.rock(G, BLUFF[0] + Math.sin(a) * 9, H(BLUFF[0] + Math.sin(a) * 9, BLUFF[2] + Math.cos(a) * 9) - 1, BLUFF[2] + Math.cos(a) * 9, 2.5, 'r#6a6660'); }
   Nt.deadTree(G, BLUFF[0] + 4, BLUFF[1], BLUFF[2] - 3, 8);

@@ -21,7 +21,7 @@ export default {
     knight: [0, D, -17.2, N], squire: [0, D, -19, S], fiona: [2.6, D, -19.5, -0.6], donkey: [-3, D, -19.6, 0.7], puss: [-1.8, D, -18.2, 1.2],
     throne: [0, D, -21, S], secret: [12.5, 0, 21, 0],
   },
-  env: { interior: true, reverb: 'hall', sun: { dir: [0.4, 0.7, -0.6], intensity: 1.6 }, dress: { theme: 'palace', density: 0.3, keepOut: [[0, 5, 8], [0, -16, 6]] } },
+  env: { interior: true, reverb: 0.55, sun: { dir: [0.4, 0.7, -0.6], intensity: 1.6 }, dress: { theme: 'palace', density: 0.3, keepOut: [[0, 5, 8], [0, -16, 6]] } },
   assets: ['assets/crown/throne.glb'],
   cams: [[0, 3, 16, 0, 5, -20], [6, 5, -20, -2, 2, 10], [3, 3.5, -12, 0, 3, -19]],
   variants: {

@@ -28,6 +28,14 @@ export const TUNE = {
   scopeTurnK: 1.4, scopeLockSec: 0.7, scopeConeRad: 0.09,
   // breathing / blowing
   puffPerPress: 0.16, puffDecayPerSec: 0.12,
+  // follow spot
+  spotHoldSec: 0.9, spotRadius: 0.11, spotFollowK: 7, spotStickK: 1.3,
+  // galloping on the spot through rolling scenery
+  paradeSpeedMps: 8, paradeGapSec: 1.35, paradeLeadM: 16, paradeSlashM: 3.6, paradeHopSec: 0.75, paradeHopM: 1.5, paradeBufferSec: 0.15,
+  // hopping between swaying platforms
+  hopWindowM: 0.9, hopSwayM: 1.6, hopSwayHz: 0.4, hopSec: 0.7,
+  // holding a crowd's attention
+  swayDrainPerSec: 0.09, swayPerPress: 0.4,
   // hazards in the world
   hazardWarnSec: 1.2, hazardKnockMps: 9,
 };

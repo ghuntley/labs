@@ -167,7 +167,7 @@ export default chapter({
         move(g, L(5, 3.2, 6), L(3.5, 2.4, 4.5), L(0.5, 1, -3), 3, { fov: 50 });
         await line(g, 'school.1', null, { anim: 'stomp' });
       });
-      cam(g, L(4.6, 2.5, 3.9), L(1.2, 1.0, -2.8), { fov: 52 });
+      cam(g, L(4.6, 2.5, 3.9), L(1.2, 1.0, -2.8), { fov: 52, keep: [gi, teach] });
       await freezeTag(g, { text: 'Goof off whenever the teacher looks away', label: 'Class clown', button: 'Goof off', go: 'Goof off!', warn: "She's turning around...", stop: 'Look innocent!', n: 26, sfx: 'paper',
         onPhase(g, p) {
           if (p === 'safe') { teach.turn(N); teach.emote('neutral'); teach.anim('use', { loop: true }); g.sfx('scribble', { vol: 0.5 }); gi.emote('grin'); }
@@ -207,10 +207,10 @@ export default chapter({
       const gi = hero(g, ROAD[0]); let L = enter(g, 'road', 3);
       g.music('party', { level: 0.6 });
       const car = prop(g, 'car', 'c-roadster', [...ROAD[0], yawTo(ROAD[0], ROAD[1])], { size: [2.4, 1.6, 4.4] });
-      gi.data.seat = 0.2; gi.attach(car, [0, 0.55, -0.55], { base: 'sit' }); gi.emote('grin');
+      gi.data.seat = 0.2; gi.attach(car, [0, 0.95, -0.55], { base: 'sit' }); gi.emote('grin');
       const C = (r, u, f) => local(car.pos, car.rot[1], r, u, f);
       await g.scene(async () => {
-        g.cam.drive(c => { c.pos = C(3.2, 1.6, 4.2); c.look = C(0, 1.1, -0.4); c.fov = 45; });
+        g.cam.drive(c => { c.pos = C(2.6, 2.3, 3.6); c.look = C(0, 1.4, -0.5); c.fov = 45; });
         g.tween(3, u => { const p = mix3(ROAD[0], ROAD[1], u * 0.6); car.pos = p; }, linear);
         await line(g, 'road.1', null, { anim: 'cheer_once' });
       });
@@ -225,7 +225,7 @@ export default chapter({
       delete gi.data.seat; g.music('tender', { level: 0.5 });
       sit(gi, 0.34); const date = sit(bride(g, L(0.6, 0, 2, N), { name: "Gingy's Date" }), 0.34);
       prop(g, 'pop', 'c-popcorn', L(0, 0.3, 1.7), { scale: 0.55 });
-      cam(g, L(0.4, 1.5, -1.6), L(0, 0.9, 2), { fov: 45 });
+      cam(g, L(0.4, 1.5, -1.6), L(0, 0.9, 2), { fov: 45, keep: [gi, date], swing: false });
       await calls(g, { text: 'Be the smoothest cookie at the pictures', window: 2.6, gap: 0.7, labels: { attack: 'Share popcorn', jump: 'Gasp', heavy: 'Yawn and stretch' },
         calls: [{ a: 'attack', text: 'Offer her some popcorn' }, { a: 'jump', text: 'A twist on screen! Gasp along' }, { a: 'attack', text: 'More popcorn' }, { a: 'jump', text: 'Another twist!' }, { a: 'heavy', text: 'The classic yawn and stretch' }],
         onStep(g, i, ok, c) {
@@ -253,7 +253,7 @@ export default chapter({
       for (const s of [-1, 1]) { crowd(g, 'g' + s, L(s * 4.6, 0, 1.2, N), { n: 10, w: 4.5, rows: 3, gap: 2.4, i: s + 3 }); crowd(g, 'h' + s, L(s * 4.5, 1.0, -3.4, -s * 1.2), { n: 4, w: 3, rows: 1, i: s + 7 }); }
       await g.scene(async () => {
         move(g, L(0, 3.5, 8), L(0, 3.2, 0), L(0, 2.8, -8), 3, { fov: 50 }); g.sfx('bell'); await beat(g, 1.6);
-        shot(g, L(1.6, CHAPEL_Y + 1.2, -6.2), b, { fov: 40 }); await line(g, 'wedding.1', null, { to: gi });
+        shot(g, L(0.5, CHAPEL_Y + 1.2, -5.9), L(-0.7, CHAPEL_Y + 0.75, -8), { fov: 42, single: true }); await line(g, 'wedding.1', null, { to: gi });
       });
       cam(g, L(-1.4, CHAPEL_Y + 1.3, -5.8), L(0.4, CHAPEL_Y + 0.9, -8), { fov: 42 });
       await mustQte(g, 'Say "I do!"', { action: 'use' });
@@ -290,7 +290,7 @@ export default chapter({
       const hands = [-1, 1].map(s => prop(g, 'glove' + s, 'c-bighand', L(4 + s * 2.2, SLAB_Y + 1.2, 0), { scale: 0.6, data: { glove: true, flip: s < 0 } }));
       const reach = v => hands.forEach((h, i) => { const s = i ? 1 : -1; h.pos = L(4 + s * lerp(0.35, 1.8, v), SLAB_Y + lerp(0.3, 0.9, v), 0.05); });
       reach(0.5);
-      cam(g, L(4, SLAB_Y + 4.2, 1.6), L(4, SLAB_Y, 0), { fov: 50 });
+      cam(g, L(4, SLAB_Y + 4.2, 1.6), L(4, SLAB_Y, 0), { fov: 50, fit: 3.6 });
       chat(g, 'jail.2');
       await g.game('tug', { text: 'Guard your gumdrop buttons!', label: 'Wriggle', dur: 7, pose: false, quiet: true, onTick(g, s) { reach(s.v); gi.roll = Math.sin(g.time * 30) * 0.12; }, onStep() { g.fx('crumbs', { pos: L(4, SLAB_Y + 0.3, 0), scale: 0.6 }); } });
       await hush(g, 4);
@@ -373,7 +373,7 @@ export default chapter({
       slips += await evade(g, T, 'Then you DO know!', 'dodge.5', 'No! Never heard of any Shrek!', 'Fine, yes, I know. He went looking for...', 2);
       g.vars.slips = slips; g.meter(null);
       // Keep the babble rolling while Charming boils over.
-      fix(g, Q(2.8, 1.6, -3.0), Q(0, 1.1, -2.4), { fov: 48, tall: 1 });
+      fix(g, Q(3.0, 1.6, -2.2), Q(0.4, 1.1, -2.4), { fov: 50, keep: [p, ch] });
       p.pose('talk_excited'); ch.emote('rage');
       await g.game('mash', { text: 'Keep babbling! Bury him in double negatives', label: 'Babble', count: 18, sfx: 'squeaky', quiet: true,
         onStep(g, i) { if (i % 4 === 0) { g.fx('anger', { pos: ch.top }); ch.boing(0.3); } if (i === 6) T.hk.anim('scratch'); if (i === 10) react(T.pigs, 'facepalm'); } });
@@ -393,7 +393,7 @@ export default chapter({
         shot(g, Q(-0.8, 1.9, -1.6), Q(-3.6, 1.8, -3), { fov: 48 }); hk.anim('scratch'); hk.emote('confused'); T.cyc.anim('think_tap'); await beat(g, 1.4);
         shot(g, Q(-1.8, 2.0, -1.6), Q(0.3, 1.0, 1.0), { fov: 45 }); react(T.pigs, 'facepalm', 'angry'); await beat(g, 1.2);
       });
-      fix(g, Q(2.4, 1.7, -3.8), Q(-0.2, 1.0, -1.6), { fov: 50, tall: 1 });
+      fix(g, Q(3.0, 1.7, -2.6), Q(0.3, 1.1, -2.2), { fov: 52, keep: [p, ch] });
       await calls(g, { text: 'Tangle the sentence even further', window: 2.8, labels: { attack: '"Isn\'t"', jump: '"Not"', heavy: '"Unknow"' },
         calls: [{ a: 'attack', text: 'Add an "isn\'t"' }, { a: 'jump', text: 'Now a "not"' }, { a: 'jump', text: 'Another "not", for safety' }, { a: 'heavy', text: 'Finish with "unknow"' }],
         onStep(g, i, ok) { p.anim(ok ? 'present' : 'shrug', { dur: 0.5 }); if (ok) { g.fx('idea', { pos: p.top, scale: 0.6 }); ch.effect('dizzy', (i + 1) / 4); } } });
@@ -420,7 +420,7 @@ export default chapter({
         await line(g, 'order.1', null, { to: hk });
         shot(g, Q(1.2, 1.75, -4.3), hk, { fov: 38 }); await line(g, 'order.2', null, { anim: 'nod' });
       });
-      fix(g, Q(0.8, 1.7, -6.6), Q(0.8, 1.2, -2.8), { fov: 50, tall: 1 });
+      fix(g, Q(0.8, 1.7, -6.6), Q(0.8, 1.2, -2.8), { fov: 50, keep: [p, ch, hk] });
       await g.game('balance', { text: 'Hold your tongue while the villains scheme', label: 'Bite your tongue', dur: 5, quiet: true, onTick(g, s) { p.effect('sweat', s.ok ? 0.3 : 1); } });
       await g.scene(async () => {
         shot(g, Q(1.8, 1.7, -4.5), ch, { fov: 38 }); await line(g, 'order.3', null, { to: hk });

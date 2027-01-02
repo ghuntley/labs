@@ -1,5 +1,5 @@
 import lines from './lines/baby-shower.js';
-import { chapter, sit, stand, pin, fly, react, lookAll, turnAll, idle, circle, hop, vanish, prop, breakables, toss, pop, wobble, holdProp, chat, hush, shot, move, frame, line, scene, intro, fix, unfix, beat, mustQte, go, act, extra, trail, end, pick, staged, facing, N, S, E, W } from './lib/kit.js';
+import { chapter, sit, stand, pin, fly, react, idle, circle, prop, pop, wobble, holdProp, chat, hush, shot, move, frame, line, intro, fix, unfix, beat, mustQte, act, extra, trail, end, pick, facing, N, S, E, W } from './lib/kit.js';
 import { lanes, micro, herd, fling } from './lib/games.js';
 import { PARTY_CAST, seated, critters, inCarrier, tell } from './lib/party.js';
 
@@ -74,7 +74,7 @@ export default chapter({
           await g.game('balance', { text: 'Pour without spilling a drop', label: 'Steady pour', dur: 6, drift: 0.6, quiet: true, onTick(g, s) { pot.rot[0] = 0.6 + (s.v - 0.5); }, onStep(g, i, ok) { if (ok) g.sfx('pour', { vol: 0.4 }); else g.fx('splash', { pos: [-6.2, 1, 6.5], scale: 0.4 }); } });
           pot.remove();
         } else {
-          fi.place(facing([5, 0, -1.5], F.pig1.pos)); F.pig1.turn(fi, true); fix(g, [3, 2, -3.5], [5.6, 1.1, -2.3], { fov: 55, tall: 1 });
+          fi.place(facing([5, 0, -1.5], F.pig1.pos)); F.pig1.turn(fi, true); fix(g, [2.4, 2.0, -1.6], [5.0, 1.0, -2.2], { fov: 55, keep: [fi, F.pig1] });
           await pick(g, 'Blind taste test. What flavour is this?', [{ text: 'Mashed peas', then: () => { F.pig1.anim('shake_head'); g.sfx('oink'); } }, { text: 'Creamed slug with a hint of onion', good: true, then: () => { fi.anim('eat'); g.sfx('gulp'); react(F.all, 'cheer_once'); } }, { text: 'Wallpaper paste', then: () => { fi.anim('disgusted'); } }]);
         }
         unfix(g); done++; g.toast(['One down!', 'Two for two!', 'Undisputed champion of the shower!'][done - 1]); react(L.all, 'cheer_once');
@@ -104,7 +104,7 @@ export default chapter({
       await g.scene(async () => { fi.place('host'); await tell(g, 'cindy.1', 'medium', { to: fi, anim: 'point' }); });
       await act(g, gift, 'Open Cinderella\'s present', 'Open the pink present');
       fi.place([2.4, 0, 0.8, 1.7]);
-      fix(g, [4.6, 2.2, 3.4], [2.9, 1, 0.7], { fov: 50, tall: 1 });
+      fix(g, [4.6, 2.2, 3.4], [2.9, 1, 0.7], { fov: 50, keep: [fi, gift] });
       chat(g, 'cindy.2');
       await micro(g, { verb: 'Unwrap!', text: 'Tear off the wrapping', kind: 'mash', n: 10, sfx: 'rip', button: 'Rip', dur: 8, onStep() { wobble(g, gift, 0.15, 0.2); fi.anim('use', { dur: 0.3 }); g.fx('confetti', { pos: gift.center, scale: 0.4, color: '#f08ab0' }); } });
       await hush(g);
@@ -145,7 +145,7 @@ export default chapter({
       });
       await act(g, big, 'Pull the ribbon', 'Open Snow White\'s enormous present', { r: 2.4 });
       fi.place([2, 0, 1.3, 1.95]);
-      fix(g, [3.6, 2.4, 5], [3.2, 1.1, 0.9], { fov: 50, tall: 1 });
+      fix(g, [1.6, 2.6, 5.2], [3.1, 1.1, 0.9], { fov: 50, keep: [fi, big] });
       await g.game('tug', { text: 'Tug that stubborn ribbon', label: 'Tug', dur: 6, pull: 0.1, quiet: true, onTick(g, s) { big.rot[2] = Math.sin(s.t * 20) * 0.04 * s.v; } });
       big.rot[2] = 0;
       await g.scene(async () => {
@@ -157,7 +157,7 @@ export default chapter({
         await tell(g, 'nanny.5', 'close', { to: fi });
       });
       nanny.show(true); big.set({ state: 1 });
-      fix(g, [3.2, 2.2, 4.6], [3.2, 1.1, 0.6], { fov: 50, tall: 1 });
+      fix(g, [3.2, 2.2, 4.6], [3.2, 1.1, 0.6], { fov: 50, keep: [fi, nanny] });
       await pick(g, 'What exactly does a live-in nanny do?', [
         { text: 'Ask about the cleaning.', then: () => { L.cinderella.anim('cheer_once'); nanny.hold('mop'); nanny.anim('present'); g.toast('Cinderella: "The cleaning!"'); } },
         { text: 'Ask about the feeding.', good: true, then: () => { L.snow.anim('cheer_once'); nanny.hold('gourd'); nanny.anim('present'); g.toast('Snow White: "The feeding!"'); } },

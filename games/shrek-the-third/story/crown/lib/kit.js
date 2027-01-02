@@ -1,7 +1,8 @@
 // Staging helpers shared by the crown chapters. Pure simulation code.
-import { clamp, lerp, dist2, mix3, local, yawTo, damp, damp3, easeOut, easeIn, backOut, linear, smooth } from '../../../core/math.js';
+import { wrap, clamp, lerp, dist2, mix3, local, yawTo, damp, damp3, easeOut, easeIn, backOut, linear, smooth } from '../../../core/math.js';
 import { TUNE } from './tune.js';
 import { MODEL_IDS } from './model-ids.js';
+import { adapt, isTall, twoShot } from './portrait.js';
 export { clamp, lerp, dist2, mix3, local, yawTo, damp, easeOut, easeIn, backOut, linear, smooth };
 export { N, S, E, W, ring } from '../../../core/kit.js';
 
@@ -10,7 +11,30 @@ export function chapter(def) {
   const sets = new Set(def.sets || []); for (const b of def.beats) sets.add(b.set);
   const cast = new Set(def.cast || []); for (const l of Object.values(def.lines)) if (!l.vo) cast.add(l.who);
   for (const v of ['narrator', 'herald', 'crowd', 'heckler', 'man', 'woman', 'oldman', 'oldwoman', 'boy', 'girl', 'kid', 'guard', 'villain', 'chorus', 'instructor', 'teacher']) cast.delete(v);
-  return { ...def, sets: [...sets], cast: [...cast], custom: [...(def.custom || []), ...MODEL_IDS.map(m => 'c-' + m)] };
+  const beats = def.beats.map(b => ({ ...b, run: g => { adapt(g); manners(g); return b.run(g); } }));
+  return { ...def, beats, sets: [...sets], cast: [...cast], custom: [...(def.custom || []), ...MODEL_IDS.map(m => 'c-' + m)] };
+}
+
+// Keep faces readable on camera: tall speakers only dip their heads toward short listeners,
+// and a speaker with nobody to address holds a level gaze instead of glancing about.
+function manners(g) {
+  if (g._manners) return; g._manners = true;
+  const spawn = g.spawn.bind(g);
+  g.spawn = (...args) => {
+    const a = spawn(...args);
+    if (!['ogre', 'human', 'stout'].includes(a.body)) return a;
+    const raw = a.lookPoint.bind(a), drop = a.body === 'ogre' ? TUNE.gazeDropOgre : TUNE.gazeDrop;
+    a.lookPoint = () => {
+      const t = raw(), e = a.eye;
+      if (!t) return a.speaking && g.cine && !a.base.startsWith('lie') ? a.at(0, e[1] - a.pos[1], 4) : null;
+      if (!(a.lookAt?.uid)) return t;
+      const dx = t[0] - e[0], dz = t[2] - e[2], d = Math.hypot(dx, dz) || 1;
+      let yaw = Math.atan2(dx, dz); const off = wrap(yaw - a.yaw);
+      if (Math.abs(off) < 2.3 && Math.abs(off) > TUNE.gazeTurnRad) yaw = a.yaw + Math.sign(off) * TUNE.gazeTurnRad;
+      return [e[0] + Math.sin(yaw) * d, clamp(t[1], e[1] - d * drop, e[1] + d * 0.5), e[2] + Math.cos(yaw) * d];
+    };
+    return a;
+  };
 }
 
 // ---- positions
@@ -49,7 +73,7 @@ export function vanish(g, a, fx = 'poof') { if (!a || a.removed) return; if (fx)
 // Glide an actor in a straight line regardless of collision.
 export function glide(g, a, to, dur = 1, o = {}) { const p0 = [...a.pos], p1 = P(g, to), m = a.mode; a.stop(); a.mode = 'fixed'; if (o.face !== false && dist2(p0, p1) > 0.05) a.yaw = yawTo(p0, p1); if (o.speed) a.speed = o.speed; return g.tween(dur, u => { a.pos = mix3(p0, p1, u); if (o.arc) a.pos[1] += o.arc * 4 * u * (1 - u); }, o.ease || smooth).then(() => { a.speed = 0; if (!o.stay) a.mode = m; }); }
 export const carry = (who, host, o = {}) => who.attach(host, o.off || [0, host.height * 0.55, 0.35 + host.radius * 0.4], { socket: o.socket === undefined ? 'carry' : o.socket, base: o.base || 'carried', yaw: o.yaw });
-export const mount = (who, host, o = {}) => who.attach(host, o.off || [0, host.height * 0.72, 0], { socket: o.socket === undefined ? 'seat' : o.socket, base: o.base || 'ride', yaw: o.yaw });
+export const mount = (who, host, o = {}) => who.attach(host, o.off || [0, host.height * 0.75, 0], { socket: o.socket === undefined ? 'seat' : o.socket, base: o.base || 'ride', yaw: o.yaw });
 export function drop(g, who, at) { who.attach(null, null, { base: 'idle' }); who.mode = 'ground'; if (at) who.place(at); else who.place(g.world.spot(who.pos, who.radius)); return who; }
 
 // ---- props
@@ -91,6 +115,8 @@ export const move = (g, pos, pos2, look, dur = 4, o = {}) => g.cam.shot({ pos, l
 export const frame = (g, a, kind = 'medium', o = {}) => cover(g, g.actor(a), kind, { dur: 4, push: 0.05, ...o });
 // g.cam.frame that steps around bystanders and walls.
 export function cover(g, a, kind, o = {}) {
+  // Ogre shoulders and powdered wigs fill an over-the-shoulder shot.
+  if (kind === 'ots' && a) { const b = o.from && g.actor(o.from); if (!b || b.frame > 1.2 || b.frame > a.frame * 1.2 || dist2(a.pos, b.pos) < 2.2) kind = 'medium'; }
   let r = g.cam.frame(a, kind, o);
   if (!a || o.angle !== undefined || kind === 'ots') return r;
   const from = o.from ? g.actor(o.from) : null, skip = kind === 'two' ? [a, from] : [a];
@@ -100,6 +126,11 @@ export function cover(g, a, kind, o = {}) {
   const sd = o.side ?? 1, tries = kind === 'two' ? [{ side: -sd }] : [{ side: -sd }, { angle: sd * 1.0 }, { angle: -sd * 1.0 }, { angle: 0.05 }, { angle: sd * 1.5 }, { angle: -sd * 1.5 }];
   for (const t of tries) { r = g.cam.frame(a, kind, { ...o, ...t }); if (!bad()) return r; }
   return g.cam.frame(a, kind, o);
+}
+// Turn a standing speaker most of the way toward a listener off to one side.
+function faceUp(a, to) {
+  if (a.mode !== 'ground' || a.mount || a.goal || a.data.seat !== undefined || a.faceTarget != null || !/^(idle|listen|arms_crossed|hands_hips|think)/.test(a.base)) return;
+  const d = wrap(yawTo(a.pos, to.pos) - a.yaw); if (Math.abs(d) > 0.8) a.turn(a.yaw + d * 0.75, true);
 }
 // Conversation with coverage that avoids bystanders. Same shape as g.talk.
 export async function say(g, list, o = {}) {
@@ -113,7 +144,7 @@ export async function say(g, list, o = {}) {
     const other = (l.to && g.actor(l.to)) || (o.to && g.actor(o.to) !== a && g.actor(o.to)) || (prev && prev !== a ? prev : cast.find(c => c !== a)) || (a !== g.player ? g.player : null);
     let kind = l.cam || kinds[n++ % kinds.length];
     if (a && (kind === 'ots' || kind === 'two') && (!other || other === a || dist2(a.pos, other.pos) > 6 || Math.max(a.frame, other.frame) / Math.min(a.frame, other.frame) > 2.2)) kind = 'medium';
-    if (a && other && other !== a) { a.look(other); other.look(a); if (o.turn) a.turn(other); }
+    if (a && other && other !== a) { a.look(other); other.look(a); if (o.turn) a.turn(other); else if (g.cine && o.turn !== false) { faceUp(a, other); faceUp(other, a); } }
     if (a && g.cine && !g.skipping && o.cam !== false) cover(g, a, kind, { from: other, side: o.side ?? 1, dur: g.lineDur(l) + 0.5, push: 0.06 });
     await g.say(id, { gap: o.gap ?? (g.quick ? 0 : 0.22) });
     if (a) prev = a;
@@ -123,7 +154,7 @@ export async function say(g, list, o = {}) {
 // Speak with a chosen framing: await line(g, 'x.1', 'close', {side:-1})
 export function line(g, id, kind, o = {}) {
   const l = g.lineDef(id), a = l.vo ? null : g.speaker(l), to = o.to ? g.actor(o.to) : l.to ? g.actor(l.to) : null;
-  if (a && to && to !== a) { a.look(to); if (o.mutual !== false) to.look(a); if (o.turn) a.turn(to); }
+  if (a && to && to !== a) { a.look(to); if (o.mutual !== false) to.look(a); if (o.turn) a.turn(to); else if (kind && o.turn !== false) faceUp(a, to); }
   if (kind && a && !g.skipping) cover(g, g.actor(o.on) || a, kind, { from: o.from || to, dur: g.lineDur(l) + 0.4, push: 0.05, ...o });
   return g.say(id, { gap: o.gap ?? (g.quick ? 0 : 0.2), anim: o.anim, to: o.to });
 }
@@ -139,8 +170,8 @@ export async function intro(g, id, cam, o = {}) {
   });
 }
 // Fixed gameplay camera for a staged activity; restored by `unfix`.
-export function fix(g, pos, look, o = {}) { g._camWas = g.cam.mode === 'follow' ? { ...g.cam.opts } : g._camWas || {}; const k = g.aspect < 1 ? (o.tall ?? 1.25) : 1; const L = g.cam.pt(look), p = mix3(L, pos, k); g.cam.shot({ pos: p, look, fov: o.fov || 50, blend: o.blend ?? 0.6, aperture: 0.15 }); }
-export function chaseCam(g, fn, o = {}) { if (g.cam.mode === 'follow') g._camWas = { ...g.cam.opts }; let first = true; g.cam.drive((c, dt, rdt) => { const [p, l, f] = fn(c); const k = o.k || 6; if (first || !rdt) { c.pos = p; c.look = l; first = false; } else { c.pos = damp3(c.pos, p, k, rdt); c.look = damp3(c.look, l, k * 1.5, rdt); } c.fov = f || o.fov || 55; c.roll = 0; c.yaw = yawTo(c.pos, c.look); }, { blend: o.blend ?? 0.5 }); }
+export function fix(g, pos, look, o = {}) { g._camWas = g.cam.mode === 'follow' ? { ...g.cam.opts } : g._camWas || {}; const k = g.aspect < 1 ? (o.tall ?? 1.25) : 1; const L = g.cam.pt(look), p = mix3(L, pos, k); g.cam.shot({ pos: o.keep || o.fit ? pos : p, look, fov: o.fov || 50, blend: o.blend ?? 0.6, aperture: 0.15, play: true, keep: o.keep, fit: o.fit, swing: o.swing, star: o.star, reframe: o.reframe }); }
+export function chaseCam(g, fn, o = {}) { if (g.cam.mode === 'follow') g._camWas = { ...g.cam.opts }; let first = true; g.cam.drive((c, dt, rdt) => { const [p, l, f] = fn(c); const k = o.k || 6; if (first || !rdt) { c.pos = p; c.look = l; first = false; } else { c.pos = damp3(c.pos, p, k, rdt); c.look = damp3(c.look, l, k * 1.5, rdt); } c.fov = f || o.fov || 55; c.roll = 0; c.yaw = yawTo(c.pos, c.look); }, { blend: o.blend ?? 0.5, reframe: o.reframe }); }
 export function unfix(g, o = {}) { g.cam.follow({ ...(g._camWas || {}), blend: 0.6, ...o }); g._camWas = null; }
 
 // ---- flow
@@ -151,7 +182,7 @@ export const beat = (g, s = 0.6) => g.wait(g.quick ? 0.05 : s);
 async function qte(g, o) {
   const c = g.ctrl, b = g.cam.blend; let held = null;
   if (c === 'walk') g.control('none');
-  if (!g.cine && g.cam.mode === 'follow' && b && b.t < 0.2) { held = { ...g.cam.opts }; g.cam.shot({ pos: b.from.pos, look: b.from.look, fov: b.from.fov }); }
+  if (!g.cine && g.cam.mode === 'follow' && b && b.t < 0.2) { held = { ...g.cam.opts }; g.cam.shot({ pos: b.from.pos, look: b.from.look, fov: b.from.fov, reframe: false }); }
   const r = await g.qte(o);
   if (c === 'walk' && g.ctrl === 'none') g.control('walk');
   if (held) g.after(0.05, () => { if (!g.cine && g.cam.mode === 'shot' && !g.ui.qte && !g.ui.activity) g.cam.follow({ ...held, blend: 0.6 }); });
@@ -197,6 +228,7 @@ export function take(g, a, o = {}) { if (g.player && g.player !== a) { g.player.
 export async function change(g, a, costume, fx = 'poof') { g.fx(fx, { pos: a.chest, scale: 1.6 }); g.sfx('poof'); await g.wait(0.15); a.wear(costume); a.boing(0.5); }
 // Two-shot from a chosen side of the pair.
 export function pair(g, a, b, o = {}) {
+  if (isTall(g)) return twoShot(g, a, b, o);
   const A = a.eye, B = b.eye, mid = mix3(A, B, 0.5), d = Math.max(o.min || 3.2, dist2(A, B) * (o.k || 1.9)) * (g.aspect < 1 ? 1.5 : 1);
   const look = [mid[0], mid[1] - (o.down ?? 0.3), mid[2]], base = yawTo(a.pos, b.pos), sd = o.side ?? 1;
   const at = yaw => local(mid, yaw, 0, o.up ?? 0.1, d);

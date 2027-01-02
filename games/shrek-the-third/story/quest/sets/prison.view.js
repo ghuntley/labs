@@ -130,5 +130,6 @@ export async function build(ctx) {
   halos(S, glow, { k: 0.4 });
   motes(S, { center: [0, 2.5, -2], size: [10, 5, 8], n: 90, col: '#ffd0b0', vel: [0.03, -0.02, 0.02], r: 0.018, sway: 0.5, k: 0.8 });
   S.emit('drip', { pos: [5.5, 4.6, 4.5] });
+  S.light([22, 5, 2], { color: '#ffc0a0', intensity: 30, range: 18, priority: 1 });
   return S.done({ ao: { bounds: [-42, -1, -8, 17, 7, 17], cell: 0.4 } });
 }

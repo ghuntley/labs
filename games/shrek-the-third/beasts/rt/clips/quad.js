@@ -26,7 +26,10 @@ def('_qstamp', (P, t, c) => { const e = env(c.u); P[C.qFyR] += abs(sin(c.u * PI 
 
 // ---- rest
 const sit = (P, t, c) => { Q(P, { qSit: 1, qNeckY: wob(t * 0.3, c.seed) * 0.2 }); P[C.wag] = 0.2; };
-def('sit sit_talk sit_floor sit_slump meditate kneel ride carried', (P, t, c) => { sit(P, t, c); if (c.name === 'sit_slump') { P[C.qNeck] = 0.4; P[C.qHead] = 0.3; } if (c.name === 'meditate') P[C.shut] = 1; if (c.name === 'carried') { P[C.qSit] = 0.6; P[C.qY] = 0.1; if (c.a?.f?.state === 'held') { const f = sin(t * 16) * 0.3; Q(P, { qSit: 0, qLie: 1, qRoll: 1.5, qY: 0.1, qFzL: f, qFzR: -f, qBzL: -f, qBzR: f }); c.face = 'fear'; } } });
+def('sit sit_talk sit_floor sit_slump meditate kneel ride carried', (P, t, c) => { sit(P, t, c); if (c.name === 'sit_slump') { P[C.qNeck] = 0.4; P[C.qHead] = 0.3; } if (c.name === 'meditate') P[C.shut] = 1; if (c.name === 'carried') { P[C.qSit] = 0.6; P[C.qY] = 0.1;
+    const kind = c.fig?.carryKind; if (kind === 'front' || kind === 'side') { // belly resting in the arms, legs dangling
+      const R = c.R, f = sin(t * 7) * 0.12; Q(P, { qAir: 1, qTuck: 0.8, qY: (R.depth * 0.8 - R.hipRest.y) / R.L, qPitch: kind === 'side' ? 0.1 : -0.15, qFzL: 0.15 + f, qFzR: 0.15 - f, qBzL: -0.1 - f, qBzR: -0.1 + f, qNeck: -0.1 }); P[C.ear] = -0.4; }
+    if (c.a?.f?.state === 'held') { const f = sin(t * 16) * 0.3; Q(P, { qSit: 0, qLie: 1, qRoll: 1.5, qY: 0.1, qFzL: f, qFzR: -f, qBzL: -f, qBzR: f }); c.face = 'fear'; } } });
 def('sit_eat', (P, t, c) => { sit(P, t, c); P[C.qNeck] = 0.5 + sin(t * 4) * 0.15; P[C.jaw] = 0.3 * abs(sin(t * 10)); });
 def('lie lie_front', (P, t, c) => { const y = (c.seat ?? 0) / (c.R.scaleW || 1) / c.R.L; Q(P, { qLie: 1, qY: c.seat !== undefined ? y : 0, qNeck: 0.35, qHead: 0.1, qNeckY: 0.3 }); if (c.name === 'lie_front') { P[C.qNeck] = 0.7; P[C.qNeckY] = 0; } });
 const ko = (P, k = 1) => Q(P, { qLie: k, qRoll: 1.4 * k, qY: 0.1 * k, qNeck: 0.5 * k, qTilt: 0.3 * k, qFzL: 0.25 * k, qFzR: 0.1 * k, qBzL: -0.25 * k, qBzR: -0.1 * k, qFyR: -0.1 * k, qByR: -0.1 * k, look: 0 });

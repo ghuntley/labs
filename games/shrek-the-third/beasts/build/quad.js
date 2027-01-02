@@ -108,7 +108,7 @@ export function quad(D, detail = 1) {
   const eye = M.info.face?.eyes?.[0]?.c || n1;
   for (const n of ['handR', 'handL', 'mouth']) M.socket(n, 'head', mo);
   M.socket('head', 'head', H?.top || add(n1, [0, (D.headR || 0.15), 0]));
-  M.socket('seat', 'spine', D.seat || [0, top - d * 0.05, lerp(zH, zC, 0.55)]); M.socket('carry', 'spine', D.seat || [0, top, lerp(zH, zC, 0.55)]);
+  M.socket('seat', D.seatBone || 'spine', D.seat || [0, top - d * 0.05, lerp(zH, zC, 0.55)]); M.socket('carry', 'spine', D.seat || [0, top, lerp(zH, zC, 0.55)]);
   M.socket('back', 'chest', [0, top, lerp(zH, zC, 0.7)]); M.socket('chest', 'chest', [0, hs - cd * 0.2, zC + L * 0.3]);
   const height = D.H || eye[1] / 0.88;
   Object.assign(M.info, { rig: 'quad', height, legLen: (legs.FL[0][1] + legs.BL[0][1]) / 2, bodyLen: L, girth: w, girthC: mid, depth: d, headR: D.headR || w, eyeY: eye[1], eyeZ: eye[2], faceC: H?.faceC || [0, eye[1], eye[2]], faceSize: D.faceSize, extent: Math.max(height, (mo[2] - zH + L * 0.3) * 1.05), backY: top, ...(D.info || {}) });

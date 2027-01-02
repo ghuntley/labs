@@ -33,7 +33,7 @@ export default {
     dresser: [6, 0, -3.5, E], wardrobe: [-4.5, 0, 5, S], hearth: [4.5, 0, 4.8, S], secret: [-7, 0, 6, 0],
   },
   props: { doors: { kind: 'c-none', pos: [8.1, 0, 2], yaw: W, size: [3, 4, 0.2] } },
-  env: { interior: true, reverb: 'room', sun: { dir: [-0.8, 0.45, 0.2], color: '#ffd8a0', intensity: 2.2 }, dress: { theme: 'palace', density: 0.3, keepOut: [[0, 1, 5]] } },
+  env: { interior: true, reverb: 0.25, sun: { dir: [-0.8, 0.45, 0.2], color: '#ffd8a0', intensity: 2.2 }, dress: { theme: 'palace', density: 0.3, keepOut: [[0, 1, 5]] } },
   assets: ['assets/crown/royalbed.glb', 'assets/crown/bombe.glb'],
   cams: [[5, 3, 5, -1, 1.5, -4], [-6, 2.5, -2, 6, 1.5, 2], [3, 2.2, 0, 0, 1.2, -4.5]],
   variants: {

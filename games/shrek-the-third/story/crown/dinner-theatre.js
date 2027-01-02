@@ -1,6 +1,6 @@
 import lines from './lines/dinner-theatre.js';
-import { chapter, sit, pin, react, lookAll, idle, glide, prop, toss, bonk, thud, good, oops, chat, hush, quip, shot, move, frame, line, scene, convo, fix, unfix, beat, tryQte, mustQte, go, act, extra, note, trail, end, ids, off, easeIn, N, S, E, W } from './lib/kit.js';
-import { lanes, timing, calls } from './lib/games.js';
+import { chapter, sit, pin, react, idle, prop, thud, chat, hush, shot, move, frame, line, fix, unfix, beat, tryQte, go, act, extra, note, trail, end, easeIn, N, W } from './lib/kit.js';
+import { lanes, calls } from './lib/games.js';
 import { STAGE_Y as Y, TOWER } from './sets/theatre.js';
 
 const SET = 'c-theatre';
@@ -28,14 +28,16 @@ function crew(g) {
 const tableShot = (g, o = {}) => shot(g, [-1.2, 2.1, 1.6], [-2.3, 1.0, 5.8], { fov: 42, ...o });
 const wide = (g, o = {}) => shot(g, [0, 3.4, 9], [0, 3.2, -4], { fov: 50, ...o });
 function steed(g, ch) {
-  const h = prop(g, 'steed', 'c-hobby', ch, { scale: 0.8 });
-  const stop = g.every(() => { h.pos = ch.at(0, 0.8 + Math.abs(Math.sin(g.time * 9)) * 0.06, 0.3); h.rot = [0.9, ch.yaw, 0]; });
-  return { h, stop };
+  const h = prop(g, 'steed', 'c-hobby', ch, { scale: 0.85 });
+  // The stick runs between his legs; his free hand holds it in front.
+  const put = () => { const b = Math.abs(Math.sin(g.time * 9)) * 0.05, t = 0.95 + b * 2; h.pos = ch.at(0, 0.95 + b, 0.12); h.rot = [t, ch.yaw, 0]; ch.ik.handL = ch.at(-0.06, 0.95 + b + Math.cos(t) * 0.3, 0.12 + Math.sin(t) * 0.3); };
+  put(); const stop = g.every(put);
+  return { h, stop() { stop(); delete ch.ik.handL; } };
 }
 function gallop(g, ch) {
-  ch.mode = 'fixed'; const y0 = ch.pos[1]; let k = 0;
-  const stop = g.every(dt => { ch.pos[1] = y0 + Math.abs(Math.sin(g.time * 9)) * 0.12; ch.pitch = Math.sin(g.time * 9) * 0.06; if ((k -= dt) <= 0) { k = 0.7; g.sfx('coconuts', { vol: 0.6 }); } });
-  return () => { stop(); ch.pos[1] = y0; ch.pitch = 0; ch.mode = 'ground'; };
+  ch.mode = 'fixed'; const y0 = ch.pos[1]; let k = 0; ch.data.tread = true; ch.pose('skip');
+  const stop = g.every(dt => { ch.pos[1] = y0 + Math.abs(Math.sin(g.time * 9)) * 0.06; ch.pitch = Math.sin(g.time * 9) * 0.06; if ((k -= dt) <= 0) { k = 0.7; g.sfx('coconuts', { vol: 0.6 }); } });
+  return () => { stop(); delete ch.data.tread; ch.pose('idle'); ch.pos[1] = y0; ch.pitch = 0; ch.mode = 'ground'; };
 }
 
 export default chapter({
@@ -137,13 +139,13 @@ export default chapter({
           else { ch.anim('stumble'); og.anim('shrug'); g.sfx('boo', { vol: 0.5 }); }
         } });
       unfix(g);
-      const wt = g.spawn('waiter', 'townsman:waiter', [7, 0, 9, -2.4]);
+      const wt = g.spawn('waiter', 'townsman:waiter', [7, 0, 9, -2.4], { base: 'carry' });
       const cake = prop(g, 'cake', 'c-cake', wt, { data: { candles: true }, scale: 0.6 });
-      const hold = g.every(() => { cake.pos = wt.at(0, 1.15, 0.45); });
+      const hold = g.every(() => { cake.pos = wt.at(0, 1.0, 0.42); });
       await g.scene(async () => {
         ch.anim('point');
         await line(g, 'monster.4', 'low', { from: og, gap: 0 });
-        wt.walk('cakeAt', { speed: 2.2 });
+        wt.walk('cakeAt', { speed: 2.2, gait: 'carry_walk' }).then(() => wt.pose('carry'));
         shot(g, [1, 2.2, 1.5], wt, { fov: 45 });
         await g.say('cake.1');
         ch.turn(wt);

@@ -106,7 +106,7 @@ export const stage = fn => async ctx => {
     glow(pos, size, color = '#ffb060', k = 0.5) { (S._glows ||= []).push({ pos, size, color, k }); },
     crowd(n, kind, spots, anim = 'idle', o = {}) {
       const list = spots.slice(0, Math.max(1, Math.round(Math.min(n, spots.length) * Math.max(0.3, q.crowd ?? 1))));
-      let c; try { c = ctx.cast.crowd(list.length, { kind, anim, seed: 5, ...o }); } catch (e) { console.warn(e); return null; }
+      let c; try { c = ctx.cast.crowd(list.length, { kind, anim, seed: 5, scaled: true, ...o }); } catch (e) { console.warn(e); return null; }
       if (!c) return null;
       list.forEach((s, i) => { if (i < (c.count ?? list.length)) c.set(i, [s[0], s[1], s[2]], s[3] || 0); });
       c.play?.(anim); root.add(c.object); crowds.push(c);

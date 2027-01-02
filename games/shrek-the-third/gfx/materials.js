@@ -1,14 +1,17 @@
 // The PBR library (R.material), the batched kit material and R.shade for custom materials.
 import * as THREE from '../vendor/three.module.min.js';
-import { TEX } from './baked.js';
+import { TEX as BAKED } from './baked.js';
 import { LIB, KINDS, SHADE, resolveId, carves } from './library.js';
-import { Q, patch, depthFor, FLATN, SEE } from './shade.js';
+import { Q, patch, depthFor, FLATN, SEE, AUTUMN } from './shade.js';
 import { POM } from './glsl.js';
 import { texture, touch, track, solid, image, pixels } from './tex.js';
 import { rgb } from './looks.js';
 import { hash } from '../core/math.js';
 
 const U = v => ({ value: v });
+// A few scans came out glossier than the surface they stand for.
+const MATTER = { grass: 0.85, meadow: 0.85, gravel: 0.85, moss: 0.9, ash: 0.9, canvas: 0.85, linen: 0.85, thatch: 0.9, bark: 0.85, terracotta: 0.75, stone_trim: 0.7, timber: 0.7, rope: 0.85 };
+export const TEX = Object.fromEntries(Object.entries(BAKED).map(([k, t]) => [k, MATTER[k] > t[7] ? [...t.slice(0, 4), t[4] + MATTER[k] - t[7], t[5], t[6], MATTER[k]] : t]));
 const col = c => { const [r, g, b] = rgb(c); return new THREE.Color(r, g, b); };
 const num = (v, d) => (v === undefined || v === null || v === '' ? d : typeof v === 'boolean' ? +v : Number.isFinite(+v) ? +v : d);
 const texPath = (id, n) => `assets/gfx/tex/${id}${n ? '_n' : ''}.webp`;
@@ -306,10 +309,13 @@ export function material(id, o = {}) {
 
 // ------------------------------------------------------------------ kit: many library materials in one draw
 // Vertex layout: uv (metres), s3c (sRGB tint, a = amount), s3m (material index, emission/8, wind/2, flags), s3s, s3e.
-export const KIT_IDS = Object.keys(LIB);
+// Untextured kit surfaces: [kind, roughness, metal, sss, coat, glow, wear]
+export const KIT_FLAT = { matte: ['paint', 0.85, 0, 0, 0, 0, 0.5], satin: ['soft', 0.5, 0, 0.25, 0, 0, 0], gloss: ['polish', 0.22, 0, 0, 0.6, 0, 0], chrome: ['metal', 0.25, 1, 0, 0, 0, 0.5],
+  glow: ['soft', 0.6, 0, 0, 0, 0, 0], flesh: ['soft', 0.42, 0, 0.7, 0.25, 0, 0], gem: ['glass', 0.06, 0.3, 0, 1, 0.35, 0], rubber: ['soft', 0.3, 0, 0.4, 0.5, 0, 0], gilt: ['metal', 0.28, 0.55, 0, 0.8, 0, 0] };
+export const KIT_IDS = [...Object.keys(LIB), ...Object.keys(KIT_FLAT)];
 const KIT_INDEX = Object.fromEntries(KIT_IDS.map((k, i) => [k, i]));
-export const kitIndex = id => KIT_INDEX[resolveId(id) || 'plaster'];
-const NK = 80;
+export const kitIndex = id => KIT_INDEX[id] ?? KIT_INDEX[resolveId(id) || 'plaster'];
+const NK = 96;
 let kit = null;
 
 function makeKit(size, slots) {
@@ -323,8 +329,10 @@ function makeKit(size, slots) {
   return K;
 }
 function writeRow(K, i, id, slot) {
-  const L = LIB[id], t = TEX[id];
   const row = (r, a, b, c, d) => K.table.set([a, b, c, d], (r * NK + i) * 4);
+  const F = KIT_FLAT[id];
+  if (F) { row(0, 0.6, 0.6, 0.6, 1); row(1, F[1], 0, 0, -1); row(2, 0, 0, F[2], F[6]); row(3, 0, 0, 0.3, F[5]); row(4, F[3], 0, F[4], 0); row(5, KINDS[F[0]], 0.4, 0, F[1]); K.tt.needsUpdate = true; return; }
+  const L = LIB[id], t = TEX[id];
   row(0, t[1], t[2], t[3], 1 / t[0]);
   row(1, t[4], t[5], t[6], slot);
   row(2, L.d, L.n, L.m, L.w * 0.7);
@@ -348,7 +356,8 @@ export function kitUse(ids) {
   const K = kit; if (!K) return Promise.resolve();
   const jobs = [];
   for (const raw of ids) {
-    const id = typeof raw === 'number' ? KIT_IDS[raw] : resolveId(raw) || 'plaster';
+    const id = typeof raw === 'number' ? KIT_IDS[raw] : KIT_FLAT[raw] ? raw : resolveId(raw) || 'plaster';
+    if (!id || KIT_FLAT[id]) continue;
     K.used.set(id, K.epoch);
     if (K.slot.has(id)) { jobs.push(K.slot.get(id).p); continue; }
     let s = K.free.shift();
@@ -382,21 +391,30 @@ export function setupKit(q) {
 }
 
 const KIT_V = `
-  attribute vec4 s3c; attribute vec4 s3m; varying vec4 vC; flat varying float vId; varying vec2 vMF;`;
+  attribute vec4 s3c; attribute vec4 s3m; varying vec4 vC; flat varying float vId; varying vec2 vMF; uniform vec4 uKT;`;
 const KIT_WIND = `float kw = s3m.z * 2.; if (kw > 0.) s3w.xyz += windAt(s3w.xyz, kw);`;
 let kitDepth;
-// o: { double, tint (multiplies parts flagged tintable), glow, unique, see }
+// o: { double, tint (recolours parts flagged tintable), glow, unique, see, held (clean, with character fill) }
+// An InstancedMesh with instanceColor recolours tintable parts per instance.
 export function kitMaterial(o = {}) {
-  const key = JSON.stringify([!!o.double, o.tint ?? null, o.glow ?? 1, !!o.see, o.moss ?? -1, o.grime ?? -1, o.wet ?? 0]);
+  const key = JSON.stringify([!!o.double, o.tint ?? null, o.glow ?? 1, !!o.see, o.moss ?? -1, o.grime ?? -1, o.wet ?? 0, !!o.held, !!o.autumn]);
   if (!o.unique && kitMats.has(key)) return kitMats.get(key);
   const tc = o.tint !== undefined && o.tint !== null ? col(o.tint) : new THREE.Color(1, 1, 1);
-  const uni = { tKA: kit.uA, tKN: kit.uN, tTab: kit.uTab, uKT: U(new THREE.Vector4(tc.r, tc.g, tc.b, o.tint != null ? 1 : 0)), uKG: U(new THREE.Vector4(o.glow ?? 1, o.moss ?? -1, o.grime ?? -1, o.wet ?? 0)), uKHit: U(new THREE.Vector4()) };
+  const uni = { tKA: kit.uA, tKN: kit.uN, tTab: kit.uTab, uKT: U(new THREE.Vector4(tc.r, tc.g, tc.b, o.autumn ? 2 : o.tint != null ? 1 : 0)), uKG: U(new THREE.Vector4(o.glow ?? 1, o.moss ?? -1, o.grime ?? -1, o.wet ?? 0)), uKHit: U(new THREE.Vector4()) };
   const mat = new THREE.MeshStandardMaterial({ side: o.double ? THREE.DoubleSide : THREE.FrontSide });
   patch(mat, {
-    key: 'kit' + (o.see ? 's' : ''), uniforms: uni,
-    vHead: V_HEAD + KIT_V,
-    vWorld: V_MAIN + `vC = s3c; vId = floor(s3m.x * 255. + .5); vMF = vec2(s3m.y * 8., s3m.w * 255.);` + KIT_WIND,
-    fHead: SURF_HEAD(true) + 'uniform highp sampler2D tTab; uniform vec4 uKT, uKG, uKHit; varying vec4 vC; flat varying float vId; varying vec2 vMF;',
+    key: 'kit' + (o.see ? 's' : '') + (o.held ? 'h' : ''), uniforms: uni,
+    vHead: V_HEAD + KIT_V + AUTUMN,
+    vWorld: V_MAIN + `vC = vec4(pow(s3c.rgb, vec3(2.2)), s3c.a); vId = floor(s3m.x * 255. + .5); vMF = vec2(s3m.y * 8., floor(s3m.w * 255. + .5));
+      if (mod(vMF.y, 2.) > .5) {
+        if (vId == ${KIT_INDEX.leaves}. && vMF.y < 31.5) { float hs = treeHash(); vC = vec4(mix(vC.rgb, autumnOf(hs) * .6, uKT.a > 1.5 ? 1. : autumnK(hs)), 1.); }
+        if (uKT.a > 0. && uKT.a < 1.5) vC = vec4(uKT.rgb, 1.);
+        #ifdef USE_INSTANCING_COLOR
+        vC = vec4(instanceColor, 1.);
+        #endif
+      }` + KIT_WIND,
+    fColor: '',
+    fHead: SURF_HEAD(true) + 'uniform float uAutumn; uniform highp sampler2D tTab; uniform vec4 uKG, uKHit; varying vec4 vC; flat varying float vId; varying vec2 vMF;',
     fMap: `${o.see ? SEE : ''}${DECL}
     {
       int id = int(vId + .5);
@@ -404,18 +422,22 @@ export function kitMaterial(o = {}) {
       vec4 sM = texelFetch(tTab, ivec2(id, 3), 0), sF = texelFetch(tTab, ivec2(id, 4), 0), r5 = texelFetch(tTab, ivec2(id, 5), 0);
       int fl = int(vMF.y + .5);
       sK = r0.w; sL = max(r1.w, 0.); vec3 sMean = r0.rgb; vec4 sR = vec4(r1.xyz, 0.);
-      vec4 sT = vec4(pow(vC.rgb, vec3(2.2)), vC.a);
-      if ((fl & 1) != 0 && uKT.a > 0.) sT = vec4(uKT.rgb, 1.);
+      vec4 sT = vC;
       if ((fl & 2) != 0) sR.w = -.3;   // glossy
       if ((fl & 4) != 0) sR.w = .25;   // matte
       if ((fl & 8) != 0) sF.w = 0.;    // never carve
       vec4 sA = vec4((uKG.z >= 0. ? uKG.z : uAge.x) * r5.y, uKG.w, uKG.y >= 0. ? uKG.y : uAge.y * .7, r5.x);
-      float sProj = 0., sGround = .5;
+      float sProj = 0., sGround = ${o.held ? '0.' : '.5'};
+      ${o.held ? 'sA.x *= .4; sA.z = 0.; sF.w = 0.; sP.x = min(sP.x, .004);' : ''}
       if (r1.w < 0.) sP.x = 0.;
-      sM.w *= uKG.x * (r5.z > .5 ? mix(.12, 1.6, uEnvK.w) : 1.);
-      ${SURFACE.replace('vec3 a = sAlb(tc).rgb;', 'vec3 a = r1.w < 0. ? sMean : sAlb(tc).rgb;').replace('vec3 nm = sNrm(tc).rgb;', 'vec3 nm = r1.w < 0. ? vec3(.5, .5, .7) : sNrm(tc).rgb;')}
+      sM.w *= uKG.x * (r5.z > .5 || (fl & 16) != 0 ? mix(.12, 1.6, uEnvK.w) : 1.);
+      ${SURFACE.replace('if (kind == 7) a *= uLeaf;', 'if (kind == 7 && uAutumn <= 0.) a *= uLeaf;').replace('vec3 a = sAlb(tc).rgb;', 'vec3 a = r1.w < 0. ? sMean : sAlb(tc).rgb;').replace('vec3 nm = sNrm(tc).rgb;', 'vec3 nm = r1.w < 0. ? vec3(.5, .5, .7) : sNrm(tc).rgb;')}
       if ((fl & 16) != 0) gEm += a * vMF.x * uKG.x * mix(.1, 1.4, uEnvK.w); else gEm += a * vMF.x * uKG.x;
-      if (r5.x == 5. && sP.z < .5 && sM.w <= 0.) { gRough = .08; diffuseColor.rgb *= .5; gCoat = 1.; }
+      if (r5.x == 5. && sP.z < .2 && sM.w <= 0.) { gRough = .08; diffuseColor.rgb *= .5; gCoat = 1.; }
+      // panes read as dark glass by day
+      if (r5.z > .5) { diffuseColor.rgb *= mix(vec3(.16, .2, .26), vec3(.6), uEnvK.w); gCoat = .8; gRough = .12; }
+      else if ((fl & 16) != 0) diffuseColor.rgb *= mix(.3, 1., uEnvK.w);
+      ${o.held ? 'gFill = .7; gRim = .6;' : ''}
     }`,
     ...OUT,
     fLight: 'if (uKHit.a > 0.) totalEmissiveRadiance += uKHit.rgb * uKHit.a;',

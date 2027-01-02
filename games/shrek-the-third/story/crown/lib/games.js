@@ -3,6 +3,7 @@ import { TUNE, ease, pace } from './tune.js';
 import { drawStd, GOLD, GREEN, RED, reticle, ringAt, timer } from './draw.js';
 import { clamp, lerp, dist, dist2, local, yawTo, damp, dampAngle, mix3, spline, pathLength, approach } from '../../../core/math.js';
 import { project } from '../../../core/layout.js';
+import { keepInView, isTall } from './portrait.js';
 
 const K = kind => (kind.startsWith('c-') ? { kind, model: kind } : { kind });
 const ANY = ['attack', 'use', 'jump'];
@@ -13,6 +14,7 @@ export const tapper = (rate = 9, a = 'attack') => (s, i, g, t) => { const k = Ma
 // Wrapper: objective, hint, scoring and cleanup.
 export function activity(g, kind, o, def) {
   if (o.text) g.objective(o.text); if (o.hint) g.hint(o.hint, o.hintSec || 6);
+  if (def.control !== 'walk') keepInView(g, null);
   const up = def.update, fin = def.end;
   // On foot, custom mechanics own the buttons.
   const prev = g.heroOpts || {}, calm = def.control === 'walk' && !o.fight && g.player;
@@ -179,6 +181,7 @@ export function lanes(g, o = {}) {
   const top = o.top ?? pl.height * 0.8;
   pl.place([...c, yaw + (o.face ?? Math.PI)]); const mode = pl.mode; pl.mode = 'fixed';
   const posOf = (x, y, f = 0) => local(c, yaw, x, y, f);
+  keepInView(g, [posOf(-W, top), posOf(W, top)], { swing: false, pad: 0.4 * k });
   const kill = d => { d.done = true; if (d.keep) return; d.th?.remove(); d.mark?.remove(); };
   return activity(g, dodge ? 'dodge' : 'catch', { hint: dodge ? 'Move with {move} to dodge. {jump} rolls aside' : 'Move with {move} to catch', ...o }, {
     touch: dodge ? ['jump'] : [], labels: { jump: 'Roll' }, state: { x: 0, made: 0, good: 0, bad: 0, drops: [], next: 0.6, inv: 0, roll: 0, total: 0 },
@@ -234,6 +237,7 @@ export function fling(g, o) {
   const VW = 1280, VH = 1280 / (g.aspect || 16 / 9), R = (o.radius || TUNE.tossRadiusFrac) * ease(g);
   const scr = m => { const [x, y, z] = project(g, posOf(m), VW, VH); return [x / VW, y / VH, z]; };
   const nearest = s => { let b = null, bd = 1e9; for (const m of T) { if (m.hit) continue; const [x, y, z] = scr(m); if (z <= 0) continue; const d = Math.hypot((x - s.cx) * VW / VH, y - s.cy); if (d < bd) { bd = d; b = m; } } return [b, bd]; };
+  keepInView(g, T.map(posOf), { pad: 0.6 });
   return activity(g, 'fling', { hint: 'Aim and press {attack} to throw', ...o }, {
     touch: ['attack'], pointer: true, labels: { attack: o.button || 'Throw' },
     state: { cx: 0.5, cy: 0.5, got: 0, shots: 0, cool: 0.3, flying: 0, paint(c, w, h, s) { for (const m of T) if (!m.hit) ringAt(c, g, w, h, posOf(m), Math.max(16, R * h * 0.7), m === s.lock ? GREEN : GOLD, m === s.lock ? 5 : 3); reticle(c, s.cx * w, s.cy * h, s.lock ? GREEN : '#fff'); } },
@@ -278,7 +282,7 @@ export function course(g, o) {
   const place = () => { const { c, yaw } = at(st.u), hy = st.hop > 0 ? Math.sin(Math.PI * (1 - st.hop / TUNE.courseHopSec)) * TUNE.courseHopM * k : 0; body.pos = local(c, yaw, st.x, st.y + hy, 0); st.yaw = yaw; if (isA) body.yaw = yaw; else { body.rot[1] = body.yaw = yaw; } };
   place();
   let first = true;
-  g.cam.drive((cm, dt, rdt) => { const { c, yaw } = at(st.u), tall = g.aspect < 1 ? 1.3 : 1, p = local(c, yaw, st.x * 0.6, up * tall + st.y * 0.6, -back * tall), l = local(c, yaw, st.x * 0.7, (o.lookUp ?? 1.2) * k + st.y * 0.7, (o.ahead ?? 6) * k); if (first || !rdt) { cm.pos = p; cm.look = l; first = false; } else { const q = 1 - Math.exp(-8 * rdt); cm.pos = mix3(cm.pos, p, q); cm.look = mix3(cm.look, l, q); } cm.fov = 60; cm.roll = 0; }, { blend: o.blend ?? 0.4 });
+  g.cam.drive((cm, dt, rdt) => { const { c, yaw } = at(st.u), tall = isTall(g) ? 1.3 : 1, lag = isTall(g) ? 0.85 : 0.6, p = local(c, yaw, st.x * lag, up * tall + st.y * 0.6, -back * tall), l = local(c, yaw, st.x * (lag + 0.1), (o.lookUp ?? 1.2) * k + st.y * 0.7 - (tall > 1 ? 0.8 * k : 0), (o.ahead ?? 6) * k); if (first || !rdt) { cm.pos = p; cm.look = l; first = false; } else { const q = 1 - Math.exp(-8 * rdt); cm.pos = mix3(cm.pos, p, q); cm.look = mix3(cm.look, l, q); } cm.fov = 60; cm.roll = 0; }, { blend: o.blend ?? 0.4, reframe: false });
   return activity(g, 'course', { hint: o.fly ? 'Steer with {move}' : 'Steer with {move}, {jump} to hop', ...o }, {
     touch: o.fly ? [] : ['jump'], labels: { jump: o.button || 'Hop' }, state: st,
     update(s, dt, g, i) {
@@ -308,7 +312,7 @@ export function course(g, o) {
 export function seek(g, o = {}) {
   const D = g.dur(o.dur || 6, 1), B = { label: o.label || 'Relief', v: 0, color: GREEN }, R = 0.2 * ease(g);
   return activity(g, 'seek', { hint: 'Use {move} to follow the spot', ...o }, {
-    touch: [], state: { x: 0, y: 0, tx: 0.4, ty: 0.2, v: 0, gauges: [B], on: false, paint(c, w, h, s) { const k = Math.min(w, h) * 0.32, X = w / 2, Y = h / 2; c.fillStyle = s.on ? 'rgba(140,210,70,0.45)' : 'rgba(242,182,50,0.35)'; c.strokeStyle = s.on ? GREEN : GOLD; c.lineWidth = 4; c.beginPath(); c.arc(X + s.tx * k, Y - s.ty * k, R * k * 1.3, 0, 7); c.fill(); c.stroke(); reticle(c, X + s.x * k, Y - s.y * k); } },
+    touch: [], state: { x: 0, y: 0, tx: 0.4, ty: 0.2, v: 0, gauges: [B], on: false, paint(c, w, h, s) { const wide = w > h * 1.2, k = Math.min(w, h) * (wide ? 0.24 : 0.3), X = wide ? w * 0.74 : w / 2, Y = h / 2; c.fillStyle = s.on ? 'rgba(140,210,70,0.45)' : 'rgba(242,182,50,0.35)'; c.strokeStyle = s.on ? GREEN : GOLD; c.lineWidth = 4; c.beginPath(); c.arc(X + s.tx * k, Y - s.ty * k, R * k * 1.3, 0, 7); c.fill(); c.stroke(); reticle(c, X + s.x * k, Y - s.y * k); } },
     update(s, dt, g, i) {
       const f = (o.drift || 0.5) * pace(g); s.tx = Math.sin(s.t * f * 1.3 + 1) * 0.75; s.ty = Math.sin(s.t * f * 1.9) * 0.6;
       s.x = clamp(s.x + i.mx * 1.8 * dt, -1, 1); s.y = clamp(s.y + i.my * 1.8 * dt, -1, 1);
