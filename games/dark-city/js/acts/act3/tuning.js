@@ -52,6 +52,15 @@ export const T = {
   // the slide show
   slideBlinkSec: 0.25,      // the dark between two slides
 
+  // the stair that grows
+  stairRunM: 16,            // length of the flight at rest
+  stairGrowM: 64,           // how much longer it can become
+  stairPitch: 0.5,          // rise over run
+  stairLeadM: 14,           // how far ahead of the climber the top keeps
+  stairGrowPerSec: 0.12,    // share of its full growth gained each second while chased
+  stairWaveM: 0.07,         // ripple running through the treads as they move
+  stairWaveHz: 1.6,
+
   // trains
   trainRumbleM: 0.006,
   expressMps: 26,

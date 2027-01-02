@@ -4,18 +4,20 @@ import * as aquarium from './aquarium.js';
 import * as subway from './subway.js';
 import * as karl from './karl.js';
 import * as neptuneSt from './neptunest.js';
+import * as climb from './climb.js';
 import sRoofs from './stage-roofs.js';
 import sNeptune from './stage-neptune.js';
 import sSubway from './stage-subway.js';
 import sKarl from './stage-karl.js';
 import sGate from './stage-gate.js';
+import sClimb from './stage-climb.js';
 
-const SETS = { roofs, aquarium, subway, karl, neptuneSt };
+const SETS = { roofs, aquarium, subway, karl, neptuneSt, climb };
 const pick = f => Object.fromEntries(Object.entries(SETS).map(([id, m]) => [id, f(m)]).filter(([, v]) => v));
 
 export default {
   sets: pick(m => m.build && (base => ({ ...base, build: m.build }))),
   defs: pick(m => m.def), dress: pick(m => m.dress),
-  scenes: { ...sRoofs, ...sNeptune, ...sSubway, ...sKarl, ...sGate },
+  scenes: { ...sRoofs, ...sNeptune, ...sSubway, ...sKarl, ...sGate, ...sClimb },
   images: {}, extra: [],
 };
