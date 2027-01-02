@@ -32,11 +32,13 @@ export class Brawl extends Play {
   spawn(i = 0) {
     if (!this.queue.length) return; const g = this.g, id = this.queue.shift(), spec = rec(id, 'id');
     const known = g.who(spec.id), reuse = known && !this.lent.has(known) && known !== this.me;
-    const at = spec.at ? this.spot(spec.at) : reuse ? g.pos(known) : this.scatter(1, { near: this.me, r: 6, min: 3 })[0];
+    const at = spec.at ? this.spot(spec.at) : reuse ? g.pos(known) : this.open(this.scatter(5, { near: this.me, r: 6, min: 2.5 }));
     const p = this.cast(spec.id || spec.model, at, { model: 'punter' }); p.pose('guard'); p.fixed = true; p.face(this.me, true);
     const heavy = spec.heavy ?? /hardman|begbie/.test(p.model);
     this.foes.push({ p, spec, hp: spec.hp || (this.o.foeHp || P.brawlFoeHp) + (heavy ? 1 : 0), heavy, st: 'wait', t: 1 + i * 0.8 + this.r(0, 0.6), kx: 0, kz: 0, ang: this.r(0, 6.28), thrower: !!spec.throws });
   }
+  // Prefer somewhere in plain view over the far side of a counter.
+  open(list) { return list.find(p => this.g.w.clear(this.me, p, 0.4)) || list[0]; }
   hud() {
     const g = this.g; g.meter('hp', this.hp <= 2 ? 'Nearly done' : 'Bottle', this.hp / this.max, { kind: this.hp <= 2 ? 'bad' : 'good' });
     if (this.mode === 'fight') g.count(this.ko, this.total, 'down'); if (this.sec) g.timer(this.left);

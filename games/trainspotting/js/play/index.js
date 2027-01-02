@@ -26,7 +26,7 @@ export const GAMES = {
   talk: Talk,
 
   // Outrun pursuers along a route. { route: pathName | [pts] (default 'run'), to, chasers: [id|model], buddy, lead (m), loot: false | [props],
-  //   traffic: true | { off, n, models }, crowd: n | false, pace, width, obstacles: false, end: 'escape'|'caught', barks: ref | { trip, close, all }, beats: [{ at: 0..1, fn | say }] }
+  //   traffic: true | { road (one-way path, default 'road'), speed, off, n, models }, crowd: n | false, pace, width, obstacles: false, end: 'escape'|'caught', barks: ref | { trip, close, all }, beats: [{ at: 0..1, fn | say }] }
   chase: Chase,
   // Get there against the clock through a crowd. { to, via: [pts], sec, speed, crowd: n | false, models, stumble (cramps), stumbleText, meter, gait, r, onLeg, barks: ref | { bump, cramp } }
   dash: Dash,

@@ -6,6 +6,7 @@ import { MODELS, EXTRAS } from '../core/roster.js';
 import { P } from './tuning.js';
 export { Game, Person, walkTo, isSeated, clamp, damp, dampAngle, wrap, dist2, P };
 
+export const isRef = v => typeof v === 'string' || Array.isArray(v);
 export const lerp = (a, b, u) => a + (b - a) * u;
 export const isGen = v => v && typeof v.next === 'function' && typeof v[Symbol.iterator] === 'function';
 const KEEP = ['anim', 'gait', 'held', 'hidden', 'dy', 'tilt', 'roll', 'lockPose', 'cone', 'overlay', 'leader', 'gap', 'route', 'moodName', 'lookAt', 'fixed', 'eyes'];
@@ -53,7 +54,7 @@ export class Play extends Game {
   call(fn, ...args) {
     if (fn === undefined || fn === null || fn === false) return false;
     const g = this.g;
-    if (typeof fn === 'string') { g.over(fn, { now: true }); return false; }
+    if (typeof fn === 'string' || Array.isArray(fn) && typeof fn[0] === 'string') { g.over(fn, { now: true }); return false; }
     const v = typeof fn === 'function' ? fn(...args, this) : fn;
     if (!(isGen(v) || Array.isArray(v) || v && typeof v.check === 'function' && !v.all)) return false;
     this.busy = true; this.me.b.stop(); const cam = g.camState, self = this;

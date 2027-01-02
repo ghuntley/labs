@@ -1,5 +1,5 @@
 // Running: the chase and the dash.
-import { Play, Route, routeTo, P, clamp, damp, dampAngle, lerp, dist2, EXTRAS, ring, freeAll } from './base.js';
+import { Play, Route, routeTo, P, clamp, damp, dampAngle, lerp, dist2, EXTRAS, ring, freeAll, isRef } from './base.js';
 
 // model: [half width, half depth, can be vaulted]
 const HURDLES = { g_crates: [1.2, 0.3, 1], g_barrier: [1.1, 0.25, 1], g_bins: [1.25, 0.35, 1], g_bench: [0.9, 0.3, 1] };
@@ -62,7 +62,14 @@ export class Chase extends Play {
     // passers-by who step aside, and a few who don't
     const n = Math.round((o.crowd === false ? 0 : typeof o.crowd === 'number' ? o.crowd : 12) * (g.crowdK ?? 1));
     for (let j = 0; j < n; j++) { const f = { s: this.s0 + 15 + j * 7, side: j % 2 ? 1 : -1, p: this.cast(EXTRAS[j % EXTRAS.length], R.at(this.s0), { extra: true }), v: this.r(0.8, 1.5) * (j % 3 ? -1 : 1), k: this.r(0.3, 2.5) }; f.p.fixed = true; this.folk.push(f); this.placeFolk(f); }
-    if (o.traffic) { const T = typeof o.traffic === 'object' ? o.traffic : {}; for (let j = 0; j < (T.n || 4); j++) this.cars.push({ s: this.s0 + j * 30, off: (T.off ?? -6.5) - (j % 2) * 3.4, v: (j % 2 ? -1 : 1) * this.r(8, 12), p: this.prop(this.one(T.models || CARS), R.at(this.s0)) }); }
+    if (o.traffic) {
+      const T = typeof o.traffic === 'object' ? o.traffic : {}, road = T.road || (T.off === undefined && g.w.L.p?.road ? 'road' : null);
+      this.road = road ? new Route(typeof road === 'string' ? g.path(road) : road.map(p => g.pos(p))) : null;
+      const n = T.n || 4;
+      for (let j = 0; j < n; j++) this.cars.push(this.road
+        ? { s: this.road.len * (j + this.r(0, 0.5)) / n, off: 0, v: T.speed || 10, p: this.prop(this.one(T.models || CARS), this.road.at(0)) }
+        : { s: this.s0 + j * 30, off: (T.off ?? -6.5) - (j % 2) * 3.4, v: (j % 2 ? -1 : 1) * this.r(8, 12), p: this.prop(this.one(T.models || CARS), R.at(this.s0)) });
+    }
   }
   placeFolk(f) { const [lo, hi] = this.room(f.s); f.off = f.side < 0 ? lo - f.k : hi + f.k; const q = this.R.at(f.s, f.off); if (this.g.w.blocked(q.x, q.z, 0.3)) f.off = f.side < 0 ? lo : hi; this.put(f.p, f.s, f.off); }
   camera(dt) {
@@ -132,7 +139,7 @@ export class Chase extends Play {
     if (this.caught && u > 0.6) this.lead = damp(this.lead, lerp(8, 1, (u - 0.6) / 0.4), 1.5, dt);
     this.lead = Math.min(this.lead, this.maxLead);
     this.crew(dt);
-    if ((this.barkT -= dt) <= 0) { this.barkT = this.r(5, 9); this.bark(this.lead < 6 && this.o.barks?.close || this.o.barks?.all || (typeof this.o.barks === 'string' ? this.o.barks : null)); }
+    if ((this.barkT -= dt) <= 0) { this.barkT = this.r(5, 9); this.bark(this.lead < 6 && this.o.barks?.close || this.o.barks?.all || (isRef(this.o.barks) ? this.o.barks : null)); }
     g.intensity = clamp(1.1 - this.lead / this.maxLead, 0.5, 1); g.grade({ hurt: this.lead < 4 ? 0.35 : 0 }, 4);
     this.hud();
     for (const b of this.beats) if (!b.done && u >= b.at) { b.done = true; if (this.call(b.fn || b.say)) return; }
@@ -168,8 +175,10 @@ export class Chase extends Play {
       f.p.hidden = f.s > R.len + 10;
     }
     for (const c of this.cars) {
-      c.s += c.v * dt; if (c.s < this.s - 30) c.s = this.s + 110; if (c.s > this.s + 120) c.s = this.s - 25;
-      const q = R.at(c.s, c.off); c.p.x = q.x; c.p.z = q.z; c.p.y = this.g.w.height(q.x, q.z); c.p.ry = q.ry + (c.v < 0 ? Math.PI : 0); c.p.v = Math.abs(c.v);
+      c.s += c.v * dt;
+      if (this.road) { const L = this.road.len; if (c.s < 0) c.s += L; if (c.s > L) c.s -= L; }
+      else { if (c.s < this.s - 30) c.s = this.s + 110; if (c.s > this.s + 120) c.s = this.s - 25; }
+      const q = (this.road || R).at(c.s, c.off); c.p.x = q.x; c.p.z = q.z; c.p.y = this.g.w.height(q.x, q.z); c.p.ry = q.ry + (c.v < 0 ? Math.PI : 0); c.p.v = Math.abs(c.v);
     }
   }
   idle(dt) { this.v = damp(this.v, this.caught ? 0 : this.v, 6, dt); this.s += this.v * dt; this.put(this.me, this.s, this.off); this.me.b.speed = this.v; if (this.caught) this.lead = damp(this.lead, 0.8, 5, dt); this.crew(dt); }
@@ -230,7 +239,7 @@ export class Dash extends Play {
       const d = dist2(b, me.b);
       if (d < 0.6 && this.slip <= 0) {
         const nx = (b.x - me.x) / (d || 1), nz = (b.z - me.z) / (d || 1); b.x += nx * (0.6 - d); b.z += nz * (0.6 - d); g.w.collide(b);
-        if (this.mercy <= 0 && me.b.speed > 1.5) { this.bumps++; this.bump = P.dashBumpSec; this.mercy = P.mercySec; f.down = 1.5; f.p.act('stumble', 0.8); me.act('stumble', 0.5); g.sfx('bump'); g.shake(0.3); this.bark(o.barks?.bump || (typeof o.barks === 'string' ? o.barks : null)); }
+        if (this.mercy <= 0 && me.b.speed > 1.5) { this.bumps++; this.bump = P.dashBumpSec; this.mercy = P.mercySec; f.down = 1.5; f.p.act('stumble', 0.8); me.act('stumble', 0.5); g.sfx('bump'); g.shake(0.3); this.bark(o.barks?.bump || (isRef(o.barks) ? o.barks : null)); }
       } else if (d < 1.3 && this.slip > 0 && !f.passed) { f.passed = true; g.sfx('good', 0.4, 1.3); }
     }
     const to = this.legs[this.leg];
