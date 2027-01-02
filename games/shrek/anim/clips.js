@@ -4,6 +4,7 @@
 //   keep: layer over whatever the body is doing.  over: as a stance, ride on top of walking.
 //   t: [from, to] trims the source.  hit: contact time in the source.  raw: no automatic fade.
 import { K, sm, env, bump, mix, clamp } from './poser.js';
+import { akimbo, REST } from './acting.js';
 
 const S = Math.sin, C = Math.cos, TAU = Math.PI * 2, PI = Math.PI;
 // hand shapes
@@ -17,7 +18,7 @@ const wield = (b, k, x) => ({ b, k, g: 0.9, ...x });
 const toFace = (g = 0.2, x) => o([-0.3, 1, 0], [0, 0, -1], g, x);
 
 const hang = (p, s, sw = 0) => p.arm(s, 0.12 + p.g * 0.25, -0.93, 0.05 + sw, { g: 0.3 });
-const hips = (p, s, w = 1) => p.hip(s, 1.12 + p.g * 0.2, 0.2 + p.g * 0.12, 0, o([-0.3, -0.7, 0.5], [-1, -0.2, 0], 0.4, { e: [1, 0.2, -0.5], w }));
+const hips = akimbo;
 const guard = (p, k = 0) => { p.mid('L', 0.55, -0.12 + k, 0.55, o([-0.2, 0.6, 1], [-1, 0, 0], 1)); p.mid('R', 0.6, -0.2 - k, 0.35, o([-0.2, 0.7, 1], [-1, 0, 0], 1)); };
 const ready = (p, k = 0) => { p.move(0, -0.1 + k * 0.02, 0).turn(0.1, -0.35).spine(0.15, 0.2).look(-0.15, 0.15); p.foot('L', 0.15, 0, 0.25); p.foot('R', 0.2, 0, -0.25, { y: 0.6 }); };
 const crouch = (p, k, fwd = 0) => { p.move(0, -0.4 * k, -0.12 * k + fwd).spine(0.6 * k).look(-0.4 * k); };
@@ -111,7 +112,7 @@ export const DEFS = {
     p.mid('L', -0.55, -0.3, 0.2, o([-1, 0.15, -0.3], [0, 0, -1], 0.5, { e: [0.8, -1, 0.4] })); p.mid('R', -0.55, -0.4, 0.12, o([-1, 0.1, -0.3], [0, 0.3, -1], 0.5, { e: [0.8, -1, 0.4] }));
   } },
   hands_hips: { over: true, talk: 'still', fn: p => { p.spine(-0.08).look(-0.08); hips(p, 'L'); hips(p, 'R'); } },
-  sit: { src: c => (c.g > 0.6 ? 'lounge' : 'sit'), seat: true, talk: 'sitSay' },
+  sit: { src: c => (c.who === 'shrek' || c.who === 'wolf' ? 'lounge' : 'sit'), seat: true, talk: 'sitSay' },
   sit_table: { src: 'table', seat: true, talk: 'tableSay' },
   sit_ground: { seat: 0, talk: 'still', fn: (p, u, t, c) => { sitGround(p, c); p.both(s => p.at(s, 0.3, 0.55 + c.seat / p.S.leg, 0.42, palmDown(0.3))); } },
   sit_edge: { seat: 0, talk: 'still', fn: (p, u, t, c) => { seated(p, c, c.seat); p.spine(0.15); p.both((s, d) => { p.leg(s, 0.08, -0.5, 0.5 + 0.15 * S(t * 2.5 + d * 1.5), { e: [0.1, 1, 0.5], p: 0.3 }); p.hip(s, 1.5, -0.08, 0.05, palmDown(0.1)); }); } },
@@ -153,7 +154,7 @@ export const DEFS = {
   lurk: { src: 'lurchIdle', fn: p => p.emote('sly') },
   bound: { talk: 'still', fn: (p, u, t) => { p.spine(0.05, 0.12 * S(t * 3)).shrug(0.1); p.both(s => p.hip(s, 0.2, 0.05, -0.2, { g: 0.8, e: [1, 0, -0.3] })); p.emote('annoyed', 0.7); } },
   shiver: { over: true, fn: (p, u, t) => { const j = S(t * 45); p.spine(0.25, 0.03 * j).look(0.15).shrug(0.3 + 0.04 * j); p.both((s, d) => p.mid(s, -0.7, -0.3 + 0.08 * d, 0.12, o([-1, 0.3, -0.2], [0, 0, -1], 0.5))); p.emote('worried', 0.8, 0.1 + 0.1 * j); } },
-  think: { src: 'think', over: true },
+  think: { src: c => (c.g > 0.6 ? null : 'think'), over: true, fn: (p, u, t, c) => { if (!c.src) REST.chin.fn(p, t, c); } },
   swoon: { nolook: true, fn: (p, u) => { const a = S(u * TAU); p.spine(-0.2, 0, 0.12 * a).look(-0.3, 0.2, 0.2); p.head('R', 0.2, 0.6, 1.15, o([-1, 0.2, 0], [0, 0.3, 1], 0.2, { e: [1, 0.3, 0] })); p.arm('L', 0.6, -0.5, 0.2, palmUp(0.2)); p.emote('love'); } },
   dizzy: { src: 'dizzy', nolook: true, fn: (p, u) => { const a = u * TAU; p.spine(0.12 * S(a), 0, 0.12 * C(a)).look(0.15 * S(a + 1), 0, 0.25 * C(a + 1)); p.emote('confused', 1, 0.3); } },
   guard_pose: { talk: 'still', fn: (p, u, t, c) => { p.still(0.6).spine(-0.08).look(-0.08); plant(p, 0.12); if (c.grip === 'pole' || c.grip === 'upright') p.arm('R', 0.35, -0.45, 0.35, wield([0, 1, 0], [0, 0, 1])); else p.both(s => p.mid(s, 0.15, -0.75, 0.15, o([-1, -0.3, 0], [0, 0, -1], 0.5))); p.emote('determined', 0.6); } },

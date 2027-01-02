@@ -71,10 +71,30 @@ test('a held pose yields to a new stance; talking moves the body', () => {
   a.play('knockdown'); run(1.6); assert.ok(at(fig, 'hips').y < 0.3);
   a.pose('arms_crossed'); run(1); assert.ok(at(fig, 'hips').y > 0.7);
   a.halt(); a.pose('idle'); a.line = { text: 'Hello there, friend.', mood: 'angry', power: 1, t: 0.5, dur: 3 }; run(1);
-  assert.equal(an.talkClip, 'sayAngry'); assert.ok(an.talkW > 0.9);
+  assert.match(an.talkClip, /^sayAngry/); assert.ok(an.talkW > 0.9);
 });
 
 test('same result at 30 and 60 fps', () => {
   const y = [30, 60].map(f => { const { a, fig, run } = S.make('shrek'); a.brain = () => true; run(0.2); a.play('roar'); run(1, 1 / f); return at(fig, 'handR').y; });
   assert.ok(Math.abs(y[0] - y[1]) < 0.08, String(y));
+});
+
+test('every mood has acting, and gestures land on the stressed word', async () => {
+  const { MOOD, REST, BEATS, REACT, habitsOf, planBeats, stressAt } = await import('../../games/shrek/anim/acting.js');
+  const { MOODS, CAST } = await import('../../games/shrek/engine/vocab.js');
+  const { random } = await import('../../games/shrek/engine/math.js');
+  for (const m of MOODS) {
+    const f = MOOD[m]; assert.ok(f, m);
+    for (const s of f.say) assert.ok(S.lib.clips[s], s);
+    for (const b of [...f.beats, ...REACT[f.id]]) assert.ok(BEATS[b], b);
+    for (const r of f.rest || []) assert.ok(REST[r], r);
+  }
+  for (const who in CAST) for (const r of habitsOf(who, 'm')) assert.ok(REST[r], r);
+  const L = { text: 'I really do not want any visitors today', stress: 'visitors', dur: 4, power: 1, words: [[0, 'I'], [2.5, 'visitors']] };
+  assert.equal(stressAt(L), 2.5);
+  const r = random(3); let plan = []; for (let i = 0; i < 20 && !plan.length; i++) plan = planBeats(L, MOOD.angry, r);
+  assert.ok(plan.some(b => b.t0 < 2.5 && b.t0 + b.dur > 2.5));
+  const { a, fig, an, run } = S.make('fiona'); a.brain = () => true;
+  for (const n in REST) { a.data.rest = n; run(1.5, 1 / 15); assert.equal(an.rest.name, n); assert.ok(Number.isFinite(at(fig, 'handR').x)); }
+  for (const n in BEATS) { an.beats = [{ name: n, t0: 0, dur: 1, w: 1, flip: true }]; an.beatT = 0; run(0.5, 1 / 10); assert.ok(Number.isFinite(at(fig, 'handL').y), n); }
 });

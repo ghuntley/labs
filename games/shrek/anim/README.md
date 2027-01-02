@@ -8,6 +8,7 @@ Every clip in `CLIPS` (`engine/vocab.js`) has a definition in `clips.js`: motion
 
 - Walking, running, jumping, landing, strafing and sneaking are automatic. `actor.pose('strut' | 'stomp' | 'tiptoe' | 'march' | 'trudge' | 'limp' | 'reel' | 'scamper' | 'skip' | 'balance' | 'carry_walk')` changes the gait.
 - Speakers gesture according to the line's `mood` and `power`; listeners glance and nod. `actor.data.still = true` turns that off; `actor.data.calm = true` only stops idle fidgets.
+- Each character has its own way of standing about, and keeps the bearing of its last line for a while. Lines without an `anim` get gestures on their stressed word, and listeners react. `actor.data.rest` pins the resting hands: `free akimbo hipL hipR clasp wring fold behind belt lapels belly fists chin hug heart slump braced cane ready`.
 - Gestures layer over walking and sitting. A full right hand moves one-handed gestures to the left.
 - `actor.data.seat` is the seat or mattress height in metres above `actor.pos`. `sit`, `sit_table` default to chair height. `sit_ground`, `sit_edge`, `bathe`, `lie`, `lie_front`, `sleep`, `stargaze` default to the floor. Lying bodies have their hips over `actor.pos` and their head behind it (`lie_front`: ahead).
 - A held clip (`sit_down`, `lie_down`, `knockdown`, `propose`, or `play(c, { hold: true })`) stays until the next clip, a change of stance, or walking away.
