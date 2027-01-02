@@ -1,11 +1,20 @@
-// Creatures built from the parts modelled in Blender, and how they move.
+// Creatures. Sculpted, skinned ones (beasts.js) load when first met; until then, and on the lowest tier,
+// the light rigid-part models stand in.
 import * as THREE from './three.js';
 import { lib, model, cached } from './models.js';
+import { BEASTS, Beast, beastNow, beastsOn, beastsReady, loadBeast } from './beasts.js';
 
-/** Rigidly articulated creature. */
+export const creaturesReady = beastsReady;
+/** Loads every creature up front, so that captures never catch one half way. */
+export const preloadCreatures = () => Promise.all(BEASTS.map(loadBeast));
+
 export class Creature {
   constructor(name, scale = 1, tint) {
     this.root = new THREE.Group(); this.body = new THREE.Group(); this.body.scale.setScalar(scale); this.root.add(this.body); this.name = name; this.t = Math.random() * 10; this.atk = 0; this.walk = 0; this.die = 0;
+    const M = model(name); this.height = (M.min[1] + M.size[1]) * scale; this.biped = name === 'thunderclast'; this.parts = [];
+    const now = beastNow(name);
+    if (now) { this.wear(now, scale, tint); this.ready = Promise.resolve(); return; }
+    this.ready = beastsOn() && BEASTS.includes(name) ? loadBeast(name).then(B => { if (B && !this.gone) this.wear(B, scale, tint); }) : Promise.resolve();
     const rig = lib.P.rigs[name], t = tint ? Object.assign(new THREE.Color(tint), { all: true }) : null;
     this.parts = rig.map((r, i) => {
       const g = new THREE.Group(), par = r.p >= 0 ? rig[r.p].o : [0, 0, 0]; g.position.set(r.o[0] - par[0], r.o[1] - par[1], r.o[2] - par[2]);
@@ -13,10 +22,13 @@ export class Creature {
       return { g, r, home: g.position.clone() };
     });
     this.parts.forEach(p => (p.r.p >= 0 ? this.parts[p.r.p].g : this.body).add(p.g));
-    const M = model(name); this.height = (M.min[1] + M.size[1]) * scale; this.biped = name === 'thunderclast';
   }
+  wear(B, scale, tint) { this.body.clear(); this.parts = []; this.beast = new Beast(B, scale, tint); this.root.add(this.beast.group); this.beast.update(0, this.t, 0, 0, false, this.root); }
+  reset() { this.beast?.rig.reset(); }
   update(dt, speed, windup, dead) {
-    this.t += dt; this.walk = damp1(this.walk, Math.min(speed / 3, 1.2), 6, dt); this.ph = (this.ph || 0) + dt * (this.biped ? 3 : 7) * (0.4 + this.walk);
+    this.t += dt;
+    if (this.beast) { this.beast.update(dt, this.t, speed, windup, dead, this.root); return; }
+    this.walk = damp1(this.walk, Math.min(speed / 3, 1.2), 6, dt); this.ph = (this.ph || 0) + dt * (this.biped ? 3 : 7) * (0.4 + this.walk);
     this.atk = damp1(this.atk, windup, windup > this.atk ? 5 : 18, dt); if (dead) this.die = Math.min(1, this.die + dt * 1.5);
     const T = this.t, A = this.atk, W = this.walk;
     for (const { g, r, home } of this.parts) {
@@ -36,6 +48,6 @@ export class Creature {
       }
     }
   }
-  dispose() { this.root.removeFromParent(); }
+  dispose() { this.gone = true; this.beast?.dispose(); this.root.removeFromParent(); }
 }
 const damp1 = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
