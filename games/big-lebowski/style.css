@@ -139,7 +139,7 @@ dialog h3 { color: var(--mustard); margin: 18px 0 6px; font-size: 1.15em; }
 #cuering kbd { border: 0; font-size: .7em; padding: 0; } .touch #cuering::after { content: ''; width: 18px; height: 18px; border-radius: 50%; background: var(--cream); }
 #cue.now #cuering { background: var(--mustard); color: var(--ink); border-color: var(--mustard); }
 #cuebody { display: flex; flex-direction: column; min-width: 0; } #cuekind { font: 800 .75em var(--body); font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: var(--mustard); }
-#cuetext { font-size: 1.1em; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#cuetext { font-size: 1.1em; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 #cue.cut { border-color: var(--rust); } #cue.cut #cuekind { color: #ff8a5c; } #cue.cut #cuering i { border-color: var(--rust); } #cue.cut.now #cuering { background: var(--rust); border-color: var(--rust); color: #fff; }
 #cue.wait { opacity: .6; }
 

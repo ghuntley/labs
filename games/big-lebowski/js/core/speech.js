@@ -152,7 +152,7 @@ export function perform(tr) {
     const o = j * C; let s = 0; for (let c = 0; c < C; c++) s += W[o + c];
     if (s < 1e-4) { W[o] = 1; continue; }
     // a closure wins outright
-    const shut = clamp((W[o + V.mm] / s) * 1.6), amp = clamp((0.45 + 0.7 * loud[j]) * gain, 0.3, 1.15);
+    const shut = clamp((W[o + V.mm] / s) * 1.6), amp = clamp((0.6 + 0.65 * loud[j]) * gain, 0.4, 1.25);
     let op = 0;
     for (let c = 0; c < C; c++) {
       let w = W[o + c] / s;
