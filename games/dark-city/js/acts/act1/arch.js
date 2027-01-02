@@ -1,6 +1,6 @@
 // Joinery and architecture: mouldings, walls with openings, doors, windows, lamps and fittings.
 // Everything here draws in the builder's current frame, where a wall lies in z = 0 and faces +Z.
-import { arc, circle, rrect, rect, archway } from './geo.js';
+import { arc, circle, rrect, rect, archway, chamfer } from './geo.js';
 import { ART } from './art.js';
 import { N, S, E, W } from './set.js';
 
@@ -419,4 +419,6 @@ export function litter(b, x0, z0, x1, z1, n, y = 0, names) {
   const r = b.r; n = b.n(n);
   b.keep(() => { for (let i = 0; i < n; i++) { const x = r.range(x0, x1), z = r.range(z0, z1), a = r() * 6.28, w = 0.21 * r.range(0.7, 1.1); if (names) b.lie(r.pick(names), x, y + 0.004 + i * 0.0004, z, w, w * 1.35, a, { k: r.range(0.7, 1) }); else { C.paper(b, 0xc8bea4); b.flat(x, y + 0.004 + i * 0.0004, z, w, w * 1.35, { yaw: a, k: r.range(0.6, 1) }); } } });
 }
-export { arc, circle, rrect, rect, archway, ART };
+// Fills the corners between a rectangular hole and the shaped opening inside it.
+export function spandrel(b, x, y, w, h, shape, d = 0.1, z = 0) { b.extrude(rect(w, h, x, y), d, 0, 0, z - d, { holes: [shape] }); }
+export { arc, circle, rrect, rect, archway, chamfer, ART };

@@ -475,3 +475,5 @@ export function soften(P, n = 2, closed = true) {
   }
   return P;
 }
+// Rectangle with its corners cut off.
+export const chamfer = (w, h, c, cx = 0, cy = 0) => { const a = w / 2, b = h / 2; return [[-a + c, -b], [a - c, -b], [a, -b + c], [a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c]].map(p => [p[0] + cx, p[1] + cy]); };

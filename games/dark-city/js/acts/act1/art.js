@@ -231,7 +231,7 @@ export const ART = {
       }
       vgrad(g, 0, h * 0.4, w, h * 0.6, 'rgba(60,60,40,0)', `rgba(70,64,40,${0.22 - layer * 0.07})`);
     }
-    for (const [s, c, x, y] of o.signs || []) { blob(g, x * w, y * h, h * 0.3, c + '55'); text(g, s, x * w, y * h, h * 0.09, { font: 'geo', weight: '600', color: c, glow: c }); }
+    for (const [s, c, x, y] of o.signs || []) { blob(g, x * w, y * h, h * (o.signK || 0.09) * 3, c + '44'); text(g, s, x * w, y * h, h * (o.signK || 0.09), { font: 'geo', weight: '600', color: c, glow: c }); }
   },
   // Frosted or wired glass with light behind.
   frost: (c = '#c8c0a0', o = {}) => (g, w, h, r) => {
