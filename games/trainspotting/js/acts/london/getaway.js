@@ -1,9 +1,11 @@
 // Chapter 20: a spilled pint, a bag eased out from under a sleeping arm, and the long walk across the river into an ordinary life.
 import { chapter, scene, Play, K, cam, move, fnCam, angle, ots, eyes, track, cover, cycle, ask, press, errand, seatAll, drive, quiet, out, black, group, orbit, handheld, arrange, allLook, walkers, traffic, locker, clamp, damp, lerp, wrap, dist2, ring, disc, FOLK, PI, N, S, E, W } from './kit.js';
 import { Brawl, Wreck } from '../../play/brawl.js';
-import { mood, veil, scrap } from '../fall/fx.js';
+import { Sneak } from '../../play/sneak.js';
+import { veil, scrap } from '../fall/fx.js';
 import { haloOf } from './fx.js';
-import { lens, pubSmoke, wisp, cigSmoke, flame, curtains, blues, tunnel, sunrise, arms } from './finale.js';
+import { lens, pubSmoke, wisp, cigSmoke, flame, puddle, curtains, blues, tunnel, sunrise, arms, helmets } from './finale.js';
+import { rest, bedding } from './rest.js';
 import lines from './lines/getaway.js';
 
 const GANG = ['renton', 'sickboy', 'begbie', 'spud'];
@@ -28,7 +30,8 @@ const unlens = L => { L.dof = undefined; L.focus = undefined; L.wide = 1; };
 // ============================================================ the pub
 const PUB = { set: 'londonpub', place: 'A pub near Victoria', look: 'golden', inside: 'pub', ins: { bakeI: 0.9, lampI: 0.6, exp: 1.05, sun: 0.8, bake: [0.7, 0.8, 1.0], lamp: [1.0, 0.62, 0.36], pane: [1.2, 1.2, 1.2] }, amb: 'pub' };
 const SEAT = { sickboy: 't0', begbie: 't1', renton: 't2', spud: 't3' };
-const DRINKERS = ['tourist', 'woman', 'man3', 'hiker', 'woman3', 'rival', 'man2', 'woman2', 'hardman'];
+const DRINKERS = ['man', 'woman', 'man3', 'oldman', 'woman3', 'panel2', 'man2', 'woman2', 'mrhouston'];
+const FIGHTERS = ['man', 'man2', 'man3', 'mrhouston', 'punter', 'man'];
 const DRINKER = 'londoner';
 const seated = (id, o = {}) => [id, SEAT[id], 'sit', { fixed: true, ...o }];
 const BARMAID = ['londoner2', 'keeper', 'idle', { fixed: true }];
@@ -81,11 +84,9 @@ const plans = scene({
     // a toast to sixteen grand
     for (const p of [me, sb, beg, spud]) { p.hold('pint'); p.arms = 'raise'; p.armsK = 0; }
     g.cam(cam([-5.25, 1.25, 5.0], [-5.25, 1.05, 3.3], 55, { dof: 0.5 }));
-    yield g.play('hold', { goal: 'Raise a glass with the others', verb: 'Raise', label: 'Cheers', sec: 1.0, seated: true, cam: g.camState, sfx: 'clink', weight: 0,
-      onFill: v => { me.armsK = v; for (const p of [sb, beg, spud]) p.armsK = Math.max(0.6, v); } });
-    for (const p of [me, sb, beg, spud]) p.armsK = 1;
+    yield g.tween(0.8, u => { for (const p of [me, sb, beg, spud]) p.armsK = u; }, 'out');
     g.cam(cam([-5.25, 1.35, 5.4], [-5.6, 1.1, 3.3], 55, { dof: 0.5 })); yield 0.3;
-    g.sfx('clink'); g.sfx('laugh', 0.5); g.burst('beer', [-5.25, 1.15, 3.4], 8, 0.5);
+    g.sfx('clink'); g.sfx('laugh', 0.5); g.burst('beer', [-5.25, 1.15, 3.4], 4, 0.3);
     yield g.freeze('FOUR GRAND EACH', 'Give or take', { sec: 1.8 });
     for (const p of [me, sb, beg, spud]) { p.arms = null; p.hold(null); }
     g.cam(T.front);
@@ -110,7 +111,7 @@ const round = scene({
     pub(g, { spots: BUSY });
     const T = round4(g);
     yield T.say('round', { 0: T.front }, { 1: () => sb.act('shrug', 1) });
-    yield press(g, 'Point it out', { goal: 'It is Franco\'s round. Somebody has to say it.', cam: T.chair('renton')() });
+    g.cam(T.chair('renton')()); yield 0.8;
     yield T.say('round2');
     // Sick Boy gets up
     sb.fixed = false; sb.place([-5.6, 2.15, 0.6], 'idle'); sb.face(me, true);
@@ -196,8 +197,7 @@ const alone = scene({
     yield press(g, 'Lean in', { goal: 'Say it to Spud', cam: pair });
     me.pose('sitThink');
     yield G.say('game');
-    g.cam(onS()); yield 1.0;
-    yield press(g, 'Ask again', { goal: 'Spud is not answering', cam: g.camState });
+    g.cam(onS()); yield 1.4;
     yield G.say('game2');
     yield G.say('serious');
     g.intensity = 0.6;
@@ -232,12 +232,12 @@ const spill = scene({
     g.cam(cam([-4.0, 1.4, 3.0], [-0.5, 1.4, -1.5], 36, { dof: 0.6 }));
     beg.walk(SP, { speed: 1.1, direct: true });
     yield 1.6;
-    g.cam(cam([-3.2, 1.5, -0.6], [-1.0, 1.3, 0.9], 48, { dof: 0.5 }));
+    g.cam(cam([-2.9, 1.45, 2.6], [-1.0, 1.25, 0.9], 44, { dof: 0.5 }));
     yield 1.3;
     dr.act('stumble', 0.6); g.tween(0.4, u => { dr.b.x = lerp(SP2[0] + 0.3, SP2[0], u); dr.b.z = lerp(SP2[1] + 0.2, SP2[1], u); });
     yield 0.25;
     beg.place([...SP, 0], 'idle'); beg.face(dr, true);
-    g.sfx('bump'); g.sfx('splash', 0.7); g.sfx('clink'); g.burst('beer', [beg.x + beg.b.fx * 0.3, 1.3, beg.z + beg.b.fz * 0.3], 30, 1); g.shake(0.2); g.slowmo(0.4, 0.6);
+    g.sfx('bump'); g.sfx('splash', 0.7); g.sfx('clink'); g.burst('beer', [beg.x + beg.b.fx * 0.4 - 0.15, 1.05, beg.z + beg.b.fz * 0.4 + 0.15], 12, 0.5); g.burst('beer', [dr.x - 0.3, 1.2, dr.z + 0.1], 6, 0.4); puddle(g, beg.x + beg.b.fx * 0.3, beg.z + beg.b.fz * 0.3, 0.35); g.shake(0.2); g.slowmo(0.4, 0.6);
     beg.act('stumble', 0.5); yield 0.6;
     dr.face(beg); dr.pose('idle'); m1.face(beg); m2.face(beg); m1.pose('idle'); m2.pose('idle');
     const two = cam([-3.0, 1.55, 2.6], [-0.95, 1.4, 0.9], 44, { dof: 0.5, push: 0.06 });
@@ -263,11 +263,14 @@ const spill = scene({
     g.cam(onB2); beg.mood('cold'); yield 1.0;
     beg.hold(null);
     const tray = g.prop('pinttray', { x: beg.x + beg.b.fx * 0.4, y: 1.1, z: beg.z + beg.b.fz * 0.4 });
-    g.cam(cam([tray.x - 1.3, 0.5, tray.z - 0.9], [tray.x, 0.6, tray.z], 50, { dof: 0.6 }));
-    g.tween(0.9, u => { tray.y = 1.1 * (1 - u); tray.rx = u * 0.8; }, 'in'); dr.look({ x: tray.x, y: 0, z: tray.z });
-    yield 0.9; tray.remove();
-    g.sfx('smash'); g.sfx('glass'); g.burst('glass', [tray.x, 0.2, tray.z], 30, 1.2); g.burst('beer', [tray.x, 0.2, tray.z], 20); g.prop('shards', [tray.x, tray.z, 0.5]);
-    g.cam(cam([-2.4, 1.4, 2.6], [-0.95, 1.45, 0.9], 46, { dof: 0.4 }));
+    // side on, both men in frame from head to foot as it falls
+    const px = -beg.b.fz, pz = beg.b.fx, sg = px < 0 ? 1 : -1;
+    sb.place([-3.4, -0.4, E], 'nervous'); spud.place([-3.9, 3.2, 2.0], 'nervous'); sb.face(beg, true); spud.face(beg, true);
+    g.cam(cam([tray.x + px * sg * 3.2, 1.2, tray.z + pz * sg * 3.2], [tray.x, 1.0, tray.z], 48, { dof: 0.4, push: 0.08 }));
+    g.tween(0.7, u => { tray.y = 1.1 * (1 - u); tray.rx = u * 0.8; }, 'in'); dr.look({ x: tray.x, y: 0, z: tray.z });
+    yield 0.7; tray.remove();
+    g.sfx('smash'); g.sfx('glass'); g.burst('glass', [tray.x, 0.15, tray.z], 12, 0.35); g.burst('beer', [tray.x, 0.12, tray.z], 14, 0.5); puddle(g, tray.x, tray.z, 0.6); g.prop('shards', [tray.x, tray.z, 0.5]);
+    yield 0.5;
     beg.place(g.near(dr, 0.85), 'guard'); dr.pose('guard'); dr.look(null); dr.hold(null);
     g.cam(cam([-2.3, 1.45, 2.2], [-0.8, 1.45, 1.05], 44, { dof: 0.4 }));
     beg.act('punch', 0.6); yield 0.2;
@@ -321,7 +324,7 @@ const debris = g => {
 };
 
 const brawl = scene({
-  id: 'brawl', title: 'The whole pub', ...PUB, music: 'chase', amb: 'crowd', card: false, extra: DRINKERS, games: ['brawl'],
+  id: 'brawl', title: 'The whole pub', ...PUB, music: 'chase', amb: 'crowd', card: false, extra: [...DRINKERS, ...FIGHTERS], games: ['brawl'],
   me: ['spud', [1.0, 1.2, 2.6], 'nervous'],
   cast: { renton: ['renton', SEAT.renton, 'sitThink', { fixed: true }], sickboy: ['sickboy', [-1.6, -0.6, 1.2], 'guard', { fixed: true }], begbie: ['begbie', [-0.6, -1.6, 1.4], 'guard', { fixed: true }],
     drinker: [DRINKER, [0.4, -1.7, -1.7], 'guard', { fixed: true }], mate: ['hardman', [3.2, 0.2, -1.2], 'guard', { fixed: true }], mate2: ['man3', [0.0, 3.2, 2.8], 'guard', { fixed: true }],
@@ -331,7 +334,7 @@ const brawl = scene({
     const [me, sb, beg, spud, dr, m1, m2, m3] = cast(g, ...GANG, 'drinker', 'mate', 'mate2', 'mate3'); g.intensity = 1;
     const R = pub(g, { spots: [], smoke: 1.3 });
     for (const p of R.folk) { p.look(beg); }
-    const bg = [[-2.6, -2.4], [4.0, 2.0], [-1.4, 3.4]].slice(0, (g.crowdK ?? 1) < 0.6 ? 2 : 3).map(([x, z], i) => [g.add('f' + i, DRINKERS[i * 2], [x - 0.5, z, E], { extra: true, fixed: true }), g.add('g' + i, DRINKERS[(i * 3 + 2) % 9], [x + 0.5, z, W], { extra: true, fixed: true })]);
+    const bg = [[-2.6, -2.4], [4.0, 2.0], [-1.4, 3.4]].slice(0, (g.crowdK ?? 1) < 0.6 ? 2 : 3).map(([x, z], i) => [g.add('f' + i, FIGHTERS[i * 2], [x - 0.5, z, E], { extra: true, fixed: true }), g.add('g' + i, FIGHTERS[i * 2 + 1], [x + 0.5, z, W], { extra: true, fixed: true })]);
     const S1 = scuffle(g, [[beg, dr], ...bg]);
     debris(g);
     // Renton does not look up
@@ -359,7 +362,7 @@ const brawl = scene({
       spud.arms = 'calm';
     }, 0.15);
     g.cam(cam([2.6, 1.5, 0.4], [0.6, 1.4, -0.5], 46));
-    beg.act('swing', 0.5); yield 0.2; g.sfx('thud'); g.sfx('smash', 0.6); g.burst('glass', [0.6, 1.1, -0.5], 16); g.hitstop(100); g.shake(0.4);
+    beg.act('swing', 0.5); yield 0.2; g.sfx('thud'); g.sfx('smash', 0.6); g.burst('glass', [0.6, 1.1, -0.5], 10, 0.5); g.hitstop(100); g.shake(0.4);
     spud.arms = 'clutch'; spud.act('hit', 0.5); g.music(null); g.amb('quiet');
     g.tween(0.5, u => { spud.b.x = lerp(0.8, 1.1, u); spud.b.z = lerp(0, 0.8, u); }); yield 0.6;
     sb.place([0.0, 0.6, 2.6], 'angry'); sb.face(beg, true);
@@ -383,8 +386,8 @@ class Hands extends Play {
     const g = this.g, o = this.o; this.controls = { move: 'x', moveLabel: 'Steady', act: 'Hold still' }; this.help = 'Keep your hand steady. Hold to brace it, but not for long.';
     this.v = 0.15; this.vel = 0; this.fill = 0; this.outT = 0; this.grip = 1; this.spent = false; this.next = 1.6; this.warn = 0; this.n = 0; this.beat = 0;
     this.fl = this.own(flame(g, { on: true, at: [...o.at], who: this.me.id, off: [0, 0, 0] }));
-    this.me.arms = 'offer'; this.me.armsK = 0.5;
-    const [P, A] = o.view; g.cam(fnCam(() => ({ pos: [P[0] + this.v * 0.03, P[1], P[2]], at: A, fov: 40 - this.fill * 6, roll: this.v * 0.03 })));
+    this.me.arms = 'lighter'; this.me.armsK = 0.5;
+    const [P, A] = o.view; g.cam(fnCam(() => ({ pos: [P[0] + this.v * 0.03, P[1], P[2]], at: A, fov: 44 - this.fill * 5, roll: this.v * 0.02 })));
   }
   tick(dt, inp) {
     const g = this.g, o = this.o, z = this.easier(K.handsZone);
@@ -437,8 +440,7 @@ const smoke = scene({
     yield cover(g, 'smoke2', C, { 0: () => beg.face(sb), 2: () => { beg.face(sb, true); beg.arms = 'point'; g.shake(0.25); } });
     beg.arms = null; beg.face(me);
     yield cover(g, 'smoke3', C);
-    g.cam(onR());
-    yield press(g, 'Stand up', { goal: 'Do as he says', cam: g.camState });
+    g.cam(onR()); yield 1.0;
     me.fixed = false; me.place([-4.1, 2.3, 2.2], 'idle'); me.act('reach', 0.6); g.sfx('pickup', 0.5);
     yield cover(g, 'smoke4', C);
     g.cam(cam([-2.6, 1.7, 5.3], [-4.9, 0.9, 4.4], 52));
@@ -448,15 +450,14 @@ const smoke = scene({
     const T = { k: 0.2 }; tunnel(g, T); let beat = 0;
     const to = g.near(beg, 1.3);
     g.over('steady');
-    yield g.goto(to, 'Take Franco his cigarette', { r: 0.9, speed: 1.1, gait: 'walkSlow', cam: { dist: 2.4, shoulder: 0.5 }, mark: true,
+    yield g.goto(to, 'Take Franco his cigarette and the bag', { r: 0.9, speed: 1.1, gait: 'walkSlow', cam: { dist: 2.4, shoulder: 0.5 }, mark: true,
       tick: dt => { T.k = 0.2 + 0.5 * clamp(1 - me.dist(beg) / 6, 0, 1); if ((beat -= dt) <= 0) { beat = 0.8; g.sfx('heartbeat', 0.5); } } });
     yield quiet(g, 3);
     yield g.cut(() => { T.k = 0; beg.place([1.2, -0.6, -0.9], 'idle'); me.place(g.near(beg, 1.0), 'idle'); sb.place([3.6, 2.6, W], 'nervous'); spud.place([4.2, 2.0, W], 'sad'); g.cam(cam([-1, 1.6, 1], [1, 1.4, -0.4], 42)); }, 0.2);
     const mid = [(me.x + beg.x) / 2, 1.5, (me.z + beg.z) / 2], sx = -beg.b.fz, sz = beg.b.fx;   // across the line between them
     const prof = cam([mid[0] + sx * 2.2, 1.55, mid[2] + sz * 2.2], [mid[0], 1.4, mid[2]], 42, { dof: 0.6, push: 0.06 });
     const closeB = toward(g, beg, me, 0.55, 1.1, 32, { push: 0.1 }), closeR = toward(g, me, beg, -0.55, 1.1, 32, { push: 0.1 });
-    g.cam(prof);
-    yield press(g, 'Hand over the bag', { goal: 'Give Franco the bag', cam: prof });
+    g.cam(prof); yield 0.4;
     me.act('reach', 0.7); yield 0.35; me.hold(null); beg.hold(BAG); g.sfx('grab', 0.6); yield 0.6;
     g.cam(closeB); yield 1.0;
     me.hold('cigs'); me.arms = 'offer'; me.armsK = 0.8; g.cam(prof); yield 0.8;
@@ -464,7 +465,7 @@ const smoke = scene({
     const bag = g.prop(BAG, { x: beg.x - beg.b.fz * 0.45, y: 0, z: beg.z + beg.b.fx * 0.45, ry: beg.ry + 1.4 }); g.sfx('thud', 0.5);
     g.sfx('click');
     const at = [beg.x + beg.b.fx * 0.3, 1.5, beg.z + beg.b.fz * 0.3];
-    yield g.play(Hands, { goal: 'Light it for him. Keep your hand steady.', at, side: [sx, sz], view: [[mid[0] + sx * 1.5, 1.6, mid[2] + sz * 1.5], [mid[0], 1.5, mid[2]]], soft: true, weight: 0.6,
+    yield g.play(Hands, { goal: 'Light it for him. Keep your hand steady.', at, side: [sx, sz], view: [[mid[0] + sx * 1.75 + beg.b.fx * 0.25, 1.62, mid[2] + sz * 1.75 + beg.b.fz * 0.25], [mid[0] - beg.b.fx * 0.2, 1.6, mid[2] - beg.b.fz * 0.2]], soft: true, weight: 0.6,
       jolts: ['Franco stares you out', 'Spud whimpers', 'A glass crunches underfoot'], jolt: n => { if (n % 3 === 0) g.sfx('crunch', 0.5); } });
     me.arms = null; beg.arms = null; beg.pose('smoke'); cigSmoke(g, beg, { h: 0.6, w: 0.18, a: 0.15 });
     g.cam(closeB); yield 1.2;
@@ -478,26 +479,32 @@ const smoke = scene({
 
 // ============================================================ the hotel room
 const ROOM = { set: 'hotel', place: 'Room 216', look: 'dawn', inside: 'dim', ins: { bakeI: 0.4, lampI: 0.45, exp: 1.1, sun: 0.5, bake: [0.6, 0.7, 1.0], lamp: [1.0, 0.6, 0.28], amb: 0.08 }, amb: 'room' };
-const BED = 0.55;
-const LIE = { renton: [-0.2, -2.3, S], sickboy: [0.6, -2.3, S], begbie: [-2.3, 0.2, PI + 0.2], spud: [1.2, 0.9, -1.6] };
-const asleep = (id, anim = 'sleep', o = {}) => [id, LIE[id], anim, { fixed: true, eyes: true, dy: id === 'sickboy' || id === 'renton' ? BED : 0, ...o }];
-// Where the bag lies, tucked against Begbie's chest.
+const BED = 0.53;
+const LIE = { renton: [-0.2, -2.3, S], sickboy: [0.6, -2.3, 0.08], begbie: [-2.3, 0.2, PI + 0.2], spud: [1.3, 1.3, -1.75] };
+const asleep = (id, o = {}) => [id, LIE[id], 'sleep', { fixed: true, eyes: true, dy: id === 'sickboy' || id === 'renton' ? BED : 0, ...o }];
+// A point beside someone lying at p: l to their left, f toward their feet.
 const off = (p, l, f) => ({ x: p[0] + Math.cos(p[2]) * l + Math.sin(p[2]) * f, y: 0, z: p[1] - Math.sin(p[2]) * l + Math.cos(p[2]) * f, ry: p[2] });
-// Begbie sleeps on his side facing into the room, the bag against his chest.
-const NEST = { ...off(LIE.begbie, -0.62, -0.2), ry: LIE.begbie[2] + PI / 2 };
-const FREED = off(LIE.begbie, -1.0, -0.1);
-const KNEEL = { ...off(LIE.begbie, -1.5, -0.1), ry: LIE.begbie[2] + PI / 2 };
+// Begbie sleeps on his side facing into the room, an arm over the bag against his chest.
+const NEST = { ...off(LIE.begbie, -0.46, -0.3), ry: LIE.begbie[2] + PI / 2 };
+const FREED = { ...off(LIE.begbie, -1.0, -0.25), ry: NEST.ry };
+const KNEEL = { ...off(LIE.begbie, -1.55, -0.25), ry: LIE.begbie[2] + PI / 2 };
+const RESTING = { renton: 'awake', sickboy: 'back', begbie: 'guard', spud: 'curl' };
 
 function door(g, open) {
   const D = g.prop('s_hoteldoor', { x: -2.0, y: 0, z: 3.42, ry: open ? 1.45 : 0 });
   D.swing = (to, sec = 0.8, v = 0.6) => { const a = D.ry; g.sfx(to ? 'creak' : 'door', v); if (!to) g.after(sec, () => g.sfx('click', v)); return g.tween(sec, u => { D.ry = lerp(a, to ? 1.45 : 0, u); }); };
   return D;
 }
-// The room as they left it.
+// The room as they left it, everyone tucked in. Returns handles for the curtains and the bedding.
 function bedroom(g, o = {}) {
-  arms(g); const st = curtains(g, { k: o.k ?? 1 });
-  g.prop('s_sheet', off(LIE.begbie, -0.15, 0)); g.prop('s_spread', off(LIE.spud, -0.1, 0));
-  g.prop('pillow', off(LIE.begbie, -0.1, -0.72)); g.prop('pillow', off(LIE.spud, -0.1, -0.72));
+  arms(g); rest(g); const st = curtains(g, { k: o.k ?? 1 });
+  for (const id in RESTING) { const p = g.cast[id]; if (p && /lie|sleep/.test(p.anim)) p.rest = RESTING[id]; }
+  g.prop('s_sheet', off(LIE.begbie, -0.2, 0)); g.prop('s_spread', off(LIE.spud, -0.15, 0));
+  g.prop('pillow', off(LIE.begbie, -0.12, -0.7), { s: 1.15 }); g.prop('pillow', off(LIE.spud, -0.1, -0.76), { s: 1.15 });
+  const inBed = ['renton', 'sickboy'].filter(id => g.cast[id]?.rest);
+  st.bed = bedding(g, { at: [0.2, 0.55, -2.3], w: 2.2, len: 1.55, top: 0.2, edge: [0.8, 1.0, 0.3], over: inBed, color: '#c8c0b4', surf: 'linen', fold: false, seed: 2 });
+  const sp = off(LIE.spud, -0.18, 0);
+  st.spud = bedding(g, { at: [sp.x, 0.02, sp.z], ry: sp.ry, w: 1.4, len: 1.35, top: 0.3, over: ['spud'], skew: 0.15, seed: 5 });
   g.prop('s_heap', [0.3, -0.9, 0.4]);
   g.prop('bigtv', { x: 1.3, y: 0.8, z: 3.1, ry: PI }, { s: 0.8 });
   g.prop('g_chair', [2.3, 2.3, -2.4]);
@@ -509,33 +516,77 @@ const ABOVE = cam([-2.5, 3.25, 3.0], [0.5, 0.2, -1.0], 70, { dof: 0 });
 // A high camera over the room for playing in.
 const overRoom = g => { let fx = g.me.x * 0.6, fz = g.me.z * 0.7; return fnCam(dt => { fx = damp(fx, g.me.x * 0.6, 3, dt); fz = damp(fz, g.me.z * 0.7, 3, dt); return { pos: [fx * 0.7, 3.25, Math.min(3.3, fz + 2.2)], at: [fx, 0.4, fz - 0.3], fov: 78 }; }, { yaw: N }); };
 
+// The shared sneak among sleepers, with a faint ring round each to show how near is too near.
+// o.creep: a slower pace, and the first sleeper stirs now and then, when any movement is heard.
+class Tiptoe extends Sneak {
+  start() {
+    super.start();
+    for (const w of this.guards) { w.p.cone = null; w.update = () => {}; }
+    this.state = 'calm'; this.next = K.creepFirstSec; this.n = 0; this.beat = 0;
+    if (this.o.creep) { this.controls.run = false; this.help = 'Creep for the door. Stand still whenever Franco stirs.'; }
+    else this.help = 'Move gently. Keep out of the rings and never run.';
+  }
+  tick(dt, inp) {
+    const g = this.g, o = this.o, w = this.guards[0];
+    if (o.creep) {
+      inp = { ...inp, mx: (inp.mx || 0) * K.creepPace, mz: (inp.mz || 0) * K.creepPace, run: false };
+      if ((this.next -= dt) <= 0) {
+        if (this.state === 'calm') { this.state = 'warn'; this.next = this.easier(K.easeWarnSec + 0.2); g.sfx('snore', 0.7, 1.2); g.sfx('creak', 0.4); }
+        else if (this.state === 'warn') { this.state = 'stir'; this.next = K.creepStirSec; this.at = this.t; if (this.n++ % 2 === 0) g.over('stir.0', { now: true }); else g.sfx('cough', 0.35, 0.8); }
+        else { this.state = 'calm'; this.next = K.creepEverySec * this.r(0.85, 1.25); }
+      }
+      w.p.restK = damp(w.p.restK || 0, this.state === 'calm' ? 0 : 1, 6, dt);
+      if (this.state === 'stir' && this.t - this.at > K.easeGraceSec && this.me.b.speed > 0.3) w.k = Math.min(1, w.k + dt * this.harder(K.creepNoisePerSec) + dt * 0.35);
+      if ((this.beat -= dt) <= 0) { this.beat = this.state === 'calm' ? 1.0 : 0.5; g.sfx('heartbeat', 0.4); }
+    }
+    super.tick(dt, inp);
+    if (o.creep && !this.over) g.meter('alert', this.state === 'calm' ? 'Franco is asleep' : this.state === 'warn' ? 'Franco is stirring…' : 'Freeze!', Math.max(this.alert, this.state === 'calm' ? 0 : 0.1), { kind: this.state === 'stir' || this.alert > 0.5 ? 'bad' : 'warn' });
+  }
+  auto() { return this.o.creep && this.state !== 'calm' && this.t < 60 ? {} : super.auto(); }
+  draw(kit) {
+    const { THREE } = kit, geo = new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2);
+    const R = this.guards.map(w => {
+      const r = (w.o.hear || 3.5) * (this.o.noise ?? 1) * 0.45 + 0.25;
+      const m = kit.add(new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uK: { value: 0 }, uA: { value: 0 }, uT: kit.G.uTime },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: `uniform float uK, uA, uT; varying vec2 vUv; void main(){ vec2 p = vUv * 2.0 - 1.0; float d = length(p);
+          float dash = step(0.4, fract(atan(p.y, p.x) * 3.82 + uT * 0.1)); float line = smoothstep(0.035, 0.0, abs(d - 0.95)) * mix(dash, 1.0, step(0.05, uK));
+          float fill = smoothstep(0.5, 0.95, d) * step(d, 0.95) * (0.08 + uK * 0.3);
+          gl_FragColor = vec4(mix(vec3(1.0, 0.8, 0.5), vec3(1.0, 0.25, 0.12), uK), (line * 0.4 + fill) * uA); }` })));
+      m.position.set(w.p.x, 0.09, w.p.z); m.scale.setScalar(r); m.renderOrder = 5; return { w, m, r };
+    });
+    return { update: () => { for (const { w, m, r } of R) { const u = m.material.uniforms, near = clamp(1 - (dist2(w.p, this.me) - r) / 2.5, 0, 1); u.uK.value = w.k; u.uA.value = this.outro >= 0 ? 0 : Math.max(0.2 + near * 0.55, w.k); } }, dispose: () => scrap(kit) };
+  }
+  end_() { for (const w of this.guards) w.p.restK = 0; }
+}
+Tiptoe.id = 'sneak';
+
 // ------------------------------------------------------------ dawn
 const dawn = scene({
   id: 'dawn', title: 'Five in the morning', ...ROOM, music: null, amb: 'quiet',
   me: ['renton', LIE.renton, 'lie', { fixed: true, dy: BED }],
-  cast: { sickboy: asleep('sickboy', 'lie'), begbie: asleep('begbie'), spud: asleep('spud'), double: ['renton', 'reflect', 'idle', { extra: true, fixed: true, hidden: true }] },
+  cast: { sickboy: asleep('sickboy'), begbie: asleep('begbie'), spud: asleep('spud'), double: ['renton', 'reflect', 'idle', { extra: true, fixed: true, hidden: true }] },
   props: { bag: [BAG, NEST], coat: ['s_coat', [-2.6, 0.45, -2.9, 0.6]] },
   *run(g) {
     const [me, sb, beg, spud, dbl] = cast(g, ...GANG, 'double');
-    bedroom(g); door(g, false); snoring(g);
+    const room = bedroom(g); door(g, false); snoring(g);
     black(g); g.cam(cam([-2.5, 3.25, 3.0], [0.5, 0.2, -1.0], 70, { to: [-2.2, 3.2, 2.7], dur: 8, dof: 0 }));
     g.fade(0, 1.5); yield 1.2;
     yield cover(g, 'dawn', { 0: g.camState });
-    const face = cam([-1.3, 1.5, -2.5], [-0.1, 0.75, -2.9], 42, { dof: 0.8, push: 0.1 });
+    const face = cam([-1.25, 1.45, -2.35], [-0.15, 0.72, -2.95], 42, { dof: 0.8, push: 0.1 });
     g.cam(face); yield 1.2;
     yield press(g, 'Get up', { goal: 'Everyone else is asleep', cam: face });
     g.sfx('creak', 0.4);
-    yield g.cut(() => { me.dy = 0; me.fixed = false; me.place([-1.0, -1.9, 0.8], 'idle'); }, 0.3);
+    yield g.cut(() => { me.dy = 0; me.fixed = false; me.rest = null; me.place([-1.0, -1.9, 0.8], 'idle'); room.bed.cover(['sickboy']); }, 0.3);
     g.music('tense'); g.intensity = 0.1;
     // the mirror
     yield errand(g, 'Splash some water on your face', [{ at: 'bath', label: 'Wash your face', r: 1.2 }], { sneak: true, cam: { dist: 2.4 } });
     yield g.cut(() => { me.place([2.35, 0, E], 'idle'); dbl.place([4.05, 0, W], 'idle').show(); }, 0.2);
     g.sfx('switch', 0.6); const bulb = g.light([2.6, 2.3, 0], '#ffd8a0', 0.25, 3); g.light([3.7, 2.1, 0], '#ffd8a0', 0.5, 3);
     const glass = cam([1.55, 1.72, 0.42], [3.6, 1.6, -0.05], 40, { dof: 0.6, push: 0.08 });
-    g.cam(glass); yield 0.8;
-    let wet = 0;
-    yield g.play('hold', { goal: 'Wash your face', verb: 'Splash', label: 'Cold water', sec: 1.6, cam: cam([2.75, 1.6, 1.25], [2.6, 1.25, 0], 55, { dof: 0.5 }), sfx: 'splash', weight: 0,
-      onFill: v => { me.arms = dbl.arms = v > 0 ? 'wash' : null; if (v - wet > 0.3) { wet = v; g.sfx('splash', 0.4, 1.2); g.burst('splash', [2.9, 0.9, 0], 10, 0.5); } } });
+    g.cam(glass); yield 0.6;
+    g.cam(cam([2.75, 1.6, 1.25], [2.6, 1.25, 0], 55, { dof: 0.5 })); me.arms = dbl.arms = 'wash';
+    for (let i = 0; i < 3; i++) { g.sfx('splash', 0.4, 1.2); g.burst('splash', [2.85, 0.95, 0], 3, 0.2); yield 0.55; }
     me.arms = dbl.arms = null; dbl.mood('cold'); me.mood('cold');
     yield cover(g, 'mirror', { 0: cam([2.0, 1.72, 0.45], [4.05, 1.6, 0.0], 30, { dof: 0.7, push: 0.15 }) });
     yield g.cut(() => { dbl.hide(); bulb.remove(); me.place([2.1, 0, W], 'idle'); }, 0.2);
@@ -569,9 +620,9 @@ class Ease extends Play {
   tick(dt, inp) {
     const g = this.g, o = this.o, beg = o.who; this.next -= dt;
     if (this.next <= 0) {
-      if (this.state === 'calm') { this.state = 'warn'; this.next = this.easier(K.easeWarnSec); g.sfx('snore', 0.6, 1.2); g.sfx('creak', 0.3); beg.rate = 3; }
-      else if (this.state === 'warn') { this.state = 'stir'; this.next = K.easeStirSec; this.at = this.t; if (this.n++ % 2 === 0) g.over('stir.0', { now: true }); else g.sfx('cough', 0.3, 0.8); beg.roll = 0.06; }
-      else { this.state = 'calm'; this.next = K.easeStirEverySec * this.r(0.8, 1.3); beg.rate = 1; beg.roll = 0; }
+      if (this.state === 'calm') { this.state = 'warn'; this.next = this.easier(K.easeWarnSec); g.sfx('snore', 0.6, 1.2); g.sfx('creak', 0.3); beg.restK = 0.4; }
+      else if (this.state === 'warn') { this.state = 'stir'; this.next = K.easeStirSec; this.at = this.t; if (this.n++ % 2 === 0) g.over('stir.0', { now: true }); else g.sfx('cough', 0.3, 0.8); beg.restK = 1; }
+      else { this.state = 'calm'; this.next = K.easeStirEverySec * this.r(0.8, 1.3); beg.restK = 0; }
     }
     const hot = this.state === 'stir' && this.t - this.at > K.easeGraceSec;
     if (inp.held) {
@@ -584,7 +635,7 @@ class Ease extends Play {
     g.meter('noise', this.state === 'calm' ? 'Franco is asleep' : this.state === 'warn' ? 'Franco is stirring…' : 'Freeze!', Math.max(this.noise, this.state === 'calm' ? 0 : 0.1), { kind: this.state === 'stir' ? 'bad' : 'warn' });
     this.prompt = this.state === 'calm' ? (inp.held ? '' : 'Ease') : '';
     g.intensity = this.state === 'calm' ? 0.3 : 0.8;
-    if (!this.half && this.v > 0.5 && o.half) { this.half = true; this.state = 'calm'; this.next = 1.5; beg.rate = 1; beg.roll = 0; this.call(o.half); return; }
+    if (!this.half && this.v > 0.5 && o.half) { this.half = true; this.state = 'calm'; this.next = 1.5; beg.restK = 0; this.call(o.half); return; }
     if (this.v >= 1) { g.sfx('pickup', 0.4); this.finish(1 - this.noise * 0.5, {}, 0.4); }
     else if (this.noise >= 1) { beg.eyes = false; g.sfx('sting', 0.7); this.fail('Franco woke up'); }
   }
@@ -593,14 +644,14 @@ class Ease extends Play {
     const u = veil(kit, `vec2 p = (vUv - .5) * vec2(uA, 1.0); float e = smoothstep(0.6, 1.15, length(p)); c = vec4(0.25, 0.02, 0.0, e * uK);`, { uK: { value: 0 } });
     return { update: dt => { u.uK.value = damp(u.uK.value, this.state === 'calm' ? 0.15 : this.state === 'warn' ? 0.5 : 0.9, 8, dt || 0.016); }, dispose: () => scrap(kit) };
   }
-  end_() { const beg = this.o.who; beg.rate = 1; beg.roll = 0; beg.eyes = true; this.me.arms = null; }
+  end_() { const beg = this.o.who; beg.restK = 0; beg.eyes = true; this.me.arms = null; }
 }
 Ease.id = 'steady';
 
 const theft = scene({
   id: 'theft', title: 'An inch at a time', ...ROOM, music: 'sneaky', amb: 'quiet', card: false,
   me: ['renton', [1.6, -0.6, -1.6], 'sneakIdle'],
-  cast: { sickboy: asleep('sickboy', 'lie'), begbie: asleep('begbie'), spud: asleep('spud') },
+  cast: { sickboy: asleep('sickboy'), begbie: asleep('begbie'), spud: asleep('spud') },
   props: { bag: [BAG, NEST] },
   *run(g) {
     const [me, sb, beg, spud] = cast(g, ...GANG), bag = g.props.bag; g.intensity = 0.2;
@@ -609,39 +660,45 @@ const theft = scene({
     yield g.goto(KNEEL, 'Creep over to Franco', { r: 0.8, sneak: true, cam: { dist: 2.2, pitch: 0.4 } });
     yield g.cut(() => { me.place(KNEEL, 'kneel'); g.light([-0.8, 1.8, 0.6], '#ffb070', 0.25, 5); }, 0.25);
     sn.remove();
-    const c = off(LIE.begbie, -1.0, 1.9), view = cam([c.x, 1.3, c.z], [A.x + 0.1, 0.4, A.z + 0.1], 52, { dof: 0.6 });
+    const c = off(LIE.begbie, -1.0, -2.3), aim = off(LIE.begbie, -0.75, -0.3), view = cam([c.x, 1.25, c.z], [aim.x, 0.45, aim.z], 52, { dof: 0.6 });
     const low = off(LIE.begbie, -0.3, 0.5), hm = eyes(g, me), onMe = cam([low.x, 0.7, low.z], [hm[0], hm[1] - 0.08, hm[2]], 42, { dof: 0.9, push: 0.1 });
-    // Spud, awake on his side, watching from the floor
-    const watching = (who, up = 0.5) => {
-      const ry = Math.atan2(who.x - LIE.spud[0], who.z - LIE.spud[1]) + PI / 2; spud.eyes = false; spud.place([LIE.spud[0], LIE.spud[1], ry], 'lieSide');
-      const h = off([LIE.spud[0], LIE.spud[1], ry], -0.12, -0.68), c = off([LIE.spud[0], LIE.spud[1], ry], -1.3, -0.5);
-      return cam([c.x, up, c.z], [h.x, 0.34, h.z], 32, { dof: 0.9, push: 0.12 });
+    // Spud, awake on his side, watching from his pillow. The frame leans partway with him.
+    const watching = (dist = 1.35, up = 0.5, fov = 34) => {
+      spud.eyes = false; spud.rest = 'watch'; spud.place(LIE.spud, 'lieSide'); spud.mood('sad');
+      const h = off(LIE.spud, -0.12, -0.6), c = off(LIE.spud, -0.1 - dist, -0.8);
+      return cam([c.x, up, c.z], [h.x, 0.3, h.z], fov, { dof: 0.9, push: 0.1, roll: 0.3 });
     };
     yield cover(g, 'ease', { 0: onMe });
     yield g.play('steady', { goal: "Ease the bag out from under Franco's arm", bag, a: A, b: B, who: beg, view, quiet: true,
       *half() {
         // Spud is watching
         g.music(null); g.beat = 'watched';
-        yield cover(g, 'watched', { 0: watching(me) });
+        me.hide(); yield cover(g, 'watched', { 0: watching() }); me.show();
         g.cam(onMe); yield 1.6;
         g.music('sneaky');
       } });
     Object.assign(bag, { x: B.x, y: 0, z: B.z });
     g.cam(view); yield 0.5;
     bag.remove(); me.pose('idle'); me.hold(BAG); g.music('numb'); g.intensity = 0.2;
-    // a last look at Spud
-    yield g.cut(() => { me.place([-0.6, -0.3, 0], 'idle'); me.face(spud, true); }, 0.3);
-    g.cam(watching(me, 0.9)); yield 1.8;
-    g.cam(toward(g, me, spud, 0.4, 1.6, 34, { lift: -0.4, push: 0.1 })); me.mood('guilty'); yield 0.8;
+    // a last look at Spud, from the far side of the room
+    yield g.cut(() => { me.place([1.7, -0.9, 0], 'idle'); me.face(spud, true); }, 0.3);
+    me.hide(); g.cam(watching(1.6, 0.85, 36)); yield 1.8; me.show();
+    g.cam(toward(g, me, spud, -0.4, 1.6, 34, { lift: -0.4, push: 0.1 })); me.mood('guilty'); yield 0.8;
     me.act('yes', 1.2); yield 1.4;
     D.swing(1, 1.2, 0.3);
-    yield g.play('sneak', { goal: 'Slip out of the room', items: [], exit: [-1.5, 3.6], exitGoal: 'Slip out of the room', cam: fnCam(() => ({ pos: [2.4, 3.1, -1.6], at: [-0.8, 0.4, 1.6], fov: 74 }), { yaw: -PI / 4 }), quiet: true, weight: 0.5,
-      guards: [{ id: 'begbie', sleep: true, hear: 1.8 }, { id: 'sickboy', sleep: true, hear: 2.0 }], barks: { huh: 'stir' }, why: 'You woke them up' });
-    D.ry = 1.45;
+    // the long way round, past the foot of the bed
+    const block = g.prop('s_heap', off(LIE.spud, -0.1, 0.05), { hidden: true, solid: [0.45, 0.85, 0.4] });
+    let cx = me.x, cz = me.z;
+    yield g.play('sneak', { goal: 'Slip out of the room', creep: true, items: [], exit: [-1.5, 4.0], exitGoal: 'Slip out of the room with the bag', quiet: true, weight: 0.5,
+      cam: fnCam(dt => { cx = damp(cx, me.x, 3, dt); cz = damp(cz, me.z, 3, dt); return { pos: [clamp(cx * 0.4 - 0.3, -1.6, 1.0), 2.6, -3.0 + Math.max(0, cz - 1.0) * 0.5], at: [cx * 0.7 - 0.4, 0.6, Math.max(cz, 0.6) + 0.8], fov: 66 }; }, { yaw: S }),
+      guards: [{ id: 'begbie', sleep: true, hear: 2.2 }, { id: 'sickboy', sleep: true, hear: 1.6 }], barks: { huh: 'stir.0' }, why: 'You woke them up' });
+    block.remove(); D.ry = 1.45; g.hush();
     yield g.cut(() => { me.place([-1.5, 4.6, W], 'idle'); g.cam(cam([-7.5, 1.5, 4.6], [-1.5, 1.4, 4.6], 40, { dof: 0.5 })); }, 0.2);
     yield D.swing(0, 0.8, 0.3);
-    me.walk([-6.5, 4.6], { speed: 1.8, direct: true });
-    yield 1.8; yield out(g, 0.6);
+    g.cam(fnCam(() => ({ pos: [Math.max(-7.7, me.x - 4.5), 1.55, 4.75], at: [me.x, 1.4, 4.64], fov: 46 }), { yaw: W }));
+    yield g.goto([-6.2, 4.64], 'Get down the stairs', { r: 0.8, keepCam: true, mark: false, speed: 2.2 });
+    me.walk([-7.4, 4.64], { speed: 2, direct: true });
+    yield out(g, 0.6);
   },
 });
 
@@ -652,7 +709,7 @@ const justify = scene({
   *run(g) {
     const me = g.me; g.intensity = 0.3; arms(g);
     const L = {}; lens(g, L);
-    traffic(g, [{ x: 10, dir: 1, z0: -120, z1: 120, n: 1, speed: 11 }, { x: -10, dir: -1, z0: -120, z1: 120, n: 1, speed: 10 }], ['cab', 'whitevan'], { far: 120 });
+    traffic(g, [{ x: 10, dir: 1, z0: -88, z1: 120, n: 1, speed: 11 }, { x: -10, dir: -1, z0: -88, z1: 120, n: 1, speed: 10 }], ['cab', 'whitevan'], { far: 120 });
     g.sfx('door', 0.6);
     me.walk([18.3, -2], { speed: 1.3, direct: true });
     g.cam(cam([14.5, 0.5, 5.5], [22, 2.6, 0], 55, { to: [15, 0.6, 5], dur: 5, dof: 0.3 }));
@@ -661,7 +718,7 @@ const justify = scene({
     me.hold('s_slung'); me.arms = 'sling';
     const vo = g.over(['justify', 'justify2']);
     let done = false; g.fork(function* () { yield vo; done = true; });
-    g.cam(fnCam(() => ({ pos: [me.x - 1.0, 1.75, me.z + 3.6], at: [me.x + 0.3, 1.5, me.z - 3], fov: 50 }), { yaw: N }));
+    g.cam(fnCam(() => ({ pos: [me.x - 0.5, 1.75, me.z + 3.6], at: [me.x - 0.3, 1.5, me.z - 3], fov: 50 }), { yaw: N }));
     yield g.free('Walk away from the hotel', () => done || me.z < -34, { target: () => ({ x: 18.3, y: 0.12, z: -38 }), speed: 1.5, keepCam: true });
     if (!done) { me.walk([me.x, Math.max(-60, me.z - 20)], { speed: 1.5, direct: true }); yield quiet(g, 12); }
     // in profile against the morning
@@ -707,65 +764,90 @@ const MORNING = { ...ROOM, look: 'day', inside: 'day', ins: { bakeI: 1.3, lampI:
 const wake = scene({
   id: 'wake', title: "Where's the bag?", ...MORNING, music: null,
   me: ['begbie', LIE.begbie, 'sleep', { fixed: true, eyes: true }],
-  cast: { sickboy: asleep('sickboy', 'lie'), spud: asleep('spud', 'lieSide') },
+  cast: { sickboy: asleep('sickboy'), spud: asleep('spud') },
   *run(g) {
     const [beg, sb, spud] = cast(g, 'begbie', 'sickboy', 'spud');
-    bedroom(g, { k: 0.6 }); const D = door(g, false);
-    const h = eyes(g, beg);
-    g.cam(cam([h[0] + 1.0, 1.3, h[2] + 0.8], [h[0], 0.3, h[2]], 44, { dof: 0.7, push: 0.1 })); yield 1.2;
-    beg.eyes = false; g.sfx('cough', 0.4);
-    yield press(g, 'Feel for the bag', { goal: 'Something is missing', cam: g.camState });
-    beg.pose('sitGround'); beg.face(0.6, true);
-    const onB = () => from(g, beg, 0.9, 0.35, 1.1, 38);
+    const room = bedroom(g, { k: 0.6 }); const D = door(g, false);
+    // down on the floor with him: his face, and the empty carpet in front of it
+    const h = off(LIE.begbie, -0.3, -0.42), c = off(LIE.begbie, -1.6, -0.95);
+    const floor = cam([c.x, 0.6, c.z], [h.x, 0.25, h.z], 42, { dof: 0.7, push: 0.08 });
+    g.cam(floor); yield 1.0;
+    beg.rest = 'grope'; beg.restK = 0; g.sfx('stepsneak', 0.6); g.after(0.6, () => g.sfx('stepsneak', 0.6));
+    yield 1.2;
+    beg.eyes = false; beg.pose('lieSide'); g.sfx('cough', 0.4); g.tween(0.6, u => { beg.restK = u; });
+    yield press(g, 'Feel for the bag', { goal: 'Something is missing', cam: floor });
+    yield cover(g, 'wake.0', { 0: floor });
+    beg.rest = null; beg.place([LIE.begbie[0], LIE.begbie[1], 1.2], 'angry'); 
+    const onB = () => from(g, beg, 1.5, -0.15, 0.7, 42);
     const onS = cam([-0.5, 1.6, -1.0], [0.6, 1.3, -2.2], 40, { dof: 0.7, push: 0.06 });
-    yield cover(g, 'wake', { 0: onB(), 1: ABOVE, 2: onS }, { 1: () => { beg.pose('look'); beg.place([LIE.begbie[0], LIE.begbie[1], 1.0], 'angry'); g.shake(0.3); g.music('tense'); g.intensity = 0.8; }, 2: () => { sb.eyes = false; sb.pose('sitGround'); spud.eyes = false; spud.pose('sitGround'); } });
+    g.shake(0.3); g.music('tense'); g.intensity = 0.8;
+    yield cover(g, 'wake.1-2', { 0: onB(), 1: onS }, { 1: () => { sb.eyes = false; sb.rest = null; sb.pose('sitGround'); room.bed.cover([]); spud.eyes = false; spud.rest = null; spud.pose('sitGround'); room.spud.cover([]); } });
+    // Renton's side of the bed
+    g.cam(cam([-0.9, 1.6, -1.5], [-0.25, 0.62, -2.85], 42, { dof: 0.6, push: 0.15 })); yield 1.3;
     beg.place([-1.2, 0.2, 0.5], 'angry');
-    g.cam(from(g, beg, 0.7, -0.2, 1.6, 44));
-    yield press(g, 'Work it out', { goal: "Renton's side of the bed is empty", cam: g.camState });
+    g.cam(from(g, beg, 0.7, -0.2, 1.6, 44, { push: 0.15 })); beg.mood('furious'); yield 0.9;
     g.music('chase'); g.intensity = 1;
     sb.dy = 0; sb.place([0.4, 0.4, -0.6], 'nervous'); spud.place([1.3, 0.9, -1.2], 'nervous'); sb.fixed = spud.fixed = false;
     yield cover(g, 'wake2', { 0: from(g, beg, 0.7, -0.3, 1.6, 46, { push: 0.15 }), 1: cam([0.0, 1.6, 2.6], [0.85, 1.45, 0.65], 46, { dof: 0.6, push: 0.06 }) }, { 0: () => { g.shake(0.6); g.sfx('sting', 0.6); }, 1: () => { sb.face([-1.5, 3.4], true); D.swing(1, 0.4); } });
     D.ry = 1.45;
-    g.cam(ABOVE);
+    g.cam(cam([1.6, 1.8, -1.0], [-1.3, 1.1, 2.2], 58, { dof: 0.3 }));
     sb.run([[-1.5, 3.0], [-1.5, 4.6], [2, 4.6]]); spud.run([[-1.4, 2.8], [-1.5, 4.6], [2.5, 4.6]]);
-    beg.act('kick', 0.5); g.sfx('thud'); g.burst('feathers', [0.2, 1.0, -1.5], 30);
+    beg.act('kick', 0.5); g.sfx('thud'); g.burst('feathers', [0.2, 1.0, -1.5], 20);
     yield 1.6;
   },
 });
 
 // ------------------------------------------------------------ Begbie wrecks the room
+// The shared wreck, with sturdier furniture and a camera down among the splinters.
 class Rampage extends Wreck {
-  start() { super.start(); this.help = 'Take it out on the furniture.'; this.said = 0; this.view(overRoom(this.g).fn, { yaw: N }); }
-  tick(dt, inp) {
-    const n = this.n; super.tick(dt, inp);
-    if (this.n > n && (!this.g.voice || this.n - this.said > 1)) this.g.over(`wreckBark.${this.said++ % 4}`, { now: true });
-    this.g.meter('rage', 'Rage', 0.3 + this.rage * 0.7, { kind: 'bad' });
+  start() {
+    super.start(); this.help = 'Take it out on the furniture. Keep hitting until it gives.'; this.said = 0; this.controls.mash = true;
+    const me = this.me; let fx = me.x, fz = me.z;
+    for (const it of this.list) it.max = it.hp;
+    // so many blows in a small room want smaller bursts
+    const g = this.g, burst = g.burst; g.burst = (kind, at, n = 12, s = 1, h) => burst.call(g, kind, at, Math.max(3, Math.round(n * 0.5)), s * (kind === 'glass' ? 0.45 : 0.7), h);
+    this.view(dt => {
+      fx = damp(fx, me.x, 4, dt); fz = damp(fz, me.z, 4, dt);
+      const z = Math.min(3.15, fz + K.wreckCamBackM), close = clamp(1 - (z - fz) / K.wreckCamBackM, 0, 1);
+      return { pos: [clamp(fx * 0.7, -2.6, 2.6), K.wreckCamUpM + close * 0.5, z], at: [fx * 0.9, 1.0 - close * 0.3, Math.min(fz, z - 1.6) - 0.4], fov: K.wreckCamFovDeg + close * 12 };
+    }, { yaw: N });
   }
+  tick(dt, inp) {
+    const n = this.n, g = this.g, was = this.swing;
+    super.tick(dt, inp);
+    if (this.swing > was) this.swing = K.wreckSwingSec;
+    if (this.n > n && (!g.voice || this.n - this.said > 2)) g.over(`wreckBark.${this.said++ % 4}`, { now: true });
+    const it = this.nearest(this.list);
+    if (it && this.prompt && it.hp < it.max) g.meter('give', it.label, it.hp / it.max, { kind: 'warn' }); else g.meter('give', null);
+    g.meter('rage', 'Rage', 0.3 + this.rage * 0.7, { kind: 'bad' });
+  }
+  end_() { delete this.g.burst; }
 }
 Rampage.id = 'wreck';
 
 const wreck = scene({
-  id: 'wreck', title: 'Thieving rat', ...MORNING, music: 'chase', card: false, games: ['wreck'], extra: ['man', 'woman2', 'oldman'],
-  me: ['begbie', [-0.8, 0.4, 0.5], 'angry'],
+  id: 'wreck', title: 'Thieving rat', ...MORNING, music: 'chase', card: false, games: ['wreck'], extra: ['man', 'woman2', 'oldman'], need: ['s_helmet'],
+  me: ['begbie', [-0.6, 1.2, N], 'angry'],
   cast: { sickboy: ['sickboy', [3.2, 5.2, W], 'arms', { fixed: true }], spud: ['spud', [4.0, 5.0, W], 'nervous', { fixed: true }],
     cop1: ['cop', [7.5, 4.4, W], 'idle', { voice: 'londoner', hidden: true, fixed: true }], cop2: ['cop', [7.6, 5.0, W], 'idle', { extra: true, hidden: true, fixed: true }] },
   *run(g) {
     const [beg, sb, spud, c1, c2] = cast(g, 'begbie', 'sickboy', 'spud', 'cop1', 'cop2'); g.intensity = 1;
-    arms(g); curtains(g, { k: 0.6 }); const D = door(g, true); spud.arms = 'clutch';
+    arms(g); helmets(g, ['cop1', 'cop2']); curtains(g, { k: 0.6 }); const D = door(g, true); spud.arms = 'clutch';
     const mess = () => { g.prop('s_wreckage', [0.3, 0.2, 0.4]); g.prop('s_wreckage', [-1.6, -1.2, 2.2]); g.prop('s_spread', [1.4, 1.2, 1]); g.prop('s_sheet', [-0.6, 1.8, 2]); g.prop('s_heap', [0.4, -0.8, 1]); g.prop('pillow', [2.2, -1.2, 0.5]); g.prop('pillow', [-2.2, 0.8, 2]); };
     const B = { k: 0 };
-    yield g.play('wreck', { goal: 'As Begbie, take the room apart', sec: 40, leave: true, soft: true, weight: 0.8, n: 7,
-      onSmash: (it, n) => { if (n === 4) { g.sfx('siren', 0.6); blues(g, B); g.tween(3, u => { B.k = u; }); g.toast('Sirens outside', 'bad'); } if (it.fx === 'feathers') g.burst('feathers', [it.p.x, 1, it.p.z], 40, 1.3); },
+    // everything worth hitting stands in the far half of the room, in front of the camera
+    yield g.play('wreck', { goal: 'As Begbie, take the room apart', sec: 60, leave: true, soft: true, weight: 0.8, n: 8,
+      onSmash: (it, n) => { if (n === 4) { g.sfx('siren', 0.6); blues(g, B); g.tween(3, u => { B.k = u; }); g.toast('Sirens outside', 'bad'); } if (it.fx === 'feathers') g.burst('feathers', [it.p.x, 1, it.p.z], 20, 1); },
       props: [
-        { at: [1.3, 3.1, PI], dy: 0.8, prop: 'bigtv', hp: 3, fx: 'spark', sfx: 'smash', label: 'Telly' },
-        { at: [2.3, 2.3, -2.4], prop: 'g_chair', label: 'Chair' },
-        { at: [1.4, -3.15], dy: 0.6, prop: 'g_lamp', label: 'Lamp' },
-        { at: [-1.0, -3.15], dy: 0.6, prop: 'g_phone', label: 'Phone' },
-        { at: [0.2, -1.5], dy: 0.55, prop: 'pillow', hp: 2, fx: 'feathers', sfx: 'rip', label: 'Bedding' },
-        { at: [-2.6, 0.6], prop: 'g_vase', label: 'Vase' },
-        { at: [-2.5, -2.8], prop: 'g_stool', label: 'Luggage rack' },
-        { at: [2.6, 0.9], prop: 'g_bottle', label: 'Bottle' },
-        { at: [-0.4, 2.9], prop: 'g_papers', label: 'Papers' },
+        { at: [1.5, 0.6, -0.6], prop: 'g_tv', hp: 6, label: 'Telly' },
+        { at: [-1.6, 0.9, 2.4], prop: 'g_chair', hp: 4, label: 'Chair' },
+        { at: [1.4, -3.15], dy: 0.6, prop: 'g_lamp', hp: 3, label: 'Lamp' },
+        { at: [-1.0, -3.15], dy: 0.6, prop: 'g_phone', hp: 3, label: 'Phone' },
+        { at: [0.2, -1.5], dy: 0.55, prop: 'pillow', hp: 4, fx: 'feathers', sfx: 'rip', label: 'Bedding' },
+        { at: [-2.6, -0.6], prop: 'g_vase', hp: 3, label: 'Vase' },
+        { at: [-2.3, -2.2], prop: 'g_stool', hp: 4, label: 'Luggage rack' },
+        { at: [2.6, -0.9], prop: 'g_bottle', hp: 2, label: 'Bottle' },
+        { at: [0.0, 0.2], prop: 'g_papers', hp: 3, label: 'Papers' },
       ] });
     g.hush(); mess(); g.cam(ABOVE); g.over('wreckBark.3');
     if (!B.k) { blues(g, B); B.k = 1; g.sfx('siren', 0.6); }
@@ -870,7 +952,7 @@ class Stride extends Play {
         if (b.z - t.z < 0.5) {
           t.done = true;
           if (Math.abs(b.x - t.x) < this.easier(K.strideReachM, 0.5)) {
-            t.won = true; this.got++; g.sfx('pickup', 0.6, 1 + (this.got % 8) * 0.06); g.sfx('coin', 0.25, 1.2); g.burst('glint', [t.x, 1.0, t.z], 14, 1.5); g.toast(t.label, 'good'); this.st.pulse = 1; this.kick = 0.6;
+            t.won = true; this.got++; g.sfx('pickup', 0.6, 1 + (this.got % 8) * 0.06); g.sfx('coin', 0.25, 1.2); g.burst('glint', [t.x, 1.0, t.z], 10, 1.2); g.toast(t.label, 'good'); this.st.pulse = 1; this.kick = 0.6;
           }
         }
       } else {
@@ -968,10 +1050,9 @@ const after = scene({
     me.place([-1.2, -0.05, W], 'idle'); me.hold(null);
     const wide = cam([-0.3, 1.65, -1.5], [-1.7, 1.25, -0.05], 52, { dof: 0.5 });
     g.cam(wide); yield L.open();
-    yield cover(g, 'after', { 0: cam([-2.25, 1.35, 0.05], [-1.2, 1.5, -0.05], 62, { dof: 0.4 }), 1: cam([-1.6, 1.6, -1.3], [-1.2, 1.5, -0.05], 40, { dof: 0.8, push: 0.1 }) },
-      { 1: () => { g.music('wistful'); g.sfx('cash', 0.6); me.mood('joy'); me.face(-2.6, true); } });
-    me.place([-1.25, 0.15, -1.8], 'idle'); g.cam(wide);
-    yield press(g, 'Take your share', { goal: 'Four grand. A new cooker for his mum.', cam: wide });
+    yield cover(g, 'after', { 0: cam([-2.25, 1.35, 0.05], [-1.2, 1.5, -0.05], 62, { dof: 0.4 }), 1: cam([-0.55, 1.6, -1.25], [-1.2, 1.5, -0.05], 38, { dof: 0.8, push: 0.1 }) },
+      { 1: () => { g.music('wistful'); g.sfx('cash', 0.6); me.mood('joy'); me.face(3.0, true); } });
+    me.place([-1.25, 0.15, -1.8], 'idle'); g.cam(wide); yield 0.3;
     me.act('reach', 0.8); yield 0.45; share.remove(); me.hold('cash'); g.sfx('cash');
     me.place([-0.9, -0.3, 0.5], 'idle');
     yield cover(g, 'after2', { 0: cam([-0.2, 1.6, 0.95], [-0.9, 1.5, -0.3], 40, { dof: 0.7, push: 0.1 }) }, { 0: () => me.act('yes', 1) });
@@ -982,4 +1063,4 @@ const after = scene({
   },
 });
 
-export default chapter({ id: 'getaway', lines, games: { brawl: Melee, steady: Ease, wreck: Rampage }, scenes: [plans, round, alone, spill, brawl, smoke, dawn, theft, justify, passport, wake, wreck, bridge, after] });
+export default chapter({ id: 'getaway', lines, games: { brawl: Melee, steady: Ease, wreck: Rampage, sneak: Tiptoe }, scenes: [plans, round, alone, spill, brawl, smoke, dawn, theft, justify, passport, wake, wreck, bridge, after] });

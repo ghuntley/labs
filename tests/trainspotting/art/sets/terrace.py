@@ -1,6 +1,7 @@
 """A broad street of white stucco hotels near Victoria. Two carriageways run along Z either side of a tree-lined
 reservation. The coach sets down on the west pavement; the hotel stands across the traffic to the east, its steps at z=0."""
-from _south_london import *
+from _south_sights import *
+from bridge import steeple
 
 STUCCO = '#ece6d6'
 TRIM = ('stone', '#dcd4c0')
@@ -125,16 +126,34 @@ def build():
     with s.at(FX + 2, 0, 8, ry=-H90): row(s, 4, 1, 7, 0, names)
     with s.at(FX + 2, 0, 36, ry=-H90): row(s, 14, 2, 7, 1)
     with s.at(FX + 2, 0, -36, ry=-H90): row(s, 4, 3, 7, 0, names[2:] + names[:2])
-    with s.at(FX + 2, 0, -134, ry=-H90): row(s, 14, 4, 7, 1)
+    with s.at(FX + 2, 0, -92, ry=-H90): row(s, 8, 4, 7, 1)
     with s.at(-FX - 2, 0, 28, ry=H90): row(s, 7, 5, 7, 0, names[3:])
     with s.at(-FX - 2, 0, 126, ry=H90): row(s, 14, 6, 7, 1)
-    with s.at(-FX - 2, 0, -21, ry=H90): row(s, 16, 7, 7, 1)
+    with s.at(-FX - 2, 0, -21, ry=H90): row(s, 10, 7, 7, 1)
     with s.at(-FX - 2, 0, 28, ry=H90): streetsign(s, 'BELGRAVE ROAD', 'SW1', 24.5, 4.2)
     s.solid(FX - 1.2, -60, FX + 4, 60, 10); s.solid(-FX - 4, -60, -FX + 1.2, 60, 10)
     # close the vistas
-    with s.at(-60, 0, -190): frontage(s, 120, 22, 14, PALE, 5, 6, 2)
+    # to the north the street ends in a crescent round a church, with taller blocks behind
+    with s.at(-40, 0, -104): row(s, 5, 21, 7, 1)
+    with s.at(5, 0, -104): row(s, 5, 22, 7, 1)
+    with s.at(0, 0, -112), fine(s, 0):
+        steeple(s, 30, 8, 0)
+        s.m('stone', '#a89c88'); s.box(-9, 0, -30, 9, 14, 2, skip='d')
+    with s.at(-9, 0, -110), fine(s, 0):
+        s.m('slate'); s.extrude([(-.5, 14), (18.5, 14), (9, 21)], -32, .3)
+        s.m('stone', '#b8ac98'); s.extrude([(0, 14), (18, 14), (9, 20.5)], 0, .5)
+    with s.at(0, 0, -107.9), fine(s, 0):
+        s.m('matte', '#e8e0c8'); disc(s, 0, 18, .05, 1.8, 20); s.m('matte', '#1a1a1a'); disc(s, 0, 18, .1, 2.0, 20, 1.75); Q(s, -.1, 18, .1, 19.4, .12); Q(s, 0, 17.9, 1.0, 18.1, .12)
+        s.m('wood', '#3a2418'); fill(s, dict(x=0, y=0, w=3, h=5, kind='round'), .05)
+    with s.at(-70, 0, -150): riverfront(s, 60, 30, 16, 31, ('stockbrick', '#9a8068'), 1, False)
+    with s.at(14, 0, -160): riverfront(s, 60, 34, 16, 32, ('brick', '#8a5c4c'), 0, False)
     with s.at(60, 0, 190, ry=PI): frontage(s, 120, 22, 14, PALE, 6, 0, 2)
-    with s.at(30, 0, -260): clocktower(s, .8)
+    with s.at(48, 0, -230): clocktower(s, .8)
+    for z in (-80, -96): s.tree('sycamore', 0, z, .6, .12, False)
+    for x in (-20, -10, 12, 22): s.tree('sycamore', x, -99, .55, .12, False)
+    for z in (-50, -70, -90): lamppost(s, K1 + .5, z, W_, 7, False, .12)
+    for c, x, z in (('saloon_s', 14.8, -48), ('hatch2_s', 14.8, -55), ('estate_s', 14.8, -80), ('redbus_s', 8, -96)):
+        s.put(c, x, z, E if 'bus' in c else S_, solid=False)
     skyline(s, 0, 0, 220, 300, 30, 3, 15, 40)
 
     for z in (-36, -16, 24, 40):
