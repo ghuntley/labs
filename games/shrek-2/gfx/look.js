@@ -118,7 +118,7 @@ export function resolve(id, env = {}, over = {}, home = null) {
   const base = PRESETS[id] || PRESETS.day;
   const E = tidy(env), O = tidy(over), H = PRESETS[home];
   if (H && H !== base && !!H.interior !== !!base.interior) {
-    delete E.interior; delete E.hdri; delete E.fog; delete E.ambient; delete E.rim; delete E.fill; delete E.bounce; delete E.vol; delete E.dapple; delete E.gaps; delete E.shape; delete E.lampReach; E.grade = {};
+    delete E.interior; delete E.hdri; delete E.fog; delete E.ambient; delete E.rim; delete E.fill; delete E.bounce; delete E.vol; delete E.dapple; delete E.gaps; delete E.shape; delete E.lampReach; delete E.shotLight; E.grade = {};
     if (E.sun) { E.sun = { ...E.sun }; for (const k of ['color', 'intensity', 'shadow', 'soft']) delete E.sun[k]; }
     if (E.sky && !E.sky.preset) { const { moonDir, moonSize, sunDir } = E.sky; E.sky = { ...(moonDir ? { moonDir } : {}), ...(moonSize ? { moonSize } : {}), ...(sunDir ? { sunDir } : {}) }; }
   }
@@ -197,7 +197,9 @@ export function resolve(id, env = {}, over = {}, home = null) {
   // a wooded stage keeps openings in its canopy under any sky
   const wood = Math.max(num(P.dapple, 0), (H?.dapple || 0) * 0.8);
 
+  const shot = [base.shotLight, E.shotLight, O.shotLight].filter(v => v !== undefined);
   return {
+    shotLight: shot.length ? shot : null,
     id: PRESETS[id] ? id : 'day', interior, hdri: HDRI[P.hdri] ? P.hdri : base.hdri, skyOff: !!S.off, shadowRange: num(P.shadowRange ?? P.sun.range, 0), shadowReach: num(P.sun.reach, 0),
     dir: keyDir, sun: sunL, shadow: clamp(num(interior && !base.interior && O.sun?.shadow === undefined && E.sun?.shadow === undefined ? 0.8 : P.sun.shadow, 1)), soft: num(P.sun.soft, 1.6),
     discDir, disc: moon > 0 && !both ? 0 : num(skySun.disc, 1) * (S.sun === false ? 0 : 1), discSize: num(S.sunSize ?? skySun.size, 1.6) * Math.PI / 180,
@@ -223,7 +225,7 @@ export function blend(a, b, t) {
   for (const k in b) {
     const x = a[k], y = b[k];
     if (typeof y === 'number') o[k] = lerp(x, y, t);
-    else if (Array.isArray(y)) { o[k] = mix3(x, y, t); if (k === 'dir' || k === 'discDir' || k === 'moonDir') o[k] = unit(o[k]); }
+    else if (Array.isArray(y) && k !== 'shotLight') { o[k] = mix3(x, y, t); if (k === 'dir' || k === 'discDir' || k === 'moonDir') o[k] = unit(o[k]); }
     else o[k] = t < 0.5 ? x : y;
   }
   return o;

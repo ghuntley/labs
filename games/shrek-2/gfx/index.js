@@ -18,7 +18,9 @@ import { makeScatter, SCATTER } from './scatter.js';
 import { Decals, DECALS } from './decals.js';
 import { loadModel, prepare, setAdopter } from './models.js';
 import { boxUv } from './geometry.js';
-import { extend } from './surface.js';
+import { extend, setRigTaps } from './surface.js';
+import { ShotRig } from './rig.js';
+import { SHOT_LIGHTS } from './shotlight.js';
 import { FX_U, FX_LAYER, GLSL_FX, GLSL_FX_DEPTH, fxUpdate, toFxLayer, fromFxLayer } from './fxhooks.js';
 
 export { TIERS, GFX_TUNE };
@@ -55,7 +57,7 @@ export async function createRenderer(canvas, o = {}) {
   const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 0); hemi.name = 'gfx:hemi'; scene.add(hemi);
   const pool = new LightPool(scene), contacts = new Contacts(); scene.add(contacts.mesh);
   const mirrors = new Mirrors(renderer, scene, mats); mirrors.hide.push(contacts.mesh);
-  const decals = new Decals(T, mats);
+  const decals = new Decals(T, mats), rig = new ShotRig(renderer);
   const gov = new Governor();
   const ripples = { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) };
 
@@ -164,6 +166,7 @@ export async function createRenderer(canvas, o = {}) {
     renderer.toneMapping = post ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
     renderer.shadowMap.enabled = q.shadows > 0;
     shadows.setTier(q); pool.setTier(q); mirrors.setTier(q, hdr);
+    rig.setTier(q); setRigTaps(q.faceShadow ? (q.level >= 3 ? 12 : 8) : 0);
     T.aniso = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy()); T.max = Math.max(q.texSize, 256); mats.setTier(q); seen = new WeakSet(); later.length = 0;
     W = H = 0; setSize();
     scene.traverse(n => { if (n.material) for (const m of [].concat(n.material)) m.needsUpdate = true; });
@@ -185,7 +188,7 @@ export async function createRenderer(canvas, o = {}) {
     S.root?.traverse(n => { if (n.geometry && !n.isInstancedMesh) n.geometry.dispose(); else if (n.isInstancedMesh) n.dispose(); });
   }
   function park() {
-    last = null;
+    last = null; rig.reset(); rig.over = undefined;
     for (const l of autoLamps.values()) l.remove(); autoLamps.clear();
     stage.lamps = pool.take(); stage.mirrors = mirrors.list; mirrors.list = []; stage.contacts = contacts.fixed; contacts.fixed = [];
     stage.group.removeFromParent(); return stage;
@@ -247,7 +250,9 @@ export async function createRenderer(canvas, o = {}) {
       layer(obj) { if (!post || !obj) return false; toFxLayer(obj); fxRoots.add(obj); return true; },
       unlayer(obj) { if (fxRoots.delete(obj)) fromFxLayer(obj); },
     },
-    ids: { materials: Object.keys(LIBRARY), lighting: Object.keys(PRESETS), water: Object.keys(WATERS), scatter: SCATTER, decals: DECALS },
+    ids: { materials: Object.keys(LIBRARY), lighting: Object.keys(PRESETS), water: Object.keys(WATERS), scatter: SCATTER, decals: DECALS, shotLight: Object.keys(SHOT_LIGHTS) },
+    // Lights the subject of shots from the view side, between `env.shotLight` and a shot's own `light`. undefined clears it.
+    shotLight(v) { rig.over = v ?? undefined; return rig; },
 
     setTier(t) {
       auto = !TIERS[t] && !capture;
@@ -432,7 +437,10 @@ export async function createRenderer(canvas, o = {}) {
       else { volumeView.uView.value.w = 0; volumeView.tDepth.value = null; if (fxRoots.size) { for (const o of fxRoots) fromFxLayer(o); fxRoots.clear(); } }
 
       renderer.info.reset();
-      if (!f.still) mirrors.update(camera, camera.aspect);
+      if (!f.still) {
+        rig.update(f, camera, { L: look, pool, shadows, dt: rdt, time, cut: cut || (capture && rdt > 0.2), calm });
+        mirrors.update(camera, camera.aspect);
+      }
       const P = f.post || {}, exposure = look.exposure * 2 ** (P.exposure || 0);
       U.s2Misc.value.x = exposure;
 
@@ -533,7 +541,7 @@ export async function createRenderer(canvas, o = {}) {
       for (const o of fxRoots) if (!o.parent) { fromFxLayer(o); fxRoots.delete(o); }
     },
     get exposure() { return U.s2Misc.value.x; },
-    get debug() { return { post, sky, pool, shadows, mirrors, mats, stage, contacts, lightArgs }; },
+    get debug() { return { post, sky, pool, shadows, mirrors, mats, stage, contacts, lightArgs, rig }; },
   };
 
   configure();

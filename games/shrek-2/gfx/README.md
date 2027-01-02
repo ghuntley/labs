@@ -86,6 +86,40 @@ A stage view may call `R.setLighting` during `build`; its choice stands until th
 
 **Interiors.** The key light shines through roofs with partial shadows (`sun.shadow` 0.8) so that closed rooms are never black. Only things within about 3 m of the floor cast, which leaves out ceilings and beams; `sun.reach` (m) replaces that with a fixed distance toward the light. For true window light set `sun: { shadow: 1 }` and model openings, or turn the key down and use `addLight`. Keep ceilings from casting shadows with `noshadow` if you want full sun indoors.
 
+### Shot lighting
+
+In directed shots the subject gets a key light from the side or three-quarter, a soft fill opposite it and a restrained rim from behind. It is automatic. The subject is the shot's own (`g.cam.subject`), else the speaker (`g.line?.body`), else whoever fills the frame; companions at the same depth share the light. The key takes its side and colour from the strongest source nearby: the sun, a window or a lamp. Outdoors, a sun that already models the face well is kept as the key. In play a gentler version follows the player.
+
+```js
+g.cam.frame('shrek', 'close', { light: 'drama' });
+g.cam.shot({ pos, look, light: { key: { side: 'left', angle: 60, color: '#ffc890' }, fill: 0.6, rim: 1.5 } });
+g.cam.orbit('fiona', { light: false });          // only the set's own light
+env: { shotLight: { contrast: 4, rim: 0.7 } }    // default for a stage; also in g.light(id, { shotLight })
+R.shotLight('warm')                              // from the view; R.shotLight() clears it
+```
+
+`light` takes `false`, a number (strength), a preset name, `'left'`/`'right'`, a colour, or an object. Later layers override earlier ones: preset of the lighting, `env.shotLight`, `g.light` override, `R.shotLight`, the shot's `light`.
+
+Presets: `auto soft drama side split back silhouette front flat top under warm cool moon fire natural off`.
+
+| Field | Meaning |
+| --- | --- |
+| `preset` | Start from a named look. |
+| `key` | `{ side, angle, height, dir, from, color, intensity, flicker }`, or a number, colour or side. `side angle height dir from color intensity flicker` may also sit at top level. |
+| `side` | `'left'` or `'right'` of the screen, `'short'` (the cheek turned away) or `'broad'`. |
+| `angle`, `height` | Degrees. `angle` 0 is from the lens, 90 from the side, 180 from behind. `height` is elevation. |
+| `dir`, `from` | World direction toward the light, or a point, mark or actor it comes from. |
+| `fill`, `rim` | Multiplier, colour, `false`, or `{ intensity, color, angle, height, side, dir, from }`. |
+| `contrast` | Ratio of lit to shaded side (about 5 by day, 7 indoors and at night). |
+| `exposure` | Stops on the subject alone. |
+| `strength` | 0..1, how far the rig takes over from the set's light. |
+| `ambient`, `sun`, `lamps` | Multipliers on the set's light reaching the subject. |
+| `shadow`, `soft`, `falloff` | Key shadow strength, softness, and how much the key dims below the chest. |
+| `subject`, `radius` | Who to light and how far around them (m). |
+| `play` | Share applied during play (default 0.5; 0 off). |
+
+Intensities are multipliers of what the rig worked out for the scene, so one setting holds across day and night. A `drive` camera counts as play unless `g.cine` is set or it is given `subject` or `light`.
+
 ### Practical lights
 
 ```js
@@ -143,7 +177,7 @@ Depth and shore foam come from the terrain when there is one. `sea` of 400 m or 
 
 ## Hooks for custom and character shaders
 
-Figures' standard materials receive rim and fill light automatically. Call `R.shade(m, { kind: 'skin' })` (or `fur hair eye costume cloth wax`) for scattering, sheen, hair highlights or an eye catchlight; tune with `sss sssColor thin sheen coat aniso rim fill`. `userData.noshade = true` on a material or the figure root opts out. A material that replaces `RE_Direct` in its own `onBeforeCompile` keeps its lighting model and still gets fill, rim and bounce.
+Figures' standard materials receive shot lighting, rim and fill automatically. The shot's key goes through `RE_Direct` like any other light. Call `R.shade(m, { kind: 'skin' })` (or `fur hair eye costume cloth wax`) for scattering, sheen, hair highlights or an eye catchlight; tune with `sss sssColor thin sheen coat aniso rim fill`. `userData.noshade = true` on a material or the figure root opts out. A material that replaces `RE_Direct` in its own `onBeforeCompile` keeps its lighting model and still gets fill, rim and bounce.
 
 `R.extend(material, code, uniforms)` inserts GLSL into a shaded material. Additions survive later `R.shade` calls and tier changes. Call `R.clone` first on a library material.
 
@@ -156,7 +190,7 @@ Figures' standard materials receive rim and fill light automatically. Call `R.sh
 | `maps2`, `pre`, `light` | After environment lookup; before and after the renderer's own lighting terms (`reflectedLight`). |
 | `out` | Before output; edit `outgoingLight` and `diffuseColor.a`. |
 
-In `emit` you can set these per pixel, which suits one material covering a whole body: `s2Sss` (scattering), `s2Thin` (translucency), `s2ScatterC`, `s2Sheen`, `s2Coat`, `s2Aniso`, `s2Tan` (strand direction, view space), `s2Occ` (occlusion), `s2RimK`, `s2FillK`.
+In `emit` you can set these per pixel, which suits one material covering a whole body: `s2Sss` (scattering), `s2Thin` (translucency), `s2ScatterC`, `s2Sheen`, `s2Coat`, `s2Aniso`, `s2Tan` (strand direction, view space), `s2Occ` (occlusion), `s2RimK`, `s2FillK`. In `light`, `s2RigW` tells how much the shot lighting applies at this pixel.
 
 ```js
 const body = R.shade(new THREE.MeshStandardMaterial({ vertexColors: true }), { kind: 'character' });

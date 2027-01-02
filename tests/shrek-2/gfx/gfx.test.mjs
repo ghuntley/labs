@@ -181,3 +181,35 @@ test('temporal antialiasing', async () => {
   box.position.x = 40; box.updateMatrixWorld(); assert.equal(pass(), 0, 'teleports carry no motion');
   M.dispose();
 });
+
+test('shot lighting', async () => {
+  const { readLight, mergeLight, chooseSubject, planLight, chooseBearing, SHOT_LIGHTS, frameOf, azOf, dirOf } = await import(G + 'gfx/shotlight.js');
+  assert.ok(readLight(false).off && readLight('off').off);
+  assert.equal(readLight('left').key.side, 'left'); assert.equal(readLight({ key: 2 }).key.intensity, 2); assert.equal(readLight({ fill: false }).fill.intensity, 0);
+  const m = mergeLight({ contrast: 3, key: { color: '#f00', dir: [1, 0, 0] } }, { side: 'left' });
+  assert.equal(m.contrast, 3); assert.equal(m.key.color, '#f00'); assert.equal(m.key.dir, undefined);
+  assert.ok(!mergeLight(false, 'soft').off);
+  assert.deepEqual(resolve('day', { shotLight: 'soft' }, { shotLight: { rim: 2 } }).shotLight, ['soft', { rim: 2 }]);
+  assert.deepEqual(blend(resolve('day'), resolve('night', { shotLight: 'moon' }), 0.7).shotLight, ['moon']);
+
+  const F = frameOf([0, 0, 0], [0, 0, 5]); assert.ok(Math.abs(azOf(F, [1, 0, 0]) - 90) < 1e-6, 'screen right is positive');
+  assert.ok(Math.abs(azOf(F, dirOf(F, -50, 30)) + 50) < 1e-6);
+  const subs = [{ id: 'a', z: 2, h: 1.8, off: 0.1, face: 1 }, { id: 'b', z: 3, h: 1.8, off: 0.4, face: 1 }];
+  assert.equal(chooseSubject(subs).id, 'a'); assert.equal(chooseSubject(subs, { speaker: 'b' }).id, 'b'); assert.equal(chooseSubject(subs, { subject: 'a', speaker: 'b' }).id, 'a');
+  for (const ma of [-170, -90, -10, 0, 30, 100, 175]) { const b = Math.abs(chooseBearing(ma, 1, 0)); assert.ok(b >= 40 && b <= 95, `bearing ${b} for ${ma}`); }
+  assert.ok(chooseBearing(60, 1, 0) > 0 && chooseBearing(-60, 1, 0) < 0, 'the key keeps the side of its source');
+
+  const at = [0, 1.6, 0], cam = [0, 1.6, 3], face = [0, 0, 1];
+  for (const id of Object.keys(PRESETS)) for (const p of Object.keys(SHOT_LIGHTS)) {
+    const r = planLight({ L: resolve(id), at, cam, face, spec: readLight(p) });
+    for (const v of [r.dir, r.fillDir, r.rimDir, r.rimC, r.shade.keyC, r.lit.keyC, r.lit.fillC]) assert.ok(v.every(x => Number.isFinite(x)), `${id} ${p}`);
+    assert.ok(r.shade.key >= 0 && r.lit.ambK >= 0 && r.lit.sunK >= 0);
+  }
+  const lamp = { id: 1, pos: [3, 2.5, 1], color: [1, 0.5, 0.2], intensity: 30, range: 12, kind: 'fire' };
+  const r = planLight({ L: resolve('tavern'), at, cam, face, lamps: [lamp] });
+  assert.equal(r.source, 'fire'); assert.ok(r.az > 0 && r.shade.keyC[0] > r.shade.keyC[2]);
+  const L = resolve('day', { sun: { dir: [1, 0.6, 0.6] } });
+  assert.ok(planLight({ L, at, cam, face }).keep > 0.8, 'a well placed sun stays the key');
+  assert.ok(planLight({ L: resolve('day', { sun: { dir: [0, 0.6, 1] } }), at, cam, face }).keep < 0.2, 'a frontal sun is replaced');
+  assert.ok(planLight({ L, at, cam, face, spec: readLight({ key: { from: [-5, 2, 0] } }) }).dir[0] < -0.9);
+});

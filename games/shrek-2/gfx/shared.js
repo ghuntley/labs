@@ -206,13 +206,25 @@ export function patchChunks(soft = 12) {
 		S2_SUN_HOOK
 		#endif
 		#endif
+		#ifdef S2_RIG_SUN
+		S2_RIG_SUN
+		#endif
 		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 	}
 	#pragma unroll_loop_end
 #endif
+#ifdef S2_RIG_HOOK
+	S2_RIG_HOOK
+#endif
 
 `;
-  C.lights_fragment_begin = C.lights_fragment_begin.slice(0, a) + block + C.lights_fragment_begin.slice(b);
+  // Hooks for shot lighting on characters (rig.js). They live in the shared chunks so that shaders
+  // which expand those chunks themselves still get them.
+  const hook = n => `#ifdef ${n}\n${n}\n#endif\n`;
+  const lamps = C.lights_fragment_begin.slice(0, a).replace('IncidentLight directLight;', 'IncidentLight directLight;\n' + hook('S2_LIGHT_PRE'))
+    .replace(/RE_Direct\( directLight,/g, m => '\n' + hook('S2_LAMP_HOOK') + m);
+  C.lights_fragment_begin = lamps + block + C.lights_fragment_begin.slice(b);
+  C.lights_fragment_maps = C.lights_fragment_maps.replace('#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )', m => `#if defined( RE_IndirectDiffuse )\n${hook('S2_AMB_HOOK')}#endif\n` + m) + `\n#if defined( RE_IndirectSpecular )\n${hook('S2_SPEC_HOOK')}#endif\n`;
   C.alphatest_fragment = `
 #ifdef S2_ALPHA_HOOK
 S2_ALPHA_HOOK
