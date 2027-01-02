@@ -8,6 +8,8 @@ import { Batcher, surfaces } from './batch.js';
 import { worldMaterial, MAXL, MAXO } from './shader.js';
 import { Probes, LEVELS } from './probes.js';
 import { BUILT } from './index.js';
+import { PHONES, splitHandset } from './parts.js';
+import { LAYOUTS } from '../../../core/layouts.js';
 
 export const fileOf = (id, v) => (v ? `${id}-${v}` : id);
 export const hasWorld = (id, v) => BUILT.has(fileOf(id, v || ''));
@@ -121,6 +123,12 @@ export async function loadWorld(R, id, variant) {
   const inst = pk32(gpk, G.inst), IS = decodeLight(lpk, L.is), IP = decodeSH(lpk, L.ip);
   const ksurf = kit.map(g => surfaces(g, g.names, bank)), klists = new Map(), ksplit = new Batcher(0);
   let so = 0, po = 0; const dyn = [];
+  // the telephone beside the spot where calls are taken keeps its handset apart
+  const marks = LAYOUTS[id]?.marks || {}, spot = L.meta.call?.at || marks.phone || marks.phones; let hook = -1, hd = 2.5;
+  if (spot) for (let i = 0; i < inst.length / 13; i++) {
+    const d = Math.hypot(inst[i * 13 + 4] - spot[0], inst[i * 13 + 12] - spot[1]);
+    if (PHONES[G.kit[inst[i * 13]]] && d < hd) { hd = d; hook = i; }
+  }
   for (let i = 0; i < inst.length / 13; i++) {
     const ki = inst[i * 13], g = kit[ki], M = inst.subarray(i * 13 + 1, i * 13 + 13), x = G.ix[i] || {};
     let light;
@@ -135,6 +143,16 @@ export async function loadWorld(R, id, variant) {
     const lists = l => { const key = ki * 4 + l; if (!klists.has(key)) klists.set(key, ksplit.split(g, ksurf[ki], g.lods[l])); return klists.get(key); };
     const o = { M, light, tint: x.tint, glow: x.glow, grp: x.g || 0, at: [M[3], M[11]], lists: lists(lod) };
     if (x.anim || x.dyn || x.tag?.[0] === '#') { dyn.push({ g, S: ksurf[ki], o, x, name: G.kit[ki] }); continue; }
+    if (i === hook) {
+      const P = PHONES[G.kit[ki]], cut = splitHandset(g, g.lods[lod], P), b = new Batcher(0), handset = new THREE.Group();
+      B.add(g, ksurf[ki], cut.rest, 'vl', { ...o, lists: null });
+      b.add(g, ksurf[ki], cut.parts[0], 'vl', { ...o, lists: null });
+      for (const m of b.build(material)) handset.add(m);
+      W.static.add(handset);
+      const [cx, cy, cz] = P.cord, cord = new THREE.Vector3(M[0] * cx + M[1] * cy + M[2] * cz + M[3], M[4] * cx + M[5] * cy + M[6] * cz + M[7], M[8] * cx + M[9] * cy + M[10] * cz + M[11]);
+      W.phone = { handset, cord, steel: !!P.steel, tint: P.tint, rest: P.rest ? { y: M[7], r: P.rest } : null };
+      continue;
+    }
     B.add(g, ksurf[ki], g.lods[lod], 'vl', o);
     if (F) {
       // far off: coarsest models, and only one in `thin` of a dense scatter

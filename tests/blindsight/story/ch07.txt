@@ -1,0 +1,236 @@
+# 7 | Haunted | The first descent into Rorschach, where magnetism rewrites what each mind knows to be true.
+
+== scylla | Aboard Scylla
+set shuttle
+music tense
+play me
+cast ike ike c1 sit
+cast susan susan c2 sit
+cast bates bates c3 sit
+opt {"suits":1}
+file 152-155 | The Gang of Four | A surgically partitioned mind: Susan ("Mom"), Sascha, Michelle the synesthete, and Cruncher. They reject the old word "alter." Siri reflects that, to Earth, everyone aboard Theseus is one.
+file 155-157 | Descent kit | Heavily shielded suits, thrust pistols, two slaved grunts and an inflatable Faraday bell. Telemetry crawls through at a trickle.
+talk
+155 n:tense/tense | Sarasti stayed behind. The rest of us rode down in Scylla, packed in shielding like deep-sea divers.
+155 sascha:joy/brash excitement | Field work, Keeton! First contact!
+156 siri:curious/doubtful | You really think we'll get along?
+156 susan:hope/earnest | Maybe not at first. But we can work through it.
+! sfx thud
+157 bates:firm/commanding | Looks clear. I'm going in.
+end
+
+== first | First descent
+set rorschach a
+music rorschach
+play entry
+cast bates bates p1
+cast ike ike f1
+cast susan susan f2
+opt {"suits":1}
+file 158-160 | Induced effects | Intense magnetic fields conjure presences, dread and phantom movement from the temporal lobes. The same machinery once produced ghosts, abductions and vampires.
+talk
+158 bates:confused/slightly dazed, fighting it | Come on down. It's a little strange in here. Clock's ticking.
+158 n:dread/hushed | Not alive. Haunted. The walls crawled whenever I wasn't looking straight at them.
+end
+game dive first | Set up base camp
+pages 158-161
+cfg {"crew":["ike","susan","bates"],"tasks":[["bell","bell","Anchor the Faraday bell"],["plant","p2","Plant a magnetometer"],["plant","p3","Plant a second sensor"],["calm","susan","Reach Susan"],["calm","ike","Reach Szpindel"]],"surge":26,"fx":["ghost","warp"]}
+tip Hold to work. Shelter in the bell when a surge builds. Reach crewmates who falter and steady them.
+cue 0.05 159 n:tense/reciting like a charm | Energy artifacts. That's all they are.
+cue 0.3 159 bates:urgent/sharp | Another spike. Hang on!
+cue 0.55 159 susan:whisper/awed whisper | They're here.
+cue 0.7 160 susan:wonder/rapturous | They're beautiful. The whole structure is full of language.
+end
+talk
+160 ike:panic/terrified | I can't see! I'm blind!
+160 ike:urgent/desperate | Throw me something! Anything!
+end
+game blind catch | Blindsight
+pages 160-161
+cfg {"n":4}
+tip You see nothing. Trust the pull and reach where it leads.
+end
+talk
+161 n:surprise/astonished | He reached for it. He nearly caught it.
+! sfx inflate
+161 bates:urgent/commanding | Everyone in the bell!
+161 cruncher:panic/harsh and terrified | Get it off me! Get it off!
+end
+game hold cruncher | Haul Cruncher to the bell
+pages 161-162
+cfg {"time":8,"zone":0.28,"drift":1.1,"label":"Hold on","shove":1}
+tip Keep your grip against the struggle.
+cue 0.2 162 bates:firm/forceful | It's your leg, Cruncher!
+cue 0.6 162 cruncher:panic/horrified | It's not mine! It's dead!
+end
+talk
+! put bates bellout
+! put ike in1
+! put susan in2
+! put siri bell
+162 n:dread/chilled | Bates stayed outside. She had no more topology than a mannequin.
+162 dead:hollow/utterly empty | I'll stay out here. I'm already dead.
+162 dead:hollow/flat | Leave me. That's an order.
+! sfx seal
+end
+
+== tweak | A gift of happiness
+set studio
+music love
+play couch
+cast chelsea chelsea her
+file 162-164 | Transient Attitudinal Tweak | Chelsea's trade: reshaping attitudes with magnetic stimulation through a mesh cap. She calls it macramé.
+talk
+162-163 n:think/reflective | Someone had reached into my head before. Chelsea had been gentler about it.
+163 chelsea:tease/playful | Let me give you the gift of happiness. One little tweak, on the house.
+163 siri:dry/wary | Change one more synapse and I might become someone else.
+164 chelsea:warm/soothing | Close your eyes.
+end
+game tune memory | Follow the memory down
+pages 164-165
+cfg {"n":2,"mode":"memory","label":"Recall"}
+tip Drift toward the faint signal.
+end
+
+== kitchen | Burned butter
+set home
+music memory
+play door
+cast jim jim living
+cast helen helen living2
+opt {"eye":1.25}
+file 165-167 | The bottle | An over-the-counter bonding drug Helen had been giving her ten-year-old son in secret.
+talk
+165 n:tense/uneasy recollection | I was ten, home early. And for the first time, Dad was fighting back.
+165 jim:cold/low and icy | You don't force that on someone without their knowledge.
+166 helen:cross/defensive | He barely speaks to me! I'm only helping nature along.
+end
+explore Remember
+need bin | Look in the bin
+166 n:cold/numb | An empty bottle. A drug for strengthening the bond between mother and child.
+done
+then corner | Look around the corner
+166 jim:angry/controlled fury | You will never give that to my son again.
+! pose jim pull
+167 jim:menace/growling | I can stop you, if I have to.
+! pose jim idle
+167 n:bitter/hollow | Then they saw me. His face was unreadable. Hers was triumphant.
+done
+end
+
+== keep | Keep the memory
+set studio
+music grief
+play me
+cast chelsea chelsea her
+talk
+167 chelsea:sad/stricken | Oh God. I'm so sorry. We can take it away, if you want.
+168 n:tender/aching | I wanted her to hold me forever.
+168 siri:dry/quiet refusal | I don't think so. You know what they say about forgetting the past.
+end
+
+== bell | Inside the bell
+set rorschach a
+music dread
+play bell
+cast ike ike in1
+cast susan susan in2
+cast bates bates bellout
+opt {"suits":1,"bell":1}
+file 169-171 | Blindsight and Cotard's | In blindsight the brain guides action from images the conscious mind never sees. In Cotard's delusion a person is certain they are dead or do not exist.
+talk
+168-169 siri:tense/shaken | She meant it literally. Dead, right now.
+170 siri:confused/confused | How did you reach for that battery?
+170 ike:think/hurried | Blindsight. The brain sees, but you don't get access. The stem takes over.
+170 ike:urgent/calling out | Amanda! Can you hear me?
+170 dead:hollow/faint | No.
+171 susan:whisper/gently | What are you, Amanda?
+171 dead:hollow/empty | Nothing.
+171 susan:tense/careful | Then who are we talking to?
+171 dead:hollow/barely there | Something else. Not me.
+! wait 1.5
+! sfx seal
+172 bates:firm/brisk, as if nothing happened | All right, people. Break's over.
+172 siri:confused/hesitant | Do you exist?
+172 bates:cross/baffled | What kind of question is that?
+172 susan:firm/insistent | There was a pattern in those fields. Rorschach was talking.
+172 bates:dry/grim | Then maybe we can learn to talk back.
+172 susan:hope/softly | Maybe we can learn to listen.
+end
+game dive finish | Finish the survey and get out
+pages 172-173
+cfg {"crew":["ike","susan","bates"],"tasks":[["plant","p4","Plant the last sensor"],["scan","deep","Survey the deep passage"],["exit","entry","Return to Scylla"]],"surge":22,"dose":1.2,"fx":["ghost","warp","tilt"]}
+tip Watch your dose. Get everyone back to the exit.
+end
+talk
+173-174 n:weary/exhausted | We crawled back into our coffins. I went to sleep a dead man.
+! fade
+end
+
+== checkup | Afterimages
+set theseus rorschach
+music ship
+play pod1
+cast ike ike bio1
+cast susan susan bio2 sit
+file 174-179 | Aftereffects | Magnetic afterimages linger for days. The pods repair most radiation damage; a few tumors remain for later.
+file 180-182 | The existence gauge | Szpindel compares the sense of existing to a fuel gauge stuck on empty. He distrusts a defense network limited by its one human link.
+talk
+! fx ghost
+! sfx skitter
+174 n:fear/jolted | I woke to a gray, glistening arm with too many joints. It vanished before I could cry out.
+end
+explore Report to BioMed
+go bio | Find Szpindel in BioMed
+174 siri:tense/unsteady | You need to examine me.
+175 ike:joke/dry | Admitting it's the first step. Take a number.
+done
+end
+game room kluver | Reconstruct Susan's vision
+pages 175-176
+cfg {"n":5,"mode":"kluver"}
+tip Pick the shape that matches the pattern she saw.
+end
+talk
+176 susan:proud/triumphant | There! Tell me that's random noise.
+176 ike:sad/apologetic | It's a Klüver constant. Hardwired into every brain. That wasn't Rorschach talking.
+176 susan:sad/deflated | Oh.
+! move susan deck2
+178 siri:tense/uneasy | I saw jointed arms around a central mass. Here, on the ship.
+178 ike:weary/weary | Get used to it. These effects stick around.
+180 siri:confused/troubled | How could Bates believe she didn't exist?
+180 ike:think/serious | She didn't believe it. She knew it. The brain has gauges, and sometimes one sticks on empty.
+? Press him about Bates?
+* "You have a problem with her." ~ bio+10
+181 ike:tense/candid | I like her. I just don't want our guns held back by their weakest link.
+* Let it go ~ bates+5
+182 ike:dry/shrugging | Put it in your next postcard, commissar.
+end?
+end
+
+== ceasefire | Imagine you are a prisoner
+set cell
+music tense
+play me
+cast bates bates her
+file 182-188 | Bates's record | As a lieutenant, Bates negotiated a ceasefire with a major Realist faction by gambling on empathy. Attacks fell by 46 percent. She was nearly executed for it, then became a public hero.
+talk
+182-183 n:eerie/intimate | Imagine you are a prisoner of war. A Realist saboteur, finally caught.
+184 bates:solemn/grave | Two of your friends are dead. I'm sorry.
+184 rebel:bitter/hoarse defiance | I've got nothing to tell you.
+184 bates:firm/level | Then we need an arrangement.
+185 bates:think/candid | Maybe you're right to fear where the world's going. If we keep killing each other, we'll never find out.
+end
+game read ceasefire | Is this a trap?
+pages 185-186
+cfg {"who":["bates"],"tells":3}
+words Sets her weapon on the table | Meets your eyes | No guards at the door
+ask ? | What is Bates offering? | A genuine gesture of good faith | A softer interrogation | A trick to expose your cell
+end
+talk
+185 rebel:tense/wary | I could shoot you right here.
+185 bates:dry/unflinching | You could try. Waste of an opportunity.
+186 bates:firm/steady | The ones who killed your friends will answer for it. After that, we talk.
+186-187 n:think/appraising | She gambled on empathy as a strategy, and won a ceasefire. They nearly executed her for it.
+187-188 n:dread/ominous | You keep an eye on anyone whose finest hour was making peace with the enemy.
+end

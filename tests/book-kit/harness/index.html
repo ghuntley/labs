@@ -2,21 +2,40 @@
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{width:100%;height:100%;display:block}</style>
 <canvas id="c"></canvas>
 <script type="module">
-// harness/index.html?scene=../cast/demo.js&tier=high&gfx=webgl
+// harness/index.html?scene=./demo.js&tier=high&gfx=webgl[&env=studio][&look=reference][&embed=host|kit|post]
 // A demo module exports default async (engine, params, kit) => ({ update?(dt), shot?(name) }) .
 import * as THREE from '../runtime/three.js';
-import { createEngine } from '../runtime/core/engine.js';
+import { createEngine, attachEngine } from '../runtime/core/engine.js';
 const P = new URLSearchParams(location.search);
 window.KIT = { ready: false, error: null };
 try {
-  const engine = await createEngine({ canvas: document.getElementById('c'), tier: P.get('tier') || 'high', fixedStep: P.has('fixed'), base: new URL(P.get('base') || '../assets/', location.href).href });
+  const canvas = document.getElementById('c'), common = { tier: P.get('tier') || 'high', fixedStep: P.has('fixed'), base: new URL(P.get('base') || '../assets/', location.href).href };
+  let engine, host = null;
+  if (P.get('embed')) {
+    const GL = await import('../runtime/three.gl.js'), mode = P.get('embed');
+    host = new GL.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    host.setSize(innerWidth, innerHeight, false); host.toneMapping = THREE.ACESFilmicToneMapping; host.shadowMap.enabled = true;
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 500);
+    const kl = mode === 'kit' || mode === 'both'; if (!kl) {
+      const sun = new THREE.DirectionalLight(0xffffff, 3); sun.position.set(4, 8, 4.5); sun.castShadow = true;
+      Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 }); sun.shadow.mapSize.set(1024, 1024);
+      scene.add(sun, new THREE.HemisphereLight(0xbfd4ff, 0x403830, 1.2));
+    }
+    engine = await attachEngine({ ...common, renderer: host, scene, camera, lighting: kl ? 'kit' : 'host', post: mode === 'post' || mode === 'both' });
+    if (mode === 'post' || mode === 'both') host = null;
+  } else engine = await createEngine({ canvas, ...common, ...(P.get('look') ? { look: P.get('look') } : {}) });
   engine.resize(innerWidth, innerHeight, 1);
-  engine.scene.background = new THREE.Color(0.5, 0.55, 0.6);
+  if (P.get('env')) engine.setEnvironment(P.get('env')); else engine.scene.background = new THREE.Color(0.5, 0.55, 0.6);
   const demo = (await (await import(new URL(P.get('scene') || './demo.js', location.href).href)).default(engine, P, { THREE })) || {};
+  const draw = dt => { engine.render(dt); if (host) host.render(engine.scene, engine.camera); };
   Object.assign(window.KIT, { engine, demo, THREE,
-    step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { demo.update?.(dt); engine.render(dt); } },
-    async shot(name) { await demo.shot?.(name); },
-    async capture(type = 'image/jpeg') { if (engine.impl.capture) return engine.impl.capture(type); engine.render(0); return engine.renderer.domElement.toDataURL(type, 0.92); } });
+    step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { demo.update?.(dt); draw(dt); } },
+    async shot(name) { await demo.shot?.(name); engine.cut?.(); },
+    async capture(type = 'image/jpeg', opts = {}) {
+      if (host) { draw(0); return host.domElement.toDataURL(type, 0.92); }
+      if (engine.impl.capture) return engine.impl.capture(type, opts);
+      engine.render(0); return engine.renderer.domElement.toDataURL(type, 0.92);
+    } });
   window.KIT.step(1); window.KIT.ready = true;
   if (!P.has('fixed')) { let t = performance.now(); const loop = now => { window.KIT.step(1, Math.min(0.05, (now - t) / 1000)); t = now; requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
 } catch (e) { window.KIT.error = String(e.stack || e); console.error(e); }
