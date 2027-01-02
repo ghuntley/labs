@@ -1,5 +1,5 @@
 // HDR post chain (adapted from X-Wing Squadron): depth fog, occlusion, contact shadows, bounce light, volumetric light,
-// bloom, light shafts, depth of field and an ACES filmic grade.
+// bloom, light shafts, depth of field, an ACES filmic grade, and the videotape, infrared and other channels of g.post.
 import * as THREE from './three.js';
 import { COMMON, FSQ_VERT } from './glsl.js';
 import { noiseTexture } from './materials.js';
@@ -245,14 +245,22 @@ export class Post {
       uFog: U(new THREE.Vector4(0.5, 0.5, 0.5, 0)), uFogSun: U(new THREE.Vector4(0, 0, 0, 0.02)), uFogP: U(new THREE.Vector4(0, 1, 0, 0)),
       uFx3: U(new THREE.Vector4(0, 0, 0, 0)), // videotape, infrared, desaturate, whiteout
       uDof: U(new THREE.Vector3(10, 0, 0)), uShift: U(0), // uDof: focus distance, strength, 1 when only the distance softens
+      uFilm: U(new THREE.Vector4(0.3, 0, 0, 0)), // halation, diffusion, blur reach in metres (0 = far only), vibrance
+      uFx4: U(new THREE.Vector4(0, 0, 0, -1)), // sepia, plain desaturation, heat shimmer, 1 when these are fed directly
+      uFx5: U(new THREE.Vector4(0, 0, 0, 0)), // extra aberration, extra exposure flash, extra bloom, speed streaks
+      uTintFx: U(new THREE.Vector4(1, 1, 1, 0)), // coloured wash from effects
+      uRoomLo: U(new THREE.Vector4()), uRoomHi: U(new THREE.Vector4()), // interior box; w: corner shade, falloff toward the ceiling
+      uShock: U([0, 1, 2].map(() => new THREE.Vector4())), // screen x, y, radius, strength
+      tNoise: this.air.tNoise,
     };
     const defs = {};
-    if (q.bloom) defs.BLOOM = 1; if (q.ao) defs.AO = 1; if (q.rays || q.vol) defs.RAYS = 1; if (this.giRT) defs.GI = 1; if (!q.vol && q.lights) defs.HAZE = 1; defs.DOFN = q.dof > 1 ? 14 : q.dof ? 8 : 5; if (q.flare) defs.FLARE = 1; if (q.blur) defs.BLUR = 1; if (q.dof || q.lights) defs.DOF = 1;
+    if (q.bloom) defs.BLOOM = 1; if (q.ao) defs.AO = 1; if (q.rays || q.vol) defs.RAYS = 1; if (this.giRT) defs.GI = 1; if (!q.vol && q.lights) defs.HAZE = 1; defs.DOFN = q.dof > 1 ? 14 : q.dof ? 8 : 5; if (q.flare) defs.FLARE = 1; defs.BLURN = q.blur ? 8 : 5; if (q.bloom) defs.FILM = 1; if (q.dof || q.lights) defs.DOF = 1;
     this.comp = pass(DEPTH + (!q.vol && q.lights ? LAMPS(NL) : '') + `
       uniform sampler2D tSrc, tBloom, tAO, tRays, tStreak, tGI; uniform vec3 uGI;
       uniform float uExp,uBloom,uTime,uAsp; uniform vec2 uPx;
       uniform vec4 uSun,uLook,uFx,uFx2; uniform vec3 uSunCol,uLift,uGain,uShadowTint,uHighTint,uFlashCol;
       uniform mat4 uCamW; uniform vec3 uCamP,uSunD; uniform vec4 uFog,uFogSun,uFogP; uniform vec3 uDof; uniform float uShift; uniform vec4 uFx3;
+      uniform vec4 uFilm,uFx4,uFx5,uTintFx,uRoomLo,uRoomHi; uniform vec4 uShock[3]; uniform sampler2D tNoise;
       vec3 fogged(vec3 c, vec2 uv){
         if (uFog.a<=0.) return c;
         float d=texture2D(tDepth,uv).x;
@@ -285,26 +293,29 @@ export class Post {
       vec3 ghost(vec2 uv, vec2 c, float r, vec3 col){ float d=length((uv-c)*vec2(uAsp,1.)); return col*(smoothstep(r,r*.8,d)*.5+smoothstep(r*.6,r,d)*smoothstep(r*1.05,r,d)*.6); }
       void main(){
         vec2 uv=vUv; vec2 cc=uv-.5; float r2=dot(cc,cc);
-        if(uFx3.x>0.){ float band=smoothstep(.08,0.,abs(fract(uv.y-uTime*.35)-.5)); uv.x+=(hash12(vec2(floor(uv.y*240.),floor(uTime*30.)))-.5)*(.004+.03*band)*uFx3.x; }
-        vec3 c;
-        #ifdef FLARE
-        vec2 ca=cc*r2*uFx2.x*8.;
-        c=texture2D(tSrc,uv).rgb;
-        if(dot(ca,ca)>1e-9){ vec3 cr=texture2D(tSrc,uv-ca).rgb, cb=texture2D(tSrc,uv+ca).rgb;
-          c=vec3(clamp(cr.r,c.r*.8,c.r*1.25+.01),c.g,clamp(cb.b,c.b*.8,c.b*1.25+.01)); }
-        #else
-        c=texture2D(tSrc,uv).rgb;
+        for(int i=0;i<3;i++){ vec4 S=uShock[i]; if(S.w<=0.) continue;
+          vec2 o=(uv-S.xy)*vec2(uAsp,1.); float l=length(o)+1e-4; float w=(l-S.z)/(.03+S.z*.25);
+          uv-=o/l*vec2(1./uAsp,1.)*exp(-w*w)*w*S.w; }
+        if(uFx4.z>0.){ vec2 n=texture2D(tNoise,vec2(uv.x*uAsp*1.5,uv.y*2.-uTime*.25)).rg-.5; uv+=n*.006*uFx4.z*smoothstep(.75,.35,uv.y); }
+        float warp=uFx2.y;
+        if(warp>0.) uv=mix(uv,.5+cc*(1.-warp*1.2*(1.-r2*2.)),1.);
+        vec3 c=texture2D(tSrc,uv).rgb;
+        float caK=uFx2.x*8.+uFx5.x+warp*.12;
+        #ifndef FLARE
+        caK=uFx5.x+warp*.12;
         #endif
-        #ifdef BLUR
-        float bl=uFx.x+uFx2.y;
+        vec2 ca=cc*r2*caK;
+        if(dot(ca,ca)>1e-9){ vec3 cr=texture2D(tSrc,uv-ca).rgb, cb=texture2D(tSrc,uv+ca).rgb;
+          c = caK>.01 ? vec3(cr.r,c.g,cb.b) : vec3(clamp(cr.r,c.r*.8,c.r*1.25+.01),c.g,clamp(cb.b,c.b*.8,c.b*1.25+.01)); }
+        float bl=uFx.x+warp*1.4;
         if (bl>.001){
           float d=texture2D(tDepth,uv).x; float z=linZ(d);
-          float k=bl*smoothstep(.02,.3,r2)*smoothstep(12.,40.,z);
+          float reach=uFilm.z>0.?uFilm.z:12.;
+          float k=bl*smoothstep(.015,.3,r2)*smoothstep(reach,reach*3.,z);
           if (k>.001){ vec3 acc=c; float j=ign(gl_FragCoord.xy);
-            for(int i=1;i<8;i++){ vec2 s=uv-cc*k*(float(i)+j)/8.; acc+=min(texture2D(tSrc,s).rgb,30.); }
-            c=acc/8.; }
+            for(int i=1;i<BLURN;i++){ vec2 s=uv-cc*k*(float(i)+j)/float(BLURN); acc+=min(texture2D(tSrc,s).rgb,30.); }
+            c=acc/float(BLURN); }
         }
-        #endif
         #ifdef DOF
         if (uDof.y>.001){
           float z=linZ(texture2D(tDepth,uv).x);
@@ -333,6 +344,22 @@ export class Post {
         c+=bounce;
         #endif
         #endif
+        if (uRoomLo.w>0.||uRoomHi.w>0.){
+          // shade where the walls of a room meet floor and ceiling, and light falling away overhead
+          float d=texture2D(tDepth,uv).x;
+          if (d<.99999){
+            vec3 w=uCamP+mat3(uCamW)*(vdir(uv)*linZ(d));
+            vec3 lo=w-uRoomLo.xyz, hi=uRoomHi.xyz-w, ext=uRoomHi.xyz-uRoomLo.xyz;
+            vec3 m=min(lo,hi); float inside=step(-.5,min(m.x,min(m.y,m.z)));
+            float reach=clamp(min(ext.x,min(ext.y,ext.z))*.35,.4,2.5);
+            vec3 k=1.-smoothstep(vec3(0.),vec3(reach),max(m,0.));
+            float second=max(min(k.x,k.y),min(max(k.x,k.y),k.z)); // nearness to two faces at once
+            float occ=1.-second*second*uRoomLo.w;
+            float fall=1.-uRoomHi.w*smoothstep(.5,1.,lo.y/max(ext.y,.1));
+            float keep=smoothstep(.8,2.5,max(c.r,max(c.g,c.b)));
+            c*=mix(1.,occ*fall,inside*(1.-keep));
+          }
+        }
         c=fogged(c,uv);
         #ifdef HAZE
         if (uGI.z>0.){ float d=texture2D(tDepth,uv).x; vec3 vp=vdir(uv)*linZ(d);
@@ -340,7 +367,10 @@ export class Post {
         #endif
         if (uShift>0.){ float l=luma(c); c=mix(c, vec3(l)*vec3(1.15,.95,.7)+vec3(.02,.01,0.), uShift*.75); }
         #ifdef BLOOM
-        c+=texture2D(tBloom,uv).rgb*uBloom;
+        vec3 bloom=texture2D(tBloom,uv).rgb;
+        c+=bloom*(uBloom+uFx5.z);
+        // halation: the warm fringe film stock throws around hard highlights
+        c+=max(luma(texture2D(tStreak,uv).rgb)-.15,0.)*vec3(1.,.32,.12)*uFilm.x*.05;
         #ifdef FLARE
         if (uFx2.z>0.){ vec3 s=vec3(0.);
           for(int i=-6;i<=6;i++){ float f=float(i); s+=max(texture2D(tStreak,uv+vec2(f*.018,0)).rgb-1.5,0.)*exp(-abs(f)*.35); }
@@ -356,9 +386,9 @@ export class Post {
           if (vis>0.){
             vec2 sp=uSun.xy; vec2 ax=vec2(.5)-sp; vec2 d=(uv-sp)*vec2(uAsp,1.);
             float dl=length(d);
-            vec3 f=uSunCol*(exp(-dl*5.)*.25+exp(-dl*22.)*.6);
+            vec3 f=uSunCol*(exp(-dl*6.)*.14+exp(-dl*24.)*.45);
             f+=vec3(.5,.7,1.)*exp(-abs(d.y)*90.)*exp(-abs(d.x)*2.2)*.5;
-            float ang=atan(d.y,d.x); f+=uSunCol*pow(.5+.5*sin(ang*6.+.3),24.)*exp(-dl*7.)*.25;
+            float ang=atan(d.y,d.x); f+=uSunCol*pow(.5+.5*sin(ang*6.+.3),40.)*exp(-dl*9.)*.16;
             f+=ghost(uv,sp+ax*.55,.05,vec3(.3,.5,1.)*.05);
             f+=ghost(uv,sp+ax*.9,.09,vec3(.4,1.,.6)*.025);
             f+=ghost(uv,sp+ax*1.35,.035,vec3(1.,.6,.3)*.07);
@@ -368,32 +398,112 @@ export class Post {
           }
         }
         #endif
+        if(uFx5.w>0.){ // speed lines rushing out from the vanishing point
+          vec2 q=cc*vec2(uAsp,1.); float a=atan(q.y,q.x)/6.2832+.5; float l=length(q);
+          float id=floor(a*180.); float h=hash12(vec2(id,3.));
+          float run=fract(l*1.2-uTime*(1.5+h*2.)+h*7.);
+          float line=step(.82,h)*smoothstep(.5,.0,abs(fract(a*180.)-.5))*smoothstep(0.,.1,run)*smoothstep(.5,.1,run);
+          c+=vec3(.8,.9,1.)*line*smoothstep(.3,.8,l)*uFx5.w*.5;
+        }
         c*=uExp;
         // a flash mostly lifts exposure, so black space doesn't turn grey
-        c=c*(1.+uFlashCol*uFx.z*5.)+uFlashCol*vec3(1.,.8,.6)*uFx.z*.08;
+        float fl=uFx.z+uFx5.y;
+        c=c*(1.+uFlashCol*fl*5.)+uFlashCol*vec3(1.,.8,.6)*fl*.08;
+        if(uTintFx.w>0.) c=mix(c,c*uTintFx.rgb+uTintFx.rgb*.01,uTintFx.w);
         // grade in scene light
         float L=luma(c);
         c*=mix(uShadowTint,uHighTint,smoothstep(.02,1.2,L));
         c*=uGain;
-        c=mix(vec3(luma(c)),c,uLook.x); c=max(c,0.);
+        float hdrL=luma(c);
+        c=mix(vec3(hdrL),c,uLook.x); c=max(c,0.);
         c=aces(c);
         // vignette
         float vg=smoothstep(.85,.15,length(cc*vec2(1.,.85))*1.1);
         c*=mix(1.,vg,uLook.z);
         // damage pulse at the edges
-        c=mix(c,vec3(.5,.02,.01),sat(uFx.y*smoothstep(.08,.5,r2)));
+        if(uFx.y>0.){ float edge=smoothstep(.06,.45,r2); c=mix(c,vec3(luma(c)),sat(uFx.y)*.35); c=mix(c,vec3(.55,.03,.015),sat(uFx.y*edge*1.1)); }
         c=toSRGB(c);
         c=sat3((c-.5)*uLook.y+.5);
         c=uLift+c*(1.-uLift);
-        float gr=(hash12(gl_FragCoord.xy+fract(uTime)*311.)-.5)*uLook.w;
-        c+=gr*(1.-abs(luma(c)*2.-1.)*.6);
-        if(uFx3.x>0.){ float l=luma(c); float band=smoothstep(.06,0.,abs(fract(vUv.y-uTime*.35)-.5));
-          vec3 t=mix(vec3(l),c,.75)*(.9+.1*sin(vUv.y*900.))+band*hash12(gl_FragCoord.xy+uTime)*.35; t.r+=.03; c=mix(c,t,sat(uFx3.x)); }
-        if(uFx3.y>0.){ float l=sat(luma(c)*1.6+.08); c=mix(c,vec3(l*1.25,l*.22,l*.12)*(.92+.08*sin(vUv.y*700.)),uFx3.y); }
-        c=mix(c,vec3(luma(c)),uFx3.z); c=mix(c,vec3(1.),uFx3.w);
+        // film grain: clumped a little, strongest in the mid tones, renewed 24 times a second
+        float fr=floor(uTime*24.);
+        vec2 gp=gl_FragCoord.xy;
+        float gr=(hash12(gp+mod(fr,97.)*31.7)+hash12(floor(gp*.5)+mod(fr,89.)*17.3)-1.)*uLook.w;
+        float gl=luma(c);
+        c+=gr*(.35+.65*(1.-abs(gl*2.-1.)));
+        if(uFx3.y>0.){
+          // infrared: the red scope of the cockpit. Depth and edges keep dark places readable.
+          float d=texture2D(tDepth,uv).x; float z=linZ(d);
+          float zx=linZ(texture2D(tDepth,uv+vec2(uPx.x*1.5,0.)).x), zy=linZ(texture2D(tDepth,uv+vec2(0.,uPx.y*1.5)).x);
+          float edge=sat((abs(zx-z)+abs(zy-z))/z*6.-.15);
+          float near=d>=.99999?0.:exp(-z/max(uDof.x*6.,40.));
+          float heat=sat(pow(sat(hdrL*1.6),.6)*.75+near*.3+edge*.35+smoothstep(1.,4.,hdrL)*.5);
+          vec3 t=mix(vec3(.05,0.,.005),vec3(.62,.04,.03),smoothstep(0.,.45,heat));
+          t=mix(t,vec3(1.,.36,.26),smoothstep(.4,.8,heat));
+          t=mix(t,vec3(1.,.86,.78),smoothstep(.8,1.,heat));
+          t*=.9+.1*sin(vUv.y/uPx.y*1.6);
+          t+=(hash12(gp+fract(uTime)*91.)-.5)*.06*vec3(1.,.4,.3);
+          t*=1.-.5*smoothstep(.15,.5,r2);
+          c=mix(c,t,sat(uFx3.y));
+        }
+        bool fed=uFx4.w>0.;
+        float desat=fed?uFx4.y:uFx3.z;
+        if(desat>0.){ float l=luma(c); c=mix(c,vec3(l),sat(desat)); }
+        if(fed&&uFx4.x>0.){
+          float l=luma(c); l=mix(l,l*l*(3.-2.*l),.5);
+          vec3 s=mix(vec3(.13,.08,.04),vec3(.62,.46,.3),smoothstep(0.,.55,l)); s=mix(s,vec3(1.,.93,.8),smoothstep(.5,1.,l));
+          s*=1.-.45*smoothstep(.1,.5,r2); s*=.97+.03*hash12(vec2(fr,1.));
+          c=mix(c,s,sat(uFx4.x));
+        }
+        if(uFx3.w>0.){ float w=sat(uFx3.w); c=mix(c*(1.+w*1.5),vec3(1.,.99,.97),w*w*(3.-2.*w)); c=min(c,1.); }
         c*=1.-uFx.w;
         gl_FragColor=vec4(c,luma(c));
       }`, this.grade, { defines: defs });
+
+    // Videotape: soft luma with ringing, smeared and delayed chroma, wobbling lines, tracking tears and head-switching noise.
+    this.tape = pass(`
+      uniform sampler2D tSrc; uniform vec2 uPx; uniform float uK, uTime, uAsp;
+      vec3 yiq(vec3 c){ return mat3(.299,.596,.211,.587,-.274,-.523,.114,-.322,.312)*c; }
+      vec3 rgb(vec3 c){ return mat3(1.,1.,1.,.956,-.272,-1.106,.621,-.647,1.703)*c; }
+      void main(){
+        float k=sat(uK), t=uTime, fr=floor(t*30.);
+        float lines=240.; float ln=floor(vUv.y*lines);
+        vec2 uv=vUv;
+        // a tracking band rolls through when the tape is abused
+        float roll=fract(t*.23);
+        float band=smoothstep(.07,0.,abs(vUv.y-(1.-roll)))*smoothstep(.15,.7,k);
+        float band2=smoothstep(.025,0.,abs(vUv.y-fract(1.4-roll*1.7)))*smoothstep(.5,1.,k);
+        float head=smoothstep(.035,0.,vUv.y);
+        float jit=(hash12(vec2(ln,fr))-.5)*.0016 + sin(vUv.y*9.+t*3.)*.0007;
+        jit+=(hash12(vec2(ln,fr+7.))-.5)*.05*(band+band2);
+        jit+=head*.03*(.5+.5*sin(t*20.+ln));
+        jit+=smoothstep(.97,1.,vUv.y)*.006; // flagging at the top
+        uv.x+=jit*k;
+        float px=1./420.;
+        float y0=yiq(texture2D(tSrc,uv).rgb).x;
+        float yl=yiq(texture2D(tSrc,uv-vec2(px,0.)).rgb).x, yr=yiq(texture2D(tSrc,uv+vec2(px,0.)).rgb).x;
+        float yw=yiq(texture2D(tSrc,uv-vec2(px*3.,0.)).rgb).x;
+        float Y=(y0*.5+(yl+yr)*.25); Y+=(Y-yw)*.35; // edge ringing
+        vec2 iq=vec2(0.);
+        for(int i=0;i<6;i++){ iq+=yiq(texture2D(tSrc,uv-vec2((float(i)*1.6+1.)*px,0.)).rgb).yz; }
+        iq/=6.;
+        iq*=.85; iq+=(vec2(hash12(vec2(floor(uv.x*60.),ln+fr*3.)),hash12(vec2(floor(uv.x*50.)+9.,ln+fr)))-.5)*.05;
+        Y+=(hash12(vec2(floor(uv.x*400.),ln+fr*11.))-.5)*.07;
+        // dropouts
+        float seg=floor(uv.x*12.+hash12(vec2(ln,fr))*5.);
+        float drop=step(.9985-k*.002,hash12(vec2(seg+ln*13.,fr)));
+        Y+=drop*.5;
+        float snow=hash12(vec2(floor(uv.x*300.),ln*1.7+fr*5.));
+        Y=mix(Y,snow,sat((band+band2)*.75*step(.35,snow)));
+        Y=mix(Y,snow*.6,head*.6);
+        Y=.04+Y*.95;
+        vec3 o=sat3(rgb(vec3(Y,iq)));
+        o*=vec3(1.03,1.,.97);
+        o*=.93+.07*sin(vUv.y*lines*6.2832);
+        vec2 cc=vUv-.5; o*=1.-.35*smoothstep(.12,.5,dot(cc,cc));
+        vec3 src=texture2D(tSrc,vUv).rgb;
+        gl_FragColor=vec4(mix(src,o,smoothstep(0.,.35,k)),1.);
+      }`, { tSrc: U(this.ldr.texture), uPx: U(new THREE.Vector2()), uK: U(0), uTime: this.grade.uTime, uAsp: this.grade.uAsp });
 
     this.fxaa = pass(`
       uniform sampler2D tSrc; uniform vec2 uPx; uniform float uSharp; uniform float uOn;
@@ -482,13 +592,15 @@ export class Post {
       g.tRays.value = this.volRT[1].texture;
     }
     const dof = g.uDof.value.y; if (this.eased && g.uDof.value.z > 0.5) g.uDof.value.y = 0;
-    if (this.q.fxaa === false) { this.draw(this.comp, null); g.uDof.value.y = dof; return; }
+    const tape = g.uFx3.value.x;
+    if (this.q.fxaa === false && tape <= 0) { this.draw(this.comp, null); g.uDof.value.y = dof; return; }
     this.draw(this.comp, this.ldr); g.uDof.value.y = dof;
+    if (tape > 0) { this.tape.uniforms.uK.value = tape; this.draw(this.tape, null); return; }
     this.draw(this.fxaa, null);
   }
 
   dispose() {
     for (const t of [this.scene, this.ldr, ...this.mips, ...(this.aoRT || []), ...(this.giRT || []), ...(this.volRT || []), this.rayRT]) t?.dispose();
-    for (const m of [this.down, this.up, this.ao, this.aoBlur, this.softBlur, this.gi, this.vol, this.rays, this.comp, this.fxaa]) m.dispose();
+    for (const m of [this.down, this.up, this.ao, this.aoBlur, this.softBlur, this.gi, this.vol, this.rays, this.comp, this.fxaa, this.tape]) m.dispose();
   }
 }
