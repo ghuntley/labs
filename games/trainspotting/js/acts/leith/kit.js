@@ -67,7 +67,7 @@ const FORM_HEAD = { prone: [0.62, 0.42], proneAim: [0.62, 0.4], proneLook: [0.62
 export function headOf(g, who) {
   const p = g.who(who); if (!p) return g.point(who);
   if (p.form && FORM_HEAD[p.form]) { const [f, h] = FORM_HEAD[p.form]; return { x: p.x + Math.sin(p.ry) * f, y: p.y + p.dy + h, z: p.z + Math.cos(p.ry) * f }; }
-  const a = p.anim, [f, h] = /fall/.test(a) ? [-1.1, 0.25] : /lie|sleep|sprawl/.test(a) ? [-0.68, 0.25] : /recline|bonnet/.test(a) ? [-0.28, 0.9] : /sitGround/.test(a) ? [0.15, 0.88] : /kneelUp/.test(a) ? [0, 1.25] : /kneel|crouch/.test(a) ? [0.3, 1.0] : /sit|slump|drive/.test(a) ? [0, 1.3] : [0, 1.62];
+  const a = p.anim, [f, h] = /fall/.test(a) ? [-1.1, 0.25] : a === 'lieFront' ? [0.47, 0.55] : /lie|sleep|sprawl/.test(a) ? [-0.68, 0.25] : /recline|bonnet/.test(a) ? [-0.28, 0.9] : /sitGround/.test(a) ? [0.15, 0.88] : /kneelUp/.test(a) ? [0, 1.25] : /kneel|crouch/.test(a) ? [0.3, 1.0] : /sit|slump|drive/.test(a) ? [0, 1.3] : [0, 1.62];
   return { x: p.x + Math.sin(p.ry) * f, y: p.y + p.dy + h * p.scale, z: p.z + Math.cos(p.ry) * f };
 }
 // A fixed shot on someone from `a` radians round from their facing.
@@ -281,11 +281,11 @@ function guessHead(p) {
 function lens(g) {
   if (g.lensOn?.sc === g.sc && g.draws.includes(g.lensOn)) return;
   g.lensOn = g.gfx(kit => {
-    const v = new kit.THREE.Vector3(); let seen = -1;
+    const v = new kit.THREE.Vector3(); let seen = -1, lastL = null;
     const real = p => { const f = kit.figure(p.id); if (!f?.bonePos || p.animal) return guessHead(p); f.bonePos('head', v); return { x: v.x, y: v.y + 0.08, z: v.z }; };
     return { update(dt) {
-      const C = g.camState, L = C?.lens; if (!L) return;
-      const fresh = seen !== g.camN; seen = g.camN;
+      const C = g.camState?.lens ? g.camState : g.camState?.sub?.(), L = C?.lens; if (!L) return;
+      const fresh = seen !== g.camN || L !== lastL; seen = g.camN; lastL = L;
       const now = L.who.map(real);
       if (fresh || !L.cur) L.cur = now; else L.cur = L.cur.map((c, i) => ({ x: damp(c.x, now[i].x, L.k, dt), y: damp(c.y, now[i].y, L.k, dt), z: damp(c.z, now[i].z, L.k, dt) }));
       L.lay(L.cur);
@@ -294,16 +294,16 @@ function lens(g) {
         const p = g.cast[id]; if (p.hidden || L.who.includes(p)) continue;
         const fx = C.at[0] - C.pos[0], fz = C.at[2] - C.pos[2], n = Math.hypot(fx, fz) || 1, h = real(p), px = h.x - C.pos[0], pz = h.z - C.pos[2];
         const t = (px * fx + pz * fz) / n, off = Math.abs(px * fz - pz * fx) / n;
-        if (t > -0.5 && t < n - 0.35 && off < 0.3 + Math.max(0, t) * L.clear && h.y > C.pos[1] - 0.9) { const f = kit.figure(id); if (f) f.root.visible = false; }
+        if (t > -0.5 && t < n - 0.35 + L.deep && off < 0.3 + Math.max(0, t) * L.clear && h.y > C.pos[1] - 0.9) { const f = kit.figure(id); if (f) f.root.visible = false; }
       }
     } };
   });
   g.lensOn.sc = g.sc;
 }
-function framed(g, who, lay, { push = 0.06, dur = 10, dof = 0.5, k = 2.5, clear = 0.55, roll, blend, hide } = {}) {
+function framed(g, who, lay, { push = 0.06, dur = 10, dof = 0.5, k = 2.5, clear = 0.55, roll, blend, hide, alone = false } = {}) {
   lens(g);
   const C = { mode: 'shot', pos: [0, 0, 0], at: [0, 0, 0], to: [0, 0, 0], atTo: [0, 0, 0], fov: 40, dur, dof, roll, blend };
-  C.lens = { who, k, clear, hide: hide && hide.map(h => g.who(h)?.id || h), lay: H => { const r = lay(H); for (let i = 0; i < 3; i++) { C.pos[i] = r.pos[i]; C.at[i] = C.atTo[i] = r.at[i]; C.to[i] = r.pos[i] + (r.at[i] - r.pos[i]) * push; } C.fov = C.fovTo = r.fov; } };
+  C.lens = { who, k, clear, deep: alone ? 1.2 : 0, hide: hide && hide.map(h => g.who(h)?.id || h), lay: H => { const r = lay(H); for (let i = 0; i < 3; i++) { C.pos[i] = r.pos[i]; C.at[i] = C.atTo[i] = r.at[i]; C.to[i] = r.pos[i] + (r.at[i] - r.pos[i]) * push; } C.fov = C.fovTo = r.fov; } };
   C.lens.lay(who.map(guessHead));
   return C;
 }
@@ -316,7 +316,8 @@ function fit(g, c, ang, d, fov, free) {
 const roof = (g, y, c) => g.w.indoor ? clamp(y, 0.15, g.w.ceil - 0.15) : Math.max(y, g.w.height(c.x, c.z) + 0.15);
 // A single on someone, `a` round from their facing (or from the world's +Z with `abs`, or from a fixed `from` point).
 // `size` is the height of the frame in metres at the subject; the eyes sit a little above the middle.
-// Anyone else standing between the lens and the subject is left out of the shot unless `clear` is 0.
+// Anyone else standing between the lens and the subject is left out of the shot unless `clear` is 0; `alone` leaves out neighbours too.
+// A game's own camera can use one of these shots by giving `sub: () => shot` alongside its `fn`.
 export function single(g, who, { a = 0.4, d = 1.5, h = 0, size = 0.95, abs = false, from = null, side = 0, drop = 0.16, free = false, ...o } = {}) {
   const p = g.who(who), ang0 = (abs ? 0 : p.ry) + a;
   return framed(g, [p], ([c]) => {

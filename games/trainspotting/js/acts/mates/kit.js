@@ -22,7 +22,13 @@ export const M = {
   // building a tirade
   rantPickSec: 9, rantWindowSec: 0.22, rantPerfectSec: 0.09, rantLeadSec: 1.5, rantBeatGapSec: 1.15, rantGain: 0.04, rantLoss: 0.05, rantQuick: 0.04,
   // the train
-  trainMps: 11, trainPullSec: 9,
+  trainMps: 11, trainPullSec: 5,
+  // pointing out the sights from the carriage window
+  sightPassSec: 3.2, sightZone: 0.24, sightHoldSec: 1.2, sightGapSec: 0.4,
+  // mustering Tommy's enthusiasm
+  rallyFillPerSec: 0.8, rallyZone: 0.3, rallyWaitSec: 6,
+  // the camera over the stragglers
+  herdCamM: 9, herdCamMaxM: 16, herdCamUp: 0.6, herdCamBias: 0.55, herdCamFov: 52,
   // shoplifting while Spud makes a scene
   liftLures: 3, liftLureSec: 7, liftCoolSec: 4, liftVolunteerSec: 14,
   // going through Mum and Dad's drawers

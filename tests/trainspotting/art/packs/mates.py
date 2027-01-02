@@ -687,3 +687,21 @@ def n_smash(m):
     for i in range(n):
         (ax, ay), (bx_, by) = P[i], P[(i + 1) % n]; d = r.uniform(.6, .9)
         m.face([(ax * 1.03, ay * 1.05, .003), (bx_ * 1.03, by * 1.05, .003), ((ax + bx_) / 2 * d, (ay + by) / 2 * d, .003)], (0, 0, 1))
+
+
+@held
+def n_gangway(m):
+    """The pleated gangway and couplings between two carriages, running along Z. Origin on the rail head."""
+    m.m('rubber', '#3a3a3c')
+    n = 12
+    for i in range(n):
+        z = -.6 + i * 1.2 / n; e = .05 if i % 2 else 0
+        m.box(-.62 - e, 1.2, z, .62 + e, 3.35 + e, z + 1.2 / n, bev=-1)
+    m.m('metal', '#55585c')
+    for z in (-.04,): m.box(-.72, 1.15, z, .72, 3.45, z + .08, bev=-1)
+    m.box(-.5, 1.12, -.6, .5, 1.2, .6, bev=-1)
+    m.m('metal', '#2e2e30'); m.rod((0, 1.0, -.6), (0, 1.0, .6), .07, 8); m.cbox(0, .9, 0, .3, .22, .25)
+    for s in (-1, 1):
+        for k, c in enumerate(('#1c1c1c', '#8a1c18', '#c8a020')):
+            m.m('rubber', c); x = s * (.85 + k * .1)
+            m.tube(spline([(x, 1.6 - k * .15, -.55), (x * 1.05, 1.15 - k * .1, 0), (x, 1.6 - k * .15, .55)], 5), .018, 5)
