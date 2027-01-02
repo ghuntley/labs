@@ -12,26 +12,20 @@ TREES = [(-22, -12), (-23, 4), (-22, 13), (22, -12), (23, -3), (23, 6), (22, 14)
 TABLES = [(17.5, -9), (18, 0), (17.5, 9), (-17.5, 10)]
 CAND = [(-6.2, -17.5), (6.2, -17.5), (-13, -19), (13, -19), (-20, -19), (20, -19)]
 
-stone = M('stone_castle', '#b9ad9c', grime=0.25)
-trim = M('plaster', '#cdbfa8', tag='trim', grime=0.25, wear=0.3)
-trim2 = M('sandstone', '#a89a88', scale=0.6, pom=0.01)
-pave = M('tile_floor', '#8e8478', scale=1.5, rough=0.42, macro=0.6)
-step = M('marble', '#b8ab98', rough=0.4, seam=0)
-roof = M('roof_slate', '#4c5c84')
+stone = M('stone_castle', '#8e8478', tag='wall', grime=0.3)
+trim = M('plaster', '#a39888', tag='trim', grime=0.25, wear=0.3)
+trim2 = M('sandstone', '#857a6e', tag='trim2', scale=0.6, pom=0.01)
+step = M('plaster_rough', '#6e665e', tag='step', rough=0.6, seam=1.6, grime=0.1, wear=0.25, macro=0.3)
+roof = M('roof_slate', '#3e4a68')
 wood = M('wood_dark')
 gold = P.gold()
 win = P.painted('window', 0.3, emit=1.6, kind='glass', tag='win')
 darkwin = M('glass', '#1a2030', opacity=1.0, rough=0.1)
-ivy = '#5f8a3c'
+ivy = '#4f7034'
 
-# ------------------------------------------------------------------ ground
-with K.group('floor', noshadow=True):
-    med = K.tex('medallion', f'{P.TEX}/medallion.png', f'{P.TEX}/medallion_r.png', 0.0, height=f'{P.TEX}/medallion_h.png', pom=0.006, strength=0.004, kind='stone', wear=0.1, grime=0.1, macro=0.1, noEdges=True)
-    K.disc(med, 0, 0.0, 0, 11, 96, uvfit=True)
-    K.floor(pave, K.rect(-40, -34, 40, 40), 0, 0, holes=[K.circle(11, 96)])
-    K.disc(trim2, 0, 0.004, 0, 11.5, 96, r0=11)
-    inlay = M('marble', '#6e625a', rough=0.45, seam=0)
-    K.disc(inlay, 0, 0.004, 0, 11.75, 96, r0=11.5); K.disc(inlay, 0, 0.004, 0, 14.2, 96, r0=14)
+# The paving itself is drawn by view/paving.js; only the ground beyond the hedges is modelled.
+with K.group('ground', noshadow=True):
+    K.floor(M('grass', '#3a4a2a', noEdges=True), K.rect(-60, 25, 60, 70), -0.02, -0.02)
 
 # ------------------------------------------------------------------ stairs and terrace
 N_ST = 16
@@ -101,8 +95,8 @@ with at(0, 0, FZ):
     # porch mass
     prism(stone, [(-5.6, TOP), (5.6, TOP), (5.6, TOP + 9.6), (0, TOP + 10.6), (-5.6, TOP + 9.6)], 0, 0.3, holes=[arch_open(6.2, 7.1, 0, TOP + 0.01)], back=False)
     # vestibule
-    slab(M('wallpaper', '#7a3a3a', accent='#c8a060'), -3.3, TOP, -14, -3, TOP + 7, -0.3, 0); slab(M('wallpaper', '#7a3a3a', accent='#c8a060'), 3, TOP, -14, 3.3, TOP + 7, -0.3, 0)
-    slab(M('wallpaper', '#7a3a3a', accent='#c8a060'), -3, TOP, -14, 3, TOP + 7, -13.5, 0)
+    slab(M('wallpaper', '#5a3430', accent='#a08050'), -3.3, TOP, -14, -3, TOP + 7, -0.3, 0); slab(M('wallpaper', '#5a3430', accent='#a08050'), 3, TOP, -14, 3.3, TOP + 7, -0.3, 0)
+    slab(M('wallpaper', '#5a3430', accent='#a08050'), -3, TOP, -14, 3, TOP + 7, -13.5, 0)
     K.archband(trim, 6, 7, 0.4, -13.5, -0.3, 0, TOP, 14, legs=False)
     slab(M('carpet_red'), -1.6, TOP, -13.5, 1.6, TOP + 0.02, -0.4, 0)
     P.chandelier(0, TOP + 5.2, -5, 1.1, 1.8); P.chandelier(0, TOP + 5.2, -10.5, 1.1, 1.8)
@@ -131,7 +125,7 @@ with at(0, 0, FZ):
     with at(0, cy, 0.1, rx=PI / 2):
         lathe(trim, [(4.4, 0), (4.4, 0.3), (4.1, 0.45), (3.9, 0.7), (3.5, 0.75), (3.4, 0.5)], n=48)
         lathe(gold, [(3.55, 0.6), (3.5, 0.85), (3.3, 0.85), (3.25, 0.55)], n=48)
-        K.disc(P.painted('clock', 0.5, emit=0.9), 0, 0.58, 0, 3.3, 48, uvfit=True)
+        K.disc(P.painted('clock', 0.5, emit=0.45), 0, 0.58, 0, 3.3, 48, uvfit=True)
         for i in range(24):
             a = TAU * i / 24; ball(gold, math.sin(a) * 4.15, 0.5, math.cos(a) * 4.15, 0.13, n=6)
     # pediment over the clock
@@ -274,7 +268,7 @@ with at(-18.5, 0, -4.5, PI / 2):
     for (a, b, c, d) in ((-3.4, 2.25, 3.4, 2.4), (-3.4, -2.4, -3.25, 2.4), (3.25, -2.4, 3.4, 2.4)):
         slab(gold, a, 0.3, b, c, 0.305, d, 0)
     # folding screen
-    teal = M('wallpaper', '#2f6a68', accent='#c8b070', scale=0.8)
+    teal = M('wallpaper', '#2a5452', accent='#6a7a60', accentMix=0.5, scale=0.8)
     for i, (px, pz, ang) in enumerate(((-2.6, -2.3, 0.45), (0, -2.65, 0), (2.6, -2.3, -0.45))):
         w = 3.6 if i == 1 else 2.0
         with at(px, 0.3, pz, ang):
@@ -312,7 +306,7 @@ for i, (x, z) in enumerate(TREES):
     cx = x - math.copysign(2.6, x)
     P.chandelier(cx, 5.0, z + 0.8, 0.9, 2.2, k=10)
 
-cloth = M('linen', '#efe6da'); over = M('silk', '#7a4a8a')
+cloth = M('linen', '#cfc6b8'); over = M('silk', '#7a4a8a')
 for i, (x, z) in enumerate(TABLES):
     P.table_round(x, 0, z, 1.25, 0.82, cloth)
     lathe(over, [(1.36, 0.5), (1.31, 0.8), (1.24, 0.835)], x, 0, z, 24, wob=0.02)
@@ -354,10 +348,10 @@ for s in (-1, 1):
             P.tree(s * (20 + k * 5), 0, 34 + (k % 2) * 8, 16, 6, '#6a8a48', 70, 0, lights=30)
 
 # ------------------------------------------------------------------ the stage
-deck = M('wood_parquet', '#8a6a58', scale=1.2)
-shell = M('plaster', '#b4b0c4', tag='shell', grime=0.15, wear=0.2)
-shell2 = M('paint', '#6e6c98', tag='shell2', rough=0.35)
-skirt = M('paint', '#a8a2b8', rough=0.5)
+deck = M('wood_parquet', '#5c5048', scale=1.2, rough=0.5)
+shell = M('plaster', '#96929c', tag='shell', grime=0.15, wear=0.2)
+shell2 = M('paint', '#565a78', tag='shell2', rough=0.45)
+skirt = M('paint', '#6e6c7c', rough=0.55)
 # deck with chamfered front corners kept inside the collision box
 slab(skirt, -14, 0, 19.05, 14, SY - 0.1, 31, 0.03, skip='b')
 slab(deck, -14.1, SY - 0.12, 18.9, 14.1, SY, 31, 0.03)

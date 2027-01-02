@@ -11,11 +11,21 @@ export const TABLES = [[17.5, -9], [18, 0], [17.5, 9], [-17.5, 10]];
 export const CANDELABRA = [[-6.2, -17.5], [6.2, -17.5], [-13, -19], [13, -19], [-20, -19], [20, -19]];
 const C = COURT;
 // Lighting per mood: [preset, overrides].
+const SKY = { top: '#080e24', mid: '#141e3c', horizon: '#2c3048', moonDir: [-0.5, 0.45, 0.75], clouds: 0.15, cloudColor: '#3a4664', cloudShade: '#10162a' };
 export const LOOKS = {
-  ball: ['ball', { sun: { color: '#ffd2a8', intensity: 1.5 }, ambient: { color: '#8a90c8', intensity: 0.34, ground: '#6a4a38' }, sky: { top: '#0c1438', mid: '#1e2a5c', horizon: '#4a4468', moonDir: [-0.5, 0.45, 0.75] }, fog: { color: '#2a2c48', density: 0.003 }, haze: 0.6, vol: 0.2 }],
-  show: ['ball', { sun: { color: '#c8c0ff', intensity: 1.2 }, ambient: { color: '#7a78c8', intensity: 0.32, ground: '#4a3a60' }, sky: { top: '#0c1038', mid: '#1e2460', horizon: '#4a3c70', moonDir: [-0.5, 0.45, 0.75] }, fog: { color: '#2a2850', density: 0.004 }, rim: { color: '#a090ff', intensity: 1 }, haze: 0.8, vol: 0.3 }],
-  party: ['party', { haze: 0.5 }],
-  after: ['moonlit', { sun: { dir: [-0.4, 0.6, 0.6], intensity: 1.5 }, sky: { moonDir: [0.5, 0.5, -0.7], moonSize: 6 }, ambient: { intensity: 0.3 } }],
+  // Warm key over the dancers, cool and dim surroundings, the light carried by lamps.
+  ball: ['ball', { sun: { dir: [0.55, 0.62, 0.5], color: '#ffd8b4', intensity: 1.35, soft: 2.4 }, ambient: { color: '#7c88b8', intensity: 0.2, ground: '#4a3828', hdriMix: 0.5 }, sky: SKY,
+    fog: { color: '#1c2030', density: 0.004, start: 10 }, fill: { color: '#ffd8b0', intensity: 0.24 }, bounce: { color: '#d0a888', intensity: 0.18 }, rim: { color: '#ffb878', intensity: 0.8 },
+    shape: 0.4, haze: 0.5, vol: 0.15, lamps: 1.3, grade: { target: 56, contrast: 1.16, vignette: 0.42, bloom: 0.1, gain: [0.95, 1.02, 1.0] } }],
+  show: ['ball', { sun: { dir: [0.55, 0.62, 0.5], color: '#ecdcd8', intensity: 1.6, soft: 2.4 }, ambient: { color: '#6c74c0', intensity: 0.26, ground: '#3a3048', hdriMix: 0.5 }, sky: { ...SKY, horizon: '#34304e' },
+    fog: { color: '#1e1e38', density: 0.005, start: 10 }, fill: { color: '#f0d8e8', intensity: 0.24 }, bounce: { color: '#b090c0', intensity: 0.15 }, rim: { color: '#a090ff', intensity: 1 },
+    shape: 0.4, haze: 0.7, vol: 0.25, lamps: 1.3, grade: { target: 66, contrast: 1.14, vignette: 0.4 } }],
+  party: ['party', { sun: { color: '#d8c0ff', intensity: 1.1 }, ambient: { color: '#8070c8', intensity: 0.28, ground: '#40305a' }, sky: { top: '#0c0a24', mid: '#1c1640', horizon: '#3a2c60' },
+    fog: { color: '#241c40', density: 0.005 }, haze: 0.5, shape: 0.4, grade: { target: 64, contrast: 1.16 } }],
+  // The guests have gone; a few lamps and a pale moon remain.
+  after: ['moonlit', { sun: { dir: [-0.45, 0.7, 0.55], color: '#d8d4d0', intensity: 1.2 }, sky: { moonDir: [0.5, 0.5, -0.7], moonSize: 6, top: '#0a1024', mid: '#18223c', horizon: '#2e3650' },
+    ambient: { color: '#8890b0', intensity: 0.22, ground: '#3c3630' }, fog: { color: '#222838', density: 0.004, sun: 0.2 }, rim: { color: '#c8d0f0', intensity: 0.8 }, fill: { color: '#e0d8d0', intensity: 0.24 },
+    vol: 0.3, rays: 0.15, grade: { target: 58, from: 'ball' } }],
 };
 
 export default {
