@@ -135,11 +135,15 @@ add('gav', hero=2, head=M(1), body=M(7), hair='#3a2a20', tone=1, flush=.4, face=
 also('gav_funeral', 'gav', body=BM(1), w=mourning('#202024'))
 add('lizzy', hero=2, head=F(15), body=F(1), longhair=1, hair='#8a6a48', tone=1, lipstick='#9a4a48',
     w=dict(top=shirt('#a8b89a', flat=.6), low=jeans('#3a4a66'), shoe=shoe('#3a2a20')))
-also('lizzy_club', 'lizzy', body=F(2), w=dict(top=G('#6a78b8', 'satin', flat=.6), low=G('#1e1e24', 'satin', flat=.6), shoe=shoe()))
+# a sleeveless pale blue shirt worn open at the collar, a short plum satin skirt and the strap of a bag across her
+also('lizzy_club', 'lizzy', body=F(2), hem=(.6, .03), build=dict(sleeve=-.12), wear=[('beads', '#d8c080', dict(r=.005)), ('earrings', '#d8c080')],
+     w=dict(top=G('#a8b4e8', 'satin', flat=.8, k=.6, r=.3, crumple=.6, pat=[('grad', '#c8d0f4', 1.0, 1.45), ('strap', '#1a1a1e', 1.2, .012)]), cutaway=.0, unbuttoned=.14,
+            low=G('#4a1c34', 'satin', flat=.8, k=.8, r=.28, crumple=.5), shoe=shoe()))
 also('lizzy_funeral', 'lizzy', body=BF(4), w=dict(top=suit('#1c1c20'), inner=shirt('#2a2a2e'), low=suit('#1c1c20'), shoe=shoe()))
 add('gail', hero=2, head=F(5), body=F(14), hair='#2e221c', tone=1, lipstick='#8a3a3a', 
     w=dict(top=knit('#d8ccb8', flat=.5), low=G('#3a3a44', 'wool'), shoe=shoe('#3a2a20')))
-also('gail_club', 'gail', body=F(11), w=dict(top=G('#1a1a1e', 'satin', pat=('dots', '#e0e0dc', .045), flat=.7), sleeve=G('#1a1a1e', 'satin', flat=.7), sock=G('#2a2628', 'jersey', flat=.8), shoe=shoe()))
+DOTS = G('#1a1a1e', 'satin', pat=('dots', '#e0e0dc', .045), flat=.7)
+also('gail_club', 'gail', body=F(11), w=dict(top=DOTS, sleeve=DOTS, sock=G('#26222a', 'jersey', flat=.8, r=.55), shoe=shoe()))
 
 # ------------------------------------------------------------------ parents
 add('mum', hero=2, head=BF(3), body=F(14), hair='#6a4a34', tone=1, longhair=2, age=.6, build=dict(all=.06, waist=.08), tall=.98,
@@ -164,9 +168,11 @@ add('doctor', hero=2, head='Medical_Male_01', body='Medical_Male_03', bextra=['_
     w=dict(top=G('#dcdcda', 'linen', det=.4), inner=shirt('#8aa0b8'), low=G('#3a3c44', 'suit'), shoe=shoe()))
 add('host', hero=2, head=BM(6), body=BM(1), cut=cut('quiff', '#2a201a', tip='#4a3a30'), skin=[1.02, .95, .88], wear=[('bowtie', '#c8a030')],
     w=dict(top=G('#5a2a6a', 'satin', pat=('splash', '#c8a0d0', .09, '#2a1a3a'), flat=.5), inner=shirt('#e0e0e0'), tie=shirt('#e0e0e0'), low=suit('#2a2434'), shoe=shoe()))
-SEQ = G('#a8b4cc', 'satin', pat=('sparkle', '#ffffff', 1.), flat=.8, r=.35)
-add('hostess', hero=2, head=F(13), body=F(2), lipstick='#b02a3a', wear=[('earrings', '#d8c070')],
-    w=dict(top=SEQ, low=SEQ, shoe=G('#b0b0b8', 'satin', sole='#808088')))
+SEQ = dict(c='#c81a70', fab='satin', pat=[('grad', '#7a1a9a', 1.1, .6), ('sequin', '#ffc0e8', .018, '#ffd860')], flat=1., k=.5, det=.2)
+add('hostess', hero=2, head=F(13), body='Female_Party_02', lipstick='#c01a3a', hair='#e8cc80', root='#a07a40', tone=1, swell=dict(puff=.03, lift=.025, wide=.15),
+    wear=[('earrings', '#f0c860'), ('beads', '#f0c860', dict(r=.008))], hem=(.58, .22),
+    w=dict(top={**SEQ, 'pat': SEQ['pat'] + [('sash', '#e8b840', 1.2, .06)]}, sleeve=SEQ,
+           low={**SEQ, 'trim': '#e8b840', 'tw': .02}, shoe=G('#c89838', 'satin', sole='#806020')))
 add('nurse', hero=2, head=F(2), body='Medical_Female_01', hair='#4a3426', tone=1, wear=[('nursecap', '#ecebe6', dict(band='#3a5a8a'))],
     w=dict(top=G('#e0e0dc', 'linen', det=.4, waistband='#3a5a8a', wby=1.04), low=G('#e0e0dc', 'linen', det=.4), shoe=G('#e0e0dc', sole='#c8c8c8')))
 add('porter', head='Police_Male_06', body='Medical_Male_04', w=dict(top=G('#7a9ab8', 'linen', det=.4, flat=.5), low=G('#7a9ab8', 'linen', det=.4, flat=.5), shoe=G('#d8d8d8', sole='#c0c0c0')))
@@ -227,7 +233,7 @@ add('clubber', head=M(8), body=M(1), cut=cut('buzz', '#3a2a20'), wear=[('bucket'
     w=dict(top=tee('#e8e040', flat=1, pat=[('disc', '#f0a020', 1.28, .1), ('smiley', '#1a1a1a', 1.28)]), sleeve=tee('#e8e040', flat=1), inner=tee('#e8e040', flat=1), low=nylon('#40c060', pat=('side', '#f0f0f0', .01)), shoe=trainer('#e0e0e0', '#f0f0f0')))
 add('clubber2', head=F(1), body='Female_Party_02', hair='#c83a7a', root='#6a1a40', tone=1,
     w=dict(top=G('#30c0c8', 'satin', pat=('hoops', '#f0f0f0', .05, .3), flat=.8), low=G('#c8c8d0', 'satin', flat=.8, r=.3), legs=[(G('#e8e8e8', 'wool'), 0, .3)], shoe=shoe('#e0e0e0')))
-add('clubber3', head='Sports_Male_03', body=M(9), build=dict(baggy=.3, flare=.3, chest=.1),
+add('clubber3', head=M(9), body=M(9), hair='#c8a060', root='#4a3828', tone=1, swell=dict(spikes=.012, lift=.01), build=dict(baggy=.3, flare=.3, chest=.1),
     w=dict(top=tee('#e86a20', flat=1, pat=('tie', '#c02a8a', .15, '#f0d030')), low=G('#4a5a3a', 'linen', pat=('camo', '#2e3a26', .14, '#7a7a5a'), flat=.6), shoe=trainer('#e0e0e0')))
 ZIG = G('#8a3ad0', 'nylon', pat=('zigzag', '#40e0a0', .06), flat=.8)
 add('clubber4', head='Female_Party_02', body='Sports_Female_02',
