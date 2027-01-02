@@ -347,3 +347,21 @@ export function despike(seq, keep = [], o = {}) {
   }
   return count;
 }
+
+// Lift a foot whose toe or ankle dips through the floor between keys. Frames at either end are left alone.
+export function clearFeet(seq, depth = 0.02) {
+  const n = seq.n; if (n < 6) return seq;
+  for (const s of [0, 1]) {
+    const L = sk.limbs[2 + s];
+    const need = seq.f.map(p => { sk.fk(p); return Math.max(0, -depth - Math.min(wp(L.e)[1] - 0.03, wp(L.e + 1)[1])); });
+    if (!need.some(v => v > 0.01)) continue;
+    const r = Math.max(1, Math.round(seq.fps * 0.04));
+    const sm = gauss(need.map((v, i) => Math.max(...need.slice(Math.max(0, i - r), i + r + 1))), r);
+    seq.f.forEach((p, i) => {
+      const d = Math.max(sm[i], need[i]) * smooth(Math.min(i, n - 1 - i) / (r * 2));
+      if (d < 1e-3) return;
+      sk.fk(p); const e = wp(L.e); sk.ikSwing(p, 2 + s, e[0], e[1] + d + 0.01 * Math.min(1, d / 0.01), e[2]);
+    });
+  }
+  return seq;
+}

@@ -5,9 +5,11 @@ import { BLOCK } from './fight.mjs';
 section('react');
 
 const NOLAG = { lag: { hip: 0, spine: 0, head: 0.03 } };
+// The trunk takes the blow first and the arms are thrown after it.
+const JOLT = { all: 'jolt', arm: 'out' };
 // Snap into a pose, hold briefly, recover.
 const react = (m, hit, o = {}) => {
-  const base = o.base || G, t = o.t ?? 0.08, keys = [[0, o.start || base], [t, hit, 'snap']];
+  const base = o.base || G, t = o.t ?? 0.08, keys = [[0, o.start || base], [t, hit, o.e || JOLT]];
   const h = t + (o.hold ?? 0.08);
   keys.push([h, o.after || through(o.start || base, hit, 0.1), 'out']);
   if (o.mid) keys.push([o.midT ?? (t + m.dur) / 2 + 0.05, o.mid]);
@@ -49,43 +51,43 @@ V_('hit_leg', 'hit_gut', m => {
 });
 export const HIT_HEAVY = g({ hip: [0, 0.86, -0.25], rot: [-14, -20, 5], spine: [-25, 25, 8], lookW: 0, head: [-30, 25, 10],
   L: fling('L', [0.45, 1.5, 0.3]), R: fling('R', [0.45, 1.35, 0.15]), fL: Air([0.14, 0.2, 0.3], { pitch: -20 }), fR: { at: [-0.2, 0, -0.45] } });
-R_('hit_heavy', m => K(m, [[0, G], [0.09, HIT_HEAVY, 'snap'], [0.3, g({ hip: [0.02, 0.78, -0.25], rot: [8, -30, 0], spine: [15, 15, 0], head: [15, 10, 0], lookW: 0.3, ...loose, fL: { at: [0.15, 0, 0.05] }, fR: { at: [-0.2, 0, -0.5] } })],
+R_('hit_heavy', m => K(m, [[0, G], [0.09, HIT_HEAVY, JOLT], [0.3, g({ hip: [0.02, 0.78, -0.25], rot: [8, -30, 0], spine: [15, 15, 0], head: [15, 10, 0], lookW: 0.3, ...loose, fL: { at: [0.15, 0, 0.05] }, fR: { at: [-0.2, 0, -0.5] } })],
   [0.55, g({ hip: [0, 0.82, -0.12], fL: { at: [0.14, 0, 0.2] }, fR: { at: [-0.2, 0, -0.4] } })], [m.dur, G]], RLAG));
 // Wrenched round by a hooking blow.
 V_('hit_heavy2', 'hit_heavy', m => K(m, [[0, G],
-  [0.1, g({ hip: [-0.06, 0.85, -0.15], rot: [4, -70, -6], spine: [6, -35, -10], lookW: 0, head: [0, -50, -12], L: fling('L', [0.1, 1.35, 0.4]), R: fling('R', [0.45, 1.3, 0.0]), fL: { at: [0.05, 0, 0.15], yaw: -50, pitch: 20 }, fR: { at: [-0.25, 0, -0.4], yaw: -80 } }), 'snap'],
+  [0.1, g({ hip: [-0.06, 0.85, -0.15], rot: [4, -70, -6], spine: [6, -35, -10], lookW: 0, head: [0, -50, -12], L: fling('L', [0.1, 1.35, 0.4]), R: fling('R', [0.45, 1.3, 0.0]), fL: { at: [0.05, 0, 0.15], yaw: -50, pitch: 20 }, fR: { at: [-0.25, 0, -0.4], yaw: -80 } }), JOLT],
   [0.32, g({ hip: [-0.05, 0.78, -0.2], rot: [14, -65, -4], spine: [18, -15, -4], lookW: 0.3, head: [12, -10, 0], ...loose, fL: { at: [0.05, 0, 0.05], yaw: -45 }, fR: { at: [-0.25, 0, -0.45], yaw: -80 } })],
   [0.55, g({ hip: [-0.02, 0.81, -0.1], rot: [6, -45, 0], fL: { at: [0.12, 0, 0.2] }, fR: { at: [-0.22, 0, -0.38] } })], [m.dur, G]], RLAG));
 // Folded over a blow to the middle and shoved back.
 V_('hit_heavy3', 'hit_heavy', m => K(m, [[0, G],
-  [0.09, g({ hip: [0, 0.8, -0.25], rot: [25, -15, 0], spine: [35, 5, 0], lookW: 0, head: [5, 0, 0], L: fling('L', [0.25, 1.25, 0.45]), R: fling('R', [0.25, 1.2, 0.42]), fL: { at: [0.15, 0, 0.1] }, fR: { at: [-0.2, 0, -0.5] } }), 'snap'],
+  [0.09, g({ hip: [0, 0.8, -0.25], rot: [25, -15, 0], spine: [35, 5, 0], lookW: 0, head: [5, 0, 0], L: fling('L', [0.25, 1.25, 0.45]), R: fling('R', [0.25, 1.2, 0.42]), fL: { at: [0.15, 0, 0.1] }, fR: { at: [-0.2, 0, -0.5] } }), JOLT],
   [0.32, g({ hip: [0, 0.76, -0.25], rot: [20, -25, 0], spine: [28, 10, 0], lookW: 0.4, L: fling('L', [0.12, 1.1, 0.25], { f: 'loose' }), R: fling('R', [0.2, 1.15, 0.3], { f: 'loose' }), fL: { at: [0.15, 0, 0.02] }, fR: { at: [-0.2, 0, -0.5] } })],
   [0.56, g({ hip: [0, 0.81, -0.12], spine: [14, 12, 0], fL: { at: [0.14, 0, 0.2] }, fR: { at: [-0.2, 0, -0.4] } })], [m.dur, G]], RLAG));
 R_('hit_shot', m => react(m, g({ hip: [-0.02, 0.86, -0.08], rot: [-4, -50, -3], spine: [-12, -25, -6], lookW: 0.2, head: [-15, -20, -8], sh: [0, 0, 10, -15],
-  L: fling('L', [0.3, 1.3, 0.3]), R: fling('R', [0.38, 1.15, -0.05], { pole: [-1, 0, -0.5] }) }), { t: 0.06 }), { add: 1 });
+  L: fling('L', [0.3, 1.3, 0.3]), R: fling('R', [0.38, 1.15, -0.05], { pole: [-1, 0, -0.5] }) }), { t: 0.07 }), { add: 1 });
 V_('hit_shot2', 'hit_shot', m => react(m, g({ hip: [0.02, 0.86, -0.08], rot: [-4, -25, 3], spine: [-10, 35, 6], lookW: 0.2, head: [-12, 22, 8], sh: [10, -15, 0, 0],
-  L: fling('L', [0.38, 1.18, -0.02], { pole: [1, 0, -0.5] }), R: fling('R', [0.25, 1.3, 0.3]) }), { t: 0.06 }), { add: 1 });
+  L: fling('L', [0.38, 1.18, -0.02], { pole: [1, 0, -0.5] }), R: fling('R', [0.25, 1.3, 0.3]) }), { t: 0.07 }), { add: 1 });
 V_('hit_shot3', 'hit_shot', m => react(m, g({ hip: [0, 0.82, -0.1], rot: [12, -30, 0], spine: [22, 10, 4], lookW: 0.2, head: [12, 0, 0], sh: [8, 10, 8, 10],
-  L: fling('L', [0.15, 1.15, 0.28], { f: 'loose' }), R: fling('R', [0.15, 1.12, 0.25], { f: 'loose' }) }), { t: 0.06 }), { add: 1 });
+  L: fling('L', [0.15, 1.15, 0.28], { f: 'loose' }), R: fling('R', [0.15, 1.12, 0.25], { f: 'loose' }) }), { t: 0.07 }), { add: 1 });
 
 // Reeling: the weight is thrown back, the feet chase it in uneven steps, then the guard comes up again.
 const reel = (z, x, r, o) => g({ hip: [x, 0.86, z], rot: [-8, -20 + r * 12, r * 6], spine: [-12, r * 20, r * 10], lookW: 0, head: [-15, r * 25, r * 10],
   L: fling('L', [0.45, 1.4 + r * 0.12, 0.25]), R: fling('R', [0.45, 1.4 - r * 0.12, 0.2]), ...o });
 const home = (t, d, z = -0.12) => [[t, g({ hip: [0, 0.8, z], rot: [10, -34, 0], spine: [12, 12, 0], head: [6, 0, 0], fL: { at: [0.14, 0, 0.3 + z * 0.6] }, fR: { at: [-0.2, 0, -0.3 + z] } })], [d, G]];
-R_('stagger', m => K(m, [[0, G], [0.1, reel(-0.15, 0.03, 1, { fL: Air([0.15, 0.18, 0.25]), fR: { at: [-0.2, 0, -0.4] } }), 'snap'],
+R_('stagger', m => K(m, [[0, G], [0.1, reel(-0.15, 0.03, 1, { fL: Air([0.15, 0.18, 0.25]), fR: { at: [-0.2, 0, -0.4] } }), JOLT],
   [0.3, reel(-0.3, -0.07, -1, { fL: { at: [0.15, 0, -0.05] }, fR: { at: [-0.22, 0, -0.6] } })],
   [0.52, reel(-0.32, 0.06, 0.7, { hip: [0.06, 0.79, -0.32], rot: [6, -25, 4], spine: [12, 10, 6], head: [10, 8, 0], lookW: 0.3, fL: { at: [0.2, 0, -0.15] }, fR: { at: [-0.22, 0, -0.6] } })],
   ...home(0.76, m.dur, -0.15)], RLAG));
 // Spun half away and catching the fall with a wide step.
 V_('stagger2', 'stagger', m => K(m, [[0, G],
-  [0.1, reel(-0.12, -0.06, -1, { rot: [-4, -65, -6], spine: [-6, -30, -10], head: [-8, -45, -12], fL: Air([0.05, 0.16, 0.2], { yaw: -40 }) }), 'snap'],
+  [0.1, reel(-0.12, -0.06, -1, { rot: [-4, -65, -6], spine: [-6, -30, -10], head: [-8, -45, -12], fL: Air([0.05, 0.16, 0.2], { yaw: -40 }) }), JOLT],
   [0.3, reel(-0.25, -0.12, -0.8, { rot: [6, -85, -4], spine: [6, -15, -6], head: [0, -20, 0], fL: { at: [-0.05, 0, 0.0], yaw: -70 }, fR: { at: [-0.25, 0, -0.55], yaw: -100 } })],
   [0.52, reel(-0.28, -0.08, 0.3, { hip: [-0.08, 0.78, -0.28], rot: [14, -60, 3], spine: [16, 15, 4], head: [8, 10, 0], lookW: 0.5, ...loose, fL: { at: [0.05, 0, -0.05], yaw: -40 }, fR: { at: [-0.25, 0, -0.55], yaw: -90 } })],
   ...home(0.76, m.dur, -0.14)], RLAG));
 // Doubled over and driven back, one hand nearly touching down.
 V_('stagger3', 'stagger', m => {
   const fold = (z, y, o) => g({ hip: [0, y, z], rot: [28, -20, 0], spine: [30, 8, 0], lookW: 0.2, head: [-5, 0, 0], L: fling('L', [0.2, 1.15, 0.4]), R: fling('R', [0.25, 1.1, 0.35]), ...o });
-  return K(m, [[0, G], [0.1, fold(-0.2, 0.8, { fL: { at: [0.15, 0, 0.15] }, fR: { at: [-0.2, 0, -0.5] } }), 'snap'],
+  return K(m, [[0, G], [0.1, fold(-0.2, 0.8, { fL: { at: [0.15, 0, 0.15] }, fR: { at: [-0.2, 0, -0.5] } }), JOLT],
     [0.32, fold(-0.35, 0.72, { rot: [32, -15, 5], fL: { at: [0.18, 0, -0.1] }, fR: { at: [-0.22, 0, -0.62] }, L: O([0.3, 0.45, 0.45], { f: 'open', pole: [1, 0, -0.5] }) })],
     [0.54, fold(-0.33, 0.74, { rot: [22, -25, 0], spine: [24, 10, 0], lookW: 0.6, ...loose, fL: { at: [0.18, 0, -0.1] }, fR: { at: [-0.22, 0, -0.6] } })],
     ...home(0.78, m.dur, -0.15)], RLAG);
@@ -96,20 +98,20 @@ R_('guard_break', m => react(m, g({ hip: [0, 0.86, -0.18], rot: [-10, -15, 0], s
 // ---------------------------------------------------------------- blocks and parries
 // A block meets the blow and gives a little under it.
 const give = (p, k = 1) => { const s = g({ hip: add(p.hip, [0, -0.025 * k, -0.04 * k]), spine: add(p.spine, [-5 * k, 0, 0]), head: add(p.head, [-5 * k, 0, 0]) }, p); s.L = { ...s.L, at: add(s.L.at, [0, 0, -0.05 * k]) }; return s; };
-const blk = (name, pose, o = {}) => def(name, m => K(m, [[0, o.base || G], [0.07, pose, 'snap'], [0.16, o.after || give(pose, o.give), 'out'], [m.dur, o.base || G]], NOLAG), { fade: 0.05, face: 'focus', ...o.meta });
+const blk = (name, pose, o = {}) => def(name, m => K(m, [[0, o.base || G], [o.t || 0.07, pose, 'jolt'], [0.16, o.after || give(pose, o.give), 'out'], [m.dur, o.base || G]], NOLAG), { fade: 0.05, face: 'focus', ...o.meta });
 blk('block_high', g({ hip: [0, 0.84, -0.04], spine: [0, 25, 0], head: [8, 0, 0], L: O([0.02, 1.68, 0.32], { f: 'fist', dir: [-1, 0.3, 0.1], palm: [0, -0.3, 1], pole: [1, 0.2, 0.2] }), R: chin('R') }));
 blk('block_mid', g({ hip: [0, 0.82, -0.05], spine: [8, 0, 0], L: O([-0.08, 1.38, 0.36], { f: 'knife', dir: [-0.3, 1, 0.2], palm: [-1, 0, 0.3], pole: [0.3, -1, 0.3] }), R: chin('R', { f: 'knife' }) }));
-blk('block_low', g({ hip: [0, 0.78, -0.08], rot: [12, -30, 0], spine: [18, 5, 0], L: O([-0.02, 0.82, 0.4], { f: 'knife', dir: [-0.3, -1, 0.3], palm: [-0.5, 0, 1], pole: [1, 0.3, 0] }), R: chin('R') }));
+blk('block_low', g({ hip: [0, 0.78, -0.08], rot: [12, -30, 0], spine: [18, 5, 0], L: O([-0.02, 0.88, 0.42], { f: 'knife', dir: [-0.4, -0.8, 0.5], palm: [-0.8, 0.3, 0], pole: [1, 0, -0.3] }), R: chin('R') }), { t: 0.09 });
 const parry = (s, g_) => {
   const o = s === 'L' ? 'R' : 'L';
   return m => K(m, [[0, G], [0.06, g({ [s]: O([-0.12 * g_, 1.42, 0.42], { f: 'knife', dir: [-0.5 * g_, 1, 0.3], palm: [g_, 0, 0.4], pole: [0.5 * g_, -1, 0] }) }), 'out'],
-    [0.15, g({ hip: [-0.05 * g_, 0.83, 0], spine: [6, 14 + 22 * g_, 0], [s]: O([0.32 * g_, 1.4, 0.38], { f: 'knife', dir: [0.4 * g_, 1, 0.3], palm: [g_, 0, 0.2], pole: [0.5 * g_, -1, 0], via: [0, 0.06, 0.08] }), [o]: chin(o) }), 'snap'],
+    [0.15, g({ hip: [-0.05 * g_, 0.83, 0], spine: [6, 14 + 22 * g_, 0], [s]: O([0.32 * g_, 1.4, 0.38], { f: 'knife', dir: [0.4 * g_, 1, 0.3], palm: [g_, 0, 0.2], pole: [0.5 * g_, -1, 0], via: [0, 0.06, 0.08] }), [o]: chin(o) }), 'jolt'],
     [0.24, g({ hip: [-0.05 * g_, 0.83, 0], spine: [6, 14 + 25 * g_, 0], [s]: O([0.36 * g_, 1.34, 0.34], { f: 'knife', dir: [0.5 * g_, 1, 0.3], palm: [g_, 0, 0] }) })], [m.dur, G]], NOLAG);
 };
 def('parry_l', parry('L', 1), { fade: 0.05, face: 'focus' });
 def('parry_r', parry('R', -1), { fade: 0.05, face: 'focus' });
 // Effortless one-handed deflections.
-blk('block_one_a', g({ spine: [0, 18, 0], head: [0, 0, 4], L: O([0.3, 1.5, 0.42], { f: 'knife', dir: [0.5, 1, 0.3], palm: [1, 0, 0.3], pole: [0.4, -1, 0] }) }, GUARD_ONE), { base: GUARD_ONE, give: 0.3, meta: { face: 'neutral' } });
+blk('block_one_a', g({ spine: [0, 18, 0], head: [0, 0, 4], L: O([0.3, 1.5, 0.42], { f: 'knife', dir: [0.5, 1, 0.3], palm: [0.1, -0.2, 1], pole: [0.4, -1, 0] }) }, GUARD_ONE), { base: GUARD_ONE, give: 0.3, meta: { face: 'neutral' } });
 blk('block_one_b', g({ spine: [2, -5, 0], head: [2, 0, -3], L: O([-0.2, 1.3, 0.42], { f: 'knife', dir: [-0.6, 0.8, 0.3], palm: [-1, 0, 0.3], pole: [0.5, -1, 0.2] }) }, GUARD_ONE), { base: GUARD_ONE, give: 0.3, meta: { face: 'neutral' } });
 
 // ---------------------------------------------------------------- dodges
@@ -176,7 +178,7 @@ variant('knockdown_spin', m => fallBack(m, { h: 0.18, land: 0.45, roll: -30, mir
     L: fling('L', [0.4, 1.15, 0.25]), R: fling('R', [0.4, 1.1, 0.2]),
     fL: Air([0.18, 0.12, 0.5], { pitch: -10, pole: [0.2, 1, 0.3] }), fR: Air([-0.2, 0.12, 0.42], { pitch: 0, pole: [-0.3, 1, 0.3] }) });
   const flat_ = P(LIE, { rot: [-90, 0, 0], spine: [0, 0, 0], head: [5, 10, 0], fL: Air([0.18, 0.25, 0.7], { dir: [0.2, 0.8, 0.6], up: [0, 0.6, -0.8], pole: [0.2, 1, 0] }) });
-  variant('knockdown_drop', m => rest(K(m, [[0, G], [0.07, hit, 'snap'], [0.2, buckle, 'lin'], [0.32, seat, 'in'], [0.48, flat_, 'in'], [0.6, bounce(LIE, 0.6), 'out'], [0.85, LIE], [m.dur, LIE]],
+  variant('knockdown_drop', m => rest(K(m, [[0, G], [0.07, hit, JOLT], [0.2, buckle, 'lin'], [0.32, seat, 'in'], [0.48, flat_, 'in'], [0.6, bounce(LIE, 0.6), 'out'], [0.85, LIE], [m.dur, LIE]],
     { lag: { hip: 0, spine: 0.01, head: 0.03, arm: 0.03 }, stagger: false })), { dur: 1.1, hold: true, face: 'pain', fade: 0.05, end: 'down', noik: 1, thud: 0.4 });
 }
 // Feet taken out from under: the legs fly up and the back slaps down where the body stood.
@@ -189,7 +191,7 @@ variant('knockdown_spin', m => fallBack(m, { h: 0.18, land: 0.45, roll: -30, mir
     L: fling('L', [0.55, 1.35, 0.15]), R: fling('R', [0.55, 1.3, 0.1]),
     fL: Air([0.1, 1.05, 0.62], { ank: [10, 0, 0], pole: [0, 1, -0.5] }), fR: Air([-0.2, 0.9, 0.68], { ank: [20, 0, 0], pole: [-0.2, 1, -0.3] }) });
   const slap = P(LIE, { hip: [0, 0.14, 0], rot: [-92, 0, 0], spine: [6, 0, 0], head: [25, 0, 0],
-    L: W([0.6, 0.06, -0.15], { pole: [1, 0.3, 0], dir: [1, 0, 0.3], palm: DN }), R: W([-0.6, 0.06, -0.2], { pole: [-1, 0.3, 0], dir: [-1, 0, 0.3], palm: DN }),
+    L: W([0.6, 0.06, -0.15], { pole: [1, 0.3, 0], dir: [1, 0, 0.5], palm: UP }), R: W([-0.6, 0.06, -0.2], { pole: [-1, 0.3, 0], dir: [-1, 0, 0.5], palm: UP }),
     fL: Air([0.16, 0.7, 0.62], { ank: [10, 0, 0], pole: [0.2, 1, -0.6] }), fR: Air([-0.2, 0.55, 0.7], { ank: [20, 0, 0], pole: [-0.2, 1, -0.4] }) });
   variant('knockdown_swept', m => rest(K(m, [[0, G], [0.1, swept, 'out'], [0.24, hung, 'lin'], [0.4, slap, 'in'], [0.52, P(bounce(slap, 0.7), { fL: Air([0.17, 0.35, 0.72], { ank: [20, 0, 0], pole: [0.2, 1, -0.2] }), fR: Air([-0.2, 0.25, 0.65], { ank: [30, 0, 0], pole: [-0.2, 1, 0] }) }), 'out'], [0.85, LIE], [m.dur, LIE]],
     { lag: { hip: 0, spine: 0.01, head: 0.03, arm: 0.03 }, stagger: false })), { dur: 1.1, hold: true, face: 'pain', fade: 0.05, end: 'down', noik: 1, thud: 0.4 });
@@ -246,7 +248,7 @@ export function fallFront(m, o = {}) {
     fL: Air([0.14, 0.13, -0.5], { pitch: 70, pole: [0.2, -0.8, 1] }), fR: Air([-0.15, 0.14, -0.6], { pitch: 75, pole: [-0.1, -0.8, 1] }) });
   return [[t0 + span * 0.3, buckle, 'out'], [t0 + span * 0.62, pitch, 'in'], ...topple(t0 + span * 0.4, land, d).slice(1)];
 }
-D_('death_front', m => rest(K(m, [[0, STAND], [0.08, slump({ hip: [0, 0.95, 0.03], rot: [4, -6, 0], spine: [-12, -12, 4], head: [-22, -10, 5], L: limp([0.36, 1.08, -0.05]), R: limp([-0.38, 1.12, -0.12]) }), 'snap'], ...fallFront(m, { t0: 0.08, land: 0.8 })], { lag: { hip: 0, spine: 0.02, head: 0.05, arm: 0.04 } })), 'dead_front', 0.8);
+D_('death_front', m => rest(K(m, [[0, STAND], [0.08, slump({ hip: [0, 0.95, 0.03], rot: [4, -6, 0], spine: [-12, -12, 4], head: [-22, -10, 5], L: limp([0.36, 1.08, -0.05]), R: limp([-0.38, 1.12, -0.12]) }), JOLT], ...fallFront(m, { t0: 0.08, land: 0.8 })], { lag: { hip: 0, spine: 0.02, head: 0.05, arm: 0.04 } })), 'dead_front', 0.8);
 
 // Spun round by the blow: the shoulders lead, the legs tangle, and the body goes down twisting.
 {
@@ -255,7 +257,7 @@ D_('death_front', m => rest(K(m, [[0, STAND], [0.08, slump({ hip: [0, 0.95, 0.03
     fL: { at: [0.14, 0, 0.05], sp: 'b', yaw: 30, pitch: 25, step: 0 }, fR: { at: [-0.14, 0, -0.05], sp: 'b', yaw: 10, pitch: 25, step: 0 }, ...o });
   D_('death_spin', m => {
     const k = K(m, [[0, STAND],
-      [0.08, whirl(-45, 0.95, { rot: [-6, -45, 0], spine: [-12, -35, -6], head: [-15, -45, -10], fL: { at: [0.12, 0, 0], yaw: -10, pitch: 20, step: 0 }, fR: { at: [-0.12, 0, 0], yaw: -30, pitch: 30, step: 0 } }), 'snap'],
+      [0.08, whirl(-45, 0.95, { rot: [-6, -45, 0], spine: [-12, -35, -6], head: [-15, -45, -10], fL: { at: [0.12, 0, 0], yaw: -10, pitch: 20, step: 0 }, fR: { at: [-0.12, 0, 0], yaw: -30, pitch: 30, step: 0 } }), JOLT],
       [0.28, whirl(-170, 0.9, { rot: [-8, -170, 8], fR: leg([-0.15, 0.22, 0.1]) }), 'lin'],
       [0.45, whirl(-270, 0.8, { rot: [-18, -270, 10], spine: [0, -20, 0], head: [5, -20, 0], fL: leg([0.15, 0.2, 0.15]) }), 'lin'],
       [m.dur, P(DEAD_B, { rot: [-88, -360, 0] })]], NOLAG);
@@ -263,7 +265,7 @@ D_('death_front', m => rest(K(m, [[0, STAND], [0.08, slump({ hip: [0, 0.95, 0.03
   }, 'dead_back', 0.84);
 }
 D_('death_knees', m => rest(K(m, [[0, STAND],
-  [0.12, slump({ hip: [0, 0.93, -0.03], rot: [8, 0, 0], spine: [18, 5, 0], head: [15, 0, 0], L: H([0.05, 1.15, 0.18], { pole: [1, -0.5, 0] }), R: H([-0.05, 1.2, 0.18], { pole: [-1, -0.5, 0] }) }), 'snap'],
+  [0.12, slump({ hip: [0, 0.93, -0.03], rot: [8, 0, 0], spine: [18, 5, 0], head: [15, 0, 0], L: H([0.05, 1.15, 0.18], { pole: [1, -0.5, 0] }), R: H([-0.05, 1.2, 0.18], { pole: [-1, -0.5, 0] }) }), JOLT],
   [0.35, slump({ hip: [0.02, 0.78, -0.05], rot: [10, 4, 5], spine: [20, 5, 5], head: [20, 5, 5], L: H([0.12, 1.08, 0.18], { pole: [1, -0.5, 0] }), R: H([-0.06, 1.18, 0.18], { pole: [-1, -0.5, 0] }), fL: { at: [0.14, 0, -0.1], pitch: 30 }, fR: { at: [-0.14, 0, -0.15], pitch: 40 } }), 'in'],
   [0.6, KNEES, 'lin'], [0.72, P(KNEES, { hip: [0, 0.5, -0.07], spine: [22, 4, 6], head: [34, 10, 8] }), 'out'],
   [1.15, P(KNEES, { hip: [0.02, 0.53, -0.02], rot: [14, 4, 5], spine: [18, 6, 6], head: [25, 15, 8] })], ...topple(1.15, 1.6, m.dur)], { lag: { hip: 0, spine: 0.03, head: 0.06, arm: 0.05 } })), 'dead_front', 1.6);

@@ -247,10 +247,10 @@ const LIEM = { seat: BED, kind: 'lie', noik: 1, full: 1 }, CHM = { seat: 0.6, ki
 // ================================================================ reactions
 {
   const s0 = st({ hip: [0, 0.93, -0.1], rot: [-6, 0, 0], spine: [-10, 0, 0], head: [-8, 0, 0], sh: [12, 5, 12, 5], ch: { mouth: 0.5 }, ...c2([-0.25, 1.35, 0.3], { dir: [0.2, 1, 0.2], palm: FW, f: 'open', pole: [-0.6, -1, 0] }), fR: { at: [-0.14, 0, -0.25], yaw: -15 } });
-  G2('startle', [[0, STAND], [0.12, s0, 'snap'], [0.4, st({ spine: [-6, 0, 0], ch: { mouth: 0.2 } }, s0)], [0.9, STAND]], { face: 'surprise', fade: 0.05 }, { opt: NOLAG });
+  G2('startle', [[0, STAND], [0.14, s0, { all: 'jolt', arm: 'out' }], [0.4, st({ spine: [-6, 0, 0], ch: { mouth: 0.2 } }, s0)], [0.9, STAND]], { face: 'surprise', fade: 0.05 }, { opt: NOLAG });
   const r0 = st({ hip: [0, 0.9, -0.15], rot: [-4, -20, 0], spine: [-8, -20, -8], lookW: 0, head: [15, -40, -8], sh: [12, 8, 12, 8], ch: { look: 0 },
     L: cL([-0.05, 1.55, 0.32], { dir: [0.6, 0.8, 0], palm: FW, f: 'open', pole: [-0.6, -1, 0.2] }), R: cR([-0.15, 1.4, 0.3], { dir: [0.5, 0.8, 0], palm: FW, f: 'open', pole: [-0.6, -1, 0.2] }), fR: { at: [-0.16, 0, -0.3], yaw: -30 } });
-  G2('recoil', [[0, STAND], [0.12, r0, 'snap'], [0.4, st({ spine: [-4, -18, -6] }, r0)], [0.8, STAND]], { face: 'fear', fade: 0.05 }, { opt: NOLAG });
+  G2('recoil', [[0, STAND], [0.15, r0, { all: 'jolt', arm: 'drive' }], [0.4, st({ spine: [-4, -18, -6] }, r0)], [0.8, STAND]], { face: 'fear', fade: 0.05 }, { opt: NOLAG });
 }
 
 // ================================================================ closeness
@@ -289,14 +289,14 @@ const LIEM = { seat: BED, kind: 'lie', noik: 1, full: 1 }, CHM = { seat: 0.6, ki
     fL: { at: [0.15, 0, 0.25], yaw: -10 }, fR: { at: [-0.18, 0, -0.25], yaw: -60 } });
   const hit = st({ hip: [0, 0.88, 0.15], rot: [14, 15, 0], spine: [14, 25, 8], R: wR([-0.15, 1.62, 0.6], { dir: [0.1, 0.3, 1], palm: [0.2, -1, 0.3], f: 'open', pole: [-1, -0.3, 0], via: [0, 0.15, 0] }), L: cL([-0.25, 1.1, 0.1], { f: 'loose' }),
     fL: { at: [0.15, 0, 0.4], yaw: 0 }, fR: { at: [-0.16, 0, -0.25], yaw: -20, pitch: 35 } });
-  const fol = st({ R: wR([0.15, 1.0, 0.5], { f: 'open' }), spine: [22, 30, 8] }, hit);
-  def('throw', m => strike(m, { base: STAND, wind, windT: 0.24, hit, hold: 0.03, mid: fol, midT: 0.55 }), { limb: 'handR', face: 'effort', events: [[0.4, 'release']] });
+  const fol = st({ R: wR([0.05, 1.1, 0.55], { f: 'open', pole: [-1, -0.6, 0] }), spine: [22, 30, 8] }, hit);
+  def('throw', m => strike(m, { base: STAND, wind, windT: 0.24, hit, hold: 0.03, mid: fol, midT: 0.58, midE: 'out' }), { limb: 'handR', face: 'effort', events: [[0.4, 'release']] });
 }
 {
   const hold2 = z => g2([-0.14, 1.42, z], { dir: [0.2, 0.3, 1], palm: [1, -0.3, 0], pole: [-1, -0.6, 0] });
   const wind = st({ hip: [0, 0.92, 0.05], rot: [-8, 0, 0], spine: [-22, 0, 0], lookW: 0.3, head: [-10, 0, 0], ...hold2(0.5), fL: { at: [0.15, 0, 0.25] }, fR: { at: [-0.16, 0, -0.2], yaw: -25 } });
   const hit = st({ hip: [0, 0.93, 0.22], rot: [12, 0, 0], spine: [12, 0, 0], lookW: 0, head: [22, 0, 0], ch: { look: 0 }, ...hold2(0.62) }, wind);
-  def('headbutt', m => strike(m, { base: STAND, wind, windT: 0.22, hit, hold: 0.1 }), { limb: 'head', face: 'rage' });
+  def('headbutt', m => strike(m, { base: STAND, wind, windT: 0.22, hit, hold: 0.1, mid: st({ hip: [0, 0.95, 0.08], rot: [4, 0, 0], spine: [4, 0, 0], ...c2([-0.24, 1.15, 0.3], { pole: [-0.8, -0.6, -0.5] }), fL: hit.fL }, hit), midT: 0.62 }), { limb: 'head', face: 'rage' });
 }
 
 // ================================================================ collapse, sickness, emergence
@@ -313,7 +313,7 @@ const LIEM = { seat: BED, kind: 'lie', noik: 1, full: 1 }, CHM = { seat: 0.6, ki
   const F = Bd.FOURS;
   const heave = (k) => P(F, { hip: [0, 0.52 - 0.03 * k, -0.15 + 0.04 * k], spine: [10 + 18 * k, 0, 0], head: [-10 + 25 * k, 0, 0], sh: [8 * k, 5 * k, 8 * k, 5 * k], ch: { look: 0, mouth: 0.3 + 0.7 * k } });
   const mid = st({ hip: [0, 0.75, -0.1], rot: [30, 0, 0], spine: [30, 0, 0], ...NOLOOK, head: [10, 0, 0], ...c2([-0.08, 1.15, 0.2], { f: 'claw' }) });
-  def('vomit', m => K(m, [[0, STAND], [0.3, mid], [0.65, heave(0), 'out'], [0.85, heave(1), 'snap'], [1.1, heave(0.2)], [1.3, heave(1), 'snap'], [1.6, heave(0.3)], [m.dur, heave(0.1)]], NOLAG),
+  def('vomit', m => rest(K(m, [[0, STAND], [0.3, mid], [0.65, heave(0), 'out'], [0.85, heave(1), 'snap'], [1.1, heave(0.2)], [1.3, heave(1), 'snap'], [1.6, heave(0.3)], [m.dur, heave(0.1)]], NOLAG)),
     { noik: 1, full: 1, face: 'pain', events: [[0.85, 'retch'], [1.3, 'retch']] });
 }
 {

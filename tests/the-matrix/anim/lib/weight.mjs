@@ -67,6 +67,9 @@ export function weight(seq, o = {}) {
       const d = soft(mul(lagA[s][i], ak * 0.6), o.armMax ?? 0.07);
       // never drag a hand through the floor
       const at = add(hands[s].at, d); at[1] = Math.max(at[1], Math.min(hands[s].at[1], 0.05));
+      // nor lock an elbow straight
+      const sh_ = wp(L.u), was = len(sub(hands[s].at, sh_)), max = Math.max(was, (L.la + L.lb) * 0.97), now = len(sub(at, sh_));
+      if (now > max) { const c = add(sh_, mul(sub(at, sh_), max / now)); at[0] = c[0]; at[1] = c[1]; at[2] = c[2]; }
       sk.ikSwing(p, s, at[0], at[1], at[2], false);
       // the wrist flops after the forearm
       const fa = norm(sub(w.ha[s], w.el[s])), flop = Q.exp(soft(mul(cross(fa, lagE[s][i]), ak * 2.5), 0.3));

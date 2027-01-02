@@ -370,7 +370,7 @@ export class Animator {
       this.full = 'air';
     } else if (base) {
       const isGait = !!base.m.v;
-      if (isGait && this.moveW <= 0) {
+      if (isGait && this.moveW < 1) {
         // a gait used as a base while standing: idle in that style
         const idle = /fight/.test(baseName) ? this.clip(this.style.fight) : /crouch|sneak/.test(baseName) ? this.clip('crouch_idle') : /pistol/.test(baseName) ? this.clip('pistol_idle') : /rifle/.test(baseName) ? this.clip('rifle_idle') : null;
         if (idle || a.mode !== 'fixed' && /walk|jog|run|sprint|strafe|limp|fight/.test(baseName)) (idle || this.pick(this.style.idle, 'idle')).sample(this.baseT, P);

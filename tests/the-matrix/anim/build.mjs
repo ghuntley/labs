@@ -8,7 +8,7 @@ import { DEFS, CLIPS } from './lib/registry.mjs';
 import { encode } from './lib/encode.mjs';
 import { weight } from './lib/weight.mjs';
 import { feelFor } from './lib/feel.mjs';
-import { Seq, Pose, SRC, pos, B, despike } from './lib/motion.mjs';
+import { Seq, Pose, SRC, pos, B, despike, clearFeet } from './lib/motion.mjs';
 import { RATE } from './lib/key.mjs';
 
 const here = import.meta.dirname, game = resolve(here, '../../../games/the-matrix');
@@ -43,6 +43,7 @@ for (const [n, d] of Object.entries(DEFS)) {
     if (!seq.loop && !/spasm|electro|dodge/.test(n)) { const c = despike(seq, [...m.hits, ...(m.keep || [])]); if (c && process.env.VERBOSE) console.log('despiked', n, c); }
     const feel = seq.src === 'keyed' && !process.env.NOFEEL && feelFor(n, d.group, m);
     if (feel) weight(seq, feel);
+    if (!seq.loop && m.seat === undefined && !/climb|vault|lie_down|bed_up|chair_up|emerge|hang/.test(n)) clearFeet(seq);
     if (seq.loop) seq.f[seq.n - 1] = seq.f[0].clone();
     for (const k of ['face', 'mask', 'add', 'seat', 'noik', 'air', 'gun', 'fade', 'fadeOut', 'end', 'start', 'kind', 'phys', 'keepHands', 'abs', 'full', 'lift', 'alt', 'holdAt', 'meet', 'flip', 'aimArm', 'turn', 'sip', 'up', 'dir', 'thud', 'whirl']) if (m[k] !== undefined) m.info[k] = m[k];
     if (m.hits.length) m.info.hits = m.hits;

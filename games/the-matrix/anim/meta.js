@@ -1,6 +1,6 @@
 // Clip metadata from the animation owner. Pure data and pure helpers, safe in the simulation.
 // Same shape as CLIPS in core/vocab.js: { dur, loop, hold, upper, root, hits: [sec], move?: metres travelled }.
-// Extra fields: travel [x,y,z], path, reach, at, limb, cancel, pair, speed, start, end, events, kind, turn, pose. See README.md.
+// Extra fields: travel [x,y,z], path, reach, at, limb, cancel, pair, speed, start, end, events, kind, turn, pose, dir, throws. See README.md.
 import { META } from './clips.gen.js';
 import { CLIPS } from '../core/vocab.js';
 
@@ -56,15 +56,32 @@ export function pairSpot(actor, clip) {
 }
 // Place `other` opposite `actor` and play both halves of a paired clip on one clock.
 // The victim's half carries its own travel. Looping pairs (choke) become both actors' base pose.
+// o.stand plays the victim half that ends back on its feet, where there is one.
 export function playPair(actor, other, clip, o = {}) {
   const m = CLIP_META[clip], pr = m?.pair, at = pairSpot(actor, clip);
   if (!pr) return actor.anim(clip, o);
   other.stop?.(); other.pos[0] = at[0]; other.pos[1] = at[1]; other.pos[2] = at[2]; other.yaw = at[3];
   if (m.loop) { actor.stopAnim?.(); other.stopAnim?.(); actor.pose(clip); other.pose(pr.clip); return Promise.resolve(true); }
-  const vm = CLIP_META[pr.clip], speed = o.dur ? m.dur / o.dur : o.speed || 1;
+  const vc = (o.stand && pr.stand) || pr.clip, vm = CLIP_META[vc], speed = o.dur ? m.dur / o.dur : o.speed || 1;
   const vo = { speed, fade: o.fade, ...(o.other || {}) };
-  if (vm?.path && o.travel !== false && other.g?.every) playRoot(other, pr.clip, vo); else other.anim(pr.clip, vo);
+  if (vm?.path && o.travel !== false && other.g?.every) playRoot(other, vc, vo); else other.anim(vc, vo);
   return actor.anim(clip, o);
+}
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+// The authored throw closest to `rel`, the wanted direction in radians from the thrower's facing
+// (positive toward their left). Returns {clip, flip, err}: play both halves with act.mirror = flip,
+// and turn the thrower by `err` to land exactly on `rel`.
+export function throwFor(rel, clip = 'throw_hip') {
+  let best = null;
+  for (const n of [clip, ...(CLIP_META[clip]?.throws || [])]) {
+    const d = CLIP_META[n]?.dir; if (d === undefined) continue;
+    for (const flip of [false, true]) {
+      if (flip && Math.abs(Math.sin(d)) < 0.1) continue;
+      const err = wrap(rel - (flip ? -d : d));
+      if (!best || Math.abs(err) < Math.abs(best.err)) best = { clip: n, flip, err };
+    }
+  }
+  return best;
 }
 // Time of a named event in a clip (e.g. eventAt('give', 'give')), or undefined.
 export const eventAt = (clip, name) => CLIP_META[clip]?.events?.find(e => e[1] === name)?.[0];

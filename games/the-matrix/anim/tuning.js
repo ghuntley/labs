@@ -19,6 +19,7 @@ export const TUNE = {
   turnStartRad: 0.7, turnStepSec: 0.32, turnMaxLagRad: 1.6, turnSnapRad: 1.0, stepLiftM: 0.07,
 
   // feet
+  ikJumpM: 0.25, ikGlideK: 14,
   stepMaxM: 0.45, footDampK: 18, pelvisDampK: 10, stepGlideK: 12, slopeStrideCut: 0.3, slopeLean: 0.3, lockReleaseM: 0.35, lockBlendSec: 0.12, slopeMaxRad: 0.6,
 
   // look
@@ -36,7 +37,7 @@ export const TUNE = {
   meetRangeM: 1.9, meetShiftMaxM: 0.45, pairShiftMaxM: 0.8, pairReleaseK: 7, holdShiftMaxM: 0.4, pointRangeM: 12,
 
   // strikes meeting their target
-  contactInSec: 0.14, contactOutSec: 0.22, contactRangeM: 0.4, contactLungeM: 0.25,
+  contactInSec: 0.14, contactOutSec: 0.22, contactRangeM: 0.4, contactLungeM: 0.25, contactInK: 30, contactOutK: 12,
 
   // impact
   impactLeadSec: 0.05, corpseSpreadRad: 0.5, turnEaseMinRad: 0.45, turnEaseSec: 0.14,

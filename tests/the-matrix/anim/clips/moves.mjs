@@ -38,7 +38,7 @@ export function strike(m, o) {
   else if (!o.post && rest > 0.15 && o.settle !== false) keys.push([t + hold + rest * 0.62, settle(keys[keys.length - 1][1], end), 'out']);
   if (o.post) keys.push(...o.post);
   keys.push([m.dur, end, o.endE]);
-  return K(m, keys, { lag: { hip: -0.025, spine: -0.012, head: 0.02 }, ...o.opt });
+  return K(m, keys, { lag: { hip: -0.025, spine: -0.012, head: 0.02 }, lead: t + hold, ...o.opt });
 }
 // Carry a blow a little past contact: the body keeps turning while the limb stays driven in.
 export function through(from, hit, k = 0.12) {
@@ -55,6 +55,11 @@ export function settle(a, b, u = 0.8) {
   return s;
 }
 export const sh = (v, x, y, z) => [v[0] + x, v[1] + y, v[2] + z];
+
+// Arms of turning kicks, carried by the chest so they cannot be dragged through the body.
+// The rear arm is flung down and back against the kicking leg.
+export const whipArm = (o = {}) => H([-0.42, 1.08, -0.22], { f: 'fist', pole: [-0.8, 0.2, -0.6], ...o });
+export const spinArms = { L: H([0.2, 1.4, 0.32], { f: 'fist', pole: [0.6, -1, 0] }), R: whipArm() };
 
 // ------------------------------------------------------------------ whole-body helpers
 import { sym, legs, mx, Pv } from './common.mjs';

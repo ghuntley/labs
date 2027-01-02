@@ -6,14 +6,13 @@
 // Nothing here writes to the simulation.
 import { clamp, lerp, damp, smooth, wrap } from './math.js';
 import { B, HEAD, NECK } from './skeleton.js';
-import { CLIP_META, rootAt } from './meta.js';
+import { CLIP_META, rootAt, throwFor } from './meta.js';
 import { TUNE as T } from './tuning.js';
 
 const links = new WeakMap();
 const _v = [0, 0, 0], _w = [0, 0, 0], _t = [0, 0, 0];
 const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const yawTo = (a, b) => Math.atan2(b[0] - a[0], b[2] - a[2]);
-const THROWS = ['throw_hip', 'throw_side', 'throw_shoulder'];
 const REEL = /^(hit_|stagger)/;
 export const SPENT = { clip: '' };
 
@@ -32,19 +31,7 @@ function throwYaw(g, by, e) {
   return dir ? Math.atan2(dir[0], dir[2]) : yawTo(e.pos, by.pos);
 }
 
-// The authored throw closest to a direction relative to the thrower's facing.
-export function throwFor(rel) {
-  let best = null, bd = 1e9;
-  for (const n of THROWS) {
-    const d = CLIP_META[n]?.dir; if (d === undefined) continue;
-    for (const flip of [false, true]) {
-      if (flip && Math.abs(Math.sin(d)) < 0.1) continue;
-      const err = wrap(rel - (flip ? -d : d));
-      if (Math.abs(err) < bd) { bd = Math.abs(err); best = { clip: n, flip, err }; }
-    }
-  }
-  return best;
-}
+export { throwFor };
 
 // Holds: who holds whom, and how far apart.
 const HOLDS = { choke: { by: 1, d: 0.75 }, grab: { by: 1, d: 0.75 }, choke_rear: { by: 1, d: 0.35, rear: 1 }, choked: { by: 0, d: 0.75 }, choked_rear: { by: 0, d: 0.35, rear: 1 } };
@@ -289,7 +276,8 @@ export const fight = {
     const share = S.limb >= 4 ? 1 : 0.65, cap = T.contactLungeM;
     let bx = S.d[0] * share, bz = S.d[2] * share; const bl = Math.hypot(bx, bz); if (bl > cap) { bx *= cap / bl; bz *= cap / bl; }
     S.bx = bx * w; S.bz = bz * w;
-    const r = w > 0 ? 60 : 14;
+    // the body carries over from one blow of a string to the next
+    const r = w > 0 && Math.hypot(S.bx, S.bz) >= Math.hypot(S.b[0], S.b[2]) ? T.contactInK : T.contactOutK;
     S.b[0] = damp(S.b[0], S.bx, r, dt); S.b[2] = damp(S.b[2], S.bz, r, dt);
     return S;
   },

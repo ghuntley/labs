@@ -61,10 +61,15 @@ export const react = {
     }
     if (name === 'get_up') return (!this.lastLow || this.lastLow === 'down') && !/front/.test(this.lastLowC || '') ? this.pick('get_up_f', name) : c;
     if (!REACTS.test(name)) return c;
+    if (a.alive === false && f.def?.deathClip === name) return c;
     // struck while lying on the floor: the body jolts where it lies
     const lying = prev?.m.h && prev.m.thud && this.actT > prev.m.thud - 0.05;
     if (lying && (/^(hit_|stagger)/.test(name) && f.state === 'held' || this.wasJolt && /^(knockdown|death_)/.test(name))) {
       this.actFlip = this.prevFlip; this.fallFrom = 2; this.jolt = true; return prev;
+    }
+    // put back down before getting off the floor
+    if (prev?.m.start === 'down' && this.out.p[1] < 0.45 && /^(knockdown|death_back|death_spin)$/.test(name) && !f.def?.deathClip) {
+      this.fallFrom = 2; this.jolt = true; return this.pick('knockdown', name);
     }
 
     const h = this.blowTaken(a), kind = h?.blow, side = h?.side || 0, shot = h?.kind === 'bullet';
@@ -182,16 +187,21 @@ export const react = {
     if (C.on) {
       C.top = Math.max(C.top, this.rp[1]);
       C.still = v < 0.6 ? C.still + dt : 0;
-      const rise = C.top - C.y, falling = this.rp[1] < C.top - 0.03;
+      if (C.floor === undefined) {
+        // a throw that begins in the air comes all the way down
+        const gr = this.ctx.world?.ground?.(this.rp[0], this.rp[1], this.rp[2], 0.1);
+        C.floor = gr && C.y - gr.y > 0.2 && C.y - gr.y < 4 ? gr.y : C.y;
+      }
+      const rise = C.top - C.floor, falling = this.rp[1] < C.top - 0.03;
       if (C.still > 0.03) { C.on = false; C.done = true; }
       else if (falling && rise > 0.1) {
         // come down with the carrier
         const u = clamp((C.top - this.rp[1]) / rise, 0, 1);
-        C.t = Math.max(C.t, Math.min(lerp(apex, near, u), C.t + dt * 3));
+        C.t = Math.max(C.t, Math.min(lerp(apex, near, u), C.t + dt * 2));
       } else if (C.t < apex) C.t = Math.min(apex, C.t + dt * Math.max(sp, 1.3));
       else if (C.t < thud * 0.7) C.t += (thud * 0.7 - C.t) * (1 - Math.exp(-2 * dt));
     }
-    if (C.done) C.t = Math.min(c.dur, C.t + dt * (C.t < thud ? Math.max(2.2, sp) : Math.max(1.2, sp)));
+    if (C.done) C.t = Math.min(c.dur, C.t + dt * (C.t < thud ? Math.max(1.8, sp) : Math.max(1.2, sp)));
     return C.t;
   },
 

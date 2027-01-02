@@ -6,6 +6,7 @@ import { createAnim } from '../../../games/the-matrix/anim/index.js';
 import { Game } from '../../../games/the-matrix/core/game.js';
 import { makeEnv } from '../../../games/the-matrix/core/headless.js';
 import { BONES, PARENT, REST } from '../../../games/the-matrix/core/rig.js';
+import { B } from '../../../games/the-matrix/anim/skeleton.js';
 
 const GAME = resolve(import.meta.dirname, '../../../games/the-matrix');
 export const assets = { buffer: async p => { const b = await readFile(resolve(GAME, p)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); } };
@@ -57,4 +58,30 @@ export async function rig(o = {}) {
     drive(speed, dir = [0, 0, 1]) { a.ctrl = (act, dt) => { act.speed = speed; act.moveDir = dir; act.pos[0] += dir[0] * speed * dt; act.pos[2] += dir[2] * speed * dt; act.settle(dt); }; },
   };
   return R;
+}
+
+// Runs a scripted scene from preview/scenes.js against the real combat system, animating every actor.
+export async function scene(name) {
+  const anim = await loadAnim(), { runScene } = await import('./preview/scenes.js');
+  const R = await runScene(name), g = R.g, live = new Map();
+  const ctx = { g, world: g.world, ground: (x, y, z) => g.world.ground(x, y, z)?.y ?? y, dist: 2, held: {} };
+  const S = {
+    ...R, live,
+    an: a => live.get(a),
+    shown: a => { const an = live.get(a); return an?.actClip?.name || an?.auto?.clip.name || an?.baseKey; },
+    at(a, b) { const an = live.get(a), i = B[b] * 3, w = an.sk.wp; return an.toWorld(w[i], w[i + 1], w[i + 2], [0, 0, 0], 0); },
+    async step(sec, each) {
+      for (let i = 0, n = Math.round(sec * 60); i < n; i++) {
+        const t0 = g.time; await R.step();
+        for (const a of g.actors.values()) {
+          let an = live.get(a); if (!an) live.set(a, (an = anim.bind(fakeFig(), a)));
+          an.fig.root.position.fromArray(a.pos); an.fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ');
+          an.update((g.time - t0) * a.timeScale, a, ctx);
+        }
+        each?.(R.S.t);
+      }
+    },
+    done() { for (const an of live.values()) an.dispose(); },
+  };
+  return S;
 }

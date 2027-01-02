@@ -17,9 +17,12 @@ node build.mjs [clip,prefix*,group]                # writes assets/anim/*.mxa an
 Reviewing (needs Chrome and `npm i --prefix /tmp/pw playwright-core`):
 
 ```
-node sheet.mjs /tmp/out.jpg jab,cross --view side       # contact sheets; --pair, --at, --per, --src
-node live.mjs /tmp/out.jpg stairs,finisher:finisher_b   # runtime scenes from preview/scenes.js
-node review.mjs /tmp/review                             # the standard review set
+node sheet.mjs /tmp/out.jpg jab,cross --view side       # contact sheets; --pair, --at, --per, --src, --cast neo
+node live.mjs /tmp/out.jpg stairs,finisher:finisher_b   # runtime scenes from preview/scenes.js; --cast, --at
+node close.mjs /tmp/out.jpg neo/drink/glass_drink@1.2   # close-ups: cast/clip/prop/base/flags@seconds
+node review.mjs /tmp/review [filter]                    # the standard review set
 ```
 
-`lib/key.mjs` is the key-pose solver, `lib/motion.mjs` edits mocap, `lib/gait.mjs` builds cycles, `clips/` defines every clip. `sources/used.json` records where each clip came from.
+The preview page lives in `preview/` and is not shipped. `--cast` uses whatever character models are in `games/the-matrix/cast`.
+
+`lib/key.mjs` is the key-pose solver, `lib/motion.mjs` edits mocap, `lib/gait.mjs` builds cycles, `lib/weight.mjs` and `lib/feel.mjs` add secondary motion, and `clips/` defines every clip. `sources/used.json` records where each clip came from. `harness.mjs` runs the animator headless, alone or inside the real combat system.

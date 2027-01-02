@@ -3,10 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { rig, loadAnim, fakeFig } from './harness.mjs';
+import { rig, scene, loadAnim, fakeFig } from './harness.mjs';
 import { CLIPS, CAST, FACES, HANDS, HAND_PROPS, EMOTIONS } from '../../../games/the-matrix/core/vocab.js';
 import { META } from '../../../games/the-matrix/anim/clips.gen.js';
-import { CLIP_META, rootAt, rootDelta, playRoot, playPair, pairSpot, eventAt } from '../../../games/the-matrix/anim/meta.js';
+import { CLIP_META, rootAt, rootDelta, playRoot, playPair, pairSpot, eventAt, throwFor } from '../../../games/the-matrix/anim/meta.js';
 import { Pose, Skel, B, NB, BODY, CH } from '../../../games/the-matrix/anim/skeleton.js';
 import { qangle } from '../../../games/the-matrix/anim/math.js';
 import { HAND_POSES, PROP_GRIP } from '../../../games/the-matrix/anim/hands.js';
@@ -14,6 +14,7 @@ import { STYLES, EMO_TALK, styleFor } from '../../../games/the-matrix/anim/style
 import { MASKS } from '../../../games/the-matrix/anim/blend.js';
 import { TUNE } from '../../../games/the-matrix/anim/tuning.js';
 import { createAnim } from '../../../games/the-matrix/anim/index.js';
+import { VESSELS } from '../../../games/the-matrix/anim/props.js';
 
 const A = await loadAnim(), C = A.lib.clips, sk = new Skel();
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -48,7 +49,7 @@ test('every vocabulary clip exists and matches its metadata', () => {
 test('clip references, faces, hands and styles resolve', () => {
   for (const c of Object.values(C)) {
     const m = c.m;
-    for (const r of [m.start, m.end, m.pair, ...Object.values(m.alt || {})]) if (r) assert.ok(C[r], `${c.name} -> ${r}`);
+    for (const r of [m.start, m.end, m.pair, m.up, ...Object.values(m.alt || {})]) if (r) assert.ok(C[r], `${c.name} -> ${r}`);
     if (m.face) assert.ok(FACES.includes(m.face), `${c.name} face ${m.face}`);
     if (m.mask) assert.ok(MASKS[m.mask], c.name);
     if (m.holdAt !== undefined) assert.ok(m.holdAt > 0 && m.holdAt < c.dur, c.name);
@@ -382,6 +383,159 @@ test('flight follows velocity', () => withRig({ at: [0, 5, 0, 0], spawn: { mode:
   r.step(0.3); assert.equal(r.an.baseKey, 'fly_hover');
   r.a.ctrl = (a, dt) => { a.vel = [0, 10, 10]; a.speed = 14; a.pos[1] += 10 * dt; a.pos[2] += 10 * dt; }; r.step(1.5);
   assert.equal(r.an.baseKey, 'fly'); assert.ok(r.dir('hips', [0, 1, 0])[1] > 0.5);
+}));
+
+// ---------------------------------------------------------------- combat integration
+const withScene = async (name, fn) => { const s = await scene(name); try { await fn(s); } finally { s.done(); } };
+const track = (s, a) => { const seen = []; return { seen, each: () => { const n = s.shown(a()); if (n && seen.at(-1) !== n) seen.push(n); } }; };
+
+test('variants combat asks for are listed', () => {
+  for (const n of 'one_palm one_flick one_inch1 dive_shoot_f dive_shoot_b takeoff_air deagle_fire aim_hold_fire dual_fire2 shotgun_fire dual_reload'.split(' ')) assert.ok(META[n] && C[n], n);
+});
+
+test('no joint jumps between frames of a clip', () => {
+  const p = new Pose();
+  for (const c of Object.values(C)) {
+    if (c.loop || /spasm|electro/.test(c.name)) continue;
+    c.decode(); let prev = null;
+    for (let i = 0; i < c.n; i++) {
+      sk.fk(c.frame(i, p));
+      if (prev) for (let b = 0; b < NB; b++) assert.ok(qangle(prev, b * 4, sk.wq, b * 4) * (c.rate / 60) < 1.5, `${c.name} ${BODY[b]} at ${(i / c.rate).toFixed(2)}`);
+      prev = sk.wq.slice();
+    }
+  }
+});
+
+test('counters have a victim half that ends standing', () => withRig({}, r => {
+  for (const n of ['counter_a', 'counter_b', 'counter_c']) {
+    const m = META[n], v = META[m.pair.stand];
+    assert.ok(v && v.kind === 'paired' && !v.hold && !v.end, n);
+    const a = joints(n, m.hits[0])[m.limb], gap = Math.min(...Object.values(joints(m.pair.stand, m.hits[0])).map(p => dist(a, [-p[0], p[1], m.pair.dist - p[2]])));
+    assert.ok(gap < 0.3, `${n} misses by ${gap}`);
+    assert.ok(joints(m.pair.stand, v.dur).hips[1] > 0.75, `${n} ends standing`);
+  }
+  const o = r.add('b'); playPair(r.a, o.a, 'counter_a', { stand: true }); assert.equal(o.a.act.clip, 'counter_a_up_v');
+}));
+
+test('throws carry the victim the way they say', () => withRig({}, r => {
+  assert.equal(throwFor(0.2).clip, 'throw_hip');
+  assert.equal(throwFor(Math.PI).clip, 'throw_shoulder');
+  assert.deepEqual([throwFor(1.5).clip, throwFor(1.5).flip, throwFor(-1.5).flip], ['throw_side', false, true]);
+  const o = r.add('b');
+  for (const n of ['throw_hip', ...META.throw_hip.throws]) {
+    r.a.place([0, 0, 0, 0]); o.a.stopAnim(); playPair(r.a, o.a, n); r.step(META[META[n].pair.clip].dur + 0.1);
+    const d = META[n].dir, along = o.a.pos[0] * Math.sin(d) + o.a.pos[2] * Math.cos(d);
+    assert.ok(along > 2, `${n} carried ${along}`);
+  }
+}));
+
+test('combat counters on duelists and throws over the shoulder are staged', async () => {
+  for (const [i, n] of [[2, 'counter_a'], [0, 'counter_b'], [1, 'counter_c']]) await withScene('duel:' + i, async s => {
+    const t = track(s, () => s.S.e); let low = 9; await s.step(2.4, () => { t.each(); low = Math.min(low, s.at(s.S.e, 'hips')[1]); });
+    assert.ok(t.seen.includes(n + '_up_v'), t.seen.join()); assert.ok(low > 0.4 && s.at(s.S.e, 'hips')[1] > 0.7);
+    assert.ok(dist(s.at(s.S.e, 'hips'), [s.S.e.pos[0], s.at(s.S.e, 'hips')[1], s.S.e.pos[2]]) < 0.3, 'handed back to the simulation');
+  });
+  for (const [deg, n, flip] of [[180, 'throw_shoulder', false], [100, 'throw_side', false], [-110, 'throw_side', true]]) await withScene('throw:' + deg, async s => {
+    await s.step(0.8); assert.equal(s.shown(s.S.a), n); assert.equal(s.shown(s.S.e), n + '_v'); assert.equal(s.an(s.S.e).actFlip, flip);
+    await s.step(1.3); const h = s.at(s.S.e, 'hips');
+    assert.ok(h[1] < 0.4 && Math.hypot(h[0] - s.S.e.pos[0], h[2] - s.S.e.pos[2]) < 0.6, `${n} lands at ${h} for ${s.S.e.pos}`);
+  });
+});
+
+test('airborne strikes keep their baked height in combat', () => withScene('flykick', async s => {
+  let top = 0, lift = 0; await s.step(1, () => { const an = s.an(s.S.a); if (an.actClip?.name === 'flying_kick') { top = Math.max(top, an.fin.p[1]); lift = Math.max(lift, an.liftOff); } });
+  assert.ok(top > 1.4 && lift === 0, `${top} ${lift}`);
+}));
+
+test('reactions and telegraphs fit the blow', async () => {
+  for (const [name, want] of [['hit:hook', 'hit_head_l'], ['knock:sweep', 'knockdown_swept'], ['knock:kick_round', 'knockdown_spin'], ['knock:kick_axe', 'knockdown_drop'], ['windup:kick_round', 'windup_kick_h']]) await withScene(name, async s => {
+    const t = track(s, () => s.S.e); await s.step(1.3, t.each); assert.ok(t.seen.includes(want), `${name}: ${t.seen.join()}`);
+  });
+  await withScene('knock:kick_round', async s => {
+    await s.step(1.8); assert.ok(Math.abs(s.an(s.S.e).whirl) > 1, 'spun askew');
+    await s.step(2.5); assert.ok(Math.abs(s.an(s.S.e).whirl) < 0.05, 'square again on rising');
+  });
+});
+
+test('impacts show through hit stop and bodies struck on the floor stay down', () => withRig({ spawn: { base: 'fight_idle' } }, r => {
+  r.a.f = { state: 'hurt', seq: -1, stop: 0.1 }; r.step(0.2);
+  const own = (clip, o) => { r.a.anim(clip, { root: false, ...o }); r.a.f.seq = r.a.act.seq; };
+  own('hit_heavy'); r.a.act.speed = 0.02;
+  for (let i = 0; i < 4; i++) r.an.update(0.0003, r.a, r.ctx);
+  assert.ok(r.an.actT > 0.03, `lead ${r.an.actT}`);
+  r.a.f.stop = 0; r.a.act.speed = 1; r.step(0.5); assert.ok(Math.abs(r.an.actT - r.a.act.t) < 1e-6);
+  r.a.f.state = 'down'; r.a.f.thud = 0.35; own('knockdown', { hold: true }); r.step(0.35);
+  assert.ok(Math.abs(r.an.actT - C.knockdown.m.thud) < 0.03, 'lands with the thud');
+  r.a.f.thud = 0; r.step(1); r.a.f.state = 'getup'; own('get_up'); r.step(0.1); assert.equal(r.an.actClip.name, 'get_up_f');
+  r.a.f.state = 'down'; own('knockdown', { hold: true }); r.step(0.1); assert.ok(r.at('hips')[1] < 0.4);
+}));
+
+test('instant combat turns are eased', () => withScene('snap', async s => {
+  let lag = 0, at = 1; await s.step(0.8, () => { const an = s.an(s.S.a); lag = Math.max(lag, Math.abs(an.lag)); if (an.actClip?.name === 'cross' && an.actT >= META.cross.hits[0] && at === 1) at = Math.abs(an.lag); });
+  assert.ok(lag > 0.5 && at < 0.15, `${lag} ${at}`);
+}));
+
+test('strikes are steered onto their target', async () => {
+  const gap = async on => {
+    TUNE.contact = on; let d;
+    try { await withRig({ spawn: { base: 'fight_idle' } }, r => { const o = r.add('b', 'cop', [0.15, 0, 1.3, Math.PI], { base: 'fight_idle' }); r.step(0.3); r.a.anim('cross'); r.step(META.cross.hits[0] + 0.02); d = dist(r.at('handR'), o.at('head')); }); }
+    finally { TUNE.contact = true; }
+    return d;
+  };
+  const off = await gap(false), on = await gap(true); assert.ok(on < off - 0.1, `${off} -> ${on}`);
+});
+
+test('holds keep hands on the throat', async () => {
+  await withScene('hold', async s => { await s.step(0.8); assert.ok(dist(s.at(s.S.a, 'handR'), s.at(s.S.b, 'neck')) < 0.25); await s.step(0.4); assert.equal(s.shown(s.S.b), 'struggle_choked'); });
+  await withScene('hold:rear', async s => { await s.step(0.5); assert.equal(s.shown(s.S.a), 'choke_rear'); assert.equal(s.shown(s.S.b), 'choked_rear'); });
+});
+
+test('bodies hurled by a script stay up while carried', () => withRig({}, r => {
+  r.step(0.2); r.a.anim('knockdown', { hold: true }); r.g.leap(r.a, [0, 0, -5], 1.2, { arc: 0.8, face: false });
+  r.step(0.8); assert.ok(r.an.actT < C.knockdown.m.thud && r.at('hips')[1] > 0.4, `${r.an.actT}`);
+  r.step(1.2); assert.ok(r.at('hips')[1] < 0.35);
+}));
+
+// ---------------------------------------------------------------- acting
+test('switching posture directly plays the move between', async () => {
+  await withRig({}, r => {
+    r.step(0.3); r.a.pose('kneel'); r.step(0.1); assert.equal(r.an.auto?.clip.name, 'kneel_down');
+    r.step(1.5); assert.ok(!r.an.auto); r.a.pose(null); r.step(0.1); assert.equal(r.an.auto?.clip.name, 'kneel_up');
+  });
+  await withRig({ spawn: { data: { shift: false } } }, r => { r.step(0.3); r.a.pose('kneel'); r.step(0.1); assert.ok(!r.an.auto); });
+});
+
+test('crowds vary and feelings show in the posture', async () => {
+  await withRig({}, r => {
+    const os = Array.from({ length: 8 }, (_, i) => r.add('c' + i, 'civilian', [i * 2 + 2, 0, 0, 0], { base: 'sit', mode: 'fixed' }));
+    const fixed = r.add('x', 'civilian', [0, 0, 5, 0], { base: 'sit', mode: 'fixed', data: { vary: false } });
+    r.step(0.1); assert.ok(new Set(os.map(o => o.an.baseKey)).size > 1); assert.equal(fixed.an.baseKey, 'sit');
+  });
+  await withRig({ cast: 'tank' }, r => { r.a.data.glance = false; r.step(0.5); const y = r.dir('head')[1]; r.a.emote('grief', 1); r.step(3); assert.ok(r.dir('head')[1] < y - 0.03); });
+});
+
+test('vessels reach the lips and receivers the ear', async () => {
+  const grip = r => { const d = r.dir('handR', r.an.gripR), h = r.at('handR'); return h.map((v, i) => v + d[i]); };
+  const mark = (r, m) => { const d = r.dir('head', m), h = r.at('head'); return h.map((v, i) => v + d[i]); };
+  for (const base of ['idle', 'sit']) {
+    const reach = {};
+    for (const v of ['glass_drink', 'bottle']) await withRig({ spawn: { base, mode: base === 'sit' ? 'fixed' : 'ground', held: { handR: v } } }, r => {
+      r.step(0.2); r.a.anim('drink'); r.step(1); reach[v] = dist(grip(r), mark(r, r.an.marks.mouth));
+      assert.ok(Math.abs(reach[v] - VESSELS[v].rim) < 0.08, `${v} ${base}: ${reach[v]}`);
+    });
+    assert.ok(reach.bottle > reach.glass_drink + 0.08);
+  }
+  await withRig({ spawn: { held: { handR: 'handset' } } }, r => {
+    r.step(1); const E = r.an.marks.ear; assert.ok(r.an.recOn > 0.9 && dist(grip(r), mark(r, [-E[0], E[1], E[2]])) < 0.16);
+  });
+});
+
+test('gait bases settle into their idle and jumping IK targets glide', () => withRig({ spawn: { base: 'rifle_run', held: { handR: 'rifle' } } }, r => {
+  r.drive(3); r.step(0.8); r.drive(0);
+  let prev = r.an.out.clone(), worst = 0; r.after = () => { worst = Math.max(worst, maxTurn(prev, r.an.out)); prev.copy(r.an.out); };
+  r.step(0.6); assert.ok(worst < 0.5, `${worst}`); r.after = null;
+  r.a.ik.handL = r.a.at(-0.3, 1.2, 0.4); r.step(0.5); const h = r.at('handL');
+  r.a.ik.handL = r.a.at(-0.4, 1.7, 0.3); r.step(); assert.ok(dist(h, r.at('handL')) < 0.25);
 }));
 
 // ---------------------------------------------------------------- housekeeping

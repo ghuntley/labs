@@ -191,7 +191,8 @@ export const context = {
     if (act?.loop && !c.loop) c = this.pick(c.name + '_loop', c.name);
     if (c.m.meet && !this.partner) this.partner = this.findPartner(a, T.meetRangeM, false, PARTNER[name]);
     if (c.m.flip && a.held?.handL && !a.held?.handR) this.actFlip = true;
-    if (act?.mirror !== undefined && !/^dive_shoot_[fb]$/.test(c.name)) this.actFlip = !!act.mirror;
+    const shown = this.act || act;
+    if (shown?.mirror !== undefined && !/^dive_shoot_[fb]$/.test(c.name)) this.actFlip = !!shown.mirror;
     if (name === 'phone_answer') this.phoneT = T.phoneHoldSec + 2;
     if (name === 'phone_hangup') this.phoneT = -1;
     return c;

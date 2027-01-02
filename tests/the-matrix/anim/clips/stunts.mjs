@@ -1,7 +1,7 @@
 // Traversal, acrobatics, wire-fu and the powers of the One.
 import { def, variant, section, P, mir, STAND, GUARD, GUARD_B, GUARD_A, GUARD_ONE, DOWN, DOWNED, CROUCH, KNEEL, O, W, H, Hd, Mv, Bd, Pv, Air, AirP, UP, DN, FW, BK, LF, RT,
   K, anim, add, sub, mul, mix, solve, mocap, take, live, S, env, bump, smooth, clamp, lerp, gen, concat, hold, path, sym, legs, mx, xf, fwd, at, jit, over, life, texture, built, Q, lq, setL, B, CH, rotY, procGait, nudge, breathe, planted, gest, DEFS } from './common.mjs';
-import { G, g, fist, palmS, knife, chamber, chin, open, kickF, pushF, shin, strike, sh, NOLAG, RIGID, arm, leg, arms, bothLegs, fly, TUCK, AIRB } from './moves.mjs';
+import { G, g, fist, palmS, knife, chamber, chin, open, kickF, pushF, shin, strike, sh, NOLAG, RIGID, arm, leg, arms, bothLegs, fly, TUCK, AIRB, whipArm } from './moves.mjs';
 import { JAB, JAB2, CROSS, HOOK, UPPER, PALM, ELBOW, BACKF, KNIFE, HAMMER, FK, SK, ROUND, HIGH, KNEE, SPIN, AXE } from './strikes.mjs';
 import { fallBack, HIT_FACE, HIT_BODY, HIT_GUT, HIT_HEAVY, DEAD_B } from './react.mjs';
 section('stunts');
@@ -82,10 +82,10 @@ function stunt(src, a, b, m, o = {}) {
 def('cartwheel', m => stunt('c49_06', 1.1, 3.2, m, { dist: 2.6, to: solve(G), fout: 0.12 }), { noik: 1, fade: 0.06, cancel: 0.75 });
 
 // Backflip, keyed so the tuck and the landing read cleanly.
-const FLIP0 = st({ hip: [0, 0.74, -0.05], rot: [18, 0, 0], spine: [12, 0, 0], ...sym(H([0.28, 1.0, -0.3], { f: 'loose' })), ...legs({ at: [0.15, 0, 0], yaw: 8 }) });
+const FLIP0 = st({ hip: [0, 0.74, -0.05], rot: [18, 0, 0], spine: [12, 0, 0], ...sym(H([0.3, 1.02, -0.15], { f: 'loose', pole: [0.8, -0.3, -0.6] })), ...legs({ at: [0.15, 0, 0], yaw: 8 }) });
 const flipAt = (a, y, o = {}) => fly({ ...TUCK, hip: [0, y, 0], rot: [a, 0, 0], ...o });
 def('backflip', m => K(m, [[0, FLIP0],
-  [0.14, fly({ hip: [0, 1.15, 0], rot: [-15, 0, 0], spine: [-15, 0, 0], head: [-20, 0, 0], ...arms([0.25, 1.95, 0.15], { f: 'open' }), ...bothLegs([0.13, 0.15, 0.05], { pitch: 60 }) }), 'out'],
+  [0.14, fly({ hip: [0, 1.15, 0], rot: [-15, 0, 0], spine: [-15, 0, 0], head: [-20, 0, 0], ...arms([0.3, 1.88, 0.22], { f: 'open', pole: [1, -0.3, -0.2], arc: 0.9 }), ...bothLegs([0.13, 0.15, 0.05], { pitch: 60 }) }), { all: 'out', arm: 'lin' }],
   [0.3, flipAt(-100, 1.55), 'lin'], [0.45, flipAt(-190, 1.6), 'lin'], [0.6, flipAt(-280, 1.35), 'lin'],
   [0.72, fly({ hip: [0, 1.0, 0], rot: [-345, 0, 0], spine: [15, 0, 0], ...arms([0.45, 1.3, 0.3], { f: 'open' }), ...bothLegs([0.15, 0.2, 0.1], { pitch: 15 }) }), 'lin'],
   [0.82, st({ rot: [-345, 0, 0], hip: [0, 0.72, -0.03] }, DIP), 'out'], [m.dur, st({ rot: [-360, 0, 0] })]], RIGID)
@@ -220,7 +220,7 @@ mv('flurry', 'handL', m => {
       [s]: fist(s, [0.03 * k, hs[i], 0.88], { palm: [-k, 0, 0], arc: 0.2 }), [o]: fist(o, [-0.08 * k, 1.3, 0.42], { palm: [k, 0.3, 0], arc: 0.2 }) }, base), i ? 'hit' : 'out']);
   });
   const last = m.hits[m.hits.length - 1];
-  keys.push([last - 0.08, g({ hip: [0, 0.76, 0.1], rot: [6, -20, 0], spine: [6, 5, 0], L: palmS('L', [0.14, 1.25, 0.35]), R: palmS('R', [-0.12, 1.2, 0.3]) }, base), 'out']);
+  keys.push([last - 0.08, g({ hip: [0, 0.76, 0.1], rot: [6, -20, 0], spine: [6, 5, 0], L: palmS('L', [0.14, 1.25, 0.35]), R: palmS('R', [-0.12, 1.2, 0.3]) }, base), 'io']);
   const fin = g({ hip: [0, 0.74, 0.26], rot: [12, -5, 0], spine: [12, 5, 0], fL: { at: [0.18, 0, 0.6] }, fR: { at: [-0.2, 0, -0.3], yaw: -40, pitch: 15 }, L: palmS('L', [0.1, 1.4, 0.95]), R: palmS('R', [-0.1, 1.3, 0.95]) }, base);
   keys.push([last, fin, 'hit'], [last + 0.08, fin, 'out'], [m.dur, G]);
   return K(m, keys, { lag: { hip: -0.02, spine: -0.01, head: 0.02 } });
@@ -232,11 +232,11 @@ mv('combo3', 'handL', m => {
   const sp = (yaw, o) => g({ hip: [0.03, 0.92, 0.15], rot: [10, yaw, 0], spine: [5, -20, 0], lookW: 0, ...spinArms, fL: { at: [0.1, 0, 0.2], yaw: yaw + 20, step: 0 }, fR: AirP([-0.15, 0.35, 0.1], { pitch: 40, pole: [0, 0, 1] }), ...o });
   return K(m, [[0, G], [a, JAB, 'hit'], [a + 0.06, JAB, 'out'],
     [b - 0.08, g({ hip: [0, 0.82, 0.18], rot: [8, -30, 0], spine: [8, 0, 0], fL: { at: [0.14, 0, 0.48] }, R: chamber('R'), L: chin('L') })],
-    [b, ELBOW, 'hit'], [b + 0.03, g({ spine: [6, 42, 8] }, ELBOW), 'out'],
-    [b + 0.12, sp(-110, { fR: AirP([-0.2, 0.3, -0.05], { pitch: 40, pole: [0, 0, 1] }) }), 'lin'],
-    [c - 0.06, sp(-215, { rot: [25, -215, 0], lookW: 0.6, fR: shin([0.2, 0.8, 0.4], [0.6, 0.6, 0.5], 20) }), 'lin'],
+    [b, ELBOW, 'hit'], [b + 0.03, g({ spine: [6, 40, 8] }, ELBOW), 'out'],
+    [b + 0.13, sp(-100, { fR: AirP([-0.2, 0.3, -0.05], { pitch: 40, pole: [0, 0, 1] }) }), 'lin'],
+    [c - 0.09, sp(-195, { rot: [25, -195, 0], lookW: 0.6, fR: shin([0.3, 0.85, 0.5], [1, 0.5, 0.2], 20) }), 'lin'],
     [c, SPIN, 'lin'], [c + 0.07, g({ rot: [18, -290, -18], fR: { at: [-0.3, 1.38, 0.9] }, fL: { yaw: -260, step: 0 } }, SPIN), 'out'],
-    [c + 0.2, sp(-360, { lookW: 1, fR: { at: [-0.2, 0, -0.2], yaw: -400 } })],
+    [c + 0.2, sp(-360, { lookW: 1, R: H([-0.25, 1.3, 0.2], { f: 'fist' }), fR: { at: [-0.2, 0, -0.2], yaw: -400 } })],
     [m.dur, g({ rot: [4, -398, 0], fL: { yaw: -372 }, fR: { yaw: -422 } })]], { lag: { hip: -0.02, spine: -0.01, head: 0.02 } });
 }, { limbs: ['handL', 'foreArmR', 'footR'] });
 
@@ -264,7 +264,7 @@ const airG = o => fly({ look: [0, 1.5, 5], lookW: 1, ch: { look: 0.5 }, ...o });
   const FLYK = airG({ hip: [0, y, 0.1], rot: [0, -90, -62], spine: [8, 40, 22],
     fL: shin([0, y + 0.05, 1.02], [1, 0.15, 0], -15, { tilt: 15 }),
     fR: shin([-0.05, y - 0.22, 0.02], [0.3, -0.2, 1], 50),
-    L: O([0.15, y + 0.15, 0.35], { f: 'knife', pole: [0.5, -1, 0] }), R: O([-0.25, y + 0.4, -0.75], { f: 'knife', pole: [-0.5, -0.5, -0.5] }) });
+    L: O([0.15, y + 0.15, 0.35], { f: 'knife', pole: [0.5, -1, 0] }), R: whipArm({ at: [-0.45, 1.9, 0.05], f: 'knife', pole: [-1, -0.2, -0.3] }) });
   mv('flying_kick', 'footL', m => K(m, [[0, G], [0.1, LOAD, 'out'],
     [0.3, airG({ hip: [0, y - 0.08, 0.05], rot: [0, -70, -20], spine: [6, 30, 10], fL: shin([0.02, y - 0.3, 0.35], [0.6, 0.6, 0.6], 0), fR: shin([-0.08, y - 0.55, -0.1], [0.4, 0.1, 1], 50),
       L: O([0.15, y + 0.4, 0.35], { f: 'knife' }), R: O([-0.2, y + 0.5, -0.1], { f: 'fist' }) }), 'out'],
@@ -326,18 +326,18 @@ const COCK = g({ hip: [-0.04, 0.74, -0.15], rot: [6, -70, -4], spine: [6, -25, -
 const CHARGE = g({ hip: [0.03, 0.72, 0.25], rot: [14, 25, 0], spine: [12, 35, 8], fL: { at: [0.16, 0, 0.62], yaw: 5 }, fR: { at: [-0.18, 0, -0.35], yaw: -20, pitch: 35 },
   R: fist('R', [0, 1.38, 1.0], { palm: [1, -0.3, 0] }), L: chamber('L') });
 mv('charge_punch', 'handR', m => {
-  const s = K(m, [[0, G], [0.25, COCK, 'out'], [0.44, g({ rot: [6, -76, -5], spine: [6, -30, -10], hip: [-0.05, 0.72, -0.18] }, COCK)], [m.hit, CHARGE, 'in3'],
+  const s = K(m, [[0, G], [0.25, COCK, 'out'], [0.4, g({ rot: [6, -76, -5], spine: [6, -30, -10], hip: [-0.05, 0.72, -0.18] }, COCK)], [m.hit, CHARGE, { all: 'hit', L: 'in' }],
     [m.hit + 0.18, g({ spine: [14, 40, 8] }, CHARGE), 'out'], [m.dur, G]], { lag: { hip: -0.03, spine: -0.015, head: 0.02 } });
-  over(s, t => env(t, 0.2, 0.3, 0.42, 0.48), (e, k, t) => e.bend([1.5 * jit(t, 18) * k, 2 * jit(t, 15, 2) * k, 0]));
+  over(s, t => env(t, 0.2, 0.28, 0.38, 0.44), (e, k, t) => e.bend([1.5 * jit(t, 18) * k, 2 * jit(t, 15, 2) * k, 0]));
   return s;
 }, { face: 'rage' });
 // One-inch punch: fingertips on the chest, then the whole body fires through the fist.
 {
   const pre = g({ hip: [0, 0.88, 0.08], rot: [2, 5, 0], spine: [3, 15, 0], fL: { at: [0.16, 0, 0.3], yaw: 0 }, fR: { at: [-0.2, 0, -0.2], yaw: -40 },
-    R: W([0, 1.36, 0.52], { f: 'knife', dir: FW, palm: LF, pole: [-0.4, -1, -0.3] }), L: O([0.15, 1.25, 0.25], { f: 'knife' }) });
+    R: W([0, 1.36, 0.52], { f: 'knife', dir: FW, palm: LF, pole: [-0.4, -1, -0.3] }), L: H([0.22, 1.2, 0.18], { f: 'knife', dir: FW, palm: [-0.5, 1, 0], pole: [0.4, -0.5, -1] }) });
   const OI = g({ hip: [0.02, 0.86, 0.16], rot: [6, 30, 0], spine: [6, 30, 4], fR: { at: [-0.16, 0, -0.15], yaw: -10, pitch: 35 }, R: fist('R', [0, 1.36, 0.66], { palm: LF, pole: [-0.4, -1, -0.3] }), L: chamber('L') }, pre);
   mv('one_inch', 'handR', m => K(m, [[0, G], [0.16, pre, 'out'], [0.25, g({ rot: [2, -5, 0], spine: [3, 8, 0], R: W([0, 1.36, 0.5], { f: 'fist', dir: [0, 0.8, 0.6], palm: LF, pole: [-0.4, -1, -0.3] }) }, pre)],
-    [m.hit, OI, 'in'], [m.hit + 0.25, OI, 'out'], [m.dur, G]], NOLAG));
+    [m.hit, OI, 'drive'], [m.hit + 0.25, OI, 'out'], [m.dur, G]], NOLAG));
 }
 
 // ---------------------------------------------------------------- telegraphs and taunts
