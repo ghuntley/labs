@@ -1,0 +1,6 @@
+[
+{"id":"c-ward","scene":"ward","tags":["cast"],"o":{"line":"When the lights came"},"cam":{"pos":[[2.6,2.0,-6.6]],"look":[4.4,0.8,-7.8],"fov":50},"at":1.0},
+{"id":"c-body-chelsea","scene":"room","tags":["cast"],"o":{"line":"How can you explain"},"face":{"on":"chelsea","d":3.2,"a":0.3,"dy":-0.7},"at":1.1},
+{"id":"c-body-pag","scene":"qubit","tags":["cast"],"o":{"line":"She knows about"},"face":{"on":"pag","d":3.2,"a":0.3,"dy":-0.7},"at":1.1},
+{"id":"c-body-helen","scene":"sphere","tags":["cast"],"o":{"line":"Wonderfully"},"face":{"on":"helen","d":3.2,"a":-0.3,"dy":-0.7},"at":1.1}
+]

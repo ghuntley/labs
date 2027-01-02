@@ -64,7 +64,8 @@ export function createPerson(def, o, env) {
   // head
   const wr = X(new THREE.Vector3()), open = X(0);
   const skin = morphPart(kit.skin, head.skin, head), mouth = morphPart(kit.mouth, head.mouth, head);
-  add('head', skin.geos, M('skin', { tNrm: X(head.nrm), tHead: X(kit.tex.headmap), tPore: X(kit.tex.pores), tWr: X(kit.tex.wrinkle), uWr: wr }, { map: head.map }), { exact: true }); // a coarser caster would mottle the face
+  const mark = X(new THREE.Vector4(0, 1, 1, 0)), mk = hp.mark;
+  add('head', skin.geos, M('skin', { tNrm: X(head.nrm), tHead: X(kit.tex.headmap), tPore: X(kit.tex.pores), tWr: X(kit.tex.wrinkle), uWr: wr, uMark: mark, uMarkC: X(mk ? col(mk.col) : new THREE.Color()) }, { map: head.map, mode: mk ? 'MARK' : '' }), { exact: true }); // a coarser caster would mottle the face
   add('mouth', mouth.geos, M('mouth', { uOpen: open }, { map: kit.tex.mouth }), { cast: false, to: 1 }).userData.noVelocity = true;
   const L = hp.lids, gazeM = X(new THREE.Matrix3());
   add('eyes', [head.eyes], M('eye', { tEye: X(kit.tex.eye), uIris: X(col(hp.iris)), uIris2: X(col(hp.iris2)), uShineC: X(col(hp.shineC)), uLid: X(new THREE.Vector4(...L[0])),
@@ -74,13 +75,15 @@ export function createPerson(def, o, env) {
     lashPos = new THREE.BufferAttribute(Float32Array.from(head.lash.P), 3); lashPos.setUsage(THREE.DynamicDrawUsage);
     add('lashes', [lodGeometry({ ...head.lash.attrs, position: lashPos }, head.lash.index, [[0, head.lash.index.count]])], M('lash', { tLash: X(kit.tex.lash) }, { color: col(hp.lash) }), { cast: false, to: 0, order: 2 });
   }
-  const sway = X(new THREE.Vector3());
+  let mood = 0, flap = 0;
+  const sway = X(new THREE.Vector3()); let core = null;
   if (head.hair && !meta.noHair) {
-    const H = hp.hair, own = { tHair: X(kit.tex.hair), uHairC: X(col(H.col)), uHairR: X(col(H.root)), uHairT: X(col(H.tip)), uHairV: X(H.vary), uCrop: X(H.kind === 'crop' ? 1 : 0), uSway: sway }, q = hub.R?.q || {};
-    // temporal antialiasing resolves a dithered edge; otherwise a second, blended pass softens it
+    const H = hp.hair, own = { tHair: X(kit.tex.hair), uHairC: X(col(H.col)), uHairR: X(col(H.root)), uHairT: X(col(H.tip)), uHairV: X(H.vary), uCrop: X(H.kind === 'crop' ? 1 : 0), uCore: X(0), uSway: sway }, q = hub.R?.q || {};
+    // an opaque core holds depth; fine strands and feathered edges are blended over it, which stays smooth under any antialiasing
     const hm = add('hair', head.hair, M('hair', own, { mode: q.taa ? 'DITHER' : q.msaa ? 'A2C' : '' }), { cast: H.kind !== 'crop' });
     if (hm.castShadow) { hm.customDepthMaterial = hairDepth(own); mats.push(hm.customDepthMaterial); }
-    if (fine && !o.ghost && !q.taa) add('hairSoft', head.hair, M('hair', own, { mode: 'SOFT' }), { cast: false, to: 0, order: 3 });
+    core = own.uCore;
+    if (fine) add('hairSoft', head.hair.map(g => g.userData.soft), M('hair', own, { mode: 'SOFT' }), { cast: false, to: 0, order: 3 });
   }
   if (meta.lamp) u.uLamp.value.set(...(meta.lampColor || [1, 0.92, 0.85]), meta.lamp * K.helmetLight);
 
@@ -97,7 +100,7 @@ export function createPerson(def, o, env) {
 
   // level of detail
   let fixed = o.lod ?? null; const floor = level <= 2 ? 1 : 0, lodK = level <= 2 ? K.phoneLod : 1;
-  const setLod = l => { b.lod = l; for (const k in parts) { const p = parts[k]; p.mesh.geometry = p.geos[Math.min(l, p.geos.length - 1)]; p.mesh.visible = l >= p.from && l <= p.to; } };
+  const setLod = l => { b.lod = l; for (const k in parts) { const p = parts[k]; p.mesh.geometry = p.geos[Math.min(l, p.geos.length - 1)]; p.mesh.visible = l >= p.from && l <= p.to; } if (core) core.value = fine && l === 0 ? 1 : 0; };
   b.setLod = l => { fixed = l; setLod(l ?? floor); };
   setLod(fixed ?? floor);
 
@@ -208,6 +211,14 @@ export function createPerson(def, o, env) {
     if (b.lod < 2) deform();
     wr.value.set(face.brow, face.smile, face.frown).multiplyScalar(meta.wrinkles ?? 1); open.value = clamp(face.jaw * 5, 0, 1);
     spring(dt);
+    if (mk) { // the mark flutters with mood: quicker and brighter when the face is lively or speaking
+      const F = b.face, live = clamp((F.mouthSmileL || 0) + (F.mouthFrownL || 0) + (F.browInnerUp || 0) + (F.browDownL || 0) + face.jaw * 2 + (b.fx.pulse || 0), 0, 1);
+      mood = damp(mood, live, 3, dt);
+      const mo = hub.comfort?.motion ?? 1, burst = Math.max(0, Math.sin(t * 0.9) * 1.4 - 0.6);
+      flap += dt * (K.markFlutterHz * (0.4 + mood + burst)) * 6.283 * mo;
+      const amp = Math.min(1, 0.15 + mood + burst) * mo;
+      mark.value.set(t, 1 - 0.45 * amp * (0.5 + 0.5 * Math.sin(flap)), 0.8 + 0.6 * mood + 0.15 * mo * Math.sin(t * 1.3), 0);
+    }
     const fx = b.fx;
     u.uFx.value.set(fx.ghost || 0, fx.meat || 0, fx.aura || 0, t);
     u.uFx2.value.x = (fx.hit || 0) * (hub.comfort?.flash ?? 1); u.uFx2.value.y = fx.dissolve || 0; u.uFx2.value.z = fx.pulse || 0;

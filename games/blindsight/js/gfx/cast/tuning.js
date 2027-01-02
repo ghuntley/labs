@@ -36,6 +36,8 @@ export const TUNING = {
   shineFloor: 0.8,
   mouthLight: 0.7,
   glowGain: 2.2,
+  markGain: 0.8,           // glow of a chromatophore mark
+  markFlutterHz: 5,
   helmetLight: 0.5,        // lamp inside a helmet
   // eyes and face
   gazeYawMaxRad: 0.45,

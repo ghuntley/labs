@@ -301,14 +301,33 @@ def brow_strip(thick=1.0, arch=1.0, length=1.0, lift=0.0, tilt=0.0, density=1.0,
     return cv2.resize(a.astype(np.float32), (W // 2, H // 2), interpolation=cv2.INTER_AREA)
 
 
-def hairline(P, recede=0.0, low=0.0):
-    """Signed distance-like field: >0 inside the scalp. P in template head space."""
+def _hair_height(P, recede=0.0, low=0.0):
     x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
     th = np.arctan2(x, z - 0.02)
     A = np.array([0.0, 0.3, 0.55, 0.75, 0.90, 1.00, 1.06, 1.10, 1.14, 1.20, 1.26, 1.30, 1.38, 1.41, 1.47, 1.60, 1.72, 1.82, 1.92, 2.10, 2.4, 2.8, 3.15])
-    Y = np.array([.364, .364, .364, .362, .358, .352, .340, .328, .322, .318, .312, .288, .288, .303, .309, .311, .307, .296, .278, .258, .243, .236, .235])
+    Y = np.array([.360, .362, .366, .364, .359, .352, .341, .330, .323, .319, .313, .298, .298, .303, .309, .311, .307, .296, .278, .258, .243, .236, .235])
     Y = Y - low + recede * np.interp(A, [0, 0.25, 0.65, 0.9, 1.08], [0.3, 0.5, 1.0, 0.8, 0])
-    return y - np.interp(th, A, Y)
+    g = np.linspace(0, 3.15, 400); s = ndimage.gaussian_filter1d(np.interp(g, A, Y), 5, mode='nearest')
+    return y - np.interp(th, g, s)
+
+
+@functools.lru_cache(None)
+def _hair_curve(recede, low):
+    H = gnmh.head(); k = H.g('skin_exterior') & ~H.g('ears'); T = H.T[k[H.T].all(1)]
+    E = np.unique(np.sort(edges(T), 1), axis=0); f = _hair_height(H.V, recede, low)
+    E = E[(f[E[:, 0]] > 0) != (f[E[:, 1]] > 0)]
+    t = (f[E[:, 0]] / (f[E[:, 0]] - f[E[:, 1]]))[:, None]; C = H.V[E[:, 0]] * (1 - t) + H.V[E[:, 1]] * t
+    # densify along the outline
+    d, i = cKDTree(C).query(C, k=3)
+    return cKDTree(np.concatenate([C * (1 - u) + C[i[:, j]] * u for j in (1, 2) for u in (0, 0.25, 0.5, 0.75)]))
+
+
+def hairline(P, recede=0.0, low=0.0):
+    """Signed distance in metres to the hairline: >0 inside the scalp. P in template head space."""
+    P = np.asarray(P, float); f = _hair_height(P, recede, low)
+    d = _hair_curve(float(recede), float(low)).query(P.reshape(-1, 3), distance_upper_bound=0.12, workers=-1)[0].reshape(f.shape)
+    d = np.minimum(d, 0.12)
+    return np.where(f > 0, d, -d)
 
 
 def lip_mask(P, F):

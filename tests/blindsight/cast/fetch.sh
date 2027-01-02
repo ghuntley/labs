@@ -19,6 +19,7 @@ clone mpfb2 https://github.com/makehumancommunity/mpfb2 9c4e3d58dda3e4b300818143
 B=https://files.makehumancommunity.org
 get() { [ -d "$1" ] && return 0; curl -fsSL --retry 4 -o "$1.zip" "$2" && mkdir -p "$1.tmp" && unzip -q -o "$1.zip" -d "$1.tmp" && mv "$1.tmp" "$1" && rm "$1.zip"; }
 get makehuman_system_assets_cc0 $B/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip &
+for p in suits01 pants01 shoes01; do get $p $B/asset_packs/$p/${p}_cc0.zip & done
 
 wait
 pip install -q absl-py etils imageio immutabledict importlib_resources jaxtyping opt-einsum rtree tqdm typeguard==2.13.3 typing_extensions \
