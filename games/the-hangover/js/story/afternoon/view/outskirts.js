@@ -5,7 +5,7 @@ import { KIT, storefront, pylon, house, parked, streetLamp, powerPole, wires, sk
 export async function build(ctx) {
   const k = new Kit(ctx, 16); await k.load(KIT);
   const r = k.rand, night = ctx.variant !== 'day', Z0 = 200, Z1 = -1900, U0 = -420, U1 = -520;
-  k.env({ fog: { density: night ? 0.0012 : 0.001 }, autoLight: false, ...(night ? { ambient: 0.3, haze: 0.005, looks: { vegas_night: { skyGlow: 0.012, skyGlowColor: '#6070a0', skyK: 0.03, fog: { color: '#0c1018' }, exposure: -0.2 } } } : {}) });
+  k.env({ fog: { density: night ? 0.0012 : 0.001 }, autoLight: false, ...(night ? { ambient: 0.3, haze: 0.005, looks: { vegas_night: { skyGlow: 0.01, skyGlowColor: '#506878', skyK: 0.03, fog: { color: '#0a1014' }, exposure: -0.1, ambient: 0.25, ambientTint: [0.75, 0.92, 1.2], sun: { color: '#a8c8d8', power: 0.4 }, sat: 0.7, contrast: 1.16, tint: [0.9, 1.0, 1.1], shadows: [-0.006, 0.002, 0.01], rim: { color: '#a8d0e0', power: 0.5 }, charFill: 0.1 } } } : {}) });
 
   // ---- road
   const asphalt = k.m('asphalt'), walk = k.m('sidewalk', { relief: false, tint: night ? '#8a8a8a' : '#ffffff' }), white = k.m('plastic', { color: night ? '#9a9a94' : '#cfcfc8', rough: 0.8 }), yellow = k.m('plastic', { color: '#d0a030', rough: 0.8 });
@@ -28,7 +28,7 @@ export async function build(ctx) {
   for (let z = Z0 - 20, i = 0; z > Z1; z -= 40, i++) {
     if (z < U0 + 10 && z > U1 - 10) continue;
     const s = i % 2 ? 1 : -1;
-    side(s, 8.8, z, () => streetLamp(k, night, { power: 90, range: 26, color: z < U1 ? '#ffc890' : '#ffa850' }));
+    side(s, 8.8, z, () => streetLamp(k, night, { power: 90, range: 26, color: z < U1 ? '#c8dce8' : '#ffd8b0', angle: z < U1 ? 0.75 : 1.0 }));
   }
 
   // ---- strip malls

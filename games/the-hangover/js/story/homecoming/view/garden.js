@@ -7,8 +7,10 @@ import { seatAt, DRAPE, PER_ROW } from '../places.js';
 export async function build(ctx) {
   const k = new Kit(ctx, 23); await k.load(KIT, KIT2);
   const party = ctx.variant === 'party', r = k.rand;
-  k.env({ sun: party ? { az: 250, el: 16, color: '#ffbc80', power: 3.4 } : { az: 235, el: 24, color: '#ffd0a0', power: 3.8 }, shadowRange: 50, haze: 0.002, fog: { density: 0.0006, sun: 0.6 }, ground: '#5a5a3a', wind: 0.6,
-    exposure: party ? -0.45 : -0.3, autoExposure: 0.3, ambient: 0.7, contrast: 1.16, sat: 0.95, bloom: 0.07, rays: 0.3 });
+  k.env({ sun: party ? { az: 250, el: 18, color: '#ffe4c4', power: 3.8, soft: 1 } : { az: 235, el: 26, color: '#ffecd4', power: 4.4, soft: 1 }, shadowRange: 50, haze: 0.0015, fog: { color: '#b8b8b0', density: 0.0005, sun: 0.4 }, ground: '#55584a', wind: 0.6,
+    skyTint: [1.0, 1.0, 1.0], skySat: 0.8, ambientTint: [0.96, 1.0, 1.04], tint: [1.01, 1.0, 1.0], highlights: [0.01, 0.008, 0], shadows: [-0.004, 0.004, 0.004],
+    exposure: party ? -0.6 : -0.1, autoExposure: 0.35, ambient: party ? 0.45 : 0.6, contrast: 1.22, sat: 0.92, bloom: 0.07, rays: 0.25, charFill: 0.08, rim: { color: '#fff0dc', power: 0.45 }, vignette: 0.5,
+    shotLight: { preset: 'side', fill: 0.25, soft: 1.2 } });
   const white = k.m('plastic', { color: '#ece8de', rough: 0.5 }), cloth = k.m('linen', { color: '#f4eee2', double: true, scatter: 0.8, trans: 0.9 });
   const blush = k.m('linen', { color: '#e6cfb8', double: true, scatter: 0.8, trans: 0.9 });
   const lantern = k.m('lampshade', { color: '#fff0d8', glow: '#ffc080', glowK: party ? 2.2 : 1.1 });
@@ -111,8 +113,8 @@ export async function build(ctx) {
   });
   for (let i = 0; i < 14; i++) globes.push([r.range(21, 39), r.range(3.4, 3.8), r.range(-11, 16), 0, r.range(0.9, 1.3)]);
   if (party) {
-    for (const [x, z] of [[30, 4], [23, -6], [37, -6], [23, 12], [37, 12], [30, -8]]) k.light([x, 3.6, z], '#ffc080', 16, 12, { glow: 0.4 });
-    k.light([30, 4.2, -3], '#ffe0c0', 30, 12, { at: [30, 1, -8], angle: 0.6 });
+    for (const [x, z] of [[30, 4], [23, -6], [37, -6], [23, 12], [37, 12], [30, -8]]) k.light([x, 3.8, z], '#ffe0c0', 14, 10, { at: [x, 0, z], angle: 0.9, pen: 1, glow: 0.2 });
+    k.light([30, 4.2, -3], '#fff0e0', 26, 12, { at: [30, 1, -8], angle: 0.6 });
   }
 
   const DRESS = {
@@ -190,7 +192,7 @@ export async function build(ctx) {
   const list = party ? [...band, ...r.shuffle(spots)] : spots.sort((a, b) => a[5] - b[5]);
   const guests = k.crowd(party ? 40 : 60, { kind: 'wedding' }, list);
   const each = fn => { if (guests?.set) for (let i = 0; i < guests.pinned; i++) fn(list[i], i); };
-  k.shaft([-16, 8, 8], [-3, 0, -1], [6, 3], '#ffd0a0', 0.2);
+  k.shaft([-16, 8, 8], [-3, 0, -1], [6, 3], '#fff0dc', 0.15);
   return k.done({ cues: {
     // g.cue('guests', 'cheer' | [x, z] to stare at | null)
     guests: how => each(([x, z, h, clip, y = 0], i) => {

@@ -38,10 +38,12 @@ export const K = {
   flashSec: 1.6,
 
   // coverage
-  eyeLine: 0.3,              // where eyes sit, -1 bottom .. 1 top of the frame
-  lookRoom: 0.2,             // how far off centre a speaker sits, away from where they look
-  shoulderEdge: 0.82,        // where the near head sits in an over-the-shoulder shot
-  frameMargin: 0.72,         // how far toward the edge a head may sit in a two-shot
+  eyeLine: 0.26,             // where eyes sit, -1 bottom .. 1 top of the frame
+  lookRoom: 0.3,             // how far off centre a speaker sits, away from where they look
+  shoulderEdge: 0.66,        // where the inner edge of the near head sits in an over-the-shoulder shot
+  frameMargin: 0.68,         // how far toward the edge a head may sit in a two-shot
+  pushIn: 0.05,              // share of the distance a held shot creeps in
+  pushInHot: 0.09,           // the same on a line that lands hard
   turnSpeakerRad: 0.75,      // speakers further off their listener than this turn to them
   turnListenerRad: 1.0,
   headTurnRad: 1.0,          // how far a head turns toward whoever is spoken to

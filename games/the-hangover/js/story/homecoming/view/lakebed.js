@@ -72,11 +72,12 @@ export async function build(ctx) {
   const k = new Kit(ctx, 20); await k.load(KIT, KIT2);
   const r = k.rand, nz = noise2(21), day = ctx.variant === 'day';
   k.env({ shadowRange: 60, ground: '#a89a84', fog: { density: 0.0005, falloff: 0.004, max: 0.8 },
-    looks: { desert_dawn: { sky: 'desert', skyK: 0.62, skySat: 1.1, skyTint: [0.9, 0.97, 1.06], sun: { az: 110, el: 14, color: '#ffd0a0', power: 4.6 }, ambient: 0.6,
-      fog: { color: '#94a2ae', density: 0.0004, sun: 0.5 }, haze: 0.001, rays: 0.25, exposure: -0.35, autoExposure: 0.3, contrast: 1.18, sat: 0.88, lift: [0, 0.002, 0.003] } } });
+    looks: { desert_dawn: { sky: 'desert', skyK: 0.55, skySat: 1.2, skyTint: [0.92, 1.0, 1.04], sun: { az: 110, el: 20, color: '#fff0dc', power: 5.0, soft: 0.6 }, ambient: 0.42, ambientTint: [0.96, 1.0, 1.02], ground: '#c8bca4',
+      fog: { color: '#a8b0b0', density: 0.0004, sun: 0.5 }, haze: 0.0008, rays: 0.2, exposure: -0.3, autoExposure: 0.3, contrast: 1.26, sat: 1.0, lift: [0, 0, 0], shadows: [-0.004, 0.002, 0.006], highlights: [0.008, 0.012, -0.004],
+      charFill: 0.06, rim: { power: 0.3 }, shotLight: { preset: 'hard', fill: 0.3 } } } });
 
   // ---- the playa, in rings that coarsen with distance
-  const clay = k.vc('dry_lake', '#ffffff', { scale: 1.5, tint: '#f0dcc0', bump: 1.1 });
+  const clay = k.vc('dry_lake', '#ffffff', { scale: 0.8, tint: '#f4e8d4', bump: 0.7 });
   const shore = (x, z) => Math.hypot(x * 0.9, z) + (nz(x / 160, z / 160, 3) - 0.5) * 160;
   const height = (x, z) => { const s = shore(x, z); return s < 260 ? 0 : smooth(260, 900, s) * 16 + nz(x / 220, z / 220, 2) * smooth(260, 600, s) * 6; };
   {

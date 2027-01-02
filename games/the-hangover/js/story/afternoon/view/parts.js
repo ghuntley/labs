@@ -326,7 +326,7 @@ export function streetLamp(k, on, o = {}) {
   k.tube(m, [[0, h - 0.3, 0], [0, h + 0.2, 0.8], [0, h + 0.2, 2.4]], 0.05);
   k.box(m, 0, h + 0.1, 2.6, 0.35, 0.15, 0.8, { b: 0.04 });
   k.box(on ? k.glow(o.color || '#ffb060', 6) : k.m('plastic', '#cccccc'), 0, h + 0.08, 2.6, 0.25, 0.03, 0.6, { b: 0 });
-  if (on && o.power !== 0) k.light([0, h - 0.2, 2.6], o.color || '#ffa850', o.power || 60, o.range || 22, { at: [0, 0, 3], angle: 1.1, pen: 0.8 });
+  if (on && o.power !== 0) k.light([0, h - 0.2, 2.6], o.color || '#ffa850', o.power || 60, o.range || 22, { at: [0, 0, 3], angle: o.angle ?? 1.1, pen: 0.8 });
 }
 
 // Facade texture with windows for distant or background buildings.

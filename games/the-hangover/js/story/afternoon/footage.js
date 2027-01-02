@@ -11,7 +11,7 @@ function den(g, withAlan = true) {
   g.loop('tv_glow', { pos: [10, 2, -11.2], scale: 1.2 });
   return f;
 }
-const DEN = [[8.2, 1.9, -9.6], [10.4, 1.0, -3.6]];
+const DEN = [[7.4, 1.45, -10.6], [10.6, 1.05, -3.8]];
 // The recording: doubles of the four friends on the grounds.
 function tape(g) {
   const T = {};
@@ -38,7 +38,7 @@ function onTape(g, which, track) {
 }
 // Push in on whoever is talking on the tape.
 function zoomOn(g, which, a, fov = 24) { const [p, b] = CAMS[which]; if (which === 'lawn') return g.cam.shot({ from: p, at: [b[0], 1.0, b[2]], fov: 32, blur: 0 }); g.cam.shot({ from: p, at: [a.pos[0], a.pos[1] + 1.3, a.pos[2]], fov: fov * 0.8, blur: 0 }); }
-function offTape(g) { g.tapeLight?.stop(); g.tapeLight = null; g.look('mansion_night'); g.grade({ cctv: 0, mono: 0 }, true); g.sound('switch'); k.cam(g, ...DEN, { fov: 50 }); }
+function offTape(g) { g.tapeLight?.stop(); g.tapeLight = null; g.look('mansion_night'); g.grade({ cctv: 0, mono: 0 }, true); g.sound('switch'); k.cam(g, ...DEN, { fov: 34, subject: 'phil', blur: 0.3 }); }
 // Voice from the tape, mouthed by the double.
 const tv = (g, id, which) => async () => { const who = 't_' + g.lineOf(id).who; if (which) zoomOn(g, which, g.find(who)); await g.say(id, { actor: who, gap: 0.2 }); };
 const along = (a, path, u, moving = true) => {
@@ -83,7 +83,7 @@ export default {
 
     { id: 'tape', title: '3:30 AM', place: 'aft-mansion', script: [2059, 2091], film: [3948, 4006], async run(g) {
       const f = den(g), T = tape(g); k.open(g, 'mystery');
-      await g.cut(async () => { k.cam(g, ...DEN, { fov: 50 }); await k.wait(g, 1); await k.talk(g, 'tape'); });
+      await g.cut(async () => { k.cam(g, ...DEN, { fov: 34, subject: 'phil', blur: 0.3 }); await k.wait(g, 1); await k.talk(g, 'tape'); });
       const seek1 = (u, v) => {
         const mv = Math.abs(v) > 0.05;
         along(T.phil, [[-8.5, 20], [-7.2, 15.5], [-5.5, 11]], u, mv); along(T.stu, [[-9.8, 20.5], [-8.6, 16.5], [-7, 12]], u, mv);

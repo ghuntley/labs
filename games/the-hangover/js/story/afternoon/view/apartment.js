@@ -5,9 +5,11 @@ import * as C from '../cards.js';
 export async function build(ctx) {
   const k = new Kit(ctx, 12); await k.load(KIT);
   const [living, nursery] = ctx.def.rooms;
-  k.env({ indoor: false, sun: { az: 320, el: 24, power: 3.8 }, sky: 'clear', skyK: 1.1, ambient: 0.85, fog: { density: 0.0008, max: 0.9 }, ground: '#8a8070', shadowRange: 30, haze: 0.006,
-    probes: [{ pos: [-1, 1.6, -3.5], color: '#ffe0c0', power: 0.6, radius: 7 }, { pos: [6, 1.6, -4.8], color: '#ffe8d8', power: 0.4, radius: 3 }], autoLight: false });
-  const stucco = k.m('plaster', { color: '#d8c8b0', wear: 2, dirt: 2.5, bump: 1.5 }), white = k.m('plastic', { color: '#ece6da', rough: 0.5 }), wall = k.m('drywall', '#d8c8ac'), teal = k.m('drywall', '#3f6f78'), ceil = k.m('plaster', '#eee8dc');
+  k.env({ indoor: false, sun: { az: 335, el: 22, color: '#fff0dc', power: 4.2, soft: 1.2 }, sky: 'clear', skyK: 1.3, ambient: 0.6, ambientTint: [0.96, 1.0, 1.04], fog: { density: 0.0008, max: 0.9 }, ground: '#8a8478', shadowRange: 30, haze: 0.005,
+    contrast: 1.2, shadows: [-0.004, 0.002, 0.004], highlights: [0.008, 0.006, 0], charFill: 0.08, rim: { color: '#fff0e0', power: 0.3 }, autoExposure: 0.4, vignette: 0.5,
+    windows: [{ pos: [-3.1, 1.5, -7.2], radius: 6, power: 1 }, { pos: [-2.4, 1.6, -0.2], radius: 3, power: 0.4 }],
+    probes: [{ pos: [-2.6, 1.6, -4.5], color: '#f0e8dc', power: 0.3, radius: 6 }, { pos: [6, 1.6, -4.8], color: '#f0e8e0', power: 0.25, radius: 3 }], autoLight: false });
+  const stucco = k.m('plaster', { color: '#c8c4b8', wear: 2, dirt: 2.5, bump: 1.5 }), white = k.m('plastic', { color: '#ece6da', rough: 0.5 }), wall = k.m('drywall', '#c4bcae'), teal = k.m('drywall', '#8c8678'), ceil = k.m('plaster', '#eee8dc');
   const iron = k.m('painted_metal', '#3a3a3c'), dark = k.m('lacquer', { color: '#2a3440', rough: 0.1 });
 
   // ---- inside
@@ -37,7 +39,11 @@ export async function build(ctx) {
   k.cyl(white, -2.6, 2.5, -2.6, 0.02, 0.3); k.cyl(white, -2.6, 2.42, -2.6, 0.14, 0.1);
   const fan = k.group(() => { for (let i = 0; i < 5; i++) k.at(0, 0, 0, i * PI * 0.4, () => k.box('wood_light', 0.42, 0, 0, 0.6, 0.012, 0.14, { rx: 0.15 })); });
   fan.position.set(-2.6, 2.46, -2.6); k.tick(dt => { fan.rotation.y += dt * 2.5; });
-  k.light([-2.5, 2.3, -2.6], '#ffd8b0', 8, 9); k.light([1.2, 2.3, -6], '#ffe8c8', 7, 7); k.light([6, 2.3, -4.8], '#ffe0c0', 4, 6); k.light([1.5, 2.3, -2], '#ffd8b0', 5, 7);
+  // Soft daylight from the big window rakes across the sofa; the rest of the room falls away.
+  k.light([-3.0, 2.1, -6.7], '#fff0dc', 26, 10, { at: [-3.2, 0.9, -2.2], angle: 0.75, pen: 0.9, shadow: true, priority: 4, glow: 0 });
+  k.light([-2.4, 1.9, -0.6], '#e8eef4', 4, 5, { at: [-3.4, 1.0, -2.6], angle: 0.9, pen: 1, glow: 0, motivate: false });
+  k.light([1.0, 1.9, -5.1], '#ffdcb0', 4, 5, { at: [1.0, 0.9, -5.1], angle: 1.0, pen: 0.8 }); k.light([5.2, 2.0, -6.8], '#f4ece0', 5, 6, { at: [6.4, 0.8, -4.8], angle: 0.9, glow: 0 });
+  k.light([0.5, 2.5, -3.2], '#f0e4d4', 2.5, 7, { glow: 0, motivate: false });
   for (const x of [0.5, 1.5]) { k.cyl('chrome', x, 2.1, -5.1, 0.006, 0.7); k.cyl(k.m('lampshade', { double: true }), x, 1.95, -5.1, 0.14, 0.18, { rt: 0.06, open: true }); }
 
   // ---- the block, three floors up

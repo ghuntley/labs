@@ -385,7 +385,7 @@ export class Kit {
     if (!this.R.geo && this.lights.length >= (this.q.lights ?? 8)) return { set() {}, remove() {} };
     const d = { type: o.type || (o.at ? 'spot' : 'point'), pos: this.world(...pos), color, power, range };
     if (o.at) { d.at = this.world(...o.at); d.angle = o.angle ?? 0.7; d.penumbra = o.pen ?? 0.7; }
-    for (const k of ['shadow', 'flicker', 'glow', 'priority', 'bake']) if (o[k] !== undefined) d[k] = o[k];
+    for (const k of ['shadow', 'flicker', 'glow', 'priority', 'bake', 'keep', 'motivate']) if (o[k] !== undefined) d[k] = o[k];
     const l = this.R.light(d) || { set() {}, remove() {} };
     this.lights.push(l); return l;
   }

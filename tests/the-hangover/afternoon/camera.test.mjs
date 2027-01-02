@@ -145,3 +145,24 @@ test('scripted walks arrive, and the walkway camera stays inside the railing', a
   assert.ok(leo > 1, 'Leonard stayed behind the door');
   assert.ok(walk > 0);
 });
+
+test('conversation is covered on long lenses and stays in frame', async () => {
+  const fovs = []; let off2 = 0, n = 0;
+  for (const id of ['jade', 'lockup', 'exchange', 'wedding']) await autoplay(id, { dt: 1 / 15, each(g) {
+    const l = g.line, D = g.director; if (!l || l.seen || l.t < 0.3) return; l.seen = true;
+    if (!D?.kind || !D.subject || g.cam.shotNow?.mount || g.cam.mode !== 'shot') return;
+    n++; fovs.push(g.cam.fov);
+    const v = onScreen(g, eyeOf(D.subject)); if (!v || Math.abs(v[0]) > 0.95 || Math.abs(v[1]) > 0.9) off2++;
+    assert.ok(g.cam.about, `${id}/${l.id}: the shot names no subject`);
+  } });
+  fovs.sort((a, b) => a - b);
+  assert.ok(n > 50 && fovs[n >> 1] < 28, `median fov ${fovs[n >> 1]}`);
+  assert.ok(off2 <= n * 0.03, `${off2} of ${n} subjects out of frame`);
+});
+
+test('scene moods ride on the look and survive a treatment', async () => {
+  let seen = [];
+  await autoplay('jade', { scene: 2, single: true, limit: 2, each(g) { if (!seen.length) seen = [g.lookOver]; } });
+  assert.ok(seen[0]?.exposure < 0, 'the flat has no mood');
+  await scene(async g => { g.look('flashback'); assert.deepEqual(g.lookOver, {}); });
+});

@@ -143,9 +143,10 @@ export function react(V, S, o) {
 // A light for one scene, optionally riding along with someone.
 export function lamp(V, S, o) {
   const at = () => (o.follow ? o.follow.at(...(o.off || [0, 2.5, 0])) : o.pos);
-  const l = V.R.light?.({ type: 'point', pos: at(), color: o.color || '#ffd8a8', power: o.power ?? 8, range: o.range ?? 10, priority: o.priority ?? 20, bake: false, glow: o.glow ?? 0 });
+  const to = () => (o.follow && o.aim ? o.follow.at(...o.aim) : o.at);
+  const l = V.R.light?.({ type: to() ? 'spot' : 'point', pos: at(), ...(to() ? { at: to(), angle: o.angle ?? 0.6, penumbra: 0.8 } : {}), color: o.color || '#ffd8a8', power: o.power ?? 8, range: o.range ?? 10, priority: o.priority ?? 20, bake: false, glow: o.glow ?? 0 });
   if (!l) return;
-  if (o.follow) S.ticks.push(() => { if (on) l.set({ pos: at() }); });
+  if (o.follow) S.ticks.push(() => { if (on) l.set(o.aim ? { pos: at(), at: to() } : { pos: at() }); });
   let on = true; const off = () => { if (on) { on = false; l.remove(); } };
   if (o.name) S.named[o.name] = { remove: off };
   S.ends.push(off);

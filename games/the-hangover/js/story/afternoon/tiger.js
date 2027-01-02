@@ -53,7 +53,9 @@ export default {
       f.stu.place([8.0, 0, -2.6, 1.9]);
       k.cam(g, [9.8, 1.45, -3.5], [8.0, 1.4, -2.6], { fov: 42 }); await k.over(g, 'feed');
       const drop = [9.1, 0, -2.25];
-      await g.play('toss', { view: [[9.3, 2.7, -4.7], [9.0, 0.6, -2.3], 76], item: 'steak', at: drop, up: 0.05, from: f.stu, label: 'Toss steak', text: 'Toss the steak to the tiger' });
+      // Low and side-on from the far corner, so thrower, landing spot and tiger share the frame.
+      f.stu.place([7.95, 0, -1.75, 1.9]); t.place([10.5, 0, -1.95, -1.7]);
+      await g.play('toss', { view: [[9.3, 1.4, -4.8], [9.1, 0.85, -2.0], 48, { subject: t, blur: 0.2, focus: 2.8 }], item: 'steak', at: drop, up: 0.05, from: f.stu, label: 'Toss steak', text: 'Toss the steak to the tiger' });
       const s = k.item(g, 'steak2', 'steak', [drop[0], 0.02, drop[2]], { scale: 1.3 });
       await g.cut(async () => {
         k.cam(g, [7.6, 1.0, -1.3], [9.8, 0.85, -2.1], { fov: 50 });
@@ -80,7 +82,7 @@ export default {
       const t = g.add('tiger', [10.0, 0, -2.2, -1.9], { pose: 'lie' });
       k.open(g, 'none'); g.sound('piano_chord');
       const homes = [[[-3.5, 1.5, -2.75], [-5, 1.15, -2.2]], [[-6.5, 1.5, -2.7], [-5, 1.15, -2.2]], [[-3.9, 1.35, -2.6], [-5, 1.2, -2.2]]]; let hi = 0;
-      const home = () => { g.look('villa_wreck'); g.grade({ mono: 0 }, true); k.cam(g, ...homes[hi++ % 3], { fov: 40, sec: 5 }); };
+      const home = () => { g.look('villa_wreck'); g.grade({ mono: 0 }, true); k.cam(g, ...homes[hi++ % 3], { fov: 34, sec: 5, subject: f.stu, blur: 0.5 }); };
       home();
       // Monochrome flashes of the night before, staged in the same room.
       const ghosts = ['phil', 'stu', 'alan', 'doug'].map((w, i) => g.add('m_' + w, `${w}:night`, [i - 1.5, 0, -3.2, 0], { visible: false, solid: false }));
@@ -181,7 +183,7 @@ export default {
         k.alight(g, f.car); t.mount(f.car, [0.4, 0.45, -0.8], 0); t.setPose('idle');
         k.put(g, { phil: [10.2, 0.12, z + 0.6], stu: [11.2, 0.12, z - 0.8], alan: [11.3, 0.12, z + 2.0] }, f.car);
         g.sound('car_door'); g.sound('horn'); f.car.doors = 0; f.car.data.hazard = true;
-        k.lamp(g, { pos: [8.6, 3.2, z + 1.5], color: '#ffd8b0', power: 14, range: 12 });
+        k.lamp(g, { pos: [7.5, 5, z - 3], at: [10.8, 1, z + 0.5], angle: 0.5, color: '#c8dce8', power: 40, range: 14 });
         k.loose(g, { what: ['soda', 'paper', 'shoes'], n: 3, pos: f.car.at(1.1, 0.8, 0), vel: [2, 1.5, 0], jit: 1 });
         f.phil.wear('scratched');
         await k.talk(g, 'bail', { shots: ['medium', 'close', 'group'], gaze: false });
@@ -197,7 +199,8 @@ export default {
       c.data.hazard = true;
       const f = k.crew(g, ['phil', 'alan', 'stu'], [9.2, 0.12, -698.2, k.W], 'hurt', { spots: [[10.8, 0.12, -698.8, k.W], [12.2, 0.12, -698.0, k.W]], swap: false, still: true });
       k.look(f.all, [10.7, 0, -697.0], true); k.axis(g, k.S);
-      k.lamp(g, { follow: c, off: [3, 3.4, -2], color: '#ffd8b0', power: 16, range: 14 });
+      // Cool moonlight from behind and above edges the car and the pushers.
+      k.lamp(g, { follow: c, off: [5, 5, 4], aim: [0, 0.8, -1], angle: 0.55, color: '#b0cce8', power: 90, range: 16 });
       k.open(g, 'sneak');
       await g.cut(async () => {
         await k.talk(g, 'steer', { with: { alan: f.phil }, turn: false, shots: ['medium', 'medium'] });
@@ -207,7 +210,7 @@ export default {
       g.music('caper', { energy: 0.6 });
       g.after(g.quick ? 0 : 2, () => k.bg(g, 'push'));
       await g.play('push', { car: c, pushers: [f.alan, f.phil, f.stu], distance: 40, heaves: 12, text: 'Push the car to the Champ’s gate',
-        follow: g => k.dolly(g, c, { cuts: [[0, [-6.5, 1.5, 1.5], [0, 1.0, 1.0], 42], [14, [-5.2, 1.4, -6.2], [-0.2, 1.0, 0.6], 46], [28, [-5, 1.8, 6], [0, 1.0, 0.8], 44]] }) });
+        follow: g => k.dolly(g, c, { blur: 0.3, cuts: [[0, [-10, 1.2, 3.5], [0, 1.0, 1.0], 26], [14, [-7, 1.2, -9], [-0.2, 1.0, 0.6], 30], [28, [-7.5, 1.4, 9], [0, 1.0, 0.8], 28]] }) });
       await k.quiet(g, 4);
       await g.fadeOut(0.6);
     } },

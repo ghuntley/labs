@@ -30,7 +30,7 @@ export default {
         k.go(g, HALL, { speed: 1.3 });
         await k.establish(g, [0, 2.6, 10], [-12, 1.3, 1], [-6.5, 1.9, 4.5], { at2: [-11.2, 1.3, 1.4], sec: 3.5 });
         k.put(g, HALL);
-        const three = [[-7.6, 1.6, 2.45], [-11.0, 1.35, 1.2], 34];
+        const three = [[-7.6, 1.6, 2.45], [-11.0, 1.35, 1.2], 34, { keep: true }];
         await k.talk(g, 'hall', { shots: ['medium', 'close', 'medium', 'two'], turn: false, by: { 'hall.1': three, 'hall.4': three } });
       });
       g.photo('veil', 'photo');
@@ -137,7 +137,7 @@ export default {
       await g.cut(async () => {
         k.cam(g, [-3.4, 1.6, -0.7], [1.5, 1.2, -4.2], { fov: 46, track: j });
         await j.walk([-1.9, 0, -2.4], { speed: 2.4, limit: 4 }); k.sit(j, 'chair');
-        await k.talk(g, ['back.1', 'back.2', 'back.3'], { with: { jade: f.phil }, by: { 'back.2': [[-1.3, 1.35, -3.9], [-4.3, 0.95, -2.3], 48] } });
+        await k.talk(g, ['back.1', 'back.2', 'back.3'], { with: { jade: f.phil }, by: { 'back.2': [[-0.6, 1.3, -4.3], [-4.0, 1.0, -2.2], 30, { blur: 0.4 }] } });
       }, { keepCam: true });
       // Keep track of her story as she tells it.
       k.frame(g, j, 'medium', { with: f.phil, lift: k.K.playLift });
