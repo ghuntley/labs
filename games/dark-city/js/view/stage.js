@@ -1,5 +1,6 @@
 // Draws what the director simulates.
 import { Rig } from './camera.js';
+import { goalMark, Missiles } from './marks.js';
 import { signCanvas, pictureCanvas, imageFor, imageCanvas } from './art.js';
 import { bytes } from '../core/assets.js';
 import { F } from '../core/feel.js';
@@ -240,7 +241,8 @@ export class Stage {
     const f = r.fig; if (!f) return;
     const g = this.g;
     let vis = a.show;
-    if (vis && a === g.me && this.rig.mode === 'follow' && this.rig.dist < 0.7) vis = false;
+    const near = a === g.me && this.rig.mode === 'follow' ? clamp((1.1 - this.rig.dist) / 0.6, 0, 1) : 0;
+    if (vis && near > (this.cast.useProps ? 0.95 : 0.66)) vis = false;
     f.root.visible = vis; if (!vis) return;
     f.root.position.set(a.p[0], a.p[1], a.p[2]); f.root.rotation.y = a.yaw;
     if (r.warped !== a.warped) { r.warped = a.warped; f.root.updateMatrixWorld(true); f.teleport?.(); }
@@ -253,7 +255,7 @@ export class Stage {
     s.pose = pose; s.overlay = a.overlay; s.look = a.look; s.mood = a.mood; s.moodK = 1;
     s.talk = speaking ? 1 : 0; s.lips = speaking ? (g.o.voice?.lips?.() || null) : null;
     if (speaking && !s.lips) s.talk = 0.5 + 0.5 * Math.sin(ln.t * 17) * Math.sin(ln.t * 5.3);
-    s.fade = a.ghost ? 0.45 : a.fade || 0; s.asleep = a.asleep; s.tune = a.tune; s.wet = a.wet || (g.weather === 'rain' ? 1 : 0); s.air = a.air; s.tremble = a.tremble; s.wind = g.kit.interior ? 0 : 0.3;
+    s.fade = a.ghost ? 0.45 : Math.max(near, a.fade || 0); s.asleep = a.asleep; s.tune = a.tune; s.wet = a.wet || (g.weather === 'rain' ? 1 : 0); s.air = a.air; s.tremble = a.tremble; s.wind = g.kit.interior ? 0 : 0.3;
     f.update(dt, s);
   }
 
@@ -365,20 +367,18 @@ export class Stage {
 
     // ghost of the goal while shaping
     const h = task?.b.k === 'shape' ? (T.held || T.target || task.handles.find(x => !x.done)) : null;
-    if (h?.b) {
-      if (!this.ghost) { this.ghost = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)), new THREE.LineBasicMaterial({ color: 0xffd890, transparent: true, opacity: 0.7, depthTest: false })); this.ghost.renderOrder = 10; this.root.add(this.ghost); }
-      const B = { x: h.b.x, y: h.b.y, z: h.b.z, w: h.b.w, h: h.b.h, d: h.b.d, yaw: h.b.yaw, [h.key]: h.spec.to };
-      this.ghost.visible = true; this.ghost.position.set(B.x, B.y, B.z); this.ghost.scale.set(B.w + 0.2, Math.max(0.2, B.h), B.d + 0.2); this.ghost.rotation.y = B.yaw;
-      this.ghost.material.opacity = h.ok ? 1 : 0.45 + 0.25 * Math.sin(this.time * 4);
+    if (h?.b && h.spec.to !== undefined) {
+      if (!this.ghost) { this.ghost = goalMark(THREE); this.root.add(this.ghost); this.later(() => this.ghost?.material.dispose()); }
+      this.ghost.visible = true; this.ghost.userData.show(h, this.time, T.held === h);
     } else if (this.ghost) this.ghost.visible = false;
 
     // projectiles
-    const live = new Set();
+    const live = new Set(), M = this.missiles ||= new Missiles(this.R), big = !!g.me?.fly;
     const rock = (o, make) => { live.add(o); let m = this.rocks.get(o); if (!m) { m = make(); this.root.add(m); this.rocks.set(o, m); } m.position.set(o.p[0], o.p[1], o.p[2]); return m; };
-    for (const o of task?.bolts || []) rock(o, () => { const m = new THREE.Mesh(this.boltG ||= new THREE.SphereGeometry(0.18, 10, 8), this.R.glow(0x88bbff, 4)); return m; });
-    for (const o of task?.rocks || []) { const m = rock(o, () => { const geo = new THREE.DodecahedronGeometry(1, 1); const pa = geo.attributes.position; for (let i = 0; i < pa.count; i++) { const k = 0.75 + ((hash(`${pa.getX(i).toFixed(2)}${pa.getY(i).toFixed(2)}`) % 100) / 250); pa.setXYZ(i, pa.getX(i) * k, pa.getY(i) * k * 0.8, pa.getZ(i) * k); } geo.computeVertexNormals(); const m = new THREE.Mesh(geo, this.R.material(o.foe ? 'concrete' : 'brick')); m.userData.own = true; m.scale.setScalar(o.size); return m; }); m.rotation.x += dt * 3; m.rotation.y += dt * 2; }
-    for (const o of task?.rings || []) { const m = rock(o, () => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.03, 6, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x99bbff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); m.userData.own = m.userData.ownMat = true; return m; }); m.scale.setScalar(Math.max(0.5, o.warn > 0 ? 1 + o.warn * 2 : o.r)); }
-    for (const [o, m] of this.rocks) if (!live.has(o)) { m.removeFromParent(); if (m.userData.own) m.geometry.dispose(); this.rocks.delete(o); }
+    for (const o of task?.bolts || []) rock(o, () => M.bolt());
+    for (const o of task?.rocks || []) M.moveRock(rock(o, () => M.rock(o)), o, dt, this.time);
+    for (const o of task?.rings || []) M.moveRing(rock(o, () => M.ring()), o, this.time, big);
+    for (const [o, m] of this.rocks) if (!live.has(o)) { M.drop(m); this.rocks.delete(o); }
   }
 
   sound(dt) {
