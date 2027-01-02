@@ -364,3 +364,28 @@ test('an EMP hides the plain line arcs of a set that stages its own', async () =
   arcs.visible = false; run(0.2, 1 / 15); assert.equal(arcs.material.visible, true);
   fx.spawn('emp', { pos: [0, 20, -60] }); fx.clear(); assert.equal(arcs.material.visible, true);
 });
+
+test('indoor light estimates far above the expected level settle near ordinary interiors', async () => {
+  const { fx, R, camera } = await makeFx(), L = fx.ctx.light;
+  const key = 0.08, E = 2.5, ref = key * TUNE.smokeKeyScale * TUNE.smokeLightPerKey;
+  // Feeds a grey estimate `r` times the expected light and returns the balanced level in the same units.
+  const lit = (r, interior = true) => {
+    const v = (r * ref * (interior ? 1 : 1.15)) / E / 1.35, c = [v, v, v];
+    R.fxLight = { sunDir: [0, 1, 0], sunColor: c, ambient: c, ground: c, exposure: 1, sceneExposure: E, key, interior, lights: [{ pos: [0, 3, 0], color: [10, 10, 10], range: 10 }] };
+    L.scan(camera);
+    return { gain: L.sky[1] / v, out: r * L.sky[1] / v, local: L.local[0].c[1] / 3 };
+  };
+  // Ordinary estimates keep the original curve exactly.
+  for (const r of [0.1, 0.5, 1, 3, 6, 9.5]) assert.ok(Math.abs(lit(r).gain - Math.min(3, r ** -TUNE.indoorLightPull)) < 1e-9, `ordinary ${r}`);
+  for (const r of [0.5, 5, 30, 300]) assert.ok(Math.abs(lit(r, false).gain - Math.min(3, Math.max(0.2, r ** -TUNE.outdoorLightPull))) < 1e-9, `outdoor ${r}`);
+  const top = lit(0.2 ** (-1 / TUNE.indoorLightPull) * 0.999).out;
+  let prev = lit(5).out;
+  for (let r = 5; r < 300; r *= 1.05) {
+    const { out, gain, local } = lit(r);
+    assert.ok(out >= prev - 1e-9 && out < prev * 1.05, `continuous and monotonic at ${r}`);
+    assert.ok(out <= top * 1.01, `outlier ${r} settles at ${out}`);
+    assert.ok(Math.abs(local - Math.min(1, gain)) < 1e-9);
+    prev = out;
+  }
+  assert.ok(lit(1e6).gain >= TUNE.indoorLightGainMin - 1e-12);
+});
