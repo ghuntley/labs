@@ -149,6 +149,62 @@ def _(s): tankard(s, 1.2)
 def _(s): jug(s, 1.2)
 
 
+@model('hp_coffin')
+def _(s):
+    """Glass coffin on a gilded bier. Head toward -Z; the cushion top is at .3."""
+    pts = [(-.3, -1.1), (.3, -1.1), (.48, -.55), (.3, 1.1), (-.3, 1.1), (-.48, -.55)]
+    W = lit('wood_dark', (1.6, 1.4, 1.2), wear=.5)
+    s.slab(W, [(x * 1.08, z * 1.04) for x, z in pts], .08, b=.02)
+    s.slab(W, pts, .16, y=.08, b=.02)
+    s.slab(GOLD, [(x * 1.04, z * 1.02) for x, z in pts], .03, y=.22, b=.008)
+    s.slab(M('velvet', '#7a1a2a'), [(x * .92, z * .96) for x, z in pts], .06, y=.24, b=.02)
+    cushion(s, M('silk', '#d8c8a0'), 0, .33, -.72, .5, .1, .3, puff=.4, n=4)
+    G = glass('#d8e8f0', opacity=.16)
+    lo = [V((x, .26, z)) for x, z in pts]; hi = [V((x * .72, .78, z * .9)) for x, z in pts]
+    for i in range(6):
+        a, b, c, d = lo[i], lo[(i + 1) % 6], hi[(i + 1) % 6], hi[i]
+        s.mesh(G, [a, b, c, d], [(0, 1, 2, 3), (3, 2, 1, 0)])
+        s.rod(GOLD, a, d, .018, n=6); s.rod(GOLD, d, c, .018, n=6); s.rod(GOLD, a, b, .02, n=6)
+        s.ball(GOLD, d.x, d.y + .02, d.z, .035, n=8); s.cyl(GOLD, d.x, d.y + .04, d.z, .02, .08, 0, n=6)
+    s.mesh(G, hi, [tuple(range(6)), tuple(range(5, -1, -1))])
+    for sg in (-1, 1):
+        for z in (-.6, .6): s.rod(W, (sg * .5, .1, z - .5), (sg * .5, .1, z + .5), .03, n=6)
+
+
+@model('hp_scraps')
+def _(s):
+    """Leftovers the mice explore: a plate, a wedge of cheese, a soft pudding."""
+    from hut import crock, eyejar, eyeball, CLAY, TIMBER
+    with s.at(.55, 0, -.25):
+        s.lathe(TIMBER, [(0, 0), (.24, 0), (.3, .04), (.28, .05), (.22, .02), (0, .02)], n=20)
+        s.lathe(gloss('#c8a040', rough=.3, sss=.6), [(0, .02), (.2, .02), (.19, .1), (.14, .17), (.05, .2), (0, .2)], n=18, sharp=90, rfn=lambda a, h, r: r * (1 + .07 * math.cos(a * 9)))
+        for i in range(6):
+            d = ring(i * 1.05) * .1; s.ball(gloss('#8a1a2a', rough=.2), d.x, .18, d.z, .03, n=7)
+    with s.at(-.15, 0, -.3, .4):
+        s.box(TIMBER, 0, 0, 0, .5, .03, .32, b=.01)
+        s.extrude(gloss('#d8b048', rough=.5, sss=.4), [(-.14, 0), (.14, 0), (.14, .14)], .16, y=.03, b=.01)
+        for i in range(5): s.ball(gloss('#5a7a4a', rough=.6), rnd(-.02, .12), rnd(.05, .1), .08, .02, (1, 1, .3), n=6)
+    with s.at(-.75, 0, -.35): eyejar(s)
+    with s.at(.95, 0, .3):
+        crock(s, .22, .1, 3, TIMBER); s.cyl(gloss('#6a7a2a', rough=.2), 0, .07, 0, .18, .01, n=14, b=0)
+        for i in range(3): eyeball(s, jit(.08), .09, jit(.08), .035, (jit(.5), 1, jit(.5)))
+    with s.at(-.95, 0, .35, 1): tankard(s)
+
+
+@model('hp_skillet')
+def _(s):
+    """Cast-iron skillet on a trivet; the cooking surface is at the origin."""
+    I = lit('iron', (1.2, 1.2, 1.2), wear=.6)
+    s.lathe(I, [(0, -.03), (.42, -.03), (.48, .06), (.46, .065), (.41, 0), (0, 0)], n=24)
+    s.cyl(gloss('#3a2a14', rough=.1), 0, .002, 0, .4, .005, n=20, b=0)
+    s.tube(I, [(.46, .04, 0), (.7, .08, 0), (.95, .1, 0)], [.03, .025, .03], 8, flat=.6)
+    s.torus(I, 0, -.05, 0, .3, .02, n=16, k=5)
+    for i in range(3):
+        d = ring(i * 2.1 + .5); s.tube(I, [d * .3 - UP * .03, d * .36 - UP * .5, d * .45 - UP * .95], .022, 6)
+    for i in range(9):
+        d = ring(i * 2.4) * rnd(0, .3); s.blob(EMBER, d.x, -.88, d.z, rnd(.06, .1), sub=1)
+
+
 def build():
     P = Pack('swamp')
     for n, (f, ex) in MODELS.items():

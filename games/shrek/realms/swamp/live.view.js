@@ -66,27 +66,39 @@ export const make = {
     g.userData.set(p.state || 0); return g;
   },
 
-  // A thick, lumpy pour from data.from down to the prop. state = flow.
+  // A thick, ragged pour from data.from down to the prop, breaking into strands and spattering where it lands. state = flow.
   sv_gush(V, p) {
-    const g = new THREE.Group(), d = p.data, r = d.r || 0.15, SEG = 14, RING = 12;
-    const geo = new THREE.CylinderGeometry(1, 1, 1, RING, SEG, true), P = geo.attributes.position, base = Float32Array.from(P.array);
-    const mat = new THREE.MeshStandardMaterial({ color: d.color || '#5a3c22', roughness: 0.22, metalness: 0 });
-    const col = new THREE.Mesh(geo, mat); col.frustumCulled = false; col.castShadow = true; g.add(col);
-    const blob = new THREE.IcosahedronGeometry(1, 2), drops = Array.from({ length: 10 }, () => { const b = new THREE.Mesh(blob, mat); g.add(b); return b; });
+    const g = new THREE.Group(), d = p.data, r = d.r || 0.15, SEG = 18, RING = 10;
+    const mat = new THREE.MeshStandardMaterial({ color: d.color || '#4a3220', roughness: 0.3, metalness: 0 });
+    const strands = [[0, 0, 1, 0], [0.9, 0.3, 0.45, 3], [-0.8, -0.4, 0.4, 7], [0.2, 0.9, 0.35, 11]].map(([ox, oz, k, ph]) => {
+      const geo = new THREE.CylinderGeometry(1, 1, 1, RING, SEG, true), m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.castShadow = k === 1; g.add(m);
+      return { m, geo, P: geo.attributes.position, base: Float32Array.from(geo.attributes.position.array), ox, oz, k, ph };
+    });
+    const blob = new THREE.IcosahedronGeometry(1, 1), N = 18, drops = new THREE.InstancedMesh(blob, mat, N); drops.frustumCulled = false; g.add(drops);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat); g.add(cap);
+    const q = new THREE.Quaternion(), sc = V3(), e3 = new THREE.Euler();
     let t = 0; g.userData.noGi = true;
     g.userData.update = (dt, pr) => {
       t += dt; const f = pr.state || 0, F = pr.data.from, H = F[1] - pr.pos[1], dx = F[0] - pr.pos[0], dz = F[2] - pr.pos[2];
-      col.visible = f > 0.04;
-      if (col.visible) {
-        for (let i = 0; i < P.count; i++) {
-          const bx = base[i * 3], u = 0.5 - base[i * 3 + 1], bz = base[i * 3 + 2];
-          const k = r * f * (1.15 - 0.4 * u) * (1 + 0.45 * noise(bx * 1.3 + u * 5 - t * 6, bz * 1.3 + 3, 2));
-          const e = (1 - u) * (1 - u);
-          P.setXYZ(i, bx * k + dx * e, H * (1 - u), bz * k + dz * e);
+      for (const S of strands) {
+        S.m.visible = f > (S.k === 1 ? 0.04 : 0.25); if (!S.m.visible) continue;
+        for (let i = 0; i < S.P.count; i++) {
+          const bx = S.base[i * 3], u = 0.5 - S.base[i * 3 + 1], bz = S.base[i * 3 + 2], w = u * 4 - t * 7 + S.ph;
+          const lump = 1 + 0.5 * noise(w, S.ph + 1, 2) + 0.25 * noise(bx * 1.5 + w * 2, bz * 1.5, 5);
+          const k = r * S.k * f * (1.1 - 0.45 * u) * Math.max(0.25, lump) * (u > 0.85 ? 1 + (u - 0.85) * 6 : 1);
+          const e = (1 - u) * (1 - u), sp = r * (0.5 + u * 0.9);
+          S.P.setXYZ(i, bx * k * 1.25 + dx * e + S.ox * sp + 0.03 * noise(w * 0.5, 9, 1), H * (1 - u), bz * k * 0.85 + dz * e + S.oz * sp);
         }
-        P.needsUpdate = true; geo.computeVertexNormals();
+        S.P.needsUpdate = true; S.geo.computeVertexNormals();
       }
-      drops.forEach((b, i) => { const u = (t * 1.8 + i * 0.137) % 1, a = i * 2.4; b.visible = f > 0.1; b.position.set(Math.cos(a) * u * r * 3.5, r * 2.5 * u * (1 - u) * 3 - u * u * 0.5, Math.sin(a) * u * r * 3.5); b.scale.setScalar(r * 0.28 * f * (1 - u * 0.6)); });
+      cap.visible = drops.visible = f > 0.1;
+      cap.scale.set(r * 1.9 * f + 0.02, r * 0.8 * f, r * 1.7 * f + 0.02); cap.position.y = -r * 0.5;
+      for (let i = 0; i < N; i++) {
+        const u = (t * (1.3 + (i % 5) * 0.17) + i * 0.137) % 1, a = i * 2.4, out = r * (1.2 + u * (1.6 + (i % 4) * 0.6)), y = r * 1.6 * u * (1 - u) - u * u * 0.9, s = r * (0.08 + (i % 3) * 0.04) * f;
+        a1.set(Math.cos(a) * out, y, Math.sin(a) * out); sc.set(s, s * (1 + u * 2.5), s); q.setFromEuler(e3.set(Math.sin(a) * (1 - u), 0, -Math.cos(a) * (1 - u)));
+        drops.setMatrixAt(i, m4.compose(a1, q, sc));
+      }
+      drops.instanceMatrix.needsUpdate = true;
     };
     return g;
   },

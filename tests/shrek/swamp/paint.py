@@ -275,6 +275,44 @@ def outlook():
 def lerp_(a, b, t): return a + (b - a) * t
 
 
+
+@job
+def drape():
+    """Tileable heavy curtain cloth: madder red with an ochre lozenge and leaf repeat, worn and woven."""
+    N = 512; y, x = np.mgrid[0:N, 0:N] / N
+    red, deep, ochre = np.array([128, 34, 22.]), np.array([78, 20, 14.]), np.array([176, 112, 52.])
+    c = np.zeros((N, N, 3)) + red; h = np.zeros((N, N))
+    # vertical stripes
+    u = (x * 4) % 1
+    c[(u < .06) | ((u > .1) & (u < .13))] = deep
+    # staggered medallions
+    col = (x * 4).astype(int); v = (y * 3 + (col % 2) * .5) % 1; mu = (u - .56) / .4; mv = (v - .5) / .42
+    d = abs(mu) + abs(mv)
+    for lo, hi, cc, hh in ((.8, 1.0, ochre, .8), (.62, .8, deep, .3), (.0, .62, ochre * .8, .6), (.0, .3, deep, .4)):
+        m = (d >= lo) & (d < hi); c[m] = cc; h[m] = hh
+    # little leaves between
+    v2 = (y * 3 + (col % 2) * .5 + .5) % 1; lu = (u - .56) / .3; lv = (v2 - .5) / .2
+    leaf = (abs(lu) ** 1.5 + abs(lv) * 1.2 < .5) & (abs(lu) > .08); c[leaf] = ochre * .7; h[leaf] = .5
+    w = weave(N); g = fbm(N, 4, 5, 41); g2 = fbm(N, 32, 3, 43)
+    c *= (.7 + .3 * w + .25 * (g - .5) + .15 * (g2 - .5))[..., None]
+    save(rgbf(c), 'drape', 85); save(normal(h * .5 + w * .5, 2.0).resize((256, 256)), 'drape_n', 80)
+
+
+@job
+def shade():
+    """Pierced hide lampshade, glowing from within."""
+    W, Hh = 512, 256; y, x = np.mgrid[0:Hh, 0:W] / np.array([Hh, W])[:, None, None]
+    g = fbm(W, 6, 5, 51, Hh)
+    glow_ = np.exp(-((y - .55) / .4) ** 2)
+    base = np.array([255, 150, 60.]) * (.35 + .5 * glow_ + .3 * (g - .5))[..., None]
+    u = (x * 12) % 1 - .5; v = (y * 4) % 1 - .5; row = (y * 4).astype(int)
+    u = ((x * 12 + (row % 2) * .5) % 1) - .5
+    hole = (abs(u) + abs(v) * .8) < .22
+    base[hole] = [255, 225, 160]
+    band = (y < .08) | (y > .92) | (abs(y - .5) < .02); base[band] *= .35
+    save(rgbf(base).filter(ImageFilter.GaussianBlur(.8)), 'shade', 85)
+
+
 if __name__ == '__main__':
     for k, f in JOBS.items():
         if len(sys.argv) < 2 or k in sys.argv[1:]:

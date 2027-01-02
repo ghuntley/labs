@@ -87,9 +87,9 @@ const keepClear = [[0, -15, 12], [-17, 0, 3], [-15, 15, 3], [12.5, 20.5, 2.5], [
 const nature = {
   biome: 'swamp', center: [0, 6], clear: 12, trees: 1.1, cover: 1,
   ground: { palette: 'swamp', path: { mat: 'path', tint: [1.05, 0.98, 0.9] }, bank: 0.45 },
-  grass: { height: 0.55, density: 1.2 },
+  grass: { height: 0.55, density: 1.2, color: '#2c3c18', tip: '#7a8a40' },
   clearings: [glade(0, -15, 17), glade(0, 4, 17, 0.2), glade(-12, -6, 8, 0), glade(12, -4, 7, 0), glade(2, 19, 12, 0.2), glade(-15, 1, 6, 0.1), glade(-13, 17, 6.5, 0.2), glade(12, 21, 5), glade(14, 27, 6), glade(4, 26, 8), glade(-13, 27, 4), glade(px, pz, 12), lane(L.path, 10), lane(SLIDE, 20, 0)],
-  avoid: [{ ellipse: [0, -15.5, 11, 8], bare: true }, { ellipse: [0, 2, 8, 10] }, [-10, -11, 3.5], [-17, 0, 2.2], [-15, 15, 2.4], [12.5, 20.5, 1.8], [-4.6, -6.2, 1.6], { path: SLIDE, width: 8 }, { disc: [12.5, 5, 4] }, { path: [[12, 5], [20, 5], [17, 11]], width: 9 }, { disc: [20, 5, 6] }, { disc: [12, 26, 5], bare: true }],
+  avoid: [{ ellipse: [0, -15.5, 11, 8], bare: true }, { ellipse: [0, 2, 8, 10] }, [-10, -11, 3.5], [-17, 0, 2.2], [-15, 15, 2.4], [12.5, 20.5, 1.8], [-4.6, -6.2, 1.6], { path: SLIDE, width: 8 }, { disc: [12.5, 5, 4] }, { path: [[12, 5], [20, 5], [17, 11]], width: 9 }, { disc: [20, 5, 6] }, { disc: [20, 5, 4.5], bare: true }, { disc: [12, 26, 5], bare: true }, { disc: [-13.5, 0.8, 3.2], bare: true }],
   paint: [
     { layer: 'path', ellipse: [0.5, -5, 7.5, 4.5], edge: 3, rough: 1 }, worn(0.5, 2, 4, { k: 0.9 }), worn(1, 12, 3.6, { k: 0.85 }), worn(-4, 8, 2.5, { k: 0.7 }), worn(6, 16, 2.5, { k: 0.7 }),
     worn(-14, 0.6, 2.4), worn(12, 21.5, 2.6, { k: 0.9 }), worn(-11, 18, 1.8, { k: 0.8 }),
@@ -104,16 +104,16 @@ const nature = {
     { kind: 'fern', ring: [0, 8, 12, 24], count: 60, clump: 0.55, scale: [0.8, 1.3], avoid: keepClear },
     { kind: 'bush', ring: [0, 8, 17, 28], count: 26, clump: 0.5, scale: [0.9, 1.5], avoid: [...keepClear, { path: L.path, width: 9 }, { path: SLIDE, width: 14 }] },
     { kind: 'mushrooms', ring: [0, 6, 10, 18], count: 16, scale: [1.2, 2] },
-    { kind: 'tall_grass', ring: [1, 10, 11, 22], count: 110, clump: 0.6, variant: 0, scale: [0.9, 1.4], avoid: [{ path: L.path, width: 8 }] },
+    { kind: 'tall_grass', ring: [1, 10, 11, 22], count: 110, clump: 0.6, variant: 0, scale: [0.9, 1.4], avoid: [{ path: L.path, width: 8 }, [-13, 1, 4.5], [12, 22, 4]] },
     { kind: 'reeds', ring: [px, pz, 8, 16], count: 70, clump: 0.5, clumpSize: 6, scale: [0.8, 1.2] },
     { kind: 'cattail', ring: [px, pz, 8, 16], count: 30, clump: 0.55, clumpSize: 6 },
-    { kind: 'lilypads', disc: [px, pz, 11], count: 26, maxDepth: 3 },
+    { kind: 'lilypads', disc: [px, pz, 11], count: 26, maxDepth: 3 }, { kind: 'lilypads', ring: [19.5, 5, 4.6, 7], count: 16, maxDepth: 3, anywhere: true },
     { kind: 'flowers', disc: [0, 46, 16], count: 70, clump: 0.5, variant: 1, scale: [1, 1.5] },
     { kind: 'dandelions', disc: [0, 46, 16], count: 40, clump: 0.5 },
     { kind: 'stump', points: [[-9.5, 11.5], [9, 25.5]] },
     { kind: 'boulder', points: [{ at: [7.6, 37], scale: 1.1, yaw: 1 }], variant: 0, moss: 0.5 },
   ],
-  shafts: [[-13.5, 0.8], [-14, 15.5], [18.5, 5], [12, 21.5], [2, 14]],
+  shafts: 0, tint: '#e4dcc8',
   items: dress([['stump_axe', 10.5, -6, 1], ['firewood', 11.5, -7.5, 0.4], ['pot', -7.2, -6.6, 0, 1.3], ['driftwood', 14, -1, 0.6, 1.2], ['driftwood', -9, 23, 2], ['bucket', -13.2, 17.2, 0], ['tools', -19.5, 3.5, 1], ['basket', -9.8, 20.4, 0, 1.2], ['planks', -20.5, -3.5, 0.7]]),
 };
 
@@ -139,8 +139,8 @@ const r = random(4);
 const night = { light: 'swamp_night', amb: 'swamp_night', emitters: [{ fx: 'fireflies', pos: [0, 1.5, 5], size: [40, 3, 40] }, { fx: 'fireflies', pos: [px, 0.5, pz], size: [20, 2, 20] }, { fx: 'mist', pos: [px, -0.3, pz], size: [30, 2, 30] }] };
 
 export default set('swamp-home', {
-  light: 'swamp_day', amb: 'swamp_day', bounds: [-70, -10, -60, 70, 60, 80], terrain, nature, gen: [gen, dressing], layout: L,
-  water: [{ kind: 'swamp', y: WATER, area: [px - 18, pz - 26, px + 22, pz + 20], shallow: '#56683a', deep: '#1a3028', clarity: 0.55, scum: 0.45 }, { kind: 'swamp', y: WATER, disc: [-36, 30, 15] }, { kind: 'swamp', y: WATER, disc: [-30, -22, 12] }, { kind: 'mud', y: -0.12, disc: [14.5, 27.5, 3.4] }],
+  light: 'swamp_day', amb: 'swamp_day', bounds: [-70, -10, -60, 70, 60, 80], terrain, nature, gen: [{ ...gen, fx: gen.fx.map(f => (f.fx === 'chimney' ? { ...f, scale: 0.6, rate: 0.6, color: '#8a8680' } : f)) }, dressing], layout: L,
+  water: [{ kind: 'swamp', y: WATER, area: [px - 18, pz - 26, px + 22, pz + 20], shallow: '#56683a', deep: '#1a3028', clarity: 0.55, scum: 0.45, reflect: 0.6 }, { kind: 'swamp', y: WATER, disc: [-36, 30, 15] }, { kind: 'swamp', y: WATER, disc: [-30, -22, 12] }, { kind: 'mud', y: -0.12, disc: [14.5, 27.5, 3.4] }],
   colliders: [...fence(0, 12, 50, 28), ...screens, ...giants.colliders, { cyl: [7.6, -2, 37, 1.4, 10], surface: 'stone' }],
   marks,
   shots: {
@@ -148,10 +148,14 @@ export default set('swamp-home', {
     basin: { from: [-12.9, 2.1, 16.6], at: [-10.8, 1.75, 17.7], fov: 40 },
   },
   emitters: [],
-  env: { wind: [0.6, 0.3], sun: { elevation: 50, azimuth: 28 } },
+  // Daylight falls through gaps in a closed canopy onto the house and the places Shrek uses.
+  env: { wind: [0.6, 0.3], sun: { elevation: 66, azimuth: 22, intensity: 6.2, color: '#ffe4b4' }, canopy: { shade: 0.9, open: 0.1, size: 14 }, dapple: 0.15,
+    ambient: { sky: '#84908a', ground: '#403a2a', intensity: 0.6 }, exposure: 0.95, key: 0.075, ev: [-0.6, 0.45], sat: 0.92, contrast: 1.26, vignette: 0.45, grade: { gain: [0.98, 1, 1.07] },
+    fog: { color: '#2a3028', density: 0.005, sun: 0.4 }, sky: { zenith: '#3c4438', horizon: '#70705c', glow: '#c8b890', clouds: 0 }, vol: 0.3, shafts: 0.8 },
   look: {
-    glb: ['assets/swamp/home.glb', 'assets/swamp/homedress.glb'],
-    shafts: [{ from: [11, 26, 5], to: [-1, 0, -8], r: 7, intensity: 0.35, only: ['base', 'wall', 'party'] }],
+    glb: ['assets/swamp/home.glb', 'assets/swamp/homedress.glb', { path: 'assets/swamp/canopy.glb', not: ['wall', 'party'] }],
+    pools: [[1, -13, 13, 0.5], [-7, -10, 9, 0.4], [-15.5, 0.5, 12, 0.3], [-16, 15, 12, 0.25], [-11.5, 19.5, 9], [19.5, 5, 6, 0.3], [12.5, 22, 10, 0.25], [1, 10, 8, 0.4], [14.5, 27, 9], [2, 34, 9, 0.4], [2, 48, 11, 0.35], [-3, 60, 11],
+      ...[7, 14, 21, 28, 35, 41].map(i => ({ at: SLIDE_PATH[i], r: 8, glow: i % 14 === 7 ? 0.4 : 0 }))],
     decals: [{ kind: 'mud_splat', pos: [-13.6, 16.2], size: 3 }, { kind: 'ogre_prints', pos: [1, 8], size: 2.4 }, { kind: 'puddle', pos: [-5, 9], size: 2.5 }, { kind: 'mud_splat', pos: [5, 3], size: 2 }, { kind: 'puddle', pos: [4, 18], size: 2 }, { kind: 'ogre_prints', pos: [-8, -1], size: 2.2, rot: 1.3 }],
   },
   variants: {

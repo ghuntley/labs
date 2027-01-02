@@ -86,11 +86,11 @@ export function inView(g, p) { const [x, y, z] = project(g, p, 160, 90); return 
 // Whether a move made right now would be seen.
 const exposed = g => FEEL.on.coverWarps && g.sceneT > 0.15 && g.post.fade < 0.5 && !g.skipping;
 // Hide a rearrangement behind a hard camera cut on the same frame.
-export function cover(g, a) {
+export function cover(g, a, o = {}) {
   if (!exposed(g)) return;
   a = a || g.player; if (!a) return;
   g._warped = g.clock;
-  if (g.cine || g.control !== 'walk') { const keep = g.cam.back; g.cam.frame(a, 'medium'); if (keep) g.cam.back = keep; }
+  if (g.cine || g.control !== 'walk') { const keep = g.cam.back, was = g.cam.lit?.light; g.cam.frame(a, o.kind || 'medium', { light: o.light ?? was, subject: o.subject, zoom: o.zoom }); if (keep) g.cam.back = keep; }
   else g.cam.follow({ ...g.cam.opts, yaw: g.cam.mode === 'follow' ? g.cam.yaw : undefined, snap: true, blend: 0 });
 }
 // Move an actor without the audience seeing it jump.
@@ -168,9 +168,11 @@ export function drop(g, carrier, who, at) { who.attach(null); who.mode = 'walk';
 export function mount(rider, beast, o = {}) { return rider.attach(beast, { pose: 'ride', socket: o.socket || 'seat', ...o }); }
 
 // ------------------------------------------------------------------ flow
-export const film = async (g, fn, o) => { await settleTalk(g); return g.film(fn, o); };
+export const film = async (g, fn, o) => { await settleTalk(g); return o?.light === undefined ? g.film(fn, o) : litFor(g, o.light, () => g.film(fn, o)); };
+// Light every shot taken while fn runs, unless the shot names its own.
+export async function litFor(g, light, fn) { const C = g.cam, was = C.sceneLight, gen = g.gen; C.sceneLight = light; const r = await fn(g); if (gen === g.gen && C.sceneLight === light) C.sceneLight = was; return r; }
 // A cutscene conversation.
-export const chat = async (g, ids, o = {}) => { await settleTalk(g); return g.film(async () => { await o.before?.(g); await talk(g, ids, o); await o.after?.(g); }, o); };
+export const chat = async (g, ids, o = {}) => { await settleTalk(g); return film(g, async () => { await o.before?.(g); await talk(g, ids, o); await o.after?.(g); }, o); };
 // Let any conversation still running in the background finish before the next one starts.
 export async function settleTalk(g) { const b = g._spill; if (b && b.gen === g.gen && !b.done) { g._spill = null; await b.wait(15); } g._spill = null; }
 // Line ids 'group' or 'group:2-5' or 'group:3-' or 'group.4'.
@@ -185,6 +187,37 @@ export function talk(g, spec, o = {}) {
   let list = ids(g, spec);
   // A turn begun in a beat is finished before the shot that follows it.
   const settled = f => async g => { await f(g); if (g.cine) settleTurns(g); };
+  // o.cams: { 'group.3': (g, speaker, listener, line, i) => shot } covers single lines, or one function covers them all.
+  // o.tight scales the distance of the automatic coverage (0.8 is closer).
+  if (o.cams || o.tight) {
+    const C = g.cam, on = { ...o.on }, L0 = o.light, every = typeof o.cams === 'function' ? o.cams : null;
+    const said = list.filter(id => typeof id === 'string' && g.lines[id]), people = [...new Set(said.map(id => g.speaker(g.lines[id])).filter(Boolean))];
+    said.forEach((id, i) => {
+      const c = every || o.cams?.[id]; if (!c) return;
+      const f = on[id];
+      on[id] = async g => {
+        await f?.(g);
+        if (g.skipping || (every && o.cam === false)) return;
+        const l = { id, ...g.lines[id] }, a = g.speaker(l), prev = i ? g.speaker(g.lines[said[i - 1]]) : null;
+        let b = (l.to && g.actor(l.to)) || (prev !== a && prev) || people.find(p => p !== a) || (a !== g.player ? g.player : null);
+        if (b === a || b?.gone) b = null;
+        if (o.turn && a && b) for (const [x, y] of [[a, b], [b, a]]) if (x.mode === 'walk' && !x.goal && !x.act?.hold) x.turn(y, !!g.cine);
+        if (g.cine) settleTurns(g);
+        if (a && b && o.look !== false) { a.look(b); b.look(a); }
+        const was = C.takes, back = C.back;
+        if (typeof c === 'string') C.frame(a, c, { with: b, dur: g.lengthOf(l) + 0.4, zoom: o.tight }); else c(g, a, b, l, i);
+        if (C.takes === was) return;
+        if (back && !g.cine) C.back = back;
+        const L = l.light ?? L0; if (L !== undefined && C.lit && C.lit.light === undefined) C.light(L);
+      };
+    });
+    o = { ...o, on };
+    if (o.tight) {
+      const T = C.tightened = { k: o.tight, gen: g.gen }, frame = Object.getPrototypeOf(C).frame;
+      C.frame = function (who, kind, x = {}) { const t = C.tightened; return frame.call(this, who, kind, t && t.gen === g.gen && x.zoom === undefined && 'axis' in x ? { ...x, zoom: t.k } : x); };
+      return talk(g, list, { ...o, tight: 0, cams: null }).finally(() => { if (C.tightened === T) { delete C.frame; delete C.tightened; } });
+    }
+  }
   if (o.on) list = list.flatMap(id => (typeof id !== 'string' ? [id] : [o.on[id] && settled(o.on[id]), id, o.on[id + '+']].filter(Boolean)));
   if (o.turn) {
     // turn only those standing free; g.talk's own turn would twist seated actors
@@ -230,7 +263,7 @@ export async function finish(g, b, o = {}) {
   if (o.spill) { b.free(); g._spill = b; return; }
   // The engine frames leftover talk in a two-shot while the hero is free to move.
   const live = g.free && g.player?.mode === 'walk' && (g.cam.mode === 'follow' || g.cam.back) && g.cam.opts.stroll !== false && !g.cam.opts.watch;
-  if (b.left > (o.tail ?? (live ? FEEL.tailInPlaySec : FEEL.tailSec)) && !g.quick) { const rest = b.rest(); b.stop(); await g.until(() => !g.line, 12); if (rest.length) await chat(g, rest, { turn: true, on: o.on, shots: o.shots }); }
+  if (b.left > (o.tail ?? (live ? FEEL.tailInPlaySec : FEEL.tailSec)) && !g.quick) { const rest = b.rest(); b.stop(); await g.until(() => !g.line, 12); if (rest.length) await chat(g, rest, { turn: true, on: o.on, shots: o.shots, cams: o.cams, tight: o.tight, light: o.light }); }
   else { if (live) g.ui.mark = null; await b.wait(o.max ?? 20); }
 }
 // Say one line without blocking, queued behind any current line.
@@ -304,7 +337,8 @@ function option(g, x, i, o) {
 // Choice with consequences: choose(g, ask, [['label', 'line.1', 'reply'], { text, me: 'grin laugh', them: 'shock gasp', sound, flag }])
 export async function choose(g, ask, opts, o = {}) {
   await settleTalk(g);
-  const { with: _w, by: _b, talk: _t, flag: _f, id: _i, ...rest } = o;
+  const { with: _w, by: _b, talk: _t, flag: _f, id: _i, light, ...rest } = o;
+  if (light !== undefined) return litFor(g, light, () => g.choose(opts.map((x, i) => option(g, x, i, o)), { ask, ...rest }));
   return g.choose(opts.map((x, i) => option(g, x, i, o)), { ask, ...rest });
 }
 // Try options until the right one; wrong ones are used up. opts: [[label, line, reply, right, react]] or { ..., right }
@@ -313,7 +347,7 @@ export async function persuade(g, ask, opts, o = {}) {
   let left = opts.map((x, i) => { const c = Array.isArray(x) ? { text: x[0], line: x[1], then: x[2], right: x[3], react: x[4] } : x; return { c, i, opt: option(g, { ...c, value: i }, i, o) }; }), tries = 0;
   for (;;) {
     const auto = left.findIndex(e => e.c.right);
-    const pick = await g.choose(left.map(e => e.opt), { ask, auto: Math.max(0, auto) });
+    const ask1 = () => g.choose(left.map(e => e.opt), { ask, auto: Math.max(0, auto) }), pick = await (o.light !== undefined ? litFor(g, o.light, ask1) : ask1());
     const e = left.find(e => e.i === pick); tries++;
     if (e.c.right) { g.score(Math.max(40, 200 - tries * 50)); return tries; }
     left = left.filter(x => x !== e); await o.wrong?.(g, tries);
@@ -325,9 +359,15 @@ export const mash = (g, label, o = {}) => g.prompt({ kind: 'mash', label, ...o }
 export const hold = (g, label, o = {}) => g.prompt({ kind: 'hold', label, ...o });
 export const timing = (g, label, o = {}) => g.prompt({ kind: 'timing', label, ...o });
 // A prompt staged from a fixed camera, returning to the follow camera after.
-export async function staged(g, cam, fn) {
+// A camera for staged(), lit as `o.light` and `o.subject` ask.
+export const litCam = (cam, o) => (!cam || !o || (o.light === undefined && o.subject === undefined) ? cam : g => {
+  typeof cam === 'function' ? cam(g) : g.cam.shot({ blend: g._warped === g.clock ? 0 : 0.5, ...cam });
+  g.cam.light?.(o.light !== undefined ? o.light : g.cam.lit?.light, o.subject);
+});
+export async function staged(g, cam, fn, o) {
   const keep = { ...g.cam.opts }, was = g.control, yaw = g.cam.yaw;
   g.control = 'none'; if (g.player) g.player.speed = 0;
+  cam = litCam(cam, o);
   if (cam) typeof cam === 'function' ? cam(g) : g.cam.shot({ blend: g._warped === g.clock ? 0 : 0.5, ...cam });
   const r = await fn(g);
   if (g.control === 'none') g.control = was === 'none' ? 'walk' : was;
@@ -336,6 +376,8 @@ export async function staged(g, cam, fn) {
 }
 
 // ------------------------------------------------------------------ camera
+// Per-shot light options every camera helper passes on to the engine.
+const lit = o => (o.light === undefined && o.subject === undefined ? {} : { light: o.light, subject: o.subject });
 // Establishing move between two points.
 export const reveal = (g, from, to, at, dur = FEEL.revealSec, o = {}) => g.cam.shot({ from, at, to: { from: to, at: o.at2 || at, fov: o.fov2 }, dur, fov: o.fov ?? 45, blur: 0.15, ...o });
 // How blocked a view is: 0 clear. `also` are further points that should be visible.
@@ -363,12 +405,14 @@ export function vantage(g, a, at, base, d, up, fov, o = {}) {
 // Camera placed relative to an actor: `ang` in radians from the way it is facing (or turning to face).
 // Blocked views swing round to a clear angle unless `fixed`.
 export function camOn(g, a, o = {}) {
-  a = g.actor(a); if (g.cine) settleTurns(g, [a]); const h = a.h * a.size, d = o.d ?? h * FEEL.beatCamDist, yaw = (o.abs ?? facingOf(a)) + (o.ang ?? 0.6), fov = o.fov ?? 40;
-  const at = o.at ? g.pos(o.at) : [a.pos[0], a.pos[1] + (o.look ?? (o.d ? h * 0.65 : Math.max(h * 0.6, a.eye[1] - a.pos[1] - a.headSize * 0.9))), a.pos[2]];
-  const up = o.up ?? (o.d ? h * 0.8 : at[1] - a.pos[1] + h * 0.08);
+  a = g.actor(a); if (g.cine) settleTurns(g, [a]); const h = a.h * a.size, d = (o.d ?? h * FEEL.beatCamDist) * (o.zoom ?? 1), yaw = (o.abs ?? facingOf(a)) + (o.ang ?? 0.6), fov = o.fov ?? 40;
+  let at = o.at ? g.pos(o.at) : [a.pos[0], a.pos[1] + (o.look ?? (o.d ? h * 0.65 : Math.max(h * 0.6, a.eye[1] - a.pos[1] - a.headSize * 0.9))), a.pos[2]];
+  // A tighter lens aims nearer the face.
+  if (o.zoom < 1 && !o.at && o.look === undefined) at = [at[0], mix(a.eye[1] - a.headSize * 0.3, at[1], clamp((o.zoom - 0.4) / 0.6)), at[2]];
+  const up = o.up ?? (o.d ? h * 0.8 : at[1] - a.pos[1] + h * 0.08 * (o.zoom ?? 1));
   let from = o.fixed ? offset([at[0], a.pos[1], at[2]], yaw, 0, up, d) : vantage(g, a, at, yaw, d, up, fov, { y: a.pos[1], also: o.also });
   from = safeCam(g, at, from);
-  return g.cam.shot({ from, at, fov, dur: o.dur, blend: g._warped === g.clock ? 0 : o.blend, to: o.push ? { from: mix3(from, at, o.push) } : o.to, track: o.track ? a : undefined, blur: o.blur, on: o.at ? undefined : a });
+  return g.cam.shot({ from, at, fov, dur: o.dur, blend: g._warped === g.clock ? 0 : o.blend, to: o.push ? { from: mix3(from, at, o.push) } : o.to, track: o.track ? a : undefined, blur: o.blur, on: o.at ? undefined : a, ...lit(o) });
 }
 // Frame an activity: the hero and whatever they are working on, close enough to read hands and faces.
 // { on: point being worked, with: actor, ang, d, kind, zoom }
@@ -377,6 +421,7 @@ export function camWork(g, a, o = {}) {
   const fov = o.fov ?? FEEL.actCamFov;
   // `d` asks for a distance; cover() thinks in zoom.
   const take = (list, c) => {
+    c = { ...c, ...lit(o), ...(o.body ? { body: o.body } : {}) };
     const V = g.cam.fit(list, { fov, ...c });
     if (o.d && V) { const k = o.d / Math.max(0.5, dist(V.pos, V.look)); return g.cam.cover(list, { fov, ...c, zoom: (c.zoom ?? 1) * k, blend, blur: 0.3 }); }
     return g.cam.cover(list, { fov, ...c, blend, blur: 0.3 });
@@ -394,10 +439,10 @@ export function camWork(g, a, o = {}) {
 }
 // Close insert on a thing in the world. `yaw` points from the thing toward the camera.
 export function camThing(g, at, o = {}) {
-  const c = g.pos(at), d = o.d ?? 1.6, fov = o.fov ?? 40, yaw = o.yaw ?? (g.player ? heading(c, g.player.pos) : 0), el = o.el ?? 0.5;
+  const c = g.pos(at), d = (o.d ?? 1.6) * (o.zoom ?? 1), fov = o.fov ?? 40, yaw = o.yaw ?? (g.player ? heading(c, g.player.pos) : 0), el = o.el ?? 0.5;
   let from = null;
   for (const k of [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 2, -2]) { const f = offset(c, yaw + (o.ang || 0) + k, 0, Math.sin(el) * d, Math.cos(el) * d); if (g.world.clear(c, f, true)) { from = f; break; } }
-  return g.cam.shot({ from: from || safeCam(g, c, offset(c, yaw, 0, Math.sin(el) * d, Math.cos(el) * d)), at: c, fov, blend: o.blend ?? 0.4, focus: d, blur: 0.2 });
+  return g.cam.shot({ from: from || safeCam(g, c, offset(c, yaw, 0, Math.sin(el) * d, Math.cos(el) * d)), at: c, fov, blend: o.blend ?? 0.4, focus: d, blur: 0.2, ...lit(o) });
 }
 export function safeCam(g, at, from) {
   const d = sub(from, at), l = Math.hypot(...d); if (l < 0.01) return from;
@@ -443,7 +488,7 @@ export function clearShot(g, from, look, fov = 45, o = {}) {
 // Frame a group of actors from a given world yaw (direction from subject to camera).
 export function camGroup(g, list, o = {}) {
   const A = list.map(a => g.actor(a)).filter(Boolean); if (!A.length) return g.wait(0);
-  const c = { yaw: o.yaw ?? facingOf(A[0]) + 0.5, fov: o.fov ?? 42, zoom: o.zoom ?? 1, body: 4, lift: 0.15 };
+  const c = { yaw: o.yaw ?? facingOf(A[0]) + 0.5, fov: o.fov ?? 42, zoom: o.zoom ?? 1, body: o.body ?? 4, lift: o.lift ?? 0.15, ...lit(o) };
   if (o.d || o.up !== undefined) { const V = g.cam.fit(A, c), d0 = Math.max(0.5, dist(V.pos, V.look)); if (o.d) c.zoom *= o.d / d0; if (o.up !== undefined) c.lift = o.up / (o.d || d0); }
   return g.cam.cover(A, { ...c, dur: o.dur, push: o.push, blend: g._warped === g.clock ? 0 : o.blend, blur: 0.25 });
 }
@@ -453,9 +498,9 @@ export function settleTurns(g, list) { for (const a of list || g.actors.values()
 export function chase(g, a, o = {}) {
   let init = false;
   return g.cam.drive((c, dt, rdt) => {
-    const yaw = o.yaw ?? a.yaw, want = safeCam(g, a.chest, offset(a.pos, yaw, o.side ?? a.h * FEEL.chaseCamSide, o.up ?? a.h * FEEL.chaseCamUp, -(o.back ?? a.h * FEEL.chaseCamBack))), look = offset(a.pos, yaw, 0, o.look ?? a.h * 0.75, o.ahead ?? a.h * FEEL.chaseCamAhead);
+    const yaw = o.yaw ?? a.yaw, want = safeCam(g, a.chest, offset(a.pos, yaw, o.side ?? a.h * FEEL.chaseCamSide, o.up ?? a.h * FEEL.chaseCamUp, -(o.back ?? a.h * FEEL.chaseCamBack) * (o.zoom ?? 1))), look = offset(a.pos, yaw, 0, o.look ?? a.h * 0.75, o.ahead ?? a.h * FEEL.chaseCamAhead);
     c.pos = init && rdt ? follow3(c.pos, want, o.rate ?? 5, rdt) : want; c.look = init && rdt ? follow3(c.look, look, 10, rdt) : look; c.fov = o.fov ?? 48; c.roll = 0; init = true;
-  }, { blend: o.blend ?? 0.4 });
+  }, { blend: o.blend ?? 0.4, ...lit(o) });
 }
 export const back = (g, o = {}) => g.cam.follow({ blend: FEEL.camBlendSec, ...o });
 

@@ -149,3 +149,51 @@ test('haul finishes for slow tappers and even when left alone', async () => {
     assert.ok(took > 1 && took <= max, `haul took ${took}`);
   }
 });
+
+test('camera helpers pass light and subject on and accept tighter framing', async () => {
+  await play(async g => {
+    const s = g.hero('shrek', [-10, 0, 0, 0]), d = g.add('donkey', [-10, 0, 3, Math.PI]);
+    const L = { preset: 'side' }, lit = () => g.cam.staging();
+    const far = () => K.dist(g.cam.pos, s.eye) * Math.tan(g.cam.fov / 114.6);
+    for (const f of [o => K.camOn(g, s, o), o => K.camWork(g, s, { ...o, blend: 0 }), o => K.camGroup(g, [s, d], o), o => K.chase(g, s, { ...o, blend: 0 }), o => K.frameOn(g, s, 'close', o), o => K.frameAll(g, [s, d], o), o => K.frameOver(g, s, d, o)]) {
+      f({ light: L, subject: d });
+      assert.equal(lit().light, L); assert.deepEqual(lit().subjects, [d]);
+      const a = far(); f({ zoom: 0.6 }); assert.ok(far() < a * 0.95, 'zoom tightens ' + f);
+    }
+    K.camThing(g, [0, 1, 0], { light: 'soft' }); assert.equal(lit().light, 'soft');
+    await K.here(g, async () => assert.equal(lit().light, 'candle'), { light: 'candle' });
+    await K.here(g, async () => assert.equal(lit().light, 'top'), { light: 'top', cam: { from: [-8, 2, 3], at: [-10, 1, 0] } });
+    await K.film(g, async () => { g.cam.shot({ from: [-8, 2, 3], at: s }); assert.equal(lit().light, 'back'); K.cover(g, s, { light: 'hard' }); }, { light: 'back' });
+    assert.equal(g.cam.sceneLight, undefined);
+    await g.wait(0.3);
+    K.cover(g, s, { light: 'hard', kind: 'close' });
+  });
+});
+
+test('composed shots keep faces in frame on wide and tall screens', async () => {
+  for (const aspect of [16 / 9, 9 / 19.5]) await play(async g => {
+    g.aspect = aspect;
+    const s = g.hero('shrek', [-10, 0, 0, 0]), d = g.add('donkey', [-10, 0, 3, Math.PI]);
+    const seen = a => assert.ok(g.cam.spread(a, g.cam.pos, g.cam.look, g.cam.fov) < 0.85, `${a.id} in frame at ${aspect}`);
+    await K.film(g, async () => {
+      for (const k of Object.keys(K.SHOT_SIZES)) for (const a of [s, d]) { K.frameOn(g, a, k, { ang: 0.8 }); seen(a); }
+      K.frameAll(g, [s, d]); seen(s); seen(d);
+      K.frameOver(g, s, d); seen(s); K.frameOver(g, d, s); seen(d);
+    });
+  });
+});
+
+test('talk takes per-line cameras and tighter coverage', async () => {
+  const got = [];
+  await play(async g => {
+    const s = g.hero('shrek', [-10, 0, 0, 0]), d = g.add('donkey', [-10, 0, 3, Math.PI]);
+    const watch = g.every(() => { if (g.line && got.at(-1)?.id !== g.line.id) got.push({ id: g.line.id, ...g.cam.staging(), d: K.dist(g.cam.pos, s.eye) }); });
+    await K.chat(g, 't:1-2', { light: 'soft', cams: { 't.1': K.onFace('close'), 't.2': K.twoShot({ light: 'back' }) } });
+    await K.chat(g, 't:3-4', { cams: K.coverage() });
+    await K.chat(g, 't.6', { shots: ['medium'] }); await K.chat(g, 't.8', { shots: ['medium'], tight: 0.6 });
+    watch();
+  });
+  assert.deepEqual(got.map(x => x.light), ['soft', 'back', undefined, undefined, undefined, undefined]);
+  assert.equal(got[1].kind, 'two'); assert.equal(got[2].kind, 'two'); assert.equal(got[3].kind, 'close');
+  assert.ok(got[5].d < got[4].d * 0.8);
+});

@@ -23,6 +23,10 @@ export function lens(g, from, at, fov = 40, o = {}) {
   }
   return g.cam.shot({ from, at, fov, ...(push ? { to: { from: K.mix3(from, at, push) }, dur: o.dur || 4 } : {}), ...rest });
 }
+// The same in an actor's or mark's own frame: [right, up, forward].
+export function lensAt(g, who, from, at, fov = 36, o = {}) { const s = g.spot(who), yaw = o.yaw ?? s.yaw ?? 0; const { yaw: _, ...rest } = o; return lens(g, K.offset(s.pos, yaw, ...from), K.offset(s.pos, yaw, ...at), fov, { hold: false, ...(s.actor ? { on: s.actor } : {}), ...rest }); }
+// For `cams` in talk(): an authored shot.
+export const fixedCam = (from, at, fov, o) => g => { lens(g, from, at, fov, { hold: false, ...o }); };
 export const lensOf = (g, from, at, fov, o) => () => lens(g, from, at, fov, { blend: 0.5, ...o });
 
 // Move an actor by hand over `sec`, easing.
