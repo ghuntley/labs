@@ -284,7 +284,7 @@ def credits(S):
     os.makedirs(f'{GAME}/assets/credits', exist_ok=True)
     open(f'{GAME}/assets/credits/sound.md', 'w').write(
         '# Sound\n\nVoices: built with Fish Audio. All voices are original synthetic performances by Fish Audio Drama 3\n'
-        '(https://huggingface.co/fishaudio/drama-3, drama3-small build), run through audio.cpp (https://github.com/0xShug0/audio.cpp).\n'
+        '(https://huggingface.co/fishaudio/drama-3, pruned 4-bit build of the V2 checkpoint), run through audio.cpp (https://github.com/0xShug0/audio.cpp).\n'
         'These Fish Audio Materials are licensed under the Fish Audio Community License, Version 1.0. Copyright © 39 AI, INC. All Rights Reserved.\n'
         'Each character\'s reference voice was designed from a text description with Qwen3-TTS VoiceDesign (Apache-2.0).\n\n'
         'Music is original, generated for this game from text descriptions with ACE-Step 1.5 (MIT licence).\n\n'

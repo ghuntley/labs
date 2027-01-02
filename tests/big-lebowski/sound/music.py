@@ -15,7 +15,7 @@ from scipy.signal import resample_poly, stft
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.normpath(os.path.join(HERE, '../../../games/big-lebowski'))
 W = os.environ.get('SOUND_WORK', '/tmp/mus')
-BIN = os.environ.get('AUDIOCPP_DIR', '/tmp/dr/acpp')
+BIN = os.environ.get('AUDIOCPP_DIR', f'{W}/acpp' if os.path.isdir(f'{W}/acpp') else '/tmp/dr/acpp')
 MODEL = f'{W}/ace-step-1.5-turbo-q8_0.gguf'
 SR, PAD = 44100, 0.5
 G = f'{W}/gen'; os.makedirs(G, exist_ok=True)
@@ -40,7 +40,7 @@ def setup():
     H = 'https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main'
     for url, f in ((f'{H}/ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf', MODEL), (f'{H}/CED-GGUF/ced-small-f32.gguf', f'{W}/ced.gguf'),
                    ('https://huggingface.co/shiwano/beat-this-gguf/resolve/main/beat_this-final0.gguf', f'{W}/beat.gguf')):
-        if not os.path.exists(f): subprocess.run(['curl', '-fsSL', '--retry', '5', '-o', f, url], check=True)
+        if not os.path.exists(f): subprocess.run(['curl', '-fsSL', '--retry', '5', '-C', '-', '-o', f + '.part', url], check=True); os.replace(f + '.part', f)
 
 
 def cli(*a, **kw):
