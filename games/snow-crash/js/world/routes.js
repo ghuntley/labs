@@ -3,7 +3,7 @@ import * as THREE from '../gfx/three.js';
 import { tree, pine, palm, bush, tuft, cactus, rock, shop, pole, billboard, tower, house, warehouse, streetlight, gate, metaTower, containerS } from '../gfx/scenery.js';
 import { sign, STRIP } from '../gfx/signs.js';
 import { PAINTS } from './stage.js';
-import { tileOf, patch } from '../gfx/mats.js';
+import { tileOf, cityMaterial } from '../seam/materials.js';
 
 const PI = Math.PI, P = {}, Q = {};
 export const ROUTE_MOOD = { strip: 'night', freeway: 'night', burbclave: 'night', columns: 'night', compton: 'golden', chinatown: 'night', canyon: 'golden', zone: 'night', docks: 'night', alcan: 'overcast', street: 'meta', void: 'void', desert: 'dawn', runway: 'dawn', sea: 'overcast', canals: 'gloom', basin: 'night' };
@@ -288,7 +288,7 @@ const DRESS = {
   },
   basin(S, tr) {
     const k = S.k, R = S.rand;
-    k.custom.city = cityMat(); k.chunk = 600;
+    k.custom.city = cityMaterial(); k.chunk = 600;
     for (let x = -1500; x < 1500; x += 500) for (let z = 400; z > -tr.len - 1200; z -= 500) k.quad('city', 0xffffff, [x, 0, z], [x + 500, 0, z], [x + 500, 0, z - 500], [x, 0, z - 500], [0, 0, 1, 0, 1, 1, 0, 1]);
     for (let i = 0; i < 500 * S.dens; i++) { const s = R.range(-100, tr.len + 600), x = (R() < 0.5 ? -1 : 1) * R.range(60, 700), p = tr.at(s, x); const tall = Math.abs(x) > 150 && R() < 0.25; k.box('fac' + R.int(0, 2), 0x707880, p.x, 0, p.z, R.range(15, 40), tall ? R.range(50, 180) : R.range(8, 30), R.range(15, 40)); }
     for (let i = 0; i < 200 * S.dens; i++) { const p = tr.at(R.range(0, tr.len + 300), R.range(-60, 60)); k.box('fac0', 0x606060, p.x, 0, p.z, R.range(10, 20), R.range(4, 9), R.range(10, 20)); if (R() < 0.2) sign(k, R.pick(STRIP), p.x, 9, p.z, 8, 0, { gain: 2.5 }); }
@@ -320,26 +320,6 @@ export function raftMass(S, c, s = 1) {
     if (i % 2 === 0) { const col = R.pick([0xffa040, 0xffc070, 0xff7020, 0xc0e0ff]); k.box(8, col, x, R.range(3, 8), z, 0.8, 0.8, 0.8); k.glows.push([new THREE.Vector3(x, 6, z), col]); }
   }
   searchlights(S, c.x, c.z, 5, 40);
-}
-
-let cityM;
-function cityMat() {
-  if (cityM) return cityM;
-  cityM = patch(new THREE.MeshStandardMaterial({ roughness: 0.8 }), 'city', { frag: [['#include <emissivemap_fragment>', `{
-        vec2 p = vW.xz; vec3 c = vec3(0.);
-        vec2 g = abs(fract(p / 120.) - .5) * 120.; float fw = length(fwidth(p));
-        float st = smoothstep(5. + fw, 3., min(g.x, g.y));
-        vec2 cell = floor(p / 6.); float on = step(.72, h21(cell));
-        float dots = mix(on * smoothstep(.5, .1, length(fract(p / 6.) - .5)) * 3., .12, smoothstep(1., 5., fw));
-        vec3 tint = mix(vec3(1., .6, .25), vec3(.8, .9, 1.), step(.8, h21(cell + 3.)));
-        c += tint * dots * (.4 + st * 2.5) * .9;
-        vec2 G = abs(fract(p / 600. + .3) - .5) * 600.; float fw2 = smoothstep(10. + fw, 6., min(G.x, G.y));
-        c += mix(vec3(1., .15, .1), vec3(1., .9, .7), step(G.x, G.y)) * fw2 * 1.2;
-        c += vec3(1., .5, .2) * st * .12;
-        totalEmissiveRadiance = c; diffuseColor.rgb = vec3(.03, .03, .035) * (.7 + .6 * h21(floor(p / 24.)));
-      }`]] });
-  cityM.userData.shared = true; cityM.userData.noShadow = true;
-  return cityM;
 }
 
 // ---------------------------------------------------------------- the thing at the end of the road

@@ -1,7 +1,7 @@
 // Draws exploration, escapes and Fido's yard.
 import * as THREE from '../gfx/three.js';
 import { model } from '../gfx/models.js';
-import { lit } from '../gfx/mats.js';
+import { lit, plain } from '../seam/materials.js';
 import { FootView, bodyOf, peerBody, gait, place } from './common.js';
 import { wield, Hound, META_SETS, extra } from '../world/cast.js';
 import { T } from '../../core/tuning.js';
@@ -47,7 +47,7 @@ export class WalkView extends FootView {
       const o = new THREE.Group(); o.position.set(it.x, 0, it.z); this.root.add(o);
       const P = PROP[g.set]?.[i];
       let m;
-      if (P) { m = model(P[0]); m.position.y = P[1]; if (P[0] === 'vial' || P[0] === 'poon') m.scale.setScalar(2.5); if (P[0] === 'crate') m.scale.setScalar(0.7); if (P[0] === 'computer') { const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 1, 12), new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.5 })); ped.position.y = 0.5; o.add(ped); } }
+      if (P) { m = model(P[0]); m.position.y = P[1]; if (P[0] === 'vial' || P[0] === 'poon') m.scale.setScalar(2.5); if (P[0] === 'crate') m.scale.setScalar(0.7); if (P[0] === 'computer') { const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 1, 12), plain(0x333333, 0.5)); ped.position.y = 0.5; o.add(ped); } }
       else { m = new THREE.Mesh(new THREE.OctahedronGeometry(0.14), lit({ color: this.col }, { gain: 1.8, body: 0.6, rough: 0.2, metal: 0.5, key: 'gem' })); m.position.y = 1.2; m.scale.y = 1.5; }
       o.add(m); return { it, o, m, spin: !P || P[1] > 0 };
     });
@@ -124,7 +124,7 @@ export class WalkView extends FootView {
       if (this.armed) A.set('guard');
       if (this.gun) A.over = 'armed';
       // cloak
-      const cl = g.cloak > 0; A.u.uFx.value.w = cl ? 0.25 : 0; A.mesh.visible = !cl || Math.sin(this.t * 30) > -0.6 || V.opts.flash < 0.5;
+      const cl = g.cloak > 0; A.glitch = cl ? 0.25 : 0; A.shown = !cl || Math.sin(this.t * 30) > -0.6 || V.opts.flash < 0.5;
       if (cl && Math.random() < 0.5) fx.pixels(me.x, 1, me.z, 1, 0x60c0ff, 0.5);
       if (A.act && (A.act.c.name === 'recA' || A.act.c.name === 'recB') && me.v > 2) A.stop(0.15);
       A.update(sdt);
@@ -143,17 +143,17 @@ export class WalkView extends FootView {
         a.set(f.stun > 0 ? 'dazed' : f.st === 'aim' ? 'aim' : f.gun ? 'armed' : f.who === 'wirehead' ? 'dazed' : f.st === 'patrol' ? 'idle' : 'guard');
         if (f.st === 'wind' || f.st === 'aim') {
           const u = clamp(1 - f.t / f.T, 0, 1);
-          a.u.uFlash.value.setRGB(u * 0.5, u * 0.12, 0); a.lit = true;
+          a.warn(u * 0.5, u * 0.12, 0); a.lit = true;
           fx.decal(f.x, 0, f.z, f.st === 'aim' ? 1 : T.foeReachM, 0xff3010, { fill: u, a: 1.5 });
           if (f.st === 'aim') fx.beam(f.x, 1.4, f.z, me.x, 0.8, me.z, 0.015 + u * 0.02, 0xff2010, 1 + u * 3, 0);
           fx.sprite(f.x, 2.15, f.z, 0.25 + u * 0.2, 0xff4020, 2);
         } else {
-          if (a.lit) { a.u.uFlash.value.setRGB(0, 0, 0); a.lit = false; }
+          if (a.lit) { a.warn(); a.lit = false; }
           if (f.st === 'patrol' && f.alert > 0.05) fx.sprite(f.x, 2.15, f.z, 0.15 + f.alert * 0.2, 0xffc020, 2);
           if (f.stun > 0 && Math.random() < 0.2) fx.sparks(f.x, 1.6, f.z, 1, 0x80c0ff, 2);
           if (g.sneaky && f.st === 'patrol' && d < 30) { const L = 5; fx.decal(f.x + Math.sin(f.a) * L, 0, f.z + Math.cos(f.a) * L, 2.5, 0xffc040, { kind: 3, len: L, rot: f.a + Math.PI, a: 0.15 }); }
         }
-      } else if (a.lit) { a.u.uFlash.value.setRGB(0, 0, 0); a.lit = false; }
+      } else if (a.lit) { a.warn(); a.lit = false; }
       a.acc += sdt; if (d < 30 || (this.frame + f.id) % 3 === 0 || this.snap) { a.update(a.acc); a.acc = 0; }
     }
     for (const s of this.shots) { s.t -= dt; fx.beam(s.x, 1.4, s.z, s.tx, 0.8, s.tz, 0.03, 0xffd080, 5, 0); }

@@ -4,7 +4,7 @@ import * as THREE from '../gfx/three.js';
 import * as sc from '../gfx/scenery.js';
 import { sign, STRIP, META } from '../gfx/signs.js';
 import { PAINTS } from './stage.js';
-import { lit } from '../gfx/mats.js';
+import { lit, points, twoSided } from '../seam/materials.js';
 import { searchlights, raftMass } from './routes.js';
 import { free } from '../../core/levels.js';
 
@@ -451,8 +451,9 @@ const OUT = {
 };
 
 // ---------------------------------------------------------------- Metaverse
-function floating(S, n, geo, cols, r0, r1, y0, y1, gain = 2) {
-  const m = new THREE.InstancedMesh(geo, lit({ color: 0xffffff }, { gain: 0.9, body: 0.5, rough: 0.3, metal: 0.3, key: 'float' }), n), R = S.rand, d = [], M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color();
+function floating(S, n, geo, cols, r0, r1, y0, y1, gain = 2, both = false) {
+  const mat = lit({ color: 0xffffff }, { gain: 0.9, body: 0.5, rough: 0.3, metal: 0.3, key: 'float' });
+  const m = new THREE.InstancedMesh(geo, both ? twoSided(mat) : mat, n), R = S.rand, d = [], M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color();
   for (let i = 0; i < n; i++) { d.push({ a: R() * 6.28, r: R.range(r0, r1), y: R.range(y0, y1), v: R.range(0.02, 0.08) * (R() < 0.5 ? 1 : -1), s: R.range(0.6, 1.4), ph: R() * 6 }); m.setColorAt(i, c.set(R.pick(cols)).multiplyScalar(gain)); }
   m.frustumCulled = false; S.add(m);
   const up = (dt, t) => { d.forEach((o, i) => { const a = o.a + t * o.v; p.set(Math.cos(a) * o.r, o.y + Math.sin(t * 0.5 + o.ph) * 0.4, Math.sin(a) * o.r); M.compose(p, q.setFromEuler(e.set(Math.sin(o.ph) * 0.4, -a + PI / 2 + t * 0.2 * o.s, 0)), s.setScalar(o.s)); m.setMatrixAt(i, M); }); m.instanceMatrix.needsUpdate = true; };
@@ -511,7 +512,7 @@ const VIRT = {
   babel(S) {
     S.setMood('void', { fog: 0.01, hor: '#0a0c18', exp: 1.5, neon: 0 }); const k = S.k;
     k.cyl('satin', 0x14141c, 0, -0.2, 0, 14, 0.2, { n: 48 }); S.refl = null; k.geo(3, 0xc8a060, new THREE.RingGeometry(13.8, 14, 64), 0, 0.02, 0, { rx: -PI / 2 });
-    floating(S, Math.round(900 * S.dens), new THREE.PlaneGeometry(0.3, 0.2), [0xffffff, 0xc8d8ff, 0xffe8c8, 0x8090c0], 5, 40, 0.5, 22, 0.9).material.side = THREE.DoubleSide;
+    floating(S, Math.round(900 * S.dens), new THREE.PlaneGeometry(0.3, 0.2), [0xffffff, 0xc8d8ff, 0xffe8c8, 0x8090c0], 5, 40, 0.5, 22, 0.9, true);
     // three artifacts: clay envelope, Hammurabi stele, asherah
     const ped = (x, z) => { k.cyl('marble', 0x555555, x, 0, z, 0.6, 1, { n: 20 }); k.light(x, 4, z + 1.5, 0xffd8a0, 8, 1.2, { p: 30 }); };
     ped(-4, -5); S.prop('tablet', -4, 1.5, -5, 0.3, 0x808080, 2.2);
@@ -547,7 +548,7 @@ const VIRT = {
     const n = Math.round(5000 * S.dens), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new THREE.Color();
     for (let i = 0; i < n; i++) { const t = R(), r = 32 + t * 120, a = R() * 6.28; pos.set([Math.cos(a) * r, (r - 30) / 9 * 5 - 3 + R(), Math.sin(a) * r], i * 3); c.setHSL(R(), 0.6, 0.6); col.set([c.r, c.g, c.b], i * 3); }
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pg.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    S.add(new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.9, vertexColors: true, fog: false })));
+    S.add(new THREE.Points(pg, points(0.9)));
     sign(k, g.mode === 'puzzle' ? 'ad' : 'm7', 0, 30, -70, 60, 0, { gain: 2.5, anim: true });
     if (g.mode !== 'puzzle') S.prop('egg', 0, 9, -13, 0, 0x808080, 2.5);
     k.light(0, 8, 0, 0xc0d0ff, 24, 1.2, { p: 150 }); k.light(8, 5, -6, 0xff4060, 16, 1, { p: 60 }); k.light(-8, 5, 6, 0x4080ff, 16, 1, { p: 60 });

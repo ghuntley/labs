@@ -2,7 +2,7 @@
 // contact shadows that sit under people, vehicles and props.
 import * as THREE from './three.js';
 import { patch, shared, TEX, FOG_GLSL } from './mats.js';
-import { NOREFL } from './renderer.js';
+import { NOREFL } from './quality.js';
 
 // Same order as tests/snow-crash/art/decals.py. [name, roughness]
 const CELLS = [['oil', 0.45], ['crack', 0.9], ['stain', 0.8], ['scorch', 0.95], ['manhole', 0.65], ['patch', 0.8], ['skid', 0.7], ['litter', 0.7],

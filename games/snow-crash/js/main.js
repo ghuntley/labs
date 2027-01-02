@@ -75,8 +75,8 @@ async function stage(g, text, kicker) {
   setLoad(0.1, text, kicker); curtain(true);
   const iv = setInterval(() => setLoad(0.15 + 0.8 * ((A.got - a0) / Math.max(1, A.asked - a0))), 100);
   try {
-    const q = wantQuality() ? view.R.level : gov.next(view.R.level);
-    if (q !== view.R.level) { view.clear(); view.setQuality(q); $('scene').dataset.quality = q; gov.reset(); }
+    const q = wantQuality() ? view.level : gov.next(view.level);
+    if (q !== view.level) { view.clear(); view.setQuality(q); $('scene').dataset.quality = q; gov.reset(); }
     const ok = await view.enter(g);
     if (id !== gen || !ok) return false;
     setLoad(1); loading = false; delete document.body.dataset.loading; view.fade = 1; view.cine = null;
@@ -128,7 +128,7 @@ function flushVoice(g) {
     } else if (e.type === 'hush') voices.stop();
     else if (e.type === 'coda') { input.setMap(null); syncTouch(); }
   }
-  g.mouth = voices.level;
+  g.mouth = voices.level; g.voiceT = voices.time;
   const D = hud.root.dataset, now = N.cur && voices.busy ? String(N.cur.i) : '';
   if (D.voice !== now) D.voice = now;
   if (D.heard !== String(voices.played)) D.heard = String(voices.played);
@@ -147,7 +147,7 @@ function syncTouch() {
 
 function unvoice(g) {
   const N = g.narr; if (N.coda) { N.end(); flushVoice(g); }
-  voices.clear(); g.narr = null; g.mouth = 0; delete hud.root.dataset.voice; delete hud.root.dataset.heard;
+  voices.clear(); g.narr = null; g.mouth = 0; g.voiceT = null; delete hud.root.dataset.voice; delete hud.root.dataset.heard;
   if (!g.manualLines) { g.said = Math.min(g.lines.length, N.i); g.sayT = 0.5; if (g.over) g.flush(); }
   hud.spoken = false; $('line').classList.remove('voiced');
 }
@@ -389,8 +389,8 @@ function onEvents(g, evs) {
 }
 function adapt(dt) {
   if (TRAILER || params.has('q')) return;
-  const R = view.R, d = gov.frame(dt, R.dyn);
-  if (d !== R.dyn) { R.dyn = d; R.resize(innerWidth, innerHeight, devicePixelRatio); }
+  const d = gov.frame(dt, view.scale);
+  if (d !== view.scale) view.resize(innerWidth, innerHeight, devicePixelRatio, d);
 }
 
 function frame(now) {
@@ -404,7 +404,7 @@ function frame(now) {
     while (acc >= h && n++ < 4) { demo.update(h, demo.demoBot.read(demo, h)); acc -= h; }
     if (n >= 4) acc = 0;
     for (const e of demo.events.splice(0)) view.handle(e);
-    if (demo.over || demo.me.s > demo.len - 200) { const [ch, b] = [demo.ch, demo.bi], g = C.startBeat(ch, b, { god: true, speech: 0 }); g.manualLines = true; g.demoBot = new Bot(); demo = view.g = view.v.g = g; view.v.snap = true; view.v.objs.forEach(o => o.removeFromParent()); view.v.objs.clear(); view.fade = 1; }
+    if (demo.over || demo.me.s > demo.len - 200) { const [ch, b] = [demo.ch, demo.bi], g = C.startBeat(ch, b, { god: true, speech: 0 }); g.manualLines = true; g.demoBot = new Bot(); demo = g; view.rebind(g); view.fade = 1; }
     view.fade = Math.max(0, view.fade - dt * 1.5); view.render(dt); adapt(raw); return;
   }
   if (screen !== 'play') return;
@@ -514,9 +514,9 @@ function buildOptions() {
   const select = (k, label, opts, note, after) => { const s = el('select'); s.id = 'o-' + k; for (const [v, t] of opts) s.add(new Option(t, v)); s.value = prefs[k]; s.onchange = () => { set(k, s.value); after?.(); }; row(label, [s], note); };
   head('Graphics');
   const names = { min: 'Minimal', low: 'Low (phones)', medium: 'Medium', high: 'High', ultra: 'Ultra' };
-  select('quality', 'Quality', LEVELS.map(l => [l, l === 'auto' ? `Auto (${names[wantQuality() ? view.R.auto : view.R.level]})` : names[l]]), 'Lower this if the frame rate drops.', async () => {
-    const q = wantQuality() || view.R.auto; gov.reset();
-    if (q !== view.R.level) { const g = view.g, cine = view.cine; view.setQuality(q); $('scene').dataset.quality = q; if (g && await view.enter(g)) { view.cine = cine; view.render(0.016); } }
+  select('quality', 'Quality', LEVELS.map(l => [l, l === 'auto' ? `Auto (${names[wantQuality() ? view.autoLevel : view.level]})` : names[l]]), 'Lower this if the frame rate drops.', async () => {
+    const q = wantQuality() || view.autoLevel; gov.reset();
+    if (q !== view.level) { const g = view.g, cine = view.cine; view.setQuality(q); $('scene').dataset.quality = q; if (g && await view.enter(g)) { view.cine = cine; view.render(0.016); } }
   });
   slider('shake', 'Screen shake'); slider('flash', 'Flashes and glitches'); slider('motion', 'Camera motion', 0, 1, 'Roll, speed zoom and blur'); slider('dof', 'Depth of field', 0, 1, 'Softens the background behind the subject'); slider('hud', 'Interface size', 0.8, 1.5);
   head('Audio');
@@ -594,7 +594,7 @@ function bindUi() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); else last = performance.now(); });
   addEventListener('pagehide', hide);
 }
-function resize() { view.R.resize(innerWidth, innerHeight, devicePixelRatio || 1); if (screen === 'paused' && game) view.render(0); }
+function resize() { view.resize(innerWidth, innerHeight, devicePixelRatio || 1); if (screen === 'paused' && game) view.render(0); }
 
 async function boot() {
   try {
@@ -602,10 +602,10 @@ async function boot() {
     const fonts = Promise.race([Promise.all(['italic 800 40px "SC Display"', '600 20px "SC Cond"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
     const [V, A, D] = await Promise.all([import('./view/all.js'), import('./gfx/assets.js'), import('./director.js'), fonts]);
     G = { ...V, progress: A.progress, shot: D.shot };
-    try { view = new G.View($('scene'), wantQuality()); } catch (e) { console.warn(e); return fail('Snow Crash needs WebGL 2. Try a current browser with hardware acceleration turned on.'); }
+    try { view = await G.createView($('scene'), wantQuality()); } catch (e) { console.warn(e); return fail('Snow Crash needs WebGL 2. Try a current browser with hardware acceleration turned on.'); }
   } catch (e) { console.warn(e); return fail('The game failed to load. Check your connection and try again.'); }
-  $('scene').dataset.quality = view.R.level;
-  $('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The graphics context was lost. Your progress is saved; reload to continue.'); });
+  $('scene').dataset.quality = view.level;
+  view.onLost(() => fail('The graphics context was lost. Your progress is saved; reload to continue.'));
   input = new Input($('scene'), prefs); input.bindTouch($('touch'));
   hud = new Hud(view, input); hud.instant = QUICK;
   sound = new Sound(prefs); voices = new Voices(sound);

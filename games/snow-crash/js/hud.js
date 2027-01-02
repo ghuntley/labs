@@ -316,7 +316,7 @@ export class Hud {
     if (cls === 'foe') m.firstChild.style.width = Math.max(0, v * 100) + '%';
   }
   drawMarks(g) {
-    const V = this.view, P = this.P, W = V.R.cssW, H = V.R.cssH; let n = 0;
+    const V = this.view, P = this.P, [W, H] = V.size; let n = 0;
     const edge = (x, y, z, col, cls = '') => {
       V.project(x, y, z, P); let px = P.x, py = P.y;
       if (!P.vis) {

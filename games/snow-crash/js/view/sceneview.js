@@ -1,10 +1,8 @@
 // Stages conversations, research sessions and puzzles.
 import * as THREE from '../gfx/three.js';
 import { model } from '../gfx/models.js';
-import { loadTex } from '../gfx/assets.js';
-import { TEX, U } from '../gfx/mats.js';
-import { BRDF } from '../gfx/glsl.js';
-import { FootView, bodyOf } from './common.js';
+import { loadEarthMap, earthMaterial, atmosphereMaterial } from '../seam/materials.js';
+import { FootView, bodyOf, spokenLine } from './common.js';
 import { who, speakerBody, wield, Hound, META_SETS } from '../world/cast.js';
 import { damp, dampAngle, wrap, lerp } from '../../core/util.js';
 import { T } from '../../core/tuning.js';
@@ -26,31 +24,12 @@ function castOf(g) {
 
 // ---------------------------------------------------------------- the globe
 let earthTex = null;
-export const loadEarth = () => loadTex('mat/earth.webp', { repeat: false, max: 1280 }).then(t => { earthTex = t; });
+export const loadEarth = () => loadEarthMap().then(t => { earthTex = t; });
 function globe(r) {
   const grp = new THREE.Group(), tilt = new THREE.Group(), spinG = new THREE.Group(); grp.add(tilt); tilt.add(spinG);
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { tE: { value: earthTex }, tC: { value: TEX.clouds }, uTime: U.uTime },
-    vertexShader: 'varying vec3 vN; varying vec3 vO; varying vec3 vV; void main(){ vO = normalize(position); vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: BRDF + `uniform sampler2D tE, tC; uniform float uTime; varying vec3 vN; varying vec3 vO; varying vec3 vV;
-      void main(){ vec3 o = normalize(vO); float lon = atan(o.x, o.z), lat = asin(clamp(o.y, -1., 1.));
-        vec2 uv = vec2(lon / 6.2831853 + .5, .5 - lat / 3.14159265);
-        vec3 c = texture2D(tE, uv).rgb;
-        float sea = smoothstep(.02, .12, c.b - c.r);
-        vec3 L = normalize(vec3(-.5, .4, .8)); float d = max(dot(vN, L), 0.);
-        float cl = smoothstep(.55, .8, texture2D(tC, uv * vec2(4., 2.) + vec2(uTime * .004, 0.)).r) * .55;
-        vec3 col = c * (.2 + d * 1.3) * 1.3 + vec3(.01, .03, .08) * sea;
-        // smooth seas, rough land
-        col += vec3(1., .9, .8) * min(ggx(normalize(vN), normalize(vV), L, mix(.85, .32, sea), vec3(.04)), vec3(4.)) * 2.2;
-        col = mix(col, vec3(.3 + d * 1.2), cl);
-        vec2 gd = abs(fract(vec2(lon, lat) / .2618 + .5) - .5); col += vec3(.1, .5, 1.) * smoothstep(.03, 0., min(gd.x, gd.y)) * .12;
-        float fr = pow(1. - max(dot(vN, vV), 0.), 3.); col += vec3(.2, .5, 1.2) * fr * 1.5;
-        gl_FragColor = vec4(col, 1.); }`,
-  });
+  const mat = earthMaterial(earthTex);
   spinG.add(new THREE.Mesh(new THREE.SphereGeometry(r, 64, 40), mat));
-  const halo = new THREE.Mesh(new THREE.SphereGeometry(r * 1.12, 48, 32), new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false,
-    vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float a = pow(clamp(-dot(vN, vV) * 2.2, 0., 1.), 2.5); gl_FragColor = vec4(vec3(.2, .5, 1.3) * a, 1.); }' }));
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(r * 1.12, 48, 32), atmosphereMaterial());
   grp.add(halo);
   return { grp, tilt, spinG, r };
 }
@@ -168,7 +147,7 @@ export class SceneView extends FootView {
     for (const p of this.people) {
       const a = p.a, on = p === this.speaker;
       if (p.clip !== 'lie') a.set(on && talking ? p.talk : p.idle, 0.4);
-      a.talkT = on && talking ? 1 : 0; a.mouth = N ? g.mouth || 0 : null;
+      a.talkT = on && talking ? 1 : 0; a.mouth = N ? g.mouth || 0 : null; a.line = on && N ? spokenLine(g) : null;
       const tgt = on ? this.people.find(q => q !== p) : this.speaker;
       if (tgt && p.clip !== 'lie') { const A = a.root.position, B = tgt.a.root.position, want = Math.atan2(B.x - A.x, B.z - A.z); if (!p.fixed) a.root.rotation.y = dampAngle(a.root.rotation.y, want, 3, dt); a.lookT = wrap(want - a.root.rotation.y); }
       else a.lookT = 0;

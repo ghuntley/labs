@@ -5,18 +5,11 @@ import { U, FACADE, LOOK } from './mats.js';
 import { MOODS, makeSky, setSky } from './sky.js';
 import { texOpts } from './assets.js';
 import { actorLook } from './actors.js';
+import { QUALITY, LEVELS, NOREFL } from './quality.js';
+import { CONTACT } from './decals.js';
+import { makeWater } from './water.js';
 
-// ao, contact, vol, dof: sample counts. lamps: lights that glow in the air. dofPlay: depth of field during play.
-// look: parallax steps, parallax range (m), relief shadow steps, bevelled boxes, shading tier, dressing density
-export const QUALITY = {
-  min: { name: 'Minimal', scale: 0.5, maxPx: 0.3e6, msaa: 0, bloom: 0, ao: 0, rays: 0, vol: 0, lamps: 0, dof: 0, flare: 0, blur: 0, shadow: 0, refl: 0, fx: 0.3, detail: 0, maps: 0, aniso: 1, fxaa: false, lights: 1, crowd: 0.3, tex: 256, dens: 0.4, look: [0, 0, 0, 0, 0, 0.25] },
-  low: { name: 'Low', scale: 0.75, maxPx: 0.9e6, msaa: 0, bloom: 4, ao: 6, aoDiv: 3, contact: 0, gi: 0, rays: 0, vol: 0, lamps: 4, dof: 8, dofPlay: 0, flare: 0, blur: 0, shadow: 1024, refl: 0, fx: 0.5, detail: 0, maps: 256, aniso: 2, lights: 2, crowd: 0.5, tex: 512, dens: 0.6, look: [6, 10, 0, 300, 1, 0.5] },
-  medium: { name: 'Medium', scale: 1, maxPx: 1.5e6, msaa: 0, bloom: 5, ao: 8, contact: 6, gi: 0, rays: 0, vol: 10, lamps: 8, dof: 12, dofPlay: 0, flare: 1, blur: 1, shadow: 2048, refl: 0.35, fx: 0.8, detail: 1, maps: 512, aniso: 4, lights: 4, crowd: 0.8, tex: 1024, dens: 0.85, look: [12, 18, 3, 1200, 2, 0.8] },
-  high: { name: 'High', scale: 1, maxPx: 2.3e6, msaa: 4, bloom: 6, ao: 10, contact: 10, gi: 1, rays: 1, vol: 16, lamps: 12, dof: 20, dofPlay: 1, flare: 1, blur: 1, shadow: 2048, refl: 0.5, fx: 1, detail: 1, maps: 512, aniso: 8, lights: 6, crowd: 1, tex: 1024, dens: 1, look: [24, 35, 6, 4000, 3, 1] },
-  ultra: { name: 'Ultra', scale: 1.25, maxPx: 4.2e6, msaa: 4, bloom: 6, ao: 14, contact: 14, gi: 1, rays: 1, vol: 24, lamps: 16, dof: 28, dofPlay: 1, flare: 1, blur: 1, shadow: 4096, refl: 0.7, fx: 1.3, detail: 1, maps: 512, aniso: 16, lights: 8, crowd: 1.3, tex: 1024, dens: 1.2, look: [32, 50, 10, 8000, 3, 1.3] },
-};
-export const LEVELS = Object.keys(QUALITY);
-export const NOREFL = 1; // layer hidden from reflections
+export { QUALITY, LEVELS, NOREFL };
 
 export function pickQuality(gl) {
   let name = '';
@@ -155,6 +148,19 @@ export class Renderer {
     U.tField.value = t; U.uField.value.set(x0, z0, 1 / (W * cell), 1 / (H * cell));
     this.sources = srcs.filter(s => s.real !== false);
   }
+
+  // Takes over a finished set: its static lights, the lamps that glow in the air,
+  // the reflecting plane and how far shadows reach.
+  lightStage({ lights, bounds, haze, water, reflY, shadowR, group }) {
+    CONTACT.uFog.value.set(this.scene.fog.near, this.scene.fog.far);
+    CONTACT.uK.value = this.q.ao ? 0.8 : 1;
+    this.haze = haze;
+    this.bakeField(lights, ...bounds);
+    this.water = water; this.reflY = reflY; this.shadowR = shadowR;
+    this.scene.add(group);
+  }
+  makeWater(desc) { return makeWater(this, desc); }
+  onLost(fn) { this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); }
 
   placeLights() {
     const f = this.focus, n = this.lights.length;

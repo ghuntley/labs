@@ -2,7 +2,7 @@
 import * as THREE from '../gfx/three.js';
 import { model, Fleet, hasModel } from '../gfx/models.js';
 import { Kit } from '../gfx/kit.js';
-import { lit } from '../gfx/mats.js';
+import { lit, setColorRGB, setOpacity } from '../seam/materials.js';
 import { rockGeo, cactus, bush, NEON } from '../gfx/scenery.js';
 import { swell } from '../gfx/water.js';
 import { Skater, Rider, Hound, person, wield, arm } from '../world/cast.js';
@@ -214,7 +214,7 @@ export class RideView {
       if (h.kind === 'shell') fx.beam(q.x + 20 * (1 - u), 60 * (1 - u), q.z, q.x + 20 * (1 - u) + 3, 60 * (1 - u) + 9, q.z, 0.3, 0xffa060, 4);
       else fx.beam(q.x, 0, q.z, q.x, 3, q.z, 0.08, 0xff2010, 2 * u);
     }
-    if (this.rings) { let next = true; g.rings.forEach((r, i) => { const m = this.rings[i]; m.visible = !r.done && r.s - me.s < 700; if (!r.done) { m.material.color.setRGB(next ? 4 : 0.3, next ? 2.2 : 1.2, next ? 0.4 : 2); m.material.opacity = next ? 1 : 0.5; next = false; } }); }
+    if (this.rings) { let next = true; g.rings.forEach((r, i) => { const m = this.rings[i]; m.visible = !r.done && r.s - me.s < 700; if (!r.done) { setColorRGB(m.material, next ? 4 : 0.3, next ? 2.2 : 1.2, next ? 0.4 : 2); setOpacity(m.material, next ? 1 : 0.5); next = false; } }); }
 
     if (this.rival) {
       const r = g.rival; let y = 0;

@@ -264,6 +264,13 @@ export class Actor {
     this.act = { c, t, rate, hold, upper, next, w: 1 };
     return this.act;
   }
+  // Lets a held wind-up go at `rate`, starting `lead` seconds before contact.
+  release(lead = 0.06, rate = 1.4) { const A = this.act; if (!A) return null; A.t = Math.max(0, (A.c.hit || 0.2) - lead); A.rate = rate; A.hold = false; return A; }
+  // Surface states.
+  get glitch() { return this.u.uFx.value.w; } set glitch(v) { this.u.uFx.value.w = v; }
+  get ghost() { return this.u.uFx.value.y; } set ghost(v) { this.u.uFx.value.y = v; }
+  get shown() { return this.mesh.visible; } set shown(v) { this.mesh.visible = v; }
+  warn(r = 0, g = 0, b = 0) { this.u.uFlash.value.setRGB(r, g, b); }
   stop(fade = 0.2) { if (this.act) { this.act = null; this.cross(fade); } }
   setPose(n, fade = 0.2) { if (n !== this.pose) { this.pose = n; this.cross(fade); } }
 

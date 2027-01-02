@@ -1,7 +1,8 @@
 // Who is who: maps story names to bodies, and builds riders, skaters and the Rat Thing.
 import * as THREE from '../gfx/three.js';
-import { Actor, loadBody, LIB } from '../gfx/actors.js';
-import { model } from '../gfx/models.js';
+import { createActor, loadActor, hasActor } from '../seam/actors.js';
+import { plain } from '../seam/materials.js';
+import { model, setGlow } from '../gfx/models.js';
 import { damp, clamp } from '../../core/util.js';
 
 export const META_SETS = new Set(['street', 'door', 'blacksun', 'office', 'babel', 'delta', 'ngoffice', 'void', 'rifeland', 'arena', 'flatland']);
@@ -18,6 +19,7 @@ const C = {
   livio: ['mafia', ['Livio']], vic: ['soldier', ['Vic']], frost: ['fed', ['Frost']], tony: ['enforcer', ['Tony']], ritchie: ['suit', ['Ritchie']], lieutenant: ['mafia', ['Lieutenant', 'Ky']],
 };
 C.tony[2] = { tint: [0.25, 0.25, 0.3] }; C.pudgely[2] = { tint: [1.1, 1.05, 1] };
+export const CAST = C;
 
 export function who(id, set) {
   const meta = META_SETS.has(set); let o = {}, key = id;
@@ -33,12 +35,13 @@ export function who(id, set) {
 export const extra = body => ({ id: body, body, names: [], o: {} });
 export const speakerBody = (name, set) => { for (const k in C) if (C[k][1][0] === name) return who(k, set); return null; };
 
-export async function loadCast(list) { await Promise.all([...new Set(list)].filter(Boolean).map(loadBody)); }
+export async function loadCast(list) { await Promise.all([...new Set(list)].filter(Boolean).map(loadActor)); }
+export { hasActor };
 export function person(id, set, extra = {}) {
   const w = typeof id === 'string' ? who(id, set) : id;
-  const a = new Actor(LIB.bodies.has(w.body) ? w.body : 'civ', { ...w.o, ...extra });
+  const a = createActor(hasActor(w.body) ? w.body : 'civ', { ...w.o, ...extra });
   a.who = w.id; a.names = w.names;
-  if (w.o.wire) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.2, 6), new THREE.MeshStandardMaterial({ color: 0x111111 })); a.attach(m, 'head', [0.07, 0.2, -0.05], [0, 0, -0.15]); }
+  if (w.o.wire) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.2, 6), plain(0x111111)); a.attach(m, 'head', [0.07, 0.2, -0.05], [0, 0, -0.15]); }
   return a;
 }
 // A sheathed katana worn across the back.
@@ -93,7 +96,7 @@ export class Rider {
     a.setPose('ride', 0); a.pa.fwd = bike === 'chopper' ? 0.15 : 0.75;
     a.root.position.set(seat[0], seat[1] - a.def.leg + 0.08, seat[2]); this.tilt.add(a.root);
     const hog = bike === 'chopper', gy = (hog ? 1.3 : 0.98) - a.root.position.y, gz = (hog ? 0.32 : 0.38) - seat[2], gx = hog ? 0.38 : 0.32;
-    a.ikTo('L', gx, gy, gz); a.ikTo('R', -gx, gy, gz);
+    a.ikTo('L', gx, gy, gz); this.grip = a.ikTo('R', -gx, gy, gz);
     a.ikTo('fL', 0.24, 0.42 - a.root.position.y, hog ? 0.55 : 0.05, 1, [0.4, 0.2, 1]); a.ikTo('fR', -0.24, 0.42 - a.root.position.y, hog ? 0.55 : 0.05, 1, [-0.4, 0.2, 1]);
     this.wheels = Object.entries(this.bike.userData.parts).filter(([n]) => n[0] === 'w').map(([, m]) => m);
     this.swingT = 0;
@@ -102,7 +105,7 @@ export class Rider {
     this.tilt.rotation.z = damp(this.tilt.rotation.z, lean * 0.5, 7, dt);
     for (const w of this.wheels) w.rotation.x += v * dt / 0.34;
     this.a.pa.lean = lean;
-    if (this.swingT > 0) { this.swingT -= dt; this.a.pa.swing = 1 - this.swingT / 0.4 + 0.01; this.a.ik.R.w = 0; } else { this.a.pa.swing = 0; this.a.ik.R.w = 1; }
+    if (this.swingT > 0) { this.swingT -= dt; this.a.pa.swing = 1 - this.swingT / 0.4 + 0.01; this.grip.w = 0; } else { this.a.pa.swing = 0; this.grip.w = 1; }
     this.a.update(dt);
   }
 }
@@ -133,6 +136,6 @@ export class Hound {
     P.torso.rotation.x = Math.sin(g + 1) * 0.1 * A; P.torso.rotation.z = lean * 0.3;
     P.head.rotation.x = -Math.sin(g + 1) * 0.1 * A + 0.05;
     for (let i = 0; i < 6; i++) { P['t' + i].rotation.y = Math.sin(this.t * (3 + A * 6) - i * 0.7) * 0.18 - lean * 0.1; P['t' + i].rotation.x = 0.06 * (1 - A) + Math.sin(g - i) * 0.06 * A; }
-    this.m.userData.mat.userData.u.uGlow.value.x = 3 + heat * 8;
+    setGlow(this.m, 3 + heat * 8);
   }
 }

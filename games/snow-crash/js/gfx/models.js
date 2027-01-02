@@ -169,6 +169,10 @@ export function model(name, paint = 0x808080, { shadow = true, own = false } = {
   return root;
 }
 
+// Controls for a model made with `own`.
+export const setGlow = (o, k) => { o.userData.mat.userData.u.uGlow.value.x = k; };
+export const setFlash = (o, k) => { o.userData.mat.userData.u.uGlow.value.y = k; };
+
 // Many copies of one model.
 export class Fleet {
   constructor(name, max, { shadow = true } = {}) {

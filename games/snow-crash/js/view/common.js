@@ -1,9 +1,8 @@
 // Shared pieces for on-foot views: crowds, other players, camera helpers.
 import * as THREE from '../gfx/three.js';
 import { disposeTree } from '../gfx/kit.js';
-import { person, who, arm, Hound } from '../world/cast.js';
+import { person, who, arm, Hound, hasActor } from '../world/cast.js';
 import { NEON } from '../gfx/scenery.js';
-import { LIB } from '../gfx/actors.js';
 import { clamp, damp, dampAngle, wrap, rng } from '../../core/util.js';
 
 export const bodyOf = (id, set) => who(id, set).body;
@@ -52,7 +51,7 @@ export class FootView {
       let v = this.peerV.get(id);
       if (!v) {
         const c = new THREE.Color(NEON[(p.slot ?? 0) % NEON.length]);
-        if (g.hound) v = new Hound(1.2); else if (!LIB.bodies.has(peerBody(g))) continue; else { v = person(peerBody(g), g.set, { tint: [0.6 + c.r * 0.6, 0.6 + c.g * 0.6, 0.6 + c.b * 0.6] }); }
+        if (g.hound) v = new Hound(1.2); else if (!hasActor(peerBody(g))) continue; else { v = person(peerBody(g), g.set, { tint: [0.6 + c.r * 0.6, 0.6 + c.g * 0.6, 0.6 + c.b * 0.6] }); }
         v.col = c; this.root.add(v.root); this.peerV.set(id, v);
       }
       const [x, , z, a, sp] = p.p; p.obj = v.root;
@@ -69,7 +68,7 @@ export class FootView {
       const r = a.root; if (!r.visible || !r.parent || a.o?.ghost) return;
       const p = r.position;
       if (a instanceof Hound) C.add(p.x, 0, p.z, 0.3, 0.8, r.rotation.y, 0.45, 0.6);
-      else if (a.u && a.u.uFx.value.y < 0.5) C.add(p.x, p.y, p.z, 0.2, 0.2, 0, 0.5, 0.65);
+      else if (a.ghost < 0.5) C.add(p.x, p.y, p.z, 0.2, 0.2, 0, 0.5, 0.65);
     };
     for (const a of this.actors) one(a);
     for (const a of this.peerV.values()) one(a);
@@ -98,3 +97,12 @@ export function place(a, o, dt, k = 18, snap) {
   a.root.rotation.y = snap ? o.a : dampAngle(a.root.rotation.y, o.a, k, dt);
 }
 export { clamp, damp, dampAngle, wrap };
+
+// The recorded line sounding in a simulation: { id: 'chapter.beat.line', who, t } or null.
+export function spokenLine(g) {
+  const N = g.narr, l = N?.cur;
+  if (!l || !N.speaking || l.i === undefined) return null;
+  // Capture may delay a line or borrow one from another scene.
+  const t = (g.voiceT ?? N.t) - (N.lead || 0);
+  return t < 0 ? null : { id: l.id || `${g.ch}.${g.bi}.${l.i}`, who: l.who, t };
+}

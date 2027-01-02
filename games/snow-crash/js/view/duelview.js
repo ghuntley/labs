@@ -105,7 +105,7 @@ export class DuelView extends FootView {
         } else v.wob = 0.5;
         break;
       case 'foeSwing': case 'throw':
-        if (v.a?.act && v.clip) { const c = v.a.act.c; v.a.act.t = Math.max(0, (c.hit || 0.2) - 0.06); v.a.act.rate = 1.4; v.a.act.hold = false; v.stroke = v.a.act; }
+        if (v.a?.act && v.clip) v.stroke = v.a.release(0.06, 1.4);
         if (e.move === 'heavy') { fx.ring(f.x + Math.sin(f.a) * 1.5, 0.3, f.z + Math.cos(f.a) * 1.5, 2.5, 0xff4020, 0.35); V.shake(0.25); }
         if (e.move === 'scroll') V.glitch = 0.6;
         break;
@@ -158,19 +158,19 @@ export class DuelView extends FootView {
         if (f.st === 'stagger' && !v.a.act) v.a.set('dazed'); else if (f.st !== 'down') v.a.set(f.who === 'wirehead' ? 'dazed' : 'guard');
         if (f.st !== 'wind' && v.a.act?.hold && f.st !== 'down') v.a.stop(0.1);
         this.animate(v, f, sdt);
-        if (f.st === 'down' && this.meta) { v.a.u.uFx.value.w = clamp(f.t - 0.8, 0, 1.5); if (f.t > 1 && f.t < 2.2 && Math.random() < 0.5) fx.pixels(f.x, 0.4, f.z, 3, 0xff6040, 2); v.o.visible = f.t < 2.2; }
+        if (f.st === 'down' && this.meta) { v.a.glitch = clamp(f.t - 0.8, 0, 1.5); if (f.t > 1 && f.t < 2.2 && Math.random() < 0.5) fx.pixels(f.x, 0.4, f.z, 3, 0xff6040, 2); v.o.visible = f.t < 2.2; }
         if (f.phase === 2 && f.st !== 'down' && Math.random() < 0.3) fx.emit({ x: f.x, y: 1 + Math.random(), z: f.z, vx: (Math.random() - 0.5), vy: 1.5, vz: (Math.random() - 0.5), life: 0.6, size: 0.06, col: 0xff3010, gain: 4 });
       }
       if (f.st === 'wind' && !g.over) {
         const u = clamp(1 - f.t / f.T, 0, 1), m = f.move, col = m.red ? 0xff2010 : 0xffc040, sx = Math.sin(f.a), sz = Math.cos(f.a);
-        if (v.a) { v.a.u.uFlash.value.setRGB(0.15 + u * 0.35, m.red ? 0.02 : 0.1 + u * 0.2, 0); v.lit = true; }
+        if (v.a) { v.a.warn(0.15 + u * 0.35, m.red ? 0.02 : 0.1 + u * 0.2, 0); v.lit = true; }
         fx.sprite(f.x + sx * 0.3, 2.2, f.z + sz * 0.3, 0.3 + u * 0.35, col, 2.5);
         if (u > 0.55 && !m.red) fx.sprite(f.x + sx * 0.5, 1.5, f.z + sz * 0.5, 0.9 * (u - 0.5), 0xffffff, 3);
         const rot = f.a + Math.PI;
         if (m.lunge || m.gaze || m.shoot) { const L = m.shoot ? Math.hypot(me.x - f.x, me.z - f.z) : m.reach; fx.decal(f.x + sx * L / 2, 0, f.z + sz * L / 2, m.gaze ? 2.2 : m.shoot ? 0.25 : 0.8, col, { kind: 1, len: L / 2, rot, fill: u, a: m.shoot ? 0.6 : 1.1 }); }
         else fx.decal(f.x + sx * m.reach * 0.45, 0, f.z + sz * m.reach * 0.45, m.reach * 0.6, col, { fill: u, a: m.red ? 1.8 : 0.8 });
         if (m.gaze) { fx.sprite(f.x + sx * 0.5, 1.5, f.z + sz * 0.5, 1 + u * 2, 0xc0d0ff, 3); V.glitch = Math.max(V.glitch, u * 0.25); }
-      } else if (v.lit) { v.a.u.uFlash.value.setRGB(0, 0, 0); v.lit = false; }
+      } else if (v.lit) { v.a.warn(); v.lit = false; }
       if (f.st === 'stagger') fx.sprite(f.x, 2.2, f.z, 0.4, 0x60c0ff, 2, 2);
       if (f === g.tgt && !g.over) fx.decal(f.x, 0, f.z, 0.7, 0xffffff, { a: 0.5 });
     }

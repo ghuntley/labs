@@ -1,7 +1,7 @@
 // First-person view behind Reason.
 import * as THREE from '../gfx/three.js';
-import { model } from '../gfx/models.js';
-import { skin } from '../gfx/mats.js';
+import { model, setFlash } from '../gfx/models.js';
+import { skin, setColor, setEmissive } from '../seam/materials.js';
 import { swell } from '../gfx/water.js';
 import { FootView } from './common.js';
 import { clamp, damp } from '../../core/util.js';
@@ -54,7 +54,7 @@ export class ShootView extends FootView {
         const s = f.kind === 'trawler' || f.kind === 'hull' ? 5 : 2.2;
         fx.explode(f.x, f.y, f.z + (f.kind === 'hull' ? 3 : 0), s); if (f.d) fx.splash(f.x, this.wy, f.z, s);
         V.shake(0.4 + s * 0.1); V.flashV = 0.15;
-        if (f.kind === 'hull') this.foe(f).m.material.color.set(0x050505);
+        if (f.kind === 'hull') setColor(this.foe(f).m.material, 0x050505);
         break;
       }
       case 'foeShot': {
@@ -79,7 +79,7 @@ export class ShootView extends FootView {
     this.rig.position.copy(V.camPos); this.rig.rotation.set(g.pitch - this.duck * 0.3, -g.yaw, 0);
     this.gun.position.z = -0.75 + this.recoil * 0.04; this.gun.position.x = 0.42 + Math.sin(this.t * 1.1) * 0.005;
     const spin = this.gun.userData.parts.spin; if (spin) spin.rotation.z += g.spin * dt * 40;
-    this.gun.userData.mat.userData.u.uGlow.value.y = g.heat * 0.05;
+    setFlash(this.gun, g.heat * 0.05);
     this.rig.updateMatrixWorld(true);
     if (g.firing && Math.random() < 0.8) { this.muzzle.getWorldPosition(_m); fx.sprite(_m.x, _m.y, _m.z, 0.2 + Math.random() * 0.2, 0xffb060, 2.5 * (0.4 + 0.6 * V.opts.flash)); }
     if (g.over2 > 0 && Math.random() < 0.3) { this.muzzle.getWorldPosition(_m); fx.puff(_m.x, _m.y, _m.z, 1, { size: 0.12, col: 0xaaaaaa, sp: 0.3 }); }
@@ -97,8 +97,8 @@ export class ShootView extends FootView {
         else if (Math.random() < 0.5 * fx.k) fx.emit({ add: false, kind: 1, x: f.x - Math.sin(v.a) * 4, y: h + 0.3, z: f.z - Math.cos(v.a) * 4, vx: (Math.random() - 0.5) * 4, vy: 2, vz: (Math.random() - 0.5) * 4, life: 1.4, size: 1.5, grow: 3, col: 0xd0dce4, a: 0.4, drag: 1 });
       } else if (f.kind === 'turret' && f.st === 'down') { v.m.rotation.z = Math.min(0.5, f.t); }
       if (f.st === 'down') { if (f.t < 8) { fx.fire(f.x, o.position.y + 1, f.z + (f.kind === 'hull' ? 2 : 0), 3, dt); fx.sprite(f.x, o.position.y + 2, f.z + 1, 6, 0xff6020, 0.8); } continue; }
-      if (v.m.userData.mat) v.m.userData.mat.userData.u.uGlow.value.y = (f.flash || 0) * 0.25;
-      else v.m.material.emissive.setRGB(0.3 + (f.flash || 0), 0.05, 0.02);
+      if (v.m.userData.mat) setFlash(v.m, (f.flash || 0) * 0.25);
+      else setEmissive(v.m.material, 0.3 + (f.flash || 0), 0.05, 0.02);
       if (f.kind === 'hull') fx.sprite(f.x, f.y, f.z + 2, 7 + Math.sin(this.t * 5), 0xff4020, 1.5, 2);
       if (f.st === 'aim') { const u = clamp(1 - f.t / f.T, 0, 1); fx.sprite(f.x, f.y + 1.5, f.z, 2 + u * 5, 0xff2010, 2 + u * 3); fx.beam(f.x, f.y + 1.5, f.z, 0.6, 0.8, -8, 0.02 + u * 0.03, 0xff2010, 0.6 + u, 0); }
       if (this.S.night) fx.sprite(f.x, f.y + 3, f.z, 3, 0xffc080, 0.8);

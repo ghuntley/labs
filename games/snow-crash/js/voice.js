@@ -75,6 +75,8 @@ export class Voices {
   pause() { this.held = true; this.cut(this.now); this.sound.speak(false); }
   resume() { if (!this.held) return; this.held = false; if (this.now && !this.now.src) this.go(this.now); }
   get busy() { return !!this.now && !this.now.done && this.sound.live; }
+  // Seconds into the line now sounding, or null.
+  get time() { const n = this.now; return n?.src ? this.sound.ctx.currentTime - n.t0 : null; }
   // Loudness of the voice right now, 0..1, for moving mouths.
   get level() {
     const n = this.now; if (!n?.src) return 0;

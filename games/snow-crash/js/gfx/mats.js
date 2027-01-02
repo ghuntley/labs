@@ -316,7 +316,7 @@ export function facade(style = 0) {
         float lit = step(${style === 3 ? '0.55' : '0.62'}, r) * (0.4 + 0.6 * h21(id * 1.7 + seed));
         lit = mix(lit, 0.28, far);
         vec3 wc = mix(vec3(1.0, 0.72, 0.42), vec3(0.6, 0.8, 1.0), step(0.6, h21(id + 7.0 + seed)));
-        ${style === 3 ? 'wc = mix(wc, vColor * 1.4, 0.75); lit *= 0.6 + 0.4 * sin(uTime * 0.7 + id.y * 0.3 + seed * 9.0);' : ''}
+        ${style === 3 ? 'wc = mix(wc, vColor.rgb * 1.4, 0.75); lit *= 0.6 + 0.4 * sin(uTime * 0.7 + id.y * 0.3 + seed * 9.0);' : ''}
         float blind = mix(0.55 + 0.45 * smoothstep(0.0, 0.8, fr.y), 0.8, far);
         vec3 wall = diffuseColor.rgb * (0.85 + 0.3 * texture2D(tNoise, vF * 0.05).r);
         ${style === 3 ? 'wall *= 0.08;' : !rich ? 'wall *= 1. - .2 * step(fr.y, lo.y) * w2.x * (fr.y / lo.y) * (1. - far) * uAge.x;' : `vec3 fgr = texture2D(tGrime, vec2(vF.x, -vF.y) * .05).rgb;

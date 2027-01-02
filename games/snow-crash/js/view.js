@@ -1,10 +1,10 @@
 // Owns the renderer and the scene for the current beat.
 import * as THREE from './gfx/three.js';
-import { Renderer } from './gfx/renderer.js';
-import { loadCommon, loadSurfs } from './gfx/mats.js';
+import { createRenderer } from './seam/renderer.js';
+import { loadCommon, loadSurfs } from './seam/materials.js';
 import { loadModels } from './gfx/models.js';
-import { loadClips, trimBodies } from './gfx/actors.js';
-import { Fx } from './gfx/fx.js';
+import { loadMotion, trimActors } from './seam/actors.js';
+import { createEffects, dropEffects } from './seam/effects.js';
 import { lensFor, pullFocus } from './gfx/lens.js';
 import { Stage } from './world/stage.js';
 import { buildRoute } from './world/routes.js';
@@ -17,16 +17,26 @@ const VIEWS = { ride: [RideView, buildRoute] };
 export const register = (k, cls, build) => { VIEWS[k] = [cls, build]; };
 const kindOf = g => (g.track ? 'ride' : g.mode === 'explore' || g.mode === 'hound' ? 'walk' : g.mode === 'duel' ? 'duel' : g.mode === 'shoot' ? 'shoot' : 'scene');
 
+export const createView = async (canvas, level) => new View(await createRenderer(canvas, level));
+
 export class View {
-  constructor(canvas, level) {
-    this.R = new Renderer(canvas, level);
+  constructor(renderer) {
+    this.R = renderer;
     this.opts = { shake: 1, flash: 1, motion: 1, dof: 1 };
     this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.fov = 60; this.roll = 0;
     this.trauma = 0; this.kickV = 0; this.lights = []; this.fade = 0; this.slow = 0; this.cine = null; this.gen = 0;
     this.glitch = 0; this.snow = 0; this.hurtV = 0; this.flashV = 0;
   }
-  async load() { await Promise.all([loadCommon(), loadClips(), loadModels(['props'])]); this.fx = new Fx(this.R.scene, this.R.q.fx); }
-  setQuality(q) { this.R.setQuality(q); this.fx.dispose(); this.fx.group.removeFromParent(); this.fx = new Fx(this.R.scene, this.R.q.fx); }
+  async load() { await Promise.all([loadCommon(), loadMotion(), loadModels(['props'])]); this.fx = createEffects(this.R); }
+  setQuality(q) { this.R.setQuality(q); dropEffects(this.fx); this.fx = createEffects(this.R); }
+  get level() { return this.R.level; }
+  get autoLevel() { return this.R.auto; }
+  get scale() { return this.R.dyn; }
+  get size() { return [this.R.cssW, this.R.cssH]; }
+  resize(w, h, dpr, scale = this.R.dyn) { this.R.dyn = scale; this.R.resize(w, h, dpr); }
+  onLost(fn) { this.R.onLost(fn); }
+  // Carry on in the same scene with a fresh simulation.
+  rebind(g) { this.g = this.v.g = g; this.v.snap = true; this.v.objs.forEach(o => o.removeFromParent()); this.v.objs.clear(); }
 
   // Build the scene for a simulation. Resolves false if superseded.
   async enter(g) {
@@ -42,11 +52,11 @@ export class View {
     this.clear();
     await S.finish();
     if (gen !== this.gen) { S.dispose(); return false; }
-    trimBodies(new Set([...(need.cast || []), ...extras]), this.R.q.detail ? 16 : 10);
+    trimActors(new Set([...(need.cast || []), ...extras]), this.R.q.detail ? 16 : 10);
     this.S = S; this.g = g; this.v = new Cls(this, g, S);
     this.sx = this.sy = 0; this.trauma = this.kickV = this.glitch = this.snow = this.hurtV = this.flashV = this.slow = 0; this.roll = 0;
     Object.assign(this.R.fx, { blur: 0, hurt: 0, flash: 0, glitch: 0, snow: 0, mono: 0, thermal: S.thermal || 0, warp: 0 });
-    this.fx.smokeTint.setScalar(S.night ? 0.12 : 0.6);
+    this.fx.setAmbient(S.night);
     this.R.time = 10;
     return true;
   }

@@ -2,7 +2,7 @@
 import * as THREE from './three.js';
 import { TEX, U } from './mats.js';
 import { rng } from '../../core/util.js';
-import { NOREFL } from './renderer.js';
+import { NOREFL } from './quality.js';
 import { Trail } from './trail.js';
 
 const VERT = `
@@ -66,6 +66,7 @@ export class Fx {
     this.time = 0;
   }
   clear() { this.add.n = this.alpha.n = 0; this.lights.length = 0; for (const d of this.decals) d.visible = false; for (const b of this.beams) b.visible = false; for (const t of this.trails) t.reset(); this.R = rng(99); }
+  setAmbient(night) { this.smokeTint.setScalar(night ? 0.12 : 0.6); }
   n(c) { return Math.max(1, Math.round(c * this.k)); }
 
   // o: {x,y,z,vx,vy,vz,life,size,grow,col,a,drag,grav,kind,add,stretch}

@@ -183,3 +183,15 @@ test('steel blades keep a sheen of their own', async () => {
   let steel = 0; for (let i = 0; i < g.position.count; i++) if (g.aSurf.getY(i) > 0.5 && Math.abs(g.aCol.getX(i) - g.aCol.getZ(i)) < 0.12) steel++;
   assert.ok(steel > 50);
 });
+
+test('patched shaders read vertex colour as three channels', async () => {
+  const { facade } = await import('../../games/snow-crash/js/gfx/mats.js');
+  for (const l of ['high', 'min']) {
+    level(l);
+    for (let i = 0; i < 4; i++) assert.doesNotMatch(compile(facade(i)).fragmentShader, /\bvColor\b(?!\.)/, `facade ${i}`);
+  }
+  for (const f of readdirSync(new URL('../../games/snow-crash/js/gfx/', import.meta.url))) {
+    const s = readFileSync(new URL(`../../games/snow-crash/js/gfx/${f}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(s, /\bvColor\b(?!\.)/, f);
+  }
+});

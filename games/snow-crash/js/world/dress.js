@@ -4,7 +4,7 @@
 // walls or outside the play area.
 import * as THREE from '../gfx/three.js';
 import { Decals, Contacts } from '../gfx/decals.js';
-import { LOOK, U, PLAIN } from '../gfx/mats.js';
+import { setAge, isPlain, dressing } from '../seam/materials.js';
 import { MODELS, GROUPS } from '../gfx/models.js';
 import { tuft, NEON } from '../gfx/scenery.js';
 import { rng, hash } from '../../core/util.js';
@@ -179,11 +179,11 @@ function rooftop(k, R, b, y, big, st) {
 // ---------------------------------------------------------------- the pass
 export function dress(S, g) {
   const st = styleOf(S, g), k = S.k, R = rng(hash(g.set || '') + (g.seed || 1) * 7 + 3);
-  U.uAge.value.set(st.age[0], st.age[1], st.age[2], 0);
-  const dens = (LOOK.dress || 0) * st.dens;
+  setAge(st.age[0], st.age[1], st.age[2]);
+  const budget = dressing(), dens = budget.density * st.dens;
   const D = new Decals(), C = new Contacts(g.track ? 1500 : 500);
   const boxes = k.boxes.slice(), marks = k.marks.slice();
-  k.record = false; k.bevels = Math.min(LOOK.bevels, g.track ? 0 : 400);
+  k.record = false; k.bevels = Math.min(budget.bevels, g.track ? 0 : 400);
 
   // floors, including the tops of broad slabs
   const floors = k.floors.filter(f => Math.min(f.w, f.d) > 1).map(f => ({ ...f, cs: Math.cos(f.ry), sn: Math.sin(f.ry) }));
@@ -230,7 +230,7 @@ export function dress(S, g) {
   S.dressed = { decals: D.k / 4, contacts: C.n };
   // the ground's colour feeds the bounce light
   const main = g.track ? S.road && { mat: S.road.mat, c: 0xaaaaaa } : floorAt(...(S.mark || [0, 0])) || floors[0];
-  if (main) { const a = new THREE.Color(ALBEDO[main.mat] ?? (main.mat in PLAIN ? 0xffffff : 0x707070)).multiply(new THREE.Color(main.c)); S.R.setBounce?.(a); }
+  if (main) { const a = new THREE.Color(ALBEDO[main.mat] ?? (isPlain(main.mat) ? 0xffffff : 0x707070)).multiply(new THREE.Color(main.c)); S.R.setBounce?.(a); }
 }
 
 function floorDecal(D, R, st, name, x, y, z, ry, scale = 1) {

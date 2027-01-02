@@ -63,6 +63,7 @@ export async function installTrailer({ view, hud, input }) {
     say(i, env = null, caption = true) {
       const l = g.lines[i] || { who: '', title: '', text: '' }, clip = beatClips(g.ch, g.bi)?.[i];
       const dur = env ? env.length / 50 : clip?.dur || 2;
+      l.i = i;
       g.narr = { cur: l, t: 0, dur, env, get speaking() { return this.t < this.dur; } };
       if (g.manualLines) { g.cur = l; g.age = 0; g.dur = dur + 1; }
       const e = { type: 'line', line: l, dur, talk: !!g.manualLines, voiced: true };

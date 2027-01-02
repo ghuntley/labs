@@ -11,4 +11,4 @@ register('walk', WalkView, (S, g) => buildSet(S, g, g.L));
 register('duel', DuelView, stage);
 register('shoot', ShootView, stage);
 register('scene', SceneView, stage);
-export { View } from '../view.js';
+export { View, createView } from '../view.js';

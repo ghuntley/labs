@@ -2,7 +2,7 @@
 // GGX microfacet lobe and Fresnel for a refractive index of 1.33.
 import * as THREE from './three.js';
 import { TEX, U, FOG_GLSL } from './mats.js';
-import { NOREFL } from './renderer.js';
+import { NOREFL } from './quality.js';
 import { BRDF } from './glsl.js';
 
 // Same swell on CPU so hulls ride it.

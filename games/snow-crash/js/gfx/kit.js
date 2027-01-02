@@ -1,7 +1,8 @@
 // Builds merged static geometry for a set, bucketed by material and chunk.
 import * as THREE from './three.js';
-import { surf, glow, facade, tileOf, SURF, reliefOf, LOOK } from './mats.js';
-import { NOREFL } from './renderer.js';
+import { SURF, reliefOf, LOOK } from './mats.js';
+import { surface, tileOf } from '../seam/materials.js';
+import { NOREFL } from './quality.js';
 
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _n = new THREE.Matrix3(), _v = new THREE.Vector3(), _e = new THREE.Euler(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
 export const col = c => (c?.isColor ? c : _c.set(c ?? 0xffffff));
@@ -316,11 +317,8 @@ export class Kit {
   build(group = new THREE.Group(), { shadow = true } = {}) {
     for (const b of this.b.values()) {
       if (!b.k) continue;
-      let m, fuv = false;
-      if (typeof b.mat === 'number') m = glow(b.mat);
-      else if (this.custom[b.mat]) m = this.custom[b.mat];
-      else if (b.mat.startsWith('fac')) { m = facade(+b.mat[3]); fuv = true; }
-      else m = surf(b.mat, b.g, !!b.e);
+      const own = typeof b.mat === 'string' && this.custom[b.mat];
+      const { mat: m, fuv } = own ? { mat: own, fuv: false } : surface(b.mat, { ground: b.g, shaped: !!b.e });
       const mesh = new THREE.Mesh(b.geo(fuv), m);
       mesh.receiveShadow = !b.glow; mesh.castShadow = shadow && !b.glow && !b.g && !m.userData.noShadow;
       if (b.g) mesh.layers.set(NOREFL);

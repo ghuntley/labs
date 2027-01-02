@@ -1,12 +1,11 @@
 // A built set: static geometry, props, lights and per-frame life.
 import * as THREE from '../gfx/three.js';
 import { Kit, disposeTree } from '../gfx/kit.js';
-import { loadSurfs, glow } from '../gfx/mats.js';
+import { loadSurfs, haloMaterial } from '../seam/materials.js';
+import { createContacts } from '../seam/effects.js';
 import { model, Fleet, loadModels, MODELS } from '../gfx/models.js';
-import { makeWater } from '../gfx/water.js';
 import { rng } from '../../core/util.js';
 import { dress } from './dress.js';
-import { Contacts, CONTACT } from '../gfx/decals.js';
 
 export const PAINTS = [0x8a1c1c, 0x1c3a6a, 0xc8c8c8, 0x202226, 0x6a7078, 0x2a4a3a, 0xb0a080, 0xe8e8e8, 0x5a2a4a, 0x30343c];
 
@@ -30,11 +29,9 @@ export class Stage {
     await Promise.all([loadSurfs(this.k.need), loadModels([...this.props.map(p => p.name), ...more])]);
     this.R.setMood(this.mood, this.over);
     if (this.sim) dress(this, this.sim);
-    CONTACT.uFog.value.set(this.R.scene.fog.near, this.R.scene.fog.far);
-    CONTACT.uK.value = this.R.q.ao ? 0.8 : 1;
-    this.contacts = new Contacts(160, true); this.group.add(this.contacts.mesh);
+    this.contacts = createContacts(160); this.group.add(this.contacts.mesh);
     // indoors the key light stands in for ceiling lamps, so walls and roofs don't block it
-    this.R.haze = this.R.q.lamps ? this.k.haze() : [];
+    const haze = this.R.q.lamps ? this.k.haze() : [];
     this.k.build(this.group, { shadow: !this.R.mood.inside });
     const by = {};
     for (const p of this.props) {
@@ -48,12 +45,10 @@ export class Stage {
     }
     let b = this.bounds;
     if (!b) { b = [-60, -60, 60, 60]; for (const l of this.k.lights) { b[0] = Math.min(b[0], l.x - 20); b[1] = Math.min(b[1], l.z - 20); b[2] = Math.max(b[2], l.x + 20); b[3] = Math.max(b[3], l.z + 20); } }
-    this.R.bakeField(this.k.lights, ...b);
-    if (this.water) { this.sea = this.add(makeWater(this.R, this.water)); }
-    this.R.water = !!this.water; this.R.reflY = this.water ? this.water.y || 0 : this.refl; this.R.shadowR = this.shadowR;
+    if (this.water) { this.sea = this.add(this.R.makeWater(this.water)); }
     if (this.k.glows.length) this.halos();
     this.after?.();
-    this.R.scene.add(this.group);
+    this.R.lightStage({ lights: this.k.lights, bounds: b, haze, water: !!this.water, reflY: this.water ? this.water.y || 0 : this.refl, shadowR: this.shadowR, group: this.group });
     return this;
   }
   // Soft halos around lamps, one draw call.
@@ -61,9 +56,7 @@ export class Stage {
     const n = this.k.glows.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new THREE.Color();
     this.k.glows.forEach(([p, cc], i) => { pos.set([p.x, p.y, p.z], i * 3); c.set(cc); col.set([c.r, c.g, c.b], i * 3); });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, uniforms: { uS: { value: this.R.h * 2.2 } },
-      vertexShader: 'uniform float uS; varying vec3 vC; void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = min(uS * 3. / -mv.z, 200.); vC *= 1. - smoothstep(150., 600., -mv.z); }',
-      fragmentShader: 'varying vec3 vC; void main(){ float r = max(0., 1. - length(gl_PointCoord - .5) * 2.); gl_FragColor = vec4(vC * r * r * r * .5, 1.); }' });
+    const m = haloMaterial(this.R.h * 2.2);
     const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 5; this.add(pts);
   }
   update(dt, t, cam, fx, focus) {
@@ -77,4 +70,3 @@ export class Stage {
     disposeTree(this.group);
   }
 }
-export { glow };
