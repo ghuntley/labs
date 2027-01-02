@@ -247,11 +247,13 @@ def cloth(col, seed=2, S=128, var=0.12):
 
 # ---------------------------------------------------------------- figure
 class Fig:
-    def __init__(self, body, head=None, size=1024, keep=(), female=False, scale=1.0):
+    def __init__(self, body, head=None, size=1024, keep=(), female=False, scale=1.0, facefirst=False):
         self.b = Src(body); self.h = Src(head or body); self.size = size; self.female = female; self.scale = scale
         self.J = dict(self.b.J)
-        self.body = Part.of(self.b, 'body', size)
-        self.head = Part.of(self.h, 'head', size * 3 // 4)
+        # facefirst gives the head the larger square of the atlas
+        self.facefirst = facefirst; small = size * 3 // 4
+        self.body = Part.of(self.b, 'body', small if facefirst else size)
+        self.head = Part.of(self.h, 'head', size if facefirst else small)
         self.hair = Part.of(self.h, 'opacity', size // 2) if 'opacity' in self.h.parts else None
         self.extra = [Part.of(self.b, k, size // 2) for k in keep]
         self.gear = Gear()
@@ -808,8 +810,10 @@ class Fig:
             parts.append((V, N, np.stack([u, v], 1), W, T))
 
         H = S * 3 // 4; Q = S // 4
-        place(self.body.tex, self.body.nrm, self.body.rough, 0, 0, S, S); emit(self.body.V, self.body.N, self.body.UV, self.body.W, self.body.T, (0, 0, S, S), owner=self.body)
-        place(self.head.tex, self.head.nrm, self.head.rough, S, 0, H, H); emit(self.head.V, self.head.N, self.head.UV, self.head.W, self.head.T, (S, 0, H, H), owner=self.head)
+        rb, rh = (0, 0, S, S), (S, 0, H, H)
+        if self.facefirst: rb, rh = rh, rb
+        place(self.body.tex, self.body.nrm, self.body.rough, *rb); emit(self.body.V, self.body.N, self.body.UV, self.body.W, self.body.T, rb, owner=self.body)
+        place(self.head.tex, self.head.nrm, self.head.rough, *rh); emit(self.head.V, self.head.N, self.head.UV, self.head.W, self.head.T, rh, owner=self.head)
         slots = [(S + H, i * Q, Q, Q) for i in range(4)] + [(S + i * Q, H, Q, Q) for i in range(3)]
         if self.hair is not None:
             r = slots.pop(0); t = self.hair.tex.copy()
@@ -881,14 +885,14 @@ class Fig:
         pq = np.round((V2 - lo) / (hi - lo) * 4095).astype(int); uq = np.round(U * 4095).astype(int)
         nq = np.round(N2 * 63).astype(int)
         pk = Pack(J=[round(float(x), 4) for x in C.ravel()], lo=lo.round(5).tolist(), hi=hi.round(5).tolist(), f=int(self.female),
-                  eye=eye.round(4).tolist(), top=round(float(hi[1]), 3), nv=len(V2), nm=int(detail), **({'ah': AH / S} if more else {}))
+                  eye=eye.round(4).tolist(), top=round(float(hi[1]), 3), nv=len(V2), nm=int(detail), **({'ah': AH / S} if more else {}), **({'ff': 1} if self.facefirst else {}))
         dl = lambda a: np.diff(a, axis=0, prepend=np.zeros((1,) + a.shape[1:], int))
         pk.meta['p'] = pk.add(dl(np.hstack([pq, uq])).T, 'i2'); pk.meta['n'] = pk.add(dl(nq).T, 'i1')
         pk.meta['j'] = pk.add(idx.T, 'u1'); pk.meta['w'] = pk.add(wq[:, :3].T, 'u1')
         ti = T.ravel(); pk.meta['i'] = pk.add(np.maximum.accumulate(np.concatenate([[0], ti[:-1]])) + 1 - ti, 'u2')
         if hasattr(self, '_masks'):
             skin.pack(pk, np.concatenate(kinds)[order])
-            if hasattr(self, 'eye_c'): pk.meta['iris'] = [round((S + self.eye_c[0] * H) / AW, 5), round(self.eye_c[1] * H / AH, 5), round(.022 * H / AW, 5), round(.022 * H / AH, 5)]
+            if hasattr(self, 'eye_c'): pk.meta['iris'] = [round(float((rh[0] + self.eye_c[0] * rh[2]) / AW), 5), round(float(self.eye_c[1] * rh[2] / AH), 5), round(self.eye_r * rh[2] / AW, 5), round(self.eye_r * rh[2] / AH, 5)]
         import express
         sh = express.shapes(self, owners)
         if sh is not None: express.pack(pk, sh[order])

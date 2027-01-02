@@ -103,6 +103,20 @@ window.people = async (names, { close = 0, ry = 0.3, clip, t = 1, face } = {}) =
   const dist = Math.max(close > 1 ? 0.3 : close ? 0.6 : 2.3, w / R.cam.aspect) / 2 / Math.tan(R.cam.fov / 2 * Math.PI / 180), y = close > 1 ? 1.57 : close ? 1.58 : 1;
   R.cam.position.set(0, y, dist); R.cam.lookAt(0, y, 0); const r = snap(R, 10); all.forEach(a => a.dispose()); return r;
 };
+// faces: many heads in a grid, for reviewing a cast.
+window.faces = async (names, { ry = 0.3, face } = {}) => {
+  const { T, R, g, G } = await bench(), A = await import(G + 'actors.js'); await Promise.all(names.map(A.loadBody));
+  const cols = Math.ceil(Math.sqrt(names.length * R.cam.aspect)), rows = Math.ceil(names.length / cols), sp = 0.32;
+  const all = names.map((n, i) => { const a = new A.Actor(n, { seed: 0 }); a.update(0.001); a.holdFace?.(face || {});
+    // heads and shoulders only, so that rows do not overlap
+    const src = a.def.g, P = src.attributes.position, I = src.index.array, keep = [], cut = a.def.eye[1] - 0.17;
+    for (let j = 0; j < I.length; j += 3) if (P.getY(I[j]) > cut && Math.abs(P.getX(I[j])) < 0.15) keep.push(I[j], I[j + 1], I[j + 2]);
+    const geo = new T.BufferGeometry(); for (const k in src.attributes) geo.setAttribute(k, src.attributes[k]); geo.setIndex(keep); a.mesh.geometry = geo;
+    a.root.position.set((i % cols - (cols - 1) / 2) * sp, 1.6 + (rows - 1 - Math.floor(i / cols)) * sp - a.def.eye[1], 0); a.root.rotation.y = ry; g.add(a.root); return a; });
+  R.cam.fov = 10; R.cam.updateProjectionMatrix();
+  const dist = Math.max(rows * sp, cols * sp / R.cam.aspect) / 2 / Math.tan(5 * Math.PI / 180), y = 1.6 + (rows - 1) * sp / 2 - 0.01;
+  R.cam.position.set(0, y, dist); R.cam.lookAt(0, y, 0); const r = snap(R, 6); all.forEach(a => a.dispose()); return r;
+};
 // Lays pictures out in a labelled grid.
 window.sheet = async (cells, cols, W) => {
   const ims = await Promise.all(cells.map(async ([u]) => { const i = new Image(); i.src = u; await i.decode(); return i; }));

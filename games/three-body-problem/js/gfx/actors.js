@@ -153,7 +153,7 @@ function personFrag(soft) {
         diffuseColor.rgb *= 1.0 + (mw.b - 0.6) * 0.12 * kCloth * near;
         vec3 fl = vFlow - nonPerturbedNormal * dot(vFlow, nonPerturbedNormal); float fll = dot(fl, fl); kT = fll > 1e-6 ? fl * inversesqrt(fll) : vec3(0.0, 1.0, 0.0);
         if (kEye > 0.5) { normal = nonPerturbedNormal; roughnessFactor = 0.08; }
-        if (kMouth > 0.5) kOcc = 0.55; }`],
+        if (kMouth > 0.5) kOcc = 0.9; }`],
     ['#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += diffuseColor.rgb * 3.0 * isGlow;
         gSss = vec4(0.5, 0.25, 0.17, kSkin * 0.7); gSssN = normalize(mix(nonPerturbedNormal, normal, 0.3)); gThru = 0.12;

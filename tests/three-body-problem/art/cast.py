@@ -6,15 +6,17 @@ from figure import *
 from wardrobe import *
 import faces as F
 import groom as H
+import portrait as PT
 
 CAST = {}
 def who(f): CAST[f.__name__] = f; return f
 
 # heads
 M9, M10, MB2 = 'Male_Adult_09', 'Male_Adult_10', 'Business_Male_02'
-F3, F8, FM, FB3, F11 = 'Female_Adult_03', 'Female_Adult_08', 'Medical_Female_01', 'Business_Female_03', 'Female_Adult_11'
-# faces borrowed from heads that wear caps: broad, lean and soft
-BROAD, LEAN, SOFT = 'Police_Male_05', 'Pilot_Male_01', 'Medical_Male_01'
+# heads whose hair is dyed dark: a low bun, a high bun, a ponytail, a bob, a short tail
+BUN, KNOT, TAIL, BOB, TIED = 'Female_Adult_09', 'Female_Adult_07', 'Business_Female_04', 'Female_Adult_05', 'Medical_Female_02'
+CREW, THIN = 'Male_Adult_08', 'Male_Adult_14'  # cropped and receding
+DYED = (BUN, KNOT, TAIL, BOB, TIED, CREW, THIN)
 # plain bodies to dress
 SHIRT, KNIT, JACKET, SUIT, FATIGUE, OVERALL, GOWN = 'Male_Adult_14', 'Male_Adult_02', 'Male_Adult_07', 'Business_Male_02', 'Military_Male_05', 'Gardener_Male_01', 'Male_Adult_15'
 FSHIRT, FCARD, FJACK, FSUIT, FCOAT = 'Female_Adult_09', 'Female_Adult_14', 'Female_Adult_07', 'Business_Female_01', 'Medical_Female_02'
@@ -25,26 +27,53 @@ OLIVE = '#4f5a36'
 def seed(n): return zlib.crc32(n.encode()) % 10000
 
 
-def man(head, body=SHIRT, size=640, scale=1.0, face=None, mix=None, years=0., vary=None, race='asian', tone=None, graft=None, short=False, **kw):
-    return person(Fig(body, head, size, scale=scale), face, mix, years, vary, race, tone, kw, graft, short)
+# The invented face each person wears (src/faces). A leading ~ mirrors it; options follow.
+FACES = {
+    'wang': 'wang', 'wanggame': 'wang', 'wanglab': 'wang', 'shi': 'shi', 'ding': 'ding', 'chang': 'chang', 'major': 'major', 'shen': 'shen',
+    'wei': 'wei', 'pan': 'pan', 'sha': ('sha', {'shape': 1.1}), 'wife': 'wife', 'cop': 'cop', 'xu': 'xu', 'labdir': ('~cadre', {'tone': .5}), 'interrogator': 'interrogator',
+    'ye': 'ye', 'yecorps': 'ye', 'yebase': 'ye', 'yemid': 'yemid', 'yeold': 'yeold', 'zhetai': 'zhetai', 'shao': 'shao', 'shaoold': ('shao', {'age': .6}),
+    'ruan': ('~lihua', {}), 'guard': 'guard', 'guardm': 'guardm', 'yang': 'yang', 'lei': ('lei', {'shape': 1.1}), 'bai': 'bai', 'magang': 'magang', 'cadre': 'cadre',
+    'cmdr': 'cmdr', 'lihua': 'lihua', 'soldier67': ('~major', {}), 'corpsf': ('~xu', {}), 'hunter': 'hunter', 'feng': 'feng',
+    'rg1': 'rg1', 'rg2': ('rg2', {'tone': .35}), 'rg3': ('~guard', {'age': .5}), 'chief': ('~hunter', {}),
+    'evans': 'evans', 'evans2': 'evans', 'stanton': 'stanton',
+    'philo': ('~zhetai', {}), 'writer': 'writer', 'coder': 'coder', 'exec_': ('~lei', {'age': .3}), 'journo': 'journo', 'maiden': 'maiden',
+    'civm': ('~coder', {}), 'civm2': ('~interrogator', {}), 'civf': ('~maiden', {}), 'civf2': ('~wife', {}), 'agent': 'wang2',
+    'wen': 'wen', 'follower': 'follower', 'zhou': 'pan', 'fuxi': ('~abbot', {}), 'mozi': 'mozi', 'pope': 'pope', 'aristotle': 'aristotle',
+    'galileo': 'galileo', 'vinci': 'vinci', 'abbot': ('abbot', {'clear': True}), 'newton': 'newton', 'neumann': 'neumann', 'qin': 'qin',
+    'astro': ('~cmdr', {}), 'qinsoldier': ('~guardm', {}), 'einstein': 'einstein', 'envoy': ('~wang2', {}),
+}
+NOW = [None]
 
 
-def woman(head, body=FSHIRT, size=640, scale=1.0, face=None, mix=None, years=0., vary=None, race='asian', tone=None, graft=None, short=False, **kw):
-    return person(Fig(body, head, size, female=True, scale=scale), face, mix, years, vary, race, tone, kw, graft, short)
+def man(head, body=SHIRT, size=640, scale=1.0, years=0., vary=None, race='asian', tone=None, short=False, **kw):
+    return person(Fig(body, head, size, scale=scale, facefirst=NOW[0] in FACES), years, vary, race, tone, kw, short)
 
 
-def person(f, face, mix, years, vary, race, tone, kw, graft=None, short=False):
-    if f.h.name in (FM, F11): F.untie(f)
-    if race == 'asian': F.hairmask(f)
-    if graft: F.graft(f, *graft) if isinstance(graft, tuple) else F.graft(f, graft)
-    if mix: F.mix(f, mix[0], mix[1], len(mix) > 2)
+def woman(head, body=FSHIRT, size=640, scale=1.0, years=0., vary=None, race='asian', tone=None, short=False, **kw):
+    return person(Fig(body, head, size, female=True, scale=scale, facefirst=NOW[0] in FACES), years, vary, race, tone, kw, short)
+
+
+def person(f, years, vary, race, tone, kw, short=False):
+    dyed = f.h.name in DYED and race == 'asian'
+    if dyed: H.tidy(f)
+    if dyed or race != 'asian': f._hm = H.any_hair(f)
+    else: F.hairmask(f)
     f.years = years
-    if years: F.age(f, years, race)
     spec = F.random_face(seed(vary), .5) if vary else {}
-    spec.update(face or {}); spec.update(kw)
+    spec.update(kw)
     if years: spec.setdefault('old', years * .5); spec.setdefault('bags', years * .4)
-    if spec or years: F.shape(f, spec, years * .6, race)
-    if short: H.crop(f)
+    worn = FACES.get(NOW[0])
+    if worn:
+        name, opt = (worn, {}) if isinstance(worn, str) else worn
+        opt = dict(opt); age = opt.pop('age', 0.)
+        # the portrait brings its own proportions; the hand shaping adds depth and bulk
+        spec = {k: v * (.9 if k in ('fat', 'full', 'round', 'jowl', 'nosed', 'nosel', 'chin') else .5) for k, v in spec.items() if k not in ('eyes', 'tilt', 'browup')}
+        if spec or years: F.shape(f, spec, years * .3, race)
+        PT.wear(f, name.lstrip('~'), flip=name.startswith('~'), **opt)
+        if age: F.age(f, age, race)
+        if dyed: F.hair(f, '#1e1a18')
+    elif spec or years: F.shape(f, spec, years * .6, race)
+    if short and f.h.name == M9: H.crop(f)
     if tone: F.tone(f, *tone) if isinstance(tone[0], tuple) else F.tone(f, tone)
     return f
 
@@ -116,11 +145,10 @@ def jacket(f, col, shirt=None, rough=.5, hem=-.15):
 
 
 TAN = ((.9, .86, .82), .95)
-PALE = ((1.06, 1.06, 1.08), .85)
 
 
 # ---------------------------------------------------------------- the present
-WANG = dict(mix=(M10, .3), long=.25, chin=.2, cheek=.3, fat=-.2, years=.2)
+WANG = dict(long=.25, chin=.2, cheek=.3, fat=-.2, years=.2)
 
 
 @who
@@ -149,17 +177,16 @@ def wanglab():
 
 @who
 def shi():
-    f = man(M10, JACKET, 1024, 1.02, graft=BROAD, square=.6, fat=.5, jaw=.6, nose=.5, browup=-.4, smile=.4, years=.45, tone=TAN)
+    f = man(M10, JACKET, 1024, 1.02, square=.6, fat=.5, jaw=.6, nose=.5, years=.45)
     f.bulk(1.14, .035, 1.25)
-    f.beard('#1c1714', .3)
     jacket(f, '#3e2c22', '#55554e', .5); legs(f, '#2c3240', -.15, '#2a2018'); f.grime(.15)
     return f
 
 
 @who
 def ding():
-    f = man(M10, 'Male_Adult_08', 768, 1.01, graft=(LEAN, 1, True), long=.35, fat=-.5, full=-.5, cheek=.5, years=.2)
-    f.bulk(.95, 0, .9); f.beard('#1c1714', .25)
+    f = man(M10, 'Male_Adult_08', 768, 1.01, long=.35, fat=-.5, full=-.5, cheek=.5, years=.2)
+    f.bulk(.95, 0, .9)
     top(f, '#74706a', -.2); legs(f, '#34363a', -.2)
     return f
 
@@ -175,29 +202,29 @@ def officer(f, col='#3c4a34', gold='#c0a048', tabs='#8a1c18'):
 
 @who
 def chang():
-    f = man(M9, SUIT, 768, 1.01, short=True, mix=(M10, .3), rect=.6, jaw=.5, chin=.4, browup=-.4, years=.75, smile=-.3)
+    f = man(CREW, SUIT, 768, 1.01, short=True, rect=.6, jaw=.5, chin=.4, years=.75)
     F.hair(f, '#6e6c68', .8, .6); f.bulk(1.06, .02, 1.1); officer(f); return f
 
 
 @who
 def major():
-    f = man(MB2, SUIT, 512, 1.0, vary='major', graft=LEAN); officer(f, '#44503a'); return f
+    f = man(CREW, SUIT, 512, 1.0, vary='major'); officer(f, '#44503a'); return f
 
 
 @who
 def shen():
-    f = woman(F3, FSUIT, 768, 1.0, mix=(FM, .5), long=.5, fat=-.8, full=-.6, cheek=.6, chin=-.2, tone=PALE)
+    f = woman(TAIL, FSUIT, 768, 1.0, long=.5, fat=-.8, full=-.6, cheek=.6, chin=-.2)
     f.bulk(.93, 0, .9); original(f, '#2a2c34'); specs(f, '#1a1414', .002, .027, .02); return f
 
 
 @who
 def wei():
-    f = man(MB2, KNIT, 768, .98, graft=SOFT, round=.5, full=.4, chin=-.3, years=.25)
-    top(f, '#7a6e58', -.15); legs(f, '#4a4640', -.15, '#3a2c22'); f.beard('#1c1714', .25)
+    f = man(MB2, KNIT, 768, .98, round=.5, full=.4, chin=-.3, years=.25)
+    top(f, '#7a6e58', -.15); legs(f, '#4a4640', -.15, '#3a2c22')
     return f
 
 
-PAN = dict(graft=(LEAN, 1), short=True, cheek=.6, full=-.4, jaw=.4, chin=.4, browtilt=-.5, nosed=.3, long=.25, years=.35)
+PAN = dict(short=True, cheek=.6, full=-.4, jaw=.4, chin=.4, nosed=.3, long=.25, years=.35)
 
 
 @who
@@ -207,13 +234,13 @@ def pan():
 
 @who
 def sha():
-    f = man(M10, JACKET, 640, .99, vary='sha', graft=(SOFT, .8, True), round=.4, smile=.5)
+    f = man(M10, JACKET, 640, .99, vary='sha', round=.6, fat=.5, full=.5)
     jacket(f, '#5a6a4a', '#a8a090', .8); shoes(f, '#3a3430'); specs(f, '#2a2420', .002, .025, .02, True); return f
 
 
 @who
 def wife():
-    f = woman(F8, FCARD, 640, 1.0, vary='wife', years=.2); top(f, '#8a5a50', -.2, .9); return f
+    f = woman(BOB, FCARD, 640, 1.0, vary='wife', years=.2); top(f, '#8a5a50', -.2, .9); return f
 
 
 def police(f, col='#1e2636', shirt='#8aa4c4'):
@@ -225,83 +252,83 @@ def police(f, col='#1e2636', shirt='#8aa4c4'):
 
 @who
 def cop():
-    f = man(MB2, SHIRT, 512, 1.0, vary='cop', graft=(BROAD, .8, True)); police(f); return f
+    f = man(CREW, SHIRT, 512, 1.0, vary='cop'); police(f); return f
 
 
 @who
 def xu():
-    f = woman(F11, FSHIRT, 640, 1.0, vary='xu', mix=(FM, .4)); police(f); specs(f, '#3a3030', .0014); return f
+    f = woman(KNOT, FSHIRT, 640, 1.0, vary='xu'); police(f); specs(f, '#3a3030', .0014); return f
 
 
 @who
 def labdir():
-    f = man(M9, 'Medical_Male_01', 512, .99, vary='labdir', graft=SOFT, short=True, years=.4, fat=.4); f.bulk(1.08, .03); specs(f); return f
+    f = man(THIN, 'Medical_Male_01', 512, .99, vary='labdir', short=True, years=.4, fat=.4); f.bulk(1.08, .03); specs(f); return f
 
 
 @who
 def interrogator():
-    f = man(MB2, SUIT, 640, 1.0, vary='officer', years=.45, graft=(LEAN, .7, True), smile=-.4); original(f, '#2c3036'); return f
+    f = man(MB2, SUIT, 640, 1.0, vary='officer', years=.45); original(f, '#2c3036'); return f
 
 
 # ---------------------------------------------------------------- 1967 to 1985
-YE = dict(mix=(F11, .3), oval=.6, long=.3, fat=-.4, cheek=.3, smile=-.3, chin=-.2)
+YE = dict(oval=.6, long=.3, fat=-.4, cheek=.3, chin=-.2)
 
 
 @who
 def ye():
-    f = woman(FM, FWORK, 1024, .99, **YE); f.bulk(.92, 0, .88)
+    f = woman(BUN, FWORK, 1024, .99, **YE); f.bulk(.92, 0, .88)
     tunic(f, '#3e4a5c', '#343c4a', 2); braids(f); return f
 
 
 @who
 def yecorps():
-    f = woman(FM, FWORK, 1024, .99, **YE)
+    f = woman(BUN, FWORK, 1024, .99, **YE)
     tunic(f, '#5a5e40', '#4a4e38', 4); quilt(f, '#5a5e40', .1, .06); belt(f, '#3a2c20', '#8a7a50', .045, .22, .015)
     braids(f); f.grime(.25); return f
 
 
 @who
 def yebase():
-    f = woman(FM, FWORK, 1024, .99, **{**YE, 'years': .15}); f.bulk(.93, 0, .9)
+    f = woman(BUN, FWORK, 1024, .99, **{**YE, 'years': .15}); f.bulk(.93, 0, .9)
     tunic(f, '#4a5468', '#3a4050', 2); return f
 
 
 @who
 def yemid():
-    f = woman(FM, FCARD, 768, .99, **{**YE, 'years': .45})
+    f = woman(BUN, FCARD, 768, .99, **{**YE, 'years': .45})
     F.hair(f, '#5a5856', .35, .8); top(f, '#6a5a4c', -.25, .9); legs(f, '#34343a', -.25); return f
 
 
 @who
 def yeold():
-    f = woman(FM, FCARD, 1024, .97, **{**YE, 'years': 1.0, 'smile': .2}); f.bulk(.95, 0, .92)
+    f = woman(BUN, FCARD, 1024, .97, **{**YE, 'years': 1.0}); f.bulk(.95, 0, .92)
     F.hair(f, '#8e8c88', .95, .3); top(f, '#5c5e66', -.25, .9); legs(f, '#2e2e34', -.25)
     specs(f, '#8a8478', .0013, .024, .016); return f
 
 
 @who
 def zhetai():
-    f = man(MB2, WORK, 768, 1.0, mix=(M9, .3), long=.45, fat=-.5, full=-.5, cheek=.5, chin=.3, years=.9, browup=.3)
+    f = man(MB2, WORK, 768, 1.0, long=.45, fat=-.5, full=-.5, cheek=.5, chin=.3, years=.9)
     F.hair(f, '#7c7a76', .9, .4); f.bulk(.95)
     tunic(f, '#6a6c70', '#4a4c50', 4); f.grime(.3); return f
 
 
-SHAO = dict(mix=(FB3, .4), cheek=.8, chin=.4, long=.4, browtilt=-.6, smile=-.5)
+SHAO = dict(cheek=.8, chin=.4, long=.4)
 
 
 @who
 def shao():
-    f = woman(F11, FWORK, 640, 1.0, years=.6, **SHAO); tunic(f, '#56603c', '#4a5434', 4); return f
+    f = woman(TIED, FWORK, 640, 1.0, years=.6, **SHAO); tunic(f, '#56603c', '#4a5434', 4); return f
 
 
 @who
 def shaoold():
-    f = woman(F11, FSUIT, 512, .99, years=1.0, **SHAO); F.hair(f, '#77746f', .7, .5); original(f, '#4a3a44'); return f
+    f = woman(TIED, FSUIT, 512, .99, years=1.0, **SHAO); F.hair(f, '#77746f', .7, .5); original(f, '#4a3a44'); return f
 
 
 @who
 def ruan():
-    f = woman(F8, FCARD, 512, 1.0, vary='ruan', years=.6); F.hair(f, '#4a4846', .5, .6); top(f, '#3a3448', -.25, .9); return f
+    f = woman(BUN, FCARD, 512, 1.0, vary='ruan', years=.6); F.hair(f, '#4a4846', .5, .6); top(f, '#3a3448', -.25, .9); return f
 
 
 def redguard(f, col=OLIVE):
@@ -310,12 +337,12 @@ def redguard(f, col=OLIVE):
 
 @who
 def guard():
-    f = woman(F8, FWORK, 512, .98, vary='guard', browtilt=-.6); redguard(f); braids(f, length=.26); softcap(f, OLIVE, '#c01818'); return f
+    f = woman(BUN, FWORK, 512, .98, vary='guard'); redguard(f); braids(f, length=.26); softcap(f, OLIVE, '#c01818'); return f
 
 
 @who
 def guardm():
-    f = man(M10, WORK, 512, 1.0, vary='guardm', graft=(LEAN, .8), browtilt=-.5); redguard(f); return f
+    f = man(M10, WORK, 512, 1.0, vary='guardm'); redguard(f); return f
 
 
 def pla(f, col=OLIVE, coat=False):
@@ -325,52 +352,52 @@ def pla(f, col=OLIVE, coat=False):
 
 @who
 def yang():
-    f = man(M10, WORK, 768, 1.0, mix=(MB2, .4), oval=.6, long=.25, fat=-.3, chin=-.2, browup=.3)
+    f = man(M10, WORK, 768, 1.0, oval=.6, long=.25, fat=-.3, chin=-.2)
     f.bulk(.95, 0, .92); pla(f); specs(f, '#1c1816', .0024, .025, .02, True); return f
 
 
 @who
 def lei():
-    f = man(MB2, WORK, 768, 1.02, graft=(BROAD, 1, True), square=.5, fat=.6, jaw=.5, smile=.5, years=.45, open=-.3)
+    f = man(MB2, WORK, 768, 1.02, square=.5, fat=.8, full=.5, jaw=.5, jowl=.5, years=.45)
     f.bulk(1.1, .04, 1.12); pla(f); return f
 
 
 @who
 def bai():
-    f = man(M9, WORK, 640, .98, short=True, graft=(SOFT, .5, True), oval=.6, fat=-.5, long=.2, chin=-.2, eyes=.3)
+    f = man(M9, WORK, 640, .98, short=True, oval=.6, fat=-.5, long=.2, chin=-.2)
     f.bulk(.92, 0, .85); tunic(f, '#6a6a4c', '#55563e', 4); specs(f, '#4a3a2a', .0016, .024, .021, True); return f
 
 
 @who
 def magang():
-    f = man(M10, OVERALL, 512, 1.02, vary='magang', graft=(BROAD, .7, True), square=.6, jaw=.5, tone=TAN); f.bulk(1.12, 0, 1.25)
+    f = man(CREW, OVERALL, 512, 1.02, vary='magang', square=.6, jaw=.5); f.bulk(1.12, 0, 1.25)
     dress(f, '#4c5236', '#40452e', '#2a2018', .6); f.grime(.35); return f
 
 
 @who
 def cadre():
-    f = man(M9, WORK, 512, 1.0, vary='cadre', graft=(SOFT, .8, True), short=True, years=.55, fat=.4); f.bulk(1.08, .03); tunic(f, '#3a4250', '#343a46', 4); return f
+    f = man(THIN, WORK, 512, 1.0, vary='cadre', short=True, years=.55, fat=.4); f.bulk(1.08, .03); tunic(f, '#3a4250', '#343a46', 4); return f
 
 
 @who
 def cmdr():
-    f = man(M10, WORK, 512, 1.0, vary='cmdr', graft=(LEAN, .6, True), years=.6, tone=TAN); tunic(f, '#565c3c', '#4c5236', 4); softcap(f, '#565c3c'); return f
+    f = man(CREW, WORK, 512, 1.0, vary='cmdr', years=.6); tunic(f, '#565c3c', '#4c5236', 4); softcap(f, '#565c3c'); return f
 
 
 @who
 def lihua():
-    f = woman(FB3, FWORK, 640, 1.0, vary='lihua', years=.5, mix=(FM, .4))
+    f = woman(BOB, FWORK, 640, 1.0, vary='lihua', years=.5)
     pla(f, coat=True); specs(f, '#141010', .0036, .027, .021); return f
 
 
 @who
 def soldier67():
-    f = man(MB2, WORK, 512, 1.0, vary='s67', graft=(SOFT, .7)); pla(f); softcap(f, OLIVE, '#c01818'); return f
+    f = man(CREW, WORK, 512, 1.0, vary='s67'); pla(f); softcap(f, OLIVE, '#c01818'); return f
 
 
 @who
 def corpsf():
-    f = woman(F11, FWORK, 512, .99, vary='corpsf'); tunic(f, '#5a5e40', '#4a4e38', 2); braids(f, length=.26, tie=None); return f
+    f = woman(BUN, FWORK, 512, .99, vary='corpsf'); tunic(f, '#5a5e40', '#4a4e38', 2); braids(f, length=.26, tie=None); return f
 
 
 def villager(f, col, legs_='#2e3038', hat=None):
@@ -383,13 +410,13 @@ def villager(f, col, legs_='#2e3038', hat=None):
 
 @who
 def hunter():
-    f = man(M9, SHIRT, 640, .99, vary='hunter', graft=(BROAD, .6), short=True, years=.9, tone=TAN, square=.4); f.beard('#6a6660', .45); H.stache(f, '#5a5650', .28, .009, .01, .003, n=28)
+    f = man(CREW, SHIRT, 640, .99, vary='hunter', short=True, years=.9, square=.4); H.stache(f, '#5a5650', .28, .009, .01, .003, n=28)
     villager(f, '#4a4034', hat='#6a5440'); return f
 
 
 @who
 def feng():
-    f = woman(F8, FSHIRT, 640, 1.0, vary='feng', round=.7, full=.5, smile=.6, tone=((.95, .88, .84), 1.1), years=.15)
+    f = woman(KNOT, FSHIRT, 640, 1.0, vary='feng', round=.7, full=.5, years=.15)
     villager(f, '#8a2e26', '#2a3040'); return f
 
 
@@ -405,24 +432,24 @@ def pupil2():
 
 @who
 def rg1():
-    f = woman(FB3, FWORK, 512, .96, vary='rg1', years=.5, fat=-1, full=-1, tone=TAN); F.hair(f, '#4a3c28', .6)
+    f = woman(TIED, FWORK, 512, .96, vary='rg1', years=.5, fat=-1, full=-1); F.hair(f, '#3a2e24', .7)
     f.bulk(.92, 0, .85); tunic(f, '#7c8066', '#70745c', 4); f.grime(.2); return f
 
 
 @who
 def rg2():
-    f = woman(F8, FWORK, 512, 1.0, vary='rg2', years=.5, fat=1, full=.8, tone=((.8, .74, .68), 1.0))
+    f = woman(BOB, FWORK, 512, 1.0, vary='rg2', years=.5, fat=1, full=.8)
     f.bulk(1.12, .05, 1.15); tunic(f, '#80846a', '#70745c', 4); f.grime(.2); return f
 
 
 @who
 def rg3():
-    f = woman(F11, FWORK, 512, .99, vary='rg3', years=.5, tone=TAN, mix=(F8, .5)); tunic(f, '#787c64', '#6c705a', 4); f.grime(.2); return f
+    f = woman(BUN, FWORK, 512, .99, vary='rg3', years=.5, tone=TAN); tunic(f, '#787c64', '#6c705a', 4); f.grime(.2); return f
 
 
 @who
 def chief():
-    f = man(MB2, WORK, 512, .98, vary='chief', years=.8, tone=TAN, graft=(BROAD, .6)); F.hair(f, '#777570', .6, .7)
+    f = man(CREW, WORK, 512, .98, vary='chief', years=.8); F.hair(f, '#777570', .6, .7)
     tunic(f, '#3c4454', '#30343e', 4); f.grime(.3)
     towel(f, '#c0bcae'); return f
 
@@ -433,20 +460,20 @@ EVANS = dict(long=.4, cheek=.6, full=-.5, years=.3)
 @who
 def evans():
     f = man('Male_Adult_16', JACKET, 768, 1.03, race='caucasian', **EVANS)
-    eyes(f, '#5a7a5a', gain=1.6); f.beard('#8a6a40', .5); F.tone(f, (.95, .88, .82))
+    f.iris = hexc('#4a5a40'); F.hair(f, '#6e5434')
     jacket(f, '#7a5c3c', '#6a7a8a', .85); legs(f, '#5a5444', shoe='#3a2a1c'); f.grime(.3); return f
 
 
 @who
 def evans2():
     f = man('Male_Adult_16', SUIT, 640, 1.03, race='caucasian', **{**EVANS, 'years': .5})
-    eyes(f, '#5a7a5a', gain=1.6); f.beard('#8a7048', .6); original(f, '#3a3c40'); return f
+    f.iris = hexc('#4a5a40'); F.hair(f, '#6e5434'); original(f, '#3a3c40'); return f
 
 
 # ---------------------------------------------------------------- foreigners and officials
 @who
 def stanton():
-    f = man('Male_Adult_05', 'Business_Male_03', 640, 1.03, race='caucasian', jaw=.6); f.bulk(1.08, 0, 1.15); officer(f, '#4a4a3a', '#b0a080', '#b0a080'); return f
+    f = man(CREW, 'Business_Male_03', 640, 1.03, race='caucasian', jaw=.6); F.hair(f, '#5a4c40'); f.bulk(1.08, 0, 1.15); officer(f, '#4a4a3a', '#b0a080', '#b0a080'); return f
 
 
 @who
@@ -483,13 +510,13 @@ def trooper():
 # ---------------------------------------------------------------- the café and the canteen
 @who
 def philo():
-    f = man(M9, KNIT, 512, .98, vary='philo', years=1.0, long=.4, short=True); F.hair(f, '#a09e9a'); H.whiskers(f, '#a09e9a', .06, 30, chin_only=True, droop=.015, full=.006)
+    f = man(THIN, KNIT, 512, .98, vary='philo', years=1.0, long=.4, short=True); F.hair(f, '#a09e9a'); H.whiskers(f, '#a09e9a', .06, 30, chin_only=True, droop=.015, full=.006)
     top(f, '#5a5048', -.15); shoes(f); specs(f, '#6a5a40', .0015, .023, .021, True); return f
 
 
 @who
 def writer():
-    f = woman(F3, FCARD, 512, 1.01, vary='writer', mix=(FM, .5), years=.2)
+    f = woman(BOB, FCARD, 512, 1.01, vary='writer', years=.2)
     g = G(f); P = g['P']
     q = np.sin(P[..., 0] * 90 + 2 * np.sin(P[..., 1] * 50)) * np.sin(P[..., 1] * 90 + 2 * np.sin(P[..., 2] * 60))
     col = np.where((q > .45)[..., None], hexc('#c8742c'), np.where((q < -.5)[..., None], hexc('#7a2a4a'), hexc('#1e4a5a')))
@@ -499,43 +526,43 @@ def writer():
 
 @who
 def coder():
-    f = man(M10, 'Male_Adult_20', 512, 1.0, vary='coder', graft=(SOFT, .9), years=.35, fat=.3); top(f, '#4a4e54', -.2, .9); shoes(f); specs(f, '#222222', .0015); return f
+    f = man(THIN, 'Male_Adult_20', 512, 1.0, vary='coder', years=.35, fat=.3); top(f, '#4a4e54', -.2, .9); shoes(f); specs(f, '#222222', .0015); return f
 
 
 @who
 def exec_():
-    f = man(MB2, SUIT, 512, 1.0, vary='exec', years=.55, fat=.6, graft=(SOFT, .7, True)); f.bulk(1.12, .05); original(f, '#3a3a3e'); return f
+    f = man(THIN, SUIT, 512, 1.0, vary='exec', years=.55, fat=.6); f.bulk(1.12, .05); original(f, '#3a3a3e'); return f
 
 
 @who
 def journo():
-    f = man(M9, JACKET, 512, 1.0, vary='journo', graft=(BROAD, .7, True)); jacket(f, '#6a6450', '#2a2a2e', .8); shoes(f); return f
+    f = man(M9, JACKET, 512, 1.0, vary='journo'); jacket(f, '#6a6450', '#2a2a2e', .8); shoes(f); return f
 
 
 @who
 def maiden():
-    f = woman(F3, FSHIRT, 640, 1.02, mix=(F11, .5), cheek=.6, smile=.5, chin=.2)
+    f = woman(TAIL, FSHIRT, 640, 1.02, cheek=.6, chin=.2)
     g = dress(f, '#1c1c20', '#1c1c20', keep=.5, rough=.6); belt(f, '#6a1414', None, .06, .2); standcollar(f, '#1c1c20'); return f
 
 
 @who
 def civm():
-    f = man(MB2, KNIT, 512, 1.0, vary='civm', years=.3, graft=(BROAD, .5)); top(f, '#5a3a34', -.15); shoes(f); return f
+    f = man(MB2, KNIT, 512, 1.0, vary='civm', years=.3); top(f, '#5a3a34', -.15); shoes(f); return f
 
 
 @who
 def civm2():
-    f = man(M10, SUIT, 512, 1.01, vary='civm2', years=.4, graft=(LEAN, .5)); original(f, '#4a4c52'); return f
+    f = man(M10, SUIT, 512, 1.01, vary='civm2', years=.4); original(f, '#4a4c52'); return f
 
 
 @who
 def civf():
-    f = woman(FB3, FJACK, 512, 1.0, vary='civf', mix=(F8, .5)); return f
+    f = woman(BOB, FJACK, 512, 1.0, vary='civf'); return f
 
 
 @who
 def civf2():
-    f = woman(F11, FSUIT, 512, 1.0, vary='civf2', years=.3); original(f, '#5a5048'); return f
+    f = woman(KNOT, FSUIT, 512, 1.0, vary='civf2', years=.3); original(f, '#5a5048'); return f
 
 
 @who
@@ -548,7 +575,7 @@ def agent():
 # ---------------------------------------------------------------- inside the game
 @who
 def wen():
-    f = man(M9, SHIRT, 768, 1.0, short=True, graft=(BROAD, .5), years=1.0, long=.4, cheek=.6, full=-.6, browup=-.3, tone=TAN)
+    f = man(M9, SHIRT, 768, 1.0, short=True, years=1.0, long=.4, cheek=.6, full=-.6)
     F.hair(f, '#8a8680', .9, .4); H.whiskers(f, '#9a968e', .2)
     robe(f, '#5a4c3c', '#3a3028', '#2e261e', .04, .85, .1, inner='#8a7c68', kind='coarse', wear=.3)
     pelt(f, '#6a5640', .24); topknot(f, '#7a766e'); f.grime(.35)
@@ -559,7 +586,7 @@ def wen():
 
 @who
 def follower():
-    f = man(M10, SHIRT, 512, .97, vary='follower', graft=(LEAN, .7), years=.3, tone=TAN, fat=-.4)
+    f = man(M10, SHIRT, 512, .97, vary='follower', years=.3, fat=-.4)
     robe(f, '#6e6048', '#4a3e2e', '#3a3024', 0, .6, .08, inner='#8a7c68', kind='coarse', wear=.35); pelt(f, '#7a6a54', .18, 5); topknot(f); f.grime(.4); return f
 
 
@@ -572,13 +599,13 @@ def zhou():
 
 @who
 def fuxi():
-    f = man(MB2, SHIRT, 512, 1.0, vary='fuxi', years=1.0, graft=(SOFT, .5)); F.hair(f, '#b0aca4'); H.whiskers(f, '#b0aca4', .26, 60)
+    f = man(MB2, SHIRT, 512, 1.0, vary='fuxi', years=1.0); F.hair(f, '#b0aca4'); H.whiskers(f, '#b0aca4', .26, 60)
     robe(f, '#4e5a4a', '#2a3028', '#6a5a3a', .06, kind='coarse', wear=.2); pelt(f, '#5a4a38', .24); return f
 
 
 @who
 def mozi():
-    f = man(M10, SHIRT, 768, 1.06, graft=(LEAN, .8), years=.6, long=.5, fat=-.6, full=-.5, cheek=.6)
+    f = man(M10, SHIRT, 768, 1.06, years=.6, long=.5, fat=-.6, full=-.5, cheek=.6)
     f.bulk(.92, 0, .9); H.whiskers(f, '#2a2624', .16, 36, chin_only=True, droop=.04, full=.007); topknot(f)
     robe(f, '#1e1d1e', '#3a3630', '#4a4034', .08, .92, .14, inner='#5a544a', kind='coarse', wear=.12); return f
 
@@ -592,7 +619,7 @@ def pope():
 
 @who
 def aristotle():
-    f = man('Male_Adult_05', SHIRT, 512, 1.0, race='caucasian'); H.whiskers(f, '#6a5e54', .09, 60)
+    f = man(CREW, SHIRT, 512, 1.0, race='caucasian'); F.hair(f, '#5a5048'); H.whiskers(f, '#6a5e54', .09, 60)
     robe(f, '#cfc6b0', '#a89c84', None, 0, .9, .1, crossed=None)
     cl = TL.Cloth('#c4bba4', 'plain', 7); r = np.sin(cl.u * 20 + TL.n2(256, 3, 8, 30)); cl.h += r * 3; cl.dim(1 + .1 * r); cl.lay(np.abs(cl.u - .5) > .44, '#8a7a60')
     TL.wrap(f, '#c4bba4', cl, .1, .012); return f
@@ -600,7 +627,7 @@ def aristotle():
 
 @who
 def galileo():
-    f = man('Gardener_Male_01', SHIRT, 512, 1.0, race='caucasian', fat=.5); H.whiskers(f, '#5a4a3c', .12, 60)
+    f = man(THIN, SHIRT, 512, 1.0, race='caucasian', fat=.5); F.hair(f, '#5a4a3c'); H.whiskers(f, '#5a4a3c', .12, 60)
     robe(f, '#3a2a24', '#1a1412', '#1a1412', .05, crossed=False); standcollar(f, '#d8d4c8', h=.04); return f
 
 
@@ -639,7 +666,7 @@ def knight():
 
 @who
 def abbot():
-    f = man(MB2, SHIRT, 640, .98, vary='abbot', years=1.0, round=.6, smile=.5); bald(f)
+    f = man(MB2, SHIRT, 640, .98, vary='abbot', years=1.0, round=.6); bald(f)
     robe(f, '#8a7a5a', '#5a4a34', None, .07, .9, .12, inner='#b8ac90')
     cl = TL.Cloth('#9a4a1c', 'plain', 7); cl.lay(((cl.u * 4) % 1 < .05) | ((cl.v * 6) % 1 < .03), '#c89a40', 1)
     TL.wrap(f, '#9a4a1c', cl, .11, .014); return f
@@ -647,7 +674,7 @@ def abbot():
 
 @who
 def newton():
-    f = man('Business_Male_01', 'Business_Male_01', 640, .96, race='caucasian', nosed=.8, nosel=.6, chin=.5)
+    f = man(CREW, 'Business_Male_01', 640, .96, race='caucasian', nosed=.8, nosel=.6, chin=.5)
     original(f, '#5a1c1c', tie='#d8d4c8'); g = G(f)
     # a lace cravat over the tie, wide turned cuffs, flared coat skirts
     cloth_on(f, tiezone(f) | (g['front'] & g['body'] & (g['ax'] < .05) & (g['t'] > .55)), '#d8d4c8', .5)
@@ -671,13 +698,13 @@ def newton():
 
 @who
 def neumann():
-    f = man('Male_Adult_13', 'Business_Male_03', 640, .98, race='caucasian', fat=1, round=1, smile=.7, jowl=.8)
+    f = man(THIN, 'Business_Male_03', 640, .98, race='caucasian', fat=1, round=1, jowl=.8); F.hair(f, '#2e2620')
     f.bulk(1.15, .06, 1.2); original(f, '#4a4640', tie='#4a2424'); return f
 
 
 @who
 def qin():
-    f = man(MB2, SHIRT, 768, 1.05, graft=(BROAD, .7), years=.5, square=.6, jaw=.6, browtilt=-.7, nosed=.4, chin=.4)
+    f = man(MB2, SHIRT, 768, 1.05, years=.5, square=.6, jaw=.6, nosed=.4, chin=.4)
     f.bulk(1.08, .01, 1.1); H.whiskers(f, '#1a1614', .12, 36, chin_only=True, droop=.035, full=.007)
     robe(f, '#1a181e', '#7a1a14', '#7a1a14', .1, .98, .18, inner='#6a1410', kind='silk', pattern=('#9a7a34', brocade(n=8)), border='#b08a3a')
     mian(f)
@@ -688,7 +715,7 @@ def qin():
 
 @who
 def astro():
-    f = man(M10, SHIRT, 512, 1.0, vary='astro', years=.5, graft=(SOFT, .6, True)); H.whiskers(f, '#7a7874', .1, 26, chin_only=True, droop=.03, full=.006); robe(f, '#2e3a4e', '#14161c', '#6a5a3a', .08); guan(f); return f
+    f = man(M10, SHIRT, 512, 1.0, vary='astro', years=.5); H.whiskers(f, '#7a7874', .1, 26, chin_only=True, droop=.03, full=.006); robe(f, '#2e3a4e', '#14161c', '#6a5a3a', .08); guan(f); return f
 
 
 @who
@@ -777,7 +804,7 @@ def warlord(): return trisolaran(640, '#8a8480', '#ff5030', 1.15, 3, 1.3, plate=
 
 
 def build(n):
-    f = CAST[n](); f.save(n.rstrip('_'), 78 if f.size > 640 else 70, detail=True)
+    NOW[0] = n; f = CAST[n](); f.save(n.rstrip('_'), 78 if f.size > 640 else 70, detail=True)
 
 
 if __name__ == '__main__':

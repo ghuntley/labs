@@ -123,7 +123,12 @@ def smooth_path(p, n=3):
 
 def crop(f):
     """Press a ponytail or bun flat against the back of the head."""
+    import skin
     o = mid(f); k = hscale(f)
+    # a tail modelled on its own is cut off
+    kinds = skin.pieces(f)
+    if f.h.name == 'Male_Adult_09':
+        f.head.T = f.head.T[kinds != skin.HAIR]; f._pieces = kinds[kinds != skin.HAIR]
     ys = np.array([-.3, -.16, -.12, -.09, -.06, -.03, 0, .04, .08, .13]); zs = np.array([-.15, -.15, -.155, -.165, -.178, -.188, -.192, -.188, -.172, -.13])
     for part in (f.head, f.hair):
         if part is None: continue
@@ -309,7 +314,7 @@ class Jaw:
 def stache(f, col='#2a2420', width=.3, thick=.012, droop=.01, full=.005, seed=8, tex=None, n=40, thin=1.):
     """A moustache with body, lying along the upper lip. `width` is in radians around the face."""
     rng = np.random.default_rng(seed); J = Jaw(f); k = J.k
-    lip = (f.J['lip'][1] - J.o[1]) / k
+    lip = (f.J['lip'][1] + getattr(f, 'lipdy', 0) - J.o[1]) / k
     f.mustache(dim(col, .75), 0, thick=thick * .6, width=width * .085 * k / f.k, amt=.6)
     tex = lock_tex(col, seed, 256, wave=.05, var=.12, taper=.6) if tex is None else tex
     L = Locks()
@@ -331,7 +336,7 @@ def stache(f, col='#2a2420', width=.3, thick=.012, droop=.01, full=.005, seed=8,
 def whiskers(f, col='#9a968e', length=.16, n=80, seed=6, spread=1.15, chin_only=False, stache_=True, droop=.02, full=.012):
     """A beard grown from the jaw in many fine locks."""
     rng = np.random.default_rng(seed); J = Jaw(f); k = J.k
-    lip = (f.J['lip'][1] - J.o[1]) / k
+    lip = (f.J['lip'][1] + getattr(f, 'lipdy', 0) - J.o[1]) / k
     # neither pitch black nor chalk white
     col = '#' + ''.join(f'{int(round(v * 255)):02x}' for v in np.clip(hexc(col) * .85 + .06, 0, 1))
     tex = lock_tex(col, seed, 256, wave=.08, var=.14, taper=.6)
@@ -361,3 +366,39 @@ def whiskers(f, col='#9a968e', length=.16, n=80, seed=6, spread=1.15, chin_only=
     def W(V):
         w = ss(y0 - .03, y0 - .22, V[:, 1]) * .6; M = np.zeros((len(V), NB)); M[:, BI['jaw']] = (1 - w) * .8; M[:, BI['head']] = (1 - w) * .2; M[:, BI['upper']] = w; return M
     L.done(f, col, tex, W, .75)
+
+
+def any_hair(f):
+    """Soft mask of hair of any colour on the head texture, told from the skin by tone and place."""
+    import skin
+    P, N, R = f.head.g(); c = f.head.tex[..., :3]; S = c.shape[0]; k = hscale(f)
+    Q = (P - mid(f)) / k; ax, y, z = np.abs(Q[..., 0]), Q[..., 1], Q[..., 2]
+    cls = skin.raster(f.head, skin.pieces(f))
+    ch = c / (c.sum(-1, keepdims=True) + 1e-3); rc = f.skin0 / f.skin0.sum(); L, L0 = lum(c), lum(f.skin0)
+    odd = np.maximum(ss(.05, .1, np.abs(ch - rc).sum(-1)), ss(.8, .6, L / L0))
+    # well inside the scalp everything is hair; well inside the face nothing is
+    line = .085 - ss(-.02, -.07, z) * .1 - ss(-.1, -.14, z) * .1
+    core = ss(line, line + .02, y)
+    feat = ss(.058, .05, ax) * ss(.045, .035, y) * ss(-.06, -.045, z)
+    neck = ss(-.1, -.13, y) * ss(-.13, -.1, z) + ss(-.13, -.16, y)
+    ear = ss(.064, .07, ax) * ss(.04, .03, np.abs(y + .022)) * ss(.03, .02, np.abs(z + .095))
+    m = np.maximum(core, odd * ss(line - .07, line - .035, y)) * (1 - feat) * (1 - np.clip(neck, 0, 1)) * (1 - ear * (1 - ss(.5, .35, L / L0)))
+    m = np.where(cls == skin.HAIR, 1., np.where(cls == skin.SKIN, m, 0.)).astype(np.float32)
+    return cv2.GaussianBlur(m, (0, 0), S / 500)
+
+
+def tidy(f):
+    """Take off what a borrowed head should not keep: jewellery, and loose strands before the ears or over the brow."""
+    import skin
+    o = mid(f); h = f.head; kinds = skin.pieces(f); lab = skin.islands(h); keep = np.ones(len(h.T), bool)
+    for l in np.unique(lab[kinds == skin.HAIR]):
+        s = lab == l; c = h.V0[h.T[s]].mean((0, 1)) - o
+        if c[1] < -.14 and c[2] > -.1: keep[s] = False
+    if not keep.all(): h.T = h.T[keep]; f._pieces = kinds[keep]
+    if f.hair is None: return
+    lab = skin.islands(f.hair); lash = skin.lashes(f); keep = np.ones(len(f.hair.T), bool)
+    for l in np.unique(lab[~lash]):
+        s = (lab == l) & ~lash; V = f.hair.V0[np.unique(f.hair.T[s])] - o; c = V.mean(0)
+        if f.h.name == 'Female_Adult_09' and c[1] < -.03 and c[2] > -.14: keep[s] = False
+        if f.h.name == 'Female_Adult_05' and V[:, 2].max() > .035: keep[s] = False
+    f.hair.T = f.hair.T[keep]

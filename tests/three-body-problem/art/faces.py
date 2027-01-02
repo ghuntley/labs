@@ -1,6 +1,6 @@
-"""Gives a handful of source heads more variety. Faces are unrolled into a shared cylindrical frame
-aligned on the eyes and mouth, so that one head's features, or the lines of an older MakeHuman skin,
-can be laid over another. MakeHuman's shape targets (CC0) move the same way onto the head mesh."""
+"""Ages, recolours and reshapes heads. Faces are unrolled into a shared cylindrical frame aligned on the
+eyes and mouth, so that the lines of an older MakeHuman skin can be laid over any head. MakeHuman's shape
+targets (CC0) move the same way onto the head mesh."""
 import glob, os, pickle
 import numpy as np, cv2
 from PIL import Image
@@ -104,25 +104,16 @@ def main_island(f):
     return f._isl
 
 
-def largest(V, T):
-    """The biggest connected piece of a mesh: a head without the cap it wears."""
-    key = np.round(V * 5000).astype(np.int64); _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel()
-    t = inv[T]; e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]]]); m = inv.max() + 1
-    _, lab = sparse.csgraph.connected_components(sparse.coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(m, m)), directed=False)
-    l = lab[t[:, 0]]; return T[l == np.bincount(l).argmax()]
-
-
-def rb_face(name, bare=False):
+def rb_face(name):
     def make():
         s = Src(name); o, m = rb_frame(s.J)
         T = rb_outer(s.UV, s.parts['head'])
-        if bare: T = largest(s.V, T)
         uv, Z = unroll(s.V, T, s.UV, o, m)
         col = sample(load_tex(name, 'head', 'color', 1024)[..., :3], uv)
         n = load_tex(name, 'head', 'normal', 1024)
         nrm = sample(n[..., :3], uv) if n is not None else np.tile(np.float32([.5, .5, 1]), (H, W, 1))
         return col, nrm, Z
-    return cached(('rbb-' if bare else 'rb-') + name, make)
+    return cached('rb-' + name, make)
 
 
 _base = None
@@ -204,25 +195,6 @@ def lay(f, img):
 def blur(img, s): return cv2.GaussianBlur(img, (0, 0), s)
 
 
-def mix(f, other, amt=.5, flip=False, zone=None):
-    """Borrow another head's features, keeping this one's overall tone."""
-    mine, mn, _ = rb_face(f.h.name); col, nrm, _ = rb_face(other)
-    if flip: col, nrm = col[:, ::-1].copy(), nrm[:, ::-1].copy(); nrm[..., 0] = 1 - nrm[..., 0]
-    z = skin_zone(False, False) if zone is None else zone
-    z = (z * ss(.95, .65, np.abs(FA)) * ss(.06, .04, FY) * ss(-.125, -.1, FY)).astype(np.float32)
-    sel = (z > .9) & (np.abs(FA) < .5) & (FY < -.02) & (FY > -.05)
-    col = col * (np.median(mine[sel], 0) / np.median(col[sel], 0))
-    # hair over either face stays out of it
-    feat = (np.hypot((np.abs(FX) - .034) / .03, (FY - .008) / .025) < 1) | (np.hypot(FX / .035, (FY + .055) / .03) < 1)
-    L0 = lum(np.median(mine[sel], 0))
-    hair = ((lum(col) < L0 * .6) | (lum(mine) < L0 * .6)) & ~feat
-    hair = cv2.dilate(hair.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
-    z = z * blur((~hair).astype(np.float32), 5) * amt
-    c, ok = lay(f, col); n, _ = lay(f, nrm); w, _ = lay(f, z); w = (w * ok)[..., None]
-    f.head.tex[..., :3] = np.clip(f.head.tex[..., :3] * (1 - w) + c * w, 0, 1)
-    f.head.nrm = f.head.nrm * (1 - w) + n * w
-
-
 def age(f, amt=1.0, race='asian', alt=False):
     """Lines, hollows and mottling of an older skin."""
     sex = 'female' if f.female else 'male'
@@ -279,18 +251,6 @@ def hairmask(f):
     return f._hm
 
 
-def untie(f):
-    """Take the bright band off a bun."""
-    P, N, R = f.head.g(); c = f.head.tex[..., :3]; S = c.shape[0]
-    vv, uu = np.mgrid[0:S, 0:S] / S
-    m = (vv < .12) & (c[..., 0] > .3) & (c[..., 2] < c[..., 0] * .55) & (c[..., 1] > c[..., 0] * .65)
-    m = cv2.dilate(m.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
-    m &= vv < .13
-    if m.any():
-        L = lum(c); f.head.tex[m, :3] = np.float32([.1, .085, .08]) * (L[m] / (L[m].mean() + 1e-3))[:, None]
-        f._hm = np.maximum(hairmask(f), m.astype(np.float32))
-
-
 def strands_on(f):
     """Fine strands over the head, running back from the brow toward the nape or the bun."""
     import tailor
@@ -322,6 +282,9 @@ def hair(f, col, amt=1.0, grey=0.0):
         a = np.clip(amt * (1 - grey * .35) - grey * .2 * n, 0, 1)[..., None]
         new = col * tone_[..., None]
         if cover is None: a = a * m[..., None]; return np.clip(c * (1 - a) + new * a, 0, 1)
+        if lum(col) < med - .02:  # darkening: lay the new colour straight over, keeping more of the strands
+            new = col * (rel ** 2 * (1 + .1 * n))[..., None]
+            a = a * cover[..., None]; return np.clip(c * (1 - a) + new * a, 0, 1)
         # along the hairline each texel mixes hair and skin: swap only the hair's share
         base = np.minimum(c, np.median(c[sel], 0) * 1.3)
         return np.clip(c + (new - base) * a * cover[..., None], 0, 1)
@@ -330,13 +293,15 @@ def hair(f, col, amt=1.0, grey=0.0):
     c = f.head.tex[..., :3]; L = lum(c); L0 = lum(f.skin0) * .85
     if (m > .5).any():
         Lh = np.median(L[m > .5])
-        share = np.clip((L0 - L) / max(L0 - Lh * 1.6, .05), 0, 1) ** 1.5
-        near = blur(cv2.dilate(m, np.ones((k, k), np.uint8)), k / 3)
-        deep = blur(cv2.erode((m > .5).astype(np.uint8), np.ones((k, k), np.uint8)).astype(np.float32), k / 2)
-        cls = skin.raster(f.head, skin.pieces(f))
-        cover = np.where(cls == skin.HAIR, 1., np.where(cls == skin.SKIN, np.maximum(share * near, deep), 0.)).astype(np.float32)
-        # grey hair thins toward its edge
-        cover = cover * (.7 + .3 * blur(deep, k * 1.5))
+        if lum(col) < Lh: cover = np.clip(m * 1.3, 0, 1)
+        else:
+            share = np.clip((L0 - L) / max(L0 - Lh * 1.6, .05), 0, 1) ** 1.5
+            near = blur(cv2.dilate(m, np.ones((k, k), np.uint8)), k / 3)
+            deep = blur(cv2.erode((m > .5).astype(np.uint8), np.ones((k, k), np.uint8)).astype(np.float32), k / 2)
+            cls = skin.raster(f.head, skin.pieces(f))
+            cover = np.where(cls == skin.HAIR, 1., np.where(cls == skin.SKIN, np.maximum(share * near, deep), 0.)).astype(np.float32)
+            # grey hair thins toward its edge
+            cover = cover * (.7 + .3 * blur(deep, k * 1.5))
         f.head.tex[..., :3] = recolour(c, m, n, cover)
     f.bump(n * m * .3, .8, f.head)
     if f.hair is not None:
@@ -452,50 +417,6 @@ def move(f, F):
         for j in range(3): np.add.at(N, t[:, j], fn)
         return norm(N)
     h.N = norm(h.N + (wn(U + D) - wn(U))[inv]); h.V = h.V + F
-
-
-def graft(f, other, amt=1.0, flip=False, top=.04, brows=None):
-    """Take on another head's face, in shape as well as in skin, keeping this head's hair.
-    Lets faces that came under a cap be worn bareheaded."""
-    mine, mn, Z0 = rb_face(f.h.name); col, nrm, Z1 = rb_face(other, True)
-    if flip: col, nrm, Z1 = col[:, ::-1].copy(), nrm[:, ::-1].copy(), Z1[:, ::-1].copy(); nrm[..., 0] = 1 - nrm[..., 0]
-    z = (ss(.95, .7, np.abs(FA)) * ss(top + .012, top - .008, FY) * ss(-.125, -.105, FY) * (Z0 > 0) * (Z1 > 0)).astype(np.float32)
-    sel = (z > .9) & (np.abs(FA) < .5) & (FY < -.02) & (FY > -.05)
-    m0, m1 = np.median(mine[sel], 0), np.median(col[sel], 0)
-    # the rest of this head takes the borrowed tone
-    gain = 1 + (m1 / m0 - 1) * amt
-    S = f.head.tex.shape[0]; vv, uu = np.mgrid[0:S, 0:S] / S
-    keep = ((~inner(uu, vv)) * (1 - hairmask(f)))[..., None]
-    f.head.tex[..., :3] = np.clip(f.head.tex[..., :3] * (1 + (gain - 1) * keep), 0, 1)
-    bm = f.skinmask()[..., None]; f.body.tex[..., :3] = np.clip(f.body.tex[..., :3] * (1 + (gain - 1) * bm), 0, 1)
-    f.skin0 = f.skin0 * gain
-    L0 = lum(m0); feat = (np.hypot((np.abs(FX) - .034) / .03, (FY - .008) / .025) < 1) | (np.hypot(FX / .035, (FY + .055) / .03) < 1)
-    hairm = cv2.dilate((((lum(mine) < L0 * .6) | (lum(col) < lum(m1) * .55)) & ~feat).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
-    w = z * blur((~hairm).astype(np.float32), 5) * amt
-    # heavy brows borrowed from under a cap's shadow are thinned
-    brows = (.55 if other == 'Pilot_Male_01' else 0.) if brows is None else brows
-    if brows:
-        bz = ss(1.3, .8, np.hypot((np.abs(FX) - .036) / .03, (FY - .02) / .012))
-        thin = cv2.dilate(col, np.ones((5, 3), np.uint8))
-        thin = thin + (m1 - thin) * .3
-        col = col * (1 - (bz * brows)[..., None]) + thin * (bz * brows)[..., None]
-    c, ok = lay(f, col); n, _ = lay(f, nrm); ww, _ = lay(f, w); ww = (ww * ok)[..., None]
-    f.head.tex[..., :3] = np.clip(f.head.tex[..., :3] * (1 - ww) + c * ww, 0, 1)
-    f.head.nrm = f.head.nrm * (1 - ww) + n * ww
-    # shape: push the surface out or in to meet the other face, gently around the eyes
-    ok2 = ((Z0 > 0) & (Z1 > 0)).astype(np.float32)
-    d = np.clip(Z1 - Z0, -.012, .012) * ok2
-    d = blur(d, 5) / (blur(ok2, 5) + 1e-3)
-    eye = ss(.7, 1.6, np.hypot((np.abs(FX) - .034) / .022, FY / .013))
-    d = (d * blur(z, 6) * (.35 + .65 * eye) * amt).astype(np.float32)
-    o, m = rb_frame(f.J); h = f.head
-    u, v, r = frame(h.V0, o, m)
-    at = lambda img: cv2.remap(img, u.astype(np.float32)[None], v.astype(np.float32)[None], cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)[0]
-    Q = h.V0 - o; rad = np.stack([Q[:, 0], 0 * Q[:, 0], Q[:, 2] + AXIS], 1); rad = norm(rad)
-    F = rad * (at(d) * ss(.03, .012, at(Z0) - r))[:, None]
-    inv, A = adjacency(h.V0, h.T); D = F_u(F, inv, A.shape[0])
-    for _ in range(4): D = .5 * D + .5 * (A @ D)
-    move(f, D[inv])
 
 
 def lineage(f, frm='caucasian', to='asian', amt=1.0, age_='child'):

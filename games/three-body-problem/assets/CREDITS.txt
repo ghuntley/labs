@@ -21,6 +21,9 @@ from a written description with Qwen3-TTS VoiceDesign by the Qwen team
 (Apache License 2.0). No real person's voice was cloned.
 
 CHARACTERS AND MOTION CAPTURE
+Faces are of invented people, generated for this game and fitted to the
+heads below with landmarks from MediaPipe (Apache License 2.0).
+
 Microsoft Rocketbox Avatar Library
 https://github.com/microsoft/Microsoft-Rocketbox
 Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
@@ -28,8 +31,7 @@ Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
 MakeHuman base mesh, shape targets and system skins, from the MPFB 2 data
 and the MakeHuman system assets
 (https://static.makehumancommunity.org, https://github.com/makehumancommunity/mpfb2).
-Community skin onlytheghosts_old_eurasian_female by OnlyTheGhosts, from the
-MakeHuman skins01 pack. CC0 1.0 Universal.
+CC0 1.0 Universal.
 
 ANIMATION
 Universal Animation Library and Universal Animation Library 2 by Quaternius

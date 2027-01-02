@@ -126,6 +126,6 @@ if (kEye > 0.5) {
   texelColor = textureGrad(map, vMapUv + off * uIris.zw, du1 * uIris.zw, du2 * uIris.zw);
   kIrisN = normalize(Ng - (Tq * q.x + Bq * q.y) * 0.7 * (1.0 - smoothstep(0.9, 1.2, r)));
   // shade from the lids and the corners
-  kOcc = 0.85 * mix(0.2, 1.0, smoothstep(1.2, -0.1, -q.y)) * mix(1.0, 0.4, smoothstep(1.0, 2.4, abs(q.x))) * mix(1.0, 0.7, smoothstep(0.7, 1.6, q.y));
+  kOcc = 0.95 * mix(0.35, 1.0, smoothstep(1.3, 0.1, -q.y)) * mix(1.0, 0.55, smoothstep(1.2, 2.6, abs(q.x))) * mix(1.0, 0.7, smoothstep(0.7, 1.6, q.y));
 }
 diffuseColor *= texelColor;`;

@@ -18,7 +18,7 @@ const bones = pack('anim.bin').meta.bones;
 // Triangle budgets, finest first. js/gfx/crowd.js picks three of these for each quality tier.
 const LEVELS = [2200, 1100, 520, 260];
 // Every body's texture is laid out alike (figure.py): clothes on the left, the face beside them, hair and trimmings around that.
-const region = (u, v) => (v > 1 ? 2 : u < 0.5 ? 0 : u < 0.875 && v < 0.75 ? 1 : 2);
+const region = (u, v, ff) => (v > 1 ? 2 : u < 0.5 ? (ff ? 1 : 0) : u < 0.875 && v < 0.75 ? (ff ? 0 : 1) : 2);
 
 function pieces(T, pos, cut) {
   const id = new Map(), par = [], key = v => `${Math.round(pos[v * 3] * 500)},${Math.round(pos[v * 3 + 1] * 500)},${Math.round(pos[v * 3 + 2] * 500)}`;
@@ -43,7 +43,7 @@ function levels(name) {
   const R = [[], [], []];
   for (let i = 0; i < idx.length; i += 3) {
     const a = idx[i], b = idx[i + 1], c = idx[i + 2];
-    R[region((uv[a * 2] + uv[b * 2] + uv[c * 2]) / 3, (uv[a * 2 + 1] + uv[b * 2 + 1] + uv[c * 2 + 1]) / 3 * ah)].push(a, b, c);
+    R[region((uv[a * 2] + uv[b * 2] + uv[c * 2]) / 3, (uv[a * 2 + 1] + uv[b * 2 + 1] + uv[c * 2 + 1]) / 3 * ah, pk.meta.ff)].push(a, b, c);
   }
   const gear = pieces(R[2], pos, (a, b, c) => alpha(a) < 128 || alpha(b) < 128 || alpha(c) < 128).filter(p => p.size > 0.05);
   const total = gear.reduce((s, p) => s + p.size, 0) || 1, gs = gear.length ? Math.min(0.25, 0.08 + total * 0.12) : 0;

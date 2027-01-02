@@ -101,6 +101,7 @@ def finish(f):
     h.rough[cls == HAIR] = .7
     # relief
     bump = (fine * .6 + mid * (.25 + .2 * old)) * sk
+    if hasattr(f, 'worn'): bump = bump * (1 - .6 * f.worn)
     f.bump(bump, 1.0 * S / 768, h)
     # a touch of clarity and uneven warmth in the skin
     import tailor
@@ -114,10 +115,10 @@ def finish(f):
     mo = cls == MOUTH
     if mo.any():
         zf = np.percentile(Q[mo][:, 2], 97)
-        deep = ss(zf - .004, zf - .04, Q[..., 2])
-        tooth = ss(.35, .55, L) * ss(.25, .1, c[..., 0] - c[..., 2])
-        mc = c * (1 - .25 * tooth)[..., None] * np.float32([1, .97, .92])
-        mc = mc * (1 - .8 * deep)[..., None]
+        deep = ss(zf - .008, zf - .045, Q[..., 2])
+        tooth = ss(.3, .45, L) * ss(.3, .18, c[..., 0] - c[..., 2])
+        mc = c * 1.15 * (1 - tooth)[..., None] + (np.float32([.74, .69, .62]) * np.clip(L / .5, .7, 1.15)[..., None]) * tooth[..., None]
+        mc = mc * (1 - .6 * deep)[..., None]
         c = np.where(mo[..., None], mc, c); h.rough[mo] = .4
     h.tex[..., :3] = np.clip(c, 0, 1)
     if (cls == EYE).any(): eye(f, cls == EYE)
@@ -141,10 +142,11 @@ def eye(f, m):
     if np.hypot(cx - EYE_C[0], cy - EYE_C[1]) > .008: cx, cy = EYE_C
     f.eye_c = (cx, cy)
     r = np.hypot(u - cx, v - cy); a = np.arctan2(v - cy, u - cx)
-    IR = .022
+    IR = f.eye_r = .0205 if hasattr(f, 'worn') else .022
     ring = m & (r > IR * .5) & (r < IR * .85)
     col = np.median(c[ring], 0) if ring.any() else np.array([.3, .2, .12])
-    col = col / max(lum(col), .05) * np.clip(lum(col), .16, .3)
+    if getattr(f, 'iris', None) is not None: col = np.asarray(f.iris)
+    col = col / max(lum(col), .05) * np.clip(lum(col), .17, .3)
     rng = np.random.default_rng(5)
     def fib(n, s):
         t = blur(rng.standard_normal((1, n)).astype(np.float32), s)[0]; t /= t.std() + 1e-6
