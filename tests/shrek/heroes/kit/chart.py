@@ -100,10 +100,29 @@ def arap(v, f, uv, pin_u, it=8):
     return uv
 
 
+def free_map(v, f, M, seg, seam):
+    """Conformal layout with a free, curved midline, for long snouts. The front of the mouth seam sits at the
+    origin and the seam runs along +u."""
+    tree = cKDTree(v); S = np.asarray(seam, float)
+    k0 = int(np.argmin(np.linalg.norm(v[M] - S[0], axis=1))); i0 = int(M[k0]); i1 = int(tree.query(S[-1])[1])
+    L = np.linalg.norm(v[i1] - v[i0])
+    uv = lscm(v, f, {i0: (0.0, 0.0), i1: (float(L), 0.0)})
+    # true scale
+    e = np.unique(geo.edges_of(f), axis=0)
+    uv *= np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1).sum() / np.linalg.norm(uv[e[:, 0]] - uv[e[:, 1]], axis=1).sum()
+    # relax freely
+    uv = arap(v, f, uv, [], 10)
+    uv -= uv[i0]
+    d = uv[i1]; ang = -math.atan2(d[1], d[0]); c, s = math.cos(ang), math.sin(ang)
+    uv = uv @ np.array([[c, s], [-s, c]])
+    if uv[M[-1], 1] < uv[M[0], 1]: uv[:, 1] *= -1
+    return uv
+
+
 class Chart:
     """base: half mesh (x >= 0). seeds: 3D points the chart must cover. margin: geodesic reach round them."""
 
-    def __init__(self, sc, base_v, base_f, seeds, margin, up=(0, 1, 0), select=None, limit=None):
+    def __init__(self, sc, base_v, base_f, seeds, margin, up=(0, 1, 0), select=None, limit=None, free=None):
         self.sc = sc; v, f = base_v, base_f
         G = graph(v, f); tree = cKDTree(v)
         src = np.unique(tree.query(np.asarray(seeds))[1])
@@ -131,6 +150,11 @@ class Chart:
         chain = np.concatenate([[L[run - 1]], outer, [L[0]]])
         if chain[0] != top: chain = chain[::-1]
         self.mid, self.outer = M, chain          # mid bottom->top, outer top->bottom
+        self.free = free is not None
+        if self.free:
+            self.flipped = False; self.uv = free_map(self.v, self.f, M, seg, free); self._prep()
+            self.curve = self.uv[M]; self.arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(self.curve, axis=0), axis=1))])
+            return
         pins = {int(i): (0.0, None) for i in M}; pins[int(bot)] = (0.0, 0.0); pins[int(top)] = (0.0, float(seg[-1]))
         uv = lscm(self.v, self.f, pins)
         if uv[:, 0].mean() < 0:
@@ -171,6 +195,13 @@ class Chart:
             if not len(bad): break
             fm = fm | np.isin(f, bad).any(1)
         return fm
+
+    def along(self, s):
+        """Point on the curved midline at arc length s."""
+        s = np.asarray(s, float); return np.stack([np.interp(s, self.arc, self.curve[:, 0]), np.interp(s, self.arc, self.curve[:, 1])], -1)
+
+    def arc_of(self, p3):
+        d = np.linalg.norm(self.v[self.mid] - p3, axis=1); return float(self.arc[np.argmin(d)])
 
     def _prep(self):
         self.c2 = self.uv[self.f].mean(1); self.t2 = cKDTree(self.c2)

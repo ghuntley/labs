@@ -1,7 +1,7 @@
 // The shared Figure: loads cast models, builds skeletons and skinned meshes, and runs face, motion and effects.
 import * as THREE from '../../vendor/three.module.min.js';
 import { readGlb } from './glb.js';
-import { bodyMaterial, figureUniforms, loadDetail, loadCards, sharedUniforms } from './material.js';
+import { bodyMaterial, CLASS_NAMES, figureUniforms, loadDetail, loadCards, sharedUniforms } from './material.js';
 import { eyeMaterial } from './eye.js';
 import { FaceDriver, Morpher } from './face.js';
 import { Secondary } from './motion.js';
@@ -175,9 +175,10 @@ export class Figure {
       if (morph) { mesh.userData.own = true; this.morphers.push(new Morpher(p, g)); for (const k in p.shapes) shapes.add(k); }
       this.meshes.push(mesh);
     }
+    if (M.fur && lvl >= 2) this.addFur(M.fur, lvl, { classes: { ...M.classes, ...def.classes }, atlas: m.atlas });
     const eyes = ['eyeL', 'eyeR'].map(n => this.bones[n]).filter(Boolean);
     this.eyeSpots = eyes.map(b => ({ p: b.position.clone(), r: M.eyeR || this.headR * 0.12 }));
-    this.face = new FaceDriver({ shapes, eyes, head: this.bones.head, seed: hash(this.id + this.seed), over: def.faces, gain: def.faceGain ?? M.faceGain, rest: def.rest || M.rest, eyeMax: M.eyeMax, mouthGain: def.mouthGain ?? M.mouthGain });
+    this.face = new FaceDriver({ shapes, eyes, head: this.bones.head, seed: hash(this.id + this.seed), over: def.faces, visemes: def.visemes, gain: def.faceGain ?? M.faceGain, rest: def.rest || M.rest, eyeMax: M.eyeMax, mouthGain: def.mouthGain ?? M.mouthGain });
     this.motion2 = new Secondary(M, this.bones, this.J);
     this.ears = (M.ears || []).filter(e => this.bones[e.bone]).map(e => ({ ...e, b: this.bones[e.bone], chain: this.motion2.byName[e.bone], v: 0, tw: 0, next: 2 + Math.random() * 6 }));
     for (const [n, s] of Object.entries(this.sockets)) this.place(n, s);
@@ -186,6 +187,30 @@ export class Figure {
     this.hooks = this.hooks || [];
     const Qd = this.queue; if (Qd.face) this.face.setFace(Qd.face); if (Qd.mouth) this.face.setMouth(...Qd.mouth); if (Qd.gaze) this.face.setGaze(Qd.gaze);
     this.applyDetail(this.pickDetail(0));
+  }
+
+  // Short fur as stacked shells over the furred triangles of the skin. Fewer shells on lower tiers.
+  addFur(fur, lvl, o) {
+    const n = lvl >= 4 ? 12 : lvl === 3 ? 8 : 4, furClass = CLASS_NAMES.indexOf('fur');
+    const mats = Array.from({ length: n }, (_, i) => { const mat = bodyMaterial(this.R, this.U, { ...o, shell: fur }); mat.userData.shell.x = (i + 1) / n; this.mats.push(mat); return mat; });
+    this.shells = [];
+    for (const mesh of this.meshes) {
+      const p = mesh.userData.part; if (!fur.parts.includes(p.name)) continue;
+      const g = new THREE.BufferGeometry();
+      for (const k in mesh.geometry.attributes) g.setAttribute(k, mesh.geometry.attributes[k]);
+      if (!p.furIndex) {
+        const [s0, c0] = p.lods[Math.min(fur.lod ?? 1, p.lods.length - 1)], I = p.index, S = p.surf, keep = [];
+        const on = i => (S[i * 4] & 63) === furClass && S[i * 4 + 1] > 10;
+        for (let i = s0; i < s0 + c0; i += 3) if (on(I[i]) || on(I[i + 1]) || on(I[i + 2])) keep.push(I[i], I[i + 1], I[i + 2]);
+        p.furIndex = new THREE.BufferAttribute(new I.constructor(keep), 1);
+      }
+      g.setIndex(p.furIndex); g.boundingSphere = p.geo.boundingSphere; g.boundingBox = p.geo.boundingBox;
+      for (let i = 1; i <= n; i++) {
+        const sh = new THREE.SkinnedMesh(g, mats[i - 1]);
+        sh.bind(this.skeleton, new THREE.Matrix4()); sh.boundingSphere = mesh.boundingSphere; sh.castShadow = false; sh.receiveShadow = mesh.receiveShadow; sh.renderOrder = i;
+        this.inner.add(sh); this.shells.push(sh);
+      }
+    }
   }
 
   // ---- sockets
@@ -229,6 +254,7 @@ export class Figure {
       if (m.userData.own) m.geometry.setDrawRange(r[0], r[1]); else m.geometry = lodGeometry(p, n);
       if (p.near) m.visible = n === 0;
     }
+    if (this.shells) for (const s of this.shells) s.visible = n === 0;
   }
 
   update(dt, ctx = {}) {

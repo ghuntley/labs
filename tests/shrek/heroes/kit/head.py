@@ -72,7 +72,7 @@ class Head:
     base: optional (v, f) full mesh to graft onto; otherwise one is made from sc."""
 
     def __init__(self, sc, eye, mouth, size, res=1.0, ne=None, nm=None, rings=None, lm=None, density=1.0, extra=(),
-                 margin=None, base=None, cell=None, select=None, limit=None, up=(0, 1, 0), tris=None, front=(0, 0, 1)):
+                 margin=None, base=None, cell=None, select=None, limit=None, up=(0, 1, 0), tris=None, front=(0, 0, 1), free=False):
         self.sc, self.eye, self.mouth, self.size, self.res = sc, eye, mouth, size, res
         self.ne = ne or max(12, int(round(28 * res / 4)) * 4)
         self.nm = nm or max(8, int(round(14 * res / 2)) * 2)       # segments per half lip
@@ -90,9 +90,11 @@ class Head:
         seeds = [ec] + [sc.proj(E.c + (E.F[:, 0] * a + E.F[:, 1] * b + E.F[:, 2]) * E.r * 1.5, it=10) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]
         seeds += list(sc.proj(M.seam, it=10)) + [sc.proj(p, it=10) for p in self.extra] + [sc.proj(p, it=10) for k, p in self.lm.items() if np.ndim(p) and len(p) == 3]
         seeds = np.array(seeds); seeds[:, 0] = np.maximum(seeds[:, 0], 0)
+        if free: seeds = seeds[np.abs(sc.d(seeds)) < size * 0.02]       # drop seeds whose projection ran away
         top = seeds[np.argmax(seeds @ unit(up))].copy(); top[0] = 0
         mid = np.array([sc.proj(mix(top, M.seam[0], t) + self.front * size * 0.1, it=12) for t in np.linspace(0, 1, 8)]); mid[:, 0] = 0
-        self.ch = Chart(sc, bv, bf, np.concatenate([seeds, mid]), margin or size * 0.22, up, select, limit)
+        if free: mid = mid[np.abs(sc.d(mid)) < size * 0.02]
+        self.ch = Chart(sc, bv, bf, np.concatenate([seeds, mid]), margin or size * 0.22, up, select, limit, M.seam if free else None)
         self.build()
 
     # ------------------------------------------------------------ layout
@@ -109,13 +111,16 @@ class Head:
 
         fine, coarse = S * 0.026 / (self.res * self.density), S * 0.06 / (self.res * self.density)
         border2 = ch.uv[ch.outer]; border_tree = cKDTree(resample(border2, 300))
+        free = ch.free
         region = np.concatenate([border2, ch.uv[ch.mid[1:-1]]])
 
         # ---------------- mouth (half)
         m = self.nm
         seam3 = resample(spline(M.seam, per=8) if len(M.seam) > 2 else M.seam, m + 1)
         seam3 = self.sc.proj(seam3); seam3[0, 0] = 0
-        seam2 = ch.to2(seam3); seam2[0, 0] = 0
+        seam2 = ch.to2(seam3)
+        if free: s0 = ch.arc_of(seam3[0]); seam2[0] = ch.along(s0)
+        else: seam2[0, 0] = 0
         for _ in range(3): seam2[1:-1] = 0.5 * seam2[1:-1] + 0.25 * (seam2[:-2] + seam2[2:])
         self.seam3, self.seam2 = seam3, seam2
         L2 = np.linalg.norm(np.diff(seam2, axis=0), axis=1).sum(); L3 = np.linalg.norm(np.diff(seam3, axis=0), axis=1).sum()
@@ -138,6 +143,11 @@ class Head:
             ang = np.linspace(0, math.pi, 2 * nc + 1)[1:-1]
             c0 = seam2[-1]; t0, n0 = T2[-1], N2[-1]
             fan = np.array([c0 + n0 * math.cos(q) * mix(ou[-1], ol[-1], q / math.pi) + t0 * math.sin(q) * dc for q in ang])
+            if free:
+                # the first point of each lip walks along the curved midline and its neighbours follow
+                bend = (1 - sstep(0, 0.5, a))[:, None]
+                up_ = up_ + (ch.along(s0 + ou[0]) - up_[0]) * bend; lo_ = lo_ + (ch.along(s0 - ol[0]) - lo_[0]) * bend
+                return np.concatenate([up_, fan, lo_[::-1]])
             P = np.concatenate([up_, fan, lo_[::-1]])
             P[0] = (0, seam2[0, 1] + ou[0]); P[-1] = (0, seam2[0, 1] - ol[0])
             P[1:-1, 0] = np.maximum(P[1:-1, 0], 2e-3 * S)
@@ -152,7 +162,8 @@ class Head:
         # shrink the mouth patch until it sits inside the region
         for _ in range(20):
             o2 = mloop(ru, rl, rc, 0.25)
-            if inside(o2[1:-1], region).all() and border_tree.query(o2)[0].min() > fine and ch.uv[ch.mid[0], 1] < o2[-1, 1] - fine and ch.uv[ch.mid[-1], 1] > o2[0, 1] + fine: break
+            ends = (s0 - rl > fine and s0 + ru < ch.arc[-1] - fine) if free else (ch.uv[ch.mid[0], 1] < o2[-1, 1] - fine and ch.uv[ch.mid[-1], 1] > o2[0, 1] + fine)
+            if inside(o2[1:-1], region).all() and border_tree.query(o2)[0].min() > fine and ends: break
             ru, rl, rc = max(ru * 0.92, lipu * 1.5), max(rl * 0.92, lipl * 1.5), max(rc * 0.92, lipu)
         sched = []
         for i in range(nl + 1):
@@ -181,19 +192,26 @@ class Head:
         # squarish ellipse
         sq = lambda z: np.sign(z) * np.abs(z) ** 0.85
         out2 = cen + np.outer(sq(cu) * ow, ax2) + np.outer(np.where(su > 0, sq(su) * ot, sq(su) * ob), ay2)
-        full_m = np.concatenate([self.m_out2, self.m_out2[-2:0:-1] * [-1, 1]])
+        full_m = self.m_out2 if free else np.concatenate([self.m_out2, self.m_out2[-2:0:-1] * [-1, 1]])
+        if free: midtree = cKDTree(resample(ch.curve, 300))
         mtree = cKDTree(resample(full_m, 300, True))
         lim = np.ones(n)
         for _ in range(60):
             o2 = cen + (out2 - cen) * lim[:, None]
-            bad = inside(o2, full_m) | (mtree.query(o2)[0] < fine * 1.2) | (o2[:, 0] < max(fine * 0.8, S * 0.012)) | ~inside(o2, region) | (border_tree.query(o2)[0] < fine)
+            near_mid = (midtree.query(o2)[0] < fine) if free else (o2[:, 0] < max(fine * 0.8, S * 0.012))
+            bad = inside(o2, full_m) | (mtree.query(o2)[0] < fine * 1.2) | near_mid | ~inside(o2, region) | (border_tree.query(o2)[0] < fine)
             if not bad.any(): break
             lim[bad] *= 0.96
         for _ in range(4): lim = np.minimum(lim, 0.25 * np.roll(lim, 1) + 0.5 * lim + 0.25 * np.roll(lim, -1) + 0.01); lim = 0.25 * np.roll(lim, 1) + 0.5 * lim + 0.25 * np.roll(lim, -1)
         out2 = cen + (out2 - cen) * lim[:, None]
         # never inside the rim
         d_o = np.linalg.norm(out2 - cen, axis=1); d_r = np.linalg.norm(rim2 - cen, axis=1)
-        out2 = np.where((d_o < d_r * 1.25)[:, None], cen + unit(rim2 - cen) * (d_r * 1.25)[:, None], out2)
+        if free:
+            # keep each spoke pointing its own way so the loop cannot fold
+            d_o = np.maximum(d_o, d_r * 1.25)
+            for _ in range(3): d_o = np.maximum(0.25 * np.roll(d_o, 1) + 0.5 * d_o + 0.25 * np.roll(d_o, -1), d_r * 1.15)
+            out2 = cen + unit(out2 - cen) * d_o[:, None]
+        else: out2 = np.where((d_o < d_r * 1.25)[:, None], cen + unit(rim2 - cen) * (d_r * 1.25)[:, None], out2)
         out3 = ch.to3(out2)
 
         prev = None; erings = []
@@ -239,6 +257,10 @@ class Head:
         spacing = lambda P: fine + (coarse - fine) * sstep(0, fall, ftree.query(P)[0])
 
         def adaptive(y0, y1):
+            if free:
+                ss = np.linspace(y0, y1, 200); P = ch.along(ss); s = spacing(P)
+                cnt = np.concatenate([[0], np.cumsum(np.abs(np.diff(ss)) / s[1:])]); k = max(1, int(round(cnt[-1])))
+                return ch.along(np.interp(np.linspace(0, cnt[-1], k + 1), cnt, ss))[1:-1]
             ys = np.linspace(y0, y1, 200); P = np.stack([np.zeros(200), ys], 1); s = spacing(P)
             cnt = np.concatenate([[0], np.cumsum(np.abs(np.diff(ys)) / s[1:])]); k = max(1, int(round(cnt[-1])))
             return np.stack([np.zeros(k + 1), np.interp(np.linspace(0, cnt[-1], k + 1), cnt, ys)], 1)[1:-1]
@@ -247,11 +269,14 @@ class Head:
             p = np.asarray(p).reshape(-1, 2)
             if p3 is None:
                 p3 = ch.to3(p)
-                if len(p): p3[p[:, 0] == 0, 0] = 0
+                if len(p): p3[(p[:, 0] == 0) | (free and fx == 1.0), 0] = 0
             return add(p, p3, 0, 0, 0, 0, fx)
         ie = addfill(border2, ch.v[ch.outer], 1.0)
-        it = addfill(adaptive(border2[0, 1], V2[mrings[-1][0]][1]), fx=1.0)
-        ib = addfill(adaptive(V2[mrings[-1][-1]][1], border2[-1, 1]), fx=1.0)
+        if free:
+            it = addfill(adaptive(ch.arc[-1], s0 + ru), fx=1.0); ib = addfill(adaptive(s0 - rl, 0.0), fx=1.0)
+        else:
+            it = addfill(adaptive(border2[0, 1], V2[mrings[-1][0]][1]), fx=1.0)
+            ib = addfill(adaptive(V2[mrings[-1][-1]][1], border2[-1, 1]), fx=1.0)
         outer = np.concatenate([ie[:1], it, mrings[-1], ib, ie[::-1][:-1]]).astype(int)
         O2 = np.array([V2[i] for i in outer]); H2 = np.array([V2[i] for i in erings[-1]])
         ifill = addfill(fill2d(O2, [H2], spacing, seed=3))
@@ -269,7 +294,10 @@ class Head:
         F[cw] = F[cw][:, ::-1]
 
         Madj = adjacency(len(V3), F); free = fixed < 1
-        onmid = V2[:, 0] == 0; V3[onmid, 0] = 0
+        onmid = V2[:, 0] == 0
+        if ch.free:
+            onmid = np.zeros(len(V2), bool); onmid[np.concatenate([it, ib, [ie[0], ie[-1]]] + [r[[0, -1]] for r in mrings]).astype(int)] = True
+        V3[onmid, 0] = 0
         for _ in range(6):
             V3n = smooth(V3, Madj, 1, 0.5, fixed)
             V3[free] = self.sc.proj(V3n[free], it=3, step=S * 0.02)
@@ -367,6 +395,21 @@ class Head:
         r4 = mix(r3 + inward * alen * 0.3, ell(o0 + inward * (aset + alen * 0.95), aw * 0.95, ah * 0.95), 0.6)
         r5 = ell(backc, aw * 0.55, ah * 0.6)
         seq = [(0.15, r1), (0.4, r2), (0.6, r3), (0.8, r4), (1.0, r5)]
+        if 'gape' in M.kw:
+            # long snouts: the cavity follows the lips inward, then closes over the palate and floor
+            ins, hu, hl = M.kw['gape']
+            hn = unit(sn - np.outer(sn @ upv, upv)); hn[0] = -inward
+            for _ in range(4): hn[1:-1] = unit(hn[:-2] + hn[1:-1] * 2 + hn[2:])
+            hn = hn[ai]; base = seam[ai]
+            hh = np.where(sd > 0, hu, hl) * (1 - 0.8 * sstep(0.6, 1.0, cs)) * sd
+            w1 = base - hn * ins
+            mid_ = base * [0, 1, 1] + inward * ins * (1 - cs)[:, None]
+            r1 = base - hn * ins * 0.45 - np.outer(sd * thick * seal, upv)
+            r2 = w1 + np.outer(hh * 0.7, upv)
+            r3 = mix(w1, mid_, 0.45) + np.outer(hh, upv)
+            r4 = mix(mix(w1, mid_, 0.8) + inward * sl * 0.25, ell(backc - inward * sl * 0.15, aw * 0.8, (hu + hl) * 0.5), 0.6)
+            r5 = ell(backc, aw * 0.5, (hu + hl) * 0.35)
+            seq = [(0.15, r1), (0.4, r2), (0.6, r3), (0.8, r4), (1.0, r5)]
         if self.res < 0.6: seq = [(0.15, r1), (0.5, r3), (1.0, r5)]
         prev = m0; prevf = F; self.brings = []
         for t, p in seq:
