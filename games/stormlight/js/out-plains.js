@@ -56,13 +56,13 @@ function plate(A, S, Pl, top, { step, rings, K, wobble, round, home, k = 1, dept
 export async function tableland(O, { top = 0, main = true, floor = {}, paint } = {}) {
   const { W, L, R } = O, hi = O.hi, q = hi ? 1 : 1.6;
   const fm = main ? floorMat('ground', 'cracked', paint, { ca: [0.95, 0.93, 0.92], cb: [0.6, 0.58, 0.58], rough: 1.3, stain: [0.72, 0.66, 0.62], ...floor }) : null;
-  const [gm, lm, cm] = await Promise.all([fm, landMat({ a: 'ground', b: 'cracked', ca: floor.ca || [0.95, 0.93, 0.92], cb: floor.cb || [0.6, 0.58, 0.58], ...ROCK, tile: 6, rtile: 14, big: true, fog: 0.9, slope: [0.5, 0.7] }),
+  const [gm, lm, cm] = await Promise.all([fm, landMat({ a: 'ground', b: 'cracked', ca: floor.ca || [0.95, 0.93, 0.92], cb: floor.cb || [0.6, 0.58, 0.58], ...ROCK, tile: main ? 6 : 12, rtile: 14, big: true, fog: main ? 0.9 : 1.1, slope: [0.5, 0.7], ...(main ? {} : { air: 3, cb: [0.62, 0.6, 0.56] }) }),
     landMat({ solid: true, ...ROCK, rtile: 14, slope: [2, 3], deep: [top, 62, main ? 12 : 16], top: [0.07, 0.08, 0.03], topK: 0.5 })]);
   const reach = main ? (hi ? 700 : 550) : hi ? 1000 : 800;
   const F = fracture(L.seed + (main ? 0 : 50), main ? { home: L.hx + 3, size: 78, reach, gap: 10 } : { size: 95, reach, gap: 14, grow: 1 });
   const A = new Acc(), S = new Acc();
   for (const Pl of F.plates) {
-    const near = Pl.d < (main ? 170 : 300), y = Pl.home ? 0 : top + R.range(-1.5, 1.5) + (Pl.d > 300 ? R.range(-3, 5) : 0), k = R() < 0.3 ? 0.4 : R.range(0.8, 1.8);
+    const near = Pl.d < (main ? 170 : 300), y = Pl.home ? 0 : top + R.range(-1.5, 1.5) + (Pl.d > 300 ? R.range(-3, 5) : 0), k = (R() < 0.3 ? 0.4 : R.range(0.8, 1.8)) * (main ? 1 : 1.5);
     const g = Pl.home ? plate(A, S, Pl, 0, { step: 1.6 * q, rings: hi ? 18 : 10, wobble: 1.2, round: 10, home: true, keep: L.hx + 1.5 })
       : plate(A, S, Pl, y, { step: (near ? 3 : 8 + Pl.d / 60) * q, rings: near ? (hi ? 12 : 7) : 4, K: near ? (hi ? 9 : 5) : 3, wobble: 3, round: near ? 9 : 14, tone: R.range(0.88, 1.06), k });
     Object.assign(Pl, { y, E: g.E, N: g.N, hAt: g.hAt, near });
@@ -90,7 +90,7 @@ export async function tableland(O, { top = 0, main = true, floor = {}, paint } =
   return F;
 }
 
-const onPlate = (R, Pl, lo = 0.1, hi = 0.85) => { const i = Math.floor(R() * Pl.E.length), [ex, ez] = Pl.E[i], f = R.range(lo, hi), x = lerp(Pl.x, ex, f), z = lerp(Pl.z, ez, f); return [x, Pl.hAt(x, z, (1 - f) * Math.hypot(ex - Pl.x, ez - Pl.z)), z]; };
+export const onPlate = (R, Pl, lo = 0.1, hi = 0.85) => { const i = Math.floor(R() * Pl.E.length), [ex, ez] = Pl.E[i], f = R.range(lo, hi), x = lerp(Pl.x, ex, f), z = lerp(Pl.z, ez, f); return [x, Pl.hAt(x, z, (1 - f) * Math.hypot(ex - Pl.x, ez - Pl.z)), z]; };
 
 /** Worn stubs that were walls once, half swallowed by crem. */
 function oldWorks(O, g, R, s = 1) {

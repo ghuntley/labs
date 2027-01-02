@@ -29,5 +29,9 @@
 ["v-land", "sky/land", "day", "view", {"d": 14, "h": 20, "ly": -5}],
 ["v-coast", "shore", "day", "view", {"d": 14, "h": 4, "ly": 2, "a": 2.94}],
 ["v-lumber", "warcamp/lumber", "day", "view", {"d": 14, "h": 5, "ly": 2}],
-["v-siege", "battlefield/siege", "day", "view", {"d": 14, "h": 5, "ly": 4}]
+["v-siege", "battlefield/siege", "day", "view", {"d": 14, "h": 5, "ly": 4}],
+["v-tower", "sky/urithiru", "day", "view", {"d": 14, "h": 20, "ly": 21, "a": 2.25}],
+["v-valley", "sky/land", "day", "view", {"d": 14, "h": 20, "ly": 13, "a": 2.7}],
+["v-sea", "sky/sea", "day", "view", {"d": 14, "h": 20, "ly": 14, "a": 2.5}],
+["v-lake", "shore/lake", "day", "view", {"d": 14, "h": 4, "ly": 2, "a": 2.94}]
 ]

@@ -99,10 +99,10 @@ export async function landMat(o = {}) {
     uQ: { value: new THREE.Vector4(o.strata ?? 1, o.fog ?? 1, o.snow ? o.snow[0] : 1e5, o.snow ? o.snow[1] : 0) },
     uD: { value: new THREE.Vector4(o.deep ? o.deep[0] : 0, o.deep ? o.deep[1] : 0, o.deep ? o.deep[2] ?? 12 : 0, o.bump ?? 1) },
     uHaze: { value: new THREE.Vector4(o.haze?.[0] ?? 0, o.haze?.[1] ?? 60, o.haze?.[2] ?? 0, o.sat ?? 1) },
-    uFields: { value: o.fields || 0 },
+    uFields: { value: o.fields || 0 }, uTime: lib.time,
   };
   m.userData.raw = true; m.userData.u = u; m.userData.tile = 1;
-  const solid = !!o.solid, fields = !!o.fields;
+  const solid = !!o.solid, fields = !!o.fields, air = !!o.air;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, LIGHT, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLW; varying vec3 vLN; varying vec2 vLM;')
@@ -114,7 +114,7 @@ export async function landMat(o = {}) {
       vLW = (mm*vec4(transformed, 1.0)).xyz; vLN = normalize(mat3(mm)*objectNormal); vLM = uv; }`);
     let fs = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vLW; varying vec3 vLN; varying vec2 vLM;
-      uniform sampler2D tA, tAN, tB, tBN, tR, tRN, tNz; uniform float uWet, uTopK, uFields; uniform vec3 uCA, uCB, uCR, uRA, uS1, uS2, uTop; uniform vec4 uP, uQ, uD, uHaze;
+      uniform sampler2D tA, tAN, tB, tBN, tR, tRN, tNz; uniform float uWet, uTopK, uFields, uTime; uniform vec3 uCA, uCB, uCR, uRA, uS1, uS2, uTop; uniform vec4 uP, uQ, uD, uHaze;
       ${LIGHT_PARS}
       vec3 lnz(vec2 p){ return texture2D(tNz, p).rgb; }
       float lh(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }`);
@@ -151,7 +151,7 @@ export async function landMat(o = {}) {
       vec3 gc = vec3(0.0), gnm = vec3(0.0); float gr = 0.95;
       if (rk < 0.99) {
         vec2 uv = wP.xz*uP.x; mat2 turn = mat2(0.8, 0.6, -0.6, 0.8)*0.19;
-        float sp = smoothstep(0.38, 0.62, vLM.x + (n2.r - 0.5)*0.8 + (n3_.r - 0.5)*0.4);
+        float sp = smoothstep(0.38, 0.62, vLM.x*${fields ? '1.25' : '1.0'} + (n2.r - 0.5)*0.8 + (n3_.r - 0.5)*0.4);
         vec3 ca = texture2D(tA, uv).rgb, cb = texture2D(tB, uv*0.8).rgb;
         vec3 na_ = texture2D(tAN, uv).rgb, nb_ = texture2D(tBN, uv*0.8).rgb;
         float fk = smoothstep(25.0, 140.0, camD);
@@ -160,19 +160,24 @@ export async function landMat(o = {}) {
         gc *= mix(vec3(1.0), mix(vec3(0.8, 0.78, 0.8), vec3(1.15, 1.1, 1.04), smoothstep(0.3, 0.7, n1.g)), 0.4 + 0.6*fk);
         vec3 nn = mix(na_, nb_, sp); gr = nn.b; vec2 an = nn.xy*2.0 - 1.0; gnm = vec3(an.x, 0.0, -an.y);
         ${fields ? `// strips of worked land, each with its own crop and furrows
-        vec2 fq = mat2(0.94, 0.34, -0.34, 0.94)*wP.xz + (n1.rg - 0.5)*60.0; vec2 cell = floor(fq/vec2(46.0, 30.0)); float hsh = lh(cell);
-        vec2 in_ = fract(fq/vec2(46.0, 30.0)); float edge = min(min(in_.x, 1.0 - in_.x)*46.0, min(in_.y, 1.0 - in_.y)*30.0);
-        float rows = 0.5 + 0.5*sin((hsh > 0.5 ? fq.x : fq.y)*2.2); rows = mix(rows, 0.5, smoothstep(150.0, 500.0, camD));
-        vec3 crop = hsh < 0.3 ? vec3(0.16, 0.17, 0.06) : hsh < 0.55 ? vec3(0.24, 0.17, 0.09) : hsh < 0.8 ? vec3(0.11, 0.13, 0.06) : vec3(0.3, 0.22, 0.13);
-        float fm = smoothstep(0.55, 0.75, vLM.x)*uFields*step(0.18, lh(cell + 7.0));
-        gc = mix(gc, crop*(0.75 + 0.5*rows)*(0.8 + 0.4*n3_.r)*mix(0.55, 1.0, smoothstep(0.5, 2.5, edge)), fm);` : ''}
+        vec2 fq = mat2(0.94, 0.34, -0.34, 0.94)*wP.xz + (n1.rg - 0.5)*12.0; vec2 big = floor(fq/vec2(90.0, 70.0)); float hb = lh(big);
+        vec2 cs = hb < 0.5 ? vec2(30.0, 14.0) : vec2(15.0, 35.0); vec2 cell = floor(fq/cs) + hb*17.0; float hsh = lh(cell);
+        vec2 in_ = fract(fq/cs); float edge = min(min(in_.x, 1.0 - in_.x)*cs.x, min(in_.y, 1.0 - in_.y)*cs.y);
+        float rows = 0.5 + 0.5*sin((hb < 0.5 ? fq.y : fq.x)*2.4); rows = mix(rows, 0.5, smoothstep(100.0, 260.0, camD));
+        vec3 crop = hsh < 0.3 ? vec3(0.13, 0.13, 0.06) : hsh < 0.55 ? vec3(0.2, 0.15, 0.09) : hsh < 0.8 ? vec3(0.1, 0.11, 0.06) : vec3(0.24, 0.19, 0.12);
+        float fm = smoothstep(0.6, 0.8, vLM.x)*uFields*step(0.25, lh(cell + 7.0));
+        gc = mix(gc, crop*(0.92 + 0.16*rows)*(0.8 + 0.4*n3_.r)*(0.85 + 0.3*n2.r)*mix(0.6, 1.0, smoothstep(0.4, 2.0, edge)), fm*0.85);` : ''}
       }
+      ${air ? `// seen from the air: mottling at every scale, and relief too fine for the mesh
+      { vec3 m1 = lnz(wP.xz*0.0061 + 0.3), m2 = lnz(wP.xz*0.043 + 0.7);
+        gc *= (0.72 + 0.56*m1.r)*(0.85 + 0.3*m2.g); gc *= mix(vec3(1.08, 1.0, 0.9), vec3(0.9, 1.0, 1.0), smoothstep(0.35, 0.65, m1.g));
+        vec2 e = vec2(0.004, 0.0), q = wP.xz*0.011; float h0 = lnz(q).r; gnm += vec3(h0 - lnz(q + e.xy).r, 0.0, h0 - lnz(q + e.yx).r)*${f(o.air)}; }` : ''}
       vec3 alb = mix(gc, rc, rk)*vColor.rgb; vec3 pert = mix(gnm, rn, rk)*uD.w; float rgh = clamp(mix(gr, rr, rk)*1.15, 0.5, 1.0);
       // growth or dust settled on ledges
       float ledge = smoothstep(0.55, 0.85, gW.y + pert.y*0.3 + (n2.b - 0.5)*0.5 + (n3_.g - 0.5)*0.3)*uTopK;
       alb = mix(alb, uTop*(0.6 + 0.8*n3_.r)*(0.7 + 0.6*n2.r), ledge);
       // snow lies on the gentler high ground
-      float snw = uQ.w*smoothstep(uQ.z - 40.0, uQ.z + 60.0, wP.y + (n1.b - 0.5)*120.0 + (n2.r - 0.5)*50.0)*smoothstep(0.35, 0.7, gW.y + (n2.g - 0.5)*0.5 + pert.y*0.4);
+      float snw = uQ.w*smoothstep(uQ.z - 40.0, uQ.z + 60.0, wP.y + (n1.b - 0.5)*120.0 + (n2.r - 0.5)*50.0)*smoothstep(${f(0.35 - (o.snow?.[2] || 0))}, ${f(0.7 - (o.snow?.[2] || 0))}, gW.y + (n2.g - 0.5)*0.5 + pert.y*0.4);
       alb = mix(alb, vec3(0.72, 0.76, 0.84)*(0.9 + 0.15*n3_.r), snw); pert *= 1.0 - snw*0.6; rgh = mix(rgh, 0.6, snw);
       float l0 = dot(alb, vec3(0.3, 0.6, 0.1)); alb = mix(vec3(l0), alb, uHaze.w);
       float wetK = uWet*(0.5 + 0.4*smoothstep(0.5, 0.9, gW.y)); alb *= 1.0 - wetK*0.35; rgh = mix(rgh, 0.35, wetK);
@@ -180,6 +185,7 @@ export async function landMat(o = {}) {
       float lao = vColor.a; vec4 fld = fieldAt(wP);
       if (uD.y > 0.0) { float below = max(uD.x - wP.y, 0.0); float reach = uD.z*uSunW.y/max(length(uSunW.xz), 0.05)*1.3 + 1.0 + (n2.r - 0.5)*5.0;
         gSunVis *= 1.0 - smoothstep(reach*0.75, reach*1.25, below); float dp = 1.0 - smoothstep(0.0, uD.y, below); lao *= 0.06 + 0.94*dp*dp; gSunVis *= dp; }
+      ${air ? 'gSunVis *= 1.0 - 0.55*smoothstep(0.52, 0.68, lnz(wP.xz*0.00045 + vec2(uTime*0.0015, 0.0)).r);' : ''}
       vec3 wN = normalize(gW + pert);`)
       .replace('#include <color_fragment>', '')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rgh;')
@@ -197,7 +203,7 @@ export async function landMat(o = {}) {
       #endif`);
     sh.fragmentShader = fs;
   };
-  m.customProgramCacheKey = () => ['land', solid, fields, hi, !!o.big, !!o.side].join();
+  m.customProgramCacheKey = () => ['land', solid, fields, hi, !!o.big, !!o.side, o.air || 0, o.snow?.[2] || 0].join();
   return m;
 }
 
@@ -378,3 +384,27 @@ export function escarp(g, path, o) {
   return g;
 }
 
+
+/** A free-standing sheet of country for the land shader, finest at (cx, cz). */
+export function sheet(O, mat, h, { size = 4000, seg = 220, warp = 1.6, cx = 0, cz = 0, tint, cover, rock, cast = false } = {}) {
+  if (!O.hi) seg = Math.round(seg * 0.6);
+  const N = seg + 1, ax = Array.from({ length: N }, (_, i) => { const u = (i / seg) * 2 - 1; return Math.sign(u) * (Math.abs(u) * 0.25 + Math.abs(u) ** (warp + 0.6) * 0.75) * size / 2; });
+  const H = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = h(cx + ax[i], cz + ax[j]);
+  const at = (i, j) => H[clamp(j, 0, seg) * N + clamp(i, 0, seg)], A = i => ax[clamp(i, 0, seg)];
+  const pos = new Float32Array(N * N * 3), nor = new Float32Array(N * N * 3), c4 = new Float32Array(N * N * 4), uv = new Float32Array(N * N * 2), idx = [], c = new THREE.Color();
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const k = j * N + i, x = cx + ax[i], z = cz + ax[j], y = H[k];
+    const dx = (at(i + 1, j) - at(i - 1, j)) / (A(i + 1) - A(i - 1)), dz = (at(i, j + 1) - at(i, j - 1)) / (A(j + 1) - A(j - 1)), l = Math.hypot(dx, 1, dz), ny = 1 / l;
+    let occ = 0; for (const s of [2, 5, 10]) { const span = (A(i + s) - A(i - s)) * 0.5 + 1e-3; occ += clamp(((at(i + s, j) + at(i - s, j) + at(i, j + s) + at(i, j - s)) / 4 - y) / span, -0.3, 0.8); }
+    pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z; nor[k * 3] = -dx / l; nor[k * 3 + 1] = ny; nor[k * 3 + 2] = -dz / l;
+    c.setRGB(1, 1, 1); tint?.(c, x, z, y, ny); c4[k * 4] = c.r; c4[k * 4 + 1] = c.g; c4[k * 4 + 2] = c.b; c4[k * 4 + 3] = clamp(1 - occ * 0.9, 0.35, 1);
+    uv[k * 2] = cover ? cover(x, z, y, ny) : 0; uv[k * 2 + 1] = rock ? rock(x, z, y, ny) : 0;
+    if (i < seg && j < seg) idx.push(k, k + N, k + 1, k + 1, k + N, k + N + 1);
+  }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G.setAttribute('color', new THREE.BufferAttribute(c4, 4)); G.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); G.setIndex(idx);
+  const m = new THREE.Mesh(G, mat); m.castShadow = cast; O.W.add(m);
+  const find = v => { let a = 0, b = seg - 1; while (a < b) { const q = (a + b + 1) >> 1; if (ax[q] <= v) a = q; else b = q - 1; } return a + clamp((v - ax[a]) / (ax[a + 1] - ax[a]), 0, 1); };
+  /** Height of the drawn surface. */
+  m.userData.h = (x, z) => { const fi = find(x - cx), fj = find(z - cz), i = Math.min(seg - 1, Math.floor(fi)), j = Math.min(seg - 1, Math.floor(fj)), u = fi - i, v = fj - j; return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), v); };
+  return m;
+}

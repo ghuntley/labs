@@ -70,7 +70,7 @@ const WILDS = {
 };
 
 export async function wilds(O) {
-  const { W, L, R, B } = O, kind = WILDS[O.kind] ? O.kind : 'wilds', K = WILDS[kind];
+  const { W, L, R } = O, kind = WILDS[O.kind] ? O.kind : 'wilds', K = WILDS[kind];
   W.style = { vol: 1.3, fog: K.fog || 0.9 };
   const rockC = K.snow ? '#6e7480' : K.shin ? '#7a7670' : '#85705c';
   await Promise.all([ready(O, { cr: rockC, top: K.snow ? [0.7, 0.74, 0.82] : K.green || [0.16, 0.13, 0.1], topK: K.snow ? 1 : K.green ? 0.7 : 0.3 }), grow(O)]);
@@ -88,14 +88,14 @@ export async function wilds(O) {
   const paint = paintFor(O, (x, z, o) => { o[0] = cover(x, z); o[1] = green && !K.shin ? (1 - ss(0.5, 2.5, way(x, z))) * 0.35 : ss(0.2, 0.6, fb(x * 0.1, z * 0.1, 2)) * 0.3; if (green) o[3] = grassy(x, z) * 0.35; });
   if (green && !K.shin) for (const s of L.solids) paint.blot(0, s.x - 1, s.z, s.r + 2.5, 0.95);
   const h = country(O, { flat: 3, rise: 50, amp: K.amp, far: K.snow ? 300 : 320, mount: K.snow ? 420 : K.shin ? 220 : 250, step: K.step || 0, f: K.shin ? 0.008 : 0.013,
-    shape: K.snow ? (x, z, y) => y * (1 - 0.85 * (1 - ss(80, 220, Math.hypot(x + 150, z + 330)))) : undefined });
+    shape: K.snow ? (x, z, y) => y * (1 - 0.9 * (1 - ss(160, 320, Math.hypot(x + 170, z + 480)))) : undefined });
   const gc = K.shin || K.lush;
   await layLand(O, { h, paint, floor: { a: K.a, b: K.b, ca: K.ca, cb: K.cb, stain: [0.7, 0.64, 0.58], tile: 5 },
     land: { cr: rockC, fog: K.fog ? 0.8 : 0.6, haze: [0, 140, 0.35], snow: K.snow ? [-60, 1] : [240, 0.9], rtile: 16 },
     cover: (x, z, y, ny) => (gc ? 0.15 + fb(x * 0.01, z * 0.01, 2) * 0.5 : K.snow ? 1 : green ? 0.75 + fb(x * 0.01, z * 0.01, 2) * 0.6 - ss(80, 200, y) : 0.4 + fb(x * 0.02, z * 0.02, 2)) });
   if (K.snow) {
     W.style.fog = 0.6; W.dressAs = { ...DRESS.wilds, floor: ['steps', 'crack'], flat: ['pebble'], pile: ['rubble'], age: [0.3, 0.8, 0, 0.5], dust: '#d8e0f0' };
-    if (O.landmark) await O.landmark(O); else B.add('urithiru', -150, -10, -330, 0.45, 1.1);
+    const Mk = await import('./out-marks.js'); await Mk.markMats(O); Mk.urithiru(O.far.at(-170, 10, -480, 0.35, 1.4), { lo: true });
   }
   boulders(O); looseStones(O);
   if (K.trees.length) replant(O, K.trees, { s: kind === 'forest' || K.lush ? 0.85 : 1 }); else O.take('grass');
@@ -110,7 +110,7 @@ export async function wilds(O) {
   }
   O.g.at(0, 0, 0);
   if (K.n) woods(O, K.trees, K.n, K.gap ? 3 : 6, 260, { gap: K.gap ?? 0.45, skip: clear, s: K.shin ? [0.9, 1.5] : [0.8, 1.5] });
-  if (K.crag) { stacks(O, K.crag, 50, 260, { h: [10, 34], r: [6, 14], top: [0.3, 0.75], sz: 0.75, rough: 0.4 }); outcrops(O, 10 + K.crag, 3, 80); }
+  if (K.crag) { if (K.snow) stacks(O, 8, 60, 260, { h: [8, 22], r: [12, 22], top: [0.3, 0.6], sz: 0.75, rough: 0.4, skip: (x, z) => Math.abs(x + 0.35 * -z) < 60 && z < 0 }); else stacks(O, K.crag, 50, 260, { h: [10, 34], r: [6, 14], top: [0.3, 0.75], sz: 0.75, rough: 0.4 }); outcrops(O, 10 + K.crag, 3, 80); }
   const dens = (x, z) => (Math.abs(x) < 62 && Math.abs(z) < 62 ? (gc ? 1 - paint.at(0, x, z) : green ? paint.at(0, x, z) : grassy(x, z)) : grassy(x, z));
   if (K.turf) meadow(O, (x, z) => ss(0.35, 0.7, dens(x, z)), { n: K.turf * 1.3, h: K.th || 0.32, c: K.tc || [1.0, 1.0, 0.8], bloom: K.bloom || 0, tall: K.shin ? 0.2 : 0.12 });
   if (!K.snow) undergrowth(O, { bush: K.bush, fern: K.fern, ros: K.ros, shale: K.shale, frill: K.frill, creep: K.creep, c: K.tc || [0.85, 0.88, 0.75], cell: K.cell || F.LEAF, mask: (x, z) => (clear(x, z) ? 0 : 1) });

@@ -6,8 +6,8 @@ const TAU = Math.PI * 2;
 const G = (nu, nv, f) => Array.from({ length: nv + 1 }, (_, j) => Array.from({ length: nu + 1 }, (_, i) => f(i / nu, j / nv)));
 
 export const STYLES = {
-  alethi: { wall: ['#c8b8a0', '#b8a890', '#c0a888', '#a89c8c', '#c4b4a4'], mat: ['plaster', 'ashlar', 'stone'], trim: '#d0c4b0', roof: ['#8a7060', '#6a7078', '#7a6458'], wood: ['#6a5040', '#4a5a6a', '#5a4a3a'], cloth: ['#2c4478', '#7a2e28', '#8a6a30', '#3a5a48'], tops: ['slope', 'flat', 'dome', 'step', 'slope'], floors: [2, 4] },
-  kholinar: { wall: ['#cbbb9f', '#bba888', '#c8b8a8', '#b0a490'], mat: ['ashlar', 'plaster', 'ashlar'], trim: '#d8ccb4', roof: ['#5a6a88', '#8a6a50', '#6a6a70'], wood: ['#3e4c66', '#6a5040', '#7a3a30'], cloth: ['#2c4478', '#2c4478', '#a08040', '#7a2e28'], tops: ['dome', 'slope', 'spire', 'step', 'flat'], floors: [2, 4] },
+  alethi: { wall: ['#c8b8a0', '#b09878', '#c8a888', '#a0a0a0', '#c4b4a4', '#b8a0a0'], mat: ['plaster', 'ashlar', 'stone', 'plaster'], trim: '#d0c4b0', roof: ['#8a7060', '#6a7078', '#7a6458'], wood: ['#6a5040', '#4a5a6a', '#5a4a3a'], cloth: ['#2c4478', '#7a2e28', '#8a6a30', '#3a5a48'], tops: ['slope', 'flat', 'dome', 'step', 'slope'], floors: [2, 4] },
+  kholinar: { wall: ['#cbbb9f', '#c0a078', '#b8b4b0', '#a89888', '#c8b098', '#a8a8b0'], mat: ['ashlar', 'plaster', 'stone', 'plaster'], trim: '#d8ccb4', roof: ['#5a6a88', '#8a6a50', '#6a6a70'], wood: ['#3e4c66', '#6a5040', '#7a3a30'], cloth: ['#2c4478', '#2c4478', '#a08040', '#7a2e28'], tops: ['dome', 'slope', 'spire', 'step', 'flat'], floors: [2, 4] },
   kharbranth: { wall: ['#c89a78', '#b88a70', '#d0b090', '#a88070', '#c0a0a0', '#b8a080'], mat: ['plaster', 'plaster', 'stone'], trim: '#d8c8b0', roof: ['#9a5a48', '#7a4a50', '#8a6a58'], wood: ['#5a3a50', '#3a5a5a', '#6a4a38'], cloth: ['#6a2a50', '#a0602a', '#2e5a6a', '#8a3a3a'], tops: ['slope', 'dome', 'step', 'bell'], floors: [3, 5] },
   thaylen: { wall: ['#c8c4b8', '#b0b0a8', '#c0b8a4', '#a8b0b0'], mat: ['ashlar', 'stone', 'plaster'], trim: '#d8d4c8', roof: ['#4a6a68', '#5a6470', '#6a5a50'], wood: ['#2e5a50', '#5a4a3a', '#34506a'], cloth: ['#1f5a4a', '#8a5a2a', '#34506a'], tops: ['gable', 'slope', 'dome', 'gable'], floors: [2, 4] },
   azir: { wall: ['#c8a070', '#b88a60', '#d0b080', '#a87858'], mat: ['plaster', 'ashlar', 'plaster'], trim: '#d8b888', roof: ['#b07840', '#8a5a30', '#c09050'], wood: ['#6a3a20', '#7a5a2a'], cloth: ['#a06a20', '#8a2a20', '#5a3a6a', '#2a6a6a'], tops: ['dome', 'dome', 'onion', 'step'], floors: [2, 4], bronze: true },
@@ -69,7 +69,7 @@ export function door(g, R, x, w, h, S, o) {
 export function dome(g, key, x, y, z, r, c, { h = 1, seg = 16, onion = false, ribs = 0, drum = 0, drumC = '#c8b8a0', finial = true } = {}) {
   if (drum) { g.lathe('ashlar', [[r * 1.02, 0], [r * 1.02, drum], [r * 1.1, drum + r * 0.06], [r * 1.1, drum + r * 0.14], [r, drum + r * 0.14]], x, y, z, drumC, seg); y += drum + r * 0.14; }
   const prof = [], n = seg > 12 ? 8 : 5;
-  for (let i = 0; i <= n; i++) { const t = i / n; prof.push(onion ? [r * (t < 0.3 ? 0.9 + Math.sin((t / 0.3) * 1.57) * 0.25 : 1.15 * Math.cos(((t - 0.3) / 0.7) * 1.5708) ** 1.6), t * r * 1.7 * h] : [r * Math.cos(t * 1.5708), r * h * Math.sin(t * 1.5708)]); }
+  for (let i = 0; i <= n; i++) { const t = i / n; prof.push(onion ? [r * (t < 0.3 ? 0.9 + Math.sin((t / 0.3) * 1.57) * 0.25 : 1.15 * Math.max(0, Math.cos(((t - 0.3) / 0.7) * 1.5708)) ** 1.6), t * r * 1.7 * h] : [r * Math.cos(t * 1.5708), r * h * Math.sin(t * 1.5708)]); }
   g.lathe(key, prof, x, y, z, c, seg, { smooth: true });
   for (let i = 0; i < ribs; i++) { const a = (i / ribs) * TAU; g.tube(key === 'gold' ? 'gold' : 'ashlar', prof.slice(0, -1).map(([q, yy]) => [x + Math.cos(a) * q * 1.01, y + yy, z + Math.sin(a) * q * 1.01]), r * 0.035, key === 'gold' ? '#ffffff' : drumC, 4); }
   const top = y + prof[n][1];
@@ -96,10 +96,11 @@ function wedge(g, key, w, d, h, c, { n = 6, drop = 0.75, top = 0.35 } = {}) {
  */
 export function house(g, R, S, { w = 8, d = 9, floors, lod = 0, top, shop = 0.3, fh = 3.3, lit = 0.45, sides = true } = {}) {
   floors = floors || R.int(...S.floors); top = top || R.pick(S.tops);
-  const h = floors * fh + 0.6, mat = R.pick(S.mat), wc = col(R.pick(S.wall)), wallC = mat === 'plaster' ? tint(wc, 1.25) : mat === 'crem' ? tint(wc, 1.3) : tint(wc, 1.35), rc = R.pick(S.roof), wood = R.pick(S.wood), cloth = R.pick(S.cloth);
+  const h = floors * fh + 0.6, mat = R.pick(S.mat), wc = col(R.pick(S.wall)), wallC = mat === 'plaster' ? tint(wc, 1.35) : mat === 'crem' ? tint(wc, 1.3) : mat === 'stone' ? tint(wc, 1.5) : tint(wc, 1.05), rc = R.pick(S.roof), wood = R.pick(S.wood), cloth = R.pick(S.cloth);
   const arch = R.pick(S === STYLES.azir ? ['point', 'point', 'round'] : S === STYLES.thaylen ? ['seg', 'round', 'flat'] : ['round', 'round', 'seg', 'point', 'flat']);
   const o = { arch, wood, lod, lit, shutters: R() < 0.5, shut: R() < 0.4, boxes: R() < 0.35, hood: R() < 0.5 };
-  const trim = tint(S.trim, 1.2);
+  const pitchW = R.range(2.1, 3.2), wk = R.range(0.4, 0.58), hk = R.range(0.48, 0.62), paired = R() < 0.25;
+  const trim = tint(S.trim, R.range(0.85, 1.05)), ground = !lod && R() < 0.4;
   // body
   if (top === 'slope') wedge(g, mat, w, d, h, wallC, { n: lod ? 3 : 6, drop: R.range(0.45, 0.8), top: R.range(0.3, 0.55) });
   else { g.box(mat, w, h + 0.5, d, 0, -0.5, -d / 2, wallC, { bev: 0, skip: sides ? 'b' : 'bklr' }); }
@@ -112,7 +113,8 @@ export function house(g, R, S, { w = 8, d = 9, floors, lod = 0, top, shop = 0.3,
     g.box('ashlar', w + 0.3, 0.3, 0.5, 0, h - 0.35, 0.15, trim, { bev: 0, skip: 'k' }); g.box('ashlar', w + 0.5, 0.25, 0.8, 0, h - 0.05, 0.25, trim, { bev: lod ? 0 : 0.04, skip: 'k' });
     if (!lod) { for (let x = -w / 2 + 0.3; x < w / 2; x += 0.6) g.box('ashlar', 0.22, 0.25, 0.3, x, h - 0.6, 0.15, tint(trim, 0.9), { bev: 0, skip: 'kt' }); }
     if (R() < 0.7) for (const s of [-1, 1]) { if (!lod && R() < 0.6) for (let y = 0.6, i = 0; y < h - 0.8; y += 0.55, i++) g.box('ashlar', i % 2 ? 0.45 : 0.75, 0.5, 0.14, s * (w / 2 - (i % 2 ? 0.22 : 0.37)), y, 0.05, tint(trim, 0.92 + (i % 3) * 0.04), { bev: 0, skip: 'k' }); else g.box('ashlar', 0.5, h - 0.9, 0.2, s * (w / 2 - 0.25), 0.6, 0.06, trim, { bev: 0, skip: 'k' }); }
-    const nb = Math.max(1, Math.floor((w - 1) / 2.5)), bw = (w - 1) / nb, bx = i => -w / 2 + 0.5 + (i + 0.5) * bw, ww = Math.min(1.25, bw * 0.5), wh = fh * 0.55;
+    const nb = Math.max(1, Math.floor((w - 1) / pitchW)), bw = (w - 1) / nb, bx = i => -w / 2 + 0.5 + (i + 0.5) * bw, ww = Math.min(1.4, bw * wk), wh = fh * hk;
+    if (ground) g.box('stone', w, fh + 0.3, 0.02, 0, 0, 0.0, tint(wc, 1.3), { bev: 0, skip: 'kbt' });
     const di = R.int(0, nb - 1), isShop = R() < shop, balc = floors > 1 && R() < 0.45 ? 1 : -1, oriel = floors > 2 && nb > 2 && R() < 0.3;
     for (let i = 0; i < nb; i++) {
       if (i === di) door(g, R, bx(i), Math.min(1.6, bw * 0.7), 2.6, S, o);
@@ -127,7 +129,7 @@ export function house(g, R, S, { w = 8, d = 9, floors, lod = 0, top, shop = 0.3,
       for (let i = 0; i < nb; i++) {
         if (oriel && f === 1 && i === nb >> 1) { g.box(mat, bw * 0.95, fh * (floors - 1) - 0.6, 1.1, bx(i), f * fh + 0.4, 0.55, wallC, { bev: 0, skip: 'k' }); g.box('ashlar', bw + 0.2, 0.3, 1.3, bx(i), f * fh + 0.15, 0.6, trim, { bev: 0 }); g.prism('ashlar', [[-bw * 0.45, 0], [0, -0.9], [bw * 0.45, 0]].map(([a, b]) => [a + bx(i), b + f * fh + 0.15]), 0, 0.9, trim, { open: true });
           g.in(0, 0, 1.1, 0, g => { for (let k = f; k < floors; k++) window_(g, R, bx(i), k * fh + 0.95, ww, wh * 0.9, S, { ...o, shutters: false, boxes: false }); }); g.box('roof', bw + 0.3, 0.3, 1.4, bx(i), floors * fh - 0.2, 0.65, rc, { bev: 0 }); continue; }
-        window_(g, R, bx(i), y, ww, wh, S, o);
+        if (paired && !lod) for (const s of [-1, 1]) window_(g, R, bx(i) + s * ww * 0.36, y, ww * 0.55, wh, S, { ...o, shutters: false, boxes: false }); else window_(g, R, bx(i), y, ww, wh, S, o);
       }
       if (f === balc && !oriel) {
         const bwid = Math.min(w - 1.2, bw * Math.min(nb, 2) + 0.4), by = f * fh + 0.45;

@@ -5,7 +5,7 @@ const lazy = (file, name, skip) => async (W, L, R, B, K, was) => {
   const [{ Out }, M] = await Promise.all([import('./out-kit.js'), file()]);
   const O = new Out(W, L, R, B, K); await M[name](O, was); O.done();
 };
-const camp = () => import('./out-camp.js');
+const camp = () => import('./out-camp.js'), town = () => import('./out-city.js');
 
 export const SETS = {};
 export const BUILD = {
@@ -14,5 +14,10 @@ export const BUILD = {
   wilds: lazy(() => import('./out-wild.js'), 'wilds'),
   chasm: lazy(() => import('./out-wild.js'), 'chasm'),
   village: lazy(() => import('./out-wild.js'), 'village'),
+  city: lazy(town, 'city'),
+  market: lazy(town, 'city', W => W.site.kind === 'shadesmar' || W.site.kind === 'tower'),
+  shore: lazy(() => import('./out-shore.js'), 'shore'),
+  ship: lazy(() => import('./out-ship.js'), 'ship', W => W.site.kind === 'shadesmar'),
+  sky: lazy(() => import('./out-sky.js'), 'sky', W => W.site.kind === 'atrium'),
   battlefield: lazy(() => import('./out-war.js'), 'battlefield'),
 };
