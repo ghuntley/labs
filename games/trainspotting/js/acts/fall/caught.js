@@ -40,7 +40,7 @@ const shop = scene({
     const items = loot.map(([a, p, prop, label], i) => ({ at: a, propAt: [p[0], p[1], p[2], i * 0.7], prop, label, over: `take.${i}`, sfx: i === 2 ? 'click' : 'page', r: 1.6, propOpts: { s: 1.25 } }));
     g.beat = 'sneak';
     yield g.play('sneak', {
-      goal: 'Fill your jacket without being seen', items, need: 5, exit: [0.6, 4.6], exitGoal: 'Stroll out. Casually.', unit: 'lifted', verb: 'Lift', cam: { mode: 'follow', dist: 3, pitch: 0.55, shoulder: 0, fov: 66 },
+      goal: 'Fill your jacket without being seen', items, need: 5, exit: [0.6, 4.6], exitGoal: 'Stroll out. Casually.', unit: 'lifted', verb: 'Lift', cam: { mode: 'follow', dist: 2.6, height: 1.45, pitch: 0.2, shoulder: 0.2, fov: 66 },
       guards: [{ id: 'guard', route: [[1.5, -6.2], [-1.5, -6.2], [-1.5, 0.5], [-1.5, -6.2], [-4.4, -6.2], [-4.4, -1.5], [-4.4, -6.2]], sight: 6, speed: 1.15 }, { id: 'clerk', at: 'clerk', still: true, sight: 4.2, sweep: 0.5 }],
       barks: { huh: 'guardBark.0-1', caught: 'guardBark.1' }, why: 'The store detective has a hand on your collar',
       onTake: (it, n) => { if (n === 1) g.over('guardBark.2'); if (n === 2) g.over('spudTake.0'); if (n === 3) g.over('spudTake.1'); if (n === 4) g.over('never.0'); if (n === 5) { g.over(['spudTake.2', 'never.1']); spud.walk([0.9, 3.6], { speed: 1.8 }); } },
@@ -154,7 +154,7 @@ const court = scene({
       me: cam([-0.45, 1.5, -1.5], [-0.6, 1.56, 0.05], 30, { dof: 0.8, push: 0.08 }),
       spud: cam([0.8, 1.5, -1.5], [0.6, 1.52, 0.05], 30, { dof: 0.8, push: 0.08 }),
       gallery: cam([0.6, 1.7, 1.3], [-1.9, 1.15, 3.6], 42, { dof: 0.5 }),
-      murphy: cam([1.0, 1.3, 2.1], [1.37, 1.15, 3.6], 32, { dof: 0.8, push: 0.1 }),
+      murphy: cam([0.95, 1.4, 1.7], [1.37, 1.2, 3.6], 36, { dof: 0.8, push: 0.1 }),
       wide: cam([3.8, 3.4, 7.6], [0, 1.4, -4], 50),
     };
     shoot(g, move([0, 3.6, 7.8], [0, 2.6, 5.5], [0, 1.5, -5], 4, 50));

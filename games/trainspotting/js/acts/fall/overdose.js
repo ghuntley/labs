@@ -98,7 +98,7 @@ const yard = scene({
     yield cover(g, ['sweat', 'need'], { 0: angle(g, me, 0.5, 1.3, 0, 34, { roll: 0.08 }), 1: move([0.6, 0.5, -1.2], [0.4, 0.7, -1.8], [0, 2.6, -5.5], 7, 55, { roll: -0.06 }) });
     yield g.goto('wall', 'Get over the wall', { r: 1.2 });
     g.beat = 'climb';
-    yield g.play('climb', { goal: 'Climb the wall', at: 'wall', n: 6, height: 2.0, stay: true, quiet: true, barks: 'climb.2', onStep: n => { if (n === 2) g.over('climb.0'); if (n === 5) g.over('climb.1'); } });
+    yield g.play('climb', { goal: 'Climb the wall', at: 'wall', n: 6, height: 1.4, stay: true, quiet: true, barks: 'climb.2', onStep: n => { if (n === 2) g.over('climb.0'); if (n === 5) g.over('climb.1'); } });
     g.ungrade(2); g.music(null); g.amb('wind');
     me.b.free = true; me.place({ x: 0, y: 3.1, z: -5.7, ry: N }, 'idle'); g.sfx('land', 0.5);
     yield cover(g, 'need2', { '*': cam([1.8, 0.6, -2.6], [0, 4.2, -5.7], 50, { push: 0.08 }) });
