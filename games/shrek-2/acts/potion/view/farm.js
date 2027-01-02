@@ -47,7 +47,7 @@ export async function build(ctx) {
   M.userData.update = (dt, d, p) => {
     const k = p.state, isRose = k > 0.75; shroom.visible = !isRose; rose.visible = isRose;
     const s = 1 + Math.sin(Math.min(1, k * 2) * 1.57) * 0.3 * (isRose ? 0 : 1); shroom.scale.set(1 / s, s * s, 1 / s);
-    aura.userData.k.value = k > 0 && k < 0.75 ? k * 4 : isRose ? 0.25 : 0; aura.visible = k > 0;
+    aura.userData.k.value = k > 0 && k < 0.75 ? k * 1.6 : isRose ? 0.2 : 0; aura.visible = k > 0;
   };
 
   // Light bursting from the barn.

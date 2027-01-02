@@ -1,6 +1,8 @@
 // Staging helpers shared by the act 2 chapters. Pure simulation.
 import { clamp, offset, yawTo, flatDist, mix, lerp } from '../../../core/math.js';
 import { T } from './tuning.js';
+import { direct, vantage } from './director.js';
+import { card } from './ui.js';
 export * from '../../../core/math.js';
 export { T };
 
@@ -122,20 +124,7 @@ export function shotOn(g, a, r, u, f, o = {}) {
   return cam(g, { pos: p, look, fov: o.fov || 40, dur: o.dur, to, blend: o.blend, blur: o.blur, track: o.track });
 }
 // Two-shot from the side.
-export function twoShot(g, a, b, o = {}) {
-  const mid = mix(a.eye, b.eye, 0.5), span = Math.max(1.5, flatDist(a.pos, b.pos)), axis = yawTo(a.pos, b.pos), side = o.side ?? 1;
-  const d = (o.dist || Math.max(3.2, span * 1.7)) * (g.aspect < 1 ? 1.35 : 1), look = [mid[0], mid[1] - (o.drop ?? 0.35), mid[2]];
-  // Swing around until the view is clear of walls.
-  let p, got = -1;
-  for (const [s, an] of [[side, 0], [-side, 0], [side, 0.6], [side, -0.6], [-side, 0.6], [-side, -0.6], [side, 1.1], [side, -1.1]]) {
-    const q = offset(look, axis + (Math.PI / 2) * s + (o.angle || 0) + an, 0, o.up ?? 0.2, d), v = [q[0] - look[0], q[1] - look[1], q[2] - look[2]], l = Math.hypot(...v), n = v.map(c => c / l);
-    const hit = g.world.ray(look, n, l, 'cam'), free = hit ? Math.max(0.5, hit.t - 0.25) : l;
-    if (free > got + 0.3) { got = free; p = look.map((c, i) => c + n[i] * free); }
-    if (!hit) { got = l; p = q; break; }
-  }
-  const fov = Math.min(75, (o.fov || 42) * Math.max(1, (d / got) ** 0.8));
-  return cam(g, { pos: p, look, fov, dur: o.dur, to: o.dur ? { pos: mix(p, look, o.push ?? 0.1) } : undefined, blend: o.blend });
-}
+export { twoShot } from './director.js';
 
 // Fade between stages inside a scene.
 export async function cutTo(g, stage, o = {}) { await g.fadeOut(o.out ?? 0.4); g.ui.overlay = null; await g.stage(stage, o); }
@@ -157,12 +146,20 @@ export function take(g, a, o = {}) { a.leader = null; a.halt(); a.idle(o.pose ||
 // Optional inspection spots. Each: [at, label, lineOrFn, secret?]
 export function extras(g, list) {
   const items = {};
-  list.forEach(([at, label, run, secret], i) => { items['x' + i] = { at, label, secret, run: typeof run === 'string' ? (g => g.say(run)) : run }; });
-  return g.extras(items);
+  const clues = [];
+  list.forEach(([at, label, run, secret], i) => {
+    const clue = secret && { at, t: 1 + i, found: false }; if (clue) clues.push(clue);
+    items['x' + i] = { at, label, secret, run: async g => { if (clue) clue.found = true; await (typeof run === 'string' ? g.say(run) : run(g)); } };
+  });
+  // A faint glint now and then rewards a wandering eye.
+  const stop = clues.length ? g.every(dt => { for (const c of clues) if (!c.found && (c.t -= dt) <= 0 && g.free) { c.t = T.glintEverySec; if (g.near(c.at, T.glintRangeM, 6)) g.fx('sparkle', { pos: up(pos(g, c.at), 0.8), scale: 0.5 }); } }) : null;
+  const off = g.extras(items);
+  return () => { off(); stop?.(); if (g.ui.prompt?.extra) g.ui.prompt = null; };
 }
+export const label = (g, title, text) => g.overlay({ kind: 'note', title, text, paint: card });
 // A written aside for wordless secrets.
 export async function note(g, title, text, dur = 4) {
-  const o = g.overlay({ kind: 'note', title, text }); g.sound('page_turn', { vol: 0.6 });
+  const o = label(g, title, text); g.sound('page_turn', { vol: 0.6 });
   await g.wait(g.quick ? 0.1 : dur); if (g.ui.overlay === o) g.overlay(null);
 }
 
@@ -192,48 +189,19 @@ export const press = (g, label, action = 'use') => g.use(null, label, { action }
 
 export const vary = g => 0.93 + g.rand() * 0.14;
 
-// Camera cut or move. A zero-length shot trips over itself in some engine builds, so give every shot a duration.
-export const cam = (g, o) => g.cam.shot({ ...o, dur: o.dur || 0.001 });
-
-// Is another body in the way between the camera and its subject?
-function blocked(g, pos, look, skip) {
-  const dx = look[0] - pos[0], dz = look[2] - pos[2], L2 = dx * dx + dz * dz || 1;
-  for (const o of g.actors.values()) {
-    if (!o.visible || o.gone || skip.includes(o) || o.mount || o.height < 0.9) continue;
-    const t = clamp(((o.pos[0] - pos[0]) * dx + (o.pos[2] - pos[2]) * dz) / L2);
-    if (t > 0.85) continue;
-    const y = look[1] + (pos[1] - look[1]) * (1 - t);
-    if (y < o.pos[1] || y > o.pos[1] + o.height + 0.2) continue;
-    if (Math.hypot(o.pos[0] - pos[0] - dx * t, o.pos[2] - pos[2] - dz * t) < o.radius + 0.25) return true;
-  }
-  return false;
+// Camera cut or move.
+export const cam = (g, o) => g.cam.shot(o);
+// A cut or move that swings round to a clear view if the asked-for position is blocked.
+export function view(g, pos, look, o = {}) {
+  const L = g.cam.point(look), p = vantage(g, L, pos, o);
+  return g.cam.shot({ fov: 42, ...o, pos: p, look, to: o.to || (o.dur ? { pos: mix(p, L, o.push ?? 0.08) } : undefined) });
 }
 
-// Wraps a chapter so every scene gets the same small engine safeguards.
+// Wraps a chapter so every scene gets the same direction.
 export function chapter(def) {
   for (const s of def.scenes) {
     const run = s.run;
-    s.run = g => {
-      if (!g.cam.potSafe) {
-        const shot = g.cam.shot.bind(g.cam); g.cam.potSafe = true;
-        g.cam.shot = o => (o.dur ? shot(o) : (shot({ ...o, dur: 0.001, to: o.to }), Promise.resolve(true)));
-        // Swing framings around bystanders.
-        const frame = g.cam.frame.bind(g.cam);
-        g.cam.frame = (subject, kind = 'medium', o = {}) => {
-          const a = g.actor(subject); let r = frame(subject, kind, o);
-          if (!a || kind === 'two' || !g.cam.shotState) return r;
-          const skip = [a, kind === 'ots' && o.from ? g.actor(o.from) : null];
-          const bad = () => blocked(g, g.cam.shotState.A.pos, g.cam.shotState.A.look, skip);
-          if (!bad()) return r;
-          const side = o.side ?? 1, base = o.angle ?? 0.35 * side;
-          const tries = kind === 'ots' ? [['ots', { side: -side }], ['medium', { angle: 0.6 * side }], ['medium', { angle: -0.6 * side }]] : [];
-          for (const d of [0.5, -0.9, 0.9, -1.3, 1.3]) tries.push([kind === 'ots' ? 'medium' : kind, { angle: base + d * side }]);
-          for (const [k, p] of tries) { r = frame(subject, k, { ...o, ...p }); if (!bad()) return r; }
-          return frame(subject, kind, o);
-        };
-      }
-      return run(g);
-    };
+    s.run = g => { direct(g); return run(g); };
   }
   return def;
 }

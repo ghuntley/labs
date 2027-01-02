@@ -98,3 +98,23 @@ export function pips(c, L, n, of, draw = (c, x, y, r, on) => star(c, x, y, r, on
   const r = L.short ? 8 : 11, r0 = L.slot('top', r * 2.6, of * r * 2.8);
   for (let i = 0; i < of; i++) draw(c, r0.cx + (i - (of - 1) / 2) * r * 2.8, r0.cy, r, i < n);
 }
+
+// A parchment card with a heading, kept to one edge.
+export function card(c, w, h, s, g) {
+  const L = layout(w, h, g), font = 'Georgia, serif';
+  const fit = (max, k) => {
+    const a = { size: Math.max(12, L.px * 1.05 * k), max, plate: false, font }, b = { size: Math.max(11, L.px * 0.9 * k), max, plate: false, font, weight: 500 };
+    const A = measure(c, s.title || '', a), B = measure(c, s.text || '', b), pad = b.size * 0.7;
+    return { a, b, A, B, pad, w: Math.max(A.w, B.w) + pad * 2, h: A.h + B.h + pad * 2 + 4 };
+  };
+  let side = L.right && L.right.w > 150 ? 'right' : 'top', F;
+  for (const k of [1, 0.9, 0.8]) { F = fit(Math.min(L[side].w, 520) - 24, k); if (F.h <= L[side].h) break; }
+  if (F.h > L[side].h && side === 'right') { const G = fit(Math.min(L.top.w, 520) - 24, 0.85); if (G.h <= L.top.h) { side = 'top'; F = G; } }
+  const r = L.slot(side, F.h, F.w);
+  c.save(); c.globalAlpha = clamp((g.clock - (s.t0 || 0)) * 5);
+  rr(c, r.x, r.y, r.w, r.h, 8); c.fillStyle = 'rgba(245,230,196,0.96)'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#8a5a2a'; c.stroke();
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  const put = (m, o, y, col) => { c.font = `${o.weight || 700} ${Math.round(o.size)}px ${font}`; c.fillStyle = col; m.lines.forEach((l, i) => c.fillText(l, r.cx, y + o.size * 1.3 * (i + 0.5))); };
+  put(F.A, F.a, r.y + F.pad, '#7a2a18'); put(F.B, F.b, r.y + F.pad + F.A.h + 4, INK);
+  c.restore();
+}

@@ -27,6 +27,9 @@ export const TREES = (() => {
   return out;
 })();
 
+// Damp ground without mirror-like puddles.
+export const STORM = { wet: 0.55, fog: { density: 0.008 } };
+
 const front = BARN.z + BARN.d / 2;
 export default {
   id: 'pot-farm', lighting: 'day', ambience: 'meadow', floor: 0, terrain, surface: 'grass',
@@ -53,7 +56,7 @@ export default {
   env: { sun: { dir: [-0.7, 0.55, 0.45] }, wind: [0.7, 0, 0.3], reverb: 'outdoor' },
   variants: {
     day: {},
-    storm: { lighting: 'storm', ambience: 'storm', emitters: [{ fx: 'rain' }], env: { wind: [3, 0, 1.2] } },
+    storm: { lighting: 'storm', ambience: 'storm', emitters: [{ fx: 'rain' }], env: { wind: [3, 0, 1.2], ...STORM } },
     morning: { lighting: 'morning' },
   },
   assets: ['assets/potion/farm.glb', 'assets/potion/nature.glb'],

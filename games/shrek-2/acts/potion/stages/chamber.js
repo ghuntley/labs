@@ -18,7 +18,7 @@ export default {
   ],
   marks: {
     start: [-3, 0, 5, N], outside: [-3, 0, 8.2, N], door: [-3, 0, 4.8, S], center: [0, 0, 0.5, N],
-    window: [0, 0, -5.2, N], figure: [0.3, 0, -4.8, N], hover: [-1.8, 0.7, -3.6, 1.2],
+    window: [0.375, 0, -5.2, N], figure: [0.3, 0, -4.8, N], hover: [-1.8, 0.7, -3.6, 1.2],
     f1: [5, 0, 2.5, W], f2: [-5, 0, 1.5, E], f3: [2.5, 0, 5, N], f4: [-3.5, 0, -5, S],
     far1: [FAR.x + 0.6, FAR.y, FAR.z, W], far2: [FAR.x - 0.6, FAR.y, FAR.z, E], far3: [FAR.x - 2.4, FAR.y, FAR.z - 1, E], far4: [FAR.x - 3.2, FAR.y, FAR.z - 0.2, E],
   },

@@ -81,12 +81,12 @@ export async function make(id, V, p) {
     case 'potion': {
       const col = d.color || '#40a0ff', glow = d.glow ?? 1;
       swap(o, 'potion', tinted(col, glow * 0.7));
-      if (d.wobble) { o.scale.setScalar(1.05); tick = () => { o.rotation.z = Math.sin(t * 14) * 0.08 * (0.5 + 0.5 * Math.sin(t * 2)); }; }
+      let wob = null; if (d.wobble) { o.scale.setScalar(1.05); tick = wob = () => { o.rotation.z = Math.sin(t * 14) * 0.08 * (0.5 + 0.5 * Math.sin(t * 2)); }; }
       else {
         const lb = new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.108, 0.14, 20, 1, true, -1.05, 2.1), lit({ map: label(d.label || 1), roughness: 0.8 }));
         lb.position.y = 0.12; o.add(lb);
       }
-      if (glow > 1) { const h = halo(R, col, 0.35, 0.15 * glow); h.position.y = 0.18; root.add(h); tick = () => { h.userData.k.value = 0.15 * glow * (0.85 + 0.15 * Math.sin(t * 3)); }; }
+      if (glow > 1) { const h = halo(R, col, 0.35, 0.15 * glow); h.position.y = 0.18; root.add(h); tick = () => { wob?.(); h.userData.k.value = 0.15 * glow * (0.85 + 0.15 * Math.sin(t * 3)); }; }
       break;
     }
     case 'gem': {

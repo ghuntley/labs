@@ -63,7 +63,7 @@ export const PAGES = [
 
 // Open diary. s: { page, turn (0..1), show }
 export function paintDiary(c, w, h, s, g) {
-  const tall = h > w, ph = Math.min(h * (tall ? 0.34 : 0.56), (w * 0.86) / 1.7), pw = ph * 0.84, cx = w / 2, cy = h * (tall ? 0.46 : 0.47);
+  const tall = h > w, beside = w > h * 1.5, ph = Math.min(h * (tall ? 0.34 : 0.56), (w * (beside ? 0.58 : 0.86)) / 1.7), pw = ph * 0.84, cx = w * (beside ? 0.66 : 0.5), cy = h * (tall ? 0.5 : 0.47);
   const k = backOut(clamp(s.show ?? 1)); if (k <= 0.01) return;
   c.save(); c.translate(cx, cy); c.scale(k, k); c.rotate(-0.03 + (s.shake || 0) * Math.sin(g.clock * 40) * 0.03);
   c.fillStyle = 'rgba(0,0,0,0.35)'; U.rr(c, -pw - 6, -ph / 2 + 4, pw * 2 + 24, ph + 16, 14); c.fill();
