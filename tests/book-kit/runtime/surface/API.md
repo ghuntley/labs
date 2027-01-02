@@ -235,7 +235,7 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 
 ## 12. Surface ids
 
-168 ids, 25 built (marked ●). Others resolve to the nearest built id until they land. Sizes of unbuilt ids may shift slightly.
+192 ids, 128 built (marked ●). Others resolve to the nearest built id until they land. Sizes of unbuilt ids may shift slightly.
 
 
 ### brick
@@ -243,7 +243,7 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
 | `brick_red` | ● | 1.35 | 14 | wall masonry red victorian georgian city period modern |
-| `brick_old` |  | 2 | 25 | wall masonry red old worn medieval period |
+| `brick_old` | ● | 2 | 25 | wall masonry red old worn medieval period |
 | `brick_dark` |  | 1.9 | 20 | wall masonry dark brown industrial soot city |
 | `brick_yellow` |  | 2.4 | 18 | wall masonry yellow london victorian period |
 | `brick_painted` |  | 1.8 | 18 | wall masonry painted white tintable modern |
@@ -254,17 +254,18 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
 | `stone_grey` | ● | 2.5 | 35 | masonry wall grey castle medieval gothic dungeon ashlar |
-| `stone_rubble` |  | 2 | 60 | masonry wall rubble rustic village medieval |
-| `stone_blocks` |  | 2.5 | 50 | masonry wall rough dungeon medieval |
-| `stone_ashlar` |  | 2.5 | 20 | masonry wall ashlar classical baroque pale |
+| `stone_rubble` | ● | 2 | 60 | masonry wall rubble rustic village medieval |
+| `stone_blocks` | ● | 2 | 50 | masonry wall rough dungeon medieval |
+| `stone_ashlar` | ● | 2.5 | 20 | masonry wall ashlar classical baroque pale |
 | `stone_sandstone` |  | 3 | 15 | masonry wall sandstone temple ancient desert |
+| `stone_red` | ● | 2.5 | 20 | masonry wall red sandstone medieval castle |
 | `stone_temple` |  | 3 | 40 | masonry wall temple ancient monumental |
 | `stone_mossy` |  | 2 | 50 | masonry wall moss ruin jungle |
 | `stone_japanese` |  | 2.5 | 60 | masonry wall japanese castle |
-| `stone_smooth` |  | 2 | 0 | masonry wall limestone trim column classical tintable |
+| `stone_smooth` | ● | 2 | 0 | masonry wall limestone trim column classical tintable |
 | `stone_carved` |  | 2 | 40 | masonry wall carved relief temple ancient ornate |
-| `flagstone` |  | 2.2 | 25 | masonry floor flagstone medieval dungeon monastery |
-| `flagstone_slate` |  | 2.5 | 12 | masonry floor slate dark |
+| `flagstone` | ● | 2.2 | 25 | masonry floor flagstone medieval dungeon monastery |
+| `flagstone_slate` | ● | 2.5 | 12 | masonry floor slate dark |
 
 ### concrete
 
@@ -272,83 +273,98 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 | --- | --- | --- | --- | --- |
 | `concrete_wall` | ● | 2.7 | 5 | wall plain modern brutalist tintable |
 | `concrete_worn` | ● | 2.5 | 6 | wall worn stained industrial brutalist |
-| `concrete_board` |  | 3 | 15 | wall board brutalist formed |
-| `concrete_block` |  | 2.4 | 15 | wall block cinder industrial |
+| `concrete_board` | ● | 3 | 15 | wall board brutalist formed |
+| `concrete_block` | ● | 2.4 | 15 | wall block cinder industrial |
 | `concrete_damaged` |  | 1.5 | 20 | wall cracked damaged ruin |
 | `concrete_floor` | ● | 3 | 3 | floor worn industrial garage |
-| `concrete_polished` |  | 3 | 0 | floor polished smooth modern |
+| `concrete_polished` | ● | 3 | 0 | floor polished smooth modern |
+| `concrete_hangar` | ● | 3 | 3 | floor hangar sealed industrial |
 
 ### plaster
 
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
 | `plaster_white` | ● | 2 | 0 | wall white painted interior tintable modern domestic |
-| `plaster_rough` |  | 2 | 8 | wall rough stucco exterior tintable |
+| `plaster_rough` | ● | 2 | 8 | wall rough stucco exterior tintable |
 | `plaster_old` |  | 2 | 10 | wall old stained worn |
-| `plaster_peeling` |  | 2 | 8 | wall peeling decay abandoned |
+| `plaster_peeling` | ● | 2 | 8 | wall peeling decay abandoned |
 | `plaster_damaged` |  | 2 | 20 | wall damaged broken ruin |
-| `plaster_clay` |  | 2 | 12 | wall clay adobe mud desert ancient |
-| `wallpaper_damask` |  | 1 | 2 | paper wall wallpaper damask victorian ornate tintable |
-| `ceiling_office` |  | 2.4 | 12 | wall ceiling office tiles modern |
+| `plaster_clay` | ● | 2 | 12 | wall clay adobe mud desert ancient |
+| `wallpaper_damask` | ● | 1 | 2 | paper wall wallpaper damask victorian ornate tintable |
+| `wallpaper_retro` | ● | 1 | 0 | paper wall wallpaper retro 1950s floral midcentury domestic |
+| `wallpaper_plain` | ● | 1 | 0 | paper wall wallpaper plain modern domestic tintable |
+| `ceiling_office` | ● | 2.4 | 12 | wall ceiling office tiles modern |
 
 ### marble
 
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
 | `marble_white` | ● | 2 | 0 | polished classical palace white carrara imperial wall floor |
-| `marble_black` |  | 2 | 0 | polished classical palace black dark wall floor |
-| `marble_green` |  | 2 | 0 | polished classical palace green imperial |
+| `marble_black` | ● | 2 | 0 | polished classical palace black dark wall floor |
+| `marble_green` | ● | 2 | 0 | polished classical palace green imperial serpentine |
 | `marble_red` |  | 2 | 0 | polished classical palace red imperial porphyry |
-| `marble_floor` |  | 2 | 3 | polished classical palace floor tiles slabs |
+| `marble_floor` | ● | 2 | 3 | polished classical palace floor tiles slabs |
 | `marble_inlay` |  | 2 | 2 | polished classical palace floor inlay ornate checker |
-| `granite_grey` |  | 2.5 | 4 | polished classical palace floor granite grey modern |
-| `terrazzo` |  | 1.5 | 0 | polished classical palace floor terrazzo midcentury modern |
+| `granite_grey` | ● | 2.5 | 4 | polished classical palace floor granite grey modern |
+| `terrazzo` | ● | 1.5 | 0 | polished classical palace floor terrazzo midcentury modern |
 
 ### tile
 
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
-| `tile_white` |  | 1.2 | 5 | wall floor white ceramic bathroom lab tintable |
-| `tile_checker` |  | 2 | 4 | floor checker kitchen midcentury |
+| `tile_white` | ● | 1.2 | 5 | wall floor white ceramic bathroom lab tintable |
+| `tile_subway` | ● | 1.2 | 5 | wall subway metro bathroom kitchen white ceramic tintable |
+| `tile_checker` | ● | 2 | 4 | floor checker kitchen midcentury |
 | `tile_dirty` |  | 2 | 6 | floor dirty worn |
 | `tile_terracotta` |  | 2 | 10 | floor terracotta clay |
 | `tile_mosaic` |  | 1.2 | 5 | floor mosaic ornate classical |
 | `tile_glazed` |  | 1.2 | 6 | wall glazed ornate palace |
-| `linoleum` |  | 2 | 0 | plastic floor linoleum vinyl midcentury office |
+| `linoleum` | ● | 2 | 0 | plastic floor linoleum vinyl midcentury office |
+| `floor_epoxy` | ● | 3 | 0 | plastic floor epoxy resin lab garage sealed tintable |
+| `floor_nonslip` | ● | 2 | 3 | rubber floor nonslip deck grip flight carrier ship tintable |
 
 ### wood
 
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
 | `wood_oak` | ● | 1.2 | 0 | oak furniture trim plain |
-| `wood_walnut` |  | 1.2 | 0 | walnut dark furniture trim |
+| `wood_walnut` | ● | 1.2 | 0 | walnut dark furniture trim |
+| `wood_mahogany` | ● | 1.2 | 0 | mahogany red dark furniture japanese |
+| `wood_laminate` | ● | 2 | 2 | floor laminate modern office domestic |
 | `wood_pine` |  | 1.2 | 0 | pine light plain |
-| `wood_rough` |  | 1.6 | 12 | rough beam timber medieval |
+| `wood_rough` | ● | 1 | 12 | rough beam timber medieval |
 | `planks_floor` | ● | 2 | 6 | floor planks boards domestic |
-| `planks_old` |  | 2.5 | 12 | floor planks old worn tavern |
+| `planks_old` | ● | 2.5 | 12 | floor planks old worn tavern |
 | `planks_weathered` | ● | 2 | 18 | wall planks weathered fence barn exterior |
 | `planks_painted` |  | 2 | 15 | wall painted siding tintable |
-| `wood_siding` |  | 2.4 | 20 | wall siding clapboard suburb tintable |
+| `wood_siding` | ● | 2.4 | 20 | wall siding clapboard suburb tintable |
+| `siding_vinyl` | ● | 2.4 | 15 | plastic wall siding vinyl suburb tintable |
 | `wood_logs` |  | 2 | 80 | wall logs cabin |
-| `parquet_oak` |  | 2.5 | 3 | floor parquet herringbone oak victorian |
+| `parquet_oak` | ● | 2.5 | 3 | floor parquet herringbone oak victorian |
 | `parquet_palace` |  | 2.5 | 3 | floor parquet ornate palace baroque |
-| `wood_panels` |  | 2.4 | 25 | wall panels wainscot library victorian |
-| `bamboo` |  | 2 | 20 | wall bamboo jungle |
+| `wood_panels` | ● | 2 | 25 | wall panels wainscot library victorian |
+| `wood_wainscot` | ● | 1.8 | 8 | wall wainscot beadboard painted tongue groove domestic tintable |
+| `bamboo` | ● | 1.5 | 20 | wall bamboo jungle japanese |
 
 ### fabric
 
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
-| `carpet_plain` |  | 1.2 | 4 | soft floor carpet plain tintable domestic |
-| `carpet_office` |  | 1.2 | 3 | soft floor carpet office |
-| `carpet_ornate` |  | 2 | 4 | soft floor carpet rug persian ornate palace |
-| `tatami` |  | 1.8 | 5 | soft floor tatami straw mat japanese |
-| `fabric_linen` |  | 0.5 | 0 | soft linen canvas cloth tintable |
-| `fabric_velvet` |  | 0.4 | 0 | soft velvet curtain cloth tintable palace |
-| `fabric_hessian` |  | 0.5 | 3 | soft hessian burlap sack cloth |
-| `fabric_brocade` |  | 0.4 | 2 | soft brocade jacquard ornate palace cloth |
-| `fabric_quilted` |  | 0.6 | 10 | soft quilted padded cloth scifi tintable |
-| `leather_brown` |  | 0.5 | 0 | leather soft brown furniture |
+| `carpet_plain` | ● | 1.2 | 4 | soft floor carpet plain tintable domestic |
+| `carpet_office` | ● | 1.2 | 3 | soft floor carpet office |
+| `carpet_ornate` | ● | 1.6 | 4 | soft floor carpet rug persian ornate palace |
+| `tatami` | ● | 1.8 | 5 | soft floor tatami straw mat japanese |
+| `fabric_linen` | ● | 0.5 | 0 | soft linen canvas cloth tintable |
+| `fabric_wool` | ● | 0.4 | 0 | soft wool tweed herringbone cloth medieval tintable |
+| `fabric_upholstery` | ● | 0.5 | 0 | soft upholstery weave sofa furniture cloth tintable |
+| `fabric_velvet` | ● | 0.4 | 0 | soft velvet curtain cloth tintable palace |
+| `fabric_hessian` | ● | 0.5 | 3 | soft hessian burlap sack cloth |
+| `fabric_brocade` | ● | 0.5 | 2 | soft brocade jacquard ornate palace cloth |
+| `fabric_quilted` | ● | 0.6 | 10 | soft quilted padded cloth scifi tintable |
+| `fabric_patchwork` | ● | 1.2 | 12 | soft quilt patchwork blanket domestic cloth |
+| `fur` | ● | 0.5 | 10 | soft fur pelt hide wool animal tintable |
+| `leather_brown` | ● | 0.5 | 0 | leather soft brown furniture |
+| `leather_plain` | ● | 0.5 | 0 | leather soft plain furniture tintable |
 | `leather_tufted` |  | 0.8 | 20 | leather soft tufted chesterfield |
 
 ### paving
@@ -356,10 +372,10 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
 | `cobble_grey` | ● | 1.6 | 15 | stone floor street exterior cobble cobblestone setts grey european period |
-| `cobble_old` |  | 2 | 45 | stone floor street exterior cobble cobblestone old worn medieval |
+| `cobble_old` | ● | 2 | 45 | stone floor street exterior cobble cobblestone old worn medieval |
 | `cobble_mossy` |  | 2 | 40 | stone floor street exterior cobble moss grass |
 | `paving_slabs` | ● | 3 | 12 | stone floor street exterior slabs pavement sidewalk city |
-| `paving_concrete` |  | 2 | 10 | stone floor street exterior concrete pavement sidewalk modern |
+| `paving_concrete` | ● | 2 | 10 | stone floor street exterior concrete pavement sidewalk modern |
 | `asphalt` | ● | 3 | 8 | asphalt floor street exterior road tarmac modern |
 | `asphalt_new` |  | 2.5 | 4 | asphalt floor street exterior road new dark |
 | `asphalt_cracked` |  | 3 | 20 | asphalt floor street exterior road cracked damaged |
@@ -369,25 +385,26 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
 | `soil` | ● | 3 | 30 | floor terrain exterior nature soil dirt earth temperate |
-| `soil_dry` |  | 3 | 30 | floor terrain exterior nature dirt dry dusty savanna desert |
+| `soil_dry` | ● | 3 | 30 | floor terrain exterior nature dirt dry dusty savanna desert |
 | `soil_red` |  | 3 | 30 | floor terrain exterior nature dirt red laterite jungle |
 | `dirt_path` |  | 2.5 | 30 | floor terrain exterior nature dirt path trail |
-| `mud` |  | 2 | 30 | floor terrain exterior nature mud wet swamp |
-| `mud_cracked` |  | 2.5 | 20 | floor terrain exterior nature mud cracked dry desert |
-| `ground_burnt` |  | 1.6 | 30 | floor terrain exterior nature burnt ash scorched battlefield wasteland |
-| `gravel` |  | 2 | 25 | floor terrain exterior nature gravel path |
-| `scree` |  | 3 | 80 | floor terrain exterior nature scree rocky rubble alpine |
+| `mud` | ● | 2 | 30 | floor terrain exterior nature mud wet swamp |
+| `mud_cracked` | ● | 2.5 | 20 | floor terrain exterior nature mud cracked dry desert |
+| `ground_burnt` | ● | 1.6 | 30 | floor terrain exterior nature burnt ash scorched battlefield wasteland |
+| `gravel` | ● | 2 | 25 | floor terrain exterior nature gravel path |
+| `scree` | ● | 3 | 60 | floor terrain exterior nature scree rocky rubble alpine |
 | `sand` | ● | 2.5 | 15 | sand floor terrain exterior nature beach desert coast |
 | `sand_dune` |  | 3 | 30 | sand floor terrain exterior nature dune ripples desert |
 | `sand_wet` |  | 2.5 | 12 | sand floor terrain exterior nature wet beach shore coast |
 | `grass` | ● | 2.5 | 25 | grass floor terrain exterior nature lawn meadow temperate |
-| `grass_dry` |  | 2.5 | 25 | grass floor terrain exterior nature dry savanna |
-| `forest_floor` |  | 2.5 | 35 | floor terrain exterior nature forest needles boreal temperate |
-| `forest_leaves` |  | 2.5 | 35 | floor terrain exterior nature forest leaves autumn litter |
+| `grass_dry` | ● | 2.5 | 25 | grass floor terrain exterior nature dry savanna |
+| `straw` | ● | 1.5 | 20 | grass floor terrain exterior nature straw hay stubble farm barn medieval |
+| `forest_floor` | ● | 2.5 | 35 | floor terrain exterior nature forest needles boreal temperate |
+| `forest_leaves` | ● | 2 | 35 | floor terrain exterior nature forest leaves autumn litter |
 | `moss` |  | 1.5 | 20 | grass floor terrain exterior nature moss forest swamp |
 | `snow` | ● | 3 | 30 | snow floor terrain exterior nature fresh winter tundra arctic |
-| `snow_trodden` |  | 2.5 | 40 | snow floor terrain exterior nature trodden dirty path winter |
-| `ice` |  | 3 | 0 | ice floor terrain exterior nature frozen lake glacier arctic |
+| `snow_trodden` | ● | 2.5 | 40 | snow floor terrain exterior nature trodden dirty path winter |
+| `ice` | ● | 3 | 0 | floor terrain exterior nature ice frozen lake glacier arctic |
 | `ice_rough` |  | 3 | 30 | ice floor terrain exterior nature glacier rough arctic |
 
 ### rock
@@ -395,10 +412,10 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
 | `rock_grey` | ● | 3 | 100 | nature cliff terrain grey granite temperate alpine |
-| `rock_dark` |  | 3 | 100 | nature cliff terrain dark basalt cave mine |
-| `rock_layered` |  | 3 | 100 | nature cliff terrain layered strata canyon desert |
-| `rock_sandstone` |  | 3 | 80 | nature cliff terrain sandstone desert canyon |
-| `rock_mossy` |  | 3 | 100 | nature cliff terrain moss jungle temperate |
+| `rock_dark` | ● | 3 | 100 | nature cliff terrain dark basalt cave mine |
+| `rock_layered` | ● | 3 | 100 | nature cliff terrain layered strata canyon desert |
+| `rock_sandstone` | ● | 3 | 80 | nature cliff terrain sandstone desert canyon |
+| `rock_mossy` | ● | 3 | 100 | nature cliff terrain moss jungle temperate |
 | `rock_coastal` |  | 3 | 80 | nature cliff terrain coast shore |
 
 ### bark
@@ -406,21 +423,22 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
 | `bark_pine` | ● | 1.6 | 35 | nature tree pine conifer boreal |
-| `bark_oak` |  | 1.5 | 35 | nature tree oak rough temperate |
+| `bark_oak` | ● | 1.5 | 35 | nature tree oak rough temperate |
 | `bark_palm` |  | 1.3 | 30 | nature tree palm tropical jungle |
 | `bark_mossy` |  | 1.5 | 30 | nature tree moss jungle |
+| `bark_birch` | ● | 1.2 | 8 | nature tree birch white aspen temperate |
 
 ### alien
 
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
-| `regolith_mars` |  | 3 | 30 | sand scifi terrain floor regolith mars red dust |
+| `regolith_mars` | ● | 3 | 30 | sand scifi terrain floor regolith mars red dust |
 | `regolith_moon` |  | 4 | 60 | ground scifi terrain floor regolith moon lunar grey dust |
 | `rock_alien` |  | 2 | 100 | rock scifi terrain strange |
 | `rock_obsidian` |  | 2.5 | 60 | rock scifi terrain obsidian volcanic black glass |
 | `rock_crystal` |  | 2 | 80 | rock scifi terrain crystal mineral |
-| `lava_crust` |  | 3 | 60 | rock scifi terrain floor lava volcanic emissive |
-| `organic_membrane` |  | 2 | 40 | organic scifi terrain flesh membrane hive |
+| `lava_crust` | ● | 3 | 60 | rock scifi terrain floor lava volcanic emissive |
+| `organic_membrane` | ● | 2 | 40 | organic scifi terrain flesh membrane hive |
 | `chitin_plates` |  | 1.5 | 30 | organic scifi terrain chitin shell hive |
 
 ### metal
@@ -429,25 +447,27 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 | --- | --- | --- | --- | --- |
 | `metal_steel` | ● | 1 | 0 | steel bare scuffed iron |
 | `metal_brushed` | ● | 1 | 0 | steel brushed stainless aluminium |
-| `metal_iron` |  | 1 | 0 | iron cast wrought dark black forged |
-| `metal_chrome` |  | 1 | 0 | chrome polished mirror silver |
-| `metal_brass` |  | 0.8 | 0 | brass gold ornate |
-| `metal_gold` |  | 0.8 | 0 | gold gilt palace ornate |
+| `metal_iron` | ● | 1 | 0 | iron cast wrought dark black forged |
+| `metal_chrome` | ● | 1 | 0 | chrome polished mirror silver |
+| `metal_brass` | ● | 0.8 | 0 | brass gold ornate |
+| `metal_gold` | ● | 0.8 | 0 | gold gilt palace ornate |
 | `metal_copper` |  | 0.8 | 0 | copper |
-| `metal_bronze` |  | 0.8 | 0 | bronze aged statue |
+| `metal_bronze` | ● | 0.8 | 0 | bronze aged statue |
 | `metal_patina` |  | 1 | 0 | copper patina verdigris roof |
 | `metal_foil` |  | 0.8 | 10 | foil insulation spacecraft gold |
 | `metal_rust` |  | 1.5 | 6 | rust corroded |
 | `metal_rusted` | ● | 1.5 | 6 | rust rusted corroded scrap wasteland |
 | `metal_painted` | ● | 1.5 | 0 | painted paint industrial tintable green |
 | `metal_painted_worn` |  | 1.2 | 4 | painted chipped worn industrial |
-| `metal_diamond` |  | 1 | 5 | floor diamond tread plate industrial |
-| `metal_plates` |  | 2 | 12 | plates riveted industrial floor wall |
-| `metal_corrugated` |  | 2 | 25 | corrugated sheet roof wall industrial |
+| `metal_diamond` | ● | 1 | 5 | floor diamond tread plate industrial |
+| `metal_plates` | ● | 2 | 12 | plates riveted industrial floor wall |
+| `metal_corrugated` | ● | 2 | 25 | corrugated sheet roof wall industrial |
 | `metal_corrugated_rust` |  | 2 | 25 | rust corrugated roof shack |
-| `metal_container` |  | 2.4 | 40 | painted wall container shipping tintable |
+| `metal_container` | ● | 2.4 | 40 | painted wall container shipping tintable |
+| `metal_shutter` | ● | 2 | 20 | painted wall shutter roller rollup garage shop tintable |
+| `metal_ship` | ● | 3 | 12 | painted wall ship hull welded seams marine naval tintable |
 | `metal_hazard` |  | 1 | 0 | painted hazard stripes warning industrial |
-| `grate_steel` |  | 1 | 0 | floor grate grating walkway catwalk cutout industrial |
+| `grate_steel` | ● | 1 | 0 | floor grate grating walkway catwalk cutout industrial |
 | `grate_rust` |  | 1 | 0 | floor grate grating walkway rust cutout |
 
 ### scifi
@@ -458,13 +478,14 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 | `hull_panel_dark` |  | 4 | 40 | panel wall hull exterior spacecraft dark military |
 | `hull_greeble` |  | 4 | 120 | panel hull greeble machinery dense exterior |
 | `scifi_wall` | ● | 2.4 | 35 | panel wall interior panels corridor spacecraft |
-| `scifi_wall_clean` |  | 2.4 | 15 | panel wall interior clean white utopia lab |
+| `scifi_wall_clean` | ● | 2.4 | 15 | panel wall interior clean white utopia lab |
 | `scifi_wall_worn` |  | 2.4 | 35 | panel wall interior worn industrial grimy |
 | `scifi_floor` |  | 2.4 | 15 | panel floor deck plates spacecraft |
 | `scifi_floor_clean` |  | 2.4 | 4 | panel floor clean glossy utopia |
 | `scifi_ceiling` |  | 2.4 | 40 | panel ceiling panels lights emissive |
 | `scifi_padded` |  | 1.2 | 20 | fabric wall padded quilted cabin |
-| `scifi_tech` |  | 1.6 | 50 | panel wall machinery pipes cables tech |
+| `scifi_tech` | ● | 1.6 | 50 | panel wall machinery pipes cables tech |
+| `computer_retro` | ● | 1.6 | 25 | panel wall computer mainframe console retro 1960s midcentury lamps emissive |
 
 ### trim
 
@@ -480,18 +501,21 @@ Regenerate: `python -m surface.make <ids|globs|groups> [--publish]`. Recipes liv
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
 | `rubber` |  | 0.5 | 0 | rubber black matte |
-| `plastic` |  | 0.6 | 0 | plastic smooth tintable |
-| `plastic_worn` |  | 0.6 | 0 | plastic scratched worn tintable |
-| `ceramic` |  | 0.5 | 0 | ceramic porcelain glazed tintable |
+| `plastic` | ● | 0.6 | 0 | plastic smooth tintable |
+| `plastic_worn` | ● | 0.6 | 0 | plastic scratched worn tintable |
+| `ceramic` | ● | 0.5 | 0 | ceramic porcelain glazed tintable |
 | `paper` |  | 0.4 | 0 | paper |
+| `shoji` | ● | 1.8 | 20 | paper wall shoji screen rice japanese |
+| `floor_mirror` | ● | 2 | 0 | ceramic floor mirror gloss black reflective metaverse club |
+| `car_paint` | ● | 1 | 0 | painted car paint vehicle automotive clearcoat gloss tintable |
 | `cardboard` |  | 0.6 | 0 | paper cardboard box |
 
 ### roof
 
 | id | | size m | depth mm | tags |
 | --- | --- | --- | --- | --- |
-| `roof_clay` |  | 2.5 | 60 | tile exterior clay terracotta tiles mediterranean |
-| `roof_slate` |  | 2.5 | 25 | stone exterior slate tiles victorian |
-| `roof_shingle` |  | 2.5 | 15 | tile exterior shingles asphalt suburb |
+| `roof_clay` | ● | 2.5 | 60 | tile exterior clay terracotta tiles mediterranean |
+| `roof_slate` | ● | 3 | 25 | stone exterior slate tiles victorian |
+| `roof_shingle` | ● | 2.5 | 15 | tile exterior shingles asphalt suburb |
 | `roof_thatch` |  | 2.5 | 60 | grass exterior thatch straw medieval village |
 | `roof_bitumen` |  | 3 | 8 | asphalt exterior bitumen tar flat |
