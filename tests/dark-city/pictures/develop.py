@@ -126,7 +126,7 @@ def board(w, h, seed, name, desk=False):
         x, y = int(cx * K - im.width / 2), int(cy * K - im.height / 2)
         base.alpha_composite(sh, (max(0, x + 6), max(0, y + 8))) if x + 6 >= 0 and y + 8 >= 0 else None
         base.paste(im, (x, y), im)
-    pics = [f'portrait{i}' for i in range(8)] + ['may']; docs = ['letter0', 'letter1', 'letter2', 'letter3', 'news0', 'news1', 'news2', 'print']
+    pics = [f'portrait{i}' for i in (0, 1, 2, 4, 5, 7)] + ['may', 'portrait0']; docs = ['letter0', 'letter1', 'letter2', 'letter3', 'news0', 'news1', 'news2', 'print']  # the victims are all women
     if desk:
         lay(load('citymap'), w * .3, h * .5, w * .6, 4); lay(load('letter0'), w * .72, h * .45, w * .3, -6); lay(load('news1'), w * .15, h * .7, w * .25, 12)
         lay(load('print'), w * .5, h * .55, w * .24, 5)
@@ -155,8 +155,8 @@ for i, (aid, iid, _) in enumerate(PAINTINGS):
     im = Image.open(fetch_to(f'https://www.artic.edu/iiif/2/{iid}/full/843,/0/default.jpg', f'aic{aid}.jpg')).convert('RGB')
     w, h = im.size; out(im.crop((int(w * .01), int(h * .01), int(w * .99), int(h * .99))), f'painting{i}', 800)
 
-L = ['# Pictures', '', 'Photographs of the characters and remembered scenes were staged and rendered in the game by `tests/dark-city/pictures/`. Documents, maps and drawings were drawn in code.', '',
+L = ['# Pictures', '', 'Photographs of the characters and remembered scenes were staged and rendered in the game by `tests/dark-city/pictures/`. Documents, maps, drawings and the fingertips were drawn in code.', '',
      '## Paintings: Art Institute of Chicago (CC0)', ''] + [f'- {c}, https://www.artic.edu/artworks/{a}' for a, _, c in PAINTINGS]
 L += ['', '## Photograph behind the postcard: Library of Congress (public domain)', '', f'- {sources.ART["beach"][1]}, https://tile.loc.gov/storage-services/service/pnp/{sources.ART["beach"][0][4:]}', '', '## Typefaces rasterised into the pictures', '']
-L += [f'- {c}' for _, c in sources.FONTS.values()]
+L += [f'- {c}' for c in dict.fromkeys(c for _, c in sources.FONTS.values())]
 open(f'{OUTD}/CREDITS.md', 'w').write('\n'.join(L) + '\n')

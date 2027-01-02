@@ -78,9 +78,9 @@ select { font: inherit; font-size: 16px; background: #1a1f19; color: var(--pale)
 #hud button { pointer-events: auto; text-shadow: none; }
 #tl { position: absolute; top: calc(var(--st) + 14px); left: calc(var(--sl) + 16px); width: min(340px, 46vw, calc(100vw - 200px)); }
 #tr { position: absolute; top: calc(var(--st) + 10px); right: calc(var(--sr) + 12px); display: grid; justify-items: end; gap: 6px; max-width: max(44vw, 170px); }
-#banner { position: absolute; top: 0; left: 0; width: max-content; max-width: 60vw; opacity: 0; transition: opacity .8s, transform .8s; transform: translateX(-10px); }
-#banner.on { opacity: 1; transform: none; } #banner h2 { font-size: 2.1em; color: var(--pale); } #banner p { margin: 0; font-family: Type, monospace; color: var(--dim); }
-#tl.banner > :not(#banner) { visibility: hidden; }
+#banner { position: absolute; top: 0; left: 0; width: max-content; max-width: 60vw; opacity: 0; transition: opacity .35s, transform .35s; transform: translateX(-10px); }
+#banner.on { opacity: 1; transform: none; transition: opacity .8s, transform .8s; } #banner h2 { font-size: 2.1em; color: var(--pale); } #banner p { margin: 0; font-family: Type, monospace; color: var(--dim); }
+#tl > :not(#banner) { transition: visibility 0s .35s; } #tl.banner > :not(#banner) { visibility: hidden; transition: none; }
 #where { opacity: .8; margin-bottom: 4px; }
 #goal { font-weight: 600; font-size: 1.08em; border-left: 2px solid var(--gold); padding-left: 10px; } #goal:empty { display: none; }
 #goal.new { animation: glow 1.2s; } @keyframes glow { from { color: #fff3c8; transform: translateX(8px); } }
@@ -164,6 +164,10 @@ select { font: inherit; font-size: 16px; background: #1a1f19; color: var(--pale)
   body { font-size: calc(14px * var(--ts)); } #clue span { display: none; } #pads { transform: scale(.8); } #hud.ctl #maze { width: 90px; height: 90px; }
   #hud.ctl #subs:not([hidden]) ~ *, #hud.ctl #dock:has(#subs:not([hidden])) #hint { display: none; }
 }
+@media (min-aspect-ratio: 1/1) and (max-height: 760px) {
+  h1 { font-size: clamp(40px, 9vh, 64px); margin: 0 0 8px; } .titlebox .sig { display: none; } .tag { margin-bottom: 12px; font-size: .92em; }
+  .menu { gap: 6px; } .menu > button { padding: .4em 1em; } #modes { margin-top: 8px; } .row.small { margin-top: 8px; } #record, #built { margin-top: 6px; }
+}
 @media (max-height: 480px) {
   #choice { bottom: calc(var(--sb) + 10px); max-height: calc(100vh - 76px); } #ask { font-size: .95em; margin-bottom: 4px; } #opts-list { gap: 4px; } #opts-list button { padding: .3em .7em; line-height: 1.2; }
   body { font-size: calc(14px * var(--ts)); }
@@ -171,5 +175,10 @@ select { font: inherit; font-size: 16px; background: #1a1f19; color: var(--pale)
   #tl { width: 40vw; } #banner h2 { font-size: 1.5em; } #party #roster { display: none; } #clue span { display: none; }
   #pads { transform: scale(.85); transform-origin: right bottom; } #hud.ctl #dock { width: calc(100vw - 360px); }
   #maze { width: 96px; height: 96px; } .panel { padding: 14px; }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) {
+  .titlebox { width: min(640px, 100%); margin-left: 2vw; display: grid; grid-template-columns: 1.1fr 1fr; column-gap: 20px; align-content: center; align-items: start; }
+  .titlebox > * { grid-column: 2; } .titlebox h1 { grid-column: 1; grid-row: 1; } .titlebox .menu { grid-column: 1; grid-row: 2 / span 6; }
+  #modes { margin-top: 0; }
 }
 body[data-screen=trailer] #hud > :not(#dock), body.clean #hud { display: none; }

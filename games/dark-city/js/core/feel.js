@@ -47,7 +47,7 @@ export const F = {
   chaseMps: 4.3, chaseCatchM: 1.2, chaseRubber: 0.08, followNearM: 4, followFarM: 22, followLoseSec: 5,
 
   // timing
-  beatWindowMs: 210, beatPerfectMs: 80, beatPeriodSec: 0.9, mashPerPress: 0.1, mashDecayPerSec: 0.2,
+  beatWindowMs: 210, beatPerfectMs: 80, beatPeriodSec: 0.9, mashPerPress: 0.1, mashDecayPerSec: 0.2, mashHoldGapSec: 0.28, mashGraceSec: 1.2,
   balanceDrift: 0.8, balancePush: 2.6, balanceZone: 0.35,
 
   // vehicles
@@ -57,7 +57,7 @@ export const F = {
   // camera
   camDistM: 3.8, camDistInM: 2.9, camHeightM: 1.5, camShoulderM: 0.4, camFollow: 11, camIn: 30, camOut: 4,
   camAuto: 0.7, lookRadPerPx: 0.004, touchLookRadPerPx: 0.0065, pitchMin: -0.45, pitchMax: 1.0,
-  fovDeg: 55, fovInDeg: 62, fovRunAdd: 6, fovTuneAdd: -6, camBlendSec: 0.7,
+  fovDeg: 55, fovInDeg: 62, fovRunAdd: 6, fovTuneAdd: -6, camBlendSec: 0.7, camHoldSec: 2,
   shakeDecay: 1.5, shakeMaxM: 0.12, shakeMaxRad: 0.025,
 
   // kindness
