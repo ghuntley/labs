@@ -1,6 +1,6 @@
 # Pictures
 
-Photographs of the characters and remembered scenes were staged and rendered in the game by `tests/dark-city/pictures/`. Documents, maps and drawings were drawn in code.
+Photographs of the characters and remembered scenes were staged and rendered in the game by `tests/dark-city/pictures/`. Documents, maps, drawings and the fingertips were drawn in code.
 
 ## Paintings: Art Institute of Chicago (CC0)
 
@@ -23,8 +23,6 @@ Photographs of the characters and remembered scenes were staged and rendered in 
 - Special Elite (Apache-2.0)
 - Patrick Hand (OFL)
 - Caveat (OFL)
-- Old Standard TT (OFL)
-- Old Standard TT (OFL)
 - Old Standard TT (OFL)
 - Oswald (OFL)
 - UnifrakturMaguntia (OFL)

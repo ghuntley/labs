@@ -192,7 +192,13 @@ class Tune extends Task {
     const at = this.self ? null : g.aim(b.at);
     const rate = (1 + T.extra * 0.5) / this.time;
     let on = down;
-    if (b.kind === 'mash' && !g.o.assist && !g.o.toggle) { if (inp.tuneP || inp.useP) { this.v += F.mashPerPress * (1 + g.ease) * (b.gain || 1); this.kick = 1; g.shake(0.08); } on = (this.kick || 0) > 0.05; this.kick = damp(this.kick || 0, 0, 5, dt); this.v -= F.mashDecayPerSec * dt * (1 - g.ease); }
+    if (b.kind === 'mash' && !g.o.assist && !g.o.toggle) {
+      // Blows land while the button is held, or with each press for those who prefer to tap. Nothing is lost between unhurried presses.
+      const gain = b.gain || 1; this.since = (this.since ?? 9) + dt;
+      if (inp.tuneP || inp.useP || (down && this.since >= F.mashHoldGapSec)) { this.v += F.mashPerPress * (1 + g.ease) * gain; this.kick = 1; this.since = 0; g.shake(0.08); }
+      on = down || (this.kick || 0) > 0.05; this.kick = damp(this.kick || 0, 0, 5, dt);
+      if (this.since > F.mashGraceSec) this.v -= F.mashDecayPerSec * gain * dt * (1 - g.ease);
+    }
     else if (b.kind === 'pulse' && !g.o.assist) {
       // pressure comes in waves; hold through the calm, release in the surge
       this.ph = (this.t % (b.period || 2.6)) / (b.period || 2.6); this.surge = this.ph > 0.68;
@@ -231,11 +237,11 @@ class Tune extends Task {
     return false;
   }
   end() { super.end(); if (this.b.cam) this.g.cam.shot = null; if (this.b.stay && this.me && this.b.pose && !this.b.keepPose) this.me.pose = null; }
-  prompt() { return !this.complete && this.inRange() ? { key: 'tune', text: this.b.label || (this.g.gift === 'tune' ? 'Tune' : 'Focus'), hold: this.b.kind !== 'mash', mash: this.b.kind === 'mash' } : null; }
+  prompt() { return !this.complete && this.inRange() ? { key: 'tune', text: this.b.label || (this.g.gift === 'tune' ? 'Tune' : 'Focus'), hold: true } : null; }
   marks() { return this.self || this.complete ? [] : [{ p: this.g.aim(this.b.at), kind: 'tune' }]; }
   meter() { return { label: this.surge ? 'Let go!' : this.b.unit || (this.g.gift === 'tune' ? 'Will' : 'Focus'), v: this.v, warn: this.surge, text: this.b.limit ? `${Math.ceil(this.left)}s` : '' }; }
   skip() { const b = this.b; this.th = b.drive ? this.g.thing(b.drive) : (b.at && this.g.things[b.at]?.link ? this.g.things[b.at] : null); this.v0 = this.th ? this.th.v : 0; if (b.begin) this.g.runNow(b.begin); this.apply(1); for (const s of b.steps || []) this.g.runNow(s); }
-  bot(inp) { if (!this.inRange() || (!this.self && !this.b.stay && dist2(this.g.pos(this.b.at), this.me.p) > this.range * 0.8 && !this.started)) return steer(this.g, inp, this.g.pos(this.b.stand || this.b.at), this.st); if (this.b.kind === 'mash') { if ((this.k = (this.k || 0) + 1) % 6 === 0) press(inp, 'tune'); return; } inp.tune = !this.surge; inp.tuneP = true; }
+  bot(inp) { if (!this.inRange() || (!this.self && !this.b.stay && dist2(this.g.pos(this.b.at), this.me.p) > this.range * 0.8 && !this.started)) return steer(this.g, inp, this.g.pos(this.b.stand || this.b.at), this.st); if (this.b.kind === 'mash') { if (this.t >= (this.k || 0)) { this.k = this.t + 0.15; press(inp, 'tune'); } return; } inp.tune = !this.surge; inp.tuneP = true; }
 }
 
 // A point on the face of a building turned toward the player, and its outward normal.

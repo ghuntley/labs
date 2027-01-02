@@ -10,6 +10,7 @@ export default {
   directory: f('directory'),
   letter: { tall: many('letter', 4), wide: f('ledger'), seen: f('letter0') },
   print: f('print'),
+  fingers: f('fingers'),
   news: many('news', 4),
   map: f('transit'),
   citymap: f('citymap'),

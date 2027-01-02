@@ -575,13 +575,13 @@ export const COMMANDS = {
 
   cam: (g, v, c) => {
     if (g.fast) return null;
-    if (!v) { g.cam.shot = null; if (g.me && c.behind !== false) g.cam.yaw = c.yaw ?? g.me.yaw; g.cam.n++; return null; }
+    if (!v) { g.cam.shot = null; g.cam.freed = (g.cam.freed || 0) + 1; if (g.me && c.behind !== false) g.cam.yaw = c.yaw ?? g.me.yaw; g.cam.n++; return null; }
     const s = typeof v === 'string' ? g.kit.shots[v] : v;
     if (!s) throw new Error(`${g.chapter.id}: no shot "${v}" in ${g.setId}`);
     g.cam.shot = { ...s, ...c, cam: undefined, t: 0, n: ++g.cam.n };
     return c.stay ? g.timer(c.stay) : null;
   },
-  behind: (g, v) => { if (g.me) { g.cam.yaw = typeof v === 'number' ? v : g.me.yaw; g.cam.n++; } },
+  behind: (g, v) => { g.cam.freed = (g.cam.freed || 0) + 1; if (g.me) { g.cam.yaw = typeof v === 'number' ? v : g.me.yaw; g.cam.n++; } },
 
   set: (g, [id, v], c) => { const t = g.thing(id), v0 = t.v; if (c.sfx) g.sfx(c.sfx, t.pos); return g.tween(c.dur ?? 0.6, u => { t.v = lerp(v0, v, u); syncThing(t); }, c.ease); },
   shift: (g, [id, to], c) => {

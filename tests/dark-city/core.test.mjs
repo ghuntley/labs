@@ -9,6 +9,7 @@ import { Actor, drive, tryJump } from '../../games/dark-city/js/core/actor.js';
 import * as D from '../../games/dark-city/js/core/dsl.js';
 import { pages, pageAt } from '../../games/dark-city/js/core/subs.js';
 import { lipTrack, lipsAt, LIPS_HZ } from '../../games/dark-city/js/core/lips.js';
+import { Rig } from '../../games/dark-city/js/view/camera.js';
 import * as Save from '../../games/dark-city/js/app/save.js';
 
 const dt = 1 / 60;
@@ -133,6 +134,25 @@ test('a clash is won by holding and lost by letting go', () => {
   const o = { cast: { book: 'far' } };
   const g = game([D.clash('book', 'x')], o); step(g, 25, { tune: true }); assert.equal(g.bi, 1);
   const h = game([D.clash('book', 'x')], o); step(h, 8); assert.ok(h.stats.fails >= 1);
+});
+
+test('repeated blows come from holding or from unhurried taps', () => {
+  const beat = () => D.tune(null, 'x', { kind: 'mash', gain: 0.7 });
+  const g = game([beat()]); step(g, 8, { tune: true, tuneP: true }); assert.equal(g.bi, 1);
+  const h = game([beat()]); for (let i = 0; i < 20 && !h.bi; i++) { step(h, 0.05, { tune: true, tuneP: true }); step(h, 0.8); } assert.equal(h.bi, 1);
+  const k = game([beat()]); step(k, 0.05, { tune: true, tuneP: true }); step(k, F.mashGraceSec - 0.2); assert.ok(k.task.v > 0.05); step(k, 2); assert.equal(k.task.v, 0);
+});
+
+test('the last shot holds through a pause and through the fade out', () => {
+  const shot = x => D.cam({ pos: [x, 2, 5], at: [0, 1, 0] });
+  const g = new Game({ sets: { yard }, lines: () => script });
+  g.start({ id: 't', power: 3, scenes: [{ id: 's', set: 'yard', me: 'john', beats: [D.cut(shot(1), 0.5), D.cut(0.5, shot(2), 0.5)] }] });
+  const r = new Rig(), run = s => { for (let i = 0; i < s * 60; i++) { g.update(dt, blankInput()); r.update(g, dt, null); } };
+  run(0.8); assert.equal(g.bi, 1); assert.equal(r.pos[0], 1);
+  run(1); assert.ok(g.leaving); assert.equal(r.pos[0], 2);
+  const h = game([D.cut(shot(1), 0.5), D.cut(F.camHoldSec + 1)]); const q = new Rig();
+  for (let i = 0; i < (F.camHoldSec + 1) * 60; i++) { h.update(dt, blankInput()); q.update(h, dt, null); }
+  assert.equal(q.mode, 'follow');
 });
 
 test('an actor named after its mark stands on it', () => {
