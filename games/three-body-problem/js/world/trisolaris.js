@@ -1,26 +1,39 @@
 // The world of three suns, as the game shows it and as it is.
-import { PI, N, E, W, face, THREE, terrain, fbm2, undergrowth, ribbon, shaft, motes, smoke, smooth, rng, damp, deadTree, frame, fire, brazier, crowd, pyramid, column, boulder, Fleet, shader, fxMesh, ADD, FOG, globe, starfield, swarm, U, flags } from './common.js';
+import { PI, N, E, W, face, THREE, ribbon, shaft, motes, smoke, smooth, rng, damp, frame, fire, brazier, crowd, column, Fleet, shader, fxMesh, ADD, FOG, globe, starfield, swarm, U, flags } from './common.js';
+import { skins, M, PAL, climate, land, rocks, ranges, arch, fbm, ridge, terrace, vn, geos } from './trisolaris_kit.js';
+import { greatPyramid, granary, rubble, band } from './trisolaris_build.js';
+import { humanComputer } from './trisolaris_qin.js';
 
 const STONE = 0xb0a088;
 const skyAt = (el, az, d = 1000) => { const e = el * PI / 180, a = az * PI / 180; return [Math.cos(e) * Math.sin(a) * d, Math.sin(e) * d, Math.cos(e) * Math.cos(a) * d]; };
 function skySpot(S, name, el, az, far = 250) { const [x, y, z] = skyAt(el, az); return S.spot(name, x, z, y, { fy: 0, far }); }
 
-// Barren plain ringed by mountains.
-function plain(S, { mat = 'sand', c = 0xb0a090, r0 = 150, amp = 250, y = 0, size = 6000, cz = 0, seed = 1 } = {}) {
-  const g = (x, z) => { const d = Math.hypot(x, z - cz); return y + smooth(r0, r0 + 900, d) * amp * (0.2 + fbm2(x * 0.002 + seed, z * 0.002) * 1.3) + smooth(r0 * 0.5, r0, d) * fbm2(x * 0.03, z * 0.03) * 3; };
-  terrain(S.k, mat, c, 0, cz, size, g, { n: 110, warp: 2.2 });
+// Barren plain ringed by eroded ranges.
+function plain(S, { pal = PAL.waste, r0 = 150, amp = 250, y = 0, size = 6000, cz = 0, seed = 1, step = 0, flat, mix, mat, keep } = {}) {
+  const f = 2.6 / Math.max(900, r0 + 700);
+  const g = (x, z) => {
+    const d = Math.hypot(x, z - cz); let k = keep ? keep(x, z) : 1;
+    const roll = smooth(r0 * 0.45, r0 * 1.3, d) * (fbm(x * 0.012 + seed, z * 0.012, 3) - 0.35) * Math.min(14, r0 * 0.06 + 3);
+    return y + k * (Math.max(roll, -1.5 * smooth(r0 * 0.5, r0, d)) * (flat ? 0.3 : 1) + ranges(x, z, { r0, r1: r0 + Math.max(700, amp * 2.6), amp: amp * 1.25, f, seed, step, cz }));
+  };
+  land(S, g, pal, { cz, size, n: 220, warp: 2.3, core: 0.04, mix, mat: { far: Math.max(1, r0 / 300), band: 10 + r0 / 60, scale: r0 > 800 ? 3 : 1, ...mat } });
   S.barren = true; S.L.surface = 'sand'; S.L.amb = 'wind'; S.L.camDist = 1.25;
   return g;
 }
-function lava(S, y, size = 4000, when) {
-  S.after(() => {
-    const m = shader(S, FOG + `uniform float uK; void main(){ vec2 p = vW.xz * .004; float n = texture2D(tC, p).r, n2 = texture2D(tC, p * 3.1 + .4).g;
-      float v = smoothstep(.035, 0., abs(n - .5)) + smoothstep(.02, 0., abs(n2 - .5)) * .6;
-      float f = texture2D(tN, vW.xz * .05 + uTime * .02).r; float near = smoothstep(40., 120., length(vW.xz));
-      gl_FragColor = vec4(mix(vec3(1., .25, .03), vec3(1., .7, .2), f) * v * (1.5 + f * 2.) * uK * near, 1.); }`, { uK: { value: 1 } }, ADD);
-    const o = S.add(fxMesh(new THREE.PlaneGeometry(size, size).rotateX(-PI / 2), m)); o.position.y = y;
-    if (when) S.ticks.push((dt, t, cam, fx, g) => { m.uniforms.uK.value = damp(m.uniforms.uK.value, when(g) ? 1 : 0, 1.5, dt); o.visible = m.uniforms.uK.value > 0.01; });
-  });
+// Buttes and spires standing out on the plain before the ranges.
+function outcrops(S, K, g, n, r0, r1, s0, s1, { seed = 5, avoid, kinds = ['butte', 'spire', 'crag', 'hoodoo'], arc = [-PI, PI] } = {}) {
+  if (S.dry) return; const R = rng(seed);
+  for (let i = 0; i < n; i++) {
+    const a = R.range(...arc), d = R.range(r0, r1), s = R.range(s0, s1), kind = R.pick(kinds), x = Math.sin(a) * d, z = Math.cos(a) * d, hk = R.range(0.8, 1.8), ry = R() * 6;
+    if (avoid?.(x, z)) continue;
+    const wide = kind === 'butte' ? 1.8 : kind === 'spire' ? 0.6 : 1;
+    K.add(x, g(x, z) - s * 0.1, z, s * wide, s * hk * (kind === 'spire' ? 2.6 : kind === 'hoodoo' ? 2.4 : 1.2), { kind, seed: i + seed * 50, ry, far: d > 120, sx: R.range(0.8, 1.5), beds: 7 });
+  }
+}
+// Dust drifting low across open ground.
+function spindrift(S, { col = 0x9a8c7c, rate = 2, a = 0.1, size = 2.5, y = 0.6 } = {}) {
+  const R = rng(77);
+  S.tick((dt, t, cam, fx) => { if (!fx?.drift) return; for (let i = fx.many(rate, dt); i > 0; i--) fx.drift(cam.position.x + R.range(-30, 20), y + R() * 0.8, cam.position.z + R.range(-35, 10), { col, a, size: size * R.range(0.7, 1.4), sp: R.range(2.5, 4.5) }); });
 }
 // A great hall of stone with a throne at the north end.
 function throneHall(S, { w = 24, d = 36, h = 14, c = 0x8a8070, col = 0x7a7060, colM = 'block', floor = 'paving', fc = 0x8a8478 } = {}) {
@@ -38,14 +51,19 @@ function throneHall(S, { w = 24, d = 36, h = 14, c = 0x8a8070, col = 0x7a7060, c
   return r;
 }
 // The flat top of a pyramid high above the plain.
-function summit(S, half = 9, H = 120, c = STONE, land = { r0: 1400, amp: 500, size: 9000 }) {
-  S.k.box('block', c, 0, -H, 0, half * 2 + H * 2.2, H, half * 2 + H * 2.2, { taper: H * 1.1, skip: 'b', top: 'paving' });
+function summit(S, half = 9, H = 120, c = STONE, landO = { r0: 1400, amp: 500, size: 9000 }) {
+  const w = half * 2 + H * 2.2;
+  S.k.box(M.slabs, c, 0, -1, 0, half * 2, 1, half * 2, { skip: 'b' });
+  greatPyramid(S, 0, -H, 0, w, H - 0.4, { c, style: 'egypt', cap: 0, top: half * 2 + 0.4, courses: 80, stair: false, wear: 0.5, gate: false });
   S.zone(-half + 0.5, -half + 0.5, half - 0.5, half - 0.5);
-  plain(S, { y: -H, ...land }); S.L.surface = 'hard'; S.refl = null;
+  const g = plain(S, { y: -H, ...landO }); S.L.surface = 'hard'; S.refl = null;
+  return g;
 }
 function monument(S, { swing = 0, z = -160 } = {}) {
   S.setMood('dusk', { fog: 0.0008, fall: 0.002, hdri: 'dusk' }); S.L.sky = 'moon'; S.skyAz = 180; S.skyOver = { fog: 0.0008, fall: 0.002 };
-  plain(S, { mat: 'gravel', c: 0x8a8890, r0: 250, amp: 300 });
+  skins(S, ['land']); climate(S, {});
+  const g = plain(S, { pal: PAL.moon, r0: 450, amp: 200, step: 30, seed: 4 });
+  { const K = rocks(S, PAL.moon); outcrops(S, K, g, 22, 320, 800, 10, 26, { kinds: ['spire', 'crag', 'butte'], avoid: (x, z) => z < -200 && Math.abs(x) < 300 }); K.done(); }
   S.k.cyl('basalt', 0xcccccc, 0, -0.5, 0, 30, 0.52, { n: 48 }); S.k.floor('basalt', 0xcccccc, 0, 0.02, z / 2, 16, -z);
   S.k.cyl('basalt', 0xcccccc, 0, -0.5, z, 80, 0.6, { n: 48 });
   S.zone(-12, -12, 12, 10);
@@ -86,20 +104,55 @@ function chamber(S, R = 8, H = 6, c = 0x40c0ff) {
 export const TRISOLARIS = {
   waste(S) {
     S.setMood('reddawn', { hdri: 'dusk' }); S.L.sky = 'dawn'; S.skyAz = 165;
-    const g = (x, z) => smooth(30, 500, Math.abs(x)) * 160 * (0.3 + fbm2(x * 0.004, z * 0.004)) + smooth(200, 700, Math.abs(z + 130)) * 150 * fbm2(x * 0.004 + 5, z * 0.004);
-    terrain(S.k, 'dirt', 0xa89c90, 0, -130, 4000, g, { n: 140, warp: 2 });
+    S.skies = { dawn: { lightAz: 55, el: 18, exp: 1.1, sunK: 3, amb: 0.35, env: 0.9, contrast: 1.1 }, giant: { lightAz: 50, el: 22, contrast: 1.1 }, dusk: { lightAz: 30, el: 12 }, stable: { lightAz: 45 } };
+    skins(S, ['land', 'ashlar', 'frieze']); climate(S, { react: true });
+    const road = z => Math.sin(z * 0.045) * 3.2 * smooth(20, -20, z);
+    // a dry valley between terraced walls, opening north toward the pyramid
+    const g = (x, z) => {
+      const out = Math.max(Math.abs(x) - 18, z - 28, -305 - z); if (out <= 0) return 0;
+      const open = smooth(-250, -700, z), side = Math.abs(x + (fbm(z * 0.004, 3.3, 2) - 0.5) * 60) + (fbm(x * 0.01, z * 0.01, 3) - 0.5) * 50;
+      const near = smooth(0, 22, out) * (fbm(x * 0.03, z * 0.03, 4) - 0.3) * 5;
+      const wall = smooth(70 + open * 250, 330 + open * 500, side);
+      const h = wall > 0 ? terrace(wall * (20 + 150 * fbm(x * 0.005 + 3, z * 0.005, 4)) * (0.5 + 0.9 * ridge(x * 0.009, z * 0.009, 5)), 18, 0.5) : 0;
+      const back = z > 60 ? smooth(60, 500, z) * 160 * ridge(x * 0.004, z * 0.004, 4) : 0;
+      const far = smooth(900, 2200, Math.hypot(x, z + 300));
+      return near + h + back + (far > 0 ? far * 420 * ridge(x * 0.0011 + 4, z * 0.0011, 5) * (0.35 + 0.65 * smooth(100, 900, Math.abs(x))) : 0);
+    };
+    land(S, g, PAL.waste, { cz: -130, sx: 5000, sz: 5000, n: 200, nz: 260, warp: 2.6, core: 0.03, mat: { band: 5, tilt: [0.06, 0.03] },
+      mix: (x, y, z, o) => { const d = Math.abs(x - road(z)); const on = 1 - smooth(1.2, 3.5, d); o.sand = 0.42 + on * 0.5 + smooth(14, 40, Math.abs(x)) * 0.3; o.c.setScalar(1 - on * 0.15); } });
     S.zone(-16, -290, 16, 20); S.barren = true;
-    ribbon(S, 'path', 0xcccccc, [[0, 30], [4, -40], [-4, -110], [4, -180], [-3, -240], [0, -300]], 3);
-    const R = rng(7);
-    for (let i = 0; i < 70; i++) { const x = (R() < 0.5 ? -1 : 1) * R.range(18, 120), z = R.range(-400, 60), s = R.range(1, 7); boulder(S, x, z, s, { y: g(x, z) - s * 0.2, sy: R.range(0.8, 2), seed: i, solid: false, c: 0x9a9088 }); }
-    for (let i = 0; i < 14; i++) { const x = R.range(-200, 200), z = R.range(-500, 0); if (Math.abs(x) > 40) boulder(S, x, z, R.range(8, 20), { y: g(x, z), sy: R.range(2, 4), seed: i, solid: false, c: 0x8a8078 }); }
-    undergrowth(S, 500, -30, -300, 30, 30, { kinds: ['rock', 'rock', 'tuft'], tint: 0x9a8a70, avoid: x => Math.abs(x) < 3 });
-    if (!S.dry) for (let i = 0; i < 20; i++) deadTree(S.k, R, (i % 2 ? 1 : -1) * R.range(10, 40), R.range(-300, 20), R.range(0.6, 1.2));
-    pyramid(S, 0, -5, -1300, 500, 320, { c: 0x8a8078, steps: 12 });
+    const K = rocks(S, PAL.waste, { band: 1.6, tilt: [0.08, 0.03], far: { band: 9, scale: 3 } });
+    S.need.add('tb_snag'); S.need.add('tb_cairn');
+    if (!S.dry) {
+      const R = rng(7);
+      // authored landmarks along the way
+      const hero = [[-30, -34, 5, 24, 'spire'], [-38, -46, 4, 15, 'spire'], [-33, -52, 3, 9, 'spire'], [40, -75, 9, 16, 'crag'], [-62, -135, 16, 30, 'butte'], [44, -165, 5, 24, 'hoodoo'], [54, -176, 4, 17, 'hoodoo'], [50, -158, 3, 11, 'spire'], [-42, -225, 7, 36, 'spire'], [70, -270, 20, 38, 'butte'], [-75, -320, 14, 44, 'crag'], [-40, 40, 8, 10, 'crag'], [130, -60, 22, 40, 'butte']];
+      hero.forEach(([x, z, r, h, kind], i) => { K.add(x, g(x, z) - 1, z, r, h, { kind, seed: i + 1, ry: i, sx: 1.2, lean: [R.range(-3, 3), R.range(-3, 3)], detail: 1.3 }); K.talus(x, z, r * 1.2, 14, 1.6, g, i + 1); });
+      arch(K.near, -70, g(-70, -95) - 2, -95, 40, 24, 6, { ry: 1.0, detail: K.det });
+      arch(K.far, 120, g(120, -420) - 4, -420, 90, 70, 13, { ry: -0.5, seed: 8, detail: K.det });
+      for (let i = 0; i < 46; i++) { const s = R() < 0.5 ? -1 : 1, x = s * R.range(24, 110), z = R.range(-420, 70), r = R.range(1.5, 6); if (s > 0 && z > -15 && x < 70) continue; K.add(x, g(x, z) - 0.4, z, r, r * R.range(0.7, 2.2), { kind: R.pick(['crag', 'crag', 'spire', 'stone']), seed: 100 + i, ry: R() * 6, sx: R.range(1, 1.8), detail: 0.7 }); }
+      for (let i = 0; i < 30; i++) { const s = i % 2 ? 1 : -1, x = s * R.range(120, 700), z = R.range(-1300, 200), r = R.range(18, 60); if (z < -500 && Math.abs(x) < 200) continue; const kind = R.pick(['butte', 'butte', 'spire', 'crag']); K.add(x, g(x, z) - 5, z, kind === 'spire' ? r * 0.5 : r, r * R.range(1.2, 2.6), { kind, seed: 300 + i, far: true, beds: 8, ry: R() * 6, sx: 1.4 }); }
+      // stones strewn over the valley floor, thicker toward its sides
+      for (let i = 0; i < 520 * S.dens; i++) { const x = R.range(-30, 30), z = R.range(-310, 35), d = Math.abs(x - road(z)); if (d < 2.5 || R() > 0.25 + d / 25) continue; const r = 0.06 + R() ** 4 * (Math.abs(x) > 15 ? 1.1 : 0.35); K.stone(x, g(x, z), z, r, { seed: i, ry: R() * 6, sx: R.range(0.8, 1.6), sy: R.range(0.5, 1) }); }
+      for (let i = 0; i < 16; i++) { const x = (i % 2 ? 1 : -1) * R.range(11, 34), z = 10 - i * 19 + R.range(-6, 6); S.prop('tb_snag', x, z, R() * 6, undefined, { y: g(x, z), s: R.range(0.8, 1.5), solid: false }); }
+      for (let i = 0; i < 9; i++) { const z = -12 - i * 34, x = road(z) + (i % 2 ? 4.5 : -4.5); if (Math.abs(z + 100) > 8) S.prop('tb_cairn', Math.abs(x) < 9 ? x + Math.sign(x || 1) * 6 : x, z, R() * 6, R.pick([0x8a2a1a, 0xb08a40, 0x6a6a70]), { solid: false, s: 0.9 }); }
+      const G = geos(S);
+      for (const [x, z, s, k] of [[-95, -330, 1.6, 0], [110, -380, 2, 1], [-150, -520, 2.6, 2], [190, -600, 3, 0], [-70, 60, 1.2, 1]]) granary(G, x, g(x, z) - 1, z, s, face(x, z, 0, -100), { kind: k, R, c: 0x9a8c7c, q: 0.5 });
+      rubble(G, -22, 0, -60, 6, 9, 1.6, 0x9a8c7c, 3, g); rubble(G, 24, 0, -200, 7, 10, 2, 0x9a8c7c, 4, g);
+      G.done();
+    }
+    greatPyramid(S, 0, -5, -1500, 620, 400, { c: 0x9a8e80, courses: 70, faces: [0, 1, 3], detail: 0.7 });
+    spindrift(S);
     const sh = S.L.shelters = [];
-    const hearth = (x, z) => { S.prop('campfire', x, z, x, undefined, { s: 1.3 }); fire(S, x, 0.3, z, 1.5, { r: 12, p: 30 }); sh.push({ x, z, kind: 'fire', r: 3.6 }); };
+    const hearth = (x, z) => { S.prop('tb_hearth', x, z, x, undefined, { s: 1.3, solid: false }); fire(S, x, 0.25, z, 1.15, { r: 12, p: 30, far: 130 }); sh.push({ x, z, kind: 'fire', r: 3.6 }); };
     // shade falls away from the sun, which stands to the north
-    const shade = (x, z, s = 4) => { boulder(S, x - 1, z - s - 1, s, { sy: 2.2, seed: Math.abs(z | 0), c: 0x9a9088 }); S.flat('shade', x, 0.02, z, 9, 9); sh.push({ x, z, kind: 'shade', r: 4 }); };
+    const shade = (x, z, s = 4) => {
+      const bx = x - 1, bz = z - s - 1; S.solid(bx, bz, s * 1.5, s * 1.5);
+      // an undercut stack whose cap throws shade southward
+      K.add(bx, -0.3, bz, s * 0.95, s * 2.6, { kind: 'shelf', seed: Math.abs(z | 0), lean: [0.6, s * 0.55], sx: 1.3, sz: 0.85, detail: 1.5, beds: 7 });
+      K.add(bx - s * 0.9, -0.3, bz - s * 0.5, s * 0.5, s * 1.3, { kind: 'crag', seed: Math.abs(z | 0) + 5 });
+      K.talus(bx, bz - s * 0.4, s, 10, 0.6, undefined, Math.abs(z | 0));
+      S.flat('shade', x, 0.02, z, 9, 9); sh.push({ x, z, kind: 'shade', r: 4 }); };
     S.start(0, 14, N); S.mark('a', 1, -6); S.mark('b', -0.8, -7);
     hearth(5, -28); hearth(-5, -52); hearth(4, -76); S.spot('fire1', 3, -74, 1.5, { r: 3.5 });
     shade(-6, -100, 3); shade(5, -128, 6); S.spot('shade', 5, -128, 1.5, { r: 3.5 });
@@ -108,25 +161,31 @@ export const TRISOLARIS = {
     for (const [z, s] of [[-152, 1], [-180, -1], [-208, 1], [-236, -1], [-260, 1]]) { hearth(-5 * s, z - 2); shade(6 * s, z, 3); } hearth(0, -280);
     S.spot('camp', 0, -277, 1.5, { r: 4 });
     S.prop('huskpile', -3, -282, 0.4); S.prop('cart', 4, -283, 0.5);
+    S.prop('tb_waytent', -7, -286, 0.7, undefined, { solid: false }); S.prop('tb_waytent', 8, -288, -0.6, undefined, { solid: false }); S.prop('tb_waytent', -13, -36, 1.2, undefined, { solid: false }); S.prop('tb_waytent', -12, -80, 1.3, undefined, { solid: false });
+    K.done();
     S.L.surface = 'sand'; S.L.amb = 'wind'; S.L.camDist = 1.3; S.weather = true;
     S.cam('open', [8, 2, 22], [0, 6, -60], 50);
   },
   zhaoge(S) {
-    S.setMood('golden', { hdri: 'golden' }); S.L.sky = 'stable'; S.skyAz = 120; S.skyOver = { fog: 0.0007, fall: 0.002 };
-    plain(S, { r0: 400, amp: 300 }); S.zone(-10, -40, 10, 30);
-    pyramid(S, 0, 0, -260, 420, 280, { c: 0xa89880, steps: 28 });
-    S.k.box('block', 0x8a7c68, 0, 0, -52, 24, 20, 20); S.k.panel('matte', 0x050403, 0, 0, -41.95, 8, 12);
-    for (const s of [-1, 1]) { brazier(S, s * 7, -38, { r: 12, p: 20 }); S.prop('banner', s * 13, -40, 0, 0x7a1a14, { s: 2.5, solid: false }); }
-    ribbon(S, 'paving', 0xa09888, [[0, 60], [0, -42]], 8);
+    S.setMood('golden', { hdri: 'golden' }); S.L.sky = 'stable'; S.skyAz = 120; S.skyOver = { fog: 0.0005, fall: 0.002 }; S.skies = { stable: { lightAz: -55, el: 20, sunK: 3.4, contrast: 1.08 } };
+    skins(S, ['land', 'ashlar', 'frieze', 'slabs']); climate(S, {});
+    const g = plain(S, { pal: PAL.zhao, r0: 520, amp: 380, step: 45, seed: 2 }); S.zone(-10, -40, 10, 30);
+    { const K = rocks(S, PAL.zhao); outcrops(S, K, g, 22, 480, 900, 20, 50, { kinds: ['butte', 'crag', 'spire'] }); K.done(); }
+    greatPyramid(S, 0, 0, -270, 420, 280, { c: 0xb09c80, courses: 64, gate: false, wear: 0.5 });
+    gateway(S, 0, -52);
+    for (const s of [-1, 1]) { brazier(S, s * 7, -38, { r: 12, p: 20 }); S.prop('tb_standard', s * 13, -40, s > 0 ? PI : 0, 0x7a1a14, { s: 2, solid: false }); }
+    S.k.floor(M.slabs, 0xb0a490, 0, 0.03, 10, 9, 104);
     const R = rng(3), live = [];
     for (let i = 0; i < 26; i++) {
       const s = i % 2 ? 1 : -1, x = s * (40 + (i >> 1) % 4 * 55 + R.range(0, 15)), z = 40 - (i >> 3) * 70 - R.range(0, 30) - (Math.abs(x) < 100 ? 0 : 60), sc = R.range(0.9, 1.6);
       if (z < -50 && Math.abs(x) < 230) continue;
-      if (i < 8) live.push(S.live('sw' + i, 'swing', x, 0, z, R() * 3, undefined, sc)); else S.prop('swing', x, z, R() * 3, undefined, { s: sc, solid: false });
+      const ry = R.range(-0.3, 0.3) + (s > 0 ? -0.5 : 0.5); if (i < 8) live.push(S.live('sw' + i, 'tb_pendulum', x, 0, z, ry, undefined, sc)); else S.prop('tb_pendulum', x, z, ry, undefined, { s: sc, solid: false });
       crowd(S, 14, x - 12, z - 12, x + 12, z + 12, { at: [x, z], real: 0, kind: 'soldier', cols: [0x3a3028, 0x5a4a38], seed: i });
     }
-    S.tick((dt, t) => live.forEach((p, i) => { p.obj.userData.parts.bob.rotation.z = Math.sin(t * 0.8 + i) * 0.35; }));
-    for (let i = 0; i < 12; i++) { const x = (i % 2 ? 1 : -1) * R.range(25, 150), z = R.range(60, 160); hutLike(S, x, z, R); }
+    S.tick((dt, t) => live.forEach((p, i) => { p.obj.userData.parts.bob.rotation.z = Math.sin(t * 0.8 + i * 0.05) * 0.16; }));
+    if (!S.dry) { const G = geos(S);
+      for (let i = 0; i < 16; i++) { const s = i % 2 ? 1 : -1, x = s * R.range(30, 260), z = i < 10 ? R.range(60, 220) : R.range(-200, 0); const X = i < 10 ? x : s * R.range(260, 420); granary(G, X, 0, z, R.range(1, 1.8), face(X, z, 0, 0), { kind: i % 3, R, q: 0.6 }); }
+      G.done(); }
     for (let i = 0; i < 4; i++) for (const s of [-1, 1]) S.extra('qinsoldier', s * 5.5, -10 - i * 8, -s * E, 'guard');
     S.start(0, 26, N); S.mark('a', 1.5, 23); S.L.lead = true; S.spot('gate', 0, -38, 2, { r: 3 }); S.L.speed = 1.5;
     S.cam('open', [-20, 4, 50], [10, 80, -200], 60);
@@ -147,18 +206,20 @@ export const TRISOLARIS = {
   },
   longnight(S) {
     S.setMood('starry'); S.L.sky = 'dance'; S.skyAz = 180; S.skies = { dance: { fog: 0.006, sunK: 1.2 } };
-    plain(S, { mat: 'plaster', c: 0xc8d4e8, r0: 60, amp: 200 });
-    S.zone(-8, -8, 8, 8); pyramid(S, -200, -5, -600, 400, 260, { c: 0x8a90a0, steps: 16 });
-    for (let i = 0; i < 10; i++) boulder(S, Math.sin(i * 2.4) * (14 + i * 3), Math.cos(i * 2.4) * (14 + i * 3), 1 + i % 3, { seed: i, c: 0xa0a8c0, solid: false });
-    S.prop('campfire', 2.5, -2); fire(S, 2.5, 0.2, -2, 0.6, { r: 8, p: 12 });
+    skins(S, ['land', 'ashlar', 'frieze']); climate(S, { frost: 1 });
+    const g = plain(S, { pal: PAL.frost, r0: 50, amp: 220, seed: 6, mix: (x, y, z, o) => { o.sand = 1; } });
+    S.zone(-8, -8, 8, 8); greatPyramid(S, -200, -30, -600, 400, 260, { c: 0x9aa4b8, courses: 50, faces: [0, 1], detail: 0.7 });
+    { const K = rocks(S, PAL.frost); for (let i = 0; i < 14; i++) { const x = Math.sin(i * 2.4) * (14 + i * 3), z = Math.cos(i * 2.4) * (14 + i * 3); K.add(x, g(x, z) - 0.3, z, 1 + i % 3, 1.5 + (i % 4) * 1.6, { seed: i, kind: i % 3 ? 'crag' : 'spire' }); } outcrops(S, K, g, 14, 120, 400, 10, 25); K.done(); }
+    S.prop('tb_hearth', 2.5, -2, 0, undefined, { solid: false }); fire(S, 2.5, 0.15, -2, 0.6, { r: 8, p: 12 });
     S.snow = 1; skySpot(S, 'stars', 30, 180, 200);
     { const [x, y, z] = skyAt(30, 180, 500); frame(S, 'dance', x, y, z, 220, 130, PI, { sky: true, fy: 0 }); S.cam('track', [0, 2, 0], [x, y, z], 40); }
     S.start(0, 1, N); S.mark('a', 1.6, 0); S.cam('open', [-5, 1.5, 6], [0, 8, -30], 55);
   },
   summit(S) {
-    S.setMood('golden', { hdri: 'dusk' }); S.L.sky = 'dawn'; S.skyAz = 180; S.skyOver = { fog: 0.0006, fall: 0.002 };
-    S.skies = { dawn: { sunK: 2.4, el: 12, top: '#34486c', hor: '#d0a898', sun: '#ffc0a0' }, stable: { top: '#2a4a80', cloud: 0.2, glowK: 0.15, rays: 0.1 } };
-    summit(S, 10, 120, 0xa89880);
+    S.setMood('golden', { hdri: 'dusk' }); S.L.sky = 'dawn'; S.skyAz = 180; S.skyOver = { fog: 0.00028, fall: 0.0015 };
+    S.skies = { dawn: { sunK: 2.6, el: 14, lightAz: 50, top: '#2a3e66', hor: '#c8a090', sun: '#ffc8a8' }, stable: { top: '#2a4a80', cloud: 0.2, glowK: 0.15, rays: 0.1 } };
+    skins(S, ['land', 'ashlar', 'frieze', 'slabs']); climate(S, { burn: true, react: true });
+    summit(S, 10, 120, 0x8e8070, { r0: 1300, amp: 420, size: 9000, seed: 3, mat: { lavaR: [150, 260] } });
     S.prop('oldscope', -6, -7, PI + 0.4); S.spot('scope', -6, -7, 1.4);
     const G = S.live('gears', 'gears', 7.5, 0, 0, W, undefined, 1.6); S.solid(7.8, 0, 1, 5); S.spot('gears', 7.3, 0, 2, { r: 2.6 });
     const A = S.live('arm', 'armillary', 0, 0, 1, 0, undefined, 1.5); S.solid(0, 1, 2, 2); S.spot('sphere', 0, 1, 2.6, { r: 2.8 });
@@ -166,10 +227,9 @@ export const TRISOLARIS = {
     S.prop('lowtable', -6, 4, E); S.on('scroll', -6, 0.43, 4, E); S.on('hourglass', -6, 0.43, 4.6); brazier(S, 6, 6, { p: 15 }); brazier(S, -7, -1, { p: 15 });
     for (const [x, z] of [[-9.5, -9.5], [9.5, -9.5], [-9.5, 9.5], [9.5, 9.5]]) S.k.box('block', STONE, x, 0, z, 1, 3, 1, { taper: 0.2 });
     // the town below
-    const R = rng(9); for (let i = 0; i < 80; i++) { const a = R() * 6.28, d = R.range(260, 600); hutLike(S, Math.sin(a) * d, Math.cos(a) * d, R, -120, 3); }
+    if (!S.dry) { const R = rng(9), G = geos(S); for (let i = 0; i < 46; i++) { const a = R() * 6.28, d = R.range(280, 800); granary(G, Math.sin(a) * d, -120, Math.cos(a) * d, R.range(1.5, 3), a, { kind: i % 3, R, q: 0.4 }); } G.done(); }
     starfield(S, 600, (R, p, c) => { const a = R.range(2.2, 4.1), d = R.range(250, 500); p[0] = Math.sin(a) * d; p[1] = -117; p[2] = Math.cos(a) * d; c.set(0xff9040); }, { size: 3, parent: 'torches' });
     S.layer('torches', () => {}); S.tick((dt, t, cam, fx, g) => S.show('torches', g?.sky === 'night' || g?.sky === 'inferno'));
-    lava(S, -119, 5000, g => g?.sky === 'inferno' || g?.sky === 'ash');
     const [x, y, z] = skyAt(24, 180, 500); frame(S, 'sun', x, y, z, 160, 100, PI, { sky: true, fy: 0 }); S.cam('track', [0, 2, -8], [x, y, z], 30);
     S.cam('hold', [4, 1.4, -1], [0, 14, -60], 60); S.weather = true;
     S.start(2, -3, N); S.mark('a', -1, -4.5); S.cam('open', [16, 6, 16], [0, 0, -10], 55);
@@ -204,12 +264,21 @@ export const TRISOLARIS = {
   },
   trisolar(S) {
     S.setMood('inferno', { hdri: 'dusk' }); S.L.sky = 'trisolar'; S.skyAz = 180; S.skyOver = { fog: 0.0012, fall: 0.003 };
-    plain(S, { mat: 'basalt', c: 0xffffff, r0: 200, amp: 300 }); lava(S, 0.3, 5000);
+    skins(S, ['land', 'ashlar', 'frieze']); climate(S, { lava: 1, heat: 1.5 });
+    const g = plain(S, { pal: PAL.burnt, r0: 260, amp: 220, seed: 8, mat: { lavaR: [14, 40] }, mix: (x, y, z, o) => { o.sand = 0; } });
+    { const K = rocks(S, PAL.burnt); outcrops(S, K, g, 24, 90, 500, 5, 18, { kinds: ['crag', 'crag', 'spire'], avoid: (x, z) => (z > 0 && Math.abs(x) < 80) || Math.abs(x) < -z * 0.6 }); K.done(); }
     S.zone(-8, -20, 8, 16);
     // the cathedral behind
-    const c = 0x6a6058; S.k.box('block', c, 0, 0, 40, 24, 24, 40); for (const s of [-1, 1]) { S.k.box('block', c, s * 10, 0, 22, 8, 40, 8); S.k.cyl('block', c, s * 10, 40, 22, 5, 20, { r2: 0.1, n: 4 }); }
-    S.k.panel('matte', 0x050505, 0, 0, 19.95, 6, 10, PI); S.pic('rose', 0, 17, 19.95, 8, PI);
-    const R = rng(5); for (let i = 0; i < 30; i++) { const x = (i % 2 ? 1 : -1) * R.range(20, 120), z = R.range(-80, 30); hutLike(S, x, z, R, 0, 1.5); if (i % 5 === 0) fire(S, x, 6, z, 6, { r: 20, p: 100 }); }
+    greatPyramid(S, 0, 0, 150, 240, 150, { c: 0x6e645c, style: 'gothic', top: 26, a: PI, courses: 50, faces: [0, 1, 3], lit: 0xff6020 });
+    S.k.box(M.ashlar, 0x6e645c, 0, 0, 34, 16, 16, 26); S.k.panel('matte', 0x050505, 0, 0, 20.95, 6, 10, PI);
+    const R = rng(5), G = S.dry ? null : geos(S);
+    for (let i = 0; i < 22; i++) {
+      const z = 10 - (i >> 1) * 22 - R.range(0, 12), x = (i % 2 ? 1 : -1) * (26 + Math.max(0, -z) * 0.55 + R.range(0, 70)), s = R.range(0.7, 1.2);
+      if (G) granary(G, x, g(x, z) - 0.5, z, s, face(x, z, 0, 0), { kind: 3, R, c: 0x5e544e, q: 0.5, glow: 0xff6a20 });
+      // the dehydrated burn with a bluish flame
+      if (i % 2 === 0 || i % 3 === 0) fire(S, x, g(x, z) + 9 * s, z, 7, { r: 24, p: 100, far: 300, tall: 2.6, ...(i % 4 < 2 ? { c: 0x6080ff, col: 0x3a6cff } : {}) });
+    }
+    G?.done();
     S.start(0, 14, N); crowd(S, 60, -14, -30, 14, -8, { a: N, real: 5, bodies: ['follower', 'astro', 'qinsoldier', 'knight'], avoid: (x, z) => Math.abs(x) < 2.5 && z > -16, clips: ['idle', 'nervous'], stances: ['shade', 'nervous', 'gaze', 'nervous', 'shade'], near: [0, -8], dye: 0.4 });
     S.spot('out', 0, -12, 1.5, { r: 3, a: N }); S.cam('hold', [4, 1.2, -4], [0, 30, -70], 65);
     S.ash = true; S.weather = true; S.gaze = 0.3; S.L.alwaysRun = true; S.cam('open', [-6, 2, 0], [0, 25, -80], 65);
@@ -228,105 +297,15 @@ export const TRISOLARIS = {
     S.cam('open', [3, 4, 13], [0, 2.5, -10], 50);
   },
   qin1(S) {
-    S.setMood('dawn', { hdri: 'dawn' }); S.L.sky = 'two'; S.skyAz = 180; S.skyOver = { fog: 0.0004, fall: 0.0015 };
-    S.skies = { two: { sunK: 2.8, el: 30, top: '#2a4a80', hor: '#c8b0a0', sun: '#ffe0c8', exp: 1.0, stars: 0, night: 0.2, field: 1, amb: 0.4, sat: 1, grade: 0.6, tint: [[0.95, 1, 1.06], [1.05, 1, 0.95]] } };
-    const H = 90; summit(S, 9, H, 0x8a8070, { r0: 1900, amp: 600, size: 12000, cz: -1500, c: 0x8a7a68 });
+    S.setMood('dawn', { hdri: 'dawn' }); S.L.sky = 'two'; S.skyAz = 180; S.skyOver = { fog: 0.0001, fall: 0.001 };
+    S.skies = { two: { sunK: 3.0, el: 26, lightAz: 75, airEl: 10, airAz: 160, top: '#1a3a78', hor: '#a8b4c4', glow: '#ffb080', glowK: 0.3, sun: '#ffe2c4', cloud: 0.4, cloudC: '#fff4ea', airK: 1.3, exp: 1.0, stars: 0, night: 0.2, field: 1, amb: 0.4, sat: 1.05, contrast: 1.1, wet: 0, grade: 0.6, tint: [[0.93, 0.99, 1.08], [1.05, 1, 0.95]] }, dawn: { lightAz: 60, el: 16 } };
+    skins(S, ['land', 'ashlar', 'frieze', 'slabs']); climate(S, {});
+    const H = 90; summit(S, 9, H, 0x9a8c78, { pal: PAL.qin, r0: 2300, amp: 600, size: 12000, cz: -1500, seed: 5, flat: true, keep: (x, z) => smooth(1300, 1900, Math.max(Math.abs(x), Math.abs(z + 1500))) * smooth(150, 400, Math.hypot(x, z)) });
     S.prop('throne', -4, 3, 2.6); for (const s of [-1, 1]) { S.prop('banner', s * 7.5, -7.5, s > 0 ? PI : 0, 0x1a1a1a); brazier(S, s * 7, 6, { p: 12 }); }
     S.prop('lowtable', 4, 0, -0.5); S.on('scroll', 4, 0.43, 0, -0.5);
     for (const n of ['formation', 'computing', 'lockup']) S.layer(n, () => {}, { rate: 0.7 });
     S.layer('syzygy', () => {}, { rate: 0.15 });
-    // thirty million soldiers, drawn as a living circuit
-    S.after(() => {
-      const m = shader(S, FOG + `uniform vec4 uS; uniform vec3 uLight; uniform float uT;
-        float box(vec2 f, float w, float aa){ vec2 d = min(f, 1. - f); return smoothstep(w - aa, w + aa, min(d.x, d.y)); }
-        // one rank of flag bearers: black or white, filtered to its mean in the distance
-        float ranks(vec2 q, float on, float mean){
-          float fw = max(fwidth(q.x), fwidth(q.y)); vec2 f = fract(q) - .5;
-          float man = smoothstep(.48, .3, max(abs(f.x), abs(f.y)));
-          return mix(mix(.3, on, man), mean * .8 + .06, sat(fw * 1.1 - .2)); }
-        void main(){
-          vec2 p = (vW.xz - vec2(0., -1500.)) / 1200.; float r = max(abs(p.x), abs(p.y)); if (r > 1.) discard;
-          float aa = max(fwidth(p.x), fwidth(p.y)), live = uS.y * (1. - uS.z), T = uT;
-          float core = step(r, .25), store = step(.5, p.x) * step(p.y, -.25);
-          float bx = min(abs(p.x) - .02, abs(abs(p.x) - .5) - .01), by = min(abs(p.y) - .02, abs(abs(p.y) - .5) - .01);
-          float bus = 1. - smoothstep(-aa, aa, min(bx, by));
-          vec3 black = vec3(.015, .014, .016), white = vec3(.95, .9, .8), earth = vec3(.32, .22, .13);
-          vec3 c; float mask;
-          if (core > .5) {
-            // five legions of adders and registers around the heart
-            vec2 g = (p + .25) * 10., id = floor(g), f = fract(g); float h = hash12(id + 3.);
-            mask = box(f, .07, aa * 10.);
-            vec2 q = f * vec2(8., 6.); float tick = floor(T * (1.5 + h * 2.));
-            float row = floor(q.y), sh = floor(T * 6. * live + h * 9.);
-            float bit = step(.5, hash12(vec2(floor(q.x) - sh * step(.5, h), row + id.x * 13. + id.y * 7.) + tick * live * step(h, .5)));
-            float sweep = .5 + .5 * sin(length(p) * 60. - T * 5.);
-            float mean = mix(.2 + .6 * h, .1 + sweep * .8, live);
-            bit = mix(bit, step(1. - sweep, hash12(floor(q) + id * 31.) * .9 + .05), live * step(.6, h));
-            float v = ranks(q, bit, mean);
-            c = mix(black, mix(white, vec3(1., .55, .2), .6), v);
-            float rim = 1. - box(f, .1, aa * 10.); c = mix(c, vec3(.5, .08, .05), rim * .8);
-          } else if (store > .5) {
-            // scholars in long rows over their paper
-            vec2 g = p * vec2(8., 4.), id = floor(g), f = fract(g);
-            mask = box(f, .06, aa * 8.);
-            vec2 q = f * vec2(6., 20.); float row = floor(q.y);
-            float bit = step(.3, hash12(vec2(floor(q.x / 2.), row + id.x * 50. + id.y * 90.))) * step(.5, mod(row, 2.));
-            float v = ranks(q, bit, .35 + .5 * mod(floor(f.y * 10.), 2.));
-            c = mix(vec3(.06, .05, .04), vec3(1., .9, .68), v);
-          } else {
-            // banks of memory, each legion holding its own words
-            vec2 g = p * 8., id = floor(g), f = fract(g); float h = hash12(id);
-            mask = box(f, .08, aa * 8.);
-            vec2 s = f * vec2(2., 3.), sid = floor(s) + id * 7., sf = fract(s);
-            float sub = box(sf, .07, aa * 32.);
-            float tick = floor(T * (.4 + hash12(sid) * 1.2) + h * 5.) * live;
-            float word = mix(.1, .9, step(.5, hash12(sid + tick * 1.31) * .6 + h * .4)) + (hash12(sid * 1.7) - .5) * .15;
-            vec2 q = sf * vec2(8., 5.);
-            float bit = step(word, hash12(floor(q) + sid * 3.1 + tick));
-            float v = ranks(q, bit, 1. - word);
-            c = mix(black, white * (.85 + .2 * h), v);
-            c = mix(earth * .5, c, sub);
-            // a legion being read lifts its colour
-            c += vec3(.9, .5, .15) * v * live * step(.9, hash12(id + floor(T * 1.3)));
-          }
-          // cavalry on the bus, raising dust
-          float along = bx < by ? p.y : p.x, across = bx < by ? p.x : p.y;
-          float lane = floor(across * 400.), dir = mod(lane, 2.) * 2. - 1.;
-          float ride = along * 60. - dir * T * (1. + 3. * live) + hash12(vec2(lane)) * 9.;
-          float rider = step(.72, hash12(vec2(floor(ride), lane))) * smoothstep(.5, .2, abs(fract(ride) - .5));
-          rider = mix(rider, .12, sat(aa * 300. - .4));
-          float dust = texture2D(tC, vec2(along * 3. - T * .05 * live, across * 8.)).r;
-          vec3 road = earth * (.8 + .5 * dust);
-          float pulse = pow(.5 + .5 * sin(abs(along) * 40. - T * 6.), 6.) * live;
-          road = mix(road * vec3(1.3, 1., .8), vec3(.06, .04, .03), rider * .8) + vec3(1.2, .6, .15) * pulse * .8;
-          c = mix(c, road, bus);
-          // the legions march in from the heart outward
-          float grow = smoothstep(uS.x * 1.25, uS.x * 1.25 - .2, r + hash12(floor(p * 16.)) * .05);
-          mask = max(mask, bus * .85) * grow;
-          c *= uLight * (.9 + .2 * texture2D(tC, p * 1.3).r);
-          float fault = exp(-length(p - vec2(-.19, .06)) * 25.) * uS.z;
-          c += vec3(3., .3, .1) * fault * (.6 + .4 * sin(uTime * 8.));
-          gl_FragColor = vec4(mix(c, fogged(c), .3), mask);
-        }`, { uS: { value: new THREE.Vector4() }, uT: { value: 0 }, uLight: { value: new THREE.Color(1, 1, 1) } }, { transparent: true, depthWrite: false, side: THREE.DoubleSide });
-      m.vertexShader = m.vertexShader.replace('vec4 w = modelMatrix * vec4(position, 1.);', 'vec4 w = modelMatrix * vec4(position, 1.); w.y += uS.w * (40. + 500. * smoothstep(-300., -2600., w.z)) * (.6 + .4 * sin(w.x * .004 + uTime * .3));');
-      m.vertexShader = 'uniform vec4 uS; uniform float uTime;\n' + m.vertexShader;
-      const o = S.add(fxMesh(new THREE.PlaneGeometry(2400, 2400, 48, 48).rotateX(-PI / 2), m, 1)); o.position.set(0, -H + 1.5, -1500);
-      // nearer ranks are solid figures
-      const n = Math.round(3000 * S.dens), F = new Fleet('flagman', n, { shadow: false }); S.fleets.push(F); S.group.add(F.mesh);
-      const R = rng(4), P = Array.from({ length: n }, (_, i) => [((i % 100) - 50) * 3 + Math.floor((i % 100) / 20) * 6 - 12, -230 - Math.floor(i / 100) * 3, R()]);
-      // blocks torn from the pyramid
-      const B = new Fleet('hewn', 160, { shadow: false }); S.fleets.push(B); S.group.add(B.mesh);
-      const BP = Array.from({ length: 160 }, () => [R.range(-300, 300), R.range(-400, 100), R.range(0, 1), R.range(2, 14)]);
-      let last = -1;
-      S.ticks.push((dt, t, cam, fx, g) => {
-        const f = S.lv('formation'), up = S.lv('syzygy'), M = S.R.mood;
-        m.uniforms.uT.value += dt * (1 - S.lv('lockup')); m.uniforms.uS.value.set(f, S.lv('computing'), S.lv('lockup'), up); m.uniforms.uLight.value.set(M.sun).multiplyScalar(0.35 + M.sunK * 0.3);
-        S.carry = up * 25;
-        if (f !== last || up > 0) { last = f; F.begin(); if (f > 0) for (const [x, z, q] of P) if (q < f) F.add(x, -H + up * (30 + q * 60), z, 0, (Math.floor(x / 30) + Math.floor(z / 15)) % 2 ? 0x2a2a2a : 0xd8d0c0, 1.6, up * q * 3, up * 2); F.end(); }
-        B.mesh.visible = up > 0;
-        if (up > 0) { B.begin(); BP.forEach(([x, z, q, s], i) => { const near = i < 30; B.add(near ? x * 0.1 : x, near ? 10 + up * (10 + q * 30) : -H + up * (60 + q * 200) + Math.sin(t + i) * 2, near ? z * 0.1 - 10 : z, t * 0.1 + i, 0x808080, near ? s * 0.16 : s * 0.8, t * 0.2 * q + i, i); }); B.end(); }
-      });
-    });
+    humanComputer(S, H);
     S.spot('cpu', 0, -1500, 0, { fy: -H, far: 350, pad: 250 }); S.spot('bus', -600, -1150, 0, { fy: -H, far: 250, pad: 150 }); S.spot('store', 800, -2000, 0, { fy: -H, far: 350, pad: 250 });
     S.cam('aim', [0, 430, -380], [0, -H, -1450], 52); S.cam('lockup', [0, 420, -800], [-228, -H, -1428], 30);
     frame(S, 'orbit', 0, 30, -120, 45, 30, PI, { fy: 0 });
@@ -336,7 +315,7 @@ export const TRISOLARIS = {
   },
   un(S) {
     S.setMood('dusk', { hdri: 'dusk' }); S.L.sky = 'moon'; S.skyAz = 200; S.skyOver = { fog: 0.0008, fall: 0.002 };
-    plain(S, { mat: 'gravel', c: 0x8a8890, r0: 200 }); S.k.floor('paving', 0x8a8a90, 0, 0.02, -20, 120, 120); S.zone(-12, -30, 12, 20);
+    skins(S, ['land']); climate(S, {}); plain(S, { pal: PAL.moon, r0: 450, amp: 200, step: 30, seed: 9 }); S.k.floor('paving', 0x8a8a90, 0, 0.02, -20, 120, 120); S.zone(-12, -30, 12, 20);
     S.k.box('fac1', 0x5a6a70, 0, 6, -90, 90, 160, 22); S.k.box('marble', 0xbbbbbb, -45.5, 0, -90, 1.5, 166, 23); S.k.box('marble', 0xbbbbbb, 45.5, 0, -90, 1.5, 166, 23); S.k.box('concrete', 0x555555, 0, 0, -90, 80, 6, 16);
     S.k.box('concrete', 0x777777, 0, 0, -50, 70, 8, 30); S.k.ball('concrete', 0x777777, 0, 8, -50, 12, { half: true, sy: 0.4 });
     S.stairs('concrete', 0x999999, 0, -30, -35, 40, 0, 2, { walk: false });
@@ -372,7 +351,7 @@ export const TRISOLARIS = {
   },
   launch(S) {
     S.setMood('starry'); S.L.sky = 'night'; S.skyAz = 180; S.skyOver = { fog: 0.001, fall: 0.003 }; S.skies = { night: { sunK: 2.2, amb: 1.4, hor: '#34406a', exp: 2.2 } };
-    plain(S, { r0: 300, amp: 200 }); S.zone(-5, -5, 5, 5);
+    skins(S, ['land']); climate(S, {}); plain(S, { pal: PAL.moon, r0: 300, amp: 260, y: -3, seed: 11 }); S.zone(-5, -5, 5, 5);
     S.k.cyl('rock', 0x999999, 0, -3, 0, 9, 3, { r2: 7 });
     S.layer('ignition', () => {}, { rate: 0.5 });
     S.need.add('person'); S.need.add('cheerer');
@@ -455,9 +434,28 @@ export const TRISOLARIS = {
     S.start(1.5, 4.5, N); S.mark('a', -2, 4.2); S.cam('open', [6, 4, 6.5], [0, 2.5, -1], 55);
   },
 };
-
-function hutLike(S, x, z, R, y = 0, s = 1) {
-  const w = R.range(4, 8) * s, h = R.range(3, 5) * s, a = R() * 3; if (S.dry) return;
-  S.k.box('oldplaster', R.pick([0x9a8a70, 0x8a7a68, 0xa89880]), x, y, z, w, h, w * 0.8, { ry: a, raw: s > 2 });
-  S.k.box('thatch', 0x8a7a60, x, y + h, z, w * 1.1, h * 0.6, w * 0.9, { ry: a, taper: w * 0.38 });
+// The gatehouse at the foot of King Zhou's pyramid: battered pylons about a deep, low door.
+function gateway(S, x, z) {
+  if (S.dry) return;
+  const k = S.k, c = 0xa89478, G = geos(S), st = G(M.ashlar), fr = G(M.frieze), f = z + 10;
+  for (const s of [-1, 1]) {
+    k.box(M.ashlar, c, x + s * 9, 0, z, 10, 22, 20, { taper: 1.2 });
+    k.box(M.ashlar, 0x9a886e, x + s * 9, 0, z, 11, 1.6, 21);
+    k.box(M.ashlar, 0xb8a488, x + s * 9, 22, z, 8.6, 1.2, 18.6, { taper: -0.5 });
+    k.box(M.ashlar, 0xb8a488, x + s * 9, 23.2, z, 9.8, 0.6, 19.8);
+    fr.color(0xc0ac90); fr.at(x + s * 9, 17, f - 1.2 * 17 / 22, 0, () => band(fr, -3.9, 3.9, 0, 2.2, 0.06, 1), 1, -Math.atan(1.2 / 22));
+    // obelisks before the pylons
+    st.color(0x8e8274); st.at(x + s * 17, 0, f + 2, 0, () => { st.box(0, 0, 0, 3.4, 1.2, 3.4, { ch: 0.2 }); st.box(0, 1.2, 0, 2.2, 16, 2.2, { tx: 0.45, ch: 0.12 }); G('metal').color(0xb08a40).box(x + s * 17, 17.2, f + 2, 1.3, 1.8, 1.3, { tx: 0.64 }); });
+  }
+  k.box(M.ashlar, c, x, 9, z, 8.4, 8, 19);
+  k.box(M.ashlar, 0xb8a488, x, 17, z, 9, 1, 20, { taper: -0.3 });
+  k.box(M.ashlar, 0x6a5e50, x, 0, z - 9, 8, 9, 1);
+  fr.color(0xc0ac90); band(fr, x - 4, x + 4, 10, 2, f - 0.48, 0); band(fr, x - 4, x + 4, 13, 2.6, f - 0.48, 2);
+  // a bronze sun disc over the door
+  G('metal').color(0xa87a3a).at(x, 16.2, f - 0.4, 0, () => G('metal').lathe([[0.01, 0.3], [0.5, 0.25], [0.7, 0.05], [0.75, 0]], 20), 1, PI / 2);
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { k.box(2.5, 0xff8a30, x + s * 3.9, 4, f - 3 - i * 4, 0.15, 0.5, 0.3); }
+  S.light(x, 4, f - 6, 0xff8a40, 12, 1, { p: 30, fl: 1 });
+  // kerbs along the processional way
+  for (const s of [-1, 1]) for (let i = 0; i < 12; i++) k.box(M.ashlar, 0x9a8c78, x + s * 4.8, -0.1, 58 - i * 8.4 - 4, 0.6, 0.35, 8.2);
+  G.done();
 }

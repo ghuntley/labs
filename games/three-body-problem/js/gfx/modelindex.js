@@ -9,6 +9,7 @@ export const GROUPS = {
  "lab": "bulkhead rack console workbench tank gastanks switchbox lorry generator fieldkit canopy medkit ycase plinth keypad rubble projector",
  "land": "stump logpile trunk cart haystack well tabletstone bird redflag watchtower loudspeaker sapling wheat",
  "old": "throne cauldron brazier campfire husk huskroll huskpile gears armillary oldscope altar candles censer buddha stonelantern drum banner weaponrack lowtable screenwall soldier flagman hewn person cheerer",
+ "trisolaris": "tb_qinman tb_standard tb_hearth tb_cairn tb_waytent tb_snag tb_pendulum",
  "veh": "car carlo santana van ambulance heli",
  "world": "bicycle parkbench gardenchair lamp fence booth busstop bollard barrel crate container dumpster lumber rock telescope"
 };
@@ -182,6 +183,13 @@ export const BOUNDS = {
  hewn: [-0.73,-0.48,-0.53,0.72,0.51,0.52],
  person: [-0.3,0.0,-0.14,0.3,1.77,0.11],
  cheerer: [-0.44,0.0,-0.14,0.44,2.05,0.11],
+ tb_qinman: [-0.27,0.0,-0.15,1.25,3.1,0.15],
+ tb_standard: [-0.16,0.0,-0.16,1.5,6.5,0.16],
+ tb_hearth: [-0.77,-0.11,-0.78,1.32,0.55,0.76],
+ tb_cairn: [-0.5,-0.05,-0.47,0.8,3.0,0.5],
+ tb_waytent: [-1.4,-0.07,-1.35,1.94,1.91,0.84],
+ tb_snag: [-0.68,-0.24,-1.76,1.58,3.66,0.96],
+ tb_pendulum: [-15.03,0.0,-5.08,15.03,43.4,5.08],
  car: [-1.06,-0.03,-2.33,1.06,1.46,2.33],
  carlo: [-0.94,0.0,-2.33,0.94,1.46,2.33],
  santana: [-1.01,-0.03,-2.31,1.01,1.44,2.31],
