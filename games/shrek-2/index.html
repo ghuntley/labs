@@ -4,13 +4,204 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Shrek 2 · A playable fairy tale</title>
-<meta name="description" content="Play through the whole of Shrek 2, from the swamp to the royal ball of Far Far Away.">
+<meta name="description" content="Play through the whole of Shrek 2, from the swamp to the royal ball of Far Far Away, with voiced dialogue and live co-op.">
 <meta name="theme-color" content="#1e2a10">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg?v=c017dedd" type="image/svg+xml">
+<link rel="preload" href="assets/app/sancreek.woff2?v=b6f64062" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/app/nunito.woff2?v=76388dbf" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=e7c64ea5">
 <link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./acts/arrival/arrival.js":"./acts/arrival/arrival.js?v=37bc1cb0",
+"./acts/arrival/art/models.js":"./acts/arrival/art/models.js?v=afe8247e",
+"./acts/arrival/deal.js":"./acts/arrival/deal.js?v=dd3cca5e",
+"./acts/arrival/dinner.js":"./acts/arrival/dinner.js?v=8760b62f",
+"./acts/arrival/godmother.js":"./acts/arrival/godmother.js?v=92b4e6dd",
+"./acts/arrival/homecoming.js":"./acts/arrival/homecoming.js?v=6e9e46f1",
+"./acts/arrival/honeymoon.js":"./acts/arrival/honeymoon.js?v=281413a5",
+"./acts/arrival/index.js":"./acts/arrival/index.js?v=b4aeefb5",
+"./acts/arrival/invitation.js":"./acts/arrival/invitation.js?v=c69b85ec",
+"./acts/arrival/journey.js":"./acts/arrival/journey.js?v=816816d4",
+"./acts/arrival/lib/games.js":"./acts/arrival/lib/games.js?v=6896b070",
+"./acts/arrival/lib/geo.js":"./acts/arrival/lib/geo.js?v=55bb5241",
+"./acts/arrival/lib/hud.js":"./acts/arrival/lib/hud.js?v=14f1ff7b",
+"./acts/arrival/lib/kit.js":"./acts/arrival/lib/kit.js?v=737b6560",
+"./acts/arrival/lib/models.js":"./acts/arrival/lib/models.js?v=93e6930a",
+"./acts/arrival/lib/road.js":"./acts/arrival/lib/road.js?v=ad881266",
+"./acts/arrival/lib/tuning.js":"./acts/arrival/lib/tuning.js?v=376094af",
+"./acts/arrival/lines/arrival.js":"./acts/arrival/lines/arrival.js?v=a0673ac4",
+"./acts/arrival/lines/deal.js":"./acts/arrival/lines/deal.js?v=078e7d47",
+"./acts/arrival/lines/dinner.js":"./acts/arrival/lines/dinner.js?v=ed875b48",
+"./acts/arrival/lines/godmother.js":"./acts/arrival/lines/godmother.js?v=0a25e995",
+"./acts/arrival/lines/homecoming.js":"./acts/arrival/lines/homecoming.js?v=800eddc5",
+"./acts/arrival/lines/honeymoon.js":"./acts/arrival/lines/honeymoon.js?v=4227586f",
+"./acts/arrival/lines/invitation.js":"./acts/arrival/lines/invitation.js?v=ff3965f9",
+"./acts/arrival/lines/journey.js":"./acts/arrival/lines/journey.js?v=f14a8a1a",
+"./acts/arrival/lines/poison-apple.js":"./acts/arrival/lines/poison-apple.js?v=eeea6647",
+"./acts/arrival/lines/prologue.js":"./acts/arrival/lines/prologue.js?v=687997e6",
+"./acts/arrival/poison-apple.js":"./acts/arrival/poison-apple.js?v=452aa330",
+"./acts/arrival/prologue.js":"./acts/arrival/prologue.js?v=852efde8",
+"./acts/arrival/stages/arr-beach.js":"./acts/arrival/stages/arr-beach.js?v=bda1895f",
+"./acts/arrival/stages/arr-book.js":"./acts/arrival/stages/arr-book.js?v=10390a22",
+"./acts/arrival/stages/arr-cabin.js":"./acts/arrival/stages/arr-cabin.js?v=9ec063dd",
+"./acts/arrival/stages/arr-chamber.js":"./acts/arrival/stages/arr-chamber.js?v=1a49710f",
+"./acts/arrival/stages/arr-coach.js":"./acts/arrival/stages/arr-coach.js?v=f958a052",
+"./acts/arrival/stages/arr-cottage.js":"./acts/arrival/stages/arr-cottage.js?v=b6d1f011",
+"./acts/arrival/stages/arr-dining.js":"./acts/arrival/stages/arr-dining.js?v=33cfd028",
+"./acts/arrival/stages/arr-glade.js":"./acts/arrival/stages/arr-glade.js?v=f6eac427",
+"./acts/arrival/stages/arr-keep.js":"./acts/arrival/stages/arr-keep.js?v=7cfc6463",
+"./acts/arrival/stages/arr-ride.js":"./acts/arrival/stages/arr-ride.js?v=17d124e8",
+"./acts/arrival/stages/arr-road.js":"./acts/arrival/stages/arr-road.js?v=ac2f5cc4",
+"./acts/arrival/stages/arr-royal.js":"./acts/arrival/stages/arr-royal.js?v=94866672",
+"./acts/arrival/stages/arr-show.js":"./acts/arrival/stages/arr-show.js?v=898ded31",
+"./acts/arrival/stages/arr-sky.js":"./acts/arrival/stages/arr-sky.js?v=d1b8e1cc",
+"./acts/arrival/stages/city.js":"./acts/arrival/stages/city.js?v=8ae6460e",
+"./acts/arrival/stages/fiona-room.js":"./acts/arrival/stages/fiona-room.js?v=36258343",
+"./acts/arrival/stages/palace-front.js":"./acts/arrival/stages/palace-front.js?v=22bc7621",
+"./acts/arrival/stages/swamp-house.js":"./acts/arrival/stages/swamp-house.js?v=cc0b64ae",
+"./acts/arrival/stages/swamp.js":"./acts/arrival/stages/swamp.js?v=8ba3474e",
+"./acts/arrival/stages/tavern.js":"./acts/arrival/stages/tavern.js?v=d5b46424",
+"./acts/ball/eavesdrop.js":"./acts/ball/eavesdrop.js?v=700d30d8",
+"./acts/ball/fiesta.js":"./acts/ball/fiesta.js?v=030387e2",
+"./acts/ball/index.js":"./acts/ball/index.js?v=5cf2e171",
+"./acts/ball/jailbreak.js":"./acts/ball/jailbreak.js?v=2eecb0f7",
+"./acts/ball/knights.js":"./acts/ball/knights.js?v=8845bb7a",
+"./acts/ball/lines/eavesdrop.js":"./acts/ball/lines/eavesdrop.js?v=b9a007bd",
+"./acts/ball/lines/fiesta.js":"./acts/ball/lines/fiesta.js?v=b9dff0d2",
+"./acts/ball/lines/jailbreak.js":"./acts/ball/lines/jailbreak.js?v=a415357b",
+"./acts/ball/lines/knights.js":"./acts/ball/lines/knights.js?v=b9a007bd",
+"./acts/ball/lines/midnight.js":"./acts/ball/lines/midnight.js?v=0dd6ec59",
+"./acts/ball/lines/mongo.js":"./acts/ball/lines/mongo.js?v=d3332166",
+"./acts/ball/lines/red-carpet.js":"./acts/ball/lines/red-carpet.js?v=0dd6ec59",
+"./acts/ball/lines/showdown.js":"./acts/ball/lines/showdown.js?v=b9a007bd",
+"./acts/ball/lines/siege.js":"./acts/ball/lines/siege.js?v=b9a007bd",
+"./acts/ball/lines/tea.js":"./acts/ball/lines/tea.js?v=7c24ada9",
+"./acts/ball/midnight.js":"./acts/ball/midnight.js?v=c6742e09",
+"./acts/ball/mongo.js":"./acts/ball/mongo.js?v=3fc5d624",
+"./acts/ball/red-carpet.js":"./acts/ball/red-carpet.js?v=0e29880a",
+"./acts/ball/showdown.js":"./acts/ball/showdown.js?v=2084c4f8",
+"./acts/ball/siege.js":"./acts/ball/siege.js?v=c30b5af3",
+"./acts/ball/tea.js":"./acts/ball/tea.js?v=008ffaec",
+"./acts/potion/ambush.js":"./acts/potion/ambush.js?v=7347e53d",
+"./acts/potion/diary.js":"./acts/potion/diary.js?v=376b18a8",
+"./acts/potion/factory.js":"./acts/potion/factory.js?v=40e8c93e",
+"./acts/potion/handsome.js":"./acts/potion/handsome.js?v=445c80d4",
+"./acts/potion/heist.js":"./acts/potion/heist.js?v=1f4f13d7",
+"./acts/potion/impostor.js":"./acts/potion/impostor.js?v=09168721",
+"./acts/potion/index.js":"./acts/potion/index.js?v=a937ba89",
+"./acts/potion/lib/climb.js":"./acts/potion/lib/climb.js?v=16aad68d",
+"./acts/potion/lib/games.js":"./acts/potion/lib/games.js?v=6379e5b3",
+"./acts/potion/lib/kit.js":"./acts/potion/lib/kit.js?v=7c71597e",
+"./acts/potion/lib/models.js":"./acts/potion/lib/models.js?v=006c0a74",
+"./acts/potion/lib/pages.js":"./acts/potion/lib/pages.js?v=2728c9b1",
+"./acts/potion/lib/room.js":"./acts/potion/lib/room.js?v=7da0bdb7",
+"./acts/potion/lib/tuning.js":"./acts/potion/lib/tuning.js?v=e12b393a",
+"./acts/potion/lib/ui.js":"./acts/potion/lib/ui.js?v=75be3809",
+"./acts/potion/lines/ambush.js":"./acts/potion/lines/ambush.js?v=6df1b941",
+"./acts/potion/lines/diary.js":"./acts/potion/lines/diary.js?v=4477ab32",
+"./acts/potion/lines/factory.js":"./acts/potion/lines/factory.js?v=dbf35ab2",
+"./acts/potion/lines/handsome.js":"./acts/potion/lines/handsome.js?v=fcadad6d",
+"./acts/potion/lines/heist.js":"./acts/potion/lines/heist.js?v=e44f3319",
+"./acts/potion/lines/impostor.js":"./acts/potion/lines/impostor.js?v=a512bb36",
+"./acts/potion/lines/morning.js":"./acts/potion/lines/morning.js?v=187244d4",
+"./acts/potion/lines/potion.js":"./acts/potion/lines/potion.js?v=598ae9ee",
+"./acts/potion/lines/teardrop.js":"./acts/potion/lines/teardrop.js?v=ebcb9cb8",
+"./acts/potion/morning.js":"./acts/potion/morning.js?v=e68c887d",
+"./acts/potion/potion.js":"./acts/potion/potion.js?v=8a4b952a",
+"./acts/potion/stages/barn.js":"./acts/potion/stages/barn.js?v=10871b88",
+"./acts/potion/stages/chamber.js":"./acts/potion/stages/chamber.js?v=2151c8eb",
+"./acts/potion/stages/factory.js":"./acts/potion/stages/factory.js?v=ebe63af1",
+"./acts/potion/stages/farm.js":"./acts/potion/stages/farm.js?v=1a596764",
+"./acts/potion/stages/forest.js":"./acts/potion/stages/forest.js?v=39a147a2",
+"./acts/potion/stages/garden.js":"./acts/potion/stages/garden.js?v=959d9a9b",
+"./acts/potion/stages/palace-hall.js":"./acts/potion/stages/palace-hall.js?v=0a90e60a",
+"./acts/potion/stages/reception.js":"./acts/potion/stages/reception.js?v=56407239",
+"./acts/potion/stages/study.js":"./acts/potion/stages/study.js?v=ae7f0c2d",
+"./acts/potion/stages/util.js":"./acts/potion/stages/util.js?v=1c8b797c",
+"./acts/potion/stages/vault.js":"./acts/potion/stages/vault.js?v=f6006d39",
+"./acts/potion/stages/works.js":"./acts/potion/stages/works.js?v=aa55e2d8",
+"./acts/potion/teardrop.js":"./acts/potion/teardrop.js?v=63dde44f",
+"./acts/potion/view/barn.js":"./acts/potion/view/barn.js?v=614eb14f",
+"./acts/potion/view/blockout.js":"./acts/potion/view/blockout.js?v=d534a6f2",
+"./acts/potion/view/chamber.js":"./acts/potion/view/chamber.js?v=614eb14f",
+"./acts/potion/view/dress.js":"./acts/potion/view/dress.js?v=816bbe8c",
+"./acts/potion/view/factory.js":"./acts/potion/view/factory.js?v=614eb14f",
+"./acts/potion/view/farm.js":"./acts/potion/view/farm.js?v=614eb14f",
+"./acts/potion/view/garden.js":"./acts/potion/view/garden.js?v=614eb14f",
+"./acts/potion/view/props.js":"./acts/potion/view/props.js?v=da5210f8",
+"./acts/potion/view/reception.js":"./acts/potion/view/reception.js?v=614eb14f",
+"./acts/potion/view/study.js":"./acts/potion/view/study.js?v=614eb14f",
+"./acts/potion/view/vault.js":"./acts/potion/view/vault.js?v=614eb14f",
+"./acts/potion/view/works.js":"./acts/potion/view/works.js?v=614eb14f",
+"./anim/index.js":"./anim/index.js?v=885291d2",
+"./anim/info.js":"./anim/info.js?v=136824e1",
+"./app/assets.js":"./app/assets.js?v=66db75f0",
+"./app/backdrop.js":"./app/backdrop.js?v=df7f8938",
+"./app/capture.js":"./app/capture.js?v=702b972a",
+"./app/controls.js":"./app/controls.js?v=9fcfa792",
+"./app/hud.js":"./app/hud.js?v=f588af90",
+"./app/live.js":"./app/live.js?v=821d0984",
+"./app/main.js":"./app/main.js?v=23eeb78c",
+"./app/menu.js":"./app/menu.js?v=c69dcd65",
+"./app/overlay.js":"./app/overlay.js?v=11094efd",
+"./app/settings.js":"./app/settings.js?v=8558eb8c",
+"./app/stamps.js":"./app/stamps.js?v=d6332a86",
+"./app/standin.js":"./app/standin.js?v=ebec93d8",
+"./app/view.js":"./app/view.js?v=c6f2c874",
+"./audio/extra.js":"./audio/extra.js?v=88a4f8a0",
+"./audio/index.js":"./audio/index.js?v=a07b735e",
+"./cast/index.js":"./cast/index.js?v=f5a4cd8c",
+"./core/actor.js":"./core/actor.js?v=a321ff7f",
+"./core/autoplay.js":"./core/autoplay.js?v=4851aeba",
+"./core/camera.js":"./core/camera.js?v=9c46aa66",
+"./core/chapters.js":"./core/chapters.js?v=340bee0c",
+"./core/collide.js":"./core/collide.js?v=c3bb8d1a",
+"./core/coop.js":"./core/coop.js?v=2aee0667",
+"./core/extra.js":"./core/extra.js?v=be5302a1",
+"./core/game.js":"./core/game.js?v=a9c354e6",
+"./core/ids.js":"./core/ids.js?v=10a0f71d",
+"./core/input.js":"./core/input.js?v=e527dc4a",
+"./core/layout.js":"./core/layout.js?v=737664b5",
+"./core/math.js":"./core/math.js?v=3c613a5a",
+"./core/net.js":"./core/net.js?v=9a1a5925",
+"./core/registry.js":"./core/registry.js?v=f918a522",
+"./core/rig.js":"./core/rig.js?v=0bab17ba",
+"./core/rumble.js":"./core/rumble.js?v=f1e50726",
+"./core/save.js":"./core/save.js?v=2c9588ed",
+"./core/stages.js":"./core/stages.js?v=ebf761a3",
+"./core/trial.js":"./core/trial.js?v=6faef4c6",
+"./core/tuning.js":"./core/tuning.js?v=7c0e1f94",
+"./folk/index.js":"./folk/index.js?v=feb1af34",
+"./fx/extra.js":"./fx/extra.js?v=f4432a57",
+"./fx/index.js":"./fx/index.js?v=d1321436",
+"./gfx/extra.js":"./gfx/extra.js?v=0c902058",
+"./gfx/index.js":"./gfx/index.js?v=3ebc71c5",
+"./play/challenges.js":"./play/challenges.js?v=80f372ed",
+"./play/draw.js":"./play/draw.js?v=da09c466",
+"./play/fight.js":"./play/fight.js?v=28a87e29",
+"./play/kits.js":"./play/kits.js?v=a3e481fd",
+"./play/lines/barks.js":"./play/lines/barks.js?v=11473d82",
+"./play/modes.js":"./play/modes.js?v=497c3a6f",
+"./play/move.js":"./play/move.js?v=46cb125b",
+"./play/sim.js":"./play/sim.js?v=da17612a",
+"./play/tuning.js":"./play/tuning.js?v=dff5f164",
+"./play/view.js":"./play/view.js?v=175cd20a",
+"./vendor/addons/environments/RoomEnvironment.js":"./vendor/addons/environments/RoomEnvironment.js?v=1abde55c",
+"./vendor/addons/geometries/DecalGeometry.js":"./vendor/addons/geometries/DecalGeometry.js?v=bc864dda",
+"./vendor/addons/geometries/RoundedBoxGeometry.js":"./vendor/addons/geometries/RoundedBoxGeometry.js?v=fa7f5e4c",
+"./vendor/addons/libs/meshopt_decoder.module.js":"./vendor/addons/libs/meshopt_decoder.module.js?v=13ca8c58",
+"./vendor/addons/loaders/GLTFLoader.js":"./vendor/addons/loaders/GLTFLoader.js?v=23638969",
+"./vendor/addons/loaders/HDRLoader.js":"./vendor/addons/loaders/HDRLoader.js?v=d3b27a8b",
+"./vendor/addons/loaders/RGBELoader.js":"./vendor/addons/loaders/RGBELoader.js?v=15510ecb",
+"./vendor/addons/math/SimplexNoise.js":"./vendor/addons/math/SimplexNoise.js?v=5042cec3",
+"./vendor/addons/objects/Reflector.js":"./vendor/addons/objects/Reflector.js?v=c56504df",
+"./vendor/addons/utils/BufferGeometryUtils.js":"./vendor/addons/utils/BufferGeometryUtils.js?v=fff0d26a",
+"./vendor/addons/utils/SkeletonUtils.js":"./vendor/addons/utils/SkeletonUtils.js?v=5f78d1ab",
+"./vendor/three.core.min.js":"./vendor/three.core.min.js?v=d82ca543",
+"./vendor/three.module.min.js":"./vendor/three.module.min.js?v=4e5a663f"
+}}</script>
 <script data-cfasync="false" type="module" src="../touch-lock.js"></script>
-<script data-cfasync="false" type="module" src="app/main.js"></script>
+<script data-cfasync="false" type="module" src="app/main.js?v=23eeb78c"></script>
 </head>
 <body data-screen="loading">
 <div id="game">
@@ -19,10 +210,118 @@
   <div id="touch" data-game-controls hidden></div>
   <canvas id="overlay" aria-hidden="true"></canvas>
   <div id="hud" hidden></div>
-  <button id="pause" aria-label="Pause" hidden>II</button>
-  <main id="menu" class="screen" hidden></main>
-  <div id="loading"><div class="spin"></div><p>Once upon a time…</p></div>
+  <button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg></button>
+
+  <main id="title" class="screen" hidden>
+    <div class="titlebox">
+      <p class="kicker">A playable fairy tale</p>
+      <h1 class="logo"><span>Shrek</span><em>2</em></h1>
+      <p class="tag">Meet the in-laws. Steal a happy ending. Crash the royal ball.</p>
+      <nav class="menu">
+        <button id="play" class="primary"><b>Once upon a time</b><small id="playsub"></small></button>
+        <button id="chapters"><b>Chapters</b><small id="chapsub">Every scene of the film, open from the start</small></button>
+        <button id="rumble"><b>Royal Rumble</b><small id="rumblesub">Eight waves of slapstick, solo or with friends</small></button>
+        <div class="row"><button id="settings">Settings</button><button id="help">How to play</button></div>
+      </nav>
+      <div class="foot"><div id="host"></div><p id="record"></p></div>
+    </div>
+  </main>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="page scroll">
+      <p class="kicker" id="pausekick"></p>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <div class="row"><button id="restart">Restart scene</button><button id="skipscene">Skip scene</button></div>
+        <div id="joinlist"></div>
+        <div class="row"><button id="recap">Story so far</button><button id="settings2">Settings</button><button id="help2">Controls</button></div>
+        <button id="quit">Save and quit</button>
+      </nav>
+    </div>
+  </section>
+
+  <section id="result" class="screen modal" hidden aria-live="polite">
+    <div class="page scroll">
+      <p class="kicker" id="rkick"></p>
+      <h2 id="rtitle"></h2>
+      <div id="rstars" aria-label=""></div>
+      <div id="rscore"></div>
+      <p id="rtext"></p>
+      <dl id="rstats"></dl>
+      <nav class="menu">
+        <button id="next" class="primary"><b>Continue</b><small id="nextsub"></small></button>
+        <button id="retry" class="primary" hidden><b>Try again</b><small>From the start of this scene</small></button>
+        <div class="row"><button id="again">Replay</button><button id="easier" hidden>Try on Story</button><button id="skipfail" hidden>Skip scene</button><button id="tomenu">Menu</button></div>
+      </nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-chapters" class="book" aria-labelledby="h-chapters">
+    <header><h2 id="h-chapters">Chapters</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div id="tabs" role="tablist"></div>
+    <div class="scroll"><ol id="chlist"></ol></div>
+  </dialog>
+
+  <dialog id="dlg-rumble" aria-labelledby="h-rumble">
+    <header><h2 id="h-rumble">Royal Rumble</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll">
+      <p>Eight waves of troublemakers have crashed the palace forecourt. Bonk them all. Up to five other players can join the same fight.</p>
+      <div id="heroes"></div>
+      <p class="note" id="rumblenote"></p>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div id="stabs" role="tablist"></div>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+
+  <dialog id="dlg-recap" aria-labelledby="h-recap">
+    <header><h2 id="h-recap">Story so far</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll prose" id="recapbody"></div>
+  </dialog>
+
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">How to play</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll prose">
+      <table id="helptable"></table>
+      <h3>The story</h3>
+      <ul>
+        <li>Twenty-nine chapters follow the whole film. You play Shrek, Fiona, Donkey, Puss, Prince Charming, King Harold, Gingy and even Mongo.</li>
+        <li>The golden diamond marks your goal. Walk up to people and things to use them. Poke around for secrets.</li>
+        <li>When a prompt appears, press as the bar crosses the bright band for a perfect hit.</li>
+        <li>Tap or press Use to move dialogue along. Hold Skip to pass a whole cutscene. <b>Story so far</b> in the pause menu keeps the lines you missed.</li>
+      </ul>
+      <h3>Brawling</h3>
+      <ul>
+        <li>Chain attacks into combos. Foes wind up before they strike, so dodge and hit back.</li>
+        <li>Each hero has a special move. The thin bar under your health fills as it recharges.</li>
+        <li>Nobody gets hurt for real. They just need a lie-down.</li>
+      </ul>
+      <h3>Stars</h3>
+      <ul><li>One star for finishing a chapter, two for playing it through without skipping, three for playing with flair. Perfect timing, clean challenges, staying on your feet in brawls, coins and secrets all count.</li></ul>
+      <h3>Saving</h3>
+      <ul><li>Progress saves itself at the start of every scene. Choose <b>Continue</b> to pick up there. Any scene can be replayed from <b>Chapters</b>.</li></ul>
+      <h3>Playing together</h3>
+      <ul>
+        <li>Up to six travellers share a live party. Turn it off in Settings to play alone.</li>
+        <li>Knockouts, perfect hits, secrets, coins and finished scenes fill a shared cheer meter. When it is full everyone gets <b>Fairy Dust</b>: full health, harder hits and a tougher hide for 15 seconds.</li>
+        <li>Travellers in the same place appear beside you. In the same scene your blows land on each other's foes. Pause to jump to a friend's scene.</li>
+        <li><b>Cheer</b> to patch up your friends. If you are knocked out in a brawl, a friend's cheer gets you back up.</li>
+        <li>In the <b>Royal Rumble</b> everyone fights the same foes. While a friend is there you always get back up.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial, non-commercial fan adaptation of Shrek 2 (2004). Shrek and its characters belong to DreamWorks Animation; this game is not affiliated with or endorsed by them. Dialogue is rewritten, and the music and voices are original.</p>
+      <div id="credits" class="note"></div>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="loadbox"><p class="kicker" id="loadkicker">Once upon a time</p><div id="loadtext">Opening the storybook</div><div class="loadbar"><i id="loadfill"></i></div><p id="loadtip"></p></div></div>
+  <div id="error" hidden><h2>The storybook is stuck</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
 </div>
-<noscript>This game needs JavaScript and WebGL 2.</noscript>
+<noscript><p class="noscript">This game needs JavaScript and WebGL 2.</p></noscript>
 </body>
 </html>

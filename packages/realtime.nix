@@ -203,6 +203,9 @@ buildNpmPackage {
     # Eisenhorn's Conclave rules and checkpoint format.
     mkdir -p $out/games/eisenhorn/core
     cp ${../games/eisenhorn/core/net.js} $out/games/eisenhorn/core/net.js
+    # Shrek 2's party rules and checkpoint format.
+    mkdir -p $out/games/shrek-2/core
+    cp ${../games/shrek-2/core/net.js} $out/games/shrek-2/core/net.js
     # X-Wing Squadron's shared battle runs identically offline and on the hub.
     xw=$out/games/xwing/core
     mkdir -p "$xw"

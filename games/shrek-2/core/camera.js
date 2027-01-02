@@ -7,7 +7,7 @@ const FRAMES = { ecu: [0.6, 0, 28, 0.2], close: [1.15, -0.06, 32, 0.35], medium:
 
 export class Camera {
   constructor(g) { this.g = g; Object.assign(this, { pos: [0, 2, -5], look: [0, 1.5, 0], fov: TUNE.camFovDeg, roll: 0, focus: 5, blur: 0, yaw: 0, pitch: TUNE.camPitchRest, cuts: 0 }); this.reset(); }
-  reset() { Object.assign(this, { mode: 'follow', target: null, opts: {}, shotState: null, custom: null, blendState: null, pivot: null, trauma: 0, shake: [0, 0, 0], sway: 0, assist: null, idleLook: 9, dist: TUNE.camDistM }); }
+  reset() { Object.assign(this, { mode: 'follow', target: null, opts: {}, shotState: null, custom: null, blendState: null, pivot: null, trauma: 0, shake: [0, 0, 0], sway: 0, assist: null, zoom: 1, idleLook: 9, dist: TUNE.camDistM }); }
   get forward() { return norm(sub(this.look, this.pos)); }
   cut(sec = 0) { if (sec > 0) this.blendState = { pos: [...this.pos], look: [...this.look], fov: this.fov, roll: this.roll, t: 0, dur: sec }; else { this.blendState = null; this.cuts++; } }
   point(t, up) { const w = this.g.locate(t); if (w.actor && up === undefined) return w.actor.chest.map((v, i) => (i === 1 ? lerp(v, w.actor.eye[1], 0.6) : v)); return [w.pos[0], w.pos[1] + (up || 0), w.pos[2]]; }
@@ -35,7 +35,7 @@ export class Camera {
     const s = this.shotState = { A, B, t: 0, dur: o.dur ?? 0, ease: typeof o.ease === 'function' ? o.ease : EASE[o.ease] || EASE.inOut, track: tr, trackUp: o.trackUp, attach: o.attach ? this.g.actor(o.attach) || this.g.thing(o.attach) : null, rel: o.rel, path: o.path?.map(p => this.point(p)) };
     const p = this.g.promise(done => { s.done = done; });
     this.update(0, 0);
-    if (!s.dur) { s.done(); s.done = null; }
+    if (!s.dur) this.finish(s);
     return p;
   }
   // Frame a character: ecu close medium full wide low high ots two. { from, side, angle, zoom, dur, push, blend, fov }
@@ -81,7 +81,7 @@ export class Camera {
       if (a) {
         const inp = g.input, o = this.opts, body = a.mount?.on?.height ? a.mount.on : a, h = body.height || 1.8;
         const k = h < 1.2 ? Math.max(0.3, h / 1.2) : h > 2.4 ? h / 2.1 : 1;
-        const want = o.dist ?? TUNE.camDistM * k * (a.mount ? 1.3 : 1); this.dist = want;
+        const want = (o.dist ?? TUNE.camDistM * k * (a.mount ? 1.3 : 1)) * (this.assist ? this.zoom || 1 : 1); this.dist = want;
         if (inp.lookX || inp.lookY) this.idleLook = 0; else this.idleLook += rdt;
         if (o.fixedYaw !== undefined) this.yaw = rdt ? dampAngle(this.yaw, o.fixedYaw, 4, rdt) : o.fixedYaw;
         else { this.yaw -= inp.lookX; this.pitch = clamp(this.pitch - inp.lookY, TUNE.camPitchMin, TUNE.camPitchMax); }
