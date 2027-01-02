@@ -34,7 +34,7 @@ for (const c of woods.colliders) game.addCylinder(c.x, c.z, c.radiusM);
 
 Create the sky first, then terrain, water and scatter, and put the camera where play starts before creating them. Handles drive themselves from `engine.update` and `engine.render`.
 
-To see the reference vistas: `node tools/nature/fetch.mjs --all`, then `node tools/shoot.mjs nature.js /tmp/out --query vista=forest --shots main,wide --tier high` (vistas `forest canyon coast golden`). `harness/nature.js` shows how each is set up.
+To see the reference vistas: `node tools/nature/fetch.mjs --all`, then `node tools/shoot.mjs nature.js /tmp/out/ --query vista=forest --shots main,wide --tier high` (vistas `forest canyon coast golden`). `harness/nature.js` shows how each is set up.
 
 ## Assets
 
@@ -227,16 +227,19 @@ Handle: `heightAt(x, z)`, `normalAt(x, z, out)`, `flowAt(x, z, out)`, `depthAt(x
 
 ## Cost and tiers
 
-Budgets per tier are in `tuning.js`. Measured on the reference vistas:
+Budgets per tier are in `tuning.js`. Measured on the main shot of each reference vista. "Frame" counts every pass, including shadow cascades and reflections.
 
-| | `high` | `low` |
-| --- | --- | --- |
-| Vegetation triangle budget | 900k | 110k |
-| Tree range | 2 km | 900 m |
-| Grass | 120k blades to 40 m | cards to 28 m |
-| Water reflections | planar | sky |
+| Vista | Tier | Visible tris / draws | Frame tris / draws | Textures | Download | Setup |
+| --- | --- | --- | --- | --- | --- | --- |
+| forest | high | 1.53M / 165 | 2.75M / 420 | 320 MB | 17 MB | 4.7 s |
+| forest | low | 153k / 98 | 194k / 130 | 75 MB | 17 MB | 1.8 s |
+| canyon | high | 503k / 110 | 1.05M / 248 | 230 MB | 11 MB | 3.6 s |
+| canyon | low | 104k / 72 | 172k / 98 | 50 MB | 11 MB | 1.5 s |
+| coast | high | 484k / 62 | 1.57M / 199 | 260 MB | 12 MB | 4.0 s |
+| coast | low | 110k / 39 | 216k / 60 | 58 MB | 12 MB | 1.5 s |
+| forest | min | 93k / 51 | 75k / 43 | 22 MB | 17 MB | 1.5 s |
 
-`min` drops grass and shadow maps and uses coarse clouds. Setup of a full vista takes a few seconds of main-thread time, so build it behind a loading screen.
+Per-frame CPU work while walking averages 0.1–0.5 ms, with occasional spikes of a few milliseconds when terrain chunks or tree batches are rebuilt. Build vistas behind a loading screen. To spend less, lower `triBudget`, `rangeM` or `density` on scatter and `shadowRangeM` on the sky. `min` drops grass and shadow maps and uses coarse clouds.
 
 ## Offline tools
 

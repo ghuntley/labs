@@ -51,13 +51,13 @@ const VISTAS = {
     shots: { main: [[60, 8, 40], [-20, -30, -160], 60], beach: [[22, 1.8, -5], [20, 12, -200], 60], wide: [[0, 25, 60], [20, -35, -200], 60] },
   },
   golden: {
-    sky: { preset: 'golden', sun: { azimuthDeg: 190, elevationDeg: 7 }, clouds: { coverage: 0.38, seed: 4, cirrus: 0.2, clearing: true }, fog: { amount: 1.5 }, exposureBias: -0.2 },
-    terrain: { biome: 'meadow', shape: 'plains', bounds: [-300, -300, 300, 300], far: { shape: 'hills', heightM: 200 } },
+    sky: { preset: 'golden', sun: { azimuthDeg: 190, elevationDeg: 6 }, suns: [{ sizeDeg: 1.2 }], atmosphere: { mie: 3 }, clouds: { coverage: 0.45, seed: 2, cirrus: 0.4, clearing: true, light: 1.5 }, fog: { amount: 1 }, exposureBias: -0.8 },
+    terrain: { biome: 'meadow', shape: 'plains', bounds: [-300, -300, 300, 300], far: { shape: 'hills', heightM: 80 } },
     scatter: (land, at) => ({
-      seed: 8, focus: at(0, 0), cover: 0.15, exclude: [{ center: at(0, -60), radiusM: 120 }], grass: { exclude: null },
+      seed: 8, focus: at(0, 0), cover: 0.1, exclude: [{ center: at(0, -60), radiusM: 120 }], grass: { exclude: null },
       instances: [{ id: 'oak', x: -30, z: -50, scale: 1.2 }, { id: 'birch', x: 45, z: -90, scale: 1 }, { id: 'oak', x: 60, z: -110, scale: 1, variant: 2 }],
     }),
-    shots: { main: [[0, 2.5, 20], [-15, 35, -200], 60], wide: [[0, 12, 40], [-40, 25, -200], 60] },
+    shots: { main: [[0, 4, 20], [-15, 30, -200], 60], wide: [[0, 12, 40], [-40, 25, -200], 60] },
   },
 };
 
