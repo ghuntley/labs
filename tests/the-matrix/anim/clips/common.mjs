@@ -1,0 +1,136 @@
+// Helpers shared by the clip modules.
+import * as L from '../lib/motion.mjs';
+import { anim, solve, P, mir, life, texture, edit, hq, specOf, E } from '../lib/key.mjs';
+import { posture } from '../lib/gait.mjs';
+export * from '../lib/motion.mjs';
+export * from '../lib/key.mjs';
+export * from '../lib/gait.mjs';
+export * from '../lib/registry.mjs';
+export * from './poses.mjs';
+import { GUARD as _G, DOWN as _D, PRONE as _P } from './poses.mjs';
+const { mocap, Seq, gen, hold, smooth, clamp, lerp, B, CH, sk, wp, wq, pos, sub, add, mul, mix, len, norm, Q, lq, setL, gauss, facing } = L;
+
+export const TAU = Math.PI * 2;
+export const S = (u, k = 1, ph = 0) => Math.sin(TAU * (u * k + ph));
+// Envelope: 0 -> 1 over [a,b], hold, 1 -> 0 over [c,d].
+export const env = (t, a, b, c = 1e9, d = 1e9) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
+export const bump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a)));
+
+// A looping slice of mocap, centred and facing forward.
+export function loopOf(src, a, len_, o = {}) {
+  let s = mocap(src);
+  if (o.mirror) s = s.mirror();
+  s = s.cut(a, a + len_);
+  if (o.face) s.face(0, o.yaw || 0); else if (o.yaw) s.yaw(o.yaw);
+  s.center(o.center ?? 'mean', o.x || 0, o.z || 0);
+  if (o.ground !== false) s.ground(0.1);
+  if (o.amp) s.amp(o.amp);
+  if (o.damp !== undefined) s.damp(o.damp);
+  s = s.retime(o.dur || len_, o.fps || 20);
+  s.closeLoop(o.close ?? 0.35);
+  if (o.hands) s.hands(...[].concat(o.hands));
+  return s;
+}
+// A one-shot slice of mocap.
+export function cutOf(src, a, b, o = {}) {
+  let s = mocap(src);
+  if (o.mirror) s = s.mirror();
+  s = s.cut(a, b);
+  if (o.face !== undefined && o.face !== false) s.face(o.face === true ? 0 : o.face, o.yaw || 0); else if (o.yaw) s.yaw(o.yaw);
+  s.center(o.center ?? 0, o.x || 0, o.z || 0);
+  if (o.ground !== false) s.ground(o.gpct ?? 0.1);
+  if (o.dur) s = s.retime(o.dur, o.fps || 30);
+  if (o.hands) s.hands(...[].concat(o.hands));
+  return s;
+}
+// Find the window of length len with the most (or least) hand motion.
+export function busiest(src, len_, o = {}) {
+  const s = mocap(src), e = [];
+  let prev = null;
+  for (const p of s.f) { sk.fk(p); const c = [wp(B.handL), wp(B.handR), wp(B.head)]; e.push(prev ? len(sub(c[0], prev[0])) + len(sub(c[1], prev[1])) + len(sub(c[2], prev[2])) : 0); prev = c; }
+  const w = Math.round(len_ * s.fps); let best = s.i(o.from ?? 1), bs = -1e9;
+  for (let i = s.i(o.from ?? 1); i + w < s.n; i += 5) {
+    let t = 0; for (let k = i; k < i + w; k++) t += e[k];
+    // prefer windows whose ends match
+    const gap = len(sub(pos(s.f[i], 'handL'), pos(s.f[i + w], 'handL'))) + len(sub(pos(s.f[i], 'handR'), pos(s.f[i + w], 'handR')));
+    const sc = (o.calm ? -t : t) * (o.k ?? 1) - gap * (o.gapW ?? 2);
+    if (sc > bs) { bs = sc; best = i; }
+  }
+  return s.t(best);
+}
+export const auto = (src, len_, o = {}) => loopOf(src, o.at ?? busiest(src, len_, o), len_, o);
+
+// Keyed loop from a base spec and a per-frame modifier.
+export function live(dur, base, mod, o = {}) {
+  const s = gen(dur, (t, u) => { const sp = structuredClone(base); mod?.(sp, u % 1, t); return solve(sp); }, o.fps || 15, true);
+  if (o.tex) texture(s, typeof o.tex === 'string' ? mocap(o.tex).cut(o.texAt ?? 2, (o.texAt ?? 2) + dur) : o.tex, o.texK ?? 1, o.texBones, o.rootK || 0);
+  else if (o.life !== 0) life(s, o.life ?? 1, o.seed || 1);
+  return s;
+}
+export const planted = s => s.ch('plantL', 1).ch('plantR', 1);
+// Breathing and sway for keyed idles.
+export function breathe(sp, u, k = 1, n = 1) {
+  const b = S(u, n);
+  sp.spine = add(sp.spine, [-1.2 * b * k, 0, 0]);
+  sp.sh = add4(sp.sh || [0, 0, 0, 0], [1.5 * b * k, 0, 1.5 * b * k, 0]);
+  return sp;
+}
+export const add4 = (a, b) => a.map((v, i) => v + b[i]);
+export const nudge = (l, d) => { l.at = add(l.at, d); return l; };
+
+// Standard keyed one-shot.
+export const K = (m, keys, o = {}) => anim(m.dur, keys, { fps: m.dur < 1.3 ? 60 : 30, ...o });
+
+// Apply an edit over time with weight w(t).
+export const over = (s, w, fn, pin) => s.each((p, t, i, u) => { const k = typeof w === 'function' ? w(t, u) : w; if (k > 1e-3) edit(p, e => fn(e, k, t, p), pin); });
+
+// Overlay the upper body of another sequence or pose.
+export function upper(s, src, w = 1, mask = L.UPPER) {
+  const tmp = new L.Pose();
+  return s.each((p, t, i, u) => {
+    const o = src instanceof Seq ? src.at(src.loop ? u * src.dur * Math.max(1, Math.round(s.dur / src.dur)) : Math.min(t, src.dur), tmp) : src;
+    p.blend(o, typeof w === 'function' ? w(t, u) : w, mask, false);
+  });
+}
+// Time of peak speed / reach for a limb.
+export function peak(s, limb, mode = 'reach', a = 0, b = s.dur) {
+  const tr = s.f.map(p => { sk.fk(p); return { e: wp(B[limb]), h: wp(0) }; });
+  let best = -1e9, bi = 0;
+  for (let i = Math.max(1, s.i(a)); i < Math.min(s.n - 1, s.i(b)); i++) {
+    const r = sub(tr[i].e, tr[i].h);
+    const v = mode === 'reach' ? Math.hypot(r[0], r[2]) : mode === 'fwd' ? r[2] : mode === 'high' ? r[1] : mode === 'low' ? -tr[i].e[1] : len(sub(tr[i + 1].e, tr[i - 1].e));
+    if (v > best) { best = v; bi = i; }
+  }
+  return s.t(bi);
+}
+
+// Shared solved poses.
+const memo = f => { let v; return () => (v ||= f()).clone(); };
+export const pStand = memo(() => mocap('rm_idle_neutral_01').cut(2, 3).center('mean').ground().f[0]);
+export const pGuard = memo(() => solve(_G));
+export const pDown = memo(() => solve(_D));
+export const pProne = memo(() => solve(_P));
+
+// Align a mocap slice. o.along: 'move' aligns travel to +Z (or o.dir); o.lie aligns the lying body's axis.
+export function take(src, a, b, o = {}) {
+  let s = mocap(src); if (o.mirror) s = s.mirror();
+  s = s.cut(a, b);
+  const fr = i => s.f[i < 0 ? s.n + i : i];
+  if (o.along !== undefined) { const d = sub(s.f[s.n - 1].p, s.f[0].p); s.yaw(o.along - Math.atan2(d[0], d[2])); }
+  else if (o.axis !== undefined) { // point the body's up axis (while lying) along this heading
+    const u = Q.rot(lq(fr(o.axisAt ?? -1), 0), [0, 1, 0]); s.yaw(o.axis - Math.atan2(u[0], u[2]));
+  } else if (o.face !== false) s.face(o.face ?? 0);
+  if (o.yaw) s.yaw(o.yaw);
+  s.center(o.center ?? 0, o.x || 0, o.z || 0);
+  if (o.ground !== false) s.ground(o.gpct ?? 0.1);
+  if (o.lift) s.shift(0, o.lift, 0);
+  if (o.keep !== undefined) s.damp(o.keep, o.about ?? 0);
+  if (o.undrift) s.undrift();
+  if (o.warp) s = s.warp(o.warp, o.fps || 30); else if (o.dur) s = s.retime(o.dur, o.fps || 30);
+  if (o.hands) s.hands(...[].concat(o.hands));
+  if (o.from) s.from(o.from, o.fin ?? 0.15);
+  if (o.to) s.to(o.to, o.fout ?? 0.25);
+  if (o.floor !== false) s.floor();
+  if (o.look !== undefined) s.ch('look', o.look);
+  return s;
+}

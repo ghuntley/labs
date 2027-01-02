@@ -1,0 +1,475 @@
+// Procedural layers mixed into Animator: lean, breathing, flinches, look, aim, IK, physics and output.
+import { REST } from '../core/rig.js';
+import { clamp, lerp, damp, smooth, wrap, qmul, qinvmul, qmulinv, qrot, qirot, qaxis, qeuler, qexp, qlog, qnlerp, qslerp, qfromto, qalign, qcopy, qid, qscale, spring, wobble, noise } from './math.js';
+import { BODY, NB, B, CH, HC, Pose, HIPS, SPINE, CHEST, UCHEST, NECK, HEAD } from './skeleton.js';
+import { HAND_POSES, PROP_GRIP, fingerPose } from './hands.js';
+import { Ragdoll } from './ragdoll.js';
+import { TUNE as T } from './tuning.js';
+
+const _q = new Float64Array(4), _q2 = new Float64Array(4), _q3 = new Float64Array(4), _v = new Float64Array(3), _v2 = new Float64Array(3), _v3 = new Float64Array(3), _w = new Float64Array(3);
+const _feet = [new Float64Array(7), new Float64Array(7)];
+// spring slots
+const LEAN_X = 0, LEAN_Z = 2, DIP = 4, FL_X = 6, FL_Y = 8, FL_Z = 10, HD_X = 12, HD_Y = 14, LOOK_Y = 16, LOOK_P = 18, EYE_Y = 20, EYE_P = 22, AIM_Y = 24, AIM_P = 26, REC = 28, NOD = 30;
+const IKN = ['handL', 'handR', 'footL', 'footR'];
+
+// Rotate bone b by a model-space rotation vector, then refresh its descendants.
+function turn(sk, P, b, x, y, z, to = 14) { qexp(_q, 0, x, y, z); sk.addWorld(P, b, _q); sk.fk(P, b, Math.max(to, b + 1)); }
+function twist(sk, P, b, yaw, pitch, roll, to = 14) { qeuler(_q, 0, pitch, yaw, roll); sk.addWorld(P, b, _q); sk.fk(P, b, Math.max(to, b + 1)); }
+
+export const procedural = {
+  ground(x, y, z) {
+    const c = this.ctx;
+    if (c.world?.ground) { const g = c.world.ground(x, y, z, T.stepMaxM, 0.02); this.gcol = g?.col || null; return g ? g.y : y; }
+    this.gcol = null;
+    return c.ground ? c.ground(x, y, z) : y;
+  },
+
+  flinch(dir, k = 1) {
+    // dir: world direction the blow travels
+    this.toModel(this.rp[0] + dir[0], this.rp[1] + dir[1], this.rp[2] + dir[2], _v, 0);
+    const l = Math.hypot(_v[0], _v[2]) || 1, x = _v[0] / l, z = _v[2] / l, s = T.flinchRad * k * T.flinchFreq * 1.6;
+    // rotation axis = up x dir
+    this.sp[FL_X + 1] += z * s; this.sp[FL_Z + 1] += -x * s; this.sp[FL_Y + 1] += (this.rand() - 0.5) * s;
+    this.sp[HD_X + 1] += z * s * 1.3; this.sp[HD_Y + 1] += (x + (this.rand() - 0.5)) * s;
+    this.sp[DIP + 1] -= 0.4 * k;
+    this.painT = 0.35;
+  },
+
+  procedural(dt, a, ctx) {
+    const P = this.fin.copy(this.pose), sk = this.sk, k = this.k, sp = this.sp;
+    const c = this.actW > 0.5 ? this.actClip : this.base, m = c?.m || {};
+    this.cur = c;
+    // into figure units
+    let y = P.p[1] * k;
+    const seat = m.seat;
+    if (seat !== undefined) {
+      // furniture has a fixed height whatever the body's size
+      const want = a.data?.seat ?? seat, off = P.p[1] - seat;
+      const w = c.loop ? 1 : clamp((0.95 - P.p[1]) / Math.max(0.1, 0.95 - (seat + 0.15)), 0, 1);
+      y = lerp(y, want + off * k, w);
+    } else if (m.abs) y = P.p[1] - (k - 1) * m.abs; // keep a grip point at a fixed height
+    P.p[0] = P.p[0] * k + this.hipOff[0]; P.p[1] = y + this.hipOff[1]; P.p[2] = P.p[2] * k + this.hipOff[2];
+
+    const onFoot = a.mode !== 'fly' && a.mode !== 'fixed' && !this.full && !m.noik && !m.air && seat === undefined;
+    const standing = onFoot && !this.moving && this.moveW < 0.5 && this.actW === 0 && !this.auto;
+    this.standing = standing;
+
+    // ---- turning in place: the body trails the actor's yaw, then steps round
+    if (T.turnSteps && standing && this.lod < 2) {
+      this.lag = clamp(this.lag - this.dyaw, -T.turnMaxLagRad, T.turnMaxLagRad);
+      if (Math.abs(this.lag) > T.turnStartRad) this.turning = true;
+      if (this.turning) { this.lag = damp(this.lag, 0, 9, dt); if (Math.abs(this.lag) < 0.03) this.turning = false; }
+      else this.lag = damp(this.lag, 0, Math.abs(this.yawRate || 0) < 0.2 ? 1.5 : 0, dt);
+    } else { this.lag = this.fresh ? 0 : damp(this.lag, 0, 14, dt); this.turning = false; }
+    if (Math.abs(this.lag) > 1e-3) { qaxis(_q, 0, 0, 1, 0, this.lag); qmul(P.q, 0, _q, 0, P.q, 0); qrot(P.p, 0, _q, 0, P.p[0], P.p[1], P.p[2]); }
+
+    // ---- lean into acceleration and turns
+    if (T.lean && this.lod < 2) {
+      const mv = onFoot ? this.moveW : 0;
+      const fwd = clamp(this.acc * T.leanPerAccel, -T.leanMaxRad, T.leanMaxRad) * (onFoot ? 1 : 0);
+      const side = clamp(-(this.yawRate || 0) * T.turnLeanPerRad * Math.min(1.5, this.speed / 4), -T.leanMaxRad, T.leanMaxRad) * mv;
+      spring(sp, LEAN_X, fwd * Math.cos(this.dir), T.leanHalflifeSec, dt);
+      spring(sp, LEAN_Z, side - fwd * Math.sin(this.dir), T.leanHalflifeSec, dt);
+      if (this.stopV) { if (this.stopV > 3 && onFoot) sp[DIP + 1] -= T.stopDipM * 14 * Math.min(1.5, this.stopV / 6); this.stopV = 0; }
+    }
+    wobble(sp, DIP, 0, 14, 0.7, dt);
+    if (onFoot) P.p[1] += clamp(sp[DIP], -0.12, 0.05) * k;
+
+    sk.fk(P);
+    // remember animated feet before the body is disturbed
+    for (let i = 0; i < 2; i++) { const e = sk.limbs[2 + i].e, f = _feet[i]; f[0] = sk.wp[e * 3]; f[1] = sk.wp[e * 3 + 1]; f[2] = sk.wp[e * 3 + 2]; qcopy(f, 3, sk.wq, e * 4); }
+    let disturbed = false;
+    const lx = sp[LEAN_X], lz = sp[LEAN_Z];
+    if (Math.abs(lx) + Math.abs(lz) > 1e-3) { turn(sk, P, HIPS, lx * 0.4, 0, lz * 0.6, NB); turn(sk, P, SPINE, lx * 0.35, 0, lz * 0.2); turn(sk, P, CHEST, lx * 0.25, 0, lz * 0.2); disturbed = true; }
+
+    const dead = a.alive === false || /^dead/.test(c?.name || '') || (this.act?.ended && m.phys);
+    this.dead = !!dead;
+
+    // ---- breathing
+    if (T.breathing && !dead && this.lod < 2) {
+      const ex = this.exertion = damp(this.exertion || 0, clamp(this.speed / 7, 0, 1) + (this.stanceHold > 0 ? 0.4 : 0), this.speed > 3 ? 0.5 : 0.08, dt);
+      this.breathPh = (this.breathPh || this.seed) + dt * T.breathHz * (1 + ex * 1.8) * 6.2832;
+      const b = Math.sin(this.breathPh) * T.breathRad * this.style.breath * (1 + ex * 1.5);
+      qaxis(_q, 0, 1, 0, 0, -b); qmul(P.q, CHEST * 4, P.q, CHEST * 4, _q, 0); qmul(P.q, UCHEST * 4, P.q, UCHEST * 4, _q, 0);
+      qaxis(_q, 0, 1, 0, 0, b * 1.6); qmul(P.q, NECK * 4, P.q, NECK * 4, _q, 0);
+      qaxis(_q, 0, 0, 0, 1, b * 0.8); qmul(P.q, B.shoulderL * 4, _q, 0, P.q, B.shoulderL * 4);
+      qaxis(_q, 0, 0, 0, 1, -b * 0.8); qmul(P.q, B.shoulderR * 4, _q, 0, P.q, B.shoulderR * 4);
+      sk.fk(P, CHEST, 14);
+    }
+
+    // ---- flinch
+    if (T.flinch) {
+      const F = a.flinch;
+      if (F && F.seq !== this.flinchSeq) { if (this.flinchSeq !== undefined || !this.fresh) this.flinch(F.dir || [-Math.sin(a.yaw), 0, -Math.cos(a.yaw)], F.k ?? 1); this.flinchSeq = F.seq; }
+      else if (a.hp < this.hp - 0.01 && !this.fresh && !(this.actClip && this.actT < 0.1 && /hit|stagger|knock|launch|death|thrown|slam/.test(this.actClip.name))) {
+        const src = this.lib.lastHit?.get(a);
+        const d = src || [-Math.sin(a.yaw || 0), 0, -Math.cos(a.yaw || 0)];
+        this.flinch(d, clamp(0.4 + (this.hp - a.hp) / 30, 0.4, 1.2));
+      }
+      if (F === undefined && this.flinchSeq === undefined) this.flinchSeq = null;
+      this.hp = a.hp;
+      for (const s of [FL_X, FL_Y, FL_Z, HD_X, HD_Y]) wobble(sp, s, 0, T.flinchFreq, T.flinchZeta, dt);
+      const fx = clamp(sp[FL_X], -0.6, 0.6), fy = clamp(sp[FL_Y], -0.6, 0.6), fz = clamp(sp[FL_Z], -0.6, 0.6);
+      if (Math.abs(fx) + Math.abs(fy) + Math.abs(fz) > 2e-3) {
+        turn(sk, P, SPINE, fx * 0.3, fy * 0.3, fz * 0.3); turn(sk, P, CHEST, fx * 0.35, fy * 0.35, fz * 0.35); turn(sk, P, UCHEST, fx * 0.35, fy * 0.35, fz * 0.35);
+        turn(sk, P, HEAD, clamp(sp[HD_X], -0.5, 0.5) * 0.6, clamp(sp[HD_Y], -0.6, 0.6) * 0.6, fz * 0.3, 6);
+      }
+    }
+    this.painT = (this.painT || 0) - dt;
+
+    // ---- speech nods
+    if (a.speaking || Math.abs(sp[NOD]) > 1e-3) {
+      const tgt = a.speaking ? (a.talk || 0) * 0.05 * (0.5 + (a.speaking.int ?? 0.6)) * Math.max(0.4, this.style.gesture) : 0;
+      spring(sp, NOD, tgt, 0.08, dt);
+      if (this.lod < 2) { qeuler(_q, 0, sp[NOD], noise(this.time * 0.9, this.seed) * sp[NOD] * 1.5, noise(this.time * 0.7, this.seed + 3) * sp[NOD]); qmul(P.q, HEAD * 4, P.q, HEAD * 4, _q, 0); sk.fk(P, HEAD, 6); }
+    }
+
+    // ---- aim or look
+    const aiming = this.aim(dt, a, P);
+    this.look(dt, a, P, aiming);
+
+    // ---- feet
+    if (T.footIK && onFoot && this.lod < 2 && (ctx.ground || ctx.world)) this.footIK(dt, a, P, standing);
+    else {
+      for (const f of this.feet) { f.lock = false; f.planted = false; f.w = 0; f.step = -1; f.gy = 0; }
+      this.pelvis = 0;
+      if (disturbed && onFoot) for (let i = 0; i < 2; i++) { const f = _feet[i]; sk.setWorld(P, sk.limbs[2 + i].e, f, 3); sk.ikSwing(P, 2 + i, f[0], f[1], f[2]); }
+      if (seat !== undefined && m.kind === 'sit') this.seatFeet(P);
+    }
+    if (T.handIK) this.handIK(dt, a, P, ctx);
+  },
+
+  // Keep seated feet on the floor for bodies of any size.
+  seatFeet(P) {
+    const sk = this.sk;
+    for (let i = 0; i < 2; i++) {
+      const f = _feet[i], w = P.c[CH.plantL + i]; if (w < 0.1) continue;
+      const want = (f[1] - this.hipOff[1] - (P.p[1] - this.hipOff[1])) + this.pose.p[1] * this.k; // ankle height the clip intended
+      const dy = clamp(want - f[1], -0.25, 0.25) * w;
+      if (Math.abs(dy) > 0.004) sk.ikSwing(P, 2 + i, f[0], f[1] + dy, f[2]);
+    }
+  },
+
+  // ------------------------------------------------------------ aim
+  aim(dt, a, P) {
+    const A = a.aim, sk = this.sk, sp = this.sp;
+    const gunPose = this.gun && (/aim|fire|shoot|standoff|quickdraw/.test(this.cur?.name || '') || (this.actClip && /fire/.test(this.actClip.name)) || /aim/.test(this.baseName));
+    let w = A ? A.w ?? 1 : 0;
+    if (this.actW > 0 && this.actClip.m.noik) w = 0;
+    this.aimW = this.fresh ? w : damp(this.aimW || 0, w, T.aimDampK * 0.7, dt);
+    if (A && w > 0) {
+      let yaw, pitch;
+      const to = A.to || A.target?.chest || (Array.isArray(A) ? A : null);
+      if (to) {
+        this.toModel(to[0], to[1], to[2], _v, 0);
+        const dx = _v[0], dy = _v[1] - 1.4 * this.k, dz = _v[2];
+        yaw = Math.atan2(dx, dz); pitch = Math.atan2(dy, Math.hypot(dx, dz));
+      } else { yaw = A.rel ? A.yaw || 0 : wrap((A.yaw ?? a.yaw ?? 0) - (a.yaw || 0)); pitch = A.pitch || 0; }
+      yaw = clamp(yaw - this.lag, -T.aimYawMaxRad, T.aimYawMaxRad); pitch = clamp(pitch, -T.aimPitchMaxRad, T.aimPitchMaxRad);
+      if (this.fresh || this.aimW < 0.02) { sp[AIM_Y] = yaw; sp[AIM_P] = pitch; }
+      else { sp[AIM_Y] = damp(sp[AIM_Y], yaw, T.aimDampK, dt); sp[AIM_P] = damp(sp[AIM_P], pitch, T.aimDampK, dt); }
+    }
+    // recoil
+    if (this.recoil) { sp[REC + 1] += 9 * this.recoil; this.recoil = 0; }
+    wobble(sp, REC, 0, 30, 0.6, dt);
+    const rec = clamp(sp[REC], -0.5, 1.5);
+    if (rec > 0.01 && gunPose) turn(sk, P, UCHEST, -rec * 0.04, 0, 0);
+    if (this.aimW < 0.01) return false;
+    const yaw = sp[AIM_Y] * this.aimW, pitch = sp[AIM_P] * this.aimW;
+    const share = gunPose ? 1 : 0.6;
+    // distribute over the spine; pitch about the axis perpendicular to the aim
+    const cy = Math.cos(yaw + this.lag), sy = Math.sin(yaw + this.lag);
+    for (let i = 0; i < 3; i++) {
+      const b = SPINE + i, f = (i === 0 ? 0.3 : 0.35) * share;
+      twist(sk, P, b, yaw * f, 0, 0);
+      turn(sk, P, b, -pitch * f * cy, 0, pitch * f * sy);
+    }
+    if (!gunPose) { twist(sk, P, HEAD, yaw * 0.4, 0, 0, 6); turn(sk, P, HEAD, -pitch * 0.4 * cy, 0, pitch * 0.4 * sy, 6); }
+    return true;
+  },
+
+  // ------------------------------------------------------------ look
+  lookTarget(dt, a) {
+    let t = a.lookAt;
+    if (t) {
+      if (Array.isArray(t)) return t;
+      const other = this.lib.live.get(t);
+      if (other?.eyeW && !other.fresh) return other.eyeW;
+      return t.eye || t.pos || null;
+    }
+    // idle glances at whoever is near
+    const g = this.ctx.g;
+    if (!g || this.lod > 1 || this.dead || a === g.player || a.data?.glance === false || this.gun || this.stanceHold > 0 || /fight|guard/.test(this.baseName)) return null;
+    this.glanceT -= dt;
+    if (this.glanceT <= 0) {
+      this.glanceT = T.glanceEverySec * (0.5 + this.rand());
+      this.glance = null;
+      const L = g.line?.actorRef;
+      if (L && L !== a && Math.hypot(L.pos[0] - a.pos[0], L.pos[2] - a.pos[2]) < T.glanceRangeM) this.glance = L;
+      else if (this.rand() < 0.45) { const p = g.player; if (p && p !== a && p.visible !== false && Math.hypot(p.pos[0] - a.pos[0], p.pos[2] - a.pos[2]) < T.glanceRangeM * 0.7) this.glance = p; }
+    }
+    const o = this.glance; if (!o || o.removed) return null;
+    return this.lib.live.get(o)?.eyeW || o.eye;
+  },
+  look(dt, a, P, aiming) {
+    const sk = this.sk, sp = this.sp;
+    let tgt = T.lookAt && !aiming && !this.dead && this.lod < 3 ? this.lookTarget(dt, a) : null;
+    let w = tgt ? P.c[CH.look] * (a.lookW ?? 1) : 0, yaw = 0, pitch = 0;
+    if (tgt && w > 0) {
+      this.toModel(tgt[0], tgt[1], tgt[2], _v, 0);
+      sk.point(_v2, 0, HEAD, 0, 0.08 * this.k, 0.05 * this.k);
+      let dx = _v[0] - _v2[0], dy = _v[1] - _v2[1], dz = _v[2] - _v2[2];
+      // express in the chest's frame so lying and leaning bodies look sensibly
+      qirot(_v3, 0, sk.wq, UCHEST * 4, dx, dy, dz);
+      const l = Math.hypot(_v3[0], _v3[1], _v3[2]) || 1;
+      yaw = Math.atan2(_v3[0], _v3[2]); pitch = Math.asin(clamp(_v3[1] / l, -1, 1));
+      if (Math.abs(yaw) > 2.3) w *= a.lookAt ? 0.5 : 0; // behind: don't wrench the neck
+      if (!a.lookAt && Math.abs(yaw) > 1.6) w = 0;
+      // current head direction in chest frame
+      qrot(_v, 0, sk.wq, HEAD * 4, 0, 0, 1); qirot(_v, 0, sk.wq, UCHEST * 4, _v[0], _v[1], _v[2]);
+      const hy = Math.atan2(_v[0], _v[2]), hp = Math.asin(clamp(_v[1], -1, 1));
+      yaw = clamp(yaw, -T.lookYawMaxRad, T.lookYawMaxRad) - hy; pitch = clamp(pitch, -T.lookPitchMaxRad, T.lookPitchMaxRad) - hp;
+      if (this.fresh) { sp[LOOK_Y] = yaw; sp[LOOK_P] = pitch; sp[EYE_Y] = yaw; sp[EYE_P] = pitch; }
+      if (Math.abs(yaw - sp[EYE_Y]) > 0.5) this.face.blink();
+    }
+    const r = dt / T.lookFadeSec;
+    this.lookW = this.fresh ? w : this.lookW + clamp(w - this.lookW, -r, r);
+    if (!tgt || w <= 0) { yaw = sp[LOOK_Y]; pitch = sp[LOOK_P]; }
+    spring(sp, LOOK_Y, yaw, T.lookHalflifeSec, dt); spring(sp, LOOK_P, pitch, T.lookHalflifeSec, dt);
+    spring(sp, EYE_Y, yaw, T.eyeHalflifeSec, dt); spring(sp, EYE_P, pitch, T.eyeHalflifeSec, dt);
+    const W = smooth(this.lookW);
+    // trailing body: the head leads into turns
+    const lead = clamp(-this.lag * 0.7, -0.8, 0.8) * (1 - W);
+    if (Math.abs(lead) > 1e-3) { twist(sk, P, UCHEST, lead * 0.3, 0, 0); twist(sk, P, HEAD, lead * 0.7, 0, 0, 6); }
+    if (W > 0.001) {
+      const y = sp[LOOK_Y] * W, p = sp[LOOK_P] * W;
+      const upright = !this.cur?.m.noik && !/^lie/.test(this.baseName);
+      const s = upright ? T.lookSpine * (this.gun && this.aiming ? 0 : 1) : 0, n = T.lookNeck, h = 1 - s - n;
+      qcopy(_q3, 0, sk.wq, UCHEST * 4);
+      const part = (b, f, to) => {
+        // rotation in the original chest frame -> model space
+        qeuler(_q2, 0, -p * f, y * f, 0);
+        qmul(_q, 0, _q3, 0, _q2, 0); qmulinv(_q, 0, _q, 0, _q3, 0);
+        sk.addWorld(P, b, _q); sk.fk(P, b, to);
+      };
+      if (s > 0) { part(CHEST, s * 0.5, 14); part(UCHEST, s * 0.5, 14); }
+      part(NECK, n, 6); part(HEAD, h, 6);
+    }
+    // eyes lead the head, plus small saccades
+    this.sacT = (this.sacT || 0) - dt;
+    if (this.sacT <= 0) { this.sacT = 0.4 + this.rand() * 2.2; const r2 = W > 0.5 ? 0.04 : 0.18; this.sacY = (this.rand() - 0.5) * 2 * r2; this.sacP = (this.rand() - 0.5) * r2; }
+    this.eyeY = damp(this.eyeY || 0, clamp((sp[EYE_Y] - sp[LOOK_Y] * 0.85) * W + this.sacY, -T.eyeMaxRad, T.eyeMaxRad), 30, dt || 1);
+    this.eyeP = damp(this.eyeP || 0, clamp((sp[EYE_P] - sp[LOOK_P] * 0.85) * W + this.sacP, -T.eyeMaxRad * 0.7, T.eyeMaxRad * 0.7), 30, dt || 1);
+  },
+
+  // ------------------------------------------------------------ feet
+  footIK(dt, a, P, standing) {
+    const sk = this.sk, k = this.k, base = this.rp[1];
+    let drop = 0;
+    const lockOn = T.footLock && this.lod === 0;
+    for (let i = 0; i < 2; i++) {
+      const F = this.feet[i], f = _feet[i], plant = P.c[CH.plantL + i];
+      // lock on the ball of the foot, which stays put while the heel rolls
+      qrot(_v2, 0, f, 3, 0, -0.07 * k, 0.13 * k);
+      this.toWorld(f[0] + _v2[0], 0, f[2] + _v2[2], _w, 0);
+      let wx = _w[0], wz = _w[2];
+      // heading of the animated foot
+      qrot(_v, 0, f, 3, 0, 0, 1); const fyaw = Math.atan2(_v[0], _v[2]) + (a.yaw || 0);
+      let lift = 0, yawFix = 0;
+      if (lockOn) {
+        if (standing) {
+          if (!F.planted) { F.planted = true; F.x = F.lock ? F.x : wx + F.ox * F.w; F.z = F.lock ? F.z : wz + F.oz * F.w; F.yaw = fyaw; F.step = -1; F.lock = false; F.w = 1; }
+          const O = this.feet[1 - i], err = Math.hypot(wx - F.x, wz - F.z), yerr = Math.abs(wrap(fyaw - F.yaw));
+          if (err > 0.8 * k) { F.x = wx; F.z = wz; F.yaw = fyaw; F.step = -1; }
+          if (F.step < 0 && O.step < 0 && (err > 0.09 * k || yerr > 0.45)) {
+            const oerr = O.planted ? O.err || 0 : 0;
+            if (err + yerr * 0.2 >= oerr || this.fresh) { F.step = 0; F.fx = F.x; F.fz = F.z; F.fyaw = F.yaw; }
+          }
+          F.err = err + yerr * 0.2;
+          if (F.step >= 0) {
+            F.step += dt / (T.turnStepSec * (err > 0.3 ? 0.8 : 1));
+            const u = smooth(F.step);
+            F.x = lerp(F.fx, wx, u); F.z = lerp(F.fz, wz, u); F.yaw = F.fyaw + wrap(fyaw - F.fyaw) * u;
+            lift = Math.sin(Math.PI * Math.min(1, F.step)) * T.stepLiftM * k;
+            if (F.step >= 1) { F.step = -1; F.err = 0; this.stepped(i, 0.3); }
+          }
+          F.ox = F.x - wx; F.oz = F.z - wz; F.w = 1; yawFix = wrap(F.yaw - fyaw);
+        } else {
+          if (F.planted) { F.planted = false; F.step = -1; F.lock = plant > 0.5; F.err = 0; }
+          if (F.lock) {
+            const err = Math.hypot(wx - F.x, wz - F.z);
+            if (plant < 0.4 || err > T.lockReleaseM * k) F.lock = false;
+            else { F.ox = F.x - wx; F.oz = F.z - wz; F.w = 1; }
+          } else if (plant > 0.6 && !this.inert.on) {
+            F.x = wx + F.ox * F.w; F.z = wz + F.oz * F.w; F.ox = F.x - wx; F.oz = F.z - wz; F.w = 1; F.lock = true;
+            if (this.moveW > 0.5) this.stepped(i, this.speed);
+          }
+          if (!F.lock && F.w > 0) F.w = Math.max(0, F.w - dt / T.lockBlendSec);
+        }
+        wx += F.ox * F.w; wz += F.oz * F.w;
+      } else { F.w = 0; F.planted = F.lock = false; }
+      // terrain
+      let gy = this.ground(wx, base, wz) - base;
+      if (gy < -T.stepMaxM || gy > T.stepMaxM) gy = 0;
+      F.gy = this.fresh ? gy : damp(F.gy, gy, T.footDampK, dt);
+      let nx = 0, ny = 1, nz = 0; const col = this.gcol;
+      if (col && col.type === 'ramp') { const s = (col.y1 - col.y0) / (2 * col.hz), l = Math.hypot(s, 1); nx = (-s * col.sin) / l; nz = (-s * col.cos) / l; ny = 1 / l; }
+      F.nx = damp(F.nx, nx, 12, dt); F.ny = damp(F.ny, ny, 12, dt); F.nz = damp(F.nz, nz, 12, dt);
+      if (yawFix) { qaxis(_q, 0, 0, 1, 0, yawFix); qmul(f, 3, _q, 0, f, 3); qrot(_v2, 0, f, 3, 0, -0.07 * k, 0.13 * k); }
+      this.toModel(wx, base, wz, _v, 0);
+      f[0] = _v[0] - _v2[0]; f[2] = _v[2] - _v2[2]; f[1] += F.gy + lift;
+      if (F.gy < drop) drop = F.gy;
+    }
+    // lower the pelvis so the lower foot can reach
+    for (let i = 0; i < 2; i++) {
+      const L = sk.limbs[2 + i], f = _feet[i];
+      if (P.c[CH.plantL + i] < 0.5 && !standing) continue;
+      const dx = f[0] - sk.wp[L.u * 3], dz = f[2] - sk.wp[L.u * 3 + 2], dy = sk.wp[L.u * 3 + 1] - f[1], max = (L.la + L.lb) * 0.995, h2 = dx * dx + dz * dz;
+      if (h2 < max * max) { const over = dy - Math.sqrt(max * max - h2); if (over > 0 && (this.feet[i].gy !== 0 || this.feet[i].w > 0)) drop = Math.min(drop, -Math.min(over, 0.12 * k + Math.max(0, -this.feet[i].gy))); }
+    }
+    this.pelvis = this.fresh ? drop : damp(this.pelvis, drop, T.pelvisDampK, dt);
+    if (Math.abs(this.pelvis) > 1e-4) { P.p[1] += this.pelvis; sk.fk(P); }
+    for (let i = 0; i < 2; i++) {
+      const F = this.feet[i], f = _feet[i], L = sk.limbs[2 + i];
+      if (F.ny < 0.999) {
+        qirot(_v, 0, this.rootQ, 0, F.nx, F.ny, F.nz);
+        qfromto(_q, 0, 0, 1, 0, _v[0], _v[1], _v[2]); qscale(_q, 0, _q, 0, 0.4 + 0.6 * P.c[CH.plantL + i]); qmul(f, 3, _q, 0, f, 3);
+      }
+      const e = L.e * 3, d = Math.abs(f[0] - sk.wp[e]) + Math.abs(f[1] - sk.wp[e + 1]) + Math.abs(f[2] - sk.wp[e + 2]);
+      sk.setWorld(P, L.e, f, 3);
+      if (d > 1e-4) sk.ikSwing(P, 2 + i, f[0], f[1], f[2]); else sk.fkLimb(P, L);
+    }
+  },
+  stepped(i, v) {
+    const cb = this.onStep || this.lib.onStep; if (!cb) return;
+    const F = this.feet[i]; cb(this.actor, i ? 'R' : 'L', [F.x, this.rp[1] + F.gy, F.z], v);
+  },
+
+  // ------------------------------------------------------------ hands
+  handIK(dt, a, P, ctx) {
+    const sk = this.sk, k = this.k;
+    // support hand on a two-handed weapon
+    const gw = P.c[CH.grip];
+    if (gw > 0.01 && this.gun?.grip && this.lod < 2) {
+      let g = this.gun.grip; const obj = ctx.held?.handR?.obj, u = obj?.userData?.gripL || obj?.userData?.foregrip || obj?.userData?.grip2;
+      if (u) g = Array.isArray(u) ? u : u.position ? [u.position.x, u.position.y, u.position.z] : u.isVector3 ? [u.x, u.y, u.z] : g;
+      // weapon frame in the right hand: +Z = -X, +Y = +Z, +X = -Y
+      const s = this.fig.scale || k;
+      sk.point(_v, 0, B.handR, -0.08 * s - g[2], -0.03 * s - g[0], g[1]);
+      // left grip point sits at (0.08, -0.03, 0) in the left hand
+      qrot(_v2, 0, sk.wq, B.handL * 4, 0.08 * s, -0.03 * s, 0);
+      const e = B.handL * 3;
+      const tx = lerp(sk.wp[e], _v[0] - _v2[0], gw), ty = lerp(sk.wp[e + 1], _v[1] - _v2[1], gw), tz = lerp(sk.wp[e + 2], _v[2] - _v2[2], gw);
+      sk.ikSwing(P, 0, tx, ty, tz);
+    }
+    const ik = a.ik;
+    for (let i = 0; i < 4; i++) {
+      let t = ik ? ik[IKN[i]] : null, w = 1;
+      if (t && !Array.isArray(t)) { w = t.w ?? 1; t = t.pos || t.at || (t.isVector3 ? [t.x, t.y, t.z] : null); }
+      const cur = this.ikW[i];
+      if (!t && cur <= 0) continue;
+      if (t) { const p = this.ikP[i]; p[0] = t[0]; p[1] = t[1]; p[2] = t[2]; }
+      const goal = t ? w : 0, r = dt / 0.2;
+      this.ikW[i] = this.fresh ? goal : cur + clamp(goal - cur, -r, r);
+      const W = smooth(this.ikW[i]); if (W <= 0) continue;
+      const p = this.ikP[i]; this.toModel(p[0], p[1], p[2], _v, 0);
+      const L = sk.limbs[i], e = L.e * 3;
+      if (i < 2) {
+        // reach a little with the chest when the target is far
+        const far = Math.hypot(_v[0] - sk.wp[L.u * 3], _v[1] - sk.wp[L.u * 3 + 1], _v[2] - sk.wp[L.u * 3 + 2]) - sk.armLen;
+        if (far > 0 && !this.dead) { const bend = Math.min(0.35, far * 1.2) * W; turn(sk, P, CHEST, bend * 0.5, 0, 0); turn(sk, P, UCHEST, bend * 0.5, 0, 0); }
+        // bring the palm, not the wrist, to the target
+        let dx = _v[0] - sk.wp[L.u * 3], dy = _v[1] - sk.wp[L.u * 3 + 1], dz = _v[2] - sk.wp[L.u * 3 + 2]; const l = Math.hypot(dx, dy, dz) || 1, back = 0.07 * k / l;
+        _v[0] -= dx * back; _v[1] -= dy * back; _v[2] -= dz * back;
+      }
+      const tx = lerp(sk.wp[e], _v[0], W), ty = lerp(sk.wp[e + 1], _v[1], W), tz = lerp(sk.wp[e + 2], _v[2], W);
+      if (i < 2) {
+        // blend the current elbow direction with a natural one
+        qrot(_v2, 0, sk.wq, UCHEST * 4, 0.6 * L.s, -1, -0.3);
+        const mx = sk.wp[L.l * 3] - sk.wp[L.u * 3], my = sk.wp[L.l * 3 + 1] - sk.wp[L.u * 3 + 1], mz = sk.wp[L.l * 3 + 2] - sk.wp[L.u * 3 + 2];
+        sk.ik(P, i, tx, ty, tz, mx * 2 * (1 - W) + _v2[0] * (0.3 + W), my * 2 * (1 - W) + _v2[1] * (0.3 + W), mz * 2 * (1 - W) + _v2[2] * (0.3 + W), false, 1, 0.03);
+      } else sk.ikSwing(P, i, tx, ty, tz);
+    }
+  },
+
+  // ------------------------------------------------------------ ragdoll
+  physics(dt, a, ctx) {
+    const R = a.ragdoll, P = this.fin;
+    let want = T.ragdoll && !!R;
+    // deaths hand over to a powered ragdoll near the end so bodies settle on stairs and slopes
+    let auto = false;
+    if (!want && T.ragdoll && T.deathPhysics && this.actClip?.m.phys && this.lod < 2 && a.mode !== 'fixed' && a.data?.ragdoll !== false) {
+      const u = this.actT / this.actClip.dur;
+      if (u > 0.55 && (this.ragAuto === this.act || this.uneven(ctx) || a.ragdollOnDeath)) { auto = true; this.ragAuto = this.act; }
+    }
+    if (!auto) this.ragAuto = null;
+    const src = want ? R : auto ? this.act : null;
+    const gnd = this._gnd ||= (x, y, z) => { const c = this.ctx; if (c.world?.ground) { const g = c.world.ground(x, y, z, 0.3, 0); return g ? g.y : -1e4; } return c.ground ? c.ground(x, y, z) : this.rp[1]; };
+    if (src && src !== this.ragSrc) {
+      this.ragdoll ||= new Ragdoll(this.sk, this.k);
+      const imp = want ? R.impulse || R.vel || [0, 0, 0] : [0, 0, 0];
+      const from = this.ragW > 0.5 && this.ragdoll.on ? this.rag : P;
+      this.ragdoll.start(from, this.xf, this.rootQ, want ? [this.vel[0] * 0.8, this.vel[1] * 0.5, this.vel[2] * 0.8] : this.vel, imp, want ? R.point : null);
+      this.ragdoll.free = !!(want && R.free);
+      this.ragSrc = src; this.ragW = want ? Math.max(this.ragW, R.blend ? 0 : 1) : this.ragW; this.rag.copy(P);
+      if (want && this.fresh && (R.t || 0) > 0.5) for (let i = 0; i < 90; i++) this.ragdoll.step(1 / 30, ctx.world, gnd, 0);
+    }
+    if (!this.ragdoll || (!src && this.ragW <= 0)) { this.ragSrc = null; return; }
+    const rd = this.ragdoll;
+    if (src) {
+      let power = 0;
+      if (want) power = R.power ?? 0; else power = clamp(1 - rd.t / T.deathPowerSec, 0.15, 1) * 0.8;
+      if (power > 0) { this.sk.fk(P); rd.read(rd.ref, this.xf); }
+      rd.step(dt, ctx.world, gnd, power);
+      rd.write(this.rag, this.ixf, this.rootInv);
+      this.ragW = Math.min(1, this.ragW + dt / (want ? R.blend || 0.08 : 0.25));
+      if (want && R.w !== undefined) this.ragW = Math.min(this.ragW, R.w);
+    } else { this.ragSrc = null; this.ragW = Math.max(0, this.ragW - dt / 0.4); if (this.ragW <= 0) rd.on = false; }
+    if (this.ragW > 0) { P.blend(this.rag, this.ragW >= 1 ? 1 : smooth(this.ragW)); for (let i = 0; i < 14; i++) P.c[i] = lerp(P.c[i], HAND_POSES.relaxed[i % 7], this.ragW); this.sk.fk(P); }
+  },
+  uneven(ctx) {
+    if (!ctx.world?.ground) return false;
+    if (this.unevenFor === this.act) return this.isUneven;
+    this.unevenFor = this.act; this.isUneven = false;
+    for (const [x, z] of [[0, 0.8], [0, -0.8], [0.6, 0], [-0.6, 0]]) {
+      this.toWorld(x, 0, z, _w, 0); const g = ctx.world.ground(_w[0], this.rp[1], _w[2], 0.5, 0);
+      if (!g || Math.abs(g.y - this.rp[1]) > 0.06) { this.isUneven = true; break; }
+    }
+    return this.isUneven;
+  },
+
+  // ------------------------------------------------------------ output
+  write(dt, a) {
+    const P = this.fin, bones = this.bones;
+    for (let b = 0; b < NB; b++) { const o = bones[b]; if (o) o.quaternion.set(P.q[b * 4], P.q[b * 4 + 1], P.q[b * 4 + 2], P.q[b * 4 + 3]); }
+    if (bones[0]) bones[0].position.set(P.p[0], P.p[1], P.p[2]);
+    const fb = this.fig.bones;
+    if (fb.eyeL || fb.eyeR) { qeuler(_q, 0, -this.eyeP, this.eyeY, 0); fb.eyeL?.quaternion.set(_q[0], _q[1], _q[2], _q[3]); fb.eyeR?.quaternion.set(_q[0], _q[1], _q[2], _q[3]); }
+    // world-space eye point for others to look at
+    this.sk.point(_v, 0, HEAD, 0, 0.08 * this.k, 0.08 * this.k);
+    this.toWorld(_v[0], _v[1], _v[2], (this.eyeW ||= [0, 0, 0]), 0);
+
+    if (this.hasFingers && (this.lod < 2 || this.fresh)) {
+      for (let s = 0; s < 2; s++) {
+        const side = s ? 'R' : 'L', held = a.held?.['hand' + side];
+        let over = a.hands?.[side];
+        if (!over && held && !this.cur?.m.keepHands) over = PROP_GRIP[held] || 'grip';
+        if (!over && !s && this.gun?.grip && P.c[CH.grip] > 0.5) over = 'grip';
+        const src = over ? HAND_POSES[over] || HAND_POSES.relaxed : P.c, o = over ? 0 : s * HC;
+        const kk = this.fresh ? 1 : 1 - Math.exp(-(this.actClip ? 30 : 14) * dt);
+        let ch = this.fresh;
+        for (let i = 0; i < HC; i++) { const j = s * HC + i, d = src[o + i] - this.hand[j]; if (Math.abs(d) > 1e-3) { this.hand[j] += d * kk; ch = true; } }
+        if (ch) { fingerPose(this.fq, this.hand, s * HC, s); const fl = this.fingers[s]; for (let i = 0; i < 15; i++) fl[i]?.quaternion.set(this.fq[i * 4], this.fq[i * 4 + 1], this.fq[i * 4 + 2], this.fq[i * 4 + 3]); }
+      }
+    }
+    if (this.lod < 2 || this.fresh) {
+      let ex = null, ew = 0;
+      const c = this.actClip || this.cur;
+      if (c?.m.face) { ex = c.m.face; ew = P.c[CH.face] > 0 ? P.c[CH.face] : this.actClip ? 0.7 * smooth(this.actT / 0.08 + 0.3) * (this.act?.hold ? 1 : smooth((c.dur - this.actT) / 0.2)) : 0.6; if (this.act?.ended && c.m.phys) { ex = 'sleep'; ew = 1; } }
+      if (this.painT > 0 && !ex) { ex = 'pain'; ew = 0.7; }
+      if (a.alive === false && (!this.actClip || this.act?.ended)) { ex = 'sleep'; ew = 1; }
+      if (P.c[CH.mouth] > 0.01 && !a.speaking) { const t = a.talk; this.mouthProxy ||= {}; this.face.update(dt, Object.assign(this.mouthProxy, { face: a.face, faceW: a.faceW, alive: a.alive, talk: Math.max(t || 0, P.c[CH.mouth]), speaking: null, fx: a.fx }), this.fig, ex, ew, this.fresh); }
+      else this.face.update(dt, a, this.fig, ex, ew, this.fresh);
+    }
+  },
+};

@@ -1,0 +1,49 @@
+// Runs the animator headless against the real simulation.
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import * as THREE from '../../../games/the-matrix/vendor/three.module.min.js';
+import { createAnim } from '../../../games/the-matrix/anim/index.js';
+import { Game } from '../../../games/the-matrix/core/game.js';
+import { makeEnv } from '../../../games/the-matrix/core/headless.js';
+import { BONES, PARENT, REST } from '../../../games/the-matrix/core/rig.js';
+
+const GAME = resolve(import.meta.dirname, '../../../games/the-matrix');
+export const assets = { buffer: async p => { const b = await readFile(resolve(GAME, p)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); } };
+let shared;
+export const loadAnim = () => (shared ||= createAnim({ assets, tier: 'high' }));
+
+export function fakeFig(k = 1) {
+  const bones = {}, root = new THREE.Group();
+  for (const n of BONES) { const b = new THREE.Bone(); bones[n] = b; const p = PARENT[n], r = REST[n], q = p ? REST[p] : [0, 0, 0]; b.position.set((r[0] - q[0]) * k, (r[1] - q[1]) * k, (r[2] - q[2]) * k); if (p) bones[p].add(b); }
+  root.add(bones.hips);
+  const fig = { root, bones, rest: Object.fromEntries(BONES.map(n => [n, bones[n].position.clone()])), hipHeight: 0.98 * k, height: 1.8 * k, scale: k, face: {}, mouth: 0,
+    setFace(w) { fig.face = { ...w }; }, setMouth(o, v) { fig.mouth = o; fig.vis = v; } };
+  return fig;
+}
+
+export async function rig(o = {}) {
+  const anim = await loadAnim();
+  const set = { id: 't', floor: 0, colliders: o.colliders || [], anchors: {} };
+  const g = new Game(makeEnv({ sets: { t: set } }), { headless: true, quiet: true });
+  g.state = 'play'; g.lines = o.lines || {}; await g.stage('t');
+  const a = g.spawn('a', o.cast || 'civilian', o.at || [0, 0, 0, 0], o.spawn || {});
+  const fig = fakeFig(o.k || 1), an = anim.bind(fig, a);
+  const ctx = { g, world: g.world, ground: (x, y, z) => g.world.ground(x, y, z)?.y ?? y, dist: 2, held: {} };
+  const v = new THREE.Vector3();
+  const R = {
+    anim, g, a, fig, an, ctx,
+    step(sec = 1 / 60, each, dt = 1 / 60) {
+      const n = Math.max(1, Math.round(sec / dt));
+      for (let i = 0; i < n; i++) {
+        each?.(i * dt, dt); g.step(dt);
+        fig.root.position.fromArray(a.pos); fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ');
+        an.update(dt, a, ctx);
+        R.after?.(i);
+      }
+    },
+    at(b) { fig.root.updateMatrixWorld(true); fig.bones[b].getWorldPosition(v); return [v.x, v.y, v.z]; },
+    // drive the actor directly
+    drive(speed, dir = [0, 0, 1]) { a.ctrl = (act, dt) => { act.speed = speed; act.moveDir = dir; act.pos[0] += dir[0] * speed * dt; act.pos[2] += dir[2] * speed * dt; act.settle(dt); }; },
+  };
+  return R;
+}

@@ -1,33 +1,64 @@
-// Runtime animator. PLACEHOLDER implementation of the contract; the anim owner replaces it.
-import { REQUIRED } from '../core/rig.js';
+// Runtime animator. See README.md.
+import { CLIPS } from '../core/vocab.js';
+import { inflate, readPack } from './codec.js';
+import { PACKS } from './clips.gen.js';
+import { CLIP_META } from './meta.js';
+import { Animator } from './animator.js';
+import { TUNE } from './tuning.js';
+import { Pose } from './skeleton.js';
 
-export async function createAnim(R) {
-  return {
-    async preload(clips) {},
-    has: () => true,
-    // fig comes from cast.create(). Returns a per-figure animator.
-    bind(fig) {
-      const B = fig.bones; let ph = Math.random() * 6;
-      return {
-        fig,
-        // a: Actor (see core/actor.js). ctx: {ground(x,y,z), camera, lod, wind}
-        update(dt, a, ctx = {}) {
-          for (const n of REQUIRED) B[n].quaternion.identity();
-          B.hips.position.copy(fig.rest.hips);
-          const sp = a.speed || 0; ph += dt * (2 + sp * 2.2);
-          const sw = Math.min(1, sp / 3) * 0.7 * Math.sin(ph), k = fig.scale;
-          B.upperArmL.rotation.set(0, -sw, -1.35); B.upperArmR.rotation.set(0, -sw, 1.35);
-          B.thighL.rotation.x = sw; B.thighR.rotation.x = -sw; B.shinL.rotation.x = Math.max(0, -sw) * 1.2; B.shinR.rotation.x = Math.max(0, sw) * 1.2;
-          const base = a.base || 'idle', act = a.act, c = act?.clip || '';
-          if (/^sit|meditate/.test(base)) { B.hips.position.y = (base === 'sit_floor' || base === 'meditate' ? 0.15 : 0.55) * k; for (const s of 'LR') { B['thigh' + s].rotation.x = -1.5; B['shin' + s].rotation.x = 1.5; } }
-          if (/^lie|dead|^down/.test(base) || (/death|knockdown|launched|thrown|collapse/.test(c) && act.t > act.dur * 0.4)) { B.hips.position.y = (base === 'lie_chair' ? 0.75 : base === 'lie' ? 0.6 : 0.15) * k; B.hips.rotation.x = -1.5; }
-          if (/fight|guard/.test(base) || a.held?.handR) { B.upperArmL.rotation.set(0, -1.2, -0.5); B.upperArmR.rotation.set(0, 1.2, 0.5); B.foreArmL.rotation.y = -1.2; B.foreArmR.rotation.y = a.held?.handR ? 0.1 : 1.2; }
-          if (act && !act.ended) { const u = Math.sin(Math.PI * Math.min(1, act.t / act.dur)); if (/kick|sweep|knee/.test(c)) B.thighR.rotation.x = -1.5 * u; else if (/hit|stagger|dodge/.test(c)) B.spine.rotation.x = -0.5 * u * (/matrix/.test(c) ? 2.5 : 1); else { B.upperArmR.rotation.set(0, 1.5 * u + 0.2, 0.6 * (1 - u)); B.foreArmR.rotation.y = 0; } }
-        },
-        reset() {},
-        dispose() {},
-      };
+// Stand-ins for clip names the library does not have.
+const FALLBACK = [[/kick|knee|sweep/, 'kick_front'], [/death|die/, 'death_back'], [/knock|launch|thrown|fall/, 'knockdown'], [/hit|hurt|stagger/, 'hit_face'],
+  [/block|parry|guard/, 'block_mid'], [/dodge|evade/, 'dodge_back'], [/fire|shoot/, 'pistol_fire'], [/punch|strike|attack|combo|flurry|finish|counter|fist/, 'cross'],
+  [/sit/, 'sit'], [/talk/, 'talk'], [/get_up|rise/, 'get_up'], [/jump|leap/, 'jump_start'], [/land/, 'land']];
+
+export async function createAnim(R = {}) {
+  let assets = R.assets;
+  const lib = {
+    clips: {}, live: new Map(), loaded: {}, lastHit: new WeakMap(), onStep: null, low: false,
+    get(n) { return this.clips[n] || null; },
+    fallback(n) { for (const [re, c] of FALLBACK) if (re.test(n) && this.clips[c]) return this.clips[c]; return null; },
+    load(name) {
+      return (this.loaded[name] ||= (async () => {
+        assets ||= (await import('../app/assets.js')).assets;
+        const buf = await assets.buffer(`assets/anim/${name}.mxa`);
+        Object.assign(this.clips, readPack(await inflate(buf)));
+      })().catch(e => { console.warn('anim: could not load', name, e); delete this.loaded[name]; }));
     },
-    dispose() {},
+  };
+  const all = () => Promise.all(PACKS.map(p => lib.load(p)));
+  await all();
+  let hooked = null, unhook = null;
+  const listen = g => {
+    // listeners are cleared at beat boundaries, so re-attach per generation
+    if (!g?.on || (hooked === g && lib.gen === g.gen)) return;
+    unhook?.(); hooked = g; lib.gen = g.gen;
+    unhook = g.on('hit', e => {
+      const t = e.target; if (!t?.pos) return;
+      let d = e.dir;
+      if (!d && e.src?.pos) d = [t.pos[0] - e.src.pos[0], 0, t.pos[2] - e.src.pos[2]];
+      if (d) lib.lastHit.set(t, [d[0], d[1] || 0, d[2]]);
+    });
+  };
+
+  return {
+    lib, tuning: TUNE, meta: CLIP_META,
+    async preload(clips) { await all(); for (const n of clips || []) lib.get(n)?.decode(); },
+    has: clip => !!(lib.clips[clip] || CLIPS[clip]),
+    list: () => Object.keys(CLIP_META),
+    // fig comes from cast.create(). Returns a per-figure animator.
+    bind(fig, actor) {
+      lib.low = (R.tier || R.q?.tier) === 'min' || (R.tier || R.q?.tier) === 'low';
+      const an = new Animator(lib, fig, actor);
+      if (actor) lib.live.set(actor, an);
+      const up = an.update.bind(an);
+      an.update = (dt, a, ctx) => { if (ctx?.g) listen(ctx.g); up(dt, a, ctx); };
+      return an;
+    },
+    // Sample a clip without a figure: returns a Pose in reference units.
+    sample(clip, t, out = new Pose()) { const c = lib.get(clip); return c ? c.sample(t, out) : null; },
+    // fn(actor, 'L'|'R', [x,y,z], speed) on each footfall of nearby figures.
+    set onStep(fn) { lib.onStep = fn; }, get onStep() { return lib.onStep; },
+    dispose() { unhook?.(); for (const an of [...lib.live.values()]) an.dispose(); lib.live.clear(); },
   };
 }
