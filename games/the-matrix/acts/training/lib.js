@@ -92,6 +92,9 @@ export function clearRun(g, from, to, skip = 0.45) {
   for (let t = skip; t <= l + G.c * 0.5; t += G.c * 0.4) { const u = Math.min(t, l) / l; if (solid(G, from[0] + d[0] * u, from[1] + d[1] * u, from[2] + d[2] * u)) return t; }
   return l;
 }
+const RAD = Math.PI / 360;
+// Vertical field of view that shows `h` metres of height at distance `d`, inside the letterbox.
+export const fovFor = (h, d, bars = true) => Math.atan(h / 2 / (bars ? TUNE.scopeFill : 1) / Math.max(0.1, d)) / RAD;
 // Pull a camera in front of walls and widen the lens to keep the framing.
 function fit(g, pos, look, fov, skip) {
   const dir = sub(pos, look), l = Math.hypot(...dir), n = norm(dir), hit = g.world.raycast(look, n, l + 0.1, 'cam');
@@ -99,34 +102,57 @@ function fit(g, pos, look, fov, skip) {
   const run = clearRun(g, look, pos, skip); if (run < l) t = Math.min(t, run - 0.2);
   if (t >= l) return { pos, look, fov, cost: 0 };
   t = Math.max(0.4, t);
-  return { pos: madd(look, n, t), look, fov: Math.min(65, fov * Math.sqrt(l / t)), cost: (1 - t / l) * 4 + (t < 0.7 ? 2 : 0) };
+  const wide = Math.atan(Math.tan(fov * RAD) * l / t) / RAD;
+  return { pos: madd(look, n, t), look, fov: Math.min(60, wide), cost: (1 - t / l) * 2.5 + (t < 0.7 ? 2 : 0) + Math.max(0, wide - 40) * 0.05 };
 }
-const KINDS = { ecu: [0.75, 28, -0.03], close: [1.3, 30, -0.1], medium: [2.3, 36, -0.35], low: [1.9, 36, -0.2], high: [2.1, 36, -0.25], full: [3.8, 42, -0.7] };
+// Shot sizes: [metres of height in frame, preferred distance in metres, where the eyes sit above centre as a share of that height].
+// Long lenses from further off compress the background as the film's coverage does.
+const KINDS = { ecu: [0.28, 1.3, 0.07], close: [0.4, 1.8, 0.1], mcu: [0.56, 2.1, 0.14], medium: [0.95, 2.8, 0.24], low: [0.7, 2.2, 0.2], high: [0.75, 2.4, 0.2], full: [2.2, 4.5, 0.32] };
+
+// Shift the aim so the subject sits off centre, with room on the side they look toward.
+function lead(g, pos, look, fov, toward, k) {
+  if (!k || narrowness(g.aspect || 16 / 9) > 0) return look;
+  const fx = look[0] - pos[0], fz = look[2] - pos[2], l = Math.hypot(fx, fz) || 1, rx = -fz / l, rz = fx / l;
+  const s = (toward[0] - look[0]) * rx + (toward[2] - look[2]) * rz, w = Math.tan(fov * RAD) * Math.hypot(l, look[1] - pos[1]) * 16 / 9;
+  const o = clamp(s / Math.max(0.2, Math.hypot(toward[0] - look[0], toward[2] - look[2])) * 2.5, -1, 1) * k * w;
+  return [look[0] + rx * o, look[1], look[2] + rz * o];
+}
 
 // Choose a camera for a conversation shot, avoiding walls, dressing and bystanders.
 export function frameFor(g, a, other, kind = 'close', o = {}) {
-  const eye = eyeOf(a), oe = other && eyeOf(other), lying = isLying(a), side = o.side ?? 1, skip = lying ? 0.6 : a.base.startsWith('sit') ? 0.5 : 0.4;
+  const eye = eyeOf(a), oe = other && eyeOf(other), lying = isLying(a), side = o.side ?? 1, skip = lying ? 0.6 : a.base.startsWith('sit') ? 0.5 : 0.4, bars = g.cine !== false;
   let yaw = other ? yawTo(eye, oe) : a.yaw;
-  if (lying || (a.mode === 'fixed' && Math.abs(wrap(yaw - a.yaw)) > 1.3)) yaw = lying ? a.yaw + 0.9 * side : a.yaw + clamp(wrap(yaw - a.yaw), -0.9, 0.9);
+  if (lying || (a.mode === 'fixed' && Math.abs(wrap(yaw - a.yaw)) > 1.3)) yaw = lying ? a.yaw + 1.0 * side : a.yaw + clamp(wrap(yaw - a.yaw), -0.9, 0.9);
   let best = null;
   const offer = (pos, look, fov, bias, skipA = [a], two = false) => {
     if (best && bias >= best.cost) return;
-    const f = fit(g, pos, look, fov, skip); f.cost += bias + blocked(g, f.pos, look, skipA); f.two = two;
+    const f = fit(g, pos, look, fov, skip); f.cost += bias + blocked(g, f.pos, look, skipA); f.two = two; f.over = !two && skipA[1];
     if (!best || f.cost < best.cost) best = f;
   };
   if (kind === 'ots' && other && !lying && !isLying(other) && dist2(a.pos, other.pos) < 4) {
-    const y2 = yawTo(oe, eye), look = [eye[0], eye[1] - 0.1, eye[2]];
-    for (const s of [side, -side]) offer(local(oe, y2, -0.62 * s, 0.1, -0.9), look, 32, s === side ? 0 : 0.6, [a, other]);
+    // Over the listener's shoulder, which fills one edge of the frame out of focus.
+    const y2 = yawTo(oe, eye), gap = dist2(eye, oe), look = [eye[0], eye[1] - 0.07, eye[2]];
+    for (const s of [side, -side]) for (const [r, b] of [[0.42, 1.1], [0.5, 0.7], [0.55, 0.4]]) {
+      const pos = local(oe, y2, -r * s, 0.06, -b); offer(pos, look, clamp(fovFor(0.55, gap + b, bars), 14, 40), (s === side ? 0 : 0.6) + (1.1 - b) * 0.5, [a, other]);
+    }
   } else if (kind === 'two' && other) {
-    const mid = mix3(eye, oe, 0.5), d = clamp(dist2(eye, oe) * 1.5, 2.2, 4.5), look = [mid[0], mid[1] - 0.2, mid[2]];
-    for (const s of [side, -side]) for (const k of [0, 0.4, -0.4]) offer(local(mid, yawTo(eye, oe) + Math.PI / 2 * s + k, 0, 0, d), look, 42, Math.abs(k) + (s === side ? 0 : 0.6), [a, other], true);
+    const mid = mix3(eye, oe, 0.5), gap = dist2(eye, oe), d = clamp(gap * 2, 2.8, 5.5), look = [mid[0], mid[1] - 0.22, mid[2]];
+    const fov = clamp(fovFor(Math.max(0.9, (gap + 1.1) / 2.25), d, bars), 18, 45);
+    for (const s of [side, -side]) for (const k of [0, 0.4, -0.4]) offer(local(mid, yawTo(eye, oe) + Math.PI / 2 * s + k, 0, 0.05, d), look, fov, Math.abs(k) + (s === side ? 0 : 0.6), [a, other], true);
   }
   if (!best || best.cost > 1.2) {
-    const [d, f, dy] = KINDS[kind] || KINDS.close, look = [eye[0], eye[1] + dy, eye[2]];
-    const up = lying ? 0.6 : kind === 'low' ? -0.5 : kind === 'high' ? 0.6 : 0.04, a0 = o.angle ?? 0.4 * side, extra = best ? 0.5 : 0;
-    for (const k of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1]) for (const m of [1, 0.72]) {
+    const [h, d0, up0] = KINDS[kind] || KINDS.close, look = [eye[0], eye[1] - h * up0, eye[2]], d = d0 * (o.far ?? 1);
+    const up = lying ? 0.28 : kind === 'low' ? -0.45 : kind === 'high' ? 0.6 : 0.02, a0 = o.angle ?? 0.42 * side, extra = best ? 0.5 : 0;
+    const gap = oe && !lying ? dist2(eye, oe) : 9;
+    for (const k of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1]) for (const m of [1, 0.7, 0.5]) {
       const ang = a0 + k * side; if (Math.abs(ang) > 1.5) continue;
-      offer(local(look, yaw + ang, 0, up * m, d * m), look, m < 1 ? Math.min(65, f / m * 0.9) : f, extra + Math.abs(k) * 0.5 + (1 - m) + (ang * side < -0.1 && o.angle === undefined ? 0.3 : 0));
+      // Stay on the near side of the listener unless swung well clear of them.
+      const dd = Math.max(0.6, Math.min(d * m, Math.abs(ang) < 0.6 ? Math.max(0.9, gap * 0.95) : 9));
+      offer(local(look, yaw + ang, 0, up * dd / 1.5, dd), look, Math.min(55, fovFor(h, dd, bars)), extra + Math.abs(k) * 0.5 + (1 - m) * 1.2 + (ang * side < -0.1 && o.angle === undefined ? 0.3 : 0));
+    }
+    if (best && !best.two) {
+      const toward = oe && !lying ? oe : local(eye, a.yaw, 0, 0, 1);
+      best = { ...best, look: lead(g, best.pos, best.look, best.fov, toward, o.lead ?? TUNE.leadRoom) };
     }
   }
   return best;
@@ -149,15 +175,27 @@ function deepTwo(g, a, other) {
   return best.cost > 1.5 ? { keep: [a], pull: 0 } : { pos: best.pos, look, fov: best.fov };
 }
 export function cover(g, a, other, kind = 'close', o = {}) {
-  const { pos, look, fov, two, cost } = frameFor(g, a, other, kind, o), side = o.side ?? 1;
+  const { pos, look, fov, two, cost, over } = frameFor(g, a, other, kind, o), side = o.side ?? 1;
   const roll = o.roll ?? (o.cant ? o.cant * side : 0);
-  const p = g.cam.shot({ pos, look, fov, roll, dur: o.dur || 4, linear: true, aperture: o.aperture ?? 0.6, to: { pos: mix3(pos, look, o.push ?? 0.07) } });
-  if (g.cam.s) g.cam.s.cost = cost;
+  const p = g.cam.shot({ pos, look, fov, roll, dur: o.dur || 4, linear: true, aperture: o.aperture ?? (kind === 'full' || two ? 0.5 : 0.7), to: { pos: mix3(pos, look, o.push ?? 0.06) }, subject: a, light: o.light });
+  if (g.cam.s) { g.cam.s.cost = cost; g.cam.s.over = over; }
   if (!two) aimAt(g, a); else hold(g, deepTwo(g, a, other));
   return p;
 }
 // Tell the view which head this shot frames, so it can follow the posed body (see view/kit.js).
-export function aimAt(g, a, k = 1) { if (g.cam.s && a) g.cam.s.subject = { a, eye: eyeOf(a), k }; }
+export function aimAt(g, a, k = 1) { if (g.cam.s && a) { g.cam.s.subject = { a, eye: eyeOf(a), k }; g.cam.subject ||= a; } }
+// A hand-placed single on `a`, framed like `cover` but from a chosen bearing.
+//   at: [right, up, forward] of the camera in the actor's frame, or a world point with `world: true`
+//   h: metres of height in frame   eyes: share of h the eyes sit above centre   x: shift across the frame (-1..1, + moves the subject right)
+export function single(g, a, at, h = 0.42, o = {}) {
+  const e = eyeOf(a), pos = o.world ? at : a.at(...at), d = Math.hypot(pos[0] - e[0], pos[1] - e[1], pos[2] - e[2]);
+  const fov = o.fov ?? fovFor(h, d, o.bars ?? true), vis = 2 * d * Math.tan(fov * RAD) * ((o.bars ?? true) ? TUNE.scopeFill : 1);
+  const fx = e[0] - pos[0], fz = e[2] - pos[2], l = Math.hypot(fx, fz) || 1, sx = narrowness(g.aspect || 16 / 9) > 0 ? 0 : -(o.x || 0) * vis * 1.12;
+  const look = [e[0] - fz / l * sx, e[1] - vis * (o.eyes ?? 0.11), e[2] + fx / l * sx];
+  const to = o.to ? (o.world ? o.to : a.at(...o.to)) : mix3(pos, e, o.push ?? 0.06);
+  const { world, eyes, x, to: _t, push, fov: _f, bars, ...rest } = o;
+  const p = shot(g, pos, look, o.dur ?? 4, to, fov, { linear: true, aperture: 0.7, subject: a, ...rest }); aimAt(g, a); return p;
+}
 // Keep every shot of a conversation on one side of the line between its speakers, across separate calls.
 function sideFor(g, a, other, pref) {
   if (!other) return pref;
@@ -171,7 +209,7 @@ export async function talk(g, list, o = {}) {
   const L = (Array.isArray(list) ? list : [list]).flatMap(x => (typeof x === 'string' ? ids(g, x) : [x]));
   const who = id => { const l = g.lines[id]; return l && !l.vo ? g.speaker(l, {}) : null; };
   const all = [...new Set(L.filter(x => typeof x === 'string').map(who).filter(Boolean))];
-  const kinds = o.kinds || ['close', 'ots', 'medium', 'close', 'two', 'ots'];
+  const kinds = o.kinds || ['mcu', 'close', 'ots', 'close', 'medium', 'close', 'ots', 'two'];
   let n = o.n || 0, prev = null;
   const camOn = o.cam ?? g.cine;
   for (const id of L) {
@@ -183,7 +221,7 @@ export async function talk(g, list, o = {}) {
     if (a && other && o.look !== false) { a.look(other); other.look(a); if (o.turn && a.mode === 'ground') a.turn(other); }
     if (camOn && a) {
       const k = (typeof o.kind === 'function' ? o.kind(a, id) : o.kind) || l.cam || kinds[n % kinds.length];
-      (o.frame || cover)(g, a, other, k, { side: sideFor(g, a, other, o.side ?? 1), dur: g.lineDur(l) + 0.5, cant: o.cant, ...o.cover });
+      (o.frame || cover)(g, a, other, k, { side: sideFor(g, a, other, o.side ?? 1), dur: g.lineDur(l) + 0.5, cant: o.cant, light: o.light, ...o.cover });
     }
     n++;
     if (o.polite && (g.line || g.asides?.busy)) await asidesDone(g);
@@ -287,7 +325,7 @@ export function watchers(g, who = ['tank', 'mouse', 'apoc', 'switch', 'trinity']
   for (const [c, n] of bodies) o[c.split(':')[0]] = jacked(g, c, n).emote('sleep');
   return o;
 }
-export const deckCam = (g, dur = 5, alt = 0) => (alt ? shot(g, [2.6, 1.7, -6.0], [-0.3, 1.4, -4.8], dur, [2.3, 1.65, -5.9], 45) : shot(g, [-1.6, 1.75, -6.05], [0.4, 1.45, -4.7], dur, [-1.3, 1.7, -6.0], 48));
+export const deckCam = (g, dur = 5, alt = 0) => (alt ? shot(g, [2.9, 1.7, -6.0], [-0.3, 1.5, -4.9], dur, [2.7, 1.68, -5.95], 36, { aperture: 0.6 }) : shot(g, [-2.4, 1.72, -6.0], [0.3, 1.52, -5.0], dur, [-2.2, 1.7, -5.98], 38, { aperture: 0.6 }));
 export async function intercut(g, lines, o = {}) {
   const back = g.setId, variant = g.variant, music = g.musicId;
   await g.scene(async () => {
@@ -295,7 +333,7 @@ export async function intercut(g, lines, o = {}) {
       const C = watchers(g, o.who); deckCam(g, 6, o.alt);
       if (o.cheer) { C.mouse?.anim(clipOr(g, 'cheer', 'gasp')); C.apoc?.anim('gasp'); C.switch?.emote('surprise'); }
     } });
-    await talk(g, lines, { kinds: ['close', 'medium', 'close'], side: o.alt ? -1 : 1, with: o.with });
+    await talk(g, lines, { kinds: ['close', 'mcu', 'close'], side: o.alt ? -1 : 1, with: o.with });
     if (o.after) await o.after(g);
     await to(g, back, { variant, fade: 0, in: 0.15, setup: o.back });
     if (music) g.music(music);

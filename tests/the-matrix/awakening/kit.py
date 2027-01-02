@@ -165,6 +165,22 @@ class B:
             yield s
 
     @contextmanager
+    def rich(s, name=None):
+        """Detailed stand-in drawn on desktop `high` and up. Pair it with cheap() holding the cheap version."""
+        keep = s.T; host = s.g
+        with s.group(name or f'{host.name}_rich', tuple(host.origin), parent=host.name, mx_detail=3, awk_rich=1, nogi=1):
+            s.T = keep
+            yield s
+
+    @contextmanager
+    def cheap(s, name=None):
+        """The cheap version of what rich() holds, drawn on phones and below `high`."""
+        keep = s.T; host = s.g
+        with s.group(name or f'{host.name}_cheap', tuple(host.origin), parent=host.name, awk_cheap=1):
+            s.T = keep
+            yield s
+
+    @contextmanager
     def plain(s, micro=0.0):
         """Change the automatic bevel inside a block (0 turns it off)."""
         keep, s.micro = s.micro, micro
@@ -221,9 +237,9 @@ class B:
     def bx(s, mat, x0, y0, z0, x1, y1, z1, bev=0.0, skip=''):
         s.box(mat, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, abs(x1 - x0), abs(y1 - y0), abs(z1 - z0), bev, 0, skip)
 
-    def on(s, mat, x, y, z, sx, sy, sz, bev=0.0, yaw=0.0):
+    def on(s, mat, x, y, z, sx, sy, sz, bev=0.0, yaw=0.0, skip=''):
         """Box standing on y."""
-        s.box(mat, x, y + sy / 2, z, sx, sy, sz, bev, yaw)
+        s.box(mat, x, y + sy / 2, z, sx, sy, sz, bev, yaw, skip)
 
     def rbox(s, mat, x, y, z, sx, sy, sz, r=0.05, n=3, bulge=0.0):
         """Smooth rounded box (cushions, casings)."""
