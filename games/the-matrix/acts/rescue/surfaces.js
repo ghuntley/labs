@@ -33,6 +33,7 @@ export const SURFACES = {
   signs: { m: '', rough: 0.5, cut: 0.4, emit: 0.6 },
   screens: { m: '', unlit: true },
   racks: { m: 'c', rough: 0.5, clamp: true },   // pictures of whole armoury bays
+  rush: { m: 'c', rough: 0.5 },   // the same bays smeared along the row
 };
 
 // Flat palette colours: [roughness, metalness, shared breakup maps, normal strength, kind].

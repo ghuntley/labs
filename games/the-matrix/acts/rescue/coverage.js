@@ -5,6 +5,7 @@ import { clamp, lerp, sub, add, norm, cross, dot, madd, dist, dist2, yawTo } fro
 import { aspect, narrow, extent, mark } from './framing.js';
 import { GRIP, OVER } from './pairs.js';
 import { TUNE as T } from './tuning.js';
+import { VISITS } from './looks.js';
 
 // Share of the frame's height hidden by each letterbox bar in cutscenes.
 export const BAR = 0.105;
@@ -43,8 +44,12 @@ export const SIZES = {
 // `false`, or { preset, key, fill, rim, side, angle, from, color, grade, ... }. Left out, the set's own
 // `env.shotLight` and `g.shotLight` apply. A shot that names its light is lit at any distance.
 export const lightHint = (g, l) => (l === undefined || l === null ? undefined : l);
-// Default light for the rest of this beat on this set.
-export function lightFor(g, l) { g.shotLight = l && typeof l === 'object' ? { wide: false, ...l } : l || null; }
+// Default light for the rest of this beat on this set, over whatever this act asks of a set it visits.
+export function lightFor(g, l) {
+  const home = VISITS[g.setId]?.light;
+  if (!l) g.shotLight = home ? { ...home } : null;
+  else g.shotLight = typeof l === 'object' ? { wide: false, ...home, ...l } : l;
+}
 
 function axes(pos, look) { const f = norm(sub(look, pos)), r = norm(cross(f, [0, 1, 0])); return { f, r, u: cross(r, f) }; }
 

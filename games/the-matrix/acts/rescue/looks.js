@@ -43,7 +43,7 @@ export const OFFICE_ENV = {
   key: 0.065, ev: [-1.5, 0.8], levels: 0.7,
   grade: { from: 'lobby', strength: 0.7, contrast: 1.18, sat: 1.1, balance: [0.97, 1.02, 1.02], teal: 0.6, warm: 0.05, skin: 0.6, black: 0.008 },
   // Faces take their key from the bay and a teal edge from the monitors.
-  shotLight: { from: [1.5, 2.4, -7], color: '#dcecea', rimColor: '#8fd8d4', fillColor: '#5a8a88', angle: 72, range: [55, 95], elevation: 26, key: 1.05, fill: 0.12, rim: 1, keep: 0.25, standIn: 7 },
+  shotLight: { from: [1.5, 2.4, -7], color: '#dcecea', rimColor: '#8fd8d4', fillColor: '#5a8a88', angle: 68, range: [55, 88], elevation: 24, gain: 1.35, key: 1.05, fill: 0.12, rim: 1, keep: 0.25 },
   skinLight: { color: 0.5 },
   fill: { key: 0.12, rim: 0.45, color: '#e4f0ec', rimColor: '#c8e4e8' },
   bloom: 0.07, vignette: 0.5, autoLight: false, finish: { imperfect: 0.7, weather: 0.4, wear: 0.5 },
@@ -63,7 +63,7 @@ export const LOBBY_ENV = {
   key: 0.085, ev: [-1.2, 1.0], levels: 0.8,
   grade: LOBBY_GRADE,
   fill: { key: 0.25, rim: 0.75, color: '#fff2e4', rimColor: '#cfeeee' },
-  shotLight: { from: [0, 6, 12], color: '#e6f2ee', rimColor: '#bfe6ec', angle: 60, range: [40, 85], elevation: 38, key: 1, fill: 0.18, rim: 1.1, keep: 0.35, standIn: 6 },
+  shotLight: { from: [0, 6, 12], color: '#e6f2ee', rimColor: '#bfe6ec', angle: 60, range: [40, 85], elevation: 38, key: 1, fill: 0.18, rim: 1.1, keep: 0.35 },
   // The pillars bring their own craters (view/ruin.js); the effects library may add its haze.
   fx: { haze: 0.6, craters: 0, follow: 'wreck' },
   bloom: 0.08, vignette: 0.42, giBox: [-9, -0.5, -41, 9, 8.2, 25],
@@ -79,4 +79,16 @@ export const SHAFT_ENV = {
   ambient: { sky: '#b8c4c8', ground: '#4a5054', intensity: 0.3, fill: 0.2 },
   gi: 0.5, key: 0.06, ev: [-2, 0.8], finish: { imperfect: 1.2, weather: 1.3, wear: 1.2 },
   grade: SHAFT_GRADE, fill: { key: 0.45, rim: 0.65, color: '#fff2e6', rimColor: '#d8e8f0' },
+};
+
+// Shot light and grade for sets this act visits. Their owners light only their own chapters.
+export const VISITS = {
+  // The main deck: a cool key from the side the face turns toward, a blue edge, and monitor glow behind.
+  'neb-core': {
+    light: { color: '#cfe2ff', rimColor: '#60c0ff', fillColor: '#4a88b8', side: 'short', angle: 72, range: [62, 90], elevation: 20, key: 2.1, fill: 0.1, rim: 1.4,
+      soft: 0.9, keep: 0.15, skin: { color: 0.65 }, pool: 0.6, poolColor: '#50b8f0', poolSize: 1.8, wide: [1.6, 3.6] },
+    grade: { tint: [0.9, 1.02, 1.1], sat: 1.08 },
+  },
+  // The white void wraps everyone in soft, bright light.
+  construct: { light: { strength: 0.7, color: '#f4f8ff', angle: 45, range: [30, 60], elevation: 25, key: 1.3, fill: 0.4, keep: 0.6, rim: 0.4, soft: 2 } },
 };

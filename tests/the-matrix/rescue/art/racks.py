@@ -255,3 +255,4 @@ rgb = A.convert('RGB'); bg = Image.new('RGB', A.size, (70, 70, 70)); bg.paste(rg
 bg.putalpha(A.split()[3]); bg.save({out!r}, quality=85, method=6)
 """], check=True)
 print('== racks atlas', os.path.getsize(out) // 1024, 'KiB')
+subprocess.run(['python3', os.path.join(HERE, 'rush.py')], check=True)

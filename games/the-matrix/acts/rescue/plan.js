@@ -9,7 +9,7 @@ import { STANDS } from './armoury.js';
 
 const ROOMCAM = { dist: 2.4, shoulder: 0.45, height: 1.55 };
 // Alone with the prisoner the room closes in: one hard key, little fill.
-const LOW = { angle: 85, range: [70, 100], elevation: 30, key: 1, fill: 0.08, keep: 0.15, soft: 0.7, rim: 1.1 };
+const LOW = { angle: 78, range: [68, 92], elevation: 18, key: 1.5, fill: 0.1, keep: 0.15, soft: 0.8, rim: 1.2, color: '#f4ead8', fillColor: '#6a8a84', rimColor: '#a8d8d0' };
 const mood = (g, v, d = 2) => g.prop('mood').to({ state: v }, q(g, d));
 
 // Tight behind Morpheus's head toward the bay, the film's master shot: his skull dark against the window.
@@ -335,18 +335,20 @@ export default chapter({
       g.music('resolve', { level: 0.3 }); g.control('walk');
       await g.reach('e', { text: 'Go to the console', r: 1.6 });
       neo.place('e'); neo.turn('console', true);
-      trinity.place([2.6, 0, -3.6]); trinity.turn(neo, true);
+      // She stops him with the console's monitors behind her.
+      trinity.place([3.0, 0, -3.4]); trinity.turn(neo, true);
       tank.place([-1.2, 0, -4.4]); tank.turn(neo, true);
       await scene(g, async () => {
+        neo.place([2.45, 0, -2.25]); neo.turn(trinity, true); trinity.turn(neo, true);
         trinity.pose('idle'); trinity.look(neo); overShip(g, trinity, { from: neo, kind: 'mcu', ang: 0.5, dur: 3 });
         await g.say('going.1');
         neo.turn(trinity, true);
-        await deck(g, ['going.2', 'going.3', 'going.4'], ['mcu', { kind: 'cu', ang: 0.5 }, 'cu'], { axis: [-1, 0, 1] });
+        await deck(g, ['going.2', 'going.3', 'going.4'], ['mcu', { kind: 'cu', ang: 0.5 }, 'cu'], { axis: [1, 0, 0] });
       }, { keepCamera: true });
       neo.turn(trinity, true); ask(g, neo);
       await g.choose([{ line: 'notone.1' }], { prompt: 'Tell her what the Oracle said.' });
       await scene(g, async () => {
-        await deck(g, ['notone.2'], ['cu'], { axis: [-1, 0, 1] });
+        await deck(g, ['notone.2'], ['cu'], { axis: [1, 0, 0] });
         trinity.look(null); trinity.emote('sad', 0.8); await pause(g, 1.2);
         await deck(g, ['crazy.1'], [{ kind: 'ots', size: 'mcu' }]);
         neo.turn(tank, true);
@@ -483,8 +485,8 @@ export default chapter({
         // Then close on Neo while the racks tear past behind him and slam to a stop.
         neo.place([-0.9, 0, 0, E - 0.35]); trinity.place([0.9, 0, -1.2, W]);
         const T2 = TUNE.rackRushSec - 0.6, D = 36;
-        Object.assign(run, { x: 0, z: D, stop: true, a: 2 * D / (T2 * T2) }); r.pos = [0, 0, D]; r.set({ data: { only: -1 } });
-        single(g, neo, 'mcu', { yaw: E, ang: 0.1, x: -0.1, k: 0.06, dur: 3, aperture: 0.4, noclip: true });
+        Object.assign(run, { x: 0, z: D, stop: true, a: 2 * D / (T2 * T2) }); r.pos = [0, 0, D]; r.set({ data: { only: -1, drop: -0.25 } });
+        single(g, neo, 'mcu', { yaw: E, ang: 0.1, x: 0.05, y: 0.3, k: 0.06, dur: 3, aperture: 0.4, noclip: true });
         neo.look([1.5, 1.6, 1.6]);
         await pause(g, T2); drive(); r.set({ pos: [0, 0, 0] });
         g.sfx('boom_low'); g.shake(0.25);
@@ -603,14 +605,14 @@ export default chapter({
       // A tight frame from beside the pair, on a longer lens set further back along the same line.
       const beside2 = (from, who, at, h, x, light) => { const d = [from[0] - at[0], from[1] - at[1], from[2] - at[2]], l = Math.hypot(...d), far = 1.5; return place(g, m.at(at[0] + d[0] / l * far, at[1] + d[1] / l * far, at[2] + d[2] / l * far), who, { h, x, y: 0.25 + lift, dur: 6, k: 0.08, aperture: 0.6, light }); };
       lightFor(g, LOW);
-      const shots = [() => single(g, smith, 'cu', { over: m, side: 1, back: 0.8, edge: 0.95, x: 0.3, up: 0.1, lift, dur: 6, k: 0.06, light: { side: 'left', angle: 75 } }), () => single(g, m, 'cu', { over: smith, side: -1, back: 0.8, edge: 0.95, up: 0.08, lift, dur: 6, k: 0.06 }),
+      const shots = [() => single(g, smith, 'cu', { over: m, side: 1, back: 0.8, edge: 0.95, x: 0.3, up: 0.1, lift, dur: 6, k: 0.06, light: { side: 'left', angle: 72 } }), () => single(g, m, 'cu', { over: smith, side: -1, back: 0.8, edge: 0.95, up: 0.08, lift, dur: 6, k: 0.06 }),
         // On his feet now, gripping Morpheus's head: past Morpheus's skull onto Smith, then back onto Morpheus.
-        () => beside2([0.6, 1.44, -0.2], smith, GRIP.smith, 0.3, tall ? 0 : 0.35, { side: 'right', angle: 80 }),
-        () => beside2([0.2, 1.45, 0.9], m, GRIP.morpheus, 0.32, tall ? 0 : -0.25, { side: 'right', angle: 80 })];
+        () => beside2([0.6, 1.44, -0.2], smith, GRIP.smith, 0.3, tall ? 0 : 0.35, { side: 'left', angle: 80, elevation: 15, shadow: 0.6 }),
+        () => beside2([0.2, 1.45, 0.9], m, GRIP.morpheus, 0.32, tall ? 0 : -0.25, { side: 'short', angle: 75, elevation: 20 })];
       shots[0]();
       g.bg(async () => {
         for (const id of ['hate.2', 'hate.3', 'hate.4', 'hate.5']) {
-          if (id === 'hate.4') { gripHead(smith, m); g.prop('chair2').set({ pos: [0.45, 0, -1.5], yaw: -0.3 }); g.sfx('boom_low'); lightFor(g, { ...LOW, key: 0.85, fill: 0.06, grade: { ev: -0.4 } }); }
+          if (id === 'hate.4') { gripHead(smith, m); g.prop('chair2').set({ pos: [0.45, 0, -1.5], yaw: -0.3 }); g.sfx('boom_low'); lightFor(g, { ...LOW, key: 1.75, fill: 0.11, grade: { ev: -0.2 } }); }
           shots[i++ % 4]();
           await g.say(id, { gap: g.quick ? 0 : 0.4 });
         }

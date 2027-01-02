@@ -4,7 +4,8 @@ import { TUNE } from './tuning.js';
 import { B212 } from './layout.js';
 import * as FR from './framing.js';
 import { GRIP, OVER, INJECT } from './pairs.js';
-import { lightHint } from './coverage.js';
+import { lightHint, lightFor } from './coverage.js';
+import { VISITS } from './looks.js';
 export { single, two, insert, place, track, converse, eyesOf, lightFor } from './coverage.js';
 
 export const narrow = FR.narrow;
@@ -80,10 +81,12 @@ export async function cut(g, set, o = {}) {
   await heard(g);
   if (o.fade) await g.fadeOut(o.fade);
   g.endLine();
-  g.shotLight = null;
+  g.shotLight = null; g.gradeTrim = null;
   await g.stage(set, { fadeIn: o.fade || 0.2, ...o });
-  operator(g);
+  arrive(g);
 }
+// Light and grade for the set just entered.
+function arrive(g) { lightFor(g, null); g.gradeTrim = VISITS[g.setId]?.grade || null; operator(g); }
 // View-side help for composed shots. Hooks end with the beat and with each change of set.
 let crewView = null;
 function operator(g) {
@@ -96,7 +99,7 @@ function operator(g) {
 }
 // Every beat of a rescue chapter starts with framing that adapts to the screen.
 export function chapter(def) {
-  return { ...def, beats: def.beats.map(b => ({ ...b, async run(g) { FR.install(g, headOf); g.shotLight = null; operator(g); await b.run(g); await heard(g); } })) };
+  return { ...def, beats: def.beats.map(b => ({ ...b, async run(g) { FR.install(g, headOf); arrive(g); await b.run(g); await heard(g); } })) };
 }
 // Pick the portrait version of a value on tall screens.
 export const tallOr = (g, tall, wide) => (FR.narrow(g) > 0.4 ? tall : wide);

@@ -149,3 +149,18 @@ test('swappable furniture shares draws and shows one state at a time', () => {
   S.set(2, 1); assert.equal(count(), 6);
   S.set(1, 0); S.set(2, 0); assert.equal(count(), 2);
 });
+
+test('sets the act visits get their own shot light and grade, and give it back', async () => {
+  const { VISITS } = await import('../../../games/the-matrix/acts/rescue/looks.js');
+  const seen = [];
+  const ch = C.chapter({ id: 'rig', lines: {}, beats: [{ id: 'b', set: 'neb-core', async run(g) {
+    seen.push([g.shotLight?.key, !!g.gradeTrim]);
+    CV.lightFor(g, { key: 3 }); seen.push([g.shotLight.key, g.shotLight.color === VISITS['neb-core'].light.color]);
+    await C.cut(g, 'gov-roof'); seen.push([g.shotLight, g.gradeTrim]);
+    await g.until(() => false);
+  } }] });
+  const g = new Game(makeEnv(), { headless: true, quiet: true });
+  await g.start(ch);
+  for (let i = 0; i < 10; i++) { g.step(1 / 30); await flush(); }
+  assert.deepEqual(seen, [[VISITS['neb-core'].light.key, true], [3, true], [null, null]]);
+});
