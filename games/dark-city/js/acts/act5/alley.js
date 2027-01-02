@@ -2,7 +2,8 @@
 // timbered passage; an arch opens on a crooked run of steaming brick, a loading yard under a bridge,
 // and a last narrow stretch that ends in three steps and a blank wall.
 import { rng, clamp } from '../../core/util.js';
-import { scene } from './lib/scene.js';
+import { scene, THREE } from './lib/scene.js';
+import { has, put as piece } from './lib/kit.js';
 import * as A from './lib/arch.js';
 import * as K from './lib/works.js';
 import { N, S as SOUTH, E, W, block, span, floor, dial, frame } from './lib/plan.js';
@@ -80,8 +81,8 @@ const LOOK = {
 
 export default base => ({
   ...base, look: 'alley', ...graded(LOOK, { center: [2, 0, 19], shadowRange: 30 }),
-  mats: ['brick', 'brickDark', 'brickPainted', 'stone', 'concrete', 'iron', 'rust', 'wood', 'cobble', 'asphalt', 'plasterWorn'],
-  props: ['trash', 'crate', 'barrel', 'boxes', 'door', 'doorDouble', 'pipe', 'bucket'],
+  mats: ['iron', 'rust', 'asphalt'],
+  props: ['boxes'],
   build(k) {
     const r = rng(52), B = [];
     for (const e of EDGES) if (e.kind !== 'none') K.behind(k, e, e.w < 1.5 ? 0.8 : 1.6, 30, { lap: 0.2 });
@@ -176,19 +177,20 @@ const MAT = { cellar: 'stock', slot: 'stock', dark: 'soot', works: 'soot', dock:
 async function draw(S, m) {
   const r = rng(52), lamps = [];
   palette(S, {
-    stock: ['brick', { color: 0x7c6a52, scale: 0.85, grime: 1.3, bump: 0.7 }], brick: ['brick', { color: 0x7a6650, scale: 0.8, grime: 1.3, bump: 0.7 }], soot: ['brickDark', { color: 0x5a4c40, grime: 1.4 }],
-    wash: ['brickPainted', { color: 0x7a7860, grime: 1.6, wear: 1.6 }], endb: ['brick', { color: 0x86704f, scale: 0.8, grime: 1.0, bump: 0.7 }],
-    conc: ['concrete', { color: 0x625e52, grime: 1.5 }], ashlar: ['limestone', { color: 0x7a7464, grime: 1.4, clip: false }], render: ['plasterWorn', { color: 0x6e6a58, grime: 1.4 }],
-    beam: ['wood', { color: 0x5a4a36, grime: 1.3 }], sett: ['cobble', { color: 0x4a4640, scale: 1.1 }], tar: ['asphalt', { color: 0x3a3834 }], coal: ['rock', { color: 0x1c1c1c, scale: 0.4, rough: 0.7, clip: false }],
-    lead: ['metal', { color: 0x5a5448, rough: 0.45, seam: false }],
+    stock: ['scan:stock', { color: 0x7c6a52, grime: 0.8 }], brick: ['scan:stock', { color: 0x7a6650, grime: 0.9 }], soot: ['scan:soot', { color: 0x5a4c40, grime: 1.4 }],
+    wash: ['scan:wash', { color: 0x7a7860, grime: 1.6, wear: 1.6 }], endb: ['scan:stock', { color: 0x86704f, grime: 0.5 }],
+    conc: ['scan:dressed', { color: 0x625e52, grime: 1.5 }], ashlar: ['scan:dressed', { color: 0x7a7464, grime: 1.4 }], render: ['scan:render', { color: 0x6e6a58, grime: 1.4 }],
+    beam: ['scan:timber', { color: 0x5a4a36, grime: 1.3 }], boards: ['scan:boards', { color: 0x5e5040, grime: 1.2 }], slat: ['scan:timber', { color: 0x6a5840, grime: 1.1 }], sett: ['scan:setts', { color: 0x4a4640 }], tar: ['asphalt', { color: 0x3a3834 }], coal: ['rock', { color: 0x1c1c1c, scale: 0.4, rough: 0.7, clip: false }],
+    lead: ['scan:cast', { tint: 0xb0aa9c }],
   });
+  const [, bills] = await Promise.all([S.furnish(true), S.art('bills', { cut: 0.35, rough: 0.9, lit: 0.012, color: 0xa8a498, side: THREE.DoubleSide, kind: 'paper', finish: { grime: 0.5, wear: 0 } })]);
   const P = await sheet(S, {
     lit: { ...PANES, murk: [128, 192, pane('sheer', { warm: ['#e8e0a0', '#a8a060', '#4a4820'] })], wire: [256, 192, wired('#c8b878', '#5a5430')], wire2: [256, 192, wired('#a8b898', '#3a4434')] },
     cut: { b0: [384, 512, billArt(0)], b1: [256, 340, billArt(1)], b2: [256, 340, billArt(2)], b3: [256, 340, billArt(3)],
       s0: [512, 96, stencil('NO LOITERING')], s1: [512, 96, stencil('GOODS INWARD')], s2: [512, 96, stencil('KEEP CLEAR')],
       chalk: [192, 192, (x, w, h) => { x.strokeStyle = 'rgba(220,215,200,.7)'; x.lineWidth = 4; spiral(x, w / 2, h / 2, w * 0.42, 4); }] },
-  }, { k: 0.8, cutLit: 0.015 });
-  S.get('cut').roughness = 0.85;
+  }, { k: 0.8, cutLit: 0.015, views: true, cutArt: bills });
+  if (!bills) S.get('cut').roughness = 0.85;
 
   // A practical: a pool thrown down from a shade, and a little of it returned from the ground.
   const pool = (p, o = {}) => {
@@ -280,7 +282,7 @@ function stretch(C, e) {
 function feature({ S, m, P }, e, f, r, mat) {
   const [u, w, y0, y1, kind, what, d] = f, h = y1 - y0, s = K.springOf(f), z = -d + 0.04;
   const head = () => { if (kind !== 3) { m.use(mat).grey(0.85); K.ring(m, f, 0.24, 0.04); } else m.use('ashlar').on(u, y1, w + 0.4, 0.24, 0.05); };
-  const fillIn = (cell, k = 1) => { const [mt, uv] = cell; m.use(mt).grey(k); if (kind === 3) m.card(u, y0 + h / 2, z, w, h, uv); else m.shape(A.archPts(u, y0, w, s, kind, 10), z, { uv: [u - w / 2 - uv[0] * w / (uv[2] - uv[0]), y0 - uv[1] * h / (uv[3] - uv[1]), w / (uv[2] - uv[0]), h / (uv[3] - uv[1])] }); };
+  const fillIn = (cell, k = 1) => { const [mt, uv] = cell; m.use(mt).grey(k); if (kind === 3) m.card(u, y0 + h / 2, z, w, h, uv); else m.shape(A.archPts(u, y0, w, s, kind, 10), z, { uv: [u - w / 2 - uv[0] * w / (uv[2] - uv[0]), y0 - uv[1] * h / (uv[3] - uv[1]), w / (uv[2] - uv[0]), h / (uv[3] - uv[1])], cell: uv }); };
   const back = (mt, k = 1) => { m.use(mt).grey(k); if (kind === 3) m.face(u, y0 + h / 2, z, w, h); else m.shape(A.archPts(u, y0, w, s, kind, 10), z); };
   const sill = () => m.use('ashlar').mould(SEC.sill(1.3), u - w / 2 - 0.1, u + w / 2 + 0.1, y0 - 0.19, 0);
   switch (what) {
@@ -290,7 +292,7 @@ function feature({ S, m, P }, e, f, r, mat) {
       if (y0 + dh < y1 - 0.15) { fillIn(P.lit(r() < 0.4 ? 'murk' : 'dark'), 0.5); m.use('beam').box(u, y0 + dh, z + 0.05, w, 0.1, 0.1); }
       const tint = r.pick([0x2c3a2e, 0x4a2a22, 0x30343a, 0x4a4030]);
       if (S.bare) m.m('paint', 0x2a3028).face(u, y0 + dh / 2, z + 0.03, w, dh);
-      else if (S.lv < 3) A.door(m, u, y0, dw, dh, { depth: -z - 0.08, mat: 'paint', tint });
+      else if (S.lv < 3 || has(m, 'leaf')) A.door(m, u, y0, dw, dh, { depth: -z - 0.08, mat: 'paint', tint });
       else S.prop('door', ...m.world(u, y0, z + 0.08), e.yaw, { variant: 'poor', s: [dw, dh / 2.15, 1], color: tint, contact: false });
       if (y0 < 0.4) m.use('ashlar').box(u, 0, z / 2 + 0.12, w + 0.2, Math.max(0.12, y0), d + 0.24);
       break;
@@ -306,7 +308,7 @@ function feature({ S, m, P }, e, f, r, mat) {
     }
     case 'goods':
       head(); back('dark');
-      if (S.lv < 3) A.door(m, u, y0, w, 2.3, { depth: -z - 0.1, mat: 'paint', tint: 0x4a3c2c, double: true });
+      if (S.lv < 3 || has(m, 'leaf')) A.door(m, u, y0, w, 2.3, { depth: -z - 0.1, mat: 'paint', tint: 0x4a3c2c, double: true });
       else S.prop('doorDouble', ...m.world(u, y0, z + 0.1), e.yaw, { variant: 'poor', s: [w / 1.8, 1.05, 1], color: 0x4a3c2c, contact: false });
       break;
     case 'shutter':
@@ -326,12 +328,12 @@ function feature({ S, m, P }, e, f, r, mat) {
     case 'tall': {
       // a tall window in a heavy stone surround
       fillIn(P.lit('dark'));
-      A.window_(m, u, y0, w, h, { depth: d - 0.08, tint: 0x2a2620, cols: 2, rows: 5, fw: 0.09 });
+      A.window_(m, u, y0, w, h, { depth: d - 0.08, tint: 0x2a2620, cols: 2, rows: 6, fw: 0.09, sash: true });
       m.use('ashlar');
       for (const q of [-1, 1]) K.courses(m, u + q * (w / 2 + 0.2) - 0.2, u + q * (w / 2 + 0.2) + 0.2, y0 - 0.2, 6, { ch: (h + 0.2) / 6, d: 0.12, len: 0.5, seed: q + 5 });
       m.on(u, y1, w + 0.9, 0.4, 0.14); m.mould(SEC.ogee(1.2), u - w / 2 - 0.55, u + w / 2 + 0.55, y1 + 0.4, 0.05);
       m.on(u, y0 - 0.25, w + 1.0, 0.25, 0.28, { bev: 0.03 });
-      for (const q of [-1, 1]) A.corbel(m, u + q * (w / 2 + 0.2), y0 - 0.75, 0.25, 0.5, 0.24);
+      for (const q of [-1, 1]) A.corbel(m, u + q * (w / 2 + 0.2), y0 - 0.75, 0.25, 0.5, 0.24, true);
       break;
     }
     default: {
@@ -348,7 +350,18 @@ function feature({ S, m, P }, e, f, r, mat) {
 // Props of the shared library, with a plain stand-in where there is none.
 const STAND = { trash: [0.28, 0.85], crate: [0.8, 0.7, 0.6], barrel: [0.3, 0.9], boxes: [0.8, 0.9, 0.6] };
 function put(S, id, x, y, z, yaw = 0, o = {}) {
-  const st = STAND[id];
+  const st = STAND[id], n = Math.abs(Math.round(x * 3.7 + z * 5.3));
+  if (o.min && S.lv < o.min) return;
+  if (S.props?.has('can')) {
+    const hero = !!o.hero, q = { hero, s: o.s || 1, k: 0.8 };
+    if (id === 'trash') return void S.found(n % 2 ? 'can' : 'can2', x, y, z, yaw, q);
+    if (id === 'barrel') return void S.found(o.variant === 'drum' ? 'drum' : 'barrel', x, y, z, yaw, q);
+    if (id === 'bucket') return void S.found('bucket', x, y, z, yaw, q);
+    if (id === 'crate') {
+      if (y > 1.5) return void S.found('crate', x, y - 0.7 + 0.464, z, yaw, q);
+      return void S.found(o.variant === 'slatted' ? 'crate' : 'crate2', x, y, z, yaw, q);
+    }
+  }
   if (st && (S.bare || !S.c.props?.get)) { const m = S.m; m.m('matte', 0x3a3630); if (st.length === 2) m.cyl(x, y, z, st[0], st[1], { fixed: 8 }); else m.box(x, y, z, st[0], st[1], st[2], { yaw }); return; }
   S.prop(id, x, y, z, yaw, { contact: false, ...o });
 }
@@ -358,7 +371,7 @@ function cases(S, x, z, w, d, h, yaw, seed) {
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) for (let k = 0; k < ny; k++) {
     if (k === ny - 1 && ny > 1 && (i + j) % 2 && nx * nz > 1) continue;
     const [px, pz] = f((i - (nx - 1) / 2) * w / nx + r.range(-0.03, 0.03), (j - (nz - 1) / 2) * d / nz);
-    K.crate(S.m, px, k * 0.7, pz, w / nx - 0.02, 0.7, d / nz - 0.02, yaw + r.range(-0.08, 0.08), { mat: 'beam', k: r.range(0.9, 1.5) });
+    K.crate(S.m, px, k * 0.7, pz, w / nx - 0.02, 0.7, d / nz - 0.02, yaw + r.range(-0.08, 0.08), { mat: 'boards', boards: 'slat', k: r.range(0.9, 1.5), hero: seed === 7 && j === 0 });
   }
 }
 
@@ -368,16 +381,16 @@ function passage({ S, m, P, pool }) {
   // roof and timbers of the low passage
   m.use('conc').grey(0.6).flat(-0.3, ceil, -3.1, 5.4, 7.2, { down: true });
   m.use('beam');
-  for (let z = -6.2; z < 0.4; z += 1.3) m.box(-0.3, ceil - 0.28, z, 5.2, 0.28, 0.2, { bev: 0.015 });
-  m.box(-0.3, ceil - 0.55, -3.1, 0.26, 0.28, 7, { bev: 0.02 });
+  for (let z = -6.2; z < 0.4; z += 1.3) K.baulk(m, [-2.9, ceil - 0.14, z], [2.3, ceil - 0.14, z], 0.2, 0.28);
+  K.baulk(m, [-0.3, ceil - 0.41, -6.6], [-0.3, ceil - 0.41, 0.4], 0.26, 0.28);
   // a timber frame at the mouth of the slot, braced at the corners
   for (const x of [2.35, 5.5, 9]) {
     for (const s of [-1, 1]) {
       const z = zc + s * 0.86;
-      m.box(x, 0, z, 0.2, 3.3, 0.16, { bev: 0.015 });
-      m.beam([x, 2.55, z], [x, 3.2, z - s * 0.6], 0.14, 0.14, { bev: 0.01 });
+      K.baulk(m, [x, 0, z], [x, 3.3, z], 0.2, 0.16, x < 3);
+      K.baulk(m, [x, 2.55, z], [x, 3.2, z - s * 0.6], 0.14, 0.14, x < 3);
     }
-    m.box(x, 3.15, zc, 0.22, 0.24, 1.95, { bev: 0.015 });
+    K.baulk(m, [x, 3.27, zc - 0.975], [x, 3.27, zc + 0.975], 0.22, 0.24, x < 3);
   }
   // braces carrying an overhang down one side of the slot
   m.use('render').box(7.7, 3.6, slot[1] - 0.25, 10.6, 5.6, 0.5);
@@ -390,7 +403,7 @@ function passage({ S, m, P, pool }) {
   on(m, ED.west, () => { m.use('rust'); K.pipe(m, [[-0.4, 0, 0.14], [-0.4, 3.0, 0.14], [3.4, 3.0, 0.14]], 0.07); m.m('paint', 0x6a2018); K.valve(m, -0.4, 1.3, 0.36, 0.13); });
   put(S, 'barrel', -2.35, 0, -6.1, 0.4, { variant: 'poor' }); put(S, 'crate', -2.3, 0, -5.4, 1.5, { variant: 'slatted', min: 1 });
   // the great shade
-  pool(K.hung(m, 0.9, 2.62, -2.75, ceil - 0.28, 0.36, { k: 1.8 }), { i: 14, range: 8, angle: 1.1, to: [1.3, 0, -2.6], priority: 2, halo: 1.3 });
+  pool(K.hung(m, 0.9, 2.62, -2.75, ceil - 0.28, 0.36, { k: 1.8, hero: true }), { i: 14, range: 8, angle: 1.1, to: [1.3, 0, -2.6], priority: 2, halo: 1.3 });
   // light from the street down the slot
   S.light(street + 3, 4.2, zc + 0.6, { target: [4, 0.5, zc], angle: 0.32, penumbra: 0.6, color: PALE, intensity: 160, range: 22, shadow: true, cast: false, vol: 1.2, haze: 0.5, priority: 1 });
   S.light(street + 1, 3, zc, { color: PALE, intensity: 10, range: 10, cast: false, haze: 0.6 });
@@ -411,8 +424,8 @@ function tunnel({ S, m }) {
     m.use('soot'); K.vault(m, hole, L, { ribs: [L / 2], rib: 0.1 });
     m.wall(-archW / 2, 0, -archW / 2, -L, 0, spring); m.wall(archW / 2, -L, archW / 2, 0, 0, spring);
     // a timber transom and posts, as if the arch had been shored
-    m.use('beam').box(0, spring + 0.25, -0.35, archW - 0.1, 0.2, 0.18, { bev: 0.015 });
-    for (const s of [-1, 1]) m.box(s * (archW / 2 - 0.08), 0, -0.35, 0.14, spring + 0.3, 0.16, { bev: 0.012 });
+    m.use('beam'); K.baulk(m, [-archW / 2 + 0.05, spring + 0.35, -0.35], [archW / 2 - 0.05, spring + 0.35, -0.35], 0.18, 0.2, true);
+    for (const s of [-1, 1]) K.baulk(m, [s * (archW / 2 - 0.08), 0, -0.35], [s * (archW / 2 - 0.08), spring + 0.3, -0.35], 0.14, 0.16, true);
   });
   // the mass over the arch
   m.use('soot').box(archX, spring + archW / 2 + 0.2, (arch[0] + arch[1]) / 2, 8, TOP - spring - archW / 2 - 0.2, L - 0.02, { skip: 'fk' });
@@ -519,7 +532,7 @@ function yard({ S, m, P, pool, r }) {
 // ---------------------------------------------------------------- the last stretch
 function neckway({ S, m, P, pool }) {
   cases(S, 1.55, 23.4, 0.8, 1.2, 2.1, 0, 7); cases(S, -1.45, 25.6, 0.8, 1.3, 2.1, 0, 8);
-  put(S, 'trash', -1.5, 0, 23.4, 0.5, { variant: 'poor' }); put(S, 'trash', -1.55, 0, 24.1, 2, { variant: 'open' });
+  put(S, 'trash', -1.5, 0, 23.4, 0.5, { variant: 'poor', hero: true }); put(S, 'trash', -1.55, 0, 24.1, 2, { variant: 'open' });
   put(S, 'c:trashbag', 2.9, 0, 24.5, 1, { min: 1 }); put(S, 'bucket', -2.85, 0, 28.5, 0, { variant: 'mop', min: 1 });
   // piers flanking the nooks
   m.use('brick');
@@ -537,11 +550,12 @@ function neckway({ S, m, P, pool }) {
   const [px, pz] = post;
   m.use('render'); m.at(2.0, 0, pz + 0.35, W, () => { K.pier(m, 0, 0.9, 5.5, 0.3, { foot: 0.8 }); m.mould(SEC.cap(1.6), -0.45, 0.45, 5.5, 0.3, { ret: 0.3 }); });
   m.use('beam').grey(0.6).at(px, 0, pz, 0, () => {
+    if (piece(m, 'post', 0, 0, 0, 0, { wood: ['beam', null, 1.3], iron: 'iron' }, { hero: true })) return;
     m.box(0, -0.1, 0, 0.3, 4.2, 0.2, { bev: 0.02 });
     m.m('matte', 0x1a1816); for (const y of [0.5, 2.6]) m.box(0, y, 0, 0.32, 0.06, 0.22, { bev: 0 });
     for (const y of [0.9, 2.3]) m.cyl(0.04, y, 0.1, 0.012, 0.02, { axis: 'z', fixed: 6 });
   }, 0.04, -0.06);
-  m.use('beam').beam([px + 0.4, 3.9, pz], [-1.95, 4.3, pz + 0.3], 0.24, 0.26);
+  m.use('beam'); K.baulk(m, [px + 0.4, 3.9, pz], [-1.95, 4.3, pz + 0.3], 0.24, 0.26);
   // cool light grazing the wall behind him
   S.light(1.2, 4.5, 26.6, { target: [2.0, 1.2, 29.2], angle: 0.4, penumbra: 0.6, color: PALE, intensity: 10, range: 8, cast: false, haze: 0, vol: 0, priority: 1 });
 }
@@ -552,7 +566,16 @@ function court({ S, m, P, lamps }) {
   // three steps
   for (let i = 0; i < 3; i++) {
     const z = step + i * tread, y = rise * (i + 1) / 3;
-    m.use('conc').grey(0.9).span(-3.2, 0, z, 3.4, y, i < 2 ? z + tread + 0.02 : end, { skip: 'bk', bev: 0.015 });
+    m.use('conc').grey(0.9);
+    if (has(m, 'tread')) {
+      // each step of separate slabs, worn in the middle
+      const r_ = rise / 3, n = 5, W = 6.6 / n;
+      if (i) m.span(-3.2, 0, z, 3.4, y - r_ + 0.002, z + tread, { skip: 'bkt', bev: 0 });
+      for (let j = 0; j < n; j++) piece(m, 'tread', -3.2 + (j + 0.5) * W, y - r_, z + tread, PI, { '*': ['conc', null, 0.8 + ((i * 7 + j * 3) % 5) * 0.05] }, { s: [W - 0.006, r_ / 0.18, tread / 0.3], hero: true, uvk: [W, 1], off: [j * 0.71 + i, i * 0.4] });
+      if (i === 2) m.span(-3.2, 0, z + tread, 3.4, y, end, { skip: 'bk', bev: 0 });
+      continue;
+    }
+    m.span(-3.2, 0, z, 3.4, y, i < 2 ? z + tread + 0.02 : end, { skip: 'bk', bev: 0.015 });
   }
   on(m, f, () => {
     const hole = [0, HATCH.w, 0, HATCH.h];
@@ -573,7 +596,7 @@ function court({ S, m, P, lamps }) {
   put(S, 'trash', 2.85, 0, 32.9, 0.3, { variant: 'poor' }); put(S, 'trash', 2.8, 0, 33.6, 1.7, { variant: 'plain' }); put(S, 'barrel', 2.75, 0, 34.3, 0, { variant: 'drum', color: 0x34382e, s: 1.1 });
   put(S, 'c:trashbag', 2.4, 0, 34.9, 0.5, { min: 1 });
   m.use('coal'); K.heap(m, 2.6, 37.6, 1.0, 0.85, 4);
-  m.use('beam').beam([2.9, 0.4, 37.9], [3.2, 1.7, 38.2], 0.04, 0.04); // a shovel handle
+  if (!S.found('spade', 2.75, 0.45, 37.8, 2.2, { rz: -0.3, s: 1.2 })) m.use('beam').beam([2.9, 0.4, 37.9], [3.2, 1.7, 38.2], 0.04, 0.04); // a shovel
   on(m, ED.courtL1, () => {
     m.use('brick'); for (const u of [-1.6, 4.9]) K.pier(m, u, 0.7, 6, 0.35, { cap: 3.6 });
     m.use('ashlar').grey(0.8); for (const u of [-1.6, 4.9]) m.on(u, 0, 0.8, 1.0, 0.42, { bev: 0.02 });
@@ -591,8 +614,8 @@ function court({ S, m, P, lamps }) {
   // the one lamp over the wall
   const bulb = S.lamp('courtBulb', 0xffe8b0, 1.8);
   const ly = 3.4, at = f.p(0, ly, 0.75);
-  on(m, f, () => { m.use('iron').on(0, ly + 0.35, 0.16, 0.3, 0.03).tube([[0, ly + 0.5, 0], [0, ly + 0.7, 0.3], [0, ly + 0.6, 0.7], [0, ly + 0.25, 0.75]], 0.02, { cuts: 10 }); });
-  S.part(q => K.shade(q, 0, 0, 0, 0.3, { glow: 'courtBulb', color: 0xffffff, k: 1 }), { at, shadow: false });
+  on(m, f, () => { if (K.neckArm(m, 0, ly, 0.75, 0.3, { hero: true })) return; m.use('iron').on(0, ly + 0.35, 0.16, 0.3, 0.03).tube([[0, ly + 0.5, 0], [0, ly + 0.7, 0.3], [0, ly + 0.6, 0.7], [0, ly + 0.25, 0.75]], 0.02, { cuts: 10 }); });
+  S.part(q => K.shade(q, 0, 0, 0, 0.3, { glow: 'courtBulb', color: 0xffffff, k: 1, hero: true }), { at, shadow: false });
   const L = S.light(at[0], at[1] - 0.1, at[2], { target: f.p(0, 0, 0.9), angle: 1.15, penumbra: 0.8, color: LAMP, intensity: 18, range: 12, shadow: true, near: 0.3, priority: 3, haze: 0.7, vol: 0.8 });
   const L2 = S.light(...f.p(0, 1.0, 2.6), { color: LAMP, intensity: 2, range: 7, haze: 0, min: 1 });
   const L3 = S.light(...f.p(1.0, 3.4, 6), { target: f.p(0, 1.2, 0.8), angle: 0.5, penumbra: 0.9, color: LAMP, intensity: 22, range: 11, haze: 0, min: 1 });
