@@ -24,4 +24,5 @@ export const choices_offer_something = live(u => !u.asking || u.choices > 0);
 export const one_prompt_at_a_time = live(u => !(u.asking && u.cue) && !(u.doc && u.asking));
 export const result_only_after_play = live(u => !u.result || u.ch === LEAGUE || (u.won ? u.final >= 250 && u.final <= 20000 : true));
 export const at_most_five_others = live(u => u.peers >= 0 && u.peers <= 5);
+export const camera_stays_finite_with_a_sane_lens = live(u => u.cam === 1 && u.lens >= 5 && u.lens <= 120);
 export const words_keep_to_the_edges = live(u => !u.crowded);

@@ -343,7 +343,7 @@ function adapt(raw) {
   else if (fps > high && d < 1 && ++perf.good > 3) { d = Math.min(1, d + 0.05); perf.good = 0; perf.slow = 0; }
   if (d !== (view.dynScale || 1)) { view.dynScale = d; view.resize(); }
 }
-function stamp(g) { hud.data('chap', g.ch.i); hud.data('scene', g.si); hud.data('mark', g.markAt); hud.data('score', g.score); hud.data('mellow', g.mellow.toFixed(2)); hud.data('voiced', voices.played); hud.data('game', g.game?.kind || ''); hud.data('mode', g.mode); }
+function stamp(g) { hud.data('chap', g.ch.i); hud.data('scene', g.si); hud.data('mark', g.markAt); hud.data('score', g.score); hud.data('mellow', g.mellow.toFixed(2)); hud.data('voiced', voices.played); hud.data('game', g.game?.kind || ''); hud.data('mode', g.mode); hud.data('lens', Math.round(stage.fov)); hud.data('cam', Number.isFinite(stage.pos.x + stage.pos.y + stage.pos.z + stage.at.x + stage.at.y + stage.at.z) ? 1 : 0); }
 function draw(dt) { view.render(dt); if (!view.post) $('veil').style.opacity = view.grade.fade.toFixed(2); }
 
 function frame(now) {
