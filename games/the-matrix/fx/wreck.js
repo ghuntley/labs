@@ -209,6 +209,6 @@ export class Wreck {
   }
   draw() { this.dust.draw(); }
   trim() { this.air.trim(); this.craters.trim(); }
-  clear() { this.air.clear(); this.dust.clear(); this.grit.clear(); this.stir = 0; this.burnt = false; this.load = 0; this.crowd = 1; this.trails = 0; this.snap = true; this.craters.clear(); }
+  clear() { this.air.clear(); this.dust.clear(); this.grit.clear(); this.stir = 0; this.level = 0; this.air.level = 0; this.burnt = false; this.load = 0; this.crowd = 1; this.trails = 0; this.snap = true; this.craters.clear(); }
   dispose() { this.craters.dispose(); this.air.dispose(); this.dust.batch.dispose(); this.grit.batch.dispose(); }
 }

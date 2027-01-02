@@ -89,7 +89,7 @@ test('sustained fire leaves haze and craters on plain walls', async () => {
   const air = W.air.at([0, 1.5, -3]); assert.ok(air > 0.1);
   assert.ok(W.craters.ov.items.length > 0); finite(W.craters.ov.P, 'overlay');
   run(10, 0.1); assert.ok(W.air.at([0, 1.5, -3]) < air); assert.equal(W.trails, 0); assert.equal(fx.stats().dust, 0);
-  fx.clear(); assert.equal(W.craters.ov.items.length, 0); assert.equal(W.air.at([0, 1.5, -3]), 0);
+  fx.clear(); assert.equal(W.craters.ov.items.length, 0); assert.equal(W.air.total, 0); assert.equal(W.air.at([0, 1.5, -3]), 0);
   fx.spawn('debris', { kind: 'crater', pos: p, normal: [0, 0, 1] }); assert.equal(W.craters.ov.items.length, 1);
 });
 
