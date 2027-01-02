@@ -192,7 +192,7 @@ function beach(x, w, h) {
 // A snow globe of Shell Beach.
 function globe(S, A, art) {
   const R = 0.052, root = S.group(GLOBE, S.node('car'), PI + 0.35);
-  S.def('cabBeach', S.paint(A.tex, { lit: art ? 1.05 : 0.7, rough: 0.4, color: 0x303030 }));
+  S.def('cabBeach', S.paint(A.tex, { lit: art ? S.tier(1, 0.7, 1.05) : 0.7, rough: 0.4, color: 0x303030 }));
   root.scale.setScalar(1.15);
   S.part(m => {
     const made = has(m, 'globe');
@@ -205,7 +205,7 @@ function globe(S, A, art) {
           vec3 n = normalize(vKeepN); float key = 0.35 + 0.65 * max(dot(n, normalize(vec3(-0.5, 0.8, 0.45))), 0.0);
           float inside = step(0.0204, vKeep.y) * step(length(vKeep.xz), 0.0499);
           float grain = mix(1.0, 0.88 + 0.24 * keepH(floor(vKeep * 1400.0)), inside * step(0.75, vColor.r / max(vColor.b, 0.001)));
-          totalEmissiveRadiance += vColor.rgb * key * grain * mix(vec3(0.30, 0.30, 0.29), vec3(0.30, 0.34, 0.50) * mix(1.0, 0.7, smoothstep(0.03, -0.03, vKeep.z)), inside);
+          totalEmissiveRadiance += ${S.tier(1, 0.7, 1).toFixed(2)} * vColor.rgb * key * grain * mix(vec3(0.30, 0.30, 0.29), vec3(0.30, 0.34, 0.50) * mix(1.0, 0.7, smoothstep(0.03, -0.03, vKeep.z)), inside);
         }`,
       });
       S.def('keepsake', fin);
