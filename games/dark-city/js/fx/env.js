@@ -14,7 +14,7 @@ const LOOK_LIGHT = {
   rooftop: [0.07, 0.085, 0.11, 0], dream: [0.2, 0.2, 0.24, 0.3],
 };
 
-export const MAX_LIGHTS = 6;
+export const MAX_LIGHTS = 8;
 const U = value => ({ value });
 const lum = c => c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
 
@@ -63,17 +63,51 @@ uniform vec3 fxLC[${MAX_LIGHTS}];
 uniform sampler2D fxNoise;
 `;
 export const GLSL_LIGHT = /* glsl */`
+uniform vec4 fxLD[${MAX_LIGHTS}];
+#ifdef FX_CLUSTERED
+/*CLUSTER*/
+#endif
+#ifdef FX_VOLUME
+uniform highp sampler3D tVol; uniform vec3 uVolLo, uVolK; uniform vec4 uVolP, uWear;
+#endif
+// Light bounced about the room, where the renderer has baked it.
+vec3 fxBounce(vec3 p) {
+  #ifdef FX_VOLUME
+  if (uWear.w > 0.0) { vec3 q = (p - uVolLo) * uVolK; if (all(greaterThan(q, vec3(0.0))) && all(lessThan(q, vec3(1.0)))) { vec3 v = texture(tVol, q).rgb; return v * v * uVolP.x * 0.318; } }
+  #endif
+  return vec3(0.0);
+}
 vec3 fxLocal(vec3 p, out vec3 dir) {
   vec3 acc = vec3(0.0); dir = vec3(0.0);
+  #ifdef FX_CLUSTERED
+  if (uFall.z > 0.0) {
+    int base = gCell((viewMatrix * vec4(p, 1.0)).xyz);
+    for (int t = 0; t < 3; t++) {
+      if (float(t * 4) >= uGrid.w) break;
+      vec4 ids = gCellIds(base, t); if (ids.x < 0.0) break;
+      for (int j = 0; j < 4; j++) {
+        if (ids[j] < 0.0) break;
+        vec3 L; float d; vec3 c = gLight(int(ids[j]), p, L, d) * (0.318 * min(1.0, d * d + 0.15));
+        acc += c; dir += L * (c.r + c.g + c.b);
+      }
+    }
+  }
+  #endif
   for (int i = 0; i < ${MAX_LIGHTS}; i++) {
     vec4 L = fxLP[i];
-    if (L.w <= 0.0) continue;
-    vec3 d = L.xyz - p; float d2 = dot(d, d);
-    float w = clamp(1.0 - d2 * d2 / (L.w * L.w * L.w * L.w), 0.0, 1.0);
-    vec3 c = fxLC[i] * (w * w / (d2 + 0.6));
-    acc += c; dir += d * inversesqrt(d2 + 1e-4) * (c.r + c.g + c.b);
+    if (L.w <= 0.0) break;
+    vec3 d = L.xyz - p; float d2 = dot(d, d), r2 = L.w * L.w;
+    if (d2 > r2) continue;
+    float w = 1.0 - (d2 * d2) / (r2 * r2);
+    vec3 n = d * inversesqrt(d2 + 1e-4);
+    float k = w * w / (d2 + 0.5);
+    if (fxLD[i].w > -1.5) k *= smoothstep(fxLD[i].w, mix(fxLD[i].w, 1.0, 0.5), dot(-n, fxLD[i].xyz));
+    vec3 c = fxLC[i] * k;
+    acc += c; dir += n * (c.r + c.g + c.b);
   }
-  return acc;
+  // many lamps together should not burn smoke white
+  float m = max(acc.r, max(acc.g, acc.b));
+  return acc / (1.0 + m * 0.35);
 }
 `;
 export const GLSL_DEPTH = /* glsl */`
@@ -93,7 +127,7 @@ export class Env {
       fxTime: U(0), fxGlow: U(1), fxAspect: U(1.7),
       fxAmb: U(new THREE.Vector3(0.1, 0.1, 0.1)), fxSunCol: U(new THREE.Vector3()), fxSunDir: U(new THREE.Vector3(0.3, 0.9, 0.3).normalize()),
       fxFog: U(new THREE.Vector4(0, 0, 0, 0)), fxFogRange: U(new THREE.Vector2(0, 0)),
-      fxLP: U(Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4())), fxLC: U(Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector3())),
+      fxLP: U(Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4())), fxLC: U(Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector3())), fxLD: U(Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4(0, -1, 0, -2))),
       fxNoise: U(tex.noise), fxSmoke: U(tex.smoke), fxFire: U(tex.fire), fxWater: U(tex.water), fxDetail: U(tex.detail),
       fxScene: U(null), fxDepth: U(null), fxGrab: U(new THREE.Vector4(1, 1, 0, 0)), fxClip: U(new THREE.Vector4(0.1, 1000, 1, 1)),
       fxLdr: U(0),
@@ -101,6 +135,14 @@ export class Env {
     this.amb = [0.1, 0.1, 0.1]; this.sun = [0, 0, 0]; this.day = 0; this.exposure = 1;
     this.lights = []; this.own = []; this.scanT = -1; this.fresh = true;
     this.override = null; this.look = null;
+    // the full renderer publishes its lights and its baked bounce
+    const S = R.shared || {};
+    this.clustered = !!(R.glsl?.lights && S.tLights && S.uGrid && S.uGridZ && S.uFall && /gCellIds/.test(R.glsl.lights) && /gLight/.test(R.glsl.lights));
+    this.volume = !!(S.tVol && S.uVolLo && S.uVolK && S.uVolP && S.uWear);
+    this.native = !!(S.uAmbCol && S.uSunCol && S.uExposure);
+    this.lightU = {};
+    if (this.clustered) for (const k of ['tLights', 'uGrid', 'uGridZ', 'uFall']) this.lightU[k] = S[k];
+    if (this.volume) for (const k of ['tVol', 'uVolLo', 'uVolK', 'uVolP', 'uWear']) this.lightU[k] = S[k];
     this.grab = new Grab(this);
     this.mats = new Set();
   }
@@ -110,6 +152,11 @@ export class Env {
   material({ vs, fs, u = {}, blend = 'alpha', fog = true, side = THREE.FrontSide, depthTest = true, depthWrite = false, defines = {}, name = 'fx' }) {
     const useFog = fog && this.fog.ok;
     const uniforms = { ...this.u, ...u };
+    if (vs.includes('fxLocal(')) {
+      Object.assign(uniforms, this.lightU); defines = { ...defines };
+      if (this.clustered) { defines.FX_CLUSTERED = 1; vs = vs.replace('/*CLUSTER*/', () => this.R.glsl.lights); }
+      if (this.volume) defines.FX_VOLUME = 1;
+    }
     if (useFog) Object.assign(uniforms, THREE.UniformsUtils.clone(THREE.UniformsLib.fog), this.fog.u);
     const add = blend === 'add', premul = blend === 'premul';
     const fogV = useFog ? '#include <fog_pars_vertex>\n' : 'varying vec3 vFxFogW;\n';
@@ -162,92 +209,105 @@ ${fogC}`;
 
   scan() {
     this.lights.length = 0;
+    if (this.native) return;
     this.R.scene.traverseVisible(o => { if (o.isLight) this.lights.push(o); });
   }
 
   update(dt, cam) {
-    const R = this.R, u = this.u;
+    const R = this.R, u = this.u, S = R.shared || {};
     this.scanT -= dt;
     if (this.scanT <= 0 || this.fresh) { this.scan(); this.scanT = 0.5; }
     const look = LOOK_LIGHT[this.lookName()];
     const amb = [0, 0, 0]; let sun = [0, 0, 0], sunI = 0, haveAmb = false;
-    const cp = cam.position, cand = this._cand || (this._cand = []); cand.length = 0;
-    for (const l of this.lights) {
-      if (!l.parent || l.intensity <= 0 || !l.visible) continue;
-      const c = l.color, I = l.intensity;
-      if (l.isAmbientLight) { amb[0] += c.r * I / Math.PI; amb[1] += c.g * I / Math.PI; amb[2] += c.b * I / Math.PI; haveAmb = true; }
-      else if (l.isHemisphereLight) { const g = l.groundColor, k = I / Math.PI; amb[0] += (c.r * 0.7 + g.r * 0.3) * k; amb[1] += (c.g * 0.7 + g.g * 0.3) * k; amb[2] += (c.b * 0.7 + g.b * 0.3) * k; haveAmb = true; }
-      else if (l.isDirectionalLight) {
-        if (I > sunI) {
-          sunI = I; sun = [c.r * I / Math.PI, c.g * I / Math.PI, c.b * I / Math.PI];
-          const e = l.matrixWorld.elements, t = l.target.matrixWorld.elements;
-          u.fxSunDir.value.set(e[12] - t[12], e[13] - t[13], e[14] - t[14]).normalize();
-        }
-      } else if (l.isPointLight || l.isSpotLight) {
-        if (l.userData.fxOwn) continue;
-        const e = l.matrixWorld.elements, d2 = (e[12] - cp.x) ** 2 + (e[13] - cp.y) ** 2 + (e[14] - cp.z) ** 2;
-        if (d2 < 3600) cand.push({ x: e[12], y: e[13], z: e[14], r: l.distance || 20, c: [c.r * I, c.g * I, c.b * I], w: I / (d2 + 4) });
-      }
-    }
-    // what the renderer shares, when it does
-    const S = R.shared;
-    const sd = rgbOf(findShared(S, ['uSunDir', 'sunDir', 'uKeyDir', 'uLightDir'])?.value);
-    const sc = rgbOf(findShared(S, ['uSunCol', 'uSunColor', 'sunColor', 'uKeyCol', 'uKeyColor'])?.value);
-    if (sd && Math.hypot(...sd) > 0.1) u.fxSunDir.value.set(...sd).normalize();
-    if (sc && !sunI) { sun = sc.map(v => v / Math.PI); sunI = lum(sc); }
-    const sa = rgbOf(findShared(S, ['uAmbient', 'uAmbCol', 'uAmbColor', 'uSkyAmb', 'uAmbientColor', 'ambient'])?.value);
-    if (sa) { amb[0] = sa[0]; amb[1] = sa[1]; amb[2] = sa[2]; haveAmb = true; }
-
+    const cp = cam.getWorldPosition(this._cp || (this._cp = new THREE.Vector3())), cand = this._cand || (this._cand = []); cand.length = 0;
     const fog = R.scene.fog;
     let fogL = 0;
     if (fog) {
-      const fc = [fog.color.r, fog.color.g, fog.color.b]; fogL = lum(fc);
-      u.fxFog.value.set(fc[0], fc[1], fc[2], fog.isFogExp2 ? fog.density : 0);
+      fogL = fog.color.r * 0.2126 + fog.color.g * 0.7152 + fog.color.b * 0.0722;
+      u.fxFog.value.set(fog.color.r, fog.color.g, fog.color.b, fog.isFogExp2 ? fog.density : 0);
       u.fxFogRange.value.set(fog.near || 0, fog.isFog ? fog.far : 0);
     } else { u.fxFog.value.w = 0; u.fxFogRange.value.set(0, 0); }
-
     const interior = this.interior;
-    if (interior) sun = sun.map(v => v * 0.25);
-    let day = look ? look[3] : clamp((lum(sun) - 0.35) / 0.5, 0, 1) * (interior ? 0 : 1);
-    if (!look && fog && !interior && fogL < 0.08 && fog.density !== 0) day = Math.min(day, 0.2);
-    if (!haveAmb || lum(amb) < 0.01) {
-      const p = look || (day > 0.5 ? LOOK_LIGHT.day : interior ? LOOK_LIGHT.interior : LOOK_LIGHT.night);
-      const envK = R.scene.environment ? clamp(R.scene.environmentIntensity ?? 1, 0.3, 2) : 1;
-      for (let i = 0; i < 3; i++) amb[i] = Math.max(amb[i], p[i] * (look ? 1 : envK));
-      if (fog && !interior && fogL > 0.01) for (let i = 0; i < 3; i++) amb[i] = amb[i] * 0.6 + [fog.color.r, fog.color.g, fog.color.b][i] * 0.6;
-    } else if (!look && day < 0.5 && !interior) {
-      // a plainly lit night scene: keep smoke from glowing like noon
-      for (let i = 0; i < 3; i++) amb[i] *= 0.6;
-      sun = sun.map(v => v * 0.6);
+    let day, ex = 1;
+
+    if (this.native) {
+      const A = S.uAmbCol.value, K = S.uSunCol.value, F = S.uFillL?.value;
+      ex = clamp(S.uExposure.value || 1, 0.2, 5);
+      // shared values are irradiance; a white surface returns irradiance / pi. A little fill keeps smoke legible in the dark.
+      const lift = 0.012 / ex;
+      amb[0] = A.r / Math.PI * 1.3 + (F ? F.x * 0.5 : 0) + lift; amb[1] = A.g / Math.PI * 1.3 + (F ? F.y * 0.5 : 0) + lift; amb[2] = A.b / Math.PI * 1.3 + (F ? F.z * 0.5 : 0) + lift;
+      sun = [K.r / Math.PI, K.g / Math.PI, K.b / Math.PI];
+      if (S.uSunDir) u.fxSunDir.value.copy(S.uSunDir.value);
+      day = S.uNight ? clamp(1 - S.uNight.value, 0, 1) * (interior ? 0.5 : 1) : look ? look[3] : 0;
+      // shadowed lamps live outside the cluster table
+      const LM = R.lights;
+      if (this.clustered && LM) for (const pool of [LM.spots, LM.points]) for (const s of pool || []) {
+        const L = s.cur; if (!L || !L.wp || !L.c) continue;
+        cand.push({ x: L.wp.x, y: L.wp.y, z: L.wp.z, r: L.range || 10, c: L.c, w: 1e5, d: L.spot ? L.wd : null, cos: L.spot ? (LM.coneCos ? LM.coneCos(L) : 0.7) : -2 });
+      }
+      else if (LM?.cand) for (const L of LM.cand) if (L.wp && L.c && !L.obj?.userData.fxOwn) cand.push({ x: L.wp.x, y: L.wp.y, z: L.wp.z, r: L.range || 10, c: L.c, w: L.score || 1, d: L.spot ? L.wd : null, cos: L.spot ? 0.7 : -2 });
+    } else {
+      for (const l of this.lights) {
+        if (!l.parent || l.intensity <= 0 || !l.visible) continue;
+        const c = l.color, I = l.intensity;
+        if (l.isAmbientLight) { amb[0] += c.r * I / Math.PI; amb[1] += c.g * I / Math.PI; amb[2] += c.b * I / Math.PI; haveAmb = true; }
+        else if (l.isHemisphereLight) { const g = l.groundColor, k = I / Math.PI; amb[0] += (c.r * 0.7 + g.r * 0.3) * k; amb[1] += (c.g * 0.7 + g.g * 0.3) * k; amb[2] += (c.b * 0.7 + g.b * 0.3) * k; haveAmb = true; }
+        else if (l.isDirectionalLight) {
+          if (I > sunI) {
+            sunI = I; sun = [c.r * I / Math.PI, c.g * I / Math.PI, c.b * I / Math.PI];
+            const e = l.matrixWorld.elements, t = l.target.matrixWorld.elements;
+            u.fxSunDir.value.set(e[12] - t[12], e[13] - t[13], e[14] - t[14]).normalize();
+          }
+        } else if ((l.isPointLight || l.isSpotLight) && !l.userData.fxOwn) {
+          const e = l.matrixWorld.elements, d2 = (e[12] - cp.x) ** 2 + (e[13] - cp.y) ** 2 + (e[14] - cp.z) ** 2;
+          if (d2 < 3600) {
+            let d = null; if (l.isSpotLight) { const t = l.target.matrixWorld.elements; d = new THREE.Vector3(t[12] - e[12], t[13] - e[13], t[14] - e[14]).normalize(); }
+            cand.push({ x: e[12], y: e[13], z: e[14], r: l.distance || 20, c: [c.r * I, c.g * I, c.b * I], w: I / (d2 + 4), d, cos: l.isSpotLight ? Math.cos(l.angle) : -2 });
+          }
+        }
+      }
+      const sd = rgbOf(findShared(S, ['uSunDir', 'sunDir'])?.value), sc = rgbOf(findShared(S, ['uSunCol', 'uSunColor', 'sunColor'])?.value);
+      if (sd && Math.hypot(...sd) > 0.1) u.fxSunDir.value.set(...sd).normalize();
+      if (sc && !sunI) sun = sc.map(v => v / Math.PI);
+      const sa = rgbOf(findShared(S, ['uAmbient', 'uAmbCol', 'uAmbColor', 'uAmbientColor'])?.value);
+      if (sa) { for (let i = 0; i < 3; i++) amb[i] = sa[i] / Math.PI; haveAmb = true; }
+      if (interior) sun = sun.map(v => v * 0.25);
+      day = look ? look[3] : clamp((lum(sun) - 0.35) / 0.5, 0, 1) * (interior ? 0 : 1);
+      if (!look && fog && !interior && fogL < 0.08 && fog.density !== 0) day = Math.min(day, 0.2);
+      if (!haveAmb || lum(amb) < 0.01) {
+        const p = look || (day > 0.5 ? LOOK_LIGHT.day : interior ? LOOK_LIGHT.interior : LOOK_LIGHT.night);
+        for (let i = 0; i < 3; i++) amb[i] = Math.max(amb[i], p[i]);
+      } else if (day < 0.5) { for (let i = 0; i < 3; i++) amb[i] *= 0.6; sun = sun.map(v => v * 0.6); }
+      ex = findShared(S, ['uExposure', 'uExp'])?.value ?? R.exposure ?? 1;
+      if (typeof ex !== 'number' || !(ex > 0)) ex = 1;
+      if (!this.grab.hdr && R.renderer) ex = R.renderer.toneMappingExposure || 1;
     }
     const o = this.override;
     if (o?.ambient) for (let i = 0; i < 3; i++) amb[i] = o.ambient[i];
     if (o?.sun) sun = o.sun.slice();
     if (o?.sunDir) u.fxSunDir.value.set(...o.sunDir).normalize();
     if (o?.daylight !== undefined) day = o.daylight;
-
-    let ex = findShared(S, ['uExposure', 'exposure', 'uExp'])?.value ?? R.exposure ?? 1;
-    if (typeof ex !== 'number' || !(ex > 0)) ex = 1;
-    if (!this.grab.hdr && R.renderer) ex = R.renderer.toneMappingExposure || 1;
     ex = clamp(o?.exposure ?? ex, 0.25, 4);
 
-    const k = this.fresh ? 1e3 : 4;
+    const k = this.fresh || this.native ? 1e3 : 4;
     for (let i = 0; i < 3; i++) { this.amb[i] = damp(this.amb[i], amb[i], k, dt); this.sun[i] = damp(this.sun[i], sun[i], k, dt); }
     this.day = damp(this.day, day, k, dt); this.exposure = damp(this.exposure, ex, k, dt);
-    if (dt > 0 || !this.fresh) this.fresh = false;
+    if (dt > 0) this.fresh = false;
     const g = this.T.litGain;
     u.fxAmb.value.set(this.amb[0] * g, this.amb[1] * g, this.amb[2] * g);
     u.fxSunCol.value.set(this.sun[0] * g, this.sun[1] * g, this.sun[2] * g);
     // emissive things hold their apparent strength against exposure, and push harder by day
-    u.fxGlow.value = this.T.glowGain / Math.sqrt(this.exposure) * (1 + this.day * 0.6) * (o?.glow ?? 1);
+    u.fxGlow.value = this.T.glowGain / this.exposure * (1 + this.day * 0.8) * (o?.glow ?? 1);
 
-    for (const l of this.own) if (l.i > 0.01) cand.push({ x: l.p[0], y: l.p[1], z: l.p[2], r: l.r, c: [l.c[0] * l.i, l.c[1] * l.i, l.c[2] * l.i], w: 1e6 + l.i });
+    for (const l of this.own) if (l.i > 0.01 && !(this.clustered && l.slot)) cand.push({ x: l.p[0], y: l.p[1], z: l.p[2], r: l.r, c: [l.c[0] * l.i, l.c[1] * l.i, l.c[2] * l.i], w: 1e6 + l.i, d: null, cos: -2 });
     cand.sort((a, b) => b.w - a.w);
     const n = this.level === 0 ? 2 : this.level === 1 ? 4 : MAX_LIGHTS;
     for (let i = 0; i < MAX_LIGHTS; i++) {
       const l = i < n ? cand[i] : null;
-      if (l) { u.fxLP.value[i].set(l.x, l.y, l.z, Math.max(0.5, l.r)); u.fxLC.value[i].set(l.c[0] * 0.25, l.c[1] * 0.25, l.c[2] * 0.25); }
-      else u.fxLP.value[i].w = 0;
+      if (l) {
+        u.fxLP.value[i].set(l.x, l.y, l.z, Math.max(0.5, l.r)); u.fxLC.value[i].set(l.c[0] * 0.318 * g, l.c[1] * 0.318 * g, l.c[2] * 0.318 * g);
+        if (l.d) u.fxLD.value[i].set(l.d.x, l.d.y, l.d.z, l.cos); else u.fxLD.value[i].w = -2;
+      } else u.fxLP.value[i].w = 0;
     }
     const e = cam.projectionMatrix.elements;
     u.fxClip.value.set(cam.near, cam.far, e[0], e[5]);
@@ -263,13 +323,23 @@ ${fogC}`;
 class Grab {
   constructor(env) {
     this.env = env; this.rt = null; this.frame = -1; this.key = ''; this.okColor = false; this.okDepth = false;
-    this.want = false; this.wantDepth = false; this.hdr = !!env.R.q?.post; this.camera = null; this.failed = false;
+    this.want = false; this.wantDepth = false; this.hdr = !!env.R.q?.post; this.camera = null; 
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
     const m = new THREE.ShaderMaterial({ vertexShader: 'void main(){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }', fragmentShader: 'void main(){ gl_FragColor = vec4(0.0); }',
       transparent: true, depthTest: false, depthWrite: false, colorWrite: false });
-    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = -1000; this.mesh.name = 'fxGrab';
-    this.mesh.userData.fx = true; this.mesh.raycast = () => {};
-    this.mesh.onBeforeRender = (r, s, c) => this.run(r, s, c);
+    const mk = (order, late) => {
+      const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = order; o.name = 'fxGrab';
+      o.userData.fx = true; o.raycast = () => {}; o.visible = false;
+      o.onBeforeRender = (r, s, c) => this.run(r, s, c, late);
+      return o;
+    };
+    // early: before water. late: after water, decals and glass, before distortion and smoke.
+    this.mesh = mk(-1000, false); this.late = mk(9, true);
+    this.group = new THREE.Group(); this.group.add(this.mesh, this.late);
+  }
+  request(early, late) {
+    this.want = early || late; this.mesh.visible = early; this.late.visible = late;
+    if (!this.want) this.env.u.fxGrab.value.z = this.env.u.fxGrab.value.w = 0;
   }
 
   setup(r, target, w, h) {
@@ -299,10 +369,10 @@ class Grab {
     this.hdr = !!target && type !== THREE.UnsignedByteType;
   }
 
-  run(r, scene, cam) {
+  run(r, scene, cam, late) {
     const u = this.env.u;
-    if (cam !== this.camera || scene.overrideMaterial || !this.want || this.failed) { u.fxGrab.value.z = u.fxGrab.value.w = 0; return; }
-    const f = r.info.render.frame;
+    if (cam !== this.camera || scene.overrideMaterial || !this.want) { u.fxGrab.value.z = u.fxGrab.value.w = 0; return; }
+    const f = r.info.render.frame * 2 + (late ? 1 : 0);
     if (f === this.frame) return;
     this.frame = f;
     const gl = r.getContext(), target = r.getRenderTarget();
@@ -318,7 +388,7 @@ class Grab {
     }
     r.initRenderTarget(this.rt);
     const dst = r.properties.get(this.rt).__webglFramebuffer;
-    const st = r.state, sc = gl.isEnabled(gl.SCISSOR_TEST);
+    const st = r.state, sc = target ? target.scissorTest : r.getScissorTest();
     if (sc) gl.disable(gl.SCISSOR_TEST);
     st.bindFramebuffer(gl.READ_FRAMEBUFFER, src); st.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dst);
     if (!this.checked) {
@@ -341,5 +411,5 @@ class Grab {
   }
 
   free() { if (this.rt) { this.rt.depthTexture?.dispose(); this.rt.dispose(); this.rt = null; } this.env.u.fxScene.value = this.env.u.fxDepth.value = null; this.okColor = this.okDepth = false; }
-  dispose() { this.free(); this.mesh.removeFromParent(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
+  dispose() { this.free(); this.group.removeFromParent(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
 }

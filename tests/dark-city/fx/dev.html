@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8"><title>Dark City fx</title>
+<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><title>Dark City fx</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#ccc;font:12px system-ui}
@@ -18,11 +18,7 @@ const shot = P.has('shot'); if (shot) document.body.classList.add('shot');
 const q = P.get('q') || 'high', hdr = P.get('hdr') === '1';
 const S = await makeStage(document.querySelector('canvas'), { q, hdr, msaa: +(P.get('msaa') || 0), capture: shot });
 Object.assign(window, { S, R: S.R, fx: S.fx, SCENES });
-window.show = async (name, t) => {
-  const at = SCENES[name][0](S); await S.R.endSet?.();
-  const n = Math.max(1, Math.round((t ?? at) * 30));
-  return S.step(n);
-};
+window.show = (name, t) => S.play(SCENES[name][0], t);
 let cur = P.get('scene') || 'clash';
 if (shot) { if (P.get('scene') !== 'none') await show(cur, P.has('t') ? +P.get('t') : undefined); window.ready = true; }
 else {
@@ -32,10 +28,11 @@ else {
   const go = () => { location.search = `?scene=${$('scene').value}&q=${$('q').value}&hdr=${$('hdr').checked ? 1 : 0}`; };
   $('q').onchange = $('hdr').onchange = go;
   let age = 0, len = 3;
-  const play = () => { cur = $('scene').value; len = Math.max(2.5, SCENES[cur][0](S) + 2); S.R.endSet?.(); age = 0; };
+  let busy = false;
+  const play = async () => { busy = true; cur = $('scene').value; len = 6; age = 0; await S.play(S2 => { const a = SCENES[cur][0](S2); len = Math.max(2.5, a + 2); return a; }, 0.03); busy = false; };
   $('scene').onchange = $('again').onclick = play; play();
   let last = performance.now();
-  const loop = now => { const dt = Math.min(0.05, (now - last) / 1000) * $('speed').value; last = now; age += dt; if (age > len + 3) play();
+  const loop = now => { if (busy) { last = now; requestAnimationFrame(loop); return; } const dt = Math.min(0.05, (now - last) / 1000) * $('speed').value; last = now; age += dt; if (age > len + 3) play();
     const s = S.step(1, dt); $('info').textContent = `${s.particles} particles, ${s.debris} debris`; requestAnimationFrame(loop); };
   requestAnimationFrame(loop); window.ready = true;
 }

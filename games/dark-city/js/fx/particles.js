@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.js';
 import { GLSL_LIGHT, GLSL_DEPTH } from './env.js';
 
-export const S = { GLOW: 0, SMOKE: 1, SPARK: 2, FLAME: 3, DROP: 4, BUBBLE: 5, GLINT: 6, CHIP: 7, RING: 8, WISP: 9, STAR: 10, ENERGY: 11, STREAK: 12, FLAKE: 13, HALO: 14, MIST: 15 };
+export const S = { GLOW: 0, SMOKE: 1, SPARK: 2, FLAME: 3, DROP: 4, BUBBLE: 5, GLINT: 6, CHIP: 7, RING: 8, WISP: 9, STAR: 10, ENERGY: 11, STREAK: 12, FLAKE: 13, HALO: 14, MIST: 15, RAYS: 16, FIREBALL: 17 };
 export const O = { FACE: 0, STRETCH: 1, PLANE: 2, AXIS: 3 };
 // motion
 export const M = { FREE: 0, ORBIT: 1, HOME: 2, HANG: 3 };
@@ -49,9 +49,9 @@ void main() {
     n = l > 1e-3 ? n / l : vec3(1, 0, 0);
     mvPosition.xyz += n * q.x * size * 0.5 * iAxis.w + ax * q.y * size * 0.5;
   }
-  vZ = -mvPosition.z; vSoft = clamp(size * 0.35, 0.02, 1.5);
+  vZ = -mvPosition.z; vSoft = clamp(size * 0.35, 0.02, 4.0);
   // soften sprites that come up against the lens
-  if (mode < 0.5 || mode > 2.5) fade *= smoothstep(0.15, 0.4 + size * 0.6, vZ);
+  if (mode < 0.5 || mode > 2.5) fade *= smoothstep(0.15 + min(size, 30.0) * 0.12, 0.4 + min(size, 30.0) * 0.6, vZ);
   vCol.a *= fade;
   vL0 = vec3(0.0); vL1 = vec3(0.0); vLd = vec3(0.0, 0.0, 1.0);
   if (iB.y < 0.99) {
@@ -62,7 +62,9 @@ void main() {
     vec3 vd = normalize(mat3(viewMatrix) * wd + vec3(0.0, 1e-4, 0.0));
     // into the sprite's own frame
     vLd = mode < 0.5 || (mode > 1.5 && mode < 2.5) ? vec3(vd.x * cs + vd.y * sn, -vd.x * sn + vd.y * cs, vd.z) : vd;
-    vL0 = fxAmb; vL1 = min(key, vec3(6.0));
+    vL0 = fxAmb + fxBounce(c); vL1 = min(key, vec3(4.0));
+    // smoke scatters many times over, so it takes less of a lamp's colour than a wall does
+    vL1 = mix(vL1, vec3(dot(vL1, vec3(0.3, 0.6, 0.1))), 0.3);
   }
   gl_Position = projectionMatrix * mvPosition;
   /*FOG*/
@@ -76,7 +78,11 @@ ${GLSL_DEPTH}
 
 vec2 smokeUv(vec2 uv, float f) { f = mod(floor(f), 8.0); return vec2((mod(f, 4.0) + uv.x) / 4.0, 0.5 + (1.0 - floor(f / 4.0) + uv.y) / 4.0); }
 vec3 fireAt(vec2 uv, float f) { f = mod(floor(f), 32.0); return texture2D(fxFire, vec2((mod(f, 8.0) + uv.x) / 8.0, (3.0 - floor(f / 8.0) + uv.y) / 4.0)).rgb; }
-vec3 heatRamp(float h) { return vec3(1.0, 0.32, 0.06) * h * 1.6 + vec3(1.0, 0.62, 0.25) * h * h * 2.2 + vec3(1.0, 0.9, 0.7) * pow(h, 5.0) * 2.5; }
+vec3 heatRamp(float h) { // dull red through orange to a pale yellow heart
+  vec3 c = mix(vec3(0.5, 0.06, 0.01), vec3(1.6, 0.42, 0.05), smoothstep(0.0, 0.4, h));
+  c = mix(c, vec3(2.6, 1.15, 0.25), smoothstep(0.35, 0.75, h));
+  return mix(c, vec3(3.4, 2.3, 1.1), smoothstep(0.75, 1.0, h));
+}
 
 void main() {
   vec2 q = vUv; float r = length(q);
@@ -90,25 +96,49 @@ void main() {
     float g = max(0.0, 1.0 - r); a = g * g * (0.6 + 0.4 * g);
     a += exp(-r * r * 18.0) * erode;
     a *= smoothstep(1.0, 0.8, r);
+  } else if (shape > 16.5) {               // rolling ball of fire cooling to soot
+    vec2 su = smokeUv(clamp(uv, 0.01, 0.99), frame);
+    vec3 A = texture2D(fxSmoke, su).rgb; float d = texture2D(fxSmoke, su - vec2(0.0, 0.5)).b;
+    float n = texture2D(fxNoise, uv * 0.6 + seed * 5.1 - vec2(0.0, life * 0.5)).r;
+    float h = clamp((d * 0.45 + (A.g + A.b) * 0.25 + (n - 0.45) * 1.3 + (0.6 - r) * 0.5) * (1.0 - erode) * 0.95 - erode * 0.3, 0.0, 1.0);
+    a = clamp(d * 1.2 - erode * 0.5 * (1.0 - n), 0.0, 1.0);
+    col = heatRamp(h) * vCol.rgb * smoothstep(0.0, 0.25, h);
+    occ = 0.6 * (1.0 - h) + 0.15;
+  } else if (shape > 15.5) {               // rays of force flung from a centre
+    float an = atan(q.y, q.x) / 6.28318 + 0.5;
+    float tw = texture2D(fxNoise, uv * 0.5 + seed * 3.3 + life * 0.1).r - 0.5;
+    an += tw * 0.08 * r;
+    float s1 = texture2D(fxNoise, vec2(an * 2.0 + seed, r * 0.2 - life * 0.6 + seed)).g;
+    float s2 = texture2D(fxNoise, vec2(an * 5.0 - seed, r * 0.35 - life * 1.1)).r;
+    float ray = smoothstep(0.5, 0.95, s1 * 0.65 + s2 * 0.6);
+    float reach = 0.4 + 0.6 * texture2D(fxNoise, vec2(an, seed * 3.0)).r;
+    float h = ray * smoothstep(reach, reach * 0.25, r) * smoothstep(0.02, 0.3, r) * (1.0 - erode);
+    a = h * 1.1;
+    col = mix(vCol.rgb, vec3(max(vCol.r, max(vCol.g, vCol.b))), clamp(0.8 - r * 2.5, 0.0, 1.0) * 0.5);
   } else if (shape < 1.5 || shape > 14.5) { // smoke, mist
     vec2 su = smokeUv(clamp(uv, 0.01, 0.99), frame);
     vec3 A = texture2D(fxSmoke, su).rgb, B = texture2D(fxSmoke, su - vec2(0.0, 0.5)).rgb;
     float d = B.b;
     #ifndef FX_CHEAP
-    float n = texture2D(fxNoise, uv * 0.45 + seed * 7.31 + vec2(0.0, -life * 0.25)).r;
-    d = clamp((d - erode * (0.35 + n * 0.9)) / max(0.2, 1.0 - erode * 0.6), 0.0, 1.0);
-    d *= 0.75 + 0.5 * n;
+    vec2 nw = uv * 0.4 + seed * 7.31;
+    float n = texture2D(fxNoise, nw + vec2(life * 0.08, -life * 0.2)).r;
+    n = n * 0.65 + texture2D(fxNoise, nw * 2.3 - life * 0.15).g * 0.35;
+    // ageing eats the thin parts first, leaving curling remnants
+    float cut = erode * (0.25 + (1.0 - n) * 1.3);
+    d = clamp((d - cut) / max(0.25, 1.0 - cut * 0.7), 0.0, 1.0);
+    d *= 0.7 + 0.6 * n;
     #else
     d = clamp(d - erode * 0.5, 0.0, 1.0);
     #endif
-    if (shape > 14.5) d *= smoothstep(1.0, 0.2, r) * 0.8;
+    if (shape > 14.5) { d = d * d * (3.0 - 2.0 * min(d, 1.0)) * smoothstep(1.0, 0.1, r); }
     a = clamp(d, 0.0, 1.0);
     vec3 L = vLd; vec3 w = L * L;
     float lx = L.x > 0.0 ? A.r : B.r, ly = L.y > 0.0 ? A.g : B.g;
-    float lz = L.z > 0.0 ? A.b : (1.0 - d) * 0.9 + 0.15;   // light from behind rims the thin edges
+    float lz = L.z > 0.0 ? A.b * 0.8 : (1.0 - a) * 1.3 + 0.2;   // light from behind rims the thin edges
     float k = lx * w.x + ly * w.y + lz * w.z;
-    k = k * k * 1.5;
-    light = vL0 * (0.55 + 0.6 * A.g) + vL1 * k;
+    k = 0.15 + k * k * 1.6;
+    float amb = 0.6 + 0.5 * (A.r + A.g + B.r + B.g) * 0.25 + 0.25 * (1.0 - a);
+    light = vL0 * amb + vL1 * k;
   } else if (shape < 2.5) {                // spark
     float x = abs(q.x), y = q.y * 0.5 + 0.5;
     a = exp(-x * x * 5.0) * smoothstep(0.0, 0.7, y) * smoothstep(1.0, 0.85, y) * smoothstep(1.0, 0.7, x);
@@ -118,13 +148,13 @@ void main() {
     float f0 = floor(frame), fr = fract(frame);
     vec3 t = mix(fireAt(fu, f0), fireAt(fu, f0 + 1.0), fr);
     float h = seed > 0.5 ? t.b : t.r;
-    h = clamp(h * 1.25 - erode * 0.7, 0.0, 1.0);
-    a = smoothstep(0.02, 0.3, h);
+    h = clamp(h * 1.15 - erode * 0.6, 0.0, 1.0);
+    a = smoothstep(0.03, 0.35, h);
     col = heatRamp(h) * vCol.rgb;
-    occ = 0.25;
+    occ = 0.35;
   } else if (shape < 4.5) {                // droplet
-    a = smoothstep(1.0, 0.3, r);
-    light = vL0 * 1.3 + vL1 * (0.5 + 1.5 * smoothstep(0.6, 0.0, length(q - vec2(0.3, 0.3))));
+    a = smoothstep(1.0, 0.2, length(q * vec2(1.0, 0.8)));
+    light = vL0 * 2.0 + vL1 * 1.6 + 0.02 * fxGlow;
   } else if (shape < 5.5) {                // bubble
     float rim = smoothstep(0.55, 0.9, r) * smoothstep(1.0, 0.88, r);
     float sp = smoothstep(0.28, 0.05, length(q - vec2(-0.35, 0.4))) + 0.4 * smoothstep(0.2, 0.0, length(q - vec2(0.35, -0.4)));
@@ -138,12 +168,12 @@ void main() {
     float an = atan(q.y, q.x);
     float e = 0.62 + 0.2 * sin(an * 3.0 + seed * 40.0) + 0.12 * sin(an * 5.0 + seed * 17.0);
     a = smoothstep(e, e - 0.15, r);
-    light = vL0 + vL1 * (0.35 + 0.65 * max(0.0, dot(normalize(vec3(q, 0.6)), vLd)));
+    light = vL0 * 1.5 + vL1 * (0.3 + 0.9 * max(0.0, dot(normalize(vec3(q, 0.6)), vLd)));
   } else if (shape < 8.5) {                // ring
-    float w = 0.04 + erode * 0.2;
+    float w = 0.03 + erode * 0.2;
     float x = (r - 0.8) / w;
-    a = exp(-x * x) + 0.35 * exp(-(x + 3.0) * (x + 3.0) * 0.5);
-    a *= smoothstep(1.0, 0.92, r);
+    a = exp(-x * x) + 0.3 * exp(-(x + 3.0) * (x + 3.0) * 0.5);
+    a *= smoothstep(1.0, 0.92, r) * (0.45 + 0.9 * texture2D(fxNoise, vec2(atan(q.y, q.x) * 0.3183, seed)).r);
     light = vL0 * 1.5 + vL1;
   } else if (shape < 9.5) {                // wisp of vapour
     vec2 w = vec2(uv.x * 0.5 + seed * 3.7, uv.y * 0.35 - life * 0.5 + seed);
@@ -159,20 +189,22 @@ void main() {
     float h = clamp(1.0 - r / e, 0.0, 1.0);
     a = smoothstep(0.0, 0.5, h) + exp(-r * r * 6.0) * 0.35 * smoothstep(1.0, 0.7, r);
     col = heatRamp(clamp(h * 1.3 + 0.2, 0.0, 1.0)) * vCol.rgb;
-  } else if (shape < 11.5) {               // turbulent energy
-    vec2 w = uv * 0.55 + seed * 9.17;
-    float n = texture2D(fxNoise, w + vec2(life * 0.3, -life * 0.6)).r;
-    vec3 t = texture2D(fxNoise, w * 1.7 + (n - 0.5) * 0.6 - life * 0.4).rgb;
-    float body = max(0.0, 1.0 - r * (0.8 + n * 0.6));
-    float fil = 1.0 - abs(t.g * 2.0 - 1.0);
-    float h = clamp(body * 1.6 * (0.35 + fil * fil * 1.3) - erode, 0.0, 1.5) * smoothstep(1.0, 0.75, r);
-    a = h;
-    col = mix(vCol.rgb, vec3(max(vCol.r, max(vCol.g, vCol.b))), clamp(h - 0.6, 0.0, 1.0) * 0.7);
+  } else if (shape < 11.5) {               // turbulent energy: a billow lit from inside, veined with filaments
+    vec2 su = smokeUv(clamp(uv, 0.01, 0.99), frame);
+    vec3 A = texture2D(fxSmoke, su).rgb; float d = texture2D(fxSmoke, su - vec2(0.0, 0.5)).b;
+    vec2 w = uv * 0.5 + seed * 9.17;
+    float n = texture2D(fxNoise, w + vec2(life * 0.2, -life * 0.4)).r;
+    float n2 = texture2D(fxNoise, w * 1.9 + (n - 0.5) * 0.5 - life * 0.3).g;
+    float fil = 1.0 - abs(n2 * 2.0 - 1.0); fil *= fil; fil *= fil;
+    float body = clamp(d * (0.5 + n) - erode * (1.2 - n), 0.0, 1.0);
+    float h = body * (0.3 + 0.7 * (1.0 - A.b * 0.7)) * (0.3 + fil * 2.2 + n * n * 0.6) * max(0.0, 1.25 - r * 0.8);
+    a = max(h, 0.0);
+    col = mix(vCol.rgb, vec3(max(vCol.r, max(vCol.g, vCol.b))), clamp(h - 0.5, 0.0, 1.0) * 0.6);
   } else if (shape < 12.5) {               // streak of falling dust
     float n = texture2D(fxNoise, vec2(uv.x * 0.3 + seed * 5.3, uv.y * 0.25 + seed + life * 0.2)).g;
     float x = exp(-q.x * q.x * 4.0) * smoothstep(1.0, 0.6, abs(q.x));
-    a = x * sin(uv.y * 3.14159) * (0.4 + n * 1.2);
-    light = vL0 * 1.4 + vL1 * 1.2;
+    a = x * sin(uv.y * 3.14159) * (0.3 + n * 1.3);
+    light = vL0 * 1.6 + vL1 * 1.3;
   } else if (shape < 13.5) {               // flake, tumbling
     vec2 f = vec2(q.x / (0.25 + 0.75 * abs(sin(life * 20.0 + seed * 50.0))), q.y);
     float e = abs(f.x) + abs(f.y) * 0.8 + 0.2 * sin(seed * 90.0 + f.y * 4.0);
@@ -250,7 +282,7 @@ export class Particles {
     p.x = x; p.y = y; p.z = z; p.vx = p.vy = p.vz = 0; p.t = 0; p.life = life; p.s0 = s0; p.s1 = s1;
     p.r = p.g = p.b = p.r1 = p.g1 = p.b1 = 1; p.a = 1; p.fin = 0.1; p.fout = 0.5;
     p.seed = this.rand(); p.rot = p.seed * 6.283; p.spin = 0; p.shape = shape; p.mode = 0; p.aspect = 1;
-    p.emit = shape === S.GLOW || shape === S.SPARK || shape === S.FLAME || shape === S.GLINT || shape === S.STAR || shape === S.ENERGY || shape === S.HALO ? 1 : 0;
+    p.emit = shape === S.GLOW || shape === S.SPARK || shape === S.FLAME || shape === S.GLINT || shape === S.STAR || shape === S.ENERGY || shape === S.HALO || shape >= S.RAYS ? 1 : 0;
     p.erode = p.erode1 = 0; p.frame = Math.floor(p.seed * 6); p.fps = 0;
     p.drag = p.grav = p.turb = p.wind = 0; p.floor = -1e9; p.bounce = -1; p.ax = 0; p.ay = 1; p.az = 0;
     p.motion = 0; p.cx = p.cy = p.cz = p.m0 = p.m1 = p.m2 = p.m3 = 0; p.flick = 0; p.grow = 0; p.tag = 0; p.onEnd = null; p.hold = 0;
@@ -260,12 +292,12 @@ export class Particles {
 
   update(dt) {
     this.time += dt;
-    const L = this.live, W = this.wind, T = this.time;
+    const L = this.live, W = this.wind, T = this.time, ended = this._ended || (this._ended = []);
     let n = 0;
     for (let i = 0; i < L.length; i++) {
       const p = L[i];
       p.t += dt;
-      if (p.t >= p.life) { if (p.onEnd) p.onEnd(p); this.free.push(p); continue; }
+      if (p.t >= p.life) { if (p.onEnd) ended.push(p); else this.free.push(p); continue; }
       L[n++] = p;
       if (p.t < 0 || dt === 0) continue;
       const k = p.t / p.life;
@@ -307,7 +339,7 @@ export class Particles {
           }
           p.x += (p.vx + W[0] * p.wind) * dt; p.y += (p.vy + W[1] * p.wind) * dt; p.z += (p.vz + W[2] * p.wind) * dt;
           if (p.y < p.floor) {
-            if (p.bounce < 0) { p.y = p.floor; p.t = p.life; if (p.onEnd) { p.onEnd(p); p.onEnd = null; } }
+            if (p.bounce < 0) { p.y = p.floor; p.t = p.life; }
             else {
               p.y = p.floor;
               if (p.vy < 0) { p.vy = -p.vy * p.bounce; p.vx *= 0.6; p.vz *= 0.6; p.spin *= 0.5; if (p.vy < 0.3) { p.vy = 0; p.grav = 0; p.vx = p.vz = 0; p.spin = 0; } }
@@ -319,13 +351,16 @@ export class Particles {
       p.frame += p.fps * dt;
     }
     L.length = n;
+    // callbacks may spawn, so they run once the list is settled
+    for (let i = 0; i < ended.length; i++) { const p = ended[i], f = p.onEnd; p.onEnd = null; if (f) f(p); this.free.push(p); }
+    ended.length = 0;
     this.blasts.length = 0;
   }
 
   draw(cam) {
     const e = cam.matrixWorldInverse.elements, L = this.live, N = this.now;
     const list = this._list || (this._list = []); list.length = 0;
-    for (let i = 0; i < L.length; i++) { const p = L[i]; if (p.t < 0 || p.t >= p.life) continue; p.key = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14]; if (p.key < 2 + p.s1) list.push(p); }
+    for (let i = 0; i < L.length; i++) { const p = L[i]; if (p.t < 0 || p.t >= p.life) continue; p.key = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14]; if (p.key < 2 + Math.max(p.s0, p.s1)) list.push(p); }
     for (let i = 0; i < N.length; i++) { const p = N[i]; p.key = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14]; list.push(p); }
     if (this.env.level > 0) list.sort(byKey);
     const A = this.buf.array; let o = 0;

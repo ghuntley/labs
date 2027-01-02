@@ -1,6 +1,7 @@
 // Loose rigid pieces and the breaking of objects.
 import * as THREE from '../vendor/three.js';
 import { World } from './physics.js';
+import { paint } from './surface.js';
 import { Soup, prism, strip, chamferBox, lump, glassPattern, stonePattern, brickPattern, woodPattern, centroid, voronoi } from './fracture.js';
 import { MATTER } from './tuning.js';
 import { vec, dirOf, norm, num, clamp, makeRng, objOf, NONE } from './util.js';
@@ -8,12 +9,20 @@ import { vec, dirOf, norm, num, clamp, makeRng, objOf, NONE } from './util.js';
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 
 // Guess what a thing is made of from its names and material.
+const KIND_ALIAS = { ceramic: 'stone', porcelain: 'stone', plaster: 'stone', concrete: 'stone', rock: 'stone', cloth: 'wood', paper: 'wood', iron: 'metal', steel: 'metal', mirror: 'glass' };
+export const kindOf = k => (MATTER[k] ? k : KIND_ALIAS[k] || null);
+// Meshes that are no part of the body: contact shadows, decals, other effects.
+const skip = c => { const u = c.userData, m = [].concat(c.material)[0]; return u.fx === true || u.contact || m?.userData?.decal || /contact|^decal/.test(c.name) || !m || m.visible === false; };
+const isWater = c => c.name === 'prop_w' || /glass_w$|^water/i.test([].concat(c.material)[0]?.name || '') || c.parent?.name === 'water';
+
 export function guessKind(o) {
-  let kind = null, score = 0;
+  let kind = null, score = 0, told = null;
+  o.traverse(c => { if (!told && typeof c.userData.kind === 'string') told = kindOf(c.userData.kind); });
+  if (told) return told;
   o.traverse(c => {
-    if (!c.isMesh) return;
+    if (!c.isMesh || skip(c)) return;
     const m = [].concat(c.material)[0] || {};
-    const s = `${c.userData.kind || ''} ${c.userData.mat || ''} ${c.userData.material || ''} ${m.userData?.id || ''} ${m.userData?.lib || ''} ${m.userData?.kind || ''} ${m.name || ''} ${c.name || ''} ${o.name || ''} ${o.userData.id || ''} ${o.userData.kind || ''}`.toLowerCase();
+    const s = `${c.userData.kind || ''} ${c.userData.mat || ''} ${c.userData.material || ''} ${m.userData?.gfx || ''} ${m.userData?.id || ''} ${m.userData?.lib || ''} ${m.userData?.kind || ''} ${m.name || ''} ${c.name || ''} ${o.name || ''} ${o.userData.id || ''} ${o.userData.kind || ''}`.toLowerCase();
     let k = null;
     if (/glass|mirror|window|bottle|vial|fishbowl|bulb|crystal/.test(s) || m.transmission > 0.3 || (m.transparent && m.opacity < 0.7)) k = 'glass';
     else if (/brick/.test(s)) k = 'brick';
@@ -45,9 +54,17 @@ export class Debris {
   }
 
   // ------------------------------------------------------------ instanced stock shapes
+  stock(name) {
+    const M = MATTER[name] || MATTER.stone;
+    if (name === 'glass') return this.glassMat();
+    // a single brick shows fired clay, not a wall of courses
+    if (name === 'brick' && this.surf.full) return this.surf.lib('concrete', { color: 0x9a5440, wear: 1.5, grime: 0.8, pom: false });
+    return this.surf.lib(M.mat, { wear: 1.4, grime: 1, pom: false });
+  }
   kind(name) {
-    if (this.kinds[name]) return this.kinds[name];
-    const M = MATTER[name] || MATTER.stone, r = makeRng(name.length * 977 + name.charCodeAt(0)), S = new Soup();
+    const had = this.kinds[name];
+    if (had) { if (had.stale) { had.mesh.material = this.stock(name); had.stale = false; } return had; }
+    const r = makeRng(name.length * 977 + name.charCodeAt(0)), S = new Soup();
     let half;
     const det = this.level === 0 ? 0 : 1;
     if (name === 'brick') { half = [0.115, 0.038, 0.055]; chamferBox(S, ...half, det ? 0.006 : 0, { chip: det ? 0.35 : 0, rand: r }); }
@@ -62,37 +79,42 @@ export class Debris {
       for (let i = 0; i < T.p.length; i += 3) T.p[i + 2] += T.p[i] * T.p[i] * 3; // bent plate
       swapYZ(T, S);
     } else { half = [0.1, 0.075, 0.09]; lump(S, ...half, r, this.level >= 2 ? 2 : 1); if (this.level >= 2) half = half.map(v => v * 0.95); }
-    const g = this.surf.geometry(S);
+    const g = this.surf.geometry(S, { edges: name !== 'glass' && name !== 'stone', inner: INNER[name] });
     if (name === 'glass') g.setAttribute('fxEdge', new THREE.Float32BufferAttribute(S.e.map(v => 0.3 + v * 0.7), 1));
-    const mat = name === 'glass' ? this.glassMat() : this.surf.lib(M.mat, name === 'metal' ? { wear: 0.8 } : { grime: 0.4 });
+    const mat = this.stock(name);
     const mesh = new THREE.InstancedMesh(g, mat, this.world.max);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.setColorAt(0, _c.setRGB(1, 1, 1)); mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     mesh.count = 0; mesh.frustumCulled = false; mesh.name = 'fxDebris:' + name; mesh.userData.fx = true;
-    this.surf.adopt(mesh, { shadow: name !== 'glass' });
+    this.surf.shadows(mesh, name !== 'glass');
+    if (name === 'glass') mesh.renderOrder = 5;
     this.group.add(mesh);
     return (this.kinds[name] = { mesh, half, name });
   }
 
-  glassMat(tintc) {
-    if (this._glass && !tintc) return this._glass;
-    const m = this.level === 0 ? new THREE.MeshBasicMaterial({ color: 0x9fb8c0, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide })
-      : this.surf.custom({ color: tintc || 0x8fa8a8, roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 2 }, 'glass', sh => {
-        Object.assign(sh.uniforms, { fxAmb: this.fx.env.u.fxAmb, fxGlow: this.fx.env.u.fxGlow });
+  glassMat() {
+    if (this._glass) return this._glass;
+    let m;
+    if (this.level === 0) { m = new THREE.MeshBasicMaterial({ color: 0x9fb8c0, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }); this.surf.own.add(m); }
+    else {
+      const E = this.fx.env.u;
+      m = this.surf.custom({ color: 0x808080, roughness: 0.05, metalness: 0, transparent: true, side: THREE.DoubleSide, depthWrite: false, forceSinglePass: true,
+        blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, 'glass', sh => {
+        Object.assign(sh.uniforms, { fxAmb: E.fxAmb, fxGlow: E.fxGlow });
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float fxEdge; varying float vFxEdge;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFxEdge = fxEdge;');
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFxEdge; uniform vec3 fxAmb; uniform float fxGlow;')
+        sh.fragmentShader = '#define G_FOG_ADD\n' + sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFxEdge; uniform vec3 fxAmb; uniform float fxGlow;')
           .replace('#include <opaque_fragment>', `
-{ float fr = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
-  vec3 sp = totalSpecular; float l = dot(sp, vec3(0.33));
-  // broken edges carry the green of thick glass and catch every light
-  vec3 edgeC = vec3(0.45, 0.75, 0.68) * (fxAmb * 2.5 + 0.06 * fxGlow) + sp;
-  outgoingLight = mix(outgoingLight + sp * 1.5 + fxAmb * 0.25, edgeC, vFxEdge);
-  diffuseColor.a = clamp(mix(0.16 + fr * 0.6 + l, 0.85, vFxEdge), 0.0, 1.0); }
-#include <opaque_fragment>`);
+{ float fr = pow(1.0 - saturate(dot(normal, geometryViewDir)), 4.0);
+  vec3 irr = totalDiffuse / max(diffuseColor.rgb, vec3(0.004));
+  vec3 sp = min(totalSpecular, vec3(20.0)) * 2.0;
+  // broken edges carry the green of thick glass and pipe light along the shard
+  vec3 edgeC = vec3(0.42, 0.72, 0.66) * (min(irr, vec3(2.0)) * 0.5 + fxAmb * 1.2 + 0.04 * fxGlow);
+  vec3 faceC = vec3(0.5, 0.6, 0.6) * (min(irr, vec3(2.0)) * 0.03 + 0.008 * fxGlow);
+  float a = clamp(mix(0.06 + fr * 0.6, 0.45, vFxEdge), 0.0, 1.0);
+  gl_FragColor = vec4(sp * (1.0 + fr) + mix(faceC, edgeC, vFxEdge), a); }`);
       });
-    if (this.level === 0) this.surf.own.add(m);
-    if (!tintc) this._glass = m;
-    return m;
+    }
+    return (this._glass = m);
   }
 
   body(kind, hx, hy, hz) {
@@ -104,27 +126,38 @@ export class Debris {
   }
 
   // fx.debris({ pos, count, kind, size, vel, spread })
-  spawn(o = {}) {
-    const { rand } = this.fx, kind = MATTER[o.kind] ? o.kind : 'stone', M = MATTER[kind], K = this.kind(kind);
+  spawn(o = {}, asked = false) {
+    const { rand } = this.fx, kind = kindOf(o.kind) || 'stone', M = MATTER[kind], K = this.kind(kind);
     const p = vec(o.pos, [0, 0, 0], [0, 0, 0]);
     const want = num(o.count, 10);
     const count = clamp(Math.round(want * Math.min(1, 0.35 + this.budget / 90)), want > 0 ? 1 : 0, Math.ceil(this.budget * 0.75));
-    const size = Array.isArray(o.size) ? Math.max(...o.size) : num(o.size, M.size);
-    const spread = num(o.spread, 0.3 + size);
-    let v, sp;
+    const size = Math.max(0.01, Array.isArray(o.size) ? Math.max(...o.size) : num(o.size, M.size));
+    const spread = Math.max(num(o.spread, 0.3 + size), size > 0.5 ? size * 2 : 0);
+    let v, sp, drop = false;
     if (typeof o.vel === 'number') { v = [0, o.vel * 0.6, 0]; sp = o.vel * 0.6; }
     else if (o.vel) { v = vec(o.vel, [0, 0, 0], [0, 0, 0]); sp = Math.max(1, Math.hypot(...v) * 0.35); }
-    else { v = [0, this.T.debrisSpeedMs * 0.7, 0]; sp = this.T.debrisSpeedMs * 0.6; }
+    else {
+      const k = clamp(Math.sqrt(size / 0.25), 0.7, 2.5);
+      v = [0, this.T.debrisSpeedMs * 0.5 * k, 0]; sp = this.T.debrisSpeedMs * 0.6 * k;
+      if (asked) {
+        const out = this.fx.unbury?.(p, this.fx.camPos, 1);
+        if (out) { p[0] = out.p[0]; p[2] = out.p[2]; v[0] = out.n[0] * 3; v[2] = out.n[2] * 3; }
+        else if (size >= 0.4 && p[1] - this.fx.groundAt(p[0], p[2], p[1]) > 5) { v[1] = 0; sp *= 0.6; drop = true; } // let fall from overhead
+        this.fx.debrisFx?.(p, kind, size, count, spread);
+      }
+    }
     const base = Math.max(...K.half) * 2, out = [];
     const tintc = o.color !== undefined ? _c.set(o.color).toArray() : [1, 1, 1];
     for (let i = 0; i < count; i++) {
-      const s = (size / base) * (i === 0 ? 1 : 0.45 + rand() * 0.75);
+      const s = (size / base) * (i === 0 ? 1 : size > 0.4 ? 0.3 + rand() ** 1.5 * 0.9 : 0.45 + rand() * 0.75);
       const sx = s * rand.range(0.7, 1.2), sy = s * rand.range(0.8, 1.2), sz = s * rand.range(0.8, 1.2);
       const b = this.body(kind, K.half[0] * sx, K.half[1] * sy, K.half[2] * sz);
       _q.setFromEuler(new THREE.Euler(rand() * 6.28, rand() * 6.28, rand() * 6.28));
       b.qx = _q.x; b.qy = _q.y; b.qz = _q.z; b.qw = _q.w;
       const d = rand.ball();
-      this.world.place(b, p[0] + d[0] * spread * 0.5, p[1] + Math.abs(d[1]) * spread * 0.5 + b.rad, p[2] + d[2] * spread * 0.5);
+      const r = spread * (drop ? 1 : 0.5) * Math.cbrt(rand());
+      if (drop) b.delay = rand() * 0.7;
+      this.world.place(b, p[0] + d[0] * r, Math.max(p[1] + d[1] * r, asked ? Math.min(p[1], this.fx.groundAt(p[0], p[2], p[1])) + b.rad : p[1] + Math.abs(d[1]) * r + b.rad), p[2] + d[2] * r);
       const k = rand.range(0.5, 1.2);
       b.vx = v[0] * k + d[0] * sp; b.vy = v[1] * k + (d[1] * 0.6 + 0.4) * sp; b.vz = v[2] * k + d[2] * sp;
       const w = 10 * M.spin * clamp(0.2 / size, 0.4, 2); b.wx = rand.s(w); b.wy = rand.s(w); b.wz = rand.s(w);
@@ -155,14 +188,16 @@ export class Debris {
     const obj = objOf(target); if (!obj) return NONE;
     const { rand } = this.fx;
     obj.updateWorldMatrix(true, true);
-    const kind = MATTER[o.kind] ? o.kind : o.kind === 'glassDust' || o.kind === 'dust' ? 'glass' : guessKind(obj);
+    const kind = kindOf(o.kind) || (o.kind === 'glassDust' || o.kind === 'dust' ? 'glass' : guessKind(obj));
     // frame of the object: its own rotation, measured in metres
     obj.matrixWorld.decompose(_p, _q, _s);
     const rot = _q.clone(), inv = new THREE.Matrix4().makeRotationFromQuaternion(rot.clone().invert());
     const box = new THREE.Box3(), meshes = [];
-    let tris = 0;
+    let tris = 0, spill = false;
     obj.traverseVisible(c => {
-      if (!c.isMesh || !c.geometry?.attributes.position || c.userData.fx) return;
+      if (!c.isMesh || !c.geometry?.attributes.position || skip(c)) return;
+      if (isWater(c)) { spill = true; return; }
+      if (c.isInstancedMesh || c.isBatchedMesh) { if (!c.boundingBox) c.computeBoundingBox?.(); if (c.boundingBox) box.union(c.boundingBox.clone().applyMatrix4(_m.multiplyMatrices(inv, c.matrixWorld))); return; }
       const g = c.geometry; if (!g.boundingBox) g.computeBoundingBox();
       _m.multiplyMatrices(inv, c.matrixWorld);
       const bb = g.boundingBox.clone().applyMatrix4(_m); box.union(bb);
@@ -171,7 +206,12 @@ export class Debris {
     });
     const handle = { obj: null, alive: true, kind, pieces: 0, set() { return handle; }, stop: () => this.drop(handle), remove: () => this.drop(handle) };
     obj.removeFromParent();
-    if (!meshes.length || box.isEmpty()) { handle.alive = false; return handle; }
+    if (box.isEmpty()) { handle.alive = false; return handle; }
+    if (!meshes.length) { // nothing that can be cut: stand in with loose pieces
+      const c = box.getCenter(new THREE.Vector3()).applyQuaternion(rot), s = box.getSize(new THREE.Vector3());
+      handle.pieces = this.spawn({ pos: c.toArray(), kind, count: 16, size: clamp(Math.max(s.x, s.y, s.z) * 0.15, 0.05, 1.5), spread: Math.max(s.x, s.z) });
+      handle.alive = false; return handle;
+    }
     handle.bodies = [];
     const size = box.getSize(new THREE.Vector3()), cl = box.getCenter(new THREE.Vector3());
     const centre = cl.clone().applyQuaternion(rot);
@@ -189,15 +229,16 @@ export class Debris {
       if (ext[thin] > ext[order[1]] * 0.5) dir = norm([toC[0], 0.2, toC[2]]);
     }
     if (nrm[0] * dir[0] + nrm[1] * dir[1] + nrm[2] * dir[2] < 0) nrm = nrm.map(v => -v);
-    // force: about 1 is a firm blow; larger numbers read as a speed in m/s
-    let force = num(o.force, 1); const speed = force <= 3 ? force * this.T.shatterSpeedMs : force;
+    // force: about 1 is a firm blow; each further point adds less. Small things move less, large ones more.
+    const force = Math.max(0, num(o.force, 1)), bulk = clamp(Math.sqrt(Math.max(size.x, size.y, size.z) / 1.5), 0.45, 2);
+    const speed = num(o.speed, this.T.shatterSpeedMs * (force <= 1 ? force : 1 + Math.log(force) * 0.8) * bulk);
 
     const maxDim = ext[order[2]], flat = ext[thin] < Math.max(0.35, ext[order[1]] * 0.3) || (kind === 'brick' && ext[thin] < 0.8);
     const areaM = ext[order[1]] * ext[order[2]];
     const share = clamp(this.budget * (kind === 'glass' ? 0.9 : 0.7), 6, 100);
     const perM = { glass: 40, brick: 60, wood: 14, stone: 16, metal: 8 }[kind];
     const n = Math.round(clamp(o.count ?? areaM * perM + 6, 5, o.count ? this.budget : share));
-    const ctx = { kind, P, C, dir, nrm, speed, n, handle, o, R: Math.max(0.2, maxDim * 0.6), gscale: num(o.gravity, 1) };
+    const ctx = { kind, P, C, dir, nrm, speed, n, handle, o, R: Math.max(0.2, maxDim * 0.6), gscale: num(o.gravity, 1), spill: spill && kind === 'glass' };
 
     if (kind === 'glass' && (o.dust || o.kind === 'glassDust' || o.kind === 'dust')) {
       this.fx.glassCurtain(C, axisW(order[2]), axisW(order[1]), ext[order[2]], ext[order[1]], dir);
@@ -206,6 +247,7 @@ export class Debris {
 
     const main = meshes.slice().sort((a, b) => vol(b.bb) - vol(a.bb))[0];
     let mat = main.mat, frame = false;
+    const custom = !this.surf.libId(mat) && Object.keys(main.c.geometry.attributes).some(k => !PLAIN.has(k));
     if (kind === 'glass') {
       const gl = meshes.find(isGlass);
       mat = this.glassMat();
@@ -214,6 +256,9 @@ export class Debris {
         const gb = new THREE.Box3(); for (const m of meshes) if (isGlass(m)) gb.union(m.bb);
         const gs = gb.getSize(new THREE.Vector3()).toArray().sort((a, b) => a - b);
         if (gs[0] < gs[1] * 0.3 || o.pane) { box.copy(gb); frame = true; }
+        else if (tris < 30000) { // a vessel: only its glass flies, whatever it held is gone
+          this.cut(meshes.filter(isGlass), ctx, rot, mat); this.after(ctx, ext, nrm); return handle;
+        }
       }
       if (gl && frame) {
         // the frame stays standing, emptied
@@ -221,11 +266,14 @@ export class Debris {
         this.group.add(obj); obj.matrix.copy(obj.matrixWorld); obj.matrix.decompose(obj.position, obj.quaternion, obj.scale);
         handle.obj = obj; this.frames.push(handle);
       }
-    } else if (!mat || mat.isShaderMaterial) mat = this.surf.lib(MATTER[kind].mat);
-    else if (mat.map && !this.isLib(mat) && kind !== 'brick' && !isBoxy(main) && tris < 30000 && !main.c.isSkinnedMesh && !(flat && kind === 'wood')) {
+    } else if (mat?.map && !this.surf.libId(mat) && meshes.length === 1 && main.n <= 12 && ext[thin] < 0.02 && kind !== 'brick') {
+      // a painted sheet: torn into ragged pieces that keep their picture, falling toward the viewer
+      ctx.paper = true; ctx.speed = Math.min(speed, 1.5); ctx.dir = dir.map(v => -v);
+      this.cut(meshes, ctx, rot); this.after(ctx, ext, nrm); return handle;
+    } else if ((custom || mat?.map || mat?.vertexColors || Array.isArray(main.c.material)) && !this.surf.libId(mat) && kind !== 'brick' && (custom || !isBoxy(main)) && tris < 60000 && !main.c.isSkinnedMesh) {
       // atlas-mapped props keep their own surface: cut the mesh itself
       this.cut(meshes, ctx, rot); this.after(ctx, ext, nrm); return handle;
-    }
+    } else { ctx.src = mat; mat = this.surf.fragment(mat, MATTER[kind].mat); }
 
     const sz = box.getSize(new THREE.Vector3()), e2 = [sz.x, sz.y, sz.z], c2 = box.getCenter(new THREE.Vector3());
     const ord = [0, 1, 2].sort((a, b) => e2[a] - e2[b]);
@@ -234,7 +282,7 @@ export class Debris {
       let ia = ord[2], ib = ord[1]; const ic = ord[0];
       if (ia === 1) [ia, ib] = [ib, ia];
       this.slab(ctx, { w: e2[ia], h: e2[ib], th: Math.max(e2[ic], kind === 'glass' ? 0.006 : 0.02), ia, ib, ic, c: c2, rot, mat });
-    } else if (meshes.length >= 4 && kind !== 'glass' && kind !== 'brick') {
+    } else if (meshes.length >= 4 && kind !== 'glass' && kind !== 'brick' && !(kind === 'wood' && vol(main.bb) > 0.5 * meshes.reduce((s, m) => s + vol(m.bb), 0) && maxDim > 3)) {
       this.parts(meshes, ctx);
     } else if (kind === 'glass' || (tris > 200 && tris < 30000 && kind !== 'brick' && !main.c.isSkinnedMesh && meshes.length < 12 && vol(main.bb) > 0 && !isBoxy(main))) {
       if (tris >= 12 && tris < 30000) this.cut(meshes, ctx, rot, kind === 'glass' ? mat : null);
@@ -243,7 +291,6 @@ export class Debris {
     this.after(ctx, ext, nrm);
     return handle;
   }
-  isLib(m) { return !!(m.userData?.lib || m.userData?.id || /^lib_/.test(m.name || '')) || this.fx.isLibMat?.(m); }
 
   after(ctx, ext, nrm) {
     ctx.handle.pieces = ctx.handle.bodies.length;
@@ -259,7 +306,7 @@ export class Debris {
     const w = (2 + 9 * f) * M.spin * clamp(speed / 5, 0.3, 2);
     b.wx = rand.s(w); b.wy = rand.s(w); b.wz = rand.s(w);
     // pieces far from the blow let go a moment later
-    b.delay = ctx.kind === 'glass' ? d * 0.03 * delayK : Math.max(0, d - R * 0.3) * 0.12 * delayK * rand.range(0.6, 1.4);
+    b.delay = ctx.kind === 'glass' ? Math.min(0.2, d * 0.03 * delayK) : Math.min(0.6, Math.max(0, d - R * 0.3) * 0.12 * delayK * rand.range(0.6, 1.4));
     if (speed < 0.5) b.delay = rand() * 0.3 + Math.max(0, 1 - (b.y - P[1] + R) / (2 * R)) * 0.2;
     b.gscale = ctx.gscale;
     if (ctx.o.life) b.rest = ctx.o.life;
@@ -277,14 +324,16 @@ export class Debris {
     let o = 0;
     for (const p of pieces) {
       p.start = o; p.n = p.soup.count; lp.set(p.soup.p, o * 3); ln.set(p.soup.n, o * 3); uv.set(p.soup.uv, o * 2); edge.set(p.soup.e, o);
+      if (INNER[kind] && !p.raw) paint(g.attributes.color.array, o, p.soup, INNER[kind], 0.85 + this.fx.rand() * 0.25);
       o += p.n; p.soup = null; p.batch = B;
     }
     if (kind === 'glass') g.setAttribute('fxEdge', new THREE.BufferAttribute(edge, 1));
     const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.name = 'fxShards'; mesh.userData.fx = true;
-    mesh.castShadow = kind !== 'glass' && this.level >= 2; mesh.receiveShadow = this.level >= 1;
+    this.surf.shadows(mesh, kind !== 'glass');
     if (kind === 'glass') mesh.renderOrder = 5;
     B.mesh = mesh; this.group.add(mesh); this.batches.push(B);
     this.skin(B, 1);
+    return B;
   }
 
   slab(ctx, { w, h, th, ia, ib, ic, c, rot, mat }) {
@@ -373,54 +422,79 @@ export class Debris {
     this.world.place(body, x, y, z); body.user = { soup: S, body }; pieces.push(body.user); this.launch(body, ctx);
   }
 
-  // Cut the real surface into patches, each keeping its own texture.
+  // Cut the real surface into patches, each keeping its own texture and vertex data.
   cut(meshes, ctx, rot, override) {
     const { rand } = this.fx;
     const byMat = new Map();
     for (const m of meshes) { if (m.c.isInstancedMesh || m.c.isSkinnedMesh) continue; const k = override || m.mat; if (!byMat.has(k)) byMat.set(k, []); byMat.get(k).push(m); }
     const totalA = meshes.reduce((s, m) => s + vol(m.bb), 0) || 1;
-    let groups = [...byMat.entries()].map(([mat, ms]) => ({ mat, ms, w: ms.reduce((s, m) => s + vol(m.bb), 0) / totalA })).sort((a, b) => b.w - a.w).slice(0, 6);
+    const groups = [...byMat.entries()].map(([mat, ms]) => ({ mat, ms, w: ms.reduce((s, m) => s + vol(m.bb), 0) / totalA })).sort((a, b) => b.w - a.w).slice(0, 6);
     for (const G of groups) {
-      // gather triangles in world space
-      const P = [], N = [], UV = [];
+      // extra attributes (colour and whatever a custom material reads) ride along per vertex
+      const extra = override ? [] : Object.keys(G.ms[0].c.geometry.attributes).filter(k => !['position', 'normal', 'uv', 'skinIndex', 'skinWeight'].includes(k) && G.ms.every(m => m.c.geometry.attributes[k]?.itemSize === G.ms[0].c.geometry.attributes[k].itemSize));
+      const sizes = extra.map(k => G.ms[0].c.geometry.attributes[k].itemSize), W = 8 + sizes.reduce((a, b) => a + b, 0);
+      let T = [];
       const nm = new THREE.Matrix3(), v = new THREE.Vector3();
       for (const m of G.ms) {
-        const g = m.c.geometry, pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv, idx = g.index;
+        const g = m.c.geometry, pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv, idx = g.index, xa = extra.map(k => g.attributes[k]);
         nm.getNormalMatrix(m.c.matrixWorld);
         const cnt = idx ? idx.count : pa.count;
-        for (let i = 0; i < cnt; i++) {
-          const j = idx ? idx.getX(i) : i;
-          v.fromBufferAttribute(pa, j).applyMatrix4(m.c.matrixWorld); P.push(v.x, v.y, v.z);
-          if (na) { v.fromBufferAttribute(na, j).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); } else N.push(0, 1, 0);
-          if (ua) UV.push(ua.getX(j), ua.getY(j)); else UV.push(0, 0);
+        for (let i = 0; i + 2 < cnt; i += 3) {
+          const t = [];
+          for (let q = 0; q < 3; q++) {
+            const j = idx ? idx.getX(i + q) : i + q, o = new Float32Array(W);
+            v.fromBufferAttribute(pa, j).applyMatrix4(m.c.matrixWorld); o[0] = v.x; o[1] = v.y; o[2] = v.z;
+            if (na) { v.fromBufferAttribute(na, j).applyMatrix3(nm).normalize(); o[3] = v.x; o[4] = v.y; o[5] = v.z; } else o[4] = 1;
+            if (ua) { o[6] = ua.getX(j); o[7] = ua.getY(j); }
+            let at = 8; for (let e = 0; e < xa.length; e++) for (let c = 0; c < sizes[e]; c++) o[at++] = xa[e].getComponent(j, c);
+            t.push(o);
+          }
+          T.push(t);
         }
       }
-      let T = subdivide(P, N, UV, Math.max(0.03, ctx.R / Math.sqrt(ctx.n) * 0.9), this.level >= 2 ? 6000 : 2500);
-      const nt = T.p.length / 9; if (!nt) continue;
-      const k = clamp(Math.round(ctx.n * G.w), 2, Math.max(2, nt));
-      const cen = i => [(T.p[i * 9] + T.p[i * 9 + 3] + T.p[i * 9 + 6]) / 3, (T.p[i * 9 + 1] + T.p[i * 9 + 4] + T.p[i * 9 + 7]) / 3, (T.p[i * 9 + 2] + T.p[i * 9 + 5] + T.p[i * 9 + 8]) / 3];
-      const seeds = Array.from({ length: k }, () => cen(rand.int(nt)));
-      const cells = seeds.map(() => ({ s: new Soup(), lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }));
-      const stretch = ctx.kind === 'wood' ? [0.35, 1.5, 1.5] : [1, 1, 1];
-      for (let i = 0; i < nt; i++) {
-        const c = cen(i); let best = 0, bd = 1e18;
+      const cap = this.level >= 2 ? 6000 : 2500;
+      if (T.length > cap * 2) { const st = Math.ceil(T.length / (cap * 2)); T = T.filter((_, i) => i % st === 0); }
+      T = subdivide(T, Math.max(0.02, ctx.R / Math.sqrt(ctx.n) * (ctx.paper ? 0.5 : 0.9)), cap);
+      const nt = T.length; if (!nt) continue;
+      const k = clamp(Math.round(ctx.n * G.w * (override ? 1.5 : 1)), 2, Math.max(2, nt));
+      const cen = t => [(t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][1] + t[1][1] + t[2][1]) / 3, (t[0][2] + t[1][2] + t[2][2]) / 3];
+      const seeds = Array.from({ length: k }, () => cen(T[rand.int(nt)]));
+      const cells = seeds.map(() => ({ s: new Soup(), x: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }));
+      const stretch = ctx.kind === 'wood' && !ctx.paper ? [1.4, 0.4, 1.4] : [1, 1, 1];
+      for (const t of T) {
+        const c = cen(t); let best = 0, bd = 1e18;
         for (let s = 0; s < k; s++) { const d = ((c[0] - seeds[s][0]) * stretch[0]) ** 2 + ((c[1] - seeds[s][1]) * stretch[1]) ** 2 + ((c[2] - seeds[s][2]) * stretch[2]) ** 2; if (d < bd) { bd = d; best = s; } }
         const C = cells[best];
-        for (let j = 0; j < 9; j++) { const val = T.p[i * 9 + j], a = j % 3; C.s.p.push(val); C.s.n.push(T.n[i * 9 + j]); if (val < C.lo[a]) C.lo[a] = val; if (val > C.hi[a]) C.hi[a] = val; }
-        for (let j = 0; j < 6; j++) C.s.uv.push(T.uv[i * 6 + j]);
-        C.s.e.push(0, 0, 0);
+        for (const o of t) {
+          for (let a = 0; a < 3; a++) { const val = o[a]; C.s.p.push(val); C.s.n.push(o[3 + a]); if (val < C.lo[a]) C.lo[a] = val; if (val > C.hi[a]) C.hi[a] = val; }
+          C.s.uv.push(o[6], o[7]); C.s.e.push(0);
+          if (W > 8) C.x.push(o);
+        }
       }
       const pieces = [];
       for (const C of cells) {
         if (!C.s.count) continue;
         const c = [0, 1, 2].map(a => (C.lo[a] + C.hi[a]) / 2), h = [0, 1, 2].map(a => Math.max(0.006, (C.hi[a] - C.lo[a]) / 2));
         const S = C.s; for (let i = 0; i < S.p.length; i++) S.p[i] -= c[i % 3];
-        if (!override) thicken(S, clamp(Math.min(...h) * 0.5 + 0.01, 0.008, 0.05));
-        else for (let i = 0; i < S.e.length; i++) S.e[i] = 0.25;
+        if (override) for (let i = 0; i < S.e.length; i++) S.e[i] = 0.06;
+        else if (!ctx.paper) {
+          const src = thicken(S, clamp(Math.min(...h) * 0.5 + 0.01, 0.008, 0.05 * Math.max(1, ctx.R)));
+          if (W > 8 && src) for (const i of src) C.x.push(C.x[i]);
+        }
         const b = this.body(ctx.kind, h[0] * 0.8, h[1] * 0.8, h[2] * 0.8);
-        this.world.place(b, c[0], c[1], c[2]); b.user = { soup: S, body: b }; pieces.push(b.user); this.launch(b, ctx);
+        this.world.place(b, c[0], c[1], c[2]); b.user = { soup: S, body: b, raw: true, x: W > 8 ? C.x : null }; pieces.push(b.user); this.launch(b, ctx);
+        if (ctx.paper) { b.drag = 2.2; b.adrag = 1.5; b.delay = rand() * 0.35; b.wx *= 0.4; b.wy *= 0.4; b.wz *= 0.4; }
       }
-      this.batch(G.mat, pieces, override ? 'glass' : ctx.kind === 'glass' ? 'stone' : ctx.kind);
+      const B = this.batch(override || (G.mat?.isShaderMaterial || !G.mat ? this.surf.lib(MATTER[ctx.kind].mat) : G.mat), pieces, override ? 'glass' : ctx.kind === 'glass' ? 'stone' : ctx.kind);
+      if (B && W > 8) {
+        let at = 8;
+        extra.forEach((name, e) => {
+          const n = sizes[e], arr = new Float32Array(B.g.attributes.position.count * n); let o = 0;
+          for (const p of B.pieces) for (const x of p.x) for (let c = 0; c < n; c++) arr[o++] = x[at + c];
+          B.g.setAttribute(name, new THREE.BufferAttribute(arr, n)); at += n;
+        });
+      }
+      for (const p of pieces) p.x = null;
     }
   }
 
@@ -469,6 +543,7 @@ export class Debris {
         if (b.fade >= 1) { this.evict(b); b.on = false; b.owner = null; continue; }
       }
       const u = b.user;
+      if (dt > 0 && b.rad > 0.18 && !b.sleep && !b.touch && b.age < 4 && this.level > 0 && (b.kind === 'stone' || b.kind === 'brick') && this.fx.rand() < dt * this.T.debrisTrailPerS * this.fx.pk) this.fx.debrisTrail?.(b);
       if (u.batch) { if (!b.sleep || b.fade > 0 || !u.drawn) u.batch.dirty = true; continue; }
       _p.set(b.px + (b.x - b.px) * a, b.py + (b.y - b.py) * a, b.pz + (b.z - b.pz) * a);
       _q.set(b.pqx, b.pqy, b.pqz, b.pqw); _q2.set(b.qx, b.qy, b.qz, b.qw); _q.slerp(_q2, a);
@@ -516,39 +591,41 @@ export class Debris {
     for (const b of this.world.bodies) { if (b.owner) { b.owner.alive = false; b.owner = null; } }
     for (const h of this.frames) { h.obj?.removeFromParent(); h.obj = null; }
     this.frames.length = 0; this.batches.length = 0; this.chunks.length = 0; this.world.clear();
-    for (const k in this.kinds) { this.kinds[k].mesh.count = 0; this.kinds[k].mesh.visible = false; }
+    for (const k in this.kinds) { this.kinds[k].mesh.count = 0; this.kinds[k].mesh.visible = false; this.kinds[k].stale = true; }
   }
   dispose() { this.clear(); for (const k in this.kinds) { const m = this.kinds[k].mesh; m.geometry.dispose(); m.dispose(); } this.group.removeFromParent(); }
 }
 
+// Freshly broken faces: paler stone, raw wood.
+const INNER = { brick: [1.25, 1.1, 1.0], stone: [1.2, 1.18, 1.15], wood: [1.7, 1.5, 1.2], metal: [1.3, 1.3, 1.3] };
 const vol = bb => { const x = bb.max.x - bb.min.x, y = bb.max.y - bb.min.y, z = bb.max.z - bb.min.z; return x * y + y * z + x * z + 1e-6; };
-const isGlass = m => !!m.mat && (m.mat.transparent || m.mat.transmission > 0.3 || /glass/i.test(`${m.mat.name} ${m.c.name} ${m.mat.userData?.id || ''}`));
-const isBoxy = m => m.n <= 12 || /Box/.test(m.c.geometry.type) || m.c.userData.box;
+const isGlass = m => !!m.mat && !m.mat.userData?.decal && ((m.mat.transparent && !m.mat.map) || m.mat.transmission > 0.3 || /glass|prop_mirror/i.test(`${m.mat.name} ${m.c.name} ${m.mat.userData?.gfx || ''}`));
+const isBoxy = m => m.n <= 12 || /Box/.test(m.c.geometry.type) || m.c.userData.box || (m.c.geometry.userData?.cached && m.n <= 400);
 
 function swapYZ(T, S) { // prism plane xy -> xz, keeping the winding
   for (let i = 0; i < T.p.length; i += 3) { S.p.push(T.p[i], T.p[i + 2], -T.p[i + 1]); S.n.push(T.n[i], T.n[i + 2], -T.n[i + 1]); }
   S.uv.push(...T.uv); S.e.push(...T.e);
 }
 
+const PLAIN = new Set(['position', 'normal', 'uv', 'uv1', 'uv2', 'color', 'tangent', 'skinIndex', 'skinWeight', 'edge', 'surf']);
+
 // Split long triangles so that patches have something to be cut from.
-function subdivide(P, N, UV, maxLen, cap) {
-  let tris = [];
-  for (let i = 0; i < P.length / 9; i++) tris.push([0, 1, 2].map(k => [P[i * 9 + k * 3], P[i * 9 + k * 3 + 1], P[i * 9 + k * 3 + 2], N[i * 9 + k * 3], N[i * 9 + k * 3 + 1], N[i * 9 + k * 3 + 2], UV[i * 6 + k * 2], UV[i * 6 + k * 2 + 1]]));
+function subdivide(tris, maxLen, cap) {
   const out = [], L = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  let total = tris.length;
   while (tris.length) {
     const t = tris.pop();
     const l = [L(t[0], t[1]), L(t[1], t[2]), L(t[2], t[0])], i = l[0] > l[1] ? (l[0] > l[2] ? 0 : 2) : (l[1] > l[2] ? 1 : 2);
-    if (l[i] > maxLen && out.length + tris.length < cap) {
-      const a = t[i], b = t[(i + 1) % 3], c = t[(i + 2) % 3], m = a.map((v, k) => (v + b[k]) / 2);
-      tris.push([a, m, c], [m, b, c]);
+    if (l[i] > maxLen && total < cap) {
+      const a = t[i], b = t[(i + 1) % 3], c = t[(i + 2) % 3], m = new Float32Array(a.length);
+      for (let k = 0; k < a.length; k++) m[k] = (a[k] + b[k]) / 2;
+      tris.push([a, m, c], [m, b, c]); total++;
     } else out.push(t);
   }
-  const r = { p: [], n: [], uv: [] };
-  for (const t of out) for (const v of t) { r.p.push(v[0], v[1], v[2]); r.n.push(v[3], v[4], v[5]); r.uv.push(v[6], v[7]); }
-  return r;
+  return out;
 }
 
-// Give an open patch a back and a rim so that it reads as solid.
+// Give an open patch a back and a rim so that it reads as solid. Returns the source vertex of each added one.
 function thicken(S, t) {
   const n = S.p.length, key = i => `${Math.round(S.p[i] * 500)},${Math.round(S.p[i + 1] * 500)},${Math.round(S.p[i + 2] * 500)}`;
   const edges = new Map();
@@ -556,10 +633,15 @@ function thicken(S, t) {
     const a = i + k * 3, b = i + ((k + 1) % 3) * 3, ka = key(a), kb = key(b);
     if (edges.has(kb + '|' + ka)) edges.delete(kb + '|' + ka); else edges.set(ka + '|' + kb, [a, b]);
   }
-  if (!edges.size) return;
+  if (!edges.size) return null;
   const back = i => [S.p[i] - S.n[i] * t, S.p[i + 1] - S.n[i + 1] * t, S.p[i + 2] - S.n[i + 2] * t];
   const fr = i => [S.p[i], S.p[i + 1], S.p[i + 2]], uv = i => [S.uv[(i / 3) * 2], S.uv[(i / 3) * 2 + 1]];
-  const rim = [...edges.values()].map(([a, b]) => [fr(a), back(a), back(b), fr(b), uv(a), uv(b)]);
-  for (let i = 0; i < n; i += 9) for (const k of [0, 2, 1]) { const j = i + k * 3; S.p.push(...back(j)); S.n.push(-S.n[j], -S.n[j + 1], -S.n[j + 2]); S.uv.push(...uv(j)); S.e.push(1); }
-  for (const [a, b, c, d, ua, ub] of rim) S.quad(a, b, c, d, ua, ua, ub, ub, 1);
+  const rim = [...edges.values()].map(([a, b]) => [fr(a), back(a), back(b), fr(b), uv(a), uv(b), a / 3, b / 3]);
+  const src = [];
+  for (let i = 0; i < n; i += 9) for (const k of [0, 2, 1]) { const j = i + k * 3; S.p.push(...back(j)); S.n.push(-S.n[j], -S.n[j + 1], -S.n[j + 2]); S.uv.push(...uv(j)); S.e.push(1); src.push(j / 3); }
+  for (const [a, b, c, d, ua, ub, ia, ib] of rim) {
+    let m = S.count; S.tri(a, b, c, ua, ua, ub, 1); if (S.count > m) src.push(ia, ia, ib);
+    m = S.count; S.tri(a, c, d, ua, ub, ub, 1); if (S.count > m) src.push(ia, ib, ib);
+  }
+  return src;
 }

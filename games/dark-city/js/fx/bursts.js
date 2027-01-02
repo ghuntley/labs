@@ -5,7 +5,18 @@ import { PALETTE, MATTER } from './tuning.js';
 import { basis, norm, mixc, clamp } from './util.js';
 
 const UP = [0, 1, 0];
-const near = e => e.p[1] - e.floor < 1.2 * Math.max(1, e.s);
+const near = e => e.p[1] - e.floor < 2.2 * Math.max(1, e.s);
+// Where matter flies when nobody says: out of a wall, or loosely up and toward the viewer.
+function outward(fx, e) {
+  if (e.hasDir) return e.d;
+  if (e.hasN) return e.n;
+  if (e.buried) return norm([e.buried.n[0], 0.4, e.buried.n[2]]);
+  if (e.p[1] - e.floor < 0.3) return UP;
+  const t = norm([fx.camPos[0] - e.p[0], 0, fx.camPos[2] - e.p[2]], [0, 0, 1]);
+  return norm([t[0] * 0.6, 0.9, t[2] * 0.6]);
+}
+const onWall = e => e.hasN && Math.abs(e.n[1]) < 0.6;
+const big = s => (s > 1 ? 1 + (s - 1) * 0.6 : s); // very large scales grow more gently
 
 // A front of pressure sent from p to e.to; calls `arrive` there.
 function travel(fx, e, c, arrive, { r = 0.5, speed = fx.T.travelMs } = {}) {
@@ -13,19 +24,21 @@ function travel(fx, e, c, arrive, { r = 0.5, speed = fx.T.travelMs } = {}) {
   const [x, y, z] = e.p, dx = e.to[0] - x, dy = e.to[1] - y, dz = e.to[2] - z, L = Math.hypot(dx, dy, dz);
   if (L < 0.05) return arrive(e);
   const d = [dx / L, dy / L, dz / L], t = clamp(L / speed, 0.08, 0.8), v = [dx / t, dy / t, dz / t], K = fx.K;
-  K.wave(D.SWELL, e.p, r * e.s, t, { v, c, k: 0.5, bend: 0.08, r1: r * e.s * 1.6, fin: 0.05 });
-  const steps = clamp(Math.round(L / 0.8), 2, 8);
+  K.wave(D.SWELL, e.p, r * e.s * 1.3, t * 1.15, { v, c, k: 1.5, bend: 0.14, r1: r * e.s * 1.8, fin: 0.05 });
+  const head = K.glow(x, y, z, r * e.s * 1.2, t, c, 0.7); vel(head, ...v); head.fout = 0.1;
+  const tail = K.spark(x, y, z, v[0], v[1], v[2], t, c, 0.12 * e.s, 0.8); tint(tail, c, 0.8); tail.grav = tail.drag = 0; tail.aspect = 0.06; tail.fout = 0.1;
+  const steps = clamp(Math.round(L / 1.2), 2, 6);
   for (let i = 0; i < steps; i++) {
     const f = i / steps, q = [x + dx * f, y + dy * f, z + dz * f];
-    K.wave(D.PULSE, q, r * e.s * (0.8 + f), 0.45, { n: d, c, k: 0.25, bend: 0.06, delay: f * t });
+    K.wave(D.PULSE, q, r * e.s * (0.9 + f), 0.4, { c, k: 0.3, bend: 0.08, delay: f * t, v: v.map(x => x * 0.15) });
   }
   for (let i = 0, n = K.n(10); i < n; i++) {
     const m = K.mote(x, y, z, 0.04 * e.s, t * fx.rand.range(0.9, 1.3), c, 2.5);
     m.motion = M.HOME; m.m0 = x; m.m1 = y; m.m2 = z; m.cx = e.to[0]; m.cy = e.to[1]; m.cz = e.to[2]; m.m3 = 0.25 * e.s; m.hold = 1;
     const b = fx.rand.ball(); m.ax = b[0]; m.ay = b[1]; m.az = b[2];
   }
-  const floor = fx.groundAt(e.to[0], e.to[2], e.to[1] + 0.1);
-  fx.after(t, () => arrive({ ...e, p: e.to.slice(), d, hasDir: true, n: e.hasN ? e.n : d.map(v => -v), to: null, floor }));
+  const w0 = fx.waterAt(e.to[0], e.to[2]), g0 = fx.groundAt(e.to[0], e.to[2], e.to[1] + 0.1), floor = w0 && w0.y > g0 ? w0.y : g0;
+  fx.after(t, () => arrive({ ...e, p: e.to.slice(), d, hasDir: true, arrived: true, n: e.hasN ? e.n : d.map(v => -v), to: null, floor }));
 }
 
 function tuneWave(fx, e, kind, r, life, bend, c, k) {
@@ -38,7 +51,7 @@ function sparks(fx, e, count, speed, c = PALETTE.spark, spread = 0.9) {
   const { K, rand: R, T } = fx, [x, y, z] = e.p, d = e.hasDir ? e.d : e.n;
   for (let i = 0, n = K.n(count, 4); i < n; i++) {
     const v = K.cone(d, e.hasDir || e.hasN ? spread : 3), s = speed * R.range(0.3, 1.2) * Math.sqrt(e.s);
-    const p = K.spark(x, y, z, v[0] * s, v[1] * s + 1, v[2] * s, T.sparkLifeS * R.range(0.4, 1.5), c, 0.016 * Math.sqrt(e.s) * R.range(0.7, 1.4));
+    const p = K.spark(x, y, z, v[0] * s, v[1] * s + 1, v[2] * s, T.sparkLifeS * R.range(0.4, 1.5), c, 0.022 * Math.sqrt(e.s) * R.range(0.7, 1.4));
     p.floor = e.floor; p.bounce = 0.35;
     if (i % 5 === 0) { p.life *= 1.8; p.drag = 3; p.grav = 4; }
   }
@@ -66,27 +79,35 @@ export const BURSTS = {
   // ------------------------------------------------------------ tuning
   ripple(fx, e) {
     travel(fx, e, e.c || PALETTE.tune, e => {
-      const { T, K, rand: R } = fx, c = e.c || PALETTE.tune, r = T.rippleRadiusM * e.s;
-      tuneWave(fx, e, D.RIPPLE, r, T.rippleS, T.rippleBend, c, 0.35);
-      const w = tuneWave(fx, e, D.RIPPLE, r * 0.7, T.rippleS * 0.9, T.rippleBend * 0.6, c, 0.2); if (w) { w.t = -0.18; w.extra = 1; }
+      const { T, K, rand: R } = fx, c = e.c || PALETTE.tune, r = T.rippleRadiusM * e.s, L = T.rippleS * clamp(Math.sqrt(e.s), 0.8, 1.6);
+      if (e.wet && e.p[1] - e.floor < 0.3 && !e.hasN) { // a ripple laid on water belongs to the water
+        fx.waterRing(e.p, 1.2 * clamp(e.s, 0.6, 3)); fx.after(0.3, () => fx.waterRing(e.p, 0.7 * clamp(e.s, 0.6, 3)));
+        K.wave(D.RIPPLE, [e.p[0], e.floor + 0.03, e.p[2]], r * 0.8, L, { n: UP, c, k: 0.3, bend: T.rippleBend * 0.6 });
+        return;
+      }
+      tuneWave(fx, e, D.RIPPLE, r, L, T.rippleBend, c, 0.5);
+      const w = tuneWave(fx, e, D.RIPPLE, r * 0.7, L * 0.9, T.rippleBend * 0.6, c, 0.2); if (w) { w.t = -0.18; w.extra = 1; }
+      if (e.wet) fx.waterRing(e.p, e.s, 2 * e.s);
       for (let i = 0, n = K.n(8, 2); i < n; i++) {
         const b = R.ball(), m = K.mote(e.p[0] + b[0] * r * 0.3, e.p[1] + b[1] * r * 0.3, e.p[2] + b[2] * r * 0.3, 0.025 * Math.sqrt(e.s), R.range(0.8, 1.5), c, 1.5);
         vel(m, b[0] * 0.8 * e.s, b[1] * 0.8 * e.s, b[2] * 0.8 * e.s); m.drag = 1.5;
       }
-      if (near(e) && !e.hasN) K.grit(e.p[0], e.floor, e.p[2], r * 0.6, 10, { rise: 0.4, hang: 0.8 });
+      if (near(e) && !e.hasN) K.grit(e.p[0], e.floor, e.p[2], r * 0.6, 16 * Math.min(2, Math.max(1, e.s)), { rise: 0.5 * big(e.s), hang: 0.9, size: 0.03 * Math.max(1, e.s * 0.7) });
+      else if (e.hasN) K.grit(e.p[0], e.p[1], e.p[2], r * 0.5, 12, { rise: 0.3, hang: 0.7, n: e.n });
       fx.auraHit?.(e.p, 0.4);
     });
   },
 
   pulse(fx, e) {
     travel(fx, e, e.c || PALETTE.tune, e => {
-      const { T, K } = fx, c = e.c || PALETTE.tune, r = T.pulseRadiusM * e.s;
-      tuneWave(fx, e, D.PULSE, r, T.pulseS, T.pulseBend, c, 0.4);
+      const { T, K } = fx, c = e.c || PALETTE.tune, r = T.pulseRadiusM * e.s, L = T.pulseS * clamp(Math.sqrt(e.s), 0.8, 1.8), q = big(e.s);
+      tuneWave(fx, e, D.PULSE, r, L, T.pulseBend, c, 0.4);
+      if (e.wet) fx.waterRing(e.p, 1.5 * e.s, 3 * e.s);
       if (e.hasDir && !e.hasN) for (let i = 1; i <= 3; i++) K.wave(D.PULSE, [e.p[0] + e.d[0] * i * 0.5 * e.s, e.p[1] + e.d[1] * i * 0.5 * e.s, e.p[2] + e.d[2] * i * 0.5 * e.s], r * (0.3 + i * 0.15), T.pulseS * 0.7, { n: e.d, c, k: 0.3, bend: T.pulseBend, delay: i * 0.05 });
       if (near(e)) {
-        K.wave(D.PULSE, [e.p[0], e.floor + 0.05, e.p[2]], r * 1.3, T.pulseS, { n: UP, c, k: 0.25, bend: T.pulseBend });
-        K.dustRing(e.p[0], e.floor, e.p[2], 0.3 * e.s, 10, { size: 0.35 * e.s, speed: 3.5 * e.s, a: 0.22, life: 1.2 });
-        K.grit(e.p[0], e.floor, e.p[2], r * 0.5, 12, { rise: 0.5, hang: 0.5 });
+        K.wave(D.PULSE, [e.p[0], e.floor + 0.05 * q, e.p[2]], r * 1.3, L, { n: UP, c, k: 0.25, bend: T.pulseBend });
+        K.dustRing(e.p[0], e.floor, e.p[2], 0.3 * e.s, 12, { size: 0.4 * q, speed: 4 * e.s, a: 0.2, life: 1.3 });
+        K.grit(e.p[0], e.floor, e.p[2], r * 0.6, 24, { rise: 0.6 * q, hang: 0.5, size: 0.03 * Math.max(1, q) });
       }
       fx.debris.world.push(e.p[0], e.p[1], e.p[2], r, 3);
       fx.trauma(e.p, 0.12 * e.s);
@@ -96,25 +117,51 @@ export const BURSTS = {
   shockwave(fx, e) {
     travel(fx, e, e.c || PALETTE.tune, e => {
       const { T, K, rand: R } = fx, c = e.c || PALETTE.tune, r = T.shockwaveRadiusM * e.s, [x, y, z] = e.p, g = near(e) || y - e.floor < r * 0.4;
-      K.wave(D.SHOCK, e.p, r, T.shockwaveS, { c, k: 0.45, bend: T.shockwaveBend, n: e.hasN ? e.n : null });
-      K.wave(D.RIPPLE, e.p, r * 0.6, T.shockwaveS * 1.2, { c, k: 0.25, bend: T.shockwaveBend * 0.6, delay: 0.08 });
-      const f = fx.flashK();
-      K.glow(x, y, z, r * 0.5, 0.35, c, 1.6 * f, r * 0.9);
-      fx.light(e.p, c, 60 * f * Math.min(2, e.s), 0.5, r * 2.5);
+      const f = fx.flashK(), L = T.shockwaveS * clamp(Math.sqrt(e.s), 0.8, 2.2), q = big(e.s);
+      if (e.hasDir && !e.hasN && !e.arrived) { // a shove: fronts of pressure rolling out ahead
+        const d = e.d, reach = r * 0.9;
+        for (let i = 0; i < 4; i++) {
+          const sp = reach * (1.6 - i * 0.25);
+          K.wave(i ? D.PULSE : D.SHOCK, e.p, r * 0.12, 0.55 + i * 0.06, { n: d, c, k: 1.2 - i * 0.2, bend: T.shockwaveBend * 1.8, r1: r * (0.55 - i * 0.07), v: [d[0] * sp, d[1] * sp, d[2] * sp], delay: i * 0.05, fin: 0.05 });
+          if (i < 3 && T.on.shimmer) { const w = K.ring(x, y, z, d, r * 0.08, r * (0.42 - i * 0.07), 0.45, c, 0.4 - i * 0.1, 1, 0.35); vel(w, d[0] * sp, d[1] * sp, d[2] * sp); w.t = -i * 0.06; }
+        }
+        K.wave(D.SWELL, e.p, r * 0.15, 0.5, { c, k: 0.8, bend: 0.1, r1: r * 0.45, v: [d[0] * reach * 1.5, d[1] * reach * 1.5, d[2] * reach * 1.5], fin: 0.05 });
+        K.glow(x, y, z, 0.8 * e.s, 0.2, c, 0.7 * f, 1.6 * e.s);
+        fx.light([x + d[0], y, z + d[2]], c, 20 * f, 0.35, r * 1.5);
+        for (let i = 0, n = K.n(20, 5); i < n; i++) { const v = K.cone(d, 0.5), s = reach * R.range(1.5, 3); const p = K.spark(x + v[0] * 0.5, y + v[1] * 0.5, z + v[2] * 0.5, v[0] * s, v[1] * s, v[2] * s, R.range(0.25, 0.45), c, 0.025 * e.s, 1.5); tint(p, c, 1.5, c, 0.3); p.grav = 0; p.drag = 2; p.aspect = 0.06; }
+        if (g && !e.wet) for (let i = 0, n = K.n(12, 3); i < n; i++) {
+          const v = K.cone(norm([d[0], 0, d[2]]), 0.5), s = reach * R.range(1, 2.2), o = R() * reach * 0.4;
+          const p = K.puff(x + v[0] * o, e.floor + 0.25 * e.s, z + v[2] * o, R.range(0.4, 0.8) * e.s, R.range(0.9, 1.6), DUST, 0.22, 2.6);
+          vel(p, v[0] * s, R.range(0.2, 0.8), v[2] * s); p.drag = 2.5; p.frame = 3 + R.int(5); p.erode = 0.2; p.t = -o / reach * 0.3;
+        }
+        const mid = [x + d[0] * reach * 0.4, y, z + d[2] * reach * 0.4];
+        fx.blast(mid, reach * 0.6, 0.5, 25); fx.debris.world.push(x, y, z, reach, T.shockwavePushMs * 0.6);
+        fx.waterRing(mid, 1.5 * e.s); fx.trauma(e.p, T.shockwaveTrauma * 0.4);
+        return;
+      }
+      K.wave(D.SHOCK, e.p, r, L, { c, k: e.s > 4 ? 0.4 : 0.6, bend: T.shockwaveBend, n: e.hasN ? e.n : null, pull: 0.2 });
+      K.wave(D.RIPPLE, e.p, r * 0.6, L * 1.2, { c, k: 0.25, bend: T.shockwaveBend * 0.6, delay: 0.08 });
+      K.glow(x, y, z, r * 0.4, 0.3 * clamp(q, 1, 2), c, 0.8 * f, r * 0.8);
+      fx.light(e.p, c, 40 * f * Math.min(3, e.s), 0.5, Math.min(60, r * 2.5));
+      if (!g && e.s >= 2) { // high in the air the front still needs a body
+        K.wave(D.SHOCK, e.p, r * 1.2, L, { n: UP, c, k: 0.35, bend: T.shockwaveBend });
+        K.ring(x, y, z, UP, 0.5 * e.s, r, L * 0.8, c, 0.12, 1, 0.5);
+        for (let i = 0, n = K.n(30, 8); i < n; i++) { const a = R() * 6.283, s = r * R.range(1.2, 2.2); const p = K.spark(x, y, z, Math.cos(a) * s, R.s(0.15) * s, Math.sin(a) * s, R.range(0.4, 0.8) * Math.sqrt(q), c, 0.03 * e.s, 2); tint(p, c, 2, c, 0.4); p.grav = 0; p.drag = 2; p.aspect = 0.08; }
+      }
       if (g) {
-        K.wave(D.SHOCK, [x, e.floor + 0.08, z], r * 1.25, T.shockwaveS * 1.1, { n: UP, c, k: 0.4, bend: T.shockwaveBend });
-        K.ring(x, e.floor + 0.06, z, UP, 0.5, r, T.shockwaveS * 0.8, c, 0.5, 1, 0.15);
-        K.dustRing(x, e.floor, z, 0.6 * e.s, 26, { size: 0.9 * e.s, speed: r * 1.5, a: 0.35, life: 2.4 });
-        K.dustRing(x, e.floor, z, r * 0.35, 14, { size: 0.7 * e.s, speed: r * 0.6, a: 0.2, life: 2 });
-        for (let i = 0, n = K.n(40, 6); i < n; i++) {
+        K.wave(D.SHOCK, [x, e.floor + 0.08 * q, z], r * 1.25, L * 1.1, { n: UP, c, k: 0.5, bend: T.shockwaveBend * 0.6 });
+        K.ring(x, e.floor + 0.06 * q, z, UP, 0.5, r, L * 0.8, c, 0.25, 1, 0.2);
+        K.dustRing(x, e.floor, z, 0.6 * e.s, 26, { size: 0.9 * q, speed: r * 1.5, a: 0.3, life: 2.4 });
+        K.dustRing(x, e.floor, z, r * 0.35, 14, { size: 0.7 * q, speed: r * 0.6, a: 0.2, life: 2 });
+        for (let i = 0, n = e.wet ? 0 : K.n(40, 6); i < n; i++) {
           const a = R() * 6.283, d = R() * r * 0.5, s = R.range(3, 9) * Math.sqrt(e.s);
           const p = K.chip(x + Math.cos(a) * d, e.floor + 0.05, z + Math.sin(a) * d, R.range(0.02, 0.06) * Math.sqrt(e.s), R.range(1, 2));
           vel(p, Math.cos(a) * s, R.range(2, 6), Math.sin(a) * s); p.floor = e.floor; p.t = -d / r * 0.4;
         }
       }
-      fx.blast(e.p, r, T.shockwaveS, 30);
+      fx.blast(e.p, r, L, 30);
       fx.debris.world.push(x, y, z, r * 1.2, T.shockwavePushMs);
-      fx.waterRing?.(e.p, 2 * e.s);
+      fx.waterRing?.(e.p, 2 * e.s, Math.max(3, r * 0.5));
       fx.trauma(e.p, T.shockwaveTrauma * Math.min(1.5, e.s));
     }, { r: 1.2 });
   },
@@ -122,7 +169,7 @@ export const BURSTS = {
   spiral(fx, e) {
     travel(fx, e, e.c || PALETTE.tune, e => {
       const { T, K, rand: R } = fx, c = e.c || PALETTE.tune, r = T.spiralRadiusM * e.s, [x, y, z] = e.p;
-      const w = tuneWave(fx, e, D.SPIRAL, r, T.spiralS, 0.05, c, 0.7); if (w) { w.r0 = r * 0.6; w.fin = 0.2; }
+      const w = tuneWave(fx, e, D.SPIRAL, r, T.spiralS, 0.07, c, 1.1); if (w) { w.r0 = r * 0.6; w.fin = 0.2; }
       if (e.hasN) {
         const [t, b] = basis(e.n);
         for (let i = 0, n = K.n(36, 8); i < n; i++) {
@@ -136,7 +183,7 @@ export const BURSTS = {
           m.motion = M.ORBIT; m.cx = x; m.cy = y + (f - 0.5) * r * 0.8; m.cz = z; m.m0 = f * 12; m.m1 = 3.2; m.m2 = r * (0.9 - f * 0.5); m.m3 = -m.m2 / m.life * 0.8; m.vy = 0.25 * e.s;
           m.x = x + Math.cos(m.m0) * m.m2; m.y = m.cy; m.z = z + Math.sin(m.m0) * m.m2; m.t = -f * 0.5;
         }
-        if (near(e)) K.grit(x, e.floor, z, r, 16, { swirl: 1.2, hang: T.spiralS * 0.7 });
+        if (near(e)) K.grit(x, e.floor, z, r, 16, { swirl: 1.2, hang: T.spiralS * 0.7, rise: T.gritRiseM * big(e.s), size: 0.03 * Math.max(1, big(e.s)) });
       }
     });
   },
@@ -146,12 +193,14 @@ export const BURSTS = {
     travel(fx, e, e.c || PALETTE.clash, e => {
       const { T, K, rand: R } = fx, c = e.c || PALETTE.clash, r = T.blastRadiusM * e.s, [x, y, z] = e.p, f = fx.flashK();
       K.wave(D.SHOCK, e.p, r * 2.2, 0.8, { c, k: 0.5, bend: 0.1 });
-      K.glow(x, y, z, r * 1.6, 0.4, mixc(c, [1, 1, 1], 0.5), 4 * f, r * 2.4);
-      K.halo(x, y, z, r * 5, 0.9, c, 0.5 * f);
-      fx.light(e.p, c, 120 * f * Math.min(2, e.s), 0.8, r * 6);
-      for (let i = 0, n = K.n(22, 5); i < n; i++) {
-        const b = e.hasDir ? K.cone(e.d, 1.2) : R.ball(), s = r * R.range(1, 3.2);
-        const p = K.energy(x + b[0] * r * 0.2, y + b[1] * r * 0.2, z + b[2] * r * 0.2, r * R.range(0.5, 0.9), R.range(0.5, 1.1), c, 1.3 * (0.4 + 0.6 * f), r * 1.5);
+      K.glow(x, y, z, r * 0.9, 0.25, mixc(c, [1, 1, 1], 0.3), 0.9 * f, r * 1.6);
+      K.halo(x, y, z, r * 4, 0.8, c, 0.15 * f);
+      fx.light(e.p, c, 30 * f * Math.min(2, e.s), 0.7, r * 5);
+      const fk = 0.4 + 0.6 * f;
+      K.rays(x, y, z, r * 1.4, 0.7, c, 0.55 * fk, r * 3.2); K.rays(x, y, z, r * 0.9, 0.5, c, 0.35 * fk, r * 2.2).t = -0.05;
+      for (let i = 0, n = K.n(12, 4); i < n; i++) {
+        const b = e.hasDir ? K.cone(e.d, 1.2) : R.ball(), s = r * R.range(1.2, 3);
+        const p = K.energy(x + b[0] * r * 0.2, y + b[1] * r * 0.2, z + b[2] * r * 0.2, r * R.range(0.5, 0.9), R.range(0.5, 1.0), c, (fx.pk < 0.5 ? 0.7 : 0.38) * fk, r * 1.3);
         vel(p, b[0] * s, b[1] * s, b[2] * s); p.drag = 3.5; p.fin = 0.03;
       }
       for (let i = 0, n = K.n(36, 8); i < n; i++) {
@@ -160,7 +209,7 @@ export const BURSTS = {
         tint(p, c, 4, c, 1); p.grav = 1; p.drag = 3; p.aspect = 0.06;
       }
       for (let i = 0, n = K.n(10, 3); i < n; i++) {
-        const b = R.ball(), p = K.puff(x + b[0] * r * 0.4, y + b[1] * r * 0.4, z + b[2] * r * 0.4, r * 0.7, R.range(1.4, 2.4), [0.6, 0.62, 0.65], 0.3, 2.4);
+        const b = R.ball(), p = K.puff(x + b[0] * r * 0.4, y + b[1] * r * 0.4, z + b[2] * r * 0.4, r * 0.6, R.range(1.2, 2.0), [0.45, 0.47, 0.5], 0.12, 2.4);
         vel(p, b[0] * r * 1.5, b[1] * r + 0.3, b[2] * r * 1.5); p.t = -0.08;
       }
       if (T.on.arcs) for (let i = 0; i < 5; i++) { const b = R.ball(), L = r * R.range(0.8, 1.6); fx.Rb.arc(R, e.p, [x + b[0] * L, y + b[1] * L, z + b[2] * L], { c, k: 3 * f, w: 0.06 * e.s, life: 0.18, delay: i * 0.03 }); }
@@ -174,11 +223,11 @@ export const BURSTS = {
   explosion(fx, e) {
     const { T, K, rand: R } = fx, r = T.blastRadiusM * e.s, [x, y, z] = e.p, f = fx.flashK(), c = e.c || PALETTE.fire;
     K.wave(D.SHOCK, e.p, r * 2.5, 0.6, { bend: 0.1 });
-    K.glow(x, y, z, r * 2, 0.3, [1, 0.7, 0.4], 5 * f, r * 3);
-    fx.light(e.p, c, 200 * f, 1.0, r * 8);
+    K.glow(x, y, z, r * 1.6, 0.25, [1, 0.6, 0.3], 2.5 * f, r * 2.5);
+    fx.light(e.p, c, 160 * f, 1.0, r * 8);
     for (let i = 0, n = K.n(18, 5); i < n; i++) {
       const b = R.ball(); b[1] = Math.abs(b[1]) * 0.9; const s = r * R.range(1, 3);
-      const p = K.energy(x, y, z, r * 0.8, R.range(0.5, 1.0), [1, 0.5, 0.15], 2.2, r * 1.6); tint(p, [1, 0.55, 0.2], 2.4, [0.8, 0.15, 0.03], 0.8);
+      const p = K.fireball(x, y, z, r * 0.8, R.range(0.6, 1.2), 0.6, r * 1.7); if (e.c) tint(p, e.c, 0.6);
       vel(p, b[0] * s, b[1] * s + 1, b[2] * s); p.drag = 3; p.fin = 0.02;
       const q = K.puff(x + b[0] * r * 0.3, y + b[1] * r * 0.3, z + b[2] * r * 0.3, r * 0.8, R.range(2.5, 4.5), SOOT, 0.6, 3);
       vel(q, b[0] * s * 0.8, b[1] * s * 0.8 + 1.5, b[2] * s * 0.8); q.drag = 1.8; q.grav = -0.8; q.t = -R.range(0.1, 0.3); q.wind = 0.6;
@@ -193,16 +242,17 @@ export const BURSTS = {
   tuneHit(fx, e) {
     travel(fx, e, e.c || PALETTE.tune, e => {
       const { T, K, rand: R } = fx, c = e.c || PALETTE.tune, [x, y, z] = e.p, s = e.s, f = fx.flashK();
-      const back = e.hasN ? e.n : e.hasDir ? e.d.map(v => -v) : UP;
+      const back = e.hasN ? e.n : e.hasDir ? e.d.map(v => -v) : UP, q = Math.sqrt(s);
       K.wave(D.PULSE, e.p, 1.3 * s, T.tuneHitS, { c, k: 0.6, bend: 0.09 });
       K.wave(D.RIPPLE, e.p, 1.0 * s, T.tuneHitS * 1.3, { c, k: 0.4, bend: 0.06, n: e.hasN || e.hasDir ? back : null });
-      K.glow(x, y, z, 0.9 * s, 0.18, c, 2.5 * f, 1.4 * s);
-      fx.light(e.p, c, 25 * f, 0.3, 6 * s);
+      K.glow(x, y, z, 0.7 * s, 0.16, c, 1.6 * f, 1.2 * s);
+      fx.light(e.p, c, 25 * f * Math.min(3, s), 0.3, 6 * Math.min(4, s));
+      if (s > 1.2) K.rays(x, y, z, 1.2 * s, 0.4, c, 0.9 * (0.4 + 0.6 * f), 2.6 * s);
       for (let i = 0, n = K.n(16, 5); i < n; i++) {
-        const v = K.cone(e.hasDir ? e.d : back, 0.8), sp = R.range(3, 8) * Math.sqrt(s);
-        const p = K.spark(x, y, z, v[0] * sp, v[1] * sp, v[2] * sp, R.range(0.2, 0.45), c, 0.018 * s, 3); tint(p, c, 3, c, 0.8); p.grav = 2; p.drag = 4;
+        const v = K.cone(e.hasDir ? e.d : back, e.hasDir || e.hasN ? 0.8 : 2.5), sp = R.range(3, 8) * (s > 1 ? s * 0.8 : q);
+        const p = K.spark(x, y, z, v[0] * sp * (e.hasDir || e.hasN ? 1 : 0.8), v[1] * sp, v[2] * sp, R.range(0.2, 0.45) * Math.max(1, q * 0.8), c, 0.018 * s, 3); tint(p, c, 3, c, 0.8); p.grav = 2; p.drag = 4;
       }
-      for (let i = 0, n = K.n(4, 1); i < n; i++) { const v = K.cone(back, 1); const p = K.energy(x, y, z, 0.4 * s, 0.45, c, 0.8, 0.9 * s); vel(p, v[0] * 1.5, v[1] * 1.5, v[2] * 1.5); }
+      for (let i = 0, n = K.n(4, 1); i < n; i++) { const v = K.cone(back, 1); const p = K.energy(x, y, z, 0.4 * s, 0.45, c, 0.6, 0.9 * s); vel(p, v[0] * 1.5 * s, v[1] * 1.5 * s, v[2] * 1.5 * s); }
       const ev = { ...e, c: null, d: back, hasDir: true };
       dust(fx, ev, 5, { size: 0.35, speed: 2, a: 0.25, life: 1.1 });
       chips(fx, ev, 10, [0.25, 0.23, 0.2], 3.5);
@@ -213,12 +263,15 @@ export const BURSTS = {
 
   tuneShieldHit(fx, e) {
     travel(fx, e, e.c || PALETTE.tune, e => {
-      const { T, K, rand: R } = fx, c = e.c || mixc(PALETTE.tune, PALETTE.clash, 0.5), [x, y, z] = e.p, s = e.s, f = fx.flashK();
-      const n = e.hasN ? e.n : e.hasDir ? e.d.map(v => -v) : norm([fx.camPos[0] - x, 0, fx.camPos[2] - z]);
-      K.wave(D.MEMBRANE, e.p, 1.3 * s, T.shieldHitS, { n, c, k: 1.1, bend: 0.07 });
+      const { T, K, rand: R } = fx, c = e.c || mixc(PALETTE.tune, PALETTE.clash, 0.5), s = e.s, f = fx.flashK();
+      let [x, y, z] = e.p;
+      let n = e.hasN ? e.n : e.hasDir ? e.d.map(v => -v) : norm([fx.camPos[0] - x, 0, fx.camPos[2] - z]);
+      const on = !e.hasN && fx.auras.surface(e.p);
+      if (on) { [x, y, z] = on.p; n = on.n; e = { ...e, p: on.p }; }
+      K.wave(D.MEMBRANE, e.p, 1.1 * s, T.shieldHitS, { n, c, k: 1.1, bend: 0.08 });
       K.wave(D.RIPPLE, e.p, 1.6 * s, T.shieldHitS, { n, c, k: 0.4, bend: 0.05, delay: 0.06 });
-      K.ring(x, y, z, n, 0.1 * s, 1.2 * s, 0.45, c, 1.2 * f, 1, 0.06);
-      K.glow(x, y, z, 0.7 * s, 0.2, c, 2.5 * f);
+      K.ring(x, y, z, n, 0.1 * s, 1.0 * s, 0.4, c, 0.35 * f, 1, 0.15);
+      K.glow(x, y, z, 0.6 * s, 0.18, c, 1.6 * f);
       fx.light(e.p, c, 25 * f, 0.3, 6);
       const [t, b] = basis(n);
       for (let i = 0, N = K.n(22, 6); i < N; i++) { // deflected sideways across the face of the shield
@@ -226,7 +279,7 @@ export const BURSTS = {
         const p = K.spark(x, y, z, (t[0] * ca + b[0] * sa) * sp + n[0] * o, (t[1] * ca + b[1] * sa) * sp + n[1] * o, (t[2] * ca + b[2] * sa) * sp + n[2] * o, R.range(0.2, 0.5), c, 0.016 * s, 3.5);
         tint(p, c, 3.5, c, 1); p.grav = 3; p.drag = 3;
       }
-      fx.auraHit?.(e.p, 1.5);
+      fx.auraHit?.(e.p, 1);
       fx.trauma(e.p, 0.18 * s);
     });
   },
@@ -234,22 +287,38 @@ export const BURSTS = {
   // ------------------------------------------------------------ matter
   sparks(fx, e) {
     const c = e.c || PALETTE.spark;
+    if (fx.lastShot && fx.time - fx.lastShot.t < 0.05) fx.lastShot.aim?.(e.p);
     sparks(fx, e, 26, fx.T.sparkSpeedMs, c);
     fx.K.glow(e.p[0], e.p[1], e.p[2], 0.35 * e.s, 0.12, c, 3 * fx.flashK(0.3));
     fx.light(e.p, c, 8, 0.15, 4);
   },
   dust(fx, e) {
+    if (onWall(e) && e.hasDir) { // shed by a moving wall: broad, thin, slow
+      const { K, rand: R } = fx, [t] = basis(e.n), s = e.s;
+      for (let i = 0, n = K.n(4, 1); i < n; i++) {
+        const o = R.s(1.2 * s), sp = R.range(0.8, 2.2) * s, p = K.puff(e.p[0] + t[0] * o + e.n[0] * 0.4, e.p[1] + R.s(0.4 * s), e.p[2] + t[2] * o + e.n[2] * 0.4, R.range(0.9, 1.6) * s, R.range(2.2, 3.8), e.c || DUST, 0.26, 2.6);
+        vel(p, e.n[0] * sp + R.s(0.4), R.range(0, 0.8), e.n[2] * sp + R.s(0.4)); p.drag = 1.4; p.fin = 0.15; p.wind = 0.5; p.frame = 2 + R.int(6); p.erode = 0.12;
+      }
+      return;
+    }
     if (!e.hasDir && !e.hasN && e.p[1] - e.floor < 0.3) fx.K.dustRing(e.p[0], e.floor, e.p[2], 0.15 * e.s, 10, { c: e.c || DUST, size: 0.45 * e.s, speed: 1.6 * e.s });
     else dust(fx, e, 9);
   },
   debris(fx, e) {
-    const kind = MATTER[e.o.kind] ? e.o.kind : 'stone', d = e.hasDir ? e.d : e.n, sp = fx.T.debrisSpeedMs * Math.sqrt(e.s);
+    if (onWall(e) && e.o.count === undefined) { // grit shaken off a wall
+      const kind = MATTER[e.o.kind] ? e.o.kind : 'stone', M = MATTER[kind], d = e.n;
+      if (fx.debris.world.count < fx.debris.budget * 0.5) fx.debris.spawn({ pos: [e.p[0] + d[0] * 0.2, e.p[1], e.p[2] + d[2] * 0.2], count: 1.5, kind, size: 0.16 * e.s, vel: [d[0] * 1.5, 0.5, d[2] * 1.5], spread: 0.8 * e.s, life: 5 });
+      chips(fx, { ...e, d, hasDir: true }, 12, M.dust.map(v => v * 0.7), 2.5, 0.06);
+      dust(fx, { ...e, d, hasDir: true }, 2, { c: e.c || M.dust, size: 0.9, speed: 1, a: 0.25, life: 2.4 });
+      return;
+    }
+    const kind = MATTER[e.o.kind] ? e.o.kind : 'stone', d = outward(fx, e), sp = fx.T.debrisSpeedMs * Math.sqrt(e.s);
     fx.debris.spawn({ pos: e.p, count: e.o.count ?? 12, kind, size: MATTER[kind].size * e.s, vel: [d[0] * sp, d[1] * sp + 1, d[2] * sp], spread: 0.5 * e.s });
     dust(fx, e, 8, { c: e.c || MATTER[kind].dust, size: 0.6 });
     chips(fx, e, 20, MATTER[kind].dust.map(v => v * 0.6), 4);
   },
   rubble(fx, e) {
-    const { rand: R } = fx, s = e.s, d = e.hasDir ? e.d : [0, 0.3, 0];
+    const { rand: R } = fx, s = e.s, d = e.hasDir ? e.d : e.buried ? [e.buried.n[0], 0.3, e.buried.n[2]] : [0, 0.3, 0];
     const v = [d[0] * 2.5, d[1] * 2.5 + 0.5, d[2] * 2.5];
     fx.debris.spawn({ pos: e.p, count: 14, kind: e.o.kind || 'stone', size: 0.32 * s, vel: v, spread: 1.4 * s });
     fx.debris.spawn({ pos: e.p, count: 10, kind: 'brick', size: 0.23 * Math.min(1.5, s), vel: v, spread: 1.4 * s });
@@ -262,23 +331,39 @@ export const BURSTS = {
     // masonry giving way over a second or so, sifting down before the heavier pieces follow
     const { K, rand: R } = fx, [x, y, z] = e.p, s = e.s, kind = MATTER[e.o.kind] ? e.o.kind : 'stone', c = e.c || MATTER[kind].dust;
     const [t] = basis(e.hasN ? e.n : [0, 0, 1]), out = e.hasN ? e.n : [0, 0, 0];
-    for (let i = 0; i < 5; i++) fx.after(i * 0.22, () => {
+    const share = K.share, steps = share < 0.6 ? 2 : 5;
+    for (let i = 0; i < steps; i++) fx.after(i * 0.22, () => { K.share = share; try {
       const o = R.s(0.9 * s), q = [x + t[0] * o + out[0] * 0.15, y + R.s(0.3 * s), z + t[2] * o + out[2] * 0.15];
-      fx.debris.spawn({ pos: q, count: 3, kind, size: R.range(0.1, 0.24) * s, vel: [out[0] * 0.8, -0.5, out[2] * 0.8], spread: 0.4 * s });
+      if (!e.hasDir || fx.debris.world.count < fx.debris.budget * 0.6) fx.debris.spawn({ pos: q, count: 3, kind, size: R.range(0.1, 0.24) * s, vel: [out[0] * 0.8, -0.5, out[2] * 0.8], spread: 0.4 * s });
       dust(fx, { ...e, p: q, d: [out[0] * 0.5, -1, out[2] * 0.5], hasDir: true }, 3, { c, size: 0.45, speed: 1.2, a: 0.35, life: 2.2 });
       for (let j = 0, n = K.n(10, 2); j < n; j++) {
         const p = K.chip(q[0] + R.s(0.3 * s), q[1], q[2] + R.s(0.3 * s), R.range(0.012, 0.035), 2, c.map(v => v * 0.6));
         vel(p, out[0] * 0.6 + R.s(0.3), -R(), out[2] * 0.6 + R.s(0.3)); p.floor = e.floor; p.t = -R() * 0.4;
       }
       for (let j = 0, n = K.n(3); j < n; j++) { const p = K.streak(q[0] + R.s(0.4 * s), q[1], q[2] + R.s(0.4 * s), 0, -2.5, 0, 0.08 * s, 0.35, Math.min(1.5, Math.sqrt(Math.max(0.2, y - e.floor) / 3)), c, 0.3); p.grav = 5; p.t = -R() * 0.3; }
-    });
+    } finally { K.share = 1; } });
     fx.trauma(e.p, 0.15 * s);
   },
   riseDust(fx, e) {
     // the foot of something heavy grinding up out of the ground
     const { K, rand: R } = fx, [x, , z] = e.p, y = e.p[1] - e.floor < 2 ? Math.max(e.floor, Math.min(e.p[1], e.floor + 0.5)) : e.p[1], s = e.s, c = e.c || DUST;
+    if (onWall(e) && !e.o.size) { // one stretch of wall foot
+      const [t] = basis(e.n);
+      for (let i = 0, n = K.n(5, 1); i < n; i++) {
+        const o = R.s(2 * s), sp = R.range(1, 3) * s, px = x + t[0] * o, pz = z + t[2] * o;
+        const p = K.puff(px + e.n[0] * 0.5, y + 0.4 * s, pz + e.n[2] * 0.5, R.range(1.2, 2) * s, R.range(2.5, 4), c, 0.3, 2.8);
+        vel(p, e.n[0] * sp + R.s(0.5), R.range(0.5, 2) * s, e.n[2] * sp + R.s(0.5)); p.drag = 1.2; p.t = -R() * 0.4; p.fin = 0.15; p.wind = 0.4; p.frame = 2 + R.int(6);
+        if (i % 2 === 0) { const q = K.chip(px, y + 0.1, pz, R.range(0.04, 0.1) * s, 1.6); vel(q, e.n[0] * sp, R.range(2, 5), e.n[2] * sp); q.floor = y; }
+      }
+      return;
+    }
     const w = e.o.size ? (Array.isArray(e.o.size) ? e.o.size : [e.o.size, e.o.size]) : null;
-    const hx = w ? w[0] / 2 : 2.5 * s, hz = w ? (w[2] ?? w[1]) / 2 : 2.5 * s, big = clamp(Math.sqrt(Math.max(hx, hz) / 2.5), 0.5, 4);
+    let hx = w ? w[0] / 2 : 2.5 * s, hz = w ? (w[2] ?? w[1]) / 2 : 2.5 * s;
+    if (!w && fx.groundFn && fx.topAt(x, z) > y + 3) { // find the foot of whatever stands here
+      const reach = (dx, dz) => { let t = 0.5; while (t < 40 && fx.topAt(x + dx * t, z + dz * t) > y + 3) t += 0.75; return t; };
+      hx = Math.max(reach(1, 0), reach(-1, 0)); hz = Math.max(reach(0, 1), reach(0, -1));
+    }
+    const big = clamp(Math.sqrt(Math.max(hx, hz) / 2.5), 0.5, 4);
     const per = 2 * (hx + hz);
     for (let i = 0, n = K.n(clamp(per * 1.6, 12, 60), 5); i < n; i++) {
       let u = R() * per * 2, px, pz, nx = 0, nz = 0;
@@ -291,7 +376,7 @@ export const BURSTS = {
     fx.trauma(e.p, 0.2 * big);
   },
   splinters(fx, e) {
-    const { K, rand: R } = fx, d = e.hasDir ? e.d : e.n, [x, y, z] = e.p, s = e.s;
+    const { K, rand: R } = fx, d = outward(fx, e), [x, y, z] = e.p, s = e.s;
     fx.debris.spawn({ pos: e.p, count: e.o.count ?? 9, kind: 'wood', size: 0.35 * s, vel: [d[0] * 4, d[1] * 4 + 1, d[2] * 4], spread: 0.4 * s });
     for (let i = 0, n = K.n(30, 6); i < n; i++) {
       const v = K.cone(d, 0.8), sp = R.range(2, 7);
@@ -301,13 +386,15 @@ export const BURSTS = {
     dust(fx, e, 5, { c: MATTER.wood.dust, size: 0.4, a: 0.3 });
   },
   glassShatter(fx, e) {
-    const { K } = fx, d = e.hasDir ? e.d : e.n, [x, y, z] = e.p, s = e.s;
+    const { K } = fx, d = outward(fx, e), [x, y, z] = e.p, s = e.s;
     fx.debris.spawn({ pos: e.p, count: e.o.count ?? 22, kind: 'glass', size: 0.12 * s, vel: [d[0] * 3.5, d[1] * 3.5 + 0.8, d[2] * 3.5], spread: 0.7 * s });
-    glassBits(fx, e.p, d, s, e.floor, 50, e.c);
+    glassBits(fx, e.p, d, s, e.floor, 50 * Math.min(3, Math.max(1, s)), e.c);
     K.glow(x, y, z, 0.8 * s, 0.12, [0.8, 0.9, 1], 1.2 * fx.flashK(0.3));
   },
   glassDust(fx, e) {
     // a pane letting go all at once and pouring down as glittering powder
+    const pane = !e.o.size && !e.hasN && fx.auras.paneAt(e.p);
+    if (pane) { fx.glassCurtain(pane.c, pane.u, UP, pane.w, pane.h, e.hasDir ? e.d : [0, 0, 0], e.c); return; }
     const s = e.s; let n = e.hasN ? e.n : e.hasDir ? [-e.d[0], 0, -e.d[2]] : [fx.camPos[0] - e.p[0], 0, fx.camPos[2] - e.p[2]];
     n = norm([n[0], 0, n[2]], [0, 0, 1]);
     const sz = e.o.size, w = Array.isArray(sz) ? sz[0] : (sz || 1.6) * (sz ? 1 : s), h = Array.isArray(sz) ? sz[1] : (sz ? sz : 1.6 * s);
@@ -317,6 +404,10 @@ export const BURSTS = {
     const { T, K } = fx, [x, y, z] = e.p, s = e.s, kind = e.o.kind;
     const d = e.hasN ? (e.hasDir ? reflect(e.d, e.n) : e.n) : e.hasDir ? e.d : UP;
     const ev = { ...e, d, hasDir: true };
+    if (onWall(e) && e.hasDir && !kind && e.p[1] - e.floor < 1) { // a heavy mass setting down
+      K.dustRing(x + d[0], e.floor, z + d[2], 0.8 * s, 8, { size: 1.4 * s, speed: 4 * s, a: 0.3, life: 3 });
+      chips(fx, ev, 10, [0.25, 0.23, 0.2], 4, 0.06); fx.trauma(e.p, 0.2 * s); return;
+    }
     if (kind === 'metal') sparks(fx, ev, 16, 6);
     else if (kind === 'glass') glassBits(fx, e.p, d, 0.4 * s, e.floor, 14);
     else if (kind === 'flesh' || kind === 'body') { dust(fx, ev, 3, { size: 0.18, speed: 1.2, a: 0.18, life: 0.5, c: e.c || [0.5, 0.48, 0.45] }); }
@@ -332,7 +423,27 @@ export const BURSTS = {
   },
 
   // ------------------------------------------------------------ water and air
-  splash(fx, e) { fx.splashAt(e.p[0], e.p[1], e.p[2], e.s, e.hasDir ? e.d : null, e.c); },
+  splash(fx, e) {
+    // something broad rising through or sinking into the water: it breaks all along the near face
+    const w = e.s >= 2 && !e.hasDir && fx.waterAt(e.p[0], e.p[2]);
+    if (w && Math.abs(w.y - e.p[1]) < 3) {
+      const at = [e.p[0], w.y, e.p[2]];
+      let o = fx.unbury(at, fx.camPos, 0.8), n = o?.n;
+      if (!o) { // the face may stand just behind the point
+        const t = norm([e.p[0] - fx.camPos[0], 0, e.p[2] - fx.camPos[2]], [0, 0, 1]);
+        for (let k = 0.5; k <= 3; k += 0.5) if (fx.topAt(e.p[0] + t[0] * k, e.p[2] + t[2] * k) > w.y + 1) { n = [-t[0], 0, -t[2]]; break; }
+      }
+      if (n) {
+        const c = o ? o.p : at, m = Math.min(5, Math.round(e.s) + 1), gap = e.s * 0.9;
+        for (let i = 0; i < m; i++) {
+          const f = (i - (m - 1) / 2) * gap, q = [c[0] - n[2] * f + n[0] * 0.6, w.y, c[2] + n[0] * f + n[2] * 0.6];
+          fx.after(Math.abs(f) * 0.04 + fx.rand() * 0.1, () => fx.splashAt(q[0], q[1], q[2], e.s * fx.rand.range(0.8, 1.05), [n[0] * 0.8, 0, n[2] * 0.8], e.c));
+        }
+        return;
+      }
+    }
+    fx.splashAt(e.p[0], e.p[1], e.p[2], e.s, e.hasDir ? e.d : null, e.c);
+  },
   droplets(fx, e) {
     const { K, rand: R } = fx, [x, y, z] = e.p, d = e.hasDir ? e.d : e.n, w = fx.waterAt(x, z), fl = w ? Math.max(w.y, e.floor) : e.floor;
     for (let i = 0, n = K.n(28, 6); i < n; i++) {
@@ -344,9 +455,9 @@ export const BURSTS = {
   },
   steamPuff(fx, e) {
     const { K, rand: R } = fx, [x, y, z] = e.p, d = e.hasDir ? e.d : e.n, s = e.s;
-    for (let i = 0, n = K.n(14, 4); i < n; i++) {
+    for (let i = 0, n = K.n(18, 4); i < n; i++) {
       const v = K.cone(d, 0.35), sp = R.range(2, 5) * s;
-      const p = K.puff(x, y, z, 0.25 * s, R.range(1.2, 2.2), e.c || STEAM, 0.4, 5);
+      const p = K.puff(x, y, z, 0.3 * s, R.range(1.2, 2.2), e.c || STEAM, 0.3, 5);
       vel(p, v[0] * sp, v[1] * sp, v[2] * sp); p.drag = 2.6; p.grav = -0.5; p.turb = 0.8; p.t = -i / n * 0.25; p.frame = 4 + (i % 4) - (i % 3 === 0 ? 3 : 0); p.erode1 = 0.8;
     }
   },
@@ -359,11 +470,22 @@ export const BURSTS = {
     }
   },
   muzzle(fx, e) {
-    const { T, K, rand: R, P } = fx, [x, y, z] = e.p, d = e.hasDir ? e.d : e.to ? norm([e.to[0] - x, e.to[1] - y, e.to[2] - z]) : [0, 0, 1], s = e.s, f = fx.flashK(0.5);
+    if (!e.hasDir && !e.to) {
+      // Given only a head to fire from: wait a frame in case the strike follows, then fire from arm's length.
+      const shot = { t: fx.time, aim: null };
+      const fire = to => {
+        if (!shot.aim) return; shot.aim = null;
+        const d = to ? norm([to[0] - e.p[0], (to[1] - e.p[1]) * 0.5, to[2] - e.p[2]], [0, 0, 1]) : norm([fx.camPos[0] - e.p[0] + fx.camDir[2] * 2, 0, fx.camPos[2] - e.p[2] - fx.camDir[0] * 2], [0, 0, 1]);
+        BURSTS.muzzle(fx, { ...e, p: [e.p[0] + d[0] * 0.65, e.p[1] - 0.2 + d[1] * 0.65, e.p[2] + d[2] * 0.65], d, hasDir: true });
+      };
+      shot.aim = fire; fx.lastShot = shot; fx.after(1e-4, () => fire(null));
+      return;
+    }
+    const { T, K, rand: R, P } = fx, [x, y, z] = e.p, d = e.hasDir ? e.d : norm([e.to[0] - x, e.to[1] - y, e.to[2] - z]), s = e.s, f = fx.flashK(0.5);
     const c = e.c || [1, 0.85, 0.65], L = T.muzzleS, sz = T.muzzleSizeM * s;
-    const st = P.spawn(S.STAR, x + d[0] * 0.04, y + d[1] * 0.04, z + d[2] * 0.04, L, sz, sz * 1.2); tint(st, c, 3 * f); st.fin = 0; st.fout = 0.6;
+    const st = P.spawn(S.STAR, x + d[0] * 0.04, y + d[1] * 0.04, z + d[2] * 0.04, L, sz, sz * 1.2); tint(st, c, 2.2 * f); st.fin = 0; st.fout = 0.6;
     const fl = P.spawn(S.FLAME, x + d[0] * sz * 0.55, y + d[1] * sz * 0.55, z + d[2] * sz * 0.55, L, sz * 1.5, sz * 1.7);
-    fl.mode = O.AXIS; fl.ax = d[0]; fl.ay = d[1]; fl.az = d[2]; fl.aspect = 0.5; fl.frame = R() * 32; fl.seed = 0.2; tint(fl, c, 3.5 * f); fl.fin = 0; fl.fout = 0.6;
+    fl.mode = O.AXIS; fl.ax = d[0]; fl.ay = d[1]; fl.az = d[2]; fl.aspect = 0.5; fl.frame = R() * 32; fl.seed = 0.2; tint(fl, c, 2.5 * f); fl.fin = 0; fl.fout = 0.6;
     K.glow(x, y, z, sz * 2.2, L * 1.3, [1, 0.6, 0.3], 1.2 * f);
     fx.light([x + d[0] * 0.2, y + d[1] * 0.2, z + d[2] * 0.2], [1, 0.65, 0.35], 40 * f, 0.09, 9);
     for (let i = 0, n = K.n(5, 2); i < n; i++) { const v = K.cone(d, 0.25), sp = R.range(6, 14); const p = K.spark(x, y, z, v[0] * sp, v[1] * sp, v[2] * sp, R.range(0.05, 0.15), PALETTE.spark, 0.01, 5); p.grav = 0; }
@@ -381,7 +503,7 @@ export const BURSTS = {
     const { K, rand: R } = fx, [x, y, z] = e.p, d = e.hasDir ? e.d : UP;
     for (let i = 0, n = K.n(30, 6); i < n; i++) {
       const v = K.cone(d, 1), sp = R.range(0.8, 3.5) * Math.sqrt(e.s);
-      const p = K.mote(x + R.s(0.2 * e.s), y + R.s(0.2 * e.s), z + R.s(0.2 * e.s), R.range(0.015, 0.035), R.range(1.2, 3), e.c || [1, 0.45, 0.1], 5);
+      const p = K.mote(x + R.s(0.2 * e.s), y + R.s(0.2 * e.s), z + R.s(0.2 * e.s), R.range(0.02, 0.045), R.range(1.2, 3), e.c || [1, 0.45, 0.1], 5);
       tint(p, e.c || [1, 0.5, 0.12], 5, [0.8, 0.12, 0.02], 1.5);
       vel(p, v[0] * sp, v[1] * sp + 0.8, v[2] * sp); p.drag = 1.4; p.grav = -0.3; p.turb = 3; p.flick = 0.8; p.fin = 0.02; p.wind = 0.8;
     }
@@ -391,8 +513,8 @@ export const BURSTS = {
   flash(fx, e) {
     // a press photographer's bulb, or any hard white pop
     const { T, K } = fx, [x, y, z] = e.p, c = e.c || [0.92, 0.96, 1], f = fx.flashK(), s = e.s;
-    K.glow(x, y, z, 1.2 * s, T.flashS * 0.5, c, 8 * f, 1.6 * s);
-    K.halo(x, y, z, 5 * s, T.flashS, c, 0.8 * f);
+    K.glow(x, y, z, 1.0 * s, T.flashS * 0.5, c, 5 * f, 1.4 * s);
+    K.halo(x, y, z, 4 * s, T.flashS, c, 0.35 * f);
     const g = K.glint(x, y, z, 1.6 * s, T.flashS * 0.5, c, 3 * f); g.fin = 0; g.rot = 0.3;
     fx.light(e.p, c, 150 * f, T.flashS * 0.6, 14 * s);
     const p = K.puff(x, y, z, 0.15 * s, 1.6, STEAM, 0.15, 4); vel(p, 0, 0.4, 0); p.frame = 6; p.t = -0.05;
@@ -400,9 +522,9 @@ export const BURSTS = {
   memoryFlash(fx, e) {
     // warm overexposed light blooming outward, carrying drifting specks like dust in a projector beam
     const { T, K, rand: R } = fx, [x, y, z] = e.p, c = e.c || PALETTE.memory, f = fx.flashK(), s = e.s, L = T.memoryFlashS;
-    const h = K.halo(x, y, z, 2 * s, L, c, 0.9 * f); h.s1 = 7 * s; h.fin = 0.15; h.grow = 1;
-    const g = K.glow(x, y, z, 1.5 * s, L * 0.5, mixc(c, [1, 1, 1], 0.5), 2.5 * f, 3 * s); g.fin = 0.1;
-    K.wave(D.SWELL, e.p, 2.5 * s, L, { c, k: 0.8, bend: 0.05, r1: 4 * s, fin: 0.2 });
+    const h = K.halo(x, y, z, 2 * s, L, c, 0.45 * f); h.s1 = 7 * s; h.fin = 0.15; h.grow = 1;
+    const g = K.glow(x, y, z, 1.5 * s, L * 0.5, mixc(c, [1, 1, 1], 0.5), 1.5 * f, 3 * s); g.fin = 0.1;
+    K.wave(D.SWELL, e.p, 2.5 * s, L, { c, k: 1.2, bend: 0.05, r1: 4 * s, fin: 0.2 });
     K.wave(D.RIPPLE, e.p, 3 * s, L, { c, k: 0.5, bend: 0.04 });
     fx.light(e.p, c, 60 * f, L, 12 * s);
     for (let i = 0, n = K.n(60, 10); i < n; i++) {
@@ -424,7 +546,7 @@ export const BURSTS = {
     if (e.to) for (let i = 0, n = K.n(30, 8); i < n; i++) {
       const m = K.mote(...e.p, 0.025 * s, 0.6, c, 3); m.motion = M.HOME; [m.m0, m.m1, m.m2] = e.p; [m.cx, m.cy, m.cz] = at; m.m3 = R.range(0.05, 0.3); [m.ax, m.ay, m.az] = R.ball(); m.t = -R() * 0.6;
     }
-    const w = K.wave(D.SPIRAL, at, 0.45 * s, L, { c, k: 1.0, bend: 0.07, n: e.hasN ? e.n : null, r1: 0.25 * s, fin: 0.25 }); if (w) w.pull = 0.3;
+    const w = K.wave(D.SPIRAL, at, 0.45 * s, L, { c, k: 2.0, bend: 0.08, n: e.hasN ? e.n : null, r1: 0.25 * s, fin: 0.25 }); if (w) w.pull = 0.3;
     for (let i = 0, n = K.n(44, 10); i < n; i++) {
       const m = K.mote(x, y, z, R.range(0.012, 0.025) * s, L * R.range(0.4, 0.7), c, 3);
       m.motion = M.ORBIT; m.cx = x; m.cy = y + R.s(0.15 * s); m.cz = z; m.m0 = R() * 6.283; m.m2 = R.range(0.25, 0.5) * s; m.m1 = 7; m.m3 = -m.m2 / m.life; m.vy = (y - m.cy) / m.life;

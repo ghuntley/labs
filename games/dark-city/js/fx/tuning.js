@@ -32,23 +32,25 @@ export const TUNING = {
   traumaRangeM: 30,
 
   // tuning
-  rippleS: 1.3, rippleRadiusM: 1.6, rippleBend: 0.05,
-  pulseS: 0.7, pulseRadiusM: 2.4, pulseBend: 0.07,
-  shockwaveS: 1.1, shockwaveRadiusM: 7, shockwaveBend: 0.09, shockwavePushMs: 9, shockwaveTrauma: 0.55,
+  rippleS: 1.4, rippleRadiusM: 1.8, rippleBend: 0.07,
+  pulseS: 0.75, pulseRadiusM: 2.6, pulseBend: 0.07,
+  shockwaveS: 1.1, shockwaveRadiusM: 7, shockwaveBend: 0.06, shockwavePushMs: 9, shockwaveTrauma: 0.55,
   spiralS: 2.2, spiralRadiusM: 1.1,
   tuneHitS: 0.6, tuneHitTrauma: 0.3,
   shieldHitS: 0.8,
-  travelMs: 28,           // speed of an effect sent from pos to `to`
+  travelMs: 22,           // speed of an effect sent from pos to `to`
   gritRiseM: 0.9, gritHangS: 1.6,
 
   // beams
   beamInS: 0.12, beamOutS: 0.3,
-  beamRadiusM: 0.22, clashRadiusM: 0.5,
+  beamRadiusM: 0.3, clashRadiusM: 0.42,
+  beamRings: 0.32,        // brightness of the rings running down a beam; 0 removes them
   clashFollowPerS: 9, clashTremble: 0.012,
   arcsPerS: 14, arcLifeS: 0.09,
 
   // auras
   auraInS: 0.35, auraOutS: 0.4, auraBreatheS: 3.2, auraMinPx: 46,
+  auraLargeM: 5,          // beyond this radius a held aura gathers about the point of contact
 
   // impact
   sparkLifeS: 0.55, sparkSpeedMs: 7,
@@ -67,11 +69,12 @@ export const TUNING = {
   debrisRestS: 14,        // how long settled pieces stay before sinking away
   debrisFadeS: 1.5,
   debrisSpeedMs: 4,
+  debrisTrailPerS: 14,    // dust left behind heavy falling pieces
   shatterSpeedMs: 5,
   glassDustS: 1.8,
 
   // water
-  rippleLifeS: 3.2, rippleSpeedMs: 0.9,
+  rippleLifeS: 3.2,
   waterFollowPerS: 3,
 
   // weather

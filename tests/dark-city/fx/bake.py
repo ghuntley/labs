@@ -219,26 +219,25 @@ def water():
     save('water', img, 94)
 
 
-def caustic(n=512):
-    h, gx, gy = waves(n, 11, 4, 22, 2.0)
+def caustic(n=512, seed=11, kmin=3, kmax=11, D=16.0):
+    """Photons refracted through a gently waving surface and gathered on a floor."""
+    h, gx, gy = waves(n, seed, kmin, kmax, 2.2)
     s = np.sqrt((gx ** 2).mean())
     gx, gy = gx / s, gy / s
-    # splat photons refracted through the surface onto a floor
-    up = 3
+    up = 4
     m = n * up
-    gx2 = ndimage.zoom(np.tile(gx, (1, 1)), up, order=1, mode='grid-wrap', grid_mode=True)
+    gx2 = ndimage.zoom(gx, up, order=1, mode='grid-wrap', grid_mode=True)
     gy2 = ndimage.zoom(gy, up, order=1, mode='grid-wrap', grid_mode=True)
     y, x = np.mgrid[0:m, 0:m] / up
     acc = np.zeros(n * n)
-    D = 9.0
     X, Y = (x + gx2 * D) % n, (y + gy2 * D) % n
     x0, y0 = np.floor(X).astype(int), np.floor(Y).astype(int)
     fx, fy = X - x0, Y - y0
     for ox, oy, w in ((0, 0, (1 - fx) * (1 - fy)), (1, 0, fx * (1 - fy)), (0, 1, (1 - fx) * fy), (1, 1, fx * fy)):
         acc += np.bincount((((y0 + oy) % n) * n + (x0 + ox) % n).ravel(), w.ravel(), n * n)
     c = acc.reshape(n, n) / (up * up)
-    c = ndimage.gaussian_filter(c, 1.0, mode='wrap')
-    return np.clip(c / 6.0, 0, 1) ** 0.8
+    c = ndimage.gaussian_filter(c, 1.6, mode='wrap') * 0.8 + ndimage.gaussian_filter(c, 6, mode='wrap') * 0.4
+    return np.clip((c - 0.5) / 5.0, 0, 1) ** 0.75
 
 
 def detail():

@@ -1,0 +1,141 @@
+// node --test tests/dark-city/fx/fx.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../../../games/dark-city/js/vendor/three.js';
+import { createFx, NAMES, TUNING } from '../../../games/dark-city/js/fx/index.js';
+import { World } from '../../../games/dark-city/js/fx/physics.js';
+import { glassPattern, stonePattern, brickPattern, woodPattern, area } from '../../../games/dark-city/js/fx/fracture.js';
+import { makeRng } from '../../../games/dark-city/js/fx/util.js';
+import { FX, EMITTERS } from '../../../games/dark-city/js/core/vocab.js';
+import { tier } from '../../../games/dark-city/js/core/quality.js';
+
+async function make(q = 'min', settings = { shake: 1, flash: 1, motion: 1 }) {
+  const scene = new THREE.Scene(), world = new THREE.Group(), camera = new THREE.PerspectiveCamera(50, 1.7, 0.1, 2000);
+  scene.add(world); camera.position.set(0, 1.7, 6); camera.lookAt(0, 1, 0);
+  const R = { THREE, scene, world, camera, q: { ...tier(q), level: 0 }, settings, capture: true, shared: {}, material: () => new THREE.MeshStandardMaterial() };
+  return { R, fx: await createFx(R) };
+}
+const run = (fx, s, dt = 1 / 30) => { for (let i = 0; i < Math.round(s / dt); i++) fx.update(dt); };
+const box = (R, w, h, d, x = 0, y = h / 2, z = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial()); m.position.set(x, y, z); R.world.add(m); return m; };
+
+test('every shared name exists', () => {
+  for (const n of FX) assert.ok(NAMES.bursts.includes(n), n);
+  for (const n of EMITTERS) assert.ok(NAMES.emitters.includes(n), n);
+});
+
+test('bursts run at any scale and die away', async () => {
+  const { fx } = await make();
+  for (const n of NAMES.bursts) for (const scale of [0.4, 1, 12]) assert.ok(fx.burst(n, { pos: [0, 1, 0], scale }));
+  fx.burst('pulse', { pos: [0, 1, 0], to: [5, 1, 0] }); fx.burst('shockwave', { pos: [0, 1, 0], dir: [1, 0, 0] });
+  run(fx, 0.5);
+  for (const p of fx._fx.P.live) assert.ok(Number.isFinite(p.x + p.y + p.z + p.s1));
+  run(fx, 22, 0.05);
+  assert.equal(fx.stats().particles, 0); assert.equal(fx.stats().debris, 0);
+  assert.equal(fx._fx.P.free.length, fx._fx.P.max);
+});
+
+test('particles spawned by ending particles survive', async () => {
+  const { fx } = await make(); const P = fx._fx.P;
+  const p = P.spawn(0, 0, 0, 0, 0.01, 1); p.onEnd = () => P.spawn(0, 0, 0, 0, 5, 1);
+  run(fx, 0.1);
+  assert.equal(P.count, 1); assert.equal(P.free.length, P.max - 1);
+});
+
+test('emitters, beams, auras and weather start and stop', async () => {
+  const { R, fx } = await make();
+  const hs = NAMES.emitters.map(n => fx.emit(n, { pos: [0, 1, 0], size: 9, rate: 2 }));
+  for (const kind of NAMES.beams) hs.push(fx.beam({ from: [0, 1.6, 3], to: [0, 1.6, -40], kind, power: 1, clash: 0.4 }));
+  for (const kind of NAMES.auras) hs.push(fx.aura(box(R, 1, 1, 1), { kind }));
+  hs.push(fx.aura(null, { pos: [0, 1, 0] }), fx.emit('nonsense'));
+  fx.weather('rain', 1); run(fx, 1); fx.weather('mist', 0.5); run(fx, 0.5); fx.weather(null, 0);
+  for (const h of hs) { h.set({ power: 0.5, rate: 1 }); h.stop(); }
+  run(fx, 1.5);
+  const s = fx.stats(); assert.equal(s.emitters + s.beams + s.auras, 0);
+});
+
+test('capture is repeatable', async () => {
+  const once = async () => { const { fx } = await make(); fx.burst('rubble', { pos: [0, 2, 0] }); fx.emit('fire', { pos: [1, 0, 0] }); run(fx, 1); return fx._fx.P.live.slice(0, 20).map(p => p.x.toFixed(5)).join(); };
+  assert.equal(await once(), await once());
+});
+
+test('bodies fall, bounce, rest and sleep', () => {
+  const W = new World(4, TUNING), b = W.take(); W.shape(b, 0.1, 0.1, 0.1); W.place(b, 0, 2, 0); b.vx = 2;
+  let hits = 0; W.onHit = () => hits++;
+  for (let i = 0; i < 600; i++) W.update(1 / 60);
+  assert.ok(hits > 0 && b.sleep); assert.ok(Math.abs(b.y - 0.1) < 0.02); assert.ok(b.x > 0.5 && b.x < 4);
+});
+
+test('fracture patterns cover their slab', () => {
+  const r = makeRng(3), sum = ps => ps.reduce((s, p) => s + Math.abs(area(p)), 0);
+  assert.ok(Math.abs(sum(glassPattern(2, 1.5, 0.2, 0.1, 40, r)) - 3) < 0.05);
+  assert.ok(Math.abs(sum(stonePattern(2, 1.5, 0, 0, 20, r)) - 3) < 0.01);
+  assert.ok(Math.abs(brickPattern(2, 1.5, 40, r).reduce((s, c) => s + c.w * c.h, 0) - 3) < 0.01);
+  assert.ok(Math.abs(sum(woodPattern(2, 1.5, 0, 0, 12, r).map(p => p.poly)) - 3) < 0.05);
+});
+
+test('shatter takes the object and breaks it', async () => {
+  const { R, fx } = await make('high');
+  for (const kind of NAMES.debris) {
+    const g = new THREE.Group(); g.add(box(R, 2, 1.5, 0.2)); R.world.add(g);
+    const h = fx.shatter(g, { kind, point: [0, 0.7, 0], force: 1.5 });
+    assert.equal(g.parent, null); assert.ok(h.pieces > 2, kind);
+    run(fx, 0.5); h.remove();
+  }
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), new THREE.MeshStandardMaterial({ vertexColors: true }));
+  ball.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ball.geometry.attributes.position.count * 3).fill(0.5), 3));
+  R.world.add(ball); assert.ok(fx.shatter(ball, { kind: 'stone' }).pieces > 2);
+  assert.equal(fx._fx.debris.batches.at(-1).g.attributes.color.getX(5), 0.5);
+  fx.clear(); assert.equal(fx.stats().debris, 0);
+});
+
+test('effects aimed inside a building come out to its face', async () => {
+  const { fx } = await make();
+  fx.setGround((x, z, y) => (Math.abs(x) < 8 && z < -10 && z > -26 && y > 29 ? 30 : 0));
+  const o = fx._fx.unbury([0, 3, -18], [0, 1.7, 6]);
+  assert.ok(o && Math.abs(o.p[2] + 9.65) < 0.3 && o.n[2] > 0.8);
+  assert.equal(fx._fx.unbury([0, 1, 0], [0, 1.7, 6]), null);
+});
+
+test('water follows level and knows its extent', async () => {
+  const { fx } = await make();
+  for (const kind of NAMES.water) {
+    const w = fx.water({ kind, pos: [0, 0, 0], size: [10, 20], surge: false });
+    assert.ok(w.contains(4, 9) && !w.contains(6, 0));
+    w.set({ level: 1, agitation: 1, flow: [1, 0] }); w.ripple([0, 0, 0], 1); run(fx, 3);
+    assert.ok(Math.abs(fx.waterAt(0, 0) - 1) < 0.05); w.remove(); assert.equal(fx.waterAt(0, 0), null);
+  }
+});
+
+test('flashes respect the comfort setting', async () => {
+  const { fx } = await make('min', { shake: 0, flash: 0, motion: 0 });
+  assert.ok(fx._fx.flashK() < 0.1);
+  fx.burst('shockwave', { pos: [0, 1, 3] }); run(fx, 0.1); assert.equal(fx.impulse.shake, 0);
+});
+
+test('a heavy splash inside a barrier breaks along its face', async () => {
+  const { fx } = await make();
+  fx.setGround((x, z, y) => (Math.abs(x) < 10 && z < -10 && z > -15 && y > 7 ? 8 : -6));
+  fx.water({ kind: 'canal', pos: [0, 0, -20], size: [30, 80] });
+  fx.burst('splash', { pos: [0, 0, -12.5], scale: 3 }); run(fx, 0.5);
+  const live = fx._fx.P.live.filter(p => p.t >= 0);
+  assert.ok(live.length > 5);
+  assert.ok(live.filter(p => p.z > -10.2).length > live.length * 0.7);
+});
+
+test('heavy debris let go overhead falls in a stagger', async () => {
+  const { fx } = await make();
+  fx.setGround(0);
+  fx.debris({ pos: [0, 20, 0], count: 6, kind: 'stone', size: 1, spread: 1.5 });
+  const B = fx._fx.debris.world.bodies.filter(b => b.on);
+  assert.ok(B.some(b => b.delay > 0));
+  run(fx, 4);
+  assert.ok(B.every(b => !b.on || b.y < 4));
+});
+
+test('a large held aura gathers where the beam lands', async () => {
+  const { R, fx } = await make();
+  const m = box(R, 20, 12, 10, 0, 6, -20);
+  fx.aura(m, { kind: 'held' }); fx.beam({ from: [0, 1.6, 0], to: [4, 3, -15] }); run(fx, 0.6);
+  const f = fx._fx.auras.list[0].mat.uniforms.aFocus.value;
+  assert.ok(f.w > 0.9 && Math.abs(f.x - 4) < 0.01);
+});

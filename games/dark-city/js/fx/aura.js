@@ -27,57 +27,72 @@ void main() {
 }`;
 const SHELL_FS = /* glsl */`
 uniform vec3 aCol; uniform vec4 aS; // kind, strength, time, seed
-uniform vec4 aHit; uniform float aHitT, aR;
+uniform vec4 aHit; uniform float aHitT, aR; uniform vec4 aFocus;
 varying vec3 vN, vV, vL, vW;
 void main() {
   vec3 N = normalize(vN), V = normalize(vV);
   float nv = abs(dot(N, V)), fr = 1.0 - nv;
   float kind = aS.x, t = aS.z;
-  vec2 q = vec2(vL.x + vL.z * 0.7, vL.y);
+  float bigK = smoothstep(2.0, 10.0, aR) * step(kind, 1.5);
+  vec3 P = vL * mix(1.0, aR / 4.0, bigK);   // on large things the pattern keeps a human scale
+  vec2 q = vec2(P.x + P.z * 0.7, P.y);
   float n = texture2D(fxNoise, q * 0.35 + vec2(aS.w, -t * 0.08)).r;
-  float n2 = texture2D(fxNoise, vec2(vL.z - vL.x * 0.5, vL.y) * 0.8 + vec2(t * 0.05, -t * 0.15)).g;
+  float n2 = texture2D(fxNoise, vec2(P.z - P.x * 0.5, P.y) * 0.8 + vec2(t * 0.05, -t * 0.15)).g;
   float g;
   if (kind < 0.5) {
     // a breath of light at the silhouette and one slow band climbing the surface
     float band = fract(t * 0.28 + aS.w) * 3.0 - 1.5;
     float b = exp(-pow(abs(vL.y - band + (n - 0.5) * 0.5) * 5.0, 2.0));
-    float lines = 0.5 + 0.5 * sin((vL.y + n * 0.3) * 40.0 - t * 3.0);
-    g = pow(fr, 2.5) * 0.9 + 0.05 + b * (0.18 + 0.3 * lines * fr + 0.12 * lines);
+    float lines = 0.5 + 0.5 * sin((P.y + n * 0.3) * 40.0 - t * 3.0);
+    // flat faces seen square on get a drifting sheen, since they have no rim
+    float sheen = smoothstep(0.55, 0.85, n * 0.6 + n2 * 0.5) * 0.10;
+    g = pow(fr, 2.5 + bigK * 2.0) * 0.9 * (1.0 - 0.5 * bigK) + (0.04 + sheen) * (1.0 - 0.6 * bigK) + b * (0.16 + 0.3 * lines * fr + 0.12 * lines);
   } else if (kind < 1.5) {
     float an = atan(vL.z, vL.x);
     float sp = sin(an * 2.0 + vL.y * 9.0 - t * 7.0 + n * 3.0);
     float rings = pow(max(sp, 0.0), 6.0);
-    g = pow(fr, 1.8) * 1.3 + 0.08 + rings * 0.45 * (0.4 + n2) ;
+    g = pow(fr, 1.8) * 1.3 + 0.08 + rings * 0.45 * (0.4 + n2);
+    if (aFocus.w > 0.0) { // a large mass: rings run out over it from where it is gripped
+      float fd = length(vW - aFocus.xyz);
+      float reach = 2.5 + aR * 0.45;
+      float near = exp(-fd / reach);
+      float w = pow(max(sin(fd * 3.2 - t * 8.0 + n * 4.0), 0.0), 5.0);
+      float gb = pow(fr, 4.0) * 0.5 + 0.015 + (w * 0.7 + 0.08) * near * (0.5 + n2);
+      g = mix(g, gb, aFocus.w);
+    }
   } else if (kind < 2.5) {
     // shield: a skin of moving interference, nearly clear face on
     vec3 s = normalize(vL);
     float an = atan(s.z, s.x);
     float w1 = sin(s.y * 14.0 + an * 3.0 - t * 2.5 + n * 6.0), w2 = sin(length(s.xy) * 18.0 - t * 3.0 + n2 * 4.0);
-    float web = pow(1.0 - abs(w1 * w2), 8.0);
-    float cells = smoothstep(0.35, 0.0, texture2D(fxNoise, vec2(an * 0.32, s.y * 0.5) + t * 0.02).b);
-    g = pow(fr, 3.0) * 1.1 + web * 0.10 * (0.3 + fr) + cells * 0.12 * fr + 0.015;
-    if (!gl_FrontFacing) g *= 0.45;
+    float web = pow(max(1.0 - abs(w1 * w2), 0.0), 8.0);
+    float f3 = fr * fr * fr;
+    float drift = 0.45 + 1.1 * smoothstep(0.25, 0.8, n * 0.8 + n2 * 0.4);
+    g = (f3 * f3 * 1.3 + f3 * 0.1) * drift + web * 0.16 * (0.15 + fr) * smoothstep(0.3, 0.7, n);
+    if (!gl_FrontFacing) g *= 0.3;
   } else {
     float crawl = smoothstep(0.5, 0.8, n * 0.7 + n2 * 0.5 + 0.1 * sin(t * 3.0 + vL.y * 8.0));
-    float veins = pow(1.0 - abs(n2 * 2.0 - 1.0), 10.0);
+    float veins = pow(max(1.0 - abs(n2 * 2.0 - 1.0), 0.0), 10.0);
     g = pow(fr, 2.2) * 1.0 + crawl * 0.25 + veins * 0.35 * crawl;
   }
   if (aHit.w > 0.0) {
     float d = length(vW - aHit.xyz) / aR, x = d - aHitT * 2.2;
-    g += aHit.w * (exp(-x * x * 30.0) * 1.5 + exp(-d * 5.0) * max(0.0, 1.0 - aHitT * 3.0) * 2.0) * max(0.0, 1.0 - aHitT);
+    g += aHit.w * (exp(-x * x * 40.0) * 0.9 * (0.5 + n2) + exp(-d * 6.0) * max(0.0, 1.0 - aHitT * 3.0) * 1.5) * max(0.0, 1.0 - aHitT) * exp(-d * 0.8);
   }
   gl_FragColor = vec4(aCol * g * aS.y * fxGlow, 1.0);
   /*OUT*/
 }`;
 
-const _b = new THREE.Box3(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
+// Contact shadows, decals and other effects are no part of the thing.
+const skip = c => { const u = c.userData, m = [].concat(c.material)[0]; return u.fx === true || u.contact || m?.userData?.decal || /contact|^decal/.test(c.name) || !m; };
+const _w = new THREE.Box3(), _b = new THREE.Box3(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
 
 export class Auras {
-  constructor(fx) { this.fx = fx; this.list = []; this.sphere = null; this.mats = []; }
+  constructor(fx) { this.fx = fx; this.list = []; this.sphere = null; this.mats = []; this.panes = []; }
 
   mat() {
     const m = this.mats.pop(); if (m) return m;
-    const u = { aPush: { value: 0 }, aC: { value: new THREE.Vector3() }, aR: { value: 1 }, aCol: { value: new THREE.Vector3() }, aS: { value: new THREE.Vector4() }, aHit: { value: new THREE.Vector4() }, aHitT: { value: 1 } };
+    const u = { aPush: { value: 0 }, aC: { value: new THREE.Vector3() }, aR: { value: 1 }, aCol: { value: new THREE.Vector3() }, aS: { value: new THREE.Vector4() }, aHit: { value: new THREE.Vector4() }, aHitT: { value: 1 }, aFocus: { value: new THREE.Vector4() } };
     const mat = this.fx.env.material({ vs: SHELL_VS, fs: SHELL_FS, u, blend: 'add', name: 'fxAura' });
     mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -2;
     return mat;
@@ -117,7 +132,7 @@ export class Auras {
     const o = A.obj; o.updateWorldMatrix(true, true);
     _m.copy(o.matrixWorld).invert(); A.local.makeEmpty(); A.meshes = []; let tris = 0; A.skinned = false;
     o.traverse(c => {
-      if (!c.isMesh || c.userData.fx || !c.geometry?.attributes?.position || !c.visible) return;
+      if (!c.isMesh || !c.geometry?.attributes?.position || !c.visible || skip(c)) return;
       const g = c.geometry;
       if (c.isInstancedMesh) { A.instanced = true; if (!c.boundingBox) c.computeBoundingBox(); _b.copy(c.boundingBox); }
       else if (c.isSkinnedMesh) { A.skinned = true; c.computeBoundingBox?.(); _b.copy(c.boundingBox || (g.computeBoundingBox(), g.boundingBox)); }
@@ -128,13 +143,37 @@ export class Auras {
       const n = (g.index ? g.index.count : g.attributes.position.count) / 3; tris += n;
       A.meshes.push({ c, n });
     });
-    A.tris = tris;
-    if (A.local.isEmpty()) { const h = A.fig?.height || 1; A.local.set(new THREE.Vector3(-0.3, 0, -0.3), new THREE.Vector3(0.3, h, 0.3)); }
+    A.tris = tris; A.empty = A.local.isEmpty();
+    if (A.empty) { const h = A.fig?.height || 1; A.local.set(new THREE.Vector3(-0.3, 0, -0.3), new THREE.Vector3(0.3, h, 0.3)); }
+    // remember panes, so that glass falling as dust keeps their shape
+    const s = A.local.getSize(new THREE.Vector3()), thin = Math.min(s.x, s.z), wide = Math.max(s.x, s.z);
+    if (!A.empty && thin < wide * 0.2 && s.y > 0.3 && wide < 12) {
+      const c = A.local.getCenter(new THREE.Vector3()).applyMatrix4(o.matrixWorld), u = new THREE.Vector3(s.x > s.z ? 1 : 0, 0, s.x > s.z ? 0 : 1).transformDirection(o.matrixWorld);
+      this.panes = this.panes.filter(p => p.obj !== o).slice(-5); this.panes.push({ obj: o, c: c.toArray(), u: u.toArray(), w: wide, h: s.y });
+    }
+  }
+  paneAt(p) { for (let i = this.panes.length - 1; i >= 0; i--) { const q = this.panes[i]; if (Math.hypot(q.c[0] - p[0], q.c[1] - p[1], q.c[2] - p[2]) < Math.max(0.6, q.w * 0.4)) return q; } return null; }
+  // The point on a nearby shield where a blow lands.
+  surface(p) {
+    for (const A of this.list) {
+      if (!A.on || A.kind !== 'shield') continue;
+      const r = A.o.radius || Math.max(Math.max(A.half[0], A.half[2]) * 1.25 + 0.25, (A.half[1] * 1.12 + 0.25) * 0.72), ry = A.o.radius || A.half[1] * 1.12 + 0.25;
+      let d = [p[0] - A.c[0], (p[1] - A.c[1]) * 0.5, p[2] - A.c[2]], l = Math.hypot(d[0], d[1], d[2]);
+      if (l > r + 3) continue;
+      if (Math.hypot(d[0], d[2]) < 0.2) { d = [this.fx.camDir[0], 0.15, this.fx.camDir[2]]; l = Math.hypot(...d) || 1; }
+      const n = d.map(v => v / l);
+      return { n, p: [A.c[0] + n[0] * r, A.c[1] + n[1] * ry, A.c[2] + n[2] * r] };
+    }
+    return null;
   }
   locate(A) {
     if (A.bld) { const b = A.bld; A.c[0] = b.x; A.c[1] = (b.y || 0) + b.h / 2; A.c[2] = b.z; A.half[0] = b.w / 2; A.half[1] = b.h / 2; A.half[2] = (b.d || b.w) / 2; }
     else {
-      if (A.obj) { A.obj.updateWorldMatrix(true, false); _b.copy(A.local).applyMatrix4(A.obj.matrixWorld); } else _b.copy(A.fixed);
+      if (A.obj && !A.empty && !A.skinned && A.meshes.length <= 24) { // parts may turn and grow inside the group
+        A.obj.updateWorldMatrix(true, true); _w.makeEmpty();
+        for (const { c } of A.meshes) { const bb = c.isInstancedMesh ? c.boundingBox : c.geometry.boundingBox; if (bb) _w.union(_b.copy(bb).applyMatrix4(c.matrixWorld)); }
+        _b.copy(_w);
+      } else if (A.obj) { A.obj.updateWorldMatrix(true, false); _b.copy(A.local).applyMatrix4(A.obj.matrixWorld); } else _b.copy(A.fixed);
       _b.getCenter(_v); _b.getSize(_s);
       A.c[0] = _v.x; A.c[1] = _v.y; A.c[2] = _v.z; A.half[0] = _s.x / 2; A.half[1] = _s.y / 2; A.half[2] = _s.z / 2;
     }
@@ -148,13 +187,16 @@ export class Auras {
     A.mat.side = THREE.FrontSide;
     if (!bubble && A.meshes?.length && !A.instanced && A.r < 40) {
       let used = 0;
-      for (const { c, n } of A.meshes.slice().sort((a, b) => b.n - a.n)) {
+      const size = m => { const b = m.c.geometry.boundingBox; return b ? b.getSize(_s).length() * m.c.matrixWorld.getMaxScaleOnAxis() : 0; };
+      for (const { c, n } of A.meshes.map(m => ({ ...m, s: size(m) })).sort((a, b) => b.s - a.s)) {
         if (A.shells.length >= 16 || (used + n > budget && A.shells.length)) break;
         const sm = [].concat(c.material)[0];
         if (!c.geometry.attributes.normal || !sm || sm.isShaderMaterial || sm.visible === false || (sm.transparent && sm.opacity < 0.5) || c.isBatchedMesh) continue;
+        if (sm.transparent && sm.alphaTest === 0 && sm.map && sm.depthWrite === false) continue;
         let m;
         if (c.isSkinnedMesh) { m = new THREE.SkinnedMesh(c.geometry, A.mat); m.bindMode = c.bindMode; m.bind(c.skeleton, c.bindMatrix); if (c.morphTargetInfluences) { m.morphTargetInfluences = c.morphTargetInfluences; m.morphTargetDictionary = c.morphTargetDictionary; } }
         else m = new THREE.Mesh(c.geometry, A.mat);
+        if (sm.side === THREE.DoubleSide && n <= 4) A.mat.side = THREE.DoubleSide;
         used += n; this.attach(A, m, c);
       }
     }
@@ -173,6 +215,7 @@ export class Auras {
   unbuild(A) { for (const s of A.shells) s.m.removeFromParent(); A.shells.length = 0; A.boxy = false; }
 
   strike(A, p, k) {
+    if (!p) return;
     const q = Array.isArray(p) ? p : [p.x, p.y, p.z];
     A.hp = q.slice(0, 3); A.hit = Math.max(k, A.hitT < 0.3 ? A.hit : 0); A.hitT = 0;
   }
@@ -201,9 +244,16 @@ export class Auras {
       const dist = Math.hypot(x - fx.camPos[0], y - fx.camPos[1], z - fx.camPos[2]);
 
       const u = A.mat.uniforms;
-      const gain = [0.55 * breath, 0.75, 0.7, 0.8][kind] * (r > 8 ? 0.6 : 1) * (T.on.shimmer ? 1 : 0);
+      const gain = [0.7 * breath, 0.7, 0.5, 0.8][kind] * (r > 8 ? 0.6 : 1) * (T.on.shimmer ? 1 : 0);
       u.aC.value.set(x, y, z); u.aR.value = r; u.aCol.value.set(c[0], c[1], c[2]);
       u.aS.value.set(kind, I * gain, A.t, A.seed); u.aHit.value.set(A.hp[0], A.hp[1], A.hp[2], A.hitT < 1 ? A.hit : 0); u.aHitT.value = A.hitT;
+      const large = kind === 1 ? clamp((r - T.auraLargeM * 0.6) / T.auraLargeM, 0, 1) : 0;
+      let F = A.c;
+      if (large > 0) {
+        for (const B of fx.beams.list) if (B.on && B.kind !== 'alien' && Math.hypot(B.end[0] - x, B.end[1] - y, B.end[2] - z) < r * 1.2 + 1) { F = B.end; break; }
+        if (F === A.c) F = [clamp(fx.camPos[0], x - hx, x + hx), clamp(fx.camPos[1], y - hy, y + hy), clamp(fx.camPos[2], z - hz, z + hz)];
+      }
+      u.aFocus.value.set(F[0], F[1], F[2], large);
       for (const s of A.shells) {
         s.m.visible = vis && I > 0.001 && (!s.src || s.src.visible);
         if (!s.m.visible) continue;
@@ -211,12 +261,16 @@ export class Auras {
         else {
           const pad = A.kind === 'shield' ? 1.25 : A.boxy ? 1.0 : 1.15, add = A.kind === 'shield' ? 0.25 : 0.03 + r * 0.01;
           let sx = hx * pad + add, sy = hy * (A.kind === 'shield' ? 1.12 : pad) + add, sz = hz * pad + add;
-          if (A.kind === 'shield') { sx = sz = Math.max(sx, sz, sy * 0.6); if (A.o.radius) sx = sy = sz = A.o.radius; }
+          if (A.kind === 'shield') { sx = sz = Math.max(sx, sz, sy * 0.72); if (A.o.radius) sx = sy = sz = A.o.radius; }
           if (A.boxy && A.bld) { _m.makeRotationY(A.bld.yaw || 0); s.m.matrixWorld.makeScale(hx + 0.15, hy + 0.15, hz + 0.15).premultiply(_m).setPosition(x, y, z); }
           else s.m.matrixWorld.makeScale(sx, sy, sz).setPosition(x, y, z);
         }
       }
-      A.lamp?.set(x, y + hy * 0.3, z, I * [0, 5, 6, 6][kind] * clamp(r, 0.5, 3), c, 3 + r * 3);
+      if (A.lamp) { // stand the light off the surface, toward the viewer, so that it does not burn a spot
+        const lx = F[0], ly = large > 0.5 ? F[1] : y + hy * 0.3, lz = F[2], dl = Math.hypot(fx.camPos[0] - lx, fx.camPos[1] - ly, fx.camPos[2] - lz) || 1;
+        const off = kind === 1 ? Math.min(dl * 0.5, 0.4 + Math.min(r, 3) * 0.6) / dl : 0;
+        A.lamp.set(lx + (fx.camPos[0] - lx) * off, ly + (fx.camPos[1] - ly) * off, lz + (fx.camPos[2] - lz) * off, I * [0, 1.6, 3, 6][kind] * clamp(r, 0.5, 2.5), c, 3 + Math.min(r, 6) * 3);
+      }
       if (!vis || I < 0.01 || dist > 160 + r * 4) continue;
 
       // never smaller on screen than a thumbnail, so that it reads on a phone
@@ -225,7 +279,7 @@ export class Auras {
       const big = clamp(r, 0.15, 12);
 
       if (kind === 0) {
-        let s = P.sprite(S.HALO, x, y, z, rr * 3.2); tint(s, c, 0.10 * I * breath);
+        let s = P.sprite(S.HALO, x, y, z, Math.min(rr, 6) * 3.2); tint(s, c, (r < 1 ? 0.16 : 0.08) * I * breath);
         if (r < 3) { // a slow ring now and then draws the eye without shouting
           const ph = ((A.t + A.seed * 7) % (T.auraBreatheS * 1.5)) / 1.4;
           if (ph < 1) fx.Dz.sprite(D.RIPPLE, A.c, rr * 1.7, { c, k: 0.35, a: I * Math.sin(ph * Math.PI) * 0.8, bend: 0.025, phase: ph, seed: A.seed, pull: 0.6 });
@@ -237,11 +291,12 @@ export class Auras {
           if (g.shape === S.GLOW) vel(g, 0, 0.15 + r * 0.15, 0);
         }
       } else if (kind === 1) {
-        const s = P.sprite(S.HALO, x, y, z, rr * 3.4); tint(s, c, 0.16 * I);
+        const s = P.sprite(S.HALO, F[0], F[1], F[2], Math.min(rr, 6) * 3.4); tint(s, c, (r < 1 ? 0.16 : 0.08) * I);
         if (T.on.distortion) {
-          fx.Dz.sprite(D.LENS, A.c, Math.min(rr * 1.5, 30), { c, k: 0.4, a: Math.min(1, I), bend: 0.04, age: A.t * 1.5, seed: A.seed, aspect: clamp(Math.max(hx, hz) / Math.max(hy, 0.01), 0.6, 1.8), pull: 0.7 });
+          const lr = Math.min(rr, 8), bk = 1 - 0.5 * large;
+          fx.Dz.sprite(D.LENS, F, lr * 1.5, { c, k: 0.4, a: Math.min(1, I), bend: 0.04 * bk, age: A.t * 1.5, seed: A.seed, aspect: large > 0.5 ? 1 : clamp(Math.max(hx, hz) / Math.max(hy, 0.01), 0.6, 1.8), pull: 0.7 });
           const ph = (A.t * 0.9) % 1;
-          fx.Dz.sprite(D.RIPPLE, A.c, Math.min(rr * 1.9, 36), { c, k: 0.3, a: Math.min(1, I) * Math.sin(ph * Math.PI), bend: 0.035, phase: ph, seed: A.seed, pull: 0.7 });
+          fx.Dz.sprite(D.RIPPLE, F, lr * 1.9, { c, k: 0.3, a: Math.min(1, I) * Math.sin(ph * Math.PI), bend: 0.035 * bk, phase: ph, seed: A.seed, pull: 0.7 });
         }
         A.acc += dt * 16 * fx.pk * Math.min(1.5, I);
         const g0 = fx.groundAt(x, z, y - hy + 0.1);
@@ -275,6 +330,6 @@ export class Auras {
     }
   }
   release(i) { const A = this.list[i]; this.unbuild(A); A.on = false; A.lamp?.remove(); this.mats.push(A.mat); this.list.splice(i, 1); }
-  clear() { while (this.list.length) this.release(this.list.length - 1); }
+  clear() { while (this.list.length) this.release(this.list.length - 1); this.panes.length = 0; }
   dispose() { this.clear(); this.sphere?.dispose(); this.boxG?.dispose(); }
 }

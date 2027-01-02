@@ -13,20 +13,31 @@ export async function makeStage(canvas, { q = 'high', hdr = false, msaa = 0, loo
   if (hdr && placeholder) post = addPost(R, msaa);
   const fx = await createFx(R);
   const S = { R, T, fx, t: 0, post, placeholder, look, hooks: [] };
-  S.setLook = (id, o) => { S.look = id; R.setLook(id, o); post?.look(id); fx.setEnv({ look: id }); };
+  S.setLook = (id, o) => { S.look = id; const p = R.setLook(id, o); post?.look(id); if (placeholder) fx.setEnv({ look: id }); return p; };
   S.step = (n = 1, dt = 1 / 30, draw = true) => {
     for (let i = 0; i < n; i++) { S.t += dt; for (const f of S.hooks) f(dt, S.t); fx.update(dt, R.camera); }
     if (draw) S.draw(dt);
     return fx.stats();
   };
-  S.draw = dt => (post ? post.render() : R.render({ dt: dt || 1 / 30, time: S.t, post: {}, focus: 6, aperture: 0 }));
+  S.draw = dt => (post ? post.render() : R.render({ dt: dt || 1 / 30, time: S.t, post: {}, focus: S.focus || 6, aperture: 0, cut: S.cut }));
   S.cam = (p, at, fov = 50) => { R.camera.position.set(...p); R.camera.fov = fov; R.camera.near = 0.05; R.camera.far = 4000; R.camera.updateProjectionMatrix(); R.camera.lookAt(...at); R.camera.updateMatrixWorld(); };
-  S.box = (w, h, d, x, y, z, mat = 'concrete', o) => { const m = R.box(w, h, d, typeof mat === 'string' ? R.material(mat, o) : mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; R.world.add(m); if (post && typeof mat === 'string') post.dress(m, mat); return m; };
-  S.reset = (id = 'night', interior = false) => {
-    fx.clear(); fx.setGround(null); S.hooks.length = 0;
+  S.box = (w, h, d, x, y, z, mat = 'concrete', o) => { const m = R.box(w, h, d, typeof mat === 'string' ? R.material(mat, o) : mat); m.position.set(x, y, z); if (placeholder) m.castShadow = m.receiveShadow = true; m.userData.batch = true; R.world.add(m); if (post && typeof mat === 'string') post.dress(m, mat); return m; };
+  S.cam = ((f) => (p, at, fov) => { S.focus = Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]); f(p, at, fov); })(S.cam);
+  S.loose = (...a) => { const m = S.box(...a); m.userData.batch = false; m.userData.dynamic = true; return m; };
+  S.reset = (id = 'night', interior = false, o = {}) => {
+    fx.clear(); fx.setGround(null); S.hooks.length = 0; S.later = [];
     R.clearSet?.(); R.world.clear();
-    R.beginSet?.({ id: 'fxtest', look: id, interior, bounds: [-40, -5, -40, 40, 40, 40] });
-    S.setLook(id);
+    R.beginSet?.({ id: 'fxtest', look: id, interior, bounds: interior ? [-6, -2, -6, 6, 6, 6] : [-40, -5, -40, 40, 40, 40], ...o });
+    if (placeholder) S.setLook(id, o.lookOver); else S.look = id;
+  };
+  // run once the set is built and baked
+  S.after = f => S.later.push(f);
+  S.play = async (scene, t) => {
+    const at = scene(S);
+    R.batch?.(R.world); await R.ready?.(); await R.endSet?.();
+    S.cut = true; S.step(1, 1 / 30, !placeholder); S.cut = false;
+    for (const f of S.later) f();
+    return S.step(Math.max(1, Math.round((t ?? at) * 30)));
   };
   return S;
 }

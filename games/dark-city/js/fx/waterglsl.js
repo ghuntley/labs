@@ -20,6 +20,7 @@ uniform vec4 fxLook2;         // roughness, clarity, glow from below, scum
 uniform vec3 fxDeep, fxShallow, fxAbs, fxSky, fxSkyH, fxAmbW, fxSunW, fxSunD, fxUnder;
 uniform sampler2D fxWaterT, fxDetailT, fxNoiseT, fxBedT;
 uniform vec2 fxFollow; uniform float fxBedOff;
+uniform vec4 fxLift;          // lift above a shallow floor, clip at the shore, 0, 0
 
 float fxBedH(vec2 p) { // depth of the bed below the rest surface
   float d = fxBed.x;
@@ -32,28 +33,29 @@ vec3 fxFront(vec2 p) {
   if (fxFlow.w < 0.5) return vec3(0.0, 1.0, 0.0);
   vec2 f = normalize(fxFlow.xy + vec2(1e-5, 0.0)); vec2 s = vec2(-f.y, f.x);
   float lat = dot(p, s);
-  float n = texture2D(fxNoiseT, vec2(lat * 0.03, fxT * 0.02)).r - 0.5;
-  float x = fxFlow.z - dot(p, f) + n * 8.0 + sin(lat * 0.7 + fxT) * 0.4;
-  float here = smoothstep(-0.3, 1.2, x);
-  float bore = exp(-max(x - 1.0, 0.0) * 0.35) * here;
-  return vec3(bore * fxBed.w * (0.7 + 0.6 * (n + 0.5)) - (1.0 - here) * (fxBed.x + 0.5), here, exp(-max(x, 0.0) * 0.12) * here);
+  float n = texture2D(fxNoiseT, vec2(lat * 0.012, fxT * 0.015)).r - 0.5;
+  float x = fxFlow.z - dot(p, f) + n * 6.0 + sin(lat * 0.35 + fxT) * 0.5;
+  float here = smoothstep(-2.5, 4.5, x);
+  float bore = exp(-max(x - 4.0, 0.0) * 0.22) * here;
+  return vec3(bore * fxBed.w * (0.7 + 0.6 * (n + 0.5)) - (1.0 - here) * (min(fxBed.x, 2.0) + 0.3), here, exp(-max(x, 0.0) * 0.12) * here);
 }
 // surf: x height, y breaking foam, z phase
 vec3 fxSurf(vec2 p, float depth) {
   if (fxShore.w <= 0.0) return vec3(0.0);
-  float zone = smoothstep(4.5, 1.2, depth) * smoothstep(-0.6, 0.1, depth);
+  float zone = smoothstep(3.2, 1.0, depth) * smoothstep(-0.6, 0.1, depth);
   if (zone <= 0.0) return vec3(0.0);
   float along = dot(p, fxShore.xy), lat = dot(p, vec2(-fxShore.y, fxShore.x));
   float n = texture2D(fxNoiseT, vec2(lat * 0.012, along * 0.01)).r;
   float ph = along * 0.42 - fxT * 1.25 + n * 5.0;
   float s = fract(ph / 6.28318);
   // steep face shoreward, long back
-  float prof = s < 0.8 ? pow(s / 0.8, 2.5) : pow(1.0 - (s - 0.8) / 0.2, 1.5);
+  float up = clamp(s / 0.8, 0.0, 1.0), dn = clamp(1.0 - (s - 0.8) / 0.2, 0.0, 1.0);
+  float prof = s < 0.8 ? up * up * sqrt(up) : dn * sqrt(dn);
   float set = 0.65 + 0.35 * sin(floor(ph / 6.28318) * 2.4 + lat * 0.02);
-  float brk = smoothstep(2.6, 1.0, depth);
+  float brk = smoothstep(1.8, 0.7, depth);
   float h = prof * zone * fxShore.w * set * mix(0.55, 0.3, brk) * (0.5 + fxAgit);
-  float foam = brk * zone * (smoothstep(0.55, 0.8, s) * (1.0 - smoothstep(0.86, 1.0, s)) + (1.0 - smoothstep(0.0, 0.6, s)) * 0.75);
-  return vec3(h, clamp(foam * set * 1.3, 0.0, 1.0) * min(1.0, fxShore.w * 1.5), s);
+  float foam = brk * zone * (smoothstep(0.6, 0.8, s) * (1.0 - smoothstep(0.84, 0.95, s)) + (1.0 - smoothstep(0.0, 0.4, s)) * 0.4 + smoothstep(0.25, 0.0, depth) * 0.35);
+  return vec3(h, clamp(foam * set * 1.2, 0.0, 1.0) * min(1.0, fxShore.w * 1.5), s);
 }
 `;
 
@@ -68,7 +70,7 @@ export const WATER_VERT = /* glsl */`
   float att = fxBed.y > 0.5 || fxBed.z > 0.0 ? clamp(depth / 3.0, 0.15, 1.0) : 1.0;
   #ifdef FX_OPEN
   float camD = length(p - fxFollow);
-  att *= 1.0 - smoothstep(250.0, 900.0, camD);
+  att *= 1.0 - smoothstep(150.0, 600.0, camD);
   #endif
   vec3 d = vec3(0.0); float crest = 0.0;
   for (int i = 0; i < ${NW}; i++) {
@@ -77,13 +79,22 @@ export const WATER_VERT = /* glsl */`
     float c = cos(th), s = sin(th);
     d.xz += w.xy * (fxWaveB[i].y * a * c); d.y += a * s; crest += a * s;
   }
+  #ifdef FX_OPEN
+  d.xz *= 1.0 - smoothstep(40.0, 150.0, camD);   // coarse far triangles must not fold over
+  #endif
   vec3 sf = fxSurf(p, depth); d.y += sf.x;
   // swash running up the sand and draining back
-  if (fxShore.w > 0.0) d.y += sin(fxT * 0.625 + dot(p, vec2(-fxShore.y, fxShore.x)) * 0.05) * 0.12 * fxShore.w * smoothstep(1.5, 0.0, depth);
-  vec3 fr = fxFront(p); d.y += fr.x;
+  if (fxShore.w > 0.0 && fxLift.x <= 0.0) d.y += sin(fxT * 0.625 + dot(p, vec2(-fxShore.y, fxShore.x)) * 0.05) * 0.12 * fxShore.w * smoothstep(1.5, 0.0, depth);
+  vec3 fr = fxFront(p); d *= fr.y; d.y += fr.x;
+  if (fxLift.x > 0.0) { // laid over a flat floor: keep the troughs above it and thin out at the waterline
+    float in_ = smoothstep(-0.05, 0.6, depth);
+    float far_ = smoothstep(1.0, 12.0, depth);   // near the beach it stays below a pier deck
+    d.y = max(0.02, d.y * in_ * (0.4 + 0.6 * far_) + fxLift.x * (0.4 + 0.6 * in_) + far_ * 0.6);
+    d.xz *= in_ * 0.5;
+  }
   #ifdef FX_FLOOD
   vec2 fq = p * 0.15 - fxFlow.xy * fxT * 0.15;
-  d.y += (texture2D(fxNoiseT, fq).r - 0.5) * 0.5 * fxAgit + (texture2D(fxNoiseT, fq * 2.7).g - 0.5) * 0.25 * fxAgit;
+  d.y += ((texture2D(fxNoiseT, fq).r - 0.5) * 0.5 * fxAgit + (texture2D(fxNoiseT, fq * 2.7).g - 0.5) * 0.25 * fxAgit) * fr.y;
   #endif
   transformed = vec3(p.x + d.x, d.y, p.y + d.z);
   vFxL = vec4(p, depth, crest);
@@ -146,12 +157,14 @@ export const WATER_FRAG_PRE = /* glsl */`
 vec2 fP = vFxL.xy;
 float fEdge = fxEdgeD(fP);
 if (fEdge < 0.0) discard;
-if (vFxX.y < 0.02) discard;
+vec3 fFr = fxFlow.w > 0.5 ? fxFront(fP) : vec3(0.0, 1.0, 0.0);
+if (fFr.y < 0.02) discard;
 vec3 fV = cameraPosition - vFxW; float fDist = length(fV); fV /= fDist;
-float fDepth = vFxL.z;
+float fDepth = fxBed.z > 0.0 || fxBed.y > 0.5 ? fxBedH(fP) : vFxL.z;
+if (fxLift.y > 0.5 && fDepth < -0.15 + 0.1 * sin(fxT * 0.625 + fP.x * 0.05 + fP.y * 0.05)) discard;
 vec2 fG = vec2(0.0);
 {
-  float att = vFxX.w;
+  float att = fxBed.z > 0.0 ? clamp(fDepth / 3.0, 0.15, 1.0) : vFxX.w;
   for (int i = 0; i < ${NW}; i++) {
     vec4 w = fxWave[i];
     float th = w.z * dot(w.xy, fP) - fxWaveB[i].x * fxT;
@@ -198,14 +211,19 @@ if (fxRain > 0.01 && fDist < 40.0) {
 #endif
 vec3 fN = normalize(vec3(-fG.x, 1.0, -fG.y));
 #ifdef FX_FLOOD
-{ vec3 gn = normalize(cross(dFdx(vFxW), dFdy(vFxW))); if (gn.y < 0.0) gn = -gn; fN = normalize(fN + vec3(gn.x, 0.0, gn.z) * 0.8); }
+if (fxFlow.w > 0.5) { // the slope of the bore, worked out per pixel so that it shows no facets
+  vec2 fd = normalize(fxFlow.xy + vec2(1e-5, 0.0));
+  float sl = (fxFront(fP + fd * 0.5).x - fxFront(fP - fd * 0.5).x);
+  fN = normalize(fN + vec3(-fd.x, 0.0, -fd.y) * clamp(sl, -1.5, 1.5) * 0.5);
+}
 #endif
 `;
 
 // After the view-space normal is known. fN is in the water's local frame; water is assumed level.
 export const WATER_FRAG_NORMAL = /* glsl */`
 vec3 fNw = normalize((fxModel * vec4(fN, 0.0)).xyz);
-if (!gl_FrontFacing) fNw.y = -fNw.y;
+bool fUnder = !gl_FrontFacing && fV.y < 0.02 && fxLift.x <= 0.0;
+if (fUnder) fNw.y = -fNw.y;
 normal = normalize((viewMatrix * vec4(fNw, 0.0)).xyz);
 // thickness of water along the view
 vec2 fUv = gl_FragCoord.xy * fxGrab.xy;
@@ -218,30 +236,32 @@ if (fHasD) {
   fThick = max(sz - fZ, 0.0) * (fDist / max(fZ, 1e-3));
   fVert = fThick * max(fV.y, 0.0);
   fThick = min(fThick, 400.0); fVert = min(fVert, 400.0);
+  if (fxLift.x > 0.0) { // the floor beneath is only a stand-in for the deep
+    float vd = max(fDepth, 0.0);
+    fVert = max(fVert, vd); fThick = max(fThick, min(vd / max(fV.y, 0.08), 400.0));
+  }
 }
 // foam
 vec3 fTex = fxFlowTex(fP, fxLook.x * 1.7);
-float fFoam = vFxX.x;
-#ifdef FX_OPEN
-fFoam = fxSurf(fP, fDepth).y;
-#endif
-fFoam += smoothstep(0.55, 1.0, vFxL.w / max(fxLook.z, 0.01) + (fTex.g - 0.5) * 0.8) * step(0.001, fxLook.z) * 0.8;
+float fFoam = fxShore.w > 0.0 ? fxSurf(fP, fDepth).y : 0.0;
+fFoam += smoothstep(0.85, 1.3, vFxL.w / max(fxLook.z, 0.01) + (fTex.g - 0.5) * 0.5) * step(0.001, fxLook.z) * 0.5 * fFar;
 fFoam += fRipF;
-fFoam += vFxX.z * 1.2;
+fFoam += fFr.z * (0.55 + 0.5 * smoothstep(0.3, 0.7, texture2D(fxNoiseT, (fP - fxFlow.xy * fxT) * 0.21).g));
 #ifdef FX_FLOOD
-fFoam += smoothstep(0.35, 0.75, texture2D(fxNoiseT, (fP - fxFlow.xy * fxT) * vec2(0.08)).r * 0.6 + fTex.g * 0.6) * (0.35 + 0.5 * fxAgit);
+fFoam += smoothstep(0.4, 0.8, texture2D(fxNoiseT, (fP - fxFlow.xy * fxT) * vec2(0.08)).r * 0.6 + fTex.g * 0.6) * (0.25 + 0.4 * fxAgit);
 #endif
 #if defined(FX_SHOREFOAM)
-{ float sh = fHasD ? fVert : fDepth; fFoam += smoothstep(0.35, 0.0, sh) * (0.55 + 0.45 * sin(fxT * 1.3 + fP.x * 0.3 + fTex.g * 4.0)) * step(0.0001, fxLook.z + fxShore.w); }
+{ float sh = fHasD ? fVert : fDepth; fFoam += smoothstep(0.3, 0.0, sh) * (0.5 + 0.4 * sin(fxT * 1.3 + fP.x * 0.3 + fTex.g * 4.0)) * step(0.0001, fxLook.z + fxShore.w) * smoothstep(300.0, 60.0, fDist); }
 #endif
 fFoam = clamp(fFoam, 0.0, 1.5);
 float fFm = smoothstep(1.0 - fFoam, 1.0 - fFoam + 0.35, fTex.g * 0.75 + fTex.b * 0.35 + fFoam * 0.25) * min(1.0, fFoam * 4.0);
 float fScum = 0.0;
 if (fxLook2.w > 0.0) {
   float sc = texture2D(fxNoiseT, fP * 0.11 + fxFlow.xy * fxT * 0.02).r;
-  fScum = smoothstep(0.62, 0.8, sc + smoothstep(1.5, 0.0, fEdge) * 0.25) * fxLook2.w * (0.4 + 0.6 * fTex.g);
+  float near = fHasD ? smoothstep(1.2, 0.0, fVert) : 0.0;
+  fScum = smoothstep(0.7, 0.95, sc + max(near, smoothstep(1.5, 0.0, fEdge)) * 0.2) * fxLook2.w * (0.3 + 0.7 * fTex.g);
 }
-roughnessFactor = mix(fxLook2.x + (1.0 - fFar) * 0.1, 0.7, max(fFm, fScum * 0.6));
+roughnessFactor = mix(fxLook2.x + (1.0 - fFar) * 0.08, 0.7, max(fFm, fScum * 0.6));
 roughnessFactor = max(roughnessFactor, 0.03);
 diffuseColor.rgb = vec3(1.0);
 `;
@@ -249,18 +269,57 @@ diffuseColor.rgb = vec3(1.0);
 export const WATER_FRAG_POST = /* glsl */`
 {
   vec3 irr = totalDiffuse;                       // light arriving on a white surface
-  vec3 V = fV; float nv = max(dot(fNw, V), 1e-3);
-  float F = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
-  F = min(F, 1.0) * (1.0 - fFm);
+  vec3 V = fV; float nv = clamp(dot(fNw, V), 1e-3, 1.0);
+  float om = 1.0 - nv, F = 0.02 + 0.98 * om * om * om * om * om;
+  // rough water far off never mirrors fully
+  F = min(F, mix(1.0, 0.55, (1.0 - fFar) * step(0.5, fxBed.x / 20.0))) * (1.0 - fFm);
   vec3 refl = reflectedLight.indirectSpecular;
-  vec3 spec = min(reflectedLight.directSpecular, vec3(60.0));
+  #if defined(FX_ENV) && (defined(FX_OPEN) || defined(FX_WIDE))
+  if (uProbe.w < 0.5) { // open water mirrors sky; a ray tipped under the horizon would find the ground instead
+    vec3 Ru = reflect(-V, fNw); Ru.y = max(abs(Ru.y), 0.06); Ru = normalize(Ru);
+    vec3 sky = gEnv(Ru, max(roughnessFactor, 0.12)) * uInd.y;
+    refl = sky * F;
+  }
+  #endif
+  #if defined(FX_OPEN) || defined(FX_WIDE)
+  refl *= mix(1.0, 0.7, fxDay * (0.4 + 0.6 * (1.0 - fFar)));
+  #endif
+  vec3 spec = min(reflectedLight.directSpecular, vec3(24.0));
   vec3 R = reflect(-V, fNw); R.y = abs(R.y);
-  #if !defined(USE_ENVMAP)
+  float fPlanar = 0.0;
+  #if defined(FX_HOST)
+    #ifdef FX_PLANAR
+    { float w; vec3 pr = gRefl(gP, normalize(mix(vec3(0.0, 1.0, 0.0), fNw, 0.6)), 0.05, w); fPlanar = w; }
+    #endif
+  #elif !defined(USE_ENVMAP)
   refl = fxSkyAt(R) * F;
   #endif
 
+  #ifdef FX_LAMPS
+  // lamps drawn out into long broken streaks across the water
+  if (uFall.z > 0.0 && fPlanar < 0.9) {
+    vec3 acc = vec3(0.0);
+    vec3 Rs = reflect(-V, normalize(mix(vec3(0.0, 1.0, 0.0), fNw, 0.45)));
+    vec2 rh = normalize(Rs.xz + 1e-5);
+    int cnt = int(min(uFall.z, 32.0));
+    for (int i = 0; i < 32; i++) {
+      if (i >= cnt) break;
+      vec4 la = gL(i, 0); vec3 lv = la.xyz - vFxW; float ld = length(lv);
+      if (lv.y <= 0.0 || ld > la.w * 4.0 + 20.0) continue;
+      lv /= ld;
+      float hz = 1.0 - dot(rh, normalize(lv.xz + 1e-5));
+      if (hz > 0.02) continue;
+      float dv = lv.y - Rs.y;
+      float st = exp(-hz / 0.0012) * exp(-abs(dv) / 0.16);
+      vec4 lb = gL(i, 1);
+      acc += lb.rgb * st * (lb.w > -1.5 ? 0.4 : 1.0) / (1.0 + ld * ld * 0.02);
+    }
+    spec += acc * (0.04 + F * 0.5) * 0.35 * (1.0 - fPlanar);
+  }
+  #endif
+
   #ifdef FX_SSR
-  if (fHasD && fxGrab.z > 0.5 && fFm < 0.9) {
+  if (fHasD && fxGrab.z > 0.5 && fFm < 0.9 && fPlanar < 0.5) {
     vec3 ro = (viewMatrix * vec4(vFxW, 1.0)).xyz;
     vec3 rd = reflect(normalize(ro), normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.35)));
     float stp = 0.25 + fZ * 0.03, t = stp * (0.5 + fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00583)))));
@@ -288,15 +347,19 @@ export const WATER_FRAG_POST = /* glsl */`
   // body of the water
   float path = min(fThick, 200.0);
   vec3 trans = exp(-fxAbs * path / fxLook2.y);
-  vec3 scat = mix(fxShallow, fxDeep, 1.0 - exp(-path * 0.35 / fxLook2.y)) * irr;
+  if (fxLift.x > 0.0) trans *= 0.6;
+  vec3 scat = mix(fxShallow, fxDeep, 1.0 - exp(-min(path, fVert * 2.0 + 0.5) * 0.3 / fxLook2.y)) * irr;
+  #if defined(FX_OPEN)
+  scat *= 1.0 + 0.8 * fxDay;
+  #endif
   // light passing through thin crests
   float sss = pow(max(dot(V, -normalize(vec3(fxSunD.x, 0.2, fxSunD.z))), 0.0), 3.0) * 0.8 + 0.2;
-  scat += fxShallow * fxSunW * sss * clamp(vFxL.w * 1.5 + 0.3 + vFxX.x * 0.5, 0.0, 1.5) * 0.35 * fxDay;
+  scat += fxShallow * (fxSunW + fxAmbW) * sss * clamp(vFxL.w * 1.5 + 0.35 + vFxX.x * 0.5, 0.0, 1.5) * 0.4 * fxDay;
   scat += fxUnder * fxLook2.z;
 
   vec3 col; float alpha = 1.0;
   float caus = 0.0;
-  if (fxLook.w > 0.0) caus = fxCaustic((fP + fNw.xz * 0.6 - V.xz * min(fVert, 4.0) * 0.6) * 0.45) * fxLook.w;
+  if (fxLook.w > 0.0) caus = fxCaustic((fP + fNw.xz * 0.6 - V.xz * min(fVert, 4.0) * 0.6) * 0.3) * fxLook.w * smoothstep(8.0, 1.0, fVert);
   vec3 top = refl + spec * (1.0 - fFm);
   #ifdef FX_REFRACT
   if (fxGrab.z > 0.5) {
@@ -319,14 +382,15 @@ export const WATER_FRAG_POST = /* glsl */`
     alpha = max(alpha, fFm);
     col = ((scat * op + glowC) * (1.0 - F) + top) / max(alpha, 0.04);
   }
-  col = mix(col, vec3(0.16, 0.15, 0.11) * irr + refl * 0.2, fScum * 0.7);
+  col = mix(col, vec3(0.08, 0.08, 0.06) * irr + refl * 0.3, fScum * 0.6);
   col = mix(col, irr * vec3(0.92, 0.95, 0.97) * (0.75 + 0.35 * fTex.b) + fxUnder * fxLook2.z * 0.5, fFm);
   // soften the line where water meets anything
   float soft = fHasD ? smoothstep(0.0, 0.06 + fZ * 0.002, fThick) : 1.0;
+  if (fxLift.x > 0.0) soft *= smoothstep(-0.15, 0.1, fDepth - 0.1 * sin(fxT * 0.625 + fP.x * 0.05 + fP.y * 0.05));
   #if defined(FX_FLOOD)
-  soft *= smoothstep(0.02, 0.5, vFxX.y);
+  soft *= smoothstep(0.02, 0.5, fFr.y + (fTex.g - 0.5) * 0.3 * step(0.5, fxFlow.w));
   #endif
-  if (!gl_FrontFacing) { col = fxDeep * irr * 2.0 + fxShallow * irr * pow(nv, 4.0) * 0.8 + spec * 0.2; alpha = 0.85; }
+  if (fUnder) { col = fxDeep * irr * 2.0 + fxShallow * irr * pow(nv, 4.0) * 0.8 + spec * 0.2; alpha = 0.85; }
   outgoingLight = col;
   diffuseColor.a = alpha * soft;
 }

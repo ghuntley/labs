@@ -2,24 +2,24 @@
 import * as THREE from '../vendor/three.js';
 import { NW, NR, WATER_VERT_PARS, WATER_VERT, WATER_FRAG_PARS, WATER_FRAG_PRE, WATER_FRAG_NORMAL, WATER_FRAG_POST } from './waterglsl.js';
 import { vel } from './recipes.js';
-import { vec, col, num, clamp, damp, objOf, makeRng, attached } from './util.js';
+import { vec, col, num, clamp, damp, objOf, makeRng, attached, shown } from './util.js';
 
 // len/amp: longest swell. chop: [texture repeats per metre, strength]. rip: [speed, wavelength].
 const KINDS = {
-  bath: { size: [0.62, 1.5], shape: 'tub', depth: 0.35, len: 0.5, amp: 0.002, steep: 0, chop: [1.6, 0.10], agit: 0.15, rough: 0.04, deep: [0.10, 0.11, 0.08], shallow: [0.22, 0.22, 0.17], abs: [1.6, 1.3, 1.5], clarity: 1, foam: 0, caus: 0.35, rip: [0.35, 0.07], flow: 0, grid: 24 },
+  bath: { size: [0.62, 1.5], shape: 'tub', depth: 0.35, len: 0.5, amp: 0.002, steep: 0, chop: [1.6, 0.10], agit: 0.15, rough: 0.04, deep: [0.16, 0.17, 0.15], shallow: [0.36, 0.37, 0.33], abs: [3.2, 3.0, 3.0], clarity: 1, foam: 0, caus: 0.2, rip: [0.35, 0.07], flow: 0, grid: 24 },
   pool: { size: [10, 10], shape: 'rect', depth: 1.6, len: 1.6, amp: 0.008, steep: 0.3, chop: [0.45, 0.16], agit: 0.25, rough: 0.04, deep: [0.01, 0.16, 0.15], shallow: [0.05, 0.42, 0.36], abs: [0.55, 0.12, 0.14], clarity: 1, foam: 0, caus: 1.0, rip: [0.8, 0.22], flow: 0, under: [0.1, 0.6, 0.55], glow: 0.12, grid: 48 },
-  canal: { size: [12, 80], shape: 'rect', depth: 3, len: 3.5, amp: 0.015, steep: 0.4, chop: [0.22, 0.13], agit: 0.2, rough: 0.05, deep: [0.006, 0.009, 0.007], shallow: [0.03, 0.035, 0.02], abs: [2.5, 2.2, 2.8], clarity: 1, foam: 0, caus: 0, rip: [0.8, 0.3], flow: 0.12, scum: 0.5, grid: 64 },
+  canal: { size: [12, 80], shape: 'rect', depth: 3, len: 3.5, amp: 0.015, steep: 0.4, chop: [0.22, 0.13], agit: 0.2, rough: 0.05, deep: [0.006, 0.009, 0.007], shallow: [0.03, 0.035, 0.02], abs: [2.5, 2.2, 2.8], clarity: 1, foam: 0, caus: 0, rip: [0.8, 0.3], flow: 0.12, scum: 0.3, grid: 64 },
   river: { size: [60, 300], shape: 'rect', depth: 5, len: 7, amp: 0.06, steep: 0.6, chop: [0.12, 0.2], agit: 0.35, rough: 0.06, deep: [0.008, 0.014, 0.014], shallow: [0.04, 0.06, 0.05], abs: [1.4, 0.9, 1.0], clarity: 1, foam: 0, caus: 0, rip: [1.0, 0.4], flow: 0.8, grid: 96, wide: true },
-  ocean: { size: [400, 400], shape: 'open', depth: 30, len: 38, amp: 0.32, steep: 0.9, chop: [0.09, 0.26], agit: 0.4, rough: 0.07, deep: [0.004, 0.035, 0.07], shallow: [0.03, 0.26, 0.26], abs: [0.42, 0.09, 0.07], clarity: 1, foam: 1, caus: 0.5, rip: [1.4, 0.6], flow: 0, grid: 128, wide: true },
-  flood: { size: [16, 80], shape: 'rect', depth: 1.5, len: 5, amp: 0.12, steep: 0.8, chop: [0.16, 0.4], agit: 0.8, rough: 0.12, deep: [0.03, 0.04, 0.04], shallow: [0.12, 0.14, 0.13], abs: [2.2, 1.8, 1.8], clarity: 1, foam: 0.6, caus: 0, rip: [1.5, 0.5], flow: 5, grid: 96 },
+  ocean: { size: [400, 400], shape: 'open', depth: 30, len: 38, amp: 0.32, steep: 0.9, chop: [0.09, 0.24], agit: 0.4, rough: 0.09, deep: [0.005, 0.07, 0.16], shallow: [0.03, 0.38, 0.38], abs: [0.6, 0.14, 0.1], clarity: 1, foam: 0.7, caus: 0.5, rip: [1.4, 0.6], flow: 0, grid: 128, wide: true },
+  flood: { size: [16, 80], shape: 'rect', depth: 1.5, len: 5, amp: 0.12, steep: 0.8, chop: [0.16, 0.4], agit: 0.8, rough: 0.12, deep: [0.02, 0.04, 0.06], shallow: [0.08, 0.14, 0.17], abs: [2.2, 1.8, 1.8], clarity: 1, foam: 0.6, caus: 0, rip: [1.5, 0.5], flow: 5, grid: 96 },
 };
 
 const U = value => ({ value });
 const v3 = a => new THREE.Vector3(a[0], a[1], a[2]);
 const _v = new THREE.Vector3(), _inv = new THREE.Matrix4();
 
-function gridGeo(w, d, n) {
-  const nx = clamp(Math.round(n * Math.sqrt(w / d)), 1, 512), nz = clamp(Math.round(n * Math.sqrt(d / w)), 1, 512);
+function gridGeo(w, d, n, stretch = 1) {
+  const nx = clamp(Math.round(n * Math.sqrt(w / d) * (w > d ? stretch : 1 / stretch)), 1, 512), nz = clamp(Math.round(n * Math.sqrt(d / w) * (w > d ? 1 / stretch : stretch)), 1, 512);
   const g = new THREE.PlaneGeometry(w, d, nx, nz).rotateX(-Math.PI / 2);
   return g;
 }
@@ -40,8 +40,14 @@ function radialGeo(n, far) {
   g.setIndex(idx); return g;
 }
 
-function inject(sh, u, defines) {
+function inject(sh, u, defines, host) {
   Object.assign(sh.uniforms, u);
+  if (host) {
+    defines = { ...defines, FX_HOST: 1 };
+    if (/vec3 gRefl\(/.test(sh.fragmentShader)) defines.FX_PLANAR = 1;
+    if (/gCellIds/.test(sh.fragmentShader)) defines.FX_LAMPS = 1;
+    if (/vec3 gEnv\(/.test(sh.fragmentShader) && /uProbe/.test(sh.fragmentShader) && /uInd/.test(sh.fragmentShader)) defines.FX_ENV = 1;
+  }
   const defs = Object.entries(defines).map(([k, v]) => `#define ${k} ${v}\n`).join('');
   let vs = sh.vertexShader, fs = sh.fragmentShader;
   const need = (s, inc) => s.includes(`#include <${inc}>`);
@@ -66,7 +72,7 @@ export class Waters {
   add(o = {}) { const w = new Water(this.fx, KINDS[o.kind] ? o.kind : 'pool', o, this.n++); this.list.push(w); return w.handle; }
   at(x, z) {
     for (const w of this.list) {
-      if (!w.contains(x, z)) continue;
+      if (!w.contains(x, z) || (w.obj.parent && !shown(w.obj))) continue;
       const h = this.hit; h.y = w.heightAt(x, z); h.fx = w.flowW[0]; h.fz = w.flowW[1]; h.w = w; return h;
     }
     return null;
@@ -135,12 +141,12 @@ class Water {
       fxLook2: U(new THREE.Vector4(K.rough, num(o.clarity, K.clarity), num(o.glow, K.glow || 0), num(o.scum, K.scum || 0))),
       fxDeep: U(v3(deep)), fxShallow: U(v3(shallow)), fxAbs: U(v3(K.abs)), fxSky: U(new THREE.Vector3()), fxSkyH: U(new THREE.Vector3()),
       fxAmbW: E.fxAmb, fxSunW: E.fxSunCol, fxSunD: E.fxSunDir, fxUnder: U(v3(col(o.under) || K.under || [0.1, 0.4, 0.5])),
-      fxWaterT: E.fxWater, fxDetailT: E.fxDetail, fxNoiseT: E.fxNoise, fxBedT: U(fx.tex.noise), fxFollow: U(new THREE.Vector2()), fxBedOff: U(0),
+      fxWaterT: E.fxWater, fxDetailT: E.fxDetail, fxNoiseT: E.fxNoise, fxBedT: U(fx.tex.noise), fxFollow: U(new THREE.Vector2()), fxBedOff: U(0), fxLift: U(new THREE.Vector4()),
       fxScene: E.fxScene, fxDepth: E.fxDepth, fxGrab: E.fxGrab, fxClip: E.fxClip, fxProj: U(new THREE.Matrix4()), fxModel: U(new THREE.Matrix4()),
     });
 
     const defs = {};
-    if (this.open) defs.FX_OPEN = 1; else if (K.wide) defs.FX_WIDE = 1;
+    if (this.open) defs.FX_OPEN = 1; else if (K.wide || Math.max(this.w, this.d) > 150) defs.FX_WIDE = 1;
     if (K.flow || o.flow) defs.FX_FLOWING = 1;
     if (kind === 'flood') defs.FX_FLOOD = 1;
     if (kind === 'ocean' || kind === 'river' || kind === 'flood' || this.surf) defs.FX_SHOREFOAM = 1;
@@ -151,12 +157,12 @@ class Water {
     if (this.grab && ssr && T.on.reflections) defs.FX_SSR = L >= 3 ? 28 : 14;
 
     const q = [0.25, 0.5, 0.75, 1, 1.4][L] ?? 1;
-    const geo = this.open ? radialGeo(Math.round(110 * q), Math.min(6000, (fx.R.camera?.far || 3000) * 0.95)) : gridGeo(this.w, this.d, K.amp * 10 < 0.05 && L < 2 ? 1 : Math.max(4, Math.round(K.grid * q)));
+    const geo = this.open && L === 0 && size ? gridGeo(this.w, this.d, 1) : this.open ? radialGeo(Math.round(110 * q), Math.min(6000, (fx.R.camera?.far || 3000) * 0.95)) : gridGeo(this.w, this.d, K.amp * 10 < 0.05 && L < 2 ? 1 : Math.max(4, Math.round(K.grid * q * (kind === 'flood' ? 1.4 : 1))), kind === 'flood' ? 1.5 : 1);
     let mat;
     if (L === 0) mat = this.cheap(deep, shallow);
     else {
       const key = 'water:' + Object.entries(defs).join();
-      mat = fx.surf.custom({ color: 0xffffff, roughness: K.rough, metalness: 0, transparent: true, depthWrite: true, side: kind === 'pool' || kind === 'ocean' ? THREE.DoubleSide : THREE.FrontSide }, key, sh => inject(sh, u, defs));
+      mat = fx.surf.custom({ color: 0xffffff, roughness: K.rough, metalness: 0, transparent: true, depthWrite: true, forceSinglePass: true, side: kind === 'pool' || kind === 'ocean' ? THREE.DoubleSide : THREE.FrontSide }, key, (sh, host) => inject(sh, u, defs, host));
       mat.transparent = true; mat.depthWrite = true;
     }
     this.mat = mat;
@@ -170,7 +176,14 @@ class Water {
     if (o.yaw) this.obj.rotation.y = o.yaw;
     (objOf(o.parent) || fx.R.world || fx.R.scene).add(this.obj);
     this.obj.updateWorldMatrix(true, true);
+    this.obj.userData.dynamic = true; mesh.userData.noBake = true;
     this.bedDirty = true;
+    // calm, broad water borrows the renderer's planar mirror
+    const planar = o.mirror ?? ((kind === 'canal' || kind === 'river' || kind === 'pool') && this.w * this.d > 6);
+    if (planar && L >= 2 && fx.surf.full && fx.R.reflector && T.on.reflections) {
+      try { this.mirror = fx.R.reflector(mesh, { mirror: false, water: true, strength: 1, normal: [0, 1, 0], stretch: 0.02, tolerance: 0.5, range: 300 + Math.max(this.w, this.d), priority: 2 }); } catch { this.mirror = null; }
+      if (this.mirror && mesh.material !== mat) { mesh.material = mat; }
+    }
 
     const self = this;
     this.handle = {
@@ -182,6 +195,7 @@ class Water {
       contains: (x, z) => self.contains(x, z),
       get level() { return self.level; }, get front() { return self.front; },
     };
+    if (o.level !== undefined) this.set({ level: o.level, instant: true });
     this.update(0);
   }
 
@@ -206,6 +220,7 @@ class Water {
     // by default the waterline lies a little way behind `pos` on an open sea, or near the edge of a bounded one
     this.shoreAt = at ?? (this.open || unsized ? 12 : half * 0.8);
     this.shoreGiven = s !== undefined && s !== null;
+    this.shoreGuess = !this.shoreGiven && this.o.surf === undefined;
     this.slope = this.surf ? 0.07 : 0;
   }
 
@@ -232,14 +247,14 @@ class Water {
   toLocal(x, z, out = [0, 0]) { _inv.copy(this.obj.matrixWorld).invert(); _v.set(x, this.obj.matrixWorld.elements[13], z).applyMatrix4(_inv); out[0] = _v.x; out[1] = _v.z; return out; }
   contains(x, z) {
     if (this.dead) return false;
-    if (this.open) return true;
+    if (this.open) { if (!this.lift) return true; const [lx, lz] = this.toLocal(x, z, this._l || (this._l = [0, 0])); return this.bedAt(lx, lz) > 0; }
     const [lx, lz] = this.toLocal(x, z, this._l || (this._l = [0, 0]));
     if (this.shape === 1) return (lx / (this.w / 2)) ** 2 + (lz / (this.d / 2)) ** 2 <= 1;
     if (Math.abs(lx) > this.w / 2 || Math.abs(lz) > this.d / 2) return false;
     if (this.frontOn) { const f = Math.hypot(...this.flowNow) || 1; if ((lx * this.flowNow[0] + lz * this.flowNow[1]) / f > this.frontPos()) return false; }
     return true;
   }
-  frontPos() { const s = this.span(); return -s / 2 - 2 + this.front * (s + 14); }
+  frontPos() { const s = this.span(); return -s / 2 - 4 + this.front * (s + 16); }
   ampK() { return 0.25 + this.agit * 1.9; }
   bedAt(lx, lz) {
     if (this.bed) {
@@ -256,7 +271,8 @@ class Water {
     const [lx, lz] = this.toLocal(x, z, this._h || (this._h = [0, 0]));
     const att = this.bed || this.slope > 0 ? clamp(this.bedAt(lx, lz) / 3, 0.15, 1) : 1, k = this.ampK() * att;
     let h = 0; for (const w of this.waves) h += w.a * k * Math.sin(w.k * (w.x * lx + w.z * lz) - w.om * this.t);
-    return y0 + h;
+    if (!this.lift) return y0 + h;
+    const dep = this.bedAt(lx, lz), i = clamp(dep / 0.6, 0, 1), f = clamp((dep - 1) / 11, 0, 1); return y0 + Math.max(0.02, h * i * (0.4 + 0.6 * f) + this.lift * (0.4 + 0.6 * i) + f * 0.6);
   }
 
   ripple(p, k = 1) {
@@ -271,22 +287,43 @@ class Water {
     this.rips.push({ x: lx, z: lz, t: 0, k });
   }
 
+  // A tub that brings still water of its own gives way to this.
+  adopt() {
+    if (this.kind !== 'bath' || this.hid || !this.fx.R.world) return;
+    this.hid = [];
+    const c = new THREE.Vector3().setFromMatrixPosition(this.obj.matrixWorld), q = new THREE.Vector3();
+    this.fx.R.world.traverse(o => {
+      if (o.name !== 'water' || !o.visible || o.userData.fx === true) return;
+      o.getWorldPosition(q);
+      if (Math.hypot(q.x - c.x, q.z - c.z) < Math.max(this.w, this.d) * 0.6 && Math.abs(q.y - c.y) < 1) { o.visible = false; this.hid.push(o); }
+    });
+  }
+
   // Sample the ground beneath, so that shores, shallows and surf follow the real bed.
   bakeBed() {
     this.bedDirty = false;
     const fx = this.fx; if (!fx.groundFn || this.o.bed === false || this.kind === 'bath' || (this.kind === 'pool' && !this.o.bed) || fx.level === 0) return;
-    const n = fx.level >= 3 ? 96 : 48, ext = this.open ? 400 : 0;
+    const n = fx.level >= 3 ? 96 : 64, ext = this.open ? 400 : 0;
     const sx = this.open ? ext : this.w, sz = this.open ? ext : this.d, x0 = -sx / 2, z0 = -sz / 2;
     const y0 = this.obj.matrixWorld.elements[13], data = new Float32Array(n * n);
-    let lo = 1e9, hi = -1e9;
+    let lo = 1e9, hi = -1e9, shallow = 0, mid = 0;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       _v.set(x0 + (i / (n - 1)) * sx, 0, z0 + (j / (n - 1)) * sz).applyMatrix4(this.obj.matrixWorld);
-      let g = fx.groundAt(_v.x, _v.z, y0 + 50);
-      let dep = g > -1e6 ? y0 - g : this.depth;
+      const g = fx.groundAt(_v.x, _v.z, y0 + 50);
+      let dep = g > -1e5 ? y0 - g : this.depth;
       dep = clamp(dep, -20, Math.max(this.depth, 60)); data[j * n + i] = dep; lo = Math.min(lo, dep); hi = Math.max(hi, dep);
+      if (dep > -0.5 && dep < 1) shallow++;
+      if (dep > 1 && dep < 8) mid++;
+    }
+    const N = n * n, sea = this.kind === 'ocean';
+    if (sea && !this.o.bed) {
+      if (shallow > N * 0.5) { this.overFloor(); return; }
+      // walls, piers and decks are no beach: without a sloping bed there is no surf line
+      if (mid < N * 0.03) { if (this.shoreGuess) { this.surf = 0; this.slope = 0; } return; }
     }
     // a flat floor, or ground everywhere at the surface, says nothing useful about a bed
     if (hi - lo < 0.05 || hi < 0.05) return;
+    if (!this.o.bed && mid < N * 0.03) return;
     this.bed = { n, x0, z0, sx, sz, data }; this.bedLevel = this.level;
     const half = new Uint16Array(n * n); for (let i = 0; i < n * n; i++) half[i] = THREE.DataUtils.toHalfFloat(data[i]);
     this.bedTex?.dispose();
@@ -300,6 +337,24 @@ class Water {
       const l = Math.hypot(gx, gz); if (l > 1e-3) this.turn(gx / l, gz / l);
     }
   }
+  // A sea laid a few centimetres over flat sand: imagine the deep beneath it and put the
+  // waterline on the edge nearest the middle of the set.
+  overFloor() {
+    if (!this.shoreGiven && this.o.size) {
+      const B = this.fx.R.set?.bounds, e = this.obj.matrixWorld.elements;
+      const tx = B ? (B[0] + B[3]) / 2 : 0, tz = B ? (B[2] + B[5]) / 2 : 0;
+      let [lx, lz] = this.toLocal(tx, tz);
+      if (Math.hypot(lx, lz) < 1) [lx, lz] = this.toLocal(this.fx.camPos[0], this.fx.camPos[2]);
+      if (Math.abs(lx) < this.w / 2 && Math.abs(lz) < this.d / 2 && Math.hypot(e[12] - tx, e[14] - tz) < 1) return; // centred: leave it be
+      const d = Math.abs(lx) / this.w > Math.abs(lz) / this.d ? [Math.sign(lx) || 1, 0] : [0, Math.sign(lz) || 1];
+      this.turn(d[0], d[1]);
+      this.shoreAt = Math.abs(d[0]) * this.w / 2 + Math.abs(d[1]) * this.d / 2;
+    }
+    if (!this.surf && this.shoreGuess) this.surf = 1;
+    this.slope = 0.12; this.lift = 0.14;
+    this.u.fxLift.value.set(this.lift, 1, 0, 0);
+    this.mat.polygonOffset = true; this.mat.polygonOffsetFactor = -2; this.mat.polygonOffsetUnits = -8;
+  }
   turn(x, z) {
     const da = Math.atan2(z, x) - Math.atan2(this.shore[1], this.shore[0]), c = Math.cos(da), s = Math.sin(da);
     for (const w of this.waves) [w.x, w.z] = [w.x * c - w.z * s, w.x * s + w.z * c];
@@ -309,7 +364,7 @@ class Water {
   update(dt) {
     const fx = this.fx, u = this.u, K = this.K, rate = this.rate || fx.T.waterFollowPerS;
     if (!this.seen && attached(this.obj, fx.R.scene)) this.seen = true;
-    if (this.bedDirty && fx.frames > 0) this.bakeBed();
+    if (this.bedDirty && fx.frames > 0) { this.obj.updateWorldMatrix(true, false); this.bakeBed(); this.adopt(); }
     this.t += dt;
     this.level = damp(this.level, this.levelTo, rate, dt); this.agit = damp(this.agit, this.agitTo, rate, dt);
     this.flowNow[0] = damp(this.flowNow[0], this.flow[0], rate, dt); this.flowNow[1] = damp(this.flowNow[1], this.flow[1], rate, dt);
@@ -325,13 +380,13 @@ class Water {
 
     if (this.open) {
       const [cx, cz] = this.toLocal(fx.camPos[0], fx.camPos[2]);
-      if (fx.level === 0) this.mesh.position.set(cx, 0, cz); else u.fxFollow.value.set(Math.round(cx * 2) / 2, Math.round(cz * 2) / 2);
+      if (fx.level === 0) { if (!this.o.size) this.mesh.position.set(cx, 0, cz); } else u.fxFollow.value.set(Math.round(cx * 2) / 2, Math.round(cz * 2) / 2);
     }
     if (fx.level === 0) { if (this.frontOn) { const f = Math.max(0.001, this.front); if (Math.abs(this.flow[0]) > Math.abs(this.flow[1])) { this.mesh.scale.x = f; this.mesh.position.x = -Math.sign(this.flow[0]) * this.w * (1 - f) / 2; } else { this.mesh.scale.z = f; this.mesh.position.z = -Math.sign(this.flow[1]) * this.d * (1 - f) / 2; } } else if (this.kind === 'flood') { this.mesh.scale.set(1, 1, 1); this.mesh.position.set(0, 0, 0); } return; }
 
     const k = this.ampK(); let tot = 0;
     this.waves.forEach((w, i) => { u.fxWave.value[i].set(w.x, w.z, w.k, w.a * k); tot += w.a * k; });
-    u.fxT.value = this.t; u.fxAgit.value = this.agit; u.fxRain.value = fx.weather.rain;
+    u.fxT.value = this.t; u.fxAgit.value = this.agit; u.fxRain.value = Math.max(fx.weather.rain, num(fx.R.shared?.uRain?.value, 0));
     u.fxLook.value.z = K.foam ? Math.max(0.05, (K.amp * 2.2) * (1.25 - this.agit * 0.5)) / K.foam * (this.kind === 'flood' ? 0.5 : 1) : this.agit > 1 ? tot * 0.8 : 0;
     this.rips.forEach((r, i) => u.fxRip.value[i].set(r.x, r.z, r.t, r.k)); u.fxRipP.value.w = this.rips.length;
     let fl = this.flowNow; if (this.frontOn && Math.hypot(fl[0], fl[1]) < 0.01) fl = [this.axis[0] * 0.01, this.axis[1] * 0.01];
@@ -360,11 +415,11 @@ class Water {
       while (this.acc >= 1) {
         this.acc--;
         let lx, lz;
-        if (this.frontOn) { const s = R.s(width / 2), a = this.frontPos() - R() * 2; lx = dx * a - dz * s; lz = dz * a + dx * s; }
+        if (this.frontOn) { const s = R.s(width / 2), a = this.frontPos() - R() * 4; lx = dx * a - dz * s; lz = dz * a + dx * s; }
         else { lx = cx + R.s(25); lz = cz + R.s(25); }
         if (Math.abs(lx) > this.w / 2 || Math.abs(lz) > this.d / 2) continue;
-        const p = W(lx, this.frontOn ? 0.6 : 0.1, lz), x = p.x, y = p.y, z = p.z, sp = this.frontOn ? 1.5 : 1;
-        if (R() < 0.45) { const q = K.puff(x, y + 0.3, z, R.range(0.8, 1.6), R.range(0.8, 1.6), [0.85, 0.9, 0.92], 0.4, 2.2); vel(q, this.flowW[0] * sp, R.range(0.8, 2.5) * sp, this.flowW[1] * sp); q.grav = 3; q.drag = 1; q.erode = 0.2; }
+        const p = W(lx, this.frontOn ? 0.2 : 0.1, lz), x = p.x, y = p.y, z = p.z, sp = this.frontOn ? 1.3 : 1;
+        if (R() < 0.45) { const q = K.puff(x, y + 0.3, z, R.range(0.8, 1.6), R.range(0.8, 1.6), [0.8, 0.86, 0.88], 0.25, 2.4); vel(q, this.flowW[0] * sp, R.range(0.8, 2.5) * sp, this.flowW[1] * sp); q.grav = 3; q.drag = 1; q.erode = 0.3; q.erode1 = 0.85; q.frame = 4 + R.int(4); }
         else for (let i = 0; i < 3; i++) K.drop(x, y, z, this.flowW[0] * sp + R.s(1.5), R.range(1.5, 4.5) * sp, this.flowW[1] * sp + R.s(1.5), R.range(0.03, 0.07), 1.2, y - 0.8);
       }
     } else if (this.surf > 0 && fx.level >= 1) {
@@ -385,6 +440,8 @@ class Water {
 
   remove() {
     if (this.dead) return; this.dead = true;
+    this.mirror?.remove?.();
+    for (const m of this.hid || []) m.visible = true;
     this.obj.removeFromParent(); this.mesh.geometry.dispose(); this.bedTex?.dispose(); this.fx.surf.release(this.mat);
     const l = this.fx.waters.list, i = l.indexOf(this); if (i >= 0) l.splice(i, 1);
   }

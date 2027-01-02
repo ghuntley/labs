@@ -7,7 +7,7 @@ fs.mkdirSync(out, { recursive: true });
 const s = await serve(), b = await launch();
 try {
   const p = await open(b, `${s.base}/tests/dark-city/fx/dev.html?shot=1&scene=none&${query}`, { w, h });
-  await p.waitForFunction(() => window.ready, null, { timeout: 120000 });
+  await Promise.race([p.waitForFunction(() => window.ready, null, { timeout: 120000 }), new Promise((_, no) => p.once("pageerror", no))]);
   const names = list === 'all' ? await p.evaluate(() => Object.keys(window.SCENES)) : list.split(',');
   for (const n of names) {
     const [name, t] = n.split('@'), t0 = Date.now();

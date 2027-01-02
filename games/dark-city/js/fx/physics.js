@@ -52,7 +52,7 @@ export class World {
 
   // A free body, or the oldest one when all are in use.
   take() {
-    let best = null, score = -1;
+    let best = null, score = -Infinity;
     for (const b of this.bodies) {
       if (!b.on) return this.reset(b);
       const s = b.age + (b.sleep ? 100 : 0) - (b.keep ? 1000 : 0);
@@ -63,7 +63,7 @@ export class World {
   }
   reset(b) {
     Object.assign(b, { on: true, vx: 0, vy: 0, vz: 0, qx: 0, qy: 0, qz: 0, qw: 1, wx: 0, wy: 0, wz: 0, sleep: false, still: 0, age: 0, delay: 0, hits: 0,
-      drag: 0.05, adrag: 0.3, gscale: 1, float: 0, ghost: false, touch: false, wet: false, keep: false, user: null });
+      drag: 0.05, adrag: 0.3, gscale: 1, float: 0, ghost: false, touch: false, wet: false, keep: false, user: null, free: false });
     return b;
   }
   shape(b, hx, hy, hz, density = 1000) {
@@ -81,7 +81,7 @@ export class World {
   // Radial shove, as from a blast.
   push(x, y, z, radius, speed) {
     for (const b of this.bodies) {
-      if (!b.on || b.delay > 0) continue;
+      if (!b.on || b.delay > 0 || b.keep) continue;
       const dx = b.x - x, dy = b.y - y, dz = b.z - z, d = Math.hypot(dx, dy, dz);
       if (d > radius) continue;
       const k = speed * (1 - d / radius) / Math.max(d, 0.2);
@@ -218,7 +218,8 @@ export class World {
 
   pairs() {
     const G = this.grid; G.clear();
-    const cell = 1.0;
+    let cell = 1.0;
+    for (const b of this.bodies) if (b.on && b.rad * 1.8 > cell) cell = b.rad * 1.8;
     for (const b of this.bodies) {
       if (!b.on || b.ghost || b.delay > 0 || b.rad < 0.03) continue;
       const k = ((Math.floor(b.x / cell) & 1023) << 20) | ((Math.floor(b.y / cell) & 1023) << 10) | (Math.floor(b.z / cell) & 1023);
@@ -240,7 +241,7 @@ export class World {
           if (b.sleep && rv < -2.5) this.wake(b);
           const ia = a.im, ib = b.sleep ? 0 : b.im, sum = ia + ib;
           // freshly spawned overlaps ease apart instead of exploding
-          const corr = Math.min(pen, 0.02);
+          const corr = Math.min(pen, Math.max(0.02, R * 0.1));
           a.x += dx * corr * ia / sum; a.y += dy * corr * ia / sum; a.z += dz * corr * ia / sum;
           b.x -= dx * corr * ib / sum; b.y -= dy * corr * ib / sum; b.z -= dz * corr * ib / sum;
           if (rv < 0) {

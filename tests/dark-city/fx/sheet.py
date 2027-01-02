@@ -2,7 +2,7 @@
 import sys, os, glob
 from PIL import Image, ImageDraw
 out, cols, files = sys.argv[1], int(sys.argv[2]), sys.argv[3:]
-if len(files) == 1 and os.path.isdir(files[0]): files = sorted(glob.glob(files[0] + '/*.png'), key=os.path.getmtime)
+if len(files) == 1 and os.path.isdir(files[0]): files = sorted((glob.glob(files[0] + '/*.png') + glob.glob(files[0] + '/*.jpg')), key=os.path.getmtime)
 W = int(os.environ.get('W', 1800)) // cols
 im0 = Image.open(files[0]); H = W * im0.height // im0.width
 sheet = Image.new('RGB', (W * cols, H * ((len(files) + cols - 1) // cols)))

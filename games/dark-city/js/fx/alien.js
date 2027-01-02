@@ -114,11 +114,11 @@ void main() {
   vec3 c; float a;
   if (type < 0.5) {
     float rib = pow(0.5 + 0.5 * sin(u * 44.0), 3.0);
-    float vein = pow(1.0 - abs(n2 * 2.0 - 1.0), 8.0);
+    float vein = pow(max(1.0 - abs(n2 * 2.0 - 1.0), 0.0), 8.0);
     c = uB.rgb * (pow(fr, 2.0) * 1.5 + rib * 0.35 * (0.3 + fr) + vein * 0.5 * pulse);
     a = 0.35 + fr * 0.4;
   } else if (type > 2.5) {
-    c = mix(uB.rgb, vec3(0.8, 0.9, 1.0), 0.4) * (0.8 + 1.2 * nv) * pulse; a = 0.2;
+    c = mix(uB.rgb, vec3(0.8, 0.9, 1.0), 0.25) * (0.5 + 0.8 * nv) * pulse; a = 0.2;
   } else {
     float tip = 1.0 - u * 0.8;
     float bead = pow(0.5 + 0.5 * sin(u * 30.0 - t * 8.0 + vLimb.y * 20.0), 6.0);
@@ -152,7 +152,8 @@ export class Aliens {
     // cross the line of sight rather than come straight on, so the silhouette reads
     const side = fx.rand() < 0.5 ? -1 : 1, across = [toCam[2] * side, 0, -toCam[0] * side];
     let d = e.to ? norm([e.to[0] - e.p[0], e.to[1] - e.p[1], e.to[2] - e.p[2]]) : e.hasDir ? e.d : norm([across[0] + toCam[0] * 0.3, mode ? -0.1 : 0.25, across[2] + toCam[2] * 0.3]);
-    Object.assign(A, { mode, t: 0, life: (e.o.dur || (mode ? T.alienDeathS : T.glimpseS)), p: e.p.slice(), d, to: e.to, s: T.alienSizeM * e.s, c: e.c || PALETTE.glimpse, seed: fx.rand() * 10, acc: 0, floor: e.floor, burst: false });
+    const lead = e.hasDir || e.to ? 0 : 0.25 * Math.min(2, e.s); // clear of the head it is aimed at
+    Object.assign(A, { mode, t: 0, life: (e.o.dur || (mode ? T.alienDeathS : T.glimpseS)), p: [e.p[0] + toCam[0] * lead, e.p[1], e.p[2] + toCam[2] * lead], d, to: e.to, s: T.alienSizeM * e.s, c: e.c || PALETTE.glimpse, seed: fx.rand() * 10, acc: 0, floor: e.floor, burst: false });
     A.u.uSeed.value = A.seed;
     A.lamp = fx.lamp(e.p, A.c, 4 * e.s);
     this.step(A, 0);
@@ -195,15 +196,15 @@ export class Aliens {
     const m = A.mesh; m.position.set(x, y, z); m.scale.setScalar(s * (A.mode ? 0.6 + 0.4 * smooth(k / 0.25) : 1));
     m.lookAt(x + A.d[0], y + A.d[1] - curl * 0.5, z + A.d[2]); m.rotateZ(Math.sin(A.t * 3 + A.seed) * 0.3 + curl * 1.2);
     A.u.uA.value.set(A.t + A.seed, Math.max(0.15, writhe), curl, dis);
-    A.u.uB.value.set(A.c[0] * 1.6 * glow, A.c[1] * 1.6 * glow, A.c[2] * 1.6 * glow, vis);
-    A.lamp?.set(x, y + 0.1, z, 6 * vis * glow, A.c, 3 + s * 4);
+    A.u.uB.value.set(A.c[0] * 1.1 * glow, A.c[1] * 1.1 * glow, A.c[2] * 1.1 * glow, vis);
+    A.lamp?.set(x, y + 0.1, z, 5 * vis * glow * Math.max(1, s * 1.5), A.c, 3 + s * 5);
     if (dt <= 0) return;
-    const h = fx.P.sprite(S.HALO, x, y, z, s * 3); tint(h, A.c, 0.22 * vis * glow);
+    const h = fx.P.sprite(S.HALO, x, y, z, s * 3); tint(h, A.c, 0.16 * vis * glow);
     A.acc += dt * (A.mode ? 22 : 30) * fx.pk;
     while (A.acc >= 1) {
       A.acc--; const b = R.ball();
       if (A.mode && k > 0.5) { const p = K.puff(x + b[0] * s * 0.4, y + b[1] * s * 0.2, z + b[2] * s * 0.4, s * 0.5, R.range(1.2, 2), [0.25, 0.3, 0.4], 0.3, 2.5); vel(p, b[0] * 0.2, 0.5, b[2] * 0.2); p.drag = 1; p.turb = 0.6; }
-      else { const p = K.energy(x + b[0] * s * 0.5 - A.d[0] * s * 0.3, y + b[1] * s * 0.4, z + b[2] * s * 0.5 - A.d[2] * s * 0.3, s * 0.7, R.range(0.4, 0.8), A.c, 0.4 * vis + 0.05, s * 1.1); vel(p, -A.d[0] * 0.3 + b[0] * 0.2, 0.15, -A.d[2] * 0.3 + b[2] * 0.2); }
+      else { const p = K.energy(x + b[0] * s * 0.5 - A.d[0] * s * 0.3, y + b[1] * s * 0.4, z + b[2] * s * 0.5 - A.d[2] * s * 0.3, s * 0.7, R.range(0.4, 0.8), A.c, (s > 1 ? 0.15 : 0.3) * vis + 0.03, s * 1.1); vel(p, -A.d[0] * 0.3 + b[0] * 0.2, 0.15, -A.d[2] * 0.3 + b[2] * 0.2); }
     }
   }
   update(dt) {

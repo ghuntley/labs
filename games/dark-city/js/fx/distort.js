@@ -7,7 +7,7 @@ export const D = { RIPPLE: 0, PULSE: 1, SPIRAL: 2, LENS: 3, SHOCK: 4, HAZE: 5, M
 
 const VS = /* glsl */`
 attribute vec4 iPos, iN, iCol, iA, iB;
-varying vec2 vQ; varying vec4 vCol, vA, vB; varying vec3 vAx, vAy; varying float vZ, vS;
+varying vec2 vQ; varying vec4 vCol, vA, vB; varying vec3 vAx, vAy; varying float vZ, vS, vSoft;
 void main() {
   vQ = position.xy; vCol = iCol; vA = iA; vB = iB;
   vec3 c = (viewMatrix * vec4(iPos.xyz, 1.0)).xyz;
@@ -22,7 +22,7 @@ void main() {
     c.z += pull; c.xy *= (-c.z) / max(1e-3, -c.z + pull); s *= (-c.z) / max(1e-3, -c.z + pull);
   }
   vec3 p = c + (ax * position.x * iA.w + ay * position.y) * s;
-  vAx = ax; vAy = ay; vZ = -p.z;
+  vAx = ax; vAy = ay; vZ = -p.z; vSoft = iN.w > 0.5 ? 0.02 : clamp(s * 0.2, 0.05, 0.6);
   // screen size of one unit of the quad, in uv
   vS = s * projectionMatrix[1][1] * 0.5 / max(0.2, -c.z);
   gl_Position = projectionMatrix * vec4(p, 1.0);
@@ -30,7 +30,7 @@ void main() {
 
 const FS = /* glsl */`
 uniform float fxLdr, fxBend;
-varying vec2 vQ; varying vec4 vCol, vA, vB; varying vec3 vAx, vAy; varying float vZ, vS;
+varying vec2 vQ; varying vec4 vCol, vA, vB; varying vec3 vAx, vAy; varying float vZ, vS, vSoft;
 ${GLSL_DEPTH}
 void main() {
   float kind = vA.x, t = vA.y, seed = vA.z, bend = vB.x * fxBend, age = vB.y, extra = vB.z;
@@ -42,94 +42,102 @@ void main() {
   vec2 off = vec2(0.0); float sheen = 0.0, mask = edge;
   vec3 nz = texture2D(fxNoise, q * 0.35 + seed * 3.1 + vec2(age * 0.05, -age * 0.07)).rgb;
 
-  if (kind < 0.5) {            // concentric rings spreading as on water
-    float front = 0.15 + 0.85 * (1.0 - (1.0 - t) * (1.0 - t));
-    float rr = r + (nz.r - 0.5) * 0.06;
+  float an2 = texture2D(fxNoise, vec2(an * 0.159 + 0.5, seed * 3.7 + 0.21)).r; // varies around the circle
+  float broken = smoothstep(0.3, 0.75, an2 * 0.7 + nz.g * 0.5);
+
+  if (kind < 0.5) {            // concentric rings spreading as on still water
+    float front = 0.12 + 0.8 * (1.0 - pow(1.0 - t, 2.2));
+    float rr = r + (nz.r - 0.5) * 0.05 + (an2 - 0.5) * 0.03;
     float x = rr - front;
-    float env = exp(-max(-x, 0.0) * 3.2) * smoothstep(0.12, -0.02, x) * smoothstep(0.0, 0.12, rr);
-    float ph = x * (26.0 + extra * 10.0);
-    float w = sin(ph) * env;
-    off = dir * w;
-    sheen = pow(max(0.0, sin(ph + 0.8)), 6.0) * env * (0.5 + nz.g);
+    float env = exp(min(x, 0.0) * 4.0) * smoothstep(0.1, -0.03, x) * smoothstep(0.0, 0.15, rr);
+    float ph = x * (30.0 + extra * 12.0) * (1.0 - x * 0.8);
+    float w = sin(ph);
+    off = dir * w * env * 1.3;
+    sheen = pow(max(0.0, sin(ph + 1.2)), 4.0) * env * (0.25 + 0.75 * broken) * (0.55 + 0.45 * dir.y);
   } else if (kind < 1.5) {     // one pressure front, the air swelling behind it
-    float front = 0.1 + 0.8 * (1.0 - pow(1.0 - t, 3.0));
-    float x = (r + (nz.r - 0.5) * 0.05 - front) / (0.07 + 0.08 * t);
+    float front = 0.1 + 0.78 * (1.0 - pow(1.0 - t, 3.0));
+    float x = (r + (nz.r - 0.5) * 0.06 - front) / (0.09 + 0.1 * t);
     float w = -x * exp(-x * x);
     float inner = smoothstep(front, 0.0, r) * (1.0 - t);
-    off = dir * (w * 1.6 - inner * 0.5 * r);
-    sheen = exp(-x * x * 2.0) * (0.4 + 0.8 * nz.g);
-  } else if (kind < 2.5) {     // spiral, turning inward
-    float lr = log(r + 0.04);
-    float sp = an + lr * 5.5 - age * 2.2 + seed * 6.28;
-    float arm = sin(sp), arm2 = sin(sp * 2.0 + 1.3 + nz.r * 2.0);
-    float env = smoothstep(0.02, 0.25, r) * edge;
+    off = dir * (w * 2.0 - inner * 0.6 * r);
+    sheen = exp(-x * x * 1.5) * broken * 0.6;
+  } else if (kind < 2.5) {     // a single arm winding inward
+    float lr = log(r + 0.05);
+    float sp = an - lr * 4.2 + age * 1.8 + seed * 6.28;
+    float arm = 0.5 + 0.5 * cos(sp);
+    float env = smoothstep(0.03, 0.3, r) * edge;
     vec2 tang = vec2(-dir.y, dir.x);
-    off = (tang * (0.5 + 0.5 * arm) * 0.9 + dir * arm2 * 0.35) * env;
-    float line = pow(max(0.0, arm), 14.0) + 0.4 * pow(max(0.0, arm2), 20.0);
-    sheen = line * env * smoothstep(0.25, 0.75, nz.g + 0.15 * sin(age + an * 2.0));
+    off = (tang * (0.4 + 0.8 * arm) + dir * (arm - 0.5) * 0.8) * env;
+    float fine = 0.5 + 0.5 * sin(sp * 3.0 + nz.r * 4.0);
+    sheen = (pow(arm, 10.0) * 0.9 + pow(arm, 3.0) * fine * 0.25) * env * (0.3 + 0.7 * smoothstep(0.3, 0.7, nz.g));
   } else if (kind < 3.5) {     // a held lens, trembling
-    vec3 n2 = texture2D(fxNoise, q * 0.6 - vec2(age * 0.11, age * 0.08) + seed).rgb;
-    float env = smoothstep(1.0, 0.1, r);
-    float ring = sin(r * 16.0 - age * 5.0 + nz.r * 3.0);
-    off = ((n2.rg - 0.5) * 2.2 + dir * ring * 0.35 - dir * env * 0.6) * env;
-    sheen = pow(max(ring, 0.0), 8.0) * env * smoothstep(0.3, 0.8, n2.r) * 0.6 + env * env * 0.08;
+    vec3 n2 = texture2D(fxNoise, q * 0.5 - vec2(age * 0.09, age * 0.07) + seed).rgb;
+    float env = smoothstep(1.0, 0.15, r);
+    float ring = sin(r * 14.0 - age * 4.0 + nz.r * 4.0);
+    off = ((n2.rg - 0.5) * 2.4 + dir * ring * 0.4 - dir * env * 0.5) * env;
+    sheen = pow(max(ring, 0.0), 6.0) * env * smoothstep(0.4, 0.8, n2.r) * 0.5 * smoothstep(0.2, 0.6, r);
   } else if (kind < 4.5) {     // shock front
     float front = 0.05 + 0.85 * (1.0 - pow(1.0 - t, 2.5));
-    float rr = r + (nz.r - 0.5) * 0.1 * (0.3 + t);
-    float x = (rr - front) / (0.05 + 0.1 * t);
+    float rr = r + (nz.r - 0.5) * 0.12 * (0.3 + t) + (an2 - 0.5) * 0.06;
+    float x = (rr - front) / (0.06 + 0.1 * t);
     float w = -x * exp(-x * x);
-    float wake = sin(x * 2.2) * exp(-max(-x, 0.0) * 0.7) * step(x, 0.0);
-    off = dir * (w * 2.2 + wake * 0.5) + (nz.gb - 0.5) * exp(-x * x * 0.3) * 0.8;
-    sheen = exp(-x * x * 3.0) * (0.3 + nz.b) + max(wake, 0.0) * 0.15;
+    float wake = sin(x * 2.0) * exp(min(x, 0.0) * 0.6) * step(x, 0.0);
+    off = dir * (w * 2.2 + wake * 0.35) + (nz.gb - 0.5) * exp(-x * x * 0.5) * 0.5;
+    sheen = exp(-x * x * 2.0) * (0.2 + broken) * 0.8 + max(wake, 0.0) * 0.1;
   } else if (kind < 5.5) {     // heat haze
     vec2 w = vec2(q.x * 0.5 + seed, q.y * 0.35 - age * 0.35);
     vec3 n2 = texture2D(fxNoise, w).rgb, n3 = texture2D(fxNoise, w * 2.3 + 0.37 - vec2(0.0, age * 0.2)).rgb;
     float env = smoothstep(1.0, 0.2, r);
     off = ((n2.rg + n3.gr) - 1.0) * 2.0 * env;
   } else if (kind < 6.5) {     // struck membrane
-    float front = t * 1.1;
-    float x = r - front;
-    float env = exp(-abs(x) * 5.0) + exp(-r * 6.0) * (1.0 - t);
-    float w = sin(x * 40.0) * env;
-    float cells = smoothstep(0.25, 0.0, nz.b);
-    off = dir * w * 1.4;
-    sheen = (max(w, 0.0) * 0.8 + cells * env * 0.9 + exp(-r * r * 20.0) * (1.0 - t) * 1.5);
-  } else {                     // swell: a slow bulge travelling through matter
+    float front = 0.1 + t * 1.0;
+    float x = r - front + (nz.r - 0.5) * 0.08;
+    float env = exp(-abs(x) * 5.0);
+    float w = sin(x * 34.0) * env;
+    float veins = pow(1.0 - abs(nz.g * 2.0 - 1.0), 6.0);
+    off = dir * w * 1.6;
+    sheen = max(w, 0.0) * 0.7 * (0.4 + broken) + veins * env * 0.8 + exp(-r * r * 18.0) * (1.0 - t) * 1.2;
+  } else {                     // swell: a bulge travelling through the air
     float env = exp(-r * r * 4.0);
     float w = sin(r * 12.0 - age * 6.0);
-    off = -dir * env * (1.0 + 0.3 * w) * 1.5 + (nz.rg - 0.5) * env;
-    sheen = env * 0.15 + max(w, 0.0) * env * 0.2;
+    off = -dir * env * (1.0 + 0.3 * w) * 1.8 + (nz.rg - 0.5) * env;
+    sheen = env * 0.12 + max(w, 0.0) * env * 0.2;
   }
 
   float k = vCol.a * mask;
-  vec3 glow = vCol.rgb * sheen * k * fxGlow;
   if (fxGrab.z < 0.5) {
     // nothing to bend: suggest the wave with light alone
-    float g = length(off) * 0.10;
-    gl_FragColor = vec4((glow * 1.6 + vCol.rgb * g * k * fxGlow * 2.0 + vec3(g * k * 0.05)), 0.0);
+    float g = min(length(off), 1.5) * 0.05;
+    vec3 c = (vCol.rgb * (sheen * 0.9 + g * 2.0) + vec3(g * 0.25)) * k * fxGlow;
+    gl_FragColor = vec4(c, 0.0);
     return;
   }
   vec2 uv = gl_FragCoord.xy * fxGrab.xy;
-  vec2 so = (vAx.xy * off.x + vAy.xy * off.y) * bend * k * min(vS, 0.8);
+  vec2 so = (vAx.xy * off.x + vAy.xy * off.y) * bend * k * clamp(vS, 0.12, 0.7);
   so.x /= fxAspect;
   vec2 uv2 = clamp(uv + so, vec2(0.001), vec2(0.999));
-  float a = clamp(k * 4.0, 0.0, 1.0) * smoothstep(0.0, 0.02, length(off) + sheen);
+  float a = clamp(k * 5.0, 0.0, 1.0) * smoothstep(0.0, 0.03, length(off) + sheen);
   if (fxGrab.w > 0.5) {
     float z2 = fxSceneZ(uv2);
-    if (z2 < vZ - 0.5) uv2 = uv;                       // never drag the foreground in
-    a *= clamp((fxSceneZ(uv) - vZ) / 0.25, 0.0, 1.0);
+    if (z2 < vZ - 0.4) uv2 = mix(uv, uv2, 0.15);       // never drag the foreground in
+    a *= clamp((fxSceneZ(uv) - vZ) / vSoft, 0.0, 1.0);
   }
+  if (a < 0.002) discard;
   vec3 c = texture2D(fxScene, uv2).rgb;
   #ifdef FX_SPLIT
-  vec2 sp = so * 0.12;
-  c.r = texture2D(fxScene, clamp(uv2 + sp, vec2(0.001), vec2(0.999))).r;
-  c.b = texture2D(fxScene, clamp(uv2 - sp, vec2(0.001), vec2(0.999))).b;
+  // a slight smear along the displacement, as through moving liquid
+  vec3 c1 = texture2D(fxScene, clamp(uv2 + so * 0.25, vec2(0.001), vec2(0.999))).rgb;
+  vec3 c2 = texture2D(fxScene, clamp(uv2 - so * 0.25, vec2(0.001), vec2(0.999))).rgb;
+  c = vec3(mix(c.r, c1.r, 0.6), (c.g * 2.0 + c1.g + c2.g) * 0.25, mix(c.b, c2.b, 0.6));
   #endif
-  // the crest of a liquid wave gathers a little of the light around it
-  float crest = clamp(dot(off, vec2(0.35, 0.94)), -1.0, 1.0) * k;
-  c *= 1.0 + crest * 0.18;
-  if (fxLdr > 0.5) glow = glow / (1.0 + glow) * 0.8;
-  gl_FragColor = vec4((c + glow) * a + glow * (1.0 - a) * 0.0, a);
+  // crests gather the light already there and troughs lose a little
+  float crest = clamp(dot(off, vec2(0.3, 0.95)) , -1.5, 1.5) * k;
+  float lumc = dot(c, vec3(0.3, 0.6, 0.1));
+  c *= 1.0 + crest * 0.22;
+  vec3 glow = vCol.rgb * sheen * k * fxGlow * 0.32;
+  glow *= 0.6 + min(lumc * 6.0, 1.5);
+  if (fxLdr > 0.5) glow = glow / (1.0 + glow);
+  gl_FragColor = vec4((c + glow + c * sheen * k * 0.5) * a, a);
 }`;
 
 const STRIDE = 20;
