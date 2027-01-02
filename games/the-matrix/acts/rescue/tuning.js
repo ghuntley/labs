@@ -36,6 +36,9 @@ export const TUNE = {
   chipEverySec: 0.35, chipDamage: 14, brassPerKill: 0.03,
   chipImpactScale: 1.2, chipDebrisScale: 0.45, chipDustScale: 0.8,   // sizes of the effects each stray hit throws
 
+  // detail in the crowded lobby on the medium tier (view/budget.js); distances through a 50 degree lens
+  crowdHeroFullM: 2.2, crowdHeroCineM: 7, crowdNearM: 10, crowdNearCount: 2, crowdBodies: 6, crowdGunM: 5, crowdSkinM: 12,
+
   // cable ride
   rideSec: 9, rideTopSpeed: 26, rideSteerPerSec: 2.6, rideHitPenalty: 0.25, rideObstacleGapM: 26, rideDodgeRadiusM: 0.55,
 

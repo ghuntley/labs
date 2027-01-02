@@ -519,18 +519,33 @@ export function extras(V, o = {}) {
 
 // Many copies of a few interchangeable parts (damage stages), one instanced draw per part.
 // slots: [{pos, yaw, spin, dz}]. set(i, name|null, layer) picks what slot i shows on that layer.
+// o.coarse: {name: part} lighter twins, shown by slots marked far(i, true) and by every slot while mirror(true).
 export function batch(parts, slots, o = {}) {
-  const g = new THREE.Group(), sets = {}, cur = slots.map(() => ({}));
+  const g = new THREE.Group(), sets = {}, cur = slots.map(() => ({})), far = slots.map(() => false);
   const M = slots.map(s => { const m = mat4(s.pos[0], s.pos[1], s.pos[2], s.yaw || 0); if (s.spin) m.multiply(mat4(0, 0, 0, s.spin)); if (s.dz) m.multiply(mat4(0, 0, s.dz)); return m; });
-  for (const [name, part] of Object.entries(parts)) {
+  const make = part => {
     const im = instances(part, M, o), full = im.children.map(c => Float32Array.from(c.instanceMatrix.array));
     for (const c of im.children) { c.count = 0; c.visible = false; }
-    sets[name] = { im, full, on: [] }; g.add(im);
+    g.add(im); return { im, full };
+  };
+  const fill = (S, on) => S.im.children.forEach((c, k) => { on.forEach((i, j) => c.instanceMatrix.array.set(S.full[k].subarray(i * 16, i * 16 + 16), j * 16)); c.count = on.length; c.visible = on.length > 0; c.instanceMatrix.needsUpdate = true; });
+  for (const [name, part] of Object.entries(parts)) {
+    const twin = o.coarse?.[name];
+    sets[name] = { ...make(part), on: [], twin: twin ? make(twin) : null, ghost: twin && o.mirror ? make(twin) : null };
   }
-  const sync = S => S.im.children.forEach((c, k) => { S.on.forEach((i, j) => c.instanceMatrix.array.set(S.full[k].subarray(i * 16, i * 16 + 16), j * 16)); c.count = S.on.length; c.visible = S.on.length > 0; c.instanceMatrix.needsUpdate = true; });
+  const sync = S => {
+    if (!S.twin) { fill(S, S.on); return; }
+    fill(S, S.on.filter(i => !far[i])); fill(S.twin, S.on.filter(i => far[i]));
+    if (S.ghost) { fill(S.ghost, S.on); S.ghost.im.visible = false; }
+  };
   return { group: g, set(i, name, layer = 0) {
     const was = cur[i][layer]; if (was === name) return; cur[i][layer] = name;
     if (was) { const S = sets[was]; S.on.splice(S.on.indexOf(i), 1); sync(S); }
     if (name) { sets[name].on.push(i); sync(sets[name]); }
+  }, far(i, on) {
+    if (far[i] === on) return; far[i] = on;
+    for (const k in cur[i]) if (cur[i][k]) sync(sets[cur[i][k]]);
+  }, isFar: i => far[i], mirror(on) {
+    for (const k in sets) { const S = sets[k]; S.im.visible = !on; if (S.twin) S.twin.im.visible = !on; if (S.ghost) S.ghost.im.visible = on; }
   } };
 }
