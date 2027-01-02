@@ -141,6 +141,7 @@ def brawne():
     f.build(chest=1.14, waist=1.18, hips=1.04, depth=1.12, limbs=1.22)
     c = '#6a5642'
     f.dress(c, '#4a3a2c', '#2a1e16', flat=.5, boot_h=.35, lkind='cord')
+    f.undershirt('#3c3634', -.015, .03)
     f.coat(hang(f, c, wear=.35), .45, .07, .2, .3, top=.98)
     f.belt(f.swatch('#3a2a1e', 'leather'), .99, .045, .01, buckle=f.swatch('#8a8070', 'metal'))
     return f, dict(scale=.95, legs=.93)
@@ -177,7 +178,7 @@ def gladstone():
     f = F('Business_Female_04', 'Female_Adult_09'); f.face(grey=.85, sat=.8, age=1.0)
     c = '#22232c'
     f.dress(c, c, '#141414', flat=.4)
-    f.paint((f.orig > .5) * f.torso, '#3a3440', contrast=.5)
+    f.undershirt('#6a5a52', -.01, .03)
     f.pendant(f.swatch('#b09050', 'metal'), .14, size=.016)
     f.coat(hang(f, c, trim='#a08040', edge=('#a08040', .012), wear=0), .3, .08, .1, .15)
     return f, dict(scale=1.04)
@@ -187,7 +188,7 @@ def gladstone():
 def moneta():
     f = F('Female_Adult_07', 'Female_Adult_13'); f.face(hair='#3a2618')
     f.dress('#8a8a90', '#7c7c84', '#3a3a40', flat=.8, boot_h=.4, kind='silk')
-    f.neckline('#8a8a90', -.02, .02, kind='silk', fill=.25)
+    f.undershirt('#8a8a90', -.02, .02, 'silk')
     f.band(1.0, .035, '#b0b0b8', kind='metal')
     return f, dict(scale=1.04)
 
@@ -206,6 +207,7 @@ def sarai():
     f = F('Female_Adult_09', 'Female_Adult_02'); f.face(grey=.35, age=.5)
     f.cover('#c8b8a0'); f.dress('#7a3e34', '#3c3a44', '#2a201a', flat=.5)
     f.paint((f.orig > .5) * f.torso * (f.ax < .1), '#c8b8a0', contrast=.5)
+    f.paint(f.piece(lambda P: (P[:, 1] > f.nk - .25) & (np.abs(P[:, 0]) < .09)), '#c8b8a0', contrast=.5)   # collar and blouse
     f.robe(hang(f, '#5a3430', wear=0), .35, .08)
     return f, dict(scale=.98)
 
@@ -319,8 +321,8 @@ def queue():
 def andil():
     f = F('Female_Adult_07', 'Female_Adult_17'); f.face('#d8d0d8', .6, hair='#c8c8d0')
     f.build(chest=.92, waist=.9, hips=.92, limbs=.88)
-    f.neckline('#3a4a5a', -.02, .02, kind='silk', fill=.25)
     f.dress('#3a4a5a', '#3a4a5a', '#2a3038', flat=.85, kind='silk', lkind='silk')
+    f.undershirt('#3a4a5a', -.02, .02, 'silk')
     f.band(1.02, .03, '#8a9aaa', kind='metal')
     return f, dict(scale=1.1, legs=1.1)
 

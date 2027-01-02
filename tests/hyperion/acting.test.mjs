@@ -50,7 +50,7 @@ test('every face can speak, blink and feel', () => {
     if (m.bare) { assert.equal(m.extra.length, 4, 'the Shrike moves its lower arms'); continue; }
     assert.ok(existsSync(asset(`cast/${n}.webp`)) && existsSync(asset(`cast/${n}_n.webp`)), n);
     const mt = interleave(pk.u8(m.mt), 4); assert.equal(mt.length, m.n * 4, n);
-    const classes = new Set(); for (let i = 0; i < mt.length; i += 4) { classes.add(mt[i + 1]); assert.ok(mt[i + 1] <= 11 && mt[i + 3] > 0, n); }
+    const classes = new Set(); for (let i = 0; i < mt.length; i += 4) { classes.add(mt[i + 1]); assert.ok(mt[i + 1] <= 12 && mt[i + 3] > 0, n); }
     assert.ok(classes.size >= 2, `${n} has several kinds of surface`);
     if (HELMETS.includes(n)) { assert.equal(m.shapes, undefined); continue; }
     assert.ok(classes.has(6), `${n} has skin`);

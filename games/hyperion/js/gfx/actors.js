@@ -122,14 +122,17 @@ function skinMaterial(def, u, hair) {
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 aux = texture2D(tAux, vMapUv).xyz;
         float cls = floor(vM.y + .5);
-        float isSkin = ${is('cls', 6)}, isHair = ${is('cls', 7)}, isEye = ${is('cls', 8)} + ${is('cls', 10)}, isMetal = ${is('cls', 4)};
+        // at the neck, cloth covers skin by a mask per texel
+        float isDyed = ${is('cls', 11)}, neck = isDyed + ${is('cls', 12)}, cover = neck * smoothstep(.04, .96, aux.b);
+        float rough0 = mix(vM.x, mix(.52, .88, cover), neck);
+        float isSkin = ${is('cls', 6)} + neck - cover, isHair = ${is('cls', 7)}, isEye = ${is('cls', 8)} + ${is('cls', 10)}, isMetal = ${is('cls', 4)};
         float isLeath = ${is('cls', 2)}, isFur = ${is('cls', 3)}, isSilk = ${is('cls', 5)}, isCord = ${is('cls', 9)};
-        float isDyed = ${is('cls', 11)}, isWool = ${is('cls', 1)} + isDyed, isCloth = isWool + isCord + isFur;
+        float isWool = ${is('cls', 1)} + cover, isCloth = isWool + isCord + isFur;
         float onHead = step(vMapUv.x, .5) * step(.3334, vMapUv.y);
         float dyeM = ${def.dyed ? '(1. - onHead)' : '0.'};
-        float gloss = mix(aux.b, .4, dyeM);
+        float gloss = mix(mix(aux.b, .4, dyeM), mix(vM.x, .3, cover), neck);
         float chrome = uFx.y, flesh = isSkin * (1. - chrome) * (1. - uFx.z);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uDye.rgb, max(aux.b * dyeM, isDyed) * uDye.a) * uTint;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uDye.rgb, max(aux.b * dyeM, isDyed * cover) * uDye.a) * uTint;
         float wv = .5, nearK = 1. - smoothstep(2.5, 9., length(vViewPosition));
         #ifdef FINE
         vec3 bw = pow(abs(normalize(vBN)), vec3(4.)); bw /= bw.x + bw.y + bw.z;
@@ -140,12 +143,17 @@ function skinMaterial(def, u, hair) {
         diffuseColor.rgb *= 1. + (wv - .5) * woven * .45;
         // dust gathers toward the feet
         float dust = (1. - smoothstep(.05, .5, vBind.y)) * (isCloth + isLeath) * smoothstep(.3, .7, texture2D(uNoise, vBind.xy * 3. + vBind.z).r);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .17, .13), dust * .3);
+        diffuseColor.rgb = mix(diffuseColor.rgb, min(vec3(.2, .17, .13), diffuseColor.rgb * 2.5 + .02), dust * .3);
         #endif
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8,.82,.86), chrome);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(vM.x + (.45 - gloss) * mix(.3, .4, isSkin) + (wv - .5) * .25 * (isLeath + isMetal), .16, chrome), .06, 1.);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(rough0 + (.45 - gloss) * mix(.3, .4, isSkin) + (wv - .5) * .25 * (isLeath + isMetal), .16, chrome), .06, 1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(isMetal * .95, 1., chrome);')
-      .replace('#include <normal_fragment_begin>', hair ? '#include <normal_fragment_begin>\nnormal *= faceDirection; nonPerturbedNormal = normal;' : '#include <normal_fragment_begin>')
+      .replace('#include <normal_fragment_begin>', hair ? '#include <normal_fragment_begin>\nnormal *= faceDirection; nonPerturbedNormal = normal;' : '#include <normal_fragment_begin>' + (sway ? `
+      { // cloth pulled taut between the legs is lit as it now lies, not as it hung
+        vec3 gn = cross(dFdx(vViewPosition), dFdy(vViewPosition)); float gl2 = dot(gn, gn);
+        if (vM.z > 0. && gl2 > 0.) { gn *= inversesqrt(gl2); if (dot(gn, vViewPosition) < 0.) gn = -gn;
+          normal = normalize(mix(normal, gn, smoothstep(.85, .5, dot(normal, gn)) * smoothstep(0., .1, vM.z))); nonPerturbedNormal = normal; }
+      }` : ''))
       .replace('#include <normal_fragment_maps>', `#ifdef USE_NORMALMAP
         vec3 mapN = vec3(aux.xy*2.-1., 0.); mapN.z = sqrt(max(1.-dot(mapN.xy,mapN.xy), .05));
         normal = normalize(tbn * mapN);
@@ -170,10 +178,11 @@ function skinMaterial(def, u, hair) {
         { float occ = vM.w;
           reflectedLight.indirectDiffuse *= occ; reflectedLight.indirectSpecular *= occ * occ;
           reflectedLight.directDiffuse *= mix(1., occ, .5); reflectedLight.directSpecular *= mix(1., occ, .6);
-          float sv = 1. - saturate(dot(normal, normalize(vViewPosition)));
+          float sv = 1. - saturate(dot(normalize(normal + nonPerturbedNormal), normalize(vViewPosition)));
           vec3 lit = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
-          // the soft sheen of fibres at grazing angles
-          reflectedLight.indirectDiffuse += (lit * 1.4 + uFill * .5) * sv * sv * sv * (isCloth * .6 + isFur * .6 + isSilk * .8 + isHair * .5) * (1. - chrome);
+          // the soft sheen of fibres at grazing angles, fainter on dark cloth
+          vec3 fibre = mix(vec3(1.), min(material.diffuseColor * 3. + .25, vec3(1.)), isWool);
+          reflectedLight.indirectDiffuse += (lit * 1.4 + uFill * .5 * fibre) * sv * sv * sv * (isCloth * .6 + isFur * .6 + isSilk * .8 + isHair * .5) * (1. - chrome);
         }`)
       .replace('#include <opaque_fragment>', `{
         vec3 V = normalize(vViewPosition);

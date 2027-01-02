@@ -18,9 +18,10 @@ REG = {'head': (0, 0, HS, HS), 'body': (1024, 0, BS, BS), 'hair': (0, 1024, 512,
 for i in range(16): REG[f's{i}'] = (1536 + (i % 4) * 128, 1024 + (i // 4) * 128, 128, 128)
 REG['extra'] = (0, 1024, 512, 512)  # only for figures without hair
 
-# Surface classes understood by js/gfx/actors.js: id, roughness, gloss
+# Surface classes understood by js/gfx/actors.js: id, roughness, gloss.
+# 'dyed' and 'collar' are skin at the neck that cloth may cover: the gloss channel holds how much, and roughness holds the skin's gloss.
 MAT = {'plain': (0, .6, .4), 'cloth': (1, .88, .3), 'leather': (2, .5, .5), 'fur': (3, .95, .3), 'metal': (4, .34, .5),
-       'silk': (5, .55, .45), 'skin': (6, .52, .5), 'hair': (7, .7, .3), 'eye': (8, .12, 1), 'cord': (9, .85, .3), 'glass': (10, .1, 1), 'dyed': (11, .88, .3)}
+       'silk': (5, .55, .45), 'skin': (6, .52, .5), 'hair': (7, .7, .3), 'eye': (8, .12, 1), 'cord': (9, .85, .3), 'glass': (10, .1, 1), 'dyed': (11, .88, .3), 'collar': (12, .88, .3)}
 TORSO = ('hips', 'spine', 'chest', 'chest2', 'clavL', 'clavR')
 ARMS = ('uaL', 'faL', 'uaR', 'faR')
 LEGS = ('thL', 'shL', 'thR', 'shR')
@@ -152,6 +153,21 @@ def grid_normals(G, closed):
     return norm(N)
 
 
+def neck_seam(P, UV, W, body, cz):
+    """The loop where a head meets its body, ordered by angle around the neck."""
+    c = np.repeat(islands(UV) == 0, 3)
+    idx, inv = weld(P[c]); V, VW = P[c][idx], W[c][idx]; F = inv.reshape(-1, 3)
+    E, n = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0, return_counts=True)
+    b = np.unique(E[n == 1]); b = b[cKDTree(body).query(V[b])[0] < .004]
+    a = np.arctan2(V[b, 0], V[b, 2] - cz); o = np.argsort(a)
+    return a[o], V[b][o], VW[b][o]
+
+
+def around(a, A, X):
+    """Interpolate rows of X over the loop of angles A."""
+    return np.stack([np.interp(a, A, x, period=2 * math.pi) for x in X.T], 1)
+
+
 def occlusion(P, N, cell=.025):
     """Cheap ambient occlusion per point from a blurred occupancy grid of the whole figure."""
     lo = P.min(0) - .3; dim = np.ceil((P.max(0) + .3 - lo) / cell).astype(int)
@@ -184,6 +200,8 @@ class Fig:
         self.keep = np.ones(len(self.bP) // 3, bool)
         off = r.J[5] - h.J[5]
         self.hP, self.hN, self.hUV, self.hW = h.part('head'); self.hP = self.hP + off
+        self.hkeep = np.ones(len(self.hP) // 3, bool)
+        if h is not r: self.fit_neck(off)
         self.eye = h.eye + off
         self.lip = h.sj('MUpperLip') + off
         self.himg = arr(h.image('head', size=HS)).copy()
@@ -197,6 +215,33 @@ class Fig:
         self.hairS = self._shapes(h, 'hair') if self.hair else None
         self.seed = sum(map(ord, body + (head or '')))
         self.regions(); self.face_maps()
+        # leave borrowed necklaces behind
+        if h.name == 'Female_Adult_02': self.hkeep &= ~((self.hisle == 3) & (self.hP.reshape(-1, 3, 3)[..., 2].mean(1) > self.eye[2] - .1))
+        if r.name == 'Female_Adult_09':
+            isl = islands(self.bUV); uv = self.bUV.reshape(-1, 3, 2).mean(1)
+            L = self.orig[np.clip(((1 - uv[:, 1]) * BS).astype(int), 0, BS - 1), np.clip((uv[:, 0] * BS).astype(int), 0, BS - 1)]
+            for i in np.unique(isl):
+                m = isl == i; q = self.tP[m]
+                if q[:, 1].min() > self.nk - .05 and np.abs(q[:, 0]).max() < .08 and L[m].mean() < .25: self.keep &= ~m
+
+    def fit_neck(self, off):
+        """Draw the base of a borrowed head out to where the body's own head met it, so no gap opens at the throat."""
+        cz = self.J[4, 2] + .015
+        P, _, UV, W = self.raw.part('head'); A, S, SW = neck_seam(P, UV, W, self.bP, cz)
+        Q, _, _, QW = self.hraw.part('head'); a, T, _ = neck_seam(Q + off, self.hUV, QW, self.hraw.part('body')[0] + off, cz)
+        if len(A) < 8 or len(a) < 8: return
+        to = around(a, A, S); D = to - T
+        if np.abs(D).max() < .002: return
+        # a hair past the seam, tucked under the body, closes the slivers between unlike loops
+        out = norm((to - [0, 0, cz]) * [1, 0, 1]); D = D + out * .003 - [0, .004, 0]
+        ang = np.arctan2(self.hP[:, 0], self.hP[:, 2] - cz)
+        base = around(ang, a, T); d = around(ang, a, D)
+        reach = np.maximum(.07, np.linalg.norm(d, axis=1) * 1.8)
+        up_ = self.hP[:, 1] - base[:, 1]
+        k = sstep(1, 0, up_ / reach) * np.maximum(sstep(.9, .4, self.hW[:, 5]), sstep(.03, 0, up_)) * np.repeat(islands(self.hUV) == 0, 3)
+        on = cKDTree(T).query(self.hP)[0] < .001; k[on] = 1
+        self.hP = self.hP + d * k[:, None]
+        self.hW = (self.hW * (1 - k[:, None]) + around(ang, A, SW) * k[:, None]).astype(self.hW.dtype)
 
     def _img(self, r, kind, what, n, d):
         im = r.image(kind, what, n)
@@ -231,6 +276,17 @@ class Fig:
         warm = self.bimg[..., 0] > self.bimg[..., 2] * 1.08
         zone = (self.arms > .3) | ((self.y > self.J[3, 1] - .05) & (self.ax < .13)) | ((self.legs > .5) & self.raw.female)
         sk = (dist < .04) & (ratio > .6) & (ratio < 1.45) & zone & warm
+        self.under = np.zeros((BS, BS), bool)
+        if self.raw.name in ('Female_Adult_07', 'Business_Female_04'):   # a pale top in the opening of a dark coat
+            im = self.bimg; mid = (self.z > self.cz) & (self.ax < .09) & (self.y > self.J[3, 1] - .12) & (self.torso > .5)
+            if self.raw.name == 'Female_Adult_07':
+                top = mid & (im[..., 2] > im[..., 1] * 1.02) & (im[..., 0] > .3)
+                self.under = ndimage.binary_dilation(ndimage.binary_fill_holes(ndimage.binary_closing(top | (sk & mid), iterations=8)), iterations=3) & mid
+                sk = sk & ~(top & (self.y < self.nk - .13))
+            else:
+                lab, _ = ndimage.label(mid & (lum(im) > .3)); ids = np.unique(lab[mid & (self.ax < .01) & (lab > 0)])
+                grown = ndimage.binary_propagation(np.isin(lab, ids), mask=mid & ((lum(im) > .3) | ((im[..., 0] > im[..., 2] * 1.25) & (lum(im) > .15))))
+                self.under = ndimage.binary_dilation(ndimage.binary_fill_holes(ndimage.binary_closing(grown, iterations=4)), iterations=4)
         if self.raw.name in ('Male_Adult_07', 'Male_Adult_05', 'Male_Adult_03'): sk &= False   # brown and red shirts under jackets
         sk = ndimage.binary_fill_holes(ndimage.binary_closing(ndimage.binary_opening(sk, iterations=3), iterations=4)) & zone
         self.skinm = np.zeros((BS, BS), np.float32) if mil else np.maximum(ndimage.gaussian_filter(sk.astype(np.float32), 2), sstep(.4, .7, self.hands)).astype(np.float32)
@@ -243,6 +299,8 @@ class Fig:
         isl = islands(self.hUV); T = self.hUV.reshape(-1, 3, 2)
         hi = np.zeros((isl.max() + 1, 2)); np.maximum.at(hi, isl, T.max(1))
         inner = (isl > 0) & (hi[isl, 0] < .34) & (hi[isl, 1] < .4)
+        low = np.full(len(hi), 9.); np.minimum.at(low, isl, self.hP.reshape(-1, 3, 3)[..., 1].min(1) - e[1])
+        inner &= low[isl] > -.15   # jewellery and hair share that corner
         eyeball = inner & (T.mean(1)[:, 0] > .205) & (T.mean(1)[:, 1] < .14)
         self.hisle = np.where(eyeball, 2, np.where(inner, 1, np.where(isl > 0, 3, 0)))
         a, m = raster_smooth(self.hUV, np.concatenate([self.hP - e, np.repeat(self.hisle, 3)[:, None]], 1), 512)
@@ -275,9 +333,19 @@ class Fig:
         hm = np.where(loose, 1, hm)
         hm = np.where(self.inner, 0, hm)
         self.hairm = ndimage.gaussian_filter(hm.astype(np.float32), 3)
+        if self.hraw.name == 'Female_Adult_09': self.bare_neck()
         self.neckm = np.zeros((HS, HS), np.float32); self.neckdye = np.zeros((HS, HS), np.float32)
         self.eyes = np.exp(-(((ax - self.eye[0] / s) / .02) ** 2 + (fy / .011) ** 2)) * (fz > -.03)
         self.brows = np.exp(-(((ax - .033) / .024) ** 4 + ((fy - .02) / .008) ** 2)) * (fz > -.04)
+
+    def bare_neck(self):
+        """Wipe a necklace painted on the throat."""
+        s = self.fscale; low = (self.fy / s < -.15) & ~self.inner & (np.abs(self.fx) < .1) & (self.fz / s > -.12)
+        med = np.stack([ndimage.median_filter(self.himg[::4, ::4, i], 15) for i in range(3)], -1); med = up(med, HS)
+        m = low & (np.abs(self.himg - med).max(-1) > .06)
+        m = ndimage.gaussian_filter(ndimage.binary_dilation(m, iterations=5).astype(np.float32), 2)[..., None] * low[..., None]
+        self.himg = (self.himg * (1 - m) + med * m).astype(np.float32); self.hairm = self.hairm * (1 - m[..., 0])
+        self.hn[..., :2] = self.hn[..., :2] * (1 - m) + .5 * m
 
     @property
     def top(self): return np.clip(self.torso + self.arms, 0, 1)
@@ -327,7 +395,24 @@ class Fig:
         self.layer(lambda x, yy, z, fr: edge(yy, fr), color, dye=dye, kind=kind, head_only=True)
         if fill: self.layer(lambda x, yy, z, fr: edge(yy, fr) * sstep(.09, .08, np.abs(x)) * (yy > self.nk - fill) * fr, color, dye=dye, kind=kind, shade=.3)
 
-    def layer(self, f, color, dye=0, kind=None, k=1.0, relief=0.0, shade=.5, gloss=None, head_only=False, arms=False, skin=True, whole=False):
+    def undershirt(self, color, y=-.02, drop=.03, kind='cloth'):
+        """A top filling the opening of a coat, from a neckline down."""
+        self.neckline(color, y, drop, kind=kind)
+        m = ndimage.gaussian_filter(self.under.astype(np.float32), 1.5)
+        self.layer(lambda x, yy, z, fr: m * sstep(.004, -.004, yy - (self.nk + y - drop)), color, kind=kind, shade=.2, whole=True, head=False)
+        self.smooth_relief(m)
+
+    def piece(self, where):
+        """Texels of the separate pieces of the body mesh whose triangles all satisfy where(centres)."""
+        isl = islands(self.bUV); ok = np.ones(isl.max() + 1, bool); np.logical_and.at(ok, isl, where(self.tP))
+        a, m = raster_smooth(self.bUV, np.repeat(ok[isl], 3)[:, None].astype(np.float32), 512)
+        return (up(fill(a[..., 0], m), BS) > .5).astype(np.float32)
+
+    def smooth_relief(self, m, k=.85):
+        """Cloth spans the hollows of the skin beneath it."""
+        w = (ndimage.gaussian_filter(m.astype(np.float32), 4) * k)[..., None]; self.bn[..., :2] = self.bn[..., :2] * (1 - w) + .5 * w
+
+    def layer(self, f, color, dye=0, kind=None, k=1.0, relief=0.0, shade=.5, gloss=None, head_only=False, arms=False, skin=True, whole=False, head=True):
         """Paint a shape given in body space, f(x, y, z, front) -> 0..1, across the body and the base of the neck.
         The folds of the cloth underneath show through; `relief` raises its edge."""
         c = hexc(color)
@@ -344,15 +429,15 @@ class Fig:
                 if gloss is not None: self.bgloss = self.bgloss * (1 - m) + gloss * m
                 if kind and whole: self.layers.append((m > .5, kind))   # thin shapes keep the class beneath them
                 if relief: self._raise(self.bn, m, relief)
+        if not head: return
         e = self.eye
         x, y, z = self.fx, self.fy + e[1], self.fz + e[2]
-        m = np.clip(f(x, y, z, sstep(-.03, .03, z - self.J[4, 2])), 0, 1).astype(np.float32) * k
+        m = np.clip(f(x, y, z, sstep(-.05, .09, z - self.J[4, 2])), 0, 1).astype(np.float32) * k
         m = m * (1 - self.hairm) * ~self.inner * sstep(-.1, -.12, self.fy / self.fscale)
         if (m > .5).any():
             L = lum(self.himg); rel = 1 + (np.clip(L / (ndimage.gaussian_filter(L, 30) + .02), .7, 1.3) - 1) * .4
             self.himg = (self.himg * (1 - m[..., None]) + c * rel[..., None] * m[..., None]).astype(np.float32)
-            self.neckm = np.maximum(self.neckm, m); self.neckdye = self.neckdye * (1 - m) + dye * m; self.neckkind = kind or 'cloth'
-            self.hgloss = self.hgloss * (1 - m) + .3 * m
+            self.neckm = np.maximum(self.neckm, m); self.neckdye = self.neckdye * (1 - m) + dye * m
             self.hn[..., :2] = self.hn[..., :2] * (1 - m[..., None] * .8) + .5 * m[..., None] * .8
             if relief: self._raise(self.hn, m, relief)
 
@@ -370,7 +455,7 @@ class Fig:
 
     def vee(self, depth, color, spread=.45, **k):
         """The shirt showing in the opening of a coat."""
-        self.layer(lambda x, yy, z, fr: sstep(.004, -.004, np.abs(x) - (yy - (self.nk - depth)) * spread) * fr, color, **{'relief': -.8, **k})
+        self.layer(lambda x, yy, z, fr: sstep(.004, -.004, np.abs(x) - (yy - (self.nk - depth)) * spread) * fr * sstep(.004, -.004, yy - (self.nk - .025 * fr)), color, **{'relief': -.8, **k})
 
     def strap(self, w, color, sg=1, **k):
         sh = self.J[B['uaL']]; a = np.array([sg * sh[0] * .65, sh[1] + .05]); b = np.array([-sg * .17, self.hy + .1])
@@ -421,7 +506,7 @@ class Fig:
             gy, gx = np.gradient(ndimage.gaussian_filter(lines * .5 + fold, 2.5) * age)
             self.hn[..., 0] -= gx * 4; self.hn[..., 1] += gy * 4
         if throat:
-            c = (sstep(-.12, -.15, fy) * sstep(.3, 1.2, noise(HS, 14, 5)))[..., None] * sk * .6
+            c = (sstep(-.12, -.15, fy) * sstep(.6, 1.8, noise(HS, 30, 5)))[..., None] * sk * .3
             a = a * (1 - c) + hexc(throat) * (lum(a)[..., None] / fl) * c
         if brows:
             d = sstep(.85, .6, L[..., 0] / fl) * self.brows
@@ -451,6 +536,7 @@ class Fig:
     # ------------------------------------------------------------ body shape
     def warp(self, f):
         self.bP = f(self.bP, self.bW); self.tP = self.bP.reshape(-1, 3, 3).mean(1)
+        self.hP = f(self.hP, self.hW)   # the base of the neck stays joined to the body
         for p in self.parts: p['P'] = f(p['P'], p['W'])
 
     def build(self, chest=1.0, waist=1.0, hips=1.0, depth=1.0, belly=0.0, limbs=1.0):
@@ -686,7 +772,7 @@ class Fig:
             sx, sz = np.sin(ang), np.cos(ang)
             G[r] = np.stack([sx * rad, y - back * t * np.maximum(-sz, 0) + f * .3, cz + sz * rad], 1)
             leg = sstep(.0, .5, (hy + .05 - y) / hy) * follow
-            side = sstep(-.75, .75, sx); shin = sstep(kn + .1, kn - .25, y) * .55
+            side = sstep(-1, 1, sx) if closed else sstep(-.75, .75, sx); shin = sstep(kn + .1, kn - .25, y) * .55
             W[r, :, 0] = 1 - leg
             W[r, :, B['thL']] = leg * side * (1 - shin); W[r, :, B['thR']] = leg * (1 - side) * (1 - shin)
             W[r, :, B['shL']] = leg * side * shin; W[r, :, B['shR']] = leg * (1 - side) * shin
@@ -777,7 +863,7 @@ class Fig:
         return self.skirt(skirt, top, bot, flare, pad, gap=gap, open_=open_, back=tails, follow=follow, amp=.008)
 
     def robe(self, skirt, bot=.07, flare=.12, follow=.7, sleeves=None, top=1.04):
-        self.skirt(skirt, top, bot, flare, .012, follow=follow, amp=.016, folds=11, sway=.5)
+        self.skirt(skirt, top, bot, flare, .012, follow=follow, amp=.016, folds=11, sway=.5, cols=80)
         self.hide_legs(.3 if bot < .2 else bot + .15)
         if sleeves: self.limb(sleeves, 'faL', 'handL', .15, .92, .004, taper=(1, 1.4))
 
@@ -1089,16 +1175,30 @@ class Fig:
         for k in sorted(set(cls[self.keep])):
             c = np.repeat(self.keep & (cls == k), 3)
             self.add(self.bP[c], self.bN[c], remap(self.bUV[c], 'body'), self.bW[c], k)
+        zone = None
         if not self.nohead:
             self.put('head', self.himg, self.hn, 0, np.where(self.inner, .6, self.hgloss * (1 - self.hairm * .7)))
             tx = texel(self.hUV, HS)
             hc = np.where(self.hisle == 2, 'eye', np.where(self.hisle == 1, 'plain', np.where(self.hairm[tx] > .6, 'hair', 'skin'))).astype(object)
-            hc[self.neckm[tx] > .5] = getattr(self, 'neckkind', 'cloth'); hc[self.neckdye[tx] > .5] = 'dyed'
+            rough = None
+            if self.neckm.max() > .5:   # the edge of the cloth is drawn per texel, so every triangle it touches carries the mask
+                dyed_neck = self.neckdye.max() > .5
+                cover = np.clip(self.neckdye if dyed_neck else self.neckm, 0, 1).astype(np.float32)
+                ids, seen = raster_smooth(self.hUV, np.repeat(np.arange(len(hc), dtype=np.float32)[:, None], 3, 0), HS)
+                hit = np.unique(np.round(ids[..., 0][seen & (ndimage.maximum_filter(cover, 9) > .02)]).astype(int))
+                hit = hit[(hc[hit] == 'skin') & self.hkeep[hit] & (self.hisle[hit] == 0)]
+                if len(hit):
+                    hc[hit] = 'dyed' if dyed_neck else 'collar'
+                    zone = ndimage.binary_dilation(seen & np.isin(np.round(ids[..., 0]).astype(int), hit), iterations=6)
+                    at = (np.clip(((1 - self.hUV[:, 1]) * HS).astype(int), 0, HS - 1), np.clip((self.hUV[:, 0] * HS).astype(int), 0, HS - 1))
+                    rough = ndimage.gaussian_filter(self.gloss[:HS, :HS], 6)[at]
             ao = np.ones(len(self.hP))
             if self.hooded: ao = .6 + .4 * sstep(-.08, .03, self.hP[:, 2] - self.eye[2]) * sstep(.08, .0, self.hP[:, 1] - self.eye[1])
             for k in sorted(set(hc)):
-                c = np.repeat(hc == k, 3)
+                c = np.repeat((hc == k) & self.hkeep, 3)
+                if not c.any(): continue
                 self.add(self.hP[c], self.hN[c], remap(self.hUV[c], 'head'), self.hW[c], k, S=self.hS[c], ao=ao[c] * (.6 if k == 'plain' else 1))
+                if k in ('dyed', 'collar'): self.parts[-1]['rough'] = rough[c]
             if self.hair is not None:
                 h = self.hairimg.copy(); m = h[..., 3] > .3
                 if m.any(): h[..., :3] = fill(h[..., :3], m)
@@ -1118,11 +1218,12 @@ class Fig:
         occ = occlusion(np.concatenate([p['P'] for p in solid]), np.concatenate([p['N'] for p in solid])); i = 0
         for p in solid:
             o = occ[i:i + len(p['P'])]; i += len(p['P'])
-            p['ao'] = p['ao'] * np.where(np.isin(p['mat'], [6, 7, 8]), .5 + .5 * o, o)
+            p['ao'] = p['ao'] * np.where(np.isin(p['mat'], [6, 7, 8, 11, 12]), .5 + .5 * o, o)
         out = f'{GAME}/assets/cast'
         write_fig(f'{out}/{name}.bin', self.parts, J, eye, self.raw.female, scale, dyed)
         # the third channel of the normal map: gloss on the head; elsewhere the dye mask, or gloss when nothing is dyed
         aux = np.where(dyed, self.dyeA, self.gloss); aux[:HS, :HS] = self.gloss[:HS, :HS]
+        if zone is not None: aux[:HS, :HS] = np.where(zone, cover, aux[:HS, :HS])
         has_a = any(p['alpha'] for p in self.parts)
         size = lambda k: (int(AW * k) // 4 * 4, int(AH * k) // 4 * 4)
         im = img(self.col if has_a else self.col[..., :3])
