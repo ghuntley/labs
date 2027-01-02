@@ -88,8 +88,8 @@ async function playMode(id, o = {}) {
   const live = online.modes().find(m => m.id === id);
   run = { story: false, id, log: [], o }; save.hold(); if (live?.board) save.start(live.board);
   const M = live || MODES[id] || { title: id };
-  const g = await enter(live ? live.chapter(o) : id, +(Q.get('scene') || 0), { quick: live ? false : QUICK, vars: o.vars }, { kicker: live ? 'Together' : 'Side tale', title: M.title, tip: M.blurb });
-  if (g && live) online.join(g, { kind: id, ...o });
+  const g = await enter(live ? live.chapter({ ...o, solo: AUTO }) : id, +(Q.get('scene') || 0), { quick: live ? false : QUICK, vars: o.vars }, { kicker: live ? 'Together' : 'Side tale', title: M.title, tip: M.blurb });
+  if (g && live && !AUTO) online.join(g, { kind: id, ...o });
 }
 function onEvent(g, e) {
   if (g !== app.g) return;
@@ -113,16 +113,20 @@ function refresh() {
 function pause() {
   const g = app.g; if (app.screen !== 'play' || !g) return;
   const others = online.extras(g).elsewhere || [];
-  autosave(g); online.leave(); audio.pause(true); show('paused');
+  autosave(g); if (!shared(g)) online.leave(); audio.pause(true); show('paused');
   $('pk').textContent = run?.story ? `Chapter ${run.i + 1} · scene ${g.index + 1} of ${g.chapter.scenes.length}` : 'Paused';
-  $('pt').textContent = run?.story ? CHAPTERS[run.i].title : MODES[run?.id]?.title || 'Paused';
+  $('pt').textContent = run?.story ? CHAPTERS[run.i].title : modeTitle(run?.id) || 'Paused';
+  $('restart').hidden = !!shared(g);
   $('pn').textContent = [hud.txt(g.ui.goal) || g.scene?.title, run?.story && !AUTO ? 'Your place is saved at the start of this scene.' : ''].filter(Boolean).join(' — ');
   $('skipscene').hidden = $('restartch').hidden = !run?.story;
   $('others').replaceChildren(...others.map(o => { const b = el('button', '', `Join ${o.name} in ${CHAPTERS[o.ch].title}`); b.onclick = () => play(CHAPTERS[o.ch].id, o.sc); return b; }));
   $('log').hidden = !run?.log.length; $('log').lastElementChild.replaceChildren(...(run?.log || []).map(l => { const li = el('li'); if (l.who !== 'narrator') li.append(el('b', '', l.name + ' ')); li.append(l.text); return li; }));
   focus('resume');
 }
-function resume() { if (app.screen !== 'paused') return; audio.pause(false); show('play'); last = performance.now(); acc = 0; if (run?.story && prefs.online && !AUTO) online.join(app.g, { kind: 'story', chapter: run.i }); else if (run && online.modes().some(m => m.id === run.id)) online.join(app.g, { kind: run.id, ...run.o }); }
+function resume() { if (app.screen !== 'paused') return; audio.pause(false); show('play'); last = performance.now(); acc = 0; if (run?.story && prefs.online && !AUTO) online.join(app.g, { kind: 'story', chapter: run.i }); else if (run && online.modes().some(m => m.id === run.id) && online.g !== app.g) online.join(app.g, { kind: run.id, ...run.o }); }
+// A shared arena keeps its seat while the menu is open.
+const shared = g => !!(g?.arena?.ref && !g.arena.ref.local);
+const modeTitle = id => online.modes().find(m => m.id === id)?.title || MODES[id]?.title;
 
 function finish(g) {
   const won = g.state === 'done', R = $('result'); R.dataset.kind = g.state; $('rstats').replaceChildren(); $('rstars').textContent = '';
@@ -139,7 +143,7 @@ function finish(g) {
       stat('Score', score.toLocaleString('en-US'));
       save.finish(!run.from && !run.skips && prefs.level > 0 && prefs.speed === 1 ? score : null, Save.complete(save.data, i, stars, score, g.memory, CHAPTERS.length));
       btn('rnext', next ? `Next: ${next.title}` : 'Main menu', () => (next ? play(next.id) : toMenu())); btn('ralt', 'Play again', () => play(CHAPTERS[i].id)); if (!next) btn('rquit');
-    } else { $('rk').textContent = 'Finished'; $('rt').textContent = own?.title || MODES[run.id]?.title || 'Done'; $('rx').textContent = own?.text || ''; stat('Score', g.stats.score.toLocaleString('en-US')); save.finish(g.stats.score || null); const r = run; btn('rnext', 'Play again', () => playMode(r.id, r.o)); btn('ralt'); }
+    } else { $('rk').textContent = 'Finished'; $('rt').textContent = own?.title || modeTitle(run.id) || 'Done'; $('rx').textContent = own?.text || ''; stat('Score', g.stats.score.toLocaleString('en-US')); online.leave(); save.finish(own?.ranked === false || prefs.level === 0 || prefs.speed < 1 ? null : Math.min(Save.MAX_SCORE, g.stats.score) || null); const r = run; btn('rnext', 'Play again', () => playMode(r.id, r.o)); btn('ralt'); }
     stat('Time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
     if (g.stats.bonks) stat('Foes flattened', g.stats.bonks); if (g.stats.perfect) stat('Perfect moments', g.stats.perfect); if (g.stats.found) stat('Keepsakes found', g.stats.found);
     sfx('win');
@@ -155,11 +159,12 @@ async function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
   if (busy) return; last = now; dev.poll(dt);
-  const g = app.g; if (!g || app.screen !== 'play') return;
+  const g = app.g; if (!g || (app.screen !== 'play' && !(app.screen === 'paused' && shared(g)))) return;
   busy = true;
   try {
     const max = QUICK ? 40 : TUNE.maxStepsPerFrame; acc = Math.min(acc + dt * (QUICK ? 8 : 1), max * TUNE.stepSec); let sim = 0, real = 0;
     while (acc >= TUNE.stepSec - 1e-5 && !g.loading) { dev.apply(); g.step(TUNE.stepSec); sim += g.dt || 0; real += TUNE.stepSec; acc -= TUNE.stepSec; await settle(); if (app.g !== g) break; }
+    if (app.g === g && app.screen === 'paused') { online.update(g, real); V.frame(g, sim, real); }
     if (app.g === g && app.screen === 'play') {
       online.update(g, real); V.frame(g, sim, real);
       if ((cap.t -= real) <= 0) cap.text = '';
@@ -200,7 +205,10 @@ async function buildScenes(i) {
 }
 function buildModes() {
   const list = [...online.modes(), ...Object.entries(MODES).filter(([id]) => LOADERS[id]).map(([id, m]) => ({ id, ...m }))];
-  $('modes').replaceChildren(...list.map(m => { const b = el('button', 'mode'); b.dataset.mode = m.id; b.append(el('b', '', m.title), el('small', '', m.blurb || '')); b.onclick = () => { sfx('ui_ok'); $('d-modes').close(); playMode(m.id); }; return b; }));
+  const go = (id, o) => { sfx('ui_ok'); $('d-modes').close(); playMode(id, o); };
+  $('modes').replaceChildren(...list.map(m => {
+    if (m.picks) { const box = el('div', 'mode'), row = el('div', 'picks'); for (const p of m.picks) { const b = el('button', '', p.label); b.dataset.mode = m.id; b.dataset.who = p.who; b.onclick = () => go(m.id, { who: p.who }); row.append(b); } box.append(el('b', '', m.title), el('small', '', m.blurb || ''), row); return box; }
+    const b = el('button', 'mode'); b.dataset.mode = m.id; b.append(el('b', '', m.title), el('small', '', m.blurb || '')); b.onclick = () => go(m.id); return b; }));
 }
 function buildOptions() {
   const box = $('opts'), top = box.scrollTop; box.replaceChildren();
@@ -255,7 +263,7 @@ function bind() {
   dev.onMenu = i => { const d = document.querySelector('dialog[open]'), scope = d || document.querySelector('.screen:not([hidden])'); if (!scope) return; if (i === 1) return d ? d.close() : resume(); if (i === 9 && !d) return resume();
     const bs = [...scope.querySelectorAll('button,input,select')].filter(b => b.offsetParent), k = bs.indexOf(document.activeElement); if (!bs.length) return;
     if (i >= 12 && i <= 15) bs[(k + (i === 13 || i === 15 ? 1 : bs.length - 1) + bs.length) % bs.length].focus(); else if (i === 0) (bs[k] || bs[0]).click(); };
-  const hide = () => { if (app.screen === 'play' && !QUICK) pause(); };
+  const hide = () => { if (app.screen === 'play' && !QUICK) pause(); if (app.screen === 'paused') online.leave(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); else last = performance.now(); }); addEventListener('pagehide', hide);
 }
 function resize() { V.resize(innerWidth, innerHeight); if (app.g) { app.g.aspect = innerWidth / innerHeight; if (app.screen === 'paused') V.frame(app.g, 0, 0); } }

@@ -107,3 +107,5 @@ pre { white-space: pre-wrap; font: 12px/1.5 var(--sans); overflow-wrap: anywhere
 @media (max-height: 480px) { .page { padding: 16px 20px; } h1 { font-size: 52px; } .tag { margin-bottom: 10px; font-size: 18px; } nav { gap: 7px; } #menu .page { width: min(620px, 100%); } #menu nav { grid-template-columns: 1fr 1fr; } #menu nav .pair { display: contents; } #sub { font-size: calc(15px * var(--sub)); } .tb { width: 52px; height: 52px; } .tb.main { width: 66px; height: 66px; } #buttons { width: 190px; gap: 8px; } }
 @media (prefers-reduced-motion: reduce) { #prompt kbd { animation: none; } }
 .capture #pausebtn, .capture #skipbtn { display: none; }
+
+.picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .picks button { flex: 1 1 120px; }

@@ -357,6 +357,10 @@ buildNpmPackage {
     cp ${../games/azad/core/wire.js} "$azad/wire.js"
     cp ${../games/azad/core/referee.js} "$azad/referee.js"
     cp ${../games/azad/core/record.js} "$azad/record.js"
+    swamp=$out/games/shrek/engine
+    mkdir -p "$swamp"
+    cp ${../games/shrek/engine/wire.js} "$swamp/wire.js"
+    cp ${../games/shrek/engine/save.js} "$swamp/save.js"
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';
