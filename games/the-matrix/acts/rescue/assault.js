@@ -25,12 +25,12 @@ function chip(g, p, amount, from) {
     pt = [p.pos[0] + n[0] * r + (n[0] ? 0 : o), h, p.pos[2] + n[2] * r + (n[2] ? 0 : o)];
   } else { n = [-Math.sign(p.pos[0]), 0, 0]; pt = [p.pos[0] + n[0] * 0.06, h, p.pos[2] + g.rand.range(-1.3, 1.3)]; }
   const before = p.state; wear(g, p.id, before + amount);
-  g.fx('impact', { pos: pt, normal: n, dir: [-n[0], 0, -n[2]], surface: 'stone', scale: 1.6 });
-  g.fx('debris', { pos: pt, normal: n, dir: n, surface: 'stone', scale: 0.5 });
-  if (g.rand() < 0.4) g.fx('dust', { pos: pt, normal: n, surface: 'stone' });
+  g.fx('impact', { pos: pt, normal: n, dir: [-n[0], 0, -n[2]], surface: 'stone', scale: T.chipImpactScale });
+  g.fx('debris', { pos: pt, normal: n, dir: n, surface: 'stone', scale: T.chipDebrisScale });
+  if (g.rand() < 0.4) g.fx('dust', { pos: pt, normal: n, surface: 'stone', scale: T.chipDustScale });
   if (g.rand() < 0.5) g.sfx('impact_concrete', { pos: pt, vol: 0.5, rate: 0.9 + g.rand() * 0.2 });
   if (Math.floor(before * 3) !== Math.floor(p.state * 3)) {
-    g.fx('debris', { pos: pt, normal: n, dir: n, surface: 'stone', scale: 1.2 }); g.fx('dust', { pos: [pt[0], 0.3, pt[2]], surface: 'stone', scale: 1.5 });
+    g.fx('debris', { pos: pt, normal: n, dir: n, surface: 'stone', scale: 1 }); g.fx('dust', { pos: [pt[0], 0.3, pt[2]], surface: 'stone', scale: 1.2 });
     g.sfx(p.state >= 1 ? 'wall_break' : 'debris', { pos: pt, vol: 0.8 });
   }
   return pt;

@@ -14,8 +14,7 @@ export function extent(fov, asp) { const t = Math.tan(viewFov(fov, asp) * Math.P
 // The simulation fov that draws at `shown` degrees.
 export const fovFor = (shown, asp) => shown / (viewFov(10, asp) / 10);
 
-// Mark the current shot. o: { keep: [actors or points] to hold in frame, fixed: true to leave it alone,
-//   focus: point to centre on with `span` metres of room either side }
+// Mark the current shot. o: { keep: [actors or points] to hold in frame, fixed: true to leave it alone }
 export function mark(g, o = {}) {
   const c = g.cam, key = c.s || c.custom;
   if (key) key.rescue = o;
@@ -62,10 +61,6 @@ function subjects(g, c, B, head, o) {
 // Work out the pan and the extra field of view that hold the subjects.
 function solve(g, c, asp, head, o) {
   const B = basis(c.pos, c.look, c.roll);
-  if (o.focus) {
-    const v = sub(o.focus, c.pos), z = Math.max(0.3, dot(v, B.f)), [hx] = extent(c.fov, asp);
-    return { pan: dot(v, B.r) / z, tilt: dot(v, B.u) / z, k: clamp(o.span / z / hx, 1, T.frameOpenKeep) };
-  }
   const S = subjects(g, c, B, head, o);
   if (!S.length) return { pan: 0, tilt: 0, k: 1 };
   const [hx, hy] = extent(c.fov, asp);

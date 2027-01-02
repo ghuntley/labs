@@ -197,7 +197,7 @@ export default chapter({
       g.music('lobby', { level: 1 });
       await scene(g, async () => {
         trinity.anim('reload'); g.sfx('reload', { pos: trinity.pos });
-        const chips = (s, n) => { for (let i = 0; i < n; i++) g.after(i * 0.22, () => { const p = [s * (L.pillarX - 0.66), 1.2 + (i % 3) * 0.45, -1.2 + (i % 2) * 0.5]; g.fx('debris', { pos: p, normal: [-s, 0, 0], dir: [-s, 0, 0.3], surface: 'stone', scale: 0.3 }); g.fx('impact', { pos: p, normal: [-s, 0, 0], surface: 'stone', scale: 1.5 }); g.sfx('impact_concrete', { pos: p, vol: 0.6 }); }); };
+        const chips = (s, n) => { for (let i = 0; i < n; i++) g.after(i * 0.22, () => { const p = [s * (L.pillarX - 0.66), 1.2 + (i % 3) * 0.45, -1.2 + (i % 2) * 0.5]; g.fx('impact', { pos: p, normal: [-s, 0, 0], surface: 'stone' }); g.sfx('impact_concrete', { pos: p, vol: 0.6 }); }); };
         // From mid-hall, each of them tucked against a pillar that is coming apart.
         push(g, [-0.9, 1.35, -0.9], [-3.5, 1.3, 0.2], { fov: 38, dur: 2, k: 0.1 });
         chips(-1, 3);

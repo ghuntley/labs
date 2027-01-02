@@ -92,7 +92,10 @@ export async function build({ R, root, q, g, V }) {
     for (const x of [-4.5, 4.5]) list.push({ type: 'spot', pos: [x, 7.4, 14], target: [x * 0.6, 0, 12], color: C, intensity: 80, range: 14, angle: 0.8, penumbra: 0.9, radius: 0.8, volumetric: 0.3 });
     // daylight bounced in off the entrance
     list.push({ type: 'area', pos: [0, 3.5, 23], target: [0, 1, 8], color: 0xfff0c8, intensity: 70, range: 26, angle: 1.1, radius: 2, volumetric: 0.2, specular: 0.3 });
-    rig(R, root, list);
+    // The renderer counts every one of these strong downlights as open light on the air, far beyond what
+    // the effects can correct, and dust would glow white. Leave them out of that estimate: the bounce
+    // light they cast already describes the hall, and the effects balance themselves from there.
+    for (const l of rig(R, root, list)) if (l.obj) l.obj.fxOwned = true;
     for (const x of [-5.6, 5.6]) R.addVolume?.({ type: 'shaft', pos: [x, 4.2, L.z1 - 0.2], sun: true, length: 13, size: [4.4, 6], color: '#fff0c8', intensity: 0.5, density: 0.12, soft: 0.5 });
     dustVol = [R.addVolume?.({ type: 'fog', box: [-8.5, 0, -24, 8.5, 4.5, 9], density: 0.007, color: '#b8ccc0', noise: 0.8, soft: 0.5, falloff: 0.5, intensity: 0 }),
       R.addVolume?.({ type: 'fog', box: [-2.5, 0, -38, 2.5, 4, -23], density: 0.008, color: '#b8ccc0', noise: 0.8, intensity: 0 })].filter(Boolean);
@@ -183,7 +186,7 @@ export async function build({ R, root, q, g, V }) {
       sk.B.set(sk.i, sk.kind + k); if (sk.kind === 'skin') sk.B.set(sk.i, k ? 'rubble' + (k - 1) : null, 1);
       if (live && k > sk.k) {
         const c = [pr.pos[0], 1.6, pr.pos[2]];
-        for (let i = 0; i < 4; i++) { const d = sk.kind === 'skin' ? [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]][i] : [Math.sin(pr.rot[1]), 0, 0]; const p = [c[0] + d[0] * 0.7, 1 + r() * 1.5, c[2] + d[2] * 0.7]; chips.burst(p, Math.round(10 * D) + 2, { dir: d, speed: 3, size: 0.06, radius: 0.8 }); if (real) V.fx.spawn('dust', { pos: p, dir: d, surface: 'stone', color: DUST, scale: 1.1, count: 4, opacity: 0.3, dur: 3 }); else dust.burst(p, 3, { dir: d, speed: 1.5, size: 1.2, color: 0x9aa49c, alpha: 0.4, life: 3 }); }
+        for (let i = 0; i < 4; i++) { const d = sk.kind === 'skin' ? [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]][i] : [Math.sin(pr.rot[1]), 0, 0]; const p = [c[0] + d[0] * 0.7, 1 + r() * 1.5, c[2] + d[2] * 0.7]; chips.burst(p, Math.round(10 * D) + 2, { dir: d, speed: 3, size: 0.06, radius: 0.8 }); if (real) V.fx.spawn('dust', { pos: p, dir: d, surface: 'stone', scale: 1.1, count: 4, dur: 3 }); else dust.burst(p, 3, { dir: d, speed: 1.5, size: 1.2, color: 0x9aa49c, alpha: 0.4, life: 3 }); }
       }
       sk.k = k;
     }
@@ -215,9 +218,6 @@ export async function build({ R, root, q, g, V }) {
     } else blastLight?.set(0);
   }
 
-  const DUST = '#525852';
-  // Shrink clouds that burst right in front of the lens.
-  const near = p => { const c = G?.cam?.pos || [0, 0, 0]; return Math.min(1, Math.max(0.75, Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) / 4)); };
   let t = 0, alarmOn = 0, alarmK = 0, emberT = 0;
   const st = id => G.props.get(id)?.state || 0; let G = g;
   const api = {
@@ -231,18 +231,12 @@ export async function build({ R, root, q, g, V }) {
       if (!o.pos) return false;
       if (name === 'debris' && (o.surface === 'stone' || !o.surface)) {
         const d = o.dir || o.normal || [0, 1, 0], s = o.scale || 1;
-        chips.burst(o.pos, Math.round((4 + 8 * s) * D) + 1, { dir: [d[0], d[1] + 0.3, d[2]], speed: 2.5 + s * 1.5, size: 0.025 + s * 0.02 });
-        if (!V.fx?.chip) { dust.burst(o.pos, 2, { dir: d, speed: 1.2, size: 0.5 + s * 0.5, color: 0xa0aaa2, alpha: 0.3, life: 2.2 }); return true; }
-        // Granite dust is greyer and thinner than the stock stone cloud, which whites out close shots.
-        const k = near(o.pos), at = [o.pos[0] + d[0] * 0.15, o.pos[1] + d[1] * 0.15, o.pos[2] + d[2] * 0.15];
-        V.fx.spawn('debris', { ...o, pos: at, color: DUST, scale: Math.min(s, 1) * 0.8 * k, count: o.count || 3 });
-        return true;
+        // These chips stay on the floor for the rest of the fight; the effects library adds dust, grit and loose lumps.
+        chips.burst(o.pos, Math.round((4 + 8 * s) * D * (real ? 0.5 : 1)) + 1, { dir: [d[0], d[1] + 0.3, d[2]], speed: 2.5 + s * 1.5, size: 0.025 + s * 0.02 });
+        if (!real) { dust.burst(o.pos, 2, { dir: d, speed: 1.2, size: 0.5 + s * 0.5, color: 0xa0aaa2, alpha: 0.3, life: 2.2 }); return true; }
+        return false;
       }
-      if (real && (name === 'impact' || name === 'dust') && (o.surface === 'stone' || o.surface === 'concrete') && !o.color) {
-        const k = Math.min(o.scale || 1, 1.1) * near(o.pos);
-        V.fx.spawn(name, name === 'dust' ? { ...o, color: DUST, scale: k, opacity: 0.28 } : { ...o, color: DUST, scale: k * 0.65 }); return true;
-      }
-      if (name === 'brass_rain') { for (let i = 0; i < 6 * D + 2; i++) brass.add([o.pos[0] + (r() - 0.5) * 0.6, Math.max(0.8, o.pos[1]), o.pos[2] + (r() - 0.5) * 0.6], [(r() - 0.5) * 3, 1 + r() * 2, (r() - 0.5) * 3], 1.3, { flat: true }); return !V.fx?.chip; }
+      if (name === 'brass_rain') { for (let i = 0; i < 6 * D + 2; i++) brass.add([o.pos[0] + (r() - 0.5) * 0.6, Math.max(0.8, o.pos[1]), o.pos[2] + (r() - 0.5) * 0.6], [(r() - 0.5) * 3, 1 + r() * 2, (r() - 0.5) * 3], 1.3, { flat: true }); return !real; }
       if (name === 'impact' && o.surface === 'stone' && !real && r() < 0.3) dust.burst(o.pos, 1, { dir: o.normal || [0, 1, 0], speed: 0.8, size: 0.3, color: 0xa0aaa2, alpha: 0.3, life: 1.2 });
       return false;
     },

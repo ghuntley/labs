@@ -11,7 +11,7 @@ import * as C from '../../../games/the-matrix/acts/rescue/common.js';
 import * as M from '../../../games/the-matrix/acts/rescue/mech.js';
 import * as F from '../../../games/the-matrix/acts/rescue/flight.js';
 import * as H from '../../../games/the-matrix/acts/rescue/hud.js';
-import { duelAt } from '../../../games/the-matrix/acts/rescue/layout.js';
+import { POSE, orbitCam } from '../../../games/the-matrix/acts/rescue/orbit.js';
 import { TUNE } from '../../../games/the-matrix/acts/rescue/tuning.js';
 import { recorder, problems, SIZES } from '../tools/overlay.mjs';
 
@@ -259,13 +259,19 @@ test('scripted shots keep their speaker in frame on a portrait screen', async ()
   assert.ok(seen > 40); assert.deepEqual(lost, []);
 });
 
-test('the bullet-time orbit holds Neo in frame on a portrait screen', async () => {
+test('the bullet-time orbit holds Neo in frame on every screen', async () => {
+  for (const [w, h] of [[1280, 720], [844, 390], [1180, 820], [1024, 768], [820, 1180], [390, 844]]) for (let i = 0; i <= 50; i++) {
+    const cam = orbitCam([0, 0, 0], 1, i / 50, w / h);
+    for (const b of ['head', 'chest', 'hips', 'kneeL', 'kneeR']) {
+      const q = H.project({ cam }, C.local([0, 0, 0], 1, ...POSE[b]), w, h);
+      assert.ok(q && q[0] > 0 && q[0] < w && q[1] > 0 && q[1] < h, `${b} at ${q} on ${w}x${h}, ${i * 2}%`);
+    }
+  }
   let seen = 0;
   await autoplay('bullet-time', { beat: 1, single: true, aspect: 390 / 844, each(g) {
-    if (g.scale > 0.1 || g.cam.mode !== 'custom') return;
-    seen++;
-    // knees in front of where he stood, head well behind
-    for (const p of [duelAt(0, 0.5, 0.4), duelAt(0, 0.9, -1.0)]) { const q = H.project(g, p, 390, 844); assert.ok(q && q[0] > 0 && q[0] < 390 && q[1] > 0 && q[1] < 844, `${p} at ${q}`); }
+    if (!g.cam.custom?.orbit) return;
+    seen++; const a = g.actor('neo'), k = a.height / POSE.height;
+    for (const b of ['head', 'kneeR']) { const q = H.project(g, a.at(...POSE[b].map(v => v * k)), 390, 844); assert.ok(q && q[0] > 0 && q[0] < 390 && q[1] > 0 && q[1] < 844, `${b} at ${q}`); }
   } });
   assert.ok(seen > 30);
 });

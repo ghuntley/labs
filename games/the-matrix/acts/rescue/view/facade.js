@@ -2,6 +2,7 @@
 // 0 intact, 0..0.5 rippling like liquid, 0.5..1 burst open and burning.
 import { THREE, rng } from './kit.js';
 import { GLSL } from './city.js';
+import { TUNE } from '../tuning.js';
 
 // ext: {below, above, depth} wraps the rest of the tower in the same skin.
 export function crashFacade(U, w, h, detail, ext) {
@@ -94,23 +95,36 @@ export function crashFacade(U, w, h, detail, ext) {
   });
   const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glowM); back.position.z = -7; back.visible = false;
 
-  // panes flung outward
-  const n = Math.round(320 * [0.2, 0.4, 0.7, 1, 1.2][detail]), r = rng(8);
-  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute([-0.8, -1, 0, 0.9, -0.6, 0, 0.3, 1.1, 0, -0.8, -1, 0, 0.3, 1.1, 0, -0.7, 0.5, 0], 3));
-  const ig = new THREE.InstancedBufferGeometry(); ig.attributes.position = pg.attributes.position;
+  // Slivers of glass flung outward. The effects library supplies the glittering cloud; these are the few
+  // pieces large enough to read as glass, kept small so they sit inside the fireball.
+  const n = Math.round(TUNE.shardCount * [0.25, 0.5, 0.75, 1, 1.2][detail]), r = rng(8), life = TUNE.shardLifeSec.toFixed(2);
+  const ig = new THREE.InstancedBufferGeometry();
+  ig.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.35, 0, 0.55, -0.2, 0, 0.1, 0.6, 0, -0.5, -0.35, 0, 0.1, 0.6, 0, -0.3, 0.25, 0], 3));
   const a = new Float32Array(n * 4), b = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) { const an = r() * 6.283, d = Math.sqrt(r()) * 12, x = Math.cos(an) * d * 1.15, y = Math.sin(an) * d * 0.85; a.set([x, y, 0.2 + r() * 0.8, r() * 6], i * 4); const s = 6 + r() * 22; b.set([Math.cos(an) * s * 0.7, Math.sin(an) * s * 0.6 + 4, 4 + r() * 22, r() * 0.25], i * 4); }
+  for (let i = 0; i < n; i++) {
+    const an = r() * 6.283, d = Math.sqrt(r()) * 11, x = Math.cos(an) * d * 1.15, y = Math.sin(an) * d * 0.85, k = r();
+    // mostly small pieces, a handful larger
+    a.set([x, y, TUNE.shardMinM + (TUNE.shardMaxM - TUNE.shardMinM) * k * k, r() * 6], i * 4);
+    const s = 12 + r() * 24; b.set([Math.cos(an) * s * 0.8, Math.sin(an) * s * 0.7 + 5, 10 + r() * 18, r() * 0.3], i * 4);
+  }
   ig.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4)); ig.setAttribute('b', new THREE.InstancedBufferAttribute(b, 4)); ig.instanceCount = n;
   const sm = new THREE.ShaderMaterial({
     uniforms: { ...U, uAge: { value: -1 } }, side: THREE.DoubleSide,
-    vertexShader: `attribute vec4 a, b; uniform float uAge; varying vec3 vW; varying vec3 vN;
+    vertexShader: `attribute vec4 a, b; uniform float uAge; varying vec3 vW; varying vec3 vN; varying vec3 vF;
       mat3 rot(vec3 ax, float t){ float s=sin(t),c=cos(t),o=1.-c; return mat3(o*ax.x*ax.x+c,o*ax.x*ax.y+ax.z*s,o*ax.z*ax.x-ax.y*s, o*ax.x*ax.y-ax.z*s,o*ax.y*ax.y+c,o*ax.y*ax.z+ax.x*s, o*ax.z*ax.x+ax.y*s,o*ax.y*ax.z-ax.x*s,o*ax.z*ax.z+c); }
-      void main(){ float t=uAge-b.w; if(t<0.||t>4.){ gl_Position=vec4(2,2,2,1); return; }
-        mat3 m=rot(normalize(vec3(sin(a.w),cos(a.w*1.3),0.7)), a.w+t*(3.+a.w));
-        vec3 p=vec3(a.xy,0.)+b.xyz*(1.-exp(-t*0.8))/0.8+vec3(0.,-4.9*t*t,0.)+m*position*a.z; vN=m*vec3(0,0,1);
-        vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `${GLSL.NOISE}${GLSL.SKYFN} uniform float uAge; varying vec3 vW; varying vec3 vN; void main(){ vec3 V=normalize(cameraPosition-vW); vec3 R=reflect(-V,normalize(vN));
-      vec3 col=skyCol(R)*vec3(0.7,0.9,0.9)+uSunC*pow(abs(dot(R,uSun)),40.)*6.+vec3(0.6,0.25,0.06)*max(0.,1.-uAge/1.5)*abs(vN.z); ${GLSL.OUT} }`,
+      void main(){ float t=uAge-b.w, end=${life}*(0.6+0.4*fract(a.w*7.13)); if(t<0.||t>end){ gl_Position=vec4(2,2,2,1); return; }
+        mat3 m=rot(normalize(vec3(sin(a.w),cos(a.w*1.3),0.7)), a.w+t*(5.+a.w*1.5));
+        // each piece has its own proportions, from chips to long splinters
+        vec3 q=position*vec3(0.55+0.7*fract(a.w*3.71), 0.9+0.8*fract(a.w*5.37), 1.)*(a.z*(1.-smoothstep(end-0.6,end,t)));
+        vec3 c=vec3(a.xy,0.)+b.xyz*(1.-exp(-t*1.1))/1.1+vec3(0.,-4.9*t*t,0.);
+        vN=m*vec3(0,0,1); vF=vec3(0.,0.,6.)-c;
+        vec4 w=modelMatrix*vec4(c+m*q,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `${GLSL.NOISE}${GLSL.SKYFN} uniform float uAge; varying vec3 vW; varying vec3 vN; varying vec3 vF; void main(){ vec3 V=normalize(cameraPosition-vW); vec3 N=normalize(vN); if(dot(N,V)<0.) N=-N; vec3 R=reflect(-V,N);
+      float fres=0.4+0.6*pow(1.-max(dot(N,V),0.),3.);
+      float heat=max(0.,1.-uAge/2.)*(1.-smoothstep(8.,26.,length(vF)));
+      vec3 col=mix(vec3(0.02,0.035,0.04), skyCol(R)*vec3(0.55,0.8,0.82), fres)+uSunC*pow(max(dot(R,uSun),0.),60.)*5.;
+      col+=vec3(1.6,0.6,0.15)*heat*(0.25+0.75*abs(dot(N,normalize(vF))));
+      ${GLSL.OUT} }`,
   });
   const shards = new THREE.Mesh(ig, sm); shards.frustumCulled = false; shards.visible = false;
 
@@ -137,7 +151,7 @@ export function crashFacade(U, w, h, detail, ext) {
       u.uHole.value = open ? Math.min(1, 0.55 + age * 3) : 0;
       u.uAmp.value = open ? Math.max(0, 1 - age * 0.7) : 1; if (open) u.uRip.value = age < 2 ? 1 + age * 0.5 : 0;
       u.uBurn.value = open ? (age < 3 ? 1.2 - age * 0.15 : 0.75) : 0;
-      back.visible = open; shards.visible = age >= 0 && age < 7; sm.uniforms.uAge.value = age;
+      back.visible = open; shards.visible = age >= 0 && age < TUNE.shardLifeSec + 0.5; sm.uniforms.uAge.value = age;
       return fired;
     },
     dispose() { g.dispose(); mat.dispose(); ig.dispose(); sm.dispose(); glowM.dispose(); },

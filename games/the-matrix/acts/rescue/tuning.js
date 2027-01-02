@@ -33,6 +33,7 @@ export const TUNE = {
   foeHpMul: 1.5, foeDamageMul: [2.6, 1.8, 0.9], foeAccuracy: { soldier: 0.55, swat: 0.52, heavy: 0.4 }, heavyDamageMul: 0.6, foeBurstGapSec: 1.0, foeCover: 0.6,
   foeShooters: [2, 4, 4], foeFirstShotSec: 0.1, healPerWave: 0.35, maxDrops: 5,
   chipEverySec: 0.35, chipDamage: 14, brassPerKill: 0.03,
+  chipImpactScale: 1.2, chipDebrisScale: 0.45, chipDustScale: 0.8,   // sizes of the effects each stray hit throws
 
   // cable ride
   rideSec: 9, rideTopSpeed: 26, rideSteerPerSec: 2.6, rideHitPenalty: 0.25, rideObstacleGapM: 26, rideDodgeRadiusM: 0.55,
@@ -42,7 +43,13 @@ export const TUNE = {
 
   // rooftop
   volleySec: 3.2, dodgeLeanPerSec: 3.2, dodgeTelegraphSec: 0.9, dodgeWindowSec: 1.1, dodgeRounds: 4,
-  orbitSec: 5, orbitScale: 0.06,
+
+  // bullet-time orbit (path and lanes in orbit.js)
+  orbitSec: 6.5, orbitScale: 0.06, orbitFovDeg: 38, orbitTallFovDeg: 62, orbitFrameK: 1, orbitRollRad: 0.04,
+  orbitAperture: 0.05,           // deeper blur washes out the trails
+  orbitFitPadM: 0.2,             // room beside him on screens narrower than 16:9
+  orbitRoundMps: 1.3, orbitRoundLeadM: 1.8, orbitRoundPastM: 2.6, orbitTrailM: 6, orbitRoundSlope: 0.4, orbitRoundScale: 1.1,
+  orbitFillLight: 10,            // bounce light on him while the camera circles
 
   // flight program search
   searchCols: 6, searchRepeatDelayMs: 220, searchRepeatMs: 110,
@@ -69,4 +76,7 @@ export const TUNE = {
 
   // rope
   dragSec: 4, dragBrake: 0.45, holdSec: 5, holdDrainPerSec: 0.22, holdPullPerPress: 0.07, haulPresses: 12,
+
+  // glass thrown out of the tower by the crash (count on the high tier)
+  shardCount: 140, shardMinM: 0.2, shardMaxM: 0.7, shardLifeSec: 3.4,
 };

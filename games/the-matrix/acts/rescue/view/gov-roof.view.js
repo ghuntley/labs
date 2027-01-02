@@ -1,6 +1,7 @@
-import { load, take, group, haze, Puffs, rng, bareFx, disposeTree } from './kit.js';
+import { load, take, group, haze, Puffs, rng, bareFx, rig, disposeTree } from './kit.js';
+import { TUNE } from '../tuning.js';
 import { makeCity, daylight, TOWER } from './city.js';
-import { ROOF_ENV } from '../looks.js';
+import { ROOF_ENV, ROOF_SUN } from '../looks.js';
 import { ROOF as F } from '../layout.js';
 
 // The deck sits 12 m above the tower's crown in city space.
@@ -44,11 +45,21 @@ export async function build({ R, root, q, g, V, variant }) {
   const puff = (delay = 0) => smoke.add([H.x + (r() - 0.5) * 0.9, 1.2 + r() * 1.1, dz - 0.1], [0.6 + r() * 1.2, 0.6 + r() * 0.8, -1 - r() * 1.2], 4 + r() * 2, 0.8, 4.5, 0xc8d0c8, real ? 0.22 : 0.4, delay);
   if (!calm) for (let i = 0; i < 40; i++) puff(-r() * 4);
 
+  // Bounce light on Neo while the bullet-time camera circles him, strongest on his shaded side.
+  const [bounce] = rig(R, root, [{ pos: [F.duel[0], 2, F.duel[2]], color: '#fff0dc', intensity: TUNE.orbitFillLight, range: 7, radius: 1, only: 'chars', bounce: 0, volumetric: 0 }]);
+  bounce.set(0);
+  const sun = Math.hypot(ROOF_SUN[0], ROOF_SUN[2]);
+
   return {
     cache: true, noPlaceholders: true, props,
     resume() { S.apply(); },
     update(dt, rdt, g2) {
       const d = g2.props.get('hutdoor')?.state || 0; hinge.rotation.y = -d * 1.9;
+      if (g2.cam.custom?.orbit) {
+        const c = g2.cam.pos, l = g2.cam.look, dx = c[0] - l[0], dz = c[2] - l[2], d = Math.hypot(dx, dz) || 1;
+        const lit = (dx * ROOF_SUN[0] + dz * ROOF_SUN[2]) / (d * sun);
+        bounce.move([l[0] + dx / d * 2.2, l[1] + 1.3, l[2] + dz / d * 2.2]); bounce.set(0.75 - 0.35 * lit);
+      } else bounce.set(0);
       litter.visible = (g2.props.get('debris')?.state || 0) > 0 || calm;
       if (!calm) { acc += dt * 9 * Math.max(0.4, q.particles); while (acc >= 1) { acc--; puff(); } }
       smoke.update(dt); drift.userData.update(dt); city.userData.update(dt);

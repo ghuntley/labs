@@ -7,7 +7,8 @@ Chapters `plan`, `lobby`, `bullet-time`, `helicopter` (film 5488–6776 s).
 | `plan.js`, `lobby.js`, `bullet-time.js`, `helicopter.js` | Chapter scripts. Dialogue is in `lines/`. |
 | `mech.js`, `flight.js` | Bespoke `g.activity` mechanics. |
 | `assault.js` | Lobby destruction and stunts layered over `g.fight`. Stunts use `special`, or `lock` on a gamepad while armed, where `special` toggles bullet time. |
-| `hud.js` | Canvas overlays, docked at the edges through `core/layout.js`. `{action}``{action}` in a hint is drawn as the control from `g.input.label`. `mech.js` names the buttons of each mechanic. `mech.js` names each mechanic's buttons. |
+| `orbit.js` | Camera path and rounds of the rooftop bullet-time orbit, fitted to the `matrix_dodge` pose. `g.combat.bulletTime` still runs the prompt, the time ramp and the pose. |
+| `hud.js` | Canvas overlays, docked at the edges through `core/layout.js`. `{action}` in a hint is drawn as the control from `g.input.label`. `mech.js` names each mechanic's buttons. |
 | `touch.js` | Direct touch on top of the shell's stick and buttons. |
 | `framing.js` | Reframes scripted shots for narrow screens from `g.aspect`. |
 | `tuning.js` | Feel and balance values. |
@@ -17,7 +18,10 @@ Chapters `plan`, `lobby`, `bullet-time`, `helicopter` (film 5488–6776 s).
 
 ## Touch and narrow screens
 Every mechanic can be finished with the shell's stick and the buttons in its `touch` list. `touch.js` adds gestures on the scene itself: touch a target to fire the door gun, tap a program to pick it, swipe to dodge or lean, drag to steer, hold to strain or fire.
-`cam`, `push` and `ride` accept `keep: [actors]` to hold subjects in a portrait frame and `fixed: true` to opt out. `markShot(g, { focus, span })` centres a camera driven by someone else. `tallOr(g, tall, wide)` picks a portrait variant. Wrap a chapter in `chapter({...})` to enable this.
+`cam`, `push` and `ride` accept `keep: [actors]` to hold subjects in a portrait frame and `fixed: true` to opt out. `tallOr(g, tall, wide)` picks a portrait variant. Wrap a chapter in `chapter({...})` to enable this.
+
+## Effects
+`g.fx` events go to the effects library untouched. The lobby adds stone chips and brass that stay on the floor. Its downlights are kept out of the renderer's light estimate for effects (`fxOwned`), which would otherwise overstate the light on dust severalfold. The rooftop adds a character-only bounce light during the orbit.
 
 ## Carried state
 `g.carry.rescue` holds `loadout`, `edge`, `will`, `belief`, `stunts`, `dodges`, `doubt`. Every reader has a default, so any beat can start cold.
