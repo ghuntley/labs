@@ -54,6 +54,7 @@ export function installHook(renderer, globals, lib) {
       if (q.detail > 0) d.MX_Q = Math.min(q.detail, 3);
       if (q.shadows > 0) { d.MX_SHADOW = ''; d.MX_TAPS = Math.max(1, q.shadowTaps); }
       if (m.lightMap) d.MX_BAKED = '';
+      if (m.userData.pom && !m.userData.mx) d.MX_POM = '';
       if (m.userData.sunBaked) d.MX_SUNBAKED = '';
       if (m.envMap) { d.MX_OWNENV = ''; if (m.envMap.mapping === THREE.CubeUVReflectionMapping && !m.userData.exactEnv) d.MX_FITENV = ''; }
       if (m.isMeshStandardMaterial) {
