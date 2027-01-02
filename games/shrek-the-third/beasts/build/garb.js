@@ -152,7 +152,6 @@ export function skirt(B, m, o = {}) {
       return wmix(tw, wsum(list), ss(t0 * 0.6, Math.min(1, t0 + 0.25), t));
     };
     (B._skirtW ||= {})[name] = wf;
-    if (o.share) {}
   }
   if (o.follow) { const g = B._skirtW[o.follow]; wf = g; }
   M.use(m);

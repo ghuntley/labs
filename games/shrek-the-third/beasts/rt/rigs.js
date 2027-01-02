@@ -1,7 +1,7 @@
 // Chooses the solver for a model and adds the secondary behaviours bipeds share.
 import * as THREE from '../../vendor/three.module.min.js';
 import { BipedRig } from './biped.js';
-import { C, SIDE } from './pose.js';
+import { C } from './pose.js';
 import { V3 } from './skel.js';
 import { makeCreatureRig } from './creatures.js';
 

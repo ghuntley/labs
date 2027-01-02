@@ -1,5 +1,5 @@
 // Upper-body one-shots.
-import { C, SIDE, arm, pole, wrist, grip, arms, poles, grips, wrists, shrug, spine, chest, head, reach, reach2, fist, open, relax, point, hold, fists, opens, sin, cos, abs, clamp, lerp, sm, PI, TAU, env, bump, hold_, E, keys } from '../clipkit.js';
+import { C, SIDE, arm, pole, wrist, grip, arms, wrists, shrug, chest, reach, fist, open, point, hold, fists, opens, sin, cos, abs, clamp, lerp, sm, PI, TAU, env, bump, hold_, E } from '../clipkit.js';
 import { laughPose, thinkPose } from './loops.js';
 
 const G = {};
@@ -36,7 +36,7 @@ const hatMove = (P, t, c, k, w) => { const top = c.R.at('R', 'top', 0.5, -0.1, 0
 G.hat_off = (P, t, c) => { const u = c.u, w = env(u, 0.25, 0.2), k = E.io(clamp((u - 0.3) / 0.4)); hatMove(P, t, c, k, w); add(P, { nx: 0.2 * k * w + 0.1 * w, sx: 0.12 * k * w }); if (c.fig) c.fig.hatOff = u > 0.3 ? 1 : 0; };
 G.hat_on = (P, t, c) => { const u = c.u, w = env(u, 0.2, 0.25), k = 1 - E.io(clamp((u - 0.25) / 0.4)); hatMove(P, t, c, k, w); add(P, { nx: 0.15 * w }); if (c.fig) c.fig.hatOff = u > 0.68 ? 0 : 1; };
 G.present = hold_((P, t, c) => { A(P, 'R', 0.85, -0.15, 0.45, 0.3, -1, -0.5); A(P, 'L', -0.1, -0.4, 0.6); wrist(P, 'R', -0.2, -1.6); wrist(P, 'L', -0.2, -1.6); opens(P); add(P, { sy: -0.25, sz: 0.06, ny: -0.35, cx: -0.06 }); P[C.look] = 0.4; }, { face: 'grin', faceW: 0.8, antic: P => { arms(P, 0, -0.5, 0.4); } });
-G.plead = hold_((P, t, c) => { const b = sin(t * 12) * 0.04; for (const s of 'LR') { reach(P, c.R, s, 'mid', 0.06, -0.12 + b, 0.5); pole(P, s, 0.6, -1, 0); grip(P, s, 0.6); wrist(P, s, 0, 0, 0.6); } add(P, { sx: 0.12, nx: -0.2, nz: 0.12, hy: -0.06 }); shrug(P, 0.12); }, { face: 'pleading' });
+G.plead = hold_((P, t, c) => { const b = sin(t * 12) * 0.04; for (const s of 'LR') { reach(P, c.R, s, 'mid', 0.06, -0.12 + b, 0.5); pole(P, s, 0.6, -1, 0); grip(P, s, 0.6); wrist(P, s, 0, 0, 0.6); } add(P, { sx: 0.12, nx: -0.2, nz: 0.12, hy: -0.06 }); shrug(P, 0.12); }, { face: 'pleading', post: (P, t, c, w) => { if (c.fig && c.R.style?.special === 'eyes') c.fig.bigEyes = clamp(w); } });
 G.disgusted = hold_((P, t, c) => { A(P, 'R', 0.2, -0.1, 0.6); A(P, 'L', 0.3, -0.3, 0.5); wrists(P, -1.1, 1.4); opens(P); add(P, { sx: -0.18, sy: 0.3, ny: 0.45, nx: -0.1, nz: 0.1 }); shrug(P, 0.15); P[C.look] = 0.2; P[C.tongue] = 0.4; }, { face: 'disgust', in: 0.15 });
 G.sniff = hold_((P, t, c) => { const k = Math.max(0, sin(c.u * TAU * 4)) * (c.u < 0.75 ? 1 : 0); add(P, { sx: 0.15, cx: 0.05, nx: -0.3 - k * 0.08, ny: sin(c.u * 5) * 0.25, shrugL: k * 0.06, shrugR: k * 0.06 }); P[C.shut] = 0.6; }, { face: 'determined', faceW: 0.4, ease: 'io' });
 G.think_tap = hold_((P, t, c) => { thinkPose(P, c.R, t); const k = abs(sin(t * 12)); P[C.ayR] += k * 0.03; P[C.ptR] = 1; P[C.wbR] = 0.3 + k * 0.3; }, { face: 'confused', faceW: 0.5, ease: 'io' });

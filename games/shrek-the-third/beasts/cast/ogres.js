@@ -137,11 +137,11 @@ export function fiona(c) {
     if (c.is('battle', 'flowers')) {
       const blue = M.damask('#5878a0', '#7894b8', { scale: 7 }), under = M.satin('#4a6894', { rough: 0.5 }), edge = M.trim('#b8c4d0', '#e8eef4', { metal: 0.3 });
       k.top(under, { neck: 'scoop', depth: 0.3, u0: 0.2, sleeve: 0 });
-      const S = k.skirt(under, { u0: 0.3, hem: c.is('battle') ? 0.08 : 0.015, flare: 0.08, folds: 9, foldA: 0.01, hideLegs: !c.is('battle') });
-      if (c.is('battle')) { B.both(s => B.limb('leg', s, M.cloth('#4a5a78'), { t0: 0.8, t1: 2.05, off: 0.003 * H })); k.cover.legs = 2; }
+      const S = k.skirt(under, { u0: 0.3, hem: c.is('battle') ? 0.08 : 0.015, flare: 0.08, sz: 0.85, back: -0.3, folds: 9, foldA: 0.01, hideLegs: !c.is('battle') });
+      if (c.is('battle')) { B.both(s => B.limb('leg', s, M.cloth('#4a5a78'), { t0: 0.3, t1: 2.05, off: 0.003 * H })); k.cover.legs = 2; }
       W.vest(B, blue, { u0: 0.25, gap: 0.0, open: 0.55, vbot: 0.4, vtop: 1.12, off: 0.011, trim: edge, trimR: 0.008, arm: 0.7, strap: 1.1 });
       k.sleeves(blue, { len: c.is('battle') ? 1.3 : 1.9, off: 0.008, loose: 0.15, cuff: edge, cuffL: 0.12 });
-      k.skirt(blue, { u0: 0.34, hem: c.is('battle') ? 0.16 : 0.04, flare: 0.12, off: 0.016, open: t => 0.05 + t * 0.75, folds: 10, foldA: 0.01, edge, trim: edge, trimH: 0.03, follow: 'skirt', hideLegs: false });
+      k.skirt(blue, { u0: 0.34, hem: c.is('battle') ? 0.16 : 0.04, flare: 0.12, sz: 0.85, back: -0.3, off: 0.016, open: t => 0.05 + t * 0.75, folds: 10, foldA: 0.01, edge, trim: edge, trimH: 0.03, follow: 'skirt', hideLegs: false });
       k.belt(edge, { u: 0.36, w: 0.04, off: 0.02, buckle: '#c8ccd4', tilt: 0.03 });
       W.necklace(B, '#b8bcc4', { low: 0.86, gem: '#2a8a6a' });
       k.shoes('#3a4a68');
@@ -155,7 +155,7 @@ export function fiona(c) {
     k.top(green, { neck: 'square', depth: 0.3, u0: 0.15, trim: edge, trimW: 0.05, sleeve: 1.92, sl: { puff: 0.022, pl: 0.95, gather: 0.004, cuff: edge, cuffL: 0.1 } });
     k.band('arm', edge, 0.8, { off: 0.011, w: 0.07 });
     k.panel(sage, { u0: 0.12, u1: 0.78, w: u => lerp(0.32, 0.52, ss(0.2, 0.78, u)), edge, off: 0.008 });
-    const S = k.skirt(green, { u0: 0.24, hem: 0.02, flare: 0.09, folds: 10, foldA: 0.011, trim: edge, trimH: 0.03 });
+    const S = k.skirt(green, { u0: 0.24, hem: 0.02, flare: 0.1, sz: 0.88, back: -0.3, pow: 1.0, folds: 10, foldA: 0.011, trim: edge, trimH: 0.03 });
     k.skirtPanel(S, sage, { w: t => 0.32 + 0.12 * t, edge });
     k.belt(edge, { u: 0.24, w: 0.05, off: 0.022, tilt: 0.1, buckle: '#c8b080' });
     W.necklace(B, '#b8bcc4', { low: 0.84, gem: '#1a9a6a', gr: 0.012 });

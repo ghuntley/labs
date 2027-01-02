@@ -1,6 +1,6 @@
 // node tests/shrek-the-third/beasts/studio.mjs job.json|'{...}' out.jpg  [more job/out pairs]
-// Shorthands: --turn shrek,fiona  --faces shrek  --clips shrek:wave,jab  --lineup a,b,c
-import { readFileSync, existsSync } from 'node:fs';
+// Shorthands: --turn shrek,fiona  --faces shrek  --clips shrek@wave,jab  --lineup a,b,c
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve, browser, page } from '../tools/lib.mjs';
@@ -13,7 +13,6 @@ for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) opt[argv[i].
 const [w, h] = (opt.size || '320x400').split('x').map(Number);
 const all = {}; for (const k of ['frame', 'base', 'face', 'clip']) if (opt[k]) all[k] = opt[k];
 for (const k of ['yaw', 'pitch', 'zoom', 'speed', 't', 'u', 'seed', 'lod']) if (opt[k] !== undefined) all[k] = +opt[k];
-if (opt.pre) {}
 if (opt.fx) all.fx = Object.fromEntries(opt.fx.split(',').map(f => [f, 1]));
 if (opt.held) all.held = { handR: opt.held };
 if (opt.turn) { const ids = opt.turn.split(','), yaws = (opt.yaws || '0,0.7,1.57,3.14').split(',').map(Number); jobs.push([{ cols: +opt.cols || yaws.length, w, h, all, cells: ids.flatMap(cast => yaws.map(yaw => ({ cast, yaw }))) }, rest[0]]); }
@@ -24,7 +23,7 @@ else if (opt.lineup) { let ids = opt.lineup === 'all' ? Object.keys(CAST) : opt.
 else for (let i = 0; i < rest.length; i += 2) jobs.push([JSON.parse(existsSync(rest[i]) ? readFileSync(rest[i], 'utf8') : rest[i]), rest[i + 1]]);
 
 if (opt.pre) for (const [j] of jobs) j.pre = opt.pre;
-const srv = await serve(0, { '/__studio/': here, '/__tmp/': '/tmp/' });
+const srv = await serve(0, { '/__studio/': here, ...(opt.mount ? { '/__tmp/': resolve(opt.mount) } : {}) });
 const b = await browser();
 const p = await page(b, srv.url.replace(/\/games.*/, '/__studio/studio.html'), { verbose: true });
 let code = 0;
@@ -34,7 +33,7 @@ try {
     const st = await p.evaluate(j => window.run(j), job);
     const seen = new Set(); for (const s of st) { const k = s.cast || s.crowd || JSON.stringify(s); if (!seen.has(k)) { seen.add(k); console.log(JSON.stringify(s)); } }
     const data = await p.evaluate(() => document.querySelector('canvas').toDataURL('image/jpeg', 0.9));
-    (await import('node:fs')).writeFileSync(resolve(out || '/tmp/shots/studio.jpg'), Buffer.from(data.split(',')[1], 'base64'));
+    mkdirSync(dirname(resolve(out || '/tmp/shots/studio.jpg')), { recursive: true }); writeFileSync(resolve(out || '/tmp/shots/studio.jpg'), Buffer.from(data.split(',')[1], 'base64'));
     console.log(out);
   }
 } catch (e) { console.error(e); code = 1; }

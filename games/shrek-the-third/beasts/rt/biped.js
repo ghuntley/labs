@@ -1,7 +1,7 @@
 // Solves a pose vector onto a biped skeleton.
 import * as THREE from '../../vendor/three.module.min.js';
 import { C, SIDE } from './pose.js';
-import { Limb, V3, align } from './skel.js';
+import { Limb, V3 } from './skel.js';
 
 const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), e1 = new THREE.Euler();
 const t1 = V3(), t2 = V3(), t3 = V3(), t4 = V3(), pole = V3(), X = V3(1, 0, 0), Y = V3(0, 1, 0), Z = V3(0, 0, 1);

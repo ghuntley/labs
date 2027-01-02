@@ -109,7 +109,7 @@ export function mat(kind, c, o = {}) {
   const d = DEF[kind] || DEF.cloth;
   return { kind, k: KIND[kind] ?? 1, c: col(c), c2: col(o.c2 ?? shade(c, 0.6)), rough: o.rough ?? d[0], metal: o.metal ?? d[1], scale: o.scale ?? d[2], bump: o.bump ?? d[3],
     wear: o.wear ?? (kind === 'metal' || kind === 'leather' ? 0.5 : kind === 'skin' || kind === 'eye' ? 0 : 0.3), sss: o.sss ?? (kind === 'skin' ? 1 : kind === 'leaf' ? 0.6 : kind === 'fur' || kind === 'tabby' ? 0.3 : 0),
-    fur: o.fur ?? 0, emit: o.emit ?? (kind === 'glow' ? 2 : 0), slot: o.slot ?? 0, pat: o.pat ?? 0, ...(o.vary !== undefined ? { vary: o.vary } : {}), ...(o.sheen !== undefined ? { sheen: o.sheen } : {}) };
+    fur: o.fur ?? 0, emit: o.emit ?? (kind === 'glow' ? 2 : 0), pat: o.pat ?? 0, ...(o.vary !== undefined ? { vary: o.vary } : {}), ...(o.sheen !== undefined ? { sheen: o.sheen } : {}) };
 }
 export const M_ = (m, kind = 'cloth') => (m && m.k !== undefined ? m : mat(kind, m));
 

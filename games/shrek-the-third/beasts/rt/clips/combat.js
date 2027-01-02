@@ -1,6 +1,6 @@
 // Brawling. Every strike reaches full extension exactly on its contact time in CLIPS.
-import { C, SIDE, resetPose, newPose, blend, arm, pole, wrist, grip, foot, arms, poles, grips, wrists, feet, hips, hipR, spine, chest, head, body, shrug, reach, reach2, fist, open, point, hold, fists, opens, sin, cos, abs, clamp, lerp, sm, PI, TAU, env, bump, hold_, keys, strike, E, mirror, other } from '../clipkit.js';
-import { fight, down, lying, guardArms, stand } from './stances.js';
+import { C, SIDE, resetPose, newPose, blend, pole, wrist, grip, foot, arms, poles, grips, wrists, feet, hips, hipR, spine, chest, head, body, shrug, reach, fist, open, hold, fists, opens, sin, cos, abs, clamp, lerp, PI, TAU, env, bump, hold_, keys, strike, E, mirror } from '../clipkit.js';
+import { fight, down } from './stances.js';
 import { faceDown, throwK, armTo as A, armsTo as A2 } from './actions.js';
 
 const X = {};

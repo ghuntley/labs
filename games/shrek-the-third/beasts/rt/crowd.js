@@ -1,6 +1,6 @@
 // Background crowds: one instanced draw call per crowd, limbs animated in the vertex shader.
 import * as THREE from '../../vendor/three.module.min.js';
-import { Model, col, shade, mix, lerp, clamp, rng, PI, TAU, mat, add } from '../build/geo.js';
+import { Model, col, shade, mix, lerp, clamp, rng, PI, TAU, mat } from '../build/geo.js';
 
 // ---------------------------------------------------------------- kinds
 const SKINS = ['#e8b898', '#d8a080', '#b87c58', '#8a5a3c', '#f0c8a8', '#c89068'];
@@ -302,7 +302,7 @@ function crowdMaterial(R, J, critter, U, kind) {
 }
 
 // ---------------------------------------------------------------- crowd
-// o: {kind, anim, area:[x0,z0,x1,z1], y, yaw, seed, seat, scale, spots:[[x,y,z,yaw]], scaled, shadows, walk}
+// o: {kind, anim, area:[x0,z0,x1,z1], y, yaw, seed, seat, scale, spots:[[x,y,z,yaw]], scaled, shadows, roam, ground, face, staySeated, colors, colors2}
 export function createCrowd(R, n, o = {}) {
   n = Math.max(0, Math.floor(n || 0));
   const name = CROWD_KINDS[o.kind] ? o.kind : ALIAS[o.kind] || (/bab/.test(o.kind) ? 'babies' : /crit|animal/.test(o.kind) ? 'critters' : 'townsfolk');

@@ -1,6 +1,6 @@
 // Automatic conversational acting driven by the emotion and intensity of the line being spoken.
-import { C, SIDE, ARM, UPPER, newPose, blendMask, arm, pole, wrist, grip } from './pose.js';
-import { clamp, lerp, sm, sin, cos, wob, reach, PI } from './clipkit.js';
+import { C, SIDE, ARM, newPose, blendMask, arm, pole, wrist, grip } from './pose.js';
+import { clamp, lerp, sm, sin, reach } from './clipkit.js';
 
 // family per emotion
 const FAM = {};

@@ -5,7 +5,6 @@ import { rng } from '../../core/math.js';
 import { TUNE } from './tuning.js';
 import { C, N, SIDE, UPPER, UPPERQ, ARM, newPose, resetPose, blend, blendMask, unwind } from './pose.js';
 import { Skel, Spring3, V3 } from './skel.js';
-import { BipedRig } from './biped.js';
 import { Face } from './face.js';
 import { Springs } from './springs.js';
 import { GAITS, gaitParams, locomote } from './gait.js';
@@ -33,7 +32,7 @@ export class Figure {
     this.root = new THREE.Group(); this.root.name = `fig:${id}`;
     this.inner = new THREE.Group(); this.root.add(this.inner);
     this.seed = o.seed ?? 1; this.rnd = rng(this.seed * 7919 + 13);
-    this.height = o.height || 1.8; this.bones = {}; this.sockets = {}; this.pending = [];
+    this.height = o.height || 1.8; this.bones = {}; this.sockets = {};
     this.lod = o.lod ?? -1; this.curLod = 0;
     this.t = this.rnd() * 20; this.age = 0;
     this.P = newPose(); this.base = newPose(); this.prevBase = newPose(); this.loco = newPose(); this.actP = newPose(); this.outP = newPose(); this.mixP = newPose(); this.last = newPose();
@@ -43,13 +42,12 @@ export class Figure {
     this.fxS = {};
   }
 
-  // Attach a prepared model (may arrive after create when a preload was missed).
-  mount(model, variant) {
+  // Attach a prepared model.
+  mount(model) {
     if (this.disposed) return;
     if (this.mesh) this.unmount();
     this.model = model; const info = this.info = model.info;
     this.U = castUniforms(model.table, info);
-    if (variant) variant.forEach((c, i) => c && this.U.uTint.value[i].setRGB(c[0], c[1], c[2]));
     this.mat = castMaterial(this.sys.R, this.U, { double: info.double });
     const { mesh, bones, skel } = instantiate(model, this.mat);
     this.mesh = mesh; this.skel = skel; mesh.name = 'body'; this.inner.add(mesh);
@@ -89,7 +87,7 @@ export class Figure {
   attach(n, obj) {
     const s = this.socket(n); s.add(obj);
     obj.traverse?.(m => { if (m.isMesh) m.castShadow = true; });
-    this.heldDirty = true; return obj;
+    return obj;
   }
   setLod(n) { this.lod = n ?? -1; }
   teleport() { this.fresh = true; this.springs?.reset(); this.st.yaw = null; }
@@ -118,7 +116,7 @@ export class Figure {
 
   update(dt, a, ctx = {}) {
     this.lastA = a; this.lastCtx = ctx;
-    if (a.height && this.info && !this.kFixed) { const want = a.height / ((a.scale || 1) * (this.nominal || this.info.height)); this.k = Math.abs(want - 1) > 0.01 ? want : 1; }
+    if (a.height && this.info) { const want = a.height / ((a.scale || 1) * (this.nominal || this.info.height)); this.k = Math.abs(want - 1) > 0.01 ? want : 1; }
     this.root.scale.setScalar((a.scale || 1) * (this.k || 1));
     if (!this.mesh) return;
     dt = Math.min(Math.max(dt || 0, 0), 0.1);

@@ -409,7 +409,7 @@ export function frog(c) {
         brows: king ? { col: '#b8b4a8', th: 0.3, y: 1.25, arch: 0.2, slope: -0.2 } : undefined,
         shape(z, a, x, y) { const b = gauss(z - 0.35, 0.3) * gauss(Math.abs(x) - 0.5, 0.25); if (y > 0) y += b * 0.25; return [x, y]; },
         paint: (p, n, b) => mix(mix(b, dark, ss(0.1, 0.4, noise(p[0] * 2.5, p[1] * 2.5, p[2] * 2.5)) * 0.5), pale, ss(-0.25, -0.45, p[1])),
-        k: { tongueLen: 6, tongue: 3, mouth: 0.5 }, neckW: p => [M.w('neck2'), ss(-0.3, -0.9, p[2]) * 0.6] });
+        k: { tongueLen: 4, mouth: 0.5 }, neckW: p => [M.w('neck2'), ss(-0.3, -0.9, p[2]) * 0.6] });
       nostrils(h, 1.05, 0.4, 0.04, '#2a2a14');
       if (king) { // crown and a few white whiskers of hair
         const g = mat('metal', '#e0b040', { rough: 0.3 }); M.use(g, 'head'); const at = h.W([0, 0.55, -0.15]), r = 0.36 * S;

@@ -1,5 +1,5 @@
 // Helpers for authoring clips as code.
-import { C, N, SIDE, newPose, blend, resetPose, arm, pole, wrist, grip, foot, arms, poles, grips, wrists, feet, hips, hipR, spine, chest, head, body, shrug, other, mirror } from './pose.js';
+import { C, N, SIDE, newPose, blend, arm, grip } from './pose.js';
 export * from './pose.js';
 
 export const TAU = Math.PI * 2, PI = Math.PI;

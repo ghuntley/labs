@@ -1,5 +1,5 @@
 // Procedural gaits. Feet in stance travel backward at exactly ground speed, so they never slide.
-import { C, SIDE, arm, pole, grip, foot, wrist, shrug } from './pose.js';
+import { C, SIDE, arm, pole, grip, wrist, shrug } from './pose.js';
 import { TUNE } from './tuning.js';
 import { clamp, lerp, sm, sin, cos, PI, TAU, abs } from './clipkit.js';
 

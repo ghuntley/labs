@@ -1,5 +1,5 @@
 // Shared stances used across the clip library.
-import { C, SIDE, arm, pole, wrist, grip, foot, arms, poles, grips, wrists, feet, hips, hipR, spine, chest, head, body, shrug, reach, reach2, fist, open, relax, point, hold, fists, opens, sin, cos, sin as S, clamp, lerp, sm, PI, TAU, wob, other } from '../clipkit.js';
+import { C, arm, pole, wrist, grip, foot, arms, poles, grips, wrists, feet, hips, hipR, spine, chest, head, body, shrug, reach, open, fists, sin, PI, TAU, wob } from '../clipkit.js';
 import { crossArms } from '../talk.js';
 import { guardArms, carryArms, carryOver, sneakArms } from '../gait.js';
 export { crossArms, guardArms, carryArms, carryOver, sneakArms };

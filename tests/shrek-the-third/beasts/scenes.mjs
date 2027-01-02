@@ -1,6 +1,6 @@
 // Contact sheet of staged scenes in the real engine, with real held items, riders and carried actors.
 //   node tests/shrek-the-third/beasts/scenes.mjs scenes.json|held|mounts out.jpg [--q low] [--cols 6] [--size 320x360]
-// A scene: { cast, base, held, heldL, clip, u, yaw, zoom, y, speed, data, face, scale, label, riders: [{ cast, off, socket, base, yaw, held, face, data }], prop: { kind, off, y } }
+// A scene: { cast, base, held, heldL, clip, u, yaw, zoom, y, speed, data, face, scale, label, fx, t, look, riders: [{ cast, off, socket, base, yaw, held, face, data }] }
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { args, serve, browser, page } from '../tools/lib.mjs';
 
