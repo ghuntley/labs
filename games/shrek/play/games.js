@@ -1,7 +1,8 @@
 // Reusable set-piece mechanics, reached as g.games.<name>(spec). Each resolves when finished
 // and has an autopilot. See play/README.md.
 import { viewFov } from '../engine/layout.js';
-import { clamp, mix3, follow, followAngle, flat, dist, heading, ahead, offset, along, sub, unit, pathLength, alongPath, turn } from '../engine/math.js';
+import { HAZARD, COURSE } from './tune.js';
+import { clamp, mix3, follow, followAngle, flat, dist, heading, ahead, offset, along, sub, unit, pathLength, alongPath, turn, angle } from '../engine/math.js';
 
 export function makeGames(g, sys) {
   const soft = () => [0.7, 1, 1.25][g.level] ?? 1;
@@ -72,10 +73,10 @@ export function makeGames(g, sys) {
       const dur = lim(o.dur || 7), act = o.action || 'use';
       return g.minigame({ kind: 'steady', buttons: [act], labels: { [act]: o.button || 'Hold' }, state: { v: 0.3, vel: 0, p: 0, good: 0, c: 0.5, text: o.text || `Hold {${act}} to rise, let go to fall` },
         update(s, dt, g, i) {
-          const half = (o.width || 0.16) / soft(); s.c = o.center ? o.center(s.t) : 0.5 + 0.28 * Math.sin(s.t * (o.wander || 0.7));
+          const half = (o.width || 0.16) / soft(), grow = 1 + clamp((s.t - dur) / dur, 0, 0.8); s.c = o.center ? o.center(s.t) : 0.5 + 0.28 * Math.sin(s.t * (o.wander || 0.7));
           s.vel = clamp(s.vel + ((i.held[act] || i.y > 0.3) ? 2.2 : -1.8) * dt, -0.9, 0.9); s.v = clamp(s.v + s.vel * dt); if (s.v === 0 || s.v === 1) s.vel = 0;
-          s.inside = Math.abs(s.v - s.c) < half; if (s.inside) { s.p += dt / dur; s.good += dt; }
-          s.bars = [{ label: o.label || 'Steady', v: s.v, lo: clamp(s.c - half), hi: clamp(s.c + half) }, { label: o.goalLabel || 'Progress', v: s.p }];
+          s.inside = Math.abs(s.v - s.c) < half * grow; if (s.inside) { s.p += dt / dur; s.good += dt; } else if (s.t > dur) s.p += dt / dur * 0.3;
+          s.bars = [{ label: o.label || 'Steady', v: s.v, lo: clamp(s.c - half * grow), hi: clamp(s.c + half * grow) }, { label: o.goalLabel || 'Progress', v: s.p }];
           o.onUpdate?.(s, g, dt); if (s.p >= 1) return { q: award(clamp(s.good / s.t * 1.3)) };
         },
         bot(s, i) { if (s.v + s.vel * 0.25 < s.c) i.press(act); else i.release(act); } });
@@ -86,7 +87,8 @@ export function makeGames(g, sys) {
       const acts = o.actions || ['use'], spb = 60 / (o.bpm || 100), n = g.quick ? 3 : o.beats?.length || o.beats || 12;
       const notes = Array.from({ length: n }, (_, k) => ({ t: 1.5 + k * spb * (o.pattern ? 1 : 1) + (o.pattern ? o.pattern[k % o.pattern.length] * spb : 0), a: Array.isArray(o.beats) ? o.beats[k % o.beats.length] : acts[(o.order ? o.order[k % o.order.length] : (k * 7 >> 1)) % acts.length], r: 0 }));
       const win = 0.2 / soft();
-      return g.minigame({ kind: 'rhythm', real: true, buttons: acts, labels: o.labels, state: { hits: 0, text: o.text || 'Press as each note reaches the ring', lane: { notes, acts, lead: 1.6 } },
+      if (o.music) g.music(o.music, { sync: true, bpm: o.bpm || 100, energy: 0.8 });
+      return g.minigame({ kind: 'rhythm', real: true, voice: true, buttons: acts, labels: o.labels, state: { hits: 0, text: o.text || 'Press as each note reaches the ring', lane: { notes, acts, lead: 1.6 } },
         update(s, dt, g, i) {
           for (const a of acts) if (i.take(a)) { const nt = notes.find(x => !x.r && x.a === a && Math.abs(x.t - s.t) < win); if (nt) { nt.r = Math.abs(nt.t - s.t) < win * 0.45 ? 2 : 1; s.hits++; g.sound(o.sound || 'drum', { rate: 1 + (notes.indexOf(nt) % 4) * 0.12 }); o.onBeat?.(g, notes.indexOf(nt), nt.r); } }
           notes.forEach((nt, k) => { if (!nt.r && s.t - nt.t > win) { nt.r = -1; o.onBeat?.(g, k, 0); } });
@@ -117,6 +119,15 @@ export function makeGames(g, sys) {
       const need = Math.min(T.length, g.quick ? 1 : o.need || T.length), act = o.action || 'hit';
       for (const t of T) { t.pos = g.pos(t.at); t.base = [...t.pos]; if (t.model || o.model) t.obj = g.addProp(`tgt${g.seq++}`, { model: t.model || o.model, pos: t.pos, size: o.size || [0.6, 0.6, 0.6] }); }
       const cam = o.cam; if (cam) g.cam.shot({ ...cam, blend: cam.blend ?? 0.5 });
+      // Widen the lens until every target is on screen, whatever its shape.
+      const widen = () => {
+        const c = g.cam, S0 = c.shotNow; if (!S0 || S0.kind !== 'shot' || o.fit === false) return;
+        const f = unit(sub(S0.b.look, S0.b.pos)), r = unit([-f[2], 0, f[0]]), u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]; let need = 0;
+        for (const t of T) { const d = sub(t.pos, S0.b.pos), z = d[0] * f[0] + d[1] * f[1] + d[2] * f[2]; if (z < 0.1) continue; need = Math.max(need, Math.abs(d[0] * r[0] + d[2] * r[2]) / (z * g.aspect), Math.abs(d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / z); }
+        const want = Math.atan(need * 1.25) * 360 / Math.PI, k = viewFov(40, g.aspect) / 40;
+        if (want > viewFov(S0.b.fov, g.aspect)) S0.a.fov = S0.b.fov = Math.min(75, want / k);
+      };
+      widen();
       return g.minigame({ kind: 'aim', buttons: [act], labels: { [act]: o.button || 'Throw' }, state: { n: 0, shots: 0, cool: 0, text: o.text || `Aim and press {${act}}`, cursor: { x: 0, y: 0, r: 0.07 }, targets: T },
         update(s, dt, g, i) {
           // cursor lives in a plane through the targets, facing the camera
@@ -151,51 +162,67 @@ export function makeGames(g, sys) {
     // Run, slide or fly along a path, steering around obstacles. The actor is carried along.
     // { path, speed, width, mode: 'run'|'slide'|'fly', obstacles: [{ d | at 0..1, x -1..1, kind, model, w }], pickups, every, actor, chaser, text, onHit, onUpdate, cam, lives }
     course(o) {
-      const P = pts(o.path), L = pathLength(P), W = o.width ?? 3, a = g.actor(o.actor) || g.player, fly = o.mode === 'fly', H = o.height ?? 3;
+      let a = g.actor(o.actor) || g.player; if (!o.actor && a.mount) a = a.mount.on;
+      const P = pts(o.path), L = pathLength(P), fly = o.mode === 'fly', K = clamp(a.h * a.size / 2, 0.5, 6), big = Math.max(1, K * 0.8);
+      const W = o.width ?? 3 * big, H = o.height ?? 3 * big, body = a.r * COURSE.bodyFrac;
+      // However narrow the lane, there is room to pass.
+      const block = Math.max(0.3, Math.min(o.ow || 1.0 * big, W * COURSE.maxBlockFrac * 1.2 - body));
       const speed = (o.speed || 9) * (g.quick ? 4 : 1), obs = [];
-      const add = (d, x, y, kind, model) => { const q = alongPath(P, d), pos = offset(q.pos, q.yaw, x * W, fly ? y * H : 0, 0); if (!fly) pos[1] = g.world.heightAt(pos[0], pos[2], q.pos[1] + 2);
-        const good = kind === 'get', m = model || (good ? o.pickup || 'keepsake' : o.obstacle || 'rock_big');
-        obs.push({ d, x, y, kind, pos, w: good ? 0.9 : o.ow || 1.0, prop: g.addProp(`ob${g.seq++}`, { model: m, pos, yaw: q.yaw, size: good ? [0.5, 0.5, 0.5] : [1.6, kind === 'low' ? 0.7 : 1.8, 1.2], data: { glow: good } }) }); };
-      for (const b of o.obstacles || []) add(b.d ?? b.at * L, b.x || 0, b.y || 0, b.kind || 'block', b.model);
+      // Smoothed heading and height along the path, so corners don't jolt.
+      const look = Math.max(2, speed * 0.35);
+      const frame = d => { const q = alongPath(P, d), b = alongPath(P, Math.max(0, d - look)).pos, f = alongPath(P, Math.min(L, d + look)).pos, l = flat(b, f); return { pos: q.pos, yaw: l > 0.01 ? heading(b, f) : q.yaw, pitch: l > 0.01 ? -Math.atan2(f[1] - b[1], l) : 0 }; };
+      const footing = (x, z, y) => { if (o.rail) return y; const gr = g.world.ground(x, y + 2, z); return gr && gr.y > y - 6 ? gr.y : y; };
+      const add = (d, x, y, kind, model, w) => { const q = frame(d), pos = offset(q.pos, q.yaw, x * W, fly ? y * H : 0, 0); if (!fly) pos[1] = footing(pos[0], pos[2], q.pos[1]);
+        const good = kind === 'get', m = model || (good ? o.pickup || 'keepsake' : (kind === 'low' && o.low) || o.obstacle || 'rock_big');
+        const sz = Math.min(big, Math.max(0.6, block));
+        const size = good ? [0.5 * big, 0.5 * big, 0.5 * big] : [1.6 * sz, (kind === 'low' ? 0.7 : 1.8) * sz, 1.2 * sz];
+        obs.push({ d, x, y, kind, pos, w: w || (good ? 0.9 * big : block), prop: g.addProp(`ob${g.seq++}`, { model: m, pos, yaw: q.yaw, size, data: { glow: good, ...(big > 1.2 ? { fit: true } : {}) } }) }); };
+      for (const b of o.obstacles || []) add(b.d ?? b.at * L, b.x || 0, b.y || 0, b.kind || 'block', b.model, b.w);
       for (const b of o.pickups || []) add(b.d ?? b.at * L, b.x || 0, b.y || 0, 'get', b.model);
-      if (o.every) { let k = 0; for (let d = o.every * 1.5; d < L - o.every; d += o.every, k++) { const lane = g.rand.int(-1, 1) * 0.7; add(d, lane, fly ? g.rand.range(-0.6, 0.6) : 0, !fly && o.lows && k % 3 === 2 ? 'low' : 'block'); add(d + o.every / 2, -lane, 0, 'get'); } }
+      if (o.every) { const ev = Math.max(o.every, (o.speed || 9) * COURSE.minGapSec), tight = (block + body) * 1.1 > W; let k = 0, last = 0;
+        for (let d = ev * 1.5; d < L - ev; d += ev, k++) { let lane = g.rand.int(-1, 1); if (tight && !lane) lane = last > 0 ? -1 : 1; last = lane; lane *= 0.7; add(d, lane, fly ? g.rand.range(-0.6, 0.6) : 0, !fly && o.lows && k % 3 === 2 ? 'low' : 'block'); add(d + ev / 2, -lane, 0, 'get'); } }
       const mode = a.mode, stance = a.stance; a.stop(); a.mode = 'fixed'; a.stance = o.pose || (fly ? 'fly' : o.mode === 'slide' ? 'slide' : 'run');
-      const chaser = o.chaser && g.actor(o.chaser), cmode = chaser?.mode; if (chaser) { chaser.mode = 'fixed'; chaser.stance = o.chaserPose || 'run'; }
-      const lives = o.lives ?? 0;
-      const res = g.minigame({ kind: 'course', buttons: fly ? ['roar'] : ['jump', 'roar'], labels: { roar: 'Boost', jump: 'Jump' }, state: { d: 0, x: 0, y: 0, jy: 0, vy: 0, hits: 0, got: 0, slowT: 0, boost: 0, gap: o.gap || 10, text: o.text },
-        init(s) { g.cam.drive((c, dt) => { const q = alongPath(P, s.d), back = alongPath(P, Math.max(0, s.d - (o.camBack || 6 * clamp(a.pace, 0.5, 4)))), C = o.cam || {};
-          const want = s.d < 1 ? offset(a.pos, q.yaw, 0, C.up ?? a.h * 1.6, -(C.back ?? 6 * clamp(a.pace, 0.5, 4))) : offset(along(a.pos, ahead(q.yaw), -(C.back ?? 6 * clamp(a.pace, 0.5, 4))), back.yaw, 0, C.up ?? a.h * 1.6, 0);
-          c.pos = s.init ? follow3_(c.pos, want, dt) : want; c.look = offset(a.pos, q.yaw, 0, a.h * 0.7, 6); c.fov = 62 + s.boost * 8; s.init = true; }, { blend: 0.4 }); },
+      const chaser = o.chaser && g.actor(o.chaser), cmode = chaser?.mode, gap0 = o.gap || 10; if (chaser) { chaser.stop(); chaser.mode = 'fixed'; chaser.stance = o.chaserPose || 'run'; }
+      const lives = o.lives ?? 0, C = o.cam || {}, back = C.back ?? o.camBack ?? Math.max(6 * clamp(a.pace, 0.5, 4), a.h * a.size * 3.6), up = C.up ?? a.h * (K > 2 ? 1.3 : 1.6), fired = new Set();
+      const res = g.minigame({ kind: 'course', buttons: fly ? ['roar'] : ['jump', 'roar'], labels: { roar: 'Boost', jump: 'Jump' }, state: { d: 0, x: 0, y: 0, jy: 0, vy: 0, hits: 0, got: 0, slowT: 0, boost: 0, gap: gap0, text: o.text },
+        init(s) { a.pos = [...P[0]]; a.yaw = frame(0).yaw; g.cam.drive((c, dt) => { const q = frame(s.d), b = frame(Math.max(0, s.d - back));
+          const yaw = b.yaw + angle(q.yaw - b.yaw) * 0.5, base = [a.pos[0], a.pos[1] - s.jy * 0.6, a.pos[2]];
+          const want = offset(base, yaw, C.side || 0, up, -back);
+          if (!fly) { const gy = g.world.base(want[0], want[2]); if (gy !== null && want[1] < gy + 0.6) want[1] = gy + 0.6; }
+          // Follow the offset, not the position, so speed doesn't stretch the leash.
+          const rel = sub(want, base); s.rel = s.rel ? follow3_(s.rel, rel, dt) : rel;
+          c.pos = [base[0] + s.rel[0], base[1] + s.rel[1], base[2] + s.rel[2]]; c.look = offset(base, q.yaw, 0, a.h * 0.7, 6 * big); c.fov = (C.fov || 62) + s.boost * 8; c.roll = 0; }, { blend: 0.4 }); },
         update(s, dt, g, i) {
           s.x = clamp(s.x + i.x * dt * 1.8, -1, 1);
           if (fly) s.y = clamp(s.y + i.y * dt * 1.6, -1, 1);
           else { if ((i.take('jump') || i.take('use')) && s.jy <= 0) { s.vy = 7; g.sound('jump'); a.play('jump'); } s.vy -= 20 * dt; s.jy = Math.max(0, s.jy + s.vy * dt); }
-          if (i.take('roar') && s.boost <= 0 && (s.bc || 0) <= 0) { s.boost = 1; s.bc = 3; g.sound('whoosh_big'); }
+          if ((i.take('roar') || (fly && (i.take('jump') || i.take('use')))) && s.boost <= 0 && (s.bc || 0) <= 0) { s.boost = 1; s.bc = 3; g.sound('whoosh_big'); }
           s.boost = Math.max(0, s.boost - dt); s.bc = (s.bc || 0) - dt; s.slowT -= dt;
           const v = speed * (s.slowT > 0 ? 0.55 : 1) * (1 + s.boost * 0.4) * (fly ? 1 : 1 + i.y * 0.15);
           const d0 = s.d; s.d = Math.min(L, s.d + v * dt);
-          const q = alongPath(P, s.d), p = offset(q.pos, q.yaw, s.x * W, fly ? s.y * H : 0, 0);
-          if (!fly) p[1] = g.world.heightAt(p[0], p[2], q.pos[1] + 2) + s.jy;
-          const prevRoll = a.roll; a.pos = p; a.yaw = followAngle(a.yaw, q.yaw, 8, dt); a.speed = fly || o.mode === 'slide' ? 0 : v; a.roll = follow(prevRoll, -i.x * (fly ? 0.5 : 0.12), 5, dt);
+          const q = frame(s.d), p = offset(q.pos, q.yaw, s.x * W, fly ? s.y * H : 0, 0);
+          if (!fly) p[1] = footing(p[0], p[2], q.pos[1]) + s.jy;
+          const prevRoll = a.roll; a.pos = p; a.yaw = followAngle(a.yaw, q.yaw, 8, dt); a.speed = fly || o.mode === 'slide' ? 0 : v; a.roll = follow(prevRoll, i.x * (fly ? 0.45 : 0.12), 5, dt);
+          if (fly) a.pitch = follow(a.pitch, clamp(q.pitch, -0.5, 0.5) - i.y * 0.2, 4, dt);
           for (const b of obs) if (!b.done && b.d > d0 - 0.01 && b.d <= s.d) {
-            b.done = true; const near = Math.abs(b.x - s.x) * W < b.w + a.r * 0.6 && (!fly || Math.abs(b.y - s.y) * H < b.w + 0.8);
+            b.done = true; const near = Math.abs(b.x - s.x) * W < b.w + (b.kind === 'get' ? a.r * 0.6 : body) && (!fly || Math.abs(b.y - s.y) * H < b.w + 0.8 * big);
             if (!near) continue;
-            if (b.kind === 'get') { s.got++; g.removeProp(b.prop); g.score(20); g.sound('pickup', { rate: 1 + (s.got % 8) * 0.07 }); g.fx('sparkle', { pos: b.pos }); o.onGet?.(g, s); }
-            else if (!(b.kind === 'low' && s.jy > 0.5)) { s.hits++; s.slowT = 0.8; s.gap -= 3; g.shake(0.5); g.sound('crash_body'); g.fx('bonk', { pos: a.chest }); b.prop.smash({ dir: ahead(q.yaw) }); o.onHit?.(g, s, b); if (lives && s.hits >= lives + (g.level === 0 ? 3 : 0)) g.fail(o.failText || 'One bump too many.'); }
+            if (b.kind === 'get') { s.got++; g.removeProp(b.prop); g.score(20); g.sound('pickup', { rate: 1 + (s.got % 8) * 0.07 }); g.fx('sparkle', { pos: b.pos, scale: big }); o.onGet?.(g, s); }
+            else if (!(b.kind === 'low' && s.jy > 0.5)) { s.hits++; s.slowT = 0.8; s.gap = Math.max(2, s.gap - 3); g.shake(0.5); g.sound('crash_body'); g.fx('bonk', { pos: a.chest, scale: big }); b.prop.smash({ dir: ahead(q.yaw) }); o.onHit?.(g, s, b); if (lives && s.hits >= lives + (g.level === 0 ? 3 : 0)) g.fail(o.failText || 'One bump too many.'); }
           }
-          s.gap = Math.min(o.gap || 10, s.gap + dt * 0.8);
-          if (chaser) { const c = alongPath(P, Math.max(0, s.d - s.gap)); chaser.pos = c.pos; if (!fly) chaser.pos[1] = g.world.heightAt(c.pos[0], c.pos[2], c.pos[1] + 2); chaser.yaw = c.yaw; chaser.speed = v; }
-          for (const e of o.events || []) if (!e.fired && s.d >= (e.d ?? e.at * L)) { e.fired = true; e.do(g, s); }
+          s.gap = Math.min(gap0, s.gap + dt * 0.8);
+          if (chaser) { const c = frame(Math.max(0, s.d - s.gap)); chaser.pos = offset(c.pos, c.yaw, o.chaserSide || 0, 0, 0); if (!fly) chaser.pos[1] = footing(c.pos[0], c.pos[2], c.pos[1]); chaser.yaw = c.yaw; chaser.speed = v; }
+          for (const e of o.events || []) if (!fired.has(e) && s.d >= (e.d ?? e.at * L)) { fired.add(e); e.do(g, s); }
           s.bars = [{ label: o.label || '', v: s.d / L }]; if (s.t > 4) s.text = '';
           o.onUpdate?.(s, g, dt);
           if (s.d >= L) return { q: award(clamp(1 - s.hits * 0.2), 300), hits: s.hits, got: s.got };
         },
         bot(s, i) {
-          const nx = obs.filter(b => !b.done && b.kind !== 'get' && b.d - s.d < 14).sort((p, q) => p.d - q.d)[0]; let tx = s.x * 0.98;
-          if (nx) { if (nx.kind === 'low') { if (nx.d - s.d < 3) i.tap('jump'); } else if (Math.abs(nx.x - s.x) * W < 2) tx = nx.x > 0 ? -0.8 : 0.8; else tx = s.x; }
+          const nx = obs.filter(b => !b.done && b.kind !== 'get' && b.d - s.d < Math.max(14, speed * 1.5)).sort((p, q) => p.d - q.d)[0]; let tx = s.x * 0.98;
+          if (nx) { if (nx.kind === 'low') { if (nx.d - s.d < speed * 0.33) i.tap('jump'); } else if (Math.abs(nx.x - s.x) * W < nx.w * 2 + body) tx = nx.x > 0 ? -0.9 : 0.9; else tx = s.x; }
           i.x = clamp((tx - s.x) * 4, -1, 1); if (fly) i.y = clamp(-s.y * 2 + (nx ? (nx.y > 0 ? -1 : 1) : 0), -1, 1);
         },
-        end() { for (const b of obs) g.removeProp(b.prop); for (const e of o.events || []) e.fired = false; a.mode = mode === 'fixed' && !o.stay ? 'walk' : mode; a.stance = stance; a.roll = 0; a.speed = 0; if (chaser) { chaser.mode = cmode; chaser.speed = 0; chaser.stance = 'idle'; } if (!o.keepCam) g.cam.follow({ blend: 0.6, snap: false }); } });
+        end() { for (const b of obs) g.removeProp(b.prop); a.mode = mode === 'fixed' && !o.stay ? 'walk' : mode; a.stance = stance; a.roll = 0; a.pitch = 0; a.speed = 0; if (chaser) { chaser.mode = cmode; chaser.speed = 0; chaser.stance = 'idle'; } if (!o.keepCam) g.cam.follow({ blend: 0.6, snap: false }); } });
       return res;
     },
 
@@ -203,17 +230,26 @@ export function makeGames(g, sys) {
     async flee(o) {
       const p = g.player, list = (o.chasers || []).map((c, i) => (typeof c === 'string' && !g.actor(c) ? g.add(c, o.from?.[i] || p.at((i - 1) * 1.5, 0, -(o.gap || 10)), { id: `chaser${i}` }) : g.actor(c)));
       const made = list.filter(c => /^chaser\d/.test(c.id));
-      if (!g.can('run')) g.kit.add('run');
+      if (!g.can('run')) g.kit.add('run'); const walked = sys.walkOnly; sys.walkOnly = false;
       let caught = 0; const sp = (o.speed || 4.6) * soft();
-      const stop = g.every(dt => { for (const c of list) { const d = flat(c.pos, p.pos); c.mode = 'walk';
-        const v = sp * (d > 16 ? 1.5 : d < 5 ? 0.85 : 1) * (caught > 0 ? 0.3 : 1); if (d > 0.8) { c.yaw = turn(c.yaw, heading(c.pos, p.pos), 6 * dt); c.speed = v; c.dir = ahead(c.yaw); c.pos = along(c.pos, c.dir, v * dt); g.world.push(c.pos, c.r); c.settle(dt); }
+      const trail = [[...p.pos]];
+      const stop = g.every(dt => { if (flat(trail.at(-1), p.pos) > 1.5) { trail.push([...p.pos]); if (trail.length > 60) trail.shift(); }
+        for (const c of list) { const d = flat(c.pos, p.pos); c.mode = 'walk';
+        const v = sp * (d > 16 ? 1.5 : d < 5 ? 0.85 : 1) * (caught > 0 ? 0.3 : 1);
+        if (d > 0.8) {
+          // Follow the runner's footsteps round corners.
+          let to = p.pos; const F = c.chase;
+          if ((F.t -= dt) <= 0) { F.t = 0.4; F.direct = g.world.walkable(c.pos, p.pos, Math.min(c.r, 0.5)); if (!F.direct) { let bi = 0, bd = Infinity; trail.forEach((q, k) => { const e = flat(q, c.pos); if (e < bd) { bd = e; bi = k; } }); F.k = Math.min(trail.length - 1, bi + 1); F.at = trail[F.k]; } }
+          if (!F.direct && F.at) { if (flat(F.at, c.pos) < 1.2) F.at = trail[Math.min(trail.length - 1, trail.indexOf(F.at) + 1)]; to = F.at; }
+          c.yaw = turn(c.yaw, heading(c.pos, to), 6 * dt); c.speed = v; c.dir = ahead(c.yaw); c.pos = along(c.pos, c.dir, v * dt); g.world.push(c.pos, Math.min(c.r, 0.8)); c.settle(dt);
+        }
         if (d < c.r + p.r + 0.3 && caught <= 0) { if (o.gentle) { caught = 2; g.shake(0.4); g.sound('bonk'); o.onCatch?.(g, c); } else if (!g.auto) g.fail(o.failText || 'Caught!'); } } caught -= dt; });
-      for (const c of list) c.brain = () => true;
+      for (const c of list) { c.stop(); c.leader = null; c.chase = { t: 0, direct: true }; c.brain = () => true; }
       const t = o.time ? g.timer(o.time, null, o.timeLabel) : null;
-      g.music(o.music || 'chase', { energy: 0.9 });
+      if (o.music !== false) g.music(o.music || 'chase', { energy: 0.9 });
       for (const w of o.via || []) await g.reach(w, { text: o.text, r: o.r || 3, keep: true });
       await g.reach(o.to, { text: o.text || 'Run!', r: o.r || 2.5 });
-      stop(); t?.(); for (const c of list) { c.brain = null; c.speed = 0; } if (!o.keep) for (const c of made) c.remove();
+      stop(); t?.(); sys.walkOnly = walked; if (o.music !== false) g.energy(0.5); for (const c of list) { c.brain = null; c.speed = 0; c.chase = null; } if (!o.keep) for (const c of made) c.remove();
       return { q: award(1) };
     },
 
@@ -223,32 +259,42 @@ export function makeGames(g, sys) {
       const W = (o.watchers || []).map((w, i) => { const a = w.actor ? g.actor(w.actor) : g.add(w.who || 'guard', w.at || w.path[0], { id: `watch${i}`, held: w.held }); return { ...w, a, k: 0, yaw0: a.yaw, made: !w.actor }; });
       let alarm = 0, t = 0; const range = (o.range || 9) * (g.level === 0 ? 0.8 : 1), cone = o.cone || 0.7;
       g.hint(o.hint || 'Stay out of sight. {sneak} toggles sneaking.', 5); g.meter('Suspicion', 0);
+      for (const w of W) { w.range = range; w.cone = cone; w.alarm = 0; w.sees = false; } sys.watchers = W;
       const stop = g.every(dt => { t += dt; let seen = false;
         for (const w of W) { if (w.path && !w.a.goal) { w.wait = (w.wait ?? 1) - dt; if (w.wait <= 0) { w.k = (w.k + 1) % w.path.length; w.a.walk(w.path[w.k]); w.wait = w.pause ?? 1.5; } } else if (!w.path) w.a.yaw = w.yaw0 + Math.sin(t * 0.6 + w.yaw0) * (w.sweep ?? 0.8);
           const d = flat(w.a.pos, p.pos), off = Math.abs(Math.atan2(Math.sin(heading(w.a.pos, p.pos) - w.a.yaw), Math.cos(heading(w.a.pos, p.pos) - w.a.yaw)));
-          if (d < range * (p.sneaking ? 0.75 : 1.2) && (off < cone || d < 1.8) && g.world.clear(w.a.eye, p.chest)) seen = true; }
+          w.range = range * (p.sneaking ? 0.75 : 1.2); w.sees = d < w.range && (off < cone || d < 1.8) && g.world.clear(w.a.eye, p.chest); if (w.sees) seen = true; }
+        for (const w of W) w.alarm = w.sees ? alarm : follow(w.alarm, 0, 3, dt);
         alarm = clamp(alarm + (seen && !g.auto ? dt * 1.1 * soft() : -dt * 0.4)); g.meter('Suspicion', alarm, { color: '#e0603a' });
         if (alarm >= 1) { if (o.onSeen) { alarm = 0; o.onSeen(g); } else g.fail(o.failText || 'You were spotted!'); } });
       for (const w of o.via || []) await g.reach(w, { text: o.text, r: 2.5, keep: true });
       await g.reach(o.to, { text: o.text || 'Sneak past', r: o.r || 2 });
-      stop(); g.meter(null); p.sneaking = false; for (const w of W) { w.a.stop(); if (w.made && !o.keep) w.a.remove(); }
+      stop(); sys.watchers = []; g.meter(null); p.sneaking = false; for (const w of W) { w.a.stop(); if (w.made && !o.keep) w.a.remove(); }
       return { q: award(1) };
     },
 
     // Avoid telegraphed blasts on the ground while doing something else. Returns stop().
     // { every, radius, warn, dmg, fx, sound, from, until, onHit, area }
     hazard(o = {}) {
-      let t = o.delay ?? 1.5, hp = o.lives || 5; const live = [], R = o.radius || 2.5, max = hp;
+      let t = o.delay ?? 1.5, safe = 0, n = 0; const max = (o.lives || 5) + (g.level < 2 ? Math.min(4, g.tries || 0) * HAZARD.easePerFall : 0), live = [], R = o.radius || 2.5; let hp = max;
+      // Most blasts fall beside the runner's path; standing still is what gets punished.
+      const aimAt = (p, dur) => {
+        if (p.speed < 1) return [...p.pos];
+        const at = along(p.pos, p.dir, p.speed * dur), direct = n > 0 && g.rand() < (HAZARD.directChance[g.level] ?? 0.3);
+        const side = (n++ % 2 ? 1 : -1) * R * (direct ? g.rand.range(0, 0.4) : g.rand.range(HAZARD.sideMin, HAZARD.sideMax));
+        return [at[0] - p.dir[2] * side, at[1], at[2] + p.dir[0] * side];
+      };
       if (o.lives) g.meter(o.label || 'Nerve', 1);
       const stop = g.every(dt => {
         const p = g.player; if (!p || !g.free) return;
-        if ((t -= dt) <= 0) { t = (o.every || 2.5) / soft() * g.rand.range(0.8, 1.2);
-          const pos = o.pick ? g.pos(o.pick(g)) : along(p.pos, p.dir, p.speed * 0.6); pos[1] = g.world.heightAt(pos[0], pos[2], p.pos[1] + 1);
-          const h = { pos, r: R, t: 0, dur: (o.warn || 1.3) / Math.sqrt(soft()), kind: o.kind || 'fire' }; live.push(h); sys.hazards.push(h); o.onWarn?.(g, h); g.sound(o.warnSound || 'fire_whoosh', { pos, vol: 0.6 }); }
+        safe -= dt;
+        if ((t -= dt) <= 0) { t = (o.every || 2.5) / soft() * g.rand.range(0.8, 1.2); const dur = (o.warn || 1.3) / Math.sqrt(soft());
+          const pos = o.pick ? g.pos(o.pick(g)) : aimAt(p, dur); pos[1] = g.world.heightAt(pos[0], pos[2], p.pos[1] + 1);
+          const h = { pos, r: R, t: 0, dur, kind: o.kind || 'fire' }; live.push(h); sys.hazards.push(h); o.onWarn?.(g, h); g.sound(o.warnSound || 'fire_whoosh', { pos, vol: 0.6 }); }
         for (const h of [...live]) if ((h.t += dt) >= h.dur) {
           live.splice(live.indexOf(h), 1); sys.hazards.splice(sys.hazards.indexOf(h), 1);
           g.fx(o.fx || 'fire_burst', { pos: h.pos, scale: R / 2, from: o.from && g.pos(o.from) }); g.sound(o.sound || 'explosion_small', { pos: h.pos }); g.shake(0.35);
-          if (flat(h.pos, p.pos) < R * 0.9 && !g.auto) { hp--; g.post.hurt = 0.8; g.postGoal.hurt = 0; p.play('hit_big', { dur: 0.6 }); o.onHit?.(g, hp); if (o.lives) { g.meter(o.label || 'Nerve', hp / max); if (hp <= 0) g.fail(o.failText || 'Singed!'); } }
+          if (flat(h.pos, p.pos) < R * 0.9 && !g.auto && safe <= 0) { hp--; safe = HAZARD.mercySec; g.post.hurt = 0.8; g.postGoal.hurt = 0; p.play('hit_big', { dur: 0.6 }); o.onHit?.(g, hp); if (o.lives) { g.meter(o.label || 'Nerve', hp / max); if (hp <= 0) g.fail(o.failText || 'Singed!'); } }
         }
       });
       return () => { stop(); for (const h of live) sys.hazards.splice(sys.hazards.indexOf(h), 1); if (o.lives) g.meter(null); };
@@ -266,7 +312,7 @@ export function makeGames(g, sys) {
         await o.each?.(g, i);
       }
       g.ui.goal = '';
-      if (!done && o.waitForLines !== false) { if (o.lead && pals[0]) pals[0].turn(g.player); await g.until(() => done); }
+      if (!done && o.waitForLines !== false) { if (o.lead && pals[0]) pals[0].turn(g.player); for (const a of pals) { a.look(g.player); } await g.until(() => done); for (const a of pals) a.look(null); }
       for (const a of pals) { a.follow(null); } sys.walkOnly = was;
     },
 

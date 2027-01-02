@@ -7,7 +7,11 @@ export const BRAWL = {
   dodgeMps: 11, dodgeSec: 0.32, dodgeCoolSec: 0.45, dodgeSafeSec: 0.4,
   roarCoolSec: 7, roarRadiusM: 6, roarStunSec: 2.2, roarDmg: 8,
   grabRangeM: 2.6, hurlMps: 15, hurlDmg: 35, hurlSplashM: 2.2,
-  tokens: [1, 2, 3], windupSec: 0.65, windupMul: [1.35, 1, 0.85], gapSec: [1.6, 1.0, 0.6],
+  tokens: [1, 2, 3], windupSec: 0.65, windupMul: [1.35, 1, 0.85], gapSec: [1.6, 0.8, 0.5],
+  foeHpMul: [0.9, 1.35, 1.6], foeDmgMul: [1, 1.25, 1.3],
+  commitFrac: 0.55,               // past this share of a windup only a heavy blow interrupts
+  poiseHits: 4, poiseSec: 1.6,    // after this many light blows in a row a foe shrugs off the next and hits back
+  cleaveMax: 2, cleaveMul: 0.6,   // bystanders caught by a heavy blow
   circleM: 3.6, lastKoSlow: 0.35, lastKoSec: 0.7,
   spiritPerHit: 0.06, specialDmg: 40, specialRadiusM: 5,
   perfectDodgeSpirit: 0.2, perfectDodgeSlow: 0.4, perfectDodgeSec: 0.35,
@@ -22,6 +26,9 @@ export const MOVES = {
   folk: { chain: [['punch', 10, 3], ['punch2', 10, 3], ['kick', 16, 8]], heavy: ['shove', 22, 10], reach: 1.7, rate: 1.25, special: 'ground_pound', roar: 'taunt', sound: 'cheer', label: 'Taunt' },
   hooves: { chain: [['headbutt', 13, 4], ['buck', 20, 9]], heavy: ['buck', 26, 12], reach: 1.7, rate: 1.35, special: 'rear', roar: 'bray', sound: 'bray', label: 'Bray' },
 };
+export const HAZARD = { directChance: [0.15, 0.3, 0.5], sideMin: 0.7, sideMax: 1.3, mercySec: 1.5, easePerFall: 1 };
+export const COURSE = { maxBlockFrac: 0.5, minGapSec: 0.75, bodyFrac: 0.5 };
+
 // hp, speed, dmg, reach, moves, body, weight (knockback divisor)
 export const FOE = {
   knight: { hp: 55, mps: 3.6, dmg: 9, reach: 1.9, moves: ['swing_prop', 'thrust'], who: 'knight', held: 'sword', weight: 1.2 },

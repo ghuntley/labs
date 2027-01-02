@@ -76,7 +76,7 @@ export class Hud {
       for (const a of list) if (!this.buttons[a]) { const b = el('button', 'tb tb-' + a, TOUCH_NAMES[a] || a); b.dataset.act = a; b.type = 'button'; this.dev.bindButton(b, a); $('buttons').append(b); this.buttons[a] = b; }
       body.classList.toggle('lanes', !!u.game && list.length > 1 && list.length <= 4 && g.control === 'none' && u.game.kind !== 'course');
       const key = list.join() + JSON.stringify(labels);
-      if (this.cache.tb !== key) { this.cache.tb = key; for (const [a, b] of Object.entries(this.buttons)) { const i = list.indexOf(a); b.hidden = i < 0; b.style.order = i; b.dataset.i = i; b.classList.toggle('main', i === 0); b.textContent = labels[a] || TOUCH_NAMES[a]; } }
+      if (this.cache.tb !== key) { this.cache.tb = key; for (const [a, b] of Object.entries(this.buttons)) { const i = list.indexOf(a); b.hidden = i < 0; b.style.order = i; b.dataset.i = i; b.classList.toggle('main', i === 0); b.textContent = labels[a] || TOUCH_NAMES[a]; if (u.game?.lane && list.length > 1) b.dataset.n = i + 1; else delete b.dataset.n; } }
     }
     this.draw(g, x);
   }
@@ -90,8 +90,10 @@ export class Hud {
     if (p.bars > 0.01 && !this.noBars) { const bh = h * (h > w ? 0.06 : 0.09) * p.bars; c.fillStyle = '#000'; c.fillRect(0, 0, w, bh); c.fillRect(0, h - bh, w, bh); }
     const safe = fn => { c.save(); try { fn(); } catch (e) { if (!this.err) { this.err = e; console.error(e); } } c.restore(); };
     if (!g.cine && u.show && g.state === 'play') {
-      for (const m of u.marks) safe(() => this.marker(c, g, m.at, w, h, 0.7));
-      if (u.mark) safe(() => this.marker(c, g, u.mark.at, w, h, 1));
+      let seen = 0; for (const m of u.marks) safe(() => { if (this.marker(c, g, m.at, w, h, 0.7)) seen++; });
+      // With every errand out of view, point to the nearest.
+      if (!seen && !u.mark && u.marks.length && g.player) safe(() => this.marker(c, g, u.marks.map(m => m.at).sort((a, b) => g.player.distTo(a) - g.player.distTo(b))[0], w, h, 1));
+      if (u.mark) safe(() => this.marker(c, g, u.mark.at, w, h, g.cam.stroll?.guided ? 0.9 : 1));
       for (const m of x.guests || []) safe(() => this.guest(c, g, m, w, h));
       if (g.sys?.fight && g.player) for (const f of g.sys.fighters) if (f.up && f.side === 'foe' && f.f?.st === 'windup') safe(() => this.threat(c, g, f, w, h));
     }
@@ -109,12 +111,12 @@ export class Hud {
     if (u.game) safe(() => drawGame(c, w, h, u.game, g, s => this.txt(s)));
   }
   marker(c, g, at, w, h, k) {
-    const s = g.spot(at), up = s.actor ? s.actor.h + 0.5 : s.prop ? s.prop.size[1] + 0.5 : 1.6, bob = Math.sin(g.clock * 4) * 4;
+    const s = g.spot(at), k0 = Math.min(1.5, Math.max(0.12, (g.player?.h || 1.8) / 1.8)), up = s.actor ? s.actor.h + 0.5 * k0 : s.prop ? s.prop.size[1] + 0.5 * k0 : 1.6 * k0, bob = Math.sin(g.clock * 4) * 4;
     let [px, py, z] = project(g, [s.pos[0], s.pos[1] + up, s.pos[2]], w, h);
     const m = 36, inside = z > 0 && px > m && px < w - m && py > m && py < h - m, r = 11 * k;
     c.fillStyle = '#f6c945'; c.strokeStyle = '#3a2410'; c.lineWidth = 3;
-    if (inside) { c.beginPath(); c.moveTo(px, py + bob); c.lineTo(px - r, py - r * 1.3 + bob); c.lineTo(px, py - r * 2.4 + bob); c.lineTo(px + r, py - r * 1.3 + bob); c.closePath(); c.stroke(); c.fill(); return; }
-    if (k < 1) return;
+    if (inside) { c.beginPath(); c.moveTo(px, py + bob); c.lineTo(px - r, py - r * 1.3 + bob); c.lineTo(px, py - r * 2.4 + bob); c.lineTo(px + r, py - r * 1.3 + bob); c.closePath(); c.stroke(); c.fill(); return true; }
+    if (k < 1) return false;
     let dx = px - w / 2, dy = py - h / 2; if (z <= 0) { dx = -dx; dy = Math.abs(dy) + h * 0.2; }
     const t = Math.min((w / 2 - m) / Math.abs(dx || 1e-6), (h / 2 - m - 40) / Math.abs(dy || 1e-6));
     c.translate(w / 2 + dx * t, h / 2 + dy * t); c.rotate(Math.atan2(dy, dx)); c.beginPath(); c.moveTo(16, 0); c.lineTo(-10, -13); c.lineTo(-4, 0); c.lineTo(-10, 13); c.closePath(); c.stroke(); c.fill();
@@ -165,8 +167,8 @@ export function drawGame(c, w, h, s, g, txt = v => v) {
     c.fillStyle = 'rgba(38,26,14,0.75)'; c.fillRect(b.x, b.y, b.w, b.h);
     const cols = ['#f6c945', '#8fd14f', '#6fc3ff', '#ff8a7a'];
     L.acts.forEach((a, i) => { const y = b.y + 21 + i * 34; c.strokeStyle = cols[i % 4]; c.lineWidth = 3; c.beginPath(); c.arc(x0, y, 13, 0, 7); c.stroke();
-      if (n > 1) { c.fillStyle = '#fff'; c.font = '700 12px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(g.input.label(a).slice(0, 5), x0, y); } });
+      if (n > 1) { const t = g.input.device === 'touch' ? String(i + 1) : g.input.label(a).slice(0, 3); c.fillStyle = '#fff'; c.font = `700 ${t.length > 2 ? 10 : 13}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, x0, y); } });
     for (const nt of L.notes) { const d = nt.t - s.t; if (nt.r > 0 || d > L.lead || d < -0.3) continue; const i = L.acts.indexOf(nt.a), x = x0 + d / L.lead * (b.w - 60), y = b.y + 21 + i * 34;
-      c.fillStyle = nt.r < 0 ? '#777' : cols[i % 4]; c.beginPath(); if (i % 2) c.rect(x - 9, y - 9, 18, 18); else c.arc(x, y, 10, 0, 7); c.fill(); }
+      c.fillStyle = nt.r < 0 ? '#777' : cols[i % 4]; c.beginPath(); if (i % 4 === 1) c.rect(x - 9, y - 9, 18, 18); else if (i % 4 === 2) { c.moveTo(x, y - 12); c.lineTo(x + 12, y); c.lineTo(x, y + 12); c.lineTo(x - 12, y); c.closePath(); } else if (i % 4 === 3) { c.moveTo(x, y - 12); c.lineTo(x + 12, y + 9); c.lineTo(x - 12, y + 9); c.closePath(); } else c.arc(x, y, 10, 0, 7); c.fill(); }
   }
 }

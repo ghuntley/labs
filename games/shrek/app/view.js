@@ -6,6 +6,7 @@ import { createFx } from '../fx/index.js';
 import { createAnimator } from '../anim/index.js';
 import { createPlayView } from '../play/view.js';
 import { createCast } from './cast.js';
+import { sightOf } from './sight.js';
 import { assets } from './assets.js';
 import { viewFov } from '../engine/layout.js';
 import { TUNE } from '../engine/tune.js';
@@ -56,7 +57,11 @@ export async function createView(canvas, o = {}) {
     catch (e) { console.error(e); g.warn(`set ${def.id} failed to build: ${e.message}`); root.clear(); greybox(ctx); S = {}; }
     if (V.root !== root) { guard('set', () => S.dispose?.()); return; }
     V.set = S;
-    try { const D = await nature.dress(ctx, S); if (V.root !== root) { guard('nature', () => D?.dispose?.()); return; } V.dressed = D; } catch (e) { console.error(e); g.warn(`nature in ${def.id}: ${e.message}`); }
+    if (def.view && def.sight !== false && R.q.level > 0) guard('sight', () => {
+      const W = g.world, s = sightOf(root, W, { coarse: R.q.level < 3 });
+      const go = () => { if (V.root !== root) return; if (s.work(o.capture ? 1e9 : 6)) { if (s.size) W.sight = s; } else setTimeout(go, 16); }; go();
+    });
+    try { const D = await nature.dress(ctx, S); if (V.root !== root) { guard('nature', () => D?.dispose?.()); return; } V.dressed = D; guard('trunks', () => g.world.screen(trunks(D))); } catch (e) { console.error(e); g.warn(`nature in ${def.id}: ${e.message}`); }
     await Promise.all([...g.props.values()].map(addProp));
     if (V.root === root) await R.endSet(def, root);
   }
@@ -119,6 +124,7 @@ export async function createView(canvas, o = {}) {
     fig.root.position.fromArray(a.pos); fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ'); fig.root.scale.setScalar(a.size * (a.k || 1));
     if (a.mount?.socket && a.mount.snap !== false) { const c = V.figures.get(a.mount.on); if (c && (c.fig.hasSocket?.(a.mount.socket) || (c.fig.bones?.hips && !c.fig.animate && /^(shoulder|back|chest|head|hand[LR])$/.test(a.mount.socket)))) fig.root.position.copy(c.fig.socket(a.mount.socket).getWorldPosition(tmp));
       if (a.mount.socket === 'shoulder' && c.fig.girth > 0.5) { const k = c.fig.girth * a.mount.on.h * 0.06; fig.root.position.x -= Math.cos(a.mount.on.yaw) * k; fig.root.position.z += Math.sin(a.mount.on.yaw) * k; } }
+    if (a.mount && !f.hung) { f.hung = true; const sk = fig.motion2?.skirt; if (sk) { const st = sk.step.bind(sk); sk.step = (h, s, w, n, fl) => st(h, s, w, n, a.mount ? a.mount.on.pos[1] : fl); } }
     if (f.warps !== a.warps) { f.warps = a.warps; f.an.reset(); fig.teleport?.(); }
     for (const s in f.held) if (f.held[s].id !== a.held[s]) { f.held[s].obj?.removeFromParent(); delete f.held[s]; }
     for (const s in a.held) if (!f.held[s]) heldObject(f, s, a.held[s]);
@@ -155,6 +161,21 @@ export async function createView(canvas, o = {}) {
     if (!skipDraw) R.render({ dt, rdt: V.frameDt ?? rdt, time: g.time, clock: g.clock, post: g.post, focus: c.focus, blur: (g.ui.game && !g.cine ? Math.min(c.blur || 0, TUNE.playBlur) : c.blur || 0) * (V.settings.dof ?? 1), cut, g, figures: V.figures });
   }
   return V;
+}
+// Trunks and boulders have no colliders, but the camera should still look round them.
+// [radius, height] at scale 1. Nature may supply its own list as `screens`.
+const GIRTH = { oak: [0.45, 8], elm: [0.4, 8], sycamore: [0.8, 10], willow: [0.75, 6], swamp_tree: [1, 8], birch: [0.25, 8], pine: [0.4, 10], redwood: [1.5, 14], dead_tree: [0.4, 4], cypress: [0.9, 8],
+  boulder: [1.2, 1.7], spire: [1.8, 8], slab: [2.2, 2.2], stump: [0.5, 0.8], stook: [0.6, 1.5] };
+const CROP = { sunflowers: 2.4, corn: 2.2, wheat: 1.1, bush: 1.3, bush_red: 1.3, bush_flower: 1.3, hedge: 1.5, bramble: 1.2, reeds: 1.6, cattail: 1.6 };
+function trunks(D) {
+  if (Array.isArray(D?.screens)) return D.screens;
+  const out = [], cells = new Set();
+  for (const [k, items] of D?.placed || []) {
+    const G = GIRTH[k], c = CROP[k];
+    if (G) for (const it of items) out.push([it.x, it.y, it.z, G[0] * it.s, G[1] * it.s]);
+    else if (c) for (const it of items) { const q = Math.floor(it.x / 1.5) + ',' + Math.floor(it.z / 1.5); if (c * it.s < 1 || cells.has(q)) continue; cells.add(q); out.push([it.x, it.y, it.z, 0.7, c * it.s * 0.9]); }
+  }
+  return out;
 }
 const clampN = v => Math.min(0.5, Math.max(0.01, v));
 

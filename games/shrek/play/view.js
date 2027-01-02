@@ -21,7 +21,8 @@ export async function createPlayView(V) {
   const shaftMat = new THREE.MeshStandardMaterial({ color: 0x7a5634, roughness: 0.7 }), tipMat = new THREE.MeshStandardMaterial({ color: 0xb8bcc4, metalness: 0.8, roughness: 0.35 });
   const fletchMat = new THREE.MeshStandardMaterial({ color: 0xc83a2a, roughness: 0.8 }), trailMat = flatMat(0xffb070, 0.35, true);
   const ringMat = flatMat(0xff5a28, 0.95), discMat = flatMat(0xff7a28, 0.35), backMat = flatMat(0x401008, 0.25), footMat = flatMat(0xffb030, 0.8);
-  const marks = new Map(), rings = new Map(), arrows = new Map();
+  const marks = new Map(), rings = new Map(), arrows = new Map(), cones = new Map();
+  const makeCone = w => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 24, -Math.PI / 2 - w.cone, w.cone * 2).rotateX(-Math.PI / 2), flatMat(0xffe9a0, 0.16)); m.renderOrder = 2; return m; };
   const sweep = (map, keep) => { for (const [k, o] of map) if (!keep.has(k)) { o.removeFromParent(); map.delete(k); } };
   const get = (map, k, make) => { let o = map.get(k); if (!o) { map.set(k, o = make()); root.add(o); } return o; };
   const group = (...kids) => { const o = new THREE.Group(); o.add(...kids); return o; };
@@ -44,9 +45,11 @@ export async function createPlayView(V) {
         const r = get(rings, h, () => group(new THREE.Mesh(ringGeo, ringMat), new THREE.Mesh(discGeo, discMat), new THREE.Mesh(discGeo, backMat)));
         r.position.set(h.pos[0], h.pos[1] + 0.08, h.pos[2]); r.children[0].scale.setScalar(h.r); r.children[1].scale.setScalar(Math.max(0.01, h.r * h.t / h.dur)); r.children[1].position.y = 0.01; r.children[2].scale.setScalar(h.r);
       }
+      sweep(cones, new Set(S.watchers || []));
+      for (const w of S.watchers || []) { const m = get(cones, w, () => makeCone(w)); m.position.set(w.a.pos[0], w.a.pos[1] + 0.12, w.a.pos[2]); m.rotation.y = w.a.yaw; m.scale.setScalar(w.range); m.material.color.setRGB(1, 0.85 - w.alarm * 0.6, 0.55 - w.alarm * 0.45); m.material.opacity = 0.14 + w.alarm * 0.2; }
       sweep(arrows, new Set(S.shots));
       for (const s of S.shots) { const m = get(arrows, s, makeArrow); m.position.fromArray(s.pos); m.lookAt(s.pos[0] + s.vel[0], s.pos[1] + s.vel[1], s.pos[2] + s.vel[2]); }
     },
-    clear() { for (const m of [marks, rings, arrows]) sweep(m, new Set()); },
+    clear() { for (const m of [marks, rings, arrows, cones]) sweep(m, new Set()); },
   };
 }

@@ -4,6 +4,7 @@
 //   keep: layer over whatever the body is doing.  over: as a stance, ride on top of walking.
 //   t: [from, to] trims the source.  hit: contact time in the source.  raw: no automatic fade.
 import { K, sm, env, bump, mix, clamp } from './poser.js';
+import { akimbo, REST } from './acting.js';
 
 const S = Math.sin, C = Math.cos, TAU = Math.PI * 2, PI = Math.PI;
 // hand shapes
@@ -17,7 +18,7 @@ const wield = (b, k, x) => ({ b, k, g: 0.9, ...x });
 const toFace = (g = 0.2, x) => o([-0.3, 1, 0], [0, 0, -1], g, x);
 
 const hang = (p, s, sw = 0) => p.arm(s, 0.12 + p.g * 0.25, -0.93, 0.05 + sw, { g: 0.3 });
-const hips = (p, s, w = 1) => p.hip(s, 1.12 + p.g * 0.2, 0.2 + p.g * 0.12, 0, o([-0.3, -0.7, 0.5], [-1, -0.2, 0], 0.4, { e: [1, 0.2, -0.5], w }));
+const hips = akimbo;
 const guard = (p, k = 0) => { p.mid('L', 0.55, -0.12 + k, 0.55, o([-0.2, 0.6, 1], [-1, 0, 0], 1)); p.mid('R', 0.6, -0.2 - k, 0.35, o([-0.2, 0.7, 1], [-1, 0, 0], 1)); };
 const ready = (p, k = 0) => { p.move(0, -0.1 + k * 0.02, 0).turn(0.1, -0.35).spine(0.15, 0.2).look(-0.15, 0.15); p.foot('L', 0.15, 0, 0.25); p.foot('R', 0.2, 0, -0.25, { y: 0.6 }); };
 const crouch = (p, k, fwd = 0) => { p.move(0, -0.4 * k, -0.12 * k + fwd).spine(0.6 * k).look(-0.4 * k); };
@@ -82,8 +83,14 @@ export const DEFS = {
   carry_walk: { gait: true, pace: 1.2, keep: true, fn: p => { p.spine(-0.12); carryArms(p); } },
   balance: { gait: 'stroll', pace: 0.8, keep: true, fn: (p, u, t) => { const w = S(t * 2.3) * 0.6 + S(t * 3.7) * 0.4; p.turn(0, 0, w * 0.08).spine(0.1, 0, -w * 0.15).look(0.25); p.both((s, d) => p.arm(s, 0.95, 0.25 * w * d, 0.05, palmDown(0.1))); p.emote('worried', 0.6); } },
   hoisted: { nolook: true, air: true, fn: (p, u, t) => { p.hipAt(0.2, 0, 0); p.orient(-1.45, 0, 0.1 * S(t * 8)); p.still(1).spine(-0.2).look(0.3); flail(p, t); p.emote('fear', 1, 0.6); } },
-  // Draped over a shoulder: hips on the origin, legs down the carrier's front, head down their back.
-  carried: { nolook: true, air: true, fn: (p, u, t) => { p.hipAt(0.1, 0, 0.05, p.S.front * 0.6); p.orient(1.75, PI); p.still(1).spine(0.75).look(-0.7, 0.2 * S(t * 2)); p.both((s, d) => { p.leg(s, 0.1, -0.1, 0.95 + 0.08 * S(t * 6 + d * 2), { p: 0.6, e: [0, -1, 0.3] }); p.arm(s, 0.3, 0.8 + 0.08 * S(t * 7 + d), 0.35, { g: 0.8 }); }); } },
+  // Slung over a shoulder: hips on the origin, legs down the carrier's back, propped up in front to complain.
+  carried: { nolook: true, air: true, fn: (p, u, t, c) => {
+    const k = S(t * 5), w = S(t * 1.3);
+    p.hipAt(-0.1, -0.08, -0.08, p.S.front * 0.6); p.orient(1.3, -0.3); p.still(1).spine(0.6, 0, 0.12); p.P.add(3, -0.8, -0.1, 0.1); p.look(-0.85, 0.3 + 0.2 * w);
+    p.both((s, d) => p.leg(s, 0.03, -0.55, 0.75 + 0.06 * k * d, { p: 0.7, e: [0, -0.6, 1] }));
+    p.at('L', 0.12, -0.62, 0.6, o([-0.3, -0.8, 0.3], [0, 0, -1], 0.4, { e: [0.3, -1, 0.2] }));
+    p.at('R', 0.36 + 0.05 * w, -0.5 + 0.06 * S(t * 3), 0.7, o([0.2, -0.3, 1], [0, 1, 0], 0.3, { e: [0.5, -1, 0] }));
+  } },
   fall: { src: c => (c.nimble ? 'airNinja' : 'air'), air: true },
   fly: { air: true, nolook: true, fn: (p, u, t) => { p.orient(1.25); p.still(1).spine(-0.3).look(-0.9); p.arm('R', 0.1, 0.98, 0.2, FIST); p.arm('L', 0.3, -0.9, -0.1, FIST); p.both((s, d) => p.leg(s, 0.08, -0.95, -0.05 + 0.06 * S(t * 5 + d), { p: 1 })); } },
   hover: { air: true, fn: (p, u, t) => { p.move(0, 0.05 * S(t * 2.5)); p.spine(-0.05); air(p, t); } },
@@ -111,7 +118,7 @@ export const DEFS = {
     p.mid('L', -0.55, -0.3, 0.2, o([-1, 0.15, -0.3], [0, 0, -1], 0.5, { e: [0.8, -1, 0.4] })); p.mid('R', -0.55, -0.4, 0.12, o([-1, 0.1, -0.3], [0, 0.3, -1], 0.5, { e: [0.8, -1, 0.4] }));
   } },
   hands_hips: { over: true, talk: 'still', fn: p => { p.spine(-0.08).look(-0.08); hips(p, 'L'); hips(p, 'R'); } },
-  sit: { src: c => (c.g > 0.6 ? 'lounge' : 'sit'), seat: true, talk: 'sitSay' },
+  sit: { src: c => (c.who === 'shrek' || c.who === 'wolf' ? 'lounge' : 'sit'), seat: true, talk: 'sitSay' },
   sit_table: { src: 'table', seat: true, talk: 'tableSay' },
   sit_ground: { seat: 0, talk: 'still', fn: (p, u, t, c) => { sitGround(p, c); p.both(s => p.at(s, 0.3, 0.55 + c.seat / p.S.leg, 0.42, palmDown(0.3))); } },
   sit_edge: { seat: 0, talk: 'still', fn: (p, u, t, c) => { seated(p, c, c.seat); p.spine(0.15); p.both((s, d) => { p.leg(s, 0.08, -0.5, 0.5 + 0.15 * S(t * 2.5 + d * 1.5), { e: [0.1, 1, 0.5], p: 0.3 }); p.hip(s, 1.5, -0.08, 0.05, palmDown(0.1)); }); } },
@@ -153,7 +160,7 @@ export const DEFS = {
   lurk: { src: 'lurchIdle', fn: p => p.emote('sly') },
   bound: { talk: 'still', fn: (p, u, t) => { p.spine(0.05, 0.12 * S(t * 3)).shrug(0.1); p.both(s => p.hip(s, 0.2, 0.05, -0.2, { g: 0.8, e: [1, 0, -0.3] })); p.emote('annoyed', 0.7); } },
   shiver: { over: true, fn: (p, u, t) => { const j = S(t * 45); p.spine(0.25, 0.03 * j).look(0.15).shrug(0.3 + 0.04 * j); p.both((s, d) => p.mid(s, -0.7, -0.3 + 0.08 * d, 0.12, o([-1, 0.3, -0.2], [0, 0, -1], 0.5))); p.emote('worried', 0.8, 0.1 + 0.1 * j); } },
-  think: { src: 'think', over: true },
+  think: { src: c => (c.g > 0.6 ? null : 'think'), over: true, fn: (p, u, t, c) => { if (!c.src) REST.chin.fn(p, t, c); } },
   swoon: { nolook: true, fn: (p, u) => { const a = S(u * TAU); p.spine(-0.2, 0, 0.12 * a).look(-0.3, 0.2, 0.2); p.head('R', 0.2, 0.6, 1.15, o([-1, 0.2, 0], [0, 0.3, 1], 0.2, { e: [1, 0.3, 0] })); p.arm('L', 0.6, -0.5, 0.2, palmUp(0.2)); p.emote('love'); } },
   dizzy: { src: 'dizzy', nolook: true, fn: (p, u) => { const a = u * TAU; p.spine(0.12 * S(a), 0, 0.12 * C(a)).look(0.15 * S(a + 1), 0, 0.25 * C(a + 1)); p.emote('confused', 1, 0.3); } },
   guard_pose: { talk: 'still', fn: (p, u, t, c) => { p.still(0.6).spine(-0.08).look(-0.08); plant(p, 0.12); if (c.grip === 'pole' || c.grip === 'upright') p.arm('R', 0.35, -0.45, 0.35, wield([0, 1, 0], [0, 0, 1])); else p.both(s => p.mid(s, 0.15, -0.75, 0.15, o([-1, -0.3, 0], [0, 0, -1], 0.5))); p.emote('determined', 0.6); } },
@@ -289,6 +296,8 @@ export const DEFS = {
   } },
   block: { src: c => (c.grip === 'weapon' ? 'parry' : 'block'), t: [0.1, 0.8], fight: true },
   dodge: { fight: true, in: 0.1, fn: (p, u) => { const k = bump(u, 0, 1); p.move(0, 0.12 * k - 0.1, -0.15).turn(-0.25).look(0.2); p.foot('L', 0.1, 0.2 * k, 0.2); p.foot('R', 0.1, 0.15 * k, -0.1); guard(p); } },
+  // A gliding sidestep for fighters in gowns.
+  dash: { fight: true, in: 0.1, fn: (p, u) => { const k = bump(u, 0, 1); p.move(0, -0.18 * k + 0.1 * bump(u, 0.2, 0.7)).turn(0.3 * k, 0.5 * k).look(-0.25 * k, -0.4 * k); p.leg('L', 0.1, -0.75, 0.35 * k, { p: 0.2 }); p.leg('R', 0.1, -0.85, -0.4 * k, { p: 0.8 }); p.arm('L', 0.5, -0.3, 0.5, { g: 0.2 }); p.arm('R', 0.6, -0.5, -0.5 * k, { g: 0.2 }); } },
   roll: { src: 'roll', t: [0.05, 1.0], nolook: true },
   hit: { src: ['hitA', 'hitB'], hurt: true, fn: (p, u) => { p.spine(-0.25 * bump(u, 0, 1)).look(-0.3 * bump(u, 0, 1)); p.emote('pain'); } },
   hit_big: { src: 'stagger', hurt: true, fn: (p, u) => { p.move(0, 0, -0.2 * bump(u, 0, 1)).spine(-0.3 * bump(u, 0, 1)); p.emote('pain', 1, 0.5); } },
@@ -307,7 +316,7 @@ export const DEFS = {
     p.leg('R', 0.1, mix(-0.95, -0.1, k), 0.95 * k, { p: 0.7 }); p.leg('L', 0.1, mix(-0.95, -0.5, k), -0.1, { p: 0.8 });
     p.head('R', 1.0, 0.6 - 0.7 * sm(0.3, 0.7, u), 0.5 - 0.9 * sm(0.3, 0.7, u), o([-0.3, 0.8, -0.4], [-1, 0, 0], 0.2, { e: [1, -0.2, 0.3] })); p.arm('L', 0.8, 0.3, -0.2, palmDown(0.2)); p.emote('smug');
   } },
-  carry_shoulder: { over: true, talk: 'still', fn: p => { p.spine(0.05, 0, -0.08); p.arm('R', 0.05, 0.05, 0.4, o([-0.5, 0.6, -0.3], [-0.5, 0, -1], 0.6, { e: [0.5, -1, 0.3] })); } },
+  carry_shoulder: { over: true, talk: 'still', fn: p => { p.spine(0.05, 0, -0.08); p.arm('R', 0.12, -0.12, 0.42, o([-0.6, 0.6, 0.2], [-0.3, 0.3, -1], 0.6, { e: [0.6, -1, 0.3] })); } },
   stargaze: { lie: true, talk: 'still', fn: (p, u, t, c) => { lie(p, c); p.both(s => p.head(s, 0.6, 0.2, -0.9, o([-1, 0.3, 0], [0, 0, 1], 0.3, { e: [1, 0.2, 0] }))); p.leg('L', 0.1, -0.6, 0.05, { e: [0.2, 0, 1] }); } },
   sad: { src: 'mourn', over: true, talk: 'saySad', fn: p => { p.spine(0.2).look(0.3).shrug(-0.05); p.emote('sad', 0.8); } },
   angry: { src: 'seethe', over: true, talk: 'sayAngry', fn: p => p.emote('angry', 0.8) },

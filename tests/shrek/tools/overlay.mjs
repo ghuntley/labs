@@ -36,7 +36,7 @@ export function inspect(draw, state, g) {
   for (const [w, h, device] of SIZES) {
     const keep = [g.input.device, g.aspect]; g.input.device = device; g.aspect = w / h;
     const { ctx, calls } = recorder(), Z = clearZone(w, h, device === 'touch');
-    try { draw(ctx, w, h, state, g); } catch (e) { out.push(`${w}x${h}: throws ${e.message}`); }
+    try { draw(ctx, w, h, state, g); calls.length = 0; draw(ctx, w, h, state, g); } catch (e) { out.push(`${w}x${h}: throws ${e.message}`); }
     [g.input.device, g.aspect] = keep;
     for (const c of calls) {
       if ([...c.s.trim()].length < 2) continue;

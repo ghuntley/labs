@@ -86,7 +86,7 @@ export class Game {
 
   // ---------------------------------------------------------------- flow
   async start(chapter, index = 0) {
-    this.chapter = chapter; this.lines = chapter.lines || {};
+    this.chapter = chapter; this.lines = chapter.lines || {}; this.lineIds = null;
     this.vars = { ...(chapter.vars || {}), ...(this.o.vars || {}) }; this.o.vars = null;
     if (this.o.stats) Object.assign(this.stats, this.o.stats);
     this.rand = random(this.seed ^ hash(chapter.id));
@@ -101,7 +101,7 @@ export class Game {
     for (const c of this.world.list) c.off = !!c.src.off;
     this.sys?.reset();
     const show = this.ui.show; this.ui = this.blankUi(); this.ui.show = show;
-    this.line = null; this.barking = null; this.replying = false; this.barkAt = 0; this.emitEvent('hush');
+    this.line = null; this.lastSpeaker = null; this.barking = null; this.replying = false; this.barkAt = 0; this.emitEvent('hush');
     Object.assign(this.post, POST, { fade: this.post.fade }); this.postGoal = {};
     Object.assign(this, { speedNow: 1, speedGoal: 1, slowLeft: 0, stopLeft: 0, control: 'none', cine: false, skipping: false, kit: new Set(), painters: [], hintLeft: 0 });
     this.cam.reset(); this.cam.fovKick = 0; this.input.clear(); this.emitEvent('clear');
@@ -126,8 +126,8 @@ export class Game {
     if (this.index + 1 < this.chapter.scenes.length) return this.enter(this.index + 1);
     this.gen++; this.jobs = []; this.state = 'done'; this.control = 'none'; this.ui.sub = this.ui.use = null; this.emitEvent('done', { stats: this.stats });
   }
-  retry() { if (this.state === 'failed') this.tries = (this.tries || 0) + 1; this.again = true; this.vars = JSON.parse(JSON.stringify(this.saved)); this.post.fade = 0; this.enter(this.index); }
-  skipScene() { if (this.state === 'play' || this.state === 'failed') { this.post.fade = 0; this.state = 'play'; this.next(); } }
+  retry() { if (this.state === 'failed') this.tries = (this.tries || 0) + 1; this.again = true; this.vars = JSON.parse(JSON.stringify(this.saved)); if (this.savedStats) Object.assign(this.stats, this.savedStats, { falls: this.stats.falls, time: this.stats.time, found: this.stats.found }); this.post.fade = 0; this.enter(this.index); }
+  skipScene() { if (this.state === 'play' || this.state === 'failed' || this.state === 'error') { this.error = null; this.post.fade = 0; this.state = 'play'; this.next(); } }
   fail(why = 'That could have gone better.') {
     if (this.state !== 'play') return never();
     this.state = 'failed'; this.why = why; this.stats.falls++; this.gen++; this.jobs = []; this.control = 'none'; this.line = this.barking = null;
@@ -287,7 +287,11 @@ export class Game {
 
   // ---------------------------------------------------------------- dialogue
   lineOf(id) { if (typeof id === 'object') return id; const l = this.lines[id]; if (!l) { this.warn(`unknown line ${id}`); return { id, who: 'narrator', text: '…' }; } return { id, ...l }; }
-  lengthOf(l) { return (l.id && this.env.voice?.(this.chapter?.id, l.id)) || l.dur || lineLength(l.text); }
+  lengthOf(l) {
+    if (typeof l === 'string') l = this.lineOf(l);
+    let id = l.id; if (!id && this.env.voice) { this.lineIds ||= new Map(Object.entries(this.lines).map(([k, v]) => [v, k])); id = this.lineIds.get(l); }
+    return (id && this.env.voice?.(this.chapter?.id, id)) || l.dur || lineLength(l.text);
+  }
   speaker(l, o = {}) { if (l.vo || o.vo) return null; return this.actor(o.actor || l.actor || l.who) || [...this.actors.values()].find(a => a.who === l.who) || null; }
   mouthOf(L) { const m = this.env.mouth?.(L); if (m != null) return m; const t = L.t * 14; return L.t > L.dur - 0.15 ? 0 : clamp(0.45 + 0.55 * Math.sin(t) * Math.sin(t * 0.41 + 1)); }
   // say(id, { to, actor, vo, wait: false, anim, gap })
@@ -303,11 +307,22 @@ export class Game {
       const f = l.face || MOOD_FACE[l.mood]; if (f && f !== 'neutral') a.emote(f, 0.45 + 0.55 * (l.power ?? 0.6));
       const to = o.to ?? l.to; if (to && this.actor(to) !== a) a.look(to);
       const an = o.anim ?? l.anim; if (an) a.play(an);
+      if (TUNE.glanceInPlay && !this.cine) this.glance(a, L);
     }
     this.emitEvent('line', { line: L, chapter: this.chapter?.id });
     const p = this.job((dt, j) => { L.t = j.t; return this.skipping || j.t >= dur + (o.gap || 0) || (!this.auto && j.t > TUNE.lineSkipAfterSec && (this.cine || (this.still && !this.ui.use && this.idle)) && (this.input.take('use') || this.input.take('jump'))); },
-      { real: true, kind: 'line', start: j => { L.job = j; }, end: () => { if (this.line !== L) return; if (a) { a.line = null; if (!l.keep) a.emote(...L.before); } this.line = null; this.ui.sub = null; this.emitEvent('lineEnd', { line: L }); } });
+      { real: true, voice: true, kind: 'line', start: j => { L.job = j; }, end: () => { if (this.line !== L) return; for (const w of L.glanced || []) w.glance = null; if (a) { a.line = null; if (!l.keep) a.emote(...L.before); } this.line = null; this.ui.sub = null; this.emitEvent('lineEnd', { line: L }); } });
     return o.wait === false ? this.later(r => r(true)) : p;
+  }
+  // Talk over play: speaker and listener glance at each other unless told otherwise.
+  glance(a, L) {
+    const ok = w => w && w !== a && !w.gone && w.visible && !w.info.neck && flat(w.pos, a.pos) < 9;
+    if (a.info.neck || a.data.still || this.sys?.fight) return;
+    let b = [this.lastSpeaker, this.player].find(ok);
+    if (!b) { let bd = 6; for (const w of this.actors.values()) if (ok(w) && (w.leader?.a === a || (w.heardAt ?? -99) > this.clock - 15)) { const d = flat(w.pos, a.pos); if (d < bd) { bd = d; b = w; } } }
+    a.heardAt = this.clock; this.lastSpeaker = a;
+    if (!b) return;
+    a.glance = b; L.glanced = [a]; if (!b.data.still) { b.glance = a; L.glanced.push(b); }
   }
   // A short shout that never interrupts the story. `group` names lines in the barks pack.
   bark(a, group, chance = 1, force = false) {
@@ -320,7 +335,7 @@ export class Game {
     const id = this.lastBark = R.pick(ids), l = B[id], L = this.barking = { ...l, id, name: a.name || speakerName(l.who), chapter: 'barks', bark: true, t: 0, dur: this.env.voice?.('barks', id) || lineLength(l.text), by: a };
     a.line = L; this.barkAt = this.clock + L.dur + TUNE.barkGapSec;
     this.emitEvent('line', { line: L, chapter: 'barks' });
-    this.job((dt, j) => { L.t = j.t; return j.t >= L.dur || a.gone; }, { real: true, kind: 'bark', start: j => { L.job = j; }, end: () => { if (a.line === L) a.line = null; if (this.barking === L) this.barking = null; this.emitEvent('lineEnd', { line: L }); } });
+    this.job((dt, j) => { L.t = j.t; return j.t >= L.dur || a.gone; }, { real: true, voice: true, kind: 'bark', start: j => { L.job = j; }, end: () => { if (a.line === L) a.line = null; if (this.barking === L) this.barking = null; this.emitEvent('lineEnd', { line: L }); } });
     return L;
   }
   hush() { if (this.barking) this.endJob(this.barking.job, true); if (this.line) this.endJob(this.line.job, true); }
@@ -441,8 +456,9 @@ export class Game {
   // Optional background interaction that lives until used or the scene ends. Returns cancel().
   extra(at, label, fn, o = {}) {
     let busy = false, on = false; const r = o.r ?? TUNE.useRadiusM * clamp(this.player?.pace || 1, 0.4, 3);
-    const stop = this.every(() => {
-      if (busy || !this.free) return;
+    const home = this.world, stop = this.every(() => {
+      if (this.world !== home) return stop();
+      if (busy || !this.free || !this.player) return;
       const mine = this.ui.use?.owner === stop;
       if (this.near(at, r) && (!this.ui.use || mine)) {
         this.ui.use = { action: 'use', label, owner: stop }; on = true;
@@ -457,7 +473,7 @@ export class Game {
     if (found.includes(key)) return;
     const e = this.emit('sparkles', { at, scale: 0.6, up: 0.6 });
     const p = o.model === null ? null : this.addProp('secret_' + id, { model: o.model || 'keepsake', at, size: [0.3, 0.3, 0.3] });
-    const stop = this.every(() => { if (this.free && this.near(at, o.r ?? 1.4 * clamp(this.player.pace, 0.4, 3))) { stop(); e.stop(); if (p) this.removeProp(p); if (found.length < 120) found.push(key); this.stats.found++; this.score(150, 'secret'); this.sound('secret'); this.fx('sparkle', { at, up: 0.6 }); this.toast(`Found: ${text}`, 3.5); o.then?.(this); } });
+    const home = this.world, stop = this.every(() => { if (this.world !== home) return stop(); if (this.free && this.player && this.near(at, o.r ?? 1.4 * clamp(this.player.pace, 0.4, 3))) { stop(); e.stop(); if (p) this.removeProp(p); if (found.length < 120) found.push(key); this.stats.found++; this.score(150, 'secret'); this.sound('secret'); this.fx('sparkle', { at, up: 0.6 }); this.toast(`Found: ${text}`, 3.5); o.then?.(this); } });
   }
 
   // Timed prompt. { kind: 'press'|'mash'|'hold'|'timing', action, label, window, count, hold, slow, optional, fail }
@@ -465,13 +481,13 @@ export class Game {
   async prompt(o = {}) {
     this.unskip();
     const kind = o.kind || 'press', action = o.action || 'use', ease_ = [1.6, 1, 0.8][this.level] ?? 1;
-    const win = (o.window ?? TUNE.promptWindowSec * (kind === 'press' || kind === 'timing' ? 1 : 2.2)) * ease_, need = o.count ?? TUNE.mashCount;
-    const P = this.ui.prompt = { kind, action, label: o.label || '', t: 0, dur: win, v: 0, zone: o.zone || [0.62, 0.86] };
+    const tries = o.tries || 0, win = (o.window ?? TUNE.promptWindowSec * (kind === 'press' || kind === 'timing' ? 1 : 2.2)) * ease_ * (kind === 'timing' ? 1 : 1 + Math.min(tries, 4) * 0.4), need = Math.max(3, (o.count ?? TUNE.mashCount) - tries * 2);
+    const z0 = o.zone || [0.62, 0.86], P = this.ui.prompt = { kind, action, label: o.label || '', t: 0, dur: win, v: 0, zone: [...z0] };
     this.sound('prompt'); if (o.slow) this.slow(o.slow);
     const r = await this.job((dt, j) => {
       P.t = j.t; const hit = this.input.take(action), inp = this.input;
       if (kind === 'press') { P.v = j.t / win; if (hit && j.t > 0.08) return { v: j.t < Math.max(0.6, win * 0.4) ? 'perfect' : 'good' }; }
-      else if (kind === 'timing') { P.v = (j.t / win) % 1; if (hit && j.t > 0.1) { const [a, b] = P.zone, m = (a + b) / 2; if (P.v >= a && P.v <= b) return { v: Math.abs(P.v - m) < (b - a) * 0.22 ? 'perfect' : 'good' }; if (o.strict) return { v: 'miss' }; this.sound('prompt_miss'); P.miss = j.t; } if (!o.limit || j.t < o.limit) return false; }
+      else if (kind === 'timing') { P.v = (j.t / win) % 1; if (hit && j.t > 0.1) { const [a, b] = P.zone, m = (a + b) / 2; if (P.v >= a && P.v <= b) return { v: Math.abs(P.v - m) < (b - a) * 0.22 ? 'perfect' : 'good' }; if (o.strict) return { v: 'miss' }; this.sound('prompt_miss'); P.miss = j.t; if (this.level < 2) P.zone = [Math.max(0.3, a - 0.04), Math.min(0.98, b + 0.03)]; } if (!o.limit || j.t < o.limit) return false; }
       else if (kind === 'mash') { if (hit) P.v += 1 / need; if (inp.assist && inp.held[action]) P.v += dt * 0.7; P.v = clamp(P.v - dt * 0.06); if (P.v >= 0.999) return { v: j.t < win * 0.55 ? 'perfect' : 'good' }; }
       else { P.v = clamp(P.v + (inp.held[action] ? dt / (o.hold ?? TUNE.holdSec) : -dt)); if (P.v >= 1) return { v: 'good' }; }
       o.during?.(P.v, this);
@@ -479,7 +495,7 @@ export class Game {
     }, { real: true, kind: 'prompt',
       bot: (i, j) => { if (this.o.miss && o.optional) return; if (kind === 'hold') i.press(action); else if (kind === 'mash') { if (Math.floor(j.t * 10) !== j.k) { j.k = Math.floor(j.t * 10); i.tap(action); } } else if (kind === 'timing') { if (Math.abs(P.v - (P.zone[0] + P.zone[1]) / 2) < 0.04) i.tap(action); } else if (j.t > 0.4) i.tap(action); },
       end: () => { this.ui.prompt = null; this.input.release(action); if (o.slow) this.slow(1); } });
-    if (r === 'miss') { this.sound('prompt_miss'); if (o.fail) return this.fail(o.fail); if (o.onMiss) await o.onMiss(this); return o.optional ? r : this.prompt(o); }
+    if (r === 'miss') { this.sound('prompt_miss'); if (o.fail) return this.fail(o.fail); if (o.onMiss) await o.onMiss(this); return o.optional ? r : this.prompt({ ...o, tries: tries + 1 }); }
     this.sound('prompt_hit'); this.score(r === 'perfect' ? 100 : 50, 'prompt'); if (r === 'perfect') this.stats.perfect++;
     return r;
   }
@@ -492,7 +508,7 @@ export class Game {
     Object.assign(this.ui, { game: s, buttons: def.buttons || ['use'], labels: def.labels || null });
     this.input.cx = this.input.cy = 0; def.init?.(s, this);
     return this.job((dt, j) => { s.t = j.t; if (!this.auto) this.input.steer(dt); const r = def.update(s, dt, this, this.input); return r === undefined || r === null || r === false ? false : { v: r }; },
-      { kind: 'minigame', real: def.real, bot: (i, j) => (def.bot ? def.bot(s, i, this, this.rdt || TUNE.stepSec) : j.t > 0.5 && j.stop(def.result ?? true)),
+      { kind: 'minigame', real: def.real, voice: def.voice, bot: (i, j) => (def.bot ? def.bot(s, i, this, this.rdt || TUNE.stepSec) : j.t > 0.5 && j.stop(def.result ?? true)),
         end: () => { def.end?.(s, this); Object.assign(this.ui, { game: null, buttons: null, labels: null, use: null }); this.control = before; for (const b of def.buttons || ['use']) this.input.release(b); } });
   }
   // Shared mechanics from play/.
@@ -513,8 +529,8 @@ export class Game {
       a.place(p); j.still = 0; j.route = null;
     }
   }
-  steerTo(x, z) { const s = Math.sin(this.cam.yaw), c = Math.cos(this.cam.yaw); this.input.y = x * s + z * c; this.input.x = -x * c + z * s; }
-  moveDir() { const s = Math.sin(this.cam.yaw), c = Math.cos(this.cam.yaw), { x, y } = this.input; let mx = s * y - c * x, mz = c * y + s * x; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } return [mx, 0, mz]; }
+  steerTo(x, z) { const y = this.cam.steerYaw, s = Math.sin(y), c = Math.cos(y); this.input.y = x * s + z * c; this.input.x = -x * c + z * s; }
+  moveDir() { const w = this.cam.steerYaw, s = Math.sin(w), c = Math.cos(w); let { x, y } = this.input; if (this.cam.stroll.guided) { if (y > 0 && this.cam.stroll.arrived()) y = 0; x *= 0.6; } let mx = s * y - c * x, mz = c * y + s * x; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } return [mx, 0, mz]; }
 
   // ---------------------------------------------------------------- step
   step(rdt = TUNE.stepSec) {
@@ -538,7 +554,7 @@ export class Game {
       const gen = this.gen;
       for (const j of [...this.jobs]) {
         if (gen !== this.gen) break; if (!this.jobs.includes(j)) continue;
-        const d = j.real && !this.skipping ? rdt : dt; j.t += d;
+        const d = j.real && !this.skipping ? rdt + (j.voice ? this.lag || 0 : 0) : dt; j.t += d;
         const r = j.fn(d, j); if (r) this.endJob(j, r === true ? true : r.v);
       }
     } catch (e) { this.crash(e); return; }
