@@ -195,9 +195,27 @@ export async function stage(ctx, name, o = {}) {
   // A finished or failed beat keeps its look on screen until the next one starts.
   const held = g => g.state === 'done' || g.state === 'failed' || g.state === 'error';
   const sync = g => { S.g = g; if (g.gen !== gen && !held(g)) { gen = g.gen; reset(); } };
+  // World position of a point on an actor's posed skeleton (offset in the bone's rest frame).
+  const _b = new THREE.Vector3();
+  S.bone = (a, name, x = 0, y = 0, z = 0, out = [0, 0, 0]) => {
+    const fig = a && V.figure(a), b = fig?.bones?.[name]; if (!b) return null;
+    const k = (fig.height || 1.8) / 1.8; b.updateWorldMatrix(true, false);
+    _b.set(x * k, y * k, z * k); b.localToWorld(_b); out[0] = _b.x; out[1] = _b.y; out[2] = _b.z; return out;
+  };
+  // Keep conversation shots on the posed head rather than the simulation's estimate of it.
+  const fix = new THREE.Vector3(), want = new THREE.Vector3(), lookV = new THREE.Vector3(); let fixFor = null;
+  const follow = (rdt, g) => {
+    const c = g.cam, s = c.mode === 'shot' && c.s?.subject; if (!s || !s.a.visible) { fixFor = null; return; }
+    const e = S.bone(s.a, 'head', 0, 0.08, 0.08); if (!e) return;
+    want.set(e[0] - s.eye[0], e[1] - s.eye[1], e[2] - s.eye[2]).clampLength(0, 0.7).multiplyScalar(s.k);
+    if (fixFor !== s) { fixFor = s; fix.copy(want); } else fix.lerp(want, 1 - Math.exp(-3 * rdt));
+    const cam = R.camera; cam.position.addScaledVector(fix, 0.5);
+    lookV.set(c.look[0] + fix.x, c.look[1] + fix.y, c.look[2] + fix.z);
+    cam.lookAt(lookV); cam.rotateZ(c.roll * (V.settings?.motion ?? 1) + c.shake[2] * (V.settings?.shake ?? 1)); cam.updateMatrixWorld();
+  };
   S.done = (x = {}) => { guard(); return {
     cache: true, noPlaceholders: true, props: S.props, S,
-    update(dt, rdt, g) { S.t += dt; sync(g); const c = held(g) ? last : (last = S.ch()); for (const f of S.ups) f(dt, rdt, g, c); },
+    update(dt, rdt, g) { S.t += dt; sync(g); const c = held(g) ? last : (last = S.ch()); for (const f of S.ups) f(dt, rdt, g, c); follow(rdt, g); },
     resume(g) { S.g = g; gen = g.gen; S.reapply?.(); reset(); last = S.ch(); for (const f of S.ups) f(0, 0, g, last); },
     prop: p => S.makeProp?.(p) || (p.kind === 'none' ? new THREE.Group() : null),
     dispose() { S.cleanup?.(); for (const d of S.own) d.dispose?.(); },

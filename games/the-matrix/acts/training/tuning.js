@@ -1,6 +1,6 @@
 // Feel tuning for the training act's bespoke mechanics. Units are in the names.
 export const TUNE = {
-  on: { assist: true, buffer: true, lateHint: true, shake: true },
+  on: { assist: true, buffer: true, lateHint: true, teachSlow: true, shake: true },
   // forgiveness
   inputBufferSec: 0.15,
   assistPerMiss: 0.15,        // windows widen by this fraction after each miss
@@ -26,7 +26,9 @@ export const TUNE = {
   // swim
   swimStrokeM: 0.55, swimSinkMps: 0.5, swimDepthM: 4,
   // dojo lessons
-  lessonMaxSec: 80, lessonMinSec: 12, lessonHits: 18, lessonBlocks: 6, lessonCounters: 4, lessonHeavy: 5, lessonPressure: 30, lessonBreaks: 2, grabEverySec: 3,
+  lessonMaxSec: 60, drillMaxSec: 45, lessonMinSec: 8, lessonHits: 16, lessonHeavy: 4, lessonBlocks: 5, lessonDodges: 4, lessonCounters: 4, lessonBreaks: 2, lessonPressure: 36, lessonFinal: 6,
+  lessonEasyMul: 0.7, lessonNudgeSec: 10, lessonEaseSec: 25, drillEverySec: 1.7, grabEverySec: 2.5, teachSlowScale: 0.45,
+  ringBox: [-5.5, 5, 3.9],    // x0, x1, half depth of the sparring area
   // jump
   runAccelMps2: 5, runMaxMps: 11, jumpCoyoteSec: 0.12, jumpBufferSec: 0.15, jumpWindowM: 4, fallGravity: 14, hangScale: 0.25,
   // crowd

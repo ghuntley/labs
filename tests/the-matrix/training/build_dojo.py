@@ -2,13 +2,14 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 
 k = Kit('dojo', 5)
-wood = L('wood_dark', 'dojo', tint='#4a3222')
-wood2 = L('wood_worn', 'dojo', tint='#6e4c32')
-floor = L('wood_floor', 'dojo', tint='#6a4a30', rough=0.4)
+wood = L('wood_dark', 'dojo', tint='#33241a')
+wood2 = L('wood_worn', 'dojo', tint='#4e3826')
+floor = L('wood_floor', 'dojo', tint='#4a3424', rough=0.35)
 tat = T('mats')
-paper = L('paper_screen', 'dojo', tint='#e6dcc4', emit='#ffe8c0', emit_k=0.45)
-paper2 = L('paper_screen', 'dim', tint='#cfc4ac', emit='#ffe8c0', emit_k=0.15)
-plaster = L('plaster', 'dojo', tint='#b8a888')
+paper = L('paper_screen', 'dojo', tint='#e6dcc4', emit='#fff0d8', emit_k=0.4)
+paper2 = L('paper_screen', 'dim', tint='#b4ac98', emit='#f0e8d8', emit_k=0.06)
+paper3 = L('paper_screen', 'mid', tint='#cfc6b0', emit='#fff0d8', emit_k=0.16)
+plaster = L('plaster', 'dojo', tint='#9a8e78', grime=0.4)
 gold = L('brass', 'dojo', tint='#b08a40')
 black = M('lacquer', '#1a1410', 0.35)
 white = M('ceramic', '#d8d4c8', 0.3)
@@ -27,7 +28,7 @@ for x in (MX0 - 0.04, MX1 + 0.04): k.box(wood, x, 0.016, 0, 0.08, 0.032, ROWS * 
 
 def shoji(w, h, nx=4, ny=8, mat=paper, kick=0.3, grp='static'):
     """Shoji panel in local XY, standing on y=0, centred on x."""
-    k.box(mat, 0, kick + (h - kick) / 2, 0, w - 0.04, h - kick - 0.04, 0.01)
+    with k.group(grp, **({'noshadow': 1, 'nogi': 1} if grp != 'static' else {})): k.box(mat, 0, kick + (h - kick) / 2, 0, w - 0.04, h - kick - 0.04, 0.01)
     if kick: k.box(wood2, 0, kick / 2, 0, w - 0.04, kick, 0.03)
     for s in (-1, 1): k.box(wood, s * (w / 2 - 0.025), h / 2, 0, 0.05, h, 0.05)
     for y in (0.025, kick, h - 0.025): k.box(wood, 0, y, 0, w, 0.05, 0.05)
@@ -79,7 +80,7 @@ def upper(length, bays, mat):
 
 
 # side walls
-with k.at(-0.75, 0, Z0): wall(20.5, 8, paper)
+with k.at(-0.75, 0, Z0): wall(20.5, 8, paper3)
 with k.at(-0.75, 0, Z1, PI): wall(20.5, 8, paper2)
 with k.at(X0, 0, 0, PI / 2): wall(14, 6, paper2)
 # galleries
@@ -88,7 +89,7 @@ for s, mt in ((-1, paper), (1, paper2)):
     k.span(wood2, X0, G - 0.05, s * 5, 7, G + 0.05, s * 7)
     for i in range(60): k.box(wood, X0 + 0.15 + i * 0.3, G - 0.12, s * 6, 0.08, 0.14, 2)
     k.box(wood, -2, G - 0.25, s * 5, 18, 0.3, 0.26, 0.01)
-with k.at(7, 0, 0, -PI / 2): upper(10, 3, paper)
+with k.at(7, 0, 0, -PI / 2): upper(10, 3, paper2)
 with k.at(X0 + 0.15, 0, 0, PI / 2): upper(10, 3, paper2)
 k.span(wood2, 7, G - 0.05, -7, X1, G + 0.05, 7)
 for i in range(46): k.box(wood, 8.25, G - 0.12, -6.8 + i * 0.3, 2.5, 0.14, 0.08)
@@ -105,8 +106,16 @@ for z in (-2.5, 0, 2.5): k.box(wood, -2, H - 0.08, z, 18, 0.16, 0.14)
 # end wall with shrine alcove
 with k.at(X1, 0, 0, -PI / 2):
     for s in (-1, 1):
-        with k.at(s * 4.4, 0, 0): wall(5.2, 2, paper2)
+        # plaster bays in a dark timber frame, as behind the shrine in the film
+        with k.at(s * 4.4, 0, 0):
+            k.box(plaster, 0, 1.65, -0.05, 5.2, 3.3, 0.1)
+            k.box(wood2, 0, 0.45, 0.02, 5.2, 0.9, 0.04)
+            for i in range(26): k.box(wood, -2.5 + i * 0.2, 0.45, 0.05, 0.03, 0.9, 0.02)
+            for x in (-2.6, 0, 2.6): k.box(wood, x, 1.65, 0.05, 0.2, 3.3, 0.2, 0.01)
+            for y, t in ((0.92, 0.1), (2.5, 0.2), (3.25, 0.12)): k.box(wood, 0, y, 0.05, 5.2, t, 0.16)
+            with k.at(0, 2.6, 0.03): shoji(5.0, 0.6, 40, 2, paper2, 0)
     k.box(plaster, 0, 1.7, -0.6, 3.6, 3.4, 0.1)
+    k.box(wood2, 0, 1.5, -0.54, 1.5, 2.6, 0.03)
     for s in (-1, 1):
         k.box(plaster, s * 1.8, 1.7, -0.3, 0.1, 3.4, 0.7)
         k.box(wood, s * 1.8, 1.65, 0.05, 0.2, 3.3, 0.2, 0.01)
@@ -148,19 +157,10 @@ with k.at(X1, 0, 0, -PI / 2):
         with k.at(0.45, 1.15, 0, roll=PI / 2):
             k.lathe(wood2, [(0.25, -0.3), (0.32, 0), (0.25, 0.3)], n=16)
             for y in (-0.31, 0.3): k.cyl(white, 0, y, 0, 0.26, 0.01, 16)
-for i in range(12):
-    for s in (-1, 1):
-        k.box(L('wood_light', 'dojo', tint='#b89a70'), 7 - 0.14, G + 0.7, s * (2.2 + i * 0.2), 0.02, 0.5, 0.12)
 # entrance doors
 with k.at(X0 + 0.12, 0, 0, PI / 2):
     for s in (-1, 1):
         k.blk(wood, s * 0.6, 0, 0, 1.18, 2.4, 0.08, bev=0.01)
         for j in range(3): k.box(wood2, s * 0.6, 0.45 + j * 0.75, 0.045, 0.9, 0.6, 0.02)
         k.box(gold, s * 0.12, 1.1, 0.06, 0.04, 0.2, 0.03)
-# hanging lanterns under the gallery
-for x in (-6.5, -2.5, 2.5):
-    for s in (-1, 1):
-        k.rod(black, (x, G, s * 6), (x, 2.9, s * 6), 0.01, 4)
-        k.lathe(E('lantern', '#ffcf90', 1.6), [(0.08, 2.5), (0.16, 2.6), (0.17, 2.7), (0.16, 2.8), (0.08, 2.9)], x, 0, s * 6, 10)
-        for y in (2.48, 2.9): k.cyl(black, x, y, s * 6, 0.09, 0.03, 10)
 k.export()
