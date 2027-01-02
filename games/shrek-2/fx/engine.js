@@ -50,7 +50,7 @@ export class Engine {
     for (const b of [this.sprites, this.ribbons]) { this.detach(b.mesh); b.dispose(); }
     this.chunks.dispose(); this.wrecks.dispose();
     this.build();
-    for (const e of this.emitters) { e.st = {}; e.started = false; }
+    for (const e of this.emitters) { e.st = {}; e.started = false; e.fields = []; e.carrier = null; }
   }
 
   // ------------------------------------------------------------ world
@@ -285,6 +285,15 @@ export class Engine {
     if (this.fields.size) {
       const g = this.floorAt(this.camPos[0], this.camPos[1], this.camPos[2]) ?? this.camPos[1] - 2;
       for (const f of this.fields) if (!f.update(dt, this.cam.position, this.camFwd, f.on, g)) { this.detach(f.mesh); f.dispose(); this.fields.delete(f); }
+    }
+    // cut breakable props into pieces before anything hits them, one at a time
+    if (this.view?.props && (this.prepT = (this.prepT || 0) - dt) <= 0) {
+      this.prepT = 2; const seen = this.wrecks.seen ||= new WeakSet();
+      for (const e of this.view.props.values()) {
+        if (!e.pr?.breakable || e.broken || !e.obj || seen.has(e.obj)) continue;
+        seen.add(e.obj);
+        if (this.safe('prepare', () => this.wrecks.prepare(e.obj))) { this.prepT = T.prepareGapSec; break; }
+      }
     }
     if (dt > 0) {
       const gr = this.groundFn ||= (x, y, z) => this.floorAt(x, y, z);

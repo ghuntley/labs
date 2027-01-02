@@ -1,7 +1,7 @@
 // Feel, budgets and safety limits of the effects. Times in seconds, lengths in metres.
 export const FX_TUNE = {
-  // budgets at R.q.particles = 1
-  maxSprites: 6000, maxRibbonVerts: 12000, maxChunks: 260, maxPieces: 220, maxField: 2400,
+  // budgets at R.q.particles = 1 (the rest are per tier below)
+  maxRibbonVerts: 12000, maxField: 2400,
   minBudget: 0.35,            // share of particles kept when the pool is nearly full
   maxStepSec: 0.1,            // longer frames are split
   maxCatchUpSec: 0.5,
@@ -27,7 +27,7 @@ export const FX_TUNE = {
 
   // destruction
   gravity: 14, bounce: 0.32, friction: 0.6, restSec: 7, sinkSec: 1.2, chunkRestSec: 2.5,
-  piecesPerProp: 16, maxTrisPerProp: 14000,
+  maxTrisPerProp: 14000, heavyForce: 10, heavyGrow: 1.4, heavyGlow: 0.2, prepareGapSec: 0.25,
 };
 
 // Per quality level (min low medium high ultra).
