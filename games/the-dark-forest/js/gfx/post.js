@@ -26,6 +26,7 @@ vec3 vpos(vec2 uv){ float z=linZ(texture2D(tDepth,uv).x); return vec3((uv*2.-1.)
 
 const FOG = `
       uniform mat4 uCamW; uniform vec3 uCamP,uSunD; uniform vec4 uFog,uFogSun,uFogP;
+      uniform sampler2D tRing; uniform vec4 uAir; // share of sky colour in the haze, its gain, aerial perspective, clear distance
       vec3 fogged(vec3 c, vec2 uv){
         if (uFog.a<=0.) return c;
         float d=texture2D(tDepth,uv).x;
@@ -40,6 +41,17 @@ const FOG = `
         if (sky) amt*=(1.-smoothstep(-.02,.45,rd.y));
         float sd=max(dot(rd,uSunD),0.);
         vec3 fc=uFog.rgb+uFogSun.rgb*(pow(sd,6.)*.6+pow(sd,32.)*.8);
+        if(uAir.x>0.){
+          vec3 hz=texture2D(tRing,vec2(atan(rd.z,rd.x)/6.2832,.5)).rgb*uAir.y;
+          fc=mix(fc,hz+uFogSun.rgb*pow(sd,12.)*.25,uAir.x);
+          if(!sky){
+            // clear air scatters blue first and leaves the foreground alone
+            float far=max(dist-uAir.w*3.,0.);
+            vec3 ext=exp(-far*uAir.z*vec3(.6,1.,1.7)*exp(-max(h0,0.)*.5));
+            c=c*ext+hz*(1.-ext)*.8;
+            amt*=smoothstep(0.,uAir.w*2.+1.,dist);
+          }
+        }
         return mix(c,fc,amt);
       }
 `;
@@ -263,9 +275,9 @@ export class Post {
       uFlashCol: U(new THREE.Color(1, 1, 1)),
       uCamW: U(new THREE.Matrix4()), uCamP: U(new THREE.Vector3()), uSunD: U(new THREE.Vector3(0, 1, 0)),
       uFog: U(new THREE.Vector4(0.5, 0.5, 0.5, 0)), uFogSun: U(new THREE.Vector4(0, 0, 0, 0.02)), uFogP: U(new THREE.Vector4(0, 1, 0, 0)),
-      uDof: U(new THREE.Vector2(10, 0)), uSkyK: U(new THREE.Vector2(1, 0)), uShift: U(new THREE.Vector4(0, 0, 0, 0)), uEdge: U(new THREE.Color(0.5, 0.02, 0.01)), // shift: frost, warp, flat, warmth
+      tRing: U(null), uAir: U(new THREE.Vector4()), uDof: U(new THREE.Vector2(10, 0)), uSkyK: U(new THREE.Vector2(1, 0)), uShift: U(new THREE.Vector4(0, 0, 0, 0)), uEdge: U(new THREE.Color(0.5, 0.02, 0.01)), // shift: frost, warp, flat, warmth
     };
-    for (const k of ['uCamW', 'uCamP', 'uSunD', 'uFog', 'uFogSun', 'uFogP', 'tVol']) this.lum.uniforms[k] = this.grade[k];
+    for (const k of ['uCamW', 'uCamP', 'uSunD', 'uFog', 'uFogSun', 'uFogP', 'tVol', 'tRing', 'uAir']) this.lum.uniforms[k] = this.grade[k];
     const defs = {};
     if (q.bloom) defs.BLOOM = 1; if (q.ao) defs.AO = 1; if (q.rays) defs.RAYS = 1; if (q.flare) defs.FLARE = 1; if (q.blur) defs.BLUR = 1; if (q.dof) defs.DOF = q.dof > 1 ? 14 : 8; if (this.giRT) defs.GI = 1; if (this.expRT) defs.METER = 1; if (this.volRT) defs.VOL = 1; if (this.hist) defs.TAA = 1;
     this.comp = pass(DEPTH + FOG + `

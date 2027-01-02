@@ -25,12 +25,12 @@ export function measureEnv(R) {
 // fog, vol: scale of fog and scattered light. sky: brightness of the visible sky. meter: exposure target and strength.
 // turn: how far the sun may be moved round to reach the ground people walk on.
 export const AIR = {
-  clear: { ratio: 3.8, el: 0.4, soft: 1.6, keep: 1.05, sat: 1.0, fog: 0.7, vol: 0.8, sky: 0.75, meter: [0.22, 0.75, -1, 1.5], turn: 3.2, side: 2.1 },
-  haze: { ratio: 2.6, el: 0.45, soft: 3, keep: 1.0, sat: 1.0, fog: 0.8, vol: 0.8, sky: 0.85, meter: [0.19, 0.7, -1, 1.2], turn: 3.2, side: 1.7 },
-  low: { ratio: 2.6, el: 0.27, soft: 2.2, keep: 1.0, sat: 0.9, fog: 0.75, vol: 0.8, sky: 0.8, meter: [0.16, 0.65, -1, 1.2], turn: 0.7, side: 1.2 },
-  dusk: { ratio: 1.8, el: 0.32, soft: 3, keep: 1.05, sat: 0.85, fog: 0.8, vol: 0.8, sky: 0.95, meter: [0.1, 0.6, -1, 1.1], turn: 1.2, side: 1.4 },
-  grey: { ratio: 0.8, el: 0.7, soft: 6, keep: 1.0, sat: 0.9, fog: 0.85, vol: 0.6, sky: 0.9, meter: [0.18, 0.65, -1, 1.2], turn: 0, side: 1.5 },
-  night: { ratio: 1.7, el: 0.45, soft: 2.5, keep: 1.0, sat: 0.8, fog: 0.85, vol: 0.8, sky: 1.0, meter: [0.065, 0.5, -0.8, 0.9], turn: 0, side: 1.5 },
+  clear: { ring: 0.8, aerial: 0.00035, ratio: 3.8, el: 0.4, soft: 1.6, keep: 1.05, sat: 1.0, fog: 0.7, vol: 0.8, sky: 0.75, meter: [0.22, 0.75, -1, 1.5], turn: 3.2, side: 2.1 },
+  haze: { ring: 0.35, aerial: 0.0002, ratio: 2.6, el: 0.45, soft: 3, keep: 1.0, sat: 1.0, fog: 0.8, vol: 0.8, sky: 0.85, meter: [0.19, 0.7, -1, 1.2], turn: 3.2, side: 1.7 },
+  low: { ring: 0.7, aerial: 0.0003, ratio: 2.6, el: 0.27, soft: 2.2, keep: 1.0, sat: 0.9, fog: 0.75, vol: 0.8, sky: 0.8, meter: [0.16, 0.65, -1, 1.2], turn: 0.7, side: 1.2 },
+  dusk: { ring: 0.6, aerial: 0.0003, ratio: 1.8, el: 0.32, soft: 3, keep: 1.05, sat: 0.85, fog: 0.8, vol: 0.8, sky: 0.95, meter: [0.1, 0.6, -1, 1.1], turn: 1.2, side: 1.4 },
+  grey: { ring: 0.7, aerial: 0.0003, ratio: 0.8, el: 0.7, soft: 6, keep: 1.0, sat: 0.9, fog: 0.85, vol: 0.6, sky: 0.9, meter: [0.18, 0.65, -1, 1.2], turn: 0, side: 1.5 },
+  night: { ring: 0.5, aerial: 0.0002, ratio: 1.7, el: 0.45, soft: 2.5, keep: 1.0, sat: 0.8, fog: 0.85, vol: 0.8, sky: 1.0, meter: [0.065, 0.5, -0.8, 0.9], turn: 0, side: 1.5 },
 };
 
 export function airOf(o) {

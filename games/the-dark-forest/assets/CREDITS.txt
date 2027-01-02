@@ -44,23 +44,25 @@ CC0 1.0 Universal.
 TEXTURES, SKIES AND LIGHTING
 Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
 aerial_grass_rock, aerial_rocks_02, bark_willow, beige_wall_001,
-belfast_sunset_puresky, blue_metal_plate, brown_leather, brown_mud_02,
-castle_brick_07, castle_wall_slates, castle_zavelstein_cellar, clean_asphalt,
-coast_sand_01, concrete_pavement, concrete_tile_facade, concrete_wall_008,
-dancing_hall, dikhololo_night, dirty_carpet, distressed_painted_planks,
-farm_soil, fireplace, floor_tiles_06, forest_ground_04, forest_leaves_04,
-granite_tile, grey_roof_01, hangar_interior, herringbone_parquet,
-hospital_room_2, industrial_pipe_and_valve_01,
-kloofendal_48d_partly_cloudy_puresky, kloofendal_overcast_puresky,
-knitted_fleece, large_grey_tiles, leafy_grass, lebombo, long_white_tiles,
-marble_01, metal_plate, metro_vijzelgracht, moon_dusted_01, moon_lab,
-mud_cracked_dry_03, neon_photostudio, oak_veneer_01, old_hall, pine_bark,
-polar_fleece, qwantani_moonrise_puresky, red_brick_03, rock_face,
-rock_face_03, roof_09, rough_linen, rustic_stone_wall, rusty_metal_02,
-small_cave, smooth_concrete_floor, snow_02, studio_small_09, terrazzo_tiles,
-velour_velvet, weathered_brown_planks, white_planks_clean,
-white_sandstone_blocks_02, withered_grass, wood_floor_worn, wood_table_worn,
-worn_corrugated_iron, worn_plaster_wall
+blue_metal_plate, brown_leather, brown_mud_02, castle_brick_07,
+castle_wall_slates, castle_zavelstein_cellar, clean_asphalt, coast_sand_01,
+concrete_pavement, concrete_tile_facade, concrete_wall_008, dancing_hall,
+dikhololo_night, dirty_carpet, distressed_painted_planks, farm_soil,
+fireplace, floor_tiles_06, forest_ground_04, forest_leaves_04, granite_tile,
+grey_roof_01, hangar_interior, herringbone_parquet, hospital_room_2,
+industrial_pipe_and_valve_01, industrial_sunset_02_puresky,
+kloofendal_28d_misty_puresky, kloofendal_48d_partly_cloudy_puresky,
+kloppenheim_06_puresky, knitted_fleece, large_grey_tiles, leafy_grass,
+lebombo, long_white_tiles, marble_01, metal_plate, metro_vijzelgracht,
+moon_dusted_01, moon_lab, mud_cracked_dry_03, neon_photostudio, oak_veneer_01,
+old_hall, overcast_soil_puresky, pine_bark, polar_fleece,
+qwantani_dusk_2_puresky, qwantani_moonrise_puresky, red_brick_03, rock_face,
+rock_face_03, roof_09, rough_linen, rustic_stone_wall, rustig_koppie_puresky,
+rusty_metal_02, small_cave, smooth_concrete_floor, snow_02, studio_small_09,
+sunflowers_puresky, table_mountain_2_puresky, terrazzo_tiles, velour_velvet,
+weathered_brown_planks, white_planks_clean, white_sandstone_blocks_02,
+withered_grass, wood_floor_worn, wood_table_worn, worn_corrugated_iron,
+worn_plaster_wall
 
 SCANNED FURNITURE, ROCKS AND OBJECTS
 Poly Haven, https://polyhaven.com, CC0 1.0 Universal. Simplified and

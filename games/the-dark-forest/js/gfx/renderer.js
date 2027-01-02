@@ -61,7 +61,7 @@ export class Renderer {
     this.pool = Array.from({ length: q.lights }, () => { const l = new THREE.PointLight(0xffffff, 0, 20, 1.5); this.scene.add(l); return l; });
     this.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
     this.kept = null; this.lampK = 1; this.field.set(null); if (this.env) this.scene.environment = this.envRT.texture;
-    if (this.env) { this.applyLook(this.env); this.bakeSky(); }
+    if (this.env) { this.applyLook(this.env); this.bakeSky(); this.bakeRing(); }
     this.dyn = 1; this.w = 0;
     if (this.cssW) this.resize(this.cssW, this.cssH, this.dpr);
   }
@@ -94,7 +94,7 @@ export class Renderer {
     this.scene.environmentIntensity = o.amb ?? 1;
     this.env = { o, L }; this.env.E = measureEnv(this);
     this.applyLook(this.env);
-    this.bakeSky();
+    this.bakeSky(); this.bakeRing();
     return L;
   }
 
@@ -103,7 +103,14 @@ export class Renderer {
     const u = this.sky.u, d = u.uSunDir.value, was = Math.atan2(d.z, d.x), e0 = Math.asin(Math.max(-1, Math.min(1, d.y)));
     u.uRot.value += az - was; d.set(Math.cos(az) * Math.cos(e0), Math.sin(e0), Math.sin(az) * Math.cos(e0));
     this.sunDir.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
-    if (Math.abs(az - was) > 0.01) this.bakeSky();
+    if (Math.abs(az - was) > 0.01) { this.bakeSky(); this.bakeRing(); }
+  }
+
+  bakeRing() {
+    const g = this.post.grade, A = this.air, o = this.env.o;
+    if (!A || !this.floatOK || this.env.L.mode !== 0) { g.uAir.value.set(0, 0, 0, 0); return; }
+    g.tRing.value = this.sky.ring(this.r);
+    g.uAir.value.set(o.fogSkyK ?? A.ring, g.uSkyK.value.x * 0.9, (o.aerial ?? A.aerial), o.clearD ?? 12);
   }
 
   bakeSky() { this.sky.bake(this.r, this.sky.mesh.visible && this.floatOK ? this.q.skyBake || 0 : 0); }
