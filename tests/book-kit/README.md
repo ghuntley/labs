@@ -1,5 +1,7 @@
 # book-kit
 
+**Status: not usable yet.** This kit is under construction. Do not adopt it in a game until this line says it is usable.
+
 Shared rendering kit used by the book adaptations in `games/`. Nothing here is served directly: `tools/install.mjs` copies what a game uses into that game.
 
 ```
