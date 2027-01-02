@@ -2,12 +2,26 @@
 import { chapter, scene } from '../../core/script.js';
 import { Chase } from '../../play/run.js';
 import lines from './lines/chase.js';
-import { N, PI, ask, ride, over, cuts, camAt, camOn, traffic, end, cast, face, clamp, lerp, quiet, passers } from './kit.js';
+import { N, PI, ask, over, cuts, camAt, camOn, traffic, end, cast, face, clamp, lerp, quiet, single, fr } from './kit.js';
+import { princes, chaseCam, handheld, underpass, SHOPPERS } from './street.js';
+import { forms } from './forms.js';
 
-const CARS = ['n_hatch', 'n_cab', 'n_hatch2', 'n_saloon', 'n_estate', 'n_cab'];
-const LOOK = { look: 'overcast', lookMod: { sat: 1.05, con: 1.12, sunI: 1.6, fog: 0.0035, tint: [1.03, 1.0, 0.96] } };
+const CARS = ['hatch', 'cab', 'hatch2', 'saloon', 'estate', 'hatch3', 'saloon2', 'whitevan'];
+// A bright, heavy afternoon: warm grey light, deep shadows under the canopies, the colour of coats and shopfronts pushed.
+const LOOK = { look: 'overcast', sun: [48, 235], exp: 1.05, lookMod: { aim: -3.1, sat: 1.04, con: 1.18, sunI: 1.8, sunCol: [1.0, 0.97, 0.92], env: 1.1, skyI: 1.15, skyTint: [1.0, 1.0, 0.98], fog: 0.0022, fogCol: [0.5, 0.5, 0.49],
+  tint: [1.01, 1.01, 0.97], shade: [0.95, 1.01, 1.02], high: [1.02, 1.01, 0.97], toe: 0.025, vib: 0.25 } };
+// Down in the cutting the light is colder.
+const CUT = { ...LOOK, sun: [60, 330], exp: 1.0, lookMod: { ...LOOK.lookMod, aim: -3.6, sat: 0.92, con: 1.15, sunI: 1.2, sunCol: [0.94, 0.98, 1.0], tint: [0.96, 1.02, 1.0], shade: [0.9, 1.02, 1.04], high: [0.99, 1.01, 0.99] } };
 const KIT = ['g_crates', 'g_barrier', 'g_bins', 'g_bench', 'g_stall', 'g_aboard', 'g_trolley', 'g_keg', 'cone', 'g_loot0', 'g_loot1', 'g_loot2', 'g_loot3', 'g_loot4'];
-const FOLK = ['man', 'woman', 'woman2', 'oldman', 'woman3', 'oldwoman', 'man2', 'man3'];
+const FOLK = SHOPPERS;
+// The angles the film keeps coming back to.
+const CAMS = {
+  feet: { side: 0.35, fwd: 1.5, h: 0.18, look: [0, 0.36, 0], fov: 48, shake: 0.8, dof: 0.25, rig: false },
+  face: { side: -0.2, fwd: 1.0, h: 1.45, look: [0.18, 1.42, 0.2], fov: 42, shake: 0.8, dof: 0.5 },
+  low: { side: -0.35, fwd: 1.35, h: 0.7, look: [0.1, 1.28, 0.15], fov: 52, shake: 1 },
+  flank: { side: 1.5, fwd: 1.3, h: 1.0, look: [0, 1.25, 0], fov: 50, shake: 1 },
+  back: { side: 0.5, fwd: -2.2, h: 1.5, look: [0, 1.3, 6], fov: 46, shake: 0.8 },
+};
 
 // model: [half width, half depth, can be vaulted]
 const THINGS = { g_crates: [1.2, 0.3, 1], g_barrier: [1.1, 0.25, 1], g_bins: [1.25, 0.35, 1], g_bench: [0.9, 0.3, 1], g_stall: [1.1, 0.5, 0], g_aboard: [0.35, 0.3, 0], g_trolley: [0.35, 0.45, 0], g_keg: [0.3, 0.3, 0], cone: [0.25, 0.25, 0] };
@@ -54,25 +68,40 @@ class Leg extends Chase {
   tick(dt, inp) {
     const g = this.g, left = this.R.len - this.s;
     // inserts: a second or two from another angle while the way ahead is clear
-    if (this.cut) { this.cutT -= dt; if (this.cutT <= 0) { this.cut = null; g.camN++; } }
-    else if ((this.nextCut -= dt) <= 0 && this.cuts.length && left > 30 && !this.obs.some(b => !b.done && b.s > this.s - 1 && b.s < this.s + 18)) this.insert(this.cuts.shift(), N.chaseCutSec);
+    if (this.cut) { this.cutT -= dt; if (this.cutT <= 0) { this.cut = null; g.camN++; if (this.buddy) this.buddy.want = undefined; } }
+    else if ((this.nextCut -= dt) <= 0 && this.cuts.length && left > 30 && !this.obs.some(b => !b.done && b.s > this.s - 1 && b.s < this.s + 16)) this.insert(this.cuts.shift(), N.chaseCutSec);
     super.tick(dt, this.cut ? { ...inp, altHeld: false } : inp);
   }
-  insert(c, sec) { this.cut = c; this.cutT = sec; this.nextCut = N.chaseCutEverySec; this.g.camN++; }
+  insert(c, sec) {
+    this.cut = c; this.cutT = sec; this.nextCut = N.chaseCutEverySec; this.g.camN++;
+    this.run = handheld(this.g, c.who || 'me', { ...CAMS[c.cam || 'face'], ...c });
+    // for a look from the front Spud drops back alongside
+    if (c.pair && this.buddy) { this.buddy.s = this.s - 0.9; this.buddy.off = clamp(this.off + (this.off > 0 ? -1.1 : 1.1), ...this.room(this.s)); this.buddy.want = this.buddy.off; }
+  }
+  crew(dt) { super.crew(dt); if (this.cut?.pair && this.buddy) { const b = this.buddy; b.s = this.s - 0.9; this.put(b.p, b.s, b.off); } }
   hit(ob) { if (!this.cut) super.hit(ob); }
   camera(dt) {
     const base = super.camera(dt);
-    if (!this.cut) { if (this.o.camUp) { base.pos[1] += this.o.camUp; base.fov += this.o.camFov || 0; } return base; }
-    const c = this.cut, p = c.who ? this.g.who(c.who) : this.me, a = p.ry + c.a;
-    return { pos: [p.x + Math.sin(a) * c.d, p.y + c.h + Math.sin(this.t * 14) * 0.02, p.z + Math.cos(a) * c.d], at: c.at || [p.x, p.y + c.ly, p.z], fov: c.fov || 55 };
+    const crowd = this.o.folk;
+    if (!this.cut) {
+      if (crowd) crowd.keep = null;
+      // lower and a little closer than the shared chase, so that the street towers over the runners
+      const k = this.o.camIn ?? N.chaseCamIn;
+      base.pos[0] = lerp(base.pos[0], this.me.x, k); base.pos[2] = lerp(base.pos[2], this.me.z, k);
+      base.pos[1] += this.o.camUp ?? N.chaseCamDropM; base.at[1] += 0.2; base.fov += this.o.camFov ?? N.chaseCamFovDeg;
+      return base;
+    }
+    if (crowd) crowd.keep = this.cut.who ? this.g.who(this.cut.who) : this.me;
+    return this.run(dt);
   }
 }
 
 // Everyone runs under direction for a scripted stretch.
-function sprint(g, from, to, speed = 7) {
-  const [me, spud, a, b] = cast(g, 'me', 'spud', 'guard', 'man2');
-  const put = (p, dx, dz) => { p.place([from[0] + dx, from[1] + dz, PI], 'idle').show(); p.gait = 'sprint'; return p.walk([to[0] + dx, to[1] + dz], { speed, direct: true }); };
-  put(spud, 1.2, -5); put(a, -1, 9); put(b, 1.3, 11); return put(me, 0, 0);
+// `mate` places Spud: [across, behind].
+function sprint(g, from, to, speed = 7, mate = [1.2, -5]) {
+  const [me, spud, a, b] = cast(g, 'me', 'spud', 'guard', 'man2'), d = to[1] < from[1] ? 1 : -1;
+  const put = (p, dx, dz) => { p.place([from[0] + dx, from[1] + dz * d, d > 0 ? PI : 0], 'idle').show(); p.gait = 'sprint'; return p.walk([to[0] + dx, to[1] + dz * d], { speed, direct: true }); };
+  put(spud, mate[0], mate[1]); put(a, -1, 9); put(b, 1.3, 11); return put(me, 0, 0);
 }
 // Narration over cutaways between stretches. Lines left over from the stretch before are finished first.
 function* cutaway(g, ref, cams) {
@@ -90,14 +119,15 @@ export default chapter({ id: 'chase', lines, games: { leg: Leg }, scenes: [
     *run(g) {
       // straight into the middle of it: feet hammering the slabs
       g.intensity = 1; g.grade({ rush: N.chaseRush }, 0);
-      traffic(g, { x: -2.6, z0: 150, z1: 340, dir: -1, n: 3, models: CARS });
-      passers(g, 8, [7.8, 230, 9.2, 320]);
-      sprint(g, [5, 318], [5, 200]);
-      ride(g, 'me', { a: 0.45, d: 1.9, h: 0.3, ly: 0.35, fov: 52, sway: 0.04, ahead: 0.3 });
+      traffic(g, { x: -2.6, z0: 60, z1: 300, dir: -1, n: 4, models: CARS });
+      traffic(g, { x: -6, z0: 60, z1: 300, dir: 1, n: 2, models: ['bus', 'cab'], speed: 7 });
+      sprint(g, [6.2, 150], [6.2, 300], 7, [-1.1, 1.0]);
+      const folk = princes(g, 130); folk.lane = { x: 5.8, half: 1.1 }; folk.keep = g.me;
+      chaseCam(g, 'me', { ...CAMS.feet, side: -0.45, look: [0.1, 0.36, 0] });
       g.sfx('whoosh');
       const v = g.over('open.0');
       yield N.coldFeetSec;
-      ride(g, 'me', { a: -0.5, d: 3.0, h: 1.1, ly: 1.4, fov: 58, sway: 0.04 });
+      chaseCam(g, 'me', { ...CAMS.low, side: 0.4, look: [-0.2, 1.28, 0.15], to: { fwd: 1.2 }, sec: 4 });
       yield v;
       // and back to where it started
       g.music(null); g.ungrade(0); g.grade({ vhs: 0.8 }, 0);
@@ -142,32 +172,36 @@ export default chapter({ id: 'chase', lines, games: { leg: Leg }, scenes: [
     *run(g) {
       g.intensity = 1;
       const barks = { trip: 'stumble', close: 'guardbarks', all: ['spudbarks', 'bystanders'] };
-      sprint(g, [5, 325], [5, 200]);
-      ride(g, 'me', { a: -0.35, d: 2.6, h: 1.0, ly: 1.45, fov: 55 });
+      sprint(g, [5.6, 262], [5.6, 340], 7, [0.85, 0.8]);
+      const folk = princes(g, 130); folk.lane = { x: 6, half: 1.1 }; folk.keep = g.me;
+      chaseCam(g, 'me', CAMS.face);
+      const t0 = g.time;
       yield g.over('litany1.0');
-      const z = g.me.z;
+      const z = 325 - 7 * (g.time - t0);
+      folk.lane = { x: 5, half: N.chaseLaneM }; folk.keep = null; g.me.place([5, z, PI]);
       // through the Saturday shoppers on the pavement
       yield g.play('leg', { ...RUN, goal: 'Outrun the store detectives', route: [[5, z], [5, 196]], style: 'market', pace: N.chasePace, quiet: true, weight: 0.6,
-        traffic: { off: -7.6, n: 5, models: CARS }, crowd: 14, lines: ['litany1.1-3'],
-        cuts: [{ a: 0.2, d: 1.4, h: 0.25, ly: 0.3, fov: 55 }, { who: 'spud', a: -0.4, d: 2.4, h: 1.3, ly: 1.4 }], barks });
+        traffic: { off: -7.6, n: 5, models: CARS }, crowd: 10, lines: ['litany1.1-3'], folk, firstCut: 0.3,
+        cuts: [{ cam: 'face', pair: true, side: 0, look: [0, 1.4, 0.2], fwd: 1.5, fov: 46 }, { cam: 'feet' }, { cam: 'low', who: 'spud' }], barks });
+      folk.lane = null;
 
       // up over the gardens to the castle
       const T = traffic(g, { x: -2.6, z0: 60, z1: 260, dir: -1, n: 4, models: CARS });
       sprint(g, [5, 196], [5, 100], 6.5);
       yield cutaway(g, 'castle', [
-        () => glideCam(g, [2, 8, 150], [-8, 18, 140], [-165, 58, 110], [-165, 64, 110], 44, 9),
+        () => glideCam(g, [4, 5, 160], [-6, 12, 146], [-165, 52, 110], [-165, 58, 112], 34, 9),
       ]);
       T.remove();
 
       // off the kerb and down the roadworks in the near lane
       g.me.place([-3.2, 190, PI]); g.sfx('horn', 0.7);
-      yield g.play('leg', { ...RUN, goal: 'Take to the road', route: [[-3.2, 190], [-3.2, 74], [3.5, 63]], style: 'road', width: 2.6, pace: N.chaseRoadPace, crowd: false, camUp: -0.35, camFov: 4,
-        traffic: { road: [[-8.2, 40], [-8.2, 230]], n: 8, speed: 12, models: CARS }, lines: ['mid', 'litany2.0-1'],
-        cuts: [{ who: 'guard', a: 0.3, d: 3, h: 1.1, ly: 1.4 }, { a: 1.3, d: 3.5, h: 0.8, ly: 1.2 }], barks });
+      yield g.play('leg', { ...RUN, goal: 'Take to the road', route: [[-3.2, 190], [-3.2, 74], [3.5, 63]], style: 'road', width: 2.6, pace: N.chaseRoadPace, crowd: false, camUp: -0.4, camFov: 0,
+        traffic: { road: [[-8.2, 40], [-8.2, 230]], n: 8, speed: 12, models: CARS }, lines: ['mid', 'litany2.0-1'], firstCut: 0.3,
+        cuts: [{ cam: 'low', who: 'spud', side: 0.6 }, { cam: 'face', who: 'guard', fwd: 1.6, look: [0, 1.4, 0.2] }, { cam: 'flank', side: -1.4 }], barks });
       sprint(g, [5, 110], [5, 62], 6);
       yield cutaway(g, 'litany2.2-3', [
-        () => glideCam(g, [-6, 14, 120], [-10, 18, 112], [60, 22, 150], [60, 24, 170], 45, 7),
-        () => { sprint(g, [5, 96], [5, 60], 6); g.who('spud').place([6.2, 95.5, PI]); g.who('spud').walk([6.2, 59.5], { speed: 6, direct: true }); return g.cam({ mode: 'fn', fn: () => ({ pos: [5.6, 1.5, g.me.z - 3.6], at: [5.6, 1.4, g.me.z], fov: 50 }) }); },
+        () => glideCam(g, [-11, 9, 150], [-12, 12, 140], [12, 9, 112], [12, 10, 104], 42, 7),
+        () => { sprint(g, [6.5, 96], [6.5, 60], 6, [-1.1, 0.6]); folk.lane = { x: 6, half: 1.4 }; folk.keep = g.me; return chaseCam(g, 'me', { side: -0.4, fwd: 2.6, h: 1.3, look: [0.5, 1.35, 0], fov: 40 }); },
       ]);
       g.who('spud').run([8.5, 58]); g.me.run([8.3, 60]); yield 0.5;
     } }),
@@ -178,78 +212,93 @@ export default chapter({ id: 'chase', lines, games: { leg: Leg }, scenes: [
     *run(g) {
       const [spud, a, b] = cast(g, 'spud', 'guard', 'man2');
       const T1 = traffic(g, { x: -2.6, z0: -10, z1: 200, dir: -1, n: 4 }), T2 = traffic(g, { x: -6, z0: -10, z1: 200, dir: 1, n: 4, models: CARS.slice().reverse() });
+      const folk = princes(g, 90, { clear: [[8.5, 60, 4.5], [6.5, 63, 4]] }); folk.lane = { x: 5.8, half: 1.7, z0: 55, z1: 95 };
+      underpass(g, -90, -62);
       g.sfx('breath');
-      yield over(g, 'breather.0-2', camAt([6.6, 1.5, 58.6], [9.8, 1.3, 60], 42, { to: [7.3, 1.5, 59], dur: 8 }), { on: { 2: () => spud.pose('idle') } });
+      yield over(g, 'breather.0-2', camAt([6.9, 1.45, 58.9], [9.8, 1.4, 60.05], 40, { to: [7.5, 1.45, 59.2], dur: 8, dof: 0.6, handheld: 0.3, rig: { on: [g.me, spud], key: 1.2, fill: 1.3 } }), { on: { 2: () => spud.pose('idle') } });
       a.place([5, 82, PI]).show(); b.place([6.5, 84, PI]).show(); g.me.pose('idle'); g.sfx('sting');
-      g.shot([6.5, 1.6, 62], [5.5, 1.5, 82], { fov: 22 }); a.run([5, 70]); b.run([6.5, 72]);
+      folk.keep = a; g.shot([6.5, 1.6, 62], [5.5, 1.5, 82], { fov: 22, dof: 0.8, focus: a, handheld: 0.6 }); a.run([5, 70]); b.run([6.5, 72]);
       yield g.say('breather.3', { cam: false });
-      g.me.place([8.2, 59.5, 0.3]); spud.place([8.4, 60.8, 0.6]);
-      g.cam(camOn(g, spud, { a: -1.6, d: 1.8 })); yield g.say('breather.4', { cam: false });
-      a.halt(); b.halt(); face(g.me, spud);
-      g.frame([g.me, spud], 'two', { side: 1.5 });
+      g.me.place([8.4, 59.4, 0.3]); spud.place([8.0, 60.7, 0.6]);
+      folk.keep = null; a.halt(); b.halt(); face(g.me, spud);
+      g.cam(fr(spud, 'mcu', undefined, { abs: -0.45, fixed: true, handheld: 0.5, rig: { key: 1.2, fill: 1.3 } })); yield g.say('breather.4', { cam: false });
+      g.frame([g.me, spud], 'two', { abs: -1.5, handheld: 0.4, rig: { key: 1.2, fill: 1.3 } });
       const i = yield ask(g, 'Which way?', 'choice', 'ABC', { limit: N.choiceSec, cam: false });
       g.music('chase'); g.intensity = 1;
       yield g.say('go', { cam: false });
       const barks = { trip: 'stumble', close: 'guardbarks', all: ['archbarks', 'spudbarks'] };
-      g.me.place([5.5, 58, PI]);
+      g.me.place([5.5, 58, PI]); folk.clear = []; folk.lane = { x: 5.2, half: N.chaseLaneM };
       yield g.play('leg', { ...RUN, goal: i === 0 ? 'Make for the steps' : i === 1 ? 'Lose them under the bridge' : 'Jog for your life', route: [[5.5, 58], [5, -8], [4, -20], [1.9, -32], [1, -44], [1, -60]],
-        style: 'alley', pace: N.chasePace, lead: i === 2 ? 9 : N.chaseLeadM, crowd: 8, quiet: true, weight: 0.6, lines: 'litany3',
-        cuts: [{ a: -0.3, d: 2.8, h: 0.9, ly: 1.4 }], barks });
+        style: 'alley', pace: N.chasePace, lead: i === 2 ? 9 : N.chaseLeadM, crowd: 8, quiet: true, weight: 0.6, lines: 'litany3', folk, firstCut: 0.3,
+        cuts: [{ cam: 'low', pair: true }], barks });
       T1.remove(); T2.remove();
 
       // waiting in the dark of the tunnel
       yield cutaway(g, 'litany4.0', [
-        () => { sprint(g, [1, -50], [1, -100], 4); return glideCam(g, [1.5, 1.2, -96], [1.2, 2.2, -94], [1, 2.2, -60], [1, 1.5, -70], 40, 8); },
+        () => { sprint(g, [1.6, -78], [1.6, -130], 3.5, [-1.3, -1.2]); return glideCam(g, [1.3, 1.4, -69], [1.2, 1.5, -74], [1, 3.2, -95], [1, 3.0, -95], 46, 8); },
       ]);
 
       // the last dash through the tunnel
       g.me.place([1, -38, PI]);
       yield g.play('leg', { ...RUN, goal: 'Make for the daylight', route: [[1, -38], [1, -96], [0.3, -104]], style: 'tunnel', pace: N.chasePace + 0.05, lead: 10, crowd: false, firstCut: 3,
-        lines: 'litany4.1', cuts: [{ a: 0.1, d: 1.6, h: 0.3, ly: 0.4, fov: 62 }], barks });
-      if (g.voice || g.voiceQ.length) { sprint(g, [1, -80], [1, -130], 5); ride(g, 'me', { a: 0.2, d: 3, h: 1.2, ly: 1.4, fov: 55 }); yield quiet(g, N.chaseCarrySec); }
+        lines: 'litany4.1', cuts: [{ cam: 'feet', side: 0.2 }], barks, camUp: -0.3, camFov: -6 });
+      if (g.voice || g.voiceQ.length) { sprint(g, [1, -80], [1, -130], 5, [-1.1, 0.8]); chaseCam(g, 'me', { ...CAMS.low, fwd: 2.2, rig: { key: 0.5, fill: 0.6 } }); yield quiet(g, N.chaseCarrySec); }
     } }),
 
-  scene({ id: 'bonnet', title: 'Horizontal', place: 'Calton Road', set: 'princes', ...LOOK, music: 'chase', amb: 'street', card: false,
+  scene({ id: 'bonnet', title: 'Horizontal', place: 'Calton Road', set: 'princes', ...CUT, music: 'chase', amb: 'street', card: false,
     me: ['renton', [1, -96, PI]], cast: { spud: ['spud', [2, -100, PI]], ...crew, driver: ['man', [8, -111.5, -PI / 2], 'angry', { hidden: true }] },
-    props: { car: ['n_hatch', [30, -110, -PI / 2]] },
+    props: { car: ['n_motor', [24, -111, -PI / 2]] },
     *run(g) {
       const [spud, a, b, driver] = cast(g, 'spud', 'guard', 'man2', 'driver'), car = g.props.car, me = g.me;
+      forms(g);
       // out of the tunnel mouth, seen from across the junction
-      sprint(g, [1, -88], [0.5, -130]);
-      g.shot([-1.5, 1.1, -113], [1, 1.8, -95], { fov: 34, to: [-1.2, 1.2, -112], dur: 3 });
+      sprint(g, [1, -88], [0.5, -130], 7, [-1.2, -3]);
+      g.shot([-1.2, 1.0, -113], [1, 2.0, -95], { fov: 32, to: [-1.0, 1.1, -112], dur: 3, dof: 0.3, handheld: 0.4 });
       yield 1.6;
       g.over('car', { now: true }); g.sfx('horn'); g.sfx('brakes');
-      g.shot([6, 1.3, -104.5], [1, 1.0, -110], { fov: 50 });
-      me.place([0.8, -106.5, PI]); me.walk([0.6, -110], { speed: 6, direct: true });
-      spud.place([-1.5, -112, PI]); spud.walk([-3, -122], { speed: 6, direct: true });
-      a.place([0, -92, PI]); b.place([2, -90, PI]);
-      car.x = 14; car.v = 14; g.slowmo(0.45, 1.2);
-      yield g.glide(car, { x: 2.6, z: -110 }, 0.75, { ease: 'out' }); car.v = 0;
+      // the car slews to a stop across the junction, its nose toward the long wall
+      const X = -5, Z = -110.6, RY = -0.68, fx = Math.sin(RY), fz = Math.cos(RY);
+      const at = (f, s = 0, y) => y === undefined ? [X + fx * f + fz * s, Z + fz * f - fx * s] : [X + fx * f + fz * s, y, Z + fz * f - fx * s];
+      me.place([...at(2.8, 2.4), RY + PI + 1.3]); me.walk(at(2.3, 0.2), { speed: 5, direct: true });
+      spud.place([...at(3, -4), PI]); spud.walk([-4, -120], { speed: 6, direct: true });
+      a.place([0.5, -100, PI]); b.place([2, -98, PI]);
+      a.walk([-1, -106], { speed: 4, direct: true }); b.walk([1.5, -105], { speed: 4, direct: true });
+      // low and close, the car bearing down behind him
+      g.shot(at(4.2, -0.9, 1.05), at(1.5, 0.6, 1.15), { fov: 52, dof: 0.3, roll: 0.07, handheld: 0.8 });
+      car.x = X + 10; car.z = Z - 0.8; car.ry = -PI / 2; car.v = 14; g.slowmo(0.45, 1.2);
+      yield g.glide(car, { x: X, z: Z, ry: RY }, 0.75, { ease: 'out' }); car.v = 0;
       // impact
       g.sfx('thud'); g.sfx('bump'); g.shake(0.7); g.hitstop(120); g.music(null);
-      me.halt(); me.b.free = true; me.place([1.3, 0.7, -110, -PI / 2], 'recline');
-      for (let i = 0; i < 5; i++) { const p = g.prop(`g_loot${i}`, [0.5, 1.2, -110, i], { s: 1.3 }); g.glide(p, { x: -0.6 - g.rand() * 1.5, y: 0.02, z: -113 + i * 0.5 }, 0.6, { arc: 0.6 }); }
-      g.shot([-1.6, 1.9, -111.6], [1.5, 1.3, -110], { fov: 45 });
+      g.tween(0.5, u => { car.rx = Math.sin(u * PI) * 0.035; });
+      const [hx, hz] = at(2.08, 0.05);
+      me.halt(); me.b.free = true; me.place([hx, 0.76, hz, RY + PI], 'bonnet'); me.form = 'bonnet'; me.formK = 1;
+      a.halt(); b.halt();
+      for (let i = 0; i < 5; i++) { const p = g.prop(`g_loot${i}`, at(2.2, 0, 1.2).concat(i), { s: 1.3 }), [lx, lz] = at(2.6 + g.rand() * 1.2, -1.2 - i * 0.35); g.glide(p, { x: lx, y: 0.02, z: lz }, 0.6, { arc: 0.6 }); }
+      g.burst('dust', at(0, 0, 0.2), 10, 1);
+      g.shot(at(3.4, -2.0, 1.5), at(1.5, 0, 1.0), { fov: 48, dof: 0.4, roll: -0.05, handheld: 0.6 });
       yield 1.0;
-      driver.place([3.0, -111.4, -PI / 2 - 0.4], 'angry').show(); g.sfx('slam'); driver.face(me, true);
-      g.shot([0.6, 1.7, -112.2], [3.0, 1.55, -111.4], { fov: 38 });
+      me.formK = 0;
+      driver.place([...at(0.1, -1.35), RY], 'angry').show(); g.sfx('slam'); driver.face(me, true);
+      g.cam(single(g, driver, { a: -0.2, d: 1.6, h: -0.25, size: 0.9, dof: 0.6, handheld: 0.5 }));
       yield g.say('driver', { cam: false });
-      const grin = camAt([-0.3, 1.75, -110.6], [1.6, 1.55, -110], 38, { dof: 0.7 });
-      g.cam(grin); me.mood('amused');
+      // seen through the windscreen, from where the driver sat
+      const eye = at(0.35, 0.05, 1.22);
+      const grin = single(g, me, { from: eye, size: 0.72, drop: 0.16, dof: 0.45, push: 0.03, hide: ['driver', 'guard', 'man2', 'spud'], handheld: 0.25, rig: { key: 0.8, rim: 1.2 } });
+      g.cam(grin); me.mood('amused'); me.look(eye);
       yield ask(g, 'Anything to say?', 'grin', 'ABC', { cam: false, limit: N.choiceSec });
-      me.mood('joy');
+      me.mood('joy'); me.react('laugh'); me.formK = 1;
       yield 0.3;
       yield g.freeze('RENTON', 'Unemployed. Horizontal.', { say: 'freeze' });
-      g.music('title');
-      spud.place([-2.5, -118, 0.4]); spud.act('wave', 1.2);
-      a.place([0.5, -99, PI], 'idle'); b.place([2, -97, PI], 'idle');
-      yield over(g, 'after.0', camAt([0, 1.5, -112], [-2.5, 1.5, -118], 35));
-      g.shot([-1.0, 2.0, -108.6], [1.6, 1.4, -110], { fov: 40, to: [-2.6, 2.6, -107.5], dur: 7 });
+      g.music('title'); me.look(null); me.formK = 0;
+      spud.place([-2.5, -118, -0.9]); spud.face(me, true); spud.act('wave', 1.2);
+      a.place([0.5, -104, PI], 'idle'); b.place([2, -102.5, PI], 'idle'); a.face(me, true); b.face(me, true);
+      yield over(g, 'after.0', single(g, spud, { a: 0.2, d: 2.6, size: 1.2, dof: 0.6, handheld: 0.5 }));
+      g.cam(single(g, me, { a: 0.6, d: 2.2, h: 0.35, size: 1.5, drop: 0.2, dof: 0.4, push: -0.2, dur: 7 }));
       yield g.say('after.1', { cam: false });
-      me.b.free = false; me.place([-0.4, -110.5, PI], 'idle'); g.sfx('land');
-      me.gait = 'sprint'; me.walk([-3, -138], { speed: 6.5, direct: true }); spud.gait = 'sprint'; spud.walk([-2, -139], { speed: 5.5, direct: true });
-      a.walk([0, -125], { speed: 5, direct: true }); b.walk([1.5, -124], { speed: 5, direct: true });
-      g.shot([4, 3.5, -104], [-2, 1, -125], { fov: 45, to: [3, 6, -106], dur: 7, dof: 0 });
+      me.form = null; me.b.free = false; me.place([...at(2.6, -1.0), PI], 'idle'); g.sfx('land');
+      me.gait = 'sprint'; me.walk([[-2.5, -115], [-2, -138]], { speed: 6.5 }); spud.gait = 'sprint'; spud.walk([[-1, -120], [-1, -139]], { speed: 5.5 });
+      a.walk([[-1, -110], [0, -125]], { speed: 5 }); b.walk([[1, -110], [1.5, -124]], { speed: 5 });
+      g.shot([3.5, 2.6, -106.5], [-3, 1, -116], { fov: 45, to: [2.5, 5.5, -109], atTo: [-1, 1, -126], dur: 7, dof: 0 });
       yield g.say('after.2', { cam: false });
       yield end(g, 0.6);
     } }),

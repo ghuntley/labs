@@ -11,6 +11,7 @@ const DOWN = { upperArmL: [0, -0.1, -1.3], foreArmL: [0, -0.25, 0] };
 
 // Each returns { full, reach, y, lie, roll, over, level, body } from time t and k.
 // `level` gives reach targets upright in the body's frame whatever the lean of the chest; `body` gives wrists in metres from the feet.
+// `own` keeps the head as posed, for bodies pitched too far for the shared gaze; `p.turn` says which way they look.
 // `p.on(bone, offset)` finds a point on the person named in `person.formOn`, for `body` targets; `p.head` is their own head.
 export const FORMS = {
   // ---- down the pan. k: 0 kneeling over the bowl, 1 head and shoulders inside.
@@ -150,6 +151,10 @@ export const FORMS = {
   weigh(t) { return { level: true, over: { spine: [0.15, 0, 0], head: [0.3, 0, 0] }, reach: both([[0.09, -0.02 + S(t * 2) * 0.005, 0.36], [1, -1, 0], [-0.3, 0.5, 1], [-0.5, 0.8, -0.2], 0.6]) }; },
   // ---- sprawled on the back, limbs flung out
   sprawl() { return { y: 0.13, lie: -H, full: { thighL: [-0.1, 0, 0.25], shinL: [0.3, 0, 0], thighR: [-0.5, 0, -0.2], shinR: [0.9, 0, 0], head: [0.1, 0.4, 0] }, reach: { L: [[0.6, 0.25, 0], [0.3, -1, 0], [1, 0.4, 0], [0, 0, 1], 0.4], R: [[-0.55, -0.15, 0.02], [-0.3, -1, 0], [-1, -0.3, 0], [0, 0, 1], 0.4] } }; },
+  // ---- thrown across a car bonnet and propped up on both hands, facing the windscreen. The origin is under the hips at the height of the bonnet.
+  bonnet(t, k, p) { const a = S(t * 9) * 0.025 * (0.3 + k); return { y: 0.14, body: true, own: true, full: { hips: [1.2, 0, 0.05], spine: [-0.1 + a, 0, 0], chest: [-0.2 + a, 0.05, -0.05], neck: [-0.4, (p.turn || 0) * 0.4, 0], head: [-0.4 - a, (p.turn || 0) * 0.6, 0.08],
+    thighL: [-1.05, 0, 0.22], shinL: [0.3, 0, 0], footL: [0.4, 0, 0], thighR: [-0.95, 0, -0.2], shinR: [0.5, 0, 0], footR: [0.4, 0, 0] },
+    reach: both([[0.34, 0.1, 0.62], [0.8, 0.1, -1], [0.1, -0.2, 1], [0, -1, 0], 0.25]) }; },
   // ---- lying back with hands behind the head
   lounge(t, k, p) { return { y: 0.13, lie: -H, full: { thighL: [-0.6, 0, 0.1], shinL: [1.1, 0, 0], thighR: [-0.05, 0, -0.08], shinR: [0.1, 0, 0], head: [0.2, p.turn || 0, 0], chest: [0.08, 0, 0] }, reach: both([[0.1, 0.36, -0.08], [1, 0.3, 0.2], [-1, 0.2, -0.2], [0, 0, 1], 0.4]) }; },
 };
@@ -181,7 +186,7 @@ export function forms(g) {
           const on = other?.bonePos ? (bone, [x, y, z] = [0, 0, 0]) => { other.bonePos(bone, w); const a = other.root.rotation.y, ca = Math.cos(a), sa = Math.sin(a); w.x += x * ca + z * sa; w.y += y; w.z += z * ca - x * sa; f.root.updateMatrixWorld(); return f.body.worldToLocal(w).toArray(); } : null;
           const head = f.body.worldToLocal(f.bonePos('head', w)).toArray();
           const d = F(f.time, p.formK || 0, { talk, turn: st.turn, still: p.formStill, on, head, t: g.time });
-          st.mode = d.body ? 'body' : d.level ? 'level' : null;
+          st.mode = d.body ? 'body' : d.level ? 'level' : null; st.own = !!d.own;
           if (d.full) {
             if (st.name !== name || f.def !== st.def) { f.snapshot(st.name === null && f.fade >= 1 && f.time > 0 && !st.fresh ? 0.25 : 0); st.def = { base: 'idle' }; }
             Object.assign(st.def, { full: d.full, reach: d.reach, y: d.y, lie: d.lie || 0, roll: d.roll || 0 });
@@ -193,7 +198,7 @@ export function forms(g) {
           }
         } else if (st.name) release(f, st, p);
         const lie = st.def?.lie || 0, roll = st.def?.roll || 0;
-        if (lie) { f.look = null; f.lookW = 0; }
+        if (lie || st.name && st.own) { f.look = null; f.lookW = 0; }
         base(dt);
         if (lie || st.lie) {
           const u = f.fade < 1 ? Math.min(1, dt * 10) : 1; st.lie = lerp(st.lie, lie, u); st.roll = lerp(st.roll, roll, u);
