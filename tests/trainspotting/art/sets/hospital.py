@@ -156,7 +156,7 @@ def build():
     for z, lab in ((3, 'OUTPATIENTS'), (11.5, 'PORTERS')):
         with C.on('e', z): swingdoors(s, 1.6, '#7a9a8a', lab)
     with C.on('w', 4.5): seats(s, 4); pinboard(s, 0, 1.75, 1.6, .8, 3)
-    with C.on('e', 7.2): seats(s, 3, '#a85a30'); poster(s, -.5, 1.75, .45, .65, 2, 'WASH\nHANDS', ('#f0f0f0', '#1c4a8a', '#c02020')); poster(s, .5, 1.75, .45, .65, 5, 'FLU\nJABS', ('#f0f0f0', '#c02020', '#202020'))
+    with C.on('e', 7.2): seats(s, 3, '#a85a30'); bill(s, 'health', -.45, 1.75, .7); bill(s, 'nosmoking', .45, 1.75, .4)
     with C.on('w', -4.2): extinguisher(s, 0); board(s, 'FIRE POINT', 0, 1.5, .4, .14, '#b01818', '#ffffff')
     with s.at(-1.05, 0, 12.8): trolley(s, None)
     s.prop('wheelchair', 1.0, 0, 13.8, -.3)
@@ -185,7 +185,7 @@ def build():
     with s.at(6.9, 0, -4, ry=W_): armchair_(s, ('vinyl', '#5a7a8a'))
     for x in (3.3, 5.8): panel_light(s, x, -4, H, 1.2, .6, .9, 8, light=x > 4)
     with Wd.on('w', -7): clock(s, 0, 2.2, .18)
-    with Wd.on('w', -1): pinboard(s, 0, 1.6, 1.0, .7, 8)
+    with Wd.on('w', -1): frame_pic(s, 0, 1.7, 1.0, None, 'glen')
 
     anc(s, 'start', 0, 14, N); anc(s, 'door', 0, 14.8, S_); anc(s, 'bay', 0, -11.6, N); anc(s, 'bed', 0, -13.15, S_)
     anc(s, 'side', 1.0, -12.9, W_); anc(s, 'side2', -1.0, -12.9, E); anc(s, 'foot', 0, -11.4, N); anc(s, 'head', .8, -14.3, -2.2)

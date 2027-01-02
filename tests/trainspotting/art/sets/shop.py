@@ -12,7 +12,7 @@ def cover(m, x, y, z, w, h, r, lean=.2):
         m.m('matte', a); m.box(-w / 2, 0, -.03, w / 2, h, 0, skip='bd')
         k = r.random()
         if k < .6:
-            m.m('paintings'); m.card(0, h * .08, .002, w * .84, h * .62, artrect(r.choice((0, 1, 2, 3, 9, 10, 11, 12, 13, 14, 15))))
+            art(m, r.choice(('castle', 'railway', 'football', 'spy', 'action', 'film2', 'abstract', 'flowers', 'glen', 'stag', 'london', 'sunset', 'harbour', 'team')), 0, h * .39, w * .84, h * .62, .002)
         else:
             m.m('matte', b); disc(m, w * .1, h * .38, .002, w * .22, 10); Q(m, -w * .4, h * .12, w * .4, h * .2, .002)
         m.m('matte', b if k >= .6 else '#f4f0e4'); Q(m, -w * .4, h * .8, w * .4, h * .9, .002); Q(m, -w * .3, h * .74, w * .2, h * .77, .002)
@@ -120,8 +120,8 @@ def build():
     for x in (-3.3, 3.3):
         with rm.on('s', x):
             for i in range(3):
-                with s.at(-1 + i, 0, -.1, ry=PI): poster(s, 0, 1.5, .7, 1.0, i + int(x * 3), ('SALE', '3 FOR 2', 'NEW')[i])
-            poster(s, .6 if x > 0 else -.6, 1.6, .6, .85, 9, 'HALF\nPRICE', ('#f0c020', '#c01818', '#202020'), z=-.12)
+                with s.at(-1 + i, 0, -.13, ry=PI): art(s, ('castle', 'sale', 'band')[i] if x < 0 else ('football', 'sale', 'film2')[i], 0, 1.6, .8)
+            art(s, 'sale', .6 if x > 0 else -.6, 1.7, .9, None, -.12)
     # gondolas
     gondola(s, -3, -5.2, 2.6, ('books', 'books'), ('books', 'face'), r, 'BOOKS')
     gondola(s, 0, -5.2, 2.6, ('tapes', 'mags'), ('goods', 'goods'), r, 'MUSIC & TAPES')

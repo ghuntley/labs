@@ -2,27 +2,12 @@
 from _south import *
 
 
-def rocker_poster(s, x, y):
-    """An invented gig poster: a wiry figure against a pale ground."""
-    with fine(s, 0), s.at(x, y, .006, rz=.03):
-        w, h = .62, .9
-        s.m('matte', '#b8b4a8'); Q(s, -w / 2, -h / 2, w / 2, h / 2)
-        s.m('matte', '#3a3c40'); Q(s, -w / 2 + .03, -h / 2 + .16, w / 2 - .03, h / 2 - .03, .002)
-        s.m('matte', '#8a8c8c'); disc(s, .05, .12, .003, .2, 16)
-        s.m('matte', '#141416'); e = .005
-        disc(s, .02, .2, e, .065, 12)
-        s.face([(-.1, -.29, e), (.1, -.29, e), (.07, -.05, e), (.13, .1, e), (-.1, .12, e), (-.08, -.05, e)], (0, 0, 1))
-        s.face([(.1, .08, e), (.13, .04, e), (.26, .3, e), (.23, .32, e)], (0, 0, 1)); s.face([(-.09, .1, e), (-.1, .05, e), (-.25, -.08, e), (-.23, -.04, e)], (0, 0, 1))
-        s.face([(.2, -.29, e), (.215, -.29, e), (.1, .17, e), (.09, .17, e)], (0, 0, 1))
-        text(s, 'LIVE WIRE', 0, -.36, e, .07, w * .9, 'matte', '#141416', bold=.04)
-
-
 def build():
     Wd, D, H = 5.4, 6.4, 2.7; r = random.Random(8)
     wall_ = ('woodchip', '#8e8068')
     s, rm = box_room('tommyruin', Wd, D, H, {'n': wall_, 's': ('peeling', (1.1, 1.0, .85)), 'e': wall_, 'w': ('woodchip', '#867a64')}, ('carpet', tone('carpet', '#5a4c3c', .7)),
                      [W('n', .3, 2.6, 1.3, 1.0), Dr('s', .6, .86, 2.04, '#6a5a48', 'wood'), Gap('e', 1.9, .9, 2.05, walk=False), W('e', -1.2, .9, 1.9, .2)],
-                     'street', 1.0, 61, ('plaster', '#8a806c'), 1.3, 6, dict(cols=3, rows=2, frame='#b8b0a0'), skirt='#5a4c3c', meta=dict(viewY=-14, sun=[24, 200]))
+                     'street', 1.0, 61, ('plaster', '#8a806c'), 1.3, 6, dict(cols=3, rows=2, frame='#b8b0a0'), skirt='#5a4c3c', meta=dict(viewY=-14, sun=[24, 200], street=0))
     s.meta['vb'] = [[-2.7, 0, -3.2], [4.3, H, 3.2]]
     # grime
     for k, L in (('n', Wd), ('s', Wd), ('e', D), ('w', D)):
@@ -32,10 +17,10 @@ def build():
             if k == 'e' and (c > 1.2 or -1.9 < c < -.5): continue
             if k == 's' and 0 < c < 1.2: continue
             with rm.on(k, c):
-                kind = r.choice(('damp', 'damp', 'damp', 'crack', 'scuff', 'drip', 'soot'))
+                kind = r.choice(('stain', 'damp', 'mould', 'crack', 'scuff', 'drip', 'smear'))
                 decal(s, kind, 0, r.uniform(.5, 2.0) if kind != 'drip' else 2.0, r.uniform(.7, 1.3), None, r.uniform(.5, .9))
-    for i in range(10): stain(s, r.choice(('damp', 'mud', 'oil', 'scuff')), r.uniform(-2.2, 2.2), r.uniform(-2.6, 2.6), r.uniform(.6, 1.4), None, .6)
-    for i in range(4): cstain(s, 'damp', r.uniform(-1.8, 1.8), H, r.uniform(-2, 2), 1.4, None, .7)
+    for i in range(10): stain(s, r.choice(('spill', 'stain', 'litter', 'damp', 'spill')), r.uniform(-2.2, 2.2), r.uniform(-2.6, 2.6), r.uniform(.6, 1.4), None, .6)
+    for i in range(4): cstain(s, 'stain', r.uniform(-1.8, 1.8), H, r.uniform(-2, 2), 1.4, None, .7)
     # pale ghosts of things sold
     with rm.on('w', -.6): s.m('woodchip', '#a09278'); Q(s, -.4, 1.2, .4, 1.8, .003)
     with rm.on('s', -1.4): s.m('woodchip', '#9a8c72'); Q(s, -.6, .2, .6, 1.9, .003)
@@ -74,7 +59,7 @@ def build():
         s.m('matte', '#e8e4d8')
         with s.at(.25, .503, -.08, ry=.3): F(s, -.11, -.055, .11, .055); s.m('matte', '#1c4a8a'); F(s, -.1, -.045, -.04, -.025, .002)
     # poster on the west wall and the kitchenette beyond the gap
-    with rm.on('w', 1.0): rocker_poster(s, 0, 1.55)
+    with rm.on('w', 1.0): bill(s, 'rocker', 0, 1.55, .95, .03)
     with rm.on('w', 2.4):
         s.m('metal', '#444444')
         for x in (-.3, .3): s.box(x - .01, 1.3, 0, x + .01, 1.5, .2, bev=-1)
@@ -121,4 +106,5 @@ def build():
     anc(s, 'bed', .55, -2.55, E); anc(s, 'table', -1.7, -.2, W_); anc(s, 'sink', 2.2, 1.9, E); anc(s, 'window', .4, -1.6, N); anc(s, 'ball', .3, -.9, 0)
     anc(s, 'kick', -.2, 1.2, W_); anc(s, 'floor', .2, -1.2, 1.2)
     ringa(s, 's', 6, 0, .6, 1.1)
+    age(s, 1.0, 3); wash(s, (2.1, .9, -2.6), '#ffb060', 3, .4)
     return done(s, ('wall', 'kitten', 'table', 'sink'))
