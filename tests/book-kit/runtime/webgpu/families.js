@@ -1,19 +1,32 @@
 // Built-in gpu material families.
+import * as THREE from '../three.gpu.js';
+import { uniform, vec3 } from '../tsl.js';
 import { defineFamily, defineFallback } from './lighting.js';
 import { FALLBACKS } from './fallback/families.js';
 import { surfaceBackend } from './fallback/surface.js';
 import { lit } from './material.js';
-import { rgb } from './shared/desc.js';
+import { rgb } from '../core/descriptors.js';
+
+function unlit(p, engine, emissive) {
+  const base = new THREE.Color().setRGB(...rgb(p.emissive ?? p.color ?? [1, 1, 1])); let gain = emissive ? p.intensity ?? p.emissiveIntensity ?? 4 : p.intensity ?? 1;
+  const g = uniform(new THREE.Vector3(base.r, base.g, base.b).multiplyScalar(gain));
+  const m = lit(engine, { map: p.map || null, color: [1, 1, 1], transparent: !!p.transparent || (p.opacity ?? 1) < 1, opacity: p.opacity ?? 1, side: p.side ?? (p.double ? THREE.DoubleSide : THREE.FrontSide),
+    vertexColors: !!p.vertexColors, depthWrite: p.depthWrite ?? true, alphaTest: p.alphaTest || 0, ...(p.blending !== undefined ? { blending: p.blending } : {}) },
+  { unlit: true, fog: p.fog !== false, castShadow: p.castShadow, uniforms: { _gain: g }, surface(s) { s.albedo = vec3(s.albedo).mul(g); } });
+  if (emissive) m.userData.emit = p.emit === false ? [0, 0, 0] : [base.r * gain * 0.5, base.g * gain * 0.5, base.b * gain * 0.5];
+  const kit = m.userData.kit, set = kit.set, get = kit.get;
+  kit.set = (n, v) => {
+    if (n === 'color' || n === 'emissive') base.setRGB(...rgb(v)); else if (n === 'intensity' || n === 'emissiveIntensity') gain = v; else return set(n, v);
+    g.value.set(base.r, base.g, base.b).multiplyScalar(gain); return kit;
+  };
+  kit.get = n => (n === 'intensity' ? gain : get(n));
+  return m;
+}
 
 export function registerFamilies(owner) {
   for (const [n, f] of Object.entries(FALLBACKS)) defineFallback(n, f);
   owner.impl.surfaceBackend = surfaceBackend;
   defineFamily('standard', (p, e) => lit(e, p));
-  defineFamily('unlit', (p, e) => { const k = p.intensity ?? 1, c = rgb(p.color).map(x => x * k); return lit(e, { ...p, color: c }, { unlit: true, fog: p.fog !== false, castShadow: !!p.castShadow }); });
-  defineFamily('emissive', (p, e) => {
-    const c = rgb(p.emissive ?? p.color ?? [1, 1, 1]), k = p.emissiveIntensity ?? p.intensity ?? 4;
-    const m = lit(e, { roughness: 0.4, ...p, color: p.base ?? [0.02, 0.02, 0.02], emissive: c, emissiveIntensity: k, map: p.emissiveMap ? p.map : null, emissiveMap: p.emissiveMap || p.map || null }, { castShadow: false });
-    m.userData.emit = p.emit === false ? [0, 0, 0] : c.map(x => x * k);
-    return m;
-  });
+  defineFallback('unlit', (p, e) => unlit(p, e, false));
+  defineFallback('emissive', (p, e) => unlit(p, e, true));
 }

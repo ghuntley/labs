@@ -1,547 +1,638 @@
-// The gpu implementation of engine.impl.
+// The gpu implementation of engine.impl. Descriptors, lights, exposure, grading and the irradiance solver
+// come from core/, so the same input means the same thing on both backends.
 import * as THREE from '../three.gpu.js';
 import { velocity } from '../tsl.js';
-import { Engine } from '../core/engine.js';
-import { makeSample, hemisphereSH, evalSH, luminance } from '../core/lighting.js';
-import * as S from './shared/index.js';
+import { makeSample, hemisphereSH, blendSample, copySample, luminance } from '../core/lighting.js';
+import { resolveProbe, resolveReflector, resolveVolume, isSkyState, box as toBox, vec } from '../core/descriptors.js';
+import { EnvState, deriveEnvironment, applyToEnv, loadHdri } from '../core/envstate.js';
+import { LightList, lightToward } from '../core/lightlist.js';
+import { solveIrradiance, sampleVolume, volumeMean, sceneBounds, visible, shRadiance, pickVolume } from '../core/irradiance.js';
+import { samplePano, rotateY, downsample, asPano, projectSH, makePano } from '../core/hdri.js';
+import { Exposure, targetEV, guessLuminance, meter, centreWeights } from '../core/exposure.js';
+import { PostState, comfortOf } from '../core/poststate.js';
+import { Governor } from '../core/governor.js';
+import { writeCeiling } from '../core/device.js';
+import { TIERS } from '../core/quality.js';
+import { clamp, smooth } from '../core/util.js';
 import { TUNE, resolveFeatures } from './tuning.js';
 import { SceneGPU, P_BASE, PROBE_STRIDE, F_BASE, VOL_STRIDE } from './scene-gpu.js';
 import { makeLib } from './lib.js';
 import { KitLighting, lit, kitShader, DEBUG_VIEWS } from './material.js';
 import { Frame } from './frame.js';
 import { SkyDome } from './sky.js';
+import { isCubeTex } from './env.js';
+import { infoOf, forget, OBJ } from './hints.js';
 import { equirectTexture, target, fromHalf } from './gfx.js';
 import { kitUniform, setUniform } from './tsl-kit.js';
 import { bindLib } from './lighting.js';
 import { registerFamilies } from './families.js';
 
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _up = new THREE.Vector3(), _sh = new Float32Array(12), _info = {};
 const search = () => typeof location !== 'undefined' ? location.search : '';
-const hinted = (o, k) => { for (let p = o; p; p = p.parent) if (p.userData?.kit?.[k]) return true; return false; };
-function posOf(t, out = new THREE.Vector3()) {
+const ENV_OWNER = { env: true };
+const boxVol = b => b ? (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]) : 1e9;
+const refOf = sh => luminance(sh[0], sh[1], sh[2]) / Math.PI;
+
+function worldOf(t, out) {
   if (!t) return null;
   if (t.isVector3) return out.copy(t);
-  if (Array.isArray(t) || ArrayBuffer.isView(t)) return typeof t[0] === 'number' ? out.fromArray(t) : posOf(t[0], out);
+  if (Array.isArray(t) || ArrayBuffer.isView(t)) return out.fromArray(t);
+  if (t.root?.isObject3D) { const b = t.bone?.('head'); return b ? b.getWorldPosition(out) : t.root.getWorldPosition(out).add(_up.set(0, (t.height || 1.7) * 0.9, 0)); }
   if (t.isObject3D) return t.getWorldPosition(out);
-  if (t.root || t.object || t.group) return posOf(t.root || t.object || t.group, out);
-  if (t.position) return posOf(t.position, out);
   return null;
 }
 
-// Reads an equirect DataTexture back into { width, height, rgb } with row 0 up.
+// Whether the first row of an equirect texture is the top of the sky.
+const topDown = t => !!t.userData?.kitTopDown || (t.flipY === false && !t.isDataTexture && !t.isRenderTargetTexture);
+
+// Reads an equirect DataTexture into a small panorama.
 function pixelsOf(t) {
-  const im = t?.image; if (!im?.data || t.isCubeTexture) return null;
+  const im = t?.image; if (!im?.data || isCubeTex(t)) return null;
   const { width: w, height: h, data } = im, n = data.length / (w * h); if (n < 3) return null;
   const get = data instanceof Uint16Array && t.type === THREE.HalfFloatType ? i => fromHalf(data[i]) : data instanceof Uint8Array || data instanceof Uint8ClampedArray ? i => data[i] / 255 : i => data[i];
-  const sx = Math.max(1, Math.floor(w / 128)), sy = Math.max(1, Math.floor(h / 64)), W = Math.floor(w / sx), H = Math.floor(h / sy), rgb = new Float32Array(W * H * 3);
-  const up = rowZeroUp(t);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const sy2 = up ? y * sy : h - 1 - y * sy, i = (x * sx + sy2 * w) * n; for (let c = 0; c < 3; c++) rgb[(x + y * W) * 3 + c] = get(i + c); }
-  return { width: W, height: H, rgb };
+  const p = makePano(Math.min(64, w), Math.min(32, h)), down = topDown(t);
+  for (let y = 0; y < p.height; y++) for (let x = 0; x < p.width; x++) {
+    const sy = Math.floor((y + 0.5) / p.height * h), i = (Math.floor((x + 0.5) / p.width * w) + (down ? sy : h - 1 - sy) * w) * n;
+    for (let c = 0; c < 3; c++) p.rgb[(x + y * p.width) * 3 + c] = get(i + c);
+  }
+  return p;
 }
-// In three, an equirect texture shows its first data row at the top only when flipY is set.
-const rowZeroUp = t => !!t.flipY || (t.isDataTexture ? false : true);
+function textureBytes(t) {
+  const im = t.image; if (!im) return 0;
+  if (t.mipmaps?.length && t.isCompressedTexture) return t.mipmaps.reduce((s, m) => s + (m.data?.byteLength || 0), 0);
+  const one = Array.isArray(im) ? im[0] : im, w = one?.width || 0, h = one?.height || 0, d = (one?.depth || 1) * (Array.isArray(im) ? im.length : 1);
+  return w * h * d * (t.type === THREE.FloatType ? 16 : t.type === THREE.HalfFloatType ? 8 : 4) * (t.generateMipmaps || t.mipmaps?.length ? 1.33 : 1);
+}
 
 export class GpuEngine {
   constructor(engine, renderer, o) {
-    this.engine = engine; this.r = renderer; this.o = o; this.autoLit = o.autoLit !== false;
-    this.F = resolveFeatures(engine.q.name, o.features, search());
-    this.lights = new S.LightList(TUNE.maxFlashes); this.adopted = new Map();
-    this.probes = []; this.volumes = []; this.reflectors = []; this.objects = []; this.owned = []; this.passes = [];
-    this.post = new S.PostState(engine.comfort);
-    this.ev = 0; this.evTarget = 0; this.exposure = 1; this.snap = true; this.meterT = 0; this.meterBusy = false;
+    this.engine = engine; this.r = renderer; this.o = o; this.autoLit = o.autoLit !== false; this.over = { ...(o.features || {}) };
+    this.F = resolveFeatures(engine.q.name, this.over, search());
+    this.state = new EnvState(); this.lights = new LightList(); this.natives = new Map();
+    this.probes = []; this.volumes = []; this.reflectors = []; this.objects = []; this.passes = [];
+    this.post = new PostState(engine.post); this.chans = this.post.update(0, engine.comfort);
+    this.expo = new Exposure(); this.weights = centreWeights(TUNE.meterW, TUNE.meterH); this.meterT = 0; this.meterBusy = false;
     this.scale = o.scale || 1; this.cssW = 1; this.cssH = 1; this.dpr = 1;
-    this.mem = new Map(); this.stat = { cpuMs: 0, frameMs: 0, calls: 0, tris: 0, shadowCalls: 0 };
-    this.record = { env: null, look: null, items: new Set(), irradiance: null };
-    this.debug = null; this.frames = 0; this.subject = null; this.focus = null; this.userVolume = null; this.autoVolume = null; this.giDirty = false;
-    this.fades = {}; this.errors = [];
+    this.mem = new Map(); this.stat = { cpuMs: 0, frameMs: 16, calls: 0, tris: 0, shadowCalls: 0, giMs: 0 };
+    this.debug = null; this.frames = 0; this.subjects = []; this.subjectW = 1; this.subjectR = 0.25; this.focus = null;
+    this.volume = null; this.volList = null; this.giDirty = false; this.autoPending = true; this.autoProbe = null; this.needCut = true;
+    this.hdri = null; this.hdriJob = null; this.derived = null; this.fade = null; this.jobs = new Set();
+    this.eye = new THREE.Vector3(); this.fwd = new THREE.Vector3(); this.prevEye = new THREE.Vector3(); this.prevFwd = new THREE.Vector3();
+    this.frustum = new THREE.Frustum(); this.vp = new THREE.Matrix4(); this.shakeA = 0; this.shakeT = 0; this.shakeD = 1; this.settled = 0; this.dt = 0;
+    this.gov = !engine.fixedStep && (o.governor === true || (o.governor && typeof o.governor === 'object') || (o.governor === undefined && o.autoTier)) ? new Governor(typeof o.governor === 'object' ? o.governor : {}) : null;
     renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = false; renderer.frameAutoUpdate = false; renderer.info.autoReset = false;
     renderer.autoClear = true;
     this.lighting = new KitLighting(this); renderer.lighting = this.lighting;
     this.impl = this.makeImpl(); engine.impl = this.impl;
     this.build();
     registerFamilies(this);
-    const e = engine.env; e.exposureNow = 1; e.exposureSteady = 1; e.rain ??= 0; e.cloud ??= 0; e.sh ??= new Float32Array(12); e.groundY ??= 0; e.timeOfDay ??= 12;
     this.setLook(o.look || 'neutral');
-    this.setEnvironment(o.env || 'default');
+    this.setEnvironment(o.env || o.environment || 'default');
+    if (o.look) this.setLook(o.look);
   }
+  get env() { return this.state.env; }
+  get look() { return this.state.lookNow; }
+  get exposure() { return this.expo.value; }
 
   build() {
     this.G = new SceneGPU(this.r, this.F); this.G.debugOn = !!this.debug;
     this.lib = this.G.lib = makeLib(this.engine, this.G); bindLib(this.engine, this.lib);
     this.frame = new Frame(this); this.frame.custom = this.passes;
-    this.sky = new SkyDome(this.G);
+    this.sky = new SkyDome(this.G, this.engine.q.level);
     this.lighting.bump();
   }
   teardown() { this.frame.dispose(); this.sky.dispose(); this.G.dispose(); this.reflRT?.dispose(); this.reflRT = null; }
+  job(p) { const j = p.catch(() => {}).finally(() => this.jobs.delete(j)); this.jobs.add(j); return j; }
 
   // ---------- environment ----------
-  setEnvironment(desc, seconds = 0) {
-    for (const h of this.owned.splice(0)) h.remove();
-    this.rawEnv = S.rawEnv(desc); this.record.env = desc;
-    this.applyEnv(seconds, true);
-    const E = this.env;
-    for (const [k, f] of [['lights', 'addLight'], ['probes', 'addProbe'], ['volumes', 'addVolume'], ['reflectors', 'addReflector']]) for (const d of E[k]) this.owned.push(this[f](d));
-    if (E.look) this.setLook(E.look, seconds);
-    this.engine.emit?.('environment', E);
-    return E;
+  clearOwned(owner) {
+    const keep = x => owner !== undefined && x.owner !== owner;
+    this.lights.clear(owner); this.probes = this.probes.filter(keep); this.volumes = this.volumes.filter(keep); this.reflectors = this.reflectors.filter(keep);
+    if (owner === undefined || this.autoProbe?.owner === owner) this.autoProbe = null;
   }
-  updateEnvironment(partial, seconds = 0) {
-    this.rawEnv = S.merge(this.rawEnv, partial);
-    if (partial.sun && partial.sun.color !== undefined && this.rawEnv.sun) { this.rawEnv.sun = { ...this.rawEnv.sun }; delete this.rawEnv.sun.temp; }
-    this.record.env = this.rawEnv; this.applyEnv(seconds, false); return this.env;
-  }
-  applyEnv(seconds, fresh) {
-    const E = this.env = S.resolveEnv(this.rawEnv), e = this.engine.env, sky = E.sky;
-    let img = null, tex = null, gain = sky.intensity ?? 1, rot = sky.rotation || 0, sh = sky.sh ? Float32Array.from(sky.sh) : null;
-    const H = E.hdri;
-    if (H?.src && !H.data && !H.texture && this.hdriSrc !== H.src) {
-      this.hdriSrc = H.src;
-      this.loading = this.engine.assets.pack(H.src).then(p => {
-        const m = p.meta, data = { width: m.width, height: m.height, rgb: S.decodeRGBE(p.arrays.rgbe, m.scale || 1) };
-        if (this.hdriSrc !== H.src) return;
-        this.rawEnv = { ...this.rawEnv, hdri: { ...H, data, sh: m.sh, extractSun: false } };
-        if (m.sun && H.extractSun !== false) this.rawEnv.sun = { ...(this.rawEnv.sun || {}), dir: m.sun.dir, color: m.sun.color, intensity: m.sun.intensity };
-        this.applyEnv(0, false);
-      }).catch(err => console.warn('kit: hdri', err));
-    }
-    const src = H && (H.data || H.texture) ? H : sky.data || sky.texture ? sky : null;
-    if (src) {
-      gain = src.intensity ?? 1; rot = typeof src.rotation === 'number' ? src.rotation : 0;
-      if (src.data) {
-        img = { width: src.data.width, height: src.data.height, rgb: Float32Array.from(src.data.rgb || src.data.data) };
-        if (H === src && H.extractSun) { const s = S.extractSun(img); if (s) { E.sun = { ...E.sun, dir: s.dir, color: s.color, intensity: s.intensity * gain, off: false, shadow: true }; } }
-        if (H === src && H.normalize) { const t = S.projectSH(img), l = luminance(t[0], t[1], t[2]); if (l > 0) { const k = 1.2 / l; if (E.sun && !this.rawEnv.sun?.intensity) E.sun.intensity *= k; gain *= k; } }
-        this.skyTex?.dispose(); tex = this.skyTex = equirectTexture(img); tex.userData.rowUp = true;
-      } else { tex = src.texture; img = pixelsOf(tex); }
-      sh = src.sh ? Float32Array.from(src.sh) : sh || (img ? S.projectSH(img, rot, gain) : null);
-    } else {
-      const key = JSON.stringify([sky.type, sky.zenith, sky.horizon, sky.ground, sky.glow, sky.clouds, sky.intensity, E.sun.dir, E.sun.color, E.sun.intensity]);
-      if (key !== this.skyKey || !this.skyImg) { this.skyKey = key; this.skyImg = S.makeSky(sky, E.sun, this.F.probes > 2 ? 512 : 256, this.F.probes > 2 ? 256 : 128); this.skyTex?.dispose(); this.skyTex = equirectTexture(this.skyImg); this.skyTex.userData.rowUp = true; }
-      img = this.skyImg; tex = this.skyTex; gain = 1;
-      sh = sh || S.projectSH(img);
-    }
-    if (src) this.skyKey = null;
-    sh = sh || hemisphereSH(e.sky, e.ground);
-    this.skySource = { tex, gain, rot, flip: !!tex.userData.rowUp };
-    this.envDirty = true;
-
-    // ambient
-    const A = E.ambient; let amb = Float32Array.from(sh);
-    if (A.sky || A.ground) amb = hemisphereSH(A.sky || evalSH(sh, 0, 1, 0), A.ground || evalSH(sh, 0, -1, 0));
-    for (let i = 0; i < 12; i++) amb[i] *= A.intensity;
-    if (A.fill) { const f = typeof A.fill === 'number' ? [A.fill, A.fill, A.fill] : S.rgb(A.fill); for (let i = 0; i < 3; i++) amb[i] += f[i]; }
-    this.ambSH = amb; this.skyLum = luminance(sh[0], sh[1], sh[2]);
-
-    // publish to engine.env
-    const prev = this.snapEnv && seconds > 0 ? { ...this.snapEnv } : null;
-    e.sunDir.fromArray(E.sun.dir); e.sunColor.setRGB(...E.sun.color); e.sunIntensity = E.sun.intensity;
-    e.sky = evalSH(amb, 0, 1, 0); e.ground = evalSH(amb, 0, -1, 0); e.sh.set ? e.sh.set(amb) : (e.sh = amb);
-    const hz = img ? horizon(img, gain) : [sh[0] / Math.PI, sh[1] / Math.PI, sh[2] / Math.PI];
-    e.fogColor.setRGB(...(E.fog.color || hz)); e.fogDensity = E.fog.density;
-    e.wind.fromArray(E.wind); e.wet = E.wet; e.snow = E.snow; e.rain = E.rain; e.indoor = E.indoor; e.groundY = E.groundY; e.cloud = sky.clouds || 0;
-    this.snapEnv = this.readEnv();
-    if (prev) { this.fades.env = { from: prev, to: this.readEnv(), t: 0, d: seconds }; this.writeEnv(prev); }
-
-    // background
-    const bg = H && H.background === false && E.background === 'sky' ? [0, 0, 0] : E.background;
-    this.sky.mesh.removeFromParent();
-    if (this.skyObj && this.skyObj !== sky.object) { this.skyObj.removeFromParent(); this.skyObj = null; }
-    if (sky.object) { this.skyObj = sky.object; if (!sky.object.parent) this.engine.scene.add(sky.object); }
-    else if (bg !== null) {
-      this.sky.setTexture(tex, { gain, rotation: rot, flip: this.skySource.flip });
-      const su = this.sky.u, disc = bg === 'sky' && sky.sunDisc !== false && !src && E.sun.intensity > 0;
-      su.disc.value.set(...(disc ? E.sun.color.map(c => c * E.sun.intensity * 12) : [0, 0, 0]), Math.cos(Math.max(0.008, E.sun.angularRadius * 1.6)));
-      su.stars.value = bg === 'sky' && !src ? (sky.stars || 0) * (sky.type === 'none' ? 2 : 1) : 0;
-      if (Array.isArray(bg)) su.flat.value.set(bg[0], bg[1], bg[2], 1); else su.flat.value.w = 0;
-      su.fogMix.value = bg === 'sky' && E.fog.density > 0 ? 0.6 : 0;
-      this.engine.scene.add(this.sky.mesh);
-    }
-    this.ownBg = bg !== null || !!sky.object;
-
-    // steady exposure estimate
-    const sunE = E.sun.intensity * luminance(...E.sun.color) * Math.max(0.2, E.sun.dir[1]);
-    const ambE = luminance(amb[0], amb[1], amb[2]) * (E.indoor ? 0.25 : 1);
-    const est = 0.3 * (ambE + sunE * (E.indoor ? 0.15 : 0.6)) / Math.PI;
-    this.steadyEV = S.targetEV(Math.log2(Math.max(est, 1e-3)), this.look.exposure);
-    e.exposureSteady = 2 ** (this.steadyEV + E.exposure);
-    if (fresh || this.engine.fixedStep) { this.ev = this.evTarget = this.steadyEV; this.snap = true; }
-
-    // GI and probes owned by the environment
-    if (E.gi?.volume) this.setIrradiance(E.gi.volume);
-    else if (fresh) { if (this.autoVolume) { this.autoVolume = null; if (!this.userVolume) this.G.setVolume(null); } }
-    this.giDirty = !!(E.gi?.auto && this.F.gi && (E.indoor || E.gi.bounds || (E.bounds && this.rawEnv.gi)));
-    if (fresh) { this.autoProbe?.remove(); this.autoProbe = null; }
-    if (E.indoor && E.bounds && E.reflections.auto && !E.probes.length && !this.autoProbe && this.F.probes) {
-      const b = E.bounds; this.autoProbe = this.addProbe({ pos: [(b[0] + b[3]) / 2, b[1] + Math.min(1.7, (b[4] - b[1]) / 2), (b[2] + b[5]) / 2], box: b, blend: 0.3, priority: -10 }, true);
-    }
-    for (const p of this.probes) if (!p.data && !p.texture) p.dirty = true;
+  setEnvironment(desc, seconds = 0, partial = false) {
+    const ext = isSkyState(desc); if (ext) partial = true;
+    const before = seconds > 0 && this.derived ? this.readEnv() : null;
+    const d = this.state.setEnv(desc, partial);
+    if (ext) { if (d.sunMask !== undefined) this.setSunMask(d.sunMask); desc = { sky: 1, sun: 1, fog: 1 }; }
+    if (!partial) {
+      this.clearOwned(ENV_OWNER);
+      for (const l of d.lights) this.lights.add(l, ENV_OWNER);
+      for (const p of d.probes) this.addProbe(p, ENV_OWNER);
+      for (const v of d.volumes) this.addVolume(v, ENV_OWNER);
+      for (const r of d.reflectors) this.addReflector(r, null, ENV_OWNER);
+      if (d.look) this.setLook(d.look, seconds);
+      this.needCut = this.needCut || !seconds;
+    } else if (desc.look) this.setLook(desc.look, seconds);
+    if (d.gi.mode === 'volume') this.setIrradiance(d.gi.volume);
+    else if (this.volume?.solved && (!partial || desc.gi)) this.setIrradiance(null);
+    this.giDirty = d.gi.mode === 'auto' && (!partial || this.giDirty || (!ext && (!!desc.gi || !!desc.sun || !!desc.sky)));
+    const touchesSky = !partial || typeof desc === 'string' || ['sky', 'hdri', 'sun', 'ambient', 'preset', 'background', 'indoor'].some(k => k in Object(desc));
+    if (d.hdri?.src && (!this.hdri || this.hdri.src !== d.hdri.src)) {
+      const src = d.hdri.src; this.hdri = null;
+      this.hdriJob = loadHdri(this.engine.assets, src).then(r => { if (this.disposed || this.env.hdri?.src !== src) return; this.hdri = { ...r, src }; this.derive(); this.giDirty = this.env.gi.mode === 'auto'; },
+        e => console.warn('kit: hdri failed', src, e)).finally(() => { this.hdriJob = null; });
+    } else if (!d.hdri?.src) this.hdri = null;
+    if (!ext && desc?.sunMask !== undefined) this.setSunMask(desc.sunMask);
+    if (touchesSky) this.derive(); else this.applyRest(d, desc);
+    if (before) { const to = this.readEnv(); this.fade = { from: before, to, t: 0, d: seconds }; this.writeEnv(before); } else if (touchesSky) this.fade = null;
+    if (!partial) this.autoPending = true;
+    if (touchesSky && !ext) this.dirtyProbes();
     this.G.shadows.invalidate();
-    if (fresh) this.frame.cut();
+    this.engine.emit('environment', d);
+    return d;
   }
-  readEnv() { const e = this.engine.env; return { sunDir: e.sunDir.toArray(), sunColor: e.sunColor.toArray(), sunIntensity: e.sunIntensity, sky: [...e.sky], ground: [...e.ground], fogColor: e.fogColor.toArray(), fogDensity: e.fogDensity }; }
-  writeEnv(s) { const e = this.engine.env; e.sunDir.fromArray(s.sunDir).normalize(); e.sunColor.fromArray(s.sunColor); e.sunIntensity = s.sunIntensity; e.sky = [...s.sky]; e.ground = [...s.ground]; e.fogColor.fromArray(s.fogColor); e.fogDensity = s.fogDensity; this.snapEnv = this.readEnv(); }
-
-  // ---------- look ----------
-  setLook(desc, seconds = 0) { this.record.look = desc; return this.applyLook(S.rawLook(desc), seconds); }
-  updateLook(p, seconds = 0) { const l = S.merge(this.lookTarget || this.look, p); this.record.look = l; return this.applyLook(l, seconds); }
-  applyLook(l, seconds) {
-    if (seconds > 0 && this.look) { this.fades.look = { from: this.look, to: l, t: 0, d: seconds }; this.lookTarget = l; }
-    else { this.look = this.lookTarget = l; delete this.fades.look; this.lutDirty = true; if (!l.exposure.auto) this.ev = S.targetEV(0, l.exposure); }
-    this.engine.emit?.('look', l); return l;
+  updateEnvironment(p, s) { return this.setEnvironment(p, s, true); }
+  applyRest(d, p) {
+    const e = this.engine.env;
+    if (p.fog !== undefined) { e.fogDensity = d.fog.density; if (d.fog.color) e.fogColor.setRGB(...d.fog.color); }
+    if (p.wind !== undefined) e.wind.fromArray(d.wind);
+    for (const k of ['wet', 'snow', 'rain', 'dust', 'groundY']) if (p[k] !== undefined) e[k] = d[k];
   }
+  derive() {
+    const d = this.env, e = this.engine.env, S = d.sky, tex = d.hdri?.texture || (!d.hdri && S.texture);
+    const D = this.derived = deriveEnvironment(d, { hdri: this.hdri, measured: tex && !S.data ? pixelsOf(tex) : null, width: this.F.env });
+    applyToEnv(e, d, D);
+    this.envShadow = { sky: [...e.sky], ground: [...e.ground] };
+    this.skyTex?.dispose(); this.skyTex = D.pano ? equirectTexture(D.pano) : null;
+    this.skyRef = refOf(D.sh); this.envDirty = true;
+    // background
+    const scene = this.engine.scene, sky = this.sky, u = sky.u;
+    if (this.skyObj && this.skyObj !== S.object) { this.skyObj.removeFromParent(); this.skyObj = null; }
+    if (S.object) { this.skyObj = S.object; S.object.userData.kit = { ...(S.object.userData.kit || {}), noGI: true, noShadow: true }; if (!S.object.parent) scene.add(S.object); }
+    this.bgTex?.dispose(); this.bgTex = null; sky.mesh.removeFromParent();
+    const bg = d.background;
+    if (Array.isArray(bg)) scene.background = new THREE.Color().setRGB(...bg);
+    else if (bg?.isTexture) scene.background = bg;
+    else if (bg === 'sky') {
+      if (scene.background?.isColor) scene.background = null;
+      const showPano = !!(D.source !== 'sky' && (D.background || D.texture) && (!d.hdri || d.hdri.background));
+      if (!this.skyObj && !S.external && (showPano || S.type !== 'none')) {
+        let flat = !!(S.type === 'flat' || S.studio) && !showPano && !!D.pano, gain = showPano ? D.gain : S.intensity;
+        if (showPano) { if (!D.texture) this.bgTex = equirectTexture(downsample(D.background, this.engine.q.level >= 3 ? 2048 : 1024)); sky.setTexture(this.bgTex || D.texture, this.bgTex ? true : topDown(D.texture)); }
+        else if (flat) { sky.setTexture(this.skyTex, true); gain = 1; } else sky.setTexture(null);
+        u.Z.value.fromArray(S.zenith); u.H.value.fromArray(S.horizon); u.G.value.fromArray(S.ground);
+        u.P.value.set(gain, S.clouds || 0, S.glow ?? 1, S.stars || 0);
+        const disc = S.sunDisc !== false && !(showPano && D.source === 'custom') && (S.clouds || 0) < 0.85;
+        u.P2.value.set(showPano || flat ? 1 : 0, D.rotation, disc ? 12 : 0, Math.max(d.sun.angularRadius * 1.6, 0.006));
+        scene.add(sky.mesh);
+      }
+    }
+    const guess = guessLuminance(luminance(D.sh[0], D.sh[1], D.sh[2]), d.indoor ? 0 : D.sun.intensity * 0.5);
+    e.exposureSteady = this.steady(guess);
+    if (!this.expo.ready) this.expo.ev = this.expo.target = targetEV({ mean: Math.log2(guess), high: Math.log2(guess * 4) }, this.state.look.exposure);
+  }
+  steady(l) {
+    const e = this.state.look.exposure, sg = this.env.suggestedExposure; if (sg && !e.auto) return sg;
+    return (e.auto ? 2 ** targetEV({ mean: Math.log2(Math.max(l, 1e-4)), high: -20 }, e) : e.fixed) * 2 ** (e.bias + (this.env.exposure || 0));
+  }
+  readEnv() { const e = this.engine.env; return { sunDir: e.sunDir.toArray(), sunColor: e.sunColor.toArray(), sunIntensity: e.sunIntensity, sky: [...e.sky], ground: [...e.ground], sh: Array.from(e.sh), fogColor: e.fogColor.toArray(), fogDensity: e.fogDensity }; }
+  writeEnv(s) {
+    const e = this.engine.env; e.sunDir.fromArray(s.sunDir).normalize(); e.sunColor.fromArray(s.sunColor); e.sunIntensity = s.sunIntensity; e.sky = [...s.sky]; e.ground = [...s.ground]; e.sh = Float32Array.from(s.sh);
+    e.fogColor.fromArray(s.fogColor); e.fogDensity = s.fogDensity; this.envShadow = { sky: [...e.sky], ground: [...e.ground] };
+  }
+  setLook(desc, seconds = 0, partial = false) { const l = this.state.setLook(desc, seconds, partial); this.engine.emit('look', l); return l; }
+  updateLook(p, s) { return this.setLook(p, s, true); }
 
   // ---------- lights ----------
-  track(kind, desc, h) { const rec = { kind, desc, h }; this.record.items.add(rec); const rm = h.remove.bind(h); h.remove = () => { this.record.items.delete(rec); rm(); }; return h; }
-  addLight(desc) { const h = this.lights.add(desc); this.track('addLight', desc, h); return h; }
-  adopt() {
+  addLight(desc) { return this.lights.add(desc); }
+  adoptNatives() {
     if (this.o.adoptLights === false) return;
     const seen = new Set();
-    this.engine.scene.traverseVisible(l => {
-      if (!(l.isPointLight || l.isSpotLight || l.isRectAreaLight)) return;
-      seen.add(l); let h = this.adopted.get(l);
-      if (!h) { h = this.lights.add({ type: l.isSpotLight ? 'spot' : l.isRectAreaLight ? 'area' : 'point', intensity: l.intensity, range: l.distance || undefined, shadow: l.castShadow, decay: l.decay ?? 2, ...(l.userData.kit || {}) }); h.adopted = l; this.adopted.set(l, h); }
-      l.getWorldPosition(h.position); h.color.copy(l.color); h.intensity = l.intensity; h.enabled = true;
-      if (l.isSpotLight) { l.target.getWorldPosition(_v); h.direction.subVectors(_v, h.position).normalize(); h.desc.angle = l.angle; h.desc.penumbra = l.penumbra; }
-      if (l.isRectAreaLight) { l.getWorldDirection(h.direction); h.desc.size = [l.width, l.height]; }
-      if (l.distance) h.range = l.distance;
+    this.engine.scene.traverse(n => {
+      if (!(n.isPointLight || n.isSpotLight || n.isRectAreaLight) || n.userData.kitSkip) return;
+      seen.add(n); if (this.natives.has(n)) return;
+      const l = this.lights.add({ type: n.isSpotLight ? 'spot' : n.isRectAreaLight ? 'area' : 'point', intensity: n.intensity, range: n.distance || undefined, shadow: n.castShadow, angle: n.angle, penumbra: n.penumbra, decay: n.decay,
+        ...(n.isRectAreaLight ? { size: [n.width, n.height] } : {}), ...(n.userData.kit || {}) });
+      l.native = n; this.natives.set(n, l);
+      l.sync = () => {
+        let vis = true; for (let p = n; p; p = p.parent) if (!p.visible) { vis = false; break; }
+        n.getWorldPosition(l.position); l.color.copy(n.color); l.intensity = n.intensity; l.enabled = vis && !!n.parent;
+        if (n.distance) l.range = n.distance;
+        if (n.isSpotLight) { n.target.getWorldPosition(_v); l.direction.subVectors(_v, l.position).normalize(); l.angle = n.angle; l.penumbra = n.penumbra; }
+        if (n.isRectAreaLight) n.getWorldDirection(l.direction).negate();
+      };
     });
-    for (const [l, h] of this.adopted) if (!seen.has(l)) { h.remove(); this.adopted.delete(l); }
+    for (const [n, l] of this.natives) if (!seen.has(n)) { l.remove(); this.natives.delete(n); }
   }
 
   // ---------- probes, volumes, reflectors ----------
-  addProbe(d, auto = false) {
-    const p = { pos: S.v3(d.pos), box: S.box(d.box), blend: d.blend ?? 0.5, intensity: d.intensity ?? 1, priority: d.priority || 0, data: d.data, texture: d.texture, slot: -1, dirty: true, ready: false, auto, lum: 0 };
-    const used = new Set(this.probes.map(q => q.slot));
-    for (let i = 1; i < this.G.envAtlas.slots; i++) if (!used.has(i)) { p.slot = i; break; }
-    if (p.slot < 0 && !auto && this.autoProbe) { const a = this.autoProbe; a.remove(); this.autoProbe = null; p.slot = a.slot; }
-    p.refresh = () => { p.dirty = true; return p; };
-    p.remove = () => { const i = this.probes.indexOf(p); if (i >= 0) this.probes.splice(i, 1); };
-    if (p.slot > 0) this.probes.push(p);
-    return auto ? p : this.track('addProbe', d, p);
+  addProbe(desc, owner = null) {
+    if (!owner && this.autoProbe) { this.autoProbe.remove(); this.autoProbe = null; }
+    const r = resolveProbe(desc); r.data = asPano(r.data);
+    const p = { ...r, owner, ready: false, slot: -1, ref: 0.2, enabled: true, gen: 0, refresh() { p.ready = false; }, remove() { const i = this.probes.indexOf(p); if (i >= 0) this.probes.splice(i, 1); } };
+    p.dispose = p.remove; this.probes.push(p); return p;
   }
-  addVolume(d) {
-    const v = { enabled: true, desc: { ...d }, set(p) { Object.assign(v.desc, p); return v; }, remove: () => { const i = this.volumes.indexOf(v); if (i >= 0) this.volumes.splice(i, 1); } };
-    this.volumes.push(v); return this.track('addVolume', d, v);
+  dirtyProbes() { for (const p of this.probes) if (!p.data && !p.texture) p.ready = false; }
+  liveProbes() { return this.probes.filter(p => p.enabled).sort((a, b) => b.priority - a.priority || boxVol(a.box) - boxVol(b.box)).slice(0, this.G.envAtlas.slots - 1); }
+  addVolume(desc, owner = null) {
+    const v = { ...resolveVolume(desc), src: { ...desc }, owner, enabled: true, set(p) { Object.assign(v.src, p); Object.assign(v, resolveVolume(v.src)); return v; }, remove() { this.volumes = this.volumes.filter(x => x !== v); } };
+    v.dispose = v.remove; this.volumes.push(v); return v;
   }
-  addReflector(d) {
-    let pos = new THREE.Vector3(0, d.y ?? 0, 0), n = new THREE.Vector3(0, 1, 0);
-    if (d.pos) pos = S.v3(d.pos); if (d.normal) n = S.v3(d.normal).normalize();
-    if (d.mesh) { d.mesh.updateWorldMatrix(true, false); const b = new THREE.Box3().setFromObject(d.mesh); b.getCenter(pos); if (!d.normal) { const s = b.getSize(new THREE.Vector3()); n = s.y <= s.x && s.y <= s.z ? new THREE.Vector3(0, 1, 0) : s.x <= s.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1); } if (n.y > 0.5) pos.y = b.max.y; }
-    const f = { pos, normal: n, mesh: d.mesh, enabled: true, strength: d.strength ?? 1, distortion: d.distortion ?? 1, tolerance: d.tolerance ?? 0.15, remove: () => { const i = this.reflectors.indexOf(f); if (i >= 0) this.reflectors.splice(i, 1); } };
-    this.reflectors.push(f); return this.track('addReflector', d, f);
+  addReflector(desc, extra, owner = null) {
+    const d = resolveReflector(extra ? { ...(desc.isObject3D ? { mesh: desc } : desc), ...extra } : desc);
+    const r = { ...d, owner, enabled: true, remove() { const i = this.reflectors.indexOf(r); if (i >= 0) this.reflectors.splice(i, 1); } };
+    r.dispose = r.remove; this.placeReflector(r); this.reflectors.push(r); return r;
+  }
+  placeReflector(r) {
+    if (!r.mesh || r.fixed) return;
+    const b = new THREE.Box3().setFromObject(r.mesh); if (b.isEmpty()) return;
+    const p = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), ax = s.x < s.y && s.x < s.z ? 0 : s.z < s.y ? 2 : 1;
+    r.normal = [0, 0, 0]; r.normal[ax] = 1; r.pos = p.toArray(); if (ax === 1) r.pos[1] = b.max.y;
   }
 
   // ---------- irradiance ----------
   setIrradiance(v) {
-    if (Array.isArray(v)) { this.volList = v; v = v[0] || null; } else this.volList = null;
-    this.userVolume = v || null; this.record.irradiance = v || null;
-    this.G.setVolume(v || this.autoVolume); return v;
+    if (Array.isArray(v)) { this.volList = v.length ? v : null; for (const x of v) x.dims ||= x.n; this.engine.camera.getWorldPosition(_v); return this.bindVolume(this.volList ? pickVolume(this.volList, _v.x, _v.y, _v.z) : null); }
+    this.volList = null; return this.bindVolume(v);
+  }
+  bindVolume(v) {
+    this.volume = v || null;
+    if (v) { v.dims ||= v.n; v.mean = volumeMean(v); if (this.env.indoor && v.mean > 0) this.engine.env.exposureSteady = this.steady((v.mean * 0.3) / Math.PI * 1.5); }
+    this.G.setVolume(this.volume);
+    return this.volume;
+  }
+  skyRadiance() {
+    const d = this.derived;
+    if (d.small && !this.env.ambient.sky) return (x, y, z, out) => { const r = rotateY([x, y, z], -d.rotation); samplePano(d.small, r[0], r[1], r[2], out); for (let c = 0; c < 3; c++) out[c] *= d.gain * d.tint[c]; return out; };
+    const sh = this.engine.env.sh; return (x, y, z, out) => shRadiance(sh, x, y, z, out);
   }
   solveGI(o = {}) {
-    const E = this.env, gi = E.gi || {}, e = this.engine.env;
-    let bounds = S.box(o.bounds || gi.bounds) || E.bounds || S.sceneBounds(o.root || this.engine.scene);
-    if (!bounds) return null;
-    bounds = [...bounds]; if (!E.bounds && !o.bounds) { bounds[4] = Math.min(bounds[4], bounds[1] + 20); }
-    const lights = this.lights.all.filter(h => h.enabled && !h.transient && h.desc.bounce > 0 && h.desc.only !== 'chars').map(h => {
-      const k = h.power * h.desc.bounce, l = { pos: h.position.toArray(), color: [h.color.r * k, h.color.g * k, h.color.b * k], range: h.range, type: h.type };
-      if (h.type === 'spot') Object.assign(l, { dir: h.direction.toArray(), cosOuter: Math.cos(h.desc.angle), cosInner: Math.cos(h.desc.angle * (1 - h.desc.penumbra)) });
-      if (h.type === 'area') l.dir = h.direction.toArray();
-      return l;
-    });
-    const q = this.engine.q.level;
-    const vol = S.solveIrradiance(o.root || this.engine.scene, {
-      bounds, probes: o.probes || gi.probes || [256, 384, 768, TUNE.giMaxProbes, 2048][q], rays: o.rays || [16, 24, 32, TUNE.giRays, 64][q], bounces: o.bounces || 2,
-      lights, sky: this.ambSH, sun: e.sunIntensity > 0 ? { dir: e.sunDir.toArray(), color: e.sunColor.toArray().map(c => c * e.sunIntensity) } : null,
-      cell: TUNE.giCellM, bounce: (gi.bounce ?? 1) * (this.look.bounce ?? 1),
-    });
-    if (vol) vol.intensity = gi.intensity ?? 1;
-    return vol;
+    const d = this.env, e = this.engine.env, root = o.root || this.engine.scene, F = this.F;
+    this.adoptNatives(); this.lights.update(0, 1); this.engine.camera.getWorldPosition(this.eye);
+    let b = toBox(o.bounds) || d.gi.bounds || d.bounds;
+    if (!b) { const sb = sceneBounds(root, d.indoor ? null : this.eye, 48); if (!sb) return null; if (!d.indoor) sb.max.y = Math.min(sb.max.y, sb.min.y + 16); b = toBox(sb); }
+    const t0 = performance.now();
+    const v = solveIrradiance(root, { bounds: b, probes: o.probes || d.gi.probes || F.gi || 600, rays: o.rays || F.giRays || 32, bounces: o.bounces || 3,
+      bounce: (o.bounce ?? d.gi.bounce ?? 1) * this.state.look.bounce, intensity: d.gi.intensity ?? 1, lights: this.lights.items,
+      sun: e.sunIntensity > 0 ? { dir: e.sunDir.toArray(), color: [e.sunColor.r, e.sunColor.g, e.sunColor.b].map(c => c * e.sunIntensity) } : null, sky: this.skyRadiance() });
+    this.stat.giMs = performance.now() - t0; this.giDirty = false;
+    if (v) { v.bounds = b; if (o.apply !== false) { this.setIrradiance(v); this.dirtyProbes(); } }
+    return v;
   }
-  async bakeIrradiance(o = {}) { const v = this.solveGI(o); if (v && o.apply !== false) { this.autoVolume = v; this.giDirty = false; if (!this.userVolume) this.G.setVolume(v); for (const p of this.probes) if (!p.data && !p.texture) p.dirty = true; } return v; }
+  async bakeIrradiance(o) { return this.solveGI(o); }
 
   sampleLight(pos, out = makeSample()) {
-    const p = posOf(pos, new THREE.Vector3()); out.sh.set(this.ambSH); out.sun = 1; out.spec = 1; out.rim = null; out.live = true;
-    const vol = this.G.volume;
-    if (vol) { const t = this._vs ||= { sh: new Float32Array(12) }, w = S.sampleVolume(vol, p.x, p.y, p.z, t); for (let i = 0; i < 12; i++) out.sh[i] += (t.sh[i] - out.sh[i]) * w; out.sun = 1 + (t.sun - 1) * w; out.sky = 1 + (t.vis - 1) * w; }
-    const ks = [], d = new THREE.Vector3();
-    for (const h of this.lights.all) { if (!h.enabled || h.desc.only === 'world') continue; const a = S.lightAtPoint(h, p, d); if (a > 0.01) ks.push({ a, dir: d.toArray(), col: [h.color.r * a, h.color.g * a, h.color.b * a] }); }
-    ks.sort((x, y) => y.a - x.a); out.keys = ks.slice(0, 4).map(({ dir, col }) => ({ dir, col }));
+    const [x, y, z] = vec(pos), e = this.engine.env;
+    out.sh.set(e.sh); out.sun = 1; out.spec = 1; out.rim = null; out.live = true; out.sky = 1;
+    const vol = this.volList ? pickVolume(this.volList, x, y, z) : this.volume;
+    if (vol) {
+      sampleVolume(vol, x, y, z, _sh, _info);
+      for (let i = 0; i < 12; i++) out.sh[i] += (_sh[i] - out.sh[i]) * _info.inside;
+      if (vol.sun) out.sun = 1 + (_info.sun - 1) * _info.inside;
+      out.sky = 1 + (_info.vis - 1) * _info.inside;
+    }
+    out.keys = this.lights.keysAt(x, y, z, { visible: vol?.voxels ? (l, a, b, c) => visible(vol, a, b, c, l.world.x, l.world.y, l.world.z) : null });
     return out;
   }
-  lightObject(obj, { sample = null, offset = [0, 1, 0], auto, character } = {}) {
-    const root = obj.isObject3D ? obj : obj.root || obj.object || obj.group;
-    const slot = this.G.allocObj(), L = { root, slot, sample: sample || makeSample(), offset: S.v3(offset), auto: auto ?? !sample, char: character ?? (!!root.userData?.kit?.character || !obj.isObject3D) };
-    const h = { get sample() { return L.sample; }, set: s => { L.sample = s; L.auto = false; this.G.writeObj(slot, s, L.char); return h; }, remove: () => { const i = this.objects.indexOf(L); if (i >= 0) { this.objects.splice(i, 1); delete root._kitSlot; this.G.freeObjSlot(slot); } } };
-    L.h = h; root._kitSlot = slot; this.objects.push(L);
-    if (L.auto) this.followLight(L, 1); else this.G.writeObj(slot, L.sample, L.char);
+  lightObject(obj, opts = {}) {
+    const root = obj.root?.isObject3D ? obj.root : obj;
+    root[OBJ]?.remove();
+    const h = { root, slot: this.G.allocObj(), sample: makeSample(), offset: new THREE.Vector3().fromArray(vec(opts.offset, [0, obj.root ? 1.2 : 0.5, 0])), auto: opts.auto ?? !opts.sample, fresh: true, rate: opts.rate ?? 6,
+      set: s => { h.auto = false; copySample(s, h.sample); this.G.writeObj(h.slot, h.sample); return h; },
+      remove: () => { this.G.freeObjSlot(h.slot); h.slot = 0; if (root[OBJ] === h) delete root[OBJ]; this.objects = this.objects.filter(t => t !== h); forget(root); } };
+    h.dispose = h.remove; root[OBJ] = h; this.objects.push(h); forget(root);
+    if (opts.sample) h.set(opts.sample); else this.followLight(h, 0);
     return h;
   }
-  followLight(L, k) {
-    const p = L.root.getWorldPosition(new THREE.Vector3()).add(L.offset), s = this.engine.lightAt(p, makeSample());
-    if (k >= 1 || !L.init) { Object.assign(L.sample, s, { sh: Float32Array.from(s.sh) }); L.init = true; }
-    else { for (let i = 0; i < 12; i++) L.sample.sh[i] += (s.sh[i] - L.sample.sh[i]) * k; L.sample.sun += (s.sun - L.sample.sun) * k; L.sample.spec += (s.spec - L.sample.spec) * k; L.sample.keys = s.keys; L.sample.rim = s.rim; L.sample.live = s.live; }
-    this.G.writeObj(L.slot, L.sample, L.char);
+  followLight(h, dt) {
+    if (!h.auto) return;
+    const s = this._smp ||= makeSample();
+    h.root.getWorldPosition(_v).add(h.offset); this.engine.lightAt(_v, s);
+    if (h.fresh || !dt) { copySample(s, h.sample); h.fresh = false; } else { blendSample(h.sample, s, 1 - Math.exp(-h.rate * dt)); h.sample.live = !!s.live; }
+    this.G.writeObj(h.slot, h.sample);
   }
 
   // ---------- per-frame state ----------
   update(dt) {
-    this.post.update(dt); this.lights.update(dt, this.engine.time); this.dt = (this.dt || 0) + dt;
-    const fe = this.fades.env;
-    if (fe) { fe.t += dt; const k = Math.min(1, fe.t / fe.d); this.writeEnv(lerpAny(fe.from, fe.to, k)); if (k >= 1) delete this.fades.env; }
-    const fl = this.fades.look;
-    if (fl) { fl.t += dt; const k = Math.min(1, fl.t / fl.d); this.look = k >= 1 ? fl.to : lerpAny(fl.from, fl.to, k); if (k >= 1 || (this.frames & 3) === 0) this.lutDirty = true; if (k >= 1) delete this.fades.look; }
-    for (const L of this.objects) if (L.auto) this.followLight(L, this.engine.fixedStep ? 1 : 1 - Math.exp(-dt * 8));
+    this.dt += dt; if (this.shakeT > 0) this.shakeT = Math.max(0, this.shakeT - dt);
+    this.lights.update(dt, comfortOf(this.engine.comfort, 'flash'));
+    this.state.step(dt); this.chans = this.post.update(dt, this.engine.comfort);
+    const f = this.fade;
+    if (f) {
+      f.t += dt; const k = smooth(0, 1, Math.min(1, f.t / f.d)), s = {};
+      for (const n in f.to) s[n] = typeof f.to[n] === 'number' ? f.from[n] + (f.to[n] - f.from[n]) * k : f.to[n].map((v, i) => f.from[n][i] + (v - f.from[n][i]) * k);
+      this.writeEnv(s); if (f.t >= f.d) this.fade = null;
+    }
   }
 
   sync() {
-    const e = this.engine.env, E = this.env, u = this.G.u, L = this.look, s = this.snapEnv;
-    // direct writes to engine.env
-    if (s && (e.sky[0] !== s.sky[0] || e.sky[1] !== s.sky[1] || e.sky[2] !== s.sky[2] || e.ground[0] !== s.ground[0] || e.ground[1] !== s.ground[1] || e.ground[2] !== s.ground[2])) {
-      if (this.fades.env) { /* keep SH while fading */ } else { hemisphereSH(e.sky, e.ground, this.ambSH); e.sh.set?.(this.ambSH); }
-      s.sky = [...e.sky]; s.ground = [...e.ground];
-    }
-    if (s) Object.assign(s, { sunDir: e.sunDir.toArray(), sunColor: e.sunColor.toArray(), sunIntensity: e.sunIntensity, fogColor: e.fogColor.toArray(), fogDensity: e.fogDensity });
-    u.time.value = this.engine.time; u.frame.value = this.F.aa === 'taa' ? this.frame.jitter % 64 : 0; u.exposure.value = this.exposure;
+    const e = this.engine.env, d = this.env, u = this.G.u, L = this.look, ex = this.expo.value || 1, s = this.envShadow;
+    if (s && (e.sky.some((v, i) => v !== s.sky[i]) || e.ground.some((v, i) => v !== s.ground[i]))) { hemisphereSH(e.sky, e.ground, e.sh); this.envShadow = { sky: [...e.sky], ground: [...e.ground] }; }
+    u.time.value = this.engine.time; u.frame.value = this.F.aa === 'taa' ? this.frame.jitter % 64 : 0; u.exposure.value = ex;
     u.wind.value.copy(e.wind); u.weather.value.set(e.wet || 0, e.snow || 0, e.rain || 0, e.groundY || 0);
-    u.sunDir.value.copy(e.sunDir).normalize(); u.sunColor.value.set(e.sunColor.r, e.sunColor.g, e.sunColor.b).multiplyScalar(Math.max(0, e.sunIntensity));
-    if (E.sun2) { u.sun2Dir.value.fromArray(E.sun2.dir); u.sun2Color.value.fromArray(E.sun2.color).multiplyScalar(E.sun2.intensity); } else u.sun2Color.value.set(0, 0, 0);
-    for (let i = 0; i < 4; i++) u.sh[i].value.set(this.ambSH[i * 3], this.ambSH[i * 3 + 1], this.ambSH[i * 3 + 2]);
-    u.env.value.set(E.reflections.intensity, E.reflections.normalize, Math.max(this.skyLum, 1e-3), 1);
-    const f = E.fog; u.fogColor.value.set(e.fogColor.r, e.fogColor.g, e.fogColor.b, 1); u.fog.value.set(f.height + (e.groundY || 0) * (this.rawEnv.fog?.height === undefined ? 1 : 0), f.falloff, f.start, f.max);
-    u.fog2.value.set(f.sun, f.aerial, e.fogDensity, 1); u.fogSun.value.copy(u.sunColor.value).multiplyScalar(0.25);
-    u.look.value.set(L.character.rim, L.character.fill, L.character.limit, L.bounce);
-    if (this.G.volume) u.volParams.value.y = this.G.volume.intensity ?? 1;
+    const si = Math.max(0, e.sunIntensity), sc = [e.sunColor.r * si, e.sunColor.g * si, e.sunColor.b * si];
+    u.sunDir.value.copy(e.sunDir).normalize(); u.sunColor.value.fromArray(sc);
+    if (d.sun2) { u.sun2Dir.value.fromArray(d.sun2.dir); u.sun2Color.value.fromArray(d.sun2.color).multiplyScalar(d.sun2.intensity); } else u.sun2Color.value.set(0, 0, 0);
+    for (let i = 0; i < 4; i++) u.sh[i].value.set(e.sh[i * 3], e.sh[i * 3 + 1], e.sh[i * 3 + 2]);
+    if (this.volume) u.volParams.value.y = this.volume.intensity ?? 1;
+    u.vol2.value.y = +d.ambient.fill || 0;
+    u.env.value.set(d.reflections.intensity, d.reflections.normalize, this.skyRef, 0);
+    const f = d.fog;
+    u.fog.value.set(f.height + (f.height === 0 ? e.groundY : 0), f.falloff, f.start, f.max); u.fogColor.value.set(e.fogColor.r, e.fogColor.g, e.fogColor.b, 1);
+    u.fog2.value.set(TUNE.fogSunExponent, f.color || d.indoor ? 0 : f.aerial * 0.7, e.fogDensity, 0);
+    const fs = d.indoor ? 0 : f.sun * TUNE.fogSunGain; u.fogSun.value.fromArray(f.sunColor ? f.sunColor.map(c => c * f.sun) : sc.map(c => c * fs));
+    const c = L.character; u.look.value.set(c.rim, c.fill, c.limit > 0 ? (ex / Math.PI / TUNE.charLightLimit) / c.limit : 0, (TUNE.charMinLevel * Math.PI * 0.5) / ex);
+    u.charKey.value.set(-0.5, 0.5, 0.7).normalize().transformDirection(this.engine.camera.matrixWorld);
+    u.specMax.value = TUNE.specularClamp / Math.max(ex, 0.05);
+    this.sky.u.fog.value.set(e.fogColor.r, e.fogColor.g, e.fogColor.b, e.fogDensity > 0 ? Math.min(f.max, 1 - Math.exp(-e.fogDensity * (f.falloff > 0 ? 1 / f.falloff : 400) * 2)) * (f.color ? 1 : 0.5) : 0);
   }
 
   writeProbes() {
-    const b = this.G.buf, list = this.probes.filter(p => p.ready).sort((a, c) => c.priority - a.priority || vol(a.box) - vol(c.box));
-    list.forEach((p, i) => {
-      const o = P_BASE + i * PROBE_STRIDE, x = p.box || [p.pos.x - 1e4, p.pos.y - 1e4, p.pos.z - 1e4, p.pos.x + 1e4, p.pos.y + 1e4, p.pos.z + 1e4];
-      b.set(o, p.pos.x, p.pos.y, p.pos.z, p.intensity); b.set(o + 1, x[0], x[1], x[2], p.blend); b.set(o + 2, x[3], x[4], x[5], p.slot); b.set(o + 3, p.box ? 1 : 0, p.lum, 0, 0);
-    });
-    this.G.u.probeCount.value = list.length;
+    const b = this.G.buf, k = this.env.reflections.intensity; let n = 0;
+    for (const p of this.liveProbes()) {
+      if (!p.ready) continue;
+      const o = P_BASE + n++ * PROBE_STRIDE, [x, y, z] = p.pos, r = p.radius, bx = p.box || [x - r, y - r, z - r, x + r, y + r, z + r];
+      let ref = 0; if (this.volume) { sampleVolume(this.volume, x, y, z, _sh, _info); if (_info.inside > 0.5) ref = refOf(_sh); }
+      b.set(o, x, y, z, p.slot); b.set(o + 1, bx[0], bx[1], bx[2], p.blend); b.set(o + 2, bx[3], bx[4], bx[5], p.project ? 1 : 0); b.set(o + 3, p.intensity * k, ref || p.ref, p.box ? 0 : 1, r);
+    }
+    this.G.u.probeCount.value = n;
   }
   writeVolumes() {
-    const b = this.G.buf; let n = 0;
-    for (const v of this.volumes) {
-      if (!v.enabled || n >= 8) continue; const d = v.desc, o = F_BASE + n * VOL_STRIDE, c = S.rgb(d.color);
-      if (d.type === 'shaft') {
-        const p = S.v3(d.pos), dir = d.sun ? this.engine.env.sunDir.clone().negate() : d.target ? S.v3(d.target).sub(p).normalize() : S.v3(d.dir, [0, -1, 0]).normalize(), len = d.length ?? (d.target ? S.v3(d.target).distanceTo(p) : 10);
-        const up0 = Math.abs(dir.y) > 0.99 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0), r = new THREE.Vector3().crossVectors(dir, up0).normalize(), up = new THREE.Vector3().crossVectors(r, dir);
-        const round = !d.size, w = (d.size ? d.size[0] / 2 : d.radius ?? 1), h = (d.size ? d.size[1] / 2 : d.radius ?? 1);
-        const col = d.sun && !d.color ? this.G.u.sunColor.value.toArray().map(x => x * 0.1) : c;
-        b.set(o, p.x, p.y, p.z, 2); b.set(o + 1, dir.x * len, dir.y * len, dir.z * len, d.softness ?? 0.5); b.set(o + 2, col[0], col[1], col[2], (d.intensity ?? 1) * 0.05);
-        b.set(o + 3, 0, 0, 0, 0); b.set(o + 4, r.x * w, r.y * w, r.z * w, 0); b.set(o + 5, up.x * h, up.y * h, up.z * h, round ? 1 : 0);
-      } else {
-        let ctr, half, kind = 0; const bx = S.box(d.box);
-        if (bx) { ctr = [0, 1, 2].map(i => (bx[i] + bx[i + 3]) / 2); half = [0, 1, 2].map(i => (bx[i + 3] - bx[i]) / 2); }
-        else { ctr = S.vec(d.pos); if (d.size) half = S.vec(d.size).map(x => x / 2); else { half = [1, 1, 1].map(() => d.radius ?? 5); kind = 1; } }
-        const em = d.emissive ? S.rgb(d.emissive) : [0, 0, 0], w = S.vec(d.wind, this.engine.env.wind.toArray());
-        b.set(o, ...ctr, kind); b.set(o + 1, ...half, d.falloff ?? 0.4); b.set(o + 2, ...c, d.density ?? 0.1); b.set(o + 3, ...em, d.noise ?? 0.3); b.set(o + 4, ...w, 0); b.set(o + 5, 0, 0, 0, 0);
-      }
-      n++;
-    }
-    this.G.u.volCount.value = n;
+    const b = this.G.buf, e = this.engine.env, eye = this.eye, dist = v => (v.pos[0] - eye.x) ** 2 + (v.pos[1] - eye.y) ** 2 + (v.pos[2] - eye.z) ** 2;
+    const near = t => this.volumes.filter(v => v.enabled && v.type === t).sort((p, q) => dist(p) - dist(q)).slice(0, 4);
+    const fogs = near('fog'), shafts = near('shaft');
+    fogs.forEach((v, i) => {
+      const o = F_BASE + i * VOL_STRIDE, x = v.box;
+      b.set(o, ...v.pos, v.density); b.set(o + 1, (x[3] - x[0]) / 2, (x[4] - x[1]) / 2, (x[5] - x[2]) / 2, v.falloff); b.set(o + 2, ...v.color, v.noise); b.set(o + 3, ...v.emissive, v.sphere ? 1 : 0);
+    });
+    shafts.forEach((v, i) => {
+      const o = F_BASE + (i + 4) * VOL_STRIDE, A = v.sun ? e.sunDir.clone().negate() : new THREE.Vector3().fromArray(v.dir);
+      const R = new THREE.Vector3().crossVectors(A, Math.abs(A.y) > 0.99 ? _up.set(1, 0, 0) : _up.set(0, 1, 0)).normalize(), U = new THREE.Vector3().crossVectors(R, A);
+      const col = v.sun ? [e.sunColor.r, e.sunColor.g, e.sunColor.b].map(c => c * e.sunIntensity * v.intensity * 0.5) : v.color.map(c => c * v.intensity);
+      b.set(o, ...v.pos, v.length); b.set(o + 1, A.x, A.y, A.z, v.spread); b.set(o + 2, R.x, R.y, R.z, v.size[0] / 2); b.set(o + 3, U.x, U.y, U.z, v.size[1] / 2); b.set(o + 4, ...col, Math.max(0.02, v.softness) * (v.round ? -1 : 1));
+    });
+    this.G.u.volCount.value = fogs.length; this.frame.u.shafts.value = shafts.length;
   }
 
   // ---------- secondary views ----------
-  drawView(cam, rt, face, hide) {
-    const r = this.r, scene = this.engine.scene;
-    this.G.setView(cam); this.G.u.viewMode.value = 1;
-    const bg = scene.background; if (this.ownBg) scene.background = null;
+  drawView(cam, rt, face, mode, hide) {
+    const r = this.r;
+    this.G.setView(cam); this.G.u.viewMode.value = mode;
     r.setMRT(null); r.autoClear = true; r.setRenderTarget(rt, face || 0);
-    r.setRenderObjectFunction((o, s, c, g, m, gr, ln, cl, pid) => { if (hide(o, m)) return; r.renderObject(o, s, c, g, m, gr, ln, cl, pid); });
-    r.render(scene, cam); r.setRenderObjectFunction(null); scene.background = bg; this.G.u.viewMode.value = 0;
+    r.setRenderObjectFunction((o, s, c, g, m, gr, ln, cl, pid) => { const i = infoOf(o); if (i.flags.shadowOnly || m._kit?.hooks.scene || hide(o, i)) return; r.renderObject(o, s, c, g, m, gr, ln, cl, pid); });
+    try { r.render(this.engine.scene, cam); } finally { r.setRenderObjectFunction(null); this.G.u.viewMode.value = 0; }
+  }
+  ensureAutoProbe() {
+    const d = this.env, eye = this.eye;
+    if (!this.F.probes || !d.reflections.auto || this.probes.length || !(d.indoor || d.gi.mode !== 'off')) return;
+    let b = d.bounds || this.volume?.bounds; if (!b) { const sb = sceneBounds(this.engine.scene, d.indoor ? null : eye, 40); if (!sb) return; b = toBox(sb); }
+    const c = [(b[0] + b[3]) / 2, b[1] + Math.min(1.6, (b[4] - b[1]) / 2), (b[2] + b[5]) / 2];
+    if (!d.indoor) { c[0] = clamp(eye.x, b[0], b[3]); c[2] = clamp(eye.z, b[2], b[5]); c[1] = Math.max(b[1], d.groundY) + 2; }
+    this.autoProbe = this.addProbe({ pos: c, box: b, project: !!d.indoor, blend: d.indoor ? 0.3 : 4, intensity: 1 }, ENV_OWNER);
   }
   captureProbes(limit = 99) {
-    const todo = this.probes.filter(p => p.dirty).slice(0, limit); if (!todo.length) return;
-    const G = this.G, scene = this.engine.scene;
-    for (const p of todo) {
-      p.dirty = false;
-      const t = { sh: new Float32Array(12) };
-      if (G.volume && S.sampleVolume(G.volume, p.pos.x, p.pos.y, p.pos.z, t) > 0) p.lum = luminance(t.sh[0], t.sh[1], t.sh[2]); else p.lum = this.skyLum;
-      if (p.data) { const img = { width: p.data.width, height: p.data.height, rgb: p.data.rgb || p.data.data }, tx = equirectTexture(img); G.envAtlas.fill(p.slot, tx, { flip: true }); tx.dispose(); if (!G.volume) { const sh = S.projectSH(img); p.lum = luminance(sh[0], sh[1], sh[2]); } }
-      else if (p.texture) G.envAtlas.fill(p.slot, p.texture, { flip: !!p.texture.userData?.rowUp });
+    const G = this.G, e = this.engine.env; let n = 0, lit0 = false;
+    this.liveProbes().forEach((p, i) => {
+      if (p.slot !== i + 1) { p.slot = i + 1; p.ready = false; }
+      if (p.ready || n >= limit) return; n++;
+      const gen = ++p.gen, measure = () => this.job(G.envAtlas.measure(p.slot).then(v => { if (p.gen === gen && v > 0) p.ref = v; }));
+      if (p.data) { const tx = equirectTexture(p.data); G.envAtlas.fill(p.slot, tx, { flip: true }); tx.dispose(); p.ref = refOf(projectSH(p.data)); }
+      else if (p.texture) { G.envAtlas.fill(p.slot, p.texture, { flip: topDown(p.texture) }); const px = pixelsOf(p.texture); if (px) p.ref = refOf(projectSH(px)); else measure(); }
       else {
-        const cam = new THREE.PerspectiveCamera(90, 1, 0.1, 200); cam.position.copy(p.pos); cam.updateMatrixWorld(true);
-        G.writeLights(this.lights.select(cam, Math.min(this.F.lights, 256), false)); G.shadows.assignLocals(this.lights.active); G.writeLights(this.lights.active);
-        const e = this.engine.env; G.shadows.fitSun(cam, e.sunDir, { ...this.env.sun, intensity: e.sunIntensity }, this.sunBounds() || [p.pos.x - 30, p.pos.y - 10, p.pos.z - 30, p.pos.x + 30, p.pos.y + 20, p.pos.z + 30]);
-        this.syncShadowU(); G.buf.flush(); G.shadows.render(scene, { all: true });
-        p.ready = false; this.writeProbes(); G.buf.flush();
-        const pk = G.u.planarK.value.w; G.u.planarK.value.w = 0; const disc = this.sky.u.disc.value.clone(); this.sky.u.disc.value.set(0, 0, 0, 1);
-        const far = p.box ? Math.max(50, Math.hypot(p.box[3] - p.box[0], p.box[4] - p.box[1], p.box[5] - p.box[2]) * 2) : 300;
-        const cube = G.envAtlas.capture(p.pos, far, (c, rt, f) => this.drawView(c, rt, f, o => o.userData?.fx || o.isSkinnedMesh || hinted(o, 'noProbe') || hinted(o, 'character') || hinted(o, 'shadowOnly')));
-        this.sky.u.disc.value.copy(disc); G.u.planarK.value.w = pk;
+        const pos = new THREE.Vector3().fromArray(p.pos);
+        if (!lit0) {
+          lit0 = true; const all = this.lights.select(this.eye, null, this.F.lights).slice().sort((a, b) => b.score - a.score);
+          G.shadows.assignLocals(all); G.writeLights(all);
+          G.shadows.fitSun(this.engine.camera, e.sunDir, { ...this.env.sun, intensity: e.sunIntensity }, this.sunBounds() || [pos.x - 40, pos.y - 20, pos.z - 40, pos.x + 40, pos.y + 30, pos.z + 40]);
+          this.syncShadowU(); G.buf.flush(); G.shadows.render(this.engine.scene, { all: true }); this.shadowsDone = false;
+        }
+        this.writeProbes(); G.buf.flush();
+        const pk = G.u.planarK.value.x; G.u.planarK.value.x = 0;
+        const cube = G.envAtlas.capture(pos, 500, (c, rt, f) => this.drawView(c, rt, f, 2, (o, i) => i.flags.noProbe || i.flags.dynamic || i.flags.fx || i.char));
+        G.u.planarK.value.x = pk;
         G.envAtlas.fill(p.slot, cube);
+        p.ref = this.skyRef; measure();
       }
-      p.ready = true; this.writeProbes(); G.buf.flush();
-    }
+      p.ready = true;
+    });
   }
-  sunBounds() { const E = this.env; return E.sun.bounds ? S.box(E.sun.bounds) : E.indoor && E.bounds && !E.sun.cascades ? E.bounds : null; }
+  sunBounds() {
+    const d = this.env, b = d.bounds;
+    if (d.sun.bounds) return toBox(d.sun.bounds);
+    return d.indoor && b && Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2 < TUNE.interiorFixedMaxM ? b : null;
+  }
   syncShadowU() { const sh = this.G.shadows, s = this.env.sun; this.G.u.sunShadow.value.set(sh.sunViews || 0, s.strength ?? 1, s.softness ?? 1, sh.range); this.G.u.splits.value.fromArray(sh.splits); }
 
   drawReflection(cam) {
-    const G = this.G, u = G.u; u.planarK.value.w = 0;
-    if (!this.F.planar || !this.reflectors.length) return;
-    const cp = cam.getWorldPosition(new THREE.Vector3());
-    const f = this.reflectors.filter(f => f.enabled && f.strength > 0 && _v.subVectors(cp, f.pos).dot(f.normal) > 0).sort((a, b) => a.pos.distanceTo(cp) - b.pos.distanceTo(cp))[0];
-    if (!f) return;
+    const G = this.G, u = G.u; u.planarK.value.x = 0;
+    if (!this.F.planar || !this.reflectors.length || !cam.isPerspectiveCamera) return;
+    const eye = this.eye, n = new THREE.Vector3(), p = new THREE.Vector3(); let best = null, bs = -1e9;
+    for (const r of this.reflectors) {
+      if (!r.enabled || r.strength <= 0 || (r.mesh && !r.mesh.parent)) continue;
+      this.placeReflector(r); n.fromArray(r.normal); p.fromArray(r.pos);
+      let d = n.dot(eye) - n.dot(p); r.flip = 1;
+      if (d < 0 && r.mesh && !r.fixed && r.normal[1] === 0) { r.flip = -1; d = -d; }
+      if (d <= 0.01) continue;
+      const s = r.priority * 100 - (r.mesh || r.size ? eye.distanceTo(p) : d);
+      if (s > bs) { bs = s; best = r; }
+    }
+    if (!best) return;
     const w = Math.max(16, Math.round(this.frame.w * this.F.planar)), h = Math.max(16, Math.round(this.frame.h * this.F.planar));
     if (!this.reflRT) { this.reflRT = target(w, h, { depth: true, mips: true, name: 'planar' }); this.reflCam = new THREE.PerspectiveCamera(); this.reflCam.coordinateSystem = THREE.WebGPUCoordinateSystem; }
-    this.reflRT.setSize(w, h);
-    const rc = this.reflCam, n = f.normal, plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, f.pos);
+    else if (this.reflRT.width !== w || this.reflRT.height !== h) this.reflRT.setSize(w, h);
+    n.fromArray(best.normal).multiplyScalar(best.flip); p.fromArray(best.pos);
+    const rc = this.reflCam, plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, p);
     const refl = v => v.addScaledVector(n, -2 * plane.distanceToPoint(v));
-    const fwd = cam.getWorldDirection(new THREE.Vector3()), up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion()));
-    rc.position.copy(refl(cp.clone())); const tgt = refl(cp.clone().add(fwd)); rc.up.copy(up.reflect(n)); rc.lookAt(tgt); rc.near = cam.near; rc.far = cam.far; rc.updateMatrixWorld(true);
+    const rot = new THREE.Matrix4().extractRotation(cam.matrixWorld);
+    rc.position.copy(refl(eye.clone())); rc.up.set(0, 1, 0).applyMatrix4(rot).reflect(n); rc.lookAt(refl(new THREE.Vector3(0, 0, -1).applyMatrix4(rot).add(eye)));
+    rc.near = cam.near; rc.far = cam.far; rc.layers.mask = cam.layers.mask; rc.updateMatrixWorld(true);
     rc.projectionMatrix.copy(cam.projectionMatrix);
-    // oblique near plane (Lengyel), WebGPU clip depth 0..1
+    u.planar.value.multiplyMatrices(rc.projectionMatrix, rc.matrixWorldInverse);
+    // oblique near plane (Lengyel) for WebGPU clip depth 0..1
     const cpl = plane.clone().applyMatrix4(rc.matrixWorldInverse), c = new THREE.Vector4(cpl.normal.x, cpl.normal.y, cpl.normal.z, cpl.constant), e = rc.projectionMatrix.elements;
     const q = new THREE.Vector4((Math.sign(c.x) + e[8]) / e[0], (Math.sign(c.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
     c.multiplyScalar(1 / c.dot(q)); e[2] = c.x; e[6] = c.y; e[10] = c.z; e[14] = c.w;
     rc.projectionMatrixInverse.copy(rc.projectionMatrix).invert();
-    u.planar.value.multiplyMatrices(cam.projectionMatrix, rc.matrixWorldInverse);
     G.planarNode.value = G.black;
-    this.drawView(rc, this.reflRT, 0, (o) => o === f.mesh || o.userData?.fx || hinted(o, 'noReflect') || hinted(o, 'shadowOnly'));
+    const vis = best.mesh?.visible; if (best.mesh) best.mesh.visible = false;
+    try { this.drawView(rc, this.reflRT, 0, 1, (o, i) => i.flags.noReflect); } finally { if (best.mesh) best.mesh.visible = vis; }
     G.planarNode.value = this.reflRT.texture;
-    u.planarPlane.value.set(n.x, n.y, n.z, n.dot(f.pos)); u.planarK.value.set(f.strength, f.distortion, Math.max(0.01, f.tolerance), 1);
+    u.planarPlane.value.set(n.x, n.y, n.z, n.dot(p)); u.planarK.value.set(best.strength, best.distortion, best.tolerance, Math.log2(Math.max(w, h)) * 0.75);
   }
 
   // ---------- frame ----------
   resize(w, h, dpr = 1) {
     this.cssW = Math.max(1, w); this.cssH = Math.max(1, h); this.dpr = dpr || 1;
-    let k = this.dpr; const px = w * h * k * k, cap = this.engine.q.maxPx;
-    if (!this.engine.fixedStep && cap && px > cap) k *= Math.sqrt(cap / px);
+    const lim = Math.min(1, Math.sqrt((this.engine.q.maxPx || 2e6) / Math.max(w * h * this.dpr * this.dpr, 1)));
+    const k = this.dpr * (this.engine.fixedStep && this.o.native !== false ? 1 : lim);
     this.outW = Math.max(1, Math.round(w * k)); this.outH = Math.max(1, Math.round(h * k));
     this.r.setPixelRatio(1); this.r.setSize(this.outW, this.outH, false);
-    const s = this.scale * (this.F.taau || 1) * (this.govScale || 1);
+    const s = this.scale * (this.F.taau || 1) * (this.gov ? this.gov.scale : 1);
     this.frame.resize(Math.max(1, Math.round(this.outW * s)), Math.max(1, Math.round(this.outH * s)), this.outW, this.outH);
     if (this.outRT) this.outRT.setSize(this.outW, this.outH);
+    this.needCut = true;
   }
 
-  prepareScene() {
-    const scene = this.engine.scene; scene.updateMatrixWorld();
-    this.adopt();
-    const V = this.G.variant; let bump = false;
-    if (!V.shapes && this.lights.all.some(h => h.type === 'tube' || h.type === 'area')) bump = V.shapes = true;
-    if (!V.objects && (this.objects.length || this.G.freeObj.length < TUNE.maxObjectSamples)) bump = V.objects = true;
+  prepareFrame(force) {
+    const cam = this.engine.camera, G = this.G, e = this.engine.env, d = this.env, eye = this.eye, flash = comfortOf(this.engine.comfort, 'flash');
+    if (cam.coordinateSystem !== THREE.WebGPUCoordinateSystem) { cam.coordinateSystem = THREE.WebGPUCoordinateSystem; cam.updateProjectionMatrix(); }
+    cam.updateMatrixWorld(); this.engine.scene.updateMatrixWorld();
+    cam.getWorldPosition(eye); cam.getWorldDirection(this.fwd);
+    if (eye.distanceTo(this.prevEye) > TUNE.cutDistanceM || this.fwd.angleTo(this.prevFwd) > TUNE.cutAngleRad) this.needCut = true;
+    this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.frustum.setFromProjectionMatrix(this.vp, THREE.WebGPUCoordinateSystem);
+    if (this.volList?.length > 1) { const v = pickVolume(this.volList, eye.x, eye.y, eye.z); if (v !== this.volume) this.bindVolume(v); }
+    if (this.frames % 30 === 0 || this.needCut || force) this.adoptNatives();
+    this.lights.update(0, flash);
+    if (this.giDirty && !this.hdriJob) { this.giDirty = false; if (this.F.gi && !(this.volume && !this.volume.solved)) this.solveGI(); }
+    for (const h of this.objects) this.followLight(h, this.dt);
+    // compile-time switches, enabled on first use
+    const V = G.variant; let bump = false; const want = (k, on) => { if (on && !V[k]) bump = V[k] = true; };
+    want('shapes', this.lights.items.some(h => h.type === 'tube' || h.type === 'area'));
+    want('objects', G.freeObj.length < TUNE.maxObjectSamples);
+    want('planar', this.F.planar && this.reflectors.length); want('mask', this.sunMask?.texture);
     if (bump) this.lighting.bump();
-    if (this.envDirty) { const s = this.skySource; this.G.envAtlas.fill(0, s.tex, { rotation: s.rot, gain: s.gain, flip: s.flip }); this.envDirty = false; }
-    if (this.giDirty) { this.giDirty = false; if (!this.userVolume) { this.autoVolume = this.solveGI(); this.G.setVolume(this.autoVolume); } }
-    if (this.volList?.length > 1) { const cp = this.engine.camera.getWorldPosition(_v); let best = null, bd = 1e9; for (const v of this.volList) { const c = [0, 1, 2].map(i => v.min[i] + v.step[i] * v.dims[i] / 2), d = Math.hypot(c[0] - cp.x, c[1] - cp.y, c[2] - cp.z); if (d < bd) { bd = d; best = v; } } if (best !== this.G.volume) { this.userVolume = best; this.G.setVolume(best); } }
+    if (!this.F.ssgi && this.state.look.ssgi > 0 && this.over.ssgi === undefined) { this.over.ssgi = 1; this.applyFeatures(); return this.prepareFrame(force); }
+    this.sync();
+    if (this.envDirty) { const D = this.derived, t = this.skyTex || D.texture; if (t) G.envAtlas.fill(0, t, { rotation: D.rotation, gain: D.gain, tint: D.tint, flip: this.skyTex ? true : topDown(t) }); this.envDirty = false; }
+    if ((this.autoPending || force) && !this.hdriJob) { this.autoPending = false; this.ensureAutoProbe(); }
+    this.captureProbes(this.engine.fixedStep || force || this.needCut ? 99 : 1);
+    const list = this.lights.select(eye, this.frustum, this.F.lights).slice().sort((a, b) => b.score - a.score);
+    G.shadows.assignLocals(list); G.writeLights(list);
+    G.shadows.fitSun(cam, G.u.sunDir.value, { ...d.sun, intensity: e.sunIntensity }, this.sunBounds());
+    this.syncShadowU(); this.writeProbes(); this.writeVolumes(); G.buf.flush();
   }
 
   scan() {
-    let tr = false, copy = false, only = false;
+    let tr = false, copy = !!this.wantCopy, only = false;
     this.engine.scene.traverseVisible(o => {
-      if (!o.material) return; if (o.userData?.kit?.shadowOnly) only = true;
+      if (!o.material) return; if (o.userData?.kit?.shadowOnly || (!o.castShadow && o.parent?.userData?.kit?.shadowOnly)) only = true;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m.transparent || m.transmission > 0) { tr = true; if (m._kit?.hooks.scene) copy = true; }
     });
+    this.G.shadows.anyOnly = only;
     return { tr, copy, only };
   }
 
   render(dt = 0, { settle = false } = {}) {
     if (this.dead || this.disposed) return;
     if (!this.outW) this.resize(this.engine.width > 1 ? this.engine.width : 1280, this.engine.height > 1 ? this.engine.height : 720, 1);
-    const t0 = performance.now(), r = this.r, G = this.G, cam = this.engine.camera, scene = this.engine.scene, fr = this.frame;
-    if (!this.forwardsUpdate && dt && !settle) this.update(dt);
-    const step = this.dt || 0; this.dt = 0;
+    const t0 = performance.now(), r = this.r, cam = this.engine.camera, scene = this.engine.scene, fixed = this.engine.fixedStep;
+    if (!settle) {
+      if (this.lastT) {
+        const el = (t0 - this.lastT) / 1000; if (el > 0 && (!this.gov || el < 1)) this.stat.frameMs += (el * 1000 - this.stat.frameMs) * 0.05;
+        if (this.gov) {
+          const i = TIERS.indexOf(this.engine.q.name), floor = TIERS.indexOf(this.o.governor?.minTier || 'low'), g = this.gov.update(el, i > Math.max(floor, 1) && this.o.governor?.dropTier !== false);
+          if (g === 'scale') this.resize(this.cssW, this.cssH, this.dpr);
+          else if (g === 'drop') { writeCeiling(TIERS[i - 1]); this.engine.setTier(TIERS[i - 1]); this.o.onTier?.(this.engine.q); }
+        }
+      }
+      this.lastT = t0;
+      if (!this.forwardsUpdate && dt) this.update(dt); else if (!dt) this.chans = this.post.update(0, this.engine.comfort);
+    }
     r.info.reset(); r.updateFrame(settle ? 0 : dt);
-    if (!fr.g) this.resize(this.cssW, this.cssH, this.dpr);
-    if (cam.coordinateSystem !== THREE.WebGPUCoordinateSystem) { cam.coordinateSystem = THREE.WebGPUCoordinateSystem; cam.updateProjectionMatrix(); }
-    cam.updateMatrixWorld();
-    if (this.lutDirty) { fr.setLut(S.buildLut(this.look.grade)); this.lutDirty = false; }
-    this.prepareScene();
-    this.updateExposure(step);
-    this.sync();
-    if (!settle) this.captureProbes(this.engine.fixedStep || this.frames < 2 ? 99 : 1);
-
-    const list = this.lights.select(cam, Math.min(256, this.F.lights));
-    G.shadows.assignLocals(list); G.writeLights(list);
-    const e = this.engine.env;
-    G.shadows.fitSun(cam, G.u.sunDir.value, { ...this.env.sun, intensity: e.sunIntensity }, this.sunBounds());
-    this.syncShadowU(); this.writeProbes(); this.writeVolumes(); G.buf.flush();
-    if (!(settle && this.shadowsDone)) { G.shadows.render(scene, { all: this.engine.fixedStep && !this.shadowsDone }); this.shadowsDone = true; this.stat.shadowCalls = G.shadows.calls; }
-    if (!settle) this.drawReflection(cam);
-    G.setView(cam);
+    if (!this.frame.g) this.resize(this.cssW, this.cssH, this.dpr);
+    const sc = this.scan();
+    if (settle && this.shadowsDone && !this.needCut) { this.sync(); this.writeProbes(); this.G.buf.flush(); }
+    else {
+      this.prepareFrame(false);
+      if (!this.frame.g) this.resize(this.cssW, this.cssH, this.dpr);
+      this.G.shadows.render(scene, { all: fixed || this.needCut }); this.shadowsDone = true; this.stat.shadowCalls = this.G.shadows.calls;
+      this.drawReflection(cam);
+      this.G.setView(cam);
+    }
+    const step = settle ? 0 : this.dt; if (!settle) { this.dt = 0; this.settled = 0; }
+    const G = this.G, fr = this.frame, cut = this.needCut;
+    if (cut) { fr.cut(); this.expo.settled = false; }
+    this.updateExposure(step, cut);
 
     // post uniforms
-    const L = this.look, P = this.post.resolve(), fu = fr.u, V = this.env.volumetric, mo = this.engine.comfort.motion ?? 1;
-    fu.fx.value.set(L.ao, L.contact, L.ssr, L.ssgi);
-    fu.vol.value.set(V.density, V.anisotropy, V.sun, V.lights); fu.vol2.value.set(V.ambient, V.noise, V.distance || TUNE.volMaxM, V.falloff); fu.volColor.value.fromArray(V.color); fu.volH.value = V.height;
-    fu.bloom.value.set(L.bloom.strength, L.bloom.threshold, L.bloom.radius, 0);
-    fu.grade.value.set(L.vignette + P.vignette, L.grain, L.sharpen, L.aberration * mo + P.aberration);
-    fu.fade.value.set(...P.fadeColor, P.fade); fu.flash.value.set(...P.flashColor, P.flash); fu.damage.value.set(...P.damageColor, P.damage); fu.tint.value.set(...P.tint, P.tintAmount);
-    fu.misc.value.set(P.desaturate, P.blur, P.distort, P.letterbox); fu.misc2.value.set(P.frost, P.wet, this.engine.time, 0);
-    let dof = false;
-    if (this.focus && L.dof.enabled && this.F.dof) {
-      const f = this.focus, d = f.target ? posOf(f.target, _v).distanceTo(cam.getWorldPosition(new THREE.Vector3())) : f.distance ?? 10;
-      const k = (f.strength ?? 1) * L.dof.strength; fu.dof.value.set(Math.max(0.05, d), (f.aperture ?? 1) * 1.5 * k, TUNE.dofMaxPx * fr.h / 1080 * Math.min(1.5, Math.max(0.3, k)), 0); dof = k > 0;
-    }
-    fu.mb.value = (L.motionBlur || 0) * mo;
+    const L = this.look, P = this.chans, fu = fr.u, d = this.env, V = d.volumetric, e = this.engine.env, mo = P.motion ?? 1;
+    fr.setGrade(this.debug ? {} : L.grade);
+    fu.fx.value.set(L.ao, L.contact, L.ssr, this.F.ssgi && (L.ssgi || this.F.ssgi) || 0);
+    fu.vol.value.set(V.density, V.anisotropy, e.sunIntensity > 0 ? V.sun * TUNE.volSunGain : 0, V.lights * TUNE.volLightGain);
+    fu.vol2.value.set(V.ambient, V.noise, Math.min(V.distance, d.indoor ? 200 : Math.max(TUNE.volMaxDistanceM, V.distance)), V.falloff);
+    fu.vol3.value.set(V.height, d.indoor ? 0 : 1, 0, 0); fu.volColor.value.fromArray(V.color);
+    fu.bloom.value.set(L.bloom.strength * 2, L.bloom.threshold, L.bloom.radius, 0);
+    fu.grade.value.set(L.vignette + P.vignette, this.engine.q.level ? L.grain : 0, L.sharpen, L.aberration * mo + P.aberration);
+    fu.fade.value.set(...P.fadeColor, P.fade); fu.flash.value.set(...P.flashColor, P.flash * 2); fu.damage.value.set(...P.damageColor, P.damage); fu.tint.value.set(...P.tint, P.tintAmount);
+    fu.misc.value.set(P.desaturate, P.blur, P.distort, P.letterbox); fu.misc2.value.set(P.frost, P.wet, this.engine.time, P.heat); fu.misc3.value.set(P.glitch, 0, 0, 0);
+    const waves = (P.waves || []).map(w => { const s = this.project(w.pos, w.radius ?? 1); return s && [...s, w.strength ?? 1]; }).filter(Boolean);
+    fu.waves.forEach((u, i) => waves[i] ? u.value.fromArray(waves[i]) : u.value.set(0, 0, 0, 0));
+    const dof = this.focusParams();
+    if (dof) { const k = Math.min(fr.pw, fr.ph) / 1080 / 2; fu.dof.value.set(dof.focus, dof.scale * (fr.ph / 2), TUNE.dofMaxPx * k * clamp(dof.strength, 0.5, 1.5), 0); }
+    fu.mb.value = (this.F.forceMotionBlur || L.motionBlur || 0) * mo;
+    let shake = null;
+    if (this.shakeT > 0) { const a = this.shakeA * (this.shakeT / this.shakeD) * comfortOf(this.engine.comfort, 'shake') * 0.02, t = this.engine.time * 40; shake = [Math.sin(t * 1.3) * a + Math.sin(t * 2.9) * a * 0.5, Math.sin(t * 1.7 + 1) * a]; }
 
-    const sc = this.scan();
-    fr.setCamera(cam); velocity.setProjectionMatrix(fr.proj0);
-    const bg = scene.background; if (this.ownBg) scene.background = null;
-    r.setClearColor(0x000000, this.o.alpha ? 0 : 1);
+    fr.setCamera(cam, shake, fixed); velocity.setProjectionMatrix(fr.proj0);
+    const bg = scene.background; r.setClearColor(0x000000, this.o.alpha ? 0 : 1);
     const auto = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false;
-    const out = this.outputTarget();
-    fr.render(kind => {
-      r.opaque = kind === 'opaque'; r.transparent = kind === 'transparent';
-      if (kind === 'transparent') scene.background = null;
-      if (sc.only) r.setRenderObjectFunction((o, s, c, g, m, gr, ln, cl, pid) => { if (!o.userData?.kit?.shadowOnly) r.renderObject(o, s, c, g, m, gr, ln, cl, pid); });
-      r.render(scene, cam); r.setRenderObjectFunction(null); r.opaque = r.transparent = true;
-      if (kind === 'opaque') { this.stat.calls = r.info.render.drawCalls; this.stat.tris = r.info.render.triangles; }
-    }, out, { transparent: sc.tr, needCopy: sc.copy, vol: !!this.F.vol && (V.density > 0 || G.u.volCount.value > 0), dof, mb: fu.mb.value > 0 && !settle, bloom: L.bloom.strength > 0 });
-    scene.background = bg; scene.matrixWorldAutoUpdate = auto;
-    fr.restoreCamera(cam); velocity.setProjectionMatrix(null); r.setRenderTarget(null);
-    this.frames++;
-    this.stat.cpuMs += (performance.now() - t0 - this.stat.cpuMs) * (this.frames < 3 ? 1 : 0.1);
-    if (!settle) { if (this.lastT) this.stat.frameMs += (t0 - this.lastT - this.stat.frameMs) * 0.1; this.lastT = t0; }
-    if (this.present && !settle) this.present();
+    try {
+      fr.render(kind => {
+        r.opaque = kind === 'opaque'; r.transparent = kind === 'transparent';
+        if (kind === 'transparent') scene.background = null;
+        if (sc.only) r.setRenderObjectFunction((o, s, c, g, m, gr, ln, cl, pid) => { if (!infoOf(o).flags.shadowOnly) r.renderObject(o, s, c, g, m, gr, ln, cl, pid); });
+        r.render(scene, cam); r.setRenderObjectFunction(null); r.opaque = r.transparent = true;
+        if (kind === 'opaque') { this.stat.calls = r.info.render.drawCalls; this.stat.tris = r.info.render.triangles; }
+      }, this.outputTarget(), { transparent: sc.tr, needCopy: sc.copy, vol: !!this.F.vol && (V.density > 0 || G.u.volCount.value > 0 || fu.shafts.value > 0), dof: !!dof, mb: fu.mb.value > 0 && !cut && !settle, bloom: L.bloom.strength > 0, blur: P.blur > 0, occ: L.ao > 0 || L.contact > 0 });
+    } finally {
+      scene.background = bg; scene.matrixWorldAutoUpdate = auto; r.opaque = r.transparent = true; r.autoClear = true; r.setMRT(null); r.setRenderObjectFunction(null);
+      fr.restoreCamera(cam); velocity.setProjectionMatrix(null); r.setRenderTarget(null);
+    }
+    this.prevEye.copy(this.eye); this.prevFwd.copy(this.fwd); this.needCut = false; this.frames++;
+    if (!settle) { this.stat.cpuMs += (performance.now() - t0 - this.stat.cpuMs) * (this.stat.cpuMs ? 0.1 : 1); this.present?.(); }
   }
   outputTarget() {
     if (!this.offscreen) return null;
     if (!this.outRT) this.outRT = target(this.outW, this.outH, { type: THREE.UnsignedByteType, name: 'out' });
     return this.outRT;
   }
+  // Screen position (top-left origin) and radius of a world point.
+  project(t, radius) {
+    if (!worldOf(t, _v)) return null; const cam = this.engine.camera, z = -_v.clone().applyMatrix4(cam.matrixWorldInverse).z; if (z <= 0) return null;
+    _v.project(cam); return [_v.x * 0.5 + 0.5, 0.5 - _v.y * 0.5, (radius / z) * cam.projectionMatrix.elements[5] * 0.5];
+  }
+  focusParams() {
+    const L = this.look, f = this.focus; if (!f || !L.dof.enabled || !this.F.dof) return null;
+    const cam = this.engine.camera; let dist = f.distance;
+    if (f.target && worldOf(f.target, _v)) dist = -_v.applyMatrix4(cam.matrixWorldInverse).z;
+    if (!(dist > 0)) return null;
+    const strength = (f.strength ?? 1) * L.dof.strength; if (strength <= 0) return null;
+    // thin lens; aperture is an f-number
+    const focal = (TUNE.dofSensorM / 2) * cam.projectionMatrix.elements[5], N = f.fstop ?? f.aperture ?? 2.8, A = focal / Math.max(N, 0.5), S1 = Math.max(dist, focal * 2);
+    return { focus: S1, scale: ((A * focal) / (S1 - focal) / TUNE.dofSensorM) * strength, strength };
+  }
 
   // ---------- exposure ----------
-  meterNow(data) {
-    let subj = null;
-    if (this.subject) { const p = posOf(this.subject.target, new THREE.Vector3()); if (p) { const d = p.distanceTo(this.engine.camera.getWorldPosition(_v)); p.project(this.engine.camera); if (p.z < 1 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1) subj = { x: p.x * 0.5 + 0.5, y: 0.5 - p.y * 0.5, r: Math.max(0.06, (this.subject.radius || 0.5) / Math.max(d, 0.1)) }; } }
-    this.metered = S.meter(data, TUNE.meterW, TUNE.meterH, subj, this.subject?.weight ?? this.look.exposure.subject);
-    this.evTarget = S.targetEV(this.metered, this.look.exposure);
-    if (this.snap) { this.ev = this.evTarget; this.snap = false; }
-  }
-  updateExposure(dt) {
-    const X = this.look.exposure;
-    if (!X.auto) this.ev = S.targetEV(0, X);
-    else {
-      this.ev = S.adaptEV(this.ev, this.evTarget, X, dt);
-      this.meterT -= dt;
-      if (!this.engine.fixedStep && !this.meterBusy && this.frames > 0 && (this.meterT <= 0 || this.snap)) {
-        this.meterT = 1 / TUNE.meterHz; this.meterBusy = true;
-        this.frame.readMeter().then(d => { if (!this.disposed) this.meterNow(d); }).catch(() => {}).finally(() => { this.meterBusy = false; });
-      }
+  meterNow(logs) {
+    const W = TUNE.meterW, H = TUNE.meterH; let ss = 0, sw = 0;
+    const subs = this.subjects.slice(0, 2).map(s => this.project(s, this.subjectR)).filter(s => s && Math.abs(s[0] - 0.5) <= 0.55 && Math.abs(s[1] - 0.5) <= 0.55);
+    if (subs.length) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let k = 0; for (const s of subs) k = Math.max(k, 1 - smooth(0.6, 1.2, Math.hypot(((x + 0.5) / W - s[0]) * W / H, (y + 0.5) / H - s[1]) / Math.max(0.04, s[2])));
+      ss += logs[x + y * W] * k; sw += k;
     }
-    this.applyExposure();
+    this.expo.measure(meter(logs, this.weights), this.look.exposure, sw > 0.3 ? ss / sw : null, this.subjectW); this.expo.settled = true;
   }
-  applyExposure() {
-    const P = this.post.resolve();
-    this.exposure = 2 ** (this.ev + (this.env.exposure || 0) + P.exposure) * (this.engine.env.exposure ?? 1);
-    this.engine.env.exposureNow = this.exposure; this.frame.u.exposure.value = this.exposure; this.G.u.exposure.value = this.exposure;
+  baseExposure(E) { const b = this.engine.env.exposure ?? 1, sg = this.env.suggestedExposure; return sg ? (E.auto && this.F.meter ? 1 : b !== 1 ? b : sg / (E.auto ? 2 ** this.expo.ev : 1)) : b; }
+  updateExposure(dt, cut) {
+    const X = this.look.exposure;
+    if (cut && X.auto) this.expo.reset();
+    this.meterT -= dt;
+    if (X.auto && this.F.meter && !this.engine.fixedStep && !this.meterBusy && this.frames > 0 && !cut && (this.meterT <= 0 || !this.expo.ready)) {
+      this.meterT = 1 / TUNE.meterHz; this.meterBusy = true;
+      this.frame.readMeter().then(d => { if (!this.disposed) this.meterNow(d); }).catch(() => {}).finally(() => { this.meterBusy = false; });
+    }
+    this.applyExposure(dt);
+  }
+  applyExposure(dt = 0, snap = false) {
+    const X = this.look.exposure;
+    const v = this.expo.update(dt, X, (this.env.exposure || 0) + this.chans.exposure, this.baseExposure(X), snap);
+    this.engine.env.exposureNow = v; this.frame.u.exposure.value = Math.max(v, 1e-3); this.G.u.exposure.value = v;
   }
 
   // ---------- capture ----------
   async readPixels({ settle } = {}) {
-    const n = settle ?? (this.F.aa === 'taa' ? (this.engine.fixedStep ? TUNE.taaSettleFrames : 0) : 0);
-    if (!this.frames) this.render(0);
-    if (this.loading) { await this.loading; this.loading = null; }
-    if (this.look.exposure.auto && (this.engine.fixedStep || this.snap)) {
-      this.snap = true; this.meterNow(await this.frame.readMeter()); this.applyExposure();
-      if (this.engine.fixedStep && n) this.frame.cut();
+    if (this.hdriJob) { await this.hdriJob; this.needCut = true; }
+    if (!this.frames || this.needCut) this.render(0);
+    if (this.jobs.size) { await Promise.all([...this.jobs]); if (this.engine.fixedStep) this.render(0, { settle: true }); }
+    const fixed = this.engine.fixedStep; let n = settle ?? (fixed ? (this.F.aa === 'taa' ? TUNE.taaSettleFrames : 1) : 0);
+    if (this.look.exposure.auto && this.F.meter && (fixed ? !this.settled : !this.expo.ready)) {
+      const was = this.expo.value; this.expo.reset(); this.meterNow(await this.frame.readMeter()); this.applyExposure(0, true);
+      // bloom and volumetrics depend on exposure, so draw once more with the metered value
+      if (fixed && !this.testing && Math.abs(Math.log2(this.expo.value / was)) > 0.05) { this.frame.cut(); n = Math.max(n, 1); }
     }
-    for (let i = 0; i < n; i++) { this.render(0, { settle: true }); if (i % 4 === 3) await this.idle(); }
+    for (let i = this.settled; i < n; i++) { this.render(0, { settle: true }); if (i % 4 === 3) await this.idle(); }
+    this.settled = Math.max(this.settled, n);
     let rt = this.outRT;
     if (!this.offscreen) { rt = this.capRT ||= target(this.outW, this.outH, { type: THREE.UnsignedByteType, name: 'capture' }); rt.setSize(this.outW, this.outH); }
     this.r.autoClear = true; this.frame.finish(rt); this.r.setRenderTarget(null);
@@ -553,118 +644,137 @@ export class GpuEngine {
   idle() { return this.r.backend.device ? this.r.backend.device.queue.onSubmittedWorkDone() : Promise.resolve(); }
   async capture(type = 'image/jpeg', opts = {}) {
     if (typeof opts === 'number') opts = { quality: opts };
-    const img = await this.readPixels(opts);
+    const img = await this.readPixels(opts || {});
     if (type === 'raw') return img;
-    const c = typeof OffscreenCanvas !== 'undefined' && typeof document === 'undefined' ? new OffscreenCanvas(img.width, img.height) : Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });
+    const c = typeof document === 'undefined' ? new OffscreenCanvas(img.width, img.height) : Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });
     c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(img.data.buffer, img.data.byteOffset, img.data.byteLength), img.width, img.height), 0, 0);
-    return c.toDataURL(type, opts.quality ?? TUNE.captureQuality);
+    return c.toDataURL(type, opts?.quality ?? TUNE.captureQuality);
   }
 
   // ---------- lifecycle ----------
   async prepare(root) {
-    if (this.loading) await this.loading;
+    if (this.hdriJob) await this.hdriJob;
     if (!this.outW) this.resize(this.engine.width > 1 ? this.engine.width : 1280, this.engine.height > 1 ? this.engine.height : 720, 1);
-    const cam = this.engine.camera; cam.coordinateSystem = THREE.WebGPUCoordinateSystem; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-    this.prepareScene(); this.sync(); this.captureProbes();
-    const r = this.r; r.setRenderTarget(this.frame.g); r.setMRT(this.frame.full ? this.frame.mrt : null);
-    try { await r.compileAsync(root || this.engine.scene, cam, root && root !== this.engine.scene ? this.engine.scene : null); } finally { r.setMRT(null); r.setRenderTarget(null); }
+    const cam = this.engine.camera, r = this.r;
+    this.scan(); this.prepareFrame(true);
+    r.setRenderTarget(this.frame.g); r.setMRT(this.frame.full ? this.frame.mrt : null);
+    try { await r.compileAsync(root || this.engine.scene, cam, root && root !== this.engine.scene ? this.engine.scene : null); }
+    catch (e) { console.warn('kit: warm-up failed', e); } finally { r.setMRT(null); r.setRenderTarget(null); }
+    await Promise.all([...this.jobs]);
+    this.needCut = true; this.gov?.reset();
   }
-  invalidate() { this.G.shadows.invalidate(); this.shadowsDone = false; for (const p of this.probes) if (!p.data && !p.texture) p.dirty = true; if (this.autoVolume) this.giDirty = true; }
+  invalidate() {
+    this.G.shadows.invalidate(); this.shadowsDone = false; this.dirtyProbes();
+    if (this.autoProbe) { this.autoProbe.remove(); this.autoProbe = null; }
+    if (this.env.gi.mode === 'auto') this.giDirty = true; forget(this.engine.scene); this.autoPending = true;
+  }
   clearScene() {
-    this.lights.clear(); this.adopted.clear(); this.probes.length = 0; this.volumes.length = 0; this.reflectors.length = 0; this.owned.length = 0; this.autoProbe = null;
-    for (const L of [...this.objects]) L.h.remove();
-    this.autoVolume = null; this.setIrradiance(null); this.record.items.clear(); this.G.shadows.invalidate(); this.frame.cut();
+    this.clearOwned(); this.setIrradiance(null); this.natives.clear(); for (const h of [...this.objects]) h.remove();
+    this.giDirty = false; this.needCut = true; this.autoPending = true; this.G.shadows.invalidate();
   }
-  setTier(q) {
-    const F = resolveFeatures(q.name, this.o.features, search());
+  setTier() { this.applyFeatures(); }
+  applyFeatures() {
+    const F = resolveFeatures(this.engine.q.name, this.over, search());
     if (JSON.stringify(F) === JSON.stringify(this.F)) return;
     this.F = F; this.teardown(); this.build();
-    for (const h of this.lights.all) h.shadowSlot = -1;
-    const keep = []; for (let i = 1; i < this.G.envAtlas.slots && keep.length < this.probes.length; i++) { const p = this.probes[keep.length]; p.slot = i; p.ready = false; p.dirty = true; keep.push(p); }
-    this.probes = keep; if (this.autoProbe && !keep.includes(this.autoProbe)) this.autoProbe = null;
+    for (const h of this.lights.items) h.shadowSlot = -1;
+    for (const p of this.probes) { p.ready = false; p.slot = -1; }
     this.engine.scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m._kit) { m._kit.objSlot = 0; m.needsUpdate = true; } });
-    for (const L of this.objects) { L.slot = L.root._kitSlot = this.G.allocObj(); this.G.writeObj(L.slot, L.sample, L.char); }
-    this.G.setVolume(this.userVolume || this.autoVolume);
+    for (const h of this.objects) { h.slot = this.G.allocObj(); this.G.writeObj(h.slot, h.sample); }
+    this.G.setVolume(this.volume); if (this.volume?.solved) this.giDirty = true;
     if (this.sunMask) this.setSunMask(this.sunMask);
-    this.applyEnv(0, false); this.lutDirty = true; this.shadowsDone = false;
+    if (this.debug) this.setDebug(this.debug);
+    this.derive(); this.shadowsDone = false; this.needCut = true;
     if (this.outW) this.resize(this.cssW, this.cssH, this.dpr);
   }
   setSunMask(m) {
-    this.sunMask = m; const G = this.G;
-    if (!m) { G.u.maskK.value = 0; G.maskNode.value = G.white; return; }
+    this.sunMask = m?.texture ? m : null; const G = this.G;
+    if (!this.sunMask) { G.u.maskK.value = 0; G.maskNode.value = G.white; return; }
     G.maskNode.value = m.texture; if (m.matrix?.isMatrix4) G.u.mask.value.copy(m.matrix); else if (m.matrix) G.u.mask.value.fromArray(m.matrix); G.u.maskK.value = m.strength ?? 1;
   }
   setDebug(v) {
     const i = Math.max(0, DEBUG_VIEWS.indexOf(v || '')); this.debug = i ? v : null; this.G.u.debug.value = i === 10 ? 0 : i;
     if (!!i !== this.G.debugOn) { this.G.debugOn = !!i; this.lighting.bump(); }
-    this.frame.rebuild();
+    this.frame.rebuild(); this.needCut = true;
+  }
+  memoryReport() {
+    const seen = new Set(), geos = new Set(); let tex = 0, geo = 0;
+    const addT = t => { if (t?.isTexture && !seen.has(t)) { seen.add(t); tex += textureBytes(t); } };
+    this.engine.scene.traverse(n => {
+      if (n.geometry && !geos.has(n.geometry)) { geos.add(n.geometry); for (const a of Object.values(n.geometry.attributes)) geo += a.array?.byteLength || a.data?.array?.byteLength || 0; geo += n.geometry.index?.array.byteLength || 0; }
+      for (const m of n.material ? [].concat(n.material) : []) { for (const k in m) if (m[k]?.isTexture) addT(m[k]); for (const t of m._kit?.textures || []) addT(t); if (m._kit?.bake) { addT(m._kit.bake.map); addT(m._kit.bake.dirMap); } }
+    });
+    let extra = 0; for (const b of this.mem.values()) extra += b;
+    const G = this.G, targets = this.frame.bytes() + G.shadows.W * G.shadows.H * 4 + G.envAtlas.bytes() + G.buf.data.byteLength + G.clusterAttr.array.byteLength + G.volTex.image.data.byteLength + (this.reflRT ? this.reflRT.width * this.reflRT.height * 14 : 0);
+    const mb = b => Math.round(b / 104857.6) / 10;
+    return { texMB: mb(tex + extra), geoMB: mb(geo), targetMB: mb(targets), tracked: Object.fromEntries([...this.mem].map(([k, b]) => [k, mb(b)])) };
   }
   stats() {
-    const m = this.r.info.memory, mb = b => +(b / 1048576).toFixed(1); let extra = 0; for (const b of this.mem.values()) extra += b;
-    const tgt = this.frame.bytes() + this.G.shadows.W * this.G.shadows.H * 4;
-    return { backend: 'gpu', tier: this.engine.q.name, width: this.frame.w, height: this.frame.h, scale: this.frame.w / (this.outW || 1), fps: this.stat.frameMs ? +(1000 / this.stat.frameMs).toFixed(1) : 0,
-      cpuMs: +this.stat.cpuMs.toFixed(2), frameMs: +this.stat.frameMs.toFixed(2), calls: this.stat.calls, tris: this.stat.tris, shadowCalls: this.stat.shadowCalls,
-      lights: this.lights.active.length, shadowedLights: this.G.shadows.locals.size, programs: m.programs, textures: m.textures, geometries: m.geometries,
-      texMB: mb(Math.max(0, m.texturesSize - tgt) + extra), targetMB: mb(tgt), geoMB: mb(m.attributesSize + m.indexAttributesSize), gpuMB: mb(m.total), exposure: +this.exposure.toFixed(3), hdr: true };
+    const m = this.r.info.memory, r = this.memoryReport(), s = this.stat, info = this.impl.gpuInfo || {};
+    return { backend: 'gpu', tier: this.engine.q.name, width: this.frame.w, height: this.frame.h, scale: this.frame.w / (this.outW || 1), fps: Math.round(1000 / Math.max(s.frameMs, 1e-3)),
+      cpuMs: +s.cpuMs.toFixed(2), frameMs: +s.frameMs.toFixed(2), calls: s.calls, tris: s.tris, shadowCalls: s.shadowCalls,
+      lights: this.G.u.lightCount.value, totalLights: this.lights.items.length, shadowedLights: this.G.shadows.locals.size, cascades: this.G.shadows.sunViews || 0, probes: this.probes.length,
+      programs: m.programs, textures: m.textures, geometries: m.geometries, texMB: r.texMB, targetMB: r.targetMB, geoMB: r.geoMB,
+      exposure: +this.expo.value.toFixed(3), ev: +this.expo.ev.toFixed(2), hdr: true, giMs: Math.round(s.giMs), gpu: `${info.vendor || ''} ${info.architecture || ''}`.trim() };
   }
+  // Hands the camera back in the convention WebGL expects.
+  releaseCamera() { const cam = this.engine.camera; if (cam.coordinateSystem === THREE.WebGPUCoordinateSystem) { cam.coordinateSystem = THREE.WebGLCoordinateSystem; cam.updateProjectionMatrix(); } }
   dispose() {
     if (this.disposed) return; this.disposed = true;
-    this.teardown(); this.outRT?.dispose(); this.capRT?.dispose(); this.skyTex?.dispose();
+    this.teardown(); this.outRT?.dispose(); this.capRT?.dispose(); this.skyTex?.dispose(); this.bgTex?.dispose();
+    this.releaseCamera();
     for (const d of this.disposers || []) d();
     Promise.resolve(this.r.dispose()).catch(() => {}).finally(() => this.onDisposed?.());
   }
 
   makeImpl() {
-    const E = this, I = { _owner: E, backend: 'gpu' };
-    for (const k of ['resize', 'render', 'setTier', 'setEnvironment', 'updateEnvironment', 'setLook', 'updateLook', 'addLight', 'addProbe', 'addVolume', 'addReflector', 'setIrradiance', 'bakeIrradiance', 'sampleLight', 'lightObject', 'setSunMask', 'prepare', 'invalidate', 'clearScene', 'capture', 'readPixels', 'stats', 'dispose']) I[k] = (...a) => E[k](...a);
+    const E = this, I = { _owner: E, backend: 'gpu', state: E.state, mode: { lighting: 'kit', post: true, embedded: false } };
+    for (const k of ['resize', 'render', 'setTier', 'setEnvironment', 'updateEnvironment', 'setLook', 'updateLook', 'addLight', 'bakeIrradiance', 'sampleLight', 'lightObject', 'setSunMask', 'prepare', 'invalidate', 'clearScene', 'capture', 'readPixels', 'stats', 'dispose']) I[k] = (...a) => E[k](...a);
+    const ch = E.engine.post, postFn = Object.setPrototypeOf(s => { E.post.setLayer(s); return ch; }, ch);
+    for (const k of Object.keys(ch)) Object.defineProperty(postFn, k, { get: () => ch[k], set: v => { ch[k] = v; }, enumerable: true });
+    const buffers = () => { E.wantCopy = true; return E.frame.g ? { color: E.frame.copyRT.texture, depth: E.frame.zRT.texture, rawDepth: E.frame.g.depthTexture, width: E.frame.w, height: E.frame.h, near: E.engine.camera.near, far: E.engine.camera.far, reversed: false, linear: true } : null; };
     Object.assign(I, {
       update(dt) { E.forwardsUpdate = true; E.update(dt); },
-      lights: () => E.lights.all.filter(h => !h.transient),
-      flash: (pos, color, intensity, range = 10, life = 0.15) => E.lights.flash(pos, color, intensity, range, life, E.engine.comfort.flash ?? 1),
-      cut() { E.frame.cut(); E.snap = true; },
-      setSubject(target, o = {}) { E.subject = target ? { target, ...o } : null; },
+      beforeRender() { E.prepareFrame(false); },
+      addProbe: d => E.addProbe(d), addVolume: d => E.addVolume(d), addReflector: (d, x) => E.addReflector(d, x),
+      setIrradiance(v) { E.giDirty = false; return E.setIrradiance(v); },
+      lights: () => E.lights.items.slice(),
+      lightsNear(pos, max = 4) {
+        const [x, y, z] = vec(pos), o3 = [0, 0, 0];
+        return E.lights.items.concat(E.lights.flashes).filter(l => l.power > 0).map(l => [lightToward(l, x, y, z, o3) * l.power, l]).filter(e => e[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, max)
+          .map(([, l]) => ({ pos: l.world.clone(), color: [l.color.r, l.color.g, l.color.b], intensity: l.power, range: l.range, handle: l }));
+      },
+      flash: (pos, color, intensity, range, life) => E.lights.flash(pos, color, intensity, range, life, comfortOf(E.engine.comfort, 'flash')),
+      cut() { E.needCut = true; E.expo.settled = false; },
+      setSubject(t, o = {}) { E.subjects = !t ? [] : Array.isArray(t) && typeof t[0] !== 'number' ? t : [t]; E.subjectW = o.weight ?? 1; E.subjectR = o.radius ?? 0.25; },
       setFocus(d) { E.focus = d == null ? null : typeof d === 'number' ? { distance: d } : d; },
-      post: E.post.channels,
-      pulse: (c, a, s, col) => E.post.pulse(c, a, s, col),
+      post: postFn,
+      pulse: (c, a, s, col) => E.post.pulse(c, a, s, col), fadeTo: (c, v, s) => E.post.to(c, v, s),
+      shake(a = 0.5, dur = 0.4) { E.shakeA = Math.max(a, E.shakeT > 0 ? E.shakeA * (E.shakeT / E.shakeD) : 0); E.shakeT = E.shakeD = Math.max(dur, 0.01); },
+      getExposure: () => E.expo.value,
       addPass(d) {
         const uniforms = {}; for (const [k, v] of Object.entries(d.uniforms || {})) uniforms[k] = kitUniform(v && typeof v === 'object' && 'value' in v && !v.isNode ? v.value : v);
-        const c = { stage: d.stage || 'hdr', order: d.order || 0, tsl: d.tsl, uniforms, on: true };
-        const h = { uniforms, get enabled() { return c.on; }, set enabled(v) { if (c.on !== !!v) { c.on = !!v; E.frame.rebuild(); } }, set(k, v) { if (uniforms[k]) setUniform(uniforms[k], v); }, remove() { const i = E.passes.indexOf(c); if (i >= 0) { E.passes.splice(i, 1); E.frame.rebuild(); } }, supported: !!d.tsl };
-        if (d.tsl) { E.passes.push(c); E.frame.rebuild(); }
+        const ok = typeof d.tsl === 'function', c = { stage: d.stage || 'hdr', order: d.order || 0, tsl: d.tsl, uniforms, enabled: ok };
+        const h = { uniforms, stage: c.stage, order: c.order, supported: ok, get enabled() { return c.enabled; }, set enabled(v) { if (ok && c.enabled !== !!v) { c.enabled = !!v; E.frame.rebuild(); } },
+          set(k, v) { if (uniforms[k]) setUniform(uniforms[k], v); return h; }, remove() { const i = E.passes.indexOf(c); if (i >= 0) { E.passes.splice(i, 1); E.frame.rebuild(); } } };
+        if (ok) { E.passes.push(c); E.frame.rebuild(); }
         return h;
       },
-      buffers: () => E.frame.g ? { color: E.frame.copyRT.texture, depth: E.frame.zRT.texture, rawDepth: E.frame.g.depthTexture, width: E.frame.w, height: E.frame.h, near: E.engine.camera.near, far: E.engine.camera.far, reversed: false, linear: true } : null,
-      setHostBuffers() {},
-      setCamera(c) { E.engine.camera = c; E.frame.cut(); },
-      memory: { track: (k, b) => E.mem.set(k, b), untrack: k => E.mem.delete(k), report: () => Object.fromEntries(E.mem) },
+      buffers, sceneBuffers: buffers,
+      setHostBuffers() {}, postProcess() {},
+      setCamera(c) { E.engine.camera = c; E.needCut = true; },
+      setScene(s) { E.engine.scene = s; if (E.sky.mesh.parent) s.add(E.sky.mesh); E.needCut = true; },
+      memory: { track: (k, b) => E.mem.set(k, b), untrack: k => E.mem.delete(k), report: () => E.memoryReport() },
       debug: v => E.setDebug(v),
-      lit: (p, h) => lit(E.engine, p, h), kitShader: s => kitShader(E.engine, s),
+      lit: (p, h) => lit(E.engine, p, h), kitShader: s => kitShader(E.engine, s), shader: s => kitShader(E.engine, s), adopt: root => root,
       setScale(s) { E.scale = s; E.resize(E.cssW, E.cssH, E.dpr); },
+      setFeatures(f) { Object.assign(E.over, f); E.applyFeatures(); },
       fallback: reason => E.fail?.('requested', reason || 'fallback requested'),
     });
-    Object.defineProperties(I, { exposure: { get: () => E.exposure, enumerable: true }, features: { get: () => E.F, enumerable: true }, lib: { get: () => E.lib, enumerable: true }, environment: { get: () => E.env }, look: { get: () => E.look } });
+    Object.defineProperties(I, {
+      exposure: { get: () => E.expo.value, enumerable: true }, features: { get: () => E.F, enumerable: true }, lib: { get: () => E.lib, enumerable: true },
+      environment: { get: () => E.state.env }, look: { get: () => E.state.look }, irradiance: { get: () => E.volume }, contextLost: { get: () => !!E.dead }, uniforms: { get: () => E.G.u },
+    });
     return I;
   }
-}
-
-const vol = b => b ? (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]) : 1e12;
-function horizon(img, gain) {
-  const { width: w, height: h, rgb } = img, o = [0, 0, 0], y0 = Math.floor(h * 0.44), y1 = Math.max(y0 + 1, Math.floor(h * 0.5)); let n = 0;
-  for (let y = y0; y < y1; y++) for (let x = 0; x < w; x++) { for (let c = 0; c < 3; c++) o[c] += rgb[(x + y * w) * 3 + c]; n++; }
-  return o.map(c => c / n * gain);
-}
-function lerpAny(a, b, k) {
-  if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * k;
-  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.map((x, i) => lerpAny(x, b[i], k));
-  if (S.isObj(a) && S.isObj(b)) { const o = { ...b }; for (const key in b) if (key in a) o[key] = lerpAny(a[key], b[key], k); return o; }
-  return k < 0.5 ? a : b;
-}
-
-// Forwarders that core/engine.js may not have yet.
-export function installForwarders(engine) {
-  const add = (n, f) => { if (!(n in engine)) engine[n] = f; };
-  for (const n of ['setEnvironment', 'updateEnvironment', 'setLook', 'updateLook', 'addLight', 'addProbe', 'addVolume', 'addReflector', 'setIrradiance', 'lightObject', 'setSubject', 'setFocus', 'pulse', 'addPass', 'prepare', 'cut', 'clearScene', 'stats', 'capture']) add(n, (...a) => engine.impl[n](...a));
-  if (!('post' in engine)) Object.defineProperty(engine, 'post', { get: () => engine.impl.post, configurable: true });
-  if (!engine.on) { const ev = new Map(); engine.on = (n, f) => { (ev.get(n) || ev.set(n, new Set()).get(n)).add(f); return () => ev.get(n).delete(f); }; engine.emit = (n, d) => { for (const f of ev.get(n) || []) f(d); }; }
-  if (!engine.lightAt.length || !/sampleLight/.test(String(Engine.prototype.lightAt))) { const base = engine.lightAt.bind(engine); engine.lightAt = (pos, out) => engine.light ? base(pos, out) : engine.impl.sampleLight(pos, out || makeSample()); }
 }

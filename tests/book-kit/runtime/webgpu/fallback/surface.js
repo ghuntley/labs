@@ -3,7 +3,7 @@
 import * as THREE from '../../three.gpu.js';
 import { If, Loop, Break, float, int, vec2, vec3, vec4, mix, max, min, dot, abs, smoothstep, texture, uniform, attribute, select } from '../../tsl.js';
 import { lit } from '../material.js';
-import { rgb } from '../shared/desc.js';
+import { rgb } from '../../core/descriptors.js';
 import { noise2, kitSafeNormalize } from '../tsl-kit.js';
 
 const C = n => n.toConst();
@@ -116,7 +116,7 @@ function make(engine, o) {
     },
   });
   m.userData.avg = o.avg || [0.5, 0.5, 0.5];
-  m._kit.surf = { set, o };
+  m._kit.surf = { set, o }; m._kit.textures = [o.a, o.n, o.h, o.e, o.orm, o.noise, o.detail].filter(Boolean);
   return m;
 }
 
@@ -142,7 +142,7 @@ export function surfaceBackend(ctx) {
       const rebuild = structural || cur.o.a !== o.a || cur.o.n !== o.n || cur.o.h !== o.h || cur.o.e !== o.e;
       if (!rebuild) { cur.set(o); return; }
       // swap the shading in place so holders of the material keep working
-      const fresh = make(engine, o), keep = { objSlot: st.objSlot, bake: st.bake };
+      const fresh = make(engine, o), keep = { objSlot: st.objSlot, bake: st.bake, bakeSrc: st.bakeSrc, bakeGain: st.bakeGain };
       Object.assign(st, fresh._kit, keep); fresh._kit.objSlot = 0;
       rec.mat.side = fresh.side; rec.mat.alphaTest = fresh.alphaTest; rec.mat.sheen = fresh.sheen; rec.mat.sheenColor.copy(fresh.sheenColor);
       st.rekey(); rec.mat.needsUpdate = true;

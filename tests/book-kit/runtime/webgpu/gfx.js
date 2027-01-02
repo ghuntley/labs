@@ -64,3 +64,22 @@ export function tex3D(data, w, h, d, type = THREE.HalfFloatType) {
 }
 // A texture node whose texture can be swapped later.
 export const slot = t => { const n = texture(t); n.mergeable = false; return n; };
+
+// Tileable fbm noise, the same table the gl backend uses for volumetrics.
+export function noiseTexture(r) {
+  const N = 128, d = new Uint8Array(N * N * 4);
+  for (let c = 0; c < 3; c++) {
+    const acc = new Float32Array(N * N); let amp = 0.5;
+    for (let f = 4; f <= 32; f *= 2, amp *= 0.5) {
+      const g = Float32Array.from({ length: f * f }, r);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const u = (x / N) * f, v = (y / N) * f, i = Math.floor(u), j = Math.floor(v); let a = u - i, b = v - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b);
+        const G = (p, q) => g[(p % f) + (q % f) * f];
+        acc[x + y * N] += amp * ((G(i, j) * (1 - a) + G(i + 1, j) * a) * (1 - b) + (G(i, j + 1) * (1 - a) + G(i + 1, j + 1) * a) * b);
+      }
+    }
+    for (let i = 0; i < N * N; i++) d[i * 4 + c] = Math.max(0, Math.min(255, ((acc[i] / 0.9375 - 0.5) * 1.8 + 0.5) * 255));
+  }
+  for (let i = 0; i < N * N; i++) d[i * 4 + 3] = 255;
+  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}

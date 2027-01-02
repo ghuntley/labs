@@ -2,7 +2,7 @@
 import * as THREE from '../../three.gpu.js';
 import { float, vec2, vec3, vec4, mix, max, abs, dot, sin, fract, floor, smoothstep, step, texture, uniform, attribute, positionGeometry, select } from '../../tsl.js';
 import { lit, kitShader } from '../material.js';
-import { rgb } from '../shared/desc.js';
+import { rgb } from '../../core/descriptors.js';
 import { kitValueNoise, kitHash, hash2, noise2, kitFresnel, kitLuma } from '../tsl-kit.js';
 import { customSurface, glass } from './surface.js';
 
@@ -13,14 +13,14 @@ const skin = (p, e) => lit(e, { roughness: 0.45, ...p, color: p.color ?? (p.map 
 const eye = (p, e) => lit(e, { roughness: 0.3, ...p, clearcoat: 1, clearcoatRoughness: 0.03 }, { key: 'eye-fb', character: true, rim: 0 });
 const hair = (p, e) => lit(e, { roughness: 0.4, color: p.map ? [1, 1, 1] : [0.08, 0.05, 0.03], ...p, side: THREE.DoubleSide }, {
   key: 'hair-fb', character: true, backLight: true, dither: !!p.map,
-  surface(s) { s.wrap = 0.4; s.sssColor = s.albedo; s.specular = 0.8; },
+  surface(s) { s.wrap = 0.4; s.specular = 0.8; },
 });
 const cloth = (p, e) => { const c = rgb(p.color ?? p.tint, [0.5, 0.5, 0.5]); return lit(e, { roughness: 0.85, ...p, color: c, sheen: num(p.sheen, 0.6), sheenRoughness: 0.5, sheenColor: p.sheenColor ?? c.map(x => Math.min(1, x * 1.5 + 0.1)) }, { key: 'cloth-fb', character: p.character ?? true }); };
-const creature = (p, e) => lit(e, { roughness: 0.55, ...p, sss: p.sss ?? 0.25 }, { key: 'creature-fb', character: true });
+const creature = (p, e) => lit(e, { roughness: 0.55, ...p, sss: typeof p.sss === 'object' ? p.sss : { wrap: p.sss ?? 0.25, color: [1, 0.5, 0.35] } }, { key: 'creature-fb', character: true });
 
 function foliage(p, e) {
   const wind = uniform(num(p.wind, 1)), tr = num(p.translucency, 0.6);
-  return lit(e, { roughness: 0.6, ...p, color: p.tint ?? p.color ?? (p.map ? [1, 1, 1] : [0.12, 0.2, 0.05]), side: THREE.DoubleSide, alphaTest: p.alphaTest ?? (p.map ? 0.5 : 0), translucency: tr, transColor: p.transColor }, {
+  return lit(e, { roughness: 0.6, ...p, color: p.tint ?? p.color ?? (p.map ? [1, 1, 1] : [0.12, 0.2, 0.05]), side: THREE.DoubleSide, alphaTest: p.alphaTest ?? (p.map ? 0.5 : 0), translucency: tr, thickness: 0.3, transColor: p.transColor }, {
     key: 'foliage-fb', backLight: true, uniforms: { wind },
     world(v, k) {
       const h = max(positionGeometry.y, 0), t = k.kitTime(), ph = dot(v.position.xz, vec2(0.37, 0.61));

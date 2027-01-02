@@ -23,3 +23,4 @@ export const kitIrradiance = fwd('kitIrradiance'), kitSkyVis = fwd('kitSkyVis'),
 export const kitBRDF = fwd('kitBRDF'), kitAmbient = fwd('kitAmbient'), kitShade = fwd('kitShade'), kitSurface = fwd('kitSurface');
 export const kitFog = fwd('kitFog'), kitApplyFog = fwd('kitApplyFog'), kitFinish = fwd('kitFinish');
 export const kitHasScene = fwd('kitHasScene'), kitSceneDepth = fwd('kitSceneDepth'), kitSceneColor = fwd('kitSceneColor'), kitViewDepth = fwd('kitViewDepth');
+export const kitShadeSplit = fwd('kitShadeSplit'), kitBeginSurface = fwd('kitBeginSurface'), kitAmbientE = fwd('kitAmbientE');

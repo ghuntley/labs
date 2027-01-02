@@ -8,7 +8,8 @@ import {
 } from '../tsl.js';
 import { makeSurface, freeze } from './lib.js';
 import { kitLuma, kitUniform, setUniform, f1, f3 } from './tsl-kit.js';
-import { rgb } from './shared/desc.js';
+import { infoOf } from './hints.js';
+import { rgb, resolveBake } from '../core/descriptors.js';
 
 // ---------- G-buffer ----------
 // gN: octahedral world normal, roughness, share of the pixel lit by the sun
@@ -23,38 +24,47 @@ export const gbufferMRT = () => mrt({ output: vec4(output.rgb, gA), gN, gS, velo
 const decoders = new Map();
 export const defineBakeDecoder = (name, fn) => decoders.set(name, fn);
 function decode(t, enc, scale) {
-  if (enc === 'sqrt') return t.rgb.mul(t.rgb).mul(scale);
-  if (enc === 'log') return exp2(t.rgb.mul(14)).sub(1).div(256).mul(scale);
-  if (enc === 'rgbm') return t.rgb.mul(t.a).mul(scale);
+  if (enc === 1) return t.rgb.mul(t.rgb).mul(scale);
+  if (enc === 2) return exp2(t.rgb.mul(14)).sub(1).div(256).mul(scale);
+  if (enc === 3) return t.rgb.mul(t.a).mul(scale);
   return t.rgb.mul(scale);
 }
+const bakeOf = b => { const r = resolveBake(b); if (r && decoders.has(b.encoding)) r.custom = b.encoding; return r; };
 function readBake(b, st, builder, k) {
   const gain = st.bakeGain;
   if (b.vertex) {
     if (!builder.hasGeometryAttribute('bakeLight')) return null;
     const l = attribute('bakeLight', 'vec4');
-    return { E: l.rgb.mul(gain), D: builder.hasGeometryAttribute('bakeDir') ? attribute('bakeDir', 'vec3') : vec3(0), sun: l.a };
+    return { E: l.rgb.mul(gain), D: b.hasDir && builder.hasGeometryAttribute('bakeDir') ? attribute('bakeDir', 'vec3') : vec3(0), sun: l.a };
   }
-  if (!b.map) return null;
-  const ch = b.channel ?? 1, name = ch ? 'uv' + ch : 'uv';
+  const ch = b.channel, name = ch ? 'uv' + ch : 'uv';
   if (!builder.hasGeometryAttribute(name)) return null;
   const st2 = attribute(name, 'vec2'), t = texture(b.map, st2), d = b.dirMap ? texture(b.dirMap, st2) : null;
-  const custom = decoders.get(b.encoding);
+  const custom = decoders.get(b.custom);
   if (custom) { const r = custom({ texel: t, dirTexel: d, scale: gain, k }); return { E: r.E, D: r.D || vec3(0), sun: r.sunVis || float(1) }; }
-  return { E: decode(t, b.encoding || 'log', gain), D: d ? d.rgb.mul(2).sub(1) : vec3(0), sun: d ? d.a : float(1) };
+  return { E: decode(t, b.encoding, gain), D: d ? d.rgb.mul(2).sub(1) : vec3(0), sun: b.sunMap ? texture(b.sunMap, st2).r : d ? d.a : float(1) };
 }
 
 // ---------- params ----------
 const COLORS = ['color', 'emissive', 'specularColor', 'sheenColor', 'attenuationColor'];
-const SKIP = new Set(['bake', 'sss', 'translucency', 'rim', 'character', 'receiveShadow', 'ormMap', 'avg', 'emit', 'family', 'kind', 'transColor', 'doubleSide', 'castShadow', 'uniforms']);
+const SKIP = new Set(['bake', 'sss', 'translucency', 'wrap', 'through', 'rim', 'character', 'receiveShadow', 'ormMap', 'avg', 'emit', 'family', 'kind', 'transColor', 'doubleSide', 'castShadow', 'uniforms']);
+const SIDES = { front: THREE.FrontSide, back: THREE.BackSide, double: THREE.DoubleSide };
+const ALIAS = { rough: 'roughness', metal: 'metalness' };
 const KNOWN = new Set(Object.keys(new THREE.MeshPhysicalMaterial()));
 function applyParams(m, p) {
   const src = p.isMaterial ? p : { ...p };
   if (!p.isMaterial) {
     if (p.ormMap) { src.aoMap ??= p.ormMap; src.roughnessMap ??= p.ormMap; src.metalnessMap ??= p.ormMap; src.roughness ??= 1; src.metalness ??= 1; }
-    if (p.doubleSide) src.side = THREE.DoubleSide;
+    if (typeof p.side === 'string') src.side = SIDES[p.side] ?? THREE.FrontSide;
+    if (p.double || p.doubleSide || p.doubleSided) src.side = THREE.DoubleSide;
     if (p.tint && p.color === undefined) src.color = p.tint;
-    if (p.rough !== undefined && p.roughness === undefined) src.roughness = p.rough;
+    for (const a in ALIAS) if (p[a] !== undefined && p[ALIAS[a]] === undefined) src[ALIAS[a]] = p[a];
+    if (p.coat !== undefined && p.clearcoat === undefined) { src.clearcoat = p.coat; src.clearcoatRoughness = p.coatRough ?? 0.1; }
+    if (p.opacity !== undefined && p.opacity < 1 && p.transparent === undefined) src.transparent = true;
+    if (!p.transmission) delete src.thickness;
+    for (const key in src) if ((key === 'map' || key.endsWith('Map')) && src[key] && !src[key].isTexture) delete src[key];
+    if (p.normalMap?.isTexture && p.normalMap.flipY === false && p.normalScale === undefined && p.normalMap.userData?.kit) src.normalScale = [1, -1];
+    if (p.userData) Object.assign(m.userData, p.userData);
   }
   for (const key in src) {
     if (SKIP.has(key) || !KNOWN.has(key) || src[key] === undefined) continue;
@@ -92,7 +102,7 @@ function runFlow(st, b, k) {
     b.context.kitVary = out;
     return positionLocal;
 }
-const flowNode = st => hasFlow(st) ? Fn((b) => runFlow(st, b, st.vlib))() : null;
+const flowNode = st => hasFlow(st) ? Fn((b) => runFlow(st, b, st.vlib()))() : null;
 
 // ---------- shading shared by kit and adopted materials ----------
 function debugView(k, s, r, col) {
@@ -116,7 +126,7 @@ function shadeTo(k, s, hooks, builder, { fog = true, additive = false, gbuf = tr
   const r = k._shade(s, hooks);
   const o = { color: r.dd.add(r.ds).add(r.id).add(r.is).add(s.emissive), alpha: s.alpha };
   if (hooks.output) { const res = hooks.output(s, o, k); if (res?.isNode) o.color = res; }
-  let col = f3(o.color).max(vec3(0)).min(vec3(6e4)).toConst();
+  let col = f3(o.color).max(vec3(0)).min(vec3(256)).toConst();
   if (k._G.debugOn) col = debugView(k, s, r, col).toConst();
   let keep = float(1);
   if (fog) { const f = k.kitFog(s.P).toConst(); keep = f.a.oneMinus().toConst(); col = additive ? col.mul(keep) : mix(col, f.rgb, f.a); }
@@ -147,7 +157,7 @@ class KitMaterial extends THREE.MeshPhysicalNodeMaterial {
   setupObserver(b) { const o = super.setupObserver(b); o.hasNode = true; return o; }
   setupPosition(builder) {
     const pn = this.positionNode; this.positionNode = null; super.setupPosition(builder); this.positionNode = pn;
-    if (hasFlow(this._kit)) runFlow(this._kit, builder, this._kit.vlib);
+    if (hasFlow(this._kit)) runFlow(this._kit, builder, this._kit.vlib());
     return positionLocal;
   }
 
@@ -157,7 +167,7 @@ class KitMaterial extends THREE.MeshPhysicalNodeMaterial {
     builder.context.setupPositionView = () => this.setupPositionView(builder);
     builder.context.setupModelViewProjection = () => this.setupModelViewProjection(builder);
     builder.context.setupClearcoatNormal = () => subBuild(this.setupClearcoatNormal(), 'NORMAL', 'vec3');
-    const k = st.makeLib(builder); builder.context.kitLib = k;
+    const k = st.makeLib(this, builder.object); builder.context.kitLib = k;
     builder.addStack();
     const mvp = this.setupVertex(builder);
     builder.stack.outputNode = mvp; builder.context.clipSpace = mvp;
@@ -183,8 +193,9 @@ class KitMaterial extends THREE.MeshPhysicalNodeMaterial {
       if (this.ior !== 1.5) s.specular = f1(s.specular).mul(materialIOR.sub(1).div(materialIOR.add(1)).pow2().div(0.04));
       if (this.clearcoat > 0) { s.clearcoat = materialClearcoat; s.clearcoatRough = materialClearcoatRoughness; }
       if (this.sheen > 0) { s.sheen = materialSheen; s.sheenRough = materialSheenRoughness; }
-      if (st.sss) { s.wrap = float(st.sss); if (st.sssColor) s.sssColor = f3(st.sssColor); }
-      if (st.translucency) { s.translucency = float(st.translucency); s.thickness = float(0.3); if (st.transColor) s.transColor = f3(st.transColor); }
+      if (st.wrap) { s.wrap = float(st.wrap); if (st.sssColor) s.sssColor = f3(st.sssColor); }
+      if (st.translucency) { s.translucency = st.lobe; if (st.transColor) s.transColor = f3(st.transColor); }
+      if (st.wrap || st.translucency) s.thickness = float(st.thickness);
       if (st.bake) { const bk = readBake(st.bake, st, b, k); if (bk) { s.bakeE = bk.E; s.bakeD = bk.D; s.baked = float(1); if (st.bake.hasSun) s.sunVis = bk.sun; } }
       else if (this.lightMap) { s.bakeE = materialLightMap; s.baked = float(1); }
       const before = { ...s };
@@ -192,14 +203,14 @@ class KitMaterial extends THREE.MeshPhysicalNodeMaterial {
       const touched = new Set(Object.keys(before).filter(n => s[n] !== before[n] || ['albedo', 'rough', 'metal', 'ao', 'alpha', 'emissive'].includes(n)));
       if (s.N !== before.N) s.N = f3(s.N).normalize();
       // geometric specular antialiasing
-      if (b.hasGeometryAttribute('normal')) { const d = normalViewGeometry.dFdx().abs().max(normalViewGeometry.dFdy().abs()); s.rough = f1(s.rough).max(0.04).add(max(d.x, max(d.y, d.z)).mul(0.5)).min(1); }
+      if (b.hasGeometryAttribute('normal')) { const d = normalViewGeometry.dFdx().abs().max(normalViewGeometry.dFdy().abs()); s.rough = f1(s.rough).add(max(d.x, max(d.y, d.z))).clamp(0.03, 1); }
       freeze(s, touched);
       if (at > 0) Discard(s.alpha.lessThan(at));
-      if (h.dither) Discard(s.alpha.lessThan(k.KIT_TAA ? k.kitNoise().mul(0.98).add(0.01) : 0.5));
+      if (h.dither) { Discard(s.alpha.lessThan(k.KIT_TAA ? k.kitNoise().mul(0.98).add(0.01) : 0.5)); s.alpha = float(1); }
       if (h.mask) Discard(h.mask(s, k).not());
       if (h.depth) {
         let dp = h.depth(s, k); dp = dp?.position || dp;
-        if (dp) { const c = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(dp, 1))); depth.assign(c.z.div(c.w)); }
+        if (dp) { s.P = vec3(dp).toConst(); const c = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(s.P, 1))).toConst(); depth.assign(c.z.div(c.w).saturate()); }
       }
       let outc;
       if (st.unlit) {
@@ -221,7 +232,10 @@ class KitMaterial extends THREE.MeshPhysicalNodeMaterial {
     builder.addFlow('fragment', builder.removeStack());
     builder.observer = this.setupObserver(builder);
   }
-  clone() { const st = this._kit; return lit(st.engine, this, { ...st.hooks, bake: st.bake }); }
+  clone() {
+    const st = this._kit, c = lit(st.engine, this, { ...st.hooks, bake: st.bakeSrc, _from: st });
+    c.userData.family = this.userData.family; return c;
+  }
 }
 
 function attachKit(m, st, extra = {}) {
@@ -232,27 +246,33 @@ function attachKit(m, st, extra = {}) {
     set(n, v) {
       const u = find(n); if (u) { setUniform(u, v); return kit; }
       if (extra.set?.(n, v)) return kit;
-      if (n === 'intensity' && st.bakeGain) { st.bakeGain.value = (st.bake?.scale ?? 1) * v; return kit; }
+      if (n === 'bakeIntensity' || n === 'bakeScale') { if (st.bake) { st.bake[n === 'bakeScale' ? 'scale' : 'intensity'] = v; st.bakeGain.value = st.bake.scale * st.bake.intensity; } return kit; }
+      if (n === 'translucency' || n === 'sss') { if (st.lobe) st.lobe.value = v; return kit; }
+      n = ALIAS[n] || n;
       if (COLORS.includes(n) && m[n]) m[n].setRGB(...rgb(v));
       else if (n in m && !n.startsWith('_')) { if (m[n]?.isVector2) m[n].set(v, v); else m[n] = v; }
       return kit;
     },
-    get(n) { const u = find(n); return u ? u.value : m[n]; },
+    get(n) { const u = find(n); return u ? u.value : m[ALIAS[n] || n]; },
+    dispose() { m.dispose(); },
     setLight(sample) {
       const G = st.owner.G;
       if (!sample) { if (st.objSlot) { G.freeObjSlot(st.objSlot); st.objSlot = 0; } return kit; }
       if (!st.objSlot) st.objSlot = G.allocObj();
-      G.writeObj(st.objSlot, sample, st.char); G.objDirty = true; return kit;
+      G.writeObj(st.objSlot, sample); return kit;
     },
+    // Changing only scale or intensity updates in place.
     setBake(b) {
-      const same = b && st.bake && b.map === st.bake.map && b.dirMap === st.bake.dirMap && b.encoding === st.bake.encoding && b.vertex === st.bake.vertex && b.hasSun === st.bake.hasSun && b.channel === st.bake.channel;
-      st.bake = b || null; st.bakeGain.value = b ? (b.vertex ? 1 : b.scale ?? 1) * (b.intensity ?? 1) : 1;
-      if (!same) { st.rekey(); m.needsUpdate = true; }
+      const n = bakeOf(b), o = st.bake;
+      const same = n && o && ['map', 'dirMap', 'sunMap', 'encoding', 'custom', 'channel', 'vertex', 'hasDir', 'hasSun', 'ao'].every(q => n[q] === o[q]);
+      st.bakeSrc = b; st.bake = n; st.bakeGain.value = n ? n.scale * n.intensity : 1;
+      if (!same && (n || o)) { st.rekey(); m.needsUpdate = true; }
       return kit;
     },
     ...extra.methods,
   };
-  m.userData.kit = kit;
+  // Non-enumerable so that toJSON() skips it.
+  Object.defineProperty(m.userData, 'kit', { value: kit, enumerable: false, configurable: true, writable: true });
   m.addEventListener('dispose', () => { if (st.objSlot) { st.owner.G.freeObjSlot(st.objSlot); st.objSlot = 0; } });
   return kit;
 }
@@ -265,31 +285,38 @@ function makeState(engine, hooks) {
 }
 
 export function lit(engine, params = {}, hooks = {}) {
+  // GLSL hooks from code written for gl cannot run here; keep the plain material.
+  if (HOOKS.some(n => typeof hooks[n] === 'string')) { console.warn('kit: GLSL hooks passed to gpu lit(); using the plain material'); hooks = { bake: hooks.bake, character: hooks.character }; }
+  const from = hooks._from; if (from) { hooks = { ...hooks }; delete hooks._from; }
   const m = new KitMaterial(), st = makeState(engine, hooks); m._kit = st;
   m.roughness = 0.7; m.metalness = 0;
   applyParams(m, params);
   const p = params.isMaterial ? {} : params;
-  st.bake = hooks.bake || p.bake || null;
-  if (st.bake) st.bakeGain.value = (st.bake.vertex ? 1 : st.bake.scale ?? 1) * (st.bake.intensity ?? 1);
+  st.bakeSrc = hooks.bake || p.bake || null; st.bake = bakeOf(st.bakeSrc);
+  if (st.bake) st.bakeGain.value = st.bake.scale * st.bake.intensity;
   st.char = !!(hooks.character ?? p.character);
-  st.sss = typeof p.sss === 'number' ? p.sss : p.sss ? (p.sss.wrap ?? 0.5) : 0; st.sssColor = p.sss?.color ? rgb(p.sss.color) : null;
-  st.translucency = p.translucency || 0; st.transColor = p.transColor ? rgb(p.transColor) : null;
+  const sss = p.sss && typeof p.sss === 'object' ? p.sss : null;
+  st.wrap = sss ? sss.wrap ?? 0.5 : p.wrap ?? 0; st.sssColor = sss?.color ? rgb(sss.color) : null;
+  st.translucency = +(p.translucency ?? (sss ? 0 : p.sss) ?? p.through ?? 0) || 0; st.transColor = p.transColor ? rgb(p.transColor) : null;
+  st.thickness = p.thickness ?? 0.5;
+  if (from) for (const q of ['wrap', 'sssColor', 'translucency', 'transColor', 'thickness', 'char']) st[q] = from[q];
+  if (st.translucency) st.lobe = uniform(st.translucency);
   st.rim = hooks.rim ?? p.rim; st.receive = (hooks.receiveShadow ?? p.receiveShadow) !== false;
   st.unlit = !!hooks.unlit; st.noCast = hooks.castShadow === false || p.castShadow === false; st.cast = hooks.castShadow === true;
   st.additive = m.blending === THREE.AdditiveBlending;
   if (hooks.scene && !m.transparent) { m.transparent = true; }
-  const hooked = HOOKS.some(n => hooks[n]) || Object.keys(st.uniforms).length > 0;
+  const hooked = HOOKS.some(n => hooks[n]) || Object.keys(st.uniforms).length > 0 || !!st.lobe;
   st.rekey = () => {
     const b = st.bake;
-    st.cache = [hooked || b ? 'u' + st.id : 's', st.char, st.sss, st.sssColor, st.translucency, st.transColor, st.rim, st.receive, st.unlit, hooks.fog, hooks.reflections, hooks.scene, hooks.dither, hooks.backLight, m.alphaTest, m.ior, m.specularIntensity, m.clearcoat > 0, m.sheen > 0, st.owner.curveId || 0].join(',');
+    st.cache = [hooked || b ? 'u' + st.id : 's', st.char, st.wrap, st.thickness, st.sssColor, st.translucency, st.transColor, st.rim, st.receive, st.unlit, hooks.fog, hooks.reflections, hooks.scene, hooks.dither, hooks.backLight, m.alphaTest, m.ior, m.specularIntensity, m.clearcoat > 0, m.sheen > 0, st.owner.curveId || 0].join(',');
   };
   st.rekey();
-  st.makeLib = () => st.owner.lib._for({ baked: !!st.bake || !!m.lightMap, mayBake: !!hooks.mayBake, bakedSun: !!st.bake?.hasSun, bakeAO: st.bake?.ao ?? 0.5, char: st.char, rim: st.rim, back: !!hooks.backLight, reflections: hooks.reflections, receive: st.receive, scene: !!hooks.scene, defines: hooks.defines });
-  st.vlib = st.owner.lib._for({ defines: hooks.defines, global: true });
+  st.makeLib = (mat, o) => st.owner.lib._for({ baked: !!st.bake || !!(mat || m).lightMap, mayBake: !!hooks.mayBake, bakeAO: st.bake?.ao ?? 0.5, char: st.char || (hooks.character === undefined && !!o && infoOf(o).char), rim: st.rim, back: !!hooks.backLight, reflections: hooks.reflections, receive: st.receive, scene: !!hooks.scene, defines: hooks.defines });
+  st.vlib = () => st.owner.lib._for({ defines: hooks.defines, global: true });
   m.positionNode = flowNode(st);   // used by the shadow pass
-  if (hooks.shadow) m.maskShadowNode = Fn((b) => hooks.shadow(st.vlib, b))();
+  if (hooks.shadow) m.maskShadowNode = Fn((b) => hooks.shadow(st.vlib(), b))();
   if (hooks.dither && !hooks.shadow && m.map) m.maskShadowNode = texture(m.map).a.greaterThan(0.5);
-  if (p.avg) m.userData.avg = rgb(p.avg); else if (!m.map) m.userData.avg = [m.color.r, m.color.g, m.color.b].map(x => Math.min(0.9, x * (1 - 0.6 * m.metalness)));
+  if (p.avg) m.userData.avg = rgb(p.avg);
   if (p.emit) m.userData.emit = rgb(p.emit);
   attachKit(m, st, { methods: hooks.methods });
   if (hooks.name || hooks.key) m.name = hooks.name || hooks.key;
@@ -298,6 +325,10 @@ export function lit(engine, params = {}, hooks = {}) {
 
 // ---------- fully custom ----------
 export function kitShader(engine, spec = {}) {
+  if (typeof spec.fragment !== 'function') {
+    console.warn('kit: kitShader() on gpu needs a fragment(f, k) function');
+    spec = { ...spec, uniforms: {}, vertex: null, world: null, fragment: () => vec4(0.5, 0.5, 0.5, 1) };
+  }
   const st = makeState(engine, spec);
   const { uniforms, vertex, world, fragment, scene, fog = true, sprite, params, defines, methods, key, name, castShadow, position, scale, ...rest } = spec;
   const m = sprite ? new THREE.SpriteNodeMaterial() : new THREE.MeshBasicNodeMaterial();
@@ -307,9 +338,9 @@ export function kitShader(engine, spec = {}) {
   if (m.transparent && rest.side === THREE.DoubleSide && rest.forceSinglePass === undefined) m.forceSinglePass = true;
   m._kit = st; st.noCast = !castShadow; st.cast = !!castShadow; st.rekey = () => {};
   const additive = m.blending === THREE.AdditiveBlending;
-  const mk = () => st.owner.lib._for({ scene: !!scene, defines, char: !!spec.character });
+  const mk = () => st.owner.lib._for({ scene: !!scene, defines, char: !!spec.character, back: !!spec.backLight, reflections: spec.reflections, receive: spec.receiveShadow !== false, additive });
   if (sprite) { if (position) m.positionNode = position; if (scale) m.scaleNode = scale; }
-  else { st.vlib = st.owner.lib._for({ defines, global: true }); m.positionNode = flowNode(st); }
+  else { st.vlib = () => st.owner.lib._for({ defines, global: true }); m.positionNode = flowNode(st); }
   m.colorNode = Fn((b) => {
     const k = mk();
     let P;
@@ -318,7 +349,7 @@ export function kitShader(engine, spec = {}) {
     const N = sprite || !b.hasGeometryAttribute('normal') ? V : normalWorld;
     const f = { P, N, V, uv: sprite || b.hasGeometryAttribute('uv') ? uv() : vec2(0), vary: b.context.kitVary || {}, builder: b, screen: screenUV };
     let c = fragment(f, k); c = vec4(c).toConst();
-    let col = c.rgb.max(vec3(0)).min(vec3(6e4));
+    let col = c.rgb.max(vec3(0)).min(vec3(256));
     if (fog) col = additive ? col.mul(k.kitFog(P).a.oneMinus()) : k.kitApplyFog(col, P);
     if (b.renderer.getMRT()?.has('gN')) { gN.assign(vec4(packNormalToOctahedral(N), 1, 0)); gS.assign(vec4(0)); gA.assign(0); }
     return vec4(col, c.a.mul(m.opacity !== 1 ? m.opacity : 1));
@@ -342,10 +373,11 @@ class KitLightsNode extends THREE.LightsNode {
     if (!phys && !phong) return super.setup(builder);
     const owner = this.owner;
     return Fn((b) => {
-      const k = owner.lib._for({ baked: !!m.lightMap });
+      const k = owner.lib._for({ baked: !!m.lightMap, char: !!b.object && infoOf(b.object).char });
       const { P, V, N, Ng } = baseSurface(b);
       const s = makeSurface(P, N, diffuseColor.rgb.toConst(), phys ? pRough : float(m.isMeshPhongMaterial || m.isMeshPhongNodeMaterial ? Math.sqrt(2 / ((m.shininess || 30) + 2)) : 0.9), phys ? pMetal : float(0), V);
       s.Ng = Ng; s.alpha = diffuseColor.a;
+      if (!phys) s.specular = float(m.specular ? Math.min(2, Math.max(m.specular.r, m.specular.g, m.specular.b) * 12) : 0.5);
       if (m.aoMap) s.ao = materialAO;
       if (m.lightMap) { s.bakeE = materialLightMap; s.baked = float(1); }
       if (m.clearcoat > 0) { s.clearcoat = materialClearcoat; s.clearcoatRough = materialClearcoatRoughness; }

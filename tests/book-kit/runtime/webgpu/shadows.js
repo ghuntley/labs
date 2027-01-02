@@ -2,6 +2,7 @@
 import * as THREE from '../three.gpu.js';
 import { TUNE } from './tuning.js';
 import { vec4 } from '../tsl.js';
+import { infoOf } from './hints.js';
 
 export const VIEW_STRIDE = 6;   // mat4 (world -> atlas uv + depth), tile rect, params
 export const MAX_VIEWS = 4 + 6 * 6;
@@ -41,8 +42,9 @@ export class ShadowAtlas {
     this.mat = new THREE.NodeMaterial(); this.mat.colorNode = vec4(0, 0, 0, 1); this.mat.isShadowPassMaterial = true; this.mat.fog = false; this.mat.blending = THREE.NoBlending; this.mat.name = 'kit shadow';
     this.clearScene = null; this.cleared = false; this.dirtyAll = true; this.free = Array.from({ length: this.localMax }, (_, i) => i);
     this.fn = (object, scene, camera, geometry, material, group, lightsNode, clip, passId) => {
-      if (!(object.castShadow || object.userData?.kit?.shadowOnly)) return;
-      if (object.userData?.fx || object.userData?.kit?.noShadow || material._kit?.noCast) return;
+      if (!object.castShadow && !this.anyOnly) return;
+      const fl = infoOf(object).flags;
+      if (!(object.castShadow || fl.shadowOnly) || fl.fx || fl.noShadow || material._kit?.noCast) return;
       if (material.transparent && !material.alphaTest && !material._kit?.cast) return;
       this.r.renderObject(object, scene, camera, geometry, material, group, lightsNode, clip, passId);
     };
@@ -59,7 +61,7 @@ export class ShadowAtlas {
 
   // Fits cascades to the camera, or one stable view to `bounds` for interiors.
   fitSun(camera, sunDir, sun, bounds) {
-    this.sunViews = 0; if (!this.cascades || !sun.shadow || sun.intensity <= 0) return;
+    this.sunViews = 0; if (!this.cascades || sun.shadow === false || sun.intensity <= 0) return;
     const up = Math.abs(sunDir.y) > 0.99 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
     const place = (i, center, radius, back, snap = true) => {
       const cam = this.cams[i], texel = 2 * radius / this.px;
@@ -77,7 +79,7 @@ export class ShadowAtlas {
       const lb = new THREE.Box3();
       for (let k = 0; k < 8; k++) lb.expandByPoint(_c.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).applyMatrix4(cam.matrixWorldInverse));
       const half = Math.max(lb.max.x - lb.min.x, lb.max.y - lb.min.y) / 2 + 0.5; lb.getCenter(_c);
-      cam.left = _c.x - half; cam.right = _c.x + half; cam.bottom = _c.y - half; cam.top = _c.y + half; cam.near = -lb.max.z - 30; cam.far = -lb.min.z + 1; cam.updateProjectionMatrix();
+      cam.left = _c.x - half; cam.right = _c.x + half; cam.bottom = _c.y - half; cam.top = _c.y + half; cam.near = -lb.max.z - 40; cam.far = -lb.min.z + 1; cam.updateProjectionMatrix();
       const texel = 2 * half / this.px;
       this.writeView(0, cam, this.tiles[0], texel, texel * TUNE.shadowBiasTexels / (cam.far - cam.near), half);
       this.splits = [1e6, 1e6, 1e6, 1e6]; this.sunViews = 1; this.fixed = true; this.range = 1e6;
@@ -104,28 +106,28 @@ export class ShadowAtlas {
 
   // Chooses which local lights get shadow views.
   assignLocals(lights) {
-    const want = [];
-    for (const h of lights) { if (want.length >= this.localMax) break; if (h.desc.shadow && !h.transient) want.push(h); }
+    const score = h => (h.score || h.power) * (this.locals.has(h) ? 1.5 : 1);
+    const want = this.localMax ? lights.filter(h => h.shadow && !h.baked && h.power > 0 && !h.isFlash).sort((a, b) => score(b) - score(a)).slice(0, this.localMax) : [];
     for (const [h, L] of this.locals) if (!want.includes(h)) { this.free.push(L.slot); this.locals.delete(h); h.shadowSlot = -1; }
     for (const h of want) if (!this.locals.has(h)) {
-      const slot = this.free.shift(), spot = h.type === 'spot' && h.desc.angle < 1.3, n = spot ? 1 : 6;
-      const cams = Array.from({ length: n }, () => { const c = new THREE.PerspectiveCamera(90, 1, 0.1, 10); c.coordinateSystem = THREE.WebGPUCoordinateSystem; return c; });
-      this.locals.set(h, { slot, cams, spot, key: '', first: 4 + slot * 6 }); h.shadowSlot = 4 + slot * 6;
+      const slot = this.free.shift(), single = h.type === 'spot' || h.type === 'area' || h.shadow === 'down';
+      const cams = Array.from({ length: single ? 1 : 6 }, () => { const c = new THREE.PerspectiveCamera(90, 1, 0.1, 10); c.coordinateSystem = THREE.WebGPUCoordinateSystem; return c; });
+      this.locals.set(h, { slot, cams, cube: !single, key: '', first: 4 + slot * 6 }); h.shadowSlot = 4 + slot * 6; h.shadowCube = !single;
     }
     this.pending = [];
     for (const [h, L] of this.locals) {
-      const p = h.position, d = h.direction, key = `${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)},${d.x.toFixed(3)},${d.y.toFixed(3)},${d.z.toFixed(3)},${h.range},${h.desc.angle}`;
-      const near = Math.max(TUNE.localShadowNearM, Math.min(h.desc.near ?? h.desc.radius ?? 0.05, h.range * 0.2));
+      const p = h.world, d = h.worldDir, key = `${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)},${d.x.toFixed(3)},${d.y.toFixed(3)},${d.z.toFixed(3)},${h.range},${h.angle}`;
+      const near = Math.max(TUNE.localShadowNearM, Math.min(h.desc.near || Math.min(h.radius, 0.3), h.range * 0.2));
+      const fov = L.cube ? 96 : h.type === 'spot' ? Math.min(150, h.angle * 360 / Math.PI + 4) : 130;
       L.cams.forEach((c, i) => {
-        const fov = L.spot ? Math.min(170, h.desc.angle * 360 / Math.PI + 4) : 94;
         c.fov = fov; c.near = near; c.far = Math.max(near * 2, h.range); c.position.copy(p);
-        if (L.spot) { c.up.set(0, 1, 0); if (Math.abs(d.y) > 0.99) c.up.set(0, 0, 1); c.lookAt(_v.copy(p).add(d)); }
-        else { c.up.fromArray(FACES[i][1]); c.lookAt(_v.fromArray(FACES[i][0]).add(p)); }
+        if (L.cube) { c.up.fromArray(FACES[i][1]); c.lookAt(_v.fromArray(FACES[i][0]).add(p)); }
+        else { if (h.type === 'spot' || h.type === 'area') _c.copy(d); else _c.set(0, -1, 0); c.up.set(0, 1, 0); if (Math.abs(_c.y) > 0.99) c.up.set(0, 0, 1); c.lookAt(_v.copy(p).add(_c)); }
         c.updateMatrixWorld(true); c.updateProjectionMatrix();
         const texel = 2 * Math.tan(fov * Math.PI / 360) / this.localPx;   // world size per metre of distance
-        this.writeView(L.first + i, c, this.localTiles[L.slot * 6 + i], texel, near, c.far);
+        this.writeView(L.first + i, c, this.localTiles[L.slot * 6 + i], texel, near, Math.min(4, Math.max(1.5, 1.5 + h.radius * 10)));
       });
-      if (key !== L.key || this.dirtyAll || h.desc.shadow !== 'static') this.pending.push({ h, L, key, moved: key !== L.key });
+      if (key !== L.key || this.dirtyAll || h.shadow !== 'static') this.pending.push({ h, L, key, moved: key !== L.key });
     }
   }
 

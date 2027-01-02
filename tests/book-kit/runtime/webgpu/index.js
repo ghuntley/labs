@@ -1,5 +1,5 @@
 // gpu backend entry. core/engine.js calls supported() and create().
-import { choose, decide, rememberFailure, swapCanvas, withTimeout, lastDecision } from './select.js';
+import { choose, decide, rememberFailure, withTimeout, lastDecision } from './select.js';
 import { TUNE } from './tuning.js';
 export { lastDecision, forgetFailure, rememberedFailure } from './select.js';
 
@@ -8,8 +8,13 @@ let pending = null;
 
 export async function supported(o = {}, forced = false) {
   pending = await choose(o, forced);
+  if (pending.backend === 'gpu' && !pending.forced && !normalize(o.tier)) {
+    const t = pending.tier = await pickTier(pending.adapter), order = ['min', 'low', 'medium', 'high', 'ultra'];
+    if (order.indexOf(t) < order.indexOf(o.gpu?.minTier || 'medium')) { decide('gl', 'low-tier', pending.adapter, t); pending = null; return false; }
+  }
   return pending.backend === 'gpu';
 }
+const normalize = t => t && t !== 'auto';
 
 class GpuFail extends Error { constructor(reason, detail) { super(`kit webgpu ${reason}: ${detail}`); this.reason = reason; this.detail = String(detail); } }
 
@@ -30,10 +35,9 @@ export async function create(o = {}) {
     catch (e) { throw new GpuFail(/timed out/.test(e.message) ? 'init-timeout' : 'init-failed', e.message); }
 
     const [core, THREE, mod] = await Promise.all([import('../core/engine.js'), import('../three.gpu.js'), import('./engine.js')]);
-    let tier = o.tier;
-    const qt = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('tier') : null;
-    if (qt) tier = qt;
-    if (!tier || tier === 'auto') tier = await pickTier(core, o, pick);
+    const { normalizeTier } = await import('../core/quality.js');
+    const named = normalizeTier(o.tier), tier = named || pick.tier || await pickTier(pick.adapter);
+    o = { ...o, autoTier: !named };
 
     const offscreen = g.offscreen ?? pick.adapter.software;
     const canvas = o.canvas || document.createElement('canvas');
@@ -57,10 +61,10 @@ export async function create(o = {}) {
     try { await withTimeout(renderer.init(), timeout, 'renderer.init'); } catch (e) { unhook(); throw new GpuFail('init-failed', e.message); }
     if (!renderer.backend.isWebGPUBackend) { unhook(); throw new GpuFail('init-failed', 'no WebGPU backend'); }
 
-    const engine = new core.Engine({ ...o, tier, backend: 'gpu', renderer });
+    const engine = new core.Engine({ ...o, tier, backend: 'gpu', renderer, canvas });
     try { owner = new mod.GpuEngine(engine, renderer, o); } catch (e) { unhook(); throw new GpuFail('init-failed', e.stack || e.message); }
     owner.disposers = [unhook]; owner.onDisposed = () => device.destroy();
-    mod.installForwarders(engine);
+    engine.services.render = owner.impl;
     owner.impl.gpuInfo = { ...pick.adapter, features: [...device.features], limits: requiredLimits, forced: !!pick.forced, offscreen };
     owner.impl.canvas = canvas; owner.impl.errors = errors;
 
@@ -80,7 +84,7 @@ export async function create(o = {}) {
       if (failing || owner.disposed) return failing;
       owner.dead = true; remember(reason, detail); decide('gl', reason, pick.adapter, detail);
       console.warn(`kit: WebGPU ${reason}, falling back to WebGL2.`, detail || '');
-      failing = fallback(core, engine, owner, o, canvas, offscreen, reason);
+      failing = fallback(core, engine, owner, reason);
       return failing;
     };
     let late = 0;
@@ -107,12 +111,18 @@ export async function create(o = {}) {
   }
 }
 
-async function pickTier(core, o, pick) {
-  if (typeof core.pickTier === 'function') { try { const t = await core.pickTier({ ...o, backend: 'gpu', adapter: pick.adapter }); if (t) return t.name || t; } catch { /* use ours */ } }
-  const v = `${pick.adapter.vendor} ${pick.adapter.architecture}`.toLowerCase();
-  if (pick.adapter.software) return 'medium';
-  if (/intel|qualcomm|arm|mali|img/.test(v)) return 'medium';
-  return 'high';
+// Tier for a WebGPU adapter when the caller asks for 'auto'.
+export async function pickTier(adapter) {
+  const dev = await import('../core/device.js'), { TIERS } = await import('../core/quality.js');
+  if (adapter.software) return 'medium';
+  const v = `${adapter.vendor} ${adapter.architecture} ${adapter.description}`.toLowerCase(), d = dev.readDevice();
+  let t = 'high';
+  if (adapter.description) t = dev.autoTier({ gpu: adapter.description, hdr: true }, d);
+  else if (/intel/.test(v)) t = /hpg|xe-2|xe2|xe-3/.test(v) ? 'high' : /gen-?[0-9]\b|gen-1[01]/.test(v) ? 'low' : 'medium';
+  else if (/qualcomm|arm|img|mali/.test(v)) t = 'medium';
+  else if ((d.cores && d.cores <= 2) || (d.memory && d.memory <= 2)) t = 'low';
+  const c = dev.readCeiling();
+  return TIERS.includes(c) && TIERS.indexOf(c) < TIERS.indexOf(t) ? c : t;
 }
 
 // Renders a tiny lit scene through the real pipeline and checks the result.
@@ -121,8 +131,10 @@ async function selfTest(owner, THREE, errors, sim) {
   const test = new THREE.Scene(), tc = new THREE.PerspectiveCamera(50, 1, 0.1, 50); tc.position.set(0, 1, 4); tc.lookAt(0, 0, 0);
   const m = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), e.material('standard', { color: [0.8, 0.2, 0.1] })); m.castShadow = m.receiveShadow = true; test.add(m);
   const sky = owner.sky.mesh, hadSky = !!sky.parent; if (hadSky) test.add(sky);
-  const l = owner.lights.add({ pos: [1, 2, 3], intensity: 10, shadow: true });
-  const probes = owner.probes.splice(0), gi = owner.giDirty; owner.giDirty = false;
+  const keep = { items: owner.lights.items, probes: owner.probes, volumes: owner.volumes, reflectors: owner.reflectors, giDirty: owner.giDirty, autoPending: owner.autoPending, volume: owner.volume, autoProbe: owner.autoProbe, gov: owner.gov };
+  Object.assign(owner, { probes: [], volumes: [], reflectors: [], giDirty: false, autoPending: false, autoProbe: null, gov: null, testing: true }); owner.lights.items = []; owner.bindVolume(null);
+  owner.lights.add({ pos: [1, 2, 3], intensity: 10, shadow: true });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), e.material('unlit', { color: [1, 1, 1] })); glow.position.set(0, 0.3, 1.2); glow.lookAt(tc.position); test.add(glow);
   e.scene = test; e.camera = tc; owner.offscreen = true;
   const dev = owner.r.backend.device; dev.pushErrorScope('validation');
   let img, err;
@@ -133,10 +145,10 @@ async function selfTest(owner, THREE, errors, sim) {
   } finally {
     err = await dev.popErrorScope();
     e.scene = scene; e.camera = cam; if (hadSky) scene.add(sky);
-    l.remove(); owner.probes.push(...probes); owner.giDirty = gi; owner.lights.active = [];
+    const { items, volume, ...rest } = keep; Object.assign(owner, rest, { testing: false }); owner.lights.items = items; owner.lights.active = []; owner.bindVolume(volume);
     owner.G.shadows.assignLocals([]); owner.G.shadows.invalidate(); owner.shadowsDone = false;
-    m.geometry.dispose(); m.material.dispose();
-    owner.frames = 0; owner.outW = 0; owner.frame.cut(); owner.snap = true; owner.ev = owner.evTarget = owner.steadyEV; owner.lastT = 0; e.fixedStep = fixed;
+    for (const x of [m, glow]) { x.geometry.dispose(); x.material.dispose(); }
+    owner.frames = 0; owner.outW = 0; owner.needCut = true; owner.expo.reset(); owner.lastT = 0; owner.stat.cpuMs = 0; e.fixedStep = fixed;
     owner.outRT?.dispose(); owner.outRT = null; owner.offscreen = false;
   }
   await new Promise(r => setTimeout(r, 0));
@@ -169,29 +181,10 @@ function attachPresenter(owner, canvas, o) {
   };
 }
 
-async function fallback(core, engine, owner, o, canvas, offscreen, reason) {
-  engine.emit?.('fallback', reason);
-  if (typeof core.fallbackToGL === 'function') {
-    try { return await core.fallbackToGL(engine, reason); } finally { owner.dispose(); }
-  }
-  const next = offscreen ? canvas : swapCanvas(canvas, o.replaceCanvas);
-  const { create: createGL } = await import('../render/index.js');
-  const gl = await createGL({ ...o, canvas: next, backend: 'gl', scene: undefined, tier: engine.q.name, env: undefined, look: undefined });
-  gl.camera = engine.camera; gl.time = engine.time; gl.comfort = engine.comfort;
-  for (const c of [...engine.scene.children]) if (!c.userData?.kitInternal) gl.scene.add(c);
-  if (engine.scene.background) gl.scene.background = engine.scene.background;
-  Object.assign(gl.env, engine.env);
-  gl.resize(engine.width, engine.height, owner.dpr);
-  const R = owner.record, I = gl.impl || {};
-  try {
-    if (R.env) I.setEnvironment?.(R.env); if (R.look) I.setLook?.(R.look);
-    for (const it of R.items) { if (owner.owned.includes(it.h)) continue; I[it.kind]?.(it.kind === 'addLight' ? { ...it.h.src, pos: it.h.position.toArray(), intensity: it.h.intensity } : it.desc); }
-    if (R.irradiance) I.setIrradiance?.(R.irradiance);
-  } catch (e) { console.warn('kit: replay after fallback', e); }
-  for (const s of engine.systems) { try { await s.rebuild?.(gl); } catch (e) { console.warn('kit: rebuild after fallback', e); } }
-  owner.dispose();
-  o.onFallback?.(reason, gl, engine);
-  return gl;
+async function fallback(core, engine, owner, reason) {
+  // WebGL expects its own clip convention on the shared camera.
+  owner.releaseCamera();
+  try { return await core.fallbackToGL(engine, reason); } finally { owner.dispose(); }
 }
 
 export async function install(engine) { return (engine.services.webgpu = { decision: lastDecision(), info: engine.impl?.gpuInfo || null }); }
