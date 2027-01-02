@@ -1,5 +1,11 @@
-// Refinements for act 1. See contract in tests/dark-city/ACTS.md.
-// sets:  { id: setDef }            replaces or adds a set
-// dress: { id: (k, o) => {} }      adds to a set after it is built
-// scenes: { 'chapter/scene': (scene) => scene }  adjusts staging
-export default { sets: {}, dress: {}, scenes: {} };
+// Refinements for act 1. See tests/dark-city/ACTS.md.
+import hotel from './hotel.js';
+import hotelScenes from './scenes/hotel.js';
+
+export default {
+  sets: { hotel },
+  dress: {},
+  scenes: { ...hotelScenes },
+  images: {},
+  extra: [],
+};
