@@ -1,49 +1,106 @@
-// Effects, cosmetic physics and shared models. PLACEHOLDER: the fx owner replaces it.
+// Effects, weather and destruction. See README.md.
 import * as THREE from '../vendor/three.module.min.js';
-import { MODELS } from '../core/ids.js';
+import { MAGIC_FX } from './magic.js';
+import { Engine } from './engine.js';
+import { COMBAT_FX, dustOf } from './combat.js';
+import { LIQUID_FX } from './liquid.js';
+import { WORLD_FX } from './world.js';
+import { EMITTER_FX } from './emitters.js';
+import { C, UP, clamp, mix, mul, up, vec, norm, color } from './kit.js';
 
-const hue = n => (/fire|explo|lava|ember|torch|candle/.test(n) ? 0xff8030 : /magic|sparkle|wand|transform|conjure|fairy|glitter|spell|dispel|reflect/.test(n) ? 0xd890ff : /splash|water|rain|ripple|wave|tear/.test(n) ? 0x90c8ff : /heart|petal|rose/.test(n) ? 0xff6090 : /stink|potion|leaves/.test(n) ? 0x80d040 : /coin|star|pickup/.test(n) ? 0xffd040 : 0xd8d0c0);
-const SIZES = { onion_carriage: [2.6, 3, 3.4], royal_carriage: [2.2, 2.8, 4], fairy_carriage: [2.2, 2.6, 4.5], coach: [2, 2.6, 3.6], limo_coach: [2, 2.4, 8], prison_wagon: [2.2, 2.8, 4], cart: [1.6, 1.2, 2.4], catapult: [3, 4, 5], cauldron: [1.6, 1.2, 1.6], table: [2, 0.9, 1], chair: [0.5, 1, 0.5], throne: [1, 2, 0.9], oak: [1.2, 10, 1.2], pine: [1, 12, 1], palm: [0.5, 10, 0.5], willow: [1.2, 9, 1.2], dead_tree: [1, 8, 1], palace_far: [120, 80, 60], castle_far: [80, 70, 60], farfaraway_sign: [80, 14, 2] };
+export const EFFECTS = { ...COMBAT_FX, ...MAGIC_FX, ...LIQUID_FX, ...WORLD_FX };
+export const EMITTERS = EMITTER_FX;
+
+const url = (R, p) => (R.assets?.url ? R.assets.url(p) : new URL('../' + p, import.meta.url).href);
+
+async function texture(R, path, repeat, max) {
+  const img = new Image(); img.decoding = 'async'; img.src = url(R, path);
+  await img.decode();
+  let src = img;
+  if (img.width > max) { const c = document.createElement('canvas'); c.width = c.height = max; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, max, max); src = c; }
+  const t = new THREE.Texture(src);
+  t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.needsUpdate = true; t.name = path;
+  return t;
+}
+// A plain soft dot, should the atlas fail to load.
+function fallback() {
+  const n = 256, d = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const r = Math.hypot((x % 32) - 15.5, (y % 32) - 15.5) / 15, a = clamp(1 - r), i = (y * n + x) * 4;
+    d[i] = a * a * 255; d[i + 1] = 160; d[i + 2] = a ** 4 * 255; d[i + 3] = 255;
+  }
+  const t = new THREE.DataTexture(d, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}
+
+// Dust and chips thrown up when a prop breaks.
+function smashFx(E, W, o) {
+  const K = E.kit, r = E.rand, s = clamp(W.size / 2.5, 0.4, 5), heavy = (o.force ?? 6) > 10;
+  const cols = W.bodies.map(b => b.c), avg = mul(cols.reduce((a, c) => [a[0] + c[0], a[1] + c[1], a[2] + c[2]], [0, 0, 0]), 1 / cols.length);
+  const g = [W.mid[0], E.floorAt(W.mid[0], W.mid[1], W.mid[2]) ?? W.base, W.mid[2]];
+  const dust = mix(dustOf(K, { p: g, surface: o.surface === 'wood' ? null : o.surface }), avg, 0.25), dir = vec(o.dir);
+  K.dustRing(g, dust, heavy ? 16 : 8, W.size * (heavy ? 1.3 : 0.8), 0.5 * s + 0.3, { life: heavy ? 2.2 : 1.2, drag: heavy ? 2 : 3, a: 0.55 });
+  K.cloud(W.mid, dust, heavy ? 8 : 4, 0.6 * s + 0.3, 2 + s * 1.5, { dust: true, a: 0.5, life: heavy ? 2 : 1.2, rad: W.size * 0.35, dir: dir && norm([dir[0], 0.8, dir[2]]), spread: 1.2 });
+  const kind = o.surface === 'glass' ? 'shard' : !o.surface || o.surface === 'wood' ? 'plank' : 'rock';
+  K.chunks(kind, W.mid, cols, heavy ? 18 : 8, heavy ? 11 : 5, 0.12 + 0.1 * s, { rad: W.size * 0.3, dir: dir ? norm([dir[0], 1, dir[2]]) : UP, spread: 1.1, life: heavy ? 5 : 2.5, g: heavy ? 1.3 : 1 });
+  if (heavy) {
+    K.ring(up(g, 0.15), mix(dust, [1, 1, 1], 0.5), W.size * 0.3, W.size * 1.8, 0.6, { n: UP, cell: C.shock, a: 0.5, gain: 1.2, add: 0.6 });
+    // bright scraps from stalls and parade floats
+    const bright = cols.filter(c => Math.max(...c) - Math.min(...c) > 0.15);
+    if (bright.length > 2) K.flutter([C.confetti, C.paper], W.mid, bright, 30, 12, 0.15, { floor: g[1], rad: W.size * 0.3, grav: 5, drag: 1.8, spread: 1.2, life: 3.5, sway: 1.5 });
+    for (let i = 0; i < 4; i++) K.puff(up(g, r() * W.size * 0.5), [r.sym(2), r.range(4, 8), r.sym(2)], dust, W.size * 0.4, 2.2, { dust: true, a: 0.4, drag: 1.5, delay: i * 0.05 });
+  }
+}
 
 export async function createFx(R) {
-  const N = 3000, pos = new Float32Array(N * 3).fill(-1e5), col = new Float32Array(N * 3), P = Array.from({ length: N }, () => ({ life: 0, v: [0, 0, 0] }));
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.12, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); pts.frustumCulled = false; R.scene.add(pts);
-  let i = 0; const c = new THREE.Color(), ems = new Set();
-  const burst = (p, color, n, sp = 3, life = 0.8, spread = 0.1) => { c.set(color); for (let k = 0; k < n; k++) { i = (i + 1) % N; const q = P[i]; q.life = life * (0.5 + Math.random() * 0.5); for (let a = 0; a < 3; a++) { pos[i * 3 + a] = p[a] + (Math.random() - 0.5) * spread; q.v[a] = (Math.random() - 0.5) * sp * (a === 1 ? 1.5 : 1) + (a === 1 ? sp * 0.3 : 0); } c.toArray(col, i * 3); } };
-  const at = o => (o.onActor && o.actor ? o.actor.chest : o.pos || [0, 1, 0]);
+  const E = new Engine(R, EFFECTS, EMITTERS);
+  const max = (R.q?.level ?? 3) === 0 ? 512 : (R.q?.level ?? 3) === 1 ? 1024 : 4096;
+  const [atlas, noise] = await Promise.all([texture(R, 'assets/fx/atlas.webp', false, max), texture(R, 'assets/fx/noise.webp', true, 512)].map(p => p.catch(err => { console.warn('fx: texture failed', err?.message || err); return fallback(); })));
+  E.U.tAtlas.value = atlas; E.U.tNoise.value = noise;
+  let thuds = 0;
+  E.onThud = (b, v) => {
+    const size = Math.max(b.hx, b.hy, b.hz); if (size < 0.3 || thuds > 6) return; thuds++;
+    E.kit.puff([b.x, b.floor + size * 0.5, b.z], [E.rand.sym(1.5), 1, E.rand.sym(1.5)], mix(dustOf(E.kit, { p: [b.x, b.y, b.z] }), b.c, 0.3), size * 1.8, 1.2, { dust: true, a: 0.4 });
+  };
+  let warmed = false;
+
   return {
-    async preload(names) {},
-    setWorld(world, def) {},
+    engine: E,
+    async preload(names = []) {
+      if (warmed) return; warmed = true;
+      try { await R.loadMaterials?.(['wood_rough', 'rock', 'ceramic', 'gingerbread']); } catch { /* chips fall back to plain colour */ }
+    },
+    setWorld(world, def) { E.setWorld(world, def); },
     // o: { pos, actor, fig, dir, normal, to, surface, scale, color, dur, radius, count, size }
-    spawn(name, o = {}) { const s = o.scale || 1, color = o.color || hue(name); if (o.to) for (let k = 0; k <= 12; k++) burst(at(o).map((v, a) => v + (o.to[a] - v) * (k / 12)), color, 3, 0.5, 0.4); else burst(at(o), color, Math.round(24 * Math.min(3, s)), 3 * s, o.dur ? Math.min(o.dur, 2) : 0.8, 0.3 * s); if (/explo|fire|magic|transform|flash|firework/.test(name)) R.flash(at(o), color, 20, 0.4); },
-    // o: { pos, actor (follow), offset, size, scale, color, rate }
-    emit(name, o = {}) { const e = { name, o: { ...o }, object: new THREE.Object3D(), set(p) { Object.assign(e.o, p); }, stop() { ems.delete(e); } }; ems.add(e); return e; },
+    spawn(name, o = {}) { return E.spawn(name, o); },
+    // o: { pos, actor (follow), offset, size, scale, color, rate, to, dir }
+    emit(name, o = {}) { return E.emit(name, o || {}); },
+
     // Break an object into physical pieces. restore(obj) puts it back.
-    shatter(obj, o = {}) { obj.visible = false; }, restore(obj) { obj.visible = true; },
-    // Simulated rope between two points -> { set(a, b), remove() }
+    shatter(obj, o = {}) {
+      if (!obj) return;
+      o = o || {};
+      E.wrecks.remove(obj);
+      if (!o.quiet && obj.visible !== false) {
+        const W = E.safe('shatter', () => E.wrecks.add(obj, { ...o, dir: vec(o.dir), point: vec(o.point) }, E.rand));
+        if (W) E.safe('shatter fx', () => smashFx(E, W, o));
+      }
+      obj.visible = false;
+    },
+    restore(obj) { if (!obj) return; E.wrecks.remove(obj); obj.visible = true; },
+
+    // Not used by any act; kept so the interface holds.
     rope(o) { return { set() {}, remove() {} }; },
-    // Simulated cloth (flags, curtains, capes) -> { object, remove() }
     cloth(o) { return { object: new THREE.Group(), remove() {} }; },
-    // Loose rigid bodies for smashing and knocking about -> { add(obj, o), push(pos, radius, force), clear() }
     physics: { add(obj, o) { return { obj }; }, push() {}, clear() {} },
-    // A big soap bubble -> { object, pop(), remove() }
-    bubble(o = {}) { const m = new THREE.Mesh(new THREE.SphereGeometry(o.radius || 1.2, 24, 16), new THREE.MeshStandardMaterial({ color: 0xc0e0ff, transparent: true, opacity: 0.25, roughness: 0 })); return { object: m, pop() { m.visible = false; }, remove() { m.removeFromParent(); } }; },
-    hasModel: id => MODELS.includes(id),
-    // Shared model, origin at base centre, facing +Z. Optional obj.userData.update(dt, data, prop).
-    async model(id, p = {}) {
-      const s = p.size3 || p.size || SIZES[id] || [0.8, 1, 0.8], g = new THREE.Group(), tree = /oak|pine|palm|willow|dead_tree/.test(id);
-      const m = new THREE.Mesh(id === 'onion_carriage' ? new THREE.SphereGeometry(1.5, 16, 12) : new THREE.BoxGeometry(...s), R.material(tree ? 'bark' : /far|sign/.test(id) ? 'stone_castle' : 'wood_light', id === 'onion_carriage' ? { tint: '#d8b060' } : id === 'fairy_carriage' ? { tint: '#f0a0c0' } : {}));
-      m.position.y = s[1] / 2; m.castShadow = m.receiveShadow = true; g.add(m);
-      if (tree && id !== 'dead_tree') { const f = new THREE.Mesh(new THREE.SphereGeometry(id === 'palm' ? 2 : 3.5, 10, 8), R.material('foliage')); f.position.y = s[1] * 0.85; f.castShadow = true; g.add(f); }
-      return g;
-    },
-    update(dt, rdt, camera) {
-      for (const e of ems) { if (Math.random() > dt * 20) continue; const o = e.o; let p = o.actor ? o.actor.pos : o.pos || [camera.position.x, camera.position.y, camera.position.z]; if (o.offset) p = p.map((v, a) => v + o.offset[a]); const weather = /rain|snow|blizzard|confetti|leaves|petals/.test(e.name); burst(weather ? [p[0], p[1] + 6, p[2]] : p, o.color || hue(e.name), weather ? 12 : 2, weather ? 1 : 0.8, 1.2, weather ? 16 : (Array.isArray(o.size) ? o.size[0] : o.size) || 0.6); }
-      for (let k = 0; k < N; k++) { const q = P[k]; if (q.life <= 0) continue; q.life -= dt; if (q.life <= 0) { pos[k * 3 + 1] = -1e5; continue; } q.v[1] -= 2 * dt; for (let a = 0; a < 3; a++) pos[k * 3 + a] += q.v[a] * dt; }
-      geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true;
-    },
-    clear() { ems.clear(); for (let k = 0; k < N; k++) { P[k].life = 0; pos[k * 3 + 1] = -1e5; } },
-    trim() {},
+    bubble(o = {}) { const object = new THREE.Group(); return { object, pop() { object.visible = false; }, remove() { object.removeFromParent(); } }; },
+    hasModel: () => false,
+    async model(id, p = {}) { const g = new THREE.Group(); g.name = 'fx:' + id; return g; },
+
+    update(dt, rdt, camera) { thuds = 0; E.update(dt, rdt, camera); },
+    clear() { E.clear(); },
+    trim() { E.wrecks.dispose(); },
+    stats() { return { sprites: E.sprites.count, drawn: E.sprites.drawn || 0, ribbon: E.ribbons.n, runs: E.runs.length, emitters: E.emitters.size, fields: E.fields.size, chunks: E.chunks.total, pieces: E.wrecks.live, errors: E.errors || 0 }; },
   };
 }

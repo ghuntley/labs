@@ -1,0 +1,36 @@
+// Feel, budgets and safety limits of the effects. Times in seconds, lengths in metres.
+export const FX_TUNE = {
+  // budgets at R.q.particles = 1
+  maxSprites: 6000, maxRibbonVerts: 12000, maxChunks: 260, maxPieces: 220, maxField: 2400,
+  minBudget: 0.35,            // share of particles kept when the pool is nearly full
+  maxStepSec: 0.1,            // longer frames are split
+  maxCatchUpSec: 0.5,
+  hitStopFlow: 0.6,           // impacts keep moving through hit stop
+  cullM: 90,                  // emitters beyond this rest
+  cullPerM: 12,               // ... plus this many times their size
+
+  // light
+  glowRef: 0.16, glowAdapt: 0.6, glowMin: 0.45, glowMax: 1.3,
+  litFloor: 0.55,             // lit particles never sink fully into the dark
+  flashGapSec: 0.34,          // at most three bright flashes a second
+  flashCalm: 0.25,            // what remains of a flash with the setting at zero
+  maxCover: 0.9,              // largest share of the view height one soft sprite may fill
+
+  // combat
+  hitSec: 0.22, hitHeavySec: 0.38, slashSec: 0.2, pickupSec: 0.45, landSec: 0.6,
+  starsSec: 2, boltSec: 0.4, beamSec: 1.5, transformSec: 2, roarSec: 0.9, breathSec: 1.1,
+  markSec: 6,
+
+  // destruction
+  gravity: 14, bounce: 0.32, friction: 0.6, restSec: 7, sinkSec: 1.2, chunkRestSec: 2.5,
+  piecesPerProp: 16, maxTrisPerProp: 14000,
+};
+
+// Per quality level (min low medium high ultra).
+export const FX_TIERS = [
+  { sprites: 700, field: 0.2, chunks: 40, pieces: 40, perProp: 6, sort: false, soft: false, lit: false, shadow: false, ribbons: 0.5, lights: false },
+  { sprites: 2200, field: 0.45, chunks: 90, pieces: 90, perProp: 10, sort: true, soft: true, lit: true, shadow: false, ribbons: 0.7, lights: true },
+  { sprites: 4000, field: 0.7, chunks: 160, pieces: 150, perProp: 13, sort: true, soft: true, lit: true, shadow: true, ribbons: 0.85, lights: true },
+  { sprites: 6000, field: 1, chunks: 260, pieces: 220, perProp: 16, sort: true, soft: true, lit: true, shadow: true, ribbons: 1, lights: true },
+  { sprites: 8000, field: 1.3, chunks: 320, pieces: 280, perProp: 20, sort: true, soft: true, lit: true, shadow: true, ribbons: 1, lights: true },
+];
