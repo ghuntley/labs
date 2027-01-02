@@ -65,7 +65,7 @@ export function makeCrowd(R, n, o, kit, game) {
   const root = new THREE.Group(); root.name = 'crowd'; root.userData.hgIgnore = true;
   o = o || {};
   const T = new Throng(n, o), level = () => clamp(R.q?.detail ?? 2, 0, 4);
-  let K = null, dead = false, batches = null, data = null, tex = null, dirty = true, since = 1, frame = 0, guessed = !!KINDS[o.kind] && o.kind !== 'street';
+  let K = null, dead = false, batches = null, data = null, tex = null, dirty = true, since = 1, frame = 0, guessed = T.kind !== 'street';
   const local = new Float32Array(CB * 12), near = [], cnt = [0, 0], lo = [0, 0];
 
   function free() {

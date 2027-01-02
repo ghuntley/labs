@@ -15,7 +15,11 @@ sheets.push({ name: 'leads', cols: 7, size: [220, 380], shots: LEADS.flatMap(loo
 sheets.push({ name: 'leadbacks', cols: 6, size: [220, 380], shots: ['phil:rough', 'stu:rough', 'alan:rough', 'alan:fitting', 'doug:sunburnt', 'phil:tux'].map(w => one(w, 'full:150:0.95')) });
 sheets.push({ name: 'variants', cols: 5, size: [280, 280], shots: ['phil:rough', 'phil:scratched', 'stu:rough', 'alan:gambler', 'doug:sunburnt', 'doug:tux'].flatMap(w => [one(w, 'head:25'), one(w, 'head:100')]) });
 sheets.push({ name: 'expr', cols: 5, size: [240, 240], shots: FACES.map(face => one('phil:day', 'face:10', { face })) });
-sheets.push({ name: 'mouth', cols: 4, size: [280, 280], shots: ['aa', 'oo', 'ee', 'rest'].map(viseme => ({ ...one('stu:rough', 'face:0:0.8', { mouth: 1, viseme }), label: viseme })) });
+sheets.push({ name: 'mouth', cols: 4, size: [280, 280], shots: ['phil:day', 'stu:rough', 'jade'].flatMap(w => ['aa', 'oo', 'ee', 'rest'].map(viseme => ({ ...one(w, 'face:0:0.8', { mouth: 1, viseme }), label: `${w} ${viseme}` }))) });
+sheets.push({ name: 'groom', cols: 4, size: [300, 300], shots: ['alan:day', 'phil:day', 'sid:day', 'valsh:coat'].flatMap(w => [one(w, 'head:15:0.9'), one(w, 'head:75:0.9')]) });
+sheets.push({ name: 'seated', cols: 4, size: [320, 320], shots: [['phil:rough', 'sit_table'], ['stu:rough', 'sit_table'], ['alan:rough', 'sit_table'], ['tracy:day', 'sit_eat'], ['phil:day', 'sit'], ['doug:day', 'sit'], ['jade:day', 'sit'], ['alan:day', 'sit_slump'], ['phil:day', 'sit_drive'], ['stu:day', 'sit_ride'], ['doug:day', 'sit_talk'], ['stu:day', 'sit_piano']].map(([w, pose]) => one(w, 'full:35:0.7', { pose, seat: /drive|ride/.test(pose) ? 0.3 : 0.45 })) });
+sheets.push({ name: 'carrier', cols: 4, size: [320, 380], shots: [...[0, 40, 90, 160].map(a => one('alan:rough', `bust:${a}:1.4`, { baby: true, warm: 0.8 })), one('assistant', 'bust:35:1.4', { baby: true, warm: 0.8 }), one('jade:day', 'bust:35:1.4', { baby: true, bare: true, pose: 'hold_baby', warm: 0.8 }), one('alan:rough', 'bust:20:1.5', { marks: ['satchel'] }), one('alan:rough', 'bust:160:1.5', { marks: ['satchel'] })] });
+sheets.push({ name: 'robe', cols: 5, size: [260, 400], shots: [0, 45, 100, 170].map(a => one('chow:robe', `full:${a}:0.95`)).concat(one('chow:robe', 'full:30:1', { pose: 'brawl_idle', hold: 'crowbar' })) });
 
 const rest = Object.keys(PEOPLE).filter(w => !LEADS.includes(w) && cast[w]);
 const named = rest.filter(w => !['man', 'woman', 'kid', 'teen'].includes(w)).flatMap(looks);
@@ -42,7 +46,7 @@ sheets.push({ name: 'holds', cols: 8, size: [200, 320], shots: ['beer', 'phone',
 const row = ['idle', 'talk', 'clap', 'cheer', 'deal', 'sit', 'sit_table', 'sit_eat', 'sit_talk'];
 const line = (kind, seed = 3) => ({ kind, seed, spots: row.map((clip, i) => [(i - 4) * 1.1, 0, 0, 0.3, clip]) });
 sheets.push({ name: 'crowds', cols: 2, size: [800, 400], shots: [
-  ...['tourist', 'street', 'casino', 'wedding'].map(kind => ({ crowd: line(kind), cam: [0, 1.8, 11, 0, 0.9, 0, 40], label: kind })),
+  ...['tourist', 'street', 'casino', 'wedding', 'staff'].map(kind => ({ crowd: line(kind), cam: [0, 1.8, 11, 0, 0.9, 0, 40], label: kind })),
   { crowd: { n: 40, kind: 'street', area: [-20, -2, 20, 2], seed: 5, warm: 3 }, cam: [-14, 2.2, 7, 0, 1, 0, 45], label: 'street walking' },
   { crowd: { n: 60, kind: 'wedding', seed: 2, spots: Array.from({ length: 60 }, (_, i) => [((i % 10) - 4.5) * 0.7 + (i % 10 < 5 ? -1 : 1), 0, Math.floor(i / 10) * 1.4, Math.PI, 'sit']) }, cam: [3, 3, -6, 0, 0.6, 3, 50], label: 'wedding seated' },
 ] });

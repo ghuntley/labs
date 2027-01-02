@@ -22,6 +22,8 @@ const LIST = [
   { name: 'chapel', ch: 'chapel', scene: 1, at: 8 },
   { name: 'jade', ch: 'jade', scene: 1, at: 8 },
   { name: 'trunk', ch: 'trunk', scene: 2, at: 8 },
+  { name: 'chow', ch: 'trunk', scene: 3, at: 4, on: ['chow', 1.2, 1.4, 3.2, 0.9, 0, 45] },
+  { name: 'carrier', ch: 'clues', scene: 0, at: 6, on: ['alan', 0.9, 1.5, 1.3, 1.2, 0.2, 50] },
   { name: 'champ', ch: 'champ', scene: 1, at: 8 },
   { name: 'blackjack', ch: 'blackjack', scene: 0, at: 8 },
   { name: 'exchange', ch: 'exchange', scene: 1, at: 8 },

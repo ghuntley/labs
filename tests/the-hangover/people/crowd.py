@@ -41,6 +41,9 @@ def figure(b, name, sex, src, steps, hair=None, skin=None, long=0, seed=1, tris=
     for f in steps: f(o)
     for c in o.cloth: c.budget = min(c.budget, 900); c.two = False
     body = o.build(); hp = [p for p in h.build() if p.name != 'mouth']
+    if getattr(o, 'covered', False):
+        for p in body:
+            if p.kind == 'skin': p.keep(p.v[p.t].mean(1)[:, 1] > b.J['hips'][1] - .2)
     for p in hp:
         p.E = {}; p.lock = None
         if p.name == 'skin': p.px = 256; p.crop = True
@@ -63,8 +66,20 @@ def figure(b, name, sex, src, steps, hair=None, skin=None, long=0, seed=1, tris=
 def do(fn, *a, **k): return lambda o: fn(o, *a, **k)
 
 
+def vest_only(o, col):
+    """A waistcoat over whatever is already worn."""
+    b = o.b; hy = b.J['hips'][1]; u = o.u; x0 = b.J['upperArmL'][0]; base_ = o.region(bottom=.06); inner = o.cloth[-1]
+    reg = lambda P, W: base_(P, W) & ~((P[:, 2] > o.cz) & (np.abs(P[:, 0]) < ((P[:, 1] - hy) / u - .28) * .42 * u)) & ~((np.abs(P[:, 0]) > x0 - .05 * u) & ((P[:, 1] - hy) / u > .28))
+    v = o.shell('vest', reg, None, off=.02, loose=10, drape=.5, px=300, hide=False); colour(v, col, contrast=.6); o.lift(v, inner, .008); o.tuck(inner, v, .005)
+
+
 BLACK, BROWN, WHITE = do(shoes, 'shoes04'), do(shoes, 'brown'), do(sneakers, '#dcdcd8')
 FL = do(flats, '#1e1a1a')
+
+
+def slacks(o):
+    """Dark trousers that fully hide the legs."""
+    trousers(o, '#1c1c20', 'toigo_wool_pants'); o.covered = True
 # name: frame, source head, hair, long hair, steps
 FIGS = {
     'm_tee': ('m', 'Male_Adult_08', None, 0, [do(pair, 1, None, 'male_casualsuit04'), WHITE]),
@@ -86,6 +101,12 @@ FIGS = {
     'f_dress2': ('f', 'Female_Adult_03', None, .16, [do(frock, 'toigo_shift_dress', 1, to=.35, kind='satin'), FL]),
     'f_dress3': ('f', 'Female_Adult_13', None, 0, [do(frock, 'mindfront_f_dress_11', 1, to=.3, flare=.3, kind='satin'), FL]),
     'f_suit': ('f', 'Female_Adult_09', None, 0, [do(womansuit, 1, '#ece6dc', skirt=True), FL]),
+    # hotel staff
+    'm_wait': ('m', 'Male_Adult_04', None, 0, [do(trousers, '#1a1a1e'), do(shirt, '#ecece8', tucked=True), lambda o: o.bowtie('#141416'), do(apron, '#141416'), BLACK]),
+    'm_valet': ('m', 'Male_Adult_11', None, 0, [do(trousers, '#1e1e22'), do(vest, 1, '#ecece8', bow='#141416'), BLACK]),
+    'm_valet2': ('m', 'Business_Male_02', None, 0, [do(trousers, '#1e1e22'), do(shirt, '#ecece8', tucked=True, tie='#1a1a1e'), do(vest_only, 1), BLACK]),
+    'f_wait': ('f', 'Female_Adult_04', None, 0, [slacks, do(shirt, '#ecece8', tucked=True), lambda o: o.bowtie('#141416'), do(apron, '#141416', .55), FL]),
+    'f_valet': ('f', 'Female_Adult_11', None, 0, [slacks, do(vest, 1, '#ecece8', bow='#141416'), FL]),
 }
 
 

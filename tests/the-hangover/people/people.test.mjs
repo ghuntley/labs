@@ -276,3 +276,14 @@ test('hands follow the grip each item declares', async () => {
   const l = an.rig.grip([0, 0, 0], 0), r = an.rig.grip([0, 0, 0], 1);
   assert.ok(an.itemAt.w > 0.9 && Math.abs(l[0] - r[0] - 0.34) < 0.06, 'both hands on the edges of a map');
 });
+
+test('crowds: staff wear one livery and keep to their posts', async () => {
+  const { Throng } = await import('../../../games/the-hangover/js/people/extras.js');
+  for (const kind of ['staff', 'waiter', 'valet']) {
+    const T = new Throng(8, { kind, area: [0, 0, 20, 20], seed: 4 });
+    assert.equal(T.kind, kind);
+    assert.ok(T.list.every(e => /wait|valet|deal/.test(e.fig) && !e.lead));
+    assert.ok(new Set(T.list.filter(e => /valet/.test(e.fig)).map(e => e.t1)).size <= 1);
+  }
+  assert.equal(new Throng(1, { kind: 'tourist', dress: 'valet' }).kind, 'valet');
+});
