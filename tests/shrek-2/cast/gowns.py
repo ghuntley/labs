@@ -326,3 +326,130 @@ def hd_tie(path, i, r, w):
 def diadem(o_or, lk, over, col=GOLD, stone='#a01828', **kw):
     c = o_or; m, J = tiara_(over, c.fp, **kw); wear_head(c, lk, m, metal(col, 0.25), name='tiara')
     if stone and J: wear_head(c, lk, jewels(J, 1.0), M('gem', stone), name='jewels')
+
+
+# ====================================================================== hoods and cloaks
+def cowl(o, mat, vol=0.035, top=0.0, open_=62, brow=0.062, fwd=0.035, peak=0.02, drop=0.05, spread=0.07, over=None, n=40, rows=20, rim=0.012, rim_mat=None, folds_=0.006, lean=0.0):
+    """A hood built from rings stacked from the crown down onto the shoulders.
+    top: extra height for tall hair. open_: half angle of the face opening in degrees. over: hair mesh to enclose."""
+    c = o.c; fp = c.fp; I = fp.I; zc = I['zc']; crown_, chin = I['crown'], I['chin']
+    ytop = crown_ + vol + top; ybot = chin - drop
+    bv = over.bvh() if over is not None else None
+    # rows from the crown down
+    s = np.linspace(0, 1, rows); ys = lerp(ytop - 0.004, ybot, s ** 1.15)
+    # opening half angle per height: shut above the brow, widest at the eyes, narrowing under the chin
+    def opening(y):
+        return np.radians(open_) * sstep(brow + 0.035, brow - 0.005, y) ** 0.7 * (1 - 0.55 * sstep(chin + 0.03, chin - 0.03, y)) + 0.002
+    u = np.linspace(0, 1, n)
+    W0 = I['W'] + vol; F0 = 0.10 + vol; B0 = 0.10 + vol
+    G = np.zeros((rows, n, 3)); prev = None
+    for i, y in enumerate(ys):
+        op = float(opening(y)); a = op + (2 * np.pi - 2 * op) * u
+        d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1)
+        # dome profile
+        h = np.clip((y - 0.0) / ytop, 0, 1); dome_ = np.sqrt(max(1 - h ** (2.6 + top * 4), 0.0)) if y > 0 else 1.0
+        low = float(sstep(-0.04, ybot, y))
+        rx = W0 * dome_ * (1 - 0.15 * sstep(0, chin, y)) + spread * low ** 2
+        rf = F0 * dome_ * (1 - 0.30 * sstep(-0.05, ybot, y)) + spread * 0.3 * low ** 2
+        rb = B0 * dome_ * (1 - 0.15 * sstep(0, chin, y)) + spread * 0.5 * low ** 2 + peak * math.exp(-((y - ytop * 0.6) / 0.06) ** 2)
+        rz = np.where(d[:, 2] > 0, rf, rb)
+        r = 1 / np.sqrt((d[:, 0] / max(rx, 1e-3)) ** 2 + (d[:, 2] / np.maximum(rz, 1e-3)) ** 2)
+        cz = zc - lean * h
+        O = np.tile(A(0, y, cz), (n, 1))
+        if chin < y < crown_:
+            rh = fp.h.clay.cast(O, d, 0.4, mode=2); r = np.maximum(r, np.minimum(rh, 0.13) + vol * 0.6)
+        if bv is not None:
+            t, hit, _ = bv.cast(O + d * 0.4, -d, 0.4); r = np.maximum(r, np.where(hit >= 0, 0.4 - t + 0.015, 0))
+        G[i] = O + d * r[:, None]
+        # brim juts forward over the brow
+        G[i] += A(0, 0, fwd) * (np.maximum(d[:, 2], 0) ** 2 * math.exp(-((y - brow - 0.01) / 0.06) ** 2))[:, None]
+        edge = np.minimum(u, 1 - u)
+        G[i] += d * (folds_ * np.sin(a * 9 + y * 20) * sstep(0.05, ybot, y) * sstep(0, 0.1, edge))[:, None]
+    G = ring_fix(G, 4, False)
+    shut = np.array([opening(y) < 0.01 for y in ys]); mid = (G[:, 0] + G[:, -1]) / 2; mid[:, 0] = 0
+    G[shut, 0] = mid[shut]; G[shut, -1] = mid[shut]
+    G[0] = lerp(G[0], G[0].mean(0), 0.85)
+    m = cloth(G, False, 0.0, (False, False))
+    inn = grid(G, flip=False); inn.v = inn.v + inn.n * 0.006; inn.fill('lining', 1.0)
+    for key in ('edge', 'hem', 'along', 'side'): inn.a[key] = m.a[key].copy()
+    both_ = merge([m, inn]); both_.a['u'] = both_.a['uv'][:, 0]
+    # rolled brim around the face
+    idx = [i for i in range(rows) if opening(ys[i]) > 0.05]
+    i0 = max(idx[0] - 1, 0); P = np.vstack([G[i0:, 0][::-1], G[i0:, -1]]); P = smooth_path(resample(P, 60), 3)
+    tt = np.linspace(0, 1, 60); rr = rim * (0.6 + 0.6 * np.sin(np.pi * tt) ** 0.5)
+    lipm = sweep(P, np.stack([rr, rr * 0.8], 1), 8, capn=1); lipm.fill('edge', 0.0)
+
+    def wear(x, mt, name):
+        w = to_world(fp, x); L = w.a['lp']; hw = sstep(chin - drop, chin + 0.04, L[:, 1])
+        c.sk.blend(w, {'head': hw, 'neck': (1 - hw) * 0.3, 'upperchest': (1 - hw) * 0.7}); w.meta['nohelp'] = True; w.meta['norebind'] = True
+        return o.add(w, mt, name=name)
+    wear(both_, mat, 'hood'); wear(lipm, rim_mat or mat.but(paint=[p for p in (mat.paint or [])][:2]), 'brim')
+    return G
+
+
+def mantle_cloak(o, mat, y1=0.06, flare=0.16, gap=0.035, open0=0.03, open1=0.25, folds=13, famp=0.03, n=64, rows=24, width=1.0, over=None, pw=1.5, follow=0.8, neck=None, top_gap=0.015, back=0.04, close_to=0.0, rig=None):
+    """A full cloak hanging from the neck all round the body, enclosing the hanging arms.
+    over: skirt grid it must clear."""
+    b, T, k = o.b, o.T, o.k; a0 = float(b.limbs['upperarm'][2][0])
+    tp = T.neckline(*(neck or o.high(0.02)))
+    u = np.linspace(0, 1, n); zc = -0.01
+    down = math.radians(o.lk.meta['body'].get('armDown', 75)); ln = o.lk.meta['body']['armLen']
+    ysh = o.sy - 0.07 * k
+    ntop = 8; G = []; prev = np.zeros(n); dep = (o.b.p['chest'][1] + 0.07 * k) / k
+    ys_top = float(np.mean(T.at(np.array([0, 1.57, 3.1]), tp(np.array([0, 1.57, 3.1])))[:, 1]))
+    total = ys_top - y1
+    def op_at(t): return open0 + (open1 - open0) * np.clip((t - close_to) / (1 - close_to), 0, 1) ** pw
+    # shoulder cap: rings from the neck out over the shoulders
+    cap_r = None
+    for i in range(rows):
+        if i < ntop:
+            s = i / ntop; t = (ys_top - ysh) / total * s
+        else:
+            s = 1.0; t = lerp((ys_top - ysh) / total, 1.0, (i - ntop) / (rows - 1 - ntop))
+        op = op_at(t); a = op + (2 * np.pi - 2 * op) * u; d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1)
+        side = np.abs(np.sin(a))
+        if i < ntop:
+            v = lerp(tp(a), ysh, s); P = T.at(a, v, lerp(top_gap, gap, s) * k)
+            if i == 0: P0 = P
+            rel = (P - A(0, 0, zc)) * A(1, 0, 1); r = np.linalg.norm(rel, axis=1); r0 = np.linalg.norm((P0 - A(0, 0, zc)) * A(1, 0, 1), axis=1)
+            ext = (o.ua[0] + a0 * 1.3) * width
+            # elliptical shoulder outline, sloping over the deltoids
+            e = 1 / np.sqrt((d[:, 0] / ext) ** 2 + (d[:, 2] / (dep * k)) ** 2)
+            r = np.maximum(r, lerp(r0, np.maximum(r, e), math.sin(s * np.pi / 2) ** 1.3)); r = np.maximum(r, prev); prev = r
+            y = lerp(P0[:, 1], ysh, s ** 1.5)
+            G.append(A(0, 0, zc) + d * r[:, None] + A(0, 1, 0) * y[:, None]); continue
+        q = (i - ntop) / (rows - 1 - ntop); y = lerp(ysh, y1, q ** 1.1)
+        O = np.tile(A(0, max(y, b.secs[0][0] + 0.06), zc), (n, 1)); r = np.maximum(b.torso.cast(O, d, b.H, mode=2), 0.03) + gap * k
+        # room for hanging arms
+        dy = min(max(o.ua[1] - y, 0), ln * math.sin(down)); ax = o.ua[0] + dy / math.tan(down) * 0.6 + a0 * 1.3
+        ext = ax * width; e = 1 / np.sqrt((d[:, 0] / ext) ** 2 + (d[:, 2] / (dep * k)) ** 2)
+        r = np.maximum(r, e)
+        if over is not None:
+            Q = over.reshape(-1, 3); sel = np.abs(Q[:, 1] - y) < 0.08
+            if sel.any():
+                qa = np.arctan2(Q[sel, 0], Q[sel, 2] - zc) % (2 * np.pi); qr = np.hypot(Q[sel, 0], Q[sel, 2] - zc); od = np.argsort(qa)
+                r = np.maximum(r, maximum_filter1d(np.interp(a, qa[od], qr[od], period=2 * np.pi), 5) + 0.03 * k)
+        r = np.maximum(r, prev); prev = r
+        f = (np.sin(a * folds + 1) * 0.6 + np.sin(a * (folds * 2 + 1) + 2) * 0.25 + np.sin(a * 5 + 0.5) * 0.35 + 0.5) * famp * k * q ** 0.8
+        rr = r + flare * k * q ** 1.2 + f + back * k * np.maximum(-d[:, 2], 0) * q
+        yy = y + 0 * side
+        G.append(A(0, 0, zc) + d * rr[:, None] + A(0, 1, 0) * yy[:, None])
+    G = ring_fix(np.array(G), 3, False)
+    m = cloth(G, False, 0.0, (False, True))
+    inn = grid(G, flip=False); inn.v = inn.v + inn.n * 0.005; inn.fill('lining', 1.0)
+    for key in ('edge', 'hem', 'along', 'side'): inn.a[key] = m.a[key].copy()
+    m = merge([m, inn]); m.a['u'] = m.a['uv'][:, 0]
+    low = rig or gown_rig(o, G[ntop + 4:], follow, 1.0, 'skirt', 8, back=0.3, closed=False)
+
+    def rig(x):
+        low(x); sk = o.sk; W = sk.fit(x.w).astype(float); P = x.v
+        names, SW = b.spine_w(P[:, 1]); S = np.zeros_like(W)
+        for j, nm in enumerate(names[:5]): S[:, sk.idx[nm]] = SW[:, j]
+        S[:, sk.idx['upperchest']] += SW[:, 5]
+        up = sstep(b['thigh'][1] + (0.0 if rig else -0.05) * k, b['thigh'][1] + (0.12 if rig else 0.1) * k, P[:, 1])[:, None]
+        W = W * (1 - up) + S * up
+        x.w = W.astype(np.float32); x.meta['nohelp'] = True; x.meta['norebind'] = True; return x
+    rig(m)
+    o.lk.meta['colliders'] = o.lk.meta.get('colliders') or leg_colliders(b, 1.05)
+    o.add(m, mat, name='cloak')
+    return G, rig

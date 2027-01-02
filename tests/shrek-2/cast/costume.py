@@ -820,15 +820,18 @@ def fairy_wings(c, lk, L=0.42, W=0.16, color='#bfe0ff', color2='#e8c8ff', opacit
     """Two pairs of fluttering wings on the back."""
     b = c.b; k = K(c); L *= k; W *= k
     root = b.front(x * k, b.Y(y), 0.01, back=True)
-    def blade(d, ln, wd, bend=0.0):
+    def blade(d, ln, lead, trail, bend=0.0, scallop=0.0):
         d = norm(d); nrm = A(0.3, 0, -1); nrm = norm(nrm - d * (nrm @ d)); sd = norm(np.cross(nrm, d))
-        t = np.linspace(0, 1, 14)[:, None]; v = np.linspace(-1, 1, 7)[None]
-        prof = np.maximum(np.sin(np.pi * t ** 1.5), 0) ** 0.7 * 0.95 + 0.05
-        prof = np.where(v > 0, prof, prof * 0.8)
-        G = root + d * (t * ln)[..., None] + sd * (v * prof * wd + bend * ln * np.sin(np.pi * t))[..., None] + nrm * (0.03 * k * np.sin(np.pi * t) - 0.01 * k * v ** 2)[..., None]
+        if sd[1] < 0: sd = -sd
+        t = np.linspace(0, 1, 22)[:, None]; v = np.linspace(-1, 1, 9)[None]
+        up_, lo_ = pchip(lead, t) * W, pchip(trail, t) * W * (1 - scallop * np.abs(np.sin(t * 4 * np.pi)) * sstep(0.3, 0.6, t))
+        off = np.where(v > 0, v * up_, v * lo_) + bend * ln * np.sin(np.pi * t)
+        G = root + d * (t * ln)[..., None] + sd * off[..., None] + nrm * (0.03 * k * np.sin(np.pi * t) - 0.012 * k * v ** 2)[..., None]
         uv = np.stack(np.broadcast_arrays(t, v * 0.5 + 0.5), -1)
         return grid(G, uv=uv)
-    left = merge([blade((1, 0.75, -0.45), L, W, 0.05), blade((1, -0.45, -0.5), L * 0.68, W * 0.75, -0.04)])
+    # long swept upper wings and shorter scalloped lower ones
+    left = merge([blade((1, 0.85, -0.35), L, [(0, 0.04), (0.3, 0.30), (0.65, 0.42), (0.88, 0.28), (1, 0.02)], [(0, 0.04), (0.25, 0.55), (0.55, 0.85), (0.8, 0.55), (1, 0.02)], 0.06, 0.10),
+                  blade((1, -0.35, -0.4), L * 0.62, [(0, 0.04), (0.4, 0.35), (0.8, 0.3), (1, 0.02)], [(0, 0.04), (0.35, 0.6), (0.7, 0.62), (0.92, 0.3), (1, 0.02)], -0.03, 0.18)])
     left.a['g'] = left.a['uv'].copy()
     for s, sf in ((1, '_l'), (-1, '_r')):
         m = left.copy() if s > 0 else left.mirrored()
