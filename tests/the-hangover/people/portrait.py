@@ -76,9 +76,11 @@ class Portrait(HD.Head):
         H = s.H = G.head(); f = s.f = load_fit(who)
         c = f['identity'].astype(float); c[170:] *= .3
         if gain != 1: m = G.mean_identity(0. if sex == 'female' else 1.); c = m + (c - m) * gain
+        if kw.get('fem'): c = c + (G.mean_identity(0.) - G.mean_identity(1.)) * kw['fem']
         c = G.adjust(c, **(adj or {}))
         typ = G.adjust(G.mean_identity(0. if sex == 'female' else 1., kw.get('eth', (0, 0, 1, 0))), **(adj or {}))
         V = H.V + G.calm(H.ident(c), H.ident(typ)) + H.delta(f['expression'][0]) * keep * (1 - G.unseen()[:, None]) + AN.tidy_teeth(); J = H.joints(c)
+        if kw.get('rest'): V = V + G.ease(G.xr().xr(kw['rest']), 4, emote.soft())
         V[H.g('upper_teeth_and_gums')] += [0, -.0015, .0008]   # the front teeth show when speaking
         V[H.g('eyes')] = (H.V + H.ident(c))[H.g('eyes')]
         V = emote.settle(V, J, AN.IRIS, kw.get('settle', 1.))
@@ -207,7 +209,15 @@ class Portrait(HD.Head):
         s.rel = rel; s.seen = w
         scalp = s.scalp(P)
         unlike = np.maximum(ss(.62, .4, rel), ss(.05, .1, odd))
-        s.photohair = (gb(unlike * ss(-.03, -.005, scalp) * (1 - F['ears']), N / 600) * (w > .3)).astype(np.float32)
+        if s.opt.get('lighthair'): unlike = np.maximum(unlike, np.maximum(ss(.025, .05, odd), ss(.0, .015, scalp) * .9))
+        if s.opt.get('unhair'): unlike = np.maximum(unlike, ss(.8, .6, rel))
+        zone = ss(-.03, -.005, scalp)
+        if s.opt.get('unhair'):
+            # sideburns and loose locks reach well below the hairline beside the face
+            az = np.abs(np.arctan2(P[..., 0], P[..., 2] - .03))
+            zone = np.maximum(zone, ss(.75, 1., az) * ss(.2, .24, P[..., 1]) * ss(.015, .03, F['dlid']) * (1 - np.clip(F['brow'] * 2.5, 0, 1)))
+            unlike = np.maximum(unlike, gb(unlike.astype(np.float32), N / 250) * 1.8)
+        s.photohair = (gb(np.clip(unlike * zone, 0, 1) * (1 - F['ears']), N / 600) * (w > .3)).astype(np.float32)
         hm = (s.photohair > .6) & (scalp > 0)
         s.haircol = hexc(s._hair) if s._hair else (srgb(np.median(c[hm], 0)) if hm.sum() > 200 else hexc('#3a2a20'))
         s.browm = (gb(ss(.75, .45, rel) * np.clip(F['brow'] * 2.5, 0, 1) * ss(.004, .009, F['dup']), N / 800)).astype(np.float32)
@@ -238,6 +248,14 @@ class Portrait(HD.Head):
         filler = mix(filler, up(near, N) * (1 + gr[..., None] * .6), gap[..., None])
         s.trust = np.clip(gb(keep, N / 150) * 1.4 - .4, 0, 1).astype(np.float32)
         col = mix(filler, c, np.clip(keep, 0, 1)[..., None])
+        if s.opt.get('even'):
+            # away from the middle of the face, broad patches of light and dark are leftovers of the portrait's lighting
+            sm = up(col, 256); mk = up((ext * (1 - np.clip(s.lips * 2 + s.browm * 2 + s.photohair * 2, 0, 1))).astype(np.float32), 256)
+            lo = gb(sm * mk[..., None], 5) / np.maximum(gb(mk, 5), 1e-3)[..., None]
+            far = ss(.04, .062, np.abs(P[..., 0])) + ss(.21, .19, P[..., 1]) + ss(.24, .21, P[..., 1]) * ss(.025, .045, np.abs(P[..., 0]))
+            far = np.clip(far, 0, 1) * (1 - F['ears']) * (1 - np.clip(s.photohair * 2, 0, 1)) * ext * s.opt['even']
+            gain = np.clip(ref * .95 / np.maximum(lo, 1e-3), .6, 1.8)
+            col = col * mix(1., up(gain, N), far[..., None])
         # the rims of the lids and the inner corners
         dl_ = F['dlid']; upper = (F['dup'] < F['dlo']).astype(np.float32)
         # lashes caught in the portrait would smear across a closing lid: give the lid clean skin
@@ -373,6 +391,32 @@ class Portrait(HD.Head):
         s.col = srgb(c); s.hgt = s.hgt + (s.nz(90, 75) * .25 + spots * .5) * amt * skin
         return s
 
+    def makeup(s, lip=None, amt=.6, liner=0., shadow=None, blush=0.):
+        F = s.F; N = s.N; upper = (F['dup'] < F['dlo']).astype(np.float32) * F['ext']
+        if lip:
+            L = lum(s.col); m = np.clip(gb(F['lips'], N / 900) * 1.5 - .2, 0, 1) * F['ext']
+            ref = np.median(L[m > .7]) if (m > .7).sum() > 50 else .4
+            s.col = over(s.col, np.clip(hexc(lip) * np.clip(L / max(ref, .05), .6, 1.4)[..., None], 0, 1), m * amt).astype(np.float32)
+            s.glossy = m * amt
+        if liner:
+            m = ss(.0055, .0025, F['dup']) * upper * ss(.003, .012, F['dinner']) + ss(.0025, .001, F['dlo']) * (1 - upper) * F['ext'] * .35
+            s.mul(m * liner, [.35, .32, .32])
+        if shadow:
+            m = ss(.016, .004, F['dup']) * upper * ss(.0, .01, F['dinner'])
+            s.col = over(s.col, s.col * (hexc(shadow) / max(lum(hexc(shadow)), .05)) * .6, m * .5).astype(np.float32)
+        if blush: s.mul(CX.blob(F['P'], np.array([.045, .275, .1]), np.array([.02, .014, .04])) * blush, [1.03, .86, .88])
+        return s
+
+    def earrings(s, col='#d8b050', drop=.012, r=.005):
+        from mesh import solid
+        k = s.k; G_ = []
+        for sg in (1, -1):
+            E = s.v[s.H.g('ears') & (s.v[:, 0] * sg > 0)]; c = E[E[:, 1].argmin()] + [sg * .002, .004 * k, 0]
+            G_.append(blob(c + [sg * .002, 0, 0], (.0025 * k,) * 3, 8, 6))
+            if drop > .006: G_.append(tube([c + [sg * .002, 0, 0], c + [sg * .002, -drop * k, 0]], .0008 * k, 5))
+            G_.append(blob(c + [sg * .002, -drop * k, 0], (r * k, r * 1.3 * k, r * k), 10, 8))
+        g = merge(G_); s.add(solid('earrings', g, col, rigid(len(g[0]), 'head'), 'metal')); return s
+
     def tired(s, amt=1.):
         F = s.F; m = np.clip(F['under'] * 1.3, 0, 1) * ss(.0, .006, F['dlo']) * ss(.03, .012, F['dlo'])
         s.mul(m * amt, [.86, .8, .86]); s.red = max(s.red, .5 * amt); return s
@@ -388,6 +432,7 @@ class Portrait(HD.Head):
         tz = np.clip(.9 * F['nose'] + .6 * F['fore'] + .4 * F['chin'] + .35 * bl([.045, .285, .105], [.015, .01, .04]), 0, 1)
         hairy = np.clip(np.maximum.reduce([s.hairm, s.matte, s.browm * .8]), 0, 1)
         rough = s.opt.get('rough', .56) - .1 * tz + .03 * F['under'] - .13 * s.lips + (1 - s.cav) * .5 + .02 * s.nz(60, 61)
+        if hasattr(s, 'glossy'): rough = rough - .12 * s.glossy
         water = np.exp(-(F['dlo'] / .0013) ** 2) * (F['dlo'] < F['dup']) * F['ext']
         rough = mix(rough, .22, np.maximum(water * .8, F['socket']))
         rough = mix(mix(rough, .55, join), .78, hairy)
@@ -397,8 +442,9 @@ class Portrait(HD.Head):
         col, nrm, rough = fill(np.clip(s.col, 0, 1).astype(np.float32), cov), fill(nrm, cov), fill(rough.astype(np.float32), cov)
         # per head: cavity and occlusion, how thin the flesh is, how much micro detail and stubble
         ao = np.clip(F['ao'], 0, 1) ** .8 * np.clip(1 - (1 - F['wide']) * 1.2, .4, 1) * s.cav
+        ao = 1 - (1 - ao) * s.opt.get('ao', 1.)
         ao = mix(ao, .3, F['sock']); ao = mix(ao, 1., join)
-        detail = np.clip(.45 + .55 * np.clip(F['nose'] + F['cheek'] + F['fore'] * .6, 0, 1), 0, 1) * (1 - hairy) * (1 - s.lips) * ss(.002, .008, F['dlid']) * F['ext']
+        detail = np.clip(.45 + .55 * np.clip(F['nose'] + F['cheek'] + F['fore'] * .6, 0, 1), 0, 1) * s.opt.get('pores', 1.) * (1 - hairy) * (1 - s.lips) * ss(.002, .008, F['dlid']) * F['ext']
         aux = fill(np.stack([ao, F['thin'] * (1 - hairy), detail], -1).astype(np.float32), cov)
 
         # the strip below the skin

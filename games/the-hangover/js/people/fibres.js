@@ -86,7 +86,10 @@ export function growFibres(pk, share = 1) {
         nrm[p4] = Nn[q] * 127; nrm[p4 + 1] = Nn[q + 1] * 127; nrm[p4 + 2] = Nn[q + 2] * 127; 
         dat[p4] = t * 255; dat[p4 + 1] = dep * 255; dat[p4 + 2] = tn * 255; dat[p4 + 3] = id * 255;
         ext[p4] = Math.min(255, taper * 255); ext[p4 + 1] = sw * t * 255; ext[p4 + 2] = (s.fade ?? 0) * 255; ext[p4 + 3] = s.slot * 16 + grey;
-        if (s.hang && S.J) {
+        if (s.hang === 2) {
+          // long hair passes from the head to the chest between jaw and shoulders
+          const k = Math.round(sm(s.hy0, s.hy1, pts[i * 3 + 1]) * 255); ji[p4] = B.head; ji[p4 + 1] = B.upperChest; jw[p4] = 255 - k; jw[p4 + 1] = k;
+        } else if (s.hang && S.J) {
           // roots stay with the head; the tip takes the guide's weights
           const k = t * t, w0 = j0 === B.head ? 1 - (jv / 255) * k : 1 - k * (1 - jv / 255), other = j0 === B.head ? j1 : j0;
           ji[p4] = B.head; ji[p4 + 1] = other; jw[p4 + 1] = Math.round((1 - w0) * 255); jw[p4] = 255 - jw[p4 + 1];

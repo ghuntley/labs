@@ -302,9 +302,10 @@ class Groom:
 
 
 # ------------------------------------------------------------------ beards
-def beard(h, col, n=1100, thick=.012, drop=.026, length=.04, cheek=0., neck=-.012, soft=.018, stache=1., wave=1., width=.014, keep=.5, only=None, seed=None, fill_=.4, real=None, clear=.003, light=1.):
-    """A beard grown from the jaw. `keep` is how much of the portrait's own beard shows through the paint."""
+def beard(h, col, n=1100, thick=.012, drop=.026, length=.04, cheek=0., neck=-.012, soft=.018, stache=1., wave=1., width=.014, keep=.5, only=None, seed=None, fill_=.4, real=None, clear=.003, light=1., own=0.):
+    """A beard grown from the jaw. `keep` is how much of the portrait's own beard shows through the paint; `own` leaves that share of it untouched."""
     import emote
+    was = h.col.copy()
     from groom import Jaw, beard_zone, strokes, on_jaw
     col = hexc(col); k = h.k; seed = h.seed if seed is None else seed; rng = np.random.default_rng(seed); J = h.jaw(); h.beardcol = col; N = h.N
     wob = lambda P: fbm3((P - h.mouth) / k * 40, seed + 1, 2) * .005
@@ -332,6 +333,7 @@ def beard(h, col, n=1100, thick=.012, drop=.026, length=.04, cheek=0., neck=-.01
     pl = lum(h.col); pm = np.median(pl[(core > .8) & (h.seen > .5)]) if ((core > .8) & (h.seen > .5)).sum() > 100 else 1
     paint = mix(paint, np.clip(col * np.clip(pl / max(pm, .03), .6, 1.6)[..., None] * .9, 0, 1), photo[..., None]) * light
     h.col = over(h.col, paint, cover * (1 - .5 * photo * (1 - core))).astype(np.float32)
+    if own: h.col = mix(h.col, was, (np.clip(h.seen, 0, 1) * own)[..., None]).astype(np.float32)
     # lips framed by a beard are quieter
     ll = lum(h.col)[..., None]; h.col = mix(h.col, (ll + (h.col - ll) * .7) * .9, (h.lips * .8)[..., None]).astype(np.float32)
     h.hgt = h.hgt * (1 - core * ok) + (A1 * .3 + A2 * .4) * cover * ss(.0, .03, h.nh); h.matte = np.maximum(h.matte, np.maximum(cover, haze * .5)); h.beardm = cover

@@ -6,13 +6,13 @@ Built by the scripts in `tests/the-hangover/people/`. Every source below was res
 
 Copyright 2026 Google LLC. https://github.com/google/GNM. GNM Head v4, its OpenXR expression set and the GNM Head Prediction models are licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). A copy of the licence is in `LICENSE-APACHE.txt`.
 
-The leading faces derive their shape, eyes, teeth and facial movement from GNM Head. Modified: fitted to portraits, adjusted, simplified, grafted onto bodies and repacked. Their skin comes from generated portraits of invented adults kept in `tests/the-hangover/people/faces/`; hair and beards are original.
+The leading and principal supporting faces derive their shape, eyes, teeth and facial movement from GNM Head. Modified: fitted to portraits, adjusted, simplified, grafted onto bodies and repacked. Their skin comes from generated portraits of invented adults kept in `tests/the-hangover/people/faces/`; hair and beards are original.
 
 ## Microsoft Rocketbox Avatar Library (MIT)
 
 Copyright (c) 2020 Microsoft. https://github.com/microsoft/Microsoft-Rocketbox. Released under the MIT License.
 
-Heads, facial shapes and hair derive from: Business_Female_01, Business_Female_02, Business_Female_04, Business_Male_02, Business_Male_04, Business_Male_05, Business_Male_06, Business_Male_07, Delivery_Male_01, Female_Adult_01, Female_Adult_02, Female_Adult_03, Female_Adult_04, Female_Adult_05, Female_Adult_07, Female_Adult_08, Female_Adult_09, Female_Adult_11, Female_Adult_12, Female_Adult_13, Female_Adult_14, Female_Adult_15, Female_Adult_17, Female_Child_01, Female_Party_01, Female_Party_02, Gardener_Male_01, Male_Adult_01, Male_Adult_02, Male_Adult_03, Male_Adult_04, Male_Adult_05, Male_Adult_07, Male_Adult_08, Male_Adult_09, Male_Adult_10, Male_Adult_11, Male_Adult_12, Male_Adult_13, Male_Adult_14, Male_Adult_16, Male_Child_01, Male_Child_02, Medical_Female_01, Medical_Male_03, Police_Male_06, Police_Male_07, Sports_Female_01, Sports_Female_02, Sports_Male_01, Sports_Male_02, Sports_Male_04.
+Heads, facial shapes and hair derive from: Business_Female_01, Business_Female_02, Business_Female_04, Business_Male_02, Business_Male_04, Business_Male_05, Business_Male_06, Business_Male_07, Delivery_Male_01, Female_Adult_01, Female_Adult_03, Female_Adult_04, Female_Adult_05, Female_Adult_08, Female_Adult_09, Female_Adult_11, Female_Adult_12, Female_Adult_13, Female_Adult_14, Female_Adult_15, Female_Adult_17, Female_Child_01, Female_Party_01, Female_Party_02, Gardener_Male_01, Male_Adult_01, Male_Adult_02, Male_Adult_03, Male_Adult_04, Male_Adult_05, Male_Adult_07, Male_Adult_08, Male_Adult_09, Male_Adult_10, Male_Adult_11, Male_Adult_12, Male_Adult_13, Male_Adult_14, Male_Adult_16, Male_Child_01, Male_Child_02, Medical_Female_01, Medical_Male_03, Police_Male_06, Police_Male_07, Sports_Female_02, Sports_Male_01, Sports_Male_02, Sports_Male_04.
 
 Walking, idling, talking and other captured motion in `anims.bin` derives from the library's animation set.
 
@@ -30,7 +30,6 @@ Bodies, body shapes, skin weights and skin textures come from MakeHuman (https:/
 
 From the MakeHuman asset packs (https://static.makehumancommunity.org/assets/assetpacks.html), licensed under Creative Commons Attribution (https://creativecommons.org/licenses/by/4.0/). Modified: refitted, simplified, recoloured and repainted.
 
-- `elvs_adrienne_hair` by Elvaerwyn, http://www.makehumancommunity.org/node/1862
 - `elvs_ashley_may_hair` by Elvaerwyn, http://www.makehumancommunity.org/node/1861
 - `elvs_hooded_sweat_jacket1` by Elvaerwyn, http://www.makehumancommunity.org/node/1450
 - `elvs_male_shirt_tie_tucked1` by Elvaerwyn, http://www.makehumancommunity.org/node/1799

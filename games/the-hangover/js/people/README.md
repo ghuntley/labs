@@ -22,9 +22,9 @@ Every clip in `CLIPS` is defined in `acting.js`. Captured motion (`anims.bin`) i
 
 ## Fitted heads
 
-Phil, Stu, Alan and Doug wear heads fitted to generated portraits of invented adults (`leads.py`, `portrait.py`). Each has its own colour, normal, roughness and occlusion maps, 36 facial shapes, eyes with an iris refracted through the cornea, a catchlight, lid shade and a wet line along the lower lid, lashes, separate teeth and tongue, and hair grown as strands and carried on layered cards. `skin.js` shades them: scattering that follows curvature, soft warm-edged shadows, a little light through ears, two specular lobes, pores, and wrinkles that deepen with the expression.
+Phil, Stu, Alan, Doug and the principal supporting cast (Jade, Chow, Tracy, Melissa, Sid and the Champ) wear heads fitted to generated portraits of invented adults (`leads.py`, `portrait.py`). Each has its own colour, normal, roughness and occlusion maps, 36 facial shapes, eyes with an iris refracted through the cornea, a catchlight, lid shade and a wet line along the lower lid, lashes, separate teeth and tongue, and hair grown as strands and carried on layered cards. `skin.js` shades them: scattering that follows curvature, soft warm-edged shadows, a little light through ears, two specular lobes, pores, and wrinkles that deepen with the expression.
 
-On `high` and `ultra` the nearest leads wear real strands for hair, beard and brows. `fibres.py` stores guide strands in `hd/<head>_g.bin`; `fibres.js` grows the rest around them at load and draws each as a ribbon facing the camera. Beard and brow strands follow the face. A thin layer of cards stays beneath, and cards take over beyond `strandM` and in mirrors.
+Long hair (`locks.py`) is combed from a part and falls over the chest and back, passing from the head to the chest below the shoulders. On `high` and `ultra` the nearest leads, Jade and Chow wear real strands for hair, beard and brows. `fibres.py` stores guide strands in `hd/<head>_g.bin`; `fibres.js` grows the rest around them at load and draws each as a ribbon facing the camera. Beard and brow strands follow the face. A thin layer of cards stays beneath, and cards take over beyond `strandM` and in mirrors.
 
 ## Marks
 

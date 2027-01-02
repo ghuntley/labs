@@ -101,3 +101,13 @@ def shaggy(h, col, n=750, part=.012, full=1., wave=1., mess=1., fringe=.012, sid
     L = [(.2, .4, ['dense', 'dense2'], .04, 1, 2), (.27, .68, ['dense2', 'wave', 'lock'], .032, 2, 4), (.3, .92, ['wave', 'wave2', 'lock2', 'lock3'], .027, 2, 5), (.23, 1.05, ['wave2', 'thin', 'thin'], .022, 3, 0)]
     return finish(g, col, int(n * (.7 if hat else 1)), dict(taper=0.), real=None if hat else dict(n=8500, seg=12, width=.0009, wave=.007 * wave, wavelen=.075, mess=mess, sway=.35, clip=False, edge=.5, slack=.016, flick=.006, gather=.55, clump_=.6, frizz=.0008, fly=.006, deep=.2, spread=1.3),
                   layers=L, width=1.15, wave=.007 * wave, wavelen=.075, mess=mess, sway=.35, seg=8, where=where, edge=0 if hat else .5, clip=False, slack=.016, flick=.006, fly=.03, gather=.6)
+
+
+def crop(h, col, recede=.012, amt=1.):
+    """Hair clipped too close to stand off the scalp."""
+    line = S.hairline(recede, seed=h.seed)
+    crown = np.array([0, .09, -.04])
+    flow = lambda q, t: norm(V3(q[:, 0] - crown[0], -.5 + 0 * q[:, 0], q[:, 2] - crown[2]))
+    g = S.Groom(h, line, lambda q, az, e: .004 + 0 * q[..., 1], flow, lambda q, e: .012 + 0 * q[:, 1], None, h.seed, lump=.1, drop=.16, rise=.02).group(160, .6)
+    g.bake(60000, col, amt, soft=.008, shade=.9, length=1., gather=.1, taper=.3)
+    h.haircol = hexc(col).astype(np.float32); h.groom = g

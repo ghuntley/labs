@@ -47,7 +47,7 @@ def write(jobs):
     if 'gnm' in used:
         if os.path.exists(f'{SRC}/gnm/LICENSE'): open(f'{OUT}/LICENSE-APACHE.txt', 'w').write(open(f'{SRC}/gnm/LICENSE').read())
         out += ['## GNM: Generative aNthropometric Model (Apache 2.0)', '', 'Copyright 2026 Google LLC. https://github.com/google/GNM. GNM Head v4, its OpenXR expression set and the GNM Head Prediction models are licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). A copy of the licence is in `LICENSE-APACHE.txt`.', '',
-                'The leading faces derive their shape, eyes, teeth and facial movement from GNM Head. Modified: fitted to portraits, adjusted, simplified, grafted onto bodies and repacked. Their skin comes from generated portraits of invented adults kept in `tests/the-hangover/people/faces/`; hair and beards are original.', '']
+                'The leading and principal supporting faces derive their shape, eyes, teeth and facial movement from GNM Head. Modified: fitted to portraits, adjusted, simplified, grafted onto bodies and repacked. Their skin comes from generated portraits of invented adults kept in `tests/the-hangover/people/faces/`; hair and beards are original.', '']
     out += [
            '## Microsoft Rocketbox Avatar Library (MIT)', '', 'Copyright (c) 2020 Microsoft. https://github.com/microsoft/Microsoft-Rocketbox. Released under the MIT License.', '',
            'Heads, facial shapes and hair derive from: ' + ', '.join(heads) + '.', '', 'Walking, idling, talking and other captured motion in `anims.bin` derives from the library\'s animation set.', '', MIT, '',
