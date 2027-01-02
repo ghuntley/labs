@@ -124,10 +124,14 @@ export class Parley extends Talk {
   start() {
     const g = this.g, o = this.o;
     if (o.cover) {
-      const choose = g.choose; this.restore = () => { delete g.say; delete g.choose; };
+      const choose = g.choose; this.restore = () => { delete g.say; delete g.choose; delete g.sfx; };
       g.say = (ref, so = {}) => cover(g, ref, o.cover, so.on || {}, { gap: so.gap });
       g.choose = (q, opts, co = {}) => { const c = typeof o.cover.ask === 'function' ? o.cover.ask(g) : o.cover.ask; if (c) g.cam(c); return choose.call(g, q, opts, { ...co, cam: false }); };
       this.o = { ...o, cam: g.camState.mode === 'follow' ? (typeof o.cover['*'] === 'function' ? o.cover['*'](g) : o.cover['*']) || { mode: 'auto' } : g.camState };
+    }
+    if (o.quiet) { // no chime for a good answer
+      const sfx = g.sfx, undo = this.restore; this.restore = () => { undo?.(); delete g.sfx; };
+      g.sfx = (name, v, r) => (name === 'good' || name === 'bad' ? sfx.call(g, 'tick', 0.3) : sfx.call(g, name, v, r));
     }
     super.start();
   }

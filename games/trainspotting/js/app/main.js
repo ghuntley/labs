@@ -209,7 +209,7 @@ function handle(e, x) {
     case 'round': if (!NOSAVE) { progress.finish(x.points || null, Save.recordLive(progress.data, x.points || 0)); progress.start(LIVE); } break;
     case 'end': {
       const score = Math.min(T.scoreMax, x.rating); voices.stop();
-      const B = bests(), id = CHAPTERS[ci]?.id, was = +B[id] || 0, full = g.cleared >= g.ch.scenes.length, grave = isSolemn(g);
+      const B = bests(), id = CHAPTERS[ci]?.id, was = +B[id] || 0, full = g.cleared >= g.ch.scenes.length, grave = isSolemn(g) || !!sound.grave?.(true);
       if (!NOSAVE && score > was) store.set(BEST, { ...B, [id]: score });
       const versus = was && full && score ? (score > was ? ' · New best' : ` · Best ${fmt(was)}`) : '';
       if (!NOSAVE) store.set(MEMO, null);
@@ -236,7 +236,7 @@ function countUp(r) {
   const f = now => {
     if (result !== r) return; const u = clamp((now - t0) / 1000 / T.countUpSec, 0, 1);
     $('rkick').textContent = r.count.kick(u < 1 ? Math.round(r.count.to * (1 - (1 - u) ** 3) / 10) * 10 : r.count.to);
-    if (u * 8 >= tick && u < 1) sound.play('tick', 0.35, 1 + tick++ * 0.06);
+    if (u * 8 >= tick && u < 1) sound.play('count', 0.5, 1 + tick++ * 0.06);
     if (u < 1) requestAnimationFrame(f);
   };
   f(t0);
@@ -244,7 +244,7 @@ function countUp(r) {
 const rbtns = () => [...$('result').querySelectorAll('button')].filter(b => !b.hidden);
 function markResult() { rbtns().forEach((b, i) => b.classList.toggle('sel', i === rsel && input.device !== 'touch' && i > 0)); }
 function closeResult() { result = null; hud.vis('result', false); }
-function ending() { drop(); progress.menu(); $('endtext').textContent = `${Save.countDone(progress.data)} of ${CHAPTERS.length} chapters played. Total score ${fmt(progress.data.total)}.`; show('ending'); sound.score('escape'); focus('endgo'); startDemo(); }
+function ending() { drop(); progress.menu(); [...$('roll').children].forEach((e, i) => e.style.setProperty('--i', i >> 1)); $('endtext').textContent = `${Save.countDone(progress.data)} of ${CHAPTERS.length} chapters played. Total score ${fmt(progress.data.total)}.`; show('ending'); sound.score('escape'); focus('endgo'); startDemo(); }
 
 function pause() {
   if (screen !== 'play' || !game) return;
@@ -411,7 +411,7 @@ function bindUi() {
   on('settings', openOpts); on('psettings', openOpts); on('about', () => openInfo('Controls & credits', about)); on('prec', () => openInfo('What was said', recap));
   on('resume', resume); on('restart', () => { const g = game; closeResult(); voices.held = null; show('play'); g.start(g.si); });
   on('skipscene', () => { const g = game; closeResult(); voices.held = null; show('play'); if (g.mode === 'idle') g.mode = 'play'; g.skipScene(); });
-  on('quit', toTitle); on('endgo', toTitle); on('pausebtn', pause); on('skipbtn', () => game?.skipTalk()); on('aidbtn', aid);
+  on('quit', toTitle); on('endgo', toTitle); on('endabout', () => openInfo('Controls & credits', about)); on('pausebtn', pause); on('skipbtn', () => game?.skipTalk()); on('aidbtn', aid);
   for (const b of document.querySelectorAll('.back')) b.onclick = () => { sound.play('back'); goBack(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && !AUTO) pause(); else last = performance.now(); });
   addEventListener('pagehide', () => { if (!AUTO) pause(); link.leave(); });

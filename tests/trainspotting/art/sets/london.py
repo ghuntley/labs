@@ -1,7 +1,8 @@
 """Postcard London folded into one street. The road runs north along Z to the Thames, with the clock tower across the water
 and Tower Bridge downstream. A square with a column and sentries lies north-west, stucco hotels north-east, and the high
 street and the A1 run south."""
-from _south_london import *
+from _south_sights import *
+from bridge import cathedral
 
 RX, FX = 6.4, 11.0      # kerb and building line
 R0, R1 = -82, -165      # near and far banks
@@ -37,16 +38,18 @@ def build():
     with s.at(-4.8, .015, 50, ry=PI, rx=-H90): text(s, 'A1', 0, 0, 0, 2.2, 2.2, 'matte', '#d8d8d0', bold=.05)
 
     # ---- across the water
-    with s.at(16, 0, R1 - 14, ry=.35): clocktower(s, .9)
-    with s.at(24, 0, R1 - 12): parliament(s, 150, 20)
-    with s.at(178, 0, R1 - 22), fine(s, 0):
-        M(s, BUFF); s.box(-11, 0, -11, 11, 80, 11, skip='d')
-        for a in (-11, 11):
-            for b in (-11, 11): spire4(s, a, 80, b, 3, 14, BUFF)
-    with s.at(-95, -3.5, (R0 + R1) / 2, ry=H90): towerbridge(s, .62)
-    with s.at(-60, 0, R1 - 8): frontage(s, 60, 18, 16, PALE, 3, 0, 2)
-    with s.at(-260, 0, R1 - 10): frontage(s, 140, 16, 16, ('stone', '#b0a898'), 4, 0, 2)
-    with s.at(-250, 0, -260): dome_(s, 1.1)
+    riverwall(s, -300, 220, R1 + .5)
+    with s.at(16, 0, R1 - 14, ry=.35): bigben(s, .82, (0, 3))
+    with s.at(23, 0, R1 - 12): westminster(s, 150, 21, 72)
+    with s.at(-95, -3.5, (R0 + R1) / 2, ry=H90): towerbridge2(s, .6, (0, 3))
+    with s.at(-52, 0, R1 - 8): riverfront(s, 58, 18, 16, 3, ('stone', '#b0a48e'))
+    with s.at(-84, 0, R1 - 10): riverfront(s, 30, 22, 16, 6, ('stockbrick', '#a88a68'), 1)
+    for i, (x, L, H, mat, kind) in enumerate(((-128, 40, 20, ('stone', '#b4ac9c'), 0), (-160, 30, 24, ('brick', '#8a5a48'), 1), (-200, 38, 22, ('stockbrick', '#a08868'), 1),
+                                              (-240, 38, 18, ('stone', '#b8b0a0'), 0), (-290, 46, 22, ('brick', '#7a5448'), 1))):
+        with s.at(x, 0, R1 - 10 - (i % 2) * 3): riverfront(s, L, H, 16, 10 + i, mat, kind, i < 2)
+    with s.at(-250, 0, -270, ry=.9): cathedral(s, 1.1)
+    with s.at(62, -3.5, -148, ry=.1): launch_(s, 22, 5.5)
+    with s.at(-150, -3.5, -128, ry=-.2): launch_(s, 24, 6, '#e8e4d8', '#8a1c1c')
     skyline(s, 0, -60, 260, 330, 40, 3, 15, 45)
 
     # ---- the square to the north-west
@@ -71,7 +74,7 @@ def build():
     with s.at(-11, 0, -20, ry=PI): frontage(s, 50, 14, 12, PALE, 9, 6, 1)
     s.solid(-60, -20, -11, -8, 14)
     for x in (-14, -26, -38): gaslamp(s, x, -63.4)
-    for x in (-36, -12, 12, 30): gaslamp(s, x, R0 + .8, .12, abs(x) < 20)
+    for x in (-70, -12, 12, 30): gaslamp(s, x, R0 + .8, .12, abs(x) < 20)
     s.put('parkbench', -24, R0 + 1.6, N, dy=.12); s.put('parkbench', 22, R0 + 1.6, N, dy=.12)
     # souvenir stall and a postcard spinner
     s.put('flowerstall', -10, -57, E, dy=.12)

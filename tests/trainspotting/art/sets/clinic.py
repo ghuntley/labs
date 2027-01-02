@@ -5,7 +5,7 @@ from _south import *
 def build():
     Wd, D, H = 4.6, 5.2, 2.8
     s, rm = box_room('clinic', Wd, D, H, ('plaster', '#b8c8b8'), ('lino', (.95, 1.0, 1.0)), [W('n', .6, 1.6, 1.4, 1.0), Dr('s', 1.2, .9, 2.05, '#7a9a8a', 'paint', d=dict(panels=False))],
-                     'street', .2, 111, ('ceilingtile', None), 1.4, 7, dict(cols=2, rows=1), skirt='#6a7a70')
+                     'street', .2, 111, ('ceilingtile', (.7, .7, .68)), 1.4, 7, dict(cols=2, rows=1), skirt='#6a7a70')
     with rm.on('n', .6): venetian(s, 0, 2.4, 1.6, .9); radiator(s, 0, 1.2)
     # desk across the room
     with s.at(.3, 0, -1.0, ry=PI):
@@ -48,7 +48,16 @@ def build():
     with rm.on('n', -1.3): clock(s, 0, 2.2, .15, t=(2, 40))
     with s.at(1.9, 0, 1.7): s.m('paint', '#e0e0e0'); B(s, 0, 0, 0, .35, .08, .45); B(s, 0, 0, -.2, .06, 1.3, .06); B(s, 0, 1.3, -.15, .3, .15, .12)
     plant(s, 1.2, 1.0, -2.65, .3, seed=4, n=8)
-    panel_light(s, 0, -.8, H, 1.2, .6, 1.0, 7); panel_light(s, 0, 1.4, H, 1.2, .6, .8, 7, light=False)
+    panel_light(s, 0, -.8, H, 1.2, .6, 1.0, 7, '#8a8e90'); panel_light(s, 0, 1.4, H, 1.2, .6, .8, 7, '#8a8e90', light=False)
+    # the tiles Renton counts: a grid, a vent, a smoke alarm and an old leak
+    with fine(s, 0):
+        s.m('matte', '#8a8a84')
+        for x in np.arange(-1.8, 2.3, .6): down(s, x - .012, -2.6, x + .012, 2.6, H - .006)
+        for z in np.arange(-2.3, 2.6, .6): down(s, -2.3, z - .012, 2.3, z + .012, H - .006)
+        s.m('matte', '#b8b8b0'); B(s, 1.5, H - .03, .4, .5, .03, .5, skip='t', bev=-1); s.m('matte', '#3a3a3a')
+        for i in range(7): down(s, 1.3, .22 + i * .055, 1.7, .25 + i * .055, H - .033)
+        s.m('plastic', '#e0e0d8'); s.cyl(-.9, H - .05, 1.6, .06, .05, 12); s.m('glow', '#a02010'); s.cyl(-.88, H - .055, 1.6, .008, .01, 6)
+    cstain(s, 'stain', 1.3, H, 1.7, 1.1, None, .6); cstain(s, 'damp', -1.5, H, -.4, 1.0, None, .5)
     fill_light(s, 0, 2, .5, .5, 6)
 
     anc(s, 'doc', .3, -1.72, S_); anc(s, 'patient', .2, -.12, N); anc(s, 'start', 1.2, 1.8, N); anc(s, 'door', 1.2, 2.1, S_)

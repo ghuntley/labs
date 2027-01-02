@@ -490,9 +490,144 @@ def bill(m, k, x, y, h=.8, tilt=0, z=0, tape=True):
     with fine(m, 0): _poster(m, k, x, y, h, None, z, tilt, tape)
 
 
-def frame_pic(m, x, y, w, h=None, k='glen', fc='#5a3c28', frame='wood', mount=None):
+class _Canvas:
+    """Paints in layers on a rectangle, in 0..1 coordinates, each layer a hair in front of the last."""
+    def __init__(s, m, x, y, w, h, z, seed, mat='matte'):
+        s.m, s.x0, s.y0, s.w, s.h, s.z, s.r, s.seed, s.mat = m, x - w / 2, y - h / 2, w, h, z, random.Random(seed), seed, mat
+        s.k = .85
+    def P(s, u, v): return np.stack([s.x0 + np.clip(u, 0, 1) * s.w, s.y0 + np.clip(v, 0, 1) * s.h, np.full(np.shape(u), s.z)], -1)
+    def up(s):
+        if not s.hold: s.z += .0005
+    hold = False
+    def grid(s, U, V, C):
+        s.up(); s.m.m(s.mat); s.m.sheet(s.P(U, V), (0, 0, 1), c=np.clip(C * s.k, 0, 1))
+    def band(s, top, bot, c0, c1, n=28, rows=4, rough=.12, u0=0, u1=1):
+        """A strip between two profiles (functions of u or numbers), shaded from c0 below to c1 above."""
+        u = np.linspace(u0, u1, n); T = top(u) if callable(top) else np.full(n, top); Bt = bot(u) if callable(bot) else np.full(n, bot)
+        T = np.maximum(T, Bt); f = np.linspace(0, 1, rows)[:, None]
+        U = np.broadcast_to(u, (rows, n)); V = Bt + (T - Bt) * f
+        C = col(c0) * (1 - f[..., None]) + col(c1) * f[..., None] + 0 * U[..., None]
+        if rough: C = C * (1 + (fbm(U * 9 + s.z * 900, V * 14, 1., 2, s.seed) - .5)[..., None] * rough * 2.5)
+        s.grid(U, V, C)
+    def blob(s, u, v, ru, rv, c, c2=None, n=14, wob=.15):
+        a = np.linspace(0, 2 * PI, n + 1); k = 1 + (np.array([s.r.uniform(-1, 1) for _ in range(n)] + [0])) * wob; k[-1] = k[0]
+        f = np.array([[.05], [.6], [1.]]); U = u + np.cos(a) * ru * k * f; V = v + np.sin(a) * rv * k * f
+        c0, c1 = col(c), col(c2 or c); t = np.clip(.5 + np.sin(a + .6) * .5 * f, 0, 1)[..., None]
+        s.grid(U, V, c0 * (1 - t) + c1 * t)
+    def shape(s, pts, c):
+        s.up(); s.m.m(s.mat, tuple(col(c) * s.k)); s.m.face([tuple(s.P(np.array(a), np.array(b))) for a, b in pts], (0, 0, 1))
+    def rect(s, u0, v0, u1, v1, c): s.shape([(u0, v0), (u1, v0), (u1, v1), (u0, v1)], c)
+    def ridge(s, base, amp, f=2., seed=0):
+        ph = s.r.uniform(0, 9)
+        return lambda u: base + amp * (np.sin(u * f * 3 + ph) * .5 + (fbm(u * f * 2 + ph, u * 0 + seed, 1., 3, s.seed + seed) - .5) * 2.2)
+    def clouds(s, n, v0, v1, c, c2):
+        for _ in range(n):
+            u, v, r = s.r.uniform(.1, .9), s.r.uniform(v0, v1), s.r.uniform(.06, .12)
+            for i in range(4): s.blob(u + (i - 1.5) * r * .7, v + (i % 2) * .02, r * .7, r * .45 * s.w / s.h, c, c2, 10, .12)
+    def tree(s, u, v, h, c='#2e3a20', c2='#6a7a3a'):
+        a = s.h / s.w; s.shape([(u - .012 * a * h * 3, v), (u + .012 * a * h * 3, v), (u + .006 * a * h * 3, v + h * .6), (u - .006 * a * h * 3, v + h * .6)], '#3a2a1c')
+        for i in range(6): s.blob(u + s.r.uniform(-.2, .2) * h * a, v + h * s.r.uniform(.55, .95), h * .22 * a, h * .2, c, c2, 10, .25)
+    def boat(s, u, v, k, sail='#e8dcc0', hull='#3a2a20'):
+        a = s.h / s.w
+        s.shape([(u - .1 * k * a, v + .03 * k), (u + .11 * k * a, v + .03 * k), (u + .07 * k * a, v - .01 * k), (u - .08 * k * a, v - .01 * k)], hull)
+        s.rect(u - .004 * k * a, v, u + .004 * k * a, v + .3 * k, hull)
+        s.shape([(u + .01 * k * a, v + .05 * k), (u + .12 * k * a, v + .06 * k), (u + .09 * k * a, v + .2 * k), (u + .01 * k * a, v + .28 * k)], sail)
+        s.shape([(u - .01 * k * a, v + .06 * k), (u - .01 * k * a, v + .25 * k), (u - .1 * k * a, v + .06 * k)], shade(sail, .85))
+
+
+def canvas(m, k, x, y, w, h, z=.012, seed=0):
+    """A painted view in flat, cleanly edged layers, for pictures seen up close."""
+    C = _Canvas(m, x, y, w, h, z, seed + sum(map(ord, k))); r = C.r
+    if k in ('glen', 'stag'):
+        dusk = k == 'stag'
+        C.band(1, .3, '#e8d0a0' if dusk else '#e4dcc0', '#6a7480' if dusk else '#7c94a8', 16, 8, .1)
+        C.blob(.7, .62, .05, .07, '#f4e4b8', '#f8ecd0', 14, 0)
+        C.clouds(3, .72, .92, '#a89c90', '#f0e4cc')
+        C.band(C.ridge(.55, .14, 1.6, 1), .3, '#b8b0a4', '#7c8494', 36, 4)
+        C.band(C.ridge(.45, .1, 2.2, 2), .25, '#9a9484', '#6a6a70', 36, 4)
+        C.band(C.ridge(.36, .06, 3, 3), .2, '#5a5a40', '#7a7450', 30, 3)
+        C.band(.3, .12, '#8a8c84', '#c8bca0', 24, 5, .12)   # the loch
+        C.up(); C.hold = True
+        for i in range(6): v = .15 + i * .022; u = r.uniform(.3, .8); C.rect(u, v, u + r.uniform(.05, .15), v + .006, '#e0d4b4')
+        C.hold = False
+        C.band(lambda u: .1 + .22 * np.clip(1 - u * 1.6, 0, 1) ** 1.5 + .1 * np.clip(u * 2 - 1.3, 0, 1) + (fbm(u * 12, u * 0, 1., 2, 3) - .5) * .05, 0, '#2e2a1c', '#6e5e38', 40, 5, .25)
+        if dusk:  # a stag on the rise
+            u, v, q = .27, .2, .9; a = h / w
+            P = lambda pts: [(u + i * q * a, v + j * q) for i, j in pts]
+            D = '#4a2e1a'
+            for lx in (-.07, -.05, .05, .07): C.shape(P([(lx - .008, 0), (lx + .006, 0), (lx + .012, .13), (lx - .012, .13)]), D)
+            C.shape(P([(-.1, .12), (.08, .11), (.1, .17), (.08, .2), (-.09, .2), (-.11, .16)]), D)
+            C.shape(P([(.05, .17), (.1, .15), (.13, .27), (.1, .29)]), D)
+            C.shape(P([(.09, .27), (.1, .31), (.17, .28), (.17, .26)]), '#5a3a20')
+            for sg in (-1, 1):
+                C.shape(P([(.11, .3), (.118, .3), (.11 + sg * .06, .4), (.104 + sg * .06, .4)]), '#c8b898')
+                C.shape(P([(.11 + sg * .03, .35), (.114 + sg * .03, .35), (.11 + sg * .02, .41)]), '#c8b898')
+        else:
+            C.tree(.1, .2, .3); C.tree(.2, .17, .22)
+    elif k == 'harbour':
+        C.band(1, .35, '#ecd8b0', '#6e8494', 16, 8, .1)
+        C.blob(.3, .55, .045, .063, '#f8e8c0', '#fbf0d4', 14, 0)
+        C.clouds(3, .68, .92, '#9a8c84', '#f0dcc0')
+        C.band(lambda u: .38 + .16 * np.clip((u - .45) * 2.2, 0, 1) + (fbm(u * 8, u * 0, 1., 2, 5) - .5) * .04 * (u > .45), .37, '#8a8a88', '#70788a', 30, 3)
+        for i in range(7):  # houses along the quay
+            u = .58 + i * .06; t = .44 + r.uniform(0, .05); c = r.choice(('#d8c8a8', '#c8a888', '#b8b0a0', '#d0b8a0'))
+            C.rect(u, .38, u + .055, t, c); C.shape([(u - .004, t), (u + .059, t), (u + .045, t + .035), (u + .01, t + .035)], '#5a4a48')
+            for j in range(2): C.rect(u + .012 + j * .022, t - .03, u + .022 + j * .022, t - .012, '#3a3a40')
+        C.band(.385, 0, '#2c3c44', '#b0a894', 24, 8, .18)
+        C.up(); C.hold = True
+        for i in range(14):
+            v = .04 + i * .022; u = .3 + r.uniform(-.08, .08) * (1.4 - v * 2); C.rect(u, v, u + r.uniform(.03, .1), v + .008, '#e8d0a0')
+        C.hold = False
+        C.rect(.55, .36, 1, .39, '#6a645a')
+        C.boat(.78, .37, .5, '#d8ccb0'); C.boat(.62, .3, .8, '#c8a070'); C.boat(.3, .16, 1.5, '#e8dcc0', '#2e2420')
+    elif k == 'cottage':
+        C.band(1, .4, '#e8e4d0', '#8aa0b4', 16, 6, .08)
+        C.clouds(3, .75, .92, '#b8b8b4', '#f4f0e4')
+        C.band(C.ridge(.55, .06, 2, 1), .4, '#a8b098', '#8c9c94', 30, 3)
+        C.band(C.ridge(.48, .04, 3, 2), .3, '#6a7a48', '#84904e', 30, 3)
+        C.band(.42, 0, '#4a5a2c', '#8a9450', 24, 6, .25)
+        C.tree(.18, .38, .42); C.tree(.84, .4, .36)
+        C.rect(.34, .3, .66, .52, '#e4dcc8'); C.rect(.56, .55, .6, .7, '#8a5a48')
+        C.shape([(.31, .51), (.69, .51), (.6, .68), (.4, .68)], '#8a6c44'); C.shape([(.31, .51), (.69, .51), (.68, .53), (.32, .53)], '#5e4a30')
+        C.rect(.48, .3, .53, .44, '#4a5a48')
+        for u in (.38, .57):
+            C.rect(u, .37, u + .06, .46, '#3c4448'); C.rect(u + .028, .37, u + .032, .46, '#e8e4d8'); C.rect(u, .413, u + .06, .418, '#e8e4d8')
+        C.shape([(.48, .3), (.53, .3), (.66, 0), (.36, 0)], '#c0ae8c')
+        C.up(); C.hold = True
+        for i in range(26):
+            v = r.uniform(.03, .3); u = r.choice((r.uniform(.03, .36), r.uniform(.66, .97)))
+            C.blob(u, v, .012, .016, c := r.choice(('#c84a4a', '#e0c050', '#e8e0e0', '#a86aa0')), c, 7, .1)
+        C.hold = False
+    elif k == 'flowers':
+        C.band(1, 0, '#6a5a44', '#3a3228', 10, 8, .2); C.band(.3, 0, '#3a2618', '#7a5434', 8, 3, .15)
+        C.shape([(.4, .2), (.6, .2), (.66, .36), (.56, .48), (.44, .48), (.34, .36)], '#3c5a80'); C.shape([(.42, .22), (.46, .22), (.42, .36), (.4, .36)], '#8aa0c0')
+        for i in range(9):
+            a = i / 8 * 2.4 + .37; u, v = .5 + math.cos(a) * .26 * r.uniform(.6, 1), .5 + math.sin(a) * .3 * r.uniform(.6, 1)
+            C.shape([(.495, .47), (.505, .47), (u + .005, v), (u - .005, v)], '#4a6a34')
+            c = r.choice(('#c8403a', '#e8c050', '#ece4d8', '#d87a8a')); C.blob(u, v, .07, .056, shade(c, .7), c, 12, .2); C.blob(u, v, .02, .016, '#6a4a20', '#a07a30', 8, 0)
+    else:  # an abstract in muted blocks
+        C.band(1, 0, '#d8ccb4', '#e4dac4', 6, 3, .06)
+        pal = r.sample(['#a85a3c', '#3c5a6a', '#c89a48', '#6a7a5a', '#8a4a4a', '#4a4a5a'], 3)
+        C.band(.85, .5, shade(pal[0], .8), pal[0], 10, 5, .15, .1, .9); C.band(.42, .14, shade(pal[1], .8), pal[1], 10, 5, .15, .1, .62)
+        C.blob(.78, .28, .11, .11 * w / h, shade(pal[2], .8), pal[2], 18, 0)
+        C.rect(.1, .455, .9, .465, '#3a3430')
+
+
+PAINTED = ('glen', 'stag', 'harbour', 'cottage', 'flowers', 'abstract')
+
+
+def frame_pic(m, x, y, w, h=None, k='glen', fc='#5a3c28', frame='wood', mount=None, painted=False):
     h = h or w / artaspect(k)
     with fine(m):
+        if painted and k in PAINTED:
+            f = max(.03, min(w, h) * .08) if not mount else .03
+            if mount:
+                m.m('matte', mount); Q(m, x - w / 2, y - h / 2, x + w / 2, y + h / 2, .012); canvas(m, k, x, y, w * .76, h * .74, .014)
+            else: canvas(m, k, x, y, w, h, .012)
+            m.m(frame, fc)
+            for a in ((x - w / 2 - f, y - h / 2 - f, x + w / 2 + f, y - h / 2), (x - w / 2 - f, y + h / 2, x + w / 2 + f, y + h / 2 + f), (x - w / 2 - f, y - h / 2, x - w / 2, y + h / 2), (x + w / 2, y - h / 2, x + w / 2 + f, y + h / 2)):
+                m.box(a[0], a[1], 0, a[2], a[3], .07 if not mount else .06, skip='b')
+            return
         if mount:
             m.m('matte', mount); Q(m, x - w / 2, y - h / 2, x + w / 2, y + h / 2, .012)
             art(m, k, x, y, w * .74, h * .72, .015)

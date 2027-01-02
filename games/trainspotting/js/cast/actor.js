@@ -6,6 +6,9 @@ import { T as TUNE } from '../core/tuning.js';
 import { FACES } from '../core/moods.js';
 import { fileFor, ALIAS2, MORE_POSES, GRIP } from './roster.js';
 import { Grip } from './grip.js';
+import { merge } from './lod.js';
+import { mouthParts, mouthLight, showTeeth } from './mouth.js';
+import { R as LOOK } from '../gfx/tuning.js';
 
 let RIG = null, ANIM = null;
 const B = {};
@@ -51,7 +54,11 @@ function geometry(d, p, morphs) {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   }
   if (v[k + '.s']) g.setAttribute('skin', new THREE.BufferAttribute(v[k + '.s'], 1, true));
-  if (v[k + '.o']) g.setAttribute('hollow', new THREE.BufferAttribute(v[k + '.o'], 1, true));
+  let mouth = null;
+  if (v[k + '.o']) {
+    mouth = mouthParts(uv, v[k + '.i'], v[k + '.o']);
+    g.setAttribute('hollow', mouth ? new THREE.BufferAttribute(mouthLight(pos, mouth), 1) : new THREE.BufferAttribute(v[k + '.o'], 1, true));
+  }
   g.setIndex(new THREE.BufferAttribute(v[k + '.i'], 1));
   const names = [];
   if (morphs && p.morphs?.some(m => morphs.includes(m))) { // an empty list of shapes breaks the shader
@@ -60,6 +67,7 @@ function geometry(d, p, morphs) {
       if (!morphs.includes(m)) continue;
       const a = new Float32Array(n * 3), I = v[`${k}.${m}.i`], D = v[`${k}.${m}.d`];
       for (let i = 0; i < I.length; i++) { a[I[i] * 3] = D[i * 3] / 20000; a[I[i] * 3 + 1] = D[i * 3 + 1] / 20000; a[I[i] * 3 + 2] = D[i * 3 + 2] / 20000; }
+      if (mouth && (m === 'talk' || m === 'oo' || m === 'ee')) showTeeth(a, mouth);
       g.morphAttributes.position.push(new THREE.BufferAttribute(a, 3)); names.push(m);
     }
   }
@@ -73,7 +81,7 @@ export const actorLight = shared;
 
 // Skin scatters red light past the terminator; cloth takes a soft sheen and a fine weave; eyes stay wet.
 const SKIN_DIRECT = `
-float gSkin = 0.0; float gSheen = 0.0; float gHair = 0.0; float gLock = 0.0;
+float gSkin = 0.0; float gSheen = 0.0; float gHair = 0.0; float gLock = 0.0; float gMouth = 0.0;
 void RE_Direct_S(const in IncidentLight l, const in vec3 P, const in vec3 N, const in vec3 V, const in vec3 CN, const in PhysicalMaterial material, inout ReflectedLight out_){
   RE_Direct_Physical(l, P, N, V, CN, material, out_);
   float nl = dot(N, l.direction);
@@ -86,6 +94,7 @@ void RE_Direct_S(const in IncidentLight l, const in vec3 P, const in vec3 N, con
   }
   if (gSheen > 0.0) { float f = pow(1.0 - saturate(dot(N, V)), 4.0);
     out_.directDiffuse += l.color * f * gSheen * saturate(nl * 0.5 + 0.5) * (material.diffuseColor * 1.5 + 0.03) * RECIPROCAL_PI; }
+  if (gMouth > 0.0) out_.directDiffuse += l.color * max(saturate(nl * 0.4 + 0.6) - max(nl, 0.0), 0.0) * material.diffuseColor * RECIPROCAL_PI * gMouth;
   if (gLock > 0.0) out_.directDiffuse += l.color * max(saturate((nl + 0.4) / 1.4) - max(nl, 0.0), 0.0) * material.diffuseColor * RECIPROCAL_PI * 0.7 * gLock;
   if (gHair > 0.0) { // a broad band of sheen across the strands
     vec3 T = normalize(cross(N, cross(vec3(0.0, 1.0, 0.0), N)) + N * 0.15); vec3 H = normalize(l.direction + V); float th = dot(T, H);
@@ -96,16 +105,18 @@ void RE_Direct_S(const in IncidentLight l, const in vec3 P, const in vec3 N, con
 `;
 
 function skinShader(m, kind, o = {}) {
-  const mapped = !!m.normalMap, cloth = kind === 'cloth', hair = kind === 'hair', kit = kind === 'kit', rich = matQuality.level >= 2;
+  const mapped = !!m.normalMap, cloth = kind === 'cloth', hair = kind === 'hair', kit = kind === 'kit', rich = matQuality.level >= 2, far = !!o.far;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, G, shared, o.uniforms || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${VOL_PARS}\nuniform vec4 uWear; uniform vec3 uBake, uBake2; uniform float uFillK; attribute float skin; attribute float hollow;
       varying vec3 vAW; varying vec3 vAE; varying vec3 vAL; varying float vSkin; varying float vLow; varying float vHol;`)
-      .replace('#include <project_vertex>', `#include <project_vertex>
+      .replace('#include <common>', far ? '#include <common>\nattribute float slot; varying float vSlot;' : '#include <common>')
+      .replace('#include <project_vertex>', `#include <project_vertex>${far ? ' vSlot = slot;' : ''}
       vAW = (modelMatrix * vec4(transformed, 1.0)).xyz; vSkin = ${o.skin ? 'skin' : '0.0'}; vHol = ${o.hollow ? 'hollow' : '0.0'}; vLow = ${o.fur ? 'position.y * 4.0 + 0.3' : 'position.y'}; vAE = vec3(0.0); vAL = vec3(0.0, 0.5, 0.0);
       if (uWear.w > 0.5) { vec3 q = volAt(vAW + inverseTransformDirection(transformedNormal, viewMatrix) * 0.15); vec2 e = texture(tVol, q).xy;
         vAE = (uBake * e.x + uBake2 * e.y) * uFillK; vAL = texture(tDir, q).xyz * 2.0 - 1.0; }`);
     let f = s.fragmentShader.replace('#include <common>', `#include <common>
+      ${far ? 'uniform sampler2D tHead, tHair; varying float vSlot;' : ''}
       uniform vec3 uRim; uniform vec3 uFill; uniform vec4 uWear; uniform float uAmb, uWet; uniform sampler2D tWeave, tH;
       varying vec3 vAW; varying vec3 vAE; varying vec3 vAL; varying float vSkin; varying float vLow; varying float vHol;`)
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${IND_PARS}\n${SKIN_DIRECT}`)
@@ -113,6 +124,12 @@ function skinShader(m, kind, o = {}) {
         ${mapped ? 'pk = texture2D(normalMap, vNormalMapUv).xyz; roughnessFactor = pk.b;' : ''}
         float lockK = ${o.locks ? (hair ? '1.0' : 'smoothstep(0.8, 0.95, pk.b)') : '0.0'}; ${o.locks && !hair ? 'roughnessFactor = mix(min(roughnessFactor, 0.8), 0.62, lockK);' : ''}
         ${kit ? 'roughnessFactor = mix(0.95, 0.16, vSkin);' : ''}
+        ${o.hollow ? `if (vHol > 0.0) { // inside the mouth: ivory teeth and a warm, dim interior
+          vec3 mc = diffuseColor.rgb; float ml = dot(mc, vec3(0.3, 0.6, 0.1));
+          float tooth = smoothstep(0.06, 0.24, ml) * (1.0 - smoothstep(0.5, 0.78, (mc.r - mc.g) / max(mc.r, 1e-3)));
+          vec3 flesh = max(mc * 2.2, vec3(0.2, 0.06, 0.055));
+          diffuseColor.rgb = mix(min(flesh, vec3(0.42, 0.16, 0.14)), vec3(0.5, 0.44, 0.36) * clamp(0.35 + ml * 2.0, 0.0, 1.1), tooth);
+          roughnessFactor = mix(0.5, 0.3, tooth); }` : ''}
         ${cloth && mapped ? 'vec3 ch = texture2D(tH, vNormalMapUv).xyz; aAO = mix(1.0, ch.g, 0.6); diffuseColor.rgb *= 0.85 + 0.3 * ch.r;' : ''}
         ${o.weave ? `{ float nearK = 1.0 - smoothstep(1.5, 5.0, length(vViewPosition));
           vec3 wv = texture2D(tWeave, vMapUv * ${kind === 'head' ? '22.0' : '14.0'}).xyz;
@@ -124,21 +141,29 @@ function skinShader(m, kind, o = {}) {
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         { float eye = 1.0 - step(0.15, roughnessFactor);
           gSkin = ${kit ? '0.0' : 'vSkin * (1.0 - eye)'}; gSheen = ${hair || kit ? '0.0' : cloth ? '0.8' : o.fur ? 'smoothstep(0.6, 0.8, roughnessFactor) * 1.1' : '(1.0 - vSkin) * smoothstep(0.6, 0.8, roughnessFactor) * 0.6 * (1.0 - lockK)'}; gHair = ${o.locks ? '1.3 * lockK' : hair ? '1.0' : '0.0'}; gLock = lockK;
-          material.specularColor = mix(vec3(0.028), vec3(0.04), 1.0 - gSkin) * (1.0 - vHol); material.specularF90 = mix(1.0, 0.5, gSheen) * (1.0 - vHol);
+          material.specularColor = mix(vec3(0.028), vec3(0.04), 1.0 - gSkin); material.specularF90 = mix(1.0, 0.5, gSheen);
+          ${o.hollow ? 'if (vHol > 0.0) { gMouth = 1.0; gSkin = 0.0; gSheen = 0.0; material.specularColor *= vHol; material.specularF90 = 0.3 * vHol; }' : ''}
           ${hair ? 'material.specularColor *= 0.5; material.specularF90 = 0.4;' : o.locks ? 'material.specularColor *= 1.0 - 0.5 * lockK; material.specularF90 *= 1.0 - 0.6 * lockK;' : ''} }`)
-      .replace('#include <lights_fragment_end>', `vec3 gP = vAW; vec3 gL = vAL; float gAO = aAO * mix(0.6, 1.0, smoothstep(0.0, 0.7, vLow)) * (1.0 - vHol);
-        vec3 gE = (vAE + uFill * PI * (uWear.y > 0.5 ? 1.0 : 0.0)) * (1.0 - vHol);
+      .replace('#include <lights_fragment_end>', `vec3 gP = vAW; vec3 gL = vAL; float gAO = aAO * mix(0.6, 1.0, smoothstep(0.0, 0.7, vLow));
+        vec3 gE = vAE + uFill * PI * (uWear.y > 0.5 ? 1.0 : 0.0);
         ${INDIRECT}
         #include <lights_fragment_end>
-      { float fr = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * (1.0 - step(0.05, vHol));
-        reflectedLight.directDiffuse *= 1.0 - vHol; reflectedLight.directSpecular *= 1.0 - vHol;
-        if (uWear.y < 0.5) reflectedLight.indirectDiffuse += diffuseColor.rgb * uFill * (0.6 + 0.4 * normal.y) * (1.0 - vHol);
+      { float fr = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);
+        if (uWear.y < 0.5) reflectedLight.indirectDiffuse += diffuseColor.rgb * uFill * (0.6 + 0.4 * normal.y);
+        ${o.hollow ? `if (vHol > 0.0) { // shaded once, and never quite black: a share of the light on the face finds its way in
+          fr = 0.0; float inK = vHol * ${LOOK.mouthLight.toFixed(2)};
+          reflectedLight.directDiffuse *= inK; reflectedLight.directSpecular *= inK; reflectedLight.indirectSpecular *= inK * 0.5;
+          reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * inK * 1.3 + diffuseColor.rgb * vec3(0.05, 0.04, 0.04) * vHol; }` : ''}
         // rim: strongest on the side the key light comes from
         vec3 wN = inverseTransformDirection(normal, viewMatrix); float side = uWear.y > 0.5 ? 0.5 + 0.8 * saturate(dot(wN, vAL) + 0.3) : 1.0;
         reflectedLight.indirectDiffuse += uRim * fr * side * (0.35 + diffuseColor.rgb) + gE * RECIPROCAL_PI * fr * fr * 0.3 * side * (0.3 + diffuseColor.rgb); }`);
+    if (far) f = f.replace('#include <map_fragment>', `if (vSlot < 0.5) diffuseColor *= texture2D(map, vMapUv);
+        else if (vSlot < 1.5) diffuseColor *= texture2D(tHead, vMapUv);
+        else if (vSlot < 2.5) { diffuseColor *= texture2D(tHair, vMapUv); if (diffuseColor.a < 0.35) discard; }
+        diffuseColor.a = 1.0;`).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (vSlot > 1.5 && vSlot < 2.5) normal = normalize(vNormal);');
     s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => `actor-${kind}${mapped}${!!o.skin}${!!o.weave}${!!o.hollow}${!!o.locks}${!!o.soft}${!!o.fur}${rich}`;
+  m.customProgramCacheKey = () => `actor-${far}${kind}${mapped}${!!o.skin}${!!o.weave}${!!o.hollow}${!!o.locks}${!!o.soft}${!!o.fur}${rich}`;
 }
 
 const used = new Map(); let tick = 0;
@@ -150,7 +175,7 @@ export function trimActors(keep, max = 16) {
   for (const id of gone) {
     used.delete(id); 
     for (const k of cached(`a:${id}:`)) {
-      once(k).then(a => { a.gone = true; for (const p of a.parts) { p.g.dispose(); if (p.kind !== 'cloth' && p.kind !== 'kit') { letGo(p.m.map); letGo(p.m.normalMap); } p.m.dispose(); } }).catch(() => {});
+      once(k).then(a => { a.gone = true; if (a.far) { a.far.g.dispose(); a.far.m.dispose(); } if (a.far) { a.far.g.dispose(); a.far.m.dispose(); } for (const p of a.parts) { p.g.dispose(); if (p.kind !== 'cloth' && p.kind !== 'kit') { letGo(p.m.map); letGo(p.m.normalMap); } p.m.dispose(); } }).catch(() => {});
       forget(k);
     }
   }
@@ -168,14 +193,14 @@ export function loadActor(id) {
     const parts = await Promise.all(list.map(async ([d, p]) => {
       const morphs = !actorQuality.morphs || !p.morphs ? null : actorQuality.morphs === 'few' ? (p.kind === 'head' ? ['blink', 'talk', 'oo', 'smile', 'sad', 'angry', 'fear'] : p.locks ? ['blink', 'talk', 'oo', 'smile'] : ['blink']) : p.morphs;
       const { g, names } = geometry(d, p, morphs);
-      let m;
+      let m, gain = 0;
       const M = actorQuality.simple ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial;
       if (p.kind === 'kit') {
         m = new M({ vertexColors: true, side: THREE.DoubleSide });
         if (!actorQuality.simple) { m.roughness = 0.5; skinShader(m, 'kit', { skin: true }); }
       } else if (p.kind === 'cloth') {
         const f = await fabric(d.fabric); need.push(...depsOf(f));
-        m = new M({ map: f.map, vertexColors: true, side: THREE.DoubleSide }); m.color.setScalar(f.gain);
+        m = new M({ map: f.map, vertexColors: true, side: THREE.DoubleSide }); m.color.setScalar(f.gain); gain = f.gain * f.avg;
         if (!actorQuality.simple) { m.normalMap = f.normal; m.roughness = 0.92; m.normalScale.set(1, 1); skinShader(m, 'cloth', { uniforms: { tH: { value: f.height } } }); }
       } else {
         const low = matQuality.level === 1, map = await hold(d.v[p.k + '.c'], { max: low ? 512 : 0 }); need.push(map);
@@ -190,10 +215,51 @@ export function loadActor(id) {
           skinShader(m, p.kind, { skin, weave, locks: !!p.locks, soft: !!p.soft, fur: !!p.fur, hollow: !!d.v[p.k + '.o'], uniforms: weave ? { tWeave: { value: cloth } } : {} });
         }
       }
-      return { g, m, names, kind: p.kind };
+      return { g, m, names, kind: p.kind, gain };
     }));
     return draws({ d, parts }, ...need);
   });
+}
+
+// The lighter, single-mesh copy of a character, made the first time it is wanted. Work stops at `until`
+// (a time on performance.now) and carries on at the next call; until then the answer is undefined.
+function farOf(asset, until = Infinity) {
+  if (asset.far !== undefined) return asset.far;
+  if (asset.d.tether) return (asset.far = null);
+  const job = asset.farJob ||= merge(THREE, asset.parts);
+  let r; do r = job.next(); while (!r.done && performance.now() < until);
+  if (!r.done) return undefined;
+  const L = r.value; asset.farJob = null;
+  if (!L) return (asset.far = null);
+  const m = new THREE.MeshStandardMaterial({ map: L.maps[0], vertexColors: true, roughness: 0.75, metalness: 0, side: THREE.DoubleSide });
+  skinShader(m, 'body', { skin: true, far: true, uniforms: { tHead: { value: L.maps[1] }, tHair: { value: L.maps[2] || L.maps[1] } } });
+  return (asset.far = { g: L.g, m });
+}
+
+const crowd = [], frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 1.4);
+// Swaps distant characters, and all but the nearest in a crowd, for their lighter copies.
+// `now` builds every copy wanted at once; otherwise the work is spread thinly over frames.
+export function crowdDetail(group, cam, now = false) {
+  const lv = matQuality.level; if (!lv || !LOOK.crowdDetail) return;
+  crowd.length = 0;
+  frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  const zoom = Math.tan(cam.fov * Math.PI / 360) / 0.52; // a long lens brings people near
+  for (const o of group.children) {
+    const a = o.userData.actor; if (!a || !o.visible) continue;
+    ball.center.set(o.position.x, o.position.y + 0.9, o.position.z);
+    if (!frustum.intersectsSphere(ball)) continue;
+    a.farAt = ball.center.distanceTo(cam.position) * zoom / Math.max(0.5, o.scale.x); crowd.push(a);
+  }
+  crowd.sort((a, b) => a.farAt - b.farAt);
+  const full = LOOK.crowdFull[lv], near = LOOK.crowdNearM[lv], farM = LOOK.crowdFarM[lv];
+  const until = now ? Infinity : performance.now() + LOOK.crowdBuildMs;
+  for (let i = 0; i < crowd.length; i++) {
+    const a = crowd[i], h = a.far ? 0.9 : 1.1; // a margin, so that nobody flickers between the two
+    const want = !a.talking && (a.farAt > farM * h || i >= full && a.farAt > near * h);
+    if (want === !!a.far) continue;
+    if (want && a.asset.far === undefined && (performance.now() > until || !farOf(a.asset, until))) continue;
+    a.setFar(want);
+  }
 }
 
 const qd = new THREE.Quaternion(), qe = new THREE.Quaternion(), [V3a, V3b, V3c, V3d, V3e, V3f, V3g, V3h, V3i, V3j, V3k] = Array.from({ length: 11 }, () => new THREE.Vector3());
@@ -271,7 +337,7 @@ const PRANCE = [
 export class Actor {
   constructor(asset, id) {
     this.id = id; this.asset = asset; const d = asset.d; this.sex = d.sex || 'm';
-    this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body);
+    this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); this.root.userData.actor = this;
     if (d.tall) this.body.scale.setScalar(d.tall);
     this.own = d.idle || null; this.ownGait = d.gait || null; this.stoop = d.stoop || 0;
     this.bones = RIG.bones.map((n, i) => { const b = new THREE.Bone(); b.name = n; return b; });
@@ -351,6 +417,15 @@ export class Actor {
     return pos;
   }
   dispose() { this.meshes[0]?.skeleton.dispose(); }
+  setFar(on) {
+    if (on && !this.farMesh) {
+      const L = farOf(this.asset); if (!L) return;
+      const m = this.farMesh = new THREE.SkinnedMesh(L.g, L.m); m.bind(this.meshes[0].skeleton, new THREE.Matrix4());
+      m.receiveShadow = actorQuality.shadows; m.boundingSphere = this.meshes[0].boundingSphere; this.body.add(m);
+    }
+    this.far = on; if (this.farMesh) { this.farMesh.visible = on; this.farMesh.castShadow = this.meshes[0].castShadow; }
+    for (const m of this.meshes) m.visible = !on;
+  }
   bonePos(name, out = new THREE.Vector3()) { return this.bones[B[name]].getWorldPosition(out); }
   setOverlay(name) { if (name) { const o = POSES[name]; this.overlay = o?.over || null; this.reachOver = o?.reach || null; this.overClip = o?.clip ? find(this.sex, o.clip) : null; this.overName = name; } this.overOn = !!name; }
   // Two-bone reach: sets the arm so that the wrist lands on a point given from the upper chest.
@@ -517,6 +592,7 @@ export class Actor {
     if (this.grip) this.grip.place(this, dt);
     if (this.hasCloth) this.cloth(dt);
     if (this.tether) this.drag(dt, clip);
+    if (this.far) { this.farMesh.castShadow = this.meshes[0].castShadow; return; }
     this.faceUpdate(dt);
   }
 
@@ -594,7 +670,7 @@ export class Actor {
     M.open = damp(M.open, open * k, 40, dt); M.round = damp(M.round, round * this.talk, 25, dt); M.wide = damp(M.wide, wide * this.talk, 25, dt);
     const has = this.hasShape;
     const r = has.oo ? M.round : 0, w = has.ee ? M.wide * (1 - r) : 0;
-    F.talk = Math.min(1.1, M.open * U.jawOpen * (1 - 0.55 * r) * (1 - 0.45 * w));
+    F.talk = Math.min(LOOK.jawMax, M.open * U.jawOpen * LOOK.jawScale * (1 - 0.55 * r) * (1 - 0.45 * w));
     F.oo = Math.min(1, r * Math.min(1, M.open * 1.6) * U.lipRound); F.ee = Math.min(1, w * Math.min(1, M.open * 1.6) * U.lipWide);
 
     // small shifts of the eyes, now and then a glance away while speaking

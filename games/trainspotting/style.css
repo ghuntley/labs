@@ -54,6 +54,7 @@ nav button small { text-transform: none; letter-spacing: 0; }
 .side h2 { font-size: 2.6em; margin: .1em 0; }
 .side p { margin: .3em 0 1em; opacity: .85; }
 #joinlist { display: contents; }
+#roll { margin: 0 0 1.4em; gap: 8px 16px; } #roll > * { animation: slide .6s ease-out both; animation-delay: calc(var(--i, 0) * .35s + .4s); }
 .opt { display: grid; grid-template-columns: 1fr minmax(140px, 260px); gap: 12px; align-items: center; max-width: 720px; padding: 6px 0; border-bottom: 1px solid #2a2a2a; min-height: 52px; }
 .opt select, .opt input[type=range] { width: 100%; font: inherit; font-size: max(16px, 1em); min-height: 44px; accent-color: var(--o); background: #222; color: inherit; border: 1px solid #555; }
 .opt input[type=range] { background: none; border: 0; }

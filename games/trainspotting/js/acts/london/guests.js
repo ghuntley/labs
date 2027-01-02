@@ -1,6 +1,7 @@
 // Chapter 17: a letter from home, a knock at the door, and two lodgers too many.
-import { chapter, scene, Play, K, cam, move, fnCam, angle, ots, eyes, track, cover, cycle, ask, press, errand, seatAll, quiet, out, black, group, street, orbit, handheld, lug, rumble, locker, arrange, clamp, damp, lerp, TRAFFIC, HEAVY, FOLK, PI, N, S, E, W } from './kit.js';
+import { chapter, scene, Play, K, cam, move, fnCam, angle, ots, eyes, track, cover, cycle, ask, press, errand, seatAll, quiet, out, black, group, street, orbit, handheld, rumble, locker, arrange, clamp, damp, lerp, TRAFFIC, HEAVY, FOLK, PI, N, S, E, W } from './kit.js';
 import { lightshow, scrap } from './fx.js';
+import { arms } from './finale.js';
 import lines from './lines/guests.js';
 
 const ROOM = { set: 'bedsit', place: "Renton's bedsit", amb: 'flat' };
@@ -32,19 +33,19 @@ const letter = scene({
     me.dy = 0; me.place([-0.5, -1.2, S], 'idle');
     yield errand(g, 'Answer the door', [{ at: 'hall', label: 'Open the door', sfx: 'lock' }]);
     g.music('comic');
-    const bag = lug(g, beg, 'g_bag');
+    beg.hold('holdall');
     yield g.cut(() => { me.place([0.6, 4.3, S], 'idle'); beg.place([0.75, 6.0, N], 'cheer').show(); g.cam(cam([0.2, 1.5, 3.2], [0.75, 1.5, 6], 50)); }, 0.2);
     g.beat = 'door';
     const C = { begbie: cam([1.3, 1.75, 4.6], [0.75, 1.6, 6], 40, { dof: 0.6, push: 0.08 }), renton: cam([0.2, 1.7, 6.2], [0.6, 1.6, 4.3], 36, { dof: 0.6, push: 0.05 }) };
     yield cover(g, 'door', C, { 1: () => beg.pose('idle') });
-    bag.remove();
-    yield g.cut(() => { me.place([-0.5, 0.0, 2.4], 'idle'); beg.place([0.5, -1.4, -0.7], 'idle'); me.face(beg, true); beg.face(me, true); g.prop('g_bag', [0.2, -2.2, 0.4]); }, 0.25);
+    beg.hold(null);
+    yield g.cut(() => { me.place([-0.5, 0.0, 2.4], 'idle'); beg.place([0.5, -1.4, -0.7], 'idle'); me.face(beg, true); beg.face(me, true); g.prop('holdall', [0.2, -2.2, 0.4]); }, 0.25);
     const G = group(g, ['renton', 'begbie'], { wide: wideRoom, dist: 1.5 });
-    beg.hold('s_toy'); beg.pose('aim'); me.pose('cower'); g.sfx('sting');
+    arms(g); beg.hold('s_toy'); beg.pose('idle'); beg.arms = 'pistol'; me.pose('cower'); g.sfx('sting');
     g.beat = 'toy';
-    yield G.say('replica', { 0: cam([-1.0, 1.2, 0.9], [0.5, 1.5, -1.4], 50) }, { 1: () => { beg.pose('idle'); beg.overlay = 'offer'; me.pose('nervous'); } });
+    yield G.say('replica', { 0: cam([1.0, 1.5, 0.6], [0.1, 1.4, -0.9], 55), 1: cam([0.75, 1.6, 0.2], [0.35, 1.42, -1.25], 44, { dof: 0.6, push: 0.05 }) }, { 1: () => { beg.arms = 'showoff'; me.pose('nervous'); } });
     g.sfx('click', 1, 1.6); yield 0.4; g.sfx('click', 1, 1.8); yield 0.5;
-    beg.overlay = null; beg.hold(null); me.pose('idle');
+    beg.arms = null; beg.hold(null); me.pose('idle');
     yield G.say('replica2');
     yield G.choose(['replicaA', 'replicaB']);
     beg.hold('s_rings'); beg.overlay = 'offer';
@@ -253,7 +254,7 @@ const three = scene({
     for (const c of ['c0', 'c1', 'c2']) g.prop('s_chips', g.near(c, 0.58), { y: 0.72, s: 1.8 });
     g.prop('s_can', [0.3, 0.72, 1.05, 0]); g.prop('s_can', [0.15, 0.72, 1.2, 1]);
     const front = cam([0.3, 1.35, 2.35], [0.3, 1.05, 0.4], 62, { push: 0.06 });
-    const on = (p, dx = 0) => { const h = eyes(g, p); return cam([lerp(h[0], 0.3, 0.6) + dx, h[1] + 0.02, h[2] + 1.4], [h[0], h[1] - 0.12, h[2]], 34, { dof: 0.7, push: 0.06 }); };
+    const on = p => { const h = eyes(g, p), a = p.ry + (p.x < 0 ? 0.25 : p.x > 0.6 ? -0.25 : -0.4); return cam([h[0] + Math.sin(a) * 1.15, h[1] + 0.02, h[2] + Math.cos(a) * 1.15], [h[0], h[1] - 0.1, h[2]], 34, { dof: 0.7, push: 0.06 }); };
     const G = group(g, ['renton', 'sickboy', 'begbie'], { wide: front, cams: { renton: on(me), sickboy: on(sb), begbie: on(beg) } });
     yield cover(g, 'three', { 0: cam([0.2, 1.3, -0.8], [0.9, 0.7, -2.55], 50, { push: 0.15 }), 1: on(sb) });
     yield cover(g, 'three2', { '*': front });
@@ -280,6 +281,7 @@ const stash = scene({
         { at: 'drawers', propAt: [-1.7, 0.8], dy: 0.9, prop: 's_letter', label: "Mum's letters", over: 'stash.1', sfx: 'paper' },
         { at: 'fridge', propAt: [1.6, -0.5], dy: 0.88, prop: 's_passport', label: 'Passport', over: 'stash.2', sfx: 'pickup' },
       ] });
+    g.cam(cam([0.6, 2.6, -1.6], [0.7, 0.9, 2.6], 62, { dof: 0.3 })); g.me.walk([0.7, 4.5], { speed: 1.4, direct: true });
     yield quiet(g, 4); g.sfx('door', 0.5); yield out(g, 0.5);
   },
 });
@@ -306,12 +308,11 @@ const worst = scene({
   me: ['renton_work', 'agent', 'proud'], cast: { sickboy: ['sickboy', 'c1', 'arms'], begbie: ['begbie', 'c2', 'look'] },
   *run(g) {
     const me = g.me, sb = g.who('sickboy'), beg = g.who('begbie'), R = rumble(g);
-    const b1 = lug(g, sb, 'g_bag'), b2 = lug(g, beg, 'g_bag');
+    sb.hold('sportsbag'); beg.hold('holdall'); sb.pose('idle'); beg.pose('idle');
     const G = group(g, ['renton', 'sickboy', 'begbie'], { wide: cam([2.6, 1.8, 3.9], [-0.6, 1.2, 1.0], 60) });
     yield cover(g, 'worst', { '*': move([2.6, 1.8, 3.9], [2.0, 1.9, 3.6], [-0.6, 1.4, 1.0], 6, 60) });
     me.overlay = 'offer';
     yield G.say('keysHandover', { 2: handheld(g, [-0.6, 1.5, 1.2], [-8, 0.8, 2.2], 60, 0.06) }, { 1: () => { me.hold(null); me.overlay = null; g.sfx('keys'); R.big(); } });
-    b1.remove(); b2.remove();
     yield out(g, 0.5);
   },
 });
@@ -337,7 +338,7 @@ const ambush = scene({
     yield g.play('sneak', { goal: 'Clear your gear before the boss sees it', verb: 'Grab', exit: 'hide', exitGoal: 'Hide in the box room', take: 0.8, lures: 1, unit: 'hidden',
       cam: fnCam(() => ({ pos: [me.x * 0.5, 2.5, Math.min(4.0, me.z + 3.2)], at: [me.x * 0.7, 0.5, me.z - 1.2], fov: 72 }), { yaw: N }),
       guards: [{ id: 'boss', route: [[1.4, 3.2], [0.9, 1.0], [-0.6, 1.6], [-1.2, 3.0]], sight: 5, speed: 0.9 }],
-      items: [{ at: [1.7, 1.6], dy: 0.43, prop: 's_fourpack', label: 'The cans', sfx: 'clink' }, { at: [0, -0.7], dy: 0.8, prop: 'g_bag', label: 'The holdall', sfx: 'zip' }, { at: [0.05, -2.6], dy: 0.75, prop: 's_fryup', label: 'The dirty plates', sfx: 'clink' }, { at: [-1.0, 3.9], dy: 0.75, prop: 's_fags', label: "Franco's fags" }] });
+      items: [{ at: [1.7, 1.6], dy: 0.43, prop: 's_fourpack', label: 'The cans', sfx: 'clink' }, { at: [0, -0.7], dy: 0.8, prop: 'holdall', label: 'The holdall', sfx: 'zip' }, { at: [0.05, -2.6], dy: 0.75, prop: 's_fryup', label: 'The dirty plates', sfx: 'clink' }, { at: [-1.0, 3.9], dy: 0.75, prop: 's_fags', label: "Franco's fags" }] });
     g.hush();
     yield g.cut(() => { arrange(g, { sickboy: [[-1.9, -1.8, S], 'sneakIdle'], begbie: [[1.9, -1.8, S], 'angry'], boss: [[0.2, 0.6, S], 'proud'], c1: [[-1.6, 2.6, 2.4], 'look'], c2: [[1.4, 2.8, -2.6], 'arms'] }); }, 0.25);
     g.cam(cam([0.4, 1.6, 3.8], [0.2, 1.4, 0], 62));

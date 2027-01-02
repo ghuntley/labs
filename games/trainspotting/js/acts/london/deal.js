@@ -286,7 +286,7 @@ const cross = scene({
 
 // ------------------------------------------------------------ the hotel
 const SUITE = { set: 'suite', place: 'Room 214', look: 'day', inside: 'dim', ins: { bakeI: 1.35, exp: 1.2, lampI: 0.7, sun: 0.8, bake: [0.85, 0.9, 1.0] }, amb: 'room' };
-const NETS = [-1.8, 1.7].flatMap(z => [-1, 1].map(k => ({ x: 3.2, y: 1.8, z: z + k * 0.42, w: 0.5, h: 2.4, ry: -PI / 2 })));
+const NETS = [-1.8, 1.7].flatMap(z => [-1, 1].map(k => ({ x: 3.2, y: 1.8, z: z + k * 0.52, w: 0.28, h: 2.4, ry: -PI / 2 })));
 function door(g, open) {
   const D = g.prop('s_hoteldoor', { x: -1.8, y: 0, z: 3.62, ry: open ? 1.45 : 0 });
   D.swing = (to, sec = 0.8) => { const a = D.ry; g.sfx(to ? 'creak' : 'door', 0.6); if (!to) g.after(sec, () => g.sfx('slam', 0.4, 1.2)); return g.tween(sec, u => { D.ry = lerp(a, to ? 1.45 : 0, u); }); };
@@ -360,7 +360,7 @@ class Nerve extends Play {
     g.show({ k: 'balance', v: this.v, zone: z, label: this.warn ? 'Steady…' : 'Eyes front', left: o.left, right: o.right });
     g.meter('wait', 'Waiting', this.fill); g.meter('air', this.spent ? 'Catch your breath' : 'Breath', this.air, { kind: this.spent ? 'bad' : 'warn' });
     g.grade({ drain: ok ? 0.1 : 0.4, hurt: clamp(this.outT / K.nerveOutSec, 0, 1) * 0.4 }, 3); g.intensity = ok ? 0.4 : 0.8;
-    if (this.fill >= 1) { g.sfx('good', 0.5); this.finish(clamp(1 - this.outT / K.nerveOutSec, 0.3, 1), {}, 0.3); }
+    if (this.fill >= 1) { g.sfx('breath', 0.6, 0.8); this.finish(clamp(1 - this.outT / K.nerveOutSec, 0.3, 1), {}, 0.3); }
     else if (this.outT > this.easier(K.nerveOutSec)) this.fail('You lost your nerve');
   }
   auto() { return { x: clamp(-(this.v * 4 + this.vel * 2), -1, 1), held: this.air > 0.5 && Math.abs(this.v) > 0.15 }; }
@@ -411,20 +411,23 @@ const deal = scene({
     yield g.cut(() => { by.place([0.65, -2.2, W], 'lean'); beg.place([2.2, 1.2, 0], 'arms'); beg.face(by, true); me.place([0.9, 0.6, N], 'nervous'); sb.place([1.5, -0.2, N + 0.3], 'arms'); spud.place([-0.6, 0.6, N - 0.3], 'nervous'); }, 0.25);
     g.sfx('zip', 0.5);
     yield cover(g, 'nerve', { 0: cam([2.2, 1.6, 2.6], [0.3, 1.2, -1.6], 55, { push: 0.1 }), 1: cam([1.2, 1.65, -0.5], [0.9, 1.6, 0.6], 34, { dof: 0.8, push: 0.15 }) });
-    yield g.play(Nerve, { goal: 'Keep your nerve while he takes his time', view: [[0.9, 1.62, 0.5], [0.4, 1.2, -2.2]], left: 'The door', right: 'Franco', soft: true,
+    yield g.play(Nerve, { goal: 'Keep your nerve while he takes his time', view: [[0.9, 1.62, 0.5], [0.4, 1.2, -2.2]], left: 'The door', right: 'Franco', soft: true, quiet: true,
       jolts: [{ text: 'Spud is fidgeting', say: 'nerveBark.0', sfx: 'creak' }, { text: 'Franco shifts his weight', say: 'nerveBark.1', sfx: 'step' }, { text: 'A siren outside', sfx: 'siren', say: 'nerveBark.2' }, { text: 'Footsteps in the corridor', sfx: 'step' }] });
     g.hush();
     // ordinary people on their way to work, down in the street
-    const below = ['londoner', 'londoner2', 'man', 'woman', 'man3'].map((m, i) => { const x = i < 3 ? 5.2 + i * 0.5 : 17.5 + (i - 3), d = i % 2 ? 1 : -1, p = g.add('b' + i, m, { x, y: -4.88, z: 1.7 - d * (4 - i), ry: d > 0 ? S : N }, { extra: true, fixed: true, free: true }); g.every(dt => { p.b.z += d * 1.4 * dt; p.b.speed = 1.4; }); return p; });
-    const cab = g.prop('cab', { x: 9.5, y: -5, z: 30, ry: N }); g.tween(8, u => { cab.z = 30 - u * 60; cab.v = 7.5; }, 'linear');
-    yield cover(g, 'window', { '*': cam([2.5, 1.9, 1.6], [9, -4.5, 2.0], 60, { to: [3.0, 1.85, 1.7], dur: 6, dof: 0 }) });
-    for (const p of below) p.remove(); cab.remove();
+    const WALKERS = ['londoner', 'londoner2', 'man', 'woman', 'man3', 'londoner2', 'londoner', 'woman'];
+    const below = WALKERS.map((m, i) => { const far = i > 5, x = far ? 17.5 + (i - 6) * 1.2 : 5.2 + (i % 3) * 0.9, d = i % 2 ? 1 : -1, z = 1.0 + (i % 6) * 0.5 - 1.2 - d * (2.5 + (i % 3) * 1.3), p = g.add('b' + i, m, { x, y: -4.88, z, ry: d > 0 ? S : N }, { extra: true, fixed: true, free: true, hold: i % 3 === 0 ? 'briefcase' : undefined }); const v = 1.2 + (i % 3) * 0.15; g.every(dt => { p.b.z += d * v * dt; p.b.speed = v; }); return p; });
+    const cab = g.prop('cab', { x: 10.2, y: -5, z: 14, ry: N }); g.tween(6, u => { cab.z = 14 - u * 40; cab.v = 6.6; }, 'linear'); g.after(5.5, () => { cab.hidden = true; });
+    const day = g.light([8, 0, 1], '#e8eeff', 2.5, 16, { k: 'fill' });
+    // leaning out past the nets
+    yield cover(g, 'window', { '*': cam([3.7, 1.7, 2.0], [7.4, -4.6, 0.8], 55, { to: [3.9, 1.6, 1.8], dur: 7, dof: 0 }) });
+    for (const p of below) p.remove(); cab.remove(); day.remove();
 
     // the haggle. It always ends at sixteen; what is at stake is your composure.
     yield g.cut(() => { by.place('buyer', 'sit'); stand(); }, 0.25);
     g.beat = 'haggle'; g.intensity = 0.5;
-    const price = v => g.meter('price', 'Asking price', v / 20, { text: `£${v},000`, kind: v > 17 ? 'good' : 'warn' });
-    const talk = (rounds, o = {}) => parley(g, { goal: 'Haggle without losing your composure', meter: 'Composure', start: g.flags.cool ?? 0.6, need: 0, limit: 10, weight: 0.5, cover: { ...C, ask: () => fromB(me) }, rounds, onPick: (i, c, T) => { g.flags.cool = T.v; o.pick?.(c); }, ...o });
+    const price = v => g.meter('price', 'Asking price', v / 20, { text: `£${v},000`, kind: 'warn' });
+    const talk = (rounds, o = {}) => parley(g, { goal: 'Haggle without losing your composure', meter: 'Composure', start: g.flags.cool ?? 0.6, need: 0, limit: 10, weight: 0.5, quiet: true, cover: { ...C, ask: () => fromB(me) }, rounds, onPick: (i, c, T) => { g.flags.cool = T.v; o.pick?.(c); }, ...o });
     yield G.say('ask', { 0: onB });
     yield talk([round(g, 'twenty', [0.15, 0.05], { keys: ['A', 'B'], ask: false, q: 'Name your price' })]);
     yield G.say('twenty', {}, { 0: () => beg.act('yes', 0.8) });
@@ -475,15 +478,15 @@ const moment = scene({
     nets(g, NETS, 2.2); door(g, false);
     for (const p of four) p.face([c[0], c[2]], true);
     g.cam(cam([-2.4, 1.7, 2.8], c, 55)); yield 0.8;
-    yield press(g, 'Celebrate', { goal: 'Sixteen grand. Let it out.' });
     g.music('spree'); g.intensity = 1; g.sfx('cheer'); g.burst('notes', c, 30, 1.2);
     const st = { warm: 0.25, k: 0 }; rush(g, st);
-    const G = group(g, GANG, { wide: TOP, cams: { spud: cam([0.6, 1.5, 0.2], [-0.5, 1.55, 1.1], 50), begbie: cam([-0.1, 1.5, 0.5], [0.8, 1.55, -0.6], 50), sickboy: cam([0.6, 1.5, 0.3], [-0.6, 1.55, -0.2], 50) } });
-    yield G.say('cheer', {}, { 0: () => { spud.pose('cheer'); me.pose('cheer2'); }, 1: () => { beg.pose('cheer2'); g.burst('notes', c, 20); }, 2: () => { sb.pose('cheer'); g.sfx('laugh'); } });
+    const G = group(g, GANG, { wide: TOP, cams: { spud: cam([0.5, 1.5, 0.4], [-0.5, 1.55, 1.1], 50), begbie: cam([0.5, 1.55, 0.6], [0.8, 1.6, -0.6], 50), sickboy: cam([0.5, 1.5, 0.1], [-0.6, 1.55, -0.2], 50) } });
+    yield G.say('cheer', {}, { 0: () => { spud.pose('cheer'); me.pose('cheer2'); }, 1: () => { beg.pose('cheer2'); me.place([1.5, 0.9, -2.4], 'cheer2'); g.burst('notes', c, 20); }, 2: () => { sb.pose('cheer'); g.sfx('laugh'); } });
     g.beat = 'moment';
     g.cam(orbit(g, c, 2.7, 0.9, -1.2, 0.3, 58));
-    yield g.play('hold', { goal: 'Soak it up', verb: 'Cheer', label: 'Sixteen grand', sec: 1.5, cam: g.camState, sfx: 'cheer', weight: 0.3, onFill: v => { st.warm = 0.25 + v * 0.3; } });
+    // the celebration plays out by itself and earns nothing
     for (const p of four) p.pose(p === me || p === beg ? 'cheer2' : 'cheer');
+    g.sfx('cheer', 0.7); yield g.tween(2.4, u => { st.warm = 0.25 + u * 0.25; });
     g.burst('notes', c, 30, 1.2); g.sfx('cheer');
     g.cam(TOP); yield 0.5;
     yield g.freeze('FRIENDS', 'For one moment', { say: 'moment' });

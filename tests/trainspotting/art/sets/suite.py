@@ -21,7 +21,7 @@ def build():
     # the bed
     with s.at(-.4, 0, -2.5): goldbed(s, 1.2, 2.0, .55, seed=3)
     with s.at(-1.4, 0, -3.35): bedside(s, True, True)
-    with rm.on('n', -.4): frame_pic(s, 0, 2.25, 1.3, None, 'harbour', '#3a2a1c')
+    with rm.on('n', -.4): frame_pic(s, 0, 2.25, 1.3, None, 'harbour', '#3a2a1c', painted=True)
     with s.at(-2.5, 0, -3.25, ry=.3): sidechair(s)
     # windows and the basin
     for z in (-1.8, 1.7):
@@ -34,7 +34,7 @@ def build():
     with s.at(-2.75, 0, -.3, ry=E): sidechair(s)
     with rm.on('w', 1.0): radiator(s, 0, 1.1, .6)
     with s.at(-2.75, 0, 2.5, ry=E): wardrobe_(s, 1.3, 2.2, .6, ('wood', '#4a2a1c'))
-    with rm.on('w', 1.0): frame_pic(s, 0, 1.9, .7, None, 'glen', '#3a2a1c')
+    with rm.on('w', 1.0): frame_pic(s, 0, 1.9, .7, None, 'glen', '#3a2a1c', painted=True)
     # south wall
     with s.at(1.3, 0, z1 - .27, ry=PI):
         cabinet(s, 1.2, .85, .5, ('wood', '#4a2a1c'), 3, 1)
@@ -56,7 +56,12 @@ def build():
     # the terrace across the street
     outside(s, 'e', 17, 80, 16, ('render', '#d8d0bc'), -5, .1, 4)
     with fine(s, 0):
-        s.m('asphalt'); F(s, 3.5, -60, 30, 60, -5); s.m('paving'); s.box(3.4, -5, -60, 7, -4.88, 60, skip='d'); s.box(16.5, -5, -60, 20.5, -4.88, 60, skip='d')
+        s.m('asphalt'); F(s, 3.5, -60, 30, 60, -5); s.m('paving'); s.box(3.4, -5, -60, 8, -4.88, 60, skip='d'); s.box(16.5, -5, -60, 26, -4.88, 60, skip='d')
+        # the hotel's own front below the windows
+        s.m('render', '#d8d0bc'); s.face([(3.45, -5, -20), (3.45, -5, 20), (3.45, .55, 20), (3.45, .55, -20)], (1, 0, 0)); F(s, 3.1, -20, 3.45, 20, .55)
+        for z in (-12, -8, -4, 0, 4, 8): s.m('window', '#1c2228'); s.face([(3.48, -3.8, z - .6), (3.48, -3.8, z + .6), (3.48, -1.6, z + .6), (3.48, -1.6, z - .6)], (1, 0, 0))
+        s.m('matte', '#c8a020')
+        for o in (.2, .4): F(s, 8 + o, -60, 8.1 + o, 60, -4.98)
         s.m('matte', '#d8d8d0')
         for z in range(-60, 60, 8): F(s, 11.7, z, 11.85, z + 3, -4.98)
 
@@ -89,7 +94,7 @@ def build():
         with co.on('s', x, .03): sconce(s, 1.9, .35, 5, '#ffb070', light=x < 0)
     with co.on('w', (cz0 + cz1) / 2): shutdoor(s, 1.2, 2.3, '#4a2a24', False); label_exit(s)
     with co.on('n', -4.5, .03): extinguisher(s, 0, .4)
-    with co.on('n', 4.2): frame_pic(s, 0, 1.8, .8, None, 'cottage', '#3a2a1c')
+    with co.on('n', 4.2): frame_pic(s, 0, 1.8, .8, None, 'cottage', '#3a2a1c', painted=True)
     grime(s, co, 8, ('stain', 'scuff', 'crack'), 9, .4, sides='s')
 
     anc(s, 'buyer', 2.45, -1.8, W_ - .25); anc(s, 'table', -.4, -1.9, S_); anc(s, 'minder', -2.75, -.3, E); anc(s, 'minder2', -2.5, -3.25, .3)

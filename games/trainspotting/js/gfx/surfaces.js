@@ -19,7 +19,7 @@ export const SURF = {
   ashlar: S('ashlar', 3, 'stone', { depth: 0.035, clip: 1 }), rubble: S('rubble', 2.6, 'stone', { depth: 0.05, clip: 1 }),
   oldstone: S('oldstone', 2.6, 'stone', { depth: 0.04, clip: 1 }), drystone: S('drystone', 2, 'stone', { depth: 0.07, clip: 1 }),
   mossstone: S('mossstone', 2.4, 'stone', { depth: 0.06, clip: 1 }), brick: S('brick', 2.2, 'stone', { depth: 0.022, clip: 1 }),
-  flag: S('flag', 3, 'floor', { depth: 0.025, clip: 1 }), slab: S('slab', 3, 'floor', { depth: 0.012 }),
+  flag: S('flag', 3, 'floor', { depth: 0.025, clip: 1 }), slab: S('slab', 3, 'floor', { depth: 0.005, bump: 0.8 }),
   checker: S('checker', 2.4, 'floor', { depth: 0.004 }), marble: S('marble', 2, 'glaze', { depth: 0.002, sss: 0.35, seams: [1.2, 0.8] }),
   parquet: S('parquet', 2.4, 'polish', { depth: 0.003 }), boards: S('boards', 2.4, 'wood', { depth: 0.012 }),
   panel: S('panel', 2.2, 'polish', { depth: 0.025, clip: 1 }), wood: S('wood', 1.5, 'polish', { depth: 0.001, bump: 0.6, seams: [0.9, 0.6] }),
