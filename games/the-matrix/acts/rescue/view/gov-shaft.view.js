@@ -60,7 +60,7 @@ export async function build({ R, root, q, g, V }) {
   const S = stage(R, root, { env, envK: 0.6, hemi: 0.3, sky: 0xc0d8d4, ground: 0x202828, bg: 0x050808, fog: [0x0a1212, 0.018] });
 
   // hoistway
-  const mats = new Map(), bm = m => { if (!mats.has(m)) mats.set(m, baked(m, 2.4)); return mats.get(m); };
+  const mats = new Map(), bm = m => { if (!mats.has(m)) mats.set(m, baked(m, bare(R) ? 2.4 : 1.2)); return mats.get(m); };
   // Detailed storeys follow the camera; the rest use a cheap module.
   const total = Math.round((H.y1 - H.y0) / H.lightStep), nNear = [5, 8, 10, 14, 18][q.detail] ?? 14;
   const nearG = instances(M.parts.storey, Array.from({ length: nNear }, () => mat4(0, 0, 0)), { mat: bm, cast: false });

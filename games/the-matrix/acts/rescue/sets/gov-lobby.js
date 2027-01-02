@@ -1,6 +1,7 @@
 // Granite lobby. Enter from the south (+Z), fight north through the colonnade to the lifts.
 import { block } from '../../../core/kit.js';
 import { LOBBY as L, N, S, E, W } from '../layout.js';
+import { LOBBY_GRADE } from '../looks.js';
 
 const wall = (min, max, o = {}) => ({ min, max, mat: 'stone', ...o });
 const B = L.bank, t = 0.4;
@@ -90,13 +91,13 @@ export default {
   env: {
     interior: true, reverb: 'hall',
     sky: { type: 'haze', zenith: '#e8e8c0', horizon: '#fff4cc', gain: 2.6, clouds: 0.2 },
-    sun: { dir: [0.18, 0.42, 0.89], color: '#fff0c8', intensity: 3.6, soft: 1.6 },
-    ambient: { sky: '#a8c4b4', ground: '#3c4a42', intensity: 0.3, fill: 0.35 },
-    fog: { color: '#3a5048', density: 0.006 },
+    sun: { dir: [0.18, 0.42, 0.89], color: '#fff4dc', intensity: 3.6, soft: 1.6 },
+    ambient: { sky: '#aec2bc', ground: '#404846', intensity: 0.3, fill: 0.35 },
+    fog: { color: '#3e4e4c', density: 0.006 },
     vol: { density: 0.012, aniso: 0.6, ambient: 0.15, sun: 1.2, lights: 0.6, noise: 0.5, dist: 50 },
     key: 0.1, ev: [-1, 1.2],
-    grade: { strength: 0.85, contrast: 1.16, sat: 0.95, balance: [0.98, 1.03, 0.97], skin: 0.5, black: 0.02 },
-    fill: { key: 0.3, rim: 0.9, color: '#f0f4e8', rimColor: '#d8f0d8' },
+    grade: LOBBY_GRADE,
+    fill: { key: 0.35, rim: 0.9, color: '#fff2e4', rimColor: '#deeee8' },
     bloom: 0.08, vignette: 0.4, giBox: [-9, -0.5, -41, 9, 8.2, 25],
     probes: [{ pos: [0, 1.8, -7], box: [-8.5, 0, -24, 8.5, 5.4, 24] }, { pos: [0, 1.8, 16], box: [-8.5, 0, -24, 8.5, 8, 24] }, { pos: [0, 1.6, -31], box: [-2.5, 0, -38, 2.5, 4.2, -24] }],
     reflectors: [{ y: 0, strength: 1, distort: 0.3 }],

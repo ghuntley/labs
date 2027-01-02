@@ -87,26 +87,26 @@ export async function build({ R, root, q, g, V }) {
     if (q.detail > 0) for (const x of [-5.6, 5.6]) { const s = shaft([x, 6.5, L.z1], [x - 3, 0, L.z1 - 13], 2.2, 3.2, 0xfff4d8, 0.05); root.add(s); }
   } else {
     if (!lean) root.add(occluder(shell));
-    const C = 0xdcf2e4, list = [];
+    const C = 0xe6f2ec, list = [];
     // pools under each pair of downlights, one shadowed
     for (const z of [8, 2, -4, -10, -16, -22]) list.push({ type: 'spot', pos: [0, 5.2, z], target: [0, 0, z], color: C, intensity: 85, range: 12, angle: 0.9, penumbra: 0.8, radius: 0.6, volumetric: 0.5, shadow: spotShadows && spots.includes(z) });
     for (const s of [-1, 1]) {
       for (const z of [3, -9, -21]) list.push({ type: 'spot', pos: [s * 6.8, 4.9, z], target: [s * 7.4, 0, z], color: C, intensity: 34, range: 9, angle: 0.8, penumbra: 0.8, radius: 0.4, volumetric: 0.3 });
       // wash down the marble bays
-      for (const z of [1.5, -10.5]) list.push({ type: 'spot', pos: [s * 8.2, 4.0, z], target: [s * 8.6, 0, z], color: 0xc8f0e0, intensity: 8, range: 6, angle: 1.0, penumbra: 1, volumetric: 0 });
+      for (const z of [1.5, -10.5]) list.push({ type: 'spot', pos: [s * 8.2, 4.0, z], target: [s * 8.6, 0, z], color: 0xd2ece8, intensity: 8, range: 6, angle: 1.0, penumbra: 1, volumetric: 0 });
     }
     for (const z of [-27, -31, -35]) list.push({ type: 'spot', pos: [0, 4.1, z], target: [0, 0, z], color: 0xc8e4ec, intensity: 30, range: 8, angle: 0.9, penumbra: 0.8, radius: 0.4, volumetric: 0.4 });
     list.push({ pos: [0, 2.3, B.z0 - 1.6], color: 0xd8ecf0, intensity: 5, range: 5 });
     for (const x of [-4.5, 4.5]) list.push({ type: 'spot', pos: [x, 7.4, 14], target: [x * 0.6, 0, 12], color: C, intensity: 80, range: 14, angle: 0.8, penumbra: 0.9, radius: 0.8, volumetric: 0.3 });
     // daylight bounced in off the entrance
     list.push({ type: 'area', pos: [0, 3.5, 23], target: [0, 1, 8], color: 0xfff0c8, intensity: 70, range: 26, angle: 1.1, radius: 2, volumetric: 0.2, specular: 0.3 });
-    // The renderer counts every one of these strong downlights as open light on the air, far beyond what
-    // the effects can correct, and dust would glow white. Leave them out of that estimate: the bounce
-    // light they cast already describes the hall, and the effects balance themselves from there.
-    for (const l of rig(R, root, list)) if (l.obj) l.obj.fxOwned = true;
+    // The renderer would count every one of these strong downlights as open light on the air, and dust
+    // would glow. Leave them out of that estimate: the bounce light they cast already describes the hall,
+    // and the effects balance themselves from there.
+    rig(R, root, list.map(d => ({ ...d, fxShare: 0 })));
     for (const x of [-5.6, 5.6]) R.addVolume?.({ type: 'shaft', pos: [x, 4.2, L.z1 - 0.2], sun: true, length: 13, size: [4.4, 6], color: '#fff0c8', intensity: 0.5, density: 0.12, soft: 0.5 });
-    dustVol = [R.addVolume?.({ type: 'fog', box: [-8.5, 0, -24, 8.5, 4.5, 9], density: 0.007, color: '#b8ccc0', noise: 0.8, soft: 0.5, falloff: 0.5, intensity: 0 }),
-      R.addVolume?.({ type: 'fog', box: [-2.5, 0, -38, 2.5, 4, -23], density: 0.008, color: '#b8ccc0', noise: 0.8, intensity: 0 })].filter(Boolean);
+    dustVol = [R.addVolume?.({ type: 'fog', box: [-8.5, 0, -24, 8.5, 4.5, 9], density: 0.007, color: '#c0c8c6', noise: 0.8, soft: 0.5, falloff: 0.5, intensity: 0 }),
+      R.addVolume?.({ type: 'fog', box: [-2.5, 0, -38, 2.5, 4, -23], density: 0.008, color: '#c0c8c6', noise: 0.8, intensity: 0 })].filter(Boolean);
     for (const m of own(M.parts.floor)) m.roughness = 0.9;
   }
 
@@ -162,7 +162,7 @@ export async function build({ R, root, q, g, V }) {
   if (!S.on) dust.mat.uniforms.tint.value.setScalar(0.25);
   const fire = new Puffs(160, { kind: 'smoke', add: true, drag: 1.6, grav: -2 });
   const decals = await Decals.make(R, 400), floorD = await Decals.make(R, 120, { opacity: 0.8 });
-  const fog = haze([-8, 0.3, -36, 8, 3.5, 8], Math.round((lo ? 30 : 60) * Math.max(0.3, q.particles)), { color: S.on ? 0x8fa398 : 0x4a5a52, k: 0, size: [4, 8] });
+  const fog = haze([-8, 0.3, -36, 8, 3.5, 8], Math.round((lo ? 30 : 60) * Math.max(0.3, q.particles)), { color: S.on ? 0x8fa398 : 0x50585a, k: 0, size: [4, 8] });
   root.add(chips.mesh, brass.mesh, dust.mesh, decals.mesh, floorD.mesh, fog); if (bareFx(V)) root.add(fire.mesh);
   const mirror = floorMirror(R, [[-L.x, L.z1], [L.x, L.z1], [L.x, L.z0], [B.x, L.z0], [B.x, B.z0], [-B.x, B.z0], [-B.x, L.z0], [-L.x, L.z0]], { k: 0.4, hide: [fog, dust.mesh, decals.mesh, floorD.mesh, brass.mesh, city] });
   if (mirror) root.add(mirror);

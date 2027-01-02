@@ -3,8 +3,9 @@ import { makeCity, daylight, towers, TOWER } from './city.js';
 import { buildOffice } from './office.js';
 import { crashFacade } from './facade.js';
 import { AIR, OFFICE as O } from '../layout.js';
-import { AIR_ENV, GUN_LOOK } from '../looks.js';
+import { AIR_ENV, GUN_LOOK, GUN_DONE } from '../looks.js';
 import { pairDriver } from './pairs.js';
+import { officePlace } from '../rigs.js';
 
 
 // A column of smoke that is always full, so it survives cuts and cold starts.
@@ -127,7 +128,7 @@ export async function build(ctx) {
     if (!V.fx?.setLighting || S.on) return;
     if (on && (!lit || (litT -= rdt) <= 0)) {
       litT = 0.25; const k = 0.14 / Math.max(0.2, R.exposure || 1);
-      [0.85, 1, 0.97].forEach((c, i) => { room.ambient[i] = c * k; room.ground[i] = c * k * 0.5; room.sunColor[i] = c * k * 0.6; });
+      [0.95, 1, 1].forEach((c, i) => { room.ambient[i] = c * k; room.ground[i] = c * k * 0.5; room.sunColor[i] = c * k * 0.6; });
       V.fx.setLighting(room);
     } else if (!on && lit) V.fx.setLighting(null);
     lit = on;
@@ -151,10 +152,11 @@ export async function build(ctx) {
       if (q.detail < 2) deck.visible = cam.z < -120;
       off.group.visible = nearOffice;
       lightFx(cam.z > -32 && Math.abs(cam.x) < 20 && Math.abs(cam.y) < 12, rdt ?? dt);
-      off.dim(cam.z > O.bay.z - 0.3 && cam.z < O.corr.z1 && cam.x > O.x0 - 0.5 && cam.x < O.corr.x1 + 0.5 && Math.abs(cam.y - 1.5) < 3 ? 0.45 : 1);
+      off.place(officePlace(O, cam.x, cam.y, cam.z));
       if (off.group.visible) off.update(dt, rdt, g);
       const gun = g.ui.activity?.kind === 'minigun';
-      if (gun !== gunning && !S.on && R.setEnv) { gunning = gun; R.setEnv(gun ? GUN_LOOK : { key: AIR_ENV.key, ev: AIR_ENV.ev, fill: AIR_ENV.fill }, 0.6); }
+      // Both changes fall on a cut, so the exposure can jump with it.
+      if (gun !== gunning && !S.on && R.setEnv) { gunning = gun; R.setEnv(gun ? GUN_LOOK : GUN_DONE, 0); }
       city.userData.update(dt);
       if (S.sun) { const h = g.props.get('heli'); S.sun.userData.follow(cam.z < -300 ? [CX, L.y, CZ] : cam.z > -60 ? [0, 0, -10] : h?.visible ? h.pos : cam.toArray()); }
 

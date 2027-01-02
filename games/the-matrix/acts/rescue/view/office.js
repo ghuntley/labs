@@ -1,6 +1,7 @@
 // The interrogation office, shared by gov-office and gov-air.
 import { THREE, load, take, group, glass, canvasTex, cached, alphaTex, ours, rng, light, Puffs, Chips, Decals, shardGeo, rockGeo, cable, texture, bare, rig } from './kit.js';
 import { OFFICE as O, bayPanes } from '../layout.js';
+import { AIR_OFFICE, rigLevels } from '../rigs.js';
 
 const screens = () => cached('office-screens', () => {
   let screenTex;
@@ -30,7 +31,7 @@ function sprinklerRain(heads, n) {
     a.set([x, h[1] - d * 0.2 - r() * 0.3, z, r()], i * 4); b.set([Math.cos(an) * sp, -2 - r() * 2, Math.sin(an) * sp, 0.5 + r() * 0.8], i * 4); }
   g.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('b', new THREE.InstancedBufferAttribute(b, 4)); g.instanceCount = n;
   const m = new THREE.ShaderMaterial({
-    uniforms: { t: { value: 0 }, k: { value: 1 }, color: { value: new THREE.Color(0.75, 1.0, 0.98) } },
+    uniforms: { t: { value: 0 }, k: { value: 1 }, color: { value: new THREE.Color(0.88, 1.0, 1.0) } },
     vertexShader: `attribute vec4 a, b; uniform float t; varying vec2 vU; varying float vA;
       void main(){ float life = 0.85; float age = fract(t/life*0.9 + a.w)*life; vec3 v = b.xyz + vec3(0., -9.8*age, 0.);
         vec3 p = a.xyz + b.xyz*age + vec3(0., -4.9*age*age, 0.);
@@ -94,7 +95,7 @@ export async function buildOffice(ctx, o = {}) {
   // glazing
   const gm = glass({ opacity: o.outside ? 0.08 : 0.12, color: 0x88a8a0 });
   const panes = bayPanes(), B = O.bay, ph = B.top - B.sill;
-  const shardMat = new THREE.MeshStandardMaterial({ color: 0x90b8b0, roughness: 0.05, metalness: 0.9, transparent: true, opacity: 0.35, side: 2, depthWrite: false });
+  const shardMat = new THREE.MeshStandardMaterial({ color: 0x90b8b0, roughness: 0.05, metalness: 0.9, transparent: true, opacity: o.outside && !bare(R) ? 0.2 : 0.35, side: 2, depthWrite: false });
   const r = rng(21);
   panes.forEach((p, i) => {
     const g = new THREE.Group(), pane = new THREE.Mesh(new THREE.PlaneGeometry(p.w - 0.04, ph), gm); pane.position.y = ph / 2; pane.renderOrder = 2; g.add(pane);
@@ -160,25 +161,23 @@ export async function buildOffice(ctx, o = {}) {
   // lights
   const L = {}, full = !bare(R);
   let pools = [], corr = [];
-  if (o.lights !== false && full) {
+  let staged = [], place = 'out', placeNow = '';
+  if (o.lights !== false && full && o.outside) {
     // Seen from outside in daylight the room has to compete with the sun.
-    const K = o.outside ? 4.5 : 1.15, day = 0xdcecf0, lamp = 0xfff0dc;
+    staged = Object.entries(AIR_OFFICE).map(([name, [d]]) => ({ name, l: light(R, grp, { name, ...d }) }));
+  } else if (o.lights !== false && full) {
+    const K = 1.15, day = 0xdcecf0, lamp = 0xfff0dc;
     L.win = light(R, grp, { type: 'area', pos: [0, 2.3, -7.0], target: [0, 0.8, 0], color: day, intensity: 55 * K, range: 12, angle: 1.15, radius: 1.5, volumetric: 0.2, specular: 0.5, priority: 3 });
-    L.win2 = light(R, grp, { type: 'spot', pos: [-1.8, 2.7, -6.6], target: [0.5, 0.6, -0.5], color: day, intensity: 40 * K, range: 12, angle: 0.75, penumbra: 0.9, radius: 0.8, shadow: !o.outside, volumetric: 0.3, priority: 2 });
+    L.win2 = light(R, grp, { type: 'spot', pos: [-1.8, 2.7, -6.6], target: [0.5, 0.6, -0.5], color: day, intensity: 40 * K, range: 12, angle: 0.75, penumbra: 0.9, radius: 0.8, shadow: true, volumetric: 0.3, priority: 2 });
     L.cove = light(R, grp, { pos: [0, 3.0, -1.4], color: 0xe0f0e8, intensity: 3.5 * K, range: 8, radius: 1.5, volumetric: 0.1, specular: 0.4 });
-    L.key = light(R, grp, { type: 'spot', pos: [2.6, 3.1, -2.4], target: [0, 1.0, -0.5], color: 0xf0f4ec, intensity: 16 * K, range: 8, angle: 0.55, penumbra: 0.8, radius: 0.3, shadow: !o.outside, volumetric: 0, priority: 3 });
+    L.key = light(R, grp, { type: 'spot', pos: [2.6, 3.1, -2.4], target: [0, 1.0, -0.5], color: 0xf0f4ec, intensity: 16 * K, range: 8, angle: 0.55, penumbra: 0.8, radius: 0.3, shadow: true, volumetric: 0, priority: 3 });
     L.top = light(R, grp, { type: 'spot', pos: [0.2, 3.25, 0.3], target: [0, 0, -0.2], color: 0xe8f4f0, intensity: 10 * K, range: 6, angle: 0.7, penumbra: 0.9, radius: 0.4, volumetric: 0.2, priority: 2 });
     L.bar = light(R, grp, { pos: [O.credenza.x, 1.4, 2.5], color: 0xffe4c0, intensity: 3 * K, range: 4, radius: 0.4, volumetric: 0 });
     L.l1 = light(R, grp, { pos: [-3.8, 1.5, -5.2], color: 0xffe0b8, intensity: 2.5 * K, range: 3.5, volumetric: 0 });
     L.l2 = light(R, grp, { pos: [3.8, 1.5, -5.2], color: 0xffe0b8, intensity: 2.5 * K, range: 3.5, volumetric: 0 });
     L.scr = light(R, grp, { pos: [O.cart.x + 0.5, 1.3, O.cart.z], color: 0x50f0a0, intensity: 1.2 * K, range: 2.5, volumetric: 0, bounce: 0 });
-    const spots = o.outside ? [[-2.2, 2.3], [2.2, 2.3], [-3.9, -1.4], [3.9, -1.4]] : [[-2.2, 2.55], [2.2, 2.55], [-3.95, -1.4], [3.95, -1.4], [-3.95, 1.4]];
+    const spots = [[-2.2, 2.55], [2.2, 2.55], [-3.95, -1.4], [3.95, -1.4], [-3.95, 1.4]];
     pools = rig(R, grp, spots.map(([x, z]) => ({ type: 'spot', pos: [x, 3.1, z], target: [x * 1.08, 0, z * 1.1], color: lamp, intensity: 8 * K, range: 5.5, angle: 0.9, penumbra: 0.9, radius: 0.2, volumetric: 0 })));
-    const ck = q.detail > 1 ? 0.6 : 1;
-    if (o.outside) pools.push(...rig(R, grp, [{ type: 'area', pos: [0, 2.8, 1.5], target: [0, 1.2, -4], color: 0x90e8e8, intensity: 30 * ck, range: 10, angle: 1.2, radius: 1.5, volumetric: 0, only: 'chars', priority: 3 },
-      { type: 'area', pos: [0, 2.4, -6.8], target: [0, 1.2, 0], color: 0xe8f4ec, intensity: 40 * ck, range: 13, angle: 1.1, radius: 1.5, volumetric: 0, only: 'chars', priority: 3 },
-      // wash the back wall so dark suits read against it
-      { type: 'area', pos: [0, 2.6, -1.5], target: [0, 1.6, 3.2], color: 0xc8e4dc, intensity: 55, range: 8, angle: 1.2, radius: 1.5, volumetric: 0, only: 'world', priority: 3 }]));
     corr = rig(R, grp, [-4, 2, 8].map(z => ({ type: 'spot', pos: [6, 2.8, z], target: [6, 0, z], color: 0xd8ecf4, intensity: 12 * K, range: 6, angle: 1.0, penumbra: 0.9, radius: 0.4, volumetric: 0 })));
   } else if (o.lights !== false) {
     L.win = light(R, grp, { type: 'spot', pos: [0, 2.6, -6.8], target: [0, 0.6, 1], color: 0xd0e8e8, intensity: 30, range: 16, angle: 1.0, shadow: q.detail > 1 });
@@ -195,36 +194,35 @@ export async function buildOffice(ctx, o = {}) {
   const coveGlow = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 6.4), new THREE.MeshBasicMaterial({ map: alphaTex(128, 128, (x, y) => { const qx = Math.abs(x - 64) - 52, qy = Math.abs(y - 64) - 52, d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0); return 0.5 * Math.exp(-(d * d) / 104); }), color: new THREE.Color(0.5, 0.62, 0.56), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   coveGlow.rotation.x = Math.PI / 2; coveGlow.position.set(0, O.cove - 0.01, -1.4); grp.add(coveGlow);
 
-  let wetNow = -1, moodNow = -1, gain = 1, gainNow = 1;
-  // The boost that lets the room compete with daylight is too much once the camera steps inside.
-  const lamps = o.outside && full ? [...Object.values(L), ...pools, ...corr].map(l => { const set = l.set; l.level = 1; l.set = k => { l.level = k; set.call(l, k * gain); }; return l; }) : [];
-  const dry = new THREE.Color(full ? 0xe8f2ec : 0xd0f0e0), teal = new THREE.Color(o.outside ? 0x88d8d0 : 0x50d8d0), tmp = new THREE.Color();
+  let wetNow = -1, moodNow = -1;
+  const dry = new THREE.Color(full ? 0xf0f2ee : 0xd0f0e0), teal = new THREE.Color(o.outside ? 0xb0e0e8 : 0x90d8e0), tmp = new THREE.Color();
   function apply(wet, mood) {
-    if (gain !== gainNow) { gainNow = gain; for (const l of lamps) l.set(l.level); }
+    // The light that lets the room compete with daylight is too much once the camera steps inside.
+    if (place !== placeNow) { placeNow = place; const k = rigLevels(AIR_OFFICE, place, q.perCell > 2 ? q.perCell : Infinity); for (const { name, l } of staged) l.set(k[name]); }
     if (wet === wetNow && mood === moodNow) return; wetNow = wet; moodNow = mood;
     for (const m of mats.values()) {
       if (!m.isMeshStandardMaterial) continue;
       const b = m.userData.base; m.roughness = b.r + (Math.min(b.r, 0.3) - b.r) * wet; m.color.copy(b.c).multiplyScalar(1 - (o.outside && full ? 0.1 : 0.3) * wet);
-      if (wet > 0) m.color.lerp(tmp.setRGB(0.6, 0.92, 0.95).multiply(b.c), (o.outside ? 0.3 : 0.5) * wet);
+      if (wet > 0) m.color.lerp(tmp.setRGB(0.75, 0.94, 1).multiply(b.c), (o.outside ? 0.2 : 0.35) * wet);
     }
-    water.visible = rain.visible = wet > 0.01; water.material.opacity = 0.65 * wet; rain.material.uniforms.k.value = wet * (full ? (o.outside ? 0.55 : 0.7) : 1);
+    water.visible = rain.visible = wet > 0.01; water.material.opacity = 0.65 * wet; rain.material.uniforms.k.value = wet * (full ? (o.outside ? 0.3 : 0.6) : 1);
     tmp.copy(dry).lerp(teal, wet);
-    L.win?.set(1 - mood * 0.6); L.win2?.set(1 - mood * 0.6); L.cove?.set((1 - mood * 0.7) * (1 + wet * 0.5)); L.cove?.color(tmp); L.key?.set(1 + mood * 1.0); L.key?.color(tmp.clone().lerp(new THREE.Color(0xffffff), 0.4));
+    L.win?.set(1 - mood * 0.6); L.win2?.set(1 - mood * 0.6); L.cove?.set((1 - mood * 0.7) * (1 + wet * 0.5)); L.cove?.color(tmp); L.key?.set(1 + mood * 1.0); L.key?.color(tmp.clone().lerp(new THREE.Color(0xfff4e8), 0.6));
     L.top?.set((1 + mood * 0.6) * (1 + wet * 0.8)); L.top?.color(tmp);
-    L.win?.color(new THREE.Color(0xd8ecf0).lerp(teal, wet * 0.6)); L.win2?.color(new THREE.Color(0xd8ecf0).lerp(teal, wet * 0.6));
+    L.win?.color(new THREE.Color(0xd8ecf0).lerp(teal, wet * 0.5)); L.win2?.color(new THREE.Color(0xd8ecf0).lerp(teal, wet * 0.5));
     for (const k of ['bar', 'l1', 'l2']) L[k]?.set(1 - mood * 0.6);
     for (const l of pools) { l.set(1 - mood * 0.65); if (wet > 0 || l.wet) { l.color(tmp); l.wet = wet > 0; } }
     for (const l of corr) l.color(tmp);
-    const ck = full ? (o.outside ? 2.2 : 2.2) : 2.2;
-    if (cv) cv.color.setScalar(ck * (1 - mood * 0.7)).lerp(new THREE.Color(0.3, 1, 1).multiplyScalar(ck), wet);
-    coveGlow.material.color.setRGB(0.35, 0.45, 0.4).multiplyScalar((1 - mood * 0.7) * (full ? 0.6 : 1)).lerp(new THREE.Color(0.15, 0.6, 0.6), wet);
+    const ck = 2.2;
+    if (cv) cv.color.setScalar(ck * (1 - mood * 0.7)).lerp(new THREE.Color(0.55, 0.95, 1).multiplyScalar(ck), wet);
+    coveGlow.material.color.setRGB(0.35, 0.45, 0.4).multiplyScalar((1 - mood * 0.7) * (full ? 0.6 : 1)).lerp(new THREE.Color(0.3, 0.55, 0.6), wet);
     o.onMood?.(mood, wet);
   }
 
   const st = id => G.props.get(id)?.state || 0;
   const api = {
     group: grp, props, lights: L, dust, sparks,
-    dim(k) { gain = k; },
+    place(p) { place = p; },
     onProp(pr, obj) { if (pr.id === 'door') hinge.rotation.y = -pr.state * 1.6; },
     onBreak(pr, obj, how) {
       if (pr.kind !== 'pane') return false;

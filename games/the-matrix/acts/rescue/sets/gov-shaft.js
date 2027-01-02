@@ -1,4 +1,5 @@
 // Lift car and hoistway. The car floor is y = 0; the ride climbs to y = 138.
+import { SHAFT_ENV } from '../looks.js';
 import { SHAFT as H, N, S, E, W } from '../layout.js';
 
 const C = H.car, m = (min, max, o = {}) => ({ min, max, mat: 'metal', ...o });
@@ -44,5 +45,5 @@ export default {
     landing: { kind: 'marker', pos: [0, H.landingY, H.z1], hidden3d: true, visible: false },
   },
   emitters: [{ fx: 'dust_motes', pos: [0, 6, 0], size: [3, 8, 3] }],
-  env: { interior: true, fog: { color: '#1a2422', density: 0.01 }, reverb: 'tunnel' },
+  env: SHAFT_ENV,
 };
