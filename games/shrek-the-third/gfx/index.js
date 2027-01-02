@@ -1,82 +1,470 @@
-// Renderer. PLACEHOLDER implementation of the contract; the gfx owner replaces it.
+// Renderer: physically based lighting, the shared material library, skies, water and post. See README.md.
 import * as THREE from '../vendor/three.module.min.js';
 import { clone as cloneSkinned } from '../vendor/addons/utils/SkeletonUtils.js';
-import { hash } from '../core/math.js';
+import { TIERS, LEVELS, pickTier, Governor } from './quality.js';
+import { resolveLook, applyEnv, blendLook, rgb, LOOK_DEFS } from './looks.js';
+import { G, Q, setShadeQuality, refreshAll, patch, MAX_LIGHTS } from './shade.js';
+import * as Mat from './materials.js';
+import { LIB, resolveId } from './library.js';
+import { cfg, texture, track, settled, trimTextures } from './tex.js';
+import { Sky } from './sky.js';
+import { Post, VOL_LIGHTS } from './post.js';
+import { createWater, createReflector, createVolume } from './water.js';
+import { analyse } from './shape.js';
+import { FOG, COMMON } from './glsl.js';
 
-export const TIERS = {
-  min: { scale: 0.5, maxPixels: 3e5, shadows: 0, texSize: 256, lights: 2, particles: 0.2, debris: 0.2, cloth: 0, crowd: 0.2, foliage: 0.1, post: 0, detail: 0 },
-  low: { scale: 0.7, maxPixels: 8e5, shadows: 1024, texSize: 512, lights: 4, particles: 0.4, debris: 0.4, cloth: 0, crowd: 0.4, foliage: 0.35, post: 1, detail: 1 },
-  medium: { scale: 0.85, maxPixels: 1.6e6, shadows: 2048, texSize: 1024, lights: 8, particles: 0.7, debris: 0.7, cloth: 1, crowd: 0.7, foliage: 0.65, post: 2, detail: 2 },
-  high: { scale: 1, maxPixels: 3.7e6, shadows: 2048, texSize: 1024, lights: 12, particles: 1, debris: 1, cloth: 1, crowd: 1, foliage: 1, post: 3, detail: 3 },
-  ultra: { scale: 1, maxPixels: 8.3e6, shadows: 4096, texSize: 2048, lights: 16, particles: 1.3, debris: 1.3, cloth: 1, crowd: 1.2, foliage: 1.3, post: 4, detail: 4 },
-};
-// [sky, sun colour, sun power, ambient, fog density, interior]
-const DAY = ['#8fc4ee', '#fff1d8', 3, 1.2, 0.002], NIGHT = ['#101a33', '#8fa8ff', 0.6, 0.5, 0.004], IN = ['#2a2018', '#ffd9a8', 0.8, 1.3, 0.004, 1];
-const LOOK = { morning: ['#f2c9a0', '#ffd2a0', 2.6, 1.1, 0.004], golden: ['#e8b070', '#ffb860', 3, 1, 0.003], dusk: ['#c87a6a', '#ff9060', 1.8, 0.8, 0.004], 'sea-dusk': ['#c87a6a', '#ff9060', 1.8, 0.8, 0.003], 'sea-dawn': ['#e8b8b0', '#ffc8a0', 2, 1, 0.003],
-  night: NIGHT, 'forest-night': NIGHT, 'swamp-night': NIGHT, campfire: ['#101a33', '#ff9a50', 0.8, 0.5, 0.006], 'stage-night': ['#101a33', '#ffe0b0', 1.5, 0.8, 0.002], overcast: ['#a8b0b8', '#e0e4e8', 1.2, 1.4, 0.005], storm: ['#50585f', '#b0c0d0', 0.8, 1, 0.01], occupied: ['#b08870', '#ffb080', 2, 0.9, 0.006],
-  swamp: ['#a8b890', '#fff0c0', 2.4, 1.1, 0.012], forest: ['#90b890', '#fff0c8', 2.6, 1.1, 0.008], nightmare: ['#401830', '#ff6080', 1.5, 0.8, 0.02], dream: ['#c8b0f0', '#ffe0ff', 2, 1.4, 0.01], memory: ['#e8d0a0', '#ffe0a0', 2.4, 1.3, 0.008], magic: ['#6040a0', '#c0a0ff', 2, 1.2, 0.01] };
-for (const k of ['palace', 'palace-night', 'candlelit', 'cottage', 'tavern', 'theatre', 'dungeon', 'catacomb', 'school']) LOOK[k] = IN;
-const COL = [[/grass|meadow|leaves|moss/, 0x5d8a3a], [/cobble|flag|stone|castle|rock|cliff|gravel/, 0x8d877c], [/marble|icing/, 0xd8d2c4], [/brick|roof_tile/, 0x9a4a38], [/plaster|stucco/, 0xd8c8a8], [/wood|timber|plank|deck|parquet|bark|shingle/, 0x7a5534], [/thatch|hay|sand|rope|wicker/, 0xc8a868], [/dirt|mud|forest/, 0x5a4030], [/slate/, 0x4a5060], [/gold|brass/, 0xd0a040], [/iron|steel|chain/, 0x70747a], [/copper/, 0xb06a40], [/velvet|carpet|brocade|tapestry/, 0x8a2030], [/linen|canvas|sail|parchment|wax/, 0xd8ccb0], [/water/, 0x2a6080], [/ginger/, 0xa0602a]];
+export { TIERS };
+export const LOOKS = Object.keys(LOOK_DEFS);
+
+const col = c => new THREE.Color().setRGB(...rgb(c));
+const v3 = (a, out = new THREE.Vector3()) => (a?.isVector3 ? out.copy(a) : a?.isObject3D ? a.getWorldPosition(out) : Array.isArray(a) ? out.set(a[0], a[1], a[2] ?? 0) : a?.pos ? v3(a.pos, out) : out.set(0, 0, 0));
+const smooth = t => t * t * (3 - 2 * t);
+
+// Flicker in roughly 1 ± amount, deterministic in t.
+export function flicker(t, seed, kind = 1) {
+  if (kind === 'pulse') return 0.75 + 0.25 * Math.sin(t * 3 + seed);
+  if (kind === 'magic') return 0.8 + 0.2 * Math.sin(t * 5 + seed) * Math.sin(t * 2.3 + seed * 2);
+  const k = typeof kind === 'number' ? Math.min(2.5, kind * 1.8) : kind === 'candle' ? 0.6 : kind === 'fire' ? 1.3 : 1;
+  const n = Math.sin(t * 11 + seed) * Math.sin(t * 7.3 + seed * 1.7) * 0.6 + Math.sin(t * 23 + seed * 3.1) * 0.25 + Math.sin(t * 2.1 + seed) * 0.3;
+  return 1 + n * 0.22 * k;
+}
 
 export async function createRenderer(canvas, o = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: o.tier !== 'min', preserveDrawingBuffer: !!o.capture, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 1500);
-  const sun = new THREE.DirectionalLight(0xffffff, 3), hemi = new THREE.HemisphereLight(0xcfe4ff, 0x4a4030, 1.2); scene.add(sun, sun.target, hemi);
-  const mats = new Map(), before = new Set(); let lights = new THREE.Group(), w = 1, h = 1, env = {}; scene.add(lights);
-  const pick = t => (TIERS[t] ? t : matchMedia('(pointer: coarse)').matches ? 'medium' : 'high');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, preserveDrawingBuffer: !!o.capture, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.autoClear = false; renderer.info.autoReset = false; renderer.setPixelRatio(1);
+  const gl = renderer.getContext();
+  let gpu = ''; try { const e = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { /* hidden */ }
+  const handheld = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const autoTier = pickTier(gpu, handheld, navigator.deviceMemory || 8, navigator.hardwareConcurrency || 8);
+  const floatOK = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+  cfg.assets = o.assets || null;
+
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 2500);
+  const sun = new THREE.DirectionalLight(0xffffff, 3); sun.name = 'gfx:sun'; scene.add(sun, sun.target);
+  const sky = new Sky(renderer); scene.add(sky.group);
+  const home = new THREE.Group(); home.name = 'gfx:set'; scene.add(home);
+  const setHooks = new Set(), before = new Set(), lights = new Set(), things = new Set(), flashes = [], tierHooks = new Set();
+  const gov = new Governor();
+  let post, w = 1, h = 1, env = {}, cur = null, from = null, to = null, blendT = 1, blendDur = 0, auto = false, lastNow = 0, frameN = 0;
+  let stats = { calls: 0, tris: 0 }, groundY = 0, bolt = 0;
+  const focus = new THREE.Vector3(), tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), shadowM = new THREE.Matrix4(), shadowInv = new THREE.Matrix4();
+  const active = [];
+
+  await Promise.all([track(texture('assets/gfx/tex/noise.webp', { keep: true, cap: 256 }).then(t => { G.tNoise.value = t; })), track(texture('assets/gfx/tex/wear.webp', { keep: true, cap: 512 }).then(t => { G.tWear.value = t; })), track(sky.ready)]);
+
+  // ------------------------------------------------------------ looks
+  const ambOf = L => { const k = L.ambient * (0.5 + 0.2 * L.interior); return [L.amb.map(v => v * k), L.ambGround.map(v => v * k)]; };
+  function apply(L) {
+    cur = L; R.look = Object.assign(R.look && R.look.id === L.id ? R.look : {}, L, { env: R.lookEnv });
+    R.sunDir.set(...L.dir).normalize();
+    // keep shadow-casting light a little above the horizon
+    const sd = lightDir.copy(R.sunDir); if (sd.y < 0.12) { sd.y = 0.12; sd.normalize(); }
+    G.uSunD.value.copy(sd);
+    sun.color.setRGB(...L.sun); sun.intensity = L.power; sunBase = L.power;
+    G.uSunC.value.setRGB(...L.sun).multiplyScalar(L.power);
+    sun.castShadow = R.q.shadows > 0; sun.shadow.intensity = L.power > 0.02 ? L.shadow : 0;
+    const [amb, gnd] = ambOf(L);
+    // part of the ambient comes from the probe, the rest from an analytic hemisphere
+    const share = 0.55;
+    G.uEnvK.value.set(1, groundY, L.cloudShadow * (L.interior ? 0 : 1), L.windows);
+    G.uAmb.value.setRGB(...amb).multiplyScalar(Math.PI * (1 - share) * 1.6);
+    G.uAmbG.value.setRGB(...gnd).multiplyScalar(Math.PI * (1 - share) * 1.6);
+    scene.environmentIntensity = share;
+    const sunOnGround = Math.max(0.15, sd.y) * Math.min(L.power, 3.5);
+    G.uBounce.value.setRGB(...L.ambGround).multiply(tmpC.setRGB(...L.sun)).multiplyScalar(sunOnGround * L.bounce * 1.6);
+    const ex = 1 / Math.sqrt(L.exposure);
+    G.uRimC.value.setRGB(...L.rim).multiplyScalar(L.rimK * 0.55 * ex);
+    G.uFill.value.setRGB(L.sun[0] * 0.5 + 0.5, L.sun[1] * 0.5 + 0.5, L.sun[2] * 0.5 + 0.5).lerp(tmpC.setRGB(...L.amb).multiplyScalar(1 / Math.max(0.2, ...L.amb)), 0.35).multiplyScalar(L.fill * 0.55 * ex);
+    G.uFogC.value.setRGB(...L.fog).multiplyScalar(L.flat ? 1 : L.interior > 0.5 ? 1 : L.skyK * 0.95);
+    G.uFogS.value.setRGB(...L.glow).multiplyScalar(L.fogSun * 0.4 * Math.min(1, L.power / 2.5));
+    G.uFogP.value.set(L.fogD, Math.max(1e-4, L.fogFall), L.fogY + groundY, L.fogMax); G.uFogStart.value = L.fogStart;
+    G.uAge.value.set(L.age, L.moss, L.dust, L.soot); G.uWet.value = L.interior > 0.5 && !R.lookEnv?.wet ? L.wet * 0.5 : L.wet;
+    G.uWind.value.set(L.windDir[0], L.windDir[1], L.wind, 0); G.uLeaf.value.setRGB(...L.leaf); G.uAutumn.value = L.autumn || 0;
+    R.wind = G.uWind.value; R.exposure = L.exposure;
+    sky.apply(L);
+    const g = post.g;
+    g.uBloom.value = L.bloom; g.uLook.value.set(L.sat, L.con, L.vig, L.grain);
+    g.uShade.value.set(...L.shade); g.uHigh.value.set(...L.high); g.uLift.value.set(...L.lift); g.uGain.value.set(...L.gain);
+    post.ao.uniforms.uK.value = L.ao; post.gi.uniforms.uGain.value = 0.9 * L.gi;
+    const far = L.far || 2500, near = L.near || 0.1;
+    if (camera.far !== far || camera.near !== near) { camera.far = far; camera.near = near; camera.updateProjectionMatrix(); }
+  }
+  const lightDir = new THREE.Vector3(0, 1, 0), tmpC = new THREE.Color(); let sunBase = 1, probeKey = '';
+  function bakeProbe(L) {
+    const key = [L.id, L.probe, L.ambient, L.amb, L.ambGround, L.dir.map(v => v.toFixed(2)), L.zenith, L.backdrop].join('|');
+    if (key === probeKey && scene.environment) return Promise.resolve();
+    probeKey = key; const [amb, gnd] = ambOf(L);
+    return track(sky.capture(L, amb.map(v => v * 1.6), gnd.map(v => v * 1.6)).then(t => { if (t) scene.environment = t; }));
+  }
+
+  // ------------------------------------------------------------ lights
+  function addLight(d = {}) {
+    const spot = d.type === 'spot' || d.type === 'spotlight' || (!d.type && !!(d.target || d.to) && d.angle !== undefined);
+    const L = {
+      isLight: true, isSpotLight: spot, isPointLight: !spot, type: spot ? 'SpotLight' : 'PointLight',
+      position: v3(d.pos || d.position || [0, 3, 0]), color: col(d.color || '#ffc890'), intensity: d.intensity ?? (spot ? 20 : 15), distance: d.range ?? d.distance ?? (spot ? 15 : 12),
+      angle: d.angle ?? 0.6, penumbra: d.penumbra ?? 0.5, decay: d.decay ?? 2, flicker: d.flicker ?? (d.fire ? 'fire' : 0), visible: true, priority: d.priority || 0, glow: d.glow ?? 1, follow: d.follow || d.attach || null, offset: d.offset ? v3(d.offset) : null,
+      seed: lights.size * 1.37 + (d.pos?.[0] || 0), userData: {}, target: { position: v3(d.target || d.to || [0, 0, 0]) }, beam: null, fixed: !!d.fixed,
+      get range() { return L.distance; }, set range(v) { L.distance = v; },
+      set(p = {}) {
+        if (p.pos || p.position) v3(p.pos || p.position, L.position); if (p.color !== undefined) L.color.copy(col(p.color));
+        if (p.target || p.to) v3(p.target || p.to, L.target.position);
+        for (const k of ['intensity', 'angle', 'penumbra', 'decay', 'flicker', 'visible', 'priority', 'glow', 'follow']) if (p[k] !== undefined) L[k] = p[k];
+        if (p.range ?? p.distance) L.distance = p.range ?? p.distance;
+        syncBeam(); return L;
+      },
+      remove() { lights.delete(L); L.beam?.remove(); L.beam = null; return L; }, removeFromParent() { return L.remove(); },
+    };
+    const syncBeam = () => { if (L.beam) { L.beam.object.position.copy(L.position); L.beam.set({ to: L.target.position.toArray(), color: L.color, visible: L.visible && L.intensity > 0 }); } };
+    L.syncBeam = syncBeam;
+    if (spot && (d.beam ?? d.volumetric ?? false)) L.beam = own(createVolume(R, { type: 'spot', pos: L.position.toArray(), to: L.target.position.toArray(), angle: L.angle * 0.8, color: L.color, intensity: typeof d.beam === 'number' ? d.beam : 0.8 }, home));
+    if (d.parent?.isObject3D && !L.follow) { L.follow = d.parent; L.offset = L.position.clone(); }
+    lights.add(L); return L;
+  }
+  const own = t => { things.add(t); return t; };
+
+  function updateLights(dt, t) {
+    const max = Math.min(R.q.lights, MAX_LIGHTS); active.length = 0;
+    for (let i = flashes.length - 1; i >= 0; i--) { const f = flashes[i]; f.t += dt; if (f.t >= f.life) flashes.splice(i, 1); else active.push(f); }
+    const gain = 1 + ((cur?.lamps ?? 1) - 1) * 0.5;
+    for (const L of lights) {
+      if (L.follow) { v3(L.follow, L.position); if (L.offset) L.position.add(L.offset); }
+      if (L.beam && (L.follow || L.beam.moved !== L.position.x + L.target.position.x + L.target.position.z)) { L.beam.moved = L.position.x + L.target.position.x + L.target.position.z; L.syncBeam(); }
+      if (!L.visible || L.intensity <= 0) continue;
+      const d = L.position.distanceTo(focus) - L.distance * 0.5;
+      if (d > 70) continue;
+      L.score = d - L.priority * 20 - (L.isSpotLight ? 10 : 0) - (L.was ? 2 : 0);
+      L.k = (L.flicker ? flicker(t, L.seed, L.flicker) : 1) * (L.fixed ? 1 : gain);
+      active.push(L);
+    }
+    active.sort((a, b) => a.score - b.score);
+    for (const L of lights) L.was = false;
+    const n = Math.min(max, active.length);
+    for (let i = 0; i < n; i++) {
+      const L = active[i]; L.was = true;
+      let k = L.flash ? (1 - L.t / L.life) ** 1.5 : L.k;
+      // fade the last slot out as the next candidate approaches, to hide popping
+      if (!L.flash && active.length > max && i >= max - 2) k *= Math.min(1, Math.max(0, (active[max].score - L.score) / 4));
+      const I = L.intensity * k;
+      G.uLP.value[i].set(L.position.x, L.position.y, L.position.z, L.distance);
+      G.uLC.value[i].set(L.color.r * I, L.color.g * I, L.color.b * I, L.decay);
+      if (L.isSpotLight) { tmp.subVectors(L.target.position, L.position).normalize(); G.uLD.value[i].set(tmp.x, tmp.y, tmp.z, Math.cos(Math.min(1.5, L.angle))); } else G.uLD.value[i].set(0, -1, 0, -2);
+    }
+    G.uLN.value = n; active.length = n;
+  }
+
+  // ------------------------------------------------------------ geometry and adoption
+  const prepared = new WeakMap();
+  function prepare(mesh) {
+    const g = mesh.geometry, m = mesh.material;
+    if (!g?.attributes?.position || g.attributes.s3s || mesh.isSkinnedMesh || !m?.userData?.lib) return;
+    const L = LIB[m.userData.lib]; if (!L || Q.lite) return;
+    if (!(m.userData.relief >= 0.015 || L.w > 0)) return;
+    // glTF quantisation and scaled nodes: analyse in metres
+    mesh.updateWorldMatrix(true, false); const s = mesh.getWorldScale(tmp).x;
+    if (g.attributes.position.count > 80000) return;
+    let key = prepared.get(g);
+    if (key && Math.abs(key - s) / s > 0.05) return;
+    prepared.set(g, s);
+    const P = g.attributes.position, N = g.attributes.normal, n = P.count, pos = new Float32Array(n * 3), nrm = N ? new Float32Array(n * 3) : null;
+    for (let i = 0; i < n; i++) { pos[i * 3] = P.getX(i) * s; pos[i * 3 + 1] = P.getY(i) * s; pos[i * 3 + 2] = P.getZ(i) * s; if (N) { nrm[i * 3] = N.getX(i); nrm[i * 3 + 1] = N.getY(i); nrm[i * 3 + 2] = N.getZ(i); } }
+    const wy = mesh.matrixWorld.elements[13], upright = Math.abs(mesh.matrixWorld.elements[5] / s - 1) < 0.01;
+    const r = analyse(pos, nrm, g.index ? g.index.array : null, { floorY: upright && !mesh.isInstancedMesh ? groundY - wy : undefined });
+    if (!r) return;
+    g.setAttribute('s3e', new THREE.BufferAttribute(r.e, 4)); g.setAttribute('s3s', new THREE.BufferAttribute(r.s, 4));
+  }
+  function fixUV(mesh) {
+    // quantized glTF UVs carry their scale in the texture transform
+    const m = mesh.material, g = mesh.geometry, t = m?.map || m?.normalMap || m?.emissiveMap || m?.aoMap;
+    if (!t || !g.attributes.uv || g.userData.s3uv) return false;
+    t.updateMatrix(); const e = t.matrix.elements;
+    if (Math.abs(e[0] - 1) < 1e-6 && Math.abs(e[4] - 1) < 1e-6 && !e[6] && !e[7]) return false;
+    const A = g.attributes.uv, out = new Float32Array(A.count * 2), v = new THREE.Vector2();
+    for (let i = 0; i < A.count; i++) { v.set(A.getX(i), A.getY(i)).applyMatrix3(t.matrix); out[i * 2] = v.x; out[i * 2 + 1] = v.y; }
+    g.setAttribute('uv', new THREE.BufferAttribute(out, 2)); g.userData.s3uv = true; return true;
+  }
+  function adopt(root, kind) {
+    root.traverse(n => {
+      if (!n.isMesh || n.userData.s3skip) return;
+      const one = m => { if (!m?.isMeshStandardMaterial) return; if (!m.userData.s3 && !m.userData.noShade) Mat.shade(m, kind && !m.userData.kind ? { kind } : {}); if (kind) Mat.asCharacter(m); };
+      if (Array.isArray(n.material)) n.material.forEach(one); else { one(n.material); if (!kind) prepare(n); }
+    });
+  }
+
+  // ------------------------------------------------------------ the renderer object
   const R = {
     THREE, renderer, scene, camera, assets: o.assets, settings: o.settings || {}, capture: !!o.capture, tier: 'high', q: {}, exposure: 1, time: 0,
-    setTier(t) { R.tier = pick(t); R.q = { ...TIERS[R.tier], tier: R.tier, handheld: matchMedia('(pointer: coarse)').matches }; sun.castShadow = R.q.shadows > 0; if (R.q.shadows) { sun.shadow.mapSize.set(R.q.shadows, R.q.shadows); sun.shadow.map?.dispose(); sun.shadow.map = null; } R.resize(w, h); },
-    resize(W, H) { w = W; h = H; const k = Math.min((devicePixelRatio || 1) * R.q.scale, Math.sqrt(R.q.maxPixels / (W * H))); renderer.setPixelRatio(k); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); },
-    async loadMaterials() {},
-    // Shared PBR material. o: {tint, rough, metal, scale, wear, grime, wet, moss, pom, sss, emit, emitK, double, opacity}
-    material(id, p = {}) {
-      const key = id + JSON.stringify(p); if (mats.has(key) && !p.unique) return mats.get(key);
-      const c = p.tint ?? p.color ?? COL.find(([r]) => r.test(id))?.[1] ?? new THREE.Color().setHSL((hash(id) % 100) / 100, 0.2, 0.45);
-      const metal = /iron|steel|gold|brass|copper|chain|mirror/.test(id);
-      const m = new THREE.MeshStandardMaterial({ color: c, roughness: p.rough ?? (metal ? 0.35 : /water|glass/.test(id) ? 0.1 : 0.8), metalness: p.metal ?? (metal ? 1 : 0), side: p.double ? THREE.DoubleSide : THREE.FrontSide });
-      if (p.emit || id === 'emissive') { m.emissive.set(p.emit || c); m.emissiveIntensity = p.emitK ?? 2; }
-      if (p.opacity !== undefined || /glass/.test(id)) { m.transparent = true; m.opacity = p.opacity ?? 0.3; }
-      m.name = id; m.userData.lib = id; if (!p.unique) mats.set(key, m); return m;
+    floatOK, sun, sunDir: new THREE.Vector3(0.5, 0.8, 0.35).normalize(), uniforms: G, look: null, lookEnv: {}, def: null, gpu, wind: G.uWind.value,
+    handlesFade: true,
+
+    setTier(t) {
+      auto = !TIERS[t];
+      const tier = auto ? autoTier : t, first = !post;
+      if (!first && tier === R.tier) return;
+      R.tier = tier; R.q = { ...TIERS[tier], tier, handheld, auto };
+      const q = R.q;
+      cfg.cap = q.texSize; cfg.aniso = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy());
+      setShadeQuality(q); Mat.setupKit(q); if (!first) { Mat.touchAll(); refreshAll(); }
+      post?.dispose(); post = new Post(renderer, q, floatOK); R.post = post;
+      sky.setQuality(q);
+      renderer.shadowMap.enabled = q.shadows > 0; sun.castShadow = q.shadows > 0;
+      if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+      sun.shadow.mapSize.set(q.shadows || 512, q.shadows || 512);
+      gov.reset();
+      if (cur) apply(cur);
+      R.resize(w, h);
+      for (const f of tierHooks) f(q);
     },
-    // Runs a custom MeshStandardMaterial/MeshPhysicalMaterial through the shared shading (bounce, rim, fog, wear, sss, pom).
-    // p: {kind:'stone'|'wood'|'metal'|'cloth'|'skin'|'fur'|'foliage'|'ground'|'food'|'hair', sss, rim, wear, grime, moss, wet, pom, wind}
-    shade(mat, p = {}) { return mat; },
+    // onSet((phase, def, root) => ...) hears 'built' and 'clear'.
+    onSet(f) { setHooks.add(f); return () => setHooks.delete(f); },
+    onTier(f) { tierHooks.add(f); return () => tierHooks.delete(f); },
+    resize(W, H) {
+      w = Math.max(1, W); h = Math.max(1, H);
+      let k = Math.min((devicePixelRatio || 1) * R.q.scale, Math.sqrt(R.q.maxPixels / (w * h)));
+      if (R.capture) k = Math.min(R.q.scale < 1 && R.tier === 'min' ? R.q.scale : Math.max(1, Math.min(R.q.scale, 1.15)) * (devicePixelRatio || 1), Math.sqrt(Math.max(R.q.maxPixels, R.tier === 'min' ? 0 : w * h) / (w * h)));
+      else k *= gov.scale;
+      const pw = Math.max(16, Math.round(w * k)), ph = Math.max(16, Math.round(h * k));
+      renderer.setSize(pw, ph, false); post.setSize(pw, ph); R.size = [pw, ph];
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+    },
+
+    loadMaterials: ids => Mat.loadMaterials(ids || []),
+    material: (id, p) => Mat.material(id, p),
+    hasMaterial: id => !!resolveId(id),
+    materials: Object.keys(LIB),
+    shade: (mat, p) => Mat.shade(mat, p),
+    // Lower-level hook for custom surfaces (used by world/ and fx/).
+    patch, glsl: { FOG, COMMON },
+    fogUniforms: () => ({ uFogC: G.uFogC, uFogS: G.uFogS, uSunD: G.uSunD, uFogP: G.uFogP, uFogStart: G.uFogStart }),
+    kit: { material: o2 => Mat.kitMaterial(o2), index: Mat.kitIndex, use: Mat.kitUse, ids: Mat.KIT_IDS, depth: () => Mat.kitDepthMaterial() },
+    maps: id => Mat.materialMaps(id),
+    texture: (path, p) => texture(path, p),
+    track, ready: () => settled(),
+    prepare: obj => { adopt(obj); return obj; },
+
     async loadModel(path, p = {}) {
-      const g = await o.assets.gltf(path), root = cloneSkinned(g.scene);
-      root.traverse(n => { if (!n.isMesh) return; if (n.name.startsWith('col_')) { n.visible = false; return; } n.castShadow = p.shadow !== false && !n.userData.noshadow; n.receiveShadow = true; const sw = m => (m.name.startsWith('lib_') ? R.material(m.name.slice(4).split(/__|\./)[0], m.userData || {}) : m); n.material = Array.isArray(n.material) ? n.material.map(sw) : sw(n.material); });
-      root.userData.animations = g.animations; return root;
+      const g = await o.assets.gltf(path), root = cloneSkinned(g.scene), used = new Set();
+      root.traverse(n => {
+        if (n.name.startsWith('col_') && !n.isMesh) { n.visible = false; return; }
+        if (!n.isMesh) return;
+        if (n.name.startsWith('col_') || n.parent?.name?.startsWith('col_')) { n.visible = false; return; }
+        n.castShadow = p.shadow !== false && !n.userData.noshadow && !n.parent?.userData?.noshadow; n.receiveShadow = !n.userData.noreceive;
+        const sw = m => {
+          if (!m) return m;
+          if (m.name.startsWith('lib_')) {
+            const id = m.name.slice(4).split(/__|\./)[0], opts = { ...(m.userData || {}), ...(p.materials?.[m.name] || p.materials?.[id] || {}) };
+            fixUV(n);
+            if (m.side === THREE.DoubleSide && opts.double === undefined) opts.double = true;
+            if (p.tint && opts.tintable) opts.tint = p.tint;
+            used.add(id);
+            const out = R.material(id, opts);
+            if (n.geometry.attributes.color && opts.vcol !== false && opts.vcol !== 0) return R.material(id, { ...opts, vcol: true });
+            return out;
+          }
+          return Mat.shade(m, { ...(p.shade || {}), ...(m.userData || {}) });
+        };
+        n.material = Array.isArray(n.material) ? n.material.map(sw) : sw(n.material);
+      });
+      // glTF stores v downward; the library expects +v up the wall
+      root.traverse(n => { if (n.isMesh && n.material?.userData?.lib && !n.geometry.userData.s3flip && n.geometry.attributes.uv) flipV(n.geometry); });
+      root.userData.animations = g.animations;
+      if (p.prepare !== false) adopt(root);
+      await Mat.loadMaterials([...used]);
+      return root;
     },
-    beginSet(def) { env = def.env || {}; R.def = def; },
-    async endSet() {},
-    clearSet(root) { root?.removeFromParent(); lights.clear(); },
-    setLook(id, over = {}) {
-      const e = { ...env, ...over }, [sky, sc, si, amb, fog] = LOOK[id] || DAY, bg = new THREE.Color(typeof e.sky === 'string' && e.sky[0] === '#' ? e.sky : sky);
-      scene.background = bg; scene.fog = new THREE.FogExp2(e.fog?.color || bg, typeof e.fog === 'number' ? e.fog : e.fog === false ? 0 : e.fog?.density ?? fog);
-      sun.color.set(e.sun?.color || sc); sun.intensity = e.sun === false ? 0 : e.sun?.intensity ?? si; R.sunDir = new THREE.Vector3(...(e.sun?.dir || [0.5, 0.8, 0.35])).normalize(); hemi.intensity = typeof e.ambient === 'number' ? e.ambient : e.ambient?.intensity ?? amb;
-      R.look = { id, ...e };
+
+    beginSet(def, variant) {
+      env = def?.env || {}; R.def = def; R.variant = variant; R.building = true; R.game = null;
+      groundY = typeof def?.floor === 'number' ? def.floor : def?.terrain ? (def.terrain(def.marks?.start?.[0] || 0, def.marks?.start?.[def.marks.start.length > 2 ? 2 : 1] || 0) ?? 0) : 0;
+      if (env.groundY !== undefined) groundY = env.groundY;
+      for (const l of env.lights || []) addLight(l);
+      for (const v of env.volumes || []) R.addVolume(v);
     },
-    addLight(d) { const l = d.type === 'spot' ? new THREE.SpotLight(d.color || '#ffd9a0', d.intensity ?? 20, d.range ?? 15, d.angle ?? 0.6, 0.5) : new THREE.PointLight(d.color || '#ffd9a0', d.intensity ?? 15, d.range ?? 12); l.position.fromArray(d.pos || [0, 3, 0]); if (l.target) { l.target.position.fromArray(d.target || [0, 0, 0]); lights.add(l.target); } if (lights.children.length < R.q.lights) lights.add(l); l.remove = () => { l.removeFromParent(); return l; }; return l; },
-    flashLight() {},
-    addVolume() { return { remove() {}, set() {}, intensity: 1 }; },
-    // Water surface. {kind:'sea'|'pond'|'swamp'|'river'|'fountain', y, size, pos, waves, color}
-    addWater(d = {}) { const s = d.size || [2000, 2000], m = new THREE.Mesh(new THREE.PlaneGeometry(s[0], s[1]), new THREE.MeshStandardMaterial({ color: d.color || (d.kind === 'swamp' ? '#3a4a20' : '#1f5a78'), roughness: 0.15 })); m.rotation.x = -Math.PI / 2; m.position.set(d.pos?.[0] || 0, d.y ?? d.pos?.[1] ?? 0, d.pos?.[2] || 0); (d.parent || lights).add(m); return { object: m, heightAt: () => m.position.y, remove: () => m.removeFromParent(), set() {} }; },
-    addReflector() { return { remove() {} }; },
+    async endSet(def, root) {
+      R.building = false; for (const f of setHooks) f('built', def, root);
+      if (root) { root.updateMatrixWorld(true); adopt(root); }
+      await settled();
+      if (to) await bakeProbe(to);
+      await settled();
+      if (!R.capture && R.q.detail > 0 && renderer.compileAsync) { try { await Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 4000))]); } catch { /* compiled on first draw instead */ } }
+      gov.grace = Math.max(gov.grace, 1.5);
+    },
+    clearSet(root) {
+      R.building = false; for (const f of setHooks) f('clear', R.def, root);
+      root?.removeFromParent();
+      for (const L of [...lights]) L.remove();
+      for (const t of [...things]) t.remove();
+      things.clear(); home.clear(); flashes.length = 0;
+      G.uSee.value.w = 0; G.uPush.value.w = 0;
+    },
+    _drop(t) { things.delete(t); },
+
+    setLook(id, over = {}, dur = 0) {
+      if (id && typeof id === 'object') { dur = typeof over === 'number' ? over : 0; over = id; id = to?.id || 'neutral'; }
+      over = over || {};
+      const L = resolveLook(id, env); if (Object.keys(over).length) applyEnv(L, over);
+      R.lookEnv = { ...env, ...over }; R.lookId = id;
+      const instant = !(dur > 0) || !cur;
+      if (!instant && to && to.id === L.id && JSON.stringify(to) === JSON.stringify(L)) return;
+      from = cur; to = L;
+      if (instant) { blendT = 1; blendDur = 0; R.look = null; apply(L); } else { blendT = 0; blendDur = dur; R.look = null; }
+      return bakeProbe(L);
+    },
+
+    addLight,
+    // flashLight(pos, color, intensity, range, life) or flashLight({pos, color, intensity, range, life|dur})
+    flashLight(pos, color = '#ffd9a0', intensity = 30, range = 14, life = 0.25) {
+      if (pos && !Array.isArray(pos) && !pos.isVector3 && !pos.isObject3D) ({ pos, color = '#ffd9a0', intensity = 30, range = 14, life = pos.dur ?? 0.25 } = pos);
+      const k = 0.35 + 0.65 * (R.settings.flash ?? 1);
+      if (flashes.length >= 4) flashes.shift();
+      const f = { flash: true, position: v3(pos), color: col(color), intensity: intensity * k, distance: range, decay: 2, t: 0, life: Math.max(0.02, life), score: -1e3, glow: 1 };
+      flashes.push(f); return f;
+    },
+    addVolume: (d = {}) => own(createVolume(R, { ...d }, home)),
+    addWater: (d = {}) => own(createWater(R, d, home)),
+    addReflector: (d = {}) => own(createReflector(R, d, home)),
+    // Height of the first water surface under (x, z), or null.
+    waterAt(x, z) { for (const t of things) if (t.heightAt && t.object.visible) { const c = t.uniforms.uC.value; if (!t.object.frustumCulled || (Math.abs(x - c.x) <= c.z && Math.abs(z - c.y) <= c.w)) return t.heightAt(x, z); } return null; },
     onBeforeRender(fn) { before.add(fn); return () => before.delete(fn); },
-    render(f) {
-      R.time = f.time; const c = f.g?.player?.pos || f.g?.cam.look || [0, 0, 0];
-      sun.target.position.set(c[0], c[1], c[2]); sun.position.copy(sun.target.position).addScaledVector(R.sunDir || new THREE.Vector3(0, 1, 0), 40);
+    get lights() { return [...lights]; },
+
+    render(f = {}) {
+      const dt = f.dt ?? 0.016, rdt = f.rdt ?? dt;
+      R.time = f.time ?? R.time + dt; G.uTime.value = R.time; frameN++;
+      // dynamic resolution
+      if (!R.capture) {
+        const now = performance.now(), el = (now - lastNow) / 1000; lastNow = now;
+        if (R.tier !== 'min' || auto) { const a = gov.sample(el); if (a === 'resize') R.resize(w, h); else if (a === 'lower' && auto) { const i = LEVELS.indexOf(R.tier); if (i > 1) { R.setTier(LEVELS[i - 1]); auto = true; R.q.auto = true; } } }
+      }
+      if (blendT < 1 && to) { blendT = Math.min(1, blendT + (R.capture ? Math.max(dt, sinceLook(f)) : dt) / blendDur); apply(blendT < 1 ? blendLook(from, to, smooth(blendT)) : to); }
+      lastT = R.time;
+      const L = cur; camera.updateMatrixWorld();
+
+      // where the action is
+      const g = f.g, pl = g?.player; if (g) { R.game = g; R.figs = f.figs; }
+      camera.getWorldDirection(fwd);
+      if (g?.cam) { const c = g.cam; if (pl && c.mode === 'follow') focus.fromArray(pl.pos); else { focus.fromArray(c.look); if (focus.distanceTo(camera.position) > 40) focus.copy(camera.position).addScaledVector(fwd, 20); } }
+      else focus.copy(camera.position).addScaledVector(fwd, 8);
+      if (pl && pl.visible !== false) { G.uPush.value.set(pl.pos[0], pl.pos[1], pl.pos[2], 1.1 + (pl.radius || 0.4)); const see = g.cam?.mode === 'follow' && !g.cine; G.uSee.value.set(pl.pos[0], pl.pos[1] + (pl.height || 1.8) * 0.6, pl.pos[2], see ? 1 : 0); }
+      else { G.uPush.value.w = 0; G.uSee.value.w = 0; }
+
+      // lightning
+      bolt = 0;
+      if (L.lightning > 0) {
+        const per = 7, i = Math.floor(R.time / per), ph = R.time - i * per, hsh = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1, t0 = 1 + hsh * 4, x = ph - t0;
+        if (hsh < 0.75 * L.lightning && x > 0 && x < 0.6) bolt = (Math.exp(-x * 14) + (x > 0.18 ? Math.exp(-(x - 0.18) * 9) * 0.7 : 0)) * (R.settings.flash ?? 1);
+      }
+      bolt = Math.max(bolt, R.lightning || 0);
+      sky.u.uFlash.value = bolt * 1.5; sun.intensity = sunBase + bolt * 2.5;
+      sky.update(dt);
+
+      // adopt late arrivals now and then
+      if (f.figs && (frameN % 20 === 1 || f.cut)) for (const e of f.figs.values()) { const r = e.fig?.root; if (r && (!r.userData.s3seen || frameN - r.userData.s3seen > 120)) { r.userData.s3seen = frameN; adopt(r, 'character'); r.traverse(n => { if (n.isMesh && !n.userData.s3r) { n.userData.s3r = 1; n.receiveShadow = true; } }); } }
+      if (frameN % 30 === 5 || (f.cut && frameN > 1)) for (const c of scene.children) if (c !== sky.group && c !== home) adoptLoose(c);
+
+      fitShadow(L);
+      updateLights(dt, R.time);
+      for (const t of things) t.update?.(L);
       for (const fn of before) fn(renderer, scene, camera);
-      renderer.toneMappingExposure = 2 ** (f.post?.exposure || 0);
+
+      renderer.info.reset();
+      drawMirrors();
+      renderer.setRenderTarget(post.scene); renderer.setClearColor(0x000000, 1); renderer.clear(true, true, false);
       renderer.render(scene, camera);
+      stats = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
+      feed(L, f);
+      post.render(camera, pf);
     },
-    // The placeholder leaves fades to the shell's veil.
-    handlesFade: false,
-    stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tier: R.tier }),
-    trim() { o.assets?.trim(1); },
+    stats: () => ({ calls: stats.calls, tris: stats.tris, tier: R.tier, size: R.size, scale: gov.scale, lights: G.uLN.value, programs: renderer.info.programs?.length, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }),
+    trim() { o.assets?.trim(1); trimTextures(1); Mat.kitTrim(); },
   };
-  const sc = sun.shadow.camera; sc.left = sc.bottom = -25; sc.right = sc.top = 25; sc.far = 100; sun.shadow.bias = -0.0005;
+  let lastT = 0; const sinceLook = f => { const d = (f.time ?? 0) - lastT; return d > 0 && d < 600 ? d : 0; };
+
+  function adoptLoose(c) {
+    if (c.userData.s3skip) return;
+    c.traverse(n => { if (n.isMesh && !n.userData.s3skip) { const m = n.material; if (m && !Array.isArray(m) && m.isMeshStandardMaterial && !m.userData.s3 && !m.userData.noShade) Mat.shade(m, {}); else if (Array.isArray(m)) for (const x of m) if (x?.isMeshStandardMaterial && !x.userData.s3 && !x.userData.noShade) Mat.shade(x, {}); } });
+  }
+
+  function fitShadow(L) {
+    let r = L.shadowR || R.q.shadowR * 1.25;
+    const b = R.def?.bounds;
+    if (!L.shadowR && b && L.interior > 0.5) r = Math.max(8, Math.min(r, Math.hypot(b[3] - b[0], b[5] - b[2]) / 2));
+    const sc = sun.shadow.camera;
+    if (sun.castShadow) {
+      if (sc.right !== r) { sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.near = 1; sc.far = r * 2 + 160; sc.updateProjectionMatrix(); sun.shadow.bias = -0.0004; sun.shadow.normalBias = (r * 2 / R.q.shadows) * 2.5; sun.shadow.radius = 2; }
+      tmp.copy(focus); fwd.y = 0; if (fwd.lengthSq() > 1e-4) tmp.addScaledVector(fwd.normalize(), r * 0.35);
+      // snap in light space so edges hold still
+      shadowM.lookAt(lightDir, ORIGIN, Math.abs(lightDir.y) > 0.99 ? ZAX : YAX); shadowInv.copy(shadowM).invert();
+      const tx = (r * 2) / R.q.shadows; tmp.applyMatrix4(shadowInv); tmp.x = Math.round(tmp.x / tx) * tx; tmp.y = Math.round(tmp.y / tx) * tx; tmp.applyMatrix4(shadowM);
+      sun.target.position.copy(tmp); sun.position.copy(tmp).addScaledVector(lightDir, r + 80);
+    } else { sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(lightDir, 50); }
+    sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
+  }
+
+  let mirrorI = 0;
+  function drawMirrors() {
+    const list = []; for (const t of things) if (t.mirror && t.object.visible && t.object.parent) list.push(t);
+    if (!list.length) return;
+    const hide = list.map(t => t.hide || t.object);
+    // one or two mirrors a frame, nearest first
+    for (const t of list) { if (t.frame) t.frame(); t.d = t.frame ? t.p.distanceTo(camera.position) : Math.abs(camera.position.y - t.object.position.y) + (t.object.frustumCulled ? t.object.position.distanceTo(camera.position) * 0.5 : 5); }
+    list.sort((a, b) => a.d - b.d);
+    const budget = R.capture ? 4 : R.q.detail >= 4 ? 2 : 1;
+    list.forEach((t, i) => {
+      const on = i < budget + (R.capture ? 0 : 1) && t.d < 80;
+      const draw = on && (R.capture || i === mirrorI % Math.min(list.length, budget + 1) || budget > 1 && i < budget);
+      if (draw) {
+        const ok = t.frame ? t.mirror.render(t.p, t.n, hide) : t.mirror.render(tmp.set(camera.position.x, t.object.getWorldPosition(tmp).y, camera.position.z), YAX, hide);
+        t.ok = ok;
+      }
+      const live = on && t.ok;
+      if (t.uniforms) t.uniforms.uRefl.value = live ? (t.kind === 'sea' ? 0.8 : 1) : 0; else if (t.hide !== t.object) t.hide.visible = !!live;
+    });
+    mirrorI++;
+  }
+
+  const pf = { focus: 6, aperture: 0, rays: [0, 0, 0] };
+  function feed(L, f) {
+    const g = post.g, P = f.post || {}, S = R.settings, mo = S.motion ?? 1;
+    const lit = sun.castShadow && sun.shadow.intensity > 0 && sunBase > 0.05;
+    g.uExp.value = L.exposure * 2 ** (P.exposure || 0) * (1 + bolt * 0.3);
+    g.uTime.value = f.realTime ?? R.time; g.uMotion.value = mo;
+    g.uA.value.set(P.fade || 0, P.flash || 0, P.whiteout || 0, P.desat || 0);
+    g.uB.value.set(P.blur || 0, P.hurt || 0, P.vignette || 0, Math.max(P.dream || 0, L.dream));
+    g.uC.value.set((P.dizzy || 0) * (0.4 + 0.6 * mo), (P.speed || 0) * mo, Math.max(P.sepia || 0, L.sepia), P.iris || 0);
+    g.uD.value.set(P.glow || 0, P.bars || 0, L.soft, 0);
+    setV(g.uFadeC.value, P.fadeColor, 0); setV(g.uFlashC.value, P.flashColor, 1);
+    pf.focus = f.focus || 6; pf.aperture = Math.max(0, f.aperture || 0);
+    if (post.aoRT) { tmp.copy(lightDir).transformDirection(camera.matrixWorldInverse); post.ao.uniforms.uL.value.set(tmp.x, tmp.y, tmp.z, lit ? L.contact * Math.min(1, sunBase / 1.5) : 0); }
+    if (post.volRT) {
+      const u = post.vol.uniforms, map = lit && sun.shadow.map?.texture;
+      const inside = L.interior > 0.5;
+      u.uVol.value.set(map ? L.vol * (inside ? 0.003 : 0.0012 + Math.min(0.003, L.fogD * 0.2)) : 0, Math.min(70, sun.shadow.camera.right * 2.2), groundY, inside ? 0.02 : 0.06);
+      u.tShadow.value = map || null; if (map) u.uShadowM.value.copy(sun.shadow.matrix);
+      u.uSunW.value.copy(lightDir); u.uVolC.value.copy(sun.color).multiplyScalar(Math.min(3.5, sun.intensity));
+      for (let i = 0; i < VOL_LIGHTS; i++) {
+        const l = active[i];
+        if (l && !l.isSpotLight) { u.uLP.value[i].set(l.position.x, l.position.y, l.position.z, l.distance); const c = G.uLC.value[i]; u.uLC.value[i].setRGB(Math.min(c.x, 80), Math.min(c.y, 80), Math.min(c.z, 80)).multiplyScalar(0.0006 * L.lampGlow * (l.glow ?? 1)); }
+        else u.uLP.value[i].w = 0;
+      }
+    }
+    const sd = sky.u.uSkySun.value;
+    tmp.copy(sd).multiplyScalar(1000).add(camera.position).project(camera);
+    const facing = camera.getWorldDirection(fwd).dot(sd), edge = Math.max(Math.abs(tmp.x), Math.abs(tmp.y));
+    const vis = L.backdrop < 0.5 && !L.flat && L.disc > 0.05 && facing > 0 && L.rays > 0 ? 1 - THREE.MathUtils.smoothstep(edge, 0.9, 1.5) : 0;
+    pf.rays[0] = tmp.x * 0.5 + 0.5; pf.rays[1] = tmp.y * 0.5 + 0.5; pf.rays[2] = vis * L.rays * 0.35;
+  }
+
   R.setTier(o.tier); R.setLook('day');
+  await settled();
   return R;
+}
+
+const ORIGIN = new THREE.Vector3(), YAX = new THREE.Vector3(0, 1, 0), ZAX = new THREE.Vector3(0, 0, 1);
+function setV(v, c, d) { if (Array.isArray(c)) v.set(c[0], c[1], c[2]); else if (c !== undefined && c !== null) { const k = new THREE.Color(c); v.set(k.r, k.g, k.b); } else v.set(d, d, d); }
+function flipV(g) {
+  const A = g.attributes.uv, out = new Float32Array(A.count * 2);
+  for (let i = 0; i < A.count; i++) { out[i * 2] = A.getX(i); out[i * 2 + 1] = -A.getY(i); }
+  g.setAttribute('uv', new THREE.BufferAttribute(out, 2)); g.userData.s3flip = true;
 }

@@ -7,7 +7,8 @@ Needs $HV_HOME/d3srv, a build of audio.cpp (not kept in this repository) that pe
 side by side on an AMX CPU, and the 4-bit English build of Drama 3 at $HV_HOME/m/v2.gguf.
 Each round performs a batch, decodes it and then judges it in a process of its own, so only one stage
 holds memory. Retakes ride along with the following batch. A take with `mix` below 1 follows its
-direction only that far, blending toward the same words without direction.
+direction only that far, blending toward the same words without direction. Heated jobs carry a ladder of
+`rungs` from full force to gentle, and the worker learns for each voice where on it to start.
 """
 import glob, hashlib, io, json, os, pickle, subprocess, sys, threading, time, traceback, urllib.error, urllib.request, zlib
 import numpy as np, soundfile as sf
@@ -79,6 +80,7 @@ def hear(path):
         else: r, v, cut = {'dur': 0.0, 'silent': True, 'err': e['err']}, np.zeros(960, np.float32), False
         r.update(i=e['i'], said=e['text'], wall=e['wall'], cut=cut)
         if e.get('mix'): r['mix'] = e['mix']
+        if e.get('rung') is not None: r['rung'] = e['rung']
         judge.rate(j, r, v, E['refs'][j['voice']])
         log(j['id'], j['voice'], e['i'], f"{r['why'] or 'ok'} s{r['score']:.1f} cer{r.get('cer', 1):.2f} sim{r.get('sim', 0):.2f} mos{r.get('mos', 0):.1f} feel{r.get('feel', 0):+.2f} st{r.get('dst', 0):+.0f} "
             f"{r['dur']:.1f}/{j['exp']:.1f}s | {e['text']}" + (f" => {r.get('heard')}" if r.get('cer', 1) > 0.06 else ''))
@@ -92,6 +94,13 @@ def upcoming(j, takes):
     if not left: return []
     good = [t for t in takes if t['ok']]
     kind = lambda i: j['takes'][i].get('if')
+    if j.get('rungs'):
+        if not good: return left[:2]
+        if len(takes) > max(least, 2): return []
+        how = [judge.lean(j, t) for t in good]
+        fix = [i for i in left if j['takes'][i].get('step') == 'fix'][:1]
+        if all(h == 1 for h in how) or (all(how) and 1 in how): return fix
+        return fix if max(t['feel'] for t in good) < j.get('floor', -9) else []
     if not good:
         hot = any(w in t['why'] for t in takes for w in ('voice', 'quality', 'pitch'))
         rank = {'soft': 0, None: 1, 'good': 5, 'last': 3} if hot else {None: 0, 'soft': 1, 'good': 5, 'last': 3}
@@ -102,16 +111,33 @@ def upcoming(j, takes):
     return [i for i in left if kind(i) in ('good', None)][:1]
 
 
-def cost(j): return sum(j['exp'] * (1.8 if t.get('mix', 1) < 1 else 1) for t in j['takes'][:j.get('min', 1)])
+def cost(j): return sum(j['exp'] * (1.8 if t.get('mix', 1) < 1 or j.get('rungs') else 1) for t in j['takes'][:j.get('min', 1)])
+
+
+def rung(j, t, takes, at):
+    """Which rung a take of a heated job should use."""
+    top = len(j['rungs']) - 1; base = int(at + 0.5)
+    if t['step'] != 'fix': return max(0, min(top, base + t['step']))
+    tried = sorted((o['rung'], judge.lean(j, o) or 0) for o in takes if 'rung' in o)
+    if not tried: return min(top, base)
+    good = [o for o in takes if o['ok'] and 'rung' in o]
+    if good and all(judge.lean(j, o) == 1 for o in good) or not good and any(h > 0 for _, h in tried): return min(top, tried[-1][0] + 1)
+    if good and any(judge.lean(j, o) == 1 for o in good): return min(top, tried[0][0] + 1) if tried[-1][0] - tried[0][0] > 1 else tried[0][0]
+    if good: return max(0, tried[0][0] - 1)
+    return min(top, tried[-1][0] + 1) if tried[-1][0] < top else max(0, tried[0][0] - 1)
 
 
 class Worker:
     def __init__(s, q, name, kit=None):
         s.q, s.name, s.kit = q, name, kit or os.path.dirname(os.path.abspath(__file__)); s.open, s.cur, s.done, s.spent = {}, {}, 0, [0, 0]
         if os.path.exists(f'{B}/state.pkl'): s.open = pickle.load(open(f'{B}/state.pkl', 'rb'))
+        seen = next((f for f in (f'{B}/temper.json', f'{q}/temper.json') if os.path.exists(f)), None)
+        s.seen = json.load(open(seen)) if seen else {}
         os.makedirs(f'{q}/status', exist_ok=True)
 
-    def keep(s): pickle.dump(s.open, open(f'{B}/state.t', 'wb')); os.replace(f'{B}/state.t', f'{B}/state.pkl')
+    def keep(s):
+        pickle.dump(s.open, open(f'{B}/state.t', 'wb')); os.replace(f'{B}/state.t', f'{B}/state.pkl')
+        json.dump(s.seen, open(f'{B}/temper.json', 'w'))
     def stamp(s):
         try: return hashlib.sha1(b''.join(open(f, 'rb').read() for f in sorted(glob.glob(s.kit + '/*.py')))).hexdigest()
         except OSError: return None
@@ -164,11 +190,16 @@ class Worker:
             raw = open(f'{s.q}/refs/{v}.flac', 'rb').read(); k = f'{v}-{hashlib.sha1(raw).hexdigest()[:8]}'; s.keys[v] = k
             c = f'{B}/refs/{k}.codes'
             if os.path.exists(c): continue
+            if os.path.exists(f'{s.q}/codes/{k}.codes'): put(c, open(f'{s.q}/codes/{k}.codes', 'rb').read()); continue
             sf.write(f'{B}/refs/{k}.wav', *sf.read(io.BytesIO(raw), dtype='float32'), subtype='PCM_16')
             need[k] = {'text': 'x', 'wav': f'{B}/refs/{k}.wav', 'codes': c + '.part'}
         if need:
             s.say(f'encoding {len(need)}'); call('dec', {'refs': need})
-            for k, e in need.items(): os.replace(e['codes'], f'{B}/refs/{k}.codes'); os.remove(e['wav'])
+            os.makedirs(f'{s.q}/codes', exist_ok=True)
+            for k, e in need.items():
+                os.replace(e['codes'], f'{B}/refs/{k}.codes'); os.remove(e['wav'])
+                try: put(f'{s.q}/codes/{k}.codes', open(f'{B}/refs/{k}.codes', 'rb').read())
+                except OSError: pass
 
     def finish(s, key):
         ph, i = key; S = s.open.pop(key); d = f'{s.q}/out/{ph}'; os.makedirs(d, exist_ok=True)
@@ -186,15 +217,20 @@ class Worker:
         s.keep()
 
     def round(s, cfg):
-        todo, jobs = [], {}
+        todo, jobs, rungs = [], {}, {}
         for key, S in s.open.items():
-            j = S['job']
-            for i in upcoming(j, [t[0] for t in S['takes']]):
+            j = S['job']; done = [t[0] for t in S['takes']]
+            at = judge.temper(s.seen.get(j['voice'], [])) - 1 + j.get('start', 1) + cfg.get('cool', {}).get(j['voice'], 0) if j.get('rungs') else 0
+            used = []
+            for i in upcoming(j, done):
                 t = j['takes'][i]; jobs[j['id']] = j
+                if 'step' in t and j.get('rungs'):
+                    r = rung(j, t, done + used, at); t = {**t, **j['rungs'][r]}; rungs[(key, i)] = r
+                    used.append({'rung': r, 'ok': False, 'why': 'pitch', 'over': 5, 'dur': 2, 'feel': 0} if t['step'] == 'fix' else {'rung': r, 'dur': 0, 'ok': False})
                 it = {'out': f'{B}/takes/{key[0]}_{key[1]}_{i}', 'text': t['text'], 'seed': t['seed']}
                 for a, b in (('temperature', 'temp'), ('top_p', 'top_p'), ('top_k', 'top_k')):
                     if a in t.get('opt', {}): it[b] = t['opt'][a]
-                mix = t.get('mix', 1) + (cfg.get('cool', {}).get(j['voice'], 0) if 'mix' in t else 0)
+                mix = t.get('mix', 1)
                 if 'mix' in t and mix < 0.93: it.update(alt=j['plain'], mix=round(max(0.35, mix), 2))
                 todo.append((key, i, it))
         if not todo: return s.settle()
@@ -222,7 +258,7 @@ class Worker:
         dec = [{'codes': it['out'] + '.codes', 'out': it['out'] + '.wav'} for it in items if fr[it['out']] and not os.path.exists(it['out'] + '.pkl')]
         if dec: call('dec', {'decode': dec})
         halt(); td = time.time() - t0; total = sum(fr.values())
-        ev = [{'job': key[1], 'i': i, 'path': it['out'], 'text': it['text'], 'mix': it.get('mix'), 'wall': round((tg + td) * fr[it['out']] / total, 1),
+        ev = [{'job': key[1], 'i': i, 'path': it['out'], 'text': it['text'], 'mix': it.get('mix'), 'rung': rungs.get((key, i)), 'wall': round((tg + td) * fr[it['out']] / total, 1),
                'limit': G.get(it['out'], {}).get('limit', fr[it['out']] >= it['max'] - 1), 'err': G.get(it['out'], {}).get('err', '')} for key, i, it in todo]
         s.say('judge', n=len(items)); t0 = time.time()
         pickle.dump({'items': ev, 'jobs': jobs, 'refs': {v: R[v] for v in s.keys}}, open(f'{B}/ev.pkl', 'wb'))
@@ -230,6 +266,8 @@ class Worker:
         res = []
         for key, i, it in todo:
             o, e = pickle.load(open(it['out'] + '.pkl', 'rb')); s.open[key]['takes'].append((o, e, it['out'])); res.append(o)
+            j = jobs[key[1]]; how = judge.lean(j, o) if 'rung' in o else None
+            if how is not None: s.seen.setdefault(j['voice'], []).append([o['rung'] - j.get('start', 1) + 1, how])
         s.keep()
         for it in items:
             for x in ('.wav', '.codes', '.pkl'):
@@ -251,7 +289,7 @@ class Worker:
             try: cfg = {**CFG, **json.load(open(f'{s.q}/engine.json'))}
             except (OSError, ValueError): cfg = CFG
             if cfg.get('hold'): halt(); s.say('held'); time.sleep(10); continue
-            try: new = [x for x in s.claim(cfg['batch'] - sum(S['job']['exp'] for S in s.open.values())) if (x[0], x[1]['id']) not in s.dead]
+            try: new = [x for x in s.claim(cfg['batch'] - sum(S['job']['exp'] if S['takes'] else cost(S['job']) for S in s.open.values())) if (x[0], x[1]['id']) not in s.dead]
             except (OSError, ValueError): time.sleep(10); continue
             for ph, j in new: s.open[(ph, j['id'])] = {'job': j, 'takes': []}
             if new and s.peers():

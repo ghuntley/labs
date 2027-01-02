@@ -74,3 +74,13 @@ for (const c of mine) {
     test(`${c.id}: overlays keep the middle clear`, async () => assert.deepEqual((await checkOverlay(c.id)).bad, []));
   }
 }
+if (!only || only === 'play') test('staging: a placed facing sticks and framed shots can follow', async () => {
+  const ch = { id: 'fixture', mode: true, sets: ['meadow'], cast: ['shrek', 'donkey'], lines: {}, beats: [{ id: 'a', title: 'a', set: 'meadow', async run(g) {
+    const s = g.hero('shrek', [0, 0, 0, 0]), d = g.spawn('donkey', [3, 0, 0]);
+    d.turn(s); d.place([3, 0, 0, 1]); await g.wait(0.5); g.vars.yaw = d.yaw;
+    g.cam.frame(d, 'medium', { track: true }); const l0 = [...g.cam.look];
+    d.place([5, 0, 0, 1]); await g.wait(1); g.vars.moved = g.cam.look[0] - l0[0];
+  } }] };
+  const r = await autoplay(ch, { limit: 20 });
+  assert.equal(r.state, 'done', r.error?.stack); assert.equal(r.game.vars.yaw, 1); assert.ok(Math.abs(r.game.vars.moved - 2) < 0.05);
+});

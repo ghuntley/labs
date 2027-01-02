@@ -42,7 +42,7 @@ v('hook', 'm', 50, 110, 3, 'A seasoned pirate captain around fifty. Low, rich, r
 v('evilqueen', 'f', 45, 170, 2, 'A haughty, commanding noblewoman in her forties. Low, rich, cold contralto voice with a crisp mid-Atlantic accent.',
   'I was promised the fairest kingdom of them all. Instead I got a poisoned apple and a very small cottage. How dare they.', 'dom1 low.6 auth.6', 'haughty')
 v('rumple', 'm', 40, 190, 2, 'A scheming, snivelling little trickster. High, nasal, wheedling and quick voice with a sly giggle underneath.',
-  'Oh, a deal? I love deals! Sign right here, Your Majesty. Just a tiny little favour in return. Nothing you will miss.', 'nasal1 fast.6 thin.6', 'wheedling', shift=3.0)
+  'Oh, a deal? I love deals! Sign right here, Your Majesty. Just a tiny little favour in return. Nothing you will miss.', 'nasal1 fast.6 thin.6', 'wheedling', shift=3.0, top=330)
 v('stromboli', 'm', 55, 95, 2, 'A large, heavyset travelling showman in his fifties. Deep, resonant bass voice with a thick Italian accent.',
   'For many years my little puppets made me a fine living. Then one night they ran away, and I have been looking for them ever since.', 'low.8 full1 dram.6', 'booming')
 v('horseman', 'm', 40, 100, 1, 'A gloomy, hollow-sounding, deadpan man. Low, muffled, resonant voice, dry and matter-of-fact.',
@@ -56,7 +56,7 @@ v('tree2', 'm', 40, 120, 2, 'A dim, irritable lug. Hoarse, blunt, medium-low voi
 v('witch', 'f', 65, 230, 2, 'A mischievous old woman in her sixties. Raspy, crackly, slightly nasal voice with a wicked, gleeful edge.',
   'Come in, my dear, and sit by the fire. I have a lovely little potion brewing, and I think you are going to enjoy it very much.', 'rough1 old.8 expr.8', 'cackling')
 v('gingy', 'm', 25, 230, 3, 'A small, feisty, cheeky young man. High, bright, slightly nasal tenor voice with an American accent, cocky and defiant.',
-  'You can try to scare me all you want, pal, but I am one tough cookie. Now keep your hands away from my gumdrop buttons.', 'fast1 expr1 nasal.6', 'squeaky and feisty', fx='tiny', odd=1, shift=6.0)
+  'You can try to scare me all you want, pal, but I am one tough cookie. Now keep your hands away from my gumdrop buttons.', 'fast1 expr1 nasal.6', 'squeaky and feisty', fx='tiny', odd=1, shift=6.0, top=400)
 v('pinocchio', 'm', 10, 280, 3, 'A boy around twelve years old. Clear, light, natural boyish voice, earnest and a little nervous.',
   'I promise I did my homework this morning. Well, most of it anyway. Why does everybody keep looking at my nose like that?', 'young1 expr.8', 'nervous and boyish', odd=1, shift=-2.5)
 v('pig', 'm', 40, 170, 2, 'A cheerful, chubby, excitable villager. Round, bouncy, high tenor voice with a thick German accent.',
@@ -64,7 +64,7 @@ v('pig', 'm', 40, 170, 2, 'A cheerful, chubby, excitable villager. Round, bouncy
 v('wolf', 'm', 50, 100, 2, 'A world-weary, utterly unimpressed middle-aged man. Low, flat, gravelly deadpan drawl.',
   'What? I am wearing a nightgown. It is comfortable. Do not make it weird.', 'flat1.3 low.6 rough.5', 'deadpan')
 v('mouse', 'm', 60, 220, 1, 'A crotchety, tiny old fellow. High, scratchy, querulous voice.',
-  'Who turned out the lights? I cannot see a thing in here. Well, to be fair, I never can.', 'thin1 old.5', 'querulous', fx='tiny', odd=1, shift=5.0)
+  'Who turned out the lights? I cannot see a thing in here. Well, to be fair, I never can.', 'thin1 old.5', 'querulous', fx='tiny', odd=1, shift=5.0, top=400)
 v('lancelot', 'm', 18, 125, 2, 'A cocky, dim-witted high school jock of eighteen. Loud, brash, bro-ish voice with a Californian accent.',
   'Dude, check out the new armour. Yeah, I won the tournament again. No big deal. Okay, it is kind of a huge deal.', 'young.8 dom.6', 'cocky')
 v('gwen', 'f', 17, 240, 2, 'A confident teenage girl of seventeen. Bright, youthful voice with a casual Californian accent.',
@@ -101,7 +101,7 @@ v('boy', 'm', 16, 150, 1, 'A goofy, laid-back teenage schoolboy of sixteen. Rela
   'Whoa. That was awesome. Wait, are we supposed to be in class right now?', 'young1', '')
 
 alias('pig2', 'pig', shift=2.0); alias('pig3', 'pig', shift=-2.0)
-alias('pirate2', 'pirate', shift=-2.0); alias('guard2', 'guard', shift=2.0); alias('witch2', 'witch', shift=-2.5)
+alias('pirate2', 'pirate', shift=2.5); alias('guard2', 'guard', shift=2.0); alias('witch2', 'witch', shift=-2.5)
 alias('man2', 'man', shift=-2.0); alias('woman2', 'woman', shift=2.0); alias('girl2', 'girl', shift=-1.5); alias('boy2', 'boy', shift=2.0)
 alias('crowd', 'man', group=['man', 'woman', 'pirate', 'guard']); alias('chorus', 'herald', group=['herald', 'snow', 'pirate', 'woman'])
 alias('villain', 'pirate'); alias('knight', 'guard'); alias('townsman', 'man'); alias('townswoman', 'woman'); alias('child', 'girl', shift=3.0); alias('redhood', 'girl', shift=3.5)
@@ -109,9 +109,9 @@ alias('cyclopskid', 'girl', shift=1.0); alias('student', 'boy'); alias('tiffany'
 alias('monitor', 'gary', shift=1.5); alias('instructor', 'man', shift=1.0); alias('teacher', 'woman', shift=-1.5); alias('muffinman', 'man', shift=1.5)
 alias('farquaad', 'fiddlesworth', shift=1.0); alias('actor', 'man', shift=2.5)
 alias('kid', 'girl', shift=3.0); alias('principal', 'fiddlesworth', shift=-2.0)
-alias('baby', 'girl', shift=6.0); alias('gingerbread', 'girl', shift=4.0, fx='tiny'); alias('frog', 'harold'); alias('dragon', 'evilqueen', shift=-3.0)
+alias('baby', 'girl', shift=6.0, top=480); alias('gingerbread', 'girl', shift=4.0, fx='tiny'); alias('frog', 'harold'); alias('dragon', 'evilqueen', shift=-3.0)
 alias('dronkey', 'girl', shift=5.0)
-alias('actress', 'cinderella', shift=-1.0); alias('ogreactor', 'guard', shift=-2.0); alias('waiter', 'fiddlesworth', shift=1.5); alias('lady', 'woman', shift=1.5)
+alias('actress', 'cinderella', shift=1.5); alias('ogreactor', 'guard', shift=-2.0); alias('waiter', 'fiddlesworth', shift=1.5); alias('lady', 'woman', shift=1.5)
 alias('squire', 'boy', shift=-1.5); alias('singer', 'rapunzel', shift=-3.0); alias('nanny', 'dwarf', shift=2.0); alias('bride', 'snow', shift=3.0, fx='tiny')
 alias('frogchoir', 'herald', group=['herald', 'harold', 'oldwoman'])
 for w in ('horse', 'cat', 'critter', 'bird'): alias(w, 'man')

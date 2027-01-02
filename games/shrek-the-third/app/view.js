@@ -7,6 +7,7 @@ import { createPlayView } from '../play/view.js';
 import { createCast } from './cast.js';
 import { assets } from './assets.js';
 import { viewFov } from '../core/layout.js';
+import { SEEN } from '../core/par.js';
 
 const _v = new THREE.Vector3();
 
@@ -33,7 +34,8 @@ export async function createView(canvas, o = {}) {
   async function preload(ch) {
     const sets = (ch.sets || []).map(s => o.sets?.[s]).filter(Boolean);
     const kinds = [...new Set([...(ch.props || []), ...sets.flatMap(s => [...(s.kit || []), ...Object.values(s.props || {}).map(p => p?.kind).filter(Boolean)])])];
-    await Promise.all([cast.preload(ch.cast || []), fx.preload(ch.fx || []), world.preload(kinds), V.play.preload?.(ch),
+    const who = [...new Set([...(ch.cast || []), ...(SEEN[ch.id] ? SEEN[ch.id].split(' ') : [])])];
+    await Promise.all([cast.preload(who), fx.preload(ch.fx || []), world.preload(kinds), V.play.preload?.(ch),
       ...sets.flatMap(s => (s.assets || []).map(a => (a.endsWith('.glb') ? assets.gltf(a) : assets.prefetch(a))))].map(p => Promise.resolve(p).catch(e => console.warn('preload', e))));
   }
   function dropFig(a) { const f = V.figs.get(a); if (!f) return; safe('dispose', () => f.fig.dispose()); f.fig.root.removeFromParent(); V.figs.delete(a); }
@@ -41,6 +43,7 @@ export async function createView(canvas, o = {}) {
     for (const e of V.emitters.values()) e.stop(); V.emitters.clear();
     fx.clear(); V.play.clear();
     if (V.root) { safe('dress', () => V.dressed?.dispose?.()); safe('set dispose', () => V.set?.dispose?.()); V.root.removeFromParent(); R.clearSet(V.root); }
+    for (const o of V.pickups.values()) o.removeFromParent();
     V.root = V.set = V.dressed = null; V.props.clear(); V.pickups.clear(); V.hooks = [];
   }
   function clearAll() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; }

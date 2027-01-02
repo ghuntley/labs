@@ -1,3 +1,40 @@
 export default {
-  'intro.1': { who: 'fiona', text: 'This page of the storybook is still being written.', emo: 'calm', int: 0.4, dir: 'placeholder' },
+  'sky.1': { who: 'narrator', text: 'High above the kingdom, the sky filled with broomsticks.', emo: 'urgent', int: 0.6, dir: 'Ominous storybook urgency.', vo: true },
+  'sky.2': { who: 'charming', text: 'Forward, my wicked companions! Destiny is ours!', emo: 'triumphant', int: 0.9, dir: 'Exultant, wind in his hair, ending in a cackle.', key: true },
+  'sky.3': { who: 'charming', text: 'Ptoo! Swallowed a beetle.', emo: 'disgusted', int: 0.7, dir: 'Gagging and spitting.' },
+  'sky.4': { who: 'charming', text: 'Release the shrubbery!', emo: 'commanding', int: 0.9, dir: 'Grand battle order.' },
+  'sky.5': { who: 'tree', text: 'Timberrr!', emo: 'excited', int: 0.8, dir: 'Creaky, gleeful war cry while falling.', actor: 'tree1', name: 'Evil Tree' },
+  'sky.6': { who: 'witch', text: 'Bombs away, dearies!', emo: 'excited', int: 0.8, dir: 'Cackling crone.', actor: 'witch1', name: 'Witch' },
+
+  'street.1': { who: 'charming', text: 'Make yourselves at home, gentlemen. Break everything.', emo: 'smug', int: 0.7, dir: 'Airy, strolling through chaos.' },
+  'street.2': { who: 'hook', text: 'Well now. If it isn\'t that flying brat, Pan.', emo: 'menacing', int: 0.7, dir: 'Leering pirate growl.' },
+  'street.3': { who: 'woman', text: 'That\'s Kevin!', emo: 'afraid', int: 0.8, dir: 'Indignant and frightened.', voice: 'lady', actor: 'mom', name: 'Mother' },
+  'street.4': { who: 'hook', text: 'Quiet, Tinkerwhatsit!', emo: 'shouting', int: 0.8, dir: 'Dismissive bark.' },
+  'street.5': { who: 'cyclops', text: 'Heh heh. No stamps for you.', emo: 'silly', int: 0.7, dir: 'Slow, delighted by petty mischief.' },
+  'street.6': { who: 'charming', text: 'Enough looting! Onward to the palace!', emo: 'commanding', int: 0.8, dir: 'Shouted from above.' },
+
+  'window.1': { who: 'rapunzel', text: 'What is that racket?', emo: 'annoyed', int: 0.6, dir: 'Irritated.' },
+  'window.2': { who: 'fiona', text: 'Dragon! No!', emo: 'afraid', int: 0.8, dir: 'Horrified cry at the window.' },
+  'window.3': { who: 'lillian', text: 'Inside, all of you!', emo: 'urgent', int: 0.8, dir: 'Commanding.' },
+
+  'barricade.1': { who: 'snow', text: 'Nobody panic! This is the end of us all!', emo: 'panicked', int: 1, dir: 'Shrill hysteria.', key: true },
+  'barricade.2': { who: 'doris', text: 'Pull yourself together, Snow.', emo: 'annoyed', int: 0.6, dir: 'Gruff, after a slap.' },
+  'barricade.3': { who: 'fiona', text: 'Block that door! Anything heavy!', emo: 'determined', int: 0.8, dir: 'Taking charge.' },
+  'barricade.4': { who: 'gingy', text: 'Go on, Fiona! Look after the little one!', emo: 'determined', int: 0.8, dir: 'Brave and squeaky.' },
+  'barricade.5': { who: 'charming', text: 'Harder, you oafs! Use your legs!', emo: 'annoyed', int: 0.8, dir: 'Petulant, from behind the door.', filter: 'muffled', vo: true },
+  'barricade.6': { who: 'cyclops', text: 'Giddy up! Oof.', emo: 'excited', int: 0.8, dir: 'Cowboy whoop ending in an impact grunt.', filter: 'muffled', vo: true },
+  'barricade.7': { who: 'cinderella', text: 'Take that, you brutes!', emo: 'determined', int: 0.8, dir: 'Battle cry while swinging a mop.' },
+
+  'escape.1': { who: 'fiona', text: 'Through the passage! Move!', emo: 'urgent', int: 0.9, dir: 'Urgent command.' },
+  'escape.2': { who: 'lillian', text: 'Hurry along, girls!', emo: 'urgent', int: 0.7, dir: 'Ushering.' },
+  'escape.3': { who: 'gingy', text: 'We\'ll buy you some time!', emo: 'determined', int: 0.8, dir: 'Heroic squeak.' },
+
+  'tea.1': { who: 'gingy', text: 'And that, fellas, is how you dunk.', emo: 'amused', int: 0.5, dir: 'Smug tea-party chatter.' },
+  'tea.2': { who: 'charming', text: 'Where have the ogres gone?', emo: 'menacing', int: 0.8, dir: 'Silky menace.' },
+  'tea.3': { who: 'gingy', text: 'Ogres? Never heard of \'em.', emo: 'bored', int: 0.5, dir: 'Feigned innocence, sipping tea.' },
+  'tea.4': { who: 'pig', text: 'Ja. Who is ogre?', emo: 'nervous', int: 0.6, dir: 'Too quick, sweating.', actor: 'pig1', name: 'Horst' },
+  'tea.5': { who: 'charming', text: 'You will obey your new king!', emo: 'furious', int: 0.9, dir: 'Snapping.' },
+  'tea.6': { who: 'gingy', text: 'Sure. King of the Nitwits.', emo: 'sarcastic', int: 0.8, dir: 'Cocky sneer.', key: true },
+  'tea.7': { who: 'charming', text: 'Captain.', emo: 'commanding', int: 0.7, dir: 'Icy, with a snap of fingers.' },
+  'tea.8': { who: 'hook', text: 'Spill it, biscuit.', emo: 'menacing', int: 0.8, dir: 'Low growl, leaning close.' },
 };

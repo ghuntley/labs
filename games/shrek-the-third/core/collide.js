@@ -90,6 +90,12 @@ export class Collide {
     }
     return hit;
   }
+  // Move a capsule sideways in steps short enough that thin walls still stop it.
+  sweep(p, dx, dz, r = 0.35, h = 1.8, step = 0.45) {
+    const n = Math.min(24, Math.max(1, Math.ceil(Math.hypot(dx, dz) / Math.max(0.08, r * 0.6)))); let hit = null;
+    for (let i = 0; i < n; i++) { p[0] += dx / n; p[2] += dz / n; hit = this.push(p, r, h, step) || hit; }
+    return hit;
+  }
   // Keep a point inside the set's bounds.
   contain(p, r = 0) { const b = this.bounds; p[0] = clamp(p[0], b[0] + r, b[3] - r); p[2] = clamp(p[2], b[2] + r, b[5] - r); return p; }
   // dir normalised. kind 'hit' | 'cam' | 'walk'. -> {t, pos, normal, mat, col} | null

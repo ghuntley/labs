@@ -104,13 +104,17 @@ class Play {
 
     // integrate
     const ox = a.pos[0], oz = a.pos[2];
-    a.pos[0] += (a.vel[0] + F.kv[0]) * dt; a.pos[2] += (a.vel[2] + F.kv[1]) * dt; F.kv[0] = damp(F.kv[0], 0, U.knockDecayK, dt); F.kv[1] = damp(F.kv[1], 0, U.knockDecayK, dt);
     const step = Math.min(T.stepUpM, Math.max(0.2, a.height * 0.25));
-    const wall = g.world.push(a.pos, a.radius, a.height, step); g.world.contain(a.pos, a.radius);
+    const wall = g.world.sweep(a.pos, (a.vel[0] + F.kv[0]) * dt, (a.vel[2] + F.kv[1]) * dt, a.radius, a.height, step); g.world.contain(a.pos, a.radius);
+    F.kv[0] = damp(F.kv[0], 0, U.knockDecayK, dt); F.kv[1] = damp(F.kv[1], 0, U.knockDecayK, dt);
     if (wall && !a.grounded && U.on.ledge && mag > 0.3 && a.vel[1] < 3 && wall.col.y1 - a.pos[1] < U.ledgeCatchM) { a.pos[1] = wall.col.y1; a.vel[1] = 0; a.pos[0] = ox + a.vel[0] * dt; a.pos[2] = oz + a.vel[2] * dt; }
+    // Outside a fight, keep leaning on bystanders and they let you squeeze past.
+    let met = false; const give = !this.enc && (F.squeeze || 0) > U.squeezeSec;
     for (const b of g.actors.values()) if (b !== a && b.solid && b.visible && b.alive && !b.mount && b.mode === 'ground' && Math.abs(b.pos[1] - a.pos[1]) < 1.5 && F.state !== 'dash') {
-      const d = dist2(a.pos, b.pos), m = (a.radius + b.radius) * 0.85; if (d < m && d > 1e-4) { const p = (m - d) * (b.leader ? 0.2 : 0.7); a.pos[0] += (a.pos[0] - b.pos[0]) / d * p; a.pos[2] += (a.pos[2] - b.pos[2]) / d * p; }
+      const d = dist2(a.pos, b.pos), m = (a.radius + b.radius) * 0.85; if (d < m && d > 1e-4) { met = true; const p = (m - d) * (give ? U.squeezeFrac : b.leader ? 0.2 : 0.7); a.pos[0] += (a.pos[0] - b.pos[0]) / d * p; a.pos[2] += (a.pos[2] - b.pos[2]) / d * p; }
     }
+    if (met) { g.world.push(a.pos, a.radius, a.height, step); g.world.contain(a.pos, a.radius); }
+    F.squeeze = met && mag > 0.3 ? (F.squeeze || 0) + dt : Math.max(0, (F.squeeze || 0) - dt * 2);
     if (a.vel[1] > 0 && g.world.ceiling(a.pos[0], a.pos[1] + 0.5, a.pos[2]) < a.pos[1] + a.height + a.vel[1] * dt) a.vel[1] = 0;
     const gr = g.world.ground(a.pos[0], a.pos[1], a.pos[2], step);
     if (a.grounded && gr && a.pos[1] - gr.y < T.snapDownM && a.vel[1] <= 0) { a.pos[1] = gr.y; a.surface = gr.mat; a.vel[1] = 0; }
@@ -139,7 +143,7 @@ class Play {
     }
     return true;
   }
-  slide(a, dt) { const F = a.f; if (!F?.kv) return; a.pos[0] += F.kv[0] * dt; a.pos[2] += F.kv[1] * dt; F.kv[0] = damp(F.kv[0], 0, 6, dt); F.kv[1] = damp(F.kv[1], 0, 6, dt); this.g.world.push(a.pos, a.radius, a.height); if (a.mode === 'ground') a.settle(dt); }
+  slide(a, dt) { const F = a.f; if (!F?.kv) return; this.g.world.sweep(a.pos, F.kv[0] * dt, F.kv[1] * dt, a.radius, a.height); F.kv[0] = damp(F.kv[0], 0, 6, dt); F.kv[1] = damp(F.kv[1], 0, 6, dt); if (a.mode === 'ground') a.settle(dt); }
   rest(a) { const F = a.f; if (F.state === 'carry') this.drop(a); if (F.state === 'attack' || F.state === 'charge' || F.state === 'special') { if (a.act && !a.act.hold) a.stopAnim(); } this.setState(a, 'idle'); F.mv = F.lunge = null; F.charge = 0; }
 
   // ------------------------------------------------------------ player fighting
@@ -280,7 +284,11 @@ class Play {
       if (F.t > 0.15 + F.fired * 0.16 && F.fired < S.n) {
         F.fired++; const l = near(S.r).sort((x, y) => dist2(x.pos, a.pos) - dist2(y.pos, a.pos)), f = l[(F.fired - 1) % Math.max(1, l.length)];
         g.fx('speed_lines', { actor: a }); g.sfx(S.sfx, { vol: 0.6 });
-        if (f) { const d = flat(f.pos, a.pos), r = a.radius + f.radius + 0.4; a.pos = [f.pos[0] + d[0] * r, a.pos[1], f.pos[2] + d[2] * r]; g.world.push(a.pos, a.radius, a.height); a.yaw = yawTo(a.pos, f.pos); a.anim(F.fired % 2 ? 'kick_high' : 'kick', { dur: 0.2, fade: 0.02 }); hit(f, { knock: F.fired === S.n ? 12 : 2, down: F.fired === S.n }); }
+        if (f) { const d = flat(f.pos, a.pos), r = a.radius + f.radius + 0.4; // Step out from the foe so the landing spot stays on its side of any wall.
+          const to = [f.pos[0], a.pos[1], f.pos[2]];
+          if (g.world.push([...to], 0.1, a.height)) g.world.sweep(a.pos, to[0] + d[0] * r - a.pos[0], to[2] + d[2] * r - a.pos[2], a.radius, a.height);
+          else { g.world.sweep(to, d[0] * r, d[2] * r, a.radius, a.height); a.pos = to; }
+          g.world.contain(a.pos, a.radius); a.yaw = yawTo(a.pos, f.pos); a.anim(F.fired % 2 ? 'kick_high' : 'kick', { dur: 0.2, fade: 0.02 }); hit(f, { knock: F.fired === S.n ? 12 : 2, down: F.fired === S.n }); }
       }
     } else if (!F.fired && F.t > 0.28) {
       F.fired = 1; g.sfx(S.sfx); g.shake(0.5);
@@ -362,10 +370,10 @@ class Play {
     t.flinch = { dir, k: o.heavy ? 1 : 0.6, seq: (t.flinch?.seq || 0) + 1 };
     if (!o.quiet) {
       const at = [lerp(t.pos[0], src?.pos?.[0] ?? t.pos[0], 0.25), t.chest[1], lerp(t.pos[2], src?.pos?.[2] ?? t.pos[2], 0.25)];
-      g.fx(o.heavy ? 'hit_heavy' : F.arch?.gentle ? 'poof' : 'hit', { pos: at, dir, scale: clamp(t.height / 1.8, 0.5, 1.6) });
+      g.fx(o.heavy ? 'hit_heavy' : F.arch?.gentle ? 'poof' : 'hit', { pos: at, dir, scale: clamp(t.height / 1.8, 0.5, 1.6) * U.hitFxScale });
       g.sfx(o.sfx && o.sfx !== 'clang' ? o.sfx : F.arch?.gentle ? 'squeaky' : o.heavy ? 'punch_heavy' : o.blade ? 'swish' : 'punch', { pos: t.pos, rate: 0.92 + g.rand() * 0.16 });
       if (o.blade) g.sfx('thud', { pos: t.pos, vol: 0.6 });
-      t.effect('flash', 1); F.flash = U.flashSec; if (!t.f) t.effect('flash', 0);
+      t.effect('flash', U.flashK); F.flash = U.flashSec; if (!t.f) t.effect('flash', 0);
     }
     if (me) {
       this.combo = 0; this.power = Math.min(1, this.power + U.powerPerHurt); g.post.hurt = 0.55; g.postTarget.hurt = 0; g.shake(o.heavy ? 0.5 : 0.3);
@@ -458,7 +466,7 @@ class Play {
     if (!a.alive) { this.slide(a, dt); if (!F.gone && !this.enc?.spec.keepFallen && !F.def.actor && !A.boss && F.t > (this.enc?.spec.external ? 2.5 : U.corpseSec)) { F.gone = true; g.fx('smoke_puff', { pos: a.chest, scale: 0.8 }); a.remove(); } return true; }
     if (F.puppet) return true;
     if (a.goal) return false;
-    if (F.kv[0] || F.kv[1]) { a.pos[0] += F.kv[0] * dt; a.pos[2] += F.kv[1] * dt; F.kv[0] = damp(F.kv[0], 0, U.knockDecayK, dt); F.kv[1] = damp(F.kv[1], 0, U.knockDecayK, dt); if (Math.abs(F.kv[0]) + Math.abs(F.kv[1]) < 0.05) F.kv = [0, 0]; this.collide(a); }
+    if (F.kv[0] || F.kv[1]) { this.g.world.sweep(a.pos, F.kv[0] * dt, F.kv[1] * dt, Math.min(a.radius, 0.9), a.height); F.kv[0] = damp(F.kv[0], 0, U.knockDecayK, dt); F.kv[1] = damp(F.kv[1], 0, U.knockDecayK, dt); if (Math.abs(F.kv[0]) + Math.abs(F.kv[1]) < 0.05) F.kv = [0, 0]; this.collide(a); }
     if (a.mode === 'ground') a.settle(dt);
     if (g.cine || g.state !== 'play') { a.speed = 0; return true; }
     switch (F.state) {

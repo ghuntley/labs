@@ -53,6 +53,9 @@ def fit(prof, a, base):
     return tot / wsum
 
 
+PACE = 0.15   # acted lines run about this much (log) longer than estimated
+
+
 def rate(j, r, e, ref):
     if r.get('silent'):
         r.update(score=-99.0, ok=False, why='silent', fit=-9.0, feel=-9.0, sim=0.0); return r
@@ -65,13 +68,14 @@ def rate(j, r, e, ref):
     s = -12 * max(0, r['cer'] - 0.02) - 0.1 * max(0, r['lost'] - 5)
     # voice
     r['sim'] = round(float(np.dot(e[:192], np.asarray(ref['spk'], np.float32))), 3)
-    if 'own' in ref: r['sim'] = round(max(r['sim'], float(np.dot(e[:192], ref['own'])) - 0.08), 3)   # or close to this voice's other takes
-    floor = (0.12 if tiny else 0.25 if short else 0.3 if dur < 3 else 0.36) - (0.1 if raw else 0) - (0.2 if whis else 0)
+    if 'own' in ref: r['sim'] = round(max(r['sim'], float(np.dot(e[:192], ref['own'])) - 0.15), 3)   # or close to this voice's other takes
+    rough = raw or j.get('hot') or j.get('event')   # heated or breathy delivery bends likeness and polish scores
+    floor = (0.12 if tiny else 0.25 if short else 0.3 if dur < 3 else 0.36) - (0.1 if rough else 0.04 if j.get('airy') else 0) - (0.2 if whis else 0)
     floor = j.get('simmin', floor)
     if r['sim'] < floor: why.append('voice')
     s += (0.8 if whis else 1.5 if raw else 2.5) * min(r['sim'], 0.7) - 6 * max(0, floor + 0.08 - r['sim'])
     # quality
-    mf = j.get('mosmin', min(ref.get('mos', 4.4) - 1.2, 1.0 if whis else 1.8 if tiny else 2.3 if raw else 2.7 if short else 3.0))
+    mf = j.get('mosmin', min(ref.get('mos', 4.4) - 1.2, 1.0 if whis else 1.8 if tiny else 2.2 if rough else 2.5 if short or j.get('airy') else 2.9))
     if r['mos'] < mf: why.append('quality')
     s += (0.2 if whis else 0.4 if raw else 0.7) * min(r['mos'], 4.4) - 2 * max(0, mf + 0.3 - r['mos'])
     s += 0.3 * max(-1, min(a['genuine'], 3)) + 1.0 * (a['Authenticity'] - 3)
@@ -82,26 +86,31 @@ def rate(j, r, e, ref):
     if j.get('tvec'):   # contrast between this direction and the average one, in VoiceCLAP space
         d = e[192:] - np.asarray(ref['cmean'], np.float32)
         r['match'] = round(max(-3, min(3, float(d @ np.asarray(j['tvec'], np.float32)) / 0.055)), 2)
-        r['feel'] = round(0.6 * r['fit'] + 0.3 * r['match'], 3)
+        r['feel'] = round(0.7 * r['fit'] + 0.25 * r['match'], 3)
     s += (0.6 if tiny or whis else 1.5) * r['feel']
-    # pitch and voicing
+    # pitch, strain and voicing
+    r.pop('dst', None); r['over'] = -9.0
     if r['f0'] and ref.get('f0') and not whis:
-        st = 12 * math.log2(r['f0'] / ref['f0']); r['dst'] = round(st, 1); off = abs(st - 1.4 * j.get('st', 0))
-        leap = 5 if j.get('wild') else 0; narr = j.get('voice') == 'narrator'
+        st = 12 * math.log2(r['f0'] / ref['f0']); r['dst'] = round(st, 1)
         if not tiny:
-            s -= 0.08 * max(0, off - 3) + 0.25 * max(0, st - (9 if narr else 11) - leap)
-            if st > (14 if narr else 17) + leap or st < -11: why.append('pitch')
+            up = climb(r['f0'], ref['f0']); room = allowance(j)
+            r['over'] = round(up - room, 1)
+            s -= 0.08 * max(0, abs(up - 1.4 * j.get('st', 0)) - 3)
+            s -= 0.2 * max(0, up - room) + 0.25 * max(0, up - room - 3) + 0.1 * max(0, -st - 7)
+            clean = r['sim'] > 0.55 and r['mos'] > 3.6
+            if up - room > (8 if clean else 5.5) or st < -12: why.append('pitch')
     if whis: s += 5 * max(0, ref.get('voiced', 0.75) - r['voiced'])
     if j.get('live') and not tiny: s += 0.08 * min(r['sd'], 5)
     # timing
-    q = math.log(max(0.1, dur - r['idle']) / j['exp']); r['q'] = round(q, 2)
+    q = math.log(max(0.1, dur - r['idle']) / j['exp']) - PACE; r['q'] = round(q, 2)
     s -= 3 * max(0, abs(q) - (0.3 if n > 4 else 0.5))
     if n > 4: s -= 6 * max(0, -q - 0.45)   # gabbling
     loose = 0.4 if j.get('wild') else 0
     if (q > (0.85 if n > 4 else 1.2) + loose or q < -0.75 - loose) and not (n <= 2 and dur < 3): why.append('length')
     if not j.get('event') and not j.get('wild') and 'w0' in r:
-        s -= 1.5 * max(0, r['w0'] - 1.6) + 1.5 * max(0, dur - r['w1'] - 2.2)
-        if r['w0'] > 3.2 or dur - r['w1'] > 4.5: why.append('stray')
+        lead, end = (1.8, 2.4) if j.get('airy') else (1.1, 1.7)   # a sigh or laugh may belong to the performance
+        s -= 1.5 * max(0, r['w0'] - lead) + 1.5 * max(0, dur - r['w1'] - end)
+        if r['w0'] > lead + 1.6 or dur - r['w1'] > end + 2.2: why.append('stray')
     lim = j.get('gap', 1.3)
     s -= 1.0 * max(0, r['gap'] - lim)
     if r['gap'] > lim + 2.5: why.append('pause')
@@ -111,9 +120,40 @@ def rate(j, r, e, ref):
     return r
 
 
+def climb(f0, rest):
+    """Semitones above the voice's resting pitch. Deep voices have further to go before they strain."""
+    st = 12 * math.log2(f0 / rest)
+    return st - min(st, max(0.0, 12 * math.log2(140 / rest)) * 0.6) if st > 0 else st
+
+
+def allowance(j):
+    """How far a take may climb before it starts to sound overplayed."""
+    if j.get('wild'): return 16
+    if j.get('voice') == 'narrator': return 7
+    return min(11, 6.5 + max(0, j.get('st', 0)) + (1.5 if j.get('hot') else 0))
+
+
 def overdone(j, t):
     """A take played too hard."""
-    return t.get('dur', 0) > 1.2 and t.get('dst', 0) > (10 if j.get('voice') == 'narrator' else 18 if j.get('wild') else 13)
+    return t.get('over', -9) > (4 if t.get('sim', 0) > 0.55 and t.get('mos', 0) > 3.6 else 2)
+
+
+def lean(j, t):
+    """+1 for an overplayed take, -1 for a flat one."""
+    if t.get('silent') or t.get('dur', 0) < 1.2: return None
+    if overdone(j, t) or (not t['ok'] and t.get('over', -9) > 0 and any(w in t['why'] for w in ('voice', 'quality', 'pitch'))): return 1
+    return -1 if t['ok'] and t['feel'] < j.get('floor', 0.1) and t.get('over', 0) < -3 else 0
+
+
+def temper(seen, start=1.0):
+    """The rung of the ladder to start from for a voice, learned from (rung, lean) pairs of its earlier heated takes."""
+    at = start
+    for rung, how in seen:
+        if not how: at += (start - at) * 0.08 + (rung - 0.5 - at) * 0.05
+        elif how > 0: at += max(0.1 if rung >= at - 1 else 0, (rung + 1 - at) * 0.3)
+        else: at -= max(0.1 if rung <= at + 1 else 0, (at - rung + 1) * 0.3)
+        at = max(0.3, min(2.6, at))
+    return at
 
 
 def best(takes):
