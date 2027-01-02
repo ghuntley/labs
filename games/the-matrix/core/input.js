@@ -19,5 +19,7 @@ export class Input {
   // Called after each simulation step.
   endStep(dt) { for (const a in this.down) if (this.down[a]) this.held[a] = (this.held[a] || 0) + dt; this.hit = {}; this.up = {}; this.lookX = this.lookY = 0; this.choice = -1; this.any = false; }
   clear() { this.mx = this.my = this.lookX = this.lookY = 0; this.down = {}; this.hit = {}; this.up = {}; this.held = {}; this.choice = -1; this.any = false; this.ax = this.ay = 0; }
+  // Name of the control bound to an action on the current device, for on-screen hints.
+  label(a) { return this.namer?.(a) || (a === 'move' ? 'WASD' : (BINDINGS[a]?.[0] || a).replace(/^(Key|Digit)/, '')); }
   consume(a) { const h = !!this.hit[a]; this.hit[a] = false; return h; }
 }
