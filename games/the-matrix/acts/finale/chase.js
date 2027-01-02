@@ -57,7 +57,7 @@ export default S.chapter({
     } },
 
     { id: 'snatch', title: 'Borrowing a phone', film: [7164, 7181], set: 'fin-street', async run(g) {
-      begin(g); g.music('chase', { level: 0.6 });
+      const F = begin(g); g.music('chase', { level: 0.6 });
       const neo = runner(g, [-58, Y, 8.6, PI / 2]); neo.effect('blood', 0.3);
       const suit = npc(g, 'suit', 'civilian:suit', 'suit', { base: 'phone_talk', held: { handR: 'cellphone' }, seed: 12, name: 'Businessman' });
       const kinds = ['civilian:suit', 'civilianf:suit', 'civilian:casual', 'civilianf:casual'];
@@ -71,11 +71,14 @@ export default S.chapter({
       g.control('none');
       let sm;
       await scene(g, async () => {
+        F.clear = [-43.2, 9, 3];
         neo.place([-44.8, Y, 10.1]); face(neo, suit); neo.anim('take'); await hold(g, 0.3);
         suit.hold(null); suit.pose(null); phone(neo); suit.anim('recoil');
         // Neo makes off along the wall, behind the man and well clear of the camera by the kerb.
-        suit.turn([-36, Y, 10.8], true); shot(g, [-42.6, 1.65, 8.0], suit.eye, { fov: 40 }); neo.run([[-44.2, Y, 10.9], [-36, Y, 10.8]], { direct: true, speed: 5 });
+        suit.turn([-36, Y, 10.2], true); shot(g, [-41.9, 1.65, 8.4], suit.eye, { fov: 38 });
+        neo.stopAnim(); neo.turn([-44.3, Y, 11], true); neo.run([[-44.3, Y, 11], [-36, Y, 11]], { direct: true, speed: 5 });
         await g.say('snatch.2');
+        F.clear = null;
         // the man at the corner turns
         const by = npc(g, 'by', 'civilian:suit', [-62, Y, 8.8, PI / 2], { seed: 5 });
         shot(g, [-59.8, 1.7, 8.3], by.eye, { fov: 36, dur: 2, push: 0.15 });
@@ -180,7 +183,7 @@ export default S.chapter({
       await scene(g, async () => {
         shot(g, [30.5, 1.6, -90], [26, 1.4, -84], { fov: 50, track: neo });
         await go(g, neo, 'yard', { run: true, direct: true });
-        neo.turn(PI, true); neo.anim('look_around'); shot(g, [27.2, 2.6, -81.5], [28.8, 1.3, -90], { fov: 55, dur: 3, to: { pos: [27.5, 2.3, -82.5] }, aperture: 0 });
+        neo.turn(PI, true); neo.anim('look_around'); shot(g, [27.2, 2.6, -81.5], [28.8, 1.3, -90], { fov: 55, dur: 3, to: { pos: [27.5, 2.3, -82.5] }, aperture: 0.2 });
         await g.say('dead.1');
         neo.turn(door, true); shot(g, [26.0, 1.9, -87.5], [31.5, 1.3, -78.5], { fov: 45, dur: 2.5, push: 0.15, tall: { pos: [26.6, 2.2, -89.5], look: [30.6, 1.3, -79] } }); await g.say('dead.2');
       });

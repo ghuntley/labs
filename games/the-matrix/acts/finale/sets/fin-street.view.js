@@ -24,8 +24,8 @@ export async function build(ctx) {
     sky: { top: 0x7890a0, hor: 0xc4ccc4, sun, cloud: 0.75 }, halo: 0.15,
   });
   // Sunlight falling through the gaps between the canopies over the market and into the mouth of the passage.
-  const sun = ctx.def.env.sun.dir;
-  for (const [z, l] of [[-44.2, 4], [-54.7, 4.5], [-65.7, 4.5], [-80, 6]]) { const pos = [8.5, 6.2, z]; S.beams.add({ pos, target: sunfall(pos, sun), size: [6, l], spread: 1.1, color: 0xfff0d8, intensity: 2, density: 0.12, soft: 0.7, falloff: 0.7, noise: 0.7, noiseScale: 0.6, aniso: 0.35, near: 40, card: 0 }); }
+  const sunDir = ctx.def.env.sun.dir;
+  for (const [z, l] of [[-44.2, 4], [-54.7, 4.5], [-65.7, 4.5], [-80, 6]]) { const pos = [8.5, 6.2, z]; S.beams.add({ pos, target: sunfall(pos, sunDir), size: [6, l], spread: 1.1, color: 0xfff0d8, intensity: 2, density: 0.12, soft: 0.7, falloff: 0.7, noise: 0.7, noiseScale: 0.6, aniso: 0.35, near: 40, card: 0 }); }
   S.beams.add({ pos: [10, 2.2, -26], target: [10, 0.6, -19], size: [5.5, 3.6], spread: 1.1, color: 0xf0f0e0, intensity: 0.6, density: 0.12, soft: 0.7, near: 30, card: 0 });
   // lamps in the passages and over the door in the yard
   for (const [x, y, z] of [[10, 4.1, -19], [21, 3.1, -84]]) S.beams.add({ type: 'cone', pos: [x, y, z], target: [x, 0, z], r0: 0.5, radius: 1.8, color: 0xe0f0e8, intensity: 2, soft: 0.85, near: 20, card: 0 });

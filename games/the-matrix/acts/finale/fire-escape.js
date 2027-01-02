@@ -95,7 +95,7 @@ export default S.chapter({
         shot(g, add(L, [4.5, 1.2, -4]), add(L, [-0.5, 1.0, 0]), { fov: 50 });
         neo.anim('vault'); await g.leap(neo, L, 0.6, { arc: 0.4 });
         chatter(g, 'drop.1');
-        neo.turn(H, true); neo.look(H); shot(g, add(L, [4.6, 1.6, 4.2]), add(L, [0.9, 0.2, 0]), { fov: 62, dur: 2.5, to: { pos: add(L, [4.4, 1.9, 3.6]) }, aperture: 0 }); await g.all(hold(g, 1.8), heard(g));
+        neo.turn(H, true); neo.look(H); shot(g, add(L, [4.6, 1.6, 4.2]), add(L, [0.9, 0.2, 0]), { fov: 62, dur: 2.5, to: { pos: add(L, [4.4, 1.9, 3.6]) }, aperture: 0.2 }); await g.all(hold(g, 1.8), heard(g));
       }, { keep: true });
       await qte(g, { action: 'jump', label: 'Jump!', window: 2.5 });
       await scene(g, async () => {

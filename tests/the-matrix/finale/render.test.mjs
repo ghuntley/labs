@@ -112,3 +112,7 @@ test('light shafts keep to the tier budget and follow their stand-in', () => {
   R.camera.position.z = 55; B.update(0.1); assert.ok(all[11].v?.enabled && !all[2].v.enabled);
   B.dispose(); assert.ok(made.every(v => v.gone));
 });
+
+test('every set view loads', async () => {
+  for (const d of Object.values(sets)) assert.equal(typeof (await d.view()).build, 'function', d.id);
+});

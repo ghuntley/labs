@@ -97,7 +97,8 @@ export function scatter(near, far, o = {}) {
   const mats = near.map(im => im.instanceMatrix.array.slice()), at = [], state = new Int8Array(n).fill(-1);
   for (let i = 0; i < n; i++) { src.getMatrixAt(i, m); v.set(0, o.y ?? 1, 0).applyMatrix4(m); at.push([v.x, v.y, v.z]); }
   const fm = far ? far.map(im => im.instanceMatrix.array.slice()) : null;
-  for (const im of [...near, ...(far || [])]) { im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
+  // The shared surface finish keys its pattern to the instance slot, which shifts as placements are culled.
+  for (const im of [...near, ...(far || [])]) { im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.userData.finish = false; }
   if (far) for (const im of far) { im.visible = false; im.userData.noGI = true; }
   const lim = o.near ?? 16, max = o.far ?? 1e9, r = o.r ?? 2.5;
   return {
@@ -126,6 +127,7 @@ let hidden = null;
 export function asShadow(m) {
   if (!hidden) { hidden = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false }); hidden.userData.noMx = true; hidden.name = 'shade'; }
   m.material = hidden; m.castShadow = true; m.receiveShadow = false; m.userData.noGI = true; m.userData.noAO = true;
+  m.userData.fxSurface = 'shade'; // keeps it out of the relief analysis, where it would pass for solid
   // nothing is submitted outside the shadow passes
   const g = m.geometry; g.setDrawRange(0, 0);
   m.onBeforeShadow = () => { g.drawRange.count = Infinity; }; m.onAfterShadow = () => { g.drawRange.count = 0; };

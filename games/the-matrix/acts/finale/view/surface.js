@@ -4,6 +4,8 @@
 // shadow, silhouette: optional relief settings.
 const S = (kind, depth = 0, o = {}) => ({ kind, depth, ...o });
 const whole = { silhouette: false };
+// Cut-out cards have no edges to wear. Facades mix wall and window in one texture, so they age gently.
+const cutout = { wear: 0, weather: 0.25 }, facade = { ...whole, imperfect: 0.2, weather: 0.5, wear: 0 };
 
 export const SURFACE = {
   brick: S('brick', 0.018), brick2: S('brick', 0.016), block: S('concrete', 0.016), ashlar: S('stone', 0.012),
@@ -12,17 +14,17 @@ export const SURFACE = {
   plaster: S('plaster', 0.005, { shadow: 0.5 }), peel: S('plaster', 0.012), paper: S('plaster', 0.004, { shadow: 0.4, ...whole }), paint: S('plaster'),
   board: S('wood', 0.012), timber: S('wood', 0.008), wood: S('wood', 0.005, { shadow: 0.5 }), ply: S('wood'), bark: S('organic', 0.02),
   corr: S('metal', 0.02), shutter: S('painted', 0.014), plate: S('metal', 0.005, { shadow: 0.6 }), rust: S('metal', 0.004, { shadow: 0.5, ...whole }),
-  grate: S('metal'), fence: S('metal'),
+  grate: S('metal', 0, cutout), fence: S('metal', 0, cutout),
   hull: S('metal', 0.06), skin: S('metal', 0.012, { shadow: 0.6 }), tent: S('metal', 0.02, { shadow: 0.6, ...whole }),
   cavern: S('concrete', 0.25), rock: S('stone', 0.3),
-  fac1: S('stone', 0.25, whole), fac2: S('glass', 0.12, whole), fac3: S('concrete', 0.25, whole), fac4: S('brick', 0.2, whole),
+  fac1: S('stone', 0.25, facade), fac2: S('glass', 0.12, facade), fac3: S('concrete', 0.25, facade), fac4: S('brick', 0.2, facade),
   roof: S('concrete'), roofs: S('concrete'),
   carpet: S('fabric'), lino: S('plastic'), cloth: S('fabric'),
   // thin things light passes through
-  leaves: S('organic', 0, { sss: 0.7, wear: 0 }), awning: S('fabric', 0, { sss: 0.6 }), net: S('fabric', 0, { sss: 0.4 }), dcanvas: S('fabric', 0, { sss: 0.5 }),
+  leaves: S('organic', 0, { sss: 0.7, wear: 0 }), awning: S('fabric', 0, { sss: 0.35 }), net: S('fabric', 0, { sss: 0.4 }), dcanvas: S('fabric', 0, { sss: 0.5 }),
   // neutral detail under vertex colours
   dmatte: S('concrete'), dpaint: S('painted'), dgloss: S('plastic'), dsack: S('plastic', 0, { wear: 0 }), dmetal: S('metal'), diron: S('metal'),
-  dgrain: S('wood'), dcard: S('wood', 0, { wear: 0.2 }), dsheet: S('metal', 0.008, { shadow: 0.6 }),
+  dgrain: S('wood'), dcard: S('fabric', 0, { wear: 0.2 }), dsheet: S('metal', 0.008, { shadow: 0.6 }),
 };
 
 // Mean linear value of the neutral detail textures (tex_detail.py), and metres per repeat of each.

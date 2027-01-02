@@ -162,6 +162,7 @@ export async function build(ctx) {
     const [name, ex] = MAT[m] || [m, {}];
     const mesh = new THREE.Mesh(g, shade.apply(S.M.hold(await texMaterial(R, name, ex, true))));
     if (!march || !name.startsWith('fac')) mesh.userData.pom = false;
+    if (m.startsWith('far')) mesh.userData.finish = false;
     mesh.castShadow = false; mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; root.add(mesh);
   }));
 

@@ -158,9 +158,9 @@ export default S.chapter({
       // a horseshoe of onlookers, open on the side the camera stands
       crowd.forEach((a, i) => { const an = OUT + 1.1 + (i / 7) * (PI * 2 - 2.2), r = 2.6 + (i % 3) * 0.8, p = [SPOT[0] + Math.sin(an) * r, Y, SPOT[2] + Math.cos(an) * r]; if (S.dist2(p, BOOTH) < 1.4) p[0] -= 1.6; a.data.stopped = true; a.stop(); a.place(p); a.turn(neo, true); });
       await scene(g, async () => {
-        shot(g, neo.at(0.8, 0.9, 4.2), neo.at(0, 1.7, 0), { fov: 58, aperture: 0 });
+        shot(g, neo.at(0.8, 0.9, 4.2), neo.at(0, 1.7, 0), { fov: 58, aperture: 0.2 });
         neo.anim('takeoff'); await hold(g, evAt(g, 'takeoff', 'launch', 0.4));
-        shot(g, neo.at(0.8, 0.9, 4.2), neo.at(0, 1.7, 0), { fov: 58, aperture: 0, dur: 1.0, to: { look: neo.at(0, 14, 0), fov: 70 }, ease: t => t * t, keep: false });
+        shot(g, neo.at(0.8, 0.9, 4.2), neo.at(0, 1.7, 0), { fov: 58, aperture: 0.15, dur: 1.0, to: { look: neo.at(0, 14, 0), fov: 70 }, ease: t => t * t, keep: false });
         const base = [...neo.pos]; airborne(g, neo); F.gawk = base;
         g.sfx('takeoff'); g.sfx('boom_low'); g.shake(0.6);
         g.fx('shockwave', { pos: base, radius: 7, kind: 'ground', dust: false }); g.fx('land_dust', { pos: base, scale: 1.2 }); g.fx('paper_burst', { pos: add(base, [0, 0.5, 0]), count: 16, dir: [0, 1, 0] });
@@ -172,7 +172,7 @@ export default S.chapter({
         glide(g, neo, add(base, [0, 60, 0]), q(g, 1.1), { ease: t => t * (0.6 + 0.4 * t), speed: 60 }); await hold(g, 0.8);
         // the crowd stares after him
         F.wedge = null; room(F, S.T.crowdCloseM, true);
-        shot(g, add(base, [-0.4, 3.0, -0.4]), add(base, [2.0, 1.5, 2.0]), { fov: 62, dur: 2.4, to: { pos: add(base, [-1.0, 4.6, -1.0]) }, aperture: 0 });
+        shot(g, add(base, [-0.4, 3.0, -0.4]), add(base, [2.0, 1.5, 2.0]), { fov: 62, dur: 2.4, to: { pos: add(base, [-1.0, 4.6, -1.0]) }, aperture: 0.2 });
         glide(g, neo, [8, 90, 12], q(g, 2.4)); await hold(g, 2.4);
         // straight down on the city as he climbs toward the lens
         g.ambience('wind_high'); g.look('matrix-day', g.setDef.aloft);
