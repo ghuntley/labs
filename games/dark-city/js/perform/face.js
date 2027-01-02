@@ -4,6 +4,8 @@ import * as THREE from '../vendor/three.js';
 import { clamp, damp, lerp, smooth } from '../core/util.js';
 import { TUNE as T } from './tuning.js';
 import { MOODS, CARRIAGE, GAIN } from './moods.js';
+import { trackOf, textTrack, sample, mouthFrame, beatAt, C_OPEN, C_ROUND, C_WIDE, C_SEAL, C_ACT } from './speech.js';
+import { rigOf, layVisemes } from './rig.js';
 
 const e3 = new THREE.Euler();
 
@@ -23,11 +25,17 @@ export class Face {
     if (this.asset.shared) return;
 
     // speech
-    const L = s.lips; this.talkHold = +s.talk > 0.02 ? 0.15 : Math.max(0, (this.talkHold || 0) - dt); const tv = L ? 1 : this.talkHold > 0 ? 0.8 : 0;
+    const L = s.lips, ln = s.line && !s.line.inner && !asleep ? s.line : null;
+    const tr = ln ? trackOf(ln.key) || (!L && ln.text ? textTrack(ln.key, ln.text, ln.dur, ln.mood) : null) : null;
+    const V = (this.vis ||= mouthFrame());
+    if (tr) { sample(tr, ln.voiced || !tr.real ? ln.t : ln.t * tr.dur / Math.max(0.1, ln.dur), V); this.visK = 1; }
+    else if (this.visK > 0) { this.visK = fresh ? 0 : damp(this.visK, 0, 18, dt); if (this.visK < 0.01) { this.visK = 0; V.fill(0); } }
+    this.talkHold = +s.talk > 0.02 ? 0.15 : Math.max(0, (this.talkHold || 0) - dt); const tv = tr ? (ln.t < tr.end ? 1 : 0) : L ? 1 : this.talkHold > 0 ? 0.8 : 0;
     const singing = !!c?.sing && !tv && !asleep;
     this.talk = fresh ? tv : damp(this.talk, tv > 0 ? 1 : 0, 10, dt);
     let open = 0, round = 0, wide = 0, stress = 0;
-    if (L) { open = +L.open || 0; round = +L.round || 0; wide = +L.wide || 0; stress = +L.stress || 0; }
+    if (tr) { open = V[C_OPEN]; round = V[C_ROUND]; wide = V[C_WIDE]; stress = beatAt(tr, ln.t); }
+    else if (L) { open = +L.open || 0; round = +L.round || 0; wide = +L.wide || 0; stress = +L.stress || 0; }
     else if (tv > 0) {
       // no lip track: syllables of varied shape
       this.sylT -= dt;
@@ -42,7 +50,7 @@ export class Face {
         this.sylV = rest ? [0.04, 0, 0, 0] : [0.22 + r() * 0.3, v < 0.3 ? 0.4 : 0, v > 0.6 ? 0.45 : 0.15, 0]; }
       [open, round, wide] = this.sylV;
     }
-    const m = this.mouth, lr = fresh ? 1e3 : singing ? T.lipPerSec * 0.35 : T.lipPerSec;
+    const m = this.mouth, lr = fresh || tr ? 1e3 : singing ? T.lipPerSec * 0.35 : T.lipPerSec;
     m.open = damp(m.open, open, lr, dt); m.round = damp(m.round, round, lr * 0.7, dt); m.wide = damp(m.wide, wide, lr * 0.7, dt);
     this.stress = damp(this.stress, stress, 8, dt);
 
@@ -70,6 +78,17 @@ export class Face {
 
     const O = this.wOut; O.set(W);
     const sp = this.talk, rd = clamp(m.round, 0, 1), wd = clamp(m.wide, 0, 1) * (1 - rd), op = clamp(m.open, 0, 1.2), vis = Math.min(1, op * 2.5 + 0.15 * sp);
+    if (this.visK > 0) {
+      const k = this.visK, act = V[C_ACT] * k, seal = V[C_SEAL] * k, o = Math.min(1, V[C_OPEN] * k * 2);
+      for (const n of ['aa', 'jaw', 'oh', 'oo', 'ee']) O[S[n]] *= 1 - 0.85 * act;
+      O[S.press] *= 1 - act;
+      O[S.frown] *= 1 - 0.5 * act; O[S.stretch] *= (1 - 0.5 * act) * (1 - 0.8 * seal);
+      O[S.sneer] *= 1 - 0.6 * seal; O[S.sneerL] *= 1 - 0.6 * seal;
+      const sm = 1 - (0.25 * act + 0.5 * V[C_ROUND] * k + 0.2 * seal);
+      O[S.smileL] *= Math.max(0.2, sm); O[S.smileR] *= Math.max(0.2, sm);
+      layVisemes(rigOf(this.kit), V, O, k);
+      O[S.squint] += 0.06 * o;
+    } else {
     // speech takes the mouth over from the mood
     const duck = 1 - 0.6 * Math.min(1, op * 1.5) ;
     for (const n of ['press', 'frown', 'stretch', 'aa', 'jaw', 'oh', 'oo']) O[S[n]] *= n === 'press' ? 1 - 0.9 * sp : duck;
@@ -78,6 +97,7 @@ export class Face {
     O[S.oh] += rd * vis * T.lipRound * smooth(op * 2); O[S.oo] += rd * vis * T.lipRound * (1 - smooth(op * 2)) * 0.9 + rd * 0.2 * vis;
     O[S.ee] += wd * vis * T.lipWide;
     if (sp > 0.1 && op < 0.12 && !L) O[S.press] += 0.3 * sp;
+    }
     O[S.browUpL] += this.stress * T.browLift * (1 - W[S.browDown]); O[S.browUpR] += this.stress * T.browLift * (1 - W[S.browDown]);
     O[S.lookDown] = clamp(this.gaze[1] / 0.4, 0, 1) * 0.8; O[S.lookUp] = clamp(-this.gaze[1] / 0.35, 0, 1) * 0.7;
     const rest = (W[S.blink] + T.lidRest * (1 - Math.min(1, W[S.wide] * 2))) ;

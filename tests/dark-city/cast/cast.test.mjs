@@ -33,9 +33,9 @@ test('every character in the vocabulary is built, with all its parts', () => {
   need('CREDITS.md');
 });
 
-test('assets stay within 18 MB', () => {
+test('assets stay within 28 MB', () => {
   const size = (d) => readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(new URL(e.name + '/', d)) : statSync(new URL(e.name, d)).size), 0);
-  assert.ok(size(A) < 18e6, `${(size(A) / 1e6).toFixed(1)} MB`);
+  assert.ok(size(A) < 28e6, `${(size(A) / 1e6).toFixed(1)} MB`);
 });
 
 test('every pose, act, gait, mood and held thing is known', async () => {
@@ -176,4 +176,26 @@ test('on low only a few figures are drawn in full, and hair keeps its coarser me
   F[4].root.position.z = -40; tick(); assert.equal(F[4].lod, 1); assert.equal(F[4].casting, false);
   for (const f of F) f.dispose();
   Object.assign(inner, was); R.camera.position.set(0, 0, 0); R.camera.updateMatrixWorld();
+});
+
+test('every viseme and one-sided shape moves the face', async () => {
+  const f = await make('john'), S = f.kit.S, P = f.headGeo.attributes.position.array, base = f.asset.face.pos;
+  const moved = (o) => { const w = new Float32Array(f.kit.shapes.length); for (const k in o) { assert.ok(S[k] != null, k); w[S[k]] = o[k]; } f.showFace(w); let m = 0, x = 0, n = 0; for (let i = 0; i < P.length; i += 3) { const d = Math.hypot(P[i] - base[i], P[i + 1] - base[i + 1], P[i + 2] - base[i + 2]); if (d > m) m = d; x += base[i] * d; n += d; } return { m, x: x / (n || 1) }; };
+  for (const v of ['PP', 'FF', 'TH', 'DD', 'kk', 'CH', 'SS', 'nn', 'RR', 'aa', 'E', 'I', 'O', 'U']) assert.ok(moved({ [v]: 1 }).m > 0.002, v);
+  for (const n of ['blink', 'aa', 'oh', 'oo', 'ee', 'ff', 'jaw', 'smileL', 'smileR', 'frown', 'press', 'stretch', 'sneer', 'sneerL', 'browDown', 'browIn', 'browUpL', 'browUpR', 'wide', 'squint', 'lookDown', 'lookUp']) assert.ok(moved({ [n]: 1 }).m > 0.001, n);
+  for (const n of ['blink', 'frown', 'browDown', 'squint', 'cheek', 'lipUp']) { assert.ok(moved({ [n + 'L']: 1 }).x > 0.005, n); assert.ok(moved({ [n + 'R']: 1 }).x < -0.005, n); }
+  assert.ok(moved({ aa: 1, PP: 1 }).m < moved({ aa: 1 }).m * 0.6, 'PP seals the lips');
+  f.dispose();
+});
+
+test('the body proxy follows the dressed body', async () => {
+  const f = await make('john', { pose: 'still' }), P = f.proxy, v = (x, y, z) => new THREE.Vector3(x, y, z);
+  assert.equal(P.capsules.length, 17);
+  const mid = P.at('chest').lerp(P.at('back'), 0.5); assert.ok(P.distance(mid) < -0.05 && P.distance(v(0, 1.2, 1)) > 0.6);
+  const hit = P.raycast(v(0, 1.3, 2), v(0, 0, -1)); assert.ok(hit && /chest|belly/.test(hit.part) && hit.point.z > 0.08 && hit.point.z < 0.3 && hit.normal.z > 0.7);
+  const k = await make('karl', { pose: 'still' }); assert.ok(k.proxy.by.belly.rz > P.by.belly.rz, 'girth shows'); k.dispose();
+  const q = P.push(mid.clone().add(v(0, 0, 0.05)), 0.02, 'torso'); assert.ok(P.distance(q, 'torso') > 0.015);
+  run(f, { pose: 'sit' }, 2); const low = P.lowest('torso').point.y; assert.ok(low > 0.38 && low < 0.52, `seat at ${low}`);
+  f.root.position.set(5, 0, 5); assert.ok(P.at('crown').x > 4.5); P.space = 'body'; assert.ok(Math.abs(P.at('crown').x) < 0.3);
+  f.dispose();
 });

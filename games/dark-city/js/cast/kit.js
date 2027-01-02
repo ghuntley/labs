@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.js';
 import * as assets from '../core/assets.js';
 import { loadAnims } from '../perform/index.js';
+import { Expr } from './expr.js';
 
 // Column-major first differences -> interleaved floats.
 function undelta(a, n, k, s) {
@@ -47,7 +48,9 @@ export class Kit {
   head(fr) {
     return this.get('head:' + fr, async () => {
       const d = await load(`head_${fr}.bin`), g = geometry(d.v, '', d.nv);
-      g.kind = d.v.k; g.lash = d.lash; g.eyes = d.eyes; g.shapes = d.shapes.map((s) => sparse(d.v, 's.' + s, 1 / 40000)); g.nshapes = d.shapes.map((s) => sparse(d.v, 'sn.' + s, 1 / 500));
+      g.kind = d.v.k; g.lash = d.lash; g.eyes = d.eyes;
+      const fix = d.fix || [], all = [...d.shapes, ...fix.map((f) => f[0])];
+      g.expr = new Expr(d.shapes, fix); g.shapes = all.map((s) => sparse(d.v, 's.' + s, 1 / 40000)); g.nshapes = all.map((s) => sparse(d.v, 'sn.' + s, 1 / 500));
       return g;
     });
   }

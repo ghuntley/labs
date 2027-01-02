@@ -1,0 +1,19 @@
+[
+  ["stars", "stars:0.3", 44],
+  ["city", "stars:0.75", 54],
+  ["cloud", "descent:0.14", 61],
+  ["roofs", "descent:0.3", 63],
+  ["train", "descent:0.6", 66],
+  ["under", "descent:0.85", 68],
+  ["stoop", "rise:0.25", 80],
+  ["risen", "rise:0.6", 86],
+  ["watch", "watch:0.5", 89],
+  ["dial", "dial:0.5", 91],
+  ["palm", "palm:0.5", 93],
+  ["glance", "glance:0.3", 96],
+  ["doors", "doors:0.3", 100],
+  ["spirals", "spirals:0.6", 109],
+  ["hotel", "hotel:0.15", 124],
+  ["sign", "hotel:0.5", 128],
+  ["window", "hotel:0.85", 135]
+]
