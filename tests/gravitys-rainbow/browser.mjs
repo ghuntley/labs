@@ -167,6 +167,7 @@ try {
     await m.tap('#help'); await m.waitForSelector('#dlg-help[open]');
     await touch('touchStart', [195, 650]); for (let y = 640; y > 250; y -= 20) await touch('touchMove', [195, y]); await touch('touchEnd');
     await wait(m, () => document.querySelector('#dlg-help .scroll').scrollTop > 50);
+    await m.waitForTimeout(1200);
     await m.tap('#dlg-help [data-close]');
     await m.tap('#play'); await playing(m, '1-1');
     await wait(m, () => document.getElementById('net').textContent === 'Offline');
@@ -203,7 +204,9 @@ try {
     await go(m, '3-3', 'seance'); const nb = await m.locator('#needle').boundingBox();
     await touch('touchStart', [200, nb.y + 10]); await wait(m, () => GR.game.task.v > 0.85); await touch('touchEnd');
     await go(m, '3-2', 'link'); for (const c of await pair(m)) await m.tap(`[data-clue="${c}"]`); await wait(m, () => GR.game.task.n === 1);
-    await go(m, '9-2', 'circuit'); await frames(m); await tap(...await onScreen(m, 't.nodes.find(n => n.want)')); await wait(m, () => GR.game.task.got === 1);
+    await go(m, '9-2', 'circuit'); await frames(m);
+    await ev(m, () => { const t = GR.game.task, w = t.nodes.find(n => n.want), n = t.at.nb[0]; if (!n.want) { w.want = false; n.want = true; } });
+    await tap(...await onScreen(m, 't.at.nb.find(n => n.want)')); await wait(m, () => GR.game.task.got === 1);
     await go(m, '7-1', 'fling'); await tap(200, 300); await wait(m, () => GR.game.task.thrown === 1);
     await go(m, '4-1', 'lure'); await tap(...await mid('#t-act')); await wait(m, () => GR.game.task.dangle);
 

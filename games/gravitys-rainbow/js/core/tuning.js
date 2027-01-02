@@ -43,4 +43,4 @@ export const T = {
   sendHz: 10, interpS: 0.12, retryMs: 1000, retryMaxMs: 20000,
 };
 // Switches for individual feel patterns.
-export const FEEL = { shake: true, hitStop: true, bob: true, buffer: true, assist: true, haptics: true, coyote: true };
+export const FEEL = { shake: true, hitStop: true, bob: true, buffer: true, assist: true, approach: true, ease: true };

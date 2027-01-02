@@ -145,3 +145,18 @@ test('every row of the rail ride leaves a way through', () => {
 });
 
 test('skipping a task moves on', () => { const g = at('grid'); g.skipTask(); assert.notEqual(g.task?.kind, 'grid'); assert.equal(g.stats.skipped, 1); });
+
+test('tapping something out of reach walks over and uses it', () => {
+  const g = at('find', {}, s => s.items[0].at === 'f1'), o = g.task.targets[0];
+  g.step(dt, { ...IDLE, pick: o.id }); assert.ok(g.task.stroll); run(g, 8); assert.ok(o.off);
+});
+
+test('walking covers the same ground at 30, 60 and 144 steps a second', () => {
+  const d = [30, 60, 144].map(hz => { const g = at('go', {}, s => s.at === 'gallery'), z = g.p.z; for (let i = 0; i < hz * 2; i++) g.step(1 / hz, { ...IDLE, wx: 0, wz: -1 }); return z - g.p.z; });
+  assert.ok(Math.max(...d) - Math.min(...d) < 0.1, d.join());
+});
+
+test('a dash pressed too early is dropped', () => {
+  const g = at('dodge'); g.step(dt, { ...IDLE, dash: true, wx: 1, wz: 0 }); run(g, 0.3);
+  g.step(dt, { ...IDLE, dash: true, wx: 1, wz: 0 }); run(g, 0.6); assert.ok(g.p.dashT <= 0);
+});

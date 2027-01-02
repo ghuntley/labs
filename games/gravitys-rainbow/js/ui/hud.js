@@ -5,6 +5,7 @@ import { clamp, wrap } from '../core/util.js';
 import { keyName, schemeOf } from '../app/input.js';
 import { CAPTION } from '../app/sound.js';
 import { peerColor } from '../core/link.js';
+import { Frame } from './frame.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -49,7 +50,7 @@ export function hintFor(g, dev, keys, prefs = {}) {
 export class Hud {
   constructor(view, prefs) {
     this.view = view; this.prefs = prefs; this.c = $('marks'); this.x = this.c.getContext('2d'); this.cache = {};
-    this.lanes = [...document.querySelectorAll('#lanes button')]; this.flash = [0, 0, 0];
+    this.lanes = [...document.querySelectorAll('#lanes button')]; this.flash = [0, 0, 0]; this.frame = new Frame();
   }
   text(id, v) { if (this.cache[id] !== v) { this.cache[id] = v; $(id).textContent = v; } }
   bar(id, v) { v = Math.round(clamp(v || 0, 0, 1) * 400) / 400; if (this.cache[id] !== v) { this.cache[id] = v; $(id).style.setProperty('--v', v); } }
@@ -59,9 +60,8 @@ export class Hud {
   resize(w, h) {
     this.w = w; this.h = h; const s = this.s = Math.min(devicePixelRatio || 1, 2); this.c.width = w * s; this.c.height = h * s;
     this.upright = h > w; this.short = !this.upright && h <= 520; document.body.classList.toggle('small', this.upright && h <= 700);
-    if (this.upright) { $('tl').after($('top')); $('dock').prepend($('feed'), $('hint'), $('caption'), $('word')); if (h <= 700) $('top').after($('hint')); }
-    else { $('tr').after($('top')); $('top').prepend($('word')); $('banner').after($('hint'), $('caption')); $('clues').before($('feed')); }
     document.body.classList.toggle('upright', this.upright); document.body.classList.toggle('short', this.short);
+    this.frame.resize(w, h); this.frame.update(true);
   }
   clear() { this.x.setTransform(1, 0, 0, 1, 0, 0); this.x.clearRect(0, 0, this.c.width, this.c.height); $('veil').style.opacity = 0; }
 
@@ -78,7 +78,7 @@ export class Hud {
   banner(kicker, title, sub, t = 3) { this.text('bkicker', kicker); this.text('btitle', title); this.text('bsub', sub || ''); this.bannerT = t; this.cls('banner', 'on', true); this.cls('left', 'titled', true); }
   hint(t, dur = 8) { this.text('hint', this.prefs.hints ? t : ''); this.hintT = dur; }
   feed(t) { const f = $('feed'), d = el('div', '', t); f.append(d); while (f.children.length > 3) f.firstChild.remove(); setTimeout(() => d.remove(), 2800); }
-  tell(t) { this.feed(t); if (getComputedStyle($('feed')).display === 'none' && this.g?.mode !== 'talk') this.word(t, 'crew', 2.4); }
+  tell(t) { this.feed(t); this.frame.update(); if (getComputedStyle($('feed')).display === 'none' && this.g?.mode !== 'talk') this.word(t, 'crew', 2.4); }
   word(t, kind = '', dur = 1.6) { this.text('word', t); $('word').className = 'on ' + kind; this.cache['word.on'] = true; this.wordT = dur; }
   caption(t) { if (this.prefs.captions && t) { this.text('caption', `[${t}]`); this.capT = 2.6; } }
   quiet(l) { return !this.prefs.subs && !!this.voiced?.(l); }
@@ -108,7 +108,7 @@ export class Hud {
       case 'taskDone': if (e.kind !== 'go') this.word('Done', 'good', 1.2); break;
       case 'histogram': {
         const lam = g.task ? g.task.total / g.task.cells.length : 0.4, pois = k => Math.exp(-lam) * lam ** k / [1, 1, 2, 6][k] * 64;
-        $('hist').replaceChildren(el('b', '', 'Strikes per square: seen / chance'), ...e.hist.map((n, k) => el('div', '', `${k}${k === 3 ? '+' : ' '}: ${n} / ${k < 3 ? pois(k).toFixed(0) : Math.max(0, 64 - pois(0) - pois(1) - pois(2)).toFixed(0)}`)));
+        $('hist').replaceChildren(el('b', '', 'Strikes per square · seen / chance'), ...e.hist.map((n, k) => { const d = el('div', '', `${n}/${k < 3 ? pois(k).toFixed(0) : Math.max(0, 64 - pois(0) - pois(1) - pois(2)).toFixed(0)}`); d.prepend(el('small', '', `${k}${k === 3 ? '+' : ''}`)); return d; }));
         break;
       }
     }
@@ -129,7 +129,7 @@ export class Hud {
   update(g, dt, dev) {
     const tick = (k, f) => { if (this[k] > 0 && (this[k] -= dt) <= 0) f(); };
     tick('bannerT', () => { this.cls('banner', 'on', false); this.cls('left', 'titled', false); });
-    tick('hintT', () => this.text('hint', '')); tick('capT', () => this.text('caption', '')); tick('wordT', () => this.cls('word', 'on', false)); tick('noteT', () => this.cls('note', 'on', false));
+    if (!this.frame.shed.has('hint')) tick('hintT', () => this.text('hint', '')); tick('capT', () => this.text('caption', '')); tick('wordT', () => this.cls('word', 'on', false)); tick('noteT', () => this.cls('note', 'on', false));
     const mode = g.coop && g.w.over ? 'over' : g.mode, t = mode === 'play' ? g.task : null, talking = mode === 'talk' || mode === 'choice';
     this.data('mode', mode); this.data('set', g.scene.set); this.data('task', t ? t.kind : ''); this.data('points', g.points);
     this.vis('talk', talking); this.cls('hud', 'talking', talking);
@@ -145,7 +145,7 @@ export class Hud {
       this.task = t; this.clueKey = '';
       if (t) { const key = t.kind + (t.d.sense ? 's' : '') + (t.d.look ? 'l' : '') + (t.d.kind || '') + (t.d.free ? 'f' : '') + (t.insp ? 'i' : ''); this.hint(hintFor(g, dev, this.prefs.keys, this.prefs), this.taught?.has(key) ? 5 : 9); this.taught?.add(key); if (t.kind === 'link') this.clues(t); }
       else this.text('hint', '');
-      this.cls('hud', 'board', sch === 'board'); this.cls('hud', 'still', !!t && sch !== 'walk');
+      this.cls('hud', 'board', sch === 'board');
     }
     this.cls('tl', 'idle', !t);
     this.text('goal', t ? t.d.goal : '');
@@ -162,7 +162,7 @@ export class Hud {
     this.vis('hist', !!t?.hist);
     this.vis('needle', t?.kind === 'seance');
     if (t?.kind === 'seance') { const b = $('band').style; b.bottom = `${t.centre * 100}%`; b.height = `${t.band * 200}%`; $('pin').style.bottom = `${t.v * 100}%`; this.cls('needle', 'in', t.inside); }
-    this.vis('lanes', t?.kind === 'song'); if (t?.kind === 'song') this.drawLanes(t, dt);
+    this.vis('lanes', t?.kind === 'song');
     this.vis('clues', t?.kind === 'link');
     if (t?.kind === 'link') {
       const key = t.targets.map(o => (o.off ? 2 : t.from === o ? 1 : 0) + (t.focus === o || this.view.hover === o.id ? 'f' : '')).join();
@@ -183,6 +183,8 @@ export class Hud {
     }
     this.prompt('act', act, dev, t); this.prompt('alt', alt, dev); this.prompt('dash', dash, dev);
     $('p-act').style.setProperty('--v', fill.toFixed(2)); this.cls('p-alt', 'on', g.suspect > 0.5 && !g.suspectLock); this.cls('p-act', 'on', t?.dangle);
+    this.frame.update();
+    if (t?.kind === 'song') this.drawLanes(t, dt);
     this.draw(g, t);
   }
   prompt(a, label, dev, t) {
@@ -194,7 +196,7 @@ export class Hud {
     const col = ['#ef8a5a', '#f0c674', '#8cc8b8'];
     this.lanes.forEach((b, i) => {
       const cv = b.firstChild, w = b.clientWidth, h = b.clientHeight; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-      const x = cv.getContext('2d'), y0 = h - 34; x.clearRect(0, 0, w, h); this.flash[i] = Math.max(0, this.flash[i] - dt * 4);
+      const x = cv.getContext('2d'), y0 = h - Math.min(34, h * 0.3); x.clearRect(0, 0, w, h); this.flash[i] = Math.max(0, this.flash[i] - dt * 4);
       const shape = (y, r) => { x.beginPath(); if (i === 0) x.arc(w / 2, y, r, 0, 7); else if (i === 1) { x.moveTo(w / 2, y - r * 1.2); x.lineTo(w / 2 + r * 1.2, y); x.lineTo(w / 2, y + r * 1.2); x.lineTo(w / 2 - r * 1.2, y); x.closePath(); } else x.rect(w / 2 - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8); };
       x.fillStyle = `rgba(255,240,210,${0.1 + this.flash[i] * 0.6})`; x.fillRect(0, y0 - 2, w, 4);
       x.strokeStyle = col[i]; x.lineWidth = 2; shape(y0, 13 + this.flash[i] * 6); x.stroke();

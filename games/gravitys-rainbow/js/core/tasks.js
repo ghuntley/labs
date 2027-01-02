@@ -8,18 +8,30 @@ export class Task {
   constructor(g, d) {
     this.g = g; this.d = d; this.kind = d.k; this.t = 0; this.done = false; this.failed = null; this.cues = [...(d.cues || [])];
     this.R = rng(`${g.sceneKey}:${d.k}:${d.goal}`); this.walks = true; this.targets = []; this.focus = null; this.idle = 0;
-    this.easy = (g.assist ? 1.35 : 1) * (1 + Math.min(0.3, (g.fails || 0) * 0.1));
+    this.easy = (g.assist ? 1.35 : 1) * (FEEL.ease ? 1 + Math.min(0.3, (g.fails || 0) * 0.1) : 1);
     this.nerve = this.maxNerve = 0; this.mercy = 0; this.ctl = { act: 'Use', alt: 'Suspect' };
   }
   get progress() { return this.done ? 1 : 0; }
   get count() { return ''; }
   step(dt, I) {
     this.t += dt; this.idle += dt; this.mercy = Math.max(0, this.mercy - dt);
+    if (this.stroll) I = this.approach(I);
     if (this.walks) this.g.walk(dt, I, this.speed?.(I));
     this.tick(dt, I);
     while (this.cues.length && this.progress >= this.cues[0].at) this.g.bark({ ...this.cues.shift(), cue: true });
   }
   tick() {}
+  // A tap on something out of reach walks up to it and uses it; any steering cancels.
+  approach(I) {
+    const { o, route } = this.stroll, p = this.g.p;
+    if (I.mx || I.my || o.off || !route.length) { this.stroll = null; return I; }
+    if (dist(p, o) < (o.reach || T.reachM) * 0.8) { this.stroll = null; return { ...I, pick: o.id }; }
+    while (route.length > 1 && dist(p, route[0]) < 0.3) route.shift();
+    const q = route[0], d = dist(p, q);
+    if (d < 0.1) { this.stroll = null; return { ...I, pick: o.id }; }
+    if (!I.looked) this.g.face(o);
+    return { ...I, wx: (q.x - p.x) / d, wz: (q.z - p.z) / d };
+  }
   arm(n = T.nerve) { this.nerve = this.maxNerve = n + (this.g.assist ? 2 : 0); }
   hurt(why) {
     if (this.mercy > 0 || this.done || this.failed) return false;
@@ -35,7 +47,7 @@ export class Task {
   // Chooses the target the player means: the one tapped, else the one nearest the centre of view.
   choose(I, list, { reach = T.reachM, cone = T.aimConeRad, cycle = false } = {}) {
     const live = list.filter(o => !o.off);
-    if (I.pick != null) { const o = live.find(o => o.id === I.pick); if (o && this.inReach(o, reach)) { this.focus = o; return o; } if (o) this.g.emit('far', { o }); }
+    if (I.pick != null) { const o = live.find(o => o.id === I.pick); if (o && this.inReach(o, reach)) { this.focus = o; return o; } if (o) { if (FEEL.approach && this.walks && dist(this.g.p, o) < 14) this.stroll = { o, route: this.g.world.path(this.g.p.x, this.g.p.z, o.x, o.z) || [] }; else this.g.emit('far', { o }); } }
     if (cycle && I.dir && (I.dir[0] || I.dir[1]) && live.length) {
       const order = live.slice().sort((a, b) => this.bearing(b) - this.bearing(a));
       let i = order.indexOf(this.focus); i = (i + (I.dir[0] || I.dir[1]) + order.length) % order.length;
@@ -439,7 +451,7 @@ class Fling extends Task {
     }
     this.fly(dt);
     if ((I.dash || I.alt || I.dir?.[1] > 0) && this.lean <= 0.3) { this.lean = 1.3; g.emit('duck'); }
-    if (I.act) this.queued = T.bufferS; else this.queued = (this.queued || 0) - dt;
+    if (I.act) this.queued = FEEL.buffer ? T.bufferS : 1e-3; else this.queued = (this.queued || 0) - dt;
     if (this.queued > 0 && this.cool <= 0) {
       this.queued = 0; this.cool = T.pieCoolS; this.thrown++;
       const e = g.eye(); let dir = I.aim || g.forward(); const L = this.lead(); let lx = L.x - e.x, ly = L.y - e.y, lz = L.z - e.z; const ll = Math.hypot(lx, ly, lz); lx /= ll; ly /= ll; lz /= ll;

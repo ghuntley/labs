@@ -32,7 +32,7 @@ export function shapeStick(x, y, dz = T.stickDead) {
 export class Input {
   constructor(surface, opts) {
     this.opts = opts; this.enabled = false; this.mode = ''; this.surface = surface; this.ctl = {};
-    this.held = new Set(); this.edge = new Set(); this.latch = new Set(); this.lx = this.ly = 0; this.pick = null; this.lane = -1; this.dir = null; this.aim = null; this.aimY = null; this.hover = null;
+    this.held = new Set(); this.edge = new Set(); this.latch = new Set(); this.lx = this.ly = 0; this.pick = null; this.picks = []; this.lane = -1; this.dir = null; this.aim = null; this.aimY = null; this.hover = null;
     this.touch = { x: 0, y: 0, held: new Set() }; this.padPrev = []; this.drag = null; this.resets = [];
     this.device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
     addEventListener('keydown', e => this.key(e, true));
@@ -100,7 +100,7 @@ export class Input {
     if (this.mode === 'fling') { this.aim = this.toAim?.(e.clientX, e.clientY) || null; this.edge.add('act'); return; }
     if (this.mode === 'walk' && this.ctl.hold) return;
     const id = this.toPick?.(e.clientX, e.clientY);
-    if (id != null) { this.pick = id; return; }
+    if (id != null) { this.choose(id); return; }
     if (this.mode === 'point') { if (this.ctl.tapAny) this.edge.add('act'); return; }
     if (this.mode !== 'board' && this.ctl.act) this.edge.add('act');
   }
@@ -157,7 +157,7 @@ export class Input {
   }
   toggles(a) { return (a === 'act' && this.ctl.sticky && this.device === 'touch') || this.opts.toggleHold && ((a === 'act' && this.ctl.hold && this.mode !== 'hold') || (a === 'alt' && this.ctl.alt === 'Suspect')); }
   clear() {
-    this.held.clear(); this.edge.clear(); this.latch.clear(); this.lx = this.ly = 0; this.drag = null; this.pick = null; this.lane = -1; this.dir = null; this.aim = null; this.aimY = null; this.anyLane = false;
+    this.held.clear(); this.edge.clear(); this.latch.clear(); this.lx = this.ly = 0; this.drag = null; this.pick = null; this.picks = []; this.lane = -1; this.dir = null; this.aim = null; this.aimY = null; this.anyLane = false;
     this.touch.held.clear(); this.touch.x = this.touch.y = 0; for (const f of this.resets) f();
   }
   isHeld(a) { return this.toggles(a) ? this.latch.has(a) : this.held.has(a) || this.touch.held.has(a) || !!this.pad?.held.has(a); }
@@ -211,10 +211,12 @@ export class Input {
       dash: E.has('dash'), run, pick: this.pick, lane: this.lane, dir: this.dir, aim: this.aim, aimY: this.aimY,
       assist: this.device !== 'keys' || !!this.aim, mouse: this.device === 'keys' && !this.aim, anyLane: this.anyLane, keysCycle: this.mode === 'board' };
     if (this.mode === 'board') { s.mx = s.my = 0; if (this.dir) s.lookX = s.lookY = 0; }
-    E.clear(); this.lx = this.ly = 0; this.pick = null; this.lane = -1; this.dir = null; this.aim = null; this.anyLane = false;
+    E.clear(); this.lx = this.ly = 0; this.pick = this.picks.length ? this.picks.shift() : null; this.lane = -1; this.dir = null; this.aim = null; this.anyLane = false;
     return s;
   }
   tap(a) { this.edge.add(a); }
+  // Picks made within one frame are taken one per step.
+  choose(i) { if (this.pick == null) this.pick = i; else if (this.picks.length < 4) this.picks.push(i); }
 
   bindButton(btn, a) {
     let pid = null;
