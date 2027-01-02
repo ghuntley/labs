@@ -16,7 +16,7 @@ def finish_piece(g, src):
     m = src.meta; th = m.get('thick', 0)
     if m.get('walls'): return skirt_down(g, m['walls'])
     if th and m.get('solid'): return solidify(g, th, m.get('lining'), bevel=m.get('bevel', 0))
-    if th: return hem(g, th, m.get('lip', 0.015), m.get('hem_sel')(g) if m.get('hem_sel') else None, m.get('lining'))
+    if th: return hem(g, th, m.get('lip', 0.015), m['hem_sel'](g) if m.get('hem_sel') else None, m.get('lining'))
     return g
 
 
@@ -36,24 +36,27 @@ def hard_normals(g, angle=50):
 
 def coverage(F, garments):
     """Body vertices hidden under the garments."""
+    from .field import Rays
     P, N = F.V, F.N; hit = np.zeros(len(P), bool)
+    head = (F.part['head'] > 0.5)
     for gm in garments:
         # collision shells survive trimming, so coverage is judged on them
         for g in list(gm.collide) + [p for p in gm.pieces if not any(p is c for c in gm.collide) and not p.meta.get('trimmed')]:
             if g.meta.get('nohide') or 'sim' in g.va: continue
-            if g.meta['pkind'] in ('trim',) and not g.meta.get('hide'): continue
-            S, _, _ = sample_surface(g.V, g.T, spacing=0.006)
-            if len(S) < 10: continue
-            tree = cKDTree(S); h = np.zeros(len(P), bool)
-            near = tree.query(P, distance_upper_bound=0.12)[0] < 0.12; idx = np.where(near)[0]
-            for t in np.linspace(-0.015, g.meta.get('reach', 0.07), 12):
-                d, _ = tree.query(P[idx] + N[idx] * t, distance_upper_bound=0.011); h[idx[d < 1]] = True
+            if g.meta['pkind'] in ('trim', 'collar', 'patch', 'ribbon', 'hard', 'cord') and not g.meta.get('hide'): continue
+            lo, hi = g.V.min(0) - 0.05, g.V.max(0) + 0.05
+            idx = np.where(((P > lo) & (P < hi)).all(1) & (~head | bool(g.meta.get('hide'))))[0]
+            if not len(idx): continue
+            R = Rays(g.V, g.T); reach = g.meta.get('reach', 0.07)
+            d, t, q = R.hit(P[idx] - N[idx] * 0.015, N[idx])
+            ok = d < reach + 0.015
+            ok[ok] = (R.FN[t[ok]] * N[idx[ok]]).sum(1) > 0.2
             be = boundary_edges(g.T)
-            if len(be) and not g.meta.get('solid'):
+            if len(be) and not g.meta.get('solid') and ok.any():
                 a, b = g.V[be[:, 0]], g.V[be[:, 1]]
-                E = np.concatenate([a + (b - a) * t for t in (0, 0.5, 1)])
-                h &= cKDTree(E).query(P)[0] > g.meta.get('margin', 0.035)
-            hit |= h
+                E = cKDTree(np.concatenate([a + (b - a) * u for u in (0, 0.5, 1)]))
+                ok[ok] = E.query(q[ok])[0] > g.meta.get('margin', 0.035)
+            hit[idx[ok]] = True
         for f in gm.hide: hit |= f(P) if callable(f) else f
     return hit
 

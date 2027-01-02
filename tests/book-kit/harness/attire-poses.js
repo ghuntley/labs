@@ -22,7 +22,7 @@ function arm(fig, B, s, down = 76, fwd = 0, elbow = 12, twist = 0, out = 0) {
   side(fig, B, 'fa', s, 0, -elbow, 0);
 }
 function stand(fig, B) {
-  arm(fig, B, 'L', 77, 2, 14, 10); arm(fig, B, 'R', 77, -2, 12, 10); hands(fig, B);
+  arm(fig, B, 'L', 70, 2, 14, 10); arm(fig, B, 'R', 70, -2, 12, 10); hands(fig, B);
   both(fig, B, 'th', 0, 6, 2.5); both(fig, B, 'ft', 0, 0, -2.5);
 }
 
@@ -37,7 +37,7 @@ export const POSES = {
     for (const [k, g] of [['L', 1], ['R', -1]]) {
       const sw = s * g, lift = Math.max(0, c * g);
       side(fig, B, 'th', k, -26 * sw - 6, 0, 1); side(fig, B, 'sh', k, 8 + 50 * lift * (0.6 + 0.4 * Math.max(0, -sw + 0.5)), 0, 0); side(fig, B, 'ft', k, -8 * sw + 10 * lift, 0, 0);
-      arm(fig, B, k, 78, -24 * sw, 18 + 14 * Math.max(0, -sw), 10);
+      arm(fig, B, k, 72, -24 * sw, 18 + 14 * Math.max(0, -sw), 10);
     }
     rot(fig, B, 'hips', 3, -6 * s, 0); rot(fig, B, 'chest', 2, 6 * s, 0); rot(fig, B, 'chest2', 0, 5 * s, 0);
     fig.pose.hips[1] = -0.02 + 0.015 * Math.cos(ph * 2);

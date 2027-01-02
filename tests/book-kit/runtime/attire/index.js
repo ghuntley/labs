@@ -52,7 +52,7 @@ export async function install(engine, options = {}) {
     if (!gl) {
       const f = fabricOf(entries[0]?.fabric);
       const m = engine.material('standard', { color: new THREE.Color(...avg), roughness: f.rough, metalness: f.metal, map: o.map || null, normalMap: o.normalMap || null });
-      m.side = THREE.DoubleSide; m.userData.kit ||= { set() {}, setLight() {} }; return m;
+      m.side = THREE.DoubleSide; if (o.vertexColors) m.vertexColors = true; m.userData.kit ||= { set() {}, setLight() {} }; return m;
     }
     const pal = makePalette(entries);
     const m = gl.clothMaterial(engine, { ...o, palette: pal, weave: sharedNow.weave, marks: sharedNow.marks, detail: T.clothDetail });
@@ -61,10 +61,10 @@ export async function install(engine, options = {}) {
     kit.uniforms = U;
     kit.set = (n, v) => {
       if (n === 'flashColor') { U.uFlash?.value.setRGB(...colorOf(v)); return; }
-      const s = STATE_SLOT[n]; if (!s) return inner?.(n, v);
+      const s = STATE_SLOT[n]; if (!s) return n === 'bakeIntensity' || n === 'bakeScale' ? inner?.(n, v) : kit;
       v = Math.min(1, Math.max(0, +v || 0));
       if (o.modest && MODEST_LIMITS[n] != null) v = Math.min(v, MODEST_LIMITS[n]);
-      if (n === 'flash') v *= T.flashGain * (engine.comfort?.flash ?? 1);
+      if (n === 'flash') v *= T.flashGain * (o.attireOwned ? 1 : (engine.comfort?.flash ?? 1));
       st[n] = v; const u = U['uState' + s[0]]; if (u) u.value[s[1]] = v;
     };
     kit.get = n => st[n] ?? 0;
@@ -77,8 +77,10 @@ export async function install(engine, options = {}) {
   }
   registerMaterial(engine.backend, 'cloth', p => {
     if (p.attire) return clothMat(p.attire);
+    const side = p.side === 'front' ? THREE.FrontSide : p.side === 'back' ? THREE.BackSide : typeof p.side === 'number' ? p.side : undefined;
     const m = clothMat({ entries: [{ fabric: p.fabric || 'cotton', color: p.color ?? p.hex, rough: p.roughness, metal: p.metalness, wear: p.wear ?? 0, scale: p.scale }],
-      map: p.map, normalMap: p.normalMap, uvm: p.uvm || 1, side: p.side, vmask: !!p.mask, bake: p.bake });
+      map: p.map, normalMap: p.normalMap, uvm: p.uvm || 1, side, vmask: !!p.mask, bake: p.bake, vertexColors: !!p.vertexColors, character: p.character ?? false });
+    if (p.avg) m.userData.avg = colorOf(p.avg);
     for (const s of STATES) if (s !== 'wear' && p[s] != null) m.userData.kit.set(s, p[s]);
     return m;
   });
@@ -139,7 +141,7 @@ export async function install(engine, options = {}) {
       for (const s of ['wear', 'dirt', 'damage', 'fray']) if (it.state[s] != null) e[s] = s === 'wear' ? Math.max(it.state[s], 0) : it.state[s];
       return e;
     });
-    const mat = clothMat({ entries, maps: a.maps, uvm: M.uvm, seed: rand() * 10, tears: !R.minor, modest: R.minor });
+    const mat = clothMat({ entries, maps: a.maps, uvm: M.uvm, seed: rand() * 10, tears: !R.minor, modest: R.minor, attireOwned: !!fig.cast });
     for (const s of ['wet', 'snow']) if (R.state[s] != null) mat.userData.kit.set(s, R.state[s]);
 
     // skeleton: body bones, then this asset's simulated bones
@@ -147,9 +149,11 @@ export async function install(engine, options = {}) {
     const bones = [], inv = [], J = fig.joints, nb = BONES.length;
     const bodyBones = fig.skeleton?.bones || fig.bones;
     for (let i = 0; i < M.nb; i++) {
-      const b = i < nb ? fig.bones[i] : (bodyBones[i] || fig.extra[i - nb] || fig.bones[0]);
-      bones.push(b);
-      inv.push(i < nb ? new THREE.Matrix4().makeTranslation(-J[i * 3], -J[i * 3 + 1], -J[i * 3 + 2]) : (fig.skeleton?.boneInverses[i]?.clone() || new THREE.Matrix4()));
+      if (i < nb) { bones.push(fig.bones[i]); inv.push(new THREE.Matrix4().makeTranslation(-J[i * 3], -J[i * 3 + 1], -J[i * 3 + 2])); continue; }
+      // helper bones are matched by name; a figure without them uses the canonical owner
+      const [name, owner] = M.extra?.[i - nb] || [bodyBones[i]?.name, 0], b = name && fig.bone?.(name);
+      if (b && fig.bindOf) { bones.push(b); inv.push(new THREE.Matrix4().makeTranslation(fig.bindOf(name).negate())); }
+      else { bones.push(fig.bones[owner]); inv.push(inv[owner].clone()); }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos.pos, 3));
@@ -180,9 +184,14 @@ export async function install(engine, options = {}) {
     return part;
   }
 
+  let serial = 0;
   function mount(fig, part, hide) {
     const name = part.mesh.name;
-    if (fig.addPart) { fig.addPart({ name, slot: part.kind === 'wear' ? 'attire' : part.kind, object: part.mesh, hide: hide || [], owns: false }); part.unmount = () => fig.removePart?.(name); }
+    if (fig.addPart) {
+      const name2 = fig.parts?.[name] ? name + '#' + (++serial) : name; part.name = name2;
+      fig.addPart({ name: name2, slot: part.kind === 'wear' ? 'attire' : part.kind, object: part.mesh, hide: hide?.length ? hide : undefined, owns: false, rebind: false, locked: !!part.locked });
+      part.unmount = () => { const q = fig.parts?.[name2]; if (q) q.locked = false; fig.removePart?.(name2); };
+    }
     else { fig.root.add(part.mesh); if (hide?.length) fig.hide?.(hide, true); part.unmount = () => { part.mesh.removeFromParent(); if (hide?.length) fig.hide?.(hide, false); }; }
   }
 
@@ -191,6 +200,7 @@ export async function install(engine, options = {}) {
     const each = f => look.parts.forEach(f);
     Object.assign(look, {
       set(n, v) {
+        if (n === 'flash' && !fig.cast) v = v * (engine.comfort?.flash ?? 1);
         if (R.minor && MODEST_LIMITS[n] != null) v = Math.min(v, MODEST_LIMITS[n]);
         if (R.minor && n === 'open') v = 0;
         look.state[n] = v; if (n === 'open') { look.open = v; return look; }
@@ -219,7 +229,7 @@ export async function install(engine, options = {}) {
       },
       setWind(v) { look.wind = v == null ? null : new THREE.Vector3(...(v.isVector3 ? v.toArray() : typeof v === 'number' ? [v, 0, 0] : v)); return look; },
       setGravity(g) { look.gravity = g; return look; },
-      setLod(n) { look.lod = n; applyLod(look); return look; },
+      setLod(n) { if (!(fig.cast && fig.fixedLod == null && n === fig.lod)) look.lod = n; applyLod(look); return look; },
       setLight(s) { look.light = s; each(p => (p.mats || [p.mat]).forEach(m => m.userData.kit?.setLight?.(s))); return look; },
       reset() { each(p => p.sim?.reset()); return look; },
       dispose() {
@@ -234,7 +244,7 @@ export async function install(engine, options = {}) {
       },
     });
     const offs = [fig.on('post', dt => { for (const p of look.parts) p.sim?.update(dt); }, 10), fig.on('apply', dt => {
-      if (fig.light) look.setLight(fig.light);
+      if (fig.light && !fig.cast) look.setLight(fig.light);
       applyLod(look);
       for (const p of look.parts) p.apply?.(dt);
     }, 10)];
@@ -246,7 +256,7 @@ export async function install(engine, options = {}) {
   function applyLod(look) {
     let l = look.lod;
     if (l == null) {
-      if (look.figure.meta?.lodAuto === false || look.followFigure) l = look.figure.lod;
+      if (look.figure.meta?.lodAuto === false || look.followFigure || look.figure.cast) l = look.figure.lod;
       else {
         const cam = engine.camera; _v.setFromMatrixPosition(look.figure.root.matrixWorld);
         const d = _v.distanceTo(cam.position) * ((cam.fov || 50) / 50);
@@ -259,25 +269,39 @@ export async function install(engine, options = {}) {
   }
 
   async function dress(fig, recipe, opts = {}) {
-    const who = whoOf(fig), R = normalize(recipe, who); R.skin = who.skin ? colorOf(who.skin) : null;
+    const who = whoOf(fig); if (opts.minor) who.minor = true;
+    const R = normalize(recipe, who); R.skin = who.skin ? colorOf(who.skin) : null;
+    const ticket = fig._attireTicket = (fig._attireTicket || 0) + 1;
     sharedNow = await getShared();
-    const { list, missing } = opts.files ? { list: opts.files.map(f => (typeof f === 'string' ? { file: f } : f)), missing: [] } : await resolve(R, who);
-    const loaded = await Promise.all(list.map(e => loadAsset(e.file).then(a => ({ ...e, a }), err => { console.warn('attire:', err.message); missing.push(e.file); return null; })));
+    const files = opts.files || (opts.fitted ? [opts.fitted] : null);
+    const { list, missing } = files ? { list: files.map(f => (typeof f === 'string' ? { file: f } : f)), missing: [] } : await resolve(R, who);
+    const loaded = [];
+    await Promise.all(list.map(async (e, i) => {
+      try {
+        const a = await loadAsset(e.file);
+        if (a.meta.type === 'look') {
+          const dir = e.file.slice(0, e.file.lastIndexOf('/') + 1);
+          loaded[i] = await Promise.all(a.meta.files.map(async f => ({ file: dir + f, a: await loadAsset(dir + f), fitted: true })));
+        } else loaded[i] = [{ ...e, a }];
+      } catch (err) { console.warn('attire:', err.message); missing.push(e.file); }
+    }));
+    if (fig.disposed || ticket !== fig._attireTicket) return fig.attire || null;
+    const all = loaded.flat().filter(Boolean);
     if (fig.attire) { fig.attire.replaced = true; fig.attire.dispose(); }
     const look = makeLook(fig, R); look.missing = missing; look.lod = opts.lod ?? null;
     if (missing.length && !options.quiet) console.warn('attire: not installed:', missing.join(', '));
     const hide = new Set();
-    for (const e of loaded) {
-      if (!e) continue;
+    for (const e of all) {
       const M = e.a.meta;
       if (M.type === 'wear') {
         const p = wearPart(look, e.a, e.only); e.a.refs++; look.parts.push(p);
-        (M.hide || []).forEach(r => hide.add(r));
+        if (R.minor && p.items.includes(MODEST_BASE)) p.locked = true;
+        if (!e.fitted) (M.hide || []).forEach(r => hide.add(r));
         for (const it of M.items) if (it.hidesHair && !p.hidden.has(it.id)) look.hidesHair = it.hidesHair;
       }
     }
-    for (const e of loaded) {
-      if (!e || e.a.meta.type === 'wear' || !api._hairPart) continue;
+    for (const e of all) {
+      if (e.a.meta.type === 'wear' || !api._hairPart) continue;
       const g = e.groom || (e.a.meta.type === 'beard' ? R.beard : R.hair) || normalize({ hair: e.a.meta.id }, who).hair;
       if (R.minor && e.a.meta.type === 'beard') continue;
       if (look.hidesHair === true && e.a.meta.type === 'hair') continue;
@@ -289,7 +313,10 @@ export async function install(engine, options = {}) {
     if (fig._attireBase && look.parts.some(p => p.items?.includes(MODEST_BASE))) { drop(fig._attireBase); fig._attireBase = null; }
     fig.attire = look; looks.add(look);
     fig.root.updateMatrixWorld(true); applyLod(look);
-    if (fig.light) look.setLight(fig.light);
+    if (fig.light && !fig.cast) look.setLight(fig.light);
+    // cast hides its own stand-in layer only when it did the dressing
+    if (!R.minor && fig.parts?.base && fig.showPart && look.parts.some(p => p.kind === 'wear' && p.items.some(coversBody))) fig.showPart('base', false);
+    look.ready = Promise.resolve(look);
     look.reset();
     return look;
   }
@@ -313,10 +340,11 @@ export async function install(engine, options = {}) {
     info: id => CATALOG[id] || null,
     has: id => !!api.manifest?.items?.[id],
     dress,
-    /** Called by cast for figures built offline. */
+    /** Dresses a figure built offline. cast calls this and then dress() itself, so there it only waits. */
     attach(fig, meta) {
       if (!meta) return null;
       if (fig.attire) return fig.attire;
+      if (fig.cast && fig.dressed) return Promise.resolve().then(() => fig.ready).then(() => fig.attire || null);
       const files = meta.files || (meta.file ? [meta.file] : null);
       const p = dress(fig, meta.recipe || meta, files ? { files, lod: meta.lod } : {});
       fig.attireReady = p; return p;
@@ -334,6 +362,6 @@ export async function install(engine, options = {}) {
   await (await import('./plugins.js')).default(api);
   engine.add(api); engine.services.attire = api;
   const cast = engine.services.cast;
-  if (cast?.figures) for (const f of cast.figures.values ? cast.figures.values() : cast.figures) if (f.meta?.attire && !f.attire) api.attach(f, f.meta.attire);
+  if (cast?.figures && !cast.dress) for (const f of cast.figures.values ? cast.figures.values() : cast.figures) if (f.meta?.attire && !f.attire) api.attach(f, f.meta.attire);
   return api;
 }

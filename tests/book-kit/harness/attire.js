@@ -8,20 +8,21 @@ import { POSES } from './attire-poses.js';
 export default async (engine, P, { THREE }) => {
   const dev = '/lib/attire-dev/';
   const A = engine.assets;
-  const attire = await install(engine, { base: P.get('base') || '/lib/attire/' });
+  const attire = await install(engine, { base: P.get('src') || '/lib/attire/' });
   const scene = engine.scene, cam = engine.camera, R = engine.renderer;
 
   // ------------------------------------------------------------ stand-in body
   async function devBody(name) {
     const pk = await A.pack(dev + name + '.bin'), a = pk.arrays, M = pk.meta;
-    const fig = new Figure({ id: M.id, joints: a.rig, height: M.height, meta: { sex: M.sex > 0.5 ? 'm' : 'f', sexK: M.sex, age: M.age } });
+    const fig = new Figure({ id: M.id, joints: a.rig, height: M.height, meta: { sex: M.sex > 0.5 ? 'm' : 'f', sexK: M.sex, age: M.age, ...(M.meta || {}) } });
+    fig.measures = fig.meta.measures || {}; fig.landmarks = fig.meta.landmarks || {};
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(a.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(a.nrm, 3));
     g.setAttribute('uv', new THREE.BufferAttribute(a.uv, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(a.joints, 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(a.weights, 4, true)); g.setIndex(new THREE.BufferAttribute(a.idx, 1));
     g.morphAttributes.position = [new THREE.BufferAttribute(a.open, 3)]; g.morphTargetsRelative = true;
     const map = await A.texture(dev + M.map, { repeat: false });
-    const skin = new THREE.MeshPhysicalMaterial({ map, roughness: 0.52, sheen: 0.3, sheenRoughness: 0.5, sheenColor: new THREE.Color(0.5, 0.3, 0.25), specularIntensity: 0.6 });
+    const skin = engine.impl?.lit ? engine.material('standard', { map, roughness: 0.55, character: true, sss: 0.15, wrap: 0.3 }) : new THREE.MeshPhysicalMaterial({ map, roughness: 0.52, sheen: 0.3, sheenRoughness: 0.5, sheenColor: new THREE.Color(0.5, 0.3, 0.25), specularIntensity: 0.6 });
     const mesh = new THREE.SkinnedMesh(g, skin); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
     fig.root.add(mesh); fig.root.updateMatrixWorld(true);
     const skel = new THREE.Skeleton(fig.bones); mesh.bind(skel); fig.skeleton = skel; fig.skin = mesh;
@@ -34,18 +35,25 @@ export default async (engine, P, { THREE }) => {
       const m = k === 'eyes' ? new THREE.MeshStandardMaterial({ map: t, roughness: 0.15, alphaTest: 0.5 }) : new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, transparent: true, depthWrite: false, side: THREE.DoubleSide });
       head.add(new THREE.Mesh(q, m));
     }
-    fig.body = { pos: a.bpos, index: a.bidx, skinIndex: a.bj, skinWeight: a.bw };
+    fig.body = { pos: a.bpos, index: a.bidx, skinIndex: a.bj, skinWeight: a.bw, count: a.bpos.length / 3 };
     fig.hideMask = mask => {
       const out = []; for (let i = 0; i < a.idx.length; i += 3) if (!(mask[a.src[a.idx[i]]] && mask[a.src[a.idx[i + 1]]] && mask[a.src[a.idx[i + 2]]])) out.push(a.idx[i], a.idx[i + 1], a.idx[i + 2]);
       g.setIndex(out);
     };
+    fig.hideSkin = c => { if (c?.mask) fig.hideMask(c.mask); };
     return fig;
+  }
+  let cast = null;
+  async function castBody(name) {
+    if (!cast) cast = await (await import('../runtime/cast/index.js')).install(engine, { manifest: P.get('cast') || '/lib/cast/cast/cast.bin', auto: false, strict: true });
+    await cast.load([name]);
+    return cast.create(name, { lod: 0, manual: true });
   }
 
   // ------------------------------------------------------------ stage
   const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshStandardMaterial({ color: new THREE.Color(0.16, 0.16, 0.165), roughness: 0.85 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-  const own = !engine.impl?.setEnvironment;
+  const own = !engine.impl?.setEnvironment || !!engine.embedded;
   const lights = new THREE.Group(); scene.add(lights);
   for (const c of scene.children) if (c.isLight && own) c.visible = false;
   const envs = {};
@@ -62,10 +70,26 @@ export default async (engine, P, { THREE }) => {
     outdoor: { env: 'kloofendal_48d_partly_cloudy_puresky', k: 0.8, bg: null, key: [[-3, 4, 2.5], 3.2, [1, 0.95, 0.88]], exp: 0.9 },
     dramatic: { env: 'studio_small_09', k: 0.18, bg: [0.03, 0.03, 0.035], key: [[-3, 2.4, 1.0], 3.4, [1, 0.9, 0.8]], rim: [[2.5, 2.5, -2.5], 3.5, [0.7, 0.8, 1]], exp: 1.1 },
   };
+  const panos = {};
+  async function pano(n) {
+    if (panos[n]) return panos[n];
+    const pk = await A.pack(dev + n + '.bin').catch(() => null); if (!pk) return null;
+    const src = pk.arrays.rgb, rgb = new Float32Array(src.length); for (let i = 0; i < src.length; i++) rgb[i] = THREE.DataUtils.fromHalfFloat(src[i]);
+    return panos[n] = { width: pk.meta.w, height: pk.meta.h, rgb };
+  }
+  const sun = (dir, intensity, temp = 5600, softness = 2) => ({ dir, intensity, temp, softness, range: 10 });
+  const KITENV = {
+    studio: async () => { const d = await pano('studio_small_09'); return { preset: 'studio', ...(d ? { hdri: { data: d, intensity: 0.7, background: false, extractSun: false } } : {}), background: [0.16, 0.165, 0.175],
+      sun: sun([-0.55, 0.65, 0.6], 3.0), sun2: { dir: [0.7, 0.5, -0.7], intensity: 1.6, color: [0.85, 0.92, 1] }, gi: false }; },
+    outdoor: async () => { const d = await pano('kloofendal_48d_partly_cloudy_puresky'); return d ? { preset: 'day', hdri: { data: d }, sun: sun([-0.5, 0.7, 0.5], 4, 5800, 1), fog: false, gi: false, look: 'reference' } : { preset: 'day', gi: false, fog: false, look: 'reference' }; },
+    dramatic: async () => ({ preset: 'studio', sky: { type: 'studio', intensity: 0.25 }, background: [0.02, 0.02, 0.025], sun: sun([-0.85, 0.5, 0.3], 4, 4200, 1), sun2: { dir: [0.8, 0.5, -0.6], intensity: 3, color: [0.6, 0.75, 1] }, gi: false }),
+    golden: async () => ({ preset: 'golden', gi: false, volumetric: false }),
+    overcast: async () => ({ preset: 'overcast', gi: false, fog: false }),
+  };
   let curLight = null;
   async function setLight(n) {
     if (n === curLight) return; curLight = n; const L = LIGHTS[n] || LIGHTS.studio;
-    if (!own) { engine.impl.setEnvironment({ preset: n === 'outdoor' ? 'day' : 'studio' }); return; }
+    if (!own) { engine.setEnvironment({ wind: [0, 0, 0], ...(await (KITENV[n] || KITENV.studio)()) }); await engine.prepare?.(); return; }
     lights.clear();
     const t = await envTex(L.env); scene.environment = t; scene.environmentIntensity = L.k;
     scene.background = L.bg ? new THREE.Color(...L.bg) : t; scene.backgroundIntensity = L.k;
@@ -83,17 +107,19 @@ export default async (engine, P, { THREE }) => {
   async function subject(spec) {
     const key = JSON.stringify(spec); if (key === cur) return; cur = key;
     if (fig) { look?.dispose(); fig.dispose(); }
-    fig = await devBody(spec.body || 'm'); scene.add(fig.root);
+    const who = spec.body || 'm';
+    fig = /^(m|f|m2|f2|old)$/.test(who) ? await devBody(who) : await castBody(who); scene.add(fig.root);
     const recipe = { ...(spec.recipe || {}) };
     if (spec.wear) recipe.outfit = spec.wear;
-    if (spec.hair) recipe.hair = { style: spec.hair, color: spec.hc || undefined, grey: +(spec.grey || 0) };
+    if (spec.hair) recipe.hair = { style: spec.hair, color: spec.hc || undefined, grey: +(spec.grey || 0), tip: spec.tip, streak: spec.streak };
     if (spec.beard) recipe.beard = { style: spec.beard };
     for (const s of ['dirt', 'wet', 'snow', 'damage', 'fray']) if (spec[s] != null) recipe[s] = +spec[s];
     if (spec.worn != null) recipe.wear = +spec.worn;
-    look = await attire.dress(fig, recipe, { lod: spec.lod != null ? +spec.lod : 0 });
-    const masks = await Promise.all(look.parts.filter(p => p.kind === 'wear').map(p => fetch(dev + 'hide_' + p.asset.meta.id + '.bin').then(r => r.ok ? r.arrayBuffer() : null)));
+    if (fig.cast && (fig.meta.fitted || fig.meta.attire) && !spec.wear && !spec.hair && !spec.recipe) { await fig.ready; look = fig.attire; }
+    else look = await attire.dress(fig, recipe, { lod: spec.lod != null ? +spec.lod : 0 });
+    if (fig.hideMask) { const masks = await Promise.all(look.parts.filter(p => p.kind === 'wear').map(p => fetch(dev + 'hide_' + p.asset.meta.id + '.bin').then(r => r.ok ? r.arrayBuffer() : null)));
     const mask = new Uint8Array(fig.body.pos.length / 3); for (const m of masks) if (m) new Uint8Array(m).forEach((v, i) => { mask[i] |= v; });
-    fig.hideMask(mask);
+    if (masks.some(Boolean)) fig.hideMask(mask); }
     window.LOOK = look; window.FIG = fig;
   }
 
@@ -127,12 +153,13 @@ export default async (engine, P, { THREE }) => {
     const n = POSES[pose]?.settle ?? 60;
     for (let i = 0; i < n; i++) { time += 1 / 60; setPose(pose, time); fig.update(1 / 60); }
     view(v);
+    if (!own) { engine.cut?.(); engine.invalidate?.(); }
   }
   await shot(spec0.view || 'q3');
   return {
     shot, subject, view, setLight,
     async show(spec, name) { Object.keys(spec0).forEach(k => delete spec0[k]); Object.assign(spec0, spec); await shot(name); },
     update(dt) { if (!P.has('fixed') && fig) { time += dt; setPose(pose, time); fig.update(dt); } },
-    stats: () => ({ ...attire.stats(), info: { ...R.info.render }, mem: { ...R.info.memory } }),
+    stats: () => ({ ...attire.stats(), info: engine.stats && !own ? engine.stats() : { ...R.info.render } }),
   };
 }

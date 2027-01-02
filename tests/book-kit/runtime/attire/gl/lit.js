@@ -48,7 +48,7 @@ void kitAmbient(KitSurface s, KitIndirect i, inout vec3 diffuse, inout vec3 spec
 export function hasKitLit(engine) { return typeof engine.impl?.lit === 'function'; }
 
 export function lit(engine, base, hooks) {
-  if (hasKitLit(engine) && !hooks.forceShim) return engine.impl.lit(engine, base, hooks);
+  if (hasKitLit(engine) && !hooks.forceShim) return engine.impl.lit.length >= 3 ? engine.impl.lit(engine, base, hooks) : engine.impl.lit(base, hooks);
   return shim(engine, base, hooks);
 }
 

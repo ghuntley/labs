@@ -10,28 +10,19 @@ from .recipe import CAT
 N = 512
 # weave: (source, crop fraction of the scan, normal gain, tone gain)
 SCAN = {
-    'plain': ('ph/rough_linen', 0.25, 1.6, 1.0),
-    'twill': ('ph/denim_fabric_05', 0.25, 2.2, 1.0),
-    'denim': ('ph/denmin_fabric_02', 0.5, 1.6, 1.3),
-    'wool': ('ph/caban', 0.35, 1.6, 1.0),
-    'tweed': ('ph/poly_wool_herringbone', 0.4, 1.8, 1.3),
+    'denim': ('ph/denmin_fabric_02', 0.5, 1.4, 1.1),
+    'tweed': ('ph/poly_wool_herringbone', 0.4, 1.6, 1.2),
     'knit': ('acg/Fabric019', 0.5, 1.2, 1.0),
-    'jersey': ('ph/knitted_fleece', 0.3, 1.6, 1.0),
     'rib': ('ph/ribbed_corduroy', 0.3, 1.3, 0.8),
-    'linen': ('ph/hessian_380', 0.3, 1.4, 1.1),
-    'canvas': ('ph/book_pattern', 0.3, 1.8, 1.0),
+    'linen': ('ph/hessian_380', 0.3, 1.3, 1.0),
+    'canvas': ('ph/book_pattern', 0.3, 1.5, 0.9),
     'burlap': ('ph/hessian_230', 0.35, 1.2, 1.2),
-    'silk': ('ph/crepe_satin', 0.5, 1.5, 0.6),
-    'velvet': ('ph/velour_velvet', 0.5, 1.5, 1.0),
-    'leather': ('ph/brown_leather', 0.4, 1.6, 1.0),
-    'hide': ('ph/fabric_leather_02', 0.5, 1.4, 1.0),
-    'suede': ('ph/scuba_suede', 0.5, 1.8, 0.9),
+    'leather': ('ph/leather_red_03', 0.5, 1.3, 0.8),
+    'hide': ('ph/fabric_leather_02', 0.5, 1.3, 1.0),
     'fleece': ('ph/curly_teddy_natural', 0.5, 1.2, 1.0),
-    'nylon': ('ph/terlenka', 0.3, 2.0, 0.6),
-    'felt': ('ph/polar_fleece', 0.4, 1.5, 0.8),
+    'felt': ('ph/polar_fleece', 0.4, 1.4, 0.8),
     'brocade': ('ph/quatrefoil_jacquard_fabric', 1.0, 1.5, 1.3),
     'mail': ('acg/Chainmail004', 1.0, 0.8, 1.6),
-    'carbon': ('acg/Fabric004', 1.0, 1.0, 1.0),
 }
 
 
@@ -85,8 +76,10 @@ def from_scan(src, crop, ng, tg, key=''):
     S = min(d.shape[:2]); c = int(S * crop)
     lum = d[:S, :S].astype(float) @ [0.3, 0.59, 0.11]; nn = n[:S, :S, :2].astype(float) * 2 - 1
     z = lambda q: q / (q.std() + 1e-6)
-    tone = z(highpass(lum, S / 24))
-    if h is not None: tone = tone * 0.65 + z(highpass(cv2.resize(h, d.shape[1::-1])[:S, :S, 0].astype(float), S / 24)) * 0.35
+    hp = max(c / 6, 24)
+    tone = z(highpass(lum, hp))
+    if h is not None: tone = tone * 0.65 + z(highpass(cv2.resize(h, d.shape[1::-1])[:S, :S, 0].astype(float), hp)) * 0.35
+    nn = np.dstack([highpass(nn[..., i], hp) for i in range(2)])
     st = np.dstack([nn - nn.mean((0, 1)), tone])
     if crop < 1:
         if key in PERIODIC:
@@ -97,7 +90,7 @@ def from_scan(src, crop, ng, tg, key=''):
     if crop < 1 and key not in PERIODIC: st = tileable(st)
     nn, tone = st[..., :2], st[..., 2]
     # normalise slope so that every layer has comparable presence
-    sd = nn.std() + 1e-6; nn = nn * min(ng * 0.11 / sd * 0.75, 6)
+    sd = nn.std() + 1e-6; nn = nn * min(ng * 0.11 / sd * 0.75, 5)
     return np.dstack([np.clip(nn * 0.5 + 0.5, 0, 1), unit(tone, tg)])
 
 
@@ -154,34 +147,111 @@ def scratches(n, count, seed, length=(0.03, 0.2), width=1):
     return img.astype(float)
 
 
+def grain(seed, sx=1.0, sy=1.0, n=N):
+    """Zero-mean, unit-variance filtered noise; sx, sy are blur radii in pixels."""
+    g = ndimage.gaussian_filter(np.random.default_rng(seed).standard_normal((n, n)), (sy, sx), mode='wrap')
+    return g / (g.std() + 1e-9)
+
+
+def scaled(h, k=0.12, tone=None, tg=1.0):
+    """Layer from a height field with a chosen slope deviation."""
+    dx = ndimage.sobel(h, 1, mode='wrap'); dy = ndimage.sobel(h, 0, mode='wrap'); sd = np.sqrt((dx.var() + dy.var()) / 2) + 1e-9
+    nn = np.dstack([-dx, dy]) * (k / sd); nn = np.clip(nn, -0.95, 0.95)
+    return np.dstack([nn * 0.5 + 0.5, unit(h if tone is None else tone, tg)])
+
+
+def woven(n, pattern, seed, slub=0.3, fuzz=0.1, gap=0.15, warp_tone=0.0):
+    """Interlaced threads. pattern(i, j) is True where the warp lies on top. Returns height and tone."""
+    rng = np.random.default_rng(seed)
+    wob = (fbm2(N, 4, 2, seed) - 0.5) * 0.6
+    u, v = xx * n + wob, yy * n + wob.T
+    i, j = np.floor(u).astype(int) % n, np.floor(v).astype(int) % n; fu, fv = u % 1, v % 1
+    I, J = np.meshgrid(np.arange(n), np.arange(n))
+    top = pattern(I, J).astype(float)
+    # smooth the over/under transitions along each thread
+    def along(t, a, b, f): return ndimage.map_coordinates(t, [b, a], order=1, mode='grid-wrap')
+    tw = along(top, u - 0.5, v - 0.5, 0)
+    prof = lambda f, w: np.sqrt(np.clip(1 - ((f - 0.5) * 2 / w) ** 2, 0, 1))
+    sw = 1 - gap + slub * 0.25 * rng.standard_normal(n); sf = 1 - gap + slub * 0.25 * rng.standard_normal(n)
+    warp = prof(fu, np.clip(sw[i], 0.6, 1.1)); weft = prof(fv, np.clip(sf[j], 0.6, 1.1))
+    hw = warp * (0.35 + 0.65 * tw); hf = weft * (0.35 + 0.65 * (1 - tw))
+    h = np.maximum(hw, hf)
+    on = ss(-0.1, 0.1, hw - hf)
+    fib = on * grain(seed + 1, 0.6, 6) + (1 - on) * grain(seed + 2, 6, 0.6)
+    thick = on * grain(seed + 3, 1.5, 30) + (1 - on) * grain(seed + 4, 30, 1.5)
+    tv = on * rng.standard_normal(n)[i] + (1 - on) * rng.standard_normal(n)[j]
+    h = h + 0.08 * fib + 0.15 * slub * thick + fuzz * grain(seed + 5, 1.2, 1.2)
+    tone = h * 0.8 + slub * 0.4 * (tv * 0.6 + thick * 0.6) + warp_tone * (on - 0.5)
+    return ndimage.gaussian_filter(h, 0.7, mode='wrap'), tone
+
+
+plain_p = lambda i, j: (i + j) % 2 == 0
+twill_p = lambda i, j: (i + j) % 4 < 2
+satin_p = lambda i, j: (i * 2 + j) % 4 != 0
+
+
+def plain(): h, t = woven(64, plain_p, 1, 0.4); return scaled(h, 0.10, t, 0.8)
+def twill(): h, t = woven(64, twill_p, 2, 0.3); return scaled(h, 0.11, t, 0.8)
+def nylon(): h, t = woven(96, plain_p, 3, 0.1, 0.02, 0.05); return scaled(h, 0.07, t, 0.5)
+def silk(): h, t = woven(96, satin_p, 4, 0.15, 0.0, 0.0); return scaled(h + 0.3 * grain(5, 20, 2), 0.06, t + grain(6, 30, 1.5) * 0.5, 0.5)
+def carbon():
+    h, t = woven(16, twill_p, 7, 0.0, 0.0, 0.02, 1.5); return scaled(h, 0.08, t, 1.3)
+
+
+def wool():
+    h, t = woven(48, twill_p, 8, 0.6, 0.3, 0.0)
+    fz = grain(9, 1.0, 1.0) * 0.5 + grain(10, 2.5, 2.5) * 0.5 + grain(11, 6, 1.2) * 0.4
+    h = ndimage.gaussian_filter(h, 1.5, mode='wrap') * 0.6 + fz * 0.35
+    return scaled(h, 0.13, t * 0.5 + fz * 0.6, 0.9)
+
+
+def jersey():
+    """Stockinette: columns of V stitches."""
+    n, m = 40, 56; u, v = xx * n, yy * m; fu = np.abs(u % 1 - 0.5) * 2
+    ph = (v + fu * 0.9) % 1
+    h = np.sin(ph * np.pi) ** 0.8 * np.sin(fu * np.pi) ** 0.6
+    h = h + 0.1 * grain(12, 0.8, 0.8) + 0.15 * grain(13, 20, 2)
+    return scaled(ndimage.gaussian_filter(h, 0.8, mode='wrap'), 0.10, h + 0.3 * grain(14, 25, 3), 0.8)
+
+
+def velvet():
+    h = grain(15, 0.8, 0.8) * 0.6 + grain(16, 3, 3) * 0.4
+    return scaled(h, 0.08, h * 0.5 + (fbm2(N, 6, 4, 17) - 0.5) * 3, 0.7)
+
+
+def suede():
+    h = grain(18, 0.9, 1.6) * 0.6 + grain(19, 4, 4) * 0.5
+    return scaled(h, 0.09, h * 0.4 + (fbm2(N, 8, 5, 20) - 0.5) * 4, 0.9)
+
+
 def metal():
     d1, _, _ = worley2(N, 14, 2)   # hammer marks
-    h = d1 * 0.6 + fbm2(N, 8, 5, 4) * 0.5
+    h = ndimage.gaussian_filter(d1, 4, mode='wrap') * 1.0 + fbm2(N, 8, 5, 4) * 0.4
     sc = scratches(N, 160, 3)
-    brushed = ndimage.gaussian_filter(np.random.default_rng(1).random((N, N)), (0.6, 12), mode='wrap')
-    brushed = (brushed - brushed.mean()) / brushed.std()
-    return from_height(ndimage.gaussian_filter(h, 3, mode='wrap') - sc * 0.15 + brushed * 0.006, 10, fbm2(N, 6, 5, 9) + sc * 0.5 + brushed * 0.03)
+    brushed = grain(5, 12, 0.6)
+    return scaled(h - sc * 0.12 + brushed * 0.004, 0.07, fbm2(N, 6, 5, 9) + sc * 0.5 + brushed * 0.03)
 
 
 def paint():
-    h = fbm2(N, 48, 3, 11) * 0.5 + fbm2(N, 6, 3, 12)
+    h = grain(21, 3, 3) * 0.5 + (fbm2(N, 6, 3, 12) - 0.5) * 3
     sc = scratches(N, 60, 5, (0.02, 0.1))
-    return from_height(h - sc * 0.3, 6, fbm2(N, 8, 5, 13) * 0.6 + sc, 0.8)
+    return scaled(h - sc * 1.5, 0.04, fbm2(N, 8, 5, 13) * 0.6 + sc, 0.7)
 
 
 def rubber():
-    h = fbm2(N, 64, 3, 21)
-    return from_height(h, 3, fbm2(N, 16, 4, 22), 0.6)
+    h = grain(22, 1.5, 1.5) + grain(23, 5, 5) * 0.5
+    return scaled(h, 0.07, grain(24, 8, 8) + h * 0.5, 0.6)
 
 
 def ripstop():
-    g = ((xx * 8) % 1 < 0.04) | ((yy * 8) % 1 < 0.04)
-    w = 0.5 + 0.25 * np.sin(xx * 2 * np.pi * 128) + 0.25 * np.sin(yy * 2 * np.pi * 128)
-    h = ndimage.gaussian_filter(g.astype(float), 1.5, mode='wrap') + w * 0.15 + (fbm2(N, 6, 4, 2) - 0.5) * 1.5
-    return from_height(h, 5, g * 0.5 + w * 0.3 + fbm2(N, 8, 3, 3) * 0.5, 0.8)
+    h, t = woven(96, plain_p, 25, 0.1, 0.02, 0.05)
+    g = ((np.abs((xx * 8) % 1 - 0.5) > 0.47) | (np.abs((yy * 8) % 1 - 0.5) > 0.47)).astype(float)
+    g = ndimage.gaussian_filter(g, 1.5, mode='wrap')
+    return scaled(h * 0.5 + g * 1.2, 0.09, g * 0.6 + t * 0.4, 0.8)
 
 
-PROC = dict(quilt=quilt, webbing=webbing, fur=fur, metal=metal, paint=paint, rubber=rubber, ripstop=ripstop)
+PROC = dict(quilt=quilt, webbing=webbing, fur=fur, metal=metal, paint=paint, rubber=rubber, ripstop=ripstop,
+            plain=plain, twill=twill, nylon=nylon, silk=silk, carbon=carbon, wool=wool, jersey=jersey, velvet=velvet, suede=suede)
 
 
 def marks(n=1024):
@@ -209,7 +279,7 @@ def build(out=None):
     cols = 6; rows = -(-len(layers) // cols)
     while len(layers) < rows * cols: layers.append(np.full((N, N, 3), 0.5))
     img = np.vstack([np.hstack(layers[r * cols:(r + 1) * cols]) for r in range(rows)])
-    print('weave', save_img(img, f'{out}/weave.webp', 82))
+    print('weave', save_img(img, f'{out}/weave.webp', 85))
     print('marks', save_img(marks(), f'{out}/marks.webp', 88))
     return img
 

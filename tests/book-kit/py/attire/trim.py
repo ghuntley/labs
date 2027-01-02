@@ -8,7 +8,7 @@ from .mesh import *
 from .garment import Surf, surf
 from .form import TAU, wrap
 from .block import curve, coords, armness
-from .tailor import neck_frame
+from .tailor import neck_frame, neckline
 
 
 def gsm(P, s=1.0, closed=False, axis=None):
@@ -83,7 +83,15 @@ def on_limb(S, F, name, r=None):
 
 def torso_only(F, g):
     """The part of a shell that is not sleeve, for clean projections."""
+    if g.W is not None:
+        aw = part_weights(F.canon(g.W))[:, 3:7].sum(1); return Surf(g.sub(aw[g.T].mean(1) < 0.5))
     c = g.V[g.T].mean(1); return Surf(g.sub(armness(F, c) < 0.5))
+
+
+def worn(F, under, extra=()):
+    """Surface of everything worn on the trunk, or the bare body."""
+    gs = [torso_only(F, g).g for g in (under.shells if under else []) if g.meta.get('pkind') != 'shoe'] + list(extra)
+    return Surf(*gs) if gs else Surf(G(F.V, F.T, W=F.W))
 
 
 # ------------------------------------------------------------------ panels
@@ -230,12 +238,28 @@ def neck_ring(F, g, n=64, gap=0.0):
     l = loop_near(g, F.nk['c']); P = g.V[l]
     h, x, z = neck_frame(F, P); a = np.arctan2(x, z)
     k = h > -0.2 * F.s
+    if g.meta.get('open') is not None:
+        # the collar runs between the tops of the two front edges
+        ends = np.array([front_edge(F, g, sg, 8)[0][0] for sg in (1, -1)])
+        eh, ex, ez = neck_frame(F, ends); ea = np.abs(np.arctan2(ex, ez)).max()
+        k &= (np.abs(a) > ea + 0.03) & (np.hypot(x, z) < 0.14 * F.s)
+        P = np.concatenate([P[k], ends]); h, x, z = neck_frame(F, P); a = np.arctan2(x, z); k = np.ones(len(P), bool)
+        gap = max(gap, ea)
     P, a, h = P[k], a[k], h[k]
     o = np.argsort(a); P, a = P[o], a[o]
     A = np.linspace(gap, TAU - gap, n) if gap > 0 else np.linspace(0, TAU, n, endpoint=False)
     Aq = wrap(A)
     R = np.stack([np.interp(Aq, a, P[:, i], period=TAU) for i in range(3)], 1)
-    return ndimage.gaussian_filter1d(R, 1.5, axis=0, mode='wrap' if gap <= 0 else 'nearest'), Aq
+    if gap > 0:
+        # fit a smooth curve so that the ends do not kink
+        h, x, z = neck_frame(F, R); r = np.hypot(x, z); A2 = np.unwrap(Aq)
+        M = np.stack([np.ones_like(A2), np.cos(A2), np.cos(2 * A2), np.sin(A2)], 1)
+        fit = lambda y: M @ np.linalg.lstsq(M, y, rcond=None)[0]
+        h2, r2 = fit(h), np.maximum(fit(r), r - 0.004)
+        h2 = lerp(h2, h, 0.25); r2 = lerp(r2, r, 0.25)
+        R = F.nk['c'] + F.nk['up'] * h2[:, None] + np.outer(r2 * np.sin(A2), [1, 0, 0]) + F.nk['f'] * (r2 * np.cos(A2))[:, None]
+        return R, Aq
+    return ndimage.gaussian_filter1d(R, 1.5, axis=0, mode='wrap'), Aq
 
 
 def collar(F, g, stand=0.03, fall=0.045, gap=0.10, spread=0.5, point=0.0, n=64, lean=0.15, off=0.006, tip=0.0, roll=0.004, shape=None, lift=0.0, back=1.0, S=None):
@@ -250,12 +274,14 @@ def collar(F, g, stand=0.03, fall=0.045, gap=0.10, spread=0.5, point=0.0, n=64, 
     u = np.linspace(0, 1, n); end = np.minimum(u, 1 - u) if not closed else np.ones(n)
     fr = np.maximum(np.cos(A), 0)
     # top of the stand follows a smoothed, levelled copy of the neckline, closer to the neck
-    rn = 1 / np.sqrt((d2[:, 0] / (nk['rx'] + off + 0.008 * s)) ** 2 + (d2[:, 1] / (nk['rz'] + off + 0.010 * s)) ** 2)
+    rn = 1 / np.sqrt((d2[:, 0] / (nk['rx'] + off + 0.006 * s)) ** 2 + (d2[:, 1] / (nk['rz'] + off + 0.008 * s)) ** 2)
     hs = stand * s * (1 - 0.25 * fr * (0 if closed else 1)) * np.ones(n)
     if fall == 0 and not closed: hs = hs * (1 - tip * ss(0.12, 0.0, end))
     htop = ndimage.gaussian_filter1d(h0, 6, mode='wrap' if closed else 'nearest')
     htop = np.maximum(htop, h0 - 0.01) + hs + lift * s
-    rtop = np.minimum(r0, np.maximum(rn, r0 - lean * hs * 2 - 0.01)) if lean >= 0 else r0 - lean * hs * 3
+    rtop = np.minimum(r0, np.maximum(rn, r0 - lean * hs * 2 - 0.01)) if lean >= 0 else r0 - lean * hs * 3 * (1 - 0.5 * fr)
+    # an open collar falls away from the throat at its ends
+    if not closed and gap > 0.3: rtop = rtop + 0.010 * s * ss(0.3, 0.0, end)
     rtop = np.maximum(rtop, rn * 0.98)
     axisP = lambda hh, rr: nk['c'] + up * hh[:, None] + D * rr[:, None]
     rows = []
@@ -283,7 +309,12 @@ def collar(F, g, stand=0.03, fall=0.045, gap=0.10, spread=0.5, point=0.0, n=64, 
             need = np.maximum(0.006 + 0.004 * np.linspace(0, 1, len(Q))[:, None] - d, 0)
             P[nstand + 1:] += gsm(N * need[..., None], 1.0, closed)
         P[nstand:] = gsm(P[nstand:], 0.7, closed)
-    P[:nstand] = F.sdf.push(P[:nstand], 0.006)
+    # keep clear of the neck and jaw, pushing radially so nothing folds over
+    D3 = np.repeat(D[None], nstand, 0)
+    for _ in range(4):
+        need = np.maximum(0.006 * s + 0.003 - F.sdf.d(P[1:nstand]), 0)
+        need = ndimage.gaussian_filter(ndimage.maximum_filter(need, 3, mode=('nearest', 'wrap' if closed else 'nearest')), 1.0, mode=('nearest', 'wrap' if closed else 'nearest'))
+        P[1:nstand] += D3[1:] * need[..., None]
     c = sheet(P, closed, nk['c'] + up * ((P - nk['c']) @ up)[..., None])
     # orientation check on the stand only
     k = c.V[c.T].mean(1); fn = fnormals(c.V, c.T); rr = k - nk['c']; rr -= np.outer(rr @ up, up)
@@ -380,3 +411,43 @@ def paint_zip(t):
     u, v = t.attr('pu'), t.attr('pv'); w = t.g.meta['width']
     teeth = (np.abs(u) < w * 0.32) * (0.5 + 0.5 * np.sin(v * TAU / 0.004 + np.sign(u) * 1.5))
     t.h = t.h + teeth * 0.0012; t.mix = np.clip(teeth * 1.5, 0, 1) * (np.abs(u) < w * 0.32); t.shade = t.shade * (0.7 + 0.3 * (np.abs(u) > w * 0.32))
+
+
+def on_front_edge(F, g, P):
+    w = curve(g.meta.get('open') or 0.0, F.yref(P[:, 1])) * F.s
+    return (P[:, 2] > F.zc) & (np.abs(P[:, 0]) < w + 0.006 * F.s) & (neckline(F, P, **g.meta.get('neck', {})) > np.abs(P[:, 0]) - w + 0.002)
+
+
+def front_edge(F, g, sg, n=60, top=0.0, bottom=0.0):
+    """Path down one front edge of an open top, ordered top to bottom. Returns (P, N, inward)."""
+    best = None
+    for l in loops(g.T):
+        P = g.V[l]; k = (P[:, 0] * sg > 0) & on_front_edge(F, g, P)
+        if k.sum() > 3 and (best is None or k.sum() > best[1].sum()): best = (l, k)
+    l, k = best; st = np.argmin(k); l, k = np.roll(l, -st), np.roll(k, -st)
+    # longest contiguous run
+    b = np.flatnonzero(np.diff(np.r_[0, k.astype(int), 0])); runs = b.reshape(-1, 2); i0, i1 = runs[np.argmax(runs[:, 1] - runs[:, 0])]
+    l = l[i0:i1]
+    if g.V[l[0], 1] < g.V[l[-1], 1]: l = l[::-1]
+    P = resample(g.V[l], n, False); P = ndimage.gaussian_filter1d(P, 2, axis=0, mode='nearest')
+    S = surf(g); P, N = S.near(P); N = norm(ndimage.gaussian_filter1d(N, 4, axis=0, mode='nearest'))
+    if top or bottom:
+        L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; t = np.linspace(top, L[-1] - bottom, n)
+        P = np.stack([np.interp(t, L, P[:, i]) for i in range(3)], 1); N = norm(np.stack([np.interp(t, L, N[:, i]) for i in range(3)], 1))
+    T = norm(np.gradient(P, axis=0)); I = norm(np.cross(N, T))
+    if (I[:, 0] * sg).mean() < 0: I = -I
+    return P, N, I
+
+
+def facing(g, P, N, I, width=0.035, off=0.003, start=0.0, rows=4):
+    """Strip lying on shell g beside path P, running inward along I."""
+    S = surf(g); width = np.broadcast_to(np.asarray(width, float), (len(P),))
+    Q = []
+    for t in np.linspace(0, 1, rows):
+        q, n = S.near(P + I * (start + width * t)[:, None]); Q.append(q + N * off)
+    Q = gsm(np.array(Q), 0.8, False, 1)
+    L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    uv = np.stack([np.broadcast_to(L, Q.shape[:2]), -np.linspace(0, 1, rows)[:, None] * width[None]], -1)
+    o = sheet(Q, False, ('n', np.repeat(N[None], rows, 0)), uv); o.meta.update(kind='band')
+    o.va['pu'] = uv[..., 0].ravel(); o.va['pv'] = -uv[..., 1].ravel()
+    return o

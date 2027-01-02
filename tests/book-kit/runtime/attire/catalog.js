@@ -63,6 +63,24 @@ space_buns|straight|updo|teen
 curls_teen|curly|chin|any teen
 locs_tied|coily|updo|any teen
 cyber_asym|straight|chin|any cyber
+curls_gold|curly|short|m
+mane_wild|wavy|long|any
+mane_lion|wavy|shoulder|any
+spiked|straight|short|any
+tied_back|straight|long|any
+locs_spiky|coily|short|any
+punk_spikes|straight|medium|any cyber
+sunburst|straight|medium|any cyber
+perm_80s|curly|chin|any 1980s
+updo_sticks|straight|updo|f
+curls_wild|curly|chin|any
+set_60s|wavy|chin|f 1960s
+bob_tousled|wavy|chin|any child
+crop_boy|straight|short|m child
+shaggy_overgrown|wavy|short|any teen child
+topknot_sparse|straight|updo|f old
+long_grey|straight|long|f old
+unkempt|wavy|shoulder|any
 `;
 
 const BEARDS = `
@@ -80,6 +98,7 @@ moustache_handlebar|handlebar moustache
 moustache_pencil|pencil moustache
 moustache_walrus|walrus moustache
 van_dyke|van dyke
+moustache_droop|long drooping moustache
 `;
 
 
@@ -145,13 +164,47 @@ teen|outer|cloak_cadet
 scifi|top|tunic_gold
 classical|armour|lorica pteruges
 classical|head|helmet_galea
+modern|top|sweatshirt windbreaker
+modern|bottom|sweatpants
+modern|full|scrubs pajamas bathrobe
+modern|acc|headset badge skullcap_device
+period|top|blouse_80s
+period|full|dress_house smock
+military|top|shirt_police shirt_security
+military|full|uniform_conductor
+military|outer|coat_turnout
+military|armour|armour_riot
+military|head|helmet_riot
+medieval|outer|cloak_pelt cloak_tattered
+medieval|head|hood_pelt
+medieval|armour|greaves
+monastic|full|habit_nun cassock robe_sheet robe_witch
+monastic|head|hat_witch veil_nun
+court|full|gown_flowing kimono
+court|bottom|hakama
+court|head|turban
+scifi|outer|coat_officer_scifi
+scifi|full|robe_scifi
+scifi|armour|armour_ceremonial armour_ceremonial_limbs suit_armoured
+scifi|feet|boots_grav
+scifi|head|laurel
+worker|acc|headband harness_work
+worker|full|suit_survival coat_chef
+cyber|acc|goggles_wrap goggles_slit rig_wearable collar_airbag
+cyber|full|coverall_rider
+teen|top|tunic_cadet_formal
+teen|full|frysuit_teen pajamas_child sleeper_footed dressing_gown tunic_fur_child
+teen|bottom|trousers_corduroy
+teen|armour|armour_cadet_ceremonial armour_cadet_ceremonial_limbs pads_sport
+teen|feet|boots_grav_cadet
+teen|outer|cloak_pelt_cadet
 any|base|base_modest
-any|feet|shoes_sneaker shoes_oxford shoes_heel shoes_flat boots_work boots_combat boots_riding boots_leather boots_fur boots_scifi sandals sabatons
+any|feet|shoes_sneaker shoes_oxford shoes_heel shoes_flat boots_work boots_combat boots_riding boots_leather boots_fur boots_scifi sandals sabatons shoes_loafer boots_wellington
 any|hands|gloves_leather gloves_work gloves_knit gloves_long gloves_tactical gloves_scifi
-any|head|hat_cap hat_beanie hat_fedora hat_bowler hat_top hat_cloche hat_straw hat_wide hat_fur hat_peaked cap_garrison cap_kepi helmet_m1 helmet_brodie helmet_tactical helmet_knight helmet_nasal helmet_roman helmet_flight helmet_hardsuit helmet_eva circlet crown tiara wreath headscarf bandana
-any|face|glasses_round glasses_rect glasses_sun goggles mask_cloth mask_gas mask_half eyepatch visor_cyber
+any|head|hat_cap hat_beanie hat_fedora hat_bowler hat_top hat_cloche hat_straw hat_wide hat_fur hat_peaked cap_garrison cap_kepi helmet_m1 helmet_brodie helmet_tactical helmet_knight helmet_nasal helmet_roman helmet_flight helmet_hardsuit helmet_eva circlet crown tiara wreath headscarf bandana hat_trucker hat_cowboy scarves_layered
+any|face|glasses_round glasses_rect glasses_sun goggles mask_cloth mask_gas mask_half eyepatch visor_cyber mask_demon glasses_thick goggles_up
 any|jewel|necklace pendant earrings bracelet ring brooch amulet
-any|gear|belt_leather belt_wide belt_sash pouches backpack satchel quiver scabbard holster bandolier
+any|gear|belt_leather belt_wide belt_sash pouches backpack satchel quiver scabbard holster bandolier scabbard_back briefcase satchel_paper
 `;
 
 // Outfits: id | setting | items
@@ -207,6 +260,31 @@ school_uniform|teen|shirt_school sweater_school trousers_school shoes_oxford
 school_uniform_skirt|teen|shirt_school sweater_school skirt_school shoes_flat
 casual_future|teen|jacket_future top_future trousers_future shoes_sneaker
 future_jumpsuit|teen|jumpsuit_future shoes_sneaker
+detective|modern|trenchcoat blazer shirt_button trousers_suit shoes_oxford
+police|military|shirt_police trousers_cargo holster_belt boots_combat badge
+security|military|shirt_security trousers_cargo shoes_oxford badge
+firefighter|military|coat_turnout trousers_cargo boots_combat gloves_work
+conductor|military|uniform_conductor hat_peaked shoes_oxford
+surgeon|modern|scrubs shoes_sneaker
+home_night|modern|pajamas bathrobe
+riot_guard|military|armour_riot helmet_riot gloves_tactical boots_combat holster_belt
+ceremonial_armour|scifi|armour_ceremonial armour_ceremonial_limbs boots_grav cape_shoulder laurel
+miner_sealed|worker|fry_suit harness_work gloves_work boots_work headband
+samurai|court|kimono hakama sash sandals scabbard_back
+nun|monastic|habit_nun veil_nun shoes_flat
+priest|monastic|cassock shoes_oxford
+witch|monastic|robe_witch hat_witch boots_leather
+housewife_1960s|period|dress_house apron shoes_flat
+rider_armoured|cyber|suit_armoured collar_airbag gloves_tactical boots_scifi
+cadet_formal|teen|tunic_cadet_formal trousers_cadet belt_cadet boots_riding
+cadet_winter|teen|tunic_cadet trousers_cadet armour_cadet_torso leather_bracers cloak_pelt_cadet boots_fur
+cadet_ceremonial|teen|armour_cadet_ceremonial armour_cadet_ceremonial_limbs boots_grav_cadet cloak_cadet
+miner_sealed_teen|teen|frysuit_teen harness_work gloves_work boots_work headband
+courier_skater|teen|coverall_courier pads_sport goggles_up shoes_hightop
+child_1960s|teen|sweater_cable trousers_corduroy shoes_sneaker
+child_1960s_skirt|teen|cardigan blouse skirt_a shoes_flat
+child_bedtime|teen|pajamas_child dressing_gown
+child_winter|teen|tunic_fur_child trousers_fur boots_fur mittens
 modest_base|any|base_modest
 `;
 
@@ -225,21 +303,26 @@ shoes_sneaker shoes_oxford shoes_flat boots_work boots_combat boots_riding boots
 gloves_leather gloves_work gloves_knit gloves_scifi
 hat_cap hat_beanie hat_straw hat_wide hat_fur cap_kepi helmet_flight helmet_eva circlet wreath headscarf bandana
 glasses_round glasses_rect glasses_sun goggles mask_cloth pendant amulet bracelet
-belt_leather belt_wide belt_sash pouches backpack satchel quiver`;
+belt_leather belt_wide belt_sash pouches backpack satchel quiver
+sweatshirt windbreaker sweatpants scrubs pajamas bathrobe headset badge blouse_80s dress_house smock
+cloak_pelt cloak_tattered hood_pelt mantle_fur greaves robe_sheet robe_witch hat_witch gown_flowing kimono hakama turban robe_scifi
+laurel headband harness_work suit_survival coat_chef goggles_wrap
+shoes_loafer boots_wellington hat_trucker hat_cowboy scarves_layered eyepatch glasses_thick goggles_up ring scabbard briefcase satchel_paper`;
 
 // Modest stand-ins used when a minor is given an item that is not on that list.
 export const MINOR_SWAP = {
   tank: 'tshirt', top_mesh: 'tshirt', leggings: 'joggers', hose: 'trousers_loose', skirt_pencil: 'skirt_midi', dress_evening: 'dress_summer',
-  bodysuit_scifi: 'coverall_courier', fry_suit: 'coverall_miner', jacket_leather: 'jacket_denim', jacket_moto: 'jacket_bomber', jacket_cyber: 'jacket_future',
+  bodysuit_scifi: 'coverall_courier', fry_suit: 'frysuit_teen', jacket_leather: 'jacket_denim', jacket_moto: 'jacket_bomber', jacket_cyber: 'jacket_future',
   vest_cyber: 'vest_puffer', trousers_leather: 'jeans', shorts_cyber: 'shorts_cargo', shoes_heel: 'shoes_flat', shirt_ragged: 'shirt_work',
   trousers_ragged: 'trousers_work', rags_tunic: 'tunic_long', hardsuit_under: 'suit_flash', hardsuit_torso: 'flash_pads', helmet_hardsuit: 'helmet_flash',
   suit_pressure: 'suit_flash', hardsuit_heavy: 'suit_flash', plate_cuirass: 'armour_cadet_torso', mail_shirt: 'gambeson_cadet', leather_cuirass: 'armour_cadet_torso',
   plate_arms: 'armour_cadet_limbs', tunic_1940s: 'tunic_cadet', shirt_combat: 'tunic_cadet', shirt_service: 'tunic_cadet', jacket_m43: 'jacket_cadet',
-  trousers_1940s: 'trousers_cadet', trousers_cargo: 'trousers_cadet', tunic_gold: 'tunic_cadet', gown_medieval: 'kirtle', chiton: 'tunic_long',
+  trousers_1940s: 'trousers_cadet', trousers_cargo: 'trousers_cadet', tunic_gold: 'tunic_cadet_formal', armour_ceremonial: 'armour_cadet_ceremonial', armour_ceremonial_limbs: 'armour_cadet_ceremonial_limbs', boots_grav: 'boots_grav_cadet',
+  suit_armoured: 'suit_flash', kneepads: 'pads_sport', coverall_rider: 'coverall_courier', armour_riot: 'flash_pads', helmet_riot: 'helmet_flash', gown_medieval: 'kirtle', chiton: 'tunic_long',
   helmet_m1: 'helmet_cadet', helmet_tactical: 'helmet_cadet', helmet_knight: 'helmet_cadet', gloves_tactical: 'gloves_work',
 };
-export const MINOR_OUTFIT_SWAP = { hardsuit: 'flash_suit', courier_cyber: 'courier_teen', miner: 'miner_teen', plate_knight: 'armour_teen', man_at_arms: 'armour_teen',
-  uniform_1940s: 'cadet_scifi', infantry_modern: 'cadet_fatigue', gold_uniform: 'cadet_scifi', street_cyber: 'casual_future', crew_scifi: 'cadet_scifi' };
+export const MINOR_OUTFIT_SWAP = { hardsuit: 'flash_suit', courier_cyber: 'courier_teen', miner: 'miner_teen', miner_sealed: 'miner_sealed_teen', ceremonial_armour: 'cadet_ceremonial', rider_armoured: 'courier_teen', home_night: 'child_bedtime', plate_knight: 'armour_teen', man_at_arms: 'armour_teen',
+  uniform_1940s: 'cadet_scifi', infantry_modern: 'cadet_fatigue', gold_uniform: 'cadet_formal', street_cyber: 'casual_future', crew_scifi: 'cadet_scifi' };
 
 // Built so far. Everything else above is planned.
 export const READY = new Set([]);

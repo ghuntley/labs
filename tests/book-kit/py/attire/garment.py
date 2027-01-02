@@ -77,7 +77,7 @@ class Layers:
             P, A = [], []
             for g in self.shells:
                 p, ti, bw = sample_surface(g.V, g.T, spacing=0.008)
-                aw = part_weights(g.W)[:, 3:7].sum(1)
+                aw = part_weights(self.F.canon(g.W))[:, 3:7].sum(1)
                 P.append(p); A.append((aw[g.T[ti]] * bw).sum(1))
             self._c['pts'] = (np.concatenate(P), np.concatenate(A)) if P else (np.zeros((0, 3)), np.zeros(0))
         return self._c['pts']
@@ -182,6 +182,7 @@ class Garment:
         elif g.W is None: g.W = self.F.weights(g.V)
         if rigid: g.W = np.tile(g.W.mean(0), (len(g.V), 1))
         if np.ptp(g.UV) == 0: auto_uv(g); g.UV = g.UV * np.sqrt(max(area(g), 1e-6) / 0.6)
+        if lip == 0.015 and (kind or g.meta.get('kind', 'trim')) not in ('top', 'legs', 'skirt', 'cape', 'cloth'): lip = 0.0
         g.meta.update(thick=thick, lip=lip, solid=solid, lining=self.slot_ix[lining] if isinstance(lining, str) else lining, tris=tris, paint=paint,
                       pkind=kind or g.meta.get('kind', 'trim'), density=density, stitch=stitch, hem_w=hem_w, bevel=bevel, walls=walls, name=name, hard=hard, wear=wear, lod=lod, **kw)
         self.pieces.append(g)

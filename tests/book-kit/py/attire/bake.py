@@ -126,16 +126,18 @@ class Texels:
     def ridge(self, d, w=0.003, height=0.001, where=1.0):
         g = np.exp(-(d / self._w(w)) ** 2) * where; self.h = self.h + g * height; return g
 
-    def stitch(self, d, along, at=0.005, pitch=0.004, w=0.0006, thread=1.0, where=1.0, depth=0.0005):
-        """A row of topstitching `at` metres from the line."""
-        w = self._w(w); pitch = max(pitch, self.texel * 3)
+    def stitch(self, d, along, at=0.005, pitch=0.004, w=0.0005, thread=None, where=1.0, depth=0.0005):
+        """A row of topstitching `at` metres from the line. Rows thinner than a texel fade instead of fattening."""
+        thread = getattr(self, 'thread', 0.5) if thread is None else thread
+        ww = max(w, self.texel * 0.6); cover = min(1.0, (w / ww) ** 0.6)
+        pitch = max(pitch, self.texel * 3.5)
         q = np.abs(d) - at if at else d
-        row = np.exp(-(q / w) ** 2) * where
+        row = np.exp(-(q / ww) ** 2) * where
         ph = (along / pitch) % 1.0; dash = ss(0.0, 0.15, ph) * ss(0.85, 0.65, ph)
         st = row * dash
-        self.h = self.h - np.exp(-(q / (w * 2.2)) ** 2) * where * depth + st * depth * 0.9
-        self.shade = self.shade * (1 - 0.18 * row * (1 - dash))
-        if thread: self.mix = np.maximum(self.mix, np.clip(st * 1.6, 0, 1) * thread)
+        self.h = self.h - np.exp(-(q / (ww * 2.5)) ** 2) * where * depth + st * depth * 0.9
+        self.shade = self.shade * (1 - 0.15 * row * (1 - dash))
+        if thread: self.mix = np.maximum(self.mix, np.clip(st * 1.5, 0, 1) * thread * cover)
         return st
 
     def seam(self, d, along=None, kind='plain', where=1.0, k=1.0):
@@ -181,7 +183,7 @@ def _auto_paint(t, g, gm):
     st = m.get('stitch')
     if st is None: st = dict(kind='plain' if cls != 'leather' else 'top', hem=0.018 if kind in ('top', 'legs', 'skirt') else 0.006, rows=1, thread=0.5)
     if st is False or not soft: st = st if isinstance(st, dict) and m.get('stitch') else {}
-    thread = st.get('thread', 0.5)
+    thread = st.get('thread', 0.5); t.thread = thread
     # broad tonal variation
     if soft:
         t.shade = t.shade * (1 + (t.noise(9, 3, seed) - 0.5) * 0.10 * m.get('mottle', 1.0))
@@ -193,12 +195,16 @@ def _auto_paint(t, g, gm):
     fs = m.get('folds')
     if fs is not None and soft:
         fine = FoldSet(F, fs.kind, seed + 17, fine=True, **m.get('foldargs', {}))
-        t.h = t.h + fine(t.P, t.C) * m.get('fine', 1.0)
-        # micro crumple
+        fw = t.attr('foldw') if 'foldw' in g.va else 1.0
+        # the authored creases again at texel resolution, for the sharpness geometry cannot hold
+        main = fs(t.P, t.C) * fw
+        t.h = t.h + main * m.get('crisp', 0.35) + fine(t.P, t.C) * m.get('fine', 1.0) * fw
+        t.foldh = main
+        # micro crumple: sparse, stretched creases
         cr = m.get('crumple', 1.0) * (0.5 if cls == 'silk' else 1.0)
-        q = t.P * [1, 1.8, 1]
-        r = 1 - np.abs(fbm3(q, 22, 3, seed + 5) * 2 - 1)
-        t.h = t.h + (r - 0.7) * 0.0012 * cr
+        q = t.P * [1, 2.2, 1]
+        r = 1 - np.abs(fbm3(q, 16, 3, seed + 5) * 2 - 1)
+        t.h = t.h - ss(0.86, 1.0, r) * 0.0009 * cr
     elif soft and kind in ('skirt', 'cape', 'cloth'):
         cr = m.get('crumple', 1.0); u, v = t.uv[:, 0], t.uv[:, 1]
         S = Strokes(seed + 3, 1.3, 0.8 * cr); lo, hi = t.uv.min(0), t.uv.max(0); ext = hi - lo
@@ -234,7 +240,7 @@ def _auto_paint(t, g, gm):
             rub = np.maximum(rub, 0.35 * (1 - C['arm']) * g1(t.y - F.y(1.15), 0.12) * ss(0.3, 0.9, t.N[:, 2]))
         else:
             fr = ss(1.8, 0.6, np.abs(C['al']))
-            rub = g1(C['tl'] - 1.0, 0.2) * fr + 0.75 * g1(C['tl'] - 0.6, 0.28) * fr
+            rub = 0.8 * g1(C['tl'] - 1.0, 0.22) * fr + 0.85 * g1(C['tl'] - 0.62, 0.32) * fr + 0.25 * fr * ss(0.2, 0.5, C['tl'])
             rub = np.maximum(rub, 0.6 * g1(C['tl'] - 0.2, 0.2) * ss(1.8, 2.8, np.abs(C['al'])))
     t.wear = np.maximum(t.wear, np.clip(np.maximum(edge_w * 0.8, rub), 0, 1) * wk)
     low = ss(F.y(0.55), F.y(0.05), t.y)
@@ -257,6 +263,7 @@ def _prep(g, budget):
     """(low, high or None) for a piece."""
     tgt = g.meta.get('tris')
     if tgt is None and g.meta['pkind'] in ('top', 'legs', 'skirt', 'cape', 'cloth', 'shell'): tgt = int(len(g.T) * budget)
+    elif tgt is not None: tgt = int(tgt * min(1.0, budget / 0.5))
     if tgt and tgt < len(g.T) * 0.85:
         low = g.decimate(tgt); return low, g
     return g, None
@@ -276,7 +283,7 @@ def bake(F, garments, res=2048, budget=0.45, body=True, log=print, occluders=())
         src = high or low
         q = G(src.V, src.T, src.UV + [i * 37.0, 0.0]); allg.append(q)
     # pack using unique offsets; then map lows through the same per-island transform
-    A = merge(allg); dens = np.concatenate([np.full(len(q.T), p[4].meta['density']) for q, p in zip(allg, pieces)])
+    A = merge(allg); dens = np.concatenate([np.full(len(q.T), p[4].meta['density'] * (0.6 if p[4].meta.get('trimmed') else 1.0)) for q, p in zip(allg, pieces)])
     before = A.UV.copy(); atlas(A, res, pad=max(4, res // 256), scale=dens)
     k = 0; xf = []
     for q, p in zip(allg, pieces):
@@ -352,7 +359,7 @@ def bake(F, garments, res=2048, budget=0.45, body=True, log=print, occluders=())
     H = hm.img(ch['h']); H = ndimage.gaussian_filter(H, 0.6)
     # metres per texel per piece
     tx = np.ones(len(pieces))
-    for i, p in enumerate(pieces): tx[i] = B.texel / p[4].meta['density']
+    for i, p in enumerate(pieces): tx[i] = B.texel / (p[4].meta['density'] * (0.6 if p[4].meta.get('trimmed') else 1.0))
     pimg = hm.img(B.pid.astype(float)).astype(int)
     scale = tx[pimg]
     dx = ndimage.sobel(H, 1) / 8 / scale; dy = ndimage.sobel(H, 0) / 8 / scale
@@ -381,7 +388,7 @@ def bake(F, garments, res=2048, budget=0.45, body=True, log=print, occluders=())
     broad = (H - ndimage.gaussian_filter(H, max(4, 0.03 / B.texel)))[hm.cov]
     shade = ch['shade'] * np.clip(1 + cav / 0.0015 * 0.10, 0.75, 1.12)
     ao_f = np.clip(ao * np.clip(1 + np.minimum(cav, 0) / 0.002 * 0.25, 0.6, 1), 0, 1)
-    wear = np.clip(ch['wear'] + np.clip(broad / 0.003, 0, 0.5) * 0.6, 0, 1)
+    wear = np.clip(ch['wear'] + np.clip(broad / 0.004, 0, 0.4) * 0.5, 0, 1)
     dirt = np.clip(ch['dirt'] + np.clip(-broad / 0.003, 0, 0.6) * 0.6 + (1 - ao) * 0.5, 0, 1)
     relief = np.clip(0.5 + broad / 0.008, 0, 1)
 

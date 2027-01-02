@@ -8,7 +8,7 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 const req = createRequire(path.join(process.env.KIT_NODE || '/tmp/kit/node_modules', 'x.js'));
 const { chromium } = req('playwright-core');
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); if (i < 0) return d; const v = args[i + 1]; args.splice(i, 2); return v; };
-const tier = opt('tier', 'high'), [W, H] = opt('size', '640x800').split('x').map(Number), gfx = opt('gfx', 'webgl'), evalJs = opt('eval', '');
+const tier = opt('tier', 'high'), [W, H] = opt('size', '640x800').split('x').map(Number), gfx = opt('gfx', 'webgl'), evalJs = opt('eval', ''), query = opt('query', ''), settle = opt('settle', '');
 const [out, ...specs] = args;
 const jobs = specs.flatMap(s => {
   if (s.startsWith('@')) return JSON.parse(fs.readFileSync(s.slice(1), 'utf8'));
@@ -31,17 +31,17 @@ try {
   const p = await b.newPage({ viewport: { width: W, height: H } });
   const seen = new Set();
   p.on('pageerror', e => { console.error('PAGEERR', e.message); code = 1; });
-  p.on('console', m => { const t = m.text(); if ((m.type() === 'error' || m.type() === 'warning' || process.env.VERBOSE) && !seen.has(t) && !/404/.test(t)) { seen.add(t); console.error(m.type(), t.slice(0, 3000)); } });
-  await p.goto(`http://localhost:${srv.address().port}/tests/book-kit/harness/index.html?fixed&scene=./attire.js&tier=${tier}&gfx=${gfx}`);
+  p.on('console', m => { const t = m.text(); if (/Shader Error|VALIDATE_STATUS/.test(t)) code = 1; if ((m.type() === 'error' || m.type() === 'warning' || process.env.VERBOSE) && !seen.has(t) && !/404/.test(t)) { seen.add(t); console.error(m.type(), t.slice(0, 3000)); } });
+  await p.goto(`http://localhost:${srv.address().port}/tests/book-kit/harness/index.html?fixed&scene=./attire.js&tier=${tier}&gfx=${gfx}&${query}`);
   await p.waitForFunction(() => window.KIT?.ready || window.KIT?.error, null, { timeout: 300000 });
   const err = await p.evaluate(() => window.KIT.error); if (err) throw new Error(err);
   const stats = {};
   for (const j of jobs) for (const s of j.shots) {
     const t0 = Date.now();
-    const r = await p.evaluate(async ([spec, s, ev]) => {
+    const r = await p.evaluate(async ([spec, s, ev, settle]) => {
       await KIT.demo.show(spec, s); if (ev) await (0, eval)(`(async()=>{${ev}})()`);
-      KIT.engine.render(0); const st = KIT.demo.stats(); return [await KIT.capture(), st];
-    }, [j.spec, s, evalJs]);
+      KIT.engine.render(0); const img = await KIT.capture('image/jpeg', settle ? { settle: +settle } : {}); return [img, KIT.demo.stats()];
+    }, [j.spec, s, evalJs, settle]);
     fs.writeFileSync(path.join(out, `${j.name}_${s}.jpg`), Buffer.from(r[0].split(',')[1], 'base64'));
     stats[j.name] = r[1];
     if (process.env.VERBOSE) console.log(j.name, s, Date.now() - t0, 'ms');

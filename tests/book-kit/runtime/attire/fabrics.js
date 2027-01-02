@@ -3,10 +3,10 @@
 
 // Detail layers in shared/weave.webp (a grid 6 wide), in order. The value is the physical width of one tile in metres.
 export const WEAVES = {
-  plain: 0.068, twill: 0.068, denim: 0.05, wool: 0.096, tweed: 0.108, knit: 0.07, jersey: 0.06, rib: 0.08,
-  linen: 0.082, canvas: 0.09, burlap: 0.094, silk: 0.13, velvet: 0.14, leather: 0.16, hide: 0.25, suede: 0.14,
-  fur: 0.12, fleece: 0.16, nylon: 0.08, ripstop: 0.06, quilt: 0.2, felt: 0.11, webbing: 0.04, brocade: 0.28,
-  mail: 0.16, metal: 0.3, paint: 0.3, rubber: 0.08, carbon: 0.06,
+  plain: 0.04, twill: 0.045, denim: 0.05, wool: 0.07, tweed: 0.108, knit: 0.07, jersey: 0.04, rib: 0.08,
+  linen: 0.082, canvas: 0.09, burlap: 0.094, silk: 0.04, velvet: 0.08, leather: 0.12, hide: 0.2, suede: 0.08,
+  fur: 0.12, fleece: 0.16, nylon: 0.04, ripstop: 0.05, quilt: 0.2, felt: 0.11, webbing: 0.04, brocade: 0.28,
+  mail: 0.16, metal: 0.3, paint: 0.3, rubber: 0.08, carbon: 0.04,
 };
 export const WEAVE_IDS = Object.keys(WEAVES);
 
@@ -21,10 +21,10 @@ export const FABRICS = {
   shirting: F('plain', 'cloth', 0.7, 0.25, { scale: 0.7, detail: 0.6, hex: '#c9c6bd', wear: 0.04 }),
   twill: F('twill', 'cloth', 0.8, 0.25, { hex: '#8b7d62' }),
   canvas: F('canvas', 'cloth', 0.88, 0.2, { hex: '#5d5a44', wear: 0.25 }),
-  denim: F('denim', 'cloth', 0.85, 0.2, { tone: 1.5, hex: '#2f3e57', wear: 0.4, fade: '#8fa0b4' }),
+  denim: F('denim', 'cloth', 0.85, 0.2, { tone: 1.4, hex: '#2f3e57', wear: 0.4, fade: '#6f7f96' }),
   linen: F('linen', 'cloth', 0.9, 0.25, { hex: '#b5ab95' }),
-  wool: F('wool', 'cloth', 0.9, 0.6, { sheenRough: 0.6, hex: '#5a4c3e' }),
-  heavywool: F('wool', 'cloth', 0.95, 0.75, { scale: 1.5, detail: 1.4, sheenRough: 0.7, hex: '#5b4a3a', wear: 0.2 }),
+  wool: F('wool', 'cloth', 0.9, 0.4, { sheenRough: 0.6, hex: '#5a4c3e' }),
+  heavywool: F('wool', 'cloth', 0.95, 0.45, { scale: 1.5, detail: 1.3, sheenRough: 0.7, hex: '#5b4a3a', wear: 0.2 }),
   suiting: F('twill', 'cloth', 0.72, 0.4, { scale: 0.8, detail: 0.6, hex: '#2e3138', wear: 0.04 }),
   tweed: F('tweed', 'cloth', 0.95, 0.6, { hex: '#6e6250', wear: 0.15 }),
   felt: F('felt', 'cloth', 0.95, 0.6, { hex: '#4a4540' }),
@@ -34,7 +34,7 @@ export const FABRICS = {
   satin: F('silk', 'silk', 0.28, 0.5, { aniso: 0.8, sheenRough: 0.25, detail: 0.3, hex: '#28365e', wear: 0.02 }),
   velvet: F('velvet', 'velvet', 0.95, 1.0, { sheenRough: 0.35, detail: 0.5, hex: '#5a1424', wear: 0.05 }),
   brocade: F('brocade', 'silk', 0.45, 0.6, { aniso: 0.4, hex: '#6a4a2a', wear: 0.05 }),
-  leather: F('leather', 'leather', 0.48, 0, { hex: '#4a3022', wear: 0.3, fade: '#8a6446' }),
+  leather: F('leather', 'leather', 0.55, 0, { hex: '#4a3022', wear: 0.3, fade: '#8a6446' }),
   leather_worn: F('hide', 'leather', 0.62, 0, { detail: 1.4, hex: '#5a4030', wear: 0.55, fade: '#9a7a5c' }),
   suede: F('suede', 'velvet', 0.9, 0.6, { hex: '#8a6a4a', wear: 0.3 }),
   patent: F('rubber', 'synth', 0.18, 0, { detail: 0.2, hex: '#141414', wear: 0.05 }),

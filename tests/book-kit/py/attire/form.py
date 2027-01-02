@@ -92,6 +92,9 @@ class Form:
         self.id = _get(body, 'id', 'body'); self.key = digest(np.round(self.V[::7], 4))
         sex = _get(body, 'sex', 0.5); self.sex = {'m': 1.0, 'f': 0.0}.get(sex, sex) if isinstance(sex, str) else float(sex)
         self.age = float(_get(body, 'age', 30) or 30)
+        self.minor = bool(_get(body, 'minor', False)) or self.age < 18
+        self.region = _get(body, 'region'); self.measures = _get(body, 'measures') or {}; self.topo = _get(body, 'topo')
+        self.hair = _get(body, 'hair'); self.skin = _get(body, 'skin')
         self.h = float(self.V[:, 1].max()); self.s = self.h / 1.8
         self.masks = {k: np.asarray(v, float) for k, v in (_get(body, 'masks') or {}).items()}
         self.given = {k: np.asarray(v, float) for k, v in (_get(body, 'landmarks') or {}).items()}
@@ -101,9 +104,15 @@ class Form:
         self.N = vnormals(self.V, T)
         # canonical weights: helper bones fold onto their canonical ancestor
         Wc = W[:, :NB].copy()
+        self.owner = list(range(NB))
         for i in range(NB, W.shape[1]):
             p = self.parents[i]
             while p >= NB: p = self.parents[p]
+            nm = self.bones[i] if i < len(self.bones) else ''
+            # half-rotation helpers sit on the parent but belong to the limb they follow
+            for key, own in (('halfShoulder', 'ua'), ('halfElbow', 'fa'), ('halfHip', 'th'), ('halfKnee', 'sh')):
+                if nm.startswith(key) and own + nm[-1] in B: p = B[own + nm[-1]]
+            self.owner.append(p)
             Wc[:, p] += W[:, i]
         self.Wc = Wc; self.PW = part_weights(Wc)
         self.part = {p: self.PW[:, i] for i, p in enumerate(PARTS)}
@@ -240,11 +249,12 @@ class Form:
         width = R[:, 18] + R[:, 54]
         k = np.where((t > hip + 0.08 * s) & (t < sh - 0.2 * s))[0]
         wy = t[k[np.argmin(width[k])]] if len(k) else lerp(hip, sh, 0.3)
-        self.y_waist = float(lerp(lerp(hip, sh, 0.30), np.clip(wy, lerp(hip, sh, 0.22), lerp(hip, sh, 0.40)), 0.5))
-        front = R[:, 0]
-        k = np.where((t > sh - 0.24 * s) & (t < sh - 0.06 * s))[0]
-        self.y_chest = float(t[k[np.argmax(R[k][:, 4:10].mean(1))]]) if len(k) else sh - 0.14 * s
-        self.y_chest = float(np.clip(self.y_chest, sh - 0.2 * s, sh - 0.1 * s))
+        self.y_waist = float(lerp(lerp(hip, sh, 0.30), np.clip(wy, lerp(hip, sh, 0.24), lerp(hip, sh, 0.36)), 0.5))
+        # chest line: measured against the lean of the torso so that a forward belly does not drag it down
+        front = R[:, 4:10].mean(1) + R[:, 62:68].mean(1); depth = front / 2 + (R[:, 26:32].mean(1) + R[:, 40:46].mean(1)) / 2
+        k = np.where((t > sh - 0.19 * s) & (t < sh - 0.10 * s))[0]
+        c0 = sh - 0.14 * s
+        self.y_chest = float(lerp(c0, t[k[np.argmax(depth[k])]], 0.5)) if len(k) else c0
         self._ref = np.array([REF[k2] for k2 in REF])
         self._own = np.array([0, J['ftL'][1], J['shL'][1], L['crotch'][1], hip, self.y_waist, self.y_chest, sh, self.nk['c'][1], L['menton'][1], eye[1], self.h])
         self._own = np.maximum.accumulate(self._own + np.arange(len(self._own)) * 1e-4)
@@ -259,8 +269,8 @@ class Form:
         # cast from inside outward so the arms are ignored
         d, _, _ = self.rays.hit(np.stack([0 * ys, ys, zc], 1), [1, 0, 0]); d = np.where(np.isfinite(d), d, 0.3)
         rx = float(np.min(d[:8])); rz = float(np.clip((zf[2] - zb[2]) / 2, rx * 0.8, rx * 1.3))
-        j = int(np.argmax(d > rx * 1.25)) if (d > rx * 1.25).any() else 10
-        yb = min(ys[j], men - 0.03 * s)
+        j = int(np.argmax(d > rx * 1.5)) if (d > rx * 1.5).any() else 12
+        yb = float(np.clip(ys[j], sh + 0.05 * s, men - 0.035 * s))
         up = norm([0, 1, 0.40]); f = norm(np.array([0, 0, 1.]) - up * up[2])
         self.nk = dict(c=np.array([0, yb, zb[j] + rz]), rx=rx, rz=rz, up=up, f=f)
 
@@ -328,11 +338,41 @@ class Form:
         w = np.exp(-((d - d[:, :1]) / sigma) ** 2) + 1e-6; w /= w.sum(1, keepdims=True)
         return (self.W[idx[i]] * w[..., None]).sum(1)
 
+    def canon(self, W):
+        """Weights folded onto the canonical bones."""
+        if W.shape[1] <= NB: return W
+        C = W[:, :NB].copy()
+        for i in range(NB, W.shape[1]): C[:, self.owner[i]] += W[:, i]
+        return C
+
     def to_bind(self, V, W): return unskin(V, self.M, W)
     def n_to_bind(self, N, W): return unskin_n(N, self.M, W)
 
 
+def from_cast(b):
+    """Form from a cast Body (cast.body.Body) in its fitting pose."""
+    if getattr(b, 'fit', 'A') != 'A': b = b.in_pose('A')
+    bones = list(b.bones); assert bones[:NB] == list(BONES), 'unexpected bone order'
+    JT = np.array([b.JT[n] for n in bones]); JA = np.array([b.J[n] for n in bones])
+    M = np.zeros((len(bones), 3, 4)); M[:, :, :3] = b.fitR; M[:, :, 3] = JA - np.einsum('nij,nj->ni', b.fitR, JT)
+    reg = np.array(b.regions)[np.asarray(b.region)]
+    masks = dict(b.masks); masks.setdefault('face', (reg == 'face').astype(float))
+    rec = getattr(b, 'recipe', None) or {}
+    return Form(dict(V=b.V, VT=b.VT, T=b.T, W=b.W, joints=JT, fit_joints=JA, M=M, bones=bones, parents=list(b.parents), id=b.meta.get('id', 'body'),
+                     sex=b.meta.get('sexK', b.meta.get('sex', 0.5)), age=b.meta.get('age', 30), minor=bool(b.minor), masks=masks, landmarks=b.landmarks,
+                     shapes=b.morphs, curves=b.curves, region=reg, measures=b.measures, topo=b.topo, hair=(rec.get('hair') or {}).get('color'),
+                     skin=(rec.get('skin') or {}).get('color')))
+
+
+CAST_BODIES = os.path.join(HOME, 'lib/cast/bodies')
+
+
 @functools.lru_cache(None)
 def dev(name='m'):
+    """A development body: a cast library body (base_m, base_f, ...), a .body.bin path, or a MakeHuman stand-in (m, f, ...)."""
+    path = name if name.endswith('.bin') else os.path.join(CAST_BODIES, name + '.body.bin')
+    if os.path.exists(path):
+        from cast import body
+        return from_cast(body.load(path))
     from . import devbody
     return Form(devbody.get(name))

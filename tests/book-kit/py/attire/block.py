@@ -182,7 +182,11 @@ def soft_dummy(F, arms=True):
     """Heavily smoothed torso that hides muscle and bone detail, joined to the arms."""
     def make():
         s = F.s; T_ = torso_dummy(F); X, Y, Z = T_.grid()
-        soft = ndimage.gaussian_filter(T_.G, 0.022 * s / T_.h) - 0.004 * s
+        sh = F.J['uaL'][1]
+        heavy = T_.close(0.06 * s).G
+        # bridge the spine and hollows of the trunk only; the neck and shoulders keep their line
+        wh = (ss(sh - 0.04 * s, sh - 0.14 * s, Y) * np.ones_like(X)).astype(np.float32)
+        soft = ndimage.gaussian_filter(T_.G * (1 - wh) + heavy * wh, 0.022 * s / T_.h) - 0.004 * s
         # near the neck keep the true shape
         w = ss(F.nk['c'][1] + 0.0, F.nk['c'][1] - 0.06 * s, Y) * np.ones_like(X)
         w = np.maximum(w * 1.0, 0) * ss(F.L['crotch'][1] - 0.1, F.L['crotch'][1], Y)
@@ -190,5 +194,5 @@ def soft_dummy(F, arms=True):
         if not arms: return T_.like(core)
         A = F._cut_sdf((F.part['armL'] + F.part['armR']) > 0.3).close(0.02 * s).blur(0.01)
         return T_.like(smin(core, A.G, 0.03 * s))
-    k = 'soft%d' % arms
+    k = 'soft5%d' % arms
     return F.memo(k, lambda: cached(f'{k}_{F.key}', make))

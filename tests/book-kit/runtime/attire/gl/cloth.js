@@ -102,13 +102,17 @@ else { col *= 1.0 + tone * 0.25; rough += tone * 0.2 + (marks.r - 0.5) * 0.08; }
 
 // ---- wear: where the surface rubs
 float wn = marks.r * 0.6 + marks2.r * 0.4;
-float wm = aSat((mk.r * 0.9 + wear * 0.75 - 0.75 + (wn - 0.5) * 0.7) * 3.0) * step(0.001, wear);
+// cloth fades in broad, soft gradients; hard surfaces wear in patches
+float wm = soft ? aSat(mk.r * (0.35 + wear * 1.5) + wear * 0.25 - 0.12 + (wn - 0.5) * 0.35 * wear * 2.0 * aSat(mk.r * 3.0)) * aSat(wear * 8.0)
+                : aSat((mk.r * 0.9 + wear * 0.75 - 0.75 + (wn - 0.5) * 0.7) * 3.0) * step(0.001, wear);
+wm *= 1.0 - mix2 * 0.7;
 if (soft) {
   if (aCls > 2.5 && aCls < 3.5) { // leather rubs pale and smoother, cracks in creases
-    col = mix(col, p4.rgb * shade, wm * 0.75); rough = mix(rough, rough * 0.8 + 0.1, wm);
+    col = mix(col, p4.rgb * shade * (1.0 + tone), wm * 0.6); rough = mix(rough, rough * 0.8 + 0.1, wm);
     col *= 1.0 - marks2.g * wear * 0.3;
   } else {
-    col = mix(col, p4.rgb * (0.6 + 0.4 * shade) * (1.0 + tone), wm * 0.7); rough += wm * 0.08; sheen += wm * 0.15;
+    float fw = wm * wm * (3.0 - 2.0 * wm);
+    col = mix(col, p4.rgb * shade * (1.0 + tone * 1.2), fw * 0.62); rough += fw * 0.06; sheen += fw * 0.1;
   }
 } else if (isMetal) {
   col = mix(col * (1.0 - 0.25 * wear * (1.0 - wm)), min(col * 1.25 + 0.04, vec3(1.0)), wm);
@@ -140,7 +144,7 @@ if (fray > 0.001 && soft && locked < 0.5 && vAux.z > 0.5) { if (mk.r > 0.55 && m
 #endif
 
 // ---- dirt gathers low and in hollows
-float dm = aSat((mk.g * 0.8 + dirt * 0.8 - 0.7 + (marks.r - 0.5) * 0.8 + (0.5 - mk.b) * 0.4) * 2.5) * step(0.001, dirt);
+float dm = aSat((mk.g * 0.8 + dirt * 0.8 - 0.65 + (wn - 0.5) * 0.6 + (0.5 - mk.b) * 0.4) * 1.8) * aSat(dirt * 6.0);
 vec3 soil = mix(vec3(0.16, 0.125, 0.09), vec3(0.30, 0.26, 0.21), marks2.r * 0.6);
 col = mix(col, aLum(col) > 0.25 ? col * soil * 2.2 : mix(col, soil, 0.8), dm * 0.75);
 rough = mix(rough, 0.92, dm * 0.8); metal *= 1.0 - dm * 0.8; sheen *= 1.0 - dm * 0.6;
@@ -216,7 +220,7 @@ vec3 occ = max(vec3(i.ao), ((i.ao * ga + gb) * i.ao + gc) * i.ao);
 diffuse += i.E * dc * 0.3183099 * occ * (1.0 - F * 0.5);
 float rim = pow(1.0 - NoV, 4.0 - 2.0 * aSheenR);
 vec3 sp = i.radiance * F * i.specOcc * mix(1.0, 0.6, aFuzz);
-sp += i.E * 0.3183099 * aSheen * (0.08 + 0.9 * rim) * i.ao;
+sp += i.E * 0.3183099 * aSheen * (0.05 + 0.6 * rim) * i.ao;
 specular += sp;
 `;
 
@@ -233,9 +237,9 @@ export function clothMaterial(engine, o) {
   if (o.maps) Object.assign(U, { tN: { value: o.maps.n }, tS: { value: o.maps.s }, tM: { value: o.maps.m } });
   if (defines.A_DETAIL) Object.assign(U, { tWeave: { value: o.weave }, tMarks: { value: o.marks } });
   const base = { color: 0xffffff, roughness: 0.8, metalness: 0, side: o.side ?? THREE.DoubleSide };
-  if (!o.maps) { if (o.map) base.map = o.map; if (o.normalMap) base.normalMap = o.normalMap; }
+  if (!o.maps) { if (o.map?.isTexture) base.map = o.map; if (o.normalMap?.isTexture) base.normalMap = o.normalMap; if (o.vertexColors) base.vertexColors = true; }
   const m = lit(engine, base, {
-    key: 'attire-cloth', defines, uniforms: U, samplers: 6, character: true, backLight: true, bake: o.bake,
+    key: 'attire-cloth', defines, uniforms: U, samplers: 6, character: o.character ?? true, backLight: true, bake: o.bake,
     vertexPars: `${o.maps || o.aux ? 'attribute vec4 aAux;' : ''} varying vec4 vAux; ${o.vmask ? 'attribute vec4 mask; varying vec4 vMask;' : ''}`,
     vertex: `${o.maps || o.aux ? 'vAux = aAux;' : 'vAux = vec4(0.0);'} ${o.vmask ? 'vMask = mask;' : ''}`,
     pars: PARS, surface: SURFACE, direct: q >= 1 ? DIRECT : undefined, indirect: q >= 1 ? INDIRECT : undefined,

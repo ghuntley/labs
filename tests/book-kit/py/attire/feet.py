@@ -46,7 +46,7 @@ class Last:
 
     def height(self, q):
         """Top of the upper above the sole plane."""
-        return np.interp(q, [0, 0.2, 0.38, 0.5, 0.62, 0.75, 0.9, 1.0], [0.075, 0.095, 0.10, 0.082, 0.064, 0.052, 0.044, 0.036]) * self.k * lerp(1, self.toe_h, ss(0.4, 0.8, q))
+        return np.interp(q, [0, 0.2, 0.38, 0.5, 0.62, 0.75, 0.88, 1.0], [0.075, 0.095, 0.10, 0.080, 0.060, 0.047, 0.039, 0.030]) * self.k * lerp(1, self.toe_h, ss(0.4, 0.8, q))
 
     def lift(self, q): return self.spring * ss(0.7, 1.0, q) ** 2
 
@@ -57,17 +57,18 @@ class Last:
         return np.stack([self.cx(q) + sd * w, self.z(q) + (q - 0.5) * 2 * grow * ss(0.3, 0.5, np.abs(q - 0.5))], 1), q
 
 
-def _sole(L, y0, thick, grow=0.004, heel=0.0, n=64, bevel=0.003, heel_len=0.28):
+def _sole(L, y0, thick, grow=0.004, heel=0.0, n=48, bevel=0.003, heel_len=0.28):
     """Sole slab following the outline. Returns G."""
     O, q = L.outline(n, grow); c = np.stack([L.cx(q), L.z(np.clip(q, 0.1, 0.9))], 1)
     d = norm(O - c)
     top = y0 + thick + L.lift(q) + heel * ss(0.55, 0.3, q)
     bot = y0 + L.lift(q) * 1.0 + (heel * 0.9 * ss(heel_len + 0.02, heel_len + 0.06, q) * ss(0.62, 0.5, q) if heel else 0)
     rows = []
-    for f, ins in ((0.0, bevel), (0.15, 0.0), (0.85, 0.0), (1.0, bevel)):
+    prof = ((0.0, bevel), (0.12, 0.0), (0.62, 0.0), (0.70, 0.0015), (0.78, -0.0005), (0.92, -0.0005), (1.0, bevel)) if thick > 0.014 else ((0.0, bevel), (0.15, 0.0), (0.85, 0.0), (1.0, bevel))
+    for f, ins in prof:
         xz = O - d * ins; rows.append(np.stack([xz[:, 0], lerp(bot, top, f), xz[:, 1]], 1))
     P = np.array(rows)
-    side = sheet(P, True, np.stack([np.tile(c[:, 0], 4), P[..., 1].ravel(), np.tile(c[:, 1], 4)], 1))
+    side = sheet(P, True, np.stack([np.tile(c[:, 0], len(P)), P[..., 1].ravel(), np.tile(c[:, 1], len(P))], 1))
     # caps
     def cap(R, up):
         ctr = R.mean(0); inner = lerp(R, ctr, 0.5)
@@ -86,18 +87,18 @@ def shoe(F, s='L', shaft=0.0, ease=0.008, sole=0.018, heel=0.012, toe=0.014, wid
     ytop = float(F.y(shaft)) if shaft > 0 else 0.11 * k
     base = sole * 0.8
     h = 0.004
-    lo = np.array([L.cx(0.5) - 0.11 * k, -0.01, L.z0 - 0.03]); hi = np.array([L.cx(0.5) + 0.11 * k, max(ytop, 0.14 * k) + 0.05, L.z1 + 0.03])
+    lo = np.array([L.cx(0.5) - 0.11 * k, -0.03, L.z0 - 0.03]); hi = np.array([L.cx(0.5) + 0.11 * k, max(ytop, 0.14 * k) + 0.05, L.z1 + 0.03])
     n = np.ceil((hi - lo) / h).astype(int) + 1
     X, Y, Z = np.meshgrid(*[lo[i] + np.arange(n[i]) * h for i in range(3)], indexing='ij', sparse=True)
     q = (Z - L.z0) / (L.z1 - L.z0); qc = np.clip(q, 0, 1)
     w = L.halfwidth(qc); H = L.height(qc); yb = base + L.lift(qc) + heel * ss(0.55, 0.3, qc)
     # upper section: rounded box sitting on the sole
     dx = np.abs(X - L.cx(qc)) / np.maximum(w, 1e-3); dy = (Y - yb) / H
-    pw = 2.3
+    pw = lerp(2.8, 2.2, ss(0.3, 0.8, qc))
     e = (np.abs(dx) ** pw + np.abs(np.maximum(dy, 0)) ** pw) ** (1 / pw)
     d = (e - 1) * np.minimum(np.maximum(w, 0.01), H)
     d = np.where((q < 0) | (q > 1), np.maximum(d, 0.002) + np.maximum(-q, q - 1) * (L.z1 - L.z0) + 0.0, d)
-    d = np.maximum(d, (yb - 0.004) - Y)
+    d = np.maximum(d, (yb - 0.02) - Y)
     # shaft around the ankle and shin
     tb = F.limb('leg' + s); rm = limb_radius(F, 'leg' + s); off = limb_offset(F, 'leg' + s)
     if under: rm0 = rm; rm = lambda t: np.maximum(rm0(t), under.limb_r('leg' + s)(t))
@@ -116,13 +117,13 @@ def shoe(F, s='L', shaft=0.0, ease=0.008, sole=0.018, heel=0.012, toe=0.014, wid
         ex, ey, ez = X - p0[0] - uu * ax[0], Y - p0[1] - uu * ax[1], (Z - p0[2] - uu * ax[2]) / 1.12
         sh = np.minimum(sh, np.sqrt(ex * ex + ey * ey + ez * ez) - lerp(r0, r, uu)); prev = (c, r)
     vol = smin(vol, sh, 0.035 * k)
-    vol = np.maximum(vol, (yb - 0.004) - Y)
+    vol = np.maximum(vol, (yb - 0.02) - Y)
     S = SDF(ndimage.gaussian_filter(vol.astype(np.float32), 0.8), lo, h)
     V, T = S.mesh()
 
     def field(P):
         qq = np.clip((P[:, 2] - L.z0) / (L.z1 - L.z0), 0, 1)
-        f = P[:, 1] - (base + L.lift(qq) + heel * ss(0.55, 0.3, qq) + 0.002)
+        f = P[:, 1] - (base + L.lift(qq) + heel * ss(0.55, 0.3, qq) - 0.002)
         if shaft > 0: f = np.minimum(f, ytop - P[:, 1] + (top_cut(P) if top_cut else 0))
         else:
             # low shoe opening
@@ -163,15 +164,21 @@ def laces(F, L, g, q0=0.68, y1=None, n=7, width=0.022, r=0.0022, cross=True):
     P = ndimage.gaussian_filter1d(resample(P, 40, False), 2, axis=0, mode='nearest'); P, N = S.near(P)
     N = norm(ndimage.gaussian_filter1d(N, 3, axis=0, mode='nearest'))
     t = norm(np.gradient(P, axis=0)); sd = norm(np.cross(N, t))
-    idx = np.linspace(2, 37, n).astype(int)
+    idx = np.linspace(3, 37, n).astype(int)
     Lp, Ln = S.near(P[idx] + sd[idx] * width * k); Rp, Rn = S.near(P[idx] - sd[idx] * width * k)
     segs = []
     for i in range(n - 1):
-        for A, B_, na, nb_ in ((Lp[i], Rp[i + 1], Ln[i], Rn[i + 1]), (Rp[i], Lp[i + 1], Rn[i], Ln[i + 1])) if cross else ((Lp[i], Rp[i], Ln[i], Rn[i]),):
-            m = (A + B_) / 2; mq, mn = S.near(m[None]); pts = np.array([A + na * 0.002, lerp(A, mq[0], 0.5) + mn[0] * 0.005, mq[0] + mn[0] * (0.006 + 0.001 * (i % 2)), lerp(B_, mq[0], 0.5) + mn[0] * 0.005, B_ + nb_ * 0.002])
-            segs.append(tube(spline(pts, 7), r, 5, cap=False))
+        for j, (A, B_, na, nb_) in enumerate(((Lp[i], Rp[i + 1], Ln[i], Rn[i + 1]), (Rp[i], Lp[i + 1], Rn[i], Ln[i + 1])) if cross else ((Lp[i], Rp[i], Ln[i], Rn[i]),)):
+            t_ = np.linspace(0, 1, 6); q, qn = S.near(A + (B_ - A) * t_[:, None])
+            lift = 0.0015 + (0.0035 + 0.0018 * j) * np.sin(t_ * np.pi) ** 0.7
+            segs.append(tube(q + qn * lift[:, None], r, 4, cap=False, flat=0.7))
     for i, sgm in enumerate(segs): sgm.UV = sgm.UV + [0, i * 0.03]
     lace = merge(segs); lace.W = S.weights(lace.V)
-    eye = studs(np.concatenate([Lp, Rp]), np.concatenate([Ln, Rn]), 0.0042, 'snap', 8); eye.W = S.weights(eye.V)
-    tongue = ribbon(P, N, width * 2.5 * k, 0.0015, False, 5, 0.002); tongue.W = S.weights(tongue.V)
+    eye = studs(np.concatenate([Lp, Rp]) + np.concatenate([Ln, Rn]) * 0.0015, np.concatenate([Ln, Rn]), 0.0038, 'rivet', 6); eye.W = S.weights(eye.V)
+    # tongue conforms to the upper
+    Q = []
+    for o in np.linspace(-1, 1, 5):
+        q, qn = S.near(P + sd * o * width * 1.35 * k); Q.append(q + qn * (0.0012 + 0.001 * (1 - o * o)))
+    Q = np.stack(Q, 1)
+    tongue = sheet(Q, False, ('n', np.repeat(N[:, None], 5, 1))); tongue.W = S.weights(tongue.V); tongue.meta['kind'] = 'ribbon'
     return lace, eye, tongue

@@ -173,17 +173,19 @@ def hem(g, thick=0.004, lip=0.015, sel=None, slot=None, roll=0.5):
     # step uv toward the inside of the source triangle
     duv = (uc - (ua + ub) / 2); L3 = np.linalg.norm(g.V[g.T[ti, (ci + 2) % 3]] - g.V[e].mean(1), axis=1) + 1e-9
     duv = duv / L3[:, None]
-    steps = [0, 0.002, 0.004, 0.004 + min(lip, 0.01)]
-    prev = e; T, UV = [], []
-    for r in range(3):
+    steps = [0, 0.002, 0.004, 0.004 + min(lip, 0.01)]; shade = [0.3, 0.7, 1.0]
+    if lip <= 0: rings = [P - n * th]; steps = [0, 0.003]; shade = [0.5]
+    prev = e; T, UV = [], []; R = len(rings)
+    for r in range(R):
         cur = inv + n0 + r * m
         a, b, A, B = prev[:, 0], prev[:, 1], cur[:, 0], cur[:, 1]
         pa, pb, qa, qb = ua + duv * steps[r], ub + duv * steps[r], ua + duv * steps[r + 1], ub + duv * steps[r + 1]
         T += [np.stack([b, a, A], 1), np.stack([b, A, B], 1)]; UV += [np.stack([pb, pa, qa], 1), np.stack([pb, qa, qb], 1)]
         prev = cur
-    S = np.tile(g.slot[ti] if slot is None else np.full(len(ti), slot), 6)
-    o = _extend(g, np.concatenate(rings), np.concatenate(T), np.concatenate(UV), S, np.tile(bv, 3))
-    o.va['inner'] = np.concatenate([g.va.get('inner', np.zeros(n0)), np.repeat([0.3, 0.7, 1.0], m)])
+    S = np.tile(g.slot[ti], 2 * R)
+    if slot is not None and R == 3: S[4 * len(ti):] = slot   # the lining shows only underneath
+    o = _extend(g, np.concatenate(rings), np.concatenate(T), np.concatenate(UV), S, np.tile(bv, R))
+    o.va['inner'] = np.concatenate([g.va.get('inner', np.zeros(n0)), np.repeat(shade, m)])
     return o
 
 

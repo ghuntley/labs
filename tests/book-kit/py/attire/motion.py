@@ -11,7 +11,7 @@ KINDS = {
     'cape': dict(stiff=0.012, drag=1.6, slack=1.2, grav=1.0, collide=['th', 'sh', 'hips', 'spine', 'chest', 'ua', 'fa'], wind=1.3),
     'tabard': dict(stiff=0.03, drag=2.5, slack=0.5, grav=1.0, collide=['th', 'sh', 'hips'], guide=1),
     'sleeve': dict(stiff=0.05, drag=3.0, slack=0.12, grav=1.0, collide=['fa', 'ua', 'spine', 'hips']),
-    'cord': dict(stiff=0.01, drag=2.0, slack=0.6, grav=1.0, collide=['th', 'sh', 'hips']),
+    'cord': dict(stiff=0.02, drag=2.5, slack=0.35, grav=1.0, collide=['th', 'sh', 'hips']),
     'hair': dict(stiff=0.08, drag=4.0, slack=0.12, grav=0.6, collide=['head', 'neck', 'chest', 'ua'], wind=0.8),
     'tail': dict(stiff=0.03, drag=3.0, slack=0.3, grav=1.0, collide=['head', 'neck', 'chest']),
 }
