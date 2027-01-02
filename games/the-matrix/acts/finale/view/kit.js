@@ -4,10 +4,8 @@ import { RoomEnvironment } from '../../../vendor/addons/environments/RoomEnviron
 
 export const A = 'assets/finale/';
 // Which maps each runtime texture ships. c colour, n normal, o ao/rough/metal, e emissive.
-export const TEX = {
-  hull: 'cno', skin: 'cno', tent: 'cne', cavern: 'cno', rock: 'cno',
-  tile: 'cno', board: 'cno', decal: 'c', signs: 'c', facade: 'c', facade2: 'c', facade3: 'c', grate: 'c', sky: 'c',
-};
+import { TEX } from './tex.js';
+export { TEX };
 
 const mats = new Map();
 const tex = (R, f, srgb, clamp) => R.assets.texture(`${A}tex/${f}.webp`, { srgb, repeat: !clamp, flipY: false, aniso: R.q.detail > 1 ? 8 : 2 });
@@ -46,7 +44,8 @@ export function texMaterial(R, name, ex = {}, vc = true) {
 }
 
 // True while the renderer is the engine skeleton's stand-in (flat colours, no environment).
-export const bare = R => !R.material('brick').map && !R.scene.environment;
+const bareOf = new WeakMap();
+export const bare = R => { if (!bareOf.has(R)) bareOf.set(R, !R.stashSet && !R.material('brick').map && !R.scene.environment); return bareOf.get(R); };
 
 let envTex = null;
 export function envMap(R) {
@@ -95,9 +94,9 @@ export async function load(R, file, o = {}) {
       const t = ex.tex || name.slice(3).split('__')[0];
       jobs.push(texMaterial(R, t, ex, vc).then(m => {
         if (o.own?.includes(t) || ex.own) { if (!own.has(m)) { const c = m.clone(); own.set(m, c); glow[t] = c; } n.material = own.get(m); } else n.material = m;
-        if (m.transparent || m.isMeshBasicMaterial) n.castShadow = false;
+        if (m.transparent || m.isMeshBasicMaterial || ex.noshadow) n.castShadow = false;
         if (m.transparent) n.renderOrder = 2;
-        if (isBare && m.metalness > 0.3) { m.envMap = envMap(R); m.envMapIntensity = ex.env ?? 0.6; }
+        if (isBare && m.metalness > 0.3 && !m.metalnessMap) { m.envMap = envMap(R); m.envMapIntensity = ex.env ?? 0.6; }
       }));
     } else if (name.startsWith('glow_')) {
       const k = name.slice(5);
@@ -137,7 +136,8 @@ export async function load(R, file, o = {}) {
     }
   }
   let marks = {}; try { marks = JSON.parse(extras.marks || '{}'); } catch {}
-  return { root, glow, marks, extras, inst, node: n => root.getObjectByName(n) };
+  const data = (k, d = []) => { try { return extras[k] ? JSON.parse(extras[k]) : d; } catch { return d; } };
+  return { root, glow, marks, extras, inst, data, lights: data('lights'), node: n => root.getObjectByName(n) };
 }
 
 // Soft round sprite used for halos, fog cards and flares.
