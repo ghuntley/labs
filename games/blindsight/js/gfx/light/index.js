@@ -27,7 +27,7 @@ const quiet = () => { look.fill.value.multiplyScalar(0.3); look.rim.value.multip
 function adopt(f) {
   if (f?.meshes && !f.bsSeen) {
     // hair cards would throw solid shadows across the face
-    f.bsSeen = true; for (const m of f.meshes) if (/hair/i.test(m.name)) m.castShadow = false;
+    f.bsSeen = true; for (const m of f.meshes) if (/hair/i.test(m.name) && !m.customDepthMaterial) m.castShadow = false;
   }
   if (!f || f.setLight || !f.mats || f.o?.ghost) return;
   let h = null;

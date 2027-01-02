@@ -14,11 +14,16 @@ export function stamped() {
   const rev = ext => hash(...list('assets/').filter(f => ext.test(f)).flatMap(f => [f, read(f)]));
   const next = {};
   for (const [f, ext] of [['js/gfx/assets.js', /^assets\/(?!voice\/).*\.(bin|webp|png)$/], ['js/audio.js', /\.mp3$/], ['js/voice.js', /^assets\/voice\//]]) next[f] = String(read(f)).replace(/const REV = '[^']*'/, `const REV = '${rev(ext)}'`);
+  // The full credits gather what each part of the visual overhaul lists.
+  const mark = '\n\n---- Further credits ----\n';
+  const more = list('assets/').filter(f => /^assets\/[^/]+\/CREDITS\.txt$/.test(f)).map(f => `In ${f.slice(7, -11)}:\n${String(read(f)).trim()}`);
+  next['assets/CREDITS.txt'] = String(read('assets/CREDITS.txt')).split(mark)[0].trimEnd() + (more.length ? mark + '\n' + more.join('\n\n') : '') + '\n';
   const v = f => `${f}?v=${hash(next[f] ?? read(f))}`;
   const mods = [...list('js/'), ...list('story/')].filter(f => f.endsWith('.js'));
   const map = `<script data-cfasync="false" type="importmap">{"imports":{\n${mods.map(f => `"./${f}":"./${v(f)}"`).join(',\n')}\n}}</script>\n`;
   next['index.html'] = String(read('index.html')).replace(/<script data-cfasync="false" type="importmap">[\s\S]*?<\/script>\n/, '')
     .replace('<script data-cfasync="false" type="module" src="../touch-lock.js">', m => map + m)
+    .replace(/href="assets\/CREDITS\.txt[^"]*"/, `href="${v('assets/CREDITS.txt')}"`)
     .replace(/href="style\.css[^"]*"/, `href="${v('style.css')}"`)
     .replace(/src="js\/main\.js[^"]*"/, `src="${v('js/main.js')}"`);
   return Object.entries(next).map(([f, want]) => [f, String(read(f)), want]);
