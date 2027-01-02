@@ -1,0 +1,102 @@
+import { THREE, load, own, lights, view, pool, beam, haze, damp, rng, flashK, lerp, glows, gain, full, crowd as castCrowd } from './kit.js';
+import { people } from './crowd.js';
+
+const segDist = (x, z, [ax, az, bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
+
+export async function build(ctx) {
+  const { root, def, q, V, R } = ctx, LY = def.layout;
+  const M = await load(ctx, 'club');
+  const amber = own(M, /club_amber/), teal = own(M, /club_teal/), lens = own(M, /glow_lens/);
+  const a0 = amber.emissiveIntensity, t0 = teal.emissiveIntensity, l0 = lens.emissiveIntensity;
+
+  // A packed floor. Only the meeting corner and a narrow sight line to the watcher stay open;
+  // everyone else steps aside for the player and the camera.
+  const r = rng(8), all = [], [x0, z0, x1, z1] = LY.floor, [mx, mz] = LY.meet, [wx, wz] = LY.watch;
+  const clear = [[mx, mz, mx, mz + 0.01, 1.75], [LY.pier[0], LY.pier[1], LY.pier[0], LY.pier[1] + 0.01, 0.75], [mx, mz, wx, wz, 0.55], [wx, wz, wx, wz + 0.01, 0.8], [-8.4, -2.6, -7.6, -1, 1.2], [-8.5, 1, -8.5, 1.01, 0.8]];
+  const S = 0.78;
+  for (let gx = x0; gx <= x1; gx += S) for (let gz = z0; gz <= z1; gz += S) {
+    const x = gx + (r() - 0.5) * 0.4, z = gz + (r() - 0.5) * 0.4;
+    if (LY.pillars.some(([a, b]) => Math.hypot(a - x, b - z) < 0.7) || LY.cages.some(([a, b]) => Math.hypot(a - x, b - z) < 1.3)) continue;
+    if (clear.some(l => segDist(x, z, l) < l[4])) continue;
+    if (Math.abs(x) < 5.8 && z < -7.2) continue;
+    // Thin out toward the edges.
+    const edge = Math.max(Math.abs(x - 1) / 10, Math.abs(z) / 8); if (r() < edge * edge * 0.7 && Math.hypot(x - mx, z - mz) > 4) continue;
+    all.push({ x, z, yaw: r() < 0.6 ? Math.PI + (r() - 0.5) * 2 : r() * 6.28, ox: 0, oz: 0, k: r() });
+  }
+  // The better figures go where the cameras travel.
+  const near = p => Math.min(Math.hypot(p.x - mx, p.z - mz) * 0.8, segDist(p.x, p.z, [-2, 8, 3, 0]), segDist(p.x, p.z, [2.5, 1.5, mx, mz]), segDist(p.x, p.z, [-7, -1, 0, 1])) + p.k * 2;
+  all.sort((a, b) => near(a) - near(b));
+  const share = q.crowd ?? 1, nHero = Math.min(all.length, Math.round(50 + 170 * share)), nFill = Math.round(40 + 80 * share);
+  const list = all.slice(0, nHero), fill = all.slice(nHero, nHero + nFill);
+  let crowd = castCrowd(ctx, list.length / share, { kind: 'club', anim: 'dance', seed: 8, shadow: false, colors: ['#0e0e10', '#1c1c22', '#4a0c14', '#141c24', '#2a1438', '#3a3a40', '#101012'] });
+  if (crowd) {
+    fill.push(...list.splice(crowd.count));
+    // Fewer arms in the air than the default mix, and a few people talking near the quiet corner.
+    list.forEach((p, i) => crowd.anim?.(i, p.k < 0.3 && Math.hypot(p.x - mx, p.z - mz) < 4 ? 'talk' : p.k > 0.93 ? 'dance2' : 'dance'));
+    crowd.put = (i, x, y, z, yaw) => crowd.set(i, [x, y, z], yaw); list.forEach((p, i) => crowd.put(i, p.x, 0, p.z, p.yaw)); crowd.tick = (t, e, dt) => crowd.update(dt * (0.5 + 0.5 * e));
+  }
+  else { fill.push(...list.splice(0)); crowd = { put() {}, tick() {}, dispose() {} }; }
+  const fm = people(fill, { rim: 0x0c2420, rough: 0.6 }); fm.userData.noGI = true; root.add(fm);
+  const groups = [[list, crowd.put], [fill, fm.userData.put]];
+
+  // Moving heads.
+  const cols = [0x30e0c8, 0x40a0ff, 0xd8fff4, 0x30e0c8, 0xff6a40, 0x60ffb0], beams = [], G = [];
+  const nb = [4, 10, 14, 18, 18][q.detail] ?? 12;
+  for (let i = 0; i < nb; i++) {
+    const b = beam(cols[i % 6], 7, 0.08, 0.8, 0.5); b.position.set(-5.5 + (i % 6) * 2.4, 3.85, [-4, 0, 4][(i / 6) | 0]); b.userData.i = i; root.add(b); beams.push(b);
+    G.push([b.position.x, b.position.y, b.position.z, 0.6, cols[i % 6], 0.8]);
+  }
+  // Backlight raking over the crowd from the stage.
+  const rakes = [];
+  for (let i = 0; i < (q.detail ? 6 : 2); i++) { const b = beam(i % 2 ? 0x40e0d0 : 0xc0fff0, 14, 0.15, 2.2, 0.4); b.position.set(-3.5 + i * 1.4, 4.4, -7.5); b.userData.i = i; root.add(b); rakes.push(b); G.push([b.position.x, 4.4, -7.4, 1.0, 0xa0fff0, 0.9]); }
+  for (let i = 0; i < 5; i++) root.add(pool(i % 2 ? 0xff7a40 : 0x30d8c0, 6, 6, 0.3, [-8 + i * 4, 0.03, -6.5]));
+  root.add(pool(0xff9a50, 4, 10, 0.25, [-8.4, 0.03, 0]));
+  for (const z of [-3, -1, 1, 3]) G.push([-9.6, 2.35, z, 0.6, 0xffa860, 0.7]);
+  for (let i = 0; i < 28; i++) G.push([lerp(-11, 11.5, r()), lerp(2.6, 4.6, r()), lerp(-8.5, 8.5, r()), 0.25 + r() * 0.3, [0x4080ff, 0x40ffc0, 0xffc890, 0xff5040][i % 4], 0.7]);
+  const gl = glows(G, { twinkle: 0.5 }); root.add(gl);
+  const hz = haze(q.detail ? 12 : 0, [-8, 1.2, -7, 10, 4, 7], 0x2a8070, 0.22, 7); root.add(hz);
+  const hz2 = haze(q.detail ? 6 : 0, [-8, 1, -7, 10, 3.5, 6], 0x805040, 0.14, 7, 9); root.add(hz2);
+  for (const h of [hz, hz2]) for (const s of h.children) { s.material.blending = THREE.AdditiveBlending; s.material.opacity *= 0.3; }
+
+  const L = lights(ctx, [
+    { pos: [mx - 0.6, 3.0, mz - 0.9], color: 0xc8e8e0, intensity: 3, range: 6, specular: 0.3 },
+    { pos: [0, 3.8, -6.5], color: 0x40e0c8, intensity: 30, range: 18 },
+    { pos: [-8.4, 2.6, 0], color: 0xffa860, intensity: 10, range: 10 },
+    { pos: [5, 3.4, 1], color: 0x4080ff, intensity: 14, range: 12 },
+    { pos: [-4, 3.4, 3], color: 0xff5a40, intensity: 12, range: 12 },
+    { pos: [mx + 1.2, 2.6, mz + 1.8], color: 0x50c8c0, intensity: 3, range: 6 },
+    { pos: [0, 4.5, -2], color: 0xd8fff8, intensity: 0, range: 25 },
+    { pos: [-2, 2.5, 11], color: 0xff5030, intensity: 5, range: 8 },
+    { pos: [0, 3.5, 6], color: 0x30e0b0, intensity: 8, range: 10 },
+    { pos: [8, 3.5, -4], color: 0xff7a40, intensity: 10, range: 10 },
+    { pos: [-4, 3.5, -3], color: 0x40c0ff, intensity: 9, range: 10 },
+  ]);
+  L[6].base = 50; L[6].set(0);
+  const rich = full(R);
+  let e = 1; const tgt = new THREE.Vector3();
+  return view(ctx, {
+    tick(dt, rdt, g, s, t) {
+      e = damp(e, s.energy ?? 1, 3, rdt || 1);
+      const beat = t * 2.1, pulse = Math.exp(-(beat % 1) * 4), k = flashK(ctx), pk = 0.7 + 0.3 * pulse * k * e, E = gain(R) * (rich ? 1 : 0.6);
+      amber.emissiveIntensity = a0 * pk * (0.5 + 0.5 * e); teal.emissiveIntensity = t0 * (0.7 + 0.3 * Math.exp(-((beat + 0.5) % 1) * 4) * k) * (0.5 + 0.5 * e); lens.emissiveIntensity = l0 * pk;
+      L[1].set(pk * (0.5 + 0.5 * e)); L[3].set((0.6 + 0.4 * Math.sin(t * 1.3)) * (0.5 + 0.5 * e)); L[4].set(pk); L[8].set(0.5 + 0.5 * Math.sin(t * 0.9)); L[9].set(pk); L[10].set(0.6 + 0.4 * Math.sin(t * 1.7));
+      const strobe = (t % 8) < 1.2 && e > 0.8 && (t * 3) % 1 < 0.25 ? k : 0; L[6].set(strobe + (s.kick || 0) * 0.3 * k);
+      for (const b of beams) { const i = b.userData.i; tgt.set(b.position.x + Math.sin(t * 0.7 + i) * 3, 0, b.position.z + 1.5 + Math.cos(t * 0.5 + i * 2) * 2.5); b.lookAt(tgt); b.material.uniforms.opacity.value = E * (0.15 + 0.4 * e) * (0.6 + 0.4 * Math.sin(t * 2 + i)); }
+      for (const b of rakes) { const i = b.userData.i; tgt.set(b.position.x * 2 + Math.sin(t * 0.4 + i) * 4, 1 + Math.sin(t * 0.6 + i * 2) * 1.5, 6); b.lookAt(tgt); b.material.uniforms.opacity.value = E * (0.1 + 0.25 * e) * pk; }
+      gl.material.uniforms.k.value = E * (0.4 + 0.3 * e); gl.material.uniforms.t.value = t;
+      hz.userData.tick(t); hz2.userData.tick(t);
+      // Part around the player, the camera and anyone walking through.
+      const c = V.camera.position, push = [[c.x, c.z, g.cam.mode === 'follow' ? 1.1 : 1.5]];
+      for (const a of g.actors.values()) if (a.visible && (a === g.player || a.id === 'trinity')) push.push([a.pos[0], a.pos[2], 0.95]);
+      let moved = false;
+      for (const [arr, put] of groups) arr.forEach((p, i) => {
+        let ox = 0, oz = 0;
+        for (const [ax, az, Rr] of push) { const dx = p.x - ax, dz = p.z - az; if (Math.abs(dx) > Rr || Math.abs(dz) > Rr) continue; const d = Math.hypot(dx, dz); if (d < Rr && d > 1e-3) { ox += dx / d * (Rr - d); oz += dz / d * (Rr - d); } }
+        if (ox || oz || Math.abs(p.ox) + Math.abs(p.oz) > 1e-3) { p.ox = damp(p.ox, ox, 8, rdt || 1); p.oz = damp(p.oz, oz, 8, rdt || 1); put(i, p.x + p.ox, 0, p.z + p.oz, p.yaw); moved = true; }
+      });
+      if (moved) fm.userData.flush();
+      crowd.tick(t, 0.4 + 0.6 * e, dt); fm.userData.tick(t, 0.4 + 0.6 * e);
+    },
+    dispose() { crowd.dispose(); fm.geometry.dispose(); fm.material.dispose(); },
+  });
+}
