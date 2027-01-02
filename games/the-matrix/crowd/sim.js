@@ -133,7 +133,7 @@ export class Sim {
               a.lead = lead; a.dir = lead.dir; a.pace = lead.pace; a.s = clamp(lead.s - 0.15 * lead.dir * r(), 0, L.len);
               const side = lead.home > 0 ? -1 : 1; a.slot = side * TUNE.groupGapM * (size === 1 && lead.pair ? 0 : 1);
               a.home = lead.home + a.slot; if (!a.slot) a.s = clamp(lead.s - 0.9 * lead.dir, 0, L.len);
-              lead.pair = true; size--;
+              lead.pair = true; if (a.slot) lead.mate ||= a; size--;
             } else if (r() < groups * 0.6) { lead = a; size = r() < 0.8 ? 1 : 2; } else lead = null;
           }
           a.lat = a.home; this.placeOnLane(a);

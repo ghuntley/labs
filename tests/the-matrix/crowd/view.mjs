@@ -1,6 +1,7 @@
 // Look at crowds in the game's renderer, on an empty lit stage.
 //   node tests/the-matrix/crowd/view.mjs lineup [--kind business] [--people a,b] [--clip idle] [--out /tmp/cv]
 //   node tests/the-matrix/crowd/view.mjs clips [--sex m] [--clips walk,talk] [--frames 4]
+//   node tests/the-matrix/crowd/view.mjs takes --clips flee,idle:5-9 [--sex f]
 //   node tests/the-matrix/crowd/view.mjs street [--kind city] [--n 300]
 //   node tests/the-matrix/crowd/view.mjs props
 //   node tests/the-matrix/crowd/view.mjs lods
@@ -54,6 +55,24 @@ if (mode === 'lineup') {
     for (let k = 0; k < F; k++) C.edit(k, { phase: k / F, frozen: true, lod: 0 });
     return cv.shot([0, 1.3, F * 1.75], [0, 0.95, 0], 30, 2);
   }, [clip, F, A]));
+} else if (mode === 'takes') {
+  // every take of the listed clips, one figure each: --clips flee,idle:5-9
+  const takes = await run(async A => {
+    const C = await cv.make(1, { list: [{ body: A.sex === 'f' ? 'fsuit1' : 'suit1' }] }), R = C.people[0].anim.rig;
+    return (A.clips || 'flee').split(',').flatMap(s => { const [g, r] = s.split(':'), n = R.group(g).length, [a, b] = r ? r.split('-').map(Number) : [0, n - 1]; return Array.from({ length: Math.min(b, n - 1) - a + 1 }, (_, i) => [g, a + i]); });
+  }, A);
+  for (let i = 0; i < takes.length; i += 8) {
+    const part = takes.slice(i, i + 8);
+    save(`${A.name || 'takes'}${i / 8}`, await run(async ([part, A]) => {
+      const body = A.body || (A.sex === 'f' ? 'fsuit1' : 'suit1');
+      const C = await cv.make(part.length, { list: part.map(() => ({ body, scale: 1, build: 1 })), props: false, vary: false });
+      part.forEach(([g, v], k) => { C.set(k, [(k - (part.length - 1) / 2) * 1.2, 0, 0], +(A.yaw ?? 0.6)); C.anim(k, g, { variant: v, exact: true }); });
+      await window.__TRAILER__.step(1 / 30, 1, true);
+      part.forEach((_, k) => C.edit(k, { phase: +(A.phase ?? 0.3), frozen: true, lod: 0 }));
+      return cv.shot([0, 1.3, Math.max(6, part.length * 1.5)], [0, 0.95, 0], 30, 2);
+    }, [part, A]));
+    console.log(part.map(t => t.join(':')).join(' '));
+  }
 } else if (mode === 'street') {
   const r = await run(async A => {
     const n = +(A.n || 300);
@@ -66,14 +85,24 @@ if (mode === 'lineup') {
   }, A);
   save(A.name || 'street', r.img); console.log(JSON.stringify(r.st), r.r.calls, r.r.tris);
 } else if (mode === 'props') {
-  save(A.name || 'props', await run(async A => {
-    const L = [['suit1', 'briefcase', 'walk'], ['fsuit1', 'handbag', 'walk'], ['tee3', 'shopping', 'walk'], ['ftee1', 'tote', 'walk'], ['suit2', 'phone', 'walk'], ['suit3', 'cup', 'walk'], ['fsuit4', 'umbrella', 'walk'], ['jacket2', 'backpack', 'walk'], ['fshirt2', 'shoulder', 'walk'], ['knit2', 'cap', 'idle'], ['coat1', 'hat', 'idle'], ['suit4', 'shades', 'idle'], ['suit1', null, 'phone'], ['fsuit2', null, 'drink'], ['shirt1', null, 'read'], ['fsuit3', null, 'text']];
-    const part = L.slice(+(A.from || 0), +(A.from || 0) + 8);
+  // [body, prop, clip, look, hold]
+  const ALL = [['suit1', 'briefcase', 'walk', 'briefcase'], ['suit3', 'briefcase', 'walk', 'satchel'], ['fsuit1', 'handbag', 'walk', 'handbag', 'carry'], ['fsuit4', 'handbag', 'walk', 'hobo', 'crook'], ['tee3', 'shopping', 'walk', 'shopping'], ['fshirt2', 'shopping', 'walk', 'shopping2'],
+    ['knit3', 'shopping', 'walk', 'shopping3'], ['fvest1', 'tote', 'walk', 'tote2'], ['jacket1', 'shopping', 'walk', 'paperbag'], ['fjacket1', 'shopping', 'walk', 'basket'], ['suit2', 'folder', 'walk', 'folder', 'clutch'], ['shirt1', 'newspaper', 'walk', 'newspaper'],
+    ['plaid1', 'parcel', 'walk', 'crate', 'cradle'], ['coat1', 'parcel', 'walk', 'grocer', 'cradle'], ['fshirt1', 'parcel', 'walk', 'bouquet', 'crook'], ['jacket2', 'backpack', 'walk', 'backpack', 'straps'], ['fshirt2', 'shoulder', 'walk', 'shoulder', 'strap'], ['jacket4', null, 'walk', null, 'behind'],
+    ['knit2', 'cap', 'walk', 'cap'], ['coat1', 'hat', 'idle'], ['knit1', 'cap', 'idle', 'beanie'], ['suit4', 'shades', 'idle'], ['suit2', 'phone', 'walk'], ['suit3', 'cup', 'walk'],
+    ['fsuit4', 'umbrella', 'walk'], ['suit1', null, 'phone'], ['fsuit2', null, 'drink'], ['shirt1', null, 'read'], ['fsuit3', null, 'text'], ['suit1', 'briefcase', 'idle', 'briefcase']];
+  const per = +(A.per || 6), from = +(A.from || 0), to = +(A.to || ALL.length);
+  for (let i = from; i < to; i += per) save(`${A.name || 'props'}${(i - from) / per}`, await run(async ([part, A]) => {
     const C = await cv.make(part.length, { kind: 'city', list: part.map(([body, prop]) => ({ body, prop: prop || null, scale: 1, build: 1 })), vary: false });
-    part.forEach(([, , c], k) => { C.set(k, [(k - 3.5) * 1.25, 0, 0], +(A.yaw ?? 0.7)); C.anim(k, c, { variant: 0 }); C.edit(k, { lod: 0 }); });
-    await window.__TRAILER__.step(1 / 30, 10, true);
-    return cv.shot([0, 1.5, 13], [0, 1.1, 0], 30);
-  }, A));
+    part.forEach(([, , c, look, hold], k) => {
+      const p = C.people[k]; C.set(k, [(k - (part.length - 1) / 2) * +(A.gap || 1.0), 0, 0], +(A.yaw ?? 0.7)); C.anim(k, c, { variant: 0 }); C.edit(k, { lod: 0 });
+      if (p.prop) { p.prop.look = look || p.prop.look; p.prop.hand = 'R'; if (hold) { p.prop.hold = hold === 'carry' ? null : hold; p.carry = p.anim.carry = hold; } else if (p.carry === 'carryL' || p.carry === 'crook') { p.prop.hold = null; p.carry = p.anim.carry = 'carry'; } if (p.prop.hold === 'clutch' && hold === undefined) p.prop.look = 'folder'; }
+      else if (hold) p.carry = p.anim.carry = hold;
+      if (p.wear && look) p.wear[0].look = look;
+    });
+    await window.__TRAILER__.step(1 / 30, 20, true);
+    return cv.shot([0, 1.4, +(A.dist || Math.max(4.6, part.length * 1.15))], [0, +(A.y || 1.0), 0], 30);
+  }, [ALL.slice(i, Math.min(to, i + per)), A]));
 } else if (mode === 'lods') {
   save(A.name || 'lods', await run(async A => {
     const body = A.body || 'fsuit1', C = await cv.make(8, { list: Array.from({ length: 8 }, (_, i) => ({ body: i < 4 ? body : 'suit2', scale: 1, build: 1, top: '#30384a' })), props: false, vary: false });

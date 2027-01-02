@@ -6,6 +6,7 @@ import { Skeleton, newPose } from './rig.js';
 import { bodyMaterial, bodyVelocity, LOOK, ROW, ROW_W, SLOT_BITS, GEO_W } from './shaders.js';
 import { lumOf } from './kinds.js';
 import { express } from './face.js';
+import { Spacing } from './space.js';
 
 const _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _s = new THREE.Sphere(), _s2 = new THREE.Sphere(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 const STRIDE = ROW_W * 4;
@@ -155,10 +156,15 @@ export class CrowdRenderer {
     const zk = Math.max(0.35, Math.min(1.6, zoom));
     const list = this.list, shade = this.shade; list.length = shade.length = 0;
     let total = 0;
-    const imp = this.impostors;
+    const imp = this.impostors, shared = this.shared ||= []; shared.length = 0;
     for (const C of crowds) {
-      if (!C.live()) continue;
+      C.on = C.live(); if (!C.on) continue;
       C.syncWorld();
+      if (C.o.space ?? C.compat?.space) shared.push(C);
+    }
+    if (shared.length) (this.spacing ||= new Spacing()).apply(shared, cam.x, cam.z, dt, cut);
+    for (const C of crowds) {
+      if (!C.on) continue;
       const far = C.o.far ?? T.far, lens = C.lens, bias = 1 / (C.o.detail || 1);
       for (const p of C.people) {
         p.cast = false;
@@ -265,7 +271,7 @@ export class CrowdRenderer {
     for (let i = 32; i < LOOK; i++) D[at + ROW * 4 + i] = p.look[i];
     if (level < 2 && p.mood) {
       const t = p.anim.clock, dt = p.moodT === undefined || t < p.moodT || t - p.moodT > 1 ? -1 : t - p.moodT; p.moodT = t;
-      express(D, at + ROW * 4 + 44, p.mood, t, p.anim.clip, p.anim.ocur, p.anim.look, dt);
+      express(D, at + ROW * 4 + 44, p.mood, t, p.anim.clip, p.anim.talks && p.anim.chat > 0.5 ? 'talk' : p.anim.ocur, p.anim.look, dt);
     }
   }
   // Someone coming into view close by with a face already worn there takes another.

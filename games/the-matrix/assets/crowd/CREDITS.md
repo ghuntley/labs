@@ -7,7 +7,7 @@ Changes: meshes were reduced to a 24-bone skeleton, split at the neck so that he
 simplified into levels of detail; textures were resized, re-laid to favour faces,
 segmented into garments, retouched and repacked; motion was cut into loops, resampled and in places adjusted.
 The scripts that do this are in `tests/the-matrix/crowd/`. Bags, umbrellas and other carried items are original
-geometry built in `crowd/props.js`.
+geometry built in `crowd/shapes.js`; their surfaces come from the CC0 scans listed below.
 
 Gonzalez-Franco et al., "The Rocketbox library and the utility of freely available rigged avatars",
 Frontiers in Virtual Reality, 2020. doi:10.3389/frvir.2020.561558
@@ -75,7 +75,22 @@ Frontiers in Virtual Reality, 2020. doi:10.3389/frvir.2020.561558
 
 ## Motion
 
-134 captured clips from the same library, listed in `tests/the-matrix/crowd/clips.py`.
+176 captured clips from the same library, listed in `tests/the-matrix/crowd/clips.py`.
+
+## Surfaces of carried items
+
+`props.webp` is derived from these CC0 1.0 textures, reduced to grey, with drawn creases and newsprint added.
+
+| Surface | Source | From |
+| --- | --- | --- |
+| leather | [brown_leather](https://polyhaven.com/a/brown_leather) | Poly Haven |
+| canvas | [rough_linen](https://polyhaven.com/a/rough_linen) | Poly Haven |
+| nylon | [bi_stretch](https://polyhaven.com/a/bi_stretch) | Poly Haven |
+| paper | [Cardboard002](https://ambientcg.com/view?id=Cardboard002) | ambientCG |
+| news | [Paper001](https://ambientcg.com/view?id=Paper001) | ambientCG |
+| film | [Plastic006](https://ambientcg.com/view?id=Plastic006) | ambientCG |
+| wicker | [Wicker004](https://ambientcg.com/view?id=Wicker004) | ambientCG |
+| wool | [poly_wool_herringbone](https://polyhaven.com/a/poly_wool_herringbone) | Poly Haven |
 
 ## Licence
 

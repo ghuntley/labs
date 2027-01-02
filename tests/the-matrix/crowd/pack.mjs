@@ -164,6 +164,7 @@ function packMotion() {
 
 const only = process.argv.slice(2);
 if (!only.length || only.includes('motion')) packMotion();
+if (only.length === 1 && only[0] === 'motion') process.exit(0);
 const ids = JSON.parse(readFileSync(`${WORK}/roster.json`, 'utf8'));
 mkdirSync(OUT + '/h', { recursive: true });
 let total = 0; const man = { p: {}, h: {} };

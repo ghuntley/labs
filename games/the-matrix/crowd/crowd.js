@@ -8,7 +8,7 @@ import { Sim, inZone, outOfZone } from './sim.js';
 import { dye } from './render.js';
 import { LOOK } from './shaders.js';
 import { buildOf } from './rig.js';
-import { PROPS } from './props.js';
+import { PROPS, outfitProp } from './props.js';
 import { resting } from './face.js';
 
 const TAU = Math.PI * 2;
@@ -135,6 +135,13 @@ export class Crowd {
       }
     }
     if (spec.wear) for (const w of [].concat(spec.wear)) this.give(p, w);
+    // how empty hands are carried
+    if (!p.carry && !p.prop && spec.prop === undefined && o.props !== false && o.builds !== false) {
+      const u = this.fr(), old = HEADS[head].tags.includes('older'), w = p.wear?.[0]?.id;
+      if (w === 'shoulder') { if (u < 0.6) p.carry = 'strap'; }
+      else if (w === 'backpack') { if (u < 0.3) p.carry = 'straps'; else if (u < 0.5) p.carry = 'strap'; }
+      else if (this.K.holds) { let x = u * (old ? 0.5 : 1); for (const k in this.K.holds) if ((x -= this.K.holds[k]) < 0) { p.carry = k; break; } }
+    }
     return p;
   }
   give(p, id, col) {
@@ -142,10 +149,20 @@ export class Crowd {
     const r = this.r, P = PROPS[id];
     if (OVER_OF[id]) { p.carry = OVER_OF[id]; p.propCol = col ? lin(col) : P ? lin(r.pick(P.cols)) : null; }
     else if (!P) return;
-    else if (P.at === 'hand') { p.prop = { id, col: lin(col || r.pick(P.cols)), hand: 'R' }; p.carry = 'carry'; }
-    else if (P.at === 'grip') { if (id === 'folder') { p.prop = { id: 'newspaper', col: [1, 1, 1], hand: 'R' }; p.carry = 'carry'; } else { p.carry = 'cup'; } }
-    else (p.wear ||= []).push({ id, col: lin(col || r.pick(P.cols)) });
-    if (p.anim) p.anim.carry = p.carry;
+    else if (P.at === 'hand') {
+      const f = outfitProp(id, this.fr, this.kind), left = !f.hold && this.fr() < 0.3;
+      p.prop = { id, col: lin(col || r.pick(P.cols)), hand: left ? 'L' : 'R', look: f.look, hold: f.hold }; p.carry = f.hold || (left ? 'carryL' : 'carry');
+    }
+    else if (P.at === 'both') { const f = outfitProp(id, this.fr, this.kind); p.prop = { id, col: [1, 1, 1], look: f.look, hold: f.hold }; p.carry = f.hold; }
+    else if (P.at === 'grip') {
+      if (id === 'folder') {
+        const c = lin(col || r.pick(P.cols));
+        if (this.fr() < 0.6) { p.prop = { id, col: c, hand: 'R', look: 'folder', hold: 'clutch' }; p.carry = 'clutch'; }
+        else { p.prop = { id: 'newspaper', col: c, hand: 'R', look: 'folderH' }; p.carry = 'carry'; }
+      } else p.carry = 'cup';
+    }
+    else (p.wear ||= []).push({ id, col: lin(col || r.pick(P.cols)), look: outfitProp(id, this.fr, this.kind).look });
+    if (p.anim) { p.anim.carry = p.carry; p.anim.load = PROPS[p.prop?.id]?.load; }
   }
   dress(p, F) {
     const M = PEOPLE[p.id], H = HEADS[p.head], L = p.look, K = p.like; p.fit = F;
@@ -191,7 +208,9 @@ export class Crowd {
       p.body = this.sys.lib.body(p.id); p.hd = this.sys.lib.head(p.head);
       const a = p.anim = new Animator(rigs[p.sex], rng(Math.floor(p.k * 1e9) + 1));
       a.carry = p.carry || null; a.pool = this.o.idle || this.K.idle; a.gaitKind = weighted(a.r, this.o.gait || this.K.gait);
-      a.vary = this.o.vary ?? true;
+      a.vary = this.o.vary ?? true; a.load = PROPS[p.prop?.id]?.load;
+      if (this.o.builds !== false && this.o.vary !== false) a.style({ older: HEADS[p.head].tags.includes('older'), girth: p.girth, k: this.o.carriage ?? 1 });
+      a.wander = this.o.glance !== false;
       if (p.ph !== null) a.seed = p.ph / TAU;
       this.applyClip(p);
       if (p.agent) { a.hint = p.agent.pace / p.s; a.moving = p.agent.mode === 'walk'; a.speed = a.moving ? a.hint : 0; }
@@ -402,7 +421,15 @@ export class Crowd {
       }
       if (force !== a.force) { a.force = force; if (force && GAITS.has(force)) a.fixedGait = false; }
 
+      // companions walking together chat now and then
+      const mate = p.mate || (p.agent && (p.agent.lead || p.agent.mate));
+      if (mate) {
+        const mx = mate.x - p.x, mz = mate.z - p.z, near = mx * mx + mz * mz < 2.2 && !(p.agent?.fear > 0) && this.alarm <= 0;
+        a.mate = near ? (mx * Math.cos(p.yaw) - mz * Math.sin(p.yaw) > 0 ? 1 : -1) : 0;
+        if (a.talks === undefined || p.talks !== undefined) a.talks = p.talks ?? !!p.agent?.lead;
+      } else a.mate = 0;
       // facing
+      const yaw0 = p.yaw;
       if (!p.jump && dt > 0) {
         const d = wrap(face - p.yaw);
         if (a.turn || a.turned) { p.yaw += a.turnStep(); if (!a.turn && !a.turned) a.gk = null; }
@@ -411,6 +438,7 @@ export class Crowd {
           else { const m = (a.gait ? TUNE.turnRateRad * 1.5 : TUNE.turnRateRad * 0.6) * dt; p.yaw += Math.max(-m, Math.min(m, d)); }
         }
       } else if (p.jump) p.yaw = face;
+      if (dt > 0) a.rollT = a.gait && !p.jump && a.st ? Math.max(-0.12, Math.min(0.12, -wrap(p.yaw - yaw0) / dt * TUNE.turnLeanRad * Math.min(2, a.speed / 1.4) * 0.5)) : 0;
 
       // gaze
       let lt = null;

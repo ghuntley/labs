@@ -20,6 +20,7 @@ export function resting(r) {
 
 /** Write lids, smile, brows, jaw and then eye yaw, pitch into out[at..]. With `dt`, moods ease in and out. */
 export function express(out, at, F, t, clip, over, look, dt) {
+  if (over === 'talk') clip = 'talk';
   const G = MOOD[over === 'phone' ? 'phone' : over === 'text' ? 'text' : clip] || NONE, s = F.seed;
   let M = G;
   if (dt !== undefined) {

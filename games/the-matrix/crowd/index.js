@@ -15,7 +15,7 @@ import { SET_KINDS, adapter } from './compat.js';
 import { fill } from './fill.js';
 
 // Options only the newer interface knows; passing any of them opts out of first-release compatibility.
-const NEW = ['v2', 'people', 'areas', 'spots', 'list', 'each', 'density', 'avoid', 'props', 'rain', 'umbrella', 'blocks', 'clear', 'gaze', 'wander', 'bodies', 'idle', 'gait', 'phase', 'backlight', 'manual', 'sex', 'light', 'wet', 'groups', 'pause', 'ground', 'collide', 'accept', 'glance', 'grounding', 'size', 'turns', 'lens', 'far', 'detail', 'builds', 'fill', 'heads', 'faces'];
+const NEW = ['v2', 'people', 'areas', 'spots', 'list', 'each', 'density', 'avoid', 'props', 'rain', 'umbrella', 'blocks', 'clear', 'gaze', 'wander', 'bodies', 'idle', 'gait', 'phase', 'backlight', 'manual', 'sex', 'light', 'wet', 'groups', 'pause', 'ground', 'collide', 'accept', 'glance', 'grounding', 'size', 'turns', 'lens', 'far', 'detail', 'builds', 'fill', 'heads', 'faces', 'space', 'carriage'];
 const kindsOf = def => {
   if (!def) return [];
   const d = def.crowds ?? def.env?.crowds ?? def.env?.crowd;
@@ -41,7 +41,7 @@ export async function createCrowds(R, cast, V) {
     if (R.renderer) {
       cr.impostors = new Impostors(R, lib, tier, cr);
       cr.ground = new GroundLayer(tier);
-      cr.extras.push(cr.ground, new PropLayer(R, tier), cr.impostors);
+      cr.extras.push(cr.ground, new PropLayer(R, tier, lib), cr.impostors);
     }
     off = R.onBeforeRender?.((r, s, cam) => {
       if (sys.broken) return;

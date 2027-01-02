@@ -8,7 +8,7 @@ import json, os, sys
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 from rig import *
-from clips import GAITS, TURNS, IDLES
+from clips import GAITS, TURNS, IDLES, MIXED, HOLDS
 
 TRACKED = 22  # fingers are driven by one grip value per hand
 
@@ -158,6 +158,146 @@ def modify(kind, L, rig, root, G):
     return L, G
 
 
+MIRROR = [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 6, 7, 8, 9, 18, 19, 20, 21, 14, 15, 16, 17, 23, 22]
+FLIP = np.diag([-1.0, 1, 1])
+
+
+def mirror(L, root, G):
+    """Swap left and right."""
+    return FLIP @ L[:, MIRROR] @ FLIP, root * [-1, 1, 1], G[..., ::-1].copy()
+
+
+def frame(f, n):
+    f = norm(f); n = norm(n - f * (n * f).sum(-1, keepdims=True))
+    return np.stack([f, n, np.cross(f, n)], -1)
+
+
+def reach(L, rig, root, side, target, pole, fingers=None, palm=None, k=1.0):
+    """Two-bone reach: bring the wrist of arm `side` to `target` (model space), elbow toward `pole`.
+    `fingers` and `palm` optionally orient the hand."""
+    u, f, h = (7, 8, 9) if side == 'L' else (11, 12, 13)
+    keep = L[:, [u, f, h]].copy()
+    W, P = fk(rig.J, L, root)
+    a = np.linalg.norm(rig.J[f] - rig.J[u]); b = np.linalg.norm(rig.J[h] - rig.J[f])
+    S = P[:, u]; d = np.broadcast_to(target, S.shape) - S
+    dist = np.clip(np.linalg.norm(d, axis=1), 0.05, (a + b) * 0.995); dn = norm(d)
+    x = (a * a - b * b + dist * dist) / (2 * dist); y = np.sqrt(np.maximum(a * a - x * x, 0))
+    pl = np.broadcast_to(np.asarray(pole, float), S.shape); pl = norm(pl - dn * (pl * dn).sum(1, keepdims=True))
+    E = S + dn * x[:, None] + pl * y[:, None]; Hn = S + dn * dist[:, None]
+    aim(L, rig, root, u, f, E - S)
+    aim(L, rig, root, f, h, Hn - E)
+    if fingers is not None:
+        f0, _, n0 = rig.hand_frame(side)
+        R0 = frame(f0, n0)
+        R1 = frame(np.broadcast_to(np.asarray(fingers, float), S.shape), np.broadcast_to(np.asarray(palm, float), S.shape))
+        Wh = R1 @ R0.T
+        # share the roll with the forearm
+        W, P = fk(rig.J, L, root)
+        ax = norm(P[:, h] - P[:, f])
+        D = quat(Wh @ T(W[:, f]))
+        pr = (D[:, :3] * ax).sum(1, keepdims=True) * ax
+        tw = mat(norm(np.concatenate([pr, D[:, 3:]], 1)))
+        add_world(L, rig, root, f, nlerp(np.broadcast_to(np.eye(3), tw.shape), tw, 0.6))
+        W, P = fk(rig.J, L, root)
+        L[:, h] = T(W[:, f]) @ Wh
+    if k < 1: L[:, [u, f, h]] = nlerp(keep, L[:, [u, f, h]], k)
+
+
+def on_body(L, rig, root, bone, p):
+    """A rest-space point carried by `bone`, per frame."""
+    W, P = fk(rig.J, L, root)
+    return P[:, bone] + W[:, bone] @ (np.asarray(p, float) - rig.J[bone])
+
+
+def hold(kind, L, rig, root, G):
+    """Ways of carrying the arms while walking. Points are given for the male rig and scaled."""
+    J = rig.J; fem = rig.sex == 'f'
+    sx = J[7][0] / 0.21; dz = J[3][2] + 0.02
+    def at(x, y, z):  # male rest coordinates -> this rig
+        return np.array([x * (0.5 + 0.5 * sx), J[0][1] + (y - 0.895) * (J[4][1] - J[0][1]) / 0.626, z * (0.92 if fem else 1) + dz * (1.0 if y > 1.2 else 0.3)])
+    n = len(L); t = np.arange(n) / n * 2 * np.pi
+    wob = np.stack([0.004 * np.sin(t), 0.005 * np.sin(2 * t), 0.004 * np.cos(t)], 1)
+    G = G.copy()
+    chest = lambda x, y, z: on_body(L, rig, root, 3, at(x, y, z)) + wob
+    hip = lambda x, y, z: on_body(L, rig, root, 1, at(x, y, z)) + wob
+    fz = 0.03 if fem else 0
+    if kind == 'clutch':      # something flat held against the chest with the right arm
+        reach(L, rig, root, 'R', chest(-0.1, 1.1, 0.23 + fz), [-0.6, -1, -0.1], [0.8, 0.55, 0.1], [0, 0.1, -1]); G[:, 1] = 0.25
+    elif kind == 'strap':     # left hand on a strap over the shoulder
+        reach(L, rig, root, 'L', chest(0.15, 1.2, 0.17 + fz), [0.5, -1, -0.2], [-0.3, 0.9, -0.2], [-0.3, 0, -1]); G[:, 0] = 0.8
+    elif kind == 'straps':    # both hands on backpack straps
+        for s, sg in (('L', 1), ('R', -1)):
+            reach(L, rig, root, s, chest(sg * 0.14, 1.22, 0.17 + fz), [sg * 0.5, -1, -0.2], [-sg * 0.3, 0.9, -0.2], [-sg * 0.3, 0, -1])
+        G[:] = 0.8
+    elif kind == 'behind':    # hands clasped behind the back
+        for s, sg in (('L', 1), ('R', -1)):
+            reach(L, rig, root, s, hip(sg * 0.07, 1.0, -0.2), [sg * 1, -0.3, -0.3], [-sg, -0.3, 0], [0, 0, 1])
+        G[:] = 0.5
+    elif kind == 'crook':     # a bag hanging from the right forearm
+        reach(L, rig, root, 'R', chest(-0.25, 1.13, 0.22 + fz), [-0.4, -1, -0.5], [0.35, 0.05, 1], [1, -0.3, -0.3]); G[:, 1] = 0.3
+    elif kind == 'cradle':    # a parcel carried in both hands
+        for s, sg in (('L', 1), ('R', -1)):
+            reach(L, rig, root, s, hip(sg * 0.2, 1.04, 0.22), [sg * 0.6, -1, -0.4], [-sg * 0.2, 0.05, 1], [-sg, 0.3, 0])
+        G[:] = 0.2
+    elif kind == 'front':     # hands loosely together in front
+        for s, sg in (('L', 1), ('R', -1)):
+            reach(L, rig, root, s, hip(sg * 0.08, 0.98, 0.19), [sg * 1, -0.6, -0.3], [-sg * 0.8, -0.6, 0.1], [0, 0, -1])
+        G[:] = 0.4
+    return L, G
+
+
+UP = {'shield': 'LR', 'duck': 'L', 'flail': 'LR', 'guard': 'LR'}  # hands raised
+
+
+def panic(kind, L, rig, root, G):
+    """Turn a run into flight."""
+    n = len(L); t = np.arange(n) / n * 2 * np.pi
+    J = rig.J; G = G.copy()
+    head = lambda x, y, z: on_body(L, rig, root, 5, J[5] + [x, y, z])
+    if kind == 'shield':      # forearms over the head, ducked
+        add_world(L, rig, root, 2, rx(np.full(n, 0.16))); add_world(L, rig, root, 3, rx(np.full(n, 0.14)))
+        add_world(L, rig, root, 5, rx(np.full(n, -0.1)))
+        for s, sg in (('L', 1), ('R', -1)):
+            reach(L, rig, root, s, head(sg * 0.08, 0.19, -0.01) + np.stack([0 * t, 0.015 * np.sin(2 * t + sg), 0 * t], 1), [sg * 0.6, -0.6, 0.8], [-sg * 0.8, 0.2, -0.5], [0, -1, 0])
+        G[:] = 0.3
+    elif kind == 'glance':    # looking back over the shoulder
+        add_world(L, rig, root, 2, ry(np.full(n, 0.2))); add_world(L, rig, root, 3, ry(np.full(n, 0.25)))
+        add_world(L, rig, root, 4, ry(np.full(n, 0.45))); add_world(L, rig, root, 5, ry(0.6 + 0.08 * np.sin(t)))
+        add_world(L, rig, root, 7, rz(np.full(n, 0.2)))
+    elif kind == 'duck':      # hunched, one arm guarding the head
+        add_world(L, rig, root, 1, rx(np.full(n, 0.18))); add_world(L, rig, root, 2, rx(np.full(n, 0.22)))
+        add_world(L, rig, root, 5, rx(np.full(n, -0.3)))
+        # the left hand guards the back of the head; the right stays free to carry
+        reach(L, rig, root, 'L', head(0.05, 0.2, 0.06) + np.stack([0 * t, 0.015 * np.sin(2 * t), 0 * t], 1), [0.7, -0.5, 0.8], [-0.9, 0.2, -0.4], [0, -1, 0])
+        G[:, 0] = 0.3
+    elif kind == 'hunch':     # head down, shoulders up
+        add_world(L, rig, root, 1, rx(np.full(n, 0.12))); add_world(L, rig, root, 2, rx(np.full(n, 0.14)))
+        add_world(L, rig, root, 5, rx(np.full(n, -0.15)))
+        add_world(L, rig, root, 6, rz(np.full(n, 0.15))); add_world(L, rig, root, 10, rz(np.full(n, -0.15)))
+        add_world(L, rig, root, 7, rz(np.full(n, 0.12))); add_world(L, rig, root, 11, rz(np.full(n, -0.12)))
+    elif kind == 'guard':     # forearms up in front of the face
+        add_world(L, rig, root, 2, rx(np.full(n, 0.12)))
+        for s, sg in (('L', 1), ('R', -1)):
+            reach(L, rig, root, s, head(sg * 0.04, 0.06 + sg * 0.03, 0.2) + np.stack([0 * t, 0.03 * np.sin(t + sg), 0 * t], 1), [sg * 0.7, -1, 0.2], [-sg * 0.6, 0.8, 0.1], [0, 0, 1])
+        G[:] = 0.2
+    elif kind == 'flail':     # arms thrown up and out
+        for s, sg, ph in (('L', 1, 0.0), ('R', -1, 2.4)):
+            c = on_body(L, rig, root, 3, J[3] + [sg * 0.36, 0.3 if sg > 0 else 0.18, 0.22])
+            c = c + np.stack([sg * 0.04 * np.sin(t + ph), 0.07 * np.sin(t + ph), 0.08 * np.cos(t + ph)], 1)
+            reach(L, rig, root, s, c, [sg, -1, -0.2], [sg * 0.3, 0.9, 0.3], [-sg * 0.3, 0, 1], 0.9)
+        G[:] = 0.05
+    return L, G
+
+
+def mix(a, b, t, group):
+    """A gait between two others."""
+    n = len(a['L'])
+    wrap = lambda A: np.concatenate([A, A[:1]])
+    Lb, rb, _ = resample(wrap(b['L']), wrap(b['root']), wrap(np.zeros((len(b['L']), 2))), n)
+    return dict(g=group, src=f"{a['src']}~{b['src']}", dur=a['dur'] * (1 - t) + b['dur'] * t, stride=a['stride'] * (1 - t) + b['stride'] * t,
+                L=nlerp(a['L'], Lb, t), root=a['root'] * (1 - t) + rb * t, grip=a['grip'] * (1 - t) + b['grip'] * t, slide=0.0)
+
+
 def gait(rig, group, name):
     s = Src(rig, name)
     F = s.n - 1
@@ -246,8 +386,11 @@ def idle(rig, group, name, o):
         dur = len(L) / s.fps
         L, root, G = resample(np.concatenate([L, L[:1]]), np.concatenate([root, root[:1]]), np.concatenate([G, G[:1]]), max(8, round(dur * fps)))
     if 'tame' in o: L = tame(L, o['tame'])
+    if rig.sex in o.get('mirror', ''): L, root, G = mirror(L, root, G)
     if 'mod' in o:
         L, G = modify(o['mod'], L, rig, root, G)
+    if 'hold' in o:
+        L, G = hold(o['hold'], L, rig, root, G)
     c = dict(g=group, src=name, dur=dur, L=L, root=root, grip=G.mean(0))
     if 'prop' in o: c['prop'] = o['prop']
     return c
@@ -261,8 +404,16 @@ def main():
     for si, sex in enumerate('mf'):
         rig = Rig(sex)
         clips = [gait(rig, g, (m, f)[si]) for g, m, f in GAITS]
+        for g, m, f, t, mod in MIXED:
+            a, b = (m, f)[si]
+            c = mix(gait(rig, g, a), gait(rig, g, b), t, g)
+            if mod:
+                G = np.tile(c['grip'], (len(c['L']), 1)); c['L'], G = panic(mod, c['L'].copy(), rig, c['root'], G); c['grip'] = G.mean(0); c['src'] += ':' + mod
+                if mod in UP: c['up'] = UP[mod]
+            clips.append(c)
         clips += [turn(rig, g, s) for g, s in TURNS]
         clips += [idle(rig, g, (m, f)[si], o) for g, m, f, o in IDLES]
+        clips += [idle(rig, 'hold_' + k, 'idle_neutral_01', dict(len=4, at=2, fps=5, hold=k)) for k in HOLDS]
         out = []
         for c in clips:
             q = quat(c['L'][:, :TRACKED])
@@ -277,7 +428,7 @@ def main():
             e = {'g': c['g'], 'o': off, 'n': n, 'dur': round(c['dur'], 3), 'grip': [round(float(v), 2) for v in c['grip']]}
             for k in ('stride', 'turn'):
                 if k in c: e[k] = round(float(c[k]), 3)
-            for k in ('once', 'curve', 'prop'):
+            for k in ('once', 'curve', 'prop', 'up'):
                 if k in c: e[k] = c[k]
             off += n
             out.append(e)

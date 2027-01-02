@@ -41,7 +41,9 @@ Crowds advance on their own each frame. Calling `C.update(dt)` is optional; once
 | `grounding` | Strength of the contact shadow, or `false`. |
 | `size` | Scale everyone. |
 | `fill` | `true` keeps the extra people of `fill.js` beside this crowd (see below). |
-| `builds` | `false` keeps every body at its modelled girth and every face as modelled. |
+| `builds` | `false` keeps every body at its modelled girth and every face and way of moving as authored. |
+| `carriage` | How far posture and arm swing differ between people (1). |
+| `space` | `true` draws people of all such crowds apart where their paths overlap. Positions you set and read are untouched. |
 | `phase` | How `phase` in `set()` is read: default follows ground covered; `'drive'` sets pace from the phase (moving scenery); `'exact'` plays that phase. |
 | `manual` | Advance only through `C.update(dt)`. |
 | `turns` | `false` disables stepping turns on the spot. |
@@ -105,7 +107,7 @@ A zone is a disc `[x, z, r]` or a corridor `[x0, z0, x1, z1, halfWidth]`.
 
 Faces follow the clip: talking moves the mouth, laughing smiles, fleeing looks afraid. Everyone nearby blinks and shifts their eyes.
 
-Props: `briefcase handbag shopping tote newspaper folder phone cup umbrella backpack shoulder cap hat shades`.
+Props: `briefcase handbag shopping tote newspaper folder parcel phone cup umbrella backpack shoulder cap hat shades`. Most come in several looks and are carried in different ways: in either hand, on the forearm, against the chest or in both arms. People walking in pairs chat as they go.
 
 ## System
 
@@ -123,6 +125,6 @@ On desktop `medium` and up, `fill.js` adds extra people beside those crowds in `
 
 - `library.js` loads bodies and heads per chapter into texture arrays. `render.js` culls, picks levels and writes bone matrices; all bodies and heads share one vertex store.
 - Bodies and heads of one sex meet at a shared cut through the neck (`tests/the-matrix/crowd/neck.py`). `face.js` drives expressions; `shaders.js` lights skin, hair, eyes and cloth.
-- `anim.js`, `rig.js`, `sim.js` and `kinds.js` are pure and deterministic.
+- `anim.js`, `rig.js`, `sim.js`, `space.js` and `kinds.js` are pure and deterministic. `shapes.js` models carried things.
 - `tuning.js` holds timing and per-tier budgets.
 - Assets: `sh tests/the-matrix/crowd/build.sh`. Tests: `node --test tests/the-matrix/crowd/`. Viewer: `node tests/the-matrix/crowd/view.mjs`.

@@ -375,3 +375,38 @@ test('heads are shared across bodies and faces stay alive', async () => {
   assert.ok(jaw > 0.2);
   S.dispose();
 });
+
+test('carried things are well formed and carried in varied ways', async () => {
+  const { BUILD, shape } = await import('../../../games/the-matrix/crowd/shapes.js');
+  const { outfitProp } = await import('../../../games/the-matrix/crowd/props.js');
+  const { OVERLAYS } = await import('../../../games/the-matrix/crowd/anim.js');
+  for (const id in BUILD) {
+    const a = shape(id), b = shape(id, true);
+    assert.ok(a.n > 0 && a.n < 65535 && a.pos.every(Number.isFinite) && a.nrm.every(Number.isFinite) && a.col.every(Number.isFinite) && a.uv.every(Number.isFinite), id);
+    assert.ok(a.idx.every(i => i < a.n) && b.idx.length <= a.idx.length, id);
+  }
+  const r = rng(2);
+  for (const id in PROPS) for (const k in KINDS) { const f = outfitProp(id, r, k); assert.ok(BUILD[f.look], f.look); if (f.hold) assert.ok(OVERLAYS.includes(f.hold)); }
+  for (const k in KINDS) for (const h in KINDS[k].holds || {}) assert.ok(OVERLAYS.includes(h), h);
+  const { S, add, run } = await system();
+  const C = await add(S.create(200, { kind: 'market', lanes: [{ a: [0, 0, -60], b: [0, 0, 0], w: 8 }] }));
+  run(2);
+  assert.ok(new Set(C.people.map(p => p.carry)).size >= 5);
+  assert.ok(C.people.some(p => p.anim.mate !== 0), 'companions walk together');
+  assert.ok(new Set(C.people.filter(p => p.anim.gait).map(p => p.anim.cur.i + '/' + p.anim.alt?.i)).size > 6);
+  assert.ok(S.debug.cr.data.every(Number.isFinite));
+  // whoever flees with a bag keeps that hand down
+  C.panic([0, 0, -30], { r: 80, cower: 0 }); run(3);
+  for (const p of C.people) if (p.carry === 'carry' && p.anim.clip === 'flee') assert.ok(!p.anim.cur.up?.includes('R'));
+  S.dispose();
+});
+
+test('bodies sharing the floor are drawn apart', async () => {
+  const { S, add, run } = await system();
+  const C = await add(S.create(2, { kind: 'city', space: true }));
+  let z = -8; run(1.5, dt => { z += dt; C.set(0, [0, 0, z], 0); C.set(1, [0.1, 0, z], 0); });
+  const [a, b] = C.people;
+  assert.ok(Math.hypot(a.wx - b.wx, a.wz - b.wz) > 0.45);
+  assert.equal(C.get(1)[0], 0.1);
+  S.dispose();
+});

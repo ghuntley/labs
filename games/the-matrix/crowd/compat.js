@@ -16,6 +16,7 @@ const CHAT = { talk: 5, listen: 4, idle: 1, laugh: 0.5 };
 export function adapter(setId, sys) {
   switch (setId) {
     case 'tr-street': return {
+      space: true,
       // Twelve single-figure crowds are filled in slot order, so the walkers nearest the player would
       // all come from the first few. Each crowd therefore draws on the whole wardrobe.
       cast(o) { return mixed(o) ? roster('business', sys.tier.bodies) : null; },
@@ -29,10 +30,12 @@ export function adapter(setId, sys) {
       frame(C, g) { const c = tv(g); C.hold = !!c?.crowd?.frozen; },
     };
     case 'fin-street': return {
+      space: true,
       opts: o => ({ ...o, light: o.kind === 'market' ? { direct: 1.05, ambient: 1.25 } : undefined }),
       frame(C, g) { const F = fin(g); C.alarm = F?.panic || 0; },
     };
     case 'fin-city': return {
+      space: true,
       opts: o => ({ ...o, lens: 1.1, far: Math.max(sys.tier.far, sys.tier.detail > 1 ? 230 : 90) }),
       frame(C, g) {
         const F = fin(g), at = F?.gawk;

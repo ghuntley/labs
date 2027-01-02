@@ -20,6 +20,17 @@ export const TUNE = {
   gazeMaxPitchRad: 0.85,
   glanceM: 5,                 // distance at which passers-by glance at the player
   glanceChance: 0.35,
+  carriage: 1,                // how far posture and swing differ between people
+  wanderSec: 3.5,             // how often a walker's gaze may drift aside
+  wanderChance: 0.4,
+  turnLeanRad: 0.05,          // lean into a turn per rad/s at walking pace
+  spaceM: 0.55,               // closest two drawn bodies come where crowds share the floor
+  spaceMaxM: 0.6,
+  spaceReachM: 30,
+  spaceEaseHz: 7,
+  swingHz: 1.6,               // pendulum of a carried bag
+  swingDamp: 0.25,
+  swingGain: 0.05,            // radians of swing per m/s of hand speed
 
   // bodies
   heightSpread: 0.085,        // furthest from average height, as a share

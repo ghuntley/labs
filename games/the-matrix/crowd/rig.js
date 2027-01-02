@@ -9,6 +9,7 @@ export const Q0 = 5, PS = Q0 + NT * 4;
 export const newPose = () => { const p = new Float32Array(PS); for (let i = 0; i < NT; i++) p[Q0 + i * 4 + 3] = 1; return p; };
 
 export const ARM_L = [6, 7, 8, 9], ARM_R = [10, 11, 12, 13], HEAD = [4, 5], UPPER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+export const ARMS = [6, 7, 8, 9, 10, 11, 12, 13], SWAY = [1, 2, 3, 7, 8, 11, 12];
 
 /** Decode motion.bin into { m: Rig, f: Rig }. */
 export function decodeMotion({ meta, data }) {
@@ -40,6 +41,17 @@ export class Rig {
       (this.groups[c.g] ||= []).push(k); return k;
     });
     this.height = sex === 'm' ? 1.8 : 1.72;
+  }
+  /** The average pose of a gait's arms and spine, for scaling how much they swing. */
+  mean(c) {
+    if (c.mean) return c.mean;
+    const m = newPose(), D = this.data, o0 = c.o * PS;
+    for (let b = 0; b < NT; b++) {
+      const k = Q0 + b * 4; let x = 0, y = 0, z = 0, w = 0;
+      for (let f = 0; f < c.n; f++) { const o = o0 + f * PS + k, s = D[o] * D[o0 + k] + D[o + 1] * D[o0 + k + 1] + D[o + 2] * D[o0 + k + 2] + D[o + 3] * D[o0 + k + 3] < 0 ? -1 : 1; x += D[o] * s; y += D[o + 1] * s; z += D[o + 2] * s; w += D[o + 3] * s; }
+      const l = 1 / Math.hypot(x, y, z, w); m[k] = x * l; m[k + 1] = y * l; m[k + 2] = z * l; m[k + 3] = w * l;
+    }
+    return (c.mean = m);
   }
   group(g) { return this.groups[g] || this.groups.idle; }
 
@@ -81,6 +93,9 @@ export function blend(out, src, t, bones = null) {
   for (let k = Q0; k < PS; k += 4) nlerpAt(out, k, src, k, t);
   return out;
 }
+
+/** Scale how far the listed bones stray from a mean pose. */
+export function amplify(out, mean, k, bones) { for (const b of bones) nlerpAt(out, Q0 + b * 4, mean, Q0 + b * 4, 1 - k); }
 
 /** Rotate bone b of a pose by an axis-angle in its parent's frame. */
 export function twist(p, b, ax, ay, az, ang) {

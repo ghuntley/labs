@@ -1,6 +1,6 @@
 #!/bin/sh
 # Rebuild the crowd assets from the Microsoft Rocketbox library.
-#   sh tests/the-matrix/crowd/build.sh [fetch|motion|people|pack|credits|all] [body ids...]
+#   sh tests/the-matrix/crowd/build.sh [fetch|motion|people|surfaces|pack|credits|all] [body ids...]
 # Needs python3 with numpy, scipy and pillow, Blender 4.2+ and node. Missing Python and node
 # packages are installed under /tmp. Downloads (about 4 GB) are cached in $MX_CROWD_CACHE (/tmp/mx-crowd-cache).
 set -e
@@ -24,5 +24,6 @@ if want fetch || want motion || want people; then
 fi
 if want motion; then python3 $D/motion.py; fi
 if want people; then python3 $D/people.py "$@"; fi
-if want motion || want people || want pack; then node $D/pack.mjs; fi
-if want motion || want people || want credits; then python3 $D/credits.py; fi
+if want surfaces; then python3 $D/surfaces.py; fi
+if [ "$what" = motion ]; then node $D/pack.mjs motion; elif want people || want pack; then node $D/pack.mjs; fi
+if want motion || want people || want surfaces || want credits; then python3 $D/credits.py; fi

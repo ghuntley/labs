@@ -1,145 +1,87 @@
 // Things people carry and wear. Every prop in view is transformed on the CPU into one shared mesh,
 // so all of them cost a single draw.
 import * as THREE from '../vendor/three.module.min.js';
-import { RoundedBoxGeometry } from '../vendor/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { B } from './rig.js';
 import { ROW_W } from './shaders.js';
+import { shape } from './shapes.js';
+import { TUNE } from './tuning.js';
 
-// part builder: geometry pieces with a colour (or tint weight) and roughness
-function kit() {
-  const parts = [];
-  const add = (g, col, rough = 0.6, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
-    g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
-    if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); if (rz) g.rotateZ(rz); g.translate(x, y, z);
-    const n = g.attributes.position.count, c = new Float32Array(n * 4), tint = col === null || typeof col === 'number' && col <= 2;
-    const k = tint ? [col ?? 1, col ?? 1, col ?? 1] : new THREE.Color(col).toArray();
-    for (let i = 0; i < n; i++) c.set([k[0], k[1], k[2], tint ? -rough - 0.001 : rough], i * 4);
-    g.setAttribute('c', new THREE.BufferAttribute(c, 4)); parts.push(g); return g;
-  };
-  const box = (w, h, d, r = 0.01) => (r > 0 ? new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2, h / 2, d / 2)) : new THREE.BoxGeometry(w, h, d));
-  const cyl = (a, b, h, n = 10, open = false) => new THREE.CylinderGeometry(a, b, h, n, 1, open);
-  const done = () => {
-    const g = mergeGeometries(parts), P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.c.array;
-    // weld identical vertices
-    const map = new Map(), pos = [], nrm = [], col = [], idx = [];
-    for (let i = 0; i < P.length / 3; i++) {
-      const k = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2], N[i * 3], N[i * 3 + 1], N[i * 3 + 2], C[i * 4], C[i * 4 + 3]].map(v => Math.round(v * 2000)).join();
-      let j = map.get(k);
-      if (j === undefined) { j = pos.length / 3; map.set(k, j); pos.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); nrm.push(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]); col.push(C[i * 4], C[i * 4 + 1], C[i * 4 + 2], C[i * 4 + 3]); }
-      idx.push(j);
-    }
-    return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), col: new Float32Array(col), idx: new Uint16Array(idx), n: pos.length / 3 };
-  };
-  return { add, box, cyl, done };
-}
-const taper = (g, top) => { const p = g.attributes.position; g.computeBoundingBox(); const b = g.boundingBox; for (let i = 0; i < p.count; i++) { const t = (p.getY(i) - b.min.y) / (b.max.y - b.min.y), k = 1 + (top - 1) * t; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * (1 + (top - 1) * t * 0.5)); } g.computeVertexNormals(); return g; };
-
-const strap = (pts, w) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 8, w / 2.5, 4);
-
-// Held props hang from the grip at the origin, +Z forward, +Y up.
-// Body props are modelled in rest space around their anchor.
-const BUILD = {
-  briefcase() { const k = kit();
-    k.add(k.box(0.09, 0.31, 0.43, 0.015), null, 0.45, 0, -0.2, 0);
-    k.add(k.box(0.094, 0.012, 0.4, 0), 0.5, 0.5, 0, -0.1, 0);
-    k.add(new THREE.TorusGeometry(0.05, 0.011, 5, 8, Math.PI), 0.6, 0.5, 0, -0.05, 0, 0, Math.PI / 2);
-    for (const z of [-0.12, 0.12]) k.add(k.box(0.1, 0.025, 0.03, 0), '#8a7a50', 0.3, 0, -0.1, z);
-    return k.done(); },
-  handbag() { const k = kit();
-    k.add(taper(k.box(0.13, 0.22, 0.32, 0.03), 0.8), null, 0.4, 0, -0.25, 0);
-    k.add(new THREE.TorusGeometry(0.09, 0.008, 4, 10, Math.PI).scale(1, 1.5, 1), 0.7, 0.5, 0, -0.14, 0, 0, Math.PI / 2);
-    k.add(k.box(0.14, 0.03, 0.04, 0), '#9a8450', 0.3, 0, -0.2, 0);
-    return k.done(); },
-  shopping() { const k = kit();
-    const g = new THREE.SphereGeometry(0.16, 10, 8); g.scale(0.75, 1.15, 1.1);
-    const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > 0.05) { const s = 1 - (y - 0.05) * 5; p.setX(i, p.getX(i) * Math.max(s, 0.3)); p.setZ(i, p.getZ(i) * Math.max(s, 0.5)); } }
-    g.computeVertexNormals(); k.add(g, null, 0.35, 0, -0.27, 0);
-    k.add(k.cyl(0.01, 0.03, 0.12, 5), null, 0.4, 0, -0.06, 0);
-    return k.done(); },
-  tote() { const k = kit();
-    k.add(k.box(0.1, 0.34, 0.34, 0.02), null, 0.9, 0, -0.36, 0);
-    k.add(new THREE.TorusGeometry(0.08, 0.01, 4, 8, Math.PI).scale(1, 2.4, 1), 0.8, 0.9, 0, -0.19, 0, 0, Math.PI / 2);
-    return k.done(); },
-  newspaper() { const k = kit(); k.add(k.box(0.03, 0.3, 0.2, 0.008), '#b8b4a8', 0.9, 0, -0.1, 0.02); k.add(k.box(0.032, 0.04, 0.16, 0), '#3a3a3a', 0.9, 0, -0.02, 0.02); return k.done(); },
-  folder() { const k = kit(); k.add(k.box(0.025, 0.31, 0.24, 0.004), null, 0.7, 0, 0, 0); k.add(k.box(0.018, 0.29, 0.235, 0), '#c8c4b8', 0.9, 0, 0.004, 0.008); return k.done(); },
-  // in the hand frame: +Y along the fingers... see mount()
-  phone() { const k = kit(); k.add(k.box(0.048, 0.13, 0.022, 0.008), '#1c1e22', 0.4); k.add(k.box(0.03, 0.025, 0.024, 0), '#5a6a50', 0.3, 0, 0.03, 0); k.add(k.cyl(0.006, 0.007, 0.03, 5), '#111214', 0.5, 0.014, 0.078, 0); return k.done(); },
-  cup() { const k = kit(); k.add(k.cyl(0.043, 0.032, 0.12, 10), '#c8c2b4', 0.6); k.add(k.cyl(0.041, 0.037, 0.045, 10), '#6a4a30', 0.9); k.add(k.cyl(0.046, 0.046, 0.015, 10), '#e0e0dc', 0.4, 0, 0.066, 0); return k.done(); },
-  glass() { const k = kit(); k.add(k.cyl(0.036, 0.03, 0.13, 10), '#3a4a44', 0.15); k.add(k.cyl(0.033, 0.029, 0.08, 10), '#7a4a14', 0.2, 0, -0.02, 0); return k.done(); },
-  umbrella() { const k = kit();
-    k.add(k.cyl(0.008, 0.008, 0.95, 5), '#202020', 0.4, 0, 0.4, 0);
-    k.add(k.cyl(0.016, 0.016, 0.12, 6), '#2a1c14', 0.5, 0, -0.04, 0);
-    const pts = []; for (let i = 0; i <= 5; i++) { const t = i / 5; pts.push(new THREE.Vector2(0.56 * Math.sin(t * 1.35) + 0.001, 0.9 - 0.3 * (1 - Math.cos(t * 1.35)) * 1.25)); }
-    const g = new THREE.LatheGeometry(pts.reverse(), 16), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), s = 1 - 0.05 * Math.abs(Math.sin(a * 4)); p.setX(i, p.getX(i) * s); p.setZ(i, p.getZ(i) * s); }
-    g.computeVertexNormals(); k.add(g, null, 0.35);
-    return k.done(); },
-  // worn: modelled around the anchor, scaled to the body
-  backpack() { const k = kit(); // origin on the back surface, extends toward -Z
-    k.add(k.box(0.3, 0.4, 0.16, 0.06), null, 0.8, 0, 0, -0.08);
-    k.add(k.box(0.22, 0.16, 0.06, 0.025), 0.75, 0.8, 0, -0.09, -0.17);
-    for (const s of [-1, 1]) { k.add(k.box(0.05, 0.03, 0.26, 0.01), 0.5, 0.8, s * 0.1, 0.2, 0.1); k.add(k.box(0.045, 0.26, 0.02, 0.005), 0.5, 0.8, s * 0.11, 0.07, 0.235); }
-    return k.done(); },
-  shoulder() { const k = kit(); // origin at the hip on the left side; the strap runs over the same shoulder
-    k.add(k.box(0.08, 0.22, 0.28, 0.025), null, 0.55, 0.04, 0, 0);
-    k.add(k.box(0.09, 0.11, 0.28, 0.02), 0.8, 0.55, 0.04, 0.055, 0);
-    for (const z of [-1, 1]) k.add(strap([[0.03, 0.1, z * 0.1], [0.0, 0.25, z * 0.1], [-0.03, 0.42, z * 0.1], [-0.05, 0.52, z * 0.05], [-0.05, 0.54, 0]], 0.03), 0.6, 0.7);
-    return k.done(); },
-  cap() { const k = kit(); // origin at the centre of the skull, unit-ish head radius 0.1
-    k.add(new THREE.SphereGeometry(0.105, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.92, 0.95, 1.12), null, 0.85);
-    k.add(new THREE.CylinderGeometry(0.09, 0.09, 0.01, 10, 1, false, -Math.PI / 2, Math.PI).scale(0.9, 1, 1.1), 0.8, 0.85, 0, 0.005, 0.09, 0.12);
-    return k.done(); },
-  hat() { const k = kit();
-    k.add(new THREE.CylinderGeometry(0.085, 0.1, 0.1, 12).scale(0.92, 1, 1.12), null, 0.9, 0, 0.05, 0);
-    k.add(new THREE.CylinderGeometry(0.16, 0.165, 0.01, 14).scale(0.92, 1, 1.1), null, 0.9, 0, 0.005, 0);
-    k.add(new THREE.CylinderGeometry(0.1, 0.102, 0.025, 12, 1, true).scale(0.92, 1, 1.12), '#151515', 0.6, 0, 0.022, 0);
-    return k.done(); },
-  shades() { const k = kit(); // origin between the eyes
-    for (const s of [-1, 1]) { k.add(k.box(0.052, 0.036, 0.008, 0.004), '#08090a', 0.12, s * 0.033, 0, 0.03); k.add(k.box(0.005, 0.008, 0.1, 0), '#08090a', 0.3, s * 0.068, 0.008, -0.02, 0, -s * 0.12); }
-    k.add(k.box(0.02, 0.006, 0.006, 0), '#08090a', 0.3, 0, 0.008, 0.03);
-    return k.done(); },
-};
+// at: how it is carried. alts: other shapes dealt in its place. swing: how freely it swings. load: how still it holds the arm.
 export const PROPS = {
-  briefcase: { at: 'hand', cols: ['#1a1512', '#121214', '#3a2416', '#2a1c14', '#4a3020'] },
-  handbag: { at: 'hand', sex: 'f', cols: ['#151313', '#3a2418', '#5a4030', '#2a2a30', '#6a5a48'] },
-  shopping: { at: 'hand', cols: ['#c8c8c0', '#b0b8b0', '#8a7a60', '#3a4a6a', '#a8a090'] },
-  tote: { at: 'hand', cols: ['#a89c80', '#3a4048', '#6a5a48', '#4a5a48'] },
-  newspaper: { at: 'hand', cols: ['#ffffff'] },
-  folder: { at: 'grip', cols: ['#8a7448', '#2a3040', '#3a3a3a', '#5a2a24'] },
+  briefcase: { at: 'hand', cols: ['#2a1e18', '#1c1c1e', '#4a2e1c', '#3a261a', '#5a3a26', '#24201e'], alts: ['briefcase', 'briefcase', 'satchel'], swing: 0.6, load: 0.8 },
+  handbag: { at: 'hand', sex: 'f', cols: ['#1e1a1a', '#4a2e1e', '#6a4a34', '#2e2e36', '#7a6650', '#4a2226'], alts: ['handbag', 'handbag', 'hobo'], swing: 1, load: 0.65, crook: 0.4 },
+  shopping: { at: 'hand', cols: ['#b4b4ac', '#98a4a4', '#a89878', '#4a6288', '#b09a58', '#a0544c', '#7a8a70'], alts: ['shopping', 'shopping2', 'shopping3', 'shopping2', 'shopping3', 'paperbag', 'basket'], swing: 1.2, load: 0.65, out: 0.02 },
+  tote: { at: 'hand', cols: ['#b0a488', '#3e4650', '#6e5c4a', '#4e604c', '#8a4a3a'], alts: ['tote', 'tote2'], swing: 1.1, load: 0.6 },
+  newspaper: { at: 'hand', cols: ['#ffffff'], alts: ['newspaper', 'roll'], swing: 0.3, load: 0.4 },
+  folder: { at: 'grip', cols: ['#b09a68', '#3a4a68', '#b09a68', '#7a3a30', '#c8c0a8'] },
+  parcel: { at: 'both', cols: ['#ffffff'] },
   phone: { at: 'grip', cols: ['#ffffff'] },
   cup: { at: 'grip', cols: ['#ffffff'] },
   glass: { at: 'grip', cols: ['#ffffff'] },
-  umbrella: { at: 'up', cols: ['#141518', '#141518', '#1c2434', '#2a2a2c', '#3a1c1c', '#1e2e26'] },
-  backpack: { at: 'back', cols: ['#22262c', '#3a3030', '#2c3a30', '#4a4034', '#1a1a1c'] },
-  shoulder: { at: 'hip', cols: ['#2a1e16', '#161616', '#4a3a28', '#3a3a34'] },
-  cap: { at: 'head', cols: ['#2a3040', '#5a2a24', '#3a3a3a', '#6a6048'] },
-  hat: { at: 'head', cols: ['#2a2a2c', '#4a4038', '#1a1a1c'] },
+  umbrella: { at: 'up', cols: ['#18191c', '#18191c', '#222c44', '#303034', '#4a2222', '#24382e'] },
+  backpack: { at: 'back', cols: ['#2a3038', '#4a3a36', '#34463a', '#5a4c3c', '#222224', '#3a4a66'] },
+  shoulder: { at: 'hip', cols: ['#3a2a1e', '#1e1e1e', '#5a4630', '#44443c'] },
+  cap: { at: 'head', cols: ['#2e3648', '#6a3028', '#444444', '#7a6c50', '#3a4a3a'], alts: ['cap', 'cap', 'beanie'] },
+  hat: { at: 'head', cols: ['#34343a', '#5a4e42', '#26262a'] },
   shades: { at: 'eyes', cols: ['#ffffff'] },
 };
+const KRAFT = [0.36, 0.22, 0.11];
+const BOTH = { market: ['crate', 'grocer', 'bouquet', 'crate', 'grocer'], city: ['parcel', 'bouquet', 'grocer'] };
 
-const cache = {};
-const shape = id => (cache[id] ||= BUILD[id]());
+const NL = 9;
+function surfaces(img) {
+  const S = img ? img.width / 4 : 4, d = new Uint8Array(S * S * 4 * NL).fill(128);
+  if (img) {
+    const c = typeof document !== 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(img.width, img.height);
+    c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+    const src = g.getImageData(0, 0, c.width, c.height).data, rows = Math.min(NL - 1, img.height / S);
+    for (let l = 0; l < rows; l++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const o = ((l * S + y) * S + x) * 4, i = ((l * S + y) * S * 4 + x) * 4;
+      for (let k = 0; k < 4; k++) d[o + k] = src[i + k * S * 4];
+    }
+  }
+  const t = new THREE.DataArrayTexture(d, S, S, NL);
+  t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
+  return t;
+}
 
 export class PropLayer {
-  constructor(R, tier) {
+  constructor(R, tier, lib) {
     this.R = R; this.tier = tier; this.max = tier.props ? [0, 12, 30, 80, 140][tier.detail] : 0;
     if (tier.name === 'handheld') this.max = 16;
+    this.nearM = tier.detail >= 3 && tier.name !== 'handheld' ? 9 : 4;
+    this.U = { tSurf: { value: surfaces(null) } };
+    if (this.max && lib) lib.track(lib.image('assets/crowd/props.webp').then(im => { if (im && !this.gone) { this.U.tSurf.value.dispose(); this.U.tSurf.value = surfaces(im); } }).catch(e => console.warn('crowd: props', e)));
     const m = this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide });
     m.name = 'crowd-props'; m.userData.finish = false; m.userData.character = true;
     m.onBeforeCompile = sh => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRough; varying float vRough;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRough = aRough;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRough;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vRough;');
+      Object.assign(sh.uniforms, this.U);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aSurf; varying vec4 vSurf;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = aSurf;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vSurf; uniform highp sampler2DArray tSurf;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+vec4 pS = texture(tSurf, vSurf.xyz);
+float pM = step(1.5, vSurf.w);
+diffuseColor.rgb *= clamp(pS.r * 2.0, 0.2, 1.8);`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vSurf.w - 2.0 * pM + (pS.a - 0.5) * 0.6, 0.06, 1.0);')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = pM;')
+        .replace('#include <normal_fragment_maps>', `{
+  vec3 P = -vViewPosition, q0 = dFdx(P), q1 = dFdy(P); vec2 uv = vec2(vSurf.x, -vSurf.y), s0 = dFdx(uv), s1 = dFdy(uv);
+  vec3 a = cross(q1, normal), b = cross(normal, q0), T = a * s0.x + b * s1.x, Bt = a * s0.y + b * s1.y;
+  float d = max(dot(T, T), dot(Bt, Bt)); float k = d == 0.0 ? 0.0 : inversesqrt(d);
+  vec2 n = (pS.gb - 0.502) * 1.25;
+  normal = normalize(normal + (T * n.x + Bt * n.y) * k);
+}`);
     };
     m.customProgramCacheKey = () => 'crowd-props';
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), m); this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.receiveShadow = true; this.mesh.name = 'crowd-props';
     Object.assign(this.mesh.userData, { noGI: true, noAO: true, character: true, keepGpu: true, contact: false, velocity: false });
-    this.alloc(4096, 16384);
+    this.alloc(8192, 32768);
   }
   alloc(nv, ni) {
     const g = new THREE.BufferGeometry(), old = this.g;
     const mk = (n, k, name) => { const a = new THREE.BufferAttribute(new Float32Array(n * k), k).setUsage(THREE.DynamicDrawUsage); if (old) a.array.set(old.attributes[name].array); g.setAttribute(name, a); return a; };
-    this.P = mk(nv, 3, 'position'); this.N = mk(nv, 3, 'normal'); this.C = mk(nv, 3, 'color'); this.Rg = mk(nv, 1, 'aRough');
+    this.P = mk(nv, 3, 'position'); this.N = mk(nv, 3, 'normal'); this.C = mk(nv, 3, 'color'); this.Sf = mk(nv, 4, 'aSurf');
     this.I = new THREE.BufferAttribute(new Uint32Array(ni), 1).setUsage(THREE.DynamicDrawUsage); if (old) this.I.array.set(old.index.array); g.setIndex(this.I);
     this.nv = nv; this.ni = ni; this.g = g; this.mesh.geometry = g; old?.dispose();
   }
@@ -150,57 +92,126 @@ export class PropLayer {
   dir(b, x, y, z, o) { const D = this.D, k = this.at + b * 12; o[0] = D[k] * x + D[k + 1] * y + D[k + 2] * z; o[1] = D[k + 4] * x + D[k + 5] * y + D[k + 6] * z; o[2] = D[k + 8] * x + D[k + 9] * y + D[k + 10] * z; const l = Math.hypot(o[0], o[1], o[2]) || 1; o[0] /= l; o[1] /= l; o[2] /= l; return o; }
 
   emit(id, col, X, Y, Z, O, s = 1, sy = s, sz = s) {
-    const S = shape(id);
-    if (this.v + S.n > this.nv || this.i + S.idx.length > this.ni) this.alloc(this.nv * 2, this.ni * 2);
-    const P = this.P.array, N = this.N.array, C = this.C.array, Rg = this.Rg.array, I = this.I.array, v0 = this.v;
+    const S = shape(id, this.far);
+    while (this.v + S.n > this.nv || this.i + S.idx.length > this.ni) this.alloc(this.nv * 2, this.ni * 2);
+    const P = this.P.array, N = this.N.array, C = this.C.array, I = this.I.array, v0 = this.v;
+    const x0 = X[0], x1 = X[1], x2 = X[2], y0 = Y[0], y1 = Y[1], y2 = Y[2], z0 = Z[0], z1 = Z[1], z2 = Z[2], o0 = O[0], o1 = O[1], o2 = O[2];
     for (let i = 0; i < S.n; i++) {
       const a = i * 3, o = (v0 + i) * 3, x = S.pos[a] * s, y = S.pos[a + 1] * sy, z = S.pos[a + 2] * sz, nx = S.nrm[a], ny = S.nrm[a + 1], nz = S.nrm[a + 2];
-      for (let c = 0; c < 3; c++) { P[o + c] = O[c] + X[c] * x + Y[c] * y + Z[c] * z; N[o + c] = X[c] * nx + Y[c] * ny + Z[c] * nz; }
-      const r = S.col[i * 4 + 3];
-      if (r < 0) { const t = S.col[i * 4]; C[o] = col[0] * t; C[o + 1] = col[1] * t; C[o + 2] = col[2] * t; Rg[v0 + i] = -r; }
-      else { C[o] = S.col[i * 4]; C[o + 1] = S.col[i * 4 + 1]; C[o + 2] = S.col[i * 4 + 2]; Rg[v0 + i] = r; }
+      P[o] = o0 + x0 * x + y0 * y + z0 * z; P[o + 1] = o1 + x1 * x + y1 * y + z1 * z; P[o + 2] = o2 + x2 * x + y2 * y + z2 * z;
+      N[o] = x0 * nx + y0 * ny + z0 * nz; N[o + 1] = x1 * nx + y1 * ny + z1 * nz; N[o + 2] = x2 * nx + y2 * ny + z2 * nz;
+      if (S.tint[i]) { C[o] = col[0] * S.col[a]; C[o + 1] = col[1] * S.col[a + 1]; C[o + 2] = col[2] * S.col[a + 2]; }
+      else { C[o] = S.col[a]; C[o + 1] = S.col[a + 1]; C[o + 2] = S.col[a + 2]; }
     }
+    this.Sf.array.set(S.uv, v0 * 4);
     for (let i = 0; i < S.idx.length; i++) I[this.i + i] = v0 + S.idx[i];
     this.v += S.n; this.i += S.idx.length; this.count++;
   }
 
   add(p, row, level, fade) {
     if (row < 0 || level > 1 && p.d > this.tier.props * 0.6 || p.d > this.tier.props || this.count >= this.max || (fade > 0 && fade < 0.5)) return;
-    const held = p.anim.held(), own = p.prop;
+    const A = p.anim, held = A.held(), own = p.prop;
     if (!held && !own && !p.wear) return;
+    this.far = p.zd > this.nearM;
     this.D = this.cr.data; this.at = row * ROW_W * 4;
-    const rig = p.anim.rig, meta = p.body.meta;
+    const rig = A.rig, meta = p.body.meta;
     if (p.wear) for (const w of p.wear) this.worn(p, w, rig, meta);
     let id = null, hand = 'R';
     if (held === 'umbrella') { id = 'umbrella'; hand = 'L'; }
     else if (held === 'phone') id = 'phone';
-    else if (held === 'cup') id = p.kind === 'club' || p.kind === 'restaurant' ? 'glass' : 'cup';
+    else if (held === 'cup') id = p.kind === 'club' ? (p.k < 0.5 ? 'bottle' : 'glass') : p.kind === 'restaurant' ? 'glass' : 'cup';
     else if (held === 'folder') id = 'folder';
     if (id) this.inHand(p, id, hand, own?.id === id ? own.col : p.propCol || WHITE, rig);
-    if (own && own.id !== id) {
-      const at = PROPS[own.id].at;
-      if (at === 'hand') {
-        // the free hand takes the bag when the right one is busy
-        const h = id && hand === 'R' ? 'L' : own.hand || 'R';
-        if (!(id && h === hand)) this.inHand(p, own.id, h, own.col, rig, true);
-      }
+    if (!own || own.id === id) return;
+    const at = PROPS[own.id].at, look = own.look || own.id, col = look === 'paperbag' ? KRAFT : own.col;
+    const on = A.ocur && A.ow > 0.5 ? A.ocur : null;
+    if (A.cur?.g === 'cower' || A.cur?.g === 'crouch') { if (look !== 'bouquet') this.ground(p, look, col); return; }
+    if (at === 'both') {
+      if (on === 'cradle') this.between(p, look, col, rig);
+      else if (on === 'crook') { this.grip(rig, 'R', _o); const fx = Math.sin(p.wyaw), fz = Math.cos(p.wyaw); _x[0] = fz; _x[1] = 0; _x[2] = -fx; _z[0] = fx; _z[1] = 0; _z[2] = fz; _o[1] -= 0.06; this.emit(look, col, _x, UP, _z, _o, 1.2); }
+      return;
     }
+    if (own.hold === 'clutch') { if (on === 'clutch') this.clutched(p, look, col, rig); return; }
+    if (at !== 'hand') return;
+    if (on === 'crook') { this.crooked(p, look, col, rig); return; }
+    // the free hand takes the bag when the right one is busy
+    let h = own.hand || 'R';
+    if (id && h === hand) h = h === 'R' ? 'L' : 'R';
+    const up = A.cur?.up; if (up && up.includes(h)) { if (up.length > 1) return; h = h === 'R' ? 'L' : 'R'; }
+
+    this.inHand(p, look, h, col, rig, own);
+  }
+  grip(rig, hand, o) {
+    const b = hand === 'L' ? B.handL : B.handR, [f, , n] = rig.hand[hand], J = rig.J;
+    return this.pt(b, J[b * 3] + f[0] * 0.085 + n[0] * 0.03, J[b * 3 + 1] + f[1] * 0.085 + n[1] * 0.03, J[b * 3 + 2] + f[2] * 0.085 + n[2] * 0.03, o);
+  }
+  // set down beside someone crouching
+  ground(p, id, col) {
+    const fx = Math.sin(p.wyaw), fz = Math.cos(p.wyaw), S = shape(id, this.far);
+    if (S.low === undefined) { S.low = 0; for (let i = 1; i < S.pos.length; i += 3) S.low = Math.min(S.low, S.pos[i]); }
+    _x[0] = fz; _x[1] = 0; _x[2] = -fx; _z[0] = fx; _z[1] = 0; _z[2] = fz;
+    _o[0] = p.wx - fz * 0.45; _o[1] = p.wy - S.low; _o[2] = p.wz + fx * 0.45;
+    this.emit(id, col, _x, UP, _z, _o);
+  }
+  between(p, id, col, rig) {
+    const l = this.grip(rig, 'L', _a), r = this.grip(rig, 'R', _b);
+    for (let c = 0; c < 3; c++) { _o[c] = (l[c] + r[c]) / 2; _x[c] = l[c] - r[c]; }
+    _x[1] = 0; nrmz(_x); _y[0] = 0; _y[1] = 1; _y[2] = 0; cross(_x, _y, _z);
+    this.emit(id, col, _x, _y, _z, _o);
+  }
+  clutched(p, id, col, rig) {
+    // flat against the chest, under the right hand
+    this.grip(rig, 'R', _o);
+    this.dir(B.upperChest, 0, 0, 1, _x); this.dir(B.upperChest, 0.35, 1, 0, _y); cross(_x, _y, _z); nrmz(_z); cross(_z, _x, _y);
+    for (let c = 0; c < 3; c++) _o[c] += _y[c] * 0.08 - _x[c] * 0.025;
+    this.emit(id, col, _x, _y, _z, _o);
+  }
+  crooked(p, id, col, rig) {
+    const J = rig.J, e = B.foreArmR * 3, w = B.handR * 3;
+    this.pt(B.foreArmR, J[e] * 0.4 + J[w] * 0.6, J[e + 1] * 0.4 + J[w + 1] * 0.6, J[e + 2] * 0.4 + J[w + 2] * 0.6, _o);
+    this.dir(B.foreArmR, J[w] - J[e], J[w + 1] - J[e + 1], J[w + 2] - J[e + 2], _x);
+    _x[1] = 0; nrmz(_x); _o[1] += 0.02;
+    this.hang(p, _x[0], _x[2], 0.7);
+    // hang() leaves +Z along the given direction; the handle should cross the forearm
+    this.emit(id, col, _z, _y, _x, _o, 0.9);
+  }
+  /** Set _x, _y, _z for something hanging plumb along (zx, zz), swung by the motion of the hand. */
+  hang(p, zx, zz, k) {
+    const S = p.sway ||= { x: 0, z: 0, vx: 0, vz: 0, px: _o[0], pz: _o[2], t: p.anim.clock, mx: 0, mz: 0 };
+    const t = p.anim.clock, dt = t - S.t;
+    if (dt > 0.25 || dt < 0 || Math.hypot(_o[0] - S.px, _o[2] - S.pz) > 1) { S.x = S.z = S.vx = S.vz = S.mx = S.mz = 0; S.px = _o[0]; S.pz = _o[2]; S.t = t; }
+    else if (dt > 1e-4) {
+      const mx = (_o[0] - S.px) / dt, mz = (_o[2] - S.pz) / dt, e = Math.min(1, dt * 12);
+      const ax = (mx - S.mx) * e, az = (mz - S.mz) * e; S.mx += ax; S.mz += az;
+      // a damped pendulum driven by changes in the hand's velocity
+      const w = TUNE.swingHz * 6.283, g = TUNE.swingGain * k * w;
+      S.vx -= ax * g; S.vz -= az * g;
+      S.vx += (-w * w * S.x - 2 * TUNE.swingDamp * w * S.vx) * dt; S.vz += (-w * w * S.z - 2 * TUNE.swingDamp * w * S.vz) * dt;
+      S.x = Math.max(-0.3, Math.min(0.3, S.x + S.vx * dt)); S.z = Math.max(-0.3, Math.min(0.3, S.z + S.vz * dt));
+      S.px = _o[0]; S.pz = _o[2]; S.t = t;
+    }
+    // mostly fore and aft; the leg stops it swinging inward
+    const f = S.x * zx + S.z * zz, s = (S.x * zz - S.z * zx) * 0.4;
+    _y[0] = -(zx * f + zz * s); _y[1] = 1; _y[2] = -(zz * f - zx * s); nrmz(_y);
+    _z[0] = zx; _z[1] = 0; _z[2] = zz; cross(_y, _z, _x); nrmz(_x); cross(_x, _y, _z);
   }
   inHand(p, id, hand, col, rig, hang) {
-    const b = hand === 'L' ? B.handL : B.handR, [f, a, n] = rig.hand[hand], J = rig.J;
-    const gx = J[b * 3] + f[0] * 0.085 + n[0] * 0.03, gy = J[b * 3 + 1] + f[1] * 0.085 + n[1] * 0.03, gz = J[b * 3 + 2] + f[2] * 0.085 + n[2] * 0.03;
-    const O = this.pt(b, gx, gy, gz, _o), F = this.dir(b, f[0], f[1], f[2], _a), A = this.dir(b, a[0], a[1], a[2], _b), N = this.dir(b, n[0], n[1], n[2], _c);
-    const at = PROPS[id].at;
-    if (at === 'hand' || hang) {
+    const b = hand === 'L' ? B.handL : B.handR, [f, a, n] = rig.hand[hand];
+    const O = this.grip(rig, hand, _o), F = this.dir(b, f[0], f[1], f[2], _a), A = this.dir(b, a[0], a[1], a[2], _b), N = this.dir(b, n[0], n[1], n[2], _c);
+    const at = hang ? 'hand' : PROPS[id]?.at || 'grip';
+    if (at === 'hand') {
       // hangs plumb, turned with the knuckles
       let zx = A[0], zz = A[2]; const l = Math.hypot(zx, zz);
       const fx = Math.sin(p.wyaw), fz = Math.cos(p.wyaw);
       if (l < 0.3) { zx = fx; zz = fz; } else { zx /= l; zz /= l; if (zx * fx + zz * fz < 0) { zx = -zx; zz = -zz; } zx = zx * 0.5 + fx * 0.5; zz = zz * 0.5 + fz * 0.5; const m = Math.hypot(zx, zz) || 1; zx /= m; zz /= m; }
-      _x[0] = zz; _x[1] = 0; _x[2] = -zx; _z[0] = zx; _z[1] = 0; _z[2] = zz;
-      this.emit(id, col, _x, UP, _z, O);
+      this.hang(p, zx, zz, PROPS[hang.id]?.swing ?? 1);
+      // +X of the model faces away from the body
+      if (hand === 'R') { for (let c = 0; c < 3; c++) { _x[c] = -_x[c]; _z[c] = -_z[c]; } }
+      const out = PROPS[hang.id]?.out || 0; for (let c = 0; c < 3; c++) O[c] += _x[c] * out;
+      this.emit(id, col, _x, _y, _z, O);
     } else if (at === 'up') {
       // lean the canopy back over the head
-      this.pt(B.head, J[15], J[16] + 0.1, J[17], _h);
+      const J = rig.J; this.pt(B.head, J[15], J[16] + 0.1, J[17], _h);
       let yx = (_h[0] - O[0]) * 0.9, yy = 1, yz = (_h[2] - O[2]) * 0.9; const l = Math.hypot(yx, yy, yz); _y[0] = yx / l; _y[1] = yy / l; _y[2] = yz / l;
       basis(_y, [Math.sin(p.wyaw), 0, Math.cos(p.wyaw)]);
       this.emit(id, col, _x, _y, _z, O);
@@ -221,23 +232,32 @@ export class PropLayer {
     }
   }
   worn(p, w, rig, m) {
-    const at = PROPS[w.id].at, J = rig.J;
+    const at = PROPS[w.id].at, J = rig.J, g = p.girth || 1;
     let b, x, y, z, s = p.s, sy = s, sz = s;
-    if (at === 'back') { b = B.upperChest; x = 0; y = J[10] - 0.06; z = m.chest[1] + 0.01; sz = s * Math.max(0.8, (m.chest[2] - m.chest[1]) / 0.24); }
-    else if (at === 'hip') { b = B.chest; x = m.hip[0] - 0.01; z = (m.chest[1] + m.chest[2]) / 2; y = J[22] + 0.06 - 0.54; sz = s * Math.max(0.8, (m.chest[2] - m.chest[1]) / 0.2); }
+    if (at === 'back') { b = B.upperChest; x = 0; y = J[10] - 0.06; z = m.chest[1] + 0.01; sz = s * Math.max(0.8, (m.chest[2] - m.chest[1]) / 0.25) * g; }
+    else if (at === 'hip') { b = B.chest; x = m.hip[0] - 0.01; z = (m.chest[1] + m.chest[2]) / 2; y = J[22] + 0.06 - 0.54; sz = s * Math.max(0.8, (m.chest[2] - m.chest[1]) / 0.22) * g; }
     else if (at === 'head') { m = p.hd?.meta || m; b = B.head; x = 0; y = rig.eye[1] + 0.045; z = (m.skull[2] + m.skull[3]) / 2; s = p.s * Math.min(1.25, Math.max(0.9, m.skull[0] / 0.085)); sy = s; sz = p.s * Math.min(1.3, Math.max(0.9, (m.skull[3] - m.skull[2]) / 0.21)); }
     else { b = B.head; [x, y, z] = rig.eye; x = 0; }
     this.pt(b, x, y, z, _o); this.dir(b, 1, 0, 0, _x); this.dir(b, 0, 1, 0, _y); this.dir(b, 0, 0, 1, _z);
-    this.emit(w.id, w.col, _x, _y, _z, _o, s * p.w, sy, sz * p.w);
+    this.emit(w.look || w.id, w.col, _x, _y, _z, _o, s * p.w, sy, sz * p.w);
   }
   end() {
     this.mesh.visible = this.i > 0; if (!this.i) return;
-    for (const a of [this.P, this.N, this.C, this.Rg]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.v * a.itemSize); a.needsUpdate = true; }
+    for (const a of [this.P, this.N, this.C, this.Sf]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.v * a.itemSize); a.needsUpdate = true; }
     this.I.clearUpdateRanges(); this.I.addUpdateRange(0, this.i); this.I.needsUpdate = true;
     this.g.setDrawRange(0, this.i); this.cr.stats.tris += this.i / 3;
   }
   clear() { this.mesh.visible = false; }
-  dispose() { this.g.dispose(); this.mat.dispose(); this.mesh.removeFromParent(); }
+  dispose() { this.gone = true; this.U.tSurf.value.dispose(); this.g.dispose(); this.mat.dispose(); this.mesh.removeFromParent(); }
+}
+
+/** Choose the look and manner of carrying for one item. */
+export function outfitProp(id, r, kind) {
+  const P = PROPS[id];
+  if (id === 'parcel') { const look = r.pick(BOTH[kind] || ['parcel']); return { look, hold: look === 'bouquet' ? 'crook' : 'cradle' }; }
+  let look = P.alts ? r.pick(P.alts) : id;
+  if (id === 'shopping' && kind !== 'market' && (look === 'basket' || look === 'shopping2')) look = 'paperbag';
+  return { look, hold: P.crook && r() < P.crook ? 'crook' : null };
 }
 const WHITE = [0.05, 0.05, 0.06], UP = [0, 1, 0];
 const _o = [0, 0, 0], _a = [0, 0, 0], _b = [0, 0, 0], _c = [0, 0, 0], _x = [0, 0, 0], _y = [0, 0, 0], _z = [0, 0, 0], _h = [0, 0, 0];

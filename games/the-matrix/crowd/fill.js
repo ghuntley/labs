@@ -23,6 +23,48 @@ function sightOf(g, cam, w, reach = 10) {
 }
 const nearCam = (cam, x, y, z, r) => cam && cam.y - y < 2.6 && (x - cam.x) ** 2 + (z - cam.z) ** 2 < r * r;
 
+// Neighbours on a coarse grid, so that extras keep out of each other and of the crowd they join.
+class Near {
+  constructor() { this.m = new Map(); this.pool = []; this.n = 0; this.out = []; }
+  clear() { for (const l of this.m.values()) l.length = 0; this.n = 0; }
+  put(x, z, vx, vz, who) {
+    const e = this.pool[this.n] ||= {}; this.n++; e.x = x; e.z = z; e.vx = vx; e.vz = vz; e.who = who;
+    const k = (Math.floor(x / 2) + 2048) * 4096 + Math.floor(z / 2) + 2048, l = this.m.get(k); if (l) l.push(e); else this.m.set(k, [e]);
+  }
+  hosts(list) {
+    for (const C of list) for (const p of C.people) {
+      if (!p.placed || !p.shown || p.y < -400) continue;
+      const v = p.anim?.gait ? p.anim.speed * p.s : 0; this.put(p.x, p.z, Math.sin(p.yaw) * v, Math.cos(p.yaw) * v, p);
+    }
+  }
+  at(x, z, r = 1.6) {
+    const o = this.out; o.length = 0;
+    for (let i = Math.floor((x - r) / 2); i <= Math.floor((x + r) / 2); i++) for (let j = Math.floor((z - r) / 2); j <= Math.floor((z + r) / 2); j++) {
+      const l = this.m.get((i + 2048) * 4096 + j + 2048); if (l) for (let q = 0; q < l.length; q++) o.push(l[q]);
+    }
+    return o;
+  }
+}
+const _j = { side: 0, pace: 1, push: 0 };
+/** How a walker at (x, z) heading (fx, fz) should give way. side > 0 is toward (-fz, fx). */
+function jostle(N, w, x, z, fx, fz, v, mate) {
+  let side = 0, pace = 1, push = 0;
+  const L = N.at(x + fx * 0.5, z + fz * 0.5);
+  for (let i = 0; i < L.length; i++) {
+    const e = L[i]; if (e.who === w || (mate && e.who === mate)) continue;
+    const dx = e.x - x, dz = e.z - z, al = dx * fx + dz * fz; if (al < -0.5 || al > 2.2) continue;
+    const sd = -dx * fz + dz * fx, as = Math.abs(sd); if (as > 0.75) continue;
+    const ov = e.vx * fx + e.vz * fz, sg = as < 0.06 ? 1 : sd > 0 ? -1 : 1;
+    if (Math.abs(al) < 0.5 && as < 0.5) { const d = Math.hypot(al, sd) || 0.01; if (d < 0.5) push += sg * (0.5 - d); }
+    if (al < 0) continue;
+    const closing = v - ov; if (closing < 0.08 && al > 0.7) continue;
+    const k = (1 - al / 2.2) * (1 - as / 0.75);
+    side += sg * k;
+    if (as < 0.45 && al < 1.1) pace = Math.min(pace, clamp(ov > 0.2 ? ov / Math.max(v, 0.1) * (al < 0.7 ? 0.8 : 1) : 0.45 + al * 0.4, 0.35, 1));
+  }
+  _j.side = side; _j.pace = pace; _j.push = push; return _j;
+}
+
 // ------------------------------------------------------------------ training street
 // The pavement runs along Z between x = -8 and 8; most people walk toward -Z. A colonnade stands
 // beyond x = 8 and the fountain wall beyond x = -8, with a gap at z = -20 and 20.
@@ -42,7 +84,8 @@ const onGround = (x, z) => {
   return false;
 };
 
-function street(ctx, host, make, k) {
+function street(ctx, host, make, k, hosts = [host]) {
+  const N = new Near();
   const r = rng(311), nb = Math.round(300 * k), nr = Math.round(110 * k), n = nb + nr, SPAN = 26, L = SPAN * 2, EDGE = 7.3;
   const C = make(n, { ...inherit(host), kind: 'business', seed: 311, anim: 'walk', density: 1, lens: 0.9 });
   const W = [];
@@ -54,9 +97,13 @@ function street(ctx, host, make, k) {
     const pair = !res && prev && !prev.pair && r() < 0.12;
     const w = { home: pair ? clamp(prev.home + (prev.home > 0 ? -0.65 : 0.65), -EDGE, EDGE) : clamp(s.x + r.range(-0.45, 0.45), -EDGE, EDGE), z: pair ? prev.z + r.range(-0.25, 0.25) : res ? r() * L : (u % 1) * L - SPAN,
       v: pair ? prev.v : s.v * r.range(0.98, 1.02), dir: s.dir, k: r(), side: 0, x: 0, yaw: 0, pair, off: false, sway: r.range(0, 0.15), sw: r.range(0.3, 0.7), res, back: false, jump: false };
+    if (pair) { w.mate = prev; prev.mate = w; }
+    w.dodge = 0; w.pace = 1;
     if (res) w.home = r.range(-EDGE, EDGE);
     w.x = w.home; w.dir0 = w.dir; w.z0 = w.z; w.home0 = w.home; w.v0 = w.v; W.push(w);
   }
+  W.forEach((w, i) => { w.p = C.people[i]; });
+  for (const w of W) if (w.pair && w.p && w.mate.p) { w.p.mate = w.mate.p; w.mate.p.mate = w.p; w.p.talks = w.k < 0.5; w.mate.p.talks = !w.p.talks; }
   let of = null, t = 0, cuts = -1, lastX = 0, lastZ = 0, lastA = 0, staged = null;
   const avoid = [];
   const clampX = x => clamp(x, -7.6, 7.6);
@@ -143,12 +190,23 @@ function street(ctx, host, make, k) {
 
   function flow(dt, cz, snap, play) {
     const e = snap ? 1 : ease(4, dt);
+    const busy = dt > 0 && !snap;
+    if (busy) { N.clear(); N.hosts(hosts); for (const w of W) if (!w.off) N.put(w.x, w.z, 0, w.still ? 0 : w.dir * w.v * w.pace, w); }
     for (const w of W) {
       if (w.back && w.off) continue;
       let fresh = snap || w.jump;
-      if (!w.still) w.z += w.dir * w.v * dt;
+      if (fresh) { w.dodge = 0; w.pace = 1; }
+      else if (busy && !w.still && !w.off) {
+        const J = jostle(N, w, w.x, w.z, 0, w.dir, w.v, w.mate), sx = -w.dir; // side axis in x
+        const lim = w.back ? 0.5 : 0.7;
+        w.dodge = clamp(w.dodge + (J.side * 1.6 + J.push * 6) * sx * dt, -lim, lim) * (1 - ease(0.35, dt));
+        w.pace += (J.pace - w.pace) * ease(J.pace < w.pace ? 6 : 2, dt);
+        if (w.mate && w.pair) { w.pace = w.mate.pace; w.dodge += (w.mate.dodge - w.dodge) * ease(3, dt); }
+      }
+      if (!w.still) w.z += w.dir * w.v * w.pace * dt;
       if (!w.back && (w.z < cz - SPAN || w.z > cz + SPAN + (w.res ? 20 : 0))) { w.z = cz - SPAN + ((((w.z - cz + SPAN) % L) + L) % L); fresh = true; }
       let want = w.home + Math.sin(t * w.sw + w.k * 40) * w.sway, near = false;
+      if (w.dodge) want = w.back ? want + w.dodge : clamp(want + w.dodge, -EDGE - 0.1, EDGE + 0.1);
       for (const a of avoid) {
         const dz = (w.z - a[1]) * -w.dir, g = a[2]; // dz > 0: the actor is ahead
         const lead = g + (play ? 2.6 : 1.4), tail = g * 0.6 + (play ? 1.2 : 0.6), reach = dz > 0 ? lead : tail, ad = Math.abs(dz);
@@ -261,7 +319,13 @@ function flowFill(C, lanes, spots, o) {
       const dir = r() < (L.dir ?? 0.5) ? 1 : -1;
       // keep to one side by direction, loosely
       const lat = clamp((dir * 0.35 + r.range(-0.8, 0.8)) * L.w / 2, -L.w / 2, L.w / 2);
-      W.push({ L, len, ux, uz, s: (i + r() * 0.8) / L.n * len, lat, home: lat, dir, v: r.range(0.95, 1.45) * (L.pace || 1), k: r(), y: L.a[1], x: 0, z: 0, yaw: Math.atan2(ux * dir, uz * dir), side: 0 });
+      const w = { L, len, ux, uz, s: (i + r() * 0.8) / L.n * len, lat, home: lat, dir, v: r.range(0.95, 1.45) * (L.pace || 1), k: r(), y: L.a[1], x: 0, z: 0, yaw: Math.atan2(ux * dir, uz * dir), side: 0, dodge: 0, pace: 1 };
+      const m = W[W.length - 1];
+      if (L.pairs && m?.L === L && !m.mate && r() < L.pairs) {
+        Object.assign(w, { dir: m.dir, v: m.v, s: clamp(m.s - 0.1 * m.dir, 0, len), yaw: m.yaw, mate: m, follows: true });
+        w.lat = w.home = m.home + (m.home > 0 ? -0.62 : 0.62); m.mate = w;
+      }
+      W.push(w);
     }
   }
   const spot = (A, pad = 0.45) => { for (let i = 0; i < 30; i++) { const x = r.range(A.box[0], A.box[2]), z = r.range(A.box[1], A.box[3]); if (F0.free(x, z, pad)) return [x, z]; } return [(A.box[0] + A.box[2]) / 2, (A.box[1] + A.box[3]) / 2]; };
@@ -274,13 +338,13 @@ function flowFill(C, lanes, spots, o) {
     const w = { A, x, z, y: A.y, v: r.range(0.9, 1.4), k: r(), vx: 0, vz: 0, wait: 0, yaw: 0, stuck: 0 };
     goal(w); w.yaw = Math.atan2(w.gx - x, w.gz - z); w.vx = Math.sin(w.yaw) * w.v; w.vz = Math.cos(w.yaw) * w.v; W.push(w);
   }
+  W.forEach((w, i) => { if (w.follows) { const a = C.people[i], b = C.people[i - 1]; a.mate = b; b.mate = a; a.talks = w.k < 0.5; b.talks = !a.talks; } });
   const at = w => { w.x = w.L.a[0] + w.ux * w.s - w.uz * w.lat; w.z = w.L.a[2] + w.uz * w.s + w.ux * w.lat; };
   for (const w of W) if (w.L) at(w);
   let of = null, lastClear = null, cuts = -1, alarm = 0;
   const avoid = [];
   const setClip = (i, w, clip) => { if (w.now !== clip) { w.now = clip; C.anim(i, clip, { vary: clip === 'idle' }); } };
-  const cells = new Map(), ck = (x, z) => (Math.floor(x) + 500) * 1000 + Math.floor(z) + 500;
-  const roamers = W.filter(w => w.A);
+  const N = new Near();
 
   function roam(i, w, dt, snap, clear) {
     const sp = w.v * (1 + alarm * 1.9);
@@ -289,13 +353,14 @@ function flowFill(C, lanes, spots, o) {
     if (alarm > 0.2) w.wait = 0;
     let want = w.wait > 0 ? 0 : sp; if (w.wait > 0) w.wait -= dt;
     let sx = dx * want, sz = dz * want;
-    const cx = Math.floor(w.x), cz = Math.floor(w.z);
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
-      const l = cells.get((cx + a + 500) * 1000 + cz + b + 500); if (!l) continue;
-      for (const q of l) {
-        if (q === w) continue; const ox = w.x - q.x, oz = w.z - q.z, m = Math.hypot(ox, oz) || 0.01; if (m > 1.0) continue;
-        const f = (1 - m) * 2.2; sx += ox / m * f; sz += oz / m * f;
-      }
+    const nb = N.at(w.x, w.z, 1.5);
+    for (let j = 0; j < nb.length; j++) {
+      const q = nb[j]; if (q.who === w) continue;
+      const ox = w.x - q.x, oz = w.z - q.z, m = Math.hypot(ox, oz) || 0.01; if (m > 1.5) continue;
+      if (m < 1.0) { const f = (1 - m) * 2.6; sx += ox / m * f; sz += oz / m * f; }
+      // step around whoever is ahead
+      const ahead = -(ox * dx + oz * dz);
+      if (ahead > 0 && want > 0) { const sd = -ox * dz + oz * dx; if (Math.abs(sd) < 0.6) { const f = (1 - ahead / 1.5) * 1.6 * (sd >= 0 ? 1 : -1); sx += dz * f; sz -= dx * f; } }
     }
     for (const a of avoid) {
       const ox = w.x - a[0], oz = w.z - a[1]; if (Math.abs(ox) > 4 || Math.abs(oz) > 4) continue;
@@ -309,6 +374,14 @@ function flowFill(C, lanes, spots, o) {
     const e = ease(alarm > 0.5 ? 5 : 3.5, dt);
     w.vx += (sx - w.vx) * e; w.vz += (sz - w.vz) * e;
     if (dt > 0 && !F0.move(w, w.vx * dt, w.vz * dt)) w.stuck += dt; else w.stuck = Math.max(0, w.stuck - dt * 0.5);
+    // bodies do not overlap
+    for (let j = 0; j < nb.length; j++) {
+      const q = nb[j]; if (q.who === w) continue;
+      const ox = w.x - q.x, oz = w.z - q.z; if (Math.abs(ox) > 0.5 || Math.abs(oz) > 0.5) continue;
+      const m = Math.hypot(ox, oz); if (m >= 0.5) continue;
+      const d = (0.5 - m) * (q.who.A ? 0.5 : 1) * (snap ? 1 : Math.min(1, dt * 12)), ux = m > 1e-3 ? ox / m : Math.cos(w.k * 6), uz = m > 1e-3 ? oz / m : Math.sin(w.k * 6);
+      F0.move(w, ux * d, uz * d, 0.2);
+    }
     for (const a of avoid) {
       if (a[2] < 0.8) continue; const ox = w.x - a[0], oz = w.z - a[1], m = Math.hypot(ox, oz) || 0.01, R = Math.min(0.8, a[2]);
       if (m < R) F0.move(w, ox / m * (R - m), oz / m * (R - m), 0.15);
@@ -333,7 +406,8 @@ function flowFill(C, lanes, spots, o) {
       alarm = lvl;
       avoid.length = 0;
       for (const a of g.actors.values()) if (a.visible && a.pos) avoid.push([a.pos[0], a.pos[2], a === g.player ? o.gap : a.data?.ped || a.data?.extra ? 0.6 : o.other ?? 1.3]);
-      if (roamers.length) { cells.clear(); for (const w of W) { if (w.out) continue; const kk = ck(w.x, w.z), l = cells.get(kk); if (l) l.push(w); else cells.set(kk, [w]); } }
+      N.clear(); if (o.hosts) N.hosts(o.hosts);
+      for (const w of W) { if (w.out) continue; if (w.L) { const v = w.v * w.pace * (1 + alarm * 1.9) * w.dir; N.put(w.x, w.z, w.ux * v, w.uz * v, w); } else N.put(w.x, w.z, w.vx || 0, w.vz || 0, w); }
       for (let i = 0; i < W.length; i++) {
         const w = W[i], p = C.people[i];
         let on = true;
@@ -365,6 +439,16 @@ function flowFill(C, lanes, spots, o) {
             want += (clamp(cl + w.side * (g2 + w.k * 0.25), -lim, lim) - want) * s;
           }
           if (!near) w.side = 0;
+          const top = w.v * (1 + alarm * 1.9);
+          if (snap || p.jump) { w.dodge = 0; w.pace = 1; }
+          else if (dt > 0 && !w.out) {
+            const J = jostle(N, w, w.x, w.z, w.ux * w.dir, w.uz * w.dir, top, w.mate);
+            w.dodge = clamp(w.dodge + (J.side * 1.8 + J.push * 6) * w.dir * dt, -0.8, 0.8) * (1 - ease(0.4, dt));
+            w.pace += (J.pace - w.pace) * ease(J.pace < w.pace ? 6 : 2, dt);
+            if (w.follows && w.mate.dir === w.dir && Math.abs(w.mate.s - w.s) < 2) w.pace = clamp(w.mate.pace + ((w.mate.s - w.s) * w.dir - 0.1) * 0.5, 0.3, 1.3);
+          }
+          if (Math.abs(w.home + w.dodge) > lim) w.dodge = clamp(w.home + w.dodge, -lim, lim) - w.home;
+          want = near ? want + w.dodge * 0.3 : clamp(want + w.dodge, -lim, lim);
           const m = snap ? 9 : (2.2 + alarm * 2) * dt; w.lat += clamp(want - w.lat, -m, m);
           // nobody walks through the cast
           for (const a of avoid) {
@@ -373,7 +457,7 @@ function flowFill(C, lanes, spots, o) {
             const al = dx * w.ux + dz * w.uz, sd = -dx * w.uz + dz * w.ux, R = 0.75;
             if (Math.abs(al) < R) { const need = Math.sqrt(R * R - al * al); if (Math.abs(sd) < need) w.lat = clamp(w.lat - sd + (w.side || (sd >= 0 ? 1 : -1)) * need, -lim - 0.15, lim + 0.15); }
           }
-          const sp = w.v * (1 + alarm * 1.9);
+          const sp = top * w.pace;
           w.s += sp * w.dir * dt;
           // turn back at the edge of a clearing
           if (clear && !w.out && !snap && inZone(clear, L.a[0] + w.ux * (w.s + w.dir * 0.6), L.a[2] + w.uz * (w.s + w.dir * 0.6), 0.4) && ((clear[0] - w.x) * w.ux + (clear[1] - w.z) * w.uz) * w.dir > 0) w.dir = -w.dir;
@@ -405,7 +489,7 @@ function flowFill(C, lanes, spots, o) {
   };
 }
 
-function market(ctx, host, make, k) {
+function market(ctx, host, make, k, hosts = [host]) {
   const Y = 0.12, r = rng(58), spots = [], cols = ctx.def?.colliders || [];
   const floor = floorMap(ctx.def, 3, -96, 17, -26);
   const taken = host.people.filter(p => p.placed && p.y > -400).map(p => [p.x, p.z]);
@@ -445,14 +529,14 @@ function market(ctx, host, make, k) {
       for (let i = 0; i < m; i++) { const a = a0 + i / m * TAU; put(gx + Math.sin(a) * 0.5, gz + Math.cos(a) * 0.5, a + PI, i ? (r() < 0.3 ? 'laugh' : 'listen') : 'talk'); }
     }
   });
-  const lanes = [{ a: [6.75, Y, -28], b: [6.75, Y, -94], w: 1.4, lim: 1.0, n: N(62) }, { a: [13.25, Y, -28], b: [13.25, Y, -93], w: 1.4, lim: 1.0, n: N(62) }];
+  const lanes = [{ a: [6.75, Y, -28], b: [6.75, Y, -94], w: 1.4, lim: 1.0, n: N(62), pairs: 0.12 }, { a: [13.25, Y, -28], b: [13.25, Y, -93], w: 1.4, lim: 1.0, n: N(62), pairs: 0.12 }];
   const areas = [{ box: open[0], y: Y, n: N(40) }, { box: open[1], y: Y, n: N(12) }, { box: open[2], y: Y, n: N(50) }];
   const n = spots.length + [...lanes, ...areas].reduce((s, l) => s + l.n, 0);
   const C = make(n, { kind: 'market', seed: 58, shadow: host.shadow, lens: 0.8, light: host.o.light });
-  return flowFill(C, lanes, spots, { seed: 9, gap: 1.05, other: 1.1, lead: 1.8, lens: 0.85, floor, areas });
+  return flowFill(C, lanes, spots, { seed: 9, gap: 1.05, other: 1.1, lead: 1.8, lens: 0.85, floor, areas, hosts });
 }
 
-function avenue(ctx, host, make, k) {
+function avenue(ctx, host, make, k, hosts = [host]) {
   const Y = 0.12, N = v => Math.round(v * k);
   const lanes = [
     { a: [-70, Y, 9.6], b: [60, Y, 9.6], w: 2.6, lim: 1.7, n: N(70), wrap: true }, { a: [-70, Y, -9.8], b: [60, Y, -9.8], w: 2.6, lim: 1.6, n: N(70), wrap: true },
@@ -460,7 +544,8 @@ function avenue(ctx, host, make, k) {
   ];
   const n = lanes.reduce((s, l) => s + l.n, 0);
   const C = make(n, { kind: 'city', seed: 81, shadow: host.shadow, lens: 1.0 });
-  return flowFill(C, lanes, [], { seed: 12, gap: 1.7 });
+  for (const l of lanes) l.pairs = 0.2;
+  return flowFill(C, lanes, [], { seed: 12, gap: 1.7, hosts });
 }
 
 // ------------------------------------------------------------------ club
@@ -521,7 +606,7 @@ function club(ctx, host, make, k) {
 export function fill(ctx, hosts, make, k) {
   if (!(k > 0) || !hosts.length) return [];
   const id = ctx.def?.id, out = [];
-  const add = (host, fn) => { if (!host) return; const f = fn(ctx, host, make, k); if (f) { host.object.add(f.C.object); f.C.filler = true; out.push(f); } };
+  const add = (host, fn) => { if (!host) return; const f = fn(ctx, host, make, k, hosts); if (f) { host.object.add(f.C.object); f.C.filler = true; if (id !== 'awk-club') f.C.o.space ??= true; out.push(f); } };
   if (id === 'tr-street') add(hosts.find(h => h.compat?.cast || h.o.fill), street);
   else if (id === 'fin-street') { add(hosts.find(h => h.kind === 'market'), market); add(hosts.find(h => h.kind === 'city'), avenue); }
   else if (id === 'awk-club') add(hosts.find(h => h.kind === 'club'), club);
