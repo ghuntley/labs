@@ -754,9 +754,10 @@ export class View {
   checkFollow(dt) {
     const g = this.g, p = g.p;
     if (this.followSeen < 0) return;
-    if (this.following == null || g.mode !== 'play' || this.camHook || this.returning > 0 || this.pitch < 0 || this.pitch > 0.5 || this.follow.d < 1.2) { this.lost = 0; return; }
+    if (this.following == null || g.mode !== 'play' || this.camHook) { this.lost = 0; return; }
     const q = this.project(p.x, this.following - 0.3, p.z);
     if (!q.behind && q.x > -0.05 && q.x < 1.05 && q.y > -0.05 && q.y < 1.05) { this.lost = 0; this.followSeen = 1; }
+    else if (this.returning > 0 || this.pitch < 0 || this.pitch > 0.5 || this.follow.d < 1.2) this.lost = 0;
     else if ((this.lost = (this.lost || 0) + dt) > 1) this.followSeen = -1;
   }
   place(cam, fov, dt) {

@@ -27,3 +27,4 @@ export const raid_course_is_drawn_with_wingmen = eventually(() => ui.current.wor
 export const story_sets_are_drawn_with_their_cast = eventually(() => ui.current.ch === 6 && !!ui.current.world && !ui.current.world.startsWith('run:') && ui.current.cast >= 2).within(110, 'seconds');
 export const conversations_are_framed = eventually(() => ui.current.shot === 1).within(110, 'seconds');
 export const walking_is_followed = eventually(() => ui.current.follow === 1).within(110, 'seconds');
+export const objectives_get_marked = eventually(() => ui.current.cues === 1).within(110, 'seconds');
