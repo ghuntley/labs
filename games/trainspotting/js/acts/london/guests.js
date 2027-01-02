@@ -105,7 +105,7 @@ const dash = scene({
   *run(g) {
     street(g, { n: 2, speed: 6, z0: -62, z1: -8 });
     for (const [m, x, z, r] of [['cab', -4.8, 30, N], ['redbus', -1.6, 48, N], ['hatch', 1.6, 22, S], ['saloon2', 4.8, 60, S]]) g.prop(m, [x, z, r], { solid: [m === 'redbus' ? 1.2 : 0.9, m === 'redbus' ? 4.2 : 2.2, 1.5] });
-    g.over('dash');
+    g.over('dash'); g.grade({ rush: 0.3 }, 2);
     yield g.play('dash', { goal: 'Grab the beers and reach the bookies before the off', via: [[-9.6, 34.7], [-7.5, 0], [7.5, 0]], to: 'bookies', crowd: 20, speed: 5.6, models: FOLK, barks: 'dashBark', meter: 'To the off', soft: true,
       onLeg: i => { if (i === 1) { g.sfx('till'); g.sfx('clink'); g.toast('Four cans. Now the bookies.', 'good'); } } });
     yield out(g, 0.3);
@@ -188,7 +188,7 @@ const won = scene({
   me: ['renton', [0.2, -0.6, -2.4], 'idle', { hold: 's_notes' }], cast: { begbie: ['begbie_vest', [-0.3, -1.8, 0.5], 'cheer'] },
   *run(g) {
     const me = g.me, beg = g.who('begbie');
-    g.burst('notes', beg, 24, 1, 1.8);
+    g.burst('notes', [beg.x - 0.3, 1.5, beg.z - 0.3], 14, 0.6);
     yield cover(g, 'won', { '*': angle(g, beg, 0.3, 1.8, -0.2, 45) });
     yield cover(g, 'wonVo', { '*': wideRoom });
     yield out(g, 0.4);
@@ -338,7 +338,7 @@ const ambush = scene({
     yield g.play('sneak', { goal: 'Clear your gear before the boss sees it', verb: 'Grab', exit: 'hide', exitGoal: 'Hide in the box room', take: 0.8, lures: 1, unit: 'hidden',
       cam: fnCam(() => ({ pos: [me.x * 0.5, 2.5, Math.min(4.0, me.z + 3.2)], at: [me.x * 0.7, 0.5, me.z - 1.2], fov: 72 }), { yaw: N }),
       guards: [{ id: 'boss', route: [[1.4, 3.2], [0.9, 1.0], [-0.6, 1.6], [-1.2, 3.0]], sight: 5, speed: 0.9 }],
-      items: [{ at: [1.7, 1.6], dy: 0.43, prop: 's_fourpack', label: 'The cans', sfx: 'clink' }, { at: [0, -0.7], dy: 0.8, prop: 'holdall', label: 'The holdall', sfx: 'zip' }, { at: [0.05, -2.6], dy: 0.75, prop: 's_fryup', label: 'The dirty plates', sfx: 'clink' }, { at: [-1.0, 3.9], dy: 0.75, prop: 's_fags', label: "Franco's fags" }] });
+      items: [{ at: [1.7, 1.6], dy: 0.43, prop: 's_fourpack', label: 'The cans', sfx: 'clink' }, { at: [0, -0.7], dy: 0.8, prop: 'holdall', label: 'The holdall', sfx: 'zip' }, { at: [0.05, -2.6], dy: 0.75, prop: 's_fryup', label: 'The dirty plates', sfx: 'clink' }, { at: [-1.0, 3.9], dy: 0.75, prop: 's_fags', label: "Franco's smokes" }] });
     g.hush();
     yield g.cut(() => { arrange(g, { sickboy: [[-1.9, -1.8, S], 'sneakIdle'], begbie: [[1.9, -1.8, S], 'angry'], boss: [[0.2, 0.6, S], 'proud'], c1: [[-1.6, 2.6, 2.4], 'look'], c2: [[1.4, 2.8, -2.6], 'arms'] }); }, 0.25);
     g.cam(cam([0.4, 1.6, 3.8], [0.2, 1.4, 0], 62));

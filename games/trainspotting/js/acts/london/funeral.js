@@ -9,7 +9,7 @@ const north = scene({
   id: 'north', title: 'Heading north', place: 'The road north', set: 'coach', look: 'overcast', inside: 'dim', ins: { bakeI: 1.6, exp: 1.2 }, amb: 'coach', music: 'elegy', grade: { drain: 0.4 },
   me: ['renton_funeral', [-1.02, 0.25, N], 'sit'],
   *run(g) {
-    passing(g, { speed: 24, night: false, kind: 'motorway', left: -8, right: 12, ground: -1.3, sweep: 0.5, glass: 0.1, cabin: [1.32, 1.35, 12] });
+    passing(g, { speed: 24, night: false, kind: 'motorway', ground: -1.27, left: -9, sweep: 0.5, glass: 0.15, mist: 5, cabin: [1.32, 1.35, 12] });
     g.cam(cam([-0.2, 1.4, -0.55], [-1.05, 1.25, 0.35], 50, { to: [-0.3, 1.38, -0.45], dur: 7, dof: 0.5 }));
     yield 1.2; yield g.say('open', { cam: false }); yield 1; yield out(g, 0.8);
   },

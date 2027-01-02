@@ -121,8 +121,7 @@ const coach = scene({
     yield cover(g, 'coach', { '*': cam([X - 2.5, 0.0, -30], [X, 0.6, 0], 32, { to: [X - 4.5, -0.3, -14], dur: 7, dof: 0 }) });
     yield g.cut(() => { road.on = false; road.h.remove(); lamps.remove(); fill.remove(); bus.remove(); }, 0.25);
 
-    passing(g, { speed: 26, night: true, kind: 'motorway', left: -8, right: 14, ground: -1.3, sweep: 1.4, glass: 0.2, cabin: [1.32, 1.35, 12] });
-    motorway(g, { cx: 0, lanes: [-1.8, 1.8, 5.4], oncoming: 12, cars: 3 });
+    passing(g, { speed: 26, night: true, kind: 'motorway', ground: -1.27, sweep: 1.4, glass: 0.2, cabin: [1.32, 1.35, 12] });
     g.light([0.1, 1.8, -0.5], '#ffb080', 0.4, 4); g.light([0.1, 1.7, 1.2], '#8090ff', 0.25, 4);
     const one = (p, dx, dz, fov = 42) => { const h = eyes(g, p); return cam([h[0] + dx, h[1] + 0.08, h[2] + dz], [h[0], h[1] - 0.08, h[2]], fov, { dof: 0.7, push: 0.06 }); };
     const aisle = cam([0.05, 1.6, -2.6], [0, 1.15, 0.3], 55, { push: 0.06 });
@@ -191,7 +190,7 @@ class Strut extends Cross {
     if (this.over) return;
     if (this.close > close && this.t - this.slow > 2.5) { this.slow = this.t; g.slowmo(K.strutSlowScale, K.strutSlowSec); g.toast('Close one', 'good'); g.sfx('perfect', 0.4); }
     if (this.hits > hits) g.over(`horn.${this.said++ % 2}`, { now: true });
-    this.st.k = damp(this.st.k, this.hop > 0 ? 1 : 0, this.hop > 0 ? 12 : 3, dt);
+    this.st.k = damp(this.st.k, this.hop > 0 ? 1 : 0, this.hop > 0 ? 12 : 3, dt); g.grade({ rush: this.st.k * 0.6 }, 10);
     if ((this.chat -= dt) <= 0) { this.chat = K.strutChatEverySec; this.bark(this.o.chat); }
     const ry = Math.atan2(this.fx, this.fz); if (this.me.b.speed < 0.3) this.me.b.ry = ry;
     for (const f of this.group) if (f.p.b.speed < 0.3) f.p.b.ry = ry;
@@ -478,16 +477,16 @@ const moment = scene({
     nets(g, NETS, 2.2); door(g, false);
     for (const p of four) p.face([c[0], c[2]], true);
     g.cam(cam([-2.4, 1.7, 2.8], c, 55)); yield 0.8;
-    g.music('spree'); g.intensity = 1; g.sfx('cheer'); g.burst('notes', c, 30, 1.2);
+    g.music('spree'); g.intensity = 1; g.sfx('cheer'); g.burst('notes', [c[0], 1.0, c[2]], 16, 0.6);
     const st = { warm: 0.25, k: 0 }; rush(g, st);
     const G = group(g, GANG, { wide: TOP, cams: { spud: cam([0.5, 1.5, 0.4], [-0.5, 1.55, 1.1], 50), begbie: cam([0.5, 1.55, 0.6], [0.8, 1.6, -0.6], 50), sickboy: cam([0.5, 1.5, 0.1], [-0.6, 1.55, -0.2], 50) } });
-    yield G.say('cheer', {}, { 0: () => { spud.pose('cheer'); me.pose('cheer2'); }, 1: () => { beg.pose('cheer2'); me.place([1.5, 0.9, -2.4], 'cheer2'); g.burst('notes', c, 20); }, 2: () => { sb.pose('cheer'); g.sfx('laugh'); } });
+    yield G.say('cheer', {}, { 0: () => { spud.pose('cheer'); me.pose('cheer2'); }, 1: () => { beg.pose('cheer2'); me.place([1.5, 0.9, -2.4], 'cheer2'); g.burst('notes', [c[0], 0.9, c[2]], 10, 0.5); }, 2: () => { sb.pose('cheer'); g.sfx('laugh'); } });
     g.beat = 'moment';
     g.cam(orbit(g, c, 2.7, 0.9, -1.2, 0.3, 58));
     // the celebration plays out by itself and earns nothing
     for (const p of four) p.pose(p === me || p === beg ? 'cheer2' : 'cheer');
     g.sfx('cheer', 0.7); yield g.tween(2.4, u => { st.warm = 0.25 + u * 0.25; });
-    g.burst('notes', c, 30, 1.2); g.sfx('cheer');
+    g.burst('notes', c, 24, 0.9); g.sfx('cheer');
     g.cam(TOP); yield 0.5;
     yield g.freeze('FRIENDS', 'For one moment', { say: 'moment' });
     g.music('numb'); g.intensity = 0.3;

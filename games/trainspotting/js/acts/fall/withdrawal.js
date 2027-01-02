@@ -94,7 +94,7 @@ function bedroom(g, { duvet = true, open = 0 } = {}) {
 
 // ------------------------------------------------------------ locked in
 const room = scene({
-  id: 'room', title: 'Three bolts', ...ROOM, look: 'overcast', inside: 'dim', amb: 'room', music: 'numb', grade: { drain: 0.25 },
+  id: 'room', title: 'Three bolts', ...ROOM, look: 'overcast', inside: 'dim', ins: { stretch: { dir: [0, 1], from: 0, reach: 4 } }, amb: 'room', music: 'numb', grade: { drain: 0.25 },
   me: ['renton_bed', [0.3, 0.6, S], 'idle'], cast: { mum: ['mum', 'hall', 'idle', { hidden: true }], dad: ['dad', 'hall2', 'arms', { hidden: true }] },
   *run(g) {
     const R = bedroom(g, { open: 1 }), me = g.me, mum = g.who('mum'), dad = g.who('dad');
@@ -149,8 +149,10 @@ const room = scene({
     yield g.cut(() => { me.dy = 0; me.fixed = false; me.place('door', 'angry'); R.duvet.z = R.bed.z; g.cam(cam([-0.5, 1.5, 0.8], [0.5, 1.5, 2.3], 45)); }, 0.2);
     yield g.play('tug', { goal: 'Hammer on the door', verb: 'Hammer', sec: 3, sfx: 'knock', soft: true, quiet: true, weight: 0.5, cam: g.camState, onFill: v => { if (Math.floor(v * 6) !== R.k) { R.k = Math.floor(v * 6); g.sfx('knock'); me.act('knock', 0.4); g.shake(0.15); } } });
     g.cam(cam([-0.5, 1.5, 0.8], [0.5, 1.5, 2.3], 45)); yield g.say('shut', { cam: false });
-    g.sfx('whoosh', 1, 0.4); g.grade({ warp: 0.8, fever: 0.5 }, 2);
-    g.cam(cam([-0.2, 1.3, -1.5], [0.5, 1.3, 2.5], 40, { to: [-0.6, 1.2, -2.2], fovTo: 95, dur: 3 }));
+    g.sfx('whoosh', 1, 0.4); g.grade({ warp: 0.35, fever: 0.5, stretch: 1 }, 0.9);
+    // the door runs away from him down a lengthening room
+    me.place([0.75, -0.1, S - 0.1], 'nervous');
+    g.cam(cam([-0.3, 1.55, -2.1], [0.4, 1.25, 2.5], 64, { to: [-0.2, 1.5, -1.9], fovTo: 56, dur: 4 }));
     yield g.say('stretch', { cam: false });
     yield out(g, 0.4);
   },
@@ -271,14 +273,14 @@ function studio(g) {
   st.cams = { host: cycle(C.host, C.close, C.wide), mum: C.mum, dad: C.dad, ask: pair, '*': C.wide };
   st.pick = (i, c) => {
     const good = c.v > 0; st.flash = 1; st.col = good ? [1, 0.8, 0.2] : [1, 0.1, 0.1];
-    if (good) { st.score += 10; g.sfx('ding'); g.sfx('applause', 0.7); g.burst('confetti', [-3.6, 2.6, -2.4], 40, 1.5); g.who('hostess')?.act('yes'); } else { g.sfx('buzzerwrong'); g.sfx('groan', 0.6); g.shake(0.25); }
+    if (good) { st.score += 10; g.sfx('ding'); g.sfx('applause', 0.7); g.burst('confetti', [-3.6, 2.2, -2.4], 30, 1.0); g.who('hostess')?.act('yes'); } else { g.sfx('buzzerwrong'); g.sfx('groan', 0.6); g.shake(0.25); }
     st.text = good ? 'CORRECT!' : 'WRONG!';
   };
   st.round = (id, i) => { const r = round(g, id, [0.3, -0.15, -0.15]); for (const o of r.opts) if (!o.reply) o.reply = `wrong.${(i + (o.say.endsWith('c') ? 1 : 0)) % 2}`; return r; };
   for (let i = 0; i < Math.round(10 * (g.crowdK ?? 1)); i++) g.add('aud' + i, ['man', 'woman', 'oldman', 'woman2', 'man3', 'oldwoman'][i % 6], 'a' + i, { anim: 'sit', extra: true, fixed: true });
   return st;
 }
-const STUDIO = { set: 'studio', place: 'Live on air', look: 'night', inside: 'club', ins: { bake: [1, 0.85, 1.1], bakeI: 1.3, lampI: 1.2, lamp: [1, 0.75, 0.95], amb: 0.2, exp: 1.15 }, amb: 'crowd', music: 'gameshow', lookMod: { sat: 1.25 },
+const STUDIO = { set: 'studio', place: 'Live on air', look: 'night', inside: 'club', ins: { bake: [1, 0.85, 1.1], bakeI: 1.3, lampI: 1.2, lamp: [1, 0.75, 0.95], amb: 0.2, exp: 1.15 }, amb: 'crowd', music: 'gameshow', lookMod: { sat: 1.25 }, grade: { vhs: 0.35 },
   me: ['renton_bed', 'booth', 'sit', { fixed: true }],
   cast: { host: ['host', 'host', 'proud', { hold: 's_mic', fixed: true }], mum: ['mum', 'mum', 'idle', { fixed: true }], dad: ['dad', 'dad', 'idle', { fixed: true }], hostess: ['hostess', 'hostess', 'idle', { fixed: true }] } };
 
@@ -308,13 +310,13 @@ const ghosts = scene({
     // Spud perched on top of a door that stands on its own
     const door = g.prop('s_door', [-0.41, 0, -0.5, 0]);
     spud.place({ x: 0, y: 1.56, z: -0.5, ry: 0.15 }, 'sit');
-    const ch = g.prop('s_chains', [0.05, 0, -0.35, 0.3]); const ch2 = g.prop('s_chains', [0.05, 0.62, -0.35, 0.3]); g.sfx('chain');
+    g.sfx('chain');
     const onS = cam([0.7, 2.5, 1.4], [0, 2.65, -0.5], 42, { dof: 0.6, push: 0.08 });
     g.beat = 'spud';
     yield cover(g, 'spud', { 0: cam([0.8, 1.0, 2.6], [0, 1.9, -0.5], 55), 1: onS });
     g.cam(onMe); yield ask(g, '', ['spudA', 'spudB'], { cam: false, onPick: () => { g.cam(onS); g.sfx('chain', 0.6); } });
     yield out(g, 0.8);
-    spud.hide(); ch.remove(); ch2.remove(); door.remove();
+    spud.hide(); door.remove();
 
     // the empty cot. Nothing is in it and nothing moves but the mobile.
     g.music('grief'); g.amb('quiet'); g.grade({ fever: 0, warp: 0, drain: 0.7 }, 0); st.speed = 0; st.z = -1.6; st.bare = true;
