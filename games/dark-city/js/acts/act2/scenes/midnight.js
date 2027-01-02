@@ -7,6 +7,24 @@ const LESSER = Array.from({ length: 9 }, (_, i) => 'm' + i);
 const riders = [['d1', 'man2', 'cabA', [0.4, 0.11, 0.1]], ['d2', 'cop2', 'carB', [0.4, 0.12, 0.1]], ['d3', 'woman3', 'bus', [0.6, 0.62, 1.8]], ['d5', 'father', 'bus', [0.6, 0.62, 3.8]]];
 
 export default {
+  'midnight/supper': sc => ({
+    ...sc, opts: { poor: true },
+    cast: Object.fromEntries(Object.entries(sc.cast).map(([k, [m, at, o]]) => [k, [m, at, { ...o, pose: k === 'jeremy' || k === 'sylvia' ? 'sit' : 'sitTable' }]])),
+    beats: [
+      { ...sc.beats[0], points: [{ ...sc.beats[0].points[0], cam: 'main', cmds: [
+        cam(shot([0, 1.4, 3.15], [0, 1.15, -1], { to: [0, 1.35, 2.6], dur: 6, fov: 46, ap: 0.2 })), 1.6,
+        talk('goodwins', {
+          1: [shot([1.6, 1.35, 0.95], [-1.0, 1.15, 0], { to: [1.45, 1.33, 0.88], dur: 6, fov: 30, ap: 0.7 }), act('jeremy', 'shake')],
+          2: [shot([-1.6, 1.35, 0.95], [1.0, 1.1, 0], { to: [-1.45, 1.33, 0.88], dur: 5, fov: 30, ap: 0.7 }), act('sylvia', 'shrug')],
+          3: [shot([0.55, 1.25, 1.25], [-1.0, 1.15, 0], { to: [0.4, 1.25, 1.12], dur: 5, fov: 34, ap: 0.7 }), act('jeremy', 'nod')],
+          4: [shot([0, 1.35, 2.9], [0, 1.15, -1], { fov: 46, ap: 0.2 }), act('sylvia', 'sigh')],
+        })] }] },
+      cut(cam(shot([0.25, 1.95, -1.5], [0, 2.05, -2.45], { to: [0.12, 2.0, -1.85], dur: 3, fov: 32, ap: 0.6 })), sfx('clockTick'), 0.7, sfx('clockChime'), 1.6,
+        cam(shot([0, 1.35, 2.9], [0, 1.15, -1], { to: [0, 1.4, 3.15], dur: 4, fov: 46, ap: 0.2 })), 0.5,
+        sfx('clockStop'), sleep('*'), { freeze: true }, amb('frozen'), music('silence'), 2.6),
+    ],
+  }),
+
   'midnight/city': sc => {
     const B = sc.beats;
     const out = beats(sc, {

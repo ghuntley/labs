@@ -14,8 +14,7 @@ export const T = {
   // midnight
   churnEverySec: 0.9,
   // the Goodwins' house
-  transformSec: 9,             // length of the whole change from poor to rich
-  panelStaggerSec: 0.08,
+  transformSec: 16,             // length of the whole change from poor to rich
   // the works
   beltMps: 0.35,
   pressEverySec: 2.4,

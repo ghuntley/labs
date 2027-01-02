@@ -173,6 +173,12 @@ export const items = (b, map) => { const k = b.points ? 'points' : 'items'; retu
 // Only when played, never when skipped.
 export const live = fn => g => { if (!g.fast) fn(g); };
 export const later = (s, ...c) => ({ side: [s, ...c.flat()] });
+// Cuts away partway through a line, unless the line has already been hurried past.
+export const after = (s, ...c) => g => {
+  if (g.fast) { g.runNow(c.flat()); return; }
+  let t = 0, mine;
+  g.tweens.push(dt => { if (mine === undefined) mine = g.cam.talk; t += dt; if (g.cam.talk !== mine) { g.runNow(c.flat()); return true; } if (t < s) return false; g.runSide(c.flat()); return true; });
+};
 // Turns someone at once, for use on a cut.
 export const turn = (who, to) => g => { const a = g.actor(who); a.yaw = typeof to === 'number' ? to : yawTo(a.p, g.pos(to)); a.faceTo = null; };
 export const mood = (who, m) => ({ mood: [who, m] });

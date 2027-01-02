@@ -36,7 +36,7 @@ try {
         const r = await p.evaluate(async ([view, frames]) => {
           const A = window.__TRAILER__, g = A.game, S = A.stage.act2;
           let v = view, label = view;
-          const m = /^([\w-]+)=(.*)$/s.exec(v); if (m) { label = m[1]; v = m[2]; }
+          const m = /^([\w.-]+)=(.*)$/s.exec(v); if (m) { label = m[1]; v = m[2]; }
           const adv = secs => { for (let i = 0; i < secs * 10; i++) { A.skip(0.1); if (i % 3 === 0) { A.stage.time += 0.3; A.stage.syncThings(0.3); for (const hk of A.stage.hooks) hk.update?.(0.3, A.stage.time); } } };
           if (v[0] === '>') { const res = await (new Function('A', 'g', 'S', `return (async () => { ${v.slice(1)} })()`))(A, g, S); return { log: res === undefined ? '' : JSON.stringify(res) }; }
           if (v[0] === '+') { adv(+v.slice(1)); v = '-'; }
