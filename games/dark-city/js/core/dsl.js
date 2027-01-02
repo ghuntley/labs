@@ -46,6 +46,7 @@ export const hide = id => ({ hide: id });
 export const cam = (c, o) => ({ cam: c, ...o });
 export const on = (who, kind = 'mid', o) => ({ cam: { on: who, kind, ...(o || {}) } });
 export const set = (id, v, dur = 0.6, o) => ({ set: [id, v], dur, ...o });
+export const ease = (id, v, dur = 0.6) => ({ set: [id, v], dur, bg: true }); // without waiting
 export const shift = (id, to, dur = 1, o) => ({ shift: [id, to], dur, ...o });
 export const city = (id, to, dur = 4, o) => ({ city: [id, to], dur, ...o });
 export const sfx = (id, at, vol) => ({ sfx: id, at, vol });
@@ -72,8 +73,8 @@ export const grade = (g, dur) => ({ grade: g, dur });
 export const swap = (who, m) => ({ swap: [who, m] });
 export const ride = (who, th, seat, p) => ({ ride: [who, th, seat], pose: p });
 export const along = (id, path, o) => ({ along: [id, path], ...o });
-export const debris = (at, kind = 'brick', count = 16, size) => ({ debris: at, kind, count, size });
-export const shatter = (id, kind = 'glass') => ({ shatter: id, kind });
+export const debris = (at, kind = 'brick', count = 16, size, o) => ({ debris: at, kind, count, size, ...o });
+export const shatter = (id, kind = 'glass', o) => ({ shatter: id, kind, ...o });
 export const lift = (who, y, dur = 1.2, o) => ({ lift: [who, y], dur, ...o });
 export const glide = (who, to, dur = 1.5, o) => ({ glide: [who, to], dur, ...o });
 export const heard = { heard: true };

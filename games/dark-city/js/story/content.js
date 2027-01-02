@@ -17,7 +17,7 @@ export const story = {};
 export const images = { ...shared };
 for (const ch of [...a1, ...a2, ...a3, ...a4]) story[ch.id] = ch;
 export const baseSets = base;
-export const extra = new Set(); // names beyond vocab.js that an act vouches for
+export const extra = new Set(['guidebook', 'bucket', 'transform']); // names beyond vocab.js that an act vouches for
 for (const r of [r1, r2, r3, r4]) {
   for (const n of r.extra || []) extra.add(n);
   for (const [id, s] of Object.entries(r.sets || {})) sets[id] = typeof s === 'function' ? s(sets[id]) : s;
