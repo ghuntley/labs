@@ -30,3 +30,23 @@ def('isle', 60, G => { G.lathe('r#6a6458', 0, -5, 0, [[70, 0], [55, 15], [40, 30
 def('bedroll', 0.2, (G, d) => { G.box('c' + (d.color || '#7a6a50'), 0, 0, 0, 1.3, 0.12, 2.4, { b: 0.05 }); G.ball('c#d8ccb0', 0, 0.16, -0.9, 0.4, 0.1, 0.22, { seg: 8 }); });
 def('goopuddle', 0.05, G => G.lathe('g#9ab040', 0, 0, 0, [[1, 0], [0.95, 0.03], [0, 0.04]], { seg: 16 }));
 def('diploma', 0.5, G => { G.cyl('f#f0e4c8', 0, 0, 0, 0.05, 0.5, { seg: 8, bottom: true }); G.cyl('c#b02030', 0, 0.22, 0, 0.056, 0.06, { seg: 8 }); });
+
+// ---- baby shower and invasion
+def('carrier', 0.5, G => { G.lathe('c#e88aa8', 0, 0, 0, [[0, 0], [0.14, 0.02], [0.18, 0.15], [0.17, 0.3], [0.15, 0.3], [0.14, 0.1]], { seg: 12 }); G.ring('c#f8e0e8', 0, 0.3, 0, 0.17, 0.02, { seg: 12 }); });
+def('highchair', 1.3, G => { for (const i of [-1, 1]) for (const j of [-1, 1]) G.rod('w#8a5a34', [i * 0.3, 0, j * 0.3], [i * 0.2, 0.8, j * 0.2], 0.03); G.box('w#8a5a34', 0, 0.8, 0, 0.5, 0.06, 0.5); G.box('w#8a5a34', 0, 0.86, -0.23, 0.5, 0.5, 0.05); G.box('w#a87a50', 0, 1.0, 0.3, 0.6, 0.04, 0.3); for (const i of [-1, 1]) G.box('w#8a5a34', i * 0.23, 0.86, 0.05, 0.04, 0.16, 0.5); });
+def('beetle', 0.2, G => { G.ball('g#2a6a4a', 0, 0, 0, 0.08, 0.06, 0.12, { seg: 8 }); G.ball('g#1a1a1a', 0, 0, 0.12, 0.05, 0.05, 0.05, { seg: 6 }); for (const s of [-1, 1]) G.ball('g#d8e8f0', s * 0.12, 0.05, 0, 0.12, 0.01, 0.06, { seg: 6 }); });
+// A distant witch on a broom, for the swarm.
+export function witchBlob(G, i = 0) {
+  G.rod('w#6a4424', [0, 0, -1.3], [0, 0, 1.3], 0.05, { seg: 4 }); G.rot(0, 0, -1.1, -PI / 2, 0, 0, () => G.cone('c#a8884a', 0, 0, 0, 0.22, 0.01, { seg: 5 })); G.rot(0, 0, -1.9, PI / 2, 0, 0, () => G.cone('c#a8884a', 0, 0, 0, 0.25, 0.9, { seg: 6 }));
+  const c = ['c#2a2430', 'c#3a2a44', 'c#4a2020', 'c#24342a'][i % 4];
+  G.lathe(c, 0, -0.4, -0.1, [[0.45, 0], [0.3, 0.6], [0.2, 1.1], [0, 1.2]], { seg: 7 }); G.ball('k#8aa070', 0, 0.95, 0.05, 0.16, 0.18, 0.16, { seg: 6 });
+  G.cyl(c, 0, 1.05, 0.05, 0.38, 0.03, { seg: 8, bottom: true }); G.cone(c, 0, 1.07, 0.05, 0.18, 0.6, { seg: 7 });
+}
+def('swarm', 10, (G, d) => { const n = d.n || 30, r = d.r || 20; for (let i = 0; i < n; i++) { const a = i * 2.4, q = Math.sqrt((i + 0.5) / n) * r; G.at(Math.sin(a) * q, Math.sin(i * 1.7) * r * 0.25, Math.cos(a) * q * 0.7, 0, () => witchBlob(G, i), d.s || 1.3); } },
+  o => { let t = 0; o.userData.update = dt => { t += dt; for (const c of o.children) c.position.y = Math.sin(t * 1.5) * 0.8; }; });
+def('flywitch', 1.5, (G, d) => witchBlob(G, d.i || 0));
+def('ram', 2, G => { G.rod('b#5a4636', [0, 1.2, -4], [0, 1.2, 4], 0.6, { seg: 12 }); for (const s of [-1, 1]) { G.ball('g#f0e8c0', s * 0.25, 1.4, 4.0, 0.14, 0.14, 0.05, { seg: 8 }); G.ball('g#111111', s * 0.25, 1.4, 4.05, 0.06, 0.06, 0.03, { seg: 6 }); } G.ball('f#1a0e08', 0, 1.0, 4.0, 0.3, 0.1, 0.05, { seg: 8 }); for (let i = 0; i < 6; i++) G.rod('b#5a4636', [Math.sin(i) * 0.5, 1.2 + Math.cos(i) * 0.5, -3 + i], [Math.sin(i) * 1.1, 1.2 + Math.cos(i) * 1.1, -3.5 + i], 0.12, { r2: 0.04, seg: 5 }); });
+def('stall', 2.4, (G, d) => { A.table(G, 2.2, 1, 0.9, 'w#8a6038'); for (const i of [-1, 1]) for (const j of [-1, 1]) G.box('w#6a4a2a', i * 1.05, 0, j * 0.45, 0.08, 2.2, 0.08); for (let i = 0; i < 6; i++) G.box(i % 2 ? 'c#f0e8d8' : 'c' + (d.color || '#b03a3a'), -1 + i * 0.4, 2.2, 0, 0.4, 0.06, 1.5, { rx: 0.2, b: 0 }); for (let i = 0; i < 12; i++) G.ball('k' + ['#c82020', '#e8a020', '#70a030'][i % 3], -0.8 + (i % 6) * 0.32, 1.02, (i < 6 ? -0.2 : 0.2), 0.14, 0.13, 0.14, { seg: 7 }); });
+def('stamp', 0.1, G => G.box('f#d04040', 0, 0, 0, 0.12, 0.01, 0.14, { b: 0 }));
+def('wardrobe', 2.4, G => { G.box('w#6a4028', 0, 0.1, 0, 1.6, 2.2, 0.8, { b: 0.04 }); G.box('w#4a2a18', 0, 2.3, 0, 1.8, 0.15, 0.95); G.box('w#4a2a18', 0, 0, 0, 1.7, 0.12, 0.9); for (const s of [-1, 1]) { G.box('w#7a4c30', s * 0.38, 0.3, 0.41, 0.66, 1.8, 0.04); G.ball('m#d0a040', s * 0.1, 1.2, 0.46, 0.04); } });
+def('scent', 1, G => { for (let i = 0; i < 5; i++) G.ball('o#ffb080', Math.sin(i * 1.5) * 0.15, i * 0.22, 0, 0.12 - i * 0.015, 0.1, 0.12 - i * 0.015, { seg: 7 }); });
