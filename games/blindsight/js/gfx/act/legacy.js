@@ -29,7 +29,7 @@ class LegacyBody extends Body {
   constructor(def, o) {
     const name = def.name;
     super({ id: name, joints: def.cjoints ||= jointsOf(def), height: def.height, o,
-      meta: { model: name, person: personOf(name), sex: isFemale(name) ? 'f' : 'm', minor: KIDS.has(name), eye: def.eye, legacy: true, suit: /S$/.test(name), shapes: ['aa', 'PP'] } });
+      meta: { model: name, person: personOf(name), sex: isFemale(name) ? 'f' : 'm', minor: KIDS.has(name), eye: def.eye, legacy: true, suit: /S$/.test(name), shapes: ['jawOpen'] } });
     const f = this.fig = new Figure(def, { ...o, scale: 1 });
     this.root.add(f.root);
     this.map = def.bones.map((n, i) => [f.bones[i], this.bones[BONE[LEGACY[n]]]]).filter(m => m[1]);
@@ -40,11 +40,11 @@ class LegacyBody extends Body {
       f.u.uFx.value.set(x.ghost, x.meat, x.aura, f.t); f.u.uFx2.value.set(x.hit, x.dissolve, x.pulse, 0); f.u.uAura.value.copy(x.auraColor);
       if (def.expr) {
         const F = this.face, v = n => F[n] || 0, inf = f.mesh.morphTargetInfluences;
-        const open = v('jawOpen') * 1.6 + v('aa') * 0.75 + v('E') * 0.45 + v('O') * 0.55 + v('I') * 0.3 + v('U') * 0.25 + (v('DD') + v('kk') + v('nn') + v('TH') + v('RR') + v('CH')) * 0.3 + (v('SS') + v('FF')) * 0.12;
+        const open = v('jawOpen') * 2 + (v('mouthUpperUpL') + v('mouthLowerDownL')) * 0.3;
         inf[0] = Math.max(v('eyeBlinkL'), v('eyeBlinkR'), (v('eyeSquintL') + v('eyeSquintR')) * 0.2);
-        inf[1] = Math.min(1, open * (1 - v('PP')));
+        inf[1] = Math.min(1, open);
         inf[2] = Math.min(1, (v('mouthSmileL') + v('mouthSmileR')) * 0.7);
-        inf[3] = Math.min(1, v('browInnerUp') * 0.9 + (v('eyeWideL') + v('browOuterUpL')) * 0.25);
+        inf[3] = Math.min(1, v('browInnerUp') * 0.8 + (v('eyeWideL') + v('browOuterUpL')) * 0.25);
         inf[4] = Math.min(1, (v('browDownL') + v('browDownR')) * 0.65 + (v('noseSneerL') + v('noseSneerR')) * 0.3);
       }
     });

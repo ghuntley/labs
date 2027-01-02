@@ -127,6 +127,11 @@ def pin(w, ph):
     return at
 
 
+def weight(x, st):
+    if st >= 0: return (1.9 if len(ARPA[x]) == 2 else 1.5 if st == 1 else 1.0) * (1.0 if st else 0.85)
+    return {'P': .8, 'B': .7, 'T': .6, 'D': .55, 'K': .8, 'G': .7, 'S': 1.1, 'SH': 1.1, 'F': 1.0, 'HH': .6, 'R': .7, 'L': .7}.get(x, .8)
+
+
 def envelope(a, hz=100):
     n = 16000 // hz; k = len(a) // n + 1; x = np.pad(a, (0, k * n - len(a))).reshape(k, n)
     return np.sqrt((x ** 2).mean(1))
@@ -198,8 +203,15 @@ def build(l, al, a, visible):
         at = pin(w, ph)
         lt = {c[2]: c[0] for c in sp[i]}; ks = sorted(lt)
         T = lambda x: float(np.interp(x, ks, [lt[k] for k in ks])) if x <= ks[-1] else lt[ks[-1]] + (end - lt[ks[-1]]) * (x - ks[-1]) / max(1, len(w) - ks[-1])
-        ts = [T(x) for x in at]; ts[0] = start
-        for j in range(1, len(ts)): ts[j] = min(max(ts[j], ts[j - 1] + 0.02), end - 0.02 * (len(ts) - j))
+        # CTC spikes are loose inside a word: share the word out by typical sound lengths, leaning on the spikes
+        wts = np.array([weight(x, y) for x, y in zip(ph, st)]); span = max(end - start, 0.02 * len(ph))
+        prior = start + np.concatenate([[0], np.cumsum(wts)[:-1]]) / wts.sum() * span
+        ts = [start] + [0.65 * prior[j] + 0.35 * T(at[j]) for j in range(1, len(ph))]
+        lo = wts / wts.sum() * span * 0.6
+        for j in range(1, len(ts)): ts[j] = max(ts[j], ts[j - 1] + lo[j - 1])
+        lim = start + span
+        for j in range(len(ts) - 1, 0, -1): lim -= lo[j]; ts[j] = min(ts[j], lim); lim = ts[j]
+        if len(ts) > 1 and ts[1] < start: ts = list(prior)
         for j, x in enumerate(ph):
             a0, a1 = ts[j], ts[j + 1] if j + 1 < len(ts) else end
             if st[j] == 1 or (st[j] == 2 and len(w) > 7):
@@ -230,8 +242,8 @@ def build(l, al, a, visible):
     # the strongest accents, kept apart
     beats = []
     for t, s in sorted(stress, key=lambda x: -x[1]):
-        if s > 0.75 and all(abs(t - b) > 0.55 for b, _ in beats): beats.append((t, s))
-    for t, s in beats: cues.append((t, 'beat', int(np.clip((s - 0.5) * 8, 2, 9))))
+        if (s > 0.6 or not beats) and all(abs(t - b) > 0.5 for b, _ in beats): beats.append((t, s))
+    for t, s in beats: cues.append((t, 'beat', int(np.clip((s - 0.3) * 8, 3, 9))))
     # sounds before the first word
     first = spans[0][0] if spans else dur
     for snd in re.findall(r'\{(\w+)\}', l['say']):

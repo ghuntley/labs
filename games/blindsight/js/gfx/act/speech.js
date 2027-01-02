@@ -17,7 +17,7 @@ export const STORY = { warm: ['warm', .8, .45], tender: ['warm', .7, .25], joy: 
   proud: ['smug', .75, .6], dry: ['smug', .35, .35], hollow: ['tired', .6, .15] };
 
 // How each viseme claims the mouth: dominance, anticipation and carry-over (multiples of the base times), and how open the jaw is.
-const DOM = { sil: [0.5, 1, 1.4, 0], PP: [4, 0.8, 0.6, 0], FF: [3, 0.8, 0.6, 0.1], TH: [1.2, 0.8, 0.7, 0.3], DD: [0.7, 0.7, 0.7, 0.3], kk: [0.45, 0.7, 0.7, 0.4],
+const DOM = { sil: [0.5, 1, 1.4, 0], PP: [3.5, 0.7, 0.5, 0], FF: [3, 0.8, 0.6, 0.1], TH: [1.2, 0.8, 0.7, 0.3], DD: [0.7, 0.7, 0.7, 0.3], kk: [0.45, 0.7, 0.7, 0.4],
   CH: [2, 1.5, 1, 0.2], SS: [1.5, 1, 0.8, 0.1], nn: [0.7, 0.7, 0.7, 0.35], RR: [1.2, 1.3, 1, 0.3], aa: [1.3, 1.3, 1.2, 1], E: [1.1, 1.2, 1.1, 0.6],
   I: [1.1, 1.2, 1.1, 0.35], O: [1.4, 1.7, 1.2, 0.75], U: [1.5, 1.9, 1.2, 0.25] };
 const D = VISEMES.map(v => DOM[v]);
@@ -89,7 +89,7 @@ export class Line {
       if (!out[v]) continue;
       const g = _g[v] / out[v]; _g[v] = 0;
       let w = out[v] / sum;
-      w = v === VI.PP ? Math.max(w, shut * 0.95) : w * Math.min(1.15, g * gain);
+      w = v === VI.PP ? Math.max(w, shut * 0.95) : Math.pow(w, A.lipSharp) * Math.min(1.2, g * gain);
       out[v] = Math.min(A.lipMax, w); open += out[v] * OPEN[v];
     }
     out[0] = sum ? out[0] / sum : 1;

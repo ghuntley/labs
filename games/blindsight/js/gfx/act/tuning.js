@@ -19,10 +19,10 @@ export const A = {
   blinkMinS: 2.2, blinkMaxS: 5.5, blinkCloseS: 0.07, blinkHoldS: 0.03, blinkOpenS: 0.14,
 
   // mouth
-  lipLeadS: 0.045, lipAttackS: 0.07, lipReleaseS: 0.09, lipGain: 1.0, lipMax: 1.0,
+  lipLeadS: 0.045, lipAttackS: 0.06, lipReleaseS: 0.075, lipSharp: 0.8, lipGain: 1.15, jawGain: 1.1, lipMax: 1.0,
 
   // expression
-  exprInPerS: 5, exprOutPerS: 1.6, exprHoldS: 5, listenDelayS: 0.45, listenShare: 0.4, asym: 0.18,
+  exprGain: 1.15, exprSwell: 0.25, exprInPerS: 5, exprOutPerS: 1.6, exprHoldS: 5, listenDelayS: 0.45, listenShare: 0.4, asym: 0.18,
   beatRad: 0.07, beatS: 0.32, nodRad: 0.13, shakeRad: 0.14,
 
   // body

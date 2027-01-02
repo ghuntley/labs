@@ -46,6 +46,8 @@ window.show = async (o) => {
     seat.visible = o.pose === 'sit'; seat.scale.y = o.seat || 0.46; seat.position.set(0, seat.scale.y / 2, -0.05);
     table.visible = !!o.table; if (o.table) table.position.set(0, o.table.y - 0.02, o.table.d + 0.35);
     floor.visible = grid.visible = !o.air;
+    if (o.face) fig.on('face', () => { for (const k in fig.face) fig.face[k] = 0; Object.assign(fig.face, o.face); });
+    if (o.noblink) a.face.blinkT = 99;
     clock = 0; fig.update(0, st);
     if (o.then) { for (let i = 0; i < 10; i++) fig.update(1 / 30, st); Object.assign(st, o.then); }
     if (o.act) fig.act(o.act);
@@ -68,7 +70,9 @@ window.show = async (o) => {
   key.target.position.copy(p); key.position.set(p.x + 2.5, 5, p.z + 3);
   for (const s of reg.systems) s.beforeRender?.();
   r.render(scene, cam);
-  const I = fig.intent; return `${o.label || `${cur} ${o.clip || o.mood || o.line?.slice(0, 14) || st.pose}`} ${fig.actor.clip}${I.gesture ? '+' + I.gesture : ''}`;
+  const I = fig.intent;
+  if (o.vis) { const V = ['sil','PP','FF','TH','DD','kk','CH','SS','nn','RR','aa','E','I','O','U'].map((k, i) => [k, i ? fig.actor.face.visS[i] : 0]).sort((x, y) => y[1] - x[1]); return `${clock.toFixed(2)} ` + V.slice(0, 3).map(([k, w]) => k + w.toFixed(2)).join(' '); }
+  return `${o.label || `${cur} ${o.clip || o.mood || o.line?.slice(0, 14) || st.pose}`} ${fig.actor.clip}${I.gesture ? '+' + I.gesture : ''}`;
 };
 window.ready = true;
 </script>
