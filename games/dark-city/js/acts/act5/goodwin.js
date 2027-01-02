@@ -8,6 +8,8 @@ import { arcType, type, fill, grad, dot, grime, board, streetName, dial as dialF
 import { veils, mist } from './lib/air.js';
 import { house, HOUSE } from './house.js';
 import { pools } from './lib/light.js';
+import { graded } from './lib/grade.js';
+import { T as TUNE } from './lib/tuning.js';
 import * as K from './lib/works.js';
 
 const { PI, H, TAU, SEC } = A;
@@ -25,7 +27,7 @@ export const AT = {
   gate: frame(-15, B1 + 1.5, N, Y),
 };
 // Where the quarrel plays out before the mansion, in the world.
-export const QUARREL = { doc: [4.6, Y, 22.6], john: [3.3, Y, 21.5], near: [3.75, Y, 21.85], thrown: [9.6, Y, 21.0], lamp: [10.25, 3.3, B1 + 0.02] };
+export const QUARREL = { doc: [5.6, Y, 22.9], john: [4.0, Y, 22.7], near: [4.4, Y, 22.75], thrown: [9.8, Y, 21.3], lamp: [10.25, 2.75, B1 + 0.02] };
 // Inside the barber's, in its frame: u across, out toward the street.
 const BW = [-4.6, 0.9], BD = 2.0, BDEPTH = 6.5;             // window span, door centre, depth of the room
 const CHAIR = [-1.6, -3.0, 1.25];
@@ -91,7 +93,7 @@ function layout(k, o) {
 }
 
 export default base => ({
-  ...base, look: 'midnight', lookOpts: LOOK, env: { center: [0, 0, -10], shadowRange: 40, autoFill: false },
+  ...base, look: 'midnight', ...graded(LOOK, { center: [0, 0, -10], shadowRange: 40 }),
   mats: ['brick', 'brickDark', 'limestone', 'stone', 'woodPainted', 'iron', 'plaster', 'checker', 'tileWhite'],
   build(k, o) {
     const rich = !!o.rich, { B, hosts } = layout(k, o), F = fittings(k);
@@ -156,8 +158,8 @@ export default base => ({
 
     // ---- things
     k.thing('pdoor', { at: AT.gate.p(0, 0, 0), yaw: N, show: false, lift: 1.2, size: 1 });
-    k.thing('specs', { at: [8.9, Y + 0.01, 20.2], yaw: 0.6, show: false, lift: 0.05, size: 0.25 });
-    k.thing('bag', { at: [10.6, Y + 0.01, 20.3], yaw: 2, show: false, lift: 0.15, size: 0.3 }, t => t.prop('doctorBag', 0, 0, 0, { y: 0, solid: false }));
+    k.thing('specs', { at: [9.0, Y + 0.01, 20.4], yaw: 0.6, show: false, lift: 0.05, size: 0.25 });
+    k.thing('bag', { at: [10.9, Y + 0.01, 21.6], yaw: 2, show: false, lift: 0.15, size: 0.3 }, t => t.prop('doctorBag', 0, 0, 0, { y: 0, solid: false }));
     dial(k, 'grow', rich ? 1 : 0); dial(k, 'fdoor', 0); dial(k, 'rage', 0); dial(k, 'blast', 0);
     k.thing('works', { at: [0, -50, 0], v: 0, tick: churn(MOVERS, { busy: 2, dur: 9, rest: 5, stagger: 3 }) });
 
@@ -173,7 +175,7 @@ export default base => ({
     bf.mark(k, 'chair', CHAIR[0], CHAIR[1], CHAIR[2], 0.08); bf.mark(k, 'chair2', CHAIR[0], CHAIR[1] - 2.2, CHAIR[2], 0.08);
     bf.mark(k, 'bIn', BD, -1.2, PI); bf.mark(k, 'bWork', CHAIR[0] - 0.9, CHAIR[1] - 0.6, 2.0); bf.mark(k, 'bWork2', CHAIR[0] + 0.5, CHAIR[1] - 1.0, 2.6);
     bf.mark(k, 'waiter', 3.3, -4.2, -H);
-    k.mark('meet', QUARREL.doc[0], QUARREL.doc[2], -2.3, Y); k.mark('john', QUARREL.john[0], QUARREL.john[2], 0.85, Y);
+    k.mark('meet', QUARREL.doc[0], QUARREL.doc[2], -1.7, Y); k.mark('john', QUARREL.john[0], QUARREL.john[2], 1.45, Y);
     k.mark('thrown', QUARREL.thrown[0], QUARREL.thrown[2], -1.7, Y);
     AT.gate.mark(k, 'portal', 0, 1.2, 0); AT.gate.mark(k, 'portal2', 1.3, 2.2, 0.2); AT.gate.mark(k, 'within', 0, -4, 0);
     k.mark('away', 1.5, -52, N); k.mark('via1', 0.5, -12, N); k.mark('via2', 0, -30, N);
@@ -187,7 +189,7 @@ export default base => ({
     k.shot('gate', AT.gate.p(-4.5, 1.1, 8.5), AT.gate.p(0, 1.7, 0), { fov: 45, to: AT.gate.p(-3.6, 1.2, 7), dur: 4, roll: 0.05 });
 
     k.extra.g = { F, hosts, rich };
-    scene(k, draw, { seed: 64 });
+    scene(k, draw, { seed: 64, playExp: TUNE.playExp });
   },
 });
 const pt = p => ({ x: p[0], y: p[1], z: p[2] });
@@ -208,7 +210,7 @@ async function draw(S, m) {
     cut: { barber: [1024, 400, (x, w, h) => {
       for (const [dx, c, e] of [[6, '#1a0404', 0.02], [0, '#c81a14', 0]]) { arcType(x, 'BARBER', w / 2 + dx, 1000 + dx, 900, 140, { font: 'fat', color: c, track: 0.1, edge: e }); type(x, 'SHOP', w / 2 + dx, 290 + dx, 120, { font: 'fat', color: c, track: 0.14, edge: e }); }
     }]},
-  }, { k: 0.8, cutLit: 0.3, flatLit: 0.06 });
+  }, { k: 0.8, cutLit: 0.4, flatLit: 0.06 });
 
   lampGlow(S, F, { color: 0xffc070, k: 0.16, halo: 2 });
   pools(S, F, { color: 0xffc070 });
@@ -254,9 +256,9 @@ function bottle(m, x, y, z, c, s = 1) { m.m('inPaint', c).lathe(x, y, z, [[0.035
 function barber(S, f, P) {
   const m = S.m, r = rng(5), top = f.top, hw = f.w / 2;
   const room = { room: 0xe8f4e0 };
-  S.indoor('inWall', 'plaster', 0x8a9480, 0.09, room); S.indoor('inFloor', 'checker', 0x6a6a62, 0.06, { ...room, rough: 0.6 }); S.indoor('inTile', 'tileWhite', 0xa0a498, 0.08, room);
-  S.indoor('inPaint', 'painted', 0xffffff, 0.11, { ...room, seam: false, rough: 0.35 }); S.indoor('inChrome', 'metal', 0xb0b4b4, 0.08, { ...room, seam: false, rough: 0.25 });
-  S.indoor('inWood', 'wood', 0x6a4a30, 0.12, room);
+  S.indoor('inWall', 'plaster', 0x8a9480, 0.14, room); S.indoor('inFloor', 'checker', 0x6a6a62, 0.08, { ...room, rough: 0.6 }); S.indoor('inTile', 'tileWhite', 0xa0a498, 0.12, room);
+  S.indoor('inPaint', 'painted', 0xffffff, 0.15, { ...room, seam: false, rough: 0.35 }); S.indoor('inChrome', 'metal', 0xb0b4b4, 0.08, { ...room, seam: false, rough: 0.25 });
+  S.indoor('inWood', 'wood', 0x6a4a30, 0.16, room);
   const x0 = -5.2, x1 = 3.9, ceil = 3.5, sill = 0.6, head = 3.25, dw = 1.3;
   const wc = (BW[0] + BW[1]) / 2, ww = BW[1] - BW[0];
   on(m, f, () => {
@@ -334,7 +336,7 @@ function barber(S, f, P) {
   });
   barberPole(S, ...f.p(BW[1] + 0.22, 1.3, 0.18), f.yaw);
   S.halo(...f.p(BD, 3.35, 0.9), 1.2, 0xfff0d8, 0.16);
-  lit(S, f, -0.6, 3.2, -2.4, { target: f.p(-1.8, 0.8, -3.4), angle: 1.0, penumbra: 0.7, color: 0xe4f4e8, intensity: 12, range: 8, cast: false, priority: 3, shadow: true, haze: 0 });
+  lit(S, f, -0.6, 3.2, -2.4, { target: f.p(-1.8, 0.8, -3.4), angle: 1.0, penumbra: 0.7, color: 0xe4f4e8, intensity: 16, range: 8, cast: false, priority: 3, shadow: true, haze: 0 });
   lit(S, f, 1.5, 2.6, -4.5, { color: 0xe4f4e8, intensity: 3.5, range: 6, cast: false, min: 1, haze: 0 });
   lit(S, f, wc, 2.6, 0.4, { target: f.p(wc, 0, 4), angle: 0.9, penumbra: 0.7, color: 0xd8f0e4, intensity: 18, range: 9, cast: false, haze: 0.2, shadow: true });
   lit(S, f, BD, 3.0, 1.1, { target: f.p(BD, 0, 1.4), angle: 0.9, color: 0xfff0d8, intensity: 8, range: 6, cast: false, haze: 0.3 });
@@ -401,6 +403,8 @@ function corner(S, f, P) {
     m.use('ashlar').box(hw - 0.35, top - 0.6, -0.35, 1.4, 0.5, 1.4);
   });
   mark(S, f, 'grime', -1, 0.8, 2.5, 0.06); mark(S, f, 'leak', 4, 3.5, 2, 0.06);
+  // a sliver of light grazing the stonework
+  lit(S, f, 0.5, 3.2, 0.9, { target: f.p(5, 1.8, 0), angle: 0.22, penumbra: 0.5, color: 0xe0d8a0, intensity: 30, range: 9, haze: 0, cast: false, min: 1 });
 }
 
 // ---------------------------------------------------------------- the blank wall where a door will open
@@ -465,9 +469,9 @@ function lodge(S) {
     K.neck(m, 0, QUARREL.lamp[1] - Y, 0.6, 0.26, { k: 1.8 });
     m.use('iron'); A.downpipe(m, -hw + 0.2, 0, h - 0.4, { r: 0.06 });
   });
-  lit(S, f, 0, QUARREL.lamp[1] - Y - 0.1, 0.6, { target: f.p(0, 0, 0.9), angle: 1.05, penumbra: 0.6, color: 0xffc870, intensity: 26, range: 10, shadow: true, priority: 2, near: 0.3, haze: 0.7 });
+  lit(S, f, 0, QUARREL.lamp[1] - Y - 0.1, 0.6, { target: f.p(0, 0, 1.1), angle: 1.1, penumbra: 0.6, color: 0xffc870, intensity: 24, range: 10, shadow: true, priority: 2, near: 0.3, haze: 0.7 });
   S.halo(...f.p(0, QUARREL.lamp[1] - Y, 0.6), 1.3, 0xffc870, 0.18);
-  mark(S, f, 'leak', 0.7, 3.4, [0.8, 1.6]); mark(S, f, 'grime', -0.6, 1.0, 1.2);
+  mark(S, f, 'leak', 0.8, 3.6, [0.8, 1.4]); mark(S, f, 'grime', -0.6, 1.0, 1.2);
 }
 
 // ---------------------------------------------------------------- the doctor's spectacles

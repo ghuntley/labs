@@ -8,4 +8,8 @@ import goodwins from './scenes/goodwins.js';
 import drives from './scenes/drives.js';
 import tail from './scenes/alley.js';
 
-export default { sets: { title, goodwinSt, district, avenue, alley }, dress: {}, scenes: { ...goodwins, ...drives, ...tail } };
+// Every shot in these scenes is composed by hand, so the shared camera is asked to leave the framing alone.
+const scenes = {};
+for (const [id, fn] of Object.entries({ ...goodwins, ...drives, ...tail })) scenes[id] = sc => ({ ...fn(sc), keepFrames: true });
+
+export default { sets: { title, goodwinSt, district, avenue, alley }, dress: {}, scenes };
