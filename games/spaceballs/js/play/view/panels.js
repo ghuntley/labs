@@ -23,6 +23,7 @@ export const MORE = {
     const box = (x, yy, bw, bh, f) => { rrect(c, x, yy, bw, bh, 3); c.fillStyle = f; c.fill(); c.stroke(); };
     if (icon === 'stack') { box(-17, -13, 34, 13, '#b88a5a'); box(-14 + v * 2, -24, 28, 11, '#a04a5a'); box(-11 + v * 4, -34, 22, 10, '#d8c8a8'); box(-8 + v * 7, -44, 16, 10, '#e8a8b8'); }
     else if (icon === 'tray') { box(-22, -22, 44, 5, '#d0d8e0'); c.fillStyle = '#e0b090'; c.fillRect(-3, -18, 6, 18); for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(i * 13 - 5, -40); c.lineTo(i * 13 + 5, -40); c.lineTo(i * 13, -30); c.closePath(); c.fillStyle = '#f0c860'; c.fill(); c.stroke(); c.fillStyle = '#fff'; c.fillRect(i * 13 - 1, -30, 2, 8); } }
+    else if (icon === 'cup') { c.fillStyle = '#e0b090'; c.fillRect(-3, -16, 6, 16); c.strokeStyle = '#f0e8e0'; c.lineWidth = 4; circle(c, 13, -27, 7); c.stroke(); c.strokeStyle = '#120c10'; c.lineWidth = 2; box(-13, -40, 26, 26, '#f0e8e0'); box(-13, -42, 26, 6, '#6a3a1a'); }
     else if (icon === 'grip') { c.strokeStyle = '#aab'; c.lineWidth = 5; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -34); c.stroke(); circle(c, 0, -38, 9); c.fillStyle = col; c.fill(); c.strokeStyle = '#120c10'; c.lineWidth = 2; c.stroke(); }
     else { c.strokeStyle = '#120c10'; c.lineWidth = 11; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, -4); c.lineTo(0, -26); c.moveTo(-14, -24); c.lineTo(14, -24); c.stroke(); c.strokeStyle = col; c.lineWidth = 7; c.stroke(); circle(c, 0, -37, 8); c.fillStyle = col; c.fill(); c.strokeStyle = '#120c10'; c.lineWidth = 2; c.stroke(); }
     c.restore();
