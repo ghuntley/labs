@@ -27,7 +27,7 @@ export async function build(ctx) {
   const body = cars.children.find(m => m.material.name === 'carpaint'); if (body) { const c = new THREE.Color(); for (let i = 0; i < 16; i++) body.setColorAt(i, c.set([0xffffff, 0x303030, 0xc8b070, 0x8090a0, 0x506050][i % 5])); }
   const tier = S.q.detail ?? 2, MAIN = Math.max(200, Math.ceil(TUNE.crowdCount * 1.1)), NX = Math.round(100 * (S.q.crowd ?? 1)), NS = 24;
   const NF = [40, 110, 170, 220, 260][tier] ?? 220, ALL = MAIN + NX + NS + NF;
-  const reach = [34, 46, 60, 80, 90][tier] ?? 80, near = [10, 18, 24, 34, 50][tier] ?? 34, budget = [12, 32, 56, 100, 160][tier] ?? 100, mids = [0, 24, 60, 100, 140][tier] ?? 100;
+  const reach = [34, 46, 60, 80, 90][tier] ?? 80, near = [10, 18, 24, 34, 50][tier] ?? 34, budget = [12, 32, 56, 90, 160][tier] ?? 100, mids = [0, 24, 60, 100, 140][tier] ?? 100;
   const seen = [], pool = Array.from({ length: ALL }, (_, i) => ({ i, p: null, d: 0, m: {} }));
   const cast = castCrowd(S, ALL), view = cast ? null : crowdView(S, 220);
   // extra background walkers outside the simulated band, and an idle crowd for previews

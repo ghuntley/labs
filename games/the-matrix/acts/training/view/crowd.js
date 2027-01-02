@@ -159,7 +159,7 @@ function speck(female) {
 // The cast library's skinned crowd when available. Slots are stable per walker.
 export function castCrowd(S, max) {
   const groups = [], make = (n, o) => { try { const C = S.V.cast?.crowd?.(n, { kind: 'business', anim: 'walk', ...o }); if (C?.show && C.object?.children.length) return C; C?.dispose?.(); } catch (e) { console.warn('cast crowd', e); } return null; };
-  const shadow = (S.q.detail ?? 2) >= 2, full = (S.q.detail ?? 2) >= 3;
+  const shadow = (S.q.detail ?? 2) >= 2, full = (S.q.detail ?? 2) >= 4;
   let used = 0;
   for (const [i, [f, v, wear, pale, gait]] of MIX.entries()) {
     const n = i === MIX.length - 1 ? max - used : Math.round(max * f); used += n;
