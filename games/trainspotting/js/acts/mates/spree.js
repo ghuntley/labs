@@ -56,7 +56,7 @@ export function fist(g, who, prop, st = {}) {
 export function hazards(g, car, { w = 0.72, l = 1.95, y = 0.68 } = {}) {
   const L = g.light([car.x, 1.2, car.z], '#ff9020', 0, 7); let t = 0, was = false, n = 0;
   const beat = () => st.on && (t % 0.8) < 0.4, st = { on: false };
-  g.every(dt => { t += dt; const b = beat(); L.i = b ? 1.6 : 0; if (b && !was) { if (n % 8 === 0) g.sfx('alarm', 0.5); else if (n % 2 === 0) g.sfx('horn', 0.15, 1.4); n++; } was = b; });
+  g.every(dt => { t += dt; const b = beat(); L.i = b ? 1.6 : 0; if (b && !was) { if (n % 4 === 0) g.sfx('alarm', n ? 0.3 : 0.5); n++; } was = b; });
   g.gfx(kit => {
     const fx = Math.sin(car.ry), fz = Math.cos(car.ry);
     const H = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => { const h = halo(kit, [3, 1.3, 0.2], 0.9); h.position.set(car.x + fx * l * b + fz * w * a, y, car.z + fz * l * b - fx * w * a); return h; });
