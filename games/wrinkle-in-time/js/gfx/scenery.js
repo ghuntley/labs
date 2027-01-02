@@ -1,10 +1,15 @@
 // Turns a layout into lit geometry, and keeps the moving parts of each place alive.
 import * as THREE from './three.js';
-import { model, instance, Batch } from './kit.js';
-import { material, U, noiseTexture } from './materials.js';
+import { model, instance, Batch, shape } from './kit.js';
+import { material, U, noiseTexture, wantsShape, cuts, gainFor, hasRelief, settings } from './materials.js';
 import { terrain, water, grass } from './ground.js';
 import { tex } from './assets.js';
 import { rng, fbm, damp, lerp } from '../util.js';
+import { dress, dressingModels } from '../dressing.js';
+import { loadDecals, decalMesh } from './decals.js';
+import { ALBEDO } from './baked.js';
+import { chamferBox } from './shape.js';
+import { hasFinish } from './finish.js';
 
 const CL = { a: new THREE.Color(), b: new THREE.Color(), f: new THREE.Color() };
 function cloudLight(R) {
@@ -35,7 +40,12 @@ function primGeometry(it) {
   let g; const tile = it.tile || 3;
   if (it.prim === 'box') {
     const tall = it.h > 1.5 && !it.rx && !it.rz;
-    g = new THREE.BoxGeometry(it.w, it.h, it.d, 1, tall ? 4 : 1, 1);
+    const [lo, mid] = [it.w, it.h, it.d].sort((a, b) => a - b);
+    if (settings.tier > 1 && !it.wall && lo >= 0.03 && mid >= 0.08 && hasFinish(it.m) && !cuts(it.m)) { // beams, posts and mouldings get softened edges
+      const c = chamferBox(it.w, it.h, it.d, Math.min(0.02, lo * 0.1), tall ? 4 : 1);
+      g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(c.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(c.nrm, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(c.pos.length / 3 * 2), 2)); g.setIndex(c.idx);
+    } else g = new THREE.BoxGeometry(it.w, it.h, it.d, 1, tall ? 4 : 1, 1);
     const uv = g.attributes.uv, p = g.attributes.position, n = g.attributes.normal;
     for (let i = 0; i < uv.count; i++) {
       const x = p.getX(i) + it.x, y = p.getY(i) + it.y, z = p.getZ(i) + it.z;
@@ -55,6 +65,38 @@ function primGeometry(it) {
   const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(1, Math.round(it.r * 1.5)), uv.getY(i) * Math.max(1, it.r * 0.5));
   if (it.inside) flipInside(g);
   return paint(g, it.tint);
+}
+
+// Is a point inside one of the plain solids of a layout?
+function solidsOf(items) {
+  const list = [];
+  for (const it of items) {
+    if (!it.prim || it.tag || it.prim === 'ball' || it.open || it.m === 'glow') continue;
+    const inv = new THREE.Matrix4().compose(new THREE.Vector3(it.x, it.y, it.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(it.rx || 0, it.ry || 0, it.rz || 0, 'YXZ')), new THREE.Vector3(1, 1, 1)).invert();
+    const r = it.prim === 'box' ? Math.hypot(it.w, it.h, it.d) / 2 : Math.hypot(Math.max(it.r, it.r2), it.h / 2);
+    list.push({ it, inv, r });
+  }
+  const p = new THREE.Vector3();
+  return (x, y, z, self) => {
+    for (const { it, inv, r } of list) {
+      if (it === self || Math.abs(x - it.x) > r || Math.abs(y - it.y) > r || Math.abs(z - it.z) > r) continue;
+      p.set(x, y, z).applyMatrix4(inv);
+      if (Math.abs(p.y) >= it.h / 2) continue;
+      if (it.prim === 'box' ? Math.abs(p.x) < it.w / 2 && Math.abs(p.z) < it.d / 2 : Math.hypot(p.x, p.z) < Math.min(it.r, it.r2)) return true;
+    }
+    return false;
+  };
+}
+
+// The average colour of the floor, which tints the light it throws back up.
+function groundColour(L) {
+  const of = (m, tint) => { const a = ALBEDO[m]; return a ? new THREE.Color(...a).multiplyScalar(gainFor(m)).multiply(toColor(tint) || new THREE.Color(1, 1, 1)) : null; };
+  let c = null;
+  if (L.terrain) c = of(L.terrain.a || 'grass', L.terrain.tintA);
+  else { const f = L.items.find(i => i.prim && i.y < 0 && i.y + i.h / 2 > -0.05); if (f) c = of(f.m, f.tint); }
+  if (!c) return null;
+  const l = Math.max(0.02, c.r * 0.3 + c.g * 0.6 + c.b * 0.1);
+  return c.multiplyScalar(Math.min(0.45, Math.max(0.2, l)) / l);
 }
 
 // Soft occlusion where furniture and walls meet the floor.
@@ -126,14 +168,19 @@ export class Scenery {
     const R = this.R, q = R.q;
     const names = new Set(), mats = new Set(), texs = new Set();
     for (const it of L.items) (it.prim ? mats : names).add(it.m);
+    const extra = q.relief ? dressingModels(L) : []; for (const n of extra) names.add(n);
     for (const e of L.extras) { for (const t of TEX[e.k]?.(e) || []) texs.add(t); if (e.k === 'cavern') mats.add(e.mat || 'rock'); }
-    const [mods, mt, tx] = await Promise.all([Promise.all([...names].map(async n => [n, await model(n)])), Promise.all([...mats].map(async n => [n, await material(n)])), Promise.all([...texs].map(async n => [n, await tex(n, { srgb: !n.includes('cloud') && !n.includes('puffs'), repeat: !n.includes('puffs'), clampV: !n.endsWith('/cloud.webp') })]))]);
-    const K = Object.fromEntries(mods), MT = Object.fromEntries(mt), TX = Object.fromEntries(tx);
+    const cutNames = [...mats].filter(n => cuts(n));
+    const decalTex = extra.length || (q.relief && L.rooms.some(r => r.dress)) ? loadDecals() : null;
+    const [mods, mt, tx, mc] = await Promise.all([Promise.all([...names].map(async n => [n, await model(n)])), Promise.all([...mats].map(async n => [n, await material(n)])), Promise.all([...texs].map(async n => [n, await tex(n, { srgb: !n.includes('cloud') && !n.includes('puffs'), repeat: !n.includes('puffs'), clampV: !n.endsWith('/cloud.webp') })])), Promise.all(cutNames.map(async n => [n, await material(n, true)]))]);
+    const K = Object.fromEntries(mods), MT = Object.fromEntries(mt), TX = Object.fromEntries(tx), MC = Object.fromEntries(mc);
     const ground = L.terrain ? await terrain({ height: L.height, ...L.terrain }) : null;
+    const dtex = await decalTex;
     if (!alive()) { if (ground) { ground.geometry.dispose(); ground.material.dispose(); } return false; }
     this.dispose();
     const root = new THREE.Group(); this.root = root; this.L = L; this.tick = []; this.tagged = {}; this.hooks = {}; this.when = []; this.flock = null;
     this.lights = L.lights.map(l => ({ ...l, pos: new THREE.Vector3(l.x, l.y, l.z) }));
+    R.groundC = groundColour(L);
     await this.setLook(env, look);
     const own = (geo, mat, parent = root) => { const m = new THREE.Mesh(geo, mat); m.userData.own = m.userData.ownMat = true; parent.add(m); return m; };
     if (ground) root.add(ground);
@@ -141,6 +188,16 @@ export class Scenery {
     if (L.grass && q.grass) { const g = grass({ height: L.height, ...L.grass, density: (L.grass.density || 1) * q.grass }); if (g) root.add(g); }
 
     const batch = new Batch(), shell = new Batch(), r = rng(L.seed), groups = {};
+    const inside = solidsOf(L.items), probe = new THREE.Vector3();
+    const prim = (it, m) => {
+      const geo = primGeometry(it);
+      if (!wantsShape(it.m) || (!hasRelief(it.m) && settings.tier < 2)) return { name: it.m, geo, mat: MT[it.m] };
+      const cut = shape(geo, { lite: !hasRelief(it.m), eps: 1e-3, clip: !!MC[it.m] && !it.open && !it.inside, inside: (q) => {
+        probe.set(q[0], q[1], q[2]).applyMatrix4(m);
+        return (L.indoor && !L.terrain && probe.y < -0.005 && it.y + (it.h || 0) / 2 > 0.02) || (L.terrain && probe.y < L.height(probe.x, probe.z) - 0.01) || inside(probe.x, probe.y, probe.z, it);
+      } });
+      return { name: it.m, geo, mat: cut ? MC[it.m] : MT[it.m], cut };
+    };
     const counts = {}; for (const it of L.items) if (it.many) counts[it.m] = (counts[it.m] || 0) + 1;
     for (const it of L.items) {
       if (it.many && counts[it.m] > 40 && !/house|wall|fence|apart|office|mainframe|arch/.test(it.m) && r() > q.density) continue;
@@ -148,21 +205,31 @@ export class Scenery {
       if (it.tag) {
         const g = groups[it.tag] ||= (() => { const o = new THREE.Group(); root.add(o); this.tagged[it.tag] = o; return o; })();
         let o;
-        if (it.prim) { o = new THREE.Mesh(primGeometry(it), MT[it.m]); o.userData.own = true; o.receiveShadow = true; } else o = instance(K[it.m]);
+        if (it.prim) { const p = prim(it, new THREE.Matrix4().compose(V.set(it.x, it.y, it.z), Q, S.setScalar(1))); o = new THREE.Mesh(p.geo, p.mat); o.userData.own = true; o.receiveShadow = true; } else o = instance(K[it.m]);
         o.position.set(it.x, it.y, it.z); o.quaternion.copy(Q); o.scale.setScalar(it.s || 1); g.add(o);
         if (it.tag.startsWith('sway')) this.tick.push((dt, t) => { o.rotation.set(Math.sin(t * 0.9 + it.x) * 0.04, (it.ry || 0) + Math.sin(t * 0.4 + it.z) * 0.3, Math.cos(t * 0.7 + it.z) * 0.04); });
         continue;
       }
       const m = new THREE.Matrix4().compose(V.set(it.x, it.y, it.z), Q, S.setScalar(it.s || 1));
-      if (it.prim) { (L.indoor ? shell : batch).add({ name: 'prim', parts: [{ name: it.m, geo: primGeometry(it), mat: MT[it.m] }] }, m); continue; }
+      if (it.prim) { (L.indoor ? shell : batch).add({ name: 'prim', parts: [prim(it, m)] }, m); continue; }
       if (it.many || it.shadow === false) batch.many(K[it.m], m, toColor(it.tint), it.shadow !== false, counts[it.m] > 150 ? (L.flight ? 450 : 160) : 0);
       else batch.add(K[it.m], m, toColor(it.tint));
     }
+    if (dtex) {
+      const D = dress(L, n => K[n] && { lo: K[n].box.min.toArray(), hi: K[n].box.max.toArray() }, Math.min(1, q.density));
+      for (const p of D.props) {
+        const m = new THREE.Matrix4().compose(V.set(p.x, p.y, p.z), Q.setFromAxisAngle(UP, p.ry), S.setScalar(p.s));
+        if (L.indoor && D.props.length < 40) batch.add(K[p.m], m); else batch.many(K[p.m], m, null, K[p.m].box.max.y > 0.5 && q.relief > 1, 60);
+      }
+      const dm = decalMesh(D.decals, dtex, L.height); if (dm) root.add(dm);
+      this.dressed = { props: D.props.length, decals: D.decals.length };
+    } else this.dressed = { props: 0, decals: 0 };
     batch.build(root, L.flight ? 500 : 120);
     // Indoors the key light shines through the shell so that figures and furniture still cast shadows.
     for (const b of shell.build(root, 400)) b.castShadow = false;
     if (L.indoor && !L.circle) { const cs = contactShadows(L, K); if (cs) root.add(cs); }
-    R.setLights(this.lights);
+    const shafts = L.extras.filter(e => e.k === 'shaft').map(e => { const a = new THREE.Vector3(e.x, e.y, e.z), b = new THREE.Vector3(e.tx, e.ty, e.tz); return { a, b, mid: a.clone().lerp(b, 0.5), r: e.r, c: new THREE.Color(e.color), k: e.a }; });
+    R.setLights(this.lights, shafts); this.beams = [];
     for (const e of L.emitters) this.fx.emitter(e.kind, e.x, e.y, e.z, e.s, e.color);
     for (const e of L.extras) this.extra(e, own, MT, TX, root);
     for (const o of this.when) o.o.visible = o.when === look;
@@ -177,7 +244,8 @@ export class Scenery {
       case 'shaft': {
         const a = new THREE.Vector3(e.x, e.y, e.z), b = new THREE.Vector3(e.tx, e.ty, e.tz);
         const m = own(new THREE.CylinderGeometry(e.r * 0.6, e.r * 1.3, a.distanceTo(b), 16, 1, true), beamMaterial(e.color, e.a * 2.2));
-        m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(UP, a.clone().sub(b).normalize()); m.renderOrder = 8; break;
+        m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(UP, a.clone().sub(b).normalize()); m.renderOrder = 8;
+        this.beams.push(m); m.visible = !q.rays; break; // otherwise the air itself carries the light
       }
       case 'dust': {
         const r = rng(3), n = Math.round(e.n * Math.max(0.4, q.fx)), P = new Float32Array(n * 3);
@@ -275,14 +343,16 @@ export class Scenery {
           g.setIndex(keep);
         }
         flipInside(g); paint(g, e.tint ?? 0x9098b0, (x, y) => 0.55 + 0.45 * Math.min(1, Math.max(0, y / 3)));
+        const form = geo => { if (hasRelief(e.mat || 'rock')) shape(geo, { eps: 1e-3, clip: false, limit: 0.25 }); return geo; };
+        form(g);
         const m = new THREE.Mesh(g, mat); m.userData.own = true; m.position.set(e.x, 0, e.z); m.receiveShadow = true; root.add(m);
         if (e.tunnel) {
           const len = Math.abs(e.tunnel[1] - e.tunnel[0]), t = new THREE.CylinderGeometry(4.6, 4.6, len, 20, 6, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2), tp = t.attributes.position;
-          for (let i = 0; i < tp.count; i++) { const k = 1 + (fbm(tp.getX(i) * 0.4, tp.getZ(i) * 0.4 + tp.getY(i) * 0.3, 3, 2) - 0.5) * 0.3; tp.setXYZ(i, tp.getX(i) * k, tp.getY(i) * k - 0.3, tp.getZ(i)); }
-          t.computeVertexNormals(); flipInside(t); paint(t, e.tint ?? 0x8088a0, () => 0.7);
+          for (let i = 0; i < tp.count; i++) { const k = 1 + (fbm(tp.getX(i) * 0.4, tp.getZ(i) * 0.4 + tp.getY(i) * 0.3, 3, 2) - 0.5) * 0.3; tp.setXYZ(i, tp.getX(i) * k, tp.getY(i) * k - 0.3, tp.getZ(i)); const tu = t.attributes.uv; tu.setXY(i, tu.getX(i) * 2, tu.getY(i) * len / 7); }
+          t.computeVertexNormals(); flipInside(t); paint(t, e.tint ?? 0x8088a0, () => 0.7); form(t);
           const tm = new THREE.Mesh(t, mat); tm.userData.own = true; tm.position.set(0, 0, (e.tunnel[0] + e.tunnel[1]) / 2); root.add(tm);
           // a hillside behind the mouth hides the cavern from outside
-          const hill = new THREE.SphereGeometry(40, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2); hill.scale(1.6, 0.55, 1); paint(hill, e.tint ?? 0x8088a0);
+          const hill = new THREE.SphereGeometry(40, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2); hill.scale(1.6, 0.55, 1); paint(hill, e.tint ?? 0x8088a0); form(hill);
           const hm = new THREE.Mesh(hill, mat); hm.userData.own = true; hm.position.set(0, -1, e.z - 22); root.add(hm);
           this.tick.push(() => { hm.visible = R.cam.position.z > e.tunnel[0] + 2; });
         }
@@ -392,6 +462,7 @@ export class Scenery {
   update(dt, t) {
     if (!this.root) return;
     for (const f of this.tick) f(dt, t);
+    for (const b of this.beams) b.visible = !this.R.q.rays;
     // inside the cave the outdoor mist gives way to firelight
     if (this.L.caveAt !== undefined) {
       const R = this.R, k = THREE.MathUtils.smoothstep(-R.cam.position.z, -this.L.caveAt - 6, -this.L.caveAt + 4), G = R.post.grade, b = this.base.fog;

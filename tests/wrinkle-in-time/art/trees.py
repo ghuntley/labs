@@ -54,11 +54,17 @@ def broadleaf(m, h, spread, tile, seed, n=120, size=2.0, bark='#c8b8a8', col=(1,
     r = np.random.default_rng(seed); tr = h * girth; c = Cards()
     trunk = grow(r, (0, -0.5, 0), (r.normal(0, .05), 1, r.normal(0, .05)), h * 0.72, 7, 0.3, 0.06)
     rad = np.array([1.7, 1.1, 0.95, 0.85, 0.7, 0.55, 0.35, 0.12]) * tr
-    m.tube(trunk, rad, mat, bark, 10 if lod == 1 else 6, caps=False)
+    if lod == 1: m.tube(trunk, rad, mat, bark, 18, caps=False, n=14)
+    else: m.tube(trunk, rad, mat, bark, 6, caps=False)
     if lod == 1:
         for i in range(5):  # root flare
             a = i * 1.26 + r.uniform(0, .5); d = np.array([math.cos(a), 0, math.sin(a)])
-            m.tube([d * tr * 0.3 + UP * tr * 1.6, d * tr * 1.3 + UP * tr * 0.3, d * tr * 2.6 - UP * 0.2], [tr * .5, tr * .35, tr * .1], mat, bark, 5, caps=False)
+            m.tube([d * tr * 0.3 + UP * tr * 1.6, d * tr * 1.3 + UP * tr * 0.3, d * tr * 2.6 - UP * 0.2], [tr * .5, tr * .35, tr * .1], mat, bark, 8, caps=False, n=5)
+        q = np.random.default_rng(seed + 500)
+        for i in range(3):  # burls and the stubs of lost limbs break the line of the trunk
+            p, _ = along(trunk, q.uniform(0.12, 0.3)); a = q.uniform(0, 6.28); d = np.array([math.cos(a), 0.35, math.sin(a)])
+            if i == 0: m.tube([p + d * tr * 0.5, p + d * tr * 1.5 + UP * tr * 0.3], [tr * .28, tr * .16], mat, bark, 7)
+            else: m.ball(p + d * tr * 0.85, (tr * .32, tr * .42, tr * .32), mat, bark, 10, bump=0.2, seed=seed + i)
     centre = np.array([0, h * (fork + 1) / 2 + h * 0.05, 0]); ext = np.array([spread * 1.15, h * (1 - fork) / 2, spread * 1.15])
     spots = []
     for i in range(limbs):
@@ -66,7 +72,7 @@ def broadleaf(m, h, spread, tile, seed, n=120, size=2.0, bark='#c8b8a8', col=(1,
         p, _ = along(trunk, t); a = i * 2.4 + r.uniform(-.4, .4); u = i / limbs
         L = spread * (1.25 - 0.55 * u) * r.uniform(0.85, 1.15)
         limb = grow(r, p, (math.cos(a), 0.45 + 0.9 * u, math.sin(a)), L, 5, pull - droop, 0.1); w = tr * (0.5 - 0.25 * u)
-        m.tube(limb, np.linspace(w, w * 0.15, 6), mat, bark, 6 if lod == 1 else 4, caps=False)
+        m.tube(limb, np.linspace(w, w * 0.15, 6), mat, bark, 9 if lod == 1 else 4, caps=False)
         spots.append((limb[-1], 1.0))
         for j in range(4 if lod == 1 else 2):
             q, e = along(limb, 0.35 + 0.17 * j * (1 if lod == 1 else 2)); sd = norm(np.cross(e, UP)) * (1 if j % 2 else -1)
@@ -101,11 +107,15 @@ def crown(m, c0, rad, tile, n, size, seed, col=(1, 1, 1)):
 
 def conifer(m, h, seed, lod=1.0, tile='pine', low=0.2, width=0.2, col=(1, 1, 1)):
     r = np.random.default_rng(seed); c = Cards(); col = np.asarray(col, float)
-    m.tube([(0, -0.6, 0), (0, 0.6, 0), (0.05, h * .5, 0), (0, h, 0)], [h * .034, h * .024, h * .016, 0.02], 'pinebark', '#c8b0a0', 9 if lod == 1 else 5, caps=False)
+    m.tube([(0, -0.6, 0), (0, 0.6, 0), (0.05, h * .5, 0), (0, h, 0)], [h * .034, h * .024, h * .016, 0.02], 'pinebark', '#c8b0a0', 18 if lod == 1 else 5, caps=False)
+    if lod == 1:
+        for i in range(5):  # buttress roots
+            a = i * 1.26 + seed; d = np.array([math.cos(a), 0, math.sin(a)]); tr = h * .026
+            m.tube([d * tr * 0.4 + UP * tr * 1.5, d * tr * 1.2 + UP * tr * 0.3, d * tr * 2.3 - UP * 0.2], [tr * .45, tr * .3, tr * .1], 'pinebark', '#c8b0a0', 7, caps=False, n=4)
     if lod == 1:
         for i in range(7):  # dead stubs below the crown
             a = r.uniform(0, 6.28); y = h * r.uniform(0.08, low); d = np.array([math.cos(a), -0.2, math.sin(a)])
-            m.tube([UP * y, UP * y + d * r.uniform(0.5, 1.4)], [0.05, 0.01], 'pinebark', '#a09080', 3, caps=False)
+            m.tube([UP * y, UP * y + d * r.uniform(0.5, 1.4)], [0.05, 0.01], 'pinebark', '#a09080', 5, caps=False)
     levels = int(15 * lod) + 3
     for j in range(levels):
         t = j / levels; y = h * (low + (0.97 - low) * t); L0 = h * width * (1 - t) ** 0.85 * (0.75 + 0.25 * min(1, t * 5)) + 0.45

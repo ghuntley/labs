@@ -23,3 +23,6 @@ export const challenge_controls_match_the_challenge = live(u => (!u.stage || u.m
 export const result_only_after_the_scene = live(u => !u.result || ((u.state === 'done' || u.state === 'failed') && u.won === (u.state === 'done')));
 export const at_most_six_travellers = live(u => u.peers >= 0 && u.peers <= 5);
 export const words_keep_to_the_edges = live(u => u.centred === 0);
+const RELIEF_CAP: Record<string, number> = { min: 0, low: 8, medium: 14, high: 28, ultra: 44 };
+export const surface_relief_stays_within_its_quality = ok(u => u.relief >= 0 && u.relief <= (RELIEF_CAP[u.quality] ?? -1));
+export const every_scene_in_play_is_lit = live(u => u.light === 'photo' || u.light === 'painted');

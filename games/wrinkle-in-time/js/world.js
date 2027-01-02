@@ -20,7 +20,7 @@ const SOLID = {
 export class Layout {
   constructor(id, look) {
     this.id = id; this.lookName = look; this.seed = hashStr(id); this.r = rng(this.seed);
-    this.items = []; this.solids = []; this.lights = []; this.emitters = []; this.extras = []; this.marks = {}; this.cams = {}; this.crowd = [];
+    this.items = []; this.solids = []; this.rooms = []; this.walls = []; this.lights = []; this.emitters = []; this.extras = []; this.marks = {}; this.cams = {}; this.crowd = [];
     this.height = () => 0; this.bounds = { x0: -20, x1: 20, z0: -20, z1: 20 };
     this.indoor = false; this.camDist = 4.2; this.speed = 1; this.reach = 2.2; this.surface = 'grass'; this.amb = null;
   }
@@ -110,12 +110,15 @@ export class Layout {
     const t = o.t ?? 0.2, alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0), a0 = alongX ? Math.min(x0, x1) : Math.min(z0, z1), a1 = alongX ? Math.max(x0, x1) : Math.max(z0, z1);
     const seg = (a, b, y = 0, hh = h, solid = true) => {
       if (b - a < 0.01) return; const c = (a + b) / 2, opt = { tint: o.tint, tile: o.tile || 2.5, solid: solid && o.solid !== false, cam: true };
+      const first = this.items.length;
       if (alongX) this.box(mat, c, y, z0, b - a, hh, t, opt); else this.box(mat, x0, y, c, t, hh, b - a, opt);
+      if (y === 0) this.walls.push({ mat, alongX, a, b, at: alongX ? z0 : x0, t: t + (o.dado ? 0.03 : 0), h, dado: o.dado ? 1 : 0 });
       if (o.trim && y === 0) { const tr = { tint: o.trim }; if (alongX) this.box('wood', c, 0, z0, b - a, 0.16, t + 0.05, tr); else this.box('wood', x0, 0, c, t + 0.05, 0.16, b - a, tr); }
-      if (o.dado && y === 0) { const tr = { tint: o.dadoTint, tile: 1.5 }; if (alongX) this.box(o.dado, c, 0, z0, b - a, 0.95, t + 0.03, tr); else this.box(o.dado, x0, 0, c, t + 0.03, 0.95, b - a, tr); }
+      if (o.dado && y === 0) { const tr = { tint: o.dadoTint, tile: o.dado === 'wainscot' ? 1.2 : 1.5 }; if (alongX) this.box(o.dado, c, 0, z0, b - a, 0.95, t + 0.03, tr); else this.box(o.dado, x0, 0, c, t + 0.03, 0.95, b - a, tr); }
       const strip = (yy, hh, e, tint) => { if (alongX) this.box('wood', c, yy, z0, b - a, hh, t + e, { tint }); else this.box('wood', x0, yy, c, t + e, hh, b - a, { tint }); };
       if (o.dado && y === 0) strip(0.95, 0.05, 0.07, o.trim ?? o.dadoTint);
       if (o.crown) strip(h - 0.12, 0.12, 0.1, o.crown);
+      for (let i = first; i < this.items.length; i++) this.items[i].wall = true;
     };
     let a = a0 - t / 2;
     for (const [c, w, gh = 2.3] of (o.gaps || []).slice().sort((p, q) => p[0] - q[0])) { seg(a, c - w / 2); seg(c - w / 2, c + w / 2, gh, h - gh, false); a = c + w / 2; }
@@ -123,6 +126,7 @@ export class Layout {
   }
   shell(x0, x1, z0, z1, h, o = {}) {
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0, g = o.gaps || {};
+    this.rooms.push({ x0, x1, z0, z1, h, floor: o.floor || 'floor', ceil: o.ceil !== false, dress: o.dress });
     this.box(o.floor || 'floor', cx, -0.3, cz, w + 0.4, 0.3, d + 0.4, { tint: o.ftint, tile: o.ftile || 2.5 });
     if (o.ceil !== false) this.box(o.ceil || 'plaster', cx, h, cz, w + 0.4, 0.3, d + 0.4, { tint: o.ctint ?? 0xd8d0c0, tile: 3 });
     const W = (k, ...p) => { if (g[k] !== null) this.wall(o.wall || 'plaster', ...p, h, { ...o, gaps: g[k] }); };
@@ -132,7 +136,7 @@ export class Layout {
   room(w, d, h, o = {}) { this.inside(h, o); this.area(-w / 2, w / 2, -d / 2, d / 2); this.shell(-w / 2, w / 2, -d / 2, d / 2, h, o); return this; }
   round(r, h, o = {}) {
     this.inside(h, o); this.circle = r - 0.4; this.area(-r, r, -r, r);
-    this.cyl(o.floor || 'marble', 0, -0.3, 0, r + 0.5, 0.3, { n: 64, tint: o.ftint, tile: 4 });
+    this.cyl(o.floor || 'marble', 0, -0.3, 0, r + 0.5, 0.3, { n: 64, tint: o.ftint, tile: o.ftile || 4 });
     if (o.wall) this.cyl(o.wall, 0, 0, 0, r, h, { n: 64, open: true, tint: o.tint, tile: o.tile || 4 });
     return this;
   }

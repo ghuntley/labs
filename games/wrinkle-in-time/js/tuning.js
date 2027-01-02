@@ -10,6 +10,7 @@ export const T = {
   // camera
   camShoulderM: 0.4, camFollowPerS: 12, camAutoPerS: 1.4, camAutoDelayS: 1.4, camBlendPerS: 4,
   mouseRadPerPx: 0.004, stickRadPerS: 2.8, touchRadPerPx: 0.006, fovDeg: 55, sprintFovDeg: 6, shakeM: 0.2, shakeDeg: 1.5, traumaPerS: 1.6,
+  dofTalk: 0.6, dofWide: 0.3, dofFixed: 0.25, lensPlay: 0.22, // depth of field, as a share of the widest blur
 
   // story
   readMinS: 1.8, readPerCharS: 0.06, lineGapS: 0.45, skipGuardS: 0.25, cueGapS: 0.3, waitMaxS: 6, tesserS: 1.8, fadeS: 1.2, hintAfterS: 30, introS: 1.6, outroS: 1.6, retryS: 1.2,

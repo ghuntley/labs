@@ -2,7 +2,7 @@
 import * as THREE from './three.js';
 import { inflate, decode } from '../pack.js';
 
-const REV = 'd3b1a483'; // set by tests/wrinkle-in-time/stamp.mjs
+const REV = 'd4bc1d82'; // set by tests/wrinkle-in-time/stamp.mjs
 const base = new URL('../../assets/', import.meta.url);
 export const assetUrl = name => new URL(`${name}?v=${REV}`, base).href;
 

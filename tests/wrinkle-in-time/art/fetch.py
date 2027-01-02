@@ -59,6 +59,13 @@ HDRI = {
     'night': 'qwantani_moonrise_puresky',
 }
 
+# Photographed surroundings that light interiors and painted skies without being seen.
+PROBES = {
+    'attic': 'pine_attic', 'hearth': 'fireplace', 'lounge': 'wooden_lounge', 'parlour': 'lythwood_room', 'school': 'reading_room',
+    'cave': 'small_cave', 'cellar': 'drachenfels_cellar', 'works': 'vintage_measuring_lab', 'clinic': 'hospital_room',
+    'neon': 'neon_photostudio', 'rotunda': 'sepulchral_chapel_rotunda', 'stars': 'qwantani_moonrise_puresky', 'dusk': 'belfast_sunset_puresky',
+}
+
 
 def get(url, path=None):
     if path and os.path.exists(path) and os.path.getsize(path) > 0:
@@ -88,11 +95,12 @@ def tex(name):
     if 'arm' not in out:
         for key, k in (('r', 'Rough'), ('o', 'AO')):
             if k in f: out[key] = get(f[k]['1k']['jpg']['url'], f'{CACHE}/{a}/{key}.jpg')
+    if 'Displacement' in f: out['h'] = get(f['Displacement']['1k']['png']['url'], f'{CACHE}/{a}/h.png')  # 16-bit height for parallax
     return out
 
 
 def hdri(name, res='1k'):
-    a = HDRI[name]; f = files(a)
+    a = HDRI.get(name) or PROBES[name]; f = files(a)
     return get(f['hdri'][res]['hdr']['url'], f'{CACHE}/{a}/{res}.hdr')
 
 
@@ -105,6 +113,10 @@ def model(asset):
 
 # CC0 leaf and grass scans from ambientCG, grown into sprays by foliage.py
 LEAVES = ['LeafSet010', 'LeafSet014', 'LeafSet016', 'LeafSet019', 'LeafSet022', 'LeafSet024', 'LeafSet027', 'LeafSet028', 'LeafSet030']
+
+# CC0 wear, grime and street decals from ambientCG, packed by wear.py
+WEAR = ['SurfaceImperfections003', 'SurfaceImperfections008', 'SurfaceImperfections013', 'Fingerprints002', 'Smear002', 'Scratches001', 'Scratches003', 'Scratches005',
+        'Leaking001', 'Leaking003', 'Leaking006', 'Leaking008', 'Leaking012A', 'ManholeCover007', 'Grate002', 'AsphaltDamage001']
 
 
 def leaves(asset):
@@ -138,6 +150,6 @@ if __name__ == '__main__':
             except Exception as e: print('FAIL', n, e)
         return w
     with ThreadPoolExecutor(8) as ex:
-        list(ex.map(safe(tex), TEX)); list(ex.map(safe(hdri), HDRI)); list(ex.map(safe(model), sys.argv[1:]))
+        list(ex.map(safe(tex), TEX)); list(ex.map(safe(hdri), [*HDRI, *PROBES])); list(ex.map(safe(leaves), WEAR)); list(ex.map(safe(model), sys.argv[1:]))
         list(ex.map(safe(pack), ['faceunits01', 'makehuman_system_assets_cc0', *PACKS])); mars()
     print('fetched')

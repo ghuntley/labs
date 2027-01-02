@@ -7,7 +7,7 @@ import bl
 import numpy as np
 import geo
 from geo import hexc, norm
-from kit import Model, export
+from kit import Model, export, SCALE
 from pack import args
 from scans import scan
 from trees import broadleaf, crown, conifer, tuft, shrub, hangers, grow, along
@@ -34,9 +34,9 @@ def books(m, x0, x1, y, z, h=0.28, d=0.2, seed=0):
     while x < x1 - 0.03:
         w = min(r.uniform(0.025, 0.06), x1 - x); hh = h * r.uniform(0.72, 1.0); dd = d * r.uniform(0.8, 1.0); c = hexc(pal[r.integers(len(pal))]) * r.uniform(0.7, 1.1)
         if r.random() < 0.06 and x + 0.3 < x1:  # a stack lying flat
-            for j in range(4): m.box((x + 0.13, y + 0.02 + j * 0.04, z), (0.24, 0.038, d * 0.85), 'plain', tuple(hexc(pal[r.integers(len(pal))]) * 0.9), rot=(0, r.uniform(-6, 6), 0))
+            for j in range(4): m.box((x + 0.13, y + 0.02 + j * 0.04, z), (0.24, 0.038, d * 0.85), 'plain', tuple(hexc(pal[r.integers(len(pal))]) * 0.9), -1, rot=(0, r.uniform(-6, 6), 0))
             x += 0.27; continue
-        m.box((x + w / 2, y + hh / 2, z + (d - dd) / 2 - r.uniform(0, 0.02)), (w - 0.002, hh, dd), 'plain', tuple(np.clip(c, 0, 1)))
+        m.box((x + w / 2, y + hh / 2, z + (d - dd) / 2 - r.uniform(0, 0.02)), (w - 0.002, hh, dd), 'plain', tuple(np.clip(c, 0, 1)), -1)
         if r.random() < 0.6: m.quad((x + w / 2, y + hh * 0.8, z + d / 2 + 0.001), w * 0.8, 0.012, 'plain', '#c8a860')
         x += w
 
@@ -256,12 +256,12 @@ def armchair(m): scan(m, 'ArmChair_01')
 
 @model('home')
 def hearth(m):
-    for s in (-1, 1): m.box((s * 0.75, 0.65, 0), (0.5, 1.3, 0.5), 'brick', '#ffffff', 0.01)
-    m.box((0, 1.1, 0), (1.0, 0.4, 0.5), 'brick'); m.box((0, 0.45, -0.22), (1.0, 0.9, 0.06), 'plain', '#141010')
+    for s in (-1, 1): m.box((s * 0.75, 0.45, 0), (0.5, 0.9, 0.5), 'brick')
+    m.box((0, 1.1, 0), (2.0, 0.4, 0.5), 'brick'); m.box((0, 0.45, -0.22), (1.0, 0.9, 0.06), 'plain', '#141010')
     m.box((0, 1.34, 0.05), (2.3, 0.1, 0.66), 'darkwood', '#d0b8a0', 0.02); m.box((0, 0.03, 0.4), (2.2, 0.06, 0.5), 'stone')
     m.box((0, 2.2, -0.08), (1.8, 1.7, 0.34), 'brick')
     for i in range(3): m.cyl((-0.3, 0.12 + (i == 2) * 0.1, -0.08 + i * 0.1 - (i == 2) * 0.15), 0.06, 0.6, 'bark', '#806050', 7, rot=(0, i * 8 - 8, -90))
-    for x in (-0.8, 0.8): m.cyl((x, 1.39, 0.1), 0.03, 0.12, 'steel', BRASS, 8); m.cyl((x, 1.51, 0.1), 0.015, 0.15, 'plain', '#f0e8d0', 6)
+    for x in (-0.8, 0.8): m.cyl((x, 1.39, 0.1), 0.03, 0.12, 'steel', BRASS, 8); m.cyl((x, 1.51, 0.1), 0.015, 0.15, 'wax', '#f0e8d0', 10)
     scan(m, 'mantel_clock_01', (0, 1.39, 0.2), s=1.3); scan(m, 'fancy_picture_frame_01', (0, 2.1, 0.09), s=1.7, raw=True)
 
 @model('home')
@@ -395,8 +395,8 @@ def rocker(m): scan(m, 'Rockingchair_01', (0, 0, -0.06), s=1.05)
 
 @model('home')
 def inglenook(m):
-    for s in (-1, 1): m.box((s * 1.3, 1.5, 0), (0.8, 3.0, 1.0), 'fieldstone', bev=0.03)
-    m.box((0, 2.3, 0), (1.8, 1.4, 1.0), 'fieldstone'); m.box((0, 1.6, 0.45), (2.4, 0.25, 0.25), 'darkwood', bev=0.02)
+    for s in (-1, 1): m.box((s * 1.3, 0.8, 0), (0.8, 1.6, 1.0), 'fieldstone')
+    m.box((0, 2.3, 0), (3.4, 1.4, 1.0), 'fieldstone'); m.box((0, 1.6, 0.45), (2.4, 0.25, 0.25), 'darkwood', bev=0.02)
     m.box((0, 0.8, -0.45), (1.8, 1.6, 0.1), 'fieldstone', '#504840'); m.box((0, 0.04, 0.3), (3.4, 0.08, 1.6), 'stone')
     for i in range(4): a = i * 0.8; m.cyl((math.cos(a) * -0.35, 0.14 + i * 0.03, math.sin(a) * -0.35), 0.07, 0.7, 'bark', '#705040', 7, rot=(0, -math.degrees(a), -90))
     m.cyl((-0.9, 1.35, 0), 0.015, 1.8, 'steel', IRON, 5, rot=(0, 0, -90)); m.cyl((0, 1.05, 0), 0.012, 0.3, 'steel', IRON, 4)
@@ -438,7 +438,7 @@ def barrel(m): scan(m, 'wine_barrel_01', fit=(0.68, 0.9, 0.68))
 @model('home')
 def oldtable(m):
     scan(m, 'wooden_table_02', fit=(1.6, 0.8, 0.85), col='#9a9088')
-    for i in range(3): m.cyl((-0.5 + i * 0.1, 0.8, 0.1 * (i % 2)), 0.025, 0.1 + i * 0.05, 'plain', '#e0d8c0', 6); m.ball((-0.5 + i * 0.1, 0.93 + i * 0.05, 0.1 * (i % 2)), (0.012, 0.025, 0.012), 'glow', '#ffa040', 6)
+    for i in range(3): m.cyl((-0.5 + i * 0.1, 0.8, 0.1 * (i % 2)), 0.025, 0.1 + i * 0.05, 'wax', '#e0d8c0', 10); m.ball((-0.5 + i * 0.1, 0.93 + i * 0.05, 0.1 * (i % 2)), (0.012, 0.025, 0.012), 'glow', '#ffa040', 6)
     m.box((0.3, 0.84, 0), (0.4, 0.08, 0.3), 'leather', '#4a2a20', 0.01, rot=(0, 20, 0)); scan(m, 'brass_pot_01', (0.6, 0.8, -0.2), s=0.7)
 
 @model('home')
@@ -569,28 +569,46 @@ def firewood(m):
             m.cyl((-0.5 + i * 0.17 + j * 0.085, 0.08 + j * 0.14, -0.25 + r.uniform(-.04, .04)), r.uniform(0.07, 0.085), 0.5, 'bark', '#a08070', 7, rot=(90, r.uniform(-5, 5), 0))
 
 # ------------------------------------------------------------------ town
-def gable(m, w, d, h, rise, wall, wcol, roof='shingle', rcol='#6a6460', over=0.4):
+def gable(m, w, d, h, rise, wall, wcol, roof='shingle', rcol='#6a6460', over=0.4, trim_col=None):
     m.box((0, h / 2, 0), (w, h, d), wall, wcol)
     m.prism([(-d / 2, 0), (d / 2, 0), (0, rise)], w, wall, wcol, (0, h, 0), (0, 90, 0))
     L = math.hypot(d / 2, rise); a = math.degrees(math.atan2(rise, d / 2))
     for s in (-1, 1):
         ext = L + over; cz = s * (d / 4 + over / 2 * math.cos(math.radians(a))); cy = h + rise / 2 - over / 2 * math.sin(math.radians(a)) + 0.08
         m.box((0, cy, cz), (w + over * 2, 0.16, ext), roof, rcol, rot=(s * a, 0, 0))
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        ez, ey = cz + s * ext / 2 * ca, cy - ext / 2 * sa
+        trim = trim_col or rcol
+        m.box((0, ey - 0.06, ez), (w + over * 2, 0.2, 0.05), 'wood', trim)  # fascia
+        m.cyl((-(w / 2 + over), ey - 0.08, ez + s * 0.08), 0.07, w + over * 2, 'metal', '#5a5a58', 8, rot=(0, 0, -90))  # gutter
+        for k in (-1, 1):
+            m.box((k * (w / 2 + over), cy - 0.04, cz), (0.05, 0.24, ext), 'wood', trim, rot=(s * a, 0, 0))  # barge board
+            m.cyl((k * (w / 2 - 0.15), -0.6, s * (d / 2 + 0.08)), 0.05, h + 0.5, 'metal', '#5a5a58', 8)  # downpipe
+        for i in range(int(w / 0.8)):  # rafter tails under the eaves
+            m.box((-w / 2 + 0.4 + i * 0.8, h - 0.02, s * (d / 2 + over * 0.4)), (0.07, 0.12, over * 0.9), 'wood', trim, -1, rot=(s * a, 0, 0))
+    m.box((0, h + rise + 0.17, 0), (w + over * 2 + 0.04, 0.12, 0.3), roof, rcol, rot=(45, 0, 0))  # ridge cap
+    if wall in ('siding', 'oldsiding'):
+        for i in (-1, 1):
+            for k in (-1, 1): m.box((i * w / 2, h / 2, k * d / 2), (0.16, h, 0.16), 'wood', trim_col or CREAM)  # corner boards
 
 def win(m, x, y, z, w=1.0, h=1.4, ry=0, lit=False, trim=CREAM, shutter=None):
     with m((x, y, z), (0, ry, 0)):
         m.quad((0, 0, 0.03), w, h, 'glow' if lit else 'glass', '#c88a40' if lit else '#1c2430')
         for s in (-1, 1):
             m.box((s * w / 2, 0, 0.05), (0.1, h + 0.1, 0.1), 'wood', trim); m.box((0, s * h / 2, 0.06), (w + 0.16, 0.1, 0.12), 'wood', trim)
-            if shutter: m.box((s * (w / 2 + 0.3), 0, 0.04), (0.42, h, 0.05), 'wood', shutter)
-        m.box((0, 0, 0.05), (0.05, h, 0.05), 'wood', trim); m.box((0, 0, 0.05), (w, 0.05, 0.05), 'wood', trim)
+            if shutter:
+                m.box((s * (w / 2 + 0.3), 0, 0.04), (0.42, h, 0.05), 'wood', shutter)
+                for j in range(5): m.box((s * (w / 2 + 0.3), -h * 0.34 + j * h * 0.17, 0.07), (0.3, 0.14, 0.02), 'wood', shutter, -1, rot=(30, 0, 0))
+        m.box((0, 0, 0.05), (0.05, h, 0.05), 'wood', trim, -1); m.box((0, 0, 0.05), (w, 0.05, 0.05), 'wood', trim, -1)
+        for k in (-1, 1): m.box((0, k * h / 4, 0.045), (w, 0.03, 0.03), 'wood', trim, -1)
+        m.box((0, -h / 2 - 0.07, 0.1), (w + 0.3, 0.06, 0.2), 'wood', trim); m.box((0, h / 2 + 0.08, 0.08), (w + 0.3, 0.06, 0.16), 'wood', trim)
 
 @model('town')
 def farmhouse(m):
     W, D, H = 11, 8, 5.6
     m.box((0, 0.0, 0), (W + 0.2, 1.6, D + 0.2), 'fieldstone')
     with m((0, 0.6, 0)):
-        gable(m, W, D, H, 3.2, 'siding', '#e4ddcc', rcol='#5a5550')
+        gable(m, W, D, H, 3.2, 'siding', '#e4ddcc', rcol='#5a5550', trim_col=CREAM)
         for x in (-3.8, -1.9, 1.9, 3.8): win(m, x, 1.7, D / 2, lit=x in (-3.8, 1.9, 3.8), shutter='#3e5a48'); win(m, x, 4.3, D / 2, lit=x == -1.9, shutter='#3e5a48')
         win(m, 0, 4.3, D / 2, shutter='#3e5a48')
         for x in (-3, 0, 3): win(m, x, 1.7, -D / 2, ry=180); win(m, x, 4.3, -D / 2, ry=180)
@@ -604,6 +622,9 @@ def farmhouse(m):
             for i in range(9): m.box((s * (1.25 + i * 0.25), 0.45, D / 2 + 2.45), (0.04, 0.9, 0.04), 'wood', CREAM)
         for i in range(3): m.box((0, -0.2 - i * 0.18, D / 2 + 2.75 + i * 0.3), (2.0, 0.2, 0.3), 'stone')
         m.box((-3, H + 2.2, -1), (1.0, 4.0, 1.0), 'brick'); m.box((-3, H + 4.2, -1), (1.2, 0.2, 1.2), 'stone')
+        m.box((-3, H + 3.9, -1), (1.1, 0.15, 1.1), 'brick')
+        for k in (-1, 1): m.cyl((-3 + k * 0.25, H + 4.3, -1), 0.14, 0.45, 'plain', '#8a4a34', 12, r2=0.11)
+        m.cyl((3.5, H + 2.6, 0), 0.02, 1.6, 'steel', IRON, 6); m.box((3.5, H + 3.9, 0), (0.9, 0.04, 0.03), 'steel', IRON); m.prism([(0, 0), (0.3, 0.12), (0.3, -0.12)], 0.02, 'steel', IRON, (3.1, H + 3.9, 0))  # weathervane
         m.ball((0.9, 2.2, D / 2 + 0.2), 0.1, 'glow', '#ffb060', 8)
     with m((W / 2 + 2.2, 0, -1)):  # the stone dairy
         gable(m, 4.6, 5, 3.0, 1.8, 'fieldstone', '#ffffff', rcol='#5a5550', over=0.3); win(m, 0.5, 1.7, 2.5, lit=True)
@@ -623,14 +644,23 @@ def barn(m):
     for s in (-1, 1):
         m.box((s * 1.8, 1.8, z + 0.06), (0.15, 3.7, 0.06), 'wood', CREAM); m.box((s * 0.9, 1.8, z + 0.06), (0.12, 3.9, 0.05), 'wood', CREAM, rot=(0, 0, 26 * s)); m.box((s * 0.9, 1.8, z + 0.06), (0.12, 3.9, 0.05), 'wood', CREAM, rot=(0, 0, -26 * s))
     m.box((0, 3.65, z + 0.06), (3.8, 0.15, 0.06), 'wood', CREAM); m.box((0, 5.6, z), (1.4, 1.4, 0.1), 'plain', '#1a1410')
+    m.box((0, 7.6, z + 0.5), (0.2, 0.2, 1.4), 'wood', CREAM); m.box((0, 3.85, z + 0.1), (7.4, 0.08, 0.08), 'steel', IRON)
+    for s in (-1, 1):
+        for k in (-1, 1): m.box((s * W / 2, 2, k * D / 2), (0.18, 4.4, 0.18), 'wood', CREAM)
+        for i in range(4): win(m, s * W / 2, 2.2, -4.2 + i * 2.8, 0.9, 0.9, s * 90)
+    m.box((0, 8.5, 0), (1.3, 1.2, 1.3), 'oldsiding', '#b05a48'); m.cyl((0, 9.1, 0), 1.15, 0.9, 'shingle', '#55524e', 4, r2=0.02, rot=(0, 45, 0))  # cupola
+    for k in range(4):
+        with m((0, 8.6, 0), (0, k * 90, 0)):
+            for j in range(4): m.box((0, -0.25 + j * 0.16, 0.66), (0.8, 0.08, 0.04), 'wood', CREAM, rot=(30, 0, 0))
+    m.cyl((0, 9.9, 0), 0.025, 1.0, 'steel', IRON, 6)
 
 @model('town')
 def haunthouse(m):
     c, t = '#8a8478', '#6a665c'
     m.box((0, 0, 0), (9.2, 1.6, 7.2), 'fieldstone', '#a0a0a0')
     with m((0, 0.7, 0)):
-        gable(m, 9, 7, 5.4, 3.6, 'oldsiding', c, rcol='#4a4844')
-        with m((2.2, 0, 3.0), (0, 90, 0)): gable(m, 3.5, 4, 5.6, 2.8, 'oldsiding', c, rcol='#4a4844')
+        gable(m, 9, 7, 5.4, 3.6, 'oldsiding', c, rcol='#4a4844', trim_col=t)
+        with m((2.2, 0, 3.0), (0, 90, 0)): gable(m, 3.5, 4, 5.6, 2.8, 'oldsiding', c, rcol='#4a4844', trim_col=t)
         for x, y in ((-3, 1.7), (-3, 4.2), (-0.9, 4.2)): win(m, x, y, 3.5, trim=t)
         for y in (1.7, 4.2): win(m, 2.2, y, 4.75, trim=t)
         m.box((-3.85, 4.0, 3.62), (0.42, 1.4, 0.05), 'wood', '#3a4038', rot=(0, 0, 14)); m.box((-2.2, 1.7, 3.56), (0.42, 1.4, 0.05), 'wood', '#3a4038')
@@ -643,6 +673,15 @@ def haunthouse(m):
         m.box((0, -0.3, -4.1), (1.8, 0.6, 1.2), 'stone', '#a0a0a0')
         for s in (-1, 1): win(m, s * 4.5, 4.2, 0, ry=s * 90, trim=t); win(m, s * 4.5, 1.7, 1, ry=s * 90, trim=t)
         m.box((-2.5, 7.5, -1), (0.9, 4, 0.9), 'brick', '#a09088', rot=(0, 0, 3))
+        q = np.random.default_rng(31)
+        for i in range(9): m.box((-2.7 + q.uniform(-.4, .4), 9.5 + q.uniform(0, .2), -1 + q.uniform(-.4, .4)), (0.24, 0.1, 0.12), 'brick', '#a09088', rot=(q.uniform(-15, 15), q.uniform(0, 90), q.uniform(-15, 15)))
+        for i in range(22):  # slates slipping off the roof
+            u = q.uniform(0.3, 1.0); x = q.uniform(-4.6, 0.2); a = math.degrees(math.atan2(3.6, 3.5))
+            m.box((x, 5.4 + 3.6 * (1 - u) + 0.22, 3.5 * u), (0.35, 0.03, 0.5), 'shingle', '#5a5854', rot=(a + q.uniform(-12, 6), q.uniform(-20, 20), q.uniform(-8, 8)))
+        for i in range(7): m.box((-4.2 + i * 0.3 + (1.6 if i > 3 else 0), 0.4, 5.35), (0.06, q.uniform(0.4, 0.85), 0.05), 'wood', t, rot=(0, 0, q.uniform(-14, 14)))  # broken balusters
+        m.box((-3.3, 0.75, 5.35), (2.0, 0.07, 0.08), 'wood', t, rot=(0, 0, -9))
+        for x, y, z in ((-4.9, 9.0, 0), (4.9, 9.0, 0), (2.2, 8.4, 5.15)): m.cyl((x, y, z), 0.06, 0.7, 'wood', t, 6, r2=0.01)  # finials
+        hangers(m, [(-4.5, 5.2, 3.7), (4.6, 5.2, 2.0), (-4.6, 4.5, -1.5), (3.5, 2.8, 4.9)], 8, 2.2, (0.6, 0.55, 0.45))
 
 @model('town')
 def stonewall(m):
@@ -651,12 +690,17 @@ def stonewall(m):
         x = -2.0 + (row % 2) * 0.15
         while x < 1.95:
             w = r.uniform(0.3, 0.55); v = r.uniform(0.7, 1.1)
-            m.ball((x + w / 2, 0.12 + row * 0.2, r.uniform(-.04, .04)), (w * 0.58, 0.13, 0.3 - row * 0.03), 'rock', (v, v * .97, v * .92), 7, rot=(0, r.uniform(-10, 10), r.uniform(-6, 6)), bump=0.2, seed=int(r.integers(99)))
+            m.ball((x + w / 2, 0.12 + row * 0.2, r.uniform(-.04, .04)), (w * 0.58, 0.13, 0.3 - row * 0.03), 'rock', (v, v * .97, v * .92), 10, rot=(0, r.uniform(-10, 10), r.uniform(-6, 6)), bump=0.2, seed=int(r.integers(99)))
             x += w * 0.95
+    m.box((0, 0.38, 0), (3.9, 0.7, 0.3), 'rock', '#504c48')  # hearting, so no daylight shows through
+    for i in range(9):  # coping stones set on edge
+        v = r.uniform(0.75, 1.05); m.ball((-1.8 + i * 0.45, 0.86 + r.uniform(-.02, .04), 0), (0.24, 0.1, 0.24), 'rock', (v, v * .97, v * .92), 10, rot=(r.uniform(-8, 8), r.uniform(-20, 20), r.uniform(-10, 10)), bump=0.2, seed=200 + i)
 
 @model('town')
 def fence(m):
-    for x in (-1.5, 0, 1.5): m.box((x, 0.55, 0), (0.12, 1.2, 0.12), 'planks', '#a09080', 0.01)
+    for x in (-1.5, 0, 1.5):
+        m.box((x, 0.55, 0), (0.12, 1.2, 0.12), 'planks', '#a09080', 0.01); m.cyl((x, 1.15, 0), 0.085, 0.08, 'planks', '#a09080', 4, r2=0.01, rot=(0, 45, 0))
+        for y in (0.45, 0.9): m.box((x, y, 0.102), (0.02, 0.02, 0.01), 'steel', IRON)
     for y in (0.45, 0.9): m.box((0, y, 0.08), (3.1, 0.12, 0.04), 'planks', '#a89888')
 
 @model('town')
@@ -673,19 +717,21 @@ def treefort(m):
 
 @model('town')
 def vegrow(m):
-    m.box((0, 0.03, 0), (0.8, 0.12, 6), 'soil', '#a89888', taper=(0.7, 0.97))
+    x, z = np.meshgrid(np.linspace(-0.45, 0.45, 9), np.linspace(-3.05, 3.05, 31), indexing='ij')
+    P = np.stack([x, x * 0, z], -1); P[..., 1] = 0.13 * np.clip(1 - (np.abs(x) / 0.45) ** 3, 0, 1) * np.clip((3.05 - np.abs(z)) * 5, 0, 1) - 0.02 + 0.02 * geo.noise3(P * 4, 3)
+    v, t, _ = geo.grid(P, flip=True); m.raw((v, t, np.stack([x.ravel(), z.ravel()], 1) / 1.5), 'soil', '#a89888', uv='keep')
     for i in range(10):
         z = -2.7 + i * 0.6
-        for k in range(5): a = k * 1.26 + i; m.ball((math.cos(a) * .1, 0.2, z + math.sin(a) * .1), (0.13, 0.05, 0.1), 'plain', '#5a8a48' if i % 2 else '#6a4a6a', 6, rot=(0, -math.degrees(a), 30))
-        m.ball((0, 0.22, z), 0.11, 'plain', '#7aa060' if i % 3 else '#3a6a30', 7, bump=0.2, seed=i)
+        for k in range(5): a = k * 1.26 + i; m.ball((math.cos(a) * .1, 0.2, z + math.sin(a) * .1), (0.13, 0.05, 0.1), 'flesh', '#5a8a48' if i % 2 else '#6a4a6a', 8, rot=(0, -math.degrees(a), 30))
+        m.ball((0, 0.22, z), 0.11, 'flesh', '#7aa060' if i % 3 else '#3a6a30', 10, bump=0.2, seed=i)
 
 @model('town')
 def pumpkins(m):
     for i in range(6):
         x, z, s = R.uniform(-1.2, 1.2), R.uniform(-1.2, 1.2), R.uniform(0.18, 0.32)
-        m.lathe([(0, 0), (s * .7, s * .05), (s, s * .6), (s * .7, s * 1.2), (0, s * 1.1)], (x, 0, z), 'gloss', '#d8701c', 20, mod=lambda A, Rr, Y: (Rr * (1 + 0.07 * np.cos(A * 10)), Y))
+        m.lathe([(0, 0), (s * .7, s * .05), (s, s * .6), (s * .7, s * 1.2), (0, s * 1.1)], (x, 0, z), 'flesh', '#d8701c', 30, mod=lambda A, Rr, Y: (Rr * (1 + 0.07 * np.cos(A * 10)), Y))
         m.cyl((x, s * 1.05, z), 0.025, 0.1, 'plain', '#5a5a2a', 5)
-        m.ball((x + 0.35, 0.06, z + 0.1), (0.2, 0.03, 0.2), 'plain', '#5a6a30', 6, bump=0.3, seed=i)
+        m.ball((x + 0.35, 0.06, z + 0.1), (0.2, 0.03, 0.2), 'flesh', '#5a6a30', 8, bump=0.3, seed=i)
 
 @model('town')
 def corn(m):
@@ -706,13 +752,21 @@ def cwin(m, x, y, z, w, h, ry=0, frame='#b8b8b8'):
     with m((x, y, z), (0, ry, 0)):
         m.quad((0, 0, 0.02), w, h, 'glass', '#2a3038'); m.quad((0, h * 0.36, 0.03), w, h * 0.28, 'plain', '#8c8c88')
         for s in (-1, 1): m.box((s * w / 2, 0, 0.06), (0.1, h + 0.1, 0.14), 'smooth', frame); m.box((0, s * h / 2, 0.06), (w + 0.1, 0.1, 0.14), 'smooth', frame)
-        m.box((0, 0, 0.05), (0.05, h, 0.06), 'smooth', frame); m.box((0, h * 0.2, 0.05), (w, 0.05, 0.06), 'smooth', frame)
+        m.box((0, 0, 0.05), (0.05, h, 0.06), 'smooth', frame, -1); m.box((0, h * 0.2, 0.05), (w, 0.05, 0.06), 'smooth', frame, -1)
         m.box((0, -h / 2 - 0.08, 0.1), (w + 0.3, 0.08, 0.24), 'concrete', '#a0a0a0')
 
 @model('town')
 def boxhouse(m):
     g = '#a4a6a8'
-    m.box((0, 1.7, 0), (7, 3.0, 6), 'concrete', g, 0.03); m.box((0, 0.15, 0), (7.1, 0.4, 6.1), 'concrete', '#707274')
+    m.box((0, 1.7, 0), (7, 3.0, 6), 'formwork', g); m.box((0, 0.15, 0), (7.1, 0.4, 6.1), 'concrete', '#707274')
+    for s in (-1, 1):  # parapet, downpipes, vents
+        m.box((0, 3.68, s * 3.05), (7.3, 0.16, 0.14), 'smooth', '#8a8c8e'); m.box((s * 3.58, 3.68, 0), (0.14, 0.16, 6.2), 'smooth', '#8a8c8e')
+        m.cyl((s * 3.35, 0.3, 3.08), 0.05, 2.9, 'steel', '#6a6c70', 8)
+        m.cyl((s * 1.6 - 0.6, 3.6, 1.2), 0.12, 0.5, 'steel', '#707276', 10); m.cyl((s * 1.6 - 0.6, 4.1, 1.2), 0.2, 0.1, 'steel', '#707276', 10, r2=0.05)
+        m.box((s * 3.53, 0.8, 2.0), (0.08, 0.4, 0.3), 'metal', '#808488')
+        for j in range(4): m.box((s * 3.52, 2.5 + j * 0.07, -2.0), (0.05, 0.03, 0.5), 'steel', '#606266')
+    m.box((-1.8, 3.9, -1.0), (1.2, 0.6, 0.9), 'cladding', '#8a8c90'); m.cyl((-1.8, 4.2, -1.0), 0.3, 0.05, 'steel', '#404246', 12)
+    m.box((0.95, 1.9, 3.06), (0.12, 0.25, 0.12), 'steel', '#505256')
     m.box((0, 3.3, 0), (7.6, 0.22, 6.6), 'smooth', '#6e7072', 0.03); m.box((0, 3.5, 0), (7.2, 0.2, 6.2), 'concrete', '#808284')
     m.box((1.8, 3.9, -1.2), (0.7, 1.0, 0.7), 'concrete', '#8a8c8e'); m.box((1.8, 4.43, -1.2), (0.85, 0.08, 0.85), 'smooth', '#606264')
     m.box((0, 1.35, 3.02), (1.1, 2.1, 0.08), 'wood', '#5c6066'); m.box((0, 1.35, 3.03), (1.3, 2.25, 0.05), 'smooth', '#b8b8b8')
@@ -734,7 +788,7 @@ def boxlight(m): m.quad((-2.2, 1.8, 3.1), 1.2, 1.0, 'glow', '#b8a070'); m.bake =
 @model('town')
 def apartments(m):
     m.box((0, 13.5, 0), (16, 21, 12), 'windows', '#c0c0c0')
-    m.box((0, 1.5, 0), (16.3, 3, 12.3), 'concrete', '#8e8e8e'); m.box((0, 3.1, 0), (16.6, 0.3, 12.6), 'smooth', '#a0a0a0')
+    m.box((0, 1.5, 0), (16.3, 3, 12.3), 'formwork', '#8e8e8e'); m.box((0, 3.1, 0), (16.6, 0.3, 12.6), 'smooth', '#a0a0a0')
     m.box((0, 24.3, 0), (16.6, 0.6, 12.6), 'concrete', '#8a8a8a'); m.box((0, 24.8, 0), (16, 0.5, 12), 'concrete', '#7a7a7a'); m.box((3, 26, -2), (4, 2.5, 3), 'concrete', '#808080')
     for i in range(8):
         if i % 2 == 0:
@@ -746,6 +800,14 @@ def apartments(m):
         m.box((s * 1.8, 1.4, 8.1), (0.25, 2.8, 0.25), 'concrete', '#8a8a8a')
         for i in range(2): cwin(m, s * (3.6 + i * 2.6), 1.6, 6.15, 1.6, 1.4)
     m.box((0, 0.1, 7.2), (4.4, 0.2, 2.4), 'concrete', '#808080')
+    for i in range(4):  # plant on the roof
+        m.box((-6 + i * 2.2, 25.6, 3), (1.4, 1.2, 1.4), 'cladding', '#808488'); m.cyl((-6 + i * 2.2, 26.2, 3), 0.45, 0.15, 'steel', '#505458', 10)
+    m.cyl((-4, 25, -3), 1.3, 3, 'concrete', '#808080', 14); m.cyl((-4, 28, -3), 1.4, 0.8, 'concrete', '#707070', 14, r2=0.2)
+    m.cyl((6.5, 25, -4), 0.08, 6, 'steel', '#606060', 6, r2=0.03)
+    for s in (-1, 1):
+        m.box((s * 8.1, 13.5, 6.1), (0.5, 21, 0.5), 'concrete', '#9a9a9a'); m.box((s * 8.1, 13.5, -6.1), (0.5, 21, 0.5), 'concrete', '#9a9a9a')
+        for j in range(1, 7, 2): m.box((s * 8.4, 3.2 + j * 3, 0), (0.8, 0.15, 5), 'concrete', '#909090'); m.box((s * 8.78, 3.75 + j * 3, 0), (0.06, 1.0, 5), 'steel', '#606468')
+        m.cyl((s * 7.6, 0, 6.25), 0.1, 24, 'steel', '#6a6a6a', 8)
     m.bake = dict(rays=6)
 
 @model('town')
@@ -760,18 +822,28 @@ def office(m):
     m.box((0, 5, 11.5), (8, 0.4, 2.5), 'concrete', '#808080')
     m.box((0, 50.5, 0), (25.4, 1, 21.4), 'concrete', '#808080'); m.box((0, 55, 0), (16, 8, 13), 'windows', '#a0a4a8'); m.box((0, 59.3, 0), (17, 0.6, 14), 'concrete', '#808080')
     m.cyl((0, 59, 0), 0.4, 12, 'steel', '#606060', 6, r2=0.1)
+    m.fine = False
+    for s in (-1, 1):
+        for i in range(3): m.box((s * 10.3, 52, -6 + i * 6), (2.4, 2, 3), 'cladding', '#808488')
+        for k in (-1, 1): m.box((s * 12.2, 28, k * 10.2), (1.4, 46, 1.4), 'concrete', '#8e8e90')
+        m.cyl((s * 5, 59.5, 3), 1.2, 2.5, 'steel', '#707070', 10)
+    for j in range(1, 11): m.box((0, 6 + j * 4, 0), (24.5, 0.3, 20.5), 'concrete', '#8a8a8c')
     m.bake = dict(rays=4)
 
 @model('town')
 def central(m):
-    W, H, D = 160, 220, 80
+    W, H, D = 160, 220, 80; m.fine = False
     m.box((0, H / 2, -D / 2), (W, H, D), 'facade', '#8c8e90')
     for i in range(-10, 11):
         if abs(i) < 2: continue
         m.box((i * 7.5, H / 2 + 10, 1), (2.5, H - 20, 3), 'concrete', '#a0a0a0')
     for j in range(1, 22): m.box((0, 14 + j * 9, 0.3), (W - 6, 3, 0.6), 'glass', '#1a1e24')
     m.box((0, 7, 2), (W + 4, 14, 6), 'granite', '#7a7c80')
-    m.box((0, 6, 5.1), (12, 12, 0.4), 'metal', '#8a6a40'); m.box((0, 13, 5.5), (18, 2, 2), 'granite', '#9a9a9a')
+    m.box((0, 6, 5.1), (12, 12, 0.4), 'cladding', '#8a6a40', uvs=2)
+    for j in range(1, 6): m.box((0, j * 40, -D / 2), (W + 3, 2.5, D + 3), 'concrete', '#84868a')
+    for s in (-1, 1):
+        for k in (0, 1): m.box((s * W / 2, H / 2 + 5, -k * D), (6, H + 10, 6), 'concrete', '#84868a')
+        m.cyl((s * 30, H + 30, -D / 2), 1.0, 40, 'steel', '#606060', 8, r2=0.2); m.box((0, 13, 5.5), (18, 2, 2), 'granite', '#9a9a9a')
     for s in (-1, 1): m.box((s * 8, 6.5, 5.5), (2, 13, 2), 'granite', '#9a9a9a')
     for i in range(5): m.box((0, 0.1 + i * 0.0, 9 - i * 0.8), (40 - i * 2, 0.2 + i * 0.25, 6 - i * 1.0), 'granite', '#8a8a8a')
     m.box((0, H + 15, -D / 2), (W * 0.6, 30, D * 0.6), 'facade', '#808284'); m.box((0, H + 40, -D / 2), (W * 0.25, 20, D * 0.3), 'facade', '#78797c')
@@ -781,7 +853,7 @@ def central(m):
 def itdome(m):
     """The great domed house of IT."""
     m.lathe([(0, 0), (23, 0), (23, 1), (22.3, 1), (22.3, 2), (21.6, 2), (21.6, 3), (20, 3)], (0, 0, 0), 'granite', '#6a6a72', 64)
-    m.cyl((0, 3, 0), 19.5, 6, 'smooth', '#7a7a88', 64)
+    m.cyl((0, 3, 0), 19.5, 6, 'slabs', '#7a7a88', 64)
     m.lathe([(19.5, 8.6), (21, 8.8), (21.2, 9.4), (20.6, 9.8), (19.8, 9.8)], (0, 0, 0), 'granite', '#8a8a96', 64)
     prof = [(19.8 * math.cos(a), 9.6 + 16 * math.sin(a)) for a in np.linspace(0, math.pi / 2, 18)]
     m.lathe(prof, (0, 0, 0), 'steel', '#b8b8cc', 64)
@@ -801,13 +873,17 @@ def itdome(m):
 
 @model('town')
 def smokestack(m):
-    m.cyl((0, 0, 0), 4, 60, 'brick', '#a09088', 12, r2=2.4); m.cyl((0, 56, 0), 2.8, 2, 'concrete', '#555555', 12); m.box((10, 8, 0), (30, 16, 20), 'brick', '#908078')
+    m.cyl((0, 0, 0), 4, 60, 'brick', '#a09088', 20, r2=2.4); m.cyl((0, 56, 0), 2.8, 2, 'concrete', '#555555', 20); m.box((10, 8, 0), (30, 16, 20), 'brick', '#908078')
+    for y in (20, 32, 44): m.cyl((0, y, 0), 4 - 1.6 * y / 60 + 0.15, 0.8, 'steel', '#404040', 20)
+    for i in range(5): m.prism([(-3, 0), (3, 0), (3, 4)], 20, 'concrete', '#606060', (-2 + i * 6, 16, 0))
 
 @model('town')
 def streetlamp(m):
     m.lathe([(0.16, 0), (0.16, 0.3), (0.1, 0.5), (0.07, 1.0), (0.05, 4.6)], (0, 0, 0), 'steel', '#4a4c50', 10)
     m.tube([(0, 4.5, 0), (0, 4.95, 0.1), (0, 5.05, 0.5), (0, 5.02, 1.0)], 0.04, 'steel', '#4a4c50', 6, n=8)
-    m.ball((0, 5.0, 1.15), (0.17, 0.08, 0.3), 'steel', '#5a5c60', 10); m.ball((0, 4.95, 1.15), (0.13, 0.05, 0.24), 'glow', '#a0b0c0', 8)
+    m.ball((0, 5.0, 1.15), (0.17, 0.08, 0.3), 'steel', '#5a5c60', 14); m.ball((0, 4.95, 1.15), (0.13, 0.05, 0.24), 'glow', '#a0b0c0', 8)
+    for y, rr in ((0.3, 0.18), (1.0, 0.09), (3.2, 0.075)): m.cyl((0, y, 0), rr, 0.06, 'steel', '#4a4c50', 10)
+    m.box((0, 0.7, 0.09), (0.08, 0.2, 0.03), 'steel', '#3a3c40')
 
 @model('town')
 def ball(m): m.ball((0, 0.1, 0), 0.1, 'gloss', '#8a4a30', 12)
@@ -862,17 +938,18 @@ def bush(m): shrub(m, 'oak', 11)
 @model('nature')
 def sumac(m): shrub(m, 'sumac', 12, (1.0, 1.0, 1.0), 24, 1.2)
 
-def rock(m, rad, seed, mat='rock', col='#ffffff', seg=14):
+def rock(m, rad, seed, mat='rock', col='#ffffff', seg=14, lo=False):
     """A weathered boulder: a lumpy core sheared by a few fracture planes."""
     r = np.random.default_rng(seed); seg = max(seg, 12)
-    v, t, u = geo.ellipsoid((0, 0, 0), (1, 1, 1), seg + 6, seg * 2 // 3 + 4)
+    v, t, u = geo.ellipsoid((0, 0, 0), (1, 1, 1), *((10, 6) if lo else (seg + 6, seg * 2 // 3 + 4)))
     d = 1 + 0.25 * geo.noise3(v * 1.1, seed) + 0.1 * geo.noise3(v * 3, seed + 1) + 0.04 * geo.noise3(v * 8, seed + 2)
     v = v * d[:, None]
     for _ in range(7):
         n = norm(r.normal(size=3)); k = r.uniform(0.6, 0.9); o = v @ n - k; v = v - np.maximum(o, 0)[:, None] * n * 0.85
     v = v * rad; v[:, 1] = np.maximum(v[:, 1], -rad[1] * 0.3) + rad[1] * 0.25
     g = np.clip(0.75 + 0.35 * (v[:, 1] / rad[1]) + 0.15 * geo.noise3(v / max(rad) * 4, seed), 0.5, 1.1)
-    m.raw((v, t, u), mat, uvs=0.6, cols=np.clip(hexc(col) * g[:, None], 0, 1))
+    k = SCALE[mat] * 0.6; rr = (rad[0] + rad[2]) / 2
+    m.raw((v, t, u * [max(1, round(2 * np.pi * rr / k)), np.pi * (rr + rad[1]) / 2 / k] + (seed * 0.37) % 1), mat, uv='keep', cols=np.clip(hexc(col) * g[:, None], 0, 1))
 
 @model('nature')
 def rock1(m): scan(m, 'rock_moss_set_01', part='rock04', fit=(2.3, 1.3, 2.0), sink=0.25)
@@ -897,9 +974,13 @@ def monolith(m):
     """A towering weathered granite spire."""
     def mod(A, Rr, Y):
         P = np.stack([np.sin(A) * 1.5, Y * 0.08, np.cos(A) * 1.5], -1)
-        return Rr * (1 + 0.3 * geo.noise3(P, 3) + 0.08 * geo.noise3(P * 4, 4) + 0.06 * np.sin(A * 5 + Y * 0.05)), Y
-    prof = [(7.5, -3)] + [(6.2 - 3.6 * (t ** 1.6) + 0.5 * math.sin(t * 11), t * 40) for t in np.linspace(0.02, 1, 40)] + [(2.0, 41.5), (1.0, 42.3), (0, 42.5)]
+        ledge = 0.04 * (np.mod(Y * 0.17 + 0.8 * np.sin(A * 2) + geo.noise3(P, 9), 1.0) - 0.5)  # strata
+        return Rr * (1 + 0.3 * geo.noise3(P, 3) + 0.08 * geo.noise3(P * 4, 4) + 0.06 * np.sin(A * 5 + Y * 0.05) + ledge), Y
+    prof = [(7.5, -3)] + [(6.2 - 3.6 * (t ** 1.6) + 0.5 * math.sin(t * 11), t * 40) for t in np.linspace(0.02, 1, 48)] + [(2.0, 41.5), (1.0, 42.3), (0, 42.5)]
     m.lathe(prof, (0, 0, 0), 'cragrock', '#ffffff', 32, mod=mod); m.bake = dict(rays=6, dist=8)
+    for i in range(3):  # lesser spires at its foot
+        a = i * 2.2 + 0.4
+        with m((math.cos(a) * 7, 0, math.sin(a) * 7), sc=(0.45, 0.25 + 0.08 * i, 0.45)): m.lathe(prof[::4] + [(0, 42.5)], (0, 0, 0), 'cragrock', '#e8e8e8', 10, mod=mod)
 
 @model('alien')
 def arch(m):
@@ -919,8 +1000,8 @@ def bellflower(m):
 
 @model('alien')
 def bonfire(m):
-    for i in range(10): a = i * 0.628; m.ball((math.cos(a) * .8, 0.1, math.sin(a) * .8), (0.2, 0.15, 0.18), 'rock', '#888888', 7, bump=.2, seed=i)
-    for i in range(6): a = i * 1.05; m.tube([(math.cos(a) * .6, 0.05, math.sin(a) * .6), (math.cos(a) * .05, 0.8, math.sin(a) * .05)], [0.08, 0.05], 'bark', '#604030', 6)
+    for i in range(10): a = i * 0.628; m.ball((math.cos(a) * .8, 0.1, math.sin(a) * .8), (0.2, 0.15, 0.18), 'rock', '#888888', 14, bump=.2, seed=i)
+    for i in range(6): a = i * 1.05; m.tube([(math.cos(a) * .6, 0.05, math.sin(a) * .6), (math.cos(a) * .05, 0.8, math.sin(a) * .05)], [0.08, 0.05], 'bark', '#604030', 12)
     m.cyl((0, 0, 0), 0.6, 0.05, 'glow', '#802000', 12)
 @model('alien')
 def cushions(m):
@@ -935,14 +1016,15 @@ def stalag(m):
     prof = [(1.3, -0.5)] + [(1.1 * (1 - t) ** 1.3 + 0.03, t * 4.6) for t in np.linspace(0.05, 1, 18)] + [(0, 4.7)]
     def mod(A, Rr, Y):
         P = np.stack([np.sin(A), Y * 0.7, np.cos(A)], -1); return Rr * (1 + 0.3 * geo.noise3(P, 8) + 0.08 * np.sin(Y * 9 + A * 2)), Y
-    m.lathe(prof, (0, 0, 0), 'rock', '#8a8490', 16, mod=mod)
-    with m((0.9, 0, 0.3), sc=0.45): m.lathe(prof, (0, 0, 0), 'rock', '#8a8490', 10, mod=mod)
+    m.lathe(prof, (0, 0, 0), 'rock', '#8a8490', 20, mod=mod)
+    with m((0.9, 0, 0.3), sc=0.45): m.lathe(prof[::2] + [(0, 4.7)], (0, 0, 0), 'rock', '#8a8490', 12, mod=mod)
+    with m((-0.5, 0, -0.9), sc=0.3): m.lathe(prof[::2] + [(0, 4.7)], (0, 0, 0), 'rock', '#8a8490', 10, mod=mod)
 
 @model('alien')
 def cavemouth(m):
     for i in range(13):
         a = i / 12 * math.pi
-        with m((math.cos(a) * 9, math.sin(a) * 8 - 1, R.uniform(-1, 1)), (0, R.uniform(0, 90), 0)): rock(m, (4.5, 4, 4), 20 + i, 'rock', '#8a8a90', 12)
+        with m((math.cos(a) * 9, math.sin(a) * 8 - 1, R.uniform(-1, 1)), (0, R.uniform(0, 90), 0)): rock(m, (4.5, 4, 4), 20 + i, 'rock', '#8a8a90', 16)
     for s in (-1, 1):
         for k in range(3):
             with m((s * (14 + k * 7), -1, -k * 2)): rock(m, (7, 9 - k * 2, 7), 40 + k + s, 'rock', '#808088', 12)
@@ -954,7 +1036,7 @@ def mainframe(m):
     """A bank of three calculating cabinets with tape reels, lamps and cabling."""
     body, dark, trim = '#8a949c', '#2c3036', '#a8b0b8'
     m.box((0, 0.08, 0), (3.0, 0.16, 0.96), 'plain', dark)
-    m.box((0, 1.36, -0.04), (2.96, 2.4, 0.9), 'metal', body, 0.02)
+    m.box((0, 1.36, -0.04), (2.96, 2.4, 0.9), 'cladding', body, 0.02)
     for i in range(3):
         x = -0.98 + i * 0.98; u = (i % 2) * 0.5; v = 0.75 - (i % 2) * 0.25
         m.box((x, 1.36, 0.42), (0.92, 2.3, 0.06), 'plain', '#3a4048')
@@ -977,6 +1059,11 @@ def mainframe(m):
     m.box((0, 2.8, -0.15), (0.5, 0.24, 0.4), 'metal', '#5a6068'); m.cyl((0, 2.9, -0.15), 0.12, 3.7, 'steel', '#4a5058', 8, caps=False)
     for k in range(3):
         x = -1.0 + k * 0.12; m.tube([(x, 2.68, 0.1), (x, 3.1, 0.05), (x + 0.3, 3.35, -0.2), (x + 0.4, 6.6, -0.25)], 0.035, 'plain', ['#202226', '#3a2420', '#26303a'][k], 5, n=8, caps=False)
+    for k in range(5): m.cyl((0, 3.2 + k * 0.7, -0.15), 0.15, 0.06, 'steel', '#6a7078', 10)  # collars on the riser
+    m.box((0.9, 2.78, -0.1), (0.7, 0.18, 0.6), 'cladding', '#5a6068')
+    for k in range(4): m.box((0.9, 2.88, -0.3 + k * 0.13), (0.6, 0.03, 0.04), 'steel', '#80868e')
+    for s in (-1, 1):
+        for k in range(6): m.box((s * 1.49, 1.6 + k * 0.08, -0.05), (0.03, 0.03, 0.5), 'steel', '#70767c')
     m.bake = dict(dist=1.0)
 
 @model('alien')
@@ -1062,12 +1149,12 @@ def ixplant(m):
 @model('alien')
 def ixtree(m):
     r = np.random.default_rng(9); hang = []
-    trunk = grow(r, (0, -0.5, 0), (0.1, 1, 0), 6.5, 8, 0.2, 0.12); m.tube(trunk, np.linspace(0.7, 0.2, 9) * [1.4, 1, 1, 1, 1, 1, 1, 1, 1], 'bark', '#e0d8d0', 10, caps=False)
+    trunk = grow(r, (0, -0.5, 0), (0.1, 1, 0), 6.5, 8, 0.2, 0.12); m.tube(trunk, np.linspace(0.7, 0.2, 9) * [1.4, 1, 1, 1, 1, 1, 1, 1, 1], 'bark', '#e0d8d0', 18, caps=False, n=16)
     for i in range(6):
-        a = i * 1.05; d = np.array([math.cos(a), 0, math.sin(a)]); m.tube([d * .3 + [0, 1.2, 0], d * 1.0 + [0, .3, 0], d * 1.8 - [0, .3, 0]], [.3, .2, .08], 'bark', '#e0d8d0', 6, n=5, caps=False)
+        a = i * 1.05; d = np.array([math.cos(a), 0, math.sin(a)]); m.tube([d * .3 + [0, 1.2, 0], d * 1.0 + [0, .3, 0], d * 1.8 - [0, .3, 0]], [.3, .2, .08], 'bark', '#e0d8d0', 9, n=6, caps=False)
     for i in range(8):
         a = i * 2.4; p, _ = along(trunk, 0.6 + 0.05 * i); d = np.array([math.cos(a), 0.7, math.sin(a)])
-        limb = grow(r, p, d, r.uniform(3, 4.2), 5, -0.5, 0.1); m.tube(limb, np.linspace(0.22, 0.04, 6), 'bark', '#e0d8d0', 6, caps=False)
+        limb = grow(r, p, d, r.uniform(3, 4.2), 5, -0.5, 0.1); m.tube(limb, np.linspace(0.22, 0.04, 6), 'bark', '#e0d8d0', 9, caps=False)
         for q in limb[2:]:
             crown(m, q + [0, 0.2, 0], (1.3, 0.5, 1.3), 'ixchel', 6, 2.0, int(r.integers(999)))
         hang += [limb[3], limb[4], limb[5]]
@@ -1090,7 +1177,7 @@ def nest(m):
 
 @model('alien')
 def chimes(m):
-    m.tube([(-1, 0, 0), (-0.95, 1.5, 0.05), (-0.85, 2.6, 0), (0, 3.2, 0), (0.85, 2.6, 0), (0.95, 1.5, -0.05), (1, 0, 0)], [0.12, 0.09, 0.08, 0.07, 0.08, 0.09, 0.12], 'bark', '#c0b8b0', 8, n=20)
+    m.tube([(-1, 0, 0), (-0.95, 1.5, 0.05), (-0.85, 2.6, 0), (0, 3.2, 0), (0.85, 2.6, 0), (0.95, 1.5, -0.05), (1, 0, 0)], [0.12, 0.09, 0.08, 0.07, 0.08, 0.09, 0.12], 'bark', '#c0b8b0', 14, n=24)
     for i in range(9):
         x = -0.64 + i * 0.16; top = 3.15 - x * x * 0.75; L = 0.5 + ((i * 5) % 7) * 0.13
         m.cyl((x, top - L, 0), 0.006, L, 'plain', '#6a645c', 3, caps=False)
@@ -1103,7 +1190,7 @@ def roundtable(m):
     for i in range(10):
         a = i * 0.628; x, z = math.cos(a) * 2.6, math.sin(a) * 2.6
         m.lathe([(0, 0), (0.2, 0), (0.35, 0.12), (0, 0.05)], (x, 1.4, z), 'stone', '#c0b8b0', 12)
-        for k in range(4): m.ball((x + r.uniform(-.12, .12), 1.55, z + r.uniform(-.12, .12)), r.uniform(.08, .13), 'plain', ['#8a8078', '#a09080', '#707068'][k % 3], 7)
+        for k in range(4): m.ball((x + r.uniform(-.12, .12), 1.55, z + r.uniform(-.12, .12)), r.uniform(.08, .13), 'flesh', ['#8a8078', '#a09080', '#707068'][k % 3], 10)
 @model('alien')
 def stonebench(m):
     m.box((0, 0.7, 0), (2.6, 0.2, 0.9), 'blocks', '#a09890', 0.05, seg=2); m.box((0, 0.57, 0), (2.4, 0.08, 0.75), 'blocks', '#908880', 0.02)
@@ -1122,12 +1209,14 @@ def greatarch(m):
         a0, a1 = i / n * math.pi + 0.004, (i + 1) / n * math.pi - 0.004; ro = 6.2 if i != n // 2 else 6.5
         poly = [(math.cos(a0) * 4.2, math.sin(a0) * 4.2), (math.cos(a0) * ro, math.sin(a0) * ro), (math.cos(a1) * ro, math.sin(a1) * ro), (math.cos(a1) * 4.2, math.sin(a1) * 4.2)]
         g = 0.62 + 0.06 * ((i * 7) % 3) / 2; m.prism(poly, 2.0 if i != n // 2 else 2.3, 'blocks', (g * 1.08, g * 1.03, g * 0.98), (0, 9.7, 0), bev=0.04)
+        am = (a0 + a1) / 2  # a moulded band along the crown
+        if i != n // 2: m.box((math.cos(am) * 6.3, 9.7 + math.sin(am) * 6.3, 0), (1.2, 0.25, 2.3), 'blocks', '#b0a8a0', rot=(0, 0, math.degrees(am) - 90))
     m.bake = dict(rays=6)
 
 @model('alien')
 def bowl(m):
     m.lathe([(0, 0), (0.5, 0), (0.5, 0.08), (0.36, 0.16), (0.28, 0.35), (0.24, 0.7), (0.3, 0.85), (0.55, 0.98), (0.72, 1.12), (0.76, 1.22), (0.74, 1.27), (0.66, 1.26), (0.5, 1.15), (0, 1.1)], (0, 0, 0), 'blocks', '#b0a8a0', 28)
-    for i in range(9): a = i * 2.4; d = 0.12 + (i % 3) * 0.14; m.ball((math.cos(a) * d, 1.25 + (0.1 if i < 3 else 0), math.sin(a) * d), (0.14, 0.16, 0.14), 'plain', ['#9a8c80', '#84786e', '#aa9c8c'][i % 3], 9, bump=0.1, seed=i)
+    for i in range(9): a = i * 2.4; d = 0.12 + (i % 3) * 0.14; m.ball((math.cos(a) * d, 1.25 + (0.1 if i < 3 else 0), math.sin(a) * d), (0.14, 0.16, 0.14), 'flesh', ['#9a8c80', '#84786e', '#aa9c8c'][i % 3], 12, bump=0.1, seed=i)
 
 @model('alien')
 def celldoor(m):
@@ -1146,6 +1235,8 @@ def rib(m):
     T, N, B = geo.frames(pts, (1, 0, 0)); inner = pts + np.cross(T, (1, 0, 0)) * np.linspace(0.75, 0.18, 24)[:, None] * (1 if np.cross(T[5], (1, 0, 0))[2] < 0 else -1)
     m.tube(inner[1:-3], 0.05, 'glow', '#70102a', 4, caps=False)
     m.box((0, 0.3, -0.2), (1.6, 0.6, 1.6), 'marble', '#4a4452', 0.05); m.box((0, 3.9, -0.3), (1.3, 0.3, 1.5), 'marble', '#6a6074', 0.04)
+    rr = np.linspace(0.75, 0.18, 24)
+    for i in range(5, 21, 3): m.tube([pts[i] - T[i] * 0.12, pts[i] + T[i] * 0.12], rr[i] * 1.25, 'marble', '#6a6074', 10, flat=0.7, up=(1, 0, 0))
     m.bake = dict(rays=6)
 
 @model('alien')
@@ -1183,7 +1274,9 @@ def canopy(m):
 @model('alien')
 def pylon(m):
     """A tall machine obelisk flanking the platform in CENTRAL."""
-    m.box((0, 0.3, 0), (1.8, 0.6, 1.8), 'marble', '#4a4e56', 0.04); m.box((0, 4.6, 0), (1.3, 8.4, 1.3), 'metal', '#5a6068', 0.03, taper=(0.8, 0.8))
+    m.box((0, 0.3, 0), (1.8, 0.6, 1.8), 'marble', '#4a4e56', 0.04); m.box((0, 4.6, 0), (1.3, 8.4, 1.3), 'cladding', '#5a6068', 0.03, taper=(0.8, 0.8))
+    for k in range(5): m.box((0, 3.4 + k * 0.8, 0), (1.32 - k * 0.025, 0.06, 1.32 - k * 0.025), 'steel', '#70767e')
+    m.cyl((0, 8.8, 0), 0.7, 0.5, 'steel', '#70767e', 4, r2=0.1, rot=(0, 45, 0))
     for k in range(4):
         with m((0, 0, 0), (0, k * 90, 0)):
             m.box((0, 4.2, 0.6), (0.12, 6.5, 0.1), 'glow', '#a01810')
@@ -1196,8 +1289,11 @@ def roots(m):
     r = np.random.default_rng(8)
     for i in range(5):
         x = (i - 2) * 0.5; pts = [(x * 0.6, 5.2, -1.6), (x, 3.6, -0.5), (x * 1.3 + r.uniform(-.3, .3), 2.0, 0), (x * 1.6, 0.6, 0.2), (x * 2.2, -0.1, 1.2)]
-        m.tube(pts, [0.12, 0.16, 0.18, 0.2, 0.08], 'bark', '#c8b8a8', 7, n=14, caps=False)
+        m.tube(pts, [0.12, 0.16, 0.18, 0.2, 0.08], 'bark', '#c8b8a8', 12, n=18, caps=False)
     m.bake = dict(rays=6)
+
+import clutter
+clutter.register(model, rock)
 
 if __name__ == '__main__':
     a = args(); pv = 'preview' in a; groups = [g for g in a if g in REG] or list(REG)

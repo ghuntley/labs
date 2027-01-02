@@ -435,5 +435,39 @@ try {
     await f.context().close();
     console.log('light: skies and scenes render valid pixels OK');
   }
+  if (want('render') && !live) {
+    // Carved surfaces, dressing and the screen-space light passes, at full quality.
+    const f = await open({ viewport: { width: 320, height: 180 } }, { query: `?trailer=1&q=${process.env.WIT_RQ || 'high'}` });
+    f.setDefaultTimeout(180000);
+    await wait(f, () => window.__TRAILER__);
+    const seen = await ev(f, async () => {
+      const A = window.__TRAILER__, R = A.view.R, { U } = await import('./js/gfx/materials.js');
+      const read = rt => { const b = new Uint16Array(rt.width * rt.height * 4); R.r.readRenderTargetPixels(rt, 0, 0, rt.width, rt.height, b); return b; };
+      const bad = rt => (R.floatOK && rt ? read(rt).filter(v => (v & 0x7c00) === 0x7c00).length : 0);
+      const lit = () => { if (!R.floatOK) return 1; const b = read(R.envRT); let s = 0; for (let i = 1; i < b.length; i += 4 * 97) s += A.THREE.DataUtils.fromHalfFloat(b[i]); return s; };
+      const out = [];
+      for (const id of ['attic', 'haunt', 'woods']) {
+        await A.scene(id, { idle: true, warm: 0.2 });
+        A.camera({ d: 2.5, h: 1.4, a: 2.6, dof: 0.5 }); A.skip(0.3); A.step();
+        let shaped = 0, carved = 0;
+        A.view.sc.root.traverse(o => { if (o.geometry?.attributes.aTan) { shaped++; if (/^rich[ls]?rc/.test(o.material.customProgramCacheKey())) carved++; } });
+        const before = R.floatOK ? read(R.post.scene) : null, keep = U.uRelief.value.x;
+        U.uRelief.value.x = 0; A.step(0); const after = R.floatOK ? read(R.post.scene) : null; U.uRelief.value.x = keep;
+        let moved = 0; if (before) for (let i = 0; i < before.length; i += 4) if (before[i] !== after[i]) moved++;
+        out.push({ id, shaped, carved, moved: before ? moved / (before.length / 4) : 1, ...A.view.sc.dressed, light: R.canvas.dataset.light, lit: lit(), air: !!R.post.volOn,
+          bad: bad(R.post.scene) + bad(R.post.aoRT?.[1]) + bad(R.post.rayRT2) + bad(R.envRT) });
+      }
+      return out;
+    });
+    for (const s of seen) {
+      assert.equal(s.bad, 0, `${s.id}: invalid pixels`);
+      assert.ok(s.shaped > 0 && s.props > 0 && s.decals > 0, JSON.stringify(s));
+      assert.equal(s.light, 'photo'); assert.ok(s.lit > 0, `${s.id}: environment light survives leaving an interior`);
+      assert.ok(s.air, `${s.id}: light in the air`);
+      if (s.id !== 'attic') assert.ok(s.carved > 0 && s.moved > 0.01, JSON.stringify(s));
+    }
+    await f.context().close();
+    console.log('render: relief, dressing, photographed and scattered light OK');
+  }
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }

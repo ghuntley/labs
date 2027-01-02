@@ -7,7 +7,8 @@ import { noiseTexture } from './materials.js';
 
 const FRAG = COMMON + `
 varying vec3 vDir;
-uniform sampler2D tSky, tNoise, tCloud, tMoon;
+uniform sampler2D tSky, tNoise, tCloud, tMoon, tEnv;
+uniform vec2 uEnv;       // share of photographed light, turn
 uniform float uRange, uRot, uMode, uTime, uGain, uCapture, uStars, uDark, uSeed, uFlash;
 uniform vec3 uTint, uGround, uSunDir, uSunCol, uZen, uHor, uNeb1, uNeb2;
 uniform vec4 uBody[3];   // dir, angular radius
@@ -131,6 +132,12 @@ void main(){
     float n=fbm(uv*.5+vec2(uTime*.03,uTime*.05));
     c=mix(uHor,uZen,abs(d.y))+uNeb1*pow(sat(n*1.6-.6),3.)*2.+uNeb2*pow(sat(fbm(uv+uTime*.04)*1.5-.6),4.)*2.;
   } else c=vec3(0.);
+  if(uCapture>.5&&uEnv.x>0.){ // light the scene from a photographed surrounding, in the colours of this place
+    vec2 uv=vec2((atan(d.z,d.x)-uEnv.y)/6.2832+.5, .5+asin(clamp(d.y,-1.,1.))/3.14159);
+    vec3 e=textureLod(tEnv,uv,0.).rgb; e=e*e*12.;
+    vec3 base=mix(mix(uHor,uZen,.4),uGround,.3);
+    c=mix(c,base*e,uEnv.x);
+  }
   if(uDark>0.) c=darkness(c,d);
   c+=uFlash*vec3(.7,.75,1.)*(uMode<.5?.6:.2);
   // one invalid pixel here would black out the light of the whole scene
@@ -144,7 +151,7 @@ export class Sky {
   constructor() {
     const U = v => ({ value: v });
     this.u = {
-      tSky: U(null), tNoise: U(noiseTexture()), tCloud: U(noiseTexture()), tMoon: U(noiseTexture()), uRange: U(1), uRot: U(0), uMode: U(0), uTime: U(0), uGain: U(1), uCapture: U(0), uStars: U(0), uDark: U(0), uDarkD: U(new THREE.Vector4(0, 0, -1, 0)), uSeed: U(0), uFlash: U(0),
+      tSky: U(null), tEnv: U(null), uEnv: U(new THREE.Vector2()), tNoise: U(noiseTexture()), tCloud: U(noiseTexture()), tMoon: U(noiseTexture()), uRange: U(1), uRot: U(0), uMode: U(0), uTime: U(0), uGain: U(1), uCapture: U(0), uStars: U(0), uDark: U(0), uDarkD: U(new THREE.Vector4(0, 0, -1, 0)), uSeed: U(0), uFlash: U(0),
       uTint: U(col(0xffffff)), uGround: U(col(0)), uSunDir: U(new THREE.Vector3(0, 1, 0)), uSunCol: U(col(0xffffff)), uZen: U(col(0)), uHor: U(col(0)), uNeb1: U(col(0x304080)), uNeb2: U(col(0x803040)),
       uBody: U([0, 1, 2].map(() => new THREE.Vector4())), uBodyC: U([0, 1, 2].map(() => new THREE.Vector4())), uSunP: U(new THREE.Vector4(0.0004, 20, 0.3, 0)),
     };
@@ -179,8 +186,9 @@ export class Sky {
   async set(o) {
     const u = this.u, info = SKIES[o.sky];
     const mode = info ? 0 : { space: 1, grad: 2, void: 3 }[o.sky] ?? 2;
-    const [t, cl, moon] = await Promise.all([info ? tex(`tex/sky_${o.sky}.webp`, { srgb: false, clampV: true }) : null, tex('tex/cloud.webp', { srgb: false }), o.bodies ? tex('tex/moon.webp', { clampV: true }) : null]);
+    const [env, t, cl, moon] = await Promise.all([o.ibl ? tex(`tex/env_${o.ibl}.webp`, { srgb: false, clampV: true }) : null, info ? tex(`tex/sky_${o.sky}.webp`, { srgb: false, clampV: true }) : null, tex('tex/cloud.webp', { srgb: false }), o.bodies ? tex('tex/moon.webp', { clampV: true }) : null]);
     u.tCloud.value = cl; if (moon) u.tMoon.value = moon;
+    u.tEnv.value = env; u.uEnv.value.set(env ? o.iblK ?? 0.75 : 0, o.az ?? 0.8);
     u.tSky.value = t; u.uMode.value = mode; u.uRange.value = 6;
     const az = o.az ?? 0.8;
     let el = o.el ?? info?.el ?? 0.6;

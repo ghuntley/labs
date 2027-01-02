@@ -12,7 +12,10 @@ from pack import Pack, OUT, WORK, save_img
 # metres per texture repeat
 SCALE = dict(floor=2.0, planks=2.0, wood=1.2, darkwood=1.2, plaster=2.5, oldplaster=2.5, stone=1.6, fieldstone=2.2, cragrock=8, brick=2.0, siding=2.0, oldsiding=2.0,
              shingle=2.5, rock=4, marble=3, granite=3, concrete=4, smooth=4, facade=6, blocks=4, checker=2, metal=2, linen=0.6, velvet=0.6,
-             leather=0.8, carpet=1.5, quilt=1.2, curtain=0.8, wallpaper=1.5, windows=24, panel=2, pinebark=2, bark=2, fur=0.5, soil=2)
+             leather=0.8, carpet=1.5, quilt=1.2, curtain=0.8, wallpaper=1.5, windows=24, panel=2, pinebark=2, bark=2, fur=0.5, soil=2, cladding=2.5, formwork=4, wallpanel=3, wainscot=1.2, slabs=4)
+# Masonry keeps square corners: the surface shader carves its own broken outline out of them.
+CARVED = {'stone', 'fieldstone', 'brick', 'blocks', 'rock', 'cragrock', 'soil', 'bark', 'pinebark'}
+NOBEVEL = CARVED | {'glow', 'glass', 'lamp', 'pane', 'leaf', 'windows', 'panel', 'mirror', 'carpet', 'wallpaper', 'chalk'}
 
 
 def M(at=(0, 0, 0), rot=(0, 0, 0), s=1):
@@ -22,7 +25,7 @@ def M(at=(0, 0, 0), rot=(0, 0, 0), s=1):
 
 class Model:
     def __init__(s, name):
-        s.name = name; s.chunks = []; s.stack = [Matrix.Identity(4)]; s.marks = {}; s.col = []
+        s.name = name; s.chunks = []; s.stack = [Matrix.Identity(4)]; s.marks = {}; s.col = []; s.fine = True
 
     # ---- transforms
     def push(s, at=(0, 0, 0), rot=(0, 0, 0), sc=1): s.stack.append(s.stack[-1] @ M(at, rot, sc)); return s
@@ -46,7 +49,7 @@ class Model:
         uvl = bm.loops.layers.uv.active
         sc = SCALE.get(mat, 1.0) * uvs
         P, N, U = [], [], []
-        off = (len(s.chunks) * 0.37) % 1
+        off = 0.0 if mat in CARVED else (len(s.chunks) * 0.37) % 1  # courses of masonry run on across abutting blocks
         for f in bm.faces:
             fn = f.normal; ax = max(range(3), key=lambda i: abs(fn[i]))
             for l in f.loops:
@@ -61,10 +64,15 @@ class Model:
         return s
 
     def box(s, c, size, mat='wood', col='#ffffff', bev=0.0, rot=(0, 0, 0), seg=1, taper=None, uvs=1.0):
+        """bev < 0 keeps the edges square."""
         bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
         for v in bm.verts:
             v.co = Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
             if taper and v.co.y > 0: v.co.x *= taper[0]; v.co.z *= taper[1]
+        if mat in CARVED: bev = 0.0
+        elif bev == 0 and s.fine and mat not in NOBEVEL:
+            lo, mid, _ = sorted(size)
+            if lo >= 0.018 and mid >= 0.12: bev = float(np.clip(lo * 0.12, 0.003, 0.03 if mid > 2 else 0.012))  # a micro-bevel on every arris
         if bev > 0: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(bev, min(size) * 0.45), segments=seg, profile=0.5, affect='EDGES')
         return s._emit(bm, mat, col, M(c, rot), uvs=uvs)
 
@@ -97,6 +105,7 @@ class Model:
 
     def cyl(s, at, r, h, mat='wood', col='#ffffff', seg=12, r2=None, rot=(0, 0, 0), caps=True):
         r2 = r if r2 is None else r2
+        if mat in CARVED and s.fine: seg = max(seg, 14 if r > 0.04 else seg)
         side = geo.lathe([(r, 0), (r2, h)], seg); k = SCALE.get(mat, 1.0)
         s.raw((side[0], side[1], side[2] * [2 * np.pi * r / k, h / k]), mat, col, at, rot, uv='keep')
         if caps:
@@ -111,6 +120,9 @@ class Model:
         r = (r, r, r) if np.isscalar(r) else r
         v, t, u = geo.ellipsoid((0, 0, 0), r, seg, max(4, seg // 2))
         if bump: v = v * (1 + bump * geo.noise3(norm(v) * 1.5, seed))[:, None]
+        if mat in SCALE:  # wrapped without seams across the faces, so that relief runs unbroken
+            k = SCALE[mat]; rr = (r[0] + r[2]) / 2; off = (len(s.chunks) * 0.37) % 1
+            return s.raw((v, t, u * [2 * np.pi * rr / k, np.pi * (rr + r[1]) / 2 / k] + off), mat, col, at, rot, uv='keep')
         return s.raw((v, t, u), mat, col, at, rot)
 
     def tube(s, pts, r, mat='wood', col='#ffffff', seg=8, caps=True, n=0, flat=1.0, up=(0, 1, 0)):
@@ -126,7 +138,7 @@ class Model:
         bm = bmesh.new(); vs = [bm.verts.new((x, y, -depth / 2)) for x, y in poly]; f = bm.faces.new(vs)
         r = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, verts=[e for e in r['geom'] if isinstance(e, bmesh.types.BMVert)], vec=(0, 0, depth))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        if bev: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bev, segments=1, affect='EDGES')
+        if bev and mat not in CARVED: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bev, segments=1, affect='EDGES')
         return s._emit(bm, mat, col, M(at, rot))
 
     def quad(s, c, w, h, mat='plain', col='#ffffff', rot=(0, 0, 0), uv=(0, 0, 1, 1)):

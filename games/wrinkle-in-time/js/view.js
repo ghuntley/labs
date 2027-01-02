@@ -542,10 +542,10 @@ export class View {
   camera(dt) {
     const g = this.g, p = g.p, cam = this.R.cam, L = g.L, G = g.game, t = this.time;
     const portrait = this.w < this.h, wide = portrait ? 1.3 : 1;
-    let pos, look, fov = T.fovDeg * (portrait ? 1.25 : 1), k = T.camFollowPerS, dof = 0, roll = 0;
+    let pos, look, fov = T.fovDeg * (portrait ? 1.25 : 1), k = T.camFollowPerS, dof = 0, lens = 0, roll = 0;
     this.lookT += dt;
     const fixed = L.cams[g.st.vision || g.st.cam || (G && 'game:' + G.def.id)];
-    if (this.cine) { const c = this.cine(this, g, dt); pos = c.pos; look = c.look; fov = c.fov || 50; k = c.k || 1000; dof = c.dof || 0; roll = c.roll || 0; this.dofAt = c.focus || pos.distanceTo(look); }
+    if (this.cine) { const c = this.cine(this, g, dt); pos = c.pos; look = c.look; fov = c.fov || 50; k = c.k || 1000; dof = c.dof || 0; roll = c.roll || 0; this.dofAt = c.focus || pos.distanceTo(look); if (!c.dof && !L.flight && !L.float) { lens = T.lensPlay; this.dofAt = Math.min(this.dofAt, 14); } }
     else if (G?.kind === 'fly') {
       const d = (this.craft ? 13 : 16) * (portrait ? 1.5 : 1), c = G.at(G.d - d, G.x * 0.85, G.y * 0.85), a = G.at(G.d + 30, G.x, G.y);
       pos = V3(c.x, c.y + (this.craft ? 4.5 : 3), c.z); look = V3(lerp(p.x, a.x, 0.6), lerp(p.y, a.y, 0.6) + 1, a.z);
@@ -560,14 +560,16 @@ export class View {
       const f = portrait && fixed.tall ? fixed.tall : fixed;
       pos = V3(...f.pos); look = V3(...f.at); fov = f === fixed ? fixed.fov * (portrait ? 1.3 : 1) : f.fov; k = 3;
       this.fixT = (this.fixT || 0) + dt; pos.lerp(look, Math.min(0.06, this.fixT * 0.006) * this.opts.motion);
+      const fd = pos.distanceTo(look); if (fd < 14) { dof = T.dofFixed; this.dofAt = fd; }
     } else if (L.flat) { pos = V3(0, 1.3, portrait ? 11 : 6.5); look = V3(0, portrait ? 0.6 : 0.9, 0); fov = 40; }
     else if (g.talk) {
       const s = this.talkShot(g); s.t += dt;
       pos = s.pos.clone().lerp(s.look, Math.min(0.1, s.t * 0.01) * this.opts.motion); look = s.look; fov = s.fov * (portrait ? 1.3 : 1); k = 6;
-      if (s.subj) { dof = 0.6; this.dofAt = s.focus; }
+      if (s.subj) { dof = T.dofTalk; this.dofAt = s.focus; } else { const fd = pos.distanceTo(look); if (fd < 16) { dof = T.dofWide; this.dofAt = fd; } }
     } else if (G && G.kind !== 'arena') {
       if (!this.gshot || this.gshot.G !== G || this.gshot.portrait !== portrait) this.gshot = { G, portrait, ...this.gameShot(g, portrait) };
       pos = this.gshot.pos; look = this.gshot.look; fov = 50 * (portrait ? 1.25 : 1); k = 3;
+      dof = T.dofFixed; this.dofAt = pos.distanceTo(look);
     } else {
       if (this.autoYaw !== undefined && this.autoYaw !== null) this.yaw = turn(this.yaw, this.autoYaw, 4, dt);
       else if (this.lookT > T.camAutoDelayS && p.speed > 1.5 && !G && Math.abs(wrap(p.yaw - this.yaw)) < 2) this.yaw = turn(this.yaw, p.yaw, T.camAutoPerS * 0.6, dt);
@@ -580,7 +582,7 @@ export class View {
       pos = V3(this.pivot.x - fx_ * cp * dist, this.pivot.y + sp * dist + 0.2, this.pivot.z - fz * cp * dist);
       this.clampCam(this.pivot, pos);
       look = V3(this.pivot.x + fx_ * 4, this.pivot.y - sp * 4 + 0.2, this.pivot.z + fz * 4);
-      k = 1000;
+      k = 1000; lens = G ? 0 : T.lensPlay; this.dofAt = Math.max(2, pos.distanceTo(this.pivot));
       if (p.speed > 5.5 * Math.max(1, L.speed * 0.9) && !G) fov += T.sprintFovDeg * this.opts.motion;
       const hero = this.figs.get('meg'); if (hero) hero.root.visible = !this.hideHero && hero.root.visible && pos.distanceTo(this.pivot) > 0.7;
     }
@@ -603,7 +605,7 @@ export class View {
     if (s > 0.001) { const u = t * 30, m = T.shakeM * s; cam.position.x += Math.sin(u * 1.1) * m; cam.position.y += Math.sin(u * 1.3 + 1) * m; cam.rotateZ(Math.sin(u * 0.9) * s * T.shakeDeg / 57); }
     this.trauma = Math.max(0, this.trauma - T.traumaPerS * dt);
     if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
-    this.dof = damp(this.dof, dof, 8, dt);
+    this.dof = damp(this.dof, dof, 8, dt); this.lens = damp(this.lens || 0, this.R.q.dof > 1 && this.R.dyn > 0.85 ? lens : 0, 8, dt);
   }
 
   render(g, dt) {
@@ -648,7 +650,7 @@ export class View {
     Gr.uShift.value.set(z(this.frostV), z(warp * Math.max(0.15, mo)), env.flat ? 0.8 : 0, z(this.warmV));
     Gr.uEdge.value.setRGB(this.tesserT >= 0 && this.tesserDark ? 0.05 : 0.5, 0.02, this.tesserT >= 0 ? 0.12 : 0.05);
     Gr.uFx.value.set(G?.kind === 'fly' && G.boosting ? 0.04 * mo : 0, edge * Math.max(0.3, fl), this.flashV * fl * 0.6, clamp(Math.max(fade, this.darkV * 0.9, this.dip), 0, 1));
-    Gr.uDof.value.set(this.dofAt, this.dof);
+    Gr.uDof.value.set(this.dofAt, this.dof, this.lens || 0);
     if (g.st.vision) { R.sun.intensity = this.sc.base.sun; R.hemi.intensity = this.sc.base.hemi; R.scene.environmentIntensity = this.sc.base.env; Gr.uFog.value.w = 0; }
     R.render(dt, g.st.vision || (this.cine && this.camAt.distanceTo(this.focus) > 15) ? this.camAt : this.focus);
   }

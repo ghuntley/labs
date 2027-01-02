@@ -20,7 +20,7 @@ const stand = (L, x, z, i = 6) => { L.put('floorlamp', x, z); L.light(x, 1.5, z,
 const SETS = {
   // ------------------------------------------------------------ Earth
   attic(L) {
-    L.room(9, 7, 3.8, { wall: 'plaster', tint: 0xb8b0a8, floor: 'floor', ceil: false, trim: 0x806048, cam: 3.0, speed: 0.65 });
+    L.room(9, 7, 3.8, { wall: 'plaster', tint: 0xb8b0a8, floor: 'floor', ceil: false, trim: 0x806048, cam: 3.0, speed: 0.65, dress: 'attic' });
     L.amb = 'storm';
     // sloping roof over low knee walls
     const ang = Math.atan2(2.2, 3.5), len = Math.hypot(2.2, 3.5) + 0.2;
@@ -64,7 +64,7 @@ const SETS = {
     L.box('darkwood', X, 0, Z - 0.45, 1.6, 0.08, 0.08); L.box('darkwood', X + 0.77, 0, Z, 0.08, 0.08, 0.95);
     L.box('wood', X + 0.77, 0, Z - 0.45, 0.09, 1.0, 0.09, { tint: 0x806048 }); L.box('wood', X - 0.05, 0.9, Z - 0.45, 1.7, 0.06, 0.07, { tint: 0x806048 });
     for (let i = 0; i < 8; i++) L.box('wood', X - 0.75 + i * 0.2, 0, Z - 0.45, 0.03, 0.9, 0.03, { tint: 0xc8b8a0 });
-    L.solid(X, Z, [0.8, 0.48]);
+    L.solid(X, Z, [0.8, 0.48]); L.keepClear = [[X, Z, 1.6], [X + 1, Z, 1.2]];
     L.light(X + 0.3, 0.4, Z, 0xffa050, 3, 3);
     L.mark('stairs', -2.3, 2.0, [X + 0.4, Z]);
   },
@@ -73,12 +73,12 @@ const SETS = {
     const H = 2.9, day = look === 'day', sh = day ? 0xfff0d0 : look === 'dusk' ? 0xffa060 : null;
     L.inside(H, { cam: 3.0, speed: 0.65 }); L.area(-12, 11, -4, 4); L.roomOf = x => (x < -4 ? 0 : x < 4 ? 1 : 2); L.amb = look === 'night' ? 'storm' : 'room';
     // kitchen
-    L.shell(-4, 4, -4, 4, H, { wall: 'wallpaper', tint: 0xf0e0c0, tile: 1.6, floor: 'checker', ftint: 0xd8c8b8, ftile: 2, trim: 0x8a6848, dado: 'wood', dadoTint: 0x9aa888, crown: 0xd8ccb0, gaps: { e: [[1.5, 1.6]], w: [[1.2, 1.6]] } });
+    L.shell(-4, 4, -4, 4, H, { wall: 'wallpaper', tint: 0xf0e0c0, tile: 1.6, floor: 'checker', ftint: 0xd8c8b8, ftile: 2, trim: 0x8a6848, dado: 'wainscot', dadoTint: 0x9aa888, crown: 0xd8ccb0, dress: 'kitchen', gaps: { e: [[1.5, 1.6]], w: [[1.2, 1.6]] } });
     frame(L, 4, 1.5); frame(L, -4, 1.2);
     // parlour
-    L.shell(-12, -4, -4, 4, H, { wall: 'wallpaper', tint: 0xc8a890, tile: 1.6, floor: 'floor', trim: 0x6a4a34, dado: 'darkwood', crown: 0xc8b8a0, gaps: { e: null } });
+    L.shell(-12, -4, -4, 4, H, { wall: 'wallpaper', tint: 0xc8a890, tile: 1.6, floor: 'floor', trim: 0x6a4a34, dado: 'wainscot', dadoTint: [0.36, 0.14, 0.06], crown: 0xc8b8a0, dress: 'parlour', gaps: { e: null } });
     // laboratory in the old dairy
-    L.shell(4, 11, -4, 4, H, { wall: 'fieldstone', tint: 0xd0c8c0, tile: 1.4, floor: 'paving', ftint: 0xb0a8a0, ceil: 'planks', ctint: 0xa09080, gaps: { w: null } });
+    L.shell(4, 11, -4, 4, H, { wall: 'fieldstone', tint: 0xd0c8c0, tile: 1.4, floor: 'paving', ftint: 0xb0a8a0, ceil: 'planks', ctint: 0xa09080, dress: 'lab', gaps: { w: null } });
     for (let x = 5; x < 11; x += 1.5) L.box('darkwood', x, H - 0.22, 0, 0.18, 0.22, 8);
 
     // kitchen fittings along the north wall
@@ -96,7 +96,7 @@ const SETS = {
     L.mark('undtable', 0.1, 1.75, 0.4, { pose: 'sit' });
     L.mark('bytable', -2.0, 0.9, T); L.mark('puller', 2.1, -1.5, [1.3, -1.0]); L.cam('game:boots', [0.6, 1.5, -2.9], [1.7, 0.9, -1.2], 55, [[0.2, 2.3, -3.0], [1.7, 0.7, -1.2], 80]); L.cam('game:math', [2.3, 1.7, 2.6], [-0.5, 0.9, 0.1], 50, [[1.2, 2.0, 3.0], [-0.4, 0.8, 0.2], 72]); L.mark('bymom', 1.5, 1.15, [1.25, 0.2]); L.mark('byguest', 1.3, -1.0, T);
     // stairs and doors
-    L.put('stairs', -1.0, 3.3, { ry: E, solid: false }); L.solid(-2.4, 3.3, [1.55, 0.58]);
+    L.put('stairs', -1.0, 3.3, { ry: E, solid: false }); L.solid(-2.4, 3.3, [1.55, 0.58]); L.keepClear = [[-3.2, 3.3, 1.3], [-1.8, 3.3, 1.3], [-0.6, 3.2, 1], [2.2, 3.6, 0.9], [9, 3.6, 0.9]];
     L.mark('stairs', -0.3, 3.1, [0, 0]);
     L.put('door', 2.2, 3.89, N); L.mark('door', 2.2, 3.2, N);
     win(L, 0.6, 3.89, N, 0.95, 'curtains', { flowers: true });
@@ -140,9 +140,9 @@ const SETS = {
   school(L) {
     const H = 3.4;
     L.inside(H, { cam: 3.2, speed: 0.8 }); L.area(-6, 14, -4, 4); L.roomOf = x => (x < 4 ? 0 : x < 8 ? 1 : 2); L.amb = 'room';
-    L.shell(-6, 4, -4, 4, H, { wall: 'plaster', tint: 0xc8d0b8, floor: 'floor', trim: 0x7a6048, dado: 'wood', dadoTint: 0x8a7050, crown: 0xd8d8c8, gaps: { e: [[2.8, 1.6]] } });
-    L.shell(4, 8, 1.6, 4, H, { wall: 'plaster', tint: 0xd8d0b8, floor: 'checker', ftint: 0xa0a098, trim: 0x7a6048, gaps: { e: null, w: null } });
-    L.shell(8, 14, -2, 4, H, { wall: 'wallpaper', tint: 0xa8b0a0, tile: 1.6, floor: 'carpet', ftint: 0x6a5a50, trim: 0x5a4030, dado: 'darkwood', gaps: { w: [[2.8, 1.6]] } });
+    L.shell(-6, 4, -4, 4, H, { wall: 'plaster', tint: 0xc8d0b8, floor: 'floor', trim: 0x7a6048, dado: 'wainscot', dadoTint: 0x8a7050, crown: 0xd8d8c8, dress: 'school', gaps: { e: [[2.8, 1.6]] } });
+    L.shell(4, 8, 1.6, 4, H, { wall: 'plaster', tint: 0xd8d0b8, floor: 'checker', ftint: 0xa0a098, trim: 0x7a6048, dress: 'cell', gaps: { e: null, w: null } });
+    L.shell(8, 14, -2, 4, H, { wall: 'wallpaper', tint: 0xa8b0a0, tile: 1.6, floor: 'carpet', ftint: 0x6a5a50, trim: 0x5a4030, dado: 'wainscot', dadoTint: [0.36, 0.14, 0.06], dress: 'office', gaps: { w: [[2.8, 1.6]] } });
     L.put('blackboard', -1, -3.88, { y: 1.0, s: 1.5 }); L.put('globe', 1.6, -3.3);
     L.put('officedesk', -2.6, -2.6, { s: 0.85 }); L.put('wallclock', -1, -3.89, { y: 3.1, s: 1.1 });
     L.put('noticeboard', 3.89, -1.2, { y: 1.75, ry: W }); L.put('noticeboard', 2.6, -3.89, { y: 1.9, s: 0.8 }); L.put('shelf', 3.65, 0.9, { ry: W, s: 0.85 });
@@ -180,7 +180,7 @@ const SETS = {
     L.mark('edge', 0, -64, house); L.mark('calvin', 1.5, -68.5, [0, -64]); L.mark('bycal', 0.4, -67.3, [1.5, -68.5]);
     L.mark('backdoor', 2, -86, S);
     L.put('haunthouse', ...house, { cam: true }); L.solid(house[0], house[1] + 4.6, [4.4, 1]);
-    L.light(4.5, 2.4, -84.5, 0xffa050, 6, 8);
+    L.light(4.5, 2.4, -84.5, 0xffa050, 6, 8); L.keepClear = [[house[0], house[1], 7.5]];
     L.focus = { x: 2, y: 4, z: -80 };
     for (const [x, z, s] of [[-7, -76, 1.1], [11, -82, 1.2], [-5, -90, 1], [10, -72, 0.9]]) L.put('elm', x, z, { s, ry: x });
     for (let i = 0; i < 4; i++) L.put('fence', -9 + i * 3.1 - (i > 1 ? -9 : 0), -71.5 + (i % 2) * 0.3, { ry: (i - 1.5) * 0.06, rz: (i % 2 ? 0.05 : -0.04) });
@@ -200,7 +200,8 @@ const SETS = {
 
   haunt(L) {
     const H = 3.1;
-    L.room(8, 7, H, { wall: 'oldplaster', tint: 0xd8d0c0, floor: 'planks', ftint: 0xc0b0a0, ceil: 'planks', ctint: 0x908070, cam: 3 });
+    L.room(8, 7, H, { wall: 'oldplaster', tint: 0xd8d0c0, floor: 'planks', ftint: 0xc0b0a0, ceil: 'planks', ctint: 0x908070, cam: 3, dress: 'haunt' });
+    L.keepClear = [[0.6, 3.2, 0.9]];
     L.amb = 'fire';
     for (let x = -3; x <= 3; x += 1.5) L.put('beam', x, 0, { y: H - 0.15, s: 1.15 });
     L.put('inglenook', 0, -2.9, S); L.fire(0, 0.15, -2.85, 0.8, 18);
@@ -225,7 +226,7 @@ const SETS = {
     const G = [0, -14];
     const inG = (x, z) => Math.abs(x - G[0]) < 6 && Math.abs(z - G[1]) < 4.5;
     L.land({ amp: 10, rim: 60, bumps: 0.25, tex: { a: 'grass', b: 'soil', tintA: [0.6, 1.1, 0.8], forest: 0.8, mask: (x, z) => (inG(x, z) ? 1 : 0) }, grass: { color: 0x3a5a28, tip: 0x80904a, tall: 0.35, mask: (x, z) => (inG(x, z) || (Math.abs(x) < 11 && z > 13) ? 0 : 1) } });
-    L.amb = 'night'; L.reach = 3;
+    L.amb = 'night'; L.reach = 3; L.noDress = (x, z) => (Math.abs(x - G[0]) < 13 && Math.abs(z - G[1]) < 6) || (Math.abs(x) < 12 && z > 13);
     // the house faces the garden (-z)
     L.put('farmhouse', 0, 22, { ry: N, cam: true }); L.solid(0, 16.5, [3.6, 1.5]); L.solid(-7.7, 21, [2.4, 2.6]);
     L.light(-0.9, 2.8, 15, 0xffa850, 8, 18); L.light(3, 2.5, 15.5, 0xffa050, 4, 12); L.light(-8, 2, 18, 0xffb060, 4, 10);
@@ -428,7 +429,7 @@ const SETS = {
     L.via = [{ x: 0, z: aveZ }];
     // road and pavements
     L.box('asphalt', 0, -0.2, -60, 8, 0.23, 136, { tile: 6 });
-    for (const s of [-1, 1]) L.box('concrete', s * 4.8, -0.2, -60, 1.6, 0.3, 136, { tint: 0xa0a0a0 });
+    for (const s of [-1, 1]) L.box('paving', s * 4.8, -0.2, -60, 1.6, 0.3, 136, { tint: 0xd0d0d0, tile: 4.8 });
     L.box('paving', 0, -0.2, -160, 70, 0.25, 70, { tint: 0x9098a8, tile: 5 });
     L.box('asphalt', 80, -0.2, aveZ, 100, 0.26, 14, { tile: 6 });
     // hilltop
@@ -479,9 +480,10 @@ const SETS = {
   central(L) {
     const H = 9, G = 0x88a898;
     L.inside(H, { cam: 4, speed: 1.05, reach: 2.6, surface: 'stone' }); L.area(-10, 10, -78, 8); L.amb = 'hum';
-    L.shell(-8, 8, -12, 8, H, { wall: 'marble', tint: G, tile: 4, floor: 'marble', ftint: 0x607868, ftile: 4, ctint: 0x506058, t: 0.5, gaps: { n: [[0, 5, 5]] } });
-    L.shell(-10, 10, -78, -12, H, { wall: 'metal', tint: 0x707a80, tile: 4, floor: 'marble', ftint: 0x4a5054, ftile: 5, ceil: 'metal', ctint: 0x40464a, t: 0.5, gaps: { s: [[0, 5, 5]] } });
-    L.box('metal', 0, 0, 7.7, 5, 6, 0.3, { tint: 0xc09050 });
+    L.shell(-8, 8, -12, 8, H, { wall: 'marble', tint: G, tile: 4, floor: 'marble', ftint: 0x607868, ftile: 4, ctint: 0x506058, t: 0.5, dress: 'hall', gaps: { n: [[0, 5, 5]] } });
+    L.shell(-10, 10, -78, -12, H, { wall: 'cladding', tint: 0x707a80, tile: 4.5, floor: 'marble', ftint: 0x4a5054, ftile: 5, ceil: 'cladding', ctint: 0x40464a, t: 0.5, dress: 'works', gaps: { s: [[0, 5, 5]] } });
+    L.box('cladding', 0, 0, 7.7, 5, 6, 0.3, { tint: 0xc09050 });
+    L.keepClear = [[0, -62, 6], [0, -70, 7], [0, -13, 4]]; L.noDress = (x, z) => z < -54; // the throne end is kept bare
     L.box('plain', 0, 0, 7.54, 0.06, 6, 0.04, { tint: 0x201810 }); L.box('marble', 0, 6, 7.6, 6.4, 0.6, 0.5, { tint: 0x709080 });
     for (const s of [-1, 1]) { L.box('marble', s * 2.85, 0, 7.6, 0.7, 6, 0.5, { tint: 0x709080 }); L.box('marble', s * 2.85, 0, -11.6, 0.7, 5, 0.5, { tint: 0x709080 }); }
     L.box('marble', 0, 5, -11.6, 6.4, 0.6, 0.5, { tint: 0x709080 });
@@ -543,7 +545,7 @@ const SETS = {
   corridor(L) {
     const H = 3.6, Wt = 0xd8dce0;
     L.inside(H, { cam: 3, speed: 1.05, reach: 2.4, surface: 'stone' }); L.area(-2.5, 10, -96, 4); L.amb = 'hum';
-    L.shell(-2.5, 2.5, -96, 4, H, { wall: 'plaster', tint: Wt, tile: 3, floor: 'marble', ftint: 0xa8b0b8, ftile: 3, ctint: 0xc0c4c8, gaps: { e: [[-66, 5, 3], [-78, 6, 3.2]] } });
+    L.shell(-2.5, 2.5, -96, 4, H, { wall: 'wallpanel', tint: Wt, tile: 3.6, floor: 'marble', ftint: 0xa8b0b8, ftile: 3, ceil: 'wallpanel', ctint: 0xc0c4c8, dress: 'corridor', gaps: { e: [[-66, 5, 3], [-78, 6, 3.2]] } });
     for (let z = 0; z > -96; z -= 6) {
       L.box('glow', 0, H - 0.05, z, 0.5, 0.05, 3, { tint: 0x90a0b0 }); L.box('metal', 0, H - 0.03, z, 0.7, 0.03, 3.2, { tint: 0x808890 });
       if (z % 12 === 0) L.light(0, 3, z, 0xe0ecff, 7, 14);
@@ -563,11 +565,11 @@ const SETS = {
     L.mark('c1', 0, -14, N); L.mark('c2', 0, -32, N); L.mark('c3', 0, -54, N);
     // the lift
     for (const z of [-29, -35]) L.box('metal', 0, 3.0, z, 5, 0.6, 0.4, { tint: 0x707880 });
-    L.extra('lift', { x: 0, z: -32 });
+    L.extra('lift', { x: 0, z: -32 }); L.keepClear = [[0, -32, 5], [0, -29, 4], [0, -35, 4], [1, -66, 4], [1, -78, 5], [0, -94, 4]];
     L.mark('c3b', 0.3, -57, N); L.mark('c3c', -1, -53.5, N);
     // cells behind clear walls
     const cell = (z, w, d) => {
-      L.shell(2.5, 2.5 + d, z - w / 2, z + w / 2, H, { wall: 'plaster', tint: 0xc8d0d8, floor: 'marble', ftint: 0x98a0a8, ctint: 0xb0b8c0, gaps: { w: null } });
+      L.shell(2.5, 2.5 + d, z - w / 2, z + w / 2, H, { wall: 'wallpanel', dress: 'cell', tint: 0xc8d0d8, floor: 'marble', ftint: 0x98a0a8, ctint: 0xb0b8c0, gaps: { w: null } });
       L.extra('pane', { x: 2.5, y: 1.6, z, w, h: 3.2, ry: E });
       const b = L.solid(2.5, z, [0.1, w / 2]); b.tag = 'cell';
       L.light(2.5 + d / 2, 3, z, 0xc0d8ff, 8, 10);
@@ -594,7 +596,7 @@ const SETS = {
   dome(L) {
     L.round(20, 16, { floor: 'marble', ftint: 0x3a3440, cam: 4.5, speed: 1.1, reach: 3, surface: 'stone' });
     L.amb = 'pulse'; L.arena = { x: 0, z: 4 };
-    L.cyl('marble', 0, 0, 0, 20.5, 4, { open: true, tint: 0x3a3444, n: 64 });
+    L.cyl('slabs', 0, 0, 0, 20.5, 4, { open: true, tint: 0x3a3444, n: 64, tile: 4 }); L.keepClear = [[0, 18, 5]];
     L.extra('shell', { r: 20.5, y: 4, color: 0xff2040 });
     const D = [0, -6];
     L.put('dais', ...D); L.mark('dais', ...D, S, { y: 1.0 });
@@ -634,7 +636,7 @@ const SETS = {
   },
 
   den(L) {
-    L.round(6.5, 5, { floor: 'fur', ftint: 0x8a7a6c, cam: 3.4, speed: 0.7, reach: 2.4, surface: 'soft' });
+    L.round(6.5, 5, { floor: 'fur', ftile: 1.2, ftint: 0x8a7a6c, cam: 3.4, speed: 0.7, reach: 2.4, surface: 'soft' });
     L.amb = 'den';
     L.extra('cavern', { x: 0, z: 0, r: 7.5, h: 5.5, tint: 0x8a7c70, mat: 'cragrock', closed: true });
     L.put('nest', 0, -2.5, { solid: 1.5 });
@@ -646,7 +648,7 @@ const SETS = {
     for (let i = 0; i < 7; i++) { const a = 1.2 + i * 0.65; L.put('ixplant', Math.sin(a) * 6, Math.cos(a) * 6, { ry: i, s: 1 + (i % 3) * 0.3 }); }
     for (const a of [1.9, 3.0, 4.1, 5.3]) L.put('roots', Math.sin(a) * 6.9, Math.cos(a) * 6.9, { ry: a + PI, solid: false });
     L.put('rug', 0.4, 1.2, { s: 1.1, tint: [0.5, 0.45, 0.42] });
-    L.extra('doorway', { x: 0, z: 6.6, ry: N });
+    L.extra('doorway', { x: 0, z: 6.6, ry: N }); L.keepClear = [[0, 5.5, 2.5]];
     L.mark('door', 0, 5, S);
     L.light(0, 3.5, 0, 0xffb880, 12, 14); L.light(-3, 2, -2, 0xff9060, 5, 8); L.light(0, 2.5, 5, 0xc0c8e0, 6, 9);
     L.extra('song', {});

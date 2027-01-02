@@ -1,7 +1,8 @@
 // Models built in Blender by tests/wrinkle-in-time/art/props.py, plus static batching.
 import * as THREE from './three.js';
 import { pack } from './assets.js';
-import { material } from './materials.js';
+import { material, wantsShape, cuts, hasRelief, settings } from './materials.js';
+import { analyse, solids, WEAR_ONLY, NO_EDGE } from './shape.js';
 
 export const lin = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 const models = new Map();
@@ -25,11 +26,45 @@ export function loadKit(group) {
         geo.setAttribute('uv', new THREE.BufferAttribute(T, 2)); geo.setAttribute('color', new THREE.BufferAttribute(C, 4));
         geo.setIndex(new THREE.BufferAttribute(n > 65535 ? idx : Uint16Array.from(idx), 1)); geo.computeBoundingSphere();
         return { name: mn, geo, mat: await material(mn) };
-      })).then(parts => ({ name, parts, box: new THREE.Box3(new THREE.Vector3(...m.lo), new THREE.Vector3(...m.hi)) })));
+      })).then(async parts => {
+        const want = name.endsWith('far') ? [] : parts.filter(p => wantsShape(p.name)); // distant stand-ins need no relief
+        if (want.length) {
+          const eps = Math.max(5e-4, (pk.scale?.pos || 0) * 0.6);
+          let inside;
+          if (want.some(p => cuts(p.name))) {
+            const hard = parts.filter(p => !/^(scan|leaf|glow|pane|lamp|rug)/.test(p.name));
+            const P = new Float32Array(hard.reduce((s, p) => s + p.geo.attributes.position.array.length, 0)), I = new Uint32Array(hard.reduce((s, p) => s + p.geo.index.count, 0));
+            let op = 0, oi = 0;
+            for (const p of hard) { const a = p.geo.attributes.position.array, ix = p.geo.index.array; P.set(a, op); for (let i = 0; i < ix.length; i++) I[oi + i] = ix[i] + op / 3; op += a.length; oi += ix.length; }
+            inside = solids(P, I, eps);
+          }
+          for (const p of want) {
+            const deep = hasRelief(p.name);
+            if (!deep && settings.tier < 2) continue; // phones measure only what carries relief
+            const cut = shape(p.geo, { lite: !deep, eps, inside, floor: m.lo[1] < 0.05 ? Math.max(m.lo[1], 0) + 0.01 : undefined, clip: cuts(p.name) });
+            if (cut) { p.mat = await material(p.name, true); p.cut = true; }
+          }
+        }
+        return { name, parts, box: new THREE.Box3(new THREE.Vector3(...m.lo), new THREE.Vector3(...m.hi)) };
+      }));
     }
   });
 }
-export const KITS = ['home', 'town', 'nature', 'alien'];
+const SHAPED = ['aTan', 'aBit', 'aCurv', 'aEdge'];
+// Measure a geometry and store what the surface shader needs. Returns whether its outline may be cut.
+export function shape(geo, o) {
+  const A = geo.attributes, r = analyse({ pos: A.position.array, nrm: A.normal.array, uv: A.uv.array, idx: geo.index.array }, o);
+  for (const [k, at] of Object.entries(A)) {
+    const w = at.itemSize, out = new Float32Array(r.src.length * w);
+    for (let j = 0; j < r.src.length; j++) for (let c = 0; c < w; c++) out[j * w + c] = at.array[r.src[j] * w + c];
+    geo.setAttribute(k, new THREE.BufferAttribute(out, w));
+  }
+  [r.tan, r.bit, r.curv, r.edge].forEach((a, i) => geo.setAttribute(SHAPED[i], new THREE.BufferAttribute(a, 4)));
+  geo.setIndex(new THREE.BufferAttribute(r.idx, 1)); geo.clearGroups();
+  return r.clips;
+}
+
+export const KITS = ['home', 'town', 'nature', 'alien', 'clutter'];
 export async function model(name) {
   if (!models.has(name)) await Promise.all(KITS.map(loadKit));
   if (!models.has(name)) throw new Error('Unknown model ' + name);
@@ -63,7 +98,7 @@ export class Batch {
       v.setFromMatrixPosition(it.matrix);
       const ck = `${Math.floor(v.x / cell)},${Math.floor(v.z / cell)}`;
       for (const p of it.md.parts) {
-        const k = p.name + ck;
+        const k = p.name + (p.cut ? '!' : p.geo.attributes.aTan ? '+' : '') + ck;
         if (!buckets.has(k)) buckets.set(k, { p, list: [], nv: 0, ni: 0 });
         const b = buckets.get(k); b.list.push({ geo: p.geo, ...it }); b.nv += p.geo.attributes.position.count; b.ni += p.geo.index.count;
       }
@@ -72,6 +107,7 @@ export class Batch {
     for (const b of buckets.values()) {
       const P = new Float32Array(b.nv * 3), N = new Float32Array(b.nv * 3), T = new Float32Array(b.nv * 2), C = new Float32Array(b.nv * 4);
       const I = b.nv > 65535 ? new Uint32Array(b.ni) : new Uint16Array(b.ni);
+      const X = b.list[0].geo.attributes.aTan ? SHAPED.map(() => new Float32Array(b.nv * 4)) : null;
       let ov = 0, oi = 0;
       for (const { geo, matrix, tint } of b.list) {
         const a = geo.attributes, n = a.position.count, e = matrix.elements; nm.getNormalMatrix(matrix); const f = nm.elements;
@@ -87,6 +123,18 @@ export class Batch {
           const c = (ov + i) * 4, ca = a.color.array;
           C[c] = ca[i * 4] * (tint ? tint.r : 1); C[c + 1] = ca[i * 4 + 1] * (tint ? tint.g : 1); C[c + 2] = ca[i * 4 + 2] * (tint ? tint.b : 1); C[c + 3] = ca[i * 4 + 3];
         }
+        if (X) {
+          const [ta, bi, cu, ed] = SHAPED.map(n => a[n].array), k = keepUv ? s : 1;
+          for (let i = 0; i < n; i++) {
+            const q = i * 4, o = (ov + i) * 4;
+            for (let j = 0; j < 2; j++) {
+              const src = j ? bi : ta, x = src[q], y = src[q + 1], z = src[q + 2];
+              X[j][o] = (e[0] * x + e[4] * y + e[8] * z) / s; X[j][o + 1] = (e[1] * x + e[5] * y + e[9] * z) / s; X[j][o + 2] = (e[2] * x + e[6] * y + e[10] * z) / s; X[j][o + 3] = src[q + 3] * k;
+            }
+            X[2][o] = cu[q] / s; X[2][o + 1] = cu[q + 1] / s; X[2][o + 2] = cu[q + 2] / s; X[2][o + 3] = cu[q + 3] * s;
+            for (let c = 0; c < 4; c++) { const d = ed[q + c]; X[3][o + c] = d >= NO_EDGE ? d : d >= WEAR_ONLY ? Math.min(1000, (d - WEAR_ONLY) * s) + WEAR_ONLY : Math.min(1000, d * s); }
+          }
+        }
         const flip = matrix.determinant() < 0, idx = geo.index.array;
         for (let i = 0; i < idx.length; i += 3) { I[oi + i] = idx[i] + ov; I[oi + i + 1] = idx[i + (flip ? 2 : 1)] + ov; I[oi + i + 2] = idx[i + (flip ? 1 : 2)] + ov; }
         ov += n; oi += idx.length;
@@ -94,6 +142,7 @@ export class Batch {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
       g.setAttribute('uv', new THREE.BufferAttribute(T, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, 4));
+      if (X) SHAPED.forEach((n, i) => g.setAttribute(n, new THREE.BufferAttribute(X[i], 4)));
       g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere();
       const mesh = new THREE.Mesh(g, b.p.mat);
       mesh.castShadow = !noShadow(b.p.name); mesh.receiveShadow = b.p.name !== 'glow' && b.p.name !== 'leaf';

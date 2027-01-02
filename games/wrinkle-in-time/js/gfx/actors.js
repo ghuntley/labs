@@ -2,7 +2,9 @@
 import * as THREE from './three.js';
 import { pack, tex } from './assets.js';
 import { lin } from './kit.js';
-import { noiseTexture, settings } from './materials.js';
+import { noiseTexture, settings, U } from './materials.js';
+import { thinness } from './shape.js';
+import { LIGHT_PARS, BOUNCE_PARS, BOUNCE } from './surface.js';
 import { Pose, AnimLib, TRACKS, UPPER, makePose } from '../anim.js';
 import { qaxis } from '../math.js';
 import { clamp, lerp, damp, smooth } from '../util.js';
@@ -41,17 +43,17 @@ export function loadBody(name) {
     const job = (async () => {
       const [pk, map] = await Promise.all([pack(`cast/${name}.bin`), tex(`cast/${name}.webp`, { repeat: false, flip: false }), loadClips(), settings.detail && !weave ? tex('tex/knit_n.webp', { srgb: false }).then(t => { weave = t; }) : null]);
       const v = pk.v, n = v.kind.length, g = new THREE.BufferGeometry();
-      const col = new Float32Array(n * 4), rm = new Float32Array(n * 3);
+      const col = new Float32Array(n * 4), rm = new Float32Array(n * 4), thin = thinness(v);
       for (let i = 0; i < n; i++) {
         for (let c = 0; c < 3; c++) col[i * 4 + c] = lin[v.col[i * 4 + c]];
         col[i * 4 + 3] = v.col[i * 4 + 3] / 255;
-        const k = v.kind[i] & 31; rm[i * 3] = SURF[k][0]; rm[i * 3 + 1] = SURF[k][1]; rm[i * 3 + 2] = v.kind[i];
+        const k = v.kind[i] & 31; rm[i * 4] = SURF[k][0]; rm[i * 4 + 1] = SURF[k][1]; rm[i * 4 + 2] = v.kind[i]; rm[i * 4 + 3] = thin[i];
       }
       g.setAttribute('position', new THREE.BufferAttribute(v.pos, 3));
       g.setAttribute('normal', new THREE.BufferAttribute(v.nrm, 3, true));
       g.setAttribute('uv', new THREE.BufferAttribute(v.uv, 2, true));
       g.setAttribute('color', new THREE.BufferAttribute(col, 4));
-      g.setAttribute('rm', new THREE.BufferAttribute(rm, 3));
+      g.setAttribute('rm', new THREE.BufferAttribute(rm, 4));
       g.setAttribute('skinIndex', new THREE.BufferAttribute(v.si, 4));
       g.setAttribute('skinWeight', new THREE.BufferAttribute(v.sw, 4, true));
       const solid = [], cut = [];
@@ -118,8 +120,9 @@ function coatGeometry(g, v, solid) {
 function skin(def, u, cut, coat) {
   const mat = new THREE.MeshStandardMaterial({ map: coat ? null : def.map, vertexColors: true, roughness: 1, metalness: 1 });
   if (cut) { mat.alphaTest = 0.4; mat.side = THREE.DoubleSide; }
+  const lit = settings.lit;
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u, { uRim: look.rim, uFill: look.fill, uNoise: { value: noiseTexture() } });
+    Object.assign(sh.uniforms, u, { uRim: look.rim, uFill: look.fill, uNoise: { value: noiseTexture() }, uSunV: U.uSunV, uBounce: U.uBounce, uBounce2: U.uBounce2, uGroundC: U.uGroundC, uRimC: U.uRimC });
     if (weave) sh.uniforms.tWeave = { value: weave };
     if (coat) Object.assign(sh.uniforms, { uCoat: { value: new THREE.Vector3(...def.fur) }, tStrand: { value: strands() } });
     const CH = coat ? '\nattribute vec3 shell; uniform vec3 uCoat; varying vec3 vShell; uniform vec4 uFx;' : '';
@@ -127,13 +130,14 @@ function skin(def, u, cut, coat) {
       float cl = uCoat.x * shell.y * shell.x * (.7 + .6*texture2D(uNoise, position.xy*.9+position.z*.6).g);
       transformed += normal * cl; transformed.y -= cl * shell.x * uCoat.z;
       transformed.x += sin(uFx.w*1.7 + position.y*4.) * cl * shell.x * .12;` : '';
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rm; varying vec3 vRM; varying vec3 vRest; varying vec3 vRN; varying float vAO; uniform sampler2D uNoise;' + CH)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 rm; varying vec4 vRM; varying vec3 vRest; varying vec3 vRN; varying float vAO; uniform sampler2D uNoise;' + CH)
       .replace('#include <color_vertex>', '#include <color_vertex>\nvAO = vColor.a; vColor.a = 1.;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM = rm; vRest = position; vRN = normal;' + CV);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       ${coat ? 'uniform vec3 uCoat; uniform sampler2D tStrand; varying vec3 vShell;' : ''}
       ${weave ? 'uniform sampler2D tWeave;' : ''}
-      varying vec3 vRM; varying vec3 vRest; varying vec3 vRN; varying float vAO; uniform vec4 uFx; uniform vec4 uFx2; uniform vec3 uRim; uniform vec3 uFill; uniform vec3 uTint; uniform vec3 uAura; uniform sampler2D uNoise;
+      ${lit ? BOUNCE_PARS + 'uniform vec3 uSunV;' : ''}
+      varying vec4 vRM; varying vec3 vRest; varying vec3 vRN; varying float vAO; uniform vec4 uFx; uniform vec4 uFx2; uniform vec3 uRim; uniform vec3 uFill; uniform vec3 uTint; uniform vec3 uAura; uniform sampler2D uNoise;
       bool K(float k){ return abs(mod(vRM.z, 32.)-k)<.5; }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         float nz = texture2D(uNoise, vRest.xy*1.3+vRest.z*.7).r;
@@ -156,15 +160,30 @@ function skin(def, u, cut, coat) {
         if (!K(0.) && !K(3.)) diffuseColor.rgb *= uTint;
         if (K(0.)) diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.85,.9,1.05)+.03, uFx.y*.7);
         if (K(3.)) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.25,.5,1.), uFx.y);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vRM.x;')
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = vRM.x;
+        ${lit ? `if (K(0.)) { // pores and the uneven sheen of skin
+          vec2 pq = (vRest.xy + vRest.z*.7)*38.; float near = 1.-smoothstep(.01, .05, length(fwidth(pq)));
+          vec2 pore = texture2D(uNoise, pq).gb-.5; wv += pore*near*.22;
+          roughnessFactor += (texture2D(uNoise, vRest.xy*6.+vRest.z*3.).r-.5)*.18;
+        } else if (K(4.) || K(7.) || K(8.) || K(12.)) roughnessFactor += (nz-.5)*.16;` : ''}`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + vec3(wv, 0.));')
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vAO; reflectedLight.indirectSpecular *= vAO; reflectedLight.directDiffuse *= mix(1., vAO, .4);
-        if (K(0.) || K(14.)) reflectedLight.directDiffuse += diffuseColor.rgb*vec3(.10,.035,.02)*(reflectedLight.directDiffuse+.2);`)
+        ${lit ? `if (K(0.) || K(14.)) { // light that wandered under the skin warms the shade in its creases
+          reflectedLight.indirectDiffuse *= mix(vec3(1.25, .95, .9), vec3(1.), vAO);
+          reflectedLight.indirectDiffuse += diffuseColor.rgb*vec3(.10,.035,.02)*reflectedLight.indirectDiffuse;
+        }
+        if (K(1.) || K(6.) || K(11.)) { float fr = pow(1.-saturate(dot(normal, geometryViewDir)), 3.); reflectedLight.indirectDiffuse += (reflectedLight.indirectDiffuse+reflectedLight.directDiffuse*.4)*fr*.8; }`
+        : `if (K(0.) || K(14.)) reflectedLight.directDiffuse += diffuseColor.rgb*vec3(.10,.035,.02)*(reflectedLight.directDiffuse+.2);`}`)
       .replace('#include <opaque_fragment>', `{
         float nv = saturate(dot(normal, normalize(vViewPosition)));
         outgoingLight += diffuseColor.rgb * uFill * (.4 + .6*nv) * (1.-metalnessFactor) * vAO;
-        outgoingLight += uRim * pow(1.-nv, 3.) * (.5 + .5*normal.y) * ${coat ? '(.4 + vShell.x*1.4)' : '(K(11.) ? 1.2 : 1.)'};
+        ${lit ? `{ // a rim from behind and above, leaning toward the key light
+          vec3 rn = nonPerturbedNormal; float edge = pow(1.-saturate(dot(rn, geometryViewDir)), 3.5);
+          vec3 back = normalize(vec3(uSunV.x*.8 + (uSunV.x < 0. ? -.3 : .3), .55, -.75));
+          float lean = .25 + 1.1*saturate(dot(rn, back)*.8+.35);
+          outgoingLight += uRim * edge * lean * (.55+.45*vAO) * mix(vec3(1.), diffuseColor.rgb*2.5+.2, .35) * ${coat ? '(.4 + vShell.x*1.4)' : '(K(11.) || K(2.) ? 1.2 : 1.)'}; }`
+        : `outgoingLight += uRim * pow(1.-nv, 3.) * (.5 + .5*normal.y) * ${coat ? '(.4 + vShell.x*1.4)' : '(K(11.) ? 1.2 : 1.)'};`}
         if (K(5.)) outgoingLight = diffuseColor.rgb * (2.5 + 2.*uFx2.z);
         if (K(3.)) outgoingLight += vec3(.2,.45,1.2)*uFx.y*1.5;
         if (K(10.)) outgoingLight += vec3(.5,.6,.8)*(.15+.5*pow(1.-nv,2.));
@@ -182,8 +201,19 @@ function skin(def, u, cut, coat) {
         if (!(outgoingLight.r >= 0. && outgoingLight.g >= 0. && outgoingLight.b >= 0.)) outgoingLight = diffuseColor.rgb * uFill;
       }
       #include <opaque_fragment>`);
+    if (lit) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + LIGHT_PARS)
+      .replace('#include <lights_fragment_begin>', `gScatterN = normal;
+        if (K(0.)) { gScatter = vec3(1., .42, .28); gWrap = .45 + vRM.w*.3; gThrough = .1 + vRM.w*1.1; }
+        else if (K(14.)) { gScatter = vec3(1., .3, .3); gWrap = .8; gThrough = .6 + vRM.w; }
+        else if (K(12.)) { gScatter = vec3(.95, .95, 1.); gWrap = .4; gThrough = .1 + vRM.w*.5; }
+        else if (K(13.) || K(9.)) { gScatter = vec3(1.); gWrap = .5; gThrough = 1.2; }
+        else if (K(2.)) { gScatter = vec3(1., .8, .65); gWrap = .5; gThrough = .5; }
+        else if (K(11.)) { gScatter = vec3(1., .9, .8); gWrap = .6; gThrough = ${coat ? '.3+vShell.x*.8' : '.2'}; }
+        else if (K(1.) || K(6.)) { gScatter = vec3(1.); gWrap = .25; }
+        #include <lights_fragment_begin>`)
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + BOUNCE);
   };
-  mat.customProgramCacheKey = () => 'cast' + (weave ? 'w' : '') + (cut ? 'c' : coat ? 'f' : def.fur ? 'u' : '');
+  mat.customProgramCacheKey = () => 'cast' + (lit ? '+' : '') + (weave ? 'w' : '') + (cut ? 'c' : coat ? 'f' : def.fur ? 'u' : '');
   return mat;
 }
 

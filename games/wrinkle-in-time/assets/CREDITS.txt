@@ -33,20 +33,22 @@ Universal Animation Library and Universal Animation Library 2 by Quaternius
 https://quaternius.com
 CC0 1.0 Universal.
 
-TEXTURES AND SKIES
+TEXTURES, SKIES AND LIGHTING
 Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
 aerial_grass_rock, aerial_rocks_02, bark_willow, beige_wall_001,
 belfast_sunset_puresky, blue_metal_plate, brown_leather, castle_wall_slates,
 clean_asphalt, concrete_pavement, concrete_tile_facade, concrete_wall_008,
-dirty_carpet, distressed_painted_planks, farm_soil, floor_tiles_06,
-forest_ground_04, forest_leaves_04, granite_tile, grey_roof_01,
-kloofendal_48d_partly_cloudy_puresky, kloofendal_overcast_puresky,
-knitted_fleece, leafy_grass, marble_01, oak_veneer_01, pine_bark,
-polar_fleece, qwantani_moonrise_puresky, red_brick_03, rock_face,
-rock_face_03, rough_linen, rustic_stone_wall, smooth_concrete_floor,
-velour_velvet, weathered_brown_planks, white_planks_clean,
+dirty_carpet, distressed_painted_planks, drachenfels_cellar, farm_soil,
+fireplace, floor_tiles_06, forest_ground_04, forest_leaves_04, granite_tile,
+grey_roof_01, hospital_room, kloofendal_48d_partly_cloudy_puresky,
+kloofendal_overcast_puresky, knitted_fleece, leafy_grass, lythwood_room,
+marble_01, neon_photostudio, oak_veneer_01, pine_attic, pine_bark,
+polar_fleece, qwantani_moonrise_puresky, reading_room, red_brick_03,
+rock_face, rock_face_03, rough_linen, rustic_stone_wall,
+sepulchral_chapel_rotunda, small_cave, smooth_concrete_floor, velour_velvet,
+vintage_measuring_lab, weathered_brown_planks, white_planks_clean,
 white_sandstone_blocks_02, withered_grass, wood_floor_worn, wood_table_worn,
-worn_plaster_wall
+wooden_lounge, worn_plaster_wall
 
 SCANNED FURNITURE, ROCKS AND OBJECTS
 Poly Haven, https://polyhaven.com, CC0 1.0 Universal. Simplified and
@@ -71,6 +73,13 @@ FOLIAGE
 ambientCG, https://ambientcg.com, CC0 1.0 Universal.
 LeafSet010, LeafSet014, LeafSet016, LeafSet019, LeafSet022, LeafSet024,
 LeafSet027, LeafSet028, LeafSet030
+
+WEAR, GRIME AND DECALS
+ambientCG, https://ambientcg.com, CC0 1.0 Universal.
+AsphaltDamage001, Fingerprints002, Grate002, Leaking001, Leaking003,
+Leaking006, Leaking008, Leaking012A, ManholeCover007, Scratches001,
+Scratches003, Scratches005, Smear002, SurfaceImperfections003,
+SurfaceImperfections008, SurfaceImperfections013
 
 PLANETS
 Earth: NASA Blue Marble and Blue Marble cloud composite (public domain).

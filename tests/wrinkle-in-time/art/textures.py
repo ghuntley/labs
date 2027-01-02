@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
 from concurrent.futures import ProcessPoolExecutor
-from fetch import TEX, HDRI, tex, hdri, SRC
+from fetch import TEX, HDRI, PROBES, tex, hdri, SRC
 from pack import OUT, HERE, WORK, save_img
 from noise import spectral, worley, norm01, warp
 
@@ -68,6 +68,24 @@ def skies():
         meta[name] = dict(u=round(x / w, 4), v=round(y / h, 4), sun=[round(float(c), 3) for c in sun / sun.max()], avg=[round(float(c), 3) for c in avg])
         print(name, meta[name])
     json.dump(meta, open(f'{WORK}/skies.json', 'w'))
+
+
+def probe(name):
+    img = read_hdr(hdri(name, '1k')).astype(np.float64)
+    img = img.reshape(128, 4, 256, 4, 3).mean((1, 3))
+    w = np.cos((np.arange(128) + .5) / 128 * np.pi - np.pi / 2)[:, None]
+    lum = lambda c: c @ np.array([.2126, .7152, .0722])
+    avg = lambda c: (lum(c) * w).sum() / (w.sum() * 256)
+    img = img / avg(img)
+    for _ in range(4): img = np.minimum(img, 12); img = img / avg(img)  # tame bare bulbs, keep the mean at one
+    L = lum(img)[..., None]; img = L + (img - L) * 0.35
+    img = ndimage.gaussian_filter(img, (0.8, 0.8, 0), mode=('nearest', 'wrap', 'nearest'))
+    save_img(np.sqrt(np.clip(img / 12, 0, 1)), f'tex/env_{name}.webp', 88)  # decoded as c*c*12
+    return name
+
+
+def probes():
+    with ProcessPoolExecutor(4) as ex: list(ex.map(probe, PROBES))
 
 
 def planets():
@@ -179,7 +197,8 @@ def patterns():
 def baked():
     """Mean linear albedo of every surface, for js/gfx/baked.js."""
     path = os.path.join(HERE, '../../../games/wrinkle-in-time/js/gfx/baked.js'); out = {}
-    for name in sorted(TEX):
+    for name in sorted([*TEX, 'cladding', 'formwork', 'wallpanel', 'wainscot', 'slabs']):
+        if not os.path.exists(f'{OUT}/tex/{name}.webp'): continue
         a = rd(f'{OUT}/tex/{name}.webp', 128); a = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
         out[name] = [round(float(v), 3) for v in a.reshape(-1, 3).mean(0)]
     lines = open(path).read().split('\n')
@@ -204,7 +223,7 @@ def fonts():
 
 
 if __name__ == '__main__':
-    todo = sys.argv[1:] or ['scans', 'skies', 'planets', 'patterns', 'fonts']
+    todo = sys.argv[1:] or ['scans', 'skies', 'probes', 'planets', 'patterns', 'fonts']
     for t in todo:
         if t == 'scans':
             with ProcessPoolExecutor(4) as ex: list(ex.map(one, TEX))
