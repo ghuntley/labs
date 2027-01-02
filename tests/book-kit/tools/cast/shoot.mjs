@@ -26,7 +26,8 @@ let code = 0;
 try {
   const p = await b.newPage({ viewport: { width: W, height: H } });
   p.on('pageerror', e => { console.error('PAGEERR', e.message); code = 1; });
-  p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning' || process.env.VERBOSE) console.error(m.type(), m.text().slice(0, 3000)); });
+  const seen = new Set();
+  p.on('console', m => { const t = m.text(); if (/Shader Error|VALIDATE_STATUS/.test(t)) code = 1; if ((m.type() === 'error' || m.type() === 'warning' || process.env.VERBOSE) && !seen.has(t) && seen.add(t).size < 30) console.error(m.type(), t.slice(0, 4000)); });
   await p.goto(`http://localhost:${srv.address().port}/tests/book-kit/harness/index.html?fixed&scene=${encodeURIComponent(o.scene || './cast.js')}&tier=${o.tier || 'high'}&gfx=webgl&${o.query || ''}`);
   await p.waitForFunction(() => window.KIT?.ready || window.KIT?.error, null, { timeout: 300000 });
   const err = await p.evaluate(() => window.KIT.error); if (err) throw new Error(err);
@@ -34,7 +35,7 @@ try {
   for (const s of shots.length ? shots : ['']) {
     const at = s.indexOf('@'), name = at > 0 ? s.slice(0, at) : (s.replace(/[^\w.-]+/g, '_') || 'shot'), spec = at > 0 ? s.slice(at + 1) : s;
     const t = Date.now();
-    const d = await p.evaluate(async ([s, n]) => { await KIT.shot(s); KIT.step(n); return KIT.capture(); }, [spec, +(o.steps || 1)]);
+    const d = await p.evaluate(async ([s, n, k]) => { await KIT.shot(s); KIT.step(n); return KIT.capture('image/jpeg', k === undefined ? {} : { settle: k }); }, [spec, +(o.steps || 1), o.settle === undefined ? undefined : +o.settle]);
     fs.writeFileSync(path.join(out, name + '.jpg'), Buffer.from(d.split(',')[1], 'base64'));
     if (process.env.VERBOSE) console.log(name, Date.now() - t, 'ms');
   }

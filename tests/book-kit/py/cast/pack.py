@@ -56,7 +56,7 @@ class Writer:
         self.pk.meta['parts'].append(e)
         return e
 
-    def morphs(self, p, morphs, eps=1.5e-4):
+    def morphs(self, p, morphs, eps=1.5e-4, nq=127):
         names, table, I, D, Nn = [], [], [], [], []
         o = 0; hasn = any(n is not None for _, n in morphs.values())
         for k, (d, n) in morphs.items():
@@ -64,7 +64,7 @@ class Writer:
             if not len(idx): continue
             s = float(max(np.abs(d[idx]).max() / 127, 1e-5))
             I.append(idx); D.append(np.round(d[idx] / s))
-            if hasn: Nn.append(np.round(np.clip(n[idx] if n is not None else np.zeros((len(idx), 3)), -1, 1) * 127))
+            if hasn: Nn.append(np.round(np.round(np.clip(n[idx] if n is not None else np.zeros((len(idx), 3)), -1, 1) * nq) * 127 / nq))
             names.append(k); table.append([o, len(idx), s]); o += len(idx)
         if not names: return None
         self.pk.add(p + 'mi', _planes(np.concatenate(I), 32))
@@ -75,3 +75,23 @@ class Writer:
     def save(self, path):
         self.pk.meta = clean(self.pk.meta)
         return self.pk.save(path)
+
+    def bits(self, name, mask):
+        self.pk.add(name, np.packbits(np.asarray(mask, bool), bitorder='little'), 'u1')
+
+    def ref_part(self, name, V, N, ref, family, params, cut=None, keep=None, attrs=None, morphs=None, step=0.00012, **extra):
+        """A part whose topology, weights and most morphs live in a shared rig pack.
+        keep: mask over the rig's vertex prefix; cut: mask of removed triangles over the rig's triangles from ref['lod'] on."""
+        p = name + '.'; nv = len(V); A = {}
+        span = float(np.ptp(V, 0).max()) if nv else 1
+        A['position'] = self.q(p + 'position', V, 16, levels=int(min(65535, max(255, span / step))))
+        A['normal'] = self.q(p + 'normal', N, 16, -1, 1, 510)
+        for k, a in (attrs or {}).items():
+            self.pk.add(p + k, np.round(np.clip(np.asarray(a, float).reshape(nv, -1), 0, 1) * 255), 'u1'); A[k] = dict(e='raw', norm=1)
+        ref = dict(ref)
+        if cut is not None and cut.any():
+            self.bits(p + 'cut', cut); self.bits(p + 'keep', keep); ref['cut'] = True
+        e = dict(name=name, family=family, params=params or {}, nv=nv, attrs=A, ref=ref, **extra)
+        if morphs: e['morphs'] = self.morphs(p, morphs)
+        self.pk.meta['parts'].append(e)
+        return e

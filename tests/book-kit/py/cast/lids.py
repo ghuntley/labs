@@ -92,7 +92,7 @@ def socket(V, J, k=1.0):
     return V - smooth(sink, adj(), 3)[:, None] * N
 
 
-def set_opening(V, J, up=0.0, down=0.0):
+def set_opening(V, J, up=0.0, down=0.0, shape=1.1):
     """Move the middle of the upper lid up and of the lower lid down by the given metres, sliding over the eyeball."""
     H = gnm.head(); skin = H.g('skin'); D = np.zeros_like(V); t = np.linspace(0, 1, 100)
     for sg in (1, -1):
@@ -104,7 +104,7 @@ def set_opening(V, J, up=0.0, down=0.0):
         hu, hl = height_at(U), height_at(L)
         x0, x1 = U[0, 0], U[-1, 0]
         f = np.clip((V[:, 0] - x0) / (x1 - x0), 0, 1)
-        prof = np.sin(np.pi * f) ** 1.1
+        prof = np.sin(np.pi * f) ** shape
         mid = (hu(V[:, 0]) + hl(V[:, 0])) / 2
         upper = np.where(np.minimum(du, dl) < 0.004, du < dl, V[:, 1] > mid).astype(float)
         upper = smooth(upper, adj(), 2)
@@ -119,13 +119,13 @@ def set_opening(V, J, up=0.0, down=0.0):
     return V + D
 
 
-def fit_opening(V, J, top, bottom, most=0.003):
+def fit_opening(V, J, top, bottom, most=0.003, shape=1.1):
     """Adjust the lids until the visible opening spans `bottom`..`top` eyeball radii."""
     for _ in range(3):
         o = (opening(V, J[2], 1) + opening(V, J[3], -1)) / 2
         a, b = np.clip((top - o[2]) * EYE_R, -most, most), np.clip((o[3] - bottom) * EYE_R, -most, most)
         if abs(a) < 0.00015 and abs(b) < 0.00015: break
-        V = set_opening(V, J, a * 1.15, b * 1.15)
+        V = set_opening(V, J, a * 1.15, b * 1.15, shape)
     return V
 
 
