@@ -9,8 +9,10 @@ import { RIGS, SOCKETS, required } from '../../../games/shrek-2/core/rig.js';
 import { createCast } from '../../../games/shrek-2/cast/index.js';
 import { SKELS, LOOKS } from '../../../games/shrek-2/cast/looks.js';
 import { readPack } from '../../../games/shrek-2/cast/runtime/pack.js';
-import { EXPRESSIONS, VISEMES, visemeOf, Face } from '../../../games/shrek-2/cast/runtime/face.js';
+import { EXPRESSIONS, VISEMES, VISEME_KEYS, LEGACY, visemeOf, Face } from '../../../games/shrek-2/cast/runtime/face.js';
 import { TUNE } from '../../../games/shrek-2/cast/runtime/tuning.js';
+import { fitProxy } from '../../../games/shrek-2/cast/runtime/proxy.js';
+import { PROXIES } from '../../../games/shrek-2/cast/proxies.js';
 
 const GAME = resolve(import.meta.dirname, '../../../games/shrek-2'), DIR = join(GAME, 'assets/cast');
 const buf = p => { const b = readFileSync(join(GAME, p)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
@@ -25,14 +27,16 @@ const finite = v => Number.isFinite(v.x + v.y + v.z);
 
 test('assets fit the budget and every pack is used', () => {
   const size = readdirSync(DIR).reduce((s, f) => s + statSync(join(DIR, f)).size, 0);
-  assert.ok(size < 16 * 2 ** 20, `${(size / 2 ** 20).toFixed(1)} MB`);
+  assert.ok(size < 28 * 2 ** 20, `${(size / 2 ** 20).toFixed(1)} MB`);
   const used = new Set(refs.flatMap(r => LOOKS[r].parts.map(p => p.split('/')[0])));
   for (const p in packs) assert.ok(used.has(p), `unused pack ${p}`);
 });
 
 test('every expression and viseme has a recipe', () => {
   for (const f of FACES) assert.ok(EXPRESSIONS[f], f);
-  for (const v of 'AEIOUMF') { assert.ok(VISEMES[v]); assert.equal(visemeOf(v), v); }
+  for (const v of 'AEIOUMFLSCTRW') { assert.ok(VISEMES[v]); assert.equal(visemeOf(v), v); assert.ok('AEIOUMF'.includes(LEGACY[v])); }
+  assert.deepEqual(['ch', 'sh', 'th', 'wq', 'kk', 'r', 'l'].map(visemeOf), ['C', 'C', 'T', 'W', 'S', 'R', 'L']);
+  assert.equal(cast.visemes.keys, VISEME_KEYS);
 });
 
 for (const ref of refs) test(ref, () => {
@@ -71,9 +75,10 @@ for (const ref of refs) test(ref, () => {
   assert.ok(hi > L.height * 0.93, `top at ${hi}`);
   for (const k of ['jawOpen', 'blinkL', 'blinkR', 'smileL', 'smileR', 'frownL', 'browUpL', 'browDnR', 'browInL', 'wide', 'pucker', 'funnel', 'press', 'bite', 'eyeWide', 'squintL', 'cheekL']) assert.ok(morphs.has(k), `shape ${k}`);
   const st = cast.lib.stats()[ref]; assert.ok(st, 'loaded');
-  assert.ok(st.tris[0] > 12000 && st.tris[0] < 50000, `${st.tris[0]} triangles`);
+  assert.ok(st.tris[0] > 12000 && st.tris[0] < 60000, `${st.tris[0]} triangles`);
+  assert.ok(st.tris[1] < 26000 && st.tris[2] < 9000, `coarse levels ${st.tris}`);
   assert.ok(st.tris[1] < st.tris[0] * 0.7 && st.tris[2] < st.tris[0] * 0.35, `lods ${st.tris}`);
-  assert.ok(st.draws <= 10, `${st.draws} draws`);
+  assert.ok(st.draws <= 12, `${st.draws} draws`);
 });
 
 test('figures run faces, effects and motion', () => {
@@ -161,5 +166,78 @@ test('knees stay inside long skirts and come out for kicks', () => {
   assert.ok(gap() > 0.1, 'seated knee is drawn in');
   f.bones.thigh_r.rotation.x = 0; f.bones.shin_r.rotation.x = 0; f.bones.thigh_l.rotation.x = -1.9; f.bones.shin_l.rotation.x = 0.1;
   assert.ok(gap() < 1e-3, 'kicking knee follows the leg');
+  f.dispose();
+});
+
+const run = (f, n = 20) => { for (let i = 0; i < n; i++) f.update(1 / 60); return f.out; };
+
+test('blended visemes apply directly', () => {
+  const f = new Face({ auto: false }), w = { A: 0.5, O: 0.5 };
+  f.mouth(0.1, 'A', w); w.A = 0; run(f);
+  assert.ok(Math.abs(f.out.jawOpen - (VISEMES.A.jawOpen + VISEMES.O.jawOpen) / 2 * TUNE.blendJaw) < 0.02, 'copied and not scaled by open');
+  assert.ok(f.out.funnel > 0.4);
+  f.mouth(0.8, 'M', { M: 1 }); run(f); assert.ok(f.out.jawOpen < 0.05 && f.out.press > 0.9);
+  f.mouth(0.5, 'E', { T: 1 }); run(f); assert.ok(f.out.tongueOut > 0.9);
+  f.mouth(0.5, 'E', { L: 1 }); run(f); assert.ok(f.out.tongueUp > 0.9);
+  f.mouth(0, 'M', {}); run(f, 60); assert.ok((f.out.jawOpen || 0) < 0.02 && (f.out.press || 0) < 0.02, 'empty weights rest');
+});
+
+test('speech lifts the brows and carries rounding over', () => {
+  const f = new Face({ auto: false });
+  f.mouth(0.6, 'A', { A: 0.6 }, 1); run(f); assert.ok(Math.max(f.out.browUpL, f.out.browUpR) > 0.3);
+  f.life = 0; run(f); assert.ok(!f.out.browUpL && !f.out.cheekL);
+  const g = new Face({ auto: false }); g.mouth(0.7, 'O'); run(g); g.mouth(0.7, 'S'); run(g, 4);
+  assert.ok(g.visW.U > 0.05, 'rounding lingers');
+  run(g, 60); assert.ok(!(g.visW.U > 0.02));
+});
+
+test('creases follow expression', () => {
+  const f = new Face({ auto: false }); run(f); assert.ok(f.crease.every(x => x === 0));
+  f.set({ surprise: 1 }); run(f, 60); assert.ok(f.crease[0] > 0.5 && f.crease[2] === 0);
+  f.set({ angry: 1 }); run(f, 60); assert.ok(f.crease[2] > 0.5 && f.crease[0] < 0.1);
+  f.set({ grin: 1 }); run(f, 60); assert.ok(f.crease[4] > 0.5);
+  f.set({ disgust: 1 }); run(f, 60); assert.ok(f.crease[6] > 0.5);
+});
+
+test('figures read blended visemes from the line until the caller passes them', () => {
+  const f = cast.create('shrek:human', { seed: 1 }), a = { char: 'shrek', pos: [0, 0, 0], line: { viseme: 'E', visemes: { T: 1 }, stress: 0 } }, ctx = { g: { actors: new Map([[1, a]]) } };
+  for (let i = 0; i < 10; i++) { f.mouth(0.5, 'E'); f.update(1 / 60, ctx); }
+  assert.ok(f.faceRig.out.tongueOut > 0.8);
+  for (let i = 0; i < 20; i++) { f.mouth(0.5, 'E', { L: 1 }); f.update(1 / 60, ctx); }
+  assert.ok(f.faceRig.out.tongueUp > 0.8 && !(f.faceRig.out.tongueOut > 0.05));
+  a.line = null; for (let i = 0; i < 30; i++) { f.mouth(0, 'M'); f.update(1 / 60, ctx); }
+  assert.ok(!(f.faceRig.out.tongueUp > 0.05));
+  f.dispose();
+});
+
+test('every look has a contact proxy that follows the pose', () => {
+  const parts = new Set('head neck torso arm hand leg foot skirt tail'.split(' '));
+  for (const ref of refs) {
+    assert.ok(PROXIES[ref], ref);
+    const f = cast.create(ref); assert.ok(f.proxy.length >= 12, ref);
+    for (const c of f.proxy) { assert.ok(f.bones[c.bone] && parts.has(c.part), `${ref} ${c.name}`); assert.ok(c.r > 0 && c.r < f.height * 0.5 && [...c.a, ...c.b].every(Number.isFinite), `${ref} ${c.name}`); }
+    for (const p of ['head', 'torso', 'leg']) assert.ok(f.proxy.some(c => c.part === p), `${ref} ${p}`);
+    const L = LOOKS[ref]; assert.ok(fitProxy({ ...L, bones: SKELS[L.b] }).length >= 10);
+    f.dispose();
+  }
+  const f = cast.create('shrek:ogre'); f.root.position.set(3, 0, 1); f.root.updateMatrixWorld(true);
+  const h = f.bones.hand_l.getWorldPosition(new THREE.Vector3());
+  const hit = f.contact(h.clone().add(new THREE.Vector3(0, 1, 0)), 0.05, c => c.part === 'hand' || c.part === 'arm');
+  assert.ok(hit.dist > 0.5 && hit.dist < 1 && hit.normal.y > 0.9, `${hit.dist}`);
+  const chest = f.bones.chest.getWorldPosition(new THREE.Vector3());
+  assert.ok(f.contact(chest).dist < 0, 'inside the chest');
+  f.bones.upperarm_l.rotation.z = -1.2;
+  const arm = f.proxyWorld().find(c => c.name === 'forearm_l'); assert.ok(arm.a.y < h.y - 0.2);
+  f.dispose();
+});
+
+test('loose hair trails the head and settles', () => {
+  const f = cast.create('fiona:human', { seed: 1 }), S = f.uniforms.uSway.value;
+  f.update(1 / 60, {}); for (let i = 0; i < 6; i++) { f.root.position.x += 0.03; f.update(1 / 60, {}); }
+  assert.ok(S.x < -0.001 && Math.abs(S.x) <= TUNE.swayMax * 1.01, `${S.x}`);
+  for (let i = 0; i < 180; i++) f.update(1 / 60, {});
+  assert.ok(Math.abs(S.x) < 0.001);
+  assert.ok(f.meshes.some(m => m.userData.groom) && f.meshes.some(m => m.userData.fringe));
+  f.detail(0.5); assert.ok(f.meshes.filter(m => m.userData.fringe).every(m => !m.visible));
   f.dispose();
 });

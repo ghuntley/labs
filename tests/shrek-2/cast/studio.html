@@ -6,11 +6,12 @@ import { RoomEnvironment } from '/games/shrek-2/vendor/addons/environments/RoomE
 import { assets } from '/games/shrek-2/app/assets.js';
 import { createCast } from '/games/shrek-2/cast/index.js';
 import { POSES, pose } from './poses.js';
+import { SKELS, LOOKS } from '/games/shrek-2/cast/looks.js';
 
 const Q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight;
 const renderer = new THREE.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(W, H); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, W / H, 0.02, 100);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.35;
 scene.background = new THREE.Color(0x4a4e55);
@@ -21,6 +22,7 @@ scene.add(sun, sun.target, back, hemi);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 0.9 })); floor.receiveShadow = true; scene.add(floor);
 const level = +(Q.get('level') ?? 3);
 const R = { assets, renderer, scene, camera, q: { level }, settings: {}, shade: m => m };
+if (Q.get('extra')) for (const d of await (await fetch(Q.get('extra'))).json()) { SKELS[d.b] = d.bones; delete d.bones; LOOKS[`${d.id}:${d.look}`] = d; }
 const cast = await createCast(R);
 let figs = [];
 const S = window.S = {
@@ -34,16 +36,17 @@ const S = window.S = {
   pose(p, i) { figs.forEach((f, j) => { if (i == null || i === j) pose(f, p); }); },
   settle(t = 1) { for (const f of figs) { f.reset(); for (let i = 0; i < t * 30; i++) f.update(1 / 30, { camera, dist: 1 }); } },
   step(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) for (const f of figs) f.update(dt, { camera, dist: 1 }); },
-  face(e, open = 0, vis) { for (const f of figs) { f.face(typeof e === 'string' ? { [e]: 1 } : e); f.mouth(open, vis); f.snapFace(); } },
+  face(e, open = 0, vis) { for (const f of figs) { f.face(typeof e === 'string' ? (e.includes('=') ? Object.fromEntries(e.split('+').map(s => s.split('=')).map(([k, v]) => [k, +v])) : { [e]: 1 }) : e); if (vis) f.mouth(open, vis, { [vis]: 1 }, 0); else f.mouth(open, vis); f.snapFace(); } },
   // frame: 'full' | 'face' | 'bust' | {at:[x,y,z], d}
   cam(frame = 'full', yaw = 0, pitch = 0.05, zoom = 1) {
     const f = figs[0], h = f.height; let at = new THREE.Vector3(), d, fov = 30; f.root.updateMatrixWorld(true);
     const span = figs.length > 1 ? figs.at(-1).root.position.x - f.root.position.x : 0;
     if (frame === 'full') { at.set(0, h * 0.5, 0); const ext = Math.max(h * 1.12, (span + h * 0.7) / camera.aspect * 1.05, f.rig === 'quad' && figs.length === 1 ? h * 1.5 / camera.aspect : 0); d = ext / 2 / Math.tan(fov * Math.PI / 360); }
-    else if (frame === 'face' || frame === 'bust' || frame === 'eyes') {
+    else if (frame === 'face' || frame === 'bust' || frame === 'eyes' || frame === 'mouth') {
       const e = f.bones.eye_l.getWorldPosition(new THREE.Vector3()), e2 = f.bones.eye_r.getWorldPosition(new THREE.Vector3()); at = e.add(e2).multiplyScalar(0.5);
-      const fs = f.body.faceSize || h * 0.16; const k = frame === 'face' ? 1.25 : frame === 'eyes' ? 0.6 : 2.6; at.y -= fs * (frame === 'face' ? 0.12 : frame === 'bust' ? 0.55 : 0);
-      if (frame !== 'eyes') at.lerp(f.bones.head.getWorldPosition(new THREE.Vector3()).setY(at.y), f.rig === 'quad' ? 0.1 : 0.35);
+      const fs = f.body.faceSize || h * 0.16; const k = frame === 'face' ? 1.25 : frame === 'eyes' ? 0.6 : frame === 'mouth' ? 0.5 : 2.6; at.y -= fs * (frame === 'face' ? 0.12 : frame === 'bust' ? 0.55 : 0);
+      if (frame === 'mouth') at.copy(f.socket('mouth').getWorldPosition(new THREE.Vector3()));
+      else if (frame !== 'eyes') at.lerp(f.bones.head.getWorldPosition(new THREE.Vector3()).setY(at.y), f.rig === 'quad' ? 0.1 : 0.35);
       d = fs * k / 2 / Math.tan(fov * Math.PI / 360) * 1.15;
     } else { at.fromArray(frame.at); d = frame.d; fov = frame.fov || 30; }
     d /= zoom; const a = yaw * Math.PI / 180; camera.fov = fov; camera.aspect = W / H; camera.updateProjectionMatrix();

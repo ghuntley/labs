@@ -78,6 +78,9 @@ class Patch:
         return P + N * np.asarray(off)[..., None], N
 
 
+RAW = None   # set by groom.fields() to capture bare flow patches
+
+
 class Wig:
     def __init__(self, fp, line=None, vol=0.012, seed=1, S=None):
         self.fp = fp; self.S = S or scalp_of(fp); self.line = line or hairline(); self.vol = vol
@@ -118,6 +121,7 @@ class Wig:
     # ---- geometry
     def sheet(self, G, closed=False, sink=(0.006, 0.004), ramp=(0.2, 0.2), side=(0.0, 0.0), clumps=10, amp=0.003, lip=0.0, t01=(0.0, 1.0), out=None, sidelip=(0.0, 0.0), tuck=None):
         """Mesh a flow grid. sink: how far the first/last rows dive inward. lip: depth of the folded-under end."""
+        if RAW is not None: return RAW(self, np.array(G, float), closed, out, t01)
         G = np.array(G, float); R, C = G.shape[:2]
         N = gnorm(G, closed); o = self.S.c if out is None else A(out)
         if ((G - o) * N).sum() < 0: N = -N; flip = True
@@ -167,6 +171,7 @@ class Wig:
 
     def comb(self, p, n, w=0.018, th=0.004, t=(0.05, 1.0), u=(0.0, 1.0), jit=(0.15, 0.15), drift=0.03, cards=0.4, rows=10, taper=(0.4, 1.0, 0.25), lift=0.0, over=0.0, wave=0.0, seg=5, bury=1.0):
         """Broad shallow locks lying on a patch."""
+        if RAW is not None: return
         r = self.rng
         for i in range(n):
             u0 = lerp(u[0], u[1], (i + r.uniform(0.15, 0.85)) / n); span = t[1] - t[0]
@@ -182,6 +187,7 @@ class Wig:
             if r.random() < cards: self.card(P[1::2] + N[1::2] * th * 1.25, N[1::2], ww * 0.9)
 
     def wisps(self, p, n, t=(0.7, 1.0), over=0.02, w=0.012, u=(0, 1), lift=0.004, rows=6):
+        if RAW is not None: return
         for i in range(n):
             u0 = lerp(u[0], u[1], (i + self.rng.random()) / n); s = np.linspace(0, 1, rows)
             P, N = p.at(u0 + 0 * s, lerp(t[0], t[1], s), lift + 0 * s)

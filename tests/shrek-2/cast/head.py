@@ -240,6 +240,9 @@ class Head:
         Vall = lambda: np.vstack(self.V)
         self.Vall = Vall
         L, (bw, bh) = loop(*blocks['mouth']); self.build_mouth(L, bw, bh)
+        if E.get('wrap'):
+            for nm, sd in (('eyeL', 1), ('eyeR', -1)):
+                L, (bw, bh) = loop(*blocks[nm]); self.round_block(L, bw, bh, sd)
         L, (bw, bh) = loop(*blocks['eyeL']); self.build_eye(L, bw, bh, 1)
         L, (bw, bh) = loop(*blocks['eyeR']); self.build_eye(L, bw, bh, -1)
         self.finish()
@@ -328,7 +331,7 @@ class Head:
             sink_ = (fan * 0.3 * sstep(0.8, 1.0, a_s))[:, None]
         for f in lipf:
             base = on(C + outdir * (h * f)[:, None] + (fo_ * f if fan else 0)) if f > 0 else C.copy()
-            bulge = np.interp(f, [0, 0.18, 0.42, 0.7, 1.0], [0.0, 0.75, 1.0, 0.7, 0.12])
+            bulge = np.interp(f, [0, 0.18, 0.42, 0.7, 1.0], M.get('prof', [0.0, 0.75, 1.0, 0.7, 0.12]))
             nn = self.clay.n(base, 0.002)
             p = base + nn * (full * bulge)[:, None]
             if f == 0: p = C - Nn * (M['roll'] * 0.45 * ((1 - 0.6 * cw_)[:, None] if fan else 1)) + outdir * M['gap']
@@ -352,6 +355,12 @@ class Head:
             if fan: out_rings.append(on((1 - t) ** 2 * edge + 2 * (1 - t) * t * mid3 + t * t * B)); continue
             q2 = (1 - t) ** 2 * eab + 2 * (1 - t) * t * mid + t * t * bab
             out_rings.append(ch.hit(q2[:, 0], q2[:, 1]))
+        if M.get('blend'):
+            # carry the fullness of the lips out into the surrounding skin so they grow from the face
+            e0 = M.get('prof', [0, 0, 0, 0, 0.12])[-1]
+            for k in range(len(out_rings)):
+                t = ((k + 1) / outer) ** 1.2; fall = max(0.0, 1 - t / M['blend']) ** 2
+                if fall > 0: out_rings[k] = out_rings[k] + self.clay.n(out_rings[k], 0.003) * (full * e0 * fall)[:, None]
         allr = lip_rings + out_rings; self.n_lip = len(lip_rings)
         ids = []
         nl = len(lip_rings)
@@ -438,13 +447,16 @@ class Head:
         rings.append(W(self.sph(az, el, r + th * 0.25))); info.append((0, 1.0))
         a2, e2 = lid_pt(0.06); rings.append(W(self.sph(a2, e2 + sg * np.radians(1.5), r + th * 0.85))); info.append((0.06, 1.0))
         ks = [0.3, 0.6, 1.0] if self.res > 0.7 else [0.5, 1.0]
+        if E.get('wrap'):
+            self.wrap_lids(rings, info, (B - c) @ R, W, (rings[2] - c) @ R, t, sg, th, r)
+            ks = []
         for k in ks:
             a2, e2 = lid_pt(k)
             rad = r + th * (1.0 + 0.5 * E['bulge'] * math.sin(math.pi * k) ) - th * E['crease'] * (k ** 3) * np.where(upper, 1.0, 0.0)
             rad = rad * np.ones_like(az) if np.ndim(rad) == 0 else rad
             rings.append(W(self.sph(a2, e2, rad))); info.append((k, 1.0))
         outer_lid = rings[-1]
-        nout = max(2, int(round(self.kw.get('e_rings', 4) * self.res)))
+        nout = 1 if E.get('wrap') else max(2, int(round(self.kw.get('e_rings', 4) * self.res)))
         # blend to boundary. Resample correspondence is by index; smooth the path.
         ch = self.chart; oab = ch.inv(outer_lid); bab = self.attrs['ab'][0][1][L]
         for k in range(1, nout):
@@ -464,6 +476,91 @@ class Head:
             self.F += ring_mesh([B_, A_]) if side > 0 else ring_mesh([A_, B_])
         if side > 0: self.eyeL = ids; self.eyeL_loop = L
         else: self.eyeR = ids; self.eyeR_loop = L
+
+    def round_block(self, L, bw, bh, sd):
+        """Round the square hole around an eye into an oval that stays off the nose."""
+        E = self.E; o = E['wrap'] if isinstance(E['wrap'], dict) else {}; r = E['r']; c, R = self.eye_frame(sd)
+        u = self.loop_s(bw, bh, self.kw.get('e_share', 0.8))
+        ang = u * 2 * np.pi; dx, dy = np.cos(ang) * sd, np.sin(ang)
+        ro, ru, rd = [q * r for q in E['reach']]; ri = min(ro * self.kw.get('e_in', 0.85), (abs(c[0]) - o.get('clear', r * 0.6)))
+        ri = max(ri, r * 1.05)
+        sq = lambda v: np.sign(v) * np.abs(v) ** 0.8
+        loc = np.stack([sq(dx) * np.where(dx > 0, ro, ri), sq(dy) * np.where(dy > 0, ru, rd), np.full(len(L), r * 5)], 1)
+        O = loc @ R.T + c; h = self.clay.cast(O, np.tile(-R[:, 2], (len(L), 1)), r * 12)
+        P = np.where((h > 0)[:, None], O - R[:, 2] * h[:, None], self.V[0][L])
+        self.V[0][L] = lerp(self.V[0][L], P, o.get('round', 1.0))
+        self.V[0][L] = self.clay.project(self.V[0][L], it=6)
+
+    def wrap_lids(self, rings, info, Bl, W, Ml, t, sg, th, r):
+        """Lids grown out of the face. Rings are laid out here; seat_lids() settles their depth."""
+        E = self.E; o = E['wrap'] if isinstance(E['wrap'], dict) else {}
+        g = lambda k, d: o.get(k, d)
+        arc = np.maximum(np.sin(np.pi * t), 0) ** 0.6
+        cen = A((Ml[:, 0].max() + Ml[:, 0].min()) / 2, Ml[:, 1].mean())
+        out = norm(np.c_[(Ml[:, 0] - cen[0]) * 0.7, (Ml[:, 1] - cen[1]) * 2.0 + sg * r * 0.35])
+        span = np.linalg.norm(Bl[:, :2] - Ml[:, :2], axis=1)
+        lidh = np.where(sg > 0, r * g('lid', 0.36), r * g('low', 0.28)) * (0.4 + 0.6 * arc)
+        lidh = np.minimum(lidh, span * 0.55)
+        C1 = Ml[:, :2] + out * lidh[:, None]
+        C1 = lerp(C1, lerp(Ml[:, :2], Bl[:, :2], (lidh / span)[:, None]), 0.3)
+        mid = C1 + norm(C1 - Ml[:, :2]) * np.linalg.norm(Bl[:, :2] - C1, axis=1)[:, None] * 0.35
+        for k, f in [(0.35, 0), (0.7, 0), (1.0, 0), (1.0, 0.14), (1.0, 0.32), (1.0, 0.53), (1.0, 0.76)]:
+            xy = lerp(Ml[:, :2], C1, k) if f == 0 else (1 - f) ** 2 * C1 + 2 * (1 - f) * f * mid + f * f * Bl[:, :2]
+            z = lerp(Ml[:, 2], Bl[:, 2], k * 0.3 + f * 0.7)
+            rings.append(W(np.c_[xy, z])); info.append((k if f == 0 else 1 + f, 1 - f))
+
+    def seat_lids(self, m):
+        """Carry the face smoothly onto the lids: the step between lid and sculpt is spread over a wide area."""
+        E = self.E; o = E['wrap'] if isinstance(E['wrap'], dict) else {}; g = lambda k, d: o.get(k, d)
+        r = E['r']; a = m.a; isE = a['feat'] == 2; isM = a['feat'] == 1
+        reach = r * g('reach', 2.6)
+        for s in (1, -1):
+            c, R = self.eye_frame(s); ids = self.eyeL if s > 0 else self.eyeR
+            loc = (m.v - c) @ R
+            dist = np.linalg.norm(loc[:, :2] * A(0.85, 1.0), axis=1)
+            reg = ((isE & (a['eside'] == s)) | (~isE & ~isM & (dist < reach) & (loc[:, 2] > -r * 3) & (m.v[:, 0] * s > g('clear', r * 0.6) * 0.8)))
+            reg[self.bottom] = False
+            sel = np.where(reg)[0]; inner = np.concatenate(ids[:3]); free = np.setdiff1d(sel, inner)
+            # sculpt depth under each vertex
+            O = (np.c_[loc[free, :2], np.full(len(free), r * 6)]) @ R.T + c
+            h = self.clay.cast(O, np.tile(-R[:, 2], (len(free), 1)), r * 16)
+            zf = np.where(h > 0, r * 6 - h, loc[free, 2])
+            zf = np.where(isE[free], zf, loc[free, 2])
+            Z = loc[:, 2].copy(); Z[free] = zf
+            t, sg, ek = a['et'], a['eup'], a['ek']
+            arc = np.maximum(np.sin(np.pi * np.clip(t, 0, 1)), 0) ** 0.6
+            th = E['thick'] * r * np.where(sg > 0, 1.0, E.get('low_th', 0.6))
+            def shell(xy, rr):
+                q = (xy ** 2).sum(1); return np.sqrt(np.maximum(rr * rr - q, 0)) - np.maximum(np.sqrt(q) - rr, 0) * 1.2
+            # pinned: the margin, and the upper lid riding the ball
+            fixed = ~reg; val = np.zeros(len(m.v))
+            mg = ids[2]; Om = (np.c_[loc[mg, :2], np.full(len(mg), r * 6)]) @ R.T + c
+            hm = self.clay.cast(Om, np.tile(-R[:, 2], (len(mg), 1)), r * 16); Z[mg] = np.where(hm > 0, r * 6 - hm, loc[mg, 2])
+            fixed[inner] = True; val[mg] = loc[mg, 2] - Z[mg]
+            d0 = harmonic(m, fixed, val)
+            for i in ids[3:6]:
+                u = i[(sg[i] > 0) & (arc[i] > 0.3)]
+                zs = shell(loc[u, :2], r + th[u]) - r * g('fold', 0.05) * (ek[u] ** 4) * arc[u]
+                zb = Z[u] + d0[u]
+                zs = lerp(zb, np.clip(zs, zb - r * g('tuck', 0.12), zb + r * 0.12), sstep(0.3, 0.85, arc[u]))
+                fixed[u] = True; val[u] = zs - Z[u]
+            d = harmonic(m, fixed, val)
+            # ease out toward the rim of the region
+            d = d * np.where(isE, 1.0, sstep(reach, reach * 0.55, dist) * sstep(-r * 2.5, -r * 0.8, loc[:, 2]))
+            z = Z + d
+            k = np.where(ek <= 1, ek, 1 + (ek - 1) * 2.2)
+            up = (sg > 0) * isE * arc; lo = (sg < 0) * isE * arc
+            z = z + r * (up * g('hood', 0.05) * np.exp(-((k - 1.5) / 0.35) ** 2) + lo * g('roll', 0.03) * np.exp(-((k - 0.6) / 0.4) ** 2)
+                         + lo * g('bag', 0.0) * (np.exp(-((k - 1.0) / 0.4) ** 2) - 0.8 * np.exp(-((k - 1.7) / 0.3) ** 2)))
+            z = np.where(isE & (np.linalg.norm(loc[:, :2], axis=1) < r * 1.05), np.maximum(z, shell(loc[:, :2], r + th * 0.8)), z)
+            new = loc[free].copy(); new[:, 2] = z[free]
+            m.v[free] = new @ R.T + c
+        # a light fairing across the seam between the two eyes and the block edge
+        w = np.where(isE, sstep(0.6, 1.5, a['ek']), 0.0)
+        ring_ = np.zeros(len(m.v)); ring_[self.eyeL_loop] = 1; ring_[self.eyeR_loop] = 1
+        w = np.maximum(w, np.clip(m.smoothed(8, 0.6, 0, None, ring_) * 4, 0, 1) * (~isM)) * 0.7
+        w[isE & (a['ek'] < 0.6)] = 0
+        m.v = m.smoothed(6, 0.5, -0.52, w)
 
     # ------------------------------------------------------------ assemble
     def finish(self):
@@ -487,6 +584,8 @@ class Head:
         w[isM] = ((a['lip'][isM] <= 0) & (a['bag'][isM] == 0)) * 1.0
         w[self.mouth_rings[self.n_lip - 1]] = 0
         w[isE] = (a['ek'][isE] > 1.0) * 1.0
+        if self.E.get('wrap'):
+            w[isE] = 0; w[self.eyeL_loop] = 0; w[self.eyeR_loop] = 0
         w[self.bottom] = 0; w[self.top] = 0
         core = ((isM | isE) & (w == 0)).astype(float)
         near = m.smoothed(int(14 * self.res), 0.8, 0, None, core)
@@ -503,14 +602,37 @@ class Head:
             c, _ = self.eye_frame(sd); r = self.E['r']; sel = free & (np.linalg.norm(m.v - c, axis=1) < r * 2.5)
             d = m.v[sel] - c; l = np.linalg.norm(d, axis=1); mn = r * (1 + self.E['thick'])
             m.v[sel] = c + d * (np.maximum(l, mn) / l)[:, None]
+        if self.kw.get('socket'):
+            # fair the skin between lids and face into one continuous surface
+            ks, it = self.kw['socket']
+            ws = np.where(isE, sstep(0.25, 0.9, a['ek']), 0.0)
+            ring_ = np.zeros(len(m.v)); ring_[self.eyeL_loop] = 1; ring_[self.eyeR_loop] = 1
+            ws = np.maximum(ws, np.clip(m.smoothed(6, 0.6, 0, None, ring_) * 3, 0, 1) * (~isM)) * ks
+            ws[isE & (a['ek'] < 0.25)] = 0
+            for _ in range(it):
+                m.v = m.smoothed(2, 0.5, -0.52, ws)
+                for sd in (1, -1):
+                    c, _ = self.eye_frame(sd); r = self.E['r']; d = m.v - c; l = np.linalg.norm(d, axis=1); mn = r * (1 + self.E['thick'] * 0.8)
+                    sel = (ws > 0) & (l < mn); m.v[sel] = c + d[sel] * (mn / l[sel])[:, None]
         if self.kw.get('even'):
             # spread base quads evenly away from the features
-            w2 = ((~isM) & (~isE)) * 1.0 * (1 - near * 0.7); w2[self.bottom] = 0; w2[self.top] = 0
+            w2 = ((~isM) & (~isE)) * 1.0 * (1 - near * (0.0 if self.E.get('wrap') else 0.7)); w2[self.bottom] = 0; w2[self.top] = 0
             for L_ in (self.mouth_L, self.eyeL_loop, self.eyeR_loop): w2[L_] = 0
             fr2 = w2 > 0.02
             for it in range(self.kw['even']):
                 S = m.smoothed(2, 0.5, 0, w2); S[fr2] = self.clay.project(S[fr2], it=3); m.v = S
+        if self.E.get('wrap'): self.seat_lids(m)
         if 'post' in self.kw: self.kw['post'](self, m)
+        if self.kw.get('asym'):
+            # gentle unevenness; eyeballs stay put, so lids are left alone
+            keep = np.ones(len(m.v))
+            for sd in (1, -1):
+                c, _ = self.eye_frame(sd); keep *= sstep(self.E['r'] * 1.3, self.E['r'] * 2.6, np.linalg.norm(m.v - c, axis=1))
+            keep[self.bottom] = 0; keep = m.smoothed(4, 0.5, 0, None, keep)
+            dlt = np.zeros_like(m.v)
+            for c, r, d in self.kw['asym']:
+                q = (m.v - A(c)) / A(r); dlt += np.exp(-(q * q).sum(1))[:, None] * A(d)
+            m.v = m.v + dlt * keep[:, None]
         m.normals()
         if self.M.get('fan'):
             # soften normals where rings crowd at the mouth corners
@@ -749,7 +871,64 @@ class FaceRig:
             w = fo(V, c, fs * 0.6) * self.front * lidmask
             d += N * (w * fs * 0.16)[:, None]
         self.add('puff', S(d, 2))
+        if g('rich', False): self.rich(fo, dict(up=up, fw=fw, X=X, deep=deep, lidmask=lidmask, tight=tight, upperlip=upperlip, lowerlip=lowerlip, rx=rx, ry=ry, bup=bup, bfw=bfw))
         self.lids()
+
+    def rich(self, fo, q):
+        """Extra channels for speech and strain, and fuller versions of the shared shapes."""
+        h, V, a, g, U, fs = self.h, self.V, self.m.a, self.g, self.U, self.fs
+        up, fw, X, deep, lidmask, tight, ul, ll, rx, ry = (q[k] for k in ('up', 'fw', 'X', 'deep', 'lidmask', 'tight', 'upperlip', 'lowerlip', 'rx', 'ry'))
+        jw, mc, er, N = self.jaw, self.mc, self.er, self.m.n
+        isM = a['feat'] == 1; ms = a['ms']
+        S = lambda d, it=2: self.m.smoothed(it, 0.5, 0, None, d)
+        # chin bunch: the pad of the chin rides up and pushes the lower lip out
+        cc = mc - up * U * g('chin_d', 1.15) - fw * U * 0.2
+        w = fo(V, cc, A(U * 1.0, U * 0.8, U * 1.4)) * ll * deep
+        w2 = fo(V, mc - up * U * 0.3, A(U * 0.9, U * 0.6, U * 1.3)) * ll * deep
+        self.add('chin', np.outer(w, (up * 0.16 + fw * 0.05) * U) + np.outer(w2, (up * 0.07 + fw * 0.08) * U))
+        # nostrils flare
+        d = np.zeros_like(V); nw = g('nw', U * 0.65)
+        for s in (1, -1):
+            c = self.nose + X * s * nw * 0.85 - up * nw * 0.25 - fw * nw * 0.6
+            w = fo(V, c, A(nw * 0.9, nw * 0.8, nw * 1.2)) * (1 - jw) * lidmask
+            d += np.outer(w, (X * s * 0.22 + up * 0.10) * nw)
+        self.add('flare', d)
+        # jaw thrust
+        self.add('jawFwd', np.outer(jw, (fw * 0.22 - up * 0.03) * U * g('jawfwd', 1.0)))
+        # stronger, rounder pucker and funnel: corners travel in and the lips roll out
+        k = g('pucker', 1.0)
+        pw = fo(V, mc, A(U * 2.1, U * 1.3, U * 2.0)) * deep
+        cen = np.exp(-(rx / (U * 0.8)) ** 2)
+        ring = np.clip(a['mring'] * 1.4 - 0.4, 0, 1) * isM * deep
+        # a plateau across the lips so the corners come all the way in
+        plat = np.where(isM, sstep(0.1, 0.7, a['mring']), 0.0) * deep
+        plat = np.maximum(plat, S(plat, 3))
+        pull = np.maximum(pw, plat)
+        self.shapes['pucker'] = -np.outer(pull * rx, X * 0.40 * k) + np.outer(pull * (0.55 + 0.45 * cen), fw * U * 0.30 * k) \
+            + np.outer(ring * (ul - ll) * cen, up * U * 0.03)
+        sq = np.maximum(1 - np.abs(ms) ** 3, 0) ** 0.6 * isM
+        self.shapes['funnel'] = -np.outer(pull * rx, X * 0.30 * k) + np.outer(pull, fw * U * 0.22 * k) + np.outer(np.maximum(tight, ring) * sq * (ul - ll * 0.7), up * U * 0.14)
+        # cheeks hollow slightly when the lips purse
+        for s in (1, -1):
+            c = lerp(self.mir(self.cheek, s), self.mir(self.corner, s), 0.55) + X * s * U * 0.45
+            w = fo(V, c, fs * 0.45) * self.front * lidmask
+            self.add('pucker', -N * (w * fs * 0.035)[:, None]); self.add('funnel', -N * (w * fs * 0.025)[:, None])
+        # the jaw drags the cheeks down a little and stretches the skin beside the mouth
+        for s, sf in ((1, 'L'), (-1, 'R')):
+            ch = self.mir(self.cheek, s); c = self.mir(self.corner, s); sx = X * s; sm = self.sL if s > 0 else self.sR
+            w = fo(V, lerp(ch, c, 0.4), fs * 0.5) * self.front * lidmask * sstep(0.1 * fs, 0.35 * fs, V[:, 0] * s)
+            self.add('jawOpen', np.outer(w, -up * fs * 0.035) - N * (w * fs * 0.02)[:, None])
+            # smile: bunch the flesh beside the nose and above the corner
+            fold = lerp(c, ch, 0.45) + sx * U * 0.25
+            w = fo(V, fold, A(U * 0.8, U * 0.8, U * 1.5)) * self.front * lidmask * sm
+            self.add('smile' + sf, N * (w * U * 0.10 * g('smile', 1.0))[:, None] + np.outer(w, up * U * 0.06))
+            # frown: push flesh down and out below the corner
+            w = fo(V, c - up * U * 0.35 + sx * U * 0.15, U * 0.8) * self.front
+            self.add('frown' + sf, N * (w * U * 0.07)[:, None] - np.outer(w, up * U * 0.05))
+            # brows knit the skin between them
+            bc = self.mir(self.brow, s); gl = A(s * er * 0.45, bc[1], bc[2])
+            w = fo(V, gl, A(er * 0.8, er * 1.1, er * 2)) * lidmask * self.front
+            self.add('browDn' + sf, N * (w * er * 0.10)[:, None])
 
     # ------------------------------------------------------------ lids
     def lid_deform(self, s, close_u=0.0, close_l=0.0, tilt=0.0, meet=0.28):

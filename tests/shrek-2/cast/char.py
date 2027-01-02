@@ -1,5 +1,5 @@
 """Shared plumbing for character scripts: look registry, previews, posing, export."""
-import os, sys, json, math, pickle, glob
+import os, sys, json, math, pickle, glob, subprocess
 import numpy as np
 from kit import *
 from surf import *
@@ -37,8 +37,8 @@ class Look:
         return m
 
     def add_face(self, fp, neck_w=None, group='face'):
-        for m, mo in fp.finish(neck_w): self.items.append((group, m, mo))
-        self.face_eyes = fp.eye_guard()
+        for m, mo in fp.finish(neck_w): self.items.append((m.meta.get('group', group), m, mo))
+        self.face_eyes = fp.eye_guard(); self.face_ex = dict(getattr(fp, 'ex', {}))
 
     def meshes(self, group=None): return [m for g, m, _ in self.items if group is None or g == group]
 
@@ -62,10 +62,13 @@ class Look:
             it = [(m, mo) for gg, m, mo in self.items if gg == g]
             if not it: continue
             kind, _, tag = g.partition(':')
-            e = dict(ex.get(g, {}))
+            e = {**getattr(self, 'face_ex', {}).get(g, {}), **getattr(self, 'gex', {}).get(g, {}), **ex.get(g, {})}
             if tag: e['group'] = tag
-            if kind == 'face': e['eyes'] = getattr(self, 'face_eyes', [])
+            if kind == 'face' or (kind == 'groom' and any(mo for _, mo in it)): e['eyes'] = getattr(self, 'face_eyes', [])
             if tag.endswith('cards'): e.setdefault('lods', ()); e.setdefault('maxLod', 1)
+            if kind == 'groom':
+                e.setdefault('lods', ()); e.setdefault('maxLod', 1)
+                for m, _ in it: m.meta['notex'] = True
             if kind in ('card', 'glass', 'wing'):
                 for m, _ in it: m.meta['notex'] = True; m.a.setdefault('kuv', m.a.get('uv'))
             P.part(g.replace(':', '_'), [m for m, _ in it], self.sk, kind, [mo for _, mo in it], lods=e.pop('lods', lods), **e)
@@ -157,6 +160,7 @@ def write_manifest():
     js += 'export const SKELS = {\n' + ''.join(f'{v}:{k},\n' for k, v in skels.items()) + '};\n'
     js += 'export const LOOKS = {\n' + ''.join(f'{json.dumps(k)}:{json.dumps(v, separators=(",", ":"))},\n' for k, v in out.items()) + '};\n'
     open(path, 'w').write(js)
+    if 'CAST_MANIFEST' not in os.environ: subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'proxies.mjs')], check=True)
     return out
 
 
