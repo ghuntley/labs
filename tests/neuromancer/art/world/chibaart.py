@@ -465,3 +465,101 @@ def _memphis():
                 elif k == 2: d.line([(X - r + i * r / 3, Y + (5 if i % 2 else -5)) for i in range(7)], fill=c, width=4)
                 else: d.line([X - r, Y, X + r, Y + r / 2], fill=c, width=5)
     return dict(c=weather(arr(im), 0.3, 4), r=0.35)
+
+
+# ---- arcade, dome, port, Cheap Hotel
+MARQ = [('WIZARD', '#ff5030', '#200808'), ('TANK WAR', '#60c0ff', '#081028'), ('NEO RACER', '#ffe040', '#401060'), ('STARFALL', '#80ffb0', '#082018'),
+        ('撃破', '#ffffff', '#a01818'), ('GHOST RUN', '#ff60c0', '#180828'), ('KAIJU', '#ffa020', '#101010'), ('宇宙戦', '#40f0ff', '#101040')]
+@made('ch_marq', 2.0)
+def _marq():
+    """Eight arcade marquees."""
+    w, h = 512, 256; im, d = canvas(w, h, (0, 0, 0))
+    for i, (t, fg, bg) in enumerate(MARQ):
+        x, y = (i % 2) * 256, (i // 2) * 64; d.rectangle([x, y, x + 255, y + 63], fill=rgb8(bg))
+        for k in range(0, 256, 24): d.polygon([(x + k, y + 63), (x + k + 10, y + 63), (x + min(255, k + 40), y), (x + min(255, k + 30), y)], fill=tuple(int(v * 0.35) for v in rgb8(fg)))
+        d.rectangle([x + 3, y + 3, x + 252, y + 60], outline=rgb8(fg), width=3)
+        fit_text(d, (x + 128, y + 33), t, 'jpbold' if fonts.is_cjk(t) else ('wide', 'orbit', 'tech', 'wide')[i % 4], 40, 220, rgb8(fg), stroke_width=3, stroke_fill=(0, 0, 0))
+    return dict(c=arr(im), r=0.4)
+def marquv(i): return art.sub(i % 8, 2, 4, 0.01)
+
+@made('ch_pachi', 0.75)
+def _pachi():
+    w, h = 192, 256; im, d = canvas(w, h, (30, 10, 60)); R = random.Random(3)
+    d.ellipse([6, 10, 186, 200], fill=(200, 40, 90), outline=(255, 220, 80), width=6)
+    for j in range(12):
+        for i in range(12):
+            x, y = 20 + i * 14 + (j % 2) * 7, 24 + j * 14
+            if (x - 96) ** 2 + (y - 105) ** 2 < 6400: d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=(255, 240, 200))
+    d.rounded_rectangle([56, 60, 136, 130], 10, fill=(20, 30, 120), outline=(80, 220, 255), width=4); d.text((96, 95), '777', font=F('wide', 24), fill=(255, 220, 60), anchor='mm')
+    for k in range(5): d.ellipse([40 + k * 24, 150 + (k % 2) * 12, 56 + k * 24, 166 + (k % 2) * 12], fill=(80, 255, 160))
+    d.rectangle([20, 210, 172, 240], fill=(200, 200, 210))
+    return dict(c=arr(im), r=0.3)
+
+@made('ch_ring')
+def _ring():
+    """The fighting mat at Sammi's."""
+    S = 512; im, d = canvas(S, S, (150, 146, 140)); c = S / 2
+    d.ellipse([14, 14, S - 14, S - 14], outline=(120, 20, 28), width=18); d.ellipse([120, 120, S - 120, S - 120], outline=(120, 20, 28), width=10)
+    d.text((c, c), '闘', font=F('jpbrush', 190), fill=(110, 22, 28), anchor='mm')
+    for a in range(4):
+        g = Image.new('RGBA', (300, 60)); ImageDraw.Draw(g).text((150, 30), "SAMMI'S", font=F('wide', 40), fill=(30, 30, 36, 255), anchor='mm')
+        g = g.rotate(a * 90, expand=True); o = [(c, 80), (80, c), (c, S - 80), (S - 80, c)][a]; im.paste(g, (int(o[0] - g.width / 2), int(o[1] - g.height / 2)), g)
+    a = weather(arr(im), 0.45, 17); n = pnoise(S, 5, 71, 4); a = a * (1 - 0.35 * sstep(0.55, 0.8, n))[..., None]
+    return dict(c=a.astype(np.float32), r=0.8)
+
+@made('ch_board', 4.0)
+def _board():
+    """Ringside advertising boards."""
+    w, h = 1024, 256; im, d = canvas(w, h, (10, 10, 12))
+    ads = [('ONO SENDAI', '#ffffff', '#b01818', 'wide'), ('富士電機', '#ffffff', '#1840a0', 'jpbold'), ('MAAS BIOLABS', '#101010', '#e8e8e0', 'wide'), ('HOSAKA', '#ffd040', '#141418', 'orbit'),
+           ('麦酒', '#c01818', '#f0f0e8', 'jpbold'), ('SENDAI', '#ffffff', '#e06a10', 'wide'), ('千葉港', '#ffffff', '#10704a', 'jpbold'), ('FUJI-E', '#e01818', '#f0f0f0', 'orbit')]
+    for i, (t, fg, bg, f) in enumerate(ads):
+        x, y = (i % 4) * 256, (i // 4) * 128; d.rectangle([x + 2, y + 2, x + 253, y + 125], fill=rgb8(bg)); fit_text(d, (x + 128, y + 64), t, f, 56, 220, rgb8(fg))
+    return dict(c=weather(arr(im), 0.25, 3), r=0.5)
+def boarduv(i): return art.sub(i % 8, 4, 2, 0.01)
+
+@made('ch_fight', 0.5)
+def _fight():
+    w, h = 192, 384; im, d = canvas(w, h, (130, 16, 22)); d.rectangle([8, 8, w - 9, h - 9], outline=(230, 210, 170), width=4)
+    for j, ch in enumerate('刃闘会'): d.text((w / 2, 80 + j * 110), ch, font=F('jpbrush', 104), fill=(235, 225, 200), anchor='mm')
+    return dict(c=weather(arr(im), 0.35, 9), r=0.8)
+
+@made('ch_card', 1.5)
+def _card():
+    w, h = 384, 256; im, d = canvas(w, h, (8, 8, 14))
+    d.rectangle([0, 0, w, 44], fill=(170, 20, 30)); d.text((w / 2, 22), "SAMMI'S  TONIGHT", font=F('wide', 24), fill=(255, 255, 255), anchor='mm')
+    d.text((100, 110), 'KURO', font=F('orbit', 40), fill=(255, 90, 90), anchor='mm'); d.text((284, 110), 'VEGA', font=F('orbit', 40), fill=(90, 160, 255), anchor='mm'); d.text((192, 110), 'VS', font=F('cond', 30), fill=(240, 240, 240), anchor='mm')
+    d.text((100, 170), '1 : 2.4', font=F('mono', 34), fill=(255, 210, 90), anchor='mm'); d.text((284, 170), '1 : 1.6', font=F('mono', 34), fill=(255, 210, 90), anchor='mm')
+    d.text((w / 2, 225), 'ROUND 3    NO LIMIT', font=F('mono', 22), fill=(160, 170, 190), anchor='mm')
+    return dict(c=arr(im), r=0.4)
+
+@made('ch_lines')
+def _lines():
+    """Worn dock paint: a solid line, hatching, and bay numbers."""
+    S = 512; im = Image.new('L', (S, S)); d = ImageDraw.Draw(im)
+    d.rectangle([20, 0, 60, S], fill=255)
+    for k in range(-4, 8): d.polygon([(90, k * 80), (250, k * 80 - 120), (250, k * 80 - 80), (90, k * 80 + 40)], fill=255)
+    for i, t in enumerate(('B7', '12', 'C4', '08')): d.text((384, 64 + i * 128), t, font=F('stencil', 120), fill=255, anchor='mm')
+    m = arr(im).copy(); m[:, 80:90] = 0; m[:, 250:262] = 0
+    n = pnoise(S, 12, 81, 5); f = pnoise(S, 64, 82, 2); o = m * sstep(0.3, 0.5, n * 0.7 + f * 0.4)
+    return dict(c=np.ones((S, S, 3), np.float32), o=(o * 0.85).astype(np.float32), r=0.6)
+
+@made('ch_nums', 2.0)
+def _nums():
+    """Number plates for the coffins."""
+    w, h = 512, 256; im, d = canvas(w, h, (30, 30, 30))
+    for i in range(32):
+        x, y = (i % 8) * 64, (i // 8) * 64; d.rectangle([x + 2, y + 2, x + 61, y + 61], fill=(214, 180, 40) if i % 5 else (220, 220, 210)); d.text((x + 32, y + 33), str(60 + i * 3), font=F('cond', 36), fill=(20, 20, 20), anchor='mm')
+    return dict(c=arr(im), r=0.5)
+
+@made('ch_stubs')
+def _stubs():
+    """Ticket stubs and crushed cups."""
+    S = 256; im = Image.new('RGBA', (S, S)); d = ImageDraw.Draw(im); R = random.Random(5)
+    for _ in range(90):
+        a = R.uniform(0, 6.3); r = min(abs(R.gauss(0, 0.18)), 0.44) * S; cx, cy = S / 2 + math.cos(a) * r, S / 2 + math.sin(a) * r
+        if R.random() < 0.8:
+            ang = R.uniform(0, 6.3); ca, sa = math.cos(ang), math.sin(ang); c = R.choice([(200, 170, 110), (190, 120, 110), (170, 180, 190), (200, 190, 160)])
+            d.polygon([(cx + ca * p - sa * q, cy + sa * p + ca * q) for p, q in ((-6, -3), (6, -3), (6, 3), (-6, 3))], fill=c + (255,))
+        else: d.ellipse([cx - 6, cy - 5, cx + 6, cy + 5], fill=(190, 190, 185, 255), outline=(150, 40, 40, 255), width=2)
+    a = arr(im); return dict(c=a[..., :3], o=a[..., 3], r=0.8)
