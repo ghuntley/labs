@@ -39,6 +39,8 @@ Characters, hand props and crowds. `await createCast(R)` returns `{preload, crea
 - Speech moves brows, cheeks and lids by itself. `TUNING.speechLife = 0` turns that off.
 
 ## Faces and lenses
+- Principal heads are fitted to portraits of invented people and carry their own maps in `assets/cast/face/`: `<head>.webp` albedo, `_n` normal and cavity, `_m` occlusion, roughness and the hair in the photo. They load small and sharpen together for a few close-ups at a time, up to 2048 px on desktop. Other heads share the maps in `skin/`.
+- Skin has two specular lobes (`skinSpec`) and catches light in its fine hair at grazing angles (`skinFuzz`). Expressions raise folds on each side of the face separately (`wrinkles`), and each eye is shaded by its own lids.
 - `skinlight.js` meters the light on each face once per frame and applies one exposure gain and colour balance to the whole face. Where the light is flat, part of it is gathered into a soft key whose shadows over brow, nose and lips are baked. `exposure.js` follows `R.exposure` and takes back part of the tint `R.grade` puts on skin. Tunables are the `skin*` entries in `tuning.js`.
 - `lens.js` holds what sunglasses mirror in proportion to the light on the face, so lenses stay dark in bright or featureless surroundings (`lens*`). The `glassesLens` mesh keeps its name and size.
 - Light spreads under the skin past the edge of shadows (`skinScatter`, `skinBleed`). Light from behind shines red through ears, the wings of the nose and fingers (`skinThrough`). Under the game renderer that back light is measured with the rest of the light on the face.

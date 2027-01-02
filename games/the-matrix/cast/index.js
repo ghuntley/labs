@@ -62,7 +62,8 @@ export async function createCast(R) {
     async preload(ids = []) {
       for (const id of ids) {
         const r = recipe(id); if (!r.lead && detail < 3) continue; // extras are seeded at spawn
-        W.warm(r); tex.get(`skin/${r.skin?.tex || 'm_fair'}.webp`, r.lead);
+        W.warm(r); const own = !r.skin?.shared && K.heads[r.head]?.face;
+        if (own) tex.face(r.head, r.lead, !!own.hero); else tex.get(`skin/${r.skin?.tex || 'm_fair'}.webp`, r.lead);
       }
       headLayers(tex, detail); poreLayer(tex, detail);
       for (const p of ['skin/eye.webp', 'skin/body.webp']) tex.get(p);

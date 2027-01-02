@@ -160,7 +160,7 @@ export const ROSTER = {
       black: { glasses: 'neo', wear: W(NEO_LEGS, ['neo_jacket', 'heavywool:#17171a']) },
       ship: { hair: 'h_buzz', groom: { scalp: 0.7, beard: 0.15 }, skin: { grime: 0.15 }, wear: W(WORKBOOT, ['shippants', worn('#4a463e', 0.8, 'canvas')], ['rags', worn('#6e6658', 0.8)]) },
       dojo: { wear: W(['gipants', 'canvas:#c8b48c'], ['gi', 'canvas:#c8b48c', 'cotton:#1a1a1c', 'canvas:#1a1a1c']) },
-      pod: { hair: null, groom: { brow: 7, browK: 0.4 }, skin: { tint: '#f0e0e0', oil: 0.25, flush: 0.4, muscle: 0.3 }, wear: W(['briefs', 'skinlike:#c8a898'], JACKS) },
+      pod: { hair: null, groom: { brow: 7, browK: 0.4, shave: 0.7 }, skin: { tint: '#f0e0e0', ftint: '#f4e6e6', oil: 0.25, flush: 0.4, muscle: 0.3 }, wear: W(['briefs', 'skinlike:#c8a898'], JACKS) },
       shirtless: { hair: 'h_neo_loose', wear: W(SHOE, ['trousers', 'suiting:#34383a'], BELT) },
     } },
   trinity: { hero: 1, body: 'f_lean', head: 'trinity', skin: { tex: 'f_fair', tint: '#f8ece6', muscle: 0.3 }, eyes: '#4c6070', hairColor: '#0e0c0c', hair: 'h_pixie', hairP: { rough: 0.3, shine: 1.4 }, groom: { brow: 1, browColor: '#1e1614' }, makeup: { lip: '#7a3030', lipK: 0.55, eye: '#120c0c', eyeK: 0.55, shadow: '#4a3430', shadowK: 0.3, blush: 0.25 }, lashes: 1.5,

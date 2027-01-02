@@ -130,6 +130,11 @@ const PROBE_MAIN = /* glsl */`
   // meter what the camera sees of the face, leaning on where the face points
   vec3 F = normalize(mix(H[2], toCam, 0.5) + H[2] * 0.01);
   vec3 Q = P + F * 0.08;
+  // share of our colour balance, level correction and shaping that the renderer's shot lighting leaves us
+  vec3 keep = vec3(1.0); float rigW = 0.0;
+  #ifdef MX_SHOTRIG
+  rigW = mxShotBegin(P); keep = mxSkinKeep();
+  #endif
 
   vec3 amb = mix(MX_AMB1.rgb, MX_AMB0.rgb, F.y * 0.5 + 0.5), dom = vec3(0.0);
   #ifdef MX_ENV0
@@ -144,11 +149,17 @@ const PROBE_MAIN = /* glsl */`
     amb = mxGIEval(gr, gg, gb, F) * MX_GI0.w * MX_GI3.rgb + amb * MX_AMB0.w;
     dom += gg.yzw * MX_GI0.w * 0.3183;
   }
+  #ifdef MX_SHOTRIG
+  amb = mxShotAmb(amb, F); dom *= mix(1.0, MX_SHOT2.z, rigW);
+  #endif
   amb *= 0.3183;
 
   vec3 dir = vec3(0.0), dsum = vec3(0.0), bsum = vec3(0.0); float dtot = 0.0, bL = 0.0;
   if (MX_SUNC.r + MX_SUNC.g + MX_SUNC.b > 0.0) {
     vec3 L = MX_SUN.xyz, c = MX_SUNC.rgb;
+    #ifdef MX_SHOTRIG
+    c *= mxShotSun();
+    #endif
     #ifdef MX_SHADOW
     int cnt = int(MX_SUN.w);
     for (int i = 0; i < 3; i++) {
@@ -178,18 +189,28 @@ const PROBE_MAIN = /* glsl */`
       float att = mxAttenL(li, d2, A.w, max(D.y, 0.4));
       if (C.w > -1.5) att *= smoothstep(C.w, D.x, dot(-L, C.xyz));
       if (att <= 0.0) continue;
-      #ifdef MX_SHADOW
-      if (fl >= 16) att *= cVis((fl >> 4) - 1, P + L * min(0.25, sqrt(d2) * 0.5), L);
+      bool own = false;
+      #ifdef MX_SHOTRIG
+      own = mxShotOwn(li);
       #endif
-      vec3 c = B.rgb * att; c *= cLampK(c) * 0.3183;
+      #ifdef MX_SHADOW
+      if (fl >= 16 && !own) att *= cVis((fl >> 4) - 1, P + L * min(0.25, sqrt(d2) * 0.5), L);
+      #endif
+      vec3 c = B.rgb * att; c *= (own ? 1.0 : cLampK(c)) * 0.3183;
       float l = cLum(c); dir += c * cFaceW(dot(L, F)); dsum += L * l; dtot += l;
       float bw = (1.0 - smoothstep(-0.3, 0.5, dot(L, toCam))); bsum += L * l * bw; bL += l * bw;
     }
   }
+  #ifdef MX_SHOTRIG
+  if (rigW > 0.0) { float rl = cLum(MX_SHOT6.rgb) * 0.5 * rigW; bsum += MX_SHOT5.xyz * rl; bL += rl; }
+  #endif
   float aL = cLum(amb), dL = cLum(dir);
   // the renderer's fill for characters
   float lvl = clamp((aL + dL) * 3.1416, MX_KEY1.w, MX_KEY1.w * 6.0) * 0.3183;
   vec3 fill = MX_KEY1.rgb * lvl * ${f(T.skinFill)};
+  #ifdef MX_SHOTRIG
+  fill *= mix(1.0, MX_SHOT3.w, rigW);
+  #endif
   float fL = cLum(fill);
 
   // how flat the light is: ambient-heavy, or lamps from every side, or straight from the camera
@@ -198,7 +219,7 @@ const PROBE_MAIN = /* glsl */`
   float frontal = smoothstep(0.75, 0.97, dot(dm, toCam));
   float shaped = dL * smoothstep(0.3, 0.8, coh) * (1.0 - 0.6 * frontal);
   float flatK = 1.0 - shaped / max(aL + dL + fL, 1e-6);
-  float shapeK = uSkinC.w * uTone.w * mix(${f(T.skinShapeLit)}, 1.0, smoothstep(0.2, 0.75, flatK));
+  float shapeK = uSkinC.w * uTone.w * mix(${f(T.skinShapeLit)}, 1.0, smoothstep(0.2, 0.75, flatK)) * keep.z;
 
   // Which side the soft key comes from: the scene's own light where that is clearly to one side,
   // otherwise the side turned away from the camera (short lighting), otherwise the renderer's key.
@@ -215,20 +236,20 @@ const PROBE_MAIN = /* glsl */`
   float seen = dot(w, vec3(1.17 + 0.75 * cx, 1.17 - 0.75 * cx, 1.2 - 0.3 * cx * cx));
 
   vec3 ref = amb + dir + fill;
-  vec3 bal = cBalance(ref);
+  vec3 bal = mix(vec3(1.0), cBalance(ref), keep.x);
   float x = cLum(ref) * ${f(REF)} * uExp.x;
-  float lv = cLevel(x);
+  float lv = pow(max(cLevel(x), 1e-3), keep.y);
   // darker skin is given a little more light, as a cinematographer would
   float tone = max(cLum(uTone.rgb), 0.03);
   float even = clamp(pow(${f(REF)} / tone, ${f(T.skinEven)}), 0.9, 2.2);
   #if defined(C_EYE)
-  vec3 g = bal * uEyeG.rgb * lv * mix(1.0, even, 0.5);
+  vec3 g = bal * mix(vec3(1.0), uEyeG.rgb, keep.x) * lv * mix(1.0, even, 0.5);
   #elif defined(C_LENS)
   vec3 g = vec3(lv) * mix(1.0, even, 0.5);
   #elif defined(C_HAIR)
   vec3 g = vec3(pow(lv, ${f(T.hairFollow)})) * mix(vec3(1.0), bal, 0.5);
   #else
-  vec3 g = bal * uSkinC.rgb * lv * even;
+  vec3 g = bal * mix(vec3(1.0), uSkinC.rgb, keep.x) * lv * even;
   #endif
   g = mix(vec3(1.0), g, uSkinG.z);
   vLGain = vec4(g, shapeK);
@@ -350,15 +371,21 @@ export const SKIN_LIGHT = /* glsl */`
       // light from behind shines through ears, nostrils and fingers; the rim and the surroundings add a little
       vec2 bh = vec2(vLMix.z, vLDir.w); float bk = length(bh);
       if (bk > 1e-6) cThru += cThrough(normalize(vec3(bh.x / bk, 0.25, bh.y / bk)), V, cNg, cThin) * bk;
-      cThru += cThrough(rimD, V, cNg, cThin) * cLum(MX_RIM.rgb) * vLKey.w * 1.2;
+      float rimLeft = 1.0;
+      #ifdef MX_SHOTRIG
+      rimLeft = mix(1.0, MX_SHOT3.w, mxShotW);
+      #endif
+      cThru += cThrough(rimD, V, cNg, cThin) * cLum(MX_RIM.rgb) * vLKey.w * 1.2 * rimLeft;
       cThru += cThrough(cKeyV, V, cNg, cThin) * cLum(amb + fill) * 0.5 * shapeK;
       cThru += vec3(1.0, 0.3, 0.18) * cThin * cThin * cLum(amb) * 0.08;
     }
     // a soft sheen from the key, so skin lit by ambient light alone still has a surface
-    vec3 Hh = normalize(cKeyV + V);
-    float nh = saturate(dot(N, Hh)), rg = material.roughness;
-    float sp = pow(nh, mix(60.0, 10.0, rg)) * mix(1.6, 0.5, rg);
-    reflectedLight.directSpecular += (amb + fill) * sp * cSpec * ${f(T.skinSheen)} * shapeK * smoothstep(0.6, 1.5, m) * cAO * (1.0 - cIn);
+    float rg = material.roughness;
+    // the same two lobes, widened for a source this broad
+    float sp = cSkinSpec(cKeyV, V, N, max(rg, 0.42)) * 9.0;
+    reflectedLight.directSpecular += (amb + fill) * min(sp, 4.0) * cSpec * ${f(T.skinSheen)} * shapeK * smoothstep(0.6, 1.5, m) * cAO * (1.0 - cIn);
+    float fz = 1.0 - saturate(dot(cNg, V)); fz *= fz;
+    ind += (amb + fill) * fz * fz * cFuzz * 1.5;
     #endif
     ind *= cSkinAO(cAO);
     dir *= mix(vec3(1.0), cSkinAO(cAO), 0.5);
@@ -369,7 +396,11 @@ export const SKIN_LIGHT = /* glsl */`
     g = mix(vec3(gl), g, cGuard);
     // last gentle limit per pixel, for a hand held nearer a lamp than the face
     float px = cLum((ind + dir + thru) * g) * ${f(REF)} * uExp.x / uSkinG.x;
-    g *= mix(1.0, pow(max(px / 2.6, 1.0), -0.6), uSkinG.z);
+    float lim = uSkinG.z;
+    #ifdef MX_SHOTRIG
+    lim *= mxSkinKeep().y;
+    #endif
+    g *= mix(1.0, pow(max(px / 2.6, 1.0), -0.6), lim);
     cHere = here * cLum(g);
   }
   #else
@@ -395,7 +426,11 @@ export const SKIN_LIGHT = /* glsl */`
     float sat = (mx - mn) / max(mx, 1e-6), own = (amx - amn) / max(amx, 1e-6);
     float cap = min(max(${f(T.skinSatMax)}, own + 0.06), 0.95);
     if (sat > cap) {
-      float k = mix(1.0, cap / sat, uSkinG.z * cGuard);
+      float k = uSkinG.z * cGuard;
+      #if defined(MX_SHOTRIG) && defined(C_PROBE)
+      k *= mix(0.4, 1.0, mxSkinKeep().x);
+      #endif
+      k = mix(1.0, cap / sat, k);
       reflectedLight.indirectDiffuse = mix(vec3(cLum(reflectedLight.indirectDiffuse)), reflectedLight.indirectDiffuse, k);
       reflectedLight.directDiffuse = mix(vec3(cLum(reflectedLight.directDiffuse)), reflectedLight.directDiffuse, k);
     }

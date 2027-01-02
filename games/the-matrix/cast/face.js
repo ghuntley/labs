@@ -10,6 +10,9 @@ const WR = { surprise: [0.8, 0, 0], fear: [0.6, 0, 0.2], awe: [0.5, 0, 0], sad: 
   angry: [0, 0.3, 0.9], rage: [0, 0.5, 1], pain: [0.4, 0.9, 0.7], disgust: [0, 0.5, 0.9], focus: [0, 0.2, 0.4], effort: [0, 0.7, 0.8],
   shout: [0.1, 0.6, 1], strain: [0.1, 1, 1], doubt: [0.4, 0.2, 0.4], contempt: [0, 0.1, 0.3], worry: [0.5, 0, 0.2], relief: [0.3, 0.3, 0.1], laugh: [0, 0.9, 0.5], wince: [0.1, 0.9, 0.6], resolve: [0, 0.2, 0.4],
   browUp: [0.8, 0, 0], browDown: [0, 0.1, 0.9], browInner: [0.6, 0, 0.1], browOuter: [0.7, 0, 0], squint: [0, 0.8, 0.1], cheek: [0, 0.7, 0.2], sneer: [0, 0.4, 1], smileC: [0, 0.4, 0.4], frown: [0, 0, 0.2], lipUp: [0, 0.1, 0.4], stretch: [0, 0, 0.2] };
+// One-sided expressions: what the right side gets where it differs from the left.
+const WR_R = { doubt: [0, 0.4, 0.6], smirk: [0.4, 0, 0], contempt: [0, 0.2, 0.4] };
+const WR_L = { doubt: [0.8, 0, 0], smirk: [0, 0.3, 0.4], contempt: [0, 0, 0.1] };
 const JAW = { rage: 0.4, surprise: 0.35, fear: 0.12, awe: 0.18, grief: 0.13, pain: 0.12, smile: 0.08, effort: 0.06, shout: 0.55, laugh: 0.3, relief: 0.08, tired: 0.05, vA: 0.3, vE: 0.16, vI: 0.1, vO: 0.22, vU: 0.1, vL: 0.2, vC: 0.1, jaw: 0.6 };
 // Expressions that mostly live in the mouth give way while speaking.
 const MOUTHY = { smile: 0.35, smirk: 0.45, effort: 0.4, disgust: 0.3, strain: 0.4, resolve: 0.5, contempt: 0.4, doubt: 0.4 };
@@ -167,7 +170,7 @@ export class Face {
     const K = this.K, M = K.morphs, LM = K.lidmove || {}, C = K.chan || {}; this.P.set(this.base);
     let talk = 0; for (const k in this.vis) talk = Math.max(talk, this.vis[k]);
     talk = Math.min(1, talk);
-    const free = 1 - this.seal, S = this.lidS, MV = this.lidMove, W6 = this.wrS; let jaw = 0;
+    const free = 1 - this.seal, S = this.lidS, MV = this.lidMove, W6 = this.wrS; let jaw = 0, fold = 1;
     S[0] = S[1] = 0; MV.fill(0); W6.fill(0);
     const lean = this.asym ?? this.lean * T.faceAsym;
     const put = (k, w, side = -1) => {
@@ -177,7 +180,7 @@ export class Face {
       for (let s = 0; s < 2; s++) {
         if (side >= 0 && side !== s) continue;
         if (l) { MV[s * 2] += l[1] * w; MV[s * 2 + 1] += l[2] * w; }
-        const q = WR[k]; if (q) { W6[s * 3] += q[0] * w; W6[s * 3 + 1] += q[1] * w; W6[s * 3 + 2] += q[2] * w; }
+        const q = (s ? WR_R[k] : WR_L[k]) || WR[k]; if (q) { const f = w * fold; W6[s * 3] += q[0] * f; W6[s * 3 + 1] += q[1] * f; W6[s * 3 + 2] += q[2] * f; }
       }
     };
     // both sides, one a little stronger
@@ -215,14 +218,14 @@ export class Face {
     const sp = this.sp, live = T.speechLife * free * this.gain;
     if (live > 0 && (sp.on > 0 || sp.beat > 0 || emph > 0)) {
       const beat = Math.min(1.2, sp.beat * 0.5 + emph) * live, hard = Math.min(1, stern);
-      const a = this.lean * 0.35;
+      const a = this.lean * 0.35; fold = 0.4;
       // calm speech lifts the brows; heated speech drives them down
       if (sp.kind < 0.7) both('browUp', beat * 0.55 * (1 - hard), a); else both('browInner', beat * 0.5 * (1 - hard), a);
       both('browDown', (beat * 0.4 + sp.on * 0.08 * live) * hard + (sp.kind > 0.85 ? beat * 0.25 : 0), a);
       both('cheek', sp.cheek * 0.35 * live, a);
       put('squint', (Math.max(0, -sp.lid) * 0.5 + sp.cheek * 0.12) * live);
       put('widen', (Math.max(0, sp.lid) * 0.35 + sp.beat * 0.12) * live * (1 - hard * 0.5));
-      put('flare', sp.fast * 0.5 * live);
+      put('flare', sp.fast * 0.5 * live); fold = 1;
     } else if (emph > 0) both('browUp', emph * 0.5, this.lean * 0.3);
     for (const k in this.extra) put(k, this.extra[k]);
     // every closure goes through the blink fitted to this head

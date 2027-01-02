@@ -46,8 +46,8 @@ test('trim releases what the last chapter used and spares what is still worn', a
 test('close-ups sharpen only a few textures at a time', async () => {
   const cast = await load(1), figs = ['neo', 'trinity', 'morpheus', 'smith', 'oracle'].map(id => cast.create(id));
   for (const f of figs) f.update(1 / 30, { dist: 1 });
-  const sharp = [...cast.ctx.tex.cache.values()].filter(e => e.sharp);
-  assert.ok(sharp.length > 0 && sharp.length <= 4);
+  const sharp = new Set([...cast.ctx.tex.cache.values()].filter(e => e.sharp).map(e => e.o.group || e));
+  assert.ok(sharp.size > 0 && sharp.size <= 4);
   assert.equal(figs[0].headLod, 0); assert.equal(figs[0].lod, 1);
   figs[0].update(1 / 30, { dist: 6 }); assert.equal(figs[0].headLod, 1);
   figs.forEach(f => f.dispose()); cast.dispose();

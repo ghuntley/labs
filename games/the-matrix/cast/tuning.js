@@ -5,6 +5,7 @@ export const TUNING = {
   mouthGain: 0.95,
   faceAsym: 0.14,          // how much weaker one side of a face plays each expression
   speechLife: 1.0,         // how far speech carries into brows, cheeks and lids; 0 leaves them still
+  wrinkles: 0.8,           // depth of the folds expressions raise
   blinkEvery: [2.2, 6],
   blinkDur: 0.16,
   dartEvery: [0.35, 2.6],
@@ -61,27 +62,29 @@ export const TUNING = {
   // Skin keeps its form and colour in flat, dark and strongly tinted scenes (cast/skinlight.js).
   skinGuard: 1,            // 0..1 strength of the exposure and colour measures below
   skinTarget: 0.15,        // exposed brightness fair skin is drawn toward in a scene keyed at 0.1
-  skinFollow: 0.6,         // how closely that follows the scene's key (0 fixed, 1 proportional)
-  skinCompress: 0.7,       // 0 none .. 1 full: how firmly brighter faces are brought down
-  skinLift: 0.5,           // the same for lifting dimmer faces
-  skinLiftMax: 2.2,        // most a dim face may be brightened
+  skinFollow: 0.75,         // how closely that follows the scene's key (0 fixed, 1 proportional)
+  skinCompress: 0.55,       // 0 none .. 1 full: how firmly brighter faces are brought down
+  skinLift: 0.4,           // the same for lifting dimmer faces
+  skinLiftMax: 1.9,        // most a dim face may be brightened
   skinLamp: 9,             // irradiance from one lamp, in multiples of the target, where that lamp is eased
-  skinEven: 0.35,          // share of the gap between dark and fair skin made up with light
-  skinBalance: 0.8,        // share of a strong colour cast taken out of the light on skin
-  skinSatMax: 0.8,         // most saturated lit skin may get (linear RGB)
-  skinGrade: 0.6,          // share of the grade's tint on skin that is taken back
+  skinEven: 0.28,          // share of the gap between dark and fair skin made up with light
+  skinBalance: 0.6,        // share of a strong colour cast taken out of the light on skin
+  skinSatMax: 0.86,        // most saturated lit skin may get (linear RGB)
+  skinGrade: 0.45,         // share of the grade's tint on skin that is taken back
   skinShape: 1.0,          // 0..1 modelling given to faces lit mostly by ambient light
-  skinShapeLit: 0.4,       // share of that modelling kept under directional light
-  skinShapeDir: 0.6,       // how much of it also applies to direct light
-  skinContrast: 0.85,      // depth of the soft key's shadows
+  skinShapeLit: 0.15,       // share of that modelling kept under directional light
+  skinShapeDir: 0.35,       // how much of it also applies to direct light
+  skinContrast: 1.0,       // depth of the soft key's shadows
   skinSheen: 0.12,         // sheen the soft key leaves on skin
   skinFill: 0.3,           // share of the renderer's character key kept on skin
   skinRim: 1.0,            // and of its rim light
+  skinSpec: 1.1,           // strength of the two specular lobes of skin
+  skinFuzz: 0.07,          // light caught by the fine hair over skin
   skinScatter: 1.0,        // how far light spreads under the skin past the edge of a shadow
   skinBleed: 0.05,         // warmth along that edge
   skinThrough: 1.3,        // light from behind shining through ears, nostrils and fingers
   hairFollow: 0.6,         // how far hair follows the exposure gain of the face
-  mouthLight: 0.8,         // share of the light on the face that reaches the teeth
+  mouthLight: 0.65,         // share of the light on the face that reaches the teeth
   eyeGlint: 1.0,           // brightness of the catchlight in the eyes
   eyeLate: 0.6,            // share of light added by a scene's own relighting that reaches the eyes
   irisMute: 0.35,          // share of saturation taken out of iris colours
