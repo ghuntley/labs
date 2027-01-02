@@ -39,3 +39,17 @@ def('clothes', 0.3, (G, d) => { G.ball('c' + (d.color || '#c8b898'), 0, 0.1, 0, 
 def('frogchoir', 0.3, G => frog(G, 0, 0, 0, 1));
 export function frog(G, x, y, z, s = 1, col = 'k#5a7a3a') { G.ball(col, x, y + 0.1 * s, z, 0.12 * s, 0.1 * s, 0.13 * s, { seg: 8 }); G.ball(col, x, y + 0.18 * s, z + 0.07 * s, 0.1 * s, 0.07 * s, 0.08 * s, { seg: 8 }); G.ball('k#c8c890', x, y + 0.1 * s, z + 0.08 * s, 0.08 * s, 0.07 * s, 0.06 * s, { seg: 6 }); for (const d of [-1, 1]) { G.ball('g#e8e0a0', x + d * 0.05 * s, y + 0.24 * s, z + 0.09 * s, 0.03 * s, 0.03 * s, 0.03 * s, { seg: 6 }); G.ball(col, x + d * 0.11 * s, y + 0.05 * s, z - 0.02 * s, 0.05 * s, 0.05 * s, 0.1 * s, { seg: 6 }); } }
 custom('blind', 4, S => { const o = S.make(G => { for (let i = 0; i < 24; i++) G.box('w#c8b090', 0, -i * 0.2 - 0.2, 0, 2.6, 0.17, 0.03, { b: 0 }); }); const g = new THREE.Group(); g.add(o); g.userData.set = v => { o.scale.y = Math.max(0.03, v); }; g.userData.set(0); return g; });
+
+// ---- tavern
+glbDef('bull', 1.2);
+def('cloak', 0.2, G => G.ball('c#3a4a6a', 0, 0.08, 0, 0.5, 0.1, 0.4, { lump: 0.25 }));
+def('hanky', 0.02, G => G.box('c#f8f8ff', 0, 0, 0, 0.4, 0.01, 0.4, { b: 0, ry: 0.7 }));
+def('cueball', 0.1, G => G.ball('g#f4f4ec', 0, 0.06, 0, 0.06));
+def('booties', 0.2, G => { for (const s of [-1, 1]) { G.ball('c#8ac0f0', s * 0.08, 0.05, 0.03, 0.06, 0.05, 0.09, { seg: 8 }); G.cyl('c#8ac0f0', s * 0.08, 0.05, 0, 0.05, 0.1, { seg: 8 }); } });
+def('barstool', 0.8, G => A.stool(G, 'w#5a3a24', 0.75, 0.24));
+
+// ---- farewell
+def('skywriting', 6, (G, d, S) => { const m = S.painted(1024, 256, (x, w, h, r) => { x.shadowColor = '#fff'; x.shadowBlur = 18; Pt.fit(x, d.text || 'WE LOVE YOU DADDY', w / 2, h / 2, w * 0.94, h * 0.6, { color: 'rgba(255,240,230,0.9)', font: Pt.BODY, weight: 900 }); }, { alpha: true, glow: 0.8, double: true }); G.card(m, 0, 0, 0, 28, 7); });
+def('horn', 0.6, G => G.rot(0, 0.2, 0, PI / 2, 0, 0, () => G.lathe('m#d0a040', 0, -0.3, 0, [[0.03, 0], [0.04, 0.3], [0.1, 0.5], [0.22, 0.62], [0.2, 0.62]], { seg: 14 })));
+def('capstan', 1.1, G => { G.lathe('w#6a4428', 0, 0, 0, [[0.5, 0], [0.38, 0.2], [0.32, 0.6], [0.45, 0.9], [0.45, 1.05], [0, 1.05]], { seg: 12 }); for (let i = 0; i < 4; i++) G.box('w#8a6038', 0, 0.85, 0, 2.6, 0.08, 0.08, { ry: i * PI / 4 }); for (let i = 0; i < 3; i++) G.ring('c#b89a68', 0, 0.35 + i * 0.08, 0, 0.37, 0.04, { seg: 12 }); }, o => { o.userData.set = v => { for (const c of o.children) c.rotation.y = v * 12; }; });
+def('nameplate', 1, (G, d, S) => { G.box('w#3a2414', 0, -0.05, -0.05, 5.2, 1.1, 0.08); G.card(S.painted(768, 150, Pt.sign(d.text || 'H.R.M. Heavy Burden II', { bg: '#2a1a3a', fg: '#e8c060' })), 0, 0, 0, 5, 1); });

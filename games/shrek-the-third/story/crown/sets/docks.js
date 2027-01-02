@@ -27,7 +27,7 @@ export default {
   marks: {
     start: [0, 0, -12, S], center: [0, 0, -6, S], stairs: [0, 0, -17, S], quay: [0, 0, 0, S], pier: [0, 0, 14, S], end: [0, 0, 33.5, S],
     launch: [0, 0, 34.6, S], admiral: [-2.4, 0, 33.5, 0.5], fiona: [2, 0, 33.6, -0.4], donkey: [3.8, 0, 31.5, -0.5], puss: [-3.6, 0, 31.8, 0.6],
-    cats: [-19.5, 0, 12, E], mole: [-24, 0, 4, S], dragon: [20, 0, -9, -1.9], family: [13, 0, -5, 1.3], friends: [-10, 0, -6, 1.2], queen: [-6, 0, -10, 0.8],
+    cats: [-19.5, 0, 12, E], mole: [-24, 0, 4, S], dragon: [21, 0, -10, -1.9], family: [12, 0, -5, 1.1], friends: [-10, 0, -6, 1.2], queen: [-6, 0, -10, 0.8],
     couple: [1, 0, 6, S], gangway: [3.2, 0, 18, E], west: [-28, 0, -8, E], east: [28, 0, -12, W], secret: [-28.5, 0, 18.5, 0],
   },
   props: { ship: ship([0, 1.2, 50.5, 0]) },

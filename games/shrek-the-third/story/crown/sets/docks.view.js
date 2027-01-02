@@ -20,16 +20,16 @@ export const build = stage(async S => {
   const bollard = (x, z) => G.lathe('m#34363c', x, 0, z, [[0.3, 0], [0.22, 0.15], [0.2, 0.5], [0.3, 0.6], [0.25, 0.72], [0, 0.75]], { seg: 10 });
   for (const z of [6, 14, 22]) for (const s of [-1, 1]) bollard(s * 3.6, z);
   for (const [x, z] of [[-6.5, 35.5], [6.5, 35.5], [-6.5, 28.5], [6.5, 28.5], [-12, 1.5], [12, 1.5], [24, 1.5], [-32, 1.5]]) bollard(x, z);
-  for (const [x, z] of [[-3.7, 10], [3.7, 26], [-10, 1.4], [10, 1.4], [-26.6, 6], [30, 1.4]]) A.lamppost(G, S, x, 0, z, dusk);
+  for (const [x, z] of [[-3.7, 24], [3.7, 26], [-10, 1.4], [10, 1.4], [-26.6, 6], [30, 1.4]]) A.lamppost(G, S, x, 0, z, dusk);
   for (let i = 0; i < 14; i++) { const x = 14 + i * 2.2 + (i > 6 ? 10 : 0), z = 30 + Math.sin(i) * 3 + i * 2; G.cyl('w#5a4434', x, SEA - 3, z, 0.25, 4 + R() * 2.5, { seg: 7 }); }
   for (let i = 0; i < 6; i++) G.cyl('w#5a4434', -12 - i * 1.5, SEA - 3, 40 + i * 3, 0.25, 4.5 + R() * 1.5, { seg: 7 });
 
   await S.glb('lighthouse', LIGHT[0], 0, LIGHT[2], PI * 0.75, 1);
-  if (dusk) { S.glow([LIGHT[0], 12.8, LIGHT[2]], 14, '#ffa040', 0.6); }
+  if (dusk) { S.glow([LIGHT[0], 12.8, LIGHT[2]], 14, '#ffa040', 0.6); for (const [x, z] of [[-3.7, 24], [3.7, 26], [-10, 1.4], [10, 1.4], [-26.6, 6]]) S.light([x, 3.6, z], '#ffb060', 20, 14); }
   for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; if (Math.cos(a) < -0.6) continue; A.rock(G, LIGHT[0] + Math.sin(a) * 7.5, SEA - 1, LIGHT[2] + Math.cos(a) * 7, 1.5 + R() * 1.5, 'r#8a7a70'); }
 
   // cliffs behind and to the west, with the stair up to town
-  const rockM = 'r#a08a7c';
+  const rockM = 'cliff*#a89484';
   const c1 = A.cliff(G, rockM, [[-90, 60], [-60, 30], [-46, 0], [-42, -22], [-20, -27], [-5, -30]], -8, u => 30 + u * 25, { amp: 5, seed: 2, n: 90, m: 16 });
   const c2 = A.cliff(G, rockM, [[5, -30], [20, -27], [45, -24], [80, -30], [140, -20]], -8, u => 52 - u * 30, { amp: 5, seed: 5, n: 80, m: 16 });
   for (const c of [c1, c2]) for (let i = 0; i < 14; i++) { const p = c(R.range(0.05, 0.95), 0.97); if (R() < 0.5) A.cypress(G, p[0], p[1] - 1.5, p[2], 7 + R() * 5); else A.bush(G, p[0], p[1] - 1.5, p[2], 2.5 + R() * 2); }

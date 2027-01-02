@@ -175,9 +175,10 @@ export async function pick(g, prompt, options, o = {}) {
   let left = [...options], tries = 0;
   for (;;) {
     const auto = Math.max(0, left.findIndex(x => x.good));
-    const i = await g.choose(left.map((x, k) => ({ line: x.line, text: x.text, value: k })), { prompt, auto, limit: o.limit, timeout: o.limit ? left.length - 1 : undefined });
+    const i = await g.choose(left.map((x, k) => ({ text: x.text || g.lineDef(x.line).text, value: k })), { prompt, auto, limit: o.limit, timeout: o.limit ? left.length - 1 : undefined });
     const c = left[i];
-    if (c.good || o.any) { g.sfx('prompt_hit'); g.score(Math.max(20, 100 - tries * 40), 'choice'); await c.then?.(g); return tries; }
+    if (c.line) await line(g, c.line, o.cam === false ? null : 'medium', { to: o.to });
+    if (c.good || o.any) { g.sfx('prompt_hit'); g.score(Math.max(20, 100 - tries * 40), 'choice'); if (c.reply) await line(g, c.reply, o.cam === false ? null : 'close', { to: g.player }); await c.then?.(g); return tries; }
     tries++; g.sfx('prompt_miss'); await c.then?.(g); if (c.reply) await g.say(c.reply);
     left = left.filter(x => x !== c);
   }
