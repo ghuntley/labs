@@ -110,13 +110,13 @@ const VS = /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
 uniform vec4 uMap; uniform float uLift;
-varying vec3 vB; varying vec3 vN; varying vec3 vV;
+varying vec3 vB; varying vec3 vN; varying vec3 vV; varying float vF;
 void main() {
   #include <beginnormal_vertex>
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
   #include <begin_vertex>
-  vB = vec3((position.xy - uMap.xy) / uMap.z, position.z / uMap.w);
+  vB = vec3((position.xy - uMap.xy) / uMap.z, position.z / uMap.w); vF = abs(normal.z);
   #include <skinning_vertex>
   vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
   vN = normalize(normalMatrix * objectNormal + vec3(0.0, 0.0, 1e-5)); vV = -mv.xyz;
@@ -165,11 +165,12 @@ export function bodySkin(ctx, fig, shade, uniforms) {
   const U = { ...uniforms, uField: { value: F.tex }, uMap: { value: new THREE.Vector4(-SPAN * k / 2, -0.1 * k, SPAN * k, k) }, uLift: { value: 0.012 }, uHeart: { value: new THREE.Vector3((J.upperChest[0] + SPAN * k / 2) / (SPAN * k), (J.upperChest[1] - 0.06 * k + 0.1 * k) / (SPAN * k), k) } };
   const mat = new THREE.ShaderMaterial({
     ...PREMUL, side: THREE.DoubleSide, uniforms: U, vertexShader: VS,
-    fragmentShader: `uniform sampler2D uField; uniform vec3 uHeart; varying vec3 vB; varying vec3 vN; varying vec3 vV;
+    fragmentShader: `uniform sampler2D uField; uniform vec3 uHeart; varying vec3 vB; varying vec3 vN; varying vec3 vV; varying float vF;
       ${shade}
       void main() {
         vec3 f = texture2D(uField, vB.xy).rgb;
-        gl_FragColor = crackShade(f.r * ${RANGE.toFixed(3)}, f.g, f.b * 1.6, (vB.xy - uHeart.xy) * ${SPAN.toFixed(2)}, vB.xy * ${SPAN.toFixed(2)}, normalize(vN), normalize(vV));
+        // where the projection grazes the surface, fissures widen a little so they stay continuous
+        gl_FragColor = crackShade(f.r * ${RANGE.toFixed(3)}, f.g, f.b * 1.6 * (1.0 + 0.8 * (1.0 - smoothstep(0.1, 0.5, vF))), (vB.xy - uHeart.xy) * ${SPAN.toFixed(2)}, vB.xy * ${SPAN.toFixed(2)}, normalize(vN), normalize(vV));
       }`,
   });
   ctx.exposure.bind(mat);

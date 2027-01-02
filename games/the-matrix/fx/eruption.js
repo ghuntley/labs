@@ -338,14 +338,14 @@ vec4 crackShade(float d, float t, float w, vec2 rel, vec2 at, vec3 N, vec3 V) {
   float open = smoothstep(t - 0.02, t + 0.1, uK.x * 1.12);
   float n = texture2D(uNoise, at * 5.3).g, n2 = texture2D(uNoise, at * 1.1 + 0.4).r;
   float dd = max(d + (n - 0.5) * 0.0015, 0.0);
-  float px = min(fwidth(d), 0.01);
+  float px = min(fwidth(d), 0.006);
   float wd = max(0.0026 * w * uK.z * (0.55 + 1.2 * smoothstep(0.35, 0.68, n2)), max(px * 0.8, 0.0018));
   float core = (1.0 - smoothstep(wd * 0.6, wd * 1.2 + px, dd)) * open;
   float lim = 1.0 - smoothstep(0.035, 0.068, d);
   float halo = exp(-dd / (0.003 + 0.004 * uK.z)) * open * lim, wide = exp(-dd / 0.02) * open * lim;
   float flick = 0.75 + 0.5 * texture2D(uNoise, vec2(at.y * 0.8 + uTime * 0.6, at.x * 0.8)).r;
   vec2 hr = rel * vec2(1.4, 0.8);
-  float heart = exp(-dot(hr, hr) * 12.0) * uK2.x;
+  float heart = exp(-dot(hr, hr) * 16.0) * uK2.x;
   float fr = 1.0 - abs(dot(N, V));
   float rim = pow(fr, 5.0) * uK2.y * exp(-dot(rel, rel) * 4.0);
   float e = (core * 9.0 + halo * 1.4 * (0.4 + w * 0.6) + wide * 0.1) * uK.y * flick + heart * (0.12 + 2.5 * wide) * (0.5 + n2) + rim;
@@ -456,7 +456,7 @@ export function eruption(ctx, K, E) {
   const dimFor = (e, p) => {
     if (!screenOn(e) || ctx.light.look === 'construct') return 0;
     const near = 1 - smooth(12, 30, ctx.camDist(p));
-    return TUNE.burstDim * near * (ctx.light.managed && !ctx.light.interior ? 0.6 : 1) * (0.5 + 0.5 * comfort());
+    return TUNE.burstDim * near * (ctx.light.managed && !ctx.light.interior ? 0.6 : 1) * (0.6 + 0.4 * comfort());
   };
   // While a body is being torn apart, its own `cracks` and `glow` are drawn here as golden
   // fissures, so the two never stack. They are handed back when the fissures close.
@@ -526,7 +526,8 @@ export function eruption(ctx, K, E) {
       if (e.o.drive === false) { refused.add(B.actor); held.get(B.actor)?.task.stop(); }
       else if (B.actor.fx?.cracks > 0) H = adopt(B.actor, B.figure);
     }
-    const dim = dimFor(e, ctr0) * (small ? 0.4 + 0.4 * clamp(k) : 1);
+    // Pulses come several times a second, so they barely move the room's brightness.
+    const dim = dimFor(e, ctr0) * (small ? (0.2 + 0.3 * clamp(k)) * comfort() : 1);
     const prior = B?.actor?.fx?.cracks || 0;
     const drive = B && !small && !release && e.o.drive !== false;
 
@@ -540,7 +541,7 @@ export function eruption(ctx, K, E) {
     for (let i = 0; i < n; i++) {
       let src, t0 = small || release ? 0 : 0.05 + 0.6 * ((i * 0.618) % 1), head = false;
       if (B && i === 0) { src = () => mix(B.joint('head'), B.joint('headTop'), 0.8); t0 = 0; head = true; }
-      else if (B && (i % 7 === 3 || (tight && i % 3 === 1))) { const o = [R.sym(0.05), 0, R.sym(0.03)], f = R.range(0.1, 0.7); src = () => add(mix(B.joint('head'), B.joint('headTop'), f), side0, o[0]); head = true; t0 *= 0.5; }
+      else if (B && i % 7 === 3) { const o = [R.sym(0.05), 0, R.sym(0.03)], f = R.range(0.1, 0.7); src = () => add(mix(B.joint('head'), B.joint('headTop'), f), side0, o[0]); head = true; t0 *= 0.5; }
       else if (anchors.length && i % 3 === 1) { const an = anchors[(i * 7 + R.int(7)) % anchors.length]; src = () => S.skin.at(an); if (!small) t0 = clamp(an.t * 0.7 + R() * 0.15, 0, 0.7); }
       else if (B) { const j = ['upperChest', 'chest', 'upperChest', 'spine', 'chest', 'upperArmL', 'upperChest', 'upperArmR'][i % 8], o = mul(R.dir(), 0.08); src = () => add(B.joint(j), o); }
       else src = () => ctr0;
@@ -552,7 +553,7 @@ export function eruption(ctx, K, E) {
       const fine = i % 3 !== 0;
       let L = (fine ? R.range(0.6, 1.5) : R.range(1.1, 2.2)) * sz, w = L * (fine ? R.range(0.08, 0.16) : R.range(0.18, 0.3)), w0 = R.range(0.01, 0.04), gain = fine ? R.range(0.6, 1.2) : R.range(0.6, 1.0);
       if (head) { L *= 0.55; w *= 0.45; w0 *= 0.4; gain *= 0.8; }
-      if (B && i === 0) { d = unit([R.sym(0.12), 1, R.sym(0.12)]); L = 1.8 * sz; w = 0.2 * sz; w0 = 0.012; gain = 1.2; }
+      if (B && i === 0) { d = unit([R.sym(0.12), 1, R.sym(0.12)]); L = 1.8 * sz; w = 0.2 * sz; w0 = 0.012; gain = 1.2; if (tight) { w *= 0.6; w0 *= 0.5; gain *= 1.3; } }
       // two long level beams, as along outstretched arms
       if (B && !small && (i === 1 || i === 2)) { src = () => B.joint('upperChest'); d = unit(add(add(mul(side0, i === 1 ? 1 : -1), up0, i === 1 ? 0.08 : -0.04), tc0, -0.2)); L = (i === 1 ? 2.6 : 2.1) * sz; w = 0.2 * sz; w0 = 0.03; gain = 1.1; t0 = i === 1 ? 0.3 : 0.4; }
       const wall = ctx.col.ray(p0, d, L); if (wall) { const l2 = Math.max(0.4, wall.t + 0.25); w *= Math.max(0.5, l2 / L); L = Math.min(L, l2); }
@@ -581,7 +582,7 @@ export function eruption(ctx, K, E) {
       // In a close-up the same light covers far more of the frame.
       const close = clamp(cd / 3, 0.45, 1);
       if (S) {
-        const en = env * I * (small ? 0.9 : 1) * (0.7 + 0.3 * close), wd = small ? 0.95 : 0.8 + 0.6 * grow, dk = small ? 0.5 * env : (0.85 - 0.2 * close) * Math.min(1, env * 1.8), ht = (small ? 0.3 : 1.2 * grow * grow) * env * I * close, rm = 0.6 * env * I;
+        const en = env * I * (small ? 0.9 : 1) * (0.7 + 0.3 * close), wd = small ? 0.95 : 0.8 + 0.6 * grow, dk = small ? 0.5 * env : 0.62 * Math.min(1, env * 1.8), ht = (small ? 0.3 : 1.2 * grow * grow) * env * I * close, rm = 0.6 * env * I * close;
         // over fissures the body already holds, a burst only adds
         if (H && !H.task.done && H.width) S.set(small ? 1 + env : 3 + env, Math.max(H.grow, small ? H.grow + 0.1 * env : grow), Math.max(H.e, en) + (small ? 0.25 * env * I : 0), Math.max(H.width, wd), Math.max(H.dark, dk), Math.max(H.heat, ht), Math.max(H.rim, rm), ramp);
         else S.set(small ? 1 + env : 3 + env, grow, en, wd, dk, ht, rm, ramp);
@@ -592,7 +593,7 @@ export function eruption(ctx, K, E) {
         const a = r.src(), f2 = 0.75 + 0.35 * noise1(t * 7 + r.seed * 3, 3) * (0.3 + 0.7 * comfort());
         const d = unit(add(r.d, [noise1(t * 1.5 + r.seed, 1), noise1(t * 1.5 + r.seed, 2), noise1(t * 1.5 + r.seed, 3)], 0.08));
         const l = r.L * (0.4 + 0.6 * easeOut(g)) * (release ? 0.6 + 0.8 * easeOut(u * 3) : 1);
-        X.card(K_SHAFT, ramp, a[0], a[1], a[2], r.w * (0.6 + 0.4 * g), d[0], d[1], d[2], l, TUNE.burstShaftGain * r.gain * env * g * f2 * I * (0.3 + 0.7 * close * close), r.seed, r.w0, r.fall, r.head ? 0.06 : 0.15, 0, B ? r.lift : 0, c);
+        X.card(K_SHAFT, ramp, a[0], a[1], a[2], r.w * (0.6 + 0.4 * g), d[0], d[1], d[2], l, TUNE.burstShaftGain * r.gain * env * g * f2 * I * (0.3 + 0.7 * close * close) * (tight && !r.head ? 0.6 : 1), r.seed, r.w0, r.fall, r.head ? 0.06 : 0.15, 0, B ? r.lift : 0, c);
       }
       const heart = (small ? 0.5 : 1) * env * fl * I * close;
       if (!S || release) X.glow(ramp, ctr, 0.45 * sz, 2.2 * heart, { aspect: B ? 1.5 : 1, lift: B ? 0.2 : 0, c, soft: 0.15 });
@@ -687,7 +688,7 @@ export function eruption(ctx, K, E) {
     const o3 = [0, 0, 0], H = Math.max(1.5, top - base), heartU = clamp((C[1] - base) / H, 0.2, 0.7), order = [];
     rec.task = ctx.task(total, (dt, t) => {
       const u = t / total, boost = rec.boost;
-      const flash = Math.exp(-t * 9), col = (0.35 + 0.65 * Math.exp(-t * 1.4)) * (1 - smooth(0.55, 1, u)) * smooth(0, 0.04, t + 0.02);
+      const flash = Math.exp(-t * 9) * (0.25 + 0.75 * comfort()), col = (0.35 + 0.65 * Math.exp(-t * 1.4)) * (1 - smooth(0.55, 1, u)) * smooth(0, 0.04, t + 0.02);
       const tc = unit(sub(ctx.camPos, C), tc0), back = add([C[0], base, C[2]], [tc[0], 0, tc[2]], -0.4);
       const G = TUNE.shatterGlow * I;
       // the column: most of it stands behind whoever is left inside, a thinner veil in front

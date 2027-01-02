@@ -279,8 +279,8 @@ export function signature(ctx, K, E) {
       };
       const clip = (a, b) => { if (rad > 30) return b; const d = sub(b, a), l = len(d), h = ctx.col.ray(a, mul(d, 1 / l), l); return h ? add(a, d, (h.t / l) * 0.95) : b; };
       if (u < 0.85 && (next -= dt) <= 0) {
-        const burst = count === 0 ? Math.round(3 * q) + 1 : 1;
-        next = (R.range(0.4, 1.6) / (TUNE.empBoltsPerSec * q)) * (1 + u * 1.5);
+        const burst = count === 0 ? Math.max(1, Math.round((3 * q + 1) * (1 - 0.6 * calm))) : 1;
+        next = (R.range(0.4, 1.6) / (TUNE.empBoltsPerSec * q)) * (1 + u * 1.5) * (1 + 2 * calm);
         for (let i = 0; i < burst; i++, count++) {
           const kind = count < 4 || R() < 0.45 ? 0 : 1, spin = count * 2.39996 + R.sym(0.4), flat = inside ? null : view;
           const o = { flat, budget: Math.round(420 * q), depth: q < 0.6 ? 2 : 3 };
@@ -299,7 +299,7 @@ export function signature(ctx, K, E) {
       const bw = Math.max(0.03, vis * TUNE.empBoltWidth), fade = (1 - smooth(0.6, 0.95, u)) * TUNE.empBoltGain * (0.6 + 0.4 * K.flashK());
       for (let i = strikes.length - 1; i >= 0; i--) {
         const s = strikes[i]; s.t += dt; const v = s.t / s.life; if (v >= 1) { strikes.splice(i, 1); continue; }
-        const lv = strikeLevel(s, v, calm * 0.7) * s.g * fade, lead = clamp(v / s.lead);
+        const lv = strikeLevel(s, v, calm) * s.g * fade, lead = clamp(v / s.lead);
         ctx.bolts.draw(s.B, bw * s.w, s.c, lv, lead);
         // the air around each fork lights up
         for (let j = 0; j < s.B.knots.length; j += 2) { const kn = s.B.knots[j]; if (kn.t > lead && lead < 1) continue; ctx.spr.put(SPR.glow, kn.p[0], kn.p[1], kn.p[2], bw * 14 * (0.6 + kn.k), s.c[0] * 0.5, s.c[1] * 0.5, s.c[2] * 0.5, Math.min(1, lv * kn.k * 0.5)); }
