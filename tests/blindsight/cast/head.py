@@ -334,7 +334,7 @@ def skin(hd, n=1024):
     scalp = np.zeros((n, n))
     if r.get('scalp'):
         sc, amt = r['scalp']; st = np.maximum(S.strand_noise(n, 3, 4, 0.5, 0.1), S.strand_noise(n, 4, 3, 0.6, -0.3))
-        scalp = ss(-0.008, 0.012, hl + C['sn'][2] * 0.003 + C['sn'][1] * 0.002) * (1 - F['ears']) * ext
+        scalp = ss(-0.012, 0.012, hl + C['sn'][2] * 0.003 + C['sn'][1] * 0.002) * (1 - F['ears']) * ext
         a = scalp * amt * (0.75 + 0.25 * st) * (1 - conf * r.get('keepscalp', 0.0))
         col = lerp(col, hexc(sc) * (0.8 + 0.4 * st)[..., None], a[..., None])
     # relief from the portrait's own detail

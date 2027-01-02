@@ -154,6 +154,8 @@ def build_head(name, r, hd):
         pk.meta['hair'] = dict(K=c['P'].shape[1], n=len(c['P']), col=lin(hc), root=lin(hexc(hx['root']) if 'root' in hx else hc * 0.72), tip=lin(hexc(hx['tip']) if 'tip' in hx else np.minimum(hc * [1.18, 1.12, 1.05], 1)), vary=hx.get('vary', 1.0))
         pk.q('hp', hd.to(c['P']).reshape(-1, 3), 1 / 8000); pk.i8('hn', c['N'].reshape(-1, 3))
         pk.u8('hw', c['W'].reshape(-1, 1) / 0.06); pk.u8('hi', c['I'])
+        cp = c.get('cap')
+        if cp: pk.q('cp', hd.to(cp.P), 1 / 8000); pk.i8('cn', cp.N); pk.i8('ct', cp.T_); pk.q('cuv', cp.uv, 1 / 30000); pk.u8('ce', cp.e / 0.2); pk.index('ci', cp.I)
     pk.save(f'people/{name}_head.bin')
     return info
 

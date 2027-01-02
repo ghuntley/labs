@@ -60,8 +60,9 @@ function hairGeometry(kit, pk) {
   const cards = [];
   for (let c = 0; c < n; c++) cards.push({ c, tile: I[c * 4], layer: I[c * 4 + 1] / 255, rnd: I[c * 4 + 2] / 255, sw: I[c * 4 + 3] / 255 });
   const t = new THREE.Vector3(), nn = new THREE.Vector3(), s = new THREE.Vector3(), a = new THREE.Vector3();
-  const make = (list, segs, widen, solid, shade) => {
-    const M = segs + 1, nv = list.length * M * 2, pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), tan = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), info = new Float32Array(nv * 4), sway = new Float32Array(nv), idx = [], low = [];
+  const cap = pk.v.cp ? { P: get(pk, 'cp'), N: get(pk, 'cn'), T: get(pk, 'ct'), uv: get(pk, 'cuv'), e: get(pk, 'ce'), I: get(pk, 'ci') } : null;
+  const make = (list, segs, widen, solid, shade, withCap = !!cap) => {
+    const M = segs + 1, nc = list.length * M * 2, nv = nc + (withCap ? cap.e.length : 0), pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), tan = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), info = new Float32Array(nv * 4), sway = new Float32Array(nv), idx = [], low = [];
     list.forEach(({ c, tile, layer, rnd, sw }, j) => {
       const [u0, v0, u1, v1] = kit.tiles[solid ? 4 : tile], flip = rnd * 7 % 1 > 0.5;
       for (let m = 0; m < M; m++) {
@@ -73,7 +74,7 @@ function hairGeometry(kit, pk) {
           const v = (j * M + m) * 2 + e, g = e ? 1 : -1;
           pos[v * 3] = P[i * 3] + s.x * g * w; pos[v * 3 + 1] = P[i * 3 + 1] + s.y * g * w; pos[v * 3 + 2] = P[i * 3 + 2] + s.z * g * w;
           // each lock is rounded across its width
-          a.copy(nn).addScaledVector(s, g * 0.35).normalize().toArray(nor, v * 3); t.toArray(tan, v * 3);
+          a.copy(nn).addScaledVector(s, g * (K > 8 ? 0.3 : 0.15)).normalize().toArray(nor, v * 3); t.toArray(tan, v * 3);
           uv[v * 2] = !!e !== flip ? u1 : u0; uv[v * 2 + 1] = v1 + (v0 - v1) * (K > 8 ? Math.pow(f, 0.8) : f);
           info.set([f, layer, rnd, 0], v * 4); sway[v] = sw * f * f;
         }
@@ -81,6 +82,12 @@ function hairGeometry(kit, pk) {
         if (shade && layer < 0.2 && j % 2 === 0 && m % 2 === 0 && m < segs) { const q = (j * M + m) * 2, r = q + 2 * Math.min(2, segs - m); low.push(q, q + 1, r, q + 1, r + 1, r); }
       }
     });
+    if (withCap) {
+      pos.set(cap.P, nc * 3); uv.set(cap.uv, nc * 2);
+      for (let i = 0; i < cap.e.length * 3; i++) { nor[nc * 3 + i] = cap.N[i] / 127; tan[nc * 3 + i] = cap.T[i] / 127; }
+      for (let i = 0; i < cap.e.length; i++) info.set([0.3 + 0.3 * (1 - cap.e[i] / 255), 0.55, 0.5, 1], (nc + i) * 4);
+      for (const i of cap.I) { idx.push(nc + i); if (shade) low.push(nc + i); }
+    }
     const A = (arr, k) => new THREE.BufferAttribute(arr, k);
     const attrs = { position: A(pos, 3), normal: A(nor, 3), uv: A(uv, 2), aInfo: A(info, 4), aTan: A(tan, 3), aSway: A(sway, 1), ...rigid(nv, BONE.head) };
     const all = idx.concat(low), g = lodGeometry(attrs, new THREE.BufferAttribute(nv > 65535 ? Uint32Array.from(all) : Uint16Array.from(all), 1), [[0, idx.length]]);
@@ -90,11 +97,11 @@ function hairGeometry(kit, pk) {
   const S = K - 1, wisp = c => c.tile === 2 || c.tile === 8;
   const geos = [
     make(cards, S, 1, false, true),
-    make(cards.filter((c, i) => !wisp(c) && (c.layer < 0.2 ? i % 3 : i % 2 === 0)), Math.max(3, Math.round(S * 0.6)), 1.35),
-    make(cards.filter((c, i) => !wisp(c) && i % (c.layer < 0.2 ? 2 : 5) === 0), Math.max(2, Math.round(S * 0.4)), 1.8, true),
+    make(cards.filter((c, i) => !wisp(c) && (c.layer < 0.2 ? i % 3 : i % (K > 8 ? 2 : 3) === 0)), Math.max(3, Math.round(S * 0.6)), 1.35),
+    make(cards.filter((c, i) => !wisp(c) && i % (c.layer < 0.2 ? 2 : K > 8 ? 5 : 8) === 0), Math.max(2, Math.round(S * 0.4)), 1.8, true),
   ];
   // feathered edges for the outer locks only
-  geos.soft = make(cards.filter((c, i) => c.layer > 0.2 && (wisp(c) || i % 4 === 0)), S, 1);
+  geos.soft = make(cards.filter((c, i) => c.layer > 0.2 && (wisp(c) || i % 4 === 0)), S, 1, false, false, false);
   return geos;
 }
 

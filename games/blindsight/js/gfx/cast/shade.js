@@ -57,11 +57,11 @@ void RE_Direct_Cast(const in IncidentLight L, const in vec3 P, const in vec3 N, 
   vec3 alb = m.diffuseContribution, C = L.color;
   vec3 H = cSafe(L.direction+V);
 #if defined(C_HAIR)
-  float d = saturate((ng+.35)/1.35);
+  float d = saturate((ng+.45)/1.45);
   rl.directDiffuse += C*d*d*alb*RECIPROCAL_PI*cAO;
   float vis = saturate(ng*1.5+.2)*cAO*cAO;
   float s1 = cStrand(cSafe(cT+cN*.1), H, 110.), s2 = cStrand(cSafe(cT-cN*.15), H, 28.);
-  rl.directSpecular += C*(s1*mix(vec3(.016), alb*.25, .5) + alb*s2*.3)*vis*${f(K.hairSpec)};
+  rl.directSpecular += C*(s1*mix(vec3(.03), alb*.3, .4) + alb*s2*.35)*vis*${f(K.hairSpec)};
   rl.directDiffuse += C*alb*pow(saturate(dot(V,-L.direction)), 4.)*${f(K.hairThrough)}*RECIPROCAL_PI*2.;
 #elif defined(C_LASH)
   rl.directDiffuse += C*saturate(ng*.5+.5)*alb*RECIPROCAL_PI;
@@ -248,17 +248,18 @@ float hd0y(mat3 m, vec3 e){ return (m*e).y; }`,
       #else
       if (a < .4) discard;
       #endif
-      cAO = mix(.3, 1., vInfo.y)*mix(.5, 1., smoothstep(0.,.45,along))*mix(.7, 1.1, hx.g);
+      cAO = mix(.45, 1., vInfo.y)*mix(.65, 1., smoothstep(0.,.4,along))*mix(.8, 1.1, hx.g);
       vec3 hc = mix(mix(uHairR, uHairC, smoothstep(0., .35, along)), uHairT, smoothstep(.45, 1., along));
       float cv = (vInfo.z-.5)*uHairV;
-      hc *= (1.+cv*.6)*mix(vec3(1.), vec3(1.08,.98,.9), saturate(cv*2.));
-      diffuseColor.rgb = hc*(.4+1.25*hx.g)*uTint;
+      hc *= (1.+cv*.45)*mix(vec3(1.), vec3(1.08,.98,.9), saturate(cv*2.));
+      diffuseColor.rgb = hc*(.55+.95*hx.g)*uTint;
       roughnessFactor = .55;`,
     normal: `normal = normalize(vNormal); nonPerturbedNormal = normal; cN = normal; cT = cSafe(vTan+normal*(hx.b-.5)*.25);`,
     light: `reflectedLight.indirectDiffuse *= cAO; reflectedLight.indirectSpecular *= .12*cAO;
       { vec3 L = uKey.w > 0. ? normalize((viewMatrix*vec4(uKey.xyz,0.)).xyz) : normalize(viewMatrix[1].xyz);
-        vec3 H = cSafe(L+geometryViewDir); float s2 = cStrand(cSafe(cT-cN*.15), H, 20.);
-        reflectedLight.indirectDiffuse += irradiance*material.diffuseContribution*s2*.25*cAO*saturate(dot(cN,L)+.3)*${f(K.hairSpec)}; }`,
+        vec3 H = cSafe(L+geometryViewDir); float s2 = cStrand(cSafe(cT-cN*.15), H, 20.), s1 = cStrand(cSafe(cT+cN*.1), H, 60.);
+        float vis = cAO*saturate(dot(cN,L)+.3)*${f(K.hairSpec)};
+        reflectedLight.indirectDiffuse += irradiance*(material.diffuseContribution*s2*.3 + (material.diffuseContribution*.3+.012)*s1)*vis; }`,
   },
   lash: {
     rim: 0, bind: 'hair', pars: `uniform sampler2D tLash;`,
