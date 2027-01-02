@@ -118,6 +118,16 @@ export class Wardrobe {
       if (it.hide && s.hide !== false) { anyHidden = true; for (let i = 0; i < hidden.length; i++) if (it.hide[i >> 3] & (128 >> (i & 7))) hidden[i] = 1; }
       parts.push({ s, it }); A.used.push(it);
     }
+    // An open coat may part around the legs only when the body beneath it is dressed.
+    for (let i = 0; i < parts.length; i++) {
+      const c = parts[i].it.cloth; if (!c || c.closed || c.arc !== undefined || c.cols < 8) continue;
+      const hip = body.jt[K.bi.thighL].y, top = hip + 0.3 * body.h / 1.8, low = hip - 0.3 * body.h / 1.8;
+      let reach = low; const spans = parts.slice(0, i).filter(p => p.it.ref && !p.it.cloth).map(p => this.span(p.it, body)).sort((a, b) => a[0] - b[0]);
+      for (const [lo, hi] of spans) if (lo <= reach + 0.03 && hi > reach) reach = hi;
+      parts[i].dressed = reach >= top;
+      // close the seam of bare skin where a shirt meets the trousers
+      if (parts[i].dressed) { anyHidden = true; const P = body.pos, lim = 0.26 * body.h / 1.8; for (let v = 0; v < hidden.length; v++) { const y = P[v * 3 + 1]; if (y > low && y < hip + 0.22 * body.h / 1.8 && Math.abs(P[v * 3]) < lim) hidden[v] = 1; } }
+    }
     // garments are listed inside out: drop what an outer garment covers
     const over = new Uint8Array(K.body.n); let anyOver = false;
     for (let i = parts.length - 1; i >= 0; i--) {
@@ -143,6 +153,11 @@ export class Wardrobe {
     return A;
   }
 
+  /** Height range an inner garment covers over the middle of the body. */
+  span(it, body) {
+    if (!it.span) { const P = it.pos, ref = this.K.bodies[it.ref], lim = 0.12 * ref.h / 1.8; let lo = 1e9, hi = -1e9; for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i]) < lim) { lo = Math.min(lo, P[i + 1]); hi = Math.max(hi, P[i + 1]); } const f = 1 / ref.h; it.span = [lo * f, hi * f]; }
+    return [it.span[0] * body.h, it.span[1] * body.h];
+  }
   headDelta(body, FP) { // cage displacement from the template head (placed on this body) to the actual face
     const F = this.K.face, c = this.hcage, D = new Float32Array(c.length * 3);
     for (let i = 0; i < c.length; i++) for (let a = 0; a < 3; a++) D[i * 3 + a] = FP[c[i] * 3 + a] - (F.pos[c[i] * 3 + a] * body.s + body.off[a]);
@@ -169,7 +184,7 @@ export class Wardrobe {
     const J = new (bones > 256 ? Uint16Array : Uint8Array)(nv * 4), W = new Uint8Array(nv * 4), col = new Uint8Array(nv * 4), col2 = new Uint8Array(nv * 4), mt = new Uint8Array(nv * 4), tx = new Float32Array(nv * 4);
     const idx = ni.map(n => (nv > 65535 ? new Uint32Array(n) : new Uint16Array(n))), io = [0, 0, 0];
     let o = 0;
-    for (const { s, it, lods } of parts) {
+    for (const { s, it, lods, dressed } of parts) {
       const P = this.place(it, it, body, FP, k, A);
       if (s.inflate) { const N0 = computeNormals(P, it.wl[0], new Float32Array(P.length), it.n); for (let i = 0; i < P.length; i++) P[i] += N0[i] * s.inflate; }
       it.nt ||= coverTris(it.wl[0], it.wl.slice(1), it.n);
@@ -180,7 +195,7 @@ export class Wardrobe {
       let cl = null;
       if (it.cloth) {
         const c = it.cloth, CP = this.place(it, c, body, FP, k, A);
-        cl = { ...c, P: CP, base: nb + A.nDyn, spec: s }; A.nDyn += c.rows * c.cols; A.cloth.push(cl);
+        cl = { ...c, P: CP, base: nb + A.nDyn, spec: s }; if (dressed === false) cl.part = 0; A.nDyn += c.rows * c.cols; A.cloth.push(cl);
       }
       const n = it.src.length;
       if (n > (A.big || 0)) { A.big = n; A.tint = mats[0].c; }

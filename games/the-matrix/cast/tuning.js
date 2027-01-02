@@ -28,6 +28,21 @@ export const TUNING = {
   trailMax: 0.45,
   trailEase: 5,
   poolSpread: 0.45,        // share of excess hem length that spreads over the floor
+  // Open coats part around the legs in kicks, deep lunges and the reclined dodge (parting.js).
+  coatPart: 1,             // 0..1 strength of the automatic parting
+  coatKickFrom: 1.0,       // radians one thigh is raised where parting starts and is complete
+  coatKickFull: 1.4,
+  coatLungeFrom: 0.88,     // the same for the leading thigh in a long stride
+  coatLungeFull: 1.15,
+  coatPartMin: 1.1,        // radians from the front centre that a parted edge may reach
+  coatPartMax: 2.2,
+  coatPartFlare: 0.06,     // radians a parted panel stands off the body
+  coatPartGait: 0.5,       // share of the parting given up at a run
+  coatPartIn: 28,          // 1/s
+  coatPartOut: 8,          // 1/s
+  coatPartCarry: 0.5,      // share of the guide's motion the simulated cloth takes at once
+  coatDodgeSpread: 1,      // width and depth of the drape in the reclined dodge
+  coatDodgeSweep: 0.32,    // metres that drape is swept to one side
   windDefault: 0,
   hairStiff: 60,
   hairDamp: 7,

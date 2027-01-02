@@ -239,6 +239,7 @@ export class Figure {
   setMouth(open, viseme) { this.face.mouth(open, viseme); }
   setEffect(name, v) {
     if (name === 'glasses') return this.setGlasses(v > 0.5);
+    if (name === 'coatPart') { this.fx.coatPart = Math.max(-1, Math.min(1, +v || 0)); return; }
     if (name === 'glowColor') { this.fxU.uGlow.value.set(v); return; }
     const i = FX_SLOTS.indexOf(name === 'coatOpen' ? 'coat' : name); if (i < 0) return;
     v = Math.max(this.rec.fx?.[name] || 0, Math.min(1, +v || 0)); this.fx[name] = v;
