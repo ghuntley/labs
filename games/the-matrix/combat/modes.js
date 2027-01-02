@@ -25,6 +25,8 @@ export const HELP = [
   'Near cover, crouch or interact to get behind it. Fire or aim to look out, jump to vault over, and pull away to leave. Slides and dives that end at cover settle in behind it.',
   'Sprint and jump beside a wall to run along it. Crouch while sprinting to slide.',
   'On a gamepad the right trigger fires while armed, and D-pad up toggles bullet time. Click the left stick once to sprint.',
+  'On a touch screen, holding Hit keeps striking and holding Fire keeps shooting at the nearest target. Dodge takes cover, Swap picks up weapons, and with a gun in hand Heavy also counters, disarms and finishes.',
+  'On a touch screen, push the stick fully to sprint, dodge onward at a sprint to slide, and tap an opponent to lock on.',
 ];
 
 export const chapters = {

@@ -8,7 +8,7 @@ export const TUNE = {
     hitStop: true, shake: true, hitFlash: true, magnetism: true, aimAssist: true, autoTarget: true,
     firstShotMiss: true, lastSliver: true, offscreenMercy: true, adaptive: true, finisherCam: true,
     killSlowmo: true, speedFov: true, autoVault: true, coyote: true, barks: true, hints: true, drops: true,
-    ragdoll: true, blood: true, musicIntensity: true, checkpoints: true, autoCounter: true, paired: true, ring: true, cover: true,
+    ragdoll: true, blood: true, musicIntensity: true, checkpoints: true, autoCounter: true, paired: true, ring: true, cover: true, pacing: true,
   },
 
   // Player-facing options. The shell may write these.
@@ -65,7 +65,10 @@ export const TUNE = {
     // duels: how many staggers in a row a skilled opponent accepts before breaking out
     duelStringMax: 3, duelStringMaxEasy: 4, duelGuardChipMul: 0.15, duelRiseArmorSec: 0.7, duelCounterGapSec: 0.15, duelFirstSec: 0.7, duelArmorMul: 0.5,
     // fitting authored animation
-    reachPadM: 0.12, bakedLiftMul: 0.35, pairSpeedMax: 1.6, pairAlignK: 20, pairSnapM: 0.25, pairTurnMaxRad: 1.2, pairDownSec: 0.5, pairStandSpeedMax: 2.2, pairStandM: 0.45, airPoseSec: 0.24,
+    reachPadM: 0.12, bakedLiftMul: 0.35, pairSpeedMax: 1.6, pairAlignK: 20, pairSnapM: 0.25, pairTurnMaxRad: 1.2, pairDownSec: 0.5, pairStandSpeedMax: 1.9, pairStandM: 0.55, airPoseSec: 0.24,
+    pairReelSpeedMax: 1.5, pairFallSpeedMax: 1.35, pairTurnSec: 0.16, pairThrowPivot: 0.6,
+    // Playback of authored strikes (combat/pace.js). Gameplay timing still follows maxClipSpeed.
+    clipSpeed: 1.8, wideClipSpeed: 1.55, holdClipSpeed: 3, recoverClipSpeed: 1.35, wideRecoverClipSpeed: 1.2, paceBorrowSec: 0.05, paceBorrowLightSec: 0.03, paceCancelMinSec: 0.07,
   },
 
   defend: {
@@ -154,6 +157,10 @@ export const TUNE = {
     blendK: 5, aimK: 14, lockK: 7, lockOffsetRad: 0.65, sightCheckSec: 0.3, lockRangeM: 25, lockBreakM: 35, switchFlick: 0.25,
     autoFollowK: 1.6, autoFollowDelaySec: 1.2, speedFovDeg: 8, focusFovDeg: -4, flyDistM: 5.5, flyFovDeg: 12,
     cineSec: 1.3, cineCoolSec: 10, cineRadiusM: 3.0, returnBlendSec: 0.35, collidePadM: 0.25,
+    // narrow (portrait) screens, blended in from aspect 1.2 down to 0.5
+    tallFrom: 1.2, tallFull: 0.5, tallDistMul: 1.12, tallFovDeg: 5, tallSqueezeFovDeg: 6, tallGunDistMul: 1.2, tallShoulderMul: 0.35, tallGunShoulderM: 0.42, tallDropM: 0.45, tallThumbDropM: 0.25,
+    tallPitchRad: -0.1, tallLockOffsetMul: 0.6, tallFitMaxM: 1.8, tallFitRangeM: 6, tallShiftM: 1.1, tallFollowRad: 0.22, tallCineMul: 1.45, tallOrbitFovDeg: 8, tallConeMin: 0.6,
+    grabOffsetRad: 0.9,
   },
 
   flow: {
@@ -188,7 +195,7 @@ export const TUNE = {
     pumpDelaySec: 0.22, pumpSec: 0.32, magDropM: 0.16, spinRadPerSec: 38, glowIdle: 2.2, glowFlash: 9, glowPulseHz: 1.6,
     muzzleSnapM: 1.3, pickupHoverM: 0.9, pickupSpinRadPerSec: 1.4, pickupScale: 1.5, 
     cueAboveM: 0.12, cuePx: 20, barShowSec: 3.5, barLagSec: 0.4, barDrainPerSec: 0.9, barWidthPx: 64,
-    edgeRadiusFrac: 0.3, hurtShowSec: 1.1, calloutSec: 1.4, reticleMinPx: 6, reticleMaxPx: 60, reticleK: 24,
+    edgeRadiusFrac: 0.3, hurtShowSec: 1.1, calloutSec: 1.4, phaseShowSec: 4, reticleMinPx: 6, reticleMaxPx: 60, reticleK: 24,
     loadSec: 0.7, curtainM: 8, curtainAlpha: 0.85,
     teachTelegraphs: 6, teachPrompts: 4, lockRingM: 0.55, aimLineHeavyOnly: true,
   },
@@ -202,6 +209,12 @@ export const TUNE = {
     budgetByDiff: [0.9, 1, 1], dmgByDiff: [1.7, 1, 0.8], bossEvery: 5, dropEvery: 3,
     healPerWaveFrac: 0.3, waveScore: 250, breakSec: 1.6, surgeSec: 12, surgeWarnSec: 3, surgeDmgMul: 2, surgeTakenMul: 0.3,
     stragglerSec: 25, crateHp: 30, crateRadiusM: 5.5, crateDmg: 110,
+  },
+
+  // Touch play (combat/touch.js).
+  touch: {
+    runTilt: 0.85, runAfterSec: 0.6, runFightAfterSec: 1.0, runClearM: 9, diveGraceSec: 1.0, coverReachM: 1.2,
+    throwDot: -0.35, throwReachM: 2.2, tapPx: 56, tapMs: 350, tapSlopPx: 12, roamAfterSec: 1.5, followK: 2.2, followIdleSec: 0.6,
   },
 
   // Live co-op Siege (combat/siege.js).
@@ -277,6 +290,13 @@ export const MOVES = {
   one_palm: S('palm', 30, { ...H, knock: 20, breaks: true, alt: 'one_palm' }),
   one_kick: K('kick_side', 34, { ...H, knock: 22, breaks: true }), one_flick: S('backfist', 18, { tier: 'medium', react: 'heavy', knock: 6, alt: 'one_flick' }),
   };
+
+// Fastest readable playback of wide strikes, and a pose held on the way in that may be shortened: [rate, fromSec, toSec].
+export const PACE = {
+  kick_spin: [1.5], counter_b: [1.4], kick_low: [1.6], kick_axe: [1.6, 0.22, 0.32], sweep: [1.55],
+  charge_punch: [1.4, 0.15, 0.4], crane_kick: [1.4, 0.35, 0.95], ground_pound: [1.5],
+  flying_kick: [1.6, 0.26, 0.38], jump_kick: [1.6, 0.24, 0.32], superman: [1.6, 0.14, 0.25], wall_kick: [1.6, 0.28, 0.52],
+};
 
 // Light strings per style; the string advances with each press. Heavy enders depend on how many lights came before.
 export const STYLES = {

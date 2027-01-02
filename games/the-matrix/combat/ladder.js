@@ -27,7 +27,7 @@ export const RUNGS = [
     feat: ch('Counter 2 attacks', 'counter', 2),
     foes: [{ type: 'thug', cast: 'civilian:club', name: 'Brawler', at: 'a', hp: 150, gap: 1.1, wait: 0.2 }, { type: 'thug', cast: 'civilianf:club', name: 'Brawler', at: 'b', hp: 150, gap: 1.2, bark: false }, { type: 'thug', cast: 'civilian:casual', name: 'Brawler', at: 'morpheus', hp: 150, gap: 1.2, after: 6 }] },
   { id: 'patrol', title: 'Night patrol', who: 'A squad of officers', goal: 'Defeat the officers', advice: 'Throw one officer into the others to make room.', kit: BASE, music: 'action', par: 28,
-    hint: 'Pull away and press {heavy} to throw one officer into another.',
+    hint: 'Pull away and press {heavy} to throw one officer into another.', touchHint: '{special} throws one officer into another.',
     feat: ch('Throw 2 officers', 'throw', 2),
     foes: [{ type: 'cop_melee', at: 'morpheus', hp: 120 }, { type: 'cop_melee', at: 'a', hp: 120 }, { type: 'cop_melee', at: 'b', hp: 120 }, { type: 'cop_melee', at: ['c', 'd'], n: 2, hp: 110, after: 9 }] },
   { id: 'enforcer', title: 'The enforcer', who: 'An enforcer who will not flinch', advice: 'End strings with heavy strikes to break his guard, and dodge the red bursts.', kit: K2, unlock: 'Wall kicks: press {heavy} near a wall', music: 'action', par: 30,
@@ -89,7 +89,7 @@ async function bout(g, i) {
   g.music(R.music, { level: 0.5 });
   g.control('none');
   if (i === 0 && !g.vars.fighter) {
-    g.cam.shot({ pos: [-5, 1.6, -0.5], look: [0, 1.2, -2.2], fov: 40 });
+    g.cam.shot(c.camera?.tall > 0.4 ? { pos: [-5, 1.6, -0.5], look: [me.pos[0], me.pos[1] + 0.9, me.pos[2]], fov: 40 } : { pos: [-5, 1.6, -0.5], look: [0, 1.2, -2.2], fov: 40 });
     const best = c.records['ladder.score'];
     g.vars.fighter = await g.choose(FIGHTERS.map(f => ({ text: f.text, value: f.id })), { prompt: best ? `Choose your fighter · best ${best.toLocaleString('en-US')}` : 'Choose your fighter' });
     F = fighter(g); me.remove(); me = spawnHero(g, F, R.kit); g.control('none');
@@ -126,7 +126,7 @@ async function bout(g, i) {
   const list = waves.map((w, k) => ({ ...w, foes: w.foes.map((f, j) => (k === 0 && j === 0 && shadow ? { ...f, actor: shadow } : { ...f, enter: f.enter || 'code' })) }));
   const fight = g.fight({
     text: R.goal || `Defeat ${lead.name}`,
-    music: R.music, waves: list, nonlethal: !R.final, drops: false, duel: R.duel, hints: i < 3,
+    music: R.music, waves: list, nonlethal: !R.final, drops: false, duel: R.duel, hints: i < 3, asks: feat.key === 'throw' ? 'throw' : undefined,
     failText: `${R.final ? 'The Agents' : R.goal ? 'Your opponents' : lead.name} won bout ${i + 1}. ${R.advice || 'Keep moving and counter often.'}`,
     onFail(g, e, src, why) {
       const left = e.list.filter(f => f.alive && !f.removed), boss = e.list.find(f => f.f?.def.boss && f.alive);
@@ -138,7 +138,7 @@ async function bout(g, i) {
       if (v !== shown) { shown = v; if (v >= feat.need && !feat.hold) { g.meter(`${feat.text} · done`, 1); g.sfx('objective'); g.toast('Bonus earned', 1.6); } else g.meter(feat.hold && !v ? `${feat.text} · missed` : label, Math.min(1, v / feat.need)); }
     },
   });
-  if (tip && g.opts.hints !== false && !g.auto) g.hint(tip, 7);
+  if (tip && g.opts.hints !== false && !g.auto) g.hint(g.input.device === 'touch' && R.touchHint || tip, 7);
   await fight;
   g.meter(null); g.hint('');
   const done = enc ? feat.get(enc, g) >= feat.need : false, r = enc ? rank(enc, me.maxHp, R.par, done) : 1;

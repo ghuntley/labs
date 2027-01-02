@@ -1,5 +1,5 @@
 // Drives staged combat scenes through the deterministic capture mode and saves stills.
-//   node tests/the-matrix/combat/capture.mjs [scene,scene|all] [--out /tmp/combat] [--q low] [--size 1280x720] [--root <repo>]
+//   node tests/the-matrix/combat/capture.mjs [scene,scene|all] [--out /tmp/combat] [--q low] [--size 1280x720] [--touch 1] [--root <repo>]
 // Exits non-zero on page errors or failed checks.
 import { createRequire } from 'node:module';
 import { mkdirSync, existsSync } from 'node:fs';
@@ -181,6 +181,41 @@ const SCENES = {
     await S.eval(async g => { const A = await import('./combat/arena.js'); A.placeCover(g, A.LAYOUTS[0]); });
     await S.settle(); await S.step(0.7); await S.shot('loading');
   },
+  // Gameplay framing and the cue layer, meant for every screen size.
+  frame: async S => {
+    const hold = (g, V, list) => { for (const e of g.combat.enc.list) { e.f.t = 99; e.f.anchored = true; } };
+    await S.stage('dojo', g => { g.hero('neo:dojo', [0, 0, -2, 0], { kit: 'hero' }); g.player.invulnerable = true; g.fight({ text: 'Defeat the brawlers', foes: [{ type: 'thug', at: [0.4, 0, 0.6], hp: 300 }, { type: 'thug', at: [2.6, 0, 1.5], hp: 300 }, { type: 'cop_melee', at: [-2.4, 0, 2], hp: 300 }], until: () => false, hints: false, barks: false }); });
+    await S.eval(hold); await S.step(1.2);
+    await S.eval(g => { const [a, b, c] = g.combat.enc.list; g.combat.damage(c, 250, g.player, { quiet: true }); g.combat.command(a, 'cross'); g.combat.command(b, 'haymaker'); for (const e of [a, b]) { e.f.dur = 2; } g.combat.combo = g.player.f.combo = 7; g.player.f.comboT = 0; g.combat.callout('Perfect parry', 'perfect'); g.combat.callout('Wall slam', 'slam'); });
+    await S.step(0.4); await S.shot('frame-crowd');
+    await S.stage('dojo', g => { g.hero('neo', [0, 0, -2, 0], { kit: 'hero' }); g.player.invulnerable = true; g.fight({ text: 'Defeat Agent Smith', foes: [{ type: 'boss_smith', at: [0, 0, 0.5], boss: true, name: 'Agent Smith' }], until: () => false, hints: false, barks: false }); });
+    await S.eval(hold); await S.step(1.6);
+    await S.eval(async g => { const ML = await import('./combat/melee.js'); ML.guardBreak(g.combat, g.combat.enc.list[0], g.player); });
+    await S.step(0.5); await S.shot('frame-duel');
+    await S.stage('construct', async g => {
+      const A = await import('./combat/arena.js'); A.placeBounds(g, 19); A.placeCover(g, A.LAYOUTS[0], { instant: true });
+      g.hero('neo', [0, 0, 3, 0], { kit: 'hero', weapon: 'rifle', weapons: ['shotgun'] }); g.player.invulnerable = true;
+      g.fight({ text: 'Wave 3 · 3 hostiles left', foes: [{ type: 'soldier', at: [2, 0, 14], hold: true, hp: 5000 }, { type: 'cop', at: [-3, 0, 13], hold: true, hp: 5000 }], pickups: [{ weapon: 'minigun', at: [-3, 0, 5], auto: true }], until: () => false, hints: false, barks: false });
+    });
+    await S.settle(); await S.step(1); await S.eval(g => { g.player.f.ammo = 5; g.input.tap('reload'); }); await S.step(0.5); await S.shot('frame-guns');
+    await S.eval(g => g.player.place([0, 0, 6.2, 0])); await S.step(1.5);
+    await S.eval(g => g.input.tap('crouch')); await S.step(0.8); await S.shot('frame-cover');
+    await S.stage('dojo', g => { g.hero('neo', [0, 0, -2, 0], { kit: 'hero' }); g.fight({ foes: [{ type: 'master', at: [0, 0, -0.8] }], until: () => false, hints: false, barks: false }); });
+    await S.eval(async g => { const ML = await import('./combat/melee.js'); ML.startGrab(g.combat, g.combat.enc.list[0], g.player); g.player.f.mash = 2; });
+    await S.step(1); await S.shot('frame-grab');
+    // the shell's own messages on screen at the same time
+    await S.stage('dojo', g => { g.hero('neo', [0, 0, -2, 0], { kit: 'hero' }); g.player.invulnerable = true; g.fight({ text: 'Defeat Agent Smith', foes: [{ type: 'boss_smith', at: [0, 0, 0.5], boss: true, name: 'Agent Smith' }], until: () => false, hints: false, barks: false }); });
+    await S.eval(hold); await S.step(1.2);
+    await S.eval(async g => {
+      const ML = await import('./combat/melee.js'), e = g.combat.enc.list[0]; ML.guardBreak(g.combat, e, g.player);
+      g.ui.sub = { who: 'Morpheus', id: 'morpheus', text: 'Stop trying to hit him and hit him. There is no spoon in this dojo.' };
+      g.hint('{counter} answers the amber chevron.', 9); g.toast('Bonus earned', 9); g.meter('Bonus: Land 3 perfect parries', 0.5);
+      g.combat.combo = g.player.f.combo = 12; g.player.f.comboT = 0; g.combat.callout('Perfect parry', 'perfect');
+    });
+    await S.step(0.4); await S.shot('frame-busy');
+    await S.eval(g => { g.ui.sub = null; g.hint(''); g.ui.toast = null; g.combat.enc.list[0].hp = 10; g.combat.enc.list[0].f.phases = null; });
+    await S.step(0.3); await S.eval(g => g.input.tap('special')); await S.step(0.5); await S.shot('frame-insert');
+  },
   arms: async S => {
     await S.stage('construct', g => {
       g.hero('neo', [0, 0, -20, 0], { kit: 'hero' });
@@ -194,7 +229,7 @@ const srv = await serve(0), port = srv.address().port;
 // Mesa llvmpipe is several times faster than SwiftShader where it is installed.
 const GL = !process.env.SWIFTSHADER && existsSync('/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0') ? ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'];
 const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: ['--no-sandbox', ...GL] });
-const page = await browser.newPage({ viewport: { width: w, height: h } });
+const page = await browser.newPage({ viewport: { width: w, height: h }, ...(A.touch ? { hasTouch: true, isMobile: true } : {}) });
 const errs = [];
 page.on('console', m => { if (m.type() === 'error' || /combat/.test(m.text())) { errs.push(m.text()); console.log(`[${m.type()}]`, m.text().slice(0, 600)); } });
 page.on('pageerror', e => { errs.push(String(e)); console.log('[pageerror]', e.stack || e); });
@@ -202,11 +237,12 @@ await page.goto(`http://127.0.0.1:${port}/games/the-matrix/?trailer=1&q=${A.q ||
 await page.waitForFunction(() => window.__TRAILER__?.ready, null, { timeout: 120000 });
 
 const S = {
-  stage: (set, fn, o = {}) => page.evaluate(async ({ set, src, o }) => {
+  stage: (set, fn, o = {}) => page.evaluate(async ({ set, src, o, touch }) => {
     const run = (0, eval)(`(${src})`);
     await window.__TRAILER__.load({ id: 'cap', lines: {}, sets: [set], cast: [], mode: true, beats: [{ id: 'b', set, async run(g) { await run(g); await g.until(() => false); } }] }, 0, { hud: true, auto: false, ...o });
-  }, { set, src: fn.toString(), o }),
-  mode: (id, beat = 0, o = {}) => page.evaluate(({ id, beat, o }) => window.__TRAILER__.load(id, beat, { hud: true, auto: true, ...o }), { id, beat, o }),
+    if (touch) { window.__TRAILER__.touch(true); window.__MX__.g.input.assist = true; }
+  }, { set, src: fn.toString(), o, touch: !!A.touch }),
+  mode: (id, beat = 0, o = {}) => page.evaluate(async ({ id, beat, o, touch }) => { await window.__TRAILER__.load(id, beat, { hud: true, auto: true, ...o }); if (touch) window.__TRAILER__.touch(true); }, { id, beat, o, touch: !!A.touch }),
   eval: (fn, arg) => page.evaluate(([src, arg]) => (0, eval)(`(${src})`)(window.__MX__.g, window.__MX__.V, arg), [fn.toString(), arg]),
   // Advance without drawing; software rendering is slow.
   step: sec => page.evaluate(async sec => {
@@ -218,7 +254,26 @@ const S = {
   settle: () => page.waitForFunction(() => { const { g, V } = window.__MX__; V.frame(g, 0, 0, true); return [...g.props.values()].every(p => V.props.get(p.id)?.pr === p); }, null, { timeout: 60000, polling: 100 }),
   cam: (pos, look, fov) => page.evaluate(([pos, look, fov]) => window.__TRAILER__.camera(pos, look, fov), [pos, look, fov]),
   shot: async name => {
-    await page.evaluate(() => window.__TRAILER__.step(1 / 60, 1));
+    await page.evaluate(() => window.__TRAILER__.step(1 / 60, 3));
+    // Every word the cue layer draws must keep to the edges and off the shell's HUD.
+    const bad = await page.evaluate(async () => {
+      const { g, V } = window.__MX__, cv = document.getElementById('combat-cues'); if (!cv || cv.style.visibility === 'hidden') return [];
+      const { inClear } = await import('./core/layout.js'), c = cv.getContext('2d'), fill = c.fillText, out = [], w = innerWidth, h = innerHeight, k = cv.width / w;
+      const shell = ['tl', 'tr', 'bl', 'br', 'boss', 'timer', 'banner', 'toast', 'sub', 'hint', 'prompt', 'qte'].map(id => [id, document.getElementById(id)]).filter(([, e]) => e && !e.hidden).map(([id, e]) => [id, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
+      c.fillText = function (s, x, y, max) {
+        const fs = parseFloat(/(\d+)px/.exec(c.font)[1]), tw = Math.min(c.measureText(s).width, max ?? 1e9), x0 = c.textAlign === 'center' ? x - tw / 2 : c.textAlign === 'right' ? x - tw : x, y0 = y - fs * 0.4, th = fs * 0.8;
+        if (c.globalAlpha > 0.05) {
+          if (inClear(w, h, x0, y0, tw, th, g.input.device === 'touch' && !g.cine, 2)) out.push(`"${s}" in the middle`);
+          if (x0 < -2 || y0 < -2 || x0 + tw > w + 2 || y0 + th > h + 2) out.push(`"${s}" off screen`);
+          if (fs < 12) out.push(`"${s}" at ${fs}px`);
+          for (const [id, r] of shell) if (x0 < r.right - 2 && x0 + tw > r.left + 2 && y0 < r.bottom - 2 && y0 + th > r.top + 2) out.push(`"${s}" over #${id}`);
+        }
+        return fill.apply(c, arguments);
+      };
+      try { V.combat.cues.update(g, 0); } finally { delete c.fillText; }
+      return k > 0 ? out : [];
+    });
+    for (const b of bad) { errs.push(`${name}: ${b}`); console.log(`  ${name}: ${b}`); }
     const st = await page.evaluate(() => window.__TRAILER__.state());
     if (st.error) errs.push(st.error); if (st.warnings?.length) errs.push(...st.warnings);
     await page.screenshot({ path: `${out}/${name}.png`, timeout: 180000 }); console.log(`${out}/${name}.png`, st.set, st.state, (st.t || 0).toFixed(2));

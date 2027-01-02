@@ -134,7 +134,7 @@ async function run(g) {
 
   let p = g.hero(LOADOUTS[0].look, [0, 0, 0, 0], { kit: 'hero', id: 'hero' });
   g.control('none'); g.music('tension', { level: 0.5 });
-  g.cam.shot({ pos: [2.2, 1.5, 3.4], look: [-0.6, 1.2, 0], fov: 40 });
+  g.cam.shot({ pos: [2.2, 1.5, 3.4], look: c.camera?.tall > 0.4 ? [0, 0.9, 0] : [-0.6, 1.2, 0], fov: 40 });
   const pick = await g.choose(LOADOUTS.map(l => ({ text: l.text, value: l.id })), { prompt: best ? `Choose a loadout · best: wave ${best}` : 'Choose a loadout' });
   const L = LOADOUTS.find(l => l.id === pick) || LOADOUTS[0];
   const s = { hp: L.hp || 100, perks: { melee: 1, gun: 1, reload: 1, focus: 1, leech: 0, ...L.perks }, taken: 1, regen: 0, allies: 0, guns: !!L.weapon, owned: {} };

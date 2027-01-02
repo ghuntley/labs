@@ -5,10 +5,11 @@ import { TUNE, MOVES, STYLES } from './tuning.js';
 import { live, isGun, gunOf, dirTo, flat, setState, play, stopOwn, ownAct, safeMove, slideMove, knockback, wallAhead, wallAround, safeGround, isClip, surfaceOf, clearSpot, authored } from './body.js';
 import * as ML from './melee.js';
 import { bestWay } from './ring.js';
+import { onTouch, asked } from './touch.js';
 import { coverAllowed, findCover, takeCover, leaveCover, toggleCover, coverTrigger, updateCover } from './cover.js';
 import { updateTrigger, startReload, aimClip, idleClip, nearestPickup, assistTarget } from './guns.js';
 
-const V = TUNE.move, M = TUNE.melee, D = TUNE.defend, G = TUNE.gun;
+const V = TUNE.move, M = TUNE.melee, D = TUNE.defend, G = TUNE.gun, TT = TUNE.touch;
 const grav = () => 2 * V.jumpHeightM / (V.jumpApexSec ** 2);
 
 export function initHero(f) {
@@ -57,7 +58,7 @@ export function controlHero(c, a, dt) {
 
   const fighting = c.engaged(a);
   const armed = isGun(a.weapon) && c.can(a, 'guns');
-  if (!armed) { f.aiming = false; f.reload = 0; f.coverFire = false; if (f.shelter?.peek) coverTrigger(c, a, false, 9); }
+  if (!armed) { f.aiming = false; if (!TUNE.opts.toggleAim) f.aimToggle = false; f.reload = 0; f.coverFire = false; if (f.shelter?.peek) coverTrigger(c, a, false, 9); }
 
   // ---- verbs
   if (f.state === 'grabbed') {
@@ -160,7 +161,8 @@ function handleVerbs(c, a, inp, dt, dir, mag, armed, fighting) {
 
   // aim / guard
   let aimHeld = !!inp.down.aim;
-  if (TUNE.opts.toggleAim) { if (take(inp, 'aim')) f.aimToggle = !f.aimToggle; aimHeld = !!f.aimToggle; }
+  const touch = onTouch(c, a);
+  if (TUNE.opts.toggleAim || (touch && armed)) { if (take(inp, 'aim')) f.aimToggle = !f.aimToggle; aimHeld = !!f.aimToggle; }
   f.aiming = armed && aimHeld && ['idle', 'dive', 'slide'].includes(f.state);
   const guardHeld = can('block') && ((!armed && aimHeld) || (inp.down.counter && (inp.held.counter || 0) * 1000 > D.blockHoldMs) || (inp.down.counter && f.guardLatch));
   if (!inp.down.counter) f.guardLatch = false;
@@ -200,9 +202,13 @@ function handleVerbs(c, a, inp, dt, dir, mag, armed, fighting) {
     }
   }
   if (can('melee') || (armed && can('guns'))) {
-    if (take(inp, 'heavy')) { if (canAct(f)) verb(c, a, 'heavy', dir); else queue(a, 'heavy'); }
+    if (take(inp, 'heavy')) {
+      // armed on touch, heavy is the one close-quarters button: it counters, finishes or strikes
+      if (touch && armed && can('counter') && canDefend(f) && (ML.threats(c, a).some(e => !e.f.tele.unblockable) || (c.enc?.spec.pvp && ML.puppetThreat(c, a))) && ML.tryCounter(c, a)) { /* countered */ }
+      else if (canAct(f)) verb(c, a, 'heavy', dir); else queue(a, 'heavy');
+    }
   }
-  if (has(inp, 'swap') && main && inp.device === 'touch' && can('guns') && f.state === 'idle' && nearestPickup(c, a)) c.take(a, nearestPickup(c, a));   // touch has no spare button
+  if (has(inp, 'swap') && main && inp.device === 'touch' && can('guns') && (f.state === 'idle' || canAct(f)) && nearestPickup(c, a)) c.take(a, nearestPickup(c, a));   // touch has no spare button
   else if (has(inp, 'swap') && (f.slots.length || isGun(a.weapon))) { take(inp, 'swap'); if (canAct(f)) c.swap(a); }
   const freeUse = has(inp, 'interact') && !(main && (g.ui.prompt || g.tasks.some(t => t.kind === 'interact')));
   if (freeUse && f.state !== 'idle' && fighting && can('melee') && (f.state === 'attack' || f.state === 'dodge') && !f.finishing) {
@@ -265,12 +271,23 @@ export function verb(c, a, k, dir) {
 // ---------------------------------------------------------------- attacking
 function attack(c, a, dir, heavy) {
   const g = c.g, f = a.f, S = ML.styleOf(c, a), armed = isGun(a.weapon) && c.can(a, 'guns');
+  const touch = onTouch(c, a);
+  if (touch && heavy && armed && a.grounded && c.can(a, 'melee')) {
+    const s = offered(c, a, dir);
+    if (s?.kind === 'finisher') { f.chain = 0; f.full = false; return ML.startFinisher(c, a, s.e); }
+    if (s?.kind === 'disarm' && s.e.f.arch?.role !== 'boss' && (asked(c, 'disarm') || ((f.chain === 0 || f.chainT > M.comboResetSec) && dist2(a.pos, s.e.pos) < TT.throwReachM))) { f.chain = 0; f.full = false; return ML.startDisarm(c, a, s.e); }
+  }
   const duel = c.isDuel(a), flow = c.can(a, 'sprint') || c.can(a, 'leap') || c.can(a, 'finisher') ? M.flowM : M.flowM * 0.6;
   const range = armed ? 3.5 : duel ? (heavy || f.chain === 0 ? M.gapCloseM * 0.75 : M.duelMagnetM + 1.5) : heavy ? M.gapCloseM : flow;
   if (f.chainT > M.comboResetSec) { f.chain = 0; f.full = false; }
   const depth = f.full ? S.light.length : f.chain;
   const wasSlide = f.state === 'slide', wasDodge = f.state === 'dodge' || f.sinceDodge > g.time - 0.25;
   let e = ML.pickTarget(c, a, dir, range, { lockRange: range + 2 });
+  if (touch && heavy && !armed && dir && a.grounded && (!e || !isAway(a, e, dir, TT.throwDot))) {
+    // pulling away on a stick reaches a little further for someone to throw
+    const back = ML.pickTarget(c, a, [-dir[0], 0, -dir[2]], TT.throwReachM);
+    if (back && ML.canThrow(back) && isAway(a, back, dir, TT.throwDot) && (!e || dist2(a.pos, e.pos) > M.flowMinM)) { if (f.state === 'slide') endSlide(c, a, false); if (f.mv) ML.endMove(c, a); f.blocking = false; a.crouch = false; f.chain = 0; f.full = false; return ML.startThrow(c, a, back, dir); }
+  }
   if (!e && dir && !duel) e = ML.pickTarget(c, a, null, 2.2);
   if (f.state === 'slide') endSlide(c, a, false);
   if (f.mv) ML.endMove(c, a);
@@ -297,7 +314,7 @@ function attack(c, a, dir, heavy) {
     if (big) { f.closeN = ((f.closeN ?? -1) + 1) % S.close.length; id = heavy && c.can(a, 'leap') ? 'flying_kick' : S.close[f.closeN]; o = { target: e, travelMps: heavy ? M.gapCloseMps : M.flowMps, maxTravel: 0.55 }; if (duel && !heavy) id = S.close.includes('dash_palm') || f.closeN % 2 ? 'dash_palm' : id; }
     else id = nextInString(f, S, heavy);
     if (!heavy && !big) o.maxTravel = 0.3;
-  } else if (heavy && e && dir && isAway(a, e, dir) && ML.canThrow(e)) { f.chain = 0; f.full = false; return ML.startThrow(c, a, e, dir); }
+  } else if (heavy && e && ((dir && isAway(a, e, dir, touch ? TT.throwDot : -0.5)) || (touch && !c.can(a, 'finisher') && asked(c, 'throw') && d < M.throwRangeM + 0.6)) && ML.canThrow(e)) { f.chain = 0; f.full = false; return ML.startThrow(c, a, e, dir); }
   else if (heavy && e && isGun(e.weapon) && !e.f.holstered && d < M.disarmRangeM && depth === 0 && !e.f.arch?.bulletDodge && !e.f.arch?.noLaunch && !e.f.puppet && !e.f.hero && !e.f.arch?.relentless) { f.chainT = 0; f.chain = 1; return ML.startDisarm(c, a, e); }
   else if (heavy && e && depth === 0 && (f.wkCool || 0) < g.time && !duel) {
     const w = (f.combo >= 3 || d > 2) && g.rand() < 0.5 ? ML.findWallKick(c, a, e) : null;
@@ -324,7 +341,7 @@ function attack(c, a, dir, heavy) {
   if (a === g.player) c.count(heavy ? 'heavy' : 'light');
   return mv;
 }
-const isAway = (a, e, dir) => { const t = dirTo(a.pos, e.pos); return t[0] * dir[0] + t[2] * dir[2] < -0.5; };
+const isAway = (a, e, dir, k = -0.5) => { const t = dirTo(a.pos, e.pos); return t[0] * dir[0] + t[2] * dir[2] < k; };
 function nextInString(f, S, heavy) {
   if (heavy) return S.heavy[Math.min(f.full ? S.light.length : f.chain, S.heavy.length - 1)];
   const L = f.alt ? S.alt : S.light; return L[f.chain % L.length];
@@ -348,8 +365,19 @@ export function specialFor(c, a, dir) {
   return null;
 }
 
+// What the special button does. A fight that asks for throws or disarms gets them first.
+export function offered(c, a, dir) {
+  const s = specialFor(c, a, dir);
+  if (!c.can(a, 'melee') || (s && PAD_SPECIAL.includes(s.kind))) return s;
+  if (asked(c, 'throw') || asked(c, 'disarm')) {
+    const t = ML.pickTarget(c, a, dir, M.disarmRangeM);
+    if (t && asked(c, 'disarm') && isGun(t.weapon) && !t.f.holstered && !t.f.puppet && !t.f.hero && !t.f.arch?.bulletDodge && !t.f.arch?.relentless && !t.f.arch?.noLaunch) return { kind: 'disarm', e: t, label: 'Disarm' };
+    if (t && asked(c, 'throw') && ML.canThrow(t) && dist2(a.pos, t.pos) < M.throwRangeM + 0.6) return { kind: 'throw', e: t, label: 'Throw' };
+  }
+  return s;
+}
 function special(c, a, dir) {
-  const f = a.f, s = specialFor(c, a, dir), g = c.g;
+  const f = a.f, s = offered(c, a, dir), g = c.g;
   if (!s) { if (a === g.player && c.throttle('nope', 0.4)) { c.sfx('ui_error', a, { vol: 0.25 }); g.event('refused', { actor: a, action: 'special' }); } return; }
   if (f.state === 'slide') endSlide(c, a, false);
   switch (s.kind) {
@@ -376,16 +404,15 @@ function dodge(c, a, dir) {
   if (a.mode === 'fly') return;
   if (!c.can(a, 'dodge')) { if (c.can(a, 'slide') && a.grounded && a.speed > V.slideMinMps) startSlide(c, a); return; }
   if (f.shelter && !dir) { leaveCover(c, a); f.dodgeCool = 0.2; return; }
-  // touch has no spare button: dodge toward cover, or in place beside it, takes cover
-  if (!f.shelter && armed && (f.input || g.input).device === 'touch' && a.grounded && !(f.coverCool > 0) && !f.aiming && !ML.threats(c, a, 6).length && coverAllowed(c, a)
-    && !(a === g.player && !dir && c.can(a, 'bullettime') && c.aimer(a))) {
-    const F = findCover(c, a, dir ? { dir, strict: true, shield: true } : { shield: true, reach: 1.2 });
-    if (F && takeCover(c, a, F)) { f.dodgeCool = 0.25; return; }
-  }
+  const touch = (f.input || g.input).device === 'touch';
+  if (touch) { const F = touchCover(c, a, dir); if (F && takeCover(c, a, F)) { f.dodgeCool = 0.25; return; } }
   // signature evasion of incoming fire
   if (a === g.player && c.can(a, 'bullettime') && !dir && c.tryMatrix(a)) return;
   if (a === g.player && c.can(a, 'bullettime') && dir && !armed && c.tryMatrix(a, true)) return;
-  if (armed && a.grounded && (f.aiming || c.focusing || (f.input || g.input).down.attack || f.aimHold > 0.6) && c.can(a, 'guns')) return startDive(c, a, dir);
+  // one thumb works both buttons on touch, so a dive may follow a moment after firing stops
+  if (armed && a.grounded && (f.aiming || c.focusing || (f.input || g.input).down.attack || f.aimHold > (touch ? G.aimHoldSec - TT.diveGraceSec : 0.6)) && c.can(a, 'guns')) return startDive(c, a, dir);
+  // touch has no crouch button: dodging onward at a full sprint slides
+  if (touch && dir && f.sprinting && f.state === 'idle' && a.grounded && c.can(a, 'slide') && a.speed >= V.slideMinMps && !(f.slideCool > 0) && dir[0] * a.moveDir[0] + dir[2] * a.moveDir[2] > 0.7 && !ML.threats(c, a, 6).length) { startSlide(c, a); return; }
   if (!a.grounded && f.airDodged) return;
   if (f.state === 'slide') endSlide(c, a, false);
   c.interrupt(a); f.blocking = false; a.crouch = false;
@@ -434,6 +461,16 @@ function dodge(c, a, dir) {
   if (threat && threat.f.tele.left <= win) ML.perfectDodge(c, a, threat);
   else if (c.enc?.spec.pvp && ML.puppetThreat(c, a)) ML.perfectDodge(c, a, ML.puppetThreat(c, a));
   else { const b = c.bulletThreat(a, win + 0.1); if (b) { b.miss = true; ML.perfectDodge(c, a, b.src); } }
+}
+
+// Cover that dodge takes on touch: toward it while armed, or in place beside it.
+export function touchCover(c, a, dir) {
+  const f = a.f, g = c.g, armed = isGun(a.weapon) && c.can(a, 'guns');
+  if (f.shelter || !a.grounded || f.coverCool > 0 || f.aiming || !c.can(a, 'dodge') || !coverAllowed(c, a) || ML.threats(c, a, 6).length) return null;
+  if (a === g.player && !dir && c.can(a, 'bullettime') && !(f.btCool > 0) && !c.noSlow) { const s = c.aimer(a); if (s && (s.f.arch?.role === 'agent' || s.weapon === 'deagle')) return null; }
+  // bare hands keep their dodges for fighting, unless cover is the point or nobody is close
+  if (!armed && c.enc?.spec.cover !== true && (dir || c.nearest(a, 5) || !c.foes(a).some(e => isGun(e.weapon)))) return null;
+  return findCover(c, a, dir ? { dir, strict: true, shield: true } : { shield: true, reach: TT.coverReachM });
 }
 
 function updateDodge(c, a, dt, dir) {
@@ -494,6 +531,12 @@ function walk(c, a, inp, dt, dir, mag, armed, fighting) {
     if (has(inp, 'sprint')) f.sprintT = !f.sprintT;
     if (!dir || f.aiming || f.blocking || (f.aimHold > 0 && armed)) f.sprintT = false;
     sprint = !!f.sprintT || sprint;
+  }
+  if (onTouch(c, a) && can('sprint') && !f.walkOnly && !g.ui.activity) {
+    // holding the stick at full tilt breaks into a run
+    const free = mag > TT.runTilt && !f.blocking && !f.aiming && !(armed && f.aimHold > 0) && !a.crouch && (!fighting || (!live(f.lock) && !c.nearest(a, TT.runClearM)));
+    f.runT = free ? (f.runT || 0) + dt : mag > 0.6 && f.runT > 0 && !f.blocking && !f.aiming && !(armed && f.aimHold > 0) && (!fighting || !c.nearest(a, TT.runClearM * 0.6)) ? f.runT : 0;
+    if (f.runT > (fighting ? TT.runFightAfterSec : TT.runAfterSec)) sprint = true;
   }
   if (sprint && a.crouch && dir) a.crouch = false;
   const lockOn = live(f.lock) && !sprint;

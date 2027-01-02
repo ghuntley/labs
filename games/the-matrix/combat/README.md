@@ -25,12 +25,12 @@ await g.fight({
 | heavy | K / MMB | RB | Heavy strike. After 0–4 lights it picks a different ender (launcher, sweep, spin, flurry). A cold heavy is weaker and slower; each light before it adds weight. Pull away from the target to throw. Near an armed foe it disarms |
 | counter | F / L | LB | Tap on a telegraph to counter (late = perfect parry). Hold to block |
 | aim | RMB | LT | Aim down sights. Unarmed: hold to block |
-| dodge | C / Alt | B | Dodge. Late = perfect dodge and slow motion. With a gun while firing: dive. Against incoming fire (hero kit): bullet-time evasion |
+| dodge | C / H | B | Dodge. Late = perfect dodge and slow motion. With a gun while firing: dive. Against incoming fire (hero kit): bullet-time evasion |
 | special | R | D-pad up | Finisher, signature move, disarm or throw. The One: stop bullets, enter an Agent, repel |
 | focus | Q | RT | Toggle bullet time |
 | interact | E | Y | Pick up a weapon; otherwise disarm, throw, or take cover while armed |
 | jump | Space | A | Jump, vault, mantle. Sprint-jump or jump at a gap to leap. Jump again in the air to fly (the One) |
-| crouch | Z / Ctrl | D-pad left | Take or leave cover; otherwise crouch, or slide while sprinting |
+| crouch | Z | D-pad left | Take or leave cover; otherwise crouch, or slide while sprinting |
 | sprint | Shift | L3 | Sprint. On a pad one click lasts until the stick is released |
 | reload / swap / lock | X / G or Tab / T | D-down / D-right / R3 | Reload, cycle weapons and fists, lock on |
 

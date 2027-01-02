@@ -4,6 +4,7 @@ import { clamp, dist, dist2, norm, sub, madd, dot, len, yawTo, wrap } from '../c
 import { TUNE, GUNS } from './tuning.js';
 import { live, isGun, gunOf, play, dirTo, surfaceOf, impactSfx, setState, clearSpot, authored } from './body.js';
 import { eyeFrom, shields, strikePoint } from './cover.js';
+import { asked } from './touch.js';
 import { react, deathReact, noteBlow, hurtHero, perfectDodge, targetable } from './melee.js';
 
 const G = TUNE.gun;
@@ -105,6 +106,8 @@ export function aimSolution(c, a) {
   f.aimAt = target;
   if (target) {
     let p = target.f.state === 'down' ? [target.pos[0], target.pos[1] + 0.3, target.pos[2]] : target.chest;
+    // assisted fire on touch has no way to pick the head, so it goes there when a fight asks for headshots
+    if (dev === 'touch' && a === g.player && target.f.state !== 'down' && asked(c, 'headshot')) p = [target.pos[0], target.pos[1] + target.height * (target.crouch ? 0.68 : 1) - 0.14, target.pos[2]];
     if (f.aiming && !loose) {
       // keep the player's own point on the body when the ray already touches it
       const hit = rayBody(target, view.o, view.d, G.rangeM, 0.3);

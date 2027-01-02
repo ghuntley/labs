@@ -183,6 +183,7 @@ export function updateFoe(c, a, dt) {
     case 'bdodge': updateBulletDodge(c, a, dt); return true;
   }
   if (g.state !== 'play') { halt(a, dt); return true; }
+  if (f.reel) { if (a.act !== f.reel) f.reel = null; else if (a.speed > 0.5) { a.stopAnim(); f.reel = f.root = null; } }
 
   const role = f.arch.role;
   if (role === 'civilian' || a.team === 'neutral' && !f.def.hostile) { updateCivilian(c, a, dt); return true; }

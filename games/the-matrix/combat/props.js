@@ -221,7 +221,7 @@ function curtain(r, h) {
     uniforms: { map: { value: glyphs }, time: { value: 0 }, cols: { value: Math.round(TAU * r / 0.45) }, rows: { value: Math.round(h / 0.45) }, eye: { value: new THREE.Vector3() }, strength: { value: W.curtainAlpha } },
     vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `uniform sampler2D map; uniform float time, cols, rows, strength; uniform vec3 eye; varying vec2 vUv; varying vec3 vW;
-      float h1(float n){ return fract(sin(n * 91.345) * 47453.5453); }
+      float h1(float n){ vec3 q = fract(vec3(mod(n, 4096.0)) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       void main(){
         vec2 g = vUv * vec2(cols, rows), c = floor(g), f = fract(g);
         float s = h1(c.x), len = 6.0 + 8.0 * h1(c.x + 7.0), span = len + 3.0 + 6.0 * h1(c.x + 11.0);
@@ -243,13 +243,25 @@ function curtain(r, h) {
   m.renderOrder = 3; return m;
 }
 
+const arenas = new Set();
+// Release arenas that have left the scene. The shell drops props without telling them.
+export function sweepArenas(scene) {
+  for (const g of arenas) {
+    let o = g; while (o.parent) o = o.parent;
+    if (o === scene) { g.userData.seen = true; continue; }
+    if (g.userData.seen) { g.userData.dispose(); arenas.delete(g); }
+  }
+}
+
 export async function arena(V, pr = {}) {
   const r = pr.data?.r || 20, n = pr.data?.pylons ?? 8, detail = V.q?.detail ?? 2, g = new THREE.Group();
-  const floor = dressing(new THREE.Mesh(new THREE.PlaneGeometry(2 * r + 2, 2 * r + 2).rotateX(-Math.PI / 2).rotateY(Math.PI), decal(floorTexture(r, detail < 1 ? 1024 : 2048))));
+  const own = [];   // made for this arena alone
+  const floor = dressing(new THREE.Mesh(new THREE.PlaneGeometry(2 * r + 2, 2 * r + 2).rotateX(-Math.PI / 2).rotateY(Math.PI), decal(floorTexture(r, detail < 2 ? 1024 : 2048))));
   floor.position.y = 0.008; g.add(floor);
   const wall = curtain(r + 0.3, W.curtainM); g.add(wall);
+  own.push(floor.geometry, floor.material, floor.material.map, wall.geometry, wall.material, wall.material.uniforms.map.value);
   // solid markings hold up at grazing angles where a texture thins out
-  const ink = (geo, color) => { const m = dressing(new THREE.Mesh(geo.rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }))); m.position.y = 0.01; g.add(m); return m; };
+  const ink = (geo, color) => { const m = dressing(new THREE.Mesh(geo.rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }))); m.position.y = 0.01; g.add(m); own.push(m.geometry, m.material); return m; };
   ink(new THREE.RingGeometry(r - 0.05, r + 0.3, 96), 0x1f6b48);
   ink(mergeGeometries(Array.from({ length: 48 }, (_, i) => new THREE.RingGeometry(r - 0.75, r - 0.6, 4, 1, i / 48 * TAU, TAU / 48 * 0.6))), 0x3fae78);
   const T = (await loadArena(V)).pylon, drifts = [];
@@ -262,9 +274,12 @@ export async function arena(V, pr = {}) {
       for (const k of ['body', 'code', 'detail']) I.parts[k]?.traverse(m => { if (!m.isMesh) return; let e = byMat.get(m.material); if (!e) byMat.set(m.material, e = []); e.push(m.geometry.clone().applyMatrix4(m.matrixWorld)); });
       if (I.parts.drift) { const d = new THREE.Group(); d.position.copy(I.g.position); d.add(I.parts.drift); g.add(d); drifts.push(d); }
     }
-    for (const [mat, list] of byMat) { const geo = mergeGeometries(list); if (!geo) continue; const m = new THREE.Mesh(geo, mat); m.castShadow = detail >= 2; m.receiveShadow = true; g.add(m); }
+    for (const [mat, list] of byMat) { const geo = mergeGeometries(list); if (!geo) continue; own.push(geo); const m = new THREE.Mesh(geo, mat); m.castShadow = detail >= 2; m.receiveShadow = true; g.add(m); }
   }
   let t = 0;
+  // Frees GPU memory. three.js uploads it again should the arena come back.
+  g.userData.dispose = () => { for (const o of own) o.dispose(); };
+  arenas.add(g);
   g.userData.update = (dt, data, p) => {
     const motion = V.settings?.motion ?? 1; t += dt * motion;
     wall.material.uniforms.time.value = t;

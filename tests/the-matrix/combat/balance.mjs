@@ -1,5 +1,5 @@
 // Balance report from simulated players.
-//   node tests/the-matrix/combat/balance.mjs [ladder|survival|duels|siege|story[:<act|id>]|ch:<id>[:beat]] [--who a,b] [--diff 0,1,2] [--seeds 4] [--pick 0..3|mix|all] [--moves 1] [--json]
+//   node tests/the-matrix/combat/balance.mjs [ladder|survival|duels|siege|story[:<act|id>]|ch:<id>[:beat]] [--who a,b] [--diff 0,1,2] [--seeds 4] [--pick 0..3|mix|all] [--moves 1] [--aspect 0.46] [--json]
 import { fork } from 'node:child_process';
 import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -21,8 +21,8 @@ const DUELS = {
 
 async function job(j) {
   const { play, PERSONAS } = await import('./players.mjs');
-  const o = { difficulty: j.diff, seed: j.seed };
-  const slim = r => ({ ...j, won: r.won, time: r.time, state: r.state, failed: r.failed, cleared: r.g.vars.cleared, fights: r.fights, moves: r.moves, hurt: r.hurt });
+  const o = { difficulty: j.diff, seed: j.seed, aspect: A.aspect ? +A.aspect : undefined };
+  const slim = r => ({ ...j, won: r.won, time: r.time, state: r.state, failed: r.failed, cleared: r.g.vars.cleared, fights: r.fights, moves: r.moves, hurt: r.hurt, missed: r.missed });
   if (j.kind === 'ladder') return slim(await play('ladder', j.who, { ...o, beat: j.beat, single: true, limit: 300, pick: j.pick ?? j.seed % 4, vars: j.beat ? { fighter: ['neo', 'trinity', 'morpheus', 'switch'][j.pick ?? j.seed % 4] } : undefined }));
   if (j.kind === 'survival') return slim(await play('survival', j.who, { ...o, waves: +A.waves, limit: 2400, pick: j.pick }));
   if (j.kind === 'ch') return slim(await play(j.id, j.who, { ...o, beat: j.beat, single: j.beat !== undefined, limit: 600, story: true }));
@@ -117,6 +117,8 @@ else {
     }
   }
   const sum = key => { const T = {}; for (const r of res) for (const [k, m] of Object.entries(r[key])) { const t = T[k] ||= { n: 0, dmg: 0 }; t.n += m.n; t.dmg += m.dmg; } return Object.entries(T).sort((a, b) => b[1].dmg - a[1].dmg); };
+  const miss = {}; for (const r of res) for (const k in r.missed || {}) miss[k] = (miss[k] || 0) + r.missed[k];
+  if (Object.keys(miss).length) console.log('\nno touch button for', JSON.stringify(miss));
   if (A.moves) {
     for (const key of ['moves', 'hurt']) { const L = sum(key), tot = L.reduce((a, [, m]) => a + m.dmg, 0); console.log(`\n${key}`); for (const [k, m] of L.slice(0, 45)) console.log(pad(k, 26) + pad(m.n, 8) + pad((m.dmg / m.n).toFixed(1), 8) + (m.dmg / tot * 100).toFixed(1) + '%'); }
     const C = {}; for (const r of res) for (const f of r.fights) for (const k in f.counts) C[k] = (C[k] || 0) + f.counts[k];

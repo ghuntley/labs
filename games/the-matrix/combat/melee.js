@@ -1,6 +1,7 @@
 // Strikes, targeting, reactions, defence and paired moves. Shared by heroes and AI.
-import { clamp, dist2, yawTo, wrap, damp, lerp } from '../core/util.js';
-import { TUNE, MOVES, STYLES, FOE_MOVES } from './tuning.js';
+import { clamp, dist2, yawTo, wrap, damp, lerp, smooth } from '../core/util.js';
+import { TUNE, MOVES, STYLES, FOE_MOVES, PACE } from './tuning.js';
+import { paceCap, windup, paced } from './pace.js';
 import { live, isGun, dirTo, flat, setState, play, stopOwn, clipInfo, safeMove, slideMove, wallAhead, wallAround, safeGround, surfaceOf, isClip, clearSpot, authored, adaptive, keepsLift } from './body.js';
 import { shapeKnock, rootScale } from './ring.js';
 
@@ -60,17 +61,31 @@ export function startMove(c, a, id, o = {}) {
   if (o.fixed) from = Math.max(0, info.hits[0] - contact * speed);
   else if (info.hits[0] / speed > contact) from = info.hits[0] - contact * speed;
   else if (hero || o.contact) contact = Math.max(0.03, info.hits[0] / speed);
+  // Authored clips play no faster than their arcs can be read. The rhythm of the fight stays as it was:
+  // a wide strike may borrow a moment from its own recovery for the wind-up.
+  const fit = TUNE.on.pacing && !!meta.limb && !o.synced && (hero || !!o.contact);
+  let borrow = 0, rate = speed, keys = null;
+  if (fit) {
+    const cap = paceCap(m.clip, m);
+    const may = hero && !o.contact && !o.speed && !o.path && !o.hover && !m.air && info.hits.length === 1 && (!m.contact || (m.counter && PACE[m.clip]));
+    if (may && info.hits[0] / contact > cap) borrow = Math.min(info.hits[0] / cap - contact, m.heavy || m.counter ? M.paceBorrowSec : M.paceBorrowLightSec);
+    contact += borrow;
+    if (info.hits[0] / contact > cap) ({ from, rate, keys } = windup(m.clip, info.hits[0], contact, cap));
+    else if (borrow) { rate = info.hits[0] / contact; from = 0; }
+  }
   // later hits of multi-hit clips keep a brisk rhythm
   const hits = info.hits.map(h => contact + (h - info.hits[0]) / speed);
   const last = hits[hits.length - 1], tail = (info.dur - info.hits[info.hits.length - 1]) / speed;
-  const end = o.end ?? last + Math.max(0.12, tail * (hero ? M.recoverFrac : 1)) + (o.recover || 0);
+  let end = o.end ?? last + Math.max(0.12, tail * (hero ? M.recoverFrac : 1)) + (o.recover || 0);
   let cancel = last + Math.min(tail * 0.6, m.heavy ? M.cancelAfterSec * 1.8 : M.cancelAfterSec);
   if (hero && meta.cancel > info.hits[info.hits.length - 1]) cancel = clamp(last + (meta.cancel - info.hits[info.hits.length - 1]) / speed, last + 0.06, last + 0.3);
+  if (borrow) { cancel = Math.max(last + Math.min(M.paceCancelMinSec, cancel - last), cancel - borrow); end = Math.max(cancel + 0.04, end - borrow); }
   f.mv = { id, m, t: 0, hits, hi: 0, target: tgt, end, cancel, reach, from: [...a.pos], power: o.power || 1, o, landed: false, speed, clipFrom: from, air: (o.air ?? m.air ?? 0) * (meta.limb && (!adaptive(g) || keepsLift(g)) ? M.bakedLiftMul : 1), y0: a.pos[1], travelDur: contact };
   if (tgt) { f.target = tgt; if (!o.noFace) a.yaw = yawTo(a.pos, tgt.pos); }
   setState(a, 'attack', end);
   a.crouch = false;
-  play(a, m.clip, { speed, from, fade: hero ? 0.05 : 0.08, flip: o.flip, alt: m.alt || (m.oneAlt && c.can(a, 'onehand') ? m.oneAlt : undefined) });
+  const act = play(a, m.clip, { speed: rate, from, fade: hero ? (from > 0.05 && fit ? 0.07 : 0.05) : 0.08, flip: o.flip, alt: m.alt || (m.oneAlt && c.can(a, 'onehand') ? m.oneAlt : undefined) });
+  if (act && (fit || (o.synced && TUNE.on.pacing && meta.limb))) f.mv.pace = { act, keys, hit: info.hits[0], rate, after: Math.min(speed, m.kind === 'kick' || PACE[m.clip] ? M.wideRecoverClipSpeed : M.recoverClipSpeed) };
   c.sfx(m.heavy || m.tier === 'heavy' ? 'whoosh_heavy' : 'whoosh', a, { vol: hero ? 0.7 : 0.5 });
   c.emitAttack(a, id, tgt);
   return f.mv;
@@ -90,6 +105,12 @@ export function updateMove(c, a, dt) {
   const g = c.g, f = a.f, mv = f.mv; if (!mv) return;
   mv.t += dt;
   let tgt = mv.target; if (tgt && !live(tgt)) tgt = mv.target = null;
+  const W = mv.pace;
+  if (W && a.act === W.act && mv.hi === 0 && (W.keys || W.rate !== mv.speed)) {
+    // keep the clip on the clock of the move up to the first blow
+    if (mv.t < mv.hits[0] - 1e-6) { if (W.keys) [W.act.t, W.act.speed] = paced(W.keys, mv.t); }
+    else { W.act.t = Math.min(W.act.dur, W.hit + (mv.t - mv.hits[0]) * (mv.hits.length > 1 ? mv.speed : W.after)); W.act.speed = mv.hits.length > 1 ? mv.speed : W.after; }
+  }
   const pre = mv.t <= mv.hits[0] + 1e-6 || mv.hi === 0;
   // approach
   if (mv.o.path) mv.o.path(mv, dt);
@@ -128,6 +149,8 @@ export function updateMove(c, a, dt) {
     else if (f.hero) heroContact(c, a, mv, m, lastHit);
     else foeContact(c, a, mv, m, lastHit);
   }
+  // the follow-through settles at an easier pace
+  if (W && mv.hi >= mv.hits.length && a.act === W.act && W.act.speed > W.after) W.act.speed = W.after;
   if (f.mv === mv && mv.t >= mv.end) endMove(c, a);
 }
 
@@ -236,7 +259,8 @@ export function strike(c, a, e, m, mv = {}) {
 }
 
 function contactPoint(a, e, m) {
-  const at = m.clip && !m.finisher && a.g?.env.clips?.[m.clip]?.at;
+  const L = a.g?.env.clips, alt = m.alt || (m.oneAlt && a.g?.combat?.can?.(a, 'onehand') ? m.oneAlt : null);
+  const at = m.clip && !m.finisher && ((alt && L?.[alt]?.at) || L?.[m.clip]?.at);
   const h = at ? clamp(at[1] / 1.8, 0.1, 0.95) : m.react === 'gut' || m.react === 'body' ? 0.6 : m.react === 'sweep' ? 0.2 : m.kind === 'kick' ? 0.75 : 0.86;
   const d = dirTo(e.pos, a.pos);
   return [e.pos[0] + d[0] * 0.22, e.pos[1] + e.height * h, e.pos[2] + d[2] * 0.22];
@@ -568,7 +592,8 @@ export function doCounter(c, h, list, perfect) {
   // opponents who stay on their feet take the standing half when the library has one
   const stays = !!(boss || e.f.arch?.noLaunch), cost = perfect ? 55 : 30;
   const stand = stays && g.env.clips?.[pairOf(g, id)?.stand]?.kind === 'paired' && (boss ? e.f.guardMax > 0 : !c.can(h, 'onehand'));
-  const pair = (!stays || stand) && !e.f.arch?.relentless && dist2(h.pos, e.pos) < 2.5 ? pairTiming(g, id, h, e, stand ? M.pairStandSpeedMax : undefined) : {};
+  const floors = !stays || (!boss && c.can(h, 'onehand'));
+  const pair = (floors || stand) && !e.f.arch?.relentless && dist2(h.pos, e.pos) < 2.5 ? pairTiming(g, id, h, e, stand ? M.pairStandSpeedMax : undefined) : {};
   const mv = startMove(c, h, id, {
     target: e, maxTravel: 0.2, force: true, ...pair,
     onHit: (mv, i, last, m) => {
@@ -627,7 +652,7 @@ const canPair = (h, e) => live(e) && e.f && !e.f.puppet && !e.f.hero && !e.f.noR
 // Timing that lets both halves of a pair read clearly.
 function pairTiming(g, id, h, e, max = M.pairSpeedMax) {
   if (!pairOf(g, moveDef(id).clip) || !canPair(h, e)) return {};
-  const hit = clipInfo(g, moveDef(id).clip).hits[0], speed = Math.min(max, hit / (moveDef(id).contact || hit));
+  const clip = moveDef(id).clip, hit = clipInfo(g, clip).hits[0], speed = Math.min(max, (TUNE.on.pacing && PACE[clip]?.[0]) || max, hit / (moveDef(id).contact || hit));
   return { speed, contact: hit / speed, synced: true };
 }
 function pairWith(c, h, e, mv, o = {}) {
@@ -635,7 +660,7 @@ function pairWith(c, h, e, mv, o = {}) {
   const clip = o.stand ? pr.stand : pr.clip, meta = g.env.clips[clip];
   const act = play(e, clip, { speed: mv.speed, from: mv.clipFrom, hold: !!meta.hold, fade: 0.08, flip: o.flip });
   e.f.ghost = true; e.f.dur = Math.max(e.f.dur, mv.end * 4 + 0.5); e.f.root = null;
-  mv.pair = { e, act, own: h.act, meta, pr, by: h, done: false, stand: !!o.stand, flip: !!o.flip, to: o.to };
+  mv.pair = { e, act, own: h.act, meta, pr, by: h, done: false, stand: !!o.stand, flip: !!o.flip, to: o.to, lead: o.lead || 0 };
   e.f.pair = mv.pair;
   return mv.pair;
 }
@@ -643,10 +668,13 @@ function alignPair(g, h, mv, dt, snap) {
   const P = mv.pair, { e, pr } = P;
   if (e.act !== P.act) { mv.pair = null; e.f.pair = null; return; }
   if (h.act === P.own) { P.act.t = Math.min(P.act.dur, P.own.t); P.act.speed = P.own.speed * (h.timeScale || 1) / Math.max(0.05, e.timeScale || 1); }
-  const x = pr.x || 0, z = pr.dist, cs = Math.cos(h.yaw), sn = Math.sin(h.yaw);
+  const x = (pr.x || 0) * (P.flip ? -1 : 1), z = pr.dist, cs = Math.cos(h.yaw), sn = Math.sin(h.yaw);
   const dx = h.pos[0] + x * cs + z * sn - e.pos[0], dz = h.pos[2] - x * sn + z * cs - e.pos[2];
-  const k = snap ? 1 : Math.min(1, dt * M.pairAlignK);
-  safeMove(g, e, dx * k, dz * k);
+  const k = snap ? 1 : Math.min(1, dt * M.pairAlignK), own = P.lead || 0;
+  // `lead` is the share of the correction the attacker makes
+  if (own) safeMove(g, h, -dx * k * own, -dz * k * own);
+  safeMove(g, e, dx * k * (1 - own), dz * k * (1 - own));
+  if (own && snap) { const ex = h.pos[0] + x * cs + z * sn - e.pos[0], ez = h.pos[2] - x * sn + z * cs - e.pos[2]; safeMove(g, e, ex, ez); }
   e.yaw = h.yaw + (pr.yaw ?? Math.PI);
 }
 function dropPair(mv) {
@@ -668,10 +696,13 @@ function paired(c, e, src) {
   if (P.stand) {
     // fit the recovery to the usual stun and spacing, so duels keep their rhythm
     left = M.heavyStunSec * (ef.arch?.boss ? 0.7 : 1);
-    P.act.speed = clamp((P.act.dur - P.act.t) / left, 0.8, 2.4);
+    // the last moments of the clip are nearly still, so they may run on past the stun
+    P.act.speed = clamp((P.act.dur - P.act.t) / left, 0.8, !TUNE.on.pacing ? 2.4 : PACE[src.f.mv.m.clip] ? M.pairReelSpeedMax - 0.2 : M.pairReelSpeedMax);
+    ef.reel = P.act;
     const back = Math.min(1, M.pairStandM / (ef.arch?.weight || 1) / Math.max(0.1, P.meta.move || 0));
     P.k = back * rootScale(c, e, [-Math.sin(e.yaw), 0, -Math.cos(e.yaw)], (P.meta.move || 0) * back);
   }
+  else if (TUNE.on.pacing && P.meta.hold && P.act.speed > M.pairFallSpeedMax) P.act.speed = M.pairFallSpeedMax;
   ef.kv = [0, 0, 0]; ef.ghost = false; ef.heldBy = null; ef.juggle = 0; ef.spiked = false;
   const far = (P.meta.move || 0) * (P.k || 1);
   ef.root = P.meta.path ? { act: P.act, meta: P.meta, t: P.act.t, k: P.k || 1, slam: P.k && !P.stand ? M.wallSlamMinMps : 0, flip: P.flip, to: P.to } : null;
@@ -702,6 +733,14 @@ export function throwFor(g, rel, clip = 'throw_hip') {
   return best;
 }
 
+// The way a thrown body really travels, relative to the thrower's facing.
+function throwLine(g, pick) {
+  const m = g.env.clips[pick.clip], v = g.env.clips[m.pair.clip]?.travel, d = pick.flip ? -m.dir : m.dir;
+  if (!v || Math.hypot(v[0], v[2]) < 0.5) return d;
+  const line = Math.atan2(pick.flip ? -v[0] : v[0], v[2]) + (m.pair.yaw ?? Math.PI);
+  return Math.abs(wrap(line - d)) < 0.4 ? wrap(line) : d;
+}
+
 export function startThrow(c, h, e, dir) {
   const g = c.g, f = h.f; c.interrupt(h); hold(c, e, h, 2);
   // throw toward another foe, a wall, the stick, or past the hero
@@ -712,11 +751,13 @@ export function startThrow(c, h, e, dir) {
   if (other && !dir) to = dirTo(e.pos, other.pos); else if (wall && (!dir || dir[0] * wall.dir[0] + dir[2] * wall.dir[2] > 0.3)) to = wall.dir; else if (!to) to = pair.speed ? dirTo(h.pos, e.pos) : dirTo(e.pos, h.pos);
   // The authored throw nearest the wanted direction. With only a forward throw, throws back over the shoulder stay free-form.
   const turn = wrap(Math.atan2(to[0], to[2]) - y0), pick = pair.speed ? throwFor(g, turn) : null, onward = pair.speed && (pick || Math.abs(turn) <= M.pairTurnMaxRad);
-  if (onward) { h.yaw = y0 + (pick ? pick.err : turn); to = [Math.sin(y0 + turn), 0, Math.cos(y0 + turn)]; }
+  // what is left over between the authored line and the wanted one is turned out while taking hold
+  const twist = pick ? wrap(turn - throwLine(g, pick)) : 0;
+  if (onward) { h.yaw = y0 + (pick ? 0 : turn); to = [Math.sin(y0 + turn), 0, Math.cos(y0 + turn)]; }
   f.inv = Math.max(f.inv, 0.9);
   g.event('throw', { actor: h, target: e });
   const mv0 = startMove(c, h, 'throw_hip', {
-    target: e, maxTravel: 0.2, ...(onward ? { ...pair, noFace: true, path: () => { h.speed = 0; } } : {}), ...(pick ? { def: { ...MOVES.throw_hip, clip: pick.clip }, flip: pick.flip } : {}),
+    target: e, maxTravel: 0.2, ...(onward ? { ...pair, noFace: true, path: mv => { h.speed = 0; if (pick && mv.hi === 0) h.yaw = y0 + twist * smooth(mv.t / M.pairTurnSec); } } : {}), ...(pick ? { def: { ...MOVES.throw_hip, clip: pick.clip }, flip: pick.flip } : {}),
     onHit: (mv, i, last, m) => {
       mv.held = null; if (!live(e)) return; releaseHeld(c, e);
       if (h === g.player) { c.count('throw'); c.callout('Throw', 'good'); }
@@ -733,7 +774,7 @@ export function startThrow(c, h, e, dir) {
     },
   });
   mv0.held = e;
-  if (onward) { const P = pairWith(c, h, e, mv0, { flip: pick?.flip, to }); if (P) P.k = M.throwDistM / Math.max(1, P.meta.move || 2); }
+  if (onward) { const P = pairWith(c, h, e, mv0, { flip: pick?.flip, to, lead: pick ? M.pairThrowPivot : 0 }); if (P) P.k = M.throwDistM / Math.max(1, P.meta.move || 2); }
   return mv0;
 }
 

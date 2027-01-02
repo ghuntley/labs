@@ -5,6 +5,8 @@ import { setup, open } from './harness.mjs';
 import { CLIPS } from '../../../games/the-matrix/core/vocab.js';
 import { rootAt } from '../../../games/the-matrix/combat/body.js';
 import * as ML from '../../../games/the-matrix/combat/melee.js';
+import { TUNE, MOVES } from '../../../games/the-matrix/combat/tuning.js';
+import { windup, paced, paceCap } from '../../../games/the-matrix/combat/pace.js';
 
 // Stand-in metadata in the shape anim/meta.js publishes.
 function library() {
@@ -139,4 +141,57 @@ test('a backward throw slams a wall behind the thrower', async () => {
   const h = await widerArena({ set: { colliders: [{ box: [0, 2, -1.8, 10, 4, 0.5] }] } }); const e = h.dummy();
   ML.startThrow(h.c, h.p, e, [0, 0, -1]); assert.equal(h.p.act.clip, 'throw_shoulder');
   await h.run(1.5); assert.equal(h.of('wallSlam').length, 1);
+});
+
+// ---------------------------------------------------------------- the shipped library and playback pacing
+
+
+test('a wind-up too long for its window shortens held poses before skipping', () => {
+  const w = windup('crane_kick', 1.1, 0.55, 1.4);
+  assert.ok(w.keys && w.from < 0.05);
+  assert.ok(Math.abs(paced(w.keys, 0.55)[0] - 1.1) < 1e-6);
+  assert.ok(Math.abs(paced(w.keys, 0.54)[1] - 1.4) < 1e-6, 'the blow itself arrives at the capped rate');
+  const s = windup('kick_spin', 0.42, 0.2, 1.5); assert.equal(s.rate, 1.5); assert.ok(Math.abs(s.from - 0.12) < 1e-6);
+  assert.equal(windup('jab', 0.12, 0.1, 1.8).keys, null);
+});
+
+test('wide strikes play at a readable rate and keep their rhythm', async () => {
+  const h = await setup({ fight: open() }); if (!h.g.env.clips?.jab?.limb) return;
+  const M = TUNE.melee;
+  for (const id of ['kick_spin', 'kick_axe', 'kick_low', 'jump_kick', 'superman', 'crane_kick', 'charge_punch', 'counter_b', 'flurry']) {
+    TUNE.on.pacing = false; const was = ML.startMove(h.c, h.p, id); h.c.interrupt(h.p); TUNE.on.pacing = true;
+    const mv = ML.startMove(h.c, h.p, id), act = h.p.act, hit = h.g.clip(MOVES[id].clip).hits[0];
+    assert.ok(act.speed <= paceCap(MOVES[id].clip, MOVES[id]) + 1e-6, `${id} at ${act.speed}`);
+    assert.ok(mv.hits[0] - was.hits[0] <= M.paceBorrowSec + 1e-6, `${id} lands late`);
+    assert.ok(mv.cancel - was.cancel <= 0.045, `${id} recovers late`);
+    let at = null;
+    await h.until(() => { if (mv.hi && at === null) at = act.t; return mv.hi > 0; }, 2);
+    assert.ok(at >= hit - 0.02 && at < hit + 0.06, `${id} shows ${at} at contact ${hit}`);
+    await h.until(() => mv.hi >= mv.hits.length, 2);
+    assert.ok(act.speed <= M.recoverClipSpeed + 1e-6, `${id} recovers at ${act.speed}`);
+    h.c.interrupt(h.p);
+  }
+  // light punches are untouched
+  const mv = ML.startMove(h.c, h.p, 'jab'); assert.ok(Math.abs(mv.hits[0] - M.lightContactSec) < 1e-6);
+});
+
+test('the shipped library stages every counter and throw in simulation', async () => {
+  let h = await setup({ fight: open() }); if (!h.g.env.clips?.throw_hip?.throws) return;
+  for (const n of [0, 1, 2]) {
+    h = await setup({ fight: open() }); const e = h.dummy({ type: 'boss_smith', hp: 5000 }); e.f.guard = e.f.guardMax = 300; h.p.f.ctrN = n;
+    const mv = ML.doCounter(h.c, h.p, [e], false), id = h.p.act.clip;
+    assert.equal(e.act.clip, h.g.clip(id).pair.stand); assert.ok(h.p.act.speed <= TUNE.melee.pairStandSpeedMax + 1e-6);
+    await h.until(() => mv.hi > 0, 2);
+    assert.equal(e.f.state, 'hurt'); assert.ok(Math.abs(e.f.dur - TUNE.melee.heavyStunSec * 0.7) < 1e-6);
+    assert.ok(e.act.speed <= TUNE.melee.pairReelSpeedMax + 1e-6);
+  }
+  for (let k = 0; k < 16; k++) {
+    const rel = k / 16 * Math.PI * 2, to = [Math.sin(rel), 0, Math.cos(rel)];
+    h = await setup({ fight: open() }); const e = h.dummy({ at: [0, 0, 1.5] });
+    ML.startThrow(h.c, h.p, e, to); assert.ok(e.f.pair, `throw at ${rel} is staged`);
+    let from = null; await h.until(() => { from = [...e.pos]; return h.c.counts.throw > 0; }, 2);
+    await h.run(1);
+    const dx = e.pos[0] - from[0], dz = e.pos[2] - from[2], d = Math.hypot(dx, dz);
+    assert.ok(d > 2.5 && (dx * to[0] + dz * to[2]) / d > 0.99, `throw at ${rel.toFixed(2)} went ${dx.toFixed(2)}, ${dz.toFixed(2)}`);
+  }
 });
