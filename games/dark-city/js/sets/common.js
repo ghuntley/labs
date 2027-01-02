@@ -64,7 +64,7 @@ export function card(k, name, kind, x, y, z, w = 0.3, h = 0.2, yaw = 0, o = {}) 
 }
 export function vehicleThing(k, name, kind, x, z, yaw = 0, o = {}) {
   const [w, h, d] = { bus: [2.5, 3, 10], truck: [2.3, 2.8, 6.5], train: [3, 3.6, 16], boat: [1.4, 0.6, 3.6], ferry: [10, 8, 40] }[kind] || [1.9, 1.6, 4.8];
-  return k.thing(name, { at: [x, o.y ?? k.y, z], yaw, solid: o.ghost ? undefined : [w, h, d], lift: h * 0.6, size: d / 2, ...o }, t => t.car(kind, 0, 0, 0, { y: 0, color: o.color }));
+  return k.thing(name, { at: [x, o.y ?? k.y, z], yaw, solid: o.ghost ? undefined : [w, h, d], lift: h * 0.6, size: d / 2, ...o }, t => { const c = { y: 0, color: o.color }; for (const f of ['variant', 'color2', 'seed', 'text', 'labels', 'cabin', 'beacon', 'beam', 'shadow', 'clearGlass', 'swell']) if (o[f] !== undefined) c[f] = o[f]; return t.car(kind, 0, 0, 0, c); });
 }
 // Riders' roots sit 0.45 m below the seat, as for any seated pose.
 export const SEATS = { drive: [0.4, 0.08, 0.1], pass: [-0.4, 0.08, 0.1], back: [0.4, 0.08, -0.9], back2: [-0.4, 0.08, -0.9] };

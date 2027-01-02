@@ -51,7 +51,7 @@ A replacement set must keep every mark, thing, shot, path and building id its sc
 - `k.thing(name, { at, yaw, v, show, move, turn, scale, scale0, swing, hinge, solid, solidWhen, lift, size, on, lamp, bob, drive }, build)` for anything that changes. `drive: v => ({ open, on, t })` or `false` controls props inside.
 - `k.mark`, `k.roof`, `k.path`, `k.shot(name, pos, at, { to, at2, dur, fov, fov2, ap, rel, roll, roll2 })` or `{ fn: (g, t, rig) => ({ pos, at, fov, ap }) }`, `k.area`, `k.city`.
 - In `dress`: `k.ops` is the recorded list, `k.strip(op => bool)` removes drawn entries and keeps collision, `k.within(thing, (k, th) => {})` draws into an existing thing, `k.vary({ look, lookOpts, env, post })` changes set fields for this build.
-- Set fields: `look lookOpts env post weather amb music reverb interior surface bounds mats props`, `load(R, g)` (awaited before building) and `ready(ctx)` (awaited after building, before batching and baking).
+- Set fields: `look lookOpts env post weather amb music reverb interior surface bounds mats props`, `load(R, g)` (awaited before building) and `ready(ctx)` (awaited after building, before batching and baking). The `title` set may add `demo`, scene fields such as `init` and `cast` for the backdrop of the main menu; a `main` shot with an `fn` and `dur: 1e9` is never reversed.
 
 Helpers live in `js/sets/common.js` and `js/sets/pieces.js`. Read `js/gfx/README.md` and `js/fx/README.md` once overlaid.
 
