@@ -9,12 +9,13 @@ Chapters `back-in`, `oracle`, `ambush`, `walls` and `unplugged` (film 4028–548
 | `index.js` | Registry of sets, chapters and shared models. |
 | `<chapter>.js`, `lines/<chapter>.js` | Beats and dialogue. |
 | `lib.js` | Staging helpers: costumes, cutscenes, exploration, the ship's deck, last-stand fights, a pack running behind a leader. |
-| `director.js` | Camera placement that avoids walls, bystanders and shared-set clutter; reframing for narrow screens. |
+| `director.js` | Camera placement that avoids walls, bystanders and shared-set clutter; reframing for narrow screens. `cover` composes a shot from a lens, a shot size and a place in the frame. |
 | `play.js` | Bespoke mechanics built on `g.activity`. |
 | `draw.js` | Their 2D overlays. Words go in the edge docks of `core/layout.js`. |
 | `tuning.js` | Feel and difficulty values. |
 | `sets/` | Pure set data. `plan.js` turns one description into colliders and the layout the builder reads. |
 | `view/` | Browser-only rendering: one shared set view, props, the skinned cat, the spoon and its live reflection, the plaster wall, hands fitted around the pipework they hold, per-shot character lights. |
+| `areas/`, `view/areas/` | One module per area (`city`, `home`, `hotel`, `cavity`, `shop`): pure data, and the prop builders and staging of its sets. |
 | `clutter.js` | Generated occupancy grid of `neb-core`. |
 
 ## Sets
@@ -25,8 +26,9 @@ Chapters `back-in`, `oracle`, `ambush`, `walls` and `unplugged` (film 4028–548
 
 - `view/surface.js` describes each texture: its maps, its relief depth for parallax occlusion mapping (`userData.pom`) and its finish (`userData.finish`). `view/core.js` binds them. Each texture in `assets/betrayal/tex/` has `<name>.webp` (colour), `<name>_n.webp` (normal, with height in blue where `RELIEF` lists it) and `<name>_o.webp` (occlusion, roughness, metalness). Keep `RELIEF` and `FINISH2` in step with `build/textures.py`. `texCap` holds maps smaller on phones and `low`.
 - `build/detail.py` runs after each set is assembled. It turns on automatic chamfers near the play area and adds weathering decals from the `marks` atlas, clutter kept clear of anchors and props, and trim. Small dressing sits in the `fine1` and `fine2` groups; phones and `low` draw only the first, `min` neither.
-- `sets/dressing.js` adjusts the shared automatic dressing (`env.dress`): areas kept clear for scripted moments and things that don't belong in a set.
-- `view/shafts.js` lists secondary light shafts per set, drawn near the camera up to a cap per tier.
+- An area's own surfaces carry their description in the model (`surf` in `build/mats.py`). Geometry under `<node>__hi` is drawn on desktop `high` and `ultra`, `<node>__lo` everywhere else.
+- `dressing` in `areas/*.js` adjusts the shared automatic dressing (`env.dress`): areas kept clear for scripted moments and things that don't belong in a set. `mood` there is laid over shared sets.
+- `view/shafts.js` draws the secondary light shafts listed in `areas/*.js` near the camera, up to a cap per tier.
 - `view/damp.js` adds grime and running water to the wet wall and its climbers, dust in the cavity and the spray of a burst pipe.
 - `view/batch.js` merges the signs and glows of each passing street block in `btr-drive`.
 
@@ -38,7 +40,7 @@ Chapters `back-in`, `oracle`, `ambush`, `walls` and `unplugged` (film 4028–548
 
 - `btr-cat`: animated black cat. `prop.state` or `data.state`: 0 idle, 1 walk, 2 shiver. Each walk starts on the same step.
 - `btr-sedan`: the crew's black 1960s sedan.
-- `btr-kit`: any prop in `view/models.js` `KINDS`, chosen by `data.kind` (for example `rotary`, `deskphone`, `guncase`, `arcrifle`, `cruiser`).
+- `btr-kit`: any prop in `kinds` of an area module, chosen by `data.kind` (for example `rotary`, `deskphone`, `guncase`, `arcrifle`, `cruiser`).
 
 ## Dialogue
 
@@ -46,6 +48,7 @@ Lines started over play are heard out: `say`, `talk` and the end of every beat w
 
 ## Extensions read by the views
 
+- `clearOf(g, ...actors)` keeps actors out of the current shot, for clean singles.
 - `actor.data.torch` draws a flashlight beam; `data.sweep`, `data.pitch` and `data.alert` steer and tint it.
 - `actor.data.wear = 'btr-headset'` adds an operator's headset in shared sets.
 - `actor.data.grime` (0..1) soils an actor in `btr-walls`. The plaster prop's `data.spray` runs the burst pipe.
@@ -59,7 +62,8 @@ Every mechanic works with keys, mouse, pad and touch. Cursors are stored in the 
 ## Tools
 
 ```
-sh tests/the-matrix/betrayal/build/build.sh [set ...]      # rebuild models and textures in Blender
+sh tests/the-matrix/betrayal/build/build.sh [area|set ...] # rebuild models and textures in Blender
+node tests/the-matrix/betrayal/lab/lab.mjs                 # a browser kept open for look development
 node tests/the-matrix/betrayal/trace.mjs <chapter>         # autoplay with timing, unsaid lines, teleports
 node tests/the-matrix/betrayal/shots.mjs list.json out/    # batch captures
 node tests/the-matrix/betrayal/clutter.mjs neb-core        # regenerate clutter.js

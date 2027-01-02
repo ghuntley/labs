@@ -32,7 +32,7 @@ function shiftFor(from, to) {
   const p = postureOf(from), q = postureOf(to), up = s => s === 'stand' || s === 'fight';
   if (up(p) && to.name === 'kneel') return ['kneel_down', 1];
   if (up(p) && to.name === 'down') return ['knockdown', 1.3];
-  if (up(p) && q === 'sit' && /^sit(_2|_f|_talk|_talk_f|_type|_table)?$/.test(to.name)) return ['sit_down', 1.2];
+  if (up(p) && q === 'sit' && /^sit(_[2-5]|_f[2-5]?|_nervous|_talk|_talk_f|_type|_table)?$/.test(to.name)) return ['sit_down', 1.2];
   if (!up(q)) return null;
   if (from.name === 'kneel' || from.name === 'kneel_both') return ['kneel_up', 1.2];
   if (p === 'down') return /front/.test(from.name) ? ['get_up_front', 1.3] : q === 'fight' ? ['get_up_f', 1.1] : ['get_up', 1.3];
@@ -43,7 +43,7 @@ function shiftFor(from, to) {
 
 // Interchangeable loops, so a crowd does not move as one.
 const CROWD = {
-  sit: ['sit', 'sit_3', 'sit_4', 'sit_2'], sit_f: ['sit_f', 'sit_f2'],
+  sit: ['sit_5', 'sit_3', 'sit', 'sit_2', 'sit_4', 'sit_nervous'], sit_f: ['sit_f', 'sit_f2', 'sit_f3', 'sit_f4', 'sit_f5'],
   sit_eat: ['sit_eat', 'sit_eat2'],
   dance: ['dance', 'dance3', 'dance2_m'], dance2_m: ['dance2_m', 'dance3', 'dance'], dance_f: ['dance_f', 'dance3_f', 'dance2'], dance2: ['dance2', 'dance3_f', 'dance_f'],
   dead_back: ['dead_back', 'dead_back2', 'dead_back3', 'dead_back4'], dead_front: ['dead_front', 'dead_front2'],
@@ -52,10 +52,12 @@ const EXTRAS = /^(civilian|cop|bigcop|guard|soldier|pilot|child)/;
 // Loops each body plays at its own pace.
 export const AMBIENT = /^(idle|sit|lie|kneel|meditate|arms_crossed|hands_hips|lean_wall|dance|type|operate|hang|fight_idle|listen|phone_talk|smoke|cower|stunned|dead)/;
 const FIDGETS = {
-  m: ['fid_look', 'fid_neck', 'fid_head', 'fid_face', 'fid_arms'], f: ['fid_hair', 'fid_look_f', 'fid_face'],
-  sm: ['fid_sit_look', 'fid_sit_head', 'fid_sit_face', 'fid_sit_think', 'fid_sit_neck'], sf: ['fid_sit_look_f', 'fid_sit_face_f', 'fid_sit_think_f'],
+  m: ['fid_look', 'fid_neck', 'fid_head', 'fid_face', 'fid_arms', 'fid_look2', 'fid_head2', 'fid_hair_m', 'fid_cough', 'fid_breath', 'fid_dust'],
+  f: ['fid_hair', 'fid_look_f', 'fid_face', 'fid_look_f2', 'fid_head_f', 'fid_neck_f', 'fid_breath_f'],
+  sm: ['fid_sit_look', 'fid_sit_head', 'fid_sit_face', 'fid_sit_think', 'fid_sit_neck', 'fid_sit_hair', 'fid_sit_shrug'],
+  sf: ['fid_sit_look_f', 'fid_sit_face_f', 'fid_sit_think_f', 'fid_sit_hair_f', 'fid_sit_head_f'],
   // quieter ones for reserved characters and for anyone in a conversation
-  qm: ['fid_look'], qf: ['fid_look_f'], qsm: ['fid_sit_look', 'fid_sit_think'], qsf: ['fid_sit_look_f', 'fid_sit_think_f'],
+  qm: ['fid_look', 'fid_look2', 'fid_breath'], qf: ['fid_look_f', 'fid_look_f2', 'fid_breath_f'], qsm: ['fid_sit_look', 'fid_sit_think'], qsf: ['fid_sit_look_f', 'fid_sit_think_f'],
 };
 
 export const context = {
@@ -70,7 +72,7 @@ export const context = {
   },
   fidgetsFor(a, baseName) {
     const g = this.build === 'f' ? 'f' : 'm';
-    const seated = /^sit(_[234]|_f2?)?$/.test(baseName);
+    const seated = /^sit(_[2-5]|_f[2-5]?|_nervous)?$/.test(baseName);
     if (!seated && baseName !== this.style.idle) return null;
     if (a.held && (a.held.handR || a.held.handL)) return null;
     const quiet = this.style.fidget < 0.6 || !!a.lookAt || !!this.ctx.g?.line;

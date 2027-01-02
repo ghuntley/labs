@@ -1,4 +1,4 @@
-"""Loose props: Construct gun racks and display stands, shrouded crew, and the harness of guns under Neo's coat."""
+"""Loose props: display stands for the Construct armoury (racks.py), shrouded crew, and the harness of guns under Neo's coat."""
 import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
@@ -67,71 +67,6 @@ def crate(x, y, z, w, h, d, m=OLIVE, lo=False):
         b.box(x, y + h * 0.8, z, w + 0.012, 0.02, d + 0.012, m.k(0.8))
         b.box(x, y + h * 0.6, z + d / 2 + 0.005, 0.05, 0.06, 0.012, FRAME2)
 
-
-# ------------------------------------------------------------------ one 2.4 m bay of shelving, front toward +Z
-RW, RH, RD = 2.4, 2.5, 0.55
-SHELVES = [0.12, 0.72, 1.3, 1.88, 2.46]
-
-
-def rack(seed, lo):
-    R = random.Random(seed)
-    for sx in (-1, 1):
-        for sz in (-1, 1): b.blk(sx * (RW / 2 - 0.03), 0, sz * (RD / 2 - 0.02), 0.05, RH, 0.04, FRAME, skip='yY')
-        if not lo:
-            for y in (0.4, 1.6): b.beam((sx * (RW / 2 - 0.03), y - 0.25, -RD / 2 + 0.03), (sx * (RW / 2 - 0.03), y + 0.25, RD / 2 - 0.03), 0.015, 0.015, FRAME2)
-    for i, y in enumerate(SHELVES):
-        if i == 2 and seed != 1: continue
-        b.box(0, y, 0, RW - 0.02, 0.03, RD, FRAME)
-        if not lo: b.box(0, y - 0.03, RD / 2, RW - 0.02, 0.05, 0.015, FRAME2)
-    b.box(0, 0.06, 0, RW - 0.1, 0.12, RD - 0.1, FRAME2, skip='yY')
-    kinds = ['rifle', 'ak', 'shotgun', 'smg', 'sniper', 'lmg', 'uzi']
-    for i, y in enumerate(SHELVES[:4]):
-        y += 0.015; mode = (i + seed) % 4
-        if i == 1 and seed != 1:
-            # long guns standing on their butts across two bays
-            k = 'rifle' if seed == 0 else 'shotgun'
-            for j in range(11):
-                with b.at(-1.0 + j * 0.2, y + 0.45, 0.0, ry=1.1, rz=PI / 2 - 0.06): gun(k, lo)
-            b.box(0, y + 0.75, -0.08, RW - 0.1, 0.04, 0.04, FRAME2)
-            continue
-        if i == 2 and seed != 1: continue
-        if mode == 0 or i == 0 and seed % 2:
-            x = -RW / 2 + 0.12
-            while x < RW / 2 - 0.5:
-                w = R.uniform(0.3, 0.55); h = R.uniform(0.2, 0.32)
-                crate(x + w / 2, y, 0.02, w, h, 0.36, R.choice([OLIVE, OLIVE, BLACK, GUN2]), lo)
-                if R.random() < 0.4: crate(x + w / 2, y + h, 0.0, w * 0.8, 0.14, 0.3, BLACK, lo)
-                x += w + 0.06
-        elif mode == 1:
-            k = R.choice(['smg', 'uzi', 'pistol'])
-            n = 8 if k != 'pistol' else 9
-            for j in range(n):
-                with b.at(-RW / 2 + 0.22 + j * (RW - 0.44) / (n - 1), y + (0.3 if k != 'pistol' else 0.2 + (j % 2) * 0.2), 0.0, rz=PI / 2 if k != 'pistol' else 0.3, sc=0.8 if k == 'smg' else 1.3): gun(k, lo)
-        else:
-            for j in range(2):
-                k = R.choice(kinds[:6]); s = 0.85 if k in ('sniper', 'lmg') else 1
-                cx = -0.58 + j * 1.16
-                for row in ((0,) if lo else (0, 1)):
-                    with b.at(cx + row * 0.08, y + 0.24 + row * 0.12, 0.12 - row * 0.24, ry=0 if R.random() < 0.7 else PI, sc=s): gun(k, lo)
-                    if not lo and not row:
-                        for o in (-0.25, 0.25): b.blk(cx + o, y, 0.12, 0.02, 0.22, 0.03, FRAME2)
-    for j in range(3):
-        if R.random() < 0.6: crate(-0.8 + j * 0.8, SHELVES[4] + 0.015, 0, 0.6, 0.22, 0.4, R.choice([OLIVE, BLACK]), lo)
-
-
-for i in range(3):
-    b.part(f'rack{i}', solo=1); rack(i, False)
-b.part('racklo', solo=1, noao=1)
-R = random.Random(4)
-for sx in (-1, 1): b.blk(sx * (RW / 2 - 0.03), 0, 0, 0.05, RH, RD, FRAME, skip='yY')
-for y in SHELVES:
-    b.box(0, y, 0, RW - 0.02, 0.04, RD, FRAME)
-    if y > 2: break
-    for j in range(3):
-        x = -0.8 + j * 0.8
-        if R.random() < 0.4: b.blk(x, y + 0.02, 0, 0.6, 0.3, 0.36, R.choice([OLIVE, BLACK]))
-        else:
-            b.box(x, y + 0.3, 0.05, 0.72, 0.09, 0.06, GUN); b.box(x - 0.25, y + 0.24, 0.05, 0.2, 0.12, 0.05, GUN); b.box(x + 0.05, y + 0.18, 0.05, 0.07, 0.18, 0.04, GUN)
 
 # ------------------------------------------------------------------ display stand, front toward +Z; the weapon hangs at y 1.35
 b.part('stand', solo=1)

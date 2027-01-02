@@ -21,6 +21,10 @@ export const TUNE = {
   lensNearK: 0.2,                // someone this close to the authored plane (as a fraction) holds it
   lensFollowK: 8,
 
+  // coverage (coverage.js)
+  coverAngleRad: 0.42, coverLead: 0.34, coverPushK: 0.07, coverAperture: 0.8, coverTallK: 1.7,
+  coverLockM: 0.45, coverLockK: 2.5,   // how far and how fast the drawn camera follows the real eyes
+
   // touch
   swipePx: 28, dragStickPx: 60, touchDragGain: 1.3, touchEase: 1.25,
   gunTouchSnapPx: 64, gunTouchSeekK: 5, gunTouchDragGain: 1.2, gunTouchTapSec: 0.7, gunTouchHitMul: 1.35, gunTouchEdge: 0.16,

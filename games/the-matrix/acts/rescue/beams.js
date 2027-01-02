@@ -14,9 +14,9 @@ const hut = [F.hut.x, 2.0, F.hut.z - F.hut.sz / 2 - 2.6], door = (AIR.plant.z0 +
 // need far more density than broad ones. Beams also thin out within 3 m of the lens.
 export const BEAMS = {
   'gov-office': {
-    bay: { type: 'blinds', pos: bay, target: along(bay, day, 7), size: [4.8, 2.4], slats: 1, open: 1, panes: 5, color: '#dcecf0', intensity: 1.1, density: 0.16, soft: 0.5, falloff: 1.3, noise: 0.6, when: 'day' },
+    bay: { type: 'blinds', pos: bay, target: along(bay, day, 7), size: [4.8, 2.4], slats: 1, open: 1, panes: 5, color: '#dcecf0', intensity: 0.8, density: 0.12, soft: 0.5, falloff: 1.3, noise: 0.6, when: 'day' },
     hall: { type: 'shaft', pos: hall, target: [6.6, 0.2, -1.5], size: [2.2, 2.2], color: '#dcecf0', intensity: 1.4, density: 0.2, soft: 0.6, when: 'day', tier: 2 },
-    top: { type: 'cone', pos: [0.2, 3.25, 0.3], target: [0, 0, -0.2], r0: 0.2, radius: 1.2, color: '#e8f4f0', intensity: 1.0, density: 0.9, soft: 0.8, falloff: 0.6, aniso: 0.3, when: 'mood', tier: 2 },
+    top: { type: 'cone', pos: [0.2, 3.25, 0.1], target: [0, 0, -0.3], r0: 0.2, radius: 1.0, color: '#d8ecec', intensity: 0.6, density: 0.6, soft: 0.8, falloff: 0.6, aniso: 0.3, when: 'mood', tier: 2 },
   },
   // The same room inside gov-air, where the sprinklers fill the air.
   'air-office': {
