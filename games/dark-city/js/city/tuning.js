@@ -50,6 +50,7 @@ export const TUNE = {
   dustMaxPerS: 14,
   dustRangeM: 140,
   ownDust: 220,
+  fxDustK: 4, // scale handed to fx.burst('dust')
 
   // light
   windowK: 1.7,
@@ -68,6 +69,9 @@ export const TUNE = {
   maxLamps: [0, 8, 14, 24, 32],
   poolK: 0.5, // light one lamp leaves in the ground map
   glintK: 6,
+  headK: 120,
+  cabinK: 1.2, // faint fill inside a car so that faces read
+  ferryK: 500,
   mapK: 1,
 
   // skyline

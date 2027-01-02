@@ -2,6 +2,25 @@
 const H = { tenement: 24, deco: 70, gothic: 60, victorian: 20, warehouse: 24, hotel: 44, office: 44, brownstone: 15, mansion: 14, theatre: 20, industrial: 18, spire: 60, chimney: 40 };
 const Wd = { brownstone: 14, spire: 12, chimney: 7, mansion: 24 };
 export default {
+  async models({ R, C, City, P, look }) {
+    const props = P.has('props'), list = (P.get('only') || (props ? C.STREET_PROPS : C.VEHICLES).join(',')).split(',');
+    const city = new City({ buildings: [] });
+    const view = await C.createCityView(R, city, { skyline: false, traffic: false, streets: { roads: [], blocks: [] } });
+    if (look === 'day') view.set({ daylight: 1 });
+    const objs = []; let x = 0;
+    for (const k of list) {
+      const [kind, variant] = k.split(':');
+      const o = await (props ? C.streetProp : C.vehicle)(R, kind, { variant: variant !== undefined ? (isNaN(+variant) ? variant : +variant) : 0, beam: P.has('beam'), lod: P.has('lo') ? 1 : 0 });
+      const b = new R.THREE.Box3().setFromObject(o), s = b.getSize(new R.THREE.Vector3());
+      x += Math.max(s.x, s.z) / 2 + 2; o.position.x = x; x += Math.max(s.x, s.z) / 2 + 2; R.world.add(o); objs.push({ o, s, c: b.getCenter(new R.THREE.Vector3()) });
+      const r = Math.max(s.x, s.y, s.z);
+      if (look !== 'day') R.light({ pos: [o.position.x + r * 0.8, r * 1.1 + 1, r * 0.9], intensity: 3 * r * r + 4, range: r * 5 + 6, color: 0xffd8a8 });
+      if (look !== 'day') R.light({ pos: [o.position.x - r, r * 0.8 + 1, -r * 0.6], intensity: 1.5 * r * r + 2, range: r * 5 + 6, color: 0x90b0c8 });
+    }
+    const show = (i, a = 0.7, e = 0.35, st, k = 1) => { const { o, s, c } = objs[i], r = (Math.max(s.x, s.y, s.z) * 1.05 + 0.4) * k; if (st) o.userData.set?.(st);
+      cam([o.position.x + Math.sin(a) * r, c.y + e * r, Math.cos(a) * r], [o.position.x + c.x, c.y, c.z]); return step(1); };
+    return { city, view, objs, show, tick: dt => objs.forEach(q => q.o.userData.update?.(dt, q.st || {})), cam: [5, 3, 8], at: [4, 1, 0] };
+  },
   async grid({ R, C, City, look, P }) {
     const city = new City({ seed: +(P.get('seed') || 3), grid: { cols: 6, rows: 6, high: 70 } });
     const view = await C.createCityView(R, city, {});

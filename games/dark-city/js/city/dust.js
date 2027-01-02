@@ -66,8 +66,19 @@ export class Dust {
   burst(kind, pos, dir = [0, 1, 0], scale = 1) {
     const r = this.r;
     if (this.useFx) {
-      const name = { dust: 'dust', rise: 'riseDust', grit: 'debris', sparks: 'sparks', crumble: 'crumble', impact: 'impact' }[kind] || 'dust';
-      try { this.fx.burst(name, { pos, dir, normal: dir, scale }); } catch (e) { console.warn('city: fx.burst failed', e); this.useFx = false; }
+      // fx sizes its bursts for hand-held events; buildings need them several times larger and far fewer loose bodies
+      const K = TUNE.fxDustK * scale;
+      try {
+        if (kind === 'rise') this.fx.burst('riseDust', { pos, size: [3 * scale, 1, 1.5 * scale], scale: 1 });
+        else if (kind === 'impact') this.fx.burst('riseDust', { pos, size: [5 * scale, 1, 2 * scale], scale: 1.4 });
+        else if (kind === 'sparks') this.fx.burst('sparks', { pos, dir, normal: dir, scale: 2.5 * scale });
+        else if (kind === 'crumble') this.fx.burst('crumble', { pos, normal: dir, scale: 2 * scale, kind: 'brick' });
+        else if (kind === 'grit') {
+          if (this.fx.burst('grit', { pos, normal: dir, scale: 2 * scale }) === false) this.fx.burst('dust', { pos, dir, normal: dir, scale: K * 0.5 });
+          else this.fx.burst('dust', { pos, dir: [dir[0], -0.6, dir[2]], normal: dir, scale: K * 0.45 });
+          if (r() < 0.12) this.fx.debris?.({ pos, count: 2, kind: 'brick', size: 0.16, vel: [dir[0] * 1.2, 0, dir[2] * 1.2], spread: 0.8 });
+        } else this.fx.burst('dust', { pos, dir, normal: dir, scale: K });
+      } catch (e) { console.warn('city: fx.burst failed', e); this.useFx = false; }
       return;
     }
     const j = (k = 1) => (r() - 0.5) * 2 * k;
@@ -79,8 +90,11 @@ export class Dust {
   }
   // A random point on the outside of a building at height y above its base.
   onWall(it, y, out = 0.3) {
-    const b = it.b, r = this.r; let f = r.int(0, 3); for (let i = 0; i < 4 && !it.exposed[f]; i++) f = (f + 1) % 4;
-    const [nx, nz] = FACES[f], u = r() - 0.5;
+    const r = this.r; let f = r.int(0, 3); for (let i = 0; i < 4 && !it.exposed[f]; i++) f = (f + 1) % 4;
+    return this.onFace(it, f, r() - 0.5, y, out);
+  }
+  onFace(it, f, u, y, out = 0.3) {
+    const b = it.b, [nx, nz] = FACES[f];
     const lx = nx ? nx * (b.w / 2 + out) : u * b.w, lz = nz ? nz * (b.d / 2 + out) : u * b.d;
     const [x, z] = toWorld(b, lx, lz), [dx, dz] = toWorld({ x: 0, z: 0, yaw: b.yaw }, nx, nz);
     return { pos: [x, (b.y || 0) + y, z], dir: [dx, 0.2, dz] };
@@ -94,22 +108,28 @@ export class Dust {
       const it = e.it, b = it.b;
       if (e.type === 'gone') { this.quiet(it); continue; }
       if (!TUNE.on.dust || it.dist > range) continue;
-      if (e.type === 'start' && this.useFx && this.emitters.size < 6 && !this.emitters.has(it)) {
-        try { const h = this.fx.emit('dustFall', { pos: [b.x, b.y + Math.min(b.h, 30), b.z], size: [b.w, 2, b.d], rate: 0.6 }); if (h) this.emitters.set(it, h); } catch {}
+      if (e.type === 'start' && this.useFx && this.emitters.size < 6 && !this.emitters.has(it) && b.h > 4) {
+        // sift from the eave of the face nearest the eye
+        const c = bld.camPos || { x: 0, z: 0 }; let best = null;
+        for (let f = 0; f < 4; f++) { if (!it.exposed[f]) continue; const w = this.onFace(it, f, 0, Math.min(b.h, 24), 0.6), d = Math.hypot(w.pos[0] - c.x, w.pos[2] - c.z); if (!best || d < best.d) best = { ...w, d, f }; }
+        if (best) try {
+          const along = Math.abs(best.dir[0]) > Math.abs(best.dir[2]), len = Math.min(14, FACES[best.f][0] ? b.d : b.w);
+          const h = this.fx.emit('dustFall', { pos: best.pos, size: along ? [0.8, 1, len] : [len, 1, 0.8], rate: 1.5, warm: false }); if (h) { h.face = best.f; this.emitters.set(it, h); }
+        } catch {}
       }
       if (e.type === 'stop') {
         this.quiet(it);
-        if (Math.abs(it.m.travel) > 2) for (let i = 0; i < 4; i++) if (this.spend()) { const w = this.onWall(it, 0.3); this.burst(it.m.travel < -2 ? 'impact' : 'dust', w.pos, w.dir, 1.3); }
+        if (Math.abs(it.m.travel) > 2) for (let i = 0; i < (this.useFx ? 2 : 4); i++) if (this.spend()) { const w = this.onWall(it, 0.3); this.burst(it.m.travel < -2 ? 'impact' : 'dust', w.pos, w.dir, 1.3); }
       }
     }
     bld.events.length = 0;
     if (TUNE.on.dust && dt > 0) for (const it of bld.list) {
       const m = it.m, b = it.b; if (!(m.active || it.auto) || it.dist > range || b.h < 0.5) continue;
-      const e = this.emitters.get(it); if (e) e.set?.({ pos: [b.x, b.y + Math.min(b.h, 30), b.z] });
+      const e = this.emitters.get(it); if (e) e.set?.({ pos: this.onFace(it, e.face, 0, Math.min(b.h, 24), 0.6).pos });
       const k = Math.max(m.energy, it.auto ? 0.5 : 0);
       it.dust -= dt * (0.4 + k);
       if (it.dust <= 0 && k > 0.08) {
-        it.dust = TUNE.dustEveryS * (0.6 + this.r() * 0.8) * (1 + it.dist / 60);
+        it.dust = TUNE.dustEveryS * (this.useFx ? 1.6 : 1) * (0.6 + this.r() * 0.8) * (1 + it.dist / 60);
         if (this.spend()) {
           const sc = clamp((b.w + b.d) / 30, 0.7, 1.8), pick = this.r();
           if (Math.abs(b.morph || 0) > 0.01 && b.morph < 0.99 || it.auto) { const w = this.onWall(it, this.r() * b.h); this.burst(pick < 0.5 ? 'grit' : 'dust', w.pos, w.dir, sc); }
@@ -121,9 +141,9 @@ export class Dust {
       if (it.contact) {
         it.gt = (it.gt || 0) - dt;
         if (it.gt <= 0 && this.spend()) {
-          it.gt = TUNE.grindEveryS; const c = it.contact, y = c.lo + (c.hi - c.lo) * this.r() * (this.r() < 0.5 ? 0.3 : 1), l = Math.hypot(c.nx, c.nz) || 1;
+          it.gt = TUNE.grindEveryS * (this.useFx ? 2.5 : 1); const c = it.contact, y = c.lo + (c.hi - c.lo) * this.r() * (this.r() < 0.5 ? 0.3 : 1), l = Math.hypot(c.nx, c.nz) || 1;
           const pos = [c.x, y, c.z], dir = [-c.nz / l, 0.3, c.nx / l];
-          const q = this.r(); this.burst(q < 0.45 ? 'sparks' : q < 0.8 ? 'crumble' : 'dust', pos, dir, 1.2);
+          const q = this.r(); this.burst(q < 0.45 ? 'sparks' : q < (this.useFx ? 0.6 : 0.8) ? 'crumble' : 'dust', pos, dir, 1.2);
           if (this.useFx && q > 0.9) try { this.fx.debris?.({ pos, count: 4, kind: 'brick', size: 0.25, vel: [dir[0] * 2, 1, dir[2] * 2], spread: 1.5 }); } catch {}
         }
       }
