@@ -79,4 +79,5 @@ Mono are subsets derived from IBM Plex Sans and IBM Plex Mono (IBM Corp.).
 SIL Open Font License 1.1. See fonts/OFL.txt.
 
 ENGINE
-three.js r170, MIT License.
+three.js r188, meshoptimizer 1.3 and three-mesh-bvh 0.10, MIT License.
+See js/vendor/LICENSE.txt.

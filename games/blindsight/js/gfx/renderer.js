@@ -5,6 +5,7 @@ import { Sky } from './sky.js';
 import { U, settings, setRelief } from './materials.js';
 import { cfg } from './assets.js';
 import { look } from './actors.js';
+import { hub, reg, setTier, guard } from './core/hub.js';
 
 export const QUALITY = {
   min: { name: 'Minimal', scale: 0.5, maxPx: 0.16e6, msaa: 0, bloom: 0, ao: 0, rays: 0, flare: 0, blur: 0, dof: 0, shadow: 0, fx: 0.3, detail: 0, grass: 0, density: 0.3, lights: 0, aniso: 1, fxaa: false, skyBake: 256, relief: 0 },
@@ -27,11 +28,14 @@ export function pickQuality(gl) {
 
 const tmp = new THREE.Vector3(), fwd = new THREE.Vector3();
 
+// The one place a renderer is made. Async so that another backend can take its place.
+export async function createRenderer(canvas, level) { return new Renderer(canvas, level); }
+
 export class Renderer {
   constructor(canvas, level) {
     this.canvas = canvas;
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
-    r.setPixelRatio(1); r.toneMapping = THREE.NoToneMapping; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.setPixelRatio(1); r.toneMapping = THREE.NoToneMapping; r.shadowMap.type = THREE.PCFShadowMap;
     this.gl = r.getContext();
     this.floatOK = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
     this.auto = pickQuality(this.gl);
@@ -45,7 +49,8 @@ export class Renderer {
     // the lamp on Siri's helmet
     this.torch = new THREE.SpotLight(0xfff0e0, 0, 40, 0.55, 0.7, 1.2); this.torch.visible = false; this.scene.add(this.torch, this.torch.target); this.torchK = 0; this.dim = 1;
     this.lights = []; this.pool = []; this.shafts = []; this.groundC = null;
-    this.dyn = 1; this.shadowR = 40; this.time = 0;
+    this.dyn = 1; this.shadowR = 40; this.time = 0; this.settleFrames = 0; this.backend = 'webgl2';
+    canvas.dataset.backend = this.backend; canvas.dataset.three = THREE.REVISION;
     this.setQuality(QUALITY[level] ? level : this.auto);
   }
 
@@ -64,7 +69,11 @@ export class Renderer {
     if (this.env) { this.applyLook(this.env); this.bakeSky(); }
     this.dyn = 1; this.reliefDyn = 1; this.w = 0; this.canvas.dataset.relief = U.uRelief.value.x;
     if (this.cssW) this.resize(this.cssW, this.cssH, this.dpr);
+    setTier(level); for (const s of reg.systems) if (s.setTier) guard('setTier', () => s.setTier(level, this));
   }
+  // Forget accumulated frames after a cut.
+  cut() { this.cuts = (this.cuts || 0) + 1; }
+  stats() { return { backend: this.backend, errors: hub.errors || 0 }; }
 
   resize(w, h, dpr = 1) {
     this.cssW = w; this.cssH = h; this.dpr = dpr;
@@ -145,6 +154,7 @@ export class Renderer {
     U.uVein.value.setRGB(...(o.vein || [1, 0.3, 0.2])); U.uGut.value.set(0, 1, o.veinK ?? 0.25, 0); U.uSonar.value.w = -100;
     this.sky.mesh.visible = !o.noSky;
     this.clear = new THREE.Color(o.noSky ? (o.fog ?? 0) : 0);
+    for (const s of reg.systems) if (s.look) guard('look', () => s.look(this, o, L));
   }
 
   // Static point lights are virtual; the nearest few get real lights.
@@ -163,8 +173,8 @@ export class Renderer {
     if (!P.rayRT) return;
     const v = P.vol, air = this.air || 0;
     v.uCamW.value.copy(cam.matrixWorld); v.uCamP.value.copy(cam.position);
-    const map = this.sun.shadow.map?.texture, sunOn = !inside && map && this.sun.intensity > 0.2 && air > 0;
-    v.tShadow.value = map || null; v.uShadowM.value.copy(this.sun.shadow.matrix); v.uL.value.copy(this.sunDir);
+    const map = this.sun.shadow.map?.depthTexture, sunOn = !inside && map && this.sun.intensity > 0.2 && air > 0;
+    v.tShadow.value = map || this.noShadow(); v.uShadowM.value.copy(this.sun.shadow.matrix); v.uL.value.copy(this.sunDir);
     v.uLC.value.copy(this.sun.color).multiplyScalar(this.sun.intensity);
     v.uAir.value.set(sunOn && this.dyn > 0.75 ? 0.003 * air : 0, this.shadowR * 2.2, focus.y, this.time);
     let on = !!sunOn;
@@ -185,6 +195,15 @@ export class Renderer {
       v.uSA.value[i].set(s.a.x, s.a.y, s.a.z, s.r); v.uSB.value[i].set(s.b.x, s.b.y, s.b.z, 0); v.uSC.value[i].set(s.c.r, s.c.g, s.c.b, s.k * (inside ? 2.4 : 1.6)); on = true;
     }
     P.volOn = on;
+  }
+  // An empty comparison map for when the sun casts no shadow.
+  noShadow() {
+    if (!this.blank) {
+      const t = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); t.compareFunction = THREE.LessEqualCompare; t.minFilter = t.magFilter = THREE.LinearFilter;
+      this.blank = new THREE.WebGLRenderTarget(1, 1, { depthTexture: t });
+      const was = this.r.getRenderTarget(); this.r.setRenderTarget(this.blank); this.r.clear(); this.r.setRenderTarget(was);
+    }
+    return this.blank.depthTexture;
   }
   flashLight(pos, color, intensity, range = 14, life = 0.12) {
     if (!this.pool.length) return;
@@ -240,6 +259,9 @@ export class Renderer {
     const vis = this.sky.mesh.visible && !this.env?.o.inside && this.sky.u.uSunK.value > 0 && this.sun.intensity > 0.3 && facing > 0 ? 1 - THREE.MathUtils.smoothstep(edge, 0.9, 1.5) : 0;
     g.uSun.value.set(tmp.x * 0.5 + 0.5, tmp.y * 0.5 + 0.5, vis, this.rayGain);
     g.uTime.value = this.time;
+    hub.time = this.time;
+    if (hub.errors) this.canvas.dataset.faults = hub.errors;
+    for (const s of reg.systems) if (s.beforeRender) guard('beforeRender', () => s.beforeRender(this, dt, focus));
     r.autoClear = true; r.setRenderTarget(this.post.scene); r.setClearColor(this.clear || 0, 1);
     r.render(this.scene, cam);
     this.feedPost(focus);
