@@ -45,6 +45,7 @@ function stranger(b, far) {
 // Hundreds of Strangers standing in ranks. list: [[x, y, z, yaw], ...]. Returns { bow(k), show(on) }.
 export function ranks(S, list, o = {}) {
   if (!T.on.crowd || !list.length) return { bow() {}, show() {}, u: { value: 0 } };
+  const own = S.c.cast?.ranks?.(list, { glow: o.glow ?? CYAN, k: o.k ?? 0.5, scene: S }); if (own) return own;
   const u = { uBow: { value: 0 }, uGlow: { value: new THREE.Color(o.glow ?? CYAN).multiplyScalar(o.k ?? 0.5) }, uSway: { value: T.crowdSwayRad * S.motion } };
   const base = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.1, vertexColors: true });
   const m = S.ext(base, 'crowd', {

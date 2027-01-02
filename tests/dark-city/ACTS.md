@@ -87,6 +87,7 @@ node tests/dark-city/bench/check.mjs                              # headless: ev
 - `{ touch: [who, spec] }` and the cast option `touch` describe how a body meets the world; `js/perform/README.md` defines `spec`. `act(who, name, { at, o })` aims an act at an actor, thing or point.
 - Figures receive `s.line` (what they say) and `s.heard` (what another says): `{ key, id, ch, text, mood, dir, fx, t, dur, voiced, over, inner, a, fig, next }`, plus `s.touch`, `s.actor`, `s.game`, `s.cine`, `s.subject`.
 - `R.beginSet` receives `opts`, `chapter` and `scene`. `js/bake/` supplies light traced ahead of time through `R.baker`.
+- `js/crowd/` may supply crowds in numbers: `k.crowd` goes through it, and `cast.ranks(list, o)` draws assembled Strangers. See `js/crowd/index.js`.
 - `A.advance(secs)` steps without drawing and `A.settle()` lets exposure and accumulation converge (`R.settleFrames`).
 - `js/view/lens.js` frames by shot size and lens on the figure's real eyes: `cam(single('emma', 'cu', { ang: 0.5, x: -0.3, mm: 85, push: 0.1 }))`, `over('john', 'emma', 'mcu')`, `pair(a, b, 'ms')`, `planted(pos, who, { size })`. Sizes `ecu cu mcu ms mls fs ws`. `rig.eyes(actor)` gives the real eye position and `rig.comfort` the player's settings.
 - Loose single shots in staged conversations are drawn in automatically (`Closer` in `lens.js`), also for riders in boats and wheelchairs and, more loosely, for people holding something. Put `keep: true` on a shot or `keepFrames: true` on a scene to hold your own framing; shots from `lens.js` are always kept.

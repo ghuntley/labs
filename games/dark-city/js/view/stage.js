@@ -98,7 +98,7 @@ export class Stage {
     const warm = R.q.level && this.fx.preload ? [...effectsIn(g.scene.beats)].filter(n => !(this.warmed ||= new Set()).has(n)) : [];
     if (warm.length) { warm.forEach(n => this.warmed.add(n)); await safe(this.fx.preload(warm), 'fx'); }
     const info = { id: g.setId, set: g.setId, opts: g.scene.opts || {}, chapter: g.chapter?.id, scene: g.scene.id, look: g.look, game: g, models };
-    await Promise.all([...vis, safe(this.perform?.load?.(info), 'perform'), safe(this.baker?.load?.(info), 'bake'), safe(this.fx.load?.(info), 'fx'), safe(R.preload?.(mats), 'materials'), safe(this.props.preload?.(pids), 'props'), safe(this.cast.preload?.(models), 'cast'), k.def.load && safe(Promise.resolve().then(() => k.def.load(R, g)), 'set')]);
+    await Promise.all([...vis, safe(this.perform?.load?.(info), 'perform'), safe(this.baker?.load?.(info), 'bake'), safe(this.cast.crowds?.load?.(info), 'crowd'), safe(this.fx.load?.(info), 'fx'), safe(R.preload?.(mats), 'materials'), safe(this.props.preload?.(pids), 'props'), safe(this.cast.preload?.(models), 'cast'), k.def.load && safe(Promise.resolve().then(() => k.def.load(R, g)), 'set')]);
     if (token !== this.token) return;
     this.ctx = { THREE: this.THREE, R, root, fx: this.fx, props: this.props, cast: this.cast, perform: this.perform, city: g.city, game: g, kit: k, stage: this, vehicle: (kind, o) => vehicle(R, kind, o), streetProp: (kind, o) => streetProp(R, kind, o) };
     const jobs = [];
@@ -409,6 +409,7 @@ export class Stage {
     for (const [id, r] of this.figs) if (g.actors.get(id) !== r.a) { r.fig?.dispose(); r.old?.dispose(); this.figs.delete(id); }
     if (this.perform?.update) try { this.perform.update(dt, g, this); } catch (e) { this.fault('perform', e); }
     if (this.baker?.update) try { this.baker.update(dt, g, this); } catch (e) { this.fault('bake', e); }
+    if (this.cast.crowds?.update) try { this.cast.crowds.update(dt, g, this); } catch (e) { this.fault('crowd', e); }
     this.cityView?.update(dt, cam);
     this.props.update?.(dt);
     for (const h of this.hooks) h.update?.(dt, this.time);
