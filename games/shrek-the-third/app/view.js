@@ -94,7 +94,7 @@ export async function createView(canvas, o = {}) {
       case 'propAdd': { const old = V.props.get(e.prop.id); if (old) { old.obj.removeFromParent(); V.props.delete(e.prop.id); } track(addProp(e.prop)); break; }
       case 'view': { const r = e.fn(V, g); if (typeof r === 'function') V.hooks.push(r); else if (r?.then) track(r.then(f => { if (typeof f === 'function') V.hooks.push(f); })); break; }
       case 'call': V.set?.hooks?.[e.name]?.(e.args, V); break;
-      case 'beatReset': V.hooks = []; fx.clear(); V.play.clear(); break;
+      case 'beatReset': V.hooks = []; fx.clear(); V.play.clear(); A?.stopLoops?.(); break;
       case 'sfx': A?.sfx(e.name, e.o); break;
       case 'music': A?.music(e.id, e); break;
       case 'intensity': A?.intensity(e.level); break;

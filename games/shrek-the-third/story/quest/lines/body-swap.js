@@ -4,7 +4,7 @@ export default {
 
   'meditate.1': { who: "merlin", text: "I am a gentle bumblebee. Bzzz.", emo: "dreamy", int: 0.6, dir: "Serene meditative chant.", say: "I am a gentle bumblebee. Buzz." },
   'meditate.2': { who: "artie", text: "Mister Merlin, we need a spell to get us home.", emo: "urgent", int: 0.6, dir: "Earnest and hurried." },
-  'meditate.3': { who: "merlin", text: "No chance. My magic days are done. Fancy a cuddle?", emo: "weary", int: 0.6, dir: "Dismissive, then sweet." },
+  'meditate.3': { who: "merlin", text: "No chance. My magic days are done. Fancy a cup of tea?", emo: "weary", int: 0.6, dir: "Dismissive, then sweet." },
 
   'ask1.1': { who: "merlin", text: "Off you pop. I'm healing.", emo: "annoyed", int: 0.7, dir: "Grumpy and dismissive." },
 
@@ -14,13 +14,13 @@ export default {
   'no1.1': { who: "artie", text: "Come on, I believe in you!", emo: "determined", int: 0.6, dir: "Earnest pep talk." },
   'no1.2': { who: "merlin", text: "I said no!", emo: "annoyed", int: 0.8, dir: "Snapping." },
 
-  'ask2.1': { who: "merlin", text: "Please stop leaking on my robe.", emo: "nervous", int: 0.6, dir: "Squirming." },
+  'ask2.1': { who: "merlin", text: "Please stop dripping on my rug.", emo: "nervous", int: 0.6, dir: "Squirming." },
 
   'yes2.1': { who: "artie", text: "Why won't you help them? Why?", emo: "crying", int: 1, dir: "Wailing melodramatically." },
   'yes2.2': { who: "shrek", text: "Show some mercy, grandad.", emo: "pleading", int: 0.6, dir: "Playing along." },
 
-  'no2.1': { who: "artie", text: "I'll pay you in exposure.", emo: "smug", int: 0.5, dir: "Cheeky offer." },
-  'no2.2': { who: "merlin", text: "I have plenty of exposure.", emo: "bored", int: 0.5, dir: "Dry and deadpan." },
+  'no2.1': { who: "artie", text: "I'll name a sandwich after you.", emo: "smug", int: 0.5, dir: "Cheeky offer." },
+  'no2.2': { who: "merlin", text: "I don't even eat bread.", emo: "bored", int: 0.5, dir: "Dry and deadpan." },
 
   'cave.1': { who: "merlin", text: "All right! My spellbook's somewhere in the cave.", emo: "weary", int: 0.6, dir: "Caving in." },
   'cave.2': { who: "artie", text: "Too easy.", emo: "smug", int: 0.7, dir: "Instantly cheerful." },

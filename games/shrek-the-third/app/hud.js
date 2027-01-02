@@ -62,7 +62,7 @@ export class Hud {
     this.set('ban', u.banner, b => { $('banner').classList.toggle('on', !!b); $('banner').hidden = !b; if (b) { $('btitle').textContent = b.title; $('bsub').textContent = b.sub || ''; } this.dirty = true; });
     this.text('toast', u.toast?.text || '');
     this.text('hint', this.prefs.hints || !g.free ? this.fmt(u.hint || h?.hint || '') : '');
-    this.text('caption', this.prefs.captions ? u.caption || x.caption || '' : '');
+    this.text('caption', (this.prefs.captions && u.caption) || x.caption || '');
     let cur = u.sub && (this.prefs.subs || !x.voiced) ? u.sub : null;
     if (cur) { if (cur !== this.lastSub) { this.lastSub = cur; this.subT = 0; this.subMin = Math.max(T.subMinSec, cur.text.length / T.subReadCps); } this.subT += dt; }
     else if (this.lastSub && !this.instant && !g.skipping && g.state === 'play' && !u.choices && (this.subT += dt) < this.subMin + T.subLingerSec) cur = this.lastSub; else this.lastSub = null;
