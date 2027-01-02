@@ -274,7 +274,7 @@ def skin(A, spec):
         if spec.get('hairy', 0) < 0: odd = odd * 0
         core = (sstep(.05, .04, ax) * sstep(.03, .022, y) * sstep(A.my - .03, A.my - .015, y))
         core = np.maximum(core, np.clip(brow_mask(A, {'bw': 2.2, 'bl': 1.2}) * 3, 0, 1))
-        if spec.get('bearded'): core = np.maximum(core, sstep(-.03, -.045, y) * sstep(-.07, -.05, z))
+        if spec.get('bearded'): core = np.maximum(core, sstep(-.03, -.045, y) * sstep(-.07, -.05, z) * sstep(-.14, -.125, y))
         odd = ndimage.maximum_filter(odd * (1 - core), int(13 * px))
         trust = trust * (1 - blur(odd, 6 * px))
     else:
@@ -396,9 +396,10 @@ def skin(A, spec):
     # ---- beard
     st_ = spec.get('stubble', 0); beard = spec.get('beard'); tash = spec.get('tash')
     if st_ or beard or tash:
-        top = np.interp(ax, [0, .02, .035, .05, .062, .075], [A.ny - .012, A.ny - .014, -.05, -.04, -.02, -.005])
-        bm2 = sstep(top + .008, top - .014, y + n1 * .003) * sstep(-.15, -.125, y + n1 * .004) * sstep(-.08, -.06, z) * (1 - np.clip(A.lips * 2.5, 0, 1)) * (1 - A.ears)
-        bm2 *= 1 - .6 * blob(A, .045, -.045, .015) * 0
+        # from the lip along a low cheek line up to the sideburn, and from the jaw a little way under it
+        top = np.interp(ax, [0, .02, .032, .045, .056, .064, .075], [A.ny - .012, A.ny - .015, -.064, -.062, -.05, -.025, -.005])
+        jaw = np.interp(z, [-.08, -.06, -.045, -.03, -.01, .02], [-.075, -.095, -.11, -.122, -.132, -.14])
+        bm2 = sstep(top + .01, top - .014, y + n1 * .002) * sstep(jaw - .012, jaw + .008, y + n1 * .002) * sstep(-.075, -.058, z) * (1 - np.clip(A.lips * 2.5, 0, 1)) * (1 - A.ears)
         dots = noise(S, .5, seed + 7) * .6
         bc = hexc(spec.get('beardc', spec.get('hairc', '#2a201a')))
         if st_:

@@ -38,7 +38,7 @@ export const MOODS = {
   defiant: M({ browDown: 0.55, press: 0.5, wide: 0.2, frown: 0.2, nod: -0.1 }),
   irritated: M({ browDown: 0.55, squint: 0.3, press: 0.4, sneerL: 0.25, frown: 0.2 }),
   angry: M({ browDown: 1, squint: 0.35, sneer: 0.45, frown: 0.5, stretch: 0.3, wide: 0.2, nod: 0.08 }),
-  furious: M({ browDown: 1, wide: 0.5, sneer: 0.9, stretch: 0.8, aa: 0.4, squint: 0.2, nod: 0.1 }),
+  furious: M({ browDown: 1, wide: 0.5, sneer: 0.7, stretch: 0.55, frown: 0.4, aa: 0.35, squint: 0.2, nod: 0.1 }),
   contempt: M({ sneerL: 0.7, smileL: 0.2, frown: 0.3, blink: 0.25, browDown: 0.25, nod: -0.1, turn: 0.1 }),
   bitter: M({ frown: 0.6, sneerL: 0.4, browDown: 0.4, press: 0.4, squint: 0.3 }),
   anxious: M({ browIn: 0.7, wide: 0.3, press: 0.3, stretch: 0.2, gaze: 0.3 }),

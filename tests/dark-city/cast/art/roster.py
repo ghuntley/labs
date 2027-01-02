@@ -93,7 +93,7 @@ alien('stranger2', 'Medical_Male_03', 'Male_Adult_13', 'head-round=.5 head-fat=.
 alien('stranger3', 'Male_Adult_02', 'Police_Male_06', 'head-diamond=.6 chin-height=.5 nose-hump=.5 head-scale-vert=.3', res=LOW, age=.4)
 
 # ---- the people of the city
-man('walenski', 'Police_Male_07', 'Male_Adult_13', '3a2c22', 11, .35, MID, shape='cheek-volume=-.5 nose-hump=.4 nose-volume=.3 eye-bag=.8 chin-width=.2', stubble=.9, beard=.35, bags=.8, ruddy=.5, bearded=1, eye=dict(iris='#3e5468', red=.6))
+man('walenski', 'Police_Male_07', 'Male_Adult_13', '3a2c22', 11, .35, MID, shape='cheek-volume=-.5 nose-hump=.4 nose-volume=.3 eye-bag=.8 chin-width=.2', stubble=.8, beard=.25, bags=.7, ruddy=.35, eye=dict(iris='#3e5468', red=.6))
 woman('kate', 'Female_Adult_15', 'Female_Adult_09', '4a3222', 12, .4, MID, lipstick='#8a4a44', lk=.4, liner=.2, bags=.5, shape='cheek-volume=-.2 nose-scale-vert=.2')
 KARL = 'head-round=.7 head-fat=.8 cheek-volume=.6 nose-volume=.6 nose-point-width=.6 chin-width=.4 neck-double=.6 ear-scale=.3'
 man('karl', 'Male_Adult_05', 'Business_Male_07', 'b8b4ac', 13, 1., MID, macro=dict(old=.85, weight=.7), shape=KARL + ' head-age=.6 eye-bag=.8', age=1.2, bags=.6, recede=1.2, baldtop=.6, scalp=.8,
