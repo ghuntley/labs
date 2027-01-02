@@ -95,7 +95,7 @@ def bistro(g):
     """The galley's standing table, top at 0.79 m."""
     g.lathe(GRAPH, 0, -0.05, 0, [(0.28, 0), (0.28, 0.07), (0.08, 0.12), (0.045, 0.2)], 24); g.cyl(ALU, 0, 0.1, 0, 0.04, 0.62, n=14)
     g.lathe(GRAPH, 0, 0.66, 0, [(0.04, 0), (0.3, 0.08), (0.5, 0.09)], 32)
-    g.lathe(BONE, 0, 0.745, 0, [(0.3, 0), (0.53, 0.005), (0.55, 0.02), (0.55, 0.035), (0.54, 0.045), (0, 0.045)], 48)
+    g.lathe(comp('#6e6256', 0.6, 0.3), 0, 0.745, 0, [(0.3, 0), (0.53, 0.005), (0.55, 0.02), (0.55, 0.035), (0.54, 0.045), (0, 0.045)], 48)
     g.torus(ALU, 0, 0.772, 0, 0.551, 0.006, 48, 4)
     g.put('mug', 0.15, 0.79, -0.12); g.put('bulb0', -0.1, 0.79, -0.2); g.put('bulb1', -0.02, 0.79, -0.27); g.put('brick0', 0.22, 0.79, 0.12, ry=0.5)
 
@@ -106,13 +106,13 @@ def galley(g):
     """Food bricks, squeezebulbs and coffee from a wall of dispensers. 2.7 m wide."""
     W, D = 2.7, 0.72
     g.box(GRAPH, -W / 2, -0.5, -D / 2, W / 2, 0.1, D / 2 - 0.08, bev=0.01)
-    g.box(BONE2, -W / 2, 0.1, -D / 2, W / 2, 0.9, D / 2 - 0.03, bev=0.015)
+    g.box(paint('#8a4a2c'), -W / 2, 0.1, -D / 2, W / 2, 0.9, D / 2 - 0.03, bev=0.015)
     for i in range(4):
         x = -W / 2 + 0.34 + i * 0.675
         if i == 1:
             for j in range(3): plate(g, BONE, x, 0.24 + j * 0.25, D / 2 - 0.03, 0.64, 0.23, 0.025, c=0.02); g.cc(GRAPH, x, 0.31 + j * 0.25, D / 2, 0.24, 0.025, 0.02)
         else:
-            plate(g, BONE, x, 0.5, D / 2 - 0.03, 0.64, 0.74, 0.025, c=0.04); g.cc(GRAPH, x + 0.24, 0.62, D / 2, 0.025, 0.2, 0.02)
+            plate(g, paint('#a8603a') if i != 2 else BONE, x, 0.5, D / 2 - 0.03, 0.64, 0.74, 0.025, c=0.04); g.cc(GRAPH, x + 0.24, 0.62, D / 2, 0.025, 0.2, 0.02)
             if i == 3: vent(g, x - 0.05, 0.35, D / 2 - 0.005, 0.36, 0.24, BONE2)
     decal(g, 'p_h2o', -1.01, 0.7, D / 2 - 0.005, 0.22); decal(g, 't_galley', 0.34, 0.72, D / 2 - 0.005, 0.4, '#4a4a48', 0.8)
     # worktop
@@ -171,7 +171,7 @@ def biobench(g):
     for s in (-1, 1): g.box(ALU, s * W / 2 - 0.03, 0.92, -D / 2, s * W / 2 + 0.03, 2.15, -D / 2 + 0.08)
     g.box(WHITE, -W / 2, 1.62, -D / 2, -0.1, 1.65, -0.08, bev=0.008)
     g.box(WHITE, -W / 2 - 0.03, 2.1, -D / 2, W / 2 + 0.03, 2.2, 0.0, bev=0.02)
-    strip(g, (-1.15, 2.095, -0.1), (1.15, 2.095, -0.1), 'bio', 3.5, 0.05, 5, rng=6)
+    strip(g, (-1.15, 2.095, -0.1), (1.15, 2.095, -0.1), 'bio', 2.0, 0.05, 2.2, rng=6)
     # reagent bottles
     for i in range(9):
         x = -1.15 + i * 0.12; c = ('#c8d8d8', '#8a5a2a', '#d8d8d0', '#4a7a8a')[i % 4]; h = g.rng.uniform(0.12, 0.22)
@@ -271,7 +271,7 @@ def lockers(g):
     W, H, D = 2.0, 2.0, 0.55
     g.box(GRAPH, -W / 2, -0.7, -D / 2, W / 2, H, D / 2 - 0.03, bev=0.01)
     for i in range(4):
-        x = -0.75 + i * 0.5; m = (BONE2, BONE, BONE2, paint('#8d9488', w=0.5))[i]
+        x = -0.75 + i * 0.5; m = (paint('#b08a3c', w=0.5), BONE, paint('#5a7090', w=0.5), paint('#6f8a68', w=0.5))[i]
         plate(g, m, x, 1.02, D / 2 - 0.03, 0.47, 1.86, 0.03, c=0.03)
         vent(g, x, 1.7, D / 2, 0.3, 0.2, m, 5); g.cc(GRAPH, x + 0.16, 1.05, D / 2 + 0.005, 0.04, 0.18, 0.02)
         g.cc(led('#60e090' if i != 2 else '#f0a040', 2), x + 0.16, 1.2, D / 2 + 0.003, 0.02, 0.02, 0.008, bev=0)
@@ -315,7 +315,7 @@ def rack(g):
 
 
 # ------------------------------------------------------------------ crew tents
-def blister(g, R=1.45, H=1.85, gores=10, c='#b9b09c', c2='#8f8878', ch='tent', seed=0, n=60, m=14, door=True):
+def blister(g, R=1.45, H=1.85, gores=10, c='#c4a57a', c2='#a0602c', ch='tent', seed=0, n=60, m=14, door=True):
     """An inflated dome with gores swelling between seams."""
     a = np.linspace(0, TAU, n + 1); t = np.linspace(0, 1, m + 1); Aa, Tt = np.meshgrid(a, t)
     el = Tt * PI / 2; sw = np.abs(np.sin(Aa * gores / 2)) ** 0.7
@@ -349,7 +349,7 @@ def blister(g, R=1.45, H=1.85, gores=10, c='#b9b09c', c2='#8f8878', ch='tent', s
         g.strap(WEB, [d * R * 0.86 + (0, 1.0, 0), d * (R + 0.12) + (0, 0.1, 0)], 0.04, up=d)
         g.cc(ALU, *(d * (R + 0.12) + (0, 0.08, 0)), 0.08, 0.06, 0.08)
     hose(g, rubber('#6a6c6a'), [(R * 0.7, 0.5, -R * 0.7), (R * 0.95, 0.4, -R * 0.95), (R * 1.0, 0.1, -R * 1.3)], 0.07)
-family('tent', blister, aor=0.4); family('tent2', lambda g: blister(g, c='#8e979a', c2='#5f6a70', seed=4, gores=12), aor=0.4)
+family('tent', blister, aor=0.4); family('tent2', lambda g: blister(g, c='#8fa0a8', c2='#3f6a80', seed=4, gores=12), aor=0.4)
 family('tent3', lambda g: blister(g, c='#4a4446', c2='#2a2628', ch='red', seed=8), aor=0.4)
 family('tentfar', lambda g: blister(g, 1.3, 1.6, 8, '#a8a294', '#77736a', 'tent', 2, 32, 8), aor=0.4, lit='volume')
 

@@ -7,7 +7,7 @@ import { hub } from '../core/hub.js';
 import { LAYERS } from './layers.js';
 import { TUNE } from './tuning.js';
 
-export const CHANNELS = 20;
+export const CHANNELS = 24;
 export const SU = {
   tSA: { value: null }, tSB: { value: null }, tAtlas: { value: null }, tGrime: { value: null },
   uLay: { value: LAYERS.map(([d, m]) => new THREE.Vector2(d, m)) },

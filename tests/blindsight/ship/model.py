@@ -18,7 +18,7 @@ STD, EMIT, ATLAS, SOFT = 0, 1, 2, 3
 # Draw classes.
 OPAQUE, DECAL, GLASS, CUT, HIDE = 'o', 'd', 'g', 'c', 'h'
 # Light channels. A light and the lamp that shows it share a channel; each look sets every channel's colour and level.
-CH = ['fixed', 'key', 'key2', 'warm', 'bio', 'fab', 'hot', 'cryo', 'bridge', 'red', 'emerg', 'fail', 'screen', 'tent', 'guide', 'out', 'aux', 'nerve', 'holo', 'dome']
+CH = ['fixed', 'key', 'key2', 'warm', 'bio', 'fab', 'hot', 'cryo', 'bridge', 'red', 'emerg', 'fail', 'screen', 'tent', 'guide', 'out', 'aux', 'nerve', 'holo', 'dome', 'side']
 CHI = {c: i for i, c in enumerate(CH)}
 FIXED = 'fixed'
 

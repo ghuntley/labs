@@ -27,7 +27,7 @@ class Set(G):
         s.chan = {}; s.looks = {}; s.look = {}; s.data = {}; s.fx = []; s.extras = []; s.probes = []; s.bake = {}
         s.zparts = {}; s.props = 0; s.decals = 0; s.zones = []; s.sky = None
     def channel(s, name, c, k=1.0, **anim): s.chan[name] = dict(c=lc(c), k=k, anim=anim)
-    def zone(s, name, z0, z1, sees=None): s.zones.append(dict(name=name, z0=z0, z1=z1, **({'sees': sees} if sees else {})))
+    def region(s, name, z0, z1, sees=None): s.zones.append(dict(name=name, z0=z0, z1=z1, **({'sees': sees} if sees else {})))
     @contextlib.contextmanager
     def inz(s, name, ch=None):
         n0 = len(s.parts); old = s.zone, s.ch; s.zone, s.ch = name, ch
@@ -174,7 +174,7 @@ def export(S, name=None):
         for a in ('tag', 'only', 'moves'):
             if a in I: kw[a] = I[a]
         if 'min' in I: kw['detail'] = I['min']
-        if 'tint' in I: kw['tint'] = I['tint']
+        if 'tint' in I: kw['tint'] = r3(lin(I['tint']))
         if I.get('many') or g.meta.get('many'):
             many.setdefault((key, I['zone'], kw.get('detail', 0), I.get('tint')), []).append(I['M']); tris[0] += m.tris; continue
         add(m, key, M=I['M'], lit=I.get('lit') or g.meta.get('lit') or 'vertex', **kw)
@@ -206,7 +206,7 @@ def export(S, name=None):
         if 'share' not in e: e['lights'] = lights(ch)
         else: d.pop('chan')
         sc.variant(n, **e)
-    for f in glob.glob(f'{OUT}/{name}.*lit.bin') + glob.glob(f'{OUT}/{name}*_l?.webp'): os.remove(f)
+    for f in glob.glob(f'{OUT}/{name}.*lit.bin') + glob.glob(f'{OUT}/{name}*_l*.webp'): os.remove(f)
     path = sc.save(f'ship/{name}.bin')
     log(f'{name}: {len(sc.meshes)} meshes, {len(sc.d["pieces"])} pieces, {sum(m.tris for m in sc.meshes.values())} unique / {tris[0]} placed tris, '
         f'{sum(len(m.pos) for m in sc.meshes.values())} verts, {len(sc.d["lights"])} lights ({time.time() - t0:.0f}s)')
@@ -215,3 +215,40 @@ def export(S, name=None):
 
 def bake(path, q='draft', *args):
     subprocess.run([sys.executable, os.path.join(HERE, '../light/bake.py'), path, '-q', q, *args], check=True)
+
+
+def clusters(P, N, cell):
+    ax = np.abs(N).argmax(1); face = ax * 2 + (N[np.arange(len(N)), ax] > 0)
+    _, inv = np.unique(np.c_[np.floor(P / cell + 0.5).astype(np.int64), face], axis=0, return_inverse=True)
+    return inv.ravel()
+
+
+def compact(path):
+    """Vertex light varies slowly over a mesh, so keep one sample per small cluster of vertices."""
+    sys.path.insert(0, os.path.join(HERE, '../light'))
+    import bake as BK
+    from pack import Pack
+    S, extra = BK.load_set(path); modes = S.d['lit']['modes']
+    maps = {}
+    for i, p in enumerate(S.d['pieces']):
+        if modes[i] != 'v' or p['mesh'] in maps: continue
+        m = S.meshes[p['mesh']]; ext = float(np.ptp(m.pos, 0).max())
+        c = clusters(m.pos, m.a['nrm'], float(np.clip(ext / 10, 0.08, 0.3)))
+        if c.max() > 65000: c = clusters(m.pos, m.a['nrm'], 0.6)
+        maps[p['mesh']] = c; m.a['bsv'] = c.astype(np.uint16)[:, None]
+    root = os.path.dirname(os.path.dirname(path))
+    for f in sorted(set(S.d['baked'].values())):
+        fp = os.path.join(root, f); head, v = bsgeo.load(fp)
+        if 'vertex' not in head: continue
+        n, w = head['vertex']['n'], head['vertex']['w']
+        vl = (np.cumsum(v['vl'].reshape(w, n).astype(np.int64), axis=1) & 255).T.astype(float)
+        rows, at = [], 0
+        for i, b in head['bind'].items():
+            if 'v' not in b: continue
+            a, k = b['v']; c = maps[S.d['pieces'][int(i)]['mesh']]; m = c.max() + 1
+            acc = np.zeros((m, w)); np.add.at(acc, c, vl[a:a + k]); acc /= np.maximum(np.bincount(c, minlength=m), 1)[:, None]
+            rows.append(np.round(acc)); b['v'] = [at, int(m)]; at += int(m)
+        pk = Pack(**{k: x for k, x in head.items() if k not in ('views', 'scale')}); pk.meta['vertex']['n'] = at
+        for k, x in v.items(): pk.add(k, BK.delta8(np.concatenate(rows)) if k == 'vl' else x)
+        before = os.path.getsize(fp); pk.save(fp); log(f'{f}: {before // 1000} -> {os.path.getsize(fp) // 1000} kB')
+    BK.save_set(S, path, extra)

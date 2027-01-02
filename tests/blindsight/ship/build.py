@@ -11,4 +11,5 @@ for n in a.sets:
     S = importlib.import_module(n).build(a.only); path = world.export(S)
     extra = sum((['-v', v] for v in a.v or []), [])
     if a.preview: world.bake(path, a.q, '--preview', f'/tmp/prev_{n}.jpg', *extra, *sum((['--cam', c] for c in a.cam), []))
-    elif not a.nobake: world.bake(path, a.q, *extra)
+    elif not a.nobake:
+        world.bake(path, a.q, *extra); world.compact(path)
