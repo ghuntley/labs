@@ -1,6 +1,6 @@
 """Surfaces, skies and effects for the worlds of Three Body. Writes games/three-body-problem/assets/trisolaris/.
 <name>.webp albedo; <name>_n.webp normal X/Y + roughness; <name>_h.webp height, occlusion, mask.
-Ground and rock come from CC0 Poly Haven scans, neutralised so that each set can colour them.
+Ground, rock and clouds come from CC0 Poly Haven scans and panoramas, neutralised so that each set can colour them.
 Masonry, carvings, alien panelling, the moon, smoke and flame are made here.
   $PY tests/three-body-problem/art/trisolaris_tex.py [name ...]"""
 import json, os, sys, math
@@ -393,6 +393,60 @@ def skyfx():
     save(np.dstack([b * .17 + .5, wisp / wisp.std() * .17 + .5, g]), 'skyfx', 85)
 
 
+CLOUDS = ('kloofendal_48d_partly_cloudy_puresky', 'farm_field_puresky')
+
+
+def wblur(x, s):
+    p = int(s * 3) + 1
+    return cv2.GaussianBlur(np.pad(x.astype(f32), ((0, 0), (p, p)), mode='wrap'), (0, 0), s, borderType=cv2.BORDER_REFLECT)[:, p:-p]
+
+
+def cloud_layer(pid, heavy=False, W=4096):
+    """One photographed sky above the horizon, its sun at u = .5: R cover, G shading, B broad mass."""
+    files = json.load(open(get(f'https://api.polyhaven.com/files/{pid}', f'{SRC}/{pid}.json')))
+    a = cv2.imread(get(files['hdri']['4k']['hdr']['url'], f'{SRC}/{pid}_4k.hdr'), cv2.IMREAD_UNCHANGED)[..., ::-1]
+    a = cv2.resize(a[:a.shape[0] // 2], (W, W // 4), interpolation=cv2.INTER_AREA).astype(f32)
+    H = W // 4; LUM = np.float32([.2126, .7152, .0722])
+    L = a @ LUM; med = np.median(L)
+    a = a * np.minimum(1, med * 12 / np.maximum(L, 1e-6))[..., None]
+    sy, sx = np.unravel_index(cv2.GaussianBlur(np.minimum(L, med * 2000), (0, 0), 4).argmax(), L.shape)
+    a = np.roll(a, W // 2 - sx, 1); L = a @ LUM
+    # cloud is greyer than the clear sky around it
+    q = a[..., 0] / np.maximum(a[..., 2], 1e-6)
+    small = cv2.resize(q, (512, 128), interpolation=cv2.INTER_AREA)
+    from scipy.ndimage import percentile_filter
+    clear = percentile_filter(np.pad(small, ((0, 0), (60, 60)), mode='wrap'), 8, size=(9, 121), mode='nearest')[:, 60:-60]
+    clear = cv2.GaussianBlur(np.pad(clear, ((0, 0), (60, 60)), mode='wrap'), (0, 0), 12)[:, 60:-60]
+    clear = np.minimum(clear, np.percentile(small, 30, axis=1, keepdims=True) + .05)
+    clear = cv2.resize(clear, (W, H), interpolation=cv2.INTER_CUBIC)
+    full = max(np.percentile(q, 97), .8)
+    if heavy:  # too little open sky to measure it nearby
+        clear = np.minimum(clear, np.percentile(q, 3) + .04 + .12 * ss(.6, 1, np.linspace(0, 1, H))[:, None])
+    cover = np.clip((q - clear - .03) / np.maximum(full - clear - .03, .08), 0, 1)
+    cover = ss(.02, .55 if heavy else .8, cover)
+    # the glare about the sun is no cloud
+    el = (1 - (np.arange(H) + .5) / H)[:, None] * math.pi / 2; az = ((np.arange(W) + .5) / W - .5)[None] * math.tau
+    se = (1 - (sy + .5) / H) * math.pi / 2
+    ang = np.arccos(np.clip(np.sin(el) * math.sin(se) + np.cos(el) * math.cos(se) * np.cos(az), -1, 1))
+    cover = cover * (1 if heavy else ss(.06, .3, ang)) * ss(0, .05, el)
+    # shading with the broad falloff of the light taken out
+    lg = np.log2(np.maximum(L, 1e-4)); w = cover + 1e-3
+    broad = wblur(lg * w, W / 40) / wblur(w, W / 40)
+    rel = lg - .75 * broad - .25 * np.average(lg, weights=w)
+    sel = cover > .5; lo, hi = np.percentile(rel[sel], (2, 98))
+    shade = np.clip((rel - lo) / (hi - lo), 0, 1)
+    fill = wblur(shade * w, 24) / wblur(w, 24)
+    shade = shade * ss(.1, .5, cover) + fill * (1 - ss(.1, .5, cover))
+    mass = wblur(cover, W / 160) * .6 + wblur(cover, W / 50) * .4
+    mass = np.clip(mass / np.percentile(mass, 99), 0, 1)
+    return np.dstack([cover, shade, mass]).astype(f32)
+
+
+def clouds():
+    """Two photographed cloud decks stacked, scattered above heavy."""
+    save(np.vstack([cloud_layer(p, i == 1) for i, p in enumerate(CLOUDS)]), 'clouds', 88)
+
+
 # ---------------------------------------------------------------- effects
 def smoke():
     """2x2 billowing puffs: R density, G/B the way the surface leans, for lighting in the shader."""
@@ -607,6 +661,6 @@ def ensigns():
     savew(np.asarray(im).astype(f32) / 255 * .9, 'ensigns')
 
 
-JOBS = dict(screens=screens, ensigns=ensigns, glass=glass, wheel=wheel, banners=banners, land=land, ashlar=ashlar, slabs=flags_, checker=checker, frieze=frieze, glyphs=glyphs, alloy=alloy, deck=deck, moon=moon, skyfx=skyfx, smoke=smoke, flame=flame)
+JOBS = dict(screens=screens, ensigns=ensigns, glass=glass, wheel=wheel, banners=banners, land=land, ashlar=ashlar, slabs=flags_, checker=checker, frieze=frieze, glyphs=glyphs, alloy=alloy, deck=deck, moon=moon, skyfx=skyfx, clouds=clouds, smoke=smoke, flame=flame)
 if __name__ == '__main__':
     for j in sys.argv[1:] or JOBS: JOBS[j](); print(j, flush=True)
