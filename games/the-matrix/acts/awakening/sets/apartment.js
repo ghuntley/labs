@@ -1,0 +1,32 @@
+import { room, block, N, S, E, W } from '../../../core/kit.js';
+
+// Neo's studio, room 101. x -3.4..3.4, z -2.8..2.8. Horseshoe desk in the north-west. Door on the south wall at x = 1.8.
+// Hallway z 3..5.2.
+export default {
+  id: 'awk-apartment', look: 'matrix-noir', ambience: 'apartment', floor: 0, floorMat: 'wood', bounds: [-8, -2, -5, 8, 5, 7],
+  colliders: [
+    ...room(-3.4, -2.8, 3.4, 2.8, 2.9, { gaps: [{ side: 's', at: 1.8, w: 1.1, h: 2.15 }] }),
+    ...room(-5, 3, 6, 5.2, 2.9, { skip: 'n' }), { min: [-5, 0, 2.8], max: [-3.4, 2.9, 3] }, { min: [3.4, 0, 2.8], max: [6, 2.9, 3] },
+    block(-1.3, -2.4, 3.2, 0.75, 0.8, { mat: 'wood', cam: false }), block(-2.9, -1.3, 0.8, 0.75, 1.6, { mat: 'wood', cam: false }), block(0.2, -1.4, 0.7, 0.75, 1.3, { mat: 'wood', cam: false }),
+    block(-2.55, 1.6, 1.5, 0.5, 2.1, { mat: 'fabric', cam: false }),
+    block(-1.2, 2.5, 1.0, 0.9, 0.5, { mat: 'wood', cam: false }),
+    block(2.2, -2.55, 1.8, 2.0, 0.45, { mat: 'wood' }),
+    block(3.05, -0.6, 0.6, 0.8, 1.4, { mat: 'wood', cam: false }),
+  ],
+  anchors: { start: [-1.3, 0, -0.6, S], desk: [-1.3, 0, -1.65, N], desk_out: [-1.3, 0, -0.5, N],
+    bed: [-2.55, 0, 1.6, N], bedside: [-1.35, 0, 1.5, W], bedsit: [-2.1, 0, 1.5, E], phone: [-1.2, 0, 1.85, S],
+    shelf: [2.2, 0, -1.85, N], bench: [2.3, 0, -0.6, E], door_in: [1.8, 0, 2.2, S], door_out: [1.8, 0, 3.6, N],
+    dujour: [2.55, 0, 3.75, -2.8], friend1: [0.7, 0, 4.4, 2.7], friend2: [3.6, 0, 4.5, -2.6], mid: [0.6, 0, 0.4, S] },
+  props: {
+    door: { kind: 'door', pos: [1.8, 0, 2.9], yaw: N, size: [1.1, 2.15, 0.06] },
+    chair: { kind: 'chair', pos: [-1.3, 0, -1.65], yaw: N, size: [0.55, 1, 0.55] },
+    book: { kind: 'book', pos: [1.9, 1.05, -2.5], size: [0.2, 0.06, 0.26] },
+    phone: { kind: 'phone', pos: [-1.0, 0.9, 2.5], yaw: N, size: [0.22, 0.12, 0.22] },
+    clock: { kind: 'clock', pos: [-1.45, 0.9, 2.5], yaw: W, size: [0.24, 0.08, 0.14] },
+  },
+  emitters: [{ fx: 'dust_motes', pos: [0, 1.5, 0], size: [5, 2, 4] }],
+  env: { interior: true, reverb: 'room' },
+  // Main monitor screen centre, facing +Z.
+  layout: { screen: [-1.3, 1.08, -2.22], shelfTop: 1.05 },
+  variants: { morning: { look: 'matrix-interior', ambience: 'apartment', env: { morning: true } } },
+};
