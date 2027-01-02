@@ -42,3 +42,15 @@ export function lead(g, a, o = {}) {
     c.pos = g.cam.pull(c.at, p); c.fov = o.fov || 38;
   }, o.blend ?? 0, { subject: a, dof: 0.3 });
 }
+// Coverage for the riders of the cruiser: the three together over the bonnet, each from their own side, Helmet over the heads in front.
+export function riders(g, { c, helmet, sandurz }) {
+  let n = 0;
+  const wide = () => g.rel(c, [2.3, 2.3, 3.6], [0, 1.75, 0.1], { fov: 36, subject: helmet });
+  const cover = (a, L, pre) => {
+    if (!a || a.attach?.on !== c) return false;
+    if (!pre && !L.beat && n++ % 3 === 0 && g.durOf(L) < 4) { wide(); return true; }
+    const e = a.eye, d = pre || L.beat ? 1.9 : 2.4, p = a === helmet ? a.rel(2.2, 0, 1.6) : a.rel((a === sandurz ? 1 : -1) * 1.5, 0, d * 0.8);
+    g.cam.shot({ pos: [p.x, e.y + (a === helmet ? 0.1 : 0.2), p.z], at: [e.x, e.y - 0.12, e.z], fov: a === helmet ? 27 : 24, dof: 0.6 }); Object.assign(g.cam.s, { auto: true, on: a, kind: 'mcu', fit: { a, ea: e, k: 1 } }); return true;
+  };
+  return { wide, cover };
+}

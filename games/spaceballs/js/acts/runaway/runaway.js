@@ -1,5 +1,5 @@
 // 2. Going to the Chapel.
-import { scene, wedding, holdWalk, rideOf, setFx } from '../../core/blocking.js';
+import { scene, wedding, pulpit, holdWalk, rideOf, setFx } from '../../core/blocking.js';
 import { v3, vmix } from '../../core/util.js';
 
 const outside = scene('outside', 'Tomorrow, bingo', 4, [433, 447], 'grounds', async g => {
@@ -41,7 +41,7 @@ const aisle = scene('aisle', 'Left foot first', 5, [447, 545], 'chapel', async g
   await g.cut(async () => {
     vespa.place('bride'); roland.place('father'); dot.place('maid'); valium.face(vespa, true); vespa.face(valium, true);
     g.cam.shot('altar'); await g.wait(1);
-    await g.talk('altar', {
+    await g.talk('altar', { cover: pulpit(g),
       bolt: async () => {
         g.cam.frame(vespa, 'close'); g.emote(vespa, 'resolve'); await g.wait(0.6);
         g.toss(null, vespa, minister, { color: 0xff8090, shape: 'ball', size: [0.3, 0.3, 0.3] }); vespa.hold(null);

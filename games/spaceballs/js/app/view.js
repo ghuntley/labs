@@ -204,7 +204,7 @@ export class View {
       r.position.set(a.x, a.y + (a.seat || 0), a.z); r.rotation.set(-a.pitch, a.yaw, a.roll, 'YXZ');
       const c = b.ctx, eye = a.feed ? V3(...a.feed.cam.pos) : cam;
       let t = a.lookAt; t = t === 'cam' ? eye : t?.isActor ? t.eye : t;
-      if (t && !t.gone) { const dx = t.x - a.x, dz = t.z - a.z; c.look = wrap(Math.atan2(dx, dz) - a.yaw); if (Math.abs(c.look) > 2.2 && t !== eye) c.look = 0; c.lookPitch = clamp(-Math.atan2(t.y - a.eye.y, Math.hypot(dx, dz)), -0.5, 0.5); }
+      if (t && !t.gone) { const dx = t.x - a.x, dz = t.z - a.z; c.look = wrap(Math.atan2(dx, dz) - a.yaw); if (Math.abs(c.look) > 2.2 && t !== eye) c.look = 0; else if (a.autoLook && t !== eye && (a.loop === 'sit' || a.loop === 'drive' || a.loop === 'eat' || a.loop === 'type' || a.loop === 'sitGround')) c.look = clamp(c.look, -T.seatGazeRad, T.seatGazeRad); c.lookPitch = clamp(-Math.atan2(t.y - a.eye.y, Math.hypot(dx, dz)), -0.5, 0.5); }
       else { c.look = 0; c.lookPitch = 0; }
       c.dist = Math.hypot(eye.x - a.x, eye.y - a.y, eye.z - a.z); c.far = c.dist > T.faceFarM;
       const v = a.talk && this.voice?.(a.talk); c.mouth = v ? v.mouth : undefined; c.tone = v ? v.tone : undefined;

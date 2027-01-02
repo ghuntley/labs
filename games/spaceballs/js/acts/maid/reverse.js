@@ -44,14 +44,14 @@ const flip = scene('flip', 'Go, Schwartz!', 72, [4072, 4094], 'space', async g =
 const blow = scene('blow', 'Suck to blow', 73, [4094, 4129], 'bridge', async g => {
   g.music('circus');
   const { helmet, sandurz, skroob } = command(g);
-  await g.chat('flipped', { upto: 3, flip: async () => { g.cam.shot('window'); g.rumble(1, 0.5); g.sfx('powerDown'); await g.wait(0.8); } });
+  await g.chat('flipped', { upto: 3, house: 0, flip: async () => { g.cam.shot('window'); g.rumble(1, 0.5); g.sfx('powerDown'); await g.wait(0.8); } });
   // Pass the buck down the chain of command.
-  g.possess(skroob, { control: 'none' }); g.group([skroob, helmet, sandurz], { yaw: Math.PI, d: 5.5 });
+  g.possess(skroob, { control: 'none' }); g.group([skroob, helmet, sandurz], { yaw: 0, span: 2.2, up: 0.1 });
   await g.act('Order Helmet to act', () => { skroob.face(helmet); skroob.do('point'); });
-  await g.chat('flipped', { after: 3, upto: 4 });
+  await g.chat('flipped', { after: 3, upto: 4, house: 0 });
   g.possess(helmet, { control: 'none' });
   await g.act('Order Sandurz to act', () => { helmet.face(sandurz); helmet.do('point'); }, { kind: 'tap', quiet: false });
-  await g.chat('flipped', { after: 4, upto: 5 });
+  await g.chat('flipped', { after: 4, upto: 5, house: 0 });
   g.possess(sandurz, { control: 'none' });
   await g.act('Order anybody to act', () => { sandurz.hold('mic'); }, { kind: 'tap', quiet: false });
   // Somebody takes action. It achieves nothing.
@@ -62,7 +62,7 @@ const blow = scene('blow', 'Suck to blow', 73, [4094, 4129], 'bridge', async g =
     steps: tries.map(([m, label, msg]) => ({ at: g.free(m), label, act: 'press', r: 2.5, sfx: 'deny', fn: () => { g.toast(msg); g.fx('sparks', { at: nobody, scale: 0.5 }); } })) });
   nobody.remove(); g.player = null; g.control = 'none'; g.music('circus');
   await g.cut(async () => {
-    await g.talk('flipped', { after: 5 });
+    await g.talk('flipped', { after: 5, house: 0 });
     g.music('triumph');
     await woods(g, false);
     const roland = await study(g); roland.pose('faint'); g.prop('fx').set('gale', 0.7).tween({ gale: 0 }, 2.5);

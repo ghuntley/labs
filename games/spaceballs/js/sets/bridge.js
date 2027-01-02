@@ -55,7 +55,7 @@ function viewer(c, w, h, t, mode) {
   scan(c, w, h); vignette(c, w, h, 0.5);
 }
 
-export default built(B => (B.def.maid ? 'bridgemaid' : 'bridge'), B => ({ art, sky: 0xa09484, gnd: 0x50463c, amb: 0.24, gain: B.def.maid ? 1.35 : 1.7, direct: 0.4, env: 0.55, wrap: 0.1, glint: 0.2, surf: { grime: 0.6, amb: 0.7, rim: 0.3 }, decalAmb: 0, litDecals: true }), (S, B, def) => {
+export default built(B => (B.def.maid ? 'bridgemaid' : 'bridge'), B => ({ art, sky: 0x9a9a98, gnd: 0x4a4a4a, amb: 0.6, gain: B.def.maid ? 1.2 : 2.1, direct: 0.45, env: 1, glint: 0, surf: { grime: 0.6, amb: 1, rim: 0.3 }, lighting: { fresh: true, fillTint: [0.93, 1, 1.1], contrast: 0.5, gradeTrim: B.def.maid ? { ev: -0.25, sat: 1.15, warm: -0.1 } : { black: -0.012, warm: -0.15 } }, decalAmb: 0, litDecals: true }), (S, B, def) => {
   const P = S.P, maid = !!def.maid;
   const st = bank({ door: 1, rental: 1.2, brake: [F.leverS, 0.1], cancel: [0.5, F.overshootK], jam: 1.2, alarm: 0.6, warp: 0.8, plaid: 0.6, lights: 0.5, coffee: 0.3, h1: 0.6, h2: 0.6, h3: 0.6, h4: 0.6, g1: 1.5, g2: 1.5, g3: 1.5, g4: 1.5 });
   let mode = 'idle', acc = 0;
@@ -66,7 +66,7 @@ export default built(B => (B.def.maid ? 'bridgemaid' : 'bridge'), B => ({ art, s
   const tv = S.live('tv', tvIdle, { px: 384 });
   if (tv.mesh.material) { tv.mesh.userData.idle = tv.mesh.material.map; B.screens.tv = tv.mesh; }
   const tun = warpTunnel(40, 500); tun.position.set(0, 3, 0); B.root.add(tun); S.own(free(tun));
-  const RED = new THREE.Color(1, 0.3, 0.22), base = S.real.map(l => ({ i: l.i, c: l.color }));
+  const RED = new THREE.Color(1, 0.55, 0.48), base = S.real.map(l => ({ i: l.i, c: l.color }));
   let lastA = -1, lastL = -1;
   return {
     reset() { st.reset(); },
@@ -90,12 +90,13 @@ export default built(B => (B.def.maid ? 'bridgemaid' : 'bridge'), B => ({ art, s
 
       const fl = ON.flicker ? (B.V.opts?.flash ?? 1) : 0, pulse = 0.65 + 0.35 * Math.sin(S.t * 5) * fl;
       S.chan[1] = st.lights * (1 - st.alarm * 0.4); S.chan[2] = 0.4 + 0.6 * st.lights; S.chan[4] = Math.max(st.alarm * pulse, st.brake); S.chan[5] = 0.5 + st.coffee; S.chan[7] = 0.3 + st.door;
-      S.dim(l => l.ch === 4, st.alarm * pulse); S.dim(l => l.ch === 7, 0.2 + st.door);
+      S.dim(l => l.ch === 4, st.alarm * pulse * 0.6); S.dim(l => l.ch === 7, 0.2 + st.door);
       if (Math.abs(lastA - st.alarm) > 0.01 || Math.abs(lastL - st.lights) > 0.01) {
         lastA = st.alarm; lastL = st.lights;
         // in an alert the room keeps most of its own light; red comes from the beacons
-        S.dim(l => !l.ch || l.ch === 2, st.lights * (1 - st.alarm * 0.45) + 0.05);
-        S.U.uTint.value.setRGB(1, 1 - st.alarm * 0.12, 1 - st.alarm * 0.14);
+        const calm = B.V.R?.trim?.alarm < 1, depth = calm ? 0.6 : 0.35, tint = calm ? 1 : 0.25;
+        S.dim(l => !l.ch || l.ch === 2, st.lights * (1 - st.alarm * depth) + 0.05);
+        S.U.uTint.value.setRGB(1, 1 - st.alarm * 0.35 * tint, 1 - st.alarm * 0.4 * tint);
         S.real.forEach((l, i) => { l.i = base[i].i * (0.2 + 0.8 * st.lights); l.color = st.alarm > 0.5 && i % 2 ? RED.getHex() : base[i].c; });
       }
       const show = plaid > 0.5 ? 4 : lv || (g.screenS?.kind === 'speed' ? g.screenS.level : warp > 0.5 ? 1 : 0);

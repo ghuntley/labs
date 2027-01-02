@@ -1,48 +1,10 @@
-"""Dressing for the dunes of Vega: the hidden temple door, a campfire, outcrops, bones and crash debris."""
-from kit2 import *
+"""Dressing for the dunes of Vega: the hidden temple door, a campfire, a few half-buried stones, dry scrub and crash debris."""
+from craft import *
 
-SAND = M_('sand', '#c49a70', .95, wear=0, grime=0, tile=3)
-ROCK = M_('rock', '#c0a080', .9, wear=0, grime=.3, tile=4)
-ROCK2 = M_('rock', '#b09070', .9, wear=0, grime=.3, tile=3)
-DOOR = M_('concrete', '#b8ab98', .8, wear=.2, grime=.6, tile=2)
-DOOR2 = M_('concrete', '#9a8e7c', .8, wear=.2, grime=.6, tile=2)
-BONE = paint('#b8a888', .8, wear=0, grime=.8)
-
-
-def strata(g, k=1.):
-    return tint(g, lambda P, N: .8 + .2 * np.sin(P[:, 1] * 1.7 * k + P[:, 0] * .2))
-
-
-def stack(r, h, seed, n=9):
-    """A weathered pillar of layered sandstone."""
-    rr_ = random.Random(seed); rad = [r * rr_.uniform(.8, 1.15) for _ in range(n)]; rings = []; y = -1.; k = 1.25
-    steps = 7
-    for i in range(steps + 1):
-        t = i / steps; y = lerp(-1, h, t); k = (1.3 - .5 * t) * (1 + .12 * math.sin(i * 2.3 + seed)) * (rr_.uniform(.9, 1.08))
-        if i == steps: k *= .7
-        rings.append([(math.cos(j * TAU / n) * rad[j] * k + t * r * .2, y + rr_.uniform(-.05, .05) * h * .3, math.sin(j * TAU / n) * rad[j] * k * .8) for j in range(n)])
-    return strata(g_loft(rings, flat=True), 1.5)
-
-
-def outcrop(seed, r):
-    def f(m):
-        rr_ = random.Random(seed)
-        m.add(stack(r * .8, r * 1.1, seed, 11 if m.hi else 7), ROCK)
-        for i in range(4):
-            a = rr_.uniform(0, TAU); s = r * rr_.uniform(.3, .55)
-            if i < 2: m.add(stack(s, s * rr_.uniform(1, 1.8), seed * 10 + i, 8 if m.hi else 6), ROCK2, T(math.cos(a) * r * .8, 0, math.sin(a) * r * .7))
-            else: m.add(g_rock(s, (1.3, .7, 1), seed * 10 + i, 2 if m.hi else 1, .3, -.5), ROCK2, T(math.cos(a) * r, 0, math.sin(a) * r * .9))
-    return f
-
-
-def mesa(m, x, z, r, h, seed):
-    """A far butte."""
-    rr_ = random.Random(seed); n = 14 if m.hi else 9
-    rad = [r * rr_.uniform(.75, 1.2) for _ in range(n)]
-    rings = []
-    for y, k in ((-20, 1.5), (h * .25, 1.15), (h * .35, 1.0), (h * .7, .95), (h * .75, .9), (h, .86), (h * 1.02, .7)):
-        rings.append([(x + math.cos(i * TAU / n) * rad[i] * k, y, z + math.sin(i * TAU / n) * rad[i] * k) for i in range(n)])
-    m.add(strata(g_loft(rings, flat=True), .15), M_('rock', '#b08a68', .9, wear=0, grime=.2, tile=60))
+SAND = M_('sand', '#c0a088', .95, wear=0, grime=0, tile=3)
+DOOR = M_('plaster', '#b0a088', .85, wear=.1, grime=.5, tile=2.2)
+DOOR2 = M_('plaster', '#a09078', .85, wear=.1, grime=.5, tile=2.2)
+BAND = steel('#5a5048', .6, wear=.4, grime=.8)
 
 
 def hatch(m, x, z):
@@ -81,19 +43,31 @@ def hatch(m, x, z):
                 m.rod(IRON, (s * (W / 2 - .02), 1.3, zz), (s * (W / 2 - .25), 1.6, zz), .03)
                 m.ball(glow('#ff9030', 4, chan=3, kind='pulse'), (s * (W / 2 - .27), 1.72, zz), .08, (1, 1.6, 1), 8)
                 m.lamp((s * (W / 2 - .27), 1.72, zz), '#ff9030', .7, 3, k=.8, soft=.8)
-        m.light((0, 1.5, -3), '#ff9040', 2.5, 6, ch=3, pri=5)
+        m.light((0, 1.5, -3), '#ff9040', 2.5, 6, ch=3, pri=5, live=True)
         # frame and leaves, in the slanted plane
         L_ = math.hypot(Hh, dz)
         with m.at((0, 0, 0), (-lean, 0, 0)):
-            for s in (-1, 1): m.box(DOOR2, (s * (W / 2 + .15), L_ / 2, 0), (.3, L_ + .3, .4), .04)
-            m.box(DOOR2, (0, L_ + .15, 0), (W + .6, .3, .4), .04)
+            # a surround of dressed blocks, each a little out of true
+            rr_ = random.Random(5)
+            for s in (-1, 1):
+                for j in range(3):
+                    hh = L_ / 3; m.box(DOOR2.k(rr_.uniform(.97, 1.02)), (s * (W / 2 + .16), (j + .5) * hh, 0), (.32, hh - .006, .42), .03, seg=2)
+            m.box(DOOR2, (0, L_ + .16, 0), (W + .64, .32, .44), .03, seg=2)
+            m.box(DOOR2.k(.9), (0, -.1, 0), (W + .64, .2, .46), .03)
             for s, n in ((1, 'L'), (-1, 'R')):
-                with m.part('hatch' + n, (s * W / 2, 0, 0), solo=True):
+                with m.part('hatch' + n, (s * W / 2, 0, 0), solo=True, nobake=1):
                     m.meta['hatchAxis'] = r3(m.wd((0, 1, 0)))
                     c = s * W / 4
-                    m.box(DOOR, (c, L_ / 2, 0), (W / 2 - .02, L_ - .02, .12), .03)
-                    for j in range(2): m.box(DOOR2, (c, L_ * (.27 + j * .46), .07), (W / 2 - .35, L_ * .36, .04), .02)
-                    m.torus(BRASS, (s * .18, L_ * .5, .12), .1, .02, 12, 5, axis='z')
+                    m.box(DOOR, (c, L_ / 2, 0), (W / 2 - .02, L_ - .02, .12), .03, seg=2)
+                    for j in range(2):
+                        cy = L_ * (.27 + j * .46); m.box(DOOR2, (c, cy, .07), (W / 2 - .35, L_ * .36, .04), .02)
+                        with m.at((c, cy, .06)): bezel(m, DOOR.k(.95), W / 2 - .33, L_ * .36 + .02, .06, .05, .02, b=.015)
+                    for yy in (.08, .92):
+                        m.box(BAND, (c + s * .15, L_ * yy, .07), (W / 2 - .3, .08, .02), .005)
+                        m.cyl(BAND, (s * W / 2, L_ * yy - .08, .08), .035, .16, 8)
+                        rivets(m, BAND, (c - .3, L_ * yy, .08), (c + .5 * s, L_ * yy, .08), 5, .014, (0, 0, 1))
+                    m.cyl(BAND, (s * .16, L_ * .5 + .08, .06), .05, .02, 12, axis='z')
+                    m.torus(BRASS, (s * .16, L_ * .5, .1), .09, .016, 16, 6, axis='z')
                     m.label('sigil' + n, (c, L_ * .73, .1), .8, .8)
                     if s > 0: m.label('nosol', (c, L_ * .27, .1), .8, .5)
                     else: m.label('mat', (c, L_ * .27, .1), .8, .5)
@@ -108,60 +82,76 @@ def hatch(m, x, z):
             m.add(skin(patch(d, 24 if m.hi else 12, 16 if m.hi else 8), out=(0, .6, 1)), SAND)
 
 
+def log(m, L_, r, seed=0):
+    """A fallen trunk lying along x, straightened and thickened so that its top sits at seat height."""
+    import scan
+    src = scan.load('dead_tree_trunk', 2400)[0]['P']
+    xs = np.linspace(src[:, 0].min() + .25, src[:, 0].max() - .25, 12)
+    cy, cz, rr = [], [], []
+    for x in xs:
+        q = src[np.abs(src[:, 0] - x) < .12]; lo, hi = q.min(0), q.max(0); cy.append((lo[1] + hi[1]) / 2); cz.append((lo[2] + hi[2]) / 2); rr.append((hi[1] - lo[1] + hi[2] - lo[2]) / 4)
+    half = np.abs(src[:, 0]).max()
+    def warp(P):
+        x = P[:, 0]; k = r / (np.interp(x, xs, rr) * .5 + np.mean(rr) * .5)
+        u = x / half; end = 1 - .35 * sstep(.8, 1., np.abs(u))
+        return np.column_stack([u * L_ / 2, r * .9 + (P[:, 1] - np.interp(x, xs, cy)) * k * .95 * end, (P[:, 2] - np.interp(x, xs, cz)) * k * end])
+    prop(m, 'dead_tree_trunk', (0, 0, 0), 180 * (seed % 2), tris=2400, res=512, warp=warp, sat=.6, tone='#8a7660')
+
+
 def campfire(m):
     r = random.Random(2)
-    with m.part('fire', (0, 0, 0), solo=True):
+    with m.part('fire', (0, 0, 0), solo=True, nobake=1):
+        prop(m, 'stone_fire_pit', (0, -.1, 0), 20, tris=2400, res=512, s=.9, sat=.8)
+        m.cyl(paint('#1e1a18', .95, wear=0), (0, -.1, 0), .4, .1, 16)
+        for i in range(16 if m.hi else 6):
+            a = r.uniform(0, TAU); d = r.uniform(0, .28)
+            m.add(g_rock(r.uniform(.025, .05), (1, .6, 1), i, 1), glow(r.choice(('#ff4a10', '#ff6a20', '#c02a08')), r.uniform(1.2, 2.6), chan=5, kind='pulse'), T(math.cos(a) * d, .01, math.sin(a) * d))
         for i in range(6):
-            a = i / 6 * TAU; m.add(g_rock(r.uniform(.13, .19), (1.2, .8, 1), i, 1), ROCK2, X((math.cos(a) * .6, .06, math.sin(a) * .6), (0, i * 50, 0)))
-        m.cyl(paint('#2a2624', .95, wear=0), (0, 0, 0), .55, .03, 14)
-        m.ball(glow('#ff4a10', 3, chan=5, kind='pulse'), (0, .04, 0), .3, (1, .25, 1), 10)
-        for i in range(5):
-            a = i / 5 * TAU; m.rod(M_('bark', '#4a3428', .9, tile=.5), (math.cos(a) * .42, .05, math.sin(a) * .42), (math.cos(a) * .05, .5, math.sin(a) * .05), .06, .04, 6)
-        m.lamp((0, .5, 0), '#ff8030', 1.6, 5, k=.5, soft=1)
+            a = i / 6 * TAU + r.uniform(-.2, .2); c, s_ = math.cos(a), math.sin(a)
+            # charred boughs leaning into the fire
+            with m.at(M=look((c * .2, .2, s_ * .2), (-c * .75, .66, -s_ * .75))):
+                prop(m, 'dry_branches_medium_01', (0, 0, 0), only='_b', origin='mid', tris=300, res=256, s=(1.1, 1.1, .62), gain=.22, sat=.6)
+            m.rod(glow('#ff5a18', 1.5, chan=5, kind='pulse'), (c * .2, .2, s_ * .2), (c * .08, .32, s_ * .08), .022, .015, 5)
+        m.lamp((0, .4, 0), '#ff9040', 1.1, 5, k=.3, soft=1)
         # a shared log for two and a stump for the chaperone
-        bark = M_('bark', '#8a6c50', .9, tile=.8); cut = woodm('#b08a60', 'wood', rough=.8)
-        for (x, z, yaw, L) in ((0, 2.2, math.pi, 2.3), (4, -1, -1.3, 1.1)):
-            with m.place((x, 0, z), deg(yaw)):
-                m.cyl(bark, (-L / 2, .22, -.06), .23, L, 12, axis='x', caps=False)
-                m.cyl(cut, (L / 2 - .01, .22, -.06), .21, .02, 12, axis='x'); m.cyl(cut, (-L / 2 - .01, .22, -.06), .21, .02, 12, axis='x')
-                m.rod(bark, (L * .3, .3, -.2), (L * .38, .45, -.4), .06, .035, 6)
+        with m.place((0, -.02, 2.2), 180), m.at((0, 0, -.06)): log(m, 2.4, .25, 1)
+        prop(m, 'tree_stump_02', (4.05, -.06, -1.02), 100, tris=1400, res=256, s=(.85, 1.05, .85), sat=.6, tone='#86725c')
+        # spare kindling
+        for i in range(3): prop(m, 'dry_branches_medium_01', (1.6 + i * .12, i * .03 - .01, -.9), 60 + i * 12, only='_b' if i % 2 else '_c', tris=300, res=256, s=.7, sat=.6, tone='#7a6854')
 
 
-def bones(m):
-    """The ribcage of something large that did not find water."""
-    m.add(limb([(0, .3, -5), (.3, 1.2, -2), (0, 1.6, 1), (-.2, 1.0, 4)], [.3, .4, .4, .3], 8, 3), BONE)
-    for i in range(7):
-        z = -3 + i * 1.; s = 1 - abs(i - 3) * .12; y = 1.3 + .3 * s - .3
-        for d in (-1, 1):
-            if (i + d) % 5 == 0: continue
-            m.add(limb([(0, y, z), (d * 1.6 * s, y + 1.6 * s, z + .2), (d * 2.8 * s, y + .6, z + .4), (d * 3.0 * s, -.5, z + .5)], [.16, .15, .12, .08], 6, 3), BONE)
-    m.add(blob(1.1, (.9, .7, 1.5), 12), BONE, T(-.3, .6, 5.6))
-    for d in (-1, 1):
-        m.ball(dark('#1a1410'), (-.3 + d * .6, .9, 6.2), .3, n=8)
-        m.add(limb([(-.3 + d * .7, 1.1, 5), (-.3 + d * 1.8, 2.2, 4.6), (-.3 + d * 2.2, 3.4, 5.4)], [.25, .16, .03], 6, 3), BONE)
-
-
-def scrub(m):
-    r = random.Random(4); mt = M_('bark', '#7a6448', .9, tile=.5)
-    for i in range(9 if m.hi else 5):
-        a = r.uniform(0, TAU); l = r.uniform(.4, .9); d = np.array([math.cos(a), 0, math.sin(a)])
-        p1 = d * l * .4 + (0, l * .6, 0); m.rod(mt, (0, -.1, 0), p1, .025, .015, 4, caps=False)
-        m.rod(mt, p1, p1 + d * l * .5 + (0, l * .3, 0), .015, .005, 3, caps=False)
-        if m.hi: m.rod(mt, p1, p1 + np.array([-d[2], .8, d[0]]) * l * .4, .012, .005, 3, caps=False)
+def scrub(seed):
+    """A clump of dry desert brush."""
+    def f(m):
+        r = random.Random(seed)
+        for i in range(2): prop(m, 'wild_rooibos_bush', (i * .2 - .1, -.03, i * .1), r.uniform(0, 360), only='_b' if seed % 2 else '_c', leaves=True, tris=450, res=256, s=1.4 - i * .3, sat=.5, tone='#9a845e', lo=.4)
+    return f
 
 
 def wreckage(m, x, z, H):
     r = random.Random(9)
-    with m.part('wreck', (x, 0, z), solo=True):
-        for i in range(16):
+    with m.part('wreck', (x, 0, z), solo=True, nobake=1):
+        for i in range(12):
             px, pz = x - r.uniform(8, 55), z + r.choice((-1, 1)) * r.uniform(3.5, 8)
-            y = H(px, pz); mt = r.choice([paint('#d8ccb0', .5, wear=.7, grime=.7), paint('#6a4028', .5, wear=.7), steel('#8a8a88', .5)])
-            s = r.uniform(.2, .7)
-            m.box(mt, (px, y + .05, pz), (s, .04, s * .7), rot=(r.uniform(-30, 30), r.uniform(0, 360), r.uniform(-30, 30)))
-        m.torus(rubber('#1c1c1c'), (x - 14, H(x - 14, z - 6) + .1, z - 6), .35, .13, 14, 6)
+            y = H(px, pz); mt = r.choice([paint('#c8bca0', .5, wear=.7, grime=.7), paint('#6a4028', .5, wear=.7), steel('#8a8a88', .5)])
+            s = r.uniform(.2, .6); bend = r.uniform(.1, .4)
+            g = slabg(patch(lambda u, v: ((u - .5) * s, bend * s * (u - .5) ** 2 * 4, (v - .5) * s * .7 * (1 - .3 * u)), 4, 2), .02, out=(0, 1, 0))
+            m.add(g, mt, X((px, y + .03, pz), (r.uniform(-30, 30), r.uniform(0, 360), r.uniform(-30, 30))))
+        prop(m, 'old_tyre', (x - 14, H(x - 14, z - 6) + .06, z - 6), rot=(80, 30, 0), origin='mid', tris=700, res=256, s=1.2)
         with m.place((x - 22, H(x - 22, z + 7), z + 7), 70):
-            m.box(paint('#d8ccb0', .5, wear=.7, grime=.7), (0, .3, 0), (1.2, .7, .05), rot=(-20, 0, 8)); m.label('lost', (0, .32, .04), 1.0, .5, (0, .34, .94), (0, .94, -.34))
-        m.clutter += 16
+            m.box(paint('#c8bca0', .5, wear=.7, grime=.7), (0, .3, 0), (1.2, .7, .05), rot=(-20, 0, 8)); m.label('lost', (0, .32, .04), 1.0, .5, (0, .34, .94), (0, .94, -.34))
+        m.clutter += 12
+
+
+def outcrop(seed):
+    """A low cluster of half-buried boulders, about six metres across."""
+    def f(m):
+        r = random.Random(seed)
+        prop(m, 'namaqualand_boulder_03', (0, -1.2, 0), r.uniform(0, 360), fit=7, tris=1800, res=512, lo=.2, sat=.8, gain=1.3, tint='#ffe8d0')
+        for i in range(3):
+            a = i * 2.1 + r.random(); s = r.uniform(2, 3.5)
+            prop(m, 'namaqualand_boulder_05', (math.cos(a) * 4, -.4, math.sin(a) * 3.5), r.uniform(0, 360), fit=s, tris=600, res=256, lo=.2, sat=.8, gain=1.3, tint='#ffe8d0')
+    return f
 
 
 def build():
@@ -173,26 +163,20 @@ def build():
         m.minfeat = .3
         tx, tz = D['D']['temple']; lx, lz = D['D']['landing']
         hatch(m, tx, tz); campfire(m); wreckage(m, lx, lz, H)
-        for i in range(3): m.proto(f'out{i}', outcrop(i + 3, 6))
-        for i, (x, z, r) in enumerate(D['R']): m.put(f'out{i % 3}', (x, H(x, z) - .5, z), i * 77, r / 6)
-        m.proto('rock', lambda q: q.add(g_rock(1, (1.3, .7, 1), 5, 2 if q.hi else 1), ROCK2))
-        m.proto('rock2', lambda q: q.add(g_rock(1, (1, 1.1, .8), 8, 2 if q.hi else 1), ROCK))
-        m.proto('scrub', scrub)
+        for i in range(2): m.proto(f'out{i}', outcrop(i + 3))
+        for i, (x, z, r) in enumerate(D['R']): m.put(f'out{i % 2}', (x, H(x, z) - .3, z), i * 77, r / 6)
+        m.proto('rock', lambda q: prop(q, 'namaqualand_boulder_05', (0, -.12, 0), fit=1.2, tris=600, res=256, sat=.8, gain=1.3, tint='#ffe8d0'))
+        m.proto('rock2', lambda q: prop(q, 'namaqualand_stones_01', (0, -.1, 0), only='_b', fit=1.0, tris=300, res=256, sat=.8, gain=1.3, tint='#ffe8d0'))
+        for i in range(2): m.proto(f'scrub{i}', scrub(i + 4))
         r = random.Random(21); n = 0
-        while n < 110:
-            x, z = r.uniform(-125, 125), r.uniform(-105, 165)
-            if T_(x, z) < 12 or C_(x, z) < .5 or (x < -40 and abs(z + 30) < 14): continue
-            n += 1; y = H(x, z)
-            if r.random() < .55: m.put(r.choice(('rock', 'rock2')), (x, y - .1, z), r.uniform(0, 360), r.uniform(.25, 1.3) ** 1.5, r.uniform(.8, 1.1))
-            else: m.put('scrub', (x, y, z), r.uniform(0, 360), r.uniform(.8, 1.8))
-        m.clutter += n
-        with m.place((-48, H(-48, 22) - .8, 22), 40): bones(m)
-        # a lonely signpost
-        with m.place((24, H(24, 8), 8), -120):
-            m.box(woodm('#7a5a3a'), (0, 1, 0), (.12, 2.6, .12), rot=(0, 0, 4))
-            m.box(woodm('#8a6a48'), (0, 2.0, .08), (1.5, .4, .05), rot=(0, 0, 5)); m.label('post1', (0, 2.0, .11), 1.4, .34, (0, 0, 1), (-.087, 1, 0))
-            m.box(woodm('#8a6a48'), (.1, 1.5, .08), (1.3, .35, .05), rot=(0, 0, -6)); m.label('post2', (.1, 1.5, .11), 1.2, .3, (0, 0, 1), (.1, 1, 0))
-        for i in range(6):
-            a = -2.5 + i * 1.0 + r.uniform(-.15, .15); d = r.uniform(520, 800)
-            with m.part('far', noshadow=1): mesa(m, math.cos(a) * d, 20 + math.sin(a) * d, r.uniform(50, 110), r.uniform(70, 150), i)
-    export_set(f, 'desert', reach=2., ground=False)
+        while n < 10:
+            # scatter in loose clusters in the hollows
+            x, z = r.uniform(-120, 120), r.uniform(-100, 160)
+            if T_(x, z) < 16 or C_(x, z) < .6 or (x < -40 and abs(z + 30) < 16) or H(x, z) > 2.5: continue
+            n += 1; stony = r.random() < .4
+            for j in range(r.randint(3, 5)):
+                px, pz = x + r.gauss(0, 3), z + r.gauss(0, 3); y = H(px, pz)
+                if stony and j < 3: m.put(r.choice(('rock', 'rock2')), (px, y - .05, pz), r.uniform(0, 360), r.uniform(.4, 1.3))
+                else: m.put(f'scrub{j % 2}', (px, y, pz), r.uniform(0, 360), r.uniform(.8, 1.6), r.uniform(.85, 1.1))
+                m.clutter += 1
+    export_set(f, 'desert', reach=2., ground=False, compact=.002)
