@@ -1,9 +1,10 @@
 // Staging helpers shared by the act 3 chapters.
 import { TUNE } from './tuning.js';
+import { MOOD } from './areas/index.js';
 import { approach, clamp, damp, dampAngle, dist, dist2, local, madd, mix3, norm, sub, turnTo, wrap, yawTo } from '../../core/util.js';
-import { heard, frame, settle, eyeOf, talk, arc, fitTall, isTall, halfWide, openTo } from './director.js';
+import { heard, frame, settle, eyeOf, talk, arc, fitTall, isTall, halfWide, openTo, cover, compose, lens } from './director.js';
 
-export { TUNE, heard, frame, talk, eyeOf, arc, isTall, halfWide, openTo };
+export { TUNE, heard, frame, talk, eyeOf, arc, isTall, halfWide, openTo, cover, compose, lens };
 export const CREW = ['neo', 'morpheus', 'trinity', 'cypher', 'apoc', 'switch', 'mouse'];
 // Costumes inside the Matrix before and after the coats are shed, and aboard the ship.
 export const COAT = { neo: 'neo:black', morpheus: 'morpheus:coat', trinity: 'trinity:dress', cypher: 'cypher:coat', apoc: 'apoc:coat', switch: 'switch:white', mouse: 'mouse:coat' };
@@ -129,7 +130,7 @@ export function aim(g, pos, look, o = {}) {
 export function around(g, a, r, u, f, o = {}) {
   const e = eyeOf(a), yaw = o.yaw ?? a.yaw;
   const { yaw: _y, dy = -0.1, ...rest } = o;
-  return aim(g, local(e, yaw, r, u, f), up(e, dy), { fov: 36, skip: [a], ...rest });
+  return aim(g, local(e, yaw, r, u, f), up(e, dy), { fov: 36, skip: [a], subject: a, ...rest });
 }
 /** Choice offered inside a cutscene: ends any skip so the answer is heard. */
 export async function ask(g, opts, o = {}) {
@@ -172,14 +173,6 @@ export async function cut(g, set, o = {}) {
   await g.stage(set, { fadeIn: o.fade ? sec(g, o.fadeIn ?? 0.4) : 0.01, ...o });
   fresh(g);
 }
-// Shared sets, lit toward the act 3 footage: less fill and bounce, deeper shadows, and room for the
-// per-shot key in view/rig.js. Narrow exposure ranges keep dark corners dark.
-const MOOD = {
-  'neb-core': { fill: { key: 0.1, rim: 0.3, color: '#e8ecec', rimColor: '#70c8d0' }, key: 0.05, ev: [1.3, 2.7], charLimit: 1.6, practical: 0.6, ambient: { intensity: 0.18, fill: 0.12 }, gi: 0.45, vignette: 0.5, fxShare: 0.3,
-    grade: { contrast: 1.22, balance: [0.96, 1.05, 1.0], skin: 0.7, warm: 0, sat: 0.9, teal: 0.9 } },
-  lafayette: { vol: { density: 0.005, lights: 0.4 }, fog: { density: 0.002 }, key: 0.065, ev: [-1, 2], charLimit: 1.4, practical: 0.8, fill: { key: 0.08, rim: 0.3 }, ambient: { intensity: 0.2, fill: 0.1 }, gi: 0.5, vignette: 0.5, fxShare: 0.2,
-    grade: { contrast: 1.2, teal: 1, strength: 0.8, balance: [0.88, 1.05, 0.98] } },
-};
 /** Reset per-beat prop data, which survives beat boundaries on the same set. */
 export function fresh(g) {
   for (const p of g.props.values()) if (!p.temp) p.data = { ...(g.setDef.props[p.id]?.data || {}) };
@@ -190,6 +183,8 @@ export function fresh(g) {
 }
 /** Light the current shot its own way (fields in view/rig.js); `false` leaves it to the room. */
 export function lit(g, o) { (g.btr ||= {}).shot = o == null ? null : { cut: g.cam.cuts, o }; }
+/** Keep actors out of the current shot, as a clean single would. They come back on the next cut. */
+export function clearOf(g, ...who) { (g.btr ||= {}).clear = { cut: g.cam.cuts, ids: who.map(a => a.id || a) }; }
 /** Define a chapter, resetting shared state at the start of every beat. */
 export function chapter(def) {
   return { ...def, beats: def.beats.map(b => ({ ...b, async run(g) { fresh(g); await b.run(g); if (g.line) await heard(g); } })) };

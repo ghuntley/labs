@@ -31,6 +31,12 @@ const MEMORY = {
   min: { texBudget: 24, probes: 0, keep: 1, hdri: 0 }, low: { texBudget: 80, probes: 1, keep: 1, hdri: 1024 }, medium: { texBudget: 192, probes: 3, keep: 1, hdri: 2048 },
   high: { texBudget: 384, probes: 6, keep: 2, hdri: 2048 }, ultra: { texBudget: 640, probes: 6, keep: 2, hdri: 2048 },
 };
+// faceShadow: size of the shadow map kept for the face in close-up (shotlight.js).
+// taa: temporal antialiasing in place of multisampling; `msaa` is what remains without it.
+const EXTRA = {
+  min: { faceShadow: 0, taa: 0 }, low: { faceShadow: 0, taa: 0 }, medium: { faceShadow: 512, taa: 1 }, high: { faceShadow: 1024, taa: 2 }, ultra: { faceShadow: 2048, taa: 2 },
+};
+const EXTRA_HANDHELD = { faceShadow: 0, taa: 0 };
 // Phones and tablets draw the same effects with smaller buffers and tighter allowances.
 const HANDHELD = {
   min: { texBudget: 16 },
@@ -42,9 +48,9 @@ const HANDHELD = {
 
 // Settings for a tier on this device. `caps` comes from probeGpu, `dev` from readDevice.
 export function qualityFor(t, caps = { hdr: true, samples: 4, maxTexture: 8192 }, dev = {}) {
-  const q = { ...QUALITY[t], ...MEMORY[t], ...(dev.mobile ? HANDHELD[t] : {}), tier: t, handheld: !!dev.mobile, ldr: !caps.hdr };
+  const q = { ...QUALITY[t], ...MEMORY[t], ...EXTRA[t], ...(dev.mobile ? { ...HANDHELD[t], ...EXTRA_HANDHELD } : {}), tier: t, handheld: !!dev.mobile, ldr: !caps.hdr };
   // No float render targets: no HDR chain and no prefiltered environment.
-  if (!caps.hdr) Object.assign(q, { msaa: 0, ssr: 0, vol: 0, ao: 0, contact: 0, dof: 0, playDof: 0, mblur: 0, bloom: 0, refl: 0, post: 0, probes: 0, hdri: 0 });
+  if (!caps.hdr) Object.assign(q, { taa: 0, msaa: 0, ssr: 0, vol: 0, ao: 0, contact: 0, dof: 0, playDof: 0, mblur: 0, bloom: 0, refl: 0, post: 0, probes: 0, hdri: 0 });
   q.env = caps.hdr && q.detail > 0;
   q.msaa = Math.min(q.msaa, caps.samples ?? 4); if (q.msaa < 2) q.msaa = 0;
   return q;

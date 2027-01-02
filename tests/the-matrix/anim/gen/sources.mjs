@@ -1,9 +1,10 @@
-// Records every capture named in perf/ in sources/*.txt, so fetch.py brings it.
+// Records every capture the build used in sources/*.txt, so fetch.py brings it.
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 const here = join(import.meta.dirname, '..'), SRC = process.env.MX_SRC || '/tmp/mx/src';
-const text = readdirSync(join(here, 'perf')).map(f => readFileSync(join(here, 'perf', f), 'utf8')).join('\n');
-const used = new Set([...text.matchAll(/['"`~]((?:r[mf]|c\d|a[mf]\d|p_)[\w.-]+)/g)].map(m => m[1]));
+// Names every capture the build loaded (build.mjs lists them in $MX_SRC/mocap-used.json).
+export function recordSources() {
+const used = new Set(JSON.parse(readFileSync(join(SRC, 'mocap-used.json'), 'utf8')));
 const add = (f, names) => {
   const p = join(here, 'sources', f), old = existsSync(p) ? readFileSync(p, 'utf8') : '';
   const have = new Set(old.split('\n').flatMap(l => l.split('#')[0].split(/\s+/)));
@@ -23,3 +24,5 @@ if (existsSync(pm)) {
   const sets = new Set(all.filter(f => used.has('p_' + f.split('/')[1].slice(0, -4))).map(f => f.split('/')[0]));
   add('pm.txt', all.filter(f => sets.has(f.split('/')[0])));
 }
+}
+if (process.argv[1] === import.meta.filename) recordSources();

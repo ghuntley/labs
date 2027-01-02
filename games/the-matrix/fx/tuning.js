@@ -2,7 +2,7 @@
 // Counts and budgets are for the `high` tier and scale with R.q.particles / R.q.debris.
 export const TUNE = {
   // switches
-  enable: { particles: true, debris: true, decals: true, distortion: true, lights: true, soft: true, chipping: true, shells: true, blood: true, screen: true },
+  enable: { particles: true, debris: true, decals: true, distortion: true, lights: true, soft: true, chipping: true, shells: true, blood: true, screen: true, volumes: true },
 
   // budgets at high tier
   maxVolumeParticles: 1400,
@@ -100,11 +100,22 @@ export const TUNE = {
   // explosions
   explosionRadiusM: 3.2,
   crashScale: 3.5,              // default size of a 'crash' explosion
-  crashBurnSec: 1.0,             // how long a crash burns before black smoke takes over
+  crashBurnSec: 2.4,            // how long a crash burns before black smoke takes over
+  crashLagSec: 0.4,             // glass flies this long before the fuel of a crash ignites
   explosionLight: 50,
   explosionLightSec: 1.4,
   explosionSmokeSec: 5,
   explosionForceMps: 14,
+  blastExposureHold: 0.8,       // 0..1, how firmly auto exposure is held during a blast where the renderer allows it
+
+  // ray-marched fire
+  volumeMinDetail: 3,           // lowest R.q.detail that marches volumes; lighter tiers and handhelds use flipbooks
+  volumeMinRadiusM: 1.4,        // smaller blasts stay flipbooks
+  volumeForAllBlasts: false,    // march ordinary explosions and fireballs too; otherwise only 'crash', 'elevator' and `volume: true`
+  maxVolumeGroups: 3,
+  volumeVoxels: 520000,         // cells in the grid one blast is composed into
+  volumeSteps: 72,              // most steps along one ray
+  volumeRays: 420000,           // rays marched per frame for a volume that fills the view
 
   // weather
   rainDrops: 6500,

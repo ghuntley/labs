@@ -24,11 +24,32 @@ export const TUNE = {
   highlightPull: 1,            // most stops that protection may take away
   exposureReadSec: 0.15,       // how often the metered exposure is read back for R.exposure
 
+  // Lower key (lookfit.js). Frames whose body sits above the look's level are brought down.
+  lowKeyCine: 0.55,            // stops play sits above cutscenes
+  lowKeySlope: 0.85, lowKeySlopePlay: 0.6, // share of the excess taken away
+  lowKeyMax: 1.5, lowKeyMaxPlay: 0.7,      // most stops taken away
+  lowKeyLift: 0.25,            // most stops given to a frame far below the level
+  lowKeyFollow: 0.4,           // how far a set's own key moves the level
+  lowKeyFixed: 0.6,            // share of that correction where exposure was fixed by hand
+  lowKeyPerSec: 1.6, lowKeySettleSec: 0.25, // how fast it follows, and how long after a cut it lands at once
+  lowKeyToe: 0.5,              // share of the reduction the deepest shadows are spared
+  lowKeyHold: 0.3,             // and the lit parts of the frame, which widens the ratio of lit to unlit
+  lowKeyShape: 0.2,            // stops of that shaping every cutscene gets, reduced or not
+  lowKeyFace: 0.6,             // share of it faces follow
+  fitSkin: 0.6,                // share of the grade's skin protection kept
+  // Less of the flat light that veils a frame.
+  veilInside: 0.55, veilOutside: 0.8, // flat ambient fill
+  veilBounce: 0.8,             // bounce light indoors
+  veilHaze: 0.5,               // ambient in volumetric haze
+  veilFog: 0.6,                // glow of indoor fog
+  veilCharFill: 0.75,          // camera-side fill on characters
+  veilBloom: 0.8,              // broad glow around mid tones
+
   // Adaptive levels: remove stray light that lifts the blacks and restore missing range.
-  veilRemoval: 0.6,            // share of the measured veil taken out
+  veilRemoval: 0.65,           // share of the measured veil taken out
   veilMax: 0.3,                // never more than this share of the mean
-  veilFloor: 0.2,              // level the darkest part may sit at untouched, relative to the key
-  rangeStops: 4.5,             // wanted spread between the 5th and 95th percentile
+  veilFloor: 0.18,             // level the darkest part may sit at untouched, relative to the key
+  rangeStops: 4.8,             // wanted spread between the 5th and 95th percentile
   rangeGainMax: 1.2,
   levelsPerSec: 1.2,
 
@@ -54,6 +75,20 @@ export const TUNE = {
   playDofPerSec: 4,
 
   fxaa: true,
+
+  // Temporal antialiasing (taa.js).
+  taa: true,
+  taaFrames: 12,               // frames gathered while the picture is still
+  taaFramesMoving: 5,          // and under fast motion
+  taaClip: 1.25,               // width of the accepted colour range, in deviations
+  taaReactive: 1.0,            // how readily transparent effects shed their history
+  taaSharpen: 0.6,             // 0..1 contrast-adaptive sharpening after the resolve
+  taaLodBias: -0.3,            // textures are sampled a little finer to make up for it
+  taaSettle: 6,                // frames gathered for a still
+  taaJumpM: 6, taaJumpCos: 0.8, // a camera that moves further in one frame has cut
+  taaMinScale: 0.5,            // lowest internal resolution upscaling starts from
+  velocityDraws: 400, velocityInstances: 4096, velocityJumpM: 2.5,
+  objBlurTaps: 1.75,           // samples of per-object motion blur relative to the tier's count
 
   // Bloom. Beside the glow of true highlights, a faint broad one starts nearer the frame's mean.
   bloomGain: 2.4,
@@ -156,6 +191,26 @@ export const TUNE = {
   groundMax: 0.6,
   groundInShadow: 0.35,        // share kept where a shadow map grounds the body already
   groundProps: 0.8,
+
+  // Shot lighting (shotlight.js).
+  shotAuto: true,              // light staged shots nobody described
+  shotKey: 0.95,               // exposed irradiance / pi of a key of level 1 in a look keyed at 0.1
+  shotFollow: 0.4,             // how closely that follows the look's key
+  shotRound: 0.45,             // extra key when it sits behind the subject
+  shotRim: 0.55,                // strength of a rim of level 1, relative to the key
+  shotRimPower: 3.6,
+  shotExpose: 0.85,            // how far the rig compensates for live exposure
+  shotKeepMax: 0.3,            // most of the set's lamp light left on a subject, relative to the key
+  shotEven: 0.4,               // share of the gap between dark and fair skin made up with light
+  shotEvenOwn: 0.2,            // the same where the skin shader already does most of it
+  shotSoftM: 0.005,            // penumbra of the face shadow in metres
+  shotFadeSec: 0.25, shotSettleSec: 0.4,
+  shotUnshape: 0.75,           // share of the characters' own baked shaping given up under a shadowed key
+  shotUnshapeOpen: 0.2,        // and under one without a shadow map
+  shotSkinColor: 0.6,          // how far skin in a lit shot takes the colour of its light
+  shotSkinExposure: 0.85,      // and its level
+  skinColor: 0.45,             // the same for skin everywhere
+  skinExposure: 0,
 
   // Lightning in storm skies.
   lightningMinGapSec: 5, lightningMaxGapSec: 13, lightningSec: 0.9,
