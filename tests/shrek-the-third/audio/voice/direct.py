@@ -335,7 +335,7 @@ def job(line, i, voice, rnd=0):
     if emo == 'sing': j.update(tol=0.25, lost=16, simmin=0.15, mosmin=1.8, cap=round(min(40, x['exp'] * 3 + 4), 1), wild=1)
     if crowd: j.update(tol=0.45, lost=20, simmin=0.1, mosmin=1.6, wild=1)
     if any(m in TAGS for m in p.get('mods', [])): j['event'] = 1
-    if k >= 2 and not p.get('flat') and (emo in CLEAR or big) and x['words'] > 2 and not bark and not crowd: j['floor'] = 0.3 if big else 0.15
+    if k >= 2 and not p.get('flat') and (emo in CLEAR or big) and x['words'] > 2 and not bark and not crowd: j['floor'] = 0.4 if big else 0.25
     j['desc'] = describe(p)
     return j
 

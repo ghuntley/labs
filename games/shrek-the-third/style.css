@@ -29,8 +29,8 @@ kbd:empty { display: none; }
 .stack > div:empty, #hint:empty, #caption:empty { display: none; }
 #tl { top: calc(var(--pad) + var(--st)); left: calc(var(--pad) + var(--sl)); width: min(30vw, 380px); align-items: flex-start; }
 #tr { top: calc(var(--pad) + var(--st)); right: calc(var(--pad) + var(--sr)); width: min(26vw, 300px); align-items: flex-end; text-align: right; }
-#tc { top: calc(var(--pad) + var(--st)); left: 50%; transform: translateX(-50%); width: min(44vw, 560px); align-items: center; text-align: center; }
-#bl { bottom: calc(var(--pad) + var(--sb)); left: calc(var(--pad) + var(--sl)); width: 240px; }
+#tc { top: calc(var(--pad) + var(--st)); left: 50%; transform: translateX(-50%); width: min(calc(100vw - 2 * (min(30vw, 380px) + var(--pad) + 12px)), 560px); align-items: center; text-align: center; }
+#bl { bottom: calc(var(--pad) + var(--sb)); left: calc(var(--pad) + var(--sl)); width: min(240px, 22vw); }
 #bc { bottom: calc(var(--pad) + var(--sb) + var(--lift, 0px)); left: 50%; transform: translateX(-50%); width: min(58vw, 760px); align-items: center; text-align: center; }
 #keys { position: absolute; right: calc(var(--pad) + var(--sr)); bottom: calc(var(--pad) + var(--sb)); display: grid; gap: 4px; justify-items: end; font-size: 0.8em; opacity: 0.85; }
 #where { font-size: 0.75em; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold2); }
@@ -91,7 +91,10 @@ kbd:empty { display: none; }
 @keyframes drop { from { opacity: 0; transform: translateY(-14px) scale(0.9); } }
 .cine #tl, .cine #bl, .cine #keys, .cine #score, .cine #cheer, .cine #crew, .cine #boss { visibility: hidden; }
 .cine #tc { top: calc(var(--pad) + var(--st) + 5vh); }
-.tight #hint, .tight #caption { display: none; } .tight #sub { font-size: 0.95em; padding: 3px 10px; }
+.tight #hint, .tight #caption { display: none; } .tight #sub { font-size: 0.95em; padding: 3px 10px; line-height: 1.22; }
+.tight #btitle { font-size: 1.5em; } .tight #bsub { font-size: 0.85em; } .tight #prompt { padding: 3px 12px; } .tight #qte .ring { width: 48px; height: 48px; } .tight .stack { gap: 3px; }
+.tight #timer { font-size: 1.05em; padding: 0 10px; } .tight #boss { font-size: 1.05em; }
+.tighter #sub { font-size: 0.85em; line-height: 1.18; } .tighter #banner, .tighter #toast, .tighter #where { display: none; } .tighter #objective { font-size: 0.95em; padding: 3px 8px; }
 .choosing:not(.tall) #bc { left: 36%; width: 50vw; }
 
 /* ---------- touch ---------- */
@@ -123,6 +126,8 @@ kbd:empty { display: none; }
 .tall.choosing #bc { display: none; }
 .tall #stick { left: 16px; bottom: calc(30px + var(--sb)); } .tall #pads { right: 12px; }
 .tall #keys { display: none; } .tall:not(.touch) #bc { bottom: 90px; }
+.tall.high #bc { bottom: auto; top: var(--drop, 120px); flex-direction: column-reverse; }
+.tall.touch #prompt { padding: 4px 14px; } .tall.touch #sub { font-size: calc(1em * var(--ss, 1)); padding: 4px 12px; } .tall.touch.tight #sub { font-size: 0.92em; } .tall.touch.tighter #sub { font-size: 0.82em; }
 
 /* ---------- menus ---------- */
 #menu { position: absolute; inset: 0; overflow-y: auto; touch-action: manipulation; overscroll-behavior: contain; display: flex; flex-direction: column; padding: calc(24px + var(--st)) calc(24px + var(--sr)) calc(16px + var(--sb)) calc(max(24px, 5vw) + var(--sl)); background: linear-gradient(90deg, rgba(24, 16, 6, 0.88), rgba(24, 16, 6, 0.55) 45%, rgba(24, 16, 6, 0.05) 75%); }

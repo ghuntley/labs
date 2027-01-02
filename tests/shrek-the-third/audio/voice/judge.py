@@ -53,6 +53,9 @@ def fit(prof, a, base):
     return tot / wsum
 
 
+PACE = 0.15   # acted lines run about this much (log) longer than estimated
+
+
 def rate(j, r, e, ref):
     if r.get('silent'):
         r.update(score=-99.0, ok=False, why='silent', fit=-9.0, feel=-9.0, sim=0.0); return r
@@ -66,12 +69,13 @@ def rate(j, r, e, ref):
     # voice
     r['sim'] = round(float(np.dot(e[:192], np.asarray(ref['spk'], np.float32))), 3)
     if 'own' in ref: r['sim'] = round(max(r['sim'], float(np.dot(e[:192], ref['own'])) - 0.15), 3)   # or close to this voice's other takes
-    floor = (0.12 if tiny else 0.25 if short else 0.3 if dur < 3 else 0.36) - (0.1 if raw else 0) - (0.2 if whis else 0)
+    rough = raw or j.get('hot') or j.get('event')   # heated or breathy delivery bends likeness and polish scores
+    floor = (0.12 if tiny else 0.25 if short else 0.3 if dur < 3 else 0.36) - (0.1 if rough else 0.04 if j.get('airy') else 0) - (0.2 if whis else 0)
     floor = j.get('simmin', floor)
     if r['sim'] < floor: why.append('voice')
     s += (0.8 if whis else 1.5 if raw else 2.5) * min(r['sim'], 0.7) - 6 * max(0, floor + 0.08 - r['sim'])
     # quality
-    mf = j.get('mosmin', min(ref.get('mos', 4.4) - 1.2, 1.0 if whis else 1.8 if tiny else 2.3 if raw else 2.7 if short else 3.0))
+    mf = j.get('mosmin', min(ref.get('mos', 4.4) - 1.2, 1.0 if whis else 1.8 if tiny else 2.2 if rough else 2.5 if short or j.get('airy') else 2.9))
     if r['mos'] < mf: why.append('quality')
     s += (0.2 if whis else 0.4 if raw else 0.7) * min(r['mos'], 4.4) - 2 * max(0, mf + 0.3 - r['mos'])
     s += 0.3 * max(-1, min(a['genuine'], 3)) + 1.0 * (a['Authenticity'] - 3)
@@ -98,7 +102,7 @@ def rate(j, r, e, ref):
     if whis: s += 5 * max(0, ref.get('voiced', 0.75) - r['voiced'])
     if j.get('live') and not tiny: s += 0.08 * min(r['sd'], 5)
     # timing
-    q = math.log(max(0.1, dur - r['idle']) / j['exp']); r['q'] = round(q, 2)
+    q = math.log(max(0.1, dur - r['idle']) / j['exp']) - PACE; r['q'] = round(q, 2)
     s -= 3 * max(0, abs(q) - (0.3 if n > 4 else 0.5))
     if n > 4: s -= 6 * max(0, -q - 0.45)   # gabbling
     loose = 0.4 if j.get('wild') else 0
@@ -145,10 +149,10 @@ def temper(seen, start=1.0):
     """The rung of the ladder to start from for a voice, learned from (rung, lean) pairs of its earlier heated takes."""
     at = start
     for rung, how in seen:
-        if not how: at += (rung - at) * 0.15
-        elif how > 0: at += max(0.15 if rung >= at - 2 else 0, (rung + 1.5 - at) * 0.35)
-        else: at -= max(0.1 if rung <= at + 2 else 0, (at - rung + 1.5) * 0.35)
-        at = max(0.3, min(3.2, at))
+        if not how: at += (start - at) * 0.08 + (rung - 0.5 - at) * 0.05
+        elif how > 0: at += max(0.1 if rung >= at - 1 else 0, (rung + 1 - at) * 0.3)
+        else: at -= max(0.1 if rung <= at + 1 else 0, (at - rung + 1) * 0.3)
+        at = max(0.3, min(2.6, at))
     return at
 
 
