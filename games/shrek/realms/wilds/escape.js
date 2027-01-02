@@ -110,21 +110,25 @@ export default chapter('escape', lines, 'shrek:helmet donkey fiona dragon:chaine
   }),
 
   scene('slide', 'The Long Way Down', [2362, 2388], 'wilds-passage', async g => {
-    const s = g.hero('shrek:helmet', 'p1'), f = g.add('fiona', 'p1'), d = g.add('donkey', 'p1');
+    const s = g.hero('shrek:helmet', [0, 24, 60, PI]), f = g.add('fiona', 'p1'), d = g.add('donkey', 'p1');
     laden(s, f, d);
     g.music('escape', { energy: 1 });
     // Dragon keeps pace outside the open bridge.
     const D = dragon(g, [-22, 14, 30, PI], { pose: 'fly' });
     const keepUp = g.every(dt => { D.pos = follow3(D.pos, [-20, s.pos[1] - 1, s.pos[2] + 4], 3, dt); D.yaw = PI - 0.4; });
+    const cam = { back: 4.2, up: 2.6, side: 0.6, fov: 58 };
     quip(g, 'chase.1');
-    await g.games.course({ path: ['p1', 'p2'], speed: 8, width: 1.6, every: 7, obstacle: 'wd_rubble', pickup: 'wd_coins', pose: 'carry_shoulder', text: 'Race down the stairs!', label: 'Escape', cam: { back: 5, up: 3.2 } });
-    await dodgeRun(g, ['p2', 'p3', 'p4'], { kind: 'fire', count: 8, lane: 1.5, gap: 1.1, pose: 'carry_shoulder', text: 'Dodge Dragon\'s fire with {move}!', label: 'Escape', warnSound: 'fire_whoosh', back: 5, up: 2.8,
+    await g.games.course({ path: [[0, 24, 60], 'p1', 'p2', 'p3', [0, 16, 12]], speed: 6.5, width: 1.6, every: 6.5, obstacle: 'wd_rubble', pickup: 'wd_coins', pose: 'carry_shoulder', text: 'Race down the stairs!', label: 'Escape', cam });
+    await dodgeRun(g, [[0, 16, 12], 'p4'], { kind: 'fire', count: 5, lane: 1.5, gap: 1.0, pose: 'carry_shoulder', text: 'Dodge Dragon\'s fire with {move}!', label: 'Escape', warnSound: 'fire_whoosh', back: 5, up: 2.8,
       onWarn: (g, st) => breathe(g, D, st.pos, 0.8) });
     keepUp(); D.show(false);
-    await g.games.course({ path: ['p4', 'p5'], speed: 10, width: 1.6, every: 9, lows: true, obstacle: 'armor_empty', pickup: 'wd_coins', pose: 'carry_shoulder', text: 'Weave through the armour!', label: 'Escape', cam: { back: 5, up: 3.2 } });
-    await press(g, 'Dive down the chute!', { action: 'jump' });
-    quip(g, 'chase.2'); g.sound('whoosh_big');
-    await g.games.course({ path: ['p5', 'p6', [0, 4, -80]], mode: 'slide', speed: 13, width: 1.7, every: 8, obstacle: 'wd_rubble', pickup: 'wd_coins', text: 'Slide! Steer with {move}', label: 'Slide', cam: { back: 5, up: 3 } });
+    await press(g, 'Charge through the gallery!', { action: 'jump' });
+    // Armour lines the gallery (28 m); past it the floor drops away into the chute.
+    const lanes = [0.7, -0.7, 0.7, -0.7, 0, 0.7, -0.7, 0.7];
+    const obstacles = lanes.map((x, i) => ({ d: 8 + i * 7.5, x, kind: x ? 'block' : 'low', model: i < 3 ? 'armor_empty' : 'wd_rubble' }));
+    await g.games.course({ path: ['p4', 'p5', 'p6', [0, 4, -84]], speed: 9, width: 1.7, obstacles, pickups: obstacles.map(b => ({ d: b.d + 3.7, x: -b.x })), pickup: 'wd_coins', pose: 'carry_shoulder', text: 'Weave through the armour!', label: 'Escape', cam,
+      events: [{ d: 27, do: (g, st) => { s.pose('slide'); st.text = 'Slide! Steer with {move}'; quip(g, 'chase.2'); g.sound('whoosh_big'); g.after(3, () => { st.text = ''; }); } }],
+      onUpdate: st => { if (st.d > 27) s.speed = 0; } });
     s.pose('carry_shoulder'); thud(g, s);
   }),
 

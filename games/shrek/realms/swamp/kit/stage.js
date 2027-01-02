@@ -12,7 +12,17 @@ export { clamp, mix, mix3, flat, dist, heading, offset, along, sub, unit, ahead,
 // scene(id, title, [t0, t1], 'set' | 'set/variant', play, extra)
 export function scene(id, title, film, where, play, o = {}) {
   const [set, variant] = where.split('/');
-  return { id, title, film, set, ...(variant ? { variant } : {}), ...o, play: async g => { await play(g); await settleTalk(g); } };
+  return { id, title, film, set, ...(variant ? { variant } : {}), ...o, play: async g => { botArrives(g); await play(g); await settleTalk(g); } };
+}
+// The guided walk stops short of a use target, sometimes outside the autopilot's own reach. Let it press there.
+function botArrives(g) {
+  if (Object.hasOwn(g, 'use')) return;
+  const use = g.use;
+  g.use = function (at, label, o = {}) {
+    const r = use.call(this, at, label, o), j = this.jobs.findLast(j => j.kind === 'use');
+    if (j?.bot) { const bot = j.bot; j.bot = (i, j) => { if (j.on && j.t > 0.2 && this.cam.stroll?.arrived()) i.tap(o.action || 'use'); else bot(i, j); }; }
+    return r;
+  };
 }
 // chapter(id, lines, cast, scenes, { sets, ... })
 export function chapter(id, lines, cast, scenes, o = {}) {

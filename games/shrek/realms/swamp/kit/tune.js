@@ -42,7 +42,7 @@ export const FEEL = {
 export const MOVE = {
   bouncePeriodSec: 1.1, bounceWindow: 0.22, bounceGain: 0.2, bounceHeightM: 1.4,
   swingPeriodSec: 2.4, swingPump: 0.16, swingLoss: 0.03,
-  haulMps: 1.6, haulSlipMps: 0.5,
+  haulMps: 1.6, haulMinSec: 3.5, haulTalkSec: 5.5, haulTapsPerSec: 3, haulSlowest: 0.7, haulHoldRate: 0.8, haulSlipPerSec: 0.03, haulIdleSec: 1.2, haulCreepPerSec: 0.25,
   critterFleeMps: 3.2, critterScareM: 5, critterTireSec: 3,
   coaxMps: 2.2, coaxGapM: 4,
 };

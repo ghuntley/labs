@@ -67,6 +67,10 @@ export default chapter('bounty', lines, 'donkey oldwoman captain guard witch bea
       await talk(g, 'fly');
     });
     g.emit('sparkles', { actor: d, up: 0.8 });
+    // While Donkey shows off, the guards drift round behind him and leave the way to the trees open.
+    const behind = [[-4, 62], [4, 62], [-7, 59], [7, 59]];
+    each(guards.slice(0, 4), (a, i) => { a.pose(null); a.walk(behind[i], { speed: 2.2 }).then(() => a.turn(d)); });
+    guards[5].pose(null); guards[5].walk([10, 44], { speed: 2 }).then(() => guards[5].turn(d));
     const base = [...d.pos];
     await during(g, 'brag:1-2', () => here(g, () => g.games.steady({ dur: 10, text: 'Hold {use} to flap higher, let go to sink', label: 'Altitude', goalLabel: 'Showing off', button: 'Flap',
       onUpdate: (s, g, dt) => { d.pos[1] = 1.2 + s.v * 3; d.yaw += dt * 0.6; } }), { cam: { from: [base[0] + 5.5, 3.5, base[2] + 5], at: [base[0], 3.2, base[2]], fov: 50 } }));
@@ -75,9 +79,11 @@ export default chapter('bounty', lines, 'donkey oldwoman captain guard witch bea
       d.pose('fall'); await d.walk([d.pos[0], 0, d.pos[2]], { speed: 12 }); d.mode = 'walk'; d.pose(null); impact(g, d, { sound: 'crash_body', shake: 0.5 });
       await talk(g, 'flee.1');
     });
-    each(guards, a => a.pose(null));
+    each(guards, a => { a.pose(null); a.solid = false; });
     quip(g, 'flee.2'); g.after(3, () => quip(g, 'flee.3'));
-    await g.games.flee({ to: 't3', via: [[5, 47], 't1', 't2'], chasers: guards.slice(0, 4), text: 'Run for the trees!', gentle: true, speed: 4.4 });
+    g.sys.speedMul = 1.3;
+    await g.games.flee({ to: 't3', via: [[5, 47], 't1', 't2'], chasers: guards.slice(0, 4), text: 'Run for the trees!', gentle: true, speed: 3.4, r: 4 });
+    g.sys.speedMul = 1;
   }),
 
   scene('bump', 'You and What Army?', [442, 477], 'swamp-woods', async g => {

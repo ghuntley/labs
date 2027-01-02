@@ -5,23 +5,23 @@ const TRAIL = [{ label: 'Kick the branch aside', model: 'c_driftwood', anim: 'ki
 
 export default chapter('tagalong', lines, 'shrek donkey', [
   scene('thanks', 'An Admirer', [477, 528], 'swamp-woods', async g => {
-    const s = g.hero('shrek', 't2'), d = g.add('donkey', rel(g, s, 1.5, -2));
+    const s = g.hero('shrek', 't1'), d = g.add('donkey', rel(g, s, 1.5, -2));
     open(g, 'travel');
     await converse(g, d, 'thanks:1-2');
-    await walkTalk(g, ['t3', 't4', 't5'], ['thanks:3-', 'free'], { with: [d], text: 'Walk home', stops: [{ ...TRAIL[0], u: 0.5 }] });
+    await walkTalk(g, ['t2', 't3', 't4'], ['thanks:3-', 'free'], { with: [d], text: 'Walk home', stops: [{ ...TRAIL[0], u: 0.5 }] });
     await approach(g, s, d, 3);
     await roarAt(g, d, 'Roar at the donkey', { text: 'Scare him off', r: 6 });
   }),
 
   scene('shake', 'Impossible to Shake', [528, 579], 'swamp-woods', async g => {
-    const s = g.hero('shrek', 't5'), d = meet(g, s, g.add('donkey', 't5'), 2.8);
+    const s = g.hero('shrek', 't4'), d = meet(g, s, g.add('donkey', 't4'), 2.8);
     g.music('mischief');
     await film(g, async () => { g.cam.frame(s, 'two', { with: d }); await roar(g, s); d.play('shake_ears'); await talk(g, 'roar.1'); });
-    await walkTalk(g, ['t6'], ['roar.2', 'ramble'], { with: [d], text: 'Keep walking' });
+    await walkTalk(g, ['t5'], ['roar.2', 'ramble'], { with: [d], text: 'Keep walking' });
     g.secret('shortcut', 'secret2', 'Donkey\'s secret shortcut map');
     g.hint('Try to outrun him! Hold {run}', 5);
-    d.run(rel(g, 't6', -12, -6));
-    await g.games.course({ path: ['t6', 't7'], speed: 9, width: 2.5, every: 5, lows: true, obstacle: 'c_driftwood', pickup: 'k_orb', text: 'Lose the donkey! Steer with {move}, {jump} to hop' });
+    d.run(rel(g, 't5', -12, -6));
+    await g.games.course({ path: ['t5', 't6', 't7'], speed: 7, width: 2.5, every: 6, lows: true, obstacle: 'c_driftwood', pickup: 'k_orb', text: 'Lose the donkey! Steer with {move}, {jump} to hop' });
     await dip(g, () => { d.place(rel(g, 't7', 0, 3.5, 'back')); }, 0.2);
     g.sound('sting_comic'); await converse(g, d, 'shake');
     await chat(g, 'why.1', { turn: true });

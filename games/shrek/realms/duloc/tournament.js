@@ -140,8 +140,8 @@ export default chapter('tournament', lines, 'shrek donkey farquaad captain guard
     g.hint('{hit} attack · {heavy} belly bump · {grab} grab and throw · {roar} roar', 7);
     let kos = 0; const off = g.on('ko', () => { if (++kos % 2 === 0) g.sound('cheer', { vol: 0.6 }); });
     await brawl(g, 'Flatten the knights!', 'center', [
-      { foes: K.map(a => ({ type: 'knight', actor: a, hp: 70 })) },
-      { text: 'More knights pour in!', foes: [{ type: 'knight', n: 4, at: GATE, hp: 70 }, { type: 'lancer', n: 3, at: GATE, hp: 60 }], start: () => { quip(g, 'fight.3'); g.sound('trumpet'); } },
+      { foes: K.map(a => ({ type: 'knight', actor: a })) },
+      { text: 'More knights pour in!', foes: [{ type: 'knight', n: 4, at: GATE }, { type: 'lancer', n: 3, at: GATE }], start: () => { quip(g, 'fight.3'); g.sound('trumpet'); } },
     ], { allies: [{ actor: d }], from: [GATE], music: 'brawl', failText: 'The knights got the better of you.' });
     off();
   }),
@@ -185,8 +185,8 @@ export default chapter('tournament', lines, 'shrek donkey farquaad captain guard
     }, { with: brute, kind: 'full' });
     g.hint('Grab chairs with {grab} and swing them!', 5);
     await brawl(g, 'Clear out the last of the knights', 'center', [
-      { foes: [{ type: 'brawler', n: 4, at: GATE, hp: 60 }, { type: 'knight', n: 3, at: GATE, hp: 70 }] },
-      { text: 'Take down the champion!', foes: [{ type: 'brute', at: GATE, boss: true, name: 'Champion of DuLoc', hp: 180 }, { type: 'lancer', n: 2, at: GATE }] },
+      { foes: [{ type: 'brawler', n: 4, at: GATE }, { type: 'knight', n: 3, at: GATE }] },
+      { text: 'Take down the champion!', foes: [{ type: 'brute', at: GATE, boss: true, name: 'Champion of DuLoc' }, { type: 'lancer', n: 2, at: GATE }] },
     ], { allies: [{ actor: d }], from: [GATE], music: 'brawl', teach: false, failText: 'The knights got the better of you.' });
   }),
 

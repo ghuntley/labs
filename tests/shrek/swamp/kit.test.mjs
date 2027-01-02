@@ -117,3 +117,16 @@ test('mashing stays short and rhythm follows the music', async () => {
   });
   assert.equal(bpm, 124);
 });
+
+test('haul finishes for slow tappers and even when left alone', async () => {
+  for (const [every, max] of [[0.35, K.FEEL.tugMaxSec + 2], [Infinity, K.FEEL.tugMaxSec + 6]]) {
+    let took = 0;
+    await play(async g => {
+      g.hero('shrek', 'a'); const d = g.add('donkey', [0, 0, -1.5, 0]);
+      const m = g.minigame.bind(g);
+      g.minigame = def => m({ ...def, bot: (s, i) => { if (K.tick(s, 'slow', every)) i.tap('use'); } });
+      await K.during(g, 't', async () => { const t = g.clock; await K.haul(g, d, [[0, 0, 6]]); took = g.clock - t; }, { finish: false });
+    });
+    assert.ok(took > 1 && took <= max, `haul took ${took}`);
+  }
+});

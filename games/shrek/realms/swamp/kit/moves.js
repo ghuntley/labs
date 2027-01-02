@@ -80,26 +80,30 @@ export async function swingOn(g, pivot, to, o = {}) {
 }
 
 // Drag someone reluctant along a path by mashing. They pull back.
-// haul(g, who, path, { text, label, speed })
+// haul(g, who, path, { text, label, gap })
 export async function haul(g, who, path, o = {}) {
   const p = g.player, b = g.actor(who), P3 = [[...p.pos], ...path.map(q => g.pos(q))], L = S.pathLength(P3);
-  const v = Math.max(L / (FEEL.tugMaxSec - 1.5), MOVE.haulMps / fit(g, o, L / MOVE.haulMps, FEEL.tugMaxSec)), gap = o.gap ?? 1.5;
+  // Progress is a share of the path, so any haul ends in a few seconds at an easy tapping pace.
+  const base = clamp(L / MOVE.haulMps, MOVE.haulMinSec, MOVE.haulTalkSec), sec = base * fit(g, o, base, MOVE.haulTalkSec), perTap = 1 / (sec * MOVE.haulTapsPerSec) / Math.sqrt(ease(g)), gap = o.gap ?? 1.5;
   const A = S.track(g, p, P3), modeB = b.mode, wasA = p.stance, wasB = b.stance;
   b.stop(); b.turn(null); b.mode = 'fixed'; p.pose(o.pose || 'trudge'); b.pose(o.other || 'held_back');
   const r = await S.staged(g, o.cam || (() => S.chase(g, p, { side: 2.6, back: -1.8, up: p.h * 0.85, ahead: -0.8, look: p.h * 0.72, fov: 42 })), () => toy(g, 'tug', o, {
     buttons: ['use'], labels: { use: o.button || 'Pull' }, text: 'Tap {use} to drag them along',
-    state: { v: 0, d: 0 },
+    state: { goal: 0, idle: 0 },
     update(s, dt, g, i) {
-      if (i.take('use') || i.take('jump')) { s.v = Math.min(2.2, s.v + 0.55); if (tick(s, 'snd', 0.5)) g.sound(o.sound || 'cloth', { rate: 0.9 + g.rand() * 0.2 }); }
-      if (i.held.use || i.y > 0.3) s.v = Math.max(s.v, 0.9);
-      s.v = Math.max(0, s.v - dt * 1.6);
-      const left = Math.min(talkLeft(g), FEEL.tugMaxSec - s.t), vv = s.t > FEEL.tugMaxSec - 1.5 ? Math.max(v, (L - s.d) / 1.2) : left > 0 ? Math.min(v, Math.max(v / FEEL.stretchMax, (L - s.d) / left * 1.2)) : v;
-      s.d = clamp(s.d + (s.v * vv - (s.v < 0.1 ? MOVE.haulSlipMps * ease(g) : 0)) * dt, 0, L); s.p = s.d / L;
+      const left = o.fit === false ? 0 : Math.min(talkLeft(g), MOVE.haulTalkSec - s.t), slow = left > 0 ? clamp((1 - s.goal) / left * sec, MOVE.haulSlowest, 1) : 1;
+      s.idle += dt;
+      if (i.take('use') || i.take('jump')) { s.goal += perTap * slow; s.idle = 0; if (tick(s, 'snd', 0.5)) g.sound(o.sound || 'cloth', { rate: 0.9 + g.rand() * 0.2 }); }
+      else if (i.held.use || i.y > 0.3) { s.goal += MOVE.haulHoldRate / sec * slow * dt; s.idle = 0; }
+      else if (s.idle > MOVE.haulIdleSec && s.t < FEEL.tugMaxSec) s.goal -= MOVE.haulSlipPerSec * ease(g) * dt;
+      // Past the limit it creeps on by itself.
+      if (s.t > FEEL.tugMaxSec) s.goal += MOVE.haulCreepPerSec * dt;
+      s.goal = clamp(s.goal); s.p = s.goal >= 1 && s.p > 0.97 ? 1 : follow(s.p, s.goal, 8, dt);
       A(s.p, dt);
-      const q = S.alongPath(P3, s.d), back = offset(q.pos, q.yaw, 0.3, 0, -gap - Math.sin(s.t * 9) * 0.08);
+      const q = S.alongPath(P3, s.p * L), back = offset(q.pos, q.yaw, 0.3, 0, -gap - Math.sin(s.t * 9) * 0.08);
       b.pos = S.follow3(b.pos, S.ground(g, back[0], back[2], q.pos[1]), 8, dt); b.yaw = q.yaw; b.speed = p.speed;
       if (p.info.rig === 'biped') p.reach = { handR: b.at(0, b.h * 0.6, 0.4) };
-      if (s.d >= L) { g.sound('prompt_hit'); return award(g, 1.3 - s.t / (L / v * 1.5)); }
+      if (s.p >= 1) { g.sound('prompt_hit'); return award(g, 1.6 - s.t / (sec * 1.5)); }
     },
     bot(s, i) { if (tick(s, 'b', 0.2)) i.tap('use'); },
     draw: (c, w, h, s, g) => slim(c, w, h, s, g, o),
