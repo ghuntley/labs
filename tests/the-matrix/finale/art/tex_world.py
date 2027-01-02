@@ -67,7 +67,7 @@ SET = {
     'brick': ('brick_wall_02', 1024, dict(sat=0.75, mean=0.4, con=1.1, grime=0.35, streak=0.3, flat=0.5)),
     'brick2': ('yellow_brick', 512, dict(sat=0.6, mean=0.52, tint='#b8ac90', con=1.1, grime=0.35, streak=0.3, flat=0.5)),
     'asphalt': ('asphalt_02', 512, dict(sat=0.5, mean=0.24, con=1.3, grime=0.3, flat=0.6, rough=(0.5, 0.9))),
-    'pave': ('concrete_pavement', 512, dict(sat=0.5, mean=0.48, tint='#aaa89c', con=1.5, grime=0.4, flat=0.5)),
+    'pave': ('concrete_pavement', 512, dict(sat=0.5, mean=0.4, tint='#a8aa9e', con=1.2, grime=0.25, flat=0.9)),
     'rust': ('rusty_metal_02', 512, dict(sat=0.7, mean=0.45, con=1.1, grime=0.3, metal=0.3)),
     'plate': ('metal_plate', 256, dict(sat=0.4, mean=0.4, con=1.3, grime=0.3, metal=0.7)),
     'shutter': ('painted_metal_shutter', 512, dict(sat=0.3, mean=0.5, con=1.4, grime=0.4, streak=0.3, metal=0.4)),

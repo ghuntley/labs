@@ -381,6 +381,11 @@ for i, c in enumerate([(70, 85, 75), (95, 50, 40), (150, 145, 125), (60, 60, 65)
         d.ellipse([104, 132, 116, 144], fill=(190, 160, 90))
     S.add(f'door{i}', age(im, 0.45, i))
 
+def mute(im, sat):
+    a = arr(im.convert('RGB')); l = a.mean(-1, keepdims=True); return img(l + (a - l) * sat)
+
+
+S.items = [(key, im if key in ('screen', 'exit', 'exitr', 'trainno', 'bus', 'lift') else mute(im, 0.35 if key == 'shelf' else 0.6)) for key, im in S.items]
 D.pack(65); S.pack(72)
 json.dump(ATLAS, open(os.path.join(HERE, 'atlas.json'), 'w'), indent=0)
 if os.environ.get('PREVIEW'):

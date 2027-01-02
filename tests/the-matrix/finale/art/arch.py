@@ -5,18 +5,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 
 PI = math.pi
-SCALE = {'board': 2.0, 'timber': 1.4, 'ply': 1.6, 'floor': 3.0, 'conc': 3.0, 'plaster': 2.6, 'peel': 2.4, 'brick': 1.6, 'brick2': 1.8, 'asphalt': 4, 'pave': 2.4,
+SCALE = {'board': 2.0, 'timber': 1.4, 'ply': 1.6, 'floor': 3.0, 'conc': 3.0, 'plaster': 2.6, 'peel': 2.4, 'brick': 1.6, 'brick2': 1.8, 'asphalt': 4, 'pave': 3.2,
          'rust': 1.5, 'plate': 0.8, 'shutter': 2.0, 'corr': 2.0, 'paper': 2.5, 'wood': 2.5, 'carpet': 1.5, 'lino': 2.0, 'cloth': 0.8, 'gravel': 2.0, 'slab': 3.0,
          'block': 2.4, 'tile': 1.6, 'fac1': 14, 'fac2': 24, 'fac3': 14, 'fac4': 12, 'roof': 30, 'grate': 0.6, 'fence': 0.5, 'awning': 1.2}
 
 
 class Arch(Kit):
     def __init__(self, name, seed=1):
-        super().__init__(name, seed); self.cols = []; self.lights = []; self.data = {}; self.layer = 'base'
+        super().__init__(name, seed); self.cols = []; self.lights = []; self.data = {}; self.layer = 'base'; self.cheap = False
         self.tex('decal', 'decal', alpha='blend', rough=1.0, tint='#c8c4b8')
         self.tex('sign', 'signs', rough=0.6)
         self.tex('lit', 'signs', emit_k=1.2, rough=0.5)
-        self.tex('dim', 'signs', emit_k=0.35, rough=0.3)
+        self.tex('dim', 'signs', emit_k=0.2, rough=0.25, tint='#a0a0a0')
         self.tex('neon', 'decal', alpha='blend', unlit=1, gain=2.5)
         for k, c, cl in [('black', '#141414', 'satin'), ('rubber', '#1a1a1a', 'gloss'), ('iron', '#2c2e2e', 'dull'), ('steel', '#8a8e90', 'metal'), ('chrome', '#c0c4c6', 'chrome'),
                          ('galv', '#9a9e9e', 'metal'), ('brass', '#a8843c', 'metal'), ('white', '#d8d6cc', 'satin'), ('cream', '#c8c0a4', 'matte'), ('grey', '#6a6c6a', 'matte'),
@@ -266,24 +266,27 @@ class Arch(Kit):
     def crate(self, p, s=(0.6, 0.3, 0.4), yaw=0, mat='timberc', fill=None):
         with self.at(*p, yaw):
             x, y, z = s; self.box(mat, (0, 0.01, 0), (x, 0.02, z))
+            rows = 1 if y < 0.2 else 2
             for k in (-1, 1):
-                for j in range(2):
-                    yy = y * (0.3 + 0.5 * j); self.box(mat, (0, yy, k * z / 2), (x, y * 0.36, 0.015)); self.box(mat, (k * x / 2, yy, 0), (0.015, y * 0.36, z))
-                for q in (-1, 1): self.box(mat, (k * (x / 2 - .02), y / 2, q * (z / 2 - .02)), (0.035, y, 0.035), skip='y')
+                for j in range(rows):
+                    yy = y * (0.3 + 0.5 * j) if rows == 2 else y / 2; hh = y * 0.36 if rows == 2 else y
+                    self.box(mat, (0, yy, k * z / 2), (x, hh, 0.015), skip='xXy'); self.box(mat, (k * x / 2, yy, 0), (0.015, hh, z), skip='zZy')
+                if rows == 2:
+                    for q in (-1, 1): self.box(mat, (k * (x / 2 - .02), y / 2, q * (z / 2 - .02)), (0.035, y, 0.035), skip='yY')
             if fill: self.heap((0, y * 0.75, 0), x * .9, z * .9, fill)
 
     def heap(self, p, w, d, kind='apple'):
         col, r = {'apple': ('#8a1c14', .04), 'orange': ('#d07a18', .042), 'lemon': ('#d8c030', .036), 'lime': ('#5a8a20', .032), 'melon': ('#2e5a24', .13), 'cabbage': ('#7a9a50', .09),
                   'tomato': ('#b02a18', .036), 'potato': ('#8a6c48', .04), 'onion': ('#a07a50', .04), 'plum': ('#3a1a3a', .03), 'banana': ('#d0b030', .05)}[kind]
-        m = self.c(col, 'gloss' if r < .06 or kind == 'melon' else 'matte')
-        self.box(m, (p[0], p[1] - r, p[2]), (w, r * 1.5, d), skip='y')
-        nx, nz = max(1, int(w / (r * 2.1))), max(1, int(d / (r * 2.1)))
-        g = g_lathe([(r, 0), (r * .7, r * .7), (0, r)], 6, hard=None)
+        m = self.c(col, 'satin'); r = max(r, 0.055)
+        self.add(m, g_box(w, r * 1.2, d, skip='y'), T(p[0], p[1] - r * .6, p[2]), tint=tuple(rgb(col) * .6))
+        nx, nz = max(1, int(w / (r * 2.3))), max(1, int(d / (r * 2.3)))
+        g = g_lathe([(r * 1.15, 0), (r * .8, r * .75), (0, r)], 5, hard=None)
         for i in range(nx):
             for j in range(nz):
-                q = (p[0] + (i + .5) / nx * w - w / 2 + self.r(-.2, .2) * r, p[1] - r * .3 + self.r(0, .4) * r, p[2] + (j + .5) / nz * d - d / 2 + self.r(-.2, .2) * r)
-                v = self.r(.7, 1.15); c = np.clip(rgb(col) * v, 0, 1)
-                self.add(m, g, T(*q), tint=tuple(c))
+                q = (p[0] + (i + .5) / nx * w - w / 2 + self.r(-.2, .2) * r, p[1] - r * .2 + self.r(0, .4) * r, p[2] + (j + .5) / nz * d - d / 2 + self.r(-.2, .2) * r)
+                v = self.r(.75, 1.2); c = np.clip(rgb(col) * v, 0, 1)
+                self.add(m, g, T(*q) @ R(self.r(0, 1)), tint=tuple(c))
 
     def rubble(self, p, r=0.6, n=14, mat='grey', s=0.08):
         for _ in range(n):
@@ -532,9 +535,11 @@ class Arch(Kit):
         a, b = u - w / 2, u + w / 2
         self.sgn(pane, (u, (y0 + y1) / 2, 0), w, y1 - y0, mat='dim' if pane in ('win2', 'win5') else 'sign', off=0.01)
         t = 0.07
-        self.span(frame, a - t, y0, 0, a, y1, 0.08, skip='zy'); self.span(frame, b, y0, 0, b + t, y1, 0.08, skip='zy')
+        if self.cheap:
+            self.span(sill, a - t - .05, y0 - .1, 0, b + t + .05, y0, 0.14, skip='zxX'); return
+        self.span(frame, a - t, y0, 0, a, y1, 0.08, skip='zyY'); self.span(frame, b, y0, 0, b + t, y1, 0.08, skip='zyY')
         self.span(sill, a - t - .05, y1, 0, b + t + .05, y1 + .16, 0.1, skip='z'); self.span(sill, a - t - .05, y0 - .1, 0, b + t + .05, y0, 0.14, skip='z')
-        self.span(frame, a, (y0 + y1) / 2 - .03, 0, b, (y0 + y1) / 2 + .03, 0.04, skip='zxX')
+        self.span(frame, a, (y0 + y1) / 2 - .03, 0, b, (y0 + y1) / 2 + .03, 0.04, skip='zxXY')
 
     def fdoor(self, u, y=0, w=1.1, h=2.2, pane='door0', frame='dgrey'):
         self.sgn(pane, (u, y + h / 2, 0), w, h, off=0.012)
@@ -601,3 +606,83 @@ class Arch(Kit):
                 o += len(g.v)
             return out
         return fn
+
+    # ------------------------------------------------------------ streets
+    SHOPS = ['deli', 'liquor', 'laundry', 'pawn', 'cafe', 'noodle', 'shoes', 'bank', 'books', 'hardware', 'pharmacy', 'flowers']
+
+    def shopfront(self, L, y=0, h=4.2, gaps=(), awn=0.4, shut=0.25, wall='conc'):
+        """Row of shopfronts applied to a face frame."""
+        u = 0.0
+        cuts = sorted(gaps) + [(L, L)]
+        for g0, g1 in cuts:
+            seg = g0 - u; n = int(seg / 5.5)
+            for i in range(n):
+                w = seg / n; a = u + i * w + 0.4; b = a + w - 0.8; c = (a + b) / 2; sw = b - a
+                self.span('dgrey', a - .15, y, 0, b + .15, y + 3.1, .06, skip='zy')
+                if self.r() < shut:
+                    self.span('shutter', a, y, 0, b, y + 3.0, .1, skip='zy', tint=self.vary(.85, .15))
+                    if self.r() < .5: self.dec(f'graf{self.rnd.randint(0, 3)}', (c, y + 1.4, .11), min(3, sw))
+                else:
+                    dw = 1.1; self.sgn('door3', (b - dw / 2, y + 1.2, .07), dw, 2.4)
+                    k = max(1, round((sw - dw) / 3)); pw = (sw - dw - .1) / k
+                    for j in range(k): self.sgn(f'shop{self.rnd.randint(0, 3)}', (a + (j + .5) * pw, y + 1.75, .07), pw - .1, 2.3, mat='dim')
+                    self.span(wall, a, y, 0, b - dw - .1, y + .6, .16, skip='zy')
+                    self.span('dgrey', a, y + 2.4 + .5, 0, b, y + 3.0, .12, skip='z')
+                name = self.pick(self.SHOPS); colr = self.c(self.pick(['#3a4a40', '#5a2a24', '#2a3444', '#4a4438', '#26282a']), 'satin')
+                self.span(colr, a - .15, y + 3.1, 0, b + .15, y + 4.0, .25, 0.02, skip='z')
+                self.sgn(name, (c, y + 3.55, .25), min(sw, 4.0), min(sw, 4.0) / 5.12)
+                if 'awning' in self.mats and self.r() < awn:
+                    t = self.pick(['#5a8a60', '#a04840', '#48688a', '#b09050'])
+                    self.add('awning', g_quad(sw, 1.6), T(c, y + 2.85, .95) @ R(0, -1.15), tint=t)
+                    self.add('awning', g_quad(sw, .3), T(c, y + 2.38, 1.68), tint=t)
+            u = g1
+        self.span(wall, 0, y + h, 0, L, y + h + .3, .3, skip='z')
+
+    def cityblock(self, x0, z0, x1, z1, h, sides, mat=None, y=0, shops=True, col=True, **kw):
+        """Street block: detailed shopfronts and windows on `sides`."""
+        mat = mat or self.pick(['brick', 'brick2', 'conc'])
+        F = {'s': ((x0, z1), (x1, z1)), 'n': ((x1, z0), (x0, z0)), 'e': ((x1, z1), (x1, z0)), 'w': ((x0, z0), (x0, z1))}
+        for s, (a, b) in F.items():
+            L = math.dist(a, b)
+            if s in sides:
+                self.cheap = kw.get('cheap', False)
+                self.facade(a, b, y, y + h, mat, start=5.4 if shops else 1.2, fh=3.5, bay=kw.get('bay', 3.4), win=(1.4, 1.9)); self.cheap = False
+                with self.face(a, b):
+                    if shops: self.shopfront(L, y, gaps=kw.get('gaps', ()))
+                    else: self.skirt(L, y, 1.2)
+                    self.grime(L, y + 4, y + h, int(L / 6), ('leak0', 'leak1'), s=(2, 4))
+                    for f in range(2, int(h / 3.5), 3): self.span('conc', 0, y + f * 3.5 + 1.2, 0, L, y + f * 3.5 + 1.4, .12, skip='z')
+            else: self.wall(mat, a, b, y, y + h)
+        self.floor('roof', x0, z0, x1, z1, y + h)
+        if col: self.solid(x0, y, z0, x1, y + h, z1, 'brick')
+
+    def trafficlight(self, p, yaw=0, arm=5):
+        with self.at(*p, yaw):
+            self.cyl('iron', (0, 0, 0), (0, 6, 0), .12, .09, n=8); self.cyl('iron', (0, 5.6, 0), (0, 5.8, arm), .06, n=6)
+            for z in (arm * .55, arm):
+                self.box('dgrey', (0, 5.2, z), (.3, 1.0, .35), .02)
+                for i, c in enumerate(('#c02010', '#403010', '#103020')): self.box(self.c(c, 'gloss'), (.16, 5.5 - i * .3, z), (.03, .2, .2))
+
+    def zebra(self, x, z, w, n=8, along='x', y=0.01):
+        for i in range(n):
+            o = (i - n / 2) * 1.1
+            if along == 'x': self.box('paperw', (x + o, y, z), (.55, .01, w), skip='yxzXZ')
+            else: self.box('paperw', (x, y, z + o), (w, .01, .55), skip='yxzXZ')
+
+    def dashes(self, a, b, y=0.01, mat='edgey', L=3, gap=4):
+        a, b = np.array(a, float), np.array(b, float); d = b - a; n = np.linalg.norm(d); d /= n; yaw = math.atan2(d[0], d[1]); t = 0
+        while t < n:
+            c = a + d * (t + L / 2); self.box(mat, (c[0], y, c[1]), (.14, .01, L), yaw=yaw, skip='yxzXZ'); t += L + gap
+
+    def parked(self, kind, col):
+        """Instanced background car."""
+        name = f'car_{kind}_{col[1:]}'
+        if name not in self.protos:
+            with self.proto(name): self.car((0, 0, 0), 0, col, kind, collide=False)
+        return name
+
+    def place_car(self, p, yaw, kind='sedan', col='#5a6064', collide=True):
+        self.inst(self.parked(kind, col), *p, yaw)
+        if collide:
+            L, hw, h = {'bus': (11, 1.25, 3), 'van': (5, .95, 2.1)}.get(kind, (4.6, .9, 1.4))
+            with self.at(*p, yaw): self.solid(-hw, 0, -L / 2, hw, h, L / 2, 'metal', tag='cover')
