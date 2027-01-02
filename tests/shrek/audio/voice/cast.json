@@ -1,0 +1,206 @@
+{
+ "shrek": {
+  "id": "shrek_113b",
+  "seed": 114,
+  "desc": "[heavy Scottish accent, deep male bass voice, dry and grumpy]",
+  "say": "Look, I've had a long day. The roof's leaking, my supper's gone cold, and now you're at my door. So what is it you want?",
+  "steer": "reread shrek_113",
+  "from": {
+   "id": "shrek_113",
+   "who": "shrek",
+   "text": "Och, would you look at the state of this place. I leave for one wee afternoon and the whole garden's a right mess. Who's been tramping through my turnips?",
+   "desc": "[heavy Scottish accent, deep male bass voice, dry and grumpy]",
+   "seed": 113,
+   "steer": "drama"
+  }
+ },
+ "donkey": {
+  "id": "donkey_13",
+  "seed": 1208,
+  "desc": "An outgoing, witty American man in his early thirties with a warm, light, slightly husky tenor-baritone. A fast talker and a natural comedian, friendly and animated but speaking at a normal conversational volume. Clean close-miked studio recording.",
+  "say": "So here's the plan. You and me, the open road, and plenty of snacks. I packed extra, just in case. Trust me, this is going to be great."
+ },
+ "fiona": {
+  "id": "fiona_2",
+  "seed": 54977,
+  "desc": "Female speaker, about 27 years old. A 27-year-old American woman with a clear, warm, mid-pitched voice. A poised, well-mannered princess with crisp, elegant diction and a spirited, down-to-earth streak. Charming, confident and natural, speaking at a conversational volume. Natural, expressive film dialogue at a conversational volume. Clean, dry studio recording.",
+  "say": "How very kind of you to come all this way. Truly, I'm touched. Now, would you step aside, please? I think I can handle this myself."
+ },
+ "farquaad": {
+  "id": "farquaad_12",
+  "seed": 13267,
+  "desc": "Male speaker, about 45 years old. A 45-year-old man with a smooth, clipped, slightly nasal baritone and crisp, precise diction. A vain, pompous aristocrat, condescending and self-satisfied. Speaking calmly at a conversational volume with refined, faintly British enunciation. Professional voice actor with natural, expressive delivery. Clean close-miked studio recording.",
+  "say": "Is it really so difficult to do one simple thing correctly? Honestly, I am surrounded by fools. Now bring me my crown. The shiny one."
+ },
+ "gingy": {
+  "id": "gingy_10",
+  "seed": 336,
+  "desc": "A small, wiry 30-year-old American man with a high-pitched, thin, reedy and slightly raspy voice. Feisty, defiant and scrappy, a tiny tough guy with a big attitude. Clean close-miked studio recording.",
+  "say": "Hey, put me down, you big oaf. I don't care how tall you are. You lay one finger on my icing and you're going to regret it."
+ },
+ "hood": {
+  "id": "hood_11a",
+  "seed": 69801,
+  "desc": "Male speaker, about 35 years old. A 35-year-old Frenchman from Paris speaking English with a thick French accent. A flamboyant, vain, romantic light tenor with a lilting, sing-song delivery. Theatrical, charming and a little ridiculous. Natural, expressive film dialogue at a conversational volume. Clean, dry studio recording.",
+  "say": "Ah, my dear lady, do not be afraid. It is I, the most handsome outlaw in all the forest. Please, allow me to rescue you.",
+  "steer": "reread hood_11n",
+  "from": {
+   "id": "hood_11n",
+   "who": "hood",
+   "text": "Ah, ma ch\u00e8re amie, n'ayez pas peur. C'est moi, le plus beau brigand de toute la for\u00eat. Permettez-moi de vous sauver, je vous en prie.",
+   "desc": "Male speaker, about 35 years old. A 35-year-old Frenchman from Paris speaking English with a thick French accent. A flamboyant, vain, romantic light tenor with a lilting, sing-song delivery. Theatrical, charming and a little ridiculous. Natural, expressive film dialogue at a conversational volume. Clean, dry studio recording.",
+   "seed": 69801,
+   "order": [
+    1,
+    5
+   ],
+   "lang": "French"
+  }
+ },
+ "mirror": {
+  "id": "mirror_22",
+  "seed": 54730,
+  "desc": "A 48-year-old American man with a deep, smooth, rich and velvety baritone voice. A polished radio announcer and television host: warm, charming and confident, with a smile in his voice, speaking at a relaxed conversational volume. Clean close-miked studio recording.",
+  "say": "Welcome back, everybody. Tonight's prize is waiting right behind that curtain. Are you ready to play? Then let's meet our contestants."
+ },
+ "pinocchio": {
+  "id": "pinocchio_10",
+  "seed": 84846,
+  "desc": "A young boy about ten years old with a high, light, slightly nasal and reedy child's voice. Earnest, eager and a little stiff and awkward. American accent. Clean close-miked studio recording.",
+  "say": "I promise I'm telling the truth this time. I really did clean my room. Well, most of it. Why is everybody looking at me like that?"
+ },
+ "wolf": {
+  "id": "wolf_10",
+  "seed": 11729,
+  "desc": "A 50-year-old American man with a very deep, low, husky, slightly raspy bass voice. Completely flat, bored, deadpan and unbothered, speaking slowly in a dry monotone drawl. Clean close-miked studio recording.",
+  "say": "Yeah. I live here now, I guess. Nice bed, by the way. You got anything to eat? No? Whatever. Wake me up later."
+ },
+ "pig": {
+  "id": "pig_10a",
+  "seed": 1664,
+  "desc": "A plump 40-year-old German man speaking English with a noticeable German accent. A round, warm, earnest, slightly nasal mid-pitched voice. Fussy, polite and anxious. Clean close-miked studio recording.",
+  "say": "Excuse me, please. We have a very serious problem. Our house has fallen down again, and we would like somewhere safe to stay.",
+  "steer": "reread pig_10n",
+  "from": {
+   "id": "pig_10n",
+   "who": "pig",
+   "text": "Entschuldigen Sie bitte. Wir haben ein sehr ernstes Problem. Unser Haus ist schon wieder eingest\u00fcrzt, und wir suchen einen sicheren Ort zum Wohnen.",
+   "desc": "A plump 40-year-old German man speaking English with a noticeable German accent. A round, warm, earnest, slightly nasal mid-pitched voice. Fussy, polite and anxious. Clean close-miked studio recording.",
+   "seed": 1664,
+   "order": [
+    1,
+    9
+   ],
+   "lang": "German"
+  }
+ },
+ "captain": {
+  "id": "captain_10",
+  "seed": 96854,
+  "desc": "A 48-year-old British army officer with a stiff, clipped baritone and an upper-class English accent. Self-important, officious and easily bored, a pompous captain of the guard. Clean close-miked studio recording.",
+  "say": "Stand in an orderly line, please. One at a time. Name, business, and hand over anything suspicious. Next."
+ },
+ "thelonius": {
+  "id": "thelonius_21",
+  "seed": 87728,
+  "desc": "Male speaker, about 40 years old. A very large 45-year-old man with an extremely deep, low bass voice. Slow, gentle and simple, speaking calmly and slowly. Professional voice actor with natural, expressive delivery. Clean close-miked studio recording.",
+  "say": "I did what you asked, boss. I carried all the heavy boxes. Can I have a sandwich now? I like sandwiches."
+ },
+ "oldwoman": {
+  "id": "oldwoman_10",
+  "seed": 37310,
+  "desc": "A cranky old woman in her seventies with a shrill, scratchy, cracked and nagging voice. Bossy, sharp-tongued and scheming. American accent. Clean close-miked studio recording.",
+  "say": "Don't you give me that look. I've put up with you for ten long years. Now stand still and behave yourself, or else."
+ },
+ "mouse": {
+  "id": "mouse_10",
+  "seed": 6668,
+  "desc": "An elderly, dignified British gentleman in his sixties with a thin, high, reedy voice and a posh English accent. Fussy, polite and a little bewildered. Clean close-miked studio recording.",
+  "say": "I say, has anyone seen my spectacles? This doesn't feel like the farmhouse at all. Do be careful where you step, gentlemen."
+ },
+ "gordo": {
+  "id": "gordo_10",
+  "seed": 83682,
+  "desc": "A cheerful, chubby 35-year-old British man with a high, excitable voice and an English accent. Giddy, greedy and simple-minded. Clean close-miked studio recording.",
+  "say": "Oh, how marvellous. Is that cheddar I smell? Save some for me. I haven't had a proper nibble since Tuesday."
+ },
+ "villager": {
+  "id": "villager_10",
+  "seed": 13056,
+  "desc": "A 45-year-old English peasant with a hoarse, blustery, rough mid-low voice and a rustic West Country accent. The self-appointed leader of a village mob, braver in words than in deed. Clean close-miked studio recording.",
+  "say": "Gather round, everyone. We've put up with this nonsense long enough. Fetch your tools and follow me, if you've got the nerve."
+ },
+ "man2": {
+  "id": "donkey_12",
+  "seed": 89262,
+  "desc": "Male speaker, about 32 years old. A 32-year-old American man with a clear, bright, medium-pitched baritone voice. Sociable, talkative and good-humoured, chatting quickly and easily with a friend, with a smile in his voice. Relaxed, natural conversational delivery. Professional voice actor with natural, expressive delivery. Clean close-miked studio recording.",
+  "say": "So here's the plan. You and me, the open road, and plenty of snacks. I packed extra, just in case. Trust me, this is going to be great."
+ },
+ "man3": {
+  "id": "man3_21",
+  "seed": 12744,
+  "desc": "Male speaker, about 63 years old. A burly 55-year-old man with a very deep, low, booming bass voice. Blunt and plain-spoken, talking calmly at a normal volume. Professional voice actor with natural, expressive delivery. Clean close-miked studio recording.",
+  "say": "Stand aside, lad. I've chopped down bigger things than that before breakfast. Now where did I leave my good axe?"
+ },
+ "guard": {
+  "id": "shrek_4",
+  "seed": 95621,
+  "desc": "A big, heavyset Scottish man in his forties with a deep, low, gruff and gravelly bass voice and a strong Scottish accent. Grumpy, weary and dry, with a rumbling chest voice and a warm heart underneath. Speaking at a relaxed, conversational volume. Clean close-miked studio recording.",
+  "say": "Aye, well, I've had a long day. The roof's leaking, my supper's gone cold, and now you're at my door. So what is it you want?"
+ },
+ "knight": {
+  "id": "knight_10",
+  "seed": 4685,
+  "desc": "A swaggering 32-year-old knight with a big, booming, heroic chest voice and an English accent. Arrogant and overconfident. Clean close-miked studio recording.",
+  "say": "Stand back and watch a true champion at work. This beast doesn't stand a chance against me. Have at you!"
+ },
+ "townsman": {
+  "id": "townsman_10",
+  "seed": 75345,
+  "desc": "A prim, fussy 50-year-old townsman with a neat, slightly nasal, precise voice and a polite English accent. Anxious about rules and punctuality. Clean close-miked studio recording.",
+  "say": "Oh dear, oh dear. We're going to be late again. Straighten your collar, and do try not to step on the grass."
+ },
+ "villagerf": {
+  "id": "villagerf_21",
+  "seed": 41410,
+  "desc": "Female speaker, about 40 years old. A 45-year-old woman with a low, warm, husky alto voice. Practical, motherly and down to earth, speaking calmly. Professional voice actor with natural, expressive delivery. Clean close-miked studio recording.",
+  "say": "Wipe your boots before you come in here. I've just scrubbed that floor. Now sit down, all of you, supper's nearly ready."
+ },
+ "merryman": {
+  "id": "merryman_21b",
+  "seed": 11809,
+  "desc": "Male speaker, about 30 years old. A 35-year-old French man with a warm, medium-low baritone voice. Cheerful and good-natured, speaking at a relaxed pace. Professional voice actor with natural, expressive delivery. Clean close-miked studio recording.",
+  "say": "Yes, boss. Whatever you say, boss. We are right behind you. This is going to be so much fun, no?",
+  "steer": "reread merryman_21n",
+  "from": {
+   "id": "merryman_21n",
+   "who": "merryman",
+   "text": "Oui, chef. Comme vous voulez, chef. Nous sommes juste derri\u00e8re vous. \u00c7a va \u00eatre tellement amusant, n'est-ce pas ?",
+   "desc": "Male speaker, about 30 years old. A 35-year-old French man with a warm, medium-low baritone voice. Cheerful and good-natured, speaking at a relaxed pace. Professional voice actor with natural, expressive delivery. Clean close-miked studio recording.",
+   "seed": 11808,
+   "order": [
+    1,
+    23
+   ],
+   "lang": "French"
+  }
+ },
+ "babybear": {
+  "id": "babybear_10",
+  "seed": 42152,
+  "desc": "A very young small child about six years old with a tiny, high, soft and sweet voice. Innocent, a little sad and lost. American accent. Clean close-miked studio recording.",
+  "say": "Have you seen my mommy? She was right here a minute ago. I just want to go home and have my porridge."
+ },
+ "bishop": {
+  "id": "bishop_21",
+  "seed": 48404,
+  "desc": "Male speaker, about 76 years old. A 70-year-old man with a deep, low, sonorous bass-baritone voice and a refined English accent. Solemn, slow and formal. Professional voice actor with natural, expressive delivery. Clean close-miked studio recording.",
+  "say": "Dearly beloved, we are gathered here on this most splendid occasion. Shall we proceed? Do please settle down at the back."
+ },
+ "cinderella": {
+  "id": "cinderella_10",
+  "seed": 99083,
+  "desc": "A sweet 22-year-old young woman with a soft, gentle, breathy and melodic soprano voice. Demure and kind, a classic fairy-tale princess. Clean close-miked studio recording.",
+  "say": "Oh, thank you ever so much. I was just finishing my chores. Perhaps one day I'll get to go to the ball after all."
+ }
+}
