@@ -151,10 +151,13 @@ void main(){
     float wisp = texture2D(tNoise, vec2(q.x * .3 - uTime * .8 + sd, q.y * 1.6 + q.x * .5)).b;
     a = smoothstep(1., .68, r + (o - .5) * .3 + (n - .5) * .14 + (wisp - .5) * .16 * smoothstep(.5, .8, r)) * smoothstep(1., .88, r);
     float top = max(max(c.r, c.g), c.b);
-    float lit = smoothstep(.45, 1.4, n * .9 + m * .5) * (.4 + .6 * bulge);
-    vec2 g = vec2(q.x * 11. - uTime * 10., q.y * 15. + q.x * 5.) + sd * 20.;
-    float sp = fxSpecks(g, .25 + .5 * n, px * 11.) * (1. - smoothstep(.4, 1., px * 11.));
-    c = c * (.6 + .5 * n + .3 * bulge) + mix(c, vec3(top), .5) * (lit * .8 + smoothstep(.75, 0., r) * .6) * k + mix(c, vec3(top), .7) * sp * 1.3;
+    // fibres of light streaming round the column
+    float fib = texture2D(tNoise, vec2(q.y * .8 + q.x * .35 + bulge * .25 + o * .3, q.x * .25 - uTime * .7 + sd)).b;
+    float fib2 = texture2D(tNoise, vec2(q.y * 1.7 + q.x * .5 + bulge * .4 + n * .3, q.x * .45 - uTime * 1.1 - sd)).b;
+    float lit = smoothstep(.45, 1.45, n * .8 + fib * .45 + fib2 * .25 + m * .3) * (.4 + .6 * bulge);
+    vec2 g = vec2(q.x * 13. - uTime * 12., q.y * 17. + q.x * 6.) + sd * 20.;
+    float sp = fxSpecks(g, .2 + .6 * lit, px * 13.) * (1. - smoothstep(.4, 1., px * 13.));
+    c = c * (.5 + .45 * n + .3 * bulge) + mix(c, vec3(top), .45) * (lit * .85 + smoothstep(.8, 0., r) * .5) * k + mix(c, vec3(top), .7) * sp * 1.4;
   } else {
     // a cloud of fine glitter, each speck twinkling on its own
     float r = length(vQ), N = 5. + 5. * k;

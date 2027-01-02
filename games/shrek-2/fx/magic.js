@@ -306,9 +306,22 @@ export const MAGIC_FX = {
         if (!K.low) K.now(C.rays, mid, tn[2], H * 2.5, 0.6 * rays, { gain: 1.6, push: -W, rot: 2 - t * 0.5, k: -0.1, flip: 1 });
       }
       if (veil > 0.01) {
-        const push = Math.max(W, H * 0.35) * 1.5, vh = H * 0.82, vw = Math.max(W * (b?.quad ? 1.9 : 1.9), H * 0.6), grow = u < 0.5 ? 0.8 + 0.2 * veil : 1 + 0.25 * (1 - veil);
-        K.now(C.glow, mid, tn[0], vh * grow, veil, { style: VEIL, add: 0, gain: 1.1 + 0.4 * calm, push, seed: ph % 1, k: 1, aspect: vw / vh });
-        K.now(C.glow, up(mid, -H * 0.05), tn[1], vh * 1.15 * grow, veil * 0.5, { style: VEIL, add: 0.3, gain: 1, push: push * 0.95, seed: (ph * 0.7) % 1, k: 0.5, aspect: vw * 1.1 / vh });
+        let push = Math.max(W, H * 0.35) * 1.5, vh = H * 0.82, vw = Math.max(W * 1.9, H * 0.6), at = mid;
+        const grow = u < 0.5 ? 0.8 + 0.2 * veil : 1 + 0.25 * (1 - veil);
+        // fitted over the pose as seen, so raised arms and kicking legs stay hidden
+        const m = K.fx.cam.matrixWorld.elements, R = [m[0], m[1], m[2]], U = [m[4], m[5], m[6]], D = [m[8], m[9], m[10]];
+        const x = b && b.extent(mid, R, U, D);
+        if (x) {
+          const want = [(x[0] + x[1]) / 2, (x[2] + x[3]) / 2, Math.max((x[1] - x[0]) / 2 * 1.6, H * 0.5), Math.max((x[3] - x[2]) / 2 * 1.6, H * 0.7), Math.max(x[5], 0) + H * 0.25];
+          // grows at once to cover a new body, eases back slowly
+          const fit = st.fit ||= want, q = 1 - Math.exp(-8 * dt);
+          for (let i = 0; i < 5; i++) fit[i] = i >= 2 && want[i] > fit[i] ? want[i] : lerp(fit[i], want[i], q);
+          at = add(add(mid, R, fit[0]), U, fit[1]); vw = fit[2]; vh = fit[3]; push = Math.max(push, fit[4]);
+        }
+        K.now(C.glow, at, tn[0], vh * grow, veil, { style: VEIL, add: 0, gain: 1.1 + 0.4 * calm, push, seed: ph % 1, k: 1, aspect: vw / vh });
+        K.now(C.glow, up(at, -H * 0.05), tn[1], vh * 1.15 * grow, veil * 0.5, { style: VEIL, add: 0.3, gain: 1, push: push * 0.95, seed: (ph * 0.7) % 1, k: 0.5, aspect: vw * 1.1 / vh });
+        // a few bright strands crossing in front, to break up the outline
+        if (!K.low) K.helix(up(at, -vh * 0.8), vw * 0.75, vh * 1.6, spin / 6 + 0.2, { tints: [tn[3], tn[0], tn[3]], arms: 3, width: 0.3 * s, a: 0.6 * veil, style: GLITTER, k: 3, gain: 2, turns: 1.2, spin: 7, span: 0.85, head: 1.42, profile: q => 0.5 + 0.6 * Math.sin(Math.PI * q), tile: 1.1 / s });
         K.now(C.glow, mid, tn[0], H * 1.1, veil * 0.35 * calm * share, { gain: 1.5, push: push * 1.1, k: 0.2 });
         if (!K.low) K.now(C.glitter, mid, flecks[5], H * 0.55, veil * 0.6, { style: DUST, gain: 2.5, push: push * 1.1, rot: spin * 0.3, seed: 0.3, k: 0.8 });
       }

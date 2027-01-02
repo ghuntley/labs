@@ -161,6 +161,20 @@ export class Body {
     const p = this.a.pos, lim = this.h * 2 + 1;
     return Math.abs(V.x - p[0]) < lim && Math.abs(V.y - p[1]) < lim && Math.abs(V.z - p[2]) < lim ? arr(V) : this.any(r, 1.1);
   }
+  // Extent of the drawn body around `c` along two axes: [lo, hi] along `right`, `upv` and `deep`, or null.
+  extent(c, right, upv, deep, n = 120) {
+    const f = this.fig, s = f && skinOf(f); if (!s) return null;
+    const now = this.clock ? this.clock.frame : -2;
+    if (s.stamp !== now || now === -2) { f.root.updateWorldMatrix(true, true); s.stamp = now; }
+    const o = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9], ax = [right, upv, deep], step = Math.max(1, Math.floor(s.pts.length / n)), lim = this.h * 2 + 1;
+    for (let i = 0; i < s.pts.length; i += step) {
+      const q = s.pts[i]; V.copy(q.p).applyMatrix4(q.bone.matrixWorld);
+      const x = V.x - c[0], y = V.y - c[1], z = V.z - c[2];
+      if (Math.abs(x) + Math.abs(y) + Math.abs(z) > lim * 2) continue;
+      for (let k = 0; k < 3; k++) { const d = x * ax[k][0] + y * ax[k][1] + z * ax[k][2]; if (d < o[k * 2]) o[k * 2] = d; if (d > o[k * 2 + 1]) o[k * 2 + 1] = d; }
+    }
+    return o[1] > o[0] ? o : null;
+  }
   // A random point over the body.
   any(r, pad = 1) {
     const f = this.feet(), t = this.top(), u = r(), a = r() * 6.283, w = Math.max(this.girth, this.h * 0.12) * pad * (0.6 + 0.5 * r());
