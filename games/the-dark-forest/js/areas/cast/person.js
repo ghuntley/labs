@@ -150,7 +150,9 @@ export function dressUp(f, c, look, skin) {
     if (anim) { g.setAttribute('position', own(g.attributes.position, 3)); g.setAttribute('normal', own(g.attributes.normal, 3)); f.own.push(g); }
     else f.headPart = null;
     const tone = new THREE.Color().setRGB(...rec.tone, THREE.SRGBColorSpace), iris = new THREE.Color(rec.iris || '#3a2416'), il = lum(iris);
-    iris.lerp(new THREE.Color(il, il, il), iris.b > iris.r ? 0.3 : 0.1).multiplyScalar((0.03 + 0.07 * (1 - Math.exp(-il / 0.09))) / Math.max(il, 0.004));
+    if (iris.r >= iris.b) iris.lerp(new THREE.Color(il * 1.7, il * 0.85, il * 0.45), 0.6); // brown eyes read nearly grey in a photograph
+    else iris.lerp(new THREE.Color(il, il, il), 0.4);
+    iris.multiplyScalar((0.04 + 0.06 * (1 - Math.exp(-il / 0.09))) / Math.max(lum(iris), 0.004));
     const L = def.head.lids, drop = Math.max(-0.1, Math.min(0.03, 0.6 * (L[3] + 0.39) + 0.4 * (L[2] - 0.27)));
     f.headU = { tAlb: { value: def.map }, tNrm: { value: def.nrm || F.n }, tMask: { value: S.mask }, tWr: { value: S.wr }, tPore: { value: S.pore }, tFace: { value: S.face },
       uTone: { value: tone }, uIris: { value: iris }, uWr: { value: new THREE.Vector3() }, uSkinP: v4(sp.rough ?? 0, sp.pores ?? 0.6, sp.relief ?? 1.2, sp.flush ?? 0),

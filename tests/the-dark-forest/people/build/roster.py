@@ -207,3 +207,8 @@ for _n, _g in (('xizi', 'f_eva'), ('colonel', 'eva'), ('oldding', 'eva')):
     person(_n + '_s', _p['age'], 'f' if _p['fem'] else 'm', _p['form'], _p['look'] + ' In a light pressure suit.', None, _p['hc'], eva(_g) + [W('hood', 'jersey:#3a3e46')], same=_n, tier=1 if _n == 'oldding' else 2,
            **{k: _p[k] for k in ('rest',) if k in _p})
 person('eva', 35, 'm', 'm', 'A figure in a sealed pressure suit.', None, BLACK, eva('eva', 'glass:#1a2030'), headless=1)
+
+# Light eyes lose their colour in the portraits.
+for _n, _c in dict(hines='#5a7088', hines2='#5a7088', evans='#6a88a8', tyler='#6a84a0', garanin='#5878a0', colonel='#5a7a9a', jonathan='#5a7a9a', kent='#6a7478',
+                   breaker='#70787c', assassin='#6a7478', allen='#6a7048', ringier='#6a5a38', levine='#6a5a38').items():
+    CAST[_n]['eyes'] = _c

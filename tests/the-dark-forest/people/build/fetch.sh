@@ -23,7 +23,7 @@ for p in makehuman_system_assets_cc0 suits01_cc0 shirts01_cc0 pants01_cc0 shoes0
   mkdir -p "$d"; unzip -qo "$d.zip" -d "$d"; rm "$d.zip"
 done
 
-# CharMorph Vitruvian (CC0), donor of skin relief, pores, hands and eyes
+# CharMorph Vitruvian (CC0), donor of skin relief, pores and eyes
 V=https://raw.githubusercontent.com/Upliner/CharMorph-Vitruvian/HEAD
 get vit/char.blend https://media.githubusercontent.com/media/Upliner/CharMorph-Vitruvian/HEAD/char.blend
 for t in 1001 1002 1003; do

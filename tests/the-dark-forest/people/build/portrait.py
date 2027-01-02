@@ -5,7 +5,7 @@ import numpy as np, cv2
 from scipy import ndimage
 from scipy.spatial import cKDTree
 from geo import *
-import model, lids, skin
+import model, lids, skin, detail
 from skin import blur, mblur, lum, soft_clip, blob
 
 N = skin.N
@@ -172,11 +172,12 @@ def bake(name, o=None, n=N):
     tone = np.median(lin[ref], 0)
 
     # exposure and grade of the albedo
-    target = o.get('level', 0.30)
-    gain = (target / lum(tone)) ** o.get('norm', 0.3)
+    # portraits come out brighter and paler than skin reflects; deeper skin keeps its depth
+    target = o.get('level', 0.27)
+    gain = (target / lum(tone)) ** o.get('norm', 0.45 if lum(tone) > target else 0.12)
     lin = lin * gain; tone = tone * gain
-    if 'tint' in o: t = np.array(o['tint']); lin = lin * t; tone = tone * t
-    sat = o.get('sat', 1.0)
+    t = np.array(o.get('tint', (1.0, 0.99, 0.98))); lin = lin * t; tone = tone * t
+    sat = o.get('sat', 1.06)
     if sat != 1.0:
         l = lum(lin)[..., None]; lin = np.maximum(l + (lin - l) * sat, 0); tone = lum(tone) + (tone - lum(tone)) * sat
 
@@ -211,11 +212,8 @@ def bake(name, o=None, n=N):
     carried = blur(fill(lin, clean), 14)
     carried = np.clip(carried, tone * 0.6, tone * 1.25)
     near = np.clip(blur(clean, 60) * 3.0, 0, 1)[..., None]
-    grain_ = np.exp(borrowed_grain(lin, w, n) * o.get('grain', 0.8))[..., None]
+    grain_ = np.exp(detail.fill(to_srgb(tone), fem, n) * o.get('grain', 1.0) + borrowed_grain(lin, w, n)[..., None] * 0.25)
     under = lerp(base, carried * (base / np.maximum(blur(base, 8), 1e-3)), near * 0.85) * grain_
-    if age > 0.3:  # lined skin keeps some of its creasing around the sides of the head
-        cr = borrowed_grain(lin, w, n, 70, 9) * (age - 0.3) * 1.3
-        under = under * np.exp(cr)[..., None]
     pocket = fill(lin, w)
     under = lerp(under, pocket, (core * ss(0.0, 0.003, dedge))[..., None])
     # two-band blend: broad tone crosses over gently, fine detail quickly

@@ -159,7 +159,7 @@ const KINDS = {
         vec3 nr = vec3(.5, .5, 1.); vec2 pr = vec2(0.); float mot = .5, wrk = 0.;
         #ifdef C_FINE
         nr = texture2D(tNrm, vCUv).rgb;
-        vec3 p1 = texture2D(tPore, vCUv * 22.).rgb; mot = texture2D(tPore, vCUv * 7. + .37).b; pr = p1.xy * 2. - 1.;
+        vec3 p1 = texture2D(tPore, vCUv * 16.).rgb; mot = texture2D(tPore, vCUv * 5. + .37).b; pr = p1.xy * 2. - 1.;
         wrk = clamp(dot(texture2D(tWr, vCUv).rgb, uWr), 0., 1.);
         #endif
         float spread = clamp((mk.b - .4) * 5., 0., 1.), thin = clamp((mk.b - .6) * 2.5, 0., 1.), outer = smoothstep(.1, .4, mk.b);
@@ -178,7 +178,7 @@ const KINDS = {
         bump = -wrk * .0004;
         cSSS = (.55 + .45 * spread) * outer * (1. - hairy * .8); cCurv = clamp(.25 + vAtt.r * .6 + spread * .2, 0., 1.);
         cThin = thin * (1. - hairy) * mix(1., .6, deep);
-        cSpec = mix(.8, .7, deep) * (1. - .6 * hairy) * smoothstep(.3, .8, mk.r) * mix(.5, 1., cav) * (1. - cIn);
+        cSpec = mix(.9, .9, deep) * (1. - .6 * hairy) * smoothstep(.3, .8, mk.r) * mix(.5, 1., cav) * (1. - cIn);
         cSheen = .1 * outer;
       } else if (vRest.w < 1.5) {
         cKind = 1; diffuseColor.rgb = cLin(faceTex(vCUv, 1.)); rough = .4; cAO = .8; cIn = 1.; cRimK = 0.;
@@ -194,17 +194,17 @@ const KINDS = {
         float r = length(q), pu = uEyeP.x, rr = r < pu ? r / pu * .34 : .34 + (r - pu) / (1. - pu) * .66;
         vec2 qd = q / max(r, 1e-4); qd.x *= sd;
         vec3 it = faceTex(.5 + qd * min(rr, 1.) * .25, 0.);
-        vec3 iris = mix(uIris, uIris * vec3(1.3, 1.1, .85) + vec3(.008, .005, .002), it.g * .6) * mix(1., it.r * 2., .8);
+        vec3 iris = mix(uIris, uIris * vec3(1.35, 1.1, .8) + vec3(.012, .007, .003), it.g * .6) * mix(1., it.r * 2., 1.);
         iris *= 1. - .5 * smoothstep(.7, 1.02, r);
         float pw = max(pu * .14, aa / IR); iris *= smoothstep(pu - pw, pu + pw, r);
-        iris *= .78 + .35 * smoothstep(.4, -.8, q.y);
+        iris *= .8 + .55 * smoothstep(.3, -.8, q.y); // light gathered on the far side of the iris
         // the opening between the lids, fixed to the head
         vec3 h = normalize(vEyeH); float hx = h.x * sd, u = clamp((hx - uLids.x) / (uLids.y - uLids.x), 0., 1.), uc = clamp(-uLids.x / (uLids.y - uLids.x), .1, .9);
         float arc = pow(max(u < uc ? sin(1.5708 * u / uc) : sin(1.5708 * (1. - u) / (1. - uc)), 0.), .7), mid = mix(uLids.w, uLids.z, .25);
         float dTop = mix(mid, uLids.z, arc) - h.y, dBot = h.y - mix(mid, uLids.w, arc), edge = min(u, 1. - u);
         float occ = mix(.28, 1., smoothstep(-.02, .36, dTop)) * mix(.72, 1., smoothstep(-.02, .12, dBot)) * mix(.5, 1., smoothstep(0., .32, edge));
         vec3 st = faceTex(.5 + e.xy * .5, 0.);
-        vec3 scl = vec3(.46, .415, .385) * uEyeP.z;
+        vec3 scl = vec3(.50, .45, .42) * uEyeP.z;
         scl = mix(scl * vec3(.86, .88, .95), scl, smoothstep(IR, IR * 1.4, r0)) * (1. - .25 * smoothstep(IR * 1.2, .95, r0));
         scl = mix(scl, vec3(.40, .22, .19) * uEyeP.z, clamp((1. - smoothstep(0., .38, edge)) * .5 + st.b * (.3 + uRed) + uRed * .3 + smoothstep(.6, .95, r0) * .25, 0., .8));
         scl = mix(scl, vec3(.32, .16, .14) * uEyeP.z, (1. - smoothstep(.02, .12, u)) * .75);

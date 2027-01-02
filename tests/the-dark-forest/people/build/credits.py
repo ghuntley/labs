@@ -17,7 +17,9 @@ decimated and re-rigged; textures were transferred and repainted.
 {extra}- Faces of adults come from original portraits of invented people, made for this game with an image generator
   from written descriptions. No real person is depicted. The child's face is built from the parametric models only.
 """
-EXTRA = ''
+EXTRA = """- CharMorph Vitruvian by Sean Buckley and Olaf Delgado-Friedrichs (skin relief, pores, age lines, roughness, iris and sclera maps). CC0.
+  https://github.com/Upliner/CharMorph-Vitruvian
+"""
 
 
 def main():

@@ -9,6 +9,8 @@ decimated and re-rigged; textures were transferred and repainted.
   https://github.com/akshat333-debug/TrueGaze
 - MakeHuman and MPFB2 base mesh, shape targets and system assets. CC0.
   https://static.makehumancommunity.org/assets/assetpacks.html
+- CharMorph Vitruvian by Sean Buckley and Olaf Delgado-Friedrichs (skin relief, pores, age lines, roughness, iris and sclera maps). CC0.
+  https://github.com/Upliner/CharMorph-Vitruvian
 - Faces of adults come from original portraits of invented people, made for this game with an image generator
   from written descriptions. No real person is depicted. The child's face is built from the parametric models only.
 
