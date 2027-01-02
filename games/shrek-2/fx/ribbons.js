@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { material } from './glsl.js';
 
-export const BEAM = 0, WISP = 1, BLADE = 2, STREAM = 3, BOLT = 4, CONE = 5;
+export const BEAM = 0, WISP = 1, BLADE = 2, STREAM = 3, BOLT = 4, CONE = 5, GLITTER = 6;
 const STRIDE = 14;
 
 const VERT = `
@@ -17,9 +17,18 @@ void main(){
 }`;
 const FRAG = `
 varying vec2 vUv; varying vec4 vCol, vP, vFog; varying float vZ;
+vec3 fxHash(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
+// One layer of twinkling specks.
+float fxSpecks(vec2 p, float keep, float px){
+  vec2 i = floor(p), f = fract(p); vec3 h = fxHash(i);
+  vec2 d = f - (.25 + .5 * h.xy);
+  float tw = .55 + .45 * sin(uTime * (6. + 10. * h.z) + h.x * 40.);
+  float r = length(d), w = max(.16, min(px, .3));
+  return step(h.z, keep) * (smoothstep(w, 0., r) * 1.4 + exp(-r * r * 18.) * .5) * tw;
+}
 void main(){
   float x = abs(vUv.y), style = vP.x, u = vUv.x;
-  vec3 c = vCol.rgb; float a = 0., top = max(max(c.r, c.g), c.b);
+  vec3 c = vCol.rgb; float a = 0., px = fwidth(vUv.x) * 9., top = max(max(c.r, c.g), c.b);
   if (style < .5) {
     float core = exp(-x * x * 14.), halo = max(1. - x, 0.); halo *= halo;
     a = halo * .6 + core * .6;
@@ -41,14 +50,25 @@ void main(){
     float n = texture2D(tNoise, vec2(vUv.y * .35 + vP.z, u * .25 - uTime * 1.4)).b;
     float m = texture2D(tNoise, vec2(vUv.y * .8 - vP.z, u * .6 - uTime * 2.1)).r;
     float edgeK = 1. - x + (n - .5) * .7;
-    a = smoothstep(.05, .4, edgeK);
+    a = smoothstep(.05, .4, edgeK) * smoothstep(1., .8, x);
     float rnd = sqrt(max(1. - x * x, 0.));
     c *= .55 + .5 * rnd + .35 * (m - .5) + .3 * smoothstep(.55, .8, n);
     c += c * .5 * smoothstep(.75, .95, n * m * 1.6);
   } else if (style < 4.5) {
-    float core = smoothstep(.22, .04, x), halo = max(1. - x, 0.);
+    float core = smoothstep(.24, .06, x), halo = max(1. - x, 0.);
     a = halo * halo * halo * .9 + core;
     c = mix(c, vec3(top) * 1.8, core * .8);
+  } else if (style > 5.5) {
+    // a river of glitter over a faint haze
+    float n = texture2D(tNoise, vec2(vUv.y * .25 + vP.z, u * .1 - uTime * vP.w * .25)).b;
+    float m = texture2D(tNoise, vec2(u * .25 - uTime * vP.w * .4, vUv.y * .25 - vP.z)).r;
+    float body = max(1. - x * x, 0.);
+    float haze = body * body * smoothstep(.25, 1.1, n * .7 + m * .7);
+    vec2 p = vec2(u * 9. - uTime * vP.w * 6., vUv.y * 7. + vP.z * 50.);
+    float keep = clamp(haze * 1.3 + body * .12, 0., .85);
+    float sp = (fxSpecks(p, keep, px) + fxSpecks(p * 1.7 + 17., keep * .8, px * 1.7) * .7) * (1. - smoothstep(.4, 1., px) * .6);
+    a = haze * .4 + sp * body;
+    c = mix(c, vec3(top) * 1.3, clamp(sp, 0., 1.) * .55);
   } else {
     float n = texture2D(tNoise, vec2(vUv.y * .5 + vP.z, u * .15 - uTime * .05)).b;
     float body = max(1. - x * x, 0.);

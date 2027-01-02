@@ -7,7 +7,7 @@ import { FX_TUNE } from './tuning.js';
 // How a quad is turned.
 export const FACE = 0, STRETCH = 1, FLAT = 2, UPRIGHT = 3, TUMBLE = 4, AXIS = 5;
 // How it is shaded.
-export const GLOW = 0, SMOKE = 1, FIRE = 2, SOLID = 3, BUBBLE = 4, MARK = 5;
+export const GLOW = 0, SMOKE = 1, FIRE = 2, SOLID = 3, BUBBLE = 4, MARK = 5, TONGUE = 6, VEIL = 7;
 
 const STRIDE = 24;
 
@@ -28,7 +28,7 @@ void main(){
   float px = dist * uCam.w * .0035, fadeK = 1.;
   if (size < px && mode < 1.5) { fadeK = max(size / px, .25); size = px; }
   // no single glow swallows the view
-  if (style < .5 && mode < .5) size = min(size, dist * uCam.w * ${FX_TUNE.maxCover.toFixed(2)});
+  if (style < .5 && mode < .5) size = min(size, dist * uCam.w * (iC.w < 0. ? 2.5 : ${FX_TUNE.maxCover.toFixed(2)}));
   if (mode < .5) {
     w = c + (right * r.x * aspect + upv * r.y) * size;
   } else if (mode < 1.5 || mode > 4.5) {
@@ -55,7 +55,7 @@ void main(){
     shade = .65 + .5 * abs(sin(f + .6));
   }
   // pull toward the eye so a sprite centred on a body is not swallowed by it
-  w += toCam * iD.y;
+  w += toCam * min(iD.y, dist * .6);
   vec4 mv = viewMatrix * vec4(w, 1.);
   gl_Position = projectionMatrix * mv;
 
@@ -68,12 +68,12 @@ void main(){
   vec3 col = iCol.rgb;
   float lit = iC.x;
   // solid shapes keep more of their brightness than light does
-  float gk = style > 2.5 ? uGain.x * ${(0.85 / FX_TUNE.glowGain).toFixed(3)} : uGain.x;
+  float gk = style > 2.5 && style < 5.5 ? uGain.x * ${(0.85 / FX_TUNE.glowGain).toFixed(3)} : uGain.x;
   if (lit > 0.) col = mix(col * gk, col * fxLight(c), lit); else col *= gk;
   vCol = vec4(col * shade, iCol.a * fadeK);
   // near the lens, large soft things thin out
-  if (style > .5 && style < 2.5) vCol.a *= smoothstep(size * .25, size * 1.3 + .2, dist);
-  else if (mode < 1.5) vCol.a *= smoothstep(.05, .4 + size * .5, dist);
+  if ((style > .5 && style < 2.5) || (style > 5.5 && style < 6.5)) vCol.a *= smoothstep(size * .25, size * 1.3 + .2, dist);
+  else if (mode < 1.5 && style < 6.5) vCol.a *= smoothstep(.05, .4 + size * .5, dist);
   vS = vec4(style, iA.w, iC.y, iC.w);
   vK = vec3(-mv.z, iC.z, iD.w);
   vFog = s2FogAt(c);
@@ -86,7 +86,7 @@ const FRAG = `
 varying vec2 vUv, vQ; varying vec4 vCol; varying vec4 vS; varying vec4 vFog; varying vec3 vK; varying vec2 vL;
 void main(){
   vec3 t = texture2D(tAtlas, vUv).rgb;
-  float style = vS.x, life = vS.y, add = vS.z, k = vS.w;
+  float style = vS.x, life = vS.y, add = vS.z, k = abs(vS.w);
   vec3 c = vCol.rgb; float a = t.r;
   if (style < .5) {
     // light with a hot core
@@ -104,7 +104,8 @@ void main(){
     float heat = clamp((t.g * .75 + t.b * .35 - .15) * (1.1 - life * .9), 0., 1.);
     float top = max(max(c.r, c.g), c.b); vec3 hue = c / max(top, 1e-3);
     // deep at the fringe, through the flame colour, to a pale core
-    vec3 deep = hue * hue * hue * top * .6, mid = hue * hue * top * 1.1, hot = mix(hue, vec3(1.), .45) * top * 1.7;
+    float warm = step(hue.b, hue.r);
+    vec3 deep = mix(hue * hue, hue * hue * hue, warm) * top * .65, mid = mix(hue, hue * hue, .5 + .5 * warm) * top * 1.15, hot = mix(hue, vec3(1.), .5) * top * 1.8;
     c = mix(deep, mid, smoothstep(.15, .6, heat));
     c = mix(c, hot, smoothstep(.65, 1., heat));
   } else if (style < 3.5) {
@@ -114,9 +115,35 @@ void main(){
     c = mix(c, (ir * .8 + .2) * max(max(c.r, c.g), c.b) * 1.6, .75) * (.8 + t.r * 1.2);
     a = clamp(t.r * 1.1 + t.b, 0., 1.);
     c += vec3(1., .97, 1.) * t.b * 3. * uGain.x;
-  } else {
+  } else if (style < 5.5) {
     // marks on the ground
     c = c * (.5 + t.g) + c * t.b * k;
+  } else if (style < 6.5) {
+    // a living tongue of flame, licked upward by scrolling noise
+    vec2 p = vec2(vQ.x, vQ.y * .5 + .5); float sd = vK.z * 7., tm = uTime * (1. + .4 * vK.z);
+    float n1 = texture2D(tNoise, vec2(p.x * .3 + sd, p.y * .4 - tm * .8)).r;
+    float n2 = texture2D(tNoise, vec2(p.x * .7 - sd, p.y * .8 - tm * 1.5)).r;
+    float n3 = texture2D(tNoise, vec2(p.x * .5 + sd * 1.7, p.y * .6 - tm * 1.1)).g;
+    float x = p.x + ((n1 - .5) * .9 + (n2 - .5) * .3) * (.1 + p.y * 1.1);
+    float wid = (.7 + .2 * k) * sqrt(clamp(p.y * 6. + .1, 0., 1.)) * pow(max(1. - p.y, 0.), .8);
+    float d = clamp(1. - abs(x) / max(wid, .01), -1., 1.);
+    d = d * 1.3 + .25 - ((1. - n2) * .9 + (1. - n3) * .8) * (p.y * 1.5 + .1) - p.y * .3;
+    a = smoothstep(.0, .45, d) * smoothstep(0., .1, p.y) * smoothstep(1., .75, abs(vQ.x));
+    float heat = clamp(d * .95 - p.y * .5 + .15, 0., 1.);
+    float top = max(max(c.r, c.g), c.b); vec3 hue = c / max(top, 1e-3);
+    float warm = step(hue.b, hue.r);
+    vec3 deep = mix(hue * hue, hue * hue * hue, warm) * top * .65, mid = mix(hue, hue * hue, .5 + .5 * warm) * top * 1.15, hot = mix(hue, vec3(1.), .55) * top * 1.9;
+    c = mix(deep, mid, smoothstep(.1, .55, heat));
+    c = mix(c, hot, smoothstep(.6, 1., heat));
+  } else {
+    // a dense, luminous veil with light churning inside it
+    float r = length(vQ);
+    vec2 q = vQ * .35 + vK.z * 3.;
+    float n = texture2D(tNoise, q + vec2(uTime * .35, -uTime * .2)).r;
+    float m = texture2D(tNoise, vec2(q.y * .8 - uTime * .5, q.x * .5 + uTime * .9)).b;
+    a = smoothstep(1., .62, r + (n - .5) * .3) * smoothstep(1., .85, r);
+    float top = max(max(c.r, c.g), c.b);
+    c = c * (.7 + .6 * n) + mix(c, vec3(top), .6) * (smoothstep(.5, .95, m) * .9 + smoothstep(.6, 0., r) * .5) * k;
   }
   a *= vCol.a;
 #ifdef FX_SOFT

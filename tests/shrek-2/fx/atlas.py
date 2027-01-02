@@ -178,13 +178,14 @@ def _():
 
 @cell('rays')
 def _():
+    # shafts of light fanning out from a source
     rng = np.random.default_rng(3)
     acc = Z.copy()
-    for i in range(22):
-        a = rng.uniform(-math.pi, math.pi); w = rng.uniform(.02, .09); l = rng.uniform(.5, 1)
+    for i in range(34):
+        a = (i + rng.uniform(-.4, .4)) / 34 * 2 * math.pi; w = rng.uniform(.025, .11); l = rng.uniform(.6, 1.25)
         d = np.abs((A - a + math.pi) % (2 * math.pi) - math.pi)
-        acc += ss(w, 0, d) * fall(R / l, 1.2) * rng.uniform(.4, 1)
-    return np.clip(acc + fall(R * 2, 2), 0, 1), H, fall(R * 2.5, 2)
+        acc += np.exp(-(d / w) ** 2) * fall(R / l, 1.3) * rng.uniform(.35, 1)
+    return np.clip(acc * 1.1 + fall(R * 2.5, 2), 0, 1) * ss(1, .7, R), H, fall(R * 2.5, 2)
 
 
 @cell('streak')
