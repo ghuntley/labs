@@ -6,6 +6,7 @@ import { surf, modelMat, propMatFor, plain, patch, imageTex, quality, track, lea
 import { FAR, slab, Grid, expose, boxMesh, OPEN_FACES, SHUT_FACES } from './relief.js';
 import { T as TUNE, FEEL } from '../../core/tuning.js';
 import { loadPack, loadImage } from './assets.js';
+import { extList } from './ext/index.js';
 
 const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Color(), _m3 = new THREE.Matrix3();
 export const SCALE = { sand: 4, grass: 3, forest: 3, mud: 3, dirt: 3, soil: 4, rock: 4, cliff: 6, mossrock: 4, pebbles: 2.5, snow: 4, cobble: 2.5, asphalt: 5, concrete: 3, cfloor: 4, rubble: 3, brick: 2.2, stone: 3, fort: 4, plaster: 3, stucco: 3, roof: 3, slate: 3, thatch: 2.5, planks: 2.5, floor: 2.5, parquet: 2.5, panel: 2.5, wood: 1.5, pine: 2, bark: 2, palm: 1.5, metal: 2, rust: 2, paint: 2, iron: 2, marble: 2.5, tiles: 2, cloth: 1, carpet: 2, bamboo: 2, tatami: 2, leather: 1, deck: 2.5, gravel: 3, burnt: 3, coral: 4, church: 3 };
@@ -28,14 +29,14 @@ function unpack(pk, name, kind) {
   if (kind === 'm') {
     const C = pk.u8(pk.meta.c), S = pk.u8(pk.meta.s), E = pk.meta.e ? pk.u16(pk.meta.e) : null;
     const col = new Float32Array(vn * 3), sf = new Uint8Array(vn * 4), ed = new Float32Array(vn * 4), fx = new Float32Array(vn * 4);
-    const big = Math.max(...d.ext), seam = SEAMS[name] || 0, dsc = big > 8 ? Math.max(0.15, 6 / big) : big < 0.5 ? 2 : 1;
-    const age = CLEAN.has(name) ? 0.1 : OUTDOOR.has(name) ? 1 : 0.45, base = Math.max(d.lo[1], 0);
+    const big = Math.max(...d.ext), seam = d.seam ?? SEAMS[name] ?? 0, dsc = big > 8 ? Math.max(0.15, 6 / big) : big < 0.5 ? 2 : 1;
+    const age = d.age ?? (CLEAN.has(name) ? 0.1 : OUTDOOR.has(name) ? 1 : 0.45), base = Math.max(d.lo[1], 0);
     for (let i = 0; i < vn; i++) {
       const o = (vo + i) * 4, s = (vo + i) * 3;
       for (let k = 0; k < 3; k++) col[i * 3 + k] = Math.pow(C[o + k] / 255, 2.2);
-      sf[i * 4] = S[s]; sf[i * 4 + 1] = S[s + 1]; sf[i * 4 + 2] = HIDE.has(name) ? 9 : S[s + 2]; sf[i * 4 + 3] = C[o + 3];
+      sf[i * 4] = S[s]; sf[i * 4 + 1] = S[s + 1]; sf[i * 4 + 2] = d.cls ?? (HIDE.has(name) ? 9 : S[s + 2]); sf[i * 4 + 3] = C[o + 3];
       for (let k = 0; k < 4; k++) ed[i * 4 + k] = E ? E[o + k] / 100 : 60;
-      fx[i * 4] = CARRIED.has(name) ? 5 : (pos[i * 3 + 1] - base) * (big > 8 ? 0.3 : 1); fx[i * 4 + 1] = seam; fx[i * 4 + 2] = dsc; fx[i * 4 + 3] = age;
+      fx[i * 4] = d.carried || CARRIED.has(name) ? 5 : (pos[i * 3 + 1] - base) * (big > 8 ? 0.3 : 1); fx[i * 4 + 1] = seam; fx[i * 4 + 2] = dsc; fx[i * 4 + 3] = age;
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('surf', new THREE.BufferAttribute(sf, 4, true));
     g.setAttribute('edge', new THREE.BufferAttribute(ed, 4)); g.setAttribute('mfx', new THREE.BufferAttribute(fx, 4));
@@ -56,11 +57,23 @@ export async function loadLibrary() {
     for (const k in p.meta.models) LIB.models.set(k, unpack(p, k, 'p'));
     for (const k in m.meta.models) LIB.models.set(k, unpack(m, k, 'm'));
     LIB.atlas = imageTex(img, { repeat: false }); LIB.nrm = imageTex(nrm, { srgb: false, repeat: false }); LIB.arm = imageTex(arm, { srgb: false, repeat: false });
+    await Promise.all(extList('props').map(addProps));
+    const more = await Promise.all(extList('models').map(loadPack));
+    for (const pk of more) for (const k in pk.meta.models) LIB.models.set(k, unpack(pk, k, 'm'));
   })().catch(e => { LIB.ready = null; throw e; });
+}
+// Another pack of vertex-coloured models, or of textured props with an atlas of their own.
+export async function addModels(path) { const pk = await loadPack(path); for (const k in pk.meta.models) LIB.models.set(k, unpack(pk, k, 'm')); }
+export async function addProps(base) {
+  const q = quality(), px = q.lite ? 512 : q.tex <= 256 ? 1024 : 0;
+  const [pk, img, nrm, arm] = await Promise.all([loadPack(`${base}.bin`), loadImage(`${base}.webp`, px), loadImage(`${base}_n.webp`, px), loadImage(`${base}_r.webp`, px)]);
+  const at = { atlas: imageTex(img, { repeat: false }), nrm: imageTex(nrm, { srgb: false, repeat: false }), arm: imageTex(arm, { srgb: false, repeat: false }) };
+  for (const k in pk.meta.models) LIB.models.set(k, Object.assign(unpack(pk, k, 'p'), { at }));
 }
 let atlasMat, atlasKey;
 export function matFor(def) {
   if (def.kind === 'm') return modelMat();
+  if (def.at) { if (def.at.key !== quality()) { def.at.key = quality(); def.at.mat = propMatFor(def.at.atlas, def.at.nrm, def.at.arm); } return def.at.mat; }
   const k = quality();
   if (!atlasMat || atlasKey !== k) { atlasKey = k; atlasMat = propMatFor(LIB.atlas, LIB.nrm, LIB.arm); }
   return atlasMat;

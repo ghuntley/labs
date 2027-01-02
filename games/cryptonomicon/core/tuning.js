@@ -18,6 +18,14 @@ export const T = {
   fogK: 0.7, fogIndoorK: 0.5, sharpenK: 0.12, meterK: 0.45, meterStops: 0.8, meterPerS: 1.5,
   dofPlayK: 0.35, dofTalkK: 0.8, dofPerS: 4, dofCombatK: 0.15,
 
+  // light
+
+  // rooms
+
+  // land
+
+  // cast
+
   // faces
   lipLeadS: 0.04, lipGain: 1.0, exprGain: 1, moodHoldS: 2.5, blinkS: 0.16, blinkGapS: 1.6, faceRangeM: 14, faceKeyK: 1,
 

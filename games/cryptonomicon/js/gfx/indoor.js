@@ -26,7 +26,7 @@ function desk(S, x, z, ry, items = ['papers', 'desklamp'], o = {}) {
   if (items.includes('crt') || items.includes('laptop')) S.lamp(x + Math.sin(ry) * 0.6, 1.3, z + Math.cos(ry) * 0.6, 0x80b0ff, 2.5, 4);
 }
 const sconce = (S, x, y, z, ry, power = 5) => { S.b.put('sconce', x, y, z, ry); S.lamp(x + Math.sin(ry) * 0.6, y + 0.2, z + Math.cos(ry) * 0.6, 0xffb870, power, 7); };
-const hearth = (S, x, z, ry = 0) => { S.put('fireplace', x, z, ry); S.lamp(x + Math.sin(ry) * 0.8, 0.6, z + Math.cos(ry) * 0.8, 0xff8030, 9, 8, { flicker: 0.2 }); };
+const hearth = (S, x, z, ry = 0) => { S.put('fireplace', x, z, ry); S.emit('hearth', x + Math.sin(ry) * 0.4, 0.06, z + Math.cos(ry) * 0.4, 0.36); S.lamp(x + Math.sin(ry) * 0.8, 0.6, z + Math.cos(ry) * 0.8, 0xff8030, 9, 8, { flicker: 0.2 }); };
 const door = (S, x, z, ry) => S.b.put('door', x, 0, z, ry);
 const art = (S, x, y, z, ry, s = 1) => S.b.put('painting', x, y, z, ry, s);
 const strip = (S, x, z, w, d, c = 0xf0f4ff, power = 10) => { S.far.box(plain(c, 0.5, 0, 1.5), w, 0.05, d, x, S.ceil - 0.06, z); if (S.ornate) S.b.box(plain(0x8a8c8c, 0.5, 0.5), w + 0.12, 0.03, d + 0.12, x, S.ceil - 0.03, z); if (power) S.lamp(x, S.ceil - 1.0, z, c, power * 0.85, 12); };
@@ -346,7 +346,7 @@ export const IN = {
   castle(S) {
     S.look = 'dim'; S.lookX = { light: 0.5, hemi: 0.25 }; S.amb = 'church';
     S.room(14, 16, 6, { floor: FLAGS, wall: STONE, ceil: DARKWOOD, wains: null, trim: DARKWOOD, win: ['w'], winW: 1, winH: 2.6, sill: 2, every: 8, beams: 2.5, outside: 0x8090a0, glow: 1.2 });
-    S.b.put('fireplace', 0, 0, -7.4, 0, 2); S.solid(0, -7.4, 4.4, 1.4); S.lamp(0, 1, -6, 0xff8030, 30, 14, { flicker: 0.2 }); S.b.box(STONE, 4, 3.2, 0.8, 0, 2.8, -7.6);
+    S.b.put('fireplace', 0, 0, -7.4, 0, 2); S.solid(0, -7.4, 4.4, 1.4); S.emit('hearth', 0, 0.12, -6.6, 0.7); S.lamp(0, 1, -6, 0xff8030, 30, 14, { flicker: 0.2 }); S.b.box(STONE, 4, 3.2, 0.8, 0, 2.8, -7.6);
     table(S, 0, 0, 0, ['bowl', 'papers', 'bowl'], 3); S.on('lantern', 0.795, 0, 0); S.lamp(0, 1.6, 0, 0xffa050, 8, 8);
     for (const z of [-4, 0, 4]) { drape(S, CLOTH(0x7a2020), 0.06, 3, 1.8, 6.9, 2, z); sconce(S, 6.97, 2.2, z + 2, -H, 10); sconce(S, -6.97, 2.2, z + 2, H, 10); }
     S.put('trunk', -6.3, 5, H); S.put('radiopost', 6.4, -6.5, -H); S.put('armchair40', -3.5, -5.5, 0.8); S.put('armchair40', 3.5, -5.5, -0.8); S.put('mapboard', 5.5, -7.8);

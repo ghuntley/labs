@@ -8,13 +8,14 @@ import { hasMission } from '../../games/cryptonomicon/core/games/index.js';
 import { FIELD, HUNT } from '../../games/cryptonomicon/core/games/arena.js';
 import { COURSES } from '../../games/cryptonomicon/core/games/drive.js';
 import { TYPES, lookFor, heroLook, extraLook } from '../../games/cryptonomicon/core/cast.js';
+import { extList } from '../../games/cryptonomicon/js/gfx/ext/index.js';
 import * as Save from '../../games/cryptonomicon/core/save.js';
 import { R, SAVE } from '../../games/cryptonomicon/core/net.js';
 
 const game = new URL('../../games/cryptonomicon/', import.meta.url);
 const read = f => readFileSync(new URL(f, game), 'utf8');
 const models = f => { const b = inflateSync(readFileSync(new URL(`assets/${f}.bin`, game))); return Object.keys(JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4))).models); };
-const MODELS = new Set([...models('models'), ...models('props')]);
+const MODELS = new Set([...models('models'), ...models('props'), ...extList('props').flatMap(models), ...extList('models').flatMap(f => models(f.replace(/\.bin$/, '')))]);
 const SETS = new Set([...read('js/gfx/outdoor.js').matchAll(/^  ([a-z]+)\(S\)/gm), ...read('js/gfx/indoor.js').matchAll(/^  ([a-z]+)\(S\)/gm)].map(m => m[1]));
 
 test('the compiled book matches its source', () => {
