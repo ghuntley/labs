@@ -2,6 +2,7 @@
 import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from texlib import *
+import tex_world as W
 
 
 def wrapped(n, fn, box):
@@ -62,12 +63,14 @@ def hull(n=1024):
     base = mix(hexc('#3a3d42'), hexc('#6b6d70'), np.clip((c - 0.3) * 2.4, 0, 1))
     base = mix(base, hexc('#7a6a3a'), g * 0.6)
     base = mix(base, hexc('#4a2f22'), rust * 0.55)
-    col = base * (cav * (0.75 + 0.4 * fine) * (0.8 + 0.3 * streak))[..., None]
+    col = base * ((0.5 + 0.5 * cav) * (0.75 + 0.4 * fine) * (0.8 + 0.3 * streak))[..., None]
     edge = np.clip((h - blur(h, 2)) * 8, 0, 1)
     col = col + edge[..., None] * 0.08
     rough = np.clip(0.42 + rust * 0.3 + (fine - 0.5) * 0.25 - edge * 0.15, 0.2, 0.95)
-    metal = np.clip(0.75 - rust * 0.5, 0, 1)
-    pbr('hull', col, h + fine * 0.03, rough, metal, np.clip(cav, 0, 1), k=5, q=74, nsize=1024, osize=512)
+    metal = np.clip(1 - sstep(0.15, 0.6, rust) * 0.9 - g * 0.8, 0, 1)
+    save('hull_c', col, 74)
+    pack('hull', normal_map(h + fine * 0.03, 5), level(blur(h, 1.0), 0.5, 96), 1024, 260, 0.3, 0.7)
+    save('hull_o', np.dstack([np.clip(cav, 0, 1), rough, metal]), 78, 512)
 
 
 def skin(n=512):
@@ -79,8 +82,8 @@ def skin(n=512):
     for _ in range(200):
         x, y = r.randrange(n), r.randrange(n); d.ellipse([x, y, x + 3, y + 3], fill=200)
     h = blur(arr(H), 1); f = fbm(n, 8, 5, 11); cav = np.clip(1 + (h - blur(h, 4)) * 5, 0.4, 1.3)
-    col = mix(hexc('#23272c'), hexc('#4c5056'), f) * cav[..., None]
-    pbr('skin', col, h, np.clip(0.3 + f * 0.25, 0, 1), 0.8 - f * 0.2, np.clip(cav, 0, 1), k=4, q=72, osize=256)
+    col = mix(hexc('#23272c'), hexc('#4c5056'), f) * (0.5 + 0.5 * cav)[..., None]
+    pbr('skin', col, h, np.clip(0.3 + f * 0.25, 0, 1), 0.95 - f * 0.15, np.clip(cav, 0, 1), k=4, q=72, osize=256, pom=level(h, 0.5, 97, gamma=0.8))
 
 
 def tentacle():
@@ -98,33 +101,50 @@ def tentacle():
     col = mix(hexc('#0c0d0f'), hexc('#3c4148'), link * (0.55 + 0.45 * np.sin(fy * math.pi)) * (0.7 + 0.5 * f))
     col = mix(col, hexc('#0a0606'), hole); col = mix(col, hexc('#c01018'), core)
     em = core[..., None] * hexc('#ff1018') + (hole * 0.12)[..., None] * hexc('#ff1010')
-    save('tent_c', col, 80); save('tent_n', normal_map(h, 6), 75); save('tent_e', em, 80)
+    save('tent_c', col, 80); save('tent_e', em, 80)
+    pack('tent', normal_map(h, 6), level(h, 0.5, 99.5), 256, 60, 0.5)
+    save('tent_o', np.dstack([0.5 + 0.5 * link * (1 - hole * 0.5), np.clip(0.35 + 0.3 * (1 - link) + 0.2 * f, 0, 1), 0.9 - 0.7 * hole]), 80)
+
+
+def scanned(pid, n):
+    f = W.scan(pid); nm = W.load(f['n'], n)
+    return W.load(f['c'], n), nm, W.load(f['o'], n), W.depth(f['d'], n)
 
 
 def cavern(n=1024):
-    """Stained, streaked concrete of the old sewers."""
+    """Stained, streaked concrete of the old sewers, cast in shuttered lifts."""
     big = fbm(n, 3, 6, 31); mid = fbm(n, 12, 5, 32); fine = fbm(n, 96, 3, 33)
     streak = fbm(n, (3, 24), 5, 34); streak2 = fbm(n, (5, 60), 4, 35)
-    y, x = np.mgrid[0:n, 0:n].astype(np.float32) / n
-    # formwork seams
-    sy = np.abs(((y * 4) % 1) - 0.5); sx = np.abs(((x * 2 + (np.floor(y * 4) % 2) * 0.5) % 1) - 0.5)
-    seam = np.maximum(sstep(0.494, 0.499, sy), sstep(0.496, 0.4995, sx))
+    sc, sn, so, sd = scanned('concrete_wall_006', 512)
+    T2 = lambda a: np.tile(a, (2, 2, 1) if a.ndim == 3 else (2, 2))
+    sl = T2(W.lum(sc)); sl = sl / sl.mean(); sh = T2(level(sd, flat=.06)); sxy = T2(tilt(sn, 1.3))
+    # shuttered pours, each sitting a little differently
+    seam, var, fx, fy = W.joints(n, 2, 4, .5, .004, 36)
+    lift = (np.abs(((fy * 4) % 1) - .5) > .47) * .25
     wet = sstep(0.45, 0.95, streak * 0.7 + big * 0.45)
     rust = sstep(0.55, 0.85, streak2 * 0.7 + mid * 0.45)
     col = mix(hexc('#45464a'), hexc('#85807a'), big * 0.6 + mid * 0.4)
     col = mix(col, hexc('#5e4a38'), rust * 0.45)
     col = mix(col, hexc('#262a2e'), wet * 0.55)
-    col = col * (0.85 + 0.3 * fine)[..., None] * (1 - seam * 0.35)[..., None]
-    h = mid * 0.5 + fine * 0.25 + big * 0.3 - seam * 0.4
-    pbr('cavern', col, h, np.clip(0.85 - wet * 0.55 + (fine - 0.5) * 0.2, 0.2, 1), 0.0, 0.7 + 0.3 * mid, k=5, q=72, nsize=512, osize=256)
+    col = col * (0.9 + 0.2 * fine)[..., None] * (1 - seam * 0.3)[..., None] * np.clip(sl, .6, 1.5)[..., None] * (.93 + .14 * var)[..., None]
+    spall = sstep(.68, .8, fbm(n, 10, 6, 37)) * .6
+    h = np.clip(.75 + sh * .2 + var * .08 - spall * .35 - lift * .3 - seam, 0, 1)
+    xy = sxy + slope(blur(seam + spall * .35 + lift * .3, 1.5) * -1, 6) + slope(mid, 4)
+    save('cavern_c', col, 72)
+    pack('cavern', normals(xy), h, 768, 200)
+    ao = np.clip(.75 + .25 * mid - .5 * seam - .15 * spall, 0, 1)
+    save('cavern_o', np.dstack([ao, np.clip(0.85 - wet * 0.55 + (fine - 0.5) * 0.2, 0.2, 1), np.zeros_like(ao)]), 78, 512)
 
 
-def rock(n=512):
-    a = fbm(n, 4, 7, 41, 0.55); b = 1 - np.abs(fbm(n, 6, 5, 42) * 2 - 1); c = fbm(n, (16, 4), 4, 43)
-    h = a * 0.6 + b ** 3 * 0.3 + c * 0.2
-    cav = np.clip(1 + (h - blur(h, 8)) * 6, 0.4, 1.3)
-    col = mix(hexc('#1c1e20'), hexc('#44464a'), h) * cav[..., None]
-    pbr('rock', col, h, 0.75 + 0.2 * a, 0.0, np.clip(cav, 0, 1), k=14, q=72, osize=256)
+def rock(n=768):
+    """Dark wet rock of the cavern floor."""
+    c, nm, o, d = scanned('rock_face_03', n)
+    h = level(level(d, flat=.12) * .6 + level(height_from(nm), flat=.12) * .4, 1, 99)
+    l = level(W.lum(c), 1, 99)
+    col = mix(hexc('#1e2022'), hexc('#4c4e52'), l * .7 + h * .3)
+    save('rock_c', col, 72)
+    pack('rock', normals(tilt(nm, 1.2)), h, 512, 130, mid=0.65)
+    save('rock_o', np.dstack([.4 + .6 * o[..., 0], np.clip(.55 + .4 * o[..., 1] * (.6 + .4 * h), 0, 1), np.zeros_like(h)]), 78, 256)
 
 
 def water(n=256):
@@ -134,3 +154,4 @@ def water(n=256):
 
 if __name__ == '__main__':
     for f in (sys.argv[1:] or ['hull', 'skin', 'tentacle', 'cavern', 'rock', 'water']): globals()[f]()
+    manifest()

@@ -3,6 +3,7 @@ import { clamp, damp, dist, dist2, lerp, mix3, local, yawTo, norm, sub, add, mad
 import { TUNE } from './tuning.js';
 import { B212 } from './layout.js';
 import * as FR from './framing.js';
+import { GRIP } from './pairs.js';
 
 export const narrow = FR.narrow;
 export { clamp, damp, dist, dist2, lerp, mix3, local, yawTo, norm, sub, add, madd, smooth, easeOut, easeInOut, wrap, TUNE };
@@ -60,22 +61,39 @@ export function handBack(g, fo, blend = TUNE.camBlendSec) {
   g.cam.follow({ ...fo, blend: near < 1.1 || l2 > 64 ? 0 : blend });
 }
 
+// Voiced lines can run longer than their estimate. Let whatever is being said finish before cutting away,
+// less `spare` seconds that the action in between will cover anyway.
+const pending = new WeakMap();
+const speaking = g => (g.line && g.lines[g.line.id] ? g.line : null);
+const queued = g => { const p = pending.get(g); return p && p.gen === g.gen && !p.over ? p : null; };
+export const unheard = g => { const L = speaking(g); return L ? Math.max(0, L.dur - L.t) : 0; };
+export async function heard(g, spare = 0) {
+  if (g.skipping || g.quick) return;
+  const busy = () => !g.skipping && (queued(g) || unheard(g) > spare);
+  if (busy()) await g.until(() => !busy(), TUNE.heardMaxSec);
+}
+
 // Hard cut to another set, as the film intercuts.
 export async function cut(g, set, o = {}) {
+  await heard(g);
   if (o.fade) await g.fadeOut(o.fade);
   g.endLine();
   await g.stage(set, { fadeIn: o.fade || 0.2, ...o });
 }
 // Every beat of a rescue chapter starts with framing that adapts to the screen.
 export function chapter(def) {
-  return { ...def, beats: def.beats.map(b => ({ ...b, run(g) { FR.install(g, headOf); return b.run(g); } })) };
+  return { ...def, beats: def.beats.map(b => ({ ...b, async run(g) { FR.install(g, headOf); await b.run(g); await heard(g); } })) };
 }
 // Pick the portrait version of a value on tall screens.
 export const tallOr = (g, tall, wide) => (FR.narrow(g) > 0.4 ? tall : wide);
-const note = (g, o) => { if (o.keep || o.fixed) FR.mark(g, { keep: o.keep, fixed: o.fixed }); };
+const note = (g, o) => {
+  if (!o.keep && !o.fixed && o.focus === undefined && o.lens === undefined && !o.ride) return;
+  FR.mark(g, { keep: o.keep, fixed: o.fixed, focus: o.focus, lens: o.lens, ride: o.ride });
+  g.cam.rescuePull?.();   // the shot was set before it was marked
+};
 
 // A shot that starts moving and does not block.
-export const cam = (g, pos, look, o = {}) => { const { keep, fixed, ...rest } = o; const p = g.cam.shot({ pos, look, fov: 40, ...rest }); note(g, { keep, fixed }); return p; };
+export const cam = (g, pos, look, o = {}) => { const { keep, fixed, focus, lens, ...rest } = o; const p = g.cam.shot({ pos, look, fov: 40, ...rest }); note(g, { keep, fixed, focus, lens }); return p; };
 // Slow push toward the subject.
 export function push(g, pos, look, o = {}) {
   const L = g.cam.pt(look), k = o.k ?? 0.12;
@@ -105,10 +123,30 @@ export const captive = (g, o = {}) => {
   m.effect('sweat', 0.8); m.emote('pain', 0.5); return m;
 };
 
+// Lean the torso forward. The animator has no lean of its own; an unarmed aim bends the spine.
+export function lean(a, rad) {
+  if (rad) { a.aim = { yaw: 0, pitch: -rad, w: 1, rel: true }; a.data.gestures = a.data.fidget = false; }
+  else { a.aim = null; delete a.data.gestures; delete a.data.fidget; }
+  return a;
+}
+// Smith on his feet over the seated prisoner, both hands on his head (posed in view/pairs.js). `gripHead(a)` lets go.
+export function gripHead(a, m) {
+  if (!m) {
+    if (a.data.pair?.kind === 'grip') { delete a.data.pair; a.mode = 'ground'; lean(a, 0); }
+    return a;
+  }
+  const p = m.at(...GRIP.stand);
+  a.mode = 'fixed'; a.place([p[0], p[1], p[2], yawTo(p, m.pos)]); a.pose('idle');
+  lean(a, 0.9);   // seen only where the posed grip cannot run
+  a.data.pair = { kind: 'grip', with: m.id, t: 0, clock: true };
+  return a;
+}
+
 // Head position for an actor in any pose, measured from the animation library.
 const HEADS = { sit_brace: [0.86, -0.18], sit_floor: [0.85, 0.03], kneel: [1.3, 0.12], kneel_both: [1.19, 0.13], sit_bound: [1.3, 0.12], sit: [1.3, -0.03], sit_drive: [1.3, 0.02],
   operate: [1.68, 0.16], crouch_idle: [1.24, 0.3], down: [0.24, -0.74], dead_back: [0.24, -0.74], dead_front: [0.22, 0.72], hang: [1.72, 0] };
 export function headOf(a) {
+  if (a.data.pair?.kind === 'grip') { const m = a.g?.actor?.(a.data.pair.with); if (m) return m.at(...GRIP.smith); }
   if (a.act?.hold && a.act.t > a.act.dur * 0.6 && /death|knockdown|collapse|launched/.test(a.act.clip)) return a.at(0, 0.25, a.act.clip === 'death_front' ? 0.7 : -0.7);
   const k = a.height / 1.8;
   if (a.base === 'lie_chair') return a.at(0, (a.data.seat ?? 0.6) + 0.48 * k, -0.66 * k);
@@ -269,7 +307,13 @@ export const held = (inp, list = FIRE) => list.some(a => inp.down[a]);
 export function botTap(s, inp, a = 'interact', hz = 8) { const k = Math.floor(s.t * hz); if (k !== s._tap) { s._tap = k; inp.tap(a); } }
 
 // Background chatter that never blocks play.
-export function chatter(g, ids, gap = 0.3) { g.bg(async () => { for (const id of ids) { if (typeof id === 'number') await pause(g, id); else await g.say(id, { gap: g.quick ? 0 : gap }); } }); }
+export function chatter(g, ids, gap = 0.3) {
+  const p = { gen: g.gen, over: false }; pending.set(g, p);
+  g.bg(async () => {
+    for (const id of ids) { if (typeof id === 'number') await pause(g, id); else { if (id === ids.at(-1)) p.over = true; await g.say(id, { gap: g.quick ? 0 : gap }); } }
+    p.over = true;
+  });
+}
 
 // Optional examinations available while another objective runs.
 export function examine(g, map) {
@@ -320,14 +364,14 @@ export function safeCam(g, look, pos, pad = 0.2) {
 // Camera that rides with a moving subject. fn() -> {pos, look, fov, roll}
 export function ride(g, fn, o = {}) {
   let sm = null;
-  g.cam.aperture = o.aperture ?? 0.2;
+  g.cam.aperture = o.aperture ?? 0.2; g.cam.focusOverride = undefined;
   g.cam.drive((c, dt, rdt) => {
     const s = fn();
     if (!sm || !o.k || !rdt) sm = { pos: s.pos, look: s.look, fov: s.fov ?? 45 };
     else { const k = 1 - Math.exp(-o.k * rdt); sm = { pos: mix3(sm.pos, s.pos, k), look: mix3(sm.look, s.look, k), fov: lerp(sm.fov, s.fov ?? 45, k) }; }
     c.pos = sm.pos; c.look = sm.look; c.fov = sm.fov; c.roll = s.roll || 0;
   }, o);
-  note(g, o);
+  note(g, { ...o, ride: true });
   return g.cam;
 }
 // Scripted motion along a path in real or sim time.

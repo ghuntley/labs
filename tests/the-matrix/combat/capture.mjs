@@ -216,6 +216,48 @@ const SCENES = {
     await S.eval(g => { g.ui.sub = null; g.hint(''); g.ui.toast = null; g.combat.enc.list[0].hp = 10; g.combat.enc.list[0].f.phases = null; });
     await S.step(0.3); await S.eval(g => g.input.tap('special')); await S.step(0.5); await S.shot('frame-insert');
   },
+  // Close views for judging surfaces. --set and --at place the weapons; --cap 1024 shrinks the atlas as phones do.
+  closeups: async S => {
+    const set = S.opt.set || 'construct', ids = (S.opt.only || 'pistol,deagle,smg,rifle,shotgun,minigun,lightning_rifle').split(',');
+    await S.stage(set, g => { g.hero('neo', 'start', { kit: 'hero' }); g.player.show(false); }, { hud: false });
+    if (S.opt.at !== 'start') await S.eval((g, V, at) => g.player.place(at.split(':').map(Number)), S.opt.at || '0:0:0');
+    await S.eval(async (g, V, cap) => {
+      await V.combat.preload(); if (!cap) return;
+      let m; V.combat.weapon('pistol').traverse(o => { if (o.material?.map) m = o.material; });
+      for (const t of new Set([m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.aoMap])) {
+        if (!t || t.image.width <= cap) continue;
+        const c = document.createElement('canvas'); c.width = c.height = cap; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(t.image, 0, 0, cap, cap);
+        t.dispose(); t.image = c; t.needsUpdate = true;
+      }
+    }, +S.opt.cap || 0); S.frames = 12;
+    for (const id of ids) {
+      const [c, L] = await S.eval((g, V, id) => {
+        const T = V.THREE, p = g.player.pos, m = V.combat.weapon(id); if (!m.userData.state.parts.body) throw new Error('no model ' + id);
+        if (window.__gun) window.__gun.removeFromParent(); window.__gun = m;
+        m.position.set(p[0], p[1] + 1.5, p[2]); m.rotation.y = Math.PI / 2; V.root.add(m); m.updateMatrixWorld(true);
+        const b = new T.Box3().setFromObject(m, true), s = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()).toArray();
+        // long guns are framed on the receiver
+        if (s.x > 0.5) { c[0] = p[0] + 0.18; c[1] = p[1] + 1.5 + m.userData.muzzle.position.y - 0.03; return [c, Math.max(0.42, s.y * 1.3)]; }
+        return [c, Math.max(s.x, s.y * 1.5)];
+      }, id);
+      const d = Math.max(0.3, L * 1.2) * (+S.opt.zoom || 1);
+      await S.cam([c[0] + d * 0.4, c[1] + d * 0.3, c[2] + d * 0.87], c, 40, { aperture: 0 }); await S.step(0.3); await S.shot(`close-${id}`);
+    }
+  },
+  closearena: async S => {
+    const ids = (S.opt.only || 'counter,sofa,cases,console,column,wall,shoji,booth,charge,pylon').split(',');
+    await S.stage('construct', g => { g.hero('neo', [0, 0, -30, 0], { kit: 'hero' }); g.player.show(false); }, { hud: false });
+    for (const id of ids) {
+      const [sx, sy, sz] = await S.eval(async (g, V, id) => {
+        const A = await import('./combat/arena.js'), size = A.PIECES[id].size; A.placeBounds(g, 19, { pylons: 0 }); A.clearArena(g);
+        if (id === 'charge') A.placeCharge(g, 'cover0', [0, 0, 0]); else A.placeCover(g, [[0, 0, ...size, 0, id]], { instant: true });
+        return size;
+      }, id);
+      await S.settle(); await S.step(id === 'charge' ? 2.5 : 0.5);
+      const y = +S.opt.y || Math.min(sy * 0.6, 1.4), x = Math.min(sx * 0.28, 2.2), d = (0.7 + Math.min(sx, 2.4) * 0.35) * (+S.opt.zoom || 1);
+      await S.cam([x + d * 0.6, y + d * 0.3, sz / 2 + d], [x, y, 0], 45, { aperture: 0 }); await S.step(0.3); await S.shot(`close-${id}`);
+    }
+  },
   arms: async S => {
     await S.stage('construct', g => {
       g.hero('neo', [0, 0, -20, 0], { kit: 'hero' });
@@ -237,6 +279,7 @@ await page.goto(`http://127.0.0.1:${port}/games/the-matrix/?trailer=1&q=${A.q ||
 await page.waitForFunction(() => window.__TRAILER__?.ready, null, { timeout: 120000 });
 
 const S = {
+  opt: A,
   stage: (set, fn, o = {}) => page.evaluate(async ({ set, src, o, touch }) => {
     const run = (0, eval)(`(${src})`);
     await window.__TRAILER__.load({ id: 'cap', lines: {}, sets: [set], cast: [], mode: true, beats: [{ id: 'b', set, async run(g) { await run(g); await g.until(() => false); } }] }, 0, { hud: true, auto: false, ...o });
@@ -252,9 +295,9 @@ const S = {
   }, sec),
   // Wait until every prop has its model.
   settle: () => page.waitForFunction(() => { const { g, V } = window.__MX__; V.frame(g, 0, 0, true); return [...g.props.values()].every(p => V.props.get(p.id)?.pr === p); }, null, { timeout: 60000, polling: 100 }),
-  cam: (pos, look, fov) => page.evaluate(([pos, look, fov]) => window.__TRAILER__.camera(pos, look, fov), [pos, look, fov]),
+  cam: (pos, look, fov, o) => page.evaluate(([pos, look, fov, o]) => window.__TRAILER__.camera(pos, look, fov, o || {}), [pos, look, fov, o]),
   shot: async name => {
-    await page.evaluate(() => window.__TRAILER__.step(1 / 60, 3));
+    await page.evaluate(n => window.__TRAILER__.step(1 / 60, n), S.frames || 3);
     // Every word the cue layer draws must keep to the edges and off the shell's HUD.
     const bad = await page.evaluate(async () => {
       const { g, V } = window.__MX__, cv = document.getElementById('combat-cues'); if (!cv || cv.style.visibility === 'hidden') return [];
@@ -279,7 +322,7 @@ const S = {
     await page.screenshot({ path: `${out}/${name}.png`, timeout: 180000 }); console.log(`${out}/${name}.png`, st.set, st.state, (st.t || 0).toFixed(2));
   },
 };
-for (const id of which === 'all' ? Object.keys(SCENES) : which.split(',')) {
+for (const id of which === 'all' ? Object.keys(SCENES).filter(k => !k.startsWith('close')) : which.split(',')) {
   const [name, beat, ...times] = id.split(':');
   try {
     if (SCENES[name]) await SCENES[name](S);

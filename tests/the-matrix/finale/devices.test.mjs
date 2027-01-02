@@ -158,3 +158,22 @@ test('two shots keep both subjects in a portrait frame', async () => {
     await k.step(3);
   }
 });
+
+test('buttons carry names and a tap anywhere answers the timed mechanics', async () => {
+  for (const [run, name] of [[g => P.struggle(g, {}), 'Fight'], [g => P.parry(g, { n: 1 }), 'Block'], [g => P.heartbeat(g, { n: 1 }), 'Beat'], [g => P.struggle(g, { btn: 'Kick' }), 'Kick']]) {
+    const k = await harness(run);
+    assert.equal(k.g.ui.labels.attack, name); assert.ok(k.g.ui.tap);
+    await k.step(8, (i, n) => { if (n % 5 === 0) i.tap(k.g.ui.touch[0]); });
+    assert.ok(k.out.done, name); assert.equal(k.g.ui.labels, null);
+  }
+  const h = await harness(g => P.holdOn(g, { action: 'jump', btn: 'Rise' }));
+  assert.deepEqual(h.g.ui.labels, { jump: 'Rise' }); assert.equal(V.keyName(h.g, 'jump'), 'Rise');
+});
+
+test('untagged shots pan to hold their subject on narrow screens only', async () => {
+  const run = (g, o) => { o.hero.place([0, 0, -6, 0]); S.shot(g, [0, 1.6, -10], [1.6, 1.5, -6], { fov: 45 }); return g.wait(1e6); };
+  const tall = await harness(run), wide = await harness(run, [1280, 720]);
+  const [x] = P.project(tall.g, tall.out.hero.eye, tall.g.aspect);
+  assert.ok(x > 0.15 && x < 0.85, String(x)); assert.deepEqual(tall.g.cam.pos, [0, 1.6, -10]);
+  assert.deepEqual(wide.g.cam.look, [1.6, 1.5, -6]);
+});

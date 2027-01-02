@@ -1,18 +1,21 @@
-import { THREE, load, take, group, canvasTex, rng, light, stage, envFrom, bare, bareFx, Puffs, glow, cable, instances, mat4, mergeGeometries, sprite, disposeTree } from './kit.js';
+import { THREE, load, take, group, canvasTex, rng, light, stage, envFrom, bare, bareFx, Puffs, glow, cable, instances, mat4, mergeGeometries, sprite, disposeTree, surface, extend, beams } from './kit.js';
+import { chamferBox, metreUV } from './dress.js';
 import { SHAFT as H } from '../layout.js';
 
 // Vertex colour carries the baked pools of the strip lights; feed part of it back as emission.
 function baked(src, k) {
   if (!src.isMeshStandardMaterial) return src;
-  const m = src.clone();
-  m.onBeforeCompile = sh => {
+  return extend(src.clone(), 'baked' + k, sh => {
+    // The baked light also picks out the relief of the normal map and settles into its hollows.
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       #ifdef USE_COLOR
-      totalEmissiveRadiance += diffuseColor.rgb * vColor.rgb * ${k.toFixed(2)};
+      float rsB = clamp(1.0 + dot(normal - nonPerturbedNormal, vec3(0.3, 0.8, 0.5)) * 1.2, 0.5, 1.6);
+      #ifdef USE_AOMAP
+      rsB *= texture2D(aoMap, vAoMapUv).r;
+      #endif
+      totalEmissiveRadiance += diffuseColor.rgb * vColor.rgb * ${k.toFixed(2)} * rsB;
       #endif`);
-  };
-  m.customProgramCacheKey = () => 'baked' + k;
-  return m;
+  });
 }
 
 function panelTex(stop) {
@@ -60,7 +63,7 @@ export async function build({ R, root, q, g, V }) {
   const S = stage(R, root, { env, envK: 0.6, hemi: 0.3, sky: 0xc0d8d4, ground: 0x202828, bg: 0x050808, fog: [0x0a1212, 0.018] });
 
   // hoistway
-  const mats = new Map(), bm = m => { if (!mats.has(m)) mats.set(m, baked(m, 2.4)); return mats.get(m); };
+  const mats = new Map(), bm = m => { if (!mats.has(m)) mats.set(m, baked(m, bare(R) ? 2.4 : 1.2)); return mats.get(m); };
   // Detailed storeys follow the camera; the rest use a cheap module.
   const total = Math.round((H.y1 - H.y0) / H.lightStep), nNear = [5, 8, 10, 14, 18][q.detail] ?? 14;
   const nearG = instances(M.parts.storey, Array.from({ length: nNear }, () => mat4(0, 0, 0)), { mat: bm, cast: false });
@@ -93,6 +96,7 @@ export async function build({ R, root, q, g, V }) {
   // car
   const props = {};
   const car = props.car = take(M, 'car');
+  car.userData.contact = false;   // a room people stand in, not a prop to ground
   const carLight = light(R, car, { pos: [0, 2.2, 0.3], color: 0xd0ece4, intensity: 5, range: 5 });
   const roofLight = q.lights > 3 ? light(R, car, { pos: [0, C.roof + 2.2, 0.6], color: 0xe0f0ff, intensity: 5, range: 6 }) : null;
   const tIdle = panelTex(false), tStop = panelTex(true);
@@ -117,14 +121,19 @@ export async function build({ R, root, q, g, V }) {
 
   // counterweight and its ropes
   const weight = props.weight = take(M, 'cweight');
-  const ropeMat = new THREE.MeshStandardMaterial({ color: 0x4a4c4c, roughness: 0.45, metalness: 0.8 });
-  const bundle = (n, gap) => mergeGeometries(Array.from({ length: n }, (_, i) => new THREE.CylinderGeometry(0.011, 0.011, 1, 6, 1, true).translate((i - (n - 1) / 2) * gap, 0.5, 0)));
-  const wropes = new THREE.Mesh(bundle(5, 0.06), ropeMat); wropes.position.y = 3.6; weight.add(wropes);
+  const ropeMat = await surface(R, 'rope', { color: 0x55585a });
+  const liveMat = await surface(R, 'rope', { color: 0x606365 }); liveMat.side = THREE.DoubleSide;
+  // Ropes are stretched to length, so their lay is laid out for a typical run.
+  const bundle = (n, gap, len) => mergeGeometries(Array.from({ length: n }, (_, i) => {
+    const c = new THREE.CylinderGeometry(0.011, 0.011, 1, 6, 1, true).translate((i - (n - 1) / 2) * gap, 0.5, 0), uv = c.attributes.uv;
+    for (let k = 0; k < uv.count; k++) uv.setY(k, uv.getY(k) * len / 0.07); return c;
+  }));
+  const wropes = new THREE.Mesh(bundle(5, 0.06, 40), ropeMat); wropes.position.y = 3.6; weight.add(wropes);
 
   // hoist ropes: intact bundle, or a bundle that follows the clamp once cut
   const cab = props.cable = new THREE.Group(); cab.userData.fixed = true;
-  const intact = new THREE.Mesh(bundle(5, 0.06), ropeMat); intact.position.set(cx, C.roof + 0.4, cz); intact.scale.y = H.y1 - C.roof - 0.9; cab.add(intact);
-  const live = [0, 1, 2].map(i => { const c = cable(30, i ? 0.011 : 0.016, 0x55585a, 6); c.material.metalness = 0.7; c.material.roughness = 0.4; cab.add(c); return c; });
+  const intact = new THREE.Mesh(bundle(5, 0.06, H.y1 - C.roof), ropeMat); intact.position.set(cx, C.roof + 0.4, cz); intact.scale.y = H.y1 - C.roof - 0.9; cab.add(intact);
+  const live = [0, 1, 2].map(i => { const c = cable(30, i ? 0.011 : 0.016, 0x55585a, 6, liveMat, 0.07); cab.add(c); return c; });
   props.clamp = take(M, 'grip');
 
   // falling junk
@@ -148,18 +157,21 @@ export async function build({ R, root, q, g, V }) {
 
   // The one landing that opens, laid over the module's fixed doors.
   const landing = new THREE.Group(); landing.position.set(0, H.landingY, H.z1); landing.visible = false; root.add(landing);
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x5c6466, roughness: 0.5, metalness: 0.6 }), ribMat = new THREE.MeshStandardMaterial({ color: 0x2c3033, roughness: 0.6, metalness: 0.6 });
-  const DW = H.door, leafGeo = new THREE.BoxGeometry(DW, 2.3, 0.04);
-  const ribGeo = mergeGeometries([...[0.5, 1.2, 1.9].map(y => new THREE.BoxGeometry(DW - 0.08, 0.05, 0.02).translate(0, y, -0.03)), new THREE.BoxGeometry(0.04, 2.3, 0.03).translate(0, 1.15, -0.03)]);
-  const leaves = [-1, 1].map(s => { const l = group(new THREE.Mesh(leafGeo, leafMat), new THREE.Mesh(ribGeo, ribMat)); l.children[0].position.y = 1.15; l.position.set(s * DW / 2, 0, -0.13); landing.add(l); return l; });
+  const [leafMat, ribMat] = await Promise.all([surface(R, 'grime', { color: 0x7a8486, roughK: 0.9 }), surface(R, 'grime', { color: 0x3a4044 })]);
+  const DW = H.door, slab = (w, h, d, x, y, z) => metreUV(chamferBox(w, h, d, 0.006).translate(x, y - h / 2, z), 1.5);
+  const leafGeo = slab(DW, 2.3, 0.04, 0, 1.15, 0);
+  const ribGeo = mergeGeometries([...[0.5, 1.2, 1.9].map(y => slab(DW - 0.08, 0.05, 0.02, 0, y, -0.03)), slab(0.04, 2.3, 0.03, 0, 1.15, -0.03), slab(0.3, 0.16, 0.03, 0, 2.42, -0.02)]);
+  const leaves = [-1, 1].map(s => { const l = group(new THREE.Mesh(leafGeo, leafMat), new THREE.Mesh(ribGeo, ribMat)); l.position.set(s * DW / 2, 0, -0.13); landing.add(l); return l; });
   const beyond = canvasTex(128, 256, (x, w, h) => {
     const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f4fff8'); gr.addColorStop(0.55, '#b8d0c4'); gr.addColorStop(0.72, '#6c8478'); gr.addColorStop(1, '#3a4a44'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
     x.fillStyle = 'rgba(40,60,50,0.35)'; x.fillRect(18, 70, 10, 120); x.fillRect(w - 28, 70, 10, 120); x.fillStyle = '#fff'; x.fillRect(44, 20, 40, 10); x.fillRect(52, 60, 24, 5);
   });
   const gap = new THREE.Mesh(new THREE.PlaneGeometry(DW * 2, 2.3), new THREE.MeshBasicMaterial({ map: beyond, color: new THREE.Color(2.2, 2.2, 2.2) }));
   gap.position.set(0, 1.15, -0.105); gap.rotation.y = Math.PI; landing.add(gap);
-  const sill = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 0.4), ribMat); sill.position.set(0, -0.1, -0.2); landing.add(sill);
+  const sill = new THREE.Mesh(slab(1.9, 0.1, 0.4, 0, -0.1, -0.2), ribMat); landing.add(sill);
   const spill = light(R, landing, { pos: [0, 1.6, -0.7], color: 0xe0f4ec, intensity: 8, range: 6 }); spill.set(0);
+
+  const rays = beams(R, 'gov-shaft', { hatch: { follow: car } });
 
   let G = g, t = 0, lastY = 0, spT = 0;
   const P = id => G.props.get(id);
@@ -175,7 +187,7 @@ export async function build({ R, root, q, g, V }) {
       const camY = R.camera.position.y; place(camY);
       const carP = P('car'), carY = carP?.pos[1] ?? 0;
       scr.material.map = P('stop')?.state ? tStop : tIdle;
-      hinge.rotation.x = (P('hatch')?.state || 0) * 1.75;
+      const hatch = P('hatch')?.state || 0; hinge.rotation.x = hatch * 1.75; rays.set('hatch', carP?.visible && P('hatch')?.visible ? hatch : 0);
       const cs = P('charge')?.state || 0;
       lid.rotation.x = -Math.min(1, cs / 0.2) * 1.75;
       const step = cs >= 0.99 ? 3 : cs >= 0.69 ? 2 : cs >= 0.39 ? 1 : 0;
@@ -231,7 +243,7 @@ export async function build({ R, root, q, g, V }) {
 
       // fire climbing from the pit
       const lp = P('landing'); landing.visible = !!lp?.visible;
-      if (landing.visible) { const o = lp.state || 0; leaves.forEach((l, i) => { l.position.x = (i ? 1 : -1) * (DW / 2 + o * DW * 0.95); }); spill.set(o); } else spill.set(0);
+      if (landing.visible) { const o = lp.state || 0; leaves.forEach((l, i) => { l.position.x = (i ? 1 : -1) * (DW / 2 + o * DW * 0.95); }); spill.set(o); rays.set('landing', Math.min(1, o * 1.6)); } else { spill.set(0); rays.set('landing', 0); }
 
       const fp = P('fire'), f = fp?.state || 0, fk = fp?.data.k ?? 1, fixed = fp?.data.y;
       col.visible = core.visible = f > 0; halos.visible = f <= 0 || fixed !== undefined;

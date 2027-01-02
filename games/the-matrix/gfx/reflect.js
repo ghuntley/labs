@@ -30,12 +30,24 @@ export function meshPlane(mesh, prefer) {
   return best;
 }
 
+// Objects their owners keep out of planar reflections, with everything below them.
+export const optedOut = o => { const u = o.userData; return !!u && (u.noReflect ? true : !!u.norefl && u.noReflect !== false); };
+export function findOptedOut(o, out = []) {
+  const c = o.children;
+  for (let i = 0; i < c.length; i++) {
+    const n = c[i]; if (!n.visible) continue;
+    if (optedOut(n)) out.push(n); else if (n.children.length) findOptedOut(n, out);
+  }
+  return out;
+}
+
 export function createReflections(R, globals) {
   const cam = new THREE.PerspectiveCamera(); cam.matrixAutoUpdate = true; cam.userData.fxSkip = true;
   const dummy = hdrStandIn(R.hdr !== false);
   globals.U.mxRefl.value = dummy;
   const frustum = new THREE.Frustum(), pm = new THREE.Matrix4();
   let rt = null;
+  const out = [];
 
   const F = {
     list: [], active: null, cam, gain: 1,
@@ -116,17 +128,36 @@ export function createReflections(R, globals) {
       cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
 
       const r3 = R.renderer, prev = r3.getRenderTarget(), sm = r3.shadowMap.autoUpdate;
+      findOptedOut(R.scene, out);
+      for (const o of out) o.visible = false;
+      const lean = !!F.figures?.on;
       const hide = best.mesh && (best.o.hide ?? !best.o.auto);
       if (hide) best.mesh.visible = false;
       r3.shadowMap.autoUpdate = false;
       globals.U.mxRefl.value = dummy;
-      R.auxRender(cam, rt, 0);
+      F.drawing = out.length > 0 || lean;
+      try {
+        if (lean) F.figures.mirror(cam, !!best.o.mirror || Math.abs(_n.y) < 0.7 || (best.o.auto && best.distort === 0));
+        R.auxRender(cam, rt, 0);
+      } finally {
+        F.drawing = false;
+        if (lean) F.figures.end();
+        for (const o of out) o.visible = true;
+        out.length = 0;
+      }
       globals.U.mxRefl.value = rt.texture;
       r3.setRenderTarget(prev); r3.shadowMap.autoUpdate = sm;
       if (hide) best.mesh.visible = true;
       globals.set(G.REFL0, _n.x, _n.y, _n.z, -_n.dot(_p));
       globals.set(G.REFL1, Math.min(1, best.strength * F.gain), best.tol, best.distort * 0.1, Math.log2(Math.max(rt.width, rt.height)) - 3);
       F.active = best; return true;
+    },
+    // Lift what the mirrored pass changed, for shadow maps drawn inside it. Returns how to put it back.
+    suspend() {
+      if (!F.drawing) return null;
+      for (const o of out) o.visible = true;
+      const back = F.figures?.suspend();
+      return () => { back?.(); for (const o of out) o.visible = false; };
     },
     reset() { rt = null; globals.U.mxRefl.value = dummy; },
     dispose() { rt?.dispose(); rt = null; dummy.dispose(); },

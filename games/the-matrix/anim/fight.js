@@ -103,7 +103,8 @@ export const fight = {
     if (H.by && !H.rear) {
       // facing each other: my left hand on their right side
       pull(0, there(NECK, -0.07 * k, 0.03 * k, 0.04 * k, _t)); pull(1, there(NECK, 0.07 * k, 0.03 * k, 0.04 * k, _t));
-    } else if (H.by) {
+    } else if (H.by && T.touch) this.rearHold(P, O, w);
+    else if (H.by) {
       pull(1, there(NECK, 0.1 * k, 0.02 * k, 0.07 * k, _t)); pull(0, there(HEAD, 0.02 * k, 0.1 * k, -0.12 * k, _t));
     } else if (!H.rear) {
       pull(0, there(B.handR, 0.02 * k, 0, 0.03 * k, _t)); pull(1, there(B.handL, -0.02 * k, 0, 0.03 * k, _t));

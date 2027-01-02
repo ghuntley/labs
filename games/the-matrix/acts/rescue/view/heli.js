@@ -1,6 +1,6 @@
 // Shared model `b212`. Steered through prop.data:
 //   rotor 0..1, gun 0|1, spin 0..1, fire 0|1, heat 0..1, gunYaw, gunPitch, damage 0..1, brass 0|1
-import { THREE, load, take, own, group, canvasTex, cached, rng, glow, Puffs, Chips, damp, bareFx } from './kit.js';
+import { THREE, load, take, own, group, canvasTex, cached, rng, glow, Puffs, Chips, damp, bareFx, roughOf, setRough } from './kit.js';
 import { B212 as K } from '../layout.js';
 
 const cockpit = () => cached('heli-gauges', () => {
@@ -44,7 +44,8 @@ function disc(R) {
 
 export async function b212(V, params = {}) {
   const R = V.R, M = await load(R, 'heli'), r = rng(77);
-  const root = new THREE.Group(); root.name = 'b212';
+  const root = new THREE.Group(); root.name = 'b212'; root.userData.character = false;   // lit as scenery even with a crew aboard
+  root.userData.contact = false;   // too large to ground as a prop
   const body = take(M, 'body'); root.add(body);
   body.traverse(o => { if (o.isMesh && o.material.name.startsWith('tx_screens')) { o.material.map = cockpit(); o.material.needsUpdate = true; } });
 
@@ -61,7 +62,7 @@ export async function b212(V, params = {}) {
   const barrels = take(M, 'barrels'); pitch.add(barrels);
   const hotMats = own(barrels);
   // Seen from inches away, polished steel would mirror every muzzle flash.
-  for (const m of hotMats) if (m.color) { m.color.multiplyScalar(0.6); m.metalness = Math.min(m.metalness, 0.5); m.roughness = Math.max(m.roughness, 0.55); }
+  for (const m of hotMats) if (m.color) { m.color.multiplyScalar(0.6); m.metalness = Math.min(m.metalness, 0.5); setRough(m, Math.max(roughOf(m), 0.55)); }
   const flash = glow(0xffb050, 0.2, 1.2, 'star'); flash.position.z = K.muzzle + 0.08; flash.visible = false; pitch.add(flash);
   const flash2 = glow(0xff9030, 1.2, 0.8); flash2.position.z = K.muzzle + 0.2; flash2.visible = false; pitch.add(flash2);
   let flashLight = null;

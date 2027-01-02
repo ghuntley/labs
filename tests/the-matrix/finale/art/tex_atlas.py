@@ -3,6 +3,7 @@ PYTHONPATH=/tmp/py python3 tests/the-matrix/finale/art/tex_atlas.py"""
 import os, sys, json, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from texlib import *
+import graffiti as GF
 
 ATLAS = {}
 
@@ -129,48 +130,22 @@ D.add('smear', rgba('#5e0a08', np.maximum(blob, drip) * 0.92))
 PAL = [(60, 170, 190), (200, 60, 50), (220, 170, 50), (90, 160, 80), (150, 90, 170), (230, 230, 220), (230, 110, 40), (50, 90, 180)]
 
 
+TAGS = ['SKEW', 'OMEN', 'RASK', 'TEKO', 'JIVE', 'MOZE']
+INKS = ['#151515', '#d8d8d0', '#8a1a18', '#1a2a5a', '#151515', '#b8b8b0']
+PALS = [('#d8a030', '#b83a28', '#2a4a7a', '#e8e0c8', '#3a6a5a', '#1e3a3a'), ('#7ab0c8', '#2a5a9a', '#6a2a4a', '#e0d8c0', '#8a5a3a', '#4a2a2a'),
+        ('#c8c8c0', '#8a8c88', '#5a2a28', '#ffffff', '#000000', '#000000'), ('#a8c060', '#3a7a50', '#3a2a5a', '#e8d8a0', '#6a4a7a', '#2a2a4a')]
+
+
 def tag(seed, w=384, h=192, col=None):
-    R = random.Random(seed); col = col or R.choice(PAL); im, d = canvas(w, h)
-    x = w * 0.1; pts = []
-    while x < w * 0.85:
-        for _ in range(3): pts.append((x + R.uniform(-10, 30), h * R.uniform(0.2, 0.8))); x += R.uniform(4, 16)
-    pts = [(px + (h / 2 - py) * 0.3, py) for px, py in pts]
-    d.line(pts, fill=col + (235,), width=R.randint(5, 9), joint='curve')
-    d.line([(w * .1, h * .85), (w * .5, h * .78), (w * .92, h * .82)], fill=col + (235,), width=6)
-    for _ in range(5):
-        px, py = R.choice(pts); d.line([px, py, px, py + R.uniform(10, 50)], fill=col + (180,), width=2)
-    return wear(im.filter(ImageFilter.GaussianBlur(1.2)), 0.3, seed)
+    return GF.tag(seed, TAGS[seed % 6], w, h, col or INKS[seed % 6])
 
 
-def piece(seed, word, w=512, h=256, bg=None):
-    R = random.Random(seed); im, d = canvas(w, h, bg or (0, 0, 0, 0))
-    c1, c2, c3 = R.sample(PAL, 3)
-    for _ in range(14):
-        x, y, s = R.uniform(.1, .9) * w, R.uniform(.2, .8) * h, R.uniform(20, 60) * h / 256
-        d.ellipse([x - s * 1.4, y - s, x + s * 1.4, y + s], fill=c3 + (110,))
-    im = im.filter(ImageFilter.GaussianBlur(8)); d = ImageDraw.Draw(im)
-    L = len(word); cw = w * 0.7 / L
-    for pas in range(3):
-        rr = random.Random(seed)
-        for i, ch in enumerate(word):
-            g, gd = canvas(int(cw * 2.2), h); f = font(rr.choice(['heavy', 'slab', 'bold']), h * 0.55)
-            b = gd.textbbox((0, 0), ch, font=f); o = ((g.size[0] - b[2]) / 2, (h - b[3]) / 2 - b[1] / 2)
-            if pas == 0: gd.text((o[0] + 8, o[1] + 8), ch, font=f, fill=(15, 15, 20, 255), stroke_width=int(h * .06), stroke_fill=(15, 15, 20, 255))
-            elif pas == 1: gd.text(o, ch, font=f, fill=c1 + (255,), stroke_width=int(h * .035), stroke_fill=(240, 240, 230, 255))
-            else:
-                gd.text(o, ch, font=f, fill=c1 + (255,)); a = np.asarray(g).copy(); yy = np.linspace(0, 1, h)[:, None]
-                t = np.clip((yy - 0.35) * 2.5, 0, 1)[..., None]; a[..., :3] = (np.array(c1) * (1 - t) + np.array(c2) * t).astype(np.uint8); g = Image.fromarray(a)
-            g = g.rotate(rr.uniform(-14, 14), Image.BICUBIC)
-            lay, _ = canvas(w, h); lay.paste(g, (int(w * 0.15 + cw * (i + .5) - g.size[0] / 2), int(rr.uniform(-.06, .06) * h))); im.alpha_composite(lay)
-    return im
+def piece(seed, word, w=512, h=256):
+    i = seed % 4; return GF.piece(seed, word, w, h, PALS[i], ['wild', 'wild', 'bubble', 'block'][i], bg=i != 2, worn=.4, sat=.7, k=.85)
 
 
-for i in range(6): D.add(f'tag{i}', tag(100 + i))
-def fade(im, sat=0.5, k=0.75):
-    a = arr(im).copy(); l = a[..., :3].mean(-1, keepdims=True); a[..., :3] = (l + (a[..., :3] - l) * sat) * k; a[..., 3] *= 0.85; return img(a)
-
-
-for i, wd in enumerate(['ZEPH', 'KROME', 'VAST', 'ONYX']): D.add(f'graf{i}', fade(wear(piece(200 + i, wd), 0.45, i)))
+for i in range(6): D.add(f'tag{i}', tag(102 + i))
+for i, wd in enumerate(['ZEPH', 'KROME', 'DOSE', 'ONYX']): D.add(f'graf{i}', piece(200 + i, wd))
 
 # ------------------------------------------------------------------ stencils and marks
 im, d = canvas(384, 160); d.rounded_rectangle([8, 8, 376, 152], 14, outline=(30, 34, 30, 255), width=7)

@@ -109,6 +109,8 @@ test('weapons.glb holds every gun with a muzzle and support grip', () => {
   assert.equal(b.toString('ascii', 0, 4), 'glTF');
   const j = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)));
   assert.ok(j.extensionsUsed.includes('EXT_meshopt_compression'));
+  const M = j.materials.find(m => m.name === 'weapons');
+  assert.ok(M.pbrMetallicRoughness.baseColorTexture && M.pbrMetallicRoughness.metallicRoughnessTexture && M.normalTexture && M.occlusionTexture, 'full PBR atlas');
   for (const [id, W] of Object.entries(WEAPONS)) {
     if (W.kind !== 'gun' || id.startsWith('dual_')) continue;
     const n = j.nodes.find(n => n.name === id); assert.ok(n, id);

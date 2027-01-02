@@ -186,6 +186,8 @@ class Groom:
         F = flat(flow, self.P0, self.N0).reshape(NA, NB, 3)
         F = F - self.N0 * (F * self.N0).sum(-1, keepdims=True)
         self.F = norm(grid_blur(F, 2.0) + 1e-9)
+        FS = flat(o['shade_flow'], self.P0, self.N0).reshape(NA, NB, 3) if o.get('shade_flow') else self.F
+        self.FS = norm(grid_blur(FS, 8.0) + 1e-9)  # shading follows the broad flow
         self.L = np.broadcast_to(flat(length, self.P0, self.E) if callable(length) else np.full(NA * NB, length), (NA * NB,)).reshape(NA, NB).astype(float)
         self.STOP = flat(o['stop'], self.P0).reshape(NA, NB) if o['stop'] else self.E + (flat(o['over'], self.P0).reshape(NA, NB) if callable(o['over']) else o['over']) + o.get('ragged', 0.008) * 0.5
         self.amax = o['amax']
@@ -195,8 +197,8 @@ class Groom:
         self.proj = Proj(ga[use], gb[use], o['tex'])
         # low-frequency irregularity of the hairline
         self.E = self.E + (fbm3(self.P0.reshape(-1, 3), 90, 3, seed).reshape(NA, NB) - 0.5) * o.get('wobble', 0.008)
-        self.RV = self.R + 0.0012 + self.TH
-        self.PV = grid_pts(self.RV); self.NV = norm(grid_blur(grid_normals(self.PV), 4.0) + from_sph(*np.meshgrid(np.linspace(0, AMAX, NA), np.arange(NB) / NB * 2 * np.pi, indexing='ij')) * 0.3)
+        self.RV = self.R + 0.0022 + self.TH
+        self.PV = grid_pts(self.RV); self.NV = norm(grid_blur(grid_normals(self.PV), 6.0) + from_sph(*np.meshgrid(np.linspace(0, AMAX, NA), np.arange(NB) / NB * 2 * np.pi, indexing='ij')) * 0.5)
 
     def at(self, G, P):
         a, b, _ = to_sph(P); return grid_lookup(G, a, b)
@@ -260,14 +262,16 @@ class Groom:
         ns = int(o['strands'] * (n / 1024) ** 1.5)
         P = self.roots(ns)
         # extra fine strands feather the hairline
-        ne = int(ns * 0.35)
+        ne = int(ns * 0.5)
         Pe = self.roots(ne, lo=-o['fade'] * 0.6, hi=0.02, fade=o['fade'] * 1.6)
         P = np.concatenate([P, Pe]); edge = np.r_[np.zeros(ns, bool), np.ones(len(Pe), bool)]; ns = len(P)
         e0 = self.at(self.E, P)
         _, gi = cKDTree(G0).query(P)
         L = self.at(self.L, P) * rng.uniform(0.75, 1.2, ns)
         L = lerp(L, GL[gi] * rng.uniform(0.85, 1.1, ns), 0.6)
-        L = np.where(edge, np.minimum(L, 0.03) * rng.uniform(0.5, 1.1, ns), L)
+        L = np.where(edge, np.minimum(L, 0.014) * rng.uniform(0.4, 1.1, ns), L)
+        # short, tapered hair at the nape and sideburns
+        L = L * lerp(1.0, 0.35 + 0.65 * ss(0.0, 0.04, e0), ss(0.32, 0.27, P[:, 1]) * o.get('taper_low', 1.0))
         SP, slen = self.trace(P, L, steps, o['jitter'] * 0.6, phase=gph[gi] + rng.normal(0, 0.3, ns), bias=gbias[gi])
         if o['clump'] > 0:
             t = (np.linspace(0, 1, steps + 1) ** 1.3)[None, :, None]
@@ -291,24 +295,50 @@ class Groom:
         wid = np.full(ns, o['width'] * S) * rng.uniform(0.7, 1.3, ns) * np.where(edge, 0.7, 1.0)
         alpha = np.where(edge, 0.35, 0.8) * (0.4 + 0.6 * ss(-o['fade'], o['fade'], e0))
         # tapered nape and sideburns
-        low = ss(0.30, 0.25, P[:, 1]) * o.get('taper_low', 1.0)
-        alpha = alpha * (1 - 0.6 * low * (1 - ss(0.0, 0.02, e0)))
+        low = ss(0.31, 0.26, P[:, 1]) * o.get('taper_low', 1.0)
+        alpha = alpha * (1 - 0.7 * low * (1 - ss(0.0, 0.03, e0)))
         img = np.zeros((M, M, 3)); img[..., 0] = o['base'] * 0.85; img[..., 1] = 0.3; img[..., 2] = 0.5; acc = np.zeros((M, M))
         _splat(paths[order], slen[order].astype(np.int64), val[order], rnd[order], dep[order], wid[order], alpha[order], img, acc)
         yy, xx = np.mgrid[0:M, 0:M] + 0.5
         A, B = self.proj.sph(xx, yy, S)
         E = grid_lookup(self.E, A, B)
-        solid = ss(o['solid'] * 0.2, o['solid'], E)
-        if o.get('taper_low', 1.0) > 0:
-            Y = (C0[1] + from_sph(A, B)[..., 1] * grid_lookup(self.R, A, B))
-            solid = solid * lerp(1.0, ss(0.004, 0.022, E), ss(0.30, 0.25, Y) * o.get('taper_low', 1.0))
-        cov = np.maximum(np.clip(acc * 1.15, 0, 1), solid)
-        # soften the feather zone
-        soft = ndimage.gaussian_filter(cov, 1.6 * S)
-        cov = lerp(cov, soft, 0.55 * (1 - solid))
+        PP = C0 + from_sph(A, B) * grid_lookup(self.R, A, B)[..., None]
+        k = n / 1024
+        # Density builds up gradually from the hairline, more slowly at the sideburns and nape.
+        lowE = ss(0.335, 0.29, PP[..., 1]) * o.get('taper_low', 1.0)
+        lo_, hi_ = -o['fade'] * 0.7, o['solid'] * (1 + 0.7 * lowE)
+        if o.get('wisp', 0) > 0:
+            reach = np.maximum(grid_lookup(self.STOP, A, B) - E, 0.004)
+            fr = ss(0.007, 0.016, reach) * ss(0.31, 0.34, PP[..., 1])
+            # hair that falls over the line stays dense right up to it, also where the fringe runs out at the temples
+            dense = ss(0.33, 0.35, PP[..., 1]) * ss(0.02, 0.06, PP[..., 2])
+            lo_, hi_ = lo_ - 0.006 * fr, hi_ * (1 - 0.6 * np.maximum(fr, dense))
+        strands = np.clip(acc * 1.15, 0, 1)
+        # the strand pattern shifts the ramp a little, so the edge is made of fine hairs
+        fine = ndimage.gaussian_filter(strands, 0.7 * S * k)
+        fine = fine - ndimage.gaussian_filter(fine, 5 * S * k)
+        # held to a few millimetres: pushed further, the edge turns into a row of teeth
+        fine = np.tanh(fine * 3.0) * o.get('feather', 0.0035)
+        ramp_ = np.clip((E + fine * (1 - 0.5 * lowE) - lo_) / (hi_ - lo_), 0, 1)
+        ramp_ = ramp_ * ramp_ * (3 - 2 * ramp_)
+        cov = ramp_ * (1 - (1 - ramp_) * 0.35 * (1 - strands))
+        solid = ss(0.85, 1.0, ramp_)
+        # strands that hang past the hairline (fringes) thin out toward their tips
+        if o.get('wisp', 0) > 0:
+            out_ = np.clip(-E / reach, 0, 1)
+            blur = ndimage.gaussian_filter(strands, 3 * S * k)
+            # The fringe stays dense for most of its length and breaks into locks of uneven length near the tips.
+            # A long translucent falloff would read as a grey band across the forehead.
+            lock = ndimage.gaussian_filter(strands, 5 * S * k)
+            lock = np.tanh((lock - ndimage.gaussian_filter(lock, 20 * S * k)) * 4)
+            q = np.clip(out_ - 0.07 * lock - fine / 0.0035 * 0.08, 0, 1.2)
+            body_ = (1 - ss(0.3, 0.85, q)) * np.clip(0.55 + blur, 0, 1)
+            hang_ = np.maximum(body_, strands * (1 - ss(0.5, 1.0, q)) * 0.75) * o['wisp'] * fr
+            cov = np.maximum(cov, np.clip(hang_, 0, 1))
+        soft = ndimage.gaussian_filter(cov, 1.2 * S * k)
+        cov = lerp(cov, soft, 0.5 * (1 - solid))
         if o.get('density'): cov = cov * o['density'](C0.reshape(1, 1, 3) + from_sph(A, B) * grid_lookup(self.R, A, B)[..., None], E)
         d = img[..., 1]
-        k = n / 1024
         rel = ndimage.gaussian_filter(d, 4 * S * k) - ndimage.gaussian_filter(d, 18 * S * k)
         img[..., 0] = img[..., 0] * (1 + o['relief'] * 2.2 * rel) * (0.85 + 0.15 * ss(0, 0.02, E))
         if o.get('paint'): img[..., 0] = img[..., 0] * o['paint'](C0 + from_sph(A, B) * grid_lookup(self.R, A, B)[..., None])
@@ -352,10 +382,10 @@ class Groom:
         d = from_sph(A, B); r = grid_lookup(self.RV, A, B)
         # sink the rim into the skin
         rim = np.concatenate([[0], np.repeat(t, nb)])
-        r = r - 0.0015 * ss(0.93, 1.0, rim)
+        r = r - 0.002 * ss(0.95, 1.0, rim)
         V = C0 + d * r[:, None]
         if o['shape']: V = o['shape'](V, self)
-        N = norm(grid_lookup(self.NV, A, B)); F = norm(grid_lookup(self.F, A, B))
+        N = norm(grid_lookup(self.NV, A, B)); F = norm(grid_lookup(self.FS, A, B))
         x, y = self.proj.px(A, B)
         T = [[0, 1 + j, 1 + (j + 1) % nb] for j in range(nb)]
         for i in range(na - 1):
@@ -380,6 +410,23 @@ class Groom:
         ww = w * (0.75 + 0.25 * ss(0, 0.3, t)) * (1 - taper * t ** 1.5)
         hm.add(path, ww, N, tile, self.rng.random(), tint, fade, 2, 0.0, a0, layer)
 
+    def loose(self, hm, x, reach, sweep, n=3, w=0.014, tiles=(1, 2)):
+        """A few fine strands that leave the front of the hair at x and fall `reach` metres onto the forehead."""
+        rng = self.rng; K = 9; t = np.linspace(0, 1, K)
+        P = self.roots(n, lo=0.016, hi=0.024, weight=lambda P, e: ss(0.05, 0.08, P[:, 2]) * np.exp(-((P[:, 0] - x) / 0.004) ** 2))
+        for p, e in zip(P, self.at(self.E, P)):
+            s = sweep + rng.normal(0, 0.1)
+            d0 = norm(np.array([s * 0.5, 0.1, 1.0])); d1 = norm(np.array([s, -1.0, 0.1]))
+            L = (e + reach * rng.uniform(0.7, 1.2)) / 0.85
+            q = [self.surf(p[None], 0, self.R)[0]]
+            for i in range(K - 1):
+                N = norm(self.at(self.N0, q[-1][None]))[0]; d = norm(lerp(d0, d1, ss(0, 0.6, t[i]))); d = norm(d - N * (d @ N))
+                q.append(self.surf((q[-1] + d * L / (K - 1))[None], 0, self.R)[0])
+            q = np.array(q)
+            # rise out of the volume, arch over the hairline and come to rest just off the skin
+            h = self.at(self.TH, q) * (0.6 + 0.4 * ss(0, 0.4, t)) + 0.002 + 0.005 * np.sin(np.pi * t) + 0.002 * t
+            self.add_card(hm, self.surf(q, h, self.R), w * rng.uniform(0.8, 1.2), int(rng.choice(tiles)), taper=0.6, twist=rng.normal(0, 0.15), fade=0.8, a0=0.6)
+
     def cards(self, hm):
         o = self.o; rng = self.rng
         def lay(path, lift, prof):
@@ -389,28 +436,33 @@ class Groom:
             q = self.surf(path, h)
             return o['shape'](q, self) if o['shape'] else q
         if o['cards']:
-            P = self.roots(o['cards'], lo=0.004, weight=o['card_mask'])
+            # cards stay inside the dense hair; the baked shell alone draws the hairline
+            keep = o.get('card_in', o['solid'] * 0.9)
+            P = self.roots(o['cards'], lo=keep, weight=o['card_mask'])
             L = self.at(self.L, P) * o['card_len'] * rng.uniform(0.8, 1.25, len(P))
-            SP, ln = self.trace(P, L, 5, o['jitter'] * 1.5)
+            SP, ln = self.trace(P, L, 6, o['jitter'] * 1.5)
             for i in range(len(P)):
+                out_ = np.where(self.at(self.E, SP[i, :ln[i]]) < keep * 0.7)[0]
+                if len(out_): ln[i] = out_[0]
                 if ln[i] < 4: continue
                 lift = o['card_lift'] * rng.uniform(0.5, 1.6) * (o['lift'](P[i:i + 1])[0] if o['lift'] else 1)
                 q = lay(SP[i, :ln[i]], lift, lambda t: np.sin(np.pi * np.minimum(t * 0.8 + 0.1, 1)) * 0.8 + 0.2)
-                self.add_card(hm, q, o['card_w'] * rng.uniform(0.7, 1.3), int(rng.choice(o['card_tile'])), twist=rng.normal(0, 0.1))
+                self.add_card(hm, q, o['card_w'] * rng.uniform(0.7, 1.3), int(rng.choice(o['card_tile'])), twist=rng.normal(0, 0.08), a0=0.66, fade=0.9)
         if o['edge_cards']:
-            P = self.roots(o['edge_cards'], lo=-0.001, hi=0.010, fade=0.002, weight=o.get('edge_mask') or (lambda P, e: (P[:, 1] > 0.315) * 1.0))
+            P = self.roots(o['edge_cards'], lo=-0.004, hi=0.008, fade=0.003, weight=o.get('edge_mask') or (lambda P, e: (P[:, 1] > 0.33) * 1.0))
             L = np.minimum(self.at(self.L, P), o['edge_len']) * rng.uniform(0.7, 1.3, len(P))
             SP, ln = self.trace(P, L, 3, 0.12, stop=False)
             for i in range(len(P)):
                 t = np.linspace(0, 1, 4)
                 q = self.surf(SP[i], 0.0006 + self.at(self.TH, SP[i]) * (0.3 + 0.5 * t))
-                self.add_card(hm, q, o['edge_w'] * rng.uniform(0.7, 1.3), int(rng.choice((2, 3))), layer=1, fade=0.8, a0=0.35)
+                self.add_card(hm, q, o['edge_w'] * rng.uniform(0.7, 1.3), int(rng.choice((2, 3))), layer=1, fade=0.8, a0=0.45)
         if o['fly_n']:
             P = self.roots(o['fly_n'], lo=0.01, weight=o['card_mask'])
             L = self.at(self.L, P) * rng.uniform(0.8, 1.3, len(P))
             SP, ln = self.trace(P, L, 5, 0.25)
             for i in range(len(P)):
                 if ln[i] < 4: continue
+                if (self.at(self.E, SP[i, :ln[i]]) < 0.012).any(): continue
                 q = lay(SP[i, :ln[i]], o['fly'] * rng.uniform(0.5, 1.5), lambda t: t ** 0.8)
                 self.add_card(hm, q, o['card_w'] * 0.8, 4, taper=0.3, twist=rng.normal(0, 0.4), layer=2)
         if o['extra']: o['extra'](self, hm)
@@ -418,12 +470,12 @@ class Groom:
     def build(self, name, **meta):
         o = self.o; n = o['tex']
         tex = self.bake()
-        strip = cached(f'strip{n}_2', lambda: card_strip(n))[..., [0, 3]]
+        strip = cached(f'strip{n}_3', lambda: card_strip(n))[..., [0, 3]]
         save_hair(np.concatenate([tex, strip], 0), name)
         V, N, F, uv, T = self.shell(*o.get('grid', (24, 56)))
         hm = hair.HairMesh()
         e = self.at(self.E, V); th = self.at(self.TH, V)
-        along = o.get('along', 0.62) + 0.12 * ss(0, 0.03, e)
+        along = o.get('along', 0.62) - 0.04 + 0.16 * ss(0, 0.05, e)
         tint = o['tint'](V) if o.get('tint') else 0.0
         hm.shell(V, T, uv, F, N, along, 1.0, tint)
         hm.lods = [simplify(V, T, int(len(T) * f), uv, [0.5, 0.5]) for f in (0.4, 0.15)]
@@ -431,7 +483,7 @@ class Groom:
         tiles = [self.tile_uv(k) for k in range(8)]
         import topo
         HV = gnm.head().V[topo.head_topo().vid]
-        sh = ss(-0.008, 0.012, self.at(self.E, HV)) * (HV[:, 1] > 0.2) * ~gnm.head().g('ears')[topo.head_topo().vid]
+        sh = ss(-0.010, 0.012, self.at(self.E, HV) + 0.004 * ss(0.33, 0.29, HV[:, 1]) - o.get('scalp_in', 0.0)) * (HV[:, 1] > 0.2) * ~gnm.head().g('ears')[topo.head_topo().vid]
         if o.get('density'): sh = sh * o['density'](HV, self.at(self.E, HV))
         hm.scalp = sh * o.get('scalp', 1.0)
         return hm, dict(tex=f'hair/{name}.webp', tiles=tiles, **meta)
@@ -452,9 +504,9 @@ def card_strip(n):
     rng = np.random.default_rng(5); S = 2; W = n * S; H = n // 4 * S; tw = W // 8
     img = np.zeros((H, W, 4), np.float32); img[..., 0] = 0.7; img[..., 1] = 0.5; img[..., 2] = 0.5
     spec = [  # count, width, spread, clump, wave, len range, alpha
-        (150, 1.6, 0.42, 0.55, 0.02, (0.6, 1.0), 0.9), (110, 1.5, 0.42, 0.35, 0.04, (0.5, 1.0), 0.85),
+        (110, 1.3, 0.42, 0.45, 0.02, (0.55, 1.0), 0.7), (90, 1.2, 0.42, 0.3, 0.04, (0.5, 1.0), 0.7),
         (60, 1.3, 0.45, 0.2, 0.05, (0.4, 1.0), 0.8), (40, 1.2, 0.45, 0.3, 0.06, (0.5, 1.0), 0.8),
-        (14, 1.1, 0.45, 0.0, 0.12, (0.6, 1.0), 0.8), (260, 1.8, 0.46, 0.3, 0.02, (0.75, 1.0), 1.0),
+        (14, 1.1, 0.45, 0.0, 0.12, (0.6, 1.0), 0.8), (220, 1.6, 0.46, 0.3, 0.02, (0.7, 1.0), 0.95),
         (130, 1.6, 0.36, 0.5, 0.14, (0.7, 1.0), 0.9), (120, 1.6, 0.34, 0.3, 0.3, (0.7, 1.0), 0.9)]
     for k, (cnt, w, sp, cl, wv, (l0, l1), al) in enumerate(spec):
         acc = np.zeros((H, tw), np.float32); col = np.zeros((H, tw, 3), np.float32)
@@ -473,7 +525,7 @@ def card_strip(n):
             layer = np.zeros((H, tw), np.float32)
             for s in range(0, 39, 3):
                 seg = (pts[s:s + 4] * 16).astype(np.int32)
-                tt = t[s]; a = al * (0.15 + 0.85 * min(1, tt / 0.3)) * (1 - 0.6 * tt ** 2)
+                tt = t[s]; a = al * (0.1 + 0.9 * min(1, tt / 0.35)) * (1 - 0.85 * tt ** 2)
                 cv2.polylines(layer, [seg], False, float(a), max(1, int(round(w * S * n / 1024 * (1 - 0.5 * tt)))), cv2.LINE_AA, 4)
             m = layer[..., None]
             col = col * (1 - m) + np.array([v, dep, r], np.float32) * m
@@ -481,5 +533,5 @@ def card_strip(n):
         known = acc > 0.2
         if known.any():
             _, (iy, ix) = ndimage.distance_transform_edt(~known, return_indices=True); col = col[iy, ix]
-        img[:, k * tw:(k + 1) * tw, :3] = col; img[:, k * tw:(k + 1) * tw, 3] = np.clip(acc * 1.2, 0, 1)
+        img[:, k * tw:(k + 1) * tw, :3] = col; img[:, k * tw:(k + 1) * tw, 3] = np.clip(acc * 1.1, 0, 1)
     return cv2.resize(img, (n, n // 4), interpolation=cv2.INTER_AREA).astype(float)
