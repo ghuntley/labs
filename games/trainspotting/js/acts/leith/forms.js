@@ -11,7 +11,7 @@ const DOWN = { upperArmL: [0, -0.1, -1.3], foreArmL: [0, -0.25, 0] };
 
 // Each returns { full, reach, y, lie, roll, over, level, body } from time t and k.
 // `level` gives reach targets upright in the body's frame whatever the lean of the chest; `body` gives wrists in metres from the feet.
-// `p.on(bone, offset)` finds a point on the person named in `person.formOn`, for `body` targets.
+// `p.on(bone, offset)` finds a point on the person named in `person.formOn`, for `body` targets; `p.head` is their own head.
 export const FORMS = {
   // ---- down the pan. k: 0 kneeling over the bowl, 1 head and shoulders inside.
   plunge(t, k) {
@@ -106,13 +106,29 @@ export const FORMS = {
   // ---- holding something up in front of the face with both hands
   inspect(t) { return { over: { head: [0.2, 0, 0] }, reach: both([[0.1, 0.02, 0.34], [1, -1, 0], [-0.3, 0.6, 0.7], [-1, 0.2, -0.3], 0.6]) }; },
   // ---- leaning in to shout in the ear of whoever sits alongside. k: +1 toward their left, -1 toward their right.
-  ear(t, k, p) { const s = k < 0 ? -1 : 1, a = p.talk ? S(t * 8) : 0, r = [[0.3, 0.05 + a * 0.06, 0.3], [1, -1, 0], [0.4, 0.5, 0.8], [-0.5, 0.6, 0.4], 0.4];
-    return { level: true, over: { spine: [0.12, s * 0.3, -s * 0.16], chest: [0.06, s * 0.25, -s * 0.08] }, reach: p.talk ? (s > 0 ? { R: flip(r) } : { L: r }) : null }; },
+  // The far hand is cupped beside the mouth while they shout; the near one rests on the knee.
+  ear(t, k, p) {
+    const s = k < 0 ? -1 : 1, a = p.talk ? S(t * 9) : 0, side = r => s > 0 ? r : flip(r);
+    const knee = side([[0.17, 0.62, 0.36], [1, -0.3, -0.6], [-0.2, -0.3, 1], [0, -1, -0.2], 0.5]);
+    const h = p.head || [s * 0.1, 1.2, 0.15], cup = side([[s * h[0] - 0.04, h[1] - 0.11 + a * 0.012, h[2] + 0.15], [-0.5, -1, 0], [0.25, 0.9, 0.4], [1, -0.2, 0.1], 0.35]);
+    const rest = side([[-0.15, 0.63, 0.34], [-1, -0.3, -0.6], [0.3, -0.3, 1], [0, -1, -0.2], 0.5]);
+    const far = p.talk ? cup : rest;
+    return { body: true, over: { spine: [0.14 + a * 0.02, s * 0.3, -s * 0.14], chest: [0.06, s * 0.22, -s * 0.06] }, reach: s > 0 ? { L: knee, R: far } : { R: knee, L: far } };
+  },
   // ---- one hand cupped behind the ear
   listen(t) { return { over: { head: [0, 0.2, 0.15], spine: [0.1, 0, 0] }, reach: { R: [[-0.13, 0.24, 0.0], [-1, -0.5, 0.2], [0.1, 1, 0], [0.3, 0, 1], 0.5] } }; },
-  // ---- holding a partner in a slow dance
-  hold(t) { return { level: true, over: { spine: [0.04, 0, S(t * 2) * 0.05] }, reach: both([[0.2, -0.12, 0.42], [1, -1, 0], [-0.6, 0, 0.8], [-1, 0, -0.3], 0.4]) }; },
-  holdUp(t) { return { level: true, over: { spine: [0.04, 0, S(t * 2) * 0.05] }, reach: both([[0.16, 0.14, 0.42], [1, -1, 0], [-0.6, 0.1, 0.8], [0, -1, 0], 0.4]) }; },
+  // ---- a slow dance with `formOn`, standing half a step apart. k: where in the sway this couple is.
+  // The lead clasps the partner's right hand out to the side and rests the other on their back.
+  hold(t, k, p) {
+    const w = p.t * 2.2 + k, a = S(w), b = S(w * 2), c = p.on?.('spine', [-0.13, 0.2, -0.1]) || [-0.13, 1.15, 0.5];
+    return { body: true, over: { spine: [0.06, 0.08, a * 0.07], chest: [0.04 + b * 0.015, 0.06, -a * 0.04], neck: [0.08, 0, 0.12], head: [0.12, 0.25, 0.12 + a * 0.05] },
+      reach: { L: [[0.33, 1.3 + b * 0.02, 0.17], [1, -1, -0.2], [0.3, 0.8, 0.5], [-0.5, -0.2, 0.8], 0.8], R: [[c[0] - 0.08, c[1], c[2] - 0.04], [-1, -0.8, -0.1], [0.9, 0.1, 0.4], [0.3, 0, -1], 0.4] } };
+  },
+  holdUp(t, k, p) {
+    const w = p.t * 2.2 + k, a = -S(w), b = S(w * 2), c = p.on?.('upperArmR', [0.02, 0.06, 0.02]) || [0.2, 1.45, 0.4];
+    return { body: true, over: { spine: [0.05, 0.08, a * 0.07], chest: [0.03 + b * 0.015, 0.06, -a * 0.04], neck: [0.04, 0, 0.14], head: [0.05, 0.25, 0.16 + a * 0.05] },
+      reach: { R: [[-0.33, 1.3 + b * 0.02, 0.17], [-1, -1, -0.2], [-0.3, 0.8, 0.5], [0.5, -0.2, 0.8], 0.8], L: [[c[0] + 0.02, c[1] - 0.02, c[2] - 0.08], [1, -0.8, 0], [-0.2, 0.2, 1], [0, -1, 0.2], 0.4] } };
+  },
   // ---- one hand up, without much enthusiasm
   vote(t, k) { return { reach: { R: [[-0.34, 0.36 + k * 0.1 + S(t * 2) * 0.01, 0.14], [-1, -0.6, 0], [-0.1, 1, 0.1], [0.2, 0, 1], 0.3] } }; },
   // ---- holding forth. k: the force of the latest jab.
@@ -174,7 +190,8 @@ export function forms(g) {
           // a point on someone else's body, offset in their frame and given in ours
           const other = p.formOn && kit.figure(p.formOn.id || p.formOn);
           const on = other?.bonePos ? (bone, [x, y, z] = [0, 0, 0]) => { other.bonePos(bone, w); const a = other.root.rotation.y, ca = Math.cos(a), sa = Math.sin(a); w.x += x * ca + z * sa; w.y += y; w.z += z * ca - x * sa; f.root.updateMatrixWorld(); return f.body.worldToLocal(w).toArray(); } : null;
-          const d = F(f.time, p.formK || 0, { talk, turn: st.turn, still: p.formStill, on, t: g.time });
+          const head = f.body.worldToLocal(f.bonePos('head', w)).toArray();
+          const d = F(f.time, p.formK || 0, { talk, turn: st.turn, still: p.formStill, on, head, t: g.time });
           st.mode = d.body ? 'body' : d.level ? 'level' : null;
           if (d.full) {
             if (st.name !== name || f.def !== st.def) { f.snapshot(st.name === null && f.fade >= 1 && f.time > 0 && !st.fresh ? 0.25 : 0); st.def = { base: 'idle' }; }
