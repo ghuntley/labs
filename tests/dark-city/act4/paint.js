@@ -418,7 +418,30 @@ function signs(x, W, H) {
   cell('ads', (w, h) => { [['#b83a2a', 'COLA', 'ICE COLD'], ['#2a5a8a', 'SOAP', 'PURE AS DAY'], ['#c89a30', 'TEA', 'FIVE O\'CLOCK']].forEach(([c, a, b], i) => { const y = i * h / 3; x.fillStyle = c; x.fillRect(0, y, w, h / 3); x.fillStyle = '#f4ecd8'; ell(x, 50, y + 70, 34, 34, '#f4ecd8'); ell(x, 50, y + 70, 20, 20, c); text(x, a, 150, y + 58, 60, 'Tall', '#f8f0dc', { max: 120 }); text(x, b, 150, y + 104, 18, 'Geo', '#f8f0dc', { weight: 600, max: 120 }); }); });
 }
 
+// ---------------------------------------------------------------- schoolroom chart: the machine in section, and the alphabet
+function chart(x, W, H) {
+  // left half: a hanging chart of the engine; right half: a frieze and small notices
+  x.fillStyle = '#e6dcc0'; x.fillRect(0, 0, W, H);
+  const ink = '#2a3040', red = '#a83a2a';
+  text(x, 'THE ENGINE', 256, 70, 64, 'Geo', ink, { weight: 600, spacing: 8 });
+  x.strokeStyle = ink; x.lineWidth = 4; x.strokeRect(24, 24, 464, 976);
+  x.beginPath(); x.moveTo(256, 140); x.lineTo(256, 900); x.stroke();
+  for (let i = 0; i < 7; i++) { const y = 220 + i * 95, r = 50 + i * 22; ell(x, 256, y, r, r * 0.28, i % 2 ? 'rgba(60,100,160,.35)' : 'rgba(190,140,60,.4)'); x.strokeStyle = ink; x.lineWidth = 4; x.stroke(); ell(x, 256, y, r * 0.6, r * 0.16); x.lineWidth = 2; x.stroke();
+    x.beginPath(); x.moveTo(256 + r * 0.8, y); x.lineTo(440, y - 30); x.stroke(); text(x, String(i + 1), 455, y - 34, 28, 'Geo', red, { weight: 600 }); }
+  spiral(x, 256, 500, 90, 4, red, 5);
+  poly(x, [[150, 940], [362, 940], [320, 860], [192, 860]], 'rgba(42,48,64,.5)');
+  // frieze
+  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for (let i = 0; i < 26; i++) { const cx = 512 + 64 + (i % 4) * 128, cy = 50 + Math.floor(i / 4) * 90; x.fillStyle = ['#b84a3a', '#3a6a9a', '#c89a30', '#4a8a5a'][i % 4]; x.fillRect(cx - 58, cy - 40, 116, 80); text(x, abc[i] + abc[i].toLowerCase(), cx, cy + 4, 56, 'Deco', '#f8f0dc'); }
+  // planets
+  x.fillStyle = '#1c2a48'; x.fillRect(530, 650, 476, 356);
+  ell(x, 560, 830, 70, 70, '#f0b040');
+  for (let i = 0; i < 6; i++) { const r = 110 + i * 58; x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = 2; x.beginPath(); x.arc(560, 830, r, -1, 1); x.stroke(); const a = (i % 2 ? 0.3 : -0.25) * (1 - i * 0.1); ell(x, 560 + Math.cos(a) * r, 830 + Math.sin(a) * r, 8 + (i * 7) % 16, 8 + (i * 7) % 16, ['#c8a080', '#e0c080', '#4a90d0', '#d06040', '#d8b088', '#e0d0a0'][i]); }
+  age(x.canvas, x, { seed: 5, k: 0.6, fade: 0.06 });
+}
+
 export const ART = {
+  chart: [1024, 1024, chart],
   signs: [1024, 1024, signs],
   mural: [2048, 1152, mural],
   nebula: [1536, 864, nebula],
