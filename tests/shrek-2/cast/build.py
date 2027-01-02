@@ -22,6 +22,7 @@ if __name__ == '__main__':
         n, _, l = a.partition(':'); jobs.setdefault(n, []); l and jobs[n].append(l)
     if not jobs:
         subprocess.check_call([sys.executable, os.path.join(HERE, 'detail.py')])
-        jobs = {os.path.basename(f)[:-3]: [] for f in sorted(glob.glob(os.path.join(HERE, 'chars', '*.py')))}
+        subprocess.check_call([sys.executable, os.path.join(HERE, 'strands.py')])
+        jobs = {os.path.basename(f)[:-3]: [] for f in sorted(glob.glob(os.path.join(HERE, 'chars', '[!_]*.py')))}
     with ThreadPoolExecutor(3) as ex: codes = list(ex.map(run, jobs.items()))
     write_manifest(); sys.exit(1 if any(codes) else 0)

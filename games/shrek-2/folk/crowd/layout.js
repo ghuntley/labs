@@ -99,7 +99,7 @@ export function facing(S, area, face, mood, focus, K) {
   return {};
 }
 
-// n spots [x, y, z, yaw, rank, group]. rank 0 is the front row.
+// n spots [x, y, z, yaw, rank, group]. rank 0 is the front row, -1 means no row.
 export function arrange(n, area, S, F, o) {
   const { rand, gap, h, mood, K } = o;
   const [x0, z0, x1, z1] = area, w = Math.max(x1 - x0, 0.01), d = Math.max(z1 - z0, 0.01), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -206,7 +206,7 @@ export function arrange(n, area, S, F, o) {
         if (spread && t < 4) { const [c, rr] = cells[i]; x = x0 + (c + 0.15 + rand() * 0.7) / cols * w; z = z0 + (rr + 0.15 + rand() * 0.7) / rows * d; }
         else { x = x0 + rand() * w; z = z0 + rand() * d; }
         const yaw = mood === 'walk' ? (alongX ? Math.PI / 2 : 0) + (i % 2 ? Math.PI : 0) : mood === 'dance' && F.yaw === undefined && !F.at ? rand() * TAU : yawAt(x, z) + (rand() - 0.5) * (mood === 'dance' ? 2.4 : jit);
-        if (put(x, z, yaw, 9, -1, m0 * (t < 8 ? 1 : 0.6))) break;
+        if (put(x, z, yaw, -1, -1, m0 * (t < 8 ? 1 : 0.6))) break;
       }
     }
   }

@@ -55,6 +55,7 @@ for (const p of man.parts) {
   const lods = [];
   // LODs share the vertex buffer
   for (const l of p.lods || []) {
+    if (l.idx) { lods.push(Uint32Array.from(get(l.idx))); continue; }
     const target = Math.floor(idx.length * l.ratio / 3) * 3;
     let r;
     if (p.lock) r = S.simplifyWithAttributes(idx, A.POSITION.d, 3, new Float32Array(nv), 1, [0], get(p.lock), target, l.err || 0.05, l.flags || []);

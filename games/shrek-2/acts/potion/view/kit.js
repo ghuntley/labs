@@ -2,6 +2,8 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { G, initShade, material, shadeLevel, touch, cloneMat } from './mats.js';
 import { MATDEFS } from './matdefs.js';
+import { air } from './fx.js';
+import { lightField } from './field.js';
 
 const kits = new Map();
 const DEG = Math.PI / 180;
@@ -156,7 +158,7 @@ function moodFor(R, S) {
 
 /* o: { kit, mats: {name: variant}, moods: {preset: overrides}, glow, lamp, lightK, quietSpinners (spinners cast no shadow), skip(name) }
    Kit nodes: prop_<id>[__sub], part_<name> (instanced or fetched by hand), anything else is static.
-   Node extras: noshadow, detail (min tier), only / not (variant), spin [axis, rad/s], mirror, noEdges. */
+   Node extras: noshadow, flat (materials that cast no shadow), detail (min tier), only / not (variant), spin [axis, rad/s], mirror, noEdges. */
 export async function stage(ctx, o = {}) {
   const { V, R, root, def, g, q } = ctx;
   initShade(R);
@@ -197,6 +199,7 @@ export async function stage(ctx, o = {}) {
       }
       if (n.startsWith('part_') || o.skip?.(n) || !fits(e)) continue;
       const obj = (S.objs[n] = S.add(instance(node, { shadow: !e.noshadow, noEdges: e.noEdges, mats: S.mats })));
+      if (e.flat) for (const c of obj.children) if (e.flat.includes(c.userData.part)) c.castShadow = false;
       if (e.pivot) obj.position.fromArray(e.pivot);
       if (e.yaw) obj.rotation.y = e.yaw * DEG;
       if (e.spin) { const [ax, w] = e.spin; if (o.quietSpinners) for (const m of obj.children) m.castShadow = false; S.tick(dt => { obj.rotation[ax] += w * dt * (S.spin ?? 1); }); }
@@ -206,7 +209,9 @@ export async function stage(ctx, o = {}) {
     for (const v of X.volumes || []) if (fits(v) && S.level > 0) S.volume(v);
     for (const w of X.water || []) if (fits(w)) S.water(w);
     S.decals((X.decals || []).filter(fits));
-    if (X.inst?.length) await placeInstances(S, X.inst.filter(i => !i[6] || fits(i[6])));
+    if (X.inst?.length) await placeInstances(S, X.inst.filter((i, n) => (!i[6] || fits(i[6])) && !(o.thin && S.level < 2 && i[6]?.merge && !i[6].keep && i[2] < 0.05 && n % o.thin === 0)));
+    if (X.air?.length && o.air !== false) { const a = air(R, X.air.filter(fits), o.air || {}); if (a) { S.air = S.add(a); S.onEnd(() => { R.fx.unlayer?.(a); a.geometry.dispose(); }); } }
+    if (o.field) S.field = lightField(S, { ...o.field, sources: [...(X.spill || []).filter(fits), ...(o.field.sources || [])] });
   }
   await touch();
 
@@ -258,8 +263,8 @@ async function placeInstances(S, inst) {
     const K = kit ? await S.kit(kit) : S.K, node = K.nodes[name];
     if (!node) { console.warn('missing part', m); continue; }
     const k = list[0].k || {}, shadow = !k.noshadow && !node.extras.noshadow;
-    if (list.length >= 10 || k.tint) S.objs['inst:' + m] = S.add(instances(node, list, { mats: S.mats, shadow, tintOnly: k.tint }));
-    else for (const it of list) (shadow ? merged : loose).push({ node, ...it });
+    if ((list.length >= 10 && !k.merge) || k.tint) S.objs['inst:' + m] = S.add(instances(node, list, { mats: S.mats, shadow, tintOnly: k.tint }));
+    else for (const it of list) ((it.k?.noshadow ?? (it.k?.merge && S.level < 3 ? true : !shadow)) ? loose : merged).push({ node, ...it });
   }
   if (merged.length) S.add(mergeStatic(merged, { mats: S.mats }));
   if (loose.length) S.add(mergeStatic(loose, { mats: S.mats, shadow: false }));

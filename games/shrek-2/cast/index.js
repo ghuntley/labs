@@ -7,6 +7,9 @@ import { LIGHT } from './runtime/shade.js';
 import { TUNE } from './runtime/tuning.js';
 import { SKELS, LOOKS } from './looks.js';
 import { STYLE } from './style.js';
+import { PROXIES } from './proxies.js';
+import { unpackProxy } from './runtime/proxy.js';
+import { VISEME_KEYS, LEGACY } from './runtime/face.js';
 
 const defs = {};
 function defOf(ref) {
@@ -15,7 +18,7 @@ function defOf(ref) {
   if (!LOOKS[key]) return [null, null];
   if (!defs[key]) {
     const L = LOOKS[key], st = { ...(STYLE[w.id] || {}), ...(STYLE[key] || {}) };
-    defs[key] = { ...L, ...st, bones: SKELS[L.b], face: { ...(L.face || {}), ...(st.face || {}) }, eyes: L.eyes && { ...L.eyes, ...(st.eyes || {}) } };
+    defs[key] = { ...L, ...st, bones: SKELS[L.b], face: { ...(L.face || {}), ...(st.face || {}) }, eyes: L.eyes && { ...L.eyes, ...(st.eyes || {}) }, proxy: PROXIES[key] && unpackProxy(PROXIES[key]) };
   }
   return [key, defs[key]];
 }
@@ -39,7 +42,7 @@ export async function createCast(R) {
     fallback(fig) { const s = standIn(`${fig.id}:${fig.look}`); fig.root.add(s.root); },
   });
   return {
-    lib, light: LIGHT, tuning: TUNE,
+    lib, light: LIGHT, tuning: TUNE, visemes: { keys: VISEME_KEYS, legacy: LEGACY },
     has: ref => !!defOf(ref)[0],
     looks: () => Object.keys(LOOKS),
     async preload(refs) { await Promise.allSettled((refs || []).map(r => { const [k, d] = defOf(r); return k && lib.load(k, d); })); },

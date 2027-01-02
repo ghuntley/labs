@@ -123,7 +123,9 @@ def pane(m, poly, z=-.15, name=None, mat='glass', tint=None):
     P = np.array(ccw(poly)); lo, hi = P.min(0), P.max(0)
     tri = tessellate_polygon([[V((a, b, 0)) for a, b in P]])
     if name:
-        u0, v0, u1, v1 = DECO[name]; uv = [(u0 + (a - lo[0]) / (hi[0] - lo[0]) * (u1 - u0), v0 + (b - lo[1]) / (hi[1] - lo[1]) * (v1 - v0)) for a, b in P]
+        if name in DECO2 and name not in DECO:
+            m.use(mat.replace('deco', 'deco2') if mat in ('deco', 'decolit') else mat, tint)
+        u0, v0, u1, v1 = DECO.get(name) or DECO2[name]; uv = [(u0 + (a - lo[0]) / (hi[0] - lo[0]) * (u1 - u0), v0 + (b - lo[1]) / (hi[1] - lo[1]) * (v1 - v0)) for a, b in P]
     else: uv = None
     vs = [(a, b, z) for a, b in P]
     m.tris(vs, [tuple(t) for t in tri], uvs=uv, vn=[(0, 0, 1)] * len(vs))
@@ -369,13 +371,13 @@ def swag(m, x, y, w, drop, z=.2, n=3):
 
 
 def picture(m, name, x, y, w, h=None, fr=('gold', None), fw=.08, z=0):
-    uv = DECO[name]; h = h or w * (uv[3] - uv[1]) / (uv[2] - uv[0])
+    uv = DECO.get(name) or DECO2[name]; h = h or w * (uv[3] - uv[1]) / (uv[2] - uv[0])
     m.decal(name, x, y, z + .03, w, h, tint=.85)
     m.use(*fr); frame(m, [(x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x + w / 2, y + h / 2), (x - w / 2, y + h / 2)], fw, .07, z, steps=2)
 
 
 def rug(m, name, x, z, w, d=None, y=0, ry=0, tint=.8):
-    uv = DECO[name]; d = d or w * (uv[3] - uv[1]) / (uv[2] - uv[0])
+    uv = DECO.get(name) or DECO2[name]; d = d or w * (uv[3] - uv[1]) / (uv[2] - uv[0])
     old = m.flags; m.flags = NO_AO | NO_OCC
     with m.at(x, y + .015, z, ry): m.decal(name, 0, 0, 0, w, d, rx=-90, tint=tint)
     m.flags = old
@@ -383,7 +385,7 @@ def rug(m, name, x, z, w, d=None, y=0, ry=0, tint=.8):
 
 def hanging(m, name, x, y, w, h=None, z=.08, rod=('gold', None)):
     """Banner hanging from y."""
-    uv = DECO[name]; h = h or w * (uv[3] - uv[1]) / (uv[2] - uv[0])
+    uv = DECO.get(name) or DECO2[name]; h = h or w * (uv[3] - uv[1]) / (uv[2] - uv[0])
     m.decal(name, x, y - h / 2, z, w, h, two=True)
     if rod: m.use(*rod); m.rod((x - w / 2 - .1, y, z), (x + w / 2 + .1, y, z), .025, 6)
 

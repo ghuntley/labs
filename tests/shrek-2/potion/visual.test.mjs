@@ -66,3 +66,25 @@ test('conversations use over-the-shoulder coverage', async () => {
   await autoplay('impostor', { each: g => { if (g.cam.shotState?.kind) kinds.add(g.cam.shotState.kind); } });
   assert.ok(kinds.has('ots'), [...kinds].join());
 });
+
+test('recorded light and air sources are well formed', () => {
+  const ok = p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
+  for (const f of readdirSync(A)) if (f.endsWith('.glb')) {
+    const X = glb(f).scenes[0].extras || {};
+    for (const s of X.spill || []) assert.ok(ok(s.pos) && (!s.to || ok(s.to)) && s.range > 0 && s.power > 0 && /^#[0-9a-f]{6}$/i.test(s.color), `${f}: spill ${JSON.stringify(s)}`);
+    for (const s of X.air || []) assert.ok(ok(s.pos) && s.size > 0 && ['halo', 'vapour', 'mote', 'ember'].includes(s.kind || 'halo'), `${f}: air ${JSON.stringify(s)}`);
+  }
+});
+
+test('parade fans face the road', async () => {
+  let seen = 0;
+  await autoplay('impostor', { quick: true, scene: 0, single: true, each: g => {
+    if (seen || !g.actor('fan0')) return;
+    const a = g.mark('start'), b = g.mark('end'), dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz);
+    for (const f of g.actors.values()) if (/^fan\d/.test(f.id)) {
+      const t = ((f.pos[0] - a[0]) * dx + (f.pos[2] - a[2]) * dz) / L, cx = a[0] + dx / L * t - f.pos[0], cz = a[2] + dz / L * t - f.pos[2];
+      assert.ok(Math.sin(f.yaw) * cx + Math.cos(f.yaw) * cz > 0, `${f.id} faces away`); seen++;
+    }
+  } });
+  assert.ok(seen > 5);
+});
