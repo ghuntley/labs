@@ -4,14 +4,15 @@ import { image, json, inflate } from './assets.js';
 import { LIGHT, MASK } from './light.js';
 import { Cascades, CASCADE, CASCADE_PARS, CLOUDS } from './cascades.js';
 import { SURF_STATE } from './surface.js';
+import { Temporal, TAA, SHARPEN, sharpenUniforms } from './taa.js';
 import { Meter, GRADE_PARS, gradeDefaults, gradeUniforms } from './grade.js';
 
 export const QUALITY = {
-  min: { name: 'Minimal', px: 0.16e6, shadow: 0, post: false, ao: 0, bloom: false, lights: 0, decor: 0.25, tex: 256, grass: 0, fx: 0.3, crowd: 3, msaa: 0, detail: 0, pom: 0, pomRange: 0, pomShadow: 0, contact: 0, gi: 0, vol: 0, dof: 0, clutter: 0.3, bake: 0, local: 0, cascades: [], soft: 0 },
-  low: { name: 'Low', px: 0.6e6, shadow: 1024, post: true, ao: 0, bloom: true, lights: 2, decor: 0.5, tex: 512, grass: 0.3, fx: 0.6, crowd: 5, msaa: 0, detail: 1, pom: 8, pomRange: 9, pomShadow: 0, contact: 0, gi: 0, vol: 0, dof: 8, dofCine: true, clutter: 0.5, bake: 0, local: 0, cascades: [18], soft: 0 },
-  medium: { name: 'Medium', px: 1.3e6, shadow: 2048, post: true, ao: 8, bloom: true, lights: 4, decor: 0.8, tex: 512, grass: 0.6, fx: 0.8, crowd: 8, msaa: 2, detail: 1, pom: 12, pomRange: 14, pomShadow: 3, contact: 8, gi: 0, vol: 10, dof: 12, clutter: 0.8, bake: 1, local: 1, cascades: [9, 40], soft: 1 },
-  high: { name: 'High', px: 2.3e6, shadow: 2048, post: true, ao: 12, bloom: true, lights: 6, decor: 1, tex: 1024, grass: 1, fx: 1, crowd: 12, msaa: 4, detail: 2, pom: 24, pomRange: 26, pomShadow: 8, contact: 12, gi: 8, vol: 16, dof: 20, clutter: 1, bake: 2, local: 1, cascades: [7, 24, 90], soft: 2 },
-  ultra: { name: 'Ultra', px: 4.2e6, shadow: 2048, post: true, ao: 16, bloom: true, lights: 8, decor: 1.3, tex: 1024, grass: 1.5, fx: 1.3, crowd: 16, msaa: 4, detail: 2, pom: 36, pomRange: 40, pomShadow: 12, contact: 16, gi: 12, vol: 24, dof: 28, clutter: 1.3, bake: 2, local: 1, cascades: [8, 28, 120], soft: 2 },
+  min: { name: 'Minimal', px: 0.16e6, shadow: 0, post: false, ao: 0, bloom: false, lights: 0, decor: 0.25, tex: 256, grass: 0, fx: 0.3, crowd: 3, msaa: 0, detail: 0, pom: 0, pomRange: 0, pomShadow: 0, contact: 0, gi: 0, vol: 0, dof: 0, clutter: 0.3, bake: 0, local: 0, cascades: [], soft: 0, taa: 0 },
+  low: { name: 'Low', px: 0.6e6, shadow: 1024, post: true, ao: 0, bloom: true, lights: 2, decor: 0.5, tex: 512, grass: 0.3, fx: 0.6, crowd: 5, msaa: 0, detail: 1, pom: 8, pomRange: 9, pomShadow: 0, contact: 0, gi: 0, vol: 0, dof: 8, dofCine: true, clutter: 0.5, bake: 0, local: 0, cascades: [18], soft: 0, taa: 0 },
+  medium: { name: 'Medium', px: 1.3e6, shadow: 2048, post: true, ao: 8, bloom: true, lights: 4, decor: 0.8, tex: 512, grass: 0.6, fx: 0.8, crowd: 8, msaa: 2, detail: 1, pom: 12, pomRange: 14, pomShadow: 3, contact: 8, gi: 0, vol: 10, dof: 12, clutter: 0.8, bake: 1, local: 1, cascades: [9, 40], soft: 1, taa: 1 },
+  high: { name: 'High', px: 2.3e6, shadow: 2048, post: true, ao: 12, bloom: true, lights: 6, decor: 1, tex: 1024, grass: 1, fx: 1, crowd: 12, msaa: 4, detail: 2, pom: 24, pomRange: 26, pomShadow: 8, contact: 12, gi: 8, vol: 16, dof: 20, clutter: 1, bake: 2, local: 1, cascades: [7, 24, 90], soft: 2, taa: 2 },
+  ultra: { name: 'Ultra', px: 4.2e6, shadow: 2048, post: true, ao: 16, bloom: true, lights: 8, decor: 1.3, tex: 1024, grass: 1.5, fx: 1.3, crowd: 16, msaa: 4, detail: 2, pom: 36, pomRange: 40, pomShadow: 12, contact: 16, gi: 12, vol: 24, dof: 28, clutter: 1.3, bake: 2, local: 1, cascades: [8, 28, 120], soft: 2, taa: 2 },
 };
 export const TIERS = Object.keys(QUALITY);
 
@@ -113,7 +114,7 @@ export class Gfx {
       vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position = p.xyww; }', fragmentShader: SKY_FRAG }));
     this.sky.renderOrder = -10; this.sky.frustumCulled = false; this.scene.add(this.sky);
     this.grade = { exposure: 1, sat: 1, contrast: 1, tint: new THREE.Color(1, 1, 1), lift: new THREE.Color(0, 0, 0), bloom: 0.5, vignette: 0.35, rays: 0.3, fade: 0, hurt: 0, flash: 0, desat: 0, glow: 0, gi: 0.5, vol: 0, volSun: 1, volShade: 0.6, volBase: 0, volFar: 60, volH: 12, volLamp: 0.004, shaft: 1, indoor: false, ...gradeDefaults() };
-    this.cut = true;
+    this.cut = true; this.warm = /trailer|shot/.test(location.search) ? TAA.warm : 0;
     this.dof = { focus: 6, amount: 0, range: 1, near: 0, cine: false }; this.shafts = [];
     this.scale = 1; this.time = 0; this.envCache = {};
     this.hdr = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
@@ -164,17 +165,17 @@ export class Gfx {
     const c = this.cam; if (x === (this.sx || 0) && y === (this.sy || 0)) return; this.sx = x; this.sy = y;
     if (!x && !y) c.clearViewOffset(); else c.setViewOffset(1000 * c.aspect, 1000, x * 1000 * c.aspect, y * 1000, 1000 * c.aspect, 1000);
   }
-  disposePost() { this.meter.dispose(); if (this.rt) { for (const t of [this.rt, this.rtAO, this.rtAO2, this.rtGI, this.rtGI2, this.rtVol, this.rtVol2, this.rtDof, ...this.mips]) t?.dispose(); this.rt = this.rtAO = this.rtAO2 = this.rtGI = this.rtGI2 = this.rtVol = this.rtVol2 = this.rtDof = null; } }
+  disposePost() { this.meter.dispose(); this.taa.dispose(); if (this.rt) { for (const t of [this.rt, this.rtAO, this.rtAO2, this.rtGI, this.rtGI2, this.rtVol, this.rtVol2, this.rtDof, ...this.mips]) t?.dispose(); this.rt = this.rtAO = this.rtAO2 = this.rtGI = this.rtGI2 = this.rtVol = this.rtVol2 = this.rtDof = null; } }
   buildPost() {
     const mk = (frag, u) => new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: `varying vec2 vUv; ${NOISE} ${frag}`, uniforms: u, depthTest: false, depthWrite: false });
     const U = v => ({ value: v });
-    const DEPTH = `uniform sampler2D tDepth; uniform mat4 uProjInv, uProj;
+    const DEPTH = `uniform sampler2D tDepth; uniform mat4 uProjInv, uProj; uniform float uPhase;
       vec3 vpos(vec2 uv){ float z = texture2D(tDepth, uv).x; vec4 p = uProjInv*vec4(uv*2.0-1.0, z*2.0-1.0, 1.0); return p.xyz/p.w; }
       vec2 toUv(vec3 p){ vec4 c = uProj*vec4(p, 1.0); return c.xy/c.w*0.5 + 0.5; }
-      float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+      float ign(vec2 p){ return fract(52.9829189*fract(dot(p + uPhase*5.588238, vec2(0.06711056, 0.00583715)))); }
       vec3 vnorm(vec2 uv, vec3 p, vec2 px){ vec3 r = vpos(uv+vec2(px.x,0.0))-p, l = p-vpos(uv-vec2(px.x,0.0)), t = vpos(uv+vec2(0.0,px.y))-p, b = p-vpos(uv-vec2(0.0,px.y));
         return normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b)); }`;
-    const DU = () => ({ tDepth: U(null), uProjInv: U(new THREE.Matrix4()), uProj: U(new THREE.Matrix4()) });
+    const DU = () => ({ uPhase: U(0), tDepth: U(null), uProjInv: U(new THREE.Matrix4()), uProj: U(new THREE.Matrix4()) });
     // r: ambient occlusion, g: contact shadow toward the sun
     this.mAO = mk(`${DEPTH} uniform vec2 uRes; uniform float uAspect; uniform vec3 uL;
       void main(){ float z = texture2D(tDepth, vUv).x; if (z >= 0.9999) { gl_FragColor = vec4(1.0); return; }
@@ -276,19 +277,19 @@ export class Gfx {
       for (int i=0;i<24;i++){ uv += d; float s = step(0.99999, texture2D(tDepth, uv).x); acc += s*w*smoothstep(0.5, 0.0, length((uv-uSunUv)*vec2(1.6,1.0))); w *= 0.95; }
       gl_FragColor = vec4(uCol*acc/12.0, 1.0); }`, { tDepth: U(null), uSunUv: U(new THREE.Vector2()), uCol: U(new THREE.Color()) });
     this.mRays.blending = THREE.AdditiveBlending; this.mRays.transparent = true;
-    this.meter = new Meter(this);
-    this.mFinal = mk(`uniform float uAsp; ${GRADE_PARS} uniform sampler2D tSrc, tBloom, tAO, tGI, tVol, tDof, tDepth; uniform vec4 uPost; ${COC} uniform float uExp, uBloom, uSat, uCon, uVig, uTime, uFade, uHurt, uFlash, uAO, uFxaa, uGlow; uniform vec3 uTint, uLift; uniform vec2 uPx;
+    this.meter = new Meter(this); this.taa = new Temporal(this);
+    this.mFinal = mk(`uniform float uAsp; ${GRADE_PARS} ${SHARPEN} uniform sampler2D tSrc, tBloom, tAO, tGI, tVol, tDof, tDepth; uniform vec4 uPost; ${COC} uniform float uExp, uBloom, uSat, uCon, uVig, uTime, uFade, uHurt, uFlash, uAO, uFxaa, uGlow; uniform vec3 uTint, uLift; uniform vec2 uPx;
       float lum(vec3 c){ return dot(c, vec3(0.299,0.587,0.114)); }
       void main(){
-        vec3 c = texture2D(tSrc, vUv).rgb;
+        vec3 c = uSharp.w > 0.5 ? resolved(tSrc, vUv, uPx) : texture2D(tSrc, vUv).rgb;
         if (uFxaa > 0.5) { vec3 a = texture2D(tSrc, vUv+vec2(uPx.x,0)).rgb, b = texture2D(tSrc, vUv-vec2(uPx.x,0)).rgb, d = texture2D(tSrc, vUv+vec2(0,uPx.y)).rgb, e = texture2D(tSrc, vUv-vec2(0,uPx.y)).rgb;
           float l = lum(c), la = lum(a), lb = lum(b), ld = lum(d), le = lum(e); float mx = max(max(la,lb),max(max(ld,le),l)), mn = min(min(la,lb),min(min(ld,le),l));
           if (mx-mn > mx*0.2) c = mix(c, (a+b+d+e)*0.25, 0.55); }
         if (uAO > 0.5) { vec2 ao = texture2D(tAO, vUv).rg; float keep = 1.0-smoothstep(1.5, 4.0, lum(c));
           c *= mix(1.0, ao.r, 0.85*keep)*mix(1.0, ao.g, uPost.x*keep); }
-        if (uPost.y > 0.0) c += texture2D(tGI, vUv).rgb*uPost.y*(0.35 + 0.65*clamp(c/max(lum(c), 0.05)*0.5, 0.0, 1.5))*clamp(0.25 + lum(c)*2.0, 0.0, 1.0);
+        if (uPost.y > 0.0 && uSharp.w < 0.5) c += texture2D(tGI, vUv).rgb*uPost.y*(0.35 + 0.65*clamp(c/max(lum(c), 0.05)*0.5, 0.0, 1.5))*clamp(0.25 + lum(c)*2.0, 0.0, 1.0);
         if (uPost.w > 0.0) { vec4 b = texture2D(tDof, vUv); float k = max(abs(coc(lin(vUv))), b.a*0.85); c = mix(c, b.rgb, smoothstep(0.05, 0.4, k)); }
-        if (uPost.z > 0.0) c += texture2D(tVol, vUv).rgb*uPost.z;
+        if (uPost.z > 0.0 && uSharp.w < 0.5) c += texture2D(tVol, vUv).rgb*uPost.z;
         c += texture2D(tBloom, vUv).rgb*uBloom;
         c = expose(c, vUv, uExp, uAsp)*uTint;
         c = toDisplay(aces(c));
@@ -299,7 +300,7 @@ export class Gfx {
         c += vec3(0.5,0.7,1.0)*uGlow*smoothstep(0.35,0.9,v)*0.35;
         c += uFlash; c += (h21(gl_FragCoord.xy+fract(uTime)*100.0)-0.5)/128.0;
         gl_FragColor = vec4(max(c,0.0)*(1.0-uFade), 1.0); }`,
-    { ...gradeUniforms(), uAsp: U(1.7), tSrc: U(null), tBloom: U(null), tAO: U(null), tGI: U(null), tVol: U(null), tDof: U(null), tDepth: U(null), uPost: U(new THREE.Vector4()), uF: U(new THREE.Vector4()), uNF: U(new THREE.Vector2()), uExp: U(1), uBloom: U(0.5), uSat: U(1), uCon: U(1), uVig: U(0.3), uTime: U(0), uFade: U(0), uHurt: U(0), uFlash: U(0), uAO: U(0), uFxaa: U(0), uGlow: U(0), uTint: U(new THREE.Color()), uLift: U(new THREE.Color()), uPx: U(new THREE.Vector2()) });
+    { ...gradeUniforms(), ...sharpenUniforms(), uAsp: U(1.7), tSrc: U(null), tBloom: U(null), tAO: U(null), tGI: U(null), tVol: U(null), tDof: U(null), tDepth: U(null), uPost: U(new THREE.Vector4()), uF: U(new THREE.Vector4()), uNF: U(new THREE.Vector2()), uExp: U(1), uBloom: U(0.5), uSat: U(1), uCon: U(1), uVig: U(0.3), uTime: U(0), uFade: U(0), uHurt: U(0), uFlash: U(0), uAO: U(0), uFxaa: U(0), uGlow: U(0), uTint: U(new THREE.Color()), uLift: U(new THREE.Color()), uPx: U(new THREE.Vector2()) });
     // a comparison sampler must always be bound to a depth texture that compares
     this.noShadow = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); this.noShadow.compareFunction = THREE.LessEqualCompare;
   }
@@ -318,7 +319,7 @@ export class Gfx {
   metered() { return this.meter.chain ? this.meter.read() : null; }
   pass(m, target) { this.quad.material = m; this.r.setRenderTarget(target); this.r.render(this.qscene, this.qcam); }
   blur(a, b, k = 1) { const u = this.mBlur.uniforms; u.tSrc.value = a.texture; u.uDir.value.set(k / a.width, 0); this.pass(this.mBlur, b); u.tSrc.value = b.texture; u.uDir.value.set(0, k / a.height); this.pass(this.mBlur, a); return a.texture; }
-  depthU(m) { const u = m.uniforms; u.tDepth.value = this.rt.depthTexture; u.uProjInv.value.copy(this.cam.projectionMatrixInverse); u.uProj.value.copy(this.cam.projectionMatrix); return u; }
+  depthU(m) { const u = m.uniforms; u.uPhase.value = this.q.taa ? this.taa.frame : 0; u.tDepth.value = this.rt.depthTexture; u.uProjInv.value.copy(this.cam.projectionMatrixInverse); u.uProj.value.copy(this.cam.projectionMatrix); return u; }
   followSun(focus) {
     const d = this.skyU.uSun.value, L = this.lightDir || d;
     const f = this.cascades.focus.set(focus.x, focus.y || 0, focus.z); this.cascades.dir.copy(L).normalize();
@@ -332,8 +333,13 @@ export class Gfx {
     // a jump of the camera is a cut: whatever carries over between frames starts afresh
     { const p = this.cam.position, d = this.cam.getWorldDirection(tmpD); this.lastP ||= p.clone(); this.lastD ||= d.clone();
       if (p.distanceToSquared(this.lastP) > 9 || d.dot(this.lastD) < 0.8) this.cut = true; this.lastP.copy(p); this.lastD.copy(d); }
-    this.cascades.movers = this.hideForCapture; this.cascades.tick(SURF_STATE.time.value);
-    r.setRenderTarget(this.rt); r.render(this.scene, this.cam);
+    this.cascades.movers = this.hideForCapture; const taa = this.q.taa > 0;
+    // captures settle the history at once after a cut
+    if (taa && this.cut && this.warm && !this.warming) { this.warming = true; for (let i = 0; i < this.warm; i++) this.render(0); this.warming = false; this.held = true; }
+    if (taa) this.taa.begin(this.cut);
+    LIGHT.uTaaPhase.value = taa ? this.taa.frame : 0; this.cascades.tick(SURF_STATE.time.value, LIGHT.uTaaPhase.value);
+    r.shadowMap.autoUpdate = !(taa && this.taa.n > 0 && (this.warming || this.held)); this.held = false;
+    r.setRenderTarget(this.rt); r.render(this.scene, this.cam); r.shadowMap.autoUpdate = true;
     const F = this.mFinal.uniforms;
     const q = this.q, L = this.lightDir || this.skyU.uSun.value, post = F.uPost.value.set(0, 0, 0, 0);
     if (q.ao) {
@@ -353,16 +359,20 @@ export class Gfx {
       for (let i = 0; i < 6; i++) { const s = sh[i]?.[1]; if (!s) { u.uSA.value[i].w = 0; break; } u.uSA.value[i].set(s.a.x, s.a.y, s.a.z, s.r0); u.uSB.value[i].set(s.b.x, s.b.y, s.b.z, s.r1); u.uSC.value[i].copy(s.color).multiplyScalar(s.k * g.shaft); }
       this.pass(this.mVol, this.rtVol); F.tVol.value = this.blur(this.rtVol, this.rtVol2, 1.2); post.z = 1;
     }
+    let img = this.rt; F.uAO.value = q.ao ? 1 : 0; F.uSharp.value.w = 0;
+    if (taa) {
+      this.taa.end(); img = this.taa.run(F, dt); F.uAO.value = 0;
+      if (this.warming) { this.cut = false; this.snapped = true; return; }
+    }
     const D = this.dof;
     if (q.dof && D.amount > 0.01 && (!q.dofCine || D.cine)) {
       const u = this.mDof.uniforms, R = (this.H / 720) * 9;
-      u.tDepth.value = F.tDepth.value = this.rt.depthTexture; u.tSrc.value = this.rt.texture; u.uPx.value.set(R / this.W, R / this.H);
+      u.tDepth.value = F.tDepth.value = this.rt.depthTexture; u.tSrc.value = img.texture; u.uPx.value.set(R / this.W, R / this.H);
       u.uF.value.set(D.focus, D.amount, D.range, D.near); u.uNF.value.set(this.cam.near, this.cam.far); F.uF.value.copy(u.uF.value); F.uNF.value.copy(u.uNF.value);
       this.pass(this.mDof, this.rtDof); F.tDof.value = this.rtDof.texture; post.w = 1;
     }
-    F.uAO.value = this.q.ao ? 1 : 0;
-    this.meter.run(this.rt, dt, this.cut, F); this.cut = false; F.uAsp.value = this.W / this.H;
-    let src = this.rt;
+    this.meter.run(this.rt, dt, this.cut || this.snapped, F); this.cut = this.snapped = false; F.uAsp.value = this.W / this.H;
+    let src = img;
     this.mips.forEach((m, i) => { const u = this.mDown.uniforms; u.tSrc.value = src.texture; u.uPx.value.set(1 / src.width, 1 / src.height); u.uFirst.value = i ? 0 : 1; this.pass(this.mDown, m); src = m; });
     r.autoClear = false;
     if (g.rays > 0 && this.q.ao) {
@@ -372,9 +382,9 @@ export class Gfx {
     }
     for (let i = this.mips.length - 1; i > 0; i--) { const u = this.mUp.uniforms; u.tSrc.value = this.mips[i].texture; u.uPx.value.set(1 / this.mips[i].width, 1 / this.mips[i].height); this.pass(this.mUp, this.mips[i - 1]); }
     r.autoClear = true;
-    F.tSrc.value = this.rt.texture; F.tBloom.value = this.mips[0].texture; F.uExp.value = g.exposure; F.uBloom.value = g.bloom * 0.3; F.uSat.value = g.sat * (1 - g.desat); F.uCon.value = g.contrast;
+    F.tSrc.value = img.texture; F.tBloom.value = this.mips[0].texture; F.uExp.value = g.exposure; F.uBloom.value = g.bloom * 0.3; F.uSat.value = g.sat * (1 - g.desat); F.uCon.value = g.contrast;
     F.uVig.value = g.vignette; F.uTime.value = this.time; F.uFade.value = g.fade; F.uHurt.value = g.hurt; F.uFlash.value = g.flash; F.uGlow.value = g.glow; F.uTint.value.copy(g.tint); F.uLift.value.copy(g.lift);
-    F.uPx.value.set(1 / this.W, 1 / this.H); F.uFxaa.value = this.q.msaa ? 0 : 1;
+    F.uPx.value.set(1 / this.W, 1 / this.H); F.uFxaa.value = this.q.msaa || taa ? 0 : 1;
     this.pass(this.mFinal, null);
   }
 }

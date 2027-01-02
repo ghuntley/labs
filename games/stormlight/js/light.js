@@ -34,6 +34,8 @@ export const LIGHT = {
   uMask: U(new THREE.Vector4(0, 0, 1, -1)), uHole: U(Array.from({ length: HOLES }, () => new THREE.Vector4())), uBars: U(new THREE.Vector4(1, 1, 0, 0)),
   // the box a captured reflection is projected onto: centre and half size; w of uReflC is its strength
   uBodyK: U(1),
+  // advances each frame under temporal antialiasing, so that dithering averages out
+  uTaaPhase: U(0),
   // outdoors: what an unobstructed probe would gather, as mean and upward slope per colour
   uOpenA: U(new THREE.Vector3(1, 1, 1)), uOpenB: U(new THREE.Vector3()),
   uReflC: U(new THREE.Vector4()), uReflLo: U(new THREE.Vector3()), uReflHi: U(new THREE.Vector3()),
@@ -64,7 +66,7 @@ float sunThrough(vec3 w, vec3 d, float soft){
 
 export const LIGHT_PARS = `
 uniform vec3 uSunW, uBounce, uFill, uFillW, uRimC, uGrimeC, uDustC, uGrowC;
-uniform float uShut; uniform vec4 uAge, uField, uRoom; uniform sampler2D tField;
+uniform float uShut, uTaaPhase; uniform vec4 uAge, uField, uRoom; uniform sampler2D tField;
 vec3 gScatter = vec3(0.0); float gThrough = 0.0; float gSunVis = 1.0;
 uniform highp sampler3D tProbe; uniform vec3 uProbeLo, uProbeK; uniform vec4 uProbeN, uProbeG, uReflC; uniform vec3 uReflLo, uReflHi; uniform float uBodyK; uniform vec3 uOpenA, uOpenB;
 vec3 gWP = vec3(0.0); float gProbe = 0.0; vec3 gAmb = vec3(0.0); vec3 gRatio = vec3(1.0);

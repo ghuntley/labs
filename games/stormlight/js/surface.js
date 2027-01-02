@@ -84,7 +84,7 @@ float relief(vec2 uv){
       diffuseColor.a = clamp((sampledDiffuseColor.a - 0.4)/max(fwidth(sampledDiffuseColor.a), 0.0001) + 0.5, 0.0, 1.0); sampledDiffuseColor.a = sampledDiffuseColor.a > 0.4 ? 1.0 : 0.0;
       diffuseColor *= sampledDiffuseColor; diffuseColor.rgb *= 1.0 - uWet*0.35;
       // leaves between the lens and the subject thin away
-      if (vW.y > 1.0 && vViewPosition.z < uClear) { float keep = smoothstep(uClear*0.6, uClear, vViewPosition.z); if (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > keep) discard; }`)
+      if (vW.y > 1.0 && vViewPosition.z < uClear) { float keep = smoothstep(uClear*0.6, uClear, vViewPosition.z); if (fract(52.9829189*fract(dot(gl_FragCoord.xy + uTaaPhase*5.588238, vec2(0.06711056, 0.00583715)))) > keep) discard; }`)
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); nonPerturbedNormal = normal;')
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb*0.05; gScatter = uSss; gThrough = uRel.w;');
       // leaves deep in a crown see little sky, and none of them mirror it
@@ -127,7 +127,7 @@ float relief(vec2 uv){
       int n = int(mix(float(${steps}), float(${Math.max(4, steps >> 2)}), clamp(c, 0.0, 1.0)));
       float dt = tMax/float(n), t = 0.0, prevGap = relief(uv0)*rD; bool hit = prevGap <= 0.0;
       ${cut ? 'if (canCut) prevGap = max(prevGap, prevGap*0.7 - min(min(vEdge.x, vEdge.y), min(vEdge.z, vEdge.w)));' : ''}
-      float jit = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))*0.6;
+      float jit = fract(52.9829189*fract(dot(gl_FragCoord.xy + uTaaPhase*5.588238, vec2(0.06711056, 0.00583715))))*0.6;
       #define GAP(T, G) { float d1 = (T)*c - A*(T)*(T); float r1 = relief(uv0 + duv*(T))*rD; G = r1 - d1; ${cut ? 'if (canCut) { vec2 sh1 = dm*(T); vec4 e1 = vEdge + vec4(sh1, -sh1); G = max(G, r1*0.7 - min(min(e1.x, e1.y), min(e1.z, e1.w))); }' : ''} }
       if (!hit) for (int i = 1; i <= ${steps}; i++) {
         if (i > n) break;
