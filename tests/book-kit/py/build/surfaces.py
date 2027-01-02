@@ -1,1 +1,103 @@
-def info(id): return dict(sizeM=2.0, avg=[0.4, 0.4, 0.4], rough=0.7, metal=0.0, finish='stone')
+"""Access to the surface library for authoring and previews.
+
+Ids the library has not built yet are made locally from its own recipes when those are scans, so that
+previews show the intended material. Without py/surface a small built-in table stands in.
+"""
+import os, json, functools
+import numpy as np
+from .common import WORK, lin, srgb2lin, lin2srgb, load_img, save_img, r3
+
+try:
+    import surface as _S
+except ImportError:
+    _S = None
+
+LOCAL = f'{WORK}/surfaces'
+GUESS = dict(brick='#7a5044', stone='#8a857c', concrete='#8c8a85', plaster='#c8c2b6', marble='#c8c6c0', tile='#a8a49c', wood='#8a6644',
+             fabric='#8a847c', leather='#5a3a26', metal='#a0a0a0', painted='#8a8c8c', panel='#8e9296')
+
+
+def _kind(id):
+    for k, w in (('wood', 'wood plank parquet'), ('metal', 'metal grate'), ('fabric', 'fabric carpet'), ('plaster', 'plaster'), ('brick', 'brick'),
+                 ('concrete', 'concrete'), ('marble', 'marble'), ('tile', 'tile'), ('panel', 'scifi hull'), ('leather', 'leather')):
+        if any(id.startswith(x) for x in w.split()): return k
+    return 'stone'
+
+
+def _local(id):
+    """Build an unpublished scan-based surface into the work folder."""
+    f = f'{LOCAL}/{id}/info.json'
+    if os.path.exists(f): return json.load(open(f))
+    try:
+        from surface import process, recipes, gen
+        e = recipes.R.get(id)
+        if not e or (e['src'].startswith('gen:') and e['src'][4:] not in gen.G): return None
+        M = process.build(id, 1024)
+        if not e.get('cut'): M.pop('o', None)
+        s = process.summary(id, M); process.write(id, M, f'{LOCAL}/{id}', 1024)
+        json.dump(s, open(f, 'w')); return s
+    except Exception as ex:
+        print(f'[build] surface {id}: {ex}'); return None
+
+
+@functools.lru_cache(None)
+def info(id):
+    if _S is None:
+        k = _kind(id); return dict(id=id, sizeM=2.0, avg=r3(lin(GUESS[k])), rough=0.4 if k == 'metal' else 0.7, metal=1.0 if k == 'metal' else 0.0, finish=k, depthM=0)
+    e = dict(_S.info(id))
+    if not e.get('ready') and _S.has(id):
+        l = _local(id)
+        if l: e = dict(l, local=True)
+        else: e = dict(_S.info(_S.standin(id)))
+    e['finish'] = e.get('kind', 'stone'); return e
+
+
+@functools.lru_cache(64)
+def maps(id, res=1024):
+    """-> dict(albedo linear, normal, rough, metal, ao, [alpha])."""
+    e = info(id)
+    if _S is None:
+        from . import texlib
+        L = texlib.layer({'wood': 'wood', 'metal': 'metal', 'fabric': 'fabric', 'plaster': 'plaster', 'concrete': 'concrete', 'marble': 'marble'}.get(e['finish'], 'stone'))
+        d = L['d']; n = np.dstack([d[..., 2:] * 0.5, np.ones(d.shape[:2])]); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+        return dict(albedo=np.float32(e['avg']) * d[..., :1], normal=n, rough=np.clip(e['rough'] + d[..., 1], 0, 1), metal=np.full(d.shape[:2], e['metal'], np.float32), ao=np.ones(d.shape[:2], np.float32))
+    if e.get('local'):
+        from PIL import Image
+        f = lambda k: f'{LOCAL}/{id}/{id}_{k}.webp'
+        im = Image.open(f('a')); a = load_img(f('a'), 'RGBA' if im.mode == 'RGBA' else 'RGB', res); n = load_img(f('n'), 'RGB', res); h = load_img(f('h'), 'RGB', res)
+        xy = n[..., :2] * 2 - 1; z = np.sqrt(np.maximum(1 - (xy ** 2).sum(-1), 0.02))
+        o = dict(albedo=srgb2lin(a[..., :3]), normal=np.dstack([xy, z]), rough=n[..., 2], ao=h[..., 1], metal=h[..., 2] if e['aux'] == 'metal' else np.full_like(h[..., 0], e['metal']))
+        if a.shape[2] == 4: o['alpha'] = a[..., 3]
+        return o
+    return _S.maps(e['id'], res)
+
+
+def export(id, folder, res=1024):
+    """Write standard glTF-packed copies for scenes shown without the surface module."""
+    e = info(id); stem = f'surf/{id}'
+    rec = dict(map=f'{stem}_a.webp', normalMap=f'{stem}_n.webp', ormMap=f'{stem}_o.webp', sizeM=e['sizeM'], avg=r3(e['avg']), rough=e['rough'], metal=e['metal'])
+    if e.get('cut'): rec['cut'] = True
+    if not os.path.exists(f'{folder}/{stem}_o.webp'):
+        m = maps(id, res); a = lin2srgb(m['albedo'])
+        if 'alpha' in m: a = np.dstack([a, m['alpha']])
+        save_img(a, f'{folder}/{stem}_a.webp', 85); save_img(m['normal'] * 0.5 + 0.5, f'{folder}/{stem}_n.webp', 88)
+        save_img(np.dstack([m['ao'], m['rough'], m['metal']]), f'{folder}/{stem}_o.webp', 85)
+    return rec
+
+
+# finish -> nearest library surface, for finishes used directly on architecture
+NEAREST = dict(wood='wood_oak', paint='metal_painted', metal='metal_steel', stone='stone_smooth', cloth='fabric_linen', leather='leather_brown',
+               plastic='plastic', ceramic='ceramic', paper='paper', wax='plastic', flat='plastic')
+
+
+def nearest(m):
+    if m.kind == 'metal':
+        c = np.array(m.color)
+        if m.get('rust'): return 'metal_iron'
+        if m.get('tarnish'): return 'metal_brass' if c[2] < c[0] * 0.5 else 'metal_copper'
+        return 'metal_chrome' if m.rough < 0.15 else 'metal_brushed' if m.rough < 0.36 else 'metal_steel'
+    if m.kind == 'paint' and m.get('grain'): return 'plaster_white'
+    if m.kind == 'plastic' and m.rough > 0.65: return 'rubber'
+    if m.get('tex') == 'marble': return 'marble_white'
+    if m.get('tex') == 'velvet': return 'fabric_velvet'
+    return NEAREST.get(m.kind, 'concrete_wall')

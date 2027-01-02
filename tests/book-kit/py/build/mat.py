@@ -43,8 +43,10 @@ def surface(id, tint=None, **over):
     """A tiled surface from the library. Overrides follow the surface contract."""
     from . import surfaces
     i = surfaces.info(id)
-    c = i['avg'] if tint is None else [a * b for a, b in zip(i['avg'], lin(tint))]
     o = dict(over); extra = {n: o.pop(n) for n in ('rot', 'scale') if n in o}
+    if 'recolor' in o: o['recolor'] = r3(lin(o['recolor']))
+    c = o.get('recolor', i['avg'])
+    if tint is not None: c = [a * b for a, b in zip(c, lin(tint))]
     if tint is not None: o['tint'] = r3(lin(tint))
     return Mat('surface', c, over.get('rough', i['rough']), i['metal'], surface=id, over=o, base=i.get('finish', 'stone'), **extra)
 
@@ -62,15 +64,15 @@ def M(m):
 def paint(c='#b8b4aa', rough=0.45, wear=0.25, under='#8c8e90', under_metal=1.0, dirt=0.3, **k):
     return Mat('paint', c, rough, 0.0, wear=wear, under=r3(lin(under)), under_metal=under_metal, dirt=dirt, **k)
 def painted_wood(c='#cfc8b8', rough=0.5, wear=0.3, **k): return paint(c, rough, wear, under='#7a5a3c', under_metal=0.0, grain=1, **k)
-def wood(c='#7a5232', rough=0.5, wear=0.3, grain='x', tex='wood', **k): return Mat('wood', c, rough, 0.0, wear=wear, grain=grain, tex=tex, **k)
+def wood(c='#7a5232', rough=0.5, wear=0.3, grain='auto', tex='wood', **k): return Mat('wood', c, rough, 0.0, wear=wear, grain=grain, tex=tex, **k)
 def metal(c='#a8acb0', rough=0.35, wear=0.3, dirt=0.3, **k): return Mat('metal', c, rough, 1.0, wear=wear, dirt=dirt, **k)
 def steel(c='#9a9da0', rough=0.4, **k): return metal(c, rough, **k)
 def chrome(c='#d8dadc', rough=0.1, **k): return metal(c, rough, wear=0.1, dirt=0.1, **k)
-def brass(c='#c9a45c', rough=0.3, wear=0.4, **k): return Mat('metal', c, rough, 1.0, wear=wear, dirt=0.5, tarnish=1, **k)
-def bronze(c='#9a7048', rough=0.38, **k): return Mat('metal', c, rough, 1.0, wear=0.5, dirt=0.6, tarnish=1, **k)
-def gold(c='#e0b860', rough=0.25, **k): return Mat('metal', c, rough, 1.0, wear=0.2, dirt=0.35, tarnish=1, **k)
-def copper(c='#c07a58', rough=0.32, **k): return Mat('metal', c, rough, 1.0, wear=0.3, dirt=0.4, tarnish=1, **k)
-def iron(c='#3c3b3a', rough=0.55, rust=0.3, **k): return Mat('metal', c, rough, 0.85, wear=0.5, dirt=0.4, rust=rust, **k)
+def brass(c='#d4b070', rough=0.3, wear=0.4, **k): return Mat('metal', c, rough, 1.0, wear=wear, dirt=0.5, tarnish=1, **k)
+def bronze(c='#b08458', rough=0.38, **k): return Mat('metal', c, rough, 1.0, wear=0.5, dirt=0.6, tarnish=1, **k)
+def gold(c='#f0cc80', rough=0.25, **k): return Mat('metal', c, rough, 1.0, wear=0.2, dirt=0.35, tarnish=1, **k)
+def copper(c='#e0a080', rough=0.32, **k): return Mat('metal', c, rough, 1.0, wear=0.3, dirt=0.4, tarnish=1, **k)
+def iron(c='#6a6866', rough=0.55, rust=0.25, **k): return Mat('metal', c, rough, 0.9, wear=0.5, dirt=0.4, rust=rust, **k)
 def stone(c='#a39a8a', rough=0.8, wear=0.3, dirt=0.4, **k): return Mat('stone', c, rough, 0.0, wear=wear, dirt=dirt, **k)
 def marble(c='#d8d4cc', rough=0.25, **k): return Mat('stone', c, rough, 0.0, wear=0.1, dirt=0.2, tex='marble', **k)
 def cloth(c='#6a5a50', rough=0.9, tex='fabric', **k): return Mat('cloth', c, rough, 0.0, tex=tex, wear=0.15, dirt=0.3, **k)
@@ -84,11 +86,12 @@ def paper(c='#d6cfbc', rough=0.85, **k): return Mat('paper', c, rough, 0.0, wear
 def wax(c='#d8ccb0', **k): return Mat('wax', c, 0.45, 0.0, wear=0.0, dirt=0.1, **k)
 def flat(c, rough=0.6, metal=0.0, **k): return Mat('flat', c, rough, metal, wear=0.0, dirt=0.1, **k)
 def glass(c='#c8d4d8', opacity=0.18, rough=0.05, **k): return Mat('glass', c, rough, 0.0, mode='glass', opacity=opacity, **k)
-def glow(c='#ffd8a0', e=4.0, **k): return Mat('glow', c, 0.5, 0.0, mode='emissive', emit=e, **k)
+def glow(c='#ffd8a0', e=4.0, mode='emissive', **k): return Mat('glow', c, 0.5, 0.0, mode=mode, emit=e, **k)
 def image(path, rough=0.6, metal=0.0, e=0.0, mode='opaque', **k):
     """A picture mapped over 0..1 UVs (artwork, screens, rugs, pages)."""
     return Mat('image', (1, 1, 1), rough, metal, image=path, uv='fit', emit=e, mode=mode, **k)
 def screen(path, e=1.5, **k): return image(path, 0.15, 0.0, e, **k)
+def cutout(path, rough=0.7, **k): return image(path, rough, 0.0, 0.0, mode='cutout', **k)
 def backdrop(path, e=1.0, **k): return image(path, 1.0, 0.0, e, mode='unlit', **k)
 
 

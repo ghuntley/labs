@@ -607,7 +607,7 @@ class Geo:
     """Collects parts under a transform stack."""
     def __init__(s, seed=1):
         s.parts = []; s.M = np.eye(4); s.rng = random.Random(seed); s.lit = None; s.grp = None; s.lod = 0; s.bev = 0.008; s.uvoff = True
-        s.insts = []; s.lights = []; s.marks = {}; s.frames = {}; s.fxs = []; s.cols = []; s.tops = None; s.hi = []
+        s.insts = []; s.lights = []; s.marks = {}; s.frames = {}; s.fxs = []; s.cols = []; s.tops = None; s.hi = []; s.decals = []
     # -- frames
     @contextlib.contextmanager
     def at(s, x=0, y=0, z=0, yaw=0, pitch=0, roll=0, scale=1, m=None):
@@ -645,6 +645,9 @@ class Geo:
     def collider(s, x0, y0, z0, x1, y1, z1):
         c = s.w((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
         s.cols.append(dict(type='box', c=[round(float(v), 3) for v in c], h=[round(abs(a - b) / 2, 3) for a, b in ((x1, x0), (y1, y0), (z1, z0))], yaw=round(s.yaw(), 4)))
+    def decal(s, image, pos, size, normal=(0, 0, 1), up=(0, 1, 0), **k):
+        """Project a picture (path or 'art:name') onto the baked surface."""
+        s.decals.append(dict(image=image, pos=[float(v) for v in s.w(pos)], size=size, normal=[float(v) for v in s.wd(normal)], up=[float(v) for v in s.wd(up)], **k)); return s
     def detail(s, mat, mesh, m=None):
         """Geometry that exists only in the high-detail source and is baked into the normal and colour maps."""
         if mesh is None or not len(mesh.I): return s
@@ -756,6 +759,7 @@ class Geo:
         W = s.M if m is None else s.M @ m
         for p in o.parts: s.parts.append(Part(p.mesh.xf(W), p.mat, p.lit or s.lit, p.grp or s.grp, max(p.lod, s.lod), p.tag, W @ (p.F if p.F is not None else np.eye(4))))
         for p in o.hi: s.hi.append(Part(p.mesh.xf(W), p.mat, F=W @ p.F))
+        for d in o.decals: s.decals.append(dict(d, pos=list(tp(W, d['pos'])), normal=list(norm(td(W, d['normal']))), up=list(norm(td(W, d['up'])))))
         from .lights import moved
         s.lights += [moved(L, W) for L in o.lights]
         for f in o.fxs: s.fxs.append(dict(f, pos=[float(v) for v in tp(W, f['pos'])]))
