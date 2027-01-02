@@ -14,7 +14,7 @@ export default {
     back: [[46, 0, 4], [36, 0, -1], [30, 0, -4], [16, Y, -9.5], [10, Y, -10], [10, Y, -20], [10, Y, -29]],
     market: [[10, 0.12, -29], [7, 0.12, -38], [7, 0.12, -56], [7, 0.12, -74], [10, 0.12, -80], [15.8, 0.12, -84], [23.5, 0.12, -84], [28.5, 0.12, -86]] },
   emitters: [{ fx: 'steam', pos: [-20, 0, 3], rate: 0.5 }, { fx: 'wind_debris', pos: [28.5, 1, -85], size: [6, 2, 22], kind: 'paper', rate: 0.5 }],
-  env: { interior: false, reverb: 'outdoor', fog: { density: 0.0012 }, sun: { dir: [-0.35, 0.85, 0.4], intensity: 3.4, soft: 1.5 }, grade: { contrast: 1.15, sat: 0.95 } },
+  env: { interior: false, reverb: 'outdoor', fog: { density: 0.0012 }, sun: { dir: [-0.45, 0.85, -0.3], intensity: 3.4, soft: 1.5 }, ambient: { intensity: 1.3 }, bounce: 1.3, key: 0.18, grade: { contrast: 1.12, sat: 0.95 } },
   assets: ['assets/finale/street.glb'],
   view: () => import('./fin-street.view.js'),
 };

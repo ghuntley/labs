@@ -83,6 +83,18 @@ export async function stage(ctx, name, o = {}) {
     },
   };
   const fx = effects(ctx); S.fx = fx;
+  // Keep the cord of a held receiver hanging down while it is at the ear.
+  const up = new THREE.Vector3();
+  const receivers = () => {
+    if (!V.figs) return;
+    for (const [a, f] of V.figs) for (const s in f.held) {
+      const h = f.held[s], inner = h.id === 'handset' && h.obj?.userData.inner; if (!inner || !h.obj.parent) continue;
+      if (a.base !== 'phone_talk') continue;
+      inner.updateWorldMatrix(true, false);
+      up.set(0, 1, 0).transformDirection(inner.matrixWorld);
+      if (up.y < -0.3) inner.rotateX(Math.PI);
+    }
+  };
   S.view = (x = {}) => ({
     props, noPlaceholders: true, cache: true, S,
     resume(g) { S.F = undefined; S.dirty = true; x.resume?.(g); },
@@ -98,7 +110,7 @@ export async function stage(ctx, name, o = {}) {
       for (const t of toggles) t.n.visible = !!F[t.key] !== t.inv;
       for (const ob of live) ob.userData.update(dt);
       x.update?.(dt, rdt, g, F);
-      fx.update(dt, rdt, g, F);
+      fx.update(dt, rdt, g, F); receivers();
       if (S.dirty) { S.dirty = false; S.apply(); } else pool?.update(dt);
       env?.update();
     },

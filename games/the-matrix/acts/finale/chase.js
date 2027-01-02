@@ -3,12 +3,12 @@ import * as S from './lib/stage.js';
 import { pursuer, run, walkers, scatter } from './lib/chase.js';
 import { seek, struggle } from './lib/play.js';
 import { show, alert, code, scope } from './lib/screens.js';
-const { begin, hold, q, hero, runner, npc, seat, stand, face, arm, go, shot, on, scene, talk, chatter, bark, duel, blow, hurl, qte, reply, fire, volley, morph, deck, deckShot, deckCover, shipSet, sfx, add, dist2, follow, anc, carry, use } = S;
+const { begin, hold, q, hero, runner, npc, seat, stand, face, arm, go, shot, on, scene, talk, chatter, aside, duel, blow, hurl, qte, reply, fire, volley, morph, deck, deckShot, deckCover, shipSet, sfx, add, dist2, follow, anc, carry, use } = S;
 
 const PI = Math.PI, Y = 0.12;
 const phone = a => { a.hold('cellphone', 'handL'); return a; };
 
-export default {
+export default S.chapter({
   id: 'chase', lines, sets: ['neb-core', 'neb-cockpit', 'fin-street'], cast: ['neo:black', 'smith', 'brown', 'jones', 'civilian:suit', 'civilian:casual', 'civilianf:casual', 'civilianf:vendor', 'morpheus:ship', 'trinity:ship', 'tank', 'neo:ship'],
   clips: ['climb', 'kick_door', 'phone_talk'], fx: ['agent_morph', 'muzzle', 'splinters'],
   beats: [
@@ -61,7 +61,7 @@ export default {
       const neo = runner(g, [-58, Y, 8.6, PI / 2]); neo.effect('blood', 0.3);
       const suit = npc(g, 'suit', 'civilian:suit', 'suit', { base: 'phone_talk', held: { handR: 'cellphone' }, seed: 12, name: 'Businessman' });
       const kinds = ['civilian:suit', 'civilianf:suit', 'civilian:casual', 'civilianf:casual'];
-      const peds = [...walkers(g, 5, [-40, -11, 20, -8.5, Y], { kinds }), ...walkers(g, 5, [-40, 8.4, -5, 11, Y], { kinds, id: 'ps', seed: 20 })];
+      const peds = [...walkers(g, 5, [-30, -11, 10, -8.5, Y], { kinds }), ...walkers(g, 6, [-34, 8.4, -14, 11, Y], { kinds, id: 'ps', seed: 20 })];
       await scene(g, async () => {
         neo.run([-48, Y, 8.6], { direct: true, speed: 6 });
         shot(g, [-46.3, 1.7, 8.6], suit.eye, { fov: 36, dur: 3, push: 0.1 }); await g.say('snatch.1');
@@ -78,16 +78,16 @@ export default {
         // the man at the corner turns
         const by = npc(g, 'by', 'civilian:suit', [-62, Y, 8.8, PI / 2], { seed: 5 });
         shot(g, [-59.8, 1.7, 8.3], by.eye, { fov: 36, dur: 2, push: 0.15 });
+        chatter(g, 'snatch.3');
         sm = arm(await morph(g, by, 'smith'), 'deagle'); await hold(g, 0.5);
       });
       neo.place([-36, Y, 9.3, PI / 2]); follow(g, { yaw: PI / 2, snap: true });
       g.sfx('dial'); g.intensity(0.9);
       const ch = pursuer(g, sm, { via: [[-56, Y, 8.6], [-44, Y, 9.4]], grace: 4 });
-      chatter(g, 'snatch.3', 'found.1');
-      await run(g, [[-36, Y, 9.3], ...g.setDef.route.street.slice(1, 3)], { text: 'Get away down the street', chasers: [ch], r: 3 });
-      g.control('none'); g.endLine(); neo.turn(PI / 2, true); on(g, neo, [0.5, 0, 1.4], { fov: 38 }); neo.pose('phone_talk');
+            await run(g, [[-36, Y, 9.3], ...g.setDef.route.street.slice(1, 3)], { text: 'Get away down the street', chasers: [ch], r: 3 });
+      g.control('none'); neo.turn(PI / 2, true); on(g, neo, [0.5, 0, 1.4], { fov: 38 }); neo.pose('phone_talk');
       await reply(g, ['call.1', 'call.2'], { limit: 5 }); neo.pose(null);
-      bark(g, 'found.2');
+      chatter(g, 'found.1', 'found.2');
       await run(g, [[...neo.pos], ...g.setDef.route.street.slice(3, 5), [0, Y, -9.5]], { text: 'Cross to the market entrance', chasers: [ch], r: 3, events: { 1: () => { scatter(g, peds, neo.pos); g.sfx('skid'); } } });
       // another Agent steps out of the passage: shake him off in traffic
       g.control('none'); let jo;
@@ -102,7 +102,7 @@ export default {
       follow(g, { yaw: 0.6 });
       chatter(g, 'found.4', 'found.5');
       await run(g, [[...neo.pos], ...g.setDef.route.detour], { text: 'Lose them in the traffic', chasers: [ch, ch2], r: 3.5, events: { 2: () => g.sfx('car_pass'), 4: () => g.sfx('skid') } });
-      bark(g, 'found.3');
+      chatter(g, 'found.3');
       await run(g, [[...neo.pos], ...g.setDef.route.back], { text: 'Double back into the market', chasers: [ch, ch2] });
       ch2.end();
       ch.end();
@@ -133,49 +133,56 @@ export default {
       neo.place([10, Y, -31, PI + 0.5]); follow(g, { yaw: PI + 0.5, snap: true });
       chatter(g, 'market.2');
       g.hint('Weave between the stalls. {jump} vaults low crates.', 5);
-      const smash = (i, line) => { const p = g.prop('fruit' + i); if (p.broken) return; p.destroy({ dir: [0, 0.5, -1], force: 7 }); g.fx('splinters', { pos: add(p.pos, [0, 0.5, 0]) }); g.fx('debris', { pos: add(p.pos, [0, 0.7, 0]), color: i % 2 ? '#d07a18' : '#3a7a2a', count: 16 }); sfx(g, 'wood_break', { pos: p.pos }); if (line) bark(g, line); };
+      const smash = i => { const p = g.prop('fruit' + i); if (p.broken) return; p.destroy({ dir: [0, 0.5, -1], force: 7 }); g.fx('splinters', { pos: add(p.pos, [0, 0.5, 0]) }); g.fx('debris', { pos: add(p.pos, [0, 0.7, 0]), color: i % 2 ? '#d07a18' : '#3a7a2a', count: 16 }); sfx(g, 'wood_break', { pos: p.pos }); };
       let bumped = 0;
       const off = g.every(() => {
-        for (const a of [...L, ...R]) if (!a.removed && a.data.ped && dist2(a.pos, neo.pos) < 0.8) { a.anim('stumble'); if (!bumped++) bark(g, 'market.3'); scatter(g, [a], neo.pos); }
-        for (let i = 0; i < 4; i++) { const p = g.prop('fruit' + i); if (!p.broken && dist2(p.pos, neo.pos) < 1.3) { smash(i, i === 1 ? 'market.4' : null); g.score(25); } }
+        for (const a of [...L, ...R]) if (!a.removed && a.data.ped && dist2(a.pos, neo.pos) < 0.8) { a.anim('stumble'); if (!bumped && aside(g, 'market.3', F.room?.() ?? 0)) bumped++; scatter(g, [a], neo.pos); }
+        for (let i = 0; i < 4; i++) { const p = g.prop('fruit' + i); if (!p.broken && dist2(p.pos, neo.pos) < 1.3) { smash(i); g.score(25); } }
       });
-      await run(g, [[10, Y, -31], [7, Y, -38], [7, Y, -52]], { text: 'Weave through the market', chasers, r: 3.5, events: { 1: () => { F.panic = 0.4; g.after(1.5, () => smash(1, 'market.4')); } } });
+      await run(g, [[10, Y, -31], [7, Y, -38], [7, Y, -52]], { text: 'Weave through the market', chasers, r: 3.5, events: { 1: () => { F.panic = 0.4; } } });
       // cut off at the crossing
+      F.clear = [9, -54.6, 4.5]; scatter(g, [...L, ...R].filter(a => dist2(a.pos, [9, Y, -54.6]) < 9), [9, Y, -54.6]);
       const jo = await turn([8, Y, -56, 0], 'jones', 'jones', { grace: 5 }); const jc = chasers.pop(); jc.end(); stand(jo); jo.solid = true;
       for (const c of chasers) c.hold = 99;
-      bark(g, 'market.5');
-      await duel(g, jo, { text: 'Fight past the Agent', type: 'agent', name: 'Agent Jones', sec: 10, max: 18, floor: 0.4, taken: 0.6, meter: 'Opening', bounds: [5.9, -58, 14.1, -51.5] });
+      smash(1); aside(g, 'market.4', 5); if (!bumped && aside(g, 'market.3', 5)) bumped++;
+      // Smith closes in behind the fight
+      const sm = turn([13.4, Y, -46, PI], 'smith', 'smith', { grace: 1 }).then(a => { chasers[chasers.length - 1].hold = 99; chatter(g, 'market.7'); return a; });
+      await duel(g, jo, { text: 'Fight past the Agent', type: 'agent', name: 'Agent Jones', sec: 10, max: 18, floor: 0.4, taken: 0.6, meter: 'Opening', bounds: [5.9, -58, 14.1, -51.5], linger: () => S.chatting(g) });
+      await sm;
       g.control('none');
-      neo.place([7.4, Y, -54.6, PI / 2]); jo.place([8.4, Y, -54.6, -PI / 2]);
-      shot(g, [10.5, 2.0, -57.6], [8.8, 1, -54.6], { fov: 55 });
+      for (const c of chasers) c.a.place([7, Y, -42]);
+      for (const a of [...L, ...R]) if (!a.removed && dist2(a.pos, [9, Y, -54.6]) < 6) a.remove();
+      stand(neo, [7.2, Y, -54.6, PI / 2]); stand(jo, [8.3, Y, -54.6, -PI / 2]); neo.pose('fight_idle'); jo.pose('fight_idle_agent');
+      shot(g, [8.6, 1.7, -57.8], [8.6, 1.0, -54.6], { fov: 62 });
+      chatter(g, 'market.5');
       await qte(g, { action: 'heavy', label: 'Throw him into the stall', slow: 0.3 });
       await scene(g, async () => {
         await blow(g, neo, jo, 'kick_front', 'hit_heavy', { k: 0.5, wait: false });
-        await hurl(g, jo, [10, Y, -54.6], { dur: 0.3, arc: 0.3 }); smash(0); jo.stopAnim(); jo.pose('down'); jo.solid = false; await hold(g, 0.5);
+        jo.pose(null); neo.pose(null); await hurl(g, jo, [10, Y, -54.6], { dur: 0.3, arc: 0.3 }); smash(0); jo.stopAnim(); jo.pose('down'); jo.solid = false; await hold(g, 0.5);
       });
-      g.abilities(['vault', 'slide'], { speed: S.T.chaseSpeedMul }); phone(neo); follow(g, { yaw: 2.2 });
+      F.clear = null; g.abilities(['vault', 'slide'], { speed: S.T.marketSpeedMul }); phone(neo); follow(g, { yaw: 2.2 });
       for (const c of chasers) { c.hold = 1.5; c.a.place([7, Y, -40]); c.trail = [[7, Y, -52], [...neo.pos]]; }
       g.bg(async () => { await g.wait(3); stand(jo); chasers.push(pursuer(g, jo, { grace: 1, mul: 0.9, shoot: false })); });
+      chatter(g, 'market.6');
       await run(g, [[...neo.pos], [10, Y, -56], [13.2, Y, -57.5], [13.2, Y, -66], [13.2, Y, -74], [11.5, Y, -80], [15.8, Y, -84], [23.5, Y, -84]], { text: 'Take the right-hand aisle', chasers, r: 3, events: {
-        1: () => { g.bg(() => turn([13.4, Y, -46, PI], 'smith', 'smith', { grace: 1 })); bark(g, 'market.7'); },
-        4: () => { F.panic = 1; scatter(g, V, [10, Y, -92]); smash(2); bark(g, 'market.6'); g.bg(() => turn([8, Y, -91, 0], 'agent4', 'brown', { shoot: true, grace: 2.5 })); },
+        
+        4: () => { F.panic = 1; scatter(g, V, [10, Y, -92]); smash(2); g.bg(() => turn([8, Y, -91, 0], 'agent4', 'brown', { shoot: true, grace: 2.5 })); },
       } });
       off(); chasers.forEach(c => c.end());
     } },
 
     { id: 'deadend', title: 'Dead end', film: [7201, 7216], set: 'fin-street', stage: { ambience: 'city_day' }, async run(g) {
       begin(g, { noCrowd: 1 }); g.music('chase', { level: 0.8 });
-      const neo = phone(runner(g, [22, Y, -84, PI / 2])); neo.effect('blood', 0.3);
+      const neo = phone(runner(g, [22, Y, -84, PI / 2])); neo.effect('blood', 0.3); const door = g.prop('door');
       await scene(g, async () => {
         shot(g, [30.5, 1.6, -90], [26, 1.4, -84], { fov: 50, track: neo });
         await go(g, neo, 'yard', { run: true, direct: true });
-        neo.anim('look_around'); shot(g, [30.8, 7.5, -80], [28.3, 0.8, -87.5], { fov: 60, dur: 3, to: { pos: [30.6, 6.5, -80.8] }, aperture: 0 });
+        neo.turn(PI, true); neo.anim('look_around'); shot(g, [27.2, 2.6, -81.5], [28.8, 1.3, -90], { fov: 55, dur: 3, to: { pos: [27.5, 2.3, -82.5] }, aperture: 0 });
         await g.say('dead.1');
+        neo.turn(door, true); shot(g, [26.0, 1.9, -87.5], [31.5, 1.3, -78.5], { fov: 45, dur: 2.5, push: 0.15 }); await g.say('dead.2');
       });
-      chatter(g, 1.5, 'dead.2');
-      const door = g.prop('door');
       await use(g, 'door', 'Try the door', { text: 'Find a way out of the yard', r: 2.4, sfx: 'lock' });
-      g.control('none'); g.endLine();
+      g.control('none');
       neo.place('door'); neo.turn(door, true);
       await scene(g, async () => { shot(g, [30.2, 1.7, -76.4], neo.eye, { fov: 40 }); neo.anim('shove'); g.sfx('knock'); await talk(g, ['dead.3', 'dead.4'], {}); }, { keep: true });
       const sm = arm(npc(g, 'smith', 'smith', [24.5, Y, -84, PI / 2], { team: 'foe' }), 'deagle'); sm.turn(neo, true); sm.pose('pistol_aim');
@@ -190,4 +197,4 @@ export default {
       }, { keep: true });
     } },
   ],
-};
+});

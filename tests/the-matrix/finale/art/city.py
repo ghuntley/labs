@@ -30,32 +30,24 @@ for s in (-1, 1):
 for i in range(14): k.fdec(k.pick(['manhole', 'crack', 'stain0']), k.r(-8, 8), .005, k.r(-60, 60), k.r(1, 2.5))
 
 
-def tower(x0, z0, x1, z1, h, sides, mat='stone', fac='fac1', base=14):
-    """Detailed podium with a taller shaft above."""
-    k.cityblock(x0, z0, x1, z1, base, sides, mat)
-    k.tower(x0 + 1, z0 + 1, x1 - 1, z1 - 1, h - base, base - .2, fac)
-    k.solid(x0 + 1, base, z0 + 1, x1 - 1, h, z1 - 1, 'concrete')
-    for f in range(1, int((h - base) / 28) + 1): k.span('dstone', x0 + .6, base + f * 28 - .5, z0 + .6, x1 - .6, base + f * 28 + .5, z1 - .6)
-    for cx in (x0 + 1, x1 - 1):
-        for cz in (z0 + 1, z1 - 1): k.span('dstone', cx - .8, base, cz - .8, cx + .8, h + 1, cz + .8, skip='y')
-
-
 B0, B1 = RD + WK, E
-# south-east block is set back to leave a small plaza for the booth
-tower(B0 + 8, B0 + 8, B1, B1, 70, 'nw', 'stone', 'fac1')
-tower(-B1, B0, -B0, B1, 60, 'ne', 'dstone', 'fac3')
-tower(B0, -B1, B1, -B0, 110, 'sw', 'stone', 'fac2')
+# Podiums carry the street detail; the masses above them come from lib/city-plan.js.
+# The south-east block is set back to leave a small plaza for the booth.
+k.cityblock(B0 + 8, B0 + 8, B1, B1, 14, 'nw', 'stone')
+k.cityblock(-B1, B0, -B0, B1, 14, 'ne', 'dstone')
+k.cityblock(B0, -B1, B1, -B0, 14, 'sw', 'stone')
 # north-west: lower building whose roof carries the opening shot
 RH = 42
 k.cityblock(-B1, -B1, -B0, -B0, 14, 'se', 'brick2')
-k.tower(-B1, -B1, -B0, -B0, RH - 14, 14, 'fac4', cap=False, plant=False); k.solid(-B1, 14, -B1, -B0, RH, -B0, 'concrete')
-k.floor('gravel', -B1, -B1, -B0, -B0, RH + .02)
-for (a, b, c, d) in ((-B1, -B0 - .4, -B0, -B0), (-B0 - .4, -B1, -B0, -B0), (-B1, -B1, -B0, -B1 + .4), (-B1, -B1, -B1 + .4, -B0)): k.span('conc', a, RH, b, c, RH + 1.0, d, skip='y')
-for (x, z, s) in ((-40, -40, 5), (-30, -55, 4), (-55, -30, 6)):
+R0 = -46
+k.tower(R0, R0, -B0, -B0, RH - 14, 14, 'fac4', cap=False, plant=False); k.solid(R0, 14, R0, -B0, RH, -B0, 'concrete')
+k.floor('gravel', R0, R0, -B0, -B0, RH + .02)
+for (a, b, c, d) in ((R0, -B0 - .4, -B0, -B0), (-B0 - .4, R0, -B0, -B0), (R0, R0, -B0, R0 + .4), (R0, R0, R0 + .4, -B0)): k.span('conc', a, RH, b, c, RH + 1.0, d, skip='y')
+for (x, z, s) in ((-36, -38, 4), (-22, -40, 3), (-40, -22, 4)):
     k.box('galv', (x, RH + 1.2, z), (s, 2.4, s * .7), .05); k.sgn('ac', (x, RH + 1.2, z + s * .35), s * .6, 1.8)
     k.cyl('dgrey', (x, RH + 2.4, z), (x, RH + 2.5, z), s * .25, n=12)
-k.span('conc', -50, RH, -50, -45, RH + 3.5, -46); k.pipe('galv', [(-40, RH + .5, -40), (-40, RH + .5, -25), (-25, RH + .5, -25)], .4, 8)
-with k.at(-60, RH, -60):
+k.span('conc', -34, RH, -31, -30, RH + 3.2, -28); k.pipe('galv', [(-36, RH + .5, -38), (-36, RH + .5, -25), (-25, RH + .5, -25)], .4, 8)
+with k.at(-41, RH, -41):
     for i in range(4): a = i * PI / 2 + .78; k.cyl('iron', (math.cos(a) * 2.5, 0, math.sin(a) * 2.5), (math.cos(a) * 2.5, 5, math.sin(a) * 2.5), .12, n=5)
     k.cyl('timberc', (0, 5, 0), (0, 10, 0), 3, n=16); k.cyl('dgrey', (0, 10, 0), (0, 12, 0), 3.2, .1, n=16)
 A('roof', -22, RH, -22, PI * .75); A('roof2', -26, RH, -24, PI * .75)

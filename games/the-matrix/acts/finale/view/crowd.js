@@ -44,22 +44,31 @@ export function crowd(lanes, o = {}) {
   if (o.cast?.crowd && P.length) { try { ext = o.cast.crowd(P.length, { kind: o.kind || 'city', seed: o.seed || 21, shadow: !!o.shadow }); if (!ext.anim) { ext.dispose?.(); ext = null; } } catch (e) { console.warn(e); ext = null; } }
   const own = ext ? null : ownMesh(P, r, o), pos = [0, 0, 0];
   const api = {
-    object: ext ? ext.object : own.mesh, panic: 0, gaze: null, dispose() { ext?.dispose(); },
+    object: ext ? ext.object : own.mesh, panic: 0, gaze: null, clear: null, dispose() { ext?.dispose(); },
     update(dt, avoid) {
       for (let i = 0; i < P.length; i++) {
         const p = P[i]; let sp = p.v * (1 + api.panic * 1.8); if (api.gaze && p.x !== undefined && Math.hypot(p.x - api.gaze[0], p.z - api.gaze[2]) < 45) sp = 0;
         p.s += sp * p.dir * dt; if (p.s > p.len) { p.s = p.len; p.dir = -1; } if (p.s < 0) { p.s = 0; p.dir = 1; }
-        const x = p.L.a[0] + p.ux * p.s - p.uz * (p.off + p.push), z = p.L.a[2] + p.uz * p.s + p.ux * (p.off + p.push);
+        let x = p.L.a[0] + p.ux * p.s - p.uz * (p.off + p.push), z = p.L.a[2] + p.uz * p.s + p.ux * (p.off + p.push);
+        // step out of a cleared patch [x, z, r]
+        const K = api.clear; let cx = 0, cz = 0;
+        if (K) { const dx = x - K[0], dz = z - K[1], d = Math.hypot(dx, dz) || 0.01; if (d < K[2]) { cx = dx / d * (K[2] - d); cz = dz / d * (K[2] - d); } }
+        const e = dt ? Math.min(1, dt * 6) : 1; p.cx = (p.cx || 0) + (cx - (p.cx || 0)) * e; p.cz = (p.cz || 0) + (cz - (p.cz || 0)) * e; x += p.cx; z += p.cz;
         let want = 0;
         if (avoid) for (const a of avoid) {
           const dx = x - a[0], dz = z - a[2], d = Math.hypot(dx, dz);
           if (d < 2.2) { const side = -dx * p.uz + dz * p.ux; want += (side >= 0 ? 1 : -1) * (2.2 - d) * 0.9; }
         }
-        if (want) p.push = Math.max(-1.6, Math.min(1.6, p.push + want * Math.min(1, dt * 4))); else p.push *= 1 - Math.min(1, dt * 0.8);
+        if (want) p.push = Math.max(-1.4, Math.min(1.4, p.push + want * Math.min(1, dt * 3))); else p.push *= 1 - Math.min(1, dt * 0.8);
         p.ph += sp * dt * 4.6;
         p.x = x; p.z = z; const gazing = api.gaze && !sp && Math.hypot(x - api.gaze[0], z - api.gaze[2]) < 45;
         if (p.v || gazing) { const t = gazing ? Math.atan2(api.gaze[0] - x, api.gaze[2] - z) : Math.atan2(p.ux * p.dir, p.uz * p.dir); let d = (t - p.yaw) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; p.yaw = dt ? p.yaw + d * Math.min(1, dt * 5) : t; }
-        if (ext) { pos[0] = x; pos[1] = p.L.a[1]; pos[2] = z; ext.set(i, pos, p.yaw); } else own.put(i, p, x, z, sp);
+        if (ext) {
+          // drive the gait from walking speed alone, so sidestepping never reads as a sprint
+          const clip = !sp ? 'idle' : sp > 3 ? 'run' : 'walk'; if (clip !== p.clip) { p.clip = clip; ext.anim(i, clip); }
+          p.cyc = ((p.cyc ?? p.ph / 6.2832) + (sp ? (sp * dt) / ((sp > 3 ? 2.6 : 1.45) * p.h) : dt * 0.25)) % 1;
+          pos[0] = x; pos[1] = p.L.a[1]; pos[2] = z; ext.set(i, pos, p.yaw, p.cyc * 6.2832);
+        } else own.put(i, p, x, z, sp);
       }
       if (ext) ext.update(dt); else own.flush();
     },

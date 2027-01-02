@@ -85,6 +85,8 @@ export async function run(g, pts, o = {}) {
   let s = R.project(p.pos, 0, 0, R.len), fov0 = g.cam.baseFov, idle = 0;
   g.objective(o.text || 'Run!', mark, { hint: o.hint || 'Keep moving. Follow the marker.' });
   const end = R.P[R.P.length - 1], r = o.r ?? 2.5;
+  // least time left on this leg, for lines that need room
+  g.fin.room = () => Math.max(0, R.len - s - r) / T.chaseTopMps;
   const res = await g.task((dt, rdt, t) => {
     s = Math.max(s - 2 * dt, R.project(p.pos, s));
     mark.pos = R.at(Math.min(R.len, s + T.chaseLeadM));
@@ -121,7 +123,7 @@ export async function run(g, pts, o = {}) {
       if (t.chk === undefined || i !== t.ci || l < t.best - 0.5) { t.chk = t.t; t.ci = i; t.best = l; }
       else if (t.t - t.chk > 3) { (g.finStuck ||= []).push(`${g.setId} ${p.pos.map(v => v.toFixed(1))}`); if (!g.quick) g.warn(`cannot walk to ${w.map(v => v.toFixed(1)).join(',')} in ${g.setId}`); p.place(w); t.chk = undefined; }
     },
-    init: t => { t.end = () => { g.objective(''); g.meter(null); g.cam.baseFov = fov0; }; } });
+    init: t => { t.end = () => { if (g.fin) g.fin.room = null; g.objective(''); g.meter(null); g.cam.baseFov = fov0; }; } });
   return res;
 }
 

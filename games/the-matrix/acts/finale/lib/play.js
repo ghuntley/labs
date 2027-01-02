@@ -154,13 +154,14 @@ export function survey(g, a, o) {
   const marks = o.marks; let yaw = a.yaw, pitch = 0;
   g.cam.drive((c, dt, rdt) => {
     const e = a.eye, f = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
-    const back = o.dist ?? 2.6; c.pos = [e[0] - f[0] * back - Math.cos(yaw) * 0.6, e[1] - f[1] * back + 0.2, e[2] - f[2] * back + Math.sin(yaw) * 0.6];
-    c.look = [c.pos[0] + f[0] * 10, c.pos[1] + f[1] * 10, c.pos[2] + f[2] * 10]; c.fov = 55; c.roll = 0;
+    const back = o.dist ?? 2.6; c.pos = [e[0] - f[0] * back - Math.cos(yaw) * 0.85, Math.max(a.pos[1] + 0.5, e[1] - f[1] * back + 0.05), e[2] - f[2] * back + Math.sin(yaw) * 0.85];
+    c.look = [c.pos[0] + f[0] * 10, c.pos[1] + f[1] * 10 - 0.9, c.pos[2] + f[2] * 10]; c.fov = 55; c.roll = 0;
   }, { blend: 0.6 });
   const rel = m => { let d = (Math.atan2(m.at[0] - a.pos[0], m.at[2] - a.pos[2]) - yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
   return act(g, { kind: 'survey', touch: ['attack'], state: { seen: 0, dwell: 0 },
     update(s, dt, g, inp) {
       yaw -= inp.lookX + inp.mx * 1.8 * dt; pitch = clamp(pitch - inp.lookY + inp.my * 1.0 * dt, -0.3, 0.9);
+      a.turn(yaw);
       let cur = null;
       for (const m of marks) if (!m.seen && Math.abs(rel(m)) < 0.3) cur = m;
       if (cur !== s.cur) { s.cur = cur; s.dwell = 0; }

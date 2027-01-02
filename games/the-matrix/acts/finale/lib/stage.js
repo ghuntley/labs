@@ -6,7 +6,9 @@ export { T, clamp, lerp, damp, dist, dist2, mix3, add, sub, norm, madd, local, y
 // ------------------------------------------------------------------ state and time
 // Per-beat presentation state read by the set views.
 export function begin(g, o = {}) {
+  if (g.fin?.chat) close(g, g.fin.chat);
   g.fin = { gen: g.gen, rounds: [], rings: [], bursts: [], ...o };
+  guardLines(g);
   for (const c of g.world.cols) if (c.src) c.off = !!c.src.off;
   g.carry.finale ||= {};
   return g.fin;
@@ -78,13 +80,17 @@ export const follow = (g, o = {}) => g.cam.follow({ ...(g.cam.followOpts || {}),
 export const lineDur = (g, id) => g.lineDur(g.lineDef(id));
 
 // Cutscene wrapper. `keep` leaves the camera where the scene put it.
+// Chatter already under way may run on over the opening; the scene's own lines wait for it.
 export async function scene(g, fn, o = {}) {
-  await g.scene(fn, { keepCamera: !!o.keep, blend: o.blend ?? T.cutBlendSec });
+  let skipped = false;
+  await g.scene(async () => { await fn(); skipped = g.skipping; }, { keepCamera: !!o.keep, blend: o.blend ?? T.cutBlendSec });
+  if (skipped) quiet(g);
   if (o.keep) g.grade({ letterbox: 1 });
 }
 // Speak lines with hand-picked coverage. cover: {actorId: (a, dur, i) => void} or per line id.
 export async function talk(g, ids, cover = {}, o = {}) {
   if (typeof ids === 'string') ids = Object.keys(g.lines).filter(k => k.startsWith(ids + '.'));
+  if (chatting(g)) await heard(g);
   let i = 0;
   for (const id of ids) {
     if (typeof id === 'function') { await id(); continue; }
@@ -97,24 +103,77 @@ export async function talk(g, ids, cover = {}, o = {}) {
   }
   if (o.pair && !o.keepLook) for (const a of o.pair) a.look(null);
 }
-// Lines spoken over gameplay without blocking. Calls queue; `now` drops whatever is waiting.
-export function chatter(g, ...ids) {
-  const F = g.fin; let now = false; if (ids[0] === '!') { now = true; ids.shift(); }
-  const Q = F.chat ||= { list: [], busy: false, done: Promise.resolve() };
-  if (now) { Q.list.length = 0; g.endLine(); }
-  Q.list.push(...ids.flat());
-  if (!Q.busy) {
-    Q.busy = true;
-    Q.done = (async () => {
-      while (Q.list.length && g.fin === F) { const id = Q.list.shift(); if (typeof id === 'number') await hold(g, id); else if (typeof id === 'function') id(); else await g.say(id, { gap: g.quick ? 0 : 0.15 }); }
-      Q.busy = false;
-    })();
-  }
+// ------------------------------------------------------------------ chatter
+// Lines spoken over gameplay without blocking. A channel belongs to one context: the stretch of play
+// between `chatter` and the `heard` or `quiet` that closes it. Closing drops the queue and any delay.
+const alive = (g, Q) => !Q.closed && g.fin === Q.F && g.gen === Q.gen;
+function channel(g) {
+  const F = g.fin;
+  if (!F.chat || !alive(g, F.chat)) F.chat = { F, gen: g.gen, list: [], busy: false, done: Promise.resolve(), closed: false, hurry: false, line: null };
+  return F.chat;
+}
+function close(g, Q) { Q.closed = true; Q.list.length = 0; Q.busy = false; if (Q.F.chat === Q) Q.F.chat = null; }
+export const chatting = g => !!(g.fin?.chat?.busy && alive(g, g.fin.chat));
+// Seconds of chatter still to come.
+export function chatterLeft(g) {
+  const Q = g.fin?.chat; if (!chatting(g)) return 0;
+  let s = Q.line && g.line === Q.line ? Math.max(0, Q.line.dur - Q.line.t) : 0;
+  for (const id of Q.list) s += typeof id === 'number' ? id : typeof id === 'string' ? lineDur(g, id) + T.chatterGapSec : 0;
+  return s;
+}
+function pump(g, Q) {
+  if (Q.busy) return Q.done;
+  Q.busy = true;
+  Q.done = (async () => {
+    while (Q.list.length && alive(g, Q)) {
+      const id = Q.list.shift();
+      if (typeof id === 'number') { const d = q(g, id); await g.task((dt, rdt, t) => !alive(g, Q) || Q.hurry || g.skipping || t.t >= d, { kind: 'wait' }); }
+      else if (typeof id === 'function') id();
+      else {
+        if (g.line) await g.until(() => !g.line || !alive(g, Q));
+        if (!alive(g, Q)) break;
+        const p = g.say(id, { gap: g.quick ? 0 : T.chatterGapSec, chat: true }); Q.line = g.line; await p; Q.line = null;
+      }
+    }
+    Q.busy = false;
+  })();
   return Q.done;
 }
-export const bark = (g, ...ids) => chatter(g, '!', ...ids);
+// Queue lines. Numbers are pauses in seconds.
+export function chatter(g, ...ids) { const Q = channel(g); Q.list.push(...ids.flat()); return pump(g, Q); }
+// Optional colour: queued only if it can finish within `room` seconds.
+export function aside(g, id, room = Infinity) {
+  if (!g.quick && chatterLeft(g) + lineDur(g, id) + T.chatterGapSec > room) return false;
+  chatter(g, id); return true;
+}
+// Let everything queued finish, skipping pauses, then close the channel.
+export async function heard(g) {
+  const Q = g.fin?.chat; if (!Q || !alive(g, Q)) return;
+  Q.hurry = true;
+  while (Q.busy && alive(g, Q)) await Q.done;
+  close(g, Q);
+}
+// Close the channel at once.
+export function quiet(g) {
+  const Q = g.fin?.chat; if (Q) close(g, Q);
+  if (g.line) g.endLine();
+}
+// Every beat lets its chatter finish before it ends.
+export const chapter = def => ({ ...def, beats: def.beats.map(b => ({ ...b, async run(g) { await b.run(g); if (chatting(g)) await heard(g); else quiet(g); } })) });
+// A scripted line never talks over chatter: it waits its turn.
+function guardLines(g) {
+  if (g.finGuard) return; g.finGuard = true;
+  const say = g.say;
+  g.say = function (id, o) {
+    if (o?.chat || !chatting(g) || g.skipping) return say.call(g, id, o);
+    if (o?.wait === false) { chatter(g, id); return g.promise(r => r(true)); }
+    return heard(g).then(() => say.call(g, id, o));
+  };
+}
+
 // Offer spoken replies. Returns the chosen index.
 export async function reply(g, ids, o = {}) {
+  if (chatting(g)) await heard(g);
   const cine = g.cine; if (cine) g.cutscene(false);
   g.grade({ letterbox: 1 });
   const prev = g.ctrl; g.control('none');
@@ -225,6 +284,7 @@ export async function duel(g, foe, o = {}) {
       if (g.ui.boss) { bar.hp = o.meter === false ? 1 - 0.15 * Math.min(1, lost / take) : 1 - clamp(Math.min(lost / take, min ? enc.t / min : 1), 0, 1); g.ui.boss.actor = bar; }
       else if (o.meter !== false) g.meter(o.meter || 'Pressure', clamp(Math.min(lost / take, min ? enc.t / min : 1), 0, 1));
       if (g.quick) return enc.t > 1.5;
+      if (o.linger?.() && enc.t < max + 6) return false;
       if (o.lose && p.hp <= p.maxHp * o.lose && enc.t > min) { res = 'lost'; return true; }
       if (lost >= take && enc.t > min) { res = 'won'; return true; }
       return enc.t > max || !!o.until?.(enc);
@@ -239,7 +299,7 @@ export async function duel(g, foe, o = {}) {
   await g.fight(spec); off();
   if (g.combat.hud) g.combat.hud.boss = null;   // the cue layer reads it once more before combat rebuilds it
   g.meter(null); p.hpFloor = 0; g.slowmo(1); g.control('none');
-  for (const a of [p, foe]) { a.stopAnim(); a.stop(); a.ragdoll = null; a.timeScale = 1; a.alive = true; if (a.mode !== 'ground') a.mode = 'ground'; const gr = g.world.ground(a.pos[0], a.pos[1] + 1, a.pos[2]); if (gr) a.pos[1] = gr.y; }
+  for (const a of [p, foe]) { a.effect('flash', 0); a.effect('ghost', 0); if (a.f) { a.f.flash = 0; a.f.ghostT = 0; } a.stopAnim(); a.stop(); a.ragdoll = null; a.timeScale = 1; a.alive = true; if (a.mode !== 'ground') a.mode = 'ground'; const gr = g.world.ground(a.pos[0], a.pos[1] + 1, a.pos[2]); if (gr) a.pos[1] = gr.y; }
   foe.ctrl = null; foe.hpFloor = 0;
   return res;
 }
@@ -248,7 +308,8 @@ export async function duel(g, foe, o = {}) {
 // Cut to another set inside a beat and start fresh presentation state there.
 export async function cut(g, set, variant = '', o = {}) {
   if (o.fade) await g.fadeOut(q(g, o.fade));
-  g.endLine(); g.ui.screen = null;
+  if (chatting(g)) await heard(g);
+  quiet(g); g.ui.screen = null;
   await g.stage(set, { variant, fadeIn: o.fade ? q(g, o.fade) : false, ...(o.stage || {}) });
   if (!o.fade) g.post.fade = 0;
   return begin(g, o.state || {});
@@ -308,10 +369,15 @@ export function lamps(g, list) {
 // Quiet the alarm wash on the wrecked deck and light Neo's chair coolly from above.
 export function hush(g) {
   shipSet(g, { alarm: 0.15, power: 0.25 });
-  for (const e of [...g.emitters.values()]) if (e.name === 'fire') e.stop();
-  g.look('real-world', { grade: { strength: 0.6, sat: 0.75, balance: [0.9, 1.0, 1.1] }, fill: { key: 0.5, rim: 0.8, color: '#d8e4f4', rimColor: '#80b8ff' } });
-  lamps(g, [{ pos: chairCam(g, 0.8, 3.4, 0.8), target: chairCam(g, -0.4, 1, -0.5), color: '#b8d4ff', intensity: 22, range: 9 },
-    { pos: chairCam(g, -1.6, 2.6, -1.8), color: '#80b0ff', intensity: 6, range: 6 },
+  for (const e of [...g.emitters.values()]) if (e.name === 'fire' || e.name === 'smoke') {
+    e.stop();
+    // withdraw it before the view prewarms a column of smoke
+    if (g.events?.some(v => v.type === 'emit' && v.id === e.id)) g.events = g.events.filter(v => !((v.type === 'emit' || v.type === 'emitStop') && v.id === e.id));
+  }
+  g.look('real-world', { grade: { strength: 0.6, sat: 0.75, balance: [0.9, 1.0, 1.1] }, fill: { key: 0.6, rim: 0.4, color: '#d8e4f4', rimColor: '#80b8ff' } });
+  lamps(g, [{ pos: chairCam(g, 0.8, 3.4, 0.8), target: chairCam(g, -0.4, 1, -0.5), color: '#b8d4ff', intensity: 14, range: 9, specular: 0.3 },
+    { pos: chairCam(g, -1.6, 2.6, -1.8), color: '#80b0ff', intensity: 4, range: 6, specular: 0.3 },
+    { pos: chairCam(g, 0.6, 1.8, 0.4), color: '#c8d8f0', intensity: 2.5, range: 4, specular: 0.2 },
     { pos: [0, 3.2, -4.6], color: '#a8c8ff', intensity: 14, range: 9 }, { pos: [3, 3, -5.5], color: '#a8c8ff', intensity: 8, range: 7 }, { pos: [3.5, 3, 4], color: '#a8c8ff', intensity: 8, range: 7 }]);
 }
 export function sparks(g, n = 3) {

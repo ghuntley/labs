@@ -41,7 +41,7 @@ function gawk(g, list, target) {
 }
 // Wait for any press, with a quiet prompt.
 function prompt(g, text, o = {}) {
-  return act(g, { kind: 'prompt', state: {},
+  return act(g, { kind: 'prompt', touch: ['interact'], state: {},
     update(s, dt, g, inp) { if ((s.t > 0.3 && pressed(inp)) || s.t > (o.max ?? 30)) { g.sfx(o.sfx || 'ui_ok'); return true; } },
     bot(s, inp) { if (s.t > 0.6) inp.tap('interact'); },
     draw(c, w, h, s, g) { c.globalAlpha = clamp(s.t - 0.3, 0, 1) * (0.65 + 0.35 * Math.sin(s.t * 3)); c.translate(0, h * 0.3); caption(c, w, h, text, `Press ${keyName(g, 'interact')}`); } });
@@ -52,7 +52,7 @@ function glimpse(g, F, list) {
   set(0.85); g.sfx('glitch', { vol: 0.4 }); g.after(1.3, () => set(0));
 }
 
-export default {
+export default S.chapter({
   id: 'flight', lines, sets: ['fin-city'], cast: ['neo:coat', ...new Set(KINDS)],
   clips: ['phone_talk', 'phone_hangup', 'glasses_on', 'look_around', 'takeoff', 'fly', 'fly_hover'], fx: ['sonic_boom', 'shockwave', 'code_burst', 'paper_burst'],
   beats: [
@@ -85,13 +85,13 @@ export default {
     } },
 
     { id: 'street', title: 'Into the crowd', film: [7719, 7759], set: 'fin-city', stage: { ambience: 'city_day' }, async run(g) {
-      const F = begin(g); g.ambience('city_day'); g.music('finale', { level: 0.45 });
+      const F = begin(g); g.ambience('city_day'); g.music('finale', { level: 0.45 }); g.look('matrix-day');
       const neo = neoAt(g, [...at(0, 0, -0.05), IN]); neo.hold('handset'); neo.pose('phone_talk');
-      const crowd = passersby(g, 12);
+      const crowd = passersby(g, 10);
       await scene(g, async () => {
         // pull back out of the receiver
         const ear = neo.at(0.12, neo.height * 0.92, 0.02), E = show(g, earpiece, { k: 0 });
-        shot(g, neo.at(0.42, neo.height * 0.92, 0.12), ear, { fov: 40, dur: 5, to: { pos: neo.at(1.25, 1.6, 0.35), look: neo.at(0, 1.55, 0.1) }, ease: easeOut, aperture: 0.6 });
+        shot(g, neo.at(0.42, neo.height * 0.92, 0.12), ear, { fov: 40, dur: 5, to: { pos: neo.at(1.4, 1.62, 0.05), look: neo.at(0, 1.55, 0.05) }, ease: easeOut, aperture: 0.6 });
         await g.tween(q(g, 2.2), u => { E.k = u; }, u => u); g.screen(null);
         await hold(g, 1.6);
         const done = neo.anim('phone_hangup'); neo.pose(null);
@@ -105,7 +105,7 @@ export default {
       }, { keep: true });
       neo.place(SPOT);
       const see = () => glimpse(g, F, crowd);
-      await survey(g, neo, { text: 'Take in the city', need: 3, dist: 2.4, marks: [
+      await survey(g, neo, { text: 'Take in the city', need: 3, dist: 3.2, marks: [
         { at: [-40, 30, 40], label: 'The towers', text: 'Every window, every floor: lines of falling green.', fn: see },
         { at: [40, 60, -40], label: 'The skyline', text: 'They built it tall so no one would look past it.', fn: see },
         { at: [0, 2, 40], label: 'The traffic', text: 'Thousands of lives, each one on its own loop.', fn: see },
@@ -122,8 +122,8 @@ export default {
         neo.hold('glasses'); const done = neo.anim('glasses_on');
         await hold(g, evAt(g, 'glasses_on', 'on', 0.6)); neo.hold(null); neo.glasses = true; g.sfx('cloth');
         await g.race(done, hold(g, 1.2));
-        neo.emote('smirk', 0.5); neo.look(neo.at(0, 3.2, 5));
-        shot(g, neo.at(0.1, 1.45, 1.3), neo.at(0, 1.68, 0), { fov: 36, dur: 2.5, to: { pos: neo.at(0.1, 1.4, 1.1), look: neo.at(0, 1.74, 0) } });
+        neo.emote('smirk', 0.5); neo.look(neo.at(0, 2.05, 5));
+        shot(g, neo.at(0.1, 1.66, 1.25), neo.at(0, 1.66, 0), { fov: 36, dur: 2.5, to: { pos: neo.at(0.1, 1.62, 1.05), look: neo.at(0, 1.7, 0) } });
         g.intensity(0.8); await hold(g, 1.8);
       }, { keep: true });
       await holdOn(g, { text: 'Take to the sky', action: 'jump', sec: 1.1, sfx: 'riser', step: v => { g.grade({ aberration: v * 0.5 }); g.cam.fov = 36 + v * 14; } });
@@ -131,13 +131,15 @@ export default {
     } },
 
     { id: 'sky', title: 'Anything is possible', film: [7759, 7766], set: 'fin-city', stage: { ambience: 'city_day' }, async run(g) {
-      const F = begin(g); g.ambience('city_day'); g.music('finale', { level: 1 });
+      const F = begin(g); g.ambience('city_day'); g.music('finale', { level: 1 }); g.look('matrix-day');
       const neo = neoAt(g, SPOT, { glasses: true }), course = g.setDef.course;
-      const crowd = passersby(g, 8);
-      crowd.forEach((a, i) => { const an = i / 8 * PI * 2 + 0.3, r = 3.2 + (i % 3) * 0.8; a.data.stopped = true; a.stop(); a.place([SPOT[0] + Math.sin(an) * r, Y, SPOT[2] + Math.cos(an) * r]); a.turn(neo, true); });
+      const crowd = passersby(g, 10);
+      // a horseshoe of onlookers, open on the side the camera stands
+      crowd.forEach((a, i) => { const an = OUT + 1.1 + (i / 9) * (PI * 2 - 2.2), r = 2.6 + (i % 3) * 0.8; a.data.stopped = true; a.stop(); a.place([SPOT[0] + Math.sin(an) * r, Y, SPOT[2] + Math.cos(an) * r]); a.turn(neo, true); });
       await scene(g, async () => {
-        shot(g, neo.at(1.0, 0.6, 3.4), neo.at(0, 2.0, 0), { fov: 58, aperture: 0 });
+        shot(g, neo.at(0.8, 0.9, 4.2), neo.at(0, 1.7, 0), { fov: 58, aperture: 0 });
         neo.anim('takeoff'); await hold(g, evAt(g, 'takeoff', 'launch', 0.4));
+        shot(g, neo.at(0.8, 0.9, 4.2), neo.at(0, 1.7, 0), { fov: 58, aperture: 0, dur: 1.0, to: { look: neo.at(0, 9, 0), fov: 66 }, ease: t => t * t });
         const base = [...neo.pos]; airborne(g, neo); F.gawk = base;
         g.sfx('takeoff'); g.sfx('boom_low'); g.shake(0.6);
         g.fx('shockwave', { pos: base, radius: 7, kind: 'ground', dust: false }); g.fx('land_dust', { pos: base, scale: 1.2 }); g.fx('paper_burst', { pos: add(base, [0, 0.5, 0]), count: 16, dir: [0, 1, 0] });
@@ -146,34 +148,34 @@ export default {
         await glide(g, neo, add(base, [0, 40, 0]), q(g, 1.0), { ease: t => t * t, speed: 60 });
         g.fx('sonic_boom', { pos: neo.chest, dir: [0, 1, 0] });
         // the crowd stares after him
-        shot(g, add(base, [-0.6, 3.4, -0.6]), add(base, [1.6, 1.2, 1.6]), { fov: 60, dur: 2.4, to: { pos: add(base, [-1.2, 5.5, -1.2]) }, aperture: 0 });
+        shot(g, add(base, [-0.4, 3.0, -0.4]), add(base, [2.0, 1.5, 2.0]), { fov: 62, dur: 2.4, to: { pos: add(base, [-1.0, 4.6, -1.0]) }, aperture: 0 });
         glide(g, neo, [8, 90, 12], q(g, 2.4)); await hold(g, 2.4);
         // straight down on the city as he climbs toward the lens
-        g.ambience('wind_high');
+        g.ambience('wind_high'); g.look('matrix-day', g.setDef.aloft);
         neo.place([0, 30, 10], 0);
         shot(g, [0, 190, 9.5], [0, 0, 10], { fov: 50, aperture: 0, dur: 3.2, to: { pos: [0, 200, 9.5] }, linear: true });
         await glide(g, neo, [0, 194, 10], q(g, 3.2), { ease: t => t * t, speed: 60 });
         g.sfx('whoosh_cine'); g.shake(0.3);
         neo.place([0, 70, -10], 0); neo.vel = [0, 0, 40];
       }, { keep: true });
-      g.ambience('wind_high'); for (const a of crowd) a.remove(); F.gawk = null;
+      g.ambience('wind_high'); g.look('matrix-day', g.setDef.aloft); for (const a of crowd) a.remove(); F.gawk = null;
       chatter(g, 0.8, 'sky.4');
       const say = { 2: 'sky.1', 6: 'sky.2', 10: 'sky.3' };
-      const res = await fly(g, neo, { course, text: 'Show them what is possible', onRing: i => { if (say[i]) chatter(g, say[i]); }, linger: () => !!g.fin.chat?.busy });
+      const res = await fly(g, neo, { course, text: 'Show them what is possible', onRing: i => { if (say[i]) chatter(g, say[i]); }, linger: () => S.chatting(g) });
       carry(g).cleanRings = res.perfect;
-      g.control('none');
+      g.control('none'); await S.heard(g);
       const more = await g.choose([{ text: 'Climb out over the city', value: 0 }, { text: 'Keep flying', value: 1 }], { prompt: 'The sky is open', limit: 12, timeout: 0 });
       if (more) await fly(g, neo, { course: [] });
       await scene(g, async () => {
-        g.endLine();
-        const p = [neo.pos[0], Math.max(neo.pos[1], 300), neo.pos[2]]; neo.place(p, 0);
-        shot(g, add(p, [0, 160, -0.5]), add(p, [0, -300, 0]), { fov: 50, aperture: 0 });
+        S.quiet(g);
+        const p = [neo.pos[0], Math.max(neo.pos[1], 240), neo.pos[2]]; neo.place(p, 0);
+        shot(g, add(p, [0, 130, -0.5]), add(p, [0, -300, 0]), { fov: 55, aperture: 0 });
         g.sfx('takeoff'); g.sfx('riser');
-        await glide(g, neo, add(p, [0, 150, 0]), q(g, 3.5), { ease: t => t * t, speed: 60 });
+        await glide(g, neo, add(p, [0, 122, 0]), q(g, 3.5), { ease: t => t * t, speed: 60 });
         S.black(g); g.sfx('boom_low'); await hold(g, 0.5);
         show(g, title, { text: 'THE MATRIX', sub: 'Anything is possible', bg: '#000' });
         await hold(g, 5);
       }, { keep: true });
     } },
   ],
-};
+});

@@ -34,7 +34,8 @@ export function fly(g, a, o) {
   const cam = (c, dt, rdt) => {
     const s = S, k = rdt ? 1 : 0;
     s.camYaw = k ? s.camYaw + wrap(s.yaw - s.camYaw) * (1 - Math.exp(-T.flyCamK * rdt)) : s.yaw;
-    s.camPitch = k ? damp(s.camPitch, s.pitch * 0.8, T.flyCamK * 0.7, rdt) : s.pitch;
+    const tilt = s.pitch * 0.8 - T.flyCamTiltRad * clamp((a.pos[1] - 40) / 80, 0, 1);
+    s.camPitch = k ? damp(s.camPitch, tilt, T.flyCamK * 0.7, rdt) : tilt;
     const f = heading(s.camYaw, s.camPitch), mid = [a.pos[0], a.pos[1] + 1, a.pos[2]], d = T.flyCamDistM + s.boost * 1.8;
     let pos = madd(mid, f, -d); pos[1] += T.flyCamUpM;
     const back = sub(pos, mid), l = Math.hypot(...back), hit = g.world.raycast(mid, norm(back), l + 0.5, 'cam');

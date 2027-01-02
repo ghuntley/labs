@@ -1,7 +1,7 @@
 import lines from './lines/the-one.js';
 import * as S from './lib/stage.js';
 import { struggle, holdOn, parry, seek, heartbeat } from './lib/play.js';
-import { show, ecg, lids } from './lib/screens.js';
+import { show, ecg } from './lib/screens.js';
 import { squid, flock, swarm, kill } from './lib/swarm.js';
 const { begin, hold, q, hero, npc, seat, stand, face, arm, go, shot, on, scene, talk, reply, qte, impact, fire, blow, hurl, jackOut, duel, cut, deck, deckShot, deckCover, chairCam, shipSet, sparks, zap, add, sub, mix3, norm, madd, dist, anc, use, rise, carry, muzzle, reveal, kissOver, evAt } = S;
 
@@ -45,7 +45,7 @@ function barrage(g, shooters, neo) {
 }
 function codeVision(g, F, v, now) { F.code = v; g.grade({ code: v }, now); for (const a of g.actors.values()) if (a !== g.player) a.effect('code', v); }
 
-export default {
+export default S.chapter({
   id: 'the-one', lines, sets: ['hotel', 'neb-core', 'sewer'], cast: ['neo:black', 'smith', 'brown', 'jones', 'neo:ship', 'trinity:ship', 'morpheus:ship', 'tank'],
   clips: ['stop_bullets', 'inspect_bullet', 'guard_one', 'absorb_dive', 'burst_out', 'rise', 'kiss'], fx: ['blood', 'shatter_body', 'light_burst', 'code_burst', 'emp', 'brass_rain'],
   beats: [
@@ -114,7 +114,7 @@ export default {
         deckShot.wide(g, 4); zap(g, [1.5, 3, -5.5]); zap(g, [-2, 2.5, -5]); g.shake(0.4);
         const L = g.emit('laser', { pos: [-3, 5.8, -3], to: [-3.5, 0, -3.5], kind: 'cut' }); await hold(g, 2.0); L.stop();
         deckShot.two(g, neo, tr, 6); await hold(g, 1.0);
-        await talk(g, ['love.1', 'love.2'], { 'love.1': (a, d) => shot(g, chairCam(g, 0.2, 1.35, -1.6), mix3(neo.eye, tr.eye, 0.7), { fov: 40, dur: d, push: 0.1 }), '*': close }, { gap: 0.6 });
+        await talk(g, ['love.1', 'love.2'], { 'love.1': (a, d) => shot(g, chairCam(g, 0.5, 1.6, -1.7), mix3(neo.eye, tr.eye, 0.75), { fov: 40, dur: d, push: 0.1 }), '*': close }, { gap: 0.6 });
         still(2); await hold(g, 1.2);
         await talk(g, ['love.3'], { '*': (a, d) => deckShot.two(g, neo, tr, d) }, { gap: 0.6 });
       }, { keep: true });
@@ -139,9 +139,8 @@ export default {
       hall(g); g.music('rebirth', { level: 0.6 });
       let neo = corpse(g), A = trio(g, 9); A.forEach(a => { a.turn(0, true); a.pose(null); });
       await scene(g, async () => {
-        bodyCam(g, neo, 3); await hold(g, 0.8); neo.emote('focus'); g.sfx('breath'); await hold(g, 1.0);
-        const L = show(g, lids, { open: 0 }); shot(g, add(neo.eye, [0, 0.1, 0]), add(neo.eye, [0.3, 2, 0.6]), { fov: 60 });
-        await g.tween(q(g, 1.5), u => { L.open = u; }); g.screen(null);
+        shot(g, add(neo.eye, [0.55, 0.5, 0.45]), neo.eye, { fov: 36, dur: 4, push: 0.25 });
+        await hold(g, 1.2); neo.emote('focus'); g.sfx('breath'); g.intensity(0.8); await hold(g, 2.2);
       }, { keep: true });
       await cut(g, 'neb-core', 'wrecked', { stage: { look: 'real-world' } }); S.hush(g);
       let C = deck(g);
@@ -190,7 +189,7 @@ export default {
         await hold(g, 1.4); off(); B.off();
       }, { keep: true });
       await cut(g, 'neb-core', 'wrecked', { stage: { look: 'real-world' } }); S.hush(g);
-      C = deck(g); shipSet(g, { code: true }); for (const e of g.emitters.values()) if (e.name === 'fire') e.stop();
+      C = deck(g, { morpheus: [-2.6, 0, -4.2, 2.3] }); shipSet(g, { code: true });
       await scene(g, async () => { C.morpheus.turn(C.tank, true); await talk(g, ['how.1', 'how.2'], deckCover(g)); }, { keep: true });
     } },
 
@@ -343,4 +342,4 @@ export default {
       }, { keep: true });
     } },
   ],
-};
+});

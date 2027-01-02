@@ -91,11 +91,17 @@ export function transmission(c, w, h, s, g) {
     c.stroke(); c.globalAlpha = 1; return;
   }
   if (s.phase === 'trace') {
+    rain(c, w, h, t, 0.12, Math.max(16, h / 30));
+    // the caller's voice on the line
+    const talk = g.line ? 1 : 0.12; glow(c, '#3fe08a', 6); c.lineWidth = 2; c.globalAlpha = 0.75; c.beginPath();
+    for (let i = 0; i <= 240; i++) { const v = i / 240, e = Math.sin(v * Math.PI) * talk * (0.5 + 0.5 * Math.sin(v * 11 - u * 7)); c.lineTo(w * (0.1 + v * 0.8), h * 0.7 + (Math.sin(v * 90 + u * 40) * 0.6 + Math.sin(v * 37 - u * 23) * 0.4) * h * 0.07 * e); }
+    c.stroke(); c.globalAlpha = 1;
     glow(c, '#3fe08a'); mono(c, px, 'bold'); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-    const L = ['Call trans opt: received. 2-19-98 13:24:18 REC:Log>', '', 'Trace program: running', '', 'Carrier anomalous // origin unresolved', 'Routing through exchange 0413 ...', 'Routing through exchange 2290 ...'];
-    let n = Math.floor(u * 22), cx = w * 0.06, cy = h * 0.12;
+    const L = ['Call trans opt: received. 2-19-98 13:24:18 REC:Log>', 'Trace program: running', 'Carrier anomalous // origin unresolved', 'Routing through exchange 0413 ...', 'Routing through exchange 2290 ...', 'Handshake refused. Signal strength rising'];
+    const top = h * 0.2, lh = Math.min(px * 1.6, h * 0.065);
+    let n = Math.floor(u * 60) + 20, cx = w * 0.06, cy = top;
     L.forEach((l, i) => {
-      const y = h * 0.12 + i * px * 1.7, str = l.slice(0, Math.max(0, n)); c.fillText(str, w * 0.06, y, w * 0.88);
+      const y = top + i * lh, str = l.slice(0, Math.max(0, n)); c.fillText(str, w * 0.06, y, w * 0.88);
       if (n >= 0) { cx = w * 0.06 + Math.min(w * 0.88, c.measureText(str).width); cy = y; } n -= l.length + 12;
     });
     if (Math.floor(u * 2.5) % 2) c.fillRect(cx + 4, cy - px * 0.8, px * 0.65, px);
@@ -142,12 +148,6 @@ export function title(c, w, h, s, g) {
   c.font = `300 ${Math.round(Math.min(h / 9, w / 12))}px "Courier New", ui-monospace, monospace`; if ('letterSpacing' in c) c.letterSpacing = `${Math.round(h / 40)}px`;
   c.fillText(s.text, w / 2, h / 2);
   if (s.sub) { if ('letterSpacing' in c) c.letterSpacing = '2px'; mono(c, h / 34); c.globalAlpha *= Math.max(0, Math.min(1, (t - 1.5) / 1.5)); c.fillText(s.sub, w / 2, h / 2 + h / 9); }
-}
-
-// Eyelids. s.open 0..1
-export function lids(c, w, h, s) {
-  const k = (1 - (s.open ?? 1)) * h * 0.55; if (k <= 1) return;
-  for (const d of [0, 1]) { const g = c.createLinearGradient(0, d ? h : 0, 0, d ? h - k - h * 0.15 : k + h * 0.15); g.addColorStop(0, '#000'); g.addColorStop(k / (k + h * 0.15), '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, d ? h - k - h * 0.15 : 0, w, k + h * 0.15); }
 }
 
 export const show = (g, paint, o = {}) => g.screen({ kind: 'fin', paint, ...o });

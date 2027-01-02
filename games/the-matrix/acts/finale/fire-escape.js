@@ -4,53 +4,53 @@ import { pursuer, run } from './lib/chase.js';
 import { steady, seek, turret } from './lib/play.js';
 import { squid, flock, swarm, kill, hullSpots } from './lib/swarm.js';
 import { show, alert } from './lib/screens.js';
-const { begin, hold, q, hero, runner, npc, seat, stand, face, arm, go, shot, on, scene, talk, chatter, bark, qte, fire, volley, morph, cut, deck, deckShot, deckCover, shipSet, sparks, zap, sfx, add, mix3, dist2, follow, anc, reach, use } = S;
+const { begin, hold, q, hero, runner, npc, seat, stand, face, arm, go, shot, on, scene, talk, chatter, heard, qte, fire, volley, morph, cut, deck, deckShot, deckCover, shipSet, sparks, zap, sfx, add, mix3, dist2, follow, anc, reach, use } = S;
 
 const PI = Math.PI, TEN = 'fin-tenement';
+const INDOOR = { speed: S.T.indoorSpeedMul };
 const neoRun = (g, at, o) => { const a = runner(g, at, o); a.hold('cellphone', 'handL'); a.effect('blood', 0.3); return a; };
 const agent = (g, id, cast, at) => arm(npc(g, id, cast, at, { team: 'foe' }), 'deagle');
 
-export default {
+export default S.chapter({
   id: 'fire-escape', lines, sets: [TEN, 'neb-core', 'sewer', 'hotel'], cast: ['neo:black', 'smith', 'brown', 'jones', 'civilianf:old', 'morpheus:ship', 'trinity:ship', 'tank', 'neo:ship'],
   clips: ['kick_door', 'land_hard', 'duck', 'hit_shot'], fx: ['agent_morph', 'electric', 'sparks', 'blood', 'shell'],
   beats: [
     { id: 'stairs', title: 'Up the stairs', film: [7216, 7228], set: TEN, async run(g) {
       begin(g); g.music('chase', { level: 0.9 });
-      const R = g.setDef.route, neo = neoRun(g, [-1.15, 0, 7.2, PI]);
+      const R = g.setDef.route, neo = neoRun(g, [-1.15, 0, 7.2, PI], INDOOR);
       const sm = agent(g, 'smith', 'smith', [0.8, 0, 8.5, PI]);
       await scene(g, async () => {
         neo.run(R.slice(2, 4), { direct: true, speed: 5 });
-        shot(g, [-0.6, 4.2, 0.2], [-1.1, 1.2, 6], { fov: 60, roll: -0.2, track: neo }); g.sfx('door_kick'); await hold(g, 1.3);
+        shot(g, [-0.6, 4.2, 0.2], [-1.1, 1.2, 6], { fov: 60, roll: -0.2, track: neo }); g.sfx('door_kick'); chatter(g, 'stairs.1'); await hold(g, 1.3);
       });
       neo.stop();
       // pick up the route at the next waypoint ahead, wherever the opening run left Neo
       let i0 = 2; while (i0 < 8 && (R[i0][1] < neo.pos[1] - 0.2 || (Math.abs(R[i0][1] - neo.pos[1]) < 0.3 && (dist2(R[i0], neo.pos) < 0.8 || (Math.abs(R[i0 + 1][1] - neo.pos[1]) < 0.3 && Math.sign(R[i0 + 1][0]) === Math.sign(neo.pos[0])))))) i0++;
       const ch = pursuer(g, sm, { via: R.slice(1, i0), grace: 2.5 });
-      chatter(g, 'stairs.1');
-      await run(g, [[...neo.pos], ...R.slice(i0, 11)], { text: 'Get to the top floor', chasers: [ch], events: { [Math.max(1, 9 - i0)]: () => bark(g, 'stairs.2') } });
+      S.aside(g, 'stairs.2', 7);
+      await run(g, [[...neo.pos], ...R.slice(i0, 10)], { text: 'Get to the top floor', chasers: [ch], });
       ch.end();
     } },
 
     { id: 'otherleft', title: 'Your other left', film: [7228, 7242], set: TEN, async run(g) {
       begin(g); g.music('chase', { level: 1 });
-      const R = g.setDef.route, Y = R[9][1], neo = neoRun(g, [8, Y, 7.6, PI / 2]);
-      const sm = agent(g, 'smith', 'smith', [1.2, Y, 7.6, PI / 2]);
+      const R = g.setDef.route, Y = R[9][1], neo = neoRun(g, [3.5, Y, 7.6, PI / 2], INDOOR);
+      const sm = agent(g, 'smith', 'smith', [0.5, Y, 6.5, PI / 2]);
       const ch = pursuer(g, sm, { grace: 1.5 });
       const gran = seat(npc(g, 'granny', 'civilianf:old', 'granny', { name: 'Old woman', seed: 404, solid: false }), 'granny', 'sit', 0.5);
       chatter(g, 'left.1');
-      await run(g, [[8, Y, 7.6], [19.5, Y, 7.6]], { text: 'The door on your left', chasers: [ch], r: 1.6 });
+      await run(g, [[3.5, Y, 7.6], [19.5, Y, 7.6]], { text: 'The door on your left', chasers: [ch], r: 1.6 });
       ch.hold = 99; sm.place([Math.min(sm.pos[0], 9), Y, 7.6, PI / 2]);
       await use(g, 'left', 'Open the door on the left', { text: 'Open the door on the left', r: 2.2 });
-      g.control('none'); g.endLine();
+      g.control('none');
       {
         await scene(g, async () => {
           neo.place('left'); g.prop('doorL').to({ state: 1 }, 0.3); g.sfx('door_open');
           shot(g, [21.5, Y + 1.7, 8.4], [20, Y + 1.3, 5], { fov: 55 });
           await go(g, neo, 'wrong_in', { run: true, direct: true });
           await g.say('left.2');
-          neo.turn(0, true); on(g, neo, [0.3, 0, 1.3], { fov: 36 }); await g.say('left.3');
+          neo.turn(0, true); on(g, neo, [0.3, 0, 1.3], { fov: 36 }); await g.say('left.3'); chatter(g, 'left.4');
         });
-        bark(g, 'left.4');
         let t = 0.5; const off = g.every(dt => { if ((t -= dt) < 0) { t = 0.8; sm.turn(neo, true); fire(g, sm, add(neo.chest, [1, g.rand.range(-0.5, 0.8), g.rand.range(-0.6, 0.6)]), { hit: true }); } });
         await use(g, 'right', 'Open the other door', { text: 'The other door!', r: 1.8 }); off(); g.control('none');
       }
@@ -60,19 +60,20 @@ export default {
         g.prop('doorR').to({ state: 0 }, 0.3);
         on(g, gran, [-0.5, 0.1, 1.7], { fov: 38 }); gran.look(neo); gran.emote('surprise'); await g.say('flat.1');
         on(g, neo, [0.4, 0, 1.5], { fov: 38 }); neo.look(gran); await g.say('flat.3'); neo.look(null);
+        neo.turn('kdoor'); shot(g, [18.2, Y + 1.8, 10.0], [23, Y + 1.3, 12.6], { fov: 55, dur: 3, push: 0.12 }); await g.say('flat.2');
       });
-      bark(g, 'flat.2'); follow(g, { yaw: 1.0 });
+      follow(g, { yaw: 1.0 });
       await run(g, [[...neo.pos], ...R.slice(13, 15)], { text: 'Through the kitchen', r: 1.4 });
       // she turns
       g.control('none'); let jo;
       await scene(g, async () => {
         neo.place('kitchen'); neo.turn(PI / 2, true);
-        g.say('flat.4', { wait: false });
+        chatter(g, 'flat.4');
         stand(gran, [...gran.at(0, 0, 0.9), gran.yaw]);
         on(g, gran, [-0.4, 0, 1.8], { fov: 38 });
         jo = await morph(g, gran, 'jones', 'jones', { dur: 1.0 }); jo.hold('knife');
         jo.place('kagent'); face(jo, neo); neo.place([26.6, Y, 13.2]); face(jo, neo);
-        shot(g, [28.3, Y + 1.7, 11.6], mix3(jo.eye, neo.eye, 0.5), { fov: 55 }); jo.anim('windup_heavy', { hold: true }); await hold(g, 0.5);
+        shot(g, [28.3, Y + 1.7, 11.6], mix3(jo.eye, neo.eye, 0.5), { fov: 55 }); jo.anim('windup_heavy', { hold: true }); await g.all(hold(g, 0.5), heard(g));
       }, { keep: true });
       await qte(g, { action: 'dodge', label: 'Duck!', slow: 0.25 });
       await scene(g, async () => {
@@ -94,11 +95,11 @@ export default {
         shot(g, add(L, [4.5, 1.2, -4]), add(L, [-0.5, 1.0, 0]), { fov: 50 });
         neo.anim('vault'); await g.leap(neo, L, 0.6, { arc: 0.4 });
         chatter(g, 'drop.1');
-        neo.turn(H, true); shot(g, add(L, [5.2, 1.5, 5.5]), add(H, [-1.2, 3.0, 0]), { fov: 70, dur: 2.5, to: { pos: add(L, [5.0, 1.2, 5.0]) }, aperture: 0 }); await hold(g, 1.8);
+        neo.turn(H, true); neo.look(H); shot(g, add(L, [4.6, 1.6, 4.2]), add(L, [0.9, 0.2, 0]), { fov: 62, dur: 2.5, to: { pos: add(L, [4.4, 1.9, 3.6]) }, aperture: 0 }); await g.all(hold(g, 1.8), heard(g));
       }, { keep: true });
       await qte(g, { action: 'jump', label: 'Jump!', window: 2.5 });
       await scene(g, async () => {
-        g.world.enable('gap', false);
+        g.world.enable('gap', false); neo.look(null);
         shot(g, add(H, [2.8, 0.6, -5]), add(H, [-1, 3, 0]), { fov: 60, track: neo, trackUp: 1 });
         neo.anim('leap', { dur: 1.1 }); sfx(g, 'whoosh_heavy');
         await g.leap(neo, add(H, [0, 0.2, 0]), 1.15, { arc: 1.2, ease: u => u });
@@ -108,7 +109,7 @@ export default {
         jo.place(L); jo.turn(neo, true); jo.pose('pistol_aim');
       });
       neo.place([H[0], 0, H[2] - 1.5, PI]); follow(g, { yaw: PI, snap: true });
-      bark(g, 'drop.3');
+      chatter(g, 'drop.3');
       let ch = null;
       g.bg(async () => { await volley(g, jo, neo, 3, 0.3, { spread: 1.5, hit: true }); jo.pose(null); await g.leap(jo, H, 0.9, { arc: 0.8 }); ch = pursuer(g, jo, { grace: 1 }); });
       await run(g, [[...neo.pos], 'alley1', 'alley2', 'alley_end'], { text: 'Run down the alley', r: 3 });
@@ -170,10 +171,12 @@ export default {
       neo.stop();
       const br = agent(g, 'brown', 'brown', [-1.2, G, -63, 0]);
       const chs = [pursuer(g, sm, { grace: 1 }), pursuer(g, br, { grace: 2, shoot: false })];
-      await run(g, [[...neo.pos], 'alley_mid', 'yard', g.setDef.climb[0]], { text: 'Reach the fire escape', chasers: chs, r: 2.5 });
-      bark(g, 'alley.3');
+      let called = false;
+      await run(g, [[...neo.pos], 'alley_mid', 'yard', g.setDef.climb[0]], { text: 'Reach the fire escape', chasers: chs, r: 2.5, update: u => { if (u > 0.6 && !called) { called = true; chatter(g, 'alley.3'); } } });
+      if (!called) chatter(g, 'alley.3');
       for (const c of chs) c.hold = 1.5;
-      await run(g, [[...neo.pos], ...g.setDef.climb], { text: 'Climb to the third floor', chasers: chs, r: 1.5, events: { 4: () => bark(g, 'alley.4') } });
+      chatter(g, 'alley.4');
+      await run(g, [[...neo.pos], ...g.setDef.climb], { text: 'Climb to the third floor', chasers: chs, r: 1.5 });
       chs.forEach(c => c.end());
     } },
 
@@ -199,23 +202,23 @@ export default {
         fire: t => { const from = mo.at(0.15, 1.45, 0.8), to = t ? t.pos : add(g.cam.pos, g.cam.forward.map(v => v * 8)); mo.aim = { to, w: 1 }; mo.anim('rifle_fire', { upper: true });
           g.fx('electric', { pos: from, to, kind: 'rifle' }); sfx(g, 'zap'); g.shake(0.15);
           if (t && --t.sq.hp <= 0) { kill(t, 0.4); kills++; g.fx('sparks', { pos: t.pos, count: 40 }); g.fx('explosion', { pos: t.pos, scale: 0.2, kind: 'air', screen: false, debris: false }); sfx(g, 'explosion', { vol: 0.5 }); } else if (t) { g.fx('sparks', { pos: t.pos }); t.sq.vel = [0, 3, 0]; } },
-        step: (s, dt) => { if ((next -= dt) < 0 && live().length < 3) { next = 1.6; spawn(n++); } for (const p of live()) { p.sq.age += dt; if (p.sq.age > 7) { p.sq.age = 3; g.shake(0.4); zap(g, add(mo.pos, [g.rand.range(-1, 1), 1, -1])); g.post.damage = 0.5; g.postTarget.damage = 0; } } if (!said && kills >= 3) { said = true; g.say('breach.4', { wait: false }); } },
+        step: (s, dt) => { if ((next -= dt) < 0 && live().length < 3) { next = 1.6; spawn(n++); } for (const p of live()) { p.sq.age += dt; if (p.sq.age > 7) { p.sq.age = 3; g.shake(0.4); zap(g, add(mo.pos, [g.rand.range(-1, 1), 1, -1])); g.post.damage = 0.5; g.postTarget.damage = 0; } } if (!said && kills >= 3) { said = true; chatter(g, 'breach.4'); } },
         done: () => kills >= need, bar: () => [`Sentinels down ${kills} / ${need}`, kills / need, '#8fd0ff'] });
-      if (!said) await g.say('breach.4');
-      await g.until(() => !g.line, 4);
+      if (!said) chatter(g, 'breach.4');
+      await heard(g);
     } },
 
     { id: 'hall', title: 'Room 303', film: [7348, 7372], set: 'hotel', stage: { variant: 'day' }, async run(g) {
       const F = begin(g, { ring: 1 }); g.music('tension', { level: 0.7 });
-      const neo = neoRun(g, 'window');
+      const neo = neoRun(g, 'window', { speed: S.T.hallSpeedMul });
       g.bg(async () => { while (F.ring) { g.sfx('phone_ring', { at: 'phone' }); await g.wait(2.6); } });
       chatter(g, 'hall.1', 'hall.2');
       await reach(g, 'door_out', 'Follow the ringing to room 303', { r: 1.8 });
-      g.control('none'); g.endLine(); neo.hold(null, 'handL');
+      g.control('none'); neo.hold(null, 'handL');
       const sm = agent(g, 'smith', 'smith', 'ambush'); sm.pose('pistol_aim');
       await scene(g, async () => {
         neo.place('door_out');
-        shot(g, [0.7, 1.7, 0.5], [1.4, 1.65, 0.5], { fov: 30, dur: 1.5, push: 0.2 }); g.music('none'); await hold(g, 1.3);
+        shot(g, [0.7, 1.7, 0.5], [1.4, 1.65, 0.5], { fov: 30, dur: 1.5, push: 0.2 }); g.music('none'); await g.all(heard(g), hold(g, 1.3));
         neo.anim('open_door'); g.sfx('door_open'); g.prop('door303').to({ state: 1 }, 0.5);
         shot(g, [4.2, 1.8, -0.2], neo.eye, { fov: 42 }); await hold(g, 0.9);
         on(g, sm, [0.3, 0, 1.2], { fov: 32 }); await hold(g, 0.8);
@@ -233,4 +236,4 @@ export default {
       }, { keep: true });
     } },
   ],
-};
+});
