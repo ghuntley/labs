@@ -55,10 +55,25 @@ export const P = {
   driveTrafficGapM: 46,
   driveTrafficMps: 15,
   driveSpawnAheadM: 190,
-  driveCamDistM: 6.0,
-  driveCamHeightM: 2.15,
-  driveCamLag: 7,
-  driveFovGain: 12,
+  driveCamDistM: 9.4,       // chase camera on a road
+  driveCamHeightM: 2.1,
+  driveCamAheadM: 12,
+  driveCamLookM: 1.05,
+  driveFovDeg: 34,
+  driveFovGain: 5,
+  driveCamFreeDistM: 7.6,   // and off the road
+  driveCamFreeHeightM: 2.1,
+  driveFreeFovDeg: 46,
+  driveCamLag: 5,
+  driveCamFollow: 0.35,     // share of the car's turn the camera takes on a road
+  driveCamSlide: 5,         // how quickly it slides after a lane change
+  driveCamPullM: 0.8,       // extra distance at top speed
+  driveCamStretchM: 0.7,    // and under hard acceleration
+  driveCamSideM: 1.7,
+  driveCamDriftM: 0.35,
+  driveCamBuzzM: 0.012,
+  driveCamBlur: 0.12,
+  driveSmokeEverySec: 0.3,
   driveSirenRangeM: 70,
   driveBumpsAllowed: 6,
   driveDefaultM: 700,

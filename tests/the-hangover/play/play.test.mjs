@@ -8,6 +8,8 @@ import { P } from '../../../games/the-hangover/js/play/tuning.js';
 import { MODES } from '../../../games/the-hangover/js/play/modes.js';
 import { card, total, advise, countOf, Shoe } from '../../../games/the-hangover/js/play/tables.js';
 import { random } from '../../../games/the-hangover/js/core/math.js';
+import { inFrame, following } from '../../../games/the-hangover/js/core/subject.js';
+import { cabinShot } from '../../../games/the-hangover/js/play/carcam.js';
 import { inspect } from '../tools/overlay.mjs';
 
 const L = lines(`
@@ -110,6 +112,21 @@ test('drive: handling is stable at 30 and 144 steps a second', async () => {
   const out = [];
   for (const hz of [30, 144]) { const g = await manual('drive', { car: 'car', distance: 900, traffic: 0 }, 'highway'); g.input.y = 1; await g.run(hz * 3, 1 / hz); out.push(g.thing('car').pos[2]); }
   assert.ok(Math.abs(out[0] - out[1]) < 2, out.join());
+});
+test('drive: the chase camera keeps the car in frame and leftover talk is covered', async () => {
+  for (const aspect of [1.78, 0.5]) {
+    const g = await manual('drive', { car: 'car', distance: 900, traffic: 0.6 }, 'highway'); g.aspect = aspect; const car = g.thing('car');
+    g.input.y = 1;
+    for (let i = 0; i < 12; i++) {
+      g.input.x = i % 4 < 2 ? 0.6 : -0.6; await g.run(30);
+      const f = inFrame(g, car.at(0, 0.8, 0)); assert.ok(f && Math.abs(f.x) < 0.8 && Math.abs(f.y) < 0.8, JSON.stringify(f));
+      assert.ok(following(g));
+    }
+    for (const a of g.party) for (let n = 0; n < 4; n++) { cabinShot(g, car, a, n); const f = inFrame(g, a.eye); assert.ok(f && Math.abs(f.x) < 0.9 && Math.abs(f.y) < 0.9, JSON.stringify(f)); }
+  }
+  let covered = false;
+  const r = await autoplay(chapter('highway', 'drive', { car: 'car', distance: 600, lines: 'a', onStep: (g, s) => { s.finish = true; } }), { each: g => { if (g.line && g.cam.shotNow?.mount) covered = true; } });
+  assert.equal(r.state, 'done'); assert.ok(covered);
 });
 test('blackjack rules', () => {
   assert.equal(total([card(0), card(12)]).t, 21); assert.equal(total([card(0), card(0), card(8)]).t, 21); assert.equal(total([card(9), card(5), card(0)]).t, 17);

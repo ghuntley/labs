@@ -13,7 +13,7 @@ All fields are optional. Try one with `?game=<kind>&place=yard&spec={...}`.
 - `bluff` `{ with, label, start, limit, strict, recover, rounds: [{ ask, q, limit, options: [{ line | text, heat: -1..1, reply, need, only, key, value, run }] }] }` → `{ heat, slips }`. Negative heat calms. Without `strict` a full meter drops back after `recover`.
 
 ## Vehicles
-- `drive` `{ car, to | distance | route: [targets], traffic 0..1, models, siren: true | 'on', limit, chase, flee, careful, bumps, strict, maxSpeed, hazards, hazard, obstacles: [{ model, at, hard }], sidewalk, cruise, passengers, lines, events: [{ at 0..1, run(g, s) }], onBump, onHorn, onStep(g, s, dt), stop, rolling, cam: false }` → `{ bumps, near, time }`.
+- `drive` `{ car, to | distance | route: [targets], traffic 0..1, models, siren: true | 'on', limit, chase, flee, careful, bumps, strict, maxSpeed, hazards, hazard, obstacles: [{ model, at, hard }], sidewalk, cruise, passengers, lines, events: [{ at 0..1, run(g, s) }], onBump, onHorn, onStep(g, s, dt), stop, rolling, cam: false, cover: false }` → `{ bumps, near, time }`.
   Unseated party members get in automatically (`seat: false` prevents it). In events, `s.hold = true` stops the car, `s.cap` limits speed, `s.finish = true` ends the drive, `s.free = true` lifts lane limits. Every event and line runs before it resolves.
 - `ride` `{ car, sec, speed, lines, run(g, car), route, cam: 'ride' | 'chase' | false, traffic, rolling }`.
 - `push` `{ car, to | distance, pushers, heaves }`.

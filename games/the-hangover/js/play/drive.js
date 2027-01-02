@@ -1,5 +1,6 @@
 // Driving, riding along and pushing a car.
 import { P, FEEL, ease, holding, begin, done, lose, good, bad, actor, keepCam, rr, ring, chevron, track, pips } from './kit.js';
+import { chaseCam, cabinShot, carShot } from './carcam.js';
 import { clamp, flat, headingTo, wrapAngle, toward, follow, followAngle, offset, turnToward } from '../core/math.js';
 
 const TRAFFIC = ['sedan', 'sedan', 'taxi', 'pickup', 'luxury', 'hybrid', 'suv', 'limo', 'truck'];
@@ -62,17 +63,6 @@ function overlap(a, b) {
   return { x: px * c + pz * s, z: -px * s + pz * c, side: ox < oz };
 }
 
-function chaseCam(g, car, top, o = {}) {
-  let yaw = car.heading, init = true;
-  g.cam.manual((c, dt) => {
-    const k = clamp(Math.abs(car.speed) / top);
-    yaw = init || !dt ? car.heading : followAngle(yaw, car.heading, P.driveCamLag, dt); init = false;
-    const dist = (o.dist || P.driveCamDistM) + k * 1.2 + (g.aspect < 1 ? 2.5 : 0), up = (o.up || P.driveCamHeightM) + (g.aspect < 1 ? 0.8 : 0);
-    c.pos = offset(car.pos, yaw, 0, up, -dist); c.look = offset(car.pos, yaw, 0, 1.1, 6);
-    c.fov = 58 + (FEEL.speedFov ? k * P.driveFovGain * (g.opts.motion ?? 1) : 0); c.roll = -car.steer * 0.02 * k;
-  }, o.blend || 0);
-}
-
 export async function drive(g, spec) {
   const car = carOf(g, spec), road = g.placeDef?.road, back = keepCam(g);
   seatAll(g, car, spec);
@@ -111,8 +101,9 @@ export async function drive(g, spec) {
   if (quarry && road && flat(quarry.pos, car.pos) < 5) quarry.place([car.pos[0], 0, car.pos[2] + dir * P.driveChaseGapM, roadH]);
   if (hunter && flat(hunter.pos, car.pos) < 5) hunter.place(car.at(0, 0, -25), car.heading);
 
-  if (spec.cam !== false) chaseCam(g, car, top);
+  const cam = spec.cam !== false ? chaseCam(g, car, top, { road, roadH, watch: quarry }) : null;
   g.sound('engine_start', { vol: 0.6 });
+  if (Math.abs(car.speed) < 5 && !g.quick) g.effect('exhaust', { pos: car.at(-0.5, 0.3, -car.size[2] / 2), dir: [-Math.sin(car.heading), 0.2, -Math.cos(car.heading)] });
   let pending = 0, talkAt = 0.6;
   const fire = (e, s) => { pending++; g.side(async () => { try { await e.run(g, s); } finally { pending--; } }); };
 
@@ -148,6 +139,8 @@ export async function drive(g, spec) {
       }
       const fx = Math.sin(car.heading) * car.speed, fz = Math.cos(car.heading) * car.speed, grip = 1 - Math.exp(-(drift ? P.driveDriftGrip : P.driveGrip * 2) * dt);
       s.vx += (fx - s.vx) * grip; s.vz += (fz - s.vz) * grip;
+      s.smoke = (s.smoke || 0) - dt;
+      if (brake && !drift && sp > 16 && s.smoke <= 0 && !g.quick) { s.smoke = P.driveSmokeEverySec; g.effect('skid', { pos: car.at(0, 0, -1.5), scale: 0.45 }); }
       if (drift && (s.skid = (s.skid || 0) - dt) <= 0) { s.skid = 0.5; g.sound('skid', { vol: 0.5 }); g.effect('skid', { pos: car.at(0, 0, -1.5) }); }
       const warp = g.quick ? 30 : 1;
       if (g.quick) { const d = flat(car.pos, goal), m = Math.min(d, 400 * dt); car.heading = headingTo(car.pos, goal); car.pos = car.at(0, 0, m); car.speed = top; }
@@ -268,8 +261,13 @@ export async function drive(g, spec) {
   end();
   for (const e of evs) await e.run(g, r);
   await g.until(() => pending <= 0, 60);
-  for (const id of talk) { await g.until(() => !g.line); await g.say(id, { gap: 0.25 }); }
+  // Whatever is left to say is covered in the cabin.
+  let covered = null, n = 0;
+  const cover = a => { if (cam && !g.quick && !g.skipping && spec.cover !== false && (g.cam.custom === cam || (covered && g.cam.shotNow === covered))) covered = cabinShot(g, car, a, n++); };
+  if (g.line && g.line.sec - g.line.t > 1.5) cover(g.line.body);
+  for (const id of talk) { await g.until(() => !g.line); cover(g.speaker(g.lineOf(id))); await g.say(id, { gap: 0.25 }); }
   await g.until(() => !g.line);
+  if (covered && g.cam.shotNow === covered) g.cam.manual(cam, 0, { roam: true });
   coast();
   if (!spec.rolling) car.speed = 0;
   for (const o of [quarry, hunter]) if (o) { o.speed = 0; o.solid = true; o.sync(); }
@@ -281,13 +279,6 @@ export async function drive(g, spec) {
 }
 
 // ---------------------------------------------------------------- ride
-const RIDE_CAMS = [
-  { rel: [0.5, 1.45, 4.4], at: [0, 1.05, 0], fov: 38 },     // through the windscreen
-  { rel: [3.6, 1.3, 0.6], at: [0, 1.0, -0.2], fov: 40 },
-  { rel: [0, 2.3, -6.5], at: [0, 1.0, 4], fov: 50 },
-  { rel: [-3.4, 1.5, 2.2], at: [0, 1.0, -0.3], fov: 40 },
-  { rel: [0.2, 1.75, -2.6], at: [0, 1.1, 6], fov: 55 },
-];
 export async function ride(g, spec) {
   const car = carOf(g, spec), road = g.placeDef?.road, speed = spec.speed || 20;
   seatAll(g, car, spec);
@@ -305,11 +296,13 @@ export async function ride(g, spec) {
     if (road && !path && (dir < 0 ? car.pos[2] < g.placeDef.bounds[2] + 250 : car.pos[2] > g.placeDef.bounds[5] - 150)) { const j = -dir * road.length * 0.6; car.pos[2] += j; traffic.clear(); traffic.fill(car.pos[2], dir); g.cam.cuts++; for (const a of g.actors.values()) if (a.ride) a.jumps++; }
     traffic.update(dt, car, car.siren, dir);
   });
-  let shot = spec.cam === 'chase' ? 2 : 0, unCam = () => {};
-  const frame = i => { const k = RIDE_CAMS[i % RIDE_CAMS.length]; g.cam.shot({ mount: car, rel: k.rel, relAt: k.at, fov: k.fov, blur: 0.15 }); };
+  let unCam = () => {};
   if (spec.cam !== false) {
-    if (spec.cam === 'chase') chaseCam(g, car, 34);
-    else { frame(shot); let n = 0; unCam = g.on('line', () => { if (++n % 3 === 0 && g.cam.shotNow?.mount === car) frame(++shot); }); }
+    if (spec.cam === 'chase') chaseCam(g, car, 34, { road, roadH: dir < 0 ? Math.PI : 0 });
+    else {
+      let n = 0, mine = carShot(g, car, 0);
+      unCam = g.on('line', e => { if (g.cam.shotNow !== mine) return; mine = n % 4 === 3 ? carShot(g, car, n + 1) : cabinShot(g, car, e.line.body, n); n++; });
+    }
   }
   try {
     if (spec.lines) await g.talk(spec.lines, { cam: false });
