@@ -399,7 +399,7 @@ export default chapter({
         on.morpheus({ fov: 30 }); await say(g, 'meet.4');
       }, { keepCamera: true });
       g.banner('Morpheus', 'Buy them time', 2);
-      await g.qte({ kind: 'mash', action: 'attack', label: 'Hold him down', count: 10, window: 2.2, retry: false });
+      await g.qte({ kind: 'mash', action: 'attack', label: 'Keep your grip', count: 10, window: 2.2, retry: false });
       await scene(g, async () => {
         M.ik = {}; impact(g, true); g.sfx('punch_heavy');
         for (const a of [M, S]) { unbend(a); a.ik = {}; a.hands = { L: null, R: null }; a.stopAnim(); a.mode = 'ground'; a.solid = true; delete a.data.seat; a.pose('fight_idle'); a.look(null); a.emote('neutral'); }
