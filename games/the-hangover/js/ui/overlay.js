@@ -13,7 +13,7 @@ export const INK = { text: '#fbf3e4', dim: '#cbbfae', gold: '#f2c14e', hot: '#ff
 export function overlay(ctx, w, h, g, o = {}) {
   const tall = h > w, zone = clearZone(w, h), px = Math.round(Math.max(13, Math.min(20, Math.min(w, h) / 34)));
   const touch = !!o.touch, pad = Math.round(px * 0.9);
-  const used = { top: o.top ?? (tall ? 96 : 70), bottom: h - (o.bottom ?? (g?.ui.sub ? 120 : 24) + (touch && tall ? 170 : 0)), left: zone.y0, right: zone.y0 };
+  const used = { top: o.top ?? (tall ? 96 : 70), bottom: h - (o.bottom ?? (g?.ui.sub ? 120 : 24) + (touch && tall ? 170 : 0)), left: zone.y0, right: Math.max(zone.y0, o.right || 0) };
   const ui = {
     w, h, px, tall, touch, zone, ink: INK, g,
     label: a => g.input.label(a),

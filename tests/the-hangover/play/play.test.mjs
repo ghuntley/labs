@@ -129,6 +129,23 @@ test('knack reveals hidden things', async () => {
   await g.run(Math.ceil(P.searchPulseSec * 60) + 5); assert.equal(g.ui.pins.length, 0);
 });
 
+test('a quick tap starts a throw and the next lets go; holding and releasing works too', async () => {
+  const g = await manual('toss', { at: 'c', count: 2 }); const s = g.ui.game; await g.run(5);
+  g.input.tap('use'); await g.run(10); assert.ok(s.on && !s.fly && s.p > 0);
+  s.p = s.at; g.input.tap('use'); await g.run(1); assert.ok(s.fly?.hit);
+  await g.run(60); g.input.press('use'); await g.run(20); assert.ok(s.on && !s.fly);
+  s.p = s.at; g.input.release('use'); await g.run(1); assert.ok(s.fly?.hit);
+});
+test('free blackjack rewards following the count', async () => {
+  let won = 0;
+  for (let seed = 1; seed <= 12; seed++) { const r = await autoplay(chapter('casino', 'blackjack', { stake: 10000, target: 80000, hands: 20, scripted: false, noFail: true }), { seed, dt: 0.1 }); if (r.game.result.cash >= 80000) won++; }
+  assert.ok(won >= 4 && won <= 11, `won ${won} of 12`);
+});
+test('sitting still lets a pursuer catch you', async () => {
+  const h = await autoplay(chapter('highway', 'drive', { car: 'car', distance: 900, traffic: 0, flee: 'q' }, g => g.car('q', 'suv', [3.6, 0, -10, Math.PI])), { auto: false, limit: 60 });
+  assert.equal(h.state, 'failed'); assert.match(h.why, /caught up/);
+});
+
 test('the autopilot never stalls in traffic', async () => {
   for (const seed of [3, 11, 42, 99]) for (const [place, spec] of [['strip', { car: 'car', distance: 900, traffic: 0.7, siren: 'on', sidewalk: true, hazards: 4, maxSpeed: 30 }], ['outskirts', { car: 'car', distance: 700, traffic: 0.8, hazards: 5 }]]) {
     const r = await autoplay(chapter(place, 'drive', spec), { seed, limit: 120 });

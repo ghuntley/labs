@@ -6,6 +6,7 @@ export const P = {
   mercyPerMiss: 0.12,        // each miss widens the next window
   mercyMax: 0.5,
   quickSec: 0.25,
+  tapSec: 0.18,              // a press shorter than this latches a hold-and-release control
 
   // timing
   timingSweepSec: 1.3,
@@ -54,14 +55,17 @@ export const P = {
   driveTrafficGapM: 46,
   driveTrafficMps: 15,
   driveSpawnAheadM: 190,
-  driveCamDistM: 6.6,
-  driveCamHeightM: 2.4,
+  driveCamDistM: 6.0,
+  driveCamHeightM: 2.15,
   driveCamLag: 7,
   driveFovGain: 12,
   driveSirenRangeM: 70,
   driveBumpsAllowed: 6,
   driveDefaultM: 700,
   driveChaseGapM: 30,
+  driveHunterPace: 0.8,     // share of top speed a pursuer holds when close
+  driveHunterHeadStartSec: 4,
+  driveHunterStrikes: 3,
 
   // push
   pushBeatSec: 0.9,
@@ -121,6 +125,9 @@ export const P = {
   bjMaxHands: 14,
   bjHeatPerWin: 0.12,
   bjCountHint: true,
+  bjFreeBet: 0.16,           // steady bet in free play, as a share of the bankroll
+  bjFreeEdge: [0.05, 0.25, 0.6], // chance of a kind deal in free play: cold, even, hot
+  bjFreeHeat: 0.5,
 };
 
 export const FEEL = { mercy: true, hitStop: true, laneAssist: true, speedFov: true, magnet: true, firstMiss: true, nearMiss: true };

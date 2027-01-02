@@ -93,6 +93,19 @@ test('friends walk together and share what they find', async () => {
   b.pack.detach(); c.pack.detach(); await h.run(0.3); assert.equal(a.g.find('stu').guest, null); assert.equal(a.g.assist, 0);
 });
 
+test('a friend points out finds that carry story', async () => {
+  const g = new Game(makeHost(), { quiet: true }); let ran = 0;
+  await g.start({ id: 'wake-up', scenes: [{ id: 's', title: 's', place: 'yard', async run(g) {
+    g.lead('phil', 'start');
+    await g.gather({ one: { at: 'a', label: 'Look', hidden: true, run: () => { ran++; } }, two: { at: 'b' } }, { text: 'Search' });
+  } }] });
+  await g.run(5); assert.equal(g.ui.pins.length, 1);
+  g.shared = new Set([g.shareKey('one')]); await g.run(5);
+  assert.ok(g.ui.pins.some(p => p.key === 'one' && p.spotted)); assert.match(g.ui.goal, /0\/2/); assert.equal(g.stats.helped, 1);
+  g.me.place('a'); await g.run(10); g.input.tap('use'); await g.run(5);
+  assert.equal(ran, 1); assert.equal(g.stats.score, TUNE.pointsSpotted); assert.match(g.ui.goal, /1\/2/);
+});
+
 test('two players on the same friend see a guest', async () => {
   const h = hub(), a = await h.join('aaaa'), b = await h.join('bbbb');
   await h.run(1);

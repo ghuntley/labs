@@ -199,7 +199,7 @@ export class Screens {
       h('dl', { cls: 'keys' }, rows.map(([a, t]) => [h('dt', {}, k(a)), h('dd', { text: t })])),
       h('p', { text: 'Drag to look around. On a touch screen, use the stick on the left and drag on the right. Every scene can be skipped from the pause menu, and progress saves automatically.' }),
       h('h3', { text: 'Playing with a pack' }),
-      h('p', { text: 'Up to four players share a pack. Friends in the same scene walk beside you, and anything they find counts for you too. Good play fills a shared luck pot that pays out a hot streak for everyone. Join side bets together, back each other up, or jump to a friend’s scene from the pause menu.' })), back);
+      h('p', { text: 'Up to four players share a pack. Friends in the same scene walk beside you and point out whatever they find. Good play fills a shared luck pot that pays out a hot streak for everyone. Join side bets together, back each other up, or jump to a friend’s scene from the pause menu.' })), back);
   }
 
   async credits(back) {

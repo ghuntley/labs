@@ -6,6 +6,7 @@ import { createProps } from '../props/index.js';
 import { createPlayView } from '../play/view.js';
 import { assets } from './assets.js';
 import { MODELS } from '../core/registry.js';
+import { INDEX } from './index-data.js';
 
 export async function createView(canvas, o = {}) {
   const R = await createRenderer(canvas, { ...o, assets });
@@ -31,8 +32,8 @@ export async function createView(canvas, o = {}) {
   V.play = await createPlayView(V);
 
   V.prepare = async ch => {
-    const cast = ch.cast || [];
-    await Promise.all([people.load(cast, ch.clips || []), props.load([...(ch.props || []), ...cast]), R.loadSurfaces(ch.surfaces || [])]);
+    const seen = INDEX[ch.id] || {}, cast = [...new Set([...(ch.cast || []), ...(seen.cast || [])])];
+    await Promise.all([people.load(cast, ch.clips || []), props.load([...new Set([...(ch.props || []), ...(seen.props || []), ...cast])]), R.loadSurfaces(ch.surfaces || [])]);
   };
 
   function greybox(def, root) {
@@ -52,9 +53,13 @@ export async function createView(canvas, o = {}) {
     for (const l of loops.values()) l.stop(); loops.clear();
     if (V.place) { safe('dispose', () => V.place.api.dispose?.()); R.clear(V.place.root); V.place = null; }
   }
-  V.unload = () => { unload(); R.trim(); people.trim(); props.trim(); };
+  // One place at a time, even when a game is dropped halfway through loading.
+  let queue = Promise.resolve();
+  const inTurn = fn => (queue = queue.catch(() => {}).then(fn));
+  V.unload = () => inTurn(() => { unload(); R.trim(); people.trim(); props.trim(); });
+  V.load = (g, def) => inTurn(() => (g.state === 'idle' ? undefined : load(g, def)));
 
-  V.load = async (g, def) => {
+  async function load(g, def) {
     V.g = g; unload();
     if (V.loads++ > 0) { R.trim(); props.trim(); }
     const root = new THREE.Group(); root.name = def.id; root.userData.indoor = !!def.indoor;
@@ -69,7 +74,7 @@ export async function createView(canvas, o = {}) {
     props.setPlace(def, g);
     await R.end(def, root);
     R.setLook(g.lookId, g.lookOver, 0);
-  };
+  }
 
   async function bind(t) {
     const api = V.place?.api || {}; let b = { t, obj: null };
@@ -113,6 +118,8 @@ export async function createView(canvas, o = {}) {
     api.event?.(e, g); V.play.event(e, g);
   }
 
+  // Someone the camera has ended up inside.
+  const inLens = (a, p) => !a.creature && !a.pose.startsWith('lie') && Math.hypot(a.pos[0] - p[0], a.pos[2] - p[2]) < 0.3 && p[1] > a.pos[1] && p[1] < a.eye[1] + 0.15;
   const ctx = { g: null, camera: R.camera, ground: (x, y, z) => V.g.world.ground(x, y, z)?.y ?? y };
   V.frame = (g, events, dt, rdt = dt) => {
     V.g = ctx.g = g;
@@ -138,7 +145,7 @@ export async function createView(canvas, o = {}) {
     const seen = new Set();
     const draw = a => {
       seen.add(a); const f = safe('create ' + a.who, () => figure(a)); if (!f) return;
-      const r = f.fig.root; r.visible = a.visible && (!a.ride?.socket || a.ride.host.visible) && !(a === g.me && c.mode === 'chase' && c.cur < 0.6 && !c.subject);
+      const r = f.fig.root; r.visible = a.visible && (!a.ride?.socket || (a.ride.host.visible && figs.get(a.ride.host)?.fig.root.visible !== false)) && !(a === g.me && c.mode === 'chase' && c.cur < 0.6 && !c.subject) && !inLens(a, c.pos);
       const pin = a.ride?.socket && figs.get(a.ride.host)?.fig;
       if (pin) { const s = pin.socket(a.ride.socket); if (r.parent !== s) s.add(r); r.position.set(0, 0, 0); r.rotation.set(0, a.ride.turn || 0, 0); }
       else { if (r.parent !== world) world.add(r); r.position.set(a.pos[0], a.pos[1], a.pos[2]); r.rotation.set(a.pitch, a.heading, a.roll, 'YXZ'); }
@@ -159,7 +166,7 @@ export async function createView(canvas, o = {}) {
     for (const h of hooks) safe('hook', () => h.update?.(dt, g));
     safe('play view', () => V.play.update(g, dt));
     safe('effects', () => props.update(dt, cam, g));
-    if (V.skipDraw && !cut) return;
+    if (V.skipDraw && (!cut || V.skipDraw === 'all')) { if (cut) cuts = -1; return; }
     R.render({ dt: rdt, simDt: dt, time: g.clock, fx: g.fx, focus: c.focus, blur: c.blur, cut, g, figs });
   };
   return V;

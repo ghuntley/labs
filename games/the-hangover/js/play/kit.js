@@ -1,6 +1,6 @@
 // Shared pieces of every set piece.
 import { P, FEEL } from './tuning.js';
-import { clamp } from '../core/math.js';
+import { clamp, sub, unit, length, along } from '../core/math.js';
 export { P, FEEL };
 
 // How generous windows are right now.
@@ -39,6 +39,26 @@ export const actor = (g, id) => (id == null ? null : g.find(id, true));
 export function keepCam(g) {
   const was = g.cam.mode === 'chase' ? { ...g.cam.opts } : null;
   return () => { if (was && g.me && g.cam.mode !== 'chase') g.cam.chase({ ...was, blend: 0.5 }); };
+}
+// How many bystanders stand between a camera and what it looks at.
+export function inTheWay(g, pos, look, skip = []) {
+  const dx = look[0] - pos[0], dz = look[2] - pos[2], l2 = dx * dx + dz * dz || 1; let n = 0;
+  for (const a of g.actors.values()) {
+    if (!a.visible || skip.includes(a) || a.ride) continue;
+    const u = clamp(((a.pos[0] - pos[0]) * dx + (a.pos[2] - pos[2]) * dz) / l2);
+    if (Math.hypot(pos[0] + dx * u - a.pos[0], pos[2] + dz * u - a.pos[2]) < 0.7) n++;
+  }
+  return n;
+}
+// The first of several camera positions with a clear view of `look`.
+export function clearView(g, from, list, look, skip) {
+  let best = null, bs = Infinity;
+  list.forEach((p, i) => {
+    const d = sub(p, from), l = length(d), hit = g.world.ray(from, unit(d), l), q = hit ? along(from, unit(d), Math.max(0.6, hit.t - 0.2)) : p;
+    const s = i * 0.1 + (hit ? 3 * (1 - hit.t / l) + 0.5 : 0) + inTheWay(g, q, look, skip) * 2;
+    if (s < bs) { bs = s; best = q; }
+  });
+  return best;
 }
 // A side-on view of two bodies.
 export function duelCam(g, a, b, o = {}) {
@@ -93,6 +113,24 @@ export function track(c, ui, label, v, lo, hi, o = {}) {
 export const money = n => '$' + Math.round(n).toLocaleString('en-US');
 // Pointer position in 0..1 with y down.
 export const ptr = p => p && { x: p.x * 0.5 + 0.5, y: 0.5 - p.y * 0.5 };
+// Hold and release to let fly. A quick tap starts the charge and the next tap lets go,
+// so that a click or a nervous thumb is not wasted. Returns true on release.
+export function windUp(s, inp, dt, tapOnly) {
+  const hit = inp.take('use');
+  if (tapOnly) { s.on = true; return hit; }
+  if (s.on && s.latch) return hit;
+  if (hit) { s.on = true; s.held = 0; return false; }
+  if (!s.on) return false;
+  s.held += dt;
+  if (inp.held.use) return false;
+  if (s.held < P.tapSec) { s.latch = true; return false; }
+  return true;
+}
+export function letGo(s) { s.on = s.latch = false; s.held = 0; }
+// The same control worked by a bot.
+export function windUpBot(s, inp, ready, tapOnly) {
+  if (tapOnly || s.latch) { if (ready) inp.tap('use'); } else if (!s.on || !ready) inp.press('use'); else inp.release('use');
+}
 // Direction pressed this step, once per push.
 export function flick(s, inp) {
   const d = Math.abs(inp.x) > 0.5 ? (inp.x > 0 ? 'r' : 'l') : Math.abs(inp.y) > 0.5 ? (inp.y > 0 ? 'u' : 'd') : '';

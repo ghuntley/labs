@@ -136,7 +136,7 @@ export default {
     } },
 
     { id: 'comet', title: 'Waiting for a comet', place: 'outskirts', with: { variant: 'night' }, script: [2007, 2038], film: [3828, 3905], async run(g) {
-      const f = k.aboard(g, ['phil', 'stu', 'alan'], 'rough', { lane: 1, z: -180 });
+      const f = k.aboard(g, ['phil', 'stu', 'alan'], 'rough', { lane: 1, z: -180, seats: ['phil', 'alan', 'stu'] });
       const t = g.add('tiger', f.car.pos); f.car.seat(t, 3); t.mount(f.car, [0.35, 0.4, -1.0], k.E);
       k.open(g, 'lounge');
       await g.play('drive', { car: f.car, to: [5.5, 0, -690], careful: true, bumps: 3, traffic: 0.25, hazards: 0, maxSpeed: 22, lines: 'comet', text: 'Drive gently. Don’t wake the tiger',
