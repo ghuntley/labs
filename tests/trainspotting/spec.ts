@@ -18,5 +18,5 @@ export const wander_through_leith = actions(() => {
   if (u.result) return some(c.rgo, c.rgo, c.ralt, c.rmenu);
   if (u.mode === 'choose') return some(c.choice, key(49), key(50));
   if (u.mode === 'talk') return some(key(32), key(32), c.skipbtn, 'Wait');
-  return some([87, 65, 83, 68, 32, 32, 69, 81, 71].map(key), 'Wait', 'Wait', 'Wait', c.aidbtn, u.scene % 2 ? c.pausebtn : undefined, key(27));
+  return some([87, 65, 83, 68, 32, 32, 69, 81, 71].map(key), 'Wait', 'Wait', 'Wait', c.aidbtn, 'Wait', 'Wait', 'Wait', 'Wait', u.scene % 2 ? c.pausebtn : key(27));
 });
