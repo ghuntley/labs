@@ -99,7 +99,7 @@ export function shrek(c) {
     }
     const shirt = M.linen('#c4b696', { scale: 8, wear: 0.7 }), vest = mat('scales', '#5e3e28', { scale: 7, rough: 0.55, bump: 1.5 });
     k.top(shirt, { neck: 'crew', depth: 0.06, u0: 0.1, sleeve: 1.85, sl: { loose: 0.12, baggy: 0.14 }, loose: 0.006, folds: 1.5 });
-    k.skirt(shirt, { u0: 0.2, hem: 0.25, flare: 0.02, off: 0.008, folds: 9, foldA: 0.008, rag: 0.008 });
+    const S = k.skirt(shirt, { u0: 0.2, hem: 0.25, flare: 0.02, off: 0.008, folds: 9, foldA: 0.008, rag: 0.008 });
     k.pants(M.plaid('#5a4630', '#3a2c20', { scale: 10 }), { len: 1.6, baggy: 0.12 });
     W.vest(B, vest, { u0: a => 0.5 + 0.05 * Math.max(0, Math.cos(a)), gap: 0.14, open: 0.22, vbot: 0.6, vtop: 1.12, off: 0.016, arm: 0.74, strap: 1.15, thick: 0.01, lift: (u) => 0.006 * H * ss(0.9, 0.2, u) });
     // lace across the chest
@@ -107,7 +107,7 @@ export function shrek(c) {
     const l = B.torso(0.62, 0.2, 0.024 * H), r = B.torso(0.62, -0.2, 0.024 * H), mid = B.torso(0.6, 0, 0.026 * H);
     Mo.tube([l, mid, r], 0.004 * H, { nu: 5, nv: 6 });
     for (const q of [1, -1]) Mo.tube([mid, add(mid, [q * 0.012 * H, -0.03 * H, 0.012 * H]), add(mid, [q * 0.018 * H, -0.06 * H, 0.02 * H])], 0.0035 * H, { nu: 4, nv: 4 });
-    k.belt(M.leather('#4a3020'), { u: 0.15, w: 0.055, off: 0.02, tilt: 0.07, buckle: false });
+    k.belt(M.leather('#4a3020'), { u: 0.13, w: 0.055, off: 0.008, tilt: 0.05, buckle: false, over: S });
     k.boots(M.leather('#4a3222'), { t0: 1.5, w: 0.48, cuff: M.leather('#553a28'), cuffL: 0.18, cuffF: 0.014, off: 0.012 });
     if (c.is('chained')) shackles(k);
   });

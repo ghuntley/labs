@@ -65,7 +65,12 @@ export function strip(B, m, a, o = {}) {
 export function belt(B, m, o = {}) {
   const u = o.u ?? 0.14, w = o.w ?? 0.07, H = B.H, off = (o.off ?? 0.012) * H, tilt = o.tilt ?? 0;
   const f = a => u + tilt * Math.cos(a) * -1 + (o.side || 0) * Math.sin(a);
-  B.shell(G(m, 'leather'), { u0: a => f(a) - w / 2, u1: a => f(a) + w / 2, off: (uu, a, v) => off + (o.lift ? o.lift(uu, a) : 0), nv: 1, hem0: off, hem1: off, nu: B.M.seg(28, 12) });
+  const S = o.over, tAt = uu => clamp((S.y0 - B.y(uu)) / S.L);
+  // o.over: a skirt the belt is strapped around; it then rides on the cloth and moves with it
+  const on = S ? { surf: (uu, a, d) => { const t = tAt(uu), q = S.S(t, a), p = B.torso(uu, a, d + 0.014 * H), zc = B.spineZ(S.y0); let r = 0;
+    for (const dt of [-0.06, 0, 0.06]) { const s = S.S(clamp(t + dt), a); r = Math.max(r, Math.hypot(s[0], s[2] - zc)); } const k = (r + d) / Math.hypot(q[0], q[2] - zc);
+    const out = [q[0] * k, p[1], zc + (q[2] - zc) * k]; return t > 0 && r + d > Math.hypot(p[0], p[2] - zc) ? out : p; }, w: (p, uu, a) => S.wf(p, tAt(uu), a) } : {};
+  B.shell(G(m, 'leather'), { u0: a => f(a) - w / 2, u1: a => f(a) + w / 2, off: (uu, a, v) => off + (o.lift ? o.lift(uu, a) : 0), nv: S ? 2 : 1, hem0: off, hem1: off, nu: S ? S.nu : B.M.seg(28, 12), ...on });
   if (o.buckle !== false) { const a = o.ba ?? 0, p = B.torso(f(a), a, off + (o.lift ? o.lift(f(a), a) : 0)), s = (o.bs ?? 1) * w * B.T * 0.75; B.M.use(G(o.buckle || '#c8a040', 'metal'), B.torsoW(p)); const n = B.torsoN(f(a), a), F = frame(n); B.M.box(p, [s * 1.1, s, s * 0.3], { F, b: s * 0.2 }); if (B.M.detail > 0.6) { B.M.use(G(m, 'leather')); B.M.box(madd(p, n, s * 0.12), [s * 0.6, s * 0.5, s * 0.25], { F }); } }
 }
 export function buttons(B, m, o = {}) {
@@ -382,7 +387,7 @@ export function feather(X, from, dir, L = 1.6, c = '#e8c040', o = {}) {
   const { A, M, T, S } = X, m = mat('feather', c, { scale: 20 }); X.use(m);
   const bend = o.bend || [0, -0.5, -0.3], pts = [0, 0.33, 0.66, 1].map(t => add(madd(from, dir, L * t), mul(bend, t * t * L)));
   const W = pts.map(T); let w = M.w(M.has('hat') ? 'hat' : 'head'), wf = () => w;
-  if (!M.has('plume1') && o.spring !== false) { const ids = springChain(M, 'plume', M.has('hat') ? 'hat' : 'head', W, { k: 60, d: 5, g: 0.1, lim: 0.5 }); wf = alongW(ids, W, w[0], 0.5); }
+  if (!M.has('plume1') && o.spring !== false) { const ids = springChain(M, 'plume', M.has('hat') ? 'hat' : 'head', W, { k: 110, d: 16, g: 0.1, lim: 0.16, drag: 0.6 }); wf = alongW(ids, W, w[0], 0.5); }
   const wd = (o.w ?? 0.22);
   M.tube(t => spline(W, t), t => [Math.max(0.004, wd * Math.sin(Math.min(1, t * 0.9 + 0.08) * PI) ** 0.7 * (1 + 0.15 * Math.sin(t * 40))) * S, 0.025 * S], { nu: 6, nv: M.seg(14, 6), up: o.up || [1, 0.3, 0], w: (t, a, p) => wf(p), c: t => shade(m.c, 0.75 + 0.4 * t) });
 }

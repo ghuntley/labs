@@ -163,4 +163,7 @@ node tests/shrek-the-third/beasts/studio.mjs --clips shrek@wave,jab /tmp/clips.j
 node tests/shrek-the-third/beasts/studio.mjs --lineup costumes /tmp/all.jpg
 node tests/shrek-the-third/beasts/scenes.mjs held /tmp/held.jpg      # or mounts, in the real engine
 node tests/shrek-the-third/tools/shot.mjs --script tests/shrek-the-third/beasts/bench.mjs
+node tests/shrek-the-third/beasts/export.mjs /tmp/glb shrek,fiona --clips idle,walk   # rigged .glb with baked clips
 ```
+
+Exported models carry vertex colours, one material per surface and painted eyes. Shader detail and fur stay in the runtime.

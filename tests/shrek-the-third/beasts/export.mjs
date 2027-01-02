@@ -1,8 +1,9 @@
-// Exports characters as skinned glTF binaries with vertex colours, one material per surface and baked clips.
+// Exports characters as skinned glTF binaries with vertex colours, one material per surface, painted eyes and baked clips.
 //   node tests/shrek-the-third/beasts/export.mjs outdir shrek,fiona:royal [--clips idle,walk,run,wave] [--fps 20]
 // The runtime's shader detail, fur and live secondary motion are not part of the export.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { deflateSync } from 'node:zlib';
 import { CAST, CLIPS } from '../../../games/shrek-the-third/core/vocab.js';
 import { LOCO } from '../../../games/shrek-the-third/beasts/rt/clips.js';
 import { makeCast, spawn, play } from './harness.mjs';
@@ -23,11 +24,27 @@ function glb(J, chunks) {
   return Buffer.concat([h, js, b, bin]);
 }
 
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+function png(N, fn) {
+  const raw = Buffer.alloc(N * (N * 3 + 1));
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = fn((x + 0.5) / N * 2 - 1, (y + 0.5) / N * 2 - 1); for (let k = 0; k < 3; k++) raw[y * (N * 3 + 1) + 1 + x * 3 + k] = Math.round(255 * Math.min(1, Math.max(0, c[k])) ** (1 / 2.2)); }
+  const chunk = (t, d) => { const b = Buffer.alloc(d.length + 12); b.writeUInt32BE(d.length, 0); b.write(t, 4); d.copy(b, 8); let c = ~0; for (const v of b.subarray(4, 8 + d.length)) c = CRC[(c ^ v) & 255] ^ (c >>> 8); b.writeUInt32BE(~c >>> 0, 8 + d.length); return b; };
+  const h = Buffer.alloc(13); h.writeUInt32BE(N, 0); h.writeUInt32BE(N, 4); h[8] = 8; h[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', h), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// The same iris, pupil and white the runtime shader draws, over eyeball offsets -1..1.
+const eyePng = (t, [ir, ps, slit, ring]) => png(128, (x, y) => {
+  const r = Math.hypot(x, y), pr = Math.hypot(x / ir * (1 + 2.2 * slit), y / ir * (1 - 0.38 * slit)), fib = 0.9 + 0.15 * Math.sin(Math.atan2(y, x) * 40);
+  const warm = 1 - ss(ps, ps + 0.45, pr), dark = 1 - 0.75 * ss(0.72, 1, r / ir) * ring, open = ss(ps - 0.04, ps + 0.04, pr), white = ss(ir - 0.02, ir + 0.03, r), red = 0.6 * ss(0.55, 1, r);
+  return [0, 1, 2].map(k => { const i = (t.c[k] * fib * (1 + 0.5 * warm) + t.c2[k] * 0.5 * warm) * dark, s = [0.86, 0.83, 0.8][k] * (1 - red) + [0.75, 0.5, 0.45][k] * red; return (0.01 + (i - 0.01) * open) * (1 - white) + s * white; });
+});
+
 const K = await makeCast(3);
 for (const id of list.split(',')) {
   const s = spawn(K, id), m = s.f.model, nv = m.pos.length / 3, nb = m.bones.length;
   const chunks = [], J = { asset: { version: '2.0', generator: 'shrek-the-third cast exporter' }, scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], skins: [], materials: [], accessors: [], animations: [] };
-  const acc = (arr, type, ct, o = {}) => { const n = { SCALAR: 1, VEC3: 3, VEC4: 4, MAT4: 16 }[type]; chunks.push(arr); J.accessors.push({ bufferView: chunks.length - 1, componentType: ct, count: arr.length / n, type, ...o }); return J.accessors.length - 1; };
+  const acc = (arr, type, ct, o = {}) => { const n = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }[type]; chunks.push(arr); J.accessors.push({ bufferView: chunks.length - 1, componentType: ct, count: arr.length / n, type, ...o }); return J.accessors.length - 1; };
   const F = 5126, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (let i = 0; i < m.pos.length; i++) { lo[i % 3] = Math.min(lo[i % 3], m.pos[i]); hi[i % 3] = Math.max(hi[i % 3], m.pos[i]); }
   const col = new Uint8Array(nv * 4);
@@ -44,10 +61,17 @@ for (const id of list.split(',')) {
 
   const by = m.mats.map(() => []); for (let t = 0; t < m.index.length; t += 3) by[m.surf[m.index[t] * 4]].push(m.index[t], m.index[t + 1], m.index[t + 2]);
   const prims = [];
+  let eyeAttr = null;
+  if (m.mats.some(t => t.kind === 'eye')) {
+    const uv = new Float32Array(nv * 2); for (let i = 0; i < nv * 2; i++) uv[i] = m.uv[i] * 0.5 + 0.5;
+    const { COLOR_0, ...rest } = attributes; eyeAttr = { ...rest, TEXCOORD_0: acc(uv, 'VEC2', F) };
+    Object.assign(J, { images: [], textures: [], samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }] });
+  }
   m.mats.forEach((t, i) => {
     if (!by[i].length) return;
     const mat = { name: `${t.kind}_${i}`, pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: Math.max(0, t.metal), roughnessFactor: t.rough }, ...(m.info.double ? { doubleSided: true } : {}), ...(t.emit ? { emissiveFactor: t.c.map(v => Math.min(1, v)) } : {}) };
-    prims.push({ attributes, indices: acc(new m.index.constructor(by[i]), 'SCALAR', m.index instanceof Uint32Array ? 5125 : 5123), material: J.materials.push(mat) - 1 });
+    if (t.kind === 'eye') { chunks.push(eyePng(t, m.info.eye || [0.56, 0.45, 0, 1])); J.images.push({ bufferView: chunks.length - 1, mimeType: 'image/png' }); mat.pbrMetallicRoughness.baseColorTexture = { index: J.textures.push({ source: J.images.length - 1, sampler: 0 }) - 1 }; }
+    prims.push({ attributes: t.kind === 'eye' ? eyeAttr : attributes, indices: acc(new m.index.constructor(by[i]), 'SCALAR', m.index instanceof Uint32Array ? 5125 : 5123), material: J.materials.push(mat) - 1 });
   });
   J.meshes.push({ name: id, primitives: prims });
   J.scenes[0].nodes.push(J.nodes.push({ name: id.replace(':', '_'), mesh: 0, skin: 0 }) - 1);

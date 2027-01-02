@@ -316,13 +316,17 @@ const STYLES = {
     const V = (a, b) => 0.1 + 0.13 * ss(0.2, 1.3, Math.abs(a)) * gauss(b - 0.0, 0.65) + 0.05 * gauss(Math.abs(a) - 0.45, 0.3) * gauss(b - 0.55, 0.3) - 0.06 * gauss(a, 0.08) * ss(0.4, 0.8, b);
     cap(A, { line, vol: (a, b, t) => V(a, b) * (0.5 + 0.5 * ss(0, 0.3, t)), clump: 0.1 });
     // rounded bob mass under the locks
-    M.ball(A.W([0, -0.05, -0.3]), [0.9 * A.S, 0.8 * A.S, 0.72 * A.S], { nu: M.seg(20, 10), nv: M.seg(14, 8), c: (p, d) => shade(c, 0.78 + 0.25 * (d[1] * 0.5 + 0.5)), k: d => 1 + 0.025 * Math.sin(Math.atan2(d[0], d[1]) * 16) - 0.12 * ss(0.3, 1, d[2]) });
-    const n = M.seg(10, 5);
+    M.ball(A.W([0, -0.05, -0.3]), [0.9 * A.S, 0.8 * A.S, 0.72 * A.S], { nu: M.seg(20, 10), nv: M.seg(14, 8), c: (p, d) => shade(c, 0.95 + 0.2 * (d[1] * 0.5 + 0.5)), k: d => 1 + 0.025 * Math.sin(Math.atan2(d[0], d[1]) * 16) - 0.12 * ss(0.3, 1, d[2]) });
+    const n = M.seg(11, 6);
+    // keep locks on the outside of the bob mass
+    const out = (p, e) => { const d = [p[0] / 0.9, (p[1] + 0.05) / 0.8, (p[2] + 0.3) / 0.72], l = len(d), m = 1 + e; return l < m && d[2] < 0.6 ? [d[0] / l * m * 0.9, d[1] / l * m * 0.8 - 0.05, d[2] / l * m * 0.72 - 0.3] : p; };
     for (const k of [1, -1]) for (let i = 0; i < n; i++) {
-      const t = i / (n - 1);
+      const t = i / (n - 1), b = ss(0.4, 1, t), e = 0.04 + 0.03 * (i % 2);
       const q = (a, b, e = 0.03) => K.at(k * a, b, V(k * a, b) + e);
-      const pts = [q(0.03, lerp(0.55, 1.45, t), -0.02), q(lerp(0.4, 1.0, t), lerp(0.62, 1.3, t), 0.06), q(lerp(0.95, 1.6, t), lerp(0.3, 0.95, t), 0.07), q(lerp(1.35, 2.0, t), lerp(-0.25, 0.5, t), 0.1), q(lerp(1.9, 2.5, t), lerp(-0.55, 0.0, t), 0.16), q(3.0, -0.6, 0.12)];
-      lock(A, pts, { w: 0.28, th: 0.1, ...lc(0.94 + 0.12 * R()), hold: 0.85, n: M.seg(12, 6), soft: 0.75 });
+      // the last locks run over the crown and down the back, so the whole head is covered
+      const pts = [q(0.03 + 2.4 * ss(0.7, 1, t), lerp(0.55, 1.45, Math.min(1, t * 1.3)), -0.02), q(lerp(0.4, 1.0, t) + 1.7 * b * b, lerp(0.62, 1.3, t), 0.06), out(q(lerp(0.95, 1.6, t) + 1.3 * b, lerp(0.3, 0.95, t), 0.07), e),
+        out(q(lerp(1.35, 2.0, t) + 1.0 * b, lerp(-0.25, 0.5, t), 0.1), e), out(q(lerp(1.9, 2.5, t) + 0.55 * b, lerp(-0.55, 0.0, t), 0.16), e), q(3.0, -0.6, 0.12)];
+      lock(A, pts, { w: 0.28, th: 0.1, ...lc(0.94 + 0.12 * R()), hold: 0.85, n: M.seg(11, 6), soft: 0.75 });
     }
     // loose strands framing the face
     for (const k of [1, -1]) lock(A, [K.at(k * 0.5, 0.5, 0.12), K.at(k * 0.9, 0.2, 0.16), K.at(k * 1.08, -0.2, 0.14), K.at(k * 1.1, -0.45, 0.1)], { w: 0.1, th: 0.05, ...lc(1.05) });
