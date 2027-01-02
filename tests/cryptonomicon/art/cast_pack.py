@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pack import Pack
 from roster import BODIES, HEADS
 from faces import SHAPES
+import cast_skin as SK
 
 
 def load(work, n):
@@ -22,6 +23,10 @@ def load(work, n):
 def tex(work, n, kind, what):
     g = sorted((f for f in glob.glob(f'{work}/tx2/{n}__*_{kind}_{what}*.png') if 'glasses' not in f), key=len)
     return Image.open(g[0]) if g else None
+
+def fine(work, n, kind, what):
+    g = sorted((f for f in glob.glob(f'{work}/tx3/{n}__*_{kind}_{what}*.png') if 'glasses' not in f), key=len)
+    return Image.open(g[0]) if g else tex(work, n, kind, what)
 
 def arr(im, S, mode='RGB'): return np.asarray(im.convert(mode).resize((S, S), Image.LANCZOS)).astype(np.float32) / 255
 def img(a): return Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8))
@@ -226,6 +231,13 @@ def build_body(work, out, name):
     # where each texel sits on the body
     F, _ = texels(pb, 512, np.c_[pb['P'], pb['N'][:, 2], np.isin(pb['JI'][:, 0], [7, 8, 9, 10, 11, 13, 14, 15, 16, 17])])
     F = np.repeat(np.repeat(F, 2, 0), 2, 1); X, Y, Z, NZ, ARM = [F[..., i] for i in range(5)]; AX = np.abs(X)
+    if o.get('modest'):
+        # carry the knit up over the bare chest and cover the shins
+        bare_ = (mask == 0) & (AX < .3)
+        knitc = np.median(col[(mask == 1) & cover & (Y > hip + .2)], 0); legc = np.median(col[(mask == 2) & cover], 0)
+        sh_ = np.clip(lum(col) / (lum(ref) + 1e-3), .7, 1.2)[..., None]
+        col = np.where((bare_ & (Y > hip))[..., None], knitc * sh_, col); col = np.where((bare_ & (Y <= hip))[..., None], legc * sh_, col)
+        mask = np.where(bare_, np.where(Y > hip, 1, 2), mask)
     if o.get('gloves'): mask = np.where(mask == 0, 5, mask)
     bare = (mask == 0)
     skinref = np.median(col[bare & cover], 0) if (bare & cover).sum() > 50 else ref
@@ -318,6 +330,7 @@ def build_head(work, out, name):
     pb, ph, po = part(H, 'body'), part(H, 'head', keys), part(H, 'opacity', keys)
     q, _ = seam(pb, ph)
     col = arr(tex(work, src, 'head', 'color'), S); nrm = arr(tex(work, src, 'head', 'normal'), S)
+    col0, nrm0 = col.copy(), nrm.copy()
     sp = tex(work, src, 'head', 'specular'); spec = lum(arr(sp, S)) if sp else np.zeros((S, S), np.float32)
     eye, eyeR, lip, nose, jaw = H['lm']
     T = ph['T']; P = ph['P']
@@ -326,7 +339,7 @@ def build_head(work, out, name):
     _, comp = connected_components(G, directed=False); tc = comp[T[:, 0]]
     pc = P[T].mean(1)
     main = tc[np.argmin(np.linalg.norm(pc - (eye * (0, 1, 1) + (0, -.03, .02)), axis=1))]
-    mouth, extra, drop, cap = (np.zeros(len(T), bool) for _ in range(4))
+    mouth, extra, drop, cap, knit = (np.zeros(len(T), bool) for _ in range(5))
     for k in np.unique(tc):
         if k == main: continue
         sel = tc == k
@@ -335,10 +348,11 @@ def build_head(work, out, name):
         if abs(m[0]) < .03 and abs(m[1]) < .04 and -.1 < m[2] < .01: mouth |= sel; continue
         e = pc[sel].mean(0) - eye; ext = np.ptp(pc[sel], 0).max()
         if o.get('cap'): cap |= sel
+        elif o.get('knit'): knit |= sel
         elif (e[1] < -.1 and e[2] > -.1) or (ext < .02 and e[1] < -.02) or (o.get('crop') and e[1] < -.05): drop |= sel   # jewellery, ponytails
         elif ext >= .02: extra |= sel
     if drop.any():
-        k = ~drop; ph = take(ph, k); iseye, mouth, extra, cap = iseye[k], mouth[k], extra[k], cap[k]; T = ph['T']; P = ph['P']
+        k = ~drop; ph = take(ph, k); iseye, mouth, extra, cap, knit = iseye[k], mouth[k], extra[k], cap[k], knit[k]; T = ph['T']; P = ph['P']
     # eyes turn about their own centres, on two extra bones
     eyes = [eye.copy(), eyeR.copy()]
     for i in range(2):
@@ -348,10 +362,10 @@ def build_head(work, out, name):
             if np.linalg.norm(sol - eyes[i]) < .01: eyes[i] = sol
             ph['JI'][v] = [26 + i, 0, 0, 0]; ph['JW'][v] = [1, 0, 0, 0]; ph['S'][v] = 0
     tv = lambda t: np.isin(np.arange(len(P)), T[t]).astype(np.float32)
-    cls = np.zeros(len(P), np.uint8); cls[T[extra]] = 5; cls[T[cap]] = 6; cls[T[mouth]] = 2; cls[T[iseye]] = 1
+    cls = np.zeros(len(P), np.uint8); cls[T[extra]] = 5; cls[T[cap]] = 6; cls[T[knit]] = 6; cls[T[mouth]] = 2; cls[T[iseye]] = 1
     ph['cls'] = cls
     M = 512
-    F, cov = texels(ph, M, np.c_[P, tv(iseye), tv(mouth), tv(extra), ph['EW'][:, 2], tv(cap)])
+    F, cov = texels(ph, M, np.c_[P, tv(iseye), tv(mouth), tv(extra), ph['EW'][:, 2], tv(cap | knit), ph['N']])
     up = lambda a: np.asarray(Image.fromarray(np.asarray(a, np.float32)).resize((S, S), Image.BILINEAR))
     down = lambda a: np.asarray(Image.fromarray(np.asarray(a, np.float32)).resize((M, M), Image.BILINEAR))
     bl = lambda a, s: ndimage.gaussian_filter(np.asarray(a, np.float32), s)
@@ -371,6 +385,7 @@ def build_head(work, out, name):
     skin_s = valid & (((oval < .6) & (front > .9) & (np.abs(Y) > .012) & (lips < .1) & ((Y > -.05) | fem)) | ((Y < -.17) & (Z > -.1)))
     hair_s = cov & ~inner & ~isC & (crown > .9)
     if hair_s.sum() < 30: hair_s = cov & isX
+    if o.get('knit'): hair_s = cov & isC
     def model(m):
         s_ = feat[m][::max(1, m.sum() // 3000)]; mu = np.median(s_, 0)
         return mu, np.maximum(np.percentile(np.abs(s_ - mu), 75, 0) * 1.6, [.1, .08, .2, .1, .15])
@@ -389,6 +404,31 @@ def build_head(work, out, name):
             logit = np.maximum(logit, (np.clip((ds - dh) * .6, -6, 6) - 1) * zone - (1 - zone) * 9)
         logit = logit + o.get('bias', 0) * (1 - (1 - ss(.7, 1.2, oval)) * front) * ss(-.12, -.06, Y)
         hair = 1 / (1 + np.exp(-logit)) * (1 - ss(.3, .8, lips))
+    if o.get('beard'):
+        # beards are darker or greyer than the skin around them
+        ly = lip[1] - eye[1]; ax = np.abs(X)
+        top = np.interp(ax, [0, .012, .022, .03, .045, .058, .066, .075], [ly + .022, ly + .021, ly + .015, ly + .008, ly + .014, ly + .03, ly + .06, ly + .07])
+        zone = ss(top + .006, top - .006, Y) * ss(ly - .1, ly - .07, Y) * ss(-.1, -.08, Z) * valid
+        c0 = sm / (sm.sum(-1, keepdims=True) + 1e-3); rc = skin / skin.sum()
+        diff = np.maximum(ss(.8, .6, lum(sm) / lum(skin)), ss(.025, .05, rc[0] - c0[..., 0]))
+        hair = np.maximum(hair, diff * zone * (1 - ss(.3, .8, lips)))
+    # hair painted onto the neck and chest belongs to the source's own hairstyle; take it off
+    chest = valid & (Y < -.1) & ((Z > -.1) | (Y < -.17)) & (np.abs(X) < .2)
+    if fem:
+        c0 = small / (small.sum(-1, keepdims=True) + 1e-3); rc = skin / skin.sum()
+        odd = chest & ((l0 < lum(skin) * .72) | (np.abs(c0[..., :2] - rc[:2]).sum(-1) > .07) | (hair > .3))
+        odd = ndimage.binary_dilation(ndimage.binary_opening(odd, iterations=1), iterations=4) & chest
+        if odd.sum() > 200:
+            w = (valid & ~odd & (Y < -.06) & (hair < .3)).astype(np.float32)
+            fill = np.zeros_like(small); got = np.zeros_like(w)
+            for sg in (6, 16, 40):
+                bw = bl(w, sg); f_ = ndimage.gaussian_filter(small * w[..., None], (sg, sg, 0)) / (bw[..., None] + 1e-5)
+                a_ = np.clip(bw * 4, 0, 1) * (1 - got); fill += f_ * a_[..., None]; got += a_
+            fill += skin * (1 - got)[..., None]
+            mm = up(bl(odd, 2.))[..., None]
+            col = col * (1 - mm) + np.dstack([up(fill[..., i]) for i in range(3)]) * (1 + noise(S, 2, 8)[..., None] * .015) * mm
+            nrm = nrm * (1 - mm) + .5 * mm
+        hair = np.where(chest, 0, hair)
     hair = np.where(inner | isC, 0, bl(np.maximum(hair, isX * 1.), 1.2))
     hm = (hair > .6) & cov
     hstat = np.percentile(l0[hm], [5, 50, 97]) if hm.sum() > 20 else np.array([.1, .2, .3])
@@ -409,7 +449,7 @@ def build_head(work, out, name):
         fill = ndimage.gaussian_filter(small * w[..., None], (7, 7, 0)) / (bw[..., None] + 1e-4); fill = np.where((bw < .05)[..., None], skin, fill)
         fill = np.dstack([up(fill[..., i]) for i in range(3)]); mm = up(bl(mark, 1.5))[..., None]
         col = col * (1 - mm) + fill * mm; nrm = nrm * (1 - mm) + .5 * mm
-    if o.get('age'):
+    if o.get('age') and name not in SK.LOOKS:
         l = lum(col); hp = l - bl(l, 5); sk = up((1 - hair) * ~inner)[..., None]
         col = np.clip(col + hp[..., None] * o['age'] * sk, 0, 1)
         spk = (ss(1.6, 2.4, noise(S, 3.5, 51)) * o['age'] * .5)[..., None] * sk
@@ -419,6 +459,17 @@ def build_head(work, out, name):
     deep = np.where(isM, ss(-.06, -.005, F[..., 2] - lip[2]), 1.)
     col = col * up(np.where(isM, .6 + .4 * deep, 1.))[..., None]
     col = bleed(col, ndimage.binary_dilation(up(cov) > .3, iterations=6))
+    curv, cav = SK.scatter_maps(np.dstack([F[..., :3], F[..., 8:11]]), cov & ~inner, ss(-.16, -.12, Y) * ss(-.12, -.07, Z))
+    if hero:
+        # the leads keep the full detail of the source, with every edit made above carried over
+        S2 = 2048; big = lambda a: np.asarray(Image.fromarray(np.asarray(a, np.float32)).resize((S2, S2), Image.BILINEAR))
+        c2 = arr(fine(work, src, 'head', 'color'), S2); n2 = arr(fine(work, src, 'head', 'normal'), S2)
+        dc = col - col0; dn = nrm - nrm0
+        c2 = np.clip(c2 + np.dstack([big(dc[..., i]) for i in range(3)]), 0, 1); n2 = np.clip(n2 + np.dstack([big(dn[..., i]) for i in range(3)]), 0, 1)
+        sk = big(bl((1 - hair) * valid, 1.5)); red_ = (small[..., 0] - small[..., 1]) - (skin[0] - skin[1])
+        lp = big(bl(ss(.04, .1, red_) * (np.abs(Y - (lip[1] - eye[1])) < .014) * (np.abs(X) < .03) * (Z > 0) * valid, 1.))
+        c2, n2, r2 = SK.complexion(name, c2, n2, big(rough), np.dstack([F[..., :3], F[..., 8:11]]), sk, lp, H['lm'], fem)
+        c2 = bleed(c2, ndimage.binary_dilation(big(cov) > .3, iterations=12))
 
     oc = tex(work, src, 'opacity', 'color') if po is not None else None
     if oc is None: po = None
@@ -439,6 +490,7 @@ def build_head(work, out, name):
     A = np.ones((AH, S, 4), np.float32); A[:S, :, :3] = col
     D = np.full((AH, S, 3), .5, np.float32); D[:S] = np.dstack([nrm[..., :2], rough])
     K = np.zeros((AH, S), np.float32); K[:S] = up(hairw)
+    K2 = np.zeros((AH, S, 2), np.float32); K2[...] = (.3, 1.); K2[:S] = np.dstack([up(curv), up(cav)])
     uv = np.clip(ph['UV'], 0, 1); ph['UV'] = np.c_[uv[:, 0], (1 - uv[:, 1]) * S / AH]
     if po is not None:
         oa = np.asarray(oc.convert('RGBA')).astype(np.float32) / 255
@@ -454,9 +506,20 @@ def build_head(work, out, name):
         parts.append(po)
     sz = lambda k: (int(S * k), int(AH * k))
     k = R / S
-    img(A if po is not None else A[..., :3]).resize(sz(k), Image.LANCZOS).save(f'{out}/h_{name}.webp', quality=80 if hero else 76, method=6, alpha_quality=80, exact=True)
-    img(D).resize(sz(.5 if hero else .375), Image.LANCZOS).save(f'{out}/h_{name}_n.webp', quality=74, method=6)
-    img(K).convert('L').resize(sz(.25), Image.BILINEAR).save(f'{out}/h_{name}_m.webp', quality=75)
+    if hero:
+        A2 = np.asarray(img(A).resize(sz(2), Image.LANCZOS)).astype(np.float32) / 255; A2[:S2, :, :3] = c2
+        if po is not None:
+            ob = np.asarray(fine(work, src, 'opacity', 'color').convert('RGBA')).astype(np.float32) / 255; h1, w1 = ob.shape[:2]
+            cr = ob[int((1 - hi[1]) * h1):int(math.ceil((1 - lo[1]) * h1)), int(lo[0] * w1):int(math.ceil(hi[0] * w1))]
+            A2[S2:] = np.asarray(img(np.dstack([bleed(cr[..., :3], cr[..., 3] > .4), cr[..., 3]])).resize((S2, strip * 2), Image.LANCZOS)).astype(np.float32) / 255
+        img(A2 if po is not None else A2[..., :3]).resize(sz(1.5), Image.LANCZOS).save(f'{out}/h_{name}.webp', quality=82, method=6, alpha_quality=85, exact=True)
+        D[:S] = np.asarray(img(np.dstack([n2[..., :2], r2])).resize((S, S), Image.LANCZOS)).astype(np.float32) / 255
+        img(D).save(f'{out}/h_{name}_n.webp', quality=82, method=6)
+    else:
+        img(A if po is not None else A[..., :3]).resize(sz(k), Image.LANCZOS).save(f'{out}/h_{name}.webp', quality=76, method=6, alpha_quality=80, exact=True)
+        img(D).resize(sz(.375), Image.LANCZOS).save(f'{out}/h_{name}_n.webp', quality=74, method=6)
+    # mask: red hair, green curvature, blue openness of creases
+    img(np.dstack([K, K2])).resize(sz(.5 if hero else .25), Image.BILINEAR).save(f'{out}/h_{name}_m.webp', quality=80)
 
     cat = lambda k: np.concatenate([p[k] for p in parts])
     offs = np.cumsum([0] + [len(p['P']) for p in parts])
@@ -466,9 +529,12 @@ def build_head(work, out, name):
     ao = np.where(C >= 3, .6 + .4 * ao, ao)
     # how strongly each vertex follows the seam, and which seam point
     d, j = cKDTree(q).query(PP); follow = (1 - ss(0, .08, d)) * (C == 0)
+    warp = SK.sculpt(name, H['lm'])
+    PP = np.where((C == 1)[:, None], PP, PP + (warp(PP) - PP) * (1 - follow[:, None])).astype(np.float32)
+    lipw = warp(lip[None].astype(np.float32))[0]
     hp = ph['P'][ph['cls'] == 0]; top = hp[hp[:, 1] > eye[1] + .03]
     lo3, hi3 = np.percentile(top, 1, 0), np.percentile(top, 99.5, 0)
-    pk = Pack(src=src, at=r4(H['J'][5]), eye=r4(eye), eyes=r4(eyes), lip=r4(lip), seam=r4(q), skin=r4(skin), hair=r4(hstat),
+    pk = Pack(src=src, at=r4(H['J'][5]), eye=r4(eye), eyes=r4(eyes), lip=r4(lipw), hero=int(bool(hero)), pores=SK.LOOKS.get(name, {}).get('pores', 1.), seam=r4(q), skin=r4(skin), hair=r4(hstat),
               skull=r4((min(hi3[0], .088), hi3[1], lo3[2], hi3[2])), cap=int(bool(o.get('cap'))),
               opaque=len(ph['T']) * 3, lash=nlash * 3, f=int(fem), asp=round(AH / S, 3))
     geometry(pk, PP, NN, cat('UV'), cat('JI'), cat('JW'), TT)

@@ -15,7 +15,7 @@ The following freely licensed assets were adapted, recoloured, simplified or
 retargeted.
 
 CHARACTERS
-Microsoft Rocketbox Avatar Library
+Microsoft Rocketbox Avatar Library (avatars and animations)
 https://github.com/microsoft/Microsoft-Rocketbox
 Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
 Business_Female_01, Business_Female_02, Business_Female_03,
@@ -67,6 +67,210 @@ vintage_day_bed, vintage_grandfather_clock_01, vintage_suitcase,
 weathered_brown_planks, white_plaster_02, wine_barrel_01, wood_floor,
 wood_floor_deck, wood_planks, wooden_bookshelf_worn, wooden_crate_01,
 WoodenTable_03, worn_metal_rack, yellow_plaster.
+
+FURTHER SCENERY AND FURNISHINGS
+
+INTERIORS
+Art Institute of Chicago (CC0)
+
+Paintings, carpets, tapestries and stained glass in assets/ext/rooms/.
+
+- The Watermill with the Great Red Roof — Meindert Hobbema
+  (https://www.artic.edu/artworks/869)
+- View of Delphi with a Procession — Claude Lorrain
+  (https://www.artic.edu/artworks/43145)
+- Autumn River Scene, The Brook — David Bates
+  (https://www.artic.edu/artworks/65845)
+- Pastoral Landscape with Ruins — Adriaen van de Velde
+  (https://www.artic.edu/artworks/863)
+- Mountain Road with Travelers — Joos de Momper, II
+  (https://www.artic.edu/artworks/16340)
+- The Loire — Alfred Sisley (https://www.artic.edu/artworks/73054)
+- The Seine at Port-Marly, Piles of Sand — Alfred Sisley
+  (https://www.artic.edu/artworks/16633)
+- View of Cotopaxi — Frederic Edwin Church
+  (https://www.artic.edu/artworks/76571)
+- The Interior of the Palm House on the Pfaueninsel Near Potsdam — Carl
+  Blechen (https://www.artic.edu/artworks/144969)
+- York Harbor, Coast of Maine — Martin Johnson Heade
+  (https://www.artic.edu/artworks/152747)
+- Coast Scene — Reinier Nooms, called Zeeman
+  (https://www.artic.edu/artworks/495)
+- Entrance to the Port of Honfleur — Johan Barthold Jongkind
+  (https://www.artic.edu/artworks/30361)
+- The Gulf of Salerno — Joseph Wright of Derby
+  (https://www.artic.edu/artworks/180711)
+- Shipwreck — After Eugène Isabey (https://www.artic.edu/artworks/57854)
+- Portico with a Lantern — Follower of Canaletto
+  (https://www.artic.edu/artworks/5288)
+- Water Lily Pond — Claude Monet (https://www.artic.edu/artworks/87088)
+- Still Life with Flowers — Henri Fantin-Latour
+  (https://www.artic.edu/artworks/72180)
+- An Abundance of Fruit — Severin Roesen
+  (https://www.artic.edu/artworks/182381)
+- Portrait of a Gentleman — Caspar Netscher
+  (https://www.artic.edu/artworks/16394)
+- Portrait of a Gentleman — Pietro Marescalchi
+  (https://www.artic.edu/artworks/75988)
+- Portrait of a Gentleman — Venetian (https://www.artic.edu/artworks/72193)
+- Madame de Pastoret and Her Son — Jacques Louis David
+  (https://www.artic.edu/artworks/27307)
+- Madame François Buron — Jacques Louis David
+  (https://www.artic.edu/artworks/88632)
+- Landscape with Two Poplars — Vasily Kandinsky
+  (https://www.artic.edu/artworks/8980)
+- Saint Albans Steeplechase — Charles Hunt
+  (https://www.artic.edu/artworks/2058)
+- The Holy Family with Saints Elizabeth and John the Baptist — Peter Paul
+  Rubens (https://www.artic.edu/artworks/27310)
+- Madonna and Child with Saints Elizabeth and John the Baptist — Jacopino
+  del Conte (https://www.artic.edu/artworks/269805)
+- The Nativity — Fra Bartolommeo (https://www.artic.edu/artworks/184371)
+- Virgin and Child Enthroned with Saints Peter, Paul, John the Baptist, and
+  Dominic and a Dominican Supplicant — Ugolino di Nerio
+  (https://www.artic.edu/artworks/25774)
+- Triptych of the Virgin and Child with Saints — German
+  (https://www.artic.edu/artworks/16336)
+- Diptych of the Virgin and Child Enthroned and the Crucifixion — Eastern
+  Mediterranean (https://www.artic.edu/artworks/16241)
+- Adoration of the Magi — Jan van Scorel
+  (https://www.artic.edu/artworks/21937)
+- Ink Landscape — Kano Motonobu (https://www.artic.edu/artworks/80072)
+- Landscape after Huang Gongwang — Wang Yuanqi
+  (https://www.artic.edu/artworks/75538)
+- Strange Rocks — Gao Yang (https://www.artic.edu/artworks/41426)
+- Autumn Maples with Poem Slips — Tosa Mitsuoki
+  (https://www.artic.edu/artworks/127644)
+- Carpet (Ushak double-ended prayer rug)
+  (https://www.artic.edu/artworks/22030)
+- "Swan House" Carpet — William Morris
+  (https://www.artic.edu/artworks/47947)
+- "Lily" Carpet — William Morris (https://www.artic.edu/artworks/45884)
+- Prayer Rug (https://www.artic.edu/artworks/72815)
+- Carpet (https://www.artic.edu/artworks/156574)
+- Carpet (https://www.artic.edu/artworks/6761)
+- Large Leaf Verdure with Animals and Birds
+  (https://www.artic.edu/artworks/18166)
+- Venus and Adonis (?) with the Duck Hunt — Jacques Geubels, I
+  (https://www.artic.edu/artworks/2581)
+- The Elephant from The Grotesques — Jean Baptiste Monnoyer
+  (https://www.artic.edu/artworks/2102)
+- Lilies (Corey Memorial Window) — Louis Comfort Tiffany
+  (https://www.artic.edu/artworks/192781)
+- The Birth and Naming of Saint John the Baptist
+  (https://www.artic.edu/artworks/25440)
+- Saints and Worshippers in Adoration (https://www.artic.edu/artworks/6607)
+- A Nun Kneeling before Saint John the Evangelist
+  (https://www.artic.edu/artworks/117259)
+
+Natural Earth (public domain)
+
+Coastlines and borders used for the maps (https://www.naturalearthdata.com).
+
+Scanned surfaces (CC0)
+
+Packed into assets/ext/rooms/mat/.
+
+- Poly Haven (https://polyhaven.com): beige_wall_001, blue_metal_plate,
+  concrete_floor_worn_001, concrete_wall_007, dark_wood,
+  japanese_cedar_planks, oak_veneer_01, old_linoleum_flooring_01,
+  old_wood_floor, painted_plaster_wall, plastered_wall_04,
+  rectangular_parquet, rough_linen, terracotta_floor_tiles, velour_velvet,
+  white_planks_clean, whitewashed_brick, wood_trunk_wall, wooden_floor_01,
+  wooden_panels, worn_plaster_wall
+- ambientCG (https://ambientcg.com): Carpet008, Carpet012, Carpet016,
+  DiamondPlate009, Fabric048, Fabric054, GlazedTerracotta003, Leather037,
+  Marble011, Marble014, Marble016, Metal032, OfficeCeiling001,
+  PaintedBricks004, Tatami004, Terrazzo005, Tiles040, Tiles107, Tiles136A,
+  Tiles143, Wallpaper001A, Wallpaper002C, Wicker010A
+- Art Institute of Chicago, repeating patterns: Damask panel
+  (https://www.artic.edu/artworks/1895), Floral panel
+  (https://www.artic.edu/artworks/766), Length of Woven Silk, style of Jean
+  Baptiste Pillement (https://www.artic.edu/artworks/68853), Carpet
+  Fragments (https://www.artic.edu/artworks/150623), Pair of Tiles with
+  Floral Design (https://www.artic.edu/artworks/72850)
+
+Scanned furniture and fittings (CC0)
+
+Packed into assets/ext/rooms/furn* and deco*.
+
+- Poly Haven (https://polyhaven.com): Chandelier_03, ClassicConsole_01,
+  ClassicNightstand_01, GothicCommode_01, GreenChair_01, Lantern_01,
+  Rockingchair_01, Sofa_01, antique_ceramic_vase_01, bar_chair_round_01,
+  barrel_stove, book_encyclopedia_set_01, boombox, brass_candleholders,
+  brass_vase_01, cardboard_box_01, ceiling_fan, ceramic_vase_01, chess_set,
+  chinese_screen_panels, dartboard, dining_chair_02,
+  filmstrip_projector_8mm, gothic_coffee_table, industrial_wall_lamp,
+  industrial_wall_sconce, large_castle_door, mantel_clock_01,
+  mid_century_lounge_chair, modern_arm_chair_01, modern_coffee_table_01,
+  modern_wooden_cabinet, old_bed_frame, ornate_mirror_01, potted_plant_01,
+  potted_plant_02, potted_plant_04, side_table_tall_01, sofa_03, tea_set_01,
+  vintage_cabinet_01, vintage_radio_transceiver, vintage_wooden_drawer_01,
+  wheelchair_01, wooden_military_crate, wooden_stool_01
+
+Scanned workshop, stores and treasure fittings (CC0)
+
+Packed into assets/ext/rooms/works*.
+
+- Poly Haven (https://polyhaven.com): ammo_box, bench_vice_01,
+  brass_blowtorch, brass_goblets, brass_pot_01, brass_vase_03, hand_truck,
+  industrial_storage_cart, korean_fire_extinguisher_01, large_iron_gate,
+  lion_head, metal_stool_01, metal_toolbox, modified_thermos,
+  old_drill_press, old_gas_mask, painted_wooden_cabinet, picke_dirty_01,
+  portable_welding_cart, power_box_01, retro_multimeter, rock_face_01,
+  rusted_spade_01, security_camera_01, steel_frame_shelves_01,
+  treasure_chest, utility_box_02, vintage_electric_kettle,
+  vintage_microscope, vintage_spacecraft_instrument, wooden_bucket_01,
+  wooden_ladder
+
+Further scanned surfaces (CC0)
+
+- Poly Haven (https://polyhaven.com): concrete_floor_damaged_01,
+  concrete_layers, metal_plate_02, raw_plank_wall, rock_face_04, rough_wood,
+  rust_coarse_01, rusty_metal_sheet, sandstone_blocks_05, stone_floor,
+  wood_textured_concrete
+
+OUTDOORS AND VEHICLES
+All third-party sources are CC0 1.0.
+
+Foliage
+- ambientCG (https://ambientcg.com): LeafSet011, LeafSet013, LeafSet017,
+  LeafSet018, LeafSet022, LeafSet023, LeafSet024, LeafSet027, Foliage001,
+  Foliage002, Foliage003, Foliage006.
+- Poly Haven (https://polyhaven.com), leaf textures from: fern_02,
+  calathea_orbifolia_01, pachira_aquatica_01, jacaranda_tree,
+  island_tree_01, shrub_sorrel_01.
+
+Streets and buildings
+- Poly Haven textures: seaworn_sandstone_brick, worn_plaster_wall,
+  plaster_stone_wall_01, yellow_brick, rectangular_facade_tiles,
+  grey_roof_tiles, cobblestone_pavement, concrete_pavement,
+  weathered_plank_siding, worn_shutter, painted_metal_shutter,
+  dark_wooden_planks, decrepit_wallpaper, old_wood_floor, ceiling_interior,
+  velour_velvet, rough_linen, crepe_satin, lacquered_cherry_wood,
+  dark_paneled_wood, terrazzo_tiles, hessian_230, white_planks_clean,
+  floral_jacquard, plywood, marble_01.
+- Poly Haven models: wicker_basket_02, wooden_bucket_01, wooden_crate_02,
+  chinese_stool, ceramic_pot, planter_pot_clay, wooden_ladder, wooden_broom,
+  hand_truck, metal_trash_can, trashbag, exterior_aircon_unit,
+  utility_box_01, plastic_crate_02, cardboard_box_01, fire_hydrant,
+  planter_box_01, standing_chalkboard_01, chinese_cabinet, chinese_armchair,
+  chinese_tea_table, chinese_screen_panels, antique_ceramic_vase_01,
+  ceramic_vase_01, ceramic_vase_03, ArmChair_01, Sofa_01,
+  fancy_picture_frame_01, fancy_picture_frame_02, television_02, boombox,
+  vintage_grandfather_clock_01, GothicCabinet_01, ClassicConsole_01,
+  potted_plant_02, potted_plant_04, bananas, food_apple_01, lemon,
+  food_pears_asian_01, brass_pot_01, brass_vase_01, CashRegister_01,
+  mantel_clock_01, metal_office_desk, SchoolChair_01, Chandelier_03,
+  side_table_01, drawer_cabinet, Rockingchair_01, croissant, hamburger_buns.
+- Lettering rendered from SIL Open Font License fonts: Yuji Boku, Noto Serif
+  SC, Limelight, Abril Fatface, Oswald, Playfair Display, Dela Gothic One,
+  Righteous.
+
+Vehicles and aircraft
+- Poly Haven textures used as grain in the baked surfaces: green_metal_rust,
+  rust_coarse_01, weathered_brown_planks, wood_planks, oak_veneer_01,
+  rough_linen, hessian_380, brown_leather.
 
 FONTS
 Courier Prime, Libre Baskerville and Oswald, SIL Open Font License 1.1.

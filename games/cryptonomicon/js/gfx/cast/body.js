@@ -3,6 +3,8 @@
 import * as THREE from '../three.js';
 import { loadPack, loadImage, forget } from '../assets.js';
 import { imageTex, quality } from '../materials.js';
+import { loadShared } from './skin.js';
+import { loadGroom } from './hair.js';
 
 const NB = 26, HEAD = 5;
 export const CAST = { parts: new Map(), figs: new Map(), tier: null };
@@ -22,12 +24,21 @@ export function decode(pk) {
   return d;
 }
 
+// Earrings modelled into a body float beside any other head; drop whatever hangs above the collar.
+export function unadorn(d) {
+  const y = d.m.J[HEAD * 3 + 1], I = d.I, P = d.P, out = [];
+  for (let t = 0; t < I.length; t += 3) if (Math.min(P[I[t] * 3 + 1], P[I[t + 1] * 3 + 1], P[I[t + 2] * 3 + 1]) < y) out.push(I[t], I[t + 1], I[t + 2]);
+  if (out.length < I.length) d.I = Uint16Array.from(out);
+  return d;
+}
+
 function part(name) {
   if (!CAST.parts.has(name)) {
     const p = `cast/${name}`, s = size();
-    const job = Promise.all([loadPack(`${p}.bin`), loadImage(`${p}.webp`, s), loadImage(`${p}_m.webp`), loadImage(`${p}_n.webp`, s ? s / 2 + 64 : 0)]).then(([pk, img, mask, nrm]) => {
+    // the faces of the leads carry larger maps
+    const job = loadPack(`${p}.bin`).then(pk => { const big = pk.meta.hero && s > 512; return Promise.all([pk, loadImage(`${p}.webp`, big ? 0 : s), loadImage(`${p}_m.webp`), loadImage(`${p}_n.webp`, big ? 0 : s ? s / 2 + 64 : 0)]); }).then(([pk, img, mask, nrm]) => {
       for (const e of ['.bin', '.webp', '_m.webp', '_n.webp']) forget(p + e);
-      const d = decode(pk);
+      const d = decode(pk); if (d.m.f && !d.C) unadorn(d);
       Object.assign(d, { name, users: 0, map: imageTex(img, { repeat: false }), mask: imageTex(mask, { srgb: false, repeat: false }), nrm: imageTex(nrm, { srgb: false, repeat: false }) });
       job.def = d; return d;
     }).catch(e => { CAST.parts.delete(name); throw e; });
@@ -48,8 +59,10 @@ export function graft(b, h) {
   const J = b.m.J, off = [0, 1, 2].map(k => J[HEAD * 3 + k] - h.m.at[k]);
   const P = h.P.map((v, i) => v + off[i % 3]), JI = h.J.slice(), JW = h.W.slice(), N = h.N.slice();
   if (b.m.src !== h.m.src) {
-    const bi = b.m.seam, BR = bi.flatMap(i => [b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2]]), HR = h.m.seam.map((v, i) => v + off[i % 3]);
-    const ba = angles(BR), ha = angles(HR), nb = ba.length;
+    const HR = h.m.seam.map((v, i) => v + off[i % 3]), at = i => [b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2]];
+    // rounding can put the point at the back of the neck on either side of the wrap
+    const a0 = angles(b.m.seam.flatMap(at)), ord = b.m.seam.map((_, i) => i).sort((p, q) => a0[p] - a0[q]);
+    const bi = ord.map(i => b.m.seam[i]), BR = bi.flatMap(at), ba = ord.map(i => a0[i]), ha = angles(HR), nb = ba.length;
     const mv = ha.map((a, k) => {
       let j = ba.findIndex(x => x > a); if (j < 0) j = 0; const i = (j + nb - 1) % nb;
       const span = ((ba[j] - ba[i]) % TAU + TAU) % TAU || 1, t = Math.min(1, (((a - ba[i]) % TAU + TAU) % TAU) / span);
@@ -130,7 +143,7 @@ function morphTexture(d) {
 
 function assemble(b0, h0, fine, crop) {
   let b = b0, h = graft(b0, h0); h.solid = h.m.opaque;
-  if (fine) { b = subdivide(b0, b0.I.length); h = subdivide(h, h.solid); }
+  if (fine) { if (fine > 1) b = subdivide(b0, b0.I.length); h = subdivide(h, h.solid); }
   const n = b.n + h.n, cat = (k, s) => { const o = new b[k].constructor(n * s); o.set(b[k]); o.set(h[k], b.n * s); return o; };
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(cat('P', 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(cat('N', 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(cat('UV', 2), 2));
@@ -154,12 +167,14 @@ function assemble(b0, h0, fine, crop) {
 }
 
 // -> a figure shared by everyone wearing this body and head. Call release() when done with it.
-export async function loadFigure(body, head, { fine = false, crop = false } = {}) {
+export async function loadFigure(body, head, { fine = false, crop = false, groom = false } = {}) {
   const tier = quality(); if (CAST.tier !== tier) { trim(0); CAST.parts.clear(); CAST.figs.clear(); CAST.tier = tier; }
-  const b = await part(body), h = await part('h_' + (head || b.m.head));
-  const key = `${body}|${h.name}|${fine ? 1 : 0}|${crop ? 1 : 0}`;
+  if (!tier.lite) loadShared();
+  const b = await part(body), hn = head || b.m.head, [h, G] = await Promise.all([part('h_' + hn), groom ? loadGroom(hn) : null]);
+  fine = fine === true ? 2 : +fine || 0;
+  const key = `${body}|${h.name}|${fine}|${crop ? 1 : 0}|${G ? 1 : 0}`;
   let f = CAST.figs.get(key);
-  if (!f) { f = assemble(b, h, fine, crop); f.key = key; CAST.figs.set(key, f); b.users++; h.users++; }
+  if (!f) { f = assemble(b, h, fine, crop); f.key = key; f.groom = G; CAST.figs.set(key, f); b.users++; h.users++; }
   f.users++; f.used = performance.now();
   return f;
 }
@@ -169,7 +184,7 @@ export function release(f) { f.users--; f.used = performance.now(); trim(quality
 export function trim(keep) {
   const idle = [...CAST.figs.values()].filter(f => f.users <= 0).sort((a, b) => a.used - b.used);
   while (idle.length > keep) {
-    const f = idle.shift(); CAST.figs.delete(f.key); f.g.dispose();
+    const f = idle.shift(); CAST.figs.delete(f.key); f.g.dispose(); for (const l of Object.values(f.locks || {})) l?.dispose();
     for (const p of [f.body, f.head]) if (--p.users <= 0) {
       if (CAST.parts.get(p.name)?.def === p) CAST.parts.delete(p.name);
       for (const t of [p.map, p.mask, p.nrm]) { t.dispose(); t.image?.close?.(); }

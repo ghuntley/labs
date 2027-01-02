@@ -7,7 +7,7 @@ import { vista } from './vista.js';
 
 export class ROOMS {
   // A closed room. Windows are openings on the given walls.
-  room(w, d, h, { floor = 'floor', wall = 'plaster', ceil = 'plaster', wains = 'panel', wallC, floorC, ceilC, win = ['n', 'w'], winW = 1.6, winH = 2.2, sill = 1, every = 4, beams, outside = 0xbfd4e8, glow = 2.2, trim = 'wood', frame = 0x3a2a1e, skirt = true, vista: view = 'city' } = {}) {
+  room(w, d, h, { floor = 'floor', wall = 'plaster', ceil = 'plaster', wains = 'panel', wallC, floorC, ceilC, win = ['n', 'w'], winW = 1.6, winH = 2.2, sill = 1, every = 4, beams, outside = 0xbfd4e8, glow = 2.2, trim = 'wood', frame = 0x3a2a1e, skirt = true, vista: view = 'city', dado, dadoH = 1.3, curtain } = {}) {
     this.indoor = true; this.camMax = 4.2; this.ceil = h; this.b.age = 0.4;
     const b = this.b, hw = w / 2, hd = d / 2;
     b.ao = (p, n) => { // soft corner occlusion
@@ -17,6 +17,7 @@ export class ROOMS {
     };
     b.box(floor, w, 0.2, d, 0, -0.2, 0, { color: floorC, seg: 10, shell: true });
     this.shellOf = { floor, wall, ceil, wains, trim, w, d, h, boxed: true, outside, glow };
+    this.fit = { dado, dadoH, curtain, winW, winH, sill };
     if (ceil) b.box(ceil, w, 0.2, d, 0, h, 0, { color: ceilC, seg: 8, k: 0.8, shell: true });
     const walls = { n: [0, -hd, 0, w], s: [0, hd, Math.PI, w], w: [-hw, 0, Math.PI / 2, d], e: [hw, 0, -Math.PI / 2, d] };
     this.windows = [];
@@ -24,11 +25,12 @@ export class ROOMS {
       b.at(x, 0, z, ry, () => {
         const cnt = win.includes(k) ? Math.max(1, Math.floor(len / every)) : 0, holes = [];
         for (let i = 0; i < cnt; i++) holes.push(-len / 2 + (i + 0.5) * len / cnt);
-        const W = (x0, x1, y0, y1) => { if (x1 - x0 > 0.01 && y1 - y0 > 0.01) b.box(wall, x1 - x0, y1 - y0, 0.3, (x0 + x1) / 2, y0, -0.15, { color: wallC, shell: true }); };
+        const slabW = (m, x0, x1, y0, y1) => { if (x1 - x0 > 0.01 && y1 - y0 > 0.01) b.box(m, x1 - x0, y1 - y0, 0.3, (x0 + x1) / 2, y0, -0.15, { color: wallC, shell: true }); };
+        const W = (x0, x1, y0, y1) => { if (!dado || y0 >= dadoH) return slabW(wall, x0, x1, y0, y1); slabW(dado, x0, x1, y0, Math.min(y1, dadoH)); slabW(wall, x0, x1, dadoH, y1); };
         let cur = -len / 2;
         for (const c of holes) {
           W(cur, c - winW / 2, 0, h); W(c - winW / 2, c + winW / 2, 0, sill); W(c - winW / 2, c + winW / 2, sill + winH, h); cur = c + winW / 2;
-          const fm = plain(frame, 0.6);
+          const fm = this.scheme && trim?.room && frame === 0x3a2a1e ? trim : plain(frame, 0.6);
           b.box(fm, winW, 0.08, 0.36, c, sill - 0.04, -0.12); b.box(fm, 0.06, winH, 0.08, c, sill, -0.2); b.box(fm, winW, 0.06, 0.08, c, sill + winH * 0.55, -0.2);
           for (const s of [-1, 1]) b.box(fm, 0.08, winH, 0.12, c + s * winW / 2, sill, -0.15);
           b.box(fm, winW + 0.1, 0.08, 0.12, c, sill + winH - 0.04, -0.15);

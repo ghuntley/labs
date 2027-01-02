@@ -6,7 +6,11 @@ import { grove, water, terrain, density } from './gfx/nature.js';
 import { grade } from './gfx/looks.js';
 import { settled, plain, U, groundColor } from './gfx/materials.js';
 import { cable } from './gfx/trim.js';
+import { budget } from './gfx/land/budget.js';
+import { sf } from './gfx/land/surfaces.js';
+import { fronts } from './gfx/land/windows.js';
 import { dress, shaftMat } from './gfx/dress.js';
+import { claim, fill, hero, loadHeroes, onCourse } from './gfx/land/heroes.js';
 import { ENVS } from './gfx/manifest.js';
 import { rng, damp, clamp, noise2, smooth } from '../core/util.js';
 import { extraLook } from '../core/cast.js';
@@ -88,12 +92,13 @@ export class DriveView {
   async init(era = 40) {
     const w = this.w, m = this.m, L = this.L, C = m.C; w.clearStage();
     const g = grade(L.look, era, { ground: L.ground ? groundColor(L.ground[0], L.albedo) : L.city ? [0.16, 0.15, 0.13] : [0.05, 0.1, 0.12], ...(L.x || {}) }); this.era = era; w.R.lens.play = 0.5; if (!g.sunDir) { const E = ENVS[g.env].sun, az = 2.3; g.rot = Math.atan2(E[2], E[0]) - Math.atan2(-Math.cos(az), Math.sin(az)); }
-    await w.R.setLook(g);
+    this.ride = (n, role, i) => onCourse(n, C, era, role, i);
+    await Promise.all([w.R.setLook(g), loadHeroes([this.ride(C.ride, 'ride'), ...C.obs.flatMap(n => [this.ride(n, 'obs', 0), this.ride(n, 'obs', 1)]), (C.lead || C.chase) && this.ride(C.lead || C.chase, 'lead'), ...(L.planes ? ['dakotap'] : []), ...(C.strikes && !C.air && C.ride !== 'uboat' ? ['zero'] : []), ...(C.land === 'sky' ? ['warship'] : []), ...(C.lead === 'shadow' || L.burn ? ['workboat'] : [])])]);
     this.root = w.add(new THREE.Group()); this.track = new THREE.Group(); this.root.add(this.track);
     const r = rng(m.def.seed || 3), half = L.wide || m.half + 1.5; this.half = half;
     if (L.sea !== undefined) { this.sea = water({ y: L.sea, size: 3000, amp: C.ride === 'swim' ? 0.08 : C.air ? 0 : 0.3, chop: C.air ? 1.8 : 1, color: L.water || 0x0a3a50, opacity: 1, rough: C.ride === 'swim' ? 0.22 : 0.06, flow: [0.02, -C.speed * 0.045] }); this.root.add(this.sea); }
     // one tileable stretch, repeated
-    const tile = this.tile(r, half);
+    const tile = this.tile(r, half); await this.filled;
     for (let i = 0; i < NSEG; i++) { const s = i ? tile.clone() : tile; s.traverse(o => { if (o.isMesh) o.userData.shared = true; }); this.track.add(s); this.segs.push(s); }
     if (L.ground) {
       const far = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-PI / 2), plain(L.floor ? 0x6a6450 : 0x4a4a30, 1)); far.position.y = (L.floor || 0) - 1.5; this.root.add(far);
@@ -120,17 +125,17 @@ export class DriveView {
       if (ride === 'bicycle') { const b = model('bicycle'); b.rotation.y = PI; this.car.add(b); this.man.play('ride'); }
       if (C.carry) { this.mate = w.actor({ body: 'glory', head: 'glory', top: 0xc8b8a0, bot: 0xc8b8a0 }, 1, 0, PI); }
     } else {
-      const b = model(ride); b.rotation.y = PI; const s = { uboat: 0.22, dakota: 0.45, pamboat: 0.6 }[ride] || 1; b.scale.setScalar(s); if (ride === 'pamboat') b.position.y = -0.2; this.car.add(b); this.car.userData.body = b; if (this.onLand) w.cast(b, ride, s, 0.02);
+      const b = hero(this.ride(ride, 'ride'), { or: ride }); b.rotation.y = PI; const s = { uboat: 0.22, dakota: 0.45, pamboat: 0.6 }[ride] || 1; b.scale.setScalar(s); if (ride === 'pamboat') b.position.y = -0.2; this.car.add(b); this.car.userData.body = b; if (this.onLand) w.cast(b, ride, s, 0.02);
     }
     this.pack = [];
     for (let i = 0; i < (C.pack || 0); i++) { const p = new THREE.Group(), b = model('bicycle'); b.rotation.y = PI; p.add(b); this.root.add(p); const a = w.actor(extraLook('student', i, 40), 0, 0, PI); a.play('ride'); this.pack.push({ p, a, o: i ? 2.6 : -2.6 }); }
     if (m.lead) {
-      if (C.lead === 'shadow') { this.leadM = new THREE.Group(); const hull = model('workboat'); hull.scale.set(1.1, 1, 2.2); hull.position.y = 12; hull.rotation.y = PI; this.leadM.add(hull); const sh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 70).rotateX(-PI / 2), zoneMat()); sh.userData.own = true; sh.position.y = -1.5; this.leadM.add(sh); this.zone = sh; }
-      else { this.leadM = model(C.lead || C.chase); this.leadM.rotation.y = PI; if (this.onLand) w.cast(this.leadM, C.lead || C.chase, 1, 0.02); }
+      if (C.lead === 'shadow') { this.leadM = new THREE.Group(); const hull = hero('workboat', { far: true }); hull.scale.set(1.1, 1, 2.2); hull.position.y = 12; hull.rotation.y = PI; this.leadM.add(hull); const sh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 70).rotateX(-PI / 2), zoneMat()); sh.userData.own = true; sh.position.y = -1.5; this.leadM.add(sh); this.zone = sh; }
+      else { this.leadM = hero(this.ride(C.lead || C.chase, 'lead'), { or: C.lead || C.chase, i: 4 }); this.leadM.rotation.y = PI; if (this.onLand) w.cast(this.leadM, C.lead || C.chase, 1, 0.02); }
       this.root.add(this.leadM);
     }
     if (C.sharks) { this.shark = model('shark'); this.shark.visible = false; this.root.add(this.shark); }
-    if (C.land === 'sky') for (let i = 0; i < 8; i++) { const s = model('warship'); s.scale.setScalar(0.6); s.position.set((i % 2 ? 1 : -1) * (45 + (i % 3) * 25), L.sea, -200 - i * 240); s.rotation.y = PI; this.track.add(s); (this.fixed ||= []).push(s); }
+    if (C.land === 'sky') for (let i = 0; i < 8; i++) { const s = hero('warship', { far: true, shadow: false }); s.scale.setScalar(0.6); s.position.set((i % 2 ? 1 : -1) * (45 + (i % 3) * 25), L.sea, -200 - i * 240); s.rotation.y = PI; this.track.add(s); (this.fixed ||= []).push(s); }
     if (C.land === 'drop') { const f = new THREE.Group(), b = new Batch(), F = ['concrete', { desat: 0.8, alb: 0.16, macro: 0.6, seam: 4 }];
       b.prism(F, [[-16, -50], [16, -50], [18, 20], [0, 60], [-18, 20]], 24, 0, -12, 0, { rx: -PI / 2 });
       b.put('turret', 0, 0, -30, PI); b.put('turret', 0, 0, 30); b.cyl(F, 5, 3, 0, 0, 5, { n: 16 }); b.put('turret', 0, 3, 5, PI, 0.9);
@@ -138,7 +143,7 @@ export class DriveView {
       b.cyl('rust', 3, 2.5, 0, 24, 18, { n: 10 }); f.add(b.build()); f.position.set(0, L.sea + 18, -m.len - 90); this.track.add(f); this.fixed = [f]; this.smokeAt = f; }
     if (C.land === 'rise') { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(0.2, '#fff9'); gr.addColorStop(0.5, '#fff3'); gr.addColorStop(1, '#fff0'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
       const sun = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), color: new THREE.Color(0.8, 1.0, 1.0), fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sun.position.set(0, this.alt + 30, -160); sun.userData.own = true; this.root.add(sun); }
-    if (C.strikes && !C.air && ride !== 'uboat') { this.strafer = model('zero'); this.strafer.visible = false; this.root.add(this.strafer); }
+    if (C.strikes && !C.air && ride !== 'uboat') { this.strafer = hero('zero'); this.strafer.visible = false; this.root.add(this.strafer); }
     w.fx.weather(L.weather || null);
     this.lamp = { quiet: true, x: 0, y: 4, z: -8, color: 0xffe0b0, power: L.night || L.look === 'night' || L.look === 'under' || L.burn ? 30 : 0, range: 30 }; if (ride === 'swim' && !C.air) { this.lamp.power = L.burn ? 12 : 22; this.lamp.color = L.burn ? 0xffb070 : 0xa8c0ff; }
     w.R.setLamps(this.lamp.power ? [this.lamp] : []);
@@ -155,7 +160,7 @@ export class DriveView {
   get onLand() { return !this.m.C.air && this.L.sea === undefined && !this.L.floor; }
   tile(r, half) {
     const L = this.L, S = new SetCtx({ seed: 5, era: this.era, name: 'drive' }), g = new THREE.Group(), len = SEG;
-    S.r = r; S.b.shut = p => Math.abs(p[2]) > len / 2 - 0.01; S.b.age = 0.9;
+    claim(S, { set: 'drive' }); S.r = r; S.b.shut = p => Math.abs(p[2]) > len / 2 - 0.01; S.b.age = 0.9;
     if (L.ground) {
       // noise wrapped around the tile so that its ends meet
       const nz = noise2(21), wrap = (x, z, f, o = 3) => { const a = z / len * PI * 2, R = len / (PI * 2) * f; return nz.fbm(Math.cos(a) * R + x * f * 0.8 + 40, Math.sin(a) * R + x * f * 0.6 + 40, o); };
@@ -171,10 +176,10 @@ export class DriveView {
       // normals from the height field itself, so neighbouring tiles meet without a crease
       const N = t.geometry.attributes.normal; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), nx = hgt(x - 1, z) - hgt(x + 1, z), nz = hgt(x, z - 1) - hgt(x, z + 1), l = Math.hypot(nx, 2, nz); N.setXYZ(i, nx / l, 2 / l, nz / l); }
       t.geometry.computeBoundingSphere(); g.add(t);
-      if (L.trees) L.trees.forEach((k, ki) => { const l = []; const n = density(L.sparse ? 10 : L.planes ? 14 : 34); for (let i = 0; i < n; i++) { const x = (i % 2 ? 1 : -1) * (half + (L.planes ? 40 : 5) + r() ** 1.5 * 70), z = r() * len - len / 2; l.push({ x, z, y: hgt(x, z) - 0.2, s: r.range(0.8, 1.4), ry: r() * 6 }); } g.add(grove(k, l, { variants: 1, shadow: ki === 0 })); });
+      if (L.trees) L.trees.forEach((k, ki) => { const l = []; const n = density(L.sparse ? 10 : L.planes ? 14 : 34); for (let i = 0; i < n; i++) { const x = (i % 2 ? 1 : -1) * (half + (L.planes ? 40 : 5) + r() ** 1.5 * 70), z = r() * len - len / 2; l.push({ x, z, y: hgt(x, z) - 0.2, s: r.range(0.8, 1.4), ry: r() * 6 }); } g.add(grove(k, l, { variants: 1, shadow: ki === 0, lod: Math.min(1, budget().lod) })); });
       if (!L.floor) {
         const d = rng(77), tropic = L.trees.includes('jungle'), dry = L.ground[0] === 'sand';
-        const sow = (kind, n, a, c, s0, s1, o = {}) => { const l = []; for (let i = 0; i < density(n); i++) { const x = (i % 2 ? 1 : -1) * (half + a + d() ** 1.3 * (c - a)), z = d() * len - len / 2; l.push({ x, z, y: hgt(x, z) - (o.sink || 0.05), s: d.range(s0, s1), ry: d() * 6 }); } g.add(kind === 'rock' ? instanced(kind, l, { shadow: false }) : grove(kind, l, { shadow: false, variants: 1, tint: o.tint })); };
+        const sow = (kind, n, a, c, s0, s1, o = {}) => { const l = []; for (let i = 0; i < density(n); i++) { const x = (i % 2 ? 1 : -1) * (half + a + d() ** 1.3 * (c - a)), z = d() * len - len / 2; l.push({ x, z, y: hgt(x, z) - (o.sink || 0.05), s: d.range(s0, s1), ry: d() * 6 }); } g.add(kind === 'rock' ? instanced(kind, l, { shadow: false }) : grove(kind, l, { shadow: false, variants: 1, tint: o.tint, lod: 0 })); };
         if (!dry) sow(tropic ? 'fern' : 'grass', 260, 1, 28, 0.9, 1.8, { tint: L.sparse ? 0xd8c080 : undefined });
         sow('bush', dry ? 30 : 50, 4, 50, 0.7, 1.6);
         sow('rock', dry ? 30 : 12, 8, 70, 0.6, dry ? 3.5 : 2.2, { sink: 0.4 });
@@ -184,7 +189,7 @@ export class DriveView {
       if (L.floor) { const l = []; for (let i = 0; i < 26; i++) { const x = (i % 2 ? 1 : -1) * (12 + r() * 40), z = r() * len - len / 2; l.push({ x, z, y: hgt(x, z) - 1, s: r.range(2, 6), ry: r() * 6 }); } g.add(instanced('rock', l, { shadow: false })); }
     }
     if (L.road) {
-      S.b.box(L.road === 'asphalt' ? 'asphalt' : ['cobble', { desat: 0.5 }], half * 2, 0.2, len, 0, -0.18, 0);
+      S.b.box(L.road === 'asphalt' ? 'asphalt' : sf('setts', { alb: 0.2, desat: 0.4 }), half * 2, 0.2, len, 0, -0.18, 0);
       if (L.road === 'asphalt') for (let z = -len / 2; z < len / 2; z += 10) for (const x of L.wide ? [0] : [-half / 3, half / 3]) S.b.box(plain(0xd8d0b0, 0.8), L.wide ? 0.8 : 0.15, 0.02, 4, x, 0.02, z + 2);
       if (L.road === 'asphalt' && !L.wide) for (const s of [-1, 1]) {
         S.b.box(plain(0xc8c8c0, 0.8), 0.14, 0.015, len, s * (half - 0.4), 0.02, 0, { bevel: 0 });
@@ -192,20 +197,19 @@ export class DriveView {
       }
     }
     if (L.city) {
+      S.city = this.m.C.land; fronts(S).night = !!L.night;
       for (const s of [-1, 1]) {
-        S.b.box('concrete', 4, 0.15, len, s * (half + 2), 0, 0);
-        for (let z = -len / 2; z < len / 2; z += 12) S.house(s * (half + 4), z + 6, -s * PI / 2, 12, 10, L.low ? 2 : r.int(3, 6), { wall: r.pick(L.city), color: r.pick([0xd8ccb4, 0xc8b8a0, 0xb0a898]), lit: L.night ? 0.4 : 0, shop: true, roof: L.low ? 'roof' : null, balcony: L.low, y: 0 });
+        S.b.box(sf('paving', { alb: 0.24, desat: 0.6 }), 4, 0.15, len, s * (half + 2), 0, 0);
+        for (let z = -len / 2; z < len / 2; z += 12) S.house(s * (half + 4), z + 6, -s * PI / 2, 12, 10, L.low ? 2 : r.int(3, 6), { wall: r.pick(L.city), color: r.pick([0xd8ccb4, 0xc8b8a0, 0xb0a898]), lit: L.night ? 0.4 : 0, shop: true, roof: L.low ? 'roof' : null, balcony: L.low, y: 0, lod: budget().orn > 1 ? 1 : 0 });
         for (let z = -len / 2 + 10; z < len / 2; z += 30) S.b.put('lamppost', s * (half + 0.6), 0, z);
-        if (!L.low) for (let z = -len / 2; z < len / 2; z += 9) {
-          const c = r.pick([0x8a1a14, 0xa87a20, 0x1e3a5a]), x = s * (half + 3.2); S.b.box(plain(c, 0.6), 0.9, 3, 0.1, x, 4.5, z);
-          if (S.ornate) { const gold = plain(0xc8a050, 0.5, 0.4); S.b.box(plain(0x1a1a1a, 0.6, 0.5), 1.4, 0.06, 0.06, s * (half + 3.35), 7.6, z); for (let i = 0; i < 4; i++) S.b.box(gold, 0.4, 0.4, 0.13, x, 4.8 + i * 0.65, z, { bevel: 0, rz: i % 2 ? 0.78 : 0 }); }
-        }
+        if (!L.low) for (let z = -len / 2; z < len / 2; z += 9) r();
       }
       S.b.box('concrete', 400, 0.2, len, 0, -0.4, 0);
     }
-    if (L.houses) for (let i = 0; i < 4; i++) S.house((i % 2 ? 1 : -1) * (half + 14), -45 + i * 30, i % 2 ? -PI / 2 : PI / 2, 10, 8, 2, { wall: L.houses, y: 0 });
+    if (L.houses) S.city = 'desert';
+    if (L.houses) for (let i = 0; i < 4; i++) S.house((i % 2 ? 1 : -1) * (half + 14), -45 + i * 30, i % 2 ? -PI / 2 : PI / 2, 10, 8, 2, { wall: L.houses, y: 0, alone: true, lod: Math.min(1, budget().orn) });
     if (L.huts) for (let i = 0; i < 3; i++) S.hut((i % 2 ? 1 : -1) * (half + 8), -40 + i * 40, i % 2 ? -PI / 2 : PI / 2);
-    if (L.planes) { S.b.put('dakota', -34, 2.2, -20, 0.6); S.b.put('p38', 30, 1.6, 25, -0.8); S.b.put('tent', 28, 0, -30); S.b.put('tower', -28, 0, 35); }
+    if (L.planes) { S.b.put('dakota', -34, 2.2, -20, 0.6, 1, { y: 2.2 }); S.b.put('p38', 30, 1.6, 25, -0.8, 1, { y: 1.6 }); S.b.put('tent', 28, 0, -30); S.b.put('tower', -28, 0, 35); }
     if (this.m.C.land === 'highway' || this.m.C.land === 'pass') for (let z = -len / 2; z < len / 2; z += 40) { S.b.cyl('pine', 0.15, 9, -half - 4, 0, z, { n: 6 }); S.b.box('pine', 2.4, 0.15, 0.15, -half - 4, 8.4, z); if (S.ornate) for (const t of [-1, 1]) cable(S.b, [-half - 4 + t, 8.6, z], [-half - 4 + t, 8.6, z + 40], 0.8, 0.02); }
     if (L.isles) for (let i = 0; i < 2; i++) { const geo = new THREE.SphereGeometry(1, 48, 16, 0, PI * 2, 0, PI / 2), P = geo.attributes.position; for (let k = 0; k < P.count; k++) { const x = P.getX(k), y = P.getY(k), z = P.getZ(k), n = 0.2 + S.n.fbm(x * 2.5 + i * 7, z * 2.5, 5) * 1.8; P.setXYZ(k, x * (0.85 + n * 0.3), Math.max(0, y * y * n), z * (0.85 + n * 0.3)); } geo.computeVertexNormals(); geo.scale(70 + r() * 60, 30 + r() * 30, 55); geo.translate((i ? 1 : -1) * (220 + r() * 150), L.sea - 2, r() * 80 - 40); S.far.add(geo, ['forest', { color: 0x6a9a48, desat: 1, alb: 0.14 }], { scale: 30, shade: p => 0.6 + 0.8 * S.n.fbm(p.x * 0.03, p.z * 0.03 + p.y * 0.05, 3) }); }
     if (L.shafts && S.ornate) {
@@ -215,6 +219,8 @@ export class DriveView {
     if (L.burn) { S.far.put('workboat', 70, -2, -20, 0.4, 2.2, { rz: 0.3, tint: 0x302820 }); S.far.put('workboat', -60, -1, 30, 2, 1.8, { rz: -0.3, tint: 0x302820 }); }
     if (this.onLand) { S.name = L.city ? 'shanghai' : L.road ? 'road' : L.trees?.includes('palm') ? 'jungle' : 'forest'; S.area(-half - 6, half + 6, -len / 2 + 3, len / 2 - 3); S.lane = half; S.grade = {}; g.add(dress(S)); }
     g.add(S.b.build(), S.far.build({ shadow: false }));
+    if (S.fronts) g.add(S.fronts.build());
+    this.filled = fill(S, g, g);
     return g;
   }
   make(t) {
@@ -226,7 +232,7 @@ export class DriveView {
     else if (t.kind === 'mine') { o = this.mine.clone(); o.rotation.y = t.id; o.userData.y = 0.6; }
     else if (t.kind === 'fire') { o = new THREE.Mesh(this.fireGeo, this.fireMat); o.userData.shared = true; o.userData.y = 0.12; }
     else {
-      const name = t.kind === 'debris' ? 'mcrate' : t.kind; o = model(name); const sx = modelSize(name)[0];
+      const name = t.kind === 'debris' ? 'mcrate' : t.kind; o = hero(this.ride(name, 'obs', t.id), { or: name, i: t.id + 1, far: budget().tier < 2 }); const sx = modelSize(name)[0];
       const veh = ['car40', 'car90', 'truck', 'cart'].includes(name), s = veh ? 1 : clamp(t.r * 2.2 / Math.max(sx, 0.5), 0.6, 3);
       o.scale.setScalar(name === 'moneybox' ? 1.1 : s); o.rotation.y = veh ? (t.id % 3 ? PI : 0) : name === 'sandbags' || name === 'wire' || name === 'moneybox' ? (name === 'moneybox' ? PI / 2 : 0) : t.id;
       if (veh && this.m.half < 6) o.scale.setScalar(0.8);

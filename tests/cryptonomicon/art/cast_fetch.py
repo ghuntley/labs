@@ -1,4 +1,5 @@
 # Downloads the Rocketbox avatars named in roster.py and extracts them with Blender.
+# The heads of the leads keep their full 2048 px textures in tx3.
 # usage: cast_fetch.py <work dir>
 import io, json, os, subprocess, sys, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -16,11 +17,12 @@ def get(url):
             if i == 3: raise
 
 def main(work):
-    for d in ('fbx', 'cast2', 'tx2'): os.makedirs(f'{work}/{d}', exist_ok=True)
+    for d in ('fbx', 'cast2', 'tx2', 'tx3'): os.makedirs(f'{work}/{d}', exist_ok=True)
     tree = f'{work}/rb.json'
     if not os.path.exists(tree): open(tree, 'wb').write(get(f'https://api.github.com/repos/microsoft/Microsoft-Rocketbox/git/trees/{REV}?recursive=1'))
     paths = [e['path'] for e in json.load(open(tree))['tree'] if e['type'] == 'blob' and e['path'].startswith('Assets/Avatars/')]
     bodies, heads = {b[0] for b in BODIES.values()}, {h[0] for h in HEADS.values()}
+    leads = {h[0] for h in HEADS.values() if h[1].get('hero')}
     jobs = []
     for p in paths:
         s = p.split('/')
@@ -30,13 +32,14 @@ def main(work):
         if b.endswith('_facial.fbx'): jobs.append((p, f'{work}/fbx/{n}.fbx'))
         elif b.endswith('.tga') and ((n in bodies and '_body_' in b) or (n in heads and ('_head_' in b or '_opacity_' in b))):
             jobs.append((p, f'{work}/tx2/{n}__{b[:-4]}.png'))
+            if n in leads and '_body_' not in b: jobs.append((p, f'{work}/tx3/{n}__{b[:-4]}.png'))
     def one(j):
         p, out = j
         if os.path.exists(out): return
         d = get(f'https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/{REV}/' + urllib.parse.quote(p))
         if out.endswith('.fbx'): open(out, 'wb').write(d); return
         im = Image.open(io.BytesIO(d)); im = im.convert('RGBA' if 'opacity' in out else 'RGB')
-        if im.width > 1024: im = im.resize((1024, 1024 * im.height // im.width), Image.LANCZOS)
+        if im.width > 1024 and '/tx3/' not in out: im = im.resize((1024, 1024 * im.height // im.width), Image.LANCZOS)
         im.save(out)
     with ThreadPoolExecutor(12) as ex: list(ex.map(one, jobs))
     def extract(n):
