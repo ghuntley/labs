@@ -148,34 +148,6 @@ export const pump = {
   bot(g, s, I, dt) { if ((s.bt = (s.bt || 0) - dt) <= 0) { s.bt = 0.12; I.press('a'); } },
 };
 
-// Look around the sky or a wall and pick out the right spot. o: { from, yaw, pitch, spots:[{yaw,pitch,ok,fn}], fov, range }
-export const scan = {
-  id: 'scan', buttons: { a: 'Look' }, stick: true, hint: 'Look around and pick the right one.',
-  init(g, s, o) {
-    s.from = g.pos(o.from); s.yaw0 = s.yaw = o.yaw || 0; s.pitch0 = s.pitch = o.pitch || 0; s.miss = 0; s.cool = 0.4; s.fov = o.fov || 30;
-    g.activity.buttons = { a: o.label || 'Look' };
-    s.spots = o.spots.map(q => ({ ...q, p: vadd(s.from, dirOf(s.yaw0 + q.yaw, s.pitch0 + q.pitch), o.dist || 100) }));
-    for (const q of s.spots) if (q.prop) q.th = g.prop('spot' + Math.round(q.yaw * 1000) + '_' + Math.round(q.pitch * 1000), { at: q.p, ...q.prop });
-    g.cam.drive(c => { c.pos = { ...s.from }; c.at = vadd(s.from, dirOf(s.yaw, s.pitch), 10); c.fov = s.fov; }, 0.4);
-  },
-  update(g, s, dt, I) {
-    const o = s.o, [rx, ry] = o.range || [0.8, 0.4], sp = (o.speed || 0.6) * dt; s.cool -= dt;
-    s.yaw = clamp(s.yaw - I.x * sp - I.lx, s.yaw0 - rx, s.yaw0 + rx); s.pitch = clamp(s.pitch + I.y * sp - I.ly, s.pitch0 - ry, s.pitch0 + ry);
-    let best = null, bd = o.tol || 0.07, heat = 9;
-    for (const q of s.spots) { const d = Math.hypot(q.yaw + s.yaw0 - s.yaw, q.pitch + s.pitch0 - s.pitch); if (q.ok) heat = Math.min(heat, d); if (d < bd * (g.assist ? 1.5 : 1)) { bd = d; best = q; } }
-    s.reticle = { x: 0, y: 0, lock: !!best };
-    s.marks = s.spots.filter(q => !q.hidden || q === best || s.t > 25).map(q => ({ at: q.p, kind: q.seen ? 'foe' : 'target' }));
-    if (o.meter) s.bars = [{ label: o.meter, v: clamp(1 - heat / 0.6, 0, 1), color: '#60b0ff' }];
-    if (I.take('a') && s.cool <= 0) {
-      s.cool = 0.5;
-      if (best?.ok) { g.sfx('accept'); best.fn?.(g, s); return g.rate(s.miss ? (s.miss < 3 ? 'good' : 'ok') : 'perfect', 2); }
-      s.miss++; g.sfx('deny'); if (best) { best.seen = true; best.fn?.(g, s); }
-      if (o.barks?.miss) g.bark(o.barks.miss); o.onMiss?.(g, s, best);
-    }
-  },
-  bot(g, s, I) { const q = s.spots.find(q => q.ok), dy = q.yaw + s.yaw0 - s.yaw, dp = q.pitch + s.pitch0 - s.pitch; I.x = clamp(-dy * 8, -1, 1); I.y = clamp(dp * 8, -1, 1); if (Math.hypot(dy, dp) < 0.02) I.press('a'); },
-  end(g, s) { if (!s.o.keep) for (const q of s.spots) q.th?.remove(); },
-};
 export const dirOf = (yaw, pitch) => v3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
 
 // Carry things from several places to one. o: { items:[{at,label,model,item}], to, hold, onPick, onDrop }
