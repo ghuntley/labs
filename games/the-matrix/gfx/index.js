@@ -9,12 +9,15 @@ import { createGlobals, installHook } from './hook.js';
 import { createMaterials } from './materials.js';
 import { createLights, toColor, toVec, fxLamps } from './lights.js';
 import { createShadows } from './shadows.js';
-import { createGI, decodeGI, encodeGI } from './gi.js';
+import { createGI, decodeGI, encodeGI, envSH } from './gi.js';
 import { createSky, SKIES } from './sky.js';
+import { createHdri, chooseHdri, fitSky, fitTint, alignRot, ambientShape, meterOf, panorama, HDRIS, HDRI_IDS } from './hdri.js';
 import { createProbes } from './probes.js';
 import { createReflections, meshPlane } from './reflect.js';
 import { createVolumes } from './volumes.js';
 import { createFigures } from './figures.js';
+import { createContact } from './contact.js';
+import { WEAPONS } from '../core/vocab.js';
 import { createPost } from './post.js';
 import { createModelLoader } from './model.js';
 import { resolveLook, LOOK_DEFS, merge } from './looks.js';
@@ -24,7 +27,7 @@ import { MATLIB } from './matlib.js';
 import { install as installRelief } from '../relief/index.js';
 import { autoEv, fogCap, expEquivalent } from './exposure.js';
 
-export { TIERS, pickTier, QUALITY, TUNE, LOOK_DEFS, MATLIB, SKIES };
+export { TIERS, pickTier, QUALITY, TUNE, LOOK_DEFS, MATLIB, SKIES, HDRI_IDS };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
@@ -54,10 +57,12 @@ export async function createRenderer(canvas, o = {}) {
   const lib = createMaterials(R);
   const hook = installHook(renderer, globals, lib); hook.state.scene = scene; hook.state.units = caps.units;
   const lights = createLights(R, globals), shadows = createShadows(R, globals), gi = createGI(R, globals), sky = createSky(R);
+  const hdri = createHdri(R);
   const probes = createProbes(R, globals), refl = createReflections(R, globals), vols = createVolumes(R, globals), post = createPost(R, globals);
   const figures = createFigures(R, fn => { hook.state.around = fn; });
   shadows.figures = refl.figures = figures;
   shadows.suspend = refl.suspend;
+  const contact = createContact(R, { lights, shadows, gi, figures });
   hook.state.target = () => post.target;
   // Surface relief lives in ../relief and plugs in here.
   let X = {};
@@ -114,23 +119,114 @@ export async function createRenderer(canvas, o = {}) {
 
   // ---------------------------------------------------------------- looks
   const envFor = () => ({ ...S.env, look: S.def.look });
-  function stateFor(id, over) { const env = envFor(); return buildState(resolveLook(id, env, over || {}), sky, env); }
+  function stateFor(id, over) {
+    const env = envFor(), st = buildState(resolveLook(id, env, over || {}), sky, env);
+    const ch = debug.nohdri || env.void ? null : chooseHdri(st.raw, LOOK_DEFS[st.id]);
+    if (ch) {
+      ch.rotNow = ch.rot ?? (ch.kind === 'sky' ? alignRot(ch.id, st.sunDir) : 0);
+      ch.skyRot = ch.sky === ch.id ? ch.rotNow : ch.sky ? alignRot(ch.sky, st.sunDir) : 0;
+      ch.shape = ambientShape(ch.id, ch.rotNow, TUNE.hdriShape * Math.min(ch.intensity, 1.5), ch.kind === 'sky');
+    }
+    st.hdri = ch;
+    return st;
+  }
+
+  // ---------------------------------------------------------------- photographed environments
+  const rgb = c => [c.r, c.g, c.b];
+  // The panorama behind the set, fitted to the sky the look describes.
+  function skyFit(st) {
+    const ch = st.hdri; if (!ch?.sky) return null;
+    if (ch.fit !== undefined) return ch.fit;
+    if (HDRIS[ch.sky].kind === 'sky') {
+      if (st.sky.flat) return (ch.fit = null);
+      const f = fitSky(ch.sky, sky.drawn, { rot: ch.skyRot, match: ch.match, contrast: ch.contrast });
+      f.tint = ch.sky === ch.id ? [ch.intensity, ch.intensity, ch.intensity] : [1, 1, 1];
+      return (ch.fit = f);
+    }
+    const l = Math.max(0.02, lumC(st.sky.horizon));
+    return (ch.fit = { id: ch.sky, rot: ch.skyRot, tint: [l * ch.intensity, l * ch.intensity, l * ch.intensity] });
+  }
+  function showPhoto(st) {
+    const ch = st.hdri; hdri.current = ch;
+    const f = ch && R.q.hdri > 0 ? skyFit(st) : null;
+    if (!f) { sky.setPhoto(null); return; }
+    // `intensity` scales the light; the picture itself follows only an explicit choice
+    sky.setPhoto(f, ch.background > 0 ? hdri.get(f.id) : null, ch.background);
+  }
+  // What reflections take from the panorama. `level` is the mean radiance wanted.
+  function photoEnv(st, target, mix) {
+    const ch = st.hdri; if (!ch) return null;
+    const tex = hdri.get(ch.id); if (!tex) return null;
+    let e, at;
+    if (ch.kind === 'sky') {
+      const f = skyFit(st);
+      const fit = f?.at ? f : fitSky(ch.id, (x, y, z, o) => { o[0] = target[0]; o[1] = target[1]; o[2] = target[2]; return o; }, { rot: ch.rotNow, match: ch.match });
+      const k = ch.intensity, cid = HDRIS[ch.id].city, ctex = cid && hdri.get(cid);
+      const hz = fit.at(1, 0.05, 0, [0, 0, 0]), hz2 = fit.at(-1, 0.05, 0, [0, 0, 0]), hl = hz.map((v, i) => (v + hz2[i]) * 0.5);
+      const gnd = f?.at ? rgb(st.sky.ground) : target.map(v => v * 0.4);
+      e = { id: ch.id, tex, rot: ch.rotNow, fit, tint: [k, k, k], ground: gnd.map(v => v * k) };
+      const city = ctex ? { id: cid, tex: ctex, rot: ch.rotNow, tint: fitTint(cid, hl.map(v => v * (cid === 'city_day' ? 0.6 : 1.5)), ch.match * 0.7), k: TUNE.hdriCity } : null;
+      const cAt = city && panorama(cid, city.rot, city.tint), t = [0, 0, 0];
+      at = (x, y, z, o) => {
+        fit.at(x, y, z, o);
+        if (cAt) { const w = city.k * (1 - THREE.MathUtils.smoothstep(y, 0.05, 0.45)); cAt(x, y, z, t); for (let i = 0; i < 3; i++) o[i] += (t[i] - o[i]) * w; }
+        else { const w = THREE.MathUtils.smoothstep(-y, 0, 0.1); for (let i = 0; i < 3; i++) o[i] += (gnd[i] - o[i]) * w; }
+        return o;
+      };
+      if (city) e.city = { ...city, tint: city.tint.map(v => v * k) };
+    } else {
+      const tint = fitTint(ch.id, target, ch.match * 0.85);
+      e = { id: ch.id, tex, rot: ch.rotNow, tint: tint.map(v => v * ch.intensity) };
+      at = panorama(ch.id, ch.rotNow, tint);
+    }
+    e.mean = meterOf(at); e.gain = 1; e.intensity = ch.intensity; e.mix = ch.mix ?? mix;
+    return e;
+  }
+  // A panorama asked for after the set was built arrives a moment later.
+  function wantPhoto(st) {
+    const ch = st.hdri; if (!ch || hdri.ready(ch)) return;
+    const me = S;
+    hdri.prepare(ch).then(() => {
+      if (me !== S || S.building || S.idle || disposed || lost || to !== st) return;
+      applyStatic(cur); genEnv(to); pushGlobals(to, 0);
+      if (R.q.env && probes.list.length) captureProbes(to);
+      pushGlobals(cur, 0);
+    });
+  }
 
   function genEnv(st) {
-    if (!R.q.env) { probes.release(); return; } // the minimal tier lights without an environment map
+    if (!R.q.env) { probes.release(); probes.photo = null; return; } // the minimal tier lights without an environment map
     if (lost) return;
+    probes.photo = null;
+    const ch = st.hdri;
+    if (ch && ch.kind !== 'sky' && !st.interior && st.sky.flat && lumC(st.sky.horizon) >= 0.01) {
+      // a white void mirrors a studio of the same level
+      const l = lumC(st.sky.horizon), e = photoEnv(st, [l, l, l], ch.chosen ? 1 : TUNE.hdriStudio);
+      if (e) { probes.generate({ interior: false, sky: sky.mesh, mean: l, photo: e, over: e.mix }); return; }
+    }
     if (st.interior || (st.sky.flat && lumC(st.sky.horizon) < 0.01)) {
       const A = st.raw.autoLight || {}, lamp = toColor(A.color ?? '#ffffff');
       const base = st.ambSky.clone().multiplyScalar(0.35);
       const win = st.sky.flat ? base.clone() : st.sky.horizon.clone().multiplyScalar(0.8);
       const o2 = { interior: true, top: base.clone().multiplyScalar(0.8), bottom: st.ambGround.clone().multiplyScalar(0.5), wall: base, lamp: lamp.multiplyScalar(6 * Math.max(0.2, st.dim) * (A.intensity || 0.6)), win, lamps: 1, windows: st.daylight > 0.3 ? 1 : 0.3 };
       o2.mean = Math.max(0.01, lumC(base) * 1.3);
-      probes.generate(o2);
-    } else probes.generate({ interior: false, sky: sky.mesh, mean: Math.max(0.01, lumC(st.sky.horizon)) });
+      // about what the generated room averages, lamps and windows included
+      const lvl = lumC(base) * 0.85 + lumC(o2.lamp) * 0.018 + lumC(win) * 0.06 * o2.windows, tk = lvl / Math.max(lumC(base), 1e-5);
+      const e = ch && photoEnv(st, [base.r * tk, base.g * tk, base.b * tk], ch.chosen ? TUNE.hdriMixChosen : TUNE.hdriMixInside);
+      if (e) o2.photo = e;
+      probes.generate(o2); probes.photo = e || null;
+    } else {
+      // Where the panorama is the sky, captures hold it already; elsewhere some is blended in.
+      const seen = !S.ownSky && !st.sky.hidden && ch && ch.sky === ch.id ? ch.background : 0;
+      const e = ch && photoEnv(st, rgb(st.sky.horizon), (ch.chosen ? TUNE.hdriMixChosen : TUNE.hdriMixOutside) * (1 - seen));
+      probes.generate({ interior: false, sky: sky.mesh, mean: Math.max(0.01, lumC(st.sky.horizon)), photo: e && (seen < 1 || e.city) ? e : null, over: seen < 1 ? 1 : TUNE.hdriCityGen });
+      probes.photo = e || null;
+    }
   }
 
   function applyStatic(st) {
     sky.apply(st.sky, st.sunDir, _c.copy(st.sunCol).multiplyScalar(Math.min(st.sunI, 4) * 0.5), st.fogCol, st.fogD > 0 ? clamp(st.fogD * (st.fogSq > 0.5 ? 250 : 150), 0, 0.85) : 0);
+    showPhoto(st);
     vols.sunDir.copy(st.sunDir); vols.sunCol.copy(st.sunCol).multiplyScalar(st.sunI);
   }
 
@@ -144,8 +240,10 @@ export async function createRenderer(canvas, o = {}) {
     R.look = next.raw;
     if (dur > 0 && cur && !S.building) { from = cur; to = next; blendT = 0; blendDur = dur; post.setGrade(next.raw.grade, false); }
     else { cur = to = next; from = null; blendDur = 0; post.setGrade(next.raw.grade, true); applyStatic(cur); }
+    if (S.building && next.hdri) hdri.prepare(next.hdri);
     if (S.building || S.idle) { applyStatic(next); genEnv(next); S.envKey = key; post.resnap(); publishExposure(next); return; }
     relight(next, !(dur > 0));
+    wantPhoto(next);
   }
 
   // Lighting changed inside a live set.
@@ -165,7 +263,7 @@ export async function createRenderer(canvas, o = {}) {
     if (instant) { post.resnap(true); forceCut = true; }
     publishExposure(next);
   }
-  const lightSig = st => [st.interior, st.skyType, st.sunI.toFixed(2), st.sunDir.toArray().map(v => v.toFixed(2)), st.sunCol.getHexString(), st.ambSky.getHexString(), lumC(st.ambSky).toFixed(3), st.practical.toFixed(2), st.gi > 0, st.lightmap.toFixed(2), st.lmTint.getHexString()].join('|');
+  const lightSig = st => [st.interior, st.skyType, st.sunI.toFixed(2), st.sunDir.toArray().map(v => v.toFixed(2)), st.sunCol.getHexString(), st.ambSky.getHexString(), lumC(st.ambSky).toFixed(3), st.practical.toFixed(2), st.gi > 0, st.lightmap.toFixed(2), st.lmTint.getHexString(), st.hdri ? `${st.hdri.id},${st.hdri.sky},${st.hdri.rotNow.toFixed(2)},${st.hdri.intensity},${st.hdri.background},${st.hdri.mix},${st.hdri.match},${st.hdri.contrast}` : ''].join('|');
 
   // ---------------------------------------------------------------- frame-constant uniforms
   function pushGlobals(st, boltK) {
@@ -187,6 +285,8 @@ export async function createRenderer(canvas, o = {}) {
     const la = R.q.detail === 0 ? S.liteAmb || 0 : 0;
     g.set(G.AMB0, st.ambSky.r * pulse + lift * 0.6 + la, st.ambSky.g * pulse + lift * 0.8 + la, st.ambSky.b * pulse + lift + la, st.ambFill);
     g.set(G.AMB1, st.ambGround.r * pulse + la * 0.5, st.ambGround.g * pulse + la * 0.5, st.ambGround.b * pulse + la * 0.5, st.fogSq);
+    const shp = st.hdri?.shape;
+    if (shp) for (let i = 0; i < 12; i += 4) g.set(G.ENV0 + i / 4, shp[i], shp[i + 1], shp[i + 2], shp[i + 3]); else g.get(G.ENV0)[3] = 0;
     g.set(G.FOG0, st.fogD, st.fogH, st.fogF, st.fogS);
     const fc = fitFog(st);
     g.set(G.FOG1, fc.r + lift * 0.2, fc.g + lift * 0.26, fc.b + lift * 0.33, st.fogMax);
@@ -322,22 +422,44 @@ export async function createRenderer(canvas, o = {}) {
     else if (gi.V && st.gi > 0 && !debug.nogi) {
       const sun = st.sunI > 0 ? { d: st.sunDir.toArray(), c: [st.sunCol.r * st.sunI, st.sunCol.g * st.sunI, st.sunCol.b * st.sunI] } : null;
       // outdoors the look's ambient sets the overall level and the sky its colour
-      const up = sky.radiance(0, 1, 0), hz = sky.radiance(1, 0.1, 0);
+      const up = sky.plain(0, 1, 0), hz = sky.plain(1, 0.1, 0);
       const skyE = Math.PI * (0.2126 * (up[0] + hz[0]) + 0.7152 * (up[1] + hz[1]) + 0.0722 * (up[2] + hz[2])) * 0.5;
       const ambE = lumC(st.ambSky);
-      const k = st.interior ? (st.raw.skyLight ?? 1) * (skyE > 0 ? Math.min(1.5, (ambE * 2.5) / skyE + 0.2) : 0) : skyE > 1e-6 ? ambE / skyE : 0;
-      const gnd = st.ambGround, flat = skyE <= 1e-6 || st.sky.hidden || (S.ownSky && !st.interior);
+      let k = st.interior ? (st.raw.skyLight ?? 1) * (skyE > 0 ? Math.min(1.5, (ambE * 2.5) / skyE + 0.2) : 0) : skyE > 1e-6 ? ambE / skyE : 0;
+      const gnd = st.ambGround, ch = R.q.hdri > 0 ? st.hdri : null, fit = ch && sky.photo?.at ? sky.photo : null;
+      const flat = skyE <= 1e-6 || st.sky.hidden || (S.ownSky && !st.interior && !fit);
+      const gain = fit && ch.sky === ch.id ? ch.intensity : 1;
+      if (fit && !flat) {
+        // the panorama brings the same total light the procedural sky did
+        const E = fn => { const e = envSH((x, y, z, o) => { if (y < 0) { o[0] = o[1] = o[2] = 0; return o; } return fn(x, y, z, o); }); return 0.2126 * (e[0] + e[2]) + 0.7152 * (e[4] + e[6]) + 0.0722 * (e[8] + e[10]); };
+        const was = E(sky.plain), now = E(fit.at);
+        if (now > 1e-8 && was > 1e-8) k *= was / now;
+      }
+      const keepHue = fit ? (S.ownSky ? 0.75 : 0.5) : 0.5;
       const skyFn = (x, y, z, out) => {
         if (flat) { const c = y > 0 ? st.ambSky : gnd, s = st.interior ? 0.3 : 1; out[0] = (c.r * s) / Math.PI; out[1] = (c.g * s) / Math.PI; out[2] = (c.b * s) / Math.PI; return out; }
-        sky.radiance(x, y, z, out);
+        if (fit) fit.at(x, y, z, out); else sky.plain(x, y, z, out);
         if (y < 0 && !st.interior) { out[0] = gnd.r / Math.PI; out[1] = gnd.g / Math.PI; out[2] = gnd.b / Math.PI; return out; }
+        if (fit && y < 0) { sky.plain(x, y, z, out); }
         out[0] *= k; out[1] *= k; out[2] *= k;
         // keep half of the authored ambient hue
-        if (!st.interior) { const l = (0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2]) / Math.max(ambE, 1e-5); out[0] += (st.ambSky.r * l - out[0]) * 0.5; out[1] += (st.ambSky.g * l - out[1]) * 0.5; out[2] += (st.ambSky.b * l - out[2]) * 0.5; }
+        if (!st.interior) { const l = (0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2]) / Math.max(ambE, 1e-5); out[0] += (st.ambSky.r * l - out[0]) * keepHue; out[1] += (st.ambSky.g * l - out[1]) * keepHue; out[2] += (st.ambSky.b * l - out[2]) * keepHue; }
+        if (gain !== 1) { out[0] *= gain; out[1] *= gain; out[2] *= gain; }
         return out;
       };
+      if (fit && S.ownSky && !st.interior) {
+        // sets with a sky of their own were lit by flat ambient; hold that level
+        const e = envSH((x, y, z, o) => { if (y < 0) { o[0] = o[1] = o[2] = 0; return o; } return skyFn(x, y, z, o); });
+        const now = (0.2126 * e[0] + 0.7152 * e[4] + 0.0722 * e[8]) / Math.max(gain, 1e-6);
+        if (now > 1e-8) k *= (ambE * 0.5) / now;
+      }
       const q = R.q.detail;
-      gi.solve(L, sun, skyFn, { rays: q >= 3 ? 64 : q >= 2 ? 48 : 32, bounces: q >= 2 ? 2 : 1, bounce: st.bounce * (st.interior ? 1.3 : 1), maxT: st.interior ? 30 : 60 });
+      gi.solve(L, sun, skyFn, {
+        rays: q >= 3 ? 64 : q >= 2 ? 48 : 32, bounces: q >= 2 ? 2 : 1, bounce: st.bounce * (st.interior ? 1.3 : 1), maxT: st.interior ? 30 : 60,
+        // one gather alone carries no bounced sky
+        skyBounce: fit && q < 2 && !st.interior ? TUNE.hdriSkyBounce : 0,
+        lend: ch && st.interior ? ch.shape : null, lendK: TUNE.hdriLend,
+      });
     } else if (gi.vol) { gi.tex?.dispose(); gi.tex = null; gi.vol = null; }
     // exposure estimate, used where GPU metering is off and to scale view-dependent effects
     let E = lumC(st.ambSky) * (gi.vol ? st.ambFill : 1) + (gi.vol ? gi.vol.mean * st.gi : 0);
@@ -518,7 +640,7 @@ export async function createRenderer(canvas, o = {}) {
   const setTex = new SetTextures(t => shared.has(t) || lib.owns(t) || loadModel.owns(t));
   function releaseLive() {
     if (!S.idle) { ext('leave', S.root); ext('drop', S.root); freeGeometry(S.root); setTex.note(S.root, epoch); }
-    lights.clear(); refl.clear(); vols.clear(); probes.clear(); gi.clear();
+    lights.clear(); refl.clear(); vols.clear(); probes.clear(); gi.clear(); contact.clear();
     for (const f of S.owned) try { f(); } catch (e) { console.warn(e); }
     S.owned = []; S.hooks = [];
   }
@@ -548,6 +670,7 @@ export async function createRenderer(canvas, o = {}) {
     for (const d of [].concat(S.env.reflectors || [])) R.addReflector(d);
     if (typeof S.env.gi === 'string') { try { S.giFile = decodeGI(await loadModel.grid(S.env.gi)); } catch (e) { console.warn('gfx: probe grid missing', S.env.gi); } }
 
+    if (to.hdri && !hdri.ready(to.hdri)) { await hdri.prepare(to.hdri); if (me !== S) return; }
     const st = to;
     S.boxes = sceneBox(S.root, S.def); S.box = playBox(st);
     let foreign = 0, meshes = 0;
@@ -575,7 +698,7 @@ export async function createRenderer(canvas, o = {}) {
     const size = S.box.getSize(new THREE.Vector3());
     S.rigCfg = { sun: castsSun(st) || !!S.env.sunRig, cascades: S.env.cascades ?? 3, spots: Math.max(spots, S.env.spotShadows || 0), fixed: st.interior && Math.max(size.x, size.z) < 70, bounds: S.box, range: S.env.shadowRange ?? clamp(Math.max(size.x, size.z) * 0.8, 30, 120) };
     configureRig();
-    applyStatic(st); pushGlobals(st, 0);
+    applyStatic(st); if (st.hdri) genEnv(st); pushGlobals(st, 0);
 
     const wantGI = R.q.gi > 0 && st.gi > 0 && S.env.gi !== false && !S.giFile && meshes > 0 && !debug.nogi && !S.env.void;
     if (wantGI) { if (!capture) await tick(); if (me !== S) return; gi.prepare(S.root, S.box, Math.round(R.q.gi * (S.env.gi?.density ?? 1))); if (!gi.filled) gi.V = null; }
@@ -590,6 +713,7 @@ export async function createRenderer(canvas, o = {}) {
     hook.pre(S.root);
     if (R.q.env && meshes > 0 && !flatWhite(st)) { autoProbes(st); captureProbes(st); }
     autoReflectors(st);
+    contact.prepare(S.env.void ? null : S.root); S.props = contact.props;
     S.building = false;
     // warm programs
     if (R.q.detail > 0 && !debug.nowarm && !lost) {
@@ -616,7 +740,7 @@ export async function createRenderer(canvas, o = {}) {
     const tok = { id: S.def.id, S, lights: lights.stash(), refl: refl.stash(), vols: vols.stash(), gi: gi.stash(), probes: probes.stash(), clock, skyT: sky.t, look: { id: R.lookId, over: R.lookOver, key: lookKey, st: to } };
     // lights the caller parented straight to the scene travel with the stash
     tok.loose = tok.lights.filter(l => l.parent === scene); for (const l of tok.loose) { scene.remove(l); if (l.target.parent === scene) { scene.remove(l.target); l.looseT = true; } }
-    ext('leave', S.root); stashes.add(tok); idle();
+    ext('leave', S.root); contact.clear(); stashes.add(tok); idle();
     return tok;
   }
   async function unstashSet(tok, def, root) {
@@ -627,11 +751,13 @@ export async function createRenderer(canvas, o = {}) {
     camera.near = S.env.near ?? 0.05; camera.far = S.env.far ?? 2000; camera.updateProjectionMatrix();
     for (const l of tok.loose) if (!l.dead) { scene.add(l); if (l.looseT) scene.add(l.target); }
     lights.unstash(tok.lights); refl.unstash(tok.refl); vols.unstash(tok.vols); gi.unstash(tok.gi); probes.unstash(tok.probes);
+    contact.clear(); contact.props = S.props || [];
     clock = tok.clock; sky.t = tok.skyT; bolt.reset(hashStr(String(S.def.id) + S.variant)); limiter.reset();
     cur = to = tok.look.st; from = null; blendDur = 0; lookKey = tok.look.key; R.lookId = tok.look.id; R.lookOver = tok.look.over; R.look = cur.raw;
     post.setGrade(cur.raw.grade, true);
     configureRig(); applyStatic(cur); pushGlobals(cur, 0);
     lib.next(); lib.touch(S.root); if (lib.pending) await lib.settle();
+    if (cur.hdri && !hdri.ready(cur.hdri)) { await hdri.prepare(cur.hdri); applyStatic(cur); }
     if (S.tier !== R.tier || (!probes.rt && R.q.env)) { S.tier = R.tier; refreshForTier(); }
     hook.pre(S.root);
     enterLive();
@@ -659,6 +785,7 @@ export async function createRenderer(canvas, o = {}) {
     for (const r of roots) collect(r, live);
     const out = { ...loadModel.trim(keep, live), ...lib.trim(keep, roots) };
     ext('trim', keep, roots);
+    hdri.trim(keep, [to?.hdri, cur?.hdri, ...[...stashes].map(t => t.look.st.hdri)]);
     epoch++;
     out.setTextures = setTex.trim(epoch, keep, live.texs);
     try { R.assets?.trim?.(keep); } catch (e) { console.warn('gfx: asset trim failed', e); }
@@ -671,14 +798,19 @@ export async function createRenderer(canvas, o = {}) {
     return out;
   }
   function refreshForTier() {
+    if (to.hdri && !hdri.ready(to.hdri)) {
+      if (S.idle || S.building) hdri.prepare(to.hdri).then(() => { if (!disposed && !lost && cur && (S.idle || S.building)) { applyStatic(cur); genEnv(to); } });
+      else wantPhoto(to);
+    }
     if (S.idle || S.building) { genEnv(to); return; }
-    configureRig(); pushGlobals(to, 0);
+    configureRig(); applyStatic(to); pushGlobals(to, 0);
     if (R.q.gi > 0 && !gi.V && !S.giFile && to.gi > 0 && S.env.gi !== false && S.meshes && !S.env.void) { gi.prepare(S.root, S.box, R.q.gi); if (!gi.filled) gi.V = null; solveGI(to); }
     pushGlobals(to, 0);
     genEnv(to);
     if (R.q.env && S.meshes && !flatWhite(to)) { autoProbes(to); captureProbes(to); }
     for (const r of [...refl.list]) if (r.o.auto) r.remove();
     autoReflectors(to);
+    contact.prepare(S.env.void ? null : S.root); S.props = contact.props;
     enterLive();
   }
 
@@ -787,6 +919,7 @@ export async function createRenderer(canvas, o = {}) {
     renderer.info.reset();
     figures.env = S.env;
     figures.update(f.figs, f.g, camera, cut, !shadows.queued() && !(refl.list.length && R.q.refl));
+    frameF.contact = S.idle || S.env.void ? null : contact.update({ figs: f.figs, g: f.g, root: S.root, camera, st, focus: f.focus, rdt, cut, strength: st.contact * TUNE.contactStrength, ground: st.grounding * TUNE.groundStrength });
     if (refl.list.length && R.q.refl) {
       const s2 = globals.get(G.MISC2), keep = s2[0]; s2[0] = 0;
       refl.render(camera); s2[0] = keep;
@@ -822,10 +955,17 @@ export async function createRenderer(canvas, o = {}) {
     frameF.flashC = Array.isArray(p.flashColor) ? p.flashColor : [1, 1, 1];
     Object.assign(frameF, {
       look: st, rdt, time: clock, realTime: realClock, cut, exposure, baseExposure: Math.pow(2, st.exposure), estExposure: S.est, liveExposure: R.exposure, key: st.key, halC: st.halC,
-      focus: f.focus > 0 ? f.focus : 5, aperture: f.aperture || 0, follow: f.g?.cam?.mode === 'follow',
+      focus: f.focus > 0 ? f.focus : 5, aperture: f.aperture || 0, follow: f.g?.cam?.mode === 'follow', playDof: playDof(f, st, code),
     });
     post.render(camera, frameF);
     publishExposure(st);
+  }
+  // Gameplay depth of field gives way while aiming and in gunfights, where distance must stay sharp.
+  function playDof(f, st, code) {
+    const g = f.g; if (g?.cam?.mode !== 'follow' || code > 0.5 || S.env.void) return 0;
+    const p = g.player?.f; if (p && (p.aiming || p.aimHold > 0)) return 0;
+    const k = st.playDof * Math.max(0, Math.min(1, +(R.settings.dof ?? 1) || 0));
+    return g.combat?.enc && WEAPONS[g.player?.weapon]?.kind === 'gun' ? k * 0.5 : k;
   }
   const _e1 = [0, 0, 0], _e2 = [0, 0, 0];
   function updateFxLight(st) {
@@ -898,6 +1038,8 @@ export async function createRenderer(canvas, o = {}) {
       w = W; h = H; lastDpr = dpr; layout();
     },
     loadMaterials: ids => lib.load(ids || Object.keys(MATLIB)),
+    // Photographed environments env.hdri accepts.
+    hdris: HDRI_IDS,
     material: (id, p) => lib.material(id, p),
     materialParams: (m, p) => lib.params(m, p),
     cloneMaterial: m => lib.clone(m),
@@ -947,18 +1089,18 @@ export async function createRenderer(canvas, o = {}) {
     render,
     stats: () => ({ calls: stats.calls, tris: stats.tris, tier: R.tier, scale: +gov.scale.toFixed(2), size: [post.w, post.h], frameMs: +stats.ms.toFixed(1), lights: lights.active.length, lightsTotal: lights.list.length, programs: renderer.info.programs?.length || 0, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, giMs: Math.round(gi.ms || 0), loadMs: stats.loadMs, stashed: stashes.size, look: R.lookId, texMB: lib.stats().texMB, ...(gov.capMs ? { capFps: Math.round(1000 / gov.capMs) } : {}) }),
     // What the renderer is holding on to.
-    memory: () => ({ ...lib.stats(), ...loadModel.stats(), budgetMB: R.q.texBudget, trimmed: stats.trimmed || null }),
+    memory: () => ({ ...lib.stats(), ...loadModel.stats(), ...hdri.stats(), budgetMB: R.q.texBudget, trimmed: stats.trimmed || null }),
     dispose() {
       if (disposed) return;
       for (const t of [...stashes]) dropSet(t); clearSet();
       disposed = true; lastFrame = null; hooks.length = 0; ext('dispose');
       loadModel.dispose(); setTex.trim(epoch, -1);
-      for (const s of [post, shadows, refl, probes, gi, lights, vols, sky, lib]) s.dispose();
+      for (const s of [post, shadows, refl, probes, gi, lights, vols, sky, hdri, lib]) s.dispose();
       fxBuf.rt?.dispose(); fxBuf.rt = null; nz.dispose(); sentinel.geometry.dispose(); sentinel.material.dispose();
       canvas?.removeEventListener?.('webglcontextlost', onLost); canvas?.removeEventListener?.('webglcontextrestored', onRestored);
       renderer.dispose();
     },
-    debug, sys: { lights, shadows, figures, gi, sky, probes, refl, vols, post, lib, hook, globals, gov, get set() { return S; }, get state() { return cur; } },
+    debug, sys: { lights, shadows, figures, contact, gi, sky, hdri, probes, refl, vols, post, lib, hook, globals, gov, get set() { return S; }, get state() { return cur; } },
   });
   R.fxScene = getSceneBuffers;
   try { X = (await installRelief(R)) || {}; } catch (e) { console.warn('relief: install', e); }

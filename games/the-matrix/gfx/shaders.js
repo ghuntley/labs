@@ -36,7 +36,10 @@ export const G = {
   EXT2: 28,
   EXT3: 29,
   LAYERS: 30, // light grid layers: base height, 1/height, index of the last (0 = flat grid)
-  COUNT: 31,
+  ENV0: 31,   // photographed environment shaping the ambient fill, per channel: direction xyz, constant
+  ENV1: 32,
+  ENV2: 33,
+  COUNT: 34,
 };
 // Shadow atlas: tiles 0..2 are sun cascades, the rest spots. Per tile: mat4, atlas rect, params.
 export const SH_TILES = 7, SH_STRIDE = 6, SH_SPOT0 = 3;
@@ -501,6 +504,7 @@ const INDIRECT = /* glsl */`
   vec3 gN = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
   float hemi = mxWorldN.y * 0.5 + 0.5;
   vec3 amb = mix(MX_AMB1.rgb, MX_AMB0.rgb, hemi);
+  if (MX_ENV0.w > 0.0) amb *= max(vec3(MX_ENV0.w + dot(MX_ENV0.xyz, mxWorldN), MX_ENV1.w + dot(MX_ENV1.xyz, mxWorldN), MX_ENV2.w + dot(MX_ENV2.xyz, mxWorldN)), vec3(0.2));
   vec4 gr = vec4(0.0), gg = vec4(0.0), gb = vec4(0.0);
   bool useGI = MX_GI1.w > 0.5;
   vec3 irr = amb;

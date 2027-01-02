@@ -47,6 +47,11 @@ export const TUNE = {
   dofBoost: 1.6,               // exaggeration over a physical 35 mm lens
   dofMaxPx: 14,                // at 1080p
   dofFocusPerSec: 10,
+  // Faint softening of the far background behind the gameplay camera.
+  playDofPx: 2.5,              // radius at 1080p
+  playDofStartM: 18, playDofRampM: 50,          // metres beyond the player kept sharp, then the ramp
+  playDofStartInsideM: 10, playDofRampInsideM: 25,
+  playDofPerSec: 4,
 
   fxaa: true,
 
@@ -109,6 +114,34 @@ export const TUNE = {
   figFloorNearM: 5,            // leads nearer than this keep a medium body in floor reflections
   figMirrorNearM: 6,           // in clear mirrors, faces nearer than this keep eyes and glasses
   figPropFloorM: 0.3, figPropMirrorM: 0.12,  // radius under which held props are not reflected
+
+  // Photographed environments (hdri.js).
+  hdriMatch: 0.85,             // how far a panorama takes on the look's colours
+  hdriTunedContrast: 0.7,      // contrast of the photograph under a sky whose colours a set chose
+  hdriGradient: 0.7,           // how far its vertical gradient follows the look's sky
+  hdriShape: 0.8,              // direction it lends the ambient fill
+  hdriLend: 0.5,               // and the bounce light indoors
+  hdriSkyBounce: 0.6,          // sky light bounced off surfaces where only one gather runs
+  hdriMixInside: 0.25,         // share blended into captured reflections indoors
+  hdriMixOutside: 0.3,         // outdoors, where the panorama is not the visible sky
+  hdriMixChosen: 0.5,          // the same when a set names its panorama
+  hdriCity: 0.8,               // city panorama around the horizon in reflections
+  hdriCityGen: 0.6,
+  hdriStudio: 0.5,             // studio reflections in a white void
+
+  // Contact shadows and grounding (contact.js).
+  contactStrength: 1,
+  contactLengthM: 0.45,        // ray length where a shadow map already covers the light
+  contactLengthOpenM: 1.0,     // and where none does
+  contactReachM: 30,           // distance from the camera they fade out by
+  contactMax: 0.7,             // most light a contact shadow takes away
+  contactMaxRadiusM: 1.2,      // broader lamps are fills and cast none
+  contactFadeSec: 0.4,
+  groundStrength: 1,
+  groundMax: 0.6,
+  groundInShadow: 0.35,        // share kept where a shadow map grounds the body already
+  groundProps: 0.8,
+  groundCover: 0.35,           // grounding under anything overhead, found in the depth buffer
 
   // Lightning in storm skies.
   lightningMinGapSec: 5, lightningMaxGapSec: 13, lightningSec: 0.9,

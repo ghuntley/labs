@@ -76,6 +76,7 @@ Every field is optional. The same fields work as overrides in `g.look(id, overri
 | `interior` | Enclosed space. Changes ambient handling, shadow fitting and probes. |
 | `sky` | `overcast haze clear dusk night rain storm white black none`, a colour, or `{type, zenith, horizon, ground, gain, clouds, cloudDark, cloudScale, sunGlow, sunDisc, city, glow, stars, storm, speed}`. A sky dome of your own (BackSide, no depth write) replaces it. |
 | `background` | Flat background colour. |
+| `hdri` | Photographed environment: an id, `{id, rot, intensity, background}` or `false`. See [HDRI lighting](#hdri-lighting). |
 | `sun` | `{dir, color, intensity, soft, shadow}`. `dir` points toward the sun (a downward `dir` is flipped). Daylight is 2.5–4.5. `false` turns it off. `shadow: false` also skips its shadow maps unless volumetrics use them. Interiors have none unless given one. |
 | `ambient` | `{sky, ground, intensity, fill}` or a number. `fill` is the share added on top of bounce light. |
 | `fog` | Density number, colour, `false`, or `{color, density, height, falloff, start, max, sun, gain, exp2, fit, exact}`. 0.003 is outdoor haze, 0.01–0.03 is a murky interior. See [Fog](#fog). |
@@ -92,6 +93,7 @@ Every field is optional. The same fields work as overrides in `g.look(id, overri
 | `grade` | `{from, strength, contrast, sat, balance, lift, gamma, gain, skin, teal, warm, cool, bleach, mono, monoAmt, black}`. `saturation` and `contrast` work at top level too. |
 | `bloom`, `bloomThreshold`, `halation`, `halationColor`, `vignette`, `grain`, `aberration`, `distortion`, `sharpen`, `dof`, `motionBlur` | Lens. |
 | `ao`, `gi`, `bounce`, `envI`, `refl`, `ssr` | Strength multipliers. `gi: false` disables bounce light; `gi: 'assets/x/y.mxgi'` loads a baked grid; `giBox` bounds it. |
+| `contact`, `grounding` | Strength of contact shadows and of the soft grounding under characters and props; `false` turns them off. See [Contact shadows](#contact-shadows). |
 | `fill` | Character key and rim: number, `false` or `{key, rim, color, rimColor}`. |
 | `autoLight` | `false`, a number, `true` (force) or `{color, intensity, spacing}`. |
 | `lights`, `volumes`, `probes`, `reflectors` | Arrays of the descriptors below, as pure data. `probes: false` and `reflections: false` disable the automatic ones; `reflections: true` forces a floor reflection. |
@@ -102,6 +104,61 @@ Every field is optional. The same fields work as overrides in `g.look(id, overri
 | `leanFigures`, `figureShadows` | `leanFigures: false` draws characters in full in shadow and reflection passes. `figureShadows: false` only lifts the limit on distant extras' shadows. See [Characters in shadows and reflections](#characters-in-shadows-and-reflections). |
 
 The `code` and `construct` looks ignore a set's own sun, sky, fog and exposure. A set whose own `look` is that one keeps its exposure and grade settings (`exposure`, `key`, `ev`, `autoExposure`, `adapt`, `levels`, `range`, `grade`), and under `construct` its sun. `alarm` ignores a set's ambient and grade.
+
+## HDRI lighting
+
+Every look but `code` has a photographed environment (CC0, from Poly Haven). It drives sky light and bounce light, gives the ambient fill direction, shows in reflections, and outdoors replaces the procedural sky. The renderer fits each panorama to the look in use, so brightness and overall colour stay where the look and the set put them. A sky whose colours a set chose itself is followed more closely.
+
+```js
+env: { hdri: 'dusk' }
+env: { hdri: { id: 'overcast', rot: 1.2, intensity: 0.8, background: true } }
+env: { hdri: false }   // procedural sky and generated reflections only
+```
+
+| field | meaning |
+| --- | --- |
+| `id` | One of the ids below (`R.hdris`). Left out, the look's default is used. |
+| `rot` | Turn about the vertical axis in radians, in the same sense as yaw. By default a sky turns its brightest region toward the sun. |
+| `intensity` | Multiplier on the light, reflections and sky it contributes. |
+| `background` | Whether it is drawn as the sky: boolean or 0..1. On for skies, off for rooms. |
+| `match` | 0..1, how far it takes on the look's colours (default 0.85). |
+| `contrast` | Contrast of a sky panorama (default 1). |
+| `mix` | 0..1, share blended into captured reflections. |
+
+| id | default for |
+| --- | --- |
+| `overcast` | `matrix-day` |
+| `haze` | `rooftop` |
+| `clear` | `neutral` |
+| `night` | `matrix-night` |
+| `rain` | `matrix-rain` |
+| `storm` | `wasteland`, `pod` |
+| `dusk` | any outdoor set with `sky: 'dusk'` |
+| `home` | `matrix-interior`, `matrix-noir` |
+| `office` | `office`, `interrogation` |
+| `lobby` | `lobby` |
+| `subway` | `subway` |
+| `industrial` | `real-world`, `alarm` |
+| `club` | `club` |
+| `dojo` | `dojo` |
+| `warm` | `warm-interior` |
+| `kitchen` | `oracle` |
+| `studio` | `construct` (reflections only) |
+
+Outdoors the default follows the set's `sky` type. Indoors the sky seen through windows, and the light entering through them, come from the panorama for that sky type. Sets that draw their own sky dome keep it; the panorama still shapes their light. `min` uses none.
+
+## Contact shadows
+
+Short shadows are traced through the depth buffer toward the sun and the few lamps that matter most in view. They close the gap shadow maps leave at feet and small objects, and give unshadowed lamps a shadow of their own. Characters and separate props also darken the ground beneath them, most where no shadow map reaches.
+
+- `env.contact` and `env.grounding` scale them; `false` turns them off. `contact: false` alone turns off both.
+- `R.addLight({ ..., contact: false })` keeps a lamp out; `contact: true` favours it.
+- `object.userData.contact = false` leaves one character or prop out.
+- A sun with `shadow: false` casts no contact shadows.
+
+## Tone mapping
+
+The grading table applies ACES (the fitted RRT and sRGB output transform). A scene-referred shaping step ahead of it keeps middle grey, `key`, `contrast` and `pivot` where they were, and small per-look trims hold each look's colour. Every tier, including the fallback without float targets, goes through the same table.
 
 ## Exposure
 
@@ -263,7 +320,7 @@ You may keep library materials and their clones across chapters. Their textures 
 
 ## Quality
 
-Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `perCell`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov,nofig,noshare` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
+Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `perCell`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=nohdri,nocontact,noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov,nofig,noshare` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
 
 With `auto`, a governor lowers resolution and then the tier, never below `low`. A steady 30 Hz that does not respond to lower resolution is taken as a frame cap (iOS Low Power Mode, battery savers) and accepted.
 
@@ -305,7 +362,7 @@ mx.finish('assets/me/hall.glb', bake='lightmap')   # or 'vertex' or None
 
 - `node tests/the-matrix/gfx/shoot.mjs --serve` opens the look-dev viewer. `node tests/the-matrix/gfx/shoot.mjs lobby night --q high` or `looks` renders stills. `'glb:{"glb":"assets/me/x.glb"}'` previews any model.
 - `node --test tests/the-matrix/gfx/*.test.mjs` runs unit and browser tests. `MX_Q=high` picks the tier, `MX_BROWSER=webkit` runs them in Playwright WebKit.
-- `tests/the-matrix/gfx/build_textures.py` rebuilds the textures.
+- `tests/the-matrix/gfx/build_textures.py` rebuilds the textures and `build_hdri.py` the panoramas.
 
 ## Material sources
 

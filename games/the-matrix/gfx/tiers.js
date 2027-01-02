@@ -8,32 +8,34 @@ export const TIERS = ['min', 'low', 'medium', 'high', 'ultra'];
 // `lights` is the number set authors may comfortably place; `maxLights` is the hard clustered budget.
 // `perCellFixed` is how far a crowded cell may grow past `perCell` when exposure is fixed.
 // `shareTrim` relieves severely trimmed lights (lightshare.js); `leanFigures` draws cheaper
-// characters in shadow and reflection passes (figures.js).
+// characters in shadow and reflection passes (figures.js). `contact` is the number of steps of a
+// contact shadow ray; `aoDiv` runs occlusion at that fraction of the frame instead of half.
 export const QUALITY = {
   min: { scale: 0.5, maxPixels: 2.4e5, shadows: 0, texSize: 256, lights: 3, particles: 0.2, debris: 0.2, cloth: 0, crowd: 0.3, post: 0, detail: 0,
-    maxLights: 6, perCell: 2, cascades: 0, spotShadows: 0, msaa: 0, ao: 0, ssr: 0, refl: 0, vol: 0, dof: 0, mblur: 0, bloom: 0, probe: 64, gi: 0, aniso: 1, shadowTaps: 0 },
+    maxLights: 6, perCell: 2, cascades: 0, spotShadows: 0, msaa: 0, ao: 0, contact: 0, ssr: 0, refl: 0, vol: 0, dof: 0, mblur: 0, bloom: 0, probe: 64, gi: 0, aniso: 1, shadowTaps: 0 },
   low: { scale: 0.7, maxPixels: 8e5, shadows: 1024, texSize: 512, lights: 8, particles: 0.4, debris: 0.4, cloth: 0, crowd: 0.5, post: 1, detail: 1,
-    maxLights: 16, perCell: 6, perCellFixed: 12, shareTrim: true, leanFigures: true, cascades: 1, spotShadows: 0, msaa: 0, ao: 0, ssr: 0, refl: 0, vol: 8, dof: 0, mblur: 0, bloom: 4, probe: 128, gi: 600, aniso: 2, shadowTaps: 4 },
+    maxLights: 16, perCell: 6, perCellFixed: 12, shareTrim: true, leanFigures: true, cascades: 1, spotShadows: 0, msaa: 0, ao: 4, aoDiv: 4, contact: 6, contactKeys: 2, contactBodies: 4, ssr: 0, refl: 0, vol: 8, dof: 8, mblur: 0, bloom: 4, probe: 128, gi: 600, aniso: 2, shadowTaps: 4 },
   medium: { scale: 0.85, maxPixels: 1.5e6, shadows: 2048, texSize: 1024, lights: 16, particles: 0.7, debris: 0.7, cloth: 1, crowd: 0.75, post: 2, detail: 2,
-    maxLights: 32, perCell: 8, perCellFixed: 12, shareTrim: true, leanFigures: true, cascades: 2, spotShadows: 1, msaa: 2, ao: 8, ssr: 0, refl: 0.35, vol: 12, dof: 16, mblur: 6, bloom: 5, probe: 128, gi: 1500, aniso: 4, shadowTaps: 8 },
+    maxLights: 32, perCell: 8, perCellFixed: 12, shareTrim: true, leanFigures: true, cascades: 2, spotShadows: 1, msaa: 2, ao: 8, contact: 8, contactKeys: 3, contactBodies: 6, ssr: 0, refl: 0.35, vol: 12, dof: 16, playDof: 6, mblur: 6, bloom: 5, probe: 128, gi: 1500, aniso: 4, shadowTaps: 8 },
   high: { scale: 1, maxPixels: 2.4e6, shadows: 2048, texSize: 1024, lights: 24, particles: 1, debris: 1, cloth: 1, crowd: 1, post: 3, detail: 3,
-    maxLights: 64, perCell: 12, cascades: 3, spotShadows: 2, msaa: 4, ao: 12, ssr: 16, refl: 0.5, vol: 16, dof: 28, mblur: 8, bloom: 6, probe: 256, gi: 3000, aniso: 8, shadowTaps: 12 },
+    maxLights: 64, perCell: 12, cascades: 3, spotShadows: 2, msaa: 4, ao: 12, contact: 12, contactKeys: 4, contactBodies: 8, ssr: 16, refl: 0.5, vol: 16, dof: 28, playDof: 8, mblur: 8, bloom: 6, probe: 256, gi: 3000, aniso: 8, shadowTaps: 12 },
   ultra: { scale: 1, maxPixels: 4.2e6, shadows: 4096, texSize: 2048, lights: 32, particles: 1.4, debris: 1.4, cloth: 2, crowd: 1, post: 4, detail: 4,
-    maxLights: 96, perCell: 16, cascades: 3, spotShadows: 3, msaa: 4, ao: 16, ssr: 24, refl: 0.75, vol: 24, dof: 40, mblur: 12, bloom: 6, probe: 256, gi: 5000, aniso: 16, shadowTaps: 16 },
+    maxLights: 96, perCell: 16, cascades: 3, spotShadows: 3, msaa: 4, ao: 16, contact: 16, contactKeys: 4, contactBodies: 8, ssr: 24, refl: 0.75, vol: 24, dof: 40, playDof: 10, mblur: 12, bloom: 6, probe: 256, gi: 5000, aniso: 16, shadowTaps: 16 },
 };
 
 // Memory allowances per tier. texBudget: MB of library textures kept resident. keep: chapters an
 // unused resource survives. probes: reflection captures per set. texSqueeze: when one set alone
 // is over budget, its least visible maps are held smaller.
+// hdri: widest panorama kept (0 = none).
 const MEMORY = {
-  min: { texBudget: 24, probes: 0, keep: 1 }, low: { texBudget: 80, probes: 1, keep: 1 }, medium: { texBudget: 192, probes: 3, keep: 1 },
-  high: { texBudget: 384, probes: 6, keep: 2 }, ultra: { texBudget: 640, probes: 6, keep: 2 },
+  min: { texBudget: 24, probes: 0, keep: 1, hdri: 0 }, low: { texBudget: 80, probes: 1, keep: 1, hdri: 1024 }, medium: { texBudget: 192, probes: 3, keep: 1, hdri: 2048 },
+  high: { texBudget: 384, probes: 6, keep: 2, hdri: 2048 }, ultra: { texBudget: 640, probes: 6, keep: 2, hdri: 2048 },
 };
 // Phones and tablets draw the same effects with smaller buffers and tighter allowances.
 const HANDHELD = {
   min: { texBudget: 16 },
   low: { texBudget: 56, texSqueeze: true },
-  medium: { shadows: 1024, texBudget: 80, texSqueeze: true, texSize: 768, dataSize: 512, probes: 2 },
+  medium: { shadows: 1024, hdri: 1024, contact: 6, contactKeys: 2, contactBodies: 4, playDof: 0, texBudget: 80, texSqueeze: true, texSize: 768, dataSize: 512, probes: 2 },
   high: { shadows: 1536, texBudget: 112, texSqueeze: true, dataSize: 768, probes: 3, keep: 1, msaa: 2 },
   ultra: { shadows: 2048, texBudget: 160, texSqueeze: true, texSize: 1024, probes: 3, keep: 1, msaa: 2 },
 };
@@ -42,7 +44,7 @@ const HANDHELD = {
 export function qualityFor(t, caps = { hdr: true, samples: 4, maxTexture: 8192 }, dev = {}) {
   const q = { ...QUALITY[t], ...MEMORY[t], ...(dev.mobile ? HANDHELD[t] : {}), tier: t, handheld: !!dev.mobile, ldr: !caps.hdr };
   // No float render targets: no HDR chain and no prefiltered environment.
-  if (!caps.hdr) Object.assign(q, { msaa: 0, ssr: 0, vol: 0, ao: 0, dof: 0, mblur: 0, bloom: 0, refl: 0, post: 0, probes: 0 });
+  if (!caps.hdr) Object.assign(q, { msaa: 0, ssr: 0, vol: 0, ao: 0, contact: 0, dof: 0, playDof: 0, mblur: 0, bloom: 0, refl: 0, post: 0, probes: 0, hdri: 0 });
   q.env = caps.hdr && q.detail > 0;
   q.msaa = Math.min(q.msaa, caps.samples ?? 4); if (q.msaa < 2) q.msaa = 0;
   return q;

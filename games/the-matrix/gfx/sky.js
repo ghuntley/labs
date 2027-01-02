@@ -1,5 +1,7 @@
-// Procedural skies. One dome shader covers every sky type; parameters blend smoothly.
+// Skies. One dome shader covers every sky type; parameters blend smoothly. A photographed sky
+// (hdri.js) fitted to the same colours can take the place of the procedural clouds.
 import * as THREE from '../vendor/three.module.min.js';
+import { HDRI_GLSL, hdriUniforms, bindHdri } from './hdri.js';
 
 // Colours are sRGB hex scaled by `gain` into scene radiance. `clouds` is coverage.
 export const SKIES = {
@@ -23,6 +25,26 @@ uniform vec4 sk;    // sun glow, sun disc, city glow, stars
 uniform vec4 ex;    // storm, bolt, fog mix, flat
 uniform sampler2D noiseTex;
 varying vec3 vDir;
+#if SKY_Q > 0
+${HDRI_GLSL}
+float hdriLod;
+// Photographed sky with the look's sun, city glow and lightning laid over it.
+vec3 photo(vec3 d, float sd, vec3 city){
+  vec3 c = hdriAt(d, hdriLod);
+  float rel = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = (hdriP.w > 0.5 ? hdriFit(c, d.y) : c) * hdriK.rgb;
+  float body = clamp(rel, 0.3, 2.5);
+  // the fitted level already holds the broad glow; only the tight halo is added
+  c += sunCol * sk.x * (pow(sd, 64.0) * 0.15 + pow(sd, 400.0) * 0.6) * (0.6 + 0.4 * body);
+  c += city * 0.2 * body;
+  c += sunCol * smoothstep(0.99985, 0.99995, sd) * sk.y * (1.0 - cl.x * 0.6);
+  if (ex.y > 0.0) {
+    float bd = max(dot(d, boltDir), 0.0);
+    c += boltCol * ex.y * (pow(bd, 8.0) * 2.2 + pow(bd, 60.0) * 6.0 + 0.12) * (0.3 + body * 0.8);
+  }
+  return c;
+}
+#endif
 float h1(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float fbm(vec2 p){
   float a = texture2D(noiseTex, p).r * 0.55;
@@ -59,7 +81,9 @@ void main(){
 #else
 void main(){
   vec3 d = normalize(vDir);
-  if (ex.w > 0.5) { gl_FragColor = vec4(horizon, 1.0); return; }
+  float fw = length(fwidth(d));
+  hdriLod = hdriK.w > 0.0 ? max(log2(max(fw, 1e-6) * float(textureSize(hdriTex, 0).x) / 6.2831853) - 0.3, 0.0) : 0.0;
+  if (ex.w > 0.5) { gl_FragColor = hdriK.w > 0.0 ? vec4(mix(horizon, hdriAt(d, hdriLod) * hdriK.rgb, hdriK.w), 1.0) : vec4(horizon, 1.0); return; }
   float y = d.y, up = max(y, 0.0);
   vec3 col = mix(horizon, zenith, pow(up, 0.45));
   float sd = max(dot(d, sunDir), 0.0);
@@ -68,6 +92,7 @@ void main(){
   float az = atan(d.z, d.x + 1e-6);
   float cityN = 0.6 + 0.4 * sin(az * 3.0 + 1.0) * sin(az * 5.0 + 2.0);
   vec3 city = glowCol * sk.z * cityN * exp(-up * 7.0);
+  if (hdriK.w < 0.999) {
   col += city;
   if (sk.w > 0.0 && y > 0.0) { vec2 sc = floor(d.xz / (y + 0.3) * 300.0); col += vec3(step(0.9985, h1(sc))) * sk.w * smoothstep(0.1, 0.5, y); }
   float disc = smoothstep(0.99985, 0.99995, sd) * sk.y;
@@ -99,20 +124,24 @@ void main(){
     float fade = smoothstep(-0.02, 0.18, y);
     col = mix(col, cc, c * fade);
   }
+  }
+  if (hdriK.w > 0.0) col = hdriK.w < 0.999 ? mix(col, photo(d, sd, city), hdriK.w) : photo(d, sd, city);
   col += boltCol * ex.y * 0.08 * exp(-up * 4.0);
-  if (y < 0.0) col = mix(col, ground, smoothstep(0.0, 0.08, -y));
+  if (y < 0.0) col = mix(col, ground, smoothstep(0.0, 0.08, -y) * (hdriP.w > 0.5 ? 1.0 : 1.0 - hdriK.w));
   // meet the fog at the horizon
   col = mix(col, fogCol, ex.z * exp(-up * 9.0));
   gl_FragColor = vec4(max(col, 0.0), 1.0);
 }
 #endif`;
 
+const _o = [0, 0, 0];
 export function createSky(R) {
   const U = {
     zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, ground: { value: new THREE.Color() },
     sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, glowCol: { value: new THREE.Color() }, fogCol: { value: new THREE.Color() },
     boltDir: { value: new THREE.Vector3(0, 0.4, 1).normalize() }, boltCol: { value: new THREE.Color(0.6, 0.8, 1) },
     cl: { value: new THREE.Vector4() }, sk: { value: new THREE.Vector4() }, ex: { value: new THREE.Vector4() }, noiseTex: { value: null },
+    ...hdriUniforms(),
   };
   const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, defines: { SKY_Q: 1 } });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), mat);
@@ -137,12 +166,45 @@ export function createSky(R) {
       mesh.visible = !p.hidden;
       sky.speed = p.speed;
     },
+    // fit: from fitSky, or {id, rot, tint} for a whole panorama. null returns to the procedural sky.
+    photo: null,
+    setPhoto(fit, tex, weight = 1) {
+      sky.photo = fit || null;
+      if (!fit || !bindHdri(U, fit.id, tex, fit.rot, fit.tint || [1, 1, 1], weight, fit)) { U.hdriK.value.w = 0; U.hdriTex.value = null; }
+    },
     t: 0, bolt: 0, speed: 1,
     dispose() { mesh.geometry.dispose(); mat.dispose(); },
     update(dt) { sky.t += dt * sky.speed; U.cl.value.w = sky.t; U.ex.value.y = sky.bolt; },
     setQuality(q) { const v = q.detail > 0 ? 1 : 0; if (mat.defines.SKY_Q !== v) { mat.defines.SKY_Q = v; mat.needsUpdate = true; } },
     // CPU estimate of incoming radiance, for GI and fx.
     radiance(x, y, z, out = [0, 0, 0]) {
+      const f = sky.photo, p = sky.params;
+      if (!f?.at || !p || p.flat) return sky.plain(x, y, z, out);
+      f.at(x, y, z, out);
+      if (y < 0) { const gk = Math.min(1, -y / 0.08); out[0] += (p.ground.r - out[0]) * gk; out[1] += (p.ground.g - out[1]) * gk; out[2] += (p.ground.b - out[2]) * gk; }
+      return out;
+    },
+    // Closer to what the procedural dome draws, for fitting a photograph to it.
+    drawn(x, y, z, out = [0, 0, 0]) {
+      const p = sky.params; if (!p || p.flat) return sky.plain(x, y, z, out);
+      const up = Math.max(y, 0), k = Math.pow(up, 0.45), ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+      const sd = Math.max(0, x * U.sunDir.value.x + y * U.sunDir.value.y + z * U.sunDir.value.z);
+      const glow = p.sunGlow * (Math.pow(sd, 6) * 0.25 + Math.pow(sd, 48) * 0.5);
+      const city = p.city * 0.6 * Math.exp(-up * 7), cityC = p.city * 0.6 * (0.25 + 0.75 * Math.exp(-up * 3)) * 0.8;
+      let c = 0, thick = 0;
+      for (let i = 0; i < 9; i++) { const n = 0.3 + i * 0.05, d = ss(1 - p.clouds - 0.15, 1 - p.clouds + 0.35, n + p.clouds * 0.25); c += d / 9; thick += ss(0.2, 1, d) / 9; }
+      const cover = p.clouds > 0.01 ? c * ss(-0.02, 0.18, y) : 0, th = c > 0 ? thick / c * 0.8 : 0;
+      const ch = ['r', 'g', 'b'], base = ch.map(q => (p.horizon[q] + p.zenith[q]) * 0.5), avg = (base[0] + base[1] + base[2]) / 3;
+      ch.forEach((q, i) => {
+        const sc = U.sunCol.value[q], v = p.horizon[q] + (p.zenith[q] - p.horizon[q]) * k + sc * glow + p.glow[q] * city;
+        let cc = (base[i] + (avg - base[i]) * 0.3) * (1.25 + (p.cloudDark - 1.25) * Math.min(1, th * 1.15) * 0.8) + sc * p.sunGlow * Math.pow(sd, 5) * (1 - th * 0.7) * 0.6 + p.glow[q] * cityC * (0.4 + th);
+        if (p.storm > 0.01) cc += (sky.plain(x, y, z, _o)[i] - cc) * p.storm;
+        out[i] = v + (cc - v) * cover;
+      });
+      return out;
+    },
+    // The same for the procedural sky alone.
+    plain(x, y, z, out = [0, 0, 0]) {
       const p = sky.params; if (!p) { out[0] = out[1] = out[2] = 0; return out; }
       if (p.flat) { out[0] = p.horizon.r; out[1] = p.horizon.g; out[2] = p.horizon.b; return out; }
       const up = Math.max(y, 0), k = Math.pow(up, 0.45), gk = y < 0 ? Math.min(1, -y / 0.08) : 0;

@@ -6,6 +6,7 @@ import { fitFogDensity } from './exposure.js';
 
 export const lumC = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 const col = (c, k = 1) => toColor(c).multiplyScalar(k);
+const amount = v => (v === false ? 0 : v === true || v === undefined || v === null ? 1 : Math.max(0, +v || 0));
 const clamp01 = v => Math.min(1, Math.max(0, +v || 0));
 
 export function buildState(L, sky, env = {}) {
@@ -70,7 +71,8 @@ export function buildState(L, sky, env = {}) {
     wet: L.wet ?? 0, rain: L.rain ?? 0, windows: L.windows ?? 0.1, windowGlow: L.windowGlow ?? 1, daylight,
     emissive: L.emissive ?? 1,
     code: L.code ?? 0, pulse: L.pulse ?? 0, lightning: L.lightning ?? 0, refl: L.refl ?? 1, ssr: L.ssr ?? 1,
-    dof: L.dof ?? 1, motionBlur: L.motionBlur ?? 1, aoRadius: L.aoRadius ?? 0.9, adapt: L.adapt ?? 0.8, levels: clamp01(L.levels ?? (fixed ? 0 : 1)), range: L.range ?? TUNE.rangeStops,
+    dof: L.dof ?? 1, playDof: amount(L.playDof), motionBlur: L.motionBlur ?? 1, aoRadius: L.aoRadius ?? 0.9, adapt: L.adapt ?? 0.8, levels: clamp01(L.levels ?? (fixed ? 0 : 1)), range: L.range ?? TUNE.rangeStops,
+    contact: amount(L.contact), grounding: amount(L.grounding ?? L.contact),
     charLimit: L.charLimit === false ? 0 : Math.max(0, L.charLimit ?? 1),
     raw: L,
   };
@@ -89,7 +91,7 @@ function mix(a, b, t) {
   if (Array.isArray(b)) return Array.isArray(a) && a.length === b.length ? b.map((v, i) => mix(a[i], v, t)) : b;
   if (b && typeof b === 'object' && a && typeof a === 'object') {
     const o = {};
-    for (const k in b) o[k] = k === 'raw' || k === 'flat' || k === 'hidden' ? (k === 'raw' ? b : t < 0.5 ? a[k] : b[k]) : mix(a[k], b[k], t);
+    for (const k in b) o[k] = k === 'hdri' ? (t < 0.5 ? a[k] : b[k]) : k === 'raw' || k === 'flat' || k === 'hidden' ? (k === 'raw' ? b : t < 0.5 ? a[k] : b[k]) : mix(a[k], b[k], t);
     return o;
   }
   return t < 0.5 ? a : b;
