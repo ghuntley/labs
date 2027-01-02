@@ -71,7 +71,9 @@ export function beam(B, room, z, col, t = 0.38) {
 }
 
 /** A window set into a side wall: deep jambs, sill, lintel with keystone, mullions and transoms. */
-export function windowBay(B, room, side, a, y, w, h, color, { mat = 'stone', col = '#d0c8b8', bars = 'iron', arch = false } = {}) {
+export function windowBay(B, room, side, a, y, w, h, color, o = {}) {
+  if (room.inner) return room.inner.bay(side, a, y, w, h, color, o);
+  const { mat = 'stone', col = '#d0c8b8', bars = 'iron', arch = false } = o;
   const W = wallRun(B, room, side), g = new THREE.Color(color);
   for (let i = 0; i < 4; i++) W.box('glow', a, y + (i * h) / 4, w, h / 4, 0.03, g.clone().multiplyScalar(0.36 + i * 0.05));
   for (const k of [-1, 1]) { W.box(mat, a + k * (w / 2 + 0.12), y, 0.24, h, 0.3, col); W.box(mat, a + k * (w / 2 + 0.3), y, 0.1, h, 0.16, shade(col, 0.9)); }

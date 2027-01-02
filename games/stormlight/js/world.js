@@ -799,6 +799,7 @@ const BUILD = {
   async palace(W, L, R, B) {
     const kind = W.site.kind || '', wall = kind === 'tower' ? 'bands' : kind === 'spren' ? 'marble' : 'ashlar';
     W.style = { indoor: true, light: { I: 1.6, env: 0.6, hemi: 0.4, exp: 1.1, dir: [0.7, 0.7, 0.2], ...(kind === 'spren' ? { sun: '#b8c4ff', sky: '#8090c0' } : {}) } }; W.tint = new THREE.Color(W.site.tint || ['#27408a', '#7a1f2a', '#1f5a4a'][L.seed % 3]);
+    if (W.inner) return;
     const { X, Z } = room(W, B, L, { h: 11, wall, floor: 'marble', ceil: wall, vault: true, fc: '#a89c90', wc: kind === 'azir' ? '#e0b888' : kind === 'spren' ? '#a0a8c8' : '#d8ccb8' });
     windows(W, B, X, Z, 4, 5, '#ffe2b0', 1.6, 3.5, { mat: 'marble', col: '#e0d8c8', bars: 'gold', arch: true }); for (const s of L.solids) if (s.model === 'pillar') { B.add('pillar', s.x, 8, s.z, 0, [1, 0.4, 1]); }
     for (let z = -Z + 6; z < Z; z += 6.5) B.add('archway', 0, 6.5, z, 0, [X / 3.3 * 0.62, 1.0, 1]);
@@ -820,6 +821,7 @@ const BUILD = {
   },
   async library(W, L, R, B) {
     W.style = { indoor: true, light: { I: 1.3, env: 0.7, sun: '#ffcf90' } };
+    if (W.inner) return;
     const tw = W.site.kind === 'tower'; const { X, Z } = room(W, B, L, { h: 9, wall: tw ? 'bands' : 'stone', floor: tw ? 'ashlar' : 'planks', ceil: tw ? 'bands' : 'wood', vault: true, fc: tw ? '#a89888' : '#c8a888' });
     for (let z = -Z + 1.5; z < Z - 1; z += 2.5) for (const s of [-1, 1]) for (let k = 0; k < 2; k++) if (W.q.decor > 0.4 || (k === 0)) B.add('shelf', s * (X - 0.3), k * 4.2, z, -s * Math.PI / 2, 1);
     for (let x = -X + 2; x < X - 1; x += 2.5) { if (Math.abs(x) > 3) B.add('shelf', x, 0, -Z + 0.3, 0, 1); B.add('shelf', x, 4.2, -Z + 0.3, 0, 1); }
@@ -846,6 +848,7 @@ const BUILD = {
     const tint = W.site.tint || K.cloth, h = K.h || 4.6, plain = kind === 'barrack' || kind === 'infirmary' || kind === 'tent' || kind === 'cabin';
     W.tint = new THREE.Color(tint);
     W.style = { indoor: true, envTex: plain ? 'warm' : 'hall', envTint: plain ? [0.5, 0.68, 1.1] : undefined, light: kind === 'spren' ? { I: 1.2, env: 0.8, hemi: 0.7, sun: '#b8c4ff', sky: '#8090c0', dir: [-0.6, 0.6, -0.4], exp: 1.2 } : { I: 1.3, env: 0.7, hemi: 0.6, dir: [-0.6, 0.6, -0.4], exp: 1.15 } };
+    if (W.inner) return;
     const { X, Z } = room(W, B, L, { h, wall: K.wall, floor: K.floor, ceil: K.ceil, fc: K.fc, wc: K.wc || '#ffffff', trim: kind === 'cabin' || kind === 'tent' ? 'wood' : tower ? 'bands' : K.wall, tc: kind === 'cabin' || kind === 'tent' ? '#806048' : '#c0b8a8' });
     const avoid = [[2, 3.5, 1.8]], pz = Z / 3;
     W.swap = { barrack: { bed: 'cot', shelf: 'weapon', chair: 'bench', furniture: 'crate', desk: 'map' }, infirmary: { bed: 'cot', furniture: 'cot' }, tent: { bed: 'cot', hearth: 'brazier', shelf: 'crates', furniture: 'crate' }, cabin: { hearth: 'shelf', furniture: 'barrel' }, spren: { hearth: 'crystals' } }[kind];
@@ -894,6 +897,7 @@ const BUILD = {
   },
   async tavern(W, L, R, B) {
     W.style = { indoor: true, envTex: 'warm', envTint: [0.7, 0.8, 1.0], light: { I: 1.0, env: 0.6, hemi: 0.6, sun: '#ffc088', sky: '#f0d0b0' } };
+    if (W.inner) return;
     const { X, Z } = room(W, B, L, { h: 5.5, wall: W.site.kind === 'tower' ? 'bands' : 'stone', floor: 'planks', ceil: 'wood', wc: '#c8b098', fc: '#b89878' });
     for (let z = -Z + 2; z < Z; z += 3) A.beam(B, W.room, z, '#a08060', 0.4);
     for (const x of [-6, 0, 6]) B.box('wood', 0.3, 0.3, Z * 2, x, 5.2, 0, '#907050');
@@ -907,6 +911,7 @@ const BUILD = {
   },
   async prison(W, L, R, B) {
     W.style = { indoor: true, light: { I: 0.7, env: 0.45, hemi: 0.5, sun: '#90a8d0', sky: '#8090b0', fog: '#0a0c10', fogD: 0.03, exp: 1.5 } };
+    if (W.inner) return;
     const pw = W.site.kind === 'tower' ? 'bands' : 'stone'; const { X, Z } = room(W, B, L, { h: 5, wall: pw, floor: 'stone', ceil: pw, wc: '#8a8480', fc: '#807870', vault: true });
     for (let z = -Z + 3; z < Z - 2; z += 5) for (const s of [-1, 1]) { B.add('bars', s * (X - 1.6), 0, z, Math.PI / 2, [1.2, 1.5, 1]); B.box('stone', 1.8, 5, 0.5, s * (X - 0.8), 0, z + 2.5, '#8a8480'); A.quoins(B, s * (X - 1.75), z + 2.5, 4.6, 'stone', '#9a948e', 0, 0.5); B.box('stone', 0.5, 0.5, 5, s * (X - 1.6), 4.6, z, '#8a8480');
         if (Math.round((z + Z - 3) / 5) % 2 === (s > 0 ? 1 : 0)) { B.box('glow', 0.05, 0.5, 0.9, s * (X - 0.03), 3.6, z, '#3a4a66'); for (let k = -1; k <= 1; k++) B.box('iron', 0.08, 0.5, 0.04, s * (X - 0.06), 3.6, z + k * 0.25); beamOf(W, [s * (X - 0.2), 3.85, z], [s * (X - 5), 0, z + 0.8], 0.4, 1.3, '#90a8e0', 0.06); } }
@@ -917,6 +922,7 @@ const BUILD = {
   async tower(W, L, R, B) {
     // A gallery of Urithiru opening onto the mountains.
     W.style = { indoor: true, openSky: true, light: { I: 1.7, env: 0.7, hemi: 0.45, exp: 1.05, sun: '#ffe0b8', dir: [0.3, 0.55, -0.8], fogD: 0.003 } };
+    if (W.inner) return;
     const { X, Z } = room(W, B, L, { h: 12, wall: 'bands', floor: 'marble', ceil: 'bands', vault: true, open: true, fc: '#8a7a6c', wc: '#c8b8b0' });
     for (let x = -X; x <= X; x += X / 3) B.add('column', x, 0, -Z, 0, [1.2, 1.5, 1.2]);
     B.box('bands', X * 2, 0.3, 0.7, 0, 0, -Z); B.box('marble', X * 2, 0.16, 0.6, 0, 1.0, -Z, '#c8b8a8');

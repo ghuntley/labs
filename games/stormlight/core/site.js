@@ -73,5 +73,7 @@ export function siteFor(env, place = '', obj = '') {
   if (kind === 'manor0') kind = /urithiru/i.test(place) ? 'tower' : 'manor';
   const tint = COLOURS.find(r => r[0].test(place))?.[1];
   const out = {}; if (kind) out.kind = kind; if (kind && env === 'chamber' && /urithiru/i.test(place)) out.tower = true; if (env === 'sky' && /kholinar/i.test(place)) out.city = true; if (kind === 'arena' && /arena/i.test(place)) out.crowd = true; if (tint) out.tint = tint;
+  // interiors read the name itself, to furnish each place in its own way
+  if (/^(chamber|palace|library|tower|tavern|prison)$/.test(env) && place) Object.defineProperty(out, 'place', { value: `${place}|${obj || ''}` });
   return out;
 }

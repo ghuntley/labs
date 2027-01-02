@@ -105,7 +105,8 @@ export function trophy(B, room, side, a, y, col) {
 }
 
 /** A round port of glass in a brass ring. */
-export function porthole(B, room, side, a, y, r = 0.4, col = '#a8c8e8') {
+export function porthole(B, room, side, a, y, r = 0.4, col = '#a8c8e8', more) {
+  if (room.inner) return room.inner.port(side, a, y, r, col, more);
   const W = wallRun(B, room, side);
   onWall(B, W, 'glow', new THREE.CircleGeometry(r, 20), a, y, 0.03, shade(col, 0.4));
   onWall(B, W, 'gold', new THREE.TorusGeometry(r, 0.07, 6, 24), a, y, 0.05, '#c0a070');
