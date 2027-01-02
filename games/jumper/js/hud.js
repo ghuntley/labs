@@ -176,7 +176,7 @@ export class Hud {
     tick('capT', () => this.text('caption', ''));
     tick('noteT', () => this.cls('note', 'on', false));
     const mode = g.mode, t = g.task, live = mode === 'play';
-    this.data('mode', mode); this.data('task', t?.k || ''); this.data('jumps', g.stats.jumps); this.data('set', g.L.id); this.data('step', g.si);
+    this.data('mode', mode); this.data('task', t?.k || ''); this.data('jumps', g.stats.jumps); this.data('set', g.L.id); this.data('step', g.si); this.data('rest', g.p.pose && g.p.mark?.bed ? 'bed' : '');
     const talking = mode === 'talk' || mode === 'choice';
     this.vis('talk', talking); this.cls('hud', 'talking', talking); this.cls('hud', 'lost', mode === 'lost');
     if (!talking) this.data('asking', 0);

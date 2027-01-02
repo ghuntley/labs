@@ -167,8 +167,7 @@ export async function buildGeo(list) {
     else if (g.t === 'sheet') b.face([g.x0, g.y, g.z1], [g.x1, g.y, g.z1], [g.x1, g.y, g.z0], [g.x0, g.y, g.z0], [0, 1, 0], 1, 1, false, { open: [], depth: 0.05, foot: g.y, size: Math.min(g.x1 - g.x0, g.z1 - g.z0) });
     else if (g.t === 'cyl') b.shape(b.cyl, g);
     else if (g.t === 'slab') b.shape(b.slab, g);
-    else if (g.t === 'cyl') for (let i = v0; i < this.p.length / 3; i++) if (this.n[i * 3 + 1] > 0.99) this.shell[i * 4] = 0.002 / this.tile;
-    if (g.t === 'rock') b.shape(b.rock, g);
+    else if (g.t === 'rock') b.shape(b.rock, g);
   }
   return Promise.all([...bufs].map(async ([key, b]) => {
     const geo = new THREE.BufferGeometry();

@@ -88,7 +88,8 @@ export class Renderer {
     const holder = new THREE.Scene();
     let restore = null;
     if (o.ibl) { await this.sky.set({ sky: o.ibl, gain: o.iblGain ?? 1, tint: o.iblTint }); restore = true; }
-    holder.add(this.sky.mesh); this.sky.u.uCapture.value = 1;
+    // capture the live sky, whatever the last scene left behind
+    holder.add(this.sky.mesh); this.sky.mesh.material = this.sky.mat; this.sky.mesh.visible = true; this.sky.u.uCapture.value = 1;
     const rt = this.pmrem.fromScene(holder, 0.02, 0.1, 100);
     this.sky.u.uCapture.value = 0; this.scene.add(this.sky.mesh);
     if (restore) await this.sky.set(o);

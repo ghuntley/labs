@@ -94,7 +94,8 @@ try {
     await wait(a, () => !JUMPER.sound.voices.speaking);
     assert.match(await a.textContent('#hint'), /Space/);
 
-    // the first escape leads straight into the next scene
+    // the first escape leads straight off the bed and into the next scene
+    assert.ok(await ev(a, () => { const f = JUMPER.view.figs.get(JUMPER.game.p); return f.state === 'p:lounge' && f.book.visible && f.root.position.y > JUMPER.game.p.y + 0.4; }));
     await a.keyboard.press('Space'); await playing(a, '1-2');
     await a.keyboard.press('KeyX'); await wait(a, () => JUMPER.input.mode === 'play');
     const x0 = await px(a);
@@ -130,7 +131,7 @@ try {
     await go(a, '3-1', 'escape', { mortal: true });
     await ev(a, () => { const g = JUMPER.game; g.fails[g.si] = 2; g.lose('Caught'); }); await a.waitForSelector('#result.lost:not([hidden])');
     await a.click('#rgo'); await wait(a, () => JUMPER.game.mode === 'play');
-    await a.click('#pause'); await a.click('#skiptask'); await wait(a, () => !JUMPER.game.task);
+    await a.click('#pause'); await a.click('#skiptask'); await wait(a, () => JUMPER.game.done);
 
     await go(a, '11-2', 'take'); await a.keyboard.press('Space'); await a.waitForSelector('#p-act:not([hidden])');
     await a.keyboard.press('KeyE'); await wait(a, () => JUMPER.game.task?.held);

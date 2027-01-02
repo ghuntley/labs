@@ -51,7 +51,7 @@ export const ui = extract(({ document: d, window: w }) => {
     chapters: d.querySelectorAll('#chaplist button').length, picked: d.querySelectorAll('#chaplist [aria-current="true"]').length, scenes: el('scenelist')?.children.length ?? 0,
     company: d.querySelectorAll('.seg [aria-checked="true"]').length,
     shownScore: Number(text('score').replaceAll(',', '')),
-    scene: body.scene ?? '', mode: h.mode ?? '', task: h.task ?? '', set: h.set ?? '', jumps: n('jumps'), step: n('step'), peers: n('peers'), asking: h.asking === '1',
+    scene: body.scene ?? '', mode: h.mode ?? '', task: h.task ?? '', set: h.set ?? '', jumps: n('jumps'), step: n('step'), peers: n('peers'), asking: h.asking === '1', rest: h.rest ?? '',
     name: text('scenename'), goal: text('goal'), net: text('net'), line: text('talktext'), choices: el('choices')?.children.length ?? 0,
     final: Number(el('result')?.dataset.score ?? 0), won: el('result')?.dataset.won === '1', kind: el('result')?.dataset.kind ?? '',
     runs: Number(body.runs ?? 0), cleared: Number(body.cleared ?? 0),
