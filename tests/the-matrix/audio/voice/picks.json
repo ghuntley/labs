@@ -1,5 +1,9 @@
 {
   "the-one/ambush.1": ["b0-fix", 0],
   "the-one/love.1": ["b03-the-one", 1],
-  "ambush/plans.5": ["b10-back-in", 0]
+  "ambush/plans.5": ["b10-back-in", 0],
+  "lobby/save.1": "keep",
+  "white-rabbit/warn.1": "keep",
+  "plan/plug.1": "keep",
+  "the-one/wake.3": "keep"
 }
