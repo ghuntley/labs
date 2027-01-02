@@ -12,6 +12,9 @@ export function fit(fov, aspect, w, d) {
   return cl(Math.max(fov, need), 10, 100);
 }
 
+// The side of a lane away from its ball return: returns sit between even and odd lanes.
+export const openSide = run => (run.st.lane === null || run.st.lane === undefined ? 1 : Math.abs(run.st.lane) % 2 ? 1 : -1);
+
 export function rig(run, g, o = {}) {
   const C = { shot: 'aim', t: 0, side: 1, n: 0, cur: null };
   const set = (shot, extra) => { if (C.shot !== shot || extra) { C.shot = shot; C.t = 0; C.cut = true; Object.assign(C, extra || {}); } };
@@ -74,12 +77,12 @@ export function rig(run, g, o = {}) {
         const u = sm(C.t / 3); pos = [bx + mix(0.75, 0.55, u), 1.5, body + 1.25]; at = [bx - 0.28, 1.42, body + 0.1]; fov = fit(34, A, 0.9, 1.5); dof = 0.7; break;
       }
       case 'feet': {
-        const d = mix(body, -0.6, cl((run.t || 0) / 1.5, 0, 1)); pos = [bx + 0.75, 0.22, d + 0.9]; at = [bx - 0.2, 0.3, d]; fov = fit(46, A, 1.2, 1.3); dof = 0.4; sm8 = 8; break;
+        const d = mix(body, -0.6, cl((run.t || 0) / 1.5, 0, 1)), sd = openSide(run); pos = [bx - 0.28 + 0.95 * sd, 0.22, d + 0.9]; at = [bx - 0.25, 0.3, d]; fov = fit(46, A, 1.2, 1.3); dof = 0.4; sm8 = 8; break;
       }
       case 'foul': {
-        // from the side away from the foul detector, high enough to read the line
-        const sd = run.st.lane !== null && run.st.lane % 2 ? -1 : 1, u = sm(C.t / 2.5);
-        pos = [bx - 0.35 + sd * mix(1.5, 1.3, u), 0.55, 0.75]; at = [bx - 0.35, 0.05, 0.05]; fov = fit(38, A, 1.2, 1.6); dof = 0.4; break;
+        // along the line from the side of the sliding foot, so the toe reads against it
+        const u = sm(C.t / 2.5), fx = bx - 0.34;
+        pos = [fx - mix(2.0, 1.8, u), 0.62, 0.35]; at = [fx, 0.22, -0.05]; fov = fit(36, A, 1.3, 1.9); dof = 0.4; break;
       }
       case 'low': { // ahead of the ball, looking back at it
         const d = Math.max(0, b.d); pos = [b.x * 0.8 - 0.25, 0.16, d + 1.5]; at = [b.x, 0.14, d]; fov = fit(40, A, 0.9, 1.5); dof = 0.5; break;
@@ -97,7 +100,7 @@ export function rig(run, g, o = {}) {
         const d = mix(body, -0.6, cl((run.t || 0) / 1.5, 0, 1)); pos = [bx + 0.35 * C.side, 0.5, 3.2]; at = [bx - 0.28, 0.95, d]; fov = fit(42, A, 2.2, 3.2 - d); dof = 0.35; sm8 = 6; break;
       }
       case 'profile': { // alongside the approach
-        const d = mix(body, -0.6, cl((run.t || 0) / 1.5, 0, 1)); pos = [bx + 3.2 * C.side, 0.9, d + 0.6]; at = [bx - 0.28, 0.9, d + 0.3]; fov = fit(42, A, 2.4, 3.4); dof = 0.4; sm8 = 8; break;
+        const d = mix(body, -0.6, cl((run.t || 0) / 1.5, 0, 1)); pos = [bx + 3.2 * openSide(run) * C.side, 0.9, d + 0.6]; at = [bx - 0.28, 0.9, d + 0.3]; fov = fit(42, A, 2.4, 3.4); dof = 0.4; sm8 = 8; break;
       }
       case 'track': { // beside the ball, low over the next lane
         const d = Math.max(0, Math.min(b.d, D - 1)); pos = [b.x + 1.5 * C.side, 0.22, d + 0.5]; at = [b.x, 0.12, d + 0.3]; fov = fit(38, A, 1.2, 1.5); dof = 0.5; break;

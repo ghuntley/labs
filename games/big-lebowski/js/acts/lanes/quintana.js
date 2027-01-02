@@ -1,7 +1,6 @@
 // 6. Nobody Messes with Jesus
 import lines from './script/quintana.js';
-import { PI, BALLS, at, bench, cam, shot, cover, talk, say, part, choose, act, pose, look, feel, sfx, after, wait,
-  crowd, liven, fadeIn, fadeOut, dip, seat, rise, roam, staged, clamp, lerp, key, unrack } from './lib.js';
+import { PI, K, BALLS, at, bench, cam, shot, cover, talk, say, part, choose, act, pose, look, feel, sfx, after, wait, crowd, liven, fadeIn, fadeOut, dip, seat, rise, roam, staged, key, unrack, onBone } from './lib.js';
 import { work, along, panel } from './games.js';
 import * as art from './art.js';
 
@@ -18,7 +17,7 @@ export default {
       id: 'entrance', title: 'The entrance', set: 'alley', look: 'night', music: 'swagger', amb: 'alley', gfx, tags: ['nochairs', 'noprojector'],
       me: ['dude_raglan', SEATS.dude, 'sitSlouch'],
       cast: {
-        quintana: [[4.75, 2.3, -PI / 2], 'idle'], liam: ['rival2', 'sit'], walter: [SEATS.walter, 'sitArms'], donny: [SEATS.donny, 'sit'],
+        quintana: [[4.72, 2.2, -PI / 2], 'idle'], liam: ['rival2', 'sit'], walter: [SEATS.walter, 'sitArms'], donny: [SEATS.donny, 'sit'],
         ...crowd({ lanes: [-3, 6], seats: ['x6', 'x10', 'x11', 'x13'], seed: 1 }),
       },
       props: { pink: ['@ball', [4.25, 0.5, 3.3, 0], { data: { c: PINK } }], other: ['@ball', [4.25, 0.5, 3.52, 0], { data: { c: '#2c8c7c' } }] },
@@ -32,47 +31,47 @@ export default {
 
         if (!g.ff) {
           // the wrist, then the dryer
-          q.pose('hands');
-          g.camera(cam([4.3, 1.25, 1.75], [4.5, 1.15, 2.3], 30, { to: [4.35, 1.22, 1.85], sec: 3, dof: 0.8 }));
+          q.pose('strap');
+          g.camera(onBone('quintana', 'handR', [0.3, 0.15, 0.5], 0.3, { to: [0.22, 0.1, 0.42], sec: 3, dof: 0.8, k: 2 }));
           fadeIn(g, 0.8); g.sfx('cloth', 0.5, 0.8);
           yield 1.0; say(g, 'intro'); yield 1.4;
-          q.pose('dryer');
-          g.camera(cam([3.75, 1.15, 1.75], [4.3, 0.82, 2.2], 34, { to: [3.85, 1.1, 1.85], sec: 3, dof: 0.8 }));
-          g.loop('fan', 0.5, 1.4); yield 2.0; g.loop('fan', 0);
-
-          // takes the ball and his place
-          q.place([4.7, 3.3, -PI / 2], 'idle');
-          pink.data.hold = 'quintana'; q.pose('bowlHold');
-          g.camera(cam([7.6, 0.9, 2.2], [4.8, 1.05, 3.2], 38, { to: [7.3, 1.0, 2.6], sec: 3, w: 2.4, dof: 0.4 }));
-          q.walk([5.0, 3.4], { speed: 0.6, face: PI }); yield 1.6;
+          q.v.at = [-0.11, 0.86, 0.47]; q.pose('dryer');
+          g.camera(cam([3.8, 1.08, 1.62], [4.27, 0.84, 2.1], 32, { to: [3.88, 1.04, 1.7], sec: 3, dof: 0.8, w: 0.45 }));
+          g.loop('fan', 0.5, 1.4); yield 2.0; g.loop('fan', 0); delete q.v.at;
 
           const R = staged(g, { lane: 3, who: 'quintana', ball: PINK, style: 'showboat', force: 'strike' });
           pink.hide(); R.ready(); q.rate = 0.55;
           const bx = R.out.launch.x - 0.28, d0 = R.run.stanceD;
+          // the long profile down the approach
+          g.camera(R.cam((R, t) => ({ pos: [bx + 5.2 - t * 0.3, 1.0, d0 + 0.6], at: [bx, 1.0, d0 + 0.5], fov: 30, w: 2.2, dof: 0.4 })));
+          yield 2.0;
           // the lick, in profile
-          g.camera(R.cam((R, t) => ({ pos: [bx + 1.0 - t * 0.05, 1.5, d0 + 0.35], at: [bx, 1.45, d0 + 0.22], fov: 30, w: 0.6, dof: 0.8 })));
+          g.camera(onBone('quintana', 'head', [-1.1, -0.02, 0.3], 0.62, { off: [0, -0.08, 0.14], to: [-1.0, -0.02, 0.3], sec: 3, k: 3, dof: 0.8 }));
           q.act('lick', 2.6); yield 2.6;
           // eyes over the ball
-          g.camera(R.cam((R, t) => ({ pos: [bx, 1.48, d0 + 1.5 - t * 0.15], at: [bx, 1.42, d0 + 0.2], fov: 28, w: 0.6, dof: 0.8 })));
+          g.camera(onBone('quintana', 'head', [0.05, -0.15, 1.5], 0.78, { off: [0, -0.2, 0.1], to: [0.05, -0.12, 1.25], sec: 2, k: 3, dof: 0.8 }));
           yield 1.8;
-          // from behind
-          g.camera(R.cam((R, t) => ({ pos: [bx + 0.1, 1.75, d0 - 1.1 + t * 0.1], at: [bx, 1.2, d0 + 6], fov: 36, dof: 0.5 })));
-          yield R.approach(0.4, 0.55);
+          // over the ponytail
+          g.camera(onBone('quintana', 'head', [0.12, 0.02, -1.0], 0.75, { off: [0, -0.12, 0.3], k: 8, dof: 0.5 }));
+          yield R.approach(0.4, 0.6);
+          // the backswing from the side
+          g.camera(R.cam(R => ({ pos: [bx + 3.4, 0.8, R.body + 0.5], at: [bx, 0.95, R.body + 0.1], fov: 38, w: 2.4, dof: 0.4, k: 10 })));
+          yield R.approach(0.45, 1.1);
           // feet
-          g.camera(R.cam(R => { const d = lerp(d0, -0.5, clamp(R.run.t / 1.5, 0, 1)); return { pos: [bx + 1.1, 0.18, d + 0.8], at: [bx, 0.3, d + 0.1], fov: 44, dof: 0.5, k: 10 }; }));
+          g.camera(R.cam(R => ({ pos: [bx + 1.3, 0.22, R.body + 1.3], at: [bx, 0.32, R.body + 0.15], fov: 44, w: 1.2, dof: 0.5, k: 12 })));
           yield R.approach(0.4, 1.5);
           // the ball bears down on the lens
-          g.camera(R.cam((R, t, b) => ({ pos: [b.x * 0.6, 0.12, Math.min(D - 0.4, 4 + t * 3.2)], at: [b.x, 0.12, b.d], fov: 34, w: 0.9, dof: 0.6 })));
+          g.camera(R.cam((R, t, b) => ({ pos: [b.x * 0.6, 0.12, Math.min(D - 0.4, b.d + Math.max(0.7, 2.6 - t * 1.1))], at: [b.x, 0.13, b.d], fov: 34, w: 0.9, dof: 0.6 })));
           yield R.roll(0.55, 0.9);
-          g.camera(R.cam((R, t, b) => ({ pos: [b.x * 0.8, 0.13, b.d - 0.9], at: [b.x * 0.5, 0.15, D], fov: 36, w: 1.2, dof: 0.4 })));
-          yield R.roll(u => (u > -0.25 ? 0.3 : 0.7), R.hit + 0.25);
-          g.camera(R.cam((R, t) => ({ pos: [0.5, 0.2, D - 1.4 + t * 0.1], at: [0, 0.2, D + 0.4], fov: 44, w: 1.5, dof: 0.35 })));
+          g.camera(R.cam((R, t, b) => ({ pos: [b.x * 0.8 + 0.12, 0.2, Math.min(b.d - 1.1, D - 1.6)], at: [b.x * 0.5, 0.16, D + 0.3], fov: 36, w: 1.3, dof: 0.3 })));
+          yield R.roll(u => (u > -0.25 ? 0.3 : 0.7), R.hit + 0.2);
+          g.camera(R.cam((R, t) => ({ pos: [0.55, 0.28, D - 1.7 + t * 0.1], at: [0, 0.2, D + 0.4], fov: 40, w: 1.5, dof: 0.35 })));
           g.sfx('strike', 0.5, 0.7);
           yield R.roll(0.3, R.hit + 0.8);
           R.done();
         }
         pink.hide(); q.rate = 1; q.once = null;
-        q.place([5.0, 0.9, 0], 'idle');
+        q.place([5.2, 0.8, 0], 'idle');
 
         // the victory dance is the player's to perform
         g.mark('dance');
@@ -80,31 +79,31 @@ export default {
         q.pose('strut');
         const moves = ['spin', 'fist', 'cheerOnce', 'point', 'spin', 'salute'];
         const cams = [
-          cam([5.0, 1.1, 4.6], [5.0, 1.05, 0.9], 42, { w: 2.2, dof: 0.4 }),
-          cam([6.6, 0.5, 3.4], [5.0, 1.2, 0.9], 44, { w: 2.2, dof: 0.4 }),
-          cam([3.6, 1.6, 3.2], [5.0, 1.3, 0.9], 40, { w: 1.8, dof: 0.5 }),
-          cam([5.3, 2.6, 4.2], [5.0, 1.0, 0.9], 44, { w: 2.2, dof: 0.3 }),
+          cam([5.3, 1.1, 4.4], [5.2, 0.9, 0.8], 40, { w: 2.0, dof: 0.4 }),
+          cam([6.5, 0.55, 3.6], [5.2, 1.0, 0.8], 42, { w: 2.0, dof: 0.4 }),
+          cam([4.6, 1.5, 3.6], [5.2, 1.15, 0.8], 38, { w: 1.7, dof: 0.5 }),
+          cam([5.6, 2.2, 4.0], [5.2, 0.9, 0.8], 42, { w: 2.0, dof: 0.3 }),
         ];
         g.camera(cams[0]);
         const beats = [0, 2, 4, 5, 6, 8, 10, 11, 12, 14, 16, 18].map((b, i) => [b, [0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1][i]]);
         yield g.rhythm({
-          goal: 'Work the crowd as Jesus', verb: 'Strut', lanes: 2, beats, bpm: 104,
+          goal: 'Work the crowd as Jesus', verb: 'Strut', lanes: 2, beats, bpm: K.danceBpm,
           onNote: (g, i, qd, lane) => {
             if (i % 3 === 0) g.camera(cams[(i / 3) % cams.length]);
             if (!qd) { q.act('stumble', 0.6); return; }
             q.act(moves[i % moves.length], 1.0); g.sfx('whoosh', 0.3, 1 + lane * 0.2);
-            if (qd === 2) { g.burst('glint', g.up(q, lane ? 0.7 : -0.7, 1.3, -0.3), { n: 4 }); if (i % 4 === 0) g.sfx('ooh', 0.3); }
+            if (qd === 2 && i % 4 === 0) g.sfx('ooh', 0.3);
           },
         });
         g.grade.bars = 0.08;
         // reactions
         q.pose('strut'); q.rate = 0.6;
-        g.camera(shot('quintana', { eye: [5.6, 1.6, 2.6], size: 0.8, push: 0.1, sec: 2 })); yield 1.6;
+        g.camera(shot('quintana', { eye: [5.7, 1.55, 2.6], size: 0.8, drop: 0.12, push: 0.1, sec: 2 })); yield 1.6;
         g.camera(shot('me', { eye: [2.4, 1.3, 6.6], size: 0.6, push: 0.1, sec: 2 })); g.me.feel('awe'); yield 1.6;
         g.camera(shot('donny', { eye: [1.3, 1.3, 7.2], size: 0.6, push: 0.1, sec: 2 })); g.a('donny').feel('awe'); yield 1.5;
         // one finger to the sky
         q.pose('oneUp');
-        g.camera(cam(g.up(q, 0.5, 1.2, 2.8), g.up(q, -0.15, 1.65, 0.1), 36, { push: 0.1, sec: 2, dof: 0.4, w: 1.2 })); g.sfx('chime', 0.5);
+        g.camera(cam(g.up(q, 0.3, 1.5, 2.4), g.up(q, -0.18, 1.78, 0.1), 30, { push: 0.1, sec: 2, dof: 0.5, w: 1.1 })); g.sfx('chime', 0.5);
         yield 1.8;
         q.rate = 1; q.pose('idle');
         yield fadeOut(g, 0.6);
@@ -129,12 +128,12 @@ export default {
         const me = g.me, wal = g.a('walter'), don = g.a('donny'), q = g.a('quintana'), liam = g.a('liam');
         liven(g);
         const C = cover({
-          wide: shot(['me', 'walter', 'donny'], { eye: [1.2, 1.3, 6.2], size: 1.35, drop: 0.28 }),
+          wide: shot(['me', 'walter', 'donny'], { eye: [1.2, 1.3, 6.2], size: 1.2, drop: 0.2, w: 2.3 }),
           dude: shot('me', { eye: [0.75, 1.22, 7.1], size: 0.9, side: 0.05 }), 'dude!': shot('me', { eye: [0.85, 1.2, 7.2], size: 0.6 }),
           walter: shot('walter', { eye: [1.25, 1.28, 7.1], size: 0.9, side: -0.05 }), 'walter!': shot('walter', { eye: [1.15, 1.26, 7.2], size: 0.6 }),
           donny: shot('donny', { eye: [1.1, 1.25, 7.5], size: 0.85 }), 'donny!': shot('donny', { eye: [1.0, 1.25, 7.6], size: 0.6 }),
         }, { every: 2 });
-        const two = shot(['me', 'walter'], { eye: [1.05, 1.28, 6.6], size: 1.1 });
+        const two = shot(['me', 'walter'], { eye: [1.05, 1.28, 6.6], size: 0.95, drop: 0.15 });
         for (const a of [me, wal, don]) a.look('quintana');
         g.camera(shot(['me', 'walter', 'donny'], { eye: [1.6, 1.6, 4.6], to: [1.2, 1.3, 6.2], sec: 1.6, size: 1.35, drop: 0.28 }));
         fadeIn(g, 0.5); g.sfx('whoosh', 0.5); yield 1.4;
@@ -162,9 +161,9 @@ export default {
         ], { goal: 'Find your ball. It wandered off to the next return' });
         yield dip(g, () => { seat(me, SEATS.dude, 'sitPolish'); g.p('mine').show(); g.camera(shot('me', { eye: [0.6, 1.3, 7.2], size: 1.2, drop: 0.35 })); });
         me.v.ph = 0;
-        yield work(g, { kind: 'polish', n: 12, verb: 'Polish', goal: 'Put a shine on your ball', label: 'Shine', done: 'Gleaming',
+        yield work(g, { kind: 'polish', n: K.polishStrokes, verb: 'Polish', goal: 'Put a shine on your ball', label: 'Shine', done: 'Gleaming',
           onStroke: g => { me.v.ph += 1.6; }, onFill: (g, v) => { g.p('mine').data.turn = v * 6; } });
-        g.burst('glint', g.up(me, 0, 0.8, 0.4), { n: 5 }); g.sfx('sparkle', 0.5);
+        g.burst('glint', g.up(me, 0, 0.95, 0.4), { n: 4, s: 0.6 }); g.sfx('sparkle', 0.5);
         me.pose('sitBall');
 
         g.mark('money');
@@ -225,15 +224,15 @@ export default {
 
         // the warning
         g.mark('warn');
-        const QS = at(0.95, 6.0, 1.0, 8.6), LS = at(1.9, 5.6, 1.0, 8.6);
+        const QS = at(0.7, 6.0, 1.0, 8.6), LS = at(1.75, 5.5, 1.0, 8.6);
         yield dip(g, () => {
           warm.stop(); unrack(g, 1); wal.once = null;
           seat(me, SEATS.dude, 'sitSlouch'); seat(wal, SEATS.walter, 'sit');
           g.drop('qb'); g.drop('lb');
-          q.wear('quintana_jacket').hold('bag'); rise(q, [3.2, 5.2, -1.5]); rise(liam, [4.0, 5.0, -1.5]);
+          q.wear('quintana_jacket'); liam.hold('bag'); rise(q, [3.2, 5.2, -1.5]); rise(liam, [4.0, 5.0, -1.5]);
           g.camera(two);
         });
-        const Q = shot('quintana', { eye: [1.0, 1.05, 7.9], size: 1.2, drop: 0.25 }), Qc = shot('quintana', { eye: [1.0, 1.15, 7.6], size: 0.7 });
+        const Q = shot(['quintana', 'liam'], { eye: [0.9, 1.1, 8.0], size: 1.3, drop: 0.25, solo: 'quintana' }), Qc = shot('quintana', { eye: [0.9, 1.2, 7.7], size: 0.75 });
         const down = shot(['me', 'walter'], { eye: [1.0, 1.75, 6.5], size: 1.15 });
         yield talk(g, 'warn', {
           warn: wait(function* () {
@@ -244,7 +243,7 @@ export default {
             for (const a of [me, wal, don]) a.look('quintana');
           }),
           0: [Q, sfx('sting', 0.4)],
-          1: [cam([1.3, 1.0, 7.9], [1.4, 1.35, 5.8], 44, { w: 2.4, push: 0.1, tall: Q }), act('quintana', 'point')],
+          1: [shot(['quintana', 'liam'], { eye: [1.1, 1.0, 8.0], size: 1.5, drop: 0.35, push: 0.1, solo: 'quintana' }), act('quintana', 'point')],
         });
         g.camera(down);
         yield choose(g, [['opinion', 2, { 0: [C['dude!'], act('me', 'shrug')] }, 'Unbothered'], ['comeback', 0, { 0: [C.dude, act('me', 'point')], 1: Qc }, 'Weak sauce']], { who: 'quintana', prompt: 'Your move, Dude' });
@@ -252,7 +251,7 @@ export default {
           walter: () => { q.look('walter'); },
           0: [shot('quintana', { eye: [0.7, 1.15, 7.7], size: 0.8, push: 0.2, sec: 6 }), act('quintana', 'point'), after(-0.7, shot('walter', { eye: [0.9, 1.6, 7.0], size: 0.6 }))],
           1: [down, feel('me', 'dazed'), feel('walter', 'surprise')],
-          2: [Qc, look('quintana', null), pose('quintana', 'spread'), () => g.setMusic('swagger'), after(-0.6, Q)],
+          2: [shot('quintana', { eye: [0.9, 1.2, 7.9], size: 1.25, drop: 0.2, w: 2.0 }), look('quintana', null), pose('quintana', 'spread'), () => g.setMusic('swagger'), after(-0.7, Q)],
           leave: () => { q.pose('idle'); q.fixed = liam.fixed = false; q.walk([[-2.5, 5.4], [-2.5, 11]], { speed: 1.3 }); liam.walk([[-2.2, 5.2], [-2.3, 11]], { speed: 1.3 }); },
         });
         g.camera(cam([1.0, 1.3, 8.0], [-1.5, 1.2, 5.6], 46)); yield 2.2;

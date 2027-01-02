@@ -1,7 +1,6 @@
 // Feel of the games in the alley chapters. Units in the names.
 export const K = {
   bufferMs: 220,
-  guardSec: 0.2,
 
   // keeping cool through a rant
   coolStart: 0.65, coolGainPerSec: 0.3, coolDrainPerSec: 0.06, coolJab: 0.2, coolJabHeld: 0.07, coolJabEverySec: 2.2, coolGood: 0.66,
@@ -13,7 +12,7 @@ export const K = {
   scribbleStrokes: 10,
 
   // walking and talking
-  strollMps: 1.15, strollLeadM: 1.6, strollCamDistM: 4.2,
+  strollMinMps: 0.6, strollMaxMps: 1.7,
 
   // showboating
   danceBpm: 104,
@@ -57,10 +56,11 @@ export const K = {
     flyWarnSec: 1.05, flyDistM: 4.2, flySec: 0.5, flyWidthM: 0.6, flyFromM: 2.6, flyRecoverSec: 1.6,
     hurtRadiusM: 0.25, mercySec: 1.5, stunSec: 0.45, hurtPushMps: 4,
     // progress
-    hp: 12, lightHit: 1, heavyHit: 1.7, counterMul: 1.3, reelSec: 0.55, heavyReelSec: 0.9, maxSec: 80, tireAfterSec: 45, tirePerSec: 0.3,
+    hp: 18, lightHit: 1, heavyHit: 1.7, counterMul: 1.3, reelSec: 0.55, heavyReelSec: 0.9, maxSec: 80, tireAfterSec: 45, tirePerSec: 0.3,
     // while guarding he turns most swings aside; each one wears the guard down
-    guardChip: 0.1, guardBreak: 4, guardBreakHit: 0.8, openHits: 2,
+    guardChip: 0.12, guardBreak: 4, guardBreakHit: 1.0, openHits: 2,
     hitStopMs: 60, heavyStopMs: 120, knockMps: 3.5, heavyKnockMps: 6, shakeLight: 0.25, shakeHeavy: 0.5, endSec: 1.6,
-    camDistM: 4.6, camHeightM: 2.1, camAimM: 0.6, camTurnPerSec: 1.6, camSwingRad: 0.9, camFovDeg: 44,
+    axisSlackRad: 0.45, homePull: 0.25,
+    camDistM: 4.5, camHeightM: 1.9, camAimM: 0.6, camFrameM: 3.7, camTallFrameM: 3.8, camTurnPerSec: 1.6, camSwingRad: 0.6, camFovDeg: 42,
   },
 };

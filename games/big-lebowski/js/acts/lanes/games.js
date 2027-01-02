@@ -1,5 +1,5 @@
 // Small games for the alley chapters. Each is forgiving: fumbling costs style and the story carries on.
-import { clamp, damp, lerp, K, say, lengthOf, go } from './lib.js';
+import { clamp, damp, K, say, lengthOf, go } from './lib.js';
 import { grade } from '../../core/sim.js';
 
 export const help = (keys, touch, pad) => ({ keys, touch, pad: pad || keys });
@@ -21,7 +21,6 @@ export function game(g, def) {
   G.skip = () => ({ hits: 1, misses: 0, perfect: 0, q: 0.5, skipped: true, ...(typeof def.skip === 'function' ? def.skip(g, G) : def.skip || {}) });
   return g.play(G);
 }
-export class Buffer { constructor(ms = K.bufferMs) { this.s = ms / 1000; this.t = -1; } press() { this.t = this.s; } step(dt) { this.t -= dt; } take() { if (this.t > 0) { this.t = -1; return true; } return false; } clear() { this.t = -1; } }
 
 export const rr = (x, X, Y, W, H, c, r = 5) => { x.fillStyle = c; x.beginPath(); if (x.roundRect) x.roundRect(X, Y, Math.max(0, W), Math.max(0, H), r); else x.rect(X, Y, Math.max(0, W), Math.max(0, H)); x.fill(); };
 export const dot = (x, X, Y, R, c) => { x.fillStyle = c; x.beginPath(); x.arc(X, Y, Math.max(0, R), 0, 7); x.fill(); };
@@ -175,7 +174,7 @@ export function gather(g, o) {
       const u = G.ph % 2, pos = G.pos = u < 1 ? u : 2 - u, err = Math.abs(pos - G.at[G.i]);
       if (inp.press && G.cool <= 0) {
         G.cool = 0.15;
-        if (err <= G.half) { const q = err < G.half * 0.4 ? 2 : 1; G.hit(q, o.items[G.i]); g.sfx(o.sfx || 'cash', 0.6, 1 + G.i * 0.06); go(g, o.onPick, G.i, q); G.i++; G.tries = 0; }
+        if (err <= G.half) { const q = err < G.half * K.coinPerfectMs / K.coinGoodMs ? 2 : 1; G.hit(q, o.items[G.i]); g.sfx(o.sfx || 'cash', 0.6, 1 + G.i * 0.06); go(g, o.onPick, G.i, q); G.i++; G.tries = 0; }
         else { G.miss(o.bad || 'Fumbled'); G.tries = (G.tries || 0) + 1; if (G.tries >= 3) { go(g, o.onPick, G.i, 0); G.i++; G.tries = 0; } }
       }
       if (G.i >= n) return G.result();
@@ -187,15 +186,11 @@ export function gather(g, o) {
   });
 }
 
-// A single deliberate press.
-export const press = (g, label, o = {}) => g.press(label, { help: undefined, ...o });
-export { lerp };
-
 // Walk and talk along a path while the camera leads. Push forward (or hold) to keep pace; the talk sets the speed.
 // o: { path: [[x, z], ...], with: [[id, dx, dz]], say, plan, cam, goal }
 export function stroll(g, o) {
   const R = g.route(o.path), len = o.say ? lengthOf(g, o.say) : 6;
-  const speed = clamp(R.len / Math.max(3, len * 0.95), 0.6, 1.7);
+  const speed = clamp(R.len / Math.max(3, len * 0.95), K.strollMinMps, K.strollMaxMps);
   const put = (a, d, dx = 0) => { const c = clamp(d, 0, R.len), q = R.at(c, -dx), e = d - c; a.b.x = q.x + Math.sin(q.ry) * e; a.b.z = q.z + Math.cos(q.ry) * e; a.b.ry = q.ry; a.b.y = g.w.height(q.x, q.z, a.b.y + 0.3); };
   const crew = [[g.me, 0, 0], ...(o.with || []).map(([id, dx, dz]) => [g.a(id), dx, dz])];
   const place = (d, v) => { for (const [a, dx, dz] of crew) { put(a, d + dz, dx); a.b.speed = v; a.faceTo = undefined; a.walker = null; } };

@@ -132,27 +132,31 @@ export function* delivery(g, run, c) {
     } else { let t = 0; const wait = c.wait ?? (quick ? BT.cpuSetQuickSec : BT.cpuSetSec); while (t < wait) { t += g.dt; run.work(); yield; } }
     if (c.gate) while (!c.gate(g, run)) { run.work(); yield; }
   } else {
-    ctl = c.ctl = new Control(run.rack, { ...c.ctl, onPhase: p => { g.sfx(p === 'aim' ? 'tick' : 'ui', 0.6); g.rumble(0.15, 20); }, onLock: (k, e) => { g.sfx(e < 0.1 ? 'good' : 'click', 0.6, k === 'hook' ? 1.2 : 1); g.rumble(0.25, 30); }, onRefuse: () => g.sfx('deny', 0.3) });
+    ctl = c.ctl = new Control(run.rack, { ...c.ctl, onPhase: p => { g.sfx(p === 'aim' ? 'tick' : 'ui', 0.6); g.rumble(0.15, 20); }, onLock: (k, e) => { g.sfx(e < 0.1 ? 'good' : 'click', 0.6, k === 'hook' ? 1.2 : 1); g.rumble(0.25, 30); }, onRefuse: () => { g.sfx('deny', 0.3); refused = true; } });
     c.live = ctl; run.ready(ctl.I.from); shot('ready', 'aim');
-    const track = controlTrack(ctl); let seen = null, touch = g.state.bowlTouch ?? !!g.inp.thumb;
+    const track = controlTrack(ctl); let seen = null, touch = g.state.bowlTouch ?? !!g.inp.thumb, refused = false;
+    run.ctl = ctl;
     const guide = { pts: null, len: c.guide ?? 1, target: 0, at: ctl.I.at };
     st.guide = guide;
     if (c.coach) g.hud.hint = c.coach;
     while (!L) {
       yield; const inp = g.inp;
-      if (inp.ppress) touch = !!inp.thumb; else if (inp.press || inp.x || inp.y || inp.alt) { if (!inp.thumb) touch = false; }
+      // `thumb` covers touch and gamepads alike; the view tells them apart, and a stick can only be a pad here
+      if (g.state.touchUI !== undefined) touch = g.state.touchUI;
+      else if (inp.ppress) touch = !!inp.thumb; else if (inp.x || inp.y || inp.alt || (inp.press && !inp.thumb)) touch = false;
       if (inp.thumb !== undefined) g.state.bowlTouch = touch;
       L = ctl.step(g.dt, inp, g.aspect);
       if (run.relX !== ctl.I.from) { const x = run.relX + (ctl.I.from - run.relX) * Math.min(1, g.dt * 18); run.shift(Math.abs(x - ctl.I.from) < 0.001 ? ctl.I.from : x); }
       const path = ctl.preview(); if (path !== seen) { seen = path; guide.pts = path.pts; guide.target = ctl.I.target; guide.v = (guide.v || 0) + 1; guide.gutter = path.gutter; }
       guide.hot = ctl.phase !== 'aim' ? 1 : 0; guide.pull = ctl.stroke && !ctl.stroke.sliding ? 1 : 0;
       g.hud.track = touch && !ctl.easy && ctl.phase === 'aim' ? null : track.sync();
-      g.hud.buttons = ctl.easy ? EASY_BTN : ctl.phase === 'aim' ? (c.buttons || NO_BTN) : SET_BTN;
+      // a tap that threw nothing offers the meters instead
+      g.hud.buttons = ctl.easy ? EASY_BTN : ctl.phase === 'aim' ? (c.buttons || (refused ? SET_BTN : NO_BTN)) : SET_BTN;
       if (c.idle) c.idle(ctl);
-      if (c.abort?.()) { st.guide = null; g.hud.track = null; c.live = null; return null; }
+      if (c.abort?.()) { st.guide = null; g.hud.track = null; c.live = run.ctl = null; return null; }
     }
     if (c.coach) g.hud.hint = '';
-    c.live = null; g.hud.track = null; g.hud.buttons = NO_BTN; st.guide = null;
+    c.live = run.ctl = null; g.hud.track = null; g.hud.buttons = NO_BTN; st.guide = null;
     c.prev = ctl.I;
     run.prepare(L, c.force);
     if (c.least && run.rack.length === 10 && (c.force === undefined || c.force === null)) {

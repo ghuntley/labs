@@ -130,6 +130,22 @@ test('a swipe through the game throws the ball', () => {
   assert.equal(res.rolls.length, 1);
 });
 
+test('a gamepad keeps the aim meter; a stray tap offers it on touch', () => {
+  let seen = false;
+  play({ rolls: 1, quick: true }, { input: g => { if (g.time < 0.5) return { thumb: true, x: 0.5 }; if (g.hud.track) seen = true; return { thumb: true, press: g.time > 0.6 && Math.round(g.time * 60) % 20 === 0 }; } });
+  assert.ok(seen);
+  let offered = false;
+  play({ rolls: 1, quick: true }, { input: g => {
+    const k = Math.round(g.time * 60);
+    if (k === 30) return { thumb: true, px: 0.5, py: 0.5, ppress: true, pdown: true };
+    if (k === 33) return { thumb: true, px: 0.5, py: 0.5, prelease: true };
+    if (k > 30 && k < 33) return { thumb: true, px: 0.5, py: 0.5, pdown: true };
+    if (k > 40 && g.hud.buttons?.act) offered = true;
+    return { thumb: true, press: k > 60 && k % 30 === 0 };
+  } });
+  assert.ok(offered);
+});
+
 test('timing decides the throw', () => {
   const I = intentFor(ALLPINS);
   assert.equal(simulate(execute(I, 0, 0), ALLPINS, { record: false }).count >= 8, true);

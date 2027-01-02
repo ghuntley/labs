@@ -1,7 +1,6 @@
 // 4. Over the Line
 import lines from './script/over-the-line.js';
-import { PI, at, bench, cam, shot, track, cover, talk, say, part, heard, act, pose, look, feel, sfx, after, wait,
-  crowd, liven, gasp, fadeIn, fadeOut, dip, seat, rise, roam, watch, forever, bed, unrack, onTable, decide, key, every } from './lib.js';
+import { crowd, PI, at, bench, cam, shot, track, cover, talk, say, part, heard, act, pose, look, feel, sfx, after, wait, liven, gasp, fadeIn, fadeOut, dip, seat, rise, roam, watch, forever, bed, unrack, onTable, decide, key, every } from './lib.js';
 import { endure, work, tug, stroll } from './games.js';
 import * as art from './art.js';
 
@@ -9,7 +8,7 @@ const gfx = () => import('./gfx/common.js');
 
 // Around the scoring table: the Dude on the left of frame, Walter on the right.
 const DUDE = 'seat2', WALT = 'score', DON = bench(0.62, { to: [0.8, 7.0] });
-const SMOKE = at(0.5, 5.6, 0.8, 7.3), WSTAND = at(-0.1, 5.9, 1.7, 5.5), SSTAND = at(1.7, 5.9, -0.1, 5.5);
+const SMOKE = at(2.35, 5.75, 0.8, 7.2), WSTAND = at(0.05, 6.15, 1.75, 5.75), SSTAND = at(1.75, 6.2, 0.05, 5.8);
 
 function* yap(g, dog, n = 2) { dog.act('bark', 0.5 * n); for (let i = 0; i < n; i++) { g.sfx('bark', 0.45, 1.5 + i * 0.1); yield 0.35; } }
 
@@ -41,7 +40,7 @@ export default {
           wide: shot(['me', 'walter'], { eye: [0.9, 1.35, 4.9], size: 1.35, drop: 0.3 }),
           dude: shot('me', { eye: [0.55, 1.28, 5.9], size: 0.95, side: 0.06 }), 'dude!': shot('me', { eye: [0.7, 1.25, 6.1], size: 0.62 }),
           walter: shot('walter', { eye: [1.15, 1.3, 5.9], size: 0.95, side: -0.06 }), 'walter!': shot('walter', { eye: [1.0, 1.27, 6.1], size: 0.62 }),
-          smokey: shot('smokey', { eye: [1.2, 1.3, 7.0], size: 1.0 }), 'smokey!': shot('smokey', { eye: [1.1, 1.35, 6.9], size: 0.65 }),
+          smokey: shot('smokey', { eye: [1.0, 1.2, 6.6], size: 1.0 }), 'smokey!': shot('smokey', { eye: [1.2, 1.3, 6.5], size: 0.65 }),
         });
 
         g.mark('late');
@@ -93,15 +92,15 @@ export default {
         const run = g.state.lanes?.bowl1?.run;
         if (!g.ff && run?.out) {
           g.toast('One more look at that toe'); g.grade.sat = 0.5;
-          smk.stop(); run.who = smk; run.o.foul = true; run.ready(run.out.launch.x); run.deliver({ rate: 0.3, foul: true });
-          while (run.t < 1.05) run.tick(0.05);
-          const x = run.O.x + run.out.launch.x;
-          g.camera(cam([x - 1.5, 0.75, 0.5], [x - 0.35, 0.05, -0.12], 34, { push: 0.2, sec: 3, dof: 0.5, w: 1.1 }));
-          let t = 0; while (t < 2.8) { run.tick(g.dt, 0.3); t += g.dt; yield; }
+          smk.stop(); run.who = smk; run.o.foul = true; run.st.foul = 0; run.ready(run.out.launch.x); run.deliver({ rate: 0.25, foul: true });
+          while (run.t < 1.2) run.tick(0.05);
+          const x = run.out.launch.x - 0.34;
+          g.camera(cam(run.P(x - 1.3, -0.25, 0.95), run.P(x, 0.0, 0.02), 30, { push: 0.2, sec: 3, dof: 0.5, w: 0.9 }));
+          let t = 0; while (t < 2.8) { if (run.t < 1.75) run.tick(g.dt, 0.3); else run.rate = 0.001; if (run.released) run.st.ball.on = false; t += g.dt; yield; }
           run.loop(0); run.land(); run.who = null; delete smk.v.bowlT; g.grade.sat = 1;
         }
         unrack(g, 1); smk.place(SMOKE, 'idle');
-        const S3 = cam([3.0, 1.6, 6.9], [0.6, 1.2, 6.5], 50, { w: 3.0, tall: C.walter });
+        const S3 = cam([-0.2, 1.45, 5.0], [1.4, 1.2, 6.7], 46, { w: 2.7, tall: C.walter });
         yield talk(g, part(g, 'foul', 1), {
           cover: C,
           0: [S3, look('walter', 'smokey')],
@@ -114,7 +113,7 @@ export default {
         });
 
         g.mark('choice');
-        g.camera(cam([2.8, 1.7, 6.2], [0.8, 1.1, 6.6], 46, { w: 2.8 }));
+        g.camera(shot(['me', 'walter'], { eye: [0.7, 1.45, 5.2], size: 1.3, drop: 0.35, solo: 'me', soloSize: 1.3 }));
         me.pose('sitWrite');
         const i = yield decide(g, ['eight', 'zero'], function* () {
           const r = yield tug(g, { goal: 'What goes on the sheet?', left: 'Give Smokey his 8', right: 'Mark it zero', l: '8', r: '0', draw: art.sheet, def: -1, onMove: (g, x) => { me.v.pen = x; } });
@@ -129,16 +128,17 @@ export default {
         // the standoff
         g.mark('draw');
         // the standoff runs across the mouth of the settee, seen from the approach
-        const W2 = shot('walter', { eye: [1.3, 1.6, 5.0], size: 1.05 }), W2c = shot('walter', { eye: [1.2, 1.62, 5.1], size: 0.7 });
-        const S2 = shot('smokey', { eye: [0.3, 1.6, 5.0], size: 1.0 }), S2c = shot('smokey', { eye: [0.4, 1.62, 5.1], size: 0.65 });
-        const OFF = cam([0.8, 1.55, 3.3], [0.8, 1.3, 6.0], 46, { w: 2.9, dof: 0.3, tall: W2 });
+        const W2 = shot('walter', { eye: [1.25, 1.6, 4.9], size: 1.1, side: -0.12, drop: 0.12 }), W2c = shot('walter', { eye: [1.2, 1.62, 5.0], size: 0.85, side: -0.1, drop: 0.06 });
+        const S2 = shot('smokey', { eye: [0.55, 1.6, 4.9], size: 1.0, side: 0.1 }), S2c = shot('smokey', { eye: [0.4, 1.62, 5.25], size: 0.7, side: 0.06 });
+        const OFF = cam([0.9, 1.5, 4.0], [0.9, 1.32, 6.3], 40, { w: 2.6, dof: 0.3, tall: W2 });
         yield talk(g, 'draw', {
           draw: wait(function* () {
             g.setMusic(null); g.vars.hush = true;
             rise(wal, WSTAND, 'idle'); smk.place(SSTAND, 'idle'); wal.fixed = true; smk.fixed = true; wal.look(null); smk.look(null);
-            g.camera(cam(g.up(wal, -0.5, 1.1, 0.9), g.up(wal, -0.2, 1.0, 0.1), 36, { dof: 0.6 }));
+            don.place(bench(-0.2, { to: [0.8, 6] }), 'sitForward');
+            g.camera(cam(g.up(wal, -0.75, 1.1, 0.75), g.up(wal, -0.22, 0.95, 0.12), 36, { dof: 0.6 }));
             wal.hold('pistol'); g.sfx('cloth', 0.7); yield 0.9;
-            wal.pose('aim'); g.sfx('cock', 0.9); g.sfx('sting', 0.6); g.sfx('gasp', 0.5);
+            wal.pose('brandish'); g.sfx('cock', 0.9); g.sfx('sting', 0.6); g.sfx('gasp', 0.5);
             smk.pose('handsUp').feel('fear'); gasp(g, 'gasp', 'walter'); me.feel('anxious'); don.feel('surprise');
             g.setMusic('tension');
             g.camera(OFF); yield 1.0;
@@ -147,14 +147,14 @@ export default {
           1: [S2, look('smokey', 'me')],
         });
         smk.look(null);
-        roamDog.stop(); dog.stop(); dog.place(at(0.35, 5.45, -0.1, 5.9), 'idle');
+        roamDog.stop(); dog.stop(); dog.place(at(0.75, 5.7, 0.05, 6.15), 'idle');
         g.camera(OFF);
         const clerk = g.a('clerk');
         yield endure(g, {
           say: 'rant', goal: 'Stay calm. Very calm.', label: 'Nerves', verb: 'Breathe', good: 'Ice in your veins', ok: 'Sweating a little', every: 2,
           plan: {
             rant: [W2, pose('walter', 'brandish'), () => g.spawn(yap(g, dog, 3))],
-            rant2: [cam([0.9, 0.45, 4.2], [0.35, 0.3, 5.45], 44, { dof: 0.5 }), () => { dog.act('hop', 1.2); g.sfx('bark', 0.5, 1.6); }, after(1.0, W2c)],
+            rant2: [cam([1.3, 0.4, 4.6], [0.75, 0.25, 5.7], 40, { dof: 0.5 }), () => { dog.act('hop', 1.2); g.sfx('bark', 0.5, 1.6); }, after(1.0, W2c)],
             2: [() => { clerk.hold('handset').pose('phone'); }, shot('clerk', { eye: [6.0, 1.7, 12.5], size: 1.4, dof: 0.4 }), after(1.2, C['dude!'])],
             3: [OFF, pose('walter', 'aim'), sfx('cock', 0.9)],
           },

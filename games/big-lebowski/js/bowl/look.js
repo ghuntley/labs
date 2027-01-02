@@ -230,7 +230,7 @@ float band(float v, float c, float w, float aa){ return 1.0 - smoothstep(w - aa,
       float amt = clamp(F * 1.3 + 0.05, 0.0, 0.8) * gl * uGloss * (1.0 - ink * 0.3);
       reflectedLight.indirectSpecular = R * amt; reflectedLight.directSpecular *= 0.3;
       reflectedLight.indirectDiffuse *= 1.0 - amt * 0.6; }` : simple ? '' : 'reflectedLight.indirectSpecular *= gl * 1.6;'}
-    if (abs(vLane.z - uFoul.x) < 0.5 && vLane.w < 0.5) reflectedLight.indirectDiffuse += vec3(3.0, 0.1, 0.05) * uFoul.y * (1.0 - smoothstep(0.0, 0.25, vLane.y));` });
+    if (abs(vLane.z - uFoul.x) < 0.5) { float fd = abs(vLane.y - 0.012); reflectedLight.indirectDiffuse += vec3(3.0, 0.1, 0.05) * uFoul.y * ((1.0 - smoothstep(0.012, 0.03, fd)) * 1.6 + (1.0 - smoothstep(0.0, 0.3, fd)) * 0.25); }` });
   if (!simple) extend(m, s => { s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.28, 0.12, oil);'); });
   return m;
 }

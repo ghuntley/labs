@@ -1,13 +1,12 @@
 // Runtime graphics shared by the alley chapters: a key light on the subject, clear sight lines,
 // coloured balls, a filling glass, parked cars and a few one-off objects.
-import { THREE, lit, mesh, pbr, canvasTex, dispose, propMesh, carMesh, loadProps, clearGlass, matQuality, G } from '../../../app/kit.js';
+import { THREE, lit, mesh, pbr, canvasTex, dispose, propMesh, carMesh, loadProps, matQuality, G } from '../../../app/kit.js';
 import { ballMaterial } from '../../../bowl/look.js';
 import { installPoses } from './poses.js';
 import * as ART from '../art.js';
 
 export { THREE, lit, mesh, pbr, canvasTex, dispose, propMesh, carMesh, loadProps };
 
-export function rng(seed = 1) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
 // Collects what a module makes so it can all be freed together.
 export function kitbag(S) {
@@ -100,28 +99,6 @@ function ballObj(B, p, S, cache) {
   return G;
 }
 
-// A tumbler: p.data.fill 0..1, color, pour (colour of the stream), from (0..2 bottle), tilt, swirl.
-function glassObj(B) {
-  const G = new THREE.Group();
-  const prof = [[0, 0], [0.037, 0], [0.038, 0.002], [0.043, 0.1], [0.0405, 0.1], [0.035, 0.014], [0, 0.014]].map(([x, y]) => new THREE.Vector2(x, y));
-  const glass = new THREE.Mesh(new THREE.LatheGeometry(prof, 28), B.own(clearGlass(0x0a0c0c, 0.1))); glass.renderOrder = 3; glass.userData.m = 1; B.own(glass.geometry);
-  const liq = new THREE.Mesh(new THREE.CylinderGeometry(0.039, 0.0355, 0.08, 24), lit('#c8a888', { roughness: 0.25 }));
-  const ice = B.group(...[[0.013, 0, 0.01], [-0.014, 0.008, 0.004], [0.002, 0.014, -0.015]].map(([x, y, z], i) => { const c = B.box(0.022, 0.022, 0.022, '#dfe8ea', x, y, z, { roughness: 0.12 }); c.rotation.set(i, i * 2, 0.4); return c; }));
-  const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.005, 0.16, 8), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.75 })); stream.position.y = 0.13;
-  const hand = new THREE.Group(); G.add(liq, ice, glass, stream, hand);
-  const src = [['bottle_v', 0.29], ['bottle_k', 0.29], ['carton', 0.2]].map(([n, h]) => { const o = new THREE.Group(), m = propMesh(n, { shadow: false }); m.position.y = -h; o.add(m); hand.add(o); return o; });
-  let a = 0;
-  G.userData.update = (dt, p) => {
-    const D = p.data, f = D.fill || 0;
-    liq.visible = f > 0.01; liq.scale.y = Math.max(0.01, f); liq.position.y = 0.015 + 0.04 * f; liq.material.color.set(D.color || '#c8a888');
-    a += dt * (D.swirl || 0) * 8; ice.rotation.y = a; ice.position.y = 0.03 + 0.062 * f; ice.visible = D.ice !== false;
-    src.forEach((o, i) => (o.visible = D.from === i));
-    const t = D.tilt || 0; hand.position.set(0, 0.21, -0.09 + t * 0.08); hand.rotation.x = 0.7 + t * 1.3;
-    stream.visible = !!D.pour; if (D.pour) stream.material.color.set(D.pour);
-  };
-  return G;
-}
-
 // A car with its lamps off.
 function parked(p) { const c = carMesh(p.data.car, !!p.data.lit); return c; }
 
@@ -202,11 +179,11 @@ export function chapter(make = () => ({})) {
       async load(S, g) {
         await installPoses();
         const need = new Set(m.need || []);
-        for (const id in g.props) { const p = g.props[id]; if (p.data.car) need.add(p.data.car); if (p.model === '@glass') ['bottle_v', 'bottle_k', 'carton'].forEach(n => need.add(n)); if (p.model === '@phone') need.add('handset'); if (p.model === '@brick') need.add('cellphone'); }
+        for (const id in g.props) { const p = g.props[id]; if (p.data.car) need.add(p.data.car); if (p.model === '@phone') need.add('handset'); if (p.model === '@brick') need.add('cellphone'); }
         if (need.size) await loadProps([...need]);
         await m.load?.(S, g);
       },
-      build: { ball: p => ballObj(B, p, S, cache), glass: () => B.keep(glassObj(B)), parked: p => parked(p), phone: p => B.keep(phoneObj(B, p)), card: p => B.keep(cardObj(B, p, ART)), easel: p => B.keep(easelObj(B, p, ART)), brick: () => B.keep(brickObj(B, S)), peanut: () => { const n = B.ball(0.012, '#c89050', 0, 0.01, 0, { roughness: 0.8 }, 10); n.scale.set(1.6, 0.8, 1); const m2 = B.ball(0.011, '#c08848', 0.016, 0.01, 0, { roughness: 0.8 }, 10); return B.keep(B.group(n, m2)); }, patch: p => B.keep(patchObj(B, p, ART)), sign: p => B.keep(signObj(B, p, ART)), ...m.build },
+      build: { ball: p => ballObj(B, p, S, cache), parked: p => parked(p), phone: p => B.keep(phoneObj(B, p)), easel: p => B.keep(easelObj(B, p, ART)), brick: () => B.keep(brickObj(B, S)), peanut: () => { const n = B.ball(0.012, '#c89050', 0, 0.01, 0, { roughness: 0.8 }, 10); n.scale.set(1.6, 0.8, 1); const m2 = B.ball(0.011, '#c08848', 0.016, 0.01, 0, { roughness: 0.8 }, 10); return B.keep(B.group(n, m2)); }, patch: p => B.keep(patchObj(B, p, ART)), sign: p => B.keep(signObj(B, p, ART)), ...m.build },
       after(dt, S, g) { unclutter(S, g); keyLight(S, g, B, st, dt); tint(S, g, st); room(S, g, st); m.after?.(dt, S, g); },
       dispose(S, g) { if (st.base && st.ins === S.v.ins) { G.uBake.value.copy(st.base.a); G.uBake2.value.copy(st.base.b); S.v.lightK = st.base.k; S.v.scene.environmentIntensity = st.base.e; } m.dispose?.(S, g); B.free(); },
     };

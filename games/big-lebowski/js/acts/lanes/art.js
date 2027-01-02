@@ -122,12 +122,6 @@ export function banned(x, w, h) {
   text(x, 'Must announce himself to every team.', w / 2, 270, `bold 18px ${TYPE}`, '#b02a20', 'center');
 }
 
-export function sarsa(x, w, h) {
-  x.fillStyle = '#4a2410'; x.fillRect(0, 0, w, h); x.fillStyle = '#e8d8b0'; x.fillRect(60, 40, w - 120, h - 80);
-  x.strokeStyle = '#8a2a20'; x.lineWidth = 5; x.strokeRect(72, 52, w - 144, h - 104);
-  text(x, 'Prairie Rose', w / 2, 120, `italic bold 48px Georgia,serif`, '#8a2a20', 'center'); text(x, 'SARSAPARILLA', w / 2, 180, `bold 30px ${SANS}`, '#3a2410', 'center'); text(x, 'Old-fashioned · Since 1904', w / 2, 225, `18px Georgia,serif`, '#3a2410', 'center');
-}
-
 export function oil(x, w, h) {
   const r = rnd(17);
   for (let i = 0; i < 26; i++) {

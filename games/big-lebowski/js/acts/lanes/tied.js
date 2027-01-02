@@ -1,7 +1,6 @@
 // 2. Tied the Room Together
 import lines from './script/tied.js';
-import { PI, at, bench, cam, shot, track, cover, talk, say, heard, choose, act, pose, look, sfx, sip, after,
-  crowd, liven, fadeIn, fadeOut, dip, seat, rise, roam, staged, watch, unrack, clamp, lerp, forever } from './lib.js';
+import { crowd, PI, at, bench, cam, shot, track, cover, talk, say, heard, choose, act, pose, look, sfx, sip, after, liven, fadeIn, fadeOut, dip, seat, rise, roam, staged, watch, unrack, forever, onBone } from './lib.js';
 import { endure } from './games.js';
 import * as art from './art.js';
 
@@ -11,6 +10,8 @@ const D = 18.288;
 // An insert in the opening montage. Skipped when resuming.
 function* insert(g, o, body) {
   if (g.ff) return;
+  // one bowler at a time in these frames
+  g.me.hide(); for (const id of ['m1', 'm2', 'm3']) if (id !== o.who) g.a(id).hide(); else g.a(id).show();
   const R = staged(g, o); yield body(R); R.done();
 }
 const credit = (g, kicker, title) => g.banner(title, '', kicker);
@@ -30,24 +31,26 @@ export default {
 
         ...crowd({ lanes: [-4, 5], seats: ['x6', 'x7', 'x11', 'x13', 'x2'], seed: 4 }),
       },
-      props: { rb: ['@ball', [0.85, 0.5, 3.3, 0], { data: { c: '#2f6a3a' } }] },
+      props: { rb: ['@ball', [0.85, 0.5, 3.3, 0], { data: { c: '#2f6a3a' } }], rb2: ['@ball', [0.85, 0.5, 3.52, 0], { data: { c: '#8e2c48', turn: 2 } }], rb3: ['@ball', [4.25, 0.5, 3.52, 0], { data: { c: '#c77d1a', turn: 1 } }] },
       *run(g) {
         const me = g.me; liven(g, { vol: 0.1, delay: 6 });
         g.grade.bars = 0.08;
-        // pins burst toward the lens
+        // ten pins against the house lights, then the hit
         yield insert(g, { lane: 1, ball: '#2f6a3a' }, function* (R) {
-          R.seek(R.hit - 0.7);
-          g.camera(R.cam((R, t) => ({ pos: [0.28, 0.3, D + 1.45], at: [0, 0.2, D - 2], fov: 58, w: 1.5, dof: 0.3 })));
-          yield R.roll(u => (u > -0.1 ? 0.35 : 0.8), R.hit + 0.75);
+          R.seek(R.hit - 1.3);
+          g.camera(R.cam((R, t) => ({ pos: [0, 0.3, D + 1.7 - t * 0.08], at: [0, 0.22, D - 2], fov: 46, w: 1.4, dof: 0.2 })));
+          yield R.roll(0.8, R.hit - 0.3);
+          g.camera(R.cam((R, t) => ({ pos: [0.3 - t * 0.05, 0.24, D - 1.9], at: [0, 0.2, D + 0.35], fov: 34, w: 1.4, dof: 0.3 })));
+          yield R.roll(u => (u > -0.1 ? 0.35 : 0.8), R.hit + 0.7);
         });
         credit(g, 'A game after the film', 'The Big Lebowski');
         const narr = say(g, 'open');
         // a bowler sizes up the lane
         yield insert(g, { lane: 2, who: 'm1', ball: '#1f6f8b' }, function* (R) {
           R.ready();
-          g.camera(R.cam((R, t) => ({ pos: [R.out.launch.x + 0.5 - t * 0.08, 1.45, R.run.stanceD + 1.5], at: [R.out.launch.x - 0.28, 1.4, R.run.stanceD], fov: 34, dof: 0.7 })));
-          yield 2.2;
-          g.camera(R.cam((R, t) => { const d = lerp(R.run.stanceD, -0.5, clamp(R.run.t / 1.5, 0, 1)); return { pos: [R.out.launch.x + 1.3, 0.2, d + 0.7], at: [R.out.launch.x - 0.25, 0.25, d], fov: 44, dof: 0.5, k: 10 }; }));
+          g.camera(onBone('m1', 'head', [-0.55, -0.12, 1.6], 0.8, { off: [0, -0.2, 0.1], to: [-0.4, -0.12, 1.4], sec: 3, k: 3 }));
+          yield 1.8; yield R.approach(0.8, 0.4);
+          g.camera(R.cam(R => ({ pos: [R.out.launch.x - 1.5, 0.22, R.body + 1.2], at: [R.out.launch.x - 0.28, 0.3, R.body + 0.1], fov: 44, w: 1.2, dof: 0.5, k: 10 })));
           yield R.approach(0.8);
           g.camera(R.cam((R, t, b) => ({ pos: [b.x + 0.2, 0.14, b.d + 1.3], at: [b.x, 0.13, b.d], fov: 40, w: 0.8, dof: 0.6 })));
           yield R.roll(0.6, 1.5);
@@ -56,7 +59,7 @@ export default {
 
         // first lesson
         g.mark('roll');
-        g.grade.bars = 0; me.show(); g.p('rb').hide();
+        g.grade.bars = 0; me.show(); g.p('rb').hide(); g.p('rb2').hide();
         g.spawn((function* () { yield g.till(() => narr.done, 8); g.say('tip1'); })());
         const r1 = yield g.bowl({ lane: 0, rolls: 1, teach: 'easy', coach: true, least: 7, goal: 'Roll your first ball', back: false, replay: false });
         g.quiet();
@@ -64,7 +67,7 @@ export default {
         g.grade.bars = 0.08; credit(g, 'Chapter 2', 'Tied the Room Together');
         yield insert(g, { lane: -1, who: 'm2', ball: '#c77d1a' }, function* (R) {
           R.ready();
-          g.camera(R.cam((R, t) => { const d = lerp(R.run.stanceD, -0.5, clamp(R.run.t / 1.5, 0, 1)); return { pos: [-3.0, 0.7, d + 1.2], at: [R.out.launch.x - 0.28, 0.85, d + 0.2], fov: 40, w: 2.2, dof: 0.5, k: 8 }; }));
+          g.camera(R.cam(R => ({ pos: [3.4, 0.6, R.body + 1.4], at: [R.out.launch.x - 0.28, 0.9, R.body + 0.2], fov: 40, w: 2.4, dof: 0.5, k: 8 })));
           yield R.approach(0.75);
           g.camera(R.cam((R, t, b) => ({ pos: [b.x - 1.4, 0.18, b.d + 0.9], at: [b.x, 0.12, b.d + 0.2], fov: 36, dof: 0.6 })));
           yield R.roll(0.6, 1.3);
@@ -72,7 +75,7 @@ export default {
         g.a('m2').place('lane4', 'idle');
 
         g.mark('power');
-        g.grade.bars = 0;
+        g.grade.bars = 0; me.show();
         g.say('tip2');
         const r2 = yield g.bowl({ lane: 0, rolls: 1, teach: 'hook', hook: 0.8, coach: true, least: 6, goal: 'Put some hook on it', back: false, shots: { roll: 'track' }, replay: false });
         g.quiet();
@@ -81,19 +84,19 @@ export default {
         g.grade.bars = 0.08; credit(g, 'Tonight at', 'Starlite Lanes');
         // the ball comes home
         if (!g.ff) {
-          const b = g.p('rb'); b.show(); b.z = 2.3;
-          me.hide(); g.camera(cam([1.5, 0.75, 3.9], [0.85, 0.52, 3.0], 34, { to: [1.4, 0.7, 3.8], sec: 2.5, dof: 0.7 }));
+          const b = g.p('rb'); b.show(); b.z = 2.3; g.p('rb2').show();
+          me.hide(); g.camera(cam([1.55, 0.72, 3.75], [0.85, 0.52, 3.0], 34, { to: [1.45, 0.68, 3.65], sec: 2.5, dof: 0.7, w: 0.8 }));
           g.sfx('ballreturn', 0.8);
-          yield g.over(1.8, u => { b.z = lerp(2.3, 3.5, u); b.data.spin = b.z / 0.109; }, 'out3');
+          yield g.over(1.8, u => { b.z = 2.3 + u; b.data.spin = b.z / 0.109; }, 'out3');
           g.sfx('knock', 0.5, 1.3); yield 0.5;
-          b.hide();
+          b.hide(); g.p('rb2').hide();
         }
         yield insert(g, { lane: 3, who: 'm3', ball: '#5b3a8c', style: 'power' }, function* (R) {
           R.ready();
-          g.camera(R.cam((R, t) => ({ pos: [0.6, 0.45, 3.5 - t * 0.3], at: [R.out.launch.x - 0.28, 1.0, lerp(R.run.stanceD, -0.5, clamp(R.run.t / 1.5, 0, 1))], fov: 40, w: 2.4, dof: 0.4, k: 6 })));
+          g.camera(R.cam((R, t) => ({ pos: [0.6, 0.5, 2.6 - t * 0.3], at: [R.out.launch.x - 0.28, 1.0, R.body], fov: 38, w: 2.2, dof: 0.4, k: 6 })));
           yield R.approach(0.9);
           R.seek(R.hit - 0.5);
-          g.camera(R.cam((R, t) => ({ pos: [-0.55, 0.14, D - 1.3], at: [0, 0.2, D + 0.4], fov: 44, w: 1.5, dof: 0.35 })));
+          g.camera(R.cam((R, t) => ({ pos: [-0.5, 0.2, D - 1.6], at: [0, 0.2, D + 0.4], fov: 40, w: 1.5, dof: 0.35 })));
           yield R.roll(0.4, R.hit + 0.6);
         });
         g.a('m3').place('lane3', 'idle');
@@ -103,6 +106,7 @@ export default {
         yield g.bowl({ lane: 0, frames: 2, coach: true, target: 14, goal: 'Two frames, all yours', back: false, name: 'Dude' });
         // pull away over the house
         g.grade.bars = 0.08;
+        for (const id of ['m1', 'm2', 'm3']) g.a(id).show();
         g.camera(cam([0.5, 1.2, 6.5], [0, 0.6, -10], 50, { to: [5, 3.0, 11], at2: [-2, 0.6, -8], sec: 4, dof: 0 }));
         yield 3; yield fadeOut(g, 1);
       },
@@ -144,7 +148,7 @@ export default {
 
         // coverage
         const C = cover({
-          wide: shot(['me', 'walter', 'donny'], { eye: [0.8, 1.3, 6.1], size: 1.4, drop: 0.28, dof: 0.35 }),
+          wide: shot(['me', 'walter', 'donny'], { eye: [0.8, 1.3, 6.1], size: 1.3, drop: 0.2, w: 2.5, dof: 0.35 }),
           dude: shot('me', { eye: [0.35, 1.22, 7.5], size: 0.95, side: 0.06 }), 'dude!': shot('me', { eye: [0.45, 1.2, 7.6], size: 0.62 }),
           walter: shot('walter', { eye: [1.45, 1.28, 7.1], size: 0.95, side: -0.05 }), 'walter!': shot('walter', { eye: [1.4, 1.24, 7.2], size: 0.62 }),
           donny: shot('donny', { eye: [1.35, 1.26, 7.4], size: 0.95, side: -0.06 }), 'donny!': shot('donny', { eye: [1.3, 1.24, 7.5], size: 0.65 }),

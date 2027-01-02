@@ -1,23 +1,20 @@
 // Staging for the chapters at Starlite Lanes: cameras, directed conversation, blocking and background life.
 // Pure: all of it runs headless.
-import { clamp, damp, wrap, dist2, dampAngle } from '../../core/world.js';
+import { clamp, damp, wrap, dampAngle } from '../../core/world.js';
 import { lerp, EASE } from '../../core/sim.js';
 import { LaneRun, BALLS } from '../../bowl/runner.js';
 import { laneX } from '../../bowl/lane.js';
 import { K } from './tuning.js';
 
-export { clamp, damp, wrap, dist2, dampAngle, lerp, EASE, K, BALLS, laneX };
+export { clamp, damp, wrap, dampAngle, lerp, EASE, K, BALLS, laneX };
 export const PI = Math.PI, N = PI, S = 0, E = PI / 2, W = -PI / 2;
 const isGen = x => x && typeof x.next === 'function' && typeof x[Symbol.iterator] === 'function';
 export const go = (g, f, ...a) => { if (!f) return; const r = f(g, ...a); return isGen(r) ? g.spawn(r) : r; };
 const mix3 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
 
 // ------------------------------------------------------------------ places
-export const toward = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 // [x, z, ry] looking at (tx, tz)
 export const at = (x, z, tx, tz) => [x, z, Math.atan2(tx - x, tz - z)];
-export const facing = (g, p, to) => { const a = g.pos(p); return { ...a, ry: toward(a, g.pos(to)) }; };
-export const air = (x, y, z, ry = 0) => [x, y, z, ry];
 
 // The horseshoe bench around a scoring table. u runs -1 (west wing) .. 0 (back) .. 1 (east wing).
 // `lean` turns the sitter toward the lanes; `to` = [x, z] turns them to a point.
@@ -33,7 +30,6 @@ export function bench(u, { cx = 0.85, lean = 0.35, to, turn = 0 } = {}) {
 // A spot on the scoring table and on the bar.
 export const onTable = (dx, dz, ry = 0, cx = 0.85) => [cx + dx, 0.762, 6.7 + dz, ry];
 export const onBar = (x, dz = 0, ry = 0) => [x, 1.07, 13.62 + dz, ry];
-export const onReturn = (i = 0, cx = 0.85) => [cx, 0.5, 3.52 - i * 0.225, 0];
 
 // ------------------------------------------------------------------ cameras
 const HEADS = [[/^(lie|fall)/, 0.25], [/^sitGround/, 0.85], [/^kneel/, 1.15], [/^crouch/, 1.0], [/^(sitStool|sitHunch|sitDespair|sitTurned)/, 1.55], [/^sitSlouch/, 1.15], [/^(sit|slump|drive)/, 1.25]];
@@ -159,6 +155,29 @@ export function track(who, eye, look, fov = 45, o = {}) {
   return f;
 }
 export const live = (fn, o = {}) => Object.assign(mark(fn), o);
+// An insert that rides on part of a body: 'head', 'handR', 'handL', 'hands', 'footL'... `eye` and `off` are offsets in the
+// person's frame [left, up, ahead] (or world offsets with o.world). `guess` is used where there is no figure.
+export function onBone(who, bone, eye, size = 0.5, o = {}) {
+  let c = null, n = -1, t = 0, v = null;
+  const f = mark((dt, g, St) => {
+    const a = g.who(who), F = St?.fig(a.id), ry = o.world ? 0 : a.ry, cs = Math.cos(ry), sn = Math.sin(ry);
+    const O = q => [q[0] * cs + q[2] * sn, q[1], q[2] * cs - q[0] * sn];
+    let p;
+    if (F && !F.animal) {
+      v ||= St.pos.clone();
+      if (bone === 'head') p = head(g, who, St);
+      else if (bone === 'hands') { F.bonePos('handR', v); const r = [v.x, v.y, v.z]; F.bonePos('handL', v); p = mix3(r, [v.x, v.y, v.z], 0.5); }
+      else { F.bonePos(bone, v); p = [v.x, v.y, v.z]; }
+    } else p = g.up(a, ...(o.guess || [0, bone === 'head' ? 1.65 : 1.1, 0.3]));
+    if (!c || n !== g.camN) { c = p; n = g.camN; t = 0; } else c = mix3(c, p, 1 - Math.exp(-(o.k || 6) * dt));
+    t += dt;
+    const u = EASE.inOut(clamp(t / (o.sec || 4), 0, 1)), e = O(o.to ? mix3(eye, o.to, u) : eye), l = O(o.off || [0, 0, 0]);
+    const pos = [c[0] + e[0], Math.max(0.08, c[1] + e[1]), c[2] + e[2]], look = [c[0] + l[0], c[1] + l[1], c[2] + l[2]];
+    const D = Math.hypot(e[0] - l[0], e[1] - l[1], e[2] - l[2]);
+    return { pos, at: look, fov: fitFov(size, o.w || size * 0.9, D, aspectOf(g, St)), dof: o.dof ?? 0.7 };
+  });
+  return f;
+}
 export function cut(g, c) { if (c === undefined) return; if (typeof c === 'function' && !c.isCam) c = c(g); if (c !== g.cam || c?.again) g.camera(c); }
 
 // Coverage for a group. spec: { wide: cam, <role>: cam | [cams], <role>!: close cam }.
@@ -268,16 +287,10 @@ export function* choose(g, opts, o = {}) {
 const dur = { drink: 1.6, nod: 1, yes: 1, no: 1.1, headshake: 1.1, point: 1.2, fist: 1, hit: 0.8, punch: 0.8, flinch: 0.9, pick: 0.9, kick: 1, jump: 1, swing: 1.2, slap: 0.9, shove: 0.9, toss: 0.9, tip: 1.2, recoil: 1.2, duck: 1.2, spin: 1.2 };
 export const act = (who, a, sec) => g => { g.who(who)?.act(a, sec || dur[a] || 1.35); };
 export const pose = (who, a) => g => { const p = g.who(who); if (p) p.anim = a; };
-export const over = (who, a) => g => { g.who(who)?.overlay(a); };
 export const look = (who, to) => g => { for (const w of [].concat(who)) g.who(w)?.look(to); };
-export const face = (who, to, now) => g => { g.who(who)?.face(to, now); };
 export const feel = (who, m) => g => { g.who(who)?.feel(m); };
-export const hold = (who, p) => g => { g.who(who)?.hold(p); };
 export const sfx = (n, v = 0.8, r = 1) => g => g.sfx(n, v, r);
-export const music = m => g => g.setMusic(m);
-export const walk = (who, to, o) => g => { g.who(who)?.walk(to, o); };
 export const sip = who => g => { g.who(who)?.act('drink', 1.6); g.after(0.7, () => g.sfx('sip', 0.45)); };
-export const both = (...fs) => g => { for (const f of fs) go(g, f); };
 // `sec` into the line (or a share of it when negative), dropped if the talk has moved on. `sure` runs it regardless.
 export const after = (sec, f, sure) => g => {
   if (g.ff || g.skipTalk) { if (sure) go(g, f); return; }
@@ -288,7 +301,6 @@ export const after = (sec, f, sure) => g => {
     if (sure || (alive() && !g.ff)) { if (isCam(f) || typeof f === 'string') cut(g, f); else go(g, f); }
   })());
 };
-export const sure = (sec, f) => after(sec, f, true);
 
 // ------------------------------------------------------------------ blocking
 export function forever(g, body) { return g.spawn((function* () { for (;;) { while (g.ff) yield () => !g.ff; yield body(g); if (!g.ff) yield; } })(), true); }
@@ -301,26 +313,6 @@ export function* dip(g, fn, sec = 0.25) { yield g.fade(1, sec); fn(); g.jumped =
 export function seat(a, where, anim = 'sit') { a.ride = null; a.once = null; return a.sit(where, anim); }
 // Gets someone up onto a spot.
 export function rise(a, where, anim = 'idle') { a.ride = null; a.once = null; a.over = null; return a.place(where, anim); }
-// Walks to a seat and sits.
-export const toSeat = (a, where, anim = 'sit', o = {}) => a.walk(where, { then: anim, ...o });
-// Keeps a prop in someone's frame.
-export function attach(g, id, to, dx = 0, dy = 0, dz = 0, dry = 0) {
-  const p = g.p(id), f = () => { const q = g.pos(to), [x, y, z] = g.up(q, dx, dy, dz); Object.assign(p, { x, y, z, ry: q.ry + dry }); };
-  f(); return g.tick(f);
-}
-// Walks beside the player at an offset while they roam.
-export function beside(g, who, dx, dz, o = {}) {
-  const a = g.a(who); let on = true;
-  const stop = g.tick(dt => {
-    if (!on || a.walker) return;
-    const m = g.me.b, ry = o.yaw ?? m.ry, c = Math.cos(ry), s = Math.sin(ry);
-    const tx = m.x + dx * c + dz * s, tz = m.z - dx * s + dz * c, d = Math.hypot(tx - a.x, tz - a.z);
-    if (d > 12) { a.place([tx, tz, ry], 'idle'); return; }
-    if (d > 0.35 || (a.b.speed > 0.2 && d > 0.12)) { if (a.seated) a.anim = 'idle'; a.faceTo = undefined; a.b.move(g.w, (tx - a.x) / d, (tz - a.z) / d, clamp(d * 2.2, 0.6, o.max || 3.2), dt, !!o.ghost); }
-    else { a.b.move(g.w, 0, 0, 1.5, dt, true); if (!m.speed) a.b.face(m.x, m.z, dt, 3); }
-  });
-  return () => { on = false; stop(); a.b.vx = a.b.vz = a.b.speed = 0; };
-}
 // A looping sound that outlives games.
 export function bed(g, name, v = 0.4, r = 1) {
   const B = (g.state.beds ||= {}); B[name] = { v, r };
@@ -393,6 +385,13 @@ export function unrack(g, lane) { g.state.lanes?.[`bowl${lane}`]?.run.dispose();
 // One delivery by someone else, watched.
 export const watch = (g, who, o = {}) => g.bowl({ who, cpu: 0.8, rolls: 1, back: false, ...o });
 
+// How far down the approach the delivery clip has carried the body at clip time t.
+const TRAVEL = [[0, 0], [0.36, 0.3], [0.72, 0.85], [1.08, 1.55], [1.36, 2.24], [1.5, 2.48], [1.75, 2.55], [2.4, 2.6]];
+export function travelled(t) {
+  for (let i = 1; i < TRAVEL.length; i++) if (t <= TRAVEL[i][0]) { const [a, x] = TRAVEL[i - 1], [b, y] = TRAVEL[i]; return lerp(x, y, clamp((t - a) / (b - a), 0, 1)); }
+  return 2.6;
+}
+
 // A delivery staged by hand for inserts. Returns a handle:
 //   const R = staged(g, { lane, who, force, ball, style });
 //   R.ready(); yield R.approach(rate, until); yield R.roll(rate, until); R.seek(t); R.done();
@@ -404,6 +403,8 @@ export function staged(g, o = {}) {
   const R = {
     run, st: run.st, out: run.out, hit: run.out.hitT,
     P: (x, y, d) => run.P(x, d, y),
+    // roughly how far down the lane the body has come
+    get body() { return run.stanceD + travelled(run.st.phase === 'ready' ? 0 : run.t || 0); },
     ready() { run.ready(run.out.launch.x); return R; },
     *approach(rate = 1, until = 1.5) {
       if (run.st.phase !== 'approach') { if (run.st.phase !== 'ready') R.ready(); run.deliver({ rate, foul: !!o.foul }); }
@@ -441,17 +442,4 @@ export function* decide(g, blocks, play) {
   let i = g.picks[n];
   if (!g.ff || i === undefined) i = yield play(g.forced !== undefined ? g.forced : 0);
   g.picks[n] = i; return i;
-}
-
-// Walk and talk under the player's own control. Companions keep pace; the pace fits the talk.
-// o: { with: [[id, dx, dz]], plan, goal, r }
-export function* amble(g, to, block, o = {}) {
-  const p = g.pos(to), yaw = toward(g.me, p);
-  const stops = (o.with || []).map(([id, dx, dz]) => beside(g, id, dx, dz, { yaw, max: 2.8 }));
-  const voice = block ? say(g, block, o.plan || {}) : { done: true };
-  const len = block ? lengthOf(g, block) : 5, base = g.w.indoor ? 1.6 : 1.9, mul = o.mul || clamp(dist2(g.me, p) / Math.max(4, len) / base, 0.6, 1);
-  g.camera(null); g.me.face(yaw, true); g.camYaw = yaw;
-  yield g.go(p, o.goal || 'Keep walking', { r: o.r || 1.8, mul, each: o.each });
-  if (!voice.done && !o.cutShort) yield g.till(() => voice.done, o.linger ?? 25);
-  for (const s of stops) s();
 }

@@ -109,17 +109,27 @@ function define(L, Bw) {
     P.foot(1, -sp * 1.1, hy - P.shin * 1.12, P.thigh * 0.85, { knee: [0.3, 0.2, 1], pitch: 0.4 });
   }
 
-  // a hand held over the dryer on the ball return
-  M('dryer', (P, t) => {
-    P.keepFeet(); P.shift(0, -0.06, -0.04); P.spine(0.4); P.head(-0.1); P.putFeet();
-    P.reachTo(1, [-0.05 + wave(t, 0.6) * 0.03, 0.86, 0.5], { f: [0, -0.1, 1], p: [0, -1, 0], e: [0.8, -0.2, -0.5], g: 'splay' });
+  // tightening the strap of a wrist guard
+  M('strap', (P, t) => {
+    const k = Math.max(0, Math.sin(t * 5));
+    P.keepFeet(); P.spine(0.08); P.head(0.3); P.putFeet();
+    const c = P.C(-0.04, -0.22, 0.36);
+    P.reachTo(1, c, { f: [-0.8, 0.3, 0.6], p: [-0.2, -0.6, -0.8], e: [0.8, -0.6, -0.3], g: 'fist' });
+    P.reachTo(0, [c[0] - 0.06 + k * 0.05, c[1] + 0.03 + k * 0.04, c[2] - 0.02], { f: [-0.8, -0.2, 0.5], p: [-0.3, -1, 0], e: [0.8, -0.6, -0.3], g: 'pinch' });
+    P.look(0);
+  });
+  // a hand held over the dryer on the ball return. p.at is where, in model space.
+  M('dryer', (P, t, p) => {
+    const c = p.at || [-0.05, 0.85, 0.5];
+    P.keepFeet(); P.shift(0, -0.1, 0.02); P.spine(0.55); P.head(-0.2); P.putFeet();
+    P.reachTo(1, [c[0] + wave(t, 0.6) * 0.03, c[1], c[2]], { f: [0, -0.1, 1], p: [wave(t, 0.5) * 0.9, -1, 0], e: [0.8, -0.2, -0.5], g: 'splay' });
     P.reachTo(0, P.on('hips', P.m.belly.w + 0.03, 0.1, 0.02), { f: [-0.3, -0.7, 0.6], p: [-1, 0, 0], e: [1, 0.1, -0.4] });
     P.look(0.2);
   });
   // one finger thrust at the ceiling
   M('oneUp', (P, t) => {
     P.spine(-0.12, 0.2, 0.06); P.head(-0.2, -0.2); P.keepFeet(); P.putFeet(0.12);
-    P.arm(1, [0.25, 0.62 + wave(t, 2) * 0.01, 0.12], { f: [0.1, 1, 0], p: [0, 0, 1], e: [1, -0.3, 0], g: 'point' });
+    P.arm(1, [0.32, 0.5 + wave(t, 2) * 0.01, 0.15], { f: [0.1, 1, 0], p: [0, 0, 1], e: [1, -0.3, 0], g: 'point' });
     P.reachTo(0, P.on('hips', P.m.belly.w + 0.03, 0.1, 0.02), { f: [-0.3, -0.7, 0.6], p: [-1, 0, 0], e: [1, 0.1, -0.4] });
     P.emote('smirk', 1).look(0.3);
   });
@@ -241,21 +251,36 @@ function define(L, Bw) {
   });
 
   // ---- after
-  // propped against a friend, lying back with the head toward -Z
+  // lying back with the head toward -Z, raised onto a friend's lap
   M('lieHeld', (P, t, p, A) => {
-    P.clear(); P.hip(0, 0.14 * P.k, 0.1); P.tilt(-1.05);
-    P.leg(0, 0.5, 0.1, 0.15, 0.4); P.leg(1, 0.65, 0.12, 0.5, 0.4);
-    P.spine(0.12 + Math.sin(t * 1.4) * 0.01); P.head(0.25, 0.25, 0.1);
-    P.swing(0, 0.3, 0.25, 0.3); P.reachTo(1, P.belly(-0.02, 0.08, 0.06), { f: [-1, 0.2, 0], p: [0, -0.5, -1], e: [1, -0.5, 0], g: 'relaxed' });
+    P.clear(); P.hip(0, 0.15 * P.k, 0.1); P.tilt(-1.05);
+    P.spine(0.15 + Math.sin(t * 1.4) * 0.008); P.head(0.35, 0.3, -0.15);
+    P.leg(0, 0.75, 0.12, 0.7, 0.5); P.leg(1, 0.5, 0.1, 0.15, 0.5);
+    const sh = P.at('upperArmR');
+    P.reachTo(1, [sh[0] - 0.2, 0.05, sh[2] + 0.45], { f: [0.3, 0, 1], p: [0, 1, 0], e: [1, -0.5, 0], g: 'relaxed' });
+    P.reachTo(0, P.belly(-0.02, 0.1, 0.05), { f: [-1, 0, -0.3], p: [0, -1, 0], e: [1, -0.6, 0.3], g: 'relaxed' });
     P.look(0);
   }, { seat: true, lie: true, clip: null });
-  // sitting on the ground cradling someone's shoulders
+  // sitting on the ground with that friend across the lap, head to the left. p.hold and p.chest are where they are (gfx/brawl.js).
   M('kneelCradle', (P, t, p, A) => {
-    P.clear(); P.hip(0, 0.3, -0.05); P.tilt(0.15); P.spine(0.35 + Math.sin(t * 1.2) * 0.015); P.head(0.35);
-    P.leg(0, 1.25, 0.45, 1.9, 0.4); P.leg(1, 1.0, 0.5, 2.0, 0.5);
-    const pat = Math.max(0, Math.sin(t * 3)) * 0.03;
-    P.reachTo(1, [-0.32, 0.42, 0.62], { f: [-0.5, -0.2, 1], p: [-1, -0.3, 0], e: [1, -0.4, 0], g: 'cup' });
-    P.reachTo(0, [0.12, 0.42 + pat, 0.66], { f: [-0.5, -0.3, 1], p: [-0.6, -0.8, 0], e: [1, -0.4, 0], g: 'flat' });
-    P.look(0.3);
+    const rock = Math.sin(t * 1.3) * 0.02;
+    P.clear(); P.hip(0.05, 0.08 + P.seatLift, -0.05); P.tilt(0.1, 0.15); P.spine(0.4 + rock, 0.1); P.head(0.3, 0.1, 0.08);
+    P.foot(0, 0.6, P.ankle, 0.55, { knee: [1, 0.6, 0.2], yaw: 0.8 });
+    P.foot(1, -0.62, P.ankle, 0.2, { knee: [1, 0.6, 0.2], yaw: 0.8 });
+    const h = p.hold || [0.4, 0.4, 0.5], c = p.chest || [0.1, 0.36, 0.5], pat = Math.max(0, Math.sin(t * 2.6)) * 0.025;
+    P.hand(0, [h[0] + 0.1, h[1] - 0.04, h[2] - 0.02], { f: [0.1, -0.3, 1], p: [-1, 0.4, 0], e: [1, -0.3, -0.3], g: 'cup' });
+    P.hand(1, [c[0] - 0.02, c[1] + 0.15 + pat, c[2] + 0.04], { f: [0.5, -0.2, 1], p: [0, -1, 0], e: [-1, -0.3, 0], g: 'flat' });
+    P.look(0.5);
+  }, { seat: true, clip: null });
+  // kneeling on one knee beside someone, leaning in. p.up straightens to look at someone.
+  M('kneelBy', (P, t, p, A) => {
+    const u = p.up || 0;
+    P.clear(); P.hip(0, 0.5 * P.k, -0.05); P.tilt(0.15 - u * 0.1); P.spine(0.4 - u * 0.3); P.head(0.1 - u * 0.2);
+    P.foot(0, 0.2, P.ankle, 0.35, { knee: [0.2, 0.6, 1] });
+    P.leg(1, 0.25, 0.12, 1.7, 0.9);
+    breathe(P, t, 1.4, A.seed); talkHead(P, t, A, 0.6);
+    P.reachTo(0, P.lap(0, 0.95, 0.03), { f: [-0.3, -0.5, 1], p: [-0.3, -1, 0], e: [0.8, 0, -0.5], g: 'relaxed' });
+    if (p.reach) P.reachTo(1, [-0.05, 0.3, 0.62], { f: [-0.2, -0.6, 1], p: [-0.3, -1, 0], e: [0.8, -0.2, -0.3], g: 'flat' });
+    else P.reachTo(1, P.lap(1, 0.8, 0.03), { f: [-0.2, -0.6, 1], p: [-0.2, -1, 0.3], e: [0.8, 0, -0.5], g: 'relaxed' });
   }, { seat: true, clip: null });
 }

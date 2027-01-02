@@ -46,7 +46,7 @@ uli [outraged | shrill, stamping with indignation]: This is unfair!
 walter [incredulous | roaring with contempt]: Unfair? Since when do nihilists care about fair? Listen to yourselves whine!
 
 #empty
-*dude [weary | stepping in, palms out, reasonable]: Easy, Walter. Listen, fellas, the money never existed. The old man handed me an empty case. Go yell at him.
+dude [weary | stepping in, palms out, reasonable]: Easy, Walter. Listen, fellas, the money never existed. The old man handed me an empty case. Go yell at him.
 walter [stern | an afterthought of great importance]: Also, I want my underwear returned.
 donny [fear | small voice]: Walter, are they gonna hurt us?
 walter [tender | gentle and reassuring, just for Donny]: No, Donny. Cowards, the lot of them.
@@ -73,7 +73,7 @@ walter [cold | low and final]: Mine stays mine.
 uli [furious | shrieking]: Then we take it from you!
 walter [menace | quiet relish]: You're welcome to try.
 @sword
-dude [panic | spotting the blade]: Walter, the guy's carrying a sword!
+*dude [panic | spotting the blade]: Walter, the guy's carrying a sword!
 walter [contempt | beckoning]: Let's see it, nihilist.
 
 #b1

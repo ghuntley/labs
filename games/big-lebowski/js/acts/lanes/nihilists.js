@@ -1,7 +1,6 @@
 // 22. Without a Hostage
 import lines from './script/nihilists.js';
-import { PI, at, bench, cam, shot, track, cover, talk, part, choose, act, pose, look, feel, sfx, sip, after, wait,
-  crowd, liven, fadeIn, fadeOut, dip, seat, rise, roam, watch, rack, unrack, onTable, key, forever, bed } from './lib.js';
+import { crowd, PI, at, bench, cam, shot, track, cover, talk, part, choose, act, pose, look, feel, sfx, sip, after, liven, fadeIn, fadeOut, dip, seat, rise, roam, watch, rack, unrack, onTable, key, forever, bed } from './lib.js';
 import { SPOTS } from '../../bowl/lane.js';
 import { stroll, gather, along, endure, poker } from './games.js';
 import { brawl } from './brawl.js';
@@ -17,17 +16,18 @@ const DUDE = 'seat2', WALT = 'score', DON = bench(-0.55, { to: [0.6, 6.6] });
 const FIRE = [6.6, 10.6, PI / 2 + 0.3];
 const OURS = { walter: [1.6, -0.6, 0], dude: [2.6, -0.9, 0], donny: [0.6, -0.9, 0] };
 const THEIRS = { uli: [1.6, 3.0, PI], kiefer: [2.6, 3.3, PI], franz: [0.6, 3.3, PI] };
-const RING = [-0.5, -4.2];
+const RING = [0.6, 1.8], RINGYAW = 0.8;
 
 function blaze(g) {
   const p = { x: FIRE[0], y: 0, z: FIRE[1], ry: FIRE[2] };
   g.vars.fire = FIRE;
-  g.effect('blaze', 'blaze', p, { i: 5, r: 22 });
-  g.effect('f1', 'bonfire', g.up(p, 0, 1.0, -0.3), { s: 1.8, light: false });
-  g.effect('f2', 'fire', g.up(p, 0, 0.9, 1.5), { s: 1.8, light: false });
-  g.effect('f3', 'fire', g.up(p, 0, 0.95, -1.8), { s: 1.5, light: false });
-  g.effect('glow', 'light', [3.2, 2.6, 6.5], { c: '#ff8a3a', i: 2.2, r: 16, kind: 'fire' });
-  g.effect('moon', 'light', [-1, 5, -6], { c: '#8aa0ff', i: 0.9, r: 16, kind: 'fill' });
+  // few lights are drawn at once, so one warm and one cool source do the work
+  g.effect('blaze', 'blaze', p, { light: false });
+  g.effect('f1', 'bonfire', g.up(p, 0, 1.0, -0.3), { s: 1.4, light: false });
+  g.effect('f2', 'fire', g.up(p, 0, 0.9, 1.5), { s: 1.4, light: false });
+  g.effect('f3', 'fire', g.up(p, 0, 0.95, -1.8), { s: 1.2, light: false });
+  g.effect('glow', 'light', [3.6, 2.4, 6.2], { c: '#ff8a3a', i: 3.2, r: 18, kind: 'fire' });
+  g.effect('moon', 'light', [0.5, 3.6, -3.5], { c: '#c8b8c8', i: 1.3, r: 14, kind: 'fill' });
   key(g, 0.3, '#ffc8a0');
   return bed(g, 'fire', 0.35);
 }
@@ -163,7 +163,7 @@ export default {
           dude: o1('me', 2.6), 'dude!': o1('me', 2.6, 0.65), walter: o1('walter', 1.6), 'walter!': o1('walter', 1.6, 0.65), donny: o1('donny', 0.6),
           uli: t1('uli', 1.6), 'uli!': t1('uli', 1.6, 0.65), kiefer: t1('kiefer', 2.6), 'kiefer!': t1('kiefer', 2.6, 0.65), franz: t1('franz', 0.6), 'franz!': t1('franz', 0.6, 0.65),
         }, { noOpen: true, every: 99 });
-        const hush = shot(['walter', 'donny'], { eye: [1.3, 1.62, 1.6], size: 1.0 });
+        const hush = shot(['walter', 'donny'], { eye: [1.3, 1.62, 1.6], size: 1.0, drop: 0.12 });
         const huddle = () => { const c = [1.6, 4.0]; uli.walk(at(1.6, 4.5, ...c), { speed: 1.4, face: c }); kie.walk(at(2.1, 3.8, ...c), { speed: 1.4, face: c }); fr.walk(at(1.1, 3.8, ...c), { speed: 1.4, face: c }); for (const a of theirs) a.pose('idle'); };
         const unhuddle = function* () { g.camera(FOES); uli.walk(THEIRS.uli, { speed: 1.6, face: PI, then: 'menace' }); kie.walk(THEIRS.kiefer, { speed: 1.6, face: PI }); yield fr.walk(THEIRS.franz, { speed: 1.6, face: PI }); foes(); };
 
@@ -250,17 +250,19 @@ export default {
 
         // the brawl
         g.mark('brawl');
-        const [rx, rz] = RING;
+        const [rx, rz] = RING, R = { x: rx, y: 0, z: rz, ry: RINGYAW }, inRing = (dx, dz) => { const q = g.rel(R, dx, dz); return [q.x, q.z]; };
+        const w1 = inRing(-3.4, 5.0), w2 = inRing(-4.1, 5.3), k1 = inRing(3.4, 5.4), d1 = inRing(-5.0, 2.6);
         yield dip(g, () => {
-          g.setMusic('brawl'); g.drop('mbag'); g.drop('wbag');
-          me.place([rx + 1.3, rz, -PI / 2], 'idle').hold(null);
-          fr.place([rx - 1.3, rz, PI / 2], 'karate');
-          wal.place(at(3.6, 1.2, 4.3, 1.5), 'grapple').hold(null); uli.place(at(4.3, 1.5, 3.6, 1.2), 'grapple');
-          kie.hold(null).place([5.6, 0.4, -2], 'lie');
-          don.place(at(-4.8, 1.0, rx, rz), 'cower').feel('fear');
-          g.effect('ring', 'light', [rx + 3, 3.5, rz + 3], { c: '#ffa060', i: 2.4, r: 14, kind: 'fire' });
-          g.effect('ring2', 'light', [rx - 2, 3.5, rz - 4], { c: '#b0c0ff', i: 2.0, r: 14, kind: 'fill' });
-          key(g, 0.5, '#ffd8b8', { dist: 3, r: 9, up: 1.5 });
+          g.setMusic('brawl'); g.drop('mbag'); g.drop('wbag'); g.p('box').hide();
+          me.place([...inRing(-1.3, 0), RINGYAW + PI / 2], 'idle').hold(null);
+          fr.place([...inRing(1.3, 0), RINGYAW - PI / 2], 'karate');
+          wal.place(at(...w1, ...w2), 'grapple').hold(null); uli.place(at(...w2, ...w1), 'grapple');
+          kie.hold(null).place([...k1, -2], 'lie');
+          don.place(at(...d1, rx, rz), 'cower').feel('fear');
+          // firelight from behind on one side, a softer bounce from the camera side
+          Object.assign(g.fx.glow, { p: g.up(R, 1.8, 2.6, 3.2), i: 3.4, r: 14 });
+          Object.assign(g.fx.moon, { p: g.up(R, -2.6, 3.0, -3.0), i: 1.5, r: 12 });
+          key(g, 0);
         }, 0.2);
         const scuffle = forever(g, function* () {
           yield 1.2 + g.rand(); wal.act('punch', 0.8); g.sfx('punch', 0.2, 0.9);
@@ -269,7 +271,7 @@ export default {
         });
         let bit = false;
         yield brawl(g, {
-          foe: 'franz', at: RING, arena: 4.4, yaw: 0.35, goal: 'Fend off Franz with your ball bag',
+          foe: 'franz', at: RING, arena: 3.8, yaw: RINGYAW, goal: 'Fend off Franz with your ball bag',
           lines: { start: 'b1', hurt: 'b2', swing: 'b3', dodge: 'b4', ally: 'b5', tired: 'b6' },
           each: (dt, g, S) => {
             // somewhere off to the side, Walter bites an ear
@@ -283,68 +285,72 @@ export default {
         // and then, suddenly, quiet
         g.setMusic(null); roar.v = 0.12; g.setAmb('none');
         me.pose('winded'); fr.pose('doubled');
-        g.camera(shot('me', { a: 1.3, d: 2.6, h: 0.2, size: 1.5 }));
+        me.face(RINGYAW + PI + 0.9, true);
+        g.camera(shot('me', { yaw: RINGYAW + PI + 0.4, d: 2.6, h: 0.0, size: 1.4, push: 0.12, sec: 3 }));
         yield 2.0;
         yield fadeOut(g, 0.5);
       },
     },
     {
       id: 'down', title: 'Casualty', set: 'lot', look: 'night', amb: 'night', gfx: fight,
-      me: ['dude_final', [4.5, -1.5, -1.8], 'winded'],
+      me: ['dude_final', [-1.0, -4.5, -1.6], 'winded'],
       cast: {
-        walter: [at(1.0, -1.0, -3.0, 0.5), 'idle'], donny: [[-3.0, 0.5, 2.4], 'lie', { eyes: true }],
+        walter: [at(-5.5, -2.5, -10.0, -5.5), 'idle'], donny: [[-10.0, -5.5, -PI / 2 + 0.3], 'lie', { eyes: true }],
         uli: [[14, 12, 1.6], 'idle', { hidden: true }], kiefer: [[15, 12.5, 1.6], 'idle', { hidden: true }], franz: [[13, 13, 1.6], 'idle', { hidden: true }],
       },
-      props: { ...CAR, bag: ['bag', [5.2, -1.0, 1.0]], wbag: ['bag', [1.6, -0.2, 2.0]] }, need: ['handset'],
+      props: { ...CAR, bag: ['bag', [-0.2, -3.8, 1.0]], wbag: ['bag', [-5.0, -1.6, 2.0]] }, need: ['handset'],
       *run(g) {
         const me = g.me, wal = g.a('walter'), don = g.a('donny');
         const roar = blaze(g); roar.v = 0.1; g.vars.fireK = 0.6;
-        g.fx.glow.i = 1.0;
-        g.grade.sat = 0.8;
-        g.effect('soft', 'light', [-2.5, 3.2, -1.5], { c: '#c8d0ff', i: 1.1, r: 10, kind: 'fill' });
+        g.fx.glow.i = 2.0; g.fx.glow.p = [4, 2.4, 8];
+        g.grade.sat = 0.85;
+        Object.assign(g.fx.moon, { p: [-10.5, 3.0, -2.5], i: 1.2, r: 11 });
+        g.effect('soft', 'light', [-8.5, 2.4, -8.5], { c: '#ffb0d0', i: 0.8, r: 9, kind: 'fill' });
         key(g, 0.25, '#e0d8e8');
         // the nihilists limp away
         const off = ['uli', 'kiefer', 'franz'].map((id, i) => { const a = g.a(id); a.show().place([8 + i, 6 - i * 0.8, 1.6]); a.gait = i ? 'limp' : 'stagger'; a.walk([22, 14 + i * 0.3], { speed: 1.6 }); return a; });
 
-        const D = g.pos(don);
-        const kneelAt = g.rel(D, 0.75, -0.1, -PI / 2), meAt = g.rel(D, -0.8, 0.1, PI / 2);
-        g.camera(cam([6.5, 1.7, -5], [0, 0.9, 0], 44, { w: 6, dof: 0.2 }));
+        // Donny lies with his head to the east. Walter kneels on the wall side (Donny's right), the Dude beyond his head.
+        const D = g.pos(don), W0 = g.rel(D, -0.42, -0.12, PI / 2);
+        const kneelAt = g.rel(D, -0.7, -0.35, PI / 2), meAt = g.rel(D, -0.45, -1.2, 0.45);
+        g.camera(cam([-6.5, 1.7, -0.5], [-9.5, 1.1, -7], 46, { w: 6, dof: 0.2, push: 0.08, sec: 3 }));
         fadeIn(g, 1.0); yield 1.5;
         g.mark('down');
-        yield talk(g, part(g, 'down', 0, 1), { 0: [() => wal.face(me, true), shot('walter', { a: 0.5, d: 2.2, size: 1.0 })] });
+        yield talk(g, part(g, 'down', 0, 1), { 0: [() => wal.face(-2.6, true), shot('walter', { yaw: -2.3, d: 2.2, h: -0.1, size: 1.0 })] });
 
         // get to him
-        me.pose('idle'); wal.walk(kneelAt, { speed: 2.2, then: 'kneelReach' });
+        me.pose('idle'); wal.walk(kneelAt, { speed: 2.4, then: 'kneelBy' }); wal.v.reach = 1;
         g.camera(null);
-        yield g.go(meAt, 'Get to Donny', { r: 1.6 });
-        const W = shot('walter', { eye: g.up(D, -1.3, 1.0, 1.3), size: 1.0 }), M = shot('me', { eye: g.up(D, 1.2, 0.95, 0.6), size: 0.95 });
-        const over = cam(g.up(D, 0.3, 2.6, 2.4), g.up(D, 0, 0.5, -0.1), 44, { w: 2.8, dof: 0.3 });
+        yield g.go(meAt, 'Get to Donny', { r: 1.8 });
+        const pair = shot(['walter', 'me'], { eye: g.up(D, 1.4, 1.05, -0.5), size: 0.85, drop: 0.1, w: 1.2, solo: 'walter' });
+        const W = shot('walter', { eye: g.up(D, 1.6, 1.0, 0.2), size: 0.7 }), M = shot('me', { eye: g.up(D, 0.8, 1.0, 0.3), size: 0.7 });
+        const over = cam(g.up(D, 0.9, 1.9, 1.3), g.up(D, -0.1, 0.3, -0.6), 46, { w: 2.4, dof: 0.3 });
         yield talk(g, part(g, 'down', 1, 4), {
-          run: () => { for (const a of off) a.hide(); seat(wal, kneelAt, 'kneelReach'); seat(me, meAt, 'kneel'); me.feel('fear'); },
+          run: () => { for (const a of off) a.hide(); seat(wal, kneelAt, 'kneelBy'); seat(me, meAt, 'kneelBy'); me.feel('fear'); },
           0: [over, look('me', 'donny')],
           1: [W, look('walter', 'donny')],
-          2: [() => { wal.look('me'); me.look('walter'); }, W, after(-0.7, M)],
+          2: [() => { wal.v.up = 1; wal.v.reach = 0; me.v.up = 1; wal.look('me'); me.look('walter'); }, pair, after(-0.75, M)],
         });
 
         g.mark('call');
-        rise(me, g.rel(D, -1.3, 0.6, 0)); me.face('phone', true); me.look(null);
+        me.v = {}; rise(me, g.rel(D, 0.3, -2.0, 0)); me.face('phone', true); me.look(null);
+        wal.v.up = 0; wal.v.reach = 1; wal.look('donny');
         g.setMusic('sorrow');
         yield g.go('phone', 'Call an ambulance from the payphone', { r: 2.2 });
-        me.place('phone', 'idle'); me.hold('handset').pose('phone'); g.sfx('click', 0.5);
-        g.camera(shot('me', { eye: g.up('phone', 1.3, 1.6, -0.6), size: 1.0 }));
+        me.place('phone@0.1,-0.3,-1.2', 'idle'); me.hold('handset').pose('phone'); g.sfx('click', 0.5);
+        g.camera(shot('me', { a: -0.5, d: 2.0, size: 1.0 }));
         yield g.press('Dial for help', { verb: 'Dial', sfx: 'dial' });
         yield 1.2;
 
         // Walter stays with him
-        const hold = g.rel(D, 0.1, -1.0, -0.1);
         yield dip(g, () => {
-          seat(don, D, 'lieHeld'); don.shut(); seat(wal, hold, 'kneelCradle'); wal.look('donny').feel('grief');
-          me.hide(); g.camera(cam(g.up(D, 1.5, 1.1, 1.0), g.up(D, 0, 0.6, -0.6), 40, { w: 1.8, push: 0.1, sec: 8, dof: 0.5 }));
+          seat(don, D, 'lieHeld'); don.shut(); wal.v = {}; seat(wal, W0, 'kneelCradle'); g.vars.cradle = ['walter', 'donny']; wal.look('donny').feel('grief');
+          me.hide(); g.camera(cam(g.up(W0, -0.6, 1.2, 2.2), g.up(W0, -0.05, 0.5, 0.3), 38, { w: 1.9, push: 0.1, sec: 8, dof: 0.5 }));
         }, 0.5);
-        yield talk(g, part(g, 'down', 4), { go: () => {}, 0: after(-0.5, cam(g.up(D, 1.2, 0.9, 0.3), g.up(D, 0, 0.55, -0.55), 36, { w: 1.2, dof: 0.6 })) });
-        // rise away over the lot
-        g.camera(cam([-1.5, 3.0, 5], [-3, 0.8, 0], 46, { to: [0.5, 6, 11], at2: [-2.5, 1.2, -3], sec: 8, dof: 0 }));
-        g.loop('siren', 0.08); yield 4.5;
+        yield talk(g, part(g, 'down', 4), { go: () => {}, 0: after(-0.5, cam(g.up(W0, -0.4, 1.05, 1.5), g.up(W0, 0.15, 0.6, 0.25), 36, { w: 1.2, dof: 0.6 })) });
+        // rise away over the lot, the starbursts beyond
+        g.camera(cam([-9.5, 3.0, -1.5], [-10, 0.6, -6], 46, { to: [-8, 7.5, 7], at2: [-11, 2.0, -10], sec: 8, dof: 0 }));
+        g.loop('siren', 0.08); yield 5;
         yield fadeOut(g, 2.5);
       },
     },

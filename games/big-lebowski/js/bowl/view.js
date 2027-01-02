@@ -220,10 +220,12 @@ export default function (S, g) {
       // dressing that stands unless a scene clears it with the tag `no<name>`
       if (A?.shown) for (const t of A.shown) { const on = !g.tags.has('no' + t); if (on) g.tags.add(t); else g.tags.delete(t); for (const o of S.v.set?.tagged?.[t] || []) o.visible = on; }
       const L = g.state.lanes || {};
+      g.state.touchUI = document.body.classList.contains('touch');
       if (!pins) { if (Object.keys(L).length && !this.loading) { this.loading = true; setup(); } return; }
       for (const k of live.keys()) if (L[k] !== live.get(k).st) close(k);
       nHi = nLo = 0; shadow?.begin();
       let guided = null; const cam = S.v.cam.position;
+      if (A) deckU.uDeck.value.x = g.vars.deckLight ?? 2.2;
       if (laneMat) { laneMat.userData.u.uFoul.value.set(99, 0); laneMat.userData.u.uDark.value.set(g.tags.has('closed') ? -5 : 99, -2); }
       if (A) {
         for (let i = A.first; i <= A.last; i++) {
@@ -250,7 +252,8 @@ export default function (S, g) {
             v.ball.quaternion.setFromEuler(_e.set(0.3, st.O.ry + Math.PI, 0, 'YXZ'));
             if (A && st.lane !== null) for (const R of returns.values()) if (R.lane === st.lane) R.m.visible = false;
           } else {
-            if (v.held) { v.held = false; v.blend = 0; v.used = true; }
+            // a staged roll that starts partway down the lane skips the blend out of the hand
+            if (v.held) { v.held = false; v.blend = v.from.distanceTo(_p) > 2.5 * K ? 1 : 0; v.used = true; }
             v.blend = Math.min(1, v.blend + dt * 9);
             if (v.blend < 1) _p.lerpVectors(v.from, _p, v.blend * v.blend * (3 - 2 * v.blend));
             toQuat(v.ball.quaternion, b.q).premultiply(v.grp.quaternion);

@@ -1,7 +1,6 @@
 // 13. Sometimes the Bear
 import lines from './script/stranger.js';
-import { PI, at, cam, shot, cover, talk, part, choose, act, pose, look, feel, sfx, sip, after, wait,
-  crowd, liven, gasp, fadeIn, fadeOut, dip, seat, rise, roam, onBar, key, every, grade } from './lib.js';
+import { crowd, PI, at, cam, shot, cover, talk, part, choose, act, look, feel, sfx, sip, after, liven, gasp, fadeIn, fadeOut, dip, seat, rise, roam, onBar, key, every, grade } from './lib.js';
 import { swirl, breathe, holdFor } from './games.js';
 import * as art from './art.js';
 
@@ -14,7 +13,7 @@ const GLOOM = { r: 0.85, g: 0.92, b: 1.15, k: 0.8 }, WARM = { r: 1.35, g: 0.92, 
 
 // A camera behind the bar, looking at the stool at x. `off` moves the eye sideways.
 const across = (who, x, off = 0, size = 0.85, o = {}) => shot(who, { eye: [x + off, 1.55, 14.9], size, ...o });
-const row = (x, w = 2.6, o = {}) => cam([x, 1.62, 15.9], [x, 1.42, 13], 30, { w, dof: 0.35, ...o });
+const row = (x, w = 2.6, o = {}) => cam([x, 1.55, 15.9], [x, o.y || 1.45, 13], 24, { w, dof: 0.4, ...o });
 
 export default {
   lines,
@@ -118,7 +117,7 @@ export default {
         const me = g.me, gary = g.a('gary'), st = g.a('stranger');
         liven(g, { vol: 0.06 });
         g.vars.room = { ...GLOOM }; g.grade.sat = 0.85;
-        const alone = row(DX + 0.3, 1.9), D1 = across('me', DX, 0.2, 0.8), G1 = shot('gary', { eye: [DX + 0.7, 1.6, 12.7], size: 0.95 });
+        const alone = row(DX + 0.3, 1.7, { y: 1.42 }), D1 = across('me', DX, 0.2, 0.8), G1 = shot('gary', { eye: [DX + 0.7, 1.6, 12.7], size: 0.95 });
         const down = [DX, 1.1, 13.7, 0];
         g.camera(alone); fadeIn(g, 0.8); yield 1.2;
 
@@ -157,17 +156,18 @@ export default {
         glow(true); g.setMusic('western'); g.vars.hush = true;
 
         // two-hander coverage, from either end of the bar
-        const two = row((DX + NX) / 2, 1.75, { tall: across('stranger', NX, -0.3, 0.9) });
+        const two = row((DX + NX) / 2, 1.6, { y: 1.47, tall: across('stranger', NX, -0.3, 0.9) });
+        const DE = [NX + 0.7, 1.5, 14.1], SE = [DX - 0.7, 1.5, 14.1];
         const C = cover({
           wide: two,
-          dude: shot('me', { eye: [NX + 0.5, 1.52, 14.3], size: 0.75, drop: 0.12 }), 'dude!': shot('me', { eye: [NX + 0.4, 1.52, 14.2], size: 0.55, drop: 0.08 }),
-          stranger: shot('stranger', { eye: [DX - 0.5, 1.5, 14.3], size: 0.85, drop: 0.1 }), 'stranger!': shot('stranger', { eye: [DX - 0.4, 1.5, 14.2], size: 0.62, drop: 0.06 }),
+          dude: shot('me', { eye: DE, size: 0.62, drop: 0.08, side: 0.08, dof: 0.8 }), 'dude!': shot('me', { eye: DE, size: 0.48, drop: 0.05, side: 0.05, dof: 0.8 }),
+          stranger: shot('stranger', { eye: SE, size: 0.72, drop: 0.06, side: -0.08, dof: 0.8 }), 'stranger!': shot('stranger', { eye: SE, size: 0.58, drop: 0.03, side: -0.05, dof: 0.8 }),
         }, { every: 3 });
         yield talk(g, 'order', {
           0: [g.cam, look('me', down)],
           1: [() => gary.place([NX + 0.6, 14.6, PI], 'idle'), shot('gary', { eye: [NX - 0.6, 1.6, 12.6], size: 0.9 })],
           2: [() => gary.place([-9.4, 15.5, 0], 'search'), two],
-          notice: () => { st.v.turn = -0.7; st.pose('sitTurned').look('me'); },
+          notice: () => { st.v.turn = -0.8; st.pose('sitTurned').look('me'); },
           3: C.stranger,
           4: [() => { me.v.turn = 0.5; me.pose('sitTurned').look('stranger'); g.drop('glass'); me.hold('drink'); }, C.dude],
         });
@@ -176,7 +176,7 @@ export default {
         g.camera(C.stranger);
         yield breathe(g, {
           say: part(g, 'bear', 0, 1), goal: 'Settle down and hear him out', good: 'Settled',
-          plan: { 0: shot('stranger', { eye: [DX - 0.5, 1.5, 14.3], size: 0.85, drop: 0.1, push: 0.15, sec: 8 }) },
+          plan: { 0: shot('stranger', { eye: SE, size: 0.8, drop: 0.12, side: -0.06, dof: 0.8, push: 0.15, sec: 8 }) },
           onBreath: (g, v) => { g.grade.exp = 1.05 + v * 0.06; },
         });
         yield talk(g, part(g, 'bear', 1), {
@@ -220,9 +220,10 @@ export default {
         g.p('phone').data.off = true; me.hold('handset').pose('sitStoolPhone'); g.sfx('click', 0.6);
         yield talk(g, part(g, 'call', 1), {
           0: D1,
-          1: across('me', DX, 0.3, 0.65),
-          2: [across('me', DX, 0.3, 0.65), after(-0.97, sfx('hangup', 0.6))],
-          3: shot('me', { eye: [DX + 0.1, 1.55, 14.9], size: 0.6, push: 0.15, sec: 3 }),
+          1: across('me', DX, 0.3, 0.7),
+          2: [across('me', DX, 0.3, 0.7), act('me', 'shrug')],
+          3: [across('me', DX, 0.3, 0.62), after(-0.97, sfx('hangup', 0.6))],
+          4: shot('me', { eye: [DX + 0.1, 1.55, 14.9], size: 0.6, push: 0.15, sec: 3 }),
         });
         yield 0.8; yield fadeOut(g, 1);
       },

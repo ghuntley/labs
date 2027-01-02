@@ -8,6 +8,7 @@ const B = K.brawl;
 export class Brawl {
   // o: { cx, cz, me: {x, z}, foe: {x, z}, rand, ease, hp }
   constructor(o = {}) {
+    this.axis = o.axis; // preferred bearing of the fight, so it stays side-on to the camera
     this.cx = o.cx || 0; this.cz = o.cz || 0; this.R = o.arena || B.arenaM;
     this.rand = o.rand || Math.random; this.ease = o.ease || 1; this.assist = !!o.assist;
     this.me = { x: o.me?.x ?? this.cx - 1.2, z: o.me?.z ?? this.cz, vx: 0, vz: 0, ry: 0, dodge: 0, safe: 0, dcool: 0, dx: 0, dz: 0, stun: 0, mercy: 0, counter: 0, sinceDodge: 9 };
@@ -143,7 +144,7 @@ export class Brawl {
   strike() {
     const s = this.sw, b = this.bag, f = this.foe, m = this.me;
     s.hit = true; s.drive = false;
-    const heavy = b.speed > B.heavySpeedMps || s.chain >= 2, a = this.bearing(), at = { x: b.x, y: b.y, z: b.z, speed: b.speed };
+    const heavy = b.speed > B.heavySpeedMps || s.chain >= 2 || (m.counter > 0 && f.open === B.openHits), a = this.bearing(), at = { x: b.x, y: b.y, z: b.z, speed: b.speed };
     const bounce = k => { b.vx = m.vx + (b.vx - m.vx) * k; b.vz = m.vz + (b.vz - m.vz) * k; b.vy *= 0.3; };
     let broke = false;
     if (!this.open) {
@@ -190,8 +191,16 @@ export class Brawl {
       case 'circle': {
         f.wait -= h;
         const want = f.wait <= 0 ? (f.n > 0 && f.n % 4 === 3 ? 3.2 : B.kickReachM * 0.8) : B.foeKeepM;
-        const push = clamp((d - want) * 3, -B.foeMps, B.foeMps), c = f.wait > 0 ? B.foeCircleMps * f.dir : 0;
-        go(ux * push + uz * c, uz * push - ux * c);
+        const push = clamp((d - want) * 3, -B.foeMps, B.foeMps);
+        if (this.axis !== undefined) {
+          // circle back toward the axis when the pair drifts end-on
+          let off = wrap(this.bearing() - this.axis); if (Math.abs(off) > Math.PI / 2) off = wrap(off + Math.PI);
+          if (Math.abs(off) > B.axisSlackRad) f.dir = off > 0 ? 1 : -1;
+        }
+        const c = f.wait > 0 ? B.foeCircleMps * f.dir : 0;
+        // drift back toward the middle of the ring
+        const hx = (this.cx - f.x) * B.homePull, hz = (this.cz - f.z) * B.homePull;
+        go(ux * push + uz * c + hx, uz * push - ux * c + hz);
         f.ry = dampAngle(f.ry, to, 10, h);
         if (f.wait <= 0 && (d < B.kickReachM * 0.95 || (f.n > 0 && (f.n % 4 === 3 ? d > B.flyFromM || f.t > 3 : f.wait < -1.5 && d > B.flyFromM)))) this.attack();
         break;
@@ -287,9 +296,13 @@ export function brawl(g, o) {
 
   const view = live((dt, g, St) => {
     const A = St?.v?.cam?.aspect || g.aspect || 16 / 9;
-    const cx = (S.me.x + S.foe.x) / 2, cz = (S.me.z + S.foe.z) / 2, d = (B.camDistM + Math.max(0, S.dist - 2) * 0.5) * (A < 1 ? 1.25 : 1);
+    const cx = (S.me.x + S.foe.x) / 2, cz = (S.me.z + S.foe.z) / 2, d = (B.camDistM + Math.max(0, S.dist - 2) * 0.5) * (A < 1 ? 1.2 : 1);
     const pos = [cx - Math.sin(yaw) * d, B.camHeightM, cz - Math.cos(yaw) * d], at = [cx, B.camAimM, cz];
-    return { pos, at, fov: Math.max(B.camFovDeg, fitFov(2.8, Math.max(A < 1 ? 3.6 : 3.4, S.dist + 2.4), d, A)), dof: 0, k: 6 };
+    // only the part of the gap that lies across the frame needs room
+    const across = Math.abs(Math.sin(S.bearing() - yaw)) * S.dist, deep = Math.abs(Math.cos(S.bearing() - yaw)) * S.dist / 2;
+    // keep headroom over the nearer fighter, flying kicks included
+    const tallFov = fitFov(A < 1 ? B.camTallFrameM : B.camFrameM, 0, Math.max(2, d - deep), A);
+    return { pos, at, fov: Math.max(B.camFovDeg, tallFov, fitFov(0, Math.max(A < 1 ? 2.6 : 3.4, across + (A < 1 ? 1.6 : 2.0)), d, A)), dof: 0, k: 6 };
   });
 
   const show = () => {
@@ -307,7 +320,7 @@ export function brawl(g, o) {
     const fs = Math.hypot(f.vx, f.vz); foe.b.speed = 0; foe.v.high = f.kind === 'high';
     if (f.st === 'warn') { foe.anim = 'chamber'; foe.v.u = clamp(f.t / f.warn * 1.6, 0, 1); if (f.kind === 'fly') foe.v.high = true; }
     else if (f.st === 'strike') { foe.anim = f.kind === 'fly' ? 'flyKick' : 'kickOut'; foe.v.u = f.t / (f.kind === 'fly' ? B.flySec : B.kickSec); }
-    else if (f.st === 'recover') foe.anim = f.kind === 'fly' ? 'winded' : 'karate';
+    else if (f.st === 'recover') foe.anim = f.kind === 'fly' || (f.open > 0 && f.t > 0.15) ? 'winded' : 'karate';
     else if (f.st === 'reel') foe.anim = f.heavy ? 'reel' : 'doubled';
     else if (f.st === 'down') foe.anim = 'doubled';
     else { foe.anim = 'karate'; foe.b.speed = fs > 0.5 ? fs : 0; }
@@ -354,7 +367,7 @@ export function brawl(g, o) {
     help: help('WASD move · Space swing (keep swinging to build speed) · Q dodge', 'Stick to move · Swing the bag · Dodge the kicks', 'Stick move · A swing · B dodge'),
     start(g, G_) {
       G = G_;
-      S = G.S = new Brawl({ cx: o.at[0], cz: o.at[1], arena: o.arena, me: { x: me.x, z: me.z }, foe: { x: foe.x, z: foe.z }, rand: g.rand, ease: g.ease, assist: g.assist, hp: o.hp });
+      S = G.S = new Brawl({ cx: o.at[0], cz: o.at[1], arena: o.arena, me: { x: me.x, z: me.z }, foe: { x: foe.x, z: foe.z }, rand: g.rand, ease: g.ease, axis: (o.yaw ?? 0) + ((g.aspect || 16 / 9) < 1 ? 0.7 : Math.PI / 2), assist: g.assist, hp: o.hp });
       S.bound(S.me); S.bound(S.foe);
       for (const a of [me, foe]) { a.stop(); a.once = null; a.faceTo = undefined; a.hold(null); a.look(null); }
       g.state.brawl = S; show();
@@ -367,7 +380,8 @@ export function brawl(g, o) {
       const b = S.bearing(), home = o.yaw ?? 0;
       if (!flank || Math.abs(wrap(b + flank - yaw)) > 2) flank = Math.abs(wrap(b + Math.PI / 2 - yaw)) < Math.PI / 2 ? Math.PI / 2 : -Math.PI / 2;
       // a little over the Dude's shoulder
-      const want = home + clamp(wrap(b + flank * 0.8 - home), -B.camSwingRad, B.camSwingRad);
+      const tall = (g.aspect || 16 / 9) < 1;
+      const want = home + clamp(wrap(b + flank * (tall ? 0.45 : 0.8) - home), -B.camSwingRad, B.camSwingRad);
       yaw = dampAngle(yaw, want, B.camTurnPerSec, dt);
       show(); o.each?.(dt, g, S);
       if (S.t > 30) bark('tired');

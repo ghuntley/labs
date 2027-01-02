@@ -10,7 +10,7 @@ import * as games from '../../../games/big-lebowski/js/acts/lanes/games.js';
 import * as art from '../../../games/big-lebowski/js/acts/lanes/art.js';
 import { Brawl, brawl } from '../../../games/big-lebowski/js/acts/lanes/brawl.js';
 import { K } from '../../../games/big-lebowski/js/acts/lanes/tuning.js';
-import { talk, part, bench, decide } from '../../../games/big-lebowski/js/acts/lanes/lib.js';
+import { talk, part, bench, decide, onBone, travelled } from '../../../games/big-lebowski/js/acts/lanes/lib.js';
 
 const B = K.brawl;
 const L = { in: 1, h: 5, b: [-30, -30, 30, 30], c: [], f: [], a: { start: [0, 0, 0, 0], side: [2, 0, 0, 0] } };
@@ -100,6 +100,11 @@ test('decide remembers its answer across a resume', () => {
 test('bench seats sit on the horseshoe', () => {
   const [x, z] = bench(0); assert.ok(Math.abs(x - 0.85) < 1e-6 && Math.abs(z - 8.82) < 0.01);
 });
+test('insert cameras work without a figure', () => {
+  const g = scene(function* () { yield 5; });
+  for (const bone of ['head', 'hands', 'handR']) { const v = onBone('walter', bone, [0.5, 0, 1], 0.6)(1 / 60, g, null); assert.ok([...v.pos, ...v.at, v.fov].every(Number.isFinite)); }
+  assert.equal(travelled(0), 0); assert.ok(travelled(1) > 1 && travelled(1) < 2); assert.equal(travelled(9), 2.6);
+});
 test('every document paints', () => {
   for (const k in art) for (const v of [0, 0.5, 1]) art[k](ctx(), 480, 320, v, { moved: true, day: 'SAT' });
 });
@@ -149,6 +154,11 @@ test('brawl: skilled play beats mashing, and nobody gets stuck', () => {
 test('brawl: the same at any frame rate', () => {
   const run = dt => { const S = new Brawl({ rand: rng() }); for (let i = 0; i < Math.round(6 / dt); i++) S.update(dt, { mx: 0.5 }); return S.t; };
   assert.ok(Math.abs(run(1 / 30) - run(1 / 60)) < 0.05);
+});
+test('brawl: the fight drifts back side-on to the camera', () => {
+  const S = new Brawl({ rand: rng(), axis: 0, me: { x: -1, z: 0 }, foe: { x: 1, z: 0 } }); S.foe.wait = 99;
+  for (let i = 0; i < 600; i++) S.update(1 / 60, {});
+  assert.ok(Math.abs(Math.sin(S.bearing())) < 0.75, `bearing ${S.bearing()}`);
 });
 test('brawl runs inside a scene', () => {
   const { res, g } = play(g => brawl(g, { foe: 'franz', at: [0, 0], lines: { start: 'b' } }));

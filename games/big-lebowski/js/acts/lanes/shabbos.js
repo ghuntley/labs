@@ -1,14 +1,13 @@
 // 9. Day of Rest
 import lines from './script/shabbos.js';
-import { PI, K, at, bench, cam, named, shot, track, cover, talk, part, choose, act, pose, look, sfx, after, wait,
-  crowd, liven, gasp, fadeIn, fadeOut, dip, seat, rise, roam, watch, onTable, key, every } from './lib.js';
+import { crowd, PI, K, at, bench, cam, named, shot, track, cover, talk, part, choose, act, pose, look, sfx, after, wait, liven, gasp, fadeIn, fadeOut, dip, seat, rise, roam, watch, onTable, key, every } from './lib.js';
 import { smother, along, stroll, poker, panel } from './games.js';
 import * as art from './art.js';
 
 const gfx = () => import('./gfx/common.js');
 
 // Walter in front, the Dude behind his shoulder.
-const WALT = bench(-0.08, { to: [0.5, 6.0] }), DUDE = bench(-0.34, { to: [0.6, 6.4] });
+const WALT = [1.4, 7.3, -2.75], DUDE = bench(-0.2, { to: [1.8, 6.0] });
 
 // The phone that will not stop. Returns { on, vol, stop }.
 function ringer(g, vol = K.ringVolume) {
@@ -26,7 +25,7 @@ export default {
   lines,
   scenes: [
     {
-      id: 'phone', title: 'The phone keeps ringing', set: 'alley', look: 'night', amb: 'alley', gfx, tags: ['nochairs', 'noprojector'],
+      id: 'phone', title: 'The phone keeps ringing', set: 'alley', look: 'night', amb: 'alley', gfx, tags: ['noprojector'],
       me: ['dude', DUDE, 'sitLap', { mood: 'anxious' }],
       cast: {
         walter: ['lane0', 'idle'], donny: [[-2.55, 10, PI], 'idle', { hidden: true }],
@@ -34,7 +33,7 @@ export default {
       },
       props: {
         brick: ['@brick', [0.1, 0.7, 8.3, 0], { data: { hold: 'me' } }],
-        beer: ['beer', onTable(-0.2, 0.15)], glass: ['drink', onTable(0.25, 0.2)],
+        beer: ['beer', onTable(0.3, 0.15)], glass: ['drink', onTable(-0.25, 0.2)],
         easel: ['@easel', [-3.9, 5.3, 1.9], { data: { art: 'schedule' } }],
       },
       need: ['cellphone'],
@@ -43,16 +42,16 @@ export default {
         liven(g, { vol: 0.1 });
         const R = ringer(g); R.on = false;
         const C = cover({
-          wide: shot(['walter', 'me'], { eye: [1.0, 1.3, 6.6], size: 1.25, drop: 0.25 }),
-          walter: shot('walter', { eye: [1.0, 1.28, 7.2], size: 1.0, side: 0.14, clear: false }), 'walter!': shot('walter', { eye: [0.9, 1.26, 7.3], size: 0.62 }),
-          dude: shot('me', { eye: [-0.1, 1.26, 7.0], size: 0.9 }), 'dude!': shot('me', { eye: [-0.05, 1.24, 7.1], size: 0.62 }),
-          donny: shot('donny', { eye: [0.5, 1.3, 8.0], size: 1.0 }), 'donny!': shot('donny', { eye: [0.5, 1.35, 7.8], size: 0.65 }),
+          wide: shot(['walter', 'me'], { eye: [2.1, 1.42, 5.5], size: 1.05, drop: 0.14, w: 1.5, solo: 'walter' }),
+          walter: shot('walter', { eye: [2.05, 1.4, 5.7], size: 0.95, side: 0.24, drop: 0.12, clear: false }), 'walter!': shot('walter', { eye: [1.4, 1.3, 5.6], size: 0.62 }),
+          dude: shot('me', { eye: [0.8, 1.35, 7.1], size: 0.9 }), 'dude!': shot('me', { eye: [0.8, 1.32, 7.2], size: 0.62 }),
+          donny: shot('donny', { eye: [1.2, 1.3, 7.6], size: 1.0 }), 'donny!': shot('donny', { eye: [1.1, 1.35, 7.4], size: 0.65 }),
         });
         const lap = cam(g.up(me, 0.25, 1.05, 0.75), g.up(me, 0, 0.72, 0.3), 36, { dof: 0.7, w: 0.5 });
 
         g.camera(lap); fadeIn(g, 0.6);
         R.ring(0.7); yield 1.6;
-        g.camera(shot('me', { eye: [0.2, 1.3, 7.0], size: 1.3, drop: 0.4 }));
+        g.camera(shot('me', { eye: [0.9, 1.35, 7.1], size: 1.3, drop: 0.4 }));
         g.mark('ring');
         yield smother(g, {
           say: 'ring', goal: 'Ignore the call. Muffle the phone.',
@@ -69,7 +68,7 @@ export default {
         g.mark('tree');
         yield talk(g, 'tree', {
           cover: C,
-          0: [() => { wal.walk([[0.0, 5.8], [0.5, 7.6]], { speed: 0.9 }); }, shot('walter', { eye: [1.4, 1.4, 8.2], size: 1.7, drop: 0.45, follow: true }), look('me', 'walter')],
+          0: [() => { wal.walk([[0.6, 5.6], [1.6, 6.6]], { speed: 0.9 }); }, shot('walter', { eye: [1.8, 1.4, 8.0], size: 1.7, drop: 0.45, follow: true }), look('me', 'walter')],
           1: [C.dude, pose('me', 'sitForward'), act('me', 'shrug'), () => { brick.hide(); me.hold('cellphone'); }],
           2: [() => { wal.gait = 'walk'; seat(wal, WALT, 'sitForward'); g.sfx('groan', 0.3); }, C.walter, look('walter', 'none')],
           3: [C['dude!'], pose('me', 'sitAngry')],
@@ -79,7 +78,7 @@ export default {
         });
 
         g.mark('posted');
-        const DON = at(-0.5, 5.7, 0.3, 7.5);
+        const DON = at(0.3, 5.5, 1.3, 7.6);
         yield talk(g, part(g, 'posted', 0, 4), {
           cover: C,
           donny: function* () {
@@ -87,7 +86,7 @@ export default {
             don.walk([[-2.4, 5.5], DON], { speed: 2.8, face: DON[2] });
             g.camera(cam([2.2, 1.6, 5.0], [-1.5, 1.2, 6.0], 44, { w: 3 })); yield 1.2;
           },
-          0: [shot('donny', { eye: [0.6, 1.4, 7.2], size: 1.2, follow: true }), look(['walter', 'me'], 'donny')],
+          0: [shot('donny', { eye: [1.3, 1.4, 7.2], size: 1.2, follow: true }), look(['walter', 'me'], 'donny')],
           1: [() => { don.arrive(); don.gait = 'walk'; don.face(DON[2], true); }, C.walter, after(-0.5, C['walter!'])],
           2: [C.donny, after(-0.5, cam(g.up('easel', 0, 1.4, 2.0), g.up('easel', 0, 1.3, 0), 34, { w: 1.3, push: 0.1, sec: 2 }))],
           3: [C['walter!'], pose('walter', 'sitAngry'), sfx('dun', 0.4)],
@@ -103,10 +102,10 @@ export default {
           cover: C,
           0: [C.donny, act('donny', 'shrug')],
           1: [C.walter, look('walter', 'donny')],
-          2: [shot('walter', { eye: [1.0, 1.25, 7.2], size: 1.0, push: 0.3, sec: 8, clear: false }), pose('walter', 'sitForward'), after(-0.6, pose('walter', 'sitAngry')), after(-0.8, C['walter!'])],
+          2: [shot('walter', { eye: [2.05, 1.38, 5.7], size: 0.95, side: 0.22, drop: 0.12, push: 0.2, sec: 8, clear: false }), pose('walter', 'sitForward'), after(-0.6, pose('walter', 'sitAngry')), after(-0.8, C['walter!'])],
         });
         R.on = false; R.ring(0.5);
-        yield talk(g, 'enough', { 0: [() => { rise(me, at(0.1, 7.6, 0.8, 8.6), 'angry'); me.hold('cellphone'); }, shot('me', { eye: [1.3, 1.3, 8.3], size: 1.2 }), sfx('thud', 0.4), look(['walter', 'donny'], 'me')] });
+        yield talk(g, 'enough', { 0: [() => { rise(me, at(0.4, 8.0, 1.6, 7.0), 'angry'); me.hold('cellphone'); }, shot('me', { eye: [1.9, 1.5, 6.6], size: 1.2 }), sfx('thud', 0.4), look(['walter', 'donny'], 'me')] });
 
         // out along the concourse
         g.mark('walk');
@@ -163,7 +162,7 @@ export default {
         // the three of them in a row, the lit doorway behind
         const row = (z = 1.6) => { me.place([4, z, 0], 'idle'); wal.place([5.05, z - 0.1, 0], 'idle'); don.place([2.95, z - 0.2, 0], 'idle'); for (const a of [me, wal, don]) a.fixed = true; };
         row();
-        const three = cam([4, 1.45, 6.4], [4, 1.25, 1.5], 30, { w: 3.3, dof: 0.3, tall: shot('me', { eye: [4.3, 1.6, 5], size: 1.2 }) });
+        const three = cam([4, 1.45, 6.4], [4, 1.3, 1.5], 28, { w: 3.1, dof: 0.3, tall: shot('me', { eye: [4.3, 1.6, 5], size: 1.2 }) });
         const C = cover({
           wide: three,
           dude: shot('me', { eye: [4.5, 1.6, 4.2], size: 0.95 }), 'dude!': shot('me', { eye: [4.3, 1.6, 4.0], size: 0.65 }),
@@ -240,7 +239,7 @@ export default {
         const C = cover({
           wide: shot(['cop', 'cop2'], { eye: g.up(mid, -0.6, 1.25, 3.0), size: 1.4, drop: 0.3 }),
           dude: shot('me', { eye: g.up(ch, 1.1, 1.15, 2.0), size: 1.0 }), 'dude!': shot('me', { eye: g.up(ch, 0.9, 1.1, 1.9), size: 0.65 }),
-          cop: shot('cop', { eye: g.up(s2, -0.9, 1.25, 2.2), size: 0.95 }), 'cop!': shot('cop', { eye: g.up(s2, -0.7, 1.22, 2.0), size: 0.65 }),
+          cop: shot('cop', { eye: g.up(s2, -0.5, 1.25, 2.2), size: 0.85 }), 'cop!': shot('cop', { eye: g.up(s2, -0.5, 1.22, 2.0), size: 0.65 }),
           cop2: shot('cop2', { eye: g.up(mid, -0.3, 1.25, 2.4), size: 0.95 }), 'cop2!': shot('cop2', { eye: g.up(mid, -0.4, 1.2, 2.2), size: 0.65 }),
         });
         const sprawl = shot('me', { eye: g.up(ch, 1.0, 1.3, 2.5), size: 1.7, drop: 0.4 });
