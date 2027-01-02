@@ -111,46 +111,59 @@ function safe(g, at, pos, minH = 1.4) {
 }
 // Marks a function as a camera so that talk() can tell it from an action.
 export const shot = (f, reset) => Object.assign(f, { isCam: true, reset });
+// Finds a clear place for the camera around a subject. On screen it tests the real geometry.
+function orbit(g, S, at, base, d, h, offs, keep, free) {
+  if (!free && S?.around) {
+    const r = S.around(new S.THREE.Vector3(...at), base + offs[0], d, h, { keep: keep.filter(Boolean), offs: offs.map(o => o - offs[0]) });
+    return { off: [r.p.x - at[0], r.p.y - at[1], r.p.z - at[2]], k: Math.min(1, r.r / d) };
+  }
+  let pos = null, best = -1;
+  for (const off of offs) {
+    const r = base + off, q = [at[0] + Math.sin(r) * d, at[1] + h, at[2] + Math.cos(r) * d];
+    if (free) { pos = q; break; }
+    const s = safe(g, at, q), L = Math.hypot(s[0] - at[0], s[2] - at[2]);
+    if (L > best + 0.05) { best = L; pos = s; }
+    if (L > d * 0.8) break;
+  }
+  return { off: [pos[0] - at[0], pos[1] - at[1], pos[2] - at[2]], k: Math.min(1, Math.hypot(pos[0] - at[0], pos[2] - at[2]) / d) };
+}
+const settle = (at, o, push, u, fov, e) => {
+  const L = Math.hypot(...o.off) || 1, m = Math.max(0.5, 1 - push * u / L);
+  return { pos: [at[0] + o.off[0] * m, at[1] + o.off[1] * m, at[2] + o.off[2] * m], at, fov: clamp(fov * (1 / Math.max(o.k, 0.3)) ** e, 15, 78) };
+};
 // A shot of one person, safe in shared sets. a: angle off their facing (or off the line to `from`).
-export function single(who, { a = 0.45, d = 1.8, h = 0, fov = 36, from, push = 0, sec = 6, dof = 0.6, drop = 0.12, roll = 0, free = false } = {}) {
-  let base = null, t = 0, at0 = null;
+export function single(who, { a = 0.45, d = 1.8, h = 0, fov = 36, from, push = 0.08, sec = 6, dof = 0.6, drop = 0.12, roll = 0, free = false } = {}) {
+  let o = null, t = 0, at0 = null;
   return shot((dt, g, S) => {
     const p = g.who(who), hd = head(g, S, who);
-    if (base === null || !S) { const o = from && g.pos(from); base = o && p ? toward(p.b, o) : p ? p.ry : g.pos(who).ry; at0 = hd; }
-    t += dt; for (let i = 0; i < 3; i++) at0[i] = damp(at0[i], hd[i], 4, dt);
-    const at = [at0[0], at0[1] - drop, at0[2]], dd = d - push * EASE.inOut(clamp(t / sec, 0, 1));
-    let pos = null, best = -1;
-    for (const off of [a, -a, a + 0.5, -a - 0.5, 0, a + 1, -a - 1]) {
-      const r = base + off, q = [at[0] + Math.sin(r) * dd, at[1] + h, at[2] + Math.cos(r) * dd];
-      if (free) { pos = q; break; }
-      const s = safe(g, at, q), L = Math.hypot(s[0] - at[0], s[2] - at[2]);
-      if (L > best + 0.05) { best = L; pos = s; }
-      if (L > dd * 0.8) break;
+    if (!o || !S) {
+      const f = from && g.pos(from); let base = f && p ? toward(p.b, f) : p ? p.ry : g.pos(who).ry;
+      if (f && p && p.seated) base = p.ry + clamp(wrap(base - p.ry), -1.1, 1.1);
+      at0 = hd.slice();
+      o = orbit(g, S, [hd[0], hd[1] - drop, hd[2]], base, d, h, [a, a + 0.3, a - 0.25, -a, a + 0.7, -a - 0.5, 0, a + 1.2], [p], free);
     }
-    const L = Math.hypot(pos[0] - at[0], pos[2] - at[2]);
-    return { pos, at, fov: clamp(fov * Math.max(1, dd / Math.max(L, 0.4)) ** 0.8, 15, 75), dof, roll };
-  }, () => { base = null; t = 0; });
+    t += dt; for (let i = 0; i < 3; i++) at0[i] = damp(at0[i], hd[i], 3, dt);
+    return { ...settle([at0[0], at0[1] - drop, at0[2]], o, push, EASE.inOut(clamp(t / sec, 0, 1)), fov, 0.8), dof, roll };
+  }, () => { o = null; t = 0; });
 }
 // A two-shot from the side of the line between a and b.
-export function pair(a, b, { side = 1, a: off = 0, d = 2.6, h = 0.05, fov = 42, dof = 0.35, drop = 0.2, push = 0, sec = 8, free = false } = {}) {
-  let t = 0, m0 = null, base = null;
+export function pair(a, b, { side = 1, a: off = 0, d = 2.4, h = 0.05, fov = 42, dof = 0.35, drop = 0.2, push = 0.15, sec = 8, free = false } = {}) {
+  let t = 0, m0 = null, o = null;
   return shot((dt, g, S) => {
     const A = head(g, S, a), B = head(g, S, b), m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 - drop, (A[2] + B[2]) / 2];
-    const gap = Math.hypot(B[0] - A[0], B[2] - A[2]);
-    if (!m0 || !S) { m0 = m; base = Math.atan2(B[0] - A[0], B[2] - A[2]) + side * PI / 2 + off; }
-    t += dt; for (let i = 0; i < 3; i++) m0[i] = damp(m0[i], m[i], 3, dt);
-    const dd = d + gap * 0.8 - push * EASE.inOut(clamp(t / sec, 0, 1));
-    let pos = null, best = -1;
-    for (const o of [0, 0.4, -0.4, 0.8, -0.8, PI, PI + 0.5, PI - 0.5]) {
-      const r = base + o, q = [m0[0] + Math.sin(r) * dd, m0[1] + h, m0[2] + Math.cos(r) * dd];
-      if (free) { pos = q; break; }
-      const s = safe(g, m0, q), L = Math.hypot(s[0] - m0[0], s[2] - m0[2]);
-      if (L > best + 0.1) { best = L; pos = s; }
-      if (L > dd * 0.75) break;
+    if (!o || !S) {
+      const gap = Math.hypot(B[0] - A[0], B[2] - A[2]); m0 = m;
+      o = orbit(g, S, m, Math.atan2(B[0] - A[0], B[2] - A[2]) + side * PI / 2 + off, d + gap * 0.8, h, [0, 0.4, -0.4, 0.8, -0.8, PI, PI + 0.5, PI - 0.5], [g.who(a), g.who(b)], free);
     }
-    const L = Math.hypot(pos[0] - m0[0], pos[2] - m0[2]);
-    return { pos, at: m0.slice(), fov: clamp(fov * Math.max(1, dd / Math.max(L, 0.5)) ** 0.7, 20, 78), dof };
-  }, () => { m0 = null; t = 0; });
+    t += dt; for (let i = 0; i < 3; i++) m0[i] = damp(m0[i], m[i], 3, dt);
+    return { ...settle(m0.slice(), o, push, EASE.inOut(clamp(t / sec, 0, 1)), fov, 0.7), dof };
+  }, () => { o = null; t = 0; });
+}
+// A soft key light that rides beside whatever camera is live, so faces read in the dark.
+export function key(g, i = 0.22, c = '#ffd8b0', o = {}) {
+  const L = g.effect('key', 'light', [0, 2, 0], { c, i, r: o.r || 7, kind: 'fill' });
+  g.vars.key = { i, side: o.side ?? 0.8, up: o.up ?? 0.6, dist: o.dist || 2 };
+  return L;
 }
 // A fixed camera given in the frame of an anchor: [left, up, ahead] for the eye and the target.
 export function rel(g, at, eye, look, o = {}) {
@@ -280,3 +293,6 @@ export function react(g, label, o = {}) {
     auto: (g, G) => ({ press: G.t > 0.3 }), skip: { ok: true },
   });
 }
+
+// g.explore that counts every discovery's line as offered, found or not.
+export function roam(g, items, o) { for (const it of items) { if (it.say) g.block(it.say); if (it.line) g.block(it.line); } return g.explore(items, o); }

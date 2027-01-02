@@ -1,5 +1,11 @@
 // Runtime graphics shared by the late chapters.
 import * as THREE from '../../../gfx/three.js';
+import * as CastMoves from '../../../cast/moves.js';
+
+// Our hand props borrow the grips of their nearest shared relatives.
+const GRIPS = CastMoves.GRIPS;
+if (GRIPS) for (const [mine, like] of Object.entries({ late_record: 'record', late_ball: 'ball', late_shopbag: 'bag', late_shopbag2: 'bag', late_reflex: 'mallet', late_card: 'sheet', late_mug: 'coffee', late_togo: 'coffee', late_shoes: 'parcel', late_mirror: 'wallet' }))
+  if (!GRIPS[mine] && GRIPS[like]) GRIPS[mine] = GRIPS[like];
 
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const rnd = (a = 1) => (Math.random() - 0.5) * 2 * a;
@@ -14,7 +20,7 @@ export function bag(S) {
     free() {
       for (const f of undo.reverse()) f();
       for (const o of items) {
-        if (o.isObject3D) { o.traverse(c => { if (c.isInstancedMesh) c.dispose(); if (c.userData.m || c.userData.keep) return; c.geometry?.dispose(); for (const m of [].concat(c.material || [])) { if (m.map?.isCanvasTexture) m.map.dispose(); m.dispose(); } }); o.removeFromParent(); }
+        if (o.isObject3D) { o.traverse(c => { if (c.isInstancedMesh) c.dispose(); if (c.userData.m || c.userData.keep) return; c.geometry?.dispose(); for (const m of [].concat(c.material || [])) { if (m.map?.isCanvasTexture && !m.map.userData.shared) m.map.dispose(); m.dispose(); } }); o.removeFromParent(); }
         else o.dispose?.();
       }
       items.length = undo.length = 0;
@@ -128,3 +134,23 @@ export function puff(S, p, v, o = {}) {
   const a = o.amb ?? Math.max(0.25, fx.amb ?? 0.6), c = (o.c || [0.6, 0.6, 0.6]).map(q => (o.add ? q : q * a));
   pool.spawn({ x: p[0], y: p[1], z: p[2], vx: v[0], vy: v[1], vz: v[2], s: o.s || 0.3, s2: o.s2 ?? 1.5, c, a: o.a ?? 0.4, life: o.life || 2.5, drag: o.drag ?? 1, g: o.g || 0, spin: o.spin ?? rnd(1), fin: o.fin });
 }
+
+// Moves the key light made by lib.key() beside the live camera.
+export function keyLight(S, g) {
+  const K = g.vars.key, L = g.fx.key; if (!K || !L) return;
+  const dx = S.pos.x - S.at.x, dz = S.pos.z - S.at.z, n = Math.hypot(dx, dz) || 1, ux = dx / n, uz = dz / n, d = Math.min(K.dist, Math.max(0.8, n));
+  L.p = [S.at.x + ux * d - uz * K.side, S.at.y + K.up, S.at.z + uz * d + ux * K.side]; L.i = K.i;
+  const o = S.fx.key?.l; if (o) { o.p = L.p; o.i = K.i; }
+  if (S.fill) S.fill.off = true;
+}
+
+// Shifts a figure so that its head sits on a given point, whatever the clip does with the body.
+const _h = V3();
+export function pinHead(S, id, p) {
+  const F = S.figs[id]; if (!F) return;
+  F.f.root.updateMatrixWorld(true); F.f.bonePos('head', _h);
+  F.f.root.position.x += p[0] - _h.x; F.f.root.position.y += p[1] - _h.y; F.f.root.position.z += p[2] - _h.z;
+  F.f.root.updateMatrixWorld(true); F.head.set(p[0], p[1] + 0.08, p[2]);
+}
+// Adds a hand-set pose unless the cast already has one of that name.
+export function addPoses(S, defs) { for (const k in defs) if (!S.kit.POSES[k]) S.kit.POSES[k] = defs[k]; }

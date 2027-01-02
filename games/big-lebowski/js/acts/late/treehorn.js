@@ -1,3 +1,279 @@
-// treehorn (dialogue only; scenes to come)
+// 16. Garden Party
 import lines from './lines/treehorn.js';
-export default { lines, scenes: [{ id: 'open', title: 'treehorn', set: 'diner', *run(g) {} }] };
+import { K } from './tuning.js';
+import { roam, talk, pick, act, pose, sip, single, pair, rel, named, shot, cam, swim, bed, fadeIn, fadeOut, cutaway, hush, clamp, PI, game, help, bar, extra, idle, key, spot } from './lib.js';
+import { pound, steady } from './play.js';
+import * as art from './art.js';
+
+const gfx = () => import('./gfx/treehorn.js');
+
+// Heave the blanket in slow motion.
+function toss(g) {
+  return game(g, {
+    kind: 'toss', mode: 'tap', buttons: { act: 'Heave' }, goal: 'Join in the blanket toss',
+    help: help('Space as the blanket dips to heave again', 'Tap Heave as the blanket dips', 'A as the blanket dips'),
+    start(g, G) { G.i = 0; G.ph = 0.55; G.amp = 0.7; G.live = false; },
+    update(dt, inp, g, G) {
+      G.ph += dt / K.tossSec;
+      const u = G.ph % 1, win = 0.13 * g.window, err = Math.min(u, 1 - u);
+      g.vars.toss = { h: 4 * u * (1 - u) * G.amp, k: u < 0.5 ? 1 - u * 2 : 0 };
+      if (u > 0.5) G.live = true;
+      if (inp.press && G.live) {
+        if (err < win * 1.6) { const q = err < win * 0.6 ? 2 : 1; G.hit(q, q === 2 ? 'Sky high!' : 'Up she goes'); G.amp = q === 2 ? 1.15 : 0.95; }
+        else { G.miss('Out of step'); G.amp = 0.55; }
+        G.i++; G.live = false; G.ph = 0; g.sfx('cloth'); g.sfx('whoosh', 0.5, 0.6); g.sfx('cheer', 0.3, 0.7);
+        if (G.i === 1) { g.say('toss'); g.camera(cam([5.5, 1.4, 1.0], [2, 3.6, 4], 55, { dof: 0 })); }
+        if (G.i === 2) g.camera(cam([-1.5, 1.6, 7.5], [2, 3.2, 4], 50, { dof: 0.3 }));
+      } else if (G.live && u > win * 1.6 && u < 0.5) { G.live = false; G.amp = 0.6; G.i++; G.miss('Late heave'); }
+      const near = err < win * 1.6 && G.live;
+      g.hud.track = { label: near ? 'Heave!' : 'Wait for the dip', pips: [G.i, K.tossCount], draw(c, w, h, C) {
+        bar(c, 0, h * 0.35, w, h * 0.3, C.dim); bar(c, w * (1 - win * 1.6), h * 0.25, w * win * 1.6, h * 0.5, C.avocado); bar(c, 0, h * 0.25, w * win * 1.6, h * 0.5, C.avocado);
+        c.fillStyle = C.cream; c.beginPath(); c.arc(u * w, h * 0.8 - 4 * u * (1 - u) * h * 0.6, h * 0.16, 0, 7); c.fill();
+      } };
+      if (G.i >= K.tossCount && u > 0.6) return G.result();
+    },
+    auto: (g, G) => ({ press: G.live && G.ph % 1 > 0.98 }),
+    end() { g.block('toss'); },
+  });
+}
+
+// The pencil rubbing. Freeze whenever footsteps sound on the stair.
+function rub(g) {
+  return game(g, {
+    kind: 'rub', mode: 'drag', buttons: { act: 'Shade' }, goal: 'Shade in the notepad',
+    help: help('A / D back and forth, or drag. Stop when you hear footsteps', 'Rub back and forth. Stop when you hear footsteps', 'Stick left and right. Stop when you hear footsteps'),
+    cam: 'sneak',
+    start(g, G) { Object.assign(G, { v: 0, side: 0, acc: 0, next: 3, alert: 0, caught: false, n: 0 }); },
+    update(dt, inp, g, G) {
+      let add = 0; const s = Math.sign(Math.abs(inp.x || 0) > 0.4 ? inp.x : 0);
+      if (s && s !== G.side) { G.side = s; add = 1; }
+      if (inp.press) add = 1;
+      G.acc += Math.abs(inp.pdx || 0) + Math.abs(inp.pdy || 0); if (G.acc > 0.12) { G.acc = 0; add = 1; }
+      if (G.alert > 0) {
+        G.alert -= dt;
+        if ((G.step -= dt) <= 0) { G.step = 0.45; g.sfx('step', 0.8, 0.8); }
+        if (add && G.alert < 1.3 && !G.caught) { G.caught = true; G.miss('Shh!'); g.shake(0.15); }
+        if (G.alert <= 0) { if (!G.caught) G.hit(1, 'All clear'); g.me.look(null); g.camera('sneak'); G.next = 3 + g.rand() * 2; }
+      } else {
+        if (add) { G.v = Math.min(1, G.v + add / K.sneakStrokes * g.ease); g.sfx('scrub', 0.5, 1.3); g.vars.rub = (g.vars.rub || 0) + 1; }
+        if ((G.next -= dt) <= 0 && G.n < 2 && G.v < 0.85) { G.n++; G.alert = 2; G.step = 0; G.caught = false; g.sfx('creak', 0.7); g.me.look('stairtop'); g.camera('stair'); }
+      }
+      g.hud.panel = { kind: 'reveal', art: art.doodle, v: G.v };
+      g.hud.track = { label: G.alert > 0 ? 'Footsteps! Freeze' : 'Rub back and forth', draw(c, w, h, C) { bar(c, 0, h * 0.3, w, h * 0.4, G.alert > 0 ? 'rgba(212,88,42,.5)' : C.dim); bar(c, 0, h * 0.3, w * G.v, h * 0.4, G.alert > 0 ? C.rust : C.mustard); } };
+      if (G.v >= 1) { G.hit(G.misses ? 1 : 2, 'There it is'); return G.result(); }
+    },
+    auto: (g, G) => (G.alert > 0 ? {} : { x: Math.floor(G.t * 6) % 2 ? 1 : -1 }),
+    end() { g.me.look(null); },
+  });
+}
+
+export default {
+  lines,
+  scenes: [
+    {
+      id: 'door', title: 'Fortifying the door', set: 'bungalow', look: 'night', inside: 'night', amb: 'room', tags: ['tidy', 'holes', 'brace'], gfx,
+      me: ['dude_cardigan', 'brace', 'kneelHammer', { hold: 'mallet' }],
+      cast: { woo: ['outside', 'idle', { hidden: true }], blond: ['outside', 'idle', { hidden: true }] },
+      need: ['plank', 'late_nail', 'chair'],
+      *run(g) {
+        const me = g.me, woo = g.a('woo'), blond = g.a('blond'), b = g.pos('brace');
+        // how far ahead the door is
+        const fx = Math.sin(b.ry), fz = Math.cos(b.ry);
+        const reach = clamp(g.w.ray(b.x, b.z, fx, fz, 2.5, 1.5), 0.8, 1.6), D = g.x.door || {};
+        g.vars.door = { ...b, reach };
+        if (D.shut) g.tag(D.shut);
+        const plank = g.prop('plank', 'plank', g.rel(b, 0, 0.62));
+        g.effect('fill', 'light', g.up(b, 0.8, 1.8, -0.8), { c: '#ffc890', i: 0.25, r: 5, kind: 'fill' });
+        me.v.phone = 1; me.v.k = 0;
+        const low = rel(g, b, [0.75, 0.22, Math.min(0.95, reach - 0.12)], [0, 0.75, 0.1], { fov: 62, dof: 0.3 });
+        const side = rel(g, b, [-1.5, 0.8, 0.1], [0, 0.6, 0.3], { fov: 48, safe: true });
+        g.camera(low); fadeIn(g, 0.8); yield 1;
+        g.mark('hammer');
+        const calls = ['call1', 'call2', 'call3', 'call4']; let ci = 0, lift = 0;
+        g.say(calls[ci++]);
+        yield pound(g, {
+          kind: 'hammer', n: K.nails * K.blowsPerNail, verb: 'Hammer', label: 'Nail down the brace', goal: 'Nail a brace behind the door', done: 'Fortified',
+          onStrike(g, p, q, n) {
+            lift = 1; g.vars.nails = p; g.sfx('hammer', 0.6 + q * 0.2, 0.9 + g.rand() * 0.2); g.shake(0.08 + q * 0.05); g.rumble(0.3, 50);
+            g.burst('dust', g.up(plank, (g.rand() - 0.5) * 0.7, 0.05, 0), { n: 3, s: 0.25 });
+            if (p > ci / 4.2 && ci < 4) { g.say(calls[ci++], { now: ci === 4 }); if (ci === 2) g.camera(side); if (ci === 4) g.camera(low); }
+          },
+          each(dt) { lift = Math.max(0, lift - dt * 3.5); me.v.k = Math.sin(lift * PI); },
+        });
+        for (const c of calls) g.block(c);
+        g.vars.nails = 1; me.v.k = 0;
+        if (ci < 4) g.say('call4');
+        yield hush(g, 8);
+        g.camera(side);
+        yield talk(g, 'call5');
+        me.v.phone = 0; g.sfx('hangup'); me.hold(null);
+        // wedge the chair
+        g.mark('chair');
+        me.stand(g.rel(b, 0, -0.5)); g.camera(rel(g, b, [1.6, 1.5, -1.6], [0, 0.8, 0.6], { fov: 50, safe: true }));
+        yield g.press('Wedge a chair under the knob');
+        const chair = g.prop('chair', 'chair', g.rel(b, 0, reach - 0.55), { rx: 0.35, dy: 0.08 }); g.sfx('thud', 0.6); g.sfx('creak', 0.5);
+        me.act('brush', 1.2);
+        yield talk(g, 'brace', { 0: single('me', { a: 2.2, d: 1.8 }) });
+        yield 0.8;
+        // and it opens outward
+        g.mark('thugs');
+        g.camera(rel(g, b, [0.6, 1.5, -2.6], [0, 1.2, reach], { fov: 50, safe: true }));
+        g.sfx('click'); yield 0.3; g.sfx('creak'); g.sfx('door');
+        if (D.open) { if (D.shut) g.tag(D.shut, false); g.tag(D.open); }
+        else g.flash(0.25);
+        g.tween(chair, { rx: 1.5 }, 0.5, 'in'); chair.move(g.rel(b, 0, reach - 0.9), { sec: 0.5, ease: 'in', dy: 0.2 });
+        g.after(0.5, () => { g.sfx('thud'); g.sfx('clank', 0.4); g.shake(0.2); });
+        const inA = spot(g, b, 0.55, Math.max(0, reach - 0.6), PI), inB = spot(g, b, -0.55, Math.max(-0.2, reach - 0.8), PI);
+        if (D.open) { woo.place('outside').show(); blond.place(g.rel('outside', 0.6, -0.6)).show(); woo.walk(inA, { direct: true }); blond.walk(inB, { direct: true }); }
+        else { woo.place(inA).show(); blond.place(inB).show(); }
+        me.walk(spot(g, b, 0.2, -1.6), { speed: 1.5 }); me.act('recoil', 0.8);
+        g.setMusic('heist'); yield 1.2;
+        me.place(spot(g, b, 0.2, -1.6)); me.face(woo, true); woo.place(inA).face(me, true); blond.place(inB).face(me, true);
+        yield talk(g, 'thugs', {
+          0: single('woo', { from: 'me', a: 0.4 }), 1: [single('blond', { from: 'me', a: -0.4 }), pose('blond', 'arms')], 2: single('woo', { from: 'me', a: 0.3, d: 1.4, fov: 30 }),
+          3: [single('me', { from: 'woo', a: -0.4 }), act('me', 'shrug')],
+        });
+        g.fadeV = 1; g.sfx('thud', 0.5); yield 0.5;
+      },
+    },
+    {
+      id: 'beach', title: 'The beach party', set: 'beach', look: 'night', music: 'exotica', amb: 'party', gfx,
+      opts: { look: { exp: 1.5, sunI: 0.25, fog: 0.006, fogCol: [0.03, 0.025, 0.03], sat: 1.1 } },
+      me: ['dude_cardigan', 'start'], names: { woman2: 'Party guest', man2: 'Party guest', woman: 'Party guest' },
+      cast: {
+        woman2: ['toss', 'tumble', { model: 'guest2', rate: 0.3 }],
+        t0: extra('guest', [3.6, 4, -PI / 2], 'late_toss'), t1: extra('bowler4', [0.4, 4, PI / 2], 'late_toss'), t2: extra('man2', [2, 5.6, PI], 'late_toss'), t3: extra('guest2', [2, 2.4, 0], 'late_toss'),
+        man2: ['g1', 'idle', { model: 'guest', name: 'Party guest', hold: 'beer' }], woman: ['g2', 'idle', { model: 'patron2', name: 'Party guest', hold: 'drink' }],
+        x0: extra('guest', 'x0', 'dance'), x1: extra('guest2', 'x1', 'dance2'), x2: extra('bowler3', 'x2', 'dance3'), x3: extra('dancer2', 'x3', 'dance'),
+        x5: extra('guest', 'x5', 'idle', { hold: 'beer' }), x6: extra('guest2', 'x6', 'laugh'), x8: extra('bowler2', 'x8', 'dance2'),
+        treehorn: ['hostfrom', 'idle', { hidden: true, hold: 'drink' }],
+      },
+      need: ['beer', 'drink'],
+      *run(g) {
+        const me = g.me, fl = g.a('woman2'), th = g.a('treehorn'), c = g.pos('toss'), crew = ['t0', 't1', 't2', 't3'].map(i => g.a(i));
+        bed(g, 'waves', 0.3); bed(g, 'fire', 0.2);
+        g.vars.toss = { h: 0, k: 0 }; g.vars.tossAt = [c.x, c.y, c.z];
+        let ph = 0;
+        g.tick(dt => {
+          if (g.game?.kind !== 'toss') { ph = (ph + dt / K.tossSec) % 1; g.vars.toss = { h: 4 * ph * (1 - ph) * 0.8, k: ph < 0.5 ? 1 - ph * 2 : 0 }; }
+          const T = g.vars.toss; fl.b.x = c.x; fl.b.z = c.z; fl.b.y = c.y + 1.0 + T.h * K.tossApexM; fl.b.ry += dt * 0.5; fl.tilt[0] = -0.9 + T.h * 0.4;
+          for (const a of crew) a.v.k = T.k;
+        });
+        idle(g, ['x5', 'x6', 'man2', 'woman'], ['drink', 'laughOnce', 'nod'], 3);
+        g.camera(cam([2.6, 1.5, 6.8], [2, 4.2, 4], 62, { dof: 0 }));
+        fadeIn(g, 2); yield 3;
+        g.mark('toss');
+        yield toss(g);
+        yield hush(g, 3);
+        g.camera(named(g, 'wide', { to: [22, 3.0, -6], sec: 8 })); yield 3.5;
+        key(g, 0.25, '#ffb070');
+        g.mark('mingle');
+        me.place([18, 1, -PI / 2]);
+        yield roam(g, [
+          { at: [3, 9.5], label: 'Head for the bonfire', r: 2.5 },
+          { at: '$man2', label: 'Nod at the friendly guest', say: 'find1', opt: true, r: 3 },
+          { at: [6.5, -1.2], label: 'Eye the tiki torch', say: 'find2', opt: true, r: 2.5 },
+          { at: '$woman', label: 'Talk to the guest at the bar', say: 'find3', opt: true, r: 3 },
+        ], { goal: 'Find your host' });
+        g.mark('host');
+        me.place([3.5, 7.2]).face('host', true);
+        th.place([-4, 12.5]).show(); th.walk('host', { speed: 1.1 });
+        g.camera(cam([5.5, 2.3, 4.2], [-2.5, 2.3, 10], 38, { dof: 0.5 }));
+        me.walk('meet', { speed: 1 });
+        yield 3;
+        yield talk(g, 'welcome', { 0: [single('treehorn', { from: 'me', a: 0.45, d: 2.4, push: 0.4 }), act('treehorn', 'toast')] });
+        yield 0.8; yield fadeOut(g, 1);
+      },
+    },
+    {
+      id: 'house', title: 'Treehorn’s place', set: 'beachhouse', look: 'night', inside: 'night', music: 'exotica', amb: 'room', gfx,
+      opts: { ins: { lampI: 0.75, bakeI: 0.35, amb: 0.06, exp: 1.05, haze: 0.008, glow: 0.0015, bloom: 0.2 } },
+      me: ['dude_cardigan', 'enter2'],
+      cast: { treehorn: ['enter'], woo: ['thug1', 'arms', { hidden: true }], blond: ['thug2', 'arms', { hidden: true }] },
+      props: { pad: ['notepad', 'pad'] }, need: ['drink', 'handset', 'pencil', 'sheet', 'bottle_v'],
+      *run(g) {
+        const me = g.me, th = g.a('treehorn'), woo = g.a('woo'), blond = g.a('blond');
+        g.camera(cam([-6.5, 2.2, 8.7], [-1.5, 0.8, -4], 58, { to: [-4.5, 2.0, 8.6], sec: 12, dof: 0 }));
+        th.walk([[6, 0], 'way1'], { speed: 1.4 }); me.walk([[6.5, 1], [3.5, -0.5]], { speed: 1.3 });
+        fadeIn(g, 1); yield 4;
+        yield cutaway(g, () => { th.place('bar', 'pour').hold('bottle_v'); me.place('pit'); g.camera('two'); });
+        g.mark('pad');
+        yield talk(g, 'pad', { 0: [single('me', { a: 0.5, d: 2.4 }), act('me', 'peek')], 1: 'bar', 2: [() => { me.sit('dude', 'sitSlouch'); }, 'dude'] });
+        th.place('host', 'idle').hold('drink');
+        g.camera('host');
+        yield talk(g, 'biz', {
+          0: 'dude', 1: 'host', 2: 'dudeclose', 3: [() => { th.walk('give', { speed: 1.2 }); }, 'two'],
+          4: [() => { th.place('give').hold(null).act('offerUp'); me.hold('drink'); g.sfx('ice'); }, single('treehorn', { from: 'me', a: 0.5, d: 1.8, h: -0.3 })],
+          5: [() => { th.place('host'); }, 'host', act('treehorn', 'point')],
+        });
+        g.camera('host');
+        yield pick(g, [['jab', 2, { 0: ['dude', sip('me')] }], ['nod', 1, { 0: ['dude', act('me', 'shrug')] }]], { who: 'treehorn' });
+        th.walk('host2', { speed: 1.3 });
+        yield talk(g, 'future', { 0: 'two', 1: ['dude', sip('me')], 2: [() => th.place('host2'), 'host2', act('treehorn', 'laughOnce')] });
+        g.mark('bunny');
+        yield talk(g, 'bunny', { 0: 'host2', 1: 'dude', 2: ['host2', act('treehorn', 'no')], 3: ['dude', pose('me', 'sitForward')], 4: 'two', 5: named(g, 'host2', { fov: [40, 30], sec: 6 }), 6: ['dude', act('me', 'shrug')] });
+        me.pose('sitSlouch');
+        // the call
+        g.mark('phone');
+        g.sfx('phone'); th.look('phone'); yield 1;
+        yield talk(g, 'phone', {
+          0: 'host2',
+          1: [() => { th.look(null).place('phone', 'phone').hold('handset'); }, cam([4.2, 1.7, -5.2], [6.6, 1.5, -7.9], 40, { dof: 0.5 })],
+          2: [() => { th.hold('sheet').pose('idle').face(me, true); g.sfx('rip', 0.6); g.sfx('hangup', 0.5); }, single('treehorn', { a: 0.3, d: 2.4 })],
+        });
+        th.hold(null).place('stairfoot'); g.camera('stair');
+        th.walk([[9.2, 3.4], 'stairtop'], { speed: 1.8 }); yield 3.2; th.hide(); g.sfx('door', 0.4);
+        // the rubbing
+        g.mark('sneak');
+        g.setMusic('sneak'); me.hold(null).stand('dudestand'); me.gait = 'sneak';
+        g.say('sneak');
+        yield g.use('barfront', 'Inspect the notepad', { goal: 'Sneak over to Treehorn’s notepad', r: 1.8 });
+        me.gait = 'walk'; me.place('barfront', 'write').hold('pencil');
+        yield rub(g);
+        g.camera('sneak');
+        yield g.read('Treehorn’s secret note', 'A bowling pin. Sticking its tongue out.', { art: art.doodle, say: 'doodle', kind: 'hand' });
+        g.sfx('door', 0.6); g.sfx('step'); me.hold(null).act('gasp', 0.6); g.setMusic('exotica');
+        yield cutaway(g, () => { me.sit('dude', 'sitSlouch').hold('drink'); th.place('host', 'idle').show(); g.camera('host'); });
+        g.mark('deal');
+        yield talk(g, 'back', { 0: 'host', 1: ['dude', act('me', 'shrug')], 2: ['host', act('treehorn', 'offerUp')] });
+        yield pick(g, [['refill', 2, { 0: ['dudeclose', act('me', 'toast')] }], ['refill2', 1, { 0: ['dude', act('me', 'offerUp')] }]], { who: 'treehorn' });
+        me.hold(null); th.place(g.rel('phone', -1.2, 0), 'pour').hold('bottle_v');
+        yield talk(g, 'deal', {
+          0: [cam([3.6, 1.7, -5.6], [5.4, 1.4, -8], 40, { dof: 0.5 }), () => g.sfx('pour', 0.6)],
+          1: [() => { me.hold('drink'); th.place('host', 'idle').hold(null); }, 'dude', sip('me')],
+          2: ['dude', act('me', 'laughOnce')], 3: [swim('dudeclose', 0.4), sip('me')],
+          4: [swim('dude', 0.8), () => { g.setMusic(null); g.tween(g.grade, { mem: 0.5 }, 5); }],
+        });
+        // the room swims
+        g.mark('woozy');
+        me.hold(null).stand([-2.2, -4.9, 0.3]); me.feel('dazed'); g.setAmb('drone'); bed(g, 'hum', 0.3, 0.6);
+        const sway = swim(shot(() => ({ pos: [-1.2, 1.5, -2.2], at: [me.x, 1.5, me.z], fov: 50, dof: 0.6 })), g => 1 + (g.vars.woozy || 0));
+        yield steady(g, {
+          kind: 'woozy', sec: K.woozySec, pull: K.woozyDriftPerSec, push: K.woozyPushPerSec, zone: 0.4, goal: 'Stay on your feet', label: 'That was a strong drink', verb: 'keep upright', slip: 'Whoa…', done: 'Still… mostly up', cam: sway,
+          onMove(g, x, inside, dt, G) { me.tilt[1] = x * 0.18; me.b.x = -2.2 - x * 0.35; g.vars.woozy = G.t / K.woozySec + Math.abs(x) * 0.5; g.grade.mem = 0.5 + g.vars.woozy * 0.4; g.grade.dof = 0.5 + Math.abs(x) * 0.8; },
+          onKick() { g.sfx('heartbeat', 0.5); },
+        });
+        g.grade.dof = 0; me.tilt[1] = 0.05;
+        const W = c => swim(c, 1.6);
+        yield talk(g, 'woozy', {
+          0: [W('dudeclose'), () => { me.sit('dude', 'sitSlouch'); me.tilt[1] = 0.12; }],
+          1: [W('trio'), () => { woo.show(); blond.show(); }],
+          2: W('dude'),
+        });
+        // onto the glass
+        g.mark('fall');
+        me.tilt[1] = 0; me.stand([-2.0, -4.0, -PI / 2]); g.camera(W(cam([-3.2, 1.3, -1.2], [-2.6, 1.0, -4.2], 55)));
+        yield g.over(1.1, u => { me.tilt[0] = u * 1.3; }, 'in');
+        me.tilt[0] = 0; me.place('fall', 'lieFront'); g.vars.fallen = true;
+        g.sfx('thud'); g.sfx('clink', 0.8); g.shake(0.5); bed(g, 'hum', 0.15, 0.5);
+        const [tx, ty, tz] = g.x.table;
+        g.camera(cam([tx - 0.35, 0.09, tz + 0.05], [tx - 0.5, ty + 0.2, tz - 0.02], 75, { dof: 0 }));
+        th.place([-3.4, -3.2, PI]); woo.place([-4.4, -3.6, 1.9]); blond.place([-2.6, -3.2, -2.8]);
+        g.tween(g.grade, { mem: 0.9, sat: 0.7 }, 8);
+        yield 1;
+        yield talk(g, 'rug', { 1: () => { g.fade(0.6, 4); } });
+        me.shut(true); g.sfx('dream', 0.6); yield fadeOut(g, 2);
+      },
+    },
+  ],
+};
