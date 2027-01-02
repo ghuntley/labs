@@ -3,7 +3,7 @@
 import * as THREE from './three.js';
 import { G, CAUSTIC, fogU } from './materials.js';
 import { tex } from './assets.js';
-import { actorLight } from '../cast/actor.js';
+import { figLight as actorLight } from './figlight.js';
 import { R } from './tuning.js';
 import { Passing } from './passing.js';
 import { Contacts } from './clutter.js';

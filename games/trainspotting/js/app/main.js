@@ -312,7 +312,7 @@ function frame(now) {
   if (link.live) lastPeers = [...link.peers.values()];
   const peers = link.live && !g.ch.live ? link.here(g) : [];
   const grave = !g.ch.live && isSolemn(g); if (grave !== hushed) { hushed = grave; $('hud').classList.toggle('hushed', grave); }
-  stage.level = voices.level; syncInput(); sound.update(g, dt);
+  stage.level = voices.level; if (stage.level && voices.cur) { stage.level.t = voices.time; stage.level.ch = voices.id; stage.level.key = voices.cur.l.key; } syncInput(); sound.update(g, dt);
   stage.update(dt * (g.game && !g.ch.live && !QUICK ? prefs.speed : 1), peers); draw(dt);
   const cur = g.talk || g.voice;
   hud.update(g, dt, { voiced: !!cur && prefs.voice > 0 && !prefs.muted && !!sound.c && voices.dur(cur.line) > 0, controls: controlsOf(g), stage });

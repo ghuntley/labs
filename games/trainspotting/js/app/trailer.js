@@ -75,6 +75,8 @@ export async function installTrailer(api) {
       const s = g.talk || g.voice; if (s) { T.cues.push({ t: -s.t, ch: chId, key: s.line.key, text: s.line.text }); await lip(s.line); }
       return g;
     },
+    // Fetches the mouth movement of whatever is being said now.
+    hear() { return lip((g.talk || g.voice)?.line); },
     camera(c) { T.cam = !c ? null : typeof c === 'function' ? c : shot(c); api.stage.snap = true; },
     // Speak a line of this chapter now, over the action.
     async say(ref, { talk = false } = {}) { const l = g.lines(ref)[0]; await api.voices.clip(l.key, decoder); if (talk) g.say([l], { cam: false }); else { g.over([l], { now: true }); g.speak(0, {}); } await lip(l); return { key: l.key, dur: g.durOf(l), text: l.text }; },
@@ -83,6 +85,7 @@ export async function installTrailer(api) {
       const sdt = dt * speed, n = Math.max(1, Math.round(sdt * 60));
       for (let i = 0; i < n; i++) tick(sdt / n, input());
       const s = g.talk || g.voice; api.stage.level = s && lips?.key === s.line.key ? lipsAt(lips.env, s.t, mouth) : null;
+      if (api.stage.level) { mouth.t = s.t; mouth.ch = chId; mouth.key = s.line.key; }
       api.stage.update(sdt); if (!T.dry) api.draw(sdt); api.hud.update(g, dt, { voiced: true, controls: null, stage: api.stage });
       clock += dt; return g.mode;
     },

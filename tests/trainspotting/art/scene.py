@@ -16,6 +16,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.normpath(os.path.join(HERE, '../../../games/trainspotting'))
 SRC = os.environ.get('TS_SRC', '/tmp/ts/src')
 NOBAKE = {'leaf', 'clear', 'glow', 'lamp', 'pane', 'glass', 'window', 'headlamp', 'decal', 'decal2', 'lit', 'beacon'}
+NOBAKE |= {k for k, v in MORE.items() if v.get('lit') or v.get('kind') == 'decal'}
+relief.SKIP |= {k for k, v in MORE.items() if v.get('lit') or v.get('atlas') or v.get('kind') == 'decal'}
 
 
 def hemi(n, seed=0):
@@ -117,7 +119,7 @@ def prop_geo(name):
     if name in _props: return _props[name]
     if _packs is None:
         import glob
-        order = ['base', 'world', 'play', 'leith', 'mates', 'fall', 'london']  # as in js/gfx/view.js: later packs win
+        order = ['base', 'world', 'play', 'leith', 'mates', 'fall', 'london', 'hero', 'north2', 'south2']  # as in js/gfx/view.js: later packs win
         fs = sorted(glob.glob(f'{GAME}/assets/props/*.bin'), key=lambda f: -order.index(os.path.basename(f)[:-4]) if os.path.basename(f)[:-4] in order else 1)
         _packs = [load_pack(f) for f in fs]
     out = None
@@ -142,7 +144,7 @@ class Set(Mesh):
     def __init__(s, name, seed=1, indoor=True):
         super().__init__(seed); s.name = name; s.indoor = indoor
         s.props, s.cols, s.anchors, s.lights, s.floors, s.emit, s.fx, s.trees, s.zones = [], [], {}, [], [], [], [], [], []
-        s.hints = []; s.clutter = None; s.meta = {}; s.sub = .6 if indoor else 0; s.occ = Mesh(); s.ground = None; s.paths = {}
+        s.emitc = []; s.hints = []; s.clutter = None; s.meta = {}; s.sub = .6 if indoor else 0; s.occ = Mesh(); s.ground = None; s.paths = {}
 
     # ---- annotations in the current frame
     def anchor(s, name, x, z, ry=0, y=0):
@@ -179,7 +181,7 @@ class Set(Mesh):
     def light(s, x, y, z, color='#ffb070', power=1.0, rng=8, kind='lamp', ch=1, bake=None):
         """ch 0 = daylight channel, 1 = artificial. kind: lamp|fire|candle|window|fill (fill = bake only)."""
         p = [round(float(c), 2) for c in s.w((x, y, z))]
-        s.emit.append((np.array(p), power if bake is None else bake, rng, ch))
+        s.emit.append((np.array(p), power if bake is None else bake, rng, ch)); s.emitc.append(color)
         if kind != 'fill': s.lights.append(dict(p=p, c=color, i=power, r=rng, k=kind))
 
     def effect(self, kind, x, y, z, **k):
@@ -227,6 +229,7 @@ class Set(Mesh):
         pk = Pack(name=s.name); pk.meta.update(emit_groups(pk, arrs, bake, rel=rel))
         if vol is not None:
             pk.meta['vol'] = vol.meta; pk.add('vol', vol.data, 'u1')
+        if s.emit: pk.meta['emit'] = [[*[float(c) for c in p], round(float(pw), 3), rng, ch, s.emitc[i] if i < len(s.emitc) else None] for i, (p, pw, rng, ch) in enumerate(s.emit)]
         if s.clutter is not None: pk.add('bits', s.clutter, 'f4')
         pk.meta.update(props=s.props, lights=s.lights, fx=s.fx, trees=s.trees, **s.meta)
         if hasattr(s, 'hf'):

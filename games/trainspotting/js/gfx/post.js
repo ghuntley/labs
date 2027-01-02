@@ -59,8 +59,8 @@ void main(){ float z = lin(texture2D(tDepth, vUv).x); vec4 acc = vec4(0.0); floa
   gl_FragColor = ws > 0.0 ? acc / ws : texture2D(tSrc, vUv); }`;
 
 // Light scattered in the air: the sun through its shadow map, and the nearest lamps.
-const vol = (N, L, shadowed) => HEAD + `#include <packing>
-uniform sampler2D tShadow; uniform mat4 uShadowM, uCamW; uniform vec3 uSunCol, uSunDir; uniform vec4 uFog; uniform float uTime, uOut; uniform vec3 uBoxLo, uBoxHi;
+const vol = (N, L, shadowed) => HEAD + `
+uniform highp sampler2DShadow tShadow; uniform mat4 uShadowM, uCamW; uniform vec3 uSunCol, uSunDir; uniform vec4 uFog; uniform float uTime, uOut; uniform vec3 uBoxLo, uBoxHi;
 uniform vec4 uLP[${L}]; uniform vec3 uLC[${L}]; uniform sampler2D uNoise;
 float hg(float c, float g){ float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }
 void main(){
@@ -78,7 +78,7 @@ void main(){
       den *= 0.6 + 0.8 * texture2D(uNoise, p.xz * 0.03 + p.y * 0.02 + uTime * 0.004).r;
       vec4 sc = uShadowM * vec4(p, 1.0); sc.xyz /= sc.w;
       float vis = 1.0;
-      if (sc.x > 0.0 && sc.x < 1.0 && sc.y > 0.0 && sc.y < 1.0 && sc.z < 1.0) vis = step(sc.z - 0.002, unpackRGBAToDepth(texture2D(tShadow, sc.xy)));
+      if (sc.x > 0.0 && sc.x < 1.0 && sc.y > 0.0 && sc.y < 1.0 && sc.z < 1.0) vis = texture(tShadow, vec3(sc.xy, sc.z - 0.002));
       else vis = uOut;
       lit += vis * den * st * tr; tr *= exp(-den * st);
     }
@@ -348,7 +348,7 @@ export class Post {
       this.blurPass(this.softC, this.softD, 1.3); U.tSoft.value = this.softC.texture;
     }
     if (this.u.uVol.value > 0) {
-      if (this.q.vol) { const sh = light?.shadow; if (sh?.map) { v.tShadow.value = sh.map.texture; v.uShadowM.value.copy(sh.matrix); } else v.uSunCol.value.setRGB(0, 0, 0); }
+      if (this.q.vol) { const sh = light?.shadow; if (sh?.map) { v.tShadow.value = sh.map.depthTexture; v.uShadowM.value.copy(sh.matrix); } else v.uSunCol.value.setRGB(0, 0, 0); }
       this.pass(this.vol, this.volA); this.blurPass(this.volA, this.volB, 1.2); this.u.tVolL.value = this.volA.texture;
     }
     if (this.q.rays && rayAmt > 0.01) {

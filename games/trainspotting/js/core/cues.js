@@ -1,4 +1,5 @@
 // Shared vocabulary. Every name here is promised by the owner of that system.
+import { MORE } from './morecues.js';
 const L = s => s.trim().split(/\s+/);
 
 // Score. Original music in the spirit of each moment.
@@ -25,6 +26,8 @@ export const ONCE = L(`
   hit fall getup shrug wave yes no knock pick reach throw swing punch punch2 headbutt shove kick tackle dive header save
   jump vault roll dodge stumble shoot pot slap toast shake grab`);
 export const GAITS = L(`walk walkFast walkSlow jog run sprint limp sneak carry stagger swagger`);
+
+ANIMS.push(...MORE.anims); ONCE.push(...MORE.once); GAITS.push(...MORE.gaits);
 
 export const LOOKS = L(`day overcast rain golden sunset dawn dusk night floodlit mist underwater`);
 export const INSIDE = L(`day dim night warm squalid pub club clinical fever neon`);

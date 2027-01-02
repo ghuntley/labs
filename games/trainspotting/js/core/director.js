@@ -49,6 +49,7 @@ export class Person {
     this.dy = o.dy || 0; this.tilt = 0; this.roll = 0; this.rate = 1; this.lookAt = null; this.once = null; this.onceN = 0;
     this.walker = null; this.faceTo = null; this.leader = null; this.route = null; this.overlay = o.overlay || null; this.cone = null;
     this.animal = ANIMALS.has(model);
+    this.grips = {}; this.paired = null; this.reacted = null; this.reactN = 0; this.seatY = o.seatY ?? null;
     if (o.free) this.b.free = true;
     if (o.follow) this.follow(o.follow);
     if (o.route) this.patrol(o.route, o.speed);
@@ -101,9 +102,34 @@ export class Person {
   patrol(route, speed = 1.3) { const pts = (typeof route === 'string' ? this.d.path(route) : route).map(q => this.d.pos(q)); this.route = { pts, i: 0, speed }; this.anim = 'idle'; return this; }
   remove() { this.d.drop(this.id); }
 
+  // Puts a hand on something real. hand: 'L' | 'R' | 'both'.
+  // target: a place or [x, y, z] in the world, { on: person, part: 'shoulderL'|'back'|'chest'|'head'|'face'|'armL'|'handR'|..., off: [x,y,z] },
+  // { prop: P, off: [x,y,z] }, or null to let go. o: { k: 0..1, palm: [x,y,z], curl: 0..1.4, sec }.
+  touch(hand, target, o = {}) {
+    for (const h of hand === 'both' ? ['L', 'R'] : [hand]) {
+      if (!target) { delete this.grips[h]; continue; }
+      const t = target instanceof Person || typeof target === 'string' && !this.d.has(target) ? { on: target } : target.on || target.prop ? { ...target } : { at: this.d.point(target, o.h ?? 1) };
+      if (t.on) t.on = this.d.who(t.on);
+      this.grips[h] = { k: 1, sec: 0.3, ...t, ...o };
+    }
+    return this;
+  }
+  // Stages two bodies together: 'embrace' 'hold' 'restrain' 'drag' 'carry' 'handshake' 'headlock' 'grapple' 'armround' 'lean'.
+  // pair(null) parts them. o: { k, side }.
+  pair(kind, other, o = {}) {
+    const was = this.paired; if (was) { if (was.with?.paired?.with === this) was.with.paired = null; this.paired = null; }
+    const w = kind && this.d.who(other); if (!w) return this;
+    w.pair(null);
+    this.paired = { kind, with: w, lead: true, t: 0, k: 1, ...o }; w.paired = { kind, with: this, lead: false, t: 0, k: 1, ...o };
+    return this;
+  }
+  // A passing reaction of face and body: 'nod' 'shake' 'shrug' 'laugh' 'sigh' 'gasp' 'wince' 'startle' 'scoff' 'eyeroll' 'think' 'glance' 'recoil'.
+  react(name, k = 1) { this.reacted = { name, k }; this.reactN++; return this; }
+
   update(dt) {
     const d = this.d, w = d.w, b = this.b;
     if (this.once && (this.onceT -= dt) <= 0) this.once = null;
+    if (this.paired) this.paired.t += dt;
     if (this.leader) {
       const L = d.who(this.leader); if (!L) { this.leader = null; return; }
       const gap = dist2(b, L.b);
@@ -187,7 +213,7 @@ export class Director {
     const sc = this.sc; this.mode = 'load';
     const L = this.layouts[sc.set]; if (!L) throw new Error(`No layout for set ${sc.set}`);
     this.w = new World(L); this.w.wading = !!sc.wading;
-    this.cast = {}; this.props = {}; this.lights = {}; this.emitters = {}; this.tags = new Set(sc.tags || []); this.forks = []; this.tickers = []; this.draws = [];
+    this.cast = {}; this.props = {}; this.lights = {}; this.emitters = {}; this.throngs = {}; this.rigState = sc.rig ?? null; this.tags = new Set(sc.tags || []); this.forks = []; this.tickers = []; this.draws = [];
     this.talk = null; this.choice = null; this.voiceQ = []; this.voice = null; this.game = null; this.roam = null; this.items = []; this.focus = null;
     this.goalText = ''; this.meters = {}; this.counter = null; this.clock = null; this.widget = null; this.markers = [];
     this.camState = { mode: 'auto' }; this.camYaw = 0; this.camN = 0;
@@ -334,6 +360,17 @@ export class Director {
       out.push(p);
     }
     return out;
+  }
+
+  // A mass of background people, drawn cheaply and taking no part in the simulation.
+  // throng(n, { area: [x0,z0,x1,z1] | path: 'name' | [[x,z],...] | at: [[x,z,ry,anim],...], models, anims, face, gap, speed, width, y, clear: [[x,z,r],...], groups, tint, seed })
+  // Returns a handle: change `anim`, `speed`, `face`, `k` (share shown, 0..1) or `hidden` as it runs; `remove()` ends it.
+  throng(n, o = {}) {
+    const id = `t${this.n++}`, path = typeof o.path === 'string' ? this.path(o.path).map(p => [p.x, p.z]) : o.path;
+    const T_ = this.throngs[id] = { models: ['man', 'man2', 'woman', 'woman2', 'man3', 'woman3'], anims: ['idle', 'talk', 'idle2', 'listen'], gap: 0.8, speed: 1.3, width: 2, k: 1, seed: this.n * 7 + 1, ...o, id, n, path };
+    if (T_.face && typeof T_.face !== 'number') T_.face = this.pos(T_.face);
+    T_.remove = () => { delete this.throngs[id]; };
+    return T_;
   }
 
   // ------------------------------------------------------------ speech
@@ -582,7 +619,13 @@ export class Director {
     return this.tween(sec, u => { P.x = a.x + (b.x - a.x) * u; P.z = a.z + (b.z - a.z) * u; P.y = a.y + (b.y - a.y) * u + arc * 4 * u * (1 - u); P.ry = a.ry + wrap(b.ry - a.ry) * u; if (o.spin) P.rx = u * o.spin; }, o.ease || 'inOut');
   }
   tag(t, on = true) { if (on) this.tags.add(t); else this.tags.delete(t); }
-  light(at, c = '#ffb070', i = 1, r = 8, o = {}) { const p = this.point(at, o.h ?? 2), id = `l${this.n++}`; const L = this.lights[id] = { p: [p.x, p.y, p.z], c, i, r, k: o.k || 'lamp' }; L.remove = () => delete this.lights[id]; return L; }
+  // o: { k, h, to: aim (makes it a spot), angle (radians), soft: 0..1, shadow: true|false }
+  light(at, c = '#ffb070', i = 1, r = 8, o = {}) { const p = this.point(at, o.h ?? 2), id = `l${this.n++}`; const L = this.lights[id] = { p: [p.x, p.y, p.z], c, i, r, k: o.k || 'lamp' };
+    if (o.to) { const q = this.point(o.to, 1.2); L.to = [q.x, q.y, q.z]; L.angle = o.angle ?? 0.6; L.soft = o.soft ?? 0.5; } if (o.shadow !== undefined) L.shadow = o.shadow;
+    L.remove = () => delete this.lights[id]; return L; }
+  // Shapes the light set on the people in shot. rig({ side: -1|1, angle, lift, key, fill, rim, color, rimColor, on }) | rig(false) | rig(null) for automatic.
+  // The same object may ride on any camera as `rig`.
+  rig(o) { this.rigState = o ?? this.sc.rig ?? null; return this.rigState; }
   emitter(k, at, o = {}) { const p = this.point(at, o.h ?? 0), id = `e${this.n++}`; const E = this.emitters[id] = { k, p: [p.x, p.y, p.z], ...o }; E.remove = () => delete this.emitters[id]; return E; }
   burst(kind, at, n = 12, s = 1, h = 1) { const p = this.point(at, h); this.emit('burst', { kind, p: [p.x, p.y, p.z], n, s }); }
   // Custom drawing in the browser: fn(kit) may return { update(dt), dispose() }. Never called in tests.
@@ -643,7 +686,7 @@ export function walkTo(d, t, who = d.me) {
 export function rehearse(d, budgetMs = 120) {
   const models = new Set(), props = new Set(), t0 = Date.now(); let first = true;
   if (d.ch.live || d.sc.id === 'title') return { models: [], props: [] };
-  const note = r => { for (const id in r.cast) { const a = r.cast[id]; models.add(a.model); if (a.held) props.add(a.held); } for (const id in r.props) props.add(r.props[id].model); };
+  const note = r => { for (const id in r.throngs) for (const m of r.throngs[id].models) models.add(m); for (const id in r.cast) { const a = r.cast[id]; models.add(a.model); if (a.held) props.add(a.held); } for (const id in r.props) props.add(r.props[id].model); };
   try {
     const r = new Director(d.ch, { load: (s, go) => { if (first) { first = false; go(); } }, on: e => { if (e === 'game' || e === 'use') note(r); } }, { games: d.games, layouts: d.layouts });
     r.rehearsal = true; r.flags = structuredClone(d.flags); r.start(d.si); note(r);

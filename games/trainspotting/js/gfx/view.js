@@ -9,15 +9,17 @@ import { Post } from './post.js';
 import { LOOKS, INSIDE, STOCK, insideFor, stockFor } from './looks.js';
 import { Staging, houseLights } from './staging.js';
 import { META } from './meta.js';
-import { actorQuality, actorLight, crowdDetail } from '../cast/actor.js';
+import { actorQuality, crowdDetail } from '../cast/skin.js';
+import { figLight as actorLight } from './figlight.js';
 import { buildLand, signMesh } from './land.js';
 import { buildBackdrop } from './backdrop.js';
 import { buildTrees, leafMaterial } from './flora.js';
 import { FX } from './fx.js';
 import { applyGrades } from './grades.js';
+import { isDecal } from './surfaces.js';
 
 // Prop packs in assets/props/. Each owner builds their own.
-export const PACKS = ['base', 'world', 'play', 'leith', 'mates', 'fall', 'london'];
+export const PACKS = ['base', 'world', 'play', 'leith', 'mates', 'fall', 'london', 'hero', 'north2', 'south2'];
 
 export const QUALITY = {
   min: { name: 'Minimal', scale: 0.4, maxH: 270, mat: 0, shadow: 0, post: false, lights: 1, grass: 0, flora: 0.2, fx: 0.3, morphs: false, aniso: 1, clutter: 0 },
@@ -78,7 +80,7 @@ export function propMesh(name, { shadow = true, own = false } = {}) {
   for (const { m, g } of geos) {
     let mat = P.M[m] && resident(P.M[m]) ? P.M[m] : stand;
     if (own && m === 'headlamp') { mat = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(4, 4, 4) }); }
-    const mesh = new THREE.Mesh(g, mat); mesh.castShadow = shadow && !UNLIT.has(m); if (m === 'decal' || m === 'decal2') { mesh.renderOrder = 1; mesh.visible = matQuality.level > 0; } mesh.receiveShadow = true; mesh.userData.m = m; grp.add(mesh);
+    const mesh = new THREE.Mesh(g, mat); mesh.castShadow = shadow && !UNLIT.has(m) && !isDecal(m); if (isDecal(m)) { mesh.renderOrder = 1; mesh.visible = matQuality.level > 0; } mesh.receiveShadow = true; mesh.userData.m = m; grp.add(mesh);
     if (mat === stand) propSurf(m).then(s => { if (mesh.material === stand) mesh.material = s; }).catch(() => {});
   }
   return grp;
@@ -100,7 +102,7 @@ export class View {
     this.canvas = canvas; this.qname = quality; this.q = QUALITY[quality] || QUALITY.high;
     const q = this.q;
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: !q.post, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: !!window.__capture });
-    r.autoClear = true; r.shadowMap.enabled = q.shadow > 0; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.autoClear = true; r.shadowMap.enabled = q.shadow > 0; r.shadowMap.type = THREE.PCFShadowMap;
     const hdr = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
     installFog(); setAniso(Math.min(q.aniso, r.capabilities.getMaxAnisotropy()));
     residency(r, q.mat === 1 || q.mat === 2); matQuality.level = q.mat; actorQuality.simple = q.mat === 0; actorQuality.morphs = q.morphs; actorQuality.shadows = q.shadow > 0; actorQuality.msaa = !!q.msaa;
@@ -176,8 +178,8 @@ export class View {
       let mat = await surf(m);
       if (m === 'pane' && d.view) mat = this.glassMat || (this.glassMat = clearGlass(0x101418, 0.08));
       const me = new THREE.Mesh(g, mat); me.userData.own = true; me.userData.m = m;
-      if (m === 'decal' || m === 'decal2') { me.receiveShadow = true; me.renderOrder = 1; me.visible = this.q.mat > 0; this.world.add(me); return; }
-      const emis = ['glow', 'lamp', 'pane', 'glass', 'headlamp', 'clear', 'lit', 'beacon'].includes(m);
+      if (isDecal(m)) { me.receiveShadow = true; me.renderOrder = 1; me.visible = this.q.mat > 0; this.world.add(me); return; }
+      const emis = ['glow', 'lamp', 'pane', 'glass', 'headlamp', 'clear', 'lit', 'beacon'].includes(m) || !!SURF[m]?.lit;
       me.castShadow = !emis && m !== 'window'; me.receiveShadow = !emis;
       if (indoor && me.castShadow) { me.material.shadowSide = THREE.DoubleSide; }
       this.world.add(me);

@@ -14,6 +14,7 @@ export const G = {
   uBake: U(new THREE.Color(1, 1, 1)), uBake2: U(new THREE.Color(0, 0, 0)), uAmb: U(1),
   uPlayer: U(new THREE.Vector3()), uSunDir: U(new THREE.Vector3(0, 1, 0)), uSunCol: U(new THREE.Color(1, 1, 1)),
   uClear: U(0),
+  uFrame: U(0), // counts frames while they are accumulated over time (temporal antialiasing); 0 otherwise
   tGrime: U(null), tWeather: U(null),
   uWear: U(new THREE.Vector4(0.5, 0, 0, 0)), // neglect, indoors, ground height, has volume
   tVol: U(blank3), tDir: U(blank3), uVolLo: U(new THREE.Vector3()), uVolK: U(new THREE.Vector3(1, 1, 1)),
@@ -60,15 +61,15 @@ vec3 volAt(vec3 p){ return clamp((p - uVolLo) * uVolK, 0.0, 1.0); }
 // Indirect light shared by every lit surface: sky or room, bounced light, and reflections matched to the light at hand.
 export const IND_PARS = `
 uniform vec3 uBounce; uniform vec4 uProbe; uniform vec3 uProbeLo; uniform vec3 uProbeHi; uniform vec3 uProbeE; uniform vec3 uFillL;
-#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
+#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM)
 vec3 roomRadiance(vec3 P, vec3 V, vec3 N, float rough){
-  vec3 R = inverseTransformDirection(normalize(mix(reflect(-V, N), N, rough * rough)), viewMatrix);
+  vec3 R = inverseTransformDirection(normalize(mix(reflect(-V, N), N, pow4(rough))), viewMatrix);
   if (uProbe.w > 0.5) { // meet the walls of the room before looking up the probe
     vec3 Rs = R + vec3(equal(R, vec3(0.0))) * 1e-4;
     vec3 t3 = max((uProbeHi - P) / Rs, (uProbeLo - P) / Rs); float t = max(min(min(t3.x, t3.y), t3.z), 0.0);
     R = normalize(mix(P + R * t - uProbe.xyz, R, rough * rough));
   }
-  return textureCubeUV(envMap, envMapRotation * R, rough).rgb * envMapIntensity;
+  return textureLod(envMap, envMapRotation * R, roughnessToMip(rough)).rgb * envMapIntensity;
 }
 #else
 vec3 roomRadiance(vec3 P, vec3 V, vec3 N, float rough){ return vec3(0.0); }
@@ -84,7 +85,7 @@ export const INDIRECT = `
     float dl = length(gL); vec3 L = gL / max(dl, 1e-3);
     float facing = mix(1.0, 0.45 + 1.1 * saturate(dot(wN, L) * 0.6 + 0.4), dl);
     vec3 E = gE * facing;
-    vec3 amb = iblIrradiance; vec3 rad = roomRadiance(gP, geometryViewDir, geometryNormal, material.roughness);
+    vec3 amb = irradiance; vec3 rad = roomRadiance(gP, geometryViewDir, geometryNormal, material.roughness);
     vec3 cc = vec3(0.0);
     #ifdef USE_CLEARCOAT
     cc = roomRadiance(gP, geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness);
@@ -93,18 +94,18 @@ export const INDIRECT = `
       vec3 k = clamp((gE + 0.05) / (uProbeE + 0.05), 0.35, 2.0);
       vec3 fillL = uFillL * gAO;
       rad = rad * k + fillL * RECIPROCAL_PI * 0.5; cc = cc * k + fillL * RECIPROCAL_PI * 0.5;
-      iblIrradiance = E + fillL;
+      irradiance = E + fillL;
     } else {
       // no probe of this room: borrow the shape of a generic one, gently, at the strength of the local light
       vec3 k = (E * RECIPROCAL_PI) / max(uProbeE, vec3(1e-3));
       vec3 flat_ = E * RECIPROCAL_PI * 0.6; rad = mix(flat_, min(rad, uProbeE * 4.0) * k * 0.6, 0.5) + rad * gAO * uAmb * 0.5; cc = mix(flat_, min(cc, uProbeE * 4.0) * k * 0.6, 0.5);
-      iblIrradiance = E + amb * gAO * uAmb;
+      irradiance = E + amb * gAO * uAmb;
     }
     radiance = rad * so; clearcoatRadiance = cc * so;
   } else {
     // sunlight thrown back up off the ground
     vec3 b = uBounce * saturate(0.55 - 0.5 * wN.y) * gAO;
-    iblIrradiance = iblIrradiance * gAO * uAmb + b;
+    irradiance = irradiance * gAO * uAmb + b;
     radiance = radiance * so * uAmb + b * RECIPROCAL_PI * 0.5; clearcoatRadiance *= so * uAmb;
   }
 }
@@ -181,8 +182,8 @@ vec3 rigLight(vec3 P, vec3 N, float wrap){
 const rigApply = wrap => `if (uRig.x > 0.5) { vec3 rN = inverseTransformDirection(normal, viewMatrix); vec3 rE = rigLight(gP, rN, ${wrap});
   reflectedLight.directDiffuse *= rigMod; reflectedLight.indirectDiffuse *= rigMod;
   #ifdef STANDARD
-  reflectedLight.directDiffuse += rE * material.diffuseColor * RECIPROCAL_PI * mix(1.0, gAO, 0.6);
-  reflectedLight.directSpecular += rE * material.specularColor * RECIPROCAL_PI * (1.5 - material.roughness) * gAO;
+  reflectedLight.directDiffuse += rE * material.diffuseContribution * RECIPROCAL_PI * mix(1.0, gAO, 0.6);
+  reflectedLight.directSpecular += rE * material.specularColorBlended * RECIPROCAL_PI * (1.5 - material.roughness) * gAO;
   #else
   reflectedLight.directDiffuse += rE * diffuseColor.rgb * RECIPROCAL_PI * gAO;
   #endif
@@ -332,16 +333,16 @@ void RE_Direct_X(const in IncidentLight directLight, const in vec3 geometryPosit
   #ifdef SSS
   float nl = dot(geometryNormal, l.direction);
   vec3 wrap = max(saturate((vec3(nl) + gSSS) / ((1.0 + gSSS) * (1.0 + gSSS))) - saturate(nl), 0.0);
-  reflectedLight.directDiffuse += l.color * wrap * material.diffuseColor * RECIPROCAL_PI;
+  reflectedLight.directDiffuse += l.color * wrap * material.diffuseContribution * RECIPROCAL_PI;
   if (gTrans > 0.0) { vec3 H = normalize(l.direction + geometryNormal * 0.4);
     float tr = pow(saturate(dot(geometryViewDir, -H)), 4.0) * 0.8 + saturate(-nl) * 0.25;
-    reflectedLight.directDiffuse += directLight.color * tr * gTrans * material.diffuseColor * RECIPROCAL_PI; }
+    reflectedLight.directDiffuse += directLight.color * tr * gTrans * material.diffuseContribution * RECIPROCAL_PI; }
   #endif
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_X
 `;
-export const LIGHTS_BEGIN = () => THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', 'gSun = true;\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )');
+export const LIGHTS_BEGIN = () => THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_SUN_LIGHTS > 0 ) && defined( RE_Direct )', 'gSun = true;\n#if ( NUM_SUN_LIGHTS > 0 ) && defined( RE_Direct )');
 
 const WET = new Set(['road', 'asphalt', 'cobble', 'paving', 'mud', 'path', 'slab', 'concretefloor', 'flag']);
 const OUTDOOR = new Set(['ground', 'tar', 'stone', 'roof', 'thatch', 'bark', 'plaster', 'turf']);
@@ -426,7 +427,7 @@ function surfMain(o) {
   else diffuseColor *= sampledDiffuseColor;
   float sMetal = uK.y > 0.5 ? hm.b : metalness; float sAO = hm.g; float sH = hm.r;
   vec2 sMap = (pk.xy * 2.0 - 1.0) * uS0.y;
-  ${o.decal ? 'diffuseColor.a *= vColor.r; if (diffuseColor.a < 0.01) discard;' : 'diffuseColor.rgb *= vColor;'}
+  ${o.decal ? 'diffuseColor.a *= vColor.r; if (diffuseColor.a < 0.01) discard;' : 'diffuseColor.rgb *= vColor.rgb;'}
   `;
 }
 
@@ -571,7 +572,7 @@ export function surface(name, { bake = true } = {}) {
     const [map, nor, hgt] = await Promise.all([tex(`tex/${S.tex}.webp`, { ...rep, max: big > 1 ? T.max * big : colorSize(S) }),
       simple ? null : tex(`tex/${S.tex}_n.webp`, { ...rep, srgb: false, max: T.nmax * big }),
       simple ? null : tex(`tex/${S.tex}_h.webp`, { ...rep, srgb: false, max: reliefSize(S) * big })]);
-    const avg = META.tex[S.tex] || [0.5, 0.5, 0.5];
+    const avg = S.avg || META.tex[S.tex] || [0.5, 0.5, 0.5];
     const extra = decal ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 } : {};
     if (simple) {
       const m = draws(new THREE.MeshLambertMaterial({ map: S.plain ? null : map, vertexColors: true, ...extra }), map);
@@ -615,6 +616,7 @@ export function surface(name, { bake = true } = {}) {
         .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
           if (uS2.w > 0.05) material.specularColor = vec3(uS2.w);
           material.specularColor *= uK.w * sWorn; material.specularF90 *= uK.w * sWorn;
+          material.specularColorBlended = mix(material.specularColor, material.diffuseColor * uK.w * sWorn, material.metalness);
           #ifdef USE_CLEARCOAT
           material.clearcoat *= sCoat;
           #endif
@@ -702,7 +704,7 @@ export function fabric(name) {
     return draws({ map, normal, height, avg: META.tex[t][1], gain: t === 'wool' ? 0.6 / META.tex[t][1] : Math.min(2.6, 0.85 / META.tex[t][1]) }, map, normal, height);
   });
 }
-export const avgColor = n => META.tex[SURF[n]?.tex] || [0.5, 0.5, 0.5];
+export const avgColor = n => SURF[n]?.avg || META.tex[SURF[n]?.tex] || [0.5, 0.5, 0.5];
 
 // A pothole holding rainwater: broken tarmac round a dark, still pool.
 export function pothole() {

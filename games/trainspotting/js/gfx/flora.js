@@ -341,7 +341,7 @@ export async function buildGrass(view, land, density, season, frost, ground) {
       vec3 wd = vec3(uWind.x, 0.0, uWind.y) * w * h * 0.25;
       vec2 away = ip.xz - uPlayer.xz; float pl = length(away); wd.xz += away / max(pl, 0.01) * (1.0 - smoothstep(0.2, 1.0, pl)) * h * 1.2;
       transformed += (wd * mat3(instanceMatrix)) / max(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), 1e-4) * fade;
-      vColor *= 0.55 + 0.7 * clamp(h * 3.5, 0.0, 1.0);`,
+      vColor.rgb *= 0.55 + 0.7 * clamp(h * 3.5, 0.0, 1.0);`,
     light: 'reflectedLight.directSpecular *= 0.25; reflectedLight.indirectSpecular *= 0.2;' });
   extend(m, s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);')
     .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${DIRECT}`)

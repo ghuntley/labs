@@ -1,7 +1,8 @@
 // Puts the director's world on screen: people, props, lights and the camera.
 import * as THREE from '../gfx/three.js';
 import { propMesh, carMesh, loadProps, isCar, hasProp } from '../gfx/view.js';
-import { loadRig, loadActor, trimActors, Actor, Animal, clipDur } from '../cast/actor.js';
+import { loadRig, loadChapter, loadActor, trimActors, Actor, Animal, clipDur } from '../cast/actor.js';
+import { Throng } from '../gfx/throng.js';
 import { pack, forget, cached, resident } from '../gfx/assets.js';
 import { gather, reach } from '../gfx/sight.js';
 import { surface, patch, clearGlass, matQuality, G } from '../gfx/materials.js';
@@ -63,11 +64,12 @@ export class Stage {
     this.reset();
   }
   reset() {
-    this.figs = {}; this.props = {}; this.lights = {}; this.emitters = {}; this.draws = new Map(); this.peers = new Map(); this.marks = []; this.loading = new Set();
+    this.figs = {}; this.props = {}; this.throngs = {}; this.lights = {}; this.emitters = {}; this.draws = new Map(); this.peers = new Map(); this.marks = []; this.loading = new Set();
     this.shot = null; this.camN = -1; this.seen = null; this.partner = null; this.fill = null; this.gameDraw = null; this.trauma = 0; this.flashV = 0; this.tagKey = null; this.propN = 0;
   }
   dispose() {
     for (const id in this.figs) this.unfigure(id);
+    for (const id in this.throngs) this.throngs[id].dispose();
     for (const o of this.marks) for (const m of [o.b, o.b.children[0], o.s]) { m.geometry.dispose(); m.material.dispose(); }
     for (const g of this.peers.values()) g.f.dispose();
     for (const h of this.draws.values()) this.undraw(h);
@@ -80,7 +82,7 @@ export class Stage {
     for (const id of trimActors([...ids, ...GANG], this.v.q.mat > 2 ? 28 : this.v.q.mat > 1 ? 18 : 14)) delete this.assets[id];
     for (const k of cached('sets/')) if (k !== `sets/${sc.set}.bin`) forget(k);
     const want = [...(sc.need || []), ...ahead.props, ...Object.values(d.props).map(p => p.model), ...Object.values(d.cast).map(a => a.held).filter(Boolean), 'wheel'];
-    const [, , list] = await Promise.all([loadProps(want), loadRig(), Promise.all(ids.map(m => loadActor(m)))]);
+    const [, , list] = await Promise.all([loadProps(want), loadRig().then(() => loadChapter(d.ch.id)).catch(e => console.warn(e)), Promise.all(ids.map(m => loadActor(m)))]);
     ids.forEach((id, i) => { this.assets[id] = list[i]; });
     await this.v.load(sc.set, d.lookName, { inside: sc.inside, ins: sc.ins, look: sc.lookMod, sun: sc.sun, weather: sc.weather, season: sc.season, exp: sc.exp, shadowExt: sc.shadowExt, fogBase: sc.fogBase });
     this.d = d; this.lookName = d.lookName; this.fadeIn = 1; this.snap = true; this.yaw = d.camYaw; this.pitch = d.w.indoor ? 0.12 : 0.16; this.bushes = thickets(this.v.set.d.trees);
@@ -186,6 +188,8 @@ export class Stage {
     this.busy = crowd > T.crowdBusy; if (this.busy) frustum.setFromProjectionMatrix(pv.multiplyMatrices(this.v.cam.projectionMatrix, this.v.cam.matrixWorldInverse));
     for (const id in d.cast) { const a = d.cast[id]; let g = this.figs[id]; if (!g || g.model !== a.model) g = this.figure(a); if (g) { g.a = a; this.animate(g, wdt, dt); } }
     for (const id in this.figs) if (!d.cast[id]) this.unfigure(id);
+    for (const id in d.throngs) { const t = this.throngs[id] ||= new Throng(this, d.throngs[id]); t.update(wdt); }
+    for (const id in this.throngs) if (!d.throngs[id]) { this.throngs[id].dispose(); delete this.throngs[id]; }
     for (const id in d.props) {
       const P = d.props[id]; let o = this.props[id];
       if (!o || o.P !== P) { o?.m.removeFromParent(); o = this.props[id] = { P, m: this.mesh(P.model) }; o.m.scale.setScalar(P.s); this.v.dyn.add(o.m); this.propN++; }
@@ -193,7 +197,7 @@ export class Stage {
       const W = o.m.userData.wheels; if (W && P.v) for (const w of W) w.children[0].rotation.x += P.v * wdt / o.m.userData.car.r;
     }
     for (const id in this.props) if (!d.props[id]) { this.props[id].m.removeFromParent(); delete this.props[id]; }
-    for (const id in d.lights) { const L = d.lights[id]; const l = this.lights[id] ||= this.v.addLight(L.p, L.c, L.i, L.r, L.k); l.p = L.p; l.c = L.c; l.r = L.r; l.off = L.off;
+    for (const id in d.lights) { const L = d.lights[id]; const l = this.lights[id] ||= this.v.addLight(L.p, L.c, L.i, L.r, L.k); l.p = L.p; l.c = L.c; l.r = L.r; l.off = L.off; l.to = L.to; l.angle = L.angle; l.soft = L.soft; l.shadow = L.shadow;
       // with flashes turned down, pulsing lights are evened out
       if (this.opts.flash < 1) { l.avg = damp(l.avg ?? L.i, L.i, 1.5, dt); l.i = l.avg + (L.i - l.avg) * this.opts.flash; } else l.i = L.i; }
     for (const id in this.lights) if (!d.lights[id]) { this.v.removeLight(this.lights[id]); delete this.lights[id]; }
@@ -239,8 +243,11 @@ export class Stage {
     if (talking) { g.said = sp.line.mood; g.moodT = 0; } else g.moodT += real;
     const moodName = talking ? sp.line.mood : g.said && g.moodT < T.faceLingerSec ? g.said : a.moodName;
     const held = talking || g.moodT > T.faceLingerSec ? (talking ? 1 : 0.7) : 0.6;
-    if (moodName !== g.mood || held !== g.heldK) { g.mood = moodName; g.heldK = held; const F = faceOf(moodName); for (const k in F) F[k] *= held; f.setMood(F); f.jaw = MOODS[moodName]?.[4] ?? 1; if (g.anim === null || jumped) f.settleFace(); }
+    if (moodName !== g.mood || held !== g.heldK) { g.mood = moodName; g.heldK = held; const F = faceOf(moodName); for (const k in F) F[k] *= held; f.setMood(F, 0.7, moodName, held); f.jaw = MOODS[moodName]?.[4] ?? 1; if (g.anim === null || jumped) f.settleFace(); }
     f.talking = talking; f.lips = talking ? this.level : null;
+    // what is being said, and how far into it; `moodName` and `moodK` are the feeling shown
+    if (talking) { const S = f.speech ||= {}, own = this.level && (!this.level.key || this.level.key === sp.line.key) ? this.level : null; S.line = sp.line; S.t = own?.t ?? sp.t; S.dur = sp.dur; S.ch = own?.ch || d.ch.id; S.voiced = !!own; } else f.speech = null;
+    f.moodName = moodName; f.moodK = held; f.hearing = !talking && sp?.by && sp.by !== a ? sp : null; f.extra = a.extra; f.person = a; f.stage = this;
 
     const moving = b.speed > 0.15 && !a.lockPose;
     let want = a.anim;
@@ -388,7 +395,7 @@ export class Stage {
       return { pos: r.p, at: c.add(V(0, -0.25, 0)), fov: ind ? 55 : 45, dof: 0.3, who };
     }
     const h = this.headOf(who);
-    const K = { close: [1.1, 0.02, 34, -0.05, 0.9], mid: [2.3, 0.05, 40, -0.3, 0.6], wide: [ind ? 3.6 : 6, 0.5, 48, -0.5, 0.25], low: [2.0, -0.9, 50, -0.1, 0.5], top: [1.2, 3, 50, -0.6, 0.3], two: [2.8, 0.1, 42, -0.3, 0.5] }[kind] || [2.3, 0.05, 40, -0.3, 0.6];
+    const K = { tight: [1.0, 0.0, 24, -0.04, 1], mcu: [1.6, 0.03, 30, -0.14, 0.75], full: [4.2, -0.3, 36, -0.7, 0.35], profile: [1.8, 0.02, 30, -0.1, 0.7], ots: [1.8, 0.05, 32, -0.12, 0.8], insert: [0.8, 0.2, 35, 0, 0.9], close: [1.1, 0.02, 34, -0.05, 0.9], mid: [2.3, 0.05, 40, -0.3, 0.6], wide: [ind ? 3.6 : 6, 0.5, 48, -0.5, 0.25], low: [2.0, -0.9, 50, -0.1, 0.5], top: [1.2, 3, 50, -0.6, 0.3], two: [2.8, 0.1, 42, -0.3, 0.5] }[kind] || [2.3, 0.05, 40, -0.3, 0.6];
     if (/lie|sleep|sprawl|fall/.test(who.anim) && kind !== 'top') { const r = this.around(h, who.ry + side + 0.8, K[0] * 1.1, 0.9, { keep: [who] }); return { pos: r.p, at: h, fov: K[2] + 6, dof: K[4], who }; }
     const r = this.around(h, who.ry + side, K[0] * (o.zoom ? 1 / o.zoom : 1), K[1], { keep: [who], face: kind === 'top' || o.side !== undefined ? undefined : who.ry });
     return { pos: r.p, at: h.add(V(0, K[3], 0)), fov: o.fov || (r.r < K[0] * 0.6 ? K[2] + 14 : K[2]), dof: o.dof ?? K[4], who, kind };

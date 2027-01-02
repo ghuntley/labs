@@ -27,6 +27,14 @@ def col(c):
 
 _meta = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../games/trainspotting/js/gfx/meta.js')
 AVG = {k: np.array(v) for k, v in json.loads(open(_meta).read().split('=', 1)[1].strip().rstrip(';'))['tex'].items()} if os.path.exists(_meta) else {}
+# surfaces each owner added with more.py
+MORE = {}
+for _o in ('north', 'south', 'lead'):
+    _p = os.path.join(os.path.dirname(_meta), 'more', _o + '.js')
+    if os.path.exists(_p): MORE.update(json.loads(open(_p).read().split('export default', 1)[1].strip().rstrip(';')))
+for _k, _v in MORE.items():
+    TILE[_k] = _v.get('tile', 1)
+    if 'avg' in _v: AVG[_k] = np.array(_v['avg'])
 AVG['stone'] = AVG.get('plaster'); AVG['cloth'] = AVG.get('linen')  # dressed stone keeps the tone of plaster
 # Worked materials take a small chamfer on every arris. Rough masonry stays square and gets its relief in the shader.
 CHAMFER = {'wood', 'oak', 'panel', 'boards', 'planks', 'blackwood', 'paint', 'gloss', 'metal', 'gold', 'chrome', 'marble', 'stone', 'leather', 'matte', 'carpaint', 'rubber', 'slab', 'formica', 'vinyl', 'plywood', 'plastic', 'ceramic'}

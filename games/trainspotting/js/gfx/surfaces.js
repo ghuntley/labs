@@ -6,6 +6,10 @@
 // o: depth (metres of parallax relief), rough (mean, for plain finishes), vary (spread of roughness), bump (normal strength),
 //    tone (how much the finish map shows in the colour), metal, metalMap, seams [w, h] in metres, sss, sheen, coat, f0, clip,
 //    wet (1 holds puddles in rain, 2 is always wet), sharp (keeps full size on the middle tier), atlas (a sheet of separate pictures)
+import north from './more/north.js';
+import south from './more/south.js';
+import lead from './more/lead.js';
+
 const S = (tex, tile, kind, o = {}) => ({ tex, tile, kind, depth: 0, bump: 1, metal: 0, ...o });
 const F = (tex, tile, kind, rough, o = {}) => S(tex, tile, kind, { rough, vary: 0.5, tone: 0.5, bump: 0.5, plain: true, ...o });
 
@@ -90,3 +94,7 @@ export const KINDS = {
   scan: [0.4, 0.4, 0, 0], label: [0.3, 0.25, 0, 0], decal: [0, 0, 0, 0],
   paper: [0.3, 0.5, 0.3, 0], tile: [0.6, 0.5, 0.4, 0], laminate: [0.6, 0.3, 0.5, 1], turf: [0.2, 0.3, 0, 0],
 };
+
+// Surfaces each owner added (tests/trainspotting/art/more.py).
+Object.assign(SURF, north, south, lead);
+export const isDecal = m => SURF[m]?.kind === 'decal';
