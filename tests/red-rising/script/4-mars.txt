@@ -1,0 +1,300 @@
+# 20 | The House Mars
+@about Fifty survivors gather in a castle above the mist, and Darrow must lie to a grieving brother.
+% 164
+## After the Passage | set=hall mood=fire music=lament crowd=mars
+@cast roque b
+@cast cassius s1
+@cast sevro s2 seated
+@cast lea s3
+@cast titus e
+@cast antonia f
+@cast fitchner top hide=1
+= An uncle's gift | Narol taught Darrow that the slingBlade scrapes ore, kills pitvipers and, when the drills trap a limb, trades that limb for a life.
+% 165
+N grief: I wash Julian's blood from my hands in a stone trough. It doesn't come off. Not really.
+% 166
+= The silent kingdom | The Institute binds each House with a shared crime. Every survivor carries the same secret guilt.
+% 167
+N cold: A fortress hall lit by torches. Wolf banners. A golden hand set in black stone above a map of nothing.
+% 168
+roque weary: If you are thrown into deep water and do not swim, you drown. So we swam.
+darrow sad: That doesn't make it right.
+roque grave: No. But it's the law of this place. Remember their faces anyway.
+% 169
+>explore goal="Find your footing among the survivors"
+*Check on Lea | s3 | who=lea
+lea grief: I can't do this. I can't stay here with these people.
+roque warm: Sit with me, Lea. No one will hurt you here.
+*Watch Sevro eat | s2 | who=sevro opt
+N curious: Sevro, the very last pick, gnaws a lamb bone as if nothing happened. Who did he kill?
+% 170
+*Face Cassius | s1 | who=cassius last
+cassius warm: There he is! Knew you'd make it. Have you seen Julian? He's late to his own party.
+<
+>parley with=cassius need=2 goal="Keep the truth from Cassius"
+? cassius curious: Who did they put you in with?
++ weary: Does it matter? It's done. Let me help with those fingers. | cassius weary: No. I suppose it doesn't.
+- fear: Nobody you'd know. Some lowborn. | cassius sly: You're a poor liar when you're tired.
+% 171
+? cassius sad: Julian was never much of a fighter. He was the gentle one.
++ tender: Then this place was cruel to bring him here. | cassius sad: Cruel. Yes. That's the word for it.
+- cold: The weak don't last. You know that.
+! cassius cold: Say that again. Slowly.
+<
+= Nexus | Cassius admits he killed a childhood friend named Nexus in the Passage within seconds.
+% 172
+@do show fitchner
+fitchner command: Listen up, children. Fifty of you came through. That makes you the best Mars has. Congratulations, I suppose.
+% 173
+fitchner wry: Out there are eleven other Houses, each with a castle. Take the valley and one of you becomes Primus.
+antonia curious: And what does the Primus get?
+fitchner smug: Power, kid. Glory. Whatever patron you like.
+% 174
+N resolve: Then I will be Primus.
+% 175
+cassius command: A game! Each of us names the one we killed. I'll start.
+N dread: Silence. Sevro walks out. Titus just smiles.
+% 176
+= First night | By nightfall the stairs to the Passage have vanished. The students sleep on thin pallets while wolves howl in the highlands.
+% 177
+N weary: I fall asleep to the sound of wolves.
+
+# 21 | Our Territory
+@about Fitchner shows House Mars its domain, and a breakfast picnic turns into an ambush.
+% 178
+## The morning run | set=highlands mood=mist music=journey
+@cast fitchner b
+@cast cassius c
+@cast roque d
+@cast lea e
+@cast sevro f hide=1
+N awe: Dawn over the highlands. Our castle crowns a cliff between two rivers, wrapped in mist.
+fitchner command: Legs moving, children! I want you at Phobos Tower before lunch.
+% 179
+>play run course=highlands by=foot with=cassius,roque goal="Keep up with Fitchner's run to Phobos Tower" len=320
+@0.3 lea pain: My ankle! Keep going, I'll catch up.
+@0.5 N resolve: Roque and I carry her between us until Pollux takes over.
+<
+% 180
+@do cam reveal
+N awe: Snow peaks to the west. An ancient forest to the southeast. And floating above it all, a mountain in the sky.
+lea awe: How does it float?
+fitchner smug: Olympus, where your Proctors sip wine and judge you. That's Phobos. Deimos is over yonder.
+% 181
+= The valley | The rivers Furor and Metas cradle Mars's highlands. A single bridge crosses the Metas. Beyond lies the great river Argos and the plains.
+@do show sevro
+sevro scorn: One bridge and an open road straight to our door. Brilliant.
+fitchner scorn: Your problem, goblin. Not mine.
+% 182
+## The picnic | set=plains mood=day music=war
+@cast cassius b
+@do sfx engine
+N curious: A dropship leaves a feast spread on the open plain.
+sevro.voice cold: Trap.
+cassius laugh: Race you for it, Andromedus!
+N think: I owe him a brother. So I run.
+% 183
+darrow hushed: Cassius. In the grass. Five of them.
+cassius fierce: House Ceres. Grab a table leg, then. On three!
+>play fight foe=ceres n=5 allies=cassius arm=club goal="Spring the Ceres ambush"
+% 184
+@0.4 cassius joy: Marvelous! Absolutely marvelous!
+@0.8 N fierce: I tear a curved sickle from the last one's grip. It sits in my hand like my old slingBlade.
+<
+% 185
+@cast fitchner top hide=1
+@cast ceres top2 hide=1
+@do show fitchner
+@do show ceres
+ceres laugh: Fitchner, your boys are savages! Pour me another.
+fitchner smug: Told you. Two of mine against five farmers.
+% 186
+fitchner wry: And Darrow, drop that silly sickle. You look like a reaper.
+ceres sly: I'd start running, little Reaper.
+% 187
+@do sfx hooves
+>play run course=plains by=foot with=cassius chase=rider goal="Outrun the Ceres cavalry to the treeline" len=300
+@0.2 fitchner laugh: Horses? They gave Ceres horses? That's outrageous!
+@0.6 cassius urgent: Don't look back! Run!
+<
+= First captives | Two of Titus's followers are netted on the plain. When Titus brawls on, Proctor Ceres shocks him senseless.
+% 188
+## The rules | set=hall mood=fire music=intrigue
+@cast fitchner b
+@cast titus c
+@cast antonia d
+titus angry: So are we allowed to kill them or not?
+fitchner scorn: The culling is over, you giant ham. Conquer. Lead. Rule. How do you beat eleven enemies?
+% 189
+darrow cold: Make them one army. Take them as slaves.
+fitchner smug: Prime, Reaper. Somebody wants to be Primus.
+= The standard | Each House guards a standard crowned with its beast. Pressed to a defeated foe's brow, it brands them a slave bound to obey. Protect yours and seize the rest.
+
+# 22 | The Tribes
+@about With no leader and no fire, House Mars splits into factions.
+% 190
+## An empty chair | set=hall mood=dawnin music=intrigue
+@cast antonia b
+@cast cassius c
+@cast titus d
+@cast roque e
+@cast sevro f
+N cold: Fitchner is gone. He's left the standard on the table between us like bait.
+% 191
+cassius command: We need a leader today. I'll do it until someone earns the bars.
+% 192
+titus scorn: You? You ran from a few farmers with nets.
+cassius cold: Mind your manners, or we'll measure words with steel.
+N tense: I spin my knife across my knuckles. Titus watches it, laughs, and looks away.
+% 193
+antonia sly: Why rush? Let every one of us have a fair chance to earn Primus. Surely that's more democratic.
+N think: She's playing them. One sweet word and Cassius's support melts.
+@do sfx horn
+N dread: A horn rolls across the valley. Banners flare on the map. The game has begun.
+% 194
+## Scouting | set=highlands mood=day music=journey
+@cast cassius b
+% 195
+cassius wry: My father says win however you can, so long as you win.
+darrow think: Then we scout first. Find food. Find the enemy.
+>explore goal="Scout the highlands for supplies"
+% 196
+*Search the ruined watchfort | s1
+N joy: A supply tin. Matches, iodine, a compass, rope, bandages. Somebody hid gifts all over this valley.
+*Survey the Greatwoods | s2
+N think: That forest could swallow an army whole.
+*Check the goats by the lake | s3 | opt
+cassius laugh: Dinner! Assuming one of us can cook.
+<
+% 197
+N cold: I keep the matches to myself. If Titus wants fire, he'll have to come to us for it.
+% 198
+= Smoke on the horizon | On the first night, campfires glimmer far to the east. Titus's raiders return empty-handed and steal Antonia's tools.
+% 199
+cassius cold: Titus has to go. We could do it tonight, while he sleeps.
+darrow dread: And become just another pack of killers? Not yet.
+% 200
+@cast roque c hide=1
+@cast quinn d hide=1
+@do show roque
+@do show quinn
+quinn laugh: Is that a pimple on the great Cassius au Bellona? Historic!
+% 201
+roque think: This valley is the Society in miniature. Strip away comfort and watch what we become.
+darrow wry: Or it's capture the flag with swords.
+% 202
+N cold: Then Vixus drags in our first prisoner, and just like that, Titus holds the power.
+
+# 23 | Fracture
+@about Four tribes divide the House. Darrow's secret fire becomes a weapon.
+% 203
+## Four tribes | set=camp mood=fire music=hearth
+@cast quinn b
+@cast roque c
+@cast lea d
+@cast cassius e
+= The four tribes | Antonia gathers the talkers and snobs. Titus takes the strong and cruel, with Pollux and Vixus at his side. Darrow and Cassius hold the rest. Sevro runs alone.
+% 204
+N dread: Far to the south, medBots pour out of Olympus night after night. Something terrible is happening down there.
+% 205
+quinn laugh: You've had matches this whole time? You sly devil. Light it before I eat a raw goat.
+>play rite kind=beat skin=fire n=3 goal="Coax a hidden fire to life in the gorge"
+@0.1 N think: Only down in the gorge, only after dark. Smoke would give us away.
+<
+= The lowDrafts | Clown, Screwface, Weed, Pebble and Thistle follow Darrow and Cassius. They keep sheep at the northern fort and cook six kilometers from the castle.
+% 206
+lea resolve: Show me how to use the knife, Darrow. I'm tired of being the weak one.
+N wry: By morning she's tougher. She also claims she can cook. She can't.
+% 207
+roque grave: Titus's people are eating raw meat. Give them fire and the House heals.
+darrow cold: Give them fire and Titus rules forever.
+% 208
+quinn sly: If you want more food, ask the Goblin. No, I won't tell you where he sleeps.
+N curious: Sevro in a wolf pelt, running the hills at night. The only one of us who seems to understand this game.
+% 209
+roque plead: They beat Lea and stole her food. How long do we wait?
+darrow resolve: I'll talk to Vixus while Titus is out raiding.
+## Smoke | set=hall mood=dim music=dread
+@cast titus b
+@cast vixus c
+@cast pollux d
+titus cold: Looking for someone, Reaper? I came home early.
+% 210
+N dread: He leans close and sniffs my collar.
+titus angry: Woodsmoke. You've had fire all along, while my people starved.
+% 211
+darrow cold: Stop throwing them at Ceres every day. Then we talk about fire.
+% 212
+vixus smug: I've broken boys like you in the dueling clubs for fun.
+darrow cold!: There are no boys like me.
+>play fight boss=vixus foe=mars n=2 arm=fists hp=80 goal="Put Vixus down and break out"
+@0.5 pollux shock: He's fast! Grab him!
+<
+N fear: Vixus drops, choking. I didn't kill him. I tell myself that twice.
+
+# 24 | Titus's War
+@about Driven from the castle, Darrow watches Titus wage a savage war on Ceres.
+% 214
+## Flight from the castle | set=gate mood=mist music=war
+@cast quinn b
+N fear: My people have barred the gates and gone. Only Quinn waited for me.
+>play run course=highlands by=foot with=quinn chase=mars goal="Escape into the northern hills" len=300
+@0.3 quinn fierce: Down! I've got this one!
+@0.7 N awe: She drops a pursuer with one swing of her club, and smiles doing it.
+<
+% 215
+## The siege of Ceres | set=tower mood=dusk music=dread
+@cast cassius b
+@cast roque c
+@do cam reveal
+N weary: We hole up in a crooked northern tower leaning over a chasm. Days pass. Smoke climbs from the plains.
+% 216
+>explore goal="Watch the war from the ridge"
+*Watch Titus raid the orchards | s1
+N dread: Titus rides along the Ceres wall with torches, roping farmers off their horses.
+% 217
+*Listen to Roque | c | who=roque
+roque grave: Blood calls for blood, and that calls for more. Where does it end, Darrow?
+*Speak with Cassius | b | who=cassius
+cassius cold: He claims he killed Priam. He's lying. They would never pair those two.
+N dread: Which leaves one other victim for Titus, in his mind. I let him believe it.
+<
+% 218
+= Obedience | Captured Ceres students follow orders to the letter and no further, gathering poison berries and piling stones. Ceres answers the siege with loaves full of metal.
+% 219
+cassius angry!: He's having that prisoner beaten in front of their gate. Let go of me!
+darrow command: And die in the mud for nothing? Not like this.
+% 220
+N grief: The Proctors watch from the sky with their wine and do nothing. I have never missed Lykos more.
+
+# 25 | Tribal War
+@about With the House rotting under Titus, Darrow gambles on a desperate plan.
+% 221
+## Thirty days | set=gate mood=mist music=dread
+@cast cassius b
+@cast fitchner c hide=1
+N weary: Thirty days in the game. Castle Mars has become a filthy barracks.
+% 222
+= Cruelty | Titus's followers torment their captives in the high tower. The sound reminds Darrow of the fear that ruled his childhood in Lykos.
+% 223
+@do show fitchner
+fitchner smug: Grim up there, isn't it? Gum?
+cassius angry: Stop him! What are Proctors for?
+fitchner cold: For watching. If you can't handle one brute, how will you handle an empire?
+>play rite kind=hold skin=nerve n=2 goal="Keep your temper while Fitchner goads you"
+<
+darrow cold: Then we'll handle him. I have a plan.
+% 224
+N wry: Step one is an apology to Antonia. Quinn runs it to Deimos Tower. She never comes back.
+% 225
+## The price of a plan | set=camp mood=dawn music=lament
+@cast lea b
+@cast roque c
+@cast cassius far hide=1
+lea angry: They took Quinn! Titus has her. Kill him, Darrow. Promise me.
+roque dread: And Cassius went to challenge him alone.
+@do show cassius
+@do walk cassius d
+cassius pain: Don't fuss. Pollux let me out. Says he'll open the gate when we come.
+darrow grief: You proud idiot.
+darrow resolve: The plan goes on. And when it's done, Titus is yours.

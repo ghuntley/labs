@@ -1,0 +1,387 @@
+# 1 | Helldiver
+@about Deep under Mars, the youngest Helldiver in Lykos gambles everything on one last shift.
+% 1
+## Among the enemy | set=institute mood=night music=dread body=gold crowd=gold
+@cast augustus top
+@cast darrow a
+@do cam wide
+N cold!: I would have been content with peace. My enemies chose war for me.
+N hushed: Twelve hundred of their finest sons and daughters stand around me. And between the marble pillars speaks the man who lit this fire in my chest.
+augustus command!: You are told that all people are born equal. That is the sweetest lie ever sold.
+% 2
+augustus scorn: Power is seized. Rule is paid for. And only those fit to hold it will walk out of here alive.
+N fierce!: He thinks I am one of them. I am not Gold. I am Red.
+N resolve: He has never seen the dark that made me. Soon enough, he will.
+@do fade
+% 3
+= Haemanthus | A tough red flower that grows in the soil of Mars. Its name means blood blossom.
+% 4
+## The clawDrill | set=shaft mood=mine music=mine
+@do cam reveal
+N grave: Before anything else, know that I am my father's son. When the Society took him, he asked me not to cry. So I didn't.
+= The frysuit | A sealed nanoplastic suit worn by every miner. Nothing gets in and nothing gets out, least of all the heat. Water comes through a drinking tube.
+N proud: Now I ride the clawDrill, a metal hand as tall as a tower. Ninety meters below my seat, its fingers melt through rock.
+% 5
+N tense: Up the shaft, helium-three glitters like spilled silver. Down here I watch the shadows for pitvipers.
+= Pitvipers | Black serpents of the deep tunnels, drawn to the warmth of the drills. Their ancestors came from Earth. The young are feared most, because they spend all their venom at once.
+% 6
+N proud: Two hundred drillers hang on ropes half a kilometer above me. I am the Helldiver. The youngest anyone can remember.
+>play drill goal="Chase the helium vein and beat Gamma's haul" n=100
+% 7
+@0.25 ^loran joy: Look at him go! Gamma won't know what hit them!
+@0.6 ^narol urgent: Hold it! Darrow, stop that drill, boy!
+<
+% 7
+darrow angry: What's the trouble now?
+^narol grave: Gas pocket right under you. Sit tight. I'm calling a scan crew.
+darrow scorn: That? It's barely a bubble. I can handle it.
+^barlow laugh: One year in the saddle and he thinks he's king of the mountain.
+% 8
+^kieran fear: Listen to Uncle Narol, Darrow. We've time enough.
+darrow angry: Time? A scan crew takes hours. You're a coward, Narol.
+^loran fierce: I say let him scan it himself! Or Gamma takes the Laurel again.
+= The Laurel | Lykos has twenty-four clans and one Laurel each quarter. It brings extra food, quilts from Earth and fine drink. Clan Gamma has won it for as long as anyone remembers. Darrow's clan is Lambda.
+% 9
+N think: Eight hours left in the quarter. If I wait, the numbers are impossible. If I go down myself, the Laurel is ours.
+= The arithmetic | To pass Gamma, Darrow must keep up 156.5 kilos an hour. After a two-and-a-half-hour wait for scanners he would need 227.6.
+% 10
+N resolve: So I unbuckle, grab the scanner, and jump.
+>play run course=shaft by=drop goal="Drop down the shaft to the drill head" len=160
+@0.3 ^narol shock: Darrow! Get back in that seat!
+@0.7 N awe: Ten drills, glowing white. The air itself is shaking.
+<
+% 11
+## Between the drills | set=mine mood=mine music=dread
+>play rite kind=tune skin=scan n=2 goal="Hold the scanner on the gas pocket"
+@0.4 N pain: The heat's unbearable. This was a mistake.
+<
+N dread: My suit is bubbling. It smells like burnt sugar. Every Helldiver knows that smell.
+
+# 2 | The Township
+@about A burned hand, a mocking guard, and a surprise waiting at home.
+% 12
+## Cut free | set=mine mood=mine music=dread
+@do sfx chime
+N joy: Silver light. The reading's in. Now out, before I cook.
+@do sfx clang
+N fear!: My boot. It's wedged under the gears.
+>play rite kind=beat skin=cut n=3 goal="Cut your boot free with the slingBlade"
+@0.1 N resolve: Breathe. Three cuts. My hands don't shake.
+<
+@do sfx sizzle
+N pain: My knuckles catch a drill on the way out. But I'm free, and I'm laughing.
+= The slingBlade | A curved blade as long as a leg, carried on every driller's back. It frees anyone caught in the machinery.
+% 13
+^narol angry: Idiot!
+^loran laugh: You bloodydamn maniac!
+darrow proud: Minimal gas, Uncle. I'm drilling on.
+% 13
+## The gravLift | set=staging mood=works music=mine crowd=miners
+@cast kieran c
+@cast loran d
+@cast dago e
+@cast dan far
+N weary: When the shift whistle blows, we ride the gravLift six kilometers up.
+barlow laugh: Look there! Some Gamma fool forgot to hook his feet!
+% 14
+N warm: I haul the kid down. He sees my red suit and my burned hand, and goes pale. I wink at him.
+= Colors of the crew | Drillers wear rust. The two headTalks wear scarlet, and each clan's Helldiver wears blood red.
+@do walk dan b
+% 15
+dan scorn: Heard you had yourself an exciting day. Think you're a hero now, do you?
+N cold: Ugly Dan. Captain of the Grays, with a cheap replacement arm and a talent for cruelty.
+darrow wry: You're the hero here, Dan.
+dan angry: A bow to your betters wouldn't hurt.
+N cold: I bow. It costs me nothing. Not yet.
+= Tinpots | The miners' name for the Gray garrison. Their worn duroArmor would stop a knife, though never a razor.
+% 16
+loran joy: Hey, Dago! What's your haul this week?
+dago wry: Raw numbers never mattered much, Lambda.
+guard.gamma proud: Nine thousand, eight hundred and twenty-one kilos!
+N joy: Less than mine. I picture sugar on our table. Real fruit.
+% 17
+dago cold: You still won't win. Watch this burner flare up and die, boy. That's you.
+% 18
+## Lykos | set=lykos mood=cave music=hearth crowd=reds
+@do cam reveal
+N warm: They say the god Mars hated music. Down here in Lykos, we dance anyway.
+= The forbidden songs | The Society lets the Reds sing and dance as they please, with one exception each. One song and one dance carry a sentence of death.
+>explore goal="Make your way home through the township"
+% 19
+*Look up at the township | s1
+N calm: Homes cut into the old mine walls like a honeycomb. Cables strung across the roof, and lamps swaying in the recycled air.
+= Neighbors | Omega and Upsilon live a minute's walk to either side. Gamma lives above the shops of the Common. The Grays keep to a fortress far overhead.
+% 20
+*Watch the holoCan | s2 | opt
+~lune command: Brave Red pioneers of Mars. You toil so that humanity may reach the stars.
+% 21
+~lune cold: Soon the red planet will be green, and we will join you beneath the sky you made. Obedience is the highest virtue.
+= Octavia au Lune | Sovereign of the Society. A crescent scar marks her right cheek, and the sigil of Gold, a winged circle, gleams on her hands.
+% 18
+*Remember the Fading Dirge | s3 | opt
+N sad: Once, a mother sang the forbidden song for her son. Afterward the whole township beat their fists on their chests, slower and slower, until it stopped.
+% 21
+*Climb home | end | last
+N think: A hundred meters up the rock. My family's door.
+<
+% 21
+## A surprise | set=home mood=fire music=hearth
+@cast eo b hide=1
+eo laugh: Stay right there! No peeking at the table.
+@do show eo
+% 22
+darrow laugh: You've got half the Webbery in your hair.
+eo wry: No time to wash. I had an errand.
+N warm: Eo. My oldest friend. She has been patching me up since we were children.
+eo warm: Give me that hand. I won't lecture you, and you won't ask where I got the medicine.
+% 23
+eo sly: I have a surprise for you tonight. Two, in fact.
+darrow proud: And I've got one for you.
+N laugh: I toss her my sweaty headband. She threatens to burn it, then ties it on anyway.
+
+# 3 | The Laurel
+@about Laureltide comes to the Common, and Lambda dares to hope.
+% 24
+## Laureltide | set=common mood=cave music=hearth crowd=dance
+@cast eo b
+@cast narol s1
+@cast mother s2
+@cast loran s3
+@cast kieran c hide=1
+@cast podginus top hide=1
+@cast dan d hide=1
+~lune grave: The Sons of Ares have struck again. Report any knowledge of these murderers.
+= The Sons of Ares | Rebels blamed for bombings across Mars. Their sign is a spiked helm bursting with sunrays. Darrow thinks their war pointless.
+% 25
+N warm: The tunnels ring with the Laureltide song. Even Uncle Narol has his zither out.
+>explore goal="Join your clan for Laureltide"
+*Listen to Narol's zither | s1 | who=narol
+N tender: He taught me every dance my father never could. Even the forbidden one, in secret, down in the old mines.
+narol grave: Golds dance in pairs. Obsidians in threes. Grays by the dozen. We dance alone, boy. A Helldiver digs alone.
+% 26
+*Greet your mother | s2 | who=mother
+mother wry: Burned yourself again, I see.
+darrow wry: Is that worry I hear, Mother?
+mother laugh: Worry? Me? Foolish child.
+= Small kindnesses | Varlo the baker tosses Eo a handful of bread. Kieran's three-year-old twins outrun everyone on the path.
+% 28
+*Find Loran at the tables | s3 | who=loran
+loran laugh: Sit, sit! Tonight the old buzzards have to admit we did it!
+= The Soggy Drop | The tavern where Old Ripper tells his stories. Tonight he is asleep on the table. Dio, Eo's sister and nearly her twin, sits with Loran's family.
+% 27
+*Look up at the Pot | s4 | opt
+N cold: Above the Gamma balconies hangs the Pot, the metal dome where our keepers live.
+= Fungus brew | Eo suspects the grendel fungus was planted on Mars to keep the clans docile. Darrow's mother answers that she would rather be ruled by a drink than a man.
+<
+% 29
+N dread: In the middle of the dancers stands the scaffold. We are not even allowed to bury our dead.
+% 30
+N sad: My father led a peaceful protest they called the Dancers' Rebellion. Nine men paid for it. He believed words could move the worlds.
+= The better brother | Darrow's father once called Narol mad, brilliant and noble: the best of his brothers.
+% 30
+narol angry: Wiping that grin off, are we? You reckless little fool!
+>play fight foe=narol n=1 arm=fists hp=50 goal="Brawl with Uncle Narol" stop=0.4
+<
+N scorn: Kieran drags me off him. My mother just rolls her eyes.
+% 31
+darrow warm: Cheer up, Eo. Tonight we celebrate.
+eo dread: Do we?
+% 32
+@do show podginus
+@do show dan
+@do sfx horn
+dan command: Attention, you filthy Reds!
+podginus smug: Fellow pioneers! How I adore your rustic cheer. Simple food, simple joys. Oh, to be so easily pleased!
+N scorn: MineMagistrate Timony cu Podginus. A Copper, wobbling on cheap gravBoots.
+podginus smug: All quotas met, save Mu and Chi. No meat or comforts for them this month. Only oats!
+% 33
+N angry: Mu and Chi lost a dozen men to a gas blast. They didn't dawdle. They died.
+podginus proud: And now, in the name of ArchGovernor Nero au Augustus, the Laurel goes to... Gamma!
+N shock!: Gamma wins. And we don't.
+
+# 4 | The Gift
+@about Eo leads Darrow through a forgotten vent to a place no Red has seen.
+% 34
+## The rigged prize | set=common mood=cave music=lament crowd=reds
+@cast eo b
+N angry: The math says we earned it. That was never the point. They choose the winner, and we blame Gamma instead of them.
+eo warm: Come on. Dance it off before you break something.
+>play rite kind=weave skin=dance n=2 goal="Dance the anger away"
+@0.2 eo laugh: There he is! I knew those feet were good for something.
+<
+% 35
+## Through the Webbery | set=webbery mood=dim music=intrigue
+@cast eo b
+darrow curious: Where are you taking me?
+eo sly: To your present. And if you apologize for yours, I'll thump you.
+N warm: I pick a haemanthus bud from the wall and hand it over. She insists on keeping my half safe.
+>play sneak guard=gray tasks="Slip past the looms;Reach the upper gantry;Find the hidden vent" with=eo goal="Follow Eo through the Webbery unseen"
+@0 N fear: Spindle worms as thick as my thigh, spinning silk along the girders. I understand pitvipers. These things, I don't.
+@0.6 eo hushed: Quiet. The shift is changing.
+<
+% 36
+eo hushed: An old air duct. The wall crumbled last week and I found it.
+darrow fear: Eo, if they catch us out of bounds...
+eo fierce: They've taken enough from us today. Come on, Helldiver.
+% 36
+## Under the stars | set=garden mood=night music=wonder
+@cast eo b
+@do cam reveal
+darrow shock: What is that sound? What's under my feet?
+eo joy!: Grass, Darrow. Trees! It's a forest.
+>explore goal="Discover the hidden garden"
+*Touch the grass | s1
+N awe: Every color I know came through a screen. Rust, rock, gray concrete. Nothing prepared me for this.
+*Catch a firefly | s2
+>> rite kind=tune skin=firefly n=1 goal="Cup a firefly in your hands"
+N laugh: I'm laughing like a child, holding a tiny star.
+% 37
+*Look up through the dome | s3
+N awe!: The sky. It was only ever a word.
+eo warm: That smudge of light is Andromeda. My mother used to draw it for me.
+= Bridge's paints | Eo's mother drew the stars with paints given to her by Bridge, one of the gentler Gray guards.
+<
+% 38
+eo resolve: You won the Laurel. Everyone knows it.
+darrow calm: It doesn't matter. Not after seeing this.
+eo angry: It matters more than ever! This place exists, and we're shut out of it.
+>parley with=eo need=2 goal="Hear Eo out"
+? eo fierce: We made this world, Darrow. It belongs to us. We live in chains and call ourselves pioneers.
++ think: Then what would you have me do? | eo resolve: Act. Use those gifts of yours for your father's dream.
+- proud: I'm no slave. I earn my way. | eo scorn: Now you sound like their loudspeaker.
+% 39
+? eo cold: Your father had the right dream. He just wouldn't fight for it.
++ angry: Careful. He died for that dream. | eo sad: I know. And you live afraid of the same end.
+- (Turn away) | eo plead: Don't walk off. Please.
+% 41
+? eo plead: If you led them, think what you could make of this world.
++ grief: Dying changed nothing for him. It only took my father away. | eo resolve!: Then break the chains of fear, and the rest will follow.
+- scorn: Easy words from someone who's never been sentenced.
+! eo weary: You're not listening to me.
+<
+% 42
+darrow sad: I live for my family and my friends. What do you live for?
+eo resolve!: For a day when the children of Lykos are born free. You have to live for more.
+N sad: She said she had another gift. She only shakes her head.
+@do mood dawn
+N awe: So we stay until the sun comes up over the ridge like a tide of fire.
+% 43
+dan.voice scorn: Reds in our garden. Well, well.
+
+# 5 | The First Song
+@about Caught beyond the permitted zone, Darrow and Eo face the ArchGovernor himself.
+% 44
+## Caught | set=webbery mood=harsh music=dread
+@cast eo c
+@cast dan b
+@cast gray d
+@cast gray2 e
+dan laugh: The Helldiver! Toughest ant in the hill is still an ant.
+@do sfx zap
+N pain: His stun pike folds me over the grating.
+dan scorn: Go on, hit back. Just a bit of fun between friends.
+eo fierce: Do it, Darrow!
+N resolve: If I fight, we both die. I raise my empty hands.
+% 45
+## The scaffold | set=common mood=cave music=dread crowd=silent
+@cast eo b
+@cast bridge c
+@cast podginus top
+@cast augustus top2 hide=1
+@cast dan e
+N weary: Three days in a cell inside the Pot. Then Bridge, one of the kinder Grays, brings us out together.
+eo hushed!: Break the chains, Darrow.
+N dread: There's a farewell in her voice. I don't understand it.
+% 46
+podginus command: Order! Law! Without them mankind would rot on a poisoned Earth. Even the finest must answer to justice.
+@do show augustus
+@do cam reveal
+% 47
+N awe: Nero au Augustus. ArchGovernor of Mars, a lion on his chest, watching from above as if we were dust.
+= The Peerless Scarred | The highest Golds, graduates of the Institute, each marked by a scar on the right cheek. Obsidian guards, whom Reds call Crows, flank the ArchGovernor.
+% 48
+= A spectacle | A crew of Greens films the punishment for every colony. With the ArchGovernor are a thin, painted aide and a younger apprentice.
+>play rite kind=hold skin=endure n=2 goal="Endure the punishment"
+@0.3 N pain: Forty-eight strokes. Two from every headTalk in Lykos.
+<
+% 49
+N cold: At the end, Ugly Dan pretends to pity me for the cameras.
+% 50
+darrow plead!: Take me instead! Give me her punishment! Please!
+podginus scorn: Gag that wretch.
+N dread: I see it in her eyes now. She isn't afraid. She never was.
+darrow fear: No. Eo, don't.
+% 51
+eo sing!{soft, mournful, haunting folk melody, sung slowly}: Down in the valley, hear the reaper swing. The winter is over, and the seeds will sing.
+augustus curious: Let her sing. Keep recording.
+% 52
+eo sing!{rising, defiant folk melody, sung with strength}: Remember the chains, remember the cold. We will rise from the valley, and break free of Gold.
+= The Reaping Song | The forbidden song of the Reds, about a reaper in a far valley who leads them home. The words heard in this game were written for it.
+augustus scorn: A charming tune. Is that truly all the power you have? Will no one join her?
+N grief: No one does. Not my mother. Not Narol. Not me.
+% 53
+augustus cold: A pity. I have an appointment with Arcos. Carry out the sentence.
+
+# 6 | The Martyr
+@about Darrow defies the Society's law to give Eo the rest it forbids.
+% 54
+## Last words | set=common mood=cave music=lament crowd=silent
+@cast eo b
+@cast dio c
+@cast bridge e
+podginus smug: To whom will you speak your final words?
+eo fear: Dio.
+N shock: Her sister. Dio climbs up, listens, and lets out a cry I'll hear forever.
+% 55
+eo resolve: Live for more.
+eo fierce!: Break the chains!
+@do fade
+N grief: The ArchGovernor doesn't even watch. And Eo is gone.
+@do wake
+>play rite kind=beat skin=dirge n=4 goal="Beat out the Fading Dirge with your people"
+@0.3 N grief: Thousands of fists on thousands of chests. Slower. Slower. Then nothing.
+<
+% 56
+## The long night | set=lykos mood=cave music=lament
+N grief: My family sits outside my door all night. I slip out through the tunnel I dug as a boy.
+~eo fierce: Break the chains!
+% 57
+N shock: The broadcast stutters. Someone has cut her cry back into it, again and again.
+>play sneak guard=gray tasks="Cross the lower walkway;Pass beneath the holoCan;Reach the road to the Common" goal="Slip through the sleeping township"
+@0.5 N resolve: I won't let them keep her from the earth, the way they kept my father.
+<
+@cast narol end hide=1
+@do show narol
+@do move darrow near
+narol weary: Your mother knew you'd come. Knew it before you did.
+darrow angry: Are you here to stop me?
+% 58
+narol sad: Couldn't stop your father either. Here. Drink. You'll need steady hands.
+N think: It tastes wrong. Stronger than usual.
+darrow grief: She's just gone, Uncle.
+narol tender: She had her reasons. That girl always did. Stubborn as a pitviper, the pair of you.
+% 59
+narol hushed: Whatever happens next, find Dancer. You'll know him.
+= The burial law | Reds may not bury their dead. In three generations only five have been laid in the earth, and each burial was punished.
+N sad: The women on the night shift watch me carry her. My sister Leanna opens the vent. None of them will tell.
+% 60
+## Beneath the tree | set=garden mood=night music=lament
+>play rite kind=beat skin=dig n=3 goal="Dig a grave beneath the tree"
+<
+N sad: I lay half the haemanthus beside her and keep the other half. Then I take back my headband, and I weep until the sun is up.
+@do mood dawn
+% 60
+## The price | set=home mood=fire music=lament
+@cast mother b
+@cast kieran c
+kieran grief: Why, Darrow? We were supposed to keep you safe!
+N sad: Mother makes me a meal and holds my hand, as if wondering how it grew so hard.
+% 61
+@do sfx knock
+N dread: Ugly Dan comes at nine. My head is swimming.
+= Dio's secret | Asked what Eo whispered, Dio glances at Darrow's mother and says only that Eo loved them all. Darrow doesn't believe it.
+% 62
+N dread: I meant to honor her. I never stopped to think what the law would do to me.
+narol hushed: Trust me, boy.
+@do fade
+N shock: The last thing I see is my uncle winking.

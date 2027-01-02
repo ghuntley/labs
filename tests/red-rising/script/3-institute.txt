@@ -1,0 +1,190 @@
+# 16 | The Institute
+@about An interrogator, a farewell, and the long flight to the school of the Golds.
+% 134
+## Quality Control | set=penthouse mood=lamp music=intrigue
+@cast matteo c
+@cast clerk b hide=1
+matteo urgent: They're coming to verify your score. Four minutes. Harmony, out!
+N tense: Servants in my false family's livery appear from nowhere. Then a Copper official steps in from a shuttle.
+% 135
+@do show clerk
+clerk calm: Bondilus cu Tancrus, Quality Control. A few routine questions, if you please.
+>parley with=clerk need=2 goal="Beat the lie detector"
+? clerk curious: Do you belong to the Aureate genus?
++ cold: I do. And I'm not accustomed to being doubted by a Copper. | clerk fear: A formality only, I assure you.
+- fear: I... yes. I think so. | clerk sly: How interesting. Your pulse disagrees.
+? clerk sly: Did you cheat on the entrance examination?
++ scorn: Someone in this room is using a jammer, and you ask about cheating? | clerk calm: Merely procedure. We are nearly done.
+- (Stay silent and stare at the floor)
+! clerk cold: The instruments suggest otherwise.
+<
+% 136
+N laugh: Two months later the answer comes. I missed one question. Dancer laughs until he can barely stand.
+% 137
+## Farewell | set=penthouse mood=dawnin music=lament
+@cast dancer b
+@cast harmony c
+@cast matteo d
+dancer warm: My knifeRing, reshaped. They'll take it for a Spartan lambda. It's for Lykos.
+harmony tender: Evey is coming to live with us. You aren't the only one who notices things.
+matteo tender: You can't carry that flower. But one petal, inside this iron Pegasus... Whisper her name to open it.
+matteo grave!: This is your heart now. Guard it with iron.
+% 138
+matteo fierce: Remember your manners. Then burn their bloodydamn house to the ground.
+% 139
+## The shuttle to Agea | set=shuttle mood=dim music=intrigue
+@cast darrow a seated
+@cast julian b seated
+@cast sevro c seated
+julian joy: Julian au Bellona! First time to Agea? You'll adore it. Do you follow the races?
+darrow wry: Only when Yorkton's flying.
+= The twelve Houses | Each House of the Institute bears a Roman god's name and serves as a lifelong network into the great families, their fleets and their armies.
+% 140
+julian proud: My twin is already there. He'll be Primus of his House before the week is out, I expect.
+sevro scorn: Primus. Ha. You two Pixies polish each other's boots as well?
+% 141
+julian angry: I challenge you, sir!
+sevro wry: With what, a spoon? After the Passage, idiot.
+darrow curious: What's the Passage?
+sevro sly: Last test. Best kept secret in the system. And I know more than you.
+N dread: Their scores are so low. Why admit them at all?
+% 142
+## The ArchGovernor's welcome | set=institute mood=night music=gold crowd=gold
+@cast augustus top
+@do cam reveal
+N awe: The Valles Marineris blazes like a scar across the night. The Institute is carved into cliffs eight kilometers high.
+% 143
+augustus command: Sons and daughters of man. Look up. Those lights are our fleets. That is what strength builds.
+% 144
+= Three stages | Augustus teaches that every civilization passes through Savagery, Ascendance and Decadence. He claims Gold saved mankind from the last.
+% 145
+augustus cold: Many of you are soft. You have never bled. That scar on my cheek was earned, not given.
+% 146
+augustus scorn: Even that Red girl, Persephone, spent her life on a song. Worthless. Pain without purpose.
+>play rite kind=hold skin=nerve n=2 goal="Master your rage"
+@0.2 N angry!: My cheek bleeds where I bite it. I could reach him. I could.
+@0.7 N resolve: I am not her vengeance. I am her dream.
+<
+augustus command: Merit is the only measure. Go and earn your scars.
+
+# 17 | The Draft
+@about Proctors prod at Darrow's temper, and the lords of Mars choose their champions.
+% 147
+## Interviews | set=exam mood=bright music=intrigue
+@cast clerk b
+@cast mercury c hide=1
+@cast apollo c hide=1
+@cast fitchner c hide=1
+clerk calm: Your parents served House Apollo. Shall I register a preference?
+darrow cold: No.
+= The immersion test | In a simulated quest for a golden prize, Darrow batters his way past every obstacle the examiners invent. His aggression scores run off the chart.
+@do hide clerk
+@do show mercury
+% 148
+mercury laugh: Quick hands? Let's see. Slap mine if you can!
+>play rite kind=beat skin=catch n=3 goal="Beat the Mercury Proctor at his slapping game"
+@0.6 mercury shock: Oh! Nobody beats me at that.
+<
+@do hide mercury
+@do show apollo
+apollo smug: Tell me, how highly would you rate yourself? And what do you want?
+darrow proud: A fleet.
+apollo scorn: Lofty, for such a minor family.
+@do hide apollo
+@do show fitchner
+% 149
+fitchner weary: They always dump the mad dogs on me. House Mars burns bright and burns out.
+@do sfx slap
+fitchner smug: Hit me back and you're sent home, Pixie.
+>parley with=fitchner need=1 goal="Answer Fitchner's slap"
+? fitchner scorn: Well? Nothing in there?
++ (Kick him in the shin) | fitchner laugh!: Ha! Oh, that's nasty. I like nasty.
+- (Punch him in the face) | fitchner cold: Wrong answer, kid.
+- (Apologize) | fitchner scorn: Pathetic.
+<
+% 150
+## The choosing | set=draft mood=bright music=gold crowd=gold
+@do cam reveal
+N awe: A hundred of us hang in floating boxes above the Drafters. Masked lords of Mars, shopping for champions.
+= The Drafters | Imperators, Praetors and Governors pick students for their Houses beneath standards of wolf, owl, lightning, bow and trident.
+% 151
+N tense: A giant goes first to Jupiter. Then Mercury passes me over for a boy whose family owns ninety mines.
+N curious: Among the Mars masks, one broad old man needs no introduction. Lorn au Arcos, the Rage Knight. He points at me.
+fitchner smug: Tenth pick. Out of a thousand. Don't let it go to your head.
+
+# 18 | Classmates
+@about At the welcome feast, one careless boast nearly starts a duel.
+% 152
+## The welcome feast | set=banquet mood=bright music=gold crowd=seated
+@cast cassius b
+@cast antonia c
+@cast priam d
+@cast roque e
+@cast titus f
+@cast julian s1
+@cast sevro s2
+N think: Each chair floats a name and a score. Five bars of merit make a Primus. I start with one.
+antonia scorn: A cutthroat leading our table. How wonderful.
+% 153
+cassius laugh: And look at the bottom of the barrel. I'll call that one Clown. That one's Pebble. Thistle, obviously.
+priam calm: Mind your tongue, Cassius. They are the backbone of our House.
+= Priam | A Premier, placed by privilege rather than drafted. His mother holds Mars's two moons.
+% 154
+>parley with=cassius need=1 goal="Survive your first dinner with Golds"
+? cassius sly: Tell me honestly, Andromedus. How did you cheat? I confess I hardly studied at all.
++ laugh: A joke, goodman. I studied until my eyes bled, and here we sit at the same table. | cassius laugh: Ha! I bet it was murder. Well said.
+- proud: You studied? How quaint. I never needed to. | cassius cold: Careful. Some of us earned our seats.
+- angry: Call me a cheat again. | priam grave: Gentlemen. Not at table.
+<
+>explore goal="Meet your new Housemates"
+*Trade grips with Titus | f | who=titus
+titus scorn: Soft hands for a highDraft.
+N shock: He tries to crush my fingers, and looks surprised when they don't break.
+*Talk with Roque | e | who=roque
+roque warm: Don't mind them. Half this table is terrified and hiding it with teeth. I'm Roque.
+*Find Julian | s1 | who=julian
+julian joy: Darrow! You've met my brother? Isn't he marvelous? I told you!
+*Glance at Sevro | s2 | who=sevro opt
+sevro cold: Staring costs extra.
+<
+% 156
+## A gilded cage | set=suite mood=lamp music=lament
+N awe: Gold trim, silk sheets, a window over a green valley. More luxury in one room than in all of Lykos.
+% 157
+N grief: My family is starving while I eat off silver. I whisper her name, and the Pegasus opens.
+darrow hushed: Eo.
+
+# 19 | The Passage
+@about In the dead of night, the Institute reveals its true entrance exam.
+% 158
+## Taken | set=suite mood=dark music=dread
+@cast crow b
+@cast crow2 c
+@do sfx thud
+N shock: Fists in the dark. Four Obsidians in skull masks drag me from my bed.
+N fear: They've found me out. It's over. Then I see gold bands on their arms. This is part of the test.
+% 159
+## One ring | set=cell mood=dark music=dread
+@cast julian b
+@cast fitchner c hide=1
+N dread: A bare stone cell. One light. They've torn the Pegasus from my neck.
+% 160
+julian fear: Darrow? Is that you? What is this?
+@do show fitchner
+fitchner cold: Welcome to the Passage. There's one ring in this room, and two of you.
+@do sfx clang
+fitchner cold!: Only one walks out.
+@do hide fitchner
+% 161
+julian plead: This is a mistake. My father is an Imperator! Please, Darrow, just yield. Go home.
+darrow sad: I can't go home, Julian.
+julian resolve: Then I won't shame my family. I am Julian au Bellona.
+N grief: They matched the strong with the weak. Every kind face on that shuttle was chosen to die.
+% 162
+>play fight boss=julian arm=fists hp=70 goal="Survive the Passage" mercy=1
+@0.3 julian fear: Stay back! I know Kravat, I warn you!
+@0.7 N dread: I'm not fighting like a Gold. I'm fighting like something born in the mines.
+<
+% 163
+@do fall julian
+N grief!: The echo fades. Julian doesn't move. I kneel beside him and say Eo's name, and it doesn't help.

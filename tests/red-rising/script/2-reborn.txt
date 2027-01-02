@@ -1,0 +1,390 @@
+# 7 | Lazarus
+@about Darrow wakes in the dirt, and masked strangers come to collect him.
+% 63
+## Out of the earth | set=grave mood=dark music=dread
+= Octobernacht | A Red festival where demon masks glittering with fool's gold are worn to keep evil spirits from the dead in the Vale.
+% 64
+N awe: My people believe the dead walk a green valley, where an old shepherd waits beside a stone road.
+N fear: I see no valley. Only darkness, and dirt in my mouth.
+>play rite kind=beat skin=dig n=3 goal="Claw your way out of the grave"
+@0.5 N pain: Push. Push!
+<
+N shock: An abandoned mine. A single torch. I'm alive. Narol drugged me and buried me.
+% 65
+@do sfx engine
+@cast harmony b hide=1 body=masked
+@cast ralph c hide=1 body=masked2
+@do show harmony
+@do show ralph
+N tense: A six-wheeled tumbler crawls out of the dark. Two figures in demon masks climb down.
+darrow cold: You're Sons of Ares.
+harmony scorn: And you are Lazarus.
+ralph fear: Don't tell him anything, Harmony! Dancer said... oh no.
+harmony weary: Thank you, Ralph.
+% 66
+darrow angry: Why am I alive?
+harmony cold: Because Ares has work for you, little Helldiver. Now let go of my hand.
+N dread: Half her face is melted by steam burns. The other half is colder still.
+% 67
+>play run course=tunnel by=drive goal="Ride the tumbler out through the dead tunnels" len=500
+@0.3 N grief: Eo isn't waiting at the end of this road. I hold on to her headband anyway.
+@0.75 harmony smug: Checkpoint. Relax. We have the codes.
+<
+% 68
+= Safe passage | Mine garrisons are lazy and poorly equipped. Harmony warns that elite Grays and Obsidians are another matter.
+harmony wry: Home sweet home. Time to meet Dancer.
+
+# 8 | Dancer
+@about A rebel leader offers Darrow a rigged game and a longer road than revenge.
+% 69
+## The Sons of Ares | set=hideout mood=works music=intrigue
+@cast dancer b
+@cast harmony c
+@cast ralph e
+N curious: Dancer is past forty, with pitviper scars up his neck and a dead left arm. His eyes are a truer red than any I've seen.
+dancer warm: You must be wondering who we are.
+darrow cold: I'm wondering what you want.
+% 70
+darrow grief: Eo. Is she really gone? You saved me. Why not her?
+dancer sad: We couldn't reach her. I'm sorry.
+harmony scorn: Martyrs are cheap, boy.
+@do sfx hit
+N angry: I have her by the throat before I know I've moved. A ring of scorchers hums to life.
+% 71
+dancer command!: Enough! Both of you. Darrow, look at me. I can't undo it. I can only give you justice.
+harmony cold: Dreamers like her only matter once. Our job is to make the dream real.
+% 72
+= First water | In the cramped bunkroom beside the generators, Darrow takes his first shower of real water and can't decide whether he is drowning or in heaven.
+% 73
+dancer calm: Your uncle has been passing us word for years. We gave him a jammer for the cameras.
+darrow scorn: Then you're all fools playing at war. You blow things up like children kicking viper nests.
+% 74
+dancer sly: Let's play a game. Two cards in this bowl. Draw the scythe and you lose. Draw the lamb and you win.
+N think: His voice wavers on the rules. It's a test. Which means both cards are scythes.
+>parley with=dancer need=1 goal="Beat Dancer's rigged game"
+? dancer sly: Well, Helldiver? Will you draw?
++ (Draw a card, hide it, and swallow it) | darrow smug: I win. The lamb looked too tasty to keep.
+- (Refuse to play a fixed game) | dancer cold: Then the Golds win again, as usual.
+- (Draw and show the card honestly) | dancer weary: A scythe. How unlucky.
+<
+% 75
+dancer laugh: Entirely understandable.
+dancer grave: The Romans dressed their war god up as noble Mars. We prefer the Greek original. Ares. Rage, laid bare.
+= The Conquering | The war in which Gold overthrew the nations of Earth. Generations later the Ash Lord burned the moon Rhea to cinders.
+% 76
+dancer think: Put fleas in a jar and they learn to jump only so high. Take the lid off, and they still won't jump out. We are the fleas who jump higher.
+= Tyros | The mining colony where Dancer was born.
+% 77
+dancer warm: Her song went out to every screen on Mars. A hundred thousand colonies heard it. They're calling her Persephone.
+darrow angry: Her name is Eo. She belongs to Lykos.
+% 78
+darrow fierce: I want Augustus dead.
+dancer weary: Revenge is small. I offered you justice. Look higher, Darrow.
+N awe: The lift keeps rising. He hands me tinted glasses, and the doors open on light I have never felt.
+% 79
+dancer grave: Now you understand. We have been deceived.
+
+# 9 | The Lie
+@about Above the mines lies a green and glittering Mars.
+% 80
+## The surface | set=penthouse mood=day music=wonder
+@cast dancer c
+@do cam reveal
+N awe!: Towers. Rivers. Gardens. People flying on gravBoots between the spires. This can't be Mars.
+% 81
+N shock: Green fields to the horizon. A blue sky. The terraforming is finished. My whole life is a lie.
+>explore goal="Take in the truth about Mars"
+% 82
+*Ask Dancer how long | c | who=dancer
+dancer grave: Seven hundred years ago, mankind settled Luna. Efficiency became law, and the Colors were born.
+dancer cold: Then Gold turned on Earth and won. That was the Conquering.
+% 83
+*Look beyond the city | s1
+dancer sad: Reds were sent down five centuries ago. Everyone else came up top three centuries back, while we kept digging.
+= highReds and lowReds | highReds work in the cities for meager wages, hauling, harvesting and building. lowReds are born beneath the surface and never see it.
+*Watch the flying Golds | s2 | opt
+N scorn: A Gold boy loops past the window, drunk and laughing. Down in the mines, that same flailing meant a man was out of air.
+<
+darrow fierce: Five hundred years. This is our planet.
+dancer resolve: Our sweat built it.
+darrow cold: What will it take to get it back?
+dancer cold: Blood.
+% 84
+N resolve: Eo was the voice. My father was the voice. I look at my scarred hands and know what I am.
+darrow resolve!: What is my mission?
+
+# 10 | The Carver
+@about In the back alleys of Yorkton, the Sons seek an artist who sculpts flesh.
+% 85
+## An empire from within | set=penthouse mood=lamp music=intrigue
+@cast dancer b
+@cast harmony c
+darrow curious: Why not show the mines all this? They'd rise tomorrow.
+% 86
+dancer grave: And be crushed in a week. An empire must be broken from the inside first. We are empire-breakers.
+= The Colors | Golds rule. Silvers bank, Whites judge, Coppers administer, Blues navigate, Yellows heal, Greens build technology, Oranges engineer, Violets create, Grays police, Obsidians make war, Browns serve, Pinks attend, and Reds labor.
+% 87
+darrow fear: What you're asking is madness. Give me a bomb instead.
+harmony cold: Ninety-seven have tried what you're about to. Ninety-seven failed.
+% 88
+dancer warm: You're different, Darrow. I feel it in my bones.
+% 88
+## Yorkton after dark | set=yorkton mood=night music=intrigue crowd=city
+@cast dancer b
+@cast harmony c
+N fear: The night sky makes me dizzy, as if the whole city might fall upward.
+= Disguise | Darrow's hair is dyed and his eyes fitted with lenses so he passes as a highRed street cleaner.
+>play run course=yorkton by=foot with=dancer,harmony goal="Follow Dancer through Yorkton" len=180
+% 89
+@0.2 dancer hushed: Stay on the red path. Eyes down when a Gold passes.
+@0.6 dancer scorn: They pay just enough to keep people wanting. Bread, spectacles, and debt.
+<
+% 90
+= The Bazaar | A cramped warren of stalls where anything is sold, including a month of virtual life squeezed into an hour. Dancer has to explain money to Darrow, who grew up on barter.
+% 91
+## The dragon door | set=bazaar mood=night music=intrigue crowd=city
+@cast dancer c
+@cast harmony d
+@cast bouncer b
+bouncer scorn: Dyed hair. Smells like a ruster to me. Keep staring, boy, and see what happens.
+dancer calm: Mickey is expecting us.
+% 92
+bouncer laugh: Don't know any Mickey.
+N tense: Dancer opens his coat just enough to show the helm of Ares on his pistol. Suddenly the door is open.
+% 92
+## Mickey's table | set=club mood=club music=intrigue
+@cast mickey b seated
+@cast dancer c
+@cast evey e
+@cast harmony d
+N curious: Glass pillars, smoke, a throbbing beat. Beside the table sits a silent girl with white wings folded on her back.
+% 93
+mickey smug: Dancer. I heard that dragging foot from the door. Have you come to be made beautiful?
+N think: Mickey the Carver. A Violet with twelve long fingers dancing over a shifting puzzle cube.
+% 94
+dancer cold: We have a job for you.
+@do sfx clang
+mickey shock!: You brought these here? Are you insane? Where did you get Gold sigils?
+% 95
+dancer resolve!: We want you to make our boy a Gold.
+
+# 11 | Mad
+@about Mickey calls the plan impossible until Darrow picks up his puzzle.
+% 96
+## Impossible | set=club mood=club music=intrigue
+@cast mickey b
+@cast dancer c
+@cast harmony d
+mickey shock: You're mad!
+harmony smug: Thank you.
+mickey scorn: The Board of Quality Control tags every Gold with a chip in the skull. And you cannot turn a mouse into a lion.
+dancer calm: He can think like a lion.
+% 97
+darrow proud: I'm a Helldiver of Lykos.
+mickey shock: I know that face. You're the boy from the broadcast. You're supposed to be dead.
+mickey dread: You're building a savior for your cause.
+= The plan | Enter the Institute, rise to the rank of Peerless Scarred, and from there become a Praetor with a fleet at his back.
+% 98
+mickey fear: Not a Bronze? Not some pretty Pixie?
+dancer resolve: We want him commanding fleets.
+mickey plead: Boy, the Institute is a slaughterhouse, not a school. You will die there.
+N calm: His puzzle cube lies at the end of the table. I pick it up.
+>play rite kind=weave skin=cube n=3 goal="Solve Mickey's puzzle cube"
+@0 darrow calm: Ever cut a fracture line at twelve degrees while doing the math in your head?
+@0.3 mickey shock: That layer took me a year to design.
+<
+% 99
+mickey awe: Impossible.
+harmony smug: Evolution.
+dancer wry: Then let's discuss your fee.
+
+# 12 | The Carving
+@about Mickey rebuilds Darrow bone by bone, and Harmony teaches the new body to fight.
+% 100
+## Under the knife | set=lab mood=clinic music=dread
+@cast mickey b
+@cast evey c
+N pain: My life becomes agony. Mickey strips the sigils from my hands and sets a stolen chip in my skull.
+= Twice dead | Darrow's heart stopped during the first operation. He spent two weeks in a coma, dreaming of Eo in the Vale.
+mickey warm: Now, sort these marbles by color. We're growing new connections, my boy.
+>play rite kind=weave skin=cube n=1 goal="Sort the marbles as your nerves relearn"
+<
+% 101
+mickey proud: They say a Carver can never match a true Iron Gold. I intend to make you a god of war.
+= Iron Golds | The merciless conquerors who broke Earth's fleets. Mickey must make Darrow's skeleton six times stronger than his own.
+% 102
+mickey tender: When I was small, they raised me in a place called the Grove. They fed us visions until we couldn't tell dream from day.
+% 103
+darrow weary: Why do they treat us like this?
+mickey think: Would you have been happier knowing you were a slave?
+darrow resolve: It would be better if no one was a slave at all.
+% 104
+mickey joy: Eat, eat! Your heart is magnificent. Bitten by a pitviper as a child, I think?
+darrow curious: My uncle sucked most of the poison out.
+% 105
+mickey laugh: A myth. The venom stayed, and your heart grew strong to live with it.
+N grief: Then he gives me golden eyes. I look at my smooth hands and know Eo wouldn't recognize me.
+% 106
+= The zither | During weeks of therapy, Evey walks Darrow around the room in silence. Mickey brings a wooden zither, and for once listens without a word.
+% 106
+## The concenter | set=gym mood=works music=war body=gold
+@cast harmony b
+harmony scorn: You walk like a newborn giraffe. I'll fix that.
+% 107
+N fierce: The concenter machine fights every movement while its visor throws me across the wilds of Mars.
+>play run course=sim by=foot race=harmony goal="Keep pace with Harmony in the concenter" len=260
+@0.3 harmony command: Faster! If it doesn't hurt, it isn't working!
+@0.7 N fierce: I won't give her the satisfaction.
+<
+% 108
+mickey angry: You're destroying my masterpiece! He'll run until his heart bursts!
+dancer cold: The hottest fire forges the hardest steel. Keep pushing him.
+% 109
+N think: Only Harmony doesn't anger me. She burns with the same rage I do.
+>play fight foe=dummy n=3 arm=fists goal="Break Harmony's training dummies"
+@0.5 N triumph: Within a month she can't keep up. I can crush stone in my fist.
+<
+% 110
+= Lessons in the dark | Each night Darrow absorbs histories and forbidden books: the Iliad, Orwell, The Count of Monte Cristo.
+% 111
+## The mirror | set=lab mood=dim music=lament body=gold
+@cast evey b
+@cast mickey c hide=1
+evey awe: You look like one of them now.
+N cold: I look like the devil who killed her.
+% 112
+@do show mickey
+mickey proud: Fit to command a fleet! Wings, you see, are mankind's highest aspiration.
+darrow cold: You give her wings, but never let her out of this place.
+% 113
+darrow fierce!: Red is rising, Mickey. Be good to Evey, or I'll come back for those clever hands.
+
+# 13 | Bad Things
+@about A tutor named Matteo sets out to make a Helldiver pass for an aristocrat.
+% 114
+## Manners | set=penthouse mood=day music=gold
+@cast matteo b
+N wry: Matteo. Tall, gloved, immaculate. I clap his shoulder hello and knock it out of its socket.
+matteo scorn: You look like a Bronze. And that accent! A Gold says gorydamn, never bloodydamn. Is that clear, my good man?
+% 115
+darrow angry: Call me a ruster again and see what happens.
+@do sfx swish
+matteo smug: That, at your throat, would be a razor. One moment a whip, the next a sword. Golds duel over less.
+= The razor | A blade that shifts from a flexible lash to rigid diamond-hard steel. For any Color but Gold to carry one means death.
+% 116
+darrow curious: That's a shampoo bottle. What's shampoo?
+% 116
+@cast dancer c
+dancer calm: Your new name is Caius au Andromedus.
+darrow resolve: I gave you my father's hair and my mother's eyes. I keep the name they gave me.
+dancer wry: I liked you better before you started acting like a Gold.
+% 117
+>parley with=matteo need=2 goal="Learn to carry yourself like a Peerless"
+? matteo curious: How much of your fish will you eat?
++ calm: Four fifths. I leave the rest to show it doesn't master me. | matteo proud: So you do listen. Control in all things.
+- wry: All of it. I'm hungry. | matteo angry: You are not a Pixie!
+? matteo sly: And the key to understanding an Aureate?
++ cold: Control, my good man. In every form. | matteo shock: Chilling. Perfect, but chilling.
+- fierce: Hit first and hit hardest.
+! matteo weary: Again. And do stop chewing the words.
+<
+% 118
+darrow cold{imitating an aristocrat's cold drawl}: Is that truly all the power you have?
+dancer laugh: Perfect. You sound just like Augustus.
+% 119
+darrow scorn: If I met myself in the street, I'd hate me.
+dancer warm: It's a role. Cut you, and you still bleed red.
+= Pitviper soup | Dancer's mother made the same soup from pitvipers, with oatbread and okra blossoms. The two men drink a mocking toast to Gamma.
+% 120
+dancer grave: I was a Helldiver too, until I fell into a nest of hatchlings. That's what we're sending you into now.
+% 121
+dancer tender!: You're no mere weapon. You carry Eo's dream. You are a good man who will have to do bad things.
+darrow dread: Then why do I want to do them?
+
+# 14 | Andromedus
+@about A dance gives Darrow away as something more, and a horse puts him in his place.
+% 122
+## The Polemides | set=penthouse mood=day music=gold
+@cast matteo b
+N proud: Matteo walks me through the five Aureate forms. One look is all I need.
+>play rite kind=weave skin=dance n=3 goal="Master the Polemides"
+@0.4 N awe: This one feels familiar. The sweeps, the turns. It's almost the forbidden Reaping Dance.
+<
+matteo angry: Is this a joke to you? Where did you learn that?
+% 123
+matteo fear: If they discover what you are, they will take all of us apart. Your family too.
+% 124
+darrow resolve: I'm Darrow, son of Dale, Helldiver of Lambda. I've never been anyone else.
+= Polemides | Greek for "child of war," the dance Gold children learn to prepare for combat. Watching recordings of Golds fighting in pairs, Darrow is terrified.
+% 125
+@cast dancer c hide=1
+@do show dancer
+dancer wry: Our hackers spent two weeks changing Caius to Darrow. You're welcome.
+darrow smug: Gorydamn considerate of them.
+% 125
+## The stables of Ishtar | set=meadow mood=golden music=journey
+@cast matteo b
+@cast mustang far horse=1
+N awe: For the first time I see a real horizon. And horses. Enormous, stamping monsters.
+% 126
+darrow proud: I'll take the big black one.
+matteo wry: This pony is more your speed.
+>play run course=meadow by=ride goal="Stay on the pony along the coastal path" len=220 fall=1
+@0.4 matteo urgent: Heels down! Heels down, I said!
+@0.8 N shock: Oh no. No, no, no!
+<
+@do sfx thud
+mustang laugh!: Perhaps you should stick to the city, Pixie!
+N scorn: She gallops off on the very stallion I wanted, still laughing.
+
+# 15 | The Testing
+@about Darrow sits the Institute's entrance exam and meets the heirs of Gold.
+% 127
+## The written test | set=exam mood=bright music=intrigue
+N think: Dancer trained my mind to leap sideways. They call it extrapolational thinking.
+>parley with=dancer need=2 goal="Pass the extrapolation test" remote=1
+? ^dancer curious: A fish has three thousand scales on its left side and three thousand on its right. Which side has the most?
++ (The outside) | ^dancer proud: Good. Look past the frame.
+- (The left) | ^dancer weary: You're inside the box. Step out.
+- (Both the same)
+? ^dancer curious: A ladder hangs ten rungs over the side of a floating ship. The tide rises past four. How many rungs stay dry?
++ (All ten) | ^dancer laugh: The ship floats. So does the ladder.
+- (Six)
+- (Four)
+? ^dancer sly: Your enemy holds every gate. How do you enter the city?
++ (Make him open one for you) | ^dancer resolve: Now you think like a Son of Ares.
+- (Climb the highest wall)
+- (Wait for nightfall)
+! ^dancer calm: Look again.
+<
+N smug: The girl beside me won't stop tapping. I pocket her stylus. The proctor sees it and smiles.
+= Acceptable cruelty | The testing staff reward ruthlessness. One of the other candidates hisses "cutthroat" at Darrow in the corridor.
+% 128
+@cast cassius b hide=1
+@do show cassius
+cassius laugh: Oh, splendid work in there. I was about to strangle that tapping myself.
+@do sfx grip
+cassius shock: Good heavens, man, your grip is a vise! Cassius au Bellona.
+% 129
+cassius smug: Come out with me in Agea after the physicals. My treat.
+darrow cold: I'll pass.
+= House Bellona | Cassius's father commands the Sixth Fleet and rivals the ArchGovernor in power. The Bellona and the Augustans have feuded bloodily for generations.
+% 130
+>play rite kind=hold skin=breath n=2 goal="Endure the physical trials"
+@0.2 N weary: No air. Then freezing cold. Then crushing gravity. After Harmony, it's a holiday.
+<
+% 131
+>play rite kind=beat skin=catch n=4 goal="Catch the balls faster than the machine fires"
+@0.5 N proud: They have to fetch a Green to speed it up.
+<
+N shock: In the corridor, someone is whistling Eo's song. It's the girl from the stables.
+% 132
+N fear: I flee before she can say a word. A real Gold would never have run.
+= Mars from above | Crater lakes, green valleys, the freshwater Borealis Sea, and frozen poles where the Obsidians train. A thousand cities, each governing its own mines.
+% 133
+## The way up | set=shuttle mood=day music=journey
+@cast matteo b seated
+@cast darrow a seated
+matteo think: The Institute sorts them into the Peerless Scarred, the Graduates, and the Shamed.
+matteo resolve: Win yourself a powerful patron. An apprenticeship. One day, a fleet. Imagine what you could do with a fleet!
+N awe: For once his eyes are shining. And I find I can imagine it.
