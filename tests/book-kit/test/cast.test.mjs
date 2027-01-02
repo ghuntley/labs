@@ -5,13 +5,18 @@ import { readPack } from '../runtime/core/pack.js';
 import { BONES, BONE, SHAPES, EXTRA_SHAPES, expandRegions, makePose } from '../runtime/core/rig.js';
 import { mannequin } from '../runtime/core/figure.js';
 import { install } from '../runtime/cast/index.js';
-import { decodeFigure } from '../runtime/cast/pack.js';
+import { decodeFigure, needs } from '../runtime/cast/pack.js';
+import { safeCover, STATES } from '../runtime/cast/figure.js';
+import { scatterTable, STATE_SLOTS, LUT_W, LUT_H } from '../runtime/cast/shade.js';
 import { resolveFace, wrinkles } from '../runtime/cast/face.js';
 import { relaxedPose } from '../runtime/cast/rig.js';
+import { faceRelief } from '../runtime/cast/relief.js';
 
 registerMaterial('gl', 'standard', p => new THREE.MeshStandardMaterial({ map: p.map || null }));
 const dir = new URL('../assets/cast/', import.meta.url);
 const file = p => fs.readFileSync(new URL(p.replace(/^cast\//, ''), dir));
+
+async function decode(p) { const pk = await readPack(file(p)), sh = {}; for (const n of needs(pk)) sh[n] = await readPack(file(n)); return decodeFigure(pk, sh); }
 
 async function setup(opts = {}) {
   const e = new Engine({ tier: 'high' });
@@ -26,7 +31,8 @@ test('rig stays at 61 bones and regions expand', () => {
 });
 
 test('pack decodes to sane geometry', async () => {
-  const f = decodeFigure(await readPack(file('adult.bin')));
+  const f = await decode('adult.bin');
+  assert.ok(f.parts.find(p => p.name === 'head').morphs.aa, 'talk tier carries visemes');
   assert.equal(f.meta.joints.length, 61);
   for (const p of f.parts) {
     const P = p.attributes.position.array, W = p.attributes.skinWeight.array;
@@ -66,9 +72,12 @@ test('figure lifecycle, morphs, gaze and twist', async () => {
   assert.ok(f.bone('jaw').quaternion.x > 0.1);
   const lm = f.landmark('noseTip'); assert.ok(lm.y > 1.5 && lm.z > 0.05);
   assert.ok(f.socket('handR').parent === f.bone('handR'));
-  const n = f.parts.body.mesh.geometry.drawRange.count; f.hide('legs'); assert.ok(f.parts.body.mesh.geometry.drawRange.count < n);
+  const dressed = f.parts.body.mesh.geometry.drawRange.count; f.showPart('base', false);
+  const n = f.parts.body.mesh.geometry.drawRange.count; assert.ok(n > dressed, 'skin under the base layer returns when it is hidden');
+  f.hide('legs'); assert.ok(f.parts.body.mesh.geometry.drawRange.count < n);
   f.hide('legs', false); assert.equal(f.parts.body.mesh.geometry.drawRange.count, n);
   f.hideSkin({ test: (x, y) => y < 0.5 }); assert.ok(f.parts.body.mesh.geometry.drawRange.count < n); f.hideSkin(null);
+  f.showPart('base', true); assert.equal(f.parts.body.mesh.geometry.drawRange.count, dressed);
   const hat = new THREE.Mesh(new THREE.BoxGeometry()); f.addPart({ name: 'hat', object: hat, bone: 'head', hide: ['scalp'] });
   assert.equal(hat.parent, f.bone('head')); f.removePart('hat'); assert.ok(!f.hidden.has('scalp'));
   f.setLod(1); assert.equal(f.lod, 1);
@@ -94,7 +103,7 @@ test('minors keep fixed clothing', async () => {
   c.mesh.visible = false; c.mesh.removeFromParent(); e.update(0.016);
   assert.ok(c.mesh.visible && c.mesh.parent === f.root && c.mesh.geometry.drawRange.count > 0);
   for (const r of ['chest', 'belly', 'pelvis', 'glutes', 'upperBack', 'lowerBack']) assert.ok(!f.body.region.includes(r), r);
-  const d = decodeFigure(await readPack(file('kid.bin'))); d.parts = d.parts.filter(p => !p.locked);
+  const d = await decode('kid.bin'); d.parts = d.parts.filter(p => !p.locked);
   await assert.rejects(cast.addPack(d, 'cast/', 'bare'));
 });
 
@@ -103,4 +112,55 @@ test('hooks run in order and the mannequin still works', () => {
   m.on('post', () => seen.push(2), 10); m.on('post', () => seen.push(1)); m.on('post', () => seen.push(0), -5);
   relaxedPose(m.pose, BONE); m.update(0.1); assert.deepEqual(seen, [0, 1, 2]);
   assert.equal(m.socket('nothing'), m.root); m.set('wet', 1); assert.equal(makePose().q.length, 244);
+});
+
+test('costumes share textures; an upper body can be grafted', async () => {
+  const { cast } = await setup(); await cast.load(['adult', 'adult:up']);
+  const a = cast.create('adult'), u = cast.create('adult:up');
+  assert.equal(a.parts.head.src.params.map, u.parts.head.src.params.map);
+  assert.equal(u.get('eyeGlow'), 1);
+  const P = u.body.pos; for (let i = 1; i < P.length; i += 3) assert.ok(P[i] > u.graft.pos[1] - 0.05);
+  const host = new THREE.Group(); host.position.set(0, 2, 0); u.attachTo(host); host.updateMatrixWorld(true);
+  assert.ok(u.root.localToWorld(new THREE.Vector3(...u.graft.pos)).distanceTo(host.position) < 1e-6);
+});
+
+test('states, aliases and colours', async () => {
+  const { e, cast } = await setup(); const seen = {};
+  e.services.attire = { dress: async () => ({ meshes: [1], set(k, v) { seen[k] = v; } }) };
+  await cast.load(['kid']); const f = cast.create('kid', { attire: 'x' }); await f.ready;
+  for (const s of STATES) assert.ok(STATE_SLOTS[s], s);
+  f.set('aura', 0.5).set('auraColor', '#ff0000'); assert.equal(f.get('glow'), 0.5); assert.deepEqual(f.get('glowColor'), [1, 0, 0]); assert.equal(seen.glow, 0.5);
+  f.set('eyeColor', [0, 0, 1]); assert.equal(f.get('eyeTint'), 1); f.set('eyeColor', null); assert.equal(f.get('eyeTint'), 0);
+  f.set('hologramStyle', 'shimmer').set('hologram', 0.7); assert.equal(f.state.shimmer, 0.7); assert.equal(f.state.hologram, 0); assert.equal(f.get('hologram'), 0.7);
+  f.set('hologramStyle', 'tech'); assert.equal(f.state.hologram, 0.7); assert.equal(f.state.shimmer, 0);
+  assert.ok(!f.parts.shoes || f.parts.shoes.off);
+  const c = h => { const k = new THREE.Color(h); return [k.r, k.g, k.b]; };
+  assert.ok(safeCover(c('#3f6f8f')) && safeCover(c('#7a1a14'))); assert.ok(!safeCover(c('#e8c4b0')) && !safeCover(c('#8d5524')));
+});
+
+test('a five-year-old has a child\'s proportions', async () => {
+  const k = (await decode('kid.bin')).meta, a = (await decode('adult.bin')).meta;
+  assert.equal(k.age, 5); assert.ok(k.minor);
+  const heads = m => m.height / m.measures.headHeight;
+  assert.ok(heads(k) > 5 && heads(k) < 6.2, `heads tall: ${heads(k)}`); assert.ok(heads(a) > 7);
+  assert.ok(k.measures.hipHeight / k.height < a.measures.hipHeight / a.height);
+});
+
+test('skin scattering lets red pass the terminator', () => {
+  const t = scatterTable(1.5), i = ((LUT_H - 4) * LUT_W + LUT_W / 2 - 2) * 4;
+  assert.ok(t[i] > t[i + 1] && t[i + 1] >= t[i + 2]);
+  assert.ok(t[i] > 12, `red past the terminator: ${t[i]}`);
+});
+
+test('heads publish their calibration', async () => {
+  const m = (await decode('adult.bin')).meta.face;
+  assert.ok(m.calRev >= 3); assert.equal(m.strength.mouthSmileL, 1.33); assert.ok(m.calibrate && m.boost.mouthPucker > 1);
+});
+
+test('face relief records the depth of the head', async () => {
+  const f = await decode('adult.bin'), eye = f.meta.joints[BONE.eyeL];
+  const r = faceRelief(f.parts.filter(p => p.name === 'head' || p.name === 'eyes'), eye);
+  const at = (x, y) => r.data[2 * (Math.floor((y - r.box[1]) * r.box[2] * r.n) * r.n + Math.floor((x - r.box[0]) * r.box[2] * r.n))];
+  assert.ok(at(0, eye[1] - 0.035) > at(eye[0], eye[1]) + 0.01, 'the nose stands out from the eyes');
+  assert.equal(faceRelief([], eye), null);
 });

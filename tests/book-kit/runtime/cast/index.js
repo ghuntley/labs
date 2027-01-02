@@ -1,7 +1,7 @@
 // Characters: loading, creating and updating figures. See README.md.
 import * as THREE from '../three.js';
 import { hasMaterial } from '../core/engine.js';
-import { decodeFigure } from './pack.js';
+import { decodeFigure, needs } from './pack.js';
 import { CastFigure, buildGeometry, isMinor } from './figure.js';
 import { T, TIERS } from './tuning.js';
 import { makeCrowd } from './crowd.js';
@@ -9,6 +9,18 @@ import { makeCrowd } from './crowd.js';
 const _v = new THREE.Vector3();
 const isTex = k => /(^map|Map)$/.test(k);
 const SRGB = new Set(['map', 'emissiveMap', 'irisMap']);
+
+// Colours of the garments a runtime look puts over the chest and the legs.
+function wornColors(look, at) {
+  const o = {};
+  for (const p of look.parts || []) for (const e of p.mat?.userData?.kit?.entries || []) {
+    if (e.name !== 'main' || !e.color) continue;
+    const slot = at.info?.(e.item)?.slot;
+    if (slot === 'top' || slot === 'full' || slot === 'outer') o.top ??= e.color;
+    if (slot === 'bottom' || slot === 'full') o.bottom ??= e.color;
+  }
+  return o;
+}
 
 export async function install(engine, options = {}) {
   if (options.tuning) Object.assign(T, options.tuning);
@@ -37,7 +49,8 @@ export async function install(engine, options = {}) {
   }
 
   async function addPack(pack, base = dir, id) {
-    const f = pack.parts ? pack : decodeFigure(pack);
+    let f = pack;
+    if (!pack.parts) { const sh = {}; await Promise.all(needs(pack).map(async n => { sh[n] = await engine.assets.pack(base + n); })); f = decodeFigure(pack, sh); }
     if (isMinor(f.meta) || isMinor(entry(id || f.meta.id))) {
       f.meta.minor = true;
       if (!f.parts.some(p => p.locked)) throw new Error(`cast: ${f.meta.id} is a minor without fixed clothing`);
@@ -61,15 +74,25 @@ export async function install(engine, options = {}) {
     const at = engine.services.attire, spec = over ?? f.meta.attire, fitted = over ? null : f.meta.fitted;
     if (!at || f.dressed || (!spec && !fitted)) return f.ready || (f.ready = Promise.resolve(f));
     f.dressed = true;
-    if (at.attach) at.attach(f, spec);
+    if (at.attach) { const l = at.attach(f, spec); if (l && !f.attire && !l.then) f.attire = l; }
     f.ready = Promise.resolve(at.dress?.(f, spec, { fitted: fitted ? dir + fitted : null, lod: f.fixedLod ?? undefined, minor: f.minor })).then(look => {
-      if (look && (look.meshes?.length || fitted) && f.parts.base && !f.minor) f.showPart('base', false);
+      if (!look) return f;
+      if (!f.attire && typeof look.set === 'function') f.attire = look;
+      for (const k in f.state) f._forward(k, f.state[k], look);
+      const spec2 = over ?? f.meta.attire, parts = Array.isArray(look.parts) ? look.parts : null;
+      const worn = parts ? parts.some(p => p.kind === 'wear') : !!(look.meshes?.length || fitted);
+      // a look that lists its parts hides the base layer itself when it covers the body
+      if (worn && !parts && f.parts.base && !f.minor) f.showPart('base', false);
+      if (worn && f.parts.shoes?.data.standIn) f.showPart('shoes', false);
+      if (worn && f.minor) f.coverColor(look.cover || wornColors(look, at));
+      const hair = parts ? parts.some(p => p.kind === 'hair') : !!(spec2 && typeof spec2 === 'object' && spec2.hair);
+      if (f.parts.hair?.data.standIn && (look.hidesHair || hair)) f.showPart('hair', false);
       return f;
     }, e => { console.warn('cast: attire failed for', f.id, e); return f; });
     return f.ready;
   }
 
-  function free(a) { for (const p of a.parts) p.geometry.dispose(); loaded.delete(a.id); }
+  function free(a) { for (const p of a.parts) p.geometry.dispose(); a.relief?.tex.dispose(); loaded.delete(a.id); }
 
   const api = {
     engine, options, tuning: T, tier: TIERS[engine.q.name] || TIERS.high, auto: options.auto !== false,
@@ -96,9 +119,14 @@ export async function install(engine, options = {}) {
     _release(f) { if (api.figures.delete(f)) f.asset.users--; },
     makeMaterial(p, fig) {
       const params = { ...p.resolved, character: true };
-      if (backend?.families.includes(p.family)) return backend.make(p.family, params, fig, p);
-      const fam = hasMaterial(engine.backend, p.family) ? p.family : 'standard';
+      const own = p.family === 'cloth' && (p.name === 'base' || p.locked || p.data?.standIn) && (!!p.attributes.aux || !hasMaterial(engine.backend, 'cloth'));
+      if (own) params.castOwn = true;
+      if (backend?.accepts ? backend.accepts(p.family, params) : backend?.families.includes(p.family)) return backend.make(p.family, params, fig, p);
+      const mine = (p.family === 'skin' || p.family === 'eye') && (params.kind || params.vertexColors || !params.eyeMap);
+      const fam = !mine && hasMaterial(engine.backend, p.family) ? p.family : 'standard';
       const std = { ...params };
+      if (mine && (params.kind === 'lash' || params.kind === 'tear' || params.kind === 'groom')) { const m = new THREE.MeshBasicMaterial({ visible: false }); return m; }
+      if (mine && params.kind) { delete std.kind; if (params.normalPack === 2) delete std.normalMap; }
       if (Array.isArray(std.color) && fam === 'standard') std.color = new THREE.Color(...std.color);
       const m = engine.material(fam, std);
       if (fam === 'standard') {
@@ -107,6 +135,7 @@ export async function install(engine, options = {}) {
         if (params.alphaTest) m.alphaTest = params.alphaTest;
         if (params.transparent) { m.transparent = true; m.depthWrite = false; m.opacity = params.opacity ?? 1; }
         if (params.avg) m.userData.avg = params.avg;
+        if (params.normalK && m.normalScale) m.normalScale.set(params.normalK, -params.normalK);
       }
       return m;
     },
@@ -115,7 +144,7 @@ export async function install(engine, options = {}) {
       for (const a of [...loaded.values()]) if (!a.users && !k(a.id)) free(a);
       const live = new Set();
       for (const a of loaded.values()) { const e = entry(a.id); if (e) live.add(dir + e.file); for (const p of a.parts) for (const v of Object.values(p.resolved)) if (v?.isTexture) live.add(v.name); }
-      engine.assets.trim(path => !path.startsWith(dir) || path === manifestPath || live.has(path));
+      engine.assets.trim(path => !path.startsWith(dir) || path === manifestPath || path.startsWith(dir + 'shared/') || live.has(path));
     },
     dress: (f, spec) => { f.dressed = false; return dress(f, spec); },
     crowd(opts) { const c = makeCrowd(api, opts, id => loaded.get(id)); api.crowds.add(c); return c; },

@@ -1,0 +1,6 @@
+{ "defaults": { "tier": "hero" },
+  "cast": {
+    "kofi":  { "face": { "identity": "kofi" }, "height": 1.82, "build": "athletic", "hair": { "style": "coils" } },
+    "mei":   { "face": { "identity": "mei" }, "height": 1.65, "build": "lean", "hair": { "style": "bun" } },
+    "edith": { "face": { "identity": "edith" }, "height": 1.60, "build": "average", "hair": { "style": "bun" } }
+  } }

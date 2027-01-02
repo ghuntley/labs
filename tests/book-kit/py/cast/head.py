@@ -61,15 +61,28 @@ def aged(k=1.0, male=1.0):
 def young(k=1.0):
     """Child proportions: short lower face, small nose and chin, full cheeks, rounder cranium."""
     def f(V, J):
-        H = gnm.head(); T = H.V; x, y, z = T.T
-        D = _mh_head_delta('child', 0.5) * 1.0
-        low = ss(0.295, 0.19, y) * ss(0.13, 0.19, y)
-        D = D + np.stack([-x * 0.08, (0.30 - y) * 0.16, -(z - 0.03) * 0.08], 1) * low[:, None]
-        D = D + shape.gauss(T, [0, 0.272, 0.14], [0.02, 0.022, 0.03])[:, None] * [0, 0.003, -0.011]
-        D = D + shape.gauss(T, [0, 0.30, 0.125], [0.012, 0.012, 0.02])[:, None] * [0, 0, -0.004]
-        D = D + shape.gauss(T, [0, 0.365, 0.11], [0.05, 0.03, 0.04])[:, None] * [0, 0.002, 0.006]
-        D = D + np.stack([x * 0.06, (y - 0.3) * 0.05, (z - 0.02) * 0.04], 1) * ss(0.30, 0.36, y)[:, None]
-        for sg in (1, -1): D = D + shape.gauss(T, [sg * 0.04, 0.25, 0.10], [0.02, 0.02, 0.03])[:, None] * [sg * 0.004, 0, 0.004]
+        H = gnm.head(); T = H.V; x, y, z = T.T; G = shape.gauss
+        D = _mh_head_delta('child', 0.5) * 0.7
+        # the face below the eyes shortens evenly, most of all at the chin
+        front = ss(-0.02, 0.06, z)
+        below = np.maximum(0.292 - y, 0)
+        lift = (0.12 * np.minimum(below, 0.045) + 0.04 * np.clip(below - 0.045, 0, 0.03) + 0.16 * np.maximum(below - 0.075, 0)) * ss(0.13, 0.185, y) * front
+        low = ss(0.29, 0.20, y) * ss(0.13, 0.19, y) * front
+        D = D + np.stack([-x * 0.05 * low, lift, -(z - 0.03) * 0.07 * low], 1)
+        # a smaller nose, scaled about its root so that it keeps its form
+        root = np.array([0, 0.262, 0.118]); w = np.clip(1.5 * G(T, [0, 0.272, 0.135], [0.022, 0.024, 0.03]), 0, 1)
+        D = D - (T - root) * [0.16, 0.10, 0.22] * w[:, None]
+        D = D + G(T, [0, 0.266, 0.145], [0.01, 0.01, 0.02])[:, None] * [0, 0.0015, 0]
+        D = D + G(T, [0, 0.302, 0.125], [0.012, 0.012, 0.02])[:, None] * [0, 0, -0.002]
+        # narrower mouth
+        D = D - (T - [0, 0.231, 0.118]) * [0.04, 0.0, 0.10] * np.clip(1.4 * G(T, [0, 0.231, 0.125], [0.035, 0.016, 0.03]), 0, 1)[:, None]
+        # rounder forehead and cranium
+        D = D + G(T, [0, 0.365, 0.11], [0.05, 0.03, 0.04])[:, None] * [0, 0.001, 0.004]
+        D = D + np.stack([-x * 0.03, (y - 0.3) * 0.04, -(z - 0.02) * 0.03], 1) * ss(0.31, 0.37, y)[:, None]
+        for sg in (1, -1):
+            D = D + G(T, [sg * 0.040, 0.258, 0.100], [0.024, 0.022, 0.035])[:, None] * [sg * 0.002, 0, 0.0035]
+            D = D + G(T, [sg * 0.035, 0.322, 0.115], [0.025, 0.012, 0.03])[:, None] * [0, 0.001, -0.002]
+        D = D * H.g('skin_exterior')[:, None]
         return warp(D * k, V, J)
     return f
 
@@ -170,6 +183,8 @@ ANCESTRY = {
     'latino': ({'wh': 0.45, 'me': 0.3, 'as': 0.15, 'bl': 0.1}, {'cheekbones': 0.3}),
     'indigenous': ({'as': 0.5, 'me': 0.3, 'wh': 0.2}, {'cheekbones': 0.5, 'noseHump': 0.3, 'width': 0.2}),
     'pacific': ({'as': 0.45, 'bl': 0.35, 'me': 0.2}, {'width': 0.4, 'jaw': 0.3, 'noseWidth': 0.3}),
+    'arctic': ({'as': 0.75, 'wh': 0.15, 'me': 0.1}, {'width': 0.5, 'cheekbones': 0.6, 'cheeks': 0.3, 'noseBridge': -0.3}),
+    'southeast_asian': ({'as': 0.8, 'me': 0.1, 'bl': 0.1}, {'noseWidth': 0.3, 'lips': 0.2, 'width': 0.1}),
 }
 
 
@@ -204,7 +219,7 @@ def asym(seed, k):
 def age_k(age):
     """(child, old) weights for an age in years."""
     # full child form up to about 8, easing through the teens; a trace remains until 18
-    return float(np.interp(age, [5, 8, 11, 14, 16, 18, 20], [1.15, 1.0, 0.8, 0.5, 0.3, 0.12, 0.0])), float(np.clip((age - 38) / 38, 0, 1.25))
+    return float(np.interp(age, [4, 5, 8, 11, 14, 16, 18, 20], [1.2, 1.15, 1.0, 0.8, 0.5, 0.3, 0.12, 0.0])), float(np.clip((age - 38) / 38, 0, 1.25))
 
 
 def make_head(male=1.0, anc=None, seed=0, age=30, face=None, coef=None, post=(), rest=None, fat=0.0):
@@ -218,24 +233,82 @@ def make_head(male=1.0, anc=None, seed=0, age=30, face=None, coef=None, post=(),
     if old:
         for k, v in (('jowls', 0.5), ('ears', 0.5), ('noseOut', 0.3), ('lips', -0.6), ('cheeks', -0.3)): adj[k] = adj.get(k, 0) + v * old
     if kid:
-        for k, v in (('eyeSize', 0.4), ('cheeks', 0.4), ('browRidge', -0.8), ('noseTip', 0.4)): adj[k] = adj.get(k, 0) + v * kid
+        for k, v in (('browRidge', -0.5), ('noseTip', 0.2), ('jowls', -0.3), ('doubleChin', -0.4), ('lipOut', -0.2), ('mouthCorner', 0.3), ('eyeTilt', 0.3)): adj[k] = adj.get(k, 0) + v * kid
     var = face.get('variation', 1.0) * (1 - 0.5 * kid)
-    c = shape.face_coef(lerp(male, 0.5, 0.6 * min(kid, 1)), eth, seed, 0.85 * var, 1.25, **{SLIDERS[k]: v for k, v in adj.items() if abs(v) > 1e-3}) if coef is None else np.asarray(coef)
+    c = shape.face_coef(lerp(male, 0.35, 0.7 * min(kid, 1)), eth, seed, 0.85 * var, 1.25 - 0.25 * min(kid, 1), **{SLIDERS[k]: v for k, v in adj.items() if abs(v) > 1e-3}) if coef is None else np.asarray(coef)
     V = H.shape(c); J = H.joints(c)
     k = H.g('skin_exterior') & (H.V[:, 1] > 0.25)
     sh = (H.V[k] - V[k]).mean(0); sh[0] = 0
     V = V + sh; J = J + sh
-    if kid > 0.01: V, J = young(kid)(V, J)
+    if kid > 0.01: V, J = young(kid)(V, J); V = calm(V, 0.8 * min(kid, 1))
     if old > 0.01: V, J = aged(old, 1.0 if male > 0.5 else 0.0)(V, J)
     a = face.get('asymmetry', 0.5)
     if a: V, J = asym(seed, a * 1.6)(V, J)
     for p in post: V, J = p(V, J)
     fem = 1 - male
-    V = open_eyes(V, J, lerp(0.8, 1.0, fem))
-    V = lids.socket(V, J, lerp(0.6, 0.45, fem) * (1 - 0.5 * kid))
+    V = tuck(V, 0.5 * (1 - max(face.get('ears', 0), 0)))
+    V = open_eyes(V, J, lerp(0.6, 0.8, fem))
+    V = lids.socket(V, J, lerp(0.5, 0.4, fem) * (1 - 0.6 * min(kid, 1)))
     if rest: V = V + gnm.xr().xr(rest)
+    V, J = settle_eyes(V, J, fem, old, min(kid, 1), face.get('eyeOpen', 0), 0.6 + 0.3 * min(kid, 1))
+    return dict(V=V, J=J, coef=c, N=shading_normals(V, 0.35 + 0.4 * min(kid, 1)), eye=EYE_GROW + 0.12 * kid)
+
+
+def fitted_head(name, male=1.0, seed=0, age=30, face=None, fat=0.0):
+    """Head of a portrait identity. Sliders, extra years and weight still apply on top."""
+    from . import portrait
+    H = gnm.head(); face = dict(face or {}); I = portrait.info(name)
+    c, e = portrait.coefs(name)
+    adj = {k: v for k, v in face.items() if k in SLIDERS}
+    for k, v in (('cheeks', 0.8), ('jowls', 0.7), ('doubleChin', 0.8), ('neckWidth', 0.8), ('jaw', 0.3)):
+        if fat: adj[k] = adj.get(k, 0) + v * fat * 0.7
+    more = max(age_k(age)[1] - age_k(I['age'])[1], 0)
+    if more:
+        for k, v in (('jowls', 0.5), ('ears', 0.5), ('noseOut', 0.3), ('lips', -0.6), ('cheeks', -0.3)): adj[k] = adj.get(k, 0) + v * more
+    adj = {SLIDERS[k]: v for k, v in adj.items() if abs(v) > 1e-3}
+    if adj:
+        names, Jm, sd = shape.face_jac(); rows = [names.index(k) for k in adj]
+        A = Jm[rows] / sd[rows, None]; y = np.array(list(adj.values()), float) * shape.ADJ
+        c[:shape.NF] += np.linalg.solve(A.T @ A + 0.15 * np.eye(shape.NF), A.T @ y)
+    V, J = portrait.neutral(c, e)
+    k = H.g('skin_exterior') & (H.V[:, 1] > 0.25)
+    sh = (H.V[k] - V[k]).mean(0); sh[0] = 0
+    V = V + sh; J = J + sh
+    if more > 0.01: V, J = aged(more, 1.0 if male > 0.5 else 0.0)(V, J)
+    a = face.get('asymmetry', 0.3)
+    if a: V, J = asym(seed, a * 1.6)(V, J)
+    fem = 1 - male; old = age_k(age)[1]
+    V = tuck(V, 0.6)
+    V = lids.socket(V, J, 0.35)
+    V, J = settle_eyes(V, J, fem, old, 0.0, face.get('eyeOpen', 0), 0.55)
+    return dict(V=V, J=J, coef=c, N=shading_normals(V, 0.35), identity=name, eye=EYE_GROW)
+
+
+EYE_GROW = 1.05   # the model's fissures are short for the face
+
+
+def settle_eyes(V, J, fem, old, kid, more, k):
+    """Give the eyes a natural resting shape: a fissure wide enough for its caruncle, the iris centred in it,
+    a relaxed upper lid over the top of the iris and the lower lid at its bottom edge."""
+    V = lids.shelf(lids.widen(V, J, 0.0020, 0.0012))
     own = (lids.opening(V, J[2], 1) + lids.opening(V, J[3], -1)) / 2
-    want = np.array([lerp(0.22, 0.26, fem) + 0.05 * kid - 0.05 * old + 0.08 * face.get('eyeOpen', 0), -0.37])
-    top, bot = lerp(own[2:], want, 0.6)
-    V = lids.fit_opening(V, J, top, bot)
-    return dict(V=V, J=J, coef=c, N=shading_normals(V, 0.35))
+    # centre the globe so that the iris sits where photographs show it
+    dy = np.clip(((own[2] + own[3]) / 2 + 0.06) * lids.EYE_R, -0.0015, 0.0005)
+    V, J = lids.seat(V, J, [0.0006, dy, 0])
+    own = (lids.opening(V, J[2], 1) + lids.opening(V, J[3], -1)) / 2
+    want = np.array([lerp(0.22, 0.25, fem) + 0.05 * kid - 0.02 * old, -0.355 - 0.03 * kid])
+    top, bot = lerp(own[2:], want, k); top = float(np.clip(top, 0.19, 0.27 + 0.05 * kid)) + 0.08 * more; bot = float(np.clip(bot, -0.38 - 0.03 * kid, -0.32))
+    V = lids.fit_opening(V, J, top, bot, 0.003 + 0.002 * kid, 1.0 - 0.4 * kid)
+    tp, bt = lids.profile(top, bot)
+    for _ in range(2): V = lids.shape(V, J, tp, bt, 0.5)
+    return V, J
+
+
+def enlarge_eyes(P, J, k):
+    """Magnify each eye, lids included, about its centre. Applied last, so lids and lashes stay fitted to the eyeball."""
+    if abs(k - 1) < 1e-3: return P
+    out = P.copy()
+    for j in (2, 3):
+        r = P - J[j]; d = np.linalg.norm(r * [0.85, 1.0, 1.0], axis=1)
+        out += r * ((k - 1) * ss(0.034, 0.017, d))[:, None]
+    return out

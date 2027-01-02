@@ -34,17 +34,19 @@ def head_frame(V, r=None, HV=None):
     if r is not None:
         # crown to menton of the template is 0.224 m
         adult = lerp(0.218, 0.232, r['sexK']) * (r['height'] / lerp(1.65, 1.78, r['sexK'])) ** 0.5
-        kid = 0.195 + 0.003 * (r['age'] - 6)
-        want = lerp(adult, min(kid, adult), float(ss(17, 12, r['age']))) * r['build'].get('headSize', 1.0)
+        kid = float(np.interp(r['age'], [4, 5, 6, 8, 10, 12, 14, 17], [0.192, 0.196, 0.199, 0.204, 0.209, 0.214, 0.219, 0.226]))
+        from .recipe import height_for
+        kid *= (r['height'] / height_for(r['age'], r['sexK'])) ** 0.4
+        want = lerp(adult, min(kid, max(adult, lerp(0.218, 0.232, r['sexK']))), float(ss(17, 12, r['age']))) * r['build'].get('headSize', 1.0)
         s = want / 0.224
         if HV is not None:
             ids = anatomy.landmark_ids(); inv = _hinv()
             top, chin = inv[ids['crown'][0]], inv[ids['menton'][0]]
             own = HV[top, 1] - HV[chin, 1]
-            s = lerp(s, want / own, 0.8)
+            s = lerp(s, want / own, 0.8 + 0.2 * float(ss(17, 12, r['age'])))
             # a shorter lower face sits lower, so the neck keeps its length
             drop = ((H.V[chin, 1] - ca[1]) - (HV[chin, 1] - ca[1])) * s
-            return cb - ca * s + [0, drop * 0.8, 0], s
+            return cb - ca * s + [0, drop * (0.8 - 0.5 * float(ss(12, 5, r['age']))), 0], s
     return cb - ca * s, s
 
 
@@ -67,7 +69,7 @@ def minor_body(r):
     m = model(); lo, hi = V[m.skin, 1].min(), V[m.skin, 1].max(); k = r['height'] / (hi - lo); o = np.array([0, lo, J['hips'][2]])
     f = lambda q: (q - o) * k
     V, J, tips = f(V), {n: f(p) for n, p in J.items()}, {n: f(p) for n, p in tips.items()}
-    V = growth.envelope(V, J)
+    V = growth.envelope(V, J, ease=1 - 0.25 * float(ss(10, 4, age)), cov=growth.covered(growth.is_short(r)))
     return dict(V=V, J=J, tips=tips, A={n: np.eye(3) for n in CANON}, JT=place_helpers(dict(J)), k=k, height=r['height'])
 
 
@@ -99,13 +101,19 @@ def assemble(r, hd=None, morph_names=None):
     recipe.guard(r)
     if r['minor']: hd = None   # minors come only from the parametric pipeline
     bd = body_for(r)
+    if hd is None and r['face'].get('identity') and not r['minor']:
+        hd = head.fitted_head(r['face']['identity'], r['sexK'], r['seed'], r['age'], r['face'], fat=r['build'].get('weight', 0.0))
     if hd is None:
         hd = head.make_head(r['sexK'], r['ancestry'], r['seed'], r['age'], r['face'], fat=r['build'].get('weight', 0.0))
     p = Person(); p.r = r; p.hd = hd
     V = shape.to_t(bd)
+    from .bodyskin import hand_relief
+    kid, old = head.age_k(r['age'])
+    V = V + vnormals(V, b.skinT) * (hand_relief() * (1 - 0.7 * min(kid, 1)) * (0.8 + 0.3 * r['sexK'] + 0.4 * min(old, 1)) * r['height'] / 1.75)[:, None]
     off, s = head_frame(V, r, hd['V'])
     w = neck_blend()[:, None]
-    HV = hd['V'] + teeth.tidy()
+    ek = hd.get('eye', 1.0); mag = lambda P: head.enlarge_eyes(P, hd['J'], ek)
+    HV = mag(hd['V'] + teeth.tidy())
     if r['minor']: w = w * (1 - ss(-0.03, 0.0, growth.covered()[b.hm]))[:, None]
     V[b.hm] = lerp(V[b.hm], HV * s + off, w)
     J = dict(bd['JT'])
@@ -121,14 +129,17 @@ def assemble(r, hd=None, morph_names=None):
     if 'N' in hd: N[b.hm] = norm(lerp(N[b.hm], hd['N'], w * H.g('skin_exterior')[:, None]))
     p.cover = None
     if r['minor']:
-        p.cover = growth.covered() > 0
+        p.cov = growth.covered(growth.is_short(r)); p.cover = p.cov > 0
         N = norm(lerp(N, vnormals(smooth(V, b.A, 6), b.skinT), p.cover[:, None]))
     p.N = N
     M = dict(faces.morphs()); M.update(faces.blink(hd['V'], hd['J']))
-    p.morphs = {k: D * s * w for k, D in M.items() if morph_names is None or k in morph_names}  # head-indexed
+    p.raw = {k: D * w for k, D in M.items() if morph_names is None or k in morph_names}   # in head units, before the eyes grow
+    p.mag = mag; p.eye = ek
+    p.morphs = {k: (D if ek == 1 else mag(hd['V'] + D) - mag(hd['V'])) * s for k, D in p.raw.items()}  # head-indexed
     tips = {f + sd: J[fb(f, 3, sd)] + bd['A'][fb(f, 3, sd)] @ (bd['tips'][f + sd] - bd['J'][fb(f, 3, sd)]) * k for f in FINGERS for sd in 'LR'}
     p.desc = anatomy.describe(V, J, tips, anatomy.HC * s + off)
     p.lids = [lids.opening(hd['V'], hd['J'][2], 1), lids.opening(hd['V'], hd['J'][3], -1)]
+    p.lidc = np.mean([lids.contour(hd['V'], hd['J'][j], sg, 8) for j, sg in ((2, 1), (3, -1))], 0)
     return p
 
 

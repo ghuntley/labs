@@ -86,11 +86,40 @@ def body_uv(uv):
     lo, hi = body_uv_box(); return (uv - lo) / (hi - lo) * 0.99 + 0.005
 
 
+# island of the left side: source box, destination corner, scale. Right limbs share the left's texels, mirrored.
+ATLAS = {'hand': ((0.75, 0.512), (0.01, 0.56), 2.0), 'arm': ((0.754, 0.668), (0.52, 0.56), 1.3), 'leg': ((0.751, 0.13), (0.51, 0.01), 1.3),
+         'foot': ((0.755, 0.005), (0.83, 0.30), 1.2)}
+
+
+@functools.lru_cache(None)
+def body_layout():
+    """Triangles of the body and their per-corner UVs, repacked so that hands get twice the texels."""
+    from . import anatomy
+    b = model(); B = b.B; k = ~B.faces(b.ishead, b.skinT); T = b.skinT[k]; U = body_uv(b.skinUV[k])
+    src, uv, TT = split_uv(T, U); lab = components(TT, len(src))[TT[:, 0]]; R = anatomy.regions(); out = U.copy()
+    kind = {'fingers': 'hand', 'hand': 'hand', 'forearm': 'arm', 'upperArm': 'arm', 'shin': 'leg', 'thigh': 'leg', 'foot': 'foot', 'toes': 'foot'}
+    for c in np.unique(lab):
+        s = lab == c; r = anatomy.REGIONS[np.bincount(R[T[s][:, 0]]).argmax()]
+        if r[:-1] not in kind: continue
+        o, d, g = ATLAS[kind[r[:-1]]]; q = U[s].copy()
+        if r[-1] == 'R': q[..., 0] = 1.49475 - q[..., 0]
+        out[s] = (q - o) * g + d
+    return T, out
+
+
 @functools.lru_cache(None)
 def body():
     def make():
-        b = model(); B = b.B; k = ~B.faces(b.ishead, b.skinT)
+        b = model(); B = b.B; T, U = body_layout()
         lock = b.ishead.copy()
-        imp = [(B.J[B.jnames.index(f'{s}_hand_middle_1')], 0.07, 1.6) for s in ('left', 'right')]
-        return _make(B.V, b.skinT[k], body_uv(b.skinUV[k]), BODY_LODS, lock, imp)
-    return cached('topo_body1', make)
+        from .skel import wsum, HAND
+        # hands are seen up close and the trunk rarely: give each its own share, with the border between them fixed
+        hand = (wsum(b.W, HAND['L'] + HAND['R'])[T] > 0.5).all(1)
+        src, uv, TT = split_uv(T, U); P = B.V[src]
+        border = np.zeros(b.n, bool); border[np.intersect1d(T[hand], T[~hand])] = True
+        lock = (lock | border)[src]; L = []
+        for n, share in zip(BODY_LODS, (0.45, 0.55, 0.45, 0.3)):
+            k = int(n * share)
+            L.append(np.concatenate([simplify(P, TT[hand], k, uv, [0.3, 0.3], lock), simplify(P, TT[~hand], n - k, uv, [0.3, 0.3], lock)]))
+        return Topo(src, uv, L)
+    return cached('topo_body3', make)

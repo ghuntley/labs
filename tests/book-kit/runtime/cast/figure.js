@@ -9,7 +9,18 @@ import { makeDrivers, TWISTS } from './rig.js';
 import { T } from './tuning.js';
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
-export const STATES = ['wet', 'sweat', 'dirt', 'frost', 'pallor', 'flush', 'hologram', 'dissolve', 'flash', 'fade'];
+export const STATES = ['wet', 'sweat', 'dirt', 'frost', 'pallor', 'flush', 'hologram', 'dissolve', 'flash', 'fade', 'glow', 'shimmer', 'tint', 'eyeTint', 'eyeGlow', 'pupil', 'bruise', 'mono', 'glitch'];
+export const COLORS = ['flashColor', 'hologramColor', 'dissolveColor', 'glowColor', 'shimmerColor', 'tintColor', 'eyeColor', 'eyeGlowColor'];
+const ALIAS = { aura: 'glow', auraColor: 'glowColor', iris: 'eyeColor', irisColor: 'eyeColor' };
+const _col = new THREE.Color();
+// Colours arrive as linear [r,g,b], '#rrggbb', 0xrrggbb or a THREE.Color.
+export function toRGB(v) {
+  if (v == null) return null;
+  if (Array.isArray(v) || ArrayBuffer.isView(v)) return [v[0], v[1], v[2]];
+  if (v.isColor) return [v.r, v.g, v.b];
+  if (typeof v === 'string' || typeof v === 'number') { _col.set(v); return [_col.r, _col.g, _col.b]; }
+  return null;
+}
 
 // Shared geometry for one decoded part.
 export function buildGeometry(p) {
@@ -38,10 +49,10 @@ class Morpher {
     const P = this.pos.array, N = this.nrm?.array;
     P.set(this.base.subarray(this.lo, this.hi), this.lo); if (N) N.set(this.baseN.subarray(this.lo, this.hi), this.lo);
     for (const m of this.list) {
-      const k = m.w; if (!k) continue; const I = m.index, D = m.delta, DN = N && m.normal;
+      if (!m.w) continue; const k = m.w * (m.scale ?? 1), kn = m.w, I = m.index, D = m.delta, DN = N && m.normal;
       for (let i = 0, j = 0; i < I.length; i++, j += 3) {
         const o = I[i] * 3; P[o] += D[j] * k; P[o + 1] += D[j + 1] * k; P[o + 2] += D[j + 2] * k;
-        if (DN) { N[o] += DN[j] * k; N[o + 1] += DN[j + 1] * k; N[o + 2] += DN[j + 2] * k; }
+        if (DN) { N[o] += DN[j] * kn; N[o + 1] += DN[j + 1] * kn; N[o + 2] += DN[j + 2] * kn; }
       }
     }
     this.pos.clearUpdateRanges(); this.pos.addUpdateRange(this.lo, this.hi - this.lo); this.pos.needsUpdate = true;
@@ -51,7 +62,16 @@ class Morpher {
 }
 
 const _zero = {};
-const WHOLE = new Set(['wet', 'dirt', 'frost', 'hologram', 'dissolve', 'flash', 'fade', 'flashColor', 'hologramColor', 'dissolveColor']);
+const WHOLE = new Set(['wet', 'dirt', 'frost', 'hologram', 'dissolve', 'flash', 'fade', 'flashColor', 'hologramColor', 'dissolveColor', 'glow', 'glowColor', 'shimmer', 'shimmerColor', 'tint', 'tintColor', 'mono', 'glitch']);
+const IS_COLOR = new Set(COLORS);
+// Whether a linear colour is acceptable for a minor's fixed clothing: nothing that could pass for skin.
+export function safeCover(c) {
+  if (!c) return false;
+  const [r, g, b] = c, f = t => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089);
+  const L = 116 * y - 16, A = 500 * (x - y), B = 200 * (y - z), C = Math.hypot(A, B), h = Math.atan2(B, A) * 180 / Math.PI;
+  return !(L > 20 && L < 93 && h > 22 && h < 88 && C > 7 && C < 55 && !(C > 30 && h < 48));
+}
 export const isMinor = m => !!m && (m.minor === true || (typeof m.age === 'number' && m.age < 18));
 
 export class CastFigure extends Figure {
@@ -79,7 +99,8 @@ export class CastFigure extends Figure {
     for (const p of asset.parts) this._addAssetPart(p);
     this._setLod(this.fixedLod ?? cast.tier.lod);
     if (opts.scale) this.root.scale.setScalar(opts.scale);
-    for (const [k, v] of Object.entries(opts.state || {})) this.set(k, v);
+    if (meta.graft) this.graft = meta.graft;
+    for (const [k, v] of Object.entries({ ...meta.state, ...opts.state })) this.set(k, v);
     this.on('apply', dt => this._apply(dt), -100);
   }
 
@@ -116,13 +137,14 @@ export class CastFigure extends Figure {
     const l = Math.min(this.lod, p.lods.length - 1), g = part.mesh.geometry;
     part.mesh.visible = !(p.maxLod != null && this.lod > p.maxLod) && !(p.slot === 'lashes' && !this.cast.tier.lashes) && !part.off;
     if (part.locked) { part.mesh.visible = true; part.range = p.lods[l]; g.setDrawRange(p.lods[l][0], p.lods[l][1]); return; }
-    const cut = this.cover?.[p.name];
-    if ((p.regions && this.hidden.size) || cut) {
+    const cut = this.cover?.[p.name], over = p.underMask && this.parts[p.under], under = over && !over.off ? p.underMask : null;
+    if ((p.regions && this.hidden.size) || cut || under) {
       const spans = p.regions ? p.regions[l].filter(r => !this.hidden.has(r[0])).map(r => [r[1], r[2]]) : [p.lods[l]];
       const idx = new p.index.constructor(p.lods[l][1]); let n = 0;
       for (const [s, c] of spans) for (let i = s; i < s + c; i += 3) {
         const a = p.index[i], b = p.index[i + 1], d = p.index[i + 2];
         if (cut && cut[a] && cut[b] && cut[d]) continue;
+        if (under && under[a] && under[b] && under[d]) continue;
         idx[n++] = a; idx[n++] = b; idx[n++] = d;
       }
       g.setIndex(new THREE.BufferAttribute(idx.subarray(0, n), 1)); g.setDrawRange(0, n); if (!n) part.mesh.visible = false;
@@ -154,10 +176,12 @@ export class CastFigure extends Figure {
     for (const k in this.parts) if (this.parts[k].src?.skin) this._range(this.parts[k]);
     return this;
   }
-  setScalp(o) { for (const k in this.parts) if (this.parts[k].src?.skin) this.parts[k].material.userData.kit?.set?.('scalp', o); return this; }
+  // Tints the scalp under runtime hair: { color, amount }.
+  setScalp(o) { this.parts.head?.material.userData.kit?.setScalp?.(o ? { color: toRGB(o.color), amount: o.amount ?? 1 } : null); return this; }
   showPart(name, on = true) {
     const p = this.parts[name]; if (!p || p.locked || !p.off === on) return this;
     p.off = !on; if (p.hide) this.hide(p.hide, on);
+    for (const k in this.parts) if (this.parts[k].src?.under === name) this._range(this.parts[k]);
     if (p.src) this._range(p); else p.object.visible = on; return this;
   }
   addBone(name, parent, pos, data) {
@@ -198,17 +222,57 @@ export class CastFigure extends Figure {
     if (part.src) visit(part.mesh); else part.object.traverse(visit);
   }
   set(name, value) {
+    name = ALIAS[name] || name;
+    if ((name === 'glow' || name === 'tint') && (typeof value === 'string' || (value && typeof value === 'object'))) { this._set(name + 'Color', toRGB(value)); value = 1; }
+    if (name === 'hologramSoft') { name = 'hologramStyle'; value = value ? 'soft' : 'tech'; }
+    if (name === 'hologramStyle') {
+      const was = this._soft; this.state.hologramStyle = value; this._soft = value === 'shimmer' || value === 'soft';
+      if (was && !this._soft) this._set('shimmer', 0);
+      if (this._soft && this.state.hologramColor) this._set('shimmerColor', this.state.hologramColor);
+      return this._holo ? this.set('hologram', this._holo) : this;
+    }
+    if (name === 'hologram') { this._holo = value; if (this._soft) { this._set('hologram', 0); return this._set('shimmer', value); } }
+    if (name === 'hologramColor' && this._soft) this._set('shimmerColor', toRGB(value));
+    if (IS_COLOR.has(name)) {
+      value = toRGB(value);
+      if (name === 'eyeColor' && !this._tintSet) { this._set(name, value); return this._set('eyeTint', value ? 1 : 0); }
+    } else if (name === 'eyeTint') this._tintSet = true;
+    return this._set(name, value);
+  }
+  get(name) { name = ALIAS[name] || name; return name === 'hologram' ? this._holo ?? 0 : this.state[name] ?? 0; }
+  _set(name, value) {
     this.state[name] = value;
-    if (name === 'flash') value *= this.cast.engine.comfort?.flash ?? 1;
+    if (name === 'flash' || name === 'glitch') value *= this.cast.engine.comfort?.flash ?? 1;
     for (const k in this.parts) {
       const p = this.parts[k];
       // fixed clothing only takes whole-figure effects, which act on the skin alike
       if (p.locked && !WHOLE.has(name)) continue;
       this._each(p, kit => kit.set?.(name, value));
     }
-    this.attire?.set?.(name === 'frost' ? 'snow' : name, value);
+    if (this.attire) this._forward(name, value, this.attire);
     if (name === 'fade') this.root.visible = value < 0.999;
     return this;
+  }
+  // attire knows the soft look as a style of its hologram
+  _forward(name, value, to) {
+    if (!to.set) return;
+    if (name === 'shimmer') { if (value > 0 || this._fwdSoft) { this._fwdSoft = value > 0; to.set('hologramSoft', value > 0 ? 1 : 0); to.set('hologramColor', this.state.shimmerColor || [0.75, 0.8, 1]); to.set('hologram', value); } return; }
+    if (name === 'shimmerColor') { if (value) to.set('hologramColor', value); return; }
+    if (name === 'hologram' && this._fwdSoft && !value) return;
+    to.set(name === 'frost' ? 'snow' : name, value);
+  }
+  // Recolours a minor's fixed clothing to sit under runtime garments: { top, bottom }. null restores it.
+  coverColor(o) {
+    const top = toRGB(o?.top), bottom = toRGB(o?.bottom);
+    for (const p of this.locked) p.material.userData.kit?.setCover?.(safeCover(top) ? top : null, safeCover(bottom) ? bottom : null);
+    return this;
+  }
+  // Mounts an upper body (recipe "extent": "upper") on another object so that its cut sits at that object's origin.
+  attachTo(parent, offset) {
+    const g = this.graft?.pos || this.bindOf('hips').toArray();
+    parent.add(this.root); this.root.position.set(-g[0], -g[1], -g[2]).multiply(this.root.scale);
+    if (offset) this.root.position.add(offset.isVector3 ? offset : _v.fromArray(offset));
+    this.teleport(); return this;
   }
   hit(k = 1) {
     const now = this.cast.engine.time; if (now - this.flashAt < T.flashMinGapS) return this;
@@ -243,12 +307,13 @@ export class CastFigure extends Figure {
     for (const k of ['flush', 'pallor']) { const v = this.face[k]; if (v !== undefined && v !== this.state[k]) this.set(k, v); }
     this._light(dt);
     for (const k in this.parts) this.parts[k].material?.userData.kit?.frame?.(this, dt);
+    this.cast.backend?.frame?.(this, dt);
   }
 
   _light(dt) {
     const e = this.cast.engine, mode = this.cast.options.light || 'auto';
     if (mode === 'host' || (!this.light && !e.light && mode !== 'kit')) {
-      if (this.sample) { this.sample = null; for (const k in this.parts) this._each(this.parts[k], kit => kit.setLight?.(null)); }
+      if (this.sample) { this.sample = null; for (const k in this.parts) this._each(this.parts[k], kit => kit.setLight?.(null)); this._lit?.remove(); this._lit = null; }
       return;
     }
     this.lightT -= dt;
@@ -259,6 +324,9 @@ export class CastFigure extends Figure {
       if (!this.sample || e.fixedStep || this._cutAt !== this.cut) { this.sample = blendSample(makeSample(), s, 1); this._cutAt = this.cut; }
     }
     blendSample(this.sample, this._goal, this.light ? 1 : 1 - Math.exp(-T.lightBlendPerS * dt));
+    this.sample.live = !!this._goal.live;
+    // one light slot for the whole figure where the backend offers it
+    if (e.impl?.lightObject && this.cast.backend?.frame) { if (this._lit) this._lit.set(this.sample); else this._lit = e.impl.lightObject(this.root, { sample: this.sample }); }
     for (const k in this.parts) this._each(this.parts[k], kit => kit.setLight?.(this.sample));
     this.attire?.setLight?.(this.sample);
   }
@@ -266,7 +334,7 @@ export class CastFigure extends Figure {
 
   dispose() {
     if (this.disposed) return;
-    this.attire?.dispose?.();
+    this.attire?.dispose?.(); this._lit?.remove();
     for (const k in this.parts) {
       const p = this.parts[k];
       if (!p.src) { this.removePart(k); continue; }

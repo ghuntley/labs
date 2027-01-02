@@ -38,4 +38,12 @@ def tidy(k=1.0):
             dh = np.clip((want - loc) * 0.7, -0.0012, 0.0015) * ss(0.3, 1.0, t)
             da = a * 0.10 * ss(0.3, 0.9, t)
             D[i] = (tan * da[:, None] + np.array([0, sg, 0.]) * dh[:, None]) * k
+    # draw the row in a little at the sides so molars stay behind the corners of the mouth
+    k2 = H.g('upper_teeth_and_gums', 'lower_teeth_and_gums')
+    D[k2, 0] -= V[k2, 0] * 0.06 * ss(0.012, 0.025, np.abs(V[k2, 0]))
+    D[k2, 2] -= 0.0015 * ss(0.012, 0.025, np.abs(V[k2, 0]))
+    # upper incisors show a few millimetres below the resting lip; the lower row and the tongue sit just behind
+    D[H.g('upper_teeth_and_gums')] += [0, -0.0032, 0.0012]
+    D[H.g('lower_teeth_and_gums')] += [0, -0.0004, 0.0004]
+    D[H.g('tongue')] += [0, -0.003, -0.003]
     return D
