@@ -227,8 +227,8 @@ def settle(G, v, k=.85, cell=.02):
         F += rng.uniform(.008, .016) * np.exp(-(u / rng.uniform(.15, .3)) ** 2) * (np.exp(-(e / wd) ** 2) - .5 * np.exp(-((e - wd * 2) / wd) ** 2))
     out += N * (F * ss(.1, .3, out[..., 1]))[..., None]
     # gather in whatever flares wide of the cart
-    for a, lim in ((0, .46), (2, .92)):
-        x = np.abs(out[..., a]); out[..., a] = np.sign(out[..., a]) * np.where(x > lim, lim + (x - lim) * .5, x)
+    for a, lim in ((0, .45), (2, .92)):
+        x = np.abs(out[..., a]); out[..., a] = np.sign(out[..., a]) * np.where(x > lim, lim + (x - lim) * .3, x)
     return out
 
 
@@ -239,7 +239,7 @@ def covered_cart(m):
     br = M['brass'](r=.25)
     # push handle at the back, bowed out around the sheet
     z, x, hh = -(d / 2 - .03), w / 2 - .06, 1.12
-    p.tube(fillet([(-x, deck - .03, z), (-x - .12, deck + .02, z - .12), (-x - .12, hh, z - .14), (x + .12, hh, z - .14), (x + .12, deck + .02, z - .12), (x, deck - .03, z)], .1, 5, False), .016, 8, mat=br)
+    p.tube(fillet([(-x, deck - .03, z), (-x - .1, deck + .02, z - .12), (-x - .1, hh, z - .14), (x + .1, hh, z - .14), (x + .1, deck + .02, z - .12), (x, deck - .03, z)], .1, 5, False), .016, 8, mat=br)
     # a sheet dropped over the shape of a sleeping tiger
     from scipy import ndimage
     G, hem = blanket()
@@ -255,7 +255,7 @@ def covered_cart(m):
     bake_ao(m, .35, 16, floor=0., strength=.55, least=.55, only=['load'], occluders=['load', 'body'])
     k.ao = np.clip(k.ao * (1 + np.clip(cav.ravel() * 10, -.3, .1)), .5, 1)
     # a striped tail slips out at the back corner
-    pts = spline([(.2, deck + .08, -.62), (.34, deck + .02, -.76), (.5, deck - .06, -.86), (.55, .14, -.88), (.52, .05, -1.0), (.42, .05, -1.1)], 6)
+    pts = spline([(.2, deck + .08, -.62), (.34, deck + .02, -.76), (.45, deck - .08, -.9), (.46, .14, -.97), (.44, .05, -1.06), (.34, .05, -1.12)], 6)
     t = m.part('tail', pts[0], sway=.05)
     rad = np.linspace(.045, .03, len(pts)); rad[-3:] *= [.95, .8, .4]
     a = np.linspace(0, 2 * PI, 10, endpoint=False)
