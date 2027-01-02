@@ -9,7 +9,7 @@ export const T = {
   // neon and signs
   chaseHz: 1.6, neonBreathHz: 0.35, signSwapSec: 2.4,
   // machinery
-  armIdleRadPerSec: 1.3, armIdleRad: 0.32, armDrivenRadPerSec: 7, armDrivenRad: 1.05, gearRadPerSec: 0.7,
+  armIdleRadPerSec: 1.3, armIdleRad: 0.16, armDrivenRadPerSec: 6, armDriveMidRad: 0.55, armDrivenRad: 0.75, armStrikeRad: 1.72, gearRadPerSec: 0.7, plankFallSec: 0.7,
   fanRadPerSec: 5, clockTickSec: 1,
   // cloth and beads
   beadSwingRad: 0.5, beadReachM: 0.7, beadDampPerSec: 2.5, drapeSwayM: 0.012,

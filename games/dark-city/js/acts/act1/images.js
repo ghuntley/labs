@@ -1,0 +1,4 @@
+// Pictures of act 1 that the game holds up to the camera.
+export default {
+  a1clips: 'act1/clippings.webp',
+};

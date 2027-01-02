@@ -24,8 +24,6 @@ export default {
     e.cover('office', { 1: [axial, hold('me')], 2: [across, act('schreber', 'nod')], 3: [overMaze, place('me', 'guest')] });
     e.item('maze', (c, it) => { it.act = null; return [place('me', 'guest'), ...c]; });
     e.cover('maze', { 1: mid('me', 0.5, { from: 'schreber', up: -0.3 }), 2: cuts([2, low('schreber', 0.3, { from: 'me', d: 2.2, roll: 0 })], [5, shot(M(0.9, my + 0.5, 1.3), M(-0.1, my + 0.1, -0.2), 44, { push: 0.3, ap: 0.5 })]) });
-    // The view walks `task.rings` as a list of shockwaves; an empty list that counts as five satisfies both readers.
-    e.set(3, { pre: [g => { const t = g.task; if (t && typeof t.rings === 'number') { const n = t.rings; t.rings = Object.assign([], { [Symbol.toPrimitive]: () => n }); } }] });
     e.before({ clue: true }, ...pair, cam(both));
     e.cover('doubt', { 1: both, 2: docB, 3: docA, 4: [emA, act('me', 'sigh')] });
     e.set('choose', { cam: emB });
