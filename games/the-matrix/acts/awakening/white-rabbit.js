@@ -11,7 +11,7 @@ const extras = () => ({
   bed: { at: 'bedside', label: 'Look at the bed', line: 'examine2', r: 1.2 },
   modem: { at: [-0.6, 0, -0.9], label: 'Check the modem', line: 'examine3', r: 0.9, fn: g => g.sfx('modem', { vol: 0.4 }) },
 });
-const screenCam = (g, d = 0.6, o = {}) => { const s = g.setDef.layout.screen; return shot(g, [s[0] + 0.05, s[1] + 0.03, s[2] + d], s, { fov: 32, aperture: 0.2, ...o }); };
+const screenCam = (g, d = 0.6, o = {}) => { const s = g.setDef.layout.screen; return shot(g, [s[0] + 0.05, s[1] + 0.03, s[2] + d], s, { fov: 32, aperture: 0.2, span: 0.42, ...o }); };
 function visitors(g) {
   return [npc(g, 'choi', 'choi', 'door_out'), npc(g, 'dujour', 'dujour', 'dujour'), npc(g, 'f1', 'civilian:club', 'friend1', { seed: 11, base: 'arms_crossed' }), npc(g, 'f2', 'civilianf:club', 'friend2', { seed: 12 })];
 }
@@ -44,10 +44,10 @@ export default {
         overlay(g, 'search'); g.sfx('typing', { vol: 0.4 }); await hold(g, 2.6); g.screen(null);
         asleep({ dur: 2.5, push: 0.1 }); await hold(g, 2);
         await shot(g, [-1.3, 2.8, -1.3], [-1.3, 0, -1.7], { fov: 70, dur: q(g, 2.4), to: { roll: 0.4 }, aperture: 0 });
-        st.screen = ''; g.sfx('click'); screenCam(g); await hold(g, 0.7);
+        st.screen = ''; g.sfx('click'); neo.show(false); screenCam(g); await hold(g, 0.7);
         st.screen = MSG[0]; g.sfx('typing'); await hold(g, 1.8);
       }, { keep: true });
-      asleep({ h: 0.34 }); g.grade({ blur: 0.8 });
+      neo.show(); asleep({ h: 0.34 }); g.grade({ blur: 0.8 });
       await swipe(g, { label: 'Push up to open your eyes', dir: [0, 1], sec: 0.9, sfx: 'breath', onStep: v => { g.grade({ blur: 0.8 * (1 - v) }); neo.emote(v > 0.5 ? 'surprise' : 'sleep', v > 0.5 ? 0.5 : 1); } });
       g.grade({ blur: 0 }); neo.emote('surprise', 0.6); delete neo.data.bend; neo.ik = {}; neo.place('desk'); neo.pose('sit');
       await scene(g, async () => { front({ dur: 2 }); await g.say('wake.1'); screenCam(g, 0.7, { dur: 1.2, to: { fov: 28 } }); await hold(g, 1); }, { keep: true });

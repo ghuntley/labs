@@ -1,5 +1,5 @@
 // Batch stills for act 1 in one browser session.
-//   node tests/the-matrix/awakening/shots.mjs shots.json outDir [--q high] [--size 960x540] [--only name]
+//   node tests/the-matrix/awakening/shots.mjs shots.json outDir [--q high] [--size 960x540] [--only name] [--touch]
 // shots.json: [{ name, set, variant, cast, cam:[x,y,z,lx,ly,lz,fov], ch, beat, at, hud, eval, ref }]
 // MX_GFX=<file> swaps in another renderer module and MX_EXTRA=<dir> serves /ph/ (local look development).
 import { createRequire } from 'node:module';
@@ -20,7 +20,7 @@ const srv = createServer(async (rq, rs) => {
 });
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const av = process.argv.slice(2), opt = (k, d) => { const i = av.indexOf('--' + k); return i < 0 ? d : av[i + 1]; };
-const [w, h] = opt('size', '960x540').split('x').map(Number), out = av[1] || '/tmp/shots'; mkdirSync(out, { recursive: true });
+const touch = av.includes('--touch'), [w, h] = opt('size', '960x540').split('x').map(Number), out = av[1] || '/tmp/shots'; mkdirSync(out, { recursive: true });
 let list = JSON.parse(readFileSync(av[0], 'utf8')); const only = opt('only'); if (only) list = list.filter(s => new RegExp(only).test(s.name));
 const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: !process.env.SWIFTSHADER && existsSync('/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0') ? ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'] });
 const page = await browser.newPage({ viewport: { width: w, height: h } });
@@ -35,15 +35,16 @@ for (const s of list) {
   const key = s.set ? `s:${s.set}:${s.variant || ''}:${s.cast || ''}` : `c:${s.ch}:${s.beat || 0}`;
   const t0 = Date.now();
   try {
-    const st = await page.evaluate(async ({ s, fresh, now }) => {
+    const st = await page.evaluate(async ({ s, fresh, now, touch }) => {
       const T = window.__TRAILER__;
       if (fresh) { if (s.set) await T.sandbox(s.set, { variant: s.variant || '', cast: s.cast || 'neo', hud: !!s.hud }); else await T.load(s.ch, s.beat || 0, { hud: !!s.hud, auto: !s.manual }); now = 0; }
       const g = T.app.g, V = T.app.V;
+      if (touch) T.touch(true);
       while (window.__pend > 0) await new Promise(r => setTimeout(r, 50));
       if (s.set && !s.cast) for (const a of g.actors.values()) a.show(false);
       for (let i = 0; i < 100 && [...g.props.values()].some(p => p.model && !V.props.has(p.id)); i++) { await new Promise(r => setTimeout(r, 50)); T.draw(); }
       if (s.at > now) await T.skip(s.at - now, Math.min(0.3, s.at - now));
-      if (s.until) { const f = new Function('g', 'return ' + s.until); for (let i = 0; i < 3600 && !f(g); i++) { await g.advance(1, 1 / 30); if (i % 30 === 0) g.events = g.events.filter(e => !/^(fx|sfx|shake|hit|score)$/.test(e.type)); } await T.skip(s.after || 0.3, 0.3); }
+      if (s.until) { const f = new Function('g', 'return ' + s.until); for (let i = 0; i < 5400 && !f(g); i++) { await g.advance(1, 1 / 30); if (i % 30 === 0) g.events = g.events.filter(e => !/^(fx|sfx|shake|hit|score)$/.test(e.type)); } await T.skip(s.after || 0.3, 0.3); }
       if (s.eval) await new Function('g', 'V', 'T', `return (async()=>{${s.eval}})()`)(g, V, T);
       if (s.cam) T.camera(s.cam.slice(0, 3), s.cam.slice(3, 6), s.cam[6] || 50);
       await T.step(1 / 60, 1);
@@ -51,7 +52,7 @@ for (const s of list) {
       await V.cast?.ready?.();
       await T.step(1 / 60, s.settle || 2);
       return T.state();
-    }, { s, fresh: key !== cur || (s.at || 0) < now || !!s.until, now });
+    }, { s, fresh: key !== cur || (s.at || 0) < now || !!s.until, now, touch });
     cur = key; now = s.at || 0;
     await page.screenshot({ path: `${out}/${s.name}.jpg`, type: 'jpeg', quality: 88, timeout: 180000 });
     console.log(s.name, Date.now() - t0, 'ms', `calls=${st.calls} tris=${st.tris}`, st.warnings?.join('; ') || '', st.error || '');

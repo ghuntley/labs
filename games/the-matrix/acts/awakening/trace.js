@@ -83,7 +83,7 @@ export default {
         shot(g, eye, [0, 1.45, out[2] + 8], { fov: 24, dur: 2, to: { fov: 34 }, aperture: 0.2 });
         adv(); reveal(g, 0.8); await hold(g, 1.5);
         delete st.aim.bigcop; st.flare = 1;
-        frame(g, C[1], 'cu', { ang: 70, x: 0.35, track: true, dur: 1.4, push: 0.1, light: { key: 0.5, rim: 1.6, ang: 80 } }); await hold(g, 1.3);
+        frame(g, C[0], 'mcu', { ang: -45, x: -0.3, h: 0.7, track: true, dur: 1.4, push: 0.1, light: { key: 0.4, rim: 1.6, ang: 70 } }); await hold(g, 1.3);
         // Long lens down the corridor: silhouettes behind their beams.
         shot(g, [-0.3, 1.35, out[2] - 3.5], [0, 1.3, out[2] + 6], { fov: 26, dur: 3, to: { pos: [-0.2, 1.3, out[2] - 2.8] }, linear: true, aperture: 0.3 }); await hold(g, 2.6);
         C.forEach((c, i) => c.place([i ? -0.6 + (i % 2) * 0.5 : 0.35, 0, out[2] + (i ? 0.6 + i * 0.8 : 0), i ? 2.6 : Math.PI / 2]));
@@ -268,7 +268,7 @@ export default {
         await g.talk(['exit2.3', 'exit2.4'], { cam: false });
       }, { keep: true });
       frame(g, tr, 'cu', { ang: 70, x: 0.4, h: 0.55, y: 0.35 });
-      await breathe(g, { n: 1.5, label: 'Hold {interact} in, release out', onStep: v => { g.grade({ desat: 0.5 * (1 - v) }); tr.emote(v < 0.6 ? 'fear' : 'focus', 0.6); } });
+      await breathe(g, { n: 1.5, onStep: v => { g.grade({ desat: 0.5 * (1 - v) }); tr.emote(v < 0.6 ? 'fear' : 'focus', 0.6); } });
       g.grade({ desat: 0 }); g.music('chase', { level: 0.8 });
       await scene(g, async () => { await g.talk(['exit2.5', 'exit2.6'], { cam: false }); }, { keep: true });
       st.wash = 0; tr.hold(null); tr.pose(null); g.control('walk'); tr.turn('door_in', true); follow(g, { yaw: tr.yaw });

@@ -179,7 +179,7 @@ export function lenses(ctx, o) {
         const span = (fit ? fit.dx * 2 + fit.r * 2.3 : 0.11) * 1.9, asp = cam.aspect;
         const fov = asp < 1 ? 30 : 24, vf = viewFov(fov, asp) * Math.PI / 180;
         const tall = clamp((1.3 - asp) / 0.8, 0, 1);
-        const dist = Math.max(0.17 / 2 / Math.tan(vf / 2), span * lerp(1.25, 0.72, tall) / 2 / (Math.tan(vf / 2) * asp)) * (1 - zoom * 0.35);
+        const dist = Math.max(0.15 / 2 / Math.tan(vf / 2), span * lerp(1.1, 0.85, tall) / 2 / (Math.tan(vf / 2) * asp)) * (1 - zoom * 0.35);
         at.copy(group.position).addScaledVector(side, pan * (0.008 + zoom * 0.024));
         at.y -= lerp(0.016, 0.03, tall) * (1 - zoom);
         cam.position.copy(at).addScaledVector(fwd, dist); cam.up.set(0, 1, 0); cam.lookAt(at);

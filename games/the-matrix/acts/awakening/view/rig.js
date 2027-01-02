@@ -105,6 +105,8 @@ let bentAt = -1;
 export function bend(g, V, rdt) {
   if (bentAt === g.realTime) rdt = 0; bentAt = g.realTime;
   for (const [b, m] of bent) { if (b.quaternion.equals(m.out)) b.quaternion.copy(m.in); else bent.delete(b); }
+  // Forget bones that are no longer adjusted, so finished figures can be collected.
+  if (bent.size && rdt) for (const [b, m] of bent) if (m.at !== undefined && Math.abs(g.realTime - m.at) > 1) bent.delete(b);
   for (const a of g.actors.values()) {
     const B = a.data?.bend; if (!B || !a.visible) continue;
     if (B.tick) B.tick(B, g.realTime);
@@ -113,7 +115,7 @@ export function bend(g, V, rdt) {
     const st = B.now ? (B.k = B.w ?? 1) : (B.k = (B.k ?? 0) + ((B.w ?? 1) - (B.k ?? 0)) * (1 - Math.exp(-(B.rate || 6) * rdt)));
     if (st < 0.002) { if (B.w === 0) delete a.data.bend; continue; }
     fig.root.updateMatrixWorld(true); fig.root.getWorldQuaternion(br);
-    const put = (b, q) => { let m = bent.get(b); if (!m) bent.set(b, m = { in: new THREE.Quaternion(), out: new THREE.Quaternion() }); else if (!b.quaternion.equals(m.out)) m.in.copy(b.quaternion); b.quaternion.slerp(q, st); m.out.copy(b.quaternion); b.updateMatrixWorld(true); };
+    const put = (b, q) => { let m = bent.get(b); if (!m) bent.set(b, m = { in: new THREE.Quaternion(), out: new THREE.Quaternion() }); else if (!b.quaternion.equals(m.out)) m.in.copy(b.quaternion); m.at = g.realTime; b.quaternion.slerp(q, st); m.out.copy(b.quaternion); b.updateMatrixWorld(true); };
     const keep = b => { if (!bent.has(b)) bent.set(b, { in: b.quaternion.clone(), out: b.quaternion.clone() }); };
     for (const n in B.add || {}) {
       const b = fig.bones[n]; if (!b) continue; const [x, y, z] = B.add[n]; keep(b);

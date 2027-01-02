@@ -79,6 +79,13 @@ test('touch: holding and tapping anywhere drives press mechanics', async () => {
   }
 });
 
+test('touch: corner buttons follow the device in use', async () => {
+  const T = await phone(), { g } = T; g.input.device = 'keys';
+  const r = await T.ready(play.tap(g, 'x')); assert.deepEqual(g.ui.touch, ['interact']);
+  g.input.device = 'touch'; await T.step(); assert.deepEqual(g.ui.touch, []);
+  await T.tap(); assert.ok(r.done);
+});
+
 test('touch: dragging steers the trace, the probe, the lock and the signature', async () => {
   const T = await phone(), { g, w, h } = T;
   let r = await T.ready(play.trace(g)); T.down(w / 2, h / 2);

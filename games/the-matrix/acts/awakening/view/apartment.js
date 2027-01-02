@@ -29,16 +29,26 @@ export const rabbitTex = (skin = true) => canvasTex(512, 512, (c, w, h) => {
   const ear2 = new Path2D('M162 86 C162 66 166 44 174 36 C181 30 184 42 182 56 C180 70 176 82 172 90 Z');
   const tail = new Path2D(); tail.arc(78, 166, 12, 0, 7);
   c.translate(128, 124); c.scale(0.95, 0.95); c.translate(-132, -112); c.lineJoin = 'round'; c.lineCap = 'round';
-  c.strokeStyle = '#1c1618'; c.lineWidth = 9; for (const p of [tail, ear2, ear1, body]) c.stroke(p);
-  c.fillStyle = '#f1ece2'; for (const p of [tail, ear2, ear1, body]) c.fill(p);
-  c.lineWidth = 3.6;
-  c.stroke(new Path2D('M140 46 C146 60 152 72 155 84')); c.stroke(new Path2D('M175 48 C172 60 170 72 169 84'));
-  c.stroke(new Path2D('M104 184 C92 168 98 142 120 138 C138 136 146 156 138 178'));
-  c.stroke(new Path2D('M150 150 C150 162 148 172 146 184'));
-  for (const [x, y] of [[100, 128], [108, 122], [118, 118], [96, 138]]) c.stroke(new Path2D(`M${x} ${y} l7 -3`));
-  c.fillStyle = '#1c1618'; c.beginPath(); c.ellipse(172, 100, 4, 4.6, 0, 0, 7); c.fill(); c.beginPath(); c.arc(192, 111, 3, 0, 7); c.fill();
-  c.fillStyle = '#fff'; c.beginPath(); c.arc(173.2, 98.6, 1.3, 0, 7); c.fill();
-  c.stroke(new Path2D('M190 116 q-4 4 -9 2'));
+  // Fine dark linework with hatched shading and a faint wash of white ink, drawn apart so overlaps stay clean.
+  const ink = document.createElement('canvas'); ink.width = ink.height = 512; const k = ink.getContext('2d');
+  k.setTransform(c.getTransform()); k.lineJoin = 'round'; k.lineCap = 'round';
+  const parts = [tail, ear2, ear1, body];
+  for (const p of parts) {
+    k.globalCompositeOperation = 'destination-out'; k.fillStyle = '#000'; k.fill(p); k.globalCompositeOperation = 'source-over';
+    k.fillStyle = 'rgba(245,238,228,0.6)'; k.fill(p); k.strokeStyle = '#2b2a33'; k.lineWidth = 3.8; k.stroke(p);
+  }
+  k.save(); k.clip(body); k.strokeStyle = 'rgba(43,42,51,0.5)'; k.lineWidth = 1.3; k.beginPath();
+  const r = rng(9);
+  for (let i = 0; i < 150; i++) { const x = 74 + r() * 100, y = 150 + r() * 40 - (x < 100 ? (100 - x) * 1.2 : 0); k.moveTo(x, y); k.lineTo(x + 5 + r() * 4, y + 3 + r() * 3); }
+  for (let i = 0; i < 40; i++) { const x = 160 + r() * 34, y = 112 + r() * 12; k.moveTo(x, y); k.lineTo(x + 4, y + 2); }
+  k.stroke(); k.restore();
+  k.strokeStyle = '#2b2a33'; k.lineWidth = 2.2;
+  k.stroke(new Path2D('M140 46 C146 60 152 72 155 84')); k.stroke(new Path2D('M175 48 C172 60 170 72 169 84'));
+  k.stroke(new Path2D('M104 184 C92 168 98 142 120 138 C138 136 146 156 138 178'));
+  k.stroke(new Path2D('M150 150 C150 162 148 172 146 184'));
+  k.fillStyle = '#2b2a33'; k.beginPath(); k.ellipse(172, 100, 3.2, 3.6, 0, 0, 7); k.fill(); k.beginPath(); k.arc(192, 111, 2.4, 0, 7); k.fill();
+  k.lineWidth = 1.6; k.stroke(new Path2D('M190 116 q-4 4 -9 2')); k.stroke(new Path2D('M186 113 l14 -2 M186 115 l13 3'));
+  c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ink, 0, 0);
 }, 'rabbit' + skin);
 
 // Find the surface behind a figure's left shoulder and lay a decal over it, following its curve.
@@ -96,8 +106,8 @@ export async function build(ctx) {
   else atlas.emissiveIntensity = a0 * 0.1;
   const tg = new THREE.PlaneGeometry(0.12, 0.12, 6, 6), tp = tg.attributes.position; for (let i = 0; i < tp.count; i++) tp.setZ(i, -(tp.getX(i) ** 2) * 5);
   tg.computeVertexNormals();
-  const tat = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ map: rabbitTex(), transparent: true, roughness: 0.6, emissive: 0xffffff, emissiveMap: rabbitTex(), emissiveIntensity: 0.1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
-  tat.name = 'awkTattoo'; tat.visible = false; root.add(tat); let pinned = null;
+  const tat = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ map: rabbitTex(), transparent: true, roughness: 0.6, emissive: 0xffffff, emissiveMap: rabbitTex(), emissiveIntensity: 0.02, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+  tat.name = 'awkTattoo'; tat.visible = false; tat.userData.character = true; root.add(tat); let pinned = null;
   // Security chain across the gap, and the wad of cash passed through it.
   const brass = new THREE.MeshStandardMaterial({ color: 0x8a7040, metalness: 0.8, roughness: 0.4 }), NL = 56;
   const chain = new THREE.InstancedMesh(new THREE.TorusGeometry(0.007, 0.002, 4, 8).scale(1.5, 1, 1), brass, NL); chain.frustumCulled = false; chain.visible = false; root.add(chain);
@@ -109,7 +119,7 @@ export async function build(ctx) {
     for (let i = 0; i < NL; i++) { const u = (i + 0.5) / NL; cv.set(lerp(ax, bx, u), 1.42 - sag * 4 * u * (1 - u), lerp(az, bz, u)); ce.set(i % 2 ? Math.PI / 2 : 0, yaw, Math.atan2(-sag * 4 * (1 - 2 * u), len), 'YZX'); chain.setMatrixAt(i, cm.compose(cv, cq.setFromEuler(ce), one)); }
     chain.instanceMatrix.needsUpdate = true;
   };
-  const cashTex = canvasTex(128, 56, (c, w, h) => { c.fillStyle = '#8fa088'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3d5440'; c.lineWidth = 3; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = '#5d7460'; c.beginPath(); c.ellipse(w / 2, h / 2, 16, 20, 0, 0, 7); c.fill(); c.fillStyle = '#2c4030'; c.font = 'bold 14px serif'; c.fillText('100', 10, 22); c.fillText('100', w - 36, h - 10); }, 'cash');
+  const cashTex = canvasTex(128, 56, (c, w, h) => { c.fillStyle = '#8fa088'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3d5440'; c.lineWidth = 3.4; c.strokeRect(5, 5, w - 10, h - 10); c.fillStyle = '#5d7460'; c.beginPath(); c.ellipse(w / 2, h / 2, 16, 20, 0, 0, 7); c.fill(); c.fillStyle = '#2c4030'; c.font = 'bold 14px serif'; c.fillText('100', 10, 22); c.fillText('100', w - 36, h - 10); }, 'cash');
   const cash = new THREE.Group(), bill = new THREE.MeshStandardMaterial({ map: cashTex, roughness: 0.9 }), edge = new THREE.MeshStandardMaterial({ color: 0x9aa890, roughness: 0.9 });
   const wad = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.07), [edge, edge, bill, bill, edge, edge]); cash.add(wad, new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.032, 0.072), new THREE.MeshStandardMaterial({ color: 0xc8b080, roughness: 0.8 })));
   cash.visible = false; root.add(cash);

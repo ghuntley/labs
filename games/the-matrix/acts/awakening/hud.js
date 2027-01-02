@@ -306,7 +306,7 @@ export const DRAW = {
   breathe(c, w, h, s, g) {
     const L = lay(w, h, g, true), R = L.short ? 20 : 28;
     vignette(c, w, h, '0,0,0', 0.7 - s.p * 0.5);
-    const r = gauge(c, L, s, R * 2 + 6, 300, `${s.inhale ? 'Breathe in' : 'Breathe out'} · ${fmt(s.label)}`, { color: s.good ? G : INK }), x = r.cx, y = r.cy;
+    const r = gauge(c, L, s, R * 2 + 6, 300, s.inhale ? `Breathe in · ${fmt(s.label)}` : 'Breathe out · Let go', { color: s.good ? G : INK }), x = r.cx, y = r.cy;
     c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,0.25)'; c.beginPath(); c.arc(x, y, R, 0, 7); c.stroke();
     glow(c, s.good ? G : '#e8e0c8', 12); c.lineWidth = 4; c.beginPath(); c.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + 6.283 * s.p); c.stroke();
     c.globalAlpha = 0.4; c.beginPath(); c.arc(x, y, R * (0.3 + s.ring * 0.55), 0, 7); c.fill(); c.globalAlpha = 1; flat(c);
@@ -483,8 +483,8 @@ export const DRAW = {
   },
   focus(c, w, h, s, g) {
     const L = lay(w, h, g, true);
-    // `ring` maps the offset onto a smaller picture inside the frame, such as a mirror: [half size as a share of screen height, mirror sign].
-    const [half, sx] = s.ring ? [s.ring[0] * h, s.ring[1] || 1] : [h / 2, 1], t = Math.tan((s.ring ? s.fov : viewFov(s.fov, w / h)) * Math.PI / 360), lim = s.ring ? half * 0.8 : 1e9;
+    // `ring` maps the offset onto a smaller picture inside the frame, such as a mirror: [tangent of the angle its half size subtends, mirror sign].
+    const [half, sx] = s.ring ? [s.ring[0] * h / 2 / Math.tan(viewFov(g.cam.fov, w / h) * Math.PI / 360), s.ring[1] || 1] : [h / 2, 1], t = Math.tan((s.ring ? s.fov : viewFov(s.fov, w / h)) * Math.PI / 360), lim = s.ring ? half * 0.8 : 1e9;
     const x = clamp(w / 2 + clamp(sx * Math.tan(s.ox) / t * half, -lim, lim), 20, w - 20), y = clamp(h / 2 + clamp(Math.tan(s.oy) / t * half, -lim, lim), 20, h - 20), r = Math.max(24, Math.tan(s.r) / t * half);
     if (!s.on) vignette(c, w, h, '0,0,0', 0.6);
     c.strokeStyle = s.on ? 'rgba(77,255,160,0.5)' : 'rgba(255,200,100,0.8)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.setLineDash([]);

@@ -7,12 +7,15 @@ import { finger, dropFinger, attachTouch } from './touch.js';
 export const overlay = (g, kind, o = {}) => g.screen({ kind: 'awk-' + kind, paint: SCREENS[kind], diegetic: DIEGETIC.has(kind), ...o });
 export const painter = f => (c, w, h, s, g) => { attachTouch(); device(g, s); s.view = [w, h]; f(c, w, h, s, g); };
 // finger: how a touch on the screen itself acts (see touch.js).
+const NO_PADS = [], USE = ['interact'];
 const act = (g, def) => {
   const { finger: mode = 'press', update, end } = def, state = { ...def.state, finger: mode };
   if (state.draw) state.draw = painter(state.draw);
-  // With direct touch the whole screen is the control, so no corner button is needed.
-  return g.activity({ control: 'none', touch: mode && g.input.device === 'touch' ? [] : ['interact'], ...def, state,
-    update(s, dt, g2, inp) { const f = finger(g2); if (f.used && !s.view) s.view = [f.w, f.h]; const r = update(s, dt, g2, inp, f); f.flush(); return r; },
+  // With direct touch the whole screen is the control, so no corner button is needed. The device may only be
+  // known a step after the activity starts, or change during it.
+  const pads = d => def.touch || (mode && d === 'touch' ? NO_PADS : USE);
+  return g.activity({ control: 'none', ...def, touch: pads(g.input.device), state,
+    update(s, dt, g2, inp) { const f = finger(g2); g2.ui.touch = pads(inp.device); if (f.used && !s.view) s.view = [f.w, f.h]; const r = update(s, dt, g2, inp, f); f.flush(); return r; },
     end(s, g2) { dropFinger(g2); end?.(s, g2); } });
 };
 const viewOf = s => s.view || [1280, 720];
@@ -52,7 +55,7 @@ export function trace(g, o = {}) {
 
 // Whatever key is pressed, the message types itself.
 export function possessed(g, msg, label = 'Press any key to break out') {
-  return act(g, { kind: 'keys', touch: ['interact'], state: { diegetic: true, msg, n: 0, label, hitK: -1, hitT: 0, idle: 0, prev: 0, draw: DRAW.keys },
+  return act(g, { kind: 'keys', state: { diegetic: true, msg, n: 0, label, hitK: -1, hitT: 0, idle: 0, prev: 0, draw: DRAW.keys },
     update(s, dt, g, inp) {
       const m = Math.round(inp.mx) + Math.round(inp.my) * 3, moved = m !== 0 && m !== s.prev; s.prev = m;
       let hit = moved; for (const a in inp.hit) if (inp.hit[a] && a !== 'skip') { inp.consume(a); hit = true; }
@@ -139,7 +142,7 @@ export function sign(g) {
 // Edge along a ledge, countering sway and gusts. onMove(u, sway).
 export function ledge(g, o) {
   const ease = diff(g, 0.6, 1, 1.25);
-  return act(g, { kind: 'ledge', finger: null, state: { touchLabel: 'Push the stick up to edge along, sideways to balance. Hold {interact} to grip.', u: 0, sway: 0, vel: 0, grip: 1, next: 2.5, warn: 0, gust: 0, gdir: 1, label: 'Hold forward to edge along. Left and right keep balance. Hold {interact} to grip.', draw: DRAW.ledge },
+  return act(g, { kind: 'ledge', finger: null, labels: { interact: 'Grip' }, state: { touchLabel: 'Push the stick up to edge along, sideways to balance. Hold {interact} to steady yourself.', u: 0, sway: 0, vel: 0, grip: 1, next: 2.5, warn: 0, gust: 0, gdir: 1, label: 'Hold forward to edge along. Left and right keep balance. Hold {interact} to grip.', draw: DRAW.ledge },
     update(s, dt, g, inp) {
       const grip = held(inp), move = !grip && (inp.my > 0.2 || inp.device === 'touch' && Math.abs(inp.mx) > 0.3 && inp.my > -0.5);
       s.next -= dt;
@@ -240,7 +243,7 @@ export function pills(g, o = {}) {
 // Breathe in time: hold to draw breath while the ring grows, release as it shrinks.
 export function breathe(g, o = {}) {
   const n = o.n || 2, per = A.breathSec;
-  return act(g, { kind: 'breathe', state: { p: 0, n, label: o.label || 'Hold {interact} in, release out', draw: DRAW.breathe, ring: 0 },
+  return act(g, { kind: 'breathe', state: { p: 0, n, label: o.label || 'Hold {interact}', draw: DRAW.breathe, ring: 0 },
     update(s, dt, g, inp) {
       const ph = (s.t % per) / per, inhale = ph < 0.5; s.ring = inhale ? ph * 2 : 2 - ph * 2; s.inhale = inhale;
       if (inhale !== s.was) { s.was = inhale; g.sfx('breath', { vol: 0.6, rate: inhale ? 1.1 : 0.85 }); }
@@ -332,7 +335,7 @@ export function focus(g, o) {
   return act(g, { kind: 'focus', finger: 'drag', state: { yaw: y0, pitch: p0, fov: o.fov || 40, p: 0, r, label: o.label, draw: DRAW.focus, ox: o.start?.[0] || 0, oy: o.start?.[1] || 0, k: 0, ring: o.ring, next: 0.6, px: 0, py: 0, slip: 0 },
     init(s) { if (o.apply) o.apply(y0 + s.ox, p0 + s.oy, s); else eyeCam(g, s, E); },
     update(s, dt, g, inp, F) {
-      let [fx, fy] = dragLook(s, F, s.fov); const sx = s.ring?.[1] || 1; if (s.ring) { fx *= sx * 0.5 / s.ring[0]; fy *= 0.5 / s.ring[0]; }
+      let [fx, fy] = dragLook(s, F, s.fov); const sx = s.ring?.[1] || 1; if (s.ring) { const k = Math.tan(g.cam.fov * Math.PI / 360) / s.ring[0]; fx *= sx * k; fy *= k; }
       s.next -= dt;
       if (s.next <= 0) { s.next = A.focusPullEverySec * (0.7 + g.rand() * 0.6); const a = g.rand() * 6.28; const d = pulls.length ? pulls[s.k++ % pulls.length] : [Math.cos(a), Math.sin(a) * 0.5]; s.px = d[0]; s.py = d[1]; s.kick = 1; if (o.pullSfx) sfx(g, o.pullSfx, { vol: 0.5 }); }
       s.kick = Math.max(0, (s.kick || 0) - dt * 1.2);

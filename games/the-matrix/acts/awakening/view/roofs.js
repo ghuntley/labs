@@ -1,4 +1,4 @@
-import { THREE, load, take, lights, view, halo, pool, beam, aimBeam, damp, glows, gain, dome, gfxStub, rng, full } from './kit.js';
+import { THREE, load, take, lights, view, halo, pool, beam, aimBeam, damp, glows, gain, lux, dome, gfxStub, rng, full } from './kit.js';
 import { nightCity } from './city.js';
 
 export async function build(ctx) {
@@ -31,7 +31,7 @@ export async function build(ctx) {
   const gl = glows(G); root.add(gl);
   root.add(pool(0xffc890, 16, 16, 0.4, [-101, LY.ground + 0.05, 12]));
   // Glow rising out of the streets.
-  if (q.detail > 0) for (const [x, z, w, d] of [[0, 159, 160, 34], [24, 100, 26, 300], [2, 201, 80, 18], [-68, 12, 8, 40], [-42, 12, 8, 40], [-14, 12, 8, 40], [4, 55, 40, 10], [6, 85, 40, 12], [6, 116, 40, 14]]) root.add(pool(0xc89a60, w, d, 0.3, [x, LY.ground + 1, z]));
+  if (q.detail > 0) for (const [x, z, w, d] of [[0, 159, 160, 34], [24, 100, 26, 300], [2, 201, 80, 18], [-68, 12, 8, 40], [-42, 12, 8, 40], [-14, 12, 8, 40], [4, 55, 40, 10], [6, 85, 40, 12], [6, 116, 40, 14]]) root.add(pool(z === 159 ? 0x9aa080 : 0xc89a60, w, d, z === 159 ? 0.45 : 0.3, [x, LY.ground + 1, z]));
   const rich = full(R);
   const fixed = [
     { pos: [3, 0.5, 213], color: 0xffc890, intensity: 10, range: 16 },
@@ -39,11 +39,19 @@ export async function build(ctx) {
     { pos: [wx, 0, 205], color: 0xffb860, intensity: 10, range: 14 },
     { pos: [wx, 1.5, 208.5], color: 0x60c0c0, intensity: 6, range: 12 },
   ];
+  // Uplight on the two facades of the chasm and on the fire escape, lit only for those shots.
+  const stage = [
+    { pos: [2, -14, 160], target: [3, -8, 150], color: 0xe8d8b0, intensity: lux(R, 0.5, 11), range: 40, angle: 1.1, penumbra: 0.8, beam: false, volumetric: 0, only: 'world' },
+    { pos: [4, -14, 158], target: [3, -10, 168], color: 0xd8dcc0, intensity: lux(R, 0.5, 11), range: 40, angle: 1.1, penumbra: 0.8, beam: false, volumetric: 0, only: 'world' },
+    { pos: [-104, -14, 16], target: [-96, -4, 12], color: 0xa8c8c0, intensity: lux(R, 0.18, 13), range: 30, angle: 0.7, penumbra: 0.8, beam: false, volumetric: 0, only: 'world' },
+  ];
+  const SL = lights(ctx, stage); SL.forEach(l => l.set(0));
   const L = lights(ctx, [...fixed, ...(rich ? accents : accents.slice(0, 1)).map(a => ({ pos: a.p, color: a.c, intensity: a.i, range: 13 }))]);
   const shaft = aimBeam(beam(0x60c0c0, 8, 0.9, 1.8, 0.3), [wx, wy, wz + 0.3], [2.5, -6, 213]); root.add(shaft);
   let k = 1;
   return view(ctx, { props: { glass },
     tick(dt, rdt, g, s, t) {
+      SL[0].set(s.chasm || 0); SL[1].set(s.chasm || 0); SL[2].set(s.escape || 0);
       city.userData.tick(t); gl.material.uniforms.k.value = gain(R);
       if (!rich && L[4]) { const c = V.camera.position; let best = accents[0], bd = 1e9; for (const a of accents) { const d = (a.p[0] - c.x) ** 2 + (a.p[2] - c.z) ** 2; if (d < bd) { bd = d; best = a; } } L[4].move(best.p); }
       const p = g.props.get('glass'), on = p && p.visible && !p.broken;

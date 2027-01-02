@@ -1,21 +1,26 @@
 // Plays act 1 beats in a real browser with real input: touch events on a phone, or keys and mouse on desktop.
-// Cutscenes are skipped; every interaction goes through the browser's input pipeline.
-//   node tests/the-matrix/awakening/live.mjs [chapter:beat,...] [--desk] [--size 390x844] [--q min] [--shots dir]
+// Cutscenes are skipped and fights go to the autopilot; every other interaction goes through the browser's input pipeline.
+//   node tests/the-matrix/awakening/live.mjs [all|chapter|chapter:beat,...] [--desk] [--size 390x844] [--q min] [--shots dir]
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync } from 'node:fs';
 import { serve } from '../tools/serve.mjs';
+import { chapters } from '../../../games/the-matrix/acts/awakening/index.js';
 const req = createRequire(import.meta.url);
 let pw; for (const p of [process.env.PW, 'playwright-core', '/tmp/pw/node_modules/playwright-core'].filter(Boolean)) { try { pw = req(p); break; } catch { } }
 const av = process.argv.slice(2), opt = (k, d) => { const i = av.indexOf('--' + k); return i < 0 ? d : av[i + 1]; };
 const desk = av.includes('--desk'), [W, H] = opt('size', desk ? '960x540' : '390x844').split('x').map(Number), shots = opt('shots');
-const list = (av[0] && !av[0].startsWith('--') ? av[0] : 'trace:0,white-rabbit:0,white-rabbit:1,metacortex:5,interrogation:3,adams-street:3,red-pill:3,red-pill:6').split(',');
+const list = [];
+for (const it of (av[0] && !av[0].startsWith('--') ? av[0] : 'trace:0,white-rabbit:0,white-rabbit:1,metacortex:5,interrogation:3,adams-street:3,red-pill:3,red-pill:6').split(',')) {
+  if (it.includes(':')) { list.push(it); continue; }
+  for (const id of it === 'all' ? Object.keys(chapters) : [it]) (await chapters[id]()).default.beats.forEach((_, i) => list.push(`${id}:${i}`));
+}
 if (shots) mkdirSync(shots, { recursive: true });
 const srv = await serve(0);
 const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: ['--no-sandbox', ...(existsSync('/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0') ? ['--use-gl=angle', '--use-angle=gl'] : ['--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist'] });
 const ctx = await browser.newContext({ viewport: { width: W, height: H }, ...(desk ? {} : { hasTouch: true, isMobile: true }) });
 const page = await ctx.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
-page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|WebSocket/.test(m.text())) errors.push(m.text().slice(0, 300)); });
+page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|WebSocket|cancelable=false/.test(m.text())) errors.push(m.text().slice(0, 300)); });
 await page.goto(`http://127.0.0.1:${srv.address().port}/games/the-matrix/?debug&q=${opt('q', 'min')}`);
 await page.waitForSelector('body[data-screen=title]', { state: 'attached', timeout: 120000 });
 await page.evaluate(async () => { window.__hud = await import('/games/the-matrix/acts/awakening/hud.js'); window.__lay = await import('/games/the-matrix/core/layout.js'); });
@@ -42,12 +47,13 @@ async function steer(x, y) {
   if (!stick) { stick = [W * 0.2, H * 0.85]; await down(2, ...stick); }
   await move(2, stick[0] + x * 56, stick[1] - y * 56);
 }
-async function pad(a) { if (desk) return page.keyboard.press({ jump: 'Space', interact: 'KeyE', attack: 'KeyJ', crouch: 'KeyZ', dodge: 'KeyC' }[a]); const b = await page.locator(`#pads [data-act=${a}]`).boundingBox(); if (!b) return; await down(3, b.x + b.width / 2, b.y + b.height / 2); await sleep(40); await up(3); }
+async function pad(a) { if (desk) return page.keyboard.press({ jump: 'Space', interact: 'KeyE', attack: 'KeyJ', crouch: 'KeyZ', dodge: 'KeyC', sprint: 'ShiftLeft' }[a] || 'KeyE'); const b = await page.locator(`#pads [data-act=${a}]`).boundingBox(); if (!b) return; await down(3, b.x + b.width / 2, b.y + b.height / 2); await sleep(40); await up(3); }
 
 // What the game wants now, read from its state. The autopilot's intent is used only to choose directions.
 const look = () => page.evaluate(() => {
   const g = __MX__.g, s = g.ui.activity, w = innerWidth, h = innerHeight, o = { beat: g.beat, state: g.state, cine: g.cine, t: g.beatT, err: g.error && String(g.error.stack), warn: g.errors, kind: s?.kind, loading: !!g.loading };
   if (g.cine) { g.skip(); return o; }
+  const fight = !!g.combat?.enc; if (fight !== !!g.auto) g.auto = fight; if (fight) { o.fight = true; return o; }
   if (g.ui.choices) o.choices = true; if (g.ui.qte) o.qte = g.ui.qte.action; if (g.ui.prompt) o.prompt = g.ui.prompt.action;
   const t = g.tasks.find(t => t.bot && t.kind !== 'choose' && t.kind !== 'qte');
   if (t && (!s || !s.finger || !document.body.classList.contains('touch'))) { const I = { mx: 0, my: 0, down: {}, hit: {}, lookX: 0, lookY: 0, tap(a) { this.hit[a] = 1; }, press(a) { this.down[a] = 1; }, release(a) { this.down[a] = 0; } }; const real = g.input; g.input = I; try { t.bot(I, t); } finally { g.input = real; } o.mx = I.mx; o.my = I.my; o.hit = Object.keys(I.hit); o.hold = !!I.down.interact; }
@@ -82,7 +88,8 @@ for (const item of list) {
     if (o.beat !== +b || o.state === 'done') { res = 'ok'; break; }
     if (o.id !== last) { await release(); last = o.id; since = Date.now(); if (o.kind) { if (shots && !seen.has(o.kind)) { await sleep(500); await page.screenshot({ path: `${shots}/${ch}-${b}-${o.kind}.jpg`, quality: 70 }); } seen.add(o.kind); } continue; }
     if (o.id && Date.now() - since > 90000) { res = 'stuck in ' + o.kind; break; }
-    if (o.cine || o.loading) { await release(); await sleep(100); continue; }
+    if (o.fight) seen.add('fight');
+    if (o.cine || o.loading || o.fight) { await release(); await sleep(100); continue; }
     if (o.choices) { await release(); await sleep(400); if (desk) await page.keyboard.press('Digit1'); else await page.locator('#choices button').first().tap(); await sleep(200); continue; }
     if (o.qte) { await release(); await sleep(300); if (desk) await page.mouse.click(W / 2, H / 2); else await tap(); continue; }
     if (o.prompt && !o.kind) { await release(); await sleep(300); await pad(o.prompt); await sleep(200); continue; }

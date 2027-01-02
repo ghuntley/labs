@@ -122,7 +122,7 @@ export default {
       const B = bend(neo, { add: { head: [0, 0, 0], spine: [0, 0, 0] }, reach: { R: { part: 'neck', off: [0.07, -0.02, 0.1], w: 0 }, L: { part: 'neck', off: [-0.08, -0.04, 0.1], w: 0 } } });
       let sway = 0, beat = 1;
       // Struggle as you like: the mouth closes anyway.
-      await struggle(g, { futile: true, sec: A.sealSec, label: 'Shout! Tap {interact}', sfx: 'grunt', onPush: (d, v, s) => { g.shake(0.08); sway = d * (1 - (s.clock || 0) * 0.7); },
+      await struggle(g, { futile: true, sec: A.sealSec, label: 'Shout! Tap {interact} quickly', sfx: 'grunt', onPush: (d, v, s) => { g.shake(0.08); sway = d * (1 - (s.clock || 0) * 0.7); },
         onStep: (v, k, s) => {
           if (v > 0.5) s.label = ''; s.voice = Math.max(0, 1 - v + k * 0.05); neo.effect('mouthseal', Math.max(0.01, clamp(v * 1.15, 0, 1)));
           sway = damp(sway, 0, 5, 1 / 60); B.add.head = [v * 6, sway * 9, sway * 4]; B.add.spine = [v * 5, sway * 3, 0];

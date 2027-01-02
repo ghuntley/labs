@@ -60,6 +60,16 @@ export async function build(ctx) {
   const flap = props.envelope.getObjectByName('env_flap');
   const lcd = halo(0x80e070, 0.25, 0, [0, 0.05, -0.02]); props.cell.add(lcd);
 
+  // From outside the glazing mirrors the overcast sky and the towers opposite.
+  const sheen = canvasTex(1024, 128, (c, w, h) => {
+    const r = rng(4), gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#8c9c98'); gr.addColorStop(0.55, '#5c6c6a'); gr.addColorStop(1, '#2c3838'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    for (let x = 0; x < w;) { const bw = 30 + r() * 90, top = r() * 70; c.fillStyle = `rgba(20,30,30,${0.25 + r() * 0.3})`; c.fillRect(x, top, bw, h); c.fillStyle = 'rgba(160,180,176,0.12)'; for (let y = top + 6; y < h; y += 9) c.fillRect(x, y, bw, 3); x += bw + r() * 20; }
+    for (let i = 0; i < 14; i++) { c.fillStyle = `rgba(0,0,0,${r() * 0.2})`; c.fillRect(i * w / 14, 0, w / 14, h); }
+  }, 'sheen');
+  const skinM = new THREE.MeshBasicMaterial({ map: sheen, transparent: true, opacity: 0.9, depthWrite: false, fog: false });
+  const skin = new THREE.Group(); root.add(skin);
+  for (const [z0, z1] of [[-12, -9.6], [-8.4, 12]]) { const geo = new THREE.PlaneGeometry(z1 - z0, 2.3).rotateY(Math.PI / 2), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, ((uv.getX(i) ? z0 : z1) + 12) / 24); const m = new THREE.Mesh(geo, skinM); m.position.set(20.2, 1.85, (z0 + z1) / 2); m.userData.noAO = true; skin.add(m); }
+  skin.visible = false;
   const cars = traffic(LY.drop, q.detail ? 90 : 30); root.add(cars);
   // Squeegees and suds behind the boss.
   const wash = new THREE.Group(); root.add(wash); const sq = [];
@@ -91,6 +101,7 @@ export async function build(ctx) {
     tick(dt, rdt, g, s, t) {
       bend(g, V, rdt);
       wash.visible = !!s.wash;
+      skin.visible = ctx.R.camera.position.x > 20.4; if (skin.visible) skinM.color.setScalar(0.55 * gain(ctx.R));
       if (s.wash) {
         film.color.setScalar(0.6 * gain(ctx.R));
         sq.forEach(({ s: o, h, id }, i) => {

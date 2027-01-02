@@ -1,5 +1,5 @@
 import lines from './lines/rooftops.js';
-import { A, frame, begin, hold, q, hero, scene, seat, stand, npc, shot, cover, qte, reveal, drive, follow, diff, clamp, lerp, scrub, mood, sfx, chatter, aside } from './lib.js';
+import { A, frame, begin, hold, q, hero, scene, seat, stand, npc, shot, cover, qte, reveal, drive, follow, diff, clamp, lerp, scrub, mood, sfx, chatter, aside, tallness, aspectOf } from './lib.js';
 import { overlay, climb, lookAround, struggle, timing, spots } from './play.js';
 import { chase } from './run.js';
 import { ROUTE, ESCAPE, STAIR, GROUND } from './sets/roofs.js';
@@ -33,7 +33,7 @@ export default {
       await qte(g, { action: 'jump', label: 'Through the window', slow: 0.4, window: 1.6 });
       g.sfx('whoosh'); g.sfx('wood_break', { vol: 0.5 });
       await g.fadeOut(q(g, 0.2)); await cry;
-      await g.stage('awk-roofs', { fadeIn: false }); const st = start(g);
+      await g.stage('awk-roofs', { fadeIn: false }); const st = start(g, { escape: 1 });
       const t2 = hero(g, 'trinity', 'escape', { ...OUT, control: 'none' }); t2.mode = 'fixed';
       const sm = npc(g, 'smith', 'smith', 'alley', { mode: 'fixed' }); sm.look(t2);
       await scene(g, async () => {
@@ -43,7 +43,7 @@ export default {
         frame(g, t2, 'cu', { ang: 50, el: -15, x: -0.3, clip: false }); await g.say('alley.1');
       }, { keep: true });
       t2.look(null); t2.place([-96.45, ESCAPE.y, 12, Math.PI / 2]);
-      st.lit = { who: 'trinity', h: 2, key: 0.5, rim: 1.6 };
+      st.lit = { who: 'trinity', h: 2, key: 0.9, rim: 2.2, ang: 40 };
       g.cam.drive(c => { c.pos = [-99.4, t2.pos[1] + 0.4, 14.4]; c.look = [-96.4, t2.pos[1] + 1.3, 12]; c.fov = 55; c.roll = 0.08; c.aperture = 0; });
       // Gunfire from the window below hurries the climb.
       let ft = 1.5; const stop = g.every(dt => { ft -= dt; if (ft <= 0) { ft = 1.2 + g.rand(); const to = [-96.1, t2.pos[1] + 1 + g.rand(), 12 + (g.rand() - 0.5) * 2]; g.fx('sparks', { pos: to }); sfx(g, 'pistol', { vol: 0.5 }); sfx(g, 'ricochet', { vol: 0.5 }); } });
@@ -82,18 +82,21 @@ export default {
         g.music('bullet_time', { level: 1 }); g.sfx('whoosh_cine'); g.slowmo(0.45, 0, { now: true });
         tr.anim('leap', { dur: 2.2, hold: true });
         const fly = g.leap(tr, [3, -3, 171], 2.2, { arc: 4.5, stay: true });
-        st.lit = { who: 'trinity', h: 2.2, key: 0.8, rim: 1.6 };
-        // The rolled tracking shot: the facade slides beneath her.
-        g.cam.drive(c => { c.pos = [tr.pos[0] + 2.0, tr.pos[1] + 2.2, tr.pos[2] - 0.8]; c.look = [tr.pos[0], tr.pos[1] + 0.9, tr.pos[2] + 0.3]; c.fov = 55; c.roll = 1.3; c.aperture = 0; });
-        await fly; st.lit = null; g.slowmo(1); g.cam.roll = 0; g.music('chase', { level: 0.8 });
+        st.lit = { who: 'trinity', h: 2.2, key: 1.3, rim: 2.4, color: '#ffd8b0', ang: 60, el: 10 }; st.chasm = 0.8;
+        // The rolled tracking shot: the facade slides beneath her. Upright screens need no roll.
+        const roll = lerp(1.45, 0.15, tallness(aspectOf(g)));
+        g.cam.drive(c => { c.pos = [tr.pos[0] + 2.0, tr.pos[1] + 2.6, tr.pos[2] - 0.8]; c.look = [tr.pos[0], tr.pos[1] + 0.85, tr.pos[2] + 0.3]; c.fov = 58; c.roll = roll; c.aperture = 0; });
+        await fly; st.lit = null; st.chasm = 0; g.slowmo(1); g.cam.roll = 0; g.music('chase', { level: 0.8 });
         shot(g, [6, -2.5, 176.5], [3, -2.3, 171.5], { fov: 45, aperture: 0.1 }); g.sfx('land_hard'); g.fx('land_dust', { pos: [...tr.pos], scale: 1.5 }); g.shake(0.4);
         tr.anim('roll'); await g.leap(tr, [3, -3, 174], 0.7); tr.mode = 'ground';
         C.forEach((c, i) => c.place('cop' + (i + 1)));
         const br = npc(g, 'brown', 'brown', [4, 0, 140, 0]);
         shot(g, [8, 1.6, 153], [4, 1.4, 148], { fov: 40, aperture: 0 });
         await br.run([4, 0, 149.6], { speed: 9, direct: true });
-        br.anim('leap', { dur: 1.8, hold: true }); shot(g, [-12, 3, 159], [4, 0, 159], { fov: 55, track: br, aperture: 0 });
-        await g.leap(br, [4, -3, 170.5], 1.8, { arc: 4.5 }); br.anim('roll'); g.sfx('land_hard', { pos: br.pos });
+        st.chasm = 0.8; st.lit = { who: 'brown', h: 2.4, key: 1.0, rim: 2.6, ang: 50, el: 15 }; br.anim('leap', { dur: 1.8, hold: true });
+        // Alongside and a little above, with the lit street and facades behind him.
+        g.cam.drive(c => { const u = clamp((br.pos[2] - 150) / 20, 0, 1); c.pos = [br.pos[0] - 5, br.pos[1] + 2.6, br.pos[2] + lerp(3.5, -1, u)]; c.look = [br.pos[0], br.pos[1] + 0.9, br.pos[2]]; c.fov = 45; c.roll = 0; c.aperture = 0; });
+        await g.leap(br, [4, -3, 170.5], 1.8, { arc: 4.5 }); br.anim('roll'); g.sfx('land_hard', { pos: br.pos }); st.chasm = 0; st.lit = null;
         await boast; frame(g, C[1], 'ms', { ang: 25, el: -8, clip: false, h: 1.3 }); C.forEach(c => c.emote('surprise')); await g.say('leap.1');
       });
     } },
@@ -117,8 +120,9 @@ export default {
       await qte(g, { action: 'jump', label: 'Dive', slow: 0.4 });
       await scene(g, async () => {
         g.slowmo(0.5, 0, { now: true }); g.sfx('whoosh_heavy'); tr.anim('dive', { dur: 1.1, hold: true });
-        st.lit = { who: 'trinity', h: 2, key: 0.6, rim: 1.6 };
-        g.cam.drive(c => { c.pos = [tr.pos[0] - 3.2, tr.pos[1] + 1.4, tr.pos[2] - 2]; c.look = [tr.pos[0], tr.pos[1] + 1, tr.pos[2] + 1.5]; c.fov = 55; c.roll = -0.9; c.aperture = 0; });
+        st.lit = { who: 'trinity', h: 2, key: 1.1, rim: 2.4, color: '#ffd8b0', ang: 50, el: 15 };
+        const roll = lerp(-0.9, -0.15, tallness(aspectOf(g)));
+        g.cam.drive(c => { c.pos = [tr.pos[0] - 2.4, tr.pos[1] + 1.4, tr.pos[2] - 2.2]; c.look = [tr.pos[0], tr.pos[1] + 1, tr.pos[2] + 1.5]; c.fov = 55; c.roll = roll; c.aperture = 0; });
         await g.leap(tr, [2, -0.6, 207.6], 1.1, { arc: 1.5, stay: true });
         g.slowmo(1); g.cam.roll = 0; st.beacon = 0; mood(g, INSIDE);
         g.prop('glass').destroy({ dir: [0, 0, 1], force: 8 }); g.sfx('glass_break'); g.sfx('wood_break'); g.shake(0.8); g.freeze(0.08);

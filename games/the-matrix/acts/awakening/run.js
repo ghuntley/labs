@@ -129,12 +129,12 @@ export function chase(g, a, o) {
   let idle = 0;
   g.cam.assist = (c, _, dt) => { idle = g.input.lookX ? 0 : idle + dt; if (idle > 0.8 && run.speed > 2) c.yaw = dampAngle(c.yaw, R.at(R.project(a.pos) + 4).yaw, A.chaseCamK * 0.6, dt); c.baseFov = A.chaseCamFov + A.chaseFovGain * clamp((run.speed - 5) / 6, 0, 1); };
   const k = diff(g, 0.8, 1, 1.08);
-  return g.activity({ kind: 'chase', control: 'run', touch: o.fireBack ? ['jump', 'sprint', 'attack', 'dodge'] : ['jump', 'sprint'], state: { draw: painter(DRAW.chase), danger: 0, aim: 0, gapLabel: o.gapLabel || 'Lead' },
+  return g.activity({ kind: 'chase', control: 'run', touch: o.fireBack ? ['jump', 'sprint', 'attack', 'dodge'] : ['jump', 'sprint'], labels: { attack: 'Fire', dodge: 'Evade' }, state: { draw: painter(DRAW.chase), danger: 0, aim: 0, gapLabel: o.gapLabel || 'Lead' },
     update(s, dt, g, inp) {
       const mv = g.moveVec(); run.step(dt, mv[0], mv[2], inp.consume("jump"), inp.down.sprint || o.autoSprint);
       if (g.quick) for (let i = 0; i < 3 && dist2(a.pos, end) > 4; i++) run.step(dt, mv[0], mv[2], !!run.leap && run.leap.edge < 0.8, true);
       const ps = R.project(a.pos); s.prog = ps / R.len;
-      s.prompt = run.leap && run.grounded ? (run.leap.edge <= A.leapPerfectM ? 'LEAP!' : '{jump}  Leap') : st.aim > 0.2 && o.fireBack && st.shots < 3 ? '{attack} Fire back · {dodge} Evade' : ''; s.perfect = !!run.leap && run.leap.edge <= A.leapPerfectM;
+      s.prompt = run.leap && run.grounded ? (run.leap.edge <= A.leapPerfectM ? 'LEAP!' : '{jump}  Leap') : st.aim > 0.2 && o.fireBack && st.shots < 3 ? inp.device === 'touch' ? 'Fire back or Evade' : '{attack} Fire back · {dodge} Evade' : ''; s.perfect = !!run.leap && run.leap.edge <= A.leapPerfectM;
       if (o.chasers) {
         const gap = ps - st.cs, band = clamp((gap - A.chaserGapM) / A.chaserGapM, -1, 1) * A.chaserBand * 2;
         let v = s.t < A.chaserGraceSec ? 2 : A.chaserSpeedMps * k * (1 + band); if (ps > R.len - 15) v *= 0.9;

@@ -237,7 +237,7 @@ export default {
       const camFov = 2 * Math.atan(0.065 / 0.7 / D) * 180 / PI;
       tr.show(false); shot(g, eye, at, { fov: camFov, aperture: 0.5, span: 0.2 });
       st.mirror = { at, eye, from, look: [1, 1.2, 7.2], fov, tilt: 0 };
-      await focus(g, { eye: from, at: [1, 1.2, 7.2], fov, r: 0.09, sec: 1.6, max: 10, pull: 0.12, start: [0.35, -0.08], ring: [0.35 * 1.3, -1], label: 'Tilt the mirror until you can see him',
+      await focus(g, { eye: from, at: [1, 1.2, 7.2], fov, r: 0.09, sec: 1.6, max: 10, pull: 0.12, start: [0.35, -0.08], ring: [0.065 / D * 1.3, -1], label: 'Tilt the mirror until you can see him',
         apply: (y, p, s) => { st.mirror.look = [from[0] + Math.sin(y) * Math.cos(p) * 10, from[1] + Math.sin(p) * 10, from[2] + Math.cos(y) * Math.cos(p) * 10]; st.mirror.tilt = s.ox * 0.3; } });
       await scene(g, async () => {
         st.mirror.look = [1, 1.2, 7.2]; st.mirror.tilt = 0; trio.forEach(a => a.walk([a.pos[0] - 0.4, 0, a.pos[2] - 0.5], { speed: 0.5, direct: true }));
