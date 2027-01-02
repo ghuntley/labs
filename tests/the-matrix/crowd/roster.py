@@ -37,7 +37,7 @@ ROSTER = [
     ('fshirt2', 'Female_Adult_01', 'f shirt casual', o(CAS, noskin=1, acc='none')),
     ('fvest1', 'Female_Adult_13', 'f casual blonde', dict(skinonly=['uarm', 'farm'], acc='none', rough=(0.85, 0.88))),
     # everyday
-    ('coat1', 'Male_Adult_03', 'm coat older casual', o(KNIT, rough=(0.88, 0.8))),
+    ('coat1', 'Male_Adult_03', 'm coat older casual', o(KNIT, rough=(0.88, 0.8), grey=1)),
     ('jacket1', 'Male_Adult_07', 'm jacket', o(CAS, noskin=1, rough=(0.6, 0.88))),
     ('jacket2', 'Male_Adult_04', 'm jacket casual', o(CAS, noskin=1, rough=(0.6, 0.88))),
     ('jacket3', 'Male_Adult_12', 'm jacket casual', o(CAS, noskin=1, tol=20)),
@@ -51,12 +51,27 @@ ROSTER = [
     ('tee2', 'Male_Adult_16', 'm tee', dict(skinonly=['uarm', 'farm'], acc='none', fill=0.6, rough=(0.88, 0.88))),
     ('tee3', 'Male_Adult_11', 'm tee', dict(skinonly=['uarm', 'farm'], acc='none', rough=(0.88, 0.88))),
     ('plaid1', 'Delivery_Male_01', 'm work casual', o(CAS, noskin=1, pattern=1, fill=0.5, acc='none')),
-    ('work1', 'Wood_Male_01', 'm work casual', o(CAS, noskin=1, acc='none', hat=1)),
+    ('work1', 'Wood_Male_01', 'm work casual', o(CAS, noskin=1, acc='none', hat=1, fixed=1)),
     ('ftee1', 'Female_Adult_08', 'f tee', dict(skinonly=['uarm', 'farm'], acc='none', fill=0.6, rough=(0.88, 0.88))),
     ('ftee2', 'Female_Adult_17', 'f tee blonde', dict(skinonly=['uarm', 'farm'], acc='none', rough=(0.88, 0.88))),
     ('ftop1', 'Female_Adult_03', 'f top', dict(skinonly=['uarm', 'farm', 'torso', 'head'], acc='none', rough=(0.6, 0.8))),
     ('fjacket1', 'Female_Adult_04', 'f jacket blonde', o(LEATHER, boots=0.42, loy0=0.5, loy1=0.8, acc='none')),
     ('fhood1', 'Female_Adult_12', 'f jacket casual', o(CAS, skinonly=['shin'], acc='none', fill=0.6)),
-    ('chef1', 'Chef_Female_01', 'f work chef', dict(one=1, noskin=1, acc='none', bald=1, rough=(0.85, 0.85))),
+    ('chef1', 'Chef_Female_01', 'f work chef', dict(one=1, noskin=1, acc='none', bald=1, fixed=1, rough=(0.85, 0.85))),
     ('fparty1', 'Female_Party_02', 'f party skirt', dict(skinonly=['uarm', 'farm', 'shin', 'thigh'], pattern=1, fill=0.5, loy0=0.7, loy1=0.9, acc='none', rough=(0.55, 0.5))),
+]
+
+# Heads borrowed from other avatars. Every head above is also built on its own under the same id.
+# (id, Rocketbox avatar, tags, options). `nohat` drops loose pieces such as caps; `grey` takes the colour out of hair.
+HEADS = [
+    ('hm1', 'Police_Male_07', 'm beard', {}),
+    ('hm2', 'Medical_Male_01', 'm', {}),
+    ('hm3', 'Sports_Male_01', 'm', {}),
+    ('hm4', 'Sports_Male_03', 'm long', {}),
+    ('hm5', 'Sports_Male_04', 'm', {}),
+    ('hm7', 'Construction_Male_08', 'm', {}),
+    ('hm9', 'Pilot_Male_03', 'm older bald', dict(nohat=1, bald=1)),
+    ('hf1', 'Sports_Female_02', 'f', {}),
+    ('hf2', 'Medical_Female_03', 'f', {}),
+    ('hf3', 'Sports_Female_01', 'f blonde', {}),
 ]

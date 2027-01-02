@@ -3,10 +3,11 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { TUNE } from './tuning.js';
 import { Skeleton, newPose } from './rig.js';
-import { bodyMaterial, bodyVelocity, ROW, ROW_W, SLOT_BITS, GEO_W } from './shaders.js';
+import { bodyMaterial, bodyVelocity, LOOK, ROW, ROW_W, SLOT_BITS, GEO_W } from './shaders.js';
 import { lumOf } from './kinds.js';
+import { express } from './face.js';
 
-const _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _s = new THREE.Sphere(), _s2 = new THREE.Sphere(), _v = new THREE.Vector3();
+const _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _s = new THREE.Sphere(), _s2 = new THREE.Sphere(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 const STRIDE = ROW_W * 4;
 
 export function tag(o, name) {
@@ -30,7 +31,8 @@ export class GeoStore {
     const n = b.vb.byteLength / 24;
     if (this.used + n > this.cap) { let c = this.cap * 2; while (c < this.used + n) c *= 2; this.alloc(c); }
     const src = new Uint32Array(b.vb.buffer, b.vb.byteOffset, n * 6), d = this.data; base = this.used;
-    for (let i = 0; i < n; i++) { const s = i * 6, o = (base + i) * 8; for (let k = 0; k < 6; k++) d[o + k] = src[s + k]; }
+    const f = b.fb ? new Uint32Array(b.fb.buffer, b.fb.byteOffset, n * 2) : null;
+    for (let i = 0; i < n; i++) { const s = i * 6, o = (base + i) * 8; for (let k = 0; k < 6; k++) d[o + k] = src[s + k]; d[o + 6] = f ? f[i * 2] : 0; d[o + 7] = f ? f[i * 2 + 1] : 0; }
     this.used += n; this.map.set(b, base); this.tex.needsUpdate = true;
     return base;
   }
@@ -51,8 +53,8 @@ export class Batch {
     this.sig = [];
   }
   begin() { this.n = 0; this.count = 0; }
-  push(ib, start, len, slot) {
-    const k = this.count++ * 4, I = this.items; I[k] = ib; I[k + 1] = start; I[k + 2] = len; I[k + 3] = slot * (1 << SLOT_BITS); this.n += len;
+  push(ib, start, len, slot, head = 0) {
+    const k = this.count++ * 4, I = this.items; I[k] = ib; I[k + 1] = start; I[k + 2] = len; I[k + 3] = (slot * 2 + head) * (1 << SLOT_BITS); this.n += len;
   }
   flush() {
     this.drawn = this.n; this.mesh.visible = this.n > 0;
@@ -90,12 +92,13 @@ export class CrowdRenderer {
     this.U = { ...lib.U, tPose: { value: this.tex }, tGeo: { value: null }, cLook: { value: new THREE.Vector4(0, 1, 0, 1) }, cBack: { value: new THREE.Vector4(0, 0, 0, 0) }, cBackDir: { value: new THREE.Vector3(0, 0.5, -1) } };
     this.geo = new GeoStore(this.U);
     const near = tier.bones, far = Math.min(tier.bones, 2), farMaps = tier.detail >= 3 && tier.name !== 'handheld' ? 1 : 0;
+    const own = tier.detail >= 2, fine = tier.detail >= 3 && tier.name !== 'handheld', CU = { ...this.U, ...lib.CU };
     const B = this.B = {
-      near: new Batch(bodyMaterial(this.U, { bones: near, maps: tier.maps }), 'crowd-near', 120000),
+      near: new Batch(bodyMaterial(this.U, { bones: near, maps: tier.maps, own, fine }), 'crowd-near', 120000),
       far: new Batch(bodyMaterial(this.U, { bones: far, maps: farMaps }), 'crowd-far', 120000),
-      cards: new Batch(bodyMaterial(this.U, { bones: Math.min(near, 2), cards: true }), 'crowd-hair'),
+      cards: new Batch(bodyMaterial(CU, { bones: Math.min(near, 2), cards: true, own }), 'crowd-hair'),
     };
-    if (tier.fade) { B.fnear = new Batch(bodyMaterial(this.U, { bones: Math.min(near, 3), maps: tier.maps, fade: true }), 'crowd-fade'); B.fcards = new Batch(bodyMaterial(this.U, { bones: 2, cards: true, fade: true }), 'crowd-hair-fade'); }
+    if (tier.fade) { B.fnear = new Batch(bodyMaterial(this.U, { bones: Math.min(near, 3), maps: tier.maps, fade: true, own }), 'crowd-fade'); B.fcards = new Batch(bodyMaterial(CU, { bones: 2, cards: true, fade: true, own }), 'crowd-hair-fade'); }
     if (tier.shadow) {
       const hide = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
       B.shadow = new Batch(hide, 'crowd-shadow', 60000); B.shadow.mesh.castShadow = true; B.shadow.mesh.receiveShadow = false;
@@ -133,11 +136,11 @@ export class CrowdRenderer {
   }
 
   emit(p, l, k, fade) {
-    const b = p.body, L = b.lods[l], at = p.row * STRIDE + (ROW + 6) * 4 + k * 2, slot = p.row * 2 + k, B = this.B;
-    this.data[at] = this.geo.add(b); this.data[at + 1] = fade;
-    const f = fade !== 0 && B.fnear;
-    (f ? B.fnear : l < 2 ? B.near : B.far).push(b.ib, L[0], L[1], slot);
-    if (L[2]) (f ? B.fcards : B.cards).push(b.ib, L[0] + L[1], L[2], slot);
+    const b = p.body, h = p.hd, L = b.lods[l], H = h.lods[l], at = p.row * STRIDE + (ROW + 6) * 4, slot = p.row * 2 + k, B = this.B;
+    this.data[at + k * 2] = this.geo.add(b); this.data[at + k * 2 + 1] = fade; this.data[at + 4 + k] = this.geo.add(h);
+    const f = fade !== 0 && B.fnear, to = f ? B.fnear : l < 2 ? B.near : B.far;
+    to.push(b.ib, L[0], L[1], slot); to.push(h.ib, H[0], H[1], slot, 1);
+    if (H[2] && h.card >= 0) (f ? B.fcards : B.cards).push(h.ib, H[0] + H[1], H[2], slot, 1);
   }
 
   attach() { if (this.R.scene && this.root.parent !== this.R.scene) this.R.scene.add(this.root); }
@@ -159,7 +162,7 @@ export class CrowdRenderer {
       const far = C.o.far ?? T.far, lens = C.lens, bias = 1 / (C.o.detail || 1);
       for (const p of C.people) {
         p.cast = false;
-        if (!p.vis || p.y < -400 || p.alpha <= 0 || !p.body?.ok) continue;
+        if (!p.vis || p.y < -400 || p.alpha <= 0 || !p.body?.ok || !p.hd?.ok) continue;
         total++;
         const x = p.wx, y = p.wy, z = p.wz, dx = x - cam.x, dy = y + 1 - cam.y, dz = z - cam.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
         p.d = d;
@@ -170,10 +173,13 @@ export class CrowdRenderer {
         p.zd = d * zk * bias;
         // people already on a finer level are favoured slightly, so budgets do not flicker
         p.key = p.zd * (p.lod >= 0 && p.lod < 3 ? 1 - TUNE.hysteresis : 1);
+        // and those just outside the frame give way to those in it
+        if (C.cull && d < 12 && !_f.intersectsSphere(_s2.set(_s.center, 0.45 * p.s)) && !_f.intersectsSphere(_s2.set(_v2.set(x, y + 1.55 * p.s, z), 0.3 * p.s))) p.key = p.key * 3 + 2;
         list.push(p);
       }
     }
     list.sort((a, b) => a.key - b.key);
+    this.untwin(list, cut);
     const cnt = [0, 0, 0, 0];
     for (const p of list) {
       let l;
@@ -218,9 +224,9 @@ export class CrowdRenderer {
     }
     for (const p of shade) {
       if (p.rowF !== this.frame) { const row = this.row(p); p.rowF = this.frame; if (row >= top) top = row + 1; this.writePose(p, row, 2); }
-      this.data[p.row * STRIDE + (ROW + 6) * 4] = this.geo.add(p.body);
-      const lods = p.body.lods, L = lods[p.d < 7 && T.detail >= 3 ? 2 : Math.min(3, lods.length - 1)];
-      this.B.shadow.push(p.body.ib, L[0], L[1], p.row * 2);
+      const at = p.row * STRIDE + (ROW + 6) * 4, l = p.d < 7 && T.detail >= 3 ? 2 : 3, L = p.body.lods[l], H = p.hd.lods[l];
+      this.data[at] = this.geo.add(p.body); this.data[at + 4] = this.geo.add(p.hd);
+      this.B.shadow.push(p.body.ib, L[0], L[1], p.row * 2); this.B.shadow.push(p.hd.ib, H[0], H[1], p.row * 2, 1);
     }
     this.release();
     st.calls = 0; st.tris = 0;
@@ -255,8 +261,24 @@ export class CrowdRenderer {
       p.cx = p.wx; p.cy = p.wy; p.cz = p.wz; p.cacheOk = every > 1;
     }
     for (let i = 0; i < 24; i++) D[at + ROW * 4 + i] = p.look[i];
-    D[at + ROW * 4 + 19] = p.body.layer;
-    for (let i = 28; i < 32; i++) D[at + ROW * 4 + i] = p.look[i];
+    D[at + ROW * 4 + 19] = p.body.layer; D[at + ROW * 4 + 30] = p.hd.layer; D[at + ROW * 4 + 31] = Math.max(0, p.hd.card);
+    for (let i = 32; i < LOOK; i++) D[at + ROW * 4 + i] = p.look[i];
+    if (level < 2 && p.mood) {
+      const t = p.anim.clock, dt = p.moodT === undefined || t < p.moodT || t - p.moodT > 1 ? -1 : t - p.moodT; p.moodT = t;
+      express(D, at + ROW * 4 + 44, p.mood, t, p.anim.clip, p.anim.ocur, p.anim.look, dt);
+    }
+  }
+  // Someone coming into view close by with a face already worn there takes another.
+  untwin(list, cut) {
+    const taken = this.taken ||= new Set(); taken.clear();
+    const n = Math.min(list.length, TUNE.twinsN), fresh = p => cut || p.lod < 0 || p.snapLod;
+    for (let i = 0; i < n; i++) { const p = list[i]; if (p.zd > TUNE.twinsM) break; if (!fresh(p)) taken.add(p.head); }
+    for (let i = 0; i < n; i++) {
+      const p = list[i]; if (p.zd > TUNE.twinsM) break;
+      if (!fresh(p)) continue;
+      if (taken.has(p.head)) p.crowd?.reface?.(p, taken);
+      taken.add(p.head);
+    }
   }
 
   clear() { for (const b of this.batches) { b.begin(); b.flush(); } for (const e of this.extras) e.clear?.(); this.frame++; this.release(); this.stats.drawn = this.stats.casters = 0; }

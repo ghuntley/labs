@@ -4,6 +4,7 @@
 //   node tests/the-matrix/crowd/view.mjs street [--kind city] [--n 300]
 //   node tests/the-matrix/crowd/view.mjs props
 //   node tests/the-matrix/crowd/view.mjs lods
+//   node tests/the-matrix/crowd/view.mjs faces [--heads a,b | --kind business] [--body suit1,fsuit1] [--per 5] [--mood lid,smile,brow,jaw]
 // Common: --q high --size 1280x720 --yaw 0.4 --dist 6 --args 'gfx=handheld' --eval 'js'
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -82,5 +83,32 @@ if (mode === 'lineup') {
     for (let k = 0; k < 8; k++) C.edit(k, { lod: k % 4, phase: 0.25, frozen: true });
     return cv.shot([0, 1.2, 12], [0, 0.95, 0], 30);
   }, A));
+} else if (mode === 'faces') {
+  // close portraits, one tile each. `body:head` pairs are accepted in --heads.
+  const ids = await run(async A => { const { FACES } = await import('./crowd/kinds.js'); return A.heads ? A.heads.split(',') : A.all ? Object.keys(window.__TRAILER__.V.crowds.heads) : FACES[A.kind || 'business']; }, A);
+  const per = +(A.per || 6), tile = +(A.tile || 320);
+  for (let i = 0; i < ids.length; i += per) {
+    const part = ids.slice(i, i + per);
+    save(`${A.name || 'faces'}${i / per}`, await run(async ([part, A, tile]) => {
+      const V = window.__TRAILER__.V, T = window.__TRAILER__, H = V.crowds.heads, bodies = (A.body || 'suit3,fsuit4').split(',');
+      const list = part.map(s => { let [b, h] = s.includes(':') ? s.split(':') : [null, s]; b ||= H[h].fixed ? h : bodies.find(x => V.crowds.people[x].sex === H[h].sex); return { body: b, head: h, scale: 1, build: 1 }; });
+      const C = await cv.make(list.length, { kind: A.kind || 'business', list, props: false, vary: false, heads: list.map(l => l.head) });
+      list.forEach((_, k) => { C.set(k, [k * 3, 0, 0], +(A.yaw ?? 0.35)); C.anim(k, A.clip || 'idle', { variant: 0, phase: 0.1 }); C.edit(k, { lod: +(A.lod || 0), frozen: true }); if (A.look) C.look(k, [k * 3 + 3, 1.6, 1]); });
+      if (A.mood) { const m = A.mood.split(',').map(Number); for (const p of C.people) { Object.assign(p.mood, { lid: m[0], smile: m[1], brow: m[2], now: [0, 0, 0, m[3] || 0, 1] }); p.moodT = p.anim.clock; } }
+      await T.step(1 / 30, 2, true);
+      const out = document.createElement('canvas'); out.width = tile * list.length; out.height = tile; const g = out.getContext('2d');
+      const src = document.getElementById('scene'), c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+      const { Skeleton, newPose } = await import('./crowd/rig.js');
+      for (let k = 0; k < list.length; k++) {
+        const p = C.people[k], S = new Skeleton(p.anim.rig), pose = newPose(); p.anim.pose(pose); S.solve(pose, p.anim.look);
+        const e = p.anim.rig.eye, q = S.point(5, 0, e[1] - 0.04 - +(A.drop || 0), e[2] - 0.06, [0, 0, 0]), cs = Math.cos(p.yaw), sn = Math.sin(p.yaw);
+        const at = [p.x + cs * q[0] + sn * q[2], q[1], p.z - sn * q[0] + cs * q[2]], d = +(A.dist || 1.6);
+        T.camera([at[0], at[1] + 0.03, at[2] + d], at, 14, { aperture: 0 }); await T.step(1 / 30, 2); await T.grab(c);
+        g.drawImage(c, (c.width - c.height) / 2, 0, c.height, c.height, k * tile, 0, tile, tile);
+      }
+      return out.toDataURL('image/jpeg', 0.92);
+    }, [part, A, tile]));
+    console.log(part.join(' '));
+  }
 } else if (mode === 'eval') save(A.name || 'eval', await run(`(async()=>{const T=window.__TRAILER__,V=T.V;${A.eval}})()`));
 await H.close(); process.exit(H.errors.some(e => /crowd|Shader|ERROR/.test(e)) ? 1 : 0);

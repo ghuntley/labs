@@ -1,13 +1,15 @@
 // One crowd: the people in it, who drives them and what they are doing.
 import * as THREE from '../vendor/three.module.min.js';
 import { TUNE, ease } from './tuning.js';
-import { PEOPLE } from './manifest.js';
-import { KINDS, LEGACY, kindOf, roster, rng, outfit, weighted, lin, dealer } from './kinds.js';
+import { PEOPLE, HEADS } from './manifest.js';
+import { KINDS, LEGACY, kindOf, roster, rng, outfit, weighted, lin, dealer, faces, fits, likeness } from './kinds.js';
 import { Animator, resolve, GAITS, wrap } from './anim.js';
 import { Sim, inZone, outOfZone } from './sim.js';
 import { dye } from './render.js';
+import { LOOK } from './shaders.js';
 import { buildOf } from './rig.js';
 import { PROPS } from './props.js';
+import { resting } from './face.js';
 
 const TAU = Math.PI * 2;
 const OVER_OF = { phone: 'phone', cup: 'cup', umbrella: 'umbrella', text: 'text' };
@@ -32,6 +34,14 @@ export function castFor(o, tier, n) {
   let list = roster(kind, 99);
   if (o.sex) list = list.filter(([id]) => PEOPLE[id].sex === o.sex[0]);
   return list.slice(0, Math.min(most, Math.max(o.bodies ? most : 4, Math.ceil(n / 2) + 2)));
+}
+
+/** Heads for a crowd wearing `cast`. */
+export function facesFor(o, tier, cast, n) {
+  const bodies = cast.map(c => c[0]);
+  if (o.heads === false || o.exact) return bodies;
+  if (Array.isArray(o.heads)) { const l = o.heads.filter(h => HEADS[h]); return [...new Set([...l, ...bodies.filter(b => !l.some(h => fits(b, h)))])]; }
+  return faces(kindOf(o), bodies, Math.max(1, Math.min(o.faces ?? tier.heads, Math.max(tier.heads, o.faces ? tier.heads + 8 : 0), Math.max(bodies.length, Math.ceil(n / 2) + 2))));
 }
 
 export class Crowd {
@@ -65,18 +75,27 @@ export class Crowd {
     for (const [id, w] of this.cast) for (let i = 0; i < Math.max(1, Math.round(w / tot * Math.max(12, this.cast.length * 3))); i++) bag.push(id);
     const deal = dealer(this.r, bag);
     const wet = o.rain ?? o.umbrella;
+    this.faces = facesFor(o, sys.share ? { ...tier, heads: Math.ceil(tier.heads * 0.7) } : tier, this.cast, this.compat?.cast ? 99 : n);
+    const fr = rng((o.seed ?? 7) * 7 + n + 101 + (sys.salt?.(o) || 0));
+    const decks = { m: this.faces.filter(h => HEADS[h].sex === 'm'), f: this.faces.filter(h => HEADS[h].sex === 'f') };
+    const dealF = { m: decks.m.length && dealer(fr, decks.m), f: decks.f.length && dealer(fr, decks.f) };
+    this.fr = fr;
     for (let i = 0; i < n; i++) {
       const spec = o.each?.(i) || (o.list && o.list[i]) || {};
       const id = spec.body && PEOPLE[spec.body] ? spec.body : spec.sex ? this.pickSex(spec.sex[0], deal) : deal();
-      const p = this.person(i, id, spec, wet);
+      let head = spec.head && fits(id, spec.head) ? spec.head : null;
+      if (!head && (PEOPLE[id].fixed || (spec.body && PEOPLE[spec.body] && !o.heads))) head = id;
+      if (!head) { const d = dealF[PEOPLE[id].sex]; for (let j = 0; d && j < 24; j++) { const h = d(); if (fits(id, h)) { head = h; break; } } head ||= id; }
+      const p = this.person(i, id, spec, wet, head);
+      p.dealt = !spec.head && !(spec.body && PEOPLE[spec.body]) && !PEOPLE[id].fixed && o.heads === undefined && !o.exact && o.builds !== false;
       this.people.push(p);
       if (this.sim) { const a = p.agent = this.sim.agents[i]; p.x = a.x; p.y = a.y; p.z = a.z; p.yaw = p.face = a.yaw; p.placed = true; }
       else if (spec.pos) this.set(i, spec.pos, spec.yaw ?? spec.pos[3] ?? 0);
       if (spec.clip || spec.anim) { p.clip = spec.clip || spec.anim; p.forced = true; }
     }
     const light = o.light ?? this.K.light; if (light !== undefined) this.light(light);
-    this.ids = [...new Set(this.people.map(p => p.id))];
-    this.ready = sys.lib.load(this.ids).then(() => this.bind());
+    this.ids = [...new Set(this.people.map(p => p.id))]; this.hids = [...new Set(this.people.map(p => p.head))];
+    this.ready = sys.lib.load(this.ids, this.hids).then(() => this.bind());
     this.ready.catch(e => console.warn('crowd', e));
     if (sys.lib.rigs) this.bind();
     if (o.clear) this.clear(o.clear, true);
@@ -84,11 +103,11 @@ export class Crowd {
   }
   pickSex(s, deal) { for (let i = 0; i < 20; i++) { const id = deal(); if (PEOPLE[id].sex === s) return id; } return Object.keys(PEOPLE).find(id => PEOPLE[id].sex === s); }
 
-  person(i, id, spec, wet) {
+  person(i, id, spec, wet, head = id) {
     const r = this.r, M = PEOPLE[id], o = this.o;
-    const p = { i, id, crowd: this, kind: this.kind, sex: M.sex, x: 0, y: -1000, z: 0, yaw: 0, face: 0, wx: 0, wy: -1000, wz: 0, wyaw: 0,
+    const p = { i, id, head, crowd: this, kind: this.kind, sex: M.sex, x: 0, y: -1000, z: 0, yaw: 0, face: 0, wx: 0, wy: -1000, wz: 0, wyaw: 0,
       s: 1, w: 1, vis: true, shown: true, alpha: 1, lod: -1, from: -1, fadeT: 0, d: 0, k: r(), moved: 0, dph: 0, ph: null, clip: o.anim || null, forced: false,
-      placed: false, jump: true, look: new Float32Array(32), ox: 0, oz: 0, gazeAt: null, sun: 1, amb: 1 };
+      placed: false, jump: true, look: new Float32Array(LOOK), ox: 0, oz: 0, gazeAt: null, sun: 1, amb: 1 };
     // women in the source stand 1.73 m; bring the spread nearer life
     const base = M.sex === 'f' ? 0.965 : 0.985, bell = () => (r() + r() + r() - 1.5) / 1.5;
     p.s = spec.height ? spec.height / M.h : spec.scale ?? base * (1 + bell() * TUNE.heightSpread) * (o.size ?? 1);
@@ -96,6 +115,9 @@ export class Crowd {
     if (typeof spec.build === 'number') p.w = spec.build;
     else if (spec.build) p.G = buildOf(spec.build);
     else if (o.builds !== false) { const b = figure(r, M); p.G = buildOf(b); p.girth = b.girth; }
+    p.like = likeness(this.fr, head, { vary: o.builds === false || spec.head || (spec.body && PEOPLE[spec.body]) ? 0 : TUNE.faceSpread });
+    if (p.girth) p.like.shape[0] = Math.max(-0.1, Math.min(0.12, p.like.shape[0] + (p.girth - 1) * 0.35));
+    p.mood = resting(this.fr);
     this.dress(p, outfit(r, this.kind, id, { colors: o.colors, coat: o.coat, ...spec }));
     // belongings
     const table = o.props === false ? {} : { ...this.K.props, ...(o.props || {}) };
@@ -126,12 +148,32 @@ export class Crowd {
     if (p.anim) p.anim.carry = p.carry;
   }
   dress(p, F) {
-    const M = PEOPLE[p.id], L = p.look; p.fit = F;
+    const M = PEOPLE[p.id], H = HEADS[p.head], L = p.look, K = p.like; p.fit = F;
+    const hair = H.has.includes('h') ? F.hair || K.hair : null;
     dye(L, 0, M.has.includes('t') ? F.top : null, M.top); dye(L, 4, M.has.includes('l') ? F.legs : null, M.legs);
-    dye(L, 8, M.has.includes('a') ? F.acc : null, M.acc); dye(L, 12, M.has.includes('h') ? F.hair : null, M.hair);
-    const c = F.hair ? M.card.map((v, i) => v + (F.hair[i] - v) * F.hair[3]) : M.card;
+    dye(L, 8, M.has.includes('a') ? F.acc : null, M.acc); dye(L, 12, hair, H.hair);
+    const c = hair ? H.card.map((v, i) => v + (hair[i] - v) * hair[3]) : H.card;
     L[16] = c[0]; L[17] = c[1]; L[18] = c[2];
     L[20] = F.gloss; L[21] = p.sun; L[22] = p.amb; L[23] = p.k;
+    // hands and arms take the tone of the face
+    for (let i = 0; i < 3; i++) { L[32 + i] = K.tint[i] * (p.head === p.id ? 1 : Math.min(4, Math.max(0.2, H.skin[i] / Math.max(M.skin[i], 0.01)))); L[36 + i] = K.tint[i]; }
+    L[35] = H.eye[1]; L[39] = H.eye[2]; L[50] = H.eye[0]; L[51] = p.mood.lop; L[44] = p.mood.lid;
+    for (let i = 0; i < 4; i++) L[40 + i] = K.shape[i];
+  }
+  /** Give person p another face from those loaded for this crowd, one not in `taken`. */
+  reface(p, taken) {
+    if (!p.dealt || !(this.legacy || this.filler || this.count >= 40)) return false;
+    const L = this.faces, n = L.length, s0 = Math.floor(p.k * 997);
+    for (let j = 0; j < n; j++) {
+      const h = L[(s0 + j) % n]; if (taken.has(h) || !fits(p.id, h)) continue;
+      const hd = this.sys.lib.heads.get(h); if (!hd?.ok) continue;
+      if (!this.hids.includes(h)) { this.hids.push(h); hd.users++; }
+      p.head = h; p.hd = hd;
+      p.like = likeness(rng(Math.floor(p.k * 1e9) + 7), h, { vary: TUNE.faceSpread });
+      if (p.girth) p.like.shape[0] = Math.max(-0.1, Math.min(0.12, p.like.shape[0] + (p.girth - 1) * 0.35));
+      this.dress(p, p.fit); return true;
+    }
+    return false;
   }
   /** Scale the light this crowd receives: a number, or {direct, ambient}. */
   light(l) {
@@ -144,8 +186,9 @@ export class Crowd {
     if (this.bound || this.gone || !this.sys.lib.rigs) return; this.bound = true;
     const rigs = this.sys.lib.rigs;
     for (const id of this.ids) this.sys.lib.body(id).users++;
+    for (const id of this.hids) this.sys.lib.head(id).users++;
     for (const p of this.people) {
-      p.body = this.sys.lib.body(p.id);
+      p.body = this.sys.lib.body(p.id); p.hd = this.sys.lib.head(p.head);
       const a = p.anim = new Animator(rigs[p.sex], rng(Math.floor(p.k * 1e9) + 1));
       a.carry = p.carry || null; a.pool = this.o.idle || this.K.idle; a.gaitKind = weighted(a.r, this.o.gait || this.K.gait);
       a.vary = this.o.vary ?? true;
@@ -202,13 +245,13 @@ export class Crowd {
   }
   dispose() {
     this.object.removeFromParent(); if (this.gone) return; this.gone = true;
-    if (this.bound) for (const id of this.ids) { const b = this.sys.lib.bodies.get(id); if (b) b.users = Math.max(0, b.users - 1); }
+    if (this.bound) for (const b of [...this.ids.map(id => this.sys.lib.bodies.get(id)), ...this.hids.map(id => this.sys.lib.heads.get(id))]) if (b) b.users = Math.max(0, b.users - 1);
     this.sys.drop(this);
   }
 
   // ---------------------------------------------------------------- richer control
   /** Everything about person i. */
-  info(i) { const p = this.people[i]; return p && { i, body: p.id, sex: p.sex, pos: [p.x + p.ox, p.y, p.z + p.oz], yaw: p.yaw, height: PEOPLE[p.id].h * p.s, clip: p.anim?.clip, speed: p.anim?.speed || 0, visible: p.vis, lod: p.lod, prop: p.prop?.id || p.carry || null, tag: p.agent?.tag }; }
+  info(i) { const p = this.people[i]; return p && { i, body: p.id, head: p.head, sex: p.sex, pos: [p.x + p.ox, p.y, p.z + p.oz], yaw: p.yaw, height: PEOPLE[p.id].h * p.s, clip: p.anim?.clip, speed: p.anim?.speed || 0, visible: p.vis, lod: p.lod, prop: p.prop?.id || p.carry || null, tag: p.agent?.tag }; }
   /** Adjust one person: {height, scale, build, top, legs, acc, hair, prop, wear, clip, frozen, lod, rate, look}. */
   edit(i, s) {
     const p = this.people[i]; if (!p) return this;

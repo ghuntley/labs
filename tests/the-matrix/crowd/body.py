@@ -96,3 +96,20 @@ class Body:
         V = np.einsum('vk,vkij->vij', self.ww, mats[self.wi])
         self.pos = np.einsum('vij,vj->vi', V[:, :3, :3], self.pos) + V[:, :3, 3]
         self.nrm = norm(np.einsum('tcij,tcj->tci', V[self.tri][:, :, :3, :3], self.nrm))
+
+
+FACE = [('LEyeBlinkTop', 'REyeBlinkTop'), ('LEyeBlinkBottom', 'REyeBlinkBottom'), ('LMouthCorner', 'RMouthCorner'),
+        ('LInnerEyebrow', 'RInnerEyebrow', 'MMiddleEyebrow'), ('LOuterEyebrow', 'ROuterEyebrow'),
+        ('MJaw', 'MBottomLip', 'LMouthBottom', 'RMouthBottom', 'MTongue'), ('LCheek', 'RCheek', 'LCaninus', 'RCaninus'),
+        ('MUpperLip', 'LUpperlip', 'RUpperlip')]
+
+
+def face_weights(B):
+    """Per-vertex weights of the facial controls, each scaled so that its strongest vertex is 1."""
+    F = np.zeros((len(B.pos), 8))
+    for c, names in enumerate(FACE):
+        m = np.array([b in names for b in B.bones])
+        w = (B.ww * m[B.wi]).sum(1)
+        top = w.max()
+        F[:, c] = np.clip(w / max(top, 0.3), 0, 1) if c != 5 else np.clip(w, 0, 1)
+    return F

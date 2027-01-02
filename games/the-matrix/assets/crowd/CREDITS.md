@@ -1,9 +1,10 @@
 # Credits: crowd assets
 
-The people in `p/` and the motion in `motion.bin` are derived from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9),
+The bodies in `p/`, the heads in `h/` and the motion in `motion.bin` are derived from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9),
 released under the MIT licence. Copyright (c) 2020 Microsoft.
 
-Changes: meshes were reduced to a 24-bone skeleton and simplified into levels of detail; textures were resized,
+Changes: meshes were reduced to a 24-bone skeleton, split at the neck so that heads and bodies combine, and
+simplified into levels of detail; textures were resized, re-laid to favour faces,
 segmented into garments, retouched and repacked; motion was cut into loops, resampled and in places adjusted.
 The scripts that do this are in `tests/the-matrix/crowd/`. Bags, umbrellas and other carried items are original
 geometry built in `crowd/props.js`.
@@ -13,7 +14,7 @@ Frontiers in Virtual Reality, 2020. doi:10.3389/frvir.2020.561558
 
 ## Avatars
 
-| Body | Rocketbox avatar |
+| Body and head | Rocketbox avatar |
 | --- | --- |
 | `suit1` | Business_Male_01 |
 | `suit2` | Business_Male_02 |
@@ -58,6 +59,19 @@ Frontiers in Virtual Reality, 2020. doi:10.3389/frvir.2020.561558
 | `fhood1` | Female_Adult_12 |
 | `chef1` | Chef_Female_01 |
 | `fparty1` | Female_Party_02 |
+
+| Head only | Rocketbox avatar |
+| --- | --- |
+| `hm1` | Police_Male_07 |
+| `hm2` | Medical_Male_01 |
+| `hm3` | Sports_Male_01 |
+| `hm4` | Sports_Male_03 |
+| `hm5` | Sports_Male_04 |
+| `hm7` | Construction_Male_08 |
+| `hm9` | Pilot_Male_03 |
+| `hf1` | Sports_Female_02 |
+| `hf2` | Medical_Female_03 |
+| `hf3` | Sports_Female_01 |
 
 ## Motion
 

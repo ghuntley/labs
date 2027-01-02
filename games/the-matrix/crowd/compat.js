@@ -22,7 +22,7 @@ export function adapter(setId, sys) {
       opts(o) {
         if (!mixed(o)) return o;
         const { colors, ...rest } = o;
-        return { ...rest, shadow: sys.tier.detail >= 2, coat: false, colors: STREET, idle: CHAT, light: { direct: 1.1, ambient: 1.5 }, props: { briefcase: 0.25, handbag: 0.25, phone: 0.05, cup: 0.02, folder: 0.03, newspaper: 0.02, hat: 0.03 } };
+        return { ...rest, shadow: sys.tier.detail >= 2, coat: false, colors: STREET, idle: CHAT, light: { direct: 1.1, ambient: 1.5 }, props: { briefcase: 0.25, handbag: 0.25, phone: 0.05, cup: 0.02, folder: 0.03, newspaper: 0.02 } };
       },
       // chatting groups stand in threes at the plaza's edges, turned inward
       moving(C, p) { const off = Math.abs(Math.sin(p.face)); return !(Math.abs(p.x) > 6.7 && off > 0.45); },

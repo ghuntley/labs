@@ -4,18 +4,18 @@ import { assets as shared } from '../app/assets.js';
 import { TUNE, tierOf } from './tuning.js';
 import { Library } from './library.js';
 import { CrowdRenderer } from './render.js';
-import { Crowd } from './crowd.js';
+import { Crowd, facesFor } from './crowd.js';
 import { PropLayer, PROPS } from './props.js';
 import { GroundLayer } from './ground.js';
 import { Impostors } from './impostor.js';
 import { KINDS, kindOf, roster, lin } from './kinds.js';
 import { CLIPS, known } from './anim.js';
-import { PEOPLE } from './manifest.js';
+import { PEOPLE, HEADS } from './manifest.js';
 import { SET_KINDS, adapter } from './compat.js';
 import { fill } from './fill.js';
 
 // Options only the newer interface knows; passing any of them opts out of first-release compatibility.
-const NEW = ['v2', 'people', 'areas', 'spots', 'list', 'each', 'density', 'avoid', 'props', 'rain', 'umbrella', 'blocks', 'clear', 'gaze', 'wander', 'bodies', 'idle', 'gait', 'phase', 'backlight', 'manual', 'sex', 'light', 'wet', 'groups', 'pause', 'ground', 'collide', 'accept', 'glance', 'grounding', 'size', 'turns', 'lens', 'far', 'detail', 'builds', 'fill'];
+const NEW = ['v2', 'people', 'areas', 'spots', 'list', 'each', 'density', 'avoid', 'props', 'rain', 'umbrella', 'blocks', 'clear', 'gaze', 'wander', 'bodies', 'idle', 'gait', 'phase', 'backlight', 'manual', 'sex', 'light', 'wet', 'groups', 'pause', 'ground', 'collide', 'accept', 'glance', 'grounding', 'size', 'turns', 'lens', 'far', 'detail', 'builds', 'fill', 'heads', 'faces'];
 const kindsOf = def => {
   if (!def) return [];
   const d = def.crowds ?? def.env?.crowds ?? def.env?.crowd;
@@ -79,12 +79,17 @@ export async function createCrowds(R, cast, V) {
     return C;
   }
   function load(kinds, o = {}) {
-    const ids = [].concat(kinds).flatMap(k => (PEOPLE[k] ? [k] : roster(kindOf({ kind: k }), o.bodies ?? (sys.share || tier.bodies)).map(c => c[0])));
-    return lib.load(ids);
+    const ids = [], heads = [], t = sys.share ? { ...tier, heads: Math.ceil(tier.heads * 0.7) } : tier;
+    for (const k of [].concat(kinds)) {
+      if (PEOPLE[k]) { ids.push(k); heads.push(k); continue; }
+      const kind = kindOf({ kind: k }), cast = roster(kind, o.bodies ?? (sys.share || tier.bodies));
+      ids.push(...cast.map(c => c[0])); heads.push(...facesFor({ kind }, t, cast, 999));
+    }
+    return lib.load(ids, heads);
   }
 
   return {
-    version: 2, kinds: Object.keys(KINDS), clips: CLIPS, props: Object.keys(PROPS), people: PEOPLE, tune: TUNE, tier,
+    version: 2, kinds: Object.keys(KINDS), clips: CLIPS, props: Object.keys(PROPS), people: PEOPLE, heads: HEADS, tune: TUNE, tier,
     has: known,
     /** Reached through V.cast.crowd(n, o). */
     make: (n, o = {}) => make(n, o, false),
@@ -94,7 +99,7 @@ export async function createCrowds(R, cast, V) {
     backlight(b) { sys.back = b || null; },
     wet(k) { sys.wet = k || 0; },
     get list() { return [...crowds]; },
-    stats: () => ({ ...(cr?.stats || {}), crowds: crowds.size, bodies: lib.bodies.size, texMB: +(lib.bytes / 1048576).toFixed(1), tier: tier.name }),
+    stats: () => ({ ...(cr?.stats || {}), crowds: crowds.size, bodies: lib.bodies.size, heads: lib.heads.size, texMB: +(lib.bytes / 1048576).toFixed(1), tier: tier.name }),
 
     async preload(ch, sets) {
       const kinds = new Set();
@@ -167,7 +172,11 @@ export async function createCrowds(R, cast, V) {
 
   function prepare(list) {
     if (!cr) return;
-    for (const C of list) for (const id of C.ids) { const b = lib.bodies.get(id); if (b?.ok) { cr.geo.add(b); cr.impostors?.ready({ body: b }); } }
+    for (const C of list) {
+      for (const id of C.hids) { const h = lib.heads.get(id); if (h?.ok) cr.geo.add(h); }
+      const seen = new Set();
+      for (const p of C.people) if (!seen.has(p.id) && p.body?.ok && p.hd?.ok) { seen.add(p.id); cr.geo.add(p.body); cr.impostors?.ready(p); }
+    }
     cr.impostors?.bake();
   }
 }

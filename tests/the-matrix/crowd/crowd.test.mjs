@@ -8,8 +8,10 @@ import { unpack } from '../../../games/the-matrix/crowd/pack.js';
 import { decodeMotion, newPose, Skeleton, B, NB } from '../../../games/the-matrix/crowd/rig.js';
 import { Animator, CLIPS, GAITS, resolve as clipOf } from '../../../games/the-matrix/crowd/anim.js';
 import { Sim, inZone, outOfZone } from '../../../games/the-matrix/crowd/sim.js';
-import { KINDS, LEGACY, kindOf, roster, rng, outfit, lumOf } from '../../../games/the-matrix/crowd/kinds.js';
-import { PEOPLE } from '../../../games/the-matrix/crowd/manifest.js';
+import { KINDS, LEGACY, FACES, faces, fits, likeness, kindOf, roster, rng, outfit, lumOf } from '../../../games/the-matrix/crowd/kinds.js';
+import { PEOPLE, HEADS } from '../../../games/the-matrix/crowd/manifest.js';
+import { ROW_W } from '../../../games/the-matrix/crowd/shaders.js';
+import { resting, express } from '../../../games/the-matrix/crowd/face.js';
 import { TUNE, TIERS, tierOf } from '../../../games/the-matrix/crowd/tuning.js';
 import { createCrowds } from '../../../games/the-matrix/crowd/index.js';
 import { SET_KINDS } from '../../../games/the-matrix/crowd/compat.js';
@@ -44,11 +46,18 @@ test('every body has its files and the library fits its budget', async () => {
     assert.ok(credits.includes('`' + id + '`'), `credit for ${id}`);
   }
   for (const f of readdirSync(join(dir, 'p'))) assert.ok(PEOPLE[f.replace(/(_n)?\.\w+$/, '')], `orphan ${f}`);
+  for (const id in PEOPLE) assert.ok(HEADS[id], `head for ${id}`);
+  for (const id in HEADS) {
+    for (const ext of ['.bin', '.webp', '_n.webp', ...(HEADS[id].has.includes('c') ? ['_c.webp'] : [])]) assert.ok(existsSync(join(dir, 'h', id + ext)), id + ext);
+    assert.ok(credits.includes('`' + id + '`'), `credit for ${id}`);
+  }
+  for (const f of readdirSync(join(dir, 'h'))) assert.ok(HEADS[f.replace(/(_[nc])?\.\w+$/, '')], `orphan ${f}`);
 });
 
 test('meshes are well formed and get cheaper with distance', async () => {
-  for (const id in PEOPLE) {
-    const { meta, data } = await unpack(await buffer(`assets/crowd/p/${id}.bin`));
+  for (const id of [...Object.keys(PEOPLE).map(i => 'p/' + i), ...Object.keys(HEADS).map(i => 'h/' + i)]) {
+    const { meta, data } = await unpack(await buffer(`assets/crowd/${id}.bin`));
+    if (id[0] === 'h') assert.equal(data.f.byteLength, data.v.byteLength / 3);
     const n = data.v.byteLength / 24, dv = new DataView(data.v.buffer, data.v.byteOffset, data.v.byteLength), I = new Uint16Array(data.i.buffer, data.i.byteOffset, data.i.byteLength / 2);
     assert.ok(Number.isInteger(n) && n < 8192, id);
     let prev = Infinity;
@@ -335,6 +344,34 @@ test('builds vary girth and keep the head its size', async () => {
   const C = await add(S.create(30, { kind: 'business', area: [-5, -12, 5, -4], anim: 'idle' }));
   C.edit(0, { build: { girth: 1.2, belly: 0.2 } }); C.edit(0, { lod: 0 }); run(0.1);
   assert.ok(new Set(C.people.map(p => p.girth.toFixed(3))).size > 20);
-  const D = S.debug.cr.data, at = C.people[0].row * 320, len = b => Math.hypot(D[at + b * 12], D[at + b * 12 + 4], D[at + b * 12 + 8]) / C.people[0].s;
+  const D = S.debug.cr.data, at = C.people[0].row * ROW_W * 4, len = b => Math.hypot(D[at + b * 12], D[at + b * 12 + 4], D[at + b * 12 + 8]) / C.people[0].s;
   assert.ok(len(B.chest) > 1.15 && Math.abs(len(B.head) - 1) < 1e-3);
+});
+
+test('heads are shared across bodies and faces stay alive', async () => {
+  for (const k in KINDS) {
+    assert.ok(FACES[k].length >= 20, k);
+    const bodies = roster(k, TIERS.high.bodies).map(c => c[0]), F = faces(k, bodies, TIERS.high.heads);
+    for (const b of bodies) assert.ok(F.some(h => fits(b, h)), `${k} ${b}`);
+    assert.equal(new Set(F.map(h => HEADS[h].sex)).size, 2);
+  }
+  assert.ok(fits('suit1', 'jacket3') && !fits('suit1', 'fsuit1') && !fits('work1', 'suit1') && fits('work1', 'work1'));
+  const { S, add, run } = await system();
+  const C = await add(S.create(120, { kind: 'business', area: [-6, -14, 6, 0], anim: 'idle' }));
+  run(0.1);
+  assert.ok(new Set(C.people.map(p => p.head)).size > new Set(C.people.map(p => p.id)).size);
+  for (const p of C.people) { assert.ok(fits(p.id, p.head)); assert.ok(p.look.every(Number.isFinite)); }
+  assert.equal(C.info(0).head, C.people[0].head);
+  // the nearest people in view wear different faces
+  const near = C.people.filter(p => p.lod >= 0 && p.zd < TUNE.twinsM).sort((a, b) => a.d - b.d).slice(0, 8);
+  assert.equal(new Set(near.map(p => p.head)).size, near.length);
+  const D = await add(S.create(0, { list: [{ body: 'suit1', head: 'hm1', pos: [0, 0, -3] }, { body: 'suit2', pos: [1, 0, -3] }] }));
+  assert.equal(D.info(0).head, 'hm1'); assert.equal(D.info(1).head, 'suit2');
+  const L = likeness(rng(3), 'suit1', { vary: 0 }); assert.ok(L.shape.every(v => v === 0));
+  const F = resting(rng(4)), o = new Float32Array(6); let shut = 0, open = 0; const yaws = new Set();
+  for (let t = 0; t < 20; t += 0.02) { express(o, 0, F, t, 'idle', null, null); if (o[0] > 0.9) shut++; else open++; yaws.add(o[4].toFixed(2)); }
+  assert.ok(shut > 5 && shut < open / 10 && yaws.size > 5);
+  let jaw = 0; for (let t = 0; t < 10; t += 0.05) { express(o, 0, F, t, 'talk', null, null); jaw = Math.max(jaw, o[3]); }
+  assert.ok(jaw > 0.2);
+  S.dispose();
 });

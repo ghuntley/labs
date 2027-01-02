@@ -5,7 +5,7 @@
 """
 import json, os, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from roster import ROSTER
+from roster import ROSTER, HEADS
 from clips import sources
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -15,7 +15,7 @@ REF = ['Business_Male_01', 'Business_Female_01']
 
 
 def avatars():
-    return sorted({e[1] for e in ROSTER} | {e[3]['head'] for e in ROSTER if 'head' in e[3]} | set(REF))
+    return sorted({e[1] for e in ROSTER} | set(REF))
 
 
 def wanted():
@@ -24,6 +24,9 @@ def wanted():
     for a in avatars():
         e = INDEX['avatars'][a]; d = f"Assets/Avatars/{e['g']}/{a}"
         fbx.append(f'{d}/Export/{a}.fbx'); other += [f'{d}/Textures/{t}' for t in e['t']]
+    for a in sorted({e[1] for e in HEADS} - set(avatars())):
+        e = INDEX['avatars'][a]; d = f"Assets/Avatars/{e['g']}/{a}"
+        fbx.append(f'{d}/Export/{a}.fbx'); other += [f'{d}/Textures/{t}' for t in e['t'] if '_body_' not in t]
     where = {c: d for d, l in INDEX['clips'].items() for c in l}
     for c in sorted(set(sources()) | {'m_idle_neutral_01', 'f_idle_neutral_01'}):
         fbx.append(f'Assets/Animations/{where[c]}/{c}.max.fbx')

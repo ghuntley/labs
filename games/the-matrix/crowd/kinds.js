@@ -1,5 +1,5 @@
 // Who turns up in each kind of crowd and how they dress. Pure.
-import { PEOPLE } from './manifest.js';
+import { PEOPLE, HEADS } from './manifest.js';
 
 export function rng(seed = 1) {
   let a = (seed * 2654435761) >>> 0 || 1;
@@ -109,6 +109,58 @@ export function weighted(r, table) {
 
 /** The bodies a kind uses when at most `n` may be loaded. Ordered so that any prefix mixes men and women. */
 export function roster(kind, n) { return KINDS[kind].cast.filter(([id]) => PEOPLE[id]).slice(0, Math.max(1, n)); }
+
+// Faces each kind draws on, most fitting first. Men and women alternate.
+const FORMAL_M = 'suit1 jacket3 hm1 suit3 shirt1 suit2 hm2 jacket1 knit4 suit4 hm5 knit2 shirt3 hm9 coat1 knit1 hm3 tee3 vest1 jacket4 knit3 hm7 tee2 shirt4 shirt2';
+const FORMAL_F = 'fsuit1 fsuit2 fsuit3 fblazer4 fsuit4 hf1 fblazer1 fshirt2 fdress1 hf2 fblazer5 fshirt1 fblazer2 fvest1 fblazer3 ftop1 fjacket1 hf3 fhood1 ftee2';
+const EASY_M = 'tee3 jacket3 hm4 knit3 shirt3 jacket1 hm1 knit2 plaid1 hm3 jacket2 knit4 hm7 tee2 jacket4 knit1 hm2 tee1 hm5 suit4 coat1 shirt4 hm9 suit1 shirt1 vest1';
+const EASY_F = 'fshirt2 fvest1 hf1 ftop1 fjacket1 fhood1 hf2 fblazer3 fsuit1 ftee2 fblazer4 fdress1 fshirt1 hf3 fblazer5 fsuit3 fblazer2 fsuit4 fblazer1 fsuit2 fparty1';
+const NIGHT_M = 'tee3 hm4 jacket3 knit2 hm1 jacket2 knit3 hm2 shirt3 hm3 jacket1 tee2 knit1 hm5 suit3';
+const NIGHT_F = 'ftop1 fparty1 fdress1 fjacket1 hf1 fhood1 fshirt1 fvest1 hf2 fsuit3 fblazer4 ftee2 fsuit1 fblazer5';
+const zip = (a, b) => { a = a.split(' '); b = b.split(' '); const o = []; for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) o.push(a[i]); if (b[i]) o.push(b[i]); } return o.filter(id => HEADS[id] && !HEADS[id].fixed); };
+export const FACES = { business: zip(FORMAL_M, FORMAL_F), office: zip(FORMAL_M, FORMAL_F), restaurant: zip(FORMAL_M, FORMAL_F), city: zip(EASY_M, EASY_F), market: zip(EASY_M, EASY_F), club: zip(NIGHT_M, NIGHT_F) };
+
+/** Whether head h can be worn on body b. */
+export function fits(b, h) {
+  const B = PEOPLE[b], H = HEADS[h];
+  if (!B || !H || B.sex !== H.sex) return false;
+  if (b === h) return true;
+  if (B.fixed || H.fixed) return false;
+  // bare arms and legs only take a nearby tone
+  return B.bare < 0.12 || Math.abs(Math.log(lumOf(H.skin) / lumOf(B.skin))) < 0.45;
+}
+
+/** The heads a crowd of these bodies may use, at most n. */
+export function faces(kind, bodies, n) {
+  const out = new Set(bodies.filter(b => PEOPLE[b]?.fixed));
+  const sexes = new Set(bodies.filter(b => PEOPLE[b] && !PEOPLE[b].fixed).map(b => PEOPLE[b].sex));
+  const list = (FACES[kind] || FACES.city).filter(h => sexes.has(HEADS[h].sex));
+  for (const h of list) { if (out.size >= n) break; out.add(h); }
+  // every body needs at least one face that suits it
+  for (const b of bodies) if (PEOPLE[b] && ![...out].some(h => fits(b, h))) out.add(b);
+  return [...out];
+}
+
+const HAIRS = ['#1a1410', '#2a1c14', '#3a281c', '#4a3424', '#5e4630', '#151210', '#6a625c'];
+const FIX = { coat1: '#5e5a55' };
+/** Per-person differences laid over a shared head: tone of skin, colour of hair, shape of face. */
+export function likeness(r, h, o = {}) {
+  const H = HEADS[h], bell = () => (r() + r() + r() - 1.5) / 1.5, k = o.vary ?? 1;
+  const l = lumOf(H.skin), t = 1 + bell() * 0.16 * k - (l > 0.3 ? 0.06 * k : 0), warm = bell() * 0.06 * k;
+  // the photographs run warm; ease that a little
+  const tint = [t * (1 + warm) * 0.99, t * 1.0, t * (1 - warm) * 1.02];
+  let hair = null;
+  if (H.has.includes('h') && k > 0 && r() < 0.45) {
+    const hl = lumOf(H.hair), c = lin(r.pick(HAIRS)), cl = lumOf(c);
+    // stay within reach of the photographed colour
+    if (cl / hl < 3 && cl / hl > 0.3 && !(l < 0.15 && cl > 0.04)) hair = [...c, r.range(0.4, 0.8)];
+  }
+  // some photographs carry odd hair colours
+  if (FIX[h]) hair = [...lin(FIX[h]), 0.9];
+  const m = H.sex === 'm' ? 1 : 0.7;
+  const shape = [bell() * 0.1 * m * k, bell() * 0.07 * k, bell() * 0.007 * k, bell() * 0.007 * m * k];
+  return { tint, hair, shape };
+}
 
 export function dealer(r, list) {
   let deck = [], last;

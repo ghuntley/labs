@@ -46,6 +46,7 @@ export class Animator {
     this.turn = null; this.frozen = false; this.force = null; this.gk = null; this.lean = (r() - 0.5) * 0.06;
     this.pool = null; // weights for idle variations
     this.hold = false; // keep the chosen idle variation
+    this.clock = this.seed * 50;
   }
 
   /** Ask for a clip. 'auto' walks or stands according to movement. */
@@ -138,6 +139,7 @@ export class Animator {
     this.dirty = false; this.fadeReq = undefined;
 
     if (dt > 0) {
+      this.clock += dt;
       this.u = this.advance(this.cur, this.u, dt, d);
       if (this.prev) { this.pu = this.advance(this.prev, this.pu, dt, d); this.mix += dt / this.fade; if (this.mix >= 1) { this.mix = 1; this.prev = null; } }
       if (this.turn && this.u >= 1) { this.turned = this.turn; this.turn = null; this.gk = null; }

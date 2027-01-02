@@ -39,7 +39,8 @@ function readBody(id) {
   const n = meta.nv; let o = 0;
   const f = k => { const a = new Float32Array(ab, o, n * k); o += n * k * 4; return a; };
   const u = k => { const a = new Uint8Array(ab, o, n * k); o += n * k; return a; };
-  const B = { meta, n, pos: f(3), nrm: f(3), uv: f(2), w: f(4), col: f(3), mask: f(3), ex: f(2), j: u(4), part: u(1) };
+  const B = { meta, n, pos: f(3), nrm: f(3), uv: f(2), w: f(4), ex: f(2), j: u(4), part: u(1), lock: u(1) };
+  if (meta.face) B.face = u(8);
   o = Math.ceil(o / 4) * 4; B.idx = new Uint32Array(ab, o, meta.nt * 3);
   return B;
 }
@@ -70,45 +71,52 @@ function thinCards(B, cards, target) {
   return Uint32Array.from(out);
 }
 
-// The last level only casts shadows.
-const LODS = [{ tris: 6000, cards: 800 }, { tris: 1800, cards: 200, err: 0.03 }, { tris: 560, cards: 0, err: 0.08 }];
-const SHADOW_TRIS = 180;
+// The last level only casts shadows. Heads keep their full mesh up close.
+const LODS = {
+  p: { levels: [{ tris: 4200 }, { tris: 1300, err: 0.03 }, { tris: 400, err: 0.08 }], shadow: 130 },
+  h: { levels: [{ tris: 3600, cards: 1200 }, { tris: 800, cards: 260, err: 0.012 }, { tris: 260, cards: 0, err: 0.2 }], shadow: 60 },
+};
 
-// Positions in which the head is enlarged, so that simplification spares the face.
-function weighted(B, k) {
-  let cx = 0, cy = 0, cz = 0, n = 0, lo = 9;
-  for (let i = 0; i < B.n; i++) if (B.part[i] === 1) { cx += B.pos[i * 3]; cy += B.pos[i * 3 + 1]; cz += B.pos[i * 3 + 2]; n++; lo = Math.min(lo, B.pos[i * 3 + 1]); }
-  cx /= n; cy /= n; cz /= n;
-  const P = Float32Array.from(B.pos), y0 = lo - 0.02, y1 = lo + 0.1;
-  for (let i = 0; i < B.n; i++) {
-    const y = P[i * 3 + 1]; let t = Math.min(1, Math.max(0, (y - y0) / (y1 - y0))); t = t * t * (3 - 2 * t);
-    // only near the neck column, so raised hands and shoulders stay put
-    const r = Math.hypot(P[i * 3] - cx, P[i * 3 + 2] - cz); t *= Math.min(1, Math.max(0, (0.24 - r) / 0.08));
-    const s = 1 + (k - 1) * t;
-    P[i * 3] = cx + (P[i * 3] - cx) * s; P[i * 3 + 1] = y0 + (y - y0) * s; P[i * 3 + 2] = cz + (P[i * 3 + 2] - cz) * s;
-  }
-  return P;
-}
-
-function packBody(id) {
-  const B = readBody(id), n = B.n, nc = B.meta.cards * 3;
-  const solid = B.idx.slice(0, B.idx.length - nc), cards = B.idx.slice(B.idx.length - nc);
+function packBody(kind, id) {
+  const B = readBody(`${kind}_${id}`), n = B.n, nc = B.meta.cards * 3, cfg = LODS[kind];
+  const all = B.idx.slice(0, B.idx.length - nc), cards = B.idx.slice(B.idx.length - nc);
+  // the inside of the mouth (part 5) is kept apart and dropped at a distance
+  const inner = [], outer = [];
+  for (let i = 0; i < all.length; i += 3) (B.part[all[i]] === 5 ? inner : outer).push(all[i], all[i + 1], all[i + 2]);
+  const solid = Uint32Array.from(outer), mouth = Uint32Array.from(inner);
   const attr = new Float32Array(n * 5);
   for (let i = 0; i < n; i++) { attr.set(B.nrm.subarray(i * 3, i * 3 + 3), i * 5); attr[i * 5 + 3] = B.uv[i * 2]; attr[i * 5 + 4] = B.uv[i * 2 + 1]; }
-  const W = [0.4, 0.4, 0.4, 2, 2];
-  const P1 = weighted(B, 1.8), P2 = weighted(B, 1.4);
-  const levels = LODS.map((L, k) => {
-    let s = solid; const P = k === 0 ? B.pos : k === 1 ? P1 : P2;
-    if (solid.length / 3 > L.tris * 1.05) {
-      [s] = sim.simplifyWithAttributes(solid, P, 3, attr, 5, W, null, L.tris * 3, k === 0 ? 0.006 : L.err, k === 0 ? ['RegularizeLight'] : ['Prune', 'RegularizeLight']);
-      if (k > 0 && s.length / 3 > L.tris * 1.25) [s] = sim.simplifyWithAttributes(s, P, 3, attr, 5, W, null, L.tris * 3, 0.12, ['Prune', 'Permissive']);
+  const W = kind === 'h' ? [0.5, 0.5, 0.5, 3, 3] : [0.4, 0.4, 0.4, 2, 2];
+  // meshoptimizer measures error against the extent of the mesh; heads are a fifth the size of bodies
+  const ek = kind === 'h' ? 3 : 1;
+  // For the coarsest head the face is enlarged, so that simplification spares it.
+  let P2 = B.pos;
+  if (kind === 'h') {
+    P2 = Float32Array.from(B.pos); const [, ey, ez] = B.meta.eye;
+    for (let i = 0; i < n; i++) {
+      const x = B.pos[i * 3], y = B.pos[i * 3 + 1] - (ey - 0.03), z = B.pos[i * 3 + 2] - (ez - 0.06);
+      const r = Math.hypot(x, y, z) || 1e-6, R = 0.09, k = 1.8, g = r < R ? k : (R * k + (r - R)) / r;
+      P2[i * 3] = x * g; P2[i * 3 + 1] = ey - 0.03 + y * g; P2[i * 3 + 2] = ez - 0.06 + z * g;
+    }
+  }
+  const levels = cfg.levels.map((L, k) => {
+    let s = solid; const lock = k < 2 ? B.lock : null;
+    if (kind === 'h' && k === 2) {
+      // never across texture seams: that smears hair over the face
+      [s] = sim.simplifyWithAttributes(solid, P2, 3, attr, 5, [0.3, 0.3, 0.3, 1.5, 1.5], null, L.tris * 3, L.err, ['Prune', 'RegularizeLight']);
+      if (s.length / 3 > L.tris * 1.5) [s] = sim.simplifyWithAttributes(s, P2, 3, attr, 5, W, null, L.tris * 3, 0.3, ['Prune', 'Permissive']);
+    } else if (solid.length / 3 > L.tris * 1.05) {
+      [s] = sim.simplifyWithAttributes(solid, B.pos, 3, attr, 5, W, lock, L.tris * 3, (k === 0 ? 0.006 : L.err) * ek, k === 0 ? ['RegularizeLight'] : ['Prune', 'RegularizeLight']);
+      if (k > 0 && s.length / 3 > L.tris * 1.25) [s] = sim.simplifyWithAttributes(s, B.pos, 3, attr, 5, W, lock, L.tris * 3, 0.12 * ek, ['Prune', 'Permissive']);
     }
     const c = L.cards && nc ? thinCards(B, cards, L.cards) : new Uint32Array(0);
-    return { s: Uint32Array.from(s), c: Uint32Array.from(c) };
+    let m = k < 2 ? mouth : new Uint32Array(0);
+    if (k === 1 && m.length) m = sim.simplify(m, B.pos, 3, Math.floor(m.length / 9) * 3, 0.05, ['Sparse'])[0];
+    return { s: Uint32Array.from([...s, ...m]), c: Uint32Array.from(c) };
   });
-  let [sh] = sim.simplify(levels[2].s, B.pos, 3, SHADOW_TRIS * 3, 0.1, ['Prune', 'Permissive']);
-  if (sh.length / 3 > SHADOW_TRIS * 1.5) [sh] = sim.simplifySloppy(levels[2].s, B.pos, 3, null, SHADOW_TRIS * 3, 0.1);
-  levels.push({ s: Uint32Array.from(sh.length > 90 ? sh : levels[2].s), c: new Uint32Array(0) });
+  let [sh] = sim.simplify(levels[2].s, B.pos, 3, cfg.shadow * 3, 0.1 * ek, ['Prune', 'Permissive']);
+  if (sh.length / 3 > cfg.shadow * 1.5) [sh] = sim.simplifySloppy(levels[2].s, B.pos, 3, null, cfg.shadow * 3, 0.2);
+  levels.push({ s: Uint32Array.from(sh.length > 30 ? sh : levels[2].s), c: new Uint32Array(0) });
   // one vertex buffer shared by every level; each range keeps its own triangles
   const remap = new Uint32Array(n).fill(0xffffffff); let nv = 0;
   for (const L of levels) for (const k of ['s', 'c']) {
@@ -134,10 +142,12 @@ function packBody(id) {
   }
   const ib = [], lods = [];
   for (const L of levels) { lods.push([ib.length, L.s.length, L.c.length]); for (const i of L.s) ib.push(i); for (const i of L.c) ib.push(i); }
-  const { nv: _a, nt: _b, cards: _c, src: _d, ...meta } = B.meta;
-  const file = container({ ...meta, lods }, [['v', new Uint8Array(vb), nv, 24, 'ATTRIBUTES'], ['i', Uint16Array.from(ib), ib.length, 2, 'TRIANGLES']]);
-  writeFileSync(`${OUT}/p/${id}.bin`, file);
-  console.log(id.padEnd(9), nv, lods.map(l => (l[1] + l[2]) / 3).join('/'), (file.length / 1024).toFixed(0) + 'K');
+  const { nv: _a, nt: _b, cards: _c, src: _d, face: _e, ...meta } = B.meta;
+  const blobs = [['v', new Uint8Array(vb), nv, 24, 'ATTRIBUTES'], ['i', Uint16Array.from(ib), ib.length, 2, 'TRIANGLES']];
+  if (B.face) { const fb = new Uint8Array(nv * 8); for (let i = 0; i < n; i++) if (remap[i] !== 0xffffffff) fb.set(B.face.subarray(i * 8, i * 8 + 8), remap[i] * 8); blobs.push(['f', fb, nv, 8, 'ATTRIBUTES']); }
+  const file = container({ ...meta, lods }, blobs);
+  writeFileSync(`${OUT}/${kind}/${id}.bin`, file);
+  console.log(kind, id.padEnd(9), nv, lods.map(l => (l[1] + l[2]) / 3).join('/'), (file.length / 1024).toFixed(0) + 'K');
   return { meta: { ...meta, tris: lods.slice(0, 3).map(l => (l[1] + l[2]) / 3) }, bytes: file.length };
 }
 
@@ -154,8 +164,13 @@ function packMotion() {
 
 const only = process.argv.slice(2);
 if (!only.length || only.includes('motion')) packMotion();
-const ids = JSON.parse(readFileSync(`${WORK}/roster.json`, 'utf8')).filter(id => existsSync(`${WORK}/${id}.bin`));
-const man = {}; let total = 0;
-for (const id of ids) { const r = packBody(id); total += r.bytes; const { id: _, ...m } = r.meta; man[id] = m; }
-writeFileSync(`${GAME}/crowd/manifest.js`, '// Generated by tests/the-matrix/crowd/pack.mjs. Do not edit.\n// Colours are linear means of each recolourable region. has: t(op) l(egs) a(ccent) h(air).\nexport const PEOPLE = {\n' + Object.entries(man).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},\n`).join('') + '};\n');
+const ids = JSON.parse(readFileSync(`${WORK}/roster.json`, 'utf8'));
+mkdirSync(OUT + '/h', { recursive: true });
+let total = 0; const man = { p: {}, h: {} };
+for (const kind of ['p', 'h']) for (const id of ids[kind]) {
+  if (!existsSync(`${WORK}/${kind}_${id}.bin`)) continue;
+  const r = packBody(kind, id); total += r.bytes; const { id: _, ...m } = r.meta; man[kind][id] = m;
+}
+const obj = m => '{\n' + Object.entries(m).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},\n`).join('') + '};\n';
+writeFileSync(`${GAME}/crowd/manifest.js`, '// Generated by tests/the-matrix/crowd/pack.mjs. Do not edit.\n// Colours are linear means of each recolourable region. has: t(op) l(egs) a(ccent) h(air) c(ards).\n// Each body has its own head under the same id in HEADS. `fixed` bodies and heads only go together.\nexport const PEOPLE = ' + obj(man.p) + 'export const HEADS = ' + obj(man.h));
 console.log('meshes', (total / 1048576).toFixed(2), 'MB');

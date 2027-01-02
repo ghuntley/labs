@@ -27,6 +27,7 @@ Crowds advance on their own each frame. Calling `C.update(dt)` is optional; once
 | `density` | Multiplies `n`. `V.crowds.tier.density` suggests a factor for the device (1 on phones, 1.6 on `high`, 2 on `ultra`). |
 | `people` | Restrict to these bodies: `['suit1', ['fsuit1', 2]]`. First-release variant names work too. |
 | `sex`, `bodies` | `'m'` or `'f'`; how many distinct bodies to load. |
+| `heads`, `faces` | Heads are dealt separately from bodies. `heads: ['hm1', 'fsuit2']` restricts them, `heads: false` gives every body its own, `faces: 12` sets how many to load. Ids are in `V.crowds.heads`. |
 | `colors` | Palette for tops. |
 | `props` | `false`, or chances per item: `{briefcase: 0.3, umbrella: 0}`. |
 | `rain` | `true` or 0..1: share carrying umbrellas, and wetter clothes. `wet` sets wetness alone. |
@@ -40,7 +41,7 @@ Crowds advance on their own each frame. Calling `C.update(dt)` is optional; once
 | `grounding` | Strength of the contact shadow, or `false`. |
 | `size` | Scale everyone. |
 | `fill` | `true` keeps the extra people of `fill.js` beside this crowd (see below). |
-| `builds` | `false` keeps every body at its modelled girth. |
+| `builds` | `false` keeps every body at its modelled girth and every face as modelled. |
 | `phase` | How `phase` in `set()` is read: default follows ground covered; `'drive'` sets pace from the phase (moving scenery); `'exact'` plays that phase. |
 | `manual` | Advance only through `C.update(dt)`. |
 | `turns` | `false` disables stepping turns on the spot. |
@@ -52,7 +53,7 @@ const C = ctx.crowds.create(50, { kind: 'club', anim: 'dance' });
 C.set(i, [x, y, z], yaw);
 ```
 
-Or describe them up front with `list: [{pos: [x,y,z,yaw], ...}]` or `each: i => ({...})`. Each entry may hold `body`, `sex`, `height` (m), `scale`, `build` (a width factor, or `{girth, belly, shoulders, hips, limbs}` around 1, belly around 0), `clip`, `top`, `legs`, `acc`, `hair`, `colors`, `prop` (one item or `null`), `wear`.
+Or describe them up front with `list: [{pos: [x,y,z,yaw], ...}]` or `each: i => ({...})`. Each entry may hold `body`, `head` (a named `body` keeps its own head unless `head` or the crowd's `heads` is given), `sex`, `height` (m), `scale`, `build` (a width factor, or `{girth, belly, shoulders, hips, limbs}` around 1, belly around 0), `clip`, `top`, `legs`, `acc`, `hair`, `colors`, `prop` (one item or `null`), `wear`.
 
 ### Letting the crowd move itself
 
@@ -81,7 +82,7 @@ A zone is a disc `[x, z, r]` or a corridor `[x0, z0, x1, z1, halfWidth]`.
 | `get(i)` | `[x, y, z, yaw]`. |
 | `anim(i, clip, {fade, variant, phase, snap, over})` | Change clip; `i < 0` for all. `'auto'` returns to automatic. |
 | `show(i, on)` | Show or hide one person. |
-| `info(i)` | `{i, body, sex, pos, yaw, height, clip, speed, visible, lod, prop, tag}`. |
+| `info(i)` | `{i, body, head, sex, pos, yaw, height, clip, speed, visible, lod, prop, tag}`. |
 | `edit(i, {...})` | `height scale build top legs acc hair gloss prop propColor wear clip frozen lod rate look phase`. |
 | `look(i, target)` | Turn one head toward a point or actor. `null` releases. |
 | `gaze(target, {r, stop, turn, clip, share, weight})` | Everyone within `r` attends to a point or actor. |
@@ -102,11 +103,13 @@ A zone is a disc `[x, z, r]` or a corridor `[x0, z0, x1, z1, halfWidth]`.
 
 `walk_phone`, `walk_text`, `walk_carry` and `walk_umbrella` layer an action over a walk. The first release's `walk2`…`walk5` still work. `V.crowds.has(name)` checks a name.
 
+Faces follow the clip: talking moves the mouth, laughing smiles, fleeing looks afraid. Everyone nearby blinks and shifts their eyes.
+
 Props: `briefcase handbag shopping tote newspaper folder phone cup umbrella backpack shoulder cap hat shades`.
 
 ## System
 
-`V.crowds`: `create`, `make`, `load(kinds)`, `backlight(b)`, `wet(k)`, `list`, `stats()`, `kinds`, `clips`, `props`, `people`, `tier`, `tune`. `V.crowds.legacy(n, o)` builds the first release's crowd.
+`V.crowds`: `create`, `make`, `load(kinds)`, `backlight(b)`, `wet(k)`, `list`, `stats()`, `kinds`, `clips`, `props`, `people`, `heads`, `tier`, `tune`. `V.crowds.legacy(n, o)` builds the first release's crowd.
 
 A set may declare `env.crowd` (one options object with `n`, or a list) to be populated without code, or `env.crowd: 'market'` to preload bodies. Beyond the extras described under Compatibility, nothing is added to a set that does not ask.
 
@@ -118,7 +121,8 @@ On desktop `medium` and up, `fill.js` adds extra people beside those crowds in `
 
 ## Inside
 
-- `library.js` loads bodies per chapter into texture arrays. `render.js` culls, picks levels and writes bone matrices; all bodies share one vertex store.
+- `library.js` loads bodies and heads per chapter into texture arrays. `render.js` culls, picks levels and writes bone matrices; all bodies and heads share one vertex store.
+- Bodies and heads of one sex meet at a shared cut through the neck (`tests/the-matrix/crowd/neck.py`). `face.js` drives expressions; `shaders.js` lights skin, hair, eyes and cloth.
 - `anim.js`, `rig.js`, `sim.js` and `kinds.js` are pure and deterministic.
 - `tuning.js` holds timing and per-tier budgets.
 - Assets: `sh tests/the-matrix/crowd/build.sh`. Tests: `node --test tests/the-matrix/crowd/`. Viewer: `node tests/the-matrix/crowd/view.mjs`.

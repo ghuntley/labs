@@ -3,15 +3,15 @@ import numpy as np
 from scipy import ndimage
 
 
-def raster(uv, attr, S):
-    """uv: (T,3,2) in 0..1 with v up. attr: (T,3,C). Returns (S,S,C) image (row 0 = top) and coverage."""
-    C = attr.shape[2]
-    img = np.zeros((S, S, C), np.float32); cov = np.zeros((S, S), bool)
-    P = np.stack([uv[..., 0] * S - 0.5, (1 - uv[..., 1]) * S - 0.5], -1)
+def raster(uv, attr, S, H=None):
+    """uv: (T,3,2) in 0..1 with v up. attr: (T,3,C). Returns (H,S,C) image (row 0 = top) and coverage."""
+    C = attr.shape[2]; H = H or S
+    img = np.zeros((H, S, C), np.float32); cov = np.zeros((H, S), bool)
+    P = np.stack([uv[..., 0] * S - 0.5, (1 - uv[..., 1]) * H - 0.5], -1)
     for t in range(len(P)):
         a, b, c = P[t]
         x0 = max(int(np.floor(min(a[0], b[0], c[0]))), 0); x1 = min(int(np.ceil(max(a[0], b[0], c[0]))), S - 1)
-        y0 = max(int(np.floor(min(a[1], b[1], c[1]))), 0); y1 = min(int(np.ceil(max(a[1], b[1], c[1]))), S - 1)
+        y0 = max(int(np.floor(min(a[1], b[1], c[1]))), 0); y1 = min(int(np.ceil(max(a[1], b[1], c[1]))), H - 1)
         if x1 < x0 or y1 < y0: continue
         d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
         if abs(d) < 1e-9: continue

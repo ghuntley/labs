@@ -225,7 +225,7 @@ export class PropLayer {
     let b, x, y, z, s = p.s, sy = s, sz = s;
     if (at === 'back') { b = B.upperChest; x = 0; y = J[10] - 0.06; z = m.chest[1] + 0.01; sz = s * Math.max(0.8, (m.chest[2] - m.chest[1]) / 0.24); }
     else if (at === 'hip') { b = B.chest; x = m.hip[0] - 0.01; z = (m.chest[1] + m.chest[2]) / 2; y = J[22] + 0.06 - 0.54; sz = s * Math.max(0.8, (m.chest[2] - m.chest[1]) / 0.2); }
-    else if (at === 'head') { b = B.head; x = 0; y = rig.eye[1] + 0.045; z = (m.skull[2] + m.skull[3]) / 2; s = p.s * Math.min(1.25, Math.max(0.9, m.skull[0] / 0.085)); sy = s; sz = p.s * Math.min(1.3, Math.max(0.9, (m.skull[3] - m.skull[2]) / 0.21)); }
+    else if (at === 'head') { m = p.hd?.meta || m; b = B.head; x = 0; y = rig.eye[1] + 0.045; z = (m.skull[2] + m.skull[3]) / 2; s = p.s * Math.min(1.25, Math.max(0.9, m.skull[0] / 0.085)); sy = s; sz = p.s * Math.min(1.3, Math.max(0.9, (m.skull[3] - m.skull[2]) / 0.21)); }
     else { b = B.head; [x, y, z] = rig.eye; x = 0; }
     this.pt(b, x, y, z, _o); this.dir(b, 1, 0, 0, _x); this.dir(b, 0, 1, 0, _y); this.dir(b, 0, 0, 1, _z);
     this.emit(w.id, w.col, _x, _y, _z, _o, s * p.w, sy, sz * p.w);
