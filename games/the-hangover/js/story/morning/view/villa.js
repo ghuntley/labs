@@ -3,6 +3,8 @@ import { place } from '../arch/kit.js';
 import * as F from '../arch/furn.js';
 import { skyline } from '../arch/city.js';
 import { door } from '../arch/models.js';
+import * as D from '../arch/dress.js';
+import * as T from '../arch/cloth.js';
 
 const PI = Math.PI;
 
@@ -138,21 +140,70 @@ export const build = place(async (k, { V, variant, def }) => {
   k.on('n', 0.2, 9.3, () => F.picture(k, k.atlas.art(3), 1.8, 1.1, 0, 1.7, { frame: M.dark }));
 
   // ------------------------------------------------------------ bathroom
-  k.room(M.stone, 7.2, -5, 12, -0.2, 3.2, { t: 0.1, frame: M.dark, ceil: M.ceil, floor: k.m('marble_floor', '#a8a094'), doors: [{ side: 'w', at: -2.5, w: 1.4, h: 2.5 }], seams: 1.2, seamM: k.c('#5a544c', 'matte') });
-  k.box(k.m('marble', '#b8b0a4'), 1.4, 0.25, 2.4, 11.25, 0, -3.6, 0.02);
-  F.put(k, 'tub', 11.3, -3.6, PI, {}, [1.15, 0.9, 1.05], 0.12);
+  // The middle of the floor (x 7.4..10.8, z -3.6..-1.2) stays clear for the tiger.
+  const bathWall = k.m('marble', '#8a8680', { seams: [1.2, 0.8] });
+  k.room(bathWall, 7.2, -5, 12, -0.2, 3.2, { t: 0.1, frame: M.dark, ceil: M.ceil, crown: M.white, base: M.inlay, bh: 0.12, floor: k.m('marble_floor', '#a8a094'), doors: [{ side: 'w', at: -2.5, w: 1.4, h: 2.5 }] });
+  const deck = k.m('marble', '#b8b0a4');
+  k.box(deck, 1.15, 0.16, 2.5, 11.42, 0, -3.65, 0.02); k.box(M.inlay, 0.02, 0.04, 2.5, 10.845, 0, -3.65, 0);
+  F.put(k, 'tub', 11.4, -3.65, PI, {}, [0.95, 0.95, 1.0], 0.14);
+  // a tall frosted window behind the tub
+  const pane = k.atlas.cell('bathwin', 256, 256, (c, w, h, rr) => {
+    const gr = c.createLinearGradient(0, 0, 0, h);
+    if (night) { gr.addColorStop(0, '#0c1430'); gr.addColorStop(1, '#3a3050'); } else { gr.addColorStop(0, '#cfe0f0'); gr.addColorStop(0.6, '#f4f4f0'); gr.addColorStop(1, '#e0d8cc'); }
+    c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    if (night) for (let i = 0; i < 90; i++) { c.fillStyle = ['#ffc070', '#ff6080', '#80c0ff', '#fff0c0'][i % 4]; c.globalAlpha = 0.5; c.beginPath(); c.arc(rr() * w, h * 0.45 + rr() * h * 0.55, 3 + rr() * 7, 0, 7); c.fill(); }
+    else for (let i = 0; i < 7; i++) { c.fillStyle = 'rgba(150,150,150,.18)'; c.fillRect(rr() * w, h * 0.5 + rr() * 60, 30 + rr() * 40, h); }
+    c.globalAlpha = 1;
+    for (let y = 0; y < h * 0.42; y += 9) { c.fillStyle = night ? 'rgba(120,110,100,.5)' : 'rgba(120,105,90,.35)'; c.fillRect(0, y, w, 5); }
+  });
+  k.on('e', 12, -3.3, () => {
+    k.box(M.inlay, 2.5, 1.9, 0.04, 0, 0.95, 0.02, 0.01);
+    k.pic(pane, 2.3, 1.7, 0, 1.9, 0.045, 0, { glow: night ? 0.75 : 1.5 });
+    k.glazing(2.3, 1.7, 0, 1.05, 0.07, { frame: M.bronze, glass: false, n: 3, t: 0.05 });
+    k.box(deck, 2.6, 0.05, 0.16, 0, 0.93, 0.08, 0.01);
+    for (const s of [-1, 1]) F.sconce(k, s * 1.5, 1.9, { k: night ? 1.8 : 1.2 });
+    if (!k.lite) { D.pumpBottle(k, -0.9, 0.98, 0.11, '#6a4a2a'); D.jar(k, -0.78, 0.98, 0.11, '#d8d0c0', 0.7); F.candle(k, 0.85, 0.98, 0.11, 0.12); F.candle(k, 0.95, 0.98, 0.11, 0.08); }
+  });
+  // toiletries on the deck
+  if (!k.lite) { T.rolled(k, 11.2, 0.16, -2.52, 0, { band: '#8a7a66' }); T.rolled(k, 11.2, 0.16, -2.66, 0.05, { band: '#8a7a66' }); F.candle(k, 11.75, 0.16, -2.55, 0.14); D.pumpBottle(k, 11.0, 0.16, -4.78, '#3a4a44'); }
   k.on('s', -0.2, 9, () => {
-    F.counter(k, 2.4, 0, { body: M.dark, top: k.m('marble'), h: 0.9, d: 0.6 });
+    F.counter(k, 2.4, 0, { body: M.dark, top: deck, h: 0.9, d: 0.6 });
+    k.box(deck, 2.4, 0.25, 0.02, 0, 0.9, 0.01, 0);
     for (const s of [-0.6, 0.6]) { k.lathe(k.c('#f4f4f0', 'gloss'), [[0, 0], [0.14, 0], [0.22, 0.12], [0.2, 0.12], [0.12, 0.03], [0, 0.03]], s, 0.9, 0.32, { key: 'basin' }); k.tube(M.chrome, [[s, 0.9, 0.08], [s, 1.15, 0.08], [s, 1.15, 0.22]], 0.015); }
     F.mirror(k, 2.3, 1.1, 0, 1.85, { frame: M.bronze }); k.box(M.strip, 2.3, 0.05, 0.05, 0, 2.5, 0.05, 0);
-    F.on(k, 'towel', 0, 0.9, 0.3);
+    T.stack(k, 0, 0.9, 0.3, 3, 0.1, { w: 0.3, d: 0.24, band: '#8a7a66' });
+    if (!k.lite) { D.pumpBottle(k, -1.05, 0.9, 0.15, '#6a4a2a'); D.pumpBottle(k, 1.05, 0.9, 0.15, '#d8d0c0'); F.tumbler(k, -0.98, 0.9, 0.4, '#c8d8dc'); F.tumbler(k, 1.0, 0.9, 0.42, '#c8d8dc'); D.budVase(k, 0.25, 0.9, 0.1, '#f4f0e8'); }
   });
-  // shower enclosure
-  k.box(M.stone, 1.3, 0.1, 1.4, 7.9, 0, -4.3); k.quad(k.glass('#c0d8e0', 0.18), 1.3, 2.2, 7.9, 0.1, -3.62); k.quad(k.glass('#c0d8e0', 0.18), 1.4, 2.2, 8.55, 0.1, -4.3, PI / 2);
-  k.box(M.chrome, 0.03, 2.2, 0.03, 8.55, 0.1, -3.62); k.box(M.chrome, 1.3, 0.03, 0.03, 7.9, 2.3, -3.62); k.cyl(M.chrome, 0.15, 0.02, 7.9, 2.4, -4.4);
-  F.put(k, 'toilet', 9.6, -4.65, 0);
-  k.piece('robe', 11.2, 0, -0.2, PI, {}, [0.8, 1, 1.6]); k.on('n', -5, 10.4, () => F.picture(k, k.atlas.art(1), 0.6, 0.8, 0, 1.9, { frame: M.dark, mat: true }));
-  k.rod(M.chrome, [11.95, 1.3, -1.9], [11.95, 1.3, -0.9], 0.015); k.box(k.m('linen'), 0.05, 0.6, 0.7, 11.93, 0.72, -1.4, 0.02);
+  T.bathMat(k, 9.0, -1.2, wreck ? 0.12 : 0);
+  // shower enclosure, kept tight in the corner
+  k.box(deck, 1.25, 0.08, 1.15, 7.825, 0, -4.425); k.quad(k.glass('#c0d8e0', 0.16), 1.25, 2.2, 7.825, 0.08, -3.86); k.quad(k.glass('#c0d8e0', 0.16), 1.14, 2.2, 8.45, 0.08, -4.43, PI / 2);
+  k.box(M.chrome, 0.03, 2.2, 0.03, 8.45, 0.08, -3.86); k.box(M.chrome, 1.25, 0.03, 0.03, 7.825, 2.28, -3.86); k.box(M.chrome, 0.03, 0.03, 1.14, 8.45, 2.28, -4.43);
+  k.cyl(M.chrome, 0.16, 0.02, 7.8, 2.4, -4.45); k.rod(M.chrome, [7.8, 2.42, -4.45], [7.8, 3.2, -4.45], 0.012);
+  k.on('w', 7.2, -4.43, () => { k.cyl(M.chrome, 0.06, 0.03, 0, 1.2, 0, { rx: PI / 2 }); k.rod(M.chrome, [0.3, 1.0, 0.05], [0.3, 2.0, 0.05], 0.012); k.box(M.inlay, 0.6, 0.03, 0.12, -0.15, 1.45, 0.06, 0); if (!k.lite) for (let i = 0; i < 3; i++) D.pumpBottle(k, -0.35 + i * 0.14, 1.48, 0.06, ['#6a4a2a', '#d8d0c0', '#3a4a44'][i]); });
+  k.rod(M.chrome, [8.48, 1.0, -4.0], [8.48, 1.4, -4.0], 0.012);
+  F.put(k, 'toilet', 9.3, -4.65, 0);
+  k.on('n', -5, 9.3, () => {
+    k.at(0, 0, 0, 0, () => F.picture(k, k.atlas.art(1), 0.6, 0.8, 0, 1.9, { frame: M.dark, mat: true }), 1, 0, wreck ? 0.09 : 0);
+    k.rod(M.chrome, [0.5, 0.75, 0], [0.5, 0.75, 0.1], 0.01); T.tissueRoll(k, 0.56, 0.695, 0.1, 0);
+  });
+  // heated towel rail and robes
+  k.on('n', -5, 10.25, () => {
+    for (const s of [-0.3, 0.3]) k.rod(M.chrome, [s, 0.4, 0.08], [s, 1.7, 0.08], 0.016);
+    for (let i = 0; i < 7; i++) k.rod(M.chrome, [-0.3, 0.5 + i * 0.19, 0.08], [0.3, 0.5 + i * 0.19, 0.08], 0.01);
+    T.overRail(k, 0, 1.64, 0.08, 0.5, { front: 0.7, back: 0.5, band: '#8a7a66', seed: 2, skew: wreck ? 0.08 : 0.02 });
+  });
+  k.on('e', 12, -1.1, () => {
+    k.rod(M.chrome, [-0.5, 1.3, 0.09], [0.5, 1.3, 0.09], 0.014); for (const s of [-0.5, 0.5]) k.rod(M.chrome, [s, 1.3, 0], [s, 1.3, 0.09], 0.012);
+    T.overRail(k, -0.2, 1.3, 0.09, 0.42, { front: 0.62, back: 0.5, band: '#8a7a66', seed: 3 });
+    if (!wreck) T.overRail(k, 0.24, 1.3, 0.09, 0.4, { front: 0.55, back: 0.5, col: '#cfc6b6', band: '#8a7a66', seed: 4 });
+    F.picture(k, k.atlas.art(3), 0.7, 0.5, 0, 2.0, { frame: M.dark, mat: true });
+  });
+  k.piece('robe', 10.8, 0, -0.2, PI, { linen: T.terry(k, '#e2dccf') }, [0.8, 1, 1.6]);
+  if (!wreck) k.piece('robe', 11.4, 0, -0.2, PI, { linen: T.terry(k, '#d6cfc2') }, [0.8, 1, 1.6]);
+  else k.on('s', -0.2, 11.4, () => k.rod(M.chrome, [0, 1.8, 0], [0, 1.84, 0.1], 0.012));
+  k.on('w', 7.2, -1.0, () => { F.picture(k, k.atlas.art(2), 0.6, 0.8, 0, 1.7, { frame: M.dark, mat: true }); D.lightSwitch(k, 0.6, 1.15, 2); });
+  for (const [x, z] of [[8.4, -2.5], [10.2, -2.5], [9.3, -4.2]]) F.downlight(k, x, 3.2, z, '#fff0dc', 2.5);
+  D.wearFloor(k, 7.2, -5, 12, -0.2, wreck ? 0.8 : 0.4);
 
   // ------------------------------------------------------------ the morning after
   if (wreck) aftermath();
@@ -186,8 +237,22 @@ export const build = place(async (k, { V, variant, def }) => {
     F.pizzaBox(k, -0.4, 0.462, 0.9, 0.4, true); F.chips(k, -0.4, 0.462, 0.1, 14); F.cards(k, 0.1, 0.464, 0.9, 16);
     F.on(k, 'bucket', 0.55, 0.462, -0.05);
     // wrecked bed 2 and the bath
-    k.piece('mess', 11.4, 0.55, 3.6, 1.2, {}, 0.8); F.bottle(k, 11.2, 0.5, -3.4, true); F.on(k, 'bucket', 10.8, 0.25, -2.6);
-    for (let i = 0; i < 5; i++) k.piece('towel', r.range(8.8, 10.4), 0, r.range(-4, -1.5), r() * 6);
+    k.piece('mess', 11.4, 0.55, 3.6, 1.2, {}, 0.8); F.bottle(k, 11.4, 0.3, -3.5, true); F.on(k, 'bucket', 11.6, 0.16, -2.55);
+    // towels flung about the edges of the floor, one over the tub, and tissue dragged out by the tiger
+    const band = '#8a7a66';
+    T.heap(k, 10.3, 0, -4.45, 0.6, { seed: 1, band });
+    T.heap(k, 11.3, 0, -1.0, 2.0, { seed: 2, col: '#d6cfc2', band, w: 0.9, l: 1.5, heap: 0.22 });
+    T.heap(k, 8.75, 0, -4.3, 1.2, { seed: 3, col: '#c8bba6', w: 0.5, l: 0.8, heap: 0.1 });
+    T.heap(k, 10.5, 0, -1.25, -0.5, { seed: 4, band, heap: 0.07, gather: 0.8 });
+    T.heap(k, 7.75, 0.08, -4.4, 0.3, { seed: 5, col: '#b8b0a2', heap: 0.1 });
+    T.overRail(k, 10.95, 0.735, -3.65, 0.5, { ry: -PI / 2, r: 0.045, front: 0.5, back: 0.3, band, seed: 6, skew: 0.06, amp: 0.03 });
+    T.ribbon(k, [[9.86, -4.88], [9.88, -4.6], [9.75, -4.25], [9.95, -4.0]]);
+    T.tissueRoll(k, 10.0, 0, -3.95, 0.8);
+    F.bottle(k, 10.6, 0.01, -3.9, true); F.can(k, 11.0, 0.01, -1.9, true); F.cup(k, 8.0, 0.01, -1.1, '#c82020', true);
+    k.decal('puddle', [10.4, 0, -3.3], [0, 1, 0], { size: 1.3, opacity: 0.6 });
+    k.decal('pawprints', [9.0, 0, -2.0], [0, 1, 0], { size: 1.4, turn: 1.4, opacity: 0.5 });
+    k.decal('claws', [9.95, 1.0, -4.99], [0, 0, 1], { size: 0.6, opacity: 0.7 });
+    k.decal('claws', [11.99, 0.6, -1.9], [-1, 0, 0], { size: 0.5, opacity: 0.7 });
     // a torn drape and streamers
     k.piece('garment', 4.8, 0.02, -4.5, 0.2, { cloth: k.c('#f4f0e8', 'cloth') }, 2.2);
     for (let i = 0; i < 5; i++) { const x = r.range(-6, 4), z = r.range(-4, 4); if (!k.lite) k.tube(k.c(r.pick(['#c8a040', '#a02a30', '#e8e0d0']), 'cloth'), [[x, 3.3, z], [x + 0.8, 2.85, z + 0.3], [x + 1.6, 2.8, z + 0.5], [x + 2.4, 3.3, z + 0.6]], 0.01, { seg: 3, smooth: 10 }); }
@@ -212,11 +277,12 @@ export const build = place(async (k, { V, variant, def }) => {
   if (night) {
     k.light([0, 2.6, 0.5], '#ffd2a0', 16, 14, { pri: 30 });
     k.light([0, 2.8, -3], '#ffd8b0', 12, 10); k.light([5.4, 2.4, 3.2], '#ffb070', 8, 7); k.light([0, 2.7, 7.5], '#ffd8b0', 8, 7);
-    k.light([-10, 2.7, 1.5], '#ffd8b0', 12, 9); k.light([10, 2.7, 3], '#ffd8b0', 10, 9); k.light([9.5, 2.7, -2.5], '#fff0e0', 10, 7);
+    k.light([-10, 2.7, 1.5], '#ffd8b0', 12, 9); k.light([10, 2.7, 3], '#ffd8b0', 10, 9); k.light([8.6, 2.7, -2.2], '#fff0e0', 10, 7, { pri: 20 }); k.light([10.6, 2.6, -3.4], '#ffd8b0', 6, 6);
     k.light([-5, 2.6, -3], '#ffc890', 8, 7); k.light([0, 1.5, -4.5], '#6080ff', 6, 8);
   } else {
     k.light([0, 3, 1], '#fff4e8', wreck ? 8 : 14, 14, { pri: 30 }); k.light([0, 2.7, 7.5], '#fff0e0', 8, 7);
-    k.light([-10, 2.7, 1.5], '#fff0e0', 10, 9); k.light([10, 2.7, 3], '#fff0e0', 12, 9); k.light([9.5, 2.7, -2.5], '#f0f4ff', 12, 7);
+    k.light([-10, 2.7, 1.5], '#fff0e0', 10, 9); k.light([10, 2.7, 3], '#fff0e0', 12, 9); k.light([8.3, 2.6, -1.9], '#fff2e4', 11, 7, { pri: 20 }); k.light([11.3, 2.2, -3.3], '#e4eeff', 9, 6, { pri: 10 });
+    k.shaft([11.9, 2.3, -3.3], [9.6, 0, -2.9], 0.9, '#f0f4ff', 0.5);
     k.light([0, 2.5, -3.5], '#e8f0ff', wreck ? 7 : 12, 10);
     for (const x of [-5, -1.6, 1.8, 5.2]) k.shaft([x, 3.0, -5], [x - 2.2, 0, 0.5], 1.3, '#fff4e0', wreck ? 0.9 : 0.8);
   }
@@ -225,9 +291,9 @@ export const build = place(async (k, { V, variant, def }) => {
   // ------------------------------------------------------------ bound things
   const things = { bathdoor: door(V, { size: [1.4, 2.5], data: { style: 'bath', swing: 1 } }) };
   return {
-    things, env: { ceiling: 3.6, looks: { villa_wreck: { exposure: -0.5, haze: 0.01, shafts: 0.9, ambient: 0.3, sat: 0.9, contrast: 1.16 } }, probe: { pos: [0, 1.6, 2.5], box: [-7, 0, -5, 7, 3.6, 5] }, windows: [{ pos: [-4, 1.8, -4], radius: 7 }, { pos: [0, 1.8, -4], radius: 7 }, { pos: [4, 1.8, -4], radius: 7 }, { pos: [-10.2, 1.6, -1.4], radius: 5 }] },
+    things, env: { ceiling: 3.6, looks: { villa_wreck: { exposure: -0.5, haze: 0.01, shafts: 0.9, ambient: 0.3, sat: 0.9, contrast: 1.16 } }, probe: { pos: [0, 1.6, 2.5], box: [-7, 0, -5, 7, 3.6, 5] }, windows: [{ pos: [-4, 1.8, -4], radius: 7 }, { pos: [0, 1.8, -4], radius: 7 }, { pos: [4, 1.8, -4], radius: 7 }, { pos: [-10.2, 1.6, -1.4], radius: 5 }, { pos: [11.2, 1.8, -3.2], radius: 5 }] },
     thing(t) {
-      if (t.data?.scale && V.props.has(t.model)) { const h = V.props.create(Object.assign(Object.create(t), { size: [1.2, 3, 1.2] })); if (h) { const g = new k.THREE.Group(); h.root.scale.setScalar(t.data.scale); g.add(h.root); g.userData.update = dt => h.update?.(dt, t); g.userData.dispose = () => h.dispose(); return g; } }
+      if (t.data?.scale && V.props.has(t.model)) { const h = V.props.create(Object.assign(Object.create(t), { size: [1.2, 3, 1.2], def: { ...t.def, size: undefined } })); if (h) { const g = new k.THREE.Group(); h.root.scale.setScalar(t.data.scale); g.add(h.root); g.userData.update = dt => h.update?.(dt, t); g.userData.dispose = () => h.dispose(); return g; } }
     },
   };
 });

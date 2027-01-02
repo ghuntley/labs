@@ -2,6 +2,7 @@
 import { place, arch, heartPts } from '../arch/kit.js';
 import * as F from '../arch/furn.js';
 import * as G from '../arch/green.js';
+import * as D from '../arch/dress.js';
 import { outside } from '../arch/house.js';
 import { text, heart, SERIF } from '../arch/art.js';
 
@@ -123,9 +124,43 @@ export const build = place(async k => {
   k.on('s', 8, 0, () => { F.wallDoor(k, 0, { w: 1.8, h: 2.5, double: true, m: white, frame: white, handle: gold }); for (const s of [-0.45, 0.45]) k.ext(k.glow('#fff4e0', 1.3), arch(0.4, 0.9, 8), 0.02, s, 1.3, 0.075); k.ext(k.glow('#fff4e0', 1.2), arch(1.6, 0.8, 10).slice(2), 0.02, 0, 2.7, 0.02); });
   F.table(k, 1.6, 0.6, 0.9, -3.8, 7.4, PI, { top: white });
   k.box(k.c('#fbf6ea', 'matte'), 0.5, 0.04, 0.34, -3.8, 0.9, 7.4, 0.005); F.on(k, 'flowers', -4.4, 0.9, 7.45, 0, { petal2: k.c(pink, 'leaf') }, 0.7);
-  k.on('s', 8, -3.6, () => F.mirror(k, 1.0, 1.2, 0, 1.9));
+  k.on('s', 8, -3.6, () => { k.box(gold, 1.1, 1.3, 0.04, 0, 1.25, 0.02, 0.015); k.mirror(() => k.quad(k.m('mirror'), 1.0, 1.2, 0, 1.3, 0.043), { priority: 2 }); });
   k.on('s', 8, 3.0, () => { for (let i = 0; i < 8; i++) F.picture(k, A.art(i, 'photo'), 0.42, 0.32, (i % 4 - 1.5) * 0.62, 1.5 + (i >> 2) * 0.55, { t: 0.03 }); });
   F.put(k, 'topiary', 1.6, 7.5, 0, { stone: white }, 0.9); F.put(k, 'topiary', -1.6, 7.5, 0, { stone: white }, 0.9);
+
+  // ---- a working wedding business
+  D.wearFloor(k, -5, -8, 5, 8, 0.7, { y: 0.004 });
+  for (const [s, x] of [['w', -5], ['e', 5]]) k.on(s, x, 0, () => { D.mould(k, white, -8, 8, H - 0.2, { kind: 'crown', d: 0.18, h: 0.2 }); D.mould(k, gold, -8, 8, 3.72, { kind: 'bead', d: 0.02, h: 0.03 }); });
+  for (const [s, z] of [['n', -8], ['s', 8]]) k.on(s, z, 0, () => D.mould(k, white, -5, 5, H - 0.2, { kind: 'crown', d: 0.18, h: 0.2 }));
+  // swags across the ceiling
+  for (const z of [-1, 5.2]) for (const s of [-1, 1]) D.swag(k, k.c('#f6e4e4', 'cloth'), [0, H - 0.2, z], [s * 4.8, H - 0.3, z], 0.45, 0.25);
+  // price list and packages
+  const prices = A.cell('packages', 256, 320, (c, w, h) => {
+    c.fillStyle = '#fff6f8'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c8a050'; c.lineWidth = 8; c.strokeRect(8, 8, w - 16, h - 16);
+    text(c, 'Wedding Packages', w / 2, 44, 28, '#b02a50', { f: SERIF, style: 'italic', max: w - 40 });
+    [['Quickie', '$99'], ['Sweetheart', '$199'], ['High Roller', '$499'], ['Goat Bearer', '+$75'], ['Mugs (4)', '$60']].forEach(([a, b], i) => { text(c, a, 28, 100 + i * 42, 22, '#4a3038', { a: 'left', f: SERIF }); text(c, b, w - 28, 100 + i * 42, 22, '#b02a50', { a: 'right', f: SERIF }); });
+  });
+  k.at(-2.4, 0, 6.3, PI + 0.5, () => { for (const s of [-0.3, 0.3]) k.rod(gold, [s, 0, 0.1], [s * 0.4, 1.8, -0.1], 0.015); k.rod(gold, [0, 0, -0.5], [0, 1.7, -0.1], 0.015); k.at(0, 0.8, 0.04, 0, () => { k.box(gold, 0.7, 0.86, 0.03, 0, 0, 0, 0.01); k.pic(prices, 0.64, 0.8, 0, 0.43, 0.018); }, 1, -0.1); });
+  k.on('w', -5, -5.5, () => F.sign(k, 'GIFT SHOPPE', 2.2, 0.36, 0, 3.3, 0.04, { bg: '#fff6f8', fg: '#c0284a', f: SERIF, back: gold, border: '#c8a050' }));
+  D.giftBox(k, -4.6, 0.84, -5.75, 0.18, '#f4b8c8', 0.3); D.giftBox(k, -4.6, 1.02, -5.75, 0.12, '#ffffff', 0.8);
+  for (let i = 0; i < 3; i++) F.cardboard(k, -4.65, i * 0.35, -7.4, 0.46, 0.35, 0.4, i * 0.1);
+  // veils and bouquets for hire
+  k.at(3.2, 0, 7.5, PI, () => { F.table(k, 1.8, 0.6, 0.8, 0, 0, 0, { cloth: k.c('#f6d8e0', 'cloth'), drop: 0.75 }); D.top(k, 'gift', 0, 0.805, 0, 1.6, 0.4, { gap: 0.32, fill: 1 }); });
+  D.flowerBuckets(k, 4.4, 5.9, 4, ['#ffffff', '#f8b8c8', '#f080a0']);
+  D.photoFrame(k, -3.2, 0.9, 7.45, PI - 0.3, 2); D.penCup(k, -3.45, 0.9, 7.3); D.tissues(k, -4.15, 0.9, 7.25, 0.2);
+  k.on('s', 8, 3.0, () => F.sign(k, 'Happily Ever After', 2.2, 0.34, 0, 2.65, 0.03, { bg: null, fg: '#b08a40', f: SERIF, style: 'italic' }));
+  k.on('s', 8, 0, () => D.exitSign(k, 1.5, 2.7));
+  k.on('e', 5, -4.5, () => { D.plaque(k, 'OFFICE · PRIVATE', 0.9, 0.18, 0, 2.5, { bg: '#f4ece0', fg: '#8a5a30', f: SERIF }); });
+  // candelabra and urns flanking the altar
+  for (const s of [-1, 1]) {
+    k.at(s * 1.25, 0, -6.7, 0, () => { k.cyl(gold, 0.14, 0.04, 0, 0, 0, { seg: 10 }); k.cyl(gold, 0.02, 1.3, 0, 0, 0, { seg: 6 }); k.rod(gold, [-0.25, 1.3, 0], [0.25, 1.3, 0], 0.012); for (const x of [-0.25, 0, 0.25]) F.candle(k, x, 1.3 + (x ? 0 : 0.1), 0, 0.2); });
+    D.pot(k, s * 3.3, -7.5, 1.1, { m: white, kind: 'bush', ps: 0.9, colors: '#f8c0d0' });
+  }
+  // music stand and speakers
+  k.at(2.9, 0, -6.9, -0.6, () => { k.cyl(k.c('#222222'), 0.15, 0.02, 0, 0, 0, { seg: 8 }); k.cyl(k.c('#222222'), 0.012, 1.1, 0, 0, 0, { seg: 5 }); k.box(k.c('#222222'), 0.45, 0.3, 0.02, 0, 1.05, 0, { rx: -0.4, b: 0 }); });
+  for (const s of [-1, 1]) k.box(k.c('#e8e4dc'), 0.3, 0.45, 0.25, s * 4.75, 3.2, -7.7, { ry: -s * 0.6, b: 0.02 });
+  // programmes and posies left on the pews
+  if (!k.lite) for (let i = 0; i < 8; i++) { const z = -1.5 + (i % 5) * 1.5, x = (i % 2 ? 1 : -1) * r.range(1.8, 4); k.box(k.c(i % 3 ? '#fbf6ea' : '#f6c8d4', 'matte'), 0.15, 0.006, 0.21, x, 0.5, z - 0.05, { ry: r(), b: 0 }); }
 
   // ceiling and light
   k.in('ceil', () => { for (const z of [-4, 2.2]) k.cyl(white, 0.6, 0.04, 0, H - 0.04, z, { seg: 20 }); for (const z of [-1, 5.2]) k.box(white, 10, 0.15, 0.25, 0, H - 0.15, z, 0.02); });
@@ -138,7 +173,14 @@ export const build = place(async k => {
   k.floor(k.m('carpet', '#8a6a70', { dirt: 0.4, imperfections: 0.4 }), 5, -5.1, 5.2, -3.9);
   k.on('e', 9.5, -4.5, () => F.win(k, 0, 1.1, 1.4, 1.3, { blinds: 'h', drop: 0.5 }));
   F.put(k, 'desk', 8.9, -4.5, -PI / 2, { wood: k.m('wood_light', '#c8a880') }, [1.05, 1, 0.9]);
-  F.monitor(k, 9.05, 0.8, -5.0, -PI / 2); k.clutter('office', [8.6, -4.5, 9.1, -3.6], { y: 0.8, count: 5 }); F.lamp(k, 9.1, 0.8, -3.6, { power: 3, s: 0.8 });
+  F.monitor(k, 9.05, 0.8, -5.0, -PI / 2); D.top(k, 'office', 8.85, 0.8, -4.25, 0.9, 0.5, { ry: -PI / 2, gap: 0.28, fill: 1 }); D.keyboard(k, 8.75, 0.8, -5.0, -PI / 2); D.phoneDesk(k, 8.9, 0.8, -5.45, -PI / 2);
+  F.put(k, 'ochair', 8.1, -5.6, PI / 2 + 0.5); D.wasteBin(k, 9.2, -3.25);
+  k.on('n', -7, 5.75, () => { D.corkboard(k, 0.8, 0.6, 0, 1.6, 2); });
+  k.on('w', 5.2, -3.0, () => { D.whiteboard(k, 1.2, 0.8, 0, 1.6, 2); D.coatHooks(k, 0, 2.3, 3, ['#f8f0f0', '#f0c0d0', '#e8e0f0']); });
+  k.on('w', 5.2, -6.0, () => { D.gallery(k, 0, 1.7, 1.3, { kind: 'cert', frame: gold }); });
+  k.on('s', -2, 6.8, () => { F.table(k, 1.4, 0.45, 0.75, 0, 0.25, 0, { top: white }); D.top(k, 'gift', 0, 0.75, 0.25, 1.2, 0.3, { gap: 0.3 }); });
+  F.cardboard(k, 5.6, 0, -6.6, 0.5, 0.4, 0.4); F.cardboard(k, 5.6, 0.4, -6.6, 0.45, 0.35, 0.38, 0.2); D.paperStack(k, 5.6, 0.75, -6.6, 5, 0.3);
+  D.wearRoom(k, 5.2, -7, 9.5, -2, 3, 0.9); F.lamp(k, 9.1, 0.8, -3.6, { power: 3, s: 0.8 });
   k.on('n', -7, 7, () => { for (const x of [-0.5, 0, 0.5]) F.files(k, x, 4, { m: k.m('painted_metal', '#c8b8a0') }); F.cardboard(k, -0.4, 1.36, 0.3, 0.45, 0.3, 0.35); F.stack(k, 0.4, 1.36, 0.3, 5, '#f4f0e0'); F.clock(k, 0, 2.3); });
   k.on('n', -7, 8.7, () => F.shelves(k, 1.2, 2.0, 0, { kind: 'files', m: white }));
   // a cosy cot for small guests

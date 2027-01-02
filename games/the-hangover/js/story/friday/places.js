@@ -28,21 +28,28 @@ const lobby = {
     block(-12.6, 2, 1.0, 0.85, 3.2, { tag: 'sofa' }), block(-10.8, 2, 1.0, 0.45, 1.6, { tag: 'ctable' }),
     block(-11, -9.5, 3, 1.1, 1, { tag: 'concierge' }),
     post(-12.5, 12.5, 0.8, 1.4, { tag: 'planter' }), post(12.5, 12.5, 0.8, 1.4, { tag: 'planter' }),
-    block(10.5, 9, 0.8, 1.8, 4, { tag: 'slots' }),
+    block(10.5, 9, 0.8, 1.8, 4, { tag: 'slots' }), post(12.6, 1.3, 0.4, 2.2, { tag: 'directory' }),
+    block(-10.5, 10.5, 3, 0.85, 1.0, { tag: 'sofa2' }), block(-10.5, 9, 1.6, 0.45, 0.9, { tag: 'ctable2' }),
+    ...[-0.4, 4.4].map(z => block(-10.8, z, 0.9, 0.9, 0.9, { tag: 'armchair' })),
+    block(9.5, -9.6, 2.4, 1.1, 0.8, { tag: 'bell' }), block(11.2, -8.2, 1.2, 1.9, 0.7, { tag: 'cart' }), block(-7.6, -8.4, 1.2, 1.9, 0.7, { tag: 'cart' }),
+    block(5.2, 11.6, 1.2, 1.9, 0.7, { tag: 'cart' }), block(-5.4, 11.8, 2.4, 0.6, 0.8, { tag: 'planter' }),
+    ...[[-7, 0.2], [7, -4.2], [-7, 8.2], [7, 8.2]].map(([x, z]) => post(x, z, 0.55, 1.2, { tag: 'planter' })),
   ],
   marks: {
     clerk2: M(3.5, -9.3, 's'), desk2: M(3.5, -6.6, 'n'), clerk3: M(-3.5, -9.3, 's'),
     sofa: M(-12.4, 2, 'e'), concierge: M(-11, -8.3, 'n'), concierge_in: M(-11, -10.6, 's'),
     gym: M(-13, -4.5, 'w'), casino: M(13, 4, 'e'), slots: M(11.6, 9, 'w'), slots2: M(9.4, 8.2, 'e'),
     lifts2: M(12.5, -1, 'w'), fountain_s: M(0, 6, 'n'), west: M(-4.5, 3, 'n'), east: M(4.5, 3, 'n'),
-    photo: M(-12.8, 7, 'e'), photo2: M(8.5, -11, 's'),
+    photo: M(-12.8, 7, 'e'), photo2: M(7.4, -11.2, 's'),
   },
-  loops: [{ fx: 'fountain', pos: [0, 1.2, 3], scale: 0.8 }],
+  loops: [{ fx: 'fountain', pos: [0, 1.2, 3], scale: 0.8, style: 'ring', radius: 1.8, water: 0.56 }],
 };
 
 const driveway = {
   view: view('driveway'),
-  solids: [block(-6, -9.4, 6, 0.9, 1, { tag: 'bed' }), block(6, -9.4, 6, 0.9, 1, { tag: 'bed' })],
+  solids: [block(-6, -9.4, 6, 0.9, 1, { tag: 'bed' }), block(6, -9.4, 6, 0.9, 1, { tag: 'bed' }), post(-1.5, -9, 0.2, 3.5, { tag: 'portico' }), post(1.5, -9, 0.2, 3.5, { tag: 'portico' }),
+    ...[-1, 1].flatMap(s => [-6, 0, 6].map(z => post(s * 9.8, z + (s > 0 ? 1 : 0) + (z === 0 && s < 0 ? 1.5 : 0), 0.5, 1.2, { tag: 'urn' }))),
+    post(-13, -5, 1.6, 0.8, { tag: 'fountain' }), block(12, -9.6, 2.0, 1.5, 4.6, { tag: 'parked' }), block(-10.2, 14, 2, 0.9, 0.6, { tag: 'bench' })],
   marks: {
     hybrid: M(-4, 4, 's'), car_door: M(3.5, 2, 'w'), trunk: M(2, -1.2, 's'), e: M(-1.5, -3, 0.8), f: M(0.5, -3.5, 's'),
     lawn: M(-8, 4, 'e'), gate: M(2, 24, 'n'), street: M(2, 32, 'e'),
@@ -62,6 +69,12 @@ const garden = {
     block(-14, 6, 1.2, 0.9, 4, { tag: 'flowers' }),
     post(13, -6, 0.9, 0.8, { tag: 'round' }), post(14, 1, 0.9, 0.8, { tag: 'round' }), post(13, 8, 0.9, 0.8, { tag: 'round' }),
     block(-14, -8, 1, 1.1, 4, { tag: 'bar' }), block(-16.3, 11.6, 5.2, 2.3, 2, { tag: 'van' }),
+    post(16, -11, 0.9, 0.8, { tag: 'round' }), post(16.2, -2.5, 0.9, 0.8, { tag: 'round' }), post(16.2, 4.6, 0.9, 0.8, { tag: 'round' }),
+    block(-15.5, -1.5, 1.0, 0.9, 3.5, { tag: 'gifts' }), block(8, 14.6, 3.5, 0.9, 0.9, { tag: 'welcome' }),
+    post(-6.5, 13.2, 0.7, 0.8, { tag: 'cafe' }), post(11.5, 12.5, 0.7, 0.8, { tag: 'cafe' }),
+    block(12.6, -11.5, 1.6, 0.8, 0.8, { tag: 'cake' }), block(-16.4, -8, 0.4, 1.9, 3, { tag: 'backbar' }),
+    ...[-1, 1].flatMap(s => [5.5, 10].map(x => block(s * x, 10, 2.4, 0.5, 0.6, { tag: 'planter' }))),
+    post(-11.5, -13.5, 0.5, 4, { tag: 'tree' }), post(10.5, -13.5, 0.5, 4, { tag: 'tree' }),
     block(0, -17, 40, 2.6, 1.2, { tag: 'hedge' }), block(-19.5, 0, 1.2, 2.6, 34, { tag: 'hedge' }), block(19.5, 0, 1.2, 2.6, 34, { tag: 'hedge' }),
   ],
   marks: {
@@ -83,6 +96,7 @@ const study = {
     block(4.5, 1.0, 0.6, 1.8, 2.0, { tag: 'rack' }),
     post(-3.4, -3.0, 0.35, 0.7, { tag: 'lamp' }),
     block(-2.6, 1.2, 0.9, 0.9, 0.9, { tag: 'armchair' }),
+    block(-4.2, 3.3, 1.0, 0.95, 0.9, { tag: 'barcart' }), post(-3.7, -0.6, 0.3, 1.6, { tag: 'form' }),
   ],
   marks: {
     start: M(1.2, 1.2, -2.4), alan: M(-0.6, -0.8, 0.5), tailor: M(-1.3, -0.2, 2.0), doug: M(0.9, 0.2, -2.2),
@@ -94,6 +108,8 @@ const study = {
 
 // ---------------------------------------------------------------- school
 // Classroom x -5..5, z -14..-6 with door south at x 3. Breezeway and lawn to the curb at z 14.
+// Extra desks squeezed into the classroom around the students' paths.
+export const DESKS = [[-2.4, -13], [1.6, -13], [3.6, -13], [-1.0, -9.3], [2.9, -9.5], [3.6, -11.4], [-2.9, -9.2]];
 const school = {
   look: 'la_day', amb: 'school', ground: 'hard', bounds: [-22, -2, -16, 22, 12, 26], view: view('school'),
   solids: [
@@ -101,9 +117,11 @@ const school = {
     block(-13, -10, 15.6, 4, 8.4, { tag: 'wing' }), block(13, -10, 15.6, 4, 8.4, { tag: 'wing' }),
     block(-1.5, -7.4, 1.8, 0.78, 0.8, { tag: 'tdesk' }),
     ...[-13, -11.4].flatMap(z => [-3.4, -1.4, 0.6, 2.6].map(x => block(x, z, 0.7, 0.75, 0.5, { tag: 'sdesk' }))),
+    ...DESKS.map(([x, z]) => block(x, z, 0.7, 0.75, 0.5, { tag: 'sdesk' })),
     ...[-15, -9, -3, 9, 15].map(x => post(x, -2.5, 0.2, 3.2, { tag: 'pillar' })),
     block(-8, 5, 6, 0.9, 1.2, { tag: 'hedge' }), block(9, 4, 5, 0.9, 1.2, { tag: 'hedge' }),
-    block(-2, 9, 2, 0.5, 0.6, { tag: 'bench' }),
+    block(-2, 9, 2, 0.5, 0.6, { tag: 'bench' }), block(8, 10.5, 2, 0.5, 0.6, { tag: 'bench' }), block(-8, 1.2, 2, 0.5, 0.6, { tag: 'bench' }),
+    block(-8.6, -5.5, 5, 1.9, 0.45, { tag: 'lockers' }), block(13.5, -5.5, 5, 1.9, 0.45, { tag: 'lockers' }), post(10, 0.8, 1.0, 0.8, { tag: 'picnic' }), post(-15, 2.5, 1.0, 0.8, { tag: 'picnic' }),
     post(12, 10, 0.15, 9, { tag: 'flag' }), post(-8, 10.8, 1.1, 2.7, { tag: 'sign' }),
     ...[[-12, -0.2], [13, 0.5], [16, 9], [-12, 10]].map(([x, z]) => post(x, z, 0.3, 4, { tag: 'tree' })),
     ...fence(-20, -5.8, 20, 22).slice(1),
@@ -132,6 +150,7 @@ const home = {
     block(0.8, -3.7, 1.6, 0.9, 0.5, { tag: 'sideboard' }),
     block(6.7, 1.8, 0.55, 2.2, 1.8, { tag: 'wardrobe' }),
     block(1.7, -1.6, 0.6, 0.92, 2.8, { tag: 'kitchen' }), block(-3.9, 1.6, 0.8, 0.8, 0.8, { tag: 'armchair' }),
+    post(-1.7, -2.5, 0.55, 0.76, { tag: 'table' }), block(2.4, -2.0, 0.4, 0.57, 1.6, { tag: 'tvstand' }),
   ],
   marks: {
     start: M(3.6, 0.6, 2.6), bag: M(3.9, -1.4, 'e'), mel: M(3.2, 2.4, 2.6), mel2: M(-0.4, -0.6, -1.2),
@@ -152,6 +171,8 @@ const gas = {
     block(-3.5, -13.5, 4, 1.5, 0.8, { tag: 'aisle' }), block(-3.5, -15.8, 4, 1.5, 0.8, { tag: 'aisle' }),
     block(0, -17.6, 12, 2.2, 0.7, { tag: 'fridge' }),
     block(-5, -9.3, 1.8, 1.2, 0.8, { tag: 'ice' }), block(6.6, -15.7, 0.8, 1, 1.6, { tag: 'stock' }), block(-6.8, -11.6, 0.4, 2, 2.4, { tag: 'shelf' }),
+    block(-5.9, -10.6, 1.6, 0.85, 0.7, { tag: 'freezer' }), block(-4.1, -11.0, 1.9, 1.0, 0.4, { tag: 'cases' }), block(5.6, -16.6, 0.9, 1.0, 0.4, { tag: 'cases' }),
+    block(2.8, -9.4, 1.0, 1.9, 0.75, { tag: 'vending' }), post(11, 6, 0.5, 1.4, { tag: 'air' }), post(-11, 3, 1.0, 0.8, { tag: 'picnic' }),
     ...fence(-26, -20, 26, 20),
   ],
   marks: {
@@ -173,6 +194,9 @@ const service = {
     block(4.5, -12, 1.2, 2.2, 4, { tag: 'shelf' }), block(0.5, -16, 4, 1.8, 1.0, { tag: 'crates' }),
     block(-6.5, -19, 2.5, 2.4, 3, { tag: 'boiler' }),
     wall(2, -20, 8, -20, 3.4), wall(2, -20, 2, -21.5, 3.4),
+    block(-7.75, 0.2, 0.5, 1.9, 2.4, { tag: 'lockers' }), block(7.4, 2, 0.6, 1.6, 1.2, { tag: 'cart' }), block(-7.4, 3, 0.6, 1.6, 1.2, { tag: 'cart' }),
+    block(7.3, -3.4, 1.0, 1.1, 1.2, { tag: 'pallet' }), block(7.3, 0.2, 1.0, 1.0, 1.2, { tag: 'pallet' }), block(-7.3, 4.9, 1.2, 0.8, 1.0, { tag: 'pallet' }), block(-7.3, -16.4, 1.0, 0.8, 1.2, { tag: 'pallet' }),
+    block(-7.5, -12.6, 0.5, 1.8, 1.8, { tag: 'garments' }), block(7.5, -8.7, 0.5, 1.3, 1.1, { tag: 'chairs' }), block(-7.7, -2.3, 0.4, 1.5, 1.5, { tag: 'tables' }),
   ],
   marks: {
     start: M(0, 4.8, 'n'), a: M(-1, 5.2, 'n'), b: M(1, 5.2, 'n'), c: M(0.4, 4, 'n'),

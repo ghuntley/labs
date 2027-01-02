@@ -20,7 +20,16 @@ function chicken(g) {
   });
   return hen;
 }
-function tiger(g, pose = 'lie') { const t = g.add('tiger', 'tiger', { pose, fixed: true }); return t; }
+function tiger(g, pose = 'sit') { return g.add('tiger', 'tiger', { pose, fixed: true }); }
+// Where the tiger's face is for each pose: [up, forward], standing and mid-roar.
+const FACE = { sit: [0.95, 0.8], sit_roar: [0.9, 0.84], idle: [0.85, 0.9], idle_roar: [0.72, 0.98] };
+// A hero shot of the tiger's face, `ang` off its facing. Hide whoever stands in front of it first.
+function tigerShot(g, t, o = {}) {
+  const [up, fw] = FACE[t.pose + (o.roar ? '_roar' : '')] || FACE.idle, f = t.at(0, up, fw), a = t.heading + (o.ang ?? 0.25), d = o.d ?? 1.7;
+  const from = [f[0] + Math.sin(a) * d, o.h ?? up, f[2] + Math.cos(a) * d];
+  t.watch(from);
+  return K.shot(g, from, [f[0], f[1] - (o.drop ?? 0.1), f[2]], { fov: o.fov ?? 32, sec: o.sec ?? 3, push: o.push ?? 0.1, blur: 0.55, fit: 0.75 });
+}
 function sleepers(g, who = ['alan', 'phil']) {
   const o = {};
   if (who.includes('alan')) { o.alan = K.pal(g, 'alan', ALAN_COUCH); o.alan.lie(ALAN_COUCH, { seat: 0.45, pose: 'lie_couch' }).emote('asleep'); }
@@ -93,7 +102,7 @@ export default {
         chair: { at: 'chair', label: 'Inspect the burnt chair', run: look('chair', [2.6, 1.3, -2.2], [4.6, 0.5, -3.9]) },
         statue: { at: [-5.4, -0.6], label: 'Inspect the statue', run: look('statue', [-3.9, 1.5, 0.4], [-6.4, 1.4, -1.0]) },
         pins: { at: 'pins', label: 'Inspect the bottles', run: look('pins', [1.6, 0.5, -2.6], [2.9, 0.15, -3.6]) },
-        hen: { at: 'chicken', label: 'Greet the chicken', r: 1.8, run: async () => { const h = g.find('chicken'); g.sound('chicken', { at: h }); await g.cut(async () => { g.cam.shot({ from: h.at(0.6, 0.5, 1.1), at: h.at(0, 0.25, 0), fov: 40 }); await g.talk('chicken', { cam: false }); }); g.memo.surveyed++; } },
+        hen: { at: 'chicken', label: 'Greet the chicken', r: 1.8, run: async () => { const h = g.find('chicken'); g.sound('chicken', { at: h }); await g.cut(async () => { h.stop(); stu.hide(); const from = [[0.6, 1.1], [-0.6, 1.1], [0, 1.3], [1.2, 0.3], [-1.2, 0.3], [0, -1.3]].map(([x, z]) => h.at(x, 0.55, z)).find(p => !g.world.blocked(p[0], 0, p[2], 0.2)) || h.at(0.6, 0.8, 1.1); g.cam.shot({ from, at: h.at(0, 0.25, 0), fov: 40 }); await g.talk('chicken', { cam: false }); }); stu.show(); g.memo.surveyed++; } },
       } });
       g.clue('wreck');
       await g.use('console', 'Check yourself in the mirror', { text: 'Something feels wrong in your mouth. Find a mirror', hint: 'There is a mirror over the console by the entrance' });
@@ -122,19 +131,31 @@ export default {
       await g.use('bath_door', 'Open the bathroom door', { text: 'Shamble to the bathroom', r: 1.6 });
       await g.cut(async () => {
         alan.place([6.3, 0, -2.5, K.PI / 2]); K.door(g, 'bathdoor', 1);
-        g.cam.shot({ from: [11.4, 1.5, -1.3], at: [7.5, 1.3, -2.8], fov: 50 });
-        await alan.walk([8.4, 0, -2.3, 2.2], { speed: 1.2 });
+        t.hide();
+        g.cam.shot({ from: [10.3, 1.55, -1.5], at: [7.4, 1.35, -2.5], fov: 46, blur: 0.3 });
+        await alan.walk([8.1, 0, -2.2, 1.9], { speed: 1.3 });
         g.music('none'); g.sound('tiger_growl', { at: t, vol: 0.7 });
-        t.setPose('idle'); t.turn(alan);
-        g.cam.shot({ from: [8.0, 1.0, -1.6], at: t.eye, fov: 40, sec: 3, to: { from: [8.2, 1.0, -1.8] } });
+        await g.wait(g.quick ? 0 : K.FEEL.tigerBeatSec);
+        // the reveal: nothing between the lens and the tiger
+        alan.hide(); t.place('tiger'); t.show();
+        tigerShot(g, t, { d: 1.8, ang: 0.25, h: 0.95, fov: 29, drop: 0.08, sec: 4, push: 0.12 });
+        await g.wait(g.quick ? 0 : 0.5);
         await g.talk(['tiger.1'], { cam: false });
-        alan.turn(0.4); await g.wait(0.8);
-        g.cam.frame(alan, 'close', { angle: 0.2 }); alan.emote('shocked');
+        alan.place([8.0, 0, -2.3, 1.75]); alan.show(); t.hide();
+        g.cam.shot({ from: [9.5, 1.6, -2.55], at: [8.0, 1.55, -2.3], fov: 34, blur: 0.5 });
+        alan.turn(0.5); await g.wait(0.7);
+        alan.turn(1.75, true); alan.emote('shocked');
+        g.cam.shot({ from: [9.25, 1.62, -2.5], at: [8.0, 1.56, -2.3], fov: 34, blur: 0.55 });
         await g.say('tiger.2');
+        alan.hide(); t.place('tiger'); t.show();
+        tigerShot(g, t, { roar: true, d: 1.35, ang: 0.2, h: 0.88, fov: 36, drop: 0.08, sec: 1.2, push: 0.12 });
         t.play('roar'); g.sound('tiger_roar', { at: t }); g.shake(0.5);
-        g.cam.shot({ from: [8.1, 0.9, -1.9], at: t.eye, fov: 45 }); await g.wait(0.9);
+        await g.wait(K.FEEL.roarHoldSec);
+        alan.place([7.9, 0, -2.5, -K.PI / 2]); alan.show(); t.watch(null);
       });
-      g.music('panic', { energy: 0.8 }); alan.gait = 'run_panic'; alan.turn(-K.PI / 2, true); g.cam.chase({ yaw: -K.PI / 2 });
+      g.music('panic', { energy: 0.8 }); alan.gait = 'run_panic'; alan.turn(-K.PI / 2, true);
+      t.hide(); // the chase camera would otherwise sit on its back
+      g.cam.chase({ yaw: -K.PI / 2 });
       g.hint('Run! Hold {run}', 3);
       await g.reach([5.4, -2.2], 'Get away from the tiger!', { r: 1.3 });
       await g.cut(async () => {
@@ -162,19 +183,26 @@ export default {
       await g.use('bath_door', 'Check for the “tiger”', { text: 'Prove Alan wrong', r: 1.7 });
       await g.react({ kind: 'hold', label: 'Ease the door open', hold: 0.9, sec: 3 });
       await g.cut(async () => {
-        phil.place([6.5, 0, -2.5, K.PI / 2]); t.place([8.9, 0, -2.6, -K.PI / 2]);
-        K.door(g, 'bathdoor', 0.8, 0.6);
-        g.cam.shot({ from: [5.2, 1.75, -2.0], at: [8.5, 1.0, -2.6], fov: 45 });
-        await g.wait(0.7);
+        // Phil eases the door, seen side-on; then his own view straight through the doorway.
+        phil.place([6.45, 0, -2.75, K.PI / 2]); t.place([9.5, 0, -2.5, -K.PI / 2]); t.setPose('idle');
+        K.door(g, 'bathdoor', 1, 0.6);
+        g.cam.shot({ from: [5.0, 1.6, -3.7], at: [6.8, 1.45, -2.6], fov: 42, blur: 0.3 });
+        await g.wait(0.6);
+        phil.hide();
+        g.cam.shot({ from: [5.9, 1.15, -2.5], at: [8.6, 0.8, -2.5], fov: 40, blur: 0.4, sec: 0.5, ease: 'out', to: { from: [7.0, 0.9, -2.5], at: [8.55, 0.7, -2.5], fov: 30 } });
+        t.watch([6.9, 0.95, -2.5]);
         t.play('roar'); g.sound('tiger_roar', { at: t }); g.shake(0.6); g.music('panic', { energy: 0.7 });
-        phil.play('recoil'); await g.wait(0.6);
-        K.door(g, 'bathdoor', 0, 0.2); g.hitStop(0.08);
+        await g.wait(K.FEEL.roarHoldSec * 0.8);
+        phil.turn(K.PI / 2, true); phil.show(); phil.emote('shocked'); phil.play('recoil');
+        g.cam.shot({ from: [7.9, 1.55, -2.75], at: [6.4, 1.55, -2.75], fov: 40, blur: 0.4 });
+        await g.wait(0.5);
+        K.door(g, 'bathdoor', 0, 0.2); g.hitStop(0.08); phil.emote('neutral'); t.watch(null);
         K.stage(g, { phil: [2.0, 0, -2.4], alan: [0.2, 0, -3.3], stu: [0.0, 0, -1.5] }, [0.8, 0, -2.4]);
         alan.setPose('idle'); stu.setPose('idle');
         await g.talk('roar');
         g.clue('tiger'); g.music('mystery', { energy: 0.3 });
       });
-      g.gaitLimit = null; K.control(g, stu); stu.place([0.2, 0, -1.6]); g.cam.chase({ yaw: 2 });
+      g.gaitLimit = null; K.control(g, stu); stu.place([0.2, 0, -1.6]); g.cam.chase({ yaw: K.headingTo(stu.pos, phil.pos) + 0.35 });
       await g.use(phil, 'Show Phil your mouth', { text: 'Show Phil the damage', r: 2.4 });
       await g.cut(async () => {
         stu.turn(phil, true); phil.turn(stu, true);
@@ -186,7 +214,7 @@ export default {
 
     { id: 'search', title: 'Where’s Doug?', place: 'villa', with: W, script: [811, 830], film: [1604, 1657], async run(g) {
       shut(g); chicken(g);
-      const { alan, phil, stu } = K.crew(g, ['alan', 'phil', 'stu'], 'center', 'rough', { spots: ['b', 'a'] });
+      const { alan, phil, stu } = K.crew(g, ['alan', 'phil', 'stu'], [1.0, 0, -1.6, -1.2], 'rough');
       g.music('mystery', { energy: 0.4 });
       g.photo('strike', 'hide_photo'); g.photo('emperor', [-12.2, -1.0]);
       g.hint('{swap} switches friends. Each one notices different things', 7);
@@ -268,7 +296,7 @@ export default {
       const { stu, phil, alan, baby } = K.crew(g, ['stu', 'phil', 'alan'], [-0.8, 0, 3.2, 1.57], 'rough', { spots: [[1.0, 0, 3.3, -1.57], [0.6, 0, 4.6, -2.2]], swap: false, baby: true });
       K.stay([phil, alan]); g.music('morning', { energy: 0.3 });
       await K.scene(g, 'spiral');
-      g.cam.shot({ from: [1.8, 1.6, 2.0], at: [-0.6, 1.5, 3.3], fov: 42 });
+      g.cam.shot({ from: [0.3, 1.6, 2.2], at: [-0.8, 1.5, 3.2], fov: 44 });
       g.hold(true);
       const rants = [
         { id: 'rant.1', text: 'The missing tooth', at: null },

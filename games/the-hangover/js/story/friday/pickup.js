@@ -27,7 +27,8 @@ export default {
       const max = K.extra(g, 'max', 'teen', 'max', { name: 'Max', pose: 'idle_nervous' });
       K.open(g, 'The Getaway', 'Friday, last period', 'swagger'); g.energy(0.3);
       g.sound('doorbell', { rate: 1.4 });
-      await g.cut(async () => { K.shot(g, [4.4, 2.1, -13.6], [-1.5, 1.2, -7], { fov: 55, sec: 6 }); await g.talk('bell', { cam: false }); });
+      await g.cut(async () => { K.shot(g, [4.3, 2.2, -13.7], [-1.2, 1.1, -7.4], { fov: 55, sec: 6, fit: 4 }); await g.talk('bell', { cam: false }); });
+      phil.place([0.6, 0, -8.3, K.PI + 0.3]);
       await g.gather(Object.fromEntries(kids.slice(0, 3).map((k, i) => [k.id, { at: k, label: 'Collect $90', r: 1.8, solo: true, run: async () => {
         k.turn(phil); k.play('give'); await g.wait(0.4); k.hold(null); g.sound('cash', { rate: 1 + i * 0.08 }); g.points(90, 'cash');
         K.bg(g, 'pay' + (i + 1));
@@ -71,7 +72,7 @@ export default {
     } },
 
     { id: 'car', title: 'Over the door', place: 'fri-school', script: [218, 230], film: [430, 448], async run(g) {
-      const { car } = waiting(g); const phil = g.lead('phil:day', [1, 0, 12.5, 0.2]); phil.hold('duffel', 'L');
+      const { car } = waiting(g); const phil = g.lead('phil:day', [2.2, 0, 10.8, 0.1]); phil.hold('duffel', 'L');
       g.music('swagger', { energy: 0.6 });
       await g.reach([2.5, 14.3], 'Get to the convertible', { r: 1.5 });
       await g.cut(async () => { phil.place([2.6, 0, 14.4, 0]); await K.carTalk(g, car, ['car.1'], { n: 3 }); await K.carTalk(g, car, ['car.2']); }, { keepCam: true });
@@ -90,7 +91,7 @@ export default {
     } },
 
     { id: 'pack', title: 'Supervised packing', place: 'fri-home', script: [231, 247], film: [448, 479], async run(g) {
-      const stu = g.lead('stu:day', 'start'); const mel = g.add('melissa', 'mel', { pose: 'arms_crossed', hold: 'mug' });
+      const stu = g.lead('stu:day', [3.7, 0, 1.0, 1.4]); const mel = g.add('melissa', [5.6, 0, 0.3, -1.2], { pose: 'arms_crossed', hold: 'mug' });
       K.prop(g, 'case', 'luggage', [4.9, 0.62, -1.5, 1.57], { size: [0.6, 0.25, 0.4] });
       g.music('lounge', { energy: 0.2 });
       const things = [
@@ -106,7 +107,7 @@ export default {
       let packed = 0, warned = false;
       const items = {};
       for (const [id, label, m, pos, what, ok] of things) {
-        const t = K.item(g, id, what, pos, { lie: false, scale: 1.3 });
+        const t = K.item(g, id, what, pos, { lie: true, scale: 1.3 });
         items[id] = { at: m, label: `Pack: ${label}`, r: 1.5, up: 1.3, extra: !ok, solo: true, run: async () => {
           if (!ok) { g.sound('ui_no'); mel.emote('angry'); if (!warned) { warned = true; await K.over(g, 'wrongpack'); } else g.note('Melissa narrows her eyes'); mel.emote('neutral'); return; }
           await K.take(g, stu, t); packed++; g.meter('packed', 'Packed for “Napa”', packed / 3, { text: `${packed}/3` });
@@ -123,10 +124,10 @@ export default {
     } },
 
     { id: 'napa', title: 'A quiet wine weekend', place: 'fri-home', script: [248, 295], film: [479, 556], async run(g) {
-      const stu = g.lead('stu:day', [1.5, 0, 1.0, -K.PI / 2]); stu.hold('suitcase', 'L');
+      const stu = g.lead('stu:day', [0.4, 0, -1.3, -0.4]); stu.hold('suitcase', 'L');
       const mel = g.add('melissa', [-1.3, 2.5], { hold: 'mug' }); mel.sit('s2');
       g.music('sneak', { energy: 0.2 });
-      await g.reach([-1.5, 0.0], 'Say goodbye to Melissa', { r: 1.6 });
+      await g.reach([-1.2, 0.1], 'Say goodbye to Melissa', { r: 1.0 });
       await g.cut(async () => {
         await g.fadeOut(0.25); stu.hold(null, 'L'); stu.sit('s1'); g.fadeIn(0.3);
         K.shot(g, [-1.85, 1.25, 0.2], [-1.85, 1.15, 2.5], { fov: 34, sec: 20, push: 0.12, fit: 2.1 });

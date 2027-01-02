@@ -1,6 +1,6 @@
 # friday
 
-Chapters 1–6: `cold-open`, `fitting`, `pickup`, `road-trip`, `check-in`, `rooftop`. Dialogue is in `lines/`, layouts in `places.js`, and each place is built by `view/<place>.js`.
+Chapters 1–6: `cold-open`, `fitting`, `pickup`, `road-trip`, `check-in`, `rooftop`. Dialogue is in `lines/`, layouts in `places.js`, and each place is built by `view/<place>.js`. `cams.js` sets the gameplay framing of each scene.
 
 Staging helpers, tuning, the architecture kit and the tests are shared with `morning`; see `../morning/README.md`.
 
