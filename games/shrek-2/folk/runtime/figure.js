@@ -83,6 +83,21 @@ function shareGeo(src, own) {
   g.setIndex(src.index); g.setDrawRange(src.drawRange.start, src.drawRange.count); return g;
 }
 
+// The renderer frees buffers only through a geometry it has drawn, and the source is never drawn.
+// So the first drawn wrapper of each source is kept, and hands the shared buffers back when the source goes.
+const kept = new WeakMap();
+function freeShared(g) {
+  const key = g.index;
+  if (!key || !g._listeners?.dispose?.length) return;
+  if (!kept.has(key)) { kept.set(key, g); return; }
+  for (const k in g.attributes) g.deleteAttribute(k);
+  g.setIndex(null); g.dispose();
+}
+export function freeGroup(grp) {
+  for (const key of [grp.geo.index, grp.fur]) { const g = key && kept.get(key); if (g) { kept.delete(key); g.dispose(); } }
+  grp.geo.dispose();
+}
+
 // def.k scales shared geometry onto this look's skeleton through the inverse bind matrices.
 export function makeSkeleton(def) {
   const all = {}, list = [], inv = [], world = {}, k = def.k || 1;
@@ -142,7 +157,7 @@ export function createFigure(def, lib, o = {}) {
     dispose() {
       disposed = true; root.removeFromParent(); skeleton.dispose();
       const free = lib.free || (m => m.dispose());
-      for (const m of meshes) { free(m.material); if (m.userData.own) { for (const k in m.geometry.attributes) if (k !== 'position' && k !== 'normal') m.geometry.deleteAttribute(k); m.geometry.setIndex(null); m.geometry.dispose(); } }
+      for (const m of meshes) { free(m.material); const g = m.geometry; if (m.userData.own) { const sh = {}, ix = g.index; for (const k in g.attributes) if (k !== 'position' && k !== 'normal') { sh[k] = g.attributes[k]; g.deleteAttribute(k); } g.setIndex(null); if (ix && !kept.has(ix) && g._listeners?.dispose?.length) { for (const k in sh) g.setAttribute(k, sh[k]); g.setIndex(ix); kept.set(ix, g); } else g.dispose(); } else freeShared(g); }
       if (eyeMesh) free(eyeMesh.material);
     },
     snapFace() { face.snap(); tick(0, {}); },

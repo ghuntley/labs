@@ -4,7 +4,7 @@ import { tangents } from './pack.js';
 import { castMaterial, figureUniforms, LIGHT } from './shade.js';
 import { eyeGeometry, eyeMaterial } from './eyes.js';
 import { Face, MorphMesh, rng } from './face.js';
-import { Motion } from './motion.js';
+import { Motion, tuckBones } from './motion.js';
 import { TUNE } from './tuning.js';
 
 const FX = { glow: ['uFxA', 'x'], sparkle: ['uFxA', 'y'], morph: ['uFxA', 'z'], dissolve: ['uFxA', 'w'], wet: ['uFxB', 'x'], mud: ['uFxB', 'y'], soot: ['uFxB', 'z'], flour: ['uFxB', 'w'],
@@ -15,6 +15,9 @@ const _v = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _e = new THREE.Euler(
 // Merge parts that share textures and kind into one set of buffers bound to the look's skeleton.
 export function assemble(def, parts) {
   const bi = {}; def.bones.forEach((b, i) => (bi[b[0]] = i));
+  // legs below the hip joints move onto stand-in bones; garments above keep the real ones
+  const tuck = tuckBones(def), tb = {}; let hipY = 0;
+  if (tuck) { tuck.forEach((n, i) => (tb[bi[n]] = def.bones.length + i)); hipY = def.bones[bi.thigh_l][3]; }
   const groups = new Map();
   for (const p of parts) {
     const kind = p.morphs ? 'face' : p.kind || 'body', key = kind + '|' + (p.pack.tex || '') + '|' + (p.ex.group || '');
@@ -37,6 +40,7 @@ export function assemble(def, parts) {
       tan.set(p.tan || (p.tan = tangents(p.pos, p.nrm, puv, p.index, p.n)), o * 4);
       const map = p.bones.map(b => bi[b] ?? bi[def.alias?.[b]] ?? 0);
       for (let i = 0; i < p.n * 4; i++) si[o * 4 + i] = map[p.joints[i]];
+      if (tuck) for (let i = 0; i < p.n * 4; i++) { const j = si[o * 4 + i]; if (tb[j] !== undefined && p.pos[(i >> 2) * 3 + 1] < hipY) si[o * 4 + i] = tb[j]; }
       for (let l = 0; l < 3; l++) { if (p.ex.maxLod !== undefined && l > p.ex.maxLod) continue; const I = lodOf(p, l); for (let i = 0; i < I.length; i++) index[at[l] + i] = I[i] + o; at[l] += I.length; }
       if (p.morphs) for (const k in p.morphs) (morphs[k] ||= []).push([p.morphs[k], o]);
       if (p.ex.eyes) eyes.push(...p.ex.eyes);
@@ -74,6 +78,21 @@ function shareGeo(src, own) {
   g.setIndex(src.index); g.setDrawRange(src.drawRange.start, src.drawRange.count); return g;
 }
 
+// The renderer frees buffers only through a geometry it has drawn, and the source is never drawn.
+// So the first drawn wrapper of each source is kept, and hands the shared buffers back when the source goes.
+const kept = new WeakMap();
+function freeShared(g) {
+  const key = g.index;
+  if (!key || !g._listeners?.dispose?.length) return;
+  if (!kept.has(key)) { kept.set(key, g); return; }
+  for (const k in g.attributes) g.deleteAttribute(k);
+  g.setIndex(null); g.dispose();
+}
+export function freeGroup(grp) {
+  for (const key of [grp.geo.index, grp.fur]) { const g = key && kept.get(key); if (g) { kept.delete(key); g.dispose(); } }
+  grp.geo.dispose();
+}
+
 export function makeSkeleton(def) {
   const all = {}, list = [], inv = [], world = {};
   for (const [n, p, x, y, z] of def.bones) {
@@ -90,7 +109,6 @@ export function createFigure(def, lib, o = {}) {
   const { all, list, inv } = makeSkeleton(def), helpers = def.helpers || {};
   const bones = {}, rest = {};
   for (const b of list) { if (!b.parent) root.add(b); if (!helpers[b.name]) { bones[b.name] = b; rest[b.name] = b.position.clone(); } }
-  const skeleton = new THREE.Skeleton(list, inv);
   const seed = o.seed ?? 1, rand = rng(seed + 7);
   const U = figureUniforms({ height: def.height, seed: (seed % 17) * 0.37, sss: def.sss, glow: def.glow });
   const face = new Face({ seed, ...(def.face || {}) });
@@ -100,7 +118,7 @@ export function createFigure(def, lib, o = {}) {
 
   const fig = {
     id: def.id, look: def.look, rig: def.rig, root, bones, rest, height: def.height, scale: def.height / (def.rig === 'quad' ? 1.45 : 1.8),
-    helpers: Object.fromEntries(Object.keys(helpers).map(n => [n, all[n]])), all, body: def.body || {}, def, skeleton, faceRig: face, fx, uniforms: U,
+    helpers: Object.fromEntries(Object.keys(helpers).map(n => [n, all[n]])), all, body: def.body || {}, def, skeleton: null, faceRig: face, fx, uniforms: U,
     get loaded() { return built; }, get lod() { return lod; }, meshes,
     socket(n) {
       if (sockets[n]) return sockets[n];
@@ -130,12 +148,14 @@ export function createFigure(def, lib, o = {}) {
     detail(n) { forced = n == null || n === 'auto' ? null : n >= 0.67 ? 0 : n >= 0.34 ? 1 : 2; setLod(forced ?? 0); },
     dispose() {
       disposed = true; root.removeFromParent(); skeleton.dispose();
-      for (const m of meshes) { m.material.dispose(); if (m.userData.own) { for (const k in m.geometry.attributes) if (k !== 'position' && k !== 'normal') m.geometry.deleteAttribute(k); m.geometry.setIndex(null); m.geometry.dispose(); } }
+      for (const m of meshes) { m.material.dispose(); const g = m.geometry; if (m.userData.own) { const sh = {}, ix = g.index; for (const k in g.attributes) if (k !== 'position' && k !== 'normal') { sh[k] = g.attributes[k]; g.deleteAttribute(k); } g.setIndex(null); if (ix && !kept.has(ix) && g._listeners?.dispose?.length) { for (const k in sh) g.setAttribute(k, sh[k]); g.setIndex(ix); kept.set(ix, g); } else g.dispose(); } else freeShared(g); }
       for (const e of eyes) e.mesh.material.dispose();
     },
     snapFace() { face.snap(); tick(0, {}); },
   };
-  const motion = fig.motion = new Motion(fig, helpers, { seed, height: def.height, colliders: def.colliders });
+  const tuck = tuckBones(def), motion = fig.motion = new Motion(fig, helpers, { seed, height: def.height, colliders: def.colliders, tuck });
+  const skin = tuck ? [...list, ...tuck.map((n, i) => motion.tuck?.[i].bone || all[n])] : list;
+  const skeleton = fig.skeleton = new THREE.Skeleton(skin, tuck ? [...inv, ...tuck.map(n => inv[list.indexOf(all[n])].clone())] : inv);
 
   function applyFx() {
     let any = false;

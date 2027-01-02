@@ -115,8 +115,9 @@ def red(o):
     c.use(o.lk, 'hair')
     col, col2 = '#8e1018', '#d83a30'
     sh = lambda *ex: shimmer(col, col2, 1.0, 0.35, rough=0.35, amt=0.8, extra=[*ex])
-    o.top(sh(princess(o, 0.09, 0.12)), 0.2, neckline(o, 0.70, 0.10, 0.55), sleeves=o.sleeve(0.97, 0.004), hang=0.3)
-    G, rig = gown(o, sh(vfolds(0.003, 30, 0.06)), 0.28, 0.03, prof=[(0, 0), (0.3, 0.0), (0.6, 0.0), (0.85, 0.05), (1, 0.14)], folds=12, famp=0.016, back=0.12, gap=0.012)
+    o.top(sh(princess(o, 0.09, 0.12)), 0.36, neckline(o, 0.70, 0.10, 0.55), sleeves=o.sleeve(0.97, 0.004), hang=0.3)
+    G, rig = gown(o, sh(vfolds(0.003, 30, 0.06)), 0.42, 0.03, prof=[(0, 0), (0.35, 0.0), (0.62, 0.0), (0.85, 0.05), (1, 0.14)], folds=12, famp=0.016, back=0.12, gap=0.012)
+    girdle(o, sh(), G, rig, 0.035, off=0.004, th=0.006, knot=M('gem', '#f0c8c0'))
     o.under('#701018', '#a89890')
     wings(o)
 

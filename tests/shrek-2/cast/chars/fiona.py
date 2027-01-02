@@ -120,7 +120,7 @@ def medieval(c, lk, col, col2, trimc, trim2, cls='velvet', belt_c='#6a4a2a', nec
     dress(c, lk, bod, mat)
     G = skirt_grid(c, waist, 0.03, flare=0.15, n=72, rows=16, folds=11, famp=0.03, gap=0.012, bell=1.1)
     smat = fabric(col, cls, extra=[vary(0.06, 5, col2, 0.4), damask(col2, 0.12, 0.35), vfolds(0.004, 30, 0.08), trim(trimc, 0.06, 0.02, 'hem', rough=0.5, metal=0.3, pattern=p_both(p_scroll(0.09), p_lines()), col2=trim2)])
-    rig = skirt(c, lk, G, smat)
+    o = Outfit(c, lk); rig = gown_rig(o, G); skirt(c, lk, G, smat, rig=rig, inner=0.25)
     # girdle with a hanging end
     gm = metal('#b08a48', 0.35) if belt_c is None else leather(belt_c, 0.45)
     bl = belt(c, lambda a: waist(a) + 0.005, 0.022, 0.022, 0.008); lk.add(bl, gm, name='girdle')
@@ -131,13 +131,13 @@ def medieval(c, lk, col, col2, trimc, trim2, cls='velvet', belt_c='#6a4a2a', nec
     tail = sweep(P, np.stack([np.full(len(P), 0.012), np.full(len(P), 0.004)], 1), 6, up=(0, 0, 1), capn=1); rig(tail); lk.add(tail, gm)
     end = sphere(P[-1] - A(0, 0.02, 0), (0.018, 0.03, 0.012), 8, 6); rig(end); lk.add(end, metal(GOLD))
     # arm bands
-    ab = arm(c, 0.24, 0.28, 0.016, rows=3, thick=0.004, lip=(True, True)); lk.add(ab, M('metal', '#b08a48', 0.4), sym=True)
+    armband(o, M('metal', '#b08a48', 0.4), 0.24, 0.04)
     return bod, G, rig
 
 
 def under(c, lk, col='#3a2a20', hose='#4a4038'):
     lk.add(shoes(c, 0.09, tris=400), leather(col, 0.5), sym=True, name='shoe')
-    lk.add(legs(c, frm=0.45, to=0.97, gap=0.0, n=10, rows=6), fabric(hose, dens=0.3), sym=True, name='hose')
+    lk.add(legs(c, frm=0.15, to=0.97, gap=0.0, n=10, rows=9), fabric(hose, dens=0.3), sym=True, name='hose'); lk.meta['tuck'] = 1
 
 
 def build_ogre(looks):

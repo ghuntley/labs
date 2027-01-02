@@ -2,6 +2,7 @@
   python3 tests/shrek-2/beasts/build.py                 everything
   python3 tests/shrek-2/beasts/build.py gingy pig      some characters
   python3 tests/shrek-2/beasts/build.py pig:horst     single looks
+  python3 tests/shrek-2/beasts/build.py props         hand props
 Needs: pip install numpy scipy pillow xatlas fast_simplification ; npm i --prefix /tmp/pw meshoptimizer ; g++."""
 import os, sys, subprocess, glob
 from concurrent.futures import ThreadPoolExecutor
@@ -22,6 +23,9 @@ if __name__ == '__main__':
         n, _, l = a.partition(':'); jobs.setdefault(n, []); l and jobs[n].append(l)
     if not jobs:
         subprocess.check_call([sys.executable, os.path.join(HERE, 'detail.py')])
+        subprocess.check_call([sys.executable, os.path.join(HERE, 'props.py')])
         jobs = {os.path.basename(f)[:-3]: [] for f in sorted(glob.glob(os.path.join(HERE, 'chars', '*.py')))}
+    if 'props' in jobs:
+        jobs.pop('props'); subprocess.check_call([sys.executable, os.path.join(HERE, 'props.py')])
     with ThreadPoolExecutor(3) as ex: codes = list(ex.map(run, jobs.items()))
     write_manifest(); sys.exit(1 if any(codes) else 0)

@@ -1,0 +1,481 @@
+{
+"title": {
+"bpm": 100,
+"beats": 4,
+"len": 57.6,
+"key": 2,
+"layers": [
+"title.0.ogg"
+]
+},
+"storybook": {
+"bpm": 84,
+"beats": 4,
+"len": 45.7143,
+"key": 5,
+"layers": [
+"storybook.0.ogg",
+"storybook.1.ogg"
+]
+},
+"heroic": {
+"bpm": 132,
+"beats": 4,
+"len": 43.6364,
+"key": 2,
+"layers": [
+"heroic.0.ogg",
+"heroic.1.ogg"
+]
+},
+"pompous": {
+"bpm": 108,
+"beats": 4,
+"len": 35.5556,
+"key": 10,
+"layers": [
+"pompous.0.ogg",
+"pompous.1.ogg"
+]
+},
+"fanfare": {
+"bpm": 116,
+"beats": 4,
+"len": 16.5517,
+"key": 10,
+"layers": [
+"fanfare.0.ogg"
+]
+},
+"kingdom": {
+"bpm": 112,
+"beats": 4,
+"len": 51.4286,
+"key": 0,
+"layers": [
+"kingdom.0.ogg",
+"kingdom.1.ogg"
+]
+},
+"adventure": {
+"bpm": 126,
+"beats": 4,
+"len": 45.7143,
+"key": 7,
+"layers": [
+"adventure.0.ogg",
+"adventure.1.ogg",
+"adventure.2.ogg"
+]
+},
+"travel": {
+"bpm": 116,
+"beats": 4,
+"len": 49.6552,
+"key": 9,
+"layers": [
+"travel.0.ogg",
+"travel.1.ogg"
+]
+},
+"triumph": {
+"bpm": 120,
+"beats": 4,
+"len": 32.0,
+"key": 3,
+"layers": [
+"triumph.0.ogg",
+"triumph.1.ogg"
+]
+},
+"swamp": {
+"bpm": 96,
+"beats": 4,
+"len": 40.0,
+"key": 7,
+"layers": [
+"swamp.0.ogg",
+"swamp.1.ogg"
+]
+},
+"home": {
+"bpm": 80,
+"beats": 4,
+"len": 48.0,
+"key": 7,
+"layers": [
+"home.0.ogg",
+"home.1.ogg"
+]
+},
+"tender": {
+"bpm": 72,
+"beats": 4,
+"len": 53.3333,
+"key": 5,
+"layers": [
+"tender.0.ogg",
+"tender.1.ogg"
+]
+},
+"romance": {
+"bpm": 76,
+"beats": 4,
+"len": 50.5263,
+"key": 8,
+"layers": [
+"romance.0.ogg",
+"romance.1.ogg"
+]
+},
+"sorrow": {
+"bpm": 66,
+"beats": 4,
+"len": 43.6364,
+"key": 5,
+"layers": [
+"sorrow.0.ogg",
+"sorrow.1.ogg"
+],
+"minor": 1
+},
+"heartbreak": {
+"bpm": 63,
+"beats": 4,
+"len": 45.7143,
+"key": 2,
+"layers": [
+"heartbreak.0.ogg",
+"heartbreak.1.ogg"
+],
+"minor": 1
+},
+"lonely": {
+"bpm": 72,
+"beats": 4,
+"len": 53.3333,
+"key": 9,
+"layers": [
+"lonely.0.ogg",
+"lonely.1.ogg"
+],
+"minor": 1
+},
+"sacrifice": {
+"bpm": 69,
+"beats": 4,
+"len": 55.6522,
+"key": 0,
+"layers": [
+"sacrifice.0.ogg",
+"sacrifice.1.ogg"
+],
+"minor": 1
+},
+"comedy": {
+"bpm": 120,
+"beats": 4,
+"len": 48.0,
+"key": 5,
+"layers": [
+"comedy.0.ogg",
+"comedy.1.ogg"
+]
+},
+"awkward": {
+"bpm": 92,
+"beats": 4,
+"len": 41.7391,
+"key": 2,
+"layers": [
+"awkward.0.ogg",
+"awkward.1.ogg"
+],
+"minor": 1
+},
+"argument": {
+"bpm": 138,
+"beats": 4,
+"len": 41.7391,
+"key": 4,
+"layers": [
+"argument.0.ogg",
+"argument.1.ogg"
+],
+"minor": 1
+},
+"tension": {
+"bpm": 92,
+"beats": 4,
+"len": 41.7391,
+"key": 0,
+"layers": [
+"tension.0.ogg",
+"tension.1.ogg",
+"tension.2.ogg"
+],
+"minor": 1
+},
+"scheme": {
+"bpm": 132,
+"beats": 3,
+"len": 43.6364,
+"key": 0,
+"layers": [
+"scheme.0.ogg",
+"scheme.1.ogg",
+"scheme.2.ogg"
+],
+"minor": 1
+},
+"mystery": {
+"bpm": 76,
+"beats": 4,
+"len": 50.5263,
+"key": 4,
+"layers": [
+"mystery.0.ogg",
+"mystery.1.ogg",
+"mystery.2.ogg"
+],
+"minor": 1
+},
+"noir": {
+"bpm": 84,
+"beats": 4,
+"len": 45.7143,
+"key": 0,
+"layers": [
+"noir.0.ogg",
+"noir.1.ogg"
+],
+"minor": 1
+},
+"sneak": {
+"bpm": 108,
+"beats": 4,
+"len": 35.5556,
+"key": 7,
+"layers": [
+"sneak.0.ogg",
+"sneak.1.ogg",
+"sneak.2.ogg"
+],
+"minor": 1
+},
+"heist": {
+"bpm": 124,
+"beats": 4,
+"len": 46.4516,
+"key": 2,
+"layers": [
+"heist.0.ogg",
+"heist.1.ogg",
+"heist.2.ogg"
+],
+"minor": 1
+},
+"fairy": {
+"bpm": 138,
+"beats": 3,
+"len": 41.7391,
+"key": 0,
+"layers": [
+"fairy.0.ogg",
+"fairy.1.ogg"
+]
+},
+"wonder": {
+"bpm": 88,
+"beats": 4,
+"len": 43.6364,
+"key": 4,
+"layers": [
+"wonder.0.ogg",
+"wonder.1.ogg"
+]
+},
+"transformation": {
+"bpm": 100,
+"beats": 4,
+"len": 38.4,
+"key": 2,
+"layers": [
+"transformation.0.ogg",
+"transformation.1.ogg"
+]
+},
+"forest": {
+"bpm": 92,
+"beats": 4,
+"len": 41.7391,
+"key": 4,
+"layers": [
+"forest.0.ogg",
+"forest.1.ogg",
+"forest.2.ogg"
+],
+"minor": 1
+},
+"factory": {
+"bpm": 128,
+"beats": 4,
+"len": 45.0,
+"key": 10,
+"layers": [
+"factory.0.ogg",
+"factory.1.ogg"
+]
+},
+"swashbuckle": {
+"bpm": 120,
+"beats": 4,
+"len": 48.0,
+"key": 4,
+"layers": [
+"swashbuckle.0.ogg",
+"swashbuckle.1.ogg"
+],
+"minor": 1
+},
+"fight": {
+"bpm": 140,
+"beats": 4,
+"len": 41.1429,
+"key": 2,
+"layers": [
+"fight.0.ogg",
+"fight.1.ogg"
+],
+"minor": 1
+},
+"chase": {
+"bpm": 150,
+"beats": 4,
+"len": 38.4,
+"key": 9,
+"layers": [
+"chase.0.ogg",
+"chase.1.ogg"
+],
+"minor": 1
+},
+"escape": {
+"bpm": 144,
+"beats": 4,
+"len": 40.0,
+"key": 0,
+"layers": [
+"escape.0.ogg",
+"escape.1.ogg"
+],
+"minor": 1
+},
+"rampage": {
+"bpm": 120,
+"beats": 4,
+"len": 48.0,
+"key": 7,
+"layers": [
+"rampage.0.ogg",
+"rampage.1.ogg"
+],
+"minor": 1
+},
+"siege": {
+"bpm": 132,
+"beats": 4,
+"len": 43.6364,
+"key": 11,
+"layers": [
+"siege.0.ogg",
+"siege.1.ogg"
+],
+"minor": 1
+},
+"showdown": {
+"bpm": 144,
+"beats": 4,
+"len": 40.0,
+"key": 0,
+"layers": [
+"showdown.0.ogg",
+"showdown.1.ogg"
+],
+"minor": 1
+},
+"honeymoon": {
+"bpm": 120,
+"beats": 4,
+"len": 48.0,
+"key": 7,
+"layers": [
+"honeymoon.0.ogg",
+"honeymoon.1.ogg"
+]
+},
+"showtune": {
+"bpm": 132,
+"beats": 4,
+"len": 43.6364,
+"key": 5,
+"layers": [
+"showtune.0.ogg",
+"showtune.1.ogg"
+]
+},
+"powerballad": {
+"bpm": 120,
+"beats": 4,
+"len": 48.0,
+"key": 4,
+"layers": [
+"powerballad.0.ogg",
+"powerballad.1.ogg",
+"powerballad.2.ogg"
+],
+"minor": 1
+},
+"fiesta": {
+"bpm": 120,
+"beats": 4,
+"len": 48.0,
+"key": 9,
+"layers": [
+"fiesta.0.ogg",
+"fiesta.1.ogg"
+],
+"minor": 1
+},
+"tavern": {
+"bpm": 110,
+"beats": 3,
+"len": 52.3636,
+"key": 2,
+"layers": [
+"tavern.0.ogg",
+"tavern.1.ogg"
+],
+"minor": 1
+},
+"copshow": {
+"bpm": 100,
+"beats": 4,
+"len": 38.4,
+"key": 4,
+"layers": [
+"copshow.0.ogg",
+"copshow.1.ogg"
+],
+"minor": 1
+},
+"credits": {
+"bpm": 108,
+"beats": 4,
+"len": 71.1111,
+"key": 2,
+"layers": [
+"credits.0.ogg"
+]
+}
+}

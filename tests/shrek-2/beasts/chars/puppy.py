@@ -72,7 +72,7 @@ def build(looks):
     tm = sweep(TP, np.interp(np.linspace(0, 1, 10), [0, 0.5, 1], [0.07, 0.13, 0.09]), 10, capn=3); tm.fill('p1', 1.0); body_uv(tm, 0.8)
     quad_tail(q, lk, [(tm, fur, 'body')], TP, sway=0.35, hz=2.5, axis=[0, 0, 1])
     lk.add(bow(fp.W((0, 0.098, 0.0)), (0, 0.5, 1), 0.11, 0.5), fabric(PINK, 'silk'), 'head', name='bow')
-    quad_sockets(q, fp, fp.W((0, 0.10, -0.015)), 0.0, -0.25)
+    quad_sockets(q, fp, fp.W((0, 0.10, -0.015)), -0.12, -0.32)
     lk.meta.update(face_meta(fp, dict(iris='#2a1a10', iris2='#4a2a18', size=0.8, pupil=0.6, sclera='#d8d0c4', fwd=0.1), sss='#e0a090',
                              body=dict(faceSize=0.72, hipY=0.54, eyeY=1.06, backY=0.74, length=0.95, girth=0.26),
                              ears=dict(down=[0, 0, 0.1], back=[-0.4, 0, 0]), fur=dict(len=0.07, density=10, droop=0.6), reach=1.1,

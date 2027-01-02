@@ -24,6 +24,7 @@ export function rope(V, p) {
     mesh.instanceMatrix.needsUpdate = true;
   };
   g.userData.update();
+  g.addEventListener('removed', () => { geo.dispose(); mat.dispose(); mesh.dispose(); });
   return g;
 }
 
@@ -41,7 +42,7 @@ export function nose(V, p) {
   const tip = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), m);
   shaft.userData.keepUv = true; shaft.castShadow = tip.castShadow = true; g.add(shaft, tip);
   g.userData.update = (dt, d) => { const l = Math.max(0.02, d.len || 0.1); shaft.scale.z = l; tip.position.z = l; };
-  g.userData.update(0, p.data); return g;
+  g.userData.update(0, p.data); g.addEventListener('removed', () => { shaft.geometry.dispose(); tip.geometry.dispose(); }); return g;
 }
 
 // A checked cloth stretched between two holders and drawn back by data.pull metres.

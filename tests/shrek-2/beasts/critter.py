@@ -134,12 +134,6 @@ def spines(clay, pts, n, h, r, d=(0, -1, 0), lean=(0, 0, -0.5), prof=None, flat=
     return merge(ms)
 
 
-def toes(c, d, n, L, r, spread=0.5, claw=0.5):
-    """Claws fanning from c along d."""
-    c, d = A(c), norm(d); s = norm(np.cross(d, (0, 1, 0)))
-    return merge([spike(c + s * (i - (n - 1) / 2) * spread * r * 3 + d * L, c + s * (i - (n - 1) / 2) * spread * r * 4 + d * (L + L * claw) - A(0, r * 0.6, 0), r, bend=(0, r * 0.5, 0)) for i in range(n)])
-
-
 def foot(b, bone, c, w, L, h, n=3, k=None):
     """Toed foot in clay, pointing +Z. Returns toe tips."""
     c = A(c); b.ell(bone, c, (w, h, L * 0.6), k=k); tips = []

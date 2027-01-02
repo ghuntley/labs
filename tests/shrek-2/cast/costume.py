@@ -323,8 +323,9 @@ class Outfit:
         return m
 
     def under(self, shoe='#3a2a20', hose='#4a4038'):
+        """Shoes and legs beneath a long skirt. `tuck` lets the runtime keep the knees inside the cloth."""
         self.both(shoes(self.c, 0.09, tris=360), leather(shoe, 0.5), name='shoe')
-        self.both(legs(self.c, frm=0.4, to=0.97, gap=0.0, n=10, rows=6), fabric(hose, dens=0.3), name='hose')
+        self.both(legs(self.c, frm=0.15, to=0.97, gap=0.0, n=10, rows=9), fabric(hose, dens=0.3), name='hose'); self.lk.meta['tuck'] = 1
 
     def boots(self, col='#3e2c20', top=0.6, cuff=0.0, mat=None, point=0.2, cuffc=None, **kw):
         """top: fraction of the shin covered (0 = shoe, 1 = knee)."""
@@ -531,98 +532,6 @@ class Outfit:
         dangle(self.c, m, P, parent, 'tassel', col=0); return self.add(m, mat, name='tassel')
 
     def head(self, m, mat, **kw): return wear_head(self.c, self.lk, m, mat, **kw)
-
-
-# ====================================================================== cloaks and hoods
-def hood(c, vol=0.035, peak=0.03, open_=(0.075, 0.105), drop=0.10, fwd=0.03, n=36, rows=16, cy=-0.015, drape_=0.06, point=0.0):
-    """A hood around the head, in head space. Returns (mesh, rim path)."""
-    fp = c.fp; I = fp.I; zc = I['zc']
-    cl = Clay(); cl.ref(proxy(fp, vol), 0, k=0)
-    cl.ell((0, 0.02, zc - 0.01), (I['W'] + vol + 0.012, I['crown'] + vol, 0.11 + vol), k=0.03)
-    cl.ell((0, I['crown'] * 0.6 + peak, zc - 0.06 - point), (0.05, 0.05, 0.06), k=0.06)
-    cl.cone((0, -0.05, zc - 0.02), (0, I['chin'] - drop - 0.05, zc - 0.02), I['W'] + vol, I['W'] + vol + drape_, k=0.05)
-    # rows run from the face opening back over the head to the nape; columns run around the opening
-    cen = A(0, cy, zc)
-    u = np.linspace(0, 2 * np.pi, n, endpoint=False)
-    ow, oh = open_
-    rim = np.stack([np.sin(u) * ow, cy + np.cos(u) * oh, np.full(n, 0.10)], 1)
-    rim = fp.h.clay.hit(rim + A(0, 0, 0.3), np.tile([0, 0, -1.], (n, 1)), 1.0)
-    d0 = norm(rim - cen)
-    back = norm(A(0, -0.75, -0.65))
-    G = []
-    for t in np.linspace(0, 1, rows):
-        # slerp each direction toward the back pole, passing wide of the head
-        side = norm(d0 * A(1, 1, 0) + 1e-6)
-        via = norm(side * 1.0 + A(0, 0, -0.15) + A(0, -0.25, 0) * (np.cos(u) < 0)[:, None])
-        tt = t * 0.93
-        cc = via + (via - (d0 + back) / 2) * 0.9
-        d = norm((1 - tt) ** 2 * d0 + 2 * tt * (1 - tt) * cc + tt ** 2 * back)
-        h = cl.cast(np.tile(cen, (n, 1)), d, 0.6, mode=2); h = np.minimum(np.where(h < 0, 0.15, h), 0.26)
-        P = cen + d * h[:, None]
-        P = P + A(0, 0, fwd) * ((1 - t) ** 3) * (0.4 + 0.6 * np.maximum(np.cos(u), 0))[:, None]
-        G.append(P)
-    G = ring_fix(np.array(G), 3, True)
-    G[0] = lerp(G[0], cen + (G[0] - cen) * 0.93, 0.5)
-    return G
-
-
-def wear_hood(o, mat, G, thick=0.008, name='hood'):
-    c = o.c; fp = c.fp
-    m = shell_from(G, True, 0.0, flip=False)
-    cen = A(0, 0, fp.I['zc'])
-    if ((m.v - cen) * m.n).sum() < 0: m = shell_from(G, True, 0.0, flip=True); fl = True
-    else: fl = False
-    inn = grid(G[:8], close_u=True, flip=not fl); inn.v = inn.v + inn.n * thick * 0.6
-    for key in ('edge', 'hem', 'along', 'side'): inn.a[key] = m.a[key][np.r_[np.arange(8 * G.shape[1]), len(G) * G.shape[1] + np.arange(8)]]
-    inn.fill('lining', 1.0)
-    lipm = sweep(G[0], thick * 0.8, 6, closed=True); lipm.fill('edge', 0.0); lipm.fill('hem', 0.0)
-    m = merge([m, inn, lipm]); m.a['u'] = m.a['uv'][:, 0]
-    w = to_world(fp, m); L = w.a['lp']
-    hw = sstep(fp.I['chin'] - 0.06, fp.I['chin'] + 0.03, L[:, 1])
-    c.sk.blend(w, {'head': hw, 'neck': (1 - hw) * 0.4, 'upperchest': (1 - hw) * 0.6}); w.meta['nohelp'] = True
-    return o.add(w, mat, name=name)
-
-
-def robe(o, mat, y1=0.05, flare=0.12, gap=0.03, opening=0.0, folds=11, famp=0.025, n=56, rows=22, neck=None, width=1.0, lining_=True):
-    """A full cloak hanging from the shoulders all around the body."""
-    b, T, k = o.b, o.T, o.k; a0 = b.limbs['upperarm'][2][0]
-    closed = opening <= 0
-    tp = T.neckline(*(neck or o.neck(0.0)))
-    u = np.linspace(0, 1, n, endpoint=not closed)
-    op = opening if callable(opening) else (lambda t: opening)
-    G = []; prev = 0; zc = -0.01
-    ytop = o.sy
-    for i, t in enumerate(np.linspace(0, 1, rows)):
-        a = (-np.pi + 2 * np.pi * u) if closed else op(t) + (2 * np.pi - 2 * op(t)) * u
-        d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1)
-        if t < 0.2:
-            s = t / 0.2; v = lerp(tp(a), ytop - 0.10 * k, s); rad, C, D = T.radius(a, v)
-            side = np.abs(np.sin(a)) ** 2; ext = (o.ua[0] + a0 * 1.5) * width
-            r = np.maximum(rad, lerp(rad, np.maximum(rad, ext), side * sstep(0.2, 1.0, s)))
-            r = np.maximum(r, prev) if i else r; prev = r
-            P = C + D * (r + gap * k * (0.5 + 0.5 * s))[:, None]
-        else:
-            s = (t - 0.2) / 0.8; y = lerp(ytop - 0.10 * k, y1, s)
-            O = np.tile(A(0, max(y, b.secs[0][0] + 0.05), zc), (n, 1)); r = np.maximum(b.torso.cast(O, d, b.H, mode=2), 0.03)
-            r = np.maximum(r, prev); prev = r
-            f = (np.sin(a * folds + 1) * 0.6 + np.sin(a * (folds * 2 + 1) + 2) * 0.25 + np.sin(a * 5) * 0.3) * famp * k * s
-            P = A(0, y, zc) + d * (r + gap * k + flare * k * s ** 1.2 + f)[:, None]
-        G.append(P)
-    G = ring_fix(np.array(G), 3, closed)
-    m = cloth(G, closed, 0.0)
-    if lining_:
-        inn = grid(G, close_u=closed, flip=False); inn.v = inn.v + inn.n * 0.004; inn.fill('lining', 1.0)
-        for key in ('edge', 'hem', 'along', 'side'): inn.a[key] = m.a[key].copy()
-        m = merge([m, inn])
-    m.a['u'] = m.a['uv'][:, 0]
-    rig = skirt_rig(b, G, n=8, segs=3, follow=0.45, stiff=1.0, kind='cape', parent='upperchest', top=0.25, closed=closed, name=f'rb{len(b.sk.names)}_')
-    rig(m)
-    # shoulders ride with the clavicles a little
-    tmp = b.bind(Mesh(m.v, m.f), 4); W = o.sk.fit(m.w) ; f = sstep(0.3, 0.15, m.a['along'])[:, None] * 0.6
-    m.w = (W * (1 - f) + o.sk.fit(tmp.w) * f).astype(np.float32)
-    o.lk.meta.setdefault('colliders', leg_colliders(b, 1.1))
-    o.add(m, mat, name='cloak')
-    return G, rig
 
 
 # ====================================================================== plate armour

@@ -73,11 +73,13 @@ def crown_(lk):
     diadem(c, lk, c.hairmesh, GOLD, '#b01828', z=0.045, w=0.06, h=0.04, points=5, r=0.0032, tilt=20)
 
 
-def chemise(o, col='#c8b490', col2='#a88c60'):
-    """Pale high-necked under-bodice showing above the gown."""
-    uv = body_uv(c)
-    m = o.top(garb(c, col, 'silk', col2, 0.3, rough=0.55, extra=[damask(col2, 0.05, 0.4, coord=uv), plain(col2, 0.008)]), 0.62, o.cut(0.90, None, 0.05, shape='v'), o.high(0.01), None, gap=0.004, name='chemise', n=40, armhole=False)
-    return m
+def chemise(o, edge, col='#c8b490', col2='#a88c60'):
+    """Pale high-necked under-bodice showing above the gown's neckline `edge`, painted into the same garment."""
+    uv = body_uv(c); d = lambda t: np.where(np.abs(t['part']) < 0.5, edge(t.P), 1.0); inside = lambda t: sstep(0.002, -0.002, d(t))
+    def fill(t):
+        m = inside(t); t.mix(col, m); t.mask = t.mask * (1 - m); t.rough = lerp(t.rough, 0.55, m); t.h = t.h * (1 - m) - 0.0015 * m
+        t.a = dict(t.a); t.a['neckline'] = np.where(d(t) > -0.002, np.maximum(d(t), 0), 1.0); t.a['u'] = np.arctan2(t.x, t.z) * 0.12
+    return chain_(fill, masked(damask(col2, 0.05, 0.4, coord=uv), inside), masked(plain(col2, 0.008), inside))
 
 
 def wide_neck(o, f=0.82, w=0.125, b=0.88):
@@ -93,10 +95,10 @@ def royal(o):
     c.use(o.lk, 'hair'); c.use(o.lk, 'crown')
     col, col2, gold, gold2 = '#9a4648', '#a85654', '#a8704a', '#c89458'
     uv = body_uv(c); waist = o.vwaist(0.32, 0.05)
-    chemise(o)
     half = lambda y: 0.028 + 0.03 * np.clip((y - o.Y(0.3)) / 0.25, 0, 1)
     o.top(garb(c, col, 'silk', col2, 0.5, rough=0.5, pat=(col2, 0.08, 0.6), extra=[inset(gold, half, edge='#d8b068', ew=0.005, metal=0.5, pat=damask(gold2, 0.05, 0.8, 0.5, coord=uv)),
-          braid_trim('#c8a060', '#8a6030', 0.016)]), lambda a: waist(a) - 0.03, wide_neck(o), sleeves=o.sleeve(0.98, 0.005), gap=0.012, hang=0.3)
+          sleeves_only(braid_trim('#c8a060', '#8a6030', 0.016)), chemise(o, wide_neck(o)), braid_trim('#c8a060', '#8a6030', 0.016, 0.001, 'neckline')]),
+          lambda a: waist(a) - 0.03, o.cut(0.90, None, 0.05, shape='v'), o.high(0.01), sleeves=o.sleeve(0.98, 0.005), gap=0.008, hang=0.3)
     o.puff(fabric(col, 'silk', 0.5, extra=[damask(col2, 0.06, 0.6), plain('#c8a060', 0.008, metal=0.5)]), 0.0, 0.25, 0.024, 0.012, pleats=12, n=24)
     shalf = lambda y: 0.028 + 0.06 * np.clip((o.Y(0.3) - y) / 1.0, 0, 1)
     G, rig = gown(o, drape_mat(col, 'silk', col2, 0.8, rough=0.5, pat=(col2, 0.11, 0.6), extra=[gores(8, 0.12), inset(gold, shalf, edge='#d8b068', ew=0.007, metal=0.5, pat=damask(gold2, 0.07, 0.8, 0.5)),
