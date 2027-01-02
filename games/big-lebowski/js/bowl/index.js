@@ -26,6 +26,8 @@
 // replay; `shots` maps phases to camera angles ({ ready, approach, roll, deck }); `name` labels the score sheet;
 // `sheet: false` hides it; `prior: [n...]` continues an earlier score; `stay: true` leaves the lane set up afterwards;
 // `bare: true` (with origin) skips the lane surface the view would otherwise draw.
+// For staging: a shot may be a function (see camera.js); `pace` scales the speed of the delivery; `dance: false` skips the
+// showboat's dance; `least: n` keeps a player's first ball from scoring under n; `onPhase(g, phase, run)`; `coach: true` keeps the controls on screen while aiming.
 import { ALLPINS, LANE } from './lane.js';
 import { turn, quickTotal, leaveName } from './score.js';
 import { LaneRun } from './runner.js';
@@ -115,7 +117,7 @@ export class Co {
 // c: { cpu, skill, force, quick, slow, foul, cam, ctl (Control options), launch, job, onStart, onLaunch, idle, abort, buttons }
 export function* delivery(g, run, c) {
   const cam = c.cam?.rig, shots = c.shots || {}, quick = !!c.quick, st = run.st, who = run.who;
-  const shot = (k, d, x) => { if (cam) cam.set(shots[k] || d, x); };
+  const shot = (k, d, x) => { if (cam) cam.set(shots[k] || d, x); c.onPhase?.(g, k, run); };
   run.cpu = !!c.cpu; run.o.foul = !!c.foul; run.o.quick = quick; run.t = 0;
   let L = c.launch, ctl = null;
   if (c.cpu || L) {
@@ -128,12 +130,14 @@ export function* delivery(g, run, c) {
       if (c.slow) shot('face', 'face');
       who.act('lick', BT.flourishSec); yield BT.flourishSec * (c.slow ? 1.3 : 0.8);
     } else { let t = 0; const wait = c.wait ?? (quick ? BT.cpuSetQuickSec : BT.cpuSetSec); while (t < wait) { t += g.dt; run.work(); yield; } }
+    if (c.gate) while (!c.gate(g, run)) { run.work(); yield; }
   } else {
     ctl = c.ctl = new Control(run.rack, { ...c.ctl, onPhase: p => { g.sfx(p === 'aim' ? 'tick' : 'ui', 0.6); g.rumble(0.15, 20); }, onLock: (k, e) => { g.sfx(e < 0.1 ? 'good' : 'click', 0.6, k === 'hook' ? 1.2 : 1); g.rumble(0.25, 30); }, onRefuse: () => g.sfx('deny', 0.3) });
     c.live = ctl; run.ready(ctl.I.from); shot('ready', 'aim');
     const track = controlTrack(ctl); let seen = null, touch = g.state.bowlTouch ?? !!g.inp.thumb;
     const guide = { pts: null, len: c.guide ?? 1, target: 0, at: ctl.I.at };
     st.guide = guide;
+    if (c.coach) g.hud.hint = c.coach;
     while (!L) {
       yield; const inp = g.inp;
       if (inp.ppress) touch = !!inp.thumb; else if (inp.press || inp.x || inp.y || inp.alt) { if (!inp.thumb) touch = false; }
@@ -147,12 +151,17 @@ export function* delivery(g, run, c) {
       if (c.idle) c.idle(ctl);
       if (c.abort?.()) { st.guide = null; g.hud.track = null; c.live = null; return null; }
     }
+    if (c.coach) g.hud.hint = '';
     c.live = null; g.hud.track = null; g.hud.buttons = NO_BTN; st.guide = null;
     c.prev = ctl.I;
     run.prepare(L, c.force);
+    if (c.least && run.rack.length === 10 && (c.force === undefined || c.force === null)) {
+      const o2 = run.work(1e9);
+      if (o2.count < c.least) { run.prepare(L, Math.min(10, c.least + Math.floor(g.rand() * 3))); run.work(1e9); }
+    }
   }
   if (!run.o.bg) g.sfx('whoosh', 0.25, 0.8);
-  const rate = c.slow ? BT.approachRateSlow : quick ? BT.approachRateQuick : run.o.bg ? BT.approachRateBg : BT.approachRate;
+  const rate = (c.slow ? BT.approachRateSlow : quick ? BT.approachRateQuick : run.o.bg ? BT.approachRateBg : BT.approachRate) * (c.pace || 1);
   // a scripted outcome may move the release point; learn it before stepping off when we can
   if (c.force !== undefined && c.force !== null) { let n = 0; while (!run.work() && n++ < 20) yield; run.work(1e9); }
   run.deliver({ rate, foul: c.foul });
@@ -166,10 +175,11 @@ export function* delivery(g, run, c) {
   }
   const out = run.out; c.onLaunch?.(out, run);
   const big = out.count === 10 && run.rack.length === 10;
-  const travel = c.slow ? BT.travelRateSlow : quick ? BT.travelRateQuick : run.o.bg ? 1.1 : BT.travelRate;
+  const travel = (c.slow ? BT.travelRateSlow : quick ? BT.travelRateQuick : run.o.bg ? 1.1 : BT.travelRate) * (c.travel || 1);
   let hold = c.foul ? 0.9 : 0; const cutAt = c.slow ? 0.9 : 0.12; let decked = false; const drama = (big && !quick && !run.o.bg && c.drama !== false) || (c.slow && out.hitT >= 0);
   run.onImpact = o2 => {
     if (run.o.bg) return;
+    c.onPhase?.(g, 'impact', run);
     g.shake(big ? BT.shakeStrike : BT.shakePerPin * o2.count + 0.05); g.rumble(0.3 + o2.count * 0.06, BT.rumbleMs);
     if (big && !quick) g.freeze(BT.hitStopMs);
     st.flash = big ? 1 : 0.4;
@@ -242,7 +252,7 @@ export function* bowl(g, o = {}) {
     while (card.more) {
       const i = res.rolls.length, before = card.rack.length;
       const easy = g.assist || o.teach === 'easy';
-      c = { cpu, skill, force: forced(i), quick, slow: !!o.slow, foul: typeof o.foul === 'function' ? o.foul(i) : !!o.foul, cam, shots: o.shots, wait: o.wait,
+      c = { cpu, skill, force: forced(i), quick, slow: !!o.slow, foul: typeof o.foul === 'function' ? o.foul(i) : !!o.foul, cam, shots: o.shots, wait: o.wait, gate: o.gate, pace: o.pace, travel: o.travel, least: i === 0 ? o.least : 0, onPhase: o.onPhase, coach: o.coach ? HELP[easy ? 'easy' : o.teach] || HELP.full : null,
         ctl: { easy, prev, win: g.window, only: o.teach === 'power' || o.teach === 'hook' ? o.teach : null, hook: o.hook, help: o.teach ? 0.5 : 0.15, magnet: o.teach ? 0.8 : 0.6 } };
       if (who && i > 0) who.feel(mood);
       run.st.call = '';
@@ -267,7 +277,7 @@ export function* bowl(g, o = {}) {
         let t = 0; while (!run.tick(g.dt, BT.replayRate)) { t += g.dt; if (t > 0.4 && (g.inp.press || g.inp.ppress)) break; yield; }
         run.endReplay(); g.hud.count = ''; refresh(); cam.rig.set(o.shots?.deck || 'deck');
       }
-      if (run.style === 'showboat' && r.strike && who && !o.bg && !quick) {
+      if (run.style === 'showboat' && r.strike && who && !o.bg && !quick && o.dance !== false) {
         run.land(); cam?.rig.set('react'); who.face(who.ry + Math.PI); who.pose('strut'); yield o.slow ? 3.2 : 1.6; who.pose('idle');
       } else {
         let t = 0; const hold = o.hold ?? (quick ? BT.settleHoldQuickSec : o.bg ? 0.8 : BT.settleHoldSec + (r.strike ? 0.4 : 0));

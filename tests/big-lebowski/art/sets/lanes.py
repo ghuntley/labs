@@ -290,7 +290,7 @@ def chair(s, c=ORANGE):
         for gz in (-1, 1): s.rod((gx * .14, .41, gz * .12), (gx * .2, 0, gz * .2), .011, 5, caps=False)
 
 
-def console(s, num):
+def console(s, num, head=None):
     """Scoring table with its projector head, centred on the origin; the lanes lie toward -Z."""
     s.m('chrome'); s.lathe([(.3, 0), (.3, .02), (.12, .08), (.07, .2), (.07, .5)], 14)
     s.m('enamel', CREAM); slabx(s, rrect(.42, .4, .08), .42, .72, .03, 2, True)
@@ -303,6 +303,12 @@ def console(s, num):
         flat(s, 'signs', 'sheet', g * .27, .766, .03, .36, .21)
     flat(s, 'signs', 'keys', 0, .764, .16, .14, .09)
     # post and projector head
+    if head:
+        with s.part(head): projector(s, num)
+    else: projector(s, num)
+
+
+def projector(s, num):
     s.m('chrome'); s.rod((0, .76, -.2), (0, 1.12, -.2), .025, 8)
     s.m('enamel', CREAM); s.rbox(-.26, 1.1, -.36, .26, 1.3, -.08, .04, 2)
     s.m('chrome'); s.box(-.265, 1.19, -.365, .265, 1.205, -.075, bev=-1)
@@ -335,11 +341,15 @@ SEATS = {'score': (-.55, TZ + .6, -.2, TZ - .6), 'r': (.55, TZ + .6, .2, TZ - .6
 
 def settee(s, cx, k):
     with s.at(cx, 0, 0), fine(s):
-        with s.at(0, 0, TZ): console(s, NUM(FIRST + 2 * k))
+        own = k == 3  # our table's chairs and projector can be cleared away for a scene
+        with s.at(0, 0, TZ): console(s, NUM(FIRST + 2 * k), 'projector' if own else None)
         s.post(0, TZ, .42, .8)
         for key in ('score', 'r'):
             x, z, tx, tz = SEATS[key]
-            with s.at(x, 0, z, ry=face_to(x, z, tx, tz)): chair(s)
+            with s.at(x, 0, z, ry=face_to(x, z, tx, tz)):
+                if own:
+                    with s.part('chairs'): chair(s)
+                else: chair(s)
         # horseshoe bench in alternating orange and cream shells
         n = 9
         P = lambda u, off=0.: (lambda q: (q[0], 0, q[1]))(bench_path(u, off)[0])
@@ -443,9 +453,9 @@ def bar(s):
             s.m('gloss', '#6a4a20'); s.lathe([(0, 0), (.07, 0), (.08, .03), (.06, .03), (0, .015)], 10, x, 1.07, zf + .4)
             s.m('chrome'); s.cbox(x + .3, 1.07, zf + .45, .12, .1, .08)
             s.m('matte', '#f0ece0'); s.cbox(x + .3, 1.08, zf + .45, .1, .1, .085, bev=-1)
-        s.m('gloss', '#e8e0d0'); s.lathe([(0, 0), (.08, 0), (.16, .07), (.17, .1), (.15, .1), (0, .03)], 14, BX + .45, 1.07, zf + .5)
-        s.m('gloss', '#2a4a9a'); torus(s, BX + .45, 1.165, zf + .5, .165, .01, 14, 4)
-        s.m('matte', '#c89050'); s.ball(BX + .45, 1.13, zf + .5, .13, 8, .4)
+        s.m('gloss', '#e8e0d0'); s.lathe([(0, 0), (.08, 0), (.16, .07), (.17, .1), (.15, .1), (0, .03)], 20, BX + .45, 1.07, zf + .5)
+        s.m('gloss', '#2a4a9a'); torus(s, BX + .45, 1.165, zf + .5, .165, .01, 20, 4)
+        with s.part('snacks'): s.m('matte', '#c89050'); s.ball(BX + .45, 1.13, zf + .5, .13, 8, .4)
         # beer taps
         tx = x0 + 1.6
         s.m('chrome'); s.cyl(tx, 1.07, zb - .12, .04, .3, 10); s.rod((tx - .25, 1.37, zb - .12), (tx + .25, 1.37, zb - .12), .035, 8)
@@ -650,7 +660,7 @@ def alley():
     s = Set('alley', 1998)
     s.meta.update(bounds=[X0, Z0, X1, Z1], H=H, vb=[[X0, 0, Z0], [X1, H, Z1]], probe=[.85, 1.5, -4], neglect=.3, clean=[[X0, Z0, X1, 10.0]], env='room')
     s.extra['opts'] = {'inside': 'lounge', 'exp': .72}
-    s.extra['alley'] = {'first': FIRST, 'last': LAST, 'mask': [MASKZ, MASKY], 'ret': [2.2, 3.52, .5], 'mon': [MONY, MONZ], 'mons': list(MONS)}
+    s.extra['alley'] = {'first': FIRST, 'last': LAST, 'mask': [MASKZ, MASKY], 'ret': [2.2, 3.52, .5], 'mon': [MONY, MONZ], 'mons': list(MONS), 'shown': ['chairs', 'projector', 'snacks']}
     shell(s); lights(s); lanes(s); masking(s); machinery(s)
     for k, cx in enumerate(PAIRS):
         ballreturn(s, cx, k, stock=k not in (3, 4))

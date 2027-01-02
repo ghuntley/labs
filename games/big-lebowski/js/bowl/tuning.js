@@ -20,7 +20,7 @@ export const BT = {
   // delivery
   approachRate: 1.35, approachRateQuick: 1.9, approachRateSlow: 0.42, approachRateBg: 1.1,
   cpuSetSec: 0.7, cpuSetQuickSec: 0.25, flourishSec: 1.5,
-  foulOverM: 0.32, releaseAheadM: -0.35,
+  foulOverM: 0.45, releaseAheadM: -0.35,
 
   // playback
   travelRate: 1.2, travelRateQuick: 1.7, travelRateSlow: 0.55,

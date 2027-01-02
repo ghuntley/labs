@@ -217,6 +217,8 @@ export default function (S, g) {
     },
     update(dt) {
       time += dt; frame++;
+      // dressing that stands unless a scene clears it with the tag `no<name>`
+      if (A?.shown) for (const t of A.shown) { const on = !g.tags.has('no' + t); if (on) g.tags.add(t); else g.tags.delete(t); for (const o of S.v.set?.tagged?.[t] || []) o.visible = on; }
       const L = g.state.lanes || {};
       if (!pins) { if (Object.keys(L).length && !this.loading) { this.loading = true; setup(); } return; }
       for (const k of live.keys()) if (L[k] !== live.get(k).st) close(k);

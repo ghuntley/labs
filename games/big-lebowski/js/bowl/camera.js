@@ -24,7 +24,11 @@ export function rig(run, g, o = {}) {
     // on a giant lane the bowler is tiny; frame the bowler in human units
     const H = k === 1 ? 1 : 1 / k;
     const body = (run.stanceD ?? -3.2);
-    switch (C.shot) {
+    if (typeof C.shot === 'function') {
+      // a scene's own angle: fn({ t, u, bx, body, ball, phase, A, tall, run }) -> { pos, at, fov, dof, k } in lane space [x, y, d]
+      const r = C.shot({ t: C.t, u: run.t || 0, pt: run.pt || 0, hit: run.out ? run.out.hitT : -1, bx, body, ball: b, phase: run.st.phase, A, tall, run, fit: (f, w, d) => fit(f, A, w, d) });
+      ({ pos, at } = r); fov = r.fov || 45; dof = r.dof || 0; sm8 = r.k || 0;
+    } else switch (C.shot) {
       case 'aim': {
         const back = tall ? 3.4 : 2.5;
         pos = [bx * 0.6 + (tall ? 0.15 : 0.55) * H, (tall ? 2.5 : 1.95) * (k === 1 ? 1 : Math.max(H, 0.35)), body - back * H];
@@ -73,7 +77,9 @@ export function rig(run, g, o = {}) {
         const d = mix(body, -0.6, cl((run.t || 0) / 1.5, 0, 1)); pos = [bx + 0.75, 0.22, d + 0.9]; at = [bx - 0.2, 0.3, d]; fov = fit(46, A, 1.2, 1.3); dof = 0.4; sm8 = 8; break;
       }
       case 'foul': {
-        pos = [bx + 1.25, 0.28, 0.15]; at = [bx - 0.25, 0.12, 0.0]; fov = fit(40, A, 1.1, 1.5); dof = 0.4; break;
+        // from the side away from the foul detector, high enough to read the line
+        const sd = run.st.lane !== null && run.st.lane % 2 ? -1 : 1, u = sm(C.t / 2.5);
+        pos = [bx - 0.35 + sd * mix(1.5, 1.3, u), 0.55, 0.75]; at = [bx - 0.35, 0.05, 0.05]; fov = fit(38, A, 1.2, 1.6); dof = 0.4; break;
       }
       case 'low': { // ahead of the ball, looking back at it
         const d = Math.max(0, b.d); pos = [b.x * 0.8 - 0.25, 0.16, d + 1.5]; at = [b.x, 0.14, d]; fov = fit(40, A, 0.9, 1.5); dof = 0.5; break;
@@ -83,6 +89,21 @@ export function rig(run, g, o = {}) {
       }
       case 'react': {
         pos = [bx + 0.5 * C.side, 1.35, 2.4]; at = [bx - 0.28, 1.25, -0.6]; fov = fit(40, A, 1.6, 3); dof = 0.5; break;
+      }
+      case 'pit': { // from behind the pins, looking back up the lane
+        pos = [0.3 * C.side, 0.32, D + 1.5]; at = [0, 0.22, D - 1]; fov = fit(55, A, 1.5, 1.6); dof = 0.3; break;
+      }
+      case 'front': { // low on the lane, facing the bowler
+        const d = mix(body, -0.6, cl((run.t || 0) / 1.5, 0, 1)); pos = [bx + 0.35 * C.side, 0.5, 3.2]; at = [bx - 0.28, 0.95, d]; fov = fit(42, A, 2.2, 3.2 - d); dof = 0.35; sm8 = 6; break;
+      }
+      case 'profile': { // alongside the approach
+        const d = mix(body, -0.6, cl((run.t || 0) / 1.5, 0, 1)); pos = [bx + 3.2 * C.side, 0.9, d + 0.6]; at = [bx - 0.28, 0.9, d + 0.3]; fov = fit(42, A, 2.4, 3.4); dof = 0.4; sm8 = 8; break;
+      }
+      case 'track': { // beside the ball, low over the next lane
+        const d = Math.max(0, Math.min(b.d, D - 1)); pos = [b.x + 1.5 * C.side, 0.22, d + 0.5]; at = [b.x, 0.12, d + 0.3]; fov = fit(38, A, 1.2, 1.5); dof = 0.5; break;
+      }
+      case 'overhead': {
+        const d = Math.max(0, Math.min(b.d, D - 2)); pos = [b.x * 0.5, 2.8, d - 1.2]; at = [b.x * 0.5, 0, d + 1.5]; fov = fit(50, A, 2.4, 3.5); break;
       }
       default: pos = [0, 2, -6]; at = [0, 0, 10];
     }
