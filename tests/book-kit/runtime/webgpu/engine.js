@@ -28,11 +28,12 @@ import { kitUniform, setUniform } from './tsl-kit.js';
 import { bindLib, familyStatus, isStandIn, isOwned } from './lighting.js';
 import { hasMaterial } from '../core/engine.js';
 import { createCrowd } from './crowd.js';
+import { createStrands } from './strands.js';
 import { registerFamilies } from './families.js';
 
-const _v = new THREE.Vector3(), _up = new THREE.Vector3(), _sh = new Float32Array(12), _info = {};
+const _v = new THREE.Vector3(), _c = new THREE.Vector3(), _up = new THREE.Vector3(), _sh = new Float32Array(12), _info = {};
 const search = () => typeof location !== 'undefined' ? location.search : '';
-const ENV_OWNER = { env: true };
+const ENV_OWNER = { env: true }, heads = new WeakMap();
 const boxVol = b => b ? (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]) : 1e9;
 const refOf = sh => luminance(sh[0], sh[1], sh[2]) / Math.PI;
 
@@ -116,8 +117,12 @@ export class GpuEngine {
 
   build() {
     this.G = new SceneGPU(this.r, this.F); this.G.debugOn = !!this.debug;
+    // A fifth G-buffer target holds albedo for diffusion and bounce light, where the device has room for it.
+    const room = this.r.backend?.device?.limits?.maxColorAttachmentBytesPerSample ?? 32, F = this.F;
+    this.G.wide = room >= 40 && F.wide !== 0 && !!(F.sss || F.ssgi) && !!(F.ao || F.ssr || F.contact || F.aa === 'taa');
+    this.G.screenSSS = this.G.wide && F.sss > 0;
     this.lib = this.G.lib = makeLib(this.engine, this.G); bindLib(this.engine, this.lib);
-    this.frame = new Frame(this); this.frame.custom = this.passes;
+    this.frame = new Frame(this); this.frame.custom = this.passes; this.frame.wantSSS = !!this.sawSkin;
     this.sky = new SkyDome(this.G, this.engine.q.level);
     this.lighting.bump();
   }
@@ -211,7 +216,10 @@ export class GpuEngine {
     const e = this.engine.env; e.sunDir.fromArray(s.sunDir).normalize(); e.sunColor.fromArray(s.sunColor); e.sunIntensity = s.sunIntensity; e.sky = [...s.sky]; e.ground = [...s.ground]; e.sh = Float32Array.from(s.sh);
     e.fogColor.fromArray(s.fogColor); e.fogDensity = s.fogDensity; this.envShadow = { sky: [...e.sky], ground: [...e.ground] };
   }
-  setLook(desc, seconds = 0, partial = false) { const l = this.state.setLook(desc, seconds, partial); this.engine.emit('look', l); return l; }
+  setLook(desc, seconds = 0, partial = false) {
+    if (desc && typeof desc === 'object' && desc.ssgi !== undefined) this.giSet = true; else if (!partial || desc?.preset) this.giSet = false;
+    const l = this.state.setLook(desc, seconds, partial); this.engine.emit('look', l); return l;
+  }
   updateLook(p, s) { return this.setLook(p, s, true); }
 
   // ---------- lights ----------
@@ -439,6 +447,27 @@ export class GpuEngine {
     if (d.sun.bounds) return toBox(d.sun.bounds);
     return d.indoor && b && Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2 < TUNE.interiorFixedMaxM ? b : null;
   }
+  // The character nearest the camera, which gets dense shadows.
+  closeUp(cam) {
+    if (!this.F.inset || !cam.isPerspectiveCamera) return null;
+    const c = this._close ||= { center: new THREE.Vector3(), radius: 0.5, tight: false }, tan = Math.tan(cam.fov * Math.PI / 360) / (cam.zoom || 1);
+    let best = null, bd = TUNE.insetMaxM;
+    const consider = (t, lift = 0) => {
+      if (!worldOf(t, _v)) return; _v.y += lift;
+      const dist = _v.distanceTo(this.eye); if (dist >= bd || dist < 0.05) return;
+      if (_up.subVectors(_v, this.eye).dot(this.fwd) < dist * 0.5) return;
+      bd = dist; best = c.center.copy(_v);
+    };
+    if (this.subjects.length) consider(this.subjects[0]);
+    else if (this.focus?.target) consider(this.focus.target);
+    if (!best) for (const o of this.chars || []) {
+      if (o.isBone) consider(o, 0.06); else if (o.geometry) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); _c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); consider(_c); }
+    }
+    if (!best) return null;
+    const half = bd * tan;   // half the visible height at that distance
+    c.radius = Math.ceil(clamp(half * 1.5, 0.3, 2.5) * 10) / 10; c.tight = half < TUNE.insetTightM;
+    return c;
+  }
   syncShadowU() { const sh = this.G.shadows, s = this.env.sun; this.G.u.sunShadow.value.set(sh.sunViews || 0, s.strength ?? 1, s.softness ?? 1, sh.range); this.G.u.splits.value.fromArray(sh.splits); }
 
   drawReflection(cam) {
@@ -509,23 +538,34 @@ export class GpuEngine {
     want('objects', G.freeObj.length < TUNE.maxObjectSamples);
     want('planar', this.F.planar && this.reflectors.length); want('mask', this.sunMask?.texture);
     if (bump) this.lighting.bump();
-    if (!this.F.ssgi && this.state.look.ssgi > 0 && this.over.ssgi === undefined) { this.over.ssgi = 1; this.applyFeatures(); return this.prepareFrame(force); }
+    if (!this.F.ssgi && this.state.look.ssgi > 0 && this.over.ssgi === undefined) { this.over.ssgi = true; this.applyFeatures(); return this.prepareFrame(force); }
     this.sync();
     if (this.envDirty) { const D = this.derived, t = this.skyTex || D.texture; if (t) G.envAtlas.fill(0, t, { rotation: D.rotation, gain: D.gain, tint: D.tint, flip: this.skyTex ? true : topDown(t) }); this.envDirty = false; }
     if ((this.autoPending || force) && !this.hdriJob) { this.autoPending = false; this.ensureAutoProbe(); }
     this.captureProbes(this.engine.fixedStep || force || this.needCut ? 99 : 1);
     const list = this.lights.select(eye, this.frustum, this.F.lights).slice().sort((a, b) => b.score - a.score);
-    G.shadows.assignLocals(list); G.writeLights(list);
-    G.shadows.fitSun(cam, G.u.sunDir.value, { ...d.sun, intensity: e.sunIntensity }, this.sunBounds());
+    const near = this.closeUp(cam);
+    G.shadows.assignLocals(list, near); G.writeLights(list);
+    G.shadows.fitSun(cam, G.u.sunDir.value, { ...d.sun, intensity: e.sunIntensity }, this.sunBounds(), near);
     this.syncShadowU(); this.writeProbes(); this.writeVolumes(); G.buf.flush();
   }
 
   scan() {
-    let tr = false, copy = !!this.wantCopy, only = false;
+    let tr = false, copy = !!this.wantCopy, only = false; const chars = this.chars = [];
     this.engine.scene.traverseVisible(o => {
-      if (!o.material) return; if (o.userData?.kit?.shadowOnly || (!o.castShadow && o.parent?.userData?.kit?.shadowOnly)) only = true;
+      if (!o.material) return;
+      if (this.F.inset && chars.length < 16) {
+        const m0 = Array.isArray(o.material) ? o.material[0] : o.material;
+        if (o.isSkinnedMesh || m0?._kit?.char || o.userData?.kit?.character) {
+          let head = null;
+          if (o.isSkinnedMesh && o.skeleton) { head = heads.get(o.skeleton); if (head === undefined) heads.set(o.skeleton, head = o.skeleton.bones.find(b => b.name === 'head') || null); }
+          if (head) { if (!chars.includes(head)) chars.push(head); } else if (!o.isSkinnedMesh || !chars.length) chars.push(o);
+        }
+      }
+      if (o.userData?.kit?.shadowOnly || (!o.castShadow && o.parent?.userData?.kit?.shadowOnly)) only = true;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (m.transparent || m.transmission > 0) { tr = true; if (m._kit?.hooks.scene) copy = true; }
+        else if (!this.frame.wantSSS && m._kit?.hooks.model === 'skin') { this.sawSkin = this.frame.wantSSS = true; if (this.G.screenSSS) this.frame.rebuild(); }
         if (!m._kit && !m.isNodeMaterial && (m.isShaderMaterial || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) && !this.foreign.has(m)) { this.foreign.add(m); this.report('glsl:' + (m.name || m.userData?.family || m.type), 'glsl'); }
       }
     });
@@ -569,7 +609,9 @@ export class GpuEngine {
     // post uniforms
     const L = this.look, P = this.chans, fu = fr.u, d = this.env, V = d.volumetric, e = this.engine.env, mo = P.motion ?? 1;
     fr.setGrade(this.debug ? {} : L.grade);
-    fu.fx.value.set(L.ao, L.contact, L.ssr, this.F.ssgi && (L.ssgi || this.F.ssgi) || 0);
+    fu.fx.value.set(L.ao, L.contact, L.ssr, !this.F.ssgi ? 0 : this.giSet && this.over.ssgi === undefined ? L.ssgi : L.ssgi || 1);
+    // Where a volume already holds the bounce, gathered light mostly replaces it.
+    fu.giK.value.set(TUNE.giGain * (L.bounce ?? 1), this.volume ? 0.8 : 0.35, 0, 0);
     fu.vol.value.set(V.density, V.anisotropy, e.sunIntensity > 0 ? V.sun * TUNE.volSunGain : 0, V.lights * TUNE.volLightGain);
     fu.vol2.value.set(V.ambient, V.noise, Math.min(V.distance, d.indoor ? 200 : Math.max(TUNE.volMaxDistanceM, V.distance)), V.falloff);
     fu.vol3.value.set(V.height, d.indoor ? 0 : 1, 0, 0); fu.volColor.value.fromArray(V.color);
@@ -725,7 +767,7 @@ export class GpuEngine {
     G.maskNode.value = m.texture; if (m.matrix?.isMatrix4) G.u.mask.value.copy(m.matrix); else if (m.matrix) G.u.mask.value.fromArray(m.matrix); G.u.maskK.value = m.strength ?? 1;
   }
   setDebug(v) {
-    const i = Math.max(0, DEBUG_VIEWS.indexOf(v || '')); this.debug = i ? v : null; this.G.u.debug.value = i === 10 ? 0 : i;
+    const i = Math.max(0, DEBUG_VIEWS.indexOf(v || '')); this.debug = i ? v : null; this.G.u.debug.value = i >= 10 ? 0 : i;
     if (!!i !== this.G.debugOn) { this.G.debugOn = !!i; this.lighting.bump(); }
     this.frame.rebuild(); this.needCut = true;
   }
@@ -802,7 +844,7 @@ export class GpuEngine {
       setScale(s) { E.scale = s; E.resize(E.cssW, E.cssH, E.dpr); },
       setFeatures(f) { Object.assign(E.over, f); E.applyFeatures(); },
       families: () => ({ ...familyStatus(), used: [...E.fellBack.keys()], fellBack: [...E.fellBack.values()].map(r => ({ ...r })) }),
-      crowd: d => createCrowd(E.engine, d),
+      crowd: d => createCrowd(E.engine, d), strands: d => createStrands(E.engine, d),
       fallback: reason => E.fail?.('requested', reason || 'fallback requested'),
     });
     Object.defineProperties(I, {

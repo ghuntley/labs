@@ -11,7 +11,7 @@ Measured with `node tools/webgpu/probe.mjs` (and `--gl` for `forceWebGL`) at 480
 | `SunLight` cascades | 33 | 17 | Technique kept in one shared shadow atlas with local lights. Interiors get one fixed, double-resolution view. |
 | `LightProbeGrid` | 55 | 19 | Replaced by the kit irradiance volume, which `light` bakes into. |
 | VXGI | 705 | fails | Dropped: 20x the frame and no WebGL path. |
-| SSGI | 165 | 51 | Stock node dropped. A cheap gather is opt-in through `look.ssgi`. |
+| SSGI | 165 | 51 | Stock node dropped. Our own visibility-bitmask gather with temporal accumulation runs from `high` (`screenlight.js`). |
 | Denoise | 279 | | Dropped with SSGI. |
 | GTAO | 106 | 33 | Kept as our own half-resolution pass, applied to indirect light only. |
 | Screen-space shadows | 54 | 17 | Kept, in the same pass as GTAO. |
@@ -33,6 +33,9 @@ A depth prepass was tried and removed; it gained nothing measurable.
 
 ## Where `gpu` goes beyond `gl`
 - More lights per frame and per cluster (128 and 48 on `high`, against 64 and 12).
+- Screen-space skin diffusion, measured transmission, refracting eyes, Marschner hair and strand rendering (`character.js`, `strands.js`).
+- A dense close-up shadow for the nearest character.
+- Near-field bounce light in screen space from `high`.
 - SSR from `medium`, per-object motion vectors, temporal upscaling.
 - Fixed interior shadows at twice the cascade resolution.
 - Interior GI (`gi.js`) ignores sparse clutter that sealed windows, refills probes outside the shell and smooths between probes that see each other. Default indoor fog takes the room's light colour.

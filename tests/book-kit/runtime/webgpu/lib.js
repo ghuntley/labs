@@ -1,6 +1,7 @@
 // The kit* TSL library bound to one engine. Mirrors the GLSL library of the gl backend (render/gl/glsl.js)
 // term for term, so a descriptor or a ported family looks the same on both.
 import { Fn, If, Loop, Break, float, int, vec2, vec3, vec4, mat4, mix, max, min, dot, exp, smoothstep, select, screenUV, screenCoordinate, cameraPosition, cameraViewMatrix, vogelDiskSample, uv } from '../tsl.js';
+import * as CH from './character.js';
 import * as K from './tsl-kit.js';
 import { TUNE } from './tuning.js';
 import { LIGHT_STRIDE, PROBE_STRIDE, OBJ_STRIDE, V_BASE, P_BASE, O_BASE } from './scene-gpu.js';
@@ -25,9 +26,10 @@ function shared(G) {
     return s.mul(1 / n);
   }, { c: 'vec3', rect: 'vec4', radius: 'float', phi: 'float', return: 'float' });
   const pcfSun = pcf(taps), pcfLocal = pcf(taps > 8 ? 8 : Math.min(taps, 4)), pcf1 = pcf(1);
+  const pcfNear = pcf(Math.max(12, taps));
 
   // x = visibility, y = coverage (0 beyond the cascades), z = cascade index
-  const sunShadow = (filter, soft) => Fn(([P, N, phi]) => {
+  const sunShadow = (filter, soft, near = false) => Fn(([P, N, phi]) => {
     const res = vec3(1, 0, -1).toVar();
     if (!shadowsOn || !G.shadows.cascades) return res;
     const count = int(u.sunShadow.x), slope = dot(N, u.sunDir).saturate().oneMinus().add(0.6).mul(TUNE.shadowNormalTexels).toConst();
@@ -36,7 +38,12 @@ function shared(G) {
       const q = viewMat(o).mul(vec4(P.add(N.mul(prm.x.mul(slope))), 1)).xyz.toConst();
       const size = rect.zw.sub(rect.xy), rel = q.xy.sub(rect.xy).div(size).toConst(), edge = min(min(rel.x, rel.y), min(rel.x.oneMinus(), rel.y.oneMinus())).toConst();
       If(edge.greaterThan(0.01).and(q.z.lessThan(1)).and(q.z.greaterThan(0)), () => {
-        const v = filter(vec3(q.xy, q.z.sub(prm.y)), rect, soft ? u.sunShadow.z.mul(TUNE.shadowPenumbraM).div(prm.x).clamp(1.25, 6) : float(1), phi);
+        let v;
+        if (near) {
+          // close-up views filter over a few millimetres
+          const inset = C(at(o.add(6)).z), r = select(inset.greaterThan(0.5), u.sunShadow.z.mul(TUNE.insetPenumbraM).div(prm.x).clamp(1.5, 16), u.sunShadow.z.mul(TUNE.shadowPenumbraM).div(prm.x).clamp(1.25, 6));
+          v = filter(vec3(q.xy, q.z.sub(prm.y)), rect, r, phi);
+        } else v = filter(vec3(q.xy, q.z.sub(prm.y)), rect, soft ? u.sunShadow.z.mul(TUNE.shadowPenumbraM).div(prm.x).clamp(1.25, 6) : float(1), phi);
         const last = ci.equal(count.sub(1));
         res.assign(vec3(v, last.select(smoothstep(0.01, 0.1, edge), float(1)), float(ci)));
         Break();
@@ -45,7 +52,7 @@ function shared(G) {
     return vec3(mix(float(1), res.x, u.sunShadow.y), res.y, res.z);
   }, { P: 'vec3', N: 'vec3', phi: 'float', return: 'vec3' });
 
-  const localShadow = filter => Fn(([view, P, N, lpos, isCube, phi]) => {
+  const localShadow = (filter, near = false) => Fn(([view, P, N, lpos, isCube, phi]) => {
     if (!shadowsOn || !G.shadows.localMax) return float(1);
     const d = P.sub(lpos).toConst(), idx = int(view).toVar();
     If(isCube.greaterThan(0.5), () => {
@@ -59,9 +66,60 @@ function shared(G) {
     const q4 = viewMat(o).mul(vec4(P.add(N.mul(texel.mul(2.0))).sub(d.mul(prm.x)), 1)).toConst();
     const q = q4.xyz.div(max(q4.w, 1e-5)).toConst(), res = float(1).toVar();
     const inside = q4.w.greaterThan(0).and(q.z.lessThan(1)).and(q.x.greaterThan(rect.x)).and(q.y.greaterThan(rect.y)).and(q.x.lessThan(rect.z)).and(q.y.lessThan(rect.w));
-    If(inside, () => { res.assign(filter(q, rect, prm.z, phi)); });
+    if (near) If(inside, () => {
+      const dp = C(at(o.add(6)));
+      // penumbra of a source of radius dp.w for blockers about 5 cm away
+      const r = select(dp.z.greaterThan(0.5), dp.w.clamp(0.01, 0.4).mul(0.05).div(max(dist, 0.2)).div(texel).clamp(1.5, 14), prm.z);
+      res.assign(filter(q, rect, r, phi));
+    });
+    else If(inside, () => { res.assign(filter(q, rect, prm.z, phi)); });
     return res;
   }, { view: 'float', P: 'vec3', N: 'vec3', lpos: 'vec3', isCube: 'float', phi: 'float', return: 'float' });
+
+  // Metres of matter between P and the light, estimated by probing the shadow map at growing distances
+  // toward the light. -1 where no shadow view covers P.
+  const PROBES = [0.002, 0.005, 0.009, 0.015, 0.025, 0.045];
+  const probe = (xy, rect, radius, phi, zAt) => {
+    const t = u.shadowTexel, lo = rect.xy.add(t), hi = rect.zw.sub(t), s = float(0).toVar();
+    // each probe stands for the span between the midpoints around it
+    PROBES.forEach((d, i) => {
+      const a = i ? (PROBES[i - 1] + d) / 2 : 0, b = i < PROBES.length - 1 ? (PROBES[i + 1] + d) / 2 : d * 2;
+      const p = xy.add(vogelDiskSample(int(i), int(PROBES.length), phi).mul(radius).mul(t)).clamp(lo, hi);
+      s.addAssign(float(cmp(p, zAt(d))).oneMinus().mul(b - a));
+    });
+    return s;
+  };
+  const sunThick = Fn(([P, radius, phi]) => {
+    const res = float(-1).toVar();
+    if (!shadowsOn || !G.shadows.cascades) return res;
+    Loop({ start: int(0), end: int(u.sunShadow.x), name: 'ti' }, ({ ti }) => {
+      const o = C(ti.mul(VIEW_STRIDE).add(V_BASE)), prm = C(at(o.add(5))), rect = C(at(o.add(4))), dp = C(at(o.add(6)));
+      const q = C(viewMat(o).mul(vec4(P, 1)).xyz), size = rect.zw.sub(rect.xy), rel = C(q.xy.sub(rect.xy).div(size)), edge = min(min(rel.x, rel.y), min(rel.x.oneMinus(), rel.y.oneMinus()));
+      If(edge.greaterThan(0.01).and(q.z.lessThan(1)).and(q.z.greaterThan(0)), () => {
+        const perM = C(dp.y.sub(dp.x).reciprocal());
+        res.assign(probe(q.xy, rect, C(max(radius.div(prm.x), 1)), phi, d => q.z.sub(perM.mul(d)))); Break();
+      });
+    });
+    return res;
+  }, { P: 'vec3', radius: 'float', phi: 'float', return: 'float' });
+  const localThick = Fn(([view, P, lpos, isCube, radius, phi]) => {
+    const res = float(-1).toVar();
+    if (!shadowsOn || !G.shadows.localMax) return res;
+    const d = C(P.sub(lpos)), idx = int(view).toVar();
+    If(isCube.greaterThan(0.5), () => {
+      const a = C(d.abs());
+      If(a.x.greaterThanEqual(a.y).and(a.x.greaterThanEqual(a.z)), () => { idx.addAssign(d.x.greaterThan(0).select(int(0), int(1))); })
+        .ElseIf(a.y.greaterThanEqual(a.z), () => { idx.addAssign(d.y.greaterThan(0).select(int(2), int(3))); })
+        .Else(() => { idx.addAssign(d.z.greaterThan(0).select(int(4), int(5))); });
+    });
+    const o = C(idx.mul(VIEW_STRIDE).add(V_BASE)), prm = C(at(o.add(5))), rect = C(at(o.add(4))), dp = C(at(o.add(6)));
+    const q4 = C(viewMat(o).mul(vec4(P, 1))), q = C(q4.xyz.div(max(q4.w, 1e-5)));
+    If(q4.w.greaterThan(0).and(q.z.lessThan(1)).and(q.x.greaterThan(rect.x)).and(q.y.greaterThan(rect.y)).and(q.x.lessThan(rect.z)).and(q.y.lessThan(rect.w)), () => {
+      const A = C(dp.y.div(dp.y.sub(dp.x))), Bz = C(A.mul(dp.x)), here = C(q4.w);
+      res.assign(probe(q.xy, rect, C(max(radius.div(prm.x.mul(here)), 1)), phi, k => A.sub(Bz.div(max(here.sub(k), dp.x)))));
+    });
+    return res;
+  }, { view: 'float', P: 'vec3', lpos: 'vec3', isCube: 'float', radius: 'float', phi: 'float', return: 'float' });
 
   // Irradiance volume.
   const volCoord = P => {
@@ -158,7 +216,8 @@ function shared(G) {
     return vec4(b.rgb.mul(k), g.z);
   }, { i: 'int', P: 'vec3', return: 'vec4' });
 
-  return { gatherSH, sunShadow: sunShadow(pcfSun, true), sunShadow1: sunShadow(pcf1, false), localShadow: localShadow(pcfLocal), localShadow1: localShadow(pcf1), irradiance, visibility, env, reflection, fog, lightIrr, noise, skySH, shadowsOn };
+  const nearOn = !!G.shadows.insetPx, sunS = sunShadow(pcfSun, true), locS = localShadow(pcfLocal);
+  return { gatherSH, sunThick, localThick, sunShadow: sunS, sunShadowNear: nearOn ? sunShadow(pcfNear, true, true) : sunS, localShadowNear: nearOn ? localShadow(pcfNear, true) : locS, sunShadow1: sunShadow(pcf1, false), localShadow: locS, localShadow1: localShadow(pcf1), irradiance, visibility, env, reflection, fog, lightIrr, noise, skySH, shadowsOn };
 }
 
 export function makeSurface(P, N, albedo, rough, metal, V) {
@@ -167,6 +226,8 @@ export function makeSurface(P, N, albedo, rough, metal, V) {
     emissive: vec3(0), sunVis: float(1), thickness: float(1), bakeE: vec3(0), bakeD: vec3(0), baked: float(0), custom0: vec4(0), custom1: vec4(0), uv: uv(), vary: {},
     // extras understood by the built-in BRDF
     clearcoat: null, clearcoatRough: null, sheen: null, sheenRough: null, translucency: null, wrap: null, sssColor: null, f0: null, anisotropy: null, tangent: null,
+    // character models, see character.js
+    scatter: null, transmit: null, curvature: null, lobe: null, fuzz: null, hair: null, strand: null, shift: null, occlusion: null, eye: null,
   };
 }
 const SURF_T = { P: 3, N: 3, Ng: 3, V: 3, albedo: 3, rough: 1, metal: 1, ao: 1, alpha: 1, specular: 1, emissive: 3, sunVis: 1, thickness: 1, bakeE: 3, bakeD: 3, baked: 1, custom0: 4, custom1: 4 };
@@ -177,8 +238,8 @@ export function freeze(s, touched) {
     const t = SURF_T[k], v = s[k];
     s[k] = (t === 1 ? f1(v) : t === 3 ? f3(v) : Array.isArray(v) ? vec4(...v) : vec4(v)).toConst();
   }
-  for (const k of ['clearcoat', 'clearcoatRough', 'sheenRough', 'translucency', 'wrap', 'anisotropy']) if (s[k] != null) s[k] = f1(s[k]).toConst();
-  for (const k of ['sheen', 'sssColor', 'f0', 'transColor', 'tangent']) if (s[k] != null) s[k] = f3(s[k]).toConst();
+  for (const k of ['clearcoat', 'clearcoatRough', 'sheenRough', 'translucency', 'wrap', 'anisotropy', 'scatter', 'transmit', 'curvature', 'lobe', 'fuzz', 'shift', 'occlusion']) if (s[k] != null) s[k] = f1(s[k]).toConst();
+  for (const k of ['sheen', 'sssColor', 'f0', 'transColor', 'tangent', 'strand']) if (s[k] != null) s[k] = f3(s[k]).toConst();
   return s;
 }
 
@@ -224,7 +285,7 @@ export function makeLib(engine, G) {
     const sunVis = (P, N, s) => {
       if (!receive) return float(1);
       if (!cascades) return C(farVis(P, s));
-      const r = C(S.sunShadow(P, N, phi())), v = r.x.toVar();
+      const r = C((ctx.char && s ? S.sunShadowNear : S.sunShadow)(P, N, phi())), v = r.x.toVar();
       If(r.y.lessThan(1), () => { v.assign(mix(farVis(P, s), r.x, r.y)); });
       return v;
     };
@@ -235,15 +296,17 @@ export function makeLib(engine, G) {
     };
     k.kitSun = (P, N, s) => {
       const un = maskOn ? C(u.sunColor.mul(mask(P))) : u.sunColor;
-      let sh = sunVis(P, N, s);
+      let sh;
+      if (ctx.model === 'hair' && ctx.thick && cascades && receive) { const r = C(S.sunShadow1(P, N, phi())); sh = mix(farVis(P, s), r.x, r.y); } else sh = sunVis(P, N, s);
       if (s) sh = sh.mul(s.sunVis);
       sh = C(sh);
-      return { L: u.sunDir, color: C(un.mul(sh)), unshadowed: un, shadow: sh, dist: float(1e4), radius: float(0), diffuse: float(1), specular: float(1), type: int(K.KIT_SUN), valid: kitLuma(u.sunColor).greaterThan(0), isSun: true };
+      const depth = (Q, r = 0.004) => cascades && receive ? S.sunThick(Q, float(r), phi()) : float(-1);
+      return { L: u.sunDir, color: C(un.mul(sh)), unshadowed: un, shadow: sh, dist: float(1e4), radius: float(0), diffuse: float(1), specular: float(1), type: int(K.KIT_SUN), valid: kitLuma(u.sunColor).greaterThan(0), isSun: true, depth };
     };
 
     const keyCount = () => objOn ? int(obj(2).w) : int(0);
     k.kitLightCount = P => { const n = G.clusterCount(G.clusterOf(P)); return objOn ? n.add(keyCount()) : n; };
-    const backLit = s => ctx.back || (s && (s.wrap || s.translucency));
+    const backLit = s => ctx.back || ctx.thick || ctx.model || (s && (s.wrap || s.translucency));
 
     // Evaluates local light `li` at P.
     const local = (li, P, N, s) => {
@@ -266,11 +329,20 @@ export function makeLib(engine, G) {
       if (s && !backLit(s)) If(dot(s.N, L).lessThanEqual(-0.05).and(dot(Ng, L).lessThanEqual(0)), () => { dw.assign(0); sw.assign(0); });
       const valid = att.greaterThan(0).and(dw.add(sw).greaterThan(0));
       const extra = C(at(o.add(6)));
-      if (receive && S.shadowsOn && G.shadows.localMax) If(f.w.greaterThanEqual(0).and(valid), () => { sh.assign(S.localShadow(f.w, P, Ng, lp, extra.x, phi())); });
+      if (receive && S.shadowsOn && G.shadows.localMax) If(f.w.greaterThanEqual(0).and(valid), () => { sh.assign((ctx.model === 'hair' && ctx.thick ? S.localShadow1 : ctx.char && s ? S.localShadowNear : S.localShadow)(f.w, P, Ng, lp, extra.x, phi())); });
       let col = un.mul(sh);
       if (s && ctx.char) col = select(u.look.z.greaterThan(0).and(extra.y.lessThan(0.5)), limit(col, u.look.z), col);
       const type = shapes ? b.w.greaterThan(4.5).select(int(K.KIT_AREA), int(b.w)) : int(b.w);
-      return { L, color: C(col), unshadowed: un, shadow: sh, dist: d, radius: f.z, diffuse: dw, specular: sw, type, valid: C(valid.and(sh.greaterThan(0.001))), isSun: false };
+      const l = { L, color: C(col), unshadowed: un, shadow: sh, dist: d, radius: f.z, diffuse: dw, specular: sw, type, valid: C(valid.and(sh.greaterThan(0.001))), isSun: false };
+      if (ctx.thick) {
+        // Transmission and hair need lights that the shadow map hides.
+        l.open = C(valid);
+        l.depth = (Q, r = 0.004) => {
+          if (!(receive && S.shadowsOn && G.shadows.localMax)) return float(-1);
+          const t = float(-1).toVar(); If(f.w.greaterThanEqual(0), () => { t.assign(S.localThick(f.w, Q, lp, extra.x, float(r), phi())); }); return t;
+        };
+      }
+      return l;
     };
     const key = j => {
       const o = C(G.objIndex.mul(OBJ_STRIDE).add(O_BASE + 6).add(j.mul(2))), a = C(at(o)), b = C(at(o.add(1)));
@@ -291,11 +363,12 @@ export function makeLib(engine, G) {
       const cl = C(G.clusterOf(P)), n = C(G.clusterCount(cl));
       Loop({ start: int(0), end: n, name: 'kl' }, ({ kl }) => {
         const li = C(G.clusterLight(cl, kl));
-        if (shapes) { const l = local(li, P, N, s); If(l.valid, () => { cb(l); }); return; }
+        const use = l => If(l.open || l.valid, () => { cb(l); });
+        if (shapes) { use(local(li, P, N, s)); return; }
         const a = C(at(li.mul(LIGHT_STRIDE))), dv = C(a.xyz.sub(P)), d2 = C(dot(dv, dv));
         let ok = d2.lessThan(a.w.mul(a.w));
         if (s && !backLit(s)) ok = ok.and(dot(dv, s.N).greaterThan(d2.sqrt().mul(-0.05)).or(dot(dv, s.Ng).greaterThan(0)));
-        If(ok, () => { const l = local(li, P, N, s); If(l.valid, () => { cb(l); }); });
+        If(ok, () => { use(local(li, P, N, s)); });
       });
     };
     k.kitEachLight = (P, N, cb) => k._each(C(f3(P)), C(f3(N)), null, cb);
@@ -348,7 +421,11 @@ export function makeLib(engine, G) {
       s._a = C(max(s.rough.mul(s.rough), 0.002));
       return s;
     };
-    k._prep = prep;
+    k._prep = prep; k._field = field; k._screenSSS = !!G.screenSSS;
+    k.kitThickness = (l, P, r) => l.depth ? l.depth(C(f3(P)), r) : float(-1);
+    k.kitSkinBRDF = (s, l, acc) => { CH.MODELS.skin.begin(s, k); CH.MODELS.skin.direct(s, l, acc, k); };
+    k.kitHairBRDF = (s, l, acc) => { CH.MODELS.hair.begin(s, k); CH.MODELS.hair.direct(s, l, acc, k); };
+    k.kitHairAmbient = (s, i, acc) => { CH.MODELS.hair.begin(s, k); CH.MODELS.hair.indirect(s, i, acc, k); };
     k.kitSurface = (P, N, albedo, rough = 0.5, metal = 0) => makeSurface(C(f3(P)), C(f3(N)), f3(albedo), rough, metal);
 
     k.kitBRDF = (s, l, acc, acc2) => {
@@ -464,24 +541,27 @@ export function makeLib(engine, G) {
     k._shade = (s, hooks = {}) => {
       prep(s); const f = field(s);
       const dd = vec3(0).toVar(), ds = vec3(0).toVar(), id = vec3(0).toVar(), is = vec3(0).toVar(), acc = { diffuse: dd, specular: ds };
-      const direct = hooks.direct ? l => hooks.direct(s, l, acc, k) : l => k.kitBRDF(s, l, acc);
+      const model = ctx.model ? CH.MODELS[ctx.model] : null;
+      if (model) model.begin(s, k);
+      const direct = hooks.direct ? l => hooks.direct(s, l, acc, k) : model ? l => model.direct(s, l, acc, k) : l => k.kitBRDF(s, l, acc);
       const sunLum = float(0).toVar(), ndl = dot(s.N, u.sunDir);
-      const facing = ctx.back || s.translucency ? null : ndl.greaterThan(s.wrap ? f1(s.wrap).negate().sub(0.05) : -0.05);
+      const facing = ctx.back || ctx.thick || s.translucency ? null : ndl.greaterThan(s.wrap ? f1(s.wrap).negate().sub(0.05) : -0.05);
       const on = kitLuma(u.sunColor).greaterThan(0);
       If(facing ? on.and(facing) : on, () => {
         const l = k.kitSun(s.P, select(dot(s.Ng, u.sunDir).lessThan(0), u.sunDir, s.Ng), s);
-        If(l.shadow.greaterThan(0.001), () => { direct(l); });
+        if (ctx.thick) direct(l); else If(l.shadow.greaterThan(0.001), () => { direct(l); });
         sunLum.assign(kitLuma(dd.add(ds)));
       });
       If(kitLuma(u.sun2Color).greaterThan(0), () => { direct({ L: u.sun2Dir, color: u.sun2Color, unshadowed: u.sun2Color, shadow: float(1), dist: float(1e4), radius: float(0), diffuse: float(1), specular: float(1), type: int(K.KIT_SUN), valid: u.sun2Color.x.greaterThanEqual(0), isSun: true }); });
       if (F.lights > 0) k._each(s.P, s.Ng, s, direct);
       const ind = k.kitGatherIndirect(s), iacc = { diffuse: id, specular: is };
-      if (hooks.indirect) hooks.indirect(s, ind, iacc, k); else k.kitAmbient(s, ind, iacc);
+      if (hooks.indirect) hooks.indirect(s, ind, iacc, k); else if (model?.indirect) model.indirect(s, ind, iacc, k); else k.kitAmbient(s, ind, iacc);
       if (ctx.char) {
         const el = C(kitLuma(ind.E)), lvl = el.clamp(u.look.w, u.look.w.mul(6)), kd = C(dot(s.N, u.charKey).mul(0.6).add(0.4).saturate());
         id.addAssign(s._diff.mul(lvl.mul(u.look.y).mul(kd).mul(kd).mul(INV_PI)).mul(mix(vec3(1), ind.E.div(max(el, 1e-4)), 0.5)));
         const rn = C(nrm(mix(s.Ng, s.N, 0.4))), fr = dot(rn, s.V).saturate().oneMinus().pow(4);
         let rc = f.E(nrm(rn.sub(s.V))).mul(ctx.rim != null ? f1(ctx.rim) : u.look.x);
+        if (model?.rim != null) rc = rc.mul(model.rim);
         if (objOn) rc = select(hasObj().and(obj(4).w.greaterThan(0.5)), obj(4).rgb, rc);
         const up = rn.y.mul(0.5).add(0.7).saturate();
         is.addAssign(min(rc, vec3(u.look.w.mul(8).add(0.5))).mul(fr.mul(up).mul(INV_PI * 2).mul(ind.ao)).mul(s.albedo.mul(0.65).add(0.35)));

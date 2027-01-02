@@ -198,9 +198,9 @@ Everything in section 2 of `render/README.md`, including `sceneBuffers`, `lights
 - `capture(type, opts)` always returns a Promise. `capture('raw')` resolves to `{ width, height, data }`.
 - `buffers()` → `{ color, depth, rawDepth, width, height, near, far, reversed: false, linear: true }`. Prefer `kitSceneDepth` and `kitSceneColor`.
 - `addPass({ stage, order, uniforms, tsl, glsl })`. `tsl({ color, uv, texel, sample, depth, k, u })` returns a `vec3`. `uv` has its origin at the top left; `sample(uv)` and `depth(uv)` (metres) take the same convention. `uniforms` takes plain values or `{ value }`; write `handle.uniforms.x.value` or call `handle.set('x', v)`. Passes run on every tier, `min` included. Read comfort from `k.engine.comfort`.
-- `features` adds `taau` (temporal upscaling, `true` or a scale). `?on=taau`, `?off=ssr`. `features: { dof: true }` enables depth of field on `low`.
+- `features` adds `taau` (temporal upscaling, `true` or a scale), `sss`, `inset` and `strands` (section 8). `?on=taau`, `?off=ssr`. `features: { dof: true }` enables depth of field on `low`.
 - `setHostBuffers` and `postProcess` do nothing: there is no embedded `gpu` mode.
-- `gpu` only: `lib`, `crowd`, `fallback(reason)`, `gpuInfo`, `families()` → `{ owned, standIns, used, fellBack }`. `stats().fallbackFamilies` lists the names that fell back.
+- `gpu` only: `lib`, `crowd`, `strands`, `fallback(reason)`, `gpuInfo`, `families()` → `{ owned, standIns, used, fellBack }`. `stats().fallbackFamilies` lists the names that fell back.
 - `gi: { solver: 'core' }` uses the unmodified solver of `core/irradiance.js` indoors.
 
 Budgets per frame (`min low medium high ultra`): lights 8 / 24 / 96 / 128 / 256, per cluster 8 / 16 / 32 / 48 / 64, shadowed lights 0 / 1 / 2 / 4 / 6. Registering more lights than that is fine; the most important in view are drawn.
@@ -259,7 +259,7 @@ Hooks are JS functions that build TSL inside an `Fn`, so `If`, `Loop`, `toVar` a
 
 **Varyings.** `v.out.h = v.position.y` in `vertex` or `world`; read `s.vary.h` in `surface`.
 
-Other options: `key`, `uniforms`, `params: { alias: 'uniformName' }`, `defines` (read as `k.defines`), `character`, `backLight`, `reflections`, `scene`, `fog`, `bake`, `castShadow`, `dither`, `reactive` 0..1 (TAA trusts history less), `mayBake` (the family fills `s.bakeE` itself).
+Other options: `key`, `uniforms`, `params: { alias: 'uniformName' }`, `defines` (read as `k.defines`), `character`, `backLight`, `reflections`, `scene`, `fog`, `bake`, `castShadow`, `dither`, `reactive` 0..1 (TAA trusts history less), `mayBake` (the family fills `s.bakeE` itself), `model`, `thickness`, `prepare(geometry)` (section 8).
 
 Extra `KitSurface` fields the built-in BRDF understands: `clearcoat`, `clearcoatRough`, `sheen` (rgb), `sheenRough`, `translucency`, `transColor`, `wrap`, `sssColor`, `f0`, `anisotropy` + `tangent`.
 
@@ -340,7 +340,63 @@ Stand-ins for families other modules own, used until those modules register thei
 
 `webgpu` adds no families of its own. `glow`, `energy`, `forcefield`, `sky` and `effects.js` from v1 were withdrawn because they had no `gl` version. Use `fx` for glows and energy, `shield` for force fields and `setEnvironment({ sky })` for gradient skies. `kitCurveWorld` remains a helper for a `world` hook.
 
-## 8. Testing on a VM
+## 8. Characters: skin, eyes, hair
+
+`gpu` spends its extra budget on close-ups. Families opt in with one hook option and keep using `lit()`:
+
+```js
+lit(engine, params, { key: 'skin', model: 'skin', surface(s, k) { s.scatter = mask.r; s.transmit = mask.g; } });
+```
+
+| `model` | What it does | Extra `KitSurface` fields |
+| --- | --- | --- |
+| `'skin'` | Burley diffusion of diffuse light in screen space (albedo detail stays sharp), two specular lobes, red-fringed penumbrae, light through thin parts measured from the shadow map, vellus sheen | `scatter` 0..2, `transmit` 0..1, `sssColor`, `curvature` 1/m, `lobe` 0..1, `fuzz` 0..1 |
+| `'eye'` | Cornea reflection with catchlights, scattering sclera, iris lit through the cornea | `eye` from `kitEye()`, `occlusion` 0..1 |
+| `'hair'` | Marschner R, TT and TRT lobes, multiple scattering, self shadowing through the hair volume | `strand` world direction root→tip, `shift`, `occlusion` |
+
+These models imply `character: true` and cast shadows from both sides. A `direct` or `indirect` hook still replaces them; inside one, call `k.kitSkinBRDF(s, l, acc)`, `k.kitHairBRDF(s, l, acc)` or `k.kitHairAmbient(s, i, acc)`.
+
+Helpers from `webgpu/lighting.js`:
+- `kitSkinDetail(s, strength, sizeM, map)` → `{ N, cavity, rough }`. Pore relief at real-world scale on any uv layout.
+- `kitEyeVertex(v, fit)` in `vertex` and `kitEye(s, { fit, irisRadius, depth, pupil })` in `surface` → `{ uv, iris, axis, irisN, limbus }`. `fit = fitEye(geometry)` measures an eyeball whose texture is a front projection centred on (0.5, 0.5); call it from a `prepare(geometry)` hook. It adds a `tangent` attribute so the frame follows skinning.
+- `kitUvFrame(P, N, uv)` → `{ T, B, scale, footprint }`.
+- `k.kitThickness(l, P, radius)` → metres of matter toward light `l` (up to about 0.09), or -1 when unknown. Needs `thickness: true` in the hooks unless `model` is set.
+- `kitSkinTransmit(mm)`.
+
+### Strand hair
+```js
+import { growStrands } from '../../webgpu/lighting.js';
+// guides: Float32Array of n * K * 3 points, root to tip, in the space of the parent object
+const hair = engine.impl.strands({ points: growStrands(guides, 12, { perGuide: 10, spread: 0.004, clump: 0.6 }), segments: 12, width: 0.00012, color: 'chestnut', grey: 0.1 });
+figure.bone('head').add(hair.object);
+```
+Options: `points segments count width tipWidth normals ao center sway shadows max seed` plus the `hair` params `color grey root tip streak shine roughness`. One draw call; above the tier budget a subset is drawn wider. `features.strands` is 0 on `min` and `low`, where cards are the better choice. The handle has `{ object, material, count, set(name, v), dispose() }`.
+
+### Close-up shadows
+The subject (`setSubject`, else the `setFocus` target, else the nearest character within 6 m) gets its own dense sun shadow. In tight framing, shadowed lamps aim their whole shadow map at it. `features: { inset: false }` turns this off.
+
+### Stand-in parameters
+Until `cast` and `attire` ship `gpu` families:
+- `skin`: standard maps, `sss` 0..2 or `{ wrap, color }`, `scatterMap` (r scatter, g transmission, b specular), `detail`, `detailMap`, `detailM`, `transmit`. Live: `wet sweat dirt frost pallor flush flash flashColor scatter`.
+- `eye`: `map`, `irisColor`, `irisRadius`, `pupil`, `lids: [inner, outer, top, bottom]` in eyeball radii, `mirror`, `lidShadow`. Live: `pupil lids shut`.
+- `hair`: `color` (or an attire colour name) `grey root tip streak shine map`, `flow: 'v'|'-v'|'u'|'-u'`. Live: `color grey wet dirt frost flash`.
+- `cloth`: `fabric` (attire ids), `color`, maps, `mask` attribute. Live: `wet dirt frost wear flash`.
+
+## 9. Indirect light and tiers
+
+From `high` up, near-field bounce light is gathered each frame in screen space with visibility bitmasks and accumulated over time. It adds colour bleed and contact bounce on top of the irradiance volume, and replaces most of the volume's share where one exists. `look.ssgi` sets its strength (0 turns it off, any value turns it on for lower tiers); `features.ssgi` forces it. `impl.debug('gi')` shows it.
+
+| | min | low | medium | high | ultra |
+| --- | --- | --- | --- | --- | --- |
+| skin diffusion | wrap | wrap | 8 taps | 12 | 20 |
+| transmission, hair self shadow | – | – | yes | yes | yes |
+| close-up shadow | – | – | 1024 | 1024 | 2048 |
+| screen bounce | – | – | opt-in | 2×6 | 3×8 |
+| strands | – | – | 24k | 60k | 90k |
+
+Screen diffusion needs a fifth render target. Devices limited to 32 bytes per sample use the wrap model.
+
+## 10. Testing on a VM
 
 ```
 sh tests/book-kit/tools/setup.sh gpu
@@ -353,6 +409,6 @@ node --test tests/book-kit/test/webgpu-*.test.mjs
 
 Chrome 159 blocklists Mesa lavapipe for WebGPU (crbug.com/40057808), so WebGPU runs on SwiftShader. With `--use-angle=vulkan` the canvas presents white. `impl.capture()` reads back from a render target and works with any flags; the flags in `tools/webgpu/browser.mjs` also present. Expect 0.2–10 s per frame.
 
-Scenes: `harness/webgpu.js` (hall; shots `hall windows table floor reverse night day`), `webgpu-check.js` (whole API, both backends), `webgpu-crowd.js`, `webgpu-basic.js`, `webgpu-materials.js?family=skin&module=cast`.
+Scenes: `harness/webgpu.js` (hall; shots `hall windows table floor reverse night day`), `webgpu-check.js` (whole API, both backends), `webgpu-crowd.js`, `webgpu-portrait.js` (shots `studio sun back lamp eyes profile`; needs `sh tools/face/devhead.sh m` or `?cast=base_m`), `webgpu-bounce.js`, `webgpu-basic.js`, `webgpu-materials.js?family=skin&module=cast`.
 
 Which r188 features were kept, and why: `FEATURES.md`.

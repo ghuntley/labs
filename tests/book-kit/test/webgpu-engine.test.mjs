@@ -13,6 +13,9 @@ import { materialFamilies } from '../runtime/core/engine.js';
 import { prepareHandover } from '../runtime/webgpu/handover.js';
 import { LightList } from '../runtime/core/lightlist.js';
 import { Engine } from '../runtime/core/engine.js';
+import { diffusionKernel, burleyCDF, burleyRadius } from '../runtime/webgpu/screenlight.js';
+import { fitEye } from '../runtime/webgpu/character.js';
+import { growStrands } from '../runtime/webgpu/strands.js';
 
 test('every GLSL kit function has a TSL twin', () => {
   const f = new URL('../runtime/render/gl/glsl.js', import.meta.url); if (!fs.existsSync(f)) return;
@@ -23,7 +26,7 @@ test('every GLSL kit function has a TSL twin', () => {
 
 test('impl covers the documented surface', () => {
   const I = GpuEngine.prototype.makeImpl.call({ engine: { post: makePost() }, state: {}, post: {} });
-  for (const n of 'resize render update setTier setEnvironment updateEnvironment setLook updateLook addLight lights flash addProbe addVolume addReflector setIrradiance bakeIrradiance sampleLight lightObject setSunMask prepare invalidate clearScene cut setSubject setFocus pulse addPass buffers setHostBuffers capture readPixels stats debug dispose sceneBuffers lightsNear shake getExposure fadeTo setScale setFeatures lit kitShader'.split(' ')) assert.equal(typeof I[n], 'function', n);
+  for (const n of 'resize render update setTier setEnvironment updateEnvironment setLook updateLook addLight lights flash addProbe addVolume addReflector setIrradiance bakeIrradiance sampleLight lightObject setSunMask prepare invalidate clearScene cut setSubject setFocus pulse addPass buffers setHostBuffers capture readPixels stats debug dispose sceneBuffers lightsNear shake getExposure fadeTo setScale setFeatures lit kitShader crowd strands families'.split(' ')) assert.equal(typeof I[n], 'function', n);
   for (const n of ['post', 'exposure', 'features', 'memory']) assert.ok(n in I, n);
 });
 
@@ -70,4 +73,27 @@ test('old handles drive their replacements after a fallback', async () => {
   h.after(); old.dispose();
   assert.deepEqual(next.impl.lights().map(l => l.intensity), [9, 2]);
   a.remove(); assert.equal(next.impl.lights().length, 1);
+});
+
+test('diffusion kernel conserves energy and spreads red furthest', () => {
+  assert.ok(Math.abs(burleyCDF(burleyRadius(0.5, 2), 2) - 0.5) < 1e-6);
+  const K = diffusionKernel(16), sum = c => K.reduce((s, k) => s + k.w[c], 0), mean = c => K.reduce((s, k) => s + k.w[c] * k.r, 0);
+  for (let c = 0; c < 3; c++) assert.ok(Math.abs(sum(c) - 1) < 1e-9);
+  assert.ok(mean(0) > mean(1) && mean(1) > mean(2));
+});
+
+test('eyeball frame is recovered from its uv layout', () => {
+  const g = new THREE.SphereGeometry(1, 32, 24).rotateY(0.4), p = g.attributes.position, uv = g.attributes.uv, q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -0.4);
+  for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i).normalize().applyQuaternion(q), a = Math.acos(Math.min(1, v.z)) / 2.3 * 0.5, l = Math.hypot(v.x, v.y) || 1; uv.setXY(i, 0.5 + v.x / l * a, 0.5 - v.y / l * a); }
+  const f = fitEye(g); assert.ok(f);
+  assert.ok(Math.abs(f.perRad - 0.5 / 2.3) < 0.01, String(f.perRad));
+  assert.ok(new THREE.Vector3(...f.axis).dot(new THREE.Vector3(Math.sin(0.4), 0, Math.cos(0.4))) > 0.99);
+  assert.equal(f.sign, -1);
+  assert.equal(fitEye(new THREE.PlaneGeometry(1, 1)), null);
+});
+
+test('grown strands stay near their guides', () => {
+  const G = new Float32Array([0, 0, 0, 0, -0.05, 0, 0, -0.1, 0]), S = growStrands(G, 3, { perGuide: 10, spread: 0.004 });
+  assert.equal(S.length, 90);
+  for (let i = 0; i < 10; i++) { assert.ok(Math.hypot(S[i * 9], S[i * 9 + 2]) <= 0.0041); assert.ok(S[i * 9 + 7] < -0.07 && S[i * 9 + 7] >= -0.1001); }
 });

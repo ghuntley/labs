@@ -5,17 +5,11 @@ import { lit, kitShader } from '../material.js';
 import { rgb } from '../../core/descriptors.js';
 import { kitValueNoise, kitHash, hash2, noise2, kitFresnel, kitLuma } from '../tsl-kit.js';
 import { customSurface, glass } from './surface.js';
+import { skin, eye, hair, cloth } from './character.js';
 
 const C = n => n.toConst(), col = (c, d) => uniform(new THREE.Color().setRGB(...rgb(c, d)));
 const num = (v, d) => typeof v === 'number' ? v : v === true ? d || 1 : v === false ? 0 : d;
 
-const skin = (p, e) => lit(e, { roughness: 0.45, ...p, color: p.color ?? (p.map ? [1, 1, 1] : [0.62, 0.42, 0.33]), sss: p.sss ?? { wrap: 0.5, color: [1, 0.35, 0.2] }, specularIntensity: p.specularIntensity ?? 0.7 }, { key: 'skin-fb', character: true, backLight: true });
-const eye = (p, e) => lit(e, { roughness: 0.3, ...p, clearcoat: 1, clearcoatRoughness: 0.03 }, { key: 'eye-fb', character: true, rim: 0 });
-const hair = (p, e) => lit(e, { roughness: 0.4, color: p.map ? [1, 1, 1] : [0.08, 0.05, 0.03], ...p, side: THREE.DoubleSide }, {
-  key: 'hair-fb', character: true, backLight: true, dither: !!p.map,
-  surface(s) { s.wrap = 0.4; s.specular = 0.8; },
-});
-const cloth = (p, e) => { const c = rgb(p.color ?? p.tint, [0.5, 0.5, 0.5]); return lit(e, { roughness: 0.85, ...p, color: c, sheen: num(p.sheen, 0.6), sheenRoughness: 0.5, sheenColor: p.sheenColor ?? c.map(x => Math.min(1, x * 1.5 + 0.1)) }, { key: 'cloth-fb', character: p.character ?? true }); };
 const creature = (p, e) => lit(e, { roughness: 0.55, ...p, sss: typeof p.sss === 'object' ? p.sss : { wrap: p.sss ?? 0.25, color: [1, 0.5, 0.35] } }, { key: 'creature-fb', character: true });
 
 function foliage(p, e) {

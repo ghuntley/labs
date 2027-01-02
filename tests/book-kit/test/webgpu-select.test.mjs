@@ -95,7 +95,7 @@ test('limits and canvas swap', () => {
 
 test('features scale with tier and accept overrides', () => {
   const t = ['min', 'low', 'medium', 'high', 'ultra'].map(n => FEATURES[n]);
-  for (let i = 1; i < t.length; i++) for (const k of ['lights', 'perCluster', 'localShadows', 'probes', 'gi', 'ssr', 'dof']) assert.ok(t[i][k] >= t[i - 1][k], k);
+  for (let i = 1; i < t.length; i++) for (const k of ['lights', 'perCluster', 'localShadows', 'probes', 'gi', 'ssr', 'dof', 'sss', 'inset', 'strands']) assert.ok(t[i][k] >= t[i - 1][k], k);
   assert.equal(resolveFeatures('high', {}, '?off=ssr,taa').ssr, 0);
   assert.equal(resolveFeatures('high', {}, '?off=taa').aa, 'fxaa');
   assert.equal(resolveFeatures('high', { shadows: false }).localShadows, 0);

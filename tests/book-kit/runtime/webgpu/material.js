@@ -1,7 +1,7 @@
 // Kit materials for the gpu backend: lit(), kitShader() and the lights node that adopts foreign materials.
 import * as THREE from '../three.gpu.js';
 import {
-  Fn, If, float, vec2, vec3, vec4, mix, max, exp2, property, mrt, output, velocity, texture, attribute, uv, uniform, Discard, subBuild,
+  Fn, If, float, vec2, vec3, vec4, mix, max, min, exp2, property, mrt, output, velocity, texture, attribute, uv, uniform, Discard, subBuild,
   positionLocal, positionPrevious, positionWorld, positionView, normalLocal, normalWorld, normalWorldGeometry, normalViewGeometry, modelWorldMatrix, modelWorldMatrixInverse, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, cameraWorldMatrix,
   diffuseColor, materialRoughness, materialMetalness, materialEmissive, materialAO, materialLightMap, materialClearcoat, materialClearcoatRoughness, materialSheen, materialSheenRoughness, materialSpecularIntensity, materialIOR,
   roughness as pRough, metalness as pMetal, packNormalToOctahedral, depth, screenUV, negateOnBackSide,
@@ -18,9 +18,14 @@ import { rgb, resolveBake } from '../core/descriptors.js';
 export const gN = property('vec4', 'kitGN', vec4(0, 0, 1, 0));
 export const gS = property('vec4', 'kitGS', vec4(0));
 export const gA = property('float', 'kitGA', float(0));
-// velocity: xy motion in NDC, z how little TAA should trust history here
+// velocity: xy motion in NDC, z how little TAA should trust history here, w shading class (1 skin, 2 hair, 3 eye)
+// gD (when the device allows a fifth target): sqrt of diffuse albedo, scatter radius / 2.
+// Skin pixels that scatter in screen space keep their diffuse irradiance in gS.rgb instead.
 export const gR = property('float', 'kitGR', float(0));
-export const gbufferMRT = () => mrt({ output: vec4(output.rgb, gA), gN, gS, velocity: vec4(velocity, gR, 0) });
+export const gK = property('float', 'kitGK', float(0));
+export const gD = property('vec4', 'kitGD', vec4(0));
+export const gbufferMRT = (albedo = false) => mrt({ output: vec4(output.rgb, gA), gN, gS, velocity: vec4(velocity, gR, gK), ...(albedo ? { gD } : {}) });
+const CLASS = { skin: 1, hair: 2, eye: 3 };
 
 // ---------- bakes ----------
 const decoders = new Map();
@@ -125,7 +130,7 @@ function debugView(k, s, r, col) {
   });
   return o;
 }
-export const DEBUG_VIEWS = ['', 'albedo', 'normal', 'rough', 'light', 'indirect', 'ao', 'shadow', 'cascades', 'clusters', 'velocity'];
+export const DEBUG_VIEWS = ['', 'albedo', 'normal', 'rough', 'light', 'indirect', 'ao', 'shadow', 'cascades', 'clusters', 'velocity', 'gi'];
 
 function shadeTo(k, s, hooks, builder, { fog = true, additive = false, gbuf = true } = {}) {
   const r = k._shade(s, hooks);
@@ -138,9 +143,19 @@ function shadeTo(k, s, hooks, builder, { fog = true, additive = false, gbuf = tr
   col = vec3(col).toConst();
   if (gbuf && builder.renderer.getMRT()?.has('gN')) {
     const L = max(kitLuma(col), 1e-5);
-    gN.assign(vec4(packNormalToOctahedral(s.N), s.rough, share(r.sunLum, keep, L)));
-    gS.assign(vec4(vec3(r.specW).mul(keep), kitLuma(r.is).mul(keep)));
+    const cls = CLASS[hooks.model] || 0, wide = builder.renderer.getMRT().has('gD');
+    const sss = cls === 1 && wide && k._screenSSS && !k._G.debugOn && !hooks.output;
+    gN.assign(vec4(packNormalToOctahedral(cls ? s.Ng : s.N), cls ? float(1) : s.rough, share(r.sunLum, keep, L)));
+    if (sss) {
+      const A = max(s._diff, vec3(0.01)).toConst();
+      gS.assign(vec4(min(r.dd.add(r.id).div(A).mul(keep), vec3(256)), 0));
+      gD.assign(vec4(A.sqrt(), s._scatter.mul(0.5).saturate()));
+    } else {
+      gS.assign(vec4(vec3(r.specW).mul(keep), kitLuma(r.is).mul(keep)));
+      if (wide) gD.assign(vec4(vec3(s._diff).mul(keep).max(vec3(0)).sqrt(), 0));
+    }
     gA.assign(share(kitLuma(r.id), keep, L));
+    if (cls) gK.assign(cls);
     if (hooks.reactive) gR.assign(f1(hooks.reactive));
   }
   return vec4(col, f1(o.alpha));
@@ -169,6 +184,7 @@ class KitMaterial extends THREE.MeshPhysicalNodeMaterial {
 
   setup(builder) {
     const st = this._kit, h = st.hooks;
+    h.prepare?.(builder.geometry, builder.object);
     builder.context.setupNormal = () => subBuild(this.setupNormal(builder), 'NORMAL', 'vec3');
     builder.context.setupPositionView = () => this.setupPositionView(builder);
     builder.context.setupModelViewProjection = () => this.setupModelViewProjection(builder);
@@ -300,7 +316,8 @@ export function lit(engine, params = {}, hooks = {}) {
   const p = params.isMaterial ? {} : params;
   st.bakeSrc = hooks.bake || p.bake || null; st.bake = bakeOf(st.bakeSrc);
   if (st.bake) st.bakeGain.value = st.bake.scale * st.bake.intensity;
-  st.char = !!(hooks.character ?? p.character);
+  st.char = !!(hooks.character ?? p.character ?? !!hooks.model);
+  if (hooks.model && p.shadowSide === undefined) m.shadowSide = THREE.DoubleSide;   // thickness is measured from the lit side
   const sss = p.sss && typeof p.sss === 'object' ? p.sss : null;
   st.wrap = sss ? sss.wrap ?? 0.5 : p.wrap ?? 0; st.sssColor = sss?.color ? rgb(sss.color) : null;
   st.translucency = +(p.translucency ?? (sss ? 0 : p.sss) ?? p.through ?? 0) || 0; st.transColor = p.transColor ? rgb(p.transColor) : null;
@@ -315,10 +332,10 @@ export function lit(engine, params = {}, hooks = {}) {
   const hooked = HOOKS.some(n => hooks[n]) || Object.keys(st.uniforms).length > 0 || !!st.lobe;
   st.rekey = () => {
     const b = st.bake;
-    st.cache = [hooked || b ? 'u' + st.id : 's', st.char, st.wrap, st.thickness, st.sssColor, st.translucency, st.transColor, st.rim, st.receive, st.unlit, hooks.fog, hooks.reflections, hooks.scene, hooks.dither, hooks.backLight, hooks.reactive, m.alphaTest, m.ior, m.specularIntensity, m.clearcoat > 0, m.sheen > 0].join(',');
+    st.cache = [hooked || b ? 'u' + st.id : 's', st.char, st.wrap, st.thickness, st.sssColor, st.translucency, st.transColor, st.rim, st.receive, st.unlit, hooks.fog, hooks.reflections, hooks.scene, hooks.dither, hooks.backLight, hooks.reactive, hooks.model, m.alphaTest, m.ior, m.specularIntensity, m.clearcoat > 0, m.sheen > 0].join(',');
   };
   st.rekey();
-  st.makeLib = (mat, o) => st.owner.lib._for({ baked: !!st.bake || !!(mat || m).lightMap, mayBake: !!hooks.mayBake, bakeAO: st.bake?.ao ?? 0.5, char: st.char || (hooks.character === undefined && !!o && infoOf(o).char), rim: st.rim, back: !!hooks.backLight, reflections: hooks.reflections, receive: st.receive, scene: !!hooks.scene, defines: hooks.defines });
+  st.makeLib = (mat, o) => st.owner.lib._for({ baked: !!st.bake || !!(mat || m).lightMap, mayBake: !!hooks.mayBake, bakeAO: st.bake?.ao ?? 0.5, char: st.char || (hooks.character === undefined && !!o && infoOf(o).char), rim: st.rim, back: !!hooks.backLight, reflections: hooks.reflections, receive: st.receive, scene: !!hooks.scene, defines: hooks.defines, model: hooks.model, thick: !!hooks.thickness || ((hooks.model === 'skin' || hooks.model === 'hair') && engine.q.level >= 2) });
   st.vlib = () => st.owner.lib._for({ defines: hooks.defines, global: true });
   m.positionNode = flowNode(st);   // used by the shadow pass
   if (hooks.shadow) m.maskShadowNode = Fn((b) => hooks.shadow(st.vlib(), b))();

@@ -3,6 +3,7 @@ import * as THREE from '../three.gpu.js';
 import { If, Loop, Break, float, int, vec2, vec3, vec4, mix, max, min, dot, exp, exp2, log2, abs, sin, cos, sqrt, smoothstep, select, texture, texture3D, uniform, screenCoordinate, unpackOctahedralToNormal, fract, floor, step } from '../tsl.js';
 import { target, Pass, slot, tex3D, fromHalf, noiseTexture } from './gfx.js';
 import { gbufferMRT } from './material.js';
+import { buildSSS, buildGI, renderGI, upsampleGI } from './screenlight.js';
 import { kitLuma, ign, hash2, INV_PI } from './tsl-kit.js';
 import { TUNE } from './tuning.js';
 import { F_BASE, VOL_STRIDE, LIGHT_STRIDE } from './scene-gpu.js';
@@ -28,10 +29,11 @@ export class Frame {
       exposure: U(1), bloom: U4(0.04, 1, 0.7, 0), dof: U4(10, 0, 0, 0), mb: U(0),
       grade: U4(0.15, 0.02, 0.3, 0),   // vignette grain sharpen aberration
       fade: U4(), flash: U4(), damage: U4(), tint: U4(), misc: U4(), misc2: U4(), misc3: U4(), waves: [U4(), U4(), U4(), U4()],   // desat blur distort letterbox | frost wet time heat | glitch
-      jit: U2(),
+      jit: U2(), off: U2(),   // off: jitter plus any off-centre projection (setViewOffset)
+      giK: U4(1, 0, 0, 0),   // gain of gathered light, share of ambient it replaces
     };
     this.lut = tex3D(new Uint8Array(LUT_SIZE ** 3 * 4), LUT_SIZE, LUT_SIZE, LUT_SIZE, THREE.UnsignedByteType);
-    this.mrt = gbufferMRT();
+    this.mrt = gbufferMRT(this.G.wide);
     this.custom = [];
     this.meterRT = target(TUNE.meterW, TUNE.meterH, { name: 'meter' });
     this.metering = null; this.meterData = new Float32Array(TUNE.meterW * TUNE.meterH);
@@ -41,8 +43,8 @@ export class Frame {
 
   // ---------- helpers bound to the current targets ----------
   linZ(d) { const n = this.u.nf.x, f = this.u.nf.y; return n.mul(f).div(max(f.sub(d.mul(f.sub(n))), 1e-6)); }
-  viewPos(st, z) { return vec3(st.x.mul(2).sub(1).sub(this.u.jit.x).mul(z).div(this.u.nf.z), st.y.mul(-2).add(1).sub(this.u.jit.y).mul(z).div(this.u.nf.w), z.negate()); }
-  toScreen(v) { const z = max(v.z.negate(), 1e-4); return vec2(v.x.mul(this.u.nf.z).div(z).add(this.u.jit.x).mul(0.5).add(0.5), v.y.mul(this.u.nf.w).div(z).add(this.u.jit.y).mul(-0.5).add(0.5)); }
+  viewPos(st, z) { return vec3(st.x.mul(2).sub(1).sub(this.u.off.x).mul(z).div(this.u.nf.z), st.y.mul(-2).add(1).sub(this.u.off.y).mul(z).div(this.u.nf.w), z.negate()); }
+  toScreen(v) { const z = max(v.z.negate(), 1e-4); return vec2(v.x.mul(this.u.nf.z).div(z).add(this.u.off.x).mul(0.5).add(0.5), v.y.mul(this.u.nf.w).div(z).add(this.u.off.y).mul(-0.5).add(0.5)); }
   worldPos(v) { return this.u.invView.mul(vec4(v, 1)).xyz; }
   noise() { return ign(screenCoordinate.xy.add(this.u.frame.mul(5.588238))); }
 
@@ -53,8 +55,10 @@ export class Frame {
     this.full = full;
     u.size.value.set(w, h, 1 / w, 1 / h);
     // G-buffer
-    const g = this.g = this.T(w, h, { count: full ? 4 : 1, depth: true, name: 'output' });
-    if (full) { g.textures[1].name = 'gN'; g.textures[2].name = 'gS'; g.textures[3].name = 'velocity';  }
+    const wide = full && this.G.wide;
+    const g = this.g = this.T(w, h, { count: full ? (wide ? 5 : 4) : 1, depth: true, name: 'output' });
+    if (full) { g.textures[1].name = 'gN'; g.textures[2].name = 'gS'; g.textures[3].name = 'velocity'; }
+    if (wide) { const t = g.textures[4]; t.name = 'gD'; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.NearestFilter; g.textures[2].minFilter = g.textures[2].magFilter = THREE.NearestFilter; this.tAlb = texture(t); }
     this.tC = texture(g.textures[0]); this.tD = texture(g.depthTexture);
     if (full) { this.tN = texture(g.textures[1]); this.tS = texture(g.textures[2]); this.tV = texture(g.textures[3]); }
     // linear depth
@@ -68,7 +72,8 @@ export class Frame {
     if (F.ao || F.contact) this.buildAO();
     if (F.ssr) this.buildSSR();
     if (F.vol) this.buildVol();
-    if (F.ssgi && full) this.buildSSGI();
+    if (F.ssgi && full) buildGI(this);
+    if (this.G.screenSSS && wide && this.wantSSS) buildSSS(this);
     this.buildComposite();
     // copy of the opaque scene for transparents
     this.copyRT = this.T(w, h, { mips: true, name: 'sceneColor' });
@@ -95,7 +100,9 @@ export class Frame {
         const P = C(this.viewPos(st, z)), N = C(this.nView(st)), V = C(P.negate().normalize()), n0 = C(this.noise()), n1 = C(ign(screenCoordinate.yx.add(17).add(u.frame.mul(3.7))));
         const vis = float(0).toVar();
         if (slices) {
-          const R0 = float(TUNE.aoRadiusM).mul(z.mul(0.03).add(1)), r0 = C(R0.mul(u.nf.w).mul(0.5).div(z)), rpx = C(min(r0, 0.12)), R = C(R0.mul(rpx.div(max(r0, 1e-6))));
+          const cls = C(this.tV.sample(st).level(0).w);
+          // on characters the search stays at the scale of facial features
+          const R0 = select(cls.greaterThan(0.5), z.mul(0.12).clamp(0.04, TUNE.aoRadiusM), float(TUNE.aoRadiusM).mul(z.mul(0.03).add(1))), r0 = C(R0.mul(u.nf.w).mul(0.5).div(z)), rpx = C(min(r0, 0.12)), R = C(R0.mul(rpx.div(max(r0, 1e-6))));
           for (let s = 0; s < slices; s++) {
             const phi = n0.add(s).div(slices).mul(Math.PI), dir = C(vec2(cos(phi), sin(phi)));
             const d3 = vec3(dir.x, dir.y.negate(), 0), ortho = C(d3.sub(V.mul(dot(d3, V)))), axis = C(ortho.cross(V).normalize());
@@ -122,8 +129,10 @@ export class Frame {
         if (csteps) {
           const share = this.tN.sample(st).level(0).w;
           If(share.greaterThan(0.01).and(z.lessThan(40)), () => {
-            const L = C(u.view.mul(vec4(this.G.u.sunDir, 0)).xyz), len = C(z.mul(0.04).add(1).mul(TUNE.contactLengthM));
-            const o = C(P.add(N.mul(z.mul(0.002).add(0.01)))), bias = C(z.mul(0.002).add(0.008)), thick = C(z.mul(0.01).add(TUNE.contactThicknessM)), occ = float(0).toVar();
+            // lengths shrink with distance so close-ups keep millimetre contact
+            const near = C(z.mul(0.25).clamp(0.08, 1));
+            const L = C(u.view.mul(vec4(this.G.u.sunDir, 0)).xyz), len = C(z.mul(0.04).add(1).mul(TUNE.contactLengthM).mul(near));
+            const o = C(P.add(N.mul(z.mul(0.002).add(near.mul(0.01))))), bias = C(z.mul(0.002).add(near.mul(0.008))), thick = C(z.mul(0.01).add(near.mul(TUNE.contactThicknessM))), occ = float(0).toVar();
             Loop({ start: int(0), end: int(csteps), name: 'cs' }, ({ cs: i }) => {
               const t0 = float(i).add(n1).div(csteps), t = C(t0.mul(t0.mul(0.5).add(0.5))), q = C(o.add(L.mul(t.mul(len).add(bias)))), s2 = C(this.toScreen(q));
               If(s2.x.lessThan(0).or(s2.x.greaterThan(1)).or(s2.y.lessThan(0)).or(s2.y.greaterThan(1)).or(q.z.greaterThan(u.nf.x.negate())), () => { Break(); });
@@ -145,7 +154,7 @@ export class Frame {
       const c = C(src.sample(st).level(0)), acc = vec2(0).toVar(), ws = float(0).toVar();
       for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) {
         if ((x + y) & 1 && Math.abs(x) + Math.abs(y) > 2) continue;
-        const s = C(src.sample(st.add(px.mul(vec2(x, y)))).level(0)), w = C(exp(abs(s.z.sub(c.z)).div(c.z.mul(0.02).add(0.01)).negate()).mul(1 / (1 + x * x + y * y)));
+        const s = C(src.sample(st.add(px.mul(vec2(x, y)))).level(0)), w = C(exp(abs(s.z.sub(c.z)).div(c.z.mul(0.02).add(0.002)).negate()).mul(1 / (1 + x * x + y * y)));
         acc.addAssign(s.xy.mul(w)); ws.addAssign(w);
       }
       return vec4(acc.div(max(ws, 1e-4)), c.z, 1);
@@ -288,26 +297,6 @@ export class Frame {
     this.tVol = slot(this.volRT[0].texture); this.volPx = vec2(1 / this.volRT[0].width, 1 / this.volRT[0].height);
   }
 
-  // Optional one-bounce screen-space gather.
-  buildSSGI() {
-    this.giRT = this.T(this.w / 4, this.h / 4, { name: 'ssgi' });
-    this.pGI = this.P('ssgi', st => {
-      const z = C(this.zAt(st)), res = vec4(0).toVar();
-      If(z.lessThan(60), () => {
-        const P = C(this.viewPos(st, z)), N = C(this.nView(st)), n = this.noise().mul(6.283), R = 2.5;
-        const ruv = C(min(vec2(this.u.nf.z, this.u.nf.w).mul(R * 0.5).div(z), vec2(0.25))), acc = vec3(0).toVar();
-        for (let i = 0; i < 12; i++) {
-          const f = (i + 0.5) / 12, a = n.add(i * 2.39996), q = C(st.add(vec2(cos(a), sin(a)).mul(ruv).mul(f)));
-          const d = C(this.viewPos(q, this.zAt(q)).sub(P)), l = C(d.length().add(1e-4));
-          acc.addAssign(min(this.tC.sample(q).level(0).rgb, vec3(6)).mul(max(dot(N, d.div(l)), 0)).mul(l.div(R * 1.5).oneMinus().saturate()));
-        }
-        res.assign(vec4(acc.div(6), z));
-      });
-      return res;
-    });
-    this.tGI = texture(this.giRT.texture);
-  }
-
   buildComposite() {
     const u = this.u, F = this.F;
     this.pComp = this.P('composite', st => {
@@ -315,25 +304,47 @@ export class Frame {
       if (this.full) {
         const z = C(this.zAt(st));
         If(z.lessThan(u.nf.y.mul(0.99)), () => {
-          const g = C(this.tN.sample(st).level(0));
+          const g = C(this.tN.sample(st).level(0)), cls = C(this.tV.sample(st).level(0).w);
+          const skin = cls.greaterThan(0.5).and(cls.lessThan(1.5));
+          let D = null, alb = null;
+          if (this.tAlb) { D = C(this.tAlb.sample(st).level(0)); alb = C(D.rgb.mul(D.rgb)); }
+          if (this.tSSS && !this.o.debug) If(D.w.greaterThan(0.004), () => { col.assign(max(col.add(this.tSSS.sample(st).level(0).rgb.sub(this.tS.sample(st).level(0).rgb).mul(alb)), vec3(0))); });
+          const amb = c0.a;
+          let ao = vec2(1, 1);
           if (this.tAO) {
             // depth-aware upsample
             const px = vec2(1 / this.aoRT.width, 1 / this.aoRT.height), acc = vec2(0).toVar(), ws = float(1e-5).toVar();
-            for (const [x, y] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) { const s = C(this.tAO.sample(st.add(px.mul(vec2(x, y)))).level(0)), w = C(exp(abs(s.z.sub(z)).div(z.mul(0.03).add(0.02)).negate()).add(1e-3)); acc.addAssign(s.xy.mul(w)); ws.addAssign(w); }
-            const ao = C(acc.div(ws)), a = ao.x, c = ao.y;
-            // a little occlusion on direct light too keeps creases grounded
-            const amb = c0.a, k = amb.mul(a.oneMinus()).mul(0.9).add(g.w.mul(c.oneMinus()));
-            if (!this.o.debug) col.mulAssign(k.oneMinus().saturate());
-            if (this.o.debug === 'ao') col.assign(vec3(ao.x.mul(ao.y)).div(u.exposure));
+            for (const [x, y] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) { const s = C(this.tAO.sample(st.add(px.mul(vec2(x, y)))).level(0)), w = C(exp(abs(s.z.sub(z)).div(z.mul(0.03).add(0.004)).negate()).add(1e-3)); acc.addAssign(s.xy.mul(w)); ws.addAssign(w); }
+            ao = C(acc.div(ws));
           }
-          if (this.tSSR && !this.o.debug) {
+          const gi = this.tGI ? C(upsampleGI(this, st, z)) : null;
+          if (!this.o.debug && (this.tAO || gi)) {
+            const before = C(col.mul(amb));
+            let vis = vec3(amb.mul(ao.x.oneMinus()).mul(0.9).oneMinus());
+            // occluded skin keeps its red; hair cards carry their own occlusion
+            vis = select(skin, mix(vis, vec3(1), vec3(0.45, 0.15, 0.1)), select(cls.greaterThan(1.5).and(cls.lessThan(2.5)), mix(vis, vec3(1), 0.6), vis));
+            const cs = C(g.w.mul(ao.y.oneMinus()));
+            const shade = select(skin, vec3(cs).mul(vec3(0.6, 0.85, 0.95)), vec3(cs));
+            col.mulAssign(vis.sub(shade).clamp(vec3(0), vec3(1)));
+            if (gi) {
+              const A = alb || C(col.div(max(kitLuma(col), 1e-3)).mul(0.3).clamp(vec3(0), vec3(0.7)));
+              const k = C(u.fx.w.mul(u.giK.x));
+              // gathered light stands in for the part of the ambient term those surfaces hide
+              const hidden = before.mul(gi.w.oneMinus()).mul(u.giK.y).mul(ao.x);
+              col.assign(max(col.add(A.mul(gi.rgb).mul(k).mul(mix(float(1), ao.x, 0.6))).sub(hidden.mul(k.min(1))), vec3(0)));
+            }
+          }
+          if (this.o.debug === 'ao' && this.tAO) col.assign(vec3(ao.x.mul(ao.y)).div(u.exposure));
+          if (this.o.debug === 'gi' && gi) col.assign(gi.rgb);
+          if (!this.o.debug && this.tSSR) {
             const s = C(this.tS.sample(st).level(0));
-            const r = C(this.tSSR.sample(st).level(g.z.mul(7)));
-            const k = C(u.fx.z), wsum = max(kitLuma(s.rgb), 1e-4);
-            const old = s.rgb.mul(s.a.div(wsum));
-            col.assign(max(col.sub(old.mul(r.a).mul(k)).add(s.rgb.mul(r.rgb).mul(k)), vec3(0)));
+            If(cls.lessThan(0.5), () => {
+              const r = C(this.tSSR.sample(st).level(g.z.mul(7)));
+              const k = C(u.fx.z), wsum = max(kitLuma(s.rgb), 1e-4);
+              const old = s.rgb.mul(s.a.div(wsum));
+              col.assign(max(col.sub(old.mul(r.a).mul(k)).add(s.rgb.mul(r.rgb).mul(k)), vec3(0)));
+            });
           }
-          if (this.tGI && !this.o.debug) col.addAssign(this.tGI.sample(st).level(0).rgb.mul(u.fx.w).mul(col.div(max(kitLuma(col), 1e-3)).mul(0.25).clamp(0, 0.6)));
         });
         if (this.o.debug === 'velocity') col.assign(vec3(this.tV.sample(st).xy.mul(20).add(0.5), 0.5).div(u.exposure));
       }
@@ -576,7 +587,7 @@ export class Frame {
     if (shake) { jx += shake[0]; jy += shake[1]; }
     if (jx || jy) { cam.projectionMatrix.elements[8] -= jx; cam.projectionMatrix.elements[9] -= jy; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); }
     u.still.value = still && this.history > 0 && u.prevViewProj.value.equals(u.viewProj.value) ? 1 : 0;
-    u.jit.value.set(jx, jy);
+    u.jit.value.set(jx, jy); u.off.value.set(-cam.projectionMatrix.elements[8], -cam.projectionMatrix.elements[9]);
     u.proj.value.copy(cam.projectionMatrix); u.invProj.value.copy(cam.projectionMatrixInverse);
     u.view.value.copy(cam.matrixWorldInverse); u.invView.value.copy(cam.matrixWorld);
     const e = cam.projectionMatrix.elements; u.nf.value.set(cam.near, cam.far, e[0], e[5]);
@@ -597,7 +608,8 @@ export class Frame {
       if (occ) { this.pAO.render(r, this.aoRT); this.pAOB.render(r, this.aoRT2); this.occOn = true; }
       else if (this.occOn !== false) { const cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(); r.setRenderTarget(this.aoRT2); r.setClearColor(0xffffff, 1); r.clear(); r.setClearColor(cc, ca); this.occOn = false; }
     }
-    if (this.pGI) this.pGI.render(r, this.giRT);
+    if (this.pGI) renderGI(this, r);
+    if (this.pSSS) this.pSSS.render(r, this.sssRT);
     if (this.pSSR) this.pSSR.render(r, this.ssrRT);
     if (this.pVol) {
       const a = this.volRT[this.volIdx], b = this.volRT[1 - this.volIdx];
@@ -642,7 +654,7 @@ export class Frame {
   release() {
     for (const p of this.passes) p.dispose(); for (const t of this.targets) t.dispose();
     this.passes = []; this.targets = [];
-    for (const k of ['g', 'pAO', 'tAO', 'pSSR', 'tSSR', 'pVol', 'tVol', 'pGI', 'tGI', 'pTAA', 'tTAA', 'pDof', 'pMB', 'pDown', 'tBloom', 'tV', 'tN', 'tS']) this[k] = null;
+    for (const k of ['g', 'pAO', 'tAO', 'pSSR', 'tSSR', 'pVol', 'tVol', 'pGI', 'tGI', 'pSSS', 'tSSS', 'tAlb', 'pTAA', 'tTAA', 'pDof', 'pMB', 'pDown', 'tBloom', 'tV', 'tN', 'tS']) this[k] = null;
     this.volOn = this.occOn = undefined; this.taaUp = false; for (const c of this.custom) c.pass = null;
   }
   rebuild() { this.release(); }

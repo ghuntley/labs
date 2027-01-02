@@ -3,6 +3,8 @@
 import { registerMaterial, hasMaterial } from '../core/engine.js';
 export { lit, kitShader, defineBakeDecoder } from './material.js';
 export { crowdSkin } from './crowd.js';
+export { createStrands, growStrands } from './strands.js';
+export { kitSkinDetail, kitEye, kitEyeVertex, fitEye, kitUvFrame, kitSkinTransmit } from './character.js';
 export * from './tsl-kit.js';
 
 const libs = new WeakMap(); let active = null;

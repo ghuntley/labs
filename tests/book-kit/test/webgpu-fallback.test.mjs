@@ -62,6 +62,27 @@ window.stale = async () => {
   const l = e.addLight({ pos: [0, 1, 3], intensity: 40 }); e.render(1 / 60); const b = await mean(e);
   l.remove(); e.render(1 / 60); const c = await mean(e); e.dispose(); return [a, b, c];
 };
+window.character = async () => {
+  const e = await createEngine({ canvas: document.getElementById('scene'), tier: 'high', fixedStep: true, backend: 'gpu', gpu: { warn: false, health: false } });
+  const { growStrands } = await import('/tests/book-kit/runtime/webgpu/lighting.js');
+  e.resize(160, 120, 1); e.camera.fov = 30; e.camera.near = 0.05; e.camera.position.set(0, 0, 0.8); e.camera.lookAt(0, 0, 0); e.camera.updateProjectionMatrix();
+  e.setEnvironment({ preset: 'day', gi: false }); e.setLook('reference');
+  e.addLight({ type: 'spot', pos: [1, 1, 1], target: [0, 0, 0], intensity: 10, shadow: true });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 32, 16), e.material('skin', { color: [0.6, 0.4, 0.3] })); head.castShadow = true; e.scene.add(head);
+  // two eyeballs in one skinned mesh, as cast builds them
+  const g = new THREE.SphereGeometry(0.012, 24, 16), p = g.attributes.position, uv = g.attributes.uv, n = p.count;
+  for (let i = 0; i < n; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i).normalize(), a = Math.acos(v.z) / 2.3 * 0.5, l = Math.hypot(v.x, v.y) || 1; uv.setXY(i, 0.5 + v.x / l * a, 0.5 - v.y / l * a); }
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Array.from({ length: n * 4 }, (_, i) => i % 4 ? 0 : 1), 4));
+  const bone = new THREE.Bone(); bone.name = 'head'; const eye = new THREE.SkinnedMesh(g, e.material('eye', {})); eye.add(bone); eye.bind(new THREE.Skeleton([bone])); eye.position.set(0.03, 0.02, 0.1); e.scene.add(eye);
+  const guides = new Float32Array(20 * 6 * 3); for (let i = 0; i < 20; i++) for (let k = 0; k < 6; k++) guides.set([(i - 10) * 0.005, 0.1 - k * 0.004, k * 0.01], (i * 6 + k) * 3);
+  const hair = e.impl.strands({ points: growStrands(guides, 6, { perGuide: 4 }), segments: 6, color: 'auburn', grey: 0.2 }); e.scene.add(hair.object);
+  e.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), e.material('hair', { color: 'blonde' })));
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.1), e.material('cloth', { fabric: 'knit', color: [0.2, 0.2, 0.3] })); cloth.position.y = -0.15; e.scene.add(cloth);
+  head.material.userData.kit.set('wet', 0.5); hair.set('grey', 0.5);
+  e.render(1 / 60); e.render(1 / 60); const m = await mean(e);
+  const O = e.impl._owner, r = { mean: m, errors: e.impl.errors.slice(0, 3), sss: !!O.frame.pSSS, gi: !!O.frame.pGI, inset: !!O.G.shadows.inset, fitted: !!g.attributes.tangent, strands: hair.count };
+  hair.dispose(); e.dispose(); return r;
+};
 window.ready = true;
 </script>`;
 
@@ -127,4 +148,8 @@ test('the README example survives a device loss', { skip }, async () => {
     assert.deepEqual(r, { lights: [false], on: false, cls: 'view', q: 'low', same: true, anim: true, report: ['anim'] });
     assert.deepEqual(log.errors, []);
   } catch (e) { throw new Error(e.message + '\n' + log.lines.join('\n')); } finally { await p.close(); }
+});
+test('skin, eyes, strands and cloth render with close-up shadows and diffusion', { skip }, async () => {
+  const r = await call('character'); assert.deepEqual(r.errors, []); assert.ok(r.mean > 20);
+  assert.ok(r.sss && r.gi && r.inset && r.fitted, JSON.stringify(r)); assert.equal(r.strands, 80);
 });
