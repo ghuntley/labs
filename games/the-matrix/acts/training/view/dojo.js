@@ -32,7 +32,7 @@ function mats(S) {
     const mk = (d, srgb) => { const x = TX.canvas(N, N, c => c.putImageData(new ImageData(d, N, N), 0, 0), { repeat: true, srgb }); x.anisotropy = 8; return x; };
     return { map: mk(A, true), nrm: mk(B, false) };
   });
-  return new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.nrm, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.72 });
+  return new THREE.MeshStandardMaterial({ map: t.map, color: 0xd8ccb8, normalMap: t.nrm, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.72 });
 }
 
 export async function build(ctx) {

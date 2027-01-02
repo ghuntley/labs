@@ -39,8 +39,8 @@ export async function build(ctx) {
   const fg = S.keep(new THREE.BufferGeometry()); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fg.setIndex(idx);
   const torrent = new THREE.Mesh(fg, tm); torrent.renderOrder = 2; S.root.add(torrent);
   // Lamps that hop along the bore ahead of the camera, matching the fixtures on the ribs.
-  const lamps = [0, 1, 2, 3].map(i => S.light([0, 60, 0], i === 3 ? 0xff5040 : 0x80c8ff, 32, 22, { bounce: 0, priority: 3, volumetric: 0.6 }));
-  const key = S.light([0, 60, 0], 0xb8dcff, 22, 14, { bounce: 0, priority: 4, volumetric: 0.2 });
+  const lamps = [0, 1, 2, 3].map(i => S.light([0, 60, 0], i === 3 ? 0xff5040 : 0x80c8ff, 14, 22, { bounce: 0, priority: 3, volumetric: 0.6 }));
+  const key = S.light([0, 60, 0], 0xb8dcff, 10, 14, { bounce: 0, priority: 4, volumetric: 0.2 });
   const body = S.light([0, 60, 0], 0xc8e4ff, 60, 10, { bounce: 0, priority: 5, only: 'chars', volumetric: 0 });
   const fm = S.keep(new THREE.MeshBasicMaterial({ map: TX.cloudTex(), color: 0x88b8d0, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
   const fall = new THREE.PlaneGeometry(4, 10, 4, 10), fp = fall.attributes.position;

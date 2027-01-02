@@ -2,11 +2,11 @@
 // near-neutral mids and faintly warm highlights, so skin and worn metal keep their own colour.
 export const SHIP = {
   interior: true,
-  ambient: { sky: '#6e9aa4', ground: '#403a34', intensity: 0.55, fill: 0.55 },
+  ambient: { sky: '#5e98a6', ground: '#3a342e', intensity: 0.42, fill: 0.4 },
   fog: { color: '#142a30', density: 0.006 },
   vol: { density: 0.016, aniso: 0.55, ambient: 0.1, lights: 1.0, noise: 0.5 },
-  key: 0.08, ev: [-1.5, 2.2],
-  grade: { bands: [[0.6, 1.08], [0.74, 1.07], [0.9, 1.04], [1.0, 1.0], [1.03, 0.98]], strength: 0.8, balance: [1.0, 0.98, 1.06], contrast: 1.1, sat: 0.92, skin: 0.8, warm: 0.05, teal: 0.3 },
+  key: 0.07, ev: [-1.5, 2.0],
+  grade: { bands: [[0.56, 1.1], [0.7, 1.09], [0.86, 1.05], [0.98, 1.01], [1.03, 0.98]], strength: 0.85, balance: [0.98, 0.99, 1.06], contrast: 1.14, sat: 0.95, skin: 0.8, warm: 0.03, teal: 0.4 },
   fill: { key: 0.65, rim: 1.0, color: '#fff0e6', rimColor: '#98cce0' },
   autoLight: { color: '#e8e0d0' }, halationColor: '#ff8a50',
 };

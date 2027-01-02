@@ -4,7 +4,7 @@ from city import *
 k = Kit('tr-street', 81)
 m = cmats()
 stone = L('granite', 'plaza', tint='#6c6664', rough=0.5)
-floor = L('pavement', 'plaza', tint='#c4b4b0', rough=0.55, scale=1.0)
+floor = L('pavement', 'plaza', tint='#7c7674', rough=0.6, scale=1.0)
 water = T('falls')
 # plaza
 k.blk(floor, 0, -0.3, 0, 16, 0.3, 260)

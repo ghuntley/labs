@@ -26,8 +26,8 @@ export async function build(ctx) {
   S.bind('bowl', 'bowl');
   S.ambient({ sky: 0x80b8c8, ground: 0x202a2c, hemi: 0.9, env: 0.4, bg: 0x05080c, fog: [0x0c1c22, 0.02] });
   // Near-neutral key over the table, cool tubes at either end, warm practicals in the galley and on the walls.
-  S.light([-1.2, 2.35, 0], 0xeef2f0, 14, 9, { target: [-1.2, 0, 0], angle: 1.25, penumbra: 0.8, shadow: true, beam: false });
-  S.light([1.2, 2.35, 0], 0xeef2f0, 14, 9, { target: [1.2, 0, 0], angle: 1.25, penumbra: 0.8, beam: false });
+  S.light([-1.2, 2.35, 0], 0xe8f0f0, 10, 9, { target: [-1.2, 0, 0], angle: 1.25, penumbra: 0.8, shadow: true, beam: false });
+  S.light([1.2, 2.35, 0], 0xe8f0f0, 10, 9, { target: [1.2, 0, 0], angle: 1.25, penumbra: 0.8, beam: false });
   S.light([0, 1.9, 2.3], 0xa8d4e4, 4.5, 7);
   S.light([0, 1.9, -2.0], 0xd8e4e4, 3.5, 7);
   S.light([-1.5, 2.0, -3.0], 0xffcc9c, 7, 5.5);
@@ -37,7 +37,7 @@ export async function build(ctx) {
   S.light([4.4, 2.2, 1.3], 0xffcc9c, 3.5, 4);
   S.light([-0.6, 2.1, 3.2], 0xffcc9c, 2.5, 4, { priority: 0.7 });
   S.light([-4.4, 2.2, -1.3], 0xffcc9c, 2.5, 4, { priority: 0.7 });
-  S.light([2.4, 2.3, 2.2], 0xe8eeee, 6, 5);
+  S.light([2.4, 2.3, 2.2], 0xe0ecee, 4.5, 5);
   S.light([-3.1, 1.2, -1.9], 0xd0e0a0, 2, 3);
   for (const x of [-1.2, 1.2]) S.sprite([x, 2.4, 0], 0xeef2f0, 2.2, 0.14);
   S.blob([0, 0, 0], 6, 3, 0.5);

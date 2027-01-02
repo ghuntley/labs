@@ -31,7 +31,7 @@ export const own = [
     colliders: [...room(-4, -3.5, 4, 3.5, 3.4, { mat: 'metal' }), ...room(6, -4, 14, 4, 5, { mat: 'metal' }), block(0, 0, 1, 0.9, 2.2, { mat: 'metal', cam: false })],
     anchors: { start: [1.2, 0, 0.5, W], table: [0, 0.4, 0, S], doc: [1.0, 0, -0.3, W], doc2: [-1.0, 0, 0.3, E], head: [0.7, 0, -1.5, -0.5], tray: [-2.6, 0, -2.2, N],
       bay: [10, 0, 0, S], bay_a: [11.1, 0, 0.6, -2.0], bay_b: [8.9, 0, 0.5, 2.0], bay_c: [10, 0, 1.5, N], bay_d: [11.5, 0, -1.4, -0.8] },
-    env: ship({ key: 0.068, ev: [-1.5, 2.2], ambient: { sky: '#68a0b0', ground: '#3a302c', intensity: 0.5 }, grade: { balance: [0.95, 1.0, 1.08], warm: 0 } }) }),
+    env: ship({ key: 0.062, ev: [-1.5, 2.0], ambient: { sky: '#5c9cb0', ground: '#342c28', intensity: 0.4 }, grade: { balance: [0.93, 1.0, 1.09], warm: 0, teal: 0.5 } }) }),
 
   // Desert of the real. A ledge at the origin; the ruined city lies toward +Z.
   def('tr-desert', { look: 'wasteland', ambience: 'wasteland', floorMat: 'dirt', bounds: [-600, -50, -600, 600, 400, 600],
@@ -40,7 +40,7 @@ export const own = [
     props: { chair_a: { kind: 'armchair', pos: [-1.45, 0, 0], yaw: 0.35, size: [1, 1.1, 1] }, chair_b: { kind: 'armchair', pos: [1.45, 0, 0], yaw: -0.35, size: [1, 1.1, 1] }, tv: { kind: 'tv', pos: [0, 0, -0.3], yaw: S, size: [1.1, 1.3, 0.8], solid: true } },
     emitters: [{ fx: 'ash' }, { fx: 'wind_debris', kind: 'grit' }],
     env: { sky: 'storm', fog: { color: '#1a2c34', gain: 0.7, density: 0.0028, falloff: 0.012, height: -60, max: 0.85, sun: 0.1 }, vol: false,
-      sun: { dir: [0.35, 0.5, 0.8], color: '#8cc4d8', intensity: 1.6, soft: 1.5 }, ambient: { sky: '#547484', ground: '#1e2226', intensity: 0.65, fill: 0.45 },
+      sun: { dir: [0.8, 0.55, -0.25], color: '#8cc4d8', intensity: 1.6, soft: 1.5 }, ambient: { sky: '#5c7c8c', ground: '#22282c', intensity: 0.85, fill: 0.5 },
       key: 0.065, ev: [-0.8, 1.0], grade: { strength: 0.5, contrast: 1.08, sat: 0.95 }, fill: { key: 0.7, rim: 1.3, color: '#c8dcec', rimColor: '#80d0f0' },
       lightning: 0, wind: [3, 0, 1], giBox: [-24, -4, -18, 24, 14, 18] } }),
 
@@ -67,15 +67,15 @@ export const own = [
     colliders: [block(8, 0, 1, 20, 300), block(-8, 0, 1, 20, 300, { clip: true }), clip(0, 80, 16, 1), clip(0, -80, 16, 1), pillar(-6.5, -20, 0.3, 3), pillar(-6.5, 20, 0.3, 3)],
     anchors: { start: [0, 0, -50, S], guide: [0.8, 0, -47, S], meet: [0, 0, 20, S], meet_m: [1, 0, 22.5, N] },
     env: { sky: { type: 'overcast', zenith: '#8aa0a4', horizon: '#c8d2cc', gain: 1.0, clouds: 0.6, cloudDark: 0.6 },
-      sun: { dir: [-0.28, 0.85, 0.45], color: '#f4f4f0', intensity: 3.4, soft: 1.6 }, ambient: { sky: '#b8ccd4', ground: '#6a6a6c', intensity: 0.95, fill: 0.4 },
-      fog: { color: '#a8b8b8', density: 0.0022, start: 25, falloff: 0.01, max: 0.6, sun: 0.1 }, key: 0.15, ev: [-0.8, 1.2],
+      sun: { dir: [-0.28, 0.85, 0.45], color: '#f4f4f0', intensity: 2.8, soft: 1.6 }, ambient: { sky: '#b8ccd4', ground: '#6a6a6c', intensity: 0.95, fill: 0.4 },
+      fog: { color: '#a8b8b8', density: 0.0022, start: 25, falloff: 0.01, max: 0.6, sun: 0.1 }, key: 0.135, ev: [-1.0, 1.2],
       grade: { strength: 0.6, contrast: 1.08, sat: 0.9, teal: 0.6, skin: 0.6, balance: [0.96, 1.03, 1.0] }, fill: { key: 0.55, rim: 0.7, color: '#f4f8f8', rimColor: '#d8f0f0' },
       giBox: [-20, -1, -60, 14, 15, 40], shadowRange: 60 } }),
 
   def('tr-restaurant', { look: 'warm-interior', ambience: 'restaurant', floorMat: 'carpet', bounds: [-14, -2, -14, 14, 8, 14],
     colliders: [...room(-10, -9, 10, 9, 5, { mat: 'wood' }), pillar(0, 0, 0.65, 0.76)],
     anchors: { start: [0, 0, -1.05, S], cypher: [0, 0, -1.05, S], smith: [0, 0, 1.05, N], harp: [-6.75, 0, 5.95, 0.75], d1: [4.5, 0, 3, -1.2], d2: [4.5, 0, -4, -2], d3: [-4.5, 0, -3.5, 1.8], d4: [-5, 0, 0.5, 1.5], d5: [5.5, 0, 6.5, -0.6] },
-    env: { interior: true, ambient: { sky: '#6a8a78', ground: '#3a2a1c', intensity: 0.45 }, key: 0.075, grade: { balance: [0.96, 1.04, 0.96], teal: 0.4 } } }),
+    env: { interior: true, ambient: { sky: '#6a8a78', ground: '#3a2a1c', intensity: 0.6 }, key: 0.085, grade: { balance: [0.96, 1.04, 0.96], teal: 0.4 } } }),
 
   // Mess hall, 9.6 x 7.2 m. Table runs along X at the origin, top at 0.76. Galley on -Z, hatch on +X.
   def('neb-mess', { look: 'real-world', ambience: 'ship', floorMat: 'metal', bounds: [-6, -2, -5, 6, 5, 5],
@@ -87,6 +87,6 @@ export const own = [
       s4: [-1.5, 0, -0.95, S], s5: [-0.5, 0, -0.95, S], s6: [0.5, 0, -0.95, S], s7: [1.5, 0, -0.95, S], s8: [2.55, 0, 0, W], s9: [-2.55, 0, 0, E] },
     props: { bowl: { kind: 'bowl', pos: [-0.5, 0.76, 0.38], size: [0.2, 0.08, 0.2] } },
     emitters: [{ fx: 'steam', pos: [-1.5, 1.45, -3.2], scale: 0.4, opacity: 0.3 }, { fx: 'dust_motes', pos: [0, 1.5, 0], size: [7, 2.5, 5], count: 100 }],
-    env: ship({ ambient: { sky: '#70aab8', ground: '#3c3c38', intensity: 0.65, fill: 0.6 }, fog: { color: '#18303a', density: 0.008 }, vol: { density: 0.012, ambient: 0.12, lights: 0.8 },
-      key: 0.1, ev: [-0.8, 1.5], grade: { contrast: 1.08, balance: [0.94, 1.01, 1.08], warm: 0, teal: 0.5 }, fill: { key: 0.55, rim: 0.9, color: '#f8f0ea' }, vignette: 0.35, bloom: 0.08 }) }),
+    env: ship({ ambient: { sky: '#60a4b8', ground: '#343432', intensity: 0.5, fill: 0.45 }, fog: { color: '#18303a', density: 0.008 }, vol: { density: 0.012, ambient: 0.12, lights: 0.8 },
+      key: 0.085, ev: [-1.2, 1.5], grade: { contrast: 1.1, balance: [0.91, 1.01, 1.09], warm: 0, teal: 0.6 }, fill: { key: 0.55, rim: 0.9, color: '#f8f0ea' }, vignette: 0.35, bloom: 0.08 }) }),
 ];

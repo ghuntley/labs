@@ -4,9 +4,9 @@ from mathutils import noise
 
 k = Kit('tr-desert', 51)
 ground = L('scorched', 'waste', tint='#3e4448', scale=1.5)
-rock = L('rock', 'waste', tint='#464c50', scale=2)
-conc = L('concrete_dark', 'ruin', tint='#3c4448', scale=4, grime=1)
-conc2 = L('concrete_rough', 'ruin', tint='#4a5256', scale=4, grime=1)
+rock = L('rock', 'waste', tint='#3c4246', scale=2)
+conc = L('concrete_dark', 'ruin', tint='#56626a', scale=4, grime=1)
+conc2 = L('concrete_rough', 'ruin', tint='#6a7880', scale=4, grime=1)
 dark = M('ruinwin', '#15181a', 0.9)
 iron = L('metal_rust', 'ruin', tint='#3e3a38', scale=2)
 

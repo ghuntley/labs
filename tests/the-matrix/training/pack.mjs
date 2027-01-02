@@ -38,7 +38,11 @@ for (const file of process.argv.slice(2)) {
       const a = J.accessors[i]; if (a.componentType !== 5126) throw new Error('unexpected ' + k);
       const n = NC[a.type], src = new Float32Array(read(i).buffer), dst = new Float32Array(count * n);
       for (let q = 0; q < remap.length; q++) if (remap[q] !== 0xffffffff) for (let c = 0; c < n; c++) dst[remap[q] * n + c] = src[q * n + c];
-      if (k === 'NORMAL') attrs[k] = add({ componentType: 5120, normalized: true, count, type: 'VEC3' }, Enc.encodeFilterOct(dst, count, 4, 8), count, 4, 'ATTRIBUTES', 'OCTAHEDRAL', 34962);
+      if (k === 'NORMAL') {
+        // The octahedral filter reads four floats per vertex.
+        const v4 = new Float32Array(count * 4); for (let q = 0; q < count; q++) { v4[q * 4] = dst[q * 3]; v4[q * 4 + 1] = dst[q * 3 + 1]; v4[q * 4 + 2] = dst[q * 3 + 2]; }
+        attrs[k] = add({ componentType: 5120, normalized: true, count, type: 'VEC3' }, Enc.encodeFilterOct(v4, count, 4, 8), count, 4, 'ATTRIBUTES', 'OCTAHEDRAL', 34962);
+      }
       else if (k === 'POSITION') attrs[k] = add({ componentType: 5126, count, type: 'VEC3', min: a.min, max: a.max }, Enc.encodeFilterExp(dst, count, 12, bits(a, 0.001, 12), 'SharedComponent'), count, 12, 'ATTRIBUTES', 'EXPONENTIAL', 34962);
       else attrs[k] = add({ componentType: 5126, count, type: a.type }, Enc.encodeFilterExp(dst, count, n * 4, bits(ext(dst), 0.004, 10), 'SharedComponent'), count, n * 4, 'ATTRIBUTES', 'EXPONENTIAL', 34962);
     }

@@ -12,9 +12,9 @@ export async function build(ctx) {
   S.light([0, 2.2, -1.3], alarm ? 0xff4030 : 0xa8c8ff, 5, 6);
   const out = v === 'dark' && !S.fb ? 0.6 : 1;
   // With the power cut, cold light spills in through the glass and the EMP switch glows red.
-  const spill = S.light([0, 1.9, 1.5], 0x6aa8e8, 9, 6, { fixed: true, noDim: true, volumetric: 0.3 });
+  const spill = S.light([0, 1.9, 1.5], 0x6aa8e8, 12, 6, { fixed: true, noDim: true, volumetric: 0.3 });
   const ember = S.light([0.1, 1.0, 1.2], 0xff3020, 1.2, 2.5, { fixed: true, noDim: true });
-  const back = S.light([0, 2.1, -2.0], 0x5080c0, 4, 5, { fixed: true, noDim: true, only: 'chars' });
+  const back = S.light([0, 2.1, -2.0], 0x5080c0, 6, 5, { fixed: true, noDim: true, only: 'chars' });
   S.light([0, 6, 30], 0x6aa0c8, 400 * out, 120, { fixed: true });
   S.light([0, 10, 110], 0x5a90b8, 600 * out, 140, { fixed: true });
   const vista = S.node('vista');

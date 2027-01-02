@@ -12,8 +12,8 @@ lampm = E('search', '#d8ecff', 8)
 hatchm = E('hatch', '#e0f0ff', 6)
 glint = E('glint', '#7cc8ff', 3)
 red = E('pipered', '#ff3a30', 2.5)
-bore = L('metal_dark', 'bore', tint='#56646a', wet=0.8, grime=0.7, scale=1.5)
-rib = L('metal_brushed', 'ribs', tint='#6c7a80', wet=0.6, grime=0.6)
+bore = L('metal_dark', 'bore', tint='#3a4448', wet=0.6, grime=0.7, scale=1.5)
+rib = L('metal_brushed', 'ribs', tint='#4c565a', wet=0.5, grime=0.6)
 
 
 def path(u):

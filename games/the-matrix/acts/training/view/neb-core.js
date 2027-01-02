@@ -19,11 +19,11 @@ export async function build(ctx) {
   S.ambient({ sky: alarm ? 0x884444 : 0x7f9c98, ground: 0x2a221c, hemi: 0.7, env: 0.4, bg: 0x05080c, fog: [alarm ? 0x140606 : 0x0c1a1c, 0.035] });
   S.light([0, 3.7, 4.6], key, 26, 14, { target: [0, 0, 3], angle: 1.1, shadow: true });
   S.light([0, 2.2, -5.4], crt, 10, 7, { fixed: !dark });
-  S.light([4.8, 3.7, -1], key, 18, 12);
-  S.light([-4.8, 3.7, -1], lived ? 0xc4e0ec : key, 18, 12);
-  S.light([-3.5, 3.7, 4], key, 12, 10);
-  S.light([3, 3.7, -5], lived ? 0xc4e0ec : key, 12, 10);
-  S.light([5.2, 3.2, 5.0], key, 10, 9);
+  S.light([4.8, 3.7, -1], key, lived ? 14 : 18, 12);
+  S.light([-4.8, 3.7, -1], lived ? 0xb0d8e8 : key, lived ? 14 : 18, 12);
+  S.light([-3.5, 3.7, 4], key, lived ? 9 : 12, 10);
+  S.light([3, 3.7, -5], lived ? 0xb0d8e8 : key, lived ? 10 : 12, 10);
+  S.light([5.2, 3.2, 5.0], key, lived ? 8 : 10, 9);
   const glows = [];
   if (lived) {
     // Warm practicals: the bench, the plaque and the bulkhead lamps over the hatches.
@@ -34,9 +34,9 @@ export async function build(ctx) {
       glows.push(S.sprite([x + dx * 0.15, y, z + dz * 0.15], bulb, 1.0, 0.3));
     }
     // Bounce off the deck around the chairs, which the overhead key leaves in shade.
-    S.light([2.6, 3.2, 2.4], 0xc8dce4, 8, 8, { only: 'world', volumetric: 0 });
+    S.light([2.6, 3.2, 2.4], 0xb8d4e0, 5, 8, { only: 'world', volumetric: 0 });
     // Teal spill from the monitors ringing the core.
-    for (let i = 0; i < 3; i++) { const a = 0.5 + i * 2.094; S.light([Math.sin(a) * 2.3, 2.3, Math.cos(a) * 2.3], crt, 5, 5.5, { priority: 0.8 }); }
+    for (let i = 0; i < 3; i++) { const a = 0.5 + i * 2.094; S.light([Math.sin(a) * 2.3, 2.3, Math.cos(a) * 2.3], crt, 7, 6, { priority: 0.8 }); }
   }
   const beacons = [];
   if (alarm) for (const [x, z] of [[-6, -6], [6, 6]]) beacons.push(S.light([x, 3.5, z], 0xff2010, 20, 14, { fixed: true, force: true }));
