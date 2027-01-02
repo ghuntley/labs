@@ -48,7 +48,7 @@ export class Shafts {
           gl_FragColor = vec4(vC.rgb * acc / ${steps}. * len * smoothstep(.2, 1.5, dist), 1.);
         }`,
     });
-    const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 4; mesh.name = 'shafts'; mesh.layers.set(1);
+    const mesh = new THREE.Mesh(g, m); mesh.userData.shafts = this.list; mesh.renderOrder = 4; mesh.name = 'shafts'; mesh.layers.set(1);
     return mesh;
   }
 }

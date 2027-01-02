@@ -3,8 +3,9 @@
 import * as THREE from './three.js';
 import { lampAt, reachOf } from './light-bake.js';
 
-export const RIG = { on: false, lamps: 8, bodies: 4, taps: 4, full: true };
-const MAXL = 12, MAXB = 6, MAXR = 4;
+export const RIG = { on: false, lamps: 8, bodies: 4, taps: 4, full: true, key: false };
+export const KEY_LAYER = 3; // the one person whose face key casts shadows
+const MAXL = 12, MAXB = 6, MAXR = 8;
 const v4s = n => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) });
 
 export const LU = {
@@ -21,10 +22,12 @@ export const LU = {
   uAtlP: { value: new THREE.Vector4() }, // depth a, b, filter radius, 1/cube tan
   uBN: { value: 0 }, uBa: v4s(MAXB), uBb: v4s(MAXB),
   uFace: { value: new THREE.Vector4() }, uFaceC: { value: new THREE.Vector4() }, uFaceD: { value: new THREE.Vector4(0, 1, 0, 1) },
-  uKick: { value: new THREE.Vector4() }, uKickC: { value: new THREE.Vector3() },
+  uFaceK: { value: new THREE.Vector4(1, 1, 0, 0) }, uFillC: { value: new THREE.Vector4() }, uFillD: { value: new THREE.Vector3(0, 1, 0) }, uEye: { value: new THREE.Vector4() }, uBody: { value: new THREE.Vector4(1, 0, 0, 0) }, uKick: { value: new THREE.Vector4() }, uKickC: { value: new THREE.Vector3() },
 };
 
-export const rigKey = () => (RIG.on ? `R${RIG.lamps}${RIG.bodies}${RIG.taps}${RIG.full ? 'f' : 'h'}` : '');
+export const rigKey = () => (RIG.on ? `R${RIG.lamps}${RIG.bodies}${RIG.taps}${RIG.full ? 'f' : 'h'}${RIG.key ? 'k' : ''}` : '');
+
+export const FACE_UNIFORMS = 'uniform vec4 uFace, uFaceC, uFaceD, uKick, uFaceK, uFillC, uEye; uniform vec3 uKickC, uFillD;';
 
 export function rigPars(kind) {
   const L = RIG.lamps, B = RIG.bodies, actor = kind === 'actor';
@@ -35,7 +38,7 @@ uniform vec4 uVolO, uVolS, uVolN, uVolB, uAtl, uAtlP, uPrb; uniform vec3 uOutA, 
 uniform vec4 uBoxA[${MAXR}], uBoxB[${MAXR}]; uniform int uBoxes;
 uniform int uLN; uniform vec4 uLa[${L}], uLb[${L}], uLc[${L}], uLd[${L}], uLe[${L}], uLf[${L}];
 ${B ? `uniform int uBN; uniform vec4 uBa[${B}], uBb[${B}];` : ''}
-uniform vec4 uFace, uFaceC, uFaceD, uKick; uniform vec3 uKickC;
+${FACE_UNIFORMS} uniform vec4 uBody;
 float rLum(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
 vec3 rSlab(vec3 q, float s){ q.z = (clamp(q.z, .5 / uVolN.z, 1. - .5 / uVolN.z) + s) / uVolN.w; return q; }
 vec4 rA; vec3 rX, rY, rZ;
@@ -85,9 +88,9 @@ float rBodies(vec3 p, vec3 l, float dist){
     float t = clamp(bb * s - dd, 0., dist); s = clamp((ee + bb * t) / cc, 0., 1.);
     vec3 gap = w0 + l * t - ab * s; float g = length(gap);
     ${actor ? 'if (length((w0 - ab * clamp(ee / cc, 0., 1.))) < r * 2.2) continue;' : ''}
-    float pen = r * .4 + t * .12;
+    float pen = r * .6 + t * .16;
     float o = smoothstep(r - pen, r + pen, g);
-    o = mix(1. - uBb[b].w * min(1., r * 2.6 / (r + pen)), 1., o);
+    o = mix(1. - uBb[b].w * min(1., r * 2.4 / (r + pen)), 1., o);
     v = min(v, mix(o, 1., smoothstep(2.5, 6., t)));
   }
   return v;
@@ -96,7 +99,7 @@ float rBodies(vec3 p, vec3 l, float dist){
 }
 
 // Direct light from the room's lamps. Runs inside lights_fragment_begin.
-export function rigDirect(kind, sss) {
+export function rigDirect(kind, sss, eyes) {
   const L = RIG.lamps, actor = kind === 'actor';
   return `
 vec3 rN = inverseTransformDirection(nonPerturbedNormal, viewMatrix);
@@ -105,14 +108,19 @@ vec3 rQ = vW + rN * uVolO.w;
 float rIn = 1.;
 if (uBoxes > 0) {
   rIn = 0.;
-  vec3 t = vW + rN * .08;
+  vec3 t = vW + rN * .08; float best = 1e3;
   for (int i = 0; i < ${MAXR}; i++) {
     if (i >= uBoxes) break;
-    if (all(greaterThan(t, uBoxA[i].xyz - .12)) && all(lessThan(t, uBoxB[i].xyz + .12))) {
-      rIn = 1.; rQ = clamp(rQ, uBoxA[i].xyz + uBoxA[i].w, uBoxB[i].xyz - uBoxA[i].w); break;
+    vec3 o3 = max(max(uBoxA[i].xyz - t, t - uBoxB[i].xyz), 0.); float o = max(o3.x, max(o3.y, o3.z));
+    // reveals and shallow recesses behind the wall line belong to the room too
+    if (o < best && o3.y < .15 && max(o3.x, o3.z) < uBoxB[i].w) {
+      best = o; rIn = 1.; float m = uBoxA[i].w; rQ = clamp(vW + rN * uVolO.w, uBoxA[i].xyz + m, max(uBoxA[i].xyz + m, uBoxB[i].xyz - m));
+      if (o <= 0.) break;
     }
   }
 } else { vec3 q = (vW - uVolO.xyz) * uVolS.xyz; rIn = step(max(max(abs(q.x - .5), abs(q.y - .5)), abs(q.z - .5)), .56); }
+${FACE_MASK}
+float rDim = ${actor ? 'mix(1., uFaceK.x, rFaceK)' : '1.'};
 {
   mat3 toV = mat3(viewMatrix);
   int cnt = rIn > 0. ? uLN : 0;
@@ -147,37 +155,58 @@ if (uBoxes > 0) {
       k *= smoothstep(0., .25, s);
     }
     float pw = k * max(Bc.r, max(Bc.g, Bc.b)); if (pw < .01) continue;
+    ${actor ? 'k *= /* a lamp close to a head would burn it out */ 1. / (1. + pw / uBody.z);' : ''}
     vec3 sd = d + rN * (.02 + dist * .012) - dn * (.02 + dist * .01);
     k *= rShadow(i, sd, dist);
     ${RIG.bodies ? 'if (k * max(Bc.r, max(Bc.g, Bc.b)) > .08) k *= rBodies(vW, -dn, dist);' : ''}
     if (k <= 0.) continue;
-    directLight.direction = toV * -dn; directLight.color = Bc.rgb * k; directLight.visible = true;
+    directLight.direction = toV * -dn; directLight.color = Bc.rgb * k * rDim; directLight.visible = true;
     RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
   }
-  ${rigFace(actor)}
+  ${rigFace(actor, RIG.key && actor, eyes)}
 }`;
 }
 
+// The silent spot light that carries the face key's shadow adds nothing of its own.
+export const keyChunk = src => (RIG.key ? src.replace('getSpotLightInfo( spotLight, geometryPosition, directLight );', 'getSpotLightInfo( spotLight, geometryPosition, directLight ); directLight.color = vec3(0.0); directLight.visible = false;') : src);
+
+// How much of the face lighting reaches this point.
+export const FACE_MASK = `float rFaceK = 0.;
+if (uFaceC.w > 0.) { vec3 fd = vW - uFace.xyz; rFaceK = 1. - smoothstep(uFace.w * .6, uFace.w, length(fd * vec3(1., .55, 1.))); }`;
+
 // The key and kicker that model the face in shot. They fall on people, and only faintly on what surrounds them.
-export function rigFace(actor) {
-  return `if (uFaceC.w > 0.) {
-    vec3 fd = vW - uFace.xyz; float fr = length(fd * vec3(1., .6, 1.));
-    float fk = 1. - smoothstep(uFace.w * .5, uFace.w, fr);
-    ${actor ? '' : 'fk *= uFaceD.w;'}
-    if (fk > 0.) {
-      directLight.direction = mat3(viewMatrix) * uFaceD.xyz; directLight.color = uFaceC.rgb * fk * uFaceC.w; directLight.visible = true;
-      RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
-      ${actor ? `if (uKick.w > 0.) { directLight.direction = mat3(viewMatrix) * uKick.xyz; directLight.color = uKickC * fk * uKick.w;
-      RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }` : ''}
-    }
-  }`;
+export function rigFace(actor, shadowed, eyes) {
+  return `{
+  float fk = rFaceK${actor ? '' : ' * uFaceD.w'};
+  if (fk > 0.) {
+    vec3 fs = vec3(1.);
+    ${shadowed ? `#if defined(USE_SHADOWMAP) && NUM_SPOT_LIGHT_SHADOWS > 0
+    { SpotLightShadow ks = spotLightShadows[0]; float v = getShadow(spotShadowMap[0], ks.shadowMapSize, ks.shadowIntensity, ks.shadowBias, ks.shadowRadius, vSpotLightCoord[0]);
+      // light creeps red into the edge of a shadow on skin
+      fs = ${eyes ? 'mix(vec3(v), pow(vec3(max(v, .001)), vec3(.7, 1., 1.15)), kSkin)' : 'vec3(v)'}; fs = mix(vec3(1.), fs, .88); }
+    #endif` : ''}
+    directLight.direction = mat3(viewMatrix) * uFaceD.xyz; directLight.color = uFaceC.rgb * fk * uFaceC.w * fs; directLight.visible = true;
+    RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+    ${actor ? `if (uKick.w > 0.) { directLight.direction = mat3(viewMatrix) * uKick.xyz; directLight.color = uKickC * fk * uKick.w;
+    RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }
+    if (uFillC.w > 0.) { directLight.direction = mat3(viewMatrix) * uFillD; directLight.color = uFillC.rgb * fk * uFillC.w;
+    RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }` : ''}
+    ${eyes ? `if (kEye > .5 && uEye.w > 0.) {
+      // a small bright source near the lens, caught in the cornea
+      vec3 E = mat3(viewMatrix) * uEye.xyz; float nh = max(dot(geometryNormal, normalize(E + geometryViewDir)), 0.);
+      float glint = smoothstep(.994, .9985, nh) + .15 * smoothstep(.975, .997, nh);
+      reflectedLight.directSpecular += mix(uFaceC.rgb, vec3(1.), .5) * glint * uEye.w * fk * (.6 + .4 * kOcc);
+    }` : ''}
+  }
+}`;
 }
 
-export function rigIndirect(kind) {
+export function rigIndirect(kind, eyes) {
   return `
 if (rIn > 0.) {
   rFetch(rQ);
   vec3 irr = rIrr(rNw) * uVolS.w;
+  ${kind === 'actor' ? '// hold back the fill on the face in shot so that the key can model it\n  irr *= mix(1., uFaceK.y, rFaceK) * uBody.x;   irr += uBody.y * (rA.rgb / max(rLum(rA.rgb), 1e-3) * .5 + .5) * (.75 + .25 * rNw.y) * (1. - rFaceK);' : ''}
   irradiance = irr * PI;
   #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM) && defined(RE_IndirectSpecular)
   vec3 rv = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
@@ -192,9 +221,10 @@ if (rIn > 0.) {
   vec3 env = textureLod(envMap, rd, roughnessToMip(material.roughness)).rgb;
   float here = rLum(rIrr(rv) * uVolS.w);
   float norm = clamp(here / max(uVolB.x, 1e-4), .15, 3.);
-  radiance = min(env, vec3(16.)) * norm * uVolB.y;
+  radiance = min(env, vec3(6.)) * norm * uVolB.y;
   // rough surfaces mirror the traced light around them
-  radiance = mix(radiance, irr, smoothstep(.45, 1., material.roughness) * .7);
+  radiance = mix(radiance, irr, smoothstep(.35, .9, material.roughness) * .8);
+  ${kind === 'actor' ? 'radiance *= mix(1., mix(uFaceK.y, 1., .4), rFaceK);' : ''}
   #endif
 } else {
   irradiance = mix(uOutB, uOutA, rNw.y * .5 + .5) * PI;
@@ -268,7 +298,6 @@ export function volumeTexture(V, full) {
 }
 
 const lum = (r, g, b) => r * 0.2126 + g * 0.7152 + b * 0.0722;
-const _s = new Float32Array(13);
 
 // Holds one set's lamps, volume and probe while it is on screen.
 export class Rig {
@@ -282,7 +311,7 @@ export class Rig {
     LU.uVolN.value.set(V.nx, V.ny, V.nz, RIG.full ? 4 : 2);
     const boxes = V.rooms.slice(0, MAXR); LU.uBoxes.value = boxes.length;
     const inset = Math.min(Math.max(V.cell[0], V.cell[2]) * 0.75, 0.6);
-    boxes.forEach((b, i) => { LU.uBoxA.value[i].set(b[0], b[1], b[2], inset); LU.uBoxB.value[i].set(b[3], b[4], b[5], 0); });
+    boxes.forEach((b, i) => { LU.uBoxA.value[i].set(b[0], b[1], b[2], Math.min(inset, (b[3] - b[0]) * 0.3, (b[5] - b[2]) * 0.3, (b[4] - b[1]) * 0.3)); LU.uBoxB.value[i].set(b[3], b[4], b[5], cfg.reveal ?? 0.12); });
     LU.uOutA.value.set(...this.outA); LU.uOutB.value.set(...this.outB);
     LU.uVolB.value.set(1, 1, this.sunIn ? 1 : 0, 0);
     LU.uPrb.value.set(0, 0, 0, 0);
@@ -290,7 +319,8 @@ export class Rig {
     this.atlas = new Atlas(R.r, cfg.tile, Math.max(1, tiles));
     this.atlas.setGeometry(cfg.soup.p, cfg.soup.n); this.soup = null;
     for (const L of this.lamps) this.atlas.draw(L);
-    this.atlas.bind(cfg.blur ?? 1.0);
+    this.atlas.bind(cfg.blur ?? 1.5);
+  LU.uBody.value.set(cfg.look.body ?? 1.15, cfg.look.bodyFill ?? 0, cfg.look.bodyCap ?? 6, 0);
     this.probes = []; this.bodies = [];
     this.upload(0);
   }
@@ -324,22 +354,50 @@ export class Rig {
   }
   // Light arriving at a point: total, and the direction and colour of what dominates.
   probe(x, y, z, out = {}) {
-    const s = this.vol.sample(x, y, z, _s);
-    let amb = lum(s[0], s[1], s[2]) * Math.PI, dir = 0, dx = 0, dy = 0, dz = 0, r = 0, g = 0, b = 0, best = 0, key = null;
+    const s = this.vol.sample(x, y, z, out.sh ||= new Float32Array(13)), L_ = out.list ||= [];
+    let amb = lum(s[0], s[1], s[2]) * Math.PI, dir = 0, dx = 0, dy = 0, dz = 0, r = 0, g = 0, b = 0, best = 0, key = null, n = 0;
+    const add = (lx, ly, lz, R, G, B, cap) => {
+      const o = L_[n] ||= [0, 0, 0, 0, 0]; n++; let e = lum(R, G, B); if (cap) e /= 1 + Math.max(R, G, B) / LU.uBody.value.z;
+      o[0] = lx; o[1] = ly; o[2] = lz; o[3] = e; o[4] = cap ? 1 : 0;
+      dir += e; dx += lx * e; dy += ly * e; dz += lz * e; r += R; g += G; b += B; return e;
+    };
     for (const L of this.lamps) {
       const src = L.src, k = src ? (src.off ? 0 : L.k0 > 0 ? (src.k ?? 1) / L.k0 : src.k ?? 1) : 1; if (k <= 0) continue;
       const f = lampAt(L, x, y, z) * k; if (f <= 0) continue;
-      const e = f * lum(L.r, L.g, L.b); if (e < 0.01) continue;
+      if (f * lum(L.r, L.g, L.b) < 0.01) continue;
       let lx = L.x - x, ly = L.y - y, lz = L.z - z; const d = Math.hypot(lx, ly, lz) || 1; lx /= d; ly /= d; lz /= d;
       if (this.vol.vox.trace(x, y, z, lx, ly, lz, Math.max(0, reachOf(L, x, y, z, d))) >= 0) continue;
-      dir += e; dx += lx * e; dy += ly * e; dz += lz * e; r += L.r * f; g += L.g * f; b += L.b * f;
+      const e = add(lx, ly, lz, L.r * f, L.g * f, L.b * f, true);
       if (e > best) { best = e; key = L; }
     }
-    if (this.sun) { const S = this.sun; if (this.vol.vox.trace(x, y, z, S.x, S.y, S.z) < 0) { const e = lum(S.r, S.g, S.b); dir += e; dx += S.x * e; dy += S.y * e; dz += S.z * e; r += S.r; g += S.g; b += S.b; } }
-    // bounced light leans one way too
+    if (this.sun) { const S = this.sun; if (this.vol.vox.trace(x, y, z, S.x, S.y, S.z) < 0) add(S.x, S.y, S.z, S.r, S.g, S.b, false); }
+    L_.length = n;
     const bx = lum(s[3], s[4], s[5]) * Math.PI, by = lum(s[6], s[7], s[8]) * Math.PI, bz = lum(s[9], s[10], s[11]) * Math.PI;
-    Object.assign(out, { amb, dir, dx: dx + bx, dy: dy + by, dz: dz + bz, r: r + s[0] * Math.PI, g: g + s[1] * Math.PI, b: b + s[2] * Math.PI, key, best });
-    return out;
+    return Object.assign(out, { amb, dir, dx: dx + bx, dy: dy + by, dz: dz + bz, r: r + s[0] * Math.PI, g: g + s[1] * Math.PI, b: b + s[2] * Math.PI, key, best });
   }
   dispose() { this.tex.dispose(); this.atlas.dispose(); for (const p of this.probes) p.rt?.dispose(); LU.tVol.value = null; LU.tAtlas.value = null; LU.uLN.value = 0; }
+}
+
+// Irradiance on a surface facing n at a probed point: [from lamps, from the sun, bounced].
+export function facing(P, nx, ny, nz, out = [0, 0, 0]) {
+  out[0] = out[1] = 0;
+  for (const o of P.list) { const c = Math.max(0, o[0] * nx + o[1] * ny + o[2] * nz); out[o[4] ? 0 : 1] += c * o[3]; }
+  const s = P.sh, m = lum(s[0], s[1], s[2]);
+  out[2] = Math.max(m * 0.12, m + lum(s[3], s[4], s[5]) * nx + lum(s[6], s[7], s[8]) * ny + lum(s[9], s[10], s[11]) * nz) * Math.PI;
+  return out;
+}
+
+// Balances the light on a face. lit, shade: [lamps, sun, bounce] arriving on each cheek. want: irradiance wanted on the lit cheek.
+// Returns gains for the room's lamps and bounce, and the key and fill to add.
+export function balance(lit, shade, want, ratio = 3.5, out = {}) {
+  const fillT = want / ratio;
+  const own = shade[0] + shade[2], room = Math.max(0, fillT - shade[1]);
+  const g = own > room ? Math.max(0.15, room / own) : 1;
+  // overhead lamps that only flatten the face are held back further
+  const gl = Math.min(g, lit[0] > want * 0.5 ? Math.max(0.25, want * 0.5 / lit[0]) : 1);
+  const have = lit[0] * gl + lit[1] + lit[2] * g, dark = shade[0] * gl + shade[1] + shade[2] * g;
+  out.lamps = gl; out.amb = g;
+  out.key = Math.min(want * 1.5, Math.max(want * 0.5, (want - have) / 0.75));
+  out.fill = Math.max(0, (fillT - dark - want * 0.04) / 0.8);
+  return out;
 }

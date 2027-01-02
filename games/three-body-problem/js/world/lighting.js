@@ -6,7 +6,7 @@ import { albedoOf, applyBake } from '../gfx/bake.js';
 import { ageOf, SCORCHED } from './dress.js';
 import { clamp } from '../util.js';
 import { lightRoom } from './light-room.js';
-import { LU, RIG } from '../gfx/light-rig.js';
+import { LU, RIG, KEY_LAYER, facing, balance } from '../gfx/light-rig.js';
 
 const rect = s => ({ x: s.c[0], z: s.c[2], hw: s.h[0], hd: s.h[2], a: Math.atan2(s.ax[2][0], s.ax[2][2]) });
 const AIRY = new Set(['rug', 'canopy', 'fence', 'lamp', 'bollard', 'keypad', 'door', 'bicycle', 'telescope', 'oldscope', 'floorlamp', 'wheat', 'banner', 'redflag', 'loudspeaker', 'ironpost', 'candles', 'sapling', 'soldier', 'bigdish', 'midish', 'watchtower', 'pillar', 'swing', 'monument', 'blackboard', 'weaponrack', 'trunk', 'cart', 'groundcab', 'stove']);
@@ -63,10 +63,11 @@ export function lightSet(S, R) {
   R.air = S.inside
     ? { lamps: 0.0007 * Math.min(1.6, 0.6 + fog * 30) * (S.haze ?? 1), gi: 0.6, y: y0 }
     : { sun: (M.sunK > 1.5 && (M.disc ?? 1) > 0.3 || S.L.sky) && sc === 1 ? Math.min(0.0009, 0.0004 + fog * 0.1) : 0, lamps: S.night || S.L.sky ? 0.0005 : 0, gi: 0.4, y: y0, outside: 1 };
-  if (R.stage) {
+  // after every other hook, so that what they add is lit and casts light too
+  if (R.stage) S.after(() => {
     R.stage(S, look => lightRoom(S, R, look));
-    if (R.rig) { U.uOccP.value.y *= 0.8; S.after(() => R.warmRig()); }
-  }
+    if (R.rig) { U.uOccP.value.y *= 0.8; R.warmRig(); }
+  });
 }
 
 const KA = new THREE.Vector3(), KB = new THREE.Vector3(), KC = new THREE.Vector3(), KD = new THREE.Vector3(), KH = new THREE.Vector3(), KF = new THREE.Vector3();
@@ -88,87 +89,125 @@ function bodies(V, G, f) {
     a.root.updateMatrixWorld();
     const H = a.bone('head').getWorldPosition(KH), P = a.bone('hips').getWorldPosition(KF), y = a.root.position.y;
     const low = H.y - y < 0.7;
-    out.push([P.x, low ? P.y : Math.max(y + 0.25, P.y - 0.55), P.z, H.x, H.y + 0.02, H.z, 0.19, 0.9]);
+    out.push([P.x, low ? P.y : Math.max(y + 0.25, P.y - 0.55), P.z, H.x, H.y + 0.02, H.z, 0.18, 0.75]);
   }
 }
 
-// Keys the face in shot from the side the room's own light comes from, in that light's colour,
-// and only as strongly as the light already there leaves wanting.
+const LIT = [0, 0, 0], SHADE = [0, 0, 0], BAL = {}, KO = new THREE.Vector3(), KCEN = new THREE.Vector3();
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+// Keys the face in shot from the side the room's own light comes from, in that light's colour.
+// The room's light on the subject is measured on both cheeks and balanced to a clear ratio of key to fill.
 export function faceKey(V, g, S, R) {
   const M = R.mood || S.M, G = R.rig;
-  if (R.post && R.r) {
-    const now = V.cine ? 'cine' : V.shot || V.form;
-    if (now !== V.litShot || V.litSet !== S) { R.post.cut = true; V.litShot = now; V.litSet = S; }
-    R.fast = g.form !== 'foot';
-  }
+  if (!R.r) return; // headless
+  const now = V.cine ? 'cine' : V.shot || V.form;
+  if (now !== V.litShot || V.litSet !== S) { R.post.cut = true; V.litShot = now; V.litSet = S; }
+  R.fast = g.form !== 'foot';
   S.litPeople = V.root;
+  if (R.post.hist && V.actors) {
+    const mv = R.post.movers; mv.length = 0;
+    for (const a of V.actors.values()) if (a.root.visible) mv.push(a.root);
+    if (mv.length > 4) mv.sort((a, b) => a.position.distanceToSquared(V.camPos) - b.position.distanceToSquared(V.camPos));
+  }
   if (G) { G.people = V.root; bodies(V, G, R.focus); }
-  LU.uFaceC.value.w = 0; LU.uKick.value.w = 0;
+  LU.uFaceC.value.w = 0; LU.uKick.value.w = 0; LU.uFillC.value.w = 0; LU.uEye.value.w = 0; LU.uFaceK.value.set(1, 1, 0, 0);
+  R.post.meter.uniforms.uSubj.value.set(0, 0, 1, 0);
   const dark = S.inside || (M.night ?? 0) > 0.6 || M.sunK < 2;
-  const shot = V.shot && !V.cine ? V.shot : null, subj = shot?.subj;
+  const shot = V.shot && !V.cine ? V.shot : null, subj = shot?.subj && !shot.subj.gone ? shot.subj : null;
   const f = subj ? V.head(subj, KB) : shot ? KB.copy(V.camLook) : KB.set(g.p.x, g.p.y + 1.5, g.p.z);
   if (G) {
     G.probe(f.x, f.y, f.z, PR);
     G.keyDir = PR.key ? (G.keyDir || new THREE.Vector3()).set(PR.key.x - f.x, PR.key.y - f.y, PR.key.z - f.z).normalize() : null;
   }
-  if (!R.r) return; // headless
-  R.post?.meter?.uniforms.uSubj.value.set(0, 0, 1, 0);
   if (g.form !== 'foot' || shot?.still) return;
   // in daylight only faces turned from the sun get a touch of bounce
   if (!dark && !(subj && !G)) return;
   KC.subVectors(V.camPos, f); KC.y = 0; if (KC.lengthSq() < 1e-4) return; KC.normalize();
   const camA = Math.atan2(KC.x, KC.z);
-  // which way the face points
-  const act = subj ? V.actors?.get(subj.id) : V.actors?.get(g.p.id);
-  const faceA = act ? act.root.rotation.y : camA;
-  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const act = V.actors?.get((subj || g.p).id);
+  const faceA = act ? act.root.rotation.y + (act.look || 0) : camA;
 
-  let have, want, col = KA, dirA, dirK;
-  const look = R.look || { key: 1, target: 0.15 };
+  // a two-shot lights both people
+  let other = null, reach = subj ? 1.1 : 1.6; KCEN.copy(f);
+  if (subj && shot.dof === 0.5) {
+    const o = subj.me ? (g.partner && !g.partner.gone ? g.partner : g.nearestPerson?.()) : g.p;
+    if (o && o !== subj && Math.hypot(o.x - subj.x, o.z - subj.z) < 5) { other = V.actors?.get(o.id); V.head(o, KO); reach = f.distanceTo(KO) * 0.5 + 1.1; KCEN.lerp(KO, 0.5); }
+  }
+
+  const look = R.look || { key: 1, target: 0.12 }, col = KA;
+  let want, dirA, dirK;
   if (G) {
-    // irradiance that puts skin near middle grey at this room's exposure
-    want = look.target * 22 / Math.max(0.5, M.exp);
-    have = PR.amb + PR.dir * 0.6;
+    // irradiance that puts skin a little above middle grey at this room's exposure
+    want = clamp(look.target, 0.085, 0.15) * (look.face ?? 26) / Math.max(0.5, M.exp) * (look.key ?? 1);
     const l = Math.max(lum(PR.r, PR.g, PR.b), 1e-4);
-    col.set(PR.r / l, PR.g / l, PR.b / l).lerp(KD.set(1, 0.97, 0.93), 0.45);
-    dirA = Math.atan2(PR.dx, PR.dz); dirK = Math.hypot(PR.dx, PR.dz) / Math.max(have, 1e-3);
+    col.set(PR.r / l, PR.g / l, PR.b / l).lerp(KD.set(1.06, 0.99, 0.9), 0.6);
+    dirA = Math.atan2(PR.dx, PR.dz); dirK = Math.hypot(PR.dx, PR.dz) / Math.max(PR.amb + PR.dir * 0.6, 1e-3);
   } else {
     const night = (M.night ?? 0) > 0.6;
-    want = night ? 0.75 : dark ? 0.6 : 0.5; have = dark ? 0.15 : 0;
+    want = night ? 0.9 : dark ? 0.7 : 0.6;
     const c = R.sun.color, l = Math.max(lum(c.r, c.g, c.b), 1e-3);
-    col.set(c.r / l, c.g / l, c.b / l).lerp(KD.set(1, 1, 1), 0.4);
+    col.set(c.r / l, c.g / l, c.b / l).lerp(KD.set(1.05, 1, 0.93), 0.5);
     dirA = Math.atan2(R.lightDir.x, R.lightDir.z); dirK = 1;
-    if (!dark) { const facing = Math.sin(faceA) * R.lightDir.x + Math.cos(faceA) * R.lightDir.z; want = 0.55 * clamp(0.4 - facing, 0, 1); if (want <= 0.02) return; }
+    if (!dark) { const toSun = Math.sin(faceA) * R.lightDir.x + Math.cos(faceA) * R.lightDir.z; want = 0.7 * clamp(0.4 - toSun, 0, 1); }
   }
   // hold one side for the length of a shot
-  const st = V.faceLit ||= { shot: undefined, side: 1, k: 0 };
-  const rel = wrap(dirA - camA);
-  let side = rel >= 0 ? 1 : -1;
-  if (dirK < 0.15) side = wrap(faceA - camA) >= 0 ? 1 : -1; // short side: the side the face turns toward
-  if (st.shot === shot && st.S === S && (shot || Math.abs(Math.sin(rel)) < 0.5)) side = st.side;
-  const fresh = st.shot !== shot || st.S !== S; st.shot = shot; st.S = S; st.side = side;
+  const st = V.faceLit ||= { shot: undefined, side: 1, k: 0, fill: 0, gl: 1, ga: 1 };
+  const rel = wrap(dirA - camA), turn = wrap(faceA - camA);
+  // short lighting: the key falls on the cheek turned away from the lens
+  let side = Math.abs(turn) > 0.2 && !other ? Math.sign(turn) : dirK > 0.15 ? (rel >= 0 ? 1 : -1) : 1;
+  if (Math.abs(turn) <= 0.2 && dirK > 0.3) side = rel >= 0 ? 1 : -1;
+  const fresh = st.shot !== shot || st.S !== S;
+  if (!fresh && (shot || Math.abs(Math.sin(rel)) < 0.5)) side = st.side;
+  st.shot = shot; st.S = S; st.side = side;
 
-  // 50 to 75 degrees off the lens, leaning toward where the light really is
-  const off = clamp(Math.abs(rel), 0.95, 1.35) * side;
-  let a = camA + off;
-  // keep some of it on the lit cheek when the face is in profile
-  const toFace = wrap(a - faceA); if (subj && Math.abs(toFace) > 1.6) a = faceA + Math.sign(toFace) * 1.6;
+  // about 60 degrees off the nose, on the side away from the lens, so that the near cheek falls into shade
+  let a = camA + side * clamp(Math.abs(rel), 1.0, 1.3);
+  if (subj && !other) { a = faceA + side * clamp(wrap(a - faceA) * side, 0.85, 1.1); if (Math.abs(wrap(a - camA)) > 2.1) a = camA + side * 2.1; }
   const el = 0.5;
   KD.set(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el));
-  let k = clamp(want * 1.2 - have * 0.6, want * 0.45, want * 1.2) * (look.key ?? 1) * (subj ? 1 : shot ? 0.5 : 0.55);
-  if (!G && !dark) k = want;
-  st.k = fresh ? k : st.k + (k - st.k) * 0.1;
-  LU.uFace.value.set(f.x, f.y - 0.2, f.z, subj ? 1.5 : 1.8);
-  LU.uFaceD.value.set(KD.x, KD.y, KD.z, 0.12);
-  LU.uFaceC.value.set(col.x, col.y, col.z, st.k);
-  // a kicker from behind the far shoulder separates hair and shoulders from the wall
-  if (subj && dark) {
-    const b = camA - side * 2.3;
-    LU.uKick.value.set(Math.sin(b) * 0.9, 0.42, Math.cos(b) * 0.9, want * 0.7 * (look.key ?? 1));
-    LU.uKickC.value.set(col.x * 0.9 + 0.1 * 0.8, col.y * 0.9 + 0.1, col.z * 0.9 + 0.1 * 1.3);
-  }
-  if (subj && R.post?.meter) {
+  const fa = camA - side * 0.7; LU.uFillD.value.set(Math.sin(fa), 0.15, Math.cos(fa)).normalize();
+
+  let k = want, fill = 0, gl = 1, ga = 1;
+  if (G) {
+    const body = LU.uBody.value.x;
+    // the two cheeks as the lens sees them
+    const c1 = faceA + side * 0.6, c2 = faceA - side * 0.7; facing(PR, Math.sin(c1), 0.1, Math.cos(c1), LIT); facing(PR, Math.sin(c2), 0.1, Math.cos(c2), SHADE);
+    LIT[2] *= body; SHADE[2] *= body;
+    if (subj) { balance(LIT, SHADE, want, look.ratio ?? 4, BAL); k = BAL.key; fill = BAL.fill; gl = BAL.lamps; ga = BAL.amb; }
+    else k = clamp(want * 0.8 - (LIT[0] + LIT[1] + LIT[2]) * 0.7, want * 0.2, want * 0.7);
+  } else if (!subj) k *= 0.55;
+  const e = fresh ? 1 : 0.08;
+  st.k += (k - st.k) * e; st.fill += (fill - st.fill) * e; st.gl += (gl - st.gl) * e; st.ga += (ga - st.ga) * e;
+
+  if (subj) {
     const p = KF.copy(f).project(R.cam), d = V.camPos.distanceTo(f);
-    R.post.meter.uniforms.uSubj.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, clamp(0.35 / d / Math.tan(R.cam.fov * Math.PI / 360), 0.05, 0.4), p.z < 1 ? 3 : 0);
+    R.post.meter.uniforms.uSubj.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, clamp(0.3 / d / Math.tan(R.cam.fov * Math.PI / 360), 0.05, 0.4), p.z < 1 ? 2 : 0);
+  }
+  if (st.k < 0.02) return;
+  LU.uFace.value.set(KCEN.x, KCEN.y - 0.25, KCEN.z, reach);
+  LU.uFaceD.value.set(KD.x, KD.y, KD.z, 0.1);
+  LU.uFaceC.value.set(col.x, col.y, col.z, st.k);
+  LU.uFaceK.value.set(st.gl, st.ga, 0, 0);
+  LU.uFillC.value.set(col.x * 0.5 + 0.47, col.y * 0.5 + 0.5, col.z * 0.5 + 0.54, st.fill);
+  if (!subj) return;
+  const ea = camA + side * 0.45; LU.uEye.value.set(Math.sin(ea) * 0.94, 0.34, Math.cos(ea) * 0.94, Math.max(want, 0.8) * 2.2);
+  // a kicker from behind the far shoulder separates hair and shoulders from the wall
+  if (dark) {
+    const b = camA - side * 2.35;
+    LU.uKick.value.set(Math.sin(b) * 0.88, 0.47, Math.cos(b) * 0.88, want * 0.6);
+    LU.uKickC.value.set(col.x * 0.8 + 0.18, col.y * 0.8 + 0.2, col.z * 0.8 + 0.24);
+  }
+  const ks = R.keyShadow;
+  if (G && ks.visible && act) {
+    if (V.keyAct !== act || V.keyOther !== other) {
+      for (const o of [V.keyAct, V.keyOther]) o?.root.traverse(m => m.layers.disable(KEY_LAYER));
+      V.keyAct = act; V.keyOther = other;
+    }
+    for (const o of [act, other]) if (o) { o.root.traverse(m => m.layers.enable(KEY_LAYER)); for (let p = o.root.parent; p; p = p.parent) p.layers.enable(KEY_LAYER); }
+    const dist = other ? 6 : 3, ang = other ? Math.atan(reach / dist) : 0.26;
+    if (ks.angle !== ang) { ks.angle = ang; ks.distance = dist * 2; ks.shadow.camera.far = dist * 2; ks.shadow.camera.updateProjectionMatrix(); }
+    ks.target.position.set(KCEN.x, KCEN.y - 0.2, KCEN.z); ks.position.copy(ks.target.position).addScaledVector(KD, dist);
+    ks.updateMatrixWorld(); ks.target.updateMatrixWorld(); ks.shadow.needsUpdate = true;
   }
 }

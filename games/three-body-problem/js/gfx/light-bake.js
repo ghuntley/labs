@@ -24,8 +24,8 @@ export class Soup {
     this.e[this.n] = emit; this.n++;
   }
   // Adds an indexed or plain mesh. m: 16 matrix elements or null. colour(i, out) fills [r,g,b,emit].
-  mesh(pos, idx, m, colour, solid = 255, step = 1) {
-    const P = pos.array, s = pos.itemSize, I = idx ? idx.array : null, n = I ? I.length : pos.count, o = [0, 0, 0, 0];
+  mesh(pos, idx, m, colour, solid = 255, step = 1, most = Infinity) {
+    const P = pos.array, s = pos.itemSize, I = idx ? idx.array : null, n = Math.min(most, I ? I.length : pos.count), o = [0, 0, 0, 0];
     const v = new Float32Array(9);
     for (let t = 0; t + 2 < n; t += 3 * step) {
       for (let k = 0; k < 3; k++) {
@@ -148,9 +148,9 @@ export class Voxels {
 // L: { x,y,z, r,g,b (power), range, soft, dx,dy,dz, cone, spill, ap?: {x,y,z,nx,nz,hw,hh,bars} }
 // How far a shadow ray from a point toward a lamp has to travel before it is clear.
 export function reachOf(L, x, y, z, d) {
-  if (!L.ap) return d - 0.05;
+  if (!L.ap) return d - (L.reach || 0.05);
   const A = L.ap, s = (x - A.x) * A.nx + (z - A.z) * A.nz, c = ((L.x - x) * A.nx + (L.z - z) * A.nz) / d;
-  return Math.max(0, (s - 0.3) / Math.max(0.05, -c));
+  return Math.max(0, (s - (A.inset ?? 0.3)) / Math.max(0.05, -c));
 }
 export function lampAt(L, x, y, z) {
   let vx = x - L.x, vy = y - L.y, vz = z - L.z; const d2 = vx * vx + vy * vy + vz * vz, d = Math.sqrt(d2) || 1e-4;
@@ -227,7 +227,7 @@ export function traceVolume(S) {
       const cr = (vx * nx_ + vy * ny_ + vz * nz_) / d; if (cr <= 0) continue;
       const area = 4 * W.hw * W.hh, f = area * cw * cr / (d2 + area / Math.PI);
       if (f < 0.004) continue;
-      if (!V.sees(x, y, z, W.x + W.nx * 0.3, W.y, W.z + W.nz * 0.3, 0.1)) continue;
+      const ins = W.inset ?? 0.3; if (!V.sees(x, y, z, W.x + W.nx * ins, W.y, W.z + W.nz * ins, 0.1)) continue;
       out[0] += W.r * f; out[1] += W.g * f; out[2] += W.b * f;
     }
   };
@@ -294,7 +294,7 @@ export function traceVolume(S) {
         // panes seen directly
         for (const W of panes) {
           const dn = dx * W.nx + dz * W.nz; if (dn > -0.02) continue;
-          const t = ((W.x - x) * W.nx + (W.z - z) * W.nz) / dn; if (t < 0 || (c >= 0 && t > dist[h] + 0.4)) continue;
+          const t = ((W.x - x) * W.nx + (W.z - z) * W.nz) / dn; if (t < 0 || (c >= 0 && t > dist[h] + (W.inset ?? 0.3) + 0.1)) continue;
           const hx = x + dx * t - W.x, hy = y + dy * t - W.y, hz = z + dz * t - W.z;
           if (Math.abs(hx * W.nz - hz * W.nx) < W.hw && Math.abs(hy) < W.hh) { R = W.r * (W.seen ?? 1); G = W.g * (W.seen ?? 1); B = W.b * (W.seen ?? 1); break; }
         }

@@ -1,17 +1,17 @@
-# Fixed comparison shots for lighting, exposure and surfaces.
+# Fixed comparison shots for lighting, exposure and surfaces (loops 3 on).
 command      frontiers/command     open
-home         shooter/home          open
 dingflat     pool/flat             open
-office       redcoast2/office      open
-hall         kingwen/hall          open
+yeflat       yewenjie/yeflat       open
+library      redcoast5/library     open
 canteen      rebels/canteen        open
-palace       listener/palace       open
-interrog     deaths/interrog       open
-forest       spring/forest         open
-qin          newton/qin1           open
-village      repent/village        open
-unfold       sophon/unfold         open
-stage        madness/stage         open
+cafe         meetup/cafe           open
+gothic       copernicus/gothic     open
+monitor      redcoast2/monitor     open
+post         listener/post         open
+hall         kingwen/hall          open
 f-shi        dashi/diner           line:2:1.3   cover=3
+f-wang       dashi/diner           line:1:1.3   cover=3
 f-yeold      yewenjie/yeflat       line:10:1.3  cover=3
+f-ding       pool/flat             line:2:1.3   cover=3
 f-ye         redcoast5/transmit    line:13:1.3  cover=3
+two-shot     frontiers/command     line:5:1.3   cover=2

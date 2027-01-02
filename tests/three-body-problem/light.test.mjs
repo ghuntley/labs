@@ -61,3 +61,23 @@ test('cascaded sun shadows splice into the lighting chunk', async () => {
   C.aim(sun, new THREE.Vector3(0.3, 0.8, 0.2).normalize(), cam, new THREE.Vector3(), 28, 2048, true);
   assert.ok(sun.shadow.camera.right < C.far.shadow.camera.right / 4 && C.far.shadow.needsUpdate);
 });
+
+test('faces keep a clear ratio of key to fill in dark and bright rooms', async () => {
+  const { balance } = await import('../../games/three-body-problem/js/gfx/light-rig.js');
+  for (const [lit, shade] of [[[0, 0, 0.05], [0, 0, 0.05]], [[3, 0, 1.5], [2, 0, 1.5]], [[0.5, 0, 0.6], [0.2, 0, 0.5]]]) {
+    const B = balance(lit, shade, 2.4, 3.6), at = v => v[0] * B.lamps + v[1] + v[2] * B.amb;
+    const L = at(lit) + B.key * 0.8, D = at(shade) + B.fill * 0.8;
+    assert.ok(L > 1.8 && L < 3.6, `lit ${L}`); assert.ok(L / D > 2.5, `ratio ${L / D}`);
+  }
+});
+
+test('the first frame after a cut is drawn without jitter or history', async () => {
+  const THREE = await import('../../games/three-body-problem/js/gfx/three.js'), { Post } = await import('../../games/three-body-problem/js/gfx/post.js'), { QUALITY } = await import('../../games/three-body-problem/js/gfx/renderer.js');
+  const r = { setRenderTarget() {}, render() {}, setClearColor() {}, clear() {} }, P = new Post(r, QUALITY.high), cam = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 100);
+  P.setSize(320, 180); cam.updateMatrixWorld();
+  const frame = () => { P.begin(cam); const j = cam.projectionMatrix.elements[8]; P.end(cam); P.render(cam); return [j, P.taa.uniforms.uTaa.value.x]; };
+  assert.deepEqual(frame(), [0, 0]);
+  const [j, w] = frame(); assert.ok(j !== 0 && w > 0); assert.equal(cam.projectionMatrix.elements[8], 0);
+  P.cut = true; assert.deepEqual(frame(), [0, 0]);
+  P.dispose();
+});

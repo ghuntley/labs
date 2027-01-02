@@ -14,22 +14,23 @@ const SKIP = new Set(['rug', 'wheat', 'papers', 'folder', 'mug', 'notebook', 'bo
 export const ROOM_TIERS = {
   low: { lamps: 4, bodies: 0, taps: 1, full: false, tile: 128, vox: 250e3, probes: 500, rays: 24, beams: 1 },
   medium: { lamps: 6, bodies: 2, taps: 4, full: true, tile: 192, vox: 700e3, probes: 1200, rays: 32, beams: 2 },
-  high: { lamps: 8, bodies: 3, taps: 4, full: true, tile: 256, vox: 1.6e6, probes: 2400, rays: 48, beams: 4 },
-  ultra: { lamps: 12, bodies: 6, taps: 8, full: true, tile: 384, vox: 2.4e6, probes: 3600, rays: 64, beams: 5 },
+  high: { key: 1024, lamps: 8, bodies: 3, taps: 4, full: true, tile: 256, vox: 1.6e6, probes: 2400, rays: 48, beams: 4 },
+  ultra: { key: 1024, lamps: 12, bodies: 6, taps: 8, full: true, tile: 384, vox: 2.4e6, probes: 3600, rays: 64, beams: 5 },
 };
 
 function gather(S, lo, hi) {
-  const soup = new Soup(lo, hi), glows = [];
+  const soup = new Soup(lo, hi), glows = [], views = [];
   S.group.updateMatrixWorld(true);
   const layers = new Set(Object.values(S.layers).map(l => l.group));
   const live = new Set(S.props.filter(p => p.live && p.obj).map(p => p.obj));
   const fleetOf = new Map(S.fleets.map(f => [f.mesh, f]));
   const addModel = (g, m, pr, pg, pb) => {
     const C = g.attributes.aCol.array, F = g.attributes.aSurf.array;
+    // the coarser cut of a prop is plenty for bounce light and lamp shadows
     soup.mesh(g.attributes.position, g.index, m, (i, o) => {
       const a = Math.min(1, C[i * 4 + 3]), met = F[i * 4 + 1] * 0.5;
       o[0] = C[i * 4] * (1 - a + a * pr) * (1 - met); o[1] = C[i * 4 + 1] * (1 - a + a * pg) * (1 - met); o[2] = C[i * 4 + 2] * (1 - a + a * pb) * (1 - met); o[3] = F[i * 4 + 2] * 2;
-    });
+    }, 255, 1, g.userData.keep || Infinity);
   };
   for (const o of S.group.children) {
     if (layers.has(o) || o === S.litPeople) continue;
@@ -55,6 +56,11 @@ function gather(S, lo, hi) {
     }
     const g = o.geometry, mat = o.material; if (!g?.attributes.position || Array.isArray(mat)) continue;
     const C = g.attributes.color;
+    if (o.name.startsWith('view:') && C) {
+      const P = g.attributes.position;
+      for (let i = 0; i + 3 < P.count; i += 4) views.push({ x: (P.getX(i) + P.getX(i + 2)) / 2, y: (P.getY(i) + P.getY(i + 2)) / 2, z: (P.getZ(i) + P.getZ(i + 2)) / 2, gain: Math.max(C.getX(i), C.getY(i), C.getZ(i)) });
+      continue;
+    }
     if (mat.isMeshBasicMaterial && C && !mat.transparent) {
       const gain = mat.color.r, P = g.attributes.position, I = g.index, n = I ? I.count : P.count;
       for (let t = 0; t + 2 < n; t += 3) {
@@ -72,7 +78,7 @@ function gather(S, lo, hi) {
     if (C) { const c = C.array, s = C.itemSize; soup.mesh(g.attributes.position, g.index, ident ? null : e, (i, q) => { q[0] = c[i * s] * A[0]; q[1] = c[i * s + 1] * A[1]; q[2] = c[i * s + 2] * A[2]; }); }
     else soup.mesh(g.attributes.position, g.index, ident ? null : e, (i, q) => { q[0] = 0.3; q[1] = 0.3; q[2] = 0.3; });
   }
-  return { soup, glows };
+  return { soup, glows, views };
 }
 
 // The way light falls through a window, matching the shafts drawn in the air.
@@ -100,15 +106,15 @@ export function lightRoom(S, R, look) {
     lo = [0, 1, 2].map(i => Math.min(...rooms.map(r => r[i]))); hi = [3, 4, 5].map(i => Math.max(...rooms.map(r => r[i])));
   } else {
     const Z = S.L.zones; lo = [Infinity, Infinity, Infinity]; hi = [-Infinity, -Infinity, -Infinity];
-    for (const q of Z) { const px = (q.x1 - q.x0) * 0.28, pz = (q.z1 - q.z0) * 0.28; lo = [Math.min(lo[0], q.x0 - px), Math.min(lo[1], q.y0, q.y1), Math.min(lo[2], q.z0 - pz)]; hi = [Math.max(hi[0], q.x1 + px), Math.max(hi[1], Math.max(q.y0, q.y1) + (q.h || 3) * 1.3), Math.max(hi[2], q.z1 + pz)]; }
+    for (const q of Z) { const px = Math.min(5, (q.x1 - q.x0) * 0.28), pz = Math.min(6, (q.z1 - q.z0) * 0.28); lo = [Math.min(lo[0], q.x0 - px), Math.min(lo[1], q.y0, q.y1), Math.min(lo[2], q.z0 - pz)]; hi = [Math.max(hi[0], q.x1 + px), Math.max(hi[1], Math.max(q.y0, q.y1) + (q.h || 3) * 1.3), Math.max(hi[2], q.z1 + pz)]; }
   }
   const size = hi.map((v, i) => v - lo[i]), volume = size[0] * size[1] * size[2];
-  if (volume > 60000 || size.some(v => v <= 0.5)) return null;
-  if (rooms.length > 4) rooms = [];
+  if (volume > 90000 || size.some(v => v <= 0.5)) return null;
+  if (rooms.length > 8) rooms = [];
   const cell = Math.max(0.07, Math.cbrt(volume * 1.3 / T.vox)), pad = cell * 3;
   // offset the grid so that floors and walls do not sit on cell boundaries
   const glo = [lo[0] - pad - cell * 0.37, lo[1] - pad - cell * 0.41, lo[2] - pad - cell * 0.29], ghi = hi.map(v => v + pad);
-  const { soup, glows } = gather(S, glo, ghi);
+  const { soup, glows, views } = gather(S, glo, ghi);
   if (soup.n < 8) return null;
   const vox = new Voxels(glo, ghi, cell); vox.fill(soup);
 
@@ -122,11 +128,16 @@ export function lightRoom(S, R, look) {
   const outside = wins.some(w => !w.fake) && !M.panels;
 
   // ---- windows
+  let reveal = 0.15;
   for (const w of wins) {
     if (!w.fake && !outside) continue;
     let nx = Math.sin(w.a), nz = Math.cos(w.a); const room = roomAt(w.x, w.z, 1.2);
     if (!w.fake) { if (!room) continue; if ((room.cx - w.x) * nx + (room.cz - w.z) * nz < 0) { nx = -nx; nz = -nz; } }
     const cy = w.y + w.h / 2, area = w.w * w.h;
+    // how far the glass sits behind the wall line
+    const deep = room ? Math.max(0, Math.max(room.x0 - w.x, w.x - room.x1, room.z0 - w.z, w.z - room.z1)) : 0, inset = deep + 0.3;
+    const vw = views.find(q => Math.abs((q.x - w.x) * nz - (q.z - w.z) * nx) < w.w / 2 && Math.abs(q.y - cy) < w.h / 2 && Math.abs((q.x - w.x) * nx + (q.z - w.z) * nz) < 2.5);
+    if (vw) reveal = Math.max(reveal, deep - ((vw.x - w.x) * nx + (vw.z - w.z) * nz) + 0.15);
     let col, power = 0, src = null;
     for (const s of srcs) {
       if (used.has(s)) continue;
@@ -138,26 +149,41 @@ export function lightRoom(S, R, look) {
       col = new THREE.Color(w.c ?? 0xffffff);
       let g = 0, a = 0;
       for (const q of glows) if (Math.abs((q.x - w.x) * nx + (q.z - w.z) * nz) < 0.1 && Math.abs((q.x - w.x) * nz - (q.z - w.z) * nx) < w.w / 2 && Math.abs(q.y - cy) < w.h / 2) { g += q.gain * q.area; a += q.area; }
-      const gain = a > 0 ? g / a : 0.7;
+      const gain = vw ? 0.45 + 0.3 * Math.min(vw.gain, 1.6) : a > 0 ? g / a : 0.7;
       const rad = gain * 2.2 * look.pane * (src ? 0.7 + 0.5 * Math.min(1.5, src.k) : 0.8);
-      const c = tame(col, 0.25);
-      panes.push({ x: w.x, y: cy, z: w.z, nx, nz, hw: w.w / 2, hh: w.h / 2, r: c.r * rad, g: c.g * rad, b: c.b * rad });
+      const c = tame(col, look.paneTame ?? 0.3);
+      panes.push({ x: w.x, y: cy, z: w.z, nx, nz, inset, hw: w.w / 2, hh: w.h / 2, r: c.r * rad, g: c.g * rad, b: c.b * rad });
       // the beam carries what the lamp in front of the pane used to give, lifted for dim colours
       const l = Math.max(lum(c), 0.02), E = 1.6 * (0.5 + 0.11 * power + (src ? 0 : 0.25)) * look.beam * clamp(Math.sqrt(4 / area), 0.6, 1.6) * (0.6 + 0.5 * Math.min(gain, 1.2));
-      beams.push({ w, nx, nz, cy, c: c.clone().multiplyScalar(E / Math.max(l, 0.12)), weight: E * Math.sqrt(area) + (src ? 1 : 0), bars: a > 0 && w.w > 1.1 });
+      const sk = w.gain === undefined ? 1 : w.gain > 0 ? 0.5 + 0.5 * Math.min(w.gain, 1.6) : 0.35;
+      // a modelled frame in a reveal casts its own bars
+      beams.push({ w, nx, nz, cy, inset, c: c.clone().multiplyScalar(E * sk / Math.max(l, 0.12)), weight: (E * sk * Math.sqrt(area) + (src ? 1 : 0)) * (w.gain === 0 ? 0.2 : 1), bars: !vw && a > 0 && w.w > 1.1 });
     } else {
       const c = up.clone().lerp(new THREE.Color(M.hor), 0.4), k = look.sky * (M.env || 1);
       if (src) c.lerp(src.c.clone().multiplyScalar(lum(c) / Math.max(lum(src.c), 0.05)), 0.4);
-      panes.push({ x: w.x, y: cy, z: w.z, nx, nz, hw: w.w / 2, hh: w.h / 2, r: c.r * k, g: c.g * k, b: c.b * k, });
+      panes.push({ x: w.x, y: cy, z: w.z, nx, nz, inset, hw: w.w / 2, hh: w.h / 2, r: c.r * k, g: c.g * k, b: c.b * k, });
       if (!S.sunlit) {
         const sc = tame(new THREE.Color(M.sun), 0.15), E = M.sunK * 0.9 * look.beam;
-        beams.push({ w, nx, nz, cy, c: sc.multiplyScalar(E), weight: 10, bars: true });
+        beams.push({ w, nx, nz, cy, inset, c: sc.multiplyScalar(E), weight: 10, bars: true });
       }
     }
   }
+  // shafts of light authored apart from any window land on the floor as well
+  const tops = [];
+  for (const o of S.group.children) for (const sh of o.userData.shafts || []) {
+    const O = new THREE.Vector3(...sh.o), A = new THREE.Vector3(...sh.a), B = new THREE.Vector3(...sh.b), D = new THREE.Vector3(...sh.d), C = O.clone().addScaledVector(A, 0.5).addScaledVector(B, 0.5);
+    if (S.windows.some(w => Math.hypot(w.x - C.x, w.z - C.z) < 0.3) || S.lampsAt.some(l => Math.hypot(l.x - C.x, l.z - C.z) < 0.1)) continue;
+    const peak = Math.max(sh.col.r, sh.col.g, sh.col.b) || 1, c = tame(sh.col.clone().multiplyScalar(1 / peak), look.paneTame ?? 0.3), gain = clamp(peak / 0.03, 0.5, 2);
+    if (Math.abs(A.y) < 0.1 && Math.abs(B.y) < 0.1) { if (!S.beams) tops.push({ C, D, c, r: Math.max(A.length(), B.length()) / 2, gain }); continue; }
+    const [H, U] = Math.abs(B.y) > Math.abs(A.y) ? [A, B] : [B, A], w = H.length(), h = U.length();
+    let nx = -H.z / w, nz = H.x / w; if (nx * D.x + nz * D.z < 0) { nx = -nx; nz = -nz; }
+    const E = 1.5 * gain * look.beam;
+    panes.push({ x: C.x, y: C.y, z: C.z, nx, nz, inset: 0.6, hw: w / 2, hh: h / 2, r: c.r * 0.5 * look.pane, g: c.g * 0.5 * look.pane, b: c.b * 0.5 * look.pane });
+    beams.push({ w: { x: C.x, y: C.y - h / 2, z: C.z, w, h }, nx, nz, cy: C.y, inset: 0.8, d: D.normalize(), c: c.clone().multiplyScalar(E / Math.max(lum(c), 0.2)), weight: E * Math.sqrt(w * h), bars: sh.bars > 0 });
+  }
   beams.sort((a, b) => b.weight - a.weight);
   const beamL = beams.slice(0, T.beams).map(B => {
-    const d = fall(S, B.w, B.nx, B.nz), back = clamp(Math.max(B.w.w, B.w.h) * 2.2, 4, 14);
+    const d = B.d || fall(S, B.w, B.nx, B.nz), back = clamp(Math.max(B.w.w, B.w.h) * 2.2, 4, 14);
     const x = B.w.x - d.x * back, y = B.cy - d.y * back, z = B.w.z - d.z * back;
     // aim through the middle of the opening and cover its corners
     const F = d.clone(), Rt = new THREE.Vector3().crossVectors(F, new THREE.Vector3(0, 1, 0)).normalize(), Up = new THREE.Vector3().crossVectors(Rt, F);
@@ -168,31 +194,38 @@ export function lightRoom(S, R, look) {
     }
     const soft = back * 1.2, k = back * back + soft * soft;
     return lamp({ x, y, z, r: B.c.r * k, g: B.c.g * k, b: B.c.b * k, range: back + 30, soft, dx: d.x, dy: d.y, dz: d.z, tan: Math.min(3, tan * 1.15), skip: 0, beam: true, weight: B.weight * 20,
-      ap: { x: B.w.x, y: B.cy, z: B.w.z, nx: B.nx, nz: B.nz, hw: B.w.w / 2, hh: B.w.h / 2, blur: 0.025, bars: B.bars } });
+      ap: { x: B.w.x, y: B.cy, z: B.w.z, nx: B.nx, nz: B.nz, inset: B.inset, hw: B.w.w / 2, hh: B.w.h / 2, blur: 0.025, bars: B.bars } });
   });
 
   // ---- lamps
   for (const s of srcs) {
     if (used.has(s)) continue;
     const k0 = s.k ?? 1, pow = (k0 > 0 ? k0 : 1) * (s.p ?? 30) * look.lamp * 1.6;
-    const tm = look.tame ?? 0.12, c = tame(s.c, tm), room = roomAt(s.x, s.z);
+    // strongly coloured practicals are eased back so that skin and walls keep some of their own colour
+    const hiC = Math.max(s.c.r, s.c.g, s.c.b), chroma = (hiC - Math.min(s.c.r, s.c.g, s.c.b)) / Math.max(hiC, 1e-3);
+    const tm = look.tame ?? (s.c.r > 0.9 && s.c.g < 0.05 ? 0.1 : 0.12 + 0.3 * clamp((chroma - 0.6) / 0.35, 0, 1)), c = tame(s.c, tm), room = roomAt(s.x, s.z);
     const o = { x: s.x, y: s.y, z: s.z, src: s, k0, pow, live: true, tame: tm, sx: s.x, sy: s.y, sz: s.z, r: c.r * pow, g: c.g * pow, b: c.b * pow, range: s.r * 1.7, soft: 0.45, weight: (k0 > 0 ? pow : pow * 0.8) * Math.sqrt(s.r) };
-    const fix = S.lampsAt.find(q => Math.abs(q.x - s.x) < 0.05 && Math.abs(q.z - s.z) < 0.05 && Math.abs(q.y - 0.5 - s.y) < 0.05);
+    const fix = S.lampsAt.find(q => Math.abs(q.x - s.x) < 0.05 && Math.abs(q.z - s.z) < 0.05 && q.y - s.y > 0.2 && q.y - s.y < 0.6);
     const bulb = !fix && glows.some(q => Math.abs(q.x - s.x) < 0.08 && Math.abs(q.z - s.z) < 0.08 && Math.abs(q.y - s.y - 0.27) < 0.08);
-    if (fix) Object.assign(o, { y: fix.y - 0.25, cone: 0.05, edge: 0.8, spill: 0.08, soft: 0.8, skip: 0.3 });
-    else if (bulb) Object.assign(o, { y: s.y + 0.2, cone: 0.15, edge: 0.65, spill: 0.16, soft: 0.6, skip: 0.35 });
-    else if (s.fl) Object.assign(o, { y: s.y + 0.35, soft: 0.8, skip: 0.7 });
+    if (fix) Object.assign(o, { y: fix.y - (fix.w === fix.d && fix.w <= 0.6 && room && room.y + room.h - fix.y > 0.3 ? 0.12 : 0.25), cone: 0.05, edge: 0.8, spill: 0.08, soft: 0.8, skip: 0.3 });
+    else if (bulb) Object.assign(o, { y: s.y + 0.2, cone: 0.15, edge: 0.65, spill: 0.16, soft: room && s.y - room.y < 2.2 ? 1.1 : 0.7, skip: 0.35 });
+    else if (s.fl) Object.assign(o, { y: s.y + 0.35, soft: 1.3, skip: 0.7 });
     else {
       Object.assign(o, { soft: 0.6 * Math.min(scale, 2), skip: 0.45 });
       // a bare light hung near the ceiling stands for a fitting and throws downward
       if (room && room.y + room.h - s.y < 1.2 && s.y - room.y > 2) Object.assign(o, { cone: -0.1, edge: 0.8, spill: 0.15, soft: 0.8 });
     }
     if (room) { o.x = clamp(o.x, room.x0 + 0.25, room.x1 - 0.25); o.z = clamp(o.z, room.z0 + 0.25, room.z1 - 0.25); o.y = clamp(o.y, room.y + 0.3, room.y + room.h - 0.2); }
-    if (look.lamps) look.lamps(o, s);
+    if (look.each) { look.each(o, s); o.r = c.r * o.pow; o.g = c.g * o.pow; o.b = c.b * o.pow; }
     lamps.push(lamp(o));
   }
-  for (const [x, y, z, col, pow, range, q = {}] of look.add || []) {
-    const c = new THREE.Color(col), o = { x, y, z, r: c.r * pow, g: c.g * pow, b: c.b * pow, range, soft: q.soft ?? 1.5, weight: 1e6, skip: 0.5 };
+  const extra = [...(look.add || [])];
+  for (const t of tops) {
+    const len = t.D.length(), up = Math.max(4, t.r * 4), d = t.D.clone().normalize(), cone = Math.cos(Math.atan(t.r * 1.3 / up)), dist = up + len;
+    extra.push([t.C.x - d.x * up, t.C.y - d.y * up, t.C.z - d.z * up, t.c, dist * dist * 1.6 * t.gain * look.beam, dist * 1.5, { to: t.C.clone().add(t.D).toArray(), cone, soft: 2, skip: up + 0.5 }]);
+  }
+  for (const [x, y, z, col, pow, range, q = {}] of extra) {
+    const c = new THREE.Color(col), o = { x, y, z, r: c.r * pow, g: c.g * pow, b: c.b * pow, range, soft: q.soft ?? 1.5, weight: 1e6, skip: q.skip ?? 0.5, reach: q.skip ? q.skip : 0 };
     if (q.to) { const d = new THREE.Vector3(q.to[0] - x, q.to[1] - y, q.to[2] - z).normalize(), cone = q.cone ?? 0.8; Object.assign(o, { dx: d.x, dy: d.y, dz: d.z, cone, edge: (1 - cone) * 0.6, spill: 0, tan: Math.min(2.5, Math.sqrt(1 - cone * cone) / cone * 1.05) }); }
     lamps.push(lamp(o));
   }
@@ -211,7 +244,7 @@ export function lightRoom(S, R, look) {
 
   // bring every room to a common working level, so that exposure has little left to do
   let level = 1;
-  if (!S.sunlit) {
+  {
     let sum = 0, n = 0; const smp = new Float32Array(13);
     for (const q of S.L.zones) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
       const x = q.x0 + (q.x1 - q.x0) * (i + 0.5) / 6, z = q.z0 + (q.z1 - q.z0) * (j + 0.5) / 6, y = Math.min(q.y0, q.y1) + 1.2;
@@ -224,22 +257,24 @@ export function lightRoom(S, R, look) {
       }
       sum += Math.log(e + 0.02); n++;
     }
-    if (n) level = clamp((look.target * 22 / M.exp / Math.exp(sum / n)) ** 0.8, 0.5, 3);
+    // in sunlit rooms the sun keeps its strength and only the fill around it is levelled
+    if (n) level = S.sunlit ? clamp((look.target * 14 / M.exp / Math.exp(sum / n)) ** 0.8, 0.8, 3) : clamp((look.target * 22 / M.exp / Math.exp(sum / n)) ** 0.8, 0.5, 3);
     for (const L of lit) { L.r *= level; L.g *= level; L.b *= level; if (L.pow) L.pow *= level; }
     for (let i = 0; i < vol.sh.length; i++) vol.sh[i] *= level;
     vol.mean *= level; vol.avg = vol.avg.map(v => v * level);
   }
-  Object.assign(RIG, { lamps: T.lamps, bodies: T.bodies, taps: T.taps, full: T.full });
+  Object.assign(RIG, { lamps: T.lamps, bodies: T.bodies, taps: T.taps, full: T.full, key: !!T.key });
   const outK = (M.env || 1) * 1.1;
-  const rig = new Rig(R, { vol, lamps: lit, soup, tile: T.tile, sun, sunIn: !!S.sunlit, look, outA: [up.r * outK, up.g * outK, up.b * outK], outB: [dn.r * outK + 0.05, dn.g * outK + 0.05, dn.b * outK + 0.05] });
+  const rig = new Rig(R, { reveal: Math.min(reveal, 1.8), vol, lamps: lit, soup, tile: T.tile, sun, sunIn: !!S.sunlit, look, outA: [up.r * outK, up.g * outK, up.b * outK], outB: [dn.r * outK + 0.05, dn.g * outK + 0.05, dn.b * outK + 0.05] });
   // one reflection probe per room
-  const spots = rooms.length ? rooms : [[...lo, ...hi]];
+  const main = S.rooms.filter(q => !S.alcoves?.includes(q)).map(({ r }) => [r.x0, r.y, r.z0, r.x1, r.y + r.h, r.z1]);
+  const spots = rooms.length && main.length ? main : [[...lo, ...hi]];
   rig.probes = spots.map(b => {
     const p = new THREE.Vector3((b[0] + b[3]) / 2, b[1] + Math.min(1.6, (b[4] - b[1]) * 0.5), (b[2] + b[5]) / 2);
     for (let i = 0; i < 12 && vox.solid(p.x, p.y, p.z); i++) p.y += 0.2;
     const s = vol.sample(p.x, p.y, p.z);
     return { p, box: b, mean: s[0] * 0.2126 + s[1] * 0.7152 + s[2] * 0.0722, rt: null };
   });
-  rig.level = level; rig.ms = performance.now() - t0; rig.tris = soup.n;
+  rig.level = level; rig.keySize = T.key || 0; rig.ms = performance.now() - t0; rig.tris = soup.n;
   return rig;
 }
