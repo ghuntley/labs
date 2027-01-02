@@ -17,7 +17,7 @@ const freeCanvas = c => { if (c) { c.width = c.height = 1; } };
 export class Textures {
   constructor(assets, q = {}, renderer = null) {
     this.assets = assets; this.q = q; this.cache = new Map(); this.pending = new Set(); this.arrays = []; this.epoch = 0;
-    this.flat = { white: solid(255, 255, 255), black: solid(0, 0, 0), normal: solid(128, 128, 255), grey: solid(128, 128, 128), mask: solid(255, 128, 128), clear: solid(0, 0, 0, 0), surf: solid(140, 0, 230) };
+    this.flat = { white: solid(255, 255, 255), black: solid(0, 0, 0), normal: solid(128, 128, 255), grey: solid(128, 128, 128), mask: solid(255, 128, 128), clear: solid(0, 0, 0, 0), surf: solid(140, 0, 230), hand: solid(128, 128, 64), half: solid(188, 188, 188) };
     this.hasDOM = typeof document !== 'undefined' || typeof createImageBitmap !== 'undefined';
     this.own = this.hasDOM && typeof fetch !== 'undefined' && typeof Image !== 'undefined' && typeof assets?.url === 'function';
     this.gl = renderer?.isWebGLRenderer && renderer.copyTextureToTexture ? renderer : null;
@@ -37,7 +37,7 @@ export class Textures {
     const now = performance.now();
     if (e.sharp) { e.sharp = now; return; }
     if (now < (e.wait || 0)) return;
-    const most = SHARP[this.q.detail ?? 3] || 0, live = [...this.cache.values()].filter(x => x.sharp);
+    const most = SHARP[this.q.detail ?? 3] || 0, live = [...this.cache.values()].filter(x => x.sharp && x.hi);
     if (live.length >= most) {
       const old = live.reduce((a, b) => (a.sharp < b.sharp ? a : b));
       if (now - old.sharp < 1500) { e.wait = now + 500; return; } // everything sharp is on screen
@@ -45,8 +45,28 @@ export class Textures {
     }
     this.resize(e, now);
   }
+  /** A face near the camera asks for its full maps. Only the nearest few get them. */
+  near(face, dist) {
+    const F = this.faces ||= new Map(), now = performance.now();
+    F.set(face, { dist, t: now });
+    if (now - (this.ranked || 0) < 250 && F.get(face).seen) return;
+    this.rank(now);
+  }
+  rank(now = performance.now()) {
+    const F = this.faces; if (!F) return; this.ranked = now;
+    for (const [f, s] of F) { if (now - s.t > 1500 || f.disposed) F.delete(f); else s.seen = true; }
+    const most = (OWN[this.q.detail ?? 3] || OWN[4])[2];
+    // a face already sharp is favoured a little, so that two at one distance do not trade places
+    const order = [...F].sort((a, b) => a[1].dist * (a[0].sharp ? 0.8 : 1) - b[1].dist * (b[0].sharp ? 0.8 : 1));
+    const want = new Set();
+    order.forEach(([f], i) => { f.sharp = i < most; if (f.sharp) for (const e of f.maps) if (e.near) want.add(e); });
+    for (const e of this.cache.values()) {
+      if (!e.near) continue;
+      if (want.has(e)) { if (!e.sharp) this.resize(e, now); } else if (e.sharp) this.resize(e, 0);
+    }
+  }
   resize(e, sharp) {
-    e.sharp = sharp; const want = sharp ? e.hi : e.lo;
+    e.sharp = sharp; const want = sharp ? e.hi || e.near : e.lo;
     if (want === e.max) return; e.max = want;
     if (this.hasDOM && this.assets) e.p = this.track(this.load(e, e.o).catch(err => console.warn('cast texture', e.path, err)));
   }
@@ -65,7 +85,7 @@ export class Textures {
     const key = this.key(path, o);
     let e = this.cache.get(key);
     if (!e) {
-      e = { path, o, max: o.max || 0, lo: o.max || 0, hi: o.hi > o.max && o.max ? o.hi : 0, sharp: 0, keep: !!o.keep, refs: 0, fill: this.flat[o.fill || 'white'] }; e.u = { value: e.fill, e };
+      e = { path, o, max: o.max || 0, lo: o.max || 0, hi: o.hi || 0, near: o.near || 0, sharp: 0, keep: !!o.keep, refs: 0, fill: this.flat[o.fill || 'white'] }; e.u = { value: e.fill, e };
       e.p = this.hasDOM && this.assets ? this.load(e, o).catch(err => { console.warn('cast texture', path, err); }) : Promise.resolve();
       this.cache.set(key, e); this.track(e.p);
     }
@@ -76,7 +96,7 @@ export class Textures {
   async load(e, o) {
     let t; const max = e.max;
     if (this.own) {
-      let im = await this.image(e.path);
+      let im = await this.image(o.big && max > 1024 ? o.big : e.path);
       if (e.dead || max !== e.max) return;
       const s = max ? max / Math.max(im.width, im.height) : 1;
       if (e.tex && e.side === Math.round(Math.max(im.width, im.height) * Math.min(1, s))) return;
@@ -259,13 +279,24 @@ export function headLayers(T, detail) {
   return (T.head ||= layerSet(T, [0, 1, 2, 3, 4, 5].map(i => `skin/h${i}.webp`), size, [[255, 140, 110, 106], [128, 128, 106, 106]]));
 }
 export function marksLayer(T, detail) { return (T.marks ||= layerSet(T, ['fx/marks.webp'], detail >= 2 ? 512 : 256, [[128, 0, 0, 110]], { repeat: true })); }
-export function poreLayer(T, detail) { return (T.pore ||= layerSet(T, ['skin/pores.webp'], detail >= 1 ? 256 : 16, [[128, 128, 128, 0]], { repeat: true })); }
+// On desktop two finer layers follow the first (tests/big-lebowski/art/cast_build/detail.py).
+export function poreLayer(T, detail) {
+  if (detail >= 3) return (T.pore ||= layerSet(T, ['skin/pores.webp', 'skin/micro0.hi.webp', 'skin/micro1.hi.webp'], 512, [[128, 128, 128, 0], [128, 128, 255, 128], [128, 128, 255, 128]], { repeat: true }));
+  return (T.pore ||= layerSet(T, ['skin/pores.webp'], detail >= 1 ? 256 : 16, [[128, 128, 128, 0]], { repeat: true }));
+}
 
 // Longest side of per-character textures by tier: [lead, everyone else, lead in close-up], and how many may be sharp at once.
 const CAPS = [[256, 256, 0], [512, 512, 1280], [512, 512, 1280], [1280, 512, 0], [0, 0, 0]];
-const SHARP = [0, 4, 8, 6, 0];
-// Faces with maps of their own (skin/<name>.webp, _n, _s): [lead, everyone else, in close-up].
-const OWN = [[256, 256, 0], [512, 512, 1024], [512, 512, 1024], [2048, 1024, 2048], [0, 0, 0]];
+const SHARP = [0, 4, 8, 0, 0];
+// Faces with maps of their own (skin/<name>.webp, _n, _s): [albedo, normal, surface] at rest and in close-up, and how many faces may be sharp at once.
+// Sizes above 1024 come from separate files (skin/<name>.hi.webp) that only desktop tiers fetch.
+const OWN = [
+  [[256, 0, 0], [256, 0, 0], 0],
+  [[512, 256, 256], [1024, 512, 256], 1],
+  [[512, 512, 256], [1024, 512, 512], 2],
+  [[1024, 1024, 512], [2048, 2048, 1024], 2],
+  [[1024, 1024, 512], [2048, 2048, 1024], 3],
+];
 /** The textures one face needs. */
 export function skinMaps(rec, K, detail) {
   const t = rec.skin?.tex || 'm_fair', own = K.heads[rec.head]?.own === t;
@@ -273,19 +304,18 @@ export function skinMaps(rec, K, detail) {
 }
 export const ownSkin = (rec, K) => !!rec.skin?.tex && K.heads[rec.head]?.own === rec.skin.tex;
 /** Whether a face's maps load at full size. Preloading and building must agree, or the face starts grey. */
-export const skinLead = (rec, K, detail) => !!(ownSkin(rec, K) && detail >= 3 ? rec.hero : rec.lead || rec.hero);
+export const skinLead = rec => !!(rec.lead || rec.hero);
 const SHARED = {
   'fx/noise.png': { repeat: true, fill: 'grey' }, 'fx/fur.webp': { repeat: true, fill: 'grey' }, 'fx/tuft.webp': { fill: 'clear' }, 'skin/body.webp': { fill: 'grey' }, 'skin/body_n.webp': { fill: 'normal' },
-  'skin/eye.webp': { fill: 'grey' }, 'skin/lash.webp': { fill: 'clear' }, 'skin/mouth.webp': { srgb: true, fill: 'grey' },
+  'skin/eye.webp': { fill: 'grey' }, 'skin/eye.hi.webp': { fill: 'grey', aniso: 8 }, 'skin/hand.hi.webp': { srgb: true, fill: 'half', aniso: 8 }, 'skin/hand_n.hi.webp': { fill: 'hand', aniso: 8 }, 'skin/lash.webp': { fill: 'clear' }, 'skin/mouth.webp': { srgb: true, fill: 'grey' },
+  'groom/strands.webp': { fill: 'clear', aniso: 8, cap: [256, 512, 0, 0, 0] }, 'groom/strands.hi.webp': { fill: 'clear', aniso: 8 },
 };
 /** Options for a cast texture. `lead` marks characters the camera lingers on. */
 export function texOpts(path, detail, lead = true) {
-  if (SHARED[path]) return { ...SHARED[path], keep: true, max: detail <= 1 ? 512 : 0 };
+  if (SHARED[path]) { const { cap, ...o } = SHARED[path]; return { ...o, keep: true, max: cap ? cap[detail] ?? 0 : detail <= 1 ? 512 : 0 }; }
   if (/^skin\/(?![mfc]_)/.test(path)) {
-    const c = OWN[detail] || OWN[4], kind = /_([ns])\.webp$/.exec(path)?.[1];
-    // the lowest tiers keep to what a shared skin cost; relief arrives with the close-up
-    const k = kind === 's' ? 0.5 : kind === 'n' && detail < 3 ? 0.5 : 1;
-    return { srgb: !kind, fill: kind === 'n' ? 'normal' : kind ? 'surf' : 'grey', max: c[lead ? 0 : 1] * k, hi: c[2] * (kind === 's' ? 0.5 : 1), aniso: 8 };
+    const [lo, hi] = OWN[detail] || OWN[4], kind = /_([ns])\.webp$/.exec(path)?.[1], i = kind === 'n' ? 1 : kind ? 2 : 0;
+    return { srgb: !kind, fill: kind === 'n' ? 'normal' : kind ? 'surf' : 'grey', max: lo[i], hi: 0, near: hi[i] > lo[i] ? hi[i] : 0, aniso: 8, ...(hi[i] > 1024 ? { big: path.replace('.webp', '.hi.webp') } : {}) };
   }
   const c = CAPS[detail] || CAPS[4], skin = path.startsWith('skin/');
   const k = skin ? 1 : 1.25; // groomed hair maps carry a strip of strand tiles below the square

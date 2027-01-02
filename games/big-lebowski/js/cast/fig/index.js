@@ -22,17 +22,18 @@ export async function createCast(R) {
     release: a => W.release(a),
   };
   headLayers(tex, detail); poreLayer(tex, detail);
+  if (detail >= 3) tex.get('skin/eye.hi.webp');
   for (const p of ['skin/eye.webp', 'skin/body.webp', 'skin/body_n.webp', 'skin/mouth.webp', 'skin/lash.webp']) tex.get(p);
   return {
     K, W, ctx: C,
     has: id => !!ROSTER[id],
     async preload(id) {
       const r = resolve(id);
-      W.warm(r); for (const p of skinMaps(r, K, detail)) tex.get(p, skinLead(r, K, detail));
+      W.warm(r); for (const p of skinMaps(r, K, detail)) tex.get(p, skinLead(r));
       await tex.ready();
       return r;
     },
-    touch(id) { const r = resolve(id); W.warm(r); for (const p of skinMaps(r, K, detail)) tex.get(p, skinLead(r, K, detail)); },
+    touch(id) { const r = resolve(id); W.warm(r); for (const p of skinMaps(r, K, detail)) tex.get(p, skinLead(r)); },
     ready: () => tex.ready(),
     // Between scenes: release characters and textures nobody is using.
     trim(safe = []) { const roomy = detail >= 3; W.trim(roomy ? 8 : 2, new Set(safe)); tex.trim(roomy ? 1 : 0); },

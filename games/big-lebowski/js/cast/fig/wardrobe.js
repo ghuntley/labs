@@ -9,6 +9,7 @@ import { Cloth } from './cloth.js';
 import { FABRICS, MATERIALS, RELIEF, PATTERNS, finishOf } from './materials.js';
 import { buildGlasses } from './glasses.js';
 import { Grid, bindTo, nearest, expandHair } from './bind.js';
+import { Grooms, buildStrands, dressStrands } from './strands.js';
 
 const attr = (a, k, n = false) => new THREE.BufferAttribute(a, k, n);
 const _c = new THREE.Color();
@@ -33,6 +34,12 @@ export class Wardrobe {
     w.fabLayer = {};
     w.finish = finishLevel(detail, !!q?.handheld);
     w.fabU = { value: new Float32Array(FAB_SLOTS) };
+    w.grooms = new Grooms(tex.assets, tex, detail);
+    if (detail >= 3 && tex.assets) {
+      // close-up skin for the hands of the leads, fetched on desktop only
+      try { const h = await unpack(await tex.assets.buffer('assets/cast/skin/hands.hi.bin')); if (h.meta.n === K.body.n) { w.hands = h.view(h.meta.q); tex.get('skin/hand.hi.webp'); tex.get('skin/hand_n.hi.webp'); } }
+      catch (e) { console.warn('cast hands', e); }
+    }
     return w;
   }
   has(n) { return !!this.items[n]; }
@@ -96,6 +103,7 @@ export class Wardrobe {
 
   warm(rec) {
     for (const g of rec.wear || []) { const it = this.items[g.g || g]; if (it?.raw.map && !this.maps.full) this.maps.layer(it.raw.map, null, this.halfMap(it, rec)); if (it?.raw.cmap && !this.maps.full) this.maps.layer(it.raw.cmap, null, this.halfMap(it, rec)); for (const m of g.m || []) { const q = mat(m); this.fabric(q.f); if (q.pat) this.pattern(q.pat); } }
+    if (rec.strands && this.tex.assets) { this.grooms.load(rec.strands); return; }
     for (const h of [].concat(rec.hair || [], rec.beard || [])) { const t = this.items[h]?.raw.tex; if (t) this.tex.get(t, rec.lead); }
   }
 
@@ -119,7 +127,8 @@ export class Wardrobe {
 
   /** from: finest LOD the body and clothes will be drawn at; finer ones are left out. */
   assemble(rec, body, head, FP, k, from = 0) {
-    const key = rec.key + '|' + body.name + '|' + head.name + '|' + k.toFixed(3) + '|' + from;
+    const G = rec.strands ? this.grooms.get(rec.strands) : null;
+    const key = rec.key + '|' + body.name + '|' + head.name + '|' + k.toFixed(3) + '|' + from + (G ? '|g' : '');
     let A = this.cache.get(key);
     if (A) { A.refs++; A.t = performance.now(); return A; }
     const K = this.K; A = { key, id: rec.id, refs: 1, t: performance.now(), nDyn: 0, cloth: [], layers: [], geos: [], from, used: [], lead: rec.lead, aged: rec.aged || 0 };
@@ -152,11 +161,18 @@ export class Wardrobe {
       if (it.hide && p.s.cover !== false) { anyOver = true; for (let j = 0; j < over.length; j++) if (it.hide[j >> 3] & (128 >> (j & 7))) over[j] = 1; }
     }
     A.tuck = Math.max(0, ...parts.map(p => p.it.tuck || 0));
-    A.skin = rec.noSkin ? null : skinGeometry(K, body, k, anyHidden ? hidden : null, N, from, A.tuck);
+    A.skin = rec.noSkin ? null : skinGeometry(K, body, k, anyHidden ? hidden : null, N, from, A.tuck, from === 0 && rec.hero ? this.hands : null);
     if (A.skin) A.geos.push(A.skin.geo);
     if (parts.length) this.mergeWear(A, parts, body, head, FP, k);
     A.hairs = []; A.hat = parts.some(p => p.it.hat);
-    const byTex = {}; for (const h of [].concat(rec.hair || [], rec.beard || [])) { const it = this.item(h); if (it) { (byTex[it.tex || 'hair/strands.webp'] ||= []).push(it); A.used.push(it); } }
+    if (G) {
+      A.groom = rec.strands;
+      // close-ups show the finest cards wherever the full face is drawn
+      const hf = this.detail >= 1 && !rec.extra ? 0 : from;
+      const over = A.wear ? (P, R) => overHair(A.collar ||= collarOf(A.wear.geo.attributes.position.array, body, k), P, 0, R, 0.008) : null;
+      for (const p of G.parts) if ((p.kind !== 'hair' || rec.hair) && (p.kind !== 'beard' || rec.beard)) A.hairs.push(buildStrands(this, A, G, p, body, FP, k, hf, { clothBind, hairCloth, restOnBack, over, head: head.name }));
+    }
+    const byTex = {}; for (const h of G ? [] : [].concat(rec.hair || [], rec.beard || [])) { const it = this.item(h); if (it) { (byTex[it.tex || 'hair/strands.webp'] ||= []).push(it); A.used.push(it); } }
     for (const t in byTex) {
       const h = { ...this.buildHair(A, byTex[t], body, FP, k), tex: t, face: !!byTex[t][0].face, groom: !!byTex[t][0].raw.tiles, beard: !!byTex[t][0].beard };
       if (h.beard) h.bind = this.beardBind(byTex[t][0]);
@@ -311,6 +327,7 @@ export class Wardrobe {
       if (A.tuck) fig.wearMesh.material.userData.tuck = A.tuck;
     }
     for (const hr of A.hairs) {
+      if (hr.strands) { dressStrands(this, fig, rec, hr); continue; }
       const geo = fig.shareGeo(hr), hp = hr.face ? (hr.beard ? { rough: 0.6, shine: 0.5, ...rec.beardP } : {}) : rec.hairP || {};
       const hc = (hr.face && rec.groom?.beardColor) || rec.hairColor || '#1a1410';
       if (hr.face) this.followFace(fig, geo, hr);
@@ -372,16 +389,17 @@ export class Wardrobe {
     const idle = [...this.cache.values()].filter(a => a.refs <= 0).sort((a, b) => a.t - b.t);
     for (const a of idle.slice(0, this.cache.size - this.limit)) this.drop(a);
   }
-  drop(a) { for (const p of [a.skin, a.wear, ...a.hairs]) if (p) freeShared(p); for (const g of a.geos) g.dispose(); for (const l of a.layers) { const e = this.maps.map.get(l); if (e) e.pin--; } this.cache.delete(a.key); }
+  drop(a) { for (const p of [a.skin, a.wear, ...a.hairs, ...a.hairs.map(h => h.grow?.own && h.fibres)]) if (p) freeShared(p); for (const g of a.geos) g.dispose(); for (const l of a.layers) { const e = this.maps.map.get(l); if (e) e.pin--; } this.cache.delete(a.key); }
   /** Between chapters: free assemblies nobody wears, and the decoded garments only they used. */
   trim(keep = 0, safe = new Set()) {
     const idle = [...this.cache.values()].filter(a => a.refs <= 0 && !safe.has(a.id)).sort((a, b) => b.t - a.t);
     for (const a of idle.slice(keep)) this.drop(a);
     const live = new Set(); for (const a of this.cache.values()) for (const it of a.used) live.add(it);
     for (const k in this.items) { const it = this.items[k]; if (it.pos && !live.has(it)) this.items[k] = { name: k, raw: it.raw }; }
-    if (!this.cache.size) { this._g = {}; this._cd = {}; this._hg = null; this.maps.trim(); for (const m of this._hd?.values() || []) m.dispose(); this._hd?.clear(); }
+    this.grooms.trim(new Set([...this.cache.values()].map(a => a.groom)), 2);
+    if (!this.cache.size) { this._g = {}; this._cd = {}; this._hg = null; this.maps.trim(); for (const m of [...(this._hd?.values() || []), ...(this._sd?.values() || [])]) m.dispose(); this._hd?.clear(); this._sd?.clear(); }
   }
-  dispose() { for (const a of [...this.cache.values()]) this.drop(a); for (const m of this._hd?.values() || []) m.dispose(); }
+  dispose() { for (const a of [...this.cache.values()]) this.drop(a); this.grooms.dispose(); for (const m of this._hd?.values() || []) m.dispose(); }
 }
 
 /** How far each bone belongs to an arm. */
@@ -456,14 +474,14 @@ function collarOf(W, body, k) {
   return { R, cz, y0, h: CH * k, s };
 }
 // Hanging hair lies over hoods and collars.
-function overHair(C, P, o, T) {
+function overHair(C, P, o, T, gap = 0.02) {
   for (let i = 0; i < T.length; i += 3) {
     const t = Math.min(1, Math.max(0, (0.3 - T[i + 1]) / 0.08)); if (t <= 0) continue;
     const x = P[o + i], z = P[o + i + 2] - C.cz, r = Math.hypot(x, z) || 1e-6;
     const fy = Math.min(CY - 1.001, Math.max(0, (P[o + i + 1] - C.y0) / C.h - 0.5)), fa = ((Math.atan2(x, z) / (2 * Math.PI) + 1) * CA - 0.5 + CA) % CA;
     const iy = fy | 0, ia = fa | 0, ib = (ia + 1) % CA, u = fa - ia, v = fy - iy, R = C.R;
     const at = (y) => R[y * CA + ia] * (1 - u) + R[y * CA + ib] * u;
-    const need = (at(iy) * (1 - v) + at(iy + 1) * v) + 0.02 * C.s;
+    const need = (at(iy) * (1 - v) + at(iy + 1) * v) + gap * C.s;
     // a soft push that keeps the layers in order
     const soft = 0.02 * C.s, d = r - need; if (d > soft * 3) continue;
     const out = need + soft * Math.log1p(Math.exp(Math.max(-8, d / soft)));

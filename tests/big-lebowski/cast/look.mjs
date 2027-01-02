@@ -47,6 +47,8 @@ async function take(o) {
     g.camera(cam); g.camera = () => {}; S.snap = true;
     T.skip(0.4); fixed = aim(); S.snap = true;
   } else T.skip(0.4);
+  T.step();
+  const A = await import('/games/big-lebowski/js/cast/actor.js'); await A.castKit()?.ready();
   T.step(); T.still();
   const I = T.view.r?.info; let cost = {};
   if (I) { I.autoReset = false; I.reset(); T.view.render(1 / 60); cost = { calls: I.render.calls, tris: I.render.triangles, tex: I.memory.textures }; I.autoReset = true; }

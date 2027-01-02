@@ -11,7 +11,7 @@ const drop = t => { const [x, y] = sq(0.8)(t); return y > 0 ? [x, y * 0.72] : [x
 const CLEAR = { lens: '#8090a0', mirror: 0.2, alpha: 0.15 };
 const SHAPES = {
   // w,h half extents (m); rim thickness; arms
-  aviator: { w: 0.028, h: 0.023, o: drop, rim: 0.0009, lens: '#e0a040', mirror: 0.2, alpha: 0.12, tint: 0.65, frame: ['#b89858', 0.3, 1], wrap: 0.15, top: true, dy: -0.002 },
+  aviator: { w: 0.0295, h: 0.0265, o: drop, rim: 0.001, lens: '#d8a030', mirror: 0.25, alpha: 0.14, tint: 0.75, frame: ['#c0a060', 0.3, 1], wrap: 0.2, top: true, bar: true, dy: -0.001, dz: 0.003, gap: 0.0065 },
   cop: { w: 0.028, h: 0.022, o: drop, rim: 0.0009, lens: '#1a1c14', mirror: 0.6, alpha: 0.92, frame: ['#b8a070', 0.3, 1], wrap: 0.15, top: true },
   wayfarer: { w: 0.026, h: 0.018, o: sq(0.45, 0.18, 0.08), rim: 0.0026, lens: '#121410', mirror: 0.5, alpha: 0.93, frame: ['#0c0c0c', 0.25, 0, 0, 0.8], wrap: 0.15, arm: 0.0025 },
   big: { w: 0.029, h: 0.023, o: sq(0.55, 0.15), rim: 0.0014, ...CLEAR, frame: ['#8a6a48', 0.3, 0.6], wrap: 0.1, top: true },
@@ -61,11 +61,11 @@ const UP = (p, o) => o.set(0, 1, 0);
 
 export function glassesGeometry(style, fit, fine = true) {
   const S = { ...(SHAPES[style.s || style] || SHAPES.wayfarer), ...(typeof style === 'object' ? style : {}) };
-  const { eye, nasion, temple, ear, k = 1 } = fit; // eye: left eye centre; all relative to the same origin
+  const { eye, nasion, temple, ear, k = 1, clear } = fit; // eye: left eye centre; all relative to the same origin
   const frame = new Model({ wear: 0.6 }), lens = new Model({ wear: 0 }), lensUV = [];
-  const cx = Math.max(eye.x, S.w * k + 0.0085 * k) + (S.dx || 0) * k, cy = eye.y + (S.dy || 0) * k;
-  const z0 = Math.max(eye.z + 0.0275 * k, nasion.z + 0.004 * k);
-  const w = S.w * k, h = S.h * k, N = 28;
+  const cx = Math.max(eye.x, S.w * k + (S.gap ?? 0.0085) * k) + (S.dx || 0) * k, cy = eye.y + (S.dy || 0) * k;
+  const z0 = Math.max(eye.z + 0.0275 * k, nasion.z + 0.004 * k) + (S.dz || 0) * k;
+  const w = S.w * k, h = S.h * k, N = fine ? 40 : 28;
   const pt = (sg, t, sc = 1, dz = 0) => {
     const [ox, oy] = S.o(t), x = ox * w * sc, y = oy * h * sc, bulge = (1 - sc * sc) * 0.0025 * k;
     const X = cx + x, Z = z0 - Math.max(0, X - 0.012 * k) ** 2 * S.wrap * 14 / k - x * x * 2 + bulge + dz;
@@ -93,6 +93,12 @@ export function glassesGeometry(style, fit, fine = true) {
     if (S.arms !== false) {
       const ex = Math.max(Math.abs(outer[0]), temple.x + 0.006 * k), ar = (S.arm || 0.0011) * k;
       const path = [outer, [sg * (Math.abs(outer[0]) + 0.004 * k), outer[1], outer[2] - 0.006 * k], [sg * ex, cy + 0.004 * k, temple.z], [sg * (ear.x + 0.004 * k), ear.y + 0.002 * k, ear.z + 0.005 * k], [sg * (ear.x + 0.001 * k), ear.y - 0.012 * k, ear.z - 0.018 * k]];
+      if (clear) {
+        // keep the arm outside a broad head
+        const a = path[2], b = path[3], m = [0, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+        a[0] = sg * Math.max(Math.abs(a[0]), clear(a[1], a[2]) + 0.003 * k); b[0] = sg * Math.max(Math.abs(b[0]), clear(b[1] + 0.004 * k, b[2] + 0.008 * k) + 0.002 * k);
+        m[0] = sg * Math.max((Math.abs(a[0]) + Math.abs(b[0])) / 2, clear(m[1], m[2]) + 0.003 * k); path.splice(3, 0, m);
+      }
       if (fine) frame.add(band(along(path, 16), S.arm ? ar * 1.5 : ar * 1.1, S.arm ? ar * 0.55 : ar * 0.8, UP, false, u => 1 - 0.4 * u), S.frame);
       else if (S.arm) frame.add(surface(12, 4, (u, v) => { const c = new THREE.CatmullRomCurve3(path.map(a => new THREE.Vector3(...a))).getPoint(u), a = v * Math.PI * 2; return [c.x + Math.cos(a) * ar * 0.5, c.y + Math.sin(a) * ar * 1.6 * (1 - u * 0.5), c.z]; }), S.frame);
       else frame.tube(path, ar, S.frame, 16, 4);
@@ -115,6 +121,11 @@ export function glassesGeometry(style, fit, fine = true) {
     const a = pt(1, Math.PI - 0.35), b = pt(-1, Math.PI - 0.35);
     frame.tube([a, [0, a[1] + 0.004 * k, Math.max(a[2], nasion.z + 0.006 * k)], b], Math.max(0.0011, S.rim) * k, S.frame, 8, 5);
   }
+  if (S.bar) {
+    // the straight brow bar of shooting glasses
+    const a = pt(1, 2.0), b = pt(-1, 2.0), y = Math.max(a[1], pt(1, 1.57)[1]) + 0.0005 * k;
+    frame.tube([a, [a[0] * 0.5, y, z0 + 0.0005 * k], [0, y, z0 + 0.001 * k], [b[0] * 0.5, y, z0 + 0.0005 * k], b], 0.0011 * k, S.frame, 12, 5);
+  }
   const lg = lens.geometry(); lg.setAttribute('uv', new THREE.Float32BufferAttribute(lensUV, 2));
   return { frame: frame.geometry(), lens: lg, S };
 }
@@ -128,7 +139,9 @@ function rigid(g, bone) {
 export function buildGlasses(fig, style, W) {
   const A = fig.asm, k = fig.k, sc = v => v.clone().multiplyScalar(k);
   if (!A.glasses) {
-    const G = glassesGeometry(style, { eye: sc(fig.eyesB[0]), nasion: sc(fig.fit.nasion), temple: sc(fig.fit.temple), ear: sc(fig.fit.earTop), k: k * fig.body.s }, fig.detail > 0);
+    const P = fig.face.base, n = fig.K.face.nskin;
+    const clear = (y, z) => { let m = 0; for (let i = 0; i < n * 3; i += 3) if (P[i] > m && Math.abs(P[i + 1] - y) < 0.008 && Math.abs(P[i + 2] - z) < 0.008) m = P[i]; return m; };
+    const G = glassesGeometry(style, { eye: sc(fig.eyesB[0]), nasion: sc(fig.fit.nasion), temple: sc(fig.fit.temple), ear: sc(fig.fit.earTop), k: k * fig.body.s, clear: fig.headDef.own ? clear : null }, fig.detail > 0);
     rigid(G.frame, fig.K.bi.head); rigid(G.lens, fig.K.bi.head); A.glasses = G; A.geos.push(G.frame, G.lens);
   }
   const { frame, lens, S } = A.glasses;

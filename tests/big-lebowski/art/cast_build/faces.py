@@ -40,17 +40,21 @@ EXPR = {
     'browSad':  ({'inner_brow_raiser': 1.0, 'brow_lowerer': 0.2}, {}),
     'tongue':   ({'jaw_drop': 0.3, 'tongue_out': 1.0, 'upper_lip_raiser': 0.3, 'lower_lip_depressor': 0.3}, {}),
     'puff':     ({'cheek_puff': 0.9, 'lip_pressor': 0.5, 'lip_pucker': 0.2}, {}),
-    # visemes at full openness
-    'vA': ({'jaw_drop': 0.28, 'lower_lip_depressor': 0.15, 'upper_lip_raiser': 0.38, 'lip_stretcher': 0.45, 'dimpler': 0.3}, {}),
-    'vE': ({'jaw_drop': 0.17, 'lip_stretcher': 0.45, 'lip_corner_puller': 0.2, 'lower_lip_depressor': 0.15, 'upper_lip_raiser': 0.25}, {}),
-    'vI': ({'jaw_drop': 0.1, 'lip_stretcher': 0.4, 'lip_corner_puller': 0.25, 'lower_lip_depressor': 0.2, 'upper_lip_raiser': 0.25}, {}),
-    'vO': ({'jaw_drop': 0.22, 'lip_funneler': 0.32, 'lip_pucker': 0.06, 'upper_lip_raiser': 0.3, 'lower_lip_depressor': 0.2}, {}),
-    'vU': ({'jaw_drop': 0.08, 'lip_pucker': 0.45, 'lip_funneler': 0.28}, {}),
-    'vM': ({'lip_pressor': 0.8, 'lip_suck': 0.25, 'chin_raiser_b': 0.2}, {}),
-    'vF': ({'jaw_drop': 0.06, 'lip_suck_lb': 0.9, 'lip_suck_rb': 0.9, 'upper_lip_raiser': 0.4, 'chin_raiser_b': 0.3}, {}),
-    'vL': ({'jaw_drop': 0.2, 'tongue_up': 0.8, 'lower_lip_depressor': 0.2, 'upper_lip_raiser': 0.3, 'lip_stretcher': 0.2}, {}),
-    'vS': ({'jaw_drop': 0.04, 'lip_stretcher': 0.3, 'lower_lip_depressor': 0.4, 'upper_lip_raiser': 0.35}, {}),
-    'vC': ({'jaw_drop': 0.1, 'lip_funneler': 0.4, 'upper_lip_raiser': 0.3, 'lower_lip_depressor': 0.25, 'lip_stretcher': 0.1}, {}),
+    # visemes at full openness. Conversational speech parts the lips by 3 to 10 mm.
+    'vA': ({'jaw_drop': 0.28, 'lower_lip_depressor': 0.1, 'upper_lip_raiser': 0.2, 'lip_stretcher': 0.3, 'dimpler': 0.2}, {}),
+    'vE': ({'jaw_drop': 0.18, 'lip_stretcher': 0.35, 'lip_corner_puller': 0.12, 'lower_lip_depressor': 0.08, 'upper_lip_raiser': 0.14}, {}),
+    'vI': ({'jaw_drop': 0.08, 'lip_stretcher': 0.35, 'lip_corner_puller': 0.18, 'lower_lip_depressor': 0.1, 'upper_lip_raiser': 0.14}, {}),
+    'vO': ({'jaw_drop': 0.18, 'lip_funneler': 0.18, 'lip_pucker': 0.12, 'upper_lip_raiser': 0.08, 'lower_lip_depressor': 0.05}, {}),
+    'vU': ({'jaw_drop': 0.04, 'lip_pucker': 0.5, 'lip_funneler': 0.1}, {}),
+    'vM': ({'lip_pressor': 0.8, 'lip_suck': 0.3, 'chin_raiser_b': 0.15}, {}),
+    'vF': ({'jaw_drop': 0.03, 'lip_suck_lb': 0.9, 'lip_suck_rb': 0.9, 'upper_lip_raiser': 0.3, 'chin_raiser_b': 0.2}, {}),
+    'vL': ({'jaw_drop': 0.13, 'tongue_up': 0.8, 'lower_lip_depressor': 0.08, 'upper_lip_raiser': 0.14, 'lip_stretcher': 0.15}, {}),
+    'vS': ({'jaw_drop': 0.02, 'lip_stretcher': 0.3, 'lower_lip_depressor': 0.16, 'upper_lip_raiser': 0.16}, {}),
+    'vC': ({'jaw_drop': 0.04, 'lip_funneler': 0.18, 'lip_pucker': 0.15, 'upper_lip_raiser': 0.08, 'lower_lip_depressor': 0.05}, {}),
+    'vUh': ({'jaw_drop': 0.17, 'upper_lip_raiser': 0.1, 'lower_lip_depressor': 0.06, 'lip_stretcher': 0.15}, {}),
+    'vTh': ({'jaw_drop': 0.1, 'tongue_out': 0.35, 'tongue_up': 0.5, 'upper_lip_raiser': 0.16, 'lower_lip_depressor': 0.1}, {}),
+    'vR': ({'jaw_drop': 0.06, 'lip_funneler': 0.13, 'lip_pucker': 0.25, 'tongue_up': 0.5}, {}),
+    'vK': ({'jaw_drop': 0.12, 'upper_lip_raiser': 0.12, 'lower_lip_depressor': 0.08, 'lip_stretcher': 0.2}, {}),
     'jaw': ({'jaw_drop': 0.6}, {}),
     'blink': ({}, {}),
     'lookDown': ({'eyes_look_down': 1.0}, {}),
@@ -58,7 +62,28 @@ EXPR = {
     'lookLeft': ({'eyes_look_left': 1.0}, {}),
     'lookRight': ({'eyes_look_right': 1.0}, {}),
     'browUp': ({'inner_brow_raiser': 0.6, 'outer_brow_raiser': 0.7}, {}),
+    # single actions, laid over an expression while speaking and listening
+    'browUpL': ({'outer_brow_raiser_l': 0.9, 'inner_brow_raiser_l': 0.4}, {}),
+    'browUpR': ({'outer_brow_raiser_r': 0.9, 'inner_brow_raiser_r': 0.4}, {}),
+    'browDownL': ({'brow_lowerer_l': 0.9, 'lid_tightener_l': 0.3}, {}),
+    'browDownR': ({'brow_lowerer_r': 0.9, 'lid_tightener_r': 0.3}, {}),
+    'cheek': ({'cheek_raiser': 0.7, 'lid_tightener': 0.35}, {}),
+    'smileL': ({'lip_corner_puller_l': 0.6, 'cheek_raiser_l': 0.35}, {'happy_L': 0.2}),
+    'smileR': ({'lip_corner_puller_r': 0.6, 'cheek_raiser_r': 0.35}, {'happy_R': 0.2}),
+    'press': ({'lip_pressor': 0.7, 'lip_tightener': 0.4, 'chin_raiser_b': 0.2}, {}),
+    'lipsApart': ({'jaw_drop': 0.06, 'upper_lip_raiser': 0.1, 'lower_lip_depressor': 0.08}, {}),
+    'mouthL': ({'mouth_left': 0.5, 'dimpler_l': 0.3}, {}),
+    'mouthR': ({'mouth_right': 0.5, 'dimpler_r': 0.3}, {}),
+    'chinUp': ({'chin_raiser_b': 0.7, 'lip_corner_depressor': 0.3}, {}),
+    'wrinkle': ({'nose_wrinkler': 0.8, 'upper_lip_raiser': 0.15}, {}),
+    'jawFwd': ({'jaw_thrust': 0.7}, {}),
+    'stretch': ({'lip_stretcher': 0.7, 'lower_lip_depressor': 0.15}, {}),
+    'doubt': ({'inner_brow_raiser_l': 0.6, 'brow_lowerer_r': 0.5, 'lip_corner_depressor_l': 0.4, 'chin_raiser_b': 0.4, 'mouth_right': 0.2}, {}),
+    'wince': ({'brow_lowerer': 0.6, 'lid_tightener_l': 0.8, 'lid_tightener_r': 0.4, 'cheek_raiser_l': 0.6, 'lip_stretcher_l': 0.5, 'upper_lip_raiser_l': 0.3, 'eyes_closed': 0.25}, {}),
+    'relief': ({'inner_brow_raiser': 0.5, 'eyes_closed': 0.3, 'lip_corner_puller': 0.25, 'jaw_drop': 0.06}, {}),
+    'resolve': ({'brow_lowerer': 0.6, 'lid_tightener': 0.4, 'lip_pressor': 0.6, 'chin_raiser_b': 0.4, 'jaw_thrust': 0.3}, {}),
 }
+
 
 
 def lid_rings(sg):
@@ -88,6 +113,8 @@ def semantic(name):
     H = gnm.head()
     if name.endswith('_L'):
         return H.delta(gnm.expression(name[:-2])) * ss(-0.012, 0.02, H.V[:, 0])[:, None]
+    if name.endswith('_R'):
+        return H.delta(gnm.expression(name[:-2])) * ss(-0.012, 0.02, -H.V[:, 0])[:, None]
     return H.delta(gnm.expression(name))
 
 
