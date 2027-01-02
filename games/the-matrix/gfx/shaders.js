@@ -328,6 +328,9 @@ mxWorldPos = cameraPosition + transpose(mat3(viewMatrix)) * geometryPosition;
 mxWorldN = inverseTransformDirection(geometryNormal, viewMatrix);
 mxChar = mxObj.w > 0.5;
 mxLim = mxChar && mxObj.w < 1.5;
+#ifdef MX_BLIGHT
+MX_BSETUP
+#endif
 #if defined(RE_Direct)
 {
   mat3 toView = mat3(viewMatrix);
@@ -348,6 +351,9 @@ mxLim = mxChar && mxObj.w < 1.5;
     #endif
     if (lit && receiveShadow && MX_SUN.w > 0.5) mxSunVis = mxSunShadow(mxWorldPos, gNw);
     directLight.color *= mxSunVis;
+    #endif
+    #ifdef MX_BLIGHT
+    directLight.color *= MX_BSUN(MX_SUN.xyz);
     #endif
     #ifdef MX_XLIGHT
     directLight.color *= MX_XSUN(MX_SUN.xyz);
@@ -403,6 +409,10 @@ mxLim = mxChar && mxObj.w < 1.5;
         if (att <= 0.0) continue;
       }
       #endif
+      #ifdef MX_BLIGHT
+      att *= MX_BLAMP(L, li, A, flags);
+      if (att <= 0.0) continue;
+      #endif
       #ifdef MX_XLIGHT
       att *= MX_XLAMP(L, li);
       if (att <= 0.0) continue;
@@ -427,6 +437,9 @@ mxLim = mxChar && mxObj.w < 1.5;
       if (mxChar) { float wr = saturate((ndl + 0.25) / 1.25); dif = mix(nl, wr * wr, 0.6); }
       #ifdef MX_BAKED
       if ((flags & 1) != 0) dif = 0.0;
+      #endif
+      #ifdef MX_BLIGHT
+      dif *= MX_BDIFF(li, A, flags);
       #endif
       reflectedLight.directDiffuse += directLight.color * dif * BRDF_Lambert(material.diffuseColor);
       if (nl > 0.0) {
@@ -526,6 +539,9 @@ const INDIRECT = /* glsl */`
     irr = mxVBake * PI * MX_MISC.w * MX_TINT.rgb;
     irradiance = vec3(0.0);
   #endif
+  #ifdef MX_BLIGHT
+  MX_BIRR(irr, amb)
+  #endif
   irr *= mxAmb;
 
   #if defined(STANDARD)
@@ -600,6 +616,9 @@ const INDIRECT = /* glsl */`
           rad = mix(rad, pr, k);
         }
       }
+      #endif
+      #ifdef MX_BLIGHT
+      MX_BRAD(rad, R)
       #endif
       radiance = rad * mxAmb;
       #ifdef USE_CLEARCOAT
@@ -701,13 +720,37 @@ if (MX_TIME.w > 0.0 && mxObj.w > 0.5) gl_FragColor.a = 0.5;
 #endif
 `;
 
+// Seams for baked lighting (../bake). Define MX_BLIGHT and any of these ahead of the lighting code.
+const BAKE_DEFAULTS = /* glsl */`
+#ifdef MX_BLIGHT
+#ifndef MX_BSETUP
+#define MX_BSETUP
+#endif
+#ifndef MX_BSUN
+#define MX_BSUN(L) 1.0
+#endif
+#ifndef MX_BLAMP
+#define MX_BLAMP(L, i, A, flags) 1.0
+#endif
+#ifndef MX_BDIFF
+#define MX_BDIFF(i, A, flags) 1.0
+#endif
+#ifndef MX_BIRR
+#define MX_BIRR(irr, amb)
+#endif
+#ifndef MX_BRAD
+#define MX_BRAD(rad, R)
+#endif
+#endif
+`;
+
 let installed = false;
 export function installChunks() {
   if (installed) return; installed = true;
   const C = THREE.ShaderChunk;
   const rep = (name, a, b) => { if (!C[name].includes(a)) { console.warn('gfx: chunk mismatch', name); return; } C[name] = C[name].replace(a, b); };
 
-  C.lights_pars_begin += PARS + SHADOW + SSR;
+  C.lights_pars_begin += PARS + SHADOW + SSR + BAKE_DEFAULTS;
   // library materials build their own tangent frame
   rep('normal_fragment_begin', '#if defined( USE_NORMALMAP_TANGENTSPACE ) || defined( USE_CLEARCOAT_NORMALMAP ) || defined( USE_ANISOTROPY )', '#if (defined( USE_NORMALMAP_TANGENTSPACE ) || defined( USE_CLEARCOAT_NORMALMAP ) || defined( USE_ANISOTROPY )) && !defined(MX_NOTBN)');
   rep('lights_fragment_begin', '#if defined( RE_IndirectDiffuse )', LITE + DIRECT + '\n#if defined( RE_IndirectDiffuse )');

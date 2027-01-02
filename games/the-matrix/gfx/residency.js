@@ -80,7 +80,7 @@ export function eachMaterial(root, fn) {
 // True when three.js can rebuild the GPU copy from what the texture still holds.
 export function reloadable(t) {
   if (!t?.isTexture || t.isRenderTargetTexture || t.isDepthTexture || t.isVideoTexture || t.isExternalTexture || t.isFramebufferTexture || t.isCubeTexture || t.isCompressedTexture || t.isCompressedArrayTexture) return false;
-  if (t.mapping === 306 || t.userData?.keepGpu) return false; // 306: CubeUVReflectionMapping
+  if (t.isPMREMTexture || t.userData?.keepGpu) return false;
   if (t.mipmaps?.length) return false;
   const i = t.image; if (!i || Array.isArray(i)) return false;
   if ('data' in i) return !!i.data && i.data.length > 0;

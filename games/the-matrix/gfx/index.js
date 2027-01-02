@@ -25,6 +25,7 @@ import { buildState, mixState, lumC } from './lookstate.js';
 import { FlashLimiter, Lightning, comfortPost, comfortOf } from './comfort.js';
 import { MATLIB } from './matlib.js';
 import { install as installRelief } from '../relief/index.js';
+import { install as installBake } from '../bake/index.js';
 import { autoEv, fogCap, expEquivalent, lampHazeGain } from './exposure.js';
 
 export { TIERS, pickTier, QUALITY, TUNE, LOOK_DEFS, MATLIB, SKIES, HDRI_IDS };
@@ -66,7 +67,9 @@ export async function createRenderer(canvas, o = {}) {
   hook.state.target = () => post.target;
   // Surface relief lives in ../relief and plugs in here.
   let X = {};
-  const ext = (k, ...a) => { try { return X[k]?.(...a); } catch (e) { console.warn('relief: ' + k, e); } };
+  let BK = {};
+  const bk = (k, ...a) => { try { return BK[k]?.(...a); } catch (e) { console.warn('bake: ' + k, e); } };
+  const ext = (k, ...a) => { if (k === 'enter') bk(k, ...a); let r; try { r = X[k]?.(...a); } catch (e) { console.warn('relief: ' + k, e); } if (k !== 'enter') bk(k, ...a); return r; };
   probes.measure = tex => post.measureCube(tex);
   const rig = new THREE.Group(); rig.name = 'mx:rig'; rig.add(lights.group, sky.mesh); scene.add(rig);
 
@@ -432,7 +435,9 @@ export async function createRenderer(canvas, o = {}) {
   function solveGI(st) {
     lights.dim = st.practical;
     const L = giLights();
+    const baked = S.giFile || st.gi <= 0 || debug.nogi || !BK.solve ? null : bk('solve', { root: S.root, def: S.def, variant: S.variant, env: S.env, st, lights: L, box: S.box, look: R.lookId, sig: lightSig(st) });
     if (S.giFile && st.gi > 0) gi.upload(S.giFile);
+    else if (baked?.sh) { if (gi.vol !== baked) gi.upload(baked); }
     else if (gi.V && st.gi > 0 && !debug.nogi) {
       const sun = st.sunI > 0 ? { d: st.sunDir.toArray(), c: [st.sunCol.r * st.sunI, st.sunCol.g * st.sunI, st.sunCol.b * st.sunI] } : null;
       // outdoors the look's ambient sets the overall level and the sky its colour
@@ -687,6 +692,7 @@ export async function createRenderer(canvas, o = {}) {
     for (const d of S.env.volumes || []) R.addVolume(d);
     for (const d of [].concat(S.env.probes || [])) if (d && typeof d === 'object') R.addProbe(d);
     for (const d of [].concat(S.env.reflectors || [])) R.addReflector(d);
+    if (BK.prepare) { try { await BK.prepare(S.root, S.def, S.variant, S.env); } catch (e) { console.warn('bake: prepare', e); } if (me !== S) return; }
     if (typeof S.env.gi === 'string') { try { S.giFile = decodeGI(await loadModel.grid(S.env.gi)); } catch (e) { console.warn('gfx: probe grid missing', S.env.gi); } }
 
     if (to.hdri && !hdri.ready(to.hdri)) { await hdri.prepare(to.hdri); if (me !== S) return; }
@@ -728,6 +734,7 @@ export async function createRenderer(canvas, o = {}) {
     if (wantGI && !capture) await tick();
     if (me !== S) return;
     solveGI(st); S.solved = lightSig(st);
+    bk('solved', S.root, S.def);
     pushGlobals(st, 0);
     hook.pre(S.root);
     if (R.q.env && meshes > 0 && !flatWhite(st)) { autoProbes(st); captureProbes(st); }
@@ -1122,11 +1129,13 @@ export async function createRenderer(canvas, o = {}) {
       canvas?.removeEventListener?.('webglcontextlost', onLost); canvas?.removeEventListener?.('webglcontextrestored', onRestored);
       renderer.dispose();
     },
-    debug, sys: { lights, shadows, figures, contact, gi, sky, hdri, probes, refl, vols, post, lib, hook, globals, gov, get set() { return S; }, get state() { return cur; } },
+    debug, sys: { giLights, lights, shadows, figures, contact, gi, sky, hdri, probes, refl, vols, post, lib, hook, globals, gov, get set() { return S; }, get state() { return cur; } },
   });
   R.fxScene = getSceneBuffers;
   try { X = (await installRelief(R)) || {}; } catch (e) { console.warn('relief: install', e); }
   R.ext = hook.state.ext = X;
+  try { BK = (await installBake(R)) || {}; } catch (e) { console.warn('bake: install', e); }
+  R.bake = hook.state.bake = BK;
 
   applyQuality(first); layout();
   configureRig();

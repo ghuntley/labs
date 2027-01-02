@@ -14,7 +14,7 @@ export function install({ app, V, hud, audio, show, sandboxDef, load }) {
     const A = V.assets.progress;
     for (let i = 0; i < 200; i++) {
       if (V.pending.size) await Promise.all(V.pending);
-      await V.cast.ready?.(); await V.R.ext?.settle?.();
+      await V.cast.ready?.(); await V.R.ext?.settle?.(); await V.R.bake?.settle?.(); await V.R.settle?.(); await V.crowds?.settle?.(); await V.machines?.settle?.();
       if (A.done >= A.total && !V.pending.size) break;
       await new Promise(r => setTimeout(r, 25));
     }
@@ -59,8 +59,10 @@ export function install({ app, V, hud, audio, show, sandboxDef, load }) {
     touch(on = true) { app.dev.setDevice(on ? 'touch' : 'keys'); app.g.input.device = on ? 'touch' : 'keys'; app.hideHud = false; show('play'); },
     hud(on, x) { app.hideHud = !on; if (x) extra = x; show('play'); },
     draw() { draw(app.g, 0, 0); },
+    // Copies the current frame into a 2D canvas. A renderer with temporal accumulation may redraw still frames first.
+    async grab(c) { const n = V.R.settleFrames || 0; for (let i = 0; i < n; i++) draw(app.g, 0, 0); if (V.R.grab) return V.R.grab(c, () => draw(app.g, 0, 0)); draw(app.g, 0, 0); c.getContext('2d').drawImage(document.getElementById('scene'), 0, 0); },
     settle,
-    state: () => ({ ch: app.g?.chapter?.id, beat: app.g?.beat, state: app.g?.state, set: app.g?.setId, t: app.g?.realTime, warnings: app.g?.errors, error: app.g?.error && String(app.g.error.stack), ...V.R.stats() }),
+    state: () => ({ ch: app.g?.chapter?.id, beat: app.g?.beat, state: app.g?.state, set: app.g?.setId, t: app.g?.realTime, warnings: app.g?.errors, error: app.g?.error && String(app.g.error.stack), faults: V.faults, ...V.R.stats() }),
     cues: () => log.splice(0),
     locate: (kind, id, ch) => audio.locate(kind, id, ch),
   };
