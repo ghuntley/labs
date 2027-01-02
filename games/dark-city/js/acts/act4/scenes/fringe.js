@@ -1,0 +1,34 @@
+import { restage, cmds, walk, place, face, look, act, cam, set, sfx, amb, shake, shot, close, mid, look2, mood, unfollow, followMe, route } from '../stage.js';
+import { wayX } from '../outskirts.js';
+
+const N = Math.PI;
+const on = (dx, z, yaw = N) => [wayX(z) + dx, 0, z, yaw];
+// Should anyone reach the slabs before they have moved, they give way at once.
+const giveWay = g => { g.things.shift.tick = (t, dt) => { if (t.v < 1 && g.me && g.me.p[2] < -16) t.v = Math.min(1, t.v + dt * 0.6); }; };
+
+export default {
+  'edge/outskirts': s => restage(s, {
+    set: { me: ['john', on(0.2, 13)], cast: { bumstead: ['bumstead', on(1.0, 15), { follow: 'me' }], schreber: ['schreber', on(-0.8, 17.5), { gait: 'limp' }] },
+      secrets: [{ ...s.secrets[0], at: 'false' }], cam: { dist: 3.6 }, init: [giveWay, mood('schreber', 'fear'), mood('me', 'tense')] },
+    beats: {
+      0: cmds(unfollow('bumstead'), sfx('slosh'), cam(shot([-3.5, 0.2, 28], [0.5, 1.2, 16], { to: [-2.6, 1.0, 25], at2: [0.3, 2.0, 10], dur: 6, fov: 50 })),
+        place('me', on(0.3, 17)), place('bumstead', on(1.3, 18.3)), place('schreber', on(-0.9, 19.2)),
+        walk('me', on(0.3, 11.5), { speed: 1.4 }), walk('bumstead', on(1.2, 13), { speed: 1.4 }), walk('schreber', on(-0.8, 15.5), { speed: 1.0 }), 4,
+        place('me', on(0.3, 11.5, 0.3)), place('bumstead', on(1.2, 12.6, -0.5)), place('schreber', on(-0.8, 14.6, 2.8)), look2('me', 'schreber'), face('bumstead', 'schreber'),
+        'far:1', walk('bumstead', on(0.2, 13.8), { speed: 1.3 }), 0.8, 'far:2', act('bumstead', 'push'), 0.6, face('schreber', N), face('me', N), face('bumstead', N), followMe('bumstead', 'schreber')),
+      1: { r: 4, pace: 1.3, via: ['m1', 'm1b', 'm2', 'm2b'], each: [
+        [sfx('wave', null, 0.3), sfx('grind'), sfx('groan', null, 0.7), shake(0.25), set('shift', 1, 4.5, { ease: 'linear', bg: true })], [],
+        [sfx('wave', null, 0.6), amb('sea'), sfx('wind', null, 0.5)]] },
+      2: cmds(set('shift', 1, 0), unfollow('schreber', 'bumstead'), place('me', [0.2, 0, -71, N]), place('bumstead', [1.2, 0, -68.5, N]), place('schreber', [-0.9, 0, -67, N]),
+        cam('main'), walk('me', [0.2, 0, -75], { speed: 1.1 }), walk('bumstead', [1.5, 0, -73.5], { speed: 1.4 }), walk('schreber', [-1.3, 0, -72.8], { speed: 1.6 }), sfx('wave', null, 0.8), 3.6,
+        place('me', [0.2, 0, -75, N]), place('bumstead', [1.5, 0, -73.5, N]), place('schreber', [-1.3, 0, -72.8, N]), look('me', [0, 3, -84]), 'sound', look('me', null)),
+      3: { r: 2.2, then: [place('me', [0.1, 0, -82, N]), cam(shot([3.0, 1.3, -78.5], [0, 1.6, -84], { to: [2.4, 1.4, -79.5], dur: 4, fov: 48 })), act('me', 'push'), 0.4,
+        set('door', 1, 1.6, { sfx: 'creak', bg: true }), sfx('door'), sfx('wave'), 1.0, route('me', [[0, 0, -88]], { speed: 1.6 }),
+        place('bumstead', [-0.2, 0, -79.5, N]), place('schreber', [-1.2, 0, -78.8, N]), route('bumstead', [[0.3, 0, -86]], { speed: 1.8 }), route('schreber', [[-0.3, 0, -85]], { speed: 1.4 }), 2.2] },
+    },
+    say: {
+      far: { 1: [mid('schreber', { from: 'me', ang: 0.5, dist: 2.0, push: 0.15, up: -0.1 }), act('schreber', 'shake')], 2: close('bumstead', { from: 'schreber', ang: -0.45, dist: 1.3, up: -0.2 }) },
+      sound: { 1: close('me', { ang: 0.5, dist: 1.2, up: -0.1, push: 0.15, dur: 3 }) },
+    },
+  }),
+};

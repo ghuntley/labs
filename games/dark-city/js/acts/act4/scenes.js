@@ -4,5 +4,6 @@ import duel from './scenes/duel.js';
 import dawn from './scenes/dawn.js';
 import station from './scenes/station.js';
 import rooms from './scenes/rooms.js';
+import fringe from './scenes/fringe.js';
 
-export default { ...edge, ...canal, ...duel, ...dawn, ...station, ...rooms };
+export default { ...edge, ...canal, ...duel, ...dawn, ...station, ...rooms, ...fringe };

@@ -28,7 +28,7 @@ export default function grill(k) {
     return { update(dt, t) { sw += ((book.v > 0.05 ? 1 : 0.08) - sw) * Math.min(1, dt); const a = Math.sin(t * 1.7) * 0.06 * sw * motion(c); g.rotation.z = a; g.rotation.x = a * 0.5; L.set({ intensity: 18 * (1 - 0.15 * book.v * (0.5 + 0.5 * Math.sin(t * 23)) * motion(c)) }); } };
   });
 
-  k.thing('snap', { at: [-0.35, 0.785, 0.05], yaw: 0.3, lift: 0.05, size: 0.25 }, t => t.picture('portrait', 0, 0.004, 0, 0.16, 0.2, 0, { rx: -H, px: 512 }));
+  k.thing('snap', { at: [-0.35, 0.785, 0.05], yaw: 0.3, lift: 0.05, size: 0.25 }, t => t.picture('may', 0, 0.004, 0, 0.16, 0.2, 0, { rx: -H, px: 512 }));
 
   // the guidebook: opens as it rises and its leaves riffle
   T('book', { at: [0.25, 0.785, 0], lift: 0.05, size: 0.3, move: [-0.1, 0.75, 0] }, async (m, c) => {

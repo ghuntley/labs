@@ -20,7 +20,7 @@ export default {
   'interrogation/grill': s => restage(s, {
     set: { init: [...s.init, look('me', 'bumstead'), hold('bumstead', 'photo')] },
     beats: {
-      0: cmds(cam(shot([2.3, 1.9, 2.3], [-0.2, 1.0, -0.5], { to: [2.0, 1.6, 1.9], dur: 5, fov: 52 })), 2, act('bumstead', 'give'), 'photo:1', hold('bumstead'), inspect('portrait', 'photo:2')),
+      0: cmds(cam(shot([2.3, 1.9, 2.3], [-0.2, 1.0, -0.5], { to: [2.0, 1.6, 1.9], dur: 5, fov: 52 })), 2, act('bumstead', 'give'), 'photo:1', hold('bumstead'), inspect('may', 'photo:2')),
       1: cmds(cam(shot([1.3, 1.2, 1.3], [0.1, 1.0, -0.2], { fov: 45, roll: 0.06 })), act('bumstead', 'smash'), 0.3, show(['book', 'pg0', 'pg1', 'pg2', 'pg3', 'pg4']), sfx('thud', 'book'), sfx('paper'), shake(0.2), fx('dust', 'book', 0.4),
         'pages:1', cam('top'), 'pages:2', 'pages:3', inspect('a4guide1', 'pages:4'), clue('Drawings from nowhere', 'The guidebook that was blank in your hands is now full of a child\'s pictures.'), 'pages:5-6', shake(0.3)),
       2: cmds(walk('bumstead', 'pace1'), cam(shot([-1.6, 1.5, -1.9], [1.2, 1.3, 0.8], { to: [-1.4, 1.5, -1.7], dur: 6, fov: 48 })), 'puzzle:1-2'),
@@ -50,7 +50,7 @@ export default {
     beats: {
       0: cmds(cam(shot([3.2, 1.7, 2.6], [0, 1.2, 0], { to: [2.2, 1.55, 2.4], dur: 5, fov: 45 })), 3, 'sorry'),
       1: { cam: thru('me', { fov: 34 }) },
-      2: cmds('strangers:3', glimpse(['shadowKiss', 'couple'], 'strangers:4', { each: 2 }), walk('cop', 'guard2'), 'time:1-2', music('romance'), 'time:3-4'),
+      2: cmds('strangers:3', glimpse(['shadowKiss#1', 'shadowKiss', 'couple'], 'strangers:4', { each: 2 }), walk('cop', 'guard2'), 0.6, 'time:1-2', music('romance'), 'time:3-4'),
       3: b => ({ ...b, time: 4, decay: 0, each: quiet(drive('pane'), 0.35), cam: shot([0.55, 1.45, 1.5], [-0.05, 1.2, -0.4], { to: [0.5, 1.42, 1.25], dur: 6, fov: 40, ap: 0.3 }),
         begin: [phone('me', false), phone('emma', false), show('sets'), sfx('phoneHang'), act('me', 'reach'), act('emma', 'reach')] }),
       4: cmds(set('pane', 1, 0), fx('glassDust', 'pane', 0.8), sfx('glassDust'), cam(thru('me', { fov: 30 })), act('me', 'reach'), act('emma', 'reach'), 3,

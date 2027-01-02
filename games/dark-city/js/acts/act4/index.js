@@ -6,6 +6,7 @@ import pier from './pier.js';
 import station from './station.js';
 import grill from './grill.js';
 import visit from './visit.js';
+import outskirts from './outskirts.js';
 import scenes from './scenes.js';
 
 const rebuild = build => base => ({ ...base, build });
@@ -20,6 +21,7 @@ export default {
     station: rebuild(station),
     grill: rebuild(grill),
     visit: rebuild(visit),
+    outskirts: rebuild(outskirts),
   },
   dress: {
   },

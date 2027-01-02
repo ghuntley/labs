@@ -13,7 +13,7 @@ export default {
     set: { init: [...s.init, eyes('me', 'schreber'), eyes('schreber', 'me')] },
     beats: {
       0: cmds({ fade: 1, dur: 0 }, sfx('slosh', null, 0.5), say('dark:1', { cam: 'over' }), cam('over'), fadeIn(3.5), say('dark:2', { cam: 'over' })),
-      2: cmds(glimpse(['couple', 'letter', 'print'], 'killer:1-2', { each: 2.2 }), afloat('killer:3-4', -38, { 1: 'doc', 2: 'pair' }),
+      2: cmds(glimpse(['slideFamily', 'couple', 'knife'], 'killer:1-2', { each: 2.2 }), afloat('killer:3-4', -38, { 1: 'doc', 2: 'pair' }),
         clue('The experiment', 'A killer\'s past was chosen for you at random. They wanted to learn whether a person is more than their memories.')),
       4: cmds(cam(shot([11, 1.2, -84], [8, 5, -106], { to: [10, 1.6, -87], dur: 5, fov: 55 })), sfx('rumble'), 'gate:1', cam('john'), 'gate:2',
         clue('A dying race', 'The Strangers share one mind. They are nearly extinct and hope the human soul will save them.')),
