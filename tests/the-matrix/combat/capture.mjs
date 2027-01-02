@@ -18,7 +18,7 @@ mkdirSync(out, { recursive: true });
 // Each scene runs in the page. `S` holds helpers; return a list of [name, fn] steps.
 const SCENES = {
   weapons: async S => {
-    await S.stage('greybox', g => { g.hero('neo', [0, 0, -20, 0], { kit: 'hero' }); });
+    await S.stage('greybox', g => { g.hero('neo', [0, 0, -20, 0], { kit: 'hero' }); g.player.show(false); }, { hud: false });
     S.eval((g, V) => {
       const ids = ['pistol', 'deagle', 'smg', 'rifle', 'shotgun', 'minigun', 'lightning_rifle'];
       const at = [[-0.9, 2.6], [-0.5, 2.6], [0.1, 2.6], [-0.6, 2.0], [0.7, 2.0], [-0.7, 1.3], [0.7, 1.3]];
@@ -27,7 +27,7 @@ const SCENES = {
     await S.cam([0, 2.1, -7.4], [0, 1.95, -10], 45); await S.shot('weapons');
   },
   held: async S => {
-    await S.stage('greybox', g => { g.hero('neo', [0, 0, -20, 0], { kit: 'hero', weapon: 'rifle' }); g.spawn('s', 'soldier', [1.5, 0, -20, 0]); g.arm('s', 'deagle'); g.actor('s').pose('pistol_aim'); g.spawn('t', 'trinity', [-1.5, 0, -20, 0]); g.arm('t', 'dual_smg'); g.actor('t').pose('dual_aim'); });
+    await S.stage('greybox', g => { g.hero('neo', [0, 0, -20, 0], { kit: 'hero', weapon: 'rifle' }); g.spawn('s', 'soldier', [1.5, 0, -20, 0]); g.arm('s', 'deagle'); g.actor('s').pose('pistol_aim'); g.spawn('t', 'trinity', [-1.5, 0, -20, 0]); g.arm('t', 'dual_smg'); g.actor('t').pose('dual_aim'); }, { hud: false });
     await S.eval(g => { g.input.press('aim'); }); await S.step(0.6);
     await S.cam([2.5, 1.7, -16.5], [0, 1.2, -20], 45); await S.shot('held');
   },
@@ -56,23 +56,23 @@ const SCENES = {
     await S.eval(g => g.combat.command(g.combat.enc.list[0], 'grab')); await S.step(1.3); await S.eval(g => g.input.tap('attack')); await S.step(0.1); await S.shot('grab');
   },
   pairs: async S => {
-    for (const [name, times] of [['counter', [0.14, 0.5]], ['throw', [0.3, 0.6]], ['disarm', [0.2]], ['finish', [0.85]]]) {
+    for (const [name, times] of [['counter', [0.45]], ['throw', [0.6]], ['disarm', [0.2]], ['finish', [0.85]]]) {
       await S.stage('dojo', g => { g.hero('neo', [0, 0, -1, 0], { kit: 'hero' }); g.player.invulnerable = true; g.fight({ foes: [{ type: 'cop', at: [0, 0, 0.1], hp: 400 }, { type: 'thug', at: [-9, 0, 0] }], until: () => false, hints: false, barks: false, cineCam: false }); }, { hud: false });
       await S.eval(async (g, V, name) => {
         const ML = await import('./combat/melee.js'), [e, far] = g.combat.enc.list;
         for (const x of [e, far]) { x.f.t = 99; x.f.anchored = true; }
         if (name !== 'disarm') g.combat.arm(e, 'fists');
-        g.cam.shot({ pos: [4.2, 1.6, 0.2], look: [0, 1.2, 0.2], fov: 50 });
+        g.cam.shot({ pos: [3.4, 1.4, -0.8], look: [0, 1.15, 0.3], fov: 50 });
         if (name === 'counter') ML.doCounter(g.combat, g.player, [e], false);
         if (name === 'throw') ML.startThrow(g.combat, g.player, e, [0, 0, 1]);
         if (name === 'disarm') ML.startDisarm(g.combat, g.player, e);
         if (name === 'finish') ML.startFinisher(g.combat, g.player, e, 'finisher_c');
       }, name);
-      let t = 0; for (const at of times) { await S.step(at - t); t = at; await S.shot(`pair-${name}-${at}`); }
+      let t = 0; for (const at of times) { await S.step(at - t); t = at; await S.shot(`pair-${name}`); }
     }
   },
   moves: async S => {
-    for (const [name, at, d] of [['flying_kick', 0.25, 6], ['uppercut', 0.8, 1.1], ['kick_side', 0.2, 1.2], ['crane_kick', 0.3, 2]]) {
+    for (const [name, at, d] of [['flying_kick', 0.25, 6], ['uppercut', 0.8, 1.1], ['kick_side', 0.2, 1.2]]) {
       await S.stage('dojo', g => { g.hero('neo', [0, 0, -3, 0], { kit: 'hero' }); g.player.invulnerable = true; g.fight({ foes: [{ type: 'thug', at: [0, 0, 2], hp: 400 }], until: () => false, hints: false, barks: false, cineCam: false }); }, { hud: false });
       await S.eval((g, V, [name, d]) => { const e = g.combat.enc.list[0]; e.f.t = 99; e.f.anchored = true; g.player.place([0, 0, 2 - d, 0]); g.cam.shot({ pos: [5.5, 1.8, 0.5], look: [0, 1.5, 0.5], fov: 55 }); g.combat.perform(g.player, name, e); }, [name, d]);
       await S.step(at); await S.shot(`move-${name}`);
@@ -126,7 +126,7 @@ const S = {
   eval: (fn, arg) => page.evaluate(([src, arg]) => (0, eval)(`(${src})`)(window.__MX__.g, window.__MX__.V, arg), [fn.toString(), arg]),
   // Advance without drawing; software rendering is slow.
   step: sec => page.evaluate(async sec => {
-    const T = window.__TRAILER__; if (sec > 1.5) return T.skip(sec, 0.6);
+    const T = window.__TRAILER__; if (sec > 2) return T.skip(sec, 1.8);
     const g = window.__MX__.g, V = window.__MX__.V, n = Math.max(1, Math.round(sec * 30));
     for (let i = 0; i < n; i++) { await g.advance(1, 1 / 30); V.frame(g, g.dt ?? 1 / 30, 1 / 30, true); }
   }, sec),
@@ -135,7 +135,7 @@ const S = {
     await page.evaluate(() => window.__TRAILER__.step(1 / 60, 1));
     const st = await page.evaluate(() => window.__TRAILER__.state());
     if (st.error) errs.push(st.error); if (st.warnings?.length) errs.push(...st.warnings);
-    await page.screenshot({ path: `${out}/${name}.png`, timeout: 180000 }); console.log(`${out}/${name}.png`, JSON.stringify(st));
+    await page.screenshot({ path: `${out}/${name}.png`, timeout: 180000 }); console.log(`${out}/${name}.png`, st.set, st.state, (st.t || 0).toFixed(2));
   },
 };
 for (const id of which === 'all' ? Object.keys(SCENES) : which.split(',')) {

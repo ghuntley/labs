@@ -141,7 +141,7 @@ async function run(g) {
     if (n > 0) crates(g, n);
     for (const a of [...g.actors.values()]) if (!a.alive && a !== p) a.remove();
 
-    g.banner(`Wave ${n + 1}`, W.boss ? `${W.name} has entered the program` : W.name, 2.2);
+    g.banner(`Wave ${n + 1}`, W.boss ? `${W.name} has entered the program` : W.name, 1.5);
     g.sfx(W.boss ? 'boom_low' : 'sting');
     if (W.boss) c.say('system.wave.2'); else if (n % 3 === 0) c.say('system.wave.1');
     if (s.guns && n > 0 && n % M.dropEvery === 0) {

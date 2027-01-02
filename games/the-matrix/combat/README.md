@@ -165,4 +165,4 @@ Rebuild `assets/combat/weapons.glb` with `tests/the-matrix/combat/build_weapons.
 `TUNE.opts`: `shakeMul flashMul motionMul aimAssistMul toggleAim toggleSprint holdToCombo cinematic hints cues`. `TUNE.on` switches single feel patterns.
 
 ## Tests
-`node --test tests/the-matrix/combat/*.test.mjs`. Stills: `node tests/the-matrix/combat/capture.mjs [scene|mode:beat:t1:t2]`.
+`node --test tests/the-matrix/combat/*.test.mjs`. Stills: `node tests/the-matrix/combat/capture.mjs [scene|mode:beat:t1:t2]`. Real input through both modes: `node tests/the-matrix/combat/browser.mjs`.

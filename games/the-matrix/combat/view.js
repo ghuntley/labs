@@ -17,6 +17,7 @@ export async function createCombatView(V) {
   const templates = {}, waiting = new Set(), pickups = new Map();
   const cues = createCues(V);
   const _v = new THREE.Vector3(), _w = new THREE.Vector3();
+  const lit = !!(R.fxLight || R.uniforms);   // the full renderer lights and reflects for us
   let loading = null, material = null, envTex = null, clock = 0;
 
   const detail = () => (V.q || R.q)?.detail ?? 2;
@@ -43,7 +44,7 @@ export async function createCombatView(V) {
       }
       if (material && !material.userData.lifted) {
         // dark blued steel disappears in dim scenes: lift it and lean less on reflections
-        material.userData.lifted = true; material.color.multiplyScalar(W.weaponLift); material.metalness *= W.weaponMetalMul; material.aoMapIntensity = 0.7;
+        material.userData.lifted = true; material.userData.character = true; material.color.multiplyScalar(lit ? W.weaponLiftLit : W.weaponLift); material.metalness *= lit ? 1 : W.weaponMetalMul; material.aoMapIntensity = 0.7;
         if (material.map) material.map.anisotropy = 4;
       }
       lightMetal();
@@ -53,7 +54,7 @@ export async function createCombatView(V) {
   }
   // Metal needs something to reflect. Renderers that light the scene with an environment keep theirs.
   function lightMetal() {
-    if (!material || material.envMap && material.envMap !== envTex) return;
+    if (!material || lit || material.envMap && material.envMap !== envTex) return;
     if (scene.environment) { if (material.envMap) { material.envMap = null; material.needsUpdate = true; } return; }
     if (material.envMap) return;
     if (!envTex) {

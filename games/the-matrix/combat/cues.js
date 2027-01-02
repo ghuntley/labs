@@ -268,7 +268,7 @@ export function createCues(V) {
       if (am && !am.hidden) { const r = am.getBoundingClientRect(); x = r.right; y = touch ? r.bottom + 14 : r.top - 12; if (!touch && dom('keys')?.children.length && !small) { x = r.left - 16; y = r.bottom - 10; } }
       else if (touch) y = 160;
       const list = H.slots.filter(s => s !== p.weapon).map(s => GUNS[s]?.label || s);
-      if (list.length) text(`${label(g, 'swap')}  ${list.join(' · ')}`.toUpperCase(), x, y, 13, C.dim, 'right');
+      if (list.length) text(`${touch ? '' : label(g, 'swap') + '  '}${list.join(' · ')}`.toUpperCase(), x, y, 13, C.dim, 'right');
     }
   }
 
@@ -278,7 +278,7 @@ export function createCues(V) {
     for (const q of H.prompts) {
       if (q.action === taken) continue;
       if (q.p !== undefined) {
-        const x = w / 2, y = h * 0.7, r = 30 * u, key = g.input.device === 'keys' && g.can('melee') ? 'heavy' : q.action;
+        const x = w / 2, y = h * (touch ? 0.6 : 0.76), r = 26 * u, key = g.input.device === 'keys' && g.can('melee') ? 'heavy' : q.action;
         ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fill();
         ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); stroke('rgba(255,255,255,.25)', 3);
         ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(q.p, 0.02, 1)); stroke(C.violet, 5);

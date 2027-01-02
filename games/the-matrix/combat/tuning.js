@@ -152,7 +152,7 @@ export const TUNE = {
 
   // Presentation only (combat/view.js and combat/cues.js).
   view: {
-    weaponLift: 2.2, weaponMetalMul: 0.7, lodM: 16, lodHystM: 2, kickModelMul: 0.6, kickPitchRad: 2.2, kickRecoverK: 22, slideSec: 0.09,
+    weaponLift: 2.2, weaponLiftLit: 2, weaponMetalMul: 0.7, lodM: 16, lodHystM: 2, kickModelMul: 0.6, kickPitchRad: 2.2, kickRecoverK: 22, slideSec: 0.09,
     pumpDelaySec: 0.22, pumpSec: 0.32, magDropM: 0.16, spinRadPerSec: 38, glowIdle: 2.2, glowFlash: 9, glowPulseHz: 1.6,
     muzzleSnapM: 1.3, pickupHoverM: 0.9, pickupSpinRadPerSec: 1.4, pickupScale: 1.5, 
     cueAboveM: 0.12, cuePx: 20, barShowSec: 3.5, barLagSec: 0.4, barDrainPerSec: 0.9, barWidthPx: 64,
@@ -237,7 +237,8 @@ export const MOVES = {
   finisher_b: K('finisher_b', 12, { tier: 'medium', knock: 0.4, paired: true, finisher: true, contact: 0.36 }),
   finisher_c: S('finisher_c', 10, { tier: 'medium', knock: 0.4, paired: true, finisher: true, contact: 0.3 }),
   // the One
-  one_palm: S('palm', 30, { ...H, knock: 20, breaks: true, alt: 'one_palm' }), one_flick: S('backfist', 18, { tier: 'medium', react: 'heavy', knock: 6, alt: 'one_flick' }),
+  one_palm: S('palm', 30, { ...H, knock: 20, breaks: true, alt: 'one_palm' }),
+  one_kick: K('kick_side', 34, { ...H, knock: 22, breaks: true }), one_flick: S('backfist', 18, { tier: 'medium', react: 'heavy', knock: 6, alt: 'one_flick' }),
   };
 
 // Light strings per style; the string advances with each press. Heavy enders depend on how many lights came before.
@@ -246,7 +247,7 @@ export const STYLES = {
   trinity: { light: ['jab2', 'knifehand', 'kick_low', 'kick_high'], alt: ['elbow', 'hook', 'kick_front', 'kick_spin'], heavy: ['kick_round', 'uppercut', 'sweep', 'kick_axe', 'combo3'], close: ['jump_kick', 'flying_kick'], stance: 'fight_idle_b', special: 'crane_kick' },
   morpheus: { light: ['palm', 'backfist', 'elbow', 'kick_front'], alt: ['knifehand', 'cross', 'palm', 'hammer'], heavy: ['kick_side', 'uppercut', 'one_inch', 'kick_spin', 'combo3'], close: ['superman', 'dash_palm'], stance: 'fight_idle' },
   agent: { light: ['jab', 'cross', 'hook', 'kick_front'], alt: ['elbow', 'cross', 'knee', 'hammer'], heavy: ['charge_punch', 'kick_side', 'uppercut', 'hammer', 'flurry'], close: ['superman', 'dash_palm'], stance: 'fight_idle_agent' },
-  one: { light: ['one_flick', 'one_palm'], alt: ['one_flick', 'one_palm'], heavy: ['one_inch', 'one_palm', 'one_palm', 'one_palm', 'one_palm'], close: ['one_palm'], stance: 'guard_one' },
+  one: { light: ['one_flick', 'one_palm'], alt: ['one_flick', 'one_palm'], heavy: ['one_kick', 'one_kick', 'one_inch', 'one_kick', 'one_kick'], close: ['one_palm'], stance: 'guard_one' },
 };
 
 // Archetypes. role: brawler | gunner | duelist | agent | boss | ally | civilian | chaser
