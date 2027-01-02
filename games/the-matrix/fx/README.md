@@ -165,6 +165,7 @@ Helpers created inside a set's `build()` live with the set. Helpers created late
 - `R.fxScene` or `R.getSceneBuffers()` → `{color, depth}` textures of the main pass. Otherwise fx copies them from the bound framebuffer.
 - `R.fxLight` → `{sunDir, sunColor, ambient, ground, exposure, lightGain}`. `exposure` multiplies emissive values; `lightGain` multiplies intensities sent to `flashLight` (20 ≈ muzzle flash). Also accepted as `def.env.fxLight`.
 - `R.fxLight` may also give `sceneExposure`, `key`, `interior`, `fog`, `fogDensity`, `fog2` and `lights`. `R.gradeColor(r, g, b)` lets fx calibrate fire colour against a custom grade.
+- With `sceneExposure`, fx pulls that light toward the level the exposure aims for. Indoors, estimates more than about 10× too high are held at the brightness of the brightest ordinary interiors (`TUNE.indoorLightGainMin`; 0.2 turns this off). `fx.setLighting({ambient, …})` bypasses the balancing.
 - While fire burns under a grade that drains warm highlights, fx temporarily restores that narrow corner of the renderer's grading table (`TUNE.fireProtect`, 0 disables).
 - `R.fxAddLight({type, pos, color, intensity, range})` → a light or `{set(o), remove()}` for sustained lights.
 - fx objects carry `userData.fx = true`; translucent ones also `noAO`, `noShadow`, `noDepth`.
