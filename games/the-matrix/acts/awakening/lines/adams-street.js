@@ -7,6 +7,8 @@ export default {
   'call.4': { who: 'morpheus', text: 'You\'re the one foretold, Neo. Your search took a few years. Mine has taken a lifetime.', emo: 'reverent', int: 0.7, dir: 'Solemn conviction.', radio: true, vo: true },
   'call.5': { who: 'morpheus', text: 'Is a meeting still what you want?', emo: 'calm', int: 0.5, dir: 'Gentle.', radio: true, vo: true },
   'meet.1': { who: 'neo', text: 'Yes.', emo: 'determined', int: 0.6, dir: 'After a long breath.' },
+  'meet2.1': { who: 'neo', text: 'Do I have a choice?', emo: 'anxious', int: 0.6, dir: 'Hollow.' },
+  'meet2.2': { who: 'morpheus', text: 'There is always a choice.', emo: 'calm', int: 0.6, dir: 'Gentle certainty.', radio: true, vo: true },
   'where.1': { who: 'morpheus', text: 'Adams Street. Under the bridge. Come alone.', emo: 'commanding', int: 0.6, dir: 'Brief.', radio: true, vo: true },
   'street.1': { who: 'neo', text: 'Middle of the night. Pouring rain. Perfect.', emo: 'anxious', int: 0.4, dir: 'Muttering to himself.' },
   'street2.1': { who: 'neo', text: 'Feels like every window is watching.', emo: 'anxious', int: 0.5, dir: 'Uneasy glance up.' },
