@@ -1,5 +1,5 @@
 // Places load eagerly and hold plain data. Chapters load on demand.
-export const places = {};
+export { places } from './places.js';
 export const models = {};
 export const chapters = {
   'ransom': () => import('./ransom.js'),
