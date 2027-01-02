@@ -1,12 +1,12 @@
 // Feel values for the early chapters' set pieces. Units are in the names.
 export const K = {
   // shared
-  bufferMs: 180, mercySec: 1.2, reactSec: 1.6, keyLight: 0.2,
+  bufferMs: 180, mercySec: 1.2, reactSec: 1.6, keyLight: 0.2, hurtMul: 0.75,
 
   // the tumbleweed
   weedSpeedMps: 9, weedGustMps: 15, weedAccelPerSec: 1.6, weedSteerMps: 7, weedSteerPerSec: 6, weedRadiusM: 0.45,
   weedHopM: 1.5, weedHopSec: 0.38, weedFallMul: 1.3, weedCutMul: 0.55, weedCoyoteMs: 120, weedBounce: 0.35,
-  weedHurtMul: 0.7, weedPickMul: 1.8, weedBumpKeep: 0.45, weedCamDistM: 4.2, weedCamHeightM: 1.5, weedCamPerSec: 5, weedStreetMps: 11,
+  weedPickMul: 1.8, weedBumpKeep: 0.45, weedCamDistM: 4.2, weedCamHeightM: 1.5, weedCamPerSec: 5, weedStreetMps: 11,
 
   // the dunking
   dunkHoldSec: 1.6, dunkRisePerSec: 0.9, dunkSinkPerSec: 0.35, dunkPerPress: 0.09,
@@ -27,7 +27,7 @@ export const K = {
   wrestleSec: 9, wrestlePullPerSec: 1.5, wrestlePushPerSec: 4.2, wrestleDampPerSec: 2.2, wrestleZone: 0.45, wrestleSpeedMps: 13,
 
   // dodging the painter
-  swoopWarnSec: 1.1, swoopSec: 1.3, swoopLaneM: 1.5, swoopMoveSec: 0.16, swoopPasses: 5,
+  swoopWarnSec: 1.1, swoopSec: 1.3, swoopLaneM: 1.5, swoopMoveSec: 0.16, swoopPasses: 5, duckSec: 0.9, duckGraceMs: 150,
 
   // the bluff
   bluffSec: 7, bluffDriftPerSec: 0.9, bluffPushPerSec: 3.0, bluffZone: 0.38, bluffJoltPerSec: 1.1, bluffDrainPerSec: 0.25, bluffGainPerSec: 0.16,
@@ -36,5 +36,5 @@ export const K = {
   clueTries: 2, dialGapSec: 0.25,
 
   // the stakeout walk and the Beetle
-  crankSec: 2.2,
+  crankSec: 2.2, rattlePerYank: 0.09, rattleHoldPerSec: 0.22, stareSec: 4.5, stareGainPerSec: 0.3, stareDrainPerSec: 0.12,
 };

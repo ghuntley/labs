@@ -54,7 +54,7 @@ maude [wry | with faint pity]: We entrusted him with one. Briefly. It did not fl
 
 #allowance
 maude [calm | explaining patiently]: These days he oversees the charities, and I provide him a comfortable allowance. Not a penny is his own.
-maude [contempt | dry]: I know the grand figure he cuts. Vanity is his great flaw. Which explains Bunny.
+maude [contempt | dry and knowing]: I know the grand figure he cuts. Vanity is his great flaw. Which explains Bunny.
 
 #feet
 dude [confused | noticing her feet propped up on the cushions]: Uh, do you figure he... what's with the feet? Some kind of yoga?

@@ -89,3 +89,47 @@ export function photo(name) {
   };
   return draw;
 }
+
+// The Dude's case, pinned to a cork board in his head. `n` clues are strung together.
+export const CLUES = [['No money', 'of his own'], ['Why hire', 'the Dude?'], ['He holds the', 'charity keys']];
+export function board(c, w, h, n = 0, sel = -1, order = [0, 1, 2], out = []) {
+  c.fillStyle = '#a07a50'; c.fillRect(0, 0, w, h); const r = R(3);
+  for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(60,30,10,${r() * 0.25})`; c.fillRect(r() * w, r() * h, 3, 3); }
+  c.strokeStyle = '#4a2c18'; c.lineWidth = 12; c.strokeRect(6, 6, w - 12, h - 12);
+  const P = [[95, 95], [240, 215], [385, 95]], Q = [[240, 70], [110, 230], [370, 230]];
+  c.strokeStyle = '#c01818'; c.lineWidth = 3; c.beginPath();
+  for (let i = 0; i < n; i++) { const [x, y] = P[i]; i ? c.lineTo(x, y - 40) : c.moveTo(x, y - 40); } c.stroke();
+  const note = (i, x, y, on, dim, k) => {
+    c.save(); c.translate(x, y); c.rotate((i - 1) * 0.06); c.scale(on ? 1.12 : 1, on ? 1.12 : 1);
+    c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(-62, -40, 130, 90); c.fillStyle = dim ? '#b8b0a0' : on ? '#fff3a0' : '#f2ead6'; c.fillRect(-66, -45, 132, 90);
+    if (on) { c.strokeStyle = '#e8a92c'; c.lineWidth = 5; c.strokeRect(-66, -45, 132, 90); }
+    text(c, CLUES[i][0], 0, -2, 'bold 19px Georgia, serif', '#2a2018', 'center'); text(c, CLUES[i][1], 0, 24, 'bold 19px Georgia, serif', '#2a2018', 'center');
+    c.fillStyle = '#c01818'; c.beginPath(); c.arc(0, -36, 7, 0, 7); c.fill();
+    if (k) text(c, String(k), -52, -24, 'bold 18px Georgia, serif', '#c01818', 'center');
+    c.restore();
+  };
+  for (let i = 0; i < n; i++) note(i, ...P[i], false, false, i + 1);
+  order.forEach((i, j) => { if (i >= n) note(i, ...Q[j], j === sel, out.includes(j)); });
+}
+
+// A rotary dial, for the side panel.
+export function dial(c, w, h, done, n) {
+  c.fillStyle = '#2a2420'; c.fillRect(0, 0, w, h); c.save(); c.translate(w / 2, h / 2);
+  c.fillStyle = '#c8b48c'; c.beginPath(); c.arc(0, 0, 140, 0, 7); c.fill();
+  for (let i = 0; i < 10; i++) { const a = -0.3 - i * 0.5, x = Math.cos(a) * 100, y = Math.sin(a) * 100; c.fillStyle = '#f4f0e4'; c.beginPath(); c.arc(x, y, 20, 0, 7); c.fill(); text(c, String((i + 1) % 10), x, y + 8, 'bold 22px Georgia, serif', '#222', 'center'); }
+  c.fillStyle = '#f4f0e4'; c.beginPath(); c.arc(0, 0, 55, 0, 7); c.fill();
+  text(c, 'WALTER', 0, -8, 'bold 18px Georgia, serif', '#222', 'center'); text(c, '5550142'.slice(0, done).padEnd(n, '·'), 0, 22, 'bold 20px monospace', '#a01818', 'center');
+  c.restore();
+}
+
+// What was in the envelope: gauze, and the least glimpse of green.
+export function gauze(c, w, h) {
+  c.fillStyle = '#1c1a18'; c.fillRect(0, 0, w, h);
+  c.save(); c.translate(w / 2, h / 2); c.rotate(-0.08); c.fillStyle = '#c8a468'; c.fillRect(-190, -120, 380, 240); c.fillStyle = '#b08c54'; c.beginPath(); c.moveTo(-190, -120); c.lineTo(0, -20); c.lineTo(190, -120); c.fill();
+  const r = R(9);
+  for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(${225 + r() * 30},${222 + r() * 30},${215 + r() * 30},.8)`; c.beginPath(); c.ellipse((r() - 0.5) * 150, 20 + (r() - 0.5) * 80, 30 + r() * 30, 18 + r() * 16, r() * 3, 0, 7); c.fill(); }
+  c.strokeStyle = 'rgba(150,140,130,.35)'; c.lineWidth = 1; for (let i = -100; i < 100; i += 7) { c.beginPath(); c.moveTo(i, -40); c.lineTo(i + 30, 80); c.stroke(); }
+  c.fillStyle = '#efece4'; c.beginPath(); c.ellipse(10, 20, 80, 30, -0.2, 0, 7); c.fill();
+  c.fillStyle = '#1fb84a'; c.beginPath(); c.ellipse(82, 4, 11, 8, -0.2, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(77, 0, 5, 3);
+  c.restore();
+}

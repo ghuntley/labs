@@ -34,7 +34,7 @@ maude [stern | spelling it out]: Flattery. Praise. Compliments. Do they please y
 #flattery
 maude [wry | ignoring him entirely]: I enjoy it myself. A little admiration can be perfectly healthy. But some people wield it as a trade. Sycophants. Toadies. They praise without a shred of sincerity.
 dude [deadpan | mock dismay]: Say it isn't so.
-maude [solemn | grave]: It is so. Such people adore only what they can spend. Your acquaintance Bunny is a textbook specimen.
+maude [solemn | grave and certain]: It is so. Such people adore only what they can spend. Your acquaintance Bunny is a textbook specimen.
 
 #kahlua
 dude [weary | wandering toward the bar]: Look, Maude, sorry your stepmom's a, uh, textbook toady. I just don't see how that ties in with... Got any Kahlua?

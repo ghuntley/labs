@@ -23,7 +23,7 @@ dafino [pleading | eager to reassure]: Relax, relax! I'm a fellow shamus!
 
 #snoop
 dafino [exasperated | throwing up his hands]: A priest? No! Da Fino! I'm a private eye! A gumshoe! Same as you!
-dude [confused | blank]: Same as me?
+dude [confused | utterly blank]: Same as me?
 dafino [excited | gushing like a fan]: And I gotta say, your technique? Masterful. Playing every angle, keeping everybody guessing. Chef's kiss, my friend.
 
 #lady

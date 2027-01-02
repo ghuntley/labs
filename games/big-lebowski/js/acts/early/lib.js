@@ -158,9 +158,9 @@ function direct(g, id, plan, bg) {
       o[key] = g => {
         const go = () => { for (const s of st) fire(g, o[s.id]); };
         if (g.ff) return go();
-        g.spawn((function* () { let t = 0; const max = g.length(prev) + 1.5; while (g.dlg?.line !== e && g.talking && t < max && !g.ff && !g.skipTalk) { t += g.dt; yield; } go(); })());
+        void g.spawn((function* () { let t = 0; const max = g.length(prev) + 1.5; while (g.dlg?.line !== e && g.talking && t < max && !g.ff && !g.skipTalk) { t += g.dt; yield; } go(); })());
       };
-      out.push({ k: 'do', id: key }, prev);
+      out.push({ k: 'do', id: key }, prev, e);
     } else out.push(...st, e);
     n++;
   }
@@ -168,12 +168,11 @@ function direct(g, id, plan, bg) {
   return { B: out, o };
 }
 export function* talk(g, id, plan = {}) {
-  const { B, o } = direct(g, id, plan, false), it = g.talk(B, o);
-  let v = it.next(); if (g.talking && typeof id === 'string') g.talking.id = id;
-  while (!v.done) { const x = yield v.value; v = it.next(x); }
+  const { B, o } = direct(g, id, plan, false);
+  const r = yield* g.talk(B, o);
   g.state.lineN = (g.state.lineN || 0) + 1;
   if (!plan.keep && (plan.by || Object.values(plan).some(s => [].concat(s).some(isCam)))) g.camera(null);
-  return v.value;
+  return r;
 }
 export function say(g, id, plan = {}, o = {}) { const c = direct(g, id, plan, true); return g.say(c.B, { ...c.o, ...o }); }
 // Lines i..j of a block, for splitting a long exchange around play.
@@ -355,7 +354,7 @@ export function* pour(g, id, o = {}) {
   who.pose('pour').hold(null); t.ry = who.ry; Object.assign(t.data, { fill: 0, color: M[0], from: 0, tilt: 0 });
   let last = 0;
   const F = { x: t.x, y: t.y, z: t.z, ry: who.ry }, sd = o.side ?? -1;
-  const eye = o.cam || rel(g, F, [sd * 0.7, 0.5, -0.12], [0, 0.0, 0], 46, { dof: 0.5 });
+  const eye = o.cam || rel(g, F, [sd * 0.75, 0.3, 0.05], [0, 0.02, -0.08], 44, { dof: 0.5 });
   const r = yield g.mix({ goal: o.goal || 'Mix a White Russian', cam: eye, each: o.each,
     onFill(g, v, i) { t.data.fill = v; t.data.pour = v > last + 1e-5 ? C[i] : null; t.data.from = Math.min(i, 2); t.data.tilt = damp(t.data.tilt, t.data.pour ? 1 : 0, 12, g.dt); last = v; t.data.color = i === 2 ? (v > 0.65 ? M[2] : '#7a5a40') : M[Math.min(i, 2)]; },
     onPart(g, i) { t.data.tilt = 0; g.sfx('clink', 0.4); } });
@@ -405,3 +404,6 @@ export function holdFor(g, o = {}) {
     end(g) { o.onFill?.(g, 1, false); },
   });
 }
+
+// Late at night in the bungalow: lamplight and blue windows, deeper than the stock preset.
+export const LATE = { ins: { bake: [0.35, 0.45, 0.85], bakeI: 0.35, lampI: 0.75, lamp: [1.0, 0.62, 0.34], amb: 0.06, sun: 0, exp: 1.05, con: 1.12, lampsOn: 1, shade: [0, 0.004, 0.02] } };

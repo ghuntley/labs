@@ -57,14 +57,16 @@ export function tumbler(B) {
   const stream = mesh(new THREE.CylinderGeometry(0.005, 0.006, 0.2, 6), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.7 }), 0, 0.18, 0);
   G.add(base, liq, ice, glass, stream);
   // the bottle in hand, tipped over the rim
-  const hand = new THREE.Group(); hand.position.set(-0.02, 0.2, -0.06); G.add(hand);
-  const src = ['bottle_v', 'bottle_k', 'carton'].map(n => { const o = new THREE.Group(), m = propMesh(n, { shadow: false }); m.position.y = n === 'carton' ? -0.2 : -0.28; o.add(m); hand.add(o); return o; });
+  const hand = new THREE.Group(); hand.position.set(0, 0.2, -0.02); G.add(hand);
+  const bottle = (c, lab) => { const o = B.group(B.cyl(0.03, 0.03, 0.14, c, 0, -0.15, 0, { roughness: 0.15 }), B.cyl(0.03, 0.012, 0.05, c, 0, -0.055, 0, { roughness: 0.15 }), B.cyl(0.012, 0.012, 0.03, c, 0, -0.015, 0), B.cyl(0.031, 0.031, 0.07, lab, 0, -0.15, 0)); return o; };
+  const src = [bottle('#c8d8e0', '#b02020'), bottle('#2a1408', '#e0b040'), B.group(B.box(0.06, 0.14, 0.06, '#f0eee6', 0, -0.08, 0), B.box(0.062, 0.05, 0.062, '#2a5ab0', 0, -0.08, 0))];
+  hand.add(...src);
   const c = new THREE.Color();
   G.userData.update = (dt, p) => {
     const f = p.data.fill || 0; liq.visible = f > 0.01; liq.scale.y = Math.max(0.01, f); liq.position.y = 0.012 + 0.045 * f;
     liq.material.color.copy(c.set(p.data.color || '#c8a888'));
     ice.position.y = 0.03 + 0.07 * f; ice.visible = p.data.ice !== false;
-    const D = p.data; src.forEach((o, i) => (o.visible = D.from === i)); hand.rotation.x = 0.9 + (D.tilt || 0) * 1.1; hand.position.z = -0.1 + (D.tilt || 0) * 0.08;
+    const D = p.data; src.forEach((o, i) => (o.visible = D.from === i)); hand.rotation.x = 1.0 + (D.tilt || 0) * 1.0; hand.position.set(0, 0.27 - (D.tilt || 0) * 0.05, -0.12 + (D.tilt || 0) * 0.1);
     stream.visible = !!p.data.pour; if (p.data.pour) stream.material.color.set(p.data.pour);
   };
   return G;
