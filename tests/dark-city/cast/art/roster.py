@@ -140,9 +140,9 @@ def tr(c, kind='trousers', belt='1a1410', t1='-', t2='-'): return f'{kind}:{c},-
 
 
 # ---- John
-person('john', 'john', f'overcoat:3a332b,b4b0a4,4a2020,151210,2a2422,3e3e42,6a5a48 {tr("38383c")} {shoes()} hands', 'sidepart:241a15', hero=1)
-person('john_wet', 'john', f'undershirt:b8b4a8 {tr("38383c")} feet', 'damp:1e1612', hero=1, wet=1)
-person('john_shirt', 'john', f'shirt_rolled:b4b0a4 {tr("38383c")} {shoes()} forearms', 'rumpled:241a15', hero=1)
+person('john', 'john', f'overcoat:3a332b,b4b0a4,4a2020,151210,2a2422,3e3e42,6a5a48 {tr("38383c")} {shoes()} hands', 'tousled:241a15', hero=1)
+person('john_wet', 'john', f'undershirt:b8b4a8 {tr("38383c")} feet', 'soaked:1e1612', hero=1, wet=1)
+person('john_shirt', 'john', f'shirt_rolled:b4b0a4 {tr("38383c")} {shoes()} forearms', 'tousled2:241a15', hero=1)
 person('john_boy', 'johnny', f'shirt:c8c0a8,-,5a2a20,8a8070,-,-,4a6a8a {tr("4a4038", "shorts")} kneesocks:6a645a shoes:3a2618,-,6a645a arms', 'rumpled:2a1e16', hero=1)
 person('john_teen', 'johnny2', f'jumper:4a2a28,c8c4b8,2a3040,-,-,-,6a5e48,8a8070 {tr("5a5448")} {shoes("3a2618")} hands', 'sidepart:241a15', hero=1, girth=-.4)
 
@@ -158,7 +158,7 @@ person('bumstead', 'bumstead', f'trench:9a8462,c8c4b8,2a3040,2a2018,4a4030,-,6a5
 person('bumstead_home', 'bumstead', f'waistcoat_rolled:3e3a36,c8c4b8,2a3040,1a1612,-,-,4a4a50 {tr("3e3a36")} {shoes("2a1c14")} forearms specs:a89878', 'thinning:8a8580', hero=1, girth=.2)
 
 # ---- Schreber
-DOC = dict(gait='limp', girth=-.5); DH = 'thinning:8a7454'; GL = 'rounds:2e2018'
+DOC = dict(gait='limp', girth=-.5); DH = 'swept:8a7454'; GL = 'rounds:2e2018'
 SUIT = f'suit_worn:5a5044,b0a898,4a2a20,201a14,4e4638,54493e,6a6040 {tr("54493e", "trousers_worn", "2a2018")} {shoes("2e2018", "333333")} hands {GL}'
 person('schreber', 'schreber', SUIT, DH, hero=1, idle='stoop', **DOC)
 person('schreber_swim', 'schreber', f'swimsuit:2a2c34,-,b0a898,-,-,-,8a8478 feet {GL}', DH, hero=1, wet=.8, **DOC)

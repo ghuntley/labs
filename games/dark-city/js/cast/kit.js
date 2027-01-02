@@ -121,7 +121,12 @@ export class Kit {
   hairGeo(id) {
     return this.get('hair:' + id, async () => {
       const [d, tex] = await Promise.all([load(`h/${id}.bin`), this.level > 0 ? this.shared(`h/${this.hair[id]}.webp`, { max: this.level < 2 ? 256 : this.level < 3 ? 512 : 1024 }) : null]);
-      return Object.assign(geometry(d.v, 'h', d.nv), { id, tex });
+      const g = Object.assign(geometry(d.v, 'h', d.nv), { id, tex });
+      if (d.groom) {
+        const G = d.groom, v = d.v, m = G.n * G.k;
+        g.groom = { ...G, pos: undelta(v['s.p'], m, 3, 1 / 12000), n: G.n, nrm: inter(v['s.n'], m, 3, Float32Array, 1 / 127), a: v['s.a'], s: inter(v['s.s'], G.n, 4), j: v['s.j'] ? inter(v['s.j'], m, 4) : null, w: v['s.w'] ? inter(v['s.w'], m, 4) : null };
+      }
+      return g;
     });
   }
   shared(name, o) { return this.get('tex:' + name, () => assets.texture('cast/' + name, { flip: false, srgb: false, ...o })); }

@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.js';
 import { TUNE } from './tuning.js';
 import { skinMaterial } from './skin.js';
+import { strandMaterial, HAIR_LIGHT, hairColor, groomColor } from './strands.js';
 
 // Per surface class, in the order of kit.mats: roughness, sheen, metal, weave repeats per metre, weave strength.
 const SURF = {
@@ -291,12 +292,44 @@ export function headMaterial(R, face, weave, U, o = {}) {
 
 // ------------------------------------------------------------------ hair
 // soft: the blended fringe drawn after the solid core, which softens edges and stray strands.
-export function hairMaterial(R, tex, color, U, soft = false, core = false) {
+export const strandsMaterial = (R, color, U, G) => strandMaterial(R, color, U, G, { extend, patch });
+
+// Cards cut from groomed strands.
+function groomMaterial(R, tex, color, U, soft, core, G) {
+  const lvl = R.q?.level ?? 2, cut = soft || core ? 0.55 : 0.4;
+  const m = new THREE.MeshStandardMaterial({ map: tex, color: groomColor(color, G), roughness: 0.55, metalness: 0, side: THREE.DoubleSide, alphaTest: soft ? 0.02 : cut });
+  if (soft) Object.assign(m, { transparent: true, depthWrite: false, forceSinglePass: true });
+  else m.alphaToCoverage = !core && (R.q?.msaa || 0) > 0;
+  m.shadowSide = THREE.DoubleSide;
+  const alpha = soft ? `if (ha >= ${cut}) discard; diffuseColor.a = ha / ${cut};`
+    : m.alphaToCoverage ? `diffuseColor.a = clamp((ha - ${cut}) / max(fwidth(ha), 1e-3) + 0.5, 0.0, 1.0);` : `diffuseColor.a = ha;`;
+  const uni = { ...U, uGroom: { value: new THREE.Vector2(G.gloss ?? 1, 1) } };
+  const out = extend(R, m, `groom${lvl}${soft ? 's' : core ? 'c' : ''}`, uni, (s) => {
+    s.vertexShader = patch(s.vertexShader, 'common', `attribute float aAO; attribute float aOp; attribute vec3 aTan; varying float vAO; varying float vOp; varying vec3 vTan;`);
+    s.vertexShader = patch(s.vertexShader, 'skinnormal_vertex', `vAO = aAO; vOp = aOp; vTan = normalize(normalMatrix * normalize((skinMatrix * vec4(aTan, 0.0)).xyz));`);
+    let f = s.fragmentShader;
+    f = patch(f, 'common', `uniform vec2 uGroom; varying float vAO; varying float vOp; varying vec3 vTan;`);
+    f = patch(f, 'map_fragment', `vec4 tx = texture2D(map, vMapUv);
+      float card = step(0.6667, vMapUv.y);
+      float lodB = 1.0 + 0.2 * card * max(0.0, log2(max(length(fwidth(vMapUv)) * 1024.0, 1.0)));
+      float ha = min(tx.a * lodB, 1.0) * vOp;
+      diffuseColor = vec4(diffuse * pow(tx.r * 2.0, 1.2) * (0.9 + 0.2 * tx.g) * mix(0.6, 1.1, vAO) * uGroom.y * (1.0 - 0.3 * uCFx.x), tx.a);
+      ${alpha}
+      cAO = mix(0.3, 1.0, vAO); cHair = 1.0; cTan = normalize(vTan);`, 'replace');
+    f = patch(f, 'normal_fragment_begin', `float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;`, 'replace');
+    f = patch(f, 'lights_physical_fragment', `material.specularColor = vec3(0.01); material.specularF90 = 0.15; hShift = (tx.g - 0.5) * 0.14; hOcc = mix(0.35, 1.0, vAO); hGloss = (0.7 + 0.6 * tx.b) * (1.0 + uCFx.x) * uGroom.x * uGroom.y * 0.8;`);
+    s.fragmentShader = f;
+  }, { light: HAIR_LIGHT, rim: 0.3 });
+  out.userData.groom = uni.uGroom.value; return out;
+}
+
+export function hairMaterial(R, tex, color, U, soft = false, core = false, groomed = false) {
   const lvl = R.q?.level ?? 2;
   if (!tex) return new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
+  if (groomed) return groomMaterial(R, tex, color, U, soft, core, groomed);
   const cut = soft || core ? 0.6 : 0.4;
   // the darkest hair still shows its form, and the fairest is not chalk
-  const l = color.r * 0.3 + color.g * 0.59 + color.b * 0.11; color = color.clone().multiplyScalar((0.012 + 0.75 * l ** 0.85) / Math.max(l, 1e-3));
+  color = hairColor(color);
   const m = new THREE.MeshStandardMaterial({ map: tex, color, roughness: 0.55, metalness: 0, side: THREE.DoubleSide, alphaTest: soft ? 0.02 : cut });
   if (soft) Object.assign(m, { transparent: true, depthWrite: false, forceSinglePass: true });
   else m.alphaToCoverage = !core && (R.q?.msaa || 0) > 0;
