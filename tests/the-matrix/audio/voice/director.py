@@ -323,8 +323,8 @@ def publish_refs(q):
     os.makedirs(f'{q}/refs', exist_ok=True)
     for w in meta:
         dst = f'{q}/refs/{w}.wav'
-        if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(f'{src}/{w}.flac'):
-            x, sr = sf.read(f'{src}/{w}.flac'); sf.write(dst, x, sr, subtype='PCM_16')
+        if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(f'{src}/{w}.ogg'):
+            x, sr = sf.read(f'{src}/{w}.ogg'); sf.write(dst, x, sr, subtype='PCM_16')
     json.dump(meta, open(f'{q}/refs/.refs.tmp', 'w')); os.replace(f'{q}/refs/.refs.tmp', f'{q}/refs/refs.json')
     return meta
 

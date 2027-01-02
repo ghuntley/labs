@@ -30,7 +30,7 @@ SAY = [(r'\bEMP\b', 'E M P'), (r'\bA\.I\.', 'A I'), (r'\bTV\b', 'TV'), (r'\bMr\.
 # Alternative spellings tried on later takes when a name is misheard.
 ALT = [(r'\bApoc\b', 'Aypock'), (r'\bDujour\b', 'Doo-zhoor'), (r'\bSavate\b', 'Savaht'), (r'\bReagan\b', 'Raygun'), (r'\bChoi\b', 'Choy'),
        (r'\bCypher', 'Cipher'), (r'\bE M P\b', 'E.M.P.'), (r'\bA I\b', 'A.I.'), (r'[Dd][ée]j[àa] vu', 'deja vu'), (r'\bTrin\b', 'Trinn'),
-       (r'\bJujitsu|jujitsu', 'jiu-jitsu'), (r'\bSquiddy', 'Squiddie'), (r'\bB two', 'Bee two')]
+       (r'\bJujitsu|jujitsu', 'jiu-jitsu'), (r'\bSquiddy', 'Squiddie'), (r'\bunemployment\b', 'un-employment'), (r'\bB two', 'Bee two')]
 
 
 def spoken(t, alt=False):
@@ -53,7 +53,9 @@ HEARD = {'apock': 'apoc', 'epoch': 'apoc', 'apac': 'apoc', 'apok': 'apoc', 'aypo
          'cipher': 'cypher', 'nio': 'neo', 'morphius': 'morpheus', 'doser': 'dozer', 'choy': 'choi', 'squidy': 'squiddy', 'squiddie': 'squiddy',
          'raygun': 'reagan', 'regan': 'reagan', 'reagen': 'reagan', 'bee': 'b', 'savaht': 'savate', 'savat': 'savate', 'dialing': 'dialling',
          'gray': 'grey', 'traveled': 'travelled', 'trinn': 'trin', 'practiced': 'practised', 'blondes': 'blonds', 'blonde': 'blond',
-         'maam': 'mam', 'yup': 'yep', 'ma': 'mam', 'ok': 'ok', 'ya': 'you', 'em': 'them'}
+         'maam': 'mam', 'ma': 'mam', 'ok': 'ok', 'ya': 'you', 'em': 'them', 'yup': 'yes',
+         # homophones
+         'locke': 'lock', 'ciphers': 'cyphers', 'waist': 'waste', 'waistlines': 'wastelines', 'mussel': 'muscle'}
 NAMES = {'apoc', 'dujour', 'savate', 'cypher', 'choi', 'squiddy', 'trin', 'nebuchadnezzar', 'dejavu', 'emp', 'reagan', 'dozer', 'wabash', 'balboa', 'jujitsu'}
 
 
@@ -82,6 +84,13 @@ def canon(t):
     t = re.sub(r'\bback ?up\b', 'backup', t, flags=re.I)
     t = re.sub(r'\bany ?more\b', 'anymore', t, flags=re.I)
     t = re.sub(r'\bkung[ -]?fu\b', 'kungfu', t, flags=re.I)
+    # spellings that sound alike
+    t = re.sub(r"\byou['’]re\b", 'your', t, flags=re.I)
+    t = re.sub(r"\b(it|that|there|what|here)['’]s\b", r'\1 is', t, flags=re.I)
+    t = re.sub(r"\b(I|we|you|they)['’]ve(?= [fv])", r'\1', t, flags=re.I)   # the v merges into the next consonant
+    t = re.sub(r'\bwaste ?lines\b', 'wastelines', t, flags=re.I)
+    t = re.sub(r'\b(charg|puls)es\b', r'\1e is', t, flags=re.I)
+    t = re.sub(r"\bsquiddie['’]?s\b", 'squiddys', t, flags=re.I)
     t = t.replace('...', ' ')
     return [HEARD.get(w, w) for w in J.words(t)]
 

@@ -81,7 +81,7 @@ cd tests/the-matrix/audio/voice
 python director.py schedule --lines /tmp/lines --queue Q     # one good take per line, key chapters first
 bash setup.sh run Q NAME &                                   # one per machine; touch Q/STOP to end them
 python retake.py --lines /tmp/lines --queue Q                # extra takes for key and weak lines, then stops the workers
-python choose.py --lines /tmp/lines --queue Q && python pack.py --lines /tmp/lines
+python choose.py --lines /tmp/lines --queue Q && python pack.py --lines /tmp/lines --budget 29.5
 
 # score, effects, ambience
 cd ../sound
@@ -90,7 +90,9 @@ python bank.py                                               # encodes and write
 bash opus-wasm.sh                                            # the decoder
 ```
 
-Lines are keyed by a hash of speaker, text and direction, so editing a line re-renders only that line. `voice/notes.py` holds hand-written direction for key lines. To force a take, map `"chapter/id"` to `["phase", index]` in `voice/picks.json`.
+Lines are keyed by a hash of speaker, text and direction, so editing a line re-renders only that line. `voice/notes.py` holds hand-written direction for key lines. `voice/voices/` keeps each character's reference clip, which every rebuild needs to keep the same voices.
+
+`choose.py` scores takes on word accuracy, speaker similarity, predicted naturalness, pitch, pace and fit to the intended feeling. `hear.py` has Whisper check the transcript of every leading take; when the recognisers disagree, a third hearing decides. A lost negation, a wrong name, a disputed word in a short line or a clipped ending rules a take out. To force a take, map `"chapter/id"` to `["phase", index]` in `voice/picks.json`.
 
 ## Tests
 
@@ -99,4 +101,5 @@ node --test tests/the-matrix/audio/*.test.mjs                 # runtime behaviou
 MXA_STRICT=1 node --test tests/the-matrix/audio/assets.test.mjs   # also fail on any unvoiced line
 node tests/the-matrix/audio/browser.mjs [--webkit] [--phone] [--ch trace]
 node tests/the-matrix/audio/replay.mjs lobby --from 30 --sec 30 --stems   # render a stretch of play to WAV
+(cd tests/the-matrix/audio/voice && python -m unittest test_queue test_choose)   # render queue and take selection
 ```

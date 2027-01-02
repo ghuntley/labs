@@ -25,6 +25,10 @@ if [ ! -e "$W/venv/.ok3" ]; then
   touch "$W/venv/.ok3"
 fi
 
+if [ "${1:-}" != run ] && [ ! -e "$W/venv/.ok-whisper" ]; then   # second opinion for choose.py; render workers do not need it
+  retry uv pip install -q -p "$W/venv/bin/python" faster-whisper==1.2.1 ctranslate2==4.9.5 && touch "$W/venv/.ok-whisper"
+fi
+
 hfget() { local d=$1 r=$2 v=$3; shift 3; [ -e "$d/.ok-$v" ] || { retry hf download "$r" --revision "$v" --local-dir "$d" "$@" >/dev/null && touch "$d/.ok-$v"; }; }
 
 runtime() {

@@ -2,9 +2,9 @@
   python casting.py jobs QUEUE PHASE who:n,...   queue n more candidates per role for the workers
   python casting.py collect QUEUE                pull finished candidates into $MXA_WORK/audition
   python casting.py show [who,...]               rank candidates
-  python casting.py pick [who[=n|other_n] ...]   choose a voice per role -> voices/<who>.flac, voices/cast.json
+  python casting.py pick [who[=n|other_n] ...]   choose a voice per role -> voices/<who>.ogg, voices/cast.json
 """
-import glob, json, os, re, sys
+import glob, json, os, re, subprocess, sys
 import numpy as np, soundfile as sf
 from cast import CAST, MORE
 import judge as J
@@ -101,6 +101,12 @@ def clip(f, text, j=None, limit=9.0):
     return y, sr, text
 
 
+def store(path, y, sr):
+    """Keep a reference clip as 56 kbps Opus: under a third the size of FLAC, with speaker similarity above 0.99."""
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', '-c:a', 'libopus', '-b:a', '56k', '-application', 'audio',
+                    '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', path], input=np.asarray(y, np.float32).tobytes(), check=True)
+
+
 def pick(args):
     import worker
     os.makedirs(OUT, exist_ok=True)
@@ -120,7 +126,7 @@ def pick(args):
             near = max([J.cos(e[:192], t) for t in taken] or [0]); R = [(fit(c, r), f, r, e, near)]
         s, f, r, e, near = R[0]
         y, sr, text = clip(f, src, j)
-        sf.write(f'{OUT}/{w}.flac', y, sr, subtype='PCM_16')
+        store(f'{OUT}/{w}.ogg', y, sr)
         if text == src: m = dict(r)   # only trimmed: the stored measurements hold
         else: m, e = worker.measure(j, y, sr, text)
         m.pop('words', None)

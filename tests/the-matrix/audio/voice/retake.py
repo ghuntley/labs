@@ -80,12 +80,10 @@ def prompts(l, R, rnd, A=None):
     up = t.get('st', 0) - p['st']
     over = up > (9 if hot else 7.5) or (up > 5 and (t.get('cent', 1) < 0.5 or t.get('mos', 4) < 3.2)) or (hot and t.get('sim', 1) < 0.28)
     flat = t.get('feel', 0) < -0.4
-    q = t.get('q', 0)
-    hint = f" [audio tokens: {int(p['exp'] * 21.5) + 4}]" if abs(q) > 0.3 and p['nw'] > 5 else ''
-    fresh = [v for v in (1, 2, 0, 3) if P[v] not in tried] or [0, 1]
+    # No "[audio tokens: N]" length hint is used: a tight one clips the last word.
+    fresh = [v for v in ((1, 0, 5) if hot else (1, 0, 2, 3)) if P[v] not in tried] or [1, 0]
     alt = [(P[v], v, {}) for v in fresh]
     out = []
-    why = ' '.join(x[2].get('why') or '' for x in R)
     if not t.get('ok') and 'pitch' in t['why']:
         mild = f'{D.STYLE[emo][0]}, lower and grounded'
         out = [('prev', f'[lower, more controlled versus previous] {plain}'), (f'[{mild}] {plain}', 8, {}), (f'Direction: {mild}.\nLine: {plain}', 8, {'temperature': 0.85})]
@@ -94,35 +92,39 @@ def prompts(l, R, rnd, A=None):
                (f'Direction: {D.STYLE[emo][0]}, articulate.\nLine: {plain}', 8, {'temperature': 0.8})]
     elif not t.get('ok'):
         mild = f'[{D.STYLE[emo][0]}] {plain}'
-        out = [(mild + (hint if 'length' in why or 'cutoff' in why else ''), 8, {'temperature': 0.8, 'top_p': 0.8}),
+        out = [(mild, 8, {'temperature': 0.8, 'top_p': 0.8}),
                (f'Direction: {D.STYLE[emo][1]}.\nLine: {plain}', 8, {'temperature': 0.8}),
                (f'[{D.STYLE[emo][0]}, clearly] {plain}', 8, {'temperature': 0.7, 'top_p': 0.8})]
     elif over:
         mild = f'{D.STYLE[emo][0]}, lower and grounded'
-        out = [('prev', f'[lower, more controlled versus previous] {plain}'), (f'[{mild}] {plain}', 8, {}), (f'Direction: {mild}.\nLine: {plain}', 8, {'temperature': 0.85})]
+        clean = t.get('mos', 0) > 3.5 and t.get('cent', 0) > 0.6
+        if clean: mild = f'{D.STYLE[emo][1]}, controlled'
+        out = [('prev', f"[{'a little lower and steadier' if clean else 'lower, more controlled'} versus previous] {plain}"), (f'[{mild}] {plain}', 8, {}), (f'Direction: {mild}.\nLine: {plain}', 8, {'temperature': 0.85})]
     elif flat and style and not p['whis'] and D.NOTES.get(f"{l['ch']}/{l['id']}"):
         # Hand-directed: keep the author's intent and lean on it harder.
-        more = f'[{style}, more intensely] {body}' if len(style) < 45 else P[0]
-        out = [(more + hint, 9, {}), *alt[:2]]
-        if rnd > 1: out = [*alt[:1], ('prev', f'[more committed versus previous] {plain}'), *alt[1:]]
+        more = f'[{style}, more intensely] {body}' if len(style) < 45 and not hot else P[0]
+        out = [(more, 9, {}), *alt[:2]]
+        if rnd > 1: out = [*alt[:1], *([] if hot else [('prev', f'[more committed versus previous] {plain}')]), *alt[1:]]
     elif flat and style and not p['whis']:
         strong = D.STYLE[emo][1 if hot else min(2, D.level(p['int']) + 1)]
         known = ', '.join(D.STYLE[emo][:3]); own = [b for b in style.split(', ') if b not in known]
         head = max(strong.split(', '), key=len)
         if own and len(own[0]) < 30 and len(own[0].split()) > 1 and emo[:5] not in own[0] and not any(w[:5] in head for w in own[0].split() if len(w) > 4): strong = f'{head}, {own[0]}'
         elif own and len(style) < 40 and not any(b in known for b in style.split(', ')): strong = f'{head}, {style}'
-        out = [(each(strong, body) + hint, 9, {}), *alt]
-        if rnd > 1: out = [*alt[:1], ('prev', f'[{MORE[emo]} versus previous] {plain}'), *alt[1:]]
+        out = [(each(strong, body), 9, {}), *alt]
+        if rnd > 1: out = [*alt[:1], *([] if hot else [('prev', f'[{MORE[emo]} versus previous] {plain}')]), *alt[1:]]
     else:
-        out = [(a + hint, v, o) for a, v, o in alt]
+        out = list(alt)
         if style and len(re.findall(r'[.?!]\s', body)) and rnd == 1: out.insert(1, (each(style, body), 9, {}))
     if 0 < p['nw'] <= 3 and not p['whis'] and (not t.get('ok') or over or t.get('mos', 4) < 3.6 or t.get('cent', 1) < 0.6 or rnd > 1):
         st = style or D.STYLE[emo][1]
         if over or 'pitch' in (t.get('why') or ''): st = f'{D.STYLE[emo][0]}, lower and grounded'
         lead = RUNUP.get(f"{l['ch']}/{l['id']}") or LEAD[mood(emo)]
         ctx = sorted(A.get((l['who'], mood(emo)), []) if A else [], key=lambda a: (a[2] != l['ch'], -a[0]))
-        extra = [('lead', f'[{st}] {lead} [{"short pause" if lead.endswith("...") else "pause"}] {plain}', lead)]
-        if ctx and not lead.endswith('...'): extra.insert(0 if rnd == 1 else 1, ('ctx', f'[{st}] {plain}', ctx[min(rnd, len(ctx)) - 1][1]))
+        extra = [] if hot and lead in LEAD.values() else [('lead', f'[{st}] {lead} [{"short pause" if lead.endswith("...") else "pause"}] {plain}', lead)]
+        if ctx and not lead.endswith('...'):
+            extra.insert(0, ('ctx', f'[{st}] {plain}', ctx[min(rnd, len(ctx)) - 1][1]))
+            if len(ctx) > rnd: extra.append(('ctx', f'[{st}] {plain}', ctx[rnd][1]))
         out = [*extra, *out]
     out.append((P[7], 7, {'temperature': 0.8}))
     seed = zlib.crc32(T.key(l).encode()) % 100000 + 7919 * rnd

@@ -68,28 +68,22 @@ def flips(want, heard):
     return False
 
 
-_judge = []
+def audible(t): return 'attr' in t and t['cer'] <= 0.8
 
 
-def rehear(takes):
-    """Give takes with a doubtful transcript a second hearing, with more silence around them. Results are cached."""
-    cache_f = os.path.join(J.WORK, 'rehear-cache.json')
-    cache = json.load(open(cache_f)) if os.path.exists(cache_f) else {}
-    n = len(cache)
+def rehear(takes, refs):
+    """Second opinions on the transcripts of the leading takes of every line and of any take that was misheard."""
+    import hear
+    rows = []
     for ts in takes.values():
-        for ph, i, t, e, job, f in ts:
-            if 'attr' not in t or not (0 < t['cer'] < 0.8) or t.get('lost', 0) > 12: continue
-            k = f'{ph}/{job["id"]}/{i}'
-            if k not in cache:
-                if not _judge: _judge.append(J.Judge(mos=False))
-                x = J.resample(W.read(f)[1][i], 44100, 16000).astype(np.float32); z = np.zeros(10000, np.float32)
-                cache[k] = _judge[0].asr(np.concatenate([z, x, z]))
-            w0, c0, l0 = T.errors(job['want'], t['asr'])   # the comparison may have learned new spellings since
-            if c0 < t['cer'] - 0.001: t.update(wer=round(w0, 3), cer=round(c0, 3), lost=l0)
-            wer, cer, lost = T.errors(job['want'], cache[k])
-            if cer < t['cer']: t.update(asr=cache[k], wer=round(wer, 3), cer=round(cer, 3), lost=lost)
-    if len(cache) > n:
-        json.dump(cache, open(cache_f + f'.{os.getpid()}', 'w')); os.replace(cache_f + f'.{os.getpid()}', cache_f)
+        for _, _, t, e, job, _ in ts: S.rate(job, t, e, refs[job['voice']])
+        R = sorted(ts, key=lambda x: -x[2]['score'])
+        for n, x in enumerate(R):
+            t, job = x[2], x[4]
+            if not audible(t): continue
+            if t['cer'] > 0 or n < (3 if job['nw'] <= hear.SHORT else 2) or 'fix' in x[0] or hear.known(x): rows.append(x)
+    hear.hear(rows)
+    hear.endings([x for ts in takes.values() for x in ts if 'attr' in x[2] and (x[2].get('tail', 1) < 0.05 or 'audio tokens' in x[4]['takes'][x[2]['i']]['text'])])
 
 
 def strict(job, t, ref):
@@ -97,16 +91,21 @@ def strict(job, t, ref):
     if 'attr' not in t: return
     why = [t['why']] if t['why'] else []
     raw = job['emo'] in S.RAW or job.get('raw')
-    # A wrong word in a short line changes its meaning.
+    # A wrong word in a short line changes its meaning. `doubt` is the share of hearings that disagreed with the script.
+    doubt = t.get('doubt', 1.0 if t['cer'] > 0 else 0.0)
     if 'words' not in t['why'] and t['cer'] > 0:
-        if (job['nw'] <= 6 and t['cer'] > (0.17 if raw and job['nw'] > 1 else 0.1)) or flips(job['want'], t.get('asr', '')): why.append('words'); t['score'] -= 2
-    t['score'] -= 6 * max(0, t['cer'] - 0.03) if job['nw'] <= 6 else 0
+        r, h = T.canon(job['want']), T.canon(t.get('asr', ''))
+        clipped = bool(r and h) and r[-1] != h[-1] and r[-1].startswith(h[-1]) and len(h[-1]) < len(r[-1]) - 1
+        if clipped or flips(job['want'], t.get('asr', '')) or (job['nw'] <= 6 and doubt > 0.5 and t['cer'] > (0.17 if raw and job['nw'] > 1 else 0.04)) or (doubt == 1 and t['cer'] > 0.025):
+            why.append('words'); t['score'] -= 2
+    t['score'] -= 2.5 * doubt + (6 * max(0, t['cer'] - 0.03) if job['nw'] <= 6 else 0)
+    if t.get('end', -99) > -14 and 'cutoff' not in t['why']: why.append('cutoff'); t['score'] -= 4
     # Shrieks in very short takes.
     st = t.get('st', 0)
     if t['dur'] < 1.2 and t.get('f0') and ref['f0']:
         if t['f0'] > (360 if ref['f0'] < 165 else 520) and st > 9: t['score'] -= 2; why.append('pitch')
         elif st - job['st'] > 10 and job['emo'] not in S.HOT: t['score'] -= 1.5
-    if t.get('mos', 4) < 2.2 and 'quality' not in t['why']: why.append('quality')
+    if t.get('mos', 4) < (1.8 if t['dur'] < 1.2 else 2.2) and 'quality' not in t['why']: why.append('quality')
     if why: t['ok'] = False; t['why'] = ','.join(why)
 
 
@@ -173,9 +172,16 @@ def rank(ts, refs):
 
 
 def load(q):
-    takes = gather(q); rehear(takes)
+    import hear
+    takes = gather(q)
     refs = baselines(takes, json.load(open(f'{q}/refs/refs.json')))
-    return calibrate(takes, refs), refs
+    rehear(takes, refs)
+    calibrate(takes, refs)
+    for _ in range(3):   # calibration may promote a take nobody checked
+        late = [x for ts in takes.values() for x in rank(ts, refs)[:1] if audible(x[2]) and x[4]['nw'] > 0 and 'doubt' not in x[2]]
+        if not late: break
+        hear.hear(late); calibrate(takes, refs)
+    return takes, refs
 
 
 def gap_for(job, prompt):
