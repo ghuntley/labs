@@ -1,0 +1,23 @@
+{
+  "game": "red-rising",
+  "title": "Red Rising",
+  "adapter": "./adapter.mjs",
+  "defaults": { "at": 1, "seed": 7 },
+  "shots": [
+    { "id": "opening", "label": "Among the enemy", "group": "institute", "tags": ["opening", "night"], "scene": "1.1" },
+    { "id": "darrow-face", "label": "Darrow", "group": "cast", "scene": "2.4", "opts": { "until": "half the Webbery" }, "cam": { "face": "darrow", "angle": 25 } },
+    { "id": "eo-face", "label": "Eo", "group": "cast", "scene": "2.4", "opts": { "until": "No time to wash" }, "cam": { "face": "eo", "angle": -25 } },
+    { "id": "lykos", "label": "Lykos", "group": "lykos", "tags": ["interior", "explore"], "scene": "2.3", "opts": { "until": "explore" }, "at": 2 },
+    { "id": "laureltide", "label": "Laureltide", "group": "common", "tags": ["crowd"], "scene": "3.1", "opts": { "until": "Wiping that grin" } },
+    { "id": "surface", "label": "The surface", "group": "penthouse", "tags": ["vista"], "scene": "9.1", "opts": { "until": "explore" }, "at": 2 },
+    { "id": "yorkton", "label": "Yorkton after dark", "group": "yorkton", "tags": ["night", "action"], "scene": "10.2", "opts": { "until": "play" }, "at": 4 },
+    { "id": "banquet", "label": "The welcome feast", "group": "banquet", "tags": ["interior"], "scene": "18.1", "opts": { "until": "bottom of the barrel" } },
+    { "id": "highlands", "label": "The highlands", "group": "highlands", "tags": ["exterior", "vista"], "scene": "22.2", "opts": { "until": "explore" }, "at": 2 },
+    { "id": "mustang-face", "label": "Mustang", "group": "cast", "scene": "43.1", "opts": { "until": "stormed Olympus" }, "cam": { "face": "mustang", "angle": 20, "frame": "close" } },
+    { "id": "duel", "label": "Duel with Pax", "group": "field", "tags": ["combat"], "scene": "31.1", "opts": { "until": "play" }, "until": { "event": "hit", "max": 20, "soft": true }, "at": 0.15, "cam": { "two": ["hero", "foe"], "angle": 20 } },
+    { "id": "battle", "label": "Before the gates", "group": "gate", "tags": ["combat"], "scene": "27.1", "opts": { "until": "play" }, "at": 6, "motion": { "dur": 2, "frames": 6 } },
+    { "id": "olympus", "label": "Olympus", "group": "olympus", "tags": ["exterior"], "scene": "42.3", "opts": { "until": "You dare raise" } },
+    { "id": "gameplay", "label": "Gameplay with HUD", "group": "plains", "tags": ["hud"], "scene": "21.2", "opts": { "until": "play" }, "at": 5, "hud": true },
+    { "id": "phone", "label": "Phone portrait", "group": "highlands", "tags": ["phone"], "scene": "22.2", "opts": { "until": "explore" }, "at": 2, "device": "phone", "hud": true, "tier": "medium" }
+  ]
+}

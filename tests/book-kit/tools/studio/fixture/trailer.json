@@ -1,0 +1,15 @@
+{
+  "game": "fixture", "adapter": "./adapter.mjs", "title": "Fixture", "tagline": "A toy for tests.", "bpm": 120, "duration": 6, "size": [320, 180], "fps": 30,
+  "shots": {
+    "a": { "scene": "one", "at": 0.5, "cam": { "orbit": "ann", "angle": [0, 90] } },
+    "b": { "scene": "two", "until": { "event": "beat", "count": 3, "before": 0.5 }, "speed": [1, 0.5], "actions": [{ "on": "beat", "do": "jump", "args": 0.5 }] },
+    "c": { "from": "a", "scene": "three", "say": { "id": "hello", "t": 0.2 } }
+  },
+  "edit": [
+    { "shot": "a", "beats": 3, "text": "Hello" },
+    { "shot": "b", "beats": 3, "in": 0.5, "transition": "dissolve" },
+    { "shot": "c", "beats": 2, "transition": "dip" },
+    { "card": "end", "len": "fill", "transition": "flash" }
+  ],
+  "music": "theme", "accents": true
+}
