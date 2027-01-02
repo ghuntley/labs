@@ -37,11 +37,11 @@ Where losing is possible, `failText` sets the message, `noFail: true` returns `{
 | chase | `target, path, speed, r, hold` (share of the route before they tire), `minTime, loop, direct, onPoint` |
 | escape | `to, chasers: [{ type, char, at, actor }], speed, r, strikes` |
 | sneak | `to` or `until(g, s)`, `watchers: [{ actor \| char, at, path, pause, speed, range, fov, sweep, weapon }]`, `lights: [{ path \| at, r, speed, phase }]`, `cover: [target \| { at, r }]`, `hidden(g)`, `bot(i, t, g, s)`, `keep`. Set `watcher.off = true` to blind one. `searchlights` is an alias. |
-| rhythm | `beats` or `dur` or `pattern: [lane \| { lane, b }]`, `bpm, every, lanes, labels, moves, actor, music, window, pass, onBeat(i, hit, g, grade)`. Only fails with `failText` or `pass`. |
+| rhythm | `beats` or `dur` or `pattern: [lane \| { lane, b }]`, `bpm` (follows the tempo of `music` or the cue playing), `every, lanes, labels, moves, actor, music, window, pass, onBeat(i, hit, g, grade)`. Only fails with `failText` or `pass`. |
 | tug | `label, pull, rate, start, dur, surges, mercy, update(v, g)` |
 | aim | `targets: [target \| { at, r }], need, from, kind, move, label, time, ammo, respawn, radius, fx, sound, onHit(i, g), onMiss`. Frame the targets with the camera first. |
 | balance | `dur, drift, band, update(offset -0.5..0.5, progress, g)` |
-| keepaway | `friends, grabber, holder, item, passes, window, cam: false, onPass(i, from, to, g), onFumble`. Resolves with `holder`. |
+| keepaway | `friends, grabber, holder, item, passes, window, cam: false, onAim(i, from, to, g), onPass(i, from, to, g), onFumble`. Resolves with `holder`. |
 | collect | `points, kind, need, time, lift, marker, onGet(n, g)` |
 | dodge | `dur, area: [x, z, r], kind` (fireball rock milk magic pie), `fx, sound, rate, r, warn, extra, lives, from, onHit, onLand`. `s.add(pos)` drops another. |
 | carry | `items: [target \| { at, to, prop, model, held, look, label }]`, `to, need, look` (sack crate suitcase gift cake barrel log), `pickLabel, dropLabel, dropText, keep, onPick, onDrop` |

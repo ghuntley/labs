@@ -11,7 +11,7 @@ import { who } from '../core/ids.js';
 import { viewFov } from '../core/layout.js';
 import { assets } from './assets.js';
 import { standIn } from './standin.js';
-import { createReframe } from './reframe.js';
+import { createReframe, drawnEyes } from './reframe.js';
 
 const tmp = new THREE.Vector3();
 
@@ -78,13 +78,16 @@ export async function createView(canvas, o = {}) {
     const ctx = { V, R, THREE, root, def, variant: g.variant, g, q: R.q, opts: p };
     let S = {};
     try { if (def.view) S = (await (await def.view()).build(ctx)) || {}; else greybox(ctx); }
-    catch (e) { console.error(e); g.warn(`stage ${def.id} view failed: ${e.message}`); root.clear(); greybox(ctx); S = {}; }
+    catch (e) { if (V.root !== root) return; console.error(e); g.warn(`stage ${def.id} view failed: ${e.message}`); root.clear(); greybox(ctx); S = {}; }
+    // The player left while this stage was loading.
+    if (V.root !== root) { safe('dispose', () => S.dispose?.()); return; }
     V.stage = S;
     await Promise.all([...g.props.values()].map(addProp));
+    if (V.root !== root) return;
     await R.endStage(def, root);
   }
   async function addProp(pr) {
-    const home = V.root; let obj;
+    const home = V.root; let obj; if (!home) return;
     try {
       obj = await (V.stage?.props?.[pr.id] || V.stage?.prop?.(pr) || home.getObjectByName('prop_' + pr.id));
       if (!obj && pr.model) obj = await V.model(pr.model, pr);
@@ -143,7 +146,7 @@ export async function createView(canvas, o = {}) {
     fig.root.position.fromArray(a.pos); fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ');
     if (a.size !== (f.size || 1)) { f.size = a.size; fig.root.scale.setScalar(a.size); }
     // Riders follow the mount's real socket.
-    if (a.mount && typeof a.mount.seat === 'string') { const m = V.figs.get(a.mount.on)?.fig; const s = m?.socket?.(a.mount.seat); if (s && !m.root.userData.noSeat) { m.root.updateMatrixWorld(true); s.getWorldPosition(fig.root.position); } }
+    if (a.mount && typeof a.mount.seat === 'string') { const m = V.figs.get(a.mount.on)?.fig; const s = m?.socket?.(a.mount.seat); if (s && !m.root.userData.noSeat) { m.root.updateMatrixWorld(true); s.getWorldPosition(fig.root.position); fig.root.position.y += a.data.lift || 0; } }
     if (f.warped !== a.warped) { f.warped = a.warped; f.an?.reset(); fig.reset?.(); }
     for (const s in f.held) if (f.held[s].id !== a.held[s]) { f.held[s].obj?.removeFromParent(); delete f.held[s]; }
     for (const s in a.held) if (!f.held[s]) { const obj = V.held(a.held[s], { char: a.char, look: a.look, height: fig.height || a.height, socket: s }); if (obj) fig.attach(s, obj); f.held[s] = { id: a.held[s], obj }; }
@@ -172,7 +175,7 @@ export async function createView(canvas, o = {}) {
     if (!c.lensed) focus = safe('reframe', () => reframe(V, g, rdt, cut)) ?? c.focus;
     // A close shot of a rider follows the seat as drawn.
     const sub = c.mode === 'shot' && c.shotState?.subject, sf = sub?.mount && c.focus < sub.height * 6 && V.figs.get(sub);
-    if (sf && (sf.fig.animate || c.shotState.fit || !c.shotState.faces?.list.length)) { const p = sf.fig.root.position; cam.position.x += p.x - sub.pos[0]; cam.position.y += p.y - sub.pos[1]; cam.position.z += p.z - sub.pos[2]; cam.updateMatrixWorld(); }
+    if (sf && (!drawnEyes(sf) || !c.shotState.faces?.list.length)) { const p = sf.fig.root.position; cam.position.x += p.x - sub.pos[0]; cam.position.y += p.y - sub.pos[1]; cam.position.z += p.z - sub.pos[2]; cam.updateMatrixWorld(); }
     for (const [id, e] of V.props) { if (g.props.get(id) !== e.pr) { e.obj.removeFromParent(); V.props.delete(id); continue; } sync(e); if (e.obj.userData.update) safe('prop ' + id, () => e.obj.userData.update(dt, e.pr.data, e.pr)); }
     safe('play view', () => V.play.update(g, dt, rdt));
     if (V.stage?.update) safe('stage ' + g.stageId, () => V.stage.update(dt, rdt, g));

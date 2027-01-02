@@ -109,7 +109,7 @@ export default {
         const m = npc(g, 'mongo', [0, 0, -31, S], { mode: 'fixed', size: 0.42 });
         K.slide(g, m, [0, 0, -23.5], 3); g.tween(3, u => m.resize(lerp(0.42, 0.52, u)));
         g.music('rampage', { level: 0.8 });
-        shot(g, [0.5, 0.35, -21.2], gi, { fov: 40 }); gi.turn(S, true); gi.play('cheer');
+        gi.turn(1.9, true); shot(g, gi.at(0.45, 0.35, 1), gi, { fov: 40 }); gi.play('cheer');
         await say(g, 'bake.5');
         shot(g, [6, 1.5, -11], [0, 6.5, -23.5], { fov: 62 }); m.play('roar'); g.sound('roar_giant'); g.shake(0.8); await g.wait(1.8);
         await g.fadeOut(0.4);
@@ -198,7 +198,7 @@ export default {
         await g.wait(0.8); g.sound('crumble'); g.fx('debris', { pos: cup.pos, scale: 3 });
         await cup.to({ pos: M.a.at(3, 12, 6) }, 1.2);
         await g.until(() => !g.line, 4);
-        M.a.play('drink', { dur: 2.5 }); shot(g, [-4, 18, 46], M.a.at(0, 16, 3), { fov: 50 });
+        M.a.turn(0.75, true); M.a.play('drink', { dur: 2.5 }); shot(g, [2, 16, 54], M.a.at(0, 15, 3), { fov: 55 });
         await cup.to({ pos: M.a.at(0, 21, 10), rot: [-2.1, M.a.yaw, 0] }, 1.2); await g.wait(1);
         await say(g, 'coffee.2');
         await cup.to({ pos: M.a.at(6, 0, 8), rot: [1.57, M.a.yaw, 0] }, 0.7, 'in'); K.boom(g, cup.pos, { fx: 'debris', sound: 'crash', scale: 4 }); cup.smash();

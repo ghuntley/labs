@@ -30,7 +30,7 @@ const angles = g => {
   return {
     shrek: [K.onto(s, [0.5, -5.3], 36), K.onto(s, [-0.6, -5.1], 32)],
     donkey: [K.onto(d, [-0.3, -5.9], 42, 0.12), FRONT],
-    puss: K.onto(p, [0.4, -5.4], 34, 0.15),
+    puss: K.onto(p, [0.4, -5.4], 34, 0.1),
     doris: [K.onto(o, [0.9, -2.4], 38), K.onto(o, [2.6, -2.2], 46, 0.1)],
   };
 };
@@ -90,7 +90,7 @@ export default {
         await scene(g, ['letgo.1'], ANG);
         king.show(); king.walk([3.6, 0, -2.8], { speed: 1.6 });
         await scene(g, ['letgo.2'], ANG);
-        { const c = K.onto(shrek, [0.2, -5.3], 32, 0.03); push(g, c.pos, c.look, 5, 0.25, { fov: 32 }); } await say(g, 'letgo.3'); await g.wait(0.8);
+        { const c = K.onto(shrek, [0.2, -5.3], 32, 0.03); push(g, c.pos, c.look, 5, 0.25, { fov: c.fov, fit: c.fit }); } await say(g, 'letgo.3'); await g.wait(0.8);
       }, { keepCamera: true });
       king.place([3.6, 0, -2.8, N]); tv.doris.walk([3.4, 0, -5.1], { speed: 2 });
       shot(g, [-0.8, 1.7, -2.2], [3.6, 1.6, -2.8], { fov: 40, blend: 0.6 });

@@ -58,7 +58,9 @@ class Play {
     const g = this.g; if (!dt || !g.free) return;
     const b = g.body() || t, o = c.opts;
     let zoom = 1;
-    if (this.fight) {
+    // A giant's camera is wide enough already; swinging it about only loses the street.
+    if (this.fight && b.k > 3) zoom = 1.05;
+    else if (this.fight) {
       const near = this.foes.filter(f => flatDist(f.pos, b.pos) < 14 * Math.max(1, b.k));
       zoom = near.length ? P.camFightDistMul + Math.min(0.3, near.length * 0.05) : 1.1;
       // Small heroes squaring up to big foes need a wider view.

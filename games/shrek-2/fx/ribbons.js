@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { material } from './glsl.js';
 
-export const BEAM = 0, WISP = 1, BLADE = 2, STREAM = 3, BOLT = 4, CONE = 5;
+export const BEAM = 0, WISP = 1, BLADE = 2, STREAM = 3, BOLT = 4, CONE = 5, GLITTER = 6;
 const STRIDE = 14;
 
 const VERT = `
@@ -13,23 +13,25 @@ void main(){
   gl_Position = projectionMatrix * mv;
   vUv = rUv.xy; vP = rP; vZ = -mv.z; vFog = s2FogAt(position);
   vCol = rCol;
-  vCol.rgb = rP.x > 2.5 && rP.x < 3.5 ? mix(rCol.rgb * uGain.x, rCol.rgb * fxLight(position), rP.w) : rCol.rgb * uGain.x;
+  vCol.rgb = rP.x > 2.5 && rP.x < 3.5 ? mix(rCol.rgb * uGain.x * 1.3, rCol.rgb * fxLight(position), rP.w) : rCol.rgb * uGain.x;
 }`;
 const FRAG = `
 varying vec2 vUv; varying vec4 vCol, vP, vFog; varying float vZ;
 void main(){
   float x = abs(vUv.y), style = vP.x, u = vUv.x;
-  vec3 c = vCol.rgb; float a = 0., top = max(max(c.r, c.g), c.b);
+  vec3 c = vCol.rgb; float a = 0., px = fwidth(vUv.x) * 9., top = max(max(c.r, c.g), c.b);
   if (style < .5) {
-    float core = exp(-x * x * 18.), halo = max(1. - x, 0.); halo *= halo;
-    a = halo * .7 + core * .6;
+    float core = exp(-x * x * 14.), halo = max(1. - x, 0.); halo *= halo;
+    a = halo * .6 + core * .6;
     c = mix(c, vec3(top) * 1.3, core * vP.w);
   } else if (style < 1.5) {
-    float n = texture2D(tNoise, vec2(u * .35 - uTime * vP.w, vUv.y * .25 + vP.z)).r;
-    float m = texture2D(tNoise, vec2(u * .8 - uTime * vP.w * 1.7, vUv.y * .4 - vP.z)).g;
-    float body = max(1. - x, 0.);
-    a = smoothstep(.15, .9, body * (.5 + n * .9 + m * .5)) * body;
-    c = mix(c, vec3(top) * 1.2, smoothstep(.5, 1., a) * .5);
+    // soft vapour streaming along the strip
+    float n = texture2D(tNoise, vec2(vUv.y * .22 + vP.z, u * .16 - uTime * vP.w * .3)).b;
+    float m = texture2D(tNoise, vec2(u * .35 - uTime * vP.w * .5, vUv.y * .35 - vP.z)).r;
+    float m2 = texture2D(tNoise, vec2(u * .9 - uTime * vP.w * .8 + m * .3, vUv.y * .7 + vP.z)).r;
+    float body = max(1. - x * x, 0.);
+    a = body * body * smoothstep(.35, 1.25, n * .45 + m * .65 + m2 * .4) * 1.2;
+    c = mix(c, vec3(top) * 1.2, smoothstep(.6, 1.2, a) * .25);
   } else if (style < 2.5) {
     // a blade's sweep: bright outer edge, fading inward
     float e = vUv.y * .5 + .5;
@@ -40,14 +42,26 @@ void main(){
     float n = texture2D(tNoise, vec2(vUv.y * .35 + vP.z, u * .25 - uTime * 1.4)).b;
     float m = texture2D(tNoise, vec2(vUv.y * .8 - vP.z, u * .6 - uTime * 2.1)).r;
     float edgeK = 1. - x + (n - .5) * .7;
-    a = smoothstep(.05, .4, edgeK);
+    a = smoothstep(.05, .4, edgeK) * smoothstep(1., .8, x);
     float rnd = sqrt(max(1. - x * x, 0.));
     c *= .55 + .5 * rnd + .35 * (m - .5) + .3 * smoothstep(.55, .8, n);
     c += c * .5 * smoothstep(.75, .95, n * m * 1.6);
   } else if (style < 4.5) {
-    float core = smoothstep(.3, .05, x), halo = max(1. - x, 0.);
-    a = halo * halo * halo * .8 + core;
-    c = mix(c, vec3(top) * 1.6, core * .85);
+    float core = smoothstep(.24, .06, x), halo = max(1. - x, 0.);
+    a = halo * halo * halo * .9 + core;
+    c = mix(c, vec3(top) * 1.8, core * .8);
+  } else if (style > 5.5) {
+    // a river of glitter over a faint haze
+    float n = texture2D(tNoise, vec2(vUv.y * .25 + vP.z, u * .1 - uTime * vP.w * .25)).b;
+    float m = texture2D(tNoise, vec2(u * .25 - uTime * vP.w * .4, vUv.y * .25 - vP.z)).r;
+    float body = max(1. - x * x, 0.);
+    float haze = body * body * smoothstep(.3, 1.15, n * .6 + m * .8);
+    vec2 p = vec2(u * 9. - uTime * vP.w * 6., vUv.y * 7. + vP.z * 50.);
+    float keep = clamp(haze * 1.2 + body * .15, 0., .85);
+    float far = smoothstep(.25, .8, px);
+    float sp = (fxSpecks(p, keep, px) + fxSpecks(p * 1.7 + 17., keep * .8, px * 1.7) * .7) * (1. - far * .7);
+    a = haze * (.28 + far * .3) + sp * body;
+    c = mix(c, vec3(top) * 1.3, clamp(sp, 0., 1.) * .5);
   } else {
     float n = texture2D(tNoise, vec2(vUv.y * .5 + vP.z, u * .15 - uTime * .05)).b;
     float body = max(1. - x * x, 0.);

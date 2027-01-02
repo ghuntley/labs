@@ -84,13 +84,26 @@ export class Hud {
     // Tell canvas painters how much room the DOM takes.
     const w = innerWidth, hh = innerHeight;
     if (hh > w * 1.05) { const y = Math.max(64, Math.ceil(this.tl.getBoundingClientRect().bottom) + 8) + 'px'; if (y !== this._tlh) { this._tlh = y; this.root.style.setProperty('--tlh', y); }
-      const n = C.btns.children.length, ph = (g.ui.game?.noStick && (u.buttons?.length ?? 9) <= 1 ? 130 : g.ui.game || n > 3 ? 225 : n > 2 ? 190 : 150) + 'px'; if (ph !== this._ph) { this._ph = ph; this.root.style.setProperty('--padh', ph); } }
+      const ph = this.padRoom(g, w, hh) + 'px'; if (ph !== this._ph) { this._ph = ph; this.root.style.setProperty('--padh', ph); } }
     const top = this.tc.getBoundingClientRect(), bot = this.bc.getBoundingClientRect();
     const lifted = this.lift || 0;
-    u.frame = { w, h: hh, touch: C.device === 'touch', top: Math.max(0, top.bottom - 10), bottom: bot.height ? Math.max(0, (C.device === 'touch' && hh > w * 1.05 && !cine ? bot.height : hh - bot.top - lifted - 10)) : 0, scale: S.textScale || 1, lift: 0 };
+    u.frame = { w, h: hh, touch: C.device === 'touch', top: Math.max(0, top.bottom - 10), bottom: bot.height ? Math.max(0, (C.device === 'touch' && hh > w * 1.05 && !cine ? bot.height : hh - bot.top - lifted - 10)) : 0, pad: hh > w * 1.05 ? this.padRoom(g, w, hh) : 0, scale: S.textScale || 1, lift: 0 };
     this.paint(g);
     const lift = Math.min(u.frame.lift, Math.round(hh * 0.4));
     if (lift !== lifted) { this.lift = lift; this.bc.style.translate = lift ? `0 ${-lift}px` : ''; }
+  }
+  // Height the touch controls take at the foot of an upright screen.
+  padRoom(g, w, h) {
+    const C = this.app.controls, idle = C.pad.classList.contains('idle'), key = `${C.shown}|${w}x${h}|${idle}`;
+    if (C.pad.hidden) return this._pad || 170;
+    if (key !== this._padKey) {
+      const held = C.base.classList.contains('on');
+      if (!held) this._stick = idle ? 0 : h - C.base.getBoundingClientRect().top;
+      let top = idle ? 0 : this._stick || 160;
+      for (const b of C.btns.children) top = Math.max(top, h - b.getBoundingClientRect().top);
+      this._pad = Math.ceil(top) + 8; this._padKey = held && !idle ? '' : key;
+    }
+    const u = g.ui; return u.game ? Math.max(this._pad, u.game.noStick && (u.buttons?.length ?? 9) <= 1 ? 125 : Math.min(225, Math.round(h * 0.26))) : this._pad;
   }
   drawParty(g, dt) {
     const K = this.app.coop, on = !!K && K.g === g && K.link.on; vis(this.party, on);
@@ -129,7 +142,7 @@ export class Hud {
     [...this.tags.children].forEach((e, i) => { const a = ps[i]; vis(e, a); if (!a) return; e.style.setProperty('--c', a.data.color); e.classList.toggle('down', !a.alive); this.place(e, a.pos[0], a.pos[1] + a.height + 0.35 * Math.max(0.5, a.k), a.pos[2]); });
   }
   paint(g) {
-    const u = g.ui, s = u.overlay, a = u.game, p = s && (this.app.V.stage?.overlays?.[s.kind] || s.paint || OVERLAYS[s.kind]), d = a && (a.draw || ((a.bars || a.text || a.cursor) && drawGame)), extra = g.play?.draw;
+    const clean = this.app.clean, u = g.ui, s = clean && u.overlay?.kind === 'note' ? null : u.overlay, a = clean ? null : u.game, p = s && (this.app.V.stage?.overlays?.[s.kind] || s.paint || OVERLAYS[s.kind]), d = a && (a.draw || ((a.bars || a.text || a.cursor) && drawGame)), extra = clean ? null : g.play?.draw;
     if (!p && !d && !extra && !this.painted) return;
     const c = this.cv, r = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
     if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }

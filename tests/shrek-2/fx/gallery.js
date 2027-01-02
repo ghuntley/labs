@@ -12,7 +12,7 @@ const hero = () => T.app.g.player;
 export async function stage(id, o = {}) {
   await T.sandbox(id, { variant: o.variant || '', cast: o.cast || 'fiona' });
   await T.skip(0.6, 0.2);
-  const a = hero(); home = o.at ? [...o.at] : [...a.pos]; yaw = o.yaw ?? a.yaw;
+  const a = hero(), m = !o.at && id === 'city' ? T.app.g.stageDef.marks.mid : null; home = [...(o.at || m || a.pos)].slice(0, 3); yaw = o.yaw ?? (m ? m[3] : a.yaw);
   if (o.light) { R.setLighting(o.light, {}, 0); await R.settle?.(); }
   if (!o.keep) V.fx.clear();
   place(false);
@@ -29,13 +29,13 @@ function frame() { V.cuts = -1; T.draw(); T.draw(); return R.renderer.domElement
 export async function show(spec) {
   const s = typeof spec === 'string' ? (spec.startsWith('@') ? { emit: spec.slice(1) } : { fx: spec }) : spec, name = s.fx || s.emit;
   V.fx.clear();
-  const body = s.body ?? (s.fx ? BODY.test(name) : /dizzy|magic_trail/.test(name) && s.actor !== false && name === 'dizzy_stars');
+  const body = s.body ?? (s.fx ? BODY.test(name) : name === 'dizzy_stars');
   const close = /tears|sweat|sneeze/.test(name), side = /roar|fire_breath|sneeze/.test(name);
-  place(body, s.x ?? (side ? -1.2 : 0), side ? 1.3 : 0.3);
-  const big = /firework/.test(name) ? 8 : /lightning|explosion|wave_crash|doves|chimney|smoke/.test(name) ? 1.8 : 1;
-  if (close && body) { const e = hero().eye[1] - home[1]; lens(s.d || 1.8, e, e, 40); }
+  place(body, s.x ?? (side ? (close ? -0.5 : -1.2) : 0), side ? 1.3 : 0.3);
+  const big = /firework/.test(name) ? 8 : /lightning|explosion|wave_crash|doves|chimney|smoke|stage_lights|spotlight|god_rays|alarm_light/.test(name) ? 1.8 : 1;
+  if (close && body) { const e = hero().eye[1] - home[1]; lens(s.d || (side ? 2.6 : 1.6), e, e - 0.1, 40); }
   else if (name === 'firework' || name === 'fireworks') T.lens(() => ({ pos: at(0, 2, 10), look: at(0, 30, -40), fov: 55, blur: 0, roll: 0 }));
-  else lens((s.d || 5.5) * (s.d ? 1 : big), (s.h ?? 1.6) * (s.d ? 1 : big), s.look ?? 1.1 * big);
+  else lens((s.d || (s.emit ? 6 : 4.5)) * (s.d ? 1 : big), (s.h ?? 1.6) * (s.d ? 1 : big), s.look ?? 1.1 * big);
   await run(0.1);
   let o = { ...(s.o || {}) };
   if (s.fx) {
@@ -77,19 +77,50 @@ export const snap = () => grab().toDataURL('image/jpeg', 0.9);
 export async function seek(ch, scene, name, after = 0.3, nth = 1) {
   await T.load(ch, scene, { bars: false });
   const g = T.app.g, emit = g.emitEvent.bind(g), held = []; let n = 0, armed = true;
+  for (const e of g.emitters.values()) if (e.name === name && !e.o.fixed) n++;
   g.emitEvent = (type, d) => {
     const r = emit(type, d);
     if (armed && (type === 'fx' || type === 'emit' || type === 'smash')) {
       if ((type === 'smash' ? 'smash' : d.name) === name) n++;
-      if (n >= nth && type === 'fx') held.push(g.events[g.events.length - 1]);
+      if (n >= nth && type === 'fx') held.push(r && r.type ? r : { type, t: g.time, ...d });
     }
     return r;
   };
-  const t = await T.until(() => n >= nth, 400); armed = false;
+  const t = n >= nth ? 0 : await T.until(() => n >= nth, 400); armed = false;
   if (t < 0) return -1;
   // skipping drops effects, so hand back the ones from this tick
-  g.events.push(...held.filter(Boolean));
+  g.events.push(...held);
   await run(after); await T.settle();
   return t;
 }
+
+// Several frames of one moment side by side.
+export async function strip(ch, scene, name, times = [0.2, 0.6, 1.2], nth = 1, cols = 3, w = 480) {
+  if (await seek(ch, scene, name, times[0], nth) < 0) return null;
+  const h = Math.round(w * innerHeight / innerWidth), out = document.createElement('canvas');
+  out.width = cols * w; out.height = Math.ceil(times.length / cols) * h; const x = out.getContext('2d');
+  for (let i = 0; i < times.length; i++) {
+    if (i) await run(times[i] - times[i - 1]);
+    const X = (i % cols) * w, Y = Math.floor(i / cols) * h; x.drawImage(grab(), X, Y, w, h);
+    x.font = '13px sans-serif'; x.fillStyle = '#ff0'; x.fillText(`${ch}:${scene} ${name} +${times[i]}`, X + 4, Y + 14);
+  }
+  return out.toDataURL('image/jpeg', 0.88);
+}
 export { run, lens, at, place };
+
+// Breaks props of the given models in front of the camera.
+export async function smash(models = ['bal_coach', 'bal_stall', 'bal_float'], times = [0.1, 0.4, 1.2], o = { force: 14 }, w = 480) {
+  const g = T.app.g, h = Math.round(w * innerHeight / innerWidth), out = document.createElement('canvas');
+  out.width = times.length * w; out.height = models.length * h; const x = out.getContext('2d');
+  place(false);
+  for (let j = 0; j < models.length; j++) {
+    V.fx.clear();
+    const p = g.addProp('fxdemo' + j, { model: models[j], pos: at(0, 0, 0), yaw: yaw + 0.6, size: [3, 3, 4], breakable: true, surface: 'wood' });
+    await run(0.1); await T.settle(); await run(0.1);
+    T.lens(() => ({ pos: at(5, 5, 13), look: at(0, 3, -1), fov: 55, blur: 0, roll: 0 }));
+    const d = at(0, 0, -1); p.smash({ dir: [d[0] - home[0], 0.5, d[2] - home[2]], ...o });
+    for (let i = 0; i < times.length; i++) { await run(times[i] - (times[i - 1] || 0)); x.drawImage(grab(), i * w, j * h, w, h); }
+    p.remove();
+  }
+  return out.toDataURL('image/jpeg', 0.88);
+}

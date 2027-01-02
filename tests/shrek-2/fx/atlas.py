@@ -178,13 +178,14 @@ def _():
 
 @cell('rays')
 def _():
+    # shafts of light fanning out from a source
     rng = np.random.default_rng(3)
     acc = Z.copy()
-    for i in range(22):
-        a = rng.uniform(-math.pi, math.pi); w = rng.uniform(.02, .09); l = rng.uniform(.5, 1)
+    for i in range(34):
+        a = (i + rng.uniform(-.4, .4)) / 34 * 2 * math.pi; w = rng.uniform(.025, .11); l = rng.uniform(.6, 1.25)
         d = np.abs((A - a + math.pi) % (2 * math.pi) - math.pi)
-        acc += ss(w, 0, d) * fall(R / l, 1.2) * rng.uniform(.4, 1)
-    return np.clip(acc + fall(R * 2, 2), 0, 1), H, fall(R * 2.5, 2)
+        acc += np.exp(-(d / w) ** 2) * fall(R / l, 1.3) * rng.uniform(.35, 1)
+    return np.clip(acc * 1.1 + fall(R * 2.5, 2), 0, 1) * ss(1, .7, R), H, fall(R * 2.5, 2)
 
 
 @cell('streak')
@@ -198,15 +199,15 @@ def _():
 
 @cell('ring')
 def _():
-    return np.exp(-((R - .82) / .07) ** 2) + fall(np.abs(R - .82) * 4) * .3, H, np.exp(-((R - .82) / .03) ** 2)
+    return np.exp(-((R - .82) / .05) ** 2) + fall(np.abs(R - .82) * 5) * .25, H, np.exp(-((R - .82) / .025) ** 2) * .6
 
 
 @cell('shock')
 def _():
     n = fbm(S, 21, 6, 4)
-    r = R + (n - .5) * .06
-    a = ss(.35, .86, r) ** 2.2 * ss(.95, .86, r)
-    return a * (.7 + .5 * n), H, np.exp(-((r - .87) / .04) ** 2)
+    r = R + (n - .5) * .08
+    a = ss(.5, .85, r) ** 2.5 * ss(.96, .84, r)
+    return a * (.55 + .6 * n), H, np.exp(-((r - .85) / .03) ** 2) * .6
 
 
 @cell('ripple')
@@ -217,23 +218,27 @@ def _():
 
 @cell('swirl')
 def _():
+    # soft spiral arms streaked along their length
     n = fbm(S, 5, 4, 4)
-    s = np.sin(A * 3 + np.log(R + .08) * 7 + n * 2) * .5 + .5
-    s2 = np.sin(A * 7 + np.log(R + .08) * 12 + n * 3) * .5 + .5
-    a = (s ** 3 * .8 + s2 ** 6 * .5) * ss(1, .5, R) * ss(.05, .3, R)
-    return np.clip(a * 1.3, 0, 1), H, s2 ** 8 * ss(.9, .4, R)
+    st = fbm(S, 6, 2, 5, ax=1, ay=6)
+    lr = np.log(R + .1)
+    ang = ((A / 6.2832 + lr * .35) % 1).astype(np.float32)
+    streak = cv2.remap(st, (ang * (S - 1)).astype(np.float32), (np.clip(R, 0, .999) * (S - 1)).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    s = np.sin(A * 3 + lr * 6.6 + n * 1.5) * .5 + .5
+    a = (s ** 2 * .7 + .15) * (.4 + streak) * ss(1, .45, R) * ss(.05, .35, R)
+    return np.clip(a * 1.4, 0, 1), H, ss(.6, 1, streak * s) * ss(.9, .4, R)
 
 
 @cell('sigil')
 def _():
-    # fairy circle: rings, petals and little stars
-    a = np.exp(-((R - .88) / .018) ** 2) + np.exp(-((R - .78) / .012) ** 2) + np.exp(-((R - .4) / .015) ** 2)
-    k = (A * 8 / math.pi) % 2 - 1
-    pet = np.exp(-((np.hypot(k * .5, (R - .59) * 2.2) - .3) / .04) ** 2)
-    st = poly(star_poly(5, .36, .15)); st = np.exp(-(sdf(st) / .015) ** 2)
-    dots = np.exp(-((np.hypot(((A * 12 / math.pi) % 2 - 1) * .2, R - .83)) / .02) ** 2)
-    m = np.clip(a + pet + st + dots, 0, 1)
-    return np.clip(m + blur(m, .05) * .8, 0, 1), H, m
+    # a soft ring of drifting light on the ground
+    n = fbm(S, 8, 5, 4)
+    ang = (A / 6.2832 + .5).astype(np.float32)
+    st = fbm(S, 9, 2, 5, ax=1, ay=8)
+    streak = cv2.remap(st, (ang * (S - 1)).astype(np.float32), (np.clip(R, 0, 1) * (S - 1)).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    band = np.exp(-((R - .72) / .13) ** 2)
+    a = band * ss(.25, .85, streak) * 1.3 + np.exp(-((R - .8) / .02) ** 2) * .5 * ss(.3, .7, n) + fall(R, 2) * .25
+    return np.clip(a, 0, 1) * ss(1, .9, R), H, ss(.7, 1, streak) * band
 
 
 @cell('arc')
@@ -292,12 +297,12 @@ for i in range(2):
 
 @cell('wisp')
 def _():
-    n1, n2, n3 = fbm(S, 31, 3, 5), fbm(S, 32, 3, 5), fbm(S, 33, 4, 5)
-    w = warp(n3, (n1 - .5) * .7, (n2 - .5) * .7)
-    w = warp(w, (n2 - .5) * .4, (n1 - .5) * .4)
+    n1, n2, n3 = fbm(S, 31, 2, 4), fbm(S, 32, 2, 4), fbm(S, 33, 3, 4)
+    w = warp(n3, (n1 - .5) * .5, (n2 - .5) * .5)
+    w = blur(warp(w, (n2 - .5) * .3, (n1 - .5) * .3), .01)
     ridge = 1 - np.abs(w * 2 - 1)
-    a = (ridge ** 3 * .8 + w * .35) * fall(R, 1.3)
-    return np.clip(a * 1.5, 0, 1), .4 + .4 * w, ridge ** 6
+    a = (ridge ** 4 * .7 + ss(.3, .9, w) * .4) * fall(R, 1.2)
+    return np.clip(a * 1.6, 0, 1), .45 + .3 * w, ridge ** 8
 
 
 @cell('mist')
@@ -333,7 +338,7 @@ cell('flame2')(lambda: flame(320, .6, 4))
 @cell('fireball')
 def _():
     d, s, n = puff(400, lobes=12, rough=1.5)
-    heat = np.clip(d * 1.1 - R * .7 + (n - .5) * .6, 0, 1)
+    heat = np.clip(d * .9 - R * .8 + (n - .5) * .9 + (s - .6) * .5, 0, 1)
     return d, heat, n
 
 
@@ -385,16 +390,24 @@ def _():
     return m, H, m * .6
 
 
-@cell('claw')
+@cell('glitter')
 def _():
-    m = Z.copy(); core = Z.copy()
-    for i in (-1, 0, 1):
-        u = (X + Y) * .707 - i * .32; v = (X - Y) * .707
-        u = u + .12 * v * v
-        L = .85 if i == 0 else .7
-        w = .075 * np.clip(1 - (v / L) ** 2, 0, 1)
-        m = np.maximum(m, edge(np.abs(u) - w) * (w > 0)); core = np.maximum(core, edge(np.abs(u) - w * .4) * (w > 0))
-    return np.clip(m + blur(m, .04) * .5, 0, 1), .4 + .5 * core, core
+    # a loose cluster of fine sparks; B marks the brightest
+    rng = np.random.default_rng(17); m = Z.copy(); core = Z.copy()
+    n = S
+    for i in range(60):
+        a = rng.uniform(0, 6.283); r = min(.85, abs(rng.normal(0, .4)))
+        cx, cy = math.cos(a) * r, math.sin(a) * r
+        s = rng.uniform(.02, .045) * (1.4 if i < 8 else 1); k = rng.uniform(.6, 1)
+        px, py = int((cx * .5 + .5) * n), int((.5 - cy * .5) * n); w = int(s * 5 * n / 2) + 2
+        x0, x1, y0, y1 = max(px - w, 0), min(px + w, n), max(py - w, 0), min(py + w, n)
+        dx, dy = X[y0:y1, x0:x1] - cx, Y[y0:y1, x0:x1] - cy
+        q = (dx * dx + dy * dy) / (s * s)
+        g = np.exp(-q) + .25 * np.exp(-q / 6)
+        if i < 8: g = g + .7 * np.maximum(np.exp(-(dx / (s * .4)) ** 2 - (dy / (s * 3)) ** 2), np.exp(-(dy / (s * .4)) ** 2 - (dx / (s * 3)) ** 2))
+        m[y0:y1, x0:x1] = np.maximum(m[y0:y1, x0:x1], g * k)
+        core[y0:y1, x0:x1] = np.maximum(core[y0:y1, x0:x1], np.exp(-q * 2) * k)
+    return np.clip(m, 0, 1) * ss(1, .85, R), H, core
 
 
 @cell('note')
@@ -488,7 +501,8 @@ def _():
         h = np.maximum(h, b + (1 - r) * .3 * (q < 1))
         m = np.maximum(m, ss(1, .9, q))
     lit = relief(blur(h, .01), .8)
-    return m, .55 + .45 * lit, ss(.9, 1, lit)
+    cav = np.clip(1 + (h - blur(h, .06)) * 6, .5, 1.2)
+    return blur(m, .008), np.clip((.3 + .6 * lit) * cav, 0, 1), ss(.9, 1, lit)
 
 
 @cell('bubble')
@@ -498,7 +512,7 @@ def _():
     z = np.sqrt(np.clip(1 - r * r, 0, 1))
     n = fbm(S, 91, 3, 4)
     inside = ss(1, .97, r)
-    film = (.06 + .8 * (1 - z) ** 2.5) * inside
+    film = np.clip(.08 + 1.3 * (1 - z) ** 2.2 + .08 * n, 0, 1) * inside
     hue = np.clip(.5 + .35 * np.sin(Y * 4 + n * 5) * .8 + (1 - z) * .3, 0, 1)
     spec = np.exp(-(((X + .38) / .16) ** 2 + ((Y - .42) / .1) ** 2)) + .5 * np.exp(-(((X - .4) / .1) ** 2 + ((Y + .45) / .07) ** 2))
     spec += np.exp(-((r - .8) / .05) ** 2) * ss(.3, .9, np.cos(A - 2.3)) * .5

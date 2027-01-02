@@ -8,6 +8,9 @@ import { COURT } from './stages/court.js';
 
 const BLUE = '#60a8ff', HEAP = [0, 0, 1.5];
 const FROG = { size: 2.2, data: { frame: 0.3 } };
+// Cupped in the Queen's hands.
+const HANDS = [0, 1.12, 0.32];
+const cradle = (fr, q, yaw = 0.5) => { fr.resize(1.5); return fr.ride(q, HANDS, { pose: 'idle', yaw }); };
 
 function mourners(g, o = {}) {
   const C = K.court(g, { clock: o.clock ?? 1, show: 0, n: 0.8 });
@@ -22,7 +25,15 @@ function mourners(g, o = {}) {
   return { C, armor, f, s, q, d, p, G, c };
 }
 const kneel = (a, at, to = HEAP) => { a.place(at); a.turn(to, true); a.idle('kneel'); return a; };
-const frogCam = (g, fr, a = 0.4, o = {}) => g.cam.frame(fr, 'medium', { angle: a, ...o });
+// Low on the frog, from the open side away from the heap of armour.
+const frogCam = (g, fr, a = 0.4, o = {}) => {
+  const away = K.yawTo(HEAP, fr.pos), off = K.angle(K.heading(fr) - away), s = Math.sign(off || 1);
+  // Stay on the open side, and cheat the frog round toward the lens.
+  fr.turn(away + clamp(off, -1.1, 1.1), true);
+  const at = away + clamp(off, -1.1, 1.1) - s * a;
+  const look = up(fr.pos, 0.22), pos = K.offset(look, at, 0, 0.2, 1.4 * (o.zoom || 1));
+  return g.cam.shot({ pos, look, fov: 36, dur: o.dur, ease: 'linear', to: o.dur ? { pos: mix(pos, look, 0.06) } : undefined, subject: fr });
+};
 
 export default {
   id: 'midnight', lines, stages: ['bal-court'],
@@ -48,9 +59,9 @@ export default {
       f.place([6, 0, -4, -0.8]);
       await g.reach([0.8, 0, 0.8], { text: 'Run to your father', r: 1.4 });
       await g.cinema(async () => {
-        kneel(f, [0.9, 0, 1.2]); g.cam.frame(f, 'close', { angle: 0.5 }); f.idle('cry'); g.fx('tears', { actor: f });
+        kneel(f, [0.9, 0, 1.2]); f.play('cry', { loop: true, upper: true }); g.cam.frame(f, 'close', { angle: 0.5 }); g.fx('tears', { actor: f });
         await say(g, 'grief.1');
-        kneel(s, [0.6, 0, 0.2], f.pos); two(g, s, f, { dist: 3.5 }); await say(g, 'grief2.2');
+        f.stopMove(); kneel(s, [0.6, 0, 0.2], f.pos); two(g, s, f, { dist: 3.5 }); await say(g, 'grief2.2');
         q.walk([-1.5, 0, 1.5], { speed: 2.5 }); await line(g, 'grief2.1', 'medium');
       }, { keepCamera: true });
       g.setControl('none');
@@ -75,8 +86,8 @@ export default {
       const FC = (a, dur) => frogCam(g, fr, 0.3, { dur, zoom: 1.2 });
       const A = { frog: FC, '*': ['close', 'medium'] }, to = { fiona: 'frog', lillian: 'frog', shrek: 'frog', donkey: 'frog' };
       await g.cinema(async () => {
-        shot(g, [0.4, 0.6, 3.3], [0, 0.25, 1.8], { fov: 40 });
-        fr.show(); g.sound('impact_metal', { vol: 0.3 }); await g.arc(fr, [0, 0, 2.5], 0.6, { height: 0.3, stay: true });
+        shot(g, [0.6, 0.8, 4.6], [0, 0.25, 2.3], { fov: 40 });
+        fr.show(); g.sound('impact_metal', { vol: 0.3 }); await g.arc(fr, [0, 0, 3.1], 0.6, { height: 0.4, stay: true });
         for (const a of [f, s, q]) { a.turn(fr); a.lookAt(fr); a.emote('shock'); }
         await scene(g, ['frog.1', 'frog.2', 'frog.3'], A, { to });
         await line(g, 'frog.4', 'medium', { move: 'laugh' }); await line(g, 'frog.5', 'close', { from: d });
@@ -98,22 +109,24 @@ export default {
       await g.reach(away, { text: 'Hop away before anyone else sees you', r: 1.5 });
       croak(); offS(); q.leader = null;
       await g.cinema(async () => {
-        q.place(fr.at(0, 0, -1.2)); q.turn(fr, true);
-        fr.mode = 'fixed'; const l = g.arc(fr, q.at(0, 1.25, 0.4), 0.7, { height: 0.8, stay: true }); q.play('take'); g.sound('ribbit'); await l;
-        fr.turn(q, true); fr.yaw = q.yaw + 2.4;
-        shot(g, q.at(1.1, 1.6, 1.3), mix(q.eye, fr.eye, 0.5), { fov: 38 });
+        q.place(fr.at(0, 0, -1.2)); q.turn(fr, true); fr.turn(q, true);
+        shot(g, q.at(1.8, 1.3, 2.6), q.at(0, 1, 0.5), { fov: 42 });
+        fr.mode = 'fixed'; const l = g.arc(fr, q.at(...HANDS), 0.7, { height: 0.6, stay: true }); q.play('take'); g.sound('ribbit'); await l;
+        cradle(fr, q, -1.9); q.lookAt(fr); fr.lookAt(q);
+        shot(g, q.at(1.25, 1.6, 1.2), q.at(0, 1.4, 0.18), { fov: 38 });
         await say(g, 'sorry.5', { to: fr }); g.sound('ribbit'); g.fx('hearts', { pos: up(fr.pos, 0.4), scale: 0.5 }); q.emote('love'); await g.wait(1);
       });
     } },
 
     { id: 'clock', title: 'The Last Chime', film: [4723, 4780], stage: 'bal-court', async run(g) {
       const { C, f, s, q, d, p, G } = mourners(g, { clock: 0.2, f: [0.6, 0, -1, W], s: [-0.6, 0, -1, E], q: [-3, 0, 2.5, 2.4], opts: { control: 'none' } });
-      const fr = npc(g, 'frog', 'frog:king', q.pos, { ...FROG, data: { ...FROG.data } }); fr.ride(q, [0, 1.2, 0.4], { pose: 'idle' });
-      K.face(f, s); g.music('none');
+      const fr = npc(g, 'frog', 'frog:king', q.pos, { ...FROG, data: { ...FROG.data } }); cradle(fr, q);
+      s.place([-0.9, 0, -1, E]); K.face(f, s); shot(g, [0, 1.6, 4], [0, 1.4, -1]); K.cheat(g, s, f); g.music('none');
       await g.cinema(async () => {
         shot(g, [0, 6, -8], COURT.clock, { fov: 40, dur: 2, to: { pos: [0, 9, -14] } });
         g.tween(1.5, u => C.set('clock', 0.2 * (1 - u))); await g.wait(1.2); g.sound('clock_chime');
         await line(g, 'clock.1', 'close', { angle: 0.4 });
+        g.cam.shot({ pos: [0, 1.6, 4], look: [0, 1.4, -1] });
         g.music('tension', { level: 0.3 });
         await scene(g, L('clock', 2, 6), { '*': ['close', 'ots', 'close', 'two'] });
       }, { keepCamera: true });
@@ -138,7 +151,7 @@ export default {
         bot(st, i) { const l = looks.find(l => !l.done); if (l) i.x = clamp(-K.angle(want(l) - yaw) * 3, -1, 1); },
         end() { g.counter(null); },
         draw(c, w, h, st, g) { U.frame(c, w, h, st, g); U.vignette(c, w, h, 'rgba(255,200,150,0.5)', 0.6); for (const l of looks) if (!l.done) U.beacon(c, g, w, h, l.at, U.PINK, U.heart); } });
-      f.show(); s.place([-0.6, 0, -1, E]); K.face(f, s);
+      f.show(); s.place([-0.6, 0, -1, E]); K.face(f, s); g.cam.shot({ pos: [0, 1.6, 4], look: [0, 1.4, -1] }); K.cheat(g, s, f, 0.35);
       await g.cinema(async () => {
         await line(g, 'clock.7', 'close', { from: s });
         s.emote('kiss'); await K.slide(g, s, [-0.25, 0, -1], 1, { face: false, anim: false });
@@ -149,15 +162,15 @@ export default {
         if (pick === 1) { await line(g, 'wait.1', 'close', { from: s }); await line(g, 'wait.2', 'close', { from: s }); }
         f.play('shush'); s.emote('surprise'); await K.slide(g, s, [-0.6, 0, -1], 0.6, { face: false, anim: false });
         g.music('romance', { level: 0.6 });
-        push(g, f.at(0.5, 1.55, 1.3), f.eye, 4, 0.2, { fov: 32 }); await say(g, 'clock.8');
+        await line(g, 'clock.8', 'close', { from: s, push: 0.15 });
         s.emote('love'); g.cam.frame(s, 'close', { from: f }); await g.wait(1.2);
-        g.cam.frame(p, 'close', { angle: 0.3 }); p.emote('cry'); g.fx('tears', { actor: p }); await say(g, 'clock.9');
+        d.turn(f, true); p.stick(); g.cam.frame(p, 'close', { angle: 1.25 }); p.emote('cry'); g.fx('tears', { actor: p }); await say(g, 'clock.9');
       });
     } },
 
     { id: 'change', title: 'Happily Ever After', film: [4780, 4845], stage: 'bal-court', async run(g) {
       const { C, f, s, q, d, p, G } = mourners(g, { clock: 0, f: [0.55, 0, -1, W], s: [-0.55, 0, -1, E], q: [-4, 0, -4, 1], opts: { control: 'none' } });
-      const fr = npc(g, 'frog', 'frog:king', q.pos, { ...FROG, data: { ...FROG.data } }); fr.ride(q, [0, 1.2, 0.4], { pose: 'idle' });
+      const fr = npc(g, 'frog', 'frog:king', q.pos, { ...FROG, data: { ...FROG.data } }); cradle(fr, q);
       p.dismount([-6.5, 0, 3]); d.place([5, 0, -3, -1.2]); G.all.forEach(a => a.place(K.off(g, a, 3, 4)));
       f.idle('hold_hands'); s.idle('hold_hands');
       g.music('transformation', { level: 0.6 });
@@ -206,7 +219,7 @@ export default {
       await g.cinema(async () => {
         s.play('dip_kiss', { hold: true }); f.play('kiss', { dur: 3, hold: true }); g.sound('kiss');
         C.crowd.mood('applaud'); g.sound('applause'); g.sound('crowd_cheer', { vol: 0.6 });
-        for (const a of [...G.all, G.gingy, p, q]) { a.emote('grin'); a.idle('clap'); }
+        for (const a of [...G.all, G.gingy, p]) { a.emote('grin'); a.idle('clap'); } q.emote('grin');
         g.fx('petals', { pos: up(f.pos, 4), scale: 3 });
         await g.cam.orbit(mix(s.pos, f.pos, 0.5), { radius: 4, radiusTo: 9, height: 1.6, heightTo: 4, from: 0.5, to: 2.2, dur: 4.5, up: 1.3 });
       });

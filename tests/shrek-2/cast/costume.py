@@ -770,7 +770,7 @@ def royal_crown(P, up, h=0.07, band_h=0.025, points=8, flare=0.25, style='king',
     n = len(P); cen = P.mean(0); out = norm(P - cen); a = np.linspace(0, 1, n, endpoint=False)
     # phase so a point sits at the front (index n//2)
     ph = ((a - 0.5) * points) % 1; tri = np.abs(ph * 2 - 1)          # 1 at points, 0 between
-    if style == 'king': top = band_h + (h - band_h) * tri ** 1.8
+    if style == 'king': top = band_h + (h - band_h) * (0.12 + 0.88 * tri ** 1.25)
     elif style == 'queen': top = band_h + (h - band_h) * (tri ** 2.5) * (0.6 + 0.4 * np.cos((a - 0.5) * 2 * np.pi))
     else: top = band_h + (h - band_h) * tri
     rows = []
@@ -784,9 +784,9 @@ def royal_crown(P, up, h=0.07, band_h=0.025, points=8, flare=0.25, style='king',
     for j in range(points):
         i = int(round((0.5 + j / points) * n)) % n
         tip = G[0, i]; ms.append(sphere(tip + up * 0.004, 0.006 if style == 'king' else 0.004, 8, 5))
-        J.append((P[i] + up * band_h * 0.5 + out * (flare * band_h * 0.5 + 0.004), out[i], band_h * 0.3))
+        J.append((P[i] + up * band_h * 0.5 + out[i] * (flare * band_h * 0.5 + 0.004), out[i], band_h * 0.3))
         i2 = int(round((0.5 + (j + 0.5) / points) * n)) % n
-        J.append((P[i2] + up * band_h * 0.5 + out * (flare * band_h * 0.5 + 0.004), out[i2], band_h * 0.2))
+        J.append((P[i2] + up * band_h * 0.5 + out[i2] * (flare * band_h * 0.5 + 0.004), out[i2], band_h * 0.2))
     return merge(ms), J
 
 
@@ -820,15 +820,18 @@ def fairy_wings(c, lk, L=0.42, W=0.16, color='#bfe0ff', color2='#e8c8ff', opacit
     """Two pairs of fluttering wings on the back."""
     b = c.b; k = K(c); L *= k; W *= k
     root = b.front(x * k, b.Y(y), 0.01, back=True)
-    def blade(d, ln, wd, bend=0.0):
+    def blade(d, ln, lead, trail, bend=0.0, scallop=0.0):
         d = norm(d); nrm = A(0.3, 0, -1); nrm = norm(nrm - d * (nrm @ d)); sd = norm(np.cross(nrm, d))
-        t = np.linspace(0, 1, 14)[:, None]; v = np.linspace(-1, 1, 7)[None]
-        prof = np.maximum(np.sin(np.pi * t ** 1.5), 0) ** 0.7 * 0.95 + 0.05
-        prof = np.where(v > 0, prof, prof * 0.8)
-        G = root + d * (t * ln)[..., None] + sd * (v * prof * wd + bend * ln * np.sin(np.pi * t))[..., None] + nrm * (0.03 * k * np.sin(np.pi * t) - 0.01 * k * v ** 2)[..., None]
+        if sd[1] < 0: sd = -sd
+        t = np.linspace(0, 1, 22)[:, None]; v = np.linspace(-1, 1, 9)[None]
+        up_, lo_ = pchip(lead, t) * W, pchip(trail, t) * W * (1 - scallop * np.abs(np.sin(t * 4 * np.pi)) * sstep(0.3, 0.6, t))
+        off = np.where(v > 0, v * up_, v * lo_) + bend * ln * np.sin(np.pi * t)
+        G = root + d * (t * ln)[..., None] + sd * off[..., None] + nrm * (0.03 * k * np.sin(np.pi * t) - 0.012 * k * v ** 2)[..., None]
         uv = np.stack(np.broadcast_arrays(t, v * 0.5 + 0.5), -1)
         return grid(G, uv=uv)
-    left = merge([blade((1, 0.75, -0.45), L, W, 0.05), blade((1, -0.45, -0.5), L * 0.68, W * 0.75, -0.04)])
+    # long swept upper wings and shorter scalloped lower ones
+    left = merge([blade((1, 0.85, -0.35), L, [(0, 0.04), (0.3, 0.30), (0.65, 0.42), (0.88, 0.28), (1, 0.02)], [(0, 0.04), (0.25, 0.55), (0.55, 0.85), (0.8, 0.55), (1, 0.02)], 0.06, 0.10),
+                  blade((1, -0.35, -0.4), L * 0.62, [(0, 0.04), (0.4, 0.35), (0.8, 0.3), (1, 0.02)], [(0, 0.04), (0.35, 0.6), (0.7, 0.62), (0.92, 0.3), (1, 0.02)], -0.03, 0.18)])
     left.a['g'] = left.a['uv'].copy()
     for s, sf in ((1, '_l'), (-1, '_r')):
         m = left.copy() if s > 0 else left.mirrored()
@@ -836,7 +839,7 @@ def fairy_wings(c, lk, L=0.42, W=0.16, color='#bfe0ff', color2='#e8c8ff', opacit
         clear_part(lk, m, 'wing', n, color=color, color2=color2, opacity=opacity, glow=glow)
 
 
-def spectacles(fp, w=0.024, h=0.014, wing=0.010, r=0.0018, fwd=0.012, y=-0.004, cat=1.0):
+def spectacles(fp, w=0.024, h=0.014, wing=0.010, r=0.0018, fwd=0.012, y=-0.004, cat=1.0, half=False):
     """Cat-eye glasses in head space. Returns (frame, lenses)."""
     I = fp.I; ex, er = I['eye'][0], I['er']; z = I['eye'][2] + er + fwd
     a = np.linspace(0, 2 * np.pi, 40, endpoint=False); cx, cy = np.cos(a), np.sin(a)
@@ -846,8 +849,13 @@ def spectacles(fp, w=0.024, h=0.014, wing=0.010, r=0.0018, fwd=0.012, y=-0.004, 
     Z = z - 0.010 * ((X / w + 0.2) ** 2) * 0.6
     rim = np.stack([cxw + X, y + Y, Z], 1)
     th = r * (1 + 0.9 * np.clip(cy, 0, 1))
-    fr = [sweep(rim, th, 6, closed=True)]
-    inner = rim[20]; fr.append(sweep(curve([inner, A(inner[0] * 0.5, y + 0.006, z + 0.004), A(-0.001, y + 0.007, z + 0.005)], 6), r, 5, capn=1))
+    if half:   # rimless above: only the lower half and the upswept wing are framed
+        sel = np.r_[19:40, 0:4]; q = rim[sel]; tt = r * (1 + 0.8 * sstep(0.6, 1.0, np.linspace(0, 1, len(q))))
+        fr = [sweep(q, tt, 6, capn=1)]
+        inner = rim[21]; fr.append(sweep(curve([inner, A(inner[0] * 0.5, y + 0.002, z + 0.004), A(-0.001, y + 0.003, z + 0.005)], 6), r, 5, capn=1))
+    else:
+        fr = [sweep(rim, th, 6, closed=True)]
+        inner = rim[20]; fr.append(sweep(curve([inner, A(inner[0] * 0.5, y + 0.006, z + 0.004), A(-0.001, y + 0.007, z + 0.005)], 6), r, 5, capn=1))
     out = rim[np.argmax(rim[:, 0])]; ear = I['ear']
     fr.append(sweep(curve([out, A(max(out[0], ear[0]) + 0.006, y + 0.006, z - 0.03), ear + A(0.006, 0.022, 0.0), ear + A(0.004, 0.012, -0.02)], 10), r * 0.9, 5, capn=1))
     cen = rim.mean(0); G = np.array([lerp(np.tile(cen + A(0, 0, 0.002), (40, 1)), rim, f) for f in (0.02, 0.5, 1.0)])

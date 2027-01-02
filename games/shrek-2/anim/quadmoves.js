@@ -105,12 +105,12 @@ function dangle(P, t, k = 1) {
 }
 function shackled(P, t, k = 0) {
   // Forelegs held at fixed points either side, matching the prison chains.
-  const F = P.F, x = F.H * 0.22, y = F.H * 0.854, w = sin(t * (k ? 11 : 1.6));
-  P.rot(-1.4, 0, w * 0.06 * k); const my = y - F.len * 0.5 - F.leg * 0.8; P.height(my); P.v[C.hz] = -F.mid.z / F.leg - 0.1;
-  P.legAt(0, x, y, 0.02 * F.H, 0.2).legAt(1, -x, y, 0.02 * F.H, 0.2);
-  const hy = my - F.len * 0.5 - F.leg * 0.85, sw = (0.06 + 0.3 * k) * F.leg;
-  P.legAt(2, F.legs[2].rest.x * 1.3, hy, 0.1 * F.leg + w * sw, 0.6).legAt(3, F.legs[3].rest.x * 1.3, hy, 0.1 * F.leg - w * sw, 0.6);
-  P.set('level', 1); P.neck(0.15); P.spine(0, 0, w * 0.15 * k); P.head(0.05, w * 0.4 * k, 0); P.still();
+  const F = P.F, x = F.H * 0.39, y = F.H * 0.854, w = sin(t * (k ? 11 : 1.6));
+  P.rot(-1.35, 0, w * 0.05 * k); const my = y - F.len * 0.5 - F.leg * 0.5; P.height(my); P.v[C.hz] = -F.mid.z / F.leg - 0.2;
+  P.legAt(0, x, y, 0.02 * F.H, -1).legAt(1, -x, y, 0.02 * F.H, -1);
+  const hy = my - F.len * 0.5 - F.leg * 0.8, sw = (0.06 + 0.3 * k) * F.leg;
+  P.legAt(2, F.legs[2].rest.x * 1.5, hy, 0.15 * F.leg + w * sw, 0.6).legAt(3, F.legs[3].rest.x * 1.5, hy, 0.15 * F.leg - w * sw, 0.6);
+  P.set('level', 1); P.neck(0.45); P.spine(0, 0, w * 0.15 * k); P.head(0.05, w * 0.4 * k, 0); P.still();
 }
 function fight(P, t) { const b = sin(t * 8); P.move(0, -0.1 + b * 0.02, 0); P.fore(0.1, 0, 0.12); P.hind(0.1, 0, -0.1); P.neck(0.35); P.head(-0.15); P.ears(0.7); P.tail(sin(t * 5) * 0.3, 0.3); }
 let ALT;

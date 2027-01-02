@@ -29,6 +29,8 @@ async function open(opts = desk, { offline = false, query = BASE, b = browser, a
 const pos = p => ev(p, () => [...__S2__.g.player.pos]);
 const moved = (p, from, d = 1) => wait(p, ([f, d]) => { const q = __S2__.g.player.pos; return Math.hypot(q[0] - f[0], q[2] - f[2]) > d; }, [from, d]);
 const toGoal = p => ev(p, () => __S2__.g.player.place([0, 0, 5]));
+// Prompts ignore presses in their first moments, counted in game time.
+const armed = p => wait(p, () => __S2__.g.ui.timing?.t > 0.2);
 const win = p => ev(p, () => { const g = __S2__.g; for (const f of g.play.foes) g.play.knockOut(f, g.player); });
 // Text drawn by the HUD must stay out of the middle of the screen and inside it.
 const strays = p => ev(p, () => {
@@ -68,10 +70,12 @@ try {
     const t0 = await ev(a, () => __S2__.g.clock); await a.waitForTimeout(300); assert.equal(await ev(a, () => __S2__.g.clock), t0, 'paused');
     await a.click('#recap'); assert.match(await a.textContent('#recapbody'), /practice meadow/); await a.click('#dlg-recap .close');
     await a.click('#resume'); await screen(a, 'play');
-    await a.click('.skip'); await mode(a, 'timing'); await a.waitForTimeout(300); await a.keyboard.press('Space');
+    await a.click('.skip'); await mode(a, 'timing'); await armed(a); await a.keyboard.press('Space');
     await mode(a, 'fight'); assert.equal(await ev(a, () => __S2__.g.vars.pick), 1);
     await wait(a, () => __S2__.g.play.foes.length > 0);
     await ev(a, () => { const g = __S2__.g, f = g.play.foes[0]; g.player.place([f.pos[0], 0, f.pos[2] - 1.5]); });
+    // An early press earns half marks; top up the flair so the rating is certain.
+    await ev(a, () => { for (let i = 0; i < 4; i++) __S2__.g.feat(1); });
     for (let i = 0; i < 40 && await ev(a, () => __S2__.g.play.foes.length > 0); i++) { await a.keyboard.press('KeyJ'); await a.waitForTimeout(250); }
     await screen(a, 'result'); assert.equal(await a.getAttribute('#result', 'data-kind'), 'won'); assert.equal(await a.getAttribute('#result', 'data-stars'), '3');
     await a.waitForTimeout(600); await a.click('#next'); await wait(a, () => document.getElementById('hud').dataset.at === '1.0');
@@ -171,7 +175,7 @@ try {
     assert.equal(await ev(m, () => visualViewport.scale), 1);
     await toGoal(m); await m.waitForSelector('.prompt:not([hidden])'); await m.waitForTimeout(250);
     await m.tap('[data-a=use]'); await mode(m, 'choose'); await m.waitForTimeout(350); await m.tap('.choices button');
-    await mode(m, 'cine'); await m.tap('.skip'); await mode(m, 'timing'); await m.waitForTimeout(300);
+    await mode(m, 'cine'); await m.tap('.skip'); await mode(m, 'timing'); await armed(m);
     await m.tap('[data-a=jump]'); await mode(m, 'fight');
     await wait(m, () => __S2__.g.play.foes.length > 0);
     await ev(m, () => { const g = __S2__.g, f = g.play.foes[0]; g.player.place([f.pos[0], 0, f.pos[2] - 1.5]); });
@@ -196,6 +200,8 @@ try {
       assert.deepEqual(await strays(p), [], `choices ${w}x${h}`);
       await ev(p, () => __S2__.g.next()); await mode(p, 'fight'); await p.waitForTimeout(300);
       assert.deepEqual(await strays(p), [], `fight ${w}x${h}`);
+      await ev(p, () => { __S2__.g.say({ who: 'donkey', text: 'Hold on now, nobody told me there would be this many of them waiting for us out here!', dur: 30 }, { wait: false }); });
+      await p.waitForTimeout(100); assert.deepEqual(await strays(p), [], `fight talk ${w}x${h}`);
       if (t) for (const b of await p.locator('#touch button').all()) { const q = await b.boundingBox(); assert.ok(q.x >= 0 && q.y >= 0 && q.x + q.width <= w && q.y + q.height <= h, `pad at ${w}x${h}`); }
       await ev(p, () => __S2__.pause()); await p.waitForTimeout(300); await fits('#pausemenu button'); await ev(p, () => __S2__.resume());
       await win(p); await screen(p, 'result'); await p.waitForTimeout(300); await fits('#result button');
@@ -213,13 +219,30 @@ try {
         await p.tap('#play'); await mode(p, 'free'); await p.waitForSelector('#touch:not([hidden])');
         await toGoal(p); await p.waitForSelector('.prompt:not([hidden])'); await p.waitForTimeout(250); await p.tap('.prompt');
         await mode(p, 'choose'); await p.waitForTimeout(350); await p.tap('.choices button'); await mode(p, 'cine');
-        await p.waitForSelector('.sub:not([hidden])'); await p.tap('.skip'); await mode(p, 'timing'); await p.waitForTimeout(300); await p.tap('[data-a=jump]');
+        await p.waitForSelector('.sub:not([hidden])'); await p.tap('.skip'); await mode(p, 'timing'); await armed(p); await p.tap('[data-a=jump]');
         await mode(p, 'fight'); await wait(p, () => __S2__.g.play.foes.length > 0); await win(p); await screen(p, 'result');
         await p.reload(); await screen(p, 'title'); assert.equal(await p.getAttribute('#play', 'data-at'), '1.0');
         await p.context().close();
       }
       await wk.close(); console.log('webkit: iPhone and iPad OK');
     }
+  }
+
+  if (want('voice')) {
+    const a = await open(desk, { offline: true, query: '?nolock&q=min&solo' });
+    await a.click('#play'); await screen(a, 'play');
+    await wait(a, () => __S2__.audio.debug().stats.lines > 0 && __S2__.g.line?.words?.length > 0, null, 90000);
+    assert.ok(await ev(a, () => __S2__.voiced(__S2__.g)), 'the line is voiced');
+    // Sound really leaves the voice bus.
+    await ev(a, () => { const D = __S2__.audio.debug(), m = D.ctx.createAnalyser(); D.N.voiceVol.connect(m); window.__meter = m; });
+    await wait(a, () => { const d = new Float32Array(2048); __meter.getFloatTimeDomainData(d); return d.some(v => Math.abs(v) > 0.01); });
+    await a.waitForSelector('.sub:not([hidden])');
+    await a.keyboard.press('Escape'); await screen(a, 'paused'); assert.ok(await ev(a, () => __S2__.audio.debug().paused));
+    await a.click('#settings2'); await a.click('[data-tab=Sound]'); await a.click('#o-subtitles'); await a.click('#dlg-settings .close');
+    await a.click('#resume'); await screen(a, 'play');
+    await wait(a, () => __S2__.g.line && document.querySelector('.sub').hidden);
+    await a.context().close();
+    console.log('voice: recorded dialogue plays, pauses and honours the subtitle setting OK');
   }
 
   if (want('capture')) {

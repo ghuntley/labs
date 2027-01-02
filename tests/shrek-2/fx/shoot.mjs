@@ -1,6 +1,6 @@
 // Contact sheets of effects in a real stage.
 //   node tests/shrek-2/fx/shoot.mjs [hit,transform,@fire|all|emitters] [--stage city] [--light night] [--out /tmp/fx] [--q medium] [--per 12]
-//   node tests/shrek-2/fx/shoot.mjs --ch showdown --scene 3 --fx wand_beam [--after 0.5] [--nth 1]
+//   node tests/shrek-2/fx/shoot.mjs --ch showdown --scene 4 --fx wand_beam [--after 0.2,0.6,1.2] [--nth 1]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { open, args } from '../tools/browser.mjs';
 import { EFFECTS, EMITTERS } from '../../../games/shrek-2/core/ids.js';
@@ -12,8 +12,9 @@ const save = (f, d) => { writeFileSync(f, Buffer.from(d.split(',')[1], 'base64')
 await B.page.evaluate(async () => { window.G = await import('/tests/shrek-2/fx/gallery.js'); });
 
 if (A.ch) {
-  const t = await B.page.evaluate(a => window.G.seek(a.ch, +(a.scene || 0), a.fx, +(a.after || 0.3), +(a.nth || 1)), A);
-  if (t < 0) { console.log('never fired'); process.exitCode = 1; } else save(`${out}/${A.ch}-${A.fx}.jpg`, await B.page.evaluate(() => window.G.snap()));
+  const times = String(A.after || '0.2,0.6,1.2').split(',').map(Number);
+  const d = await B.page.evaluate(([a, t, w]) => window.G.strip(a.ch, +(a.scene || 0), a.fx, t, +(a.nth || 1), Math.min(3, t.length), w), [A, times, w]);
+  if (!d) { console.log('never fired'); process.exitCode = 1; } else save(`${out}/${A.ch}-${A.fx}.jpg`, d);
 } else {
   const sel = A._[0] || 'all', list = sel === 'all' ? EFFECTS : sel === 'emitters' ? EMITTERS.map(e => '@' + e) : sel.split(',');
   await B.page.evaluate(a => window.G.stage(a.stage || 'city', { variant: a.variant, light: a.light, cast: a.cast }), A);

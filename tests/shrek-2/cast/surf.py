@@ -120,8 +120,26 @@ def unwrap(meshes, size, pad=4):
             # the charter drops slivers; let them borrow the nearest texels
             from scipy.spatial import cKDTree
             o.a['st'][lost] = o.a['st'][~lost][cKDTree(o.v[~lost]).query(o.v[lost])[1]]
+        if not m.meta.get('keepuv'): o = unstretch(o)
         out.append(o)
     return out
+
+
+def unstretch(o, lim=12.0):
+    """Faces whose corners landed in different charts would smear across the atlas; pin them to one texel."""
+    st = o.a['st'][o.f]; e1, e2, e3 = st[:, 1] - st[:, 0], st[:, 2] - st[:, 0], st[:, 2] - st[:, 1]
+    l2 = np.maximum.reduce([np.linalg.norm(e, axis=1) for e in (e1, e2, e3)])
+    V = o.v[o.f]; l3 = np.maximum.reduce([np.linalg.norm(V[:, (i + 1) % 3] - V[:, i], axis=1) for i in range(3)])
+    r = l2 / np.maximum(l3, 1e-6); med = np.median(r[r > 0]) if (r > 0).any() else 0
+    bad = np.where((r > med * lim) & (l2 > 0.02))[0]
+    if not len(bad): return o
+    # the shortest uv edge is most likely inside one chart
+    L = np.stack([np.linalg.norm(e, axis=1) for e in (e1, e3, e2)], 1)[bad]; pick = o.f[bad, L.argmin(1)]
+    n0 = len(o.v); src = o.f[bad].ravel(); f = o.f.copy(); f[bad] = n0 + np.arange(len(src)).reshape(-1, 3)
+    idx = np.concatenate([np.arange(n0), src]); st2 = np.vstack([o.a['st'], np.repeat(o.a['st'][pick], 3, 0)])
+    order = np.argsort(idx, kind='stable'); inv = np.empty_like(order); inv[order] = np.arange(len(order))   # keep locality
+    q = o.take(idx[order], inv[f]); q.a['st'] = st2[order]
+    return q.clean()
 
 
 def dilate(img, mask, it=8):

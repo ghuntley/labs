@@ -91,7 +91,7 @@ test('seats and lying poses land where cameras look', () => {
 });
 
 test('shackled limbs reach their cuffs', () => {
-  for (const [ref, bone, x, y] of [['shrek:human', 'hand_l', 0.62, 2.05], ['puss', 'hand_l', 0.23, 0.62], ['donkey:stallion', 'fhoof_l', 0.45, 1.75]]) {
+  for (const [ref, bone, x, y] of [['shrek:human', 'hand_l', 0.62, 2.05], ['puss', 'hand_l', 0.23, 0.62], ['donkey:stallion', 'fhoof_l', 0.8, 1.75]]) {
     const a = one(ref, { pose: 'shackled', mode: 'fixed' }); run(0.3);
     const p = S.at(a, bone); assert.ok(p.distanceTo(new THREE.Vector3(x, y, 0.04)) < a.height * 0.08, `${ref} at ${p.toArray().map(v => v.toFixed(2))}`);
   }
@@ -166,4 +166,11 @@ test('distant figures update less often', () => {
   let n = 0; const d = f.an.driver, u = d.update.bind(d); d.update = (...x) => { n++; u(...x); };
   for (let i = 0; i < 40; i++) f.an.update(1 / 60, a, { ...S.ctx, camera: cam, dist: 80 });
   assert.ok(n > 5 && n <= 20, `${n} updates`);
+});
+
+test('loops start cleanly at the beginning of a chapter', () => {
+  for (const ref of ['shrek', 'donkey']) for (const [n, m] of Object.entries(MOVES)) {
+    if (!m.loop) continue;
+    S.g.time = 0; const a = one(ref, { pose: n }); S.driver(a).baseT = 0; S.driver(a).life.t = 0; S.step(1 / 30, 2); sound(a, `${ref} ${n}`);
+  }
 });

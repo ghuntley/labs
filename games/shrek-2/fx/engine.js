@@ -11,6 +11,7 @@ import { Kit } from './kit.js';
 import { chance, clamp, color, vec, num, norm, sub, len } from './util.js';
 
 const C3 = new THREE.Color();
+const SMALL = /^(hit|hit_heavy|bonk|pickup|arrow_hit|sparkle|hearts|land_dust|food_splat|potion_burst|potion_splash|crumbs|feathers|leaves|petals|paper_burst|coins|poof|claw_marks|stars)$/;
 
 export class Engine {
   constructor(R, effects, emitters) {
@@ -41,7 +42,6 @@ export class Engine {
     this.ribbons = new Ribbons(R, this.U, this.tier, Math.round(T.maxRibbonVerts * Math.max(0.4, this.tier.ribbons)));
     this.chunks = new Chunks(R, this.tier, this.solid); this.wrecks = new Wrecks(R, this.tier, this.solid);
     this.attach(this.sprites.mesh); this.attach(this.ribbons.mesh);
-    this.U.uGain.value.w = layered ? 0 : 1;
   }
   attach(mesh) { this.root.add(mesh); if (this.tier.layer) this.R.fx.layer(mesh); }
   detach(mesh) { this.R.fx?.unlayer?.(mesh); mesh.removeFromParent(); }
@@ -73,7 +73,7 @@ export class Engine {
   get stageId() { return this.def.id || this.world?.def?.id || ''; }
 
   figOf = a => { const e = this.figs?.get?.(a); return e ? e.fig || e : null; };
-  body(a, fig) { return new Body(a, this.figOf, fig); }
+  body(a, fig) { return new Body(a, this.figOf, fig, this); }
   // The game, for effects that want to know what stands nearby.
   game(o) { const g = o?.actor?.g || this.g; return g && (!this.world || g.world === this.world) ? g : null; }
   // Nearest prop (or actor) to a point.
@@ -82,6 +82,15 @@ export class Engine {
     let best = null, bd = maxD;
     for (const t of g[list].values()) { if (!t.pos || t.gone || (test && !test(t))) continue; const d = len(sub(t.pos, p)); if (d < bd) { bd = d; best = t; } }
     return best;
+  }
+
+  // Points sampled over a named part of a prop's model, highest first.
+  partPoints(t, name, n = 200) {
+    const root = t && this.view?.propObj?.(t.id), part = root?.userData?.sub?.[name] || root?.getObjectByName?.(name);
+    if (!part) return null;
+    part.updateWorldMatrix(true, true); const out = [], v = new THREE.Vector3();
+    part.traverse(m => { const A = m.isMesh && m.geometry?.attributes.position; if (!A) return; const k = Math.max(1, Math.floor(A.count / n)); for (let i = 0; i < A.count; i += k) out.push(v.fromBufferAttribute(A, i).applyMatrix4(m.matrixWorld).toArray()); });
+    return out.length ? out.sort((a, b) => b[1] - a[1]) : null;
   }
 
   // ------------------------------------------------------------ light
@@ -104,7 +113,7 @@ export class Engine {
     const t = L?.target || 0.46;
     const lvl = T.glowRef * (t / 0.465) ** 1.45;
     this.gain = clamp((lvl / T.glowRef) ** T.glowAdapt, T.glowMin, T.glowMax);
-    U.uGain.value.x = this.gain; U.uGain.value.y = T.litFloor * (0.25 + lvl * 2.2); U.uGain.value.z = this.calm;
+    U.uGain.value.set(this.gain * T.glowGain, T.litFloor * (0.25 + lvl * 2.2), this.calm, T.glowCover * clamp((lvl - 0.06) / 0.1, 0.2, 1));
     const w = U.s2Wind.value; this.wind = [w.x * w.z, w.y * w.z]; this.sprites.wind = this.wind;
   }
 
@@ -136,6 +145,7 @@ export class Engine {
       else s *= k >= 0.6 && k <= 1.7 ? Math.sqrt(k) : k;
     }
     s = clamp(s, 0.1, 20);
+    if (SMALL.test(name) && s < 2.5) s *= clamp((this.kit.room(p) / (T.legibleFrom * Math.max(s, 0.5))) ** T.legiblePow, 1, T.legibleMax);
     const to = vec(o.to), dir = vec(o.dir);
     const e = {
       name, o, p, s, body: onBody ? body : null, actor: a, to, size,
@@ -217,8 +227,8 @@ export class Engine {
 
   update(dt = 0, rdt = dt, cam = this.R.camera) {
     if (this.R.q !== this.qref) this.rebuild();
-    const V = globalThis.__S2__?.V; if (V && V.R === this.R) { this.g = V.g || this.g; this.figs = V.figs || this.figs; }
-    this.look(cam); this.adapt();
+    const V = globalThis.__S2__?.V; if (V && V.R === this.R) { this.view = V; this.g = V.g || this.g; this.figs = V.figs || this.figs; }
+    this.look(cam); this.adapt(); this.frame = (this.frame || 0) + 1;
     dt = clamp(num(dt, 0), 0, T.maxCatchUpSec); rdt = clamp(num(rdt, dt), 0, T.maxCatchUpSec);
     // through hit stop, impacts keep flowing
     const fdt = rdt > 0 && dt < rdt * 0.15 ? rdt * T.hitStopFlow : dt;
@@ -297,6 +307,6 @@ export class Engine {
     this.sprites.clear(); this.chunks.clear(); this.wrecks.clear();
     this.ribbons.begin(this.cam.position); this.ribbons.flush(); this.sprites.flush(this.cam);
     if (this.R.capture) { this.rand.seed(1234); this.time = 0; this.sprites.time = 0; this.sprites.serial = 0; }
-    this.lastFlash = this.lastLight = -9;
+    this.lastFlash = this.lastLight = -9; this.lastBeam = this.blast = this.smashed = null;
   }
 }

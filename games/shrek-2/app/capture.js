@@ -15,13 +15,15 @@ export function installCapture({ app, load, sandbox, show }) {
   const ff = async dt => { const g = app.g, s = g.stageId + g.variant; await tick(dt); owed += dt; g.events = g.events.filter(e => !/^(fx|sound|hit|score)$/.test(e.type)); if (owed >= 0.25 || s !== g.stageId + g.variant) { draw(owed, owed, true); owed = 0; } };
   const api = {
     ready: true, app, V,
-    async load(ch, scene = 0, o = {}) { each = lens = null; bars = o.bars ?? true; app.hideHud = !o.hud; const g = await load(ch, scene, { auto: o.auto ?? true, seed: o.seed ?? 1, difficulty: o.difficulty ?? 1, vars: o.vars }); log = []; clock = owed = 0; await tick(1 / 60); draw(1 / 60, 1 / 60, true); await settle(); draw(0, 0); return g.chapter.id; },
+    async load(ch, scene = 0, o = {}) { each = lens = null; bars = o.bars ?? true; app.hideHud = !o.hud; app.clean = !!o.clean; const g = await load(ch, scene, { auto: o.auto ?? true, seed: o.seed ?? 1, difficulty: o.difficulty ?? 1, vars: o.vars }); log = []; clock = owed = 0; await tick(1 / 60); draw(1 / 60, 1 / 60, true); await settle(); draw(0, 0); return g.chapter.id; },
     sandbox: (stage, o = {}) => api.load(sandbox(stage, o), 0, o),
     async step(dt = 1 / 60, n = 1, skip = false) { for (let i = 0; i < n; i++) { await tick(dt); draw(app.g.dt ?? dt, dt, skip); } },
     async skip(sec, warm = 0) { for (let t = 0; t < sec - warm - 1e-6; t += 1 / 30) await ff(1 / 30); if (owed) { draw(owed, owed, true); owed = 0; } for (let t = 0; t < warm - 1e-6; t += 1 / 30) { await tick(1 / 30); draw(1 / 30, 1 / 30, true); } await settle(); V.cuts = -1; log = []; draw(1 / 30, 1 / 30); },
     async until(fn, max = 120) { let t = 0; for (; t < max && !fn(app.g) && app.g.state === 'play'; t += 1 / 30) await ff(1 / 30); draw(owed, owed, true); owed = 0; await settle(); V.cuts = -1; log = []; return t < max ? t : -1; },
     camera(pos, look, fov = 45, o = {}) { app.g.cam.shot({ pos, look, fov, blur: 0.2, ...o }); draw(0, 0); },
     lens(fn) { lens = fn; app.g.cam.cuts++; }, bars(on) { bars = on; }, each(fn) { each = fn; },
+    // clean: no minigame panels, fight cues or notes either.
+    clean(on = true) { app.clean = on; app.hud(app.g, 0); },
     hud(on) { app.hideHud = !on; show('play'); }, touch(on = true) { app.setDevice(on ? 'touch' : 'keys'); app.hideHud = false; show('play'); },
     draw() { draw(0, 0); }, settle, get clock() { return clock; },
     state: () => ({ ch: app.g?.chapter?.id, scene: app.g?.index, id: app.g?.scene?.id, state: app.g?.state, stage: app.g?.stageId, t: +(app.g?.clock || 0).toFixed(1), warnings: app.g?.warnings, faults: [...V.faults], error: app.g?.error && String(app.g.error.stack), ...V.R.stats() }),

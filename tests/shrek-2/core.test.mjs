@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { autoplay, makeEnv } from '../../games/shrek-2/core/autoplay.js';
 import { Game } from '../../games/shrek-2/core/game.js';
 import { Collide } from '../../games/shrek-2/core/collide.js';
+import { project } from '../../games/shrek-2/core/layout.js';
+import { eyes } from '../../games/shrek-2/core/director.js';
 import { audit } from './tools/overlay.mjs';
 
 const course = { id: 'course', lines: { 'a.1': { who: 'shrek', text: 'Hello there.', mood: 'warm', power: 0.5, dir: 'x' } }, scenes: [{ id: 'all', stage: 'meadow', async run(g) {
@@ -38,4 +40,31 @@ test('retry restores checkpoint vars', async () => {
   const g = new Game(makeEnv(), { headless: true, quiet: true }); let n = 0;
   await g.start({ id: 'r', scenes: [{ id: 'a', stage: 'meadow', async run(g) { g.hero('shrek', 'start'); g.vars.n = (g.vars.n || 0) + 1; if (!n++) await g.fail('no'); } }] });
   assert.equal(g.state, 'failed'); g.retry(); await g.advance(2); assert.equal(g.state, 'done'); assert.equal(g.vars.n, 1);
+});
+
+test('prompts keep their button while the hero is free to move', async () => {
+  for (const action of ['jump', 'act', 'dodge', 'special']) {
+    const g = new Game(makeEnv(), { headless: true, quiet: true }); let r = null, hits = 0;
+    await g.start({ id: 'p', scenes: [{ id: 'a', stage: 'meadow', async run(g) {
+      g.hero('shrek', 'start', { kit: 'ogre' }); await g.wait(0.2);
+      r = await g.timing({ action, retry: false });
+      await g.minigame({ control: 'free', buttons: ['act'], update: (s, dt, g, i) => (i.take('act') ? ++hits : false) });
+    } }] });
+    await g.advance(30); assert.ok(g.free && g.ui.timing);
+    g.input.tap(action); await g.advance(3);
+    assert.equal(r, 'good', action); assert.ok(g.player.grounded, 'the press did not also jump'); assert.equal(g.play.strike, null);
+    g.input.tap('act'); await g.advance(3); assert.equal(hits, 1); assert.equal(g.state, 'done');
+  }
+});
+
+test('framed shots find a clear view and follow a walking subject', async () => {
+  const g = new Game(makeEnv(), { headless: true, quiet: true }); let a, b;
+  await g.start({ id: 'c', scenes: [{ id: 'a', stage: 'meadow', async run(g) { a = g.spawn('fiona:human', [0, 0, 0, 0]); b = g.spawn('guard', [0.5, 0, 1.2, 0]); await g.wait(99); } }] });
+  await g.advance(2);
+  const seen = () => { const q = project(g, eyes(a), 1600, 900); return q[2] > 0 && q[0] > 200 && q[0] < 1400 && q[1] > 100 && q[1] < 800; };
+  g.cam.frame(a, 'medium'); assert.ok(seen());
+  const c = g.cam.pos, e = eyes(a), dx = e[0] - c[0], dz = e[2] - c[2], t = Math.max(0, Math.min(1, ((b.pos[0] - c[0]) * dx + (b.pos[2] - c[2]) * dz) / (dx * dx + dz * dz)));
+  assert.ok(t > 0.95 || Math.hypot(b.pos[0] - c[0] - dx * t, b.pos[2] - c[2] - dz * t) > 0.3, 'bystander is out of the way');
+  b.remove(); a.walk([0, 0, 4]); g.cam.frame(a, 'close'); await g.advance(60); assert.ok(seen());
+  a.halt(); a.turn(Math.PI); g.cam.frame(a, 'close'); assert.ok(g.cam.pos[2] < a.pos[2], 'framed from where the subject is turning');
 });

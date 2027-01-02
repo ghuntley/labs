@@ -9,7 +9,7 @@ export function shared(R) {
   const own = {
     tAtlas: u(null), tNoise: u(null),
     uTime: u(0),
-    uGain: u(new THREE.Vector4(1, 0.2, 1, 1)), // glow gain, floor for lit particles, flash, 1 when drawn without post
+    uGain: u(new THREE.Vector4(1, 0.2, 1, 0.2)), // glow gain, floor for lit particles, flash, how much pure light covers
     uCam: u(new THREE.Vector4(0, 0, 0, 1)),    // camera position, tan(fov/2)
   };
   const fallback = {
@@ -44,6 +44,15 @@ vec3 fxLight(vec3 w){
 export const fragHead = R => (R.fx?.glsl ? R.fx.glsl : PLAIN) + `
 uniform sampler2D tAtlas, tNoise; uniform float uTime; uniform vec4 uGain, uCam;
 vec3 fxRainbow(float h){ return .5 + .5 * cos(6.2832 * (h + vec3(0., .33, .67))); }
+vec3 fxHash(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
+// One layer of twinkling specks, at most one per unit cell. px: size of a pixel in cells.
+float fxSpecks(vec2 p, float keep, float px){
+  vec2 i = floor(p), f = fract(p); vec3 h = fxHash(i);
+  vec2 d = f - (.25 + .5 * h.xy);
+  float tw = .55 + .45 * sin(uTime * (6. + 10. * h.z) + h.x * 40.);
+  float r = length(d), w = max(.16, min(px, .3));
+  return step(h.z, keep) * (smoothstep(w, 0., r) * 1.4 + exp(-r * r * 18.) * .5 * smoothstep(.5, .25, r)) * tw;
+}
 `;
 
 // Premultiplied output. `add` 1 is pure light, 0 covers what is behind.
@@ -51,10 +60,14 @@ export const OUT = `
 vec4 fxOut(vec3 c, float a, float add, vec4 fog){
   a = clamp(a, 0., 1.);
   c = mix(c, fog.rgb, fog.a * (1. - add)) * (1. - fog.a * add);
+  // light keeps its hue as it brightens, and holds a little colour against bright backgrounds
+  float top = max(max(c.r, c.g), c.b);
+  if (add > 0. && top > 1.) { vec3 held = c / (1. + (top - 1.) * .45); c = mix(c, mix(held, vec3(top / (1. + (top - 1.) * .45)), clamp((top - 3.) * .12, 0., .5)), add); }
+  float cover = a * (1. - add * (1. - uGain.w));
 #ifndef FX_LAYER
   c = pow(max(c * 1.6 / (1. + c * 1.3), 0.), vec3(.4545));
 #endif
-  return vec4(c * a, a * (1. - add));
+  return vec4(c * a, cover);
 }
 `;
 
