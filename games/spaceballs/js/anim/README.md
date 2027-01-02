@@ -12,12 +12,14 @@ g.spawn('x', 'trooper', at, { gait: 'helmet' });   // borrow another character's
 
 ## Layers
 
-1. Motion capture for idling, walking, running, sitting, speaking and listening. Gait and cadence follow ground speed, so feet stay planted. Strafing and backing up turn the hips.
+1. Motion capture for idling, walking, running, sitting, speaking and listening. Gait and cadence follow ground speed, so feet stay planted. Strafing and backing up turn the hips. Each line spoken draws another take, timed so that its gestures land on the line's stresses.
 2. The character's manner (`styles.js`): stance, walk, seat and idle business.
-3. The loop (`loops.js`) and the posture of the mood (`feel.js`).
+3. The loop (`loops.js`) and the posture of the mood (`feel.js`). The most-seen loops and actions are carried by captured or generated takes (`takes.js`), with part of the authored pose kept on top. Seated people sit as captured, fitted to the 0.45 m seat, and speak with a speaker's trunk and arms.
 4. Gestures for the mood while speaking or listening (`gestures.js`), and the carry for whatever is held (`carry.js`).
 5. The action (`acts.js`). On a seat, on the floor or on the move it plays on the upper body only.
 6. Gaze, footing on slopes, then springs on ears and tails and drift in loose cloth (`secondary.js`).
+
+Changes of pose are inertial (`blend.js`): the difference and the momentum of each joint die away while the new motion plays.
 
 Actions are functions of `actor.act.t`, so slow motion, scrubbing and held wind-ups work. `meta.js` gives each one's length `d`, the moment it lands `hit`, and the loop it ends in `down`.
 
@@ -80,7 +82,7 @@ const an = animator(body, actor, V);
 an.update(dt, actor, { mouth, tone, look, lookPitch, dist, far, snap, cam, g });
 ```
 
-Numbers are in `tune.js`. `switches` turns off `ground look tics gestures springs squash notice strafe delivery level`.
+Numbers are in `tune.js`. `switches` turns off `ground look tics gestures springs squash notice strafe delivery level inertia takes`.
 
 ## Building and testing
 
@@ -88,7 +90,10 @@ Numbers are in `tune.js`. `switches` turns off `ground look tics gestures spring
 sh tests/spaceballs/anim/fetch.sh /tmp/c
 blender -b --python tests/spaceballs/anim/mocap.py -- /tmp/c
 python3 tests/spaceballs/anim/anim.py /tmp/c
+python3 tests/spaceballs/anim/more.py /tmp/c   # takes listed in performed.py
 node --test tests/spaceballs/anim/*.test.mjs
 node tests/spaceballs/anim/soak.mjs all        # every actor through every chapter
 node tests/spaceballs/cast/review.mjs strip starr --act knock --out /tmp/k.jpg
 ```
+
+Generated takes in use are stored in `tests/spaceballs/anim/gen/takes.bin`. To make new ones, add sentences to `gen/takes.py`, run `sh tests/spaceballs/anim/gen/setup.sh` and `/tmp/kimodo/venv/bin/python tests/spaceballs/anim/gen/gen.py`, and look at them with `python3 tests/spaceballs/anim/motion.py /tmp/s.jpg a_fall`.

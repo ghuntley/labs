@@ -1,6 +1,7 @@
 // Each character's own way of standing, walking, sitting and talking.
 //   idle, walk, run, sitClip: captured clips.  stride: scales step length (cadence follows).
 //   stand(p, c), go(p, c), sit(p, c): laid over the capture.  acts: this character's own version of an action.  tics: idle business.  face: resting expression.
+//   takes: false keeps authored motion only.
 //   out: how far the arms hang from the body.  gest: strength of conversational gestures.
 import { S, C, TAU, wob, win, sm, sat, K, bump, mix } from './puppet.js';
 import { O, onHips, hipsBoth, behind, clasp, crossed, pockets, onChest, onBelly, lap, march } from './poses.js';
@@ -66,7 +67,7 @@ export const STYLES = {
   // Nodding off where he stands.
   valium: { idle: 'idle', walk: 'trudge', stride: 0.8, face: { blink: 0.55 }, tics: ['yawn'], gest: 0.3, sleepy: 1, sit(p, c) { doze(p, c, 0.8); },
     stand(p, c) { doze(p, c); }, go(p, c) { p.lean(0.12, ph(c) * 0.08); p.head(0.2); p.arms2(0.1, 0.05, 0.05, { w: 0.8 }); } },
-  dink: { idle: 'idle', walk: 'funny', stride: 1.1, tics: ['hop', 'look', 'tilt'], gest: 1.3,
+  dink: { takes: false, idle: 'idle', walk: 'funny', stride: 1.1, tics: ['hop', 'look', 'tilt'], gest: 1.3,
     stand(p, c) { p.move(0, Math.abs(S(c.t * 4)) * 0.03, 0); p.lean(0, S(c.t * 4) * 0.08); p.arms2(0.5, 0.2, 0.6, { w: 0.8 }); },
     go(p, c) { march(p, c, 1); bounce(p, c, 0.12); } },
   alien: { idle: 'idle', walk: 'funny', vaude: 1, face: { smile: 0.6 }, tics: ['twirl', 'present'], gest: 1.4,
@@ -95,7 +96,7 @@ export const STYLES = {
       p.arm('L', 0.55, 0.7 + t * 0.3 * S(c.t * 3), 0.9, { g: 'claw' }); p.arm('R', 0.55 + t * 0.3 + b * 0.4, 0.7 + t * 0.3, 0.9 - b * 0.4, { g: 'claw' }); p.set('squash', S(c.t * 1.3) * 0.04 + b * 0.04); },
     acts: { laugh: { up: 1, f(p, u, c) { const b = S(c.s * 16), k = K(u, [0, 0, 0.15, 1, 'o', 0.8, 1, 1, 0]); p.lean(-0.12 * k + b * 0.04, S(c.s * 5) * 0.06); p.head(-0.2 * k);
       p.arms2(0.7 + b * 0.1, 0.8, 0.7, { g: 'open' }); p.set('squash', b * 0.12 * k); p.feel({ smile: 1, jaw: 0.5 + b * 0.3, squint: 0.8 }, k); } } } },
-  beast: { idle: 'idle', walk: 'walk', out: 0.25, tics: ['sniff', 'scratch'], go(p, c) { p.lean(0.2, ph(c) * 0.12, ph(c) * 0.15); p.head(-0.15); swing(p, c, 0.45, 0.5, 0.4, 0.8, 'claw'); }, stand(p, c) { p.lean(0.15); p.head(-0.1); p.arms2(0.4, 0.2, 0.4, { w: 0.8, g: 'claw' }); } },
+  beast: { takes: false, idle: 'idle', walk: 'walk', out: 0.25, tics: ['sniff', 'scratch'], go(p, c) { p.lean(0.2, ph(c) * 0.12, ph(c) * 0.15); p.head(-0.15); swing(p, c, 0.45, 0.5, 0.4, 0.8, 'claw'); }, stand(p, c) { p.lean(0.15); p.head(-0.1); p.arms2(0.4, 0.2, 0.4, { w: 0.8, g: 'claw' }); } },
   bear: { idle: 'idle', walk: 'walk', out: 0.3, roar: 1, tics: ['sniff', 'scratch'], go(p, c) { p.lean(0.15, ph(c) * 0.14, ph(c) * 0.15); p.head(-0.1); swing(p, c, 0.5, 0.5, 0.4, 0.8, 'claw'); }, stand(p, c) { p.lean(0.1, S(c.t) * 0.04); p.head(-0.1); p.arms2(0.5, 0.3, 0.6, { w: 0.8, g: 'claw' }); } },
   patient: { supine: 1, tics: ['scratch', 'wipe'] },
   prim: { idle: 'standF', walk: 'proud', tics: ['hair', 'look'], stand(p, c) { p.lean(-0.05); if (c.v % 2) onHips(p, 'R'); else clasp(p, -0.38, 0.2); } },

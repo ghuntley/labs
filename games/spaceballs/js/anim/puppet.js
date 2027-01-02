@@ -1,6 +1,7 @@
 // A puppet to pose in plain terms: lean, look, put a hand here, plant a foot there.
 // Distances are metres on a 1.75 m adult and are rescaled to each body. For limbs, x points outward from the
 // midline, so the same numbers serve either side. Angles are radians: pitch forward or down, yaw to the left.
+import { plain } from './shape.js';
 import { B, ARM, LEG, qeul, qrot, qmul, qinv, qaxis, qalign, qslerp, turnBone, towardBone, vadd, vsub, vnorm, vmix, vlen, vscale, vdot } from './rig.js';
 
 export const sat = x => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -53,7 +54,7 @@ export class Puppet {
   constructor(skel, def, scale = 1) {
     this.k = skel; this.def = def; this.scale = scale;
     const R = skel.rest, m = def.meta || {};
-    this.hs = m.hs || 1;
+    this.hs = m.hs || 1; this.shape = def.shape || plain(def);
     this.eye = [0, def.eye[1], def.eye[2]];
     this.u = skel.leg / 0.9;                 // legs
     this.ua = skel.arm / 0.55;               // arms
@@ -75,7 +76,7 @@ export class Puppet {
   begin(P) {
     this.P = P; this.k.bind(P);
     for (const s of SIDES) { this.arms[s] = { w: 0 }; this.legs[s] = { w: 0, at: this.k.wp[LEG[s] + 2].slice(), q: this.k.wq[LEG[s] + 2].slice() }; }
-    this.face = {}; this.drive = {}; this.w = 1; this.lower = true; this.flip = false; this.plant = 0; this.lookK = 1; this.dirty = false; this.yaw = 0;
+    this.face = {}; this.drive = {}; this.w = 1; this.lower = true; this.flip = false; this.plant = 0; this.lookK = 1; this.dirty = false; this.yaw = 0; this.soft = false; this.after = null; this.touchK = 0; this.seated = false;
     return this;
   }
   side(s) { return this.flip ? other(s) : s; }
@@ -149,7 +150,8 @@ export class Puppet {
   // o.f direction the fingers point, o.n direction the palm faces; or o.up / o.fw for the axes of what is held.
   // o.e direction the elbow points. o.g grip name or [curl, index]. o.w weight.
   hand(s, x, y, z, o = {}) {
-    const w = (o.w ?? 1) * this.w; if (w <= 0.001) return this;
+    let w = (o.w ?? 1) * this.w;
+    if (o.touch && this.touchK) w = Math.min(1, w * this.touchK); if (w <= 0.001) return this;
     const sd = this.side(s), g = sd === 'L' ? 1 : -1, fr = o.at || 'chest', A = this.arms[sd];
     const t = o.pos || this.at(fr, x, y, z, g), fq = o.fq || this.frameQ(o.dir || fr);
     const D = v => qrot(fq, [v[0] * g, v[1], v[2]]);
@@ -239,6 +241,12 @@ export class Puppet {
     return this;
   }
   legs2(fwd, out, bend, toe, w) { this.leg('L', fwd, out, bend, toe, w); return this.leg('R', fwd, out, bend, toe, w); }
+  // Take the legs as they now stand for where the feet belong.
+  mark() { for (const s of SIDES) { const L = this.legs[s], a = LEG[s] + 2; L.at = this.k.wp[a].slice(); L.q = this.k.wq[a].slice(); } return this; }
+  // Where the grip of a hand is now.
+  gripAt(s) { const sd = this.side(s), a = ARM[sd] + 3, g = sd === 'L' ? 1 : -1; return vadd(this.k.wp[a], qrot(this.k.wq[a], [g * this.palm * 0.82, -this.palm * 0.36, this.palm * 0.05])); }
+  // Move a hand by an offset from where the motion has it, keeping the arm's own form.
+  nudge(s, d, w = 1) { const A = this.arms[this.side(s)]; w *= this.w; A.n = A.n ? vadd(A.n, d, w) : vscale(d, w); return this; }
   free() { if (this.lower) { this.legs.L.free = this.legs.R.free = true; } return this; }
 
   // ---------------------------------------------------------------- expression
@@ -252,7 +260,11 @@ export class Puppet {
     for (const s of SIDES) {
       const L = this.legs[s], a = LEG[s];
       let t = L.t, q = L.tq, w = L.w, kn = L.kn;
-      if (w <= 0.001) { if (!this.plant || L.free) continue; t = L.at; q = L.q; w = 1; kn = null; }
+      if (w <= 0.001) {
+        if (!this.plant || L.free) continue;
+        if (this.soft) { k.shift(a, L.at, qrot(k.wq[0], [0, 0.1, 1])); continue; }
+        t = L.at; q = L.q; w = 1; kn = null;
+      }
       else if (w < 1 && this.plant && !L.free) { t = vmix(L.at, t, w); q = qslerp(L.q, q, w); w = 1; }
       if (!kn) { const mid = vmix(k.wp[a], k.wp[a + 2], 0.5); kn = vnorm(vadd(vsub(k.wp[a + 1], mid), qrot(k.wq[0], [0, 0, 1]), 0.15 * this.u)); }
       k.reach(a, t, kn, [0, 0, 1], w);
@@ -274,11 +286,14 @@ export class Puppet {
         if (A.q) k.orient(a + 3, A.q, A.w, 0.6);
         else towardBone(P, a + 3, qaxis(0, 0, 1, -g * 0.1), A.w);
       }
+      if (A.n && A.w < 0.999) k.shift(a + 1, vadd(k.wp[a + 3], A.n, 1 - A.w), qrot(k.wq[3], [g * 0.5, -1, -0.3]));
       if (A.g) {
         const w = A.gw ?? Math.max(A.w, 0.001), c = A.g[0];
         towardBone(P, a + 4, qaxis(0, 0, 1, -g * c * 1.35), w); towardBone(P, a + 5, qaxis(0, 0, 1, -g * c * 1.5), w);
       }
     }
     k.fk();
+    if (this.after) for (const f of this.after) f(this);
   }
+  then(f) { (this.after ||= []).push(f); return this; }
 }

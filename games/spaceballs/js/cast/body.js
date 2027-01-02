@@ -7,6 +7,7 @@ import { interleave } from '../core/pack.js';
 import * as gfx from '../gfx/materials.js';
 import { SKIN_PARS, SKIN_DIRECT, SKIN_SETUP, SKIN_FINISH } from './skin.js';
 import { K as TUNE } from './tune.js';
+import { measure } from '../anim/shape.js';
 
 const { U, settings, noiseTexture } = gfx;
 export const look = { ...gfx.look, weave: { value: null }, detail: true };
@@ -104,6 +105,7 @@ export function loadBody(name) {
       }
       const def = { name, g, lo, map, nmap, face, sways, vc: !!vc, dyed: !!m.dyed, extra: m.extra || [], J: Float32Array.from(m.J), leg: m.J[1], female: !!m.f, eye: m.eye, s: m.s || 1,
         h: m.h || m.eye[1] + 0.12, sock: m.sock || {}, coat: m.coat || null, meta: m, bare: false, hair: idx.length > m.op, users: 0, coatG: null };
+      def.shape = measure(def, pos, g.attributes.skinIndex.array, g.attributes.skinWeight.array, mt, idx.subarray(0, m.op));
       if (def.coat && vc) def.coatG = coatGeometry(g, idx.subarray(0, m.op), vc);
       held.set(name, { def, gen });
       return def;

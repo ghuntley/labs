@@ -16,6 +16,20 @@ export function useLibrary(pk) {
   LIB.clips = m.clips;
   for (const k in m.clips) m.clips[k].name = k;
 }
+// Further takes, stored as steps from frame to frame (tests/spaceballs/anim/more.py).
+export function addLibrary(pk) {
+  const m = pk.meta, base = LIB.q.length / (NB * 4);
+  const un = (r, ch, k) => {
+    const a = pk.u8(r), n = a.length / 2, per = n / ch, out = new Float32Array(n);
+    for (let c = 0; c < ch; c++) { let v = 0; for (let i = 0; i < per; i++) { const j = c * per + i, z = a[j] | (a[n + j] << 8); v += (z >>> 1) ^ -(z & 1); out[i * ch + c] = v * k; } }
+    return out;
+  };
+  const q = un(m.q, NB * 4, 1 / m.qk), h = un(m.h, 3, 1 / (m.hk || 4096));
+  for (let i = 0; i < q.length; i += 4) { const l = 1 / (Math.hypot(q[i], q[i + 1], q[i + 2], q[i + 3]) || 1); q[i] *= l; q[i + 1] *= l; q[i + 2] *= l; q[i + 3] *= l; }
+  const Q = new Float32Array(LIB.q.length + q.length), H = new Float32Array(LIB.h.length + h.length);
+  Q.set(LIB.q); Q.set(q, LIB.q.length); H.set(LIB.h); H.set(h, LIB.h.length); LIB.q = Q; LIB.h = H;
+  for (const k in m.clips) { const c = m.clips[k]; c.name = k; c.o += base; LIB.clips[k] = c; }
+}
 
 const mask = f => Float32Array.from(NAMES, f);
 export const UPPER = mask(b => (/^(th|sh|ft|toe|hips)/.test(b) ? 0 : b === 'spine' ? 0.6 : 1));
@@ -33,7 +47,10 @@ export function sample(c, t, out) {
   const u = c.l ? ((t / c.d) % 1 + 1) % 1 : Math.min(1, Math.max(0, t / c.d));
   const x = u * (c.n - 1), i = Math.max(0, Math.min(c.n - 2, x | 0)), f = x - i;
   const Q = LIB.q, H = LIB.h, a = (c.o + i) * NB * 4, b = a + NB * 4, o = out.q;
-  for (let k = 0; k < NB * 4; k++) o[k] = Q[a + k] + (Q[b + k] - Q[a + k]) * f;
+  for (let k = 0; k < NB * 4; k += 4) {
+    const x = Q[a + k] + (Q[b + k] - Q[a + k]) * f, y = Q[a + k + 1] + (Q[b + k + 1] - Q[a + k + 1]) * f, z = Q[a + k + 2] + (Q[b + k + 2] - Q[a + k + 2]) * f, w = Q[a + k + 3] + (Q[b + k + 3] - Q[a + k + 3]) * f;
+    const l = 1 / (Math.sqrt(x * x + y * y + z * z + w * w) || 1); o[k] = x * l; o[k + 1] = y * l; o[k + 2] = z * l; o[k + 3] = w * l;
+  }
   const ha = (c.o + i) * 3;
   for (let k = 0; k < 3; k++) out.h[k] = H[ha + k] + (H[ha + 3 + k] - H[ha + k]) * f;
   return out;
@@ -174,6 +191,27 @@ export class Skel {
     const w1 = qalign(this.dir[a + 1], ax0, u1, ax), w2 = qalign(this.dir[a + 2], ax0, u2, ax);
     towardBone(this.P, a, qmul(qinv(this.wq[PAR[a]]), w1), w); this.one(a);
     towardBone(this.P, a + 1, qmul(qinv(this.wq[a]), w2), w); this.sub(a + 1);
+  }
+  // Nudge the end of the chain a, a+1, a+2 to `target`, keeping the twist and the bend the limb already has.
+  // `hint` says which way the middle joint goes when the limb is straight. The end keeps its attitude.
+  shift(a, target, hint, w = 1) {
+    const S = this.wp[a], E = this.wp[a + 1], T = this.wp[a + 2], l1 = this.len[a + 1], l2 = this.len[a + 2];
+    const goal = w < 1 ? vmix(T, target, w) : target;
+    if (vlen(vsub(goal, T)) < 1e-4) return;
+    const keep = this.wq[a + 2].slice(), w1 = this.wq[a].slice(), w2 = this.wq[a + 1].slice();
+    let D = vsub(goal, S); const d0 = vlen(D); if (d0 < 1e-5) return; D = vscale(D, 1 / d0);
+    const max = l1 + l2, cur = vlen(vsub(T, S)), lim = Math.max(max * 0.995, Math.min(cur, max * 0.9995));
+    const d = Math.min(lim, Math.max(d0, Math.abs(l1 - l2) + max * 0.1));
+    const D0 = vnorm(vsub(T, S)), off = vsub(E, S), bend = vadd(off, D0, -vdot(off, D0)), bl = vlen(bend);
+    let N = vadd(vscale(bend, 1 / Math.max(bl, 1e-6)), hint, Math.max(0, 1 - bl / (max * 0.08)) + 0.02);
+    N = vadd(N, D, -vdot(N, D)); if (vlen(N) < 1e-4) N = vcross(D, [1, 0, 0]); N = vnorm(N);
+    const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+    const E2 = vadd(vadd(S, D, x), N, h), T2 = vadd(S, D, d);
+    const r1 = qfromto(vnorm(off), vnorm(vsub(E2, S)));
+    const r2 = qfromto(qrot(r1, vnorm(vsub(T, E))), vnorm(vsub(T2, E2)));
+    setBone(this.P, a, qmul(qinv(this.wq[PAR[a]]), qmul(r1, w1))); this.one(a);
+    setBone(this.P, a + 1, qmul(qinv(this.wq[a]), qmul(r2, qmul(r1, w2)))); this.one(a + 1);
+    setBone(this.P, a + 2, qmul(qinv(this.wq[a + 1]), keep)); this.sub(a + 2);
   }
   // Place the end of a limb, sharing part of the twist with the bone above.
   orient(i, w, k = 1, share = 0.5) {

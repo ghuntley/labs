@@ -2,6 +2,11 @@
 export const A = {
   // blending
   fadeS: 0.25, fadeFastS: 0.08, fadeSlowS: 0.45, actInS: 0.12, actOutS: 0.22, gestureFadeS: 0.35,
+  inertiaK: 5.5, inertiaCarry: 0.6, inertiaMaxRadS: 8, inertiaMaxMps: 2,   // spring rate per fade, share of momentum kept
+  // performed motion (takes.js)
+  gestOverK: 1, phraseK: 0.3,
+  // seated takes: share of steady lean kept, most lean (sine), how far the pelvis is levelled, how far feet reach down, room beside the shoulders
+  seatLeanK: 0.35, seatLean: 0.2, seatLevelK: 0.6, seatDropM: 0.07, seatReachM: 0.14,
   // locomotion
   speedPerS: 12, moveInPerS: 12, moveFromMps: 0.1, moveFullMps: 0.6, maxCadence: 2.2,
   leanPerMps2: 0.03, leanMaxRad: 0.14, bankPerRadS: 0.035, bankMaxRad: 0.15,
@@ -27,4 +32,4 @@ export const A = {
   crowdFarM: 14, crowdSkip: 2,
 };
 // Switches for each layer.
-export const ON = { ground: true, look: true, tics: true, gestures: true, springs: true, squash: true, notice: true, strafe: true, delivery: true, level: true };
+export const ON = { ground: true, look: true, tics: true, gestures: true, springs: true, squash: true, notice: true, strafe: true, delivery: true, level: true, inertia: true, takes: true };

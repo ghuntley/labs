@@ -14,6 +14,8 @@ import { Face } from './face.js';
 import { Performer, Delivery } from './perform.js';
 import { variant } from './context.js';
 import { A, ON } from './tune.js';
+import { Inertia, Phrasing, about, graft } from './blend.js';
+import { performs, sayClip, hearClip, gestK, seatClip, seatMood, seatOf, restHands, loopTake, loopTime, overLoop, seatTalk, actTake, playAct, overAct, TIC_TAKES, SEAT_TICS, HEAD_TICS, playTic, clearHead } from './takes.js';
 
 const T1 = newPose(), T2 = newPose();
 const LOW = new Set(['lie', 'sleep', 'faint']);
@@ -45,10 +47,13 @@ export class Animator {
     this.sitClip = this.clip(this.style.sitClip || pick(['seated', 'seated', 'sitWait']));
     this.c = { p: this.p, seed: this.seed, style: this.style, female: !!def.female, gap: d => this.gap(d), half: d => this.half(d) };
     this.out = { face: {}, drive: {} };
+    this.live = ON.takes && performs(this.style, def);
+    if (this.live && !this.style.idle) this.idle = this.clip(pick(def.female ? ['idleF', 'idleB', 'stand', 'idleD', 'idleE'] : ['idle', 'idleB', 'idleC', 'idle2', 'idleD', 'idleE', 'idleF2'])) || this.idle;
+    this.inertia = new Inertia(); this.phrase = new Phrasing(); this.lines = Math.floor(this.rnd() * 6); this.k2 = new Skel(def.J); this.seatW = 0;
     this.springs = {}; this.drift = [0, 0, 0];
   }
   clip(n) { if (!n) return null; const C_ = LIB.clips; return (this.def.female && C_[n + 'F']) || C_[n] || C_[n + 'F'] || null; }
-  crossfade(t = A.fadeS) { if (!this.init) return; copy(this.from, this.cur); this.fade = 0; this.fadeT = Math.max(0.01, t); }
+  crossfade(t = A.fadeS) { if (!this.init) return; copy(this.from, this.cur); this.fade = 0; this.fadeT = Math.max(0.01, t); if (ON.inertia) this.inertia.start(this.cur, t); }
 
   // The nearest other actor in front, for motions done in pairs.
   partner(a, g, want) {
@@ -151,7 +156,7 @@ export class Animator {
     this.moodW = snap ? (mood ? mk : 0) : damp(this.moodW, mood ? mk * Math.min(1.2, mood.k) : 0, 4, dt);
     this.talkW = snap ? +!!talk : damp(this.talkW, talk ? 1 : 0, A.talkPerS, dt);
     this.hearW = snap ? +!!hear : damp(this.hearW, hear ? 1 : 0, A.hearPerS, dt);
-    if (talk && talk !== this.line) { this.line = talk; this.gv = Math.floor(this.rnd() * 2); this.gT = A.gestureEveryS * (0.7 + this.rnd() * 0.6); this.gOff = this.rnd() * 6; }
+    if (talk && talk !== this.line) { this.line = talk; this.gv = Math.floor(this.rnd() * 2); this.gT = A.gestureEveryS * (0.7 + this.rnd() * 0.6); this.gOff = this.rnd() * 6; this.lines++; this.fresh = true; }
     if ((this.gT -= dt) < 0) { this.gT = A.gestureEveryS * (0.7 + this.rnd() * 0.6); if (talk || hear) { this.gv ^= 1; this.crossfade(A.gestureFadeS); } }
     if ((this.vT -= dt) < 0) { this.vT = 8 + this.rnd() * 10; if (name === 'idle' && !talk && this.mv < 0.1) { this.v++; this.crossfade(0.6); } }
 
@@ -175,7 +180,7 @@ export class Animator {
     const held = a.held?.R || null, heldL = a.held?.L || null;
     if (held !== this.held || heldL !== this.heldL) { if (this.init) this.crossfade(0.2); this.held = held; this.heldL = heldL; }
     const fixedLow = L.seat || L.low || L.air;
-    Object.assign(c, { t: this.t, lt: this.lt, ph: this.ph, mv: this.mv, sp: this.sp, held, heldL, talk: !!talk, hear: !!hear, beat: this.face.beat, v: this.v, mood: mood?.emo, a,
+    Object.assign(c, { t: this.t, lt: this.lt, ph: this.ph, mv: this.mv, sp: this.sp, held, heldL, talk: !!talk, talkW: this.talkW, hear: !!hear, beat: this.face.beat, v: this.v, mood: mood?.emo, a,
       seat: !!L.seat, climb: this.climb, stand: false, load: null, glow: +st.glow || 0, gallop: name === 'ride' ? Math.max(+a.attach?.on?.st?.gallop || 0, Math.min(1, Math.hypot(this.vel[0], this.vel[2]) / 4), this.mv) : 0, aimPitch: clamp(ctx.lookPitch || 0, -0.5, 0.5) * 0.8, style });
     p.held = held;
     // a performer plays to the house
@@ -201,27 +206,59 @@ export class Animator {
     // ---- base layer
     const walks = !fixedLow && (L.up || L.walk || L.gait);
     const canTalk = (L.talk || 0) * (talk?.L?.still || this.line?.L?.still ? 0.3 : 1);
+    const M = this.mood, live = this.live;
+    let take = null;
+    if (live) {
+      if (name === 'sit') {
+        const want = (this.moodW > 0.3 && !talk && seatMood(M) && this.clip(seatMood(M))) || seatClip(this, g);
+        if (want !== this.seat) { if (this.seat && this.lt > 0.1) this.crossfade(0.8); this.seat = want; }
+      }
+      take = loopTake(this, name, c);
+      if (take && take.E.seat) { c.seated = seatOf(this, take.clip); }
+    }
     let base = typeof L.clip === 'function' ? L.clip(c) : L.clip;
-    base = name === 'sit' ? this.sitClip : base ? this.clip(base) : null;
-    sample(base || this.idle, this.t, P);
-    const M = this.mood;
+    base = take ? take.clip : name === 'sit' ? this.sitClip : base ? this.clip(base) : null;
+    sample(base || this.idle, take ? loopTime(take.E, base, this.t) : this.t, P);
     if (L.idle && !style.blob) {
-      if (this.hearW > 0.01) blend(P, sample(this.clip(M?.hear) || this.clip('listen'), this.t, T1), this.hearW * 0.8);
+      if (this.hearW > 0.01) blend(P, sample(live ? hearClip(this, M) : this.clip(M?.hear) || this.clip('listen'), this.t, T1), this.hearW * 0.8);
     }
+    let sat_ = 0;
     if (this.talkW > 0.01 && canTalk > 0 && !style.blob) {
-      let gname = M?.say || 'say'; if (gname === 'say' && this.seed > 0.5) gname = 'say2';
-      if (this.def.female && (M?.emo === 'panic' || M?.emo === 'whine')) gname = 'sayStressF';
-      if (!this.def.female && this.gv && (gname === 'sayAngry' || gname === 'sayExcited')) gname += '2';
-      const gc = this.clip(gname) || this.clip('say');
-      if (gc !== this.gc) { if (this.gc && this.talkW > 0.3) this.crossfade(0.4); this.gc = gc; }
-      sample(gc, this.t + (this.gOff || 0), T1);
-      blend(P, T1, this.talkW * 0.9 * canTalk, L.idle ? null : UPPER);
+      if (live) {
+        const gc = sayClip(this, M, this.lines), lips = ON.delivery && talk ? ctx.lips : null;
+        if (gc !== this.gc || this.fresh) {
+          if (this.gc && this.talkW > 0.3) this.crossfade(0.4);
+          this.gc = gc; this.fresh = false; this.phrase.begin(gc, this.t + (this.gOff || 0), lips?.beats, lips?.t || 0);
+        }
+        const gt = this.phrase.step(dt, lips?.beats, lips?.t || 0), gw = this.talkW * canTalk;
+        if (take && name === 'sit') { seatTalk(this, P, gc, gt, gw * 0.9, M, this.lines); sat_ = gw; }
+        else if (take?.E.seat) graft(P, sample(gc, gt, T1), gw * 0.6, { keep: 0.9, mean: about(gc).mean, arms: 0 });
+        else if (L.idle) blend(P, sample(gc, gt, T1), gw * 0.95);
+        else graft(P, sample(gc, gt, T1), gw * 0.8, { keep: 0.8, mean: about(gc).mean });
+      } else {
+        let gname = M?.say || 'say'; if (gname === 'say' && this.seed > 0.5) gname = 'say2';
+        if (this.def.female && (M?.emo === 'panic' || M?.emo === 'whine')) gname = 'sayStressF';
+        if (!this.def.female && this.gv && (gname === 'sayAngry' || gname === 'sayExcited')) gname += '2';
+        const gc = this.clip(gname) || this.clip('say');
+        if (gc !== this.gc) { if (this.gc && this.talkW > 0.3) this.crossfade(0.4); this.gc = gc; }
+        sample(gc, this.t + (this.gOff || 0), T1);
+        blend(P, T1, this.talkW * 0.9 * canTalk, L.idle ? null : UPPER);
+      }
     }
-    if (walks && this.mv > 0.01) this.loco(P, dt, L);
+    // idle business taken from capture
+    if (live && ON.tics) {
+      const can = (L.idle || name === 'sit') && !act && !talk && !hear && this.mv < 0.1 && !held && !heldL && !ctx.far && !(+st.sleep > 0.5);
+      if (can) this.idleTake(dt, name === 'sit'); else if (this.tic?.clip) { this.tic = null; this.crossfade(0.4); }
+      if (this.tic?.clip) { const T = this.tic; playTic(P, T.clip, T.t, smooth(T.t / 0.4) * smooth((T.d - T.t) / 0.5) * (T.seat ? 0.9 : 0.85), T.seat); }
+    }
+    if (walks && this.mv > 0.01) {
+      if (take?.E.walk) { copy(this.keepP ||= newPose(), P); this.loco(P, dt, L); graft(P, this.keepP, this.mv * 0.85, { keep: 0.6 }); }
+      else this.loco(P, dt, L);
+    }
     else if (this.mv > 0.01) this.ph = (this.ph + dt * this.sp / (this.legM * 1.2)) % 1;
 
     // a full-body action with captured motion beneath
-    let u = 0, w = 0, upper = false;
+    let u = 0, w = 0, upper = false, played = null, flip = false;
     if (act) {
       u = act.loop ? (act.t / act.d) % 1 : clamp(act.t / act.d, 0, 1);
       const tin = D.in ?? A.actInS, tout = D.out ?? A.actOutS, end = act.hold || act.loop || D.stay || act.down;
@@ -231,12 +268,19 @@ export class Animator {
       if (style.blob) upper = true;
       Object.assign(c, { h: clamp(act.hit / act.d, 0.02, 0.95), hs: act.hit, s: act.loop ? act.t : u * act.d, n: act.n, was: this.actWas, wasLow: LOW.has(this.actWas), side: this.side,
         airborne: !!a.driven || (a.vy || 0) !== 0, visorUp: (+st.visor || 0) >= this.visor0 && !(this.visor0 > 0.5) });
-      const cn = typeof D.clip === 'function' ? D.clip(c) : D.clip, cl = cn && this.clip(cn);
-      if (cl && !upper) { const [s0, s1] = D.span || [0, 1]; blend(P, sample(cl, lerp(s0, s1, u) * cl.d, T1), Math.max(w, D.stay ? 1 : 0)); c.clipped = true; } else c.clipped = false;
+      // one-handed business goes to the hand that holds the prop, or to the free one
+      const pointWith = act.name === 'point' && (held === 'remote' || held === 'cane') || act.name === 'press' && (held === 'glove' || held === 'keycard' || held === 'remote');
+      flip = ONEHAND.has(act.name) && !pointWith && (KEEP.has(act.name) ? !held && !!heldL : !!held && !heldL);
+      if (live && D === ACTS[act.name]) played = actTake(this, act.name, c, act.n);
+      const cn = played ? null : typeof D.clip === 'function' ? D.clip(c) : D.clip, cl = cn && this.clip(cn);
+      if (played) {
+        playAct(P, played, u, w, upper, flip || (played.E.alt && act.n % 2 === 0), c, D.stay);
+        c.clipped = !upper && played.E.mode !== 'add';
+      } else if (cl && !upper) { const [s0, s1] = D.span || [0, 1]; blend(P, sample(cl, lerp(s0, s1, u) * cl.d, T1), Math.max(w, D.stay ? 1 : 0)); c.clipped = true; } else c.clipped = false;
     }
 
     // ---- authored layers
-    p.begin(P);
+    p.begin(P); p.soft = live; p.seated = live && !!L.seat;
     const full = act && !upper && w > 0.01;
     if (walks && Math.abs(this.strafe) > 0.02 && this.mv > 0.05) { const y = this.strafe * this.mv; p.tilt(0, y, 0); p.lean(0, 0, -y * 0.8); }
     if (style.out && !fixedLow) { turnBone(P, 7, qaxis(0, 0, 1, style.out)); turnBone(P, 13, qaxis(0, 0, 1, -style.out)); this.k.sub(6); this.k.sub(12); }
@@ -254,6 +298,9 @@ export class Animator {
         if (this.mv < 0.99 && style.stand) { p.w = bw * (1 - this.mv) * (held ? Math.min(calm, 0.5) : calm); if (p.w > 0.01) { style.stand(p, c); if (held) p.arms.L.w = p.arms.R.w = 0; } }
         if (this.mv > 0.01 && style.go) { p.w = bw * this.mv; style.go(p, c); }
         p.w = bw;
+      } else if (take) {
+        if (!(played && full && c.clipped)) overLoop(p, c, L, take.E, bw);
+        if (name === 'sit') restHands(p, bw * (1 - w), sat_);
       } else if (L.f) L.f(p, c);
       if (L.seat && !talk && +st.sleep > 0.5) { p.lean(0.12); p.head(0.4, 0, 0.1); p.feel({ blink: 1 }); p.nolook(); }
       // posture of the mood
@@ -270,17 +317,21 @@ export class Animator {
         p.w = bw;
       }
       // idle business
-      if (ON.tics && L.idle && !act && !talk && !hear && this.mv < 0.1 && !held && !ctx.far) this.business(dt, p, c);
+      if (this.tic?.clip) { if (HEAD_TICS.has(this.tic.n)) clearHead(p); }
+      else if (ON.tics && L.idle && !act && !talk && !hear && this.mv < 0.1 && !held && !ctx.far) this.business(dt, p, c);
       else this.tic = null;
       // gestures
       const fam = M?.b.g || 'calm', G = GESTURES[fam];
       if (ON.gestures && G && canTalk > 0) {
         const gw = this.talkW * A.gestureK * canTalk * (style.gest ?? 1) * (0.6 + 0.4 * Math.min(1.3, M?.k || 1)) * (1 - this.mv * 0.6);
         const lw = (LISTEN[fam] || 0) * this.hearW * canTalk * (1 - this.mv);
-        const k = Math.min(1, Math.max(gw, lw)) * bw;
+        const over = live ? gestK(fam) * (lw > gw ? 1.3 : 1) : 1, k = Math.min(1, Math.max(gw, lw)) * bw * over;
         if (k > 0.02) {
           const saveL = heldL ? { ...p.arms.L } : null, saveR = held ? { ...p.arms.R } : null;
+          // a hand that rests on the body does not stop halfway there
+          if (live) p.touchK = 1.25 / over;
           G(p, this.t, ctx.lips && ON.delivery ? Math.max(this.delivery.o.beat, this.face.beat * 0.5) : this.face.beat, k, this.gv);
+          p.touchK = 0;
           if (saveL) p.arms.L = saveL; if (saveR) p.arms.R = saveR;
         }
       }
@@ -320,10 +371,13 @@ export class Animator {
       p.w = w; p.lower = !upper;
       // one-handed business goes to the hand that holds the prop, or to the free one
       const uses = KEEP.has(act.name);
-      const pointWith = act.name === 'point' && (held === 'remote' || held === 'cane') || act.name === 'press' && (held === 'glove' || held === 'keycard' || held === 'remote');
-      p.flip = ONEHAND.has(act.name) && !pointWith && (uses ? !held && !!heldL : !!held && !heldL);
+      p.flip = flip;
       const saveR = upper && held && !uses && !p.flip && p.arms.R.w > 0 ? { ...p.arms.R } : null;
-      D.f(p, u, c);
+      if (played) {
+        // arms the loop was holding give way to the take
+        if (upper && played.E.mode !== 'add') for (const s of ['L', 'R']) if (!(s === 'R' ? held && !flip : heldL && flip)) p.arms[s].w *= 1 - w;
+        overAct(p, u, c, D, played.E, w);
+      } else D.f(p, u, c);
       if (saveR && !['shrug', 'cheerOnce', 'startle', 'recoil', 'visor', 'laugh', 'yawn'].includes(act.name)) p.arms.R = saveR;
       p.w = 1; p.lower = true; p.flip = false;
       if (p.drive.propR && !held && !heldL) p.held = p.drive.propR;
@@ -368,10 +422,16 @@ export class Animator {
     p.solve();
     if (this.backK > 0.01) { turnBone(P, 4, qaxis(0, 1, 0, Math.PI * 0.35 * this.backK)); turnBone(P, 5, qaxis(0, 1, 0, Math.PI * 0.65 * this.backK + this.lookY * 0.5)); }
 
-    // ---- crossfade
-    if (snap) this.fade = 1; else this.fade = Math.min(1, this.fade + dt / this.fadeT);
-    copy(this.cur, P);
-    if (this.fade < 1) blend(this.cur, this.from, 1 - smooth(this.fade));
+    // ---- transition
+    if (ON.inertia) {
+      if (snap) this.inertia.clear(); else if (this.fade >= 1) this.inertia.stop();
+      this.inertia.apply(this.cur, P, dt);
+      this.fade = this.inertia.on ? 0.5 : 1;
+    } else {
+      if (snap) this.fade = 1; else this.fade = Math.min(1, this.fade + dt / this.fadeT);
+      copy(this.cur, P);
+      if (this.fade < 1) blend(this.cur, this.from, 1 - smooth(this.fade));
+    }
     for (const s of ['L', 'R']) { const G_ = p.arms[s].g; this.idx[s] = damp(this.idx[s], G_ ? G_[1] - G_[0] : 0, snap ? 1e3 : 20, dt); }
     this.init = true;
 
@@ -388,6 +448,17 @@ export class Animator {
     }
     this.out.drive = dr;
     return this.cur;
+  }
+
+  idleTake(dt, seat) {
+    if (this.tic) { if (this.tic.clip && (this.tic.t += dt) >= this.tic.d) this.tic = null; return; }
+    if (seat) { if ((this.ticT -= dt * 0.7) > 0) return; this.ticT = A.ticEveryS * (0.6 + this.rnd()); }
+    else { if (this.ticT - dt > 0 || !this.style.tics?.length) return; }
+    const n = seat ? SEAT_TICS[Math.floor(this.rnd() * SEAT_TICS.length)] : this.style.tics[Math.floor(this.rnd() * this.style.tics.length)];
+    const clip = (this.def.meta?.faceK || 1) > 1.1 && HEAD_TICS.has(n) ? null : this.clip(seat ? n : TIC_TAKES[n]);
+    if (seat && !clip) return;
+    if (!seat) this.ticT = A.ticEveryS * (0.6 + this.rnd());
+    this.tic = clip ? { n, clip, t: 0, d: clip.d, seat } : { n, t: 0, d: TICS[n] ? A.ticS : 1.6 };
   }
 
   business(dt, p, c) {

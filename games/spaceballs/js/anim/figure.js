@@ -4,15 +4,15 @@ import { pack } from '../app/assets.js';
 import { clamp, lerp, damp, smooth } from '../core/util.js';
 import { T as TUNE } from '../core/tuning.js';
 import { SHAPES, visemes } from './feel.js';
-import { LIB, NB, UPPER, useLibrary, newPose, sample, blend } from './rig.js';
+import { LIB, NB, UPPER, useLibrary, addLibrary, newPose, sample, blend } from './rig.js';
 
 export { LIB, UPPER, newPose, sample, blend };
 let TMP, TMP2, TMP3;
 export async function loadClips() {
   if (LIB.clips) return;
-  const pk = await pack('anim/anim.bin');
+  const [pk, more] = await Promise.all([pack('anim/anim.bin'), pack('anim/more.bin').catch(() => null)]);
   if (LIB.clips) return;
-  useLibrary(pk);
+  useLibrary(pk); if (more) addLibrary(more);
   TMP = newPose(); TMP2 = newPose(); TMP3 = newPose();
 }
 // Post-multiply a rotation about a local axis.
