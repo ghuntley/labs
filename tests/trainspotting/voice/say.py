@@ -61,7 +61,8 @@ SAY = {k: v for k, v in SAY.items() if k != v.lower()}
 # Words whose sound depends on the phrase.
 PHRASE = [(r"\b((?:[Nn]obody|[Ss]omebody|[Aa]nybody|[Ee]verybody)'s|(?:I|[Yy]ou|[Ww]e|[Tt]hey)'ve|have|has|had|never|already) read\b", r'\1 red'),
           (r"\bI read your\b", 'I red your'), (r"\bLead wrapped\b", 'Leed wrapped'), (r"\b(dog|his|its) lead\b(?! (role|singer))", r'\1 leed'),
-          (r"\bThere's a do on\b", "There's a doo on")]
+          (r"\bThere's a do on\b", "There's a doo on"),
+          (r"\b(own|the|my|our|his|her) close\b(?=[,.!?]|$)", r'\1 clohss')]  # a tenement stair
 _SAY = re.compile(r"(?<![\w'])(" + '|'.join(re.escape(k) for k in sorted(SAY, key=len, reverse=True)) + r")(?![\w])", re.I)
 
 # Initialisms read letter by letter.
@@ -75,7 +76,7 @@ FIXED = {'007': 'double oh seven', 'A&E': 'A and E', 'B&B': 'B and B', 'M&S': 'M
          'SW1': 'S W one', 'W1': 'W one', 'N1': 'N one', 'E1': 'E one', 'SE1': 'S E one', 'NW1': 'N W one', 'EH6': 'E H six', '2CV': 'two C V',
          'Dr No': 'Doctor No', 'Dr. No': 'Doctor No', 'X-ray': 'ex-ray', 'x-ray': 'ex-ray', 'T-shirt': 'tee-shirt', 't-shirt': 'tee-shirt', 'T-cell': 'tee cell',
          'T-cells': 'tee cells', 'T cells': 'tee cells', 'U-turn': 'you-turn', 'e.g.': 'for example', 'i.e.': 'that is', 'etc.': 'et cetera.', 'etc': 'et cetera',
-         'vs': 'versus', 'vs.': 'versus', 'No.': 'number', 'approx.': 'approximately', 'p.m.': 'P M', 'a.m.': 'A M'}
+         'vs': 'versus', 'vs.': 'versus', 'approx.': 'approximately', 'p.m.': 'P M', 'a.m.': 'A M'}
 _FIXED = re.compile(r"(?<![\w.])(" + '|'.join(re.escape(k) for k in sorted(FIXED, key=len, reverse=True)) + r")(?![\w])")
 _SPELL = re.compile(r"\b(" + '|'.join(s for s in SPELL if '&' not in s) + r")(s|'s)?\b")
 MONTHS = 'January|February|March|April|May|June|July|August|September|October|November|December'
@@ -106,8 +107,9 @@ def plain(t):
     t = re.sub(r'[♪♫#~^<>\[\]{}|]', ' ', t)
     t = re.sub(r'\s*\(([^)]*)\)\s*', r', \1, ', t)
     t = _FIXED.sub(lambda m: FIXED[m[1]], t)
+    t = re.sub(r'\bNo\.\s?(?=\d)', 'number ', t)
     t = re.sub(r"\bMrs\.?(?=\s)", 'Missus', t); t = re.sub(r"\bMr\.?(?=\s)", 'Mister', t); t = re.sub(r"\bMs\.?(?=\s+[A-Z])", 'Miz', t)
-    t = re.sub(r"\bDr\.?(?=\s+[A-Z])", 'Doctor', t); t = re.sub(r"\bSt\.?(?=\s+[A-Z])", 'Saint', t); t = re.sub(r"(?<=[a-z] )St\b\.?", 'Street', t)
+    t = re.sub(r"\bDr\.?(?=\s+[A-Z])", 'Doctor', t); t = re.sub(r"(?<=[a-z] )St\b(?=[,.!?]|$)", 'Street', t); t = re.sub(r"\bSt\.?(?=\s+[A-Z])", 'Saint', t)
     t = re.sub(r"\bProf\.", 'Professor', t); t = re.sub(r"\bSgt\.?", 'Sergeant', t); t = re.sub(r"\bJr\b\.?", 'Junior', t)
     t = re.sub(r'£\s?(\d[\d,]*)(?:\.(\d+))?(?:\s?(k|grand|m|million|bn|billion|thousand)\b)?', money, t)
     t = re.sub(r'\$(\d[\d,]*)(?:\.(\d\d))?', lambda m: f"{num(m[1].replace(',', ''))} dollars" + (f' {num(m[2])}' if m[2] else ''), t)

@@ -259,6 +259,13 @@ def cry(t):
 def held(t): return re.sub(r'!+', '.', t).replace('?.', '?')
 
 
+def rushed(t):
+    """Runs sentences together so that they tumble out."""
+    t = re.sub(r"(?<!\.)\. (?!(?:I\b|I'|Saint|Franco))([A-Z])", lambda m: ', ' + m[1].lower(), t)
+    t = re.sub(r"(?<!\.)\. ", ', ', t)
+    return t[:-1] + '!' if t.endswith('.') and not t.endswith('..') else t
+
+
 def shape(t, mood):
     """A touch of delivery read off the words themselves."""
     n = len(t.split())
@@ -302,9 +309,14 @@ def couplets(L):
     return out
 
 
+# Respellings added after recording began; lines that use them are recorded afresh.
+FIXED_SINCE = re.compile(r'\bclohss\b')
+
+
 def jid(l, i):
     """One recording per speaker, words and direction."""
-    tag = zlib.crc32(f"{''.join(l.get('keys', []))}|{l['mood']}|{int(narrates(l))}|{voice_of(l)}|{kind_of(l)}|{scene(l)}|{int(loud(l))}".encode()) % 46656
+    fix = ''.join(FIXED_SINCE.findall(parts(l['text'])[i][0]))
+    tag = zlib.crc32(fix.encode() + f"{''.join(l.get('keys', []))}|{l['mood']}|{int(narrates(l))}|{voice_of(l)}|{kind_of(l)}|{scene(l)}|{int(loud(l))}".encode()) % 46656
     return f"{l['key']}-{tag:x}-{i}"
 
 
@@ -378,6 +390,13 @@ def jobs(l, refs, note='', salt=0):
             takes = [{'text': say(d1, lead + body)}, {'text': say(d2, body), 'mild': say(mild, held(t))},
                      {'text': say(d1, held(body)), 'mild': say(mild, held(t))}, {'text': say(mild, held(t))},
                      {'text': say(mild, held(t)), 'mild': say(last, held(t)), 'temp': .8, 'top_p': .8}, {'text': say(last, held(shown)), 'temp': .8, 'top_p': .8}]
+        rush = 'racing along' in sc
+        if rush:
+            takes[:4] = [{'text': say('hyperactive, giddy, talking very fast', rushed(t))}, {'text': say('overexcited, words tumbling out at top speed', t)},
+                         {'text': say('frantic, excitable babbling, rapid-fire', rushed(t)), 'mild': say('excitable and hurried', held(t))}, {'text': say('excitable and hurried', held(t))}]
+            ev = ''
+        elif who == 'host' and not sc and mood in ('showman', 'joy', 'amused'):
+            takes[0] = {'text': say('exuberant TV game-show host, booming enthusiasm', t)}; takes[1] = {'text': say('cheesy, over-the-top quiz host', held(t)), 'mild': say('upbeat presenter', held(t))}
         if m.kind == 'soft' and not vo: takes[1] = {'text': say(d2, t)}; takes[3] = {'text': f'<whisper>{t}</whisper>'}
         more = stronger(l, mood, t, vo, v, kind, sc)
         if more:
@@ -395,7 +414,8 @@ def jobs(l, refs, note='', salt=0):
         if hushed(sc): j['calm'] = 1
         if r.get('accent') in ('scot', 'eng'): j['accent'] = r['accent']
         if (h >> 12) % 8 == 0: j['probe'] = 1
-        if 'racing along' in sc and mood != 'manic': j['aim']['aro'] = round(max(j['aim']['aro'], .15), 3); j['wide'] = 1
+        if rush:
+            j['rush'] = 1; j['hot'] = 1; j['top'] = .95; j['least'] = 2; j['aim'] = {'aro': .2, 'val': .08, 'emo': [H], 'avoid': [S]}; j.pop('extra', None)
         if noisy: j['aim']['aro'] = round(max(j['aim']['aro'], .12), 3); j['wide'] = 1; j['mosmin'] = 2.4; j['top'] = max(j['top'], .93)
         if (hot or m.kind == 'wide' or loudish) and not vo:
             j['hot'] = 1; j['top'] = round(min(1.0, max(.95, ra + .3)), 2)
@@ -430,7 +450,7 @@ def again(l, i, refs, best, note='', salt=1):
     why = best.get('why', ''); own = OWN.get((l['who'], j['mood']), m.say); first = j['takes'][0]['text']
     r = refs.get(j['voice'], {}); more = stronger(l, j['mood'], t, bool(j.get('vo')), j['voice'], kind_of(l), scene(l))
     flat = 'aro' in best and best['aro'] - r.get('aro', .48) < j['aim'].get('aro', 0) - .06
-    if j.get('sing') or cry(l['text']): reads = [x['text'] for x in j['takes'][:3]]
+    if j.get('sing') or j.get('rush') or cry(l['text']): reads = [x['text'] for x in j['takes'][:3]]
     elif 'words' in why: reads = [T(f'{m.mild}, clearly', held(t)), T(m.say, held(shown)), T('clear and natural', held(t))]
     elif not best.get('ok') or best.get('mos', 4) < 2.8: reads = [T(f'{m.mild}, grounded', held(t)), T(f'{m.say}, with restraint', held(t)), T(m.mild, held(t))]
     elif more and flat: reads = [f'[{tag}{d}] {x}' for d, x in more] + [T(f'{m.alt}, with energy', held(t))]
