@@ -387,10 +387,11 @@ function barber(S, f, P) {
   barberPole(S, ...f.p(BW[1] + 0.22, 1.3, 0.18), f.yaw);
   S.halo(...f.p(BD, 3.35, 0.9), 1.2, 0xfff0d8, 0.16);
   lit(S, f, -0.6, 3.2, -2.4, { target: f.p(-1.8, 0.8, -3.4), angle: 1.0, penumbra: 0.7, color: 0xe4f4e8, intensity: 20, range: 8, cast: false, priority: 3, shadow: true, haze: 0 });
-  lit(S, f, 1.5, 2.6, -4.5, { color: 0xe4f4e8, intensity: 3.5, range: 6, cast: false, min: 1, haze: 0, priority: 12 });
-  if (has(m, 'strip')) lit(S, f, 0.3, 2.0, -BDEPTH + 0.6, { color: 0xd8f4e0, intensity: 3, range: 6, cast: false, min: 1, haze: 0, priority: 12 });
+  // few lamps reach one patch of wall on lighter tiers, so these must outrank the street's
+  if (has(m, 'strip')) lit(S, f, 0.3, 2.0, -BDEPTH + 0.7, { color: 0xd8f4e0, intensity: 3, range: 6, cast: false, min: 1, haze: 0, priority: 200 });
+  else lit(S, f, 1.5, 2.6, -4.5, { color: 0xe4f4e8, intensity: 3.5, range: 6, cast: false, min: 1, haze: 0 });
   // light off the mirrors onto the near side of the chair
-  if (has(m, 'strip')) lit(S, f, -4.4, 2.5, -2.0, { target: f.p(-1.8, 1.1, -3.2), angle: 0.9, penumbra: 0.8, color: 0xe0f0e4, intensity: 8, range: 7, cast: false, min: 1, haze: 0, priority: 12 });
+  if (has(m, 'strip')) lit(S, f, -4.4, 2.5, -2.0, { target: f.p(-1.8, 1.1, -3.2), angle: 0.9, penumbra: 0.8, color: 0xe0f0e4, intensity: 8, range: 7, cast: false, min: 1, haze: 0, priority: 60 });
   lit(S, f, wc, 2.6, 0.4, { target: f.p(wc, 0, 4), angle: 0.9, penumbra: 0.7, color: 0xd8f0e4, intensity: 18, range: 9, cast: false, haze: 0.2, shadow: true });
   lit(S, f, BD, 3.0, 1.1, { target: f.p(BD, 0, 1.4), angle: 0.9, color: 0xfff0d8, intensity: 8, range: 6, cast: false, haze: 0.3 });
   S.prop('coatRack', ...f.p(3.4, 0, -1.6), 0, { min: 1 });

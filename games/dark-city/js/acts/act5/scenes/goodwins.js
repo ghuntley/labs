@@ -65,8 +65,8 @@ export default {
         tread('g2', [B(2.0, 0, 0.6), B(2.0, 0, -1.6), B(0.2, 0, -2.6)], 'carryBody', { gait: 'carry', speed: 1.5 }), 3.4,
         // through the glass
         place('g2', 'bWork2', { pose: 'work' }), { actor: ['sleeper', { fixed: true, driven: false }] }, place('sleeper', 'chair', { pose: 'sleepSlump' }), turn('g1', 'chair'), turn('g2', 'chair'),
-        shot(B(-0.9, 1.7, 7.5), B(-1.0, 1.75, 0), { to: B(-1.0, 1.7, 6.9), dur: 6, fov: 21, ap: 0.2, ref: 2515, cue: false }), sfx('cloth', 'chair'), act('g2', 'push'), 1.6,
-        talk('barber', { 1: [shot(B(-2.5, 1.6, -1.3), B(-1.75, 1.42, -3.5), { to: B(-2.4, 1.6, -1.55), dur: 5, fov: 30, ap: 0.6, roll: 0.04, cue: false, exp: 1.05 }), act('g1', 'reach'), later(1.2, act('g2', 'nod'))] }),
+        shot(B(-0.9, 1.7, 7.5), B(-1.0, 1.75, 0), { to: B(-1.0, 1.7, 6.9), dur: 6, fov: 21, ap: 0.2, ref: 2515, cue: false, exp: 0.85 }), sfx('cloth', 'chair'), act('g2', 'push'), 1.6,
+        talk('barber', { 1: [shot(B(-2.5, 1.6, -1.3), B(-1.75, 1.42, -3.5), { to: B(-2.4, 1.6, -1.55), dur: 5, fov: 30, ap: 0.6, roll: 0.04, cue: false, exp: 0.9 }), act('g1', 'reach'), later(1.2, act('g2', 'nod'))] }),
         place('me', HIDE), look('me', HIDE_EYE),
         on('me', 'cu', { abs: -1.7, h: 0.4, x: -0.15, y: 0.1, push: 0.1, dur: 3, ref: 2524, exp: 0.8, cue: { az: -1.4, el: 0.4, k: 0.8, edge: 0.5, fill: 0.3 } }), mood('me', 'tense'), 1.8, look('me', null),
         place('me', [-6.2, 0.14, -28, 0.3]),
