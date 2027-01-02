@@ -55,7 +55,7 @@ export class Actor {
     this.feet = [0, 1].map(() => ({ p: V(), from: V(), to: V(), yaw: 0, fy: 0, ty: 0, u: 1, lock: false, w: 0, off: V() }));
     this.drop = 0; this.last = V(); this.lastYaw = 0; this.stress = 0; this.breath = this.r() * 6; this.table = undefined; this.seatW = 0;
     this.ticT = 2; this.tic = 0; this.ticDir = V(); this.busy = { t: 0, mode: 'hold', next: 2 + this.r() * 4, w: 0, n: 0 };
-    this.eye = V(); this.offset = V(); this.turnBy = 0; this.gazeAt = null; this.teeth = 0; this.who = null;
+    this.eye = V(); this.offset = V(); this.shiftTo = V(); this.recoil = 0; this.turnBy = 0; this.gazeAt = null; this.teeth = 0; this.who = null;
     this.st = {};
     if (this.P.prop === 'ball' && !this.suit && !o.ghost) this.ball = makeBall(body);
     if (this.P.prop === 'cigarette' && !this.suit && !o.ghost && !meta.props?.cigarette) {
@@ -93,7 +93,7 @@ export class Actor {
     this.speaking = !!L && t < L.end + 0.15 && t > -0.2;
     this.ltNow = t;
     if (!L) { if (this.line) { this.line = null; this.gHold = A.gestureHoldS; } this.speaking = !!s.talk && !S; }
-    if (this.speaking) this.moodT = A.exprHoldS;
+    if (this.speaking) { this.moodT = A.exprHoldS; this.spokeT = 3; } else this.spokeT = (this.spokeT || 0) - dt;
     // someone else's
     const HL = H && H.who !== 'n' ? sp.get(H) : null;
     if (HL && HL !== this.heard) {
@@ -326,6 +326,7 @@ export class Actor {
     const r = this.b.root;
     const want = this.turnTo != null && !s.actor.path ? wrap(this.turnTo - s.actor.yaw) : 0;
     this.turnBy = this.b.init && this.turnBy !== undefined ? this.turnBy + wrap(want - this.turnBy) * (1 - Math.exp(-4 * (this.dt || 0))) : want;
+    if (this.b.init) this.offset.lerp(this.shiftTo, 1 - Math.exp(-5 * (this.dt || 0))); else this.offset.copy(this.shiftTo);
     r.position.set(s.actor.x + this.offset.x, s.actor.y + this.offset.y, s.actor.z + this.offset.z); r.rotation.y = s.actor.yaw + this.turnBy;
   }
 
@@ -467,7 +468,8 @@ export class Actor {
     }
     if (state === 'lie' && this.clip[0] === '#') S.bend(K.chest2, -Math.sin(t * 1.2) * 0.012, 0, 0);
     if (state === 'huddle') { S.bend(K.chest, Math.sin(t * 1.8) * 0.03, 0, 0); S.bend(K.head, 0, nz(t * 0.7, this.ns) * 0.15, 0); }
-    if (state === 'pull') S.bend(K.chest, Math.sin(t * 3) * 0.03, 0, 0);
+    if (state === 'pull') { S.bend(K.spine, 0.08, 0, 0); S.bend(K.chest, 0.1 + Math.sin(t * 3) * 0.03, 0, 0); }
+    if (this.recoil > 0.01) { S.bend(K.chest, -0.1 * this.recoil, 0, 0); this.recoil = damp(this.recoil, 0, 3, dt); }
 
     // tics of the body
     if (P.tic && !limp) {
@@ -499,7 +501,7 @@ export class Actor {
     else if (s.lookAt) target = (s.lookWho === 'siri' && this.ctx.viewer?.(s)) || s.lookAt;
     else if (!limp && s.actor) target = this.ctx.idleGaze?.(this, s) || null;
     else if (s.holo) target = this.ctx.viewer?.(s) || null;
-    const fixed = limp || state === 'gawk' || state === 'point' || (this.shot && this.shot.c.k !== 'stand') || state === 'curl';
+    const fixed = limp || state === 'gawk' || state === 'point' || (this.shot && this.shot.c.k !== 'stand') || (state === 'curl' && !(this.spokeT > 0));
     let ty = 0, tp = 0, has = false;
     S.at(K.head, S.eyeOff.x, S.eyeOff.y, S.eyeOff.z, v1);
     if (target && !fixed) {

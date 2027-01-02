@@ -103,7 +103,8 @@ export class Director {
     const look = this.out.look.copy(S.at);
     const off = S.with ? 0 : S.side * A.camThirds * (tall ? 0.3 : 1) * (S.size < 0.6 ? 0.7 : 1);
     look.addScaledVector(right, -off * hw / 2);
-    look.y -= (k.ask ? A.camEyeLine + 0.12 : tall ? A.camEyeLine + 0.1 : A.camEyeLine) * hh / 2;
+    _u.crossVectors(right, fwd);
+    look.addScaledVector(_u, -(k.ask ? A.camEyeLine + 0.12 : tall ? A.camEyeLine + 0.1 : A.camEyeLine) * hh / 2);
     this.moved = S.pos.distanceTo(pos) > 0.3;
     Object.assign(this.out, { fov, dof: lerp(A.camDofClose, A.camDof * 0.7, clamp((S.size - 0.45) / 1.2, 0, 1)), focus: d, roll: S.roll * mo, k: A.camTurnPerS, cut });
     return this.out;
@@ -120,11 +121,15 @@ export class Director {
       if (this.talk !== null) { const n = this.noticed; this.reset(); this.noticed = n; this.release(view); }
     }
   }
-  release(view) { for (const f of view.figs.values()) if (f.actor) { f.actor.gazeAt = null; f.actor.turnTo = null; } }
+  release(view) { for (const f of view.figs.values()) if (f.actor) { f.actor.gazeAt = null; f.actor.turnTo = null; f.actor.shiftTo.set(0, 0, 0); } }
   pairUp(view, [x, y], on) {
     for (const [p, q] of [[x, y], [y, x]]) {
       const A1 = view.figs.get(p.id)?.actor; if (!A1) continue;
       A1.gazeAt = on ? view.eyeOf(q) : null; A1.turnTo = on ? Math.atan2(q.x - p.x, q.z - p.z) : null;
+      // step in to take hold of the other
+      const d = dist2(p, q), k = p.pose === 'pull' && d > 0.75 ? (d - 0.75) / d : 0;
+      A1.shiftTo.set((q.x - p.x) * k, 0, (q.z - p.z) * k);
+      if (q.pose === 'pull') A1.recoil = 1;
     }
   }
   wall(probe, pos, v) {
@@ -173,11 +178,11 @@ export class Director {
       if (perf.flags.close && I > 0.85 && perf.dur > 2.5 && (m === 'grief' || perf.flags.whisper || perf.flags.tears)) size = A.camTightM;
       if (perf.flags.whisper) size = Math.min(size, A.camCloseM);
       if ((m === 'afraid' || m === 'angry') && perf.e > 0.85) roll = A.camRollRad;
-      if (first && !perf.flags.close && size > A.camCloseM) size = Math.max(size, A.camMidM * 1.25);
-    } else size = first ? A.camWideM : asking ? A.camMidM * 1.1 : A.camMidM * 1.3;
+    } else size = first ? A.camWideM : asking ? A.camMidM * 1.15 : A.camMidM * 1.25;
+    if (a.pose === 'sit') size *= 0.92;
     if (a.path) size = Math.max(size, A.camWideM);
     if (lying) size = Math.max(size, 1.3);
-    if (a.pose === 'curl') size = Math.max(size, 1.2);
+    if (a.pose === 'curl') size = Math.max(size, 1.0);
     size *= scale;
 
     // a second person in frame for exchanges
@@ -186,7 +191,8 @@ export class Director {
     if (pair?.length === 2 && !this.noticed) other = pair.find(x => x !== a);
     else if (lis && lis !== g.p && lis !== a && !CREATURE.has(lis.model)) other = lis;
     let two = null;
-    if (other && (first || (sc?.pair && !perf) || (this.n % 3 === 2 && size > A.camCloseM))) {
+    const staged = sc?.pair && pair?.length === 2 && !this.noticed;
+    if (other && ((staged && (first || !perf || a.pose === 'pull')) || (!staged && this.n % 4 === 3 && size > A.camCloseM))) {
       const o = this.eye(view, other), gap = o.distanceTo(e);
       if (gap < 3.2) two = other;
     }
@@ -197,14 +203,16 @@ export class Director {
     const fixed = sc?.cam && pair?.length === 2 && !this.noticed && dist2(g.p, L.marks[g.scene.play] || g.p) < 1.5;
     if (fixed) pos = V(...(k.spot || this.n > 1 && size < 0.8 ? sc.close : sc.cam));
     else if (sc?.cam && pair?.length === 2) pos = V(...sc.close);
-    else pos = this.stand(view, g, a, e, home, face, probe, lying);
+    else pos = this.stand(view, g, a, e, home, face, probe, lying, two);
 
+    if (!fixed && !L.float && !L.net && a.pose === 'sit' && pos.y - e.y > 0.25 && pos.distanceTo(e) < 3) pos.y = lerp(pos.y, e.y + 0.15, 0.6);
     const at = two ? e.clone().lerp(this.eye(view, two), 0.5) : e.clone();
     if (two) {
       const o = this.eye(view, two), d = pos.distanceTo(at), aspect = view.w / view.h || 1.78;
       _f.subVectors(at, pos).normalize(); _r.crossVectors(_f, _up).normalize();
       const w = Math.abs(_o.subVectors(o, e).dot(_r)) + 1.1, need = w / aspect;
-      if (need > 2.6 || (probe && !probe.sees(pos, o, 0.3)) || d < 1) two = null; else size = Math.max(size, need, 1.2);
+      const depth = Math.abs(_o.dot(_f));
+      if (need > 2.4 || (probe && !probe.sees(pos, o, 0.3)) || d < 1 || (!staged && depth > 1) || w < 1.6) two = null; else size = Math.max(size, need, 1.1);
       if (!two) at.copy(e);
     }
     // which third: keep the subject on the side they stand from Siri, looking into the frame
@@ -227,7 +235,19 @@ export class Director {
   }
 
   // The nearest good place to the player's own eye.
-  stand(view, g, a, e, home, face, probe, lying) {
+  // How much other people crowd the frame from p.
+  crowd(view, g, a, p, e, skip) {
+    let c = 0; const d = Math.hypot(e.x - p.x, e.z - p.z), y0 = Math.atan2(e.x - p.x, e.z - p.z), half = Math.atan(0.75 / Math.max(d, 0.5)) + A.camEdgeRad;
+    for (const o of this.people(g, view)) {
+      if (o === a || o === skip || o.pose === 'dead' || o.pose === 'lie') continue;
+      const od = Math.hypot(o.x - p.x, o.z - p.z); if (od > d + 0.5) continue;
+      const ang = Math.abs(wrap(Math.atan2(o.x - p.x, o.z - p.z) - y0)), wid = Math.atan(0.35 / Math.max(od, 0.3));
+      if (ang < half + wid) c += od < d * 0.8 ? 1 : 0.4;
+    }
+    return c;
+  }
+
+  stand(view, g, a, e, home, face, probe, lying, skip) {
     const L = view.L, d = Math.hypot(e.x - home.x, e.z - home.z), toHome = Math.atan2(home.x - e.x, home.z - e.z);
     const behind = Math.abs(wrap(toHome - face));
     const clearOf = p => {
@@ -241,14 +261,16 @@ export class Director {
       }
       return true;
     };
-    const far = L.float ? 6 : 7.5;
-    const seated = g.p.seat !== undefined || g.p.mark?.eye;
-    if (d > 0.9 && d < far && (behind < 1.5 || lying || seated) && clearOf(home)) return home.clone();
+    const far = L.float ? 4.5 : A.camReachM;
+    const seated = g.p.seat !== undefined || !!g.p.mark?.eye;
+    const ok = d > 0.9 && d < (seated ? 8 : far) && (behind < 1.5 || lying || seated) && clearOf(home);
+    const busy = ok ? this.crowd(view, g, a, home, e, skip) : 0;
+    if (ok && (seated || busy < 1)) return home.clone();
     if (this.shot?.a === a && this.shot.pos && clearOf(this.shot.pos) && !a.path) return this.shot.pos.clone();
     // search around the subject, preferring Siri's side
     let best = null, bs = 1e9;
     const want = clamp(d, A.camNearM + 0.4, A.camFarM);
-    for (const dist of [want, want * 0.7, 1.6, 2.4]) for (let i = 0; i < 16; i++) {
+    for (const dist of skip ? [3, 2.4] : [want, want * 0.7, 1.6, 2.4]) for (let i = 0; i < 16; i++) {
       const ang = toHome + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8;
       const p = V(e.x + Math.sin(ang) * dist, 0, e.z + Math.cos(ang) * dist);
       if (L.net) { if (!L.net.inside(p.x, p.z, 0.5)) continue; p.y = lerp(L.ground(p.x, p.z) + g.eye, e.y, 0.5); }
@@ -258,12 +280,16 @@ export class Director {
       }
       const off = Math.abs(wrap(ang - face));
       let s = Math.abs(wrap(ang - toHome)) * 1.2 + Math.max(0, off - 0.5) * 2.5 + Math.abs(dist - want) * 0.8 + (off < 0.12 ? 0.3 : 0);
+      if (skip) { const o = this.eye(view, skip), ax = Math.atan2(o.x - e.x, o.z - e.z), rel = Math.abs(wrap(ang - ax)); s = Math.abs(rel - 1.35) * 3 + Math.abs(wrap(ang - toHome)) * 0.5 + Math.abs(dist - 3) * 0.8; }
+      if (s >= bs) continue;
+      s += this.crowd(view, g, a, p, e, skip) * 3;
       if (s >= bs) continue;
       if (this.people(g, view).some(o => Math.hypot(o.x - p.x, o.z - p.z) < 0.8)) continue;
       if (!clearOf(p) || (probe && !probe.roomy(p, A.camClearM))) continue;
       best = p; bs = s;
     }
+    if (ok && (!best || bs > 3)) return home.clone();
     return best || home.clone();
   }
 }
-const _f = V(), _r = V(), _o = V(), _q = V(), _up = V(0, 1, 0);
+const _u = V(), _f = V(), _r = V(), _o = V(), _q = V(), _up = V(0, 1, 0);

@@ -73,10 +73,12 @@ export async function install(hub, reg) {
       for (const o of g.actors) { if (o === s.actor || o === g.p || o.hidden || CREATURE.has(o.model)) continue; const d = dist2(o, s.actor); if (d < bd) { bd = d; best = o; } }
       if (!best) return null;
       const f = view().figs.get(best.id); if (!f?.bone) return null;
-      return (f.bone('uaL') || f.bone('upperArmL'))?.getWorldPosition(_v) || null;
+      const l = (f.bone('faL') || f.bone('foreArmL'))?.getWorldPosition(_v), r = (f.bone('faR') || f.bone('foreArmR'))?.getWorldPosition(_w);
+      if (!l || !r) return null;
+      const me = a.b.root.position; return l.distanceTo(me) < r.distanceTo(me) ? l : r;
     },
   };
-  const _v = new THREE.Vector3();
+  const _v = new THREE.Vector3(), _w = new THREE.Vector3();
   const director = new Director(ctx);
   const load = () => (loading ||= pack('act/motion.bin').then(pk => { lib = new Library(pk); return lib; }).catch(e => { loading = null; console.error('[act] motion', e); return null; }));
 

@@ -33,7 +33,7 @@ export const A = {
   floatDriftM: 0.05, floatDriftHz: 0.11, floatSwayRad: 0.07, glideFromMps: 0.6, glideFullMps: 3, glidePitchRad: 1.05, glidePerS: 2.2,
 
   // staging
-  camWideM: 1.7, camMidM: 1.05, camCloseM: 0.62, camTightM: 0.46, camMinFov: 16, camMaxFov: 58,
-  camThirds: 0.3, camEyeLine: 0.24, camPushK: 0.06, camPushS: 8, camHoldS: 2.2, camCutRad: 0.75, camTurnPerS: 3.5,
-  camNearM: 1.3, camFarM: 3.6, camClearM: 0.25, camDriftM: 0.012, camDof: 0.55, camDofClose: 0.8, camRollRad: 0.025,
+  camWideM: 1.5, camMidM: 0.85, camCloseM: 0.56, camTightM: 0.42, camMinFov: 10, camMaxFov: 58, camEdgeRad: 0.12,
+  camThirds: 0.28, camEyeLine: 0.26, camPushK: 0.06, camPushS: 8, camHoldS: 2.2, camCutRad: 0.75, camTurnPerS: 3.5,
+  camNearM: 1.3, camFarM: 2.8, camReachM: 4.2, camClearM: 0.25, camDriftM: 0.012, camDof: 0.55, camDofClose: 0.8, camRollRad: 0.025,
 };
