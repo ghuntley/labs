@@ -1,6 +1,7 @@
 // Captures the fixed comparison shots of the visual overhaul.
 //   node tests/blindsight/bench/bench.mjs <outdir> [--only regex] [--tag a,b] [--all] [--list file.json]
 //        [--q high] [--size 1280x720] [--root <repo>] [--args 'x=1'] [--settle N] [--strip N --gap s] [--force] [--hud]
+//   --sweep visits every scene once (and with --games every challenge) instead of the fixed list.
 // Shots tagged "extra" are skipped unless --all, --only or --tag asks for them.
 // A shot: { id, scene, tags, o: options for __TRAILER__.scene, at: seconds after the trigger,
 //   cam: options for __TRAILER__.shot, face: { on, d, a, h, dy, fov, dof } a close camera around an actor's eyes,
@@ -31,10 +32,22 @@ const srv = createServer(async (q, res) => {
 });
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 
-let list = JSON.parse(readFileSync(A.list || here + '/shots.json', 'utf8'));
+async function sweep() {
+  const C = await import(root + '/games/blindsight/js/campaign.js'), out = [];
+  for (const s0 of C.SCENES) {
+    const s = await C.loadScene(s0.i), L = C.linesOf(s), n = String(s0.i + 1).padStart(2, '0');
+    const talk = s.steps.filter(t => t.body).flatMap(t => t.body).filter(l => l.t);
+    const l = talk.find(l => l.w !== 'n' && l.w !== 'siri' && s.cast.some(c => c.who === l.w)) || talk[0];
+    out.push({ id: `${n}-${s.id}`, scene: s.id, o: l ? { line: l.t.slice(0, 24), voice: false } : {}, at: 1.2 });
+    if (A.games) for (const t of s.steps) if (t.k === 'game') out.push({ id: `${n}-${s.id}-${t.id}`, scene: s.id, o: { game: t.id, skip: 3 }, at: 0.8 });
+  }
+  return out;
+}
+let list = A.sweep ? await sweep() : JSON.parse(readFileSync(A.list || here + '/shots.json', 'utf8'));
+if (A.sweep && !A.size) A.size = '640x360';
 if (A.only) list = list.filter(s => new RegExp(A.only).test(s.id));
 if (A.tag) list = list.filter(s => A.tag.split(',').some(t => s.tags?.includes(t)));
-if (!A.only && !A.tag && !A.all && !A.list) list = list.filter(s => !s.tags?.includes('extra'));
+if (!A.only && !A.tag && !A.all && !A.list && !A.sweep) list = list.filter(s => !s.tags?.includes('extra'));
 const [W, H] = (A.size || '1280x720').split('x').map(Number);
 mkdirSync(out, { recursive: true });
 
@@ -72,13 +85,14 @@ function shoot([s, settle, hud, strip, gap]) {
     }
     if (s.eval) await new Function('A', 'V', 'g', `return (async()=>{${s.eval}})()`)(A, V, g);
     A.skip(s.at ?? 1.0);
+    // stills wait out a blink
+    if (!((s.strip ?? strip) > 1)) for (let i = 0; i < 30 && [...V.figs.values()].some(f => f.actor?.face?.blink >= 0 && f.root.visible); i++) A.skip(1 / 60);
     await R.ready?.();
     const N = R.settleFrames ? (settle ?? R.settleFrames) : 0;
     for (let i = 0; i < N; i++) A.step(0);
     const src = document.getElementById('scene'), c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
     const info = R.r?.info; let calls = 0, tris = 0;
     const grab = () => {
-      const r0 = R.r?.render;
       if (info) { info.autoReset = false; info.reset(); }
       A.step(N ? 0 : 1 / 60);
       if (info) { calls = info.render.calls; tris = info.render.triangles; info.autoReset = true; }
@@ -107,6 +121,7 @@ for (const s of list) {
     if (r.img) writeFileSync(f, Buffer.from(r.img.split(',')[1], 'base64')); else await page.screenshot({ path: f, type: 'jpeg', quality: 92 });
     const line = JSON.stringify({ id: s.id, ms: Date.now() - t0, ...r.st, logs: [...new Set(logs)].slice(0, 5) });
     appendFileSync(`${out}/log.jsonl`, line + '\n'); console.log(line);
+    if (A.strict && logs.length) bad++;
   } catch (e) { bad++; console.log('FAIL', s.id, String(e.message).slice(0, 400), logs.slice(0, 3).join(' ')); size = ''; }
 }
 await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
