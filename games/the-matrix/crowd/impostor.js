@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { Skeleton, newPose } from './rig.js';
 import { Batch } from './render.js';
-import { ROW, ROW_W, VPARS, DYE, skin } from './shaders.js';
+import { ROW, ROW_W, VPARS, DYE, NOISE, skin } from './shaders.js';
 
 const VIEWS = 8, POSES = 5; // four phases of a stride, then standing
 const CW = 1.3, CH = 2.1;   // metres covered by a cell
@@ -42,7 +42,7 @@ export class Impostors {
     g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
     g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 0;
     this.alloc(256);
-    this.U = { tImpA: { value: null }, tImpB: { value: null }, uGrid: { value: new THREE.Vector4() } };
+    this.U = { tImpA: { value: null }, tImpB: { value: null }, uGrid: { value: new THREE.Vector4() }, uImpL: { value: new THREE.Vector2(1, 1) } };
     this.mat = this.material();
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.receiveShadow = true; this.mesh.name = 'crowd-impostors';
     Object.assign(this.mesh.userData, { noGI: true, noAO: true, character: true, keepGpu: true, contact: false, velocity: false, noReflect: true });
@@ -68,17 +68,19 @@ vec3 objectNormal = toC; vIR = (viewMatrix * vec4(rgt, 0.0)).xyz;`)
 vec3 transformed = iA.xyz + rgt * position.x * ${(CW).toFixed(2)} * iA.w * iB.w + vec3(0.0, (position.y * ${CH.toFixed(2)} - 0.05) * iA.w, 0.0);
 vIUv = (iB.xy + position.xy + vec2(0.5, 0.0)) * uGrid.xy; vIT = iT; vIL = iL; vIFade = iB.z;`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D tImpA; uniform sampler2D tImpB; varying vec2 vIUv; varying vec4 vIT; varying vec4 vIL; varying vec3 vIR; varying float vIFade;` + DYE)
+uniform sampler2D tImpA; uniform sampler2D tImpB; uniform vec2 uImpL; varying vec2 vIUv; varying vec4 vIT; varying vec4 vIL; varying vec3 vIR; varying float vIFade;` + DYE + NOISE)
         .replace('#include <color_fragment>', `
 vec4 ia = texture2D(tImpA, vIUv);
-float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-if (ia.a < 0.45) discard;
+float ign = cIgn(gl_FragCoord.xy);
+if (!cCover(ia.a, 0.45, 0.3)) discard;
 if (vIFade != 0.0 && (vIFade > 0.0 ? ign > vIFade : ign < 1.0 + vIFade)) discard;
 vec4 ib = texture2D(tImpB, vIUv);
 vec3 ic = min(ia.rgb / max(ia.a, 0.3), 1.0); ic = ic * (ic * (ic * 0.305306011 + 0.682171111) + 0.012522878);
 float il = dot(ic, vec3(0.2126, 0.7152, 0.0722));
 ic = cDye(ic, il, vIT, ib.b); ic = cDye(ic, il, vIL, ib.a);
 diffuseColor.rgb = ic;`)
+        .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+reflectedLight.directDiffuse *= uImpL.x; reflectedLight.directSpecular *= uImpL.x; reflectedLight.indirectDiffuse *= uImpL.y; reflectedLight.indirectSpecular *= uImpL.y;`)
         .replace('#include <normal_fragment_maps>', `
 { vec2 q = ib.xy * 2.0 - 1.0; vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
   normal = normalize(vIR * q.x + up * q.y + normal * sqrt(max(1.0 - dot(q, q), 0.05))); }`);
@@ -156,9 +158,10 @@ diffuseColor.rgb = ic;`)
     const rel = Math.atan2(this.cx - p.wx, this.cz - p.wz) - p.wyaw;
     const v = ((Math.round(-rel / (Math.PI * 2 / VIEWS)) % VIEWS) + VIEWS) % VIEWS;
     const a = p.anim, ph = a.gait ? Math.floor(a.u * 4 + 0.5) % 4 : 4;
+    if (!this.n) this.U.uImpL.value.set(p.sun ?? 1, p.amb ?? 1);
     const i = this.n++ * 4, A = this.A.array, Bv = this.Bv.array;
     A[i] = p.wx; A[i + 1] = p.wy; A[i + 2] = p.wz; A[i + 3] = p.s;
-    Bv[i] = (slot % this.perRow) * VIEWS + v; Bv[i + 1] = Math.floor(slot / this.perRow) * POSES + ph; Bv[i + 2] = f; Bv[i + 3] = p.w;
+    Bv[i] = (slot % this.perRow) * VIEWS + v; Bv[i + 1] = Math.floor(slot / this.perRow) * POSES + ph; Bv[i + 2] = f; Bv[i + 3] = p.w * (p.girth || 1);
     for (let c = 0; c < 4; c++) { this.T.array[i + c] = p.look[c]; this.L.array[i + c] = p.look[4 + c]; }
   }
   end() {

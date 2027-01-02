@@ -76,3 +76,6 @@ anim/anim-punch-kick-enter.bvh anim/anim-punch-kick-exit.bvh anim/anim-safety-va
 anim/anim-sprint-enter.bvh anim/anim-sprint-exit.bvh anim/anim-surprise.bvh anim/anim-turn180-l-rm.bvh
 anim/anim-turn180-r-rm.bvh anim/anim-turn90-l.bvh anim/anim-turn90-r.bvh anim/anim-wall-run-jump-l.bvh
 anim/anim-wall-run-jump-r.bvh anim/anim-wall-run-l.bvh anim/anim-wall-run-r.bvh
+100style/style-angry-fw.bvh 100style/style-heavyset-fw.bvh 100style/style-neutral-fw.bvh
+100style/style-old-fw.bvh 100style/style-proud-fw.bvh 100style/style-stiff-fw.bvh
+100style/style-strutting-fw.bvh

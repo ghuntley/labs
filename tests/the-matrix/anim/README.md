@@ -20,7 +20,8 @@ node build.mjs [clip,prefix*,group]                # writes assets/anim/*.mxa an
 `clips/` holds the first-release definitions. `build.mjs` builds them once as guides (cached in `$MX_SRC/guide`), and the entries in `perf/` replace them with captured or generated motion fitted to the same duration, travel, end poses and contact points. `sources/frozen.json` keeps the released gameplay metadata.
 
 - `lib/perform.mjs`: `perf(name, spec)` replaces a clip and `add2(name, group, meta, spec)` adds one. A spec names a capture (`cap: '~am2_E3_CrossLeft@0.3:1.5'`, `~` mirrors) or describes generation (`gen`).
-- `lib/fit.mjs` and `lib/family.mjs`: fitting, with `blow`, `impact`, `over`, `fall`, `stance`, `attitude`, `gesture` and `shift` for families of clips. `beats` marks where gestures land in a conversational loop.
+- `lib/fit.mjs` and `lib/family.mjs`: fitting, with `blow`, `impact`, `reel`, `over`, `fall`, `stance`, `attitude`, `gesture` and `shift` for families of clips. `beats` marks where gestures land in a conversational loop.
+- `lib/stride.mjs`: cycles from long takes, styled gaits and distance-matched starts and stops.
 - `gen/sources.mjs` adds every capture the build loaded to `sources/*.txt`.
 
 New generated takes:

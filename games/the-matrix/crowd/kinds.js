@@ -34,8 +34,8 @@ const DINNER = ['#1a1a1e', '#24222a', '#3a1c22', '#2a3038', '#4a4038', '#6a6258'
 export const KINDS = {
   business: {
     anim: 'walk',
-    cast: [['suit1', 5], ['fsuit1', 4], ['suit3', 5], ['fsuit4', 4], ['suit2', 4], ['fsuit2', 3], ['suit4', 4], ['fsuit3', 3], ['fblazer1', 2.5], ['vest1', 1.2], ['fblazer4', 2], ['shirt1', 1],
-      ['fdress1', 1.5], ['fblazer2', 1.5], ['fblazer5', 1.5], ['fshirt1', 1], ['shirt3', 0.7], ['fblazer3', 1], ['coat1', 0.8], ['shirt2', 0.5]],
+    cast: [['suit1', 5], ['fsuit1', 4], ['suit3', 5], ['fsuit4', 4], ['suit2', 4], ['fsuit2', 3], ['suit4', 4], ['fsuit3', 3], ['fblazer1', 2.5], ['vest1', 1.0], ['fblazer4', 2], ['shirt1', 1.6],
+      ['fdress1', 1.5], ['fblazer2', 1.5], ['fblazer5', 1.5], ['fshirt1', 1.4], ['shirt3', 0.9], ['fblazer3', 1], ['coat1', 0.8], ['shirt2', 0.5]],
     top: SUITS, legs: TROUSERS, acc: TIES, coat: COATS, shirt: SHIRTS, match: 0.85, keep: 0.15, vary: 0.2, formal: true,
     props: { briefcase: 0.22, handbag: 0.3, phone: 0.07, cup: 0.05, folder: 0.05, newspaper: 0.03 },
     idle: { idle: 5, look: 2, phone: 2, text: 1, think: 1, read: 0.6, drink: 0.6 },
@@ -72,7 +72,7 @@ export const KINDS = {
     cast: [['ftop1', 4], ['tee3', 4], ['fparty1', 4], ['knit2', 3], ['fjacket1', 3], ['jacket1', 3], ['fdress1', 3], ['tee2', 3], ['fvest1', 2], ['knit3', 2], ['ftee2', 2], ['jacket2', 2], ['fblazer5', 2], ['shirt1', 1.5], ['fhood1', 1.5], ['fsuit4', 1]],
     top: CLUB, legs: ['#0c0c0e', '#121216', '#1a1a1e', '#201a1a'], acc: ['#4a0a12', '#3a3a44', '#1a2a30'], coat: CLUB, shirt: CLUB, match: 0.3, keep: 0, vary: 0.3, gloss: 0.5,
     light: { direct: 0.6, ambient: 0.5 }, // dancers read as silhouettes
-    hair: ['#0e0c0c', '#15110e', '#b8b0a0', '#6a1420', '#2a1c12', '#2a4a7a'], hairChance: 0.3,
+    hair: ['#0e0c0c', '#15110e', '#8a7a60', '#5a1420', '#2a1c12', '#0e0c0c', '#2a3a5a'], hairChance: 0.25,
     props: { cup: 0.12 },
     idle: { talk: 3, listen: 3, drink: 2, idle: 1 },
     gait: { walk: 1 },
@@ -136,7 +136,10 @@ export function outfit(r, kind, id, o = {}) {
   const odd = K.formal && (has('casual') || (!has('dark') && !shirt && kind === 'business'));
   const keep = !o.colors && r() < K.keep && !odd;
   if (keep) {
-    if (K.mute) { out.top = [...desat(P.top, K.mute), 0.8]; if (P.has.includes('l')) out.legs = [...desat(P.legs, K.mute * 0.7), 0.8]; }
+    if (K.mute) {
+      // loud garments are toned down further
+      const hi = Math.max(...P.top), lo = Math.min(...P.top), loud = hi > 0.08 ? Math.max(0, (hi - lo) / hi - 0.6) * 1.5 : 0;
+      out.top = [...scale(desat(P.top, Math.min(0.75, K.mute + loud)), 1 - loud * 0.4), 0.85]; if (P.has.includes('l')) out.legs = [...desat(P.legs, K.mute * 0.7), 0.8]; }
   } else {
     let pal = o.colors || (shirt ? K.shirt : coat ? K.coat : K.top);
     if (o.colors && shirt && kind !== 'club' && !o.exactColors) { const c = lin(r.pick(o.colors)); if (lumOf(c) < 0.1 && kind === 'business') pal = K.shirt; }

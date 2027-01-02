@@ -141,15 +141,29 @@ export class Skeleton {
     out[0] = this.p[i * 3] + vx + W * tx + (Y * tz - Z * ty); out[1] = this.p[i * 3 + 1] + vy + W * ty + (Z * tx - X * tz); out[2] = this.p[i * 3 + 2] + vz + W * tz + (X * ty - Y * tx);
     return out;
   }
+  /** Move the shoulders and hips out or in to match a build's girth. */
+  shape(G) {
+    const q = this.q, p = this.p, off = this.rig.off;
+    for (let k = 0; k < LIMBS.length; k++) {
+      const [a, b, f] = LIMBS[k], j = PARENT[a], o = j * 4, X = q[o], Y = q[o + 1], Z = q[o + 2], W = q[o + 3];
+      const vx = off[a * 3] * (G[j * 3] - 1) + (f ? off[f * 3] * (G[a * 3] - 1) : 0);
+      const tx = 0, ty = 2 * Z * vx, tz = -2 * Y * vx;
+      const dx = vx + W * tx + (Y * tz - Z * ty), dy = W * ty + (Z * tx - X * tz), dz = W * tz + (X * ty - Y * tx);
+      for (let i = a; i <= b; i++) { p[i * 3] += dx; p[i * 3 + 1] += dy; p[i * 3 + 2] += dz; }
+      if (b === 9 || b === 13) { const i = b === 9 ? 22 : 23; p[i * 3] += dx; p[i * 3 + 1] += dy; p[i * 3 + 2] += dz; }
+    }
+  }
   /**
    * Write 3x4 skinning matrices, with the placement folded in: position (px,py,pz), yaw, and scale (sw, sh).
    */
-  write(out, at, px, py, pz, yaw, sw, sh) {
+  write(out, at, px, py, pz, yaw, sw, sh, G = null) {
     const q = this.q, p = this.p, J = this.rig.J, c = Math.cos(yaw), s = Math.sin(yaw);
+    if (G) this.shape(G);
     for (let i = 0; i < NB; i++) {
       const o = i * 4, x = q[o], y = q[o + 1], z = q[o + 2], w = q[o + 3];
       const xx = x * x, yy = y * y, zz = z * z, xy = x * y, xz = x * z, yz = y * z, wx = w * x, wy = w * y, wz = w * z;
-      const m00 = 1 - 2 * (yy + zz), m01 = 2 * (xy - wz), m02 = 2 * (xz + wy), m10 = 2 * (xy + wz), m11 = 1 - 2 * (xx + zz), m12 = 2 * (yz - wx), m20 = 2 * (xz - wy), m21 = 2 * (yz + wx), m22 = 1 - 2 * (xx + yy);
+      let m00 = 1 - 2 * (yy + zz), m01 = 2 * (xy - wz), m02 = 2 * (xz + wy), m10 = 2 * (xy + wz), m11 = 1 - 2 * (xx + zz), m12 = 2 * (yz - wx), m20 = 2 * (xz - wy), m21 = 2 * (yz + wx), m22 = 1 - 2 * (xx + yy);
+      if (G) { const a = G[i * 3], b = G[i * 3 + 1], d = G[i * 3 + 2]; m00 *= a; m10 *= a; m20 *= a; m01 *= b; m11 *= b; m21 *= b; m02 *= d; m12 *= d; m22 *= d; }
       const jx = J[i * 3], jy = J[i * 3 + 1], jz = J[i * 3 + 2];
       const tx = (p[i * 3] - (m00 * jx + m01 * jy + m02 * jz)) * sw, ty = (p[i * 3 + 1] - (m10 * jx + m11 * jy + m12 * jz)) * sh, tz = (p[i * 3 + 2] - (m20 * jx + m21 * jy + m22 * jz)) * sw;
       const k = at + i * 12;
@@ -158,4 +172,26 @@ export class Skeleton {
       out[k + 8] = (c * m20 - s * m00) * sw; out[k + 9] = (c * m21 - s * m01) * sw; out[k + 10] = (c * m22 - s * m02) * sw; out[k + 11] = pz + c * tz - s * tx;
     }
   }
+}
+
+// first and last bone of each limb, and the bone whose offset from the first also stretches
+const LIMBS = [[6, 9, 7], [10, 13, 11], [14, 17, 0], [18, 21, 0]];
+
+/**
+ * Girth per bone for a build. b: {girth, belly, shoulders, hips, limbs}, each 1 for the body as modelled.
+ * The head keeps its size.
+ */
+export function buildOf(b) {
+  const G = new Float32Array(NB * 3).fill(1);
+  const g = b.girth ?? 1, belly = b.belly ?? 0, sh = b.shoulders ?? 1, hip = b.hips ?? 1, limb = b.limbs ?? 1 + (g - 1) * 0.8;
+  const set = (i, x, y, z) => { G[i * 3] = x; G[i * 3 + 1] = y; G[i * 3 + 2] = z; };
+  set(0, g * hip, 1, g * (1 + (hip - 1) * 0.6) + belly * 0.5);
+  set(1, g * (1 + (hip - 1) * 0.4) + belly * 0.5, 1, g + belly * 1.4);
+  set(2, g * (1 + (sh - 1) * 0.5) + belly * 0.3, 1, g + belly);
+  set(3, g * sh, 1, g + belly * 0.3);
+  set(4, 1 + (g - 1) * 0.7, 1, 1 + (g - 1) * 0.7);
+  const arm = 1 + (limb - 1) * 0.9;
+  for (const a of [6, 10]) { set(a, g * sh, arm, arm); set(a + 1, 1, arm, arm); set(a + 2, 1, 1 + (arm - 1) * 0.7, 1 + (arm - 1) * 0.7); }
+  for (const a of [14, 18]) { set(a, limb * (1 + (hip - 1) * 0.5), 1, limb); set(a + 1, 1 + (limb - 1) * 0.6, 1, 1 + (limb - 1) * 0.6); }
+  return G;
 }

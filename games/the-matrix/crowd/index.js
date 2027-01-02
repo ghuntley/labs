@@ -12,9 +12,10 @@ import { KINDS, kindOf, roster, lin } from './kinds.js';
 import { CLIPS, known } from './anim.js';
 import { PEOPLE } from './manifest.js';
 import { SET_KINDS, adapter } from './compat.js';
+import { fill } from './fill.js';
 
 // Options only the newer interface knows; passing any of them opts out of first-release compatibility.
-const NEW = ['v2', 'people', 'areas', 'spots', 'list', 'each', 'density', 'avoid', 'props', 'rain', 'umbrella', 'blocks', 'clear', 'gaze', 'wander', 'bodies', 'idle', 'gait', 'phase', 'backlight', 'manual', 'sex', 'light', 'wet', 'groups', 'pause', 'ground', 'collide', 'accept', 'glance', 'grounding', 'size', 'turns', 'lens', 'far', 'detail'];
+const NEW = ['v2', 'people', 'areas', 'spots', 'list', 'each', 'density', 'avoid', 'props', 'rain', 'umbrella', 'blocks', 'clear', 'gaze', 'wander', 'bodies', 'idle', 'gait', 'phase', 'backlight', 'manual', 'sex', 'light', 'wet', 'groups', 'pause', 'ground', 'collide', 'accept', 'glance', 'grounding', 'size', 'turns', 'lens', 'far', 'detail', 'builds', 'fill'];
 const kindsOf = def => {
   if (!def) return [];
   const d = def.crowds ?? def.env?.crowds ?? def.env?.crowd;
@@ -29,7 +30,7 @@ export async function createCrowds(R, cast, V) {
   const tier = tierOf(R.q);
   const lib = new Library(R, R.assets || V?.assets || shared, tier);
   let cr = null, off = null, dtAcc = 0, cuts = -1, pendingCut = true;
-  const crowds = new Set(), lastCam = new THREE.Vector3();
+  const crowds = new Set(), fillers = new Set(), lastCam = new THREE.Vector3();
   const sys = { R, V, lib, tier, driven: !!V, actors: [], hero: null, compat: null, explicit: false, setId: '', made: 0, share: 0, back: null, wet: 0,
     drop: C => crowds.delete(C),
     salt: () => (!sys.explicit && sys.compat?.cast ? sys.made * 101 : 0) };
@@ -110,6 +111,12 @@ export async function createCrowds(R, cast, V) {
       // People are added here only where a set asks for them in env.crowd.
       const decl = ctx.def?.env?.crowd;
       if (decl && typeof decl === 'object') for (const d of [].concat(decl)) if (d.n || d.spots || d.list) { const C = make(d.n || 0, d, true); ctx.root.add(C.object); own.push(C); if (C.ready) mine.push(C); }
+      // Sets still on the first-release path, and crowds that ask with `fill`, get extra people on desktop tiers.
+      let extra = [];
+      if (tier.fill && flag !== 'nofill') {
+        try { extra = fill(ctx, mine.filter(C => (C.legacy && C.compat) || C.o.fill), (n, o) => make(n, o, true), tier.fill); } catch (e) { console.warn('crowd fill', e); }
+        for (const f of extra) { fillers.add(f); own.push(f.C); mine.push(f.C); }
+      }
       if (!mine.length) return null;
       let timer;
       await Promise.race([Promise.allSettled(mine.map(C => C.ready)), new Promise(r => { timer = setTimeout(r, R.capture ? 60000 : 15000); })]);
@@ -118,7 +125,7 @@ export async function createCrowds(R, cast, V) {
       prepare(mine);
       if (cr.ground) cr.ground.k = ctx.def?.env?.interior ? 0.45 : 0.55;
       pendingCut = true;
-      return own.length ? { dispose() { for (const C of own) C.dispose(); } } : null;
+      return own.length ? { dispose() { for (const f of extra) { fillers.delete(f); f.dispose?.(); } for (const C of own) C.dispose(); } } : null;
     },
     event(e) { if (e.type === 'beatReset') pendingCut = true; },
     update(dt, rdt, g) {
@@ -127,6 +134,10 @@ export async function createCrowds(R, cast, V) {
       const A = sys.actors; A.length = 0;
       for (const a of g.actors.values()) if (a.visible && !a.data?.extra && a.pos) A.push([a.pos[0], a.pos[1], a.pos[2], a === g.player ? TUNE.actorGapM : TUNE.actorGapM * 0.9]);
       if (g.player) { const h = sys.hero ||= Object.assign([0, 0, 0], { eye: [0, 0, 0] }), p = g.player.pos; h[0] = h.eye[0] = p[0]; h[1] = p[1]; h.eye[1] = p[1] + 1.6; h[2] = h.eye[2] = p[2]; } else sys.hero = null;
+      for (const f of fillers) {
+        const host = f.C.object.parent?.parent; if (!host || !inside(host, R.scene)) continue;
+        try { const camera = V?.camera || R.camera; f.update(dt, g, camera?.position, rdt, camera); } catch (e) { fillers.delete(f); f.C.dispose(); f.dispose?.(); console.error('crowd:', e); }
+      }
       for (const C of crowds) {
         if (!C.live()) { C.owed = 0; continue; }
         C.compat?.frame?.(C, g);
@@ -140,7 +151,7 @@ export async function createCrowds(R, cast, V) {
       sys.setId = ''; sys.compat = null; pendingCut = true;
     },
     trim() {
-      for (const C of [...crowds]) C.dispose();
+      fillers.clear(); for (const C of [...crowds]) C.dispose();
       sys.broken = false; cr?.reset(); lib.trim(0);
     },
     async settle() {

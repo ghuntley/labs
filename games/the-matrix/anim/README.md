@@ -20,12 +20,13 @@ Animation library and runtime animator. `createAnim(R)` loads `assets/anim/*.mxa
 | `fx.cracks` | A standing actor holding this effect is drawn into a held, trembling pose: arms flung wide, chest forward, head a little back. See below. |
 | `baseSpeed` | Playback rate of the base loop. `climb` and `shimmy` pace themselves to movement. |
 
-`actor.data` switches: `seat` (seat or bed height in metres), `style` (overrides fields in `style.js`), `gestures: false`, `glance: false`, `stance: false` (no automatic fight stance), `ragdoll: false` (no death physics), `phone: true|false`, `shift: false` (no automatic posture transitions), `vary: false` (no crowd variants), `fidget: false`, `listen: false` (no listening performance), `avert: false` (no glances away while speaking), `sway: false` (no shifts of weight).
+`actor.data` switches: `seat` (seat or bed height in metres), `style` (overrides fields in `style.js`), `gestures: false`, `glance: false`, `stance: false` (no automatic fight stance), `ragdoll: false` (no death physics), `phone: true|false`, `shift: false` (no automatic posture transitions), `vary: false` (no crowd variants), `fidget: false`, `listen: false` (no listening performance), `avert: false` (no glances away while speaking), `sway: false` (no shifts of weight), `steps: false` (no captured starts and stops).
 
 ## Automatic adaptation
 
 - **`hold: true`** on a gesture, strike, `leap`, `dive` or `land_hero` freezes at its key pose. `anim('cross', {hold:true})` holds the punch extended. A held `grab` keeps squeezing.
 - **Posture.** Gestures layer over sitting, kneeling and lying. `spasm`, `electrocute`, `struggle` and `wake` have seated, bound, lying and jack-chair versions. An actor moved more than 0.5 m off a seat or bed gets the standing version. `get_up` and `stand_up` rise from whatever posture the actor was just in. `come_on` and `get_up` keep a fight stance. `loop: true` on `spasm` or `electrocute` loops seamlessly.
+- **Setting off and pulling up.** Actors walking or running a path take their first steps from captured starts, paced by the ground covered, and brake into captured stops timed to end where the path does. A sudden stop takes the last steps of one. Diagonal movement turns the hips onto the path instead of mixing two directions. Each character, and each extra, has a walk of their own (`walk` and `jog` in `style.js`).
 - **Posture changes.** Switching `base` directly between standing and `kneel`, `sit`, `down` or `sit_floor` plays the move between them, unless the camera cut at the same moment.
 - **Life.** Each actor plays ambient loops at a slightly different pace. Extras (`civilian`, `cop`, `guard`, `soldier` and the like) get varied sitting, dancing and corpse poses, and diners eat out of step. Idle and seated actors fidget now and then. `face` carries into the posture, and listeners lean in and nod.
 - **Conversation.** Each line gets one of several captured takes for its emotion, posture and character, and consecutive lines differ. The take is started and paced so that its gestures land on the stressed words of the text, and head, chest and hands beat with those words. Speakers sometimes glance away and return for the end of the line. Listeners nearby take on a listening manner that fits the mood, hold it through pauses, and now and then answer with a nod or a shake of the head. Standing actors shift their weight from leg to leg.
@@ -137,7 +138,7 @@ Origins are on the floor; offsets are in the actor's frame.
 ## Runtime extras
 
 `V.anim.tuning` (live values and switches, see `tuning.js`), `V.anim.onStep = (actor, side, pos, speed) => …`, `V.anim.sample(clip, t)`, `V.anim.list()`.
-Weapon models may set `userData.gripL` for the support hand. Switches in `tuning.js` include `contact`, `autoPair`, `variety`, `easeTurns`, `autoShift`, `bearing`, `fitProps`, `liftComp`, `touch`, `trueSpeed`, `strain`, `aerial`, `stressSync`, `listening` and `faceLife`. `tremorRad: 0` stills the tremor.
+Weapon models may set `userData.gripL` for the support hand. Switches in `tuning.js` include `contact`, `autoPair`, `variety`, `easeTurns`, `autoShift`, `bearing`, `fitProps`, `liftComp`, `touch`, `trueSpeed`, `strain`, `aerial`, `stressSync`, `listening`, `faceLife`, `transitions` and `sectors`. `tremorRad: 0` stills the tremor.
 
 Rebuild with `tests/the-matrix/anim/` (see its README).
 
